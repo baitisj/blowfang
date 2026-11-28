@@ -1,0 +1,319 @@
+listening (Ctrl-C to stop) ...
+K6 EX t 160 a 90961
+K6 EX t 160 b r=0
+K6 EX t 160 c
+K6 EX t 192 a 92974
+K6 EX t 192 b r=0
+K6 EX t 192 c
+K6 EX t 224 a 94972
+K6 EX t 224 b r=0
+K6 EX t 224 c
+K6 EX t 256 a 96981
+K6 EX t 256 b r=0
+K6 EX t 256 c
+K6 EX t 288 a 98980
+K6 EX t 288 b r=0
+K6 EX t 288 c
+K6 EX t 320 a 100988
+K6 EX t 320 b r=0
+K6 EX t 320 c
+K6 EX t 352 a 102987
+K6 EX t 352 b r=0
+K6 EX t 352 c
+K6 MOD say CWID 21wpm lag=-8 tone=820 q=100 n=43
+K6 MOD say CWID text TM L TE A RZ EW
+K6 EX t 384 a 105005
+K6 EX t 384 b r=0
+K6 EX t 384 c
+K6 EX t 416 a 107002
+K6 EX t 416 b r=0
+K6 EX t 416 c
+K6 EX t 448 a 109008
+K6 EX t 448 b r=0
+K6 EX t 448 c
+K6 EX t 480 a 111008
+K6 EX t 480 b r=0
+K6 EX t 480 c
+K6 EX t 512 a 113022
+K6 EX t 512 b r=0
+K6 EX t 512 c
+K6 EX t 544 a 115021
+K6 EX t 544 b r=0
+K6 EX t 544 c
+K6 EX t 576 a 117031
+K6 EX t 576 b r=0
+K6 EX t 576 c
+K6 EX t 608 a 119035
+K6 EX t 608 b r=0
+K6 EX t 608 c
+K6 EX t 640 a 121035
+K6 EX t 640 b r=0
+K6 EX t 640 c
+K6 EX t 672 a 123050
+K6 EX t 672 b r=0
+K6 EX t 672 c
+K6 EX t 704 a 125045
+K6 EX t 704 b r=0
+K6 EX t 704 c
+K6 EX t 736 a 127051
+K6 EX t 736 b r=0
+K6 EX t 736 c
+K6 EX t 768 a 129044
+K6 EX t 768 b r=0
+K6 EX t 768 c
+K6 EX t 800 a 131050
+K6 EX t 800 b r=0
+K6 EX t 800 c
+K6 EX t 832 a 133061
+K6 EX t 832 b r=0
+K6 EX t 832 c
+K6 EX t 864 a 135056
+K6 EX t 864 b r=0
+K6 EX t 864 c
+K6 EX t 896 a 137062
+K6 EX t 896 b r=0
+K6 EX t 896 c
+K6 EX t 928 a 139059
+K6 EX t 928 b r=0
+K6 EX t 928 c
+K6 EX t 960 a 141071
+K6 EX t 960 b r=0
+K6 EX t 960 c
+K6 EX t 992 a 143068
+K6 EX t 992 b r=0
+K6 EX t 992 c
+K6 EX t 1024 a 145072
+K6 EX t 1024 b r=0
+K6 EX t 1024 c
+K6 EX t 1056 a 147078
+K6 EX t 1056 b r=0
+K6 EX t 1056 c
+K6 EX t 1088 a 149075
+K6 EX t 1088 b r=0
+K6 EX t 1088 c
+K6 EX t 1120 a 151083
+K6 EX t 1120 b r=0
+K6 EX t 1120 c
+K6 EX t 1152 a 153074
+K6 EX t 1152 b r=0
+K6 EX t 1152 c
+K6 EX t 1184 a 155085
+K6 EX t 1184 b r=0
+K6 EX t 1184 c
+K6 EX t 1216 a 157086
+K6 EX t 1216 b r=0
+K6 EX t 1216 c
+K6 EX t 1248 a 159092
+K6 EX t 1248 b r=0
+K6 EX t 1248 c
+K6 EX t 1280 a 161097
+K6 EX t 1280 b r=0
+K6 EX t 1280 c
+K6 EX t 1312 a 163094
+K6 EX t 1312 b r=0
+K6 EX t 1312 c
+K6 EX t 1344 a 165101
+K6 EX t 1344 b r=0
+K6 EX t 1344 c
+K6 EX t 1376 a 167095
+K6 EX t 1376 b r=0
+K6 EX t 1376 c
+K6 EX t 1408 a 169102
+K6 EX t 1408 b r=0
+K6 EX t 1408 c
+K6 EX t 1440 a 171102
+K6 EX t 1440 b r=0
+K6 EX t 1440 c
+K6 EX t 1472 a 173111
+K6 EX t 1472 b r=0
+K6 EX t 1472 c
+K6 EX t 1504 a 175117
+K6 EX t 1504 b r=0
+K6 EX t 1504 c
+K6 EX t 1536 a 177116
+K6 EX t 1536 b r=0
+K6 EX t 1536 c
+K6 EX t 1568 a 179123
+K6 EX t 1568 b r=0
+K6 EX t 1568 c
+K6 EX t 1600 a 181121
+K6 EX t 1600 b r=0
+K6 EX t 1600 c
+K6 EX t 1632 a 183128
+K6 EX t 1632 b r=0
+K6 EX t 1632 c
+K6 EX t 1664 a 185123
+K6 EX t 1664 b r=0
+K6 EX t 1664 c
+K6 EX t 1696 a 187134
+K6 EX t 1696 b r=0
+K6 EX t 1696 c
+K6 EX t 1728 a 189146
+K6 EX t 1728 b r=0
+K6 EX t 1728 c
+K6 EX t 1760 a 191143
+K6 EX t 1760 b r=0
+K6 EX t 1760 c
+K6 EX t 1792 a 193150
+K6 EX t 1792 b r=0
+K6 EX t 1792 c
+K6 EX t 1824 a 195141
+K6 EX t 1824 b r=0
+K6 EX t 1824 c
+K6 EX t 1856 a 197148
+K6 EX t 1856 b r=0
+K6 EX t 1856 c
+K6 EX t 1888 a 199146
+K6 EX t 1888 b r=0
+K6 EX t 1888 c
+K6 EX t end tone=0 dmr=1
+K6 MOD say DMR end n=2 h=7 lost=45 steps=1907
+K6 MOD say DMR rate busy=44 ks=5678 ctcss=0/0
+K6 MOD say DMR diag e=45 o=0 g=634 clk=999 kx=5672
+K6 EX t stopped
+K6 EX t applied 1
+K6 EX heard 440925000 tone=0 dmr=1 rt=1 saved_tone=1318
+K6 MOD say CWID end time msgs=1 short=3
+K6 EX t xl stopped
+K6 EX t monitor off
+K6 MOD say F0 -96 q-136: -93 -95 -96 -96 -95 -96 -96 -95
+K6 MOD say H 440.925 813 -95 a79387
+K6 MOD say S0 41 1002 c5 h0
+K6 MOD say F1 -94 q-135: -93 -94 -94 -94 -94 -94 -94 -95
+K6 EX beacon -67 dBm floor -111: VOICE MSG for 60 s
+K6 MOD say H 144.000 198916 -81 a2807
+K6 MOD say T 144.000 n1 t199 -81 d0 s
+K6 MOD say T 440.925 n10 t1 -97 d4
+K6 MOD say Z sw=41 bins=35660 ms=200912 bps=177 hot=1
+K6 CAND band=ALL n=2 sweeps=41 bins=35660 ms=200912
+K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=198 hi=-81 lo=-81 ids=0 skirts=0 fl=16
+K6 CAND 1 r 440925000 off=5000000 tone=0 call= score=5 overs=3 on=0 hi=-95 lo=-96 ids=0 skirts=0 fl=224
+K6 EX leave
+K6 MOD r=1 xfer=55 chunk=73 have=1/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=74 have=2/90 rssi=-65 noise=15
+K6 MOD r=1 xfer=55 chunk=75 have=3/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=76 have=4/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=77 have=5/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=78 have=6/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=79 have=7/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=80 have=8/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=81 have=9/90 rssi=-65 noise=14
+K6 MOD r=1 xfer=55 chunk=82 have=10/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=83 have=11/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=84 have=12/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=85 have=13/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=86 have=14/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=87 have=15/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=88 have=16/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=89 have=17/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=0 have=18/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=1 have=19/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=2 have=20/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=3 have=21/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=4 have=22/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=5 have=23/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=6 have=24/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=7 have=25/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=8 have=26/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=9 have=27/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=10 have=28/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=11 have=29/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=12 have=30/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=13 have=31/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=14 have=32/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=15 have=33/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=16 have=34/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=17 have=35/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=18 have=36/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=19 have=37/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=20 have=38/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=21 have=39/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=22 have=40/90 rssi=-65 noise=15
+K6 MOD r=1 xfer=55 chunk=23 have=41/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=24 have=42/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=25 have=43/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=26 have=44/90 rssi=-65 noise=15
+K6 MOD r=1 xfer=55 chunk=27 have=45/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=28 have=46/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=29 have=47/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=30 have=48/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=31 have=49/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=32 have=50/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=33 have=51/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=34 have=52/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=35 have=53/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=36 have=54/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=37 have=55/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=38 have=56/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=39 have=57/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=40 have=58/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=41 have=59/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=42 have=60/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=43 have=61/90 rssi=-65 noise=15
+K6 MOD r=1 xfer=55 chunk=44 have=62/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=45 have=63/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=46 have=64/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=47 have=65/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=48 have=66/90 rssi=-65 noise=19
+K6 MOD r=1 xfer=55 chunk=49 have=67/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=50 have=68/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=51 have=69/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=52 have=70/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=53 have=71/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=54 have=72/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=55 have=73/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=56 have=74/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=57 have=75/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=58 have=76/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=59 have=77/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=60 have=78/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=61 have=79/90 rssi=-65 noise=15
+K6 MOD r=1 xfer=55 chunk=62 have=80/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=63 have=81/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=64 have=82/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=65 have=83/90 rssi=-65 noise=18
+K6 MOD r=1 xfer=55 chunk=66 have=84/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=67 have=85/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=68 have=86/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=69 have=87/90 rssi=-65 noise=16
+K6 MOD r=1 xfer=55 chunk=70 have=88/90 rssi=-65 noise=17
+K6 MOD r=1 xfer=55 chunk=71 have=89/90 rssi=-65 noise=16
+K6 MOD r=3 xfer=55 chunk=72 have=90/90 rssi=-65 noise=16
+K6 MOD run serial=1795900215 code=10862 B at 0x20001094 stack=2216 B scratch=5800 B
+K6 FL erase 0x190000 n=1
+K6 FL erase 0x191000 n=2
+K6 FL erase 0x192000 n=3
+K6 FL erase 0x193000 n=4
+K6 MOD say fms start ks=5869 spi=1
+K6 MOD say s 0 dc58afe5276fec7b7def2482137e955d248a137c17a124b5
+K6 MOD say s 4 137e978b234e137f25c32314137b7c3a2332137f24ed2439
+K6 MOD say s 8 137f257f243f137c4607a476d77e1ca82492137f258f24ad
+K6 MOD say s 12 137f2414b3cb137f249e2402137dc14a24cb137c469a23fd
+K6 MOD say s 16 137f25cc240e137f24902416137f8ec32413137c470a2474
+K6 MOD say fms 1 sps=7993 pk=32767 skip=0 miss=0 isr=31 rd=13
+K6 MOD say s 20 137f258f231d137f246424f3137f246424af137dc14a24ad
+K6 MOD say s 24 137c473b246d137f24202492137b258f24ad137c46c4233f
+K6 MOD say s 28 137f7cda24aa137f7c3a2498137ea57d2402137c479b2492
+K6 MOD say fms end n=32 lost=0 miss=0 h=28711 ob=32
+K6 MOD ret=32 (0x20) in 21184 ms stack_free=416 B
+K6 ARQ tx seq=5 state=1 xfer=55 have=90/90 r=3 parts=1
+K6 ARQ sent seq=5 ms=3922
+K6 firmware build a3a500f-20261128T1251Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=6 bl=4 rssi=-126 batt=8490 build=a3a500f-20261128T1251Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=6 bl=4 rssi=-110 batt=8470 build=a3a500f-20261128T1251Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=6 bl=4 rssi=-55 batt=8440 build=a3a500f-20261128T1251Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=6 bl=4 rssi=-55 batt=8440 build=a3a500f-20261128T1251Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=6 bl=4 rssi=-55 batt=8450 build=a3a500f-20261128T1251Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=6 bl=4 rssi=-55 batt=8450 build=a3a500f-20261128T1251Z
+K6 EX quiet 60 s: EXPLORE
+K6 EX band ALL bins=988 r=0
+K6 EX enter cap=60 rt=12 live=12 repairs=0 xl=280 xd=416
+K6 MOD say F0 -101 q-138: -96 -99 -98 -102 -100 -101 -101 -100
+K6 MOD say F1 -96 q-136: -94 -94 -95 -95 -96 -96 -96 -94
+K6 MOD say F2 -111 q-145: -111 -119 -111 -110 -110 -110 -109 -110
+K6 EX beacon -55 dBm floor 0: VOICE MSG for 60 s
+K6 MOD say Z sw=0 bins=0 ms=769 bps=0 hot=0
+K6 CAND band=ALL n=0 sweeps=0 bins=0 ms=769
+K6 EX leave
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=6 bl=4 rssi=-55 batt=8450 build=a3a500f-20261128T1251Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=6 bl=4 rssi=-111 batt=8450 build=a3a500f-20261128T1251Z

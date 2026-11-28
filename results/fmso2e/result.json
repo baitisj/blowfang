@@ -1,12 +1,103 @@
 {
  "id": "fmso2e",
- "status": "running",
- "since": "2026-11-28T21:09:14Z",
+ "who": "fmsotto",
+ "started": "2026-11-28T21:09:16Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-11-28T21:09:16Z",
+   "ended": "2026-11-28T21:09:18Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "ic7100.tune",
+   "started": "2026-11-28T21:09:18Z",
+   "ended": "2026-11-28T21:09:21Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-11-28T21:09:21Z",
+   "ended": "2026-11-28T21:09:43Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-11-28T21:09:43Z",
+   "ended": "2026-11-28T21:10:13Z",
+   "rc": 1,
+   "why": "no /VOICE MSG for/ in /home/baitisj/blowfang-work/runs/queue/fmso2e/k6.log"
+  },
+  {
+   "n": 5,
+   "do": "k6.upload",
+   "started": "2026-11-28T21:10:13Z",
+   "ended": "2026-11-28T21:12:37Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-11-28T21:12:37Z",
+   "ended": "2026-11-28T21:12:37Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-11-28T21:12:37Z",
+   "ended": "2026-11-28T21:12:49Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-11-28T21:12:49Z",
+   "ended": "2026-11-28T21:13:51Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-11-28T21:13:51Z",
+   "ended": "2026-11-28T21:13:51Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-11-28T21:13:51Z",
+   "ended": "2026-11-28T21:13:56Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "logger.stop",
+   "started": "2026-11-28T21:13:56Z",
+   "ended": "2026-11-28T21:13:57Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "ic7100.power0",
+   "started": "2026-11-28T21:13:57Z",
+   "ended": "2026-11-28T21:13:57Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-1b9b34c02147",
+ "head": "1b9b34c02147203dbf6d0c273b81e5a6bc675b7f",
+ "ended": "2026-11-28T21:13:57Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3f1e64585cdc6e0cdafffab90cc0167fd1f11f98",
   "path": "jobs/fmso2e"
  },
  "runner_commit": "1b9b34c02147203dbf6d0c273b81e5a6bc675b7f",
- "updated": "2026-11-28T21:09:14Z"
+ "updated": "2026-11-28T21:13:58Z"
 }
