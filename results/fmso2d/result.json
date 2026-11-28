@@ -1,12 +1,102 @@
 {
  "id": "fmso2d",
- "status": "running",
- "since": "2026-11-28T21:02:53Z",
+ "who": "fmsotto",
+ "started": "2026-11-28T21:02:55Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-11-28T21:02:55Z",
+   "ended": "2026-11-28T21:02:57Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "ic7100.tune",
+   "started": "2026-11-28T21:02:57Z",
+   "ended": "2026-11-28T21:03:00Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-11-28T21:03:00Z",
+   "ended": "2026-11-28T21:03:22Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-11-28T21:03:22Z",
+   "ended": "2026-11-28T21:03:22Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "k6.upload",
+   "started": "2026-11-28T21:03:22Z",
+   "ended": "2026-11-28T21:05:44Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-11-28T21:05:44Z",
+   "ended": "2026-11-28T21:05:44Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-11-28T21:05:44Z",
+   "ended": "2026-11-28T21:05:56Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-11-28T21:05:56Z",
+   "ended": "2026-11-28T21:06:57Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-11-28T21:06:57Z",
+   "ended": "2026-11-28T21:06:57Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-11-28T21:06:57Z",
+   "ended": "2026-11-28T21:07:02Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "logger.stop",
+   "started": "2026-11-28T21:07:02Z",
+   "ended": "2026-11-28T21:07:03Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "ic7100.power0",
+   "started": "2026-11-28T21:07:03Z",
+   "ended": "2026-11-28T21:07:03Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-1b9b34c02147",
+ "head": "1b9b34c02147203dbf6d0c273b81e5a6bc675b7f",
+ "ended": "2026-11-28T21:07:03Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8f8edc264e9a728265f47d18a7eaa366e04c468e",
   "path": "jobs/fmso2d"
  },
  "runner_commit": "1b9b34c02147203dbf6d0c273b81e5a6bc675b7f",
- "updated": "2026-11-28T21:02:53Z"
+ "updated": "2026-11-28T21:07:04Z"
 }
