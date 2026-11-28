@@ -182,8 +182,11 @@ does not keep up:
 
 So fmsotto and micsotto build with `SLIM_JOINT 0`, the first coder, at their old levels. The
 runs also showed that the outbox (level 15 on) takes the first carrier over `FMS_SQ_DBM` as the
-call: fmso2a and fmso2b ended after 2 s on the upload's closing ID, so the start now waits for
-2 s below `FMS_SQ_DBM`, not -80 dBm.
+call: fmso2a, 2b and 2d ended after 2 s on the uploader's closing ID (it starts 2-3 s after the
+data), so the start now waits for 5 s below `FMS_SQ_DBM`, not for one reading under -80 dBm.
+fmso2e still ended after 1.2 s with the 5 s wait: the RSSI reads high for a moment after the
+module retunes and sets its gain, so the outbox now ignores the first second. fmso2d with the
+first coder: `skip=0 isr=31 rd=13`, as fmso1f.
 
 ## The bench run
 

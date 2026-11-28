@@ -590,11 +590,11 @@ int k6_main(const k6_api_t *api) {
      the whole table; this is the room-saving form) */
   if (rd(SRAM0 + 4u * V_DMA1) != rd(BOOT_VEC + 4u * V_DMA1) || rd(SRAM0 + 4u * V_HF) == rd(BOOT_VEC + 4u * V_HF))
     return -9;
-  /* the upload's carrier gone, and 2 s quiet at the outbox's own squelch: its MCW ID follows the
-     data after a gap, and the outbox below takes the first carrier it hears as the call (fmso2a
-     ended on that ID, fmso2b on something weaker than -80 dBm) */
+  /* the upload's carrier gone, and 5 s quiet at the outbox's own squelch: the uploader's closing
+     ID follows the data 2-3 s later, and the outbox below takes the first carrier it hears as
+     the call (fmso2a, 2b and 2d ended on that ID) */
   t0 = tq = api->ms();
-  while (api->ms() - tq < 2000 && api->ms() - t0 < 150000) {
+  while (api->ms() - tq < 5000 && api->ms() - t0 < 150000) {
     if (api->key_poll()) return -2;
     if (KM_RSSI_DBM(api->fd_read(0x67)) > FMS_SQ_DBM) tq = api->ms();
     api->delay_us(10000);
@@ -675,7 +675,10 @@ int k6_main(const k6_api_t *api) {
       tq = now;
       key = api->key_poll();
       if (key || now - t0 >= RUN_MS || f->rec == 2) break;
-      if (ob) { /* the outbox records one call: from its carrier until 1 s after it drops */
+      /* the outbox records one call: from its carrier until 1 s after it drops. The RSSI reads
+         high for a moment after the retune and gain change above (fmso2e: a 1 s call at the
+         start, then the end), so the first second doesn't count */
+      if (ob && sec) {
         if (KM_RSSI_DBM(api->fd_read(0x67)) > FMS_SQ_DBM)
           f->rec |= 1, tc = now;
         else if (f->rec && now - tc > 1000)
