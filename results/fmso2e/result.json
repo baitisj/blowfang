@@ -1,12 +1,12 @@
 {
  "id": "fmso2e",
- "status": "queued",
- "queued": "2026-11-28T21:09:07Z",
+ "status": "running",
+ "since": "2026-11-28T21:09:14Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3f1e64585cdc6e0cdafffab90cc0167fd1f11f98",
   "path": "jobs/fmso2e"
  },
  "runner_commit": "1b9b34c02147203dbf6d0c273b81e5a6bc675b7f",
- "updated": "2026-11-28T21:09:07Z"
+ "updated": "2026-11-28T21:09:14Z"
 }

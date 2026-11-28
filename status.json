@@ -4,16 +4,14 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "fmso2e",
-   "who": "fmsotto",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "fmso2e",
+  "who": "fmsotto",
+  "since": "2026-11-28T21:09:14Z"
+ },
+ "waiting": [],
  "last_poll": "2026-11-28T21:09:07Z",
  "error": null,
  "update": null,
- "updated": "2026-11-28T21:09:07Z"
+ "updated": "2026-11-28T21:09:14Z"
 }
