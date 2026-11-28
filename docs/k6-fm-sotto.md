@@ -2,7 +2,7 @@
 
 Jeff, 2026-11-20: "Well, I guess the next solution is to receive FM audio and then encode." The
 K6 has no path from its mic to the MCU (docs/k6-mic-probe.md, measured), so the voice comes in
-by radio. `c/k6/mod/fmsotto.c` (MENU name FM SOTTO, API level 16 since 2026-11-28, 13 before) demodulates the FM channel the
+by radio. `c/k6/mod/fmsotto.c` (MENU name FM SOTTO, API level 13) demodulates the FM channel the
 K6 is tuned to from the FD6818's low IF and feeds the slim sotto 1200 encoder (sotto
 `c/fixed/sotto_fx_slim.c`, docs/sotto-slim.md there) live. It says the superframes over the
 serial cable; sending them on as FuSotto is the next step.
@@ -49,19 +49,12 @@ a 1 kHz tone at 3 kHz deviation at 13,440 (-7.7 dBFS). The AGC is frozen at its 
 
 | | bytes |
 | --- | --- |
-| code and constants (-Oz) | 11,804 |
+| code and constants (-Oz) | 10,834 |
 | header and tag | 24 |
 | DMA ring | 512 |
-| front end (filters, clock, 320-sample ring) | 788 |
-| slim encoder state | 3,336 |
-| left of level 16's 16,688 | about 220 |
-
-2026-11-28: sotto's slim encoder picks each A frame's shape with both B frames in view, by
-peak-weighted error (sotto #204: PESQ 2.678 to 2.714 on clean voices; in a blind listening
-round Jeff heard no clear difference). That costs about 650 B of code, 188 B of state, 40 ms
-of delay and about 60 more codebook reads a superframe, so the module moved from level 13
-(15,408 B) to level 16's block; micsotto and micspi moved with it. Before that the table said
-10,834 B of code, 3,148 B of state and about 100 B spare of level 13's block.
+| front end (filters, clock, 320-sample ring) | 768 |
+| slim encoder state | 3,148 |
+| left of level 13's 15,408 | about 100 |
 | stack, deepest (k6_main, encode, coder, search; -fstack-usage) | about 1,210 + fl_read + 116 for the handler, of the 2,136 the module gets |
 
 The first build was 13.6 KB of code, 2.7 KB over. Three hooks added to the slim encoder (sotto
@@ -99,20 +92,15 @@ starts to clip the encoder's input; the bench uses 3 kHz.
 ## Lines
 
 ```
-fms start ks=5621 spi=2
+fms start ks=5621 spi=1
 s 0 0123456789ab...                    superframes 0-3, 4 x 6 bytes as hex
-fms 1 sps=8000 pk=13021 skip=0 miss=0 isr=31 rd=15 div=2  each second
+fms 1 sps=8000 pk=13021 skip=0 miss=0 isr=31 rd=15        each second
 fms end n=750 lost=0 miss=0 h=440000 ob=700
 ```
 
 `sps`: 8 kHz samples made in the second (8,000 when the clock is right); `pk`: their largest
 value; `skip`: 10 ms blocks the encoder fell behind on and skipped in the second (`lost` at the
-end: in all); `miss`: DMA halves lost; `isr`: the handler's share of the CPU; `rd`: the SPI reads'. `spi`: 0 the reads go
-through the core's `fl_read`, 1 SPI1 directly at Aura's clock (PCLK / 4, CR1 034f), 2 directly
-and PCLK / 2 also read the cell deck back whole. With `spi=2` the module (`FMS_FAST 2`, the
-default) swaps the two clocks every 10 s and `div=` says which one the second ran at, so one
-run measures both; `FMS_FAST 1` keeps PCLK / 2, 0 never tries it. Aura's CR1 goes back before
-the module returns. Returns the superframes coded, or -2 (a key before any),
+end: in all); `miss`: DMA halves lost; `isr`: the handler's share of the CPU; `rd`: the SPI reads'. Returns the superframes coded, or -2 (a key before any),
 -3, -4, -5, -7, -8, -9 as dmairq, -10 (no cell deck), -11 (the DMA never started).
 
 `python3 tools/k6_fmsotto.py log k6.log out.bit --wav out.wav` turns a run's lines back into a
@@ -124,7 +112,7 @@ sotto 1200 file (gaps as silence) and decodes it with sotto's fixed-point decode
 through the tap model comes out at 8,000 samples a second, 25 dB over the noise; the module's
 SPI reads (codebook, deck, DCT from 21 values) give exactly the superframes sotto's own tables
 give on FM voice; a deck that doesn't add up is refused; the deck holds every vector once; the
-code and scratch fit level 16; a log turns back into superframes.
+code and scratch fit level 13; a log turns back into superframes.
 
 ## On the radio
 
@@ -177,6 +165,25 @@ pre-emphasised; aligned by cross-correlation), the K6's sotto 1200 scores PESQ-N
 and 1.93 (251_m); the model gave 2.06 and 2.22. Before using the direct reads the module reads
 the deck's magic back with them, or uses `fl_read` (`spi=0`). Code 10,646 B. The WAV is in the
 project files, `k6-fmsotto/fmso1f-k6-coded-realtime.wav`.
+
+**fmso2a-c (2026-11-28, sotto's joint weighted A pick, sotto #204).** The new slim coder
+(PESQ 2.678 to 2.714 on clean voices; in a blind round Jeff heard no clear difference) needs
+about 650 B more code and 188 B more state, so it only fits level 16's block, and on the K6 it
+does not keep up:
+
+- fmso2a: the K6 computes the inverse DCT from 21 values with a mod-80 loop a term, which
+  took the encoder from 30 to 51 MHz on the M0 bench; `skip=49`-`57` a second. sotto #205's
+  `SLIM_DCT_MAG` steps through the 21 values instead: 35.8 MHz, the same bits.
+- fmso2c (90 s): `skip=4`-`8` a second (about 94 % of real time), `isr=31`, `rd=14`-`19`.
+- SPI1 at PCLK / 2 (CR1 BR 0, swapped with Aura's PCLK / 4 every 10 s in fmso2c) changed
+  nothing: `rd` was the same at both. The reads are bound by the CPU's byte-at-a-time polling,
+  not the bus clock, so a cell-ordered copy of the vectors would save only the command bytes
+  and list reads (about 3 % of the CPU), and every library slot is in use.
+
+So fmsotto and micsotto build with `SLIM_JOINT 0`, the first coder, at their old levels. The
+runs also showed that the outbox (level 15 on) takes the first carrier over `FMS_SQ_DBM` as the
+call: fmso2a and fmso2b ended after 2 s on the upload's closing ID, so the start now waits for
+2 s below `FMS_SQ_DBM`, not -80 dBm.
 
 ## The bench run
 
