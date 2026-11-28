@@ -5,9 +5,15 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-11-28T20:57:40Z",
+ "waiting": [
+  {
+   "id": "fmso2d",
+   "who": "fmsotto",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-11-28T21:02:47Z",
  "error": null,
  "update": null,
- "updated": "2026-11-28T20:57:40Z"
+ "updated": "2026-11-28T21:02:47Z"
 }
