@@ -166,6 +166,28 @@ and 1.93 (251_m); the model gave 2.06 and 2.22. Before using the direct reads th
 the deck's magic back with them, or uses `fl_read` (`spi=0`). Code 10,646 B. The WAV is in the
 project files, `k6-fmsotto/fmso1f-k6-coded-realtime.wav`.
 
+**fmso2a-c (2026-11-28, sotto's joint weighted A pick, sotto #204).** The new slim coder
+(PESQ 2.678 to 2.714 on clean voices; in a blind round Jeff heard no clear difference) needs
+about 650 B more code and 188 B more state, so it only fits level 16's block, and on the K6 it
+does not keep up:
+
+- fmso2a: the K6 computes the inverse DCT from 21 values with a mod-80 loop a term, which
+  took the encoder from 30 to 51 MHz on the M0 bench; `skip=49`-`57` a second. sotto #205's
+  `SLIM_DCT_MAG` steps through the 21 values instead: 35.8 MHz, the same bits.
+- fmso2c (90 s): `skip=4`-`8` a second (about 94 % of real time), `isr=31`, `rd=14`-`19`.
+- SPI1 at PCLK / 2 (CR1 BR 0, swapped with Aura's PCLK / 4 every 10 s in fmso2c) changed
+  nothing: `rd` was the same at both. The reads are bound by the CPU's byte-at-a-time polling,
+  not the bus clock, so a cell-ordered copy of the vectors would save only the command bytes
+  and list reads (about 3 % of the CPU), and every library slot is in use.
+
+So fmsotto and micsotto build with `SLIM_JOINT 0`, the first coder, at their old levels. The
+runs also showed that the outbox (level 15 on) takes the first carrier over `FMS_SQ_DBM` as the
+call: fmso2a, 2b and 2d ended after 2 s on the uploader's closing ID (it starts 2-3 s after the
+data), so the start now waits for 5 s below `FMS_SQ_DBM`, not for one reading under -80 dBm.
+fmso2e still ended after 1.2 s with the 5 s wait: the RSSI reads high for a moment after the
+module retunes and sets its gain, so the outbox now ignores the first second. fmso2d with the
+first coder: `skip=0 isr=31 rd=13`, as fmso1f.
+
 ## The bench run
 
 One job, hands-free: install the deck into slot 14 (`k6_upload.py out/fmsotto-cells.bin --cards

@@ -321,6 +321,7 @@ static int dct_at(int j, int i) {
 #define SLIM_IVF_CEN(s, c0, buf) ivf_cen_fetch(s, c0, buf)
 #define SLIM_IVF_CELL(s, c, v) ivf_cell_fetch(s, c, v)
 #define SLIM_DCT(j, i) dct_at(j, i)
+#define SLIM_DCT_MAG(m) DCTQ[m] /* the joint pick's inverse DCTs step through these */
 #endif
 #ifndef FMS_HOST
 #pragma clang diagnostic ignored "-Wunused-function"
@@ -328,6 +329,12 @@ static int dct_at(int j, int i) {
 #define SOTTO_V36
 #define SOTTO_PITCH_THIRD
 #define FX_NARROW_MUL
+#endif
+/* sotto's joint weighted A pick (sotto #204) costs the K6 about 6 % of real time that fmsotto
+   doesn't have (bench run fmso2c, 2026-11-28: 5-6 of every 100 blocks skipped) and in a blind
+   round Jeff heard no clear difference, so the K6 keeps the first coder: -DSLIM_JOINT=1 for it */
+#ifndef SLIM_JOINT
+#define SLIM_JOINT 0
 #endif
 #include "../../fixed/sotto_fx_slim.c"
 #ifndef FMS_HOST
@@ -583,10 +590,13 @@ int k6_main(const k6_api_t *api) {
      the whole table; this is the room-saving form) */
   if (rd(SRAM0 + 4u * V_DMA1) != rd(BOOT_VEC + 4u * V_DMA1) || rd(SRAM0 + 4u * V_HF) == rd(BOOT_VEC + 4u * V_HF))
     return -9;
-  /* the upload's carrier gone */
-  t0 = api->ms();
-  while (KM_RSSI_DBM(api->fd_read(0x67)) > -80 && api->ms() - t0 < 150000) {
+  /* the upload's carrier gone, and 5 s quiet at the outbox's own squelch: the uploader's closing
+     ID follows the data 2-3 s later, and the outbox below takes the first carrier it hears as
+     the call (fmso2a, 2b and 2d ended on that ID) */
+  t0 = tq = api->ms();
+  while (api->ms() - tq < 5000 && api->ms() - t0 < 150000) {
     if (api->key_poll()) return -2;
+    if (KM_RSSI_DBM(api->fd_read(0x67)) > FMS_SQ_DBM) tq = api->ms();
     api->delay_us(10000);
   }
   if (rd(GPIOB) & (3u << 2)) return -4;
@@ -665,7 +675,10 @@ int k6_main(const k6_api_t *api) {
       tq = now;
       key = api->key_poll();
       if (key || now - t0 >= RUN_MS || f->rec == 2) break;
-      if (ob) { /* the outbox records one call: from its carrier until 1 s after it drops */
+      /* the outbox records one call: from its carrier until 1 s after it drops. The RSSI reads
+         high for a moment after the retune and gain change above (fmso2e: a 1 s call at the
+         start, then the end), so the first second doesn't count */
+      if (ob && sec) {
         if (KM_RSSI_DBM(api->fd_read(0x67)) > FMS_SQ_DBM)
           f->rec |= 1, tc = now;
         else if (f->rec && now - tc > 1000)

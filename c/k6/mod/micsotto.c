@@ -248,6 +248,11 @@ static int dct_at(int j, int i) {
 #define SOTTO_V36
 #define SOTTO_PITCH_THIRD
 #define FX_NARROW_MUL
+/* sotto's joint weighted A pick (sotto #204) is too slow for the K6 (fmsotto, bench run fmso2c,
+   2026-11-28) and in a blind round Jeff heard no clear difference: the first coder here too */
+#ifndef SLIM_JOINT
+#define SLIM_JOINT 0
+#endif
 #include "../../fixed/sotto_fx_slim.c"
 #include "../../fixed/fx_tables.c"
 
