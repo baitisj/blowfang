@@ -259,7 +259,7 @@ typedef struct {
   uint16_t af;                  /* REG_47 with the audio open: FM or AM */
   uint16_t off[C + 1];          /* bin C+-k's offset from the middle, x L_HZ */
   uint32_t pk[NB];              /* where in its range a bin's loudest read was */
-  uint32_t r47, odr, r13, r73, r7e, r3d;
+  uint16_t r47, odr, r13, r73, r7e, r3d;   /* (16-bit registers; odr: the K6 speaker bit) */
   uint16_t sq[4];               /* monitor: the chip's squelch (SQ_REGS) as Aura had it */
   uint8_t lvl[NB];              /* bars: quick reads, dBm + 174, 0 unknown */
   uint32_t heard[2];            /* bins whose last read held their bar up (not a bar falling) */

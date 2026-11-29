@@ -770,7 +770,7 @@ int k6_main(const k6_api_t *api) {
   s->r73 = api->fd_read(0x73);
   s->r7e = api->fd_read(0x7E);
   s->r3d = api->fd_read(0x3D);
-  s->odr = rd(GPIOB + ODR) & SPK;
+  s->odr = (uint16_t)(rd(GPIOB + ODR) & SPK);
   s->af = AF_FM;
   s->audio = 1;
   audio(s, 0);
