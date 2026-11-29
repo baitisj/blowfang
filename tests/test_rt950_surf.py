@@ -140,10 +140,11 @@ def test_ptt_stops_the_sweep_and_turns_chip_1_off():
                        "--dump", 4000)
     assert fr[0][0]["ptt"] == "1" and fr[0][0]["audio"] == "0"
     assert s["ptt_traffic"] == "0"
-    assert "ptt t=5000 c1hz=0 spk=0" in lines
+    # (a key is read between frames: up to a few ms after it is pressed, now that SURF draws)
+    assert any(re.fullmatch(r"ptt t=50\d\d c1hz=0 spk=0", ln) for ln in lines)
     a = audio(lines)
     assert [x[1] for x in a] == [True, False, True, False]
-    assert a[1][0] == 3000 and 5000 < a[2][0] < 5050
+    assert 3000 <= a[1][0] < 3010 and 5000 < a[2][0] < 5050
 
 
 def test_monitor_opens_the_listener_and_the_sweep_goes_on():
@@ -198,10 +199,10 @@ def test_builds_for_the_at32f403a():
 
 def test_long_pound_is_tune_and_pound_enters():
     # the UV-21's TUNE on the RT-950 too (Jeff, 2026-11-24: "Those rules should apply to other
-    # firmware variants"): the glue sends # on the press and # | RT_LONG once it repeats; TUNE
-    # takes the step back, '*' is the point and # enters, so 446# centres CUSTOM on 446.000 as
+    # firmware variants"): as on the UV-21 the glue sends a held # as # | RT_LONG only (a short
+    # one on its release); '*' is the point and # enters, so 446# centres CUSTOM on 446.000 as
     # wide as the band on screen (70 cm's 20 MHz: 16 kept)
-    keys = ["1000:#", "1600:L#", "2000:4", "2100:4", "2200:6", "2300:#"]
+    keys = ["1600:L#", "2000:4", "2100:4", "2200:6", "2300:#"]
     lines, s, fr = sim("--end", 6000, *[a for k in keys for a in ("--key", k)], "--dump", 2150, "--dump", 4000)
     typing, done = fr[0][0], fr[1][0]
     assert typing["tune"] == "446_" and typing["band"] == "70cm"
@@ -215,3 +216,125 @@ def test_band_reaches_custom_after_airband():
     lines, s, fr = sim("--end", 8000, *[a for t in range(4) for a in ("--key", f"{1000 + 300 * t}:N")],
                        "--dump", 5000)
     assert fr[0][0]["band"] == "CUSTOM" and fr[0][0]["cen"] == "539000000"
+
+
+# ---- the UV-21's screen, fast passes and CW wake (Jeff, 2026-11-29: "most like the UV-21 port") ----
+
+SW, SH, BX, BEND, HX, BY, RH, NV, C = 240, 320, 57, 134, 136, 36, 4, 63, 31   # surf2.c's layout
+
+
+def biny(i):
+    return BY + RH * (NV - 1 - i)
+
+
+def screen(*args, tmp_path):
+    """run the sim with --ppm and --texts; returns (lines, summary, frames, pixels, texts) with
+    pixels[y][x] as (r, g, b) and texts [(ms, x, y, font, string)]"""
+    path = str(tmp_path / "s.ppm")
+    lines, s, fr = sim(*args, "--ppm", path, "--texts")
+    raw = open(path, "rb").read()
+    body = raw[raw.index(b"255\n") + 4:]
+    px = [[tuple(body[3 * (y * SW + x):3 * (y * SW + x) + 3]) for x in range(SW)] for y in range(SH)]
+    texts = []
+    for ln in lines:
+        m = re.match(r"text (\d+) (\d+) (\d+) (\d) \|(.*)\|$", ln)
+        if m:
+            texts.append((int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)), m.group(5)))
+    return lines, s, fr, px, texts
+
+
+def bar(px, i):
+    """bin i's bar length in pixels, from the axis rightwards until the first black pixel"""
+    n = 0
+    while BX + n < BEND and any(px[biny(i) + 1][BX + n]):
+        n += 1
+    return n
+
+
+def test_the_screen_is_the_uv21s_tall_one_with_the_highest_frequency_at_the_top(tmp_path):
+    lines, s, fr, px, texts = screen("--end", 6000, "--sig", "441200000:-70", "--sig", "440500000:-75",
+                                     "--dump", 5800, tmp_path=tmp_path)
+    t = {(x, y, f): st for _, x, y, f, st in texts}
+    title = [st for (x, y, f), st in t.items() if y == 2]
+    assert title[-1].startswith("SURF 70cm 25k") and title[-1].endswith("FM") and len(title[-1]) == 29
+    assert any(st == "440.8500" and f == 1 for (x, y, f), st in t.items())
+    assert t[(0, biny(NV - 1) - 2, 0)] == "441.85" and t[(0, biny(0) - 2, 0)] == "439.85"
+    assert t[(0, biny(C + 8) - 2, 0)] == "+20K"
+    assert s["offscreen"] == "0"                             # every fill on the screen
+    bins = fr[0][1]
+    hi, lo = bin_near(bins, 441_200_000), bin_near(bins, 440_500_000)
+    assert hi > C > lo
+    assert biny(hi) < biny(C) < biny(lo)                    # higher frequencies higher on the screen
+    lens = [bar(px, i) for i in range(NV)]
+    floor = sorted(lens)[NV // 2]
+    assert lens[hi] > floor + 15 and lens[lo] > floor + 10, lens
+    assert lens[hi] > lens[lo]                               # -70 dBm longer than -75
+    # the heat colours: the -70 dBm bar is warmer (more red) than the floor's navy
+    assert px[biny(hi) + 1][BX][0] > 150 and px[biny(C + 20) + 1][BX][0] < 40
+
+
+def test_the_history_strip_carries_the_bars_colours_across(tmp_path):
+    lines, s, fr, px, _ = screen("--end", 8000, "--sig", "441200000:-70", "--dump", 7800, tmp_path=tmp_path)
+    hdr, bins = fr[0]
+    assert int(hdr["cols"]) >= 12                            # a column a pass, ~2 a second here
+    hi = bin_near(bins, 441_200_000)
+    row = px[biny(hi) + 1]
+    assert row[HX] == px[biny(hi) + 1][BX]                   # the newest column is the bar's colour
+    warm = sum(1 for x in range(HX, SW) if row[x][0] > 150)
+    assert warm >= int(hdr["cols"]) - 2                      # and every column since has it
+    assert px[biny(hi) + 1][SW - 1][0] < 40                  # (older than the strip's start: none yet)
+    assert px[biny(C + 20) + 1][HX][0] < 40                  # an empty row stays at the floor's navy
+
+
+def test_fast_passes_only_where_a_full_sweep_is_slow():
+    # +-1 MHz: a full sweep in about half a second, so none; +-10 MHz: seconds, so the peaks are
+    # read again between them and the strip keeps moving (the UV-21's port 19)
+    _, _, fr = sim("--end", 8000, "--sig", "441200000:-70", "--dump", 7800)
+    assert fr[0][0]["fpass"] == "0" and int(fr[0][0]["sweeps"]) >= 12
+    _, s, fr = sim("--end", 15000, "--sig", "441200000:-70", "--sig", "443000000:-75",
+                   *[a for t in range(3) for a in ("--key", f"{1000 + 100 * t}:3")], "--dump", 14800)
+    hdr = fr[0][0]
+    assert hdr["span"] == "10000000"
+    assert int(hdr["fpass"]) > 20 and int(hdr["sweeps"]) >= 3
+    assert int(hdr["cols"]) > 3 * int(hdr["sweeps"])
+    assert int(s["guard_min"]) >= GUARD
+
+
+def test_cw_wake_on_chip_1_while_chip_0_plays_elsewhere():
+    # chip 0 plays 441.500 the whole time; a CW-like beacon keys 440.850 (on 400 ms of 800):
+    # chip 1 looks there between sweep reads, so the listener's audio never breaks
+    lines, s, fr = sim("--start", 441_500_000, "--end", 9000, "--sig", "441500000:-80",
+                       "--sig", "440850000:-70:400:800", "--dump", 8800)
+    wake = [x for x in said(lines) if x.startswith("wake ")]
+    assert len(wake) == 1 and wake[0].startswith("wake 440.8500 ")
+    assert fr[0][0]["wseen"] == "1" and fr[0][0]["msg"] == "-"
+    a = audio(lines)
+    assert len(a) == 2 and a[0][1] and a[0][2] == 441_500_000 and a[1][0] >= 9000
+    assert int(s["tunes0"]) < 20 and int(s["guard_min"]) >= GUARD
+
+
+def test_no_wake_on_an_empty_wake_frequency():
+    lines, _, fr = sim("--start", 441_500_000, "--end", 9000, "--dump", 8800)
+    assert not [x for x in said(lines) if x.startswith("wake ")] and fr[0][0]["wseen"] == "0"
+
+
+def test_cw_wake_through_the_listener_when_it_sits_on_the_wake_frequency():
+    # chip 0 on 440.850 itself: chip 1 can't go inside the guard, chip 0's reads are the looks
+    lines, s, fr = sim("--end", 9000, "--sig", "440850000:-70:400:800", "--dump", 8800)
+    assert [x for x in said(lines) if x.startswith("wake 440.8500 ")]
+    assert int(s["guard_min"]) >= GUARD
+
+
+def test_long_ok_moves_the_wake_and_long_vm_centres_custom_here():
+    lines, s, fr = sim("--start", 441_000_000, "--end", 6000, "--key", "2000:LM", "--dump", 2100,
+                       "--key", "3000:LN", "--dump", 4000)
+    assert fr[0][0]["wake"] == "441000000" and fr[0][0]["msg"] == "wake 441.0000"
+    assert fr[1][0]["band"] == "CUSTOM" and fr[1][0]["cen"] == "441000000"
+    assert "user 433.000 449.000" in said(lines)
+
+
+def test_no_wake_looks_across_the_front_ends_split():
+    # chip 0 on 2 m: its band relay is VHF, so chip 1 doesn't look at 440.850 through it
+    lines, s, fr = sim("--start", 146_520_000, "--end", 6000, "--sig", "440850000:-60", "--dump", 5800)
+    assert not [x for x in said(lines) if x.startswith("wake ")]
+    assert fr[0][0]["band"] == "2m"

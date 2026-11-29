@@ -16,9 +16,10 @@
 
    Keys come as the characters the K6's SURF already uses, so the shared code reads the same on
    both radios: 'U' 'D' up and down, 'A' 'B' the side keys, 'W' the caret fall, 'N' band, 'M'
-   say, 'X' exit, and the digits, '*' and '#'. The glue maps the RT-950's keypad onto them. A
-   key held down comes once more with RT_LONG added once the keypad says it is held ('#' |
-   RT_LONG: TUNE, the UV-21's long #); its press came first, as for any key. */
+   say, 'X' exit, and the digits, '*' and '#'. The glue maps the RT-950's keypad onto them. As
+   on the UV-21, a key that has a long press ('#', 'N' and 'M') comes when it is let go after a
+   short press, or once with RT_LONG added when it is held ('#' | RT_LONG: TUNE), never both; the
+   arrows come on the press and again as they repeat; the rest come on the press. */
 #define RT_LONG 0x80
 /*
    SPDX-License-Identifier: GPL-3.0-or-later */
@@ -48,7 +49,7 @@ typedef struct {
   void (*rf_off)(int chip);                               /* REG_30 0: the chip's front end off */
   void (*speaker)(int on);                                /* the speaker amplifier */
   int (*key)(void);                                       /* a key press as above, or 0 */
-  void (*show)(const rt_view_t *v);                       /* draw a frame */
+  void (*show)(const rt_view_t *v);                       /* a frame's state (a sim's; may be NULL) */
   /* level 2: transmit on chip 0, for src/digi_tx.c. NULL where the radio can't yet (the base
      firmware has no TX rung, so port/jm_glue.c leaves them NULL until it does) */
   uint32_t (*us)(void);                                   /* microseconds, free running */
@@ -56,8 +57,20 @@ typedef struct {
   void (*tx_hz)(uint32_t hz);                             /* move the carrier while keyed (REG_38/39) */
   void (*tx_power)(int power);                            /* 0: carrier off, still keyed (CW) */
   void (*tx_off)(void);
+  /* level 3: SURF draws its own screen, the UV-21's way (radios/uv21/surf/uv21_surf.h), and
+     show() above is only for a simulator or a test (NULL on the radio). The screen is 240 x 320
+     RGB565, portrait */
+  void (*fill)(int x, int y, int w, int h, uint16_t rgb565);
+  /* text at x, top row y: font 0 the firmware's 8 x 8, 1 the same doubled (16 x 16); returns
+     its width in pixels */
+  int (*text)(int x, int y, const char *s, uint16_t fg, uint16_t bg, int font);
+  /* a block of pixels in one window (SURF's history strip): px_begin opens w x h at (x, y),
+     px_put sends n of its pixels (left to right, then down), px_end closes it */
+  void (*px_begin)(int x, int y, int w, int h);
+  void (*px_put)(const uint16_t *px, int n);
+  void (*px_end)(void);
 } rt_api_t;
 
-#define RT_API_LEVEL 2
+#define RT_API_LEVEL 3
 
 #endif

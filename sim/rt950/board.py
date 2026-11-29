@@ -16,7 +16,8 @@ in unicorn, with what the image touches modelled around it.
   (sim/uv21/board.py) here, and from SoapyFang's chip model in sim/rt950/soapy.py.
 - The LCD: the ST7789V on its 8080 bus (PD8-PD15 data, WR PD0, CS PD1, D/C PD3), 240 x 320,
   decoded from the pins or, with fast_lcd (the default), at lcd_write_command / lcd_write_data
-  and whole lcd_fill_rect / lcd_draw_string(_2x) calls (drawn with the image's own font).
+  and whole lcd_fill_rect / lcd_draw_string(_2x) calls (drawn with the image's own font), and
+  a row of SURF's history strip at a time at the glue's rt950_px_put.
 - Time: one cycle an instruction at 120 MHz. The SysTick interrupt's whole job (systick_ms += 1)
   is done by writing the image's systick_ms from that clock; delay_ms jumps the clock; the DWT
   cycle counter (jm_glue.c's delay_us) advances on each read.
@@ -179,6 +180,8 @@ class RT950Board:
             "lcd_draw_string": self._fast_text,
             "lcd_draw_string_2x": self._fast_text2,
         })
+        if self.fast_lcd:
+            self._hook({"rt950_px_put": self._fast_px})   # (SURF's history strip, a row a call)
         self._hook({"delay_us": self._fast_delay_us})
         for k, f in (("delay_ms", self._fast_delay_ms),):
             if k in syms:
@@ -409,6 +412,18 @@ class RT950Board:
 
     def _fast_text2(self, uc, address, size, ud):
         self._text(uc, 2)
+
+    def _fast_px(self, uc, address, size, ud):
+        """jm_glue.c's rt950_px_put(px, n): n RGB565 pixels into the open window, as its
+        lcd_write_data calls would send them (high byte first)"""
+        p, n = uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_R1)
+        if 0 < n < 4096:
+            for (v,) in struct.iter_unpack("<H", bytes(uc.mem_read(p, 2 * n))):
+                self._lcd_byte(v >> 8, 1)
+                self._lcd_byte(v & 0xFF, 1)
+            self._set_lcd_pins(1)
+            self.advance(80 * n)
+        self._return(uc)
 
     def _fast_delay_ms(self, uc, address, size, ud):
         self.advance(uc.reg_read(UC_ARM_REG_R0) * (CPU_HZ // 1000))
