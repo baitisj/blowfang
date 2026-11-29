@@ -1,0 +1,19 @@
+{
+ "id": "s12p0-diag-1",
+ "who": "neonplan",
+ "freq_mhz": 440.85,
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "serial.list"
+  },
+  {
+   "do": "uv21.mod",
+   "args": [
+    "hello"
+   ],
+   "continue_on_error": true
+  }
+ ],
+ "note": "[S12] read only: is the UV-21 on its cable and answering (serial.list, hello module)"
+}
