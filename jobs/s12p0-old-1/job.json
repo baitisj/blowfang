@@ -1,0 +1,74 @@
+{
+ "id": "s12p0-old-1",
+ "who": "neonplan",
+ "freq_mhz": 440.85,
+ "minutes": 15,
+ "sources_commit": "7a8d45e8b4c4fd97b1971a54acfc357541794edf",
+ "steps": [
+  {
+   "do": "uv21.mod",
+   "args": [
+    "sottorx",
+    "SR_58=0x00E9",
+    "SR_72=0x60CB",
+    "SR_BAUD=2400",
+    "SR_2B_OR=0x0400",
+    "SR_IDLE_REARM=1",
+    "SR_S=120"
+   ],
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "sr arm",
+   "file": "uv21mod.log",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:s12p0.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:s12p0.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:s12p0.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  }
+ ],
+ "note": "[S12] packet 0: sottorx RAM module (receive only, no flash), SR_IDLE_REARM=1; Pluto sends a synthetic 22-packet D/2400 sotto 1200 message 3 times on 440.850, MCW ident AG7EW"
+}
