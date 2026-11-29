@@ -1,12 +1,36 @@
 {
  "id": "s12p0-new-1",
- "status": "running",
- "since": "2026-11-29T06:23:16Z",
+ "who": "neonplan",
+ "started": "2026-11-29T06:23:18Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "uv21.mod",
+   "started": "2026-11-29T06:23:18Z",
+   "ended": "2026-11-29T06:23:20Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-11-29T06:23:20Z",
+   "ended": "2026-11-29T06:24:20Z",
+   "rc": 1,
+   "why": "no /sr arm/ in /home/baitisj/blowfang-work/runs/queue/s12p0-new-1/uv21mod.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002",
+ "head": "51a913bd5002358a9e980f055c6d34229455bb10",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-7a8d45e8b4c4",
+ "sources_head": "7a8d45e8b4c4fd97b1971a54acfc357541794edf",
+ "reason": "step 2 (wait): no /sr arm/ in /home/baitisj/blowfang-work/runs/queue/s12p0-new-1/uv21mod.log",
+ "ended": "2026-11-29T06:24:20Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f1e966331fdcc23654483df47202421fb22c5489",
   "path": "jobs/s12p0-new-1"
  },
  "runner_commit": "51a913bd5002358a9e980f055c6d34229455bb10",
- "updated": "2026-11-29T06:23:16Z"
+ "updated": "2026-11-29T06:24:20Z"
 }

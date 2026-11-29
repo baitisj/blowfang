@@ -1,0 +1,5 @@
+2026-11-29T06:23:18Z job s12p0-new-1 by neonplan, checkout /home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002 at 51a913bd5002358a9e980f055c6d34229455bb10, module sources /home/baitisj/blowfang-work/worktrees/src-7a8d45e8b4c4 at 7a8d45e8b4c4fd97b1971a54acfc357541794edf
+2026-11-29T06:23:18Z $ (background) /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB4 /home/baitisj/blowfang-work/worktrees/src-7a8d45e8b4c4/radios/uv21/mod/sottorx.c -D SR_58=0x00E9 -D SR_72=0x60CB -D SR_BAUD=2400 -D SR_2B_OR=0x0400 -D SR_IDLE_REARM=0 -D SR_S=120 --log /home/baitisj/blowfang-work/runs/queue/s12p0-new-1/uv21mod.log --run-timeout 180
+2026-11-29T06:23:20Z step 1 (uv21.mod) rc=0
+2026-11-29T06:24:20Z step 2 (wait) rc=1 (no /sr arm/ in /home/baitisj/blowfang-work/runs/queue/s12p0-new-1/uv21mod.log)
+2026-11-29T06:24:20Z job s12p0-new-1 failed: step 2 (wait): no /sr arm/ in /home/baitisj/blowfang-work/runs/queue/s12p0-new-1/uv21mod.log

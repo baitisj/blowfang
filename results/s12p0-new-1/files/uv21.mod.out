@@ -1,0 +1,15 @@
+retry: um b 0ec1 -> None
+retry: um b 0ec1 -> None
+retry: um b 0ec1 -> None
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002/modem/uv21mod.py", line 210, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002/modem/uv21mod.py", line 204, in main
+    out, ret = upload(port, img, log=say, run_timeout=a.run_timeout)
+               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002/modem/uv21mod.py", line 111, in upload
+    raise Failed(f"no 'um ok' for {ln[:24]}")
+Failed: no 'um ok' for um b 0ec1
