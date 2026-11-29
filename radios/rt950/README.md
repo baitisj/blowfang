@@ -78,7 +78,10 @@ make -C c/common                          # the polar SSB and tone_fsk host prog
 python -m pytest -q tests/test_rt950_surf.py tests/test_rt950_digi.py tests/test_rt950_backup.py tests/test_ssb_polar.py tests/test_tone_fsk.py
 ```
 - `port/surf2-image.patch` and `make surf-image JM=DIR`: the pinned base firmware with SURF linked
-  in, booting straight into it (from VFO A's frequency; Back returns to the base firmware). The
+  in, booting straight into it (from VFO A's frequency; Back returns to the base firmware), and
+  `port/rx-only.patch`: the base's TX paths and every SPI flash erase and program taken out (the
+  dump-only image's hunks), so the image can't transmit or touch the radio's settings and
+  calibration even on the base's own screens; `backup/check_image.py --rx-only` proves it. The
   base's own Makefile builds it, so SURF and the glue compile under its `-Werror` rules; the
   flash tool's `verify` checks the .BTF. CI uploads it as `rt950-surf2`. It has not been on a
   radio.

@@ -2,6 +2,8 @@
 """check_image.py: proves a built dump-only image (radios/rt950/backup) can't write or transmit.
 
   check_image.py build/rt950-backup-only.elf build/rt950-backup-only.bin
+  check_image.py --rx-only build/rt950-surf2.elf build/rt950-surf2.bin   (the SURF image,
+      port/rx-only.patch: the same proof without the dump image's identity)
 
 Fails unless:
   - spi_flash_write_page and spi_flash_erase_4k are each a lone return (2 bytes), and the 32 KB
@@ -38,8 +40,9 @@ def sizes(elf):
     return got
 
 
-def check(elf, binfile):
-    """-> a list of what's wrong (empty: the image is safe to upload for a backup)"""
+def check(elf, binfile, identity=True):
+    """-> a list of what's wrong (empty: the image is safe to upload for a backup; with identity
+    False, safe as a receive-only image that never writes the SPI flash)"""
     bad = []
     sz = sizes(elf)
     for name in MUST_BE_EMPTY:
@@ -52,17 +55,22 @@ def check(elf, binfile):
         img = f.read()
     if TX_VALUE in img:
         bad.append(f"REG_30's TX value 0xC1FE is in the image at 0x{img.index(TX_VALUE):X}")
-    if IDENTITY not in img:
+    if identity and IDENTITY not in img:
         bad.append("no RT950-BACKUPONLY identity")
     return bad
 
 
 def main():
-    bad = check(sys.argv[1], sys.argv[2])
+    args = sys.argv[1:]
+    rx_only = args[:1] == ["--rx-only"]
+    if rx_only:
+        args = args[1:]
+    bad = check(args[0], args[1], identity=not rx_only)
     for b in bad:
         print("NOT SAFE:", b)
     if not bad:
-        print("dump-only image: no SPI erase or program, no TX value, identity RT950-BACKUPONLY")
+        print("receive-only image: no SPI erase or program, no TX value" if rx_only else
+              "dump-only image: no SPI erase or program, no TX value, identity RT950-BACKUPONLY")
     return 1 if bad else 0
 
 

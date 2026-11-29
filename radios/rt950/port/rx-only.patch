@@ -1,0 +1,110 @@
+RX-only for blowfang's SURF image (radios/rt950, make surf-image; GPL-3 as the base firmware):
+the base's TX paths and every SPI flash erase and program taken out, as backup/backup-only.patch
+does for the dump-only image (these are its radio.c, bk4829.c and spi.c hunks). The SURF image
+then can't transmit or touch the radio's settings, channels or calibration in the SPI flash, even
+after Back hands the radio to the base firmware's own screens (Jeff, 2026-11-16: never write the
+SPI flash). backup/check_image.py --rx-only proves it from the built image.
+
+diff --git a/src/app/radio.c b/src/app/radio.c
+index d5499d5..b6f8728 100644
+--- a/src/app/radio.c
++++ b/src/app/radio.c
+@@ -408,6 +408,7 @@ void radio_set_modulation(radio_vfo_t v, radio_mod_t mod)
+ 
+ void radio_ptt_on(void)
+ {
++    return;             /* RX ONLY: the SURF image never transmits */
+     if (transmitting) return;
+ 
+     const vfo_state_t *vs = vfo_get_state(vfo_get_active());
+diff --git a/src/drivers/bk4829.c b/src/drivers/bk4829.c
+index ae46e64..5caa62f 100644
+--- a/src/drivers/bk4829.c
++++ b/src/drivers/bk4829.c
+@@ -394,7 +394,7 @@ void bk4829_enable_rx(uint8_t chip)
+ 
+ void bk4829_enable_tx(uint8_t chip)
+ {
+-    bk4829_write_reg(chip, 0x30, 0xC1FE);
++    bk4829_write_reg(chip, 0x30, 0x0000);   /* RX ONLY: standby, never TX */
+ }
+ 
+ void bk4829_standby(uint8_t chip)
+@@ -587,13 +587,15 @@ static const uint16_t reg47_mode_lut[] = {
+ static const uint16_t reg30_mode[] = {
+     0x0000,     /* STANDBY */
+     0xBFF1,     /* RX */
+-    0xC1FE,     /* TX */
++    0x0000,     /* TX: RX ONLY, standby */
+     0x0302,     /* AM_RX */
+     0xC3FA,     /* SCAN */
+ };
+ 
+ void bk4829_set_mode(uint8_t chip, bk4829_mode_t mode, uint8_t cal_value)
+ {
++    if (mode == BK4829_MODE_TX)
++        mode = BK4829_MODE_STANDBY;         /* RX ONLY: never TX */
+     uint8_t lut_idx = (uint8_t)mode & 0x0F;
+ 
+     /* REG_30: two-step mode switch (V0.27 @ 0x080079CC)
+diff --git a/src/drivers/spi.c b/src/drivers/spi.c
+index 2c900ae..935e184 100644
+--- a/src/drivers/spi.c
++++ b/src/drivers/spi.c
+@@ -121,13 +121,9 @@ static void flash_send_addr(uint32_t addr)
+     spi2_xfer_byte((uint8_t)(addr));
+ }
+ 
+-/* Send Write Enable (0x06) command */
+-static void flash_write_enable(void)
+-{
+-    flash_cs_low();
+-    spi2_xfer_byte(FLASH_CMD_WRITE_ENABLE);
+-    flash_cs_high();
+-}
++/* RX ONLY (blowfang radios/rt950/port/rx-only.patch): no Write Enable (0x06) is ever
++ * sent, so the flash chip itself refuses every erase and program. The erase and
++ * page-program entry points below return at once as well. */
+ 
+ void spi2_init(void)
+ {
+@@ -228,16 +224,8 @@ uint32_t spi_flash_read_id(void)
+ 
+ static void flash_erase(uint8_t cmd, uint32_t addr)
+ {
+-    flash_write_enable();
+-
+-    flash_cs_low();
+-    delay_ms(1);
+-    spi2_xfer_byte(cmd);
+-    flash_send_addr(addr);
+-    flash_cs_high();
+-    delay_ms(1);
+-
+-    spi_flash_wait_busy();
++    (void)cmd;
++    (void)addr;         /* RX ONLY: never erases */
+ }
+ 
+ void spi_flash_erase_4k(uint32_t addr)
+@@ -280,17 +268,7 @@ void spi_flash_read(uint32_t addr, uint8_t *buf, uint16_t len)
+ 
+ void spi_flash_write_page(uint32_t addr, const uint8_t *buf, uint16_t len)
+ {
+-    if (len == 0 || len > 256)
+-        return;
+-
+-    flash_write_enable();
+-
+-    flash_cs_low();
+-    spi2_xfer_byte(FLASH_CMD_PAGE_PROGRAM);
+-    flash_send_addr(addr);
+-    for (uint16_t i = 0; i < len; i++)
+-        spi2_xfer_byte(buf[i]);
+-    flash_cs_high();
+-
+-    spi_flash_wait_busy();
++    (void)addr;
++    (void)buf;
++    (void)len;          /* RX ONLY: never programs */
+ }
