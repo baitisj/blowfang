@@ -37,6 +37,11 @@
    (each PLL write), "txp US P" (the CW ident's keying), "txoff US", then "digi RET".
    Keys are the app's characters ('A' side key, 'U' up, 'X' exit, 'P' / 'p' PTT ...; "L#" is # held,
    '#' | RT_LONG). From --end the sim sends X. --dump prints the next frame after MS ("view ..." then a line a bin).
+   The screen (level 3): SURF's fill, text and pixel-block calls land in a 240 x 320 RGB565 frame,
+   each costing the 8080 bus's time (SCREEN_NS a pixel: the base firmware's lcd_write_data, two a
+   pixel); --ppm FILE writes it at EXIT (text as blocks, a glyph's box in its colour: the sim has
+   no font), --texts prints each text call ("text MS X Y FONT |string|"), and the summary has
+   screen_ms, the bus time the screen took.
    SPDX-License-Identifier: GPL-3.0-or-later */
 #include <math.h>
 #include <stdio.h>
@@ -47,6 +52,9 @@
 #include "../src/digi_tx.h"
 
 #define FLOOR_DBM (-127.0)
+#define SCREEN_NS 500           /* a pixel on the 8080 bus (two bit-banged byte writes) */
+#define SW 240
+#define SH 320
 #define SPI_US 250
 #define NSIG 32
 #define NKEY 256
@@ -84,6 +92,10 @@ static int spk, ptt_down, ended;
 static long tunes[2], ptt_traffic, c1_audio, c1_demod, tx_traffic1, tx_c1_on;
 static int keyed;
 static uint32_t guard_min = 0xFFFFFFFFu;
+static uint16_t fb[SW * SH];
+static uint64_t screen_ns;
+static int texts;
+static int wx0, wy0, ww, wh, wn;        /* the pixel block open */
 
 static void spi(int c) {
   now_us += SPI_US;
@@ -202,11 +214,76 @@ static void show(const rt_view_t *v) {
   if (di >= ndump || ms() < dumps[di]) return;
   di++;
   printf("view t=%u cen=%u span=%u band=%s mode=%s dbm=%d floor=%d audio=%d mon=%d hold=%d ptt=%d "
-         "sweeps=%u fq=%u tune=%s msg=%s\n",
+         "sweeps=%u fpass=%u cols=%u wake=%u wseen=%d fq=%u tune=%s msg=%s\n",
          ms(), v->cen, v->span, v->band, v->mode, v->dbm, v->floor_dbm, v->audio, v->mon, v->hold, v->ptt,
-         v->sweeps, v->floor_q, v->tune ? v->tune : "-", v->msg ? v->msg : "-");
+         v->sweeps, v->fpass, v->cols, v->wake_hz, v->wseen, v->floor_q, v->tune ? v->tune : "-",
+         v->msg ? v->msg : "-");
   for (i = 0; i < SURF2_NV; i++)
     printf("bin %d %u %u %u %u\n", i, v->hz[i], v->lvl[i], v->caret[i], v->flags[i]);
+}
+
+/* the screen (level 3) */
+static void screen_cost(long px) {
+  uint64_t ns = 2000u + (uint64_t)px * SCREEN_NS;   /* (the window commands, then the pixels) */
+  screen_ns += ns;
+  now_us += ns / 1000u;
+}
+
+static long offscreen;                  /* fills that leave the screen (the glue clips them) */
+
+static void fill(int x, int y, int w, int h, uint16_t c) {
+  int i, j;
+  if (w <= 0 || h <= 0) return;
+  if (x < 0 || y < 0 || x + w > SW || y + h > SH) offscreen++;
+  for (j = y; j < y + h; j++)
+    for (i = x; i < x + w; i++)
+      if (i >= 0 && i < SW && j >= 0 && j < SH) fb[j * SW + i] = c;
+  screen_cost((long)w * h);
+}
+
+static int text(int x, int y, const char *t, uint16_t fg, uint16_t bg, int font) {
+  int k = font ? 2 : 1, n = 0, i, j;
+  if (texts) printf("text %u %d %d %d |%s|\n", ms(), x, y, font, t);
+  for (; *t; t++, n++)
+    for (j = 0; j < 8 * k; j++)
+      for (i = 0; i < 8 * k; i++) {
+        int px = x + n * 8 * k + i, py = y + j;
+        int ink = *t != ' ' && i >= k && i < 7 * k && j >= k && j < 7 * k;
+        if (px >= 0 && px < SW && py >= 0 && py < SH) fb[py * SW + px] = ink ? fg : bg;
+      }
+  screen_cost((long)n * 64 * k * k);
+  return n * 8 * k;
+}
+
+static void px_begin(int x, int y, int w, int h) {
+  wx0 = x, wy0 = y, ww = w, wh = h, wn = 0;
+  screen_cost(0);
+}
+
+static void px_put(const uint16_t *px, int n) {
+  int i;
+  for (i = 0; i < n; i++, wn++) {
+    int x = wx0 + wn % ww, y = wy0 + wn / ww;
+    if (wn < ww * wh && x < SW && y < SH) fb[y * SW + x] = px[i];
+  }
+  screen_ns += (uint64_t)n * SCREEN_NS;
+  now_us += (uint64_t)n * SCREEN_NS / 1000u;
+}
+
+static void px_end(void) {}
+
+static void ppm(const char *path) {
+  FILE *f = fopen(path, "wb");
+  int i;
+  if (!f) return;
+  fprintf(f, "P6\n%d %d\n255\n", SW, SH);
+  for (i = 0; i < SW * SH; i++) {
+    uint16_t c = fb[i];
+    fputc((c >> 11) * 255 / 31, f);
+    fputc(((c >> 5) & 63) * 255 / 63, f);
+    fputc((c & 31) * 255 / 31, f);
+  }
+  fclose(f);
 }
 
 /* the transmitter (level 2): every call logged with the time in us; a frequency write costs
@@ -259,12 +336,17 @@ static const rt_api_t API = {
     tx_hz,
     tx_power,
     tx_off,
+    fill,
+    text,
+    px_begin,
+    px_put,
+    px_end,
 };
 
 int main(int argc, char **argv) {
   static uint8_t ram[16384];
   static uint8_t tones[256];
-  const char *digi = 0;
+  const char *digi = 0, *ppm_path = 0;
   uint32_t dial = 0, writes = 0;
   unsigned ntone = 0;
   int i, r, outside = 0;
@@ -279,6 +361,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(a, "--dial")) dial = (uint32_t)strtoul(v, 0, 10), i++;
     else if (!strcmp(a, "--writes")) writes = (uint32_t)strtoul(v, 0, 10), i++;
     else if (!strcmp(a, "--outside")) outside = 1;
+    else if (!strcmp(a, "--ppm")) ppm_path = v, i++;
+    else if (!strcmp(a, "--texts")) texts = 1;
     else if (!strcmp(a, "--tones")) {
       for (ntone = 0; v[ntone] && ntone < sizeof tones; ntone++) tones[ntone] = (uint8_t)(v[ntone] - '0');
       i++;
@@ -330,5 +414,7 @@ int main(int argc, char **argv) {
          tunes[1], guard_min, ptt_traffic, c1_audio, c1_demod, surf2_ram());
   printf("c0hz %u\nc1hz %u\nc0r47 %04x\nc0r3d %04x\nc0r4f %04x\nspk %d\n", ch[0].hz, ch[1].hz, ch[0].r[0x47], ch[0].r[0x3D],
          ch[0].r[0x4F], spk);
+  printf("screen_ms %llu\noffscreen %ld\n", (unsigned long long)(screen_ns / 1000000u), offscreen);
+  if (ppm_path) ppm(ppm_path);
   return 0;
 }

@@ -22,7 +22,9 @@
    - keypad_get_event: the keypad codes its header lists as checked key by key on the radio.
    - The bootloader leaves the watchdog running: key() feeds it, and the app calls key() every
      few milliseconds.
-   - lcd_fill_rect / lcd_draw_string: the ST7789V, 240 x 320, 8 x 8 font.
+   - lcd_fill_rect / lcd_draw_string(_2x) / lcd_set_window + lcd_gram_write + lcd_write_data: the
+     ST7789V, 240 x 320 portrait, 8 x 8 font. SURF draws through them itself (rt_api_t level 3,
+     the UV-21's way); this file only passes the calls on.
    SPDX-License-Identifier: GPL-3.0-or-later */
 #include <stdint.h>
 #include "at32f403a.h"
@@ -44,19 +46,6 @@
 #define IWDG_FEED() (*(volatile uint32_t *)0x40003000UL = 0x0000AAAAUL)
 
 extern uint32_t get_tick(void);
-
-/* screen: 240 wide, 320 tall; the bars in a band under four text lines */
-#define BAR_X 3                 /* 63 bins x 3 px + 3 = 192 ... centred below */
-#define BAR_W 3
-#define BAR_Y 80
-#define BAR_H 150
-#define C_BG 0x0000u
-#define C_FG 0xFFFFu
-#define C_BAR 0x07E0u           /* green */
-#define C_LISTEN 0x07FFu        /* cyan: bins chip 0 fills */
-#define C_HELD 0x4208u          /* grey: the guard's unread bins */
-#define C_CARET 0xFFE0u         /* yellow */
-#define C_RED 0xF945u           /* TUNE's title (the UV-21's) */
 
 static void say(const char *line) {
   (void)line;                   /* (dbg_puts compiles to nothing without DEBUG=1) */
@@ -109,125 +98,109 @@ static void speaker(int on) {
   else audio_speaker_mute();
 }
 
-/* the RT-950's keys onto SURF's: arrows and the side keys as on the K6, OK = MENU (say),
-   Back = EXIT, V/M = BAND, ABC = A/B (the carets' fall); PTT is not on the matrix (PE3) and
-   reaches SURF only through a firmware TX path, so it isn't mapped here yet */
+/* the RT-950's keys onto SURF's, the UV-21's map where the keys are the same (src/surf2.c's top):
+   UP / DOWN tune (LEFT / RIGHT too), the top side key the next peak up and the bottom one the
+   next peak down, V/M the band (the UV-21's middle side key; the RT-950 has two side keys), ABC
+   the carets' fall (its A/B), OK = MENU, Back = EXIT. PTT is not on the matrix (PE3) and reaches
+   SURF only through a firmware TX path, so it isn't mapped here yet */
+static const char MAP[KEY_COUNT] = {
+    '1',                        /* KEY_1 */
+    '2',                        /* KEY_2 */
+    '3',                        /* KEY_3 */
+    'W',                        /* KEY_A_VFO: ABC */
+    '4',                        /* KEY_4 */
+    '5',                        /* KEY_5 */
+    '6',                        /* KEY_6 */
+    'X',                        /* KEY_B_SCAN: Back */
+    '7',                        /* KEY_7 */
+    '8',                        /* KEY_8 */
+    '9',                        /* KEY_9 */
+    'M',                        /* KEY_C_MENU: OK */
+    '*',                        /* KEY_STAR */
+    '0',                        /* KEY_0 */
+    '#',                        /* KEY_HASH */
+    'N',                        /* KEY_D_BAND: V/M */
+    'U',                        /* KEY_C4R0: up */
+    'D',                        /* KEY_C4R1: down */
+    'D',                        /* KEY_C4R2: left */
+    'U',                        /* KEY_C4R3: right */
+    'A',                        /* KEY_SIDE1: the top side key */
+    'B',                        /* KEY_SIDE4: the bottom one */
+};
+
+/* a key with a long press: SURF gets it when it's let go after a short press, or once with
+   RT_LONG when the keypad first repeats it (held 600 ms), never both (the UV-21's Single / Long) */
+static int has_long(uint8_t k) { return k == KEY_HASH || k == KEY_D_BAND || k == KEY_C_MENU; }
+
+static int arrow(uint8_t k) { return k >= KEY_C4R0 && k <= KEY_C4R3; }
+
 static int key(void) {
-  static const char MAP[KEY_COUNT] = {
-      '1',                      /* KEY_1 */
-      '2',                      /* KEY_2 */
-      '3',                      /* KEY_3 */
-      'W',                      /* KEY_A_VFO: ABC */
-      '4',                      /* KEY_4 */
-      '5',                      /* KEY_5 */
-      '6',                      /* KEY_6 */
-      'X',                      /* KEY_B_SCAN: Back */
-      '7',                      /* KEY_7 */
-      '8',                      /* KEY_8 */
-      '9',                      /* KEY_9 */
-      'M',                      /* KEY_C_MENU: OK */
-      '*',                      /* KEY_STAR */
-      '0',                      /* KEY_0 */
-      '#',                      /* KEY_HASH */
-      'N',                      /* KEY_D_BAND: V/M */
-      'U',                      /* KEY_C4R0: up */
-      'D',                      /* KEY_C4R1: down */
-      'D',                      /* KEY_C4R2: left */
-      'U',                      /* KEY_C4R3: right */
-      'A',                      /* KEY_SIDE1 */
-      'B',                      /* KEY_SIDE4 */
-  };
-  static uint8_t held;           /* # held: its long press sent */
-  static uint32_t polled;        /* when the keypad was last scanned */
+  static uint8_t pend = KEY_NONE;       /* a key with a long press, down: which */
+  static uint8_t longed;                /* ... and its long press sent */
+  static uint32_t polled;               /* when the keypad was last scanned */
   key_event_t e;
   IWDG_FEED();
   /* the keypad's debounce and repeat count calls, not time: the base firmware scans it every
      TICK_KEYPAD_MS (20 ms: 60 ms debounce, first repeat at 600 ms). SURF asks at every sweep
-     step, so scanning each time would repeat a short tap and make a tap of # a long press */
+     step, so scanning each time would repeat a short tap and make a tap a long press */
   if ((uint32_t)(ms() - polled) < TICK_KEYPAD_MS) return 0;
   polled = ms();
-  if (!keypad_get_event(&e)) return 0;
-  if (e.type == KEY_EVT_PRESS) held = 0;
-  /* # held until the keypad repeats it: TUNE (# | RT_LONG), once a press (unverified on the
-     radio: that a held # repeats as the arrows do) */
-  if (e.type == KEY_EVT_REPEAT && e.key == KEY_HASH) {
-    if (held) return 0;
-    held = 1;
-    return '#' | RT_LONG;
-  }
-  if (e.type != KEY_EVT_PRESS && !(e.type == KEY_EVT_REPEAT && (e.key == KEY_C4R0 || e.key == KEY_C4R1)))
+  if (!keypad_get_event(&e) || e.key >= KEY_COUNT) return 0;
+  if (e.type == KEY_EVT_PRESS) {
+    if (!has_long(e.key)) return MAP[e.key];
+    pend = e.key;
+    longed = 0;
     return 0;
-  return e.key < KEY_COUNT ? MAP[e.key] : 0;
+  }
+  if (e.type == KEY_EVT_REPEAT) {
+    if (arrow(e.key)) return MAP[e.key];
+    if (e.key != pend || longed) return 0;
+    longed = 1;
+    return MAP[e.key] | RT_LONG;
+  }
+  if (e.type == KEY_EVT_RELEASE && e.key == pend) {
+    pend = KEY_NONE;
+    if (!longed) return MAP[e.key];
+  }
+  return 0;
 }
 
-static char *put(char *p, const char *s) {
-  while (*s) *p++ = *s++;
-  return p;
+/* ---- the screen (level 3): SURF's calls onto the base firmware's ST7789V driver ---- */
+
+/* (clipped to the screen: lcd_fill_rect's window would wrap) */
+static void fill(int x, int y, int w, int h, uint16_t c) {
+  if (x < 0) w += x, x = 0;
+  if (y < 0) h += y, y = 0;
+  if (x + w > LCD_WIDTH) w = LCD_WIDTH - x;
+  if (y + h > LCD_HEIGHT) h = LCD_HEIGHT - y;
+  if (w <= 0 || h <= 0) return;
+  lcd_fill_rect((uint16_t)x, (uint16_t)y, (uint16_t)w, (uint16_t)h, c);
 }
 
-static char *dec(char *p, uint32_t v, int dot) {
-  char t[11];
+static int text(int x, int y, const char *t, uint16_t fg, uint16_t bg, int font) {
   int n = 0;
-  do {
-    t[n++] = (char)('0' + v % 10u);
-    v /= 10u;
-  } while (v || n <= dot);
-  while (n) {
-    if (dot && n == dot) *p++ = '.';
-    *p++ = t[--n];
-  }
-  return p;
+  while (t[n]) n++;
+  if (x < 0 || y < 0) return 0;
+  if (font) lcd_draw_string_2x((uint16_t)x, (uint16_t)y, t, fg, bg);
+  else lcd_draw_string((uint16_t)x, (uint16_t)y, t, fg, bg);
+  return n * 8 * (font ? 2 : 1);
 }
 
-static void show(const rt_view_t *v) {
-  static uint8_t tuning;
-  char ln[32], *p;
-  int i;
-  uint16_t x0 = (uint16_t)((240 - BAR_W * SURF2_NV) / 2);
-  if (!v->tune != !tuning) {            /* TUNE came or went: the text area afresh */
-    tuning = v->tune != 0;
-    lcd_fill_rect(0, 0, 240, BAR_Y, C_BG);
-  }
-  if (v->tune) {                        /* TUNE: the red title, the typing large, the keys' hint */
-    lcd_draw_string(4, 4, "TUNE", C_RED, C_BG);
-    p = put(ln, v->tune);
-    while (p < ln + 10) *p++ = ' ';
-    *p = 0;
-    lcd_draw_string_2x(4, 20, ln, C_FG, C_BG);
-    lcd_draw_string(4, 44, v->msg ? v->msg : "*-POINT #-ENTER         ", C_FG, C_BG);
-    lcd_draw_string(4, 56, "DN-DEL EXIT-QUIT", C_FG, C_BG);
-    return;
-  }
-  p = put(ln, v->band);
-  *p++ = ' ';
-  p = put(p, v->mode);
-  p = put(p, v->mon ? " MON" : v->hold ? " HLD" : v->ptt ? " TX" : "    ");
-  *p = 0;
-  lcd_draw_string(4, 4, ln, C_FG, C_BG);
-  p = dec(ln, v->cen / 100u, 4);
-  p = put(p, v->audio ? " RX" : "   ");
-  *p = 0;
-  lcd_draw_string_2x(4, 20, ln, C_FG, C_BG);
-  p = put(ln, v->dbm < 0 ? "-" : "");
-  p = dec(p, (uint32_t)(v->dbm < 0 ? -v->dbm : v->dbm), 0);
-  p = put(p, " dBm  span ");
-  p = put(p, v->span_txt);
-  p = put(p, "   ");
-  *p = 0;
-  lcd_draw_string(4, 44, v->msg ? v->msg : ln, C_FG, C_BG);
-  for (i = 0; i < SURF2_NV; i++) {
-    uint16_t x = (uint16_t)(x0 + BAR_W * i), h = 0, col;
-    if (v->hz[i] && v->lvl[i] > v->floor_q) h = (uint16_t)((v->lvl[i] - v->floor_q) * 3u);
-    if (h > BAR_H) h = BAR_H;
-    if (h < 1) h = 1;
-    col = v->flags[i] & SURF2_LISTEN ? C_LISTEN : v->flags[i] & SURF2_HELD ? C_HELD : C_BAR;
-    lcd_fill_rect(x, BAR_Y, BAR_W - 1, (uint16_t)(BAR_H - h), C_BG);
-    lcd_fill_rect(x, (uint16_t)(BAR_Y + BAR_H - h), BAR_W - 1, h, v->hz[i] ? col : C_BG);
-    if (v->caret[i])
-      lcd_fill_rect(x, (uint16_t)(BAR_Y + BAR_H - 2 - (v->caret[i] * BAR_H) / 160u), BAR_W - 1, 2, C_CARET);
-  }
-  lcd_fill_rect((uint16_t)(x0 + BAR_W * 31), (uint16_t)(BAR_Y + BAR_H + 2), BAR_W - 1, 6, C_FG);
+static void px_begin(int x, int y, int w, int h) {
+  lcd_set_window((uint16_t)x, (uint16_t)y, (uint16_t)(x + w - 1), (uint16_t)(y + h - 1));
+  lcd_gram_write();
 }
+
+/* (global and not inlined: the emulated board, sim/rt950/board.py, takes a whole row here) */
+__attribute__((noinline)) void rt950_px_put(const uint16_t *px, int n) {
+  int i;
+  for (i = 0; i < n; i++) {
+    lcd_write_data((uint8_t)(px[i] >> 8));
+    lcd_write_data((uint8_t)px[i]);
+  }
+}
+
+static void px_end(void) {}
 
 static const rt_api_t API = {
     RT_API_LEVEL,
@@ -241,18 +214,23 @@ static const rt_api_t API = {
     rf_off,
     speaker,
     key,
-    show,
+    0,                          /* show: none (SURF draws the screen itself) */
     0,                          /* us: none until the TX path below */
     0,                          /* tx_on: the base firmware has no TX rung yet; its PTT relay */
     0,                          /* tx_hz:  (active low), V3T_EN PB1 and SW3T_EN PE14 and the PA */
     0,                          /* tx_power:  calibration come with it, on Andrew's radio */
     0,                          /* tx_off */
+    fill,
+    text,
+    px_begin,
+    rt950_px_put,
+    px_end,
 };
 
 /* the menu entry: SURF from the VFO's frequency, until Back; the radio then listens there again
    and its own tasks take over */
 int rt950_surf2(uint32_t vfo_hz) {
-  static uint32_t ram[1024];    /* 4 KB: the state, a frame and 128 remembered peaks need ~2.9 KB */
-  lcd_fill_rect(0, 0, 240, 320, C_BG);
+  static uint32_t ram[1792];    /* 7 KB: the state with the history strip and a frame (~5.4 KB)
+                                   and 128 remembered peaks (1 KB) */
   return surf2_run(&API, ram, sizeof ram, vfo_hz);
 }

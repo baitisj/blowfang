@@ -12,7 +12,8 @@
 #define SURF2_LISTEN 1          /* in the guard round the listener: chip 0's level, not chip 1's read */
 #define SURF2_HELD 2            /* in the guard but past the listener's filter: nobody reads it, it decays */
 
-/* one frame, for the glue to draw (port/jm_glue.c on the ST7789, sim/rt950_sim.c as text) */
+/* one frame's state, for a simulator or a test (sim/rt950_sim.c prints it); SURF draws the
+   screen itself through the api's level 3 calls */
 struct rt_view {
   const char *band;             /* "70cm" */
   const char *mode;             /* "FM", "DSB", "AM" */
@@ -24,6 +25,10 @@ struct rt_view {
   char span_txt[8];             /* it as the K6's axis labels it: "100k", "2.5M" */
   uint32_t sweep_hz;            /* where chip 1 is now */
   uint32_t sweeps;
+  uint32_t fpass;               /* fast passes over the peaks between full sweeps */
+  uint32_t cols;                /* history strip columns */
+  uint32_t wake_hz;             /* where the CW wake looks (0: nowhere) */
+  uint8_t wseen;                /* a wake was heard */
   int dbm;                      /* chip 0's level, dBm */
   int floor_dbm;                /* chip 0's settled floor, dBm */
   int gain_db;                  /* fixed gain in dB, or 1 for the AGC */
