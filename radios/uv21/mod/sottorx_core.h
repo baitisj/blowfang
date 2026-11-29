@@ -39,6 +39,10 @@
 #define SR_2B_OR 0x0000u                 /* bits ORed into REG_2B: 0x0400 the RX 300 Hz HPF off (D/2400) */
 #endif
 
+#ifndef SR_IDLE_REARM
+#define SR_IDLE_REARM 0                  /* 1: re-arm on an RX-done with no sync (before 2026-11-29) */
+#endif
+
 #define SRX_REG_IRQ_FLAGS 0x02
 #define SRX_REG_STATUS 0x0C
 #define SRX_REG_AF_FILT 0x2B
@@ -74,6 +78,7 @@ typedef struct {
   uint32_t t_read_ms;                    /* the last FIFO read (ms) */
   uint32_t t_sync_ms;                    /* the packet's sync interrupt (ms) */
   uint32_t syncs;                        /* sync interrupts seen */
+  uint32_t idle_done;                    /* RX-dones with no sync (the K6 pager's idle_rd) */
   uint16_t r2b;                          /* REG_2B as set */
   uint8_t raw[SR_LEN];                   /* the packet as the FIFO gave it: first byte on air first */
 } srx_t;
@@ -107,7 +112,7 @@ static inline void srx_arm(const um_api_t *api, srx_t *s, uint32_t hz) {
   srx_wr(api, SRX_REG_FSK_5C, SRX_CRC_OFF);
   srx_wr(api, SRX_REG_FSK_LEN, (uint16_t)((SR_LEN - 1) << 8));
   srx_wr(api, SRX_REG_FIFO_THR, (uint16_t)(0x0200 | SR_THR));
-  s->syncs = 0;
+  s->syncs = 0, s->idle_done = 0;
   srx_rearm(api, s);
 }
 
@@ -161,7 +166,15 @@ static inline int srx_poll(const um_api_t *api, srx_t *s) {
     s->got = got;                        /* (what came; the next sync starts over) */
     return 1;
   }
-  if (!s->in_pkt && (f & SRX_IRQ_RX_DONE)) srx_rearm(api, s);   /* an RX-done with no sync */
+  if (!s->in_pkt && (f & SRX_IRQ_RX_DONE)) {
+    /* an RX-done with no sync: the last packet's own, late, or a stray one on noise or the
+       lead-in. srx_irq has cleared it; re-arming (CLR_RX) here can land in the next packet's
+       preamble and drop its bit lock: the K6 pager's idlekeep (radios/k6/fw/src/app/pager.rs,
+       on air 2026-11-04: first packet 7/20 re-arming, 20/20 keeping). SR_IDLE_REARM 1 restores
+       the old way for a bench A/B. */
+    s->idle_done++;
+    if (SR_IDLE_REARM) srx_rearm(api, s);
+  }
   return 0;
 }
 
