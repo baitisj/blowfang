@@ -1,12 +1,39 @@
 {
  "id": "s12p0-diag-2",
- "status": "running",
- "since": "2026-11-29T15:04:01Z",
+ "who": "neonplan",
+ "started": "2026-11-29T15:04:03Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.list",
+   "started": "2026-11-29T15:04:03Z",
+   "ended": "2026-11-29T15:04:03Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "serial.identify",
+   "started": "2026-11-29T15:04:03Z",
+   "ended": "2026-11-29T15:04:28Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "uv21.mod",
+   "started": "2026-11-29T15:04:28Z",
+   "ended": "2026-11-29T15:04:35Z",
+   "rc": 1
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002",
+ "head": "51a913bd5002358a9e980f055c6d34229455bb10",
+ "ended": "2026-11-29T15:04:35Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a298d1c20acd297aaf436ff381664b5a44f39149",
   "path": "jobs/s12p0-diag-2"
  },
  "runner_commit": "51a913bd5002358a9e980f055c6d34229455bb10",
- "updated": "2026-11-29T15:04:01Z"
+ "updated": "2026-11-29T15:04:35Z"
 }

@@ -1,0 +1,35 @@
+2026-11-29T15:04:03Z job s12p0-diag-2 by neonplan, checkout /home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002 at 51a913bd5002358a9e980f055c6d34229455bb10
+2026-11-29T15:04:03Z port /dev/ttyACM0 ids 0456:b673 Analog Devices Inc. / PlutoSDR (ADALM-PLUTO) by-id usb-Analog_Devices_Inc._PlutoSDR__ADALM-PLUTO__<serial>-if03 by-path pci-0000:00:14.0-usb-0:3:1.3
+2026-11-29T15:04:03Z port /dev/ttyUSB0 ids 10c4:ea60 Silicon Labs / CP2102 USB to UART Bridge Controller by-id usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_<serial>-if00-port0 by-path pci-0000:00:14.0-usb-0:4.1:1.0-port0
+2026-11-29T15:04:03Z port /dev/ttyUSB1 ids 10c4:ea60 Silicon Labs / CP2102 USB to UART Bridge Controller by-id usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_<serial>-if00-port0 by-path pci-0000:00:14.0-usb-0:4.3:1.0-port0
+2026-11-29T15:04:03Z port /dev/ttyUSB2 ids 067b:2303 Prolific Technology Inc. / USB-Serial Controller by-id usb-Prolific_Technology_Inc._USB-Serial_Controller-if00-port0 by-path pci-0000:00:14.0-usb-0:1:1.0-port0 = the K6 cable (cables.json)
+2026-11-29T15:04:03Z port /dev/ttyUSB3 ids 1a86:7523  / USB Serial by-id - by-path pci-0000:00:14.0-usb-0:2.4:1.0-port0 (SHARES its by-id name with another adapter: same ids, same or no serial)
+2026-11-29T15:04:03Z port /dev/ttyUSB4 ids 1a86:7523  / USB Serial by-id usb-1a86_USB_Serial-if00-port0 by-path pci-0000:00:14.0-usb-0:2.2:1.0-port0 (SHARES its by-id name with another adapter: same ids, same or no serial) = the UV-21 cable (cables.json)
+2026-11-29T15:04:03Z step 1 (serial.list) rc=0
+2026-11-29T15:04:03Z listening read-only for 25 s on /dev/ttyUSB2, /dev/ttyUSB3, /dev/ttyUSB4
+2026-11-29T15:04:28Z port /dev/ttyACM0 ids 0456:b673 Analog Devices Inc. / PlutoSDR (ADALM-PLUTO) by-id usb-Analog_Devices_Inc._PlutoSDR__ADALM-PLUTO__<serial>-if03 by-path pci-0000:00:14.0-usb-0:3:1.3: heard not listened to: the Pluto's console
+2026-11-29T15:04:28Z port /dev/ttyUSB0 ids 10c4:ea60 Silicon Labs / CP2102 USB to UART Bridge Controller by-id usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_<serial>-if00-port0 by-path pci-0000:00:14.0-usb-0:4.1:1.0-port0: heard not listened to: the IC-7100 (its CP2102 pair)
+2026-11-29T15:04:28Z port /dev/ttyUSB1 ids 10c4:ea60 Silicon Labs / CP2102 USB to UART Bridge Controller by-id usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_<serial>-if00-port0 by-path pci-0000:00:14.0-usb-0:4.3:1.0-port0: heard not listened to: the IC-7100 (its CP2102 pair)
+2026-11-29T15:04:28Z port /dev/ttyUSB2 ids 067b:2303 Prolific Technology Inc. / USB-Serial Controller by-id usb-Prolific_Technology_Inc._USB-Serial_Controller-if00-port0 by-path pci-0000:00:14.0-usb-0:1:1.0-port0 = the K6 cable (cables.json): heard k6 (1091 bytes) -> the K6 cable, heard
+2026-11-29T15:04:28Z port /dev/ttyUSB3 ids 1a86:7523  / USB Serial by-id - by-path pci-0000:00:14.0-usb-0:2.4:1.0-port0 (SHARES its by-id name with another adapter: same ids, same or no serial): heard silent
+2026-11-29T15:04:28Z port /dev/ttyUSB4 ids 1a86:7523  / USB Serial by-id usb-1a86_USB_Serial-if00-port0 by-path pci-0000:00:14.0-usb-0:2.2:1.0-port0 (SHARES its by-id name with another adapter: same ids, same or no serial) = the UV-21 cable (cables.json): heard silent
+2026-11-29T15:04:28Z saved /home/baitisj/blowfang-work/state/cables.json: the K6 cable = pci-0000:00:14.0-usb-0:1:1.0-port0, the UV-21 cable = pci-0000:00:14.0-usb-0:2.2:1.0-port0
+2026-11-29T15:04:28Z step 2 (serial.identify) rc=0
+2026-11-29T15:04:28Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB4 /home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002/radios/uv21/mod/hello.c --log /home/baitisj/blowfang-work/runs/queue/s12p0-diag-2/uv21mod.log --run-timeout 180
+retry: um b 00d2 -> None
+retry: um b 00d2 -> None
+retry: um b 00d2 -> None
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002/modem/uv21mod.py", line 210, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002/modem/uv21mod.py", line 204, in main
+    out, ret = upload(port, img, log=say, run_timeout=a.run_timeout)
+               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-51a913bd5002/modem/uv21mod.py", line 111, in upload
+    raise Failed(f"no 'um ok' for {ln[:24]}")
+Failed: no 'um ok' for um b 00d2
+2026-11-29T15:04:35Z step 3 (uv21.mod) rc=1
+2026-11-29T15:04:35Z job s12p0-diag-2 done
