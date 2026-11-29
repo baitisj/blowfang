@@ -1,0 +1,12 @@
+{
+ "id": "s12p0-diag-2",
+ "status": "queued",
+ "queued": "2026-11-29T15:03:54Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "a298d1c20acd297aaf436ff381664b5a44f39149",
+  "path": "jobs/s12p0-diag-2"
+ },
+ "runner_commit": "51a913bd5002358a9e980f055c6d34229455bb10",
+ "updated": "2026-11-29T15:03:54Z"
+}
