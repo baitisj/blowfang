@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""bench_battery: the bench radios' battery voltage, read from what each radio already prints on
+its cable (Jeff, 2026-11-30: read every active radio every 10 minutes, log it per radio, warn early
+on a falling trend, never flash on a low battery). The bench runner calls check() every 10 minutes
+while it is idle and right before and after each job; a flash step is refused on a LOW reading.
+
+  bench_battery.py read RADIO [--port DEV] [--seconds S]   one reading now, printed (read only)
+  bench_battery.py show                                    the last reading of each radio, and the
+                                                           trend over the last hour
+
+Where each reading comes from (a port is only opened when no other process has it open, and only
+read; the radios print these lines on their own):
+
+  k6      "K6 CFG ... batt=MV"   the pager's report, every 10 s while it idles (some modes don't)
+  uv21    "bat=MV" on any line   an image that prints the field (the 10 s "alive" line); before
+                                 that, any line at all only shows the radio is up (SILENT if none)
+  rt950   "bat X.X V"            its SURF image, every 10 s; needs $RT950_CABLE until the cable
+                                 map knows it
+  uv380   none yet               always UNKNOWN
+
+States: OK, CHARGER (above the charger level: on charge or just off it, so it says little about the
+battery), WARN (below the warn level, or falling fast enough to reach the low level within
+TREND_LEAD_MIN), LOW (below the low level: no flash), UNKNOWN (no reading: never taken as OK),
+SILENT (UV-21: no line at all, the radio may be off or browned out). All four radios run on 7.4 V
+two-cell packs, so one set of levels for all, overridden per radio in state/battery-limits.json.
+
+Files ($BLOWFANG_WORK/state): battery/RADIO.csv (utc, mV or empty, state, why), battery.json (the
+last reading of each radio, which the inbox's status.json carries).
+SPDX-License-Identifier: MIT"""
+import argparse
+import csv
+import json
+import os
+import re
+import sys
+import time
+from datetime import datetime, timezone
+
+RADIOS = ("k6", "uv21", "rt950", "uv380")
+BAUD = 115200
+READ_S = 25.0                 # the K6 CFG, UV-21 alive and RT-950 bat lines each come every 10 s
+EVERY_S = 600                 # Jeff: every 10 minutes
+STALE_S = 30 * 60             # a reading older than this says nothing for a flash
+TREND_S = 3600                # the trend's window
+TREND_MIN_N = 3
+TREND_MIN_SPAN_S = 20 * 60
+TREND_LEAD_MIN = 60           # WARN when the trend reaches LOW within this many minutes
+LIMITS = {"warn_mv": 7200, "low_mv": 7000, "charger_mv": 8300}
+
+REPORT = {"k6": "K6 CFG", "uv21": "alive"}                # the line that would carry it
+RE_BATT = re.compile(r"\bbatt?=(\d{3,5})\b")              # mV: the K6's batt=, a UV-21 bat=
+RE_VOLT = re.compile(r"\bbat (\d{1,2}\.\d{1,3}) ?V\b")    # the RT-950 SURF line
+
+
+def work():
+    return os.environ.get("BLOWFANG_WORK", os.path.expanduser("~/blowfang-work"))
+
+
+def state_dir(*p):
+    return os.path.join(work(), "state", *p)
+
+
+def utcnow(t=None):
+    return datetime.fromtimestamp(time.time() if t is None else t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_utc(s):
+    return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+
+
+def limits(radio):
+    try:
+        over = json.load(open(state_dir("battery-limits.json"))).get(radio, {})
+    except (OSError, ValueError, AttributeError):
+        over = {}
+    return dict(LIMITS, **{k: int(v) for k, v in over.items() if k in LIMITS})
+
+
+def parse_mv(radio, line):
+    """the battery in mV that one line of the radio's output carries, or None"""
+    if radio == "k6" and "K6 CFG" not in line:
+        return None
+    m = RE_BATT.search(line)
+    if m and radio in ("k6", "uv21"):
+        mv = int(m.group(1))
+        return mv if mv > 0 else None
+    m = RE_VOLT.search(line)
+    if m and radio == "rt950":
+        return int(round(float(m.group(1)) * 1000))
+    return None
+
+
+def read_lines(lines, radio, seconds=READ_S, clock=time.monotonic):
+    """(mV or None, lines seen) from an iterator of the radio's lines (None: nothing this moment),
+    stopping at the first reading or after `seconds`"""
+    end, seen = clock() + seconds, 0
+    for ln in lines:
+        if ln is not None:
+            seen += 1
+            mv = parse_mv(radio, ln)
+            if mv is not None:
+                return mv, seen
+            if radio in ("k6", "uv21") and ln.startswith(REPORT[radio]):
+                return None, seen               # its report came, without the field: an older image
+        if clock() >= end:
+            break
+    return None, seen
+
+
+def serial_lines(port):
+    """the port's lines, read only (as modem.k6_harness listen opens it); None while quiet"""
+    import serial                           # pyserial
+    ser = serial.Serial(port, BAUD, timeout=0.2)
+    try:
+        buf = b""
+        while True:
+            b = ser.read(256)
+            if not b:
+                yield None
+                continue
+            buf += b
+            while b"\n" in buf:
+                ln, buf = buf.split(b"\n", 1)
+                yield ln.decode("ascii", "replace").strip()
+    finally:
+        ser.close()
+
+
+def history(radio, since_s=TREND_S, now=None):
+    """[(t, mV)] of the radio's readings in the last since_s"""
+    now = time.time() if now is None else now
+    out = []
+    try:
+        for row in csv.reader(open(state_dir("battery", radio + ".csv"))):
+            if len(row) >= 2 and row[1]:
+                t = parse_utc(row[0])
+                if now - t <= since_s:
+                    out.append((t, int(row[1])))
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+def slope_mv_per_min(pts):
+    """least squares over [(t, mV)], in mV per minute; None when too few or too short"""
+    if len(pts) < TREND_MIN_N or pts[-1][0] - pts[0][0] < TREND_MIN_SPAN_S:
+        return None
+    n = len(pts)
+    mt = sum(t for t, _ in pts) / n
+    mv = sum(v for _, v in pts) / n
+    den = sum((t - mt) ** 2 for t, _ in pts)
+    return 60.0 * sum((t - mt) * (v - mv) for t, v in pts) / den if den else None
+
+
+def classify(radio, mv, seen, past, lim=None):
+    """(state, why) for one reading. past: [(t, mV)] before it, for the trend"""
+    lim = lim or limits(radio)
+    if mv is None:
+        if radio == "uv21" and seen == 0:
+            return "SILENT", "no line from the UV-21 at all: off, browned out or not in SURF"
+        if radio == "uv380":
+            return "UNKNOWN", "the UV-380's image prints no battery reading yet"
+        return "UNKNOWN", ("no battery field in its lines" if seen else "no line from the radio")
+    if mv < lim["low_mv"]:
+        return "LOW", f"{mv} mV is under {lim['low_mv']}: charge it; no flash"
+    if mv >= lim["charger_mv"]:
+        return "CHARGER", f"{mv} mV: on the charger or just off it"
+    s = slope_mv_per_min(past + [(time.time(), mv)])
+    if s is not None and s < 0:
+        mins = (mv - lim["low_mv"]) / -s
+        if mins <= TREND_LEAD_MIN:
+            return "WARN", f"{mv} mV, falling {-s:.1f} mV/min: under {lim['low_mv']} in about {mins:.0f} min"
+    if mv < lim["warn_mv"]:
+        return "WARN", f"{mv} mV is under {lim['warn_mv']}"
+    return "OK", f"{mv} mV" + (f", {s:+.1f} mV/min" if s is not None else "")
+
+
+def record(radio, mv, st, why, t=None):
+    t = time.time() if t is None else t
+    os.makedirs(state_dir("battery"), exist_ok=True)
+    with open(state_dir("battery", radio + ".csv"), "a", newline="") as f:
+        csv.writer(f).writerow([utcnow(t), "" if mv is None else mv, st, why])
+    p = state_dir("battery.json")
+    try:
+        d = json.load(open(p))
+    except (OSError, ValueError):
+        d = {}
+    d[radio] = {"utc": utcnow(t), "mv": mv, "state": st, "why": why}
+    tmp = p + ".tmp"
+    json.dump(d, open(tmp, "w"), indent=1)
+    os.replace(tmp, p)
+
+
+def last(radio=None):
+    try:
+        d = json.load(open(state_dir("battery.json")))
+    except (OSError, ValueError):
+        d = {}
+    return d.get(radio) if radio else d
+
+
+def read_radio(radio, port, busy=lambda dev: False, seconds=READ_S, lines=None):
+    """one reading: (mV, state, why), recorded. port None: no cable known (UNKNOWN). busy(dev): a
+    port another process holds is left alone (UNKNOWN)"""
+    past = history(radio)
+    if radio == "uv380":
+        mv, st, why = None, *classify(radio, None, 0, past)
+    elif port is None:
+        mv, st, why = None, "UNKNOWN", "no cable known for it"
+    elif busy(port):
+        mv, st, why = None, "UNKNOWN", f"its port {port} is in use"
+    else:
+        src = lines if lines is not None else serial_lines(port)
+        try:
+            mv, seen = read_lines(src, radio, seconds)
+            st, why = classify(radio, mv, seen, past)
+        except Exception as e:                # (pyserial missing, the port gone)
+            mv, st, why = None, "UNKNOWN", f"{type(e).__name__}: {e}"
+        finally:
+            if hasattr(src, "close"):
+                src.close()                   # the port shut now, not when the generator is collected
+    record(radio, mv, st, why)
+    return mv, st, why
+
+
+def flash_ok(radio, now=None):
+    """(ok, why) for a flash: refused on a fresh LOW reading; an UNKNOWN, SILENT (a radio left in
+    its bootloader prints nothing, and a recovery flash must still go) or stale one lets it go
+    with a note"""
+    r = last(radio)
+    now = time.time() if now is None else now
+    if not r:
+        return True, f"no battery reading for the {radio} yet"
+    age = now - parse_utc(r["utc"])
+    if age > STALE_S:
+        return True, f"the {radio}'s last battery reading is {age / 60:.0f} min old"
+    if r["state"] == "LOW":
+        return False, f"the {radio}'s battery reads {r['state']} ({r['why']}, {r['utc']})"
+    return True, f"the {radio}'s battery: {r['state']} ({r['why']})"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("read")
+    r.add_argument("radio", choices=RADIOS)
+    r.add_argument("--port")
+    r.add_argument("--seconds", type=float, default=READ_S)
+    sub.add_parser("show")
+    a = ap.parse_args(argv)
+    if a.cmd == "read":
+        mv, st, why = read_radio(a.radio, a.port, seconds=a.seconds)
+        print(f"{a.radio} {st} {why}")
+        return 0 if st in ("OK", "CHARGER") else 1
+    for radio in RADIOS:
+        x = last(radio)
+        s = slope_mv_per_min(history(radio))
+        print(f"{radio:6} " + (f"{x['state']:8} {x['utc']}  {x['why']}" if x else "no reading yet")
+              + (f"  (hour: {s:+.1f} mV/min)" if s is not None else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
