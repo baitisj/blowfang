@@ -2294,7 +2294,7 @@ def serve_once(rig=None, now=time.time, claim=kb.claim, release=kb.release, on_s
             os.remove(cancel_path(jid))
         if radios and not STOPPING:
             after = battery_check(radios, f"after {jid}")
-            res["battery"] = {r: {"mv": v[0], "state": v[1], "why": v[2]} for r, v in after.items()}
+            res["battery"] = {r: dict({"state": v[1], "why": v[2]}, **(v[0] or {})) for r, v in after.items()}
         finish(job, res, {"done": "done", "cancelled": "cancelled", "refused": "refused"}.get(res["status"], "failed"))
         return True
     return False
@@ -2678,13 +2678,23 @@ def inbox_setup(say):
         say(None, f"inbox: {e}")
 
 
+def selftest_checkout():
+    """the sample jobs' checkout when none is given: the inbox's worktree of the installed runner's
+    own commit, whose files the samples name (2026-11-30: ~/blowfang sat on an old branch without
+    radios/uv21/mod/sottorx.c, and the selftest failed on main's own samples), else ~/blowfang"""
+    c = bi.installed_commit(sys.modules[__name__]) if bi else None
+    p = os.path.join(work(), "worktrees", f"inbox-{c[:12]}") if c else None
+    return p if p and os.path.isdir(p) else default_checkout()
+
+
 def cmd_selftest(a):
     import tempfile
     bad = 0
     say = lambda ok, s: print(("ok    " if ok is True else "FAIL  " if ok is False else "warn  ") + s)
     key = read_key()
     say(key is not None or None, f"module key {key_path()}" + ("" if key else " missing: K6 flash/upload jobs refuse"))
-    co = os.path.realpath(a.checkout or default_checkout())
+    co = os.path.realpath(a.checkout or selftest_checkout())
+    say(True, f"sample jobs against {co}")
     stage = os.path.join(work(), "runs", "queue", ".selftest")
     shutil.rmtree(stage, ignore_errors=True)
     os.makedirs(stage)
@@ -2763,7 +2773,8 @@ def main(argv=None):
     s.add_argument("--every", type=float, default=5.0, help="queue check, s (5)")
     s.set_defaults(fn=cmd_serve)
     s = sub.add_parser("selftest")
-    s.add_argument("--checkout", help="a checkout for the sample jobs (default ~/blowfang)")
+    s.add_argument("--checkout", help="a checkout for the sample jobs (default: the inbox worktree of"
+                   " the installed runner's commit, else ~/blowfang)")
     s.set_defaults(fn=cmd_selftest)
     s = sub.add_parser("install")
     s.add_argument("--unit", action="store_true")

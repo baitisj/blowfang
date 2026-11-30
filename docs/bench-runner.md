@@ -198,7 +198,7 @@ process has the port open:
 | Radio | Line | Until then |
 |---|---|---|
 | K6 | `K6 CFG ... batt=MV`, every 10 s while the pager idles | UNKNOWN in modes that don't report |
-| UV-21 | `bat=MV` on any line (the 10 s `alive` line), from its next image | UNKNOWN; SILENT when no line comes at all |
+| UV-21 | `bat_adc=N bars=B` on its `alive` lines (every 10 s, in SURF and while sotto is armed), from its next image: ADC counts and the radio's own bars, as no volts calibration exists yet; bars 0 is LOW, 1 WARN | UNKNOWN; SILENT when no line comes at all |
 | RT-950 | `bat X.X V` from its SURF image, on `$RT950_CABLE` | UNKNOWN |
 | UV-380 | none yet | UNKNOWN |
 
@@ -210,9 +210,11 @@ radio left in its bootloader prints nothing, and a recovery flash must still go)
 
 States: OK; CHARGER (above 8,300 mV: on the charger or just off it, so it says little about the
 battery); WARN (under 7,200 mV, or falling fast enough to be under 7,000 within an hour, from a
-least-squares fit over the last hour's readings); LOW (under 7,000 mV); UNKNOWN; SILENT. All four
+least-squares fit over the last hour's readings); LOW (under 7,000 mV); UNKNOWN; SILENT. The
+UV-21 goes by its bars until its counts are calibrated to volts. All four
 radios run on 7.4 V two-cell packs; `state/battery-limits.json` overrides `warn_mv`, `low_mv` and
-`charger_mv` per radio. The log is `state/battery/RADIO.csv` (utc, mV, state, why), the last
+`charger_mv` per radio. The log is `state/battery/RADIO.csv` (utc, mV, state, why, ADC counts,
+bars), the last
 reading of each radio is `state/battery.json`, and the inbox's `status.json` carries it as
 `battery`, so `bench_inbox.py status` shows it from any checkout. `bench_battery.py show` prints
 the same on hamlet, with the hour's trend.
