@@ -247,8 +247,9 @@ to the transmit frequency; `mark N` and `space N` set PHY F's tones (800-2600 Hz
 press), `gain N` the C6000's line-in gain while sending (-12 to 15 dB, default 6; below), and
 `freq N` the channel in kHz, receive and transmit (441850, where it boots, or 440850 for sends to
 the K6; nothing else). Each answers `tune lvl=... fs=... emph=... trim=... mark=... space=... zero=...
-pwr=... gain=... freq=...` (pwr: the channel's power in mW, freq: its frequency in kHz, read
-back), and `tune` alone only answers. `power` and `freq` change `state.channel` and ask the UI thread (`blowfang_syncRtx` in `threads.c`) to send it to the radio,
+pwr=... gain=... freq=... batt=...` (pwr: the channel's power in mW, freq: its frequency in kHz, read
+back, batt: the battery in mV, OpenRTX's own low-passed reading from `state.c`, which
+`tools/bench_battery.py` asks for every 10 minutes), and `tune` alone only answers. `power` and `freq` change `state.channel` and ask the UI thread (`blowfang_syncRtx` in `threads.c`) to send it to the radio,
 the way macro key 6 does.
 
 **Zero power (all images).** Macro key 6 now cycles the channel's power 1, 2.5, 5, 0 W. At 0 W
