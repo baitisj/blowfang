@@ -6,30 +6,30 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-11-30T13:46:14Z",
+ "last_poll": "2026-11-30T13:57:13Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-11-30T13:46:44Z",
+   "utc": "2026-11-30T13:56:48Z",
    "state": "UNKNOWN",
    "why": "no battery field in its lines"
   },
   "uv21": {
-   "utc": "2026-11-30T13:47:10Z",
+   "utc": "2026-11-30T13:57:13Z",
    "state": "SILENT",
    "why": "no line from the UV-21 at all: off, browned out or not in SURF"
   },
   "rt950": {
-   "utc": "2026-11-30T13:47:10Z",
+   "utc": "2026-11-30T13:57:13Z",
    "state": "UNKNOWN",
    "why": "no cable known for it"
   },
   "uv380": {
-   "utc": "2026-11-30T13:47:10Z",
+   "utc": "2026-11-30T13:57:13Z",
    "state": "UNKNOWN",
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T13:47:10Z"
+ "updated": "2026-11-30T13:57:13Z"
 }
