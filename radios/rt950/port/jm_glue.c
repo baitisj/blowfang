@@ -11,9 +11,14 @@
      an interrupt-off section so nothing else on the bus (the firmware's own tasks don't run
      while SURF loops, but its timer interrupts do) can split a frame.
    - bk4829_set_frequency: REG_38 / REG_39 in 10 Hz units, REG_30 0x0200, ~52 us, REG_30 0xBFF1.
-   - rx_path_receive: tunes chip 0 and sets the band relay and LNA (PE12 VHF, PE13 UHF, PB0).
-     Chip 1's tunes leave the relays alone: it hears through chip 0's front end (unverified:
-     docs/rt950-plan.md, open question 3).
+   - The receive paths, which this file sets itself (rx_select), not the firmware's rx_path.c:
+     each chip owns its bands with its own path select, chip 0 (PE8) VHF 64-300 MHz on PB0, chip 1
+     (PE15) UHF from 300 MHz on PE12, and chip 1's HF below 64 MHz on PE13 with the band relay
+     PC4 (FerriteFW's board description, as facts, and stock's relay switch at 0x0801A268). The
+     firmware's rx_path.c names them otherwise and turns PE12 on for VHF and PE13 for UHF, so a
+     chip 1 tuned to the airband read a flat -144 dBm on the radio (2026-11-30). A tune turns its
+     chip's path on, rf_off turns it off; PE13 (HF) and every transmit select stay off, and the
+     relay is left alone.
    - REG_67: RSSI in the low 9 bits. The firmware measured its floor at 76-82 and a strong
      signal at 196-226 (src/app/rxgate.c); as BK4819 family dBm that is reg / 2 - RT_RSSI_OFS
      with the offset still to calibrate against the IC-7100 (README, "What needs the radio").
@@ -37,7 +42,6 @@
 #include "drivers/lcd.h"
 #include "app/audio.h"
 #include "app/keypad.h"
-#include "app/rx_path.h"
 #include "kernel/scheduler.h"
 #include "rt_api.h"
 #include "surf2.h"
@@ -103,16 +107,39 @@ static void rf_write(int chip, int reg, uint16_t v) {
   __enable_irq();
 }
 
+/* a chip's receive path select (see the top): PB0 chip 0's, PE12 chip 1's; push-pull outputs,
+   since a pin still in its reset state (an input) only gets a weak pull-up from a set */
+static void rx_select(int chip, int on) {
+  static uint8_t up;
+  if (!up) {
+    gpio_config_pin(GPIOB, GPIO_PIN_0, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+    gpio_config_pin(GPIOE, GPIO_PIN_12, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+    gpio_config_pin(GPIOE, GPIO_PIN_13, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+    gpio_clear_pin(GPIOE, GPIO_PIN_13);   /* (HF: not SURF's) */
+    up = 1;
+  }
+  if (chip) {
+    if (on) gpio_set_pin(GPIOE, GPIO_PIN_12);
+    else gpio_clear_pin(GPIOE, GPIO_PIN_12);
+  } else {
+    if (on) gpio_set_pin(GPIOB, GPIO_PIN_0);
+    else gpio_clear_pin(GPIOB, GPIO_PIN_0);
+  }
+}
+
 static void rf_tune(int chip, uint32_t hz) {
   __disable_irq();
-  if (chip == RT_CHIP_LISTEN) rx_path_receive(hz);
-  else bk4829_set_frequency((uint8_t)chip, hz);
+  bk4829_set_frequency((uint8_t)chip, hz);
+  rx_select(chip, 1);
   __enable_irq();
 }
 
 static int rf_dbm(int chip) { return (int)((rf_read(chip, 0x67) & 0x1FFu) >> 1) - RT_RSSI_OFS; }
 
-static void rf_off(int chip) { rf_write(chip, 0x30, 0x0000); }
+static void rf_off(int chip) {
+  rf_write(chip, 0x30, 0x0000);
+  rx_select(chip, 0);
+}
 
 static void speaker(int on) {
   if (on) audio_speaker_unmute();
@@ -155,24 +182,19 @@ static int has_long(uint8_t k) { return k == KEY_HASH || k == KEY_D_BAND || k ==
 
 static int arrow(uint8_t k) { return k >= KEY_C4R0 && k <= KEY_C4R3; }
 
-/* the bench's pokes, to find chip 1's receive path without a flash per guess (it read a flat
-   -144 dBm on the radio, 2026-11-30, while chip 0 heard). Each answers with one line:
+/* the bench's pokes, to check the receive paths and gains without a flash per guess. Each
+   answers with one line:
    - "p?": GPIOA/B/C/E's CRL CRH ODR IDR, "gpio A 44444444 44444444 0000 0000".
-   - "p<port><pin><0|1>" ("pB21"): one of the receive side's pins high or low, made an output
-     (push-pull, 2 MHz) when it isn't one. Only RX_PINS: the RX relays and LNA enables, the
-     RX chain enable PB2, the OEM's PC5 / PA7 pair and the band relay PC4. The transmit relays
+   - "p<port><pin><0|1>" ("pE121"): one of the receive path selects high or low, made an output
+     (push-pull, 2 MHz) when it isn't one: RX_PINS only. The transmit selects and the band relay
      are not on the list, and this image can't transmit (port/rx-only.patch).
    - "r<chip><RR>" ("r167"): a register of chip 0 or 1, any.
    - "w<chip><RR><VVVV>" ("w11303BE"): a write, to the receive gain / AGC / LDO registers
      only (W_REGS), not REG_30 (receive / transmit) or the synthesizer */
 static const struct { char port; uint8_t pin; } RX_PINS[] = {
-    {'B', 0},                   /* V3R_EN, the LNA */
-    {'B', 2},                   /* V3RX_EN, "VHF/UHF RX chain enable" */
-    {'E', 12},                  /* U3R */
-    {'E', 13},                  /* U6R */
-    {'C', 5},                   /* the OEM's "RF scan" pair, set together by its config byte */
-    {'A', 7},
-    {'C', 4},                   /* the band relay: no transmit in this image */
+    {'B', 0},                   /* chip 0's VHF receive path */
+    {'E', 12},                  /* chip 1's UHF receive path */
+    {'E', 13},                  /* chip 1's HF receive path */
 };
 static const uint8_t W_REGS[] = {0x10, 0x11, 0x12, 0x13, 0x14, 0x37, 0x3F, 0x43, 0x48, 0x49, 0x7E};
 

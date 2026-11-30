@@ -132,11 +132,11 @@ LOGGER_MAX_S = 6 * 3600
 WAIT_MAX_S = 3600
 JOB_MAX_MIN = 240
 CLAIM_RETRY_S = 30
-# over the RT-950's cable: SURF's keys (k tap, l held), and the glue's pokes for finding chip 1's
-# receive path: p? the GPIO dump, p<pin><0|1> on the receive pins only, r<chip><reg> any
+# over the RT-950's cable: SURF's keys (k tap, l held), and the glue's pokes for checking the
+# receive paths: p? the GPIO dump, p<pin><0|1> on the receive path selects only, r<chip><reg> any
 # register read, w<chip><reg><value> on the gain / AGC / LDO registers only
 # (radios/rt950/port/jm_glue.c, RX_PINS and W_REGS)
-RT950_KEY_RE = re.compile(r"[kl][0-9*#WXMNUDABRS]|p\?|p(?:B0|B2|E12|E13|C5|A7|C4)[01]"
+RT950_KEY_RE = re.compile(r"[kl][0-9*#WXMNUDABRS]|p\?|p(?:B0|E12|E13)[01]"
                           r"|r[01][0-9A-F]{2}|w[01](?:1[0-4]|37|3F|43|48|49|7E)[0-9A-F]{4}")
 RT950_KEYS_MAX = 60
 RT950_LISTEN_MAX_S = 600          # rt950.listen: SURF's "bat" line comes every 10 s, "diag" every 2 s
@@ -838,7 +838,7 @@ def check_step(job, i, step, rs, problems):
                 or not all(isinstance(k, str) and RT950_KEY_RE.fullmatch(k) for k in keys):
             problems.append(f"{what}: keys: 1..{RT950_KEYS_MAX} of SURF's, k<c> a tap or l<c> held"
                             " (c one of 0-9 * # W X M N U D A B R S), or the glue's pokes"
-                            " (p?, pB21, r167, w11303BE)")
+                            " (p?, pE121, r167, w11303BE)")
         gap = step.get("gap_s", 5)
         sec = step.get("seconds", 60)
         if not isinstance(gap, (int, float)) or isinstance(gap, bool) or not 0.5 <= gap <= 60:

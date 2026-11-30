@@ -52,7 +52,7 @@ class RT950Workbench(sf.Soapy, workbench.Workbench):
         with self.lock:
             self.serial = self.board.uart[-3000:].decode("latin-1")
             s = super().state()
-            s["sweep_hz"] = self.board.chips[1].hz
+            s["sweep_hz"] = self.board.sweep_hz()
             return s
 
 

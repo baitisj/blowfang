@@ -10,6 +10,9 @@
      the noise floor (FLOOR_DBM plus the chip's offset) power-summed with every signal inside the
      wide filter (+-12.5 kHz), the ones outside down 60 dB. Encoded as the glue decodes it:
      (dBm + 160) x 2.
+   - Each chip owns its bands (FerriteFW's board facts; on the radio, 2026-11-30, chip 1 read a
+     flat -144 dBm on the airband while chip 0 heard): chip 0 below 300 MHz, chip 1 from there up.
+     Tuned outside its own, a chip hears nothing at DEAF_DB under the floor.
    - A signal can pulse (on ON ms of every PERIOD ms), as the 464.495 pulser that taught the K6's
      SURF to confirm in the sweep (PR #83).
    - Desense: while chip 1 is on and tuned within LEAK_HZ of chip 0, chip 0 hears LEAK_DBM more
@@ -21,11 +24,12 @@
 
    Checks it keeps while the app runs, printed at the end:
      tunes0 / tunes1    tunes per chip
-     guard_min          the closest chip 1 came to chip 0 while both were on (Hz)
+     guard_min          the closest the chips came while both were on (Hz)
      ptt_traffic        chip 1 bus accesses after it went off with PTT down (must be 0)
-     c1_audio           times chip 1's REG_47 was set to an audio path (must be 0)
-     c1_demod           writes to chip 1's REG_3D or REG_73 (the listener's demodulator only)
-     c0hz c1hz c0r47 c0r3d c0r4f spk   how the app left the chips and the speaker
+     deaf_reads         RSSI reads on a chip tuned outside its bands (must be 0)
+     both_audio         writes that left both chips' REG_47 on an audio path (must be 0)
+     demod0 / demod1    writes to each chip's REG_3D or REG_73
+     c0hz c1hz c0r47 c1r47 c1r48 c0r3d c0r4f c1r4f spk   how the app left the chips and the speaker
    and as it goes:
      audio              each change of the speaker: "audio t=MS on|off f=HZ"
      ptt                at PTT release: "ptt t=MS c1hz=HZ spk=0|1"
@@ -52,6 +56,8 @@
 #include "../src/digi_tx.h"
 
 #define FLOOR_DBM (-127.0)
+#define DEAF_DB 17.0            /* a chip off its own bands: -144 dBm, as chip 1 read on the airband */
+#define SPLIT_HZ 300000000u
 #define SCREEN_NS 500           /* a pixel on the 8080 bus (two bit-banged byte writes) */
 #define SW 240
 #define SH 320
@@ -89,13 +95,16 @@ static uint32_t end_ms = 30000, start_hz = 440850000u;
 static double leak_dbm = -90.0;
 static uint32_t leak_hz = 15000;
 static int spk, ptt_down, ended;
-static long tunes[2], ptt_traffic, c1_audio, c1_demod, tx_traffic1, tx_c1_on;
+static long tunes[2], ptt_traffic, deaf_reads, both_audio, demod[2], tx_traffic1, tx_c1_on;
 static int keyed;
 static uint32_t guard_min = 0xFFFFFFFFu;
 static uint16_t fb[SW * SH];
 static uint64_t screen_ns;
 static int texts;
 static int wx0, wy0, ww, wh, wn;        /* the pixel block open */
+
+/* a chip's REG_47 on an audio path: not muted (AF 0, 0x6040) nor off the bus (0) */
+static int af_on(int c) { return ch[c].r[0x47] != 0x6040u && ch[c].r[0x47] != 0; }
 
 static void spi(int c) {
   now_us += SPI_US;
@@ -108,6 +117,7 @@ static double level(int c) {
   double p = pow(10.0, (FLOOR_DBM + k->ofs) / 10.0);
   uint32_t ms = (uint32_t)(now_us / 1000);
   int i;
+  if ((k->hz >= SPLIT_HZ) != (c == 1)) return FLOOR_DBM + k->ofs - DEAF_DB;   /* (not its band) */
   for (i = 0; i < nsig; i++) {
     double d = fabs((double)sig[i].hz - (double)k->hz), l = sig[i].dbm;
     if (sig[i].period && ms % sig[i].period >= sig[i].on) continue;
@@ -128,6 +138,7 @@ static uint16_t rf_read(int c, int reg) {
     double t, l, v;
     int code;
     if (!k->hz) return 0;
+    if ((k->hz >= SPLIT_HZ) != (c == 1)) deaf_reads++;
     t = (double)(now_us - k->t_tune) / 1000.0;
     l = level(c);
     v = -173.0 + (l + 173.0) * (1.0 - exp(-t / 3.36));
@@ -157,8 +168,8 @@ static void rf_write(int c, int reg, uint16_t v) {
       k->pend = 0;
     }
   }
-  if (c == 1 && reg == 0x47 && v != 0x6040u && v != 0) c1_audio++;
-  if (c == 1 && (reg == 0x3D || reg == 0x73)) c1_demod++;
+  if (reg == 0x47 && af_on(0) && af_on(1)) both_audio++;
+  if (reg == 0x3D || reg == 0x73) demod[c]++;
   if (ch[0].hz && ch[1].hz) {
     uint32_t d = ch[0].hz > ch[1].hz ? ch[0].hz - ch[1].hz : ch[1].hz - ch[0].hz;
     if (d < guard_min) guard_min = d;
@@ -187,7 +198,7 @@ static void say(const char *line) { printf("t=%u say %s\n", ms(), line); }
 static void speaker(int on) {
   if (on == spk) return;
   spk = on;
-  printf("audio t=%u %s f=%u\n", ms(), on ? "on" : "off", ch[0].hz);
+  printf("audio t=%u %s f=%u\n", ms(), on ? "on" : "off", af_on(1) ? ch[1].hz : ch[0].hz);
 }
 
 static int key(void) {
@@ -213,9 +224,9 @@ static void show(const rt_view_t *v) {
   int i;
   if (di >= ndump || ms() < dumps[di]) return;
   di++;
-  printf("view t=%u cen=%u span=%u band=%s mode=%s dbm=%d floor=%d audio=%d mon=%d hold=%d ptt=%d "
+  printf("view t=%u cen=%u chip=%u span=%u band=%s mode=%s dbm=%d floor=%d audio=%d mon=%d hold=%d ptt=%d "
          "sweeps=%u fpass=%u cols=%u wake=%u wseen=%d fq=%u tune=%s msg=%s\n",
-         ms(), v->cen, v->span, v->band, v->mode, v->dbm, v->floor_dbm, v->audio, v->mon, v->hold, v->ptt,
+         ms(), v->cen, v->chip, v->span, v->band, v->mode, v->dbm, v->floor_dbm, v->audio, v->mon, v->hold, v->ptt,
          v->sweeps, v->fpass, v->cols, v->wake_hz, v->wseen, v->floor_q, v->tune ? v->tune : "-",
          v->msg ? v->msg : "-");
   for (i = 0; i < SURF2_NV; i++)
@@ -406,6 +417,7 @@ int main(int argc, char **argv) {
     ch[i].r[0x4F] = 0x3F3B;
   }
   ch[0].r[0x47] = 0x6142;
+  ch[0].r[0x48] = 0xB3FF;
   rf_tune(0, start_hz);
   if (digi) {
     /* --digi ft8|wspr: one frame by digi_send instead of SURF, with chip 1 on (as SURF leaves
@@ -421,10 +433,11 @@ int main(int argc, char **argv) {
   }
   r = surf2_run(&API, ram, sizeof ram, start_hz);
   printf("ret %d\n", r);
-  printf("tunes0 %ld\ntunes1 %ld\nguard_min %u\nptt_traffic %ld\nc1_audio %ld\nc1_demod %ld\nram %u\n", tunes[0],
-         tunes[1], guard_min, ptt_traffic, c1_audio, c1_demod, surf2_ram());
-  printf("c0hz %u\nc1hz %u\nc0r47 %04x\nc0r3d %04x\nc0r4f %04x\nspk %d\n", ch[0].hz, ch[1].hz, ch[0].r[0x47], ch[0].r[0x3D],
-         ch[0].r[0x4F], spk);
+  printf("tunes0 %ld\ntunes1 %ld\nguard_min %u\nptt_traffic %ld\ndeaf_reads %ld\nboth_audio %ld\ndemod0 %ld\n"
+         "demod1 %ld\nram %u\n", tunes[0], tunes[1], guard_min, ptt_traffic, deaf_reads, both_audio, demod[0], demod[1],
+         surf2_ram());
+  printf("c0hz %u\nc1hz %u\nc0r47 %04x\nc1r47 %04x\nc1r48 %04x\nc0r3d %04x\nc0r4f %04x\nc1r4f %04x\nspk %d\n", ch[0].hz,
+         ch[1].hz, ch[0].r[0x47], ch[1].r[0x47], ch[1].r[0x48], ch[0].r[0x3D], ch[0].r[0x4F], ch[1].r[0x4F], spk);
   printf("screen_ms %llu\noffscreen %ld\n", (unsigned long long)(screen_ns / 1000000u), offscreen);
   if (ppm_path) ppm(ppm_path);
   return 0;

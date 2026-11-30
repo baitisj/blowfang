@@ -1,4 +1,4 @@
-/* surf2: band surfing with two receivers, on the RT-950 Pro. Receive only.
+/* surf2: band surfing on the RT-950 Pro, the UV-21's way. Receive only.
 
    The screen and the keys are the UV-21's SURF (radios/uv21/surf/uv21_surf.c; Jeff, 2026-11-29:
    "most like the UV-21 port because of the screen orientation and the fact that it can perform
@@ -11,42 +11,23 @@
    a peak heard lately and falls back toward the axis with time. The SURF is the radio's main
    screen: the image boots into it (port/surf2-image.patch).
 
-   What the RT-950 has that the UV-21 hasn't is a second BK4829, so the scan never stops (Jeff,
-   2026-11-16; docs/rt950-plan.md, "Dual-chip SURF"):
+   Each of the RT-950's two BK4829s owns its bands, with its own receive path: chip 0 (PE8) the
+   VHF chip, 64-300 MHz (path PB0), chip 1 (PE15) the UHF chip, 300 MHz up (path PE12), and HF
+   below 64 MHz through the band relay, which SURF leaves alone. (FerriteFW's board description,
+   as facts, and stock's relay switch; on the radio, 2026-11-30, a chip 1 sweeping the airband
+   read a flat -144 dBm while chip 0 heard.) So in every SURF band one chip does it all, the
+   UV-21's way, with the UV-21's one-receiver state machine (listen first, sweep while the
+   middle's channel is quiet, park and play on a signal, hush on every retune; port 20's * modes
+   SQL-W, SQL+W, MON-W, MON+W; fast passes and the history strip):
 
-   - Chip 1 (PE15) sweeps, all the time, and never makes audio. It reads every bin of the lens
-     scale with the same quick and confirm reads as the K6, and feeds the bars, the carets and
-     the history strip. It stays in FM at the normal IF whatever the listener does, so the bars
-     keep one scale when key 4 puts the listener in DSB or AM. Between full sweeps it makes the
-     UV-21's fast passes (port 19): the peaks, the carets' bins and the bins round the middle,
-     again and again until FULL_MS after the full sweep began, then the next full sweep.
-   - Chip 0 (PE8) listens: it sits on the middle frequency with the audio path and the squelch,
-     polled between sweep reads. The side keys, UP / DOWN, 5 and BAND retune only chip 0. So the
-     UV-21's "+W" (the waterfall going on while the squelch is open) is how the RT-950 always is,
-     and the audio is never chopped for it.
-   - The sweep skips a guard band round chip 0 (GUARD_HZ, +-25 kHz to start, set by measuring
-     how a sweeping chip desenses the listener on the radio). Bins inside the listener's own
-     filter (+-LHALF_HZ) take chip 0's level, put on chip 1's quick-read scale; the rest of the
-     guard is held (flag SURF2_HELD, drawn grey) and falls slowly, with no carets from it.
-   - A side-key jump to a caret that only a coarse outer bin heard needs the lens read there
-     before the listener goes (the K6's refine). Chip 1 reads it while chip 0 is still on the
-     old frequency, so the guard doesn't get in the way, and chip 0 then goes straight to the
-     station.
-   - The squelch is chip 0's settled level SQ_DB over its own floor: chip 1's settled floor plus
-     a per-chip offset, measured at the start, at BAND and after a gain or mode change by
-     reading the same 8 bins on both chips (chip 1 off while chip 0 reads, so its LO isn't in
-     the way), and lowered by any quieter read. That is the plan's "free per-chip RSSI check".
-   - The CW wake (the UV-21's, Jeff 2026-11-24: "detect CW wake signal at a configurable
-     frequency but at this point on 440.850"): chip 1 takes one settled look at wake_hz every
-     WAKE_MS between sweep reads, so listening never stops for it; a wake is 2 hits in the last 4
-     looks (a read WAKE_DB over a floor that rises 1 dB a quiet look, or over WAKE_ABS). Where
-     chip 0 listens on the wake frequency its reads are the looks. It says "wake 440.8500 -61
-     -114", shows WAKE HEARD on the bottom line and rests WAKE_REST_MS. A long OK moves it to the
-     middle's frequency. Chip 1 hears through chip 0's front end, so there are no looks while
-     chip 0 is on the other side of its 300 MHz relay split (440.850 from 2 m).
-   - PTT (keys 'P' and 'p' from the glue): the sweep stops and chip 1's front end goes off
-     until release, the rule for any two-chip app around a transmission. SURF itself never
-     transmits.
+   - The receiving chip is the middle's owner (rc_set). When the middle crosses 300 MHz (a band,
+     CUSTOM, TUNE) the old chip goes back to standby with its audio path as the firmware had it,
+     and the new one takes the demodulator, the squelch and chip 0's AF output level.
+   - A read on the other side of the split (a CUSTOM bin across it, or the CW wake on 440.850
+     from 2 m) goes to the other chip, which doesn't disturb the receiving one: the wake looks
+     from VHF are free, and go on in hold and while a station plays.
+   - The gain keys set both chips. PTT (keys 'P' and 'p' from the glue) mutes and stops
+     everything until release; SURF itself never transmits.
 
    Keys (the UV-21's where the RT-950 has the same key; the glue maps them, port/jm_glue.c):
      UP / DOWN        the listening frequency one channel up / down (held: repeats)
@@ -71,49 +52,38 @@
    CUSTOM) is the K6's and the UV-21's own code, shared through c/common/surf_core.inc (MIT).
 
    Not known until the radio is on the bench (each is a constant here, see radios/rt950/README.md):
-   how long a BK4829 RSSI read takes to settle after a tune (SETTLE_US, CHECK_US, QUICK_PCT),
-   REG_67's dBm offset (the glue's, RT_RSSI_OFS), the guard (GUARD_HZ), and whether both chips can
-   hear at once through the shared front end (the band relay and LNA follow chip 0, so chip 1
-   only sweeps chip 0's side of 300 MHz; SURF's bands are each on one side, and the CW wake
-   looks only from chip 0's side of it).
+   how long a BK4829 RSSI read takes to settle after a tune (SETTLE_US, CHECK_US) and
+   REG_67's dBm offset (the glue's, RT_RSSI_OFS).
 
-   Lines (api->say): "surf2 70cm 440.850 25k", "sel 441.2000 -71 -127" (OK: the middle, chip 0's
-   dBm, its floor), "loff 3" (the chips' measured offset, dB), "user 438.000 454.000" (TUNE
-   entered), "mode MON", "wake 440.8500 -61 -114", "end sw=N", and on a timer "bat 7.4 V" (every
-   10 s, "V LOW" once the firmware counts the pack low; the voltage is on the title too, red when
-   low) and "diag 162.4750 -98 c1 -131 -60 412 loff 3" (every 2 s: chip 0's frequency and level,
-   chip 1's lowest and highest read since the last one and how many, the chips' offset), and
-   "scope ..." + "sc NN ..." every 5 s (every bar's level, see scope()); "reg ..." (both chips'
-   registers) at the start. Keys can come over the cable too (the glue's "k<c>" lines), and two
-   are only there: 'R' dumps the registers again, 'S' the band scope now.
+   Lines (api->say): "surf2 70cm 440.850 25k", "sel 441.2000 -71 -127" (OK: the middle, its dBm,
+   the floor), "user 438.000 454.000" (TUNE entered), "mode MON-W", "wake 440.8500 -61 -114",
+   "end sw=N", and on a timer "bat 7.4 V" (every 10 s, "V LOW" once the firmware counts the pack
+   low; the voltage is on the title too, red when low) and "diag 162.4750 -98 chip 0 -131 -60
+   412" (every 2 s: the middle, the receiving chip's level and number, the lowest and highest
+   reads since the last line and how many), "scope ..." + "sc NN ..." every 5 s (every bar's
+   level, see scope()); "reg ..." (both chips' registers) at the start. Keys can come over the
+   cable too (the glue's "k<c>" lines), and two are only there: 'R' dumps the registers again,
+   'S' the band scope now.
    SPDX-License-Identifier: GPL-3.0-or-later */
 #include <stdint.h>
 #include "rt_api.h"
 #include "surf2.h"
 
-#ifndef GUARD_HZ
-#define GUARD_HZ 25000u         /* chip 1 never tunes closer than this to chip 0 */
-#endif
-#ifndef LHALF_HZ
-#define LHALF_HZ 12500u         /* chip 0's wide filter: bins this close take its level */
-#endif
-#ifndef QUICK_PCT
-#define QUICK_PCT 59            /* a quick read gets this % of the way (in dB) from -173 dBm to the
-                                   settled level (the K6's FD6818, Phase 0); the BK4829's: to measure */
-#endif
 #ifndef SURF2_WAKE_HZ
 #define SURF2_WAKE_HZ 440850000u   /* the CW wake's frequency (the UV-21's and the K6's) */
 #endif
-#define SPLIT_HZ 300000000u     /* the front end's VHF / UHF relay split (jm's rx_path.c) */
+#define SPLIT_HZ 300000000u     /* chip 0 below, chip 1 from here up (each owns its bands) */
 #define FLUSH_MS 200            /* a frame this often */
-#define IDLE_US 2000            /* a loop with no sweep (hold, PTT) waits this long */
-#define FULL_MS 5000            /* fast passes: a full sweep starts at least this often (the UV-21's) */
-#ifndef FAST_FROM_MS
-#define FAST_FROM_MS 1000       /* ... only after a full sweep that took this long (the wide spans) */
-#endif
-#ifndef FAST_PCT
-#define FAST_PCT 100            /* ... and then for this % of the time that sweep took */
-#endif
+#define IDLE_US 2000            /* a loop with nothing to read (PTT) waits this long */
+#define CHK_MS 70               /* the UV-21's: the middle is checked this often between bins */
+#define PARK_US 20000
+#define REFRESH_MS 5000
+#define WAKE_PARK_MS 1500
+#define WF_LISTEN_MS 40         /* +W: a listen on the middle this long between two bins of the scan */
+#define FULL_MS 5000            /* fast passes: a full sweep starts this often (the UV-21's) */
+#define FAST_MIN_MS 1000        /* ... but fast passes for this long after one, however long it took */
+#define FAST_WF_MS 3000         /* ... this long with +W and the squelch open */
+#define HNF_NONE 0x7FFF         /* hold: the middle's floor not measured yet */
 #define WMAX 16                 /* the fast passes' bins at most */
 #define COL_MS 250              /* the history strip: a column this often at most */
 #define HN 104                  /* the strip's columns (~26 s at COL_MS) */
@@ -124,31 +94,29 @@
 #define WAKE_FLOOR_MIN (-135)   /* (a read under it is a glitch, not a floor) */
 #define DBM_SETTLE_MS 100       /* the level is shown this long after the squelch or the middle moves */
 #define BAT_MS 10000            /* the battery: read this often, on the title and on serial */
-#define DIAG_MS 2000            /* a "diag" line this often: both chips' levels (bench checks) */
+#define DIAG_MS 2000            /* a "diag" line this often: the levels read (bench checks) */
 #define SCOPE_MS 5000           /* the band scope on serial this often ("scope" + "sc" lines) */
 #define ROWS 1                  /* (sf_t's K6 bitmap: not used here) */
 #define NK 1                    /* (sf_t's repeater table: not used here yet) */
 #define SF_API rt_api_t
-/* a bin chip 1 must not read: inside the guard round where chip 0 is tuned */
-#define SF_SKIP(s, i) ((s)->lhz && (bin_hz(s, i) > (s)->lhz ? bin_hz(s, i) - (s)->lhz : (s)->lhz - bin_hz(s, i)) < GUARD_HZ)
 #ifndef SURF_USER_LO
 #define SURF_USER_LO 470000000u /* CUSTOM until TUNE sets one: the UHF TV band, as the K6's */
 #endif
 #ifndef SURF_USER_HI
 #define SURF_USER_HI 608000000u
 #endif
-#define USER_MIN 18000000u      /* the BK4829's receive range, as the K6's FD6818 */
+#define USER_MIN 64000000u      /* below 64 MHz is chip 1's HF path through the band relay: not used */
 #define USER_MAX 630000000u
 #define ED_LEN 7
 #define SF_EXTRA                                                                          \
-  uint32_t lhz;                 /* where chip 0 is tuned (0: not yet) */                  \
-  uint32_t t_ltune;             /* when, ms */                                            \
-  uint32_t swhz;                /* where chip 1 is tuned */                               \
-  int loff;                     /* chip 0's settled floor minus chip 1's, dB */           \
-  int ldbm;                     /* chip 0's last read */                                  \
-  uint32_t r13b, r7eb;          /* chip 1's gain registers as the firmware had them */    \
-  uint8_t lok;                  /* chip 0 has settled since its tune */                   \
-  uint8_t gq;                   /* the last sweep read was inside the guard: not a read */ \
+  uint32_t swhz;                /* the last frequency read */                             \
+  uint8_t rc;                   /* the receiving chip: the middle's owner (2 before the first) */ \
+  uint16_t cr[2][7];            /* each chip's CR_REGS as the firmware had them */          \
+  int16_t hr[4];                /* hold: the last 4 reads on the middle */                  \
+  uint8_t hi;                   /* ... the next one goes here */                            \
+  uint8_t wf;                   /* +W: the waterfall goes on while the squelch is open */   \
+  uint32_t t_lis;               /* +W: this listen on the middle began */                   \
+  int hnf;                      /* ... hold: the middle's own noise floor, 1/16 dB (HNF_NONE) */ \
   uint8_t ptt;                                                                          \
   band_t ub;                    /* CUSTOM */                                              \
   uint8_t ed, en[2];            /* TUNE (3) while typing; the typed lengths */            \
@@ -156,7 +124,7 @@
   char tb[ED_LEN + 2];          /* it with the cursor, for the view */                   \
   /* the CW wake */                                                                       \
   uint32_t wake_hz, t_wake, t_rest;                                                       \
-  int wfl;                      /* the wake frequency's floor, chip 1's scale (999 none) */ \
+  int wfl;                      /* the wake frequency's floor (999 none) */                \
   uint8_t whist, wseen;         /* the last looks (1 a hit, newest bit 0); a wake heard */ \
   /* the fast passes (the UV-21's port 19) */                                             \
   uint8_t wl[WMAX], wn, wk, fast, wsi;                                                    \
@@ -176,7 +144,7 @@
   int sdbm;                                                                               \
   char st0[32], st1[12], st2[32], st3[16];                                                \
   /* the battery and the bench's diag line */                                             \
-  int bmv, c1lo, c1hi, c1n;                                                               \
+  int bmv, clo, chi, cn;                                                                  \
   uint8_t blow;                                                                           \
   uint32_t t_bat, t_diag, t_scope;
 #define SF_CUSTOM               /* the core's TUNE and CUSTOM (the UV-21's rules, Jeff 2026-11-24) */
@@ -193,31 +161,6 @@ static const band_t BANDS[] = {
     {156000000u, 162550000u, 162475000u, ST_25K, 3, 0, "MAR/WX"},
     {118000000u, 137000000u, 127500000u, ST_25K, 3, 1, "AIR"}};
 #define NBANDS 6
-
-static uint32_t adist(uint32_t a, uint32_t b) { return a > b ? a - b : b - a; }
-
-/* ---- chip 1: the sweep ---- */
-
-/* chip 1's level at hz, us after its tune; a key pressed meanwhile is kept (s->qk), so a long
-   sweep doesn't lose it. Inside the guard it doesn't tune at all: the bins there are chip 0's */
-static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
-  const rt_api_t *api = s->api;
-  int k;
-  if (s->lhz && adist(hz, s->lhz) < GUARD_HZ) {
-    s->gq = 1;
-    return s->qfl ? s->qfl - 174 : s->sfl;
-  }
-  s->gq = 0;
-  api->rf_tune(RT_CHIP_SWEEP, hz);
-  s->swhz = hz;
-  api->delay_us(us);
-  if (!s->qk && (k = api->key()) != 0) s->qk = (uint8_t)k;
-  k = api->rf_dbm(RT_CHIP_SWEEP);
-  if (!s->c1n || k < s->c1lo) s->c1lo = k;
-  if (!s->c1n || k > s->c1hi) s->c1hi = k;
-  s->c1n++;
-  return k;
-}
 
 /* the battery (rt_api_t level 4): on the title, in red when the firmware counts it low, and on
    serial ("bat 7.4 V" or "bat 6.9 V LOW") */
@@ -273,86 +216,116 @@ static void regs(sf_t *s) {
     }
 }
 
-/* the bench's line: chip 0's frequency and level, chip 1's lowest and highest read since the
-   last line and how many, and the chips' offset ("diag 162.4750 -98 c1 -131 -60 412 loff 3") */
+/* the bench's line: the middle, the receiving chip's level there, and the lowest and highest
+   reads since the last line on whichever chip read them, and how many ("diag 162.4750 -98 chip 0
+   -131 -60 412") */
 static void diag(sf_t *s) {
   char *p;
   s->t_diag = s->now;
-  p = mhz(put(s->ln, "diag "), s->lhz, 4);
-  p = sint(put(p, " "), s->ldbm);
-  if (s->c1n) p = sint(put(sint(put(sint(put(p, " c1 "), s->c1lo), " "), s->c1hi), " "), s->c1n);
-  else p = put(p, " c1 none");
-  say_end(s, sint(put(p, " loff "), s->loff));
-  s->c1n = 0;
+  p = mhz(put(s->ln, "diag "), s->cen, 4);
+  p = sint(put(p, " "), s->sel_dbm);
+  p = sint(put(p, " chip "), s->rc);
+  if (s->cn) p = sint(put(sint(put(sint(put(p, " "), s->clo), " "), s->chi), " "), s->cn);
+  else p = put(p, " none");
+  say_end(s, p);
+  s->cn = 0;
 }
 
-static int dbm(sf_t *s) { return s->gq ? (s->qfl ? s->qfl - 174 : s->sfl) : s->api->rf_dbm(RT_CHIP_SWEEP); }
+/* ---- the chips: each owns its bands ---- */
 
-/* ---- chip 0: the listener ---- */
+/* the chip that hears hz: chip 0 below SPLIT_HZ (its VHF path, PB0), chip 1 from it up (its UHF
+   path, PE12); the glue switches the chip's own path on as it tunes it */
+static int owner(uint32_t hz) { return hz >= SPLIT_HZ; }
 
-static void lis_audio(sf_t *s, int on) {
-  if (on == s->audio) return;
+/* the receiving chip's registers as the firmware had them, to put back */
+#define CR47 0
+#define CR48 1
+#define CR73 2
+#define CR3D 3
+#define CR13 4
+#define CR7E 5
+#define CR43 6
+#define NCR 7
+static const uint8_t CR_REGS[NCR] = {0x47, 0x48, 0x73, 0x3D, 0x13, 0x7E, 0x43};
+
+static void kp_peek(sf_t *s) {
+  if (!s->qk) {
+    int k = s->api->key();
+    if (k) s->qk = (uint8_t)k;
+  }
+}
+
+/* the receiving chip's speaker path shut while it reads elsewhere (the UV-21's hush) */
+static void hush(sf_t *s, int on) {
+  if (!s->audio || on == s->hush) return;
+  s->hush = (uint8_t)on;
+  s->api->rf_write(s->rc, 0x47, on ? AF_MUTE : s->af);
+  s->api->speaker(!on);
+}
+
+/* the level at hz, us after its tune, on the chip that owns hz; a key pressed meanwhile is kept
+   (s->qk), so a long sweep doesn't lose it. On the receiving chip that hushes the speaker first;
+   on the other chip (a bin or a wake look across the split) it is a free look and the receiving
+   chip stays where it is */
+static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
+  const rt_api_t *api = s->api;
+  int c = owner(hz), d;
+  if (c == s->rc) hush(s, 1);
+  api->rf_tune(c, hz);
+  s->swhz = hz;
+  api->delay_us(us);
+  kp_peek(s);
+  d = api->rf_dbm(c);
+  if (!s->cn || d < s->clo) s->clo = d;
+  if (!s->cn || d > s->chi) s->chi = d;
+  s->cn++;
+  return d;
+}
+
+static int dbm(sf_t *s) { return s->api->rf_dbm(s->rc); }
+
+static void audio(sf_t *s, int on) {
+  if (on == s->audio && !s->hush) return;
   s->audio = (uint8_t)on;
-  s->api->rf_write(RT_CHIP_LISTEN, 0x47, (uint16_t)(on ? s->af : AF_MUTE));
+  s->hush = 0;
+  s->api->rf_write(s->rc, 0x47, on ? s->af : AF_MUTE);
   s->api->speaker(on);
 }
 
-/* chip 0 onto the middle; the audio shuts while it retunes and its level settles */
-static void lis_tune(sf_t *s) {
-  lis_audio(s, 0);
-  s->api->rf_tune(RT_CHIP_LISTEN, s->cen);
-  s->lhz = s->cen;
-  s->t_ltune = s->api->ms();
-  s->lok = 0;
-}
-
-/* the middle moved (a key, a jump, a band). A jump to a caret only a coarse bin heard: chip 1
-   reads the lens there first, while chip 0 is still away, and the refine may move the middle
-   once more (refine_lens calls this again, with refine cleared) */
-static void moved(sf_t *s) {
-  int i;
-  if (s->refine && !s->ptt) {
-    for (i = C - KI; i <= C + KI && !s->qk; i++)
-      if (bin_hz(s, i) && !SF_SKIP(s, i)) sweep_bin(s, i);
-    if (!s->qk && refine_lens(s)) return;
-  }
-  s->refine = 0;
-  lis_tune(s);
-}
-
-/* the demodulator, on chip 0 only (AM: AF 7 and the AFC off; DSB: AF 5 at the zero IF, REG_3D 0;
-   FM: REG_73 as the firmware had it), as the K6's demod */
+/* the demodulator, on the receiving chip (AM: AF 7 and the AFC off; DSB: AF 5 at the zero IF,
+   REG_3D 0; FM: REG_73 as the firmware had it), as the K6's demod */
 static void demod(sf_t *s) {
   const rt_api_t *api = s->api;
-  int md = s->md;
+  int md = s->md, c = s->rc;
   s->af = (uint16_t)(md == MD_AM ? AF_AM : md == MD_DSB ? AF_DSB : AF_FM);
   if (md == MD_DSB || s->zif) {
     s->zif = 1;
-    api->rf_write(RT_CHIP_LISTEN, 0x3D, (uint16_t)(md == MD_DSB ? 0 : s->r3d));
+    api->rf_write(c, 0x3D, (uint16_t)(md == MD_DSB ? 0 : s->cr[c][CR3D]));
   }
-  api->rf_write(RT_CHIP_LISTEN, 0x73, (uint16_t)((s->r73 & ~0x10u) | (md != MD_FM ? 0x10u : 0)));
-  if (s->audio) api->rf_write(RT_CHIP_LISTEN, 0x47, s->af);
+  api->rf_write(c, 0x73, (uint16_t)((s->cr[c][CR73] & ~0x10u) | (md != MD_FM ? 0x10u : 0)));
+  if (s->audio && !s->hush) api->rf_write(c, 0x47, s->af);
 }
 
-/* monitor: chip 0's own squelch open all the way, or put back */
+/* monitor: the receiving chip's own squelch open all the way, or put back */
 static void squelch(sf_t *s, int on) {
   const rt_api_t *api = s->api;
-  int k;
+  int k, c = s->rc;
   if (on)
-    for (k = 0; k < 4; k++) s->sq[k] = api->rf_read(RT_CHIP_LISTEN, SQ_REGS[k]);
-  api->rf_write(RT_CHIP_LISTEN, 0x4D, on ? (uint16_t)((s->sq[0] & 0xFF00u) | 0xFFu) : s->sq[0]);
-  api->rf_write(RT_CHIP_LISTEN, 0x4E, on ? (uint16_t)((s->sq[1] & 0xFF00u) | 0xFFu) : s->sq[1]);
-  api->rf_write(RT_CHIP_LISTEN, 0x4F, on ? 0x7F7Fu : s->sq[2]);
-  api->rf_write(RT_CHIP_LISTEN, 0x78, on ? 0x0000u : s->sq[3]);
+    for (k = 0; k < 4; k++) s->sq[k] = api->rf_read(c, SQ_REGS[k]);
+  api->rf_write(c, 0x4D, on ? (uint16_t)((s->sq[0] & 0xFF00u) | 0xFFu) : s->sq[0]);
+  api->rf_write(c, 0x4E, on ? (uint16_t)((s->sq[1] & 0xFF00u) | 0xFFu) : s->sq[1]);
+  api->rf_write(c, 0x4F, on ? 0x7F7Fu : s->sq[2]);
+  api->rf_write(c, 0x78, on ? 0x0000u : s->sq[3]);
 }
 
-/* the gain on both chips: the AGC as the firmware had it (gx 0), or fixed at GAINS[gx - 1] */
+/* the gain on both chips (a bin across the split reads on the other): the AGC as the firmware
+   had it (gx 0), or fixed at GAINS[gx - 1] */
 static void gain(sf_t *s) {
   const rt_api_t *api = s->api;
   char *p = put(s->msg, "gain ");
   int c;
   for (c = 0; c < 2; c++) {
-    uint32_t r13 = c ? s->r13b : s->r13, r7e = c ? s->r7eb : s->r7e;
+    uint32_t r13 = s->cr[c][CR13], r7e = s->cr[c][CR7E];
     api->rf_write(c, 0x13, (uint16_t)(s->gx ? GAINS[s->gx - 1] : r13));
     api->rf_write(c, 0x7E, (uint16_t)(s->gx ? (r7e & 0x0FFFu) | 0xB000u : r7e));
   }
@@ -362,102 +335,124 @@ static void gain(sf_t *s) {
   s->t_msg = s->now + MSG_MS;
 }
 
-/* chip 0's floor against chip 1's: the second lowest of the same 8 bins' settled reads that
-   measure_sfl takes on chip 1, with chip 1 off meanwhile; then chip 0 back on the middle */
-static void measure_loff(sf_t *s) {
+/* the receiving chip for the middle: when the middle crosses the split, the old chip's audio
+   path goes back as the firmware had it (chip 1's is off the shared audio bus, REG_47 / 48 0)
+   and it goes to standby; the new one takes chip 0's AF output level (REG_48), the demodulator
+   and monitor's squelch. Only the receiving chip ever opens the speaker */
+static void rc_set(sf_t *s) {
   const rt_api_t *api = s->api;
-  int j, d, a = 999, b = 999;
-  char *p;
-  lis_audio(s, 0);
-  api->rf_off(RT_CHIP_SWEEP);
-  for (j = 3; j < NV; j += 8) {
-    if (!bin_hz(s, j)) continue;
-    api->rf_tune(RT_CHIP_LISTEN, bin_hz(s, j));
-    s->lhz = bin_hz(s, j);
-    api->delay_us(CHECK_US);
-    d = api->rf_dbm(RT_CHIP_LISTEN);
-    if (d < a) b = a, a = d;
-    else if (d < b) b = d;
+  int c = owner(s->cen), o = s->rc;
+  if (c == o) return;
+  if (o <= 1) {
+    audio(s, 0);
+    if (s->mon) squelch(s, 0);
+    api->rf_write(o, 0x47, o ? s->cr[1][CR47] : AF_MUTE);   /* (chip 0 put back at EXIT) */
+    if (o) api->rf_write(1, 0x48, s->cr[1][CR48]);
+    if (s->zif) api->rf_write(o, 0x3D, s->cr[o][CR3D]);
+    api->rf_write(o, 0x73, s->cr[o][CR73]);
+    api->rf_off(o);
   }
-  if (a < 999) s->loff = (b < 999 ? b : a) - s->sfl;
-  p = put(s->ln, "loff ");
-  say_end(s, sint(p, s->loff));
-  lis_tune(s);
+  else {                                /* (the start: the other chip off the speaker, as above) */
+    api->rf_write(!c, 0x47, c ? AF_MUTE : s->cr[1][CR47]);
+    if (!c) api->rf_write(1, 0x48, s->cr[1][CR48]);
+  }
+  s->rc = (uint8_t)c;
+  s->audio = 1;
+  s->hush = 0;
+  audio(s, 0);
+  api->rf_write(c, 0x48, s->cr[0][CR48]);
+  demod(s);
+  if (s->mon) squelch(s, 1);
 }
 
-/* chip 0's level, between sweep reads: the squelch (SQ_DB over its floor opens, HANG_MS after
-   it drops below the hysteresis closes) and a caret for what plays */
-static void lis_poll(sf_t *s) {
-  int d, fl;
-  if (!s->lhz || s->ptt) return;
-  if (!s->lok) {
-    if (s->now - s->t_ltune < CHECK_US / 1000u) return;
-    s->lok = 1;
+/* ---- listening and sweeping with one receiver (the UV-21's, the K6 module's) ---- */
+
+static void moved(sf_t *s) {
+  rc_set(s);
+  s->tuned = 0;
+  s->hnf = HNF_NONE;
+  if (!s->mon) {
+    audio(s, 0);
+    s->parked = 0;
+    s->check = 1;
   }
-  d = s->ldbm = s->sel_dbm = s->api->rf_dbm(RT_CHIP_LISTEN);
-  fl = s->sfl + s->loff;
-  if (d < fl) s->loff = d - s->sfl, fl = d;   /* a quieter read lowers the floor */
-  if (d >= fl + SQ_DB) {
+}
+
+/* the CW wake: one settled look at wake_hz (see the top). Across the split it's the other
+   chip's look, which doesn't touch the receiving chip, so it goes on in hold and while a
+   station plays too */
+static void wake_look(sf_t *s) {
+  uint32_t hz = s->wake_hz;
+  int d, hit, other = owner(hz) != s->rc;
+  s->t_wake = s->now;
+  if (!hz || s->ptt || (int32_t)(s->now - s->t_rest) < 0) return;
+  if (hz == s->cen && (s->parked || s->hold) && s->tuned) {
+    d = s->sel_dbm;                      /* (listening on it: those reads are the look) */
+  } else if (s->hold && !other) {
+    return;                              /* hold: no retunes at all (port 16) */
+  } else {
+    d = read_hz(s, hz, CHECK_US);
+    if (!other) s->tuned = 0;            /* (the next park or sweep read tunes back) */
+  }
+  if (s->wfl == 999) s->wfl = d < WAKE_FLOOR_MIN ? WAKE_FLOOR_MIN : d;
+  hit = d >= s->wfl + WAKE_DB || d > WAKE_ABS;
+  if (!hit) {
+    if (d < s->wfl) s->wfl = d;
+    else s->wfl++;
+    if (s->wfl < WAKE_FLOOR_MIN) s->wfl = WAKE_FLOOR_MIN;
+  }
+  s->whist = (uint8_t)((s->whist << 1) | hit);
+  if (((s->whist & 1) + (s->whist >> 1 & 1) + (s->whist >> 2 & 1) + (s->whist >> 3 & 1)) >= 2) {
+    char *p = put(s->ln, "wake ");
+    p = mhz(p, hz, 4);
+    *p++ = ' ';
+    p = sint(p, d);
+    *p++ = ' ';
+    say_end(s, sint(p, s->wfl));
+    s->whist = 0;
+    s->wseen = 1;
+    s->t_rest = s->now + WAKE_REST_MS;
+  }
+}
+
+static void check_bar(sf_t *s) {
+  int d, i;
+  s->check = 0;
+  s->t_chk = s->api->ms();
+  d = s->sel_dbm = read_at(s, C, CHECK_US);
+  s->tuned = 1;
+  if (d < s->sfl) s->sfl = d;
+  if (s->stale && (d >= s->sfl + SQ_DB || s->refine)) {
+    for (i = C - KI; i <= C + KI && !s->qk; i++)
+      if (bin_hz(s, i)) sweep_bin(s, i);
+    if (s->qk) return;
+    if (s->refine && refine_lens(s)) return;
+    s->tuned = 0;
+  }
+  if (d >= s->sfl + SQ_DB) {
+    s->stale = 0;
+    s->parked = 1;
+    s->t_open = s->t_full = s->api->ms();
+    if (!s->full) s->t_full -= REFRESH_MS;
+    audio(s, 1);
     pm_heard(s);
-    s->t_open = s->now;
-    lis_audio(s, 1);
-  } else if (d >= fl + SQ_DB - HYST_DB) {
-    s->t_open = s->now;
-  }
-  if (s->mon) lis_audio(s, 1);
-  else if (s->audio && s->now - s->t_open > HANG_MS) lis_audio(s, 0);
-}
-
-/* after a pass: the guard's bins. Inside chip 0's filter they take its level, put on chip 1's
-   quick scale (and the per-chip offset taken off); the rest fall DECAY_DB a sweep towards the
-   floor (fall 0: a fast pass, which only refreshes the listener's). None of them counts as
-   heard, so no caret comes from them (chip 0's own come from pm_heard) */
-static void guard_fill(sf_t *s, int fall) {
-  int i, q = 0;
-  if (s->lok) {
-    q = s->ldbm - s->loff + 173;
-    q = q > 0 ? q * QUICK_PCT / 100 + 1 : 1;   /* (dBm + 174) */
-    if (q > 255) q = 255;
-  }
-  for (i = 0; i < NV; i++) {
-    uint32_t d;
-    if (!bin_hz(s, i) || !SF_SKIP(s, i)) continue;
-    s->heard[i >> 5] &= ~(1u << (i & 31));
-    s->cf[i] = 0;
-    d = adist(bin_hz(s, i), s->lhz);
-    if (d <= LHALF_HZ && q) {
-      s->lvl[i] = (uint8_t)q;
-      s->pk[i] = bin_hz(s, i);
-    } else if (!s->lvl[i]) {
-      s->lvl[i] = s->qfl;               /* (never read: at the floor, not blank) */
-    } else if (fall && s->lvl[i] > s->qfl) {
-      s->lvl[i] = (uint8_t)(s->lvl[i] - s->qfl > DECAY_DB ? s->lvl[i] - DECAY_DB : s->qfl);
-    }
   }
 }
 
-/* fast passes (the UV-21's port 19): after a full sweep, the bins worth watching (its peaks, the
-   carets' bins and the lens's edges round the middle that chip 1 may read, WMAX at most, loudest
-   first) are swept again and again, each pass a column of the history strip, until FULL_MS
-   after that sweep began (and FAST_MIN_MS after it ended), then the next full sweep. The carets,
-   the floor and the peaks' memory still come from full sweeps only. A move ends them. On the
-   UV-21 a full sweep takes seconds; chip 1 here makes one in about half a second at the narrow
-   spans, faster than the strip takes columns (COL_MS), so fast passes come only after a full
-   sweep that took FAST_FROM_MS or more (the wide spans' many reads a bin), and stop after
-   FAST_PCT of that sweep's own time or at FULL_MS: half of chip 1's time stays with the full
-   sweeps, which find new stations (fewer of them cost a 1 s pulser its caret in the sim) */
+/* fast passes (the UV-21's port 19): after a full sweep, the bins worth watching (the peaks it
+   found, the carets' bins and the middle, WMAX at most, loudest first) are swept again and
+   again, each pass a column of the history strip, until FULL_MS after that sweep began (and
+   FAST_MIN_MS after it ended), then the next full sweep. The carets, the floor and the peaks'
+   memory still come from full sweeps only. A move (the middle, the span, the band) ends them */
 static void watch(sf_t *s) {
   uint8_t m[NV];
   int i, k, n = 0;
-  if (s->now - s->t_fs < FAST_FROM_MS) {   /* (a quick full sweep: none) */
-    s->fast = 0;
-    return;
-  }
-  for (i = 0; i < NV; i++) m[i] = (uint8_t)(bin_hz(s, i) && !SF_SKIP(s, i) && is_peak(s, i));
+  for (i = 0; i < NV; i++) m[i] = (uint8_t)(bin_hz(s, i) && is_peak(s, i));
   for (k = 0; k < s->npm; k++) {
     pm_t *e = &s->pm[k];
-    if (e->h && !e->bad && (i = bin_of(s, e->f)) >= 0 && !SF_SKIP(s, i)) m[i] = 1;
+    if (e->h && !e->bad && (i = bin_of(s, e->f)) >= 0) m[i] = 1;
   }
+  m[C] = (uint8_t)(bin_hz(s, C) != 0);
   while (n < WMAX) {                       /* the loudest first */
     int b = -1;
     for (i = 0; i < NV; i++)
@@ -485,84 +480,101 @@ static int fast_step(sf_t *s) {
     return 0;
   }
   i = s->wl[s->wk];
-  if (bin_hz(s, i) && !SF_SKIP(s, i)) {
+  if (bin_hz(s, i)) {
     sweep_bin(s, i);
+    s->tuned = 0;
     s->nbins++;
   }
   if (++s->wk >= s->wn) {
     s->wk = 0;
     s->fpass++;
-    guard_fill(s, 0);
-    if (s->now - s->t_fs >= FULL_MS || s->now - s->t_fe >= (s->t_fe - s->t_fs) * FAST_PCT / 100u)
+    if (s->now - s->t_fs >= FULL_MS && s->now - s->t_fe >= (s->wf && s->parked ? FAST_WF_MS : FAST_MIN_MS))
       s->fast = 0, s->next = 0;
   }
+  if (s->api->ms() - s->t_chk >= CHK_MS) s->check = 1;
   return 1;
 }
 
 static void sweep_step(sf_t *s) {
-  int i;
   if (fast_step(s)) return;
   if (!s->next) s->t_fs = s->now;          /* (a full sweep begins) */
-  i = s->next;
-  if (bin_hz(s, i) && !SF_SKIP(s, i)) {
-    sweep_bin(s, i);
+  if (bin_hz(s, s->next)) {
+    sweep_bin(s, s->next);
+    s->tuned = 0;
     s->nbins++;
   }
   if (++s->next >= NV) {
     s->next = 0;
-    guard_fill(s, 1);
     sweep_done(s);
     if (s->now - s->t_sfl >= SFL_MS) measure_sfl(s);
     watch(s);
   }
+  if (s->api->ms() - s->t_chk >= CHK_MS) s->check = 1;
 }
 
-/* the CW wake: one settled look at wake_hz on chip 1, or chip 0's own reads when it listens there
-   (see the top) */
-static void wake_look(sf_t *s) {
-  uint32_t hz = s->wake_hz;
-  int d, hit;
-  s->t_wake = s->now;
-  if (!hz || s->ptt || (int32_t)(s->now - s->t_rest) < 0) return;
-  /* chip 1 hears through chip 0's front end (the band relay is chip 0's: PE12 VHF, PE13 UHF,
-     split at 300 MHz in the base firmware's rx_path.c): a wake frequency on the other side gets
-     no look while chip 0 is there, rather than a read of the wrong filter's floor */
-  if ((hz >= SPLIT_HZ) != (s->lhz >= SPLIT_HZ)) return;
-  if (s->lhz && adist(hz, s->lhz) < GUARD_HZ) {
-    if (adist(hz, s->lhz) > LHALF_HZ || !s->lok) return;   /* (chip 0 near, not on it: no look) */
-    d = s->ldbm - s->loff;                  /* (chip 1's scale) */
+static void park_step(sf_t *s) {
+  int d;
+  if (!s->tuned) {
+    d = read_at(s, C, CHECK_US);
+    s->tuned = 1;
+    hush(s, 0);
   } else {
-    d = read_hz(s, hz, CHECK_US);
+    s->api->delay_us(PARK_US);
+    d = dbm(s);
   }
-  if (s->wfl == 999) s->wfl = d < WAKE_FLOOR_MIN ? WAKE_FLOOR_MIN : d;
-  hit = d >= s->wfl + WAKE_DB || d > WAKE_ABS;
-  if (!hit) {
-    if (d < s->wfl) s->wfl = d;
-    else s->wfl++;
-    if (s->wfl < WAKE_FLOOR_MIN) s->wfl = WAKE_FLOOR_MIN;
+  if (s->mon && !s->audio) audio(s, 1);
+  s->sel_dbm = d;
+  if (d >= s->sfl + SQ_DB) pm_heard(s);
+  if (d >= s->sfl + SQ_DB - HYST_DB) s->t_open = s->now;
+  if (!s->mon && s->now - s->t_open > HANG_MS) {
+    audio(s, 0);
+    s->parked = 0;
+    return;
   }
-  s->whist = (uint8_t)((s->whist << 1) | hit);
-  if (((s->whist & 1) + (s->whist >> 1 & 1) + (s->whist >> 2 & 1) + (s->whist >> 3 & 1)) >= 2) {
-    char *p = put(s->ln, "wake ");
-    p = mhz(p, hz, 4);
-    *p++ = ' ';
-    p = sint(p, d);
-    *p++ = ' ';
-    say_end(s, sint(p, s->wfl));
-    s->whist = 0;
-    s->wseen = 1;
-    s->t_rest = s->now + WAKE_REST_MS;
+  if (!s->hold && !s->wf && (s->stale || s->now - s->t_full >= REFRESH_MS)) {   /* (-W, monitor too) */
+    int i;
+    for (i = 0; i < NV && !s->qk; i++)
+      if (bin_hz(s, i)) sweep_bin(s, i);
+    if (!s->qk) sweep_done(s);
+    s->tuned = 0;
+    s->t_full = s->api->ms();
   }
 }
 
+/* hold (the UV-21's, Jeff 2026-11-24): no sweeps and no wake looks on the receiving chip, the
+   carets stay where they are; SURF listens on the middle with its own squelch (the mean of the
+   last 4 reads against the middle's noise floor), or open with monitor too */
+static void hold_step(sf_t *s) {
+  int d, a, k;
+  if (s->hnf == HNF_NONE) s->hnf = (s->sfl + 3) * 16;   /* (about the noise's middle; then measured) */
+  if (!s->tuned) {
+    d = read_at(s, C, CHECK_US);
+    s->tuned = 1;
+    hush(s, 0);
+    for (k = 0; k < 4; k++) s->hr[k] = (int16_t)(s->hnf >> 4);
+  } else {
+    s->api->delay_us(PARK_US);
+    d = dbm(s);
+  }
+  s->check = 0;
+  s->sel_dbm = d;
+  s->hr[s->hi++ & 3] = (int16_t)d;
+  a = (s->hr[0] + s->hr[1] + s->hr[2] + s->hr[3]) * 4;   /* (the mean, 1/16 dB) */
+  if (a >= s->hnf + (SQ_DB - (s->audio ? HYST_DB : 0)) * 16) s->t_open = s->now;
+  else if (!s->audio) s->hnf += (d * 16 - s->hnf) / 16;
+  s->parked = s->mon || s->now - s->t_open <= HANG_MS;
+  if (s->parked != s->audio) audio(s, s->parked);
+}
+
+/* PTT (the glue's 'P' / 'p'): the receiving chip's audio off and nothing tuned until release */
 static void ptt(sf_t *s, int on) {
   if (on == s->ptt) return;
   s->ptt = (uint8_t)on;
   if (on) {
-    lis_audio(s, 0);
-    s->api->rf_off(RT_CHIP_SWEEP);
+    audio(s, 0);
+    s->api->rf_off(s->rc);
   } else {
-    lis_tune(s);                        /* (chip 1 comes back on at its next tune) */
+    moved(s);
   }
 }
 
@@ -584,7 +596,6 @@ static void user_set(sf_t *s, uint32_t lo, uint32_t hi) {
 static void on_key(sf_t *s, int k) {
   if (s->ed) {                          /* TUNE: '*' the point, # enters, DOWN deletes, EXIT quits */
     ed_key(s, k);
-    if (!s->ed) measure_loff(s);        /* (CUSTOM may be a new band) */
     return;
   }
   switch (k) {
@@ -602,10 +613,9 @@ static void on_key(sf_t *s, int k) {
     break;
   case 'N':                             /* the next band; CUSTOM after the last, then the first */
     band(s, s->bd == &s->ub ? BANDS : s->bd + 1 == BANDS + NBANDS ? &s->ub : s->bd + 1);
-    measure_loff(s);
     break;
   case 'N' | RT_LONG:                   /* V/M held: CUSTOM centred here (the UV-21's middle side key) */
-    if (centre_custom(s, s->cen)) measure_loff(s);
+    centre_custom(s, s->cen);
     break;
   case 'M' | RT_LONG:                   /* OK held: the wake listens here now */
     s->wake_hz = s->cen;
@@ -633,8 +643,8 @@ static void on_key(sf_t *s, int k) {
     if (k == '8') s->gx = 0;
     gain(s);
     measure_sfl(s);
-    measure_loff(s);
     s->stale = 1;
+    moved(s);
     break;
   case '1':
   case '3':
@@ -643,22 +653,35 @@ static void on_key(sf_t *s, int k) {
     lens(s);
     recentre(s, s->cen);
     break;
-  case '*':
-    s->mon ^= 1;
-    squelch(s, s->mon);
-    note(s, s->mon ? "MON" : "SQL");
-    put(put(s->ln, "mode "), s->msg)[0] = 0;
+  case '*': {                           /* SQL-W, SQL+W, MON-W, MON+W, in turn (the UV-21's port 20) */
+    static const char *const MODE[] = {"SQL-W", "SQL+W", "MON-W", "MON+W"};
+    int m = (s->mon * 2 + s->wf + 1) & 3;
+    s->wf = (uint8_t)(m & 1);
+    if ((m >> 1) != s->mon) {
+      s->mon = (uint8_t)(m >> 1);
+      squelch(s, s->mon);
+      s->tuned = 0;
+      s->parked = s->mon;
+      if (!s->mon) moved(s);
+    }
+    note(s, MODE[m]);
+    put(put(s->ln, "mode "), MODE[m])[0] = 0;
     s->api->say(s->ln);
     break;
+  }
   case '0':
     s->hold ^= 1;
-    s->parked = s->hold;                /* (pm_fall: the carets stop while the sweep does) */
+    s->hnf = HNF_NONE;
+    if (!s->audio) s->t_open = s->now - HANG_MS - 1;   /* (an old open doesn't reopen it) */
+    if (!s->hold) moved(s);           /* (sweeping again: check the middle first) */
     break;
   case '4':
     s->md = (uint8_t)(s->md + 1 == NMD ? 0 : s->md + 1);
     demod(s);
     note(s, MD_NAME[s->md]);
-    measure_loff(s);                    /* (chip 0's floor at the zero IF is another) */
+    measure_sfl(s);
+    s->stale = 1;
+    moved(s);
     break;
   case 'M': say_sel(s); break;
   case 'P': ptt(s, 1); break;
@@ -763,7 +786,6 @@ static void hist_push(sf_t *s) {
 #define TBG RGB(16, 48, 96)
 #define FG RGB(255, 255, 255)
 #define DIM RGB(104, 104, 104)
-#define HELD RGB(72, 72, 72)
 #define MID RGB(255, 200, 0)
 #define LIVE RGB(255, 120, 40)
 #define RED RGB(255, 40, 40)
@@ -929,9 +951,8 @@ static void draw(sf_t *s) {
   /* the bars, each redrawn only when its length, colour or caret changed, and then only the
      pixels that changed (the UV-21's port 17) */
   for (i = 0; i < NV; i++) {
-    int y = BINY(i), len = bin_hz(s, i) ? bar_len(s, i) : 0, cx = 0, held = bin_hz(s, i) && SF_SKIP(s, i) &&
-        adist(bin_hz(s, i), s->lhz) > LHALF_HZ;
-    uint8_t col = (uint8_t)(held ? 17 : heat_q(s, i) + 1);   /* (the heat colour + 1; HUNK + 1 none; 17 held) */
+    int y = BINY(i), len = bin_hz(s, i) ? bar_len(s, i) : 0, cx = 0;
+    uint8_t col = (uint8_t)(heat_q(s, i) + 1);   /* (the heat colour + 1; HUNK + 1 none) */
     if (col == HUNK + 1) len = 0;                 /* (not read on this scale yet: no bar) */
     if (top[i]) {
       cx = 1 + (int)((uint32_t)top[i] * (BW - CW - 2) / HMAX);
@@ -941,7 +962,7 @@ static void draw(sf_t *s) {
     if (!s->sdirty && s->sl[i] == len && s->scx[i] == cx && s->scol[i] == col) continue;
     {
       int ol = s->sl[i], ocx = s->scx[i];
-      uint16_t c = col == 17 ? HELD : HEAT[(col - 1) & 15];
+      uint16_t c = HEAT[(col - 1) & 15];
       if (s->sdirty) {                      /* all of it */
         if (len) api->fill(BX, y, len, BH, c);
         api->fill(BX + len, y, BEND - BX - len, BH, BG);
@@ -995,7 +1016,8 @@ static void show(sf_t *s, rt_view_t *v) {
   v->wake_hz = s->wake_hz;
   v->wseen = s->wseen;
   v->dbm = s->sel_dbm;
-  v->floor_dbm = s->sfl + s->loff;
+  v->floor_dbm = s->sfl;
+  v->chip = s->rc;
   v->gain_db = s->gx ? GAIN_DB[s->gx - 1] : 1;
   v->audio = s->audio;
   v->mon = s->mon;
@@ -1003,11 +1025,10 @@ static void show(sf_t *s, rt_view_t *v) {
   v->ptt = s->ptt;
   v->floor_q = s->qfl;
   for (i = 0; i < NV; i++) {
-    uint32_t d = adist(bin_hz(s, i), s->lhz);
     v->hz[i] = bin_hz(s, i);
     v->lvl[i] = s->lvl[i];
     v->caret[i] = 0;
-    v->flags[i] = (uint8_t)(!bin_hz(s, i) || !SF_SKIP(s, i) ? 0 : d <= LHALF_HZ ? SURF2_LISTEN : SURF2_HELD);
+    v->flags[i] = 0;
   }
   for (k = 0; k < s->npm; k++) {
     pm_t *e = &s->pm[k];
@@ -1042,16 +1063,16 @@ int surf2_run(const rt_api_t *api, void *ram, uint32_t room, uint32_t hz) {
   s->pm = (pm_t *)(z + sizeof(sf_t) + sizeof(rt_view_t));
   s->npm = room >> 3 < NPM ? (int)(room >> 3) : NPM;
   for (k = 0; k < s->npm; k++) s->pm[k].h = 0;
-  s->r47 = api->rf_read(RT_CHIP_LISTEN, 0x47);
-  s->r13 = api->rf_read(RT_CHIP_LISTEN, 0x13);
-  s->r73 = api->rf_read(RT_CHIP_LISTEN, 0x73);
-  s->r7e = api->rf_read(RT_CHIP_LISTEN, 0x7E);
-  s->r3d = api->rf_read(RT_CHIP_LISTEN, 0x3D);
-  s->r13b = api->rf_read(RT_CHIP_SWEEP, 0x13);
-  s->r7eb = api->rf_read(RT_CHIP_SWEEP, 0x7E);
+  for (k = 0; k < 2; k++)
+    for (i = 0; i < NCR; i++) s->cr[k][i] = api->rf_read(k, CR_REGS[i]);
+  api->rf_write(1, 0x43, s->cr[0][CR43]);   /* (chip 1 on chip 0's filter: the firmware sets only chip 0's) */
+  s->r47 = s->cr[0][CR47];              /* (the core's copies: chip 0's) */
+  s->r13 = s->cr[0][CR13];
+  s->r73 = s->cr[0][CR73];
+  s->r7e = s->cr[0][CR7E];
+  s->r3d = s->cr[0][CR3D];
+  s->rc = 2;
   s->af = AF_FM;
-  s->audio = 1;
-  lis_audio(s, 0);
   s->wake_hz = SURF2_WAKE_HZ;
   s->wfl = 999;
   s->sdirty = 1;
@@ -1065,10 +1086,9 @@ int surf2_run(const rt_api_t *api, void *ram, uint32_t room, uint32_t hz) {
   s->now = api->ms();
   s->t_rest = s->now;
   s->cen = hz;
-  lis_tune(s);                          /* (chip 0 first: the guard holds from the first read) */
-  demod(s);
+  rc_set(s);                            /* (the middle's chip; the other to standby) */
+  api->rf_off(!s->rc);
   window(s, hz);
-  measure_loff(s);
   p = put(s->ln, "surf2 ");
   p = put(p, s->bd->name);
   *p++ = ' ';
@@ -1089,16 +1109,30 @@ int surf2_run(const rt_api_t *api, void *ram, uint32_t room, uint32_t hz) {
     if (k) {
       on_key(s, k);
       s->now = api->ms();
-      lis_poll(s);                      /* (monitor's audio before the frame's drawing) */
       frame(s, v);
     }
-    if (s->hold || s->ptt) api->delay_us(IDLE_US);
-    else sweep_step(s);
+    if (s->ptt) api->delay_us(IDLE_US);
+    else if (s->hold) hold_step(s);
+    else if (s->check) check_bar(s);
+    else if (s->parked) {
+      /* +W: the scan goes on, a bin at a time, between WF_LISTEN_MS listens on the middle;
+         every bin's retune hushes the speaker (read_hz), the listen opens it again */
+      if (s->wf && !s->tuned) s->t_lis = s->now;
+      if (s->wf && s->tuned && s->now - s->t_lis >= WF_LISTEN_MS) {
+        sweep_step(s);
+        s->check = 0;                       /* (back to the middle next: park_step retunes it) */
+      } else {
+        park_step(s);
+      }
+    } else {
+      sweep_step(s);
+    }
     /* (not while the levels are the old scale's, lent until the first sweep after a move) */
     if (s->nbins != s->hsw && s->now - s->t_col >= COL_MS && !s->stale) hist_push(s);
     s->now = api->ms();
-    lis_poll(s);
-    if (s->now - s->t_wake >= WAKE_MS) wake_look(s);
+    /* (the receiving chip's looks slower while it plays or holds; the other chip's cost nothing) */
+    if (s->now - s->t_wake >= ((s->parked || s->hold) && owner(s->wake_hz) == s->rc ? WAKE_PARK_MS : WAKE_MS))
+      wake_look(s);
     if (s->now - s->t_bat >= BAT_MS) battery(s);
     if (s->now - s->t_diag >= DIAG_MS) diag(s);
     if (s->now - s->t_scope >= SCOPE_MS) scope(s);
@@ -1110,18 +1144,16 @@ int surf2_run(const rt_api_t *api, void *ram, uint32_t room, uint32_t hz) {
     }
     if (s->now - s->t_flush >= FLUSH_MS || (s->dpend && s->now - s->t_dq >= DBM_SETTLE_MS)) frame(s, v);
   }
-  /* put back both chips and the audio; chip 0 back on where it started, chip 1 off */
-  api->rf_write(RT_CHIP_LISTEN, 0x47, (uint16_t)s->r47);
-  api->rf_write(RT_CHIP_LISTEN, 0x13, (uint16_t)s->r13);
-  api->rf_write(RT_CHIP_LISTEN, 0x73, (uint16_t)s->r73);
-  api->rf_write(RT_CHIP_LISTEN, 0x7E, (uint16_t)s->r7e);
-  if (s->zif) api->rf_write(RT_CHIP_LISTEN, 0x3D, (uint16_t)s->r3d);
+  /* put back both chips and the audio as the firmware had them; chip 0 back on where it
+     started (the firmware's listener), chip 1 to standby */
+  audio(s, 0);
   if (s->mon) squelch(s, 0);
-  api->rf_write(RT_CHIP_SWEEP, 0x13, (uint16_t)s->r13b);
-  api->rf_write(RT_CHIP_SWEEP, 0x7E, (uint16_t)s->r7eb);
-  api->rf_off(RT_CHIP_SWEEP);
+  for (k = 1; k >= 0; k--)               /* (chip 1 off the audio bus before chip 0 is back on it) */
+    for (i = 0; i < NCR; i++)
+      if (CR_REGS[i] != 0x3D || s->zif) api->rf_write(k, CR_REGS[i], s->cr[k][i]);
+  api->rf_off(1);
   api->speaker(0);
-  api->rf_tune(RT_CHIP_LISTEN, hz);
+  api->rf_tune(0, hz);
   p = put(s->ln, "end sw=");
   say_end(s, fix(p, (uint32_t)s->sweeps, 0));
   return s->sweeps;
