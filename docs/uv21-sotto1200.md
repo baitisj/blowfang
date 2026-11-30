@@ -200,6 +200,17 @@ the go is a press on another HT.
   shows the packets, late halves and playback hash. EXIT leaves; so does the power switch, which the
   receiver ignored until 2026-11-30.
 
+### Heard, checked and made louder (2026-11-30)
+
+- Job s12arm1 (21:47Z, cable out): 22 of 23 packets, the screen's hash 6B5AD48B, which is
+  `c/k6/pager_host_lr`'s for the message without packet 18. Jeff: the quality was good, the volume
+  rather quiet, the knob at full.
+- Job s12tone1 (RAM module `tonelvl`, started by the radio's PTT): a 1 kHz tone at -1 dBFS was nice
+  and loud and each step below it quieter; the same speech 12 dB up with its peaks held was much
+  louder and clean. So the analog path has the level, and the speech didn't use it.
+- `radios/uv21/sotto/loud.h` does that in the player, after the decoder and its hash: this message
+  goes from -22.4 to -14.3 dBFS rms, its peak from -0.95 to -1.06 (computed, not yet on the radio).
+
 ## Stage B plan
 
 1. The codebook write. Either a one-time writer RAM module (uploaded in pieces, each verified by
