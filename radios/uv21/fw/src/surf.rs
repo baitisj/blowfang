@@ -290,6 +290,90 @@ fn check_power_off() {
     }
 }
 
+/// [S12] the sotto receiver's screen state as last drawn (-1: none yet), and whether it was armed
+/// for a bench check (`um s HZ 0`: no timeout, with the prompt that says how to start it)
+static mut SOTTO_STATE: i32 = -1;
+static mut SOTTO_ARMED: bool = false;
+
+fn hex8(v: u32, out: &mut [u8; 8]) -> &str {
+    for (i, o) in out.iter_mut().enumerate() {
+        *o = b"0123456789ABCDEF"[(v >> (28 - 4 * i)) as usize & 15];
+    }
+    core::str::from_utf8(out).unwrap_or("?")
+}
+
+/// a count below 1000, for the screen
+fn dec3(v: u32, out: &mut [u8; 3]) -> &str {
+    let v = v.min(999);
+    out.copy_from_slice(&[b'0' + (v / 100) as u8, b'0' + (v / 10 % 10) as u8, b'0' + (v % 10) as u8]);
+    core::str::from_utf8(out).unwrap_or("?")
+}
+
+/// [S12] housekeeping while the sotto receiver runs: the power switch (it was dead here until
+/// 2026-11-30), EXIT to leave, the backlight held on, and the screen when the state changes
+extern "C" fn sotto_hook(state: i32, good: u32, pk: u32, pcm: u32, late: u32) -> i32 {
+    check_power_off();
+    let dp = unsafe { pac::Peripherals::steal() };
+    board::set_lcd_backlight(&dp.gpioa, true);
+    let s = syst();
+    while let Some(ev) = app().surf_key_event(s) {
+        if ev.key == KeyId::Exit && matches!(ev.kind, KeyEventKind::Single | KeyEventKind::Long) {
+            return 1;
+        }
+    }
+    // the alive line goes on while it waits (the battery monitor reads it), not during a message:
+    // the console write would hold the receiver up
+    let (c, now) = (ctx(), ms());
+    if state == 0 && now.wrapping_sub(c.t_alive) >= 10_000 {
+        c.t_alive = now;
+        con::puts("alive sotto");
+        con::kv_hex("s", now / 1000, 4);
+        kv_battery();
+        con::nl();
+    }
+    if state == unsafe { SOTTO_STATE } {
+        return 0;
+    }
+    unsafe { SOTTO_STATE = state };
+    let lcd = display().as_draw_target();
+    lcd.fill_rect(0, 0, 128, 160, 0x0000);
+    font55::draw(lcd, 2, 3, "SOTTO RX", 0xFFE0, 0x0000);
+    let word = match state {
+        0 => "READY",
+        1 => "RECEIVING",
+        2 => "PLAYING",
+        _ => "PLAYED",
+    };
+    font55::draw(lcd, 2, 20, word, 0x07E0, 0x0000);
+    if state == 0 && unsafe { SOTTO_ARMED } {
+        font55::draw(lcd, 2, 40, "UNPLUG THE CABLE", 0xFFFF, 0x0000);
+        font55::draw(lcd, 2, 52, "GO: KEY AN HT 2-5 S", 0xFFFF, 0x0000);
+        font55::draw(lcd, 2, 64, "ON 440.850 (DTMF 1)", 0xFFFF, 0x0000);
+    }
+    if state == 3 {
+        let (mut a, mut b, mut c, mut h) = ([0u8; 3], [0u8; 3], [0u8; 3], [0u8; 8]);
+        font55::draw(lcd, 2, 40, "GOOD", 0xFFFF, 0x0000);
+        font55::draw(lcd, 40, 40, dec3(good, &mut a), 0xFFFF, 0x0000);
+        font55::draw(lcd, 64, 40, "OF", 0xFFFF, 0x0000);
+        font55::draw(lcd, 84, 40, dec3(pk, &mut b), 0xFFFF, 0x0000);
+        font55::draw(lcd, 2, 52, "LATE", 0xFFFF, 0x0000);
+        font55::draw(lcd, 40, 52, dec3(late, &mut c), 0xFFFF, 0x0000);
+        font55::draw(lcd, 2, 64, "PCM", 0xFFFF, 0x0000);
+        font55::draw(lcd, 40, 64, hex8(pcm, &mut h), 0xFFFF, 0x0000);
+    }
+    font55::draw(lcd, 2, 150, "EXIT LEAVES", 0xFFFF, 0x0000);
+    0
+}
+
+/// the battery on an alive line, for the bench's battery monitor: the ADC's counts (no volts: this
+/// board's divider has not been measured) and the bars the radio's own thresholds give
+fn kv_battery() {
+    let a = app();
+    con::kv_dec("bat_adc", a.radio_mut().read_battery_raw() as u32);
+    a.poll_battery();
+    con::kv_dec("bars", a.battery_bars() as u32);
+}
+
 extern "C" fn poll() -> i32 {
     let dp = unsafe { pac::Peripherals::steal() };
     check_power_off();
@@ -310,6 +394,7 @@ extern "C" fn poll() -> i32 {
         con::puts("alive surf");
         con::kv_hex("s", now / 1000, 4);
         con::kv_hex("stk", crate::hal::stackprobe::spare(), 4);
+        kv_battery();
         con::nl();
         crate::sotto::say_last();
     }
@@ -388,12 +473,13 @@ pub fn run(app: &mut App<'_>, syst: &mut SYST, display: &mut Display<'_>, start_
     }
     if let Some((hz, listen_s)) = crate::umod::take_sotto() {
         unsafe { MOD_HOME_HZ = if cen != 0 { cen } else { start_hz } };
-        let lcd = display.as_draw_target();
-        lcd.fill_rect(0, 0, 128, 12, 0x0000);
-        font55::draw(lcd, 2, 3, "SOTTO RX", 0xFFE0, 0x0000);
+        unsafe {
+            SOTTO_STATE = -1;
+            SOTTO_ARMED = listen_s == 0;
+        }
         // SURF switches the speaker amplifier (PB2) off as it leaves: playback needs it on
         app.radio_mut().set_speaker(true);
-        crate::sotto::run(&UM_API, hz, listen_s);
+        crate::sotto::run(&UM_API, hz, listen_s, sotto_hook);
         app.radio_mut().set_speaker(false);
     }
     unsafe {

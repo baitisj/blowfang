@@ -16,7 +16,7 @@ docs/bench-runner.md has the job format and the rules.
   bench_runner.py serve                the runner itself (the blowfang-bench-runner user unit)
   bench_runner.py selftest             the rule checks against sample jobs, then this machine's
                                        setup (key, cable, rigctld, Pluto launcher, Aura)
-  bench_runner.py install [--unit]     copy this file, bench_inbox.py and k6_bench.py into
+  bench_runner.py install [--unit]     copy this file, bench_inbox.py, bench_battery.py and k6_bench.py into
                                        $BLOWFANG_WORK/bin; --unit also writes the user unit
   bench_runner.py inbox on|off         take jobs from cloud threads (the claude/bench-jobs branch,
                                        tools/bench_inbox.py) and push their results back (on)
@@ -116,6 +116,10 @@ try:                                   # the inbox (cloud threads' jobs) and sel
     import bench_inbox as bi  # noqa: E402
 except ImportError:                    # an install from before it
     bi = None
+try:                                   # the batteries (Jeff 11-30): every 10 min, before and after jobs
+    import bench_battery as bb  # noqa: E402
+except ImportError:                    # an install from before it
+    bb = None
 
 NEVER_FLASH = ("acd06ba", "a1a86f9", "35e982f")
 PLACEHOLDER = b"sotto-K6MOD-key!"            # modem/k6mod.py: an unkeyed image's key bytes
@@ -793,8 +797,8 @@ def check_step(job, i, step, rs, problems):
                             " the background")
     elif do == "uv21.sotto":             # [S12] the port's own sotto 1200 receiver: it only listens
         if not (len(args) == 2 and all(isinstance(a, str) and a.isdigit() for a in args)
-                and 136_000_000 <= int(args[0]) <= 520_000_000 and 1 <= int(args[1]) <= 600):
-            problems.append(f"{what}: args: HZ (136-520 MHz) and SECONDS (1-600), decimal")
+                and 136_000_000 <= int(args[0]) <= 520_000_000 and 0 <= int(args[1]) <= 600):
+            problems.append(f"{what}: args: HZ (136-520 MHz) and SECONDS (1-600, or 0: armed, no timeout), decimal")
     elif do == "serial.list":
         if args or step.get("background"):
             problems.append(f"{what}: takes no args, never in the background")
@@ -2015,6 +2019,87 @@ def uv380_air_step(ctx, step, env, timeout):
     return (0, None) if ret == UV380_AIR_DONE else (1, f"air ret={ret} (0x50: the whole message)")
 
 
+# the batteries (tools/bench_battery.py): which radio each step touches, and which steps flash one
+STEP_BATTERY = (("k6.", "k6"), ("logger", None), ("kplug.read", None), ("kdh.", "uv21"),
+                ("uv21.", "uv21"), ("rt950.", "rt950"), ("uv380.", "uv380"))
+FLASH_STEPS = ("k6.install", "k6.flash", "k6.update", "kdh.flash", "uv380.flash", "rt950.flash")
+
+
+def step_battery_radio(step):
+    for pre, radio in STEP_BATTERY:
+        if step["do"].startswith(pre):
+            return radio or step.get("radio", "k6")
+    return None
+
+
+def job_radios(job):
+    return sorted({r for r in (step_battery_radio(s) for s in job.get("steps", [])) if r})
+
+
+def battery_port(radio):
+    """the radio's cable for a battery reading, or None (not known, refused, or none at all)"""
+    if radio in CABLE_ENV:
+        try:
+            return radio_cable(radio)
+        except Refused:
+            return None
+    if radio == "rt950":
+        return os.environ.get("RT950_CABLE") or None
+    return None
+
+
+def battery_read(radio):
+    """one reading (bench_battery.read_radio) under k6_bench's serial lock, so no serial-hold
+    logger starts on the cable while it reads; a port someone has open, or the lock held by a
+    logger, leaves it UNKNOWN. Tests replace it"""
+    import fcntl
+    port = battery_port(radio)
+    if port is None or radio == "uv380":
+        return bb.read_radio(radio, port)
+    p = kb.path("serial_lock")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "a") as lk:
+        try:
+            fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return bb.read_radio(radio, f"{port} (a serial-hold reader has the cables)", busy=lambda dev: True)
+        kb._put_json("serial_owner", {"who": "battery", "pid": os.getpid(), "cmd": f"battery read {radio}",
+                                      "since": round(time.time(), 3)})
+        try:
+            return bb.read_radio(radio, port, busy=lambda dev: bool(port_users(dev)))
+        finally:
+            kb._unlink("serial_owner")
+            fcntl.flock(lk, fcntl.LOCK_UN)
+
+
+def battery_check(radios, why, say=None):
+    """read each radio's battery and note it: {radio: (mV, state, why)}"""
+    out = {}
+    if bb is None:
+        return out
+    for radio in radios:
+        try:
+            out[radio] = battery_read(radio)
+        except Exception as e:            # a reading must never stop the runner or a job
+            out[radio] = (None, "UNKNOWN", f"{type(e).__name__}: {e}")
+        mv, st, w = out[radio]
+        line = f"battery {radio} {st} ({why}): {w}"
+        note(line)
+        if say:
+            say(line)
+    return out
+
+
+def battery_flash_ok(ctx, step):
+    """a flash step's battery rule: refused on a LOW reading of the radio it flashes"""
+    if bb is None or step["do"] not in FLASH_STEPS:
+        return
+    ok, why = bb.flash_ok(step_battery_radio(step))
+    if not ok:
+        raise Refused(f"no flash on a low battery: {why}")
+    ctx.say(why)
+
+
 def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
     """run one job's steps under its claim (the caller holds it); the result as a dict"""
     ctx = Ctx(job, rd, rig, cancelled)
@@ -2048,6 +2133,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
             if left <= 0:
                 raise Refused(f"the job's {job['minutes']} min are used up")
             recheck(ctx, step)
+            battery_flash_ok(ctx, step)
             if uses_ic7100(step):
                 ic7100_ready(ctx, step)
             if uses_cable(step):
@@ -2297,7 +2383,9 @@ def serve_once(rig=None, now=time.time, claim=kb.claim, release=kb.release, on_s
                 on_start(job)
             except Exception as e:            # the inbox's push must never stop the job
                 note(f"on_start for {jid}: {type(e).__name__}: {e}")
+        radios = job_radios(job)
         try:
+            battery_check(radios, f"before {jid}")
             res = run_job(job, run_dir(jid), rig, now=now,
                           cancelled=lambda: bool(STOPPING) or os.path.exists(cancel_path(jid)))
         except Exception as e:                # the runner must outlive any one job
@@ -2309,6 +2397,9 @@ def serve_once(rig=None, now=time.time, claim=kb.claim, release=kb.release, on_s
                 os.remove(qdir("running.json"))
         with contextlib.suppress(FileNotFoundError):
             os.remove(cancel_path(jid))
+        if radios and not STOPPING:
+            after = battery_check(radios, f"after {jid}")
+            res["battery"] = {r: dict({"state": v[1], "why": v[2]}, **(v[0] or {})) for r, v in after.items()}
         finish(job, res, {"done": "done", "cancelled": "cancelled", "refused": "refused"}.get(res["status"], "failed"))
         return True
     return False
@@ -2335,9 +2426,13 @@ def cmd_serve(a):
         bi.bind(sys.modules.get(__name__))
         note("inbox " + ("on" if inbox.enabled() else "off (state/inbox.off)") + ", self-update "
              + ("on" if inbox.autoupdate() else "off (state/autoupdate.off)"))
+    t_battery = 0.0
     while not STOPPING:
         BACKGROUND[:] = [p for p in BACKGROUND if p.poll() is None]
         ran = serve_once(on_start=inbox.started if inbox else None)
+        if bb and not ran and not STOPPING and time.monotonic() - t_battery >= bb.EVERY_S:
+            t_battery = time.monotonic()
+            battery_check(bb.RADIOS, "every 10 min")
         if inbox:
             inbox.finished()
             act = None if STOPPING else inbox.tick(idle=not ran)
@@ -2520,7 +2615,7 @@ WantedBy=default.target
 def cmd_install(a):
     b = kb.path("bin")
     os.makedirs(b, exist_ok=True)
-    for f in ("bench_runner.py", "bench_inbox.py", "k6_bench.py", "k6-reset-trigger.sh"):
+    for f in ("bench_runner.py", "bench_inbox.py", "bench_battery.py", "k6_bench.py", "k6-reset-trigger.sh"):
         src = os.path.join(HERE, f)
         if not os.path.exists(src):
             continue
@@ -2692,13 +2787,23 @@ def inbox_setup(say):
         say(None, f"inbox: {e}")
 
 
+def selftest_checkout():
+    """the sample jobs' checkout when none is given: the inbox's worktree of the installed runner's
+    own commit, whose files the samples name (2026-11-30: ~/blowfang sat on an old branch without
+    radios/uv21/mod/sottorx.c, and the selftest failed on main's own samples), else ~/blowfang"""
+    c = bi.installed_commit(sys.modules[__name__]) if bi else None
+    p = os.path.join(work(), "worktrees", f"inbox-{c[:12]}") if c else None
+    return p if p and os.path.isdir(p) else default_checkout()
+
+
 def cmd_selftest(a):
     import tempfile
     bad = 0
     say = lambda ok, s: print(("ok    " if ok is True else "FAIL  " if ok is False else "warn  ") + s)
     key = read_key()
     say(key is not None or None, f"module key {key_path()}" + ("" if key else " missing: K6 flash/upload jobs refuse"))
-    co = os.path.realpath(a.checkout or default_checkout())
+    co = os.path.realpath(a.checkout or selftest_checkout())
+    say(True, f"sample jobs against {co}")
     stage = os.path.join(work(), "runs", "queue", ".selftest")
     shutil.rmtree(stage, ignore_errors=True)
     os.makedirs(stage)
@@ -2777,7 +2882,8 @@ def main(argv=None):
     s.add_argument("--every", type=float, default=5.0, help="queue check, s (5)")
     s.set_defaults(fn=cmd_serve)
     s = sub.add_parser("selftest")
-    s.add_argument("--checkout", help="a checkout for the sample jobs (default ~/blowfang)")
+    s.add_argument("--checkout", help="a checkout for the sample jobs (default: the inbox worktree of"
+                   " the installed runner's commit, else ~/blowfang)")
     s.set_defaults(fn=cmd_selftest)
     s = sub.add_parser("install")
     s.add_argument("--unit", action="store_true")

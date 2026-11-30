@@ -1,0 +1,179 @@
+"""tools/bench_battery.py: the battery readings each radio's lines carry, the states and the trend,
+the flash rule, and the bench runner's checks around a job (no serial port)."""
+import importlib.util
+import json
+import os
+import sys
+import time
+
+import pytest
+
+TOOLS = os.path.join(os.path.dirname(__file__), "..", "tools")
+sys.path.insert(0, TOOLS)
+bb = sys.modules.get("bench_battery")
+if bb is None:
+    spec = importlib.util.spec_from_file_location("bench_battery", os.path.join(TOOLS, "bench_battery.py"))
+    bb = importlib.util.module_from_spec(spec)
+    sys.modules["bench_battery"] = bb
+    spec.loader.exec_module(bb)
+
+
+@pytest.fixture(autouse=True)
+def work(tmp_path, monkeypatch):
+    monkeypatch.setenv("BLOWFANG_WORK", str(tmp_path))
+    (tmp_path / "state").mkdir()
+    return tmp_path
+
+
+K6_CFG = ("K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 "
+          "stream=0 reg58=3f01 rssi=-121 batt=7820 build=d1fb76f0")
+
+
+def test_each_radio_reads_its_own_field():
+    assert bb.parse("k6", K6_CFG) == {"mv": 7820}
+    assert bb.parse("k6", "PKT seq=1 batt=7000") is None             # only the CFG report counts
+    assert bb.parse("uv21", "alive surf s=000a stk=0974 bat_adc=2570 bars=4") == {"adc": 2570, "bars": 4}
+    assert bb.parse("uv21", "alive sotto s=0014 bat_adc=2570 bars=4") == {"adc": 2570, "bars": 4}
+    assert bb.parse("uv21", "alive surf") is None
+    assert bb.parse("rt950", "surf bat 7.6 V rssi -120") == {"mv": 7600}
+    assert bb.parse("uv380", "tune lvl=3 pwr=0 freq=441850") is None
+
+
+def lines(*ls):
+    for ln in ls:
+        yield ln
+
+
+def test_a_report_without_the_field_ends_the_read_at_once():
+    t = iter(range(100))
+    clock = lambda: next(t)                                   # noqa: E731
+    assert bb.read_lines(lines("boot", "alive surf", "alive surf bat_adc=2570"), "uv21", 50, clock) == (None, 2)
+    assert bb.read_lines(lines(None, "x", K6_CFG), "k6", 50, clock) == ({"mv": 7820}, 2)
+    assert bb.read_lines(iter([None] * 10), "rt950", 3, clock) == (None, 0)
+
+
+def test_states():
+    lim = dict(bb.LIMITS)
+    assert bb.classify("k6", {"mv": 7800}, 1, [], lim)[0] == "OK"
+    assert bb.classify("k6", {"mv": 7100}, 1, [], lim)[0] == "WARN"
+    assert bb.classify("k6", {"mv": 6900}, 1, [], lim)[0] == "LOW"
+    assert bb.classify("k6", {"mv": 8400}, 1, [], lim)[0] == "CHARGER"
+    assert bb.classify("k6", None, 3, [], lim)[0] == "UNKNOWN"             # never OK without a number
+    assert bb.classify("uv21", None, 0, [], lim)[0] == "SILENT"
+    assert bb.classify("uv380", None, 0, [], lim)[0] == "UNKNOWN"
+    assert [bb.classify("uv21", {"adc": 2000, "bars": b}, 1, [], lim)[0] for b in (0, 1, 2, 4)] == \
+        ["LOW", "WARN", "OK", "OK"]                            # the UV-21 by its own bars, not volts
+    assert "no volts" in bb.classify("uv21", {"adc": 2570, "bars": 4}, 1, [], lim)[1]
+
+
+def test_a_falling_trend_warns_before_the_level_does():
+    now = time.time()
+    past = [(now - 50 * 60, 7800), (now - 30 * 60, 7600), (now - 10 * 60, 7400)]   # -10 mV/min
+    st, why = bb.classify("k6", {"mv": 7300}, 1, past, dict(bb.LIMITS))
+    assert st == "WARN" and "falling" in why                    # above 7200, but at 7000 in ~30 min
+    st2, _ = bb.classify("k6", {"mv": 7400}, 1, [(now - 50 * 60, 7420), (now - 25 * 60, 7410)], dict(bb.LIMITS))
+    assert st2 == "OK"
+
+
+def test_limits_per_radio(work):
+    (work / "state" / "battery-limits.json").write_text(json.dumps({"uv21": {"low_mv": 3300, "warn_mv": 3500,
+                                                                             "charger_mv": 4150}}))
+    assert bb.limits("uv21")["low_mv"] == 3300 and bb.limits("k6")["low_mv"] == 7000
+
+
+def test_record_history_and_the_flash_rule(work):
+    assert bb.flash_ok("k6")[0]                                  # nothing read yet: a note, not a stop
+    mv, st, why = bb.read_radio("k6", "/dev/k6", lines=lines(K6_CFG))
+    assert (mv, st) == ({"mv": 7820}, "OK") and bb.last("k6")["mv"] == 7820
+    assert bb.history("k6")[-1][1] == 7820
+    assert bb.flash_ok("k6")[0]
+    bb.read_radio("k6", "/dev/k6", lines=lines(K6_CFG.replace("7820", "6800")))
+    ok, why = bb.flash_ok("k6")
+    assert not ok and "LOW" in why
+    assert bb.flash_ok("k6", now=time.time() + bb.STALE_S + 60)[0]   # stale: says nothing
+    assert bb.read_radio("uv21", "/dev/uv21", busy=lambda d: True)[1] == "UNKNOWN"
+    assert bb.read_radio("uv21", None)[1] == "UNKNOWN"
+    assert (work / "state" / "battery" / "k6.csv").read_text().count("\n") == 2
+    bb.read_radio("uv21", "/dev/uv21", lines=lines("alive surf s=000a stk=0974 bat_adc=2570 bars=4"))
+    assert bb.last("uv21")["adc"] == 2570 and bb.last("uv21")["state"] == "OK" and bb.history("uv21") == []
+
+
+def runner():
+    br = sys.modules.get("bench_runner")
+    if br is None:
+        spec = importlib.util.spec_from_file_location("bench_runner", os.path.join(TOOLS, "bench_runner.py"))
+        br = importlib.util.module_from_spec(spec)
+        sys.modules["bench_runner"] = br
+        spec.loader.exec_module(br)
+    return br
+
+
+def test_the_runner_reads_the_radios_a_job_touches(monkeypatch):
+    br = runner()
+    assert br.bb is bb
+    job = {"steps": [{"do": "k6.upload"}, {"do": "pluto"}, {"do": "logger", "radio": "uv21"},
+                     {"do": "kdh.flash"}, {"do": "wait"}, {"do": "uv380.cmd"}]}
+    assert br.job_radios(job) == ["k6", "uv21", "uv380"]
+    assert br.job_radios({"steps": [{"do": "logger"}]}) == ["k6"]
+    seen = []
+    monkeypatch.setattr(br, "battery_read", lambda r: seen.append(r) or ({"mv": 7800}, "OK", "7800 mV"))
+    said = []
+    out = br.battery_check(["k6", "uv21"], "before j1", say=said.append)
+    assert seen == ["k6", "uv21"] and out["k6"][1] == "OK" and said[0].startswith("battery k6 OK (before j1)")
+
+    def boom(r):
+        raise OSError("gone")
+    monkeypatch.setattr(br, "battery_read", boom)
+    assert br.battery_check(["k6"], "idle")["k6"][1] == "UNKNOWN"      # never stops the runner
+
+
+def test_no_flash_on_a_low_battery():
+    br = runner()
+
+    class Ctx:
+        said = []
+
+        def say(self, s):
+            self.said.append(s)
+    bb.read_radio("k6", "/dev/k6", lines=lines(K6_CFG.replace("7820", "6800")))
+    with pytest.raises(br.Refused, match="low battery"):
+        br.battery_flash_ok(Ctx(), {"do": "k6.install"})
+    br.battery_flash_ok(Ctx(), {"do": "k6.upload"})                  # not a flash: no rule
+    bb.read_radio("uv21", "/dev/uv21", lines=lines("boot", "alive surf"))
+    br.battery_flash_ok(Ctx(), {"do": "kdh.flash"})                  # UNKNOWN: a note, not a stop
+    assert "UNKNOWN" in Ctx.said[-1]
+    bb.read_radio("uv21", "/dev/uv21", lines=iter([None] * 3), seconds=0)
+    br.battery_flash_ok(Ctx(), {"do": "kdh.flash"})                  # SILENT: maybe in its bootloader,
+    assert "SILENT" in Ctx.said[-1]                                    # where a recovery flash must go
+
+
+def test_a_reading_takes_the_serial_lock_and_leaves_a_held_one_alone(monkeypatch, work):
+    import fcntl
+    br = runner()
+    monkeypatch.setenv("K6_CABLE", "/dev/k6cable")
+    got = []
+    monkeypatch.setattr(bb, "read_radio", lambda radio, port, busy=lambda d: False, **k:
+                        got.append((radio, port, busy(port))) or (None, "UNKNOWN", "x"))
+    monkeypatch.setattr(br, "port_users", lambda dev: [])
+    br.battery_read("k6")
+    assert got[-1] == ("k6", "/dev/k6cable", False)
+    assert not os.path.exists(br.kb.path("serial_owner"))          # let go after
+    os.makedirs(os.path.dirname(br.kb.path("serial_lock")), exist_ok=True)
+    lk = open(br.kb.path("serial_lock"), "a")
+    fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)                    # a serial-hold logger
+    br.battery_read("k6")
+    assert got[-1][2] is True and "serial-hold" in got[-1][1]
+    lk.close()
+
+
+def test_the_selftest_samples_the_installed_runners_worktree(work, monkeypatch):
+    br = runner()
+    monkeypatch.setenv("BLOWFANG_REPO", str(work / "stale"))
+    assert br.selftest_checkout() == str(work / "stale")             # nothing installed: ~/blowfang
+    c = "7e8648a1" + "0" * 32
+    (work / "bin").mkdir()
+    (work / "bin" / ".installed.json").write_text(json.dumps({"commit": c}))
+    assert br.selftest_checkout() == str(work / "stale")             # its worktree isn't there
+    wt = work / "worktrees" / ("inbox-" + c[:12])
+    wt.mkdir(parents=True)
+    assert br.selftest_checkout() == str(wt)

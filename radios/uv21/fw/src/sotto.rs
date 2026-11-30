@@ -22,8 +22,18 @@ const SP_CB_ADDR: u32 = 0x10_0000;
 /// the window cbspi.c writes
 const CB_WINDOW: u32 = 0x8000;
 
+/// uv21_sotto.c's hook: state, good packets, packets, the playback hash, late halves; nonzero leaves
+pub type Hook = extern "C" fn(i32, u32, u32, u32, u32) -> i32;
+
 extern "C" {
-    fn uv21_sotto(api: *const UmApi, ram: *mut u8, ram_len: u32, hz: u32, listen_s: u32) -> i32;
+    fn uv21_sotto(
+        api: *const UmApi,
+        ram: *mut u8,
+        ram_len: u32,
+        hz: u32,
+        listen_s: u32,
+        hook: Hook,
+    ) -> i32;
     fn uv21_sotto_last(out: *mut u8) -> i32;
 }
 
@@ -54,12 +64,12 @@ pub extern "C" fn sp_flash_read(addr: u32, buf: *mut u8, n: u32) {
 
 /// Listens on `hz` for up to `listen_s` seconds for a sotto 1200 message, plays it as it
 /// streams in, and returns once it has played (the receiver's `so` lines on the console)
-pub fn run(api: &UmApi, hz: u32, listen_s: u32) -> i32 {
+pub fn run(api: &UmApi, hz: u32, listen_s: u32, hook: Hook) -> i32 {
     con::puts("so begin");
     con::kv_hex("hz", hz, 8);
     con::kv_hex("s", listen_s, 4);
     con::nl();
-    let r = unsafe { uv21_sotto(api, arena::base(), arena::BYTES as u32, hz, listen_s) };
+    let r = unsafe { uv21_sotto(api, arena::base(), arena::BYTES as u32, hz, listen_s, hook) };
     con::puts("so ret");
     con::kv_hex("r", r as u32, 8);
     con::kv_hex("stk", crate::hal::stackprobe::spare(), 4); // the stack never touched since boot

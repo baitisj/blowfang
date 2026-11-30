@@ -66,8 +66,8 @@
 #define SO_EMPHASIS 0                    /* the K6's RC correction; the UV-21's filter isn't measured */
 #endif
 
-/* the last run's summary, for the port's alive line (uv21_sotto_last): with the cable out (it
-   mutes the radio's audio input, and the speaker check is done by ear) the "so" lines go nowhere,
+/* the last run's summary, for the port's alive line (uv21_sotto_last): with the cable out (as
+   the speaker check is made) the "so" lines go nowhere,
    so the port repeats this one after the cable is back */
 static struct {
   uint32_t runs, pk, good, frames, total, played, late, pcm, n;
@@ -133,7 +133,11 @@ static void pwm_stop(uint32_t cfgr0, uint32_t muxh0) {
 /* the half the DMA is in now (0 or 1) */
 static int pwm_half(void) { return (2 * HALF - D5_DTCNT) >= HALF; }
 
-int uv21_sotto(const um_api_t *api, uint8_t *ram, uint32_t ram_len, uint32_t hz, uint32_t listen_s) {
+/* hook: the port's housekeeping, about every 20 ms (the power switch, the keys, the backlight, the
+   screen): state 0 waiting, 1 receiving, 2 playing, 3 played (good, total packets so far, the hash
+   once played); nonzero leaves. listen_s 0: no timeout, it stays until the hook says to leave */
+int uv21_sotto(const um_api_t *api, uint8_t *ram, uint32_t ram_len, uint32_t hz, uint32_t listen_s,
+               int (*hook)(int state, uint32_t good, uint32_t pk, uint32_t pcm, uint32_t late)) {
   srx_t *rx = (srx_t *)ram;
   uint32_t at = (sizeof(srx_t) + 7u) & ~7u;
   uint8_t *store = ram + at;
@@ -160,7 +164,7 @@ int uv21_sotto(const um_api_t *api, uint8_t *ram, uint32_t ram_len, uint32_t hz,
   srx_arm(api, rx, hz);
 
   uint32_t pk = 0, good = 0, played = 0, late = 0, now = api->ms();
-  uint32_t t_last = now, t_quiet_end = now + listen_s * 1000u;
+  uint32_t t_last = now, t_quiet_end = now + listen_s * 1000u, t_hook = now;
   int playing = 0, ended = 0, fill = 0, done = 0, gain = 256, played_msg = 0;
   for (;;) {
     now = api->ms();
@@ -217,8 +221,14 @@ int uv21_sotto(const um_api_t *api, uint8_t *ram, uint32_t ram_len, uint32_t hz,
         fill ^= 1;
       }
     }
+    if (now - t_hook >= 20u) {
+      t_hook = now;
+      int state = playing ? 2 : played_msg ? 3 : good ? 1 : 0;
+      unsigned hn = 0;
+      if (hook(state, good, pk, state == 3 ? sp_pcm_hash(&hn) : 0, late)) break;
+    }
     /* nothing came, or the message has played and nothing more came for listen_s */
-    if (!playing && (int32_t)(now - t_quiet_end) > 0 && (!good || played_msg)) break;
+    if (listen_s && !playing && (int32_t)(now - t_quiet_end) > 0 && (!good || played_msg)) break;
     api->delay_us(300);
   }
   if (playing) pwm_stop(cfgr0, muxh0);

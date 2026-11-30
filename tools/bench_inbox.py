@@ -77,7 +77,7 @@ REMOTE_NO_STEPS = ("k6.install", "k6.flash", "k6.update", "uv380.flash", "pluto.
                    "rt950.flash")
 SOURCES_STEPS = ("uv380.send", "uv380.m17", "uv380.ysf", "uv380.voice", "uv380.sotto", "uv380.rx", "uv21.mod")
 PATH_FIELDS = ("bundle", "image", "module", "radio_tool")
-RUNNER_FILES = ("bench_runner.py", "bench_inbox.py", "k6_bench.py", "k6-reset-trigger.sh")
+RUNNER_FILES = ("bench_runner.py", "bench_inbox.py", "bench_battery.py", "k6_bench.py", "k6-reset-trigger.sh")
 IDENT = ["-c", "user.name=hamlet bench runner", "-c", "user.email=bench-runner@hamlet.invalid"]
 HEX_RE = re.compile(r"^[0-9a-f]{7,40}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9._-][A-Za-z0-9._/-]{0,199}$")
@@ -601,7 +601,8 @@ class Inbox:
                 "running": {"id": r["id"], "who": r["who"], "since": r["since"]} if r else None,
                 "waiting": [{"id": j["id"], "who": j["who"], "not_before": j.get("not_before")}
                             for j in br.waiting()],
-                "last_poll": self.last_poll, "error": self.error, "update": self.update_note}
+                "last_poll": self.last_poll, "error": self.error, "update": self.update_note,
+                "battery": br.bb.last() if getattr(br, "bb", None) else None}
 
     def sync(self, force_status=False):
         """push results/ID for every inbox job whose status changed, and status.json when it changed
