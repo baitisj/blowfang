@@ -52,7 +52,8 @@ PKT_AT = 0.45                # the packet's start in its slot (the capture start
 LEAD_S = 2.0                 # the cue (the Pluto's opening ID) ends; slot 0 starts this much later
 CUE_LEVEL = 2.0              # the opening and closing IDs: 6 dB over the base level, for the K6's cue
 STEPS = tuple(range(0, -44, -4))   # dB below the base gain; None (below) = the Pluto silent
-BASE_GAIN = -80.0            # about -98 dBm at the K6 (fsk24: gain -60 -> -79, -70 -> -88 dBm)
+BASE_GAIN = -70.0            # about -88 dBm at the K6 (fsk24: gain -60 -> -79, -70 -> -88 dBm); -80 in
+                             # chirp1fm put the cue under the K6's RSSI floor (-101 to -111 dBm)
 ROUNDS = 4
 RAMP_S = 0.003               # the packet's level ramps up and down this long (no splatter)
 
@@ -220,20 +221,24 @@ def captures(lines):
 
 
 def split(lines, per=12):
-    """chirpcap's own lines (say_lines) -> texts of `per` slots each, the run's head lines in the
-    first: a run's log is about 1.5 MB, over the bench inbox's 512 KB a returned file"""
-    keep = [ln for ln in lines if ln.startswith("chirp ") or re.fullmatch(r"c [0-9a-f]{2} [0-9a-f]{4} [0-9a-f]+", ln)]
+    """a K6 log's lines -> texts of `per` slots each holding chirpcap's lines as logged (time
+    stamps kept), the run's head lines in the first: a run's log is about 1.7 MB, over the bench
+    inbox's 512 KB a returned file"""
     out = [[]]
-    for ln in keep:
+    for raw in lines:
+        ln = say_lines(raw)[0] if raw.strip() else ""
+        if not (ln.startswith("chirp ") or re.fullmatch(r"c [0-9a-f]{2} [0-9a-f]{4} [0-9a-f]+", ln)):
+            continue
+        raw = raw.rstrip("\n")            # the logger's time stamp stays: the run's timing
         m = re.match(r"(?:chirp s|c) ([0-9a-f]{2}) ", ln)
         if m:
             k = int(m.group(1), 16) // per
             while len(out) <= k:
                 out.append([])
-            out[k].append(ln)
+            out[k].append(raw)
         else:
             out[0 if not out[-1] or ln.startswith(("chirp start", "chirp ready", "chirp cue", "chirp no"))
-                else -1].append(ln)
+                else -1].append(raw)
     return ["\n".join(o) + "\n" for o in out if o]
 
 
@@ -398,7 +403,7 @@ def main(argv=None):
         return 0
     if a.cmd == "split":
         with open(a.log, errors="replace") as f:
-            parts = split(say_lines(f.read()), a.per)
+            parts = split(f.read().splitlines(), a.per)
         for i, t in enumerate(parts):
             with open(f"{a.out}-{i:02d}.txt", "w") as f:
                 f.write(t)

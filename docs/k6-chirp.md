@@ -46,8 +46,9 @@ Receive only on the K6. The Pluto sends; the K6's RAM module records and dumps.
   6 dB over its base level) ends. The packet starts 0.45 s into its slot. Each round walks the
   ladder 0, -4, ... -40 dB below the base gain (digital levels) and one silent slot; the FM pass
   is 4 rounds, the linear pass 2 rounds of each of its two kinds.
-- **K6** (`chirpcap.c`): once the upload's tail is gone (a second under -85 dBm) it says `chirp
-  ready` and waits for the cue (a carrier at -112 dBm or more held a second, then its end). Each
+- **K6** (`chirpcap.c`): once the upload's tail is gone (a second under -85 dBm) it reads its RSSI
+  floor for a second, says `chirp ready` and waits for the cue: a carrier that rises 8 dB over the
+  floor's highest reading (and over -112 dBm), holds 1 to 15 s, and falls. Each
   slot: 1100 samples to settle (and set a gain shift from the noise), then about 2 s of 4-bit IMA
   ADPCM, the RSSI before and at the middle, and the dump (`chirp s` and `c` lines, see the module's
   header). It writes REG_47 (AF select) and REG_48 (AF gain) and puts them back; the speaker's
@@ -56,9 +57,9 @@ Receive only on the K6. The Pluto sends; the K6's RAM module records and dumps.
   `chirpcap_lin` (AF select 4 with the mic ADC and TX DSP on, the channel's baseband before the
   demodulator: `fmo` packets, an FM chirp at 1.2 kHz deviation 150 Hz above the K6's frequency, and
   `rf` packets, the Pluto's carrier itself sweeping, which only a flat transmitter can send).
-- **Pluto**: `pluto_bench.py chirp [--lin] --follow K6LOG --gain -80`. Base gain -80 is about -98
-  dBm at the K6 (the fsk24 sweep's -60 read -79 dBm, -70 read -88), so the ladder spans about -98
-  to -138 dBm. The signal goes 250 kHz above the Pluto's LO, as the fsk24 sweep, so its LO leak and
+- **Pluto**: `pluto_bench.py chirp [--lin] --follow K6LOG --gain -70`. Base gain -70 is about -88
+  dBm at the K6 (the fsk24 sweep's -60 read -79 dBm, -70 read -88), so the ladder spans about -88
+  to -128 dBm, and the cue comes at about -82. The signal goes 250 kHz above the Pluto's LO, as the fsk24 sweep, so its LO leak and
   image sit off the channel.
 
 ### Without the IC-7100
@@ -88,4 +89,10 @@ the result.
 
 ## Results
 
-None yet.
+**chirp1fm, 2026-11-30 19:31-19:38Z (base gain -80): no data.** Every step ran: the wake, the
+Pluto-only upload (one send, 35 s, the module's first line 1 s after it), the 297 s of packets
+(kept up). But no capture held a packet at any level; each looked like the silent slots. The
+K6's RSSI with the Pluto silent read -101 to -111 dBm, over the cue's fixed -112 dBm threshold, so
+the module took the floor for the cue and started its grid about 4 s before the Pluto's: the
+packets fell between captures. Fixed: the floor-relative cue above, the base gain 10 dB higher,
+and the returned parts keep the logger's time stamps.

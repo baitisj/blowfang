@@ -37,7 +37,7 @@ docs/pluto-bench.md has the bench notes.
                                                     -44 dB in 4 dB steps (digital), the signal
                                                     250 kHz above the LO (its leak off channel)
   python3 tools/pluto_bench.py chirp [--lin]        chirp1 for c/k6/mod/chirpcap.c: once the K6
-         --follow LOG [--gain -80] [--out P]        logger's file says "chirp ready", the cue ID,
+         --follow LOG [--gain -70] [--out P]        logger's file says "chirp ready", the cue ID,
                                                     then chirp packets 0 to -40 dB below --gain
                                                     and silent slots, on the module's grid (the
                                                     IF as fsk24 --sweep; docs/k6-chirp.md); --out:
@@ -565,8 +565,7 @@ def chirp_read(log, out, wait_s=120.0):
     except SystemExit as e:
         print(f"{e}: reading what there is", flush=True)
     with open(log, errors="replace") as f:
-        lines = chirp.say_lines(f.read())
-    parts = chirp.split(lines)
+        parts = chirp.split(f.read().splitlines())
     for i, t in enumerate(parts):
         with open(f"{out}-{i:02d}.txt", "w") as f:
             f.write(t)
@@ -1170,7 +1169,7 @@ def main(argv=None):
     cp.add_argument("--out", metavar="PREFIX", help="with --follow: after the run, the K6's lines in parts"
                     " (PREFIX-00.txt ...) and the report (PREFIX.json)")
     tx_args(cp)
-    cp.set_defaults(gain=-80.0)
+    cp.set_defaults(gain=-70.0)            # modem.chirp.BASE_GAIN
     m = sub.add_parser("measure")
     m.add_argument("cap")
     c = sub.add_parser("cal")
