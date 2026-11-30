@@ -1,12 +1,12 @@
 {
- "runner_commit": "8912411b4915134107fd75971a7ae864983b04c3",
+ "runner_commit": "faadbf06be2e2c0b7f6bde950e4d903c9a537afe",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-11-30T22:08:41Z",
+ "last_poll": "2026-11-30T22:13:46Z",
  "error": null,
  "update": null,
  "battery": {
@@ -32,5 +32,5 @@
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T22:08:41Z"
+ "updated": "2026-11-30T22:13:51Z"
 }
