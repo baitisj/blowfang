@@ -297,6 +297,22 @@ def test_later_preamble_option_shortens_burst(tmp_path):
     assert lens[1] < lens[0]
 
 
+def test_first_preamble_48_at_2400(tmp_path):
+    """At 2400 baud the first packet gets 48 bytes of preamble by default (pager.first_preamble:
+    the UV-21 Pro missed packet 0 after 16), 32 bytes more than --first-preamble 16; at 1800 the
+    default stays 16."""
+    import soundfile as sf
+    assert (pager.first_preamble(1200), pager.first_preamble(1800), pager.first_preamble(2400)) == (16, 16, 48)
+    for baud, more in ((2400, 32), (1800, 0)):
+        lens = []
+        for extra in ([], ["--first-preamble", "16"]):
+            out = tmp_path / f"t{baud}{len(extra)}.wav"
+            assert cli(["test", str(out), "--phy", "D", "--baud", str(baud), "--payload", "XL"] + extra) == 0
+            info = sf.info(str(out))
+            lens.append(info.frames / info.samplerate)
+        assert abs(lens[0] - lens[1] - more * 8 / baud) < 1e-3
+
+
 def test_codec_1200_magic(tmp_path, capsys):
     """sotto 1200 packets carry magic 0xA9; each codec's profile drops the other's packets."""
     p12, p24 = pager.profile("XL", "1200"), pager.profile("XL")

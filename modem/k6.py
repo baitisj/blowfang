@@ -129,7 +129,7 @@ def build_audio(payloads, a, fs):
     # with interrupt reads 12 was 24/24 and 8 23/24 on air (2026-11-05), so 12 there
     xl_later = 12 if a.baud >= 1800 else 24
     later = getattr(a, "later_preamble", None) or (xl_later if a.payload == "XL" else 16)
-    first = getattr(a, "first_preamble", None) or 16
+    first = getattr(a, "first_preamble", None) or pager.first_preamble(a.baud)
     air = pager.Air(lead_ms=a.lead_ms, preamble_bytes=0 if a.stream else first,
                     later_preamble_bytes=None if a.stream else later)
     bits = air.burst_bits(payloads, a.baud)
@@ -242,7 +242,8 @@ def _tx_opts(p):
                    help="F only: these tones (Hz, bit 1 then bit 0) instead of the usual pair for --baud, "
                         "e.g. 1200,2400 at 1200 baud, to test the K6's tone pair and baud rate apart")
     p.add_argument("--first-preamble", type=int, metavar="BYTES",
-                   help="0x55 bytes before the first packet only (default 16, as every packet). "
+                   help="0x55 bytes before the first packet only (default 16, 48 at 2400 baud and up: "
+                        "pager.first_preamble). "
                         "For tests: the K6 re-arms about 50 ms before the first sync (gap=42-53 "
                         "in every burst on 839924e), and a longer first preamble may give it room")
     p.add_argument("--later-preamble", type=int, metavar="BYTES",
