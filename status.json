@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "s12p0-t1-1",
-  "who": "neonplan",
-  "since": "2026-11-30T02:39:15Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "s12p0-t2-1",
@@ -41,8 +37,8 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-11-30T02:39:08Z",
+ "last_poll": "2026-11-30T02:41:20Z",
  "error": null,
  "update": null,
- "updated": "2026-11-30T02:39:15Z"
+ "updated": "2026-11-30T02:41:20Z"
 }
