@@ -1,0 +1,12 @@
+{
+ "id": "chirp1lin2",
+ "status": "queued",
+ "queued": "2026-11-30T21:27:35Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "150e4262a4b4a6c15d17c90af277242d68741034",
+  "path": "jobs/chirp1lin2"
+ },
+ "runner_commit": "8912411b4915134107fd75971a7ae864983b04c3",
+ "updated": "2026-11-30T21:27:35Z"
+}

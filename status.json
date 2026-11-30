@@ -9,8 +9,14 @@
   "who": "s12",
   "since": "2026-11-30T21:23:31Z"
  },
- "waiting": [],
- "last_poll": "2026-11-30T21:25:31Z",
+ "waiting": [
+  {
+   "id": "chirp1lin2",
+   "who": "chirp1",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-11-30T21:27:34Z",
  "error": null,
  "update": null,
  "battery": {
@@ -36,5 +42,5 @@
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T21:25:31Z"
+ "updated": "2026-11-30T21:27:35Z"
 }
