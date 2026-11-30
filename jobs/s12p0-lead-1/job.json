@@ -1,0 +1,94 @@
+{
+ "id": "s12p0-lead-1",
+ "who": "neonplan",
+ "freq_mhz": 440.85,
+ "minutes": 15,
+ "sources_commit": "c793745f6ac9589f45f0651f68039c870b5bda95",
+ "steps": [
+  {
+   "do": "uv21.mod",
+   "args": [
+    "hello"
+   ]
+  },
+  {
+   "do": "uv21.mod",
+   "args": [
+    "sottorx",
+    "SR_58=0x00E9",
+    "SR_72=0x60CB",
+    "SR_BAUD=2400",
+    "SR_2B_OR=0x0400",
+    "SR_S=170"
+   ],
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "sr arm",
+   "file": "uv21mod.log",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:p0a.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:p0b.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:p0c.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:p0d.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  }
+ ],
+ "note": "[S12] packet 0 still unheard with the idle-keep fix (idle=0): sottorx RAM module (receive only, no flash); Pluto sends the synthetic 22-packet D/2400 message 4 ways: as before, first preamble 48 B, lead 600 ms, prime packet. MCW ident AG7EW"
+}
