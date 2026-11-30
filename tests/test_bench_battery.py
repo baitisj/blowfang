@@ -177,3 +177,35 @@ def test_the_selftest_samples_the_installed_runners_worktree(work, monkeypatch):
     wt = work / "worktrees" / ("inbox-" + c[:12])
     wt.mkdir(parents=True)
     assert br.selftest_checkout() == str(wt)
+
+
+def test_log_tail_reads_only_what_came_since_the_last_look(work):
+    log = work / "k6.log"
+    log.write_text("boot\n" + K6_CFG + "\n")
+    tail = bb.LogTail()
+    assert bb.read_logs("k6", tail, [str(log)])[0] == {"mv": 7820}
+    r, st, why = bb.read_logs("k6", tail, [str(log)])               # nothing new: UNKNOWN, not 7820 again
+    assert r is None and st == "UNKNOWN"
+    with open(log, "a") as f:
+        f.write(K6_CFG.replace("7820", "7790") + "\nPKT seq=3\n")
+    r, st, why = bb.read_logs("k6", tail, [str(log), str(work / "missing.log")])
+    assert r == {"mv": 7790} and "job's logs" in why
+
+
+def test_the_watch_reads_free_radios_by_cable_and_held_ones_by_their_logs(work, monkeypatch):
+    br = runner()
+    rd = work / "run"
+    rd.mkdir()
+    (rd / "uv21mod.log").write_text("um run\nalive sotto s=0014 bat_adc=2570 bars=4\n")
+    (rd / "k6.log").write_text(K6_CFG + "\n")                       # the job doesn't hold the K6
+    free = []
+    monkeypatch.setattr(br, "battery_read_free", lambda r: free.append(r) or ({"mv": 7700}, "OK", "7700 mV"))
+    job = {"id": "spk1", "steps": [{"do": "uv21.sotto", "args": ["440850000", "5000"]}, {"do": "wait"}]}
+    w = br.BatteryWatch(job, str(rd), every=3600)
+    out = w.look()
+    assert free == ["k6", "rt950", "uv380"]                         # never the UV-21's own cable
+    assert out["uv21"][0] == {"adc": 2570, "bars": 4} and out["uv21"][1] == "OK"
+    assert w.look()["uv21"][1] == "UNKNOWN"                          # no new alive line since
+    w.start()
+    w.stop()
+    assert not w.is_alive()
