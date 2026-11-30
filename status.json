@@ -4,9 +4,13 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "s12tone1",
+  "who": "s12",
+  "since": "2026-11-30T22:19:38Z"
+ },
  "waiting": [],
- "last_poll": "2026-11-30T22:19:31Z",
+ "last_poll": "2026-11-30T22:21:39Z",
  "error": null,
  "update": null,
  "battery": {
@@ -16,9 +20,11 @@
    "why": "no battery field in its lines"
   },
   "uv21": {
-   "utc": "2026-11-30T22:19:31Z",
-   "state": "SILENT",
-   "why": "no line from the UV-21 at all: off, browned out or not in SURF"
+   "utc": "2026-11-30T22:19:45Z",
+   "state": "OK",
+   "why": "ADC 2794, 3 bars (no volts calibration yet)",
+   "adc": 2794,
+   "bars": 3
   },
   "rt950": {
    "utc": "2026-11-30T22:19:31Z",
@@ -31,5 +37,5 @@
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T22:19:31Z"
+ "updated": "2026-11-30T22:21:39Z"
 }
