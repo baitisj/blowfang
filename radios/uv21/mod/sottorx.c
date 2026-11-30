@@ -96,7 +96,10 @@ int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len) {
   um_hex(um_put(p, " 58="), api->fd_read(0x58), 4);
   api->say(t);
 
-  uint32_t t0 = api->ms(), t_end = t0 + (uint32_t)SR_S * 1000u, t_diag = t0;
+  uint32_t t0 = api->ms(), t_end = t0 + (uint32_t)SR_S * 1000u;
+#if SR_DIAG
+  uint32_t t_diag = t0;
+#endif
   while ((int32_t)(api->ms() - t_end) < 0) {
     if (srx_poll(api, s)) report(api, &c, s, tmp);
 #if SR_DIAG
