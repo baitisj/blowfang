@@ -159,7 +159,32 @@ Send to the UV-21 with `--first-preamble 48` (the smallest that worked; 107 ms m
 
     python -m modem.k6 tx MSG.sot OUT.wav --phy D --baud 2400 --payload XL --codec 1200 --first-preamble 48
 
-A K6 sending to the UV-21 would need the same longer first preamble on its transmit side.
+The other sender of this format, the UV-380 (`c/common/pager_tx.c`, kept byte-identical to
+`modem/pager.py` by tests/test_uv380_pager.py), would need the same; the K6 only receives it.
+
+### The receiver side: REG_59's preamble field (2026-11-30, same message, Pluto -45 dB)
+
+Gemini's list of cold-start suspects, one receive register at a time (sottorx's `SR_POKE_REG` /
+`SR_POKE_VAL`, put back when the module ends; `SRX_CTRL_BASE` for REG_59), default sender:
+
+| Job | Change | Packet 0 | Packets 1-21 good |
+|---|---|---|---|
+| s12p0-t1-1 | REG_73 0x6691 (AFC off) | 0 of 3 | 62 of 63 |
+| s12p0-t2-2 | REG_7E 0x307E (DC filter) | 0 of 3 | 62 of 63 |
+| s12p0-t3-2 | REG_2B 0x0400 | 0 of 3 | 61 of 63 |
+| s12p0-t4a-2 / t4b-2 | REG_58 0x00E1 / 0x00C9 | 0 of 3 each | 60 / 59 of 63 |
+| s12p0-t5-2 | REG_7E 0xB03E (fixed AGC) | 0 of 3 | 59 of 63 |
+| s12p0-cf16-1 | none (REG_59 0x00F8, field 15) | 0 of 5 | 102 of 105 |
+| s12p0-pre12-1, cf12-1 | REG_59 0x00C8 (field 12) | **8 of 8** | 148 of 168 |
+| s12p0-pre4-1, cf4-1 | REG_59 0x0048 (field 4) | **8 of 8** | 150 of 168; packet 1 lost 8 of 8 |
+| s12p0-pre8-1 | REG_59 0x0088 (field 8) | 3 of 3 | 23 of 63: packets 0, 1, 4, 5, 7, 9, 13, 15, 17 only |
+| s12p0-pre2-2 | REG_59 0x0028 (field 2) | 3 of 3 | 12 of 63: packets 0, 4, 9, 13, 16 only, the same each send |
+
+(t2-2 to t4b-2 ran with t2's REG_7E left over, and an early T6 with t5's: the module didn't put
+its pokes back until c705443.) REG_59 bits 7:4, the preamble length the sender side reads, also
+decide which packets the receiver syncs on, and not in order of size: 2 and 8 lose the same
+packets every send, 4 loses packet 1 every send, 12 loses none in particular but more at random
+than 15 (20 of 168 against 3 of 105), and only 15 loses packet 0.
 
 ### The speaker check (cable out)
 
