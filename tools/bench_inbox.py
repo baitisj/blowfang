@@ -58,6 +58,7 @@ DEFAULT_URL = "https://github.com/baitisj/blowfang"
 POLL_S = 60                        # the inbox fetch, idle
 POLL_MAX_S = 900                   # backoff after network errors
 CANCEL_POLL_S = 60                 # a running inbox job: look for jobs/ID/cancel this often
+PICKUP_RUNNING_S = 120             # a job running: queue new inbox jobs this often (Jeff 11-30: within 3 min)
 UPDATE_EVERY_S = 300               # look for a newer main this often (idle only)
 HEARTBEAT_S = 3600                 # status.json pushed at least this often
 MAX_FILES = 64                     # files in one job's folder
@@ -665,17 +666,20 @@ class Inbox:
 
     # the serve loop's hooks
     def started(self, job):
-        """a job starts: push its running status, and watch the branch for its cancel"""
-        if not job.get("inbox") or not self.enabled():
+        """a job starts: push its running status (an inbox job's), and watch the branch while it runs:
+        its cancel every CANCEL_POLL_S, new jobs every PICKUP_RUNNING_S (queued now, run after it)"""
+        if not self.enabled():
             return
-        with self.lock:
-            try:
-                if not self.backing_off():
-                    self.sync()
-            except (InboxError, OSError, subprocess.TimeoutExpired) as e:
-                self.fail(e)
+        folders = cancel_folders(job["id"], job) if job.get("inbox") else set()
+        if job.get("inbox"):
+            with self.lock:
+                try:
+                    if not self.backing_off():
+                        self.sync()
+                except (InboxError, OSError, subprocess.TimeoutExpired) as e:
+                    self.fail(e)
         self.cancel_watch = threading.Event()
-        threading.Thread(target=self.watch_cancel, args=(job["id"], self.cancel_watch, cancel_folders(job["id"], job)),
+        threading.Thread(target=self.watch_running, args=(job["id"], self.cancel_watch, folders),
                          daemon=True).start()
 
     def finished(self):
@@ -683,23 +687,48 @@ class Inbox:
             self.cancel_watch.set()
             self.cancel_watch = None
 
-    def watch_cancel(self, jid, stop, folders=None):
-        folders = folders or {jid}
+    def watch_running(self, jid, stop, folders=()):
+        next_pickup = self.now() + PICKUP_RUNNING_S
         while not stop.wait(CANCEL_POLL_S):
             if not self.lock.acquire(blocking=False):
                 continue
             try:
-                git("fetch", "--quiet", "origin", f"+refs/heads/{BRANCH}:refs/heads/{BRANCH}", gd=self.gd(),
-                    timeout=120)
-                if any(git("cat-file", "-e", f"refs/heads/{BRANCH}:jobs/{f}/cancel", gd=self.gd(),
-                           check=False).returncode == 0 for f in sorted(folders)):
-                    open(_br().cancel_path(jid), "w").write("inbox")
-                    _br().note(f"inbox: cancel {jid} asked in the branch")
-                    return
-            except (InboxError, OSError, subprocess.TimeoutExpired):
-                pass
+                if folders and self.cancel_asked(jid, folders):
+                    folders = ()                  # asked once; new jobs are still picked up
+                if self.now() >= next_pickup:
+                    next_pickup = self.now() + PICKUP_RUNNING_S
+                    self.pickup_running()
             finally:
                 self.lock.release()
+
+    def cancel_asked(self, jid, folders):
+        """jobs/F/cancel in the branch for one of the running job's folders: ask the runner to stop it"""
+        try:
+            git("fetch", "--quiet", "origin", f"+refs/heads/{BRANCH}:refs/heads/{BRANCH}", gd=self.gd(),
+                timeout=120)
+            if any(git("cat-file", "-e", f"refs/heads/{BRANCH}:jobs/{f}/cancel", gd=self.gd(),
+                       check=False).returncode == 0 for f in sorted(folders)):
+                open(_br().cancel_path(jid), "w").write("inbox")
+                _br().note(f"inbox: cancel {jid} asked in the branch")
+                return True
+        except (InboxError, OSError, subprocess.TimeoutExpired):
+            pass
+        return False
+
+    def pickup_running(self):
+        """while a job runs: queue (or refuse) new inbox jobs and push their status, so a thread sees
+        "queued" within minutes; they run after the running job, one at a time as always. No pruning
+        and no self-update here: those wait for the serve loop between jobs"""
+        if self.backing_off() or not self.enabled():
+            return
+        try:
+            self.poll()
+            self.error = None
+            self.backoff = POLL_S
+            self.next_poll = self.now() + POLL_S
+            self.sync()
+        except (InboxError, OSError, ValueError, subprocess.TimeoutExpired) as e:
+            self.fail(e)
 
     def backing_off(self):
         """after a network error, no git until the next poll is due (a local job mustn't wait on it)"""

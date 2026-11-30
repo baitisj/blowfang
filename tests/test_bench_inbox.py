@@ -403,3 +403,56 @@ def test_self_update_new_unit_restarts(env, monkeypatch):
         return subprocess.CompletedProcess(argv, 0, "", "")
     assert ib.maybe_update(run=run) == "restart"
     assert ["systemctl", "--user", "daemon-reload"] in calls and "ExecStart" in open(unit).read()
+
+
+def test_new_jobs_queued_while_a_job_runs(env, monkeypatch):
+    """Jeff 11-30: a job pushed while another runs shows "queued" within minutes, not after the run"""
+    import time
+    monkeypatch.setattr(bi, "CANCEL_POLL_S", 0.05)
+    monkeypatch.setattr(bi, "PICKUP_RUNNING_S", 0.0)
+    ib = bi.Inbox()
+    ib.tick(idle=False)                                   # the clone, as on hamlet
+    ib.started({"id": "loc1", "who": "t1"})               # a local job runs: no inbox status, still watched
+    try:
+        assert submit(env, monkeypatch, J("r2", {"do": "wait", "seconds": 0})) == 0
+        for _ in range(200):
+            if (result(env, "r2") or {}).get("status") == "queued":
+                break
+            time.sleep(0.05)
+        assert result(env, "r2")["status"] == "queued"
+        assert [j["id"] for j in br.waiting()] == ["r2"]
+    finally:
+        ib.finished()
+
+
+def test_running_watch_waits_its_turn(env, monkeypatch):
+    calls = []
+    ib = bi.Inbox(now=lambda: 1000.0)
+    monkeypatch.setattr(ib, "poll", lambda: calls.append("poll"))
+    monkeypatch.setattr(ib, "sync", lambda: calls.append("sync"))
+    ib.pickup_running()
+    assert calls == ["poll", "sync"] and ib.error is None
+    calls.clear()
+    ib.error, ib.next_poll = "net down", 2000.0           # backing off after a network error: no git
+    ib.pickup_running()
+    assert calls == []
+
+
+def test_running_watch_still_sees_cancel(env, monkeypatch):
+    import time
+    monkeypatch.setattr(bi, "CANCEL_POLL_S", 0.05)
+    assert submit(env, monkeypatch, J("c1", {"do": "wait", "seconds": 0})) == 0
+    ib = bi.Inbox()
+    ib.tick(idle=False)
+    job = br.waiting()[0]
+    ib.started(job)
+    try:
+        monkeypatch.chdir(env["client"])
+        assert bi.main(["cancel", "c1"]) == 0
+        for _ in range(200):
+            if os.path.exists(br.cancel_path("c1")):
+                break
+            time.sleep(0.05)
+        assert os.path.exists(br.cancel_path("c1"))
+    finally:
+        ib.finished()

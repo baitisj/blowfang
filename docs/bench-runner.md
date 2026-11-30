@@ -250,7 +250,10 @@ The branch is `claude/bench-jobs` (an orphan branch; it never merges):
 | `status.json` | the runner | its installed commit, the running job, the queue, pause and IC-7100 hold, the last error and self-update; pushed when it changes and at least hourly |
 
 The runner fetches the branch every minute while idle (a bare clone in
-`~/blowfang-work/inbox/blowfang.git`), and checks each new job twice: the inbox's own rules, then
+`~/blowfang-work/inbox/blowfang.git`), and every two minutes while a job runs, so a job pushed
+during someone else's run shows `queued` within three minutes (Jeff, 2026-11-30) and runs after it.
+`status.json` changes only when something does (the battery readings every 10 minutes), so its
+`last_poll` is not the poll cadence. It checks each new job twice: the inbox's own rules, then
 `submit` (every check above, unchanged). What an inbox job may name differs, because the people
 who can push are not the people with a hamlet shell:
 
