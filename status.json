@@ -1,5 +1,5 @@
 {
- "runner_commit": "faadbf06be2e2c0b7f6bde950e4d903c9a537afe",
+ "runner_commit": "747b13524946c73a228dc8e6eecede8e42705184",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
@@ -34,5 +34,5 @@
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T22:45:36Z"
+ "updated": "2026-11-30T22:45:43Z"
 }
