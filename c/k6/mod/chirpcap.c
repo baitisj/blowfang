@@ -9,13 +9,16 @@
    and TX DSP on while receiving (micadc.h), the channel's baseband before the FM demodulator.
 
    The run: once the upload's tail has gone (the channel quiet for a second), "chirp ready"; then
-   the cue, the Pluto's opening MCW ID (a carrier over CUE_DBM for CUE_HOLD_MS), and its end;
+   the cue, the Pluto's opening MCW ID (a carrier CUE_OVER dB over the floor's highest reading in
+   FLOOR_MS, and over CUE_DBM, rising, held CUE_HOLD_MS to CUE_MAX_MS), and its end;
    slot k starts LEAD_MS + k * SLOT_MS after that end. A slot: PRE samples to settle the
    converter (and set the gain: the slot's start is the Pluto silent, so its noise sets it), then
    the capture, about 8 kHz (200 turns a sample) for CAP_BYTES of 4-bit IMA ADPCM, the RSSI read
    once at the middle; then the lines:
      chirp start sel=1 30=bff1 43=3028 47=6040 48=82df
-     chirp ready / chirp cue t=3a7c / chirp no cue   (t: the cue's end, ms, low 16 bits)
+     chirp ready / chirp cue t=3a7c fl=69 th=61 / chirp no cue
+                                  t: the cue's end (ms, low 16 bits); the floor's highest
+                                  reading and the cue's threshold (dBm, negated, hex)
      chirp s 05 g=03 n=3e70 t=4e6a rs=7e rm=5c over=0000 at=0012
                                   slot 05: gain shift, samples, their time in 100 us ticks, RSSI
                                   before and at the middle (dBm, negated, hex), clipped samples,
@@ -73,8 +76,14 @@
 #define CUE_HOLD_MS 1000u
 #endif
 #ifndef CUE_DBM
-#define CUE_DBM -112
+#define CUE_DBM -112 /* the cue's threshold at the least */
 #endif
+#define CUE_OVER 8    /* and this many dB over the floor's highest reading (chirp1fm, 11-30: the
+                         floor read -101 to -111 dBm, over -112, and the grid started on noise) */
+#ifndef CUE_MAX_MS
+#define CUE_MAX_MS 15000u /* a longer carrier is not the Pluto's ID: wait for the next */
+#endif
+#define FLOOR_MS 1000u
 #define QUIET_DBM -85 /* the upload's tail: the Pluto sends it at -40 dB, about -68 dBm here */
 #define HOLD 3u
 #define W 200u
@@ -206,7 +215,7 @@ int k6_main(const k6_api_t *api) {
   char *line = (char *)(((uint32_t)api->scratch(&room) + 3) & ~3u), *p;
   uint8_t *rec = (uint8_t *)line + 64;
   slot_t s = {0, 0, 0, 0, 0};
-  int ret = 0;
+  int ret = 0, fl = -160, th = CUE_DBM;
   if (room < 2048) return -8;
   bytes = room - 68;
   if (bytes > CAP_BYTES) bytes = CAP_BYTES;
@@ -232,17 +241,34 @@ int k6_main(const k6_api_t *api) {
     }
     api->delay_us(20000);
   }
-  api->say("chirp ready");
-  /* the cue: the Pluto's opening ID, a carrier held CUE_HOLD_MS; t1 = the moment it ends */
+  /* the floor: its highest reading over FLOOR_MS sets the cue's threshold */
   t0 = api->ms();
+  while (api->ms() - t0 < FLOOR_MS) {
+    int r = rssi(api);
+    if (r > fl) fl = r;
+    if (api->key_poll()) {
+      ret = -6;
+      goto out;
+    }
+    api->delay_us(5000);
+  }
+  if (fl + CUE_OVER > th) th = fl + CUE_OVER;
+  api->say("chirp ready");
+  /* the cue: the Pluto's opening ID, a carrier that rises over th, holds CUE_HOLD_MS to
+     CUE_MAX_MS, and falls; t1 = the moment it ends. A carrier already up when the wait starts
+     counts only once it has fallen and risen again */
+  t0 = api->ms();
+  up = 2;
   for (;;) {
     int r = rssi(api);
-    if (r < CUE_DBM) {
-      if (up && api->ms() - t1 >= CUE_HOLD_MS) break;
+    if (r < th) {
+      if (up == 1 && api->ms() - t1 >= CUE_HOLD_MS) break;
       up = 0;
-    } else if (!up) {
+    } else if (up == 0) {
       up = 1;
       t1 = api->ms();
+    } else if (up == 1 && api->ms() - t1 > CUE_MAX_MS) {
+      up = 2;
     }
     if (api->key_poll()) {
       ret = -6;
@@ -265,6 +291,8 @@ int k6_main(const k6_api_t *api) {
   api->fd_write(0x47, (uint16_t)((r47 & ~0x0F00u) | (SEL << 8)));
   api->fd_write(0x48, (uint16_t)(r48 | 0x03F0u));
   p = hexn(put(line, "chirp cue t="), t1 & 0xFFFFu, 4);
+  p = hexn(put(p, " fl="), (uint32_t)(-fl) & 0xFFu, 2);
+  p = hexn(put(p, " th="), (uint32_t)(-th) & 0xFFu, 2);
   *p = 0;
   api->say(line);
   for (k = 0; k < SLOTS; k++) {

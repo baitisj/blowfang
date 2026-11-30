@@ -196,22 +196,26 @@ def test_the_report_counts_errors_per_step(monkeypatch):
 
 DEFS = [("SLOTS", "3u"), ("SLOT_MS", "1500u"), ("LEAD_MS", "400u"), ("CAP_BYTES", "240u"), ("PRE", "600u"),
         ("QUIET_WAIT_MS", "5000u"), ("CUE_WAIT_MS", "20000u"), ("CUE_HOLD_MS", "500u")]
-TAIL_US, CUE_US = (0, 600_000), (2_000_000, 3_200_000)
+# the upload's tail, then (after a quiet second and the floor's second) the cue
+TAIL_US, CUE_US = (0, 600_000), (3_000_000, 4_200_000)
+WORLD = {"floor": lambda us: -125, "cue": -95}
 
 
 def rssi_at(us):
     if TAIL_US[0] <= us < TAIL_US[1]:
         return rssi_reg(-60)
     if CUE_US[0] <= us < CUE_US[1]:
-        return rssi_reg(-95)
-    return rssi_reg(-125)
+        return rssi_reg(WORLD["cue"])
+    return rssi_reg(WORLD["floor"](us))
 
 
-def cap_run(src=CHIRPCAP, defs=DEFS, spare=4096, cue=True, keys=()):
+def cap_run(src=CHIRPCAP, defs=DEFS, spare=4096, cue=True, keys=(), cue_us=None):
     global CUE_US
     old = CUE_US
     if not cue:
         CUE_US = (10**12, 10**12)
+    elif cue_us:
+        CUE_US = cue_us
     try:
         if src == CHIRPCAP_LIN:
             w, regs, mmio, gpiob, tune, gp0 = tm.mic_world(af_sel=4)
@@ -272,6 +276,24 @@ def test_chirpcap_waits_for_the_cue_records_every_slot_and_puts_everything_back(
     spec = np.abs(np.fft.rfft(x * np.hanning(len(x))))
     f = np.fft.rfftfreq(len(x), 1 / fs)
     assert abs(f[int(np.argmax(spec[3:])) + 3] - 1000) < 40
+
+
+@need_clang
+def test_chirpcap_takes_its_cue_over_its_own_floor(monkeypatch):
+    """chirp1fm (11-30): the K6's RSSI with nothing on air read -101 to -111 dBm, over the fixed
+    -112 threshold, and the module started its grid on noise. The cue is now 8 dB over the
+    floor's highest reading, rising after the wait starts"""
+    monkeypatch.setitem(WORLD, "floor", lambda us: -101 if (us // 50_000) % 2 else -111)
+    monkeypatch.setitem(WORLD, "cue", -85)
+    w, ret, said, regs, writes = cap_run()
+    assert ret == 3, said[-3:]
+    m = re.fullmatch(r"chirp cue t=([0-9a-f]{4}) fl=([0-9a-f]{2}) th=([0-9a-f]{2})", said[2])
+    assert m, said[2]
+    assert int(m.group(2), 16) == 101 and int(m.group(3), 16) == 93
+    assert abs(int(m.group(1), 16) - 4200) < 30
+    # a carrier already up when the wait starts is not the cue: it must fall and rise again
+    w, ret, said, regs, writes = cap_run(cue_us=(2_000_000, 4_200_000))
+    assert ret == -4 and "chirp no cue" in said
 
 
 @need_clang

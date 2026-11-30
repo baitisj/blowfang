@@ -186,7 +186,7 @@ def test_chirp_read_leaves_parts_and_a_report(tmp_path, capsys):
                    "K6 MOD say chirp s 00 g=00 n=0030 t=0006 rs=7e rm=5c over=0000 at=0003\n"
                    "K6 MOD say c 00 0000 " + "00" * 24 + "\nK6 MOD say chirp done n=01\n")
     pl.chirp_read(str(log), str(tmp_path / "chirp1"), wait_s=1.0)
-    assert (tmp_path / "chirp1-00.txt").read_text().startswith("chirp start")
+    assert (tmp_path / "chirp1-00.txt").read_text().startswith("K6 MOD say chirp start")
     assert json.load(open(tmp_path / "chirp1.json"))["slots"][0]["slot"] == 0
     assert "chirpcap: 1 captures" in capsys.readouterr().out
 
