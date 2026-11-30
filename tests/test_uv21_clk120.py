@@ -23,7 +23,7 @@ import screen_grab  # noqa: E402
 from modem import uv21mod  # noqa: E402
 from unicorn import UC_MEM_READ  # noqa: E402
 from sim.uv21.board import Station, UV21Board  # noqa: E402
-from test_uv21_mod import MOD, built, upload  # noqa: E402,F401
+from test_uv21_mod import MOD, built, signed, upload  # noqa: E402,F401
 from test_uv21_surf import wait  # noqa: E402
 
 CRM_CTRL, CRM_CFG, CRM_MISC2 = 0x40021000, 0x40021004, 0x40021054
@@ -94,7 +94,7 @@ def regs(b):
 
 def run(b, *defines):
     n = len(b.writes)
-    img = uv21mod.image(*uv21mod.build(os.path.join(MOD, "clk120.c"), [*FAST, *defines]))
+    img = signed(uv21mod.build(os.path.join(MOD, "clk120.c"), [*FAST, *defines]))
     ret, out = upload(b, img)
     return ret, out, b.writes[n:]
 

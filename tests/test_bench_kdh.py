@@ -78,7 +78,8 @@ def test_command_lines_keep_the_dump_private(work):
     assert argv[-2:] == ["--passes", "2"] and not bg
     p, h = tb.stage(work, "dumper.bin", APP)
     argv, _, _ = br.command(j, {"do": "kdh.flash", "image": p, "sha256": h}, rd)
-    assert argv[2:4] == ["flash", "--port"] and argv[-4:] == ["--image", os.path.realpath(p), "--sha256", h]
+    assert argv[2:4] == ["flash", "--port"]
+    assert argv[-6:] == ["--image", os.path.realpath(p), "--sha256", h, "--key-file", br.key_path()]   # keyed
     argv, _, _ = br.command(j, {"do": "kdh.flash", "image": p, "sha256": h, "args": ["--listen-after-s=30"]}, rd)
     assert argv[-1] == "--listen-after-s=30"
     for do in ("kdh.probe", "kdh.dump", "kdh.flash", "kdh.console"):
@@ -121,7 +122,8 @@ def test_uv21_module_args(work):
     assert argv[1:5] == ["-m", "modem.uv21mod", "run", "/dev/uv21cable"]
     assert argv[5] == os.path.join(os.path.realpath(tb.REPO), "radios", "uv21", "mod", "regsweep.c")
     assert argv[6:10] == ["-D", "SW_REG=0x1F", "-D", "SW_N=8"]
-    assert argv[10:12] == ["--log", os.path.join(rd, "uv21mod.log")] and not bg
+    assert argv[10:12] == ["--key-file", br.key_path()]                  # signed modules
+    assert argv[12:14] == ["--log", os.path.join(rd, "uv21mod.log")] and not bg
     assert cwd == os.path.realpath(tb.REPO) and br.uses_cable({"do": "uv21.mod"})
 
 
@@ -182,6 +184,26 @@ def test_mod_run_on_every_radio(work, monkeypatch):
     assert br.uses_cable({"do": "mod.run", "radio": "k6"}) and br.uses_cable({"do": "mod.run", "radio": "uv21"})
     assert not br.uses_cable({"do": "mod.run", "radio": "uv380"})
     assert br.step_cable({"do": "mod.run", "radio": "k6"}) == "/dev/k6cable"
+
+
+def test_mod_air_builds_the_uv21_wav_and_never_sends(work):
+    """mod.air (Jeff 11-30: over the air only for speaker and mic tests): the signed module as
+    D/2400 audio in the run folder; a pluto send step sends it with its own checks"""
+    rd = str(work / "rd")
+    step = {"do": "mod.air", "radio": "uv21", "args": ["hello"]}
+    assert tb.problems(tb.job("m", step)) == ""
+    send = {"do": "pluto", "args": ["send", os.path.join(rd, br.MOD_AIR_WAV), "--gain", "-60"]}
+    assert tb.problems(tb.job("m", step, send, freq_mhz=440.850)) == ""
+    argv, cwd, bg = br.command(tb.job("m"), {"do": "mod.air", "radio": "uv21", "args": ["regsweep", "SW_N=8"]}, rd)
+    assert argv[1:4] == ["-m", "modem.uv21mod", "air"] and argv[5:7] == ["-D", "SW_N=8"]
+    assert argv[7:] == ["--key-file", br.key_path(), "-o", os.path.join(rd, "mod-air.wav")] and not bg
+    assert not br.uses_cable(step)
+    for bad in ({"do": "mod.air", "radio": "k6", "args": ["hello"]},                 # k6.upload
+                {"do": "mod.air", "radio": "uv380", "args": ["hello"]},
+                {"do": "mod.air", "radio": "uv21", "args": ["hello"], "seconds": 30},
+                {"do": "mod.air", "radio": "uv21", "args": ["hello"], "background": True},
+                {"do": "mod.air", "radio": "uv21", "args": ["nosuchmodule"]}):
+        assert tb.problems(tb.job("m", bad)), bad
 
 
 def test_mod_run_refusals(work):

@@ -2,7 +2,9 @@
 //! pager's packets on the BK4829's FSK modem, its fixed-point decoder, and TMR1 CH4 PWM with DMA
 //! to the speaker, all in MIT C (radios/uv21/sotto, linked by build.rs). It runs as a RAM module
 //! does, with the whole of `hal::arena` while SURF is paused, and reaches the radio through the
-//! same `UmApi` (every RF write through the driver's receive-only filter).
+//! same `UmApi` (every RF write through the driver's receive-only filter). The same listen takes
+//! a signed RAM module over the air (Jeff 2026-11-30: for speaker and mic tests, the cable out),
+//! which then runs as one from the cable (umod.rs).
 //!
 //! The decoder's shape codebook is in the SPI flash at CB_SPI (written once by the cbspi RAM
 //! modules, radios/uv21/mod/cbspi.c; Jeff, 2026-11-28: "Codebook in SPI is fine"). The library
@@ -35,6 +37,7 @@ extern "C" {
         hook: Hook,
     ) -> i32;
     fn uv21_sotto_last(out: *mut u8) -> i32;
+    fn uv21_sotto_module(off: *mut u32, len: *mut u32) -> i32;
 }
 
 /// the last receive's summary line ("so last pk= g= f=/ late= pcm="), after SURF's alive line:
@@ -74,5 +77,11 @@ pub fn run(api: &UmApi, hz: u32, listen_s: u32, hook: Hook) -> i32 {
     con::kv_hex("r", r as u32, 8);
     con::kv_hex("stk", crate::hal::stackprobe::spare(), 4); // the stack never touched since boot
     con::nl();
+    // a signed module came over the air instead (c/common/mod_rx.h) and checks: it runs now, from
+    // where it landed in the arena, as one from the cable does (umod.rs)
+    let (mut off, mut len) = (0u32, 0u32);
+    if unsafe { uv21_sotto_module(&mut off, &mut len) } != 0 {
+        crate::umod::run_air(api, off as usize, len as usize);
+    }
     r
 }

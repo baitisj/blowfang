@@ -100,6 +100,10 @@ fn build_sotto(out: &PathBuf) {
         "../../../c/common/sp_cb.c",
         "../../../c/common/sp_cb.h",
         "../../../c/common/radio_api.h",
+        "../../../c/common/mod_core.c",
+        "../../../c/common/mod_core.h",
+        "../../../c/common/mod_rx.c",
+        "../../../c/common/mod_rx.h",
         "../../../c/fixed",
     ] {
         println!("cargo:rerun-if-changed={f}");

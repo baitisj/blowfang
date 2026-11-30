@@ -27,10 +27,24 @@
    pcm= is the FNV-1a hash of the samples played (sp_pcm_hash): c/k6/pager_host_lr prints the
    same hash for the same packets, so a bench run checks playback without anyone listening.
    Returns the frames played, or a negative number (-1: no codebook in SPI flash, -2: no room).
+
+   modules  (Jeff 2026-11-30: RAM modules over the air for speaker and mic tests, the cable out)
+            the same listen takes a signed RAM module's chunks (c/common/mod_rx.h: the K6's 0xAB
+            chunks, XL at D/2400, `python -m modem.uv21mod air`) into the store's place: a voice
+            message playing stops, and its packets are ignored while the module comes in. Once
+            the image is whole and checks (c/common/mod_core.h: magic U2M, the radio's key, a
+            newer serial than any module this boot) the listen ends, and the port runs it from
+            there as it runs one from the cable (umod.rs). A voice packet partway through drops
+            the transfer (messages win, as on the K6). Lines:
+     so mod r=R n=HAVE/COUNT                   each module chunk, R mod_rx's result
+     so mod ok bytes=N serial=S                the image checks: the listen ends, it runs
+     so mod bad r=R                            it doesn't (mod_core's MC_*), dropped
    SPDX-License-Identifier: MIT */
 #include "../mod/sottorx_core.h"
 #include "../../../c/k6/sotto_pager.h"
 #include "../../../c/common/sp_cb.h"
+#include "../../../c/common/mod_core.h"
+#include "../../../c/common/mod_rx.h"
 #include "loud.h"
 
 #define REG(a) (*(volatile uint32_t *)(a))
@@ -60,6 +74,9 @@
 #define TOP (SCLK / 48000u)              /* 2500: 48 kHz carrier, the K6's */
 #define HALF SP_FRAME_SAMPLES            /* 160 samples, 20 ms */
 #define STORE 6144u                      /* 992 slots, 39.7 s of sotto 1200 (stream mode rings it) */
+#define UV21_MOD_MAGIC "U2M"              /* umod.rs MAGIC: the UV-21's module table, ABI 2 */
+#define UV21_MOD_LEVEL 1                 /* umod.rs LEVEL */
+#define UV21_MOD_RAM_MIN 256u            /* umod.rs: a module gets at least this much RAM above it */
 #define REG_AF_OUT 0x47
 #define AF_MUTE 0x6040u
 
@@ -69,6 +86,19 @@
 static struct {
   uint32_t runs, pk, good, frames, total, played, late, pcm, n;
 } last;
+
+/* a module that came over the air and checks (mod_core's MC_READY): where in the arena, how long.
+   umod.rs reads it once uv21_sotto has returned (uv21_sotto_module) and runs it */
+static mr_t mrx;
+static uint32_t mod_off, mod_len;
+
+/* 1 and where the checked module is (offset into the arena, image bytes), once, after uv21_sotto */
+int uv21_sotto_module(uint32_t *off, uint32_t *len) {
+  if (!mod_len) return 0;
+  *off = mod_off, *len = mod_len;
+  mod_len = 0;
+  return 1;
+}
 
 /* "so last ..." into out (at least 64 bytes); 0 if the receiver hasn't run since boot */
 int uv21_sotto_last(char *out) {
@@ -171,6 +201,10 @@ int uv21_sotto(const um_api_t *api, uint8_t *ram, uint32_t ram_len, uint32_t hz,
   api->fd_write(REG_AF_OUT, AF_MUTE);
   uint32_t cfgr0 = GPIOA_CFGR, muxh0 = GPIOA_MUXH;
   srx_arm(api, rx, hz);
+  mr_reset(&mrx);
+  mod_len = 0;
+  /* a module goes where the store, the pool and the ring are, with room above it for its RAM */
+  uint32_t mcap = ram_len - at > UV21_MOD_RAM_MIN ? ram_len - at - UV21_MOD_RAM_MIN : 0;
 
   uint32_t pk = 0, good = 0, played = 0, late = 0, now = api->ms();
   uint32_t t_last = now, t_quiet_end = now + listen_s * 1000u, t_hook = now;
@@ -178,6 +212,36 @@ int uv21_sotto(const um_api_t *api, uint8_t *ram, uint32_t ram_len, uint32_t hz,
   for (;;) {
     now = api->ms();
     if (srx_poll(api, rx)) {
+      int m = rx->got >= SR_LEN ? mr_packet(&mrx, rx->raw, SR_LEN, store, mcap) : MR_NOT_MINE;
+      if (m != MR_NOT_MINE) {
+        if (playing) pwm_stop(cfgr0, muxh0);
+        playing = 0, played_msg = 0, good = 0;
+        char *q = um_int(um_put(t, "so mod r="), m);
+        q = um_int(um_put(q, " n="), mrx.have);
+        um_int(um_put(q, "/"), mrx.count);
+        api->say(t);
+        t_quiet_end = now + listen_s * 1000u;
+        if (m == MR_DONE) {
+          int c = mc_check(store, mrx.bytes, UV21_MOD_MAGIC, UV21_MOD_LEVEL);
+          if (c == MC_READY) {
+            mod_off = (uint32_t)(store - ram);
+            mod_len = MC_HDR + (store[4] | store[5] << 8) + MC_TAG;
+            say2(api, "so mod ok bytes=", (int32_t)mod_len, " serial=", (int32_t)mc_serial());
+            break;
+          }
+          say2(api, "so mod bad r=", c, "", 0);
+          mr_reset(&mrx);
+          sp_dec_pool(pool, need);       /* the chunks wrote over the receiver's store: afresh */
+          sp_init(store, STORE);
+        }
+        continue;
+      }
+      if (mrx.active) {                  /* a voice packet partway through a module: messages win */
+        mr_reset(&mrx);
+        sp_dec_pool(pool, need);
+        sp_init(store, STORE);
+        api->say("so mod dropped: a voice packet came");
+      }
       int r = rx->got >= SR_LEN ? sp_packet(rx->raw, SR_LEN) : SP_BAD_LENGTH;
       pk++;
       good += r >= 0;

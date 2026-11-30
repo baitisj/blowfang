@@ -1,16 +1,21 @@
-"""UV-21 Pro RAM modules: build one, wrap it in its header, and upload it over the cable
-(radios/uv21/fw/src/umod.rs, radios/uv21/mod/uv21_mod.h).
+"""UV-21 Pro RAM modules: build one, sign it, and load it over the cable or the air
+(radios/uv21/fw/src/umod.rs, radios/uv21/mod/uv21_mod.h, c/common/mod_core.h).
 
-  python -m modem.uv21mod build radios/uv21/mod/hello.c -o hello.um21
+  python -m modem.uv21mod build radios/uv21/mod/hello.c -o hello.u2m
   python -m modem.uv21mod build radios/uv21/mod/regsweep.c -D SW_REG=0x1F -D SW_VALS=0x1657,0xC65A \\
-      -D SW_HZ=439500000 -o sweep.um21
+      -D SW_HZ=439500000 -o sweep.u2m
   python -m modem.uv21mod run /dev/ttyUSB2 radios/uv21/mod/hello.c --log run.txt
+  python -m modem.uv21mod air radios/uv21/mod/hello.c -o hello.wav --cw-id AG7EW
+      (over the air, for speaker and mic tests with the cable out: XL module chunks at D/2400
+      for the port's sotto receiver, armed with `sotto --seconds 0` or SURF's long 0)
   python -m modem.uv21mod sotto /dev/ttyUSB2 --hz 440850000 --seconds 60 --log so.txt   ([S12] the
       port's built-in sotto 1200 receiver: `um s`, then its "so" lines)
 
 Built with clang for the Cortex-M4 without FPU, -fropi, and checked position-independent the
-same way as the K6's and the UV-380's (linked at two addresses, the bytes must match). Unsigned:
-the cable that carries it already reaches the bootloader, which takes whole images.
+same way as the K6's and the UV-380's (linked at two addresses, the bytes must match). Signed
+the K6's way (Jeff 2026-11-30): mod_core's image, magic U2M, SipHash-2-4 under the module key the
+radio's image was keyed with when it was flashed (uv21_kdh.py flash --key-file), and a serial
+newer than the last module the radio ran this boot (--serial-file keeps them growing).
 SPDX-License-Identifier: MIT
 """
 import argparse
@@ -23,10 +28,17 @@ import zlib
 
 from . import picmod
 
-ABI = 2
-MAGIC = b"UM21"
-HDR = 12
-ROOM = 12288              # umod.rs ROOM: header, code and the module's RAM
+ABI = 2                  # um_api_t's ABI (`um ?` says it); the image's header carries mod_core's
+MAGIC = b"U2M"           # umod.rs MAGIC, uv21_sotto.c UV21_MOD_MAGIC: modules for this table
+LEVEL = 1
+HDR = picmod.HDR
+TAG = picmod.TAG
+ROOM = 12288              # umod.rs ROOM: header, code, tag and the module's RAM
+RAM_MIN = 256             # umod.rs RAM_MIN: a module gets at least this much RAM above its image
+KEY_FILE = "~/.config/sotto/k6-mod.key"
+SERIAL_FILE = "~/.config/blowfang/uv21-mod-serial"
+XL = 128                  # the air chunks' packet length (profile XL)
+AIR_BAUD = 2400           # the sotto receiver's D/2400 rung
 CHUNK = 48               # bytes a "um w" line carries
 ENTRY = "um_main"
 ROOT = picmod.ROOT
@@ -51,12 +63,35 @@ def build(src, defines=()):
     return picmod.build(src, cflags=CFLAGS + ["-D" + d for d in defines], link=LINK, entry_sym=ENTRY)
 
 
-def image(code, entry):
-    """The header (UM21, ABI, entry offset, length, 0) and the code"""
-    n = HDR + len(code)
-    if n > ROOM - 256:
-        raise ValueError(f"module {n} bytes: {ROOM - 256} at most (the rest is its RAM)")
-    return MAGIC + struct.pack("<HHHH", ABI, HDR + entry, n, 0) + bytes(code)
+def image(code, entry, serial, key, level=LEVEL):
+    """mod_core's image: the 16-byte header (U2M, 1, code length, entry offset into the code,
+    serial, level), the code and its SipHash-2-4 tag under key"""
+    code = bytes(code)
+    if entry >= len(code) or entry & 1:
+        raise ValueError("bad entry offset")
+    n = HDR + len(code) + TAG
+    if n > ROOM - RAM_MIN:
+        raise ValueError(f"module {n} bytes: {ROOM - RAM_MIN} at most (the rest is its RAM)")
+    return picmod.signed_image(code, entry, serial, key, MAGIC, level=level)
+
+
+def air_packets(img, xfer):
+    """The image as the K6's whitened 0xAB module chunks in XL packets (c/common/mod_rx.h takes
+    them in the sotto receiver's listen)"""
+    from . import k6mod
+    return k6mod.packets(img, xfer, XL)
+
+
+def air_audio(img, xfer, copies=2, rate=48000, level=0.5, cw_id=None, extra=()):
+    """The chunks, each sent copies times, as D/2400 audio for a transmitter's FM input (the
+    sotto receiver's rung; modem.k6 tx's PHY and preambles). extra: more modem.k6 tx options."""
+    import argparse
+    from . import k6
+    p = argparse.ArgumentParser()
+    k6._tx_opts(p)
+    a = p.parse_args(["--phy", "D", "--baud", str(AIR_BAUD), "--payload", "XL", "--rate", str(rate),
+                      "--level", str(level), *(["--cw-id", cw_id] if cw_id else []), *extra])
+    return k6.build_audio(air_packets(img, xfer) * copies, a, a.rate), a.rate
 
 
 def crc16_xmodem(data):
@@ -164,10 +199,24 @@ def main(argv=None):
     b.add_argument("-o", "--out", required=True)
     r = sub.add_parser("run")
     r.add_argument("port")
-    r.add_argument("source", help="a .c module, or a built .um21 image")
+    r.add_argument("source", help="a .c module, or a built .u2m image")
     r.add_argument("-D", dest="defines", action="append", default=[])
     r.add_argument("--log")
     r.add_argument("--run-timeout", type=float, default=120.0)
+    ai = sub.add_parser("air", help="the module as D/2400 audio for the sotto receiver (cable out)")
+    ai.add_argument("source", help="a .c module, or a built .u2m image")
+    ai.add_argument("-D", dest="defines", action="append", default=[])
+    ai.add_argument("-o", "--out", required=True, help="the WAV")
+    ai.add_argument("--copies", type=int, default=2, help="send each chunk this many times (default 2)")
+    ai.add_argument("--xfer", type=int, help="transfer id 0-255 (default: from the serial)")
+    ai.add_argument("--level", type=float, default=0.5, help="peak audio 0..1 (default 0.5)")
+    ai.add_argument("--rate", type=int, default=48000)
+    ai.add_argument("--cw-id", metavar="CALL", help="a Morse ID after the data")
+    for q in (b, r, ai):
+        q.add_argument("--key-file", default=KEY_FILE, help=f"the module key (default {KEY_FILE})")
+        q.add_argument("--serial", type=int, help="default: the next from --serial-file")
+        q.add_argument("--serial-file", default=SERIAL_FILE,
+                       help=f"keeps serials growing across runs (default {SERIAL_FILE})")
     so = sub.add_parser("sotto", help="[S12] the port's sotto 1200 receiver: listen on --hz, play, log")
     so.add_argument("port")
     so.add_argument("--hz", type=int, default=440_850_000)
@@ -187,13 +236,26 @@ def main(argv=None):
             port.reset_input_buffer()
             sotto(port, a.hz, a.seconds, log=say_so)
         return 0
-    if a.source.endswith(".um21"):
+    if a.source.endswith(".u2m"):
         img = open(a.source, "rb").read()
     else:
-        img = image(*build(a.source, a.defines))
+        code, entry = build(a.source, a.defines)
+        serial = a.serial if a.serial is not None else picmod.next_serial(a.serial_file)
+        img = image(code, entry, serial, picmod.read_key(a.key_file))
+    serial = struct.unpack_from("<I", img, 8)[0]
     if a.cmd == "build":
         open(a.out, "wb").write(img)
-        print(f"{a.out}: {len(img)} bytes")
+        print(f"{a.out}: {len(img)} bytes, serial {serial}")
+        return 0
+    if a.cmd == "air":
+        import numpy as np
+        import soundfile as sf
+        xfer = a.xfer if a.xfer is not None else serial & 0xFF
+        x, fs = air_audio(img, xfer, a.copies, a.rate, a.level, a.cw_id)
+        sf.write(a.out, np.clip(x, -1, 1).astype(np.float32), fs, subtype="PCM_16")
+        n = len(air_packets(img, xfer))
+        print(f"{a.out}: {len(img)} B image, serial {serial}, xfer {xfer}, {n} XL chunks x {a.copies}, "
+              f"{len(x) / fs:.1f} s at D/{AIR_BAUD}")
         return 0
     import serial
     log = open(a.log, "a") if a.log else None
