@@ -5,9 +5,45 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-11-30T02:18:50Z",
+ "waiting": [
+  {
+   "id": "s12p0-t1-1",
+   "who": "neonplan",
+   "not_before": null
+  },
+  {
+   "id": "s12p0-t2-1",
+   "who": "neonplan",
+   "not_before": null
+  },
+  {
+   "id": "s12p0-t3-1",
+   "who": "neonplan",
+   "not_before": null
+  },
+  {
+   "id": "s12p0-t4a-1",
+   "who": "neonplan",
+   "not_before": null
+  },
+  {
+   "id": "s12p0-t4b-1",
+   "who": "neonplan",
+   "not_before": null
+  },
+  {
+   "id": "s12p0-t5-1",
+   "who": "neonplan",
+   "not_before": null
+  },
+  {
+   "id": "s12p0-t6-1",
+   "who": "neonplan",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-11-30T02:39:08Z",
  "error": null,
  "update": null,
- "updated": "2026-11-30T02:18:50Z"
+ "updated": "2026-11-30T02:39:08Z"
 }
