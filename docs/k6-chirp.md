@@ -94,5 +94,41 @@ Pluto-only upload (one send, 35 s, the module's first line 1 s after it), the 29
 (kept up). But no capture held a packet at any level; each looked like the silent slots. The
 K6's RSSI with the Pluto silent read -101 to -111 dBm, over the cue's fixed -112 dBm threshold, so
 the module took the floor for the cue and started its grid about 4 s before the Pluto's: the
-packets fell between captures. Fixed: the floor-relative cue above, the base gain 10 dB higher,
-and the returned parts keep the logger's time stamps.
+packets fell between captures. Fixed (PR #330): the floor-relative cue above, the base gain 10 dB
+higher, and the returned parts keep the logger's time stamps.
+
+**chirp1fm2, 21:17-21:23Z (base gain -70): the FM path's edge is about -103 dBm.** The cue read
+fl=-102 th=-94. Blind decoding, 4 packets a step (levels from the K6's RSSI meter at mid-packet;
+under about -100 dBm the meter is near its floor, so those are step-scaled):
+
+| step dB | K6 RSSI dBm | SER blind | sync found |
+| --- | --- | --- | --- |
+| 0 | -94 | 12% | 3/4 |
+| -4 | -98 | 18% | 4/4 |
+| -8 | -100 (about -102) | 28% | 3/4 |
+| -12 | -102 (about -106) | 100% | 1/4 |
+| -16 to -40, silent | -102 to -105 | about 100% | 0/4 |
+
+- Chip D/2400 FSK fell off at -96 to -99 on the same meter (docs/k6-fsk24.md, sweep 3): the chirp
+  is about 5 dB better at 131 bit/s against 2400, not the model's 9 dB over an ideal detector.
+- The FM threshold is real here: the capture's hiss quiets under the signal (rms 7,070 silent,
+  4,830 at step 0, 5,930 at -8) and stops quieting from -12 on, where decoding collapses. The
+  model's discriminator was too kind below threshold.
+- Strong packets still lose symbols, nearly all one bin off, and which ones depends on the symbol's
+  value (13-23 read one high, 44-76 one low): dispersion in the receiver's audio filters, most
+  likely. Gray coding and FEC (one bit an off-by-one), or an equaliser trained on the preamble, fix
+  that; neither moves the edge.
+- The packet's start moves about 2.5 samples a slot (about 50 ppm between the K6's ms clock and the
+  Pluto's stream), so the reader finds each packet's start itself.
+
+**chirp1lin2 (21:51Z, gain -70) and chirp1lin3 (22:00Z, gain -40): the linear tap is deaf.** At
+-94 dBm and below, AF select 4 with the TX DSP on held nothing over its floor (and the RSSI floor
+read 9 dB higher with those bits on). At gain -40 the channel does show: +15 dB over the tap's own
+floor at -59 dBm, +8 at -74, +6 at -78, nothing under about -85. The true RF chirp read its sync
+and about half its symbols at -58 to -62 dBm. The floor is the tap and the converter, not the
+channel: about 60 dB short of a linear receiver at that level. REG_7D (the mic ADC gain, +15 to
++17 dB in the mic tests) was left as it was.
+
+So on the K6 a chirp modem works only through the FM receiver, where the threshold holds it to
+about 5 dB past the chip's own FSK. Kept as a robust low-rate mode at best; a long-range mode
+needs a receiver without the discriminator, and the K6 has none sensitive enough.
