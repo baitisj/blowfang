@@ -240,6 +240,48 @@ def read_radio(radio, port, busy=lambda dev: False, seconds=READ_S, lines=None):
     return r, st, why
 
 
+class LogTail:
+    """the lines appended to a job's log files since the last look (a radio the job holds is read
+    from what its own logger or module run writes, never from its port)"""
+
+    MAX = 1 << 20                             # at most the last 1 MB of a file each look
+
+    def __init__(self):
+        self.off = {}
+
+    def new_lines(self, paths):
+        for p in paths:
+            try:
+                size = os.path.getsize(p)
+                start = self.off.get(p, 0)
+                if size < start:              # rewritten: from the top
+                    start = 0
+                start = max(start, size - self.MAX)
+                with open(p, "rb") as f:
+                    f.seek(start)
+                    data = f.read(size - start)
+            except OSError:
+                continue
+            self.off[p] = start + len(data)
+            for ln in data.decode("ascii", "replace").splitlines():
+                yield ln
+
+
+def read_logs(radio, tail, paths):
+    """one reading from the job's logs (LogTail): the last line since the previous look that
+    carries the radio's battery, recorded; UNKNOWN when none came"""
+    r = None
+    for ln in tail.new_lines(paths):
+        r = parse(radio, ln) or r
+    if r is None:
+        st, why = "UNKNOWN", "a job holds its cable, and no battery line reached the job's logs since the last look"
+    else:
+        st, why = classify(radio, r, 1, history(radio))
+        why = f"{why} (from the job's logs)"
+    record(radio, r, st, why)
+    return r, st, why
+
+
 def flash_ok(radio, now=None):
     """(ok, why) for a flash: refused on a fresh LOW reading; an UNKNOWN, SILENT (a radio left in
     its bootloader prints nothing, and a recovery flash must still go) or stale one lets it go

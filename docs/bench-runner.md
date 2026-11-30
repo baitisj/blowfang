@@ -203,7 +203,12 @@ process has the port open:
 | UV-380 | none yet | UNKNOWN |
 
 The runner reads every radio every 10 minutes while it is idle, and the radios a job touches right
-before and right after it (`res["battery"]` in its result). A K6, UV-21, RT-950 or UV-380 flash
+before and right after it (`res["battery"]` in its result). While a job runs (an armed job can wait
+an hour for Jeff's key), a watch thread keeps the 10 minutes going: a radio the job touches is
+read only from the lines its own logs already hold in the run folder (`*.log`, `*.txt`, what came
+since the last look; UNKNOWN when nothing did, e.g. cable out), never from its port; every other
+radio from its cable when no process has it open, without k6_bench's serial lock (a job step's
+`free_cable` would take the lock's owner for a logger in its way). A K6, UV-21, RT-950 or UV-380 flash
 step is refused when that radio's reading is LOW. With no reading, an UNKNOWN or SILENT one (a
 radio left in its bootloader prints nothing, and a recovery flash must still go) or one older than
 30 minutes, it goes ahead with a note in the job's log. UNKNOWN is never taken as OK.

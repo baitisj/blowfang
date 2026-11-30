@@ -105,6 +105,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -2004,6 +2005,51 @@ def battery_read(radio):
             fcntl.flock(lk, fcntl.LOCK_UN)
 
 
+def battery_read_free(radio):
+    """during a job, a radio whose cable the job never touches: read it only when no process has
+    the port open, and without k6_bench's serial lock, whose owner a job step's free_cable would
+    take for a logger in its way. Tests replace it"""
+    return bb.read_radio(radio, battery_port(radio), busy=lambda dev: bool(port_users(dev)))
+
+
+class BatteryWatch(threading.Thread):
+    """the 10-minute readings while a job runs (an armed job can wait an hour for Jeff's key): a
+    radio the job touches is read from the lines its own logs already hold, every other one from
+    its cable when nothing has it open"""
+
+    def __init__(self, job, rd, every=None):
+        super().__init__(daemon=True, name="battery")
+        self.job, self.rd = job, rd
+        self.every = bb.EVERY_S if every is None else every
+        self.halt = threading.Event()
+        self.tail = bb.LogTail()
+
+    def run(self):
+        while not self.halt.wait(self.every):
+            self.look()
+
+    def look(self):
+        held = set(job_radios(self.job))
+        logs = sorted(glob.glob(os.path.join(self.rd, "*.log")) + glob.glob(os.path.join(self.rd, "*.txt")))
+        out = {}
+        for radio in bb.RADIOS:
+            if self.halt.is_set():
+                break
+            try:
+                if radio in held:
+                    out[radio] = bb.read_logs(radio, self.tail, logs)
+                else:
+                    out[radio] = battery_read_free(radio)
+            except Exception as e:            # never the job's problem
+                out[radio] = (None, "UNKNOWN", f"{type(e).__name__}: {e}")
+            note(f"battery {radio} {out[radio][1]} (during {self.job['id']}): {out[radio][2]}")
+        return out
+
+    def stop(self):
+        self.halt.set()
+        self.join(timeout=bb.READ_S + 10)
+
+
 def battery_check(radios, why, say=None):
     """read each radio's battery and note it: {radio: (mV, state, why)}"""
     out = {}
@@ -2316,13 +2362,19 @@ def serve_once(rig=None, now=time.time, claim=kb.claim, release=kb.release, on_s
             except Exception as e:            # the inbox's push must never stop the job
                 note(f"on_start for {jid}: {type(e).__name__}: {e}")
         radios = job_radios(job)
+        watch = None
         try:
             battery_check(radios, f"before {jid}")
+            if bb:
+                watch = BatteryWatch(job, run_dir(jid))
+                watch.start()
             res = run_job(job, run_dir(jid), rig, now=now,
                           cancelled=lambda: bool(STOPPING) or os.path.exists(cancel_path(jid)))
         except Exception as e:                # the runner must outlive any one job
             res = {"id": jid, "status": "failed", "reason": f"runner error {type(e).__name__}: {e}"}
         finally:
+            if watch:
+                watch.stop()
             with contextlib.suppress(SystemExit):
                 release(job["who"])
             with contextlib.suppress(FileNotFoundError):
@@ -2362,7 +2414,9 @@ def cmd_serve(a):
     while not STOPPING:
         BACKGROUND[:] = [p for p in BACKGROUND if p.poll() is None]
         ran = serve_once(on_start=inbox.started if inbox else None)
-        if bb and not ran and not STOPPING and time.monotonic() - t_battery >= bb.EVERY_S:
+        if ran:
+            t_battery = time.monotonic()        # its after-job reading (and the watch's) just came
+        elif bb and not STOPPING and time.monotonic() - t_battery >= bb.EVERY_S:
             t_battery = time.monotonic()
             battery_check(bb.RADIOS, "every 10 min")
         if inbox:

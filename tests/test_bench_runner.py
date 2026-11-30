@@ -38,6 +38,7 @@ def work(tmp_path, monkeypatch):
     (w / "state" / "inbox.off").write_text("tests")   # no git, no network (test_bench_inbox has those)
     br.STOPPING.clear()
     monkeypatch.setattr(br, "battery_read", lambda radio: (None, "UNKNOWN", "tests"))   # no serial port
+    monkeypatch.setattr(br, "battery_read_free", lambda radio: (None, "UNKNOWN", "tests"))
     return w
 
 
