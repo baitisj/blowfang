@@ -21,7 +21,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-11-30T23:54:31Z",
+ "last_poll": "2026-11-30T23:56:36Z",
  "error": null,
  "update": null,
  "battery": {
@@ -43,10 +43,10 @@
    "why": "no cable known for it"
   },
   "uv380": {
-   "utc": "2026-11-30T23:47:09Z",
+   "utc": "2026-11-30T23:54:35Z",
    "state": "UNKNOWN",
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T23:54:32Z"
+ "updated": "2026-11-30T23:56:36Z"
 }
