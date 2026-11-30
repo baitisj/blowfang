@@ -309,6 +309,8 @@ modem/c6phy.py
 modem/chirp.py
 modem/fsk.py
 modem/fsk24.py
+modem/ft8log.py
+modem/ft8sweep.py
 modem/k6.py
 modem/k6mod.py
 modem/m17.py
@@ -318,6 +320,9 @@ modem/sdr.py
 modem/uv21mod.py
 modem/uv380mod.py
 modem/ysf.py
+sim/k6digi/__init__.py
+sim/k6digi/ft8_wav.py
+sim/k6digi/ft8ref.py
 sim/k6if/__init__.py
 sim/k6if/dmr.py
 tools/k6_bench.py

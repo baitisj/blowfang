@@ -312,6 +312,12 @@ def test_pluto_chirp_is_a_transmit_step(work):
     assert "above -30" in ok("--gain", "-20")
 
 
+def test_pluto_ft8_is_a_transmit_step(work):
+    ok = lambda *a: problems(job("a", {"do": "pluto", "args": ["ft8"] + list(a)}))
+    assert ok("--follow", str(work / "k6.log"), "--out", str(work / "ft8s")) == ""
+    assert "above -30" in ok("--gain", "-25")
+
+
 def test_failed_step_stops_the_job(work, monkeypatch):
     monkeypatch.setattr(br, "command", fake_command({"pluto": [sys.executable, "-c", "raise SystemExit(3)"]}))
     j = job("a", {"do": "pluto", "args": ["quiet"]}, {"do": "wait", "seconds": 0})

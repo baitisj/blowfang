@@ -1,5 +1,5 @@
 /* wspriq: the K6 as a WSPR receiver's front end. It streams the IF's complex baseband to the PC,
-   which decodes it (tools/k6_ft8.py wsprdecode LOG; docs/k6-ft8-wspr.md).
+   which decodes it (tools/k6_wspr.py decode LOG; docs/k6-ft8-wspr.md).
 
    WSPR is 6 Hz wide and 110.6 s long, and a decode needs the whole frame at once: 162 symbols
    of four tones' powers, then a Fano decoder over a K = 32 code. That is far beyond the 4 KB
