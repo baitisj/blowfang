@@ -1,13 +1,13 @@
 {
- "runner_commit": "7e8648a13baae779028ad2b5a0ffb4ab7c5ed7be",
+ "runner_commit": "94a4c14822bab918223bddb0254b30b975703383",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-11-30T08:05:01Z",
+ "last_poll": "2026-11-30T08:10:12Z",
  "error": null,
- "update": null,
- "updated": "2026-11-30T08:05:14Z"
+ "update": "2026-11-30T08:10:14Z installed main 94a4c14822ba (bench_runner.py, bench_inbox.py); selftest PASS",
+ "updated": "2026-11-30T08:10:14Z"
 }
