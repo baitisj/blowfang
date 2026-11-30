@@ -1,12 +1,111 @@
 {
  "id": "s12p0-cf16-1",
- "status": "running",
- "since": "2026-11-30T07:13:17Z",
+ "who": "neonplan",
+ "started": "2026-11-30T07:13:19Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "uv21.mod",
+   "started": "2026-11-30T07:13:19Z",
+   "ended": "2026-11-30T07:13:19Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "uv21.mod",
+   "started": "2026-11-30T07:13:19Z",
+   "ended": "2026-11-30T07:13:21Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-11-30T07:13:21Z",
+   "ended": "2026-11-30T07:13:21Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-11-30T07:13:21Z",
+   "ended": "2026-11-30T07:13:41Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-11-30T07:13:41Z",
+   "ended": "2026-11-30T07:13:44Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-11-30T07:13:44Z",
+   "ended": "2026-11-30T07:14:03Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-11-30T07:14:03Z",
+   "ended": "2026-11-30T07:14:06Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-11-30T07:14:06Z",
+   "ended": "2026-11-30T07:14:26Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-11-30T07:14:26Z",
+   "ended": "2026-11-30T07:14:29Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-11-30T07:14:29Z",
+   "ended": "2026-11-30T07:14:48Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-11-30T07:14:48Z",
+   "ended": "2026-11-30T07:14:51Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "pluto",
+   "started": "2026-11-30T07:14:51Z",
+   "ended": "2026-11-30T07:15:11Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "wait",
+   "started": "2026-11-30T07:15:11Z",
+   "ended": "2026-11-30T07:15:14Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-2c3833f3ca74",
+ "head": "2c3833f3ca747edb74f992ca4796e1c01701968b",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-3cd930793b81",
+ "sources_head": "3cd930793b813b31185116df0746266e35b266b3",
+ "ended": "2026-11-30T07:15:14Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "160dce1757bbfbe6e0d69d0b205818f990cb2246",
   "path": "jobs/s12p0-cf16-1"
  },
  "runner_commit": "2c3833f3ca747edb74f992ca4796e1c01701968b",
- "updated": "2026-11-30T07:13:17Z"
+ "updated": "2026-11-30T07:15:14Z"
 }
