@@ -105,6 +105,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -1860,15 +1861,38 @@ def civ_frames(text):
     return frames
 
 
+RIGCTLD = ("127.0.0.1", 4532)
+
+
+def rigctld_w(arg, addr=RIGCTLD, timeout=10.0):
+    """rigctld's raw command (w) on its own socket, not through the rigctl client: the client
+    reads its socket up to a raw FD byte when the command ends in \\0xfd, but rigctld answers in
+    text (\\0xFE... N), so the client hung until killed (2026-11-30, job ic7100-tot-5-1130).
+    rigctld itself reads the radio's answer up to its FD and sends one line"""
+    with socket.create_connection(addr, timeout=timeout) as s:
+        s.sendall(f"w {arg}\n".encode())
+        buf = b""
+        end = time.monotonic() + timeout
+        while b"\n" not in buf and time.monotonic() < end:
+            try:
+                b = s.recv(4096)
+            except socket.timeout:
+                break
+            if not b:
+                break
+            buf += b
+    return buf.decode("ascii", "replace")
+
+
 def ic7100_civ(ctx, body):
     """one raw CI-V command through rigctld; every frame of the answer addressed to us (the IC-7100
     may echo the command first: that frame is ours, to the radio, and is skipped)"""
-    rig = ctx.civ or (lambda arg: subprocess.run(["rigctl", "-m", "2", "w", arg], check=True,
-                                                 capture_output=True, text=True, errors="replace",
-                                                 timeout=20).stdout)
+    rig = ctx.civ or rigctld_w
     arg = civ_arg(body)
     out = rig(arg)
     ctx.say(f"IC-7100 CI-V w {arg} -> {out.strip()!r}")
+    if out.strip().startswith("RPRT -"):
+        raise Refused(f"rigctld answered {out.strip()} to the raw CI-V command")
     got = civ_frames(out)
     return [b for t, f, b in got if t == CIV_CONTROLLER and f == IC7100_CIV], \
         any(t == IC7100_CIV and f == CIV_CONTROLLER for t, f, b in got)

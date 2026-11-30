@@ -1327,3 +1327,27 @@ def test_ic7100_tot_job(work, monkeypatch):
     open(br.hold_path(), "w").write("Jeff on 20 m")
     res = br.run_job(j, str(work / "rd2"), Rig())
     assert res["status"] == "failed" and "held" in res["reason"]
+
+
+def test_rigctld_w_reads_rigctld_text_answer():
+    """rigctld answers w in text, one line: the runner reads that line itself (the rigctl client
+    waited for a raw FD byte and hung, 2026-11-30)"""
+    import socket
+    import threading
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    got = []
+
+    def serve():
+        c, _ = srv.accept()
+        got.append(c.recv(4096).decode())
+        c.sendall(b"\\0xFE\\0xFE\\0xE0\\0x88\\0x1A\\0x05\\0x00\\0x13\\0x02\\0xFD 10\n")
+        c.close()
+    t = threading.Thread(target=serve)
+    t.start()
+    out = br.rigctld_w(br.civ_arg([0x1A, 0x05, 0x00, 0x13]), addr=srv.getsockname(), timeout=5)
+    t.join()
+    srv.close()
+    assert got[0] == "w \\0xFE\\0xFE\\0x88\\0xE0\\0x1A\\0x05\\0x00\\0x13\\0xfd\n"
+    assert br.civ_frames(out) == [(0xE0, 0x88, [0x1A, 0x05, 0x00, 0x13, 0x02])]
