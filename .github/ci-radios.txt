@@ -306,6 +306,7 @@ tests/test_sdr.py
 # the radios' Python those tests import (a change there runs this job as well as its radio's)
 modem/__init__.py
 modem/c6phy.py
+modem/chirp.py
 modem/fsk.py
 modem/fsk24.py
 modem/k6.py

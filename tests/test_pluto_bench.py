@@ -153,6 +153,73 @@ def test_follow_sees_only_new_lines(tmp_path):
     assert "n=36" in ln
 
 
+def test_follow_from_start_sees_a_line_already_there(tmp_path):
+    log = tmp_path / "k6.log"
+    log.write_text("K6 MOD say chirp start sel=1\nK6 MOD say chirp ready\n")
+    _, ln = pl.follow(str(log), "say chirp ready", 1.0, poll=0.02, from_start=True)
+    assert "chirp ready" in ln
+    with pytest.raises(SystemExit):
+        pl.follow(str(log), "say chirp ready", 0.2, poll=0.02)
+
+
+def test_chirp_plan_matches_the_module_grid():
+    """the cue ID at CUE_LEVEL, LEAD_S silent, then slot 0: chirpcap starts its grid at the cue's
+    end; nothing is sent between packets"""
+    from modem import chirp
+    full, lev, s0, segs = pl.chirp_plan()
+    ident = pl.id_track()
+    assert len(full) == len(lev)
+    assert np.all(lev[:len(ident)] == chirp.CUE_LEVEL) and np.all(lev[-len(ident):] == chirp.CUE_LEVEL)
+    a = int(round(s0 * pl.FS_TRACK))
+    assert np.all(lev[len(ident):a] == 0) and abs(s0 - len(ident) / pl.FS_TRACK - chirp.LEAD_S) < 1e-9
+    assert len(segs) == 48 and lev.max() <= chirp.CUE_LEVEL
+    t, sl, st, kind = segs[0]
+    k = a + int(round(t * pl.FS_TRACK))
+    assert lev[k - 1] == 0 and lev[k + 1000] == 10 ** (st / 20) and kind == "fm"
+    _, _, _, lsegs = pl.chirp_plan(lin=True)
+    assert {s[3] for s in lsegs} == {"fmo", "rf"} and len(lsegs) == 48
+
+
+def test_chirp_read_leaves_parts_and_a_report(tmp_path, capsys):
+    log = tmp_path / "k6.log"
+    log.write_text("K6 MOD say chirp start sel=1 30=bff1\nK6 MOD say chirp ready\nK6 MOD say chirp cue t=0001\n"
+                   "K6 MOD say chirp s 00 g=00 n=0030 t=0006 rs=7e rm=5c over=0000 at=0003\n"
+                   "K6 MOD say c 00 0000 " + "00" * 24 + "\nK6 MOD say chirp done n=01\n")
+    pl.chirp_read(str(log), str(tmp_path / "chirp1"), wait_s=1.0)
+    assert (tmp_path / "chirp1-00.txt").read_text().startswith("chirp start")
+    assert json.load(open(tmp_path / "chirp1.json"))["slots"][0]["slot"] == 0
+    assert "chirpcap: 1 captures" in capsys.readouterr().out
+
+
+def test_chirp_refuses_a_gain_out_of_range():
+    with pytest.raises(SystemExit):
+        pl.main(["chirp", "--gain", "-20", "--rf-off"])
+
+
+def test_upload_by_log_resends_until_the_module_runs(tmp_path, monkeypatch, capsys):
+    """k6_upload --listen log: every chunk each send; a K6 report alone sends again; a module
+    line ends it"""
+    import types
+    import k6_upload as ku
+    log = tmp_path / "k6.log"
+    log.write_text("K6 BOOT end seq=1\n")
+    lines = iter(["K6 ARQ sent seq=2 ms=900\n", "K6 MOD say chirp start sel=1\n"])
+    sent = []
+    monkeypatch.setattr(ku, "mod_wav", lambda a, w, s, x, only, p: sent.append(only) or "n chunks")
+    monkeypatch.setattr(ku, "chunks_of", lambda a, p=None: 20)
+    monkeypatch.setattr(ku, "key_and_play", lambda a, w: open(log, "a").write(next(lines)))
+    a = types.SimpleNamespace(log=str(log), payload="XL", phy="F", baud=1800.0, rounds=3, run_s=0.0,
+                              dry_run=False)
+    assert ku.upload_by_log(a) == 0
+    assert sent == [None, None]
+    out = capsys.readouterr().out
+    assert "K6 report, no module line" in out and "the K6 runs it: K6 MOD say chirp start" in out
+    lines = iter(["K6 ARQ sent seq=3 ms=900\n"])
+    monkeypatch.setattr(ku, "log_watch", lambda path, since, seconds: ("report", "K6 ARQ sent seq=3"))
+    a.rounds = 1
+    assert ku.upload_by_log(a) == 1
+
+
 def test_steps_refuses_a_gain_out_of_range():
     with pytest.raises(SystemExit):
         pl.main(["steps", "x.wav", "--gains", "-70,-20", "--rf-off"])

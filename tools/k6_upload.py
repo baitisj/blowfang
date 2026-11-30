@@ -26,6 +26,13 @@ tx_on takes about 1.4 s), sends the report twice, then its own CW ID. The tool s
 ID at the end. Before the first key-up the K6 needs an image from 2026-11-06 on (API level 4).
 Never use ttyUSB2 (the K6's PTT line); this tool opens no serial port.
 
+--listen log --log K6LOG (with --via pluto only): the IC-7100 is left alone (it may be off the
+bench, as when Jeff has it for HF): no rigctl, no recording. The tool reads the K6 logger's
+file instead (a runner job's run:k6.log), which shows no chunk lists, only "K6 MOD say", "K6
+MOD ret" (the module runs or ran) and "K6 ARQ sent" (the K6 sent a report). Every send is every
+chunk at F/1800 (the K6 merges a repeat of the same transfer); a module line ends the upload, and
+anything else sends again, --rounds times at most. The rate ladder's state is not touched.
+
 The rate ladder (images with PR #138: CFG and ARQ reports carry rates=F12,F18,D24; docs/k6-fsk24.md,
 the 2400 plan): over a flat transmitter (--via pluto) the chunks can go as plain 2-FSK at 2400 baud
 (D/2400, a third more throughput; sweep 3: as sensitive as F/1800 or D/1200 to within 1 dB). Each
@@ -380,6 +387,58 @@ def listen(a, rec, since, xfer, seconds):
     return st, text, reps
 
 
+LOG_DONE = ("K6 MOD say", "K6 MOD ret")   # --listen log: the module runs (or ran)
+LOG_REPORT = "K6 ARQ sent"                 # the K6 answered: chunks lacking, or a refusal
+
+
+def log_size(path):
+    return os.path.getsize(path) if os.path.exists(path) else 0
+
+
+def log_watch(path, since, seconds, poll=0.5):
+    """--listen log: the K6 log from byte `since` until a module line or a report shows, or
+    seconds pass -> ("ran", line) | ("report", line) | (None, "")"""
+    t_end = time.time() + seconds
+    got = None, ""
+    while True:
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                f.seek(since)
+                for ln in f.read().decode("utf-8", "replace").splitlines():
+                    if any(k in ln for k in LOG_DONE):
+                        return "ran", ln.strip()
+                    if LOG_REPORT in ln:
+                        got = "report", ln.strip()
+        if got[0] or time.time() >= t_end:
+            return got
+        time.sleep(poll)
+
+
+def upload_by_log(a):
+    """--listen log: every chunk at F/1800 each send, until the K6's log shows the module"""
+    serial = int(time.time())
+    xfer = serial & 0xFF
+    count = chunks_of(a, a.payload)
+    with tempfile.TemporaryDirectory() as d:
+        for rnd in range(1, a.rounds + 1):
+            w = os.path.join(d, f"up{rnd}.wav")
+            note = mod_wav(a, w, serial, xfer, None, a.payload)
+            print(f"{time.strftime('%H:%M:%S')} send {rnd}: {count} {a.payload} chunks at {a.phy}/{a.baud:g} "
+                  f"(serial {serial}, xfer {xfer}); {note}; no IC-7100: watching {a.log}", flush=True)
+            since = log_size(a.log)
+            key_and_play(a, w)
+            if a.dry_run:
+                return 0
+            what, ln = log_watch(a.log, since, 25.0 + a.run_s)
+            if what == "ran":
+                print(f"{time.strftime('%H:%M:%S')} the K6 runs it: {ln}", flush=True)
+                return 0
+            print(f"{time.strftime('%H:%M:%S')} " + (f"K6 report, no module line: {ln}" if what else
+                  "no module line in the K6 log"), flush=True)
+        print(f"gave up after {a.rounds} sends")
+        return 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("source", help="module C source or its built .bin (CI's mod-*.bin)")
@@ -421,8 +480,20 @@ def main():
                          " K6 takes it, the image has 16 chunks or more and this transmitter's state says"
                          " D24, see above; F18 never asks; D24 always asks). --via ic7100 is always F/1800")
     ap.add_argument("--rate-state", metavar="JSON", help="the rate ladder's state file (default $BLOWFANG_WORK/state/k6-rate.json)")
+    ap.add_argument("--listen", choices=("ic7100", "log"), default="ic7100",
+                    help="how the tool learns what the K6 got: the IC-7100 hears its reports (default), or"
+                         " (log, with --via pluto) the K6 logger's file --log shows the module start; see above")
+    ap.add_argument("--log", metavar="K6LOG", help="--listen log: the K6 logger's file")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    if a.listen == "log":
+        if a.via != "pluto" or not a.log:
+            sys.exit("--listen log: with --via pluto and --log K6LOG (the IC-7100 neither sends nor listens)")
+        if a.freq != 440_850_000:
+            sys.exit("the K6 answers on 440.850 only")
+        if a.phy != "F" or a.baud != 1800 or a.rate == "D24":
+            sys.exit("--listen log: F/1800 only (D/2400 needs the K6's reports)")
+        sys.exit(upload_by_log(a))
     if a.cards and (a.install is None or not a.source.endswith(".bin")):
         sys.exit("--cards: a deck .bin into a library slot: add --install SLOT")
     if a.cards and os.path.getsize(a.source) + DECK_WRAP > DECK_RX_MAX:
