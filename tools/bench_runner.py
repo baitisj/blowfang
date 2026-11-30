@@ -64,6 +64,8 @@ and the point is that the runner checks everything before it keys. The checks, i
     goes up while a stock .BTF that passes verify sits in stock/ (the way back)
   - rt950.listen only listens: the RT-950 cable opened O_RDONLY for up to 10 min, SURF's lines
     (battery every 10 s, both chips' levels every 2 s) into the run folder
+  - rt950.keys: the same, with SURF's own keys sent over the cable as "k<c>" / "l<c>" lines
+    (only those: nothing else can be spelled, so no CPS or update handshake), up to 60
     With "wait_s" (and --ptt) the flash is armed: it probes the cable every 2 s, one bootloader
     probe packet each, until the side-key bootloader answers, so the go is one action on the radio
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
@@ -128,6 +130,8 @@ LOGGER_MAX_S = 6 * 3600
 WAIT_MAX_S = 3600
 JOB_MAX_MIN = 240
 CLAIM_RETRY_S = 30
+RT950_KEY_RE = re.compile(r"[kl][0-9*#WXMNUDABRS]")   # SURF's keys over the cable (k tap, l held)
+RT950_KEYS_MAX = 60
 RT950_LISTEN_MAX_S = 600          # rt950.listen: SURF's "bat" line comes every 10 s, "diag" every 2 s
 STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload": 900,
                 "pluto": 1800, "ic7100": 300, "ic7100.tune": 30, "ic7100.power0": 30,
@@ -140,7 +144,8 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "uv21.mod": 300, "uv21.sotto": 720,
                 "sim.soapyfang": 3600,
                 "serial.list": 30, "serial.identify": 90, "rt950.info": 60, "rt950.read": 1800, "rt950.compare": 60,
-                "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60}
+                "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60,
+                "rt950.keys": RT950_LISTEN_MAX_S + 60}
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
 PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan")
 PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue")
@@ -811,6 +816,24 @@ def check_step(job, i, step, rs, problems):
             problems.append(f"{what}: seconds 5..{RT950_LISTEN_MAX_S}")
         if args or step.get("background"):
             problems.append(f"{what}: takes no args, never in the background")
+    elif do == "rt950.keys":
+        if not USB_IDS_RE.fullmatch(str(step.get("cable", ""))):
+            problems.append(f"{what}: cable: the programming cable's USB ids, such as 1a86:7523")
+        keys = step.get("keys")
+        if not isinstance(keys, list) or not 1 <= len(keys) <= RT950_KEYS_MAX \
+                or not all(isinstance(k, str) and RT950_KEY_RE.fullmatch(k) for k in keys):
+            problems.append(f"{what}: keys: 1..{RT950_KEYS_MAX} of SURF's, k<c> a tap or l<c> held"
+                            " (c one of 0-9 * # W X M N U D A B R S)")
+        gap = step.get("gap_s", 5)
+        sec = step.get("seconds", 60)
+        if not isinstance(gap, (int, float)) or isinstance(gap, bool) or not 0.5 <= gap <= 60:
+            problems.append(f"{what}: gap_s 0.5..60")
+        elif not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 5 <= sec <= RT950_LISTEN_MAX_S:
+            problems.append(f"{what}: seconds 5..{RT950_LISTEN_MAX_S}")
+        elif isinstance(keys, list) and gap * len(keys) > sec:
+            problems.append(f"{what}: seconds must cover every key (gap_s x keys)")
+        if args or step.get("background"):
+            problems.append(f"{what}: takes no args, never in the background")
     elif do == "rt950.files":
         if args or step.get("background"):
             problems.append(f"{what}: takes no args, never in the background")
@@ -1083,14 +1106,59 @@ def rt950_flash_step(ctx, step, env, timeout):
     return run_proc(ctx, argv, rt950_dir("jm"), timeout, env)
 
 
+def rt950_keys_io(port, keys, gap, seconds):
+    """rt950.keys: the RT-950 cable opened read-write, raw 115200; one SURF key line ("kN\\n") every
+    gap seconds, the first after one gap, while everything the radio says is kept; its bytes, or
+    the OSError that stopped it. Only lines RT950_KEY_RE allows go out: no CPS handshake, no
+    update handshake (those need letters these lines can't spell)"""
+    import select
+    import termios
+    fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    got = b""
+    try:
+        t = termios.tcgetattr(fd)
+        t[0], t[1], t[3] = 0, 0, 0
+        t[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+        t[4] = t[5] = termios.B115200
+        t[6][termios.VMIN], t[6][termios.VTIME] = 0, 0
+        termios.tcsetattr(fd, termios.TCSANOW, t)
+        termios.tcflush(fd, termios.TCIOFLUSH)
+        t0 = time.monotonic()
+        todo = list(keys)
+        nxt = t0 + gap
+        while time.monotonic() < t0 + seconds:
+            if todo and time.monotonic() >= nxt:
+                k = todo.pop(0)
+                assert RT950_KEY_RE.fullmatch(k)
+                os.write(fd, (k + "\n").encode("ascii"))
+                got += f"\n# key {k} at {time.monotonic() - t0:.1f} s\n".encode()
+                nxt += gap
+            r, _, _ = select.select([fd], [], [], 0.2)
+            if r:
+                try:
+                    got += os.read(fd, 4096)
+                except BlockingIOError:
+                    pass
+    except OSError as e:
+        return e
+    finally:
+        os.close(fd)
+    return got
+
+
 def rt950_listen_step(ctx, step):
     """rt950.listen: the RT-950's cable opened read-only (nothing reaches the radio) for `seconds`;
     what SURF says there goes to rt950-serial.txt, and its last battery and diag lines into the
-    job's log (the 10-minute battery check, Jeff 2026-11-30)"""
+    job's log (the 10-minute battery check, Jeff 2026-11-30). rt950.keys is the same with SURF's
+    keys sent over the cable meanwhile (rt950_keys_io)"""
     port = rt950_cable(step["cable"])
-    seconds = float(step.get("seconds", 30))
-    ctx.say(f"listening read-only for {seconds:g} s on {port}")
-    d = listen_ro([port], seconds).get(port, b"")
+    seconds = float(step.get("seconds", 30 if step["do"] == "rt950.listen" else 60))
+    if step["do"] == "rt950.keys":
+        ctx.say(f"keys {' '.join(step['keys'])} every {step.get('gap_s', 5)} s, {seconds:g} s on {port}")
+        d = rt950_keys_io(port, step["keys"], float(step.get("gap_s", 5)), seconds)
+    else:
+        ctx.say(f"listening read-only for {seconds:g} s on {port}")
+        d = listen_ro([port], seconds).get(port, b"")
     if isinstance(d, Exception):
         return 1, f"{port}: {d}"
     text = d.decode("ascii", errors="replace").replace("\r", "")
@@ -2101,7 +2169,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = serial_list_step(ctx)
             elif step["do"] == "serial.identify":
                 rc, why = serial_identify_step(ctx, step)
-            elif step["do"] == "rt950.listen":
+            elif step["do"] in ("rt950.listen", "rt950.keys"):
                 rc, why = rt950_listen_step(ctx, step)
             elif step["do"] == "rt950.files":
                 rc, why = rt950_files_step(ctx, env)
@@ -2661,6 +2729,8 @@ def sample_jobs(tmp, co, key):
         ("RT-950 stock and dump images listed", J("ok-rt950files", {"do": "rt950.files"}, freq_mhz="bench"), True),
         ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
         ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),
+        ("RT-950 band steps over the cable while listening", J("ok-rt950keys", {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["kN", "kN", "k1", "kS", "kR"], "gap_s": 6, "seconds": 60}, freq_mhz="bench"), True),
+        ("RT-950 cable keys that spell something else", J("bad-rt950keys", {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["PROGRAM"], "seconds": 30}, freq_mhz="bench"), False),
         ("RT-950 listen for an hour", J("bad-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 3600}, freq_mhz="bench", minutes=65), False),
         ("RT-950 armed upload: waits for the side-key bootloader", J("ok-rt950arm", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400, "timeout": 2700}, freq_mhz="bench", minutes=50), True),
         ("RT-950 armed upload whose timeout ends inside the wait", J("bad-rt950arm", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400}, freq_mhz="bench", minutes=50), False),

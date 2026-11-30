@@ -10,6 +10,7 @@ Needs a checkout of the base firmware (jaymart1983/Radtel-RT950-Pro-Firmware at 
 import os
 import time
 import shutil
+import struct
 import sys
 
 import pytest
@@ -257,3 +258,26 @@ def test_the_power_switch_turns_it_off_in_surf(built):
     b.ext[(bd.E, 0)] = 1                    # the knob to OFF
     b.run_for(0.5)
     assert not (b.odr[bd.B] >> 9) & 1
+
+
+def cable_in(b, text):
+    """bytes from the cable, as the base firmware's UART4 interrupt leaves them: in its CPS ring"""
+    head = struct.unpack("<H", b.mu.mem_read(b.syms["cps_rx_head"], 2))[0]
+    for ch in text.encode():
+        b.mu.mem_write(b.syms["cps_rx_buf"] + head, bytes([ch]))
+        head = (head + 1) & 255
+    b.mu.mem_write(b.syms["cps_rx_head"], struct.pack("<H", head))
+
+
+def test_surf_talks_on_the_cable_and_takes_keys_from_it(built):
+    """a release build: SURF's lines reach UART4 (the battery, both chips, the registers), and a
+    "k<c>" line from the cable is a key (the bench steps SURF without anyone at the radio)"""
+    b = bd.RT950Board(*built, band=band())
+    b.run_for(3.0)
+    out = b.uart.decode("ascii", "replace")
+    assert "bat 7." in out and "diag 146.5200" in out and "reg 0 30=bff1" in out
+    hz = b.chips[0].hz
+    cable_in(b, "kU\nkS\n")
+    b.run_for(0.5)
+    assert b.chips[0].hz > hz
+    assert "scope " in b.uart.decode("ascii", "replace")[len(out):]

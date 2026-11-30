@@ -155,11 +155,33 @@ static int has_long(uint8_t k) { return k == KEY_HASH || k == KEY_D_BAND || k ==
 
 static int arrow(uint8_t k) { return k >= KEY_C4R0 && k <= KEY_C4R3; }
 
+/* keys from the programming cable, for the bench: a line "k<c>" is SURF's key c (its codes: the
+   MAP below, plus 'R' and 'S' for its register and band-scope dumps), "l<c>" the same held. The
+   base firmware's UART4 interrupt puts every byte in its CPS ring (after its update listener has
+   seen it), and the CPS task that drains it doesn't run while SURF loops */
+static int cable_key(void) {
+  static char b[4];
+  static uint8_t n;
+  int16_t c;
+  while ((c = uart_cps_rx_read()) >= 0) {
+    if (c == '\r' || c == '\n') {
+      int k = (n == 2 && (b[0] == 'k' || b[0] == 'l') && b[1] > ' ' && b[1] < 0x7F)
+                  ? (b[1] | (b[0] == 'l' ? RT_LONG : 0)) : 0;
+      n = 0;
+      if (k) return k;
+    } else if (n < sizeof b) {
+      b[n++] = (char)c;
+    }
+  }
+  return 0;
+}
+
 static int key(void) {
   static uint8_t pend = KEY_NONE;       /* a key with a long press, down: which */
   static uint8_t longed;                /* ... and its long press sent */
   static uint32_t polled;               /* when the keypad was last scanned */
   key_event_t e;
+  int k;
   IWDG_FEED();
   /* the keypad's debounce and repeat count calls, not time: the base firmware scans it every
      TICK_KEYPAD_MS (20 ms: 60 ms debounce, first repeat at 600 ms). SURF asks at every sweep
@@ -170,6 +192,7 @@ static int key(void) {
      run while SURF loops), so turning the knob off powers the radio down as it does outside SURF
      (Jeff 2026-11-30: SURF ignored it). TICK_POWER_BTN_MS is the keypad's 20 ms too */
   power_button_poll();
+  if ((k = cable_key()) != 0) return k;
   if (!keypad_get_event(&e) || e.key >= KEY_COUNT) return 0;
   if (e.type == KEY_EVT_PRESS) {
     if (!has_long(e.key)) return MAP[e.key];
