@@ -1000,6 +1000,23 @@ def test_rt950_listen_keeps_surfs_lines(work, ports, monkeypatch):
     assert rc == 1 and "no battery line" in why
 
 
+def test_rt950_keys_only_surfs_keys(work, ports, monkeypatch):
+    ok = {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["kN", "l#", "kR"], "gap_s": 5, "seconds": 30}
+    assert br.check_job(job("k", ok, freq_mhz="bench")) == []
+    for bad in (dict(ok, keys=["kNN"]), dict(ok, keys=["kP"]), dict(ok, keys=[]), dict(ok, keys="kN"),
+                dict(ok, keys=["kN"] * 61, seconds=600, gap_s=0.5), dict(ok, gap_s=20),
+                dict(ok, gap_s=0.1), dict(ok, background=True)):
+        assert problems(job("k", bad, freq_mhz="bench")), bad
+    sent = []
+    monkeypatch.setattr(br, "rt950_keys_io", lambda port, keys, gap, sec: sent.append((port, keys, gap, sec))
+                        or b"bat 7.6 V\r\nscope 439.8500 441.8500 8\r\n")
+    ctx = br.Ctx(job("k", freq_mhz="bench"), str(work / "rd"), rig=lambda *a: "0")
+    os.makedirs(ctx.rd, exist_ok=True)
+    assert br.rt950_listen_step(ctx, ok) == (0, None)
+    assert sent == [("/dev/ttyUSB1", ["kN", "l#", "kR"], 5.0, 30.0)]
+    assert "scope" in (work / "rd" / "rt950-serial.txt").read_text()
+
+
 def test_rt950_stock_image_must_verify(work, rt950_tree, ports):
     root, calls = rt950_tree
     bad = root / "stock" / "RT_950Pro_BAD.BTF"

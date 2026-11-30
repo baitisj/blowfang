@@ -354,3 +354,22 @@ def test_the_battery_on_the_title_and_serial(tmp_path):
     assert len(diags) >= 12
     w = diags[-1].split()
     assert w[3] == "c1" and int(w[4]) <= int(w[5]) and int(w[6]) > 0 and w[7] == "loff"
+
+
+def test_the_band_scope_and_registers_on_serial():
+    """for the bench without anyone watching the screen (Jeff 2026-11-30): every bar's level
+    every 5 s, both chips' registers at the start and on 'R' (a cable-only key), the scope on 'S'"""
+    lines, _, fr = sim("--end", 11000, "--sig", "441200000:-70", "--key", "7000:R", "--key", "8000:S")
+    ss = said(lines)
+    regs = [x for x in ss if x.startswith("reg ")]
+    assert len(regs) == 2 * 10                      # 15 registers a chip, 3 a line; twice
+    assert any(x.startswith("reg 0 30=bff1") for x in regs)
+    heads = [i for i, x in enumerate(ss) if x.startswith("scope ")]
+    assert len(heads) == 2                          # 5 s, then 8 s ('S': the next is 5 s on)
+    w = ss[heads[0]].split()
+    lo, hi = float(w[1]), float(w[2])
+    lv = bytes.fromhex("".join(x.split()[2] for x in ss[heads[0] + 1:heads[0] + 7]))
+    assert [x.split()[1] for x in ss[heads[0] + 1:heads[0] + 7]] == ["00", "0c", "18", "24", "30", "3c"]
+    assert len(lv) == 63
+    assert lo < 441.2 < hi
+    assert max(lv) >= sorted(lv)[31] + 20                     # the station stands well over the floor

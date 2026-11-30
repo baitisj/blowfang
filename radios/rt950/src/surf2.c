@@ -82,7 +82,10 @@
    entered), "mode MON", "wake 440.8500 -61 -114", "end sw=N", and on a timer "bat 7.4 V" (every
    10 s, "V LOW" once the firmware counts the pack low; the voltage is on the title too, red when
    low) and "diag 162.4750 -98 c1 -131 -60 412 loff 3" (every 2 s: chip 0's frequency and level,
-   chip 1's lowest and highest read since the last one and how many, the chips' offset).
+   chip 1's lowest and highest read since the last one and how many, the chips' offset), and
+   "scope ..." + "sc NN ..." every 5 s (every bar's level, see scope()); "reg ..." (both chips'
+   registers) at the start. Keys can come over the cable too (the glue's "k<c>" lines), and two
+   are only there: 'R' dumps the registers again, 'S' the band scope now.
    SPDX-License-Identifier: GPL-3.0-or-later */
 #include <stdint.h>
 #include "rt_api.h"
@@ -122,6 +125,7 @@
 #define DBM_SETTLE_MS 100       /* the level is shown this long after the squelch or the middle moves */
 #define BAT_MS 10000            /* the battery: read this often, on the title and on serial */
 #define DIAG_MS 2000            /* a "diag" line this often: both chips' levels (bench checks) */
+#define SCOPE_MS 5000           /* the band scope on serial this often ("scope" + "sc" lines) */
 #define ROWS 1                  /* (sf_t's K6 bitmap: not used here) */
 #define NK 1                    /* (sf_t's repeater table: not used here yet) */
 #define SF_API rt_api_t
@@ -174,7 +178,7 @@
   /* the battery and the bench's diag line */                                             \
   int bmv, c1lo, c1hi, c1n;                                                               \
   uint8_t blow;                                                                           \
-  uint32_t t_bat, t_diag;
+  uint32_t t_bat, t_diag, t_scope;
 #define SF_CUSTOM               /* the core's TUNE and CUSTOM (the UV-21's rules, Jeff 2026-11-24) */
 #define SF_ED_CHANGED(s) if (!(s)->ed) (s)->sdirty = 1   /* (TUNE drew over the screen: all again) */
 #include "../../../c/common/surf_core.inc"
@@ -228,6 +232,45 @@ static void battery(sf_t *s) {
   s->blow = (uint8_t)(low != 0);
   p = fix(put(s->ln, "bat "), (uint32_t)(s->bmv > 0 ? s->bmv : 0) / 100u, 1);
   say_end(s, put(p, s->blow ? " V LOW" : " V"));
+}
+
+static const char HEX[] = "0123456789abcdef";
+static char *hex(char *p, uint32_t v, int n) {
+  while (n--) *p++ = HEX[(v >> (4 * n)) & 15];
+  return p;
+}
+
+/* the band scope as data, for the bench (a screenshot's worth of numbers): "scope <bin 0 MHz>
+   <bin 62 MHz> <sweeps>", then "sc NN" lines of 12 bins each, bin NN first (bin 0 the lowest
+   frequency), each two hex digits of the bar's level, dBm + 174 (00 unknown) */
+static void scope(sf_t *s) {
+  char *p;
+  int i, j;
+  s->t_scope = s->now;
+  p = mhz(put(s->ln, "scope "), bin_hz(s, 0), 4);
+  p = mhz(put(p, " "), bin_hz(s, NV - 1), 4);
+  say_end(s, sint(put(p, " "), s->sweeps));
+  for (i = 0; i < NV; i += 12) {
+    p = hex(put(s->ln, "sc "), (uint32_t)i, 2);
+    *p++ = ' ';
+    for (j = i; j < i + 12 && j < NV; j++) p = hex(p, s->lvl[j], 2);
+    say_end(s, p);
+  }
+}
+
+/* both chips' gain, front end and state registers: "reg C RR=VVVV RR=VVVV RR=VVVV" */
+static const uint8_t DUMP_REGS[] = {0x30, 0x37, 0x3E, 0x3F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x7E,
+                                    0x49, 0x48, 0x47, 0x43, 0x67};
+static void regs(sf_t *s) {
+  const rt_api_t *api = s->api;
+  char *p = s->ln;
+  unsigned c, i;
+  for (c = 0; c < 2; c++)
+    for (i = 0; i < sizeof DUMP_REGS; i++) {
+      if (i % 3 == 0) p = hex(put(s->ln, "reg "), c, 1);
+      p = hex(put(hex(put(p, " "), DUMP_REGS[i], 2), "="), api->rf_read((int)c, DUMP_REGS[i]), 4);
+      if (i % 3 == 2 || i + 1 == sizeof DUMP_REGS) say_end(s, p);
+    }
 }
 
 /* the bench's line: chip 0's frequency and level, chip 1's lowest and highest read since the
@@ -545,6 +588,8 @@ static void on_key(sf_t *s, int k) {
     return;
   }
   switch (k) {
+  case 'R': regs(s); break;              /* (only from the cable: the bench's dumps) */
+  case 'S': scope(s); break;
   case 'U': go_to(s, s->cen + s->ch); break;
   case 'D': go_to(s, s->cen - s->ch); break;
   case '5': go_to(s, s->bd->home); break;
@@ -1032,6 +1077,7 @@ int surf2_run(const rt_api_t *api, void *ram, uint32_t room, uint32_t hz) {
   say_end(s, stepn(p, s->ch));
   battery(s);
   diag(s);
+  regs(s);
   api->fill(0, 0, SW, SH, BG);
   s->t_flush = api->ms() - FLUSH_MS;
   for (;;) {
@@ -1055,6 +1101,7 @@ int surf2_run(const rt_api_t *api, void *ram, uint32_t room, uint32_t hz) {
     if (s->now - s->t_wake >= WAKE_MS) wake_look(s);
     if (s->now - s->t_bat >= BAT_MS) battery(s);
     if (s->now - s->t_diag >= DIAG_MS) diag(s);
+    if (s->now - s->t_scope >= SCOPE_MS) scope(s);
     if (s->audio != s->saud || s->cen != s->dcen) {   /* the level is due once it settles */
       s->saud = s->audio;
       s->dcen = s->cen;
