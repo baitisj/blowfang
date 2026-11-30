@@ -42,6 +42,12 @@ docs/pluto-bench.md has the bench notes.
                                                     and silent slots, on the module's grid (the
                                                     IF as fsk24 --sweep; docs/k6-chirp.md); --out:
                                                     then the K6's lines in parts and the report
+  python3 tools/pluto_bench.py ft8                  the FT8 sweep for c/k6/mod/ft8sweep.c: once the
+         --follow LOG [--gain -48] [--out P]        K6 says "ft8wf gain", three check tones (where
+                                                    the Pluto lands in its window), then 60
+                                                    self-labelled FT8 frames, USB and FM, in three
+                                                    transmissions at --gain, -20 and -40 dB, each
+                                                    0 to -16 dB in its samples (modem/ft8sweep.py)
 
 Receive works anywhere the Pluto tunes (this one is an ad9364: 70 MHz to 6 GHz). Transmit keeps
 the project's bench rules: only 430.010-449.990 MHz (440.850, the K6 bench frequency, by default;
@@ -572,6 +578,117 @@ def chirp_read(log, out, wait_s=120.0):
     try:
         chirp.main(["report"] + [f"{out}-{i:02d}.txt" for i in range(len(parts))] + ["--json", out + ".json"])
     except Exception as e:                  # the transmission went out: a reader bug is not the run's
+        print(f"report failed: {e!r}", flush=True)
+
+
+def log_rows(log):
+    """-> (ft8wf's start fields, rows so far) from the K6 logger's file"""
+    from modem import ft8log
+    start, rows, _ = ft8log.parse(log)
+    return start, rows
+
+
+def cmd_ft8(a):
+    """the receive-only FT8 sweep (c/k6/mod/ft8sweep.c, modem/ft8sweep.py): once the K6 says
+    "ft8wf gain", a check of three steady tones (where the Pluto lands in the K6's window), then
+    the blocks of self-labelled frames, each block its own transmission at its gain"""
+    from modem import ft8sweep as fs8
+    blocks = fs8.plan(a.gain, a.rounds)
+    for b in blocks:
+        check_tx(HZ, a.offset_hz, b["gain"], a.if_hz)
+    lo = check_tx(HZ, a.offset_hz, a.gain, a.if_hz)
+    ident = id_track()
+    id_s = len(ident) / FS_TRACK
+    n_fr = sum(1 for b in blocks for f in b["frames"] if f)
+    secs = sum(len(b["frames"]) for b in blocks) * fs8.SLOT_S + (len(blocks) + 1) * 2 * id_s \
+        + len(fs8.CAL_TONES) * fs8.CAL_TONE_S
+    print(f"ft8 sweep: {n_fr} frames in {len(blocks)} blocks at gains {', '.join('%g' % b['gain'] for b in blocks)} dB,"
+          f" steps 0 to {min(f['step'] for b in blocks for f in b['frames'] if f)} dB, about {secs:.0f} s on {HZ} Hz"
+          f" (LO {lo}, IF {a.if_hz:+.0f} Hz), {'RF OFF (rehearsal)' if a.rf_off else 'RF on'}", flush=True)
+    doc = dict(base_gain=a.gain, blocks=blocks, cal=None, id_s=id_s)
+    plan_path = (a.out + ".plan.json") if a.out else None
+
+    def save():
+        if plan_path:
+            with open(plan_path, "w") as f:
+                json.dump(doc, f, indent=1)
+    start = None
+    if a.follow:
+        print(f"waiting for 'ft8wf gain' in {a.follow} ...", flush=True)
+        seen, ln = follow(a.follow, "say ft8wf gain", a.wait_s, from_start=True)
+        print(f"{time.strftime('%H:%M:%S', time.gmtime(seen))}Z {ln.strip()}", flush=True)
+    import k6_bench as kb
+    off = 0.0
+    if not a.no_check:
+        f, lev = fs8.cal_track(FS_TRACK)
+        one = np.ones(len(ident))
+        n0 = t_n0 = None
+        if a.follow:
+            time.sleep(1.0)
+            start, rows = log_rows(a.follow)
+            n0, t_n0 = len(rows) // (int(start["nb"]) // 2), time.time()
+        with kb.ptt_lock():
+            setup(a.rate, tx_hz=lo, gain=a.gain, uri=a.uri)
+            t_go = time.time()
+            print(f"check tones {', '.join('%g' % t for t in fs8.CAL_TONES)} Hz, {fs8.CAL_TONE_S:g} s each:"
+                  f" start {time.strftime('%H:%M:%S', time.gmtime(t_go))}Z", flush=True)
+            stream(np.concatenate([ident, f, ident]), a.rate, a.uri, rf=not a.rf_off, what="ft8 check",
+                   level=np.concatenate([one, lev, one]), if_hz=a.if_hz, hz=HZ)
+        if a.follow:
+            time.sleep(2.0)
+            start, rows = log_rows(a.follow)
+            nb = int(start["nb"])
+            # the rows already in the log when it started, then the ID; the log lags the air
+            # by a line or two (0.2 s), well inside the second skipped at each tone's ends
+            got, per = fs8.offset_from_rows(rows, nb, float(start.get("f", 1500)),
+                                            n0 + int(round((t_go - t_n0 + id_s) / 0.08)))
+            doc["cal"] = dict(offset=got, tones=per)
+            if got is None:
+                print("check: no tone stood out in the K6's window: sending at the nominal frequency", flush=True)
+            else:
+                off = got
+                print(f"check: the Pluto lands {off:+.1f} Hz from nominal in the K6's window; the frames move"
+                      f" by {-off:+.1f} Hz", flush=True)
+            for p_ in per:
+                print(f"  tone {p_['tone']:g} Hz: {p_}", flush=True)
+        save()
+    for k, b in enumerate(blocks):
+        f, lev = fs8.block_track(b, FS_TRACK, offset_hz=-off)
+        one = np.ones(len(ident))
+        with kb.ptt_lock():
+            setup(a.rate, tx_hz=lo, gain=b["gain"], uri=a.uri)
+            t_go = time.time()
+            b["t0"] = t_go + id_s           # wall clock; the report maps it onto the K6's by the decodes
+            print(f"block {k}: gain {b['gain']:g} dB, {len(b['frames'])} slots, start "
+                  f"{time.strftime('%H:%M:%S', time.gmtime(t_go))}Z", flush=True)
+            save()
+            s_, took = stream(np.concatenate([ident, f, ident]), a.rate, a.uri, rf=not a.rf_off,
+                              what=f"ft8 block {k}", level=np.concatenate([one, lev, one]), if_hz=a.if_hz, hz=HZ)
+        print(f"block {k} end {time.strftime('%H:%M:%S', time.gmtime())}Z: {s_:.1f} s in {took:.1f} s"
+              f" ({'kept up' if took < s_ + 2.0 else 'SLOW: the link did not keep up'})", flush=True)
+    save()
+    if a.follow and a.out:
+        ft8_read(a.follow, a.out, plan_path, a.done_wait_s)
+
+
+def ft8_read(log, out, plan_path, wait_s):
+    """after the run: the K6's ft8wf lines in parts small enough for the bench inbox
+    (OUT-00.txt ...) and the report (printed, and OUT.json)"""
+    from modem import ft8sweep as fs8
+    try:
+        follow(log, "say ft8wf done", wait_s, from_start=True)
+    except SystemExit as e:
+        print(f"{e}: reading what there is", flush=True)
+    with open(log, errors="replace") as f:
+        parts = fs8.split(f.read().splitlines())
+    names = []
+    for i, t in enumerate(parts):
+        names.append(f"{out}-{i:02d}.txt")
+        with open(names[-1], "w") as f:
+            f.write(t)
+    try:
+        fs8.main(["report"] + names + (["--plan", plan_path] if plan_path else []) + ["--json", out + ".json"])
+    except BaseException as e:              # the transmission went out: a reader bug is not the run's
         print(f"report failed: {e!r}", flush=True)
 
 
@@ -1170,6 +1287,17 @@ def main(argv=None):
                     " (PREFIX-00.txt ...) and the report (PREFIX.json)")
     tx_args(cp)
     cp.set_defaults(gain=-70.0)            # modem.chirp.BASE_GAIN
+    fp = sub.add_parser("ft8", help="the receive-only FT8 sweep for c/k6/mod/ft8sweep.c (modem/ft8sweep.py)")
+    fp.add_argument("--rounds", type=int, default=None, help="rounds of each block (default modem.ft8sweep's)")
+    fp.add_argument("--follow", metavar="LOG", help="start once the K6 logger's file has 'ft8wf gain'")
+    fp.add_argument("--wait-s", type=float, default=600.0, help="--follow: how long to wait for the line")
+    fp.add_argument("--done-wait-s", type=float, default=400.0, help="--out: how long to wait for 'ft8wf done'")
+    fp.add_argument("--no-check", action="store_true", help="skip the three check tones (no frequency correction)")
+    fp.add_argument("--if-hz", type=float, default=SWEEP_IF, help="the signal this far above the TX LO")
+    fp.add_argument("--out", metavar="PREFIX", help="PREFIX.plan.json (the plan, the check, the times); with"
+                    " --follow, after the run the K6's lines in parts (PREFIX-00.txt ...) and the report (PREFIX.json)")
+    tx_args(fp)
+    fp.set_defaults(gain=-48.0)            # modem.ft8sweep.BASE_GAIN
     m = sub.add_parser("measure")
     m.add_argument("cap")
     c = sub.add_parser("cal")
@@ -1181,7 +1309,7 @@ def main(argv=None):
         os.environ["K6_BENCH_AS"] = a.as_who
     {"info": cmd_info, "quiet": cmd_quiet, "send": cmd_send, "fsk24": cmd_fsk24, "rx": cmd_rx, "chan": cmd_chan, "steps": cmd_steps,
      "measure": cmd_measure, "cal": cmd_cal, "parrot": cmd_parrot,
-     "cue": cmd_cue, "chirp": cmd_chirp}[a.cmd](a)
+     "cue": cmd_cue, "chirp": cmd_chirp, "ft8": cmd_ft8}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -296,8 +296,9 @@ static int try_decode(fk_t *k, unsigned s, int f, fk_dec_t *out) {
     unsigned at = slot_add(s, 2u * (unsigned)sym);
     int v[8], j;
     if (sym < 7 || (sym >= 36 && sym < 43) || sym >= 72) {
-      int c = sym < 7 ? sym : sym < 43 ? sym - 36 : sym - 72;
-      sig += wget(k, at, f + COSTAS[c]);
+      int c = sym < 7 ? sym : sym < 43 ? sym - 36 : sym - 72, q = wget(k, at, f + COSTAS[c]);
+      /* in half steps of 1.5 dB, undoing quant's 6 dB steps over 10 (the middle of each) */
+      sig += q <= 10 ? 2 * q : 8 * q - 61;
       continue;
     }
     for (j = 0; j < 8; j++) v[j] = wget(k, at, f + GRAY[j]);
@@ -326,8 +327,10 @@ static int try_decode(fk_t *k, unsigned s, int f, fk_dec_t *out) {
   out->iters = (uint16_t)it;
   out->bin = (int16_t)f;
   /* SNR: the Costas tones' mean step over the noise's (the floor sits at step 4, its mean log
-     ~2.5 dB under the mean power), 1.5 dB a step, less 10 log10(2500 / 6.25) = 26 dB */
-  out->snr = (int16_t)(sdiv(sig - 84, 14) - 26 - 2);
+     ~2.5 dB under the mean power), 1.5 dB a step (sig counts 21 tones in half steps), less
+     10 log10(2500 / 6.25) = 26 dB. Before 2026-11-30 the sum took the 4-bit values as they
+     were, so the 6 dB steps over 10 counted as 1.5 dB and nothing read over -12 dB */
+  out->snr = (int16_t)(sdiv(sig - 168, 28) - 26 - 2);
   return 1;
 }
 

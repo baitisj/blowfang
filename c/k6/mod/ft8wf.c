@@ -14,8 +14,9 @@
                                                             calibration record; 0 for none)
      ft8wf gain rms=4.7 g=03ff rms=9.1 r2=27 ks=5490        (noise rms at the AGC, at the gain)
      w 0 <44 base64 chars>                                  (the first row's number)
-     ft8wf st t=15 lost=12 ks=5492 flo=812 idle=60          (every 15 s; idle: % of it spent
-                                                            waiting for the DMA)
+     ft8wf st t=15 lost=12 ks=5492 flo=812 idle=60 rssi=-97 (every FT8_STAT rows, 15 s; idle:
+                                                            % of it spent waiting for the DMA;
+                                                            rssi: the chip's meter, dBm)
      ft8wf done rows=3750 lost=180
    Runs FT8_SECONDS (180) or until a key; returns the rows sent, or ft8rx's errors (not -8:
    the ring is on the stack). Writes what
@@ -60,7 +61,7 @@ int k6_main(const k6_api_t *api) {
   saved_t sv;
   rx_t r;
   uint32_t r2, next, stat = 0, sent = 0;
-  char line[64], *p;
+  char line[80], *p;
   int ret, have = 0;
   ret = rx_setup(api, &sv, &r, (uint8_t *)ring);
   if (ret) return ret;
@@ -97,6 +98,7 @@ int k6_main(const k6_api_t *api) {
       p = kv(p, " ks=", fk_udiv(96000u * 256u, r.cps8));
       p = kv(p, " flo=", (uint32_t)(k.flo >> 4));
       p = kv(p, " idle=", fk_udiv(r.idle, FT8_STAT * 38400u)); /* % of the time waiting for the DMA */
+      p = sdec(put(p, " rssi="), KM_RSSI_DBM(api->fd_read(0x67))); /* one bus read: a few us */
       r.idle = 0;
       say0(api, line, p);
     }

@@ -149,8 +149,8 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60,
                 "rt950.keys": RT950_LISTEN_MAX_S + 60}
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
-PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp")
-PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp")
+PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8")
+PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8")
 # tools/pluto_fw.py: the Pluto's boot image and runtime PL (the earshot channelizer, Jeff 11-22). Every
 # image it puts on the Pluto is pinned by sha256 in pluto_fw.py on main; flash is its own step
 # (pluto.flash), a local submit only (bench_inbox REMOTE_NO_STEPS)
@@ -2842,6 +2842,8 @@ def sample_jobs(tmp, co, key):
         ("chirp1: module over the Pluto with the IC-7100 left alone, then the chirp packets",
          J("ok-chirp", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--via", "pluto", "--listen", "log", "--log", os.path.join(tmp, "k6.log"), "--rounds", "3"]},
            {"do": "pluto", "args": ["chirp", "--follow", os.path.join(tmp, "k6.log"), "--out", os.path.join(tmp, "chirp1")]}), True),
+        ("FT8 sweep: the self-labelled frames from the Pluto, the K6 receiving",
+         J("ok-ft8", {"do": "pluto", "args": ["ft8", "--follow", os.path.join(tmp, "k6.log"), "--out", os.path.join(tmp, "ft8s")]}), True),
         ("an upload listening to the K6 log needs the Pluto", J("bad-listen", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--listen", "log", "--log", os.path.join(tmp, "k6.log")]}), False),
         ("logger then wait for a line", J("ok-logger", {"do": "logger", "seconds": 900}, {"do": "wait", "pattern": "K6 BOOT", "seconds": 60}), True),
         ("IC-7100 send on 440.850", J("ok-ic", {"do": "ic7100", "args": ["send", wav, "--freq", "440850000"]}), True),

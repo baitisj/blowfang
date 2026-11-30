@@ -121,7 +121,13 @@ window at a time (`python3 -m sim.k6digi.ft8_wav FILE.wav`). On 110130 it found 
 signals; on 110145 and 110200 it found some of them.
 
 **The `s=` figure is rough.** The SNR estimate is calibrated on the audio path. Through the K6
-path it reads several dB low: for example, -19 for a -12 dB signal.
+path it reads several dB low: for example, -19 for a -12 dB signal. Until 2026-11-30 it also had
+a ceiling: the waterfall's 4-bit bins step 1.5 dB up to 9 dB over the floor and 6 dB above, and
+the estimate counted every step as 1.5 dB, so nothing could read over -12 dB and anything over
+about -19 read squashed (bench run 5's strong frames and the frames sent 14 dB down all read
+-16). The estimate now undoes the 6 dB steps. Through the host model it reads, for a true -14,
+-10, -5, 0 and +10 dB: -20, -15, -13, -8 and -6. It still flattens above 0 dB, where the row's
+floor (a mean of the row's logs) takes in the signal and the bins near their 39 dB top.
 
 ### Size and CPU
 
@@ -363,6 +369,41 @@ write to ttyUSB2, the CW ID keeper runs, and one thread is on the bench at a tim
    - The `ft8wf gain` line shows whether the noise-filling gain engaged.
 5. **Sweep the level** (optional). Repeat at lower IC-7100 power or MOD level, with the decode
    rate against `s=`.
+
+## FT8 sweep: receive only, from the Pluto (2026-11-30)
+
+How far down the K6 decodes FT8 through GP0, in dBm. No earlier run had an absolute level: the
+IC-7100 sent strong signals, and the `s=` figure had a ceiling (above). Jeff asked for it after
+the chirp modem study (docs/k6-chirp.md), whose FM path reached about -103 dBm on the K6's meter.
+
+- **The K6:** `ft8sweep` (c/k6/mod/ft8sweep.c) is ft8wf built to run 20 minutes, with its status
+  line every 5 s. That line now ends with `rssi=`, the chip's meter, so most frames get a reading.
+- **The frames say what they are.** Every frame is a standard message whose first word gives the
+  kind, whose report gives the step, and whose R gives the round: `CQ AG7EW +05` is a USB frame,
+  round 1, step 5; `DE AG7EW R+05` an FM frame, round 2. A decode needs no grid and no cue, and
+  the decoder needs no change (modem/ft8sweep.py).
+- **Two kinds.** `usb`: the Pluto's carrier itself steps through the tones, 1475-1525 Hz above
+  440.850, as a single-sideband transmitter would send. `fm`: an FM carrier with the FT8 audio at
+  2.7 kHz peak deviation (beta 1.8), whose first sideband, 4.7 dB under the carrier, is what the
+  K6's window holds. That is how an FM radio, the K6's own ft8tx among them, sends FT8.
+- **Levels.** Three transmissions at the Pluto's attenuator -48, -68 and -88 dB, each with five
+  levels in the samples (0 to -16 dB): 15 steps of 4 dB, about -67 to -123 dBm at the K6 on the
+  bench's scale (K6 dBm = Pluto gain - 18.7, from the fsk24 sweep and chirp1lin3). Each block
+  sends every level twice for each kind, then a silent slot. 60 frames, about 17 minutes.
+- **The check first.** Before the frames, three steady tones (1500, 1340 and 1660 Hz over the
+  carrier, 8 s each) show where the Pluto's carrier lands in the K6's 200 Hz window: the Pluto's
+  0.3 ppm is 130 Hz at 440 MHz, more than the window can absorb. Each tone covers 100 Hz either
+  side; the one that stands out gives the offset, and the frames move by minus it.
+
+Run: the bench job of docs/k6-chirp.md "Without the IC-7100" with `ft8sweep.bin` and
+`pluto ft8 --follow run:k6.log --out run:ft8s1`. The step leaves `ft8s1.plan.json` (the plan, the
+check, the times), the K6's lines in parts (`ft8s1-00.txt` ...) and the report (`ft8s1.json`).
+
+    python3 -m modem.ft8sweep report ft8s1-*.txt --plan ft8s1.plan.json
+
+One row a step: the Pluto's level, the K6 level on the bench's scale, decodes of each kind (of
+2), their `s=` and the meter during the frames. tests/test_k6_ft8sweep.py runs the whole step
+against a modelled K6 (the Pluto's track into the K6's own waterfall code).
 
 ## The DMA rate moves with the CPU loop (for when FT8 resumes)
 
@@ -606,15 +647,17 @@ without a screen. Frames the emulated modules drew:
   `tools/gen_ft8_tables.py`.
 - `ft8k_host.c`: the host CLI (`iq`, `wf`, `counts`).
 - `c/k6/mod/gp0rx.h`: the shared IF front end.
-- `c/k6/mod/ft8wf.c`, `c/k6/mod/ft8rx.c`: the two receive modules; `gp0cap_afc.c`, the raw-IF
-  capture with the AFC off.
+- `c/k6/mod/ft8wf.c`, `c/k6/mod/ft8rx.c`: the two receive modules; `ft8sweep.c`, ft8wf for the
+  sweep; `gp0cap_afc.c`, the raw-IF capture with the AFC off.
 - `c/k6/mod/ft8tx.c` with `ft8tx_msg.h`: the transmit module and its tones.
 - `c/k6/mod/wsprtx.c` with `wsprtx_msg.h`, `wsprbcn.c`: the WSPR beacon; `wspriq.c`: WSPR receive.
 - `c/k6/wspr/wspr_fano.c`: the Fano decoder (host).
 - `sim/k6digi/`: `wsprref.py` (WSPR's encoder and decoder), `ft8ref.py` (the encoder, GFSK, unpacking), `gp0.py` with `gp0sdm.c` (the K6
   IF and the 1-bit path), `ft8_wav.py` and `ft8_sweep.py`.
-- `tools/k6_ft8.py`: decode, rows, wav, tone, tonewav, track, txhdr and wsprhdr.
+- `tools/k6_ft8.py`: decode, rows, wav, tone, tonewav, track, txhdr and wsprhdr; its log reader
+  is `modem/ft8log.py`.
+- `modem/ft8sweep.py`, `tools/pluto_bench.py ft8`: the sweep's plan, frames, check and report.
 - `tools/k6_wspr.py`: decode, iq, wav and sync.
-- `tests/test_k6_ft8.py`, `tests/test_k6_ft8tx.py`, `tests/test_k6_wsprtx.py`,
+- `tests/test_k6_ft8.py`, `tests/test_k6_ft8sweep.py`, `tests/test_k6_ft8tx.py`, `tests/test_k6_wsprtx.py`,
   `tests/test_k6_wspriq.py`: the tests. CI runs only the two FT8 files; the WSPR ones are too slow
   for every push, so run them by hand after changing the WSPR modules.
