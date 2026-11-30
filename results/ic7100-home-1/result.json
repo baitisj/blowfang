@@ -1,12 +1,32 @@
 {
  "id": "ic7100-home-1",
- "status": "running",
- "since": "2026-11-30T08:05:08Z",
+ "who": "neonplan",
+ "started": "2026-11-30T08:05:10Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "ic7100.power0",
+   "started": "2026-11-30T08:05:10Z",
+   "ended": "2026-11-30T08:05:11Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "ic7100.tune",
+   "started": "2026-11-30T08:05:11Z",
+   "ended": "2026-11-30T08:05:14Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-7e8648a13baa",
+ "head": "7e8648a13baae779028ad2b5a0ffb4ab7c5ed7be",
+ "ended": "2026-11-30T08:05:14Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "42e300c96a3d8b0cdb182c522b1c9ff2043da518",
   "path": "jobs/ic7100-home-1"
  },
  "runner_commit": "7e8648a13baae779028ad2b5a0ffb4ab7c5ed7be",
- "updated": "2026-11-30T08:05:08Z"
+ "updated": "2026-11-30T08:05:14Z"
 }
