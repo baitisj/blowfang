@@ -1,0 +1,53 @@
+[
+ {
+  "name": "chirp1.json",
+  "bytes": 38128,
+  "sha256": "6bd346d48c96e9c46f9046b534eebccddabcae4772bbb52bada99cc998011e05",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/chirp1lin3/chirp1.json"
+ },
+ {
+  "name": "chirp1-01.txt",
+  "bytes": 434172,
+  "sha256": "77e51046138c5092995073551bae5e8abe23181f1afda4cba97eedf6433c6e4a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/chirp1lin3/chirp1-01.txt"
+ },
+ {
+  "name": "chirp1-02.txt",
+  "bytes": 434172,
+  "sha256": "ec25783879c17c811db9c67a17b86cbede14fc6f5c55108da7c42630d41718a9",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/chirp1lin3/chirp1-02.txt"
+ },
+ {
+  "name": "chirp1-03.txt",
+  "bytes": 434237,
+  "sha256": "33dcf5a446fe4665e97122c778c9184265e6927e923dc80ad3d5213aa261a38a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/chirp1lin3/chirp1-03.txt"
+ },
+ {
+  "name": "chirp1-00.txt",
+  "bytes": 434410,
+  "sha256": "12e66eb0e953fa6c5ddf4bf540f4786172460947bba254e4fa67ebd7aebb1b61",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/chirp1lin3/chirp1-00.txt"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 1129182,
+  "sha256": "38c39a4ddc93a05b634bfc52b8413a2c07983f397eb398d1418b6bc397113797",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/chirp1lin3/logger.out",
+  "kept": "over 512 KB"
+ },
+ {
+  "name": "k6.log",
+  "bytes": 1741858,
+  "sha256": "bf9a2628554b70ca072da704d7dfdda88693ec21d66f25534ef073c85cb52d82",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/chirp1lin3/k6.log",
+  "kept": "over 512 KB"
+ }
+]
