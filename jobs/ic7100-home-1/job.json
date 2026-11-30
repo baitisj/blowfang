@@ -1,0 +1,17 @@
+{
+ "id": "ic7100-home-1",
+ "who": "neonplan",
+ "freq_mhz": 440.85,
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "ic7100.power0"
+  },
+  {
+   "do": "ic7100.tune",
+   "hz": 440850000,
+   "mode": "PKTFM"
+  }
+ ],
+ "note": "IC-7100 back from Jeff's HF use: RF power 0, then 440.850 PKTFM, read back (HF USE rule). No keying, no audio."
+}
