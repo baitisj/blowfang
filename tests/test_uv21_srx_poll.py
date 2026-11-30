@@ -15,12 +15,12 @@ def _poll_host(tmp_path, *flags):
                                               text=True, check=True).stdout.split()
 
 
-def test_a_stray_rx_done_before_the_first_sync_doesnt_lose_the_packet(tmp_path):
+def test_idle_keep_holds_a_packet_that_a_rearm_on_a_stray_rx_done_loses(tmp_path):
     """an RX-done with no sync just before the first packet (on noise or the lead-in) leaves the
     receiver armed: re-arming there cleared the chip's bit lock in the preamble, the K6 pager's
-    first-packet loss that its idlekeep fixed, and packet 0 never came on the UV-21 (s12rx3,
-    s12flash1). SR_IDLE_REARM=1 still shows the old loss."""
-    keep, rearm = _poll_host(tmp_path), _poll_host(tmp_path, "-DSR_IDLE_REARM=1")
+    first-packet loss that its idlekeep fixed. SR_IDLE_REARM=1 (the default: the UV-21's BK4829
+    gave no such RX-done on air, s12p0-old-2 / new-2) re-arms and loses it."""
+    keep, rearm = _poll_host(tmp_path, "-DSR_IDLE_REARM=0"), _poll_host(tmp_path)
     for stray, sync in [(0, 200), (100, 150), (130, 150), (30, 200)]:
         assert keep(stray, sync) == ["syncs=1", "got=128", "rearm_in_preamble=0"], (stray, sync)
     assert rearm(100, 150) == ["syncs=0", "got=-1", "rearm_in_preamble=1"]

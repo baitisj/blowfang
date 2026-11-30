@@ -138,6 +138,29 @@ the runner's `uv21.sotto`) listened on 440.850 while the Pluto sent the 23-packe
 console's 64 characters let it through (the line now splits the hash onto its own `so pcm=` line).
 `late=0`: the DMA never caught up with the decoder. The stack had 1,004 B to spare.
 
+### Packet 0 needs a longer lead-in (2026-11-30, Pluto on 440.850, module sottorx, no flash)
+
+Packet 0 never came in s12rx3 or s12flash1. The same synthetic 22-packet D/2400 message (Pluto
+-45 dB, about -79 dBm at the UV-21, MCW ident first), sent with `modem.k6 tx` four ways:
+
+| Job | Sender | Packet 0 (seq 0000) | Packets 1-21 |
+|---|---|---|---|
+| s12p0-old-2 | as before (150 ms lead, 16-byte first preamble), 3 sends, `SR_IDLE_REARM=1` | 0 of 3 | 60 of 63 good |
+| s12p0-new-2 | the same, `SR_IDLE_REARM=0` | 0 of 3 | 59 of 61 good |
+| s12p0-lead-1 a | as before | 0 of 1 | 21 of 21 |
+| s12p0-lead-1 b | `--first-preamble 48` | 1 of 1 | 20 of 21 (1 CRC) |
+| s12p0-lead-1 c | `--lead-ms 600` | 1 of 1 | 20 of 21 (1 CRC) |
+| s12p0-lead-1 d | `--prime` | 1 of 1 | 21 of 21 |
+
+Packet 0 brings no sync interrupt at all with the default lead (`syncs` counts only packets 1-21),
+and no RX-done without a sync either (`idle=0` in every run), so the K6's old re-arm loss isn't
+it. With 32 more bytes of preamble, or 450 ms more lead, the chip has settled by the first sync.
+Send to the UV-21 with `--first-preamble 48` (the smallest that worked; 107 ms more air):
+
+    python -m modem.k6 tx MSG.sot OUT.wav --phy D --baud 2400 --payload XL --codec 1200 --first-preamble 48
+
+A K6 sending to the UV-21 would need the same longer first preamble on its transmit side.
+
 ### The speaker check (cable out)
 
 The serial cable mutes the radio's audio while it is in, so the check by ear goes without it, on

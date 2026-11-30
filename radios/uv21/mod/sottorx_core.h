@@ -40,7 +40,10 @@
 #endif
 
 #ifndef SR_IDLE_REARM
-#define SR_IDLE_REARM 0                  /* 1: re-arm on an RX-done with no sync (before 2026-11-29) */
+/* 1: re-arm on an RX-done with no sync, 0: clear it and keep listening (the K6 pager's idlekeep).
+   On air (s12p0-old-2 / new-2, 2026-11-30) the BK4829 gave none (idle=0) and lost packet 0 either
+   way, so the re-arm stays; 0 is there for a chip or channel that does give them */
+#define SR_IDLE_REARM 1
 #endif
 
 #define SRX_REG_IRQ_FLAGS 0x02
@@ -168,10 +171,9 @@ static inline int srx_poll(const um_api_t *api, srx_t *s) {
   }
   if (!s->in_pkt && (f & SRX_IRQ_RX_DONE)) {
     /* an RX-done with no sync: the last packet's own, late, or a stray one on noise or the
-       lead-in. srx_irq has cleared it; re-arming (CLR_RX) here can land in the next packet's
-       preamble and drop its bit lock: the K6 pager's idlekeep (radios/k6/fw/src/app/pager.rs,
-       on air 2026-11-04: first packet 7/20 re-arming, 20/20 keeping). SR_IDLE_REARM 1 restores
-       the old way for a bench A/B. */
+       lead-in. srx_irq has cleared it. On the K6 a re-arm (CLR_RX) here landed in the next
+       packet's preamble and lost it (first packet 7/20, 20/20 with idlekeep: pager.rs); the
+       count (sr lines i= / idle=) says whether a chip gives them at all */
     s->idle_done++;
     if (SR_IDLE_REARM) srx_rearm(api, s);
   }
