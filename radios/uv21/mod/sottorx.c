@@ -4,14 +4,18 @@
    and checks each packet the way c/k6/sotto_pager.c does: PN9 de-whitening, the magic byte,
    CRC-16/CCITT-FALSE over all but the last two bytes. MIT
 
-     sr arm hz=HHHHHHHHH 2b=XXXX                     the setup
+     sr arm hz=HHHHHHHHH 2b=XXXX 73=XXXX 7e=XXXX 58=XXXX
+                                                     the setup as it reads back
      sr pk N ok|crc|short magic=MM seq=SSSS tot=TTTT rssi=-NN.N swap=0|1 w=WW
                                                      each packet (seq and total from its header)
-     sr end syncs=N pk=N ok=N a9=N bad=N short=N    the totals; returns ok (good packets)
+     sr end syncs=N pk=N ok=N a9=N bad=N short=N idle=N
+                                                     the totals (idle: RX-dones with no sync);
+                                                     returns ok (good packets)
 
    Settings: SR_HZ (440850000: the K6 pager's channel), SR_S (60), SR_DIAG (1: a status line a
-   second, "sr t=S DBM 0c= 0b= 59= 02= s=SYNCS"), and sottorx_core.h's SR_LEN
-   (128; 64 for profile L), SR_58, SR_72, SR_BAUD, SR_2B_OR, SR_THR. The K6 pager's D/2400 rung
+   second, "sr t=S DBM 0c= 0b= 59= 02= s=SYNCS i=IDLE"), and sottorx_core.h's SR_LEN
+   (128; 64 for profile L), SR_58, SR_72, SR_BAUD, SR_2B_OR, SR_THR, SR_IDLE_REARM, SRX_CTRL_BASE and the
+   bench pokes SR_POKE_REG/SR_POKE_VAL, SR_POKE2_REG/SR_POKE2_VAL. The K6 pager's D/2400 rung
    (direct 2-FSK, which the RT-950's BK4829 decodes; it never decoded FFSK, docs/rt950-
    characteristics.md): SR_58=0x00E9 SR_72=0x60CB SR_BAUD=2400 SR_2B_OR=0x0400. Writes only the RF chip's receive registers (each
    through the API's receive-only filter); it leaves the FSK modem off at the end, and SURF retunes
@@ -75,13 +79,27 @@ int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len) {
   srx_t *s = (srx_t *)ram;
   uint8_t *tmp = ram + ((sizeof(srx_t) + 7) & ~7u);
 
+  /* a bench poke is put back at the end: the tune leaves some registers (0x7E) alone, so it
+     would carry into SURF and the next module (s12p0-t2-2 .. t6-2, 2026-11-30) */
+#ifdef SR_POKE_REG
+  uint16_t poke_old = api->fd_read(SR_POKE_REG);
+#endif
+#ifdef SR_POKE2_REG
+  uint16_t poke2_old = api->fd_read(SR_POKE2_REG);
+#endif
   srx_arm(api, s, SR_HZ);
   char *p = um_put(t, "sr arm hz=");
   p = um_int(p, (int32_t)SR_HZ);
-  um_hex(um_put(p, " 2b="), s->r2b, 4);
+  p = um_hex(um_put(p, " 2b="), api->fd_read(0x2B), 4);
+  p = um_hex(um_put(p, " 73="), api->fd_read(0x73), 4);
+  p = um_hex(um_put(p, " 7e="), api->fd_read(0x7E), 4);
+  um_hex(um_put(p, " 58="), api->fd_read(0x58), 4);
   api->say(t);
 
-  uint32_t t0 = api->ms(), t_end = t0 + (uint32_t)SR_S * 1000u, t_diag = t0;
+  uint32_t t0 = api->ms(), t_end = t0 + (uint32_t)SR_S * 1000u;
+#if SR_DIAG
+  uint32_t t_diag = t0;
+#endif
   while ((int32_t)(api->ms() - t_end) < 0) {
     if (srx_poll(api, s)) report(api, &c, s, tmp);
 #if SR_DIAG
@@ -97,20 +115,28 @@ int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len) {
       p = um_hex(um_put(p, " 0b="), api->fd_read(0x0B), 4);
       p = um_hex(um_put(p, " 59="), api->fd_read(0x59), 4);
       p = um_hex(um_put(p, " 02="), api->fd_read(0x02), 4);
-      um_int(um_put(p, " s="), (int32_t)s->syncs);
+      p = um_int(um_put(p, " s="), (int32_t)s->syncs);
+      um_int(um_put(p, " i="), (int32_t)s->idle_done);
       api->say(t);
     }
 #endif
     api->delay_us(500);
   }
   srx_off(api);
+#ifdef SR_POKE2_REG
+  api->fd_write(SR_POKE2_REG, poke2_old);
+#endif
+#ifdef SR_POKE_REG
+  api->fd_write(SR_POKE_REG, poke_old);
+#endif
   p = um_put(t, "sr end syncs=");
   p = um_int(p, (int32_t)s->syncs);
   p = um_int(um_put(p, " pk="), (int32_t)c.pk);
   p = um_int(um_put(p, " ok="), (int32_t)c.ok);
   p = um_int(um_put(p, " a9="), (int32_t)c.a9);
   p = um_int(um_put(p, " bad="), (int32_t)c.bad);
-  um_int(um_put(p, " short="), (int32_t)c.shorts);
+  p = um_int(um_put(p, " short="), (int32_t)c.shorts);
+  um_int(um_put(p, " idle="), (int32_t)s->idle_done);
   api->say(t);
   return (int)c.ok;
 }

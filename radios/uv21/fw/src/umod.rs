@@ -37,7 +37,7 @@ pub const LEVEL: u16 = 1;
 pub const ROOM: usize = arena::BYTES;
 const HDR: usize = 12;
 const MAGIC: [u8; 4] = *b"UM21";
-const LINE_MAX: usize = 160;
+pub const LINE_MAX: usize = 160;
 
 /// radios/uv21/mod/uv21_mod.h's um_api_t (starts with c/common/radio_api.h's shared prefix)
 #[repr(C)]
@@ -60,10 +60,9 @@ type Entry = extern "C" fn(*const UmApi, *mut u8, u32) -> i32;
 /// an upload that goes quiet this long (ms) is dropped and SURF starts again
 const SESSION_IDLE_MS: u32 = 10_000;
 
-static mut LINE: [u8; LINE_MAX] = [0; LINE_MAX];
+/// a partial console line's length while SURF runs; its bytes sit in the arena's top LINE_MAX
+/// bytes, which SURF leaves alone (surf.rs asserts it). An upload keeps its line on its stack.
 static mut LINE_N: usize = 0;
-static mut WANT: usize = 0;
-static mut GOT: usize = 0;
 /// the length `um b` asked for while SURF ran: SURF leaves, then `run_session` begins the upload
 static mut PENDING_WANT: usize = 0;
 /// [S12] `um s HHHHHHHH SSSS` (or SURF's long 0): listen for a sotto 1200 message on that
@@ -86,7 +85,11 @@ pub fn sotto_requested() -> bool {
 /// the receive asked for, once: (Hz, seconds to listen)
 pub fn take_sotto() -> Option<(u32, u32)> {
     let hz = unsafe { core::mem::replace(&mut *core::ptr::addr_of_mut!(SOTTO_HZ), 0) };
-    (hz != 0).then(|| (hz, unsafe { SOTTO_S }))
+    if hz == 0 {
+        return None;
+    }
+    unsafe { LINE_N = 0 }; // (the receiver takes the whole arena, the line's bytes with it)
+    Some((hz, unsafe { SOTTO_S }))
 }
 
 fn block() -> &'static mut [u8; ROOM] {
@@ -97,37 +100,76 @@ pub fn pending() -> bool {
     unsafe { PENDING_WANT != 0 }
 }
 
-/// Reads the serial line into LINE and acts on each whole line, until the line is empty or a line
-/// asks to stop (`handle` returned true). `heard` is set when any byte came in.
-fn drain(api: &UmApi, in_surf: bool, heard: &mut bool) -> bool {
+/// What a console line asks for
+enum Step {
+    Cont,
+    /// in SURF: leave it (`um b`, `um s`)
+    Leave,
+    /// in an upload: the image is whole and checked (its length, its entry)
+    Run(usize, usize),
+}
+
+/// Reads the serial line into `buf` and acts on each whole line, until the ring is empty or a
+/// line asks for more than a reply. `heard` is set when any byte came in.
+fn drain(buf: &mut [u8], line_n: &mut usize, up: &mut (usize, usize), in_surf: bool, heard: &mut bool) -> Step {
     while let Some(b) = uart::take_byte() {
         *heard = true;
-        let n = unsafe { LINE_N };
+        let n = *line_n;
         if b == b'\n' || b == b'\r' {
-            unsafe { LINE_N = 0 };
+            *line_n = 0;
             if n > 0 && n <= LINE_MAX {
-                // (read in place: a 160 B copy on the stack would sit under a running module)
-                let line = unsafe { &(&*core::ptr::addr_of!(LINE))[..n] };
-                if handle(api, line, in_surf) {
-                    return true;
+                let step = handle(&buf[..n], up, in_surf);
+                if !matches!(step, Step::Cont) {
+                    return step;
                 }
             }
         } else if n < LINE_MAX {
-            unsafe {
-                (&mut *core::ptr::addr_of_mut!(LINE))[n] = b;
-                LINE_N = n + 1;
-            }
+            buf[n] = b;
+            *line_n = n + 1;
         } else {
-            unsafe { LINE_N = LINE_MAX + 1 }; // too long: dropped at its end
+            *line_n = LINE_MAX + 1; // too long: dropped at its end
         }
     }
-    false
+    Step::Cont
 }
 
-/// Drains the serial line while SURF runs (its housekeeping). Returns true when `um b` has asked
-/// for the shared arena, so SURF leaves and `surf::run` hands it to `run_session`.
-pub fn service(api: &UmApi) -> bool {
-    drain(api, true, &mut false)
+/// Drains the serial line while SURF runs (its housekeeping). Returns true when `um b` or `um s`
+/// has asked for the shared arena, so SURF leaves and `surf::run` hands it on.
+pub fn service() -> bool {
+    // SAFETY: only from surf::poll, while SURF holds 0..room of the arena, below the top
+    // LINE_MAX bytes (asserted in surf.rs)
+    let buf = unsafe { arena::tail(LINE_MAX) };
+    let line_n = unsafe { &mut *core::ptr::addr_of_mut!(LINE_N) };
+    !matches!(drain(buf, line_n, &mut (0, 0), true, &mut false), Step::Cont)
+}
+
+/// The upload's lines until `um r` checks the image: (its length, its entry). Not inlined, so its
+/// 160 B line is off the stack before the module runs.
+#[inline(never)]
+fn upload_loop(api: &UmApi, check_power: fn(), want: usize) -> Option<(usize, usize)> {
+    let mut line = [0u8; LINE_MAX];
+    let mut line_n = 0usize;
+    let mut up = (want, 0usize); // (the length `um b` asked for, the bytes written so far)
+    let mut last = uptime::now32() / 10; // (100 us ticks -> ms)
+    loop {
+        check_power();
+        let mut heard = false;
+        match drain(&mut line, &mut line_n, &mut up, false, &mut heard) {
+            Step::Cont => {}
+            Step::Run(n, entry) => return Some((n, entry)),
+            Step::Leave => return None,
+        }
+        let now = uptime::now32() / 10;
+        if heard {
+            last = now;
+        } else if now.wrapping_sub(last) >= SESSION_IDLE_MS {
+            con::puts("um idle");
+            con::nl();
+            return None;
+        } else {
+            (api.delay_us)(200);
+        }
+    }
 }
 
 /// One upload and run with the whole of `hal::arena` (`surf::run` calls it once `uv21_surf` has
@@ -137,36 +179,29 @@ pub fn run_session(api: &UmApi, check_power: fn()) {
     if want == 0 {
         return;
     }
+    unsafe { LINE_N = 0 }; // (the upload takes the whole arena, SURF's partial line with it)
     block().fill(0);
-    unsafe {
-        WANT = want;
-        GOT = 0;
-    }
     con::puts("um ok b");
     con::nl();
-
-    let mut last = uptime::now32() / 10; // (100 us ticks -> ms)
-    loop {
-        check_power();
-        let mut heard = false;
-        if drain(api, false, &mut heard) {
-            return;
-        }
-        let now = uptime::now32() / 10;
-        if heard {
-            last = now;
-        } else if now.wrapping_sub(last) >= SESSION_IDLE_MS {
-            unsafe {
-                WANT = 0;
-                GOT = 0;
-            }
-            con::puts("um idle");
-            con::nl();
-            return;
-        } else {
-            (api.delay_us)(200);
-        }
-    }
+    let Some((want, entry)) = upload_loop(api, check_power, want) else {
+        return;
+    };
+    let ram_at = (want + 7) & !7;
+    let base = block().as_mut_ptr();
+    con::puts("um run");
+    con::nl();
+    cortex_m::asm::dsb();
+    cortex_m::asm::isb();
+    // SAFETY: the image is whole, CRC-checked and says its entry is inside it; a module is
+    // code from the cable, which can already reflash the radio.
+    let f: Entry = unsafe { core::mem::transmute((base as usize + entry) | 1) };
+    let r = f(api, unsafe { base.add(ram_at) }, (ROOM - ram_at) as u32);
+    con::puts("um"); // (its own line: hosts read `um end`'s number to the line's end)
+    con::kv_hex("stk", stackprobe::spare(), 4);
+    con::nl();
+    con::puts("um end ");
+    con::hex(r as u32, 8);
+    con::nl();
 }
 
 fn hexval(c: u8) -> Option<u32> {
@@ -204,14 +239,14 @@ fn bad(what: &str, v: u32) {
     con::nl();
 }
 
-#[inline(never)] // (its 80 B decode buffer stays out of `handle`'s frame, under a running module)
-fn handle_write(a: Option<&[u8]>, b: Option<&[u8]>, c: Option<&[u8]>) {
+#[inline(never)] // (its 80 B decode buffer stays out of `handle`'s frame)
+fn handle_write(a: Option<&[u8]>, b: Option<&[u8]>, c: Option<&[u8]>, up: &mut (usize, usize)) {
     let (off, data, crc) = match (a.and_then(num), b, c.and_then(num)) {
         (Some(o), Some(d), Some(k)) => (o as usize, d, k as u16),
         _ => return bad("line", 0),
     };
     let n = data.len() / 2;
-    let (want, got) = unsafe { (WANT, GOT) };
+    let (want, got) = *up;
     if data.len() % 2 != 0 || n == 0 || off != got || off + n > want {
         return bad("off", got as u32);
     }
@@ -226,17 +261,17 @@ fn handle_write(a: Option<&[u8]>, b: Option<&[u8]>, c: Option<&[u8]>) {
         return bad("crc", off as u32);
     }
     block()[off..off + n].copy_from_slice(&buf[..n]);
-    unsafe { GOT = off + n };
+    up.1 = off + n;
     con::puts("um ok ");
     con::hex(off as u32, 4);
     con::nl();
 }
 
-/// Acts on one line. True: in SURF, leave it (`um b`); in `run_session`, the module has run.
-fn handle(api: &UmApi, line: &[u8], in_surf: bool) -> bool {
+/// Acts on one line. `up`: the upload's (length asked for, bytes written).
+fn handle(line: &[u8], up: &mut (usize, usize), in_surf: bool) -> Step {
     let mut parts = line.split(|&c| c == b' ').filter(|p| !p.is_empty());
     if parts.next() != Some(b"um") {
-        return false;
+        return Step::Cont;
     }
     let cmd = parts.next().unwrap_or(b"");
     let a = parts.next();
@@ -254,67 +289,47 @@ fn handle(api: &UmApi, line: &[u8], in_surf: bool) -> bool {
             Some(n) if (HDR as u32..=ROOM as u32).contains(&n) => {
                 if in_surf {
                     unsafe { PENDING_WANT = n as usize };
-                    return true;
+                    return Step::Leave;
                 }
                 block().fill(0);
-                unsafe {
-                    WANT = n as usize;
-                    GOT = 0;
-                }
+                *up = (n as usize, 0);
                 con::puts("um ok b");
                 con::nl();
             }
             _ => bad("len", 0),
         },
-        b"w" => handle_write(a, b, c),
+        b"w" => handle_write(a, b, c, up),
         // [S12] the built-in sotto 1200 receiver: `um s HZ [S]`, both hex; only from SURF
         b"s" => match (a.and_then(num), b.map_or(Some(30), num)) {
             (Some(hz), Some(sec)) if in_surf && (136_000_000..=520_000_000).contains(&hz) && sec <= 600 => {
                 request_sotto(hz, sec);
                 con::puts("um ok s");
                 con::nl();
-                return true;
+                return Step::Leave;
             }
             _ => bad("sotto", 0),
         },
         b"r" => {
-            let (want, got) = unsafe { (WANT, GOT) };
-            let img = &block()[..want];
+            let (want, got) = *up;
             if want == 0 || got != want {
                 bad("short", got as u32);
-                return false;
+                return Step::Cont;
             }
+            let img = &block()[..want];
             if a.and_then(num) != Some(crc32(img)) {
                 bad("crc32", want as u32);
-                return false;
+                return Step::Cont;
             }
             let abi = u16::from_le_bytes([img[4], img[5]]);
             let entry = u16::from_le_bytes([img[6], img[7]]) as usize;
             let len = u16::from_le_bytes([img[8], img[9]]) as usize;
             if img[..4] != MAGIC || abi != ABI || len != want || !(HDR..want).contains(&entry) {
                 bad("header", abi as u32);
-                return false;
+                return Step::Cont;
             }
-            let ram_at = (want + 7) & !7;
-            let base = block().as_mut_ptr();
-            con::puts("um run");
-            con::nl();
-            cortex_m::asm::dsb();
-            cortex_m::asm::isb();
-            // SAFETY: the image is whole, CRC-checked and says its entry is inside it; a module is
-            // code from the cable, which can already reflash the radio.
-            let f: Entry = unsafe { core::mem::transmute((base as usize + entry) | 1) };
-            let r = f(api, unsafe { base.add(ram_at) }, (ROOM - ram_at) as u32);
-            unsafe { WANT = 0 }; // (run once: upload again to run again)
-            con::puts("um"); // (its own line: hosts read `um end`'s number to the line's end)
-            con::kv_hex("stk", stackprobe::spare(), 4);
-            con::nl();
-            con::puts("um end ");
-            con::hex(r as u32, 8);
-            con::nl();
-            return true;
+            return Step::Run(want, entry);
         }
         _ => bad("cmd", 0),
     }
-    false
+    Step::Cont
 }

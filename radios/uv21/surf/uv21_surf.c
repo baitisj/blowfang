@@ -110,9 +110,8 @@
   int wfl;                      /* the wake frequency's floor (999 none yet) */           \
   uint8_t whist;                /* the last looks, 1 a hit, newest in bit 0 */            \
   uint8_t wseen;                /* a wake was heard: WAKE HEARD on the bottom line */     \
-  uint8_t sl[NV];               /* the screen: each bin's bar length as drawn (255 never) */ \
-  uint8_t scx[NV];              /* its caret's x - BX as drawn (0 none) */                \
-  uint8_t scol[NV];             /* its bar's colour as drawn */                           \
+  uint16_t srow[NV];            /* the screen: each bin as drawn, bar length | caret x - BX  \
+                                   (0 none) << 6 | colour << 12 (7 / 14 with no history) */ \
   uint32_t scen;                /* the axis drawn for this middle and span */             \
   uint8_t ssi, sdirty;                                                                    \
   uint8_t saud, dpend;          /* the squelch as last seen; a level to show once settled */ \
@@ -849,28 +848,32 @@ static void draw(sf_t *s) {
   for (i = 0; i < NV; i++) {
     int y = BINY(i), len = bin_hz(s, i) ? bar_len(s, i) : 0, cx = 0;
 #if UV21_HIST
-    uint8_t col = (uint8_t)(heat_q(s, i) + 1);   /* (the heat colour + 1; HUNK + 1: none) */
-    if (col == HUNK + 1) len = 0;                 /* (not read on this scale yet: no bar) */
+    int col = heat_q(s, i);                       /* (the heat colour, 0-14; HUNK: none) */
+    if (col == HUNK) len = 0;                     /* (not read on this scale yet: no bar) */
 #else
-    uint8_t col = !bin_hz(s, i) ? 0 : i == C ? (s->audio ? 3 : 2) : 1;
+    int col = !bin_hz(s, i) ? 0 : i == C ? (s->audio ? 3 : 2) : 1;
 #endif
     if (top[i]) {
       cx = 1 + (int)((uint32_t)top[i] * (BW - CW - 2) / HMAX);
       if (cx < len + 2) cx = len + 2;         /* (it rides on its bar, never inside it) */
       if (cx > BW - CW) cx = BW - CW;
     }
-    if (!s->sdirty && s->sl[i] == len && s->scx[i] == cx && s->scol[i] == col) continue;
     {
-#if UV21_HIST
-      int ol = s->sl[i], ocx = s->scx[i], c = HEAT[(col - 1) & 15];
-#else
-      int ol = s->sl[i], ocx = s->scx[i], c = col == 3 ? LIVE : col == 2 ? MID : BAR;
+#if UV21_HIST   /* (len 0-48, cx 0-45: 6 bits each, the colour 4) */
+      uint16_t row = (uint16_t)((unsigned)len | (unsigned)cx << 6 | (unsigned)col << 12);
+      int ol = s->srow[i] & 63, ocx = s->srow[i] >> 6 & 63, ocol = s->srow[i] >> 12;
+      int c = HEAT[col & 15];
+#else           /* (len 0-100, cx 0-97: 7 bits each, the colour 2) */
+      uint16_t row = (uint16_t)((unsigned)len | (unsigned)cx << 7 | (unsigned)col << 14);
+      int ol = s->srow[i] & 127, ocx = s->srow[i] >> 7 & 127, ocol = s->srow[i] >> 14;
+      int c = col == 3 ? LIVE : col == 2 ? MID : BAR;
 #endif
+      if (!s->sdirty && s->srow[i] == row) continue;
       if (s->sdirty) {                      /* all of it */
         if (len) api->fill(BX, y, len, 2, (uint16_t)c);
         api->fill(BX + len, y, BEND - BX - len, 2, BG);
       } else {
-        if (col != s->scol[i]) api->fill(BX, y, len, 2, (uint16_t)c);   /* (0 wide: nothing) */
+        if (col != ocol) api->fill(BX, y, len, 2, (uint16_t)c);   /* (0 wide: nothing) */
         else if (len > ol) api->fill(BX + ol, y, len - ol, 2, (uint16_t)c);
         if (len < ol) api->fill(BX + len, y, ol - len, 2, BG);
         if (ocx && ocx != cx) {             /* the old caret, where the bar doesn't cover it */
@@ -879,10 +882,8 @@ static void draw(sf_t *s) {
         }
       }
       if (cx) api->fill(BX + cx, y, CW, 2, FG);   /* (a caret never sits on its bar: always drawn) */
+      s->srow[i] = row;
     }
-    s->sl[i] = (uint8_t)len;
-    s->scx[i] = (uint8_t)cx;
-    s->scol[i] = col;
   }
 #if UV21_HIST
   hist_draw(s);

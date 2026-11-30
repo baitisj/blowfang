@@ -69,7 +69,7 @@ def test_burst_matches_air(name, baud):
     prof = pager.profile(name, "1200")
     pk = prof.pack(frames, k6.msg_id_for(frames))
     later = (12 if baud >= 1800 else 24) if name == "XL" else 16
-    want = pager.Air(preamble_bytes=16, later_preamble_bytes=later).burst(pk, baud)
+    want = pager.Air(preamble_bytes=pager.first_preamble(baud), later_preamble_bytes=later).burst(pk, baud)
     got = run("bits", frames, "--profile", name, "--magic", pager.MAGIC_1200, "--baud", baud)
     assert got == want
 

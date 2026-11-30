@@ -608,6 +608,15 @@ class Assembler:
         return b"".join(fr), good
 
 
+def first_preamble(baud):
+    """0x55 bytes before a burst's first packet, as modem.k6 tx and c/common/pager_tx.c send it:
+    16, and 48 at 2400 baud and up. At D/2400 the UV-21 Pro's BK4829 never synced on packet 0
+    after a 16-byte first preamble (0 of 22 sends from the Pluto, 2026-11-30) and synced on it in
+    6 of 6 with 48; its own preamble setting couldn't fix that without losing later packets
+    (docs/uv21-sotto1200.md). 107 ms more air per burst at 2400."""
+    return 48 if baud >= 2400 else 16
+
+
 @dataclass
 class Air:
     """What goes on air around each payload (spec sections 3 and 7).
