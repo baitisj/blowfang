@@ -108,3 +108,14 @@ def test_the_compressor_holds_peaks_and_lifts_the_rest(tmp_path):
         y = run(np.clip(rng.normal(0, loudest / 4, 16000), -loudest, loudest))
         assert np.abs(y).max() <= 29000 and np.sqrt((y ** 2.0).mean()) > 4000
     assert np.abs(run(np.array([32767, -32768] * 4000))).max() <= 29000
+
+
+@pytest.mark.parametrize("guard,want", [(None, "good"), ("0", "bad")])
+def test_a_spurious_almost_full_interrupt_does_not_empty_the_fifo(tmp_path, guard, want):
+    """on the radio (jobs s12pkt18a-h): 552 of 552 packets with the guard, 26 of 368 bad without"""
+    exe = tmp_path / "guard"
+    subprocess.run([os.environ.get("CC", "cc"), "-O1", "-std=c99", "-Wall", "-Werror", "-DSR_BAUD=2400",
+                    *(["-DSR_GUARD_MS=" + guard] if guard else []),
+                    "-I" + os.path.join(ROOT, "radios", "uv21", "mod"),
+                    os.path.join(ROOT, "radios", "uv21", "sotto", "srx_guard_host.c"), "-o", str(exe)], check=True)
+    assert subprocess.run([str(exe)], capture_output=True, text=True, check=True, timeout=10).stdout.strip() == want
