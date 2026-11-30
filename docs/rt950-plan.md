@@ -20,14 +20,18 @@ EXPLORE taught us on the K6 ([k6-surf.md](k6-surf.md), [k6-explore-app.md](k6-ex
   Hertzz58/Radtel-RT950-Pro-Firmware that receives on the radio; chosen 2026-11-16, see
   Decisions). Flashing and backup: its own cable and Bluetooth tools, or nicsure's RT-950 Pro
   web flasher.
-- Front end (from jaymart1983's measurements): the band relay and LNA (PE12 VHF, PE13 UHF, PB0)
-  are set on every tune and look shared by both chips, so the second chip probably only hears
-  on the first chip's side of 300 MHz.
+- Front end (answered 2026-11-30): each chip owns its bands with its own receive path select.
+  Chip 0 (PE8) is the VHF chip, 64-300 MHz, on PB0; chip 1 (PE15) the UHF chip, 300 MHz up, on
+  PE12, and HF below 64 MHz on PE13 through the band relay PC4 (FerriteFW's board description,
+  as facts only, and stock's relay switch at 0x0801A268). jaymart1983's rx_path.c names them
+  otherwise (PE12 "VHF", PE13 "UHF", PB0 "LNA"). On the radio a chip 1 sweeping the airband read
+  a flat -144 dBm while chip 0 heard, so the two-chip SURF below can't work inside one band:
+  SURF now runs the UV-21's one-receiver way on the band's own chip (radios/rt950/src/surf2.c).
 
 Compared with the K6 (Cortex-M0, 120 KB flash wall, 16 KB RAM) this is a big machine: room for
 float DSP, sotto encode as well as decode, and SURF with history.
 
-## Dual-chip SURF (Jeff, 2026-11-16)
+## Dual-chip SURF (Jeff, 2026-11-16; superseded 2026-11-30: one chip a band, see Front end)
 
 On the K6, SURF and EXPLORE share one receiver between finding signals and listening to them.
 That is the root of most of their compromises: listen-first sweeping (sweep only while the

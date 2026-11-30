@@ -12,8 +12,12 @@ in unicorn, with what the image touches modelled around it.
   which every caller reaches). Each chip keeps the registers written to it; REG_00 reads 0x4829;
   REG_67 (RSSI) is the level at the chip's own tuned frequency (REG_38/39 in 10 Hz units) as
   dBm + 160, x 2 (radios/rt950/port/jm_glue.c: RT_RSSI_OFS).
-- Both chips hear the same antenna: level_dbm(chip, hz) answers from one band of Stations
-  (sim/uv21/board.py) here, and from SoapyFang's chip model in sim/rt950/soapy.py.
+- One antenna, but each chip hears only its own bands, through its own receive path select
+  (FerriteFW's board facts; on the radio, 2026-11-30, chip 1 read a flat -144 dBm on the
+  airband): chip 0 below 300 MHz with PB0 high, chip 1 from 300 MHz with PE12 high. Off its
+  bands or with its select low, a chip reads DEAF_DB under the floor (hears()). level_dbm(chip,
+  hz) answers from one band of Stations (sim/uv21/board.py) here, and from SoapyFang's chip model
+  in sim/rt950/soapy.py.
 - The LCD: the ST7789V on its 8080 bus (PD8-PD15 data, WR PD0, CS PD1, D/C PD3), 240 x 320,
   decoded from the pins or, with fast_lcd (the default), at lcd_write_command / lcd_write_data
   and whole lcd_fill_rect / lcd_draw_string(_2x) calls (drawn with the image's own font), and
@@ -47,6 +51,8 @@ CPU_HZ = 120_000_000
 APP = 0x08003000                        # the app area, after the 12 KB bootloader
 GPIO = 0x40010800                       # GPIOA; B-E follow at 0x400 apart
 A, B, C, D, E = range(5)
+SPLIT_HZ = 300_000_000                              # chip 0 below, chip 1 from here up
+DEAF_DB = 17.0                                      # a chip off its bands: -144 dBm, as on the radio
 RF_SCK, RF_SDA, RF_CS = (E, 10), (E, 11), {0: (E, 8), 1: (E, 15)}
 LCD_WR, LCD_CS, LCD_DC = (D, 0), (D, 1), (D, 3)
 FLASH_CS = (B, 12)
@@ -169,6 +175,7 @@ class RT950Board:
         mu.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, self.mmio, begin=0x40000000, end=0x4002FFFF)
         mu.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, self.core, begin=0xE0000000, end=0xE00FFFFF)
         self.font = self._find_font(image)
+        self.texts = {}                                 # the last string drawn at each (x, y)
         self.fast_bus = fast_bus and self._hook({
             "bk4829_read_reg.part.0": self._fast_rf_read,
             "bk4829_write_reg.part.0": self._fast_rf_write,
@@ -206,8 +213,17 @@ class RT950Board:
         return self.cycles / CPU_HZ
 
     def tuned_hz(self):
-        """the listener's (chip 0's) frequency"""
-        return self.chips[0].hz
+        """SURF's listening frequency, as its screen shows it (the big digits at 4, 16): the
+        receiving chip sweeps too, so its tuning isn't it; chip 0's before SURF has drawn"""
+        t = self.texts.get((4, 16), "")
+        try:
+            return int(round(float(t) * 1e6))
+        except ValueError:
+            return self.chips[0].hz
+
+    def sweep_hz(self):
+        """where the chip that owns the listening frequency is tuned now"""
+        return self.chips[1 if self.tuned_hz() >= SPLIT_HZ else 0].hz
 
     def advance(self, cycles):
         self.cycles += int(cycles)
@@ -285,8 +301,16 @@ class RT950Board:
             self.ext[RF_SDA] = self.rf_bits.pop(0) if self.rf_bits else 1
 
     # ---- the two chips ----
+    def hears(self, chip, hz):
+        """a chip hears hz only in its own bands and with its receive path select high"""
+        own = (hz >= SPLIT_HZ) == (chip == 1)
+        sel = (self.odr[E] >> 12) & 1 if chip else self.odr[B] & 1
+        return own and sel
+
     def level_dbm(self, chip, hz):
-        """the antenna's level at hz for one chip (both hear the same band)"""
+        """the antenna's level at hz for one chip"""
+        if not self.hears(chip, hz):
+            return self.floor - DEAF_DB + self.rng.gauss(0, self.noise_db)
         t = self.seconds
         p = 10 ** (self.floor / 10)
         for s in self.band:
@@ -395,6 +419,7 @@ class RT950Board:
         x, y = uc.reg_read(UC_ARM_REG_R0) & 0xFFFF, uc.reg_read(UC_ARM_REG_R1) & 0xFFFF
         p, fg, bg = uc.reg_read(UC_ARM_REG_R2), uc.reg_read(UC_ARM_REG_R3) & 0xFFFF, self._stack_arg(uc) & 0xFFFF
         s = bytes(uc.mem_read(p, 128)).split(b"\0")[0]
+        self.texts[(x, y)] = s.decode("latin-1")
         if self.font is None:
             raise RuntimeError("no LCD font in the image")
         for ch in s:

@@ -11,9 +11,14 @@
      an interrupt-off section so nothing else on the bus (the firmware's own tasks don't run
      while SURF loops, but its timer interrupts do) can split a frame.
    - bk4829_set_frequency: REG_38 / REG_39 in 10 Hz units, REG_30 0x0200, ~52 us, REG_30 0xBFF1.
-   - rx_path_receive: tunes chip 0 and sets the band relay and LNA (PE12 VHF, PE13 UHF, PB0).
-     Chip 1's tunes leave the relays alone: it hears through chip 0's front end (unverified:
-     docs/rt950-plan.md, open question 3).
+   - The receive paths, which this file sets itself (rx_select), not the firmware's rx_path.c:
+     each chip owns its bands with its own path select, chip 0 (PE8) VHF 64-300 MHz on PB0, chip 1
+     (PE15) UHF from 300 MHz on PE12, and chip 1's HF below 64 MHz on PE13 with the band relay
+     PC4 (FerriteFW's board description, as facts, and stock's relay switch at 0x0801A268). The
+     firmware's rx_path.c names them otherwise and turns PE12 on for VHF and PE13 for UHF, so a
+     chip 1 tuned to the airband read a flat -144 dBm on the radio (2026-11-30). A tune turns its
+     chip's path on, rf_off turns it off; PE13 (HF) and every transmit select stay off, and the
+     relay is left alone.
    - REG_67: RSSI in the low 9 bits. The firmware measured its floor at 76-82 and a strong
      signal at 196-226 (src/app/rxgate.c); as BK4819 family dBm that is reg / 2 - RT_RSSI_OFS
      with the offset still to calibrate against the IC-7100 (README, "What needs the radio").
@@ -37,7 +42,6 @@
 #include "drivers/lcd.h"
 #include "app/audio.h"
 #include "app/keypad.h"
-#include "app/rx_path.h"
 #include "kernel/scheduler.h"
 #include "rt_api.h"
 #include "surf2.h"
@@ -103,16 +107,39 @@ static void rf_write(int chip, int reg, uint16_t v) {
   __enable_irq();
 }
 
+/* a chip's receive path select (see the top): PB0 chip 0's, PE12 chip 1's; push-pull outputs,
+   since a pin still in its reset state (an input) only gets a weak pull-up from a set */
+static void rx_select(int chip, int on) {
+  static uint8_t up;
+  if (!up) {
+    gpio_config_pin(GPIOB, GPIO_PIN_0, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+    gpio_config_pin(GPIOE, GPIO_PIN_12, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+    gpio_config_pin(GPIOE, GPIO_PIN_13, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+    gpio_clear_pin(GPIOE, GPIO_PIN_13);   /* (HF: not SURF's) */
+    up = 1;
+  }
+  if (chip) {
+    if (on) gpio_set_pin(GPIOE, GPIO_PIN_12);
+    else gpio_clear_pin(GPIOE, GPIO_PIN_12);
+  } else {
+    if (on) gpio_set_pin(GPIOB, GPIO_PIN_0);
+    else gpio_clear_pin(GPIOB, GPIO_PIN_0);
+  }
+}
+
 static void rf_tune(int chip, uint32_t hz) {
   __disable_irq();
-  if (chip == RT_CHIP_LISTEN) rx_path_receive(hz);
-  else bk4829_set_frequency((uint8_t)chip, hz);
+  bk4829_set_frequency((uint8_t)chip, hz);
+  rx_select(chip, 1);
   __enable_irq();
 }
 
 static int rf_dbm(int chip) { return (int)((rf_read(chip, 0x67) & 0x1FFu) >> 1) - RT_RSSI_OFS; }
 
-static void rf_off(int chip) { rf_write(chip, 0x30, 0x0000); }
+static void rf_off(int chip) {
+  rf_write(chip, 0x30, 0x0000);
+  rx_select(chip, 0);
+}
 
 static void speaker(int on) {
   if (on) audio_speaker_unmute();
@@ -155,22 +182,150 @@ static int has_long(uint8_t k) { return k == KEY_HASH || k == KEY_D_BAND || k ==
 
 static int arrow(uint8_t k) { return k >= KEY_C4R0 && k <= KEY_C4R3; }
 
+/* the bench's pokes, to check the receive paths and gains without a flash per guess. Each
+   answers with one line:
+   - "p?": GPIOA/B/C/E's CRL CRH ODR IDR, "gpio A 44444444 44444444 0000 0000".
+   - "p<port><pin><0|1>" ("pE121"): one of the receive path selects high or low, made an output
+     (push-pull, 2 MHz) when it isn't one: RX_PINS only. The transmit selects and the band relay
+     are not on the list, and this image can't transmit (port/rx-only.patch).
+   - "r<chip><RR>" ("r167"): a register of chip 0 or 1, any.
+   - "w<chip><RR><VVVV>" ("w11303BE"): a write, to the receive gain / AGC / LDO registers
+     only (W_REGS), not REG_30 (receive / transmit) or the synthesizer */
+static const struct { char port; uint8_t pin; } RX_PINS[] = {
+    {'B', 0},                   /* chip 0's VHF receive path */
+    {'E', 12},                  /* chip 1's UHF receive path */
+    {'E', 13},                  /* chip 1's HF receive path */
+};
+static const uint8_t W_REGS[] = {0x10, 0x11, 0x12, 0x13, 0x14, 0x37, 0x3F, 0x43, 0x48, 0x49, 0x7E};
+
+static GPIO_TypeDef *gpio_of(char c) {
+  return c == 'A' ? GPIOA : c == 'B' ? GPIOB : c == 'C' ? GPIOC : c == 'E' ? GPIOE : 0;
+}
+
+static int hexn(const char *b, int n) {
+  int v = 0, i, d;
+  for (i = 0; i < n; i++) {
+    char c = b[i];
+    d = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10
+      : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+    if (d < 0) return -1;
+    v = v * 16 + d;
+  }
+  return v;
+}
+
+static char *put_hex(char *p, uint32_t v, int n) {
+  while (n--) *p++ = "0123456789ABCDEF"[(v >> (4 * n)) & 15];
+  return p;
+}
+
+static char *put_s(char *p, const char *t) {
+  while (*t) *p++ = *t++;
+  return p;
+}
+
+static void poke(const char *b, int n) {
+  char o[64], *p = o;
+  int i, pin = -1, c, r, v;
+  GPIO_TypeDef *g;
+  if (b[0] == 'p' && n == 2 && b[1] == '?') {
+    static const char PORTS[] = "ABCE";
+    for (i = 0; i < 4; i++) {
+      g = gpio_of(PORTS[i]);
+      p = put_s(o, "gpio ");
+      *p++ = PORTS[i];
+      *p++ = ' ';
+      p = put_hex(p, g->CRL, 8);
+      *p++ = ' ';
+      p = put_hex(p, g->CRH, 8);
+      *p++ = ' ';
+      p = put_hex(p, g->ODR & 0xFFFFu, 4);
+      *p++ = ' ';
+      p = put_hex(p, g->IDR & 0xFFFFu, 4);
+      *p = 0;
+      say(o);
+    }
+    return;
+  }
+  if (b[0] == 'p' && (n == 4 || n == 5) && (b[n - 1] == '0' || b[n - 1] == '1')) {
+    pin = b[2] - '0';
+    if (n == 5) pin = pin * 10 + (b[3] - '0');
+    for (i = 0; i < (int)(sizeof RX_PINS / sizeof RX_PINS[0]); i++)
+      if (RX_PINS[i].port == b[1] && RX_PINS[i].pin == pin) break;
+    if (i == (int)(sizeof RX_PINS / sizeof RX_PINS[0]) || !(g = gpio_of(b[1]))) {
+      say("pin refused");
+      return;
+    }
+    {
+      volatile uint32_t *cr = pin < 8 ? &g->CRL : &g->CRH;
+      int sh = (pin & 7) * 4, was = (int)((g->ODR >> pin) & 1u);
+      if (((*cr >> sh) & 3u) == 0) gpio_config_pin(g, (uint16_t)(1u << pin), GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+      if (b[n - 1] == '1') gpio_set_pin(g, (uint16_t)(1u << pin));
+      else gpio_clear_pin(g, (uint16_t)(1u << pin));
+      p = put_s(o, "pin ");
+      *p++ = b[1];
+      if (pin >= 10) *p++ = (char)('0' + pin / 10);
+      *p++ = (char)('0' + pin % 10);
+      *p++ = '=';
+      *p++ = (char)('0' + ((g->ODR >> pin) & 1u));
+      p = put_s(p, " was ");
+      *p++ = (char)('0' + was);
+      p = put_s(p, " cfg ");
+      p = put_hex(p, (*cr >> sh) & 15u, 1);
+      *p = 0;
+      say(o);
+    }
+    return;
+  }
+  c = n > 1 ? b[1] - '0' : -1;
+  if (c != 0 && c != 1) {
+    say("poke refused");
+    return;
+  }
+  if (b[0] == 'r' && n == 4 && (r = hexn(b + 2, 2)) >= 0) {
+    p = put_s(o, "rd ");
+  } else if (b[0] == 'w' && n == 8 && (r = hexn(b + 2, 2)) >= 0 && (v = hexn(b + 4, 4)) >= 0) {
+    for (i = 0; i < (int)sizeof W_REGS; i++)
+      if (W_REGS[i] == r) break;
+    if (i == (int)sizeof W_REGS) {
+      say("reg refused");
+      return;
+    }
+    rf_write(c, r, (uint16_t)v);
+    p = put_s(o, "wr ");
+  } else {
+    say("poke refused");
+    return;
+  }
+  *p++ = (char)('0' + c);
+  *p++ = ' ';
+  p = put_hex(p, (uint32_t)r, 2);
+  *p++ = '=';
+  p = put_hex(p, rf_read(c, r), 4);
+  *p = 0;
+  say(o);
+}
+
 /* keys from the programming cable, for the bench: a line "k<c>" is SURF's key c (its codes: the
-   MAP below, plus 'R' and 'S' for its register and band-scope dumps), "l<c>" the same held. The
-   base firmware's UART4 interrupt puts every byte in its CPS ring (after its update listener has
-   seen it), and the CPS task that drains it doesn't run while SURF loops */
+   MAP below, plus 'R' and 'S' for its register and band-scope dumps), "l<c>" the same held; a
+   line starting p, r or w is a poke (above). The base firmware's UART4 interrupt puts every byte
+   in its CPS ring (after its update listener has seen it), and the CPS task that drains it
+   doesn't run while SURF loops */
 static int cable_key(void) {
-  static char b[4];
+  static char b[10];
   static uint8_t n;
   int16_t c;
   while ((c = uart_cps_rx_read()) >= 0) {
     if (c == '\r' || c == '\n') {
       int k = (n == 2 && (b[0] == 'k' || b[0] == 'l') && b[1] > ' ' && b[1] < 0x7F)
                   ? (b[1] | (b[0] == 'l' ? RT_LONG : 0)) : 0;
+      if (n >= 2 && n <= sizeof b && (b[0] == 'p' || b[0] == 'r' || b[0] == 'w')) poke(b, n);
       n = 0;
       if (k) return k;
     } else if (n < sizeof b) {
       b[n++] = (char)c;
+    } else {
+      n = sizeof b + 1;                 /* too long: dropped whole */
     }
   }
   return 0;

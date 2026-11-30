@@ -41,13 +41,6 @@ build:
 build/rt950_sim: sim/rt950_sim.c $(APP) $(DEPS) | build
 	$(CC) $(HOSTFLAGS) -o $@ sim/rt950_sim.c $(APP) -lm
 
-# the dual-chip SURF with no guard band (1 Hz), for the test that shows the guard is what keeps the
-# sweeping chip out of the listener
-build/rt950_sim_noguard: sim/rt950_sim.c $(APP) $(DEPS) | build
-	$(CC) $(HOSTFLAGS) -DGUARD_HZ=1 -o $@ sim/rt950_sim.c $(APP) -lm
-
-all: build/rt950_sim_noguard
-
 target: build/surf2.o build/digi_tx.o
 	llvm-size build/digi_tx.o build/surf2.o 2>/dev/null || size build/digi_tx.o build/surf2.o
 

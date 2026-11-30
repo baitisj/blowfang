@@ -37,16 +37,16 @@ Neither transmits yet. jaymart1983's keeps TX for a later rung, after receive is
 
 - `src/rt_api.h`: what the apps need from the radio: register access, tune, RSSI in dBm, front end
   off, speaker, keys, a frame to draw.
-- `src/surf2.c`: two-chip SURF, with the UV-21's screen and keys (Jeff, 2026-11-29: "most like
-  the UV-21 port"): frequency runs down the tall 240 x 320 screen with the highest at the top,
-  heat-coloured bars, carets, the history strip and the TUNE screen, as
-  [radios/uv21/surf/uv21_surf.c](../uv21/surf/uv21_surf.c) draws them on its 128 x 160 one, and
-  the UV-21's fast passes (only at the wide spans, where a full sweep takes a second or more) and
-  CW wake on 440.850. Chip 1 sweeps all the time and takes the wake's looks; chip 0 listens with
-  audio, so the scan never stops while a station plays; the sweep skips a guard band round chip 0
-  and chip 0's level fills the bins there. SURF draws through the api's level 3 calls (fill,
-  text, a pixel block) the way the UV-21's does. The scale, caret logic, TUNE and CUSTOM are
-  the K6's and the UV-21's, shared through [c/common/surf_core.inc](../../c/common/surf_core.inc).
+- `src/surf2.c`: SURF with the UV-21's screen, keys and one-receiver state machine (Jeff,
+  2026-11-29: "most like the UV-21 port"): frequency runs down the tall 240 x 320 screen with the
+  highest at the top, heat-coloured bars, carets, the history strip and the TUNE screen, as
+  [radios/uv21/surf/uv21_surf.c](../uv21/surf/uv21_surf.c) draws them on its 128 x 160 one, the
+  UV-21's fast passes, its * modes (SQL-W, SQL+W, MON-W, MON+W) and the CW wake on 440.850. Each
+  BK4829 owns its bands (chip 0 below 300 MHz on PB0, chip 1 above on PE12), so in each band its
+  own chip sweeps and listens; the CW wake's looks across 300 MHz go to the other chip, free.
+  SURF draws through the api's level 3 calls (fill, text, a pixel block) the way the UV-21's
+  does. The scale, caret logic, TUNE and CUSTOM are the K6's and the UV-21's, shared through
+  [c/common/surf_core.inc](../../c/common/surf_core.inc).
   The design and the key map are at the top of the file. About 14 KB of code at -Os.
 - `src/digi_tx.c`: the first transmit milestone, FT8 and WSPR by stepping chip 0's PLL (no
   envelope, no audio path), with c/common/tone_fsk.c dithering each 10 Hz write so every symbol's
@@ -102,15 +102,14 @@ Each is a constant or an assumption in the code, listed with where it lives:
 1. **Backup first**: the settings, the 4 MB SPI flash and the bootloader, and Radtel's .BTF for
    the stock version, before anything is written ([docs/rt950-backup.md](../../docs/rt950-backup.md)).
    Jeff has an RT-950 Pro too now (2026-11-16), so these can run on his bench as well.
-2. **Both chips hearing at once.** The band relay and LNA (PE12 VHF, PE13 UHF, PB0) seem to be
-   shared, so chip 1 is assumed to hear through chip 0's front end, on chip 0's side of 300 MHz.
-   Check: chip 1's RSSI tracks a carrier while chip 0 is tuned elsewhere on the same band
-   (`jm_glue.c`, `rf_tune`).
-3. **Desense and the guard** (`GUARD_HZ` in `surf2.c`, ±25 kHz to start): a weak carrier on chip 0
-   while chip 1 sweeps across and near it. The smallest guard where chip 0's RSSI and audio don't
-   move is the one to use. If it can shrink below ±20 kHz, the lens comes back while listening.
+2. **Each chip's receive path** (answered 2026-11-30): chip 0 VHF on PB0, chip 1 UHF on PE12,
+   HF on PE13 with the band relay; the glue's `rx_select` sets them (`jm_glue.c`). Check on the
+   radio: a 70 cm carrier on chip 1 and a 2 m or NOAA one on chip 0, each in its bars.
+3. **Both chips at once across 300 MHz** (the wake's looks from VHF): chip 1's PE12 on beside
+   chip 0's PB0, which FerriteFW keeps as a bench test. Check: chip 0's floor doesn't move when
+   chip 1 looks at 440.850.
 4. **RSSI settle time** after a tune on the BK4829 (`SETTLE_US` 3 ms, `CHECK_US` 12 ms,
-   `QUICK_PCT` 59, all the K6's FD6818 figures): read REG_67 every 0.5 ms after a tune onto a
+   all the K6's FD6818 figures): read REG_67 every 0.5 ms after a tune onto a
    steady carrier.
 5. **REG_67 to dBm** (`RT_RSSI_OFS` 160 in `jm_glue.c`): against the IC-7100 or a signal generator.
    The base firmware measured its floor at 76-82 and a strong signal at 196-226 raw.

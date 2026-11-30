@@ -42,7 +42,7 @@ def band():
 @pytest.fixture(scope="module")
 def surfing(built):
     b = bd.RT950Board(*built, band=band())
-    b.run_for(5.0)
+    b.run_for(8.0)
     return b
 
 
@@ -82,14 +82,17 @@ def test_the_image_fits_and_starts_where_the_bootloader_jumps(built):
     assert bd.RT950Board(*built).fast_bus                 # the driver functions the fast path hooks
 
 
-def test_boots_into_surf_with_both_chips(surfing):
+def test_boots_into_surf_on_the_chip_that_owns_2m(surfing):
+    """2 m is chip 0's (VHF, PB0): it sweeps and listens; chip 1 only takes the CW wake's looks on
+    440.850, with its own path (PE12); neither ever reads off its bands, HF's PE13 stays low"""
     b = surfing
     assert b.fast_bus and b.fast_lcd
-    assert b.chips[0].hz == VFO_HZ                        # chip 0 listens on the VFO's frequency
-    swept = {v for c, a, v, rw in b.rf_log if c == 1 and a == 0x38 and rw == "w"}
-    assert len(swept) > 30                                # chip 1 moves
-    reads = {c for c, a, v, rw in b.rf_log if a == 0x67 and rw == "r"}
-    assert reads == {0, 1}                                # both chips' RSSI read
+    swept = {v for c, a, v, rw in b.rf_log if c == 0 and a == 0x38 and rw == "w"}
+    assert len(swept) > 30                                # chip 0 sweeps
+    c1 = {v for c, a, v, rw in b.rf_log if c == 1 and a == 0x38 and rw == "w"}
+    assert (440_850_000 // 10) & 0xFFFF in c1 and len(c1) <= 2   # chip 1: the wake's looks (and the boot's VFO)
+    assert b.tuned_hz() == VFO_HZ
+    assert b.odr[bd.B] & 1 and not (b.odr[bd.E] >> 13) & 1
     assert b.lcd["madctl"] is not None and any(bars(b))
 
 
@@ -102,10 +105,14 @@ def top(b):
 
 def test_a_station_is_the_tallest_bar_on_its_side(surfing, built):
     """+200 kHz: above the middle (a higher bin); mirrored to -200 kHz: below it, as far out (the
-    bins are a lens, not a linear scale: surf_core.inc's off[])"""
+    bins are a lens, not a linear scale: surf_core.inc's off[]). The lens's reads sit on the
+    channel raster, so they are not mirror images in Hz: at -200 kHz the nearest reads are 13 kHz
+    either side (146.3065, 146.333), where a 3 kHz carrier's skirt is only ~7 dB over the floor
+    and its bar sat right on the threshold (6 px in CI, 7 here; the same on main). A 25 kHz FM
+    channel (+-12.5 kHz) puts the mirrored station inside those reads, as a real one would be"""
     right = top(surfing)
-    b = bd.RT950Board(*built, band=[Station("simplex", VFO_HZ - 200_000, -60, "carrier", width_hz=3000)])
-    b.run_for(5.0)
+    b = bd.RT950Board(*built, band=[Station("simplex", VFO_HZ - 200_000, -60, "carrier", width_hz=12_500)])
+    b.run_for(8.0)
     left = top(b)
     assert right > 31 > left
     assert abs((right - 31) - (31 - left)) <= 1
@@ -114,14 +121,14 @@ def test_a_station_is_the_tallest_bar_on_its_side(surfing, built):
 def test_keys_tune_the_listener(built):
     b = bd.RT950Board(*built, band=band())
     b.run_for(3.0)
-    hz = b.chips[0].hz
+    hz = b.tuned_hz()
     b.tap("UP")
     b.run_for(0.6)
-    assert b.chips[0].hz > hz
-    up = b.chips[0].hz
+    assert b.tuned_hz() > hz
+    up = b.tuned_hz()
     b.tap("DOWN")
     b.run_for(0.6)
-    assert b.chips[0].hz < up
+    assert b.tuned_hz() < up
 
 
 def test_a_tap_is_one_step_and_a_hold_repeats(built):
@@ -132,10 +139,10 @@ def test_a_tap_is_one_step_and_a_hold_repeats(built):
     b.run_for(3.0)
     moves = []
     for hold in (0.15, 0.15, 0.45, 1.0):
-        hz = b.chips[0].hz
+        hz = b.tuned_hz()
         b.tap("UP", hold)
         b.run_for(hold + 0.4)
-        moves.append(b.chips[0].hz - hz)
+        moves.append(b.tuned_hz() - hz)
     step = moves[0]
     assert step > 0 and moves[1:3] == [step, step]         # under the 600 ms repeat: one step
     assert moves[3] >= 3 * step                             # held a second: repeats
@@ -185,13 +192,14 @@ def test_nothing_is_a_transmit_setting(built):
 
 
 def test_the_fast_bus_writes_what_the_bit_level_bus_writes(built):
-    """the first 400 register writes, chip by chip, from the driver's bit-banged bus decoded
+    """the first 250 register writes (later ones follow the clock: the bit-level bus is slower),
+    chip by chip, from the driver's bit-banged bus decoded
     edge by edge, and from the fast path at its register functions"""
     def writes(fast):
         b = bd.RT950Board(*built, band=band(), fast_bus=fast)
-        while sum(1 for e in b.rf_log if e[3] == "w") < 400:
+        while sum(1 for e in b.rf_log if e[3] == "w") < 250:
             b.step(1_000_000)
-        return [e[:3] for e in b.rf_log if e[3] == "w"][:400]
+        return [e[:3] for e in b.rf_log if e[3] == "w"][:250]
     slow, fast = writes(False), writes(True)
     assert slow == fast
 
@@ -202,10 +210,10 @@ def test_soapyfang_feeds_both_chips(built, surfing):
     src = SyntheticSource(band(), rate=1_200_000, center_hz=VFO_HZ)
     b = SoapyRT950Board(*built, source=src)
     try:
-        b.run_for(5.0)
+        b.run_for(8.0)
     finally:
         b.close()
-    assert b.window_misses == 0                             # the sweep stays in chip 0's window
+    assert b.window_misses == 0                             # the sweep stays in the window
     assert abs(top(b) - top(surfing)) <= 1                  # where the RSSI arithmetic puts it
 
 
@@ -276,8 +284,24 @@ def test_surf_talks_on_the_cable_and_takes_keys_from_it(built):
     b.run_for(3.0)
     out = b.uart.decode("ascii", "replace")
     assert "bat 7." in out and "diag 146.5200" in out and "reg 0 30=bff1" in out
-    hz = b.chips[0].hz
+    hz = b.tuned_hz()
     cable_in(b, "kU\nkS\n")
     b.run_for(0.5)
-    assert b.chips[0].hz > hz
+    assert b.tuned_hz() > hz
     assert "scope " in b.uart.decode("ascii", "replace")[len(out):]
+
+
+def test_the_cable_pokes_receive_pins_and_gain_registers_only(built):
+    """the bench's pokes (port/jm_glue.c): the GPIO dump, a receive pin high, a register read and
+    a gain write each answer with a line; a transmit relay pin, REG_30 and the synthesizer don't"""
+    b = bd.RT950Board(*built, band=band())
+    b.run_for(2.0)
+    n = len(b.uart)
+    cable_in(b, "p?\npE131\nr167\nw11303BE\npE141\nw13000BFF\nw1381234\n")
+    b.run_for(0.5)
+    out = b.uart[n:].decode("ascii", "replace")
+    assert out.count("gpio ") == 4 and "gpio B " in out
+    assert "pin E13=1 was 0" in out
+    assert "rd 1 67=" in out
+    assert "wr 1 13=03BE" in out
+    assert out.count("refused") == 3
