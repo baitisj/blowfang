@@ -1,12 +1,33 @@
 {
  "id": "wmuv-c",
- "status": "running",
- "since": "2026-11-30T23:47:04Z",
+ "who": "watermark",
+ "started": "2026-11-30T23:47:06Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "uv380.cmd",
+   "started": "2026-11-30T23:47:06Z",
+   "ended": "2026-11-30T23:47:06Z",
+   "rc": 1,
+   "why": "refused: the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc",
+ "head": "fe5981c13bdcb9010378a135bcfacdccec17d845",
+ "reason": "step 1 (uv380.cmd): refused: the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)",
+ "ended": "2026-11-30T23:47:06Z",
+ "battery": {
+  "uv380": {
+   "state": "UNKNOWN",
+   "why": "the UV-380's image prints no battery reading yet"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2abbe033424cedc8c50eaa0a35a4d1f7535f68a5",
   "path": "jobs/wmuv-c"
  },
  "runner_commit": "fe5981c13bdcb9010378a135bcfacdccec17d845",
- "updated": "2026-11-30T23:47:04Z"
+ "updated": "2026-11-30T23:47:06Z"
 }
