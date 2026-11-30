@@ -96,6 +96,19 @@ def test_boots_into_surf_on_the_chip_that_owns_2m(surfing):
     assert b.lcd["madctl"] is not None and any(bars(b))
 
 
+def test_the_other_chip_goes_back_to_standby_after_each_wake_look(surfing):
+    """one chip receives at a time, as the stock firmware's relay switch has it: left receiving on
+    440.850 after a wake look, chip 1 ran beside chip 0, and chip 0's settled level read -72 dBm on
+    2 m and the airband on the radio (2026-11-30); chip 1 alone on 70 cm read a -119 floor"""
+    b = surfing
+    st = [v for c, a, v, rw in b.rf_log if c == 1 and a == 0x30 and rw == "w"]
+    on, off = st.count(0xBFF1), st.count(0x0000)
+    assert on >= 3                                        # the wake's looks ran
+    assert off >= on - 1                                  # each one ended in standby (the last may be mid-look)
+    if st[-1] == 0x0000:
+        assert not (b.odr[bd.E] >> 12) & 1                # and chip 1's receive path off
+
+
 def top(b):
     h = bars(b)
     i = max(range(NV), key=lambda j: h[j])
