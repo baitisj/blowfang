@@ -166,6 +166,10 @@ static int key(void) {
      step, so scanning each time would repeat a short tap and make a tap a long press */
   if ((uint32_t)(ms() - polled) < TICK_KEYPAD_MS) return 0;
   polled = ms();
+  /* the power switch: the base firmware's own 50 Hz poll (its scheduler, which runs it, doesn't
+     run while SURF loops), so turning the knob off powers the radio down as it does outside SURF
+     (Jeff 2026-11-30: SURF ignored it). TICK_POWER_BTN_MS is the keypad's 20 ms too */
+  power_button_poll();
   if (!keypad_get_event(&e) || e.key >= KEY_COUNT) return 0;
   if (e.type == KEY_EVT_PRESS) {
     if (!has_long(e.key)) return MAP[e.key];

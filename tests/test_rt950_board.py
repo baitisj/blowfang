@@ -245,3 +245,15 @@ def test_the_workbench_page_serves_surf(built):
         srv.shutdown()
         srv.server_close()
         wb.stop()
+
+
+def test_the_power_switch_turns_it_off_in_surf(built):
+    """the off switch (PE0 high) is the base firmware's 50 Hz poll in its scheduler, which doesn't
+    run while SURF loops: the glue polls it, so SURF powers down by releasing the PB9 latch as the
+    base firmware does (Jeff 2026-11-30: the switch did nothing in SURF)"""
+    b = bd.RT950Board(*built, band=band())
+    b.run_for(3.0)
+    assert (b.odr[bd.B] >> 9) & 1, "the power latch should be held while SURF runs"
+    b.ext[(bd.E, 0)] = 1                    # the knob to OFF
+    b.run_for(0.5)
+    assert not (b.odr[bd.B] >> 9) & 1
