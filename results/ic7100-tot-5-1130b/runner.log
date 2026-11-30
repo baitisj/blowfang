@@ -1,0 +1,8 @@
+2026-11-30T21:23:29Z job ic7100-tot-5-1130b by tot, checkout /home/baitisj/blowfang-work/worktrees/inbox-8912411b4915 at 8912411b4915134107fd75971a7ae864983b04c3
+2026-11-30T21:23:29Z IC-7100 CI-V w \0xFE\0xFE\0x88\0xE0\0x1A\0x05\0x00\0x13\0xfd -> '\\0xFE\\0xFE\\0x88\\0xE0\\0x1A\\0x05\\0x00\\0x13\\0xFD 9'
+2026-11-30T21:23:29Z IC-7100 time-out timer before: only the IC-7100's echo of the command came back (rigctl w reads one frame)
+2026-11-30T21:23:29Z IC-7100 CI-V w \0xFE\0xFE\0x88\0xE0\0x1A\0x05\0x00\0x13\0x02\0xfd -> '\\0xFE\\0xFE\\0x88\\0xE0\\0x1A\\0x05\\0x00\\0x13\\0x02\\0xFD 10'
+2026-11-30T21:23:29Z IC-7100 CI-V w \0xFE\0xFE\0x88\0xE0\0x1A\0x05\0x00\0x13\0xfd -> '\\0xFE\\0xFE\\0x88\\0xE0\\0x1A\\0x05\\0x00\\0x13\\0xFD 9'
+2026-11-30T21:23:29Z IC-7100 time-out timer after: only the IC-7100's echo of the command came back (rigctl w reads one frame)
+2026-11-30T21:23:29Z step 1 (ic7100.tot) rc=1 (set sent, read back failed: only the IC-7100's echo of the command came back (rigctl w reads one frame))
+2026-11-30T21:23:29Z job ic7100-tot-5-1130b failed: step 1 (ic7100.tot): set sent, read back failed: only the IC-7100's echo of the command came back (rigctl w reads one frame)
