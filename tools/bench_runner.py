@@ -25,7 +25,7 @@ docs/bench-runner.md has the job format and the rules.
 
 A job is a JSON file: who (the thread, one word), a channel to claim, how long, a checkout, and
 steps. Every step is one of a fixed set (k6.install, k6.flash, k6.update, k6.upload, pluto,
-ic7100, ic7100.tune, ic7100.power0, ic7100.af, logger, logger.stop, wait, uv380.flash, uv380.cmd,
+ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, uv380.flash, uv380.cmd,
 uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash,
 kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, serial.list, serial.identify, rt950.info,
 rt950.read, rt950.compare, rt950.files, rt950.flash), turned into one
@@ -136,7 +136,7 @@ RT950_KEYS_MAX = 60
 RT950_LISTEN_MAX_S = 600          # rt950.listen: SURF's "bat" line comes every 10 s, "diag" every 2 s
 STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload": 900,
                 "pluto": 1800, "ic7100": 300, "ic7100.tune": 30, "ic7100.power0": 30,
-                "ic7100.af": 30,
+                "ic7100.af": 30, "ic7100.tot": 30,
                 "logger": 30, "logger.stop": 60, "wait": WAIT_MAX_S + 30, "uv380.flash": 300,
                 "uv380.cmd": 60, "uv380.send": 120, "uv380.m17": 120, "uv380.ysf": 120,
                 "uv380.voice": 120, "uv380.sotto": 120, "uv380.air": 120, "uv380.rx": 240,
@@ -718,6 +718,11 @@ def check_step(job, i, step, rs, problems):
         lv = step.get("level")
         if lv != "restore" and not (isinstance(lv, (int, float)) and 0 <= lv <= IC7100_AF_MAX):
             problems.append(f"{what}: level 0..{IC7100_AF_MAX:g}, or \"restore\" (the level before the job's first ic7100.af)")
+    elif do == "ic7100.tot":
+        m = step.get("minutes")
+        if isinstance(m, bool) or m not in IC7100_TOT_MINUTES:
+            problems.append(f"{what}: minutes one of {', '.join(map(str, IC7100_TOT_MINUTES))} (0 = off), "
+                            "or \"read\"")
     if "radio" in step and (do not in CABLE_PICK or step["radio"] not in CABLE_ENV):
         problems.append(f"{what}: radio (k6 or uv21) only on {' and '.join(CABLE_PICK)}")
     if do == "logger":
@@ -1731,6 +1736,13 @@ def command(job, step, rd):
 
 IC7100_STEPS = ("ic7100", "ic7100.tune", "ic7100.power0", "ic7100.af")
 IC7100_AF_MAX = 0.3     # the speaker's level a job may set (L AF): the IC-7100 as a sound source at the bench
+# the IC-7100's transmit time-out timer (Set mode, Function > Time-Out Timer): CI-V 1A 05 0013, data
+# 00=OFF 01=3 02=5 03=10 04=20 05=30 min (Icom, IC-7100 Advanced Instructions, p. 20-5). Jeff 11-30
+# asked for a sensible one; ic7100.tot reads it, sets it and reads it back through rigctld's raw
+# command (rigctl w). It never keys and touches no other setting.
+IC7100_TOT_MINUTES = (0, 3, 5, 10, 20, 30, "read")
+IC7100_TOT_ITEM = (0x1A, 0x05, 0x00, 0x13)
+IC7100_CIV, CIV_CONTROLLER = 0x88, 0xE0
 
 
 def uses_ic7100(step):
@@ -1771,6 +1783,7 @@ class Ctx:
         self.rig = rig or kb.rigctl()
         self.cancelled = cancelled
         self.af0 = None                 # the IC-7100's AF level before the job's first ic7100.af
+        self.civ = None                 # tests: a fake rigctl w (arg -> output)
         os.makedirs(rd, exist_ok=True)
         self.log = open(os.path.join(rd, "runner.log"), "a", buffering=1)
 
@@ -1782,12 +1795,16 @@ def rig_power(rig):
     return float(rig("l", "RFPOWER"))
 
 
-def ic7100_ready(ctx, step):
-    """the IC-7100 rules before a step that keys it: not held by Jeff, power at most the job's
-    limit (lowered to 0 when it isn't), on 70 cm inside the claim (except ic7100.tune, which sets it)"""
+def ic7100_not_held():
     if os.path.exists(hold_path()):
         why = open(hold_path()).read().strip()
         raise Refused(f"the IC-7100 is held for Jeff ({why or 'hold-ic7100'}): no IC-7100 steps")
+
+
+def ic7100_ready(ctx, step):
+    """the IC-7100 rules before a step that keys it: not held by Jeff, power at most the job's
+    limit (lowered to 0 when it isn't), on 70 cm inside the claim (except ic7100.tune, which sets it)"""
+    ic7100_not_held()
     if step["do"] == "ic7100.power0":
         return
     lim = float(ctx.job.get("ic7100_power_max", 0.0))
@@ -1817,6 +1834,85 @@ def ic7100_af(ctx, level):
     got = float(ctx.rig("l", "AF"))
     ctx.say(f"IC-7100 AF {got:.3f} (was {ctx.af0:.3f} before the job)")
     return (0, None) if abs(got - want) <= 0.01 else (1, f"AF reads {got:.3f}, not {want:.3f}")
+
+
+def civ_arg(body):
+    """rigctl w's argument for one CI-V frame to the IC-7100. The final \\0xfd is lower case: that
+    is what makes hamlib's send_cmd read the answer up to the radio's FD"""
+    return "".join(f"\\0x{b:02X}" for b in (0xFE, 0xFE, IC7100_CIV, CIV_CONTROLLER) + tuple(body)) + "\\0xfd"
+
+
+def civ_frames(text):
+    """(to, from, body) of each CI-V frame in rigctl w's output ("\\0xFE\\0xFE\\0xE0\\0x88... N",
+    or "0xfe 0xfe ..."): FE preamble and FD dropped; the trailing byte count is not a 0x.. token"""
+    bs = [int(h, 16) for h in re.findall(r"(?:\\0x|0x)([0-9A-Fa-f]{2})", text)]
+    frames, cur = [], []
+    for b in bs:
+        if b == 0xFD:
+            n = 0
+            while n < len(cur) and cur[n] == 0xFE:
+                n += 1
+            if n and len(cur) >= n + 2:
+                frames.append((cur[n], cur[n + 1], cur[n + 2:]))
+            cur = []
+        else:
+            cur.append(b)
+    return frames
+
+
+def ic7100_civ(ctx, body):
+    """one raw CI-V command through rigctld; every frame of the answer addressed to us (the IC-7100
+    may echo the command first: that frame is ours, to the radio, and is skipped)"""
+    rig = ctx.civ or (lambda arg: subprocess.run(["rigctl", "-m", "2", "w", arg], check=True,
+                                                 capture_output=True, text=True, errors="replace",
+                                                 timeout=20).stdout)
+    arg = civ_arg(body)
+    out = rig(arg)
+    ctx.say(f"IC-7100 CI-V w {arg} -> {out.strip()!r}")
+    got = civ_frames(out)
+    return [b for t, f, b in got if t == CIV_CONTROLLER and f == IC7100_CIV], \
+        any(t == IC7100_CIV and f == CIV_CONTROLLER for t, f, b in got)
+
+
+def ic7100_tot_read(ctx):
+    """the time-out timer in minutes (0 = off), or (None, why)"""
+    item = list(IC7100_TOT_ITEM)
+    answers, echoed = ic7100_civ(ctx, item)
+    for b in answers:
+        if b[:len(item)] == item and len(b) == len(item) + 1:
+            code = b[-1]
+            if code < len(IC7100_TOT_MINUTES) - 1:
+                return IC7100_TOT_MINUTES[code], None
+            return None, f"time-out timer reads code {code:#04x}, not 00..05"
+        if b == [0xFA]:
+            return None, "the IC-7100 answered FA (not good) to the time-out timer read"
+    if echoed and not answers:
+        return None, "only the IC-7100's echo of the command came back (rigctl w reads one frame)"
+    return None, "no answer to the time-out timer read"
+
+
+def ic7100_tot(ctx, minutes):
+    """read the IC-7100's time-out timer, set it (unless "read"), read it back: (rc, why)"""
+    was, why = ic7100_tot_read(ctx)
+    ctx.say(f"IC-7100 time-out timer before: {fmt_tot(was) if why is None else why}")
+    if minutes == "read":
+        return (0, None) if why is None else (1, why)
+    if why is not None and "code" in why:
+        return 1, why                      # a reading we don't understand: write nothing
+    code = IC7100_TOT_MINUTES.index(minutes)
+    if was != minutes:
+        answers, _ = ic7100_civ(ctx, list(IC7100_TOT_ITEM) + [code])
+        if [0xFA] in answers:
+            return 1, "the IC-7100 answered FA (not good) to the time-out timer write"
+    got, why = ic7100_tot_read(ctx)
+    ctx.say(f"IC-7100 time-out timer after: {fmt_tot(got) if why is None else why}")
+    if why is not None:
+        return 1, f"set sent, read back failed: {why}"
+    return (0, None) if got == minutes else (1, f"time-out timer reads {fmt_tot(got)}, not {fmt_tot(minutes)}")
+
+
+def fmt_tot(m):
+    return "OFF" if m == 0 else f"{m} min"
 
 
 def recheck(ctx, step):
@@ -2216,6 +2312,9 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = uv380_air_step(ctx, step, env, timeout)
             elif step["do"] == "ic7100.af":
                 rc, why = ic7100_af(ctx, step["level"])
+            elif step["do"] == "ic7100.tot":
+                ic7100_not_held()
+                rc, why = ic7100_tot(ctx, step["minutes"])
             elif step["do"] == "serial.list":
                 rc, why = serial_list_step(ctx)
             elif step["do"] == "serial.identify":
