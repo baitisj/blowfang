@@ -155,9 +155,10 @@ Packet 0 never came in s12rx3 or s12flash1. The same synthetic 22-packet D/2400 
 Packet 0 brings no sync interrupt at all with the default lead (`syncs` counts only packets 1-21),
 and no RX-done without a sync either (`idle=0` in every run), so the K6's old re-arm loss isn't
 it. With 32 more bytes of preamble, or 450 ms more lead, the chip has settled by the first sync.
-Send to the UV-21 with `--first-preamble 48` (the smallest that worked; 107 ms more air):
+`modem.k6 tx` now sends 48 at 2400 baud and up by default (`pager.first_preamble`; s12p0-fp48-1:
+packet 0 in 5 of 5 sends, all 110 packets synced, 100 good), 107 ms more air:
 
-    python -m modem.k6 tx MSG.sot OUT.wav --phy D --baud 2400 --payload XL --codec 1200 --first-preamble 48
+    python -m modem.k6 tx MSG.sot OUT.wav --phy D --baud 2400 --payload XL --codec 1200
 
 The other sender of this format, the UV-380 (`c/common/pager_tx.c`, kept byte-identical to
 `modem/pager.py` by tests/test_uv380_pager.py), would need the same; the K6 only receives it.
