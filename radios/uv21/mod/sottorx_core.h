@@ -83,10 +83,20 @@
    STRAY_DONE rule): taken as this one's end it would cut it short */
 #define SRX_STRAY_MS (SRX_PKT_MS * 6u / 10u)
 
+/* an almost-full interrupt this soon after a FIFO read is spurious (half of the N words' air time, the
+   K6 pager's Y_GUARD): it sometimes comes a second time 1-2 ms after a real one, and reading the empty
+   FIFO then hands back the 8 words before, for the rest of the packet. 18 of 18 packets lost in
+   jobs s12pkt18a-c (2026-11-30, of 551) had that exact 8-word step at a read's start. A real one
+   dropped by mistake is caught by the stall read. 0: no guard (an A/B test) */
+#ifndef SR_GUARD_MS
+#define SR_GUARD_MS (SR_THR * SRX_WORD_US / 2000u)
+#endif
+
 typedef struct {
   int in_pkt, got;                       /* a packet is coming in; its bytes so far */
   uint32_t t_read_ms;                    /* the last FIFO read (ms) */
   uint32_t t_sync_ms;                    /* the packet's sync interrupt (ms) */
+  uint32_t spur;                         /* almost-full interrupts dropped as spurious */
   uint32_t syncs;                        /* sync interrupts seen */
   uint32_t idle_done;                    /* RX-dones with no sync (the K6 pager's idle_rd) */
   uint16_t r2b;                          /* REG_2B as set */
@@ -128,7 +138,7 @@ static inline void srx_arm(const um_api_t *api, srx_t *s, uint32_t hz) {
 #ifdef SR_POKE2_REG
   srx_wr(api, SR_POKE2_REG, SR_POKE2_VAL);
 #endif
-  s->syncs = 0, s->idle_done = 0;
+  s->spur = 0, s->syncs = 0, s->idle_done = 0;
   srx_rearm(api, s);
 }
 
@@ -159,6 +169,10 @@ static inline int srx_poll(const um_api_t *api, srx_t *s) {
   }
   if (s->in_pkt && (f & SRX_IRQ_RX_DONE) && now - s->t_sync_ms < SRX_STRAY_MS)
     f &= (uint16_t)~SRX_IRQ_RX_DONE;
+  if (SR_GUARD_MS && s->in_pkt && s->got && (f & SRX_IRQ_RX_FULL) && now - s->t_read_ms < SR_GUARD_MS) {
+    s->spur++;
+    f &= (uint16_t)~SRX_IRQ_RX_FULL;
+  }
   if (s->in_pkt && (f & SRX_IRQ_RX_FULL)) {
     srx_take(api, s, SR_THR);
     s->t_read_ms = now;

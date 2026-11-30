@@ -15,7 +15,7 @@
    Settings: SR_HZ (440850000: the K6 pager's channel), SR_S (60), SR_KEEP (0: that many failing
    packets are kept and printed raw at the end), SR_DIAG (1: a status line a
    second, "sr t=S DBM 0c= 0b= 59= 02= s=SYNCS i=IDLE"), and sottorx_core.h's SR_LEN
-   (128; 64 for profile L), SR_58, SR_72, SR_BAUD, SR_2B_OR, SR_THR, SR_IDLE_REARM, SRX_CTRL_BASE and the
+   (128; 64 for profile L), SR_58, SR_72, SR_BAUD, SR_2B_OR, SR_THR, SR_GUARD_MS, SR_IDLE_REARM, SRX_CTRL_BASE and the
    bench pokes SR_POKE_REG/SR_POKE_VAL, SR_POKE2_REG/SR_POKE2_VAL. The K6 pager's D/2400 rung
    (direct 2-FSK, which the RT-950's BK4829 decodes; it never decoded FFSK, docs/rt950-
    characteristics.md): SR_58=0x00E9 SR_72=0x60CB SR_BAUD=2400 SR_2B_OR=0x0400. Writes only the RF chip's receive registers (each
@@ -158,6 +158,8 @@ int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = um_int(um_put(p, " bad="), (int32_t)c.bad);
   p = um_int(um_put(p, " short="), (int32_t)c.shorts);
   um_int(um_put(p, " idle="), (int32_t)s->idle_done);
+  api->say(t);
+  um_int(um_put(t, "sr spur="), (int32_t)s->spur);
   api->say(t);
 #if SR_KEEP
   /* as the FIFO gave them, 16 bytes a line: "sr raw K pk=N at=OO HEX" (a printing packet would cost
