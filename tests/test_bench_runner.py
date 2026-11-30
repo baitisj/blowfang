@@ -938,6 +938,51 @@ def test_rt950_dump_image_needs_a_way_back(work, rt950_tree, ports):
         br.rt950_flash_step(ctx, dict(step, sha256="b" * 64), {}, 60)
 
 
+def test_rt950_armed_flash_checked(work):
+    ok = {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "a" * 64, "cable": "1a86:7523",
+          "args": ["--ptt"], "wait_s": 2400, "timeout": 2700}
+    assert br.check_job(job("f", ok, freq_mhz="bench", minutes=50)) == []
+    for bad in (dict(ok, wait_s=30), dict(ok, wait_s=3600), dict(ok, wait_s="600"), dict(ok, wait_s=True),
+                dict(ok, args=[]), {k: v for k, v in ok.items() if k != "timeout"}):
+        assert problems(job("f", bad, freq_mhz="bench", minutes=50)), bad
+
+
+def test_rt950_armed_flash_uploads_once_the_bootloader_answers(work, rt950_tree, ports, monkeypatch):
+    root, calls = rt950_tree
+    (root / "stock" / "RT_950Pro_GOOD.BTF").write_bytes(b"y")
+    img = root / "ci-image" / "rt950-surf2.BTF"
+    img.write_bytes(b"surf")
+    probes = []
+
+    def fake_probe(argv, **kw):
+        assert argv[1] == "-c" and argv[3] == "/dev/ttyUSB1" and "probe(flood=False)" in argv[2]
+        probes.append(argv)
+        return subprocess.CompletedProcess(argv, 0 if len(probes) >= 3 else 3, b"", b"")
+    monkeypatch.setattr(br.subprocess, "run", fake_probe)
+    monkeypatch.setattr(br.time, "sleep", lambda s: None)
+    step = {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": br.sha256(str(img)),
+            "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 600, "timeout": 900}
+    ctx = br.Ctx(job("f", freq_mhz="bench"), str(work / "rd"), rig=lambda *a: "0")
+    assert br.rt950_flash_step(ctx, step, {}, 900) == (0, None)
+    assert len(probes) == 3 and calls[-1] == ["upload", "/dev/ttyUSB1", str(img), "--ptt"]
+
+
+def test_rt950_armed_flash_sends_nothing_when_no_bootloader_comes(work, rt950_tree, ports, monkeypatch):
+    root, calls = rt950_tree
+    (root / "stock" / "RT_950Pro_GOOD.BTF").write_bytes(b"y")
+    img = root / "ci-image" / "rt950-surf2.BTF"
+    img.write_bytes(b"surf")
+    monkeypatch.setattr(br.subprocess, "run", lambda argv, **kw: subprocess.CompletedProcess(argv, 3, b"", b""))
+    monkeypatch.setattr(br.time, "sleep", lambda s: None)
+    monkeypatch.setattr(br, "RT950_PROBE_EVERY_S", 0)
+    step = {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": br.sha256(str(img)),
+            "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 0.05, "timeout": 900}
+    ctx = br.Ctx(job("f", freq_mhz="bench"), str(work / "rd"), rig=lambda *a: "0")
+    rc, why = br.rt950_flash_step(ctx, step, {}, 900)
+    assert rc == 1 and "no bootloader answer" in why
+    assert not any(c[0] == "upload" for c in calls)
+
+
 def test_rt950_stock_image_must_verify(work, rt950_tree, ports):
     root, calls = rt950_tree
     bad = root / "stock" / "RT_950Pro_BAD.BTF"

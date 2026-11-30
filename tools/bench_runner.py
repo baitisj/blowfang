@@ -62,6 +62,8 @@ and the point is that the runner checks everything before it keys. The checks, i
     .BTF from ~/blowfang-work/rt950/stock or ci-image whose sha256 the job pins, on the RT-950
     cable as above; a stock image must pass verify first, and the dump-only image (ci-image) only
     goes up while a stock .BTF that passes verify sits in stock/ (the way back)
+    With "wait_s" (and --ptt) the flash is armed: it probes the cable every 2 s, one bootloader
+    probe packet each, until the side-key bootloader answers, so the go is one action on the radio
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio
   - Pluto gain at most -30 dB, from a checkout with the keeper fix (note_self_ided)
@@ -806,6 +808,14 @@ def check_step(job, i, step, rs, problems):
             problems.append(f"{what}: cable: the programming cable's USB ids, such as 1a86:7523")
         if args not in ([], ["--ptt"]) or step.get("background"):
             problems.append(f"{what}: only --ptt, never in the background")
+        if "wait_s" in step:
+            w = step["wait_s"]
+            if not isinstance(w, int) or isinstance(w, bool) or not RT950_WAIT_MIN_S <= w <= RT950_WAIT_MAX_S:
+                problems.append(f"{what}: wait_s: whole seconds {RT950_WAIT_MIN_S}..{RT950_WAIT_MAX_S}")
+            elif args != ["--ptt"]:
+                problems.append(f"{what}: wait_s only with --ptt (it waits for the side-key bootloader)")
+            elif step.get("timeout", STEP_TIMEOUT[do]) < w + RT950_UPLOAD_S:
+                problems.append(f"{what}: timeout must cover wait_s plus {RT950_UPLOAD_S} s for the upload")
     elif do == "rt950.compare":
         if not ID_RE.match(str(step.get("backup", ""))):
             problems.append(f"{what}: backup: the id of an earlier rt950.read job")
@@ -1046,9 +1056,56 @@ def rt950_flash_step(ctx, step, env, timeout):
         if not back:
             raise Refused("no stock .BTF in ~/blowfang-work/rt950/stock passes verify: no way back to stock")
         ctx.say(f"the way back: {os.path.basename(back[0])}")
-    argv = [py(), rt950_dir("jm", "tools", "firmware_upload.py"), "upload", rt950_cable(step["cable"]), path] \
+    port = rt950_cable(step["cable"])
+    if "wait_s" in step:
+        t0 = time.monotonic()
+        why = rt950_wait_boot(ctx, port, step["wait_s"], env)
+        if why:
+            return 1, why
+        timeout -= time.monotonic() - t0
+    argv = [py(), rt950_dir("jm", "tools", "firmware_upload.py"), "upload", port, path] \
         + list(step.get("args", []))
     return run_proc(ctx, argv, rt950_dir("jm"), timeout, env)
+
+
+RT950_WAIT_MIN_S = 60
+RT950_WAIT_MAX_S = 2400            # 40 min, as the K6 keygo waits
+RT950_UPLOAD_S = 300               # what an upload needs after the bootloader answers (61 blocks: ~11 s)
+RT950_PROBE_EVERY_S = 2.0
+# one bootloader probe (cmd 0x42, a single framed packet, the upload's own first command): exit 0
+# when the side-key bootloader answers, 3 when nothing does
+RT950_PROBE = ("import sys; sys.path.insert(0, 'tools'); from firmware_upload import FirmwareUploader as U\n"
+               "u = U(sys.argv[1]); u.open()\n"
+               "try: ok = u.probe(flood=False)\n"
+               "finally: u.close()\n"
+               "sys.exit(0 if ok else 3)")
+
+
+def rt950_wait_boot(ctx, port, wait_s, env):
+    """the armed flash: probe the cable every 2 s until the side-key bootloader answers, so the go
+    is Jeff's one action (bottom two side keys held at power-on) and the upload follows at once;
+    None when it answered, else why not"""
+    ctx.say(f"ARMED: waiting up to {wait_s} s for the RT-950's bootloader on {port}"
+            " (power on with the bottom two side keys held)")
+    end = time.monotonic() + wait_s
+    n = 0
+    while time.monotonic() < end:
+        if ctx.cancelled():
+            return "cancelled while waiting for the bootloader"
+        n += 1
+        try:
+            p = subprocess.run([py(), "-c", RT950_PROBE, port], cwd=rt950_dir("jm"), env=env,
+                               stdin=subprocess.DEVNULL, capture_output=True, timeout=10)
+            rc = p.returncode
+        except subprocess.TimeoutExpired:
+            rc = None
+        if rc == 0:
+            ctx.say(f"the bootloader answered (probe {n}): uploading")
+            return None
+        if rc not in (3, None):
+            ctx.say(f"probe {n} exit {rc}: " + (p.stdout + p.stderr).decode(errors="replace").strip()[-300:])
+        time.sleep(RT950_PROBE_EVERY_S)
+    return f"no bootloader answer in {wait_s} s ({n} probes): nothing was sent"
 
 
 def rt950_stage_a():
@@ -2471,6 +2528,9 @@ def sample_jobs(tmp, co, key):
         ("RT-950 cable read against Stage A", J("ok-rt950cmp", {"do": "rt950.compare", "backup": "rt950-read-1125b"}, freq_mhz="bench"), True),
         ("RT-950 stock and dump images listed", J("ok-rt950files", {"do": "rt950.files"}, freq_mhz="bench"), True),
         ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
+        ("RT-950 armed upload: waits for the side-key bootloader", J("ok-rt950arm", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400, "timeout": 2700}, freq_mhz="bench", minutes=50), True),
+        ("RT-950 armed upload whose timeout ends inside the wait", J("bad-rt950arm", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400}, freq_mhz="bench", minutes=50), False),
+        ("RT-950 armed upload without --ptt", J("bad-rt950armptt", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "wait_s": 600, "timeout": 1200}, freq_mhz="bench", minutes=25), False),
         ("RT-950 upload of a file outside rt950/", J("bad-rt950flash", {"do": "rt950.flash", "image": "../x.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), False),
         ("RT-950 compare against a path", J("bad-rt950cmp", {"do": "rt950.compare", "backup": "../../etc"}, freq_mhz="bench"), False),
         ("RT-950 read with a /dev path for the cable", J("bad-rt950dev", {"do": "rt950.read", "cable": "/dev/ttyUSB1"}, freq_mhz="bench"), False),
