@@ -321,6 +321,16 @@ extern "C" fn sotto_hook(state: i32, good: u32, pk: u32, pcm: u32, late: u32) ->
             return 1;
         }
     }
+    // the alive line goes on while it waits (the battery monitor reads it), not during a message:
+    // the console write would hold the receiver up
+    let (c, now) = (ctx(), ms());
+    if state == 0 && now.wrapping_sub(c.t_alive) >= 10_000 {
+        c.t_alive = now;
+        con::puts("alive sotto");
+        con::kv_hex("s", now / 1000, 4);
+        kv_battery();
+        con::nl();
+    }
     if state == unsafe { SOTTO_STATE } {
         return 0;
     }
@@ -355,6 +365,15 @@ extern "C" fn sotto_hook(state: i32, good: u32, pk: u32, pcm: u32, late: u32) ->
     0
 }
 
+/// the battery on an alive line, for the bench's battery monitor: the ADC's counts (no volts: this
+/// board's divider has not been measured) and the bars the radio's own thresholds give
+fn kv_battery() {
+    let a = app();
+    con::kv_dec("bat_adc", a.radio_mut().read_battery_raw() as u32);
+    a.poll_battery();
+    con::kv_dec("bars", a.battery_bars() as u32);
+}
+
 extern "C" fn poll() -> i32 {
     let dp = unsafe { pac::Peripherals::steal() };
     check_power_off();
@@ -375,6 +394,7 @@ extern "C" fn poll() -> i32 {
         con::puts("alive surf");
         con::kv_hex("s", now / 1000, 4);
         con::kv_hex("stk", crate::hal::stackprobe::spare(), 4);
+        kv_battery();
         con::nl();
         crate::sotto::say_last();
     }

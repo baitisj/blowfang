@@ -5,6 +5,7 @@ radios/uv21/build/sotto/sotto-cb.bin, as cbspi.c wrote it on the radio), arms th
 receiver, listens, and SURF comes back. Without the codebook it plays nothing. Neither path writes
 the SPI flash or a transmit register. SPDX-License-Identifier: MIT"""
 import os
+import re
 import sys
 
 import pytest
@@ -66,7 +67,7 @@ def test_listens_with_the_codebook_and_surf_comes_back(built):
     assert not [op for op in b.nor_ops if op[0] in WRITES]
     # the run's summary follows SURF's alive line from then on (a speaker check is made with the
     # cable out: the line is there to read once it's back)
-    m, more = until(b, r"alive surf[^\n]*\n+so last pk=0 g=0 f=0/0 late=0 pcm=[0-9a-f]{8}", 12)
+    m, more = until(b, r"alive surf[^\n]* bat_adc=\d+ bars=\d\s+so last pk=0 g=0 f=0/0 late=0 pcm=[0-9a-f]{8}", 12)
     assert m, more[-300:]
 
 
@@ -102,6 +103,7 @@ def test_armed_it_waits_with_no_timeout_until_exit(built):
     while b.seconds < end:
         out += b.step(2_000_000)
     assert "so end" not in out and "surf" not in out, out[-300:]
+    assert re.search(r"alive sotto s=[0-9a-f]{4} bat_adc=\d+ bars=\d", out), out[-300:]
     assert lit(b) > 100                                 # (SOTTO RX, READY, the prompt, EXIT LEAVES)
     b.tap("EXIT", 0.15)
     m, out = until(b, r"surf ram", 10)

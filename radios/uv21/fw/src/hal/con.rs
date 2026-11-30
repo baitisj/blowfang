@@ -22,6 +22,23 @@ pub fn kv_hex(name: &str, v: u32, digits: u32) {
     hex(v, digits);
 }
 
+/// "name=value" with a leading space, decimal
+pub fn kv_dec(name: &str, v: u32) {
+    puts(" ");
+    puts(name);
+    puts("=");
+    let (mut b, mut i, mut v) = ([0u8; 10], 10, v);
+    loop {
+        i -= 1;
+        b[i] = b'0' + (v % 10) as u8;
+        v /= 10;
+        if v == 0 {
+            break;
+        }
+    }
+    uart::write_bytes(&b[i..]);
+}
+
 pub fn nl() {
     puts("\r\n");
 }
