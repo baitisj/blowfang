@@ -1243,3 +1243,87 @@ def test_rt950_cable_skips_the_uv21s_ch340(work, ports, monkeypatch, tmp_path):
     assert br.rt950_cable("1a86:7523") == "/dev/ttyUSB1"
     monkeypatch.setenv("UV21_CABLE", "/dev/ttyUSB1")
     assert br.rt950_cable("1a86:7523") == "/dev/ttyUSB4"
+
+
+# ---- ic7100.tot: the IC-7100's time-out timer (CI-V 1A 05 0013) ----
+
+class Civ:
+    """a fake `rigctl w` through rigctld: hamlib prints the answer frame as \\0xHH tokens and a
+    byte count; echo=True answers with the command itself (hamlib's w reads one frame)"""
+
+    def __init__(self, code=0, echo=False):
+        self.code, self.echo, self.args = code, echo, []
+
+    def __call__(self, arg):
+        self.args.append(arg)
+        bs = [int(h, 16) for h in re.findall(r"\\0x([0-9A-Fa-f]{2})", arg)]
+        assert bs[:4] == [0xFE, 0xFE, 0x88, 0xE0] and bs[-1] == 0xFD and arg.endswith("\\0xfd")
+        body = bs[4:-1]
+        if self.echo:
+            ans = bs
+        elif body == [0x1A, 0x05, 0x00, 0x13]:
+            ans = [0xFE, 0xFE, 0xE0, 0x88] + body + [self.code, 0xFD]
+        elif body[:4] == [0x1A, 0x05, 0x00, 0x13] and len(body) == 5:
+            self.code = body[4]
+            ans = [0xFE, 0xFE, 0xE0, 0x88, 0xFB, 0xFD]
+        else:
+            ans = [0xFE, 0xFE, 0xE0, 0x88, 0xFA, 0xFD]
+        return "".join(f"\\0x{b:02X}" for b in ans) + f" {len(ans)}\n"
+
+
+def tot_ctx(work, civ):
+    ctx = br.Ctx(job("a"), str(work / "rd"), Rig())
+    ctx.civ = civ
+    return ctx
+
+
+def test_ic7100_tot_sets_and_reads_back(work):
+    civ = Civ(code=0)
+    rig = Rig(hz=7074000, power=0.8)            # Jeff's HF setup: the step leaves it alone
+    ctx = br.Ctx(job("a"), str(work / "rd"), rig)
+    ctx.civ = civ
+    assert br.ic7100_tot(ctx, 5) == (0, None) and civ.code == 2
+    assert civ.args[1].endswith("\\0x13\\0x02\\0xfd") and rig.calls == []
+    log = open(work / "rd" / "runner.log").read()
+    assert "time-out timer before: OFF" in log and "time-out timer after: 5 min" in log
+
+
+def test_ic7100_tot_read_only_and_no_rewrite(work):
+    civ = Civ(code=2)
+    assert br.ic7100_tot(tot_ctx(work, civ), "read") == (0, None) and len(civ.args) == 1
+    civ = Civ(code=2)
+    assert br.ic7100_tot(tot_ctx(work, civ), 5) == (0, None) and len(civ.args) == 2   # read, read back
+
+
+def test_ic7100_tot_echo_only_is_a_failure(work):
+    rc, why = br.ic7100_tot(tot_ctx(work, Civ(echo=True)), "read")
+    assert rc == 1 and "echo" in why
+
+
+def test_ic7100_tot_strange_code_writes_nothing(work):
+    civ = Civ(code=9)
+    rc, why = br.ic7100_tot(tot_ctx(work, civ), 5)
+    assert rc == 1 and "0x09" in why and len(civ.args) == 1
+
+
+@pytest.mark.parametrize("m", [4, 60, -1, None, True, "5"])
+def test_ic7100_tot_minutes_checked(work, m):
+    assert any("minutes one of" in p for p in br.check_job(job("a", {"do": "ic7100.tot", "minutes": m})))
+
+
+def test_ic7100_tot_job(work, monkeypatch):
+    civ = Civ(code=0)
+    real = br.Ctx
+
+    def ctx(*a, **kw):
+        c = real(*a, **kw)
+        c.civ = civ
+        return c
+    monkeypatch.setattr(br, "Ctx", ctx)
+    j = job("a", {"do": "ic7100.tot", "minutes": 5})
+    assert br.check_job(j) == []
+    assert br.run_job(j, str(work / "rd"), Rig())["status"] == "done" and civ.code == 2
+    os.makedirs(os.path.dirname(br.hold_path()), exist_ok=True)
+    open(br.hold_path(), "w").write("Jeff on 20 m")
+    res = br.run_job(j, str(work / "rd2"), Rig())
+    assert res["status"] == "failed" and "held" in res["reason"]
