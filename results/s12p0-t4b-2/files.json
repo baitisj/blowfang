@@ -1,0 +1,16 @@
+[
+ {
+  "name": "uv21.mod.out",
+  "bytes": 8044,
+  "sha256": "34346415f5f8d2beabe7b5e24f4710aa6d69bcffcf48c20880919f90ecabb8bc",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/s12p0-t4b-2/uv21.mod.out"
+ },
+ {
+  "name": "uv21mod.log",
+  "bytes": 8100,
+  "sha256": "96f432de1a4ef3aaaf7f78232108016e38fd9f8a7d7d980b38c4ec0e2c101c23",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/s12p0-t4b-2/uv21mod.log"
+ }
+]
