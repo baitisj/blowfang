@@ -130,6 +130,9 @@ its checks and a test.
   k6_update needs the keyed build); modules signed with it (`--key-file` comes from the runner).
 - Never flash acd06ba, a1a86f9 or 35e982f. Every staged file's sha256 is in the job and checked
   again right before its step, so a file restaged after the check is refused.
+- Modules and programming go over the cable by default, on every radio (Jeff 11-30): `mod.run`
+  for a RAM module, the flash steps for images. Over the air (`k6.upload`) only for a test that
+  involves the speaker or microphone audio, which needs the cable out.
 - The K-plug cables only through the steps above, each radio's on its own port ("The radios'
   cables"). No job argument may name a device.
 - UV-380: power 0 only (Jeff 11-16: 0 W bench sends are fine while he's away; anything above
