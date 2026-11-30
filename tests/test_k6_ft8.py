@@ -313,6 +313,10 @@ def test_ft8rx_builds():
     assert 6000 < len(code) and len(code) + 2250 <= 11752, len(code)
 
 
+WF_SPARE = 1100        # the scratch the tests give ft8wf: its 1 KB DMA ring and a little
+WF_STACK = 1400        # its stack at most: the K6's module block leaves about 2.2 KB (job ft8s1)
+
+
 def ft8wf_short(tmp_path, seconds=3):
     w = tmp_path / "ft8wf_short.c"
     w.write_text('#define K6_MODULE_OPT z\n#define FT8_SECONDS %d\n#define FT8_AUDIO 1520\n'
@@ -333,6 +337,15 @@ def rows_of(said, nb=32):
 
 
 @need_clang
+def test_ft8wf_wants_room_for_its_ring(tmp_path):
+    """the DMA ring lives in the scratch (on the stack it overran the K6's 2.2 KB, job ft8s1):
+    too little scratch is -8, before anything is touched"""
+    pytest.importorskip("unicorn")
+    ret, said, regs, writes, stack, _ = emulate(ft8wf_short(tmp_path, 1), START, lambda t, r: 0.5, spare=600)
+    assert ret == -8 and said == [] and writes == [], (ret, said, writes)
+
+
+@need_clang
 def test_ft8wf_streams_a_tone(tmp_path):
     """a steady tone 25 Hz above the window's centre, loud enough that the gain stays: rows of
     32 bins with the tone at bin 20 and the floor elsewhere; everything put back"""
@@ -340,7 +353,7 @@ def test_ft8wf_streams_a_tone(tmp_path):
 
     def sig(t, regs):
         return 0.5 + 0.3 * np.cos(2 * np.pi * TONE * t)
-    ret, said, regs, writes, stack, (rcc, tim, dma, sim) = emulate(ft8wf_short(tmp_path), START, sig)
+    ret, said, regs, writes, stack, (rcc, tim, dma, sim) = emulate(ft8wf_short(tmp_path), START, sig, spare=WF_SPARE)
     assert said[0] == "ft8wf start nb=32 f=1520 inv=0 cal=0", said      # a level 2 image: no record
     assert sim["tunes"] == [(440_850_000, 0, 0x4691 | 0x10)], sim.get("tunes")  # RXON, AFC off
     assert said[1].startswith("ft8wf gain rms=") and " g=" not in said[1], said
@@ -352,7 +365,7 @@ def test_ft8wf_streams_a_tone(tmp_path):
     w = rows_of(said)[4:]                           # after the CICs and the DFT fill
     assert (w.argmax(axis=1) == 20).all(), w
     assert (w[:, 20] >= 12).all() and np.median(np.delete(w, [19, 20, 21], axis=1)) <= 5, w
-    assert stack < 2600, stack
+    assert stack < WF_STACK, stack
     print("ft8wf stack", stack)
     # put back: clocks, timer, channel, chip registers; only the documented ones written
     assert rcc[0x18] == 0 and rcc[0x14] == 0x14 and tim[0x00] == 0 and dma[0x08] == 0
@@ -384,7 +397,7 @@ def test_ft8wf_follows_the_calibration(tmp_path, case):
     def sig(t, regs):
         return 0.5 + 0.3 * np.cos(2 * np.pi * (TONE + off / 100) * t)
     level = 3 if case == "level3" else 4
-    ret, said, regs, writes, stack, _ = emulate(ft8wf_short(tmp_path, 2), START, sig, level=level,
+    ret, said, regs, writes, stack, _ = emulate(ft8wf_short(tmp_path, 2), START, sig, level=level, spare=WF_SPARE,
                                                 cal=cal_record(off, check_ok=case != "bad_check"))
     start = dict(kv.split("=") for kv in said[0].split()[2:])
     w = rows_of(said)[4:]
@@ -411,7 +424,7 @@ def test_ft8wf_fills_the_one_bit_path(tmp_path):
     def sig(t, regs):
         a = amp.get(regs[0x13], 0.02) if regs[0x7E] & 0x8000 else 0.02
         return 0.5 + a * np.cos(2 * np.pi * (gp0.FIF + 6000) * t) + rng.normal(0, 0.01, len(t))
-    ret, said, regs, writes, stack, _ = emulate(ft8wf_short(tmp_path, 1), START, sig)
+    ret, said, regs, writes, stack, _ = emulate(ft8wf_short(tmp_path, 1), START, sig, spare=WF_SPARE)
     assert " g=03be rms=" in said[1], said[1]
     rms = [float(kv.split("=")[1]) for kv in said[1].split() if kv.startswith("rms=")]
     assert rms[0] < 8.0 and rms[1] <= 14.0, said[1]
@@ -437,7 +450,7 @@ def test_ft8wf_whole_chain_decodes(tmp_path):
         on = (u >= 0) & (u < tt[-1])
         p = np.interp(u, tt, ph) + 2 * np.pi * gp0.FIF * t
         return 0.5 + 0.15 * on * np.interp(u, tt, env) * np.cos(p) + rng.normal(0, 0.05, len(t))
-    ret, said, regs, writes, stack, _ = emulate(ft8wf_short(tmp_path, 15), START, sig)
+    ret, said, regs, writes, stack, _ = emulate(ft8wf_short(tmp_path, 15), START, sig, spare=WF_SPARE)
     log = tmp_path / "k6.log"
     log.write_text("\n".join(said) + "\n")
     sys.path.insert(0, os.path.join(ROOT, "tools"))

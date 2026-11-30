@@ -18,8 +18,8 @@
                                                             % of it spent waiting for the DMA;
                                                             rssi: the chip's meter, dBm)
      ft8wf done rows=3750 lost=180
-   Runs FT8_SECONDS (180) or until a key; returns the rows sent, or ft8rx's errors (not -8:
-   the ring is on the stack). Writes what
+   Runs FT8_SECONDS (180) or until a key; returns the rows sent, or ft8rx's errors (-8: the
+   scratch has no room for the 1 KB DMA ring). Writes what
    ft8rx writes, all put back. Receive only. SPDX-License-Identifier: MIT */
 #define K6_MODULE_LEVEL 2
 #define K6_MODULE_OPT z
@@ -55,15 +55,19 @@
 
 int k6_main(const k6_api_t *api) {
   fk_t k;
-  uint32_t ring[RSZ / 4]; /* the DMA ring: on the stack, as the code leaves too little scratch
-                             (teardown stops the DMA before this returns) */
   uint8_t rows[2 * RB];
   saved_t sv;
   rx_t r;
-  uint32_t r2, next, stat = 0, sent = 0;
+  uint32_t r2, next, stat = 0, sent = 0, room = 0;
   char line[80], *p;
   int ret, have = 0;
-  ret = rx_setup(api, &sv, &r, (uint8_t *)ring);
+  /* the DMA ring in the scratch (teardown stops the DMA before this returns). It was on the
+     stack, from when the store left too little scratch; the module block's stack is about
+     2.2 KB since the arena images (2026-11), and ring and all (2.3 KB) overran it: the K6
+     went silent after the gain line (bench job ft8s1, 2026-11-30) */
+  uint8_t *ring = (uint8_t *)(((uint32_t)api->scratch(&room) + 3) & ~3u);
+  if (room < RSZ + 4) return -8;
+  ret = rx_setup(api, &sv, &r, ring);
   if (ret) return ret;
   /* the build's constants as one string: three number prints fewer (the store is full). No
      REG_73 print any more (afc=, runs 2-6): the AFC-off write is proven, and the cal= needed

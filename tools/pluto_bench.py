@@ -638,6 +638,11 @@ def cmd_ft8(a):
             time.sleep(2.0)
             start, rows = log_rows(a.follow)
             nb = int(start["nb"])
+            if len(rows) // (nb // 2) <= n0:
+                # no waterfall from the K6 (job ft8s1: the module died after its gain line): the
+                # frames would go out to nobody
+                save()
+                raise SystemExit("check: the K6 sent no waterfall rows during the check tones: stopping")
             # the rows already in the log when it started, then the ID; the log lags the air
             # by a line or two (0.2 s), well inside the second skipped at each tone's ends
             got, per = fs8.offset_from_rows(rows, nb, float(start.get("f", 1500)),

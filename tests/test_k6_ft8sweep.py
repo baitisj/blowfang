@@ -199,3 +199,26 @@ def test_split_keeps_only_the_module_lines():
     parts = fs8.split(lines, max_bytes=50_000)
     assert len(parts) > 1 and all(len(p) <= 50_000 for p in parts)
     assert "BOOT" not in "".join(parts) and "".join(parts).count("say w 0") == 5000
+
+
+@need_cc
+def test_a_silent_k6_stops_the_run(tmp_path, monkeypatch):
+    """no waterfall during the check (the module died, job ft8s1): no frames go out"""
+    import k6_bench as kb
+    import pluto_bench as pl
+    log = str(tmp_path / "k6.log")
+    k6 = FakeK6(log, 300.0, -48.0, 0.0)
+    sent = []
+
+    class T:
+        time = staticmethod(lambda: k6.now)
+        sleep = staticmethod(lambda s: setattr(k6, "now", k6.now + s))
+        gmtime = staticmethod(_time.gmtime)
+        strftime = staticmethod(_time.strftime)
+    monkeypatch.setattr(pl, "time", T)
+    monkeypatch.setattr(pl, "stream", lambda track, *a, **kw: sent.append(len(track)) or (1.0, 1.0))
+    monkeypatch.setattr(pl, "setup", lambda *a, **kw: None)
+    monkeypatch.setattr(kb, "ptt_lock", contextlib.nullcontext)
+    with pytest.raises(SystemExit, match="no waterfall"):
+        pl.main(["ft8", "--follow", log, "--out", str(tmp_path / "ft8s"), "--rf-off"])
+    assert len(sent) == 1                    # the check, and no block
