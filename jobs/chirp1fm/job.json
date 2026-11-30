@@ -1,0 +1,84 @@
+{
+ "id": "chirp1fm",
+ "who": "chirp1",
+ "freq_mhz": 440.85,
+ "minutes": 30,
+ "steps": [
+  {
+   "do": "logger",
+   "seconds": 1500,
+   "file": "k6.log"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:wake.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "3000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 30,
+   "pattern": "VOICE MSG for",
+   "continue_on_error": true
+  },
+  {
+   "do": "k6.upload",
+   "module": "job:chirpcap.bin",
+   "sha256": "8b36017f66684f45d14f5b3984980a015721ba91fac641306a37fdc6de56d1ac",
+   "args": [
+    "--via",
+    "pluto",
+    "--listen",
+    "log",
+    "--log",
+    "run:k6.log",
+    "--pluto-gain",
+    "-40",
+    "--api-level",
+    "4",
+    "--telemetry",
+    "0",
+    "--rounds",
+    "3",
+    "--run-s",
+    "0"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "chirp",
+    "--follow",
+    "run:k6.log",
+    "--gain",
+    "-80",
+    "--wait-s",
+    "300",
+    "--out",
+    "run:chirp1"
+   ],
+   "timeout": 1200
+  },
+  {
+   "do": "wait",
+   "seconds": 120,
+   "pattern": "chirp done",
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
