@@ -318,6 +318,14 @@ static void tx_off(void) {
   printf("txoff %llu\n", (unsigned long long)now_us);
 }
 
+/* the battery (level 4): --batt MV, falling --batt-drop MV a minute; low under 7000 */
+static double batt = 7900, batt_drop = 0;
+static int batt_mv(int *low) {
+  int mv = (int)(batt - batt_drop * (double)now_us / 60e6);
+  *low = mv < 7000;
+  return mv;
+}
+
 static const rt_api_t API = {
     RT_API_LEVEL,
     say,
@@ -341,6 +349,7 @@ static const rt_api_t API = {
     px_begin,
     px_put,
     px_end,
+    batt_mv,
 };
 
 int main(int argc, char **argv) {
@@ -363,6 +372,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(a, "--outside")) outside = 1;
     else if (!strcmp(a, "--ppm")) ppm_path = v, i++;
     else if (!strcmp(a, "--texts")) texts = 1;
+    else if (!strcmp(a, "--batt")) batt = atof(v), i++;
+    else if (!strcmp(a, "--batt-drop")) batt_drop = atof(v), i++;
     else if (!strcmp(a, "--tones")) {
       for (ntone = 0; v[ntone] && ntone < sizeof tones; ntone++) tones[ntone] = (uint8_t)(v[ntone] - '0');
       i++;

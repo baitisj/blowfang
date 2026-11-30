@@ -983,6 +983,23 @@ def test_rt950_armed_flash_sends_nothing_when_no_bootloader_comes(work, rt950_tr
     assert not any(c[0] == "upload" for c in calls)
 
 
+def test_rt950_listen_keeps_surfs_lines(work, ports, monkeypatch):
+    ok = {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 60}
+    assert br.check_job(job("l", ok, freq_mhz="bench")) == []
+    for bad in (dict(ok, seconds=2), dict(ok, seconds=900), dict(ok, cable="/dev/ttyUSB1"),
+                dict(ok, args=["--send"]), dict(ok, background=True)):
+        assert problems(job("l", bad, freq_mhz="bench")), bad
+    heard = b"surf2 MAR/WX 162.475 25k\r\nbat 7.4 V\r\ndiag 162.4750 -98 c1 -131 -60 412 loff 3\r\n"
+    monkeypatch.setattr(br, "listen_ro", lambda devs, sec: {devs[0]: heard})
+    ctx = br.Ctx(job("l", freq_mhz="bench"), str(work / "rd"), rig=lambda *a: "0")
+    os.makedirs(ctx.rd, exist_ok=True)
+    assert br.rt950_listen_step(ctx, ok) == (0, None)
+    assert "bat 7.4 V" in (work / "rd" / "rt950-serial.txt").read_text()
+    monkeypatch.setattr(br, "listen_ro", lambda devs, sec: {devs[0]: b""})
+    rc, why = br.rt950_listen_step(ctx, ok)
+    assert rc == 1 and "no battery line" in why
+
+
 def test_rt950_stock_image_must_verify(work, rt950_tree, ports):
     root, calls = rt950_tree
     bad = root / "stock" / "RT_950Pro_BAD.BTF"

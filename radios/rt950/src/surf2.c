@@ -79,7 +79,10 @@
 
    Lines (api->say): "surf2 70cm 440.850 25k", "sel 441.2000 -71 -127" (OK: the middle, chip 0's
    dBm, its floor), "loff 3" (the chips' measured offset, dB), "user 438.000 454.000" (TUNE
-   entered), "mode MON", "wake 440.8500 -61 -114", "end sw=N".
+   entered), "mode MON", "wake 440.8500 -61 -114", "end sw=N", and on a timer "bat 7.4 V" (every
+   10 s, "V LOW" once the firmware counts the pack low; the voltage is on the title too, red when
+   low) and "diag 162.4750 -98 c1 -131 -60 412 loff 3" (every 2 s: chip 0's frequency and level,
+   chip 1's lowest and highest read since the last one and how many, the chips' offset).
    SPDX-License-Identifier: GPL-3.0-or-later */
 #include <stdint.h>
 #include "rt_api.h"
@@ -117,6 +120,8 @@
 #define WAKE_ABS (-60)
 #define WAKE_FLOOR_MIN (-135)   /* (a read under it is a glitch, not a floor) */
 #define DBM_SETTLE_MS 100       /* the level is shown this long after the squelch or the middle moves */
+#define BAT_MS 10000            /* the battery: read this often, on the title and on serial */
+#define DIAG_MS 2000            /* a "diag" line this often: both chips' levels (bench checks) */
 #define ROWS 1                  /* (sf_t's K6 bitmap: not used here) */
 #define NK 1                    /* (sf_t's repeater table: not used here yet) */
 #define SF_API rt_api_t
@@ -165,7 +170,11 @@
   uint32_t scen, dcen, t_dq;                                                              \
   uint8_t ssi, sdirty, saud, dpend;                                                       \
   int sdbm;                                                                               \
-  char st0[32], st1[12], st2[32], st3[16];
+  char st0[32], st1[12], st2[32], st3[16];                                                \
+  /* the battery and the bench's diag line */                                             \
+  int bmv, c1lo, c1hi, c1n;                                                               \
+  uint8_t blow;                                                                           \
+  uint32_t t_bat, t_diag;
 #define SF_CUSTOM               /* the core's TUNE and CUSTOM (the UV-21's rules, Jeff 2026-11-24) */
 #define SF_ED_CHANGED(s) if (!(s)->ed) (s)->sdirty = 1   /* (TUNE drew over the screen: all again) */
 #include "../../../c/common/surf_core.inc"
@@ -199,7 +208,39 @@ static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
   s->swhz = hz;
   api->delay_us(us);
   if (!s->qk && (k = api->key()) != 0) s->qk = (uint8_t)k;
-  return api->rf_dbm(RT_CHIP_SWEEP);
+  k = api->rf_dbm(RT_CHIP_SWEEP);
+  if (!s->c1n || k < s->c1lo) s->c1lo = k;
+  if (!s->c1n || k > s->c1hi) s->c1hi = k;
+  s->c1n++;
+  return k;
+}
+
+/* the battery (rt_api_t level 4): on the title, in red when the firmware counts it low, and on
+   serial ("bat 7.4 V" or "bat 6.9 V LOW") */
+static void battery(sf_t *s) {
+  const rt_api_t *api = s->api;
+  int low = 0;
+  char *p;
+  s->t_bat = s->now;
+  if (api->level < 4 || !api->batt_mv) return;
+  s->bmv = api->batt_mv(&low);
+  if (s->blow != (low != 0)) s->st0[0] = 0;   /* (the title again, in its new colour) */
+  s->blow = (uint8_t)(low != 0);
+  p = fix(put(s->ln, "bat "), (uint32_t)(s->bmv > 0 ? s->bmv : 0) / 100u, 1);
+  say_end(s, put(p, s->blow ? " V LOW" : " V"));
+}
+
+/* the bench's line: chip 0's frequency and level, chip 1's lowest and highest read since the
+   last line and how many, and the chips' offset ("diag 162.4750 -98 c1 -131 -60 412 loff 3") */
+static void diag(sf_t *s) {
+  char *p;
+  s->t_diag = s->now;
+  p = mhz(put(s->ln, "diag "), s->lhz, 4);
+  p = sint(put(p, " "), s->ldbm);
+  if (s->c1n) p = sint(put(sint(put(sint(put(p, " c1 "), s->c1lo), " "), s->c1hi), " "), s->c1n);
+  else p = put(p, " c1 none");
+  say_end(s, sint(put(p, " loff "), s->loff));
+  s->c1n = 0;
 }
 
 static int dbm(sf_t *s) { return s->gq ? (s->qfl ? s->qfl - 174 : s->sfl) : s->api->rf_dbm(RT_CHIP_SWEEP); }
@@ -805,12 +846,13 @@ static void draw(sf_t *s) {
   if (s->hold) p = put(p, " HLD");
   if (s->ptt) p = put(p, " TX");
   if (s->gx) p = put(sint(put(p, " G"), GAIN_DB[s->gx - 1]), "");
+  if (s->bmv > 0) p = put(fix(put(p, " "), (uint32_t)s->bmv / 100u, 1), "V");
   for (r = 0; MD_NAME[s->md][r]; r++) {}
   if (p > t + 28 - r) p = t + 28 - r;    /* (29 characters across: the right end goes first) */
   while (p < t + 29 - r) *p++ = ' ';
   p = put(p, MD_NAME[s->md]);
   *p = 0;
-  line(s, s->st0, t, 4, 0, SW - 2, TITLE_H, FG, TBG, 0);
+  line(s, s->st0, t, 4, 0, SW - 2, TITLE_H, s->blow ? RED : FG, TBG, 0);
 
   /* the listening frequency: redrawn only when it changes */
   p = mhz(t, s->cen, cdec(s));
@@ -988,6 +1030,8 @@ int surf2_run(const rt_api_t *api, void *ram, uint32_t room, uint32_t hz) {
   p = mhz(p, hz, 3);
   *p++ = ' ';
   say_end(s, stepn(p, s->ch));
+  battery(s);
+  diag(s);
   api->fill(0, 0, SW, SH, BG);
   s->t_flush = api->ms() - FLUSH_MS;
   for (;;) {
@@ -1009,6 +1053,8 @@ int surf2_run(const rt_api_t *api, void *ram, uint32_t room, uint32_t hz) {
     s->now = api->ms();
     lis_poll(s);
     if (s->now - s->t_wake >= WAKE_MS) wake_look(s);
+    if (s->now - s->t_bat >= BAT_MS) battery(s);
+    if (s->now - s->t_diag >= DIAG_MS) diag(s);
     if (s->audio != s->saud || s->cen != s->dcen) {   /* the level is due once it settles */
       s->saud = s->audio;
       s->dcen = s->cen;
