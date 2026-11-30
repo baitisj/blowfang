@@ -93,19 +93,13 @@ static void delay_us(uint32_t us) {
   }
 }
 
-static uint16_t rf_read(int chip, int reg) {
-  uint16_t v;
-  __disable_irq();
-  v = bk4829_read_reg((uint8_t)chip, (uint8_t)reg);
-  __enable_irq();
-  return v;
-}
+/* the bus with interrupts on, as the firmware runs it everywhere: no interrupt handler touches
+   it, and with them off a tune (four writes and the PLL wait, ~0.3 ms) outlasted a byte at
+   115200 (87 us), so UART4 overran and dropped bytes of the bench's cable keys: about 4 of 10
+   "kN" lines were lost on the radio (2026-11-30) */
+static uint16_t rf_read(int chip, int reg) { return bk4829_read_reg((uint8_t)chip, (uint8_t)reg); }
 
-static void rf_write(int chip, int reg, uint16_t v) {
-  __disable_irq();
-  bk4829_write_reg((uint8_t)chip, (uint8_t)reg, v);
-  __enable_irq();
-}
+static void rf_write(int chip, int reg, uint16_t v) { bk4829_write_reg((uint8_t)chip, (uint8_t)reg, v); }
 
 /* a chip's receive path select (see the top): PB0 chip 0's, PE12 chip 1's; push-pull outputs,
    since a pin still in its reset state (an input) only gets a weak pull-up from a set */
@@ -128,10 +122,8 @@ static void rx_select(int chip, int on) {
 }
 
 static void rf_tune(int chip, uint32_t hz) {
-  __disable_irq();
   bk4829_set_frequency((uint8_t)chip, hz);
   rx_select(chip, 1);
-  __enable_irq();
 }
 
 static int rf_dbm(int chip) { return (int)((rf_read(chip, 0x67) & 0x1FFu) >> 1) - RT_RSSI_OFS; }
