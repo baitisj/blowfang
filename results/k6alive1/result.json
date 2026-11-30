@@ -1,12 +1,61 @@
 {
  "id": "k6alive1",
- "status": "running",
- "since": "2026-11-30T23:48:29Z",
+ "who": "ft8sweep",
+ "started": "2026-11-30T23:48:56Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-11-30T23:48:56Z",
+   "ended": "2026-11-30T23:48:58Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-11-30T23:48:58Z",
+   "ended": "2026-11-30T23:49:18Z",
+   "rc": 1,
+   "why": "no /K6 / in /home/baitisj/blowfang-work/runs/queue/k6alive1/k6.log"
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-11-30T23:49:18Z",
+   "ended": "2026-11-30T23:49:40Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-11-30T23:49:40Z",
+   "ended": "2026-11-30T23:50:20Z",
+   "rc": 1,
+   "why": "no /K6 / in /home/baitisj/blowfang-work/runs/queue/k6alive1/k6.log"
+  },
+  {
+   "n": 5,
+   "do": "logger.stop",
+   "started": "2026-11-30T23:50:20Z",
+   "ended": "2026-11-30T23:50:20Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc",
+ "head": "fe5981c13bdcb9010378a135bcfacdccec17d845",
+ "ended": "2026-11-30T23:50:20Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "4395d72777c79776880cba88b57971befcdd5f61",
   "path": "jobs/k6alive1"
  },
  "runner_commit": "fe5981c13bdcb9010378a135bcfacdccec17d845",
- "updated": "2026-11-30T23:48:29Z"
+ "updated": "2026-11-30T23:50:45Z"
 }

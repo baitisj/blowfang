@@ -1,0 +1,17 @@
+2026-11-30T23:48:56Z job k6alive1 by ft8sweep, checkout /home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc at fe5981c13bdcb9010378a135bcfacdccec17d845
+2026-11-30T23:48:56Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold ft8sweep -- timeout -s INT --kill-after=10 120 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6alive1/k6.log
+2026-11-30T23:48:58Z step 1 (logger) rc=0
+2026-11-30T23:49:18Z step 2 (wait) rc=1 (no /K6 / in /home/baitisj/blowfang-work/runs/queue/k6alive1/k6.log)
+2026-11-30T23:49:18Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc/tools/pluto_bench.py --as ft8sweep send /home/baitisj/blowfang-work/runs/inbox/k6alive1/wake.wav --hz 440850000 --dev 3000 --gain -30
+/home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc/tools/pluto_bench.py:434: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.833 of full scale -> 2500 Hz before pre-emphasis
+send wake.wav: 20.9 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 23:49:19Z
+end 23:49:40Z: 20.9 s of signal in 20.8 s (kept up)
+2026-11-30T23:49:40Z step 3 (pluto) rc=0
+2026-11-30T23:50:20Z step 4 (wait) rc=1 (no /K6 / in /home/baitisj/blowfang-work/runs/queue/k6alive1/k6.log)
+2026-11-30T23:50:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-release ft8sweep
+the port is free (ft8sweep let go)
+2026-11-30T23:50:20Z step 5 (logger.stop) rc=0
+2026-11-30T23:50:20Z job k6alive1 done
