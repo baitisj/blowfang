@@ -177,7 +177,7 @@ Gemini's list of cold-start suspects, one receive register at a time (sottorx's 
 | s12p0-cf16-1 | none (REG_59 0x00F8, field 15) | 0 of 5 | 102 of 105 |
 | s12p0-pre12-1, cf12-1 | REG_59 0x00C8 (field 12) | **8 of 8** | 148 of 168 |
 | s12p0-pre4-1, cf4-1 | REG_59 0x0048 (field 4) | **8 of 8** | 150 of 168; packet 1 lost 8 of 8 |
-| s12p0-pre8-1 | REG_59 0x0088 (field 8) | 3 of 3 | 23 of 63: packets 0, 1, 4, 5, 7, 9, 13, 15, 17 only |
+| s12p0-pre8-1 | REG_59 0x0088 (field 8) | 3 of 3 | 20 of 63: mostly packets 1, 4, 7, 9, 13, 15, 17 each send |
 | s12p0-pre2-2 | REG_59 0x0028 (field 2) | 3 of 3 | 12 of 63: packets 0, 4, 9, 13, 16 only, the same each send |
 
 (t2-2 to t4b-2 ran with t2's REG_7E left over, and an early T6 with t5's: the module didn't put
