@@ -1,0 +1,189 @@
+hello uv21 rf=4829 ram=2f28
+um stk=08b8
+um end 00004829
+sr arm hz=440850000 2b=0700
+sr t=1 -126.5 0c=0280 0b=cf02 59=10f8 02=2000 s=0 i=0
+sr t=2 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=0 i=0
+sr t=3 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=0 i=0
+sr t=4 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=0 i=0
+sr t=5 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=0 i=0
+sr t=6 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=0 i=0
+sr pk 1 ok magic=a9 seq=0001 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 2 ok magic=a9 seq=0002 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=7 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=2 i=0
+sr pk 3 crc magic=a9 seq=0003 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 4 ok magic=a9 seq=0004 tot=01b2 rssi=-79.0 swap=0 w=64
+sr t=8 -79.5 0c=0202 0b=cf82 59=10f8 02=0002 s=5 i=0
+sr pk 5 ok magic=a9 seq=0005 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 6 ok magic=a9 seq=0006 tot=01b2 rssi=-79.0 swap=0 w=64
+sr t=9 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=7 i=0
+sr pk 7 ok magic=a9 seq=0007 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 8 ok magic=a9 seq=0008 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=10 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=9 i=0
+sr pk 9 ok magic=a9 seq=0009 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 10 ok magic=a9 seq=000a tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=11 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=11 i=0
+sr pk 11 ok magic=a9 seq=000b tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 12 ok magic=a9 seq=000c tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=12 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=13 i=0
+sr pk 13 ok magic=a9 seq=000d tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 14 ok magic=a9 seq=000e tot=01b2 rssi=-79.0 swap=0 w=64
+sr t=13 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=15 i=0
+sr pk 15 ok magic=a9 seq=000f tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 16 ok magic=a9 seq=2010 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=14 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=17 i=0
+sr pk 17 ok magic=a9 seq=2011 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 18 ok magic=a9 seq=2012 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=15 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=19 i=0
+sr pk 19 ok magic=a9 seq=2013 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 20 ok magic=a9 seq=2014 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=16 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=21 i=0
+sr pk 21 ok magic=a9 seq=2015 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=17 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=18 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=19 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=20 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=21 -126.5 0c=0280 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=22 -126.0 0c=0280 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=23 -126.5 0c=0280 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=24 -124.5 0c=0280 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=25 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=26 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=27 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=28 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=21 i=0
+sr t=29 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=22 i=0
+sr pk 22 ok magic=a9 seq=0001 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 23 ok magic=a9 seq=0002 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 24 ok magic=a9 seq=0003 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=30 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=24 i=0
+sr pk 25 ok magic=a9 seq=0004 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 26 ok magic=a9 seq=0005 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=31 -79.5 0c=0202 0b=cf82 59=10f8 02=0002 s=27 i=0
+sr pk 27 ok magic=a9 seq=0006 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 28 ok magic=a9 seq=0007 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=32 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=29 i=0
+sr pk 29 ok magic=a9 seq=0008 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 30 ok magic=a9 seq=0009 tot=01b2 rssi=-79.0 swap=0 w=64
+sr t=33 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=31 i=0
+sr pk 31 ok magic=a9 seq=000a tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 32 ok magic=a9 seq=000b tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=34 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=33 i=0
+sr pk 33 crc magic=a9 seq=000c tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 34 ok magic=a9 seq=000d tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=35 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=35 i=0
+sr pk 35 ok magic=a9 seq=000e tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 36 ok magic=a9 seq=000f tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=36 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=37 i=0
+sr pk 37 ok magic=a9 seq=2010 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 38 ok magic=a9 seq=2011 tot=01b2 rssi=-79.0 swap=0 w=64
+sr t=37 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=39 i=0
+sr pk 39 ok magic=a9 seq=2012 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 40 ok magic=a9 seq=2013 tot=01b2 rssi=-79.0 swap=0 w=64
+sr t=38 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=41 i=0
+sr pk 41 ok magic=a9 seq=2014 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 42 ok magic=a9 seq=2015 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=39 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=40 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=41 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=42 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=43 -126.0 0c=0280 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=44 -125.0 0c=0280 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=45 -127.0 0c=0280 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=46 -123.5 0c=0280 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=47 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=48 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=49 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=50 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr t=51 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=42 i=0
+sr pk 43 ok magic=a9 seq=0001 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=52 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=44 i=0
+sr pk 44 ok magic=a9 seq=0002 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 45 ok magic=a9 seq=0003 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 46 ok magic=a9 seq=0004 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=53 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=46 i=0
+sr pk 47 ok magic=a9 seq=0005 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 48 ok magic=a9 seq=0006 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=54 -79.0 0c=0202 0b=cf82 59=10f8 02=0002 s=49 i=0
+sr pk 49 ok magic=a9 seq=0007 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 50 ok magic=a9 seq=0008 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=55 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=51 i=0
+sr pk 51 ok magic=a9 seq=0009 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 52 ok magic=a9 seq=000a tot=01b2 rssi=-79.0 swap=0 w=64
+sr t=56 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=53 i=0
+sr pk 53 ok magic=a9 seq=000b tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 54 ok magic=a9 seq=000c tot=01b2 rssi=-79.0 swap=0 w=64
+sr t=57 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=55 i=0
+sr pk 55 crc magic=a9 seq=000d tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 56 ok magic=a9 seq=000e tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=58 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=57 i=0
+sr pk 57 ok magic=a9 seq=000f tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 58 ok magic=a9 seq=2010 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=59 -79.5 0c=0202 0b=cf82 59=10f8 02=1000 s=59 i=0
+sr pk 59 ok magic=a9 seq=2011 tot=01b2 rssi=-79.0 swap=0 w=64
+sr pk 60 ok magic=a9 seq=2012 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=60 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=61 i=0
+sr pk 61 ok magic=a9 seq=2013 tot=01b2 rssi=-79.5 swap=0 w=64
+sr pk 62 ok magic=a9 seq=2014 tot=01b2 rssi=-79.0 swap=0 w=64
+sr t=61 -79.0 0c=0202 0b=cf82 59=10f8 02=1000 s=63 i=0
+sr pk 63 ok magic=a9 seq=2015 tot=01b2 rssi=-79.5 swap=0 w=64
+sr t=62 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=63 -79.0 0c=0202 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=64 -79.5 0c=0202 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=65 -126.5 0c=0282 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=66 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=67 -128.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=68 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=69 -128.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=70 -127.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=71 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=72 -129.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=73 -128.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=74 -128.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=75 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=76 -128.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=77 -128.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=78 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=79 -127.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=80 -127.5 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=81 -128.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=82 -126.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=83 -127.0 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=84 -127.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=85 -126.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=86 -127.5 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=87 -127.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=88 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=89 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=90 -126.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=91 -124.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=92 -128.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=93 -127.0 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=94 -128.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=95 -126.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=96 -126.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=97 -128.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=98 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=99 -127.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=100 -124.0 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=101 -128.0 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=102 -125.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=103 -127.0 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=104 -125.0 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=105 -128.0 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=106 -125.5 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=107 -124.5 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=108 -128.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=109 -125.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=110 -128.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=111 -124.5 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=112 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=113 -124.5 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=114 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=115 -127.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=116 -128.5 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=117 -127.0 0c=0280 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=118 -126.5 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr t=119 -128.0 0c=0380 0b=cf02 59=10f8 02=2000 s=63 i=0
+sr end syncs=63 pk=63 ok=60 a9=60 bad=3 short=0 idle=0
+um stk=08b8
+um end 0000003c

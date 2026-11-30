@@ -1,0 +1,32 @@
+2026-11-30T02:11:42Z job s12p0-old-2 by neonplan, checkout /home/baitisj/blowfang-work/worktrees/inbox-2c3833f3ca74 at 2c3833f3ca747edb74f992ca4796e1c01701968b, module sources /home/baitisj/blowfang-work/worktrees/src-7a8d45e8b4c4 at 7a8d45e8b4c4fd97b1971a54acfc357541794edf
+2026-11-30T02:11:42Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB4 /home/baitisj/blowfang-work/worktrees/src-7a8d45e8b4c4/radios/uv21/mod/hello.c --log /home/baitisj/blowfang-work/runs/queue/s12p0-old-2/uv21mod.log --run-timeout 180
+hello uv21 rf=4829 ram=2f28
+um stk=08b8
+um end 00004829
+2026-11-30T02:11:42Z step 1 (uv21.mod) rc=0
+2026-11-30T02:11:42Z $ (background) /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB4 /home/baitisj/blowfang-work/worktrees/src-7a8d45e8b4c4/radios/uv21/mod/sottorx.c -D SR_58=0x00E9 -D SR_72=0x60CB -D SR_BAUD=2400 -D SR_2B_OR=0x0400 -D SR_IDLE_REARM=1 -D SR_S=120 --log /home/baitisj/blowfang-work/runs/queue/s12p0-old-2/uv21mod.log --run-timeout 180
+2026-11-30T02:11:44Z step 2 (uv21.mod) rc=0
+2026-11-30T02:11:44Z seen /sr arm/ in /home/baitisj/blowfang-work/runs/queue/s12p0-old-2/uv21mod.log
+2026-11-30T02:11:44Z step 3 (wait) rc=0
+2026-11-30T02:11:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-2c3833f3ca74/tools/pluto_bench.py --as neonplan send /home/baitisj/blowfang-work/runs/inbox/s12p0-old-2/s12p0.wav --hz 440850000 --gain -45
+send: wav peak 0.500 of full scale -> 1500 Hz before pre-emphasis
+send s12p0.wav: 18.5 s on 440850000 Hz (LO 440850000.0), gain -45.0 dB, rate 2400000, RF on
+start 02:11:45Z
+end 02:12:04Z: 18.5 s of signal in 18.4 s (kept up)
+2026-11-30T02:12:04Z step 4 (pluto) rc=0
+2026-11-30T02:12:07Z step 5 (wait) rc=0
+2026-11-30T02:12:07Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-2c3833f3ca74/tools/pluto_bench.py --as neonplan send /home/baitisj/blowfang-work/runs/inbox/s12p0-old-2/s12p0.wav --hz 440850000 --gain -45
+send: wav peak 0.500 of full scale -> 1500 Hz before pre-emphasis
+send s12p0.wav: 18.5 s on 440850000 Hz (LO 440850000.0), gain -45.0 dB, rate 2400000, RF on
+start 02:12:08Z
+end 02:12:26Z: 18.5 s of signal in 18.4 s (kept up)
+2026-11-30T02:12:27Z step 6 (pluto) rc=0
+2026-11-30T02:12:30Z step 7 (wait) rc=0
+2026-11-30T02:12:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-2c3833f3ca74/tools/pluto_bench.py --as neonplan send /home/baitisj/blowfang-work/runs/inbox/s12p0-old-2/s12p0.wav --hz 440850000 --gain -45
+send: wav peak 0.500 of full scale -> 1500 Hz before pre-emphasis
+send s12p0.wav: 18.5 s on 440850000 Hz (LO 440850000.0), gain -45.0 dB, rate 2400000, RF on
+start 02:12:30Z
+end 02:12:49Z: 18.5 s of signal in 18.4 s (kept up)
+2026-11-30T02:12:49Z step 8 (pluto) rc=0
+2026-11-30T02:12:52Z step 9 (wait) rc=0
+2026-11-30T02:13:44Z job s12p0-old-2 done
