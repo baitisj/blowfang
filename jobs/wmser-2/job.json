@@ -1,0 +1,10 @@
+{
+ "id": "wmser-2",
+ "who": "watermark",
+ "minutes": 2,
+ "steps": [
+  {
+   "do": "serial.list"
+  }
+ ]
+}
