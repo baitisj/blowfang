@@ -46,10 +46,10 @@ one verified range, and Jeff ruled out SPI writes for sotto on the K6 (2026-11-0
   (`FX_SYNTH_STATE`: port 21 has about 2.5 KB of stack spare) and the yield hook (`FX_YIELD_HOOK`);
 - `-DFX_NO_ARM_DSP -DFX_WIDE_MUL`, which keeps the K6's packed 20-byte codebook vectors (the
   unpacked ones exist only for the encoder's SMLAD search) and still takes 32 x 32 products whole;
-- `sotto_fx_lr.c` at `-Os`: at `-Oz`, ATfE clang 22 builds it for thumbv7em so that it plays a
-  different signal from slot 53 of a 70-frame test message on. `-O1`, `-Os` and `-O2` are
-  bit-exact, `-fwrapv` and `-fno-strict-aliasing` don't change it, and a UBSan host build is
-  clean, so it looks like the compiler's. The test below would catch a return of it;
+- `sotto_fx_lr.c` at `-Os`. Its `-Oz` build played a different signal from slot 53 of a 70-frame
+  message in the emulator, and #309 blamed the compiler. That was wrong: it is Unicorn 2.1.4 with the
+  bench's flash-read hook. The same ELF is bit-exact with the hook off, and on Unicorn 2.1.3 either
+  way (2026-11-30), so UV-21 CI pins 2.1.3 (`c/fixed/cm4/README.md` warned of 2.1.4);
 - `bench.elf` (the library and the K6 bench's stand-in SPI flash) and `size.txt`.
 
 ## Benchmark and calibration

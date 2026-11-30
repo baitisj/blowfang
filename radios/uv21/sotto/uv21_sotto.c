@@ -66,8 +66,8 @@
 #define SO_EMPHASIS 0                    /* the K6's RC correction; the UV-21's filter isn't measured */
 #endif
 
-/* the last run's summary, for the port's alive line (uv21_sotto_last): with the cable out (it
-   mutes the radio's audio input, and the speaker check is done by ear) the "so" lines go nowhere,
+/* the last run's summary, for the port's alive line (uv21_sotto_last): with the cable out (as
+   the speaker check is made) the "so" lines go nowhere,
    so the port repeats this one after the cable is back */
 static struct {
   uint32_t runs, pk, good, frames, total, played, late, pcm, n;
