@@ -1,0 +1,12 @@
+{
+ "id": "ic7100-tot-5-1130b",
+ "who": "tot",
+ "minutes": 5,
+ "wait_bench_min": 60,
+ "steps": [
+  {
+   "do": "ic7100.tot",
+   "minutes": 5
+  }
+ ]
+}
