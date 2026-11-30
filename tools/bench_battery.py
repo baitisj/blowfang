@@ -12,8 +12,11 @@ Where each reading comes from (a port is only opened when no other process has i
 read; the radios print these lines on their own):
 
   k6      "K6 CFG ... batt=MV"   the pager's report, every 10 s while it idles (some modes don't)
-  uv21    "bat=MV" on any line   an image that prints the field (the 10 s "alive" line); before
-                                 that, any line at all only shows the radio is up (SILENT if none)
+  uv21    "bat_adc=N bars=B"     its next image's "alive" lines (every 10 s in SURF and while
+                                 sotto is armed): the ADC counts and the radio's own bars, as no
+                                 volts calibration exists yet, so its state comes from the bars
+                                 (0 LOW, 1 WARN). Before that image, any line at all only shows the
+                                 radio is up (SILENT if none)
   rt950   "bat X.X V"            its SURF image, every 10 s; needs $RT950_CABLE until the cable
                                  map knows it
   uv380   none yet               always UNKNOWN
@@ -24,8 +27,9 @@ TREND_LEAD_MIN), LOW (below the low level: no flash), UNKNOWN (no reading: never
 SILENT (UV-21: no line at all, the radio may be off or browned out). All four radios run on 7.4 V
 two-cell packs, so one set of levels for all, overridden per radio in state/battery-limits.json.
 
-Files ($BLOWFANG_WORK/state): battery/RADIO.csv (utc, mV or empty, state, why), battery.json (the
-last reading of each radio, which the inbox's status.json carries).
+Files ($BLOWFANG_WORK/state): battery/RADIO.csv (utc, mV or empty, state, why, ADC counts, bars),
+battery.json (the last reading of each radio, which the inbox's status.json carries). A reading is
+a dict: {"mv": N} (K6, RT-950) or {"adc": N, "bars": B} (UV-21).
 SPDX-License-Identifier: MIT"""
 import argparse
 import csv
@@ -48,7 +52,9 @@ TREND_LEAD_MIN = 60           # WARN when the trend reaches LOW within this many
 LIMITS = {"warn_mv": 7200, "low_mv": 7000, "charger_mv": 8300}
 
 REPORT = {"k6": "K6 CFG", "uv21": "alive"}                # the line that would carry it
-RE_BATT = re.compile(r"\bbatt?=(\d{3,5})\b")              # mV: the K6's batt=, a UV-21 bat=
+RE_BATT = re.compile(r"\bbatt=(\d{3,5})\b")              # mV: the K6's batt=
+RE_ADC = re.compile(r"\bbat_adc=(\d{1,4})\b")             # the UV-21's raw counts
+RE_BARS = re.compile(r"\bbars=(\d)\b")
 RE_VOLT = re.compile(r"\bbat (\d{1,2}\.\d{1,3}) ?V\b")    # the RT-950 SURF line
 
 
@@ -76,30 +82,33 @@ def limits(radio):
     return dict(LIMITS, **{k: int(v) for k, v in over.items() if k in LIMITS})
 
 
-def parse_mv(radio, line):
-    """the battery in mV that one line of the radio's output carries, or None"""
-    if radio == "k6" and "K6 CFG" not in line:
-        return None
-    m = RE_BATT.search(line)
-    if m and radio in ("k6", "uv21"):
-        mv = int(m.group(1))
-        return mv if mv > 0 else None
-    m = RE_VOLT.search(line)
-    if m and radio == "rt950":
-        return int(round(float(m.group(1)) * 1000))
+def parse(radio, line):
+    """the battery reading one line of the radio's output carries, or None"""
+    if radio == "k6":
+        m = RE_BATT.search(line) if "K6 CFG" in line else None
+        return {"mv": int(m.group(1))} if m and int(m.group(1)) > 0 else None
+    if radio == "uv21":
+        m = RE_ADC.search(line)
+        if not m:
+            return None
+        b = RE_BARS.search(line)
+        return {"adc": int(m.group(1)), "bars": int(b.group(1)) if b else None}
+    if radio == "rt950":
+        m = RE_VOLT.search(line)
+        return {"mv": int(round(float(m.group(1)) * 1000))} if m else None
     return None
 
 
 def read_lines(lines, radio, seconds=READ_S, clock=time.monotonic):
-    """(mV or None, lines seen) from an iterator of the radio's lines (None: nothing this moment),
+    """(reading or None, lines seen) from an iterator of the radio's lines (None: nothing this moment),
     stopping at the first reading or after `seconds`"""
     end, seen = clock() + seconds, 0
     for ln in lines:
         if ln is not None:
             seen += 1
-            mv = parse_mv(radio, ln)
-            if mv is not None:
-                return mv, seen
+            r = parse(radio, ln)
+            if r is not None:
+                return r, seen
             if radio in ("k6", "uv21") and ln.startswith(REPORT[radio]):
                 return None, seen               # its report came, without the field: an older image
         if clock() >= end:
@@ -152,9 +161,15 @@ def slope_mv_per_min(pts):
     return 60.0 * sum((t - mt) * (v - mv) for t, v in pts) / den if den else None
 
 
-def classify(radio, mv, seen, past, lim=None):
+def classify(radio, r, seen, past, lim=None):
     """(state, why) for one reading. past: [(t, mV)] before it, for the trend"""
     lim = lim or limits(radio)
+    if r is not None and "adc" in r:            # the UV-21: no volts calibration yet, its own bars
+        b, txt = r.get("bars"), f"ADC {r['adc']}, {r.get('bars')} bars (no volts calibration yet)"
+        if b is None:
+            return "UNKNOWN", txt
+        return ("LOW" if b == 0 else "WARN" if b == 1 else "OK"), txt
+    mv = r["mv"] if r else None
     if mv is None:
         if radio == "uv21" and seen == 0:
             return "SILENT", "no line from the UV-21 at all: off, browned out or not in SURF"
@@ -175,17 +190,19 @@ def classify(radio, mv, seen, past, lim=None):
     return "OK", f"{mv} mV" + (f", {s:+.1f} mV/min" if s is not None else "")
 
 
-def record(radio, mv, st, why, t=None):
+def record(radio, r, st, why, t=None):
     t = time.time() if t is None else t
+    r = r or {}
     os.makedirs(state_dir("battery"), exist_ok=True)
     with open(state_dir("battery", radio + ".csv"), "a", newline="") as f:
-        csv.writer(f).writerow([utcnow(t), "" if mv is None else mv, st, why])
+        csv.writer(f).writerow([utcnow(t), r.get("mv", ""), st, why, r.get("adc", ""),
+                                "" if r.get("bars") is None else r["bars"]])
     p = state_dir("battery.json")
     try:
         d = json.load(open(p))
     except (OSError, ValueError):
         d = {}
-    d[radio] = {"utc": utcnow(t), "mv": mv, "state": st, "why": why}
+    d[radio] = dict({"utc": utcnow(t), "state": st, "why": why}, **r)
     tmp = p + ".tmp"
     json.dump(d, open(tmp, "w"), indent=1)
     os.replace(tmp, p)
@@ -200,27 +217,27 @@ def last(radio=None):
 
 
 def read_radio(radio, port, busy=lambda dev: False, seconds=READ_S, lines=None):
-    """one reading: (mV, state, why), recorded. port None: no cable known (UNKNOWN). busy(dev): a
+    """one reading: (reading or None, state, why), recorded. port None: no cable known (UNKNOWN). busy(dev): a
     port another process holds is left alone (UNKNOWN)"""
     past = history(radio)
     if radio == "uv380":
-        mv, st, why = None, *classify(radio, None, 0, past)
+        r, st, why = None, *classify(radio, None, 0, past)
     elif port is None:
-        mv, st, why = None, "UNKNOWN", "no cable known for it"
+        r, st, why = None, "UNKNOWN", "no cable known for it"
     elif busy(port):
-        mv, st, why = None, "UNKNOWN", f"its port {port} is in use"
+        r, st, why = None, "UNKNOWN", f"its port {port} is in use"
     else:
         src = lines if lines is not None else serial_lines(port)
         try:
-            mv, seen = read_lines(src, radio, seconds)
-            st, why = classify(radio, mv, seen, past)
+            r, seen = read_lines(src, radio, seconds)
+            st, why = classify(radio, r, seen, past)
         except Exception as e:                # (pyserial missing, the port gone)
-            mv, st, why = None, "UNKNOWN", f"{type(e).__name__}: {e}"
+            r, st, why = None, "UNKNOWN", f"{type(e).__name__}: {e}"
         finally:
             if hasattr(src, "close"):
                 src.close()                   # the port shut now, not when the generator is collected
-    record(radio, mv, st, why)
-    return mv, st, why
+    record(radio, r, st, why)
+    return r, st, why
 
 
 def flash_ok(radio, now=None):
@@ -249,7 +266,7 @@ def main(argv=None):
     sub.add_parser("show")
     a = ap.parse_args(argv)
     if a.cmd == "read":
-        mv, st, why = read_radio(a.radio, a.port, seconds=a.seconds)
+        _, st, why = read_radio(a.radio, a.port, seconds=a.seconds)
         print(f"{a.radio} {st} {why}")
         return 0 if st in ("OK", "CHARGER") else 1
     for radio in RADIOS:
