@@ -29,9 +29,19 @@
    "id": "s12guard1",
    "who": "s12",
    "not_before": null
+  },
+  {
+   "id": "wmuv-c",
+   "who": "watermark",
+   "not_before": null
+  },
+  {
+   "id": "wmuv-d",
+   "who": "watermark",
+   "not_before": null
   }
  ],
- "last_poll": "2026-11-30T23:37:52Z",
+ "last_poll": "2026-11-30T23:39:56Z",
  "error": null,
  "update": null,
  "battery": {
@@ -58,5 +68,5 @@
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T23:37:52Z"
+ "updated": "2026-11-30T23:39:56Z"
 }
