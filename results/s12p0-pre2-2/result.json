@@ -1,0 +1,12 @@
+{
+ "id": "s12p0-pre2-2",
+ "status": "queued",
+ "queued": "2026-11-30T07:08:30Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "fa4b29fdd5d62af5c06513f3bbaf5d9811da63e8",
+  "path": "jobs/s12p0-pre2-2"
+ },
+ "runner_commit": "2c3833f3ca747edb74f992ca4796e1c01701968b",
+ "updated": "2026-11-30T07:08:30Z"
+}

@@ -1,12 +1,83 @@
 {
  "id": "s12p0-pre4-1",
- "status": "running",
- "since": "2026-11-30T07:07:10Z",
+ "who": "neonplan",
+ "started": "2026-11-30T07:07:12Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "uv21.mod",
+   "started": "2026-11-30T07:07:12Z",
+   "ended": "2026-11-30T07:07:13Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "uv21.mod",
+   "started": "2026-11-30T07:07:13Z",
+   "ended": "2026-11-30T07:07:15Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-11-30T07:07:15Z",
+   "ended": "2026-11-30T07:07:15Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-11-30T07:07:15Z",
+   "ended": "2026-11-30T07:07:34Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-11-30T07:07:34Z",
+   "ended": "2026-11-30T07:07:37Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-11-30T07:07:37Z",
+   "ended": "2026-11-30T07:07:57Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-11-30T07:07:57Z",
+   "ended": "2026-11-30T07:08:00Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-11-30T07:08:00Z",
+   "ended": "2026-11-30T07:08:19Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-11-30T07:08:19Z",
+   "ended": "2026-11-30T07:08:22Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-2c3833f3ca74",
+ "head": "2c3833f3ca747edb74f992ca4796e1c01701968b",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-c7054438b85b",
+ "sources_head": "c7054438b85b3456614928f743bc53de3f459dd1",
+ "ended": "2026-11-30T07:08:29Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "b3ee7e0084bc16848eb99d7558619112a489bb35",
   "path": "jobs/s12p0-pre4-1"
  },
  "runner_commit": "2c3833f3ca747edb74f992ca4796e1c01701968b",
- "updated": "2026-11-30T07:07:10Z"
+ "updated": "2026-11-30T07:08:30Z"
 }
