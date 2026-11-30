@@ -33,21 +33,20 @@ pub const BOOT_TUNE_HZ_DIV_10: [u16; 45] = [
 const BOOT_TUNE_PERIOD_MS: u32 = 30;
 
 /// `txOffTone`: what plays right after PTT release, before the tail
-/// elimination tone (if any) and the return to RX.
+/// elimination tone (if any) and the return to RX. Aura's third choice, an
+/// MDC1200 data burst, is gone (Jeff 2026-11-30: no commercial signalling);
+/// a stored 2 reads as off.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RogerTone {
     Off,
     /// roger beep
     Roger,
-    /// MDC1200 burst
-    Mdc1200,
 }
 
 impl RogerTone {
     pub fn from_u8(v: u8) -> RogerTone {
         match v {
             1 => RogerTone::Roger,
-            2 => RogerTone::Mdc1200,
             _ => RogerTone::Off,
         }
     }
@@ -256,44 +255,6 @@ pub struct ChannelConfig {
     pub modulation: Modulation,
 }
 
-#[derive(Clone, Copy)]
-pub struct AniConfig {
-    pub machine_id: [u8; 3],
-    separator: u8,
-    group_code: Option<u8>,
-}
-
-/// Separator symbol table, indexed by the flash `separator` field (0-5):
-/// A, B, C, D, `*`, `#`.
-const SEPARATOR_SYMBOLS: [u8; 6] = [10, 11, 12, 13, 14, 15];
-/// Group-call symbol table, indexed by the flash `group_call` field (0-6):
-/// off, A, B, C, D, `*`, `#`.
-const GROUP_SYMBOLS: [Option<u8>; 7] = [
-    None,
-    Some(10),
-    Some(11),
-    Some(12),
-    Some(13),
-    Some(14),
-    Some(15),
-];
-
-impl AniConfig {
-    pub fn from_raw(machine_id: [u8; 3], separator_idx: u8, group_idx: u8) -> Self {
-        let separator_idx = if separator_idx > 5 { 4 } else { separator_idx };
-        let group_idx = if group_idx > 6 { 5 } else { group_idx };
-        AniConfig {
-            machine_id,
-            separator: SEPARATOR_SYMBOLS[separator_idx as usize],
-            group_code: GROUP_SYMBOLS[group_idx as usize],
-        }
-    }
-}
-
-const ANI_FRAME_LEN: usize = 7;
-const DTMF_RX_TIMEOUT_TICKS: u8 = 40;
-const DTMF_RX_MAX_DIGITS: usize = 16;
-
 pub struct Radio {
     pub(crate) fd6818: Fd6818<'static>,
     gpioa: &'static gpioa::RegisterBlock,
@@ -307,7 +268,6 @@ pub struct Radio {
     rptrl: u8,
     beeps_enabled: bool,
     roger_tone: RogerTone,
-    scramble_level: u8,
 
     rit_offset_hz: i32,
 
@@ -319,14 +279,6 @@ pub struct Radio {
 
     tx_state: bool,
 
-    #[cfg(not(feature = "pager-only"))]
-    ani: AniConfig,
-    #[cfg(not(feature = "pager-only"))]
-    dtmf_rx_buf: [u8; DTMF_RX_MAX_DIGITS],
-    #[cfg(not(feature = "pager-only"))]
-    dtmf_rx_len: u8,
-    #[cfg(not(feature = "pager-only"))]
-    dtmf_rx_timeout: u8,
 
     tx_allowed: FreqRanges,
     monitor: bool,
@@ -339,10 +291,7 @@ impl Radio {
         gpiob: &'static gpiof::RegisterBlock,
         adc_regs: &'static kd32f328_pac::adc::RegisterBlock,
         cfg: ChannelConfig,
-        ani: AniConfig,
     ) -> Self {
-        #[cfg(feature = "pager-only")]
-        let _ = ani;
         Radio {
             fd6818,
             gpioa,
@@ -355,21 +304,12 @@ impl Radio {
             rptrl: 0,
             beeps_enabled: true,
             roger_tone: RogerTone::Off,
-            scramble_level: 0,
             rit_offset_hz: 0,
             audio_open: false,
             sq_debounce: 0,
             rssi_open: false,
             rssi_debounce: 0,
             tx_state: false,
-            #[cfg(not(feature = "pager-only"))]
-            ani,
-            #[cfg(not(feature = "pager-only"))]
-            dtmf_rx_buf: [0; DTMF_RX_MAX_DIGITS],
-            #[cfg(not(feature = "pager-only"))]
-            dtmf_rx_len: 0,
-            #[cfg(not(feature = "pager-only"))]
-            dtmf_rx_timeout: 0,
             tx_allowed: FreqRanges::hardware(),
             monitor: false,
         }
@@ -501,11 +441,6 @@ impl Radio {
         self.roger_tone = tone;
     }
 
-    pub fn set_scramble_level(&mut self, syst: &mut SYST, level: u8) {
-        self.scramble_level = level;
-        self.fd6818.set_scramble(syst, level);
-    }
-
     pub fn set_rit_offset(&mut self, hz: i32) {
         self.rit_offset_hz = hz;
     }
@@ -524,84 +459,8 @@ impl Radio {
             delay::ms(syst, GAP_MS);
         }
         self.fd6818.exit_dtmf_mode(syst);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         self.fd6818.enter_dtmf_mode(syst, false);
-    }
-
-    #[cfg(not(feature = "pager-only"))]
-    pub fn send_ani(&mut self, syst: &mut SYST, target: [u8; 3]) {
-        let digits = [
-            target[0],
-            target[1],
-            target[2],
-            self.ani.separator,
-            self.ani.machine_id[0],
-            self.ani.machine_id[1],
-            self.ani.machine_id[2],
-        ];
-        self.send_dtmf_digits(syst, &digits);
-    }
-
-    #[cfg(not(feature = "pager-only"))]
-    pub fn poll_dtmf(&mut self, syst: &mut SYST) -> Option<[u8; 3]> {
-        if !self.audio_open {
-            // The sender usually unkeys right after the last digit, so the
-            // squelch tail beats the inter-digit timeout: judge what we have
-            // now instead of throwing the frame away.
-            self.dtmf_rx_timeout = 0;
-            if self.dtmf_rx_len > 0 {
-                return self.finish_dtmf_frame();
-            }
-            return None;
-        }
-
-        if self.fd6818.dtmf_digit_ready(syst) {
-            let digit = self.fd6818.read_dtmf_digit(syst);
-            let len = self.dtmf_rx_len as usize;
-            if len < DTMF_RX_MAX_DIGITS {
-                self.dtmf_rx_buf[len] = digit;
-                self.dtmf_rx_len += 1;
-            }
-            self.dtmf_rx_timeout = DTMF_RX_TIMEOUT_TICKS;
-            if self.dtmf_rx_len as usize >= DTMF_RX_MAX_DIGITS {
-                return self.finish_dtmf_frame();
-            }
-            return None;
-        }
-
-        if self.dtmf_rx_timeout > 0 {
-            self.dtmf_rx_timeout -= 1;
-            if self.dtmf_rx_timeout == 0 && self.dtmf_rx_len > 0 {
-                return self.finish_dtmf_frame();
-            }
-        }
-        None
-    }
-
-    #[cfg(not(feature = "pager-only"))]
-    fn finish_dtmf_frame(&mut self) -> Option<[u8; 3]> {
-        let len = self.dtmf_rx_len as usize;
-        self.dtmf_rx_len = 0;
-
-        if len != ANI_FRAME_LEN || self.dtmf_rx_buf[3] != self.ani.separator {
-            return None;
-        }
-        let call_code = [
-            self.dtmf_rx_buf[0],
-            self.dtmf_rx_buf[1],
-            self.dtmf_rx_buf[2],
-        ];
-        let is_individual = call_code == self.ani.machine_id;
-        let is_group = match self.ani.group_code {
-            Some(g) => call_code == [g, g, g],
-            None => false,
-        };
-        if !is_individual && !is_group {
-            return None;
-        }
-        let mut caller = [0u8; 3];
-        caller.copy_from_slice(&self.dtmf_rx_buf[4..7]);
-        Some(caller)
     }
 
     // tones
@@ -691,15 +550,9 @@ impl Radio {
         };
         self.fd6818
             .set_af_out(syst, state, self.cfg.wide_band, self.cfg.modulation);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         board::set_speaker_switch(self.gpiob, self.audio_open);
         false
-    }
-
-    fn play_mdc1200_tone(&mut self, syst: &mut SYST) {
-        self.fd6818.enter_mdc1200_mode(syst);
-        self.fd6818.mdc1200_tone_tx(syst);
-        self.fd6818.exit_mdc1200_mode(syst);
     }
 
     fn play_tone_sequence(
@@ -731,7 +584,7 @@ impl Radio {
         };
         self.fd6818
             .set_af_out(syst, state, self.cfg.wide_band, self.cfg.modulation);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         if local_speaker {
             board::set_speaker_switch(self.gpiob, self.audio_open);
         }
@@ -743,7 +596,7 @@ impl Radio {
 
     pub fn rtone_off(&mut self, syst: &mut SYST) {
         self.fd6818.tx_single_tone_off(syst, true);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
     }
 
     /// Local-only sidetone
@@ -755,7 +608,7 @@ impl Radio {
     pub fn sidetone_off(&mut self, syst: &mut SYST) {
         board::set_speaker_switch(self.gpiob, false);
         self.fd6818.tx_single_tone_off(syst, false);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
     }
 
     /// Sidetone while a CW/CWF carrier is already keyed
@@ -767,7 +620,7 @@ impl Radio {
     pub fn keyed_tone_off(&mut self, syst: &mut SYST) {
         board::set_speaker_switch(self.gpiob, false);
         self.fd6818.tx_single_tone_off(syst, true);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
     }
 
     pub fn cw_carrier_off(&mut self, syst: &mut SYST) {
@@ -781,7 +634,7 @@ impl Radio {
     pub fn cw_key_off(&mut self, syst: &mut SYST) {
         board::set_speaker_switch(self.gpiob, false);
         self.fd6818.tx_single_tone_off_idle(syst);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
     }
 
     pub fn toggle_monitor(&mut self) {
@@ -882,7 +735,7 @@ impl Radio {
         self.fd6818.set_tx_band_off(syst);
         crate::hal::txdog::unkeyed();
         self.fd6818.power_rx(syst);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         let tuned_freq_hz = if matches!(self.cfg.modulation, Modulation::Usb | Modulation::Cw) {
             self.cfg.freq_hz.saturating_add_signed(self.rit_offset_hz)
         } else {
@@ -914,11 +767,6 @@ impl Radio {
         }
         board::set_speaker_switch(self.gpiob, false);
         self.fd6818.enter_dtmf_mode(syst, false);
-        #[cfg(not(feature = "pager-only"))]
-        {
-            self.dtmf_rx_len = 0;
-            self.dtmf_rx_timeout = 0;
-        }
         self.tx_state = false;
     }
 
@@ -989,7 +837,7 @@ impl Radio {
         self.fd6818.set_frequency_hz(syst, self.cfg.tx_freq_hz);
         self.fd6818.set_wide_bandwidth(syst, self.cfg.wide_band);
         self.fd6818.set_subaudio_tx(syst, self.cfg.subaudio_tx);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         self.fd6818.apply_tx_mic_gain(syst);
         self.fd6818.tx_on(syst);
         self.fd6818.pa_enable(syst, self.cfg.power);
@@ -1020,7 +868,7 @@ impl Radio {
         self.fd6818.wake(syst);
         self.fd6818.set_frequency_hz(syst, self.cfg.tx_freq_hz);
         self.fd6818.set_wide_bandwidth(syst, self.cfg.wide_band);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         self.fd6818.set_subaudio_tx(syst, self.cfg.subaudio_tx);
         self.fd6818.tx_on(syst);
         self.fd6818.pa_enable(syst, self.cfg.power);
@@ -1153,7 +1001,6 @@ impl Radio {
         match self.roger_tone {
             RogerTone::Off => {}
             RogerTone::Roger => self.play_roger_tone(syst),
-            RogerTone::Mdc1200 => self.play_mdc1200_tone(syst),
         }
         if self.tail_elimination {
             self.fd6818.send_tail(syst, true);

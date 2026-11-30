@@ -73,10 +73,10 @@ pub struct Settings {
     pub tot_level: u8,
     /// `beepsSwitch`: audible tone on keypress.
     pub beeps_switch: bool,
-    /// `txOffTone`: 0 = off, 1 = roger beep, 2 = MDC1200 burst.
+    /// `txOffTone`: 0 = off, 1 = roger beep. The stock radio's 2, an MDC1200
+    /// burst, reads as off, and byte 11 after it (`scarmble`, its voice
+    /// scrambler) is ignored: blowfang sends no commercial signalling.
     pub roger_tone: u8,
-    /// `scarmble`: voice-inversion scramble group, 0 (off) - 3.
-    pub scramble_level: u8,
     /// Repeater-access tone selection, 0-3: 1000/1450/1750/2100 Hz.
     pub rtone: u8,
     /// Channel/frequency scan resume behavior, 0-2 (Time/Carrier/Search).
@@ -89,8 +89,7 @@ pub struct Settings {
     pub backlight_time: u8,
     /// Standby-screen channel readout, 0-2.
     pub channel_display_mode: u8,
-    /// Auto-send our own ANI frame on PTT press.
-    pub ani_tx: bool,
+    // byte 18 was the stock radio's ANI-TX (a DTMF ID on every PTT): ignored
     /// `rptrl`: 0-10, steps of 100ms.
     pub rptrl: u8,
     /// `voxDelay`: 0-15, steps of 0.1s over 0.5-2.0s.
@@ -155,14 +154,12 @@ impl Settings {
         tot_level: 8,
         beeps_switch: true,
         roger_tone: 0,
-        scramble_level: 0,
         rtone: 2,
         scan_mode: 1,
         rit_offset: 0,
         save_level: 0,
         backlight_time: 2,
         channel_display_mode: 2,
-        ani_tx: false,
         rptrl: 0,
         vox_delay: 5, // 1.0s
         battery_cal_raw: 2537,
@@ -194,15 +191,13 @@ impl Settings {
             vox_level: buf[7].clamp(1, 9),
             tot_level: buf[8],
             beeps_switch: buf[9] != 0,
-            roger_tone: buf[10].min(2),
-            scramble_level: buf[11],
+            roger_tone: (buf[10] == 1) as u8,
             rtone: buf[12].min(3),
             scan_mode: buf[13].min(2),
             rit_offset: (buf[14] as i8).clamp(-127, 127),
             save_level: buf[15].min(4),
             backlight_time: buf[16].min(4),
             channel_display_mode: buf[17].min(2),
-            ani_tx: buf[18] != 0,
             rptrl: buf[19].min(10),
             vox_delay: buf[20].min(15),
             battery_cal_raw: u16::from_le_bytes([buf[21], buf[22]]),
@@ -256,14 +251,14 @@ impl Settings {
         buf[8] = self.tot_level;
         buf[9] = self.beeps_switch as u8;
         buf[10] = self.roger_tone;
-        buf[11] = self.scramble_level;
+        buf[11] = 0; // was the voice scrambler
         buf[12] = self.rtone;
         buf[13] = self.scan_mode;
         buf[14] = self.rit_offset as u8;
         buf[15] = self.save_level;
         buf[16] = self.backlight_time;
         buf[17] = self.channel_display_mode;
-        buf[18] = self.ani_tx as u8;
+        buf[18] = 0; // was ANI-TX
         buf[19] = self.rptrl;
         buf[20] = self.vox_delay;
         buf[21..23].copy_from_slice(&self.battery_cal_raw.to_le_bytes());

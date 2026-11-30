@@ -237,6 +237,7 @@ const DTMF_ENABLE_BASE: u16 = 0x807F;
 const DTMF_THRESHOLD: u16 = 130; // higher to ensure acc.
 /// REG 0x0B[11:8]: last decoded DTMF digit nibble (keypad order: 0-9, then
 /// A-D, then *, #, matching `DTMF_KEYPAD`'s index order).
+#[allow(dead_code)] // the decoder is armed in RX; nothing reads it since ANI went
 const REG_DTMF_RESULT: u8 = 0x0B;
 /// Fixed TX gain for the dual-tone oscillator while dialing DTMF (tone1
 /// bits[14:8], tone2/FSK bits[6:0]).
@@ -278,22 +279,6 @@ const FSK_CONTROL_RX_EN: u16 = 0x1000;
 const FSK_CONTROL_TX_EN: u16 = 0x0800;
 /// Raw FSK word count per frame (8 x 16-bit words = 16 bytes).
 const FSK_FRAME_LEN: usize = 8;
-
-/// MDC1200 roger tone
-const MDC_PREAMBLE: u16 = 0x37C3;
-const MDC_GAIN: u16 = 0x00B4;
-/// REG 0x3F value while armed to receive the MDC1200 TX-complete ack.
-const WORK_MODE_MDC_ARM: u16 = 0x3000;
-const MDC_LEN: usize = 14;
-/// `(MDC_LEN * 2 - 1) << 8`
-const MDC_FRAME_LEN_FIELD: u16 = 0x1B00;
-const REG_MDC_SYNC_HI: u8 = 0x5A;
-const REG_MDC_SYNC_MID: u8 = 0x5B;
-const MDC_SYNC: [u8; 5] = [0xFB, 0x72, 0x40, 0x99, 0xA7];
-const MDC_TXDATA: [u16; MDC_LEN] = [
-    0xB604, 0x37D9, 0x8388, 0xE28E, 0x66EC, 0xAEE4, 0xC3DB, 0x158F, 0x19A7, 0x499F, 0x82D4, 0xFAE5,
-    0x1A96, 0xC9C0,
-];
 
 const REG_AF_TX_3K: u8 = 0x74;
 const REG_AF_TX_300_D1: u8 = 0x44;
@@ -424,13 +409,6 @@ enum SubaudioMatchBit {
     DcsNormal,
     DcsInverted,
 }
-
-/// Voice-inversion scramble groups.
-/// FIXME: the 4th value
-const SCRAMBLE_TABLE: [u16; 3] = [0x8517, 0x770E, 0x7A90];
-/// `REG_DEVIATION` value while a scramble group is active (vs
-/// `DEVIATION_VALUE` normally).
-const DEVIATION_SCRAMBLE_VALUE: u16 = 0x0450;
 
 /// 26 MHz xtal calibration table
 /// The index is derived from the XTAL_ADJUST byte in spi flash
@@ -721,21 +699,14 @@ impl<'a> Fd6818<'a> {
         );
     }
 
-    /// Selects a voice-inversion scramble group. `group == 0` turns
-    /// scrambling off; `1..=3` selects a group
-    pub fn set_scramble(&mut self, syst: &mut SYST, group: u8) {
+    /// Voice path plain: the chip's voice-inversion bit (REG_31 bit 1) off and the normal
+    /// deviation back. Blowfang never inverts voice (Jeff 2026-11-30: no scrambling on
+    /// amateur bands); this undoes whatever a tone routine or another firmware left behind.
+    pub fn plain_voice(&mut self, syst: &mut SYST) {
         let scramble_reg = self.read_reg(syst, REG_SCRAMBLE);
-        if group == 0 {
-            self.write_reg(syst, REG_SCRAMBLE, scramble_reg & !0x0002);
-            let dev = self.read_reg(syst, REG_DEVIATION) & 0xF000;
-            self.write_reg(syst, REG_DEVIATION, dev | DEVIATION_VALUE);
-        } else {
-            let idx = (group.min(3) - 1) as usize;
-            self.write_reg(syst, REG_SCRAMBLE, scramble_reg | 0x0002);
-            self.write_reg(syst, REG_TONE_FREQ, SCRAMBLE_TABLE[idx]);
-            let dev = self.read_reg(syst, REG_DEVIATION) & 0xF000;
-            self.write_reg(syst, REG_DEVIATION, dev | DEVIATION_SCRAMBLE_VALUE);
-        }
+        self.write_reg(syst, REG_SCRAMBLE, scramble_reg & !0x0002);
+        let dev = self.read_reg(syst, REG_DEVIATION) & 0xF000;
+        self.write_reg(syst, REG_DEVIATION, dev | DEVIATION_VALUE);
     }
 
     /// Enters DTMF work mode. `tx = true` also sets the fixed encode gain,
@@ -781,6 +752,7 @@ impl<'a> Fd6818<'a> {
     }
 
     /// True once a new decoded DTMF digit is ready (RX use)
+    #[allow(dead_code)]
     pub fn dtmf_digit_ready(&mut self, syst: &mut SYST) -> bool {
         if self.read_reg(syst, REG_WORK_MODE) & WORK_MODE_DTMF == 0 {
             return false;
@@ -794,6 +766,7 @@ impl<'a> Fd6818<'a> {
     }
 
     /// Last decoded DTMF digit nibble, in `DTMF_KEYPAD` order.
+    #[allow(dead_code)]
     pub fn read_dtmf_digit(&mut self, syst: &mut SYST) -> u8 {
         ((self.read_reg(syst, REG_DTMF_RESULT) >> 8) & 0x0F) as u8
     }
@@ -864,60 +837,6 @@ impl<'a> Fd6818<'a> {
         }
         self.write_reg(syst, REG_INT_CLEAR, 0x0000);
         data
-    }
-
-    pub fn enter_mdc1200_mode(&mut self, syst: &mut SYST) {
-        self.write_reg(syst, REG_FSK_PREAMBLE, MDC_PREAMBLE);
-        self.write_reg(syst, REG_FSK_BAUD, FSK_BAUD_1200);
-        self.write_reg(syst, REG_TONE_GAIN, MDC_GAIN);
-        self.write_reg(syst, REG_FSK_5D, MDC_FRAME_LEN_FIELD);
-        self.write_reg(
-            syst,
-            REG_FSK_CONTROL,
-            FSK_CONTROL_BASE | FSK_CONTROL_RX_FIFO_CLEAR,
-        );
-        self.write_reg(syst, REG_FSK_CONTROL, FSK_CONTROL_BASE | FSK_CONTROL_RX_EN);
-        self.write_reg(syst, REG_WORK_MODE, WORK_MODE_MDC_ARM);
-    }
-
-    pub fn exit_mdc1200_mode(&mut self, syst: &mut SYST) {
-        self.write_reg(syst, REG_TONE_GAIN, 0x0000);
-        self.write_reg(syst, REG_FSK_PREAMBLE, 0x0000);
-    }
-
-    /// Sends the fixed MDC1200 end-of-transmission burst and blocks until
-    /// the chip reports it sent (or ~1s elapses without an ack).
-    pub fn mdc1200_tone_tx(&mut self, syst: &mut SYST) {
-        self.write_reg(syst, REG_WORK_MODE, WORK_MODE_FSK_TX_IRQ);
-        self.write_reg(
-            syst,
-            REG_FSK_CONTROL,
-            FSK_CONTROL_BASE | FSK_CONTROL_TX_FIFO_CLEAR,
-        );
-        self.write_reg(syst, REG_FSK_CONTROL, FSK_CONTROL_BASE);
-
-        let sync_hi = (MDC_SYNC[0] as u16) << 8 | MDC_SYNC[1] as u16;
-        let sync_mid = (MDC_SYNC[2] as u16) << 8 | MDC_SYNC[3] as u16;
-        let sync_lo = (MDC_SYNC[4] as u16) << 8 | 0x30;
-        self.write_reg(syst, REG_MDC_SYNC_HI, sync_hi);
-        self.write_reg(syst, REG_MDC_SYNC_MID, sync_mid);
-        self.write_reg(syst, REG_FSK_5C, sync_lo);
-
-        for &word in MDC_TXDATA.iter() {
-            self.write_reg(syst, REG_FSK_FIFO, word);
-        }
-        delay::ms(syst, 20);
-
-        self.write_reg(syst, REG_FSK_CONTROL, FSK_CONTROL_BASE | FSK_CONTROL_TX_EN);
-        for _ in 0..200 {
-            delay::ms(syst, 5);
-            if self.read_reg(syst, REG_STATUS) & 0x0001 != 0 {
-                break;
-            }
-        }
-        self.write_reg(syst, REG_INT_CLEAR, 0x0000);
-        self.write_reg(syst, REG_WORK_MODE, 0x0000);
-        self.write_reg(syst, REG_FSK_CONTROL, FSK_CONTROL_BASE);
     }
 
     /// Selects what REG 0x47 routes to the audio-out pin and switches

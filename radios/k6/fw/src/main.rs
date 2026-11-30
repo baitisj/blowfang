@@ -26,7 +26,7 @@ use device::flashlight::Flashlight;
 use device::fm_radio::FmRadio;
 use device::keypad::{KeyId, Keypad};
 use device::power::Power;
-use device::radio::{AniConfig, ChannelConfig, Modulation, Power as TxPower, Radio, SubAudio};
+use device::radio::{ChannelConfig, Modulation, Power as TxPower, Radio, SubAudio};
 use device::storage::Storage;
 use drivers::{display_spec, fd6818, norflash};
 use hal::{clock, delay, hal_shim, scheduler, spi, uart};
@@ -110,7 +110,7 @@ fn boot_init_app<DI: display_interface::WriteOnlyDataCommand>(
 
         dln!(
             dbg,
-            "formatting: settings/VFO/contacts/satellites/FM/logo/SSTV"
+            "formatting: settings/VFO/satellites/FM/logo/SSTV"
         );
         storage.first_boot_format();
         storage.mark_first_boot_done();
@@ -162,13 +162,6 @@ fn boot_init_app<DI: display_interface::WriteOnlyDataCommand>(
     }
     dln!(dbg, "pa calibration loaded");
 
-    let ani_raw = storage.read_ani_raw();
-    let ani = AniConfig::from_raw(
-        [ani_raw[0], ani_raw[1], ani_raw[2]],
-        ani_raw[9],
-        ani_raw[10],
-    );
-
     // radio class
     let radio = Radio::new(
         rfic,
@@ -184,7 +177,6 @@ fn boot_init_app<DI: display_interface::WriteOnlyDataCommand>(
             subaudio_rx: SubAudio::None,
             modulation: Modulation::Fm,
         },
-        ani,
     );
 
     // FM broadcast chip (RDA5807)
@@ -645,7 +637,6 @@ fn main() -> ! {
         app.poll_aprs_call_timeout();
         app.poll_aprs_dev_name_timeout();
         app.poll_aprs_comment_timeout();
-        app.poll_contacts_name_timeout();
         app.poll_satellite_name_timeout();
         app.poll_sstv_name_timeout();
 
@@ -696,7 +687,6 @@ fn main() -> ! {
             if !app.power_save_is_asleep() {
                 app.poll_squelch(&mut cp.SYST, 3);
                 app.poll_dual_standby(&mut cp.SYST, app.rssi_open());
-                app.poll_dtmf(&mut cp.SYST);
                 if due.ticks_10ms > 0 {
                     app.poll_no_channels_notice(due.ticks_10ms);
                 }

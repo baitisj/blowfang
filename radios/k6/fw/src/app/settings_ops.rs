@@ -47,7 +47,6 @@ pub(super) fn current_value(app: &App, item: SettingItem) -> i32 {
         SettingItem::TxPr => power_to_raw(side.cfg.power) as i32,
         SettingItem::RxCts => subaudio_index(side.cfg.subaudio_rx),
         SettingItem::TxCts => subaudio_index(side.cfg.subaudio_tx),
-        SettingItem::Scrm => app.settings.scramble_level as i32,
         SettingItem::Sftd => side.shift_dir_offset().0 as i32,
         SettingItem::Offse => side.shift_dir_offset().1 as i32,
         SettingItem::AutoLk => app.settings.key_auto_lock as i32,
@@ -63,8 +62,6 @@ pub(super) fn current_value(app: &App, item: SettingItem) -> i32 {
         SettingItem::Save => app.settings.save_level as i32,
         SettingItem::Abr => app.settings.backlight_time as i32,
         SettingItem::ChDisp => app.settings.channel_display_mode as i32,
-        SettingItem::AniTx => app.settings.ani_tx as i32,
-        SettingItem::AniCall => side.ani_target.map_or(-1, |t| t as i32),
         SettingItem::Side1Short => app.settings.side1_short as i32,
         SettingItem::Side1Long => app.settings.side1_long as i32,
         SettingItem::Side2Short => app.settings.side2_short as i32,
@@ -104,7 +101,6 @@ pub(super) fn adjust(app: &mut App, syst: &mut SYST, item: SettingItem, up: bool
         | SettingItem::Beep
         | SettingItem::Wn
         | SettingItem::Tail
-        | SettingItem::AniTx
         | SettingItem::AprsDevInfo
         | SettingItem::AprsBatVolt => 1 - cur,
         // Locked to OFF while BootMode is None (0): boot sound has no
@@ -120,15 +116,10 @@ pub(super) fn adjust(app: &mut App, syst: &mut SYST, item: SettingItem, up: bool
         SettingItem::VoxDly => clamp_step(cur, up, 0, 15),
         SettingItem::Rptrl => clamp_step(cur, up, 0, 10),
         SettingItem::BootMode => clamp_step(cur, up, 0, 3),
-        SettingItem::AniCall => clamp_step(
-            cur,
-            up,
-            -1,
-            crate::flash_map::addr::CONTACT_COUNT as i32 - 1,
-        ),
-        SettingItem::TxPr | SettingItem::Roge => clamp_step(cur, up, 0, 2),
+        SettingItem::TxPr => clamp_step(cur, up, 0, 2),
+        // off or the two-note roger beep (Aura's MDC1200 burst is gone)
+        SettingItem::Roge => clamp_step(cur, up, 0, 1),
         SettingItem::RxCts | SettingItem::TxCts => wrap_step(cur, up, -1, SUBAUDIO_MAX_INDEX),
-        SettingItem::Scrm => clamp_step(cur, up, 0, 3),
         SettingItem::AutoLk => clamp_step(cur, up, 0, 3),
         SettingItem::Vox => 1 - cur,
         SettingItem::VoxLv => clamp_step(cur, up, 1, 9),
@@ -168,7 +159,7 @@ pub(super) fn adjust(app: &mut App, syst: &mut SYST, item: SettingItem, up: bool
 
 pub(super) fn scalar_floor(item: SettingItem) -> i32 {
     match item {
-        SettingItem::AniCall | SettingItem::RxCts | SettingItem::TxCts => -1,
+        SettingItem::RxCts | SettingItem::TxCts => -1,
         SettingItem::VoxLv => 1,
         _ => 0,
     }
@@ -211,10 +202,6 @@ pub(super) fn apply(app: &mut App, syst: &mut SYST, item: SettingItem, v: i32) {
         SettingItem::TxCts => {
             app.sides[app.master].cfg.subaudio_tx = subaudio_from_index(v);
             app.commit_side_change(syst);
-        }
-        SettingItem::Scrm => {
-            app.settings.scramble_level = v as u8;
-            app.radio.set_scramble_level(syst, v as u8);
         }
         SettingItem::Sftd => {
             let s = &mut app.sides[app.master];
@@ -282,11 +269,6 @@ pub(super) fn apply(app: &mut App, syst: &mut SYST, item: SettingItem, v: i32) {
         SettingItem::ChDisp => {
             app.settings.channel_display_mode = v as u8;
             app.set_channel_display_mode(channel_display_mode_from_u8(v as u8));
-        }
-        SettingItem::AniTx => app.settings.ani_tx = v != 0,
-        SettingItem::AniCall => {
-            app.sides[app.master].ani_target = (v >= 0).then_some(v as u8);
-            app.commit_side_change(syst);
         }
         SettingItem::Side1Short => app.settings.side1_short = v as u8,
         SettingItem::Side1Long => app.settings.side1_long = v as u8,
@@ -412,7 +394,6 @@ pub fn value_text_for(app: &App, index: usize, item: SettingItem, w: &mut dyn Wr
                 "{}",
                 match current_value(app, item) {
                     1 => "ROGER",
-                    2 => "MDC1200",
                     _ => "OFF",
                 }
             );
@@ -483,14 +464,6 @@ pub fn value_text_for(app: &App, index: usize, item: SettingItem, w: &mut dyn Wr
                 SubAudio::Dcs { code, inverted } => {
                     let _ = write!(w, "D{:03o}{}", code, if inverted { "I" } else { "N" });
                 }
-            }
-        }
-        SettingItem::Scrm => {
-            let v = current_value(app, item);
-            if v == 0 {
-                let _ = write!(w, "OFF");
-            } else {
-                let _ = write!(w, "{}", v);
             }
         }
         SettingItem::Offse => {

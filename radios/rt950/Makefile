@@ -6,10 +6,11 @@
 #   make -C radios/rt950 glue JM=DIR   port/jm_glue.c compiled against a checkout of
 #                                      jaymart1983/Radtel-RT950-Pro-Firmware at DIR
 #   make -C radios/rt950 backup-image JM=DIR   the dump-only image for the backup: that
-#                                      checkout with backup/backup-only.patch, built and checked
-#                                      (build/rt950-backup-only.BTF; docs/rt950-backup.md)
+#                                      checkout with backup/backup-only.patch and port/ham-only.patch,
+#                                      built and checked (build/rt950-backup-only.BTF; docs/rt950-backup.md)
 #   make -C radios/rt950 surf-image JM=DIR   that checkout with port/surf2-image.patch, port/rx-only.patch
-#                                      (no TX, no SPI flash erase or program: checked) and SURF
+#                                      (no TX, no SPI flash erase or program: checked), port/ham-only.patch
+#                                      (no voice scrambler or PTT-ID) and SURF
 #                                      (src/, port/jm_glue.c, c/common/surf_core.inc) linked in: the
 #                                      radio boots into dual-chip SURF (build/rt950-surf2.{elf,bin,
 #                                      BTF,syms}); run it on the emulated board with sim/rt950
@@ -71,11 +72,12 @@ build/jm_glue.o: port/jm_glue.c src/rt_api.h src/surf2.h | build
 # the dump-only image: the pinned base firmware with every SPI erase and program, every CPS write
 # and the TX value taken out, then backup/check_image.py proves it from the built image
 BK = build/jm-backup
-backup-image: backup/backup-only.patch backup/check_image.py | build
+backup-image: backup/backup-only.patch port/ham-only.patch backup/check_image.py | build
 	rm -rf $(BK)
 	mkdir -p $(BK)
 	cd $(JM) && git archive HEAD | tar -x -C $(CURDIR)/$(BK)
 	patch -d $(BK) -p1 --quiet < backup/backup-only.patch
+	patch -d $(BK) -p1 --quiet < port/ham-only.patch
 	$(MAKE) -C $(BK) btf TARGET=rt950-backup-only
 	cp $(BK)/build/rt950-backup-only.elf build/
 	cp $(BK)/build/rt950-backup-only.bin build/
@@ -93,12 +95,13 @@ clean:
 # Makefile (arm-none-eabi-gcc, its -Wall -Wextra -Wshadow -Werror) builds it, so SURF and the glue
 # compile under the base's rules too
 SK = build/jm-surf2
-surf-image: port/surf2-image.patch port/rx-only.patch port/jm_glue.c $(APP) $(DEPS) | build
+surf-image: port/surf2-image.patch port/rx-only.patch port/ham-only.patch port/jm_glue.c $(APP) $(DEPS) | build
 	rm -rf $(SK)
 	mkdir -p $(SK)
 	cd $(JM) && git archive HEAD | tar -x -C $(CURDIR)/$(SK)
 	patch -d $(SK) -p1 --quiet < port/surf2-image.patch
 	patch -d $(SK) -p1 --quiet < port/rx-only.patch
+	patch -d $(SK) -p1 --quiet < port/ham-only.patch
 	cp src/surf2.c src/surf2.h src/rt_api.h port/jm_glue.c $(COMMON)/surf_core.inc $(SK)/src/app/
 	sed -i 's|#include "../../../c/common/surf_core.inc"|#include "surf_core.inc"|' $(SK)/src/app/surf2.c
 	$(MAKE) -C $(SK) btf BLOWFANG_SURF2=1 TARGET=rt950-surf2

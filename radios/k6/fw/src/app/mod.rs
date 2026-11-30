@@ -4,8 +4,6 @@ mod aprs_ops;
 mod ax25;
 #[cfg(not(feature = "pager-only"))]
 mod chanmgr;
-#[cfg(not(feature = "pager-only"))]
-mod contacts;
 mod convert;
 #[cfg(not(feature = "pager-only"))]
 pub mod doppler;
@@ -70,8 +68,6 @@ const CHANNEL_INPUT_DIGITS: usize = 3;
 const DUAL_STANDBY_HOLD_TICKS: u16 = 10;
 const TICKS_PER_SECOND: u16 = 100;
 
-const ANI_DISPLAY_HOLD_TICKS: u16 = 500;
-
 const NO_CHANNELS_HOLD_TICKS: u16 = 200;
 
 const RX_BLINK_HALF_PERIOD: u16 = 5;
@@ -129,7 +125,6 @@ pub enum Mode {
     Scan,
     Search,
     ScanQt,
-    Contacts,
     Spectrum,
     Satellite,
     SatelliteTracking,
@@ -173,8 +168,6 @@ pub struct App {
     settings_ui: settings::SettingsUi,
     #[cfg(not(feature = "pager-only"))]
     chanmgr: chanmgr::ChanMgrUi,
-    #[cfg(not(feature = "pager-only"))]
-    contacts: contacts::ContactsUi,
     launcher_index: usize,
 
     master: usize,
@@ -218,22 +211,11 @@ pub struct App {
     #[cfg(not(feature = "pager-only"))]
     cw_hang_ticks: u16,
 
-    #[cfg(not(feature = "pager-only"))]
-    ani_caller: Option<[u8; 3]>,
-    #[cfg(not(feature = "pager-only"))]
-    ani_hold_ticks: u16,
     /// Ticks remaining to show the "NO CHANNELS" overlay after a VFO/Channel
 
     /// toggle finds nothing programmed. 0 = not showing.
     no_channels_ticks: u16,
     blink_phase: u16,
-    /// Runtime "current call target" override:
-    /// sticky across PTTs, set by picking a contact in the Contacts app or
-    /// by a 3-digit manual DTMF dial, cleared whenever the active channel
-    /// changes. Falls back to the side's own `ani_target` (a contact-table
-    /// index) when `None`.
-    #[cfg(not(feature = "pager-only"))]
-    ani_target_override: Option<[u8; 3]>,
     /// `Some` while the standby DTMF dial input box (`*` key) is open;
     /// `None` the rest of the time (normal standby display).
     #[cfg(not(feature = "pager-only"))]
@@ -327,7 +309,6 @@ impl App {
                 freq_dir: 0,
                 offset_hz: 0,
                 reversed: false,
-                ani_target: None,
                 cfg: default_cfg,
                 name: [0; 12],
                 #[cfg(not(feature = "pager-only"))]
@@ -339,7 +320,6 @@ impl App {
                     power: default_cfg.power,
                     subaudio_tx: default_cfg.subaudio_tx,
                     subaudio_rx: default_cfg.subaudio_rx,
-                    ani_target: None,
                 },
             },
             side::Side {
@@ -351,7 +331,6 @@ impl App {
                 freq_dir: 0,
                 offset_hz: 0,
                 reversed: false,
-                ani_target: None,
                 cfg: default_cfg,
                 name: [0; 12],
                 #[cfg(not(feature = "pager-only"))]
@@ -363,7 +342,6 @@ impl App {
                     power: default_cfg.power,
                     subaudio_tx: default_cfg.subaudio_tx,
                     subaudio_rx: default_cfg.subaudio_rx,
-                    ani_target: None,
                 },
             },
         ];
@@ -407,7 +385,7 @@ impl App {
         radio.set_rptrl(settings.rptrl);
         radio.set_beeps_enabled(settings.beeps_switch);
         radio.set_roger_tone(RogerTone::from_u8(settings.roger_tone));
-        radio.set_scramble_level(syst, settings.scramble_level);
+        radio.fd6818.plain_voice(syst); // never scrambled, whatever an older firmware stored
         radio.set_rit_offset(settings.rit_offset as i32 * 10);
         radio.set_tx_allowed(BandLock::from_u8(settings.band_lock).tx_ranges());
 
@@ -428,8 +406,6 @@ impl App {
             settings_ui: settings::SettingsUi::new(),
             #[cfg(not(feature = "pager-only"))]
             chanmgr: chanmgr::ChanMgrUi::new(),
-            #[cfg(not(feature = "pager-only"))]
-            contacts: contacts::ContactsUi::new(),
             launcher_index: 0,
             master: 0,
             watching: 0,
@@ -461,14 +437,8 @@ impl App {
             cw_tx_active: false,
             #[cfg(not(feature = "pager-only"))]
             cw_hang_ticks: 0,
-            #[cfg(not(feature = "pager-only"))]
-            ani_caller: None,
-            #[cfg(not(feature = "pager-only"))]
-            ani_hold_ticks: 0,
             no_channels_ticks: 0,
             blink_phase: 0,
-            #[cfg(not(feature = "pager-only"))]
-            ani_target_override: None,
             #[cfg(not(feature = "pager-only"))]
             dtmf_dial: None,
             battery_cal,
@@ -934,25 +904,6 @@ impl App {
         self.mic_level = level;
     }
 
-    // DTMF
-    #[cfg(not(feature = "pager-only"))]
-    pub fn poll_dtmf(&mut self, syst: &mut SYST) {
-        if let Some(caller) = self.radio.poll_dtmf(syst) {
-            self.ani_caller = Some(caller);
-            self.ani_hold_ticks = ANI_DISPLAY_HOLD_TICKS;
-        } else if self.ani_hold_ticks > 0 {
-            self.ani_hold_ticks -= 1;
-            if self.ani_hold_ticks == 0 {
-                self.ani_caller = None;
-            }
-        }
-    }
-
-    #[cfg(not(feature = "pager-only"))]
-    pub fn ani_caller_id(&self) -> Option<[u8; 3]> {
-        self.ani_caller
-    }
-
     #[cfg(not(feature = "pager-only"))]
     pub fn poll_no_channels_notice(&mut self, ticks: u16) {
         self.no_channels_ticks = self.no_channels_ticks.saturating_sub(ticks);
@@ -1186,61 +1137,11 @@ impl App {
         }
     }
 
-    // contacts app UI
-    #[cfg(not(feature = "pager-only"))]
-    pub fn contacts_is_detail(&self) -> bool {
-        contacts::is_detail(self)
-    }
-    #[cfg(not(feature = "pager-only"))]
-    pub fn contacts_list_row_count(&self) -> usize {
-        contacts::list_row_count()
-    }
-    #[cfg(not(feature = "pager-only"))]
-    pub fn contacts_list_selected_index(&self) -> usize {
-        contacts::list_selected_index(self)
-    }
-    #[cfg(not(feature = "pager-only"))]
-    pub fn contacts_list_label(&mut self, index: usize, w: &mut dyn core::fmt::Write) {
-        contacts::list_label(self, index, w)
-    }
-    #[cfg(not(feature = "pager-only"))]
-    pub fn contacts_field_count(&self) -> usize {
-        contacts::detail_field_count(self)
-    }
-    #[cfg(not(feature = "pager-only"))]
-    pub fn contacts_field_index(&self) -> usize {
-        contacts::detail_field_index(self)
-    }
-    #[cfg(not(feature = "pager-only"))]
-    pub fn contacts_field_label(&self, index: usize, w: &mut dyn core::fmt::Write) {
-        contacts::detail_label(self, index, w)
-    }
-    #[cfg(not(feature = "pager-only"))]
-    pub fn contacts_field_value(&self, index: usize, w: &mut dyn core::fmt::Write) -> bool {
-        contacts::detail_value(self, index, w)
-    }
-    #[cfg(not(feature = "pager-only"))]
-    pub fn contacts_field_cursor(&self, index: usize) -> Option<usize> {
-        contacts::detail_cursor(self, index)
-    }
-    #[cfg(not(feature = "pager-only"))]
-    pub fn contacts_detail_title(&self, w: &mut dyn core::fmt::Write) {
-        contacts::detail_title(self, w)
-    }
-    #[cfg(not(feature = "pager-only"))]
-    pub fn poll_contacts_name_timeout(&mut self) {
-        contacts::poll_name_timeout(self);
-    }
     #[cfg(not(feature = "pager-only"))]
     pub fn poll_satellite_name_timeout(&mut self) {
         if self.mode == Mode::Satellite {
             satellite::poll_name_timeout(&mut self.satellite);
         }
-    }
-
-    #[cfg(not(feature = "pager-only"))]
-    fn set_ani_target_override(&mut self, id: [u8; 3]) {
-        tx::set_ani_target_override(self, id);
     }
 
     // PTT

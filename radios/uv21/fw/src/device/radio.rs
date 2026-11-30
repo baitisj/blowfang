@@ -39,15 +39,12 @@ pub enum RogerTone {
     Off,
     /// roger beep
     Roger,
-    /// MDC1200 burst
-    Mdc1200,
 }
 
 impl RogerTone {
     pub fn from_u8(v: u8) -> RogerTone {
         match v {
             1 => RogerTone::Roger,
-            2 => RogerTone::Mdc1200,
             _ => RogerTone::Off,
         }
     }
@@ -264,26 +261,6 @@ pub struct ChannelConfig {
     pub modulation: Modulation,
 }
 
-#[derive(Clone, Copy)]
-pub struct AniConfig {
-    pub machine_id: [u8; 3],
-    separator: u8,
-}
-
-/// Separator symbol table, indexed by the flash `separator` field (0-5):
-/// A, B, C, D, `*`, `#`.
-const SEPARATOR_SYMBOLS: [u8; 6] = [10, 11, 12, 13, 14, 15];
-
-impl AniConfig {
-    pub fn from_raw(machine_id: [u8; 3], separator_idx: u8) -> Self {
-        let separator_idx = if separator_idx > 5 { 4 } else { separator_idx };
-        AniConfig {
-            machine_id,
-            separator: SEPARATOR_SYMBOLS[separator_idx as usize],
-        }
-    }
-}
-
 pub struct Radio<'a> {
     pub(crate) fd6818: Fd6818<'a>,
     gpioa: &'a pac::Gpioa,
@@ -297,7 +274,6 @@ pub struct Radio<'a> {
     rptrl: u8,
     beeps_enabled: bool,
     roger_tone: RogerTone,
-    scramble_level: u8,
 
     rit_offset_hz: i32,
 
@@ -310,8 +286,6 @@ pub struct Radio<'a> {
     rssi_debounce: u8,
 
     tx_state: bool,
-
-    ani: AniConfig,
 
     tx_allowed: FreqRanges,
     monitor: bool,
@@ -326,7 +300,6 @@ impl<'a> Radio<'a> {
         gpiob: &'a pac::Gpiob,
         adc_regs: &'a pac::Adc,
         cfg: ChannelConfig,
-        ani: AniConfig,
     ) -> Self {
         Radio {
             fd6818,
@@ -340,7 +313,6 @@ impl<'a> Radio<'a> {
             rptrl: 0,
             beeps_enabled: true,
             roger_tone: RogerTone::Off,
-            scramble_level: 0,
             rit_offset_hz: 0,
             audio_open: false,
             sq_debounce: 0,
@@ -348,7 +320,6 @@ impl<'a> Radio<'a> {
             rssi_open: false,
             rssi_debounce: 0,
             tx_state: false,
-            ani,
             tx_allowed: FreqRanges::hardware(),
             monitor: false,
             speaker_on: false,
@@ -504,11 +475,6 @@ impl<'a> Radio<'a> {
         self.roger_tone = tone;
     }
 
-    pub fn set_scramble_level(&mut self, syst: &mut SYST, level: u8) {
-        self.scramble_level = level;
-        self.fd6818.set_scramble(syst, level);
-    }
-
     pub fn set_rit_offset(&mut self, hz: i32) {
         self.rit_offset_hz = hz;
     }
@@ -527,21 +493,8 @@ impl<'a> Radio<'a> {
             delay::ms(syst, GAP_MS);
         }
         self.fd6818.exit_dtmf_mode(syst);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         self.fd6818.enter_dtmf_mode(syst, false);
-    }
-
-    pub fn send_ani(&mut self, syst: &mut SYST, target: [u8; 3]) {
-        let digits = [
-            target[0],
-            target[1],
-            target[2],
-            self.ani.separator,
-            self.ani.machine_id[0],
-            self.ani.machine_id[1],
-            self.ani.machine_id[2],
-        ];
-        self.send_dtmf_digits(syst, &digits);
     }
 
     // tones
@@ -620,15 +573,9 @@ impl<'a> Radio<'a> {
             self.cfg.wide_band,
             self.cfg.modulation,
         );
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         self.set_speaker(self.audio_open);
         false
-    }
-
-    fn play_mdc1200_tone(&mut self, syst: &mut SYST) {
-        self.fd6818.enter_mdc1200_mode(syst);
-        self.fd6818.mdc1200_tone_tx(syst);
-        self.fd6818.exit_mdc1200_mode(syst);
     }
 
     fn play_tone_sequence(
@@ -664,7 +611,7 @@ impl<'a> Radio<'a> {
             self.cfg.wide_band,
             self.cfg.modulation,
         );
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         if local_speaker {
             self.set_speaker(self.audio_open);
         }
@@ -676,7 +623,7 @@ impl<'a> Radio<'a> {
 
     pub fn rtone_off(&mut self, syst: &mut SYST) {
         self.fd6818.tx_single_tone_off(syst, true);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
     }
 
     /// Local-only sidetone
@@ -688,7 +635,7 @@ impl<'a> Radio<'a> {
     pub fn sidetone_off(&mut self, syst: &mut SYST) {
         self.set_speaker(false);
         self.fd6818.tx_single_tone_off(syst, false);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
     }
 
     pub fn toggle_monitor(&mut self) {
@@ -835,7 +782,7 @@ impl<'a> Radio<'a> {
         self.fd6818.set_tx_band_off(syst);
         self.fd6818.power_rx(syst);
         self.rf_parked = false;
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         let tuned_freq_hz = if matches!(
             self.cfg.modulation,
             Modulation::Usb | Modulation::Cw
@@ -904,7 +851,7 @@ impl<'a> Radio<'a> {
         self.fd6818.set_frequency_hz(syst, self.cfg.tx_freq_hz);
         self.fd6818.set_wide_bandwidth(syst, self.cfg.wide_band);
         self.fd6818.set_subaudio_tx(syst, self.cfg.subaudio_tx);
-        self.fd6818.set_scramble(syst, self.scramble_level);
+        self.fd6818.plain_voice(syst);
         self.fd6818.apply_tx_mic_gain(syst);
         self.fd6818.tx_on(syst);
         self.fd6818.pa_enable(syst, self.cfg.power);
@@ -920,7 +867,6 @@ impl<'a> Radio<'a> {
         match self.roger_tone {
             RogerTone::Off => {}
             RogerTone::Roger => self.play_roger_tone(syst),
-            RogerTone::Mdc1200 => self.play_mdc1200_tone(syst),
         }
         if self.tail_elimination {
             self.fd6818.send_tail(syst, true);

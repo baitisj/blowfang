@@ -1,5 +1,4 @@
 use super::chanmgr;
-use super::contacts;
 use super::fm;
 use super::keyfn;
 use super::launcher::{LauncherEntry, LAUNCHER_ITEMS};
@@ -81,7 +80,6 @@ pub(super) fn dispatch(app: &mut App, syst: &mut SYST, ev: KeyEvent) {
         Mode::AppMenu => dispatch_app_menu(app, syst, ev),
         Mode::Settings => dispatch_settings(app, syst, ev),
         Mode::ChanMgr => chanmgr::dispatch(app, ev),
-        Mode::Contacts => contacts::dispatch(app, ev),
         Mode::Scan => scan::dispatch(app, syst, ev),
         Mode::Search => search::dispatch(app, syst, ev),
         Mode::ScanQt => scanqt::dispatch(app, syst, ev),
@@ -252,7 +250,6 @@ fn dispatch_app_menu(app: &mut App, syst: &mut SYST, ev: KeyEvent) {
                     match entry {
                         LauncherEntry::Settings => settings_ops::enter(app),
                         LauncherEntry::ChannelMgr => chanmgr::enter(app),
-                        LauncherEntry::Contacts => contacts::enter(app),
                         LauncherEntry::ScanQt => scanqt::enter(app, syst),
                         LauncherEntry::FmRadio => fm::enter(app, syst),
                         LauncherEntry::Search => search::enter(app, syst),
