@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "wmuv-e",
-  "who": "watermark",
-  "since": "2026-11-30T23:54:32Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "wmuv-f",
@@ -43,10 +39,10 @@
    "why": "no cable known for it"
   },
   "uv380": {
-   "utc": "2026-11-30T23:54:35Z",
+   "utc": "2026-11-30T23:57:16Z",
    "state": "UNKNOWN",
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T23:56:36Z"
+ "updated": "2026-11-30T23:57:16Z"
 }

@@ -1,12 +1,52 @@
 {
  "id": "wmuv-e",
- "status": "running",
- "since": "2026-11-30T23:54:32Z",
+ "who": "watermark",
+ "started": "2026-11-30T23:54:35Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "uv380.cmd",
+   "started": "2026-11-30T23:54:35Z",
+   "ended": "2026-11-30T23:54:45Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "uv380.rx",
+   "started": "2026-11-30T23:54:45Z",
+   "ended": "2026-11-30T23:54:47Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-11-30T23:54:47Z",
+   "ended": "2026-11-30T23:54:59Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-11-30T23:54:59Z",
+   "ended": "2026-11-30T23:56:50Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc",
+ "head": "fe5981c13bdcb9010378a135bcfacdccec17d845",
+ "ended": "2026-11-30T23:57:16Z",
+ "battery": {
+  "uv380": {
+   "state": "UNKNOWN",
+   "why": "the UV-380's image prints no battery reading yet"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "4a27b1f523c9269bb8b3be766dcd069bb1eb8a1f",
   "path": "jobs/wmuv-e"
  },
  "runner_commit": "fe5981c13bdcb9010378a135bcfacdccec17d845",
- "updated": "2026-11-30T23:54:32Z"
+ "updated": "2026-11-30T23:57:16Z"
 }
