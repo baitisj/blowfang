@@ -105,9 +105,13 @@ def top(b):
 
 def test_a_station_is_the_tallest_bar_on_its_side(surfing, built):
     """+200 kHz: above the middle (a higher bin); mirrored to -200 kHz: below it, as far out (the
-    bins are a lens, not a linear scale: surf_core.inc's off[])"""
+    bins are a lens, not a linear scale: surf_core.inc's off[]). The lens's reads sit on the
+    channel raster, so they are not mirror images in Hz: at -200 kHz the nearest reads are 13 kHz
+    either side (146.3065, 146.333), where a 3 kHz carrier's skirt is only ~7 dB over the floor
+    and its bar sat right on the threshold (6 px in CI, 7 here; the same on main). A 25 kHz FM
+    channel (+-12.5 kHz) puts the mirrored station inside those reads, as a real one would be"""
     right = top(surfing)
-    b = bd.RT950Board(*built, band=[Station("simplex", VFO_HZ - 200_000, -60, "carrier", width_hz=3000)])
+    b = bd.RT950Board(*built, band=[Station("simplex", VFO_HZ - 200_000, -60, "carrier", width_hz=12_500)])
     b.run_for(8.0)
     left = top(b)
     assert right > 31 > left
