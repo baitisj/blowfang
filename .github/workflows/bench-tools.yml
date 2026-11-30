@@ -82,6 +82,7 @@ jobs:
       - name: Pluto, bench runner and inbox
         run: |
           python -m pytest -q -n auto --durations=8 \
+            tests/test_bench_battery.py \
             tests/test_bench_inbox.py \
             tests/test_bench_kdh.py \
             tests/test_bench_kplug.py \

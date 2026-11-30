@@ -188,6 +188,35 @@ cables in `cables.json` are taken out, so the UV-21's CH340 never gets the CPS h
 serial-hold reader runs at a time, on either cable; a cable step frees only its own cable, and a
 logger on the other one keeps reading.
 
+## Batteries
+
+Jeff's standard (2026-11-30): every active bench radio's battery is read every 10 minutes, logged
+per radio, warned on early, and nothing is flashed on a low battery. `tools/bench_battery.py` does
+the reading, from what each radio already prints on its cable, read only and only when no other
+process has the port open:
+
+| Radio | Line | Until then |
+|---|---|---|
+| K6 | `K6 CFG ... batt=MV`, every 10 s while the pager idles | UNKNOWN in modes that don't report |
+| UV-21 | `bat=MV` on any line (the 10 s `alive` line), from its next image | UNKNOWN; SILENT when no line comes at all |
+| RT-950 | `bat X.X V` from its SURF image, on `$RT950_CABLE` | UNKNOWN |
+| UV-380 | none yet | UNKNOWN |
+
+The runner reads every radio every 10 minutes while it is idle, and the radios a job touches right
+before and right after it (`res["battery"]` in its result). A K6, UV-21, RT-950 or UV-380 flash
+step is refused when that radio's reading is LOW. With no reading, an UNKNOWN or SILENT one (a
+radio left in its bootloader prints nothing, and a recovery flash must still go) or one older than
+30 minutes, it goes ahead with a note in the job's log. UNKNOWN is never taken as OK.
+
+States: OK; CHARGER (above 8,300 mV: on the charger or just off it, so it says little about the
+battery); WARN (under 7,200 mV, or falling fast enough to be under 7,000 within an hour, from a
+least-squares fit over the last hour's readings); LOW (under 7,000 mV); UNKNOWN; SILENT. All four
+radios run on 7.4 V two-cell packs; `state/battery-limits.json` overrides `warn_mv`, `low_mv` and
+`charger_mv` per radio. The log is `state/battery/RADIO.csv` (utc, mV, state, why), the last
+reading of each radio is `state/battery.json`, and the inbox's `status.json` carries it as
+`battery`, so `bench_inbox.py status` shows it from any checkout. `bench_battery.py show` prints
+the same on hamlet, with the hour's trend.
+
 ## The inbox: jobs from cloud threads
 
 Cloud threads have no hamlet shell, so the runner also takes jobs from a branch (Jeff, 2026-11-17:
