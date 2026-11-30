@@ -4,20 +4,17 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "chirp1lin2",
-  "who": "chirp1",
-  "since": "2026-11-30T21:50:00Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-11-30T21:52:03Z",
+ "last_poll": "2026-11-30T21:56:08Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-11-30T21:50:27Z",
-   "state": "UNKNOWN",
-   "why": "no battery field in its lines"
+   "utc": "2026-11-30T21:56:49Z",
+   "state": "CHARGER",
+   "why": "8470 mV: on the charger or just off it",
+   "mv": 8470
   },
   "uv21": {
    "utc": "2026-11-30T21:49:58Z",
@@ -35,5 +32,5 @@
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T21:52:03Z"
+ "updated": "2026-11-30T21:56:49Z"
 }
