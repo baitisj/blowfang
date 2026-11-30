@@ -147,14 +147,6 @@ impl Storage {
         }
     }
 
-    /// Raw 11-byte `STF_DTMFSTORE` block at `0xA000`: `machine_id[5]`,
-    /// `alarm_word`, `flags`, `on_time`, `off_time`, `separator`, `group_call`.
-    pub fn read_ani_raw(&mut self) -> [u8; 11] {
-        let mut buf = [0u8; 11];
-        self.norflash.read_bytes(addr::DTMFINFOR_ADDR, &mut buf);
-        buf
-    }
-
     /// 7-byte battery voltage threshold table at `0xF200`:
     /// ascending 8-bit ADC thresholds `[low, level0, level1, level2, level3,
     /// level4, high]`. Blank flash (0x00/0xFF sentinel) falls back to the
@@ -278,18 +270,6 @@ impl Storage {
         self.rmw_sector_record(addr, &channel.to_bytes());
     }
 
-    pub fn read_contact(&mut self, idx: u8) -> flash_map::Contact {
-        let addr = addr::DTMF_CODE_ADDR + idx as u32 * addr::CONTACT_SIZE;
-        let mut buf = [0u8; addr::CONTACT_SIZE as usize];
-        self.norflash.read_bytes(addr, &mut buf);
-        flash_map::Contact::from_bytes(&buf)
-    }
-
-    pub fn write_contact(&mut self, idx: u8, contact: &flash_map::Contact) {
-        let addr = addr::DTMF_CODE_ADDR + idx as u32 * addr::CONTACT_SIZE;
-        self.rmw_sector_record(addr, &contact.to_bytes());
-    }
-
     /// Check whether an SSTV background image is stored in SPI flash.
     /// The sentinel byte at `SSTV_IMAGE_ADDR + SSTV_IMAGE_SIZE` is 0x00
     /// when an image has been loaded, or 0xFF (erased) when not.
@@ -356,7 +336,7 @@ impl Storage {
     /// layout was match the factory's
     pub fn first_boot_format(&mut self) {
         self.factory_reset(); // VFO, settings, channel-state
-        self.norflash.erase_sector(addr::DTMFINFOR_ADDR); // ANI id + DTMF contacts
+        self.norflash.erase_sector(addr::DTMFINFOR_ADDR); // the stock radio's ANI id and DTMF contacts (unused)
         self.norflash.erase_sector(addr::FM_ADDR);
         self.norflash.erase_sector(addr::SAT_ADDR);
         self.norflash.erase_sector(addr::BOOT_LOGO_ADDR);
@@ -380,8 +360,8 @@ impl Storage {
     }
 
     /// `SAT_ADDR`'s 4KB sector holds only satellite records (nothing else
-    /// in `flash_map` maps into it), so unlike `write_channel_rmw`/
-    /// `write_contact` there's no sibling data to preserve across the
+    /// in `flash_map` maps into it), so unlike `write_channel_rmw`
+    /// there's no sibling data to preserve across the
     /// erase. Erase once, then write only the defined slots directly --
     /// deliberately avoiding a `[u8; SECTOR_SIZE]` stack buffer here: this
     /// runs deep in the keypress interrupt call chain (satellite detail

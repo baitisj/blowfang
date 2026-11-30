@@ -18,7 +18,7 @@ use cortex_m_rt::entry;
 use panic_halt as _;
 
 use device::radio::{
-    AniConfig, ChannelConfig, Modulation, Power, Radio, SubAudio,
+    ChannelConfig, Modulation, Power, Radio, SubAudio,
 };
 use drivers::fd6818b::Fd6818;
 use drivers::norflash::NorFlash;
@@ -133,9 +133,7 @@ fn boot_build_app<'a>(
         modulation: Modulation::Fm,
     };
 
-    // FIXME: placeholder
-    let ani = AniConfig::from_raw([0, 0, 0], 0);
-    let radio = Radio::new(rfic, gpioa, gpiob, adc, cfg, ani);
+    let radio = Radio::new(rfic, gpioa, gpiob, adc, cfg);
 
     let keypad = device::keypad::Keypad::new(gpioa, gpiob);
     app::App::new(radio, keypad, &mut storage)

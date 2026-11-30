@@ -2415,7 +2415,7 @@ fn disarm(app: &mut App, syst: &mut SYST) {
     fd.reg_write(syst, REG_FSK_CTRL, CTRL_BASE);
     fd.reg_write(syst, REG_IRQ_FLAGS, 0);
     fd.reg_write(syst, REG_TX_GAIN, 0);
-    fd.reg_write(syst, REG_FSK_CFG, 0); // as Aura's exit_fsk_mode / exit_mdc1200_mode
+    fd.reg_write(syst, REG_FSK_CFG, 0); // as Aura's exit_fsk_mode
 }
 
 /// Pending interrupt causes, cleared, or 0.

@@ -11,7 +11,7 @@ UV-21's SPI flash.
 |---|---|---|
 | Speaker audio | PA11, TMR1 CH4 PWM with DMA: the K6's path, so `sp_pcm_to_pwm` carries over | [uv21-characteristics.md](uv21-characteristics.md), "Other" |
 | Audio amplifier enable | PB2 (active high, from the stock image). PB7 is probably the flashlight, not the amp | `radios/uv21/fw/src/board/rf.rs` |
-| Packet receive | the BK4829's own FSK modem (REG_58-5F), as the K6 pager uses it; `fd6818b.rs` already has the register names and an MDC1200 RX path, no sotto packet path yet | `radios/uv21/fw/src/drivers/fd6818b.rs` |
+| Packet receive | the BK4829's own FSK modem (REG_58-5F), as the K6 pager uses it; `fd6818b.rs` already has the register names, no sotto packet path yet | `radios/uv21/fw/src/drivers/fd6818b.rs` |
 | Framing | the K6 pager's 0xA9 voice packets (profile L 64 B or XL 128 B, PN9 whitening, CRC-16/CCITT-FALSE, interleave groups), which `c/k6/sotto_pager.c` parses unchanged | `c/k6/sotto_pager.h` |
 | RAM | the 12 KB `hal::arena`, which SURF (4,000 B) and RAM modules share and never hold at once | `radios/uv21/fw/src/hal/arena.rs` |
 | SPI flash | 2 MB, blank from 0x14C000 to the end in the dump `uv21-flash-2e`; the port's `norflash` driver is READ_ONLY | `radios/uv21/fw/src/drivers/norflash.rs` |

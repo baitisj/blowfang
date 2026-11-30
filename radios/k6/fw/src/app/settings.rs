@@ -19,7 +19,6 @@ pub enum SettingItem {
     Vox,
     VoxLv,
     VoxDly,
-    Scrm,
     Rtone,
     Tail,
     Rptrl,
@@ -28,8 +27,6 @@ pub enum SettingItem {
     ScanMd,
     Rit,
     ChDisp,
-    AniTx,
-    AniCall,
     Side1Short,
     Side1Long,
     Side2Short,
@@ -65,17 +62,15 @@ pub enum SettingsGroup {
     Sig,
     Display,
     Keys,
-    Ani,
     Aprs,
     System,
 }
 
-pub const SETTINGS_GROUPS: [SettingsGroup; 7] = [
+pub const SETTINGS_GROUPS: [SettingsGroup; 6] = [
     SettingsGroup::Radio,
     SettingsGroup::Sig,
     SettingsGroup::Display,
     SettingsGroup::Keys,
-    SettingsGroup::Ani,
     SettingsGroup::Aprs,
     SettingsGroup::System,
 ];
@@ -87,7 +82,6 @@ impl SettingsGroup {
             SettingsGroup::Sig => "AUDIO",
             SettingsGroup::Display => "DISP",
             SettingsGroup::Keys => "KEYS",
-            SettingsGroup::Ani => "ANI",
             SettingsGroup::Aprs => "DIGI",
             SettingsGroup::System => "SYSTEM",
         }
@@ -109,7 +103,6 @@ impl SettingsGroup {
                 SettingItem::TxCts,
                 SettingItem::Sftd,
                 SettingItem::Offse,
-                SettingItem::Scrm,
                 SettingItem::ScanMd,
                 SettingItem::Rit,
                 SettingItem::ChDisp,
@@ -136,7 +129,6 @@ impl SettingsGroup {
                 SettingItem::BandShort,
                 SettingItem::BandLong,
             ],
-            SettingsGroup::Ani => &[SettingItem::AniTx, SettingItem::AniCall],
             SettingsGroup::Aprs => &[
                 SettingItem::AprsCall,
                 SettingItem::AprsFreq,
@@ -165,7 +157,7 @@ impl SettingsGroup {
 }
 
 #[allow(dead_code)]
-pub const SETTINGS_ORDER: [SettingItem; 56] = [
+pub const SETTINGS_ORDER: [SettingItem; 53] = [
     SettingItem::Sql,
     SettingItem::Step,
     SettingItem::Tot,
@@ -185,7 +177,6 @@ pub const SETTINGS_ORDER: [SettingItem; 56] = [
     SettingItem::Vox,
     SettingItem::VoxLv,
     SettingItem::VoxDly,
-    SettingItem::Scrm,
     SettingItem::Rtone,
     SettingItem::Tail,
     SettingItem::Rptrl,
@@ -194,8 +185,6 @@ pub const SETTINGS_ORDER: [SettingItem; 56] = [
     SettingItem::ScanMd,
     SettingItem::Rit,
     SettingItem::ChDisp,
-    SettingItem::AniTx,
-    SettingItem::AniCall,
     SettingItem::Side1Short,
     SettingItem::Side1Long,
     SettingItem::Side2Short,
@@ -247,7 +236,6 @@ impl SettingItem {
             SettingItem::Vox => "VOX",
             SettingItem::VoxLv => "VOXLV",
             SettingItem::VoxDly => "VOXDLY",
-            SettingItem::Scrm => "SCRM",
             SettingItem::Rtone => "RTONE",
             SettingItem::Tail => "STE",
             SettingItem::Rptrl => "RPTRL",
@@ -256,8 +244,6 @@ impl SettingItem {
             SettingItem::ScanMd => "SCANMD",
             SettingItem::Rit => "RIT",
             SettingItem::ChDisp => "CHDISP",
-            SettingItem::AniTx => "ANI-TX",
-            SettingItem::AniCall => "CALL",
             SettingItem::Side1Short => "S1-SH",
             SettingItem::Side1Long => "S1-LG",
             SettingItem::Side2Short => "S2-SH",

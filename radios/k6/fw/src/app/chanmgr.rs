@@ -21,13 +21,12 @@ enum Field {
     Wn,
     ScanAdd,
     BusyLock,
-    AniCall,
     Name,
     Save,
     Delete,
 }
 
-const BASE_FIELDS: [Field; 12] = [
+const BASE_FIELDS: [Field; 11] = [
     Field::Freq,
     Field::Sftd,
     Field::Offset,
@@ -37,7 +36,6 @@ const BASE_FIELDS: [Field; 12] = [
     Field::Wn,
     Field::ScanAdd,
     Field::BusyLock,
-    Field::AniCall,
     Field::Name,
     Field::Save,
 ];
@@ -66,7 +64,6 @@ impl Field {
             Field::Wn => "W/N",
             Field::ScanAdd => "SCAN",
             Field::BusyLock => "BCL",
-            Field::AniCall => "CALL",
             Field::Name => "NAME",
             Field::Save => "SAVE",
             Field::Delete => "DEL",
@@ -83,7 +80,6 @@ impl Field {
                 | Field::Wn
                 | Field::ScanAdd
                 | Field::BusyLock
-                | Field::AniCall
         )
     }
 }
@@ -241,7 +237,6 @@ fn current_value(edit: &ChannelEdit, field: Field) -> i32 {
         Field::Wn => edit.working.wide_narrow() as i32,
         Field::ScanAdd => edit.working.scan_add() as i32,
         Field::BusyLock => edit.working.busy_lock() as i32,
-        Field::AniCall => edit.working.ani_target().map_or(-1, |t| t as i32),
         _ => 0,
     }
 }
@@ -253,19 +248,18 @@ fn adjust(edit: &mut ChannelEdit, field: Field, up: bool) {
         Field::RxCts | Field::TxCts => wrap_step(cur, up, -1, SUBAUDIO_MAX_INDEX),
         Field::Power => clamp_step(cur, up, 0, 2),
         Field::Wn | Field::ScanAdd | Field::BusyLock => 1 - cur,
-        Field::AniCall => clamp_step(cur, up, -1, flash_map::addr::CONTACT_COUNT as i32 - 1),
         _ => cur,
     };
     apply(edit, field, new_val);
 }
 
 /// Value the `0` digit key jumps a scalar field straight to.
-/// `RxCts`/`TxCts`/`AniCall`'s "off"/"none" sentinel is `-1`,
+/// `RxCts`/`TxCts`'s "off" sentinel is `-1`,
 /// one below the first real enumerated choice; every other scalar
 /// field's floor is `0`.
 fn scalar_floor(field: Field) -> i32 {
     match field {
-        Field::RxCts | Field::TxCts | Field::AniCall => -1,
+        Field::RxCts | Field::TxCts => -1,
         _ => 0,
     }
 }
@@ -282,7 +276,6 @@ fn apply(edit: &mut ChannelEdit, field: Field, v: i32) {
         Field::Wn => edit.working.set_wide_narrow(v != 0),
         Field::ScanAdd => edit.working.set_scan_add(v != 0),
         Field::BusyLock => edit.working.set_busy_lock(v != 0),
-        Field::AniCall => edit.working.set_ani_target((v >= 0).then_some(v as u8)),
         _ => {}
     }
 }
@@ -359,14 +352,6 @@ fn value_text_for(edit: &ChannelEdit, index: usize, field: Field, w: &mut dyn Wr
                 }
             );
         }
-        Field::AniCall => match edit.working.ani_target() {
-            Some(t) => {
-                let _ = write!(w, "#{:02}", t + 1);
-            }
-            None => {
-                let _ = write!(w, "NONE");
-            }
-        },
         Field::Name => {
             let _ = write!(w, "{}", channel_name_str(&edit.working.name));
         }

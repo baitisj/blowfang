@@ -46,8 +46,6 @@ where
         draw_tx_prohibited_overlay(lcd);
     } else if app.no_channels_notice() {
         draw_no_channels_overlay(lcd);
-    } else {
-        draw_ani_overlay(lcd, app);
     }
 }
 
@@ -642,33 +640,3 @@ where
     }
 }
 
-fn draw_ani_overlay<D>(lcd: &mut D, app: &app::App)
-where
-    D: DrawTarget<Color = BinaryColor>,
-{
-    let Some(caller) = app.ani_caller_id() else {
-        return;
-    };
-
-    let mut line: TextBuf<12> = TextBuf::new();
-    write!(
-        line,
-        "ANI {}{}{}",
-        dtmf_char(caller[0]),
-        dtmf_char(caller[1]),
-        dtmf_char(caller[2])
-    )
-    .ok();
-
-    Rectangle::new(Point::new(16, 28), Size::new(96, 14))
-        .into_styled(PrimitiveStyle::with_fill(BinaryColor::On))
-        .draw(lcd)
-        .ok();
-    Text::new(
-        line.as_str(),
-        Point::new(24, 38),
-        MonoTextStyle::new(&FONT_6X10, BinaryColor::Off),
-    )
-    .draw(lcd)
-    .ok();
-}

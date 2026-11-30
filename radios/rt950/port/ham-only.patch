@@ -1,0 +1,132 @@
+Ham only, for blowfang's RT-950 Pro images (radios/rt950; GPL-3 as the base firmware): the base
+firmware's commercial-radio features taken out (Jeff, 2026-11-30: nothing that isn't useful to
+normal amateur operation, on every radio). The voice scrambler ("Encryption" in CTCSS DCS) is
+gone from the menu and never turned on, whatever a channel or saved VFO holds (so its "EN" icon
+never shows); PTT-ID (a DTMF ID at the start or end of every transmission, in Signaling) is gone
+from the menu and from the TX path. DTMF side tone, the roger beep and STE stay. Applied after
+rx-only.patch for make surf-image, and after backup-only.patch for make backup-image.
+
+diff --git a/src/app/channel.c b/src/app/channel.c
+--- a/src/app/channel.c
++++ b/src/app/channel.c
+@@ -161,7 +161,7 @@
+     /* Flags byte 1: power, bandwidth, scrambler */
+     ch->tx_power  = raw[OFF_FLAGS1] & 0x03;
+     ch->bandwidth = (raw[OFF_FLAGS1] >> 2) & 0x01;
+-    ch->scrambler = (raw[OFF_FLAGS1] >> 3) & 0x01;
++    ch->scrambler = 0;      /* blowfang: no voice scrambler, whatever the channel says */
+ 
+     /* Modulation (upper nibble of byte 14) */
+     ch->modulation = (raw[OFF_MOD_FLAGS] >> 4) & 0x0F;
+diff --git a/src/app/menu.c b/src/app/menu.c
+--- a/src/app/menu.c
++++ b/src/app/menu.c
+@@ -368,7 +368,7 @@
+ 
+ static const menu_item_t cat_ctcss_dcs[] = {
+     MENU_CTCSS_TX, MENU_CTCSS_RX, MENU_DCS_TX, MENU_DCS_RX,
+-    MENU_SCRAMBLER, MENU_SCAN_ADD
++    MENU_SCAN_ADD           /* blowfang: no Encryption (the voice scrambler) */
+ };
+ 
+ static const menu_item_t cat_radio_set[] = {
+@@ -387,7 +387,7 @@
+ };
+ 
+ static const menu_item_t cat_signaling[] = {
+-    MENU_PTT_ID, MENU_DTMF_ST
++    MENU_DTMF_ST            /* blowfang: no PTT-ID (a DTMF ID on every key-up) */
+ };
+ 
+ static const menu_item_t cat_setting[] = {
+@@ -414,12 +414,12 @@
+     { "VOX",         cat_vox,       3 },
+     { "Zone",        NULL,          0 },   /* OEM ID 0x13 - stub */
+     { "VFO & CH",    cat_vfo_ch,    5 },
+-    { "CTCSS DCS",   cat_ctcss_dcs, 6 },
++    { "CTCSS DCS",   cat_ctcss_dcs, 5 },
+     { "Radio Set",   cat_radio_set, 13 },
+     { "APRS Set",    cat_aprs,      2 },
+     { "User Key",    NULL,          0 },   /* OEM ID 0x18 - stub */
+     { "Bluetooth",   cat_bluetooth, 1 },
+-    { "Signaling",   cat_signaling, 2 },
++    { "Signaling",   cat_signaling, 1 },
+     { "Setting",     cat_setting,   9 },
+     { "Reset",       cat_reset,     1 },
+     { "About",       cat_about,     1 },
+diff --git a/src/app/radio.c b/src/app/radio.c
+--- a/src/app/radio.c
++++ b/src/app/radio.c
+@@ -448,16 +448,7 @@
+     bk4829_set_mode(vs->chip, BK4829_MODE_TX, vs->rf_cal);
+     relay_select(sub, 2);
+     rf_frontend_enable();
+-
+-    /* PTT-ID: send DTMF at Beginning Of Transmission */
+-    {
+-        const settings_t *s = settings_get();
+-        if (s->ptt_id == 1 || s->ptt_id == 3) { /* BOT or BOTH */
+-            uint16_t id_delay = ((uint16_t)s->send_id_delay + 1) * 100;
+-            delay_ms(id_delay);
+-            dtmf_send_ptt_id(vs->chip);
+-        }
+-    }
++    /* blowfang: no PTT-ID (a DTMF ID at the start of every transmission) */
+ }
+ 
+ void radio_ptt_off(void)
+@@ -467,12 +458,7 @@
+     const vfo_state_t *vs = vfo_get_state(vfo_get_active());
+     const settings_t  *s  = settings_get();
+ 
+-    /* PTT-ID: send DTMF at End Of Transmission */
+-    if (s->ptt_id == 2 || s->ptt_id == 3) { /* EOT or BOTH */
+-        dtmf_send_ptt_id(vs->chip);
+-        uint16_t id_delay = ((uint16_t)s->send_id_delay + 1) * 100;
+-        delay_ms(id_delay);
+-    }
++    /* blowfang: no PTT-ID (a DTMF ID at the end of every transmission) */
+ 
+     /*
+      * Roger beep (R-Tone) - brief tone over the air at end of TX.
+diff --git a/src/app/vfo.c b/src/app/vfo.c
+--- a/src/app/vfo.c
++++ b/src/app/vfo.c
+@@ -215,7 +215,7 @@
+     vs->ctcss_rx_idx = pe->ctcss_rx_idx;
+     vs->dcs_code_idx = pe->dcs_code_idx;
+     vs->dcs_polarity = pe->dcs_polarity;
+-    vs->scrambler    = pe->scrambler;
++    vs->scrambler    = 0;    /* blowfang: no voice scrambler, whatever was saved */
+     vs->bandwidth    = pe->bandwidth;
+     vs->rf_cal       = pe->rf_cal;
+     vs->offset_dir   = pe->offset_dir;
+@@ -317,11 +317,8 @@
+         bk4829_disable_dcs(chip);
+     }
+ 
+-    /* Scrambler */
+-    if (s->scrambler)
+-        bk4829_scrambler_enable(chip);
+-    else
+-        bk4829_scrambler_disable(chip);
++    /* blowfang: never a voice scrambler (no scrambling on amateur bands) */
++    bk4829_scrambler_disable(chip);
+ 
+     /* Enable RX */
+     bk4829_enable_rx(chip);
+@@ -599,11 +596,9 @@
+ void vfo_set_scrambler(radio_vfo_t vfo, uint8_t on)
+ {
+     if (vfo > RADIO_VFO_C) return;
+-    vfo_states[vfo].scrambler = on;
+-    if (on)
+-        bk4829_scrambler_enable(vfo_states[vfo].chip);
+-    else
+-        bk4829_scrambler_disable(vfo_states[vfo].chip);
++    (void)on;               /* blowfang: no voice scrambler */
++    vfo_states[vfo].scrambler = 0;
++    bk4829_scrambler_disable(vfo_states[vfo].chip);
+ }
+ 
+ void vfo_save(void)

@@ -109,7 +109,6 @@ pub(super) fn toggle_vfo_channel(app: &mut App, syst: &mut SYST) {
                 power: s.cfg.power,
                 subaudio_tx: s.cfg.subaudio_tx,
                 subaudio_rx: s.cfg.subaudio_rx,
-                ani_target: s.ani_target,
             };
             let num = s.channel_num;
             let num = if app.storage.is_channel_empty(num) {
@@ -129,7 +128,6 @@ pub(super) fn toggle_vfo_channel(app: &mut App, syst: &mut SYST) {
     }
 
     app.input.clear();
-    app.ani_target_override = None;
     sync_watching_to_master(app, syst);
 }
 
@@ -137,7 +135,6 @@ pub(super) fn toggle_vfo_channel(app: &mut App, syst: &mut SYST) {
 pub(super) fn switch_side(app: &mut App, syst: &mut SYST) {
     app.master = 1 - app.master;
     app.input.clear();
-    app.ani_target_override = None;
     sync_watching_to_master(app, syst);
 }
 
@@ -199,7 +196,6 @@ pub(super) fn commit_side_change(app: &mut App, syst: &mut SYST) {
 pub(super) fn load_channel_num(app: &mut App, num: u16) {
     let ch = app.storage.read_channel(num);
     app.sides[app.master].load_channel(num, &ch);
-    app.ani_target_override = None;
 }
 
 #[cfg(not(feature = "pager-only"))]

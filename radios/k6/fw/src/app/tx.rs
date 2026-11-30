@@ -7,19 +7,6 @@ use super::{
     DUAL_STANDBY_HOLD_TICKS, TICKS_PER_SECOND, VOX_HOLD_AFTER_PTT_TICKS,
 };
 
-pub(super) fn set_ani_target_override(app: &mut App, id: [u8; 3]) {
-    app.ani_target_override = Some(id);
-}
-
-fn resolve_ani_target(app: &mut App) -> Option<[u8; 3]> {
-    if let Some(id) = app.ani_target_override {
-        return Some(id);
-    }
-    let idx = app.sides[app.master].ani_target?;
-    let contact = app.storage.read_contact(idx);
-    (!contact.is_empty()).then(|| contact.id())
-}
-
 fn reload_pa_calibration(app: &mut App, tx_freq_hz: u32, power: Power) {
     app.radio
         .apply_pa_calibration(&mut app.storage, tx_freq_hz, power);
@@ -61,18 +48,12 @@ pub(super) fn set_ptt(app: &mut App, syst: &mut SYST, pressed: bool) {
             app.transmitting = true;
             app.tot_ticks = 0;
             app.tx_prohibited = false;
+            // The digits typed in the `*` dial box go out as plain DTMF
+            // (repeater and autopatch control). Aura's ANI (a DTMF ID on
+            // every PTT, or a 3-digit dial taken as a call) is gone.
             if let Some(dial) = app.dtmf_dial.take() {
-                let digits = &dial.digits[..dial.len];
-                if dial.len == 3 {
-                    let target = [digits[0], digits[1], digits[2]];
-                    app.ani_target_override = Some(target);
-                    app.radio.send_ani(syst, target);
-                } else if dial.len > 0 {
-                    app.radio.send_dtmf_digits(syst, digits);
-                }
-            } else if app.settings.ani_tx {
-                if let Some(target) = resolve_ani_target(app) {
-                    app.radio.send_ani(syst, target);
+                if dial.len > 0 {
+                    app.radio.send_dtmf_digits(syst, &dial.digits[..dial.len]);
                 }
             }
         } else {

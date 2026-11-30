@@ -13,13 +13,9 @@ pub mod addr {
     // pub const RADIO_SIZE: u32 = 64;
     // pub const PWR_MSG_ADDR: u32 = 0x9040;
 
+    /// The stock radio's DTMF block (ANI id, kill/stun state, ANI contacts):
+    /// blowfang uses none of it, and only erases the sector at first boot.
     pub const DTMFINFOR_ADDR: u32 = 0xA000;
-    // pub const DTMF_KILLED_ADDR: u32 = 0xA010;
-    pub const DTMF_CODE_ADDR: u32 = 0xA020;
-    pub const CONTACT_SIZE: u32 = 16;
-    pub const CONTACT_COUNT: usize = 20;
-    // pub const DTMF_ONLINE_ADDR: u32 = 0xA180;
-    // pub const DTMF_OFFLINE_ADDR: u32 = 0xA190;
 
     // pub const SCAN_LIST_ADDR: u32 = 0xB000;
     /// Reuses the factory's unused-by-us "scan list" sector to hold the
@@ -277,60 +273,6 @@ impl Channel {
         }
     }
 
-    pub fn ani_target(&self) -> Option<u8> {
-        let idx = self.dtmf_group & 0x1f;
-        if (idx as usize) < addr::CONTACT_COUNT {
-            Some(idx)
-        } else {
-            None
-        }
-    }
-
-    pub fn set_ani_target(&mut self, target: Option<u8>) {
-        let idx = target.map_or(0x1f, |t| t.min(0x1f));
-        self.dtmf_group = idx;
-    }
-}
-
-#[derive(Clone, Copy)]
-pub struct Contact {
-    id_raw: [u8; 5],
-    pub name: [u8; 11],
-}
-
-impl Contact {
-    pub const BLANK: Contact = Contact {
-        id_raw: [0xFF; 5],
-        name: [0xFF; 11],
-    };
-
-    pub fn from_bytes(buf: &[u8; addr::CONTACT_SIZE as usize]) -> Contact {
-        Contact {
-            id_raw: buf[0..5].try_into().unwrap(),
-            name: buf[5..16].try_into().unwrap(),
-        }
-    }
-
-    pub fn to_bytes(self) -> [u8; addr::CONTACT_SIZE as usize] {
-        let mut buf = [0u8; addr::CONTACT_SIZE as usize];
-        buf[0..5].copy_from_slice(&self.id_raw);
-        buf[5..16].copy_from_slice(&self.name);
-        buf
-    }
-
-    pub fn id(&self) -> [u8; 3] {
-        [self.id_raw[0], self.id_raw[1], self.id_raw[2]]
-    }
-
-    pub fn set_id(&mut self, id: [u8; 3]) {
-        self.id_raw[0] = id[0];
-        self.id_raw[1] = id[1];
-        self.id_raw[2] = id[2];
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.id_raw.iter().all(|&b| b == 0xFF)
-    }
 }
 
 /// On-flash VFO record: `STR_VFOMODE`, 32 bytes (`VFO_SIZE`).
@@ -411,21 +353,6 @@ impl VfoMode {
 
     pub fn set_freq_dir(&mut self, dir: u8) {
         self.dtmf_group = (dir << 5) | (self.dtmf_group & 0x1f);
-    }
-
-    /// `dtmfgroup`'s low 5 bits, same convention as `Channel::ani_target`.
-    pub fn ani_target(&self) -> Option<u8> {
-        let idx = self.dtmf_group & 0x1f;
-        if (idx as usize) < addr::CONTACT_COUNT {
-            Some(idx)
-        } else {
-            None
-        }
-    }
-
-    pub fn set_ani_target(&mut self, target: Option<u8>) {
-        let idx = target.map_or(0x1f, |t| t.min(0x1f));
-        self.dtmf_group = (self.dtmf_group & 0xe0) | idx;
     }
 
     /// `vfoFlag.Bit.b6`: 0 = wide (25K), 1 = narrow (12.5K).
@@ -533,10 +460,11 @@ pub struct Settings {
     /// `beepsSwitch`: audible tone on keypress.
     pub beeps_switch: bool,
     /// `txOffTone`: what plays right after PTT release, before the tail
-    /// elimination tone (if any). 0 = off, 1 = roger beep, 2 = MDC1200 burst.
+    /// elimination tone (if any). 0 = off, 1 = roger beep. Aura's 2, an
+    /// MDC1200 burst, reads as off: blowfang sends no commercial signalling.
+    /// Byte 11 after it was Aura's voice scrambler (`scarmble`); blowfang
+    /// never scrambles, ignores it and writes 0 there.
     pub roger_tone: u8,
-    /// `scarmble`: voice-inversion scramble group, 0 (off) - 3.
-    pub scramble_level: u8,
     /// LCD electronic-volume level, 0-4
     pub contrast: u8,
     /// Repeater-access tone selection, 0-3: which single tone a side-key
@@ -571,11 +499,8 @@ pub struct Settings {
     pub side2_long: u8,
     pub band_short: u8,
     pub band_long: u8,
-    /// Auto-send our own ANI frame (`[call target] + separator +
-    /// [machine id]`) on PTT press. The call target itself is per-side
-    /// (`Channel`/`VfoMode::ani_target`, or a runtime override); this is
-    /// just the master on/off switch.
-    pub ani_tx: bool,
+    // byte 25 was Aura's ANI-TX (a DTMF ID sent on every PTT press): gone,
+    // ignored when read and written as 0
     /// `rptrl`: 0-10, steps of 100ms (0-1000ms). Holds the receiver muted
     /// for this long after our own PTT release, riding out a repeater's
     /// hang time/courtesy tone before re-arming the squelch.
@@ -657,7 +582,6 @@ impl Settings {
         tot_level: 8,
         beeps_switch: true,
         roger_tone: 0,
-        scramble_level: 0,
         contrast: 2,
         rtone: 2,
         scan_mode: 1,
@@ -671,7 +595,6 @@ impl Settings {
         side2_long: 3,  // Mode
         band_short: 9,  // Search
         band_long: 0,   // None
-        ani_tx: false,
         rptrl: 0,
         vox_delay: 5, // 1.0s, matching the previous hardcoded hang time
         boot_display_mode: 2,
@@ -723,8 +646,7 @@ impl Settings {
             vox_level: buf[7].clamp(1, 9),
             tot_level: buf[8],
             beeps_switch: buf[9] != 0,
-            roger_tone: buf[10].min(2),
-            scramble_level: buf[11],
+            roger_tone: (buf[10] == 1) as u8,
             contrast: buf[12].min(4),
             rtone: buf[13].min(3),
             scan_mode: buf[14].min(2),
@@ -738,7 +660,6 @@ impl Settings {
             side2_long: buf[22].min(11),
             band_short: buf[23].min(11),
             band_long: buf[24].min(11),
-            ani_tx: buf[25] != 0,
             rptrl: buf[26].min(10),
             vox_delay: buf[27].min(15),
             boot_display_mode: buf[28].min(3),
@@ -791,7 +712,7 @@ impl Settings {
         buf[8] = self.tot_level;
         buf[9] = self.beeps_switch as u8;
         buf[10] = self.roger_tone;
-        buf[11] = self.scramble_level;
+        buf[11] = 0; // was the voice scrambler
         buf[12] = self.contrast;
         buf[13] = self.rtone;
         buf[14] = self.scan_mode;
@@ -805,7 +726,7 @@ impl Settings {
         buf[22] = self.side2_long;
         buf[23] = self.band_short;
         buf[24] = self.band_long;
-        buf[25] = self.ani_tx as u8;
+        buf[25] = 0; // was ANI-TX
         buf[26] = self.rptrl;
         buf[27] = self.vox_delay;
         buf[28] = self.boot_display_mode;

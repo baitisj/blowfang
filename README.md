@@ -27,6 +27,14 @@ Each radio keeps a characteristics document with what has been measured on it:
 [K6](docs/k6-characteristics.md), [UV-380](docs/uv380-characteristics.md),
 [UV-21 Pro](docs/uv21-characteristics.md), [RT-950 Pro](docs/rt950-characteristics.md).
 
+**Amateur radio only.** The open firmwares these build on carry features from business radio that
+have no place on the ham bands, and blowfang takes them out on every radio: the voice scrambler
+(voice inversion), the MDC1200 data burst at the end of a transmission, DTMF ANI and PTT-ID (an ID
+sent in DTMF on every key-up, the ANI settings and the contacts list they call) and the ANI caller
+pop-up. A setting an older firmware stored for one of them is read as off. Typing DTMF digits to
+send (for repeater and autopatch control), CTCSS and DCS, the 1750 Hz tone burst and the roger beep
+stay.
+
 ## SURF
 
 SURF sweeps the band and draws it as 63 bars on a "lens" scale: the listening frequency always in

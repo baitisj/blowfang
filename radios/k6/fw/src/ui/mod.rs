@@ -1,8 +1,6 @@
 pub mod boot;
 #[cfg(not(feature = "pager-only"))]
 mod chanmgr;
-#[cfg(not(feature = "pager-only"))]
-mod contacts;
 pub mod cps;
 #[cfg(not(feature = "pager-only"))]
 mod fm;
@@ -32,8 +30,6 @@ mod standby;
 
 #[cfg(not(feature = "pager-only"))]
 use chanmgr::draw_chanmgr;
-#[cfg(not(feature = "pager-only"))]
-use contacts::draw_contacts;
 #[cfg(not(feature = "pager-only"))]
 use fm::draw_fm;
 #[cfg(not(feature = "pager-only"))]
@@ -297,7 +293,6 @@ pub fn draw<DI: WriteOnlyDataCommand>(display: &mut Display<'_, DI>, app: &mut a
         app::Mode::AppMenu => draw_app_menu(display.as_draw_target(), &*app),
         app::Mode::Settings => draw_settings(display.as_draw_target(), &*app),
         app::Mode::ChanMgr => draw_chanmgr(display.as_draw_target(), app),
-        app::Mode::Contacts => draw_contacts(display.as_draw_target(), app),
         app::Mode::Scan => draw_scan(display.as_draw_target(), &*app),
         app::Mode::Search => draw_search(display.as_draw_target(), &*app),
         app::Mode::ScanQt => draw_scanqt(display.as_draw_target(), &*app),
