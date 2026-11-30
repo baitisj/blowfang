@@ -286,6 +286,32 @@ def test_ic7100_hold_and_frequency(work, monkeypatch):
     assert br.run_job(j, str(work / "rd3"), Rig())["status"] == "done"
 
 
+def test_upload_listening_to_the_k6_log_leaves_the_ic7100_alone(work, monkeypatch):
+    """k6.upload --via pluto --listen log: the IC-7100 may be held for Jeff and on HF; no rig call"""
+    monkeypatch.setattr(br, "command", fake_command({"k6.upload": [sys.executable, "-c", "pass"]}))
+    m, h = stage(work, "m.bin", b"m")
+    args = ["--via", "pluto", "--listen", "log", "--log", str(work / "k6.log")]
+    j = job("a", {"do": "k6.upload", "module": m, "sha256": h, "args": args})
+    assert br.check_job(j) == []
+    assert "--listen log needs --via pluto" in problems(job("a", {"do": "k6.upload", "module": m, "sha256": h,
+                                                                   "args": ["--listen", "log", "--log", "x"]}))
+    assert "--listen log needs" in problems(job("a", {"do": "k6.upload", "module": m, "sha256": h,
+                                                      "args": ["--via", "pluto", "--listen", "log"]}))
+    os.makedirs(os.path.dirname(br.hold_path()), exist_ok=True)
+    open(br.hold_path(), "w").write("Jeff on 20 m")
+    rig = Rig(hz=14074000)
+    assert br.run_job(j, str(work / "rd"), rig)["status"] == "done"
+    assert rig.calls == []
+    j["steps"][0]["args"] = ["--via", "pluto"]
+    assert "held for Jeff" in br.run_job(j, str(work / "rd2"), rig)["reason"]
+
+
+def test_pluto_chirp_is_a_transmit_step(work):
+    ok = lambda *a: problems(job("a", {"do": "pluto", "args": ["chirp"] + list(a)}))
+    assert ok("--follow", str(work / "k6.log")) == ""
+    assert "above -30" in ok("--gain", "-20")
+
+
 def test_failed_step_stops_the_job(work, monkeypatch):
     monkeypatch.setattr(br, "command", fake_command({"pluto": [sys.executable, "-c", "raise SystemExit(3)"]}))
     j = job("a", {"do": "pluto", "args": ["quiet"]}, {"do": "wait", "seconds": 0})

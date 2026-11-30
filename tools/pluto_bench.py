@@ -36,6 +36,12 @@ docs/pluto-bench.md has the bench notes.
          --follow LOG --gain -70                    from the K6 logger's "fsk24 start" line, 0 to
                                                     -44 dB in 4 dB steps (digital), the signal
                                                     250 kHz above the LO (its leak off channel)
+  python3 tools/pluto_bench.py chirp [--lin]        chirp1 for c/k6/mod/chirpcap.c: once the K6
+         --follow LOG [--gain -80] [--out P]        logger's file says "chirp ready", the cue ID,
+                                                    then chirp packets 0 to -40 dB below --gain
+                                                    and silent slots, on the module's grid (the
+                                                    IF as fsk24 --sweep; docs/k6-chirp.md); --out:
+                                                    then the K6's lines in parts and the report
 
 Receive works anywhere the Pluto tunes (this one is an ad9364: 70 MHz to 6 GHz). Transmit keeps
 the project's bench rules: only 430.010-449.990 MHz (440.850, the K6 bench frequency, by default;
@@ -441,16 +447,18 @@ SWEEP_WAIT_S = 30.0          # fsk24rx_sweep's WAIT_MS: slot 0 starts this long 
 SWEEP_EARLY_S = 0.3          # start writing this much before the plan (iio_writedev's queue)
 
 
-def follow(path, needle, timeout_s, poll=0.05):
+def follow(path, needle, timeout_s, poll=0.05, from_start=False):
     """wait for a new line holding needle at the end of a log another process writes ->
-    (the time it was seen, the line)"""
+    (the time it was seen, the line). from_start: lines already there count too (a job's own
+    fresh log, when the line may come before this step starts)"""
     t_end = time.time() + timeout_s
     while not os.path.exists(path):
         if time.time() > t_end:
             raise SystemExit(f"no log {path} after {timeout_s:.0f} s")
         time.sleep(poll)
     with open(path, errors="replace") as f:
-        f.seek(0, os.SEEK_END)
+        if not from_start:
+            f.seek(0, os.SEEK_END)
         buf = ""
         while time.time() < t_end:
             got = f.read()
@@ -506,6 +514,66 @@ def cmd_fsk24_sweep(a):
                             if_hz=a.if_hz, hz=HZ)
     print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
           f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, the grid slipped'})")
+
+
+def chirp_plan(lin=False, rounds=None):
+    """chirp1's whole transmission -> (track Hz, level, seconds from the start to slot 0, segs):
+    the opening ID at chirp.CUE_LEVEL (the K6's cue: its end starts the grid), chirp.LEAD_S
+    with the Pluto silent, the slots, the closing ID"""
+    from modem import chirp
+    track, level, segs = chirp.slots_track(lin, FS_TRACK, rounds)
+    ident = id_track()
+    cue = np.full(len(ident), chirp.CUE_LEVEL)
+    lead = np.zeros(int(round(chirp.LEAD_S * FS_TRACK)))
+    full = np.concatenate([ident, lead, track, ident])
+    lev = np.concatenate([cue, lead, level, cue])
+    return full, lev, (len(ident) + len(lead)) / FS_TRACK, segs
+
+
+def cmd_chirp(a):
+    """chirp1 (c/k6/mod/chirpcap.c, docs/k6-chirp.md): once the K6 says "chirp ready", the
+    packets on the module's grid at the ladder of levels below --gain"""
+    from modem import chirp
+    full, lev, s0, segs = chirp_plan(a.lin, a.rounds)
+    lo = check_tx(HZ, a.offset_hz, a.gain, a.if_hz)
+    kinds = sorted({k for _, _, _, k in segs})
+    print(f"chirp1 {'linear' if a.lin else 'FM'} pass: {len(segs)} slots of {chirp.SLOT_S:g} s ({', '.join(kinds)}),"
+          f" steps {chirp.STEPS[0]} to {chirp.STEPS[-1]} dB and silent, {len(full) / FS_TRACK:.1f} s on {HZ} Hz"
+          f" (LO {lo}, IF {a.if_hz:+.0f} Hz), gain {a.gain} dB, {'RF OFF (rehearsal)' if a.rf_off else 'RF on'}",
+          flush=True)
+    if a.follow:
+        print(f"waiting for 'chirp ready' in {a.follow} ...", flush=True)
+        seen, ln = follow(a.follow, "say chirp ready", a.wait_s, from_start=True)
+        print(f"{time.strftime('%H:%M:%S', time.gmtime(seen))}Z {ln.strip()}", flush=True)
+    import k6_bench as kb
+    with kb.ptt_lock():
+        setup(a.rate, tx_hz=lo, gain=a.gain, uri=a.uri)
+        print(f"start {time.strftime('%H:%M:%S', time.gmtime())}Z; slot 0 {s0:.1f} s after", flush=True)
+        secs, took = stream(full, a.rate, a.uri, rf=not a.rf_off, what="chirp1", level=lev, if_hz=a.if_hz, hz=HZ)
+    print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
+          f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, the grid slipped'})")
+    if a.follow and a.out:
+        chirp_read(a.follow, a.out)
+
+
+def chirp_read(log, out, wait_s=120.0):
+    """after the run: the K6's lines in parts small enough to come back from the bench inbox
+    (OUT-00.txt ...), and the report (printed, and OUT.json)"""
+    from modem import chirp
+    try:
+        follow(log, "say chirp done", wait_s, from_start=True)
+    except SystemExit as e:
+        print(f"{e}: reading what there is", flush=True)
+    with open(log, errors="replace") as f:
+        lines = chirp.say_lines(f.read())
+    parts = chirp.split(lines)
+    for i, t in enumerate(parts):
+        with open(f"{out}-{i:02d}.txt", "w") as f:
+            f.write(t)
+    try:
+        chirp.main(["report"] + [f"{out}-{i:02d}.txt" for i in range(len(parts))] + ["--json", out + ".json"])
+    except Exception as e:                  # the transmission went out: a reader bug is not the run's
+        print(f"report failed: {e!r}", flush=True)
 
 
 def cmd_fsk24(a):
@@ -1093,6 +1161,16 @@ def main(argv=None):
     pa.add_argument("--save", metavar="DIR", help="keep each burst heard (cf32 at 240 kS/s)")
     tx_args(pa)
     pa.set_defaults(gain=-40.0)
+    cp = sub.add_parser("chirp", help="chirp1: chirp packets for c/k6/mod/chirpcap.c (docs/k6-chirp.md)")
+    cp.add_argument("--lin", action="store_true", help="the linear pass (chirpcap_lin: fmo and rf packets)")
+    cp.add_argument("--rounds", type=int, default=None, help="rounds of the ladder (default modem.chirp's)")
+    cp.add_argument("--follow", metavar="LOG", help="start once the K6 logger's file has 'chirp ready'")
+    cp.add_argument("--wait-s", type=float, default=600.0, help="--follow: how long to wait for the line")
+    cp.add_argument("--if-hz", type=float, default=SWEEP_IF, help="the signal this far above the TX LO")
+    cp.add_argument("--out", metavar="PREFIX", help="with --follow: after the run, the K6's lines in parts"
+                    " (PREFIX-00.txt ...) and the report (PREFIX.json)")
+    tx_args(cp)
+    cp.set_defaults(gain=-80.0)
     m = sub.add_parser("measure")
     m.add_argument("cap")
     c = sub.add_parser("cal")
@@ -1104,7 +1182,7 @@ def main(argv=None):
         os.environ["K6_BENCH_AS"] = a.as_who
     {"info": cmd_info, "quiet": cmd_quiet, "send": cmd_send, "fsk24": cmd_fsk24, "rx": cmd_rx, "chan": cmd_chan, "steps": cmd_steps,
      "measure": cmd_measure, "cal": cmd_cal, "parrot": cmd_parrot,
-     "cue": cmd_cue}[a.cmd](a)
+     "cue": cmd_cue, "chirp": cmd_chirp}[a.cmd](a)
 
 
 if __name__ == "__main__":

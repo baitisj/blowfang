@@ -148,8 +148,8 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60,
                 "rt950.keys": RT950_LISTEN_MAX_S + 60}
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
-PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan")
-PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue")
+PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp")
+PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp")
 # tools/pluto_fw.py: the Pluto's boot image and runtime PL (the earshot channelizer, Jeff 11-22). Every
 # image it puts on the Pluto is pinned by sha256 in pluto_fw.py on main; flash is its own step
 # (pluto.flash), a local submit only (bench_inbox REMOTE_NO_STEPS)
@@ -618,6 +618,8 @@ def check_step(job, i, step, rs, problems):
         for f in opts(args, "--freq") or [str(kb.PAGER_HZ)]:
             check_tx_hz(job, as_hz(f), what, problems)
         via = (opts(args, "--via") or ["ic7100"])[-1]
+        if (opts(args, "--listen") or ["ic7100"])[-1] == "log" and (via != "pluto" or not opts(args, "--log")):
+            problems.append(f"{what}: --listen log needs --via pluto and --log (the job's K6 logger file)")
         if via == "pluto":
             for g in opts(args, "--pluto-gain"):
                 if float(g) > PLUTO_GAIN_MAX:
@@ -1732,7 +1734,10 @@ IC7100_AF_MAX = 0.3     # the speaker's level a job may set (L AF): the IC-7100 
 
 
 def uses_ic7100(step):
-    """k6_upload sets the IC-7100's mode and records its audio even when the Pluto sends"""
+    """k6_upload sets the IC-7100's mode and records its audio even when the Pluto sends, except
+    with --listen log (it reads the K6 logger's file instead: the IC-7100 may be off the bench)"""
+    if step["do"] == "k6.upload" and (opts(step.get("args") or [], "--listen") or ["ic7100"])[-1] == "log":
+        return False
     return step["do"] in IC7100_STEPS or step["do"] in ("k6.update", "k6.upload")
 
 
@@ -2711,6 +2716,10 @@ def sample_jobs(tmp, co, key):
         ("cable flash, unkeyed (k6_install keys it)", J("ok-flash", {"do": "k6.flash", "image": img_plain, "sha256": h(img_plain), "commit": "8a78fb5"}), True),
         ("Pluto send at -60 on 440.850", J("ok-pluto", {"do": "pluto", "args": ["send", wav, "--gain", "-60"]}), True),
         ("module over the Pluto", J("ok-upload", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--via", "pluto", "--pluto-gain", "-52", "--rounds", "1"]}), True),
+        ("chirp1: module over the Pluto with the IC-7100 left alone, then the chirp packets",
+         J("ok-chirp", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--via", "pluto", "--listen", "log", "--log", os.path.join(tmp, "k6.log"), "--rounds", "3"]},
+           {"do": "pluto", "args": ["chirp", "--follow", os.path.join(tmp, "k6.log"), "--out", os.path.join(tmp, "chirp1")]}), True),
+        ("an upload listening to the K6 log needs the Pluto", J("bad-listen", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--listen", "log", "--log", os.path.join(tmp, "k6.log")]}), False),
         ("logger then wait for a line", J("ok-logger", {"do": "logger", "seconds": 900}, {"do": "wait", "pattern": "K6 BOOT", "seconds": 60}), True),
         ("IC-7100 send on 440.850", J("ok-ic", {"do": "ic7100", "args": ["send", wav, "--freq", "440850000"]}), True),
         ("Pluto receive on NOAA 162.550", J("ok-rx", {"do": "pluto", "args": ["rx", os.path.join(tmp, "n.wav"), "--hz", "162550000"]}), True),
