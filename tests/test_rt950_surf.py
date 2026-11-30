@@ -338,3 +338,19 @@ def test_no_wake_looks_across_the_front_ends_split():
     lines, s, fr = sim("--start", 146_520_000, "--end", 6000, "--sig", "440850000:-60", "--dump", 5800)
     assert not [x for x in said(lines) if x.startswith("wake ")]
     assert fr[0][0]["band"] == "2m"
+
+
+def test_the_battery_on_the_title_and_serial(tmp_path):
+    """the battery (Jeff 2026-11-30: check it every 10 min): on the title, red once the firmware
+    counts it low, and a "bat" line every 10 s with a "diag" line of both chips every 2 s"""
+    lines, s, fr, px, texts = screen("--end", 25000, "--batt", 7450, "--batt-drop", 2000, tmp_path=tmp_path)
+    bats = [x for x in said(lines) if x.startswith("bat ")]
+    assert bats[0] == "bat 7.4 V" and len(bats) == 3
+    assert bats[-1].endswith(" V LOW")              # 7.45 V less 2 V a minute: under 7 V by 14 s
+    titles = [t for t in texts if t[2] == 2 and t[4].startswith("SURF ")]
+    assert " 7.4V" in titles[0][4] and " 6." in titles[-1][4]
+    assert any(px[4][x][0] > 200 and px[4][x][1] < 100 for x in range(SW))   # the title in red
+    diags = [x for x in said(lines) if x.startswith("diag ")]
+    assert len(diags) >= 12
+    w = diags[-1].split()
+    assert w[3] == "c1" and int(w[4]) <= int(w[5]) and int(w[6]) > 0 and w[7] == "loff"

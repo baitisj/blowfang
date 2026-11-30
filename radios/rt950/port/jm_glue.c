@@ -31,6 +31,9 @@
 #include "cortex_m4.h"
 #include "debug_uart.h"
 #include "drivers/bk4829.h"
+#include "drivers/gpio.h"
+#include "drivers/uart.h"
+#include "app/power.h"
 #include "drivers/lcd.h"
 #include "app/audio.h"
 #include "app/keypad.h"
@@ -47,10 +50,28 @@
 
 extern uint32_t get_tick(void);
 
+/* SURF's lines on the programming cable (UART4, 115200), in every build: dbg_puts compiles to
+   nothing without DEBUG=1, so this writes the UART itself. The base firmware's update listener
+   set UART4's baud and its receive side at boot and leaves TX (PC10) to the debug build; this
+   turns TX on once (the bench reads the lines with a read-only listen) */
 static void say(const char *line) {
-  (void)line;                   /* (dbg_puts compiles to nothing without DEBUG=1) */
-  dbg_puts(line);
-  dbg_newline();
+  static int up;
+  uint16_t n = 0;
+  if (!up) {
+    gpio_config_pin(GPIOC, GPIO_PIN_10, GPIO_MODE_OUT_2MHZ, GPIO_CNF_AF_PP);
+    UART4->CR1 |= USART_CR1_TE | USART_CR1_UE;
+    up = 1;
+  }
+  while (line[n] && n < 200) n++;
+  uart_send_buf(UART4, (const uint8_t *)line, n);
+  uart_send_buf(UART4, (const uint8_t *)"\r\n", 2);
+}
+
+/* the battery as the base firmware's screen shows it (power_get_battery_mv: its 8-bit ADC
+   scale, not yet checked against a meter), low by its own calibrated thresholds */
+static int batt_mv(int *low) {
+  *low = power_get_battery_level() <= BATT_LOW;
+  return (int)power_get_battery_mv();
 }
 
 static uint32_t ms(void) { return get_tick(); }
@@ -145,6 +166,10 @@ static int key(void) {
      step, so scanning each time would repeat a short tap and make a tap a long press */
   if ((uint32_t)(ms() - polled) < TICK_KEYPAD_MS) return 0;
   polled = ms();
+  /* the power switch: the base firmware's own 50 Hz poll (its scheduler, which runs it, doesn't
+     run while SURF loops), so turning the knob off powers the radio down as it does outside SURF
+     (Jeff 2026-11-30: SURF ignored it). TICK_POWER_BTN_MS is the keypad's 20 ms too */
+  power_button_poll();
   if (!keypad_get_event(&e) || e.key >= KEY_COUNT) return 0;
   if (e.type == KEY_EVT_PRESS) {
     if (!has_long(e.key)) return MAP[e.key];
@@ -225,6 +250,7 @@ static const rt_api_t API = {
     px_begin,
     rt950_px_put,
     px_end,
+    batt_mv,
 };
 
 /* the menu entry: SURF from the VFO's frequency, until Back; the radio then listens there again

@@ -62,6 +62,8 @@ and the point is that the runner checks everything before it keys. The checks, i
     .BTF from ~/blowfang-work/rt950/stock or ci-image whose sha256 the job pins, on the RT-950
     cable as above; a stock image must pass verify first, and the dump-only image (ci-image) only
     goes up while a stock .BTF that passes verify sits in stock/ (the way back)
+  - rt950.listen only listens: the RT-950 cable opened O_RDONLY for up to 10 min, SURF's lines
+    (battery every 10 s, both chips' levels every 2 s) into the run folder
     With "wait_s" (and --ptt) the flash is armed: it probes the cable every 2 s, one bootloader
     probe packet each, until the side-key bootloader answers, so the go is one action on the radio
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
@@ -126,6 +128,7 @@ LOGGER_MAX_S = 6 * 3600
 WAIT_MAX_S = 3600
 JOB_MAX_MIN = 240
 CLAIM_RETRY_S = 30
+RT950_LISTEN_MAX_S = 600          # rt950.listen: SURF's "bat" line comes every 10 s, "diag" every 2 s
 STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload": 900,
                 "pluto": 1800, "ic7100": 300, "ic7100.tune": 30, "ic7100.power0": 30,
                 "ic7100.af": 30,
@@ -137,7 +140,7 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "uv21.mod": 300, "uv21.sotto": 720,
                 "sim.soapyfang": 3600,
                 "serial.list": 30, "serial.identify": 90, "rt950.info": 60, "rt950.read": 1800, "rt950.compare": 60,
-                "rt950.files": 300, "rt950.flash": 900}
+                "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60}
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
 PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan")
 PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue")
@@ -800,6 +803,14 @@ def check_step(job, i, step, rs, problems):
         sec = step.get("seconds", IDENTIFY_S)
         if not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 5 <= sec <= IDENTIFY_MAX_S:
             problems.append(f"{what}: seconds 5..{IDENTIFY_MAX_S}")
+    elif do == "rt950.listen":
+        if not USB_IDS_RE.fullmatch(str(step.get("cable", ""))):
+            problems.append(f"{what}: cable: the programming cable's USB ids, such as 1a86:7523")
+        sec = step.get("seconds", 30)
+        if not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 5 <= sec <= RT950_LISTEN_MAX_S:
+            problems.append(f"{what}: seconds 5..{RT950_LISTEN_MAX_S}")
+        if args or step.get("background"):
+            problems.append(f"{what}: takes no args, never in the background")
     elif do == "rt950.files":
         if args or step.get("background"):
             problems.append(f"{what}: takes no args, never in the background")
@@ -1070,6 +1081,30 @@ def rt950_flash_step(ctx, step, env, timeout):
     argv = [py(), rt950_dir("jm", "tools", "firmware_upload.py"), "upload", port, path] \
         + list(step.get("args", []))
     return run_proc(ctx, argv, rt950_dir("jm"), timeout, env)
+
+
+def rt950_listen_step(ctx, step):
+    """rt950.listen: the RT-950's cable opened read-only (nothing reaches the radio) for `seconds`;
+    what SURF says there goes to rt950-serial.txt, and its last battery and diag lines into the
+    job's log (the 10-minute battery check, Jeff 2026-11-30)"""
+    port = rt950_cable(step["cable"])
+    seconds = float(step.get("seconds", 30))
+    ctx.say(f"listening read-only for {seconds:g} s on {port}")
+    d = listen_ro([port], seconds).get(port, b"")
+    if isinstance(d, Exception):
+        return 1, f"{port}: {d}"
+    text = d.decode("ascii", errors="replace").replace("\r", "")
+    with open(os.path.join(ctx.rd, "rt950-serial.txt"), "w") as f:
+        f.write(text)
+    lines = [x.strip() for x in text.split("\n") if x.strip()]
+    bat = [x for x in lines if x.startswith("bat ")]
+    dg = [x for x in lines if x.startswith("diag ")]
+    ctx.say(f"heard {len(d)} bytes, {len(lines)} lines ({len(bat)} bat, {len(dg)} diag)")
+    for x in bat[-1:] + dg[-1:]:
+        ctx.say("  " + x)
+    if not bat:
+        return 1, "no battery line (is the radio on, in SURF, with an image that reports it?)"
+    return 0, None
 
 
 RT950_WAIT_MIN_S = 60
@@ -2066,6 +2101,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = serial_list_step(ctx)
             elif step["do"] == "serial.identify":
                 rc, why = serial_identify_step(ctx, step)
+            elif step["do"] == "rt950.listen":
+                rc, why = rt950_listen_step(ctx, step)
             elif step["do"] == "rt950.files":
                 rc, why = rt950_files_step(ctx, env)
             elif step["do"] == "rt950.flash":
@@ -2623,6 +2660,8 @@ def sample_jobs(tmp, co, key):
         ("RT-950 cable read against Stage A", J("ok-rt950cmp", {"do": "rt950.compare", "backup": "rt950-read-1125b"}, freq_mhz="bench"), True),
         ("RT-950 stock and dump images listed", J("ok-rt950files", {"do": "rt950.files"}, freq_mhz="bench"), True),
         ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
+        ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),
+        ("RT-950 listen for an hour", J("bad-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 3600}, freq_mhz="bench", minutes=65), False),
         ("RT-950 armed upload: waits for the side-key bootloader", J("ok-rt950arm", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400, "timeout": 2700}, freq_mhz="bench", minutes=50), True),
         ("RT-950 armed upload whose timeout ends inside the wait", J("bad-rt950arm", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400}, freq_mhz="bench", minutes=50), False),
         ("RT-950 armed upload without --ptt", J("bad-rt950armptt", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "wait_s": 600, "timeout": 1200}, freq_mhz="bench", minutes=25), False),

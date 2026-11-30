@@ -35,7 +35,7 @@ typedef struct rt_view rt_view_t;
 
 typedef struct {
   uint16_t level;               /* this table's version: RT_API_LEVEL */
-  void (*say)(const char *line);                          /* a log line (debug UART) */
+  void (*say)(const char *line);                          /* a log line (the programming cable) */
   uint32_t (*ms)(void);                                   /* milliseconds, free running */
   void (*delay_us)(uint32_t us);
   uint16_t (*rf_read)(int chip, int reg);
@@ -69,8 +69,11 @@ typedef struct {
   void (*px_begin)(int x, int y, int w, int h);
   void (*px_put)(const uint16_t *px, int n);
   void (*px_end)(void);
+  /* level 4: the battery as the firmware reads it (its own millivolt scale, what its main screen
+     shows), and *low set when the firmware counts the pack low; NULL where nothing reads it */
+  int (*batt_mv)(int *low);
 } rt_api_t;
 
-#define RT_API_LEVEL 3
+#define RT_API_LEVEL 4
 
 #endif
