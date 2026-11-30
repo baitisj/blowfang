@@ -1,7 +1,8 @@
 """The RT-950 Pro SURF image (radios/rt950 `make surf-image`) on the emulated board (sim/rt950):
 it boots into dual-chip SURF, both chips work as SURF means them to (chip 0 parked on the
-listening frequency, chip 1 sweeping round it), a station shows as the tallest bar where it is,
-the keys tune it, nothing it does is a transmit setting, the fast paths agree with the bus, and
+listening frequency, chip 1 sweeping round it), the screen is the UV-21's (frequency up the
+tall screen, heat colours, the history strip), a station shows as the longest bar where it is,
+the keys tune it (a held # is TUNE, the UV-21's long press), nothing it does is a transmit setting, the fast paths agree with the bus, and
 SoapyFang's chip model feeds both chips. MIT
 
 Needs a checkout of the base firmware (jaymart1983/Radtel-RT950-Pro-Firmware at the commit
@@ -20,7 +21,7 @@ from sim.rt950 import board as bd  # noqa: E402
 from sim.band import Station  # noqa: E402
 
 JM = os.environ.get("RT950_JM") or os.path.join(ROOT, "jm")
-X0, BAR_W, BAR_Y, BAR_H, NV = (240 - 3 * 63) // 2, 3, 80, 150, 63     # jm_glue.c's bars
+BX, BEND, BY, RH, NV = 57, 134, 36, 4, 63    # surf2.c's vertical bars (the UV-21's layout)
 VFO_HZ = 146_520_000                    # the base firmware's VFO A with blank settings
 RX_STATES = {0x0000, 0x0200, 0xBFF1}    # REG_30: off, the tune strobe, receive (bk4829_set_frequency)
 
@@ -45,12 +46,29 @@ def surfing(built):
 
 
 def bars(b):
-    """each bin's bar height in pixels, read off the screen"""
+    """each bin's bar length in pixels, read off the screen: bin i's row (the highest frequency
+    at the top), from the axis rightwards to the first black pixel"""
     out = []
     for i in range(NV):
-        x = X0 + BAR_W * i
-        out.append(sum(1 for y in range(BAR_Y, BAR_Y + BAR_H) if b.pixel(x, y)))
+        y, n = BY + RH * (NV - 1 - i) + 1, 0
+        while BX + n < BEND and b.pixel(BX + n, y):
+            n += 1
+        out.append(n)
     return out
+
+
+def text_at(b, y, n=29):
+    """the 8x8 text on the line at y, read back with the image's own font"""
+    out = ""
+    for c in range(n):
+        x = 4 + 8 * c
+        cell = [b.pixel(x + k, y + r) for r in range(8) for k in range(8)]
+        bg = max(set(cell), key=cell.count)
+        rows = [sum(1 << (7 - k) for k in range(8) if cell[8 * r + k] != bg) for r in range(8)]
+        g = bytes(rows)
+        i = next((j for j in range(95) if b.font[8 * j:8 * j + 8] == g), None)
+        out += chr(0x20 + i) if i is not None else "?"
+    return out.rstrip()
 
 
 def test_the_image_fits_and_starts_where_the_bootloader_jumps(built):
@@ -82,8 +100,8 @@ def top(b):
 
 
 def test_a_station_is_the_tallest_bar_on_its_side(surfing, built):
-    """+200 kHz: right of the middle; mirrored to -200 kHz: left of it, as far out (the bins are
-    a lens, not a linear scale: surf_core.inc's off[])"""
+    """+200 kHz: above the middle (a higher bin); mirrored to -200 kHz: below it, as far out (the
+    bins are a lens, not a linear scale: surf_core.inc's off[])"""
     right = top(surfing)
     b = bd.RT950Board(*built, band=[Station("simplex", VFO_HZ - 200_000, -60, "carrier", width_hz=3000)])
     b.run_for(5.0)
@@ -120,6 +138,32 @@ def test_a_tap_is_one_step_and_a_hold_repeats(built):
     step = moves[0]
     assert step > 0 and moves[1:3] == [step, step]         # under the 600 ms repeat: one step
     assert moves[3] >= 3 * step                             # held a second: repeats
+
+
+def test_the_screen_is_the_uv21s_surf(surfing):
+    """the title, the bars by frequency up the screen, the history strip moving"""
+    b = surfing
+    assert text_at(b, 2).startswith("SURF 2m 10k") and text_at(b, 2).endswith("FM")
+    strip = [b.pixel(136, BY + RH * k + 1) for k in range(NV)]
+    assert len(set(strip)) > 2                              # heat colours in the newest column
+    assert b.pixel(135, BY) == 0 and b.pixel(134, BY)       # the divider
+
+
+def test_a_short_pound_steps_and_a_held_one_is_tune(built):
+    """the UV-21's Single / Long: # tapped is the next step on its release; held, it is TUNE only
+    (no step first), and Back leaves TUNE"""
+    b = bd.RT950Board(*built, band=band())
+    b.run_for(3.0)
+    assert "10k" in text_at(b, 2)
+    b.tap("#", 0.15)
+    b.run_for(0.6)
+    assert "12.5k" in text_at(b, 2)
+    b.tap("#", 1.0)
+    b.run_for(1.4)
+    assert text_at(b, 2) == "TUNE"
+    b.tap("BACK")
+    b.run_for(0.8)
+    assert "12.5k" in text_at(b, 2)                         # (no step on the way into TUNE)
 
 
 def test_nothing_is_a_transmit_setting(built):
