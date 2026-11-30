@@ -39,6 +39,18 @@
 #define SR_2B_OR 0x0000u                 /* bits ORed into REG_2B: 0x0400 the RX 300 Hz HPF off (D/2400) */
 #endif
 
+#ifndef SR_IDLE_REARM
+/* 1: re-arm on an RX-done with no sync, 0: clear it and keep listening (the K6 pager's idlekeep).
+   On air (s12p0-old-2 / new-2, 2026-11-30) the BK4829 gave none (idle=0) and lost packet 0 either
+   way, so the re-arm stays; 0 is there for a chip or channel that does give them */
+#define SR_IDLE_REARM 1
+#endif
+
+/* bench experiments (packet 0, 2026-11-30): SR_POKE_REG / SR_POKE_VAL and SR_POKE2_REG /
+   SR_POKE2_VAL write one receive register each at the end of the setup, after the tune and the
+   FSK setup, so they win over both (e.g. 0x73 the AFC, 0x7E the AGC / DC filter, 0x2B the audio
+   filters). Unset: nothing is written */
+
 #define SRX_REG_IRQ_FLAGS 0x02
 #define SRX_REG_STATUS 0x0C
 #define SRX_REG_AF_FILT 0x2B
@@ -56,7 +68,9 @@
 #define SRX_IRQ_RX_DONE (1u << 13)
 #define SRX_IRQ_RX_FULL (1u << 12)
 #define SRX_IRQ_RX_SYNC (1u << 1)
+#ifndef SRX_CTRL_BASE
 #define SRX_CTRL_BASE 0x00F8u            /* 16 preamble bytes, 4-byte sync, no scrambler */
+#endif
 #define SRX_CTRL_CLR_RX 0x4000u
 #define SRX_CTRL_RX_EN 0x1000u
 #define SRX_AF_DC_CANCEL 0x4000u
@@ -74,6 +88,7 @@ typedef struct {
   uint32_t t_read_ms;                    /* the last FIFO read (ms) */
   uint32_t t_sync_ms;                    /* the packet's sync interrupt (ms) */
   uint32_t syncs;                        /* sync interrupts seen */
+  uint32_t idle_done;                    /* RX-dones with no sync (the K6 pager's idle_rd) */
   uint16_t r2b;                          /* REG_2B as set */
   uint8_t raw[SR_LEN];                   /* the packet as the FIFO gave it: first byte on air first */
 } srx_t;
@@ -107,7 +122,13 @@ static inline void srx_arm(const um_api_t *api, srx_t *s, uint32_t hz) {
   srx_wr(api, SRX_REG_FSK_5C, SRX_CRC_OFF);
   srx_wr(api, SRX_REG_FSK_LEN, (uint16_t)((SR_LEN - 1) << 8));
   srx_wr(api, SRX_REG_FIFO_THR, (uint16_t)(0x0200 | SR_THR));
-  s->syncs = 0;
+#ifdef SR_POKE_REG
+  srx_wr(api, SR_POKE_REG, SR_POKE_VAL);
+#endif
+#ifdef SR_POKE2_REG
+  srx_wr(api, SR_POKE2_REG, SR_POKE2_VAL);
+#endif
+  s->syncs = 0, s->idle_done = 0;
   srx_rearm(api, s);
 }
 
@@ -161,7 +182,14 @@ static inline int srx_poll(const um_api_t *api, srx_t *s) {
     s->got = got;                        /* (what came; the next sync starts over) */
     return 1;
   }
-  if (!s->in_pkt && (f & SRX_IRQ_RX_DONE)) srx_rearm(api, s);   /* an RX-done with no sync */
+  if (!s->in_pkt && (f & SRX_IRQ_RX_DONE)) {
+    /* an RX-done with no sync: the last packet's own, late, or a stray one on noise or the
+       lead-in. srx_irq has cleared it. On the K6 a re-arm (CLR_RX) here landed in the next
+       packet's preamble and lost it (first packet 7/20, 20/20 with idlekeep: pager.rs); the
+       count (sr lines i= / idle=) says whether a chip gives them at all */
+    s->idle_done++;
+    if (SR_IDLE_REARM) srx_rearm(api, s);
+  }
   return 0;
 }
 

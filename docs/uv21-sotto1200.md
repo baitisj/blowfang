@@ -138,6 +138,55 @@ the runner's `uv21.sotto`) listened on 440.850 while the Pluto sent the 23-packe
 console's 64 characters let it through (the line now splits the hash onto its own `so pcm=` line).
 `late=0`: the DMA never caught up with the decoder. The stack had 1,004 B to spare.
 
+### Packet 0 needs a longer lead-in (2026-11-30, Pluto on 440.850, module sottorx, no flash)
+
+Packet 0 never came in s12rx3 or s12flash1. The same synthetic 22-packet D/2400 message (Pluto
+-45 dB, about -79 dBm at the UV-21, MCW ident first), sent with `modem.k6 tx` four ways:
+
+| Job | Sender | Packet 0 (seq 0000) | Packets 1-21 |
+|---|---|---|---|
+| s12p0-old-2 | as before (150 ms lead, 16-byte first preamble), 3 sends, `SR_IDLE_REARM=1` | 0 of 3 | 60 of 63 good |
+| s12p0-new-2 | the same, `SR_IDLE_REARM=0` | 0 of 3 | 59 of 61 good |
+| s12p0-lead-1 a | as before | 0 of 1 | 21 of 21 |
+| s12p0-lead-1 b | `--first-preamble 48` | 1 of 1 | 20 of 21 (1 CRC) |
+| s12p0-lead-1 c | `--lead-ms 600` | 1 of 1 | 20 of 21 (1 CRC) |
+| s12p0-lead-1 d | `--prime` | 1 of 1 | 21 of 21 |
+
+Packet 0 brings no sync interrupt at all with the default lead (`syncs` counts only packets 1-21),
+and no RX-done without a sync either (`idle=0` in every run), so the K6's old re-arm loss isn't
+it. With 32 more bytes of preamble, or 450 ms more lead, the chip has settled by the first sync.
+`modem.k6 tx` now sends 48 at 2400 baud and up by default (`pager.first_preamble`; s12p0-fp48-1:
+packet 0 in 5 of 5 sends, all 110 packets synced, 100 good), 107 ms more air:
+
+    python -m modem.k6 tx MSG.sot OUT.wav --phy D --baud 2400 --payload XL --codec 1200
+
+The other sender of this format, the UV-380 (`c/common/pager_tx.c`, kept byte-identical to
+`modem/pager.py` by tests/test_uv380_pager.py), would need the same; the K6 only receives it.
+
+### The receiver side: REG_59's preamble field (2026-11-30, same message, Pluto -45 dB)
+
+Gemini's list of cold-start suspects, one receive register at a time (sottorx's `SR_POKE_REG` /
+`SR_POKE_VAL`, put back when the module ends; `SRX_CTRL_BASE` for REG_59), default sender:
+
+| Job | Change | Packet 0 | Packets 1-21 good |
+|---|---|---|---|
+| s12p0-t1-1 | REG_73 0x6691 (AFC off) | 0 of 3 | 62 of 63 |
+| s12p0-t2-2 | REG_7E 0x307E (DC filter) | 0 of 3 | 62 of 63 |
+| s12p0-t3-2 | REG_2B 0x0400 | 0 of 3 | 61 of 63 |
+| s12p0-t4a-2 / t4b-2 | REG_58 0x00E1 / 0x00C9 | 0 of 3 each | 60 / 59 of 63 |
+| s12p0-t5-2 | REG_7E 0xB03E (fixed AGC) | 0 of 3 | 59 of 63 |
+| s12p0-cf16-1 | none (REG_59 0x00F8, field 15) | 0 of 5 | 102 of 105 |
+| s12p0-pre12-1, cf12-1 | REG_59 0x00C8 (field 12) | **8 of 8** | 148 of 168 |
+| s12p0-pre4-1, cf4-1 | REG_59 0x0048 (field 4) | **8 of 8** | 150 of 168; packet 1 lost 8 of 8 |
+| s12p0-pre8-1 | REG_59 0x0088 (field 8) | 3 of 3 | 20 of 63: mostly packets 1, 4, 7, 9, 13, 15, 17 each send |
+| s12p0-pre2-2 | REG_59 0x0028 (field 2) | 3 of 3 | 12 of 63: packets 0, 4, 9, 13, 16 only, the same each send |
+
+(t2-2 to t4b-2 ran with t2's REG_7E left over, and an early T6 with t5's: the module didn't put
+its pokes back until c705443.) REG_59 bits 7:4, the preamble length the sender side reads, also
+decide which packets the receiver syncs on, and not in order of size: 2 and 8 lose the same
+packets every send, 4 loses packet 1 every send, 12 loses none in particular but more at random
+than 15 (20 of 168 against 3 of 105), and only 15 loses packet 0.
+
 ### The speaker check (cable out)
 
 The serial cable mutes the radio's audio while it is in, so the check by ear goes without it, on

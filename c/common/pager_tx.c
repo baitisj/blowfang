@@ -151,7 +151,7 @@ static unsigned bytes_for_ms(unsigned ms, unsigned baud) {
 void pt_air_defaults(pt_air *a, unsigned payload, unsigned baud, pt_source source, void *ctx) {
     memset(a, 0, sizeof *a);
     a->lead_bytes = bytes_for_ms(150, baud);
-    a->first_pre = 16;
+    a->first_pre = baud >= 2400 ? 48 : 16;          /* modem.pager.first_preamble */
     a->later_pre = payload > 64 ? (baud >= 1800 ? 12 : 24) : 16;
     a->extra_second = bytes_for_ms(50, baud);
     unsigned t = bytes_for_ms(300, baud);

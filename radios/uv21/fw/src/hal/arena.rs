@@ -25,3 +25,10 @@ pub fn base() -> *mut u8 {
 pub fn slice() -> &'static mut [u8; BYTES] {
     unsafe { &mut (*core::ptr::addr_of_mut!(ARENA)).0 }
 }
+
+/// The arena's top `n` bytes. SAFETY: only while nothing else uses them (SURF holds the bottom
+/// `room` bytes; umod's console line uses the top while SURF runs).
+#[inline(always)]
+pub unsafe fn tail(n: usize) -> &'static mut [u8] {
+    unsafe { core::slice::from_raw_parts_mut(base().add(BYTES - n), n) }
+}
