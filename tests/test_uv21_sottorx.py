@@ -13,6 +13,7 @@ pytest.importorskip("unicorn")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from sim.uv21.board import Station, UV21Board, build  # noqa: E402
+import test_uv21_bringup as bu  # noqa: E402
 from test_uv21_surf import until, wait  # noqa: E402
 
 CB = os.path.join(ROOT, "radios", "uv21", "build", "sotto", "sotto-cb.bin")
@@ -82,3 +83,38 @@ def test_um_s_refuses_a_frequency_out_of_range(built):
     b.serial_in(b"um s 00001000 0002\n")
     m, out = until(b, r"um (ok|bad)[^\r\n]*", 3)
     assert m and m.group(0).startswith("um bad sotto"), out[-300:]
+
+
+def lit(b):
+    return sum(1 for row in b.screen_rgb() for px in row if px != (0, 0, 0))
+
+
+@pytest.mark.skipif(not os.path.exists(CB), reason="needs sh radios/uv21/sotto/build.sh")
+def test_armed_it_waits_with_no_timeout_until_exit(built):
+    """`um s HZ 0` (a bench check armed ahead of time, the cable then pulled): no timeout, the prompt
+    on the screen, and EXIT, which the listen ignored until 2026-11-30, gives SURF back"""
+    b = radio(built, True)
+    b.serial_in(f"um s {HZ:08x} 0000\n".encode())
+    m, out = until(b, r"so start [^\r\n]*cb=1", 20)
+    assert m, out[-300:]
+    out = ""
+    end = b.seconds + 70                               # longer than a long 0's 60 s
+    while b.seconds < end:
+        out += b.step(2_000_000)
+    assert "so end" not in out and "surf" not in out, out[-300:]
+    assert lit(b) > 100                                 # (SOTTO RX, READY, the prompt, EXIT LEAVES)
+    b.tap("EXIT", 0.15)
+    m, out = until(b, r"surf ram", 10)
+    assert m and "so end pk=0" in out, out[-300:]
+
+
+@pytest.mark.skipif(not os.path.exists(CB), reason="needs sh radios/uv21/sotto/build.sh")
+def test_the_power_switch_works_while_it_listens(built):
+    """the receiver never looked at the power switch until 2026-11-30: the knob did nothing"""
+    b = radio(built, True)
+    b.serial_in(f"um s {HZ:08x} 0000\n".encode())
+    m, out = until(b, r"so start [^\r\n]*cb=1", 20)
+    assert m and b.pins.out(*bu.LATCH) == 1, out[-300:]
+    b.ext[bu.SENSE] = 1                                 # the switch turned off
+    wait(b, 2)
+    assert b.pins.out(*bu.LATCH) == 0

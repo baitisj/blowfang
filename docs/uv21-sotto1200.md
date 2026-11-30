@@ -187,18 +187,18 @@ decide which packets the receiver syncs on, and not in order of size: 2 and 8 lo
 packets every send, 4 loses packet 1 every send, 12 loses none in particular but more at random
 than 15 (20 of 168 against 3 of 105), and only 15 loses packet 0.
 
-### The speaker check (cable out)
+### The speaker check (pre-armed, cable out)
 
-The serial cable mutes the radio's audio while it is in, so the check by ear goes without it, on
-Jeff's next visit:
+Jeff suspects the serial cable keeps the speaker from playing (not measured), so the check is made
+with it out. The UV-21 can't transmit, so with the cable out nothing on it can reach the runner:
+the go is a press on another HT.
 
-1. Unplug the UV-21's cable, then hold **0** in SURF until **SOTTO RX** shows at the top: it
-   listens on 440.850 for 60 s.
-2. Say go: job `s12spk1` (`~/blowfang-work/runs/s12-spk1/`) has the Pluto send the PSK31 ident
-   and then the 23-packet message as D/2400, about 20 s in all. The message should play from the
-   speaker as it streams in.
-3. Plug the cable back in: job `s12spk1b` reads the alive line, which is followed by the run's
-   `so last pk= g= f=/ late= pcm=` (kept until power-off) to check against the K6 decoder.
+- Armed ahead, no hands: the runner's `uv21.sotto` with 0 seconds (`um s HZ 0`) puts the radio in
+  SOTTO RX with no timeout, the backlight on and the prompt on its screen; then a Pluto `cue` step
+  waits for one 1.5-15 s burst on 440.850 and sends the message about a second after it ends.
+- Hands-on: unplug the cable, key another HT on 440.850 for 2-5 s (DTMF 1), listen. The screen then
+  shows the packets, late halves and playback hash. EXIT leaves; so does the power switch, which the
+  receiver ignored until 2026-11-30.
 
 ## Stage B plan
 

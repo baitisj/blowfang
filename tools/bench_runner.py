@@ -785,8 +785,8 @@ def check_step(job, i, step, rs, problems):
                             " the background")
     elif do == "uv21.sotto":             # [S12] the port's own sotto 1200 receiver: it only listens
         if not (len(args) == 2 and all(isinstance(a, str) and a.isdigit() for a in args)
-                and 136_000_000 <= int(args[0]) <= 520_000_000 and 1 <= int(args[1]) <= 600):
-            problems.append(f"{what}: args: HZ (136-520 MHz) and SECONDS (1-600), decimal")
+                and 136_000_000 <= int(args[0]) <= 520_000_000 and 0 <= int(args[1]) <= 600):
+            problems.append(f"{what}: args: HZ (136-520 MHz) and SECONDS (1-600, or 0: armed, no timeout), decimal")
     elif do == "serial.list":
         if args or step.get("background"):
             problems.append(f"{what}: takes no args, never in the background")
