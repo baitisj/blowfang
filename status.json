@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "wmser-2",
-  "who": "watermark",
-  "since": "2026-11-30T23:50:47Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "rt950-wx-1",
@@ -43,5 +39,5 @@
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T23:50:47Z"
+ "updated": "2026-11-30T23:50:49Z"
 }

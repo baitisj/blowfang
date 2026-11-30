@@ -1,12 +1,25 @@
 {
  "id": "wmser-2",
- "status": "running",
- "since": "2026-11-30T23:50:47Z",
+ "who": "watermark",
+ "started": "2026-11-30T23:50:49Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.list",
+   "started": "2026-11-30T23:50:49Z",
+   "ended": "2026-11-30T23:50:49Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc",
+ "head": "fe5981c13bdcb9010378a135bcfacdccec17d845",
+ "ended": "2026-11-30T23:50:49Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "4395d72777c79776880cba88b57971befcdd5f61",
   "path": "jobs/wmser-2"
  },
  "runner_commit": "fe5981c13bdcb9010378a135bcfacdccec17d845",
- "updated": "2026-11-30T23:50:47Z"
+ "updated": "2026-11-30T23:50:49Z"
 }
