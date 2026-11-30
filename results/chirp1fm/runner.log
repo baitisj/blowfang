@@ -1,0 +1,50 @@
+2026-11-30T19:31:56Z job chirp1fm by chirp1, checkout /home/baitisj/blowfang-work/worktrees/inbox-61609aaf3d17 at 61609aaf3d17eab259135b6ba800c8bff36de5a1
+2026-11-30T19:31:56Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold chirp1 -- timeout -s INT --kill-after=10 1500 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/chirp1fm/k6.log
+2026-11-30T19:31:58Z step 1 (logger) rc=0
+2026-11-30T19:31:58Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-61609aaf3d17/tools/pluto_bench.py --as chirp1 send /home/baitisj/blowfang-work/runs/inbox/chirp1fm/wake.wav --hz 440850000 --dev 3000 --gain -30
+/home/baitisj/blowfang-work/worktrees/inbox-61609aaf3d17/tools/pluto_bench.py:428: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.833 of full scale -> 2500 Hz before pre-emphasis
+send wake.wav: 20.9 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 19:31:59Z
+end 19:32:19Z: 20.9 s of signal in 20.8 s (kept up)
+2026-11-30T19:32:20Z step 2 (pluto) rc=0
+2026-11-30T19:32:20Z seen /VOICE MSG for/ in /home/baitisj/blowfang-work/runs/queue/chirp1fm/k6.log
+2026-11-30T19:32:20Z step 3 (wait) rc=0
+2026-11-30T19:32:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-61609aaf3d17/tools/k6_upload.py /home/baitisj/blowfang-work/runs/inbox/chirp1fm/chirpcap.bin --key-file /home/baitisj/.config/sotto/k6-mod.key --via pluto --listen log --log /home/baitisj/blowfang-work/runs/queue/chirp1fm/k6.log --pluto-gain -40 --api-level 4 --telemetry 0 --rounds 3 --run-s 0
+11:32:21 send 1: 21 XL chunks at F/1800 (serial 1796067140, xfer 68); module /home/baitisj/blowfang-work/runs/inbox/chirp1fm/chirpcap.bin: 2498 B code, entry +0, API level 4, serial 1796067140, xfer 68, 2522 B image in 21 XL chunks; 42 packets, 27.4 s on air; reply asked; no IC-7100: watching /home/baitisj/blowfang-work/runs/queue/chirp1fm/k6.log
+send: wav peak 0.300 of full scale -> 3000 Hz before pre-emphasis
+send up1.wav: 34.8 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 19:32:22Z
+end 19:32:56Z: 34.8 s of signal in 34.7 s (kept up)
+11:32:57 the K6 runs it: 1796067159.899	a3a500f-20261128T1251Z	K6 MOD say chirp start sel=1 30=bff1 43=3028 47=6040 48=82df
+2026-11-30T19:32:57Z step 4 (k6.upload) rc=0
+2026-11-30T19:32:57Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-61609aaf3d17/tools/pluto_bench.py --as chirp1 chirp --follow /home/baitisj/blowfang-work/runs/queue/chirp1fm/k6.log --gain -80 --wait-s 300 --out /home/baitisj/blowfang-work/runs/queue/chirp1fm/chirp1
+chirp1 FM pass: 48 slots of 6 s (fm), steps 0 to -40 dB and silent, 297.4 s on 440850000 Hz (LO 440600000.0, IF +250000 Hz), gain -80.0 dB, RF on
+waiting for 'chirp ready' in /home/baitisj/blowfang-work/runs/queue/chirp1fm/k6.log ...
+19:32:58Z 1796067178.124	a3a500f-20261128T1251Z	K6 MOD say chirp ready
+start 19:32:58Z; slot 0 5.7 s after
+end 19:37:55Z: 297.4 s of signal in 297.4 s (kept up)
+chirpcap: 48 captures, AF select 1, packet at 0.450 s in its slot
+kind | step dB | packets | SER blind | SER run timing | sync found | RSSI mid (dBm) | clipped | lines lost
+--- | --- | --- | --- | --- | --- | --- | --- | ---
+fm | silent | 4 | 100% | 98% | 0/4 | -110 | 0 | 0
+fm | 0 | 4 | 90% | 100% | 0/4 | -106 | 0 | 0
+fm | -4 | 4 | 95% | 100% | 0/4 | -106 | 0 | 0
+fm | -8 | 4 | 100% | 98% | 0/4 | -109 | 0 | 0
+fm | -12 | 4 | 100% | 100% | 0/4 | -108 | 0 | 0
+fm | -16 | 4 | 98% | 100% | 0/4 | -102 | 0 | 0
+fm | -20 | 4 | 100% | 100% | 0/4 | -107 | 0 | 0
+fm | -24 | 4 | 100% | 100% | 0/4 | -104 | 0 | 0
+fm | -28 | 4 | 100% | 100% | 0/4 | -106 | 0 | 0
+fm | -32 | 4 | 98% | 100% | 0/4 | -110 | 0 | 0
+fm | -36 | 4 | 100% | 100% | 0/4 | -110 | 0 | 0
+fm | -40 | 4 | 100% | 100% | 0/4 | -110 | 0 | 0
+2026-11-30T19:37:57Z step 5 (pluto) rc=0
+2026-11-30T19:37:57Z seen /chirp done/ in /home/baitisj/blowfang-work/runs/queue/chirp1fm/k6.log
+2026-11-30T19:37:57Z step 6 (wait) rc=0
+2026-11-30T19:38:02Z step 7 (wait) rc=0
+2026-11-30T19:38:02Z $ /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-release chirp1
+the port is free (chirp1 let go)
+2026-11-30T19:38:03Z step 8 (logger.stop) rc=0
+2026-11-30T19:38:03Z job chirp1fm done

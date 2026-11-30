@@ -1,12 +1,81 @@
 {
  "id": "chirp1fm",
- "status": "running",
- "since": "2026-11-30T19:31:29Z",
+ "who": "chirp1",
+ "started": "2026-11-30T19:31:56Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-11-30T19:31:56Z",
+   "ended": "2026-11-30T19:31:58Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-11-30T19:31:58Z",
+   "ended": "2026-11-30T19:32:20Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-11-30T19:32:20Z",
+   "ended": "2026-11-30T19:32:20Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "k6.upload",
+   "started": "2026-11-30T19:32:20Z",
+   "ended": "2026-11-30T19:32:57Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-11-30T19:32:57Z",
+   "ended": "2026-11-30T19:37:57Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-11-30T19:37:57Z",
+   "ended": "2026-11-30T19:37:57Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-11-30T19:37:57Z",
+   "ended": "2026-11-30T19:38:02Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "logger.stop",
+   "started": "2026-11-30T19:38:02Z",
+   "ended": "2026-11-30T19:38:03Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-61609aaf3d17",
+ "head": "61609aaf3d17eab259135b6ba800c8bff36de5a1",
+ "ended": "2026-11-30T19:38:03Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8460 mV: on the charger or just off it",
+   "mv": 8460
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "da77a4016a96850668c74bd6c9eac8b7262e0105",
   "path": "jobs/chirp1fm"
  },
  "runner_commit": "66b4afb5c5850a87d6ae67107a12b17be33778ca",
- "updated": "2026-11-30T19:31:29Z"
+ "updated": "2026-11-30T19:38:10Z"
 }
