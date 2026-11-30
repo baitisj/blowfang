@@ -31,6 +31,7 @@
 #include "../mod/sottorx_core.h"
 #include "../../../c/k6/sotto_pager.h"
 #include "../../../c/common/sp_cb.h"
+#include "loud.h"
 
 #define REG(a) (*(volatile uint32_t *)(a))
 #define CRM_AHBEN REG(0x40021014u)
@@ -61,10 +62,6 @@
 #define STORE 6144u                      /* 992 slots, 39.7 s of sotto 1200 (stream mode rings it) */
 #define REG_AF_OUT 0x47
 #define AF_MUTE 0x6040u
-
-#ifndef SO_EMPHASIS
-#define SO_EMPHASIS 0                    /* the K6's RC correction; the UV-21's filter isn't measured */
-#endif
 
 /* the last run's summary, for the port's alive line (uv21_sotto_last): with the cable out (as
    the speaker check is made) the "so" lines go nowhere,
@@ -130,6 +127,18 @@ static void pwm_stop(uint32_t cfgr0, uint32_t muxh0) {
   GPIOA_MUXH = (GPIOA_MUXH & ~(0xFu << 12)) | (muxh0 & (0xFu << 12));
 }
 
+/* sp_play_pwm with the compressor (loud.h) between the decoder and the compare values */
+static int32_t loud_env;
+static int play(uint16_t *out, int gain_q8) {
+  int16_t *pcm = (int16_t *)out;         /* decoded in place, as sp_play_pwm does */
+  int r = sp_play_frame(pcm);
+  for (int i = 0; i < HALF && r; i++) {
+    int32_t y = r == 1 ? loud((pcm[i] * gain_q8) >> 8, &loud_env) : 0;   /* (SP_PLAY_WAIT: silence) */
+    out[i] = (uint16_t)((int32_t)(TOP / 2) + ((y * (int32_t)(TOP / 2)) >> 15));
+  }
+  return r;
+}
+
 /* the half the DMA is in now (0 or 1) */
 static int pwm_half(void) { return (2 * HALF - D5_DTCNT) >= HALF; }
 
@@ -192,8 +201,9 @@ int uv21_sotto(const um_api_t *api, uint8_t *ram, uint32_t ram_len, uint32_t hz,
       for (int i = 0; i < 2 * HALF; i++) ring[i] = TOP / 2;   /* a half no frame fills is silence */
       sp_play_start();
       gain = sp_auto_gain_q8();
-      int a = sp_play_pwm(ring, TOP, gain, SO_EMPHASIS);
-      int b = a ? sp_play_pwm(ring + HALF, TOP, gain, SO_EMPHASIS) : 0;
+      loud_env = 0;
+      int a = play(ring, gain);
+      int b = a ? play(ring + HALF, gain) : 0;
       played += (a == 1) + (b == 1);
       pwm_start(ring);
       playing = 1, played_msg = 1, fill = 0, done = !b;
@@ -209,7 +219,7 @@ int uv21_sotto(const um_api_t *api, uint8_t *ram, uint32_t ram_len, uint32_t hz,
             t_quiet_end = now + listen_s * 1000u;
           }
         } else {
-          int r = sp_play_pwm(ring + fill * HALF, TOP, gain, SO_EMPHASIS);
+          int r = play(ring + fill * HALF, gain);
           if (pwm_half() == fill) late++;  /* the DMA came back before the decode ended */
           if (r == 0) {                  /* the message is over: this half silent too */
             for (int i = 0; i < HALF; i++) ring[fill * HALF + i] = TOP / 2;

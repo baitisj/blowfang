@@ -90,3 +90,21 @@ def test_the_receivers_packet_check_reads_the_k6_pagers_packets(tmp_path):
                          check=True).stdout.decode().split("\n")
     assert out[:len(pk)] == ["ok a9"] * len(pk)
     assert out[len(pk):len(pk) + 2] == ["bad", "swap a9"]
+
+
+def test_the_compressor_holds_peaks_and_lifts_the_rest(tmp_path):
+    """loud.h: quiet speech goes up 12 dB, no sample passes -1 dBFS, full scale in doesn't overflow"""
+    exe = tmp_path / "loud"
+    subprocess.run([os.environ.get("CC", "cc"), "-O1", "-std=c99", "-Wall", "-Werror",
+                    os.path.join(ROOT, "radios", "uv21", "sotto", "loud_host.c"), "-o", str(exe)], check=True)
+
+    def run(x):
+        out = subprocess.run([str(exe)], input=np.asarray(x, "<i2").tobytes(), capture_output=True, check=True).stdout
+        return np.frombuffer(out, "<i2").astype(int)
+    rng = np.random.default_rng(3)
+    quiet = rng.integers(-2000, 2000, 8000)
+    assert np.abs(run(quiet) - quiet * 1020 // 256).max() <= 1
+    for loudest in (12000, 32767):
+        y = run(np.clip(rng.normal(0, loudest / 4, 16000), -loudest, loudest))
+        assert np.abs(y).max() <= 29000 and np.sqrt((y ** 2.0).mean()) > 4000
+    assert np.abs(run(np.array([32767, -32768] * 4000))).max() <= 29000
