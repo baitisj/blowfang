@@ -16,7 +16,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-11-30T21:45:43Z",
+ "last_poll": "2026-11-30T21:47:45Z",
  "error": null,
  "update": null,
  "battery": {
@@ -26,9 +26,9 @@
    "why": "no battery field in its lines"
   },
   "uv21": {
-   "utc": "2026-11-30T21:44:26Z",
-   "state": "UNKNOWN",
-   "why": "a job holds its cable, and no battery line reached the job's logs since the last look"
+   "utc": "2026-11-30T21:47:44Z",
+   "state": "SILENT",
+   "why": "no line from the UV-21 at all: off, browned out or not in SURF"
   },
   "rt950": {
    "utc": "2026-11-30T21:44:26Z",
@@ -41,5 +41,5 @@
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T21:45:43Z"
+ "updated": "2026-11-30T21:47:45Z"
 }
