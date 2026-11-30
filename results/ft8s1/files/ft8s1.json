@@ -1,0 +1,242 @@
+{
+ "start": {
+  "nb": "32",
+  "f": "1500",
+  "inv": "0",
+  "cal": "-16596",
+  "rms": "4.5",
+  "g": "03ff",
+  "r2": "27",
+  "ks": "5493"
+ },
+ "rows_lost": 0,
+ "n_rows": 0,
+ "decodes": 0,
+ "steps": [
+  {
+   "index": 0,
+   "step": 0,
+   "gain": -48.0,
+   "digital": 0,
+   "dbm": -66.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 1,
+   "step": -4,
+   "gain": -48.0,
+   "digital": -4,
+   "dbm": -70.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 2,
+   "step": -8,
+   "gain": -48.0,
+   "digital": -8,
+   "dbm": -74.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 3,
+   "step": -12,
+   "gain": -48.0,
+   "digital": -12,
+   "dbm": -78.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 4,
+   "step": -16,
+   "gain": -48.0,
+   "digital": -16,
+   "dbm": -82.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 5,
+   "step": -20,
+   "gain": -68.0,
+   "digital": 0,
+   "dbm": -86.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 6,
+   "step": -24,
+   "gain": -68.0,
+   "digital": -4,
+   "dbm": -90.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 7,
+   "step": -28,
+   "gain": -68.0,
+   "digital": -8,
+   "dbm": -94.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 8,
+   "step": -32,
+   "gain": -68.0,
+   "digital": -12,
+   "dbm": -98.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 9,
+   "step": -36,
+   "gain": -68.0,
+   "digital": -16,
+   "dbm": -102.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 10,
+   "step": -40,
+   "gain": -88.0,
+   "digital": 0,
+   "dbm": -106.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 11,
+   "step": -44,
+   "gain": -88.0,
+   "digital": -4,
+   "dbm": -110.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 12,
+   "step": -48,
+   "gain": -88.0,
+   "digital": -8,
+   "dbm": -114.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 13,
+   "step": -52,
+   "gain": -88.0,
+   "digital": -12,
+   "dbm": -118.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  },
+  {
+   "index": 14,
+   "step": -56,
+   "gain": -88.0,
+   "digital": -16,
+   "dbm": -122.7,
+   "usb": "0/2",
+   "usb_snr": [],
+   "usb_rssi": [],
+   "fm": "0/2",
+   "fm_snr": [],
+   "fm_rssi": []
+  }
+ ],
+ "other": [],
+ "edge": {
+  "usb": {
+   "last_any": null,
+   "last_all": null
+  },
+  "fm": {
+   "last_any": null,
+   "last_all": null
+  }
+ },
+ "clock_shift": null,
+ "cal": {
+  "offset": null,
+  "tones": [
+   {
+    "tone": 1500.0,
+    "rows": 0
+   },
+   {
+    "tone": 1340.0,
+    "rows": 0
+   },
+   {
+    "tone": 1660.0,
+    "rows": 0
+   }
+  ]
+ },
+ "base_gain": -48.0
+}

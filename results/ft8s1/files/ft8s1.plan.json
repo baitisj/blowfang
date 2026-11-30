@@ -1,0 +1,524 @@
+{
+ "base_gain": -48.0,
+ "blocks": [
+  {
+   "gain": -48.0,
+   "frames": [
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 0,
+     "step": 0,
+     "digital": 0,
+     "text": "CQ AG7EW +00"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 0,
+     "step": 0,
+     "digital": 0,
+     "text": "DE AG7EW +00"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 1,
+     "step": -4,
+     "digital": -4,
+     "text": "CQ AG7EW +01"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 1,
+     "step": -4,
+     "digital": -4,
+     "text": "DE AG7EW +01"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 2,
+     "step": -8,
+     "digital": -8,
+     "text": "CQ AG7EW +02"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 2,
+     "step": -8,
+     "digital": -8,
+     "text": "DE AG7EW +02"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 3,
+     "step": -12,
+     "digital": -12,
+     "text": "CQ AG7EW +03"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 3,
+     "step": -12,
+     "digital": -12,
+     "text": "DE AG7EW +03"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 4,
+     "step": -16,
+     "digital": -16,
+     "text": "CQ AG7EW +04"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 4,
+     "step": -16,
+     "digital": -16,
+     "text": "DE AG7EW +04"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 0,
+     "step": 0,
+     "digital": 0,
+     "text": "CQ AG7EW R+00"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 0,
+     "step": 0,
+     "digital": 0,
+     "text": "DE AG7EW R+00"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 1,
+     "step": -4,
+     "digital": -4,
+     "text": "CQ AG7EW R+01"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 1,
+     "step": -4,
+     "digital": -4,
+     "text": "DE AG7EW R+01"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 2,
+     "step": -8,
+     "digital": -8,
+     "text": "CQ AG7EW R+02"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 2,
+     "step": -8,
+     "digital": -8,
+     "text": "DE AG7EW R+02"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 3,
+     "step": -12,
+     "digital": -12,
+     "text": "CQ AG7EW R+03"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 3,
+     "step": -12,
+     "digital": -12,
+     "text": "DE AG7EW R+03"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 4,
+     "step": -16,
+     "digital": -16,
+     "text": "CQ AG7EW R+04"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 4,
+     "step": -16,
+     "digital": -16,
+     "text": "DE AG7EW R+04"
+    },
+    null
+   ],
+   "t0": 1796080703.942138
+  },
+  {
+   "gain": -68.0,
+   "frames": [
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 5,
+     "step": -20,
+     "digital": 0,
+     "text": "CQ AG7EW +05"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 5,
+     "step": -20,
+     "digital": 0,
+     "text": "DE AG7EW +05"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 6,
+     "step": -24,
+     "digital": -4,
+     "text": "CQ AG7EW +06"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 6,
+     "step": -24,
+     "digital": -4,
+     "text": "DE AG7EW +06"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 7,
+     "step": -28,
+     "digital": -8,
+     "text": "CQ AG7EW +07"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 7,
+     "step": -28,
+     "digital": -8,
+     "text": "DE AG7EW +07"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 8,
+     "step": -32,
+     "digital": -12,
+     "text": "CQ AG7EW +08"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 8,
+     "step": -32,
+     "digital": -12,
+     "text": "DE AG7EW +08"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 9,
+     "step": -36,
+     "digital": -16,
+     "text": "CQ AG7EW +09"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 9,
+     "step": -36,
+     "digital": -16,
+     "text": "DE AG7EW +09"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 5,
+     "step": -20,
+     "digital": 0,
+     "text": "CQ AG7EW R+05"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 5,
+     "step": -20,
+     "digital": 0,
+     "text": "DE AG7EW R+05"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 6,
+     "step": -24,
+     "digital": -4,
+     "text": "CQ AG7EW R+06"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 6,
+     "step": -24,
+     "digital": -4,
+     "text": "DE AG7EW R+06"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 7,
+     "step": -28,
+     "digital": -8,
+     "text": "CQ AG7EW R+07"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 7,
+     "step": -28,
+     "digital": -8,
+     "text": "DE AG7EW R+07"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 8,
+     "step": -32,
+     "digital": -12,
+     "text": "CQ AG7EW R+08"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 8,
+     "step": -32,
+     "digital": -12,
+     "text": "DE AG7EW R+08"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 9,
+     "step": -36,
+     "digital": -16,
+     "text": "CQ AG7EW R+09"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 9,
+     "step": -36,
+     "digital": -16,
+     "text": "DE AG7EW R+09"
+    },
+    null
+   ],
+   "t0": 1796081027.0560143
+  },
+  {
+   "gain": -88.0,
+   "frames": [
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 10,
+     "step": -40,
+     "digital": 0,
+     "text": "CQ AG7EW +10"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 10,
+     "step": -40,
+     "digital": 0,
+     "text": "DE AG7EW +10"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 11,
+     "step": -44,
+     "digital": -4,
+     "text": "CQ AG7EW +11"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 11,
+     "step": -44,
+     "digital": -4,
+     "text": "DE AG7EW +11"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 12,
+     "step": -48,
+     "digital": -8,
+     "text": "CQ AG7EW +12"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 12,
+     "step": -48,
+     "digital": -8,
+     "text": "DE AG7EW +12"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 13,
+     "step": -52,
+     "digital": -12,
+     "text": "CQ AG7EW +13"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 13,
+     "step": -52,
+     "digital": -12,
+     "text": "DE AG7EW +13"
+    },
+    {
+     "kind": "usb",
+     "round": 1,
+     "index": 14,
+     "step": -56,
+     "digital": -16,
+     "text": "CQ AG7EW +14"
+    },
+    {
+     "kind": "fm",
+     "round": 1,
+     "index": 14,
+     "step": -56,
+     "digital": -16,
+     "text": "DE AG7EW +14"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 10,
+     "step": -40,
+     "digital": 0,
+     "text": "CQ AG7EW R+10"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 10,
+     "step": -40,
+     "digital": 0,
+     "text": "DE AG7EW R+10"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 11,
+     "step": -44,
+     "digital": -4,
+     "text": "CQ AG7EW R+11"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 11,
+     "step": -44,
+     "digital": -4,
+     "text": "DE AG7EW R+11"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 12,
+     "step": -48,
+     "digital": -8,
+     "text": "CQ AG7EW R+12"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 12,
+     "step": -48,
+     "digital": -8,
+     "text": "DE AG7EW R+12"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 13,
+     "step": -52,
+     "digital": -12,
+     "text": "CQ AG7EW R+13"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 13,
+     "step": -52,
+     "digital": -12,
+     "text": "DE AG7EW R+13"
+    },
+    {
+     "kind": "usb",
+     "round": 2,
+     "index": 14,
+     "step": -56,
+     "digital": -16,
+     "text": "CQ AG7EW R+14"
+    },
+    {
+     "kind": "fm",
+     "round": 2,
+     "index": 14,
+     "step": -56,
+     "digital": -16,
+     "text": "DE AG7EW R+14"
+    },
+    null
+   ],
+   "t0": 1796081350.186737
+  }
+ ],
+ "cal": {
+  "offset": null,
+  "tones": [
+   {
+    "tone": 1500.0,
+    "rows": 0
+   },
+   {
+    "tone": 1340.0,
+    "rows": 0
+   },
+   {
+    "tone": 1660.0,
+    "rows": 0
+   }
+  ]
+ },
+ "id_s": 3.7
+}

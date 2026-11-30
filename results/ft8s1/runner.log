@@ -1,0 +1,63 @@
+2026-11-30T23:15:56Z job ft8s1 by ft8sweep, checkout /home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc at fe5981c13bdcb9010378a135bcfacdccec17d845
+2026-11-30T23:15:56Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold ft8sweep -- timeout -s INT --kill-after=10 2100 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/ft8s1/k6.log
+2026-11-30T23:15:58Z step 1 (logger) rc=0
+2026-11-30T23:15:58Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc/tools/pluto_bench.py --as ft8sweep send /home/baitisj/blowfang-work/runs/inbox/ft8s1/wake.wav --hz 440850000 --dev 3000 --gain -30
+/home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc/tools/pluto_bench.py:434: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.833 of full scale -> 2500 Hz before pre-emphasis
+send wake.wav: 20.9 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 23:15:59Z
+end 23:16:20Z: 20.9 s of signal in 20.8 s (kept up)
+2026-11-30T23:16:20Z step 2 (pluto) rc=0
+2026-11-30T23:16:50Z step 3 (wait) rc=1 (no /VOICE MSG for/ in /home/baitisj/blowfang-work/runs/queue/ft8s1/k6.log)
+2026-11-30T23:16:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc/tools/k6_upload.py /home/baitisj/blowfang-work/runs/inbox/ft8s1/ft8sweep.bin --key-file /home/baitisj/.config/sotto/k6-mod.key --via pluto --listen log --log /home/baitisj/blowfang-work/runs/queue/ft8s1/k6.log --pluto-gain -40 --api-level 4 --telemetry 0 --rounds 3 --run-s 0
+15:16:51 send 1: 34 XL chunks at F/1800 (serial 1796080610, xfer 226); module /home/baitisj/blowfang-work/runs/inbox/ft8s1/ft8sweep.bin: 4062 B code, entry +0, API level 4, serial 1796080610, xfer 226, 4086 B image in 34 XL chunks; 68 packets, 44.0 s on air; reply asked; no IC-7100: watching /home/baitisj/blowfang-work/runs/queue/ft8s1/k6.log
+send: wav peak 0.300 of full scale -> 3000 Hz before pre-emphasis
+send up1.wav: 51.4 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 23:16:52Z
+end 23:17:43Z: 51.4 s of signal in 51.3 s (kept up)
+15:17:43 the K6 runs it: 1796080611.825	?	K6 MOD say S2 50 971 c0 h0
+2026-11-30T23:17:44Z step 4 (k6.upload) rc=0
+2026-11-30T23:17:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc/tools/pluto_bench.py --as ft8sweep ft8 --follow /home/baitisj/blowfang-work/runs/queue/ft8s1/k6.log --gain -48 --wait-s 300 --done-wait-s 400 --out /home/baitisj/blowfang-work/runs/queue/ft8s1/ft8s1
+ft8 sweep: 60 frames in 3 blocks at gains -48, -68, -88 dB, steps 0 to -56 dB, about 999 s on 440850000 Hz (LO 440600000.0, IF +250000 Hz), RF on
+waiting for 'ft8wf gain' in /home/baitisj/blowfang-work/runs/queue/ft8s1/k6.log ...
+23:17:45Z 1796080664.194	a3a500f-20261128T1251Z	K6 MOD say ft8wf gain rms=3.8 g=03ff rms=4.5 r2=27 ks=5493
+check tones 1500, 1340, 1660 Hz, 8 s each: start 23:17:46Z
+check: no tone stood out in the K6's window: sending at the nominal frequency
+  tone 1500 Hz: {'tone': 1500.0, 'rows': 0}
+  tone 1340 Hz: {'tone': 1340.0, 'rows': 0}
+  tone 1660 Hz: {'tone': 1660.0, 'rows': 0}
+block 0: gain -48 dB, 21 slots, start 23:18:20Z
+block 0 end 23:23:42Z: 322.4 s in 322.4 s (kept up)
+block 1: gain -68 dB, 21 slots, start 23:23:43Z
+block 1 end 23:29:05Z: 322.4 s in 322.4 s (kept up)
+block 2: gain -88 dB, 21 slots, start 23:29:06Z
+block 2 end 23:34:28Z: 322.4 s in 322.4 s (kept up)
+no 'say ft8wf done' in /home/baitisj/blowfang-work/runs/queue/ft8s1/k6.log after 400 s: reading what there is
+ft8 sweep: 0 rows (0 s), 0 lost on the link, 0 decodes; base gain -48 dB
+check tones: offset None Hz (1500: bin None contrast None; 1340: bin None contrast None; 1660: bin None contrast None)
+step dB  Pluto  ~K6 dBm   usb  snr        rssi        fm   snr        rssi
+     0    -48    -66.7   0/2  -          -            0/2  -          -         
+    -4    -52    -70.7   0/2  -          -            0/2  -          -         
+    -8    -56    -74.7   0/2  -          -            0/2  -          -         
+   -12    -60    -78.7   0/2  -          -            0/2  -          -         
+   -16    -64    -82.7   0/2  -          -            0/2  -          -         
+   -20    -68    -86.7   0/2  -          -            0/2  -          -         
+   -24    -72    -90.7   0/2  -          -            0/2  -          -         
+   -28    -76    -94.7   0/2  -          -            0/2  -          -         
+   -32    -80    -98.7   0/2  -          -            0/2  -          -         
+   -36    -84   -102.7   0/2  -          -            0/2  -          -         
+   -40    -88   -106.7   0/2  -          -            0/2  -          -         
+   -44    -92   -110.7   0/2  -          -            0/2  -          -         
+   -48    -96   -114.7   0/2  -          -            0/2  -          -         
+   -52   -100   -118.7   0/2  -          -            0/2  -          -         
+   -56   -104   -122.7   0/2  -          -            0/2  -          -         
+usb: weakest with any decode None dBm, weakest with all None dBm (Pluto scale)
+fm: weakest with any decode None dBm, weakest with all None dBm (Pluto scale)
+2026-11-30T23:41:10Z step 5 (pluto) rc=0
+2026-11-30T23:42:10Z step 6 (wait) rc=1 (no /ft8wf done/ in /home/baitisj/blowfang-work/runs/queue/ft8s1/k6.log)
+2026-11-30T23:42:15Z step 7 (wait) rc=0
+2026-11-30T23:42:15Z $ /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-release ft8sweep
+the port is free (ft8sweep let go)
+2026-11-30T23:42:15Z step 8 (logger.stop) rc=0
+2026-11-30T23:42:15Z job ft8s1 done

@@ -1,0 +1,2 @@
+1796080663.993	a3a500f-20261128T1251Z	K6 MOD say ft8wf start nb=32 f=1500 inv=0 cal=-16596
+1796080664.194	a3a500f-20261128T1251Z	K6 MOD say ft8wf gain rms=3.8 g=03ff rms=4.5 r2=27 ks=5493

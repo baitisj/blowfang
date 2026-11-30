@@ -1,12 +1,82 @@
 {
  "id": "ft8s1",
- "status": "running",
- "since": "2026-11-30T23:15:29Z",
+ "who": "ft8sweep",
+ "started": "2026-11-30T23:15:56Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-11-30T23:15:56Z",
+   "ended": "2026-11-30T23:15:58Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-11-30T23:15:58Z",
+   "ended": "2026-11-30T23:16:20Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-11-30T23:16:20Z",
+   "ended": "2026-11-30T23:16:50Z",
+   "rc": 1,
+   "why": "no /VOICE MSG for/ in /home/baitisj/blowfang-work/runs/queue/ft8s1/k6.log"
+  },
+  {
+   "n": 4,
+   "do": "k6.upload",
+   "started": "2026-11-30T23:16:50Z",
+   "ended": "2026-11-30T23:17:44Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-11-30T23:17:44Z",
+   "ended": "2026-11-30T23:41:10Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-11-30T23:41:10Z",
+   "ended": "2026-11-30T23:42:10Z",
+   "rc": 1,
+   "why": "no /ft8wf done/ in /home/baitisj/blowfang-work/runs/queue/ft8s1/k6.log"
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-11-30T23:42:10Z",
+   "ended": "2026-11-30T23:42:15Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "logger.stop",
+   "started": "2026-11-30T23:42:15Z",
+   "ended": "2026-11-30T23:42:15Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-fe5981c13bdc",
+ "head": "fe5981c13bdcb9010378a135bcfacdccec17d845",
+ "ended": "2026-11-30T23:42:15Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "42b1c73551a72b0d1db4b1447d951b8e83d644b0",
   "path": "jobs/ft8s1"
  },
  "runner_commit": "fe5981c13bdcb9010378a135bcfacdccec17d845",
- "updated": "2026-11-30T23:15:29Z"
+ "updated": "2026-11-30T23:42:40Z"
 }
