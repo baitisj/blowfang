@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "chirp1fm2",
+  "who": "chirp1",
+  "since": "2026-11-30T21:16:43Z"
+ },
  "waiting": [
-  {
-   "id": "chirp1fm2",
-   "who": "chirp1",
-   "not_before": null
-  },
   {
    "id": "ic7100-tot-5-1130b",
    "who": "tot",
@@ -42,5 +41,5 @@
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T21:16:36Z"
+ "updated": "2026-11-30T21:16:43Z"
 }
