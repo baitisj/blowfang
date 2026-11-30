@@ -79,6 +79,14 @@ int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len) {
   srx_t *s = (srx_t *)ram;
   uint8_t *tmp = ram + ((sizeof(srx_t) + 7) & ~7u);
 
+  /* a bench poke is put back at the end: the tune leaves some registers (0x7E) alone, so it
+     would carry into SURF and the next module (s12p0-t2-2 .. t6-2, 2026-11-30) */
+#ifdef SR_POKE_REG
+  uint16_t poke_old = api->fd_read(SR_POKE_REG);
+#endif
+#ifdef SR_POKE2_REG
+  uint16_t poke2_old = api->fd_read(SR_POKE2_REG);
+#endif
   srx_arm(api, s, SR_HZ);
   char *p = um_put(t, "sr arm hz=");
   p = um_int(p, (int32_t)SR_HZ);
@@ -112,6 +120,12 @@ int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len) {
     api->delay_us(500);
   }
   srx_off(api);
+#ifdef SR_POKE2_REG
+  api->fd_write(SR_POKE2_REG, poke2_old);
+#endif
+#ifdef SR_POKE_REG
+  api->fd_write(SR_POKE_REG, poke_old);
+#endif
   p = um_put(t, "sr end syncs=");
   p = um_int(p, (int32_t)s->syncs);
   p = um_int(um_put(p, " pk="), (int32_t)c.pk);
