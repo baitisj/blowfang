@@ -116,5 +116,8 @@ def test_the_power_switch_works_while_it_listens(built):
     m, out = until(b, r"so start [^\r\n]*cb=1", 20)
     assert m and b.pins.out(*bu.LATCH) == 1, out[-300:]
     b.ext[bu.SENSE] = 1                                 # the switch turned off
-    wait(b, 2)
+    for _ in range(200):                                # (off, it sleeps: no virtual time to wait on)
+        b.step(200_000)
+        if b.pins.out(*bu.LATCH) == 0:
+            break
     assert b.pins.out(*bu.LATCH) == 0
