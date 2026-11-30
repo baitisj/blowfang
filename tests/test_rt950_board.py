@@ -281,3 +281,19 @@ def test_surf_talks_on_the_cable_and_takes_keys_from_it(built):
     b.run_for(0.5)
     assert b.chips[0].hz > hz
     assert "scope " in b.uart.decode("ascii", "replace")[len(out):]
+
+
+def test_the_cable_pokes_receive_pins_and_gain_registers_only(built):
+    """the bench's pokes (port/jm_glue.c): the GPIO dump, a receive pin high, a register read and
+    a gain write each answer with a line; a transmit relay pin, REG_30 and the synthesizer don't"""
+    b = bd.RT950Board(*built, band=band())
+    b.run_for(2.0)
+    n = len(b.uart)
+    cable_in(b, "p?\npB21\nr167\nw11303BE\npE141\nw13000BFF\nw1381234\n")
+    b.run_for(0.5)
+    out = b.uart[n:].decode("ascii", "replace")
+    assert out.count("gpio ") == 4 and "gpio B " in out
+    assert "pin B2=1 was 0" in out
+    assert "rd 1 67=" in out
+    assert "wr 1 13=03BE" in out
+    assert out.count("refused") == 3

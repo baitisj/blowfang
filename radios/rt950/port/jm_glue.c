@@ -155,22 +155,155 @@ static int has_long(uint8_t k) { return k == KEY_HASH || k == KEY_D_BAND || k ==
 
 static int arrow(uint8_t k) { return k >= KEY_C4R0 && k <= KEY_C4R3; }
 
+/* the bench's pokes, to find chip 1's receive path without a flash per guess (it read a flat
+   -144 dBm on the radio, 2026-11-30, while chip 0 heard). Each answers with one line:
+   - "p?": GPIOA/B/C/E's CRL CRH ODR IDR, "gpio A 44444444 44444444 0000 0000".
+   - "p<port><pin><0|1>" ("pB21"): one of the receive side's pins high or low, made an output
+     (push-pull, 2 MHz) when it isn't one. Only RX_PINS: the RX relays and LNA enables, the
+     RX chain enable PB2, the OEM's PC5 / PA7 pair and the band relay PC4. The transmit relays
+     are not on the list, and this image can't transmit (port/rx-only.patch).
+   - "r<chip><RR>" ("r167"): a register of chip 0 or 1, any.
+   - "w<chip><RR><VVVV>" ("w11303BE"): a write, to the receive gain / AGC / LDO registers
+     only (W_REGS), not REG_30 (receive / transmit) or the synthesizer */
+static const struct { char port; uint8_t pin; } RX_PINS[] = {
+    {'B', 0},                   /* V3R_EN, the LNA */
+    {'B', 2},                   /* V3RX_EN, "VHF/UHF RX chain enable" */
+    {'E', 12},                  /* U3R */
+    {'E', 13},                  /* U6R */
+    {'C', 5},                   /* the OEM's "RF scan" pair, set together by its config byte */
+    {'A', 7},
+    {'C', 4},                   /* the band relay: no transmit in this image */
+};
+static const uint8_t W_REGS[] = {0x10, 0x11, 0x12, 0x13, 0x14, 0x37, 0x3F, 0x43, 0x48, 0x49, 0x7E};
+
+static GPIO_TypeDef *gpio_of(char c) {
+  return c == 'A' ? GPIOA : c == 'B' ? GPIOB : c == 'C' ? GPIOC : c == 'E' ? GPIOE : 0;
+}
+
+static int hexn(const char *b, int n) {
+  int v = 0, i, d;
+  for (i = 0; i < n; i++) {
+    char c = b[i];
+    d = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10
+      : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+    if (d < 0) return -1;
+    v = v * 16 + d;
+  }
+  return v;
+}
+
+static char *put_hex(char *p, uint32_t v, int n) {
+  while (n--) *p++ = "0123456789ABCDEF"[(v >> (4 * n)) & 15];
+  return p;
+}
+
+static char *put_s(char *p, const char *t) {
+  while (*t) *p++ = *t++;
+  return p;
+}
+
+static void poke(const char *b, int n) {
+  char o[64], *p = o;
+  int i, pin = -1, c, r, v;
+  GPIO_TypeDef *g;
+  if (b[0] == 'p' && n == 2 && b[1] == '?') {
+    static const char PORTS[] = "ABCE";
+    for (i = 0; i < 4; i++) {
+      g = gpio_of(PORTS[i]);
+      p = put_s(o, "gpio ");
+      *p++ = PORTS[i];
+      *p++ = ' ';
+      p = put_hex(p, g->CRL, 8);
+      *p++ = ' ';
+      p = put_hex(p, g->CRH, 8);
+      *p++ = ' ';
+      p = put_hex(p, g->ODR & 0xFFFFu, 4);
+      *p++ = ' ';
+      p = put_hex(p, g->IDR & 0xFFFFu, 4);
+      *p = 0;
+      say(o);
+    }
+    return;
+  }
+  if (b[0] == 'p' && (n == 4 || n == 5) && (b[n - 1] == '0' || b[n - 1] == '1')) {
+    pin = b[2] - '0';
+    if (n == 5) pin = pin * 10 + (b[3] - '0');
+    for (i = 0; i < (int)(sizeof RX_PINS / sizeof RX_PINS[0]); i++)
+      if (RX_PINS[i].port == b[1] && RX_PINS[i].pin == pin) break;
+    if (i == (int)(sizeof RX_PINS / sizeof RX_PINS[0]) || !(g = gpio_of(b[1]))) {
+      say("pin refused");
+      return;
+    }
+    {
+      volatile uint32_t *cr = pin < 8 ? &g->CRL : &g->CRH;
+      int sh = (pin & 7) * 4, was = (int)((g->ODR >> pin) & 1u);
+      if (((*cr >> sh) & 3u) == 0) gpio_config_pin(g, (uint16_t)(1u << pin), GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+      if (b[n - 1] == '1') gpio_set_pin(g, (uint16_t)(1u << pin));
+      else gpio_clear_pin(g, (uint16_t)(1u << pin));
+      p = put_s(o, "pin ");
+      *p++ = b[1];
+      if (pin >= 10) *p++ = (char)('0' + pin / 10);
+      *p++ = (char)('0' + pin % 10);
+      *p++ = '=';
+      *p++ = (char)('0' + ((g->ODR >> pin) & 1u));
+      p = put_s(p, " was ");
+      *p++ = (char)('0' + was);
+      p = put_s(p, " cfg ");
+      p = put_hex(p, (*cr >> sh) & 15u, 1);
+      *p = 0;
+      say(o);
+    }
+    return;
+  }
+  c = n > 1 ? b[1] - '0' : -1;
+  if (c != 0 && c != 1) {
+    say("poke refused");
+    return;
+  }
+  if (b[0] == 'r' && n == 4 && (r = hexn(b + 2, 2)) >= 0) {
+    p = put_s(o, "rd ");
+  } else if (b[0] == 'w' && n == 8 && (r = hexn(b + 2, 2)) >= 0 && (v = hexn(b + 4, 4)) >= 0) {
+    for (i = 0; i < (int)sizeof W_REGS; i++)
+      if (W_REGS[i] == r) break;
+    if (i == (int)sizeof W_REGS) {
+      say("reg refused");
+      return;
+    }
+    rf_write(c, r, (uint16_t)v);
+    p = put_s(o, "wr ");
+  } else {
+    say("poke refused");
+    return;
+  }
+  *p++ = (char)('0' + c);
+  *p++ = ' ';
+  p = put_hex(p, (uint32_t)r, 2);
+  *p++ = '=';
+  p = put_hex(p, rf_read(c, r), 4);
+  *p = 0;
+  say(o);
+}
+
 /* keys from the programming cable, for the bench: a line "k<c>" is SURF's key c (its codes: the
-   MAP below, plus 'R' and 'S' for its register and band-scope dumps), "l<c>" the same held. The
-   base firmware's UART4 interrupt puts every byte in its CPS ring (after its update listener has
-   seen it), and the CPS task that drains it doesn't run while SURF loops */
+   MAP below, plus 'R' and 'S' for its register and band-scope dumps), "l<c>" the same held; a
+   line starting p, r or w is a poke (above). The base firmware's UART4 interrupt puts every byte
+   in its CPS ring (after its update listener has seen it), and the CPS task that drains it
+   doesn't run while SURF loops */
 static int cable_key(void) {
-  static char b[4];
+  static char b[10];
   static uint8_t n;
   int16_t c;
   while ((c = uart_cps_rx_read()) >= 0) {
     if (c == '\r' || c == '\n') {
       int k = (n == 2 && (b[0] == 'k' || b[0] == 'l') && b[1] > ' ' && b[1] < 0x7F)
                   ? (b[1] | (b[0] == 'l' ? RT_LONG : 0)) : 0;
+      if (n >= 2 && n <= sizeof b && (b[0] == 'p' || b[0] == 'r' || b[0] == 'w')) poke(b, n);
       n = 0;
       if (k) return k;
     } else if (n < sizeof b) {
       b[n++] = (char)c;
+    } else {
+      n = sizeof b + 1;                 /* too long: dropped whole */
     }
   }
   return 0;
