@@ -16,31 +16,32 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-11-30T21:27:34Z",
+ "last_poll": "2026-11-30T21:35:38Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-11-30T21:23:24Z",
-   "state": "CHARGER",
-   "why": "8480 mV: on the charger or just off it",
-   "mv": 8480
-  },
-  "uv21": {
-   "utc": "2026-11-30T21:23:36Z",
+   "utc": "2026-11-30T21:34:01Z",
    "state": "UNKNOWN",
    "why": "no battery field in its lines"
   },
+  "uv21": {
+   "utc": "2026-11-30T21:34:01Z",
+   "state": "OK",
+   "why": "ADC 2844, 3 bars (no volts calibration yet) (from the job's logs)",
+   "adc": 2844,
+   "bars": 3
+  },
   "rt950": {
-   "utc": "2026-11-30T21:16:35Z",
+   "utc": "2026-11-30T21:34:01Z",
    "state": "UNKNOWN",
    "why": "no cable known for it"
   },
   "uv380": {
-   "utc": "2026-11-30T21:16:35Z",
+   "utc": "2026-11-30T21:34:01Z",
    "state": "UNKNOWN",
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-11-30T21:27:35Z"
+ "updated": "2026-11-30T21:35:38Z"
 }
