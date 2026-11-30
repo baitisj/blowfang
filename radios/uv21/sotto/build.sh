@@ -52,10 +52,10 @@ $CC $CFLAGS -c "$ROOT/c/k6/sotto_pager.c" -o "$OUT/sotto_pager.o"
 # the decoder's hot code (UV21_HOT_OPT, -Oz by default; bench_uv21.py times the choice)
 HOT=${UV21_HOT_OPT:--Oz}
 $CC $CFLAGS $HOT -Dcalloc=sp_calloc -Dfree=sp_free -c "$ROOT/c/fixed/sotto_fx_dec.c" -o "$OUT/sotto_fx_dec.o"
-# sotto_fx_lr.c at -Os, never -Oz: ATfE clang 22's -Oz build of it for thumbv7em plays a different
-# signal from slot 53 of a 70-frame test message on (tests/test_uv21_sotto.py; -O1, -Os and -O2 are
-# bit-exact, -fwrapv and -fno-strict-aliasing don't help, and a UBSan host build is clean, so it
-# looks like the compiler's). The K6's M0 -Oz build of it is bit-exact. -Os costs 42 bytes.
+# sotto_fx_lr.c at -Os (42 bytes more than -Oz). Its -Oz build was blamed on the compiler on
+# 2026-11-28, wrongly: the mismatch is Unicorn 2.1.4's, with bench_uv21.py's flash-read hook. The
+# same ELF is bit-exact with the hook off, and on Unicorn 2.1.3 either way (2026-11-30). -Os stays,
+# as it is what has run on the radio.
 $CC $CFLAGS ${UV21_LR_OPT:--Os} -Dcalloc=sp_calloc -Dfree=sp_free -c "$ROOT/c/fixed/sotto_fx_lr.c" -o "$OUT/sotto_fx_lr.o"
 $CC $CFLAGS $HOT -c "$ROOT/c/fixed/fx_math.c" -o "$OUT/fx_math.o"
 $CC $CFLAGS -c "$ROOT/c/fixed/fx_tables.c" -o "$OUT/fx_tables.o"

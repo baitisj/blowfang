@@ -129,9 +129,9 @@ def upload(port, img, log=print, run_timeout=120.0, line_timeout=2.0, tries=3):
 
 def sotto(port, hz, seconds, log=print, slack=60.0):
     """[S12] the port's built-in sotto 1200 receiver (radios/uv21/fw/src/sotto.rs): `um s` from SURF,
-    then its "so" lines until "so ret"; returns them. port: an open pyserial port at 115200"""
-    if not 136_000_000 <= hz <= 520_000_000 or not 1 <= seconds <= 600:
-        raise Failed(f"um s {hz} {seconds}: 136-520 MHz and 1-600 s")
+    then its "so" lines until "so ret" (seconds 0: until "so start", the radio left armed); returns them. port: an open pyserial port at 115200"""
+    if not 136_000_000 <= hz <= 520_000_000 or not 0 <= seconds <= 600:
+        raise Failed(f"um s {hz} {seconds}: 136-520 MHz and 0-600 s (0: armed, no timeout)")
     port.write(f"um s {hz:08x} {seconds:04x}\n".encode())
     out, end, buf, seen = [], time.time() + seconds + slack, b"", False
     while time.time() < end:
@@ -148,6 +148,10 @@ def sotto(port, hz, seconds, log=print, slack=60.0):
                 log(t)
                 if t.startswith("so ret"):
                     return out
+                if not seconds and t.startswith("so start"):
+                    if " cb=1 " not in t + " ":
+                        raise Failed(f"no codebook: {t}")
+                    return out               # armed: it listens on its own until EXIT
     raise Failed("no 'so ret'" + ("" if seen else " (and no 'um ok s': is the image's SURF running?)"))
 
 

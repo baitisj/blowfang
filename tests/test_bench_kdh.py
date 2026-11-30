@@ -144,6 +144,7 @@ def test_the_ports_sotto_receiver_step(work):
     argv, _, bg = br.command(tb.job("m"), step, str(work / "rd"))
     assert bg and argv[1:5] == ["-m", "modem.uv21mod", "sotto", "/dev/uv21cable"]
     assert argv[5:9] == ["--hz", "440850000", "--seconds", "60"] and br.uses_cable(step)
+    assert tb.problems(tb.job("m", {"do": "uv21.sotto", "args": ["440850000", "0"]})) == ""   # armed
     for bad in (["440850000"], ["4408e5", "60"], ["900000000", "60"], ["440850000", "601"],
                 ["440850000", "60", "--log"]):
         assert tb.problems(tb.job("m", {"do": "uv21.sotto", "args": bad})), bad

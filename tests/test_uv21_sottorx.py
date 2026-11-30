@@ -5,6 +5,7 @@ radios/uv21/build/sotto/sotto-cb.bin, as cbspi.c wrote it on the radio), arms th
 receiver, listens, and SURF comes back. Without the codebook it plays nothing. Neither path writes
 the SPI flash or a transmit register. SPDX-License-Identifier: MIT"""
 import os
+import re
 import sys
 
 import pytest
@@ -13,6 +14,7 @@ pytest.importorskip("unicorn")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from sim.uv21.board import Station, UV21Board, build  # noqa: E402
+import test_uv21_bringup as bu  # noqa: E402
 from test_uv21_surf import until, wait  # noqa: E402
 
 CB = os.path.join(ROOT, "radios", "uv21", "build", "sotto", "sotto-cb.bin")
@@ -65,7 +67,7 @@ def test_listens_with_the_codebook_and_surf_comes_back(built):
     assert not [op for op in b.nor_ops if op[0] in WRITES]
     # the run's summary follows SURF's alive line from then on (a speaker check is made with the
     # cable out: the line is there to read once it's back)
-    m, more = until(b, r"alive surf[^\n]*\n+so last pk=0 g=0 f=0/0 late=0 pcm=[0-9a-f]{8}", 12)
+    m, more = until(b, r"alive surf[^\n]* bat_adc=\d+ bars=\d\s+so last pk=0 g=0 f=0/0 late=0 pcm=[0-9a-f]{8}", 12)
     assert m, more[-300:]
 
 
@@ -82,3 +84,42 @@ def test_um_s_refuses_a_frequency_out_of_range(built):
     b.serial_in(b"um s 00001000 0002\n")
     m, out = until(b, r"um (ok|bad)[^\r\n]*", 3)
     assert m and m.group(0).startswith("um bad sotto"), out[-300:]
+
+
+def lit(b):
+    return sum(1 for row in b.screen_rgb() for px in row if px != (0, 0, 0))
+
+
+@pytest.mark.skipif(not os.path.exists(CB), reason="needs sh radios/uv21/sotto/build.sh")
+def test_armed_it_waits_with_no_timeout_until_exit(built):
+    """`um s HZ 0` (a bench check armed ahead of time, the cable then pulled): no timeout, the prompt
+    on the screen, and EXIT, which the listen ignored until 2026-11-30, gives SURF back"""
+    b = radio(built, True)
+    b.serial_in(f"um s {HZ:08x} 0000\n".encode())
+    m, out = until(b, r"so start [^\r\n]*cb=1", 20)
+    assert m, out[-300:]
+    out = ""
+    end = b.seconds + 70                               # longer than a long 0's 60 s
+    while b.seconds < end:
+        out += b.step(2_000_000)
+    assert "so end" not in out and "surf" not in out, out[-300:]
+    assert re.search(r"alive sotto s=[0-9a-f]{4} bat_adc=\d+ bars=\d", out), out[-300:]
+    assert lit(b) > 100                                 # (SOTTO RX, READY, the prompt, EXIT LEAVES)
+    b.tap("EXIT", 0.15)
+    m, out = until(b, r"surf ram", 10)
+    assert m and "so end pk=0" in out, out[-300:]
+
+
+@pytest.mark.skipif(not os.path.exists(CB), reason="needs sh radios/uv21/sotto/build.sh")
+def test_the_power_switch_works_while_it_listens(built):
+    """the receiver never looked at the power switch until 2026-11-30: the knob did nothing"""
+    b = radio(built, True)
+    b.serial_in(f"um s {HZ:08x} 0000\n".encode())
+    m, out = until(b, r"so start [^\r\n]*cb=1", 20)
+    assert m and b.pins.out(*bu.LATCH) == 1, out[-300:]
+    b.ext[bu.SENSE] = 1                                 # the switch turned off
+    for _ in range(200):                                # (off, it sleeps: no virtual time to wait on)
+        b.step(200_000)
+        if b.pins.out(*bu.LATCH) == 0:
+            break
+    assert b.pins.out(*bu.LATCH) == 0
