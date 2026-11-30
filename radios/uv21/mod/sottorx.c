@@ -4,7 +4,8 @@
    and checks each packet the way c/k6/sotto_pager.c does: PN9 de-whitening, the magic byte,
    CRC-16/CCITT-FALSE over all but the last two bytes. MIT
 
-     sr arm hz=HHHHHHHHH 2b=XXXX                     the setup
+     sr arm hz=HHHHHHHHH 2b=XXXX 73=XXXX 7e=XXXX 58=XXXX
+                                                     the setup as it reads back
      sr pk N ok|crc|short magic=MM seq=SSSS tot=TTTT rssi=-NN.N swap=0|1 w=WW
                                                      each packet (seq and total from its header)
      sr end syncs=N pk=N ok=N a9=N bad=N short=N idle=N
@@ -13,7 +14,8 @@
 
    Settings: SR_HZ (440850000: the K6 pager's channel), SR_S (60), SR_DIAG (1: a status line a
    second, "sr t=S DBM 0c= 0b= 59= 02= s=SYNCS i=IDLE"), and sottorx_core.h's SR_LEN
-   (128; 64 for profile L), SR_58, SR_72, SR_BAUD, SR_2B_OR, SR_THR, SR_IDLE_REARM. The K6 pager's D/2400 rung
+   (128; 64 for profile L), SR_58, SR_72, SR_BAUD, SR_2B_OR, SR_THR, SR_IDLE_REARM, SRX_CTRL_BASE and the
+   bench pokes SR_POKE_REG/SR_POKE_VAL, SR_POKE2_REG/SR_POKE2_VAL. The K6 pager's D/2400 rung
    (direct 2-FSK, which the RT-950's BK4829 decodes; it never decoded FFSK, docs/rt950-
    characteristics.md): SR_58=0x00E9 SR_72=0x60CB SR_BAUD=2400 SR_2B_OR=0x0400. Writes only the RF chip's receive registers (each
    through the API's receive-only filter); it leaves the FSK modem off at the end, and SURF retunes
@@ -80,7 +82,10 @@ int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len) {
   srx_arm(api, s, SR_HZ);
   char *p = um_put(t, "sr arm hz=");
   p = um_int(p, (int32_t)SR_HZ);
-  um_hex(um_put(p, " 2b="), s->r2b, 4);
+  p = um_hex(um_put(p, " 2b="), api->fd_read(0x2B), 4);
+  p = um_hex(um_put(p, " 73="), api->fd_read(0x73), 4);
+  p = um_hex(um_put(p, " 7e="), api->fd_read(0x7E), 4);
+  um_hex(um_put(p, " 58="), api->fd_read(0x58), 4);
   api->say(t);
 
   uint32_t t0 = api->ms(), t_end = t0 + (uint32_t)SR_S * 1000u, t_diag = t0;

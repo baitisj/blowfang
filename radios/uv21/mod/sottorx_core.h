@@ -46,6 +46,11 @@
 #define SR_IDLE_REARM 1
 #endif
 
+/* bench experiments (packet 0, 2026-11-30): SR_POKE_REG / SR_POKE_VAL and SR_POKE2_REG /
+   SR_POKE2_VAL write one receive register each at the end of the setup, after the tune and the
+   FSK setup, so they win over both (e.g. 0x73 the AFC, 0x7E the AGC / DC filter, 0x2B the audio
+   filters). Unset: nothing is written */
+
 #define SRX_REG_IRQ_FLAGS 0x02
 #define SRX_REG_STATUS 0x0C
 #define SRX_REG_AF_FILT 0x2B
@@ -63,7 +68,9 @@
 #define SRX_IRQ_RX_DONE (1u << 13)
 #define SRX_IRQ_RX_FULL (1u << 12)
 #define SRX_IRQ_RX_SYNC (1u << 1)
+#ifndef SRX_CTRL_BASE
 #define SRX_CTRL_BASE 0x00F8u            /* 16 preamble bytes, 4-byte sync, no scrambler */
+#endif
 #define SRX_CTRL_CLR_RX 0x4000u
 #define SRX_CTRL_RX_EN 0x1000u
 #define SRX_AF_DC_CANCEL 0x4000u
@@ -115,6 +122,12 @@ static inline void srx_arm(const um_api_t *api, srx_t *s, uint32_t hz) {
   srx_wr(api, SRX_REG_FSK_5C, SRX_CRC_OFF);
   srx_wr(api, SRX_REG_FSK_LEN, (uint16_t)((SR_LEN - 1) << 8));
   srx_wr(api, SRX_REG_FIFO_THR, (uint16_t)(0x0200 | SR_THR));
+#ifdef SR_POKE_REG
+  srx_wr(api, SR_POKE_REG, SR_POKE_VAL);
+#endif
+#ifdef SR_POKE2_REG
+  srx_wr(api, SR_POKE2_REG, SR_POKE2_VAL);
+#endif
   s->syncs = 0, s->idle_done = 0;
   srx_rearm(api, s);
 }
