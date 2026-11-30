@@ -1,12 +1,12 @@
 {
  "id": "s12p0-lead-1",
- "status": "queued",
- "queued": "2026-11-30T02:15:48Z",
+ "status": "running",
+ "since": "2026-11-30T02:15:55Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5ddfd9e7c226a89dfd4a3cb50cc7483be64f82d5",
   "path": "jobs/s12p0-lead-1"
  },
  "runner_commit": "2c3833f3ca747edb74f992ca4796e1c01701968b",
- "updated": "2026-11-30T02:15:48Z"
+ "updated": "2026-11-30T02:15:55Z"
 }
