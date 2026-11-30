@@ -1,0 +1,82 @@
+{
+ "id": "s12p0-pre8-1",
+ "who": "neonplan",
+ "freq_mhz": 440.85,
+ "minutes": 5,
+ "sources_commit": "c7054438b85b3456614928f743bc53de3f459dd1",
+ "steps": [
+  {
+   "do": "uv21.mod",
+   "args": [
+    "hello"
+   ]
+  },
+  {
+   "do": "uv21.mod",
+   "args": [
+    "sottorx",
+    "SR_58=0x00E9",
+    "SR_72=0x60CB",
+    "SR_BAUD=2400",
+    "SR_2B_OR=0x0400",
+    "SR_S=75",
+    "SRX_CTRL_BASE=0x0088",
+    "SR_POKE_REG=0x7E",
+    "SR_POKE_VAL=0x303E"
+   ],
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "sr arm",
+   "file": "uv21mod.log",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:s12p0.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:s12p0.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:s12p0.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  }
+ ],
+ "note": "[S12] packet 0: UV-21 receiver REG_59 preamble field 8 B (base 0x0088), AGC 7E=303E explicit. sottorx RAM module (receive only, no flash); Pluto sends the synthetic 22-packet D/2400 message 3 times. MCW ident AG7EW"
+}
