@@ -96,6 +96,19 @@ def test_boots_into_surf_on_the_chip_that_owns_2m(surfing):
     assert b.lcd["madctl"] is not None and any(bars(b))
 
 
+def test_the_other_chip_goes_back_to_standby_after_each_wake_look(surfing):
+    """one chip receives at a time, as the stock firmware's relay switch has it: left receiving on
+    440.850 after a wake look, chip 1 ran beside chip 0, and chip 0's settled level read -72 dBm on
+    2 m and the airband on the radio (2026-11-30); chip 1 alone on 70 cm read a -119 floor"""
+    b = surfing
+    st = [v for c, a, v, rw in b.rf_log if c == 1 and a == 0x30 and rw == "w"]
+    on, off = st.count(0xBFF1), st.count(0x0000)
+    assert on >= 3                                        # the wake's looks ran
+    assert off >= on - 1                                  # each one ended in standby (the last may be mid-look)
+    if st[-1] == 0x0000:
+        assert not (b.odr[bd.E] >> 12) & 1                # and chip 1's receive path off
+
+
 def top(b):
     h = bars(b)
     i = max(range(NV), key=lambda j: h[j])
@@ -174,10 +187,17 @@ def test_a_short_pound_steps_and_a_held_one_is_tune(built):
     assert "12.5k" in text_at(b, 2)                         # (no step on the way into TUNE)
 
 
+def tx_selects(b):
+    """V3T (PB1), SW3T (PE14), U3T (PE7): the transmit selects, all low in receive as stock's relay
+    switch has them; the base firmware's main.c left PE7 high (its rung 5: that kills reception)"""
+    return b.odr[bd.B] >> 1 & 1, b.odr[bd.E] >> 14 & 1, b.odr[bd.E] >> 7 & 1
+
+
 def test_nothing_is_a_transmit_setting(built):
     b = bd.RT950Board(*built, band=band())
     b.run_for(3.0)
-    pins = (b.odr[bd.B] >> 1 & 1, b.odr[bd.E] >> 14 & 1, b.odr[bd.B] >> 8 & 1)   # V3T, SW3T, the amp
+    assert tx_selects(b) == (0, 0, 0)
+    amp = b.odr[bd.B] >> 8 & 1
     b.press("PTT")                                         # held through keys and a minute of SURF
     for k in ("UP", "#", "DOWN", "OK", "ABC"):
         b.tap(k)
@@ -186,7 +206,7 @@ def test_nothing_is_a_transmit_setting(built):
     b.press("PTT", False)
     for c in b.chips:
         assert set(c.states) <= RX_STATES, [hex(v) for v in c.states]
-    assert (b.odr[bd.B] >> 1 & 1, b.odr[bd.E] >> 14 & 1, b.odr[bd.B] >> 8 & 1) == pins
+    assert tx_selects(b) == (0, 0, 0) and b.odr[bd.B] >> 8 & 1 == amp
     assert not any(op[0] in (0x02, 0x20, 0xD8, 0xC7) for op in b.flash_ops)   # no SPI flash write
     assert not b.flash_ctrl_writes                          # nor the MCU's own flash
 

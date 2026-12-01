@@ -266,7 +266,11 @@ static void hush(sf_t *s, int on) {
 /* the level at hz, us after its tune, on the chip that owns hz; a key pressed meanwhile is kept
    (s->qk), so a long sweep doesn't lose it. On the receiving chip that hushes the speaker first;
    on the other chip (a bin or a wake look across the split) it is a free look and the receiving
-   chip stays where it is */
+   chip stays where it is; the other chip goes back to standby (REG_30 0, its receive path off)
+   right after, so only one chip ever receives, as the stock firmware's relay switch has it
+   (one path select at a time): left on at 440.850 after a wake look, chip 1 ran beside chip 0
+   and chip 0's settled level sat at -72 dBm on 2 m and the airband (2026-11-30, image 3aab14c9),
+   where chip 1 alone on 70 cm read a -119 floor */
 static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
   const rt_api_t *api = s->api;
   int c = owner(hz), d;
@@ -276,6 +280,7 @@ static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
   api->delay_us(us);
   kp_peek(s);
   d = api->rf_dbm(c);
+  if (c != s->rc) api->rf_off(c);
   if (!s->cn || d < s->clo) s->clo = d;
   if (!s->cn || d > s->chi) s->chi = d;
   s->cn++;
