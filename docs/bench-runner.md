@@ -87,6 +87,7 @@ Steps (`timeout` and `continue_on_error` on any of them):
 | `k6.flash` | `k6_install.py … flash IMAGE` (the cable session; keys it with our key) | sha256, our key or the placeholder, commit |
 | `k6.update` | `k6_update.py IMAGE --port CABLE --aura … --trigger "sh bin/k6-reset-trigger.sh" --window 0.6` | the image itself keyed with our key (no placeholder), sha256, commit; IC-7100 rules (the reset packet) |
 | `k6.upload` | `k6_upload.py MODULE --key-file KEY ARGS` | `--freq` in the claim, `--pluto-gain` ≤ -30, no `--key-file` from the job; IC-7100 rules (it sets the rig's mode and records its audio) |
+| `mod.run` | a RAM module on any radio, over its own cable, the same way (Jeff 11-30: "parity with all our radio targets"): `{"do": "mod.run", "radio": R, "args": [NAME, NAME=number...], "seconds": S}`, NAME the module's source in that radio's folder of the job's sources or checkout, built and signed by the runner. `k6`: `k6_install.py --port CABLE --key-file KEY run c/k6/mod/NAME.c [-D …] --log RUNDIR/k6mod.log --seconds S`: the image's cable session (protocol 2, images from 2026-11-30) checks the chunks as over the air and runs the module in the arena; the tool then only reads (that wire is the PTT line) until `K6 MOD ret=`. `uv21`: `python3 -m modem.uv21mod run CABLE radios/uv21/mod/NAME.c [-D …]` (as `uv21.mod`). `uv380`: `uv380_i2sprobe.py mod DEV firmware/uv380-openrtx/mod/NAME.c --key-file KEY` over OpenRTX's USB serial. `rt950`: refused, no module loader in its image yet. Over the air stays `k6.upload` (cable-out tests: the mic) | radio one of those; NAME a plain name whose source exists; -D settings (as `uv21.mod`'s, 16 at most) only on `k6` and `uv21`; `seconds` 1 up to the radio's cap (K6 180, UV-21 180, UV-380 200); on the UV-380 only a module that never keys (the `uv380.rx` plans' modules and bootinfo; its sends go through the `uv380.*` steps and their power checks); `"background": true` for any K6 or UV-380 module (their transmit gates hold) and the UV-21's receive-only ones; the K6 and UV-21 runs hold their cable (`take_serial` frees it from a logger) |
 | `pluto` | `pluto_bench.py --as WHO ARGS`; with `"background": true` an `rx` runs beside the next steps (to hear a UV-380 send) | `send` / `steps` / `fsk24` / `parrot`: `--hz` in the claim, every gain ≤ -30 dB; `parrot` (tools/pluto_parrot.py: each YSF or M17 sotto message heard goes back in the same mode) names its `--hz`, runs `--minutes` ≤ 25, no `--save`; `rx` anywhere; only `rx` may run in the background; checkout has the keeper fix |
 | `pluto.fw` | `pluto_fw.py --as WHO ARGS`: the Pluto's boot image and earshot's channelizer (doctor, info, backup, ramboot, fpga, psd, riq, reboot; see the tool's docstring) | args[0] one of those; every image, script and producer it puts on the Pluto is pinned by sha256 in pluto_fw.py; receive only |
 | `pluto.flash` | `pluto_fw.py --as WHO flash IMAGE.itb BACKUPDIR`: a pinned FIT into the firmware partition, read back and compared | exactly two args; local submit only, never the inbox |
@@ -129,6 +130,9 @@ its checks and a test.
   k6_update needs the keyed build); modules signed with it (`--key-file` comes from the runner).
 - Never flash acd06ba, a1a86f9 or 35e982f. Every staged file's sha256 is in the job and checked
   again right before its step, so a file restaged after the check is refused.
+- Modules and programming go over the cable by default, on every radio (Jeff 11-30): `mod.run`
+  for a RAM module, the flash steps for images. Over the air (`k6.upload`) only for a test that
+  involves the speaker or microphone audio, which needs the cable out.
 - The K-plug cables only through the steps above, each radio's on its own port ("The radios'
   cables"). No job argument may name a device.
 - UV-380: power 0 only (Jeff 11-16: 0 W bench sends are fine while he's away; anything above
@@ -175,7 +179,7 @@ How each step finds its cable:
 |---|---|
 | the K6's | `k6.install`, `k6.flash`, `k6.update`, `logger` |
 | the UV-21's | `kdh.probe`, `kdh.dump`, `kdh.flash`, `kdh.console`, `uv21.mod`, `kplug.read` |
-| either (`"radio": "k6"` or `"uv21"`) | `logger`, `kplug.read` |
+| either (`"radio": "k6"` or `"uv21"`) | `logger`, `kplug.read`, `mod.run` (its `"radio"`; the UV-380's is its USB port) |
 
 1. `K6_CABLE` / `UV21_CABLE` in the unit, if set.
 2. Else the radio's entry in `cables.json`. Refused when the radio has no entry, when its port is

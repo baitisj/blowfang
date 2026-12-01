@@ -30,7 +30,7 @@ class Radio:
     """A serial port with an emulated K6 behind it: the cable session (kl_host for the loader
     and the SPI flash), then the bootloader for a moment after each restart"""
 
-    def __init__(self, build_id=BUILD_ID, drop=(), mangle=(), chatter=True):
+    def __init__(self, build_id=BUILD_ID, drop=(), mangle=(), chatter=True, protocol=1):
         self.kl = subprocess.Popen([HOST], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.out = b""
         self.inb = b""
@@ -46,6 +46,10 @@ class Radio:
         self.spi = {}                                        # reads outside the library: addr -> 64 B
         self.formatted = False
         self.later = b""
+        self.protocol = protocol
+        self.armed = False                                   # the last chunk armed a module (kl_host)
+        self.ran = []                                        # modules run from the cable: their serials
+        self.after_run = b""                                 # what the PC wrote once a module ran
 
     def kl_cmd(self, line):
         self.kl.stdin.write(line + "\n")
@@ -69,6 +73,8 @@ class Radio:
         return b
 
     def write(self, b):
+        if self.state == "running":
+            self.after_run += bytes(b)                       # on the PTT line: never
         self.inb += bytes(b)
         self._run()
         return len(b)
@@ -124,16 +130,29 @@ class Radio:
             elif self.state == "dump" and cmd not in (ki.CMD_READ, ki.CMD_END):
                 self._answer(ki.CMD_ERROR, addr, bytes([3]))
             elif cmd == ki.CMD_INFO:
-                self._answer(cmd, addr, b"BLWF" + bytes([1, 32]) + struct.pack("<H", 11776) + self.build_id)
+                self._answer(cmd, addr, b"BLWF" + bytes([self.protocol, 32]) + struct.pack("<H", 11776) + self.build_id)
             elif cmd == ki.CMD_CHUNK:
                 w = dict(kv.split("=") for kv in self.kl_cmd("pkt " + data.hex()).split())
                 r, put = int(w["r"]), int(w.get("install", 0))
+                # cps: a library image's install leaves nothing armed (km_reset)
+                self.armed = w["armed"] == "1" and "install" not in w and (r == 3 or self.armed)
+                self.last_chunk = data
                 if self.chatter and "install" in w:
                     self.out += f"K6 LIB put slot=? r={put}\r\n".encode()
                 self._answer(cmd, addr, struct.pack("<bBBBi", r, 0, 0, 0, put))
             elif cmd == ki.CMD_READ:
                 d = self.spi.get(addr * 64) or bytes.fromhex(self.kl_cmd(f"dump {addr * 64:x}"))
                 self._answer(cmd, addr, d)
+            elif cmd == ki.CMD_RUN and self.protocol >= 2 and self.state == "cable":
+                go = self.armed
+                self._answer(cmd, addr, bytes([go]))
+                if go:
+                    d = bytes(a ^ b for a, b in zip(self.last_chunk, PN9))
+                    self.ran.append(d)
+                    self.out += (b"K6 CABLE run\r\nK6 MOD run serial=1 code=2 B at 0x20001234 stack=900 B\r\n"
+                                 b"K6 MOD say hello\r\nK6 MOD ret=7 (0x7) in 3 ms stack_free=880 B\r\n")
+                    self.state = "running"
+                    return
             elif cmd == ki.CMD_END and self.state == "dump":
                 self._answer(cmd, addr, b"")
                 self.state = "gate"
@@ -179,6 +198,14 @@ class Radio:
                     self.later += b"K6 VLR r=2 crc=0 ms=1.0\r\n"
                     self.spi[0x108000] = b"K6VL".ljust(64, b"\0")
             self.out += ki.boot_frame(cmd, ki.ACK)
+
+
+PN9 = None
+
+
+def _pn9():
+    from modem import pager
+    return pager._whiten(bytes(64))
 
 
 def code_named(name, n, seed):
@@ -439,4 +466,91 @@ def test_backup(keyfile, tmp_path, monkeypatch):
     assert r == 0, log
     data = out.read_bytes()
     assert len(data) == 0x20000 and data[0xF010] == 0xFE and data.count(0xFF) == len(data) - 1
+    radio.shutdown()
+
+
+@pytest.fixture
+def pn9():
+    global PN9
+    PN9 = _pn9()
+
+
+def module_bin(tmp_path, n=300):
+    p = tmp_path / "mod-hi.bin"
+    p.write_bytes(code_named("HI", n, 5))
+    return p
+
+
+def test_run_over_the_cable(keyfile, tmp_path, monkeypatch, pn9):
+    radio = Radio(protocol=2)
+    log = tmp_path / "k6mod.log"
+    r, out = run(["--key-file", str(keyfile), "run", str(module_bin(tmp_path)), "--seconds", "5", "--log", str(log),
+                  "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+    assert r == 0, out
+    assert len(radio.ran) == 1 and radio.after_run == b""   # nothing written once it ran
+    assert radio.restarts == 0                               # a run ends the session without a restart
+    lines = log.read_text()
+    assert "K6 MOD say hello" in lines and "K6 MOD ret=7" in lines
+    # a second run in the same second still goes with a newer serial
+    s1 = int((tmp_path / "serial").read_text())
+    radio2 = Radio(protocol=2)
+    r, out = run(["--key-file", str(keyfile), "run", str(module_bin(tmp_path)), "--seconds", "5",
+                  "--serial-file", str(tmp_path / "serial")], radio2, monkeypatch)
+    assert r == 0, out
+    assert int((tmp_path / "serial").read_text()) == s1 + 1
+    radio.shutdown(), radio2.shutdown()
+
+
+def test_run_needs_protocol_2(keyfile, tmp_path, monkeypatch, pn9):
+    radio = Radio(protocol=1)
+    r, out = run(["--key-file", str(keyfile), "run", str(module_bin(tmp_path)),
+                  "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+    assert r == 1 and "can't run a module" in out
+    assert not radio.ran
+    radio.shutdown()
+
+
+def test_run_with_the_wrong_key_runs_nothing(tmp_path, monkeypatch, pn9):
+    k = tmp_path / "other.key"
+    k.write_text("ff" * 16 + "\n")
+    radio = Radio(protocol=2)
+    r, out = run(["--key-file", str(k), "run", str(module_bin(tmp_path)),
+                  "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+    assert r == 1 and "wrong key" in out
+    assert not radio.ran and radio.restarts == 1             # the session ended (restart), nothing ran
+    radio.shutdown()
+
+
+def test_run_frame_answer_lost_is_never_sent_again(keyfile, tmp_path, monkeypatch, pn9):
+    """the radio ran it but the run frame's answer was lost: its lines show it left the session,
+    so the PC doesn't send the frame again onto the PTT line"""
+    monkeypatch.setattr(ki, "TIMEOUT", 0.3)
+    img = module_bin(tmp_path)
+    n = -(-(16 + img.stat().st_size + 8) // 58)
+    radio = Radio(protocol=2, drop=(1 + n + 1,))             # info, the chunks, then the run's answer
+    r, out = run(["--key-file", str(keyfile), "run", str(img), "--seconds", "5",
+                  "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+    assert r == 0, out
+    assert len(radio.ran) == 1 and radio.after_run == b""
+    radio.shutdown()
+
+
+def test_run_builds_a_c_source(keyfile, tmp_path, monkeypatch, pn9):
+    import shutil
+    if not (shutil.which("clang") and shutil.which("ld.lld")):
+        pytest.skip("needs clang and ld.lld")
+    radio = Radio(protocol=2)
+    r, out = run(["--key-file", str(keyfile), "run", os.path.join(ROOT, "c", "k6", "mod", "hello.c"), "--seconds", "5",
+                  "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+    assert r == 0, out
+    assert len(radio.ran) == 1
+    radio.shutdown()
+
+
+def test_run_refuses_a_bad_define(keyfile, tmp_path, monkeypatch):
+    radio = Radio(protocol=2)
+    r, out = run(["--key-file", str(keyfile), "run", os.path.join(ROOT, "c", "k6", "mod", "hello.c"),
+                  "-D", "X=1; rm", "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+    assert r == 1 and "NAME=number" in out
+    assert radio.state == "app" and radio.inb == b""         # refused before the cable was opened
     radio.shutdown()

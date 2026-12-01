@@ -157,3 +157,64 @@ def test_inbox_takes_a_uv21_module_from_a_branch():
     assert "uv21.mod" in bi.SOURCES_STEPS and "uv21.mod" not in bi.REMOTE_NO_STEPS
     assert bi.module_rel(br, {"do": "uv21.mod", "args": ["regsweep"]}) == ("radios", "uv21", "mod", "regsweep.c")
     assert bi.module_rel(br, {"do": "uv21.mod", "args": ["../x"]}) is None
+
+
+# ---- mod.run: one step for a RAM module on any radio, over its own cable (Jeff 11-30) ----
+
+def test_mod_run_on_every_radio(work, monkeypatch):
+    monkeypatch.setenv("UV380_DEV", "/dev/uv380")
+    rd = str(work / "rd")
+    repo = os.path.realpath(tb.REPO)
+    for radio, name, tail in (("k6", "hello", ("c", "k6", "mod", "hello.c")),
+                              ("uv21", "regsweep", ("radios", "uv21", "mod", "regsweep.c")),
+                              ("uv380", "c6fmtap", ("firmware", "uv380-openrtx", "mod", "c6fmtap.c"))):
+        step = {"do": "mod.run", "radio": radio, "args": [name]}
+        assert tb.problems(tb.job("m", step)) == "", step
+        argv, cwd, bg = br.command(tb.job("m"), step, rd)
+        assert os.path.join(repo, *tail) in argv and cwd == repo and not bg
+        assert br.step_battery_radio(step) == radio
+    k6 = br.command(tb.job("m"), {"do": "mod.run", "radio": "k6", "args": ["hello", "X=1"], "seconds": 30}, rd)[0]
+    assert k6[2:7] == ["--port", "/dev/k6cable", "--key-file", br.key_path(), "run"]
+    assert k6[8:] == ["-D", "X=1", "--log", os.path.join(rd, "k6mod.log"), "--seconds", "30"]
+    uv21 = br.command(tb.job("m"), {"do": "mod.run", "radio": "uv21", "args": ["regsweep", "SW_N=8"]}, rd)[0]
+    assert uv21[1:5] == ["-m", "modem.uv21mod", "run", "/dev/uv21cable"] and uv21[6:8] == ["-D", "SW_N=8"]
+    # the K-plug radios hold their cable; the UV-380 is on USB
+    assert br.uses_cable({"do": "mod.run", "radio": "k6"}) and br.uses_cable({"do": "mod.run", "radio": "uv21"})
+    assert not br.uses_cable({"do": "mod.run", "radio": "uv380"})
+    assert br.step_cable({"do": "mod.run", "radio": "k6"}) == "/dev/k6cable"
+
+
+def test_mod_run_refusals(work):
+    for step in ({"do": "mod.run", "args": ["hello"]},                                  # no radio
+                 {"do": "mod.run", "radio": "rt950", "args": ["hello"]},                # no loader yet
+                 {"do": "mod.run", "radio": "ic7100", "args": ["hello"]},
+                 {"do": "mod.run", "radio": "k6", "args": ["../mod/hello"]},
+                 {"do": "mod.run", "radio": "k6", "args": ["nosuchmodule"]},
+                 {"do": "mod.run", "radio": "k6", "args": ["hello", "X=1 -O0"]},
+                 {"do": "mod.run", "radio": "k6", "args": ["hello"], "seconds": 0},
+                 {"do": "mod.run", "radio": "k6", "args": ["hello"], "seconds": 9999},
+                 {"do": "mod.run", "radio": "uv380", "args": ["c6dmrtx"]},             # keys the UV-380
+                 {"do": "mod.run", "radio": "uv380", "args": ["c6fmtap", "X=1"]},      # no -D there
+                 {"do": "mod.run", "radio": "uv21", "args": ["hello"], "background": True}):
+        assert tb.problems(tb.job("m", step)), step
+
+
+def test_mod_run_in_the_background(work, monkeypatch):
+    monkeypatch.setenv("UV380_DEV", "/dev/uv380")
+    """a module that listens while a Pluto send comes: any K6 or UV-380 one (their transmit gates
+    hold), the UV-21's receive-only ones"""
+    for step in ({"do": "mod.run", "radio": "k6", "args": ["hello"], "background": True},
+                 {"do": "mod.run", "radio": "uv380", "args": ["c6m17rx"], "background": True},
+                 {"do": "mod.run", "radio": "uv21", "args": ["sottorx"], "background": True}):
+        assert tb.problems(tb.job("m", step)) == "", step
+        assert br.command(tb.job("m"), step, str(work / "rd"))[2]
+
+
+def test_inbox_takes_mod_run_from_a_branch():
+    spec = importlib.util.spec_from_file_location("bench_inbox", os.path.join(TOOLS, "bench_inbox.py"))
+    bi = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bi)
+    assert "mod.run" in bi.SOURCES_STEPS and "mod.run" not in bi.REMOTE_NO_STEPS
+    assert bi.module_rel(br, {"do": "mod.run", "radio": "k6", "args": ["hello"]}) == ("c", "k6", "mod", "hello.c")
+    assert bi.module_rel(br, {"do": "mod.run", "radio": "rt950", "args": ["hello"]}) is None
+    assert bi.module_rel(br, {"do": "mod.run", "radio": "k6", "args": ["../x"]}) is None

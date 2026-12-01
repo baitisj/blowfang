@@ -7,6 +7,7 @@ The instruction book is docs/manual/install.md; this is the tool it walks you th
   python3 tools/k6_install.py flash IMAGE           key an image with your key and flash it
   python3 tools/k6_install.py load BUNDLE           EXPLORE's pages, the help deck and the modules
   python3 tools/k6_install.py status                what the radio runs and what its library holds
+  python3 tools/k6_install.py run MODULE.c          run a RAM module now, over the cable (no second radio)
   python3 tools/k6_install.py key                   make your module key (once)
   python3 tools/k6_install.py bundle OUT -o DIR     a release folder from build.sh's or CI's out/
 
@@ -22,6 +23,10 @@ How the pieces get there:
   by the same library code (slots in 0x110000-0x18FFFF only). The session opens on a handshake
   while the radio is in EXPLORE or the arena, ignores the PTT line (the cable's PC->radio wire),
   never transmits, and ends with a restart.
+- A RAM module (run) goes in through the same session as the same signed chunks, and the
+  session's run frame (protocol 2, images from 2026-11-30) has the radio run it in the arena, as
+  one sent over the air; the session then ends without a restart and the tool only reads the
+  module's report lines (it never writes to the cable again: that wire is the PTT line).
 - Your key: every image is keyed with it on this machine (the release images carry a placeholder)
   and every library image is signed with it as it is sent. It never leaves this machine; nobody
   else's key is needed or shipped. Keep the key file: an image keyed with it takes only modules
@@ -52,6 +57,8 @@ ACK = 0x06
 CABLE_HANDSHAKE = b"PROGRAMBF-K6BLWF"     # blowfang's cable session (cps::run_cable_session)
 AURA_HANDSHAKE = b"PROGRAMBF-K6AURA"      # Aura's CPS session: its first-boot dump, or full Aura
 CMD_INFO, CMD_CHUNK, CMD_READ, CMD_END, CMD_ERROR = 0x56, 0x4D, 0x44, 0x45, 0xEE
+CMD_RUN = 0x47        # protocol 2: run the module the last chunks armed
+RUN_PROTOCOL = 2
 ERR_BAD_CRC = 0x01
 READ_BLOCK = 64
 CHIP_BYTES = 2 << 20
@@ -385,6 +392,114 @@ class Serials:
     def next(self):
         self.n += 1
         return self.n
+
+
+class SerialFile(Serials):
+    """Serials kept in a file, so two runs in the same second (two processes) still go up"""
+
+    def __init__(self, path):
+        self.path = os.path.expanduser(path)
+        try:
+            last = int(open(self.path).read().split()[0])
+        except (OSError, ValueError, IndexError):
+            last = 0
+        super().__init__(max(int(time.time()), last))
+
+    def next(self):
+        n = super().next()
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with open(self.path, "w") as f:
+            f.write(f"{n}\n")
+        return n
+
+
+# a -D setting for a module's build: a C name, then a number or up to 32 of them (modem.uv21mod's)
+DEFINE_RE = __import__("re").compile(r"[A-Z][A-Z0-9_]{0,23}=(0x[0-9A-Fa-f]{1,8}|[0-9]{1,10})"
+                                     r"(,(0x[0-9A-Fa-f]{1,8}|[0-9]{1,10})){0,31}")
+
+
+def run_image(source, key, serial, defines=()):
+    """A module to run: a C source built now (its API level from K6_MODULE_LEVEL, -D settings) or a
+    built .bin (CI's mod-*.bin), signed with key. Plain chunks (0xAB), no install flag."""
+    for d in defines:
+        if not DEFINE_RE.fullmatch(d):
+            raise InstallError(f"-D {d}: NAME=number or NAME=n1,n2,... (hex or decimal)")
+    if source.endswith(".bin"):
+        if defines:
+            raise InstallError("-D settings need the module's C source, not a built .bin")
+        code = open(source, "rb").read()
+        entry, level = k6mod.bin_entry(code), k6mod.LEVEL
+    else:
+        code, entry = k6mod.build(source, cflags=k6mod.CFLAGS + ["-D" + d for d in defines])
+        level = k6mod.source_level(source)
+    return k6mod.image(code, entry, serial, key, level)
+
+
+def run_module(c, img, serial, log=print, seconds=60.0, logf=None):
+    """Send a module through the cable session and run it (protocol 2). Then only read: the
+    report lines until `K6 MOD ret=` (0), or for `seconds` (3: still running). The radio
+    restarts after a stack overrun (`K6 RAM stack ran out`: 4)."""
+    info = c.info()
+    if info["protocol"] < RUN_PROTOCOL:
+        raise InstallError(f"the radio's image speaks cable session {info['protocol']}: it can't run a module "
+                           "from the cable. Flash an image from 2026-11-30 on, or send it over the air (k6_upload)")
+    r, have, count, _ = c.send_image(img, serial & 0xFF)
+    # 2: the last chunk went again (its answer was lost) and the radio had it already
+    if r not in (2, 3) or have != count:
+        c.end()
+        raise InstallError(f"the module: {KM.get(r, r)} ({have}/{count} chunks)")
+    n0 = len(c.lines)
+    go = send_run(c)
+    if go is not True:
+        c.end()
+        raise InstallError("the radio has no module armed to run" if go is False else
+                           "no answer to the run frame (the radio stays in the session; it restarts in 5 s)")
+    log(f"  running ({len(img)} B image, serial {serial}); reading its lines for {seconds:g} s")
+    # from here on nothing is written: the cable's PC->radio wire is the PTT line
+    deadline = time.monotonic() + seconds
+    c._text(c.buf)
+    c.buf = b""
+    done = 0
+    while time.monotonic() < deadline:
+        b = c.port.read(256)
+        if b:
+            c._text(b)
+        new, n0 = c.lines[n0:], len(c.lines)
+        for line in new:
+            if logf:
+                logf.write(f"{time.strftime('%H:%M:%S', time.gmtime())}Z {line}\n")
+                logf.flush()
+            if line.startswith("K6 MOD ret="):
+                return 0
+            if line.startswith("K6 RAM stack ran out"):
+                done = 4
+        if done:
+            return done
+    log(f"  no K6 MOD ret= line in {seconds:g} s: the module still runs (EXIT on the radio stops most)")
+    return 3
+
+
+def send_run(c, tries=3):
+    """The run frame, sent again only while the radio is surely still in the session (it said
+    the frame was damaged, or nothing came back at all and no line says it left): once it runs
+    the module, anything on the cable lands on the PTT line. True: it runs; False: nothing was
+    armed; None: no answer"""
+    for _ in range(tries):
+        n = len(c.lines)
+        c.port.write(cps_frame(CMD_RUN))
+        deadline = time.monotonic() + c.timeout
+        while True:
+            f = c._frame(deadline)
+            if any(ln.startswith(("K6 CABLE run", "K6 MOD run")) for ln in c.lines[n:]):
+                return True                          # it left the session: never write again
+            if f is None:
+                break
+            cmd, _, data = f
+            if cmd == CMD_RUN:
+                return data[:1] == b"\x01"
+            if cmd == CMD_ERROR:
+                break                                # still in the session: safe to send again
+    return None
 
 
 def probe_image(serial, key):
@@ -769,6 +884,14 @@ def main(argv=None, log=None, ask=input):
     ld.add_argument("--only", help="these slots only, e.g. 0,13,26")
     ld.add_argument("--verify", action="store_true")
     ld.add_argument("--force", action="store_true", help="pages even if the radio's build ID differs")
+    rn = sub.add_parser("run", help="run a RAM module now, over the cable")
+    rn.add_argument("module", help="its C source (built now) or a built .bin (CI's mod-*.bin)")
+    rn.add_argument("-D", dest="defines", action="append", default=[], metavar="NAME=VALUE",
+                    help="a setting for the build (#define), as modem.uv21mod's")
+    rn.add_argument("--seconds", type=float, default=60.0, help="how long to read its lines for its return (default 60)")
+    rn.add_argument("--log", help="its report lines here, with UTC times")
+    rn.add_argument("--serial-file", default="~/.config/blowfang/k6-mod-serial",
+                    help="the last module serial this machine sent (each must be newer)")
     sub.add_parser("status", help="what the radio runs, its codebooks and its library")
     sub.add_parser("key", help="make your module key")
     bd = sub.add_parser("bundle", help="a release folder from build.sh's or CI's out/")
@@ -783,9 +906,13 @@ def main(argv=None, log=None, ask=input):
             return 0
         if a.cmd == "bundle":
             return cmd_bundle(a, log)
-        key_path = find_key(a.key_file, create=a.cmd == "install", log=log) if a.cmd in ("install", "flash", "load") else None
+        key_path = find_key(a.key_file, create=a.cmd == "install", log=log) \
+            if a.cmd in ("install", "flash", "load", "run") else None
         key = k6mod.read_key(key_path) if key_path else None
         bundle = load_bundle(a.bundle) if a.cmd in ("install", "load") else None
+        if a.cmd == "run":                       # built and signed before the cable opens
+            serials = SerialFile(a.serial_file)
+            img = run_image(a.module, key, serials.next(), a.defines)
         port = open_port(a)
         try:
             if a.cmd == "install":
@@ -809,6 +936,13 @@ def main(argv=None, log=None, ask=input):
             c = open_cable(port, log, wait=20.0)
             if not c:
                 raise InstallError("no cable session: have the radio on a blowfang image, in EXPLORE or the arena")
+            if a.cmd == "run":
+                logf = open(a.log, "a") if a.log else None
+                try:
+                    return run_module(c, img, serials.n, log, a.seconds, logf)
+                finally:
+                    if logf:
+                        logf.close()
             if a.cmd == "load":
                 only = {int(s) for s in a.only.split(",")} if a.only else None
                 load(c, bundle, key, Serials(), log, only, a.verify, a.force)
