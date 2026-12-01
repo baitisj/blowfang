@@ -1,0 +1,94 @@
+2026-12-01T02:26:51Z job wmuv-i by watermark, checkout /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716 at a601a11d7716d6b5c590e9b7d464526be922c9b1
+2026-12-01T02:26:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/tools/uv380_i2sprobe.py cmd /dev/ttyACM1 listen 0 power 0 freq 441850 tune listen --timeout 2 --log /home/baitisj/blowfang-work/runs/queue/wmuv-i/uv380.log
+listen on=0 running=0 fail=0 pk=0 msgs=0 last=0 pv=0/0
+timeout: listen 0
+tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+timeout: power 0
+tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+timeout: freq 441850
+tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+timeout: tune
+listen on=0 running=0 fail=0 pk=0 msgs=0 last=0 pv=0/0
+timeout: listen
+2026-12-01T02:27:01Z UV-380 listen=0 lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+2026-12-01T02:27:01Z step 1 (uv380.cmd) rc=0
+2026-12-01T02:27:01Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/tools/uv380_i2sprobe.py mod /dev/ttyACM1 /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/firmware/uv380-openrtx/mod/c6fmtap_1c.c --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/wmuv-i/uv380.log --run-timeout 200
+2026-12-01T02:27:03Z step 2 (uv380.rx) rc=0
+2026-12-01T02:27:15Z step 3 (wait) rc=0
+2026-12-01T02:27:15Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/tools/pluto_bench.py --as watermark steps /home/baitisj/blowfang-work/runs/inbox/wmuv-i/marked.wav --hz 441850000 --gains -50,-62,-70 --dev 2500 --pause 2 --out /home/baitisj/blowfang-work/runs/queue/wmuv-i/steps.json
+/home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/tools/pluto_bench.py:716: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+steps: 3 sends of marked.wav (27.0 s), peak deviation 2500 Hz before pre-emphasis, 2500 Hz sent, gains -50,-62,-70 dB
+steps gain -50: 34.4 s on 441850000 Hz (LO 441850000.0), gain -50.0 dB, rate 2400000, RF on
+start 02:27:16Z
+end 02:27:51Z: 34.4 s of signal in 34.3 s (kept up)
+steps gain -62: 34.4 s on 441850000 Hz (LO 441850000.0), gain -62.0 dB, rate 2400000, RF on
+start 02:27:53Z
+end 02:28:27Z: 34.4 s of signal in 34.3 s (kept up)
+steps gain -70: 34.4 s on 441850000 Hz (LO 441850000.0), gain -70.0 dB, rate 2400000, RF on
+start 02:28:29Z
+end 02:29:04Z: 34.4 s of signal in 34.3 s (kept up)
+2026-12-01T02:29:06Z step 4 (pluto) rc=0
+2026-12-01T02:29:32Z seen /ok mod run ret=/ in /home/baitisj/blowfang-work/runs/queue/wmuv-i/uv380.rx.out
+2026-12-01T02:29:32Z step 5 (wait) rc=0
+2026-12-01T02:29:32Z $ /usr/bin/python3 tools/bench_decode.py uv380tap /home/baitisj/blowfang-work/runs/queue/wmuv-i/uv380.log /home/baitisj/blowfang-work/runs/queue/wmuv-i/tap.wav
+tap: 1200128 samples (150.0 s at 8 kHz), 0 lines lost, rms 4291, peak 26631; /home/baitisj/blowfang-work/runs/queue/wmuv-i/tap.wav
+2026-12-01T02:29:32Z step 6 (decode) rc=0
+2026-12-01T02:29:32Z $ make lib
+make -C c
+make[1]: Entering directory '/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/c'
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto.o sotto.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_lr.o sotto_lr.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_vlr.o sotto_vlr.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_vlr_dec.o sotto_vlr_dec.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_vlr_tables.o sotto_vlr_tables.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_codebook.o sotto_codebook.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_hiss.o sotto_hiss.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_hiss_tables.o sotto_hiss_tables.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_prog.o sotto_prog.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_model.o sotto_model.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_nlp.o sotto_nlp.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o kissfft/kiss_fft.o kissfft/kiss_fft.c
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o kissfft/kiss_fftr.o kissfft/kiss_fftr.c
+cc -shared -Wl,-soname,libsotto.so.0 -o libsotto.so.0.1.0 sotto.o sotto_lr.o sotto_vlr.o sotto_vlr_dec.o sotto_vlr_tables.o sotto_codebook.o sotto_hiss.o sotto_hiss_tables.o sotto_prog.o sotto_model.o sotto_nlp.o kissfft/kiss_fft.o kissfft/kiss_fftr.o -lm
+ln -sf libsotto.so.0.1.0 libsotto.so.0
+ln -sf libsotto.so.0.1.0 libsotto.so
+ar rcs libsotto.a sotto.o sotto_lr.o sotto_vlr.o sotto_vlr_dec.o sotto_vlr_tables.o sotto_codebook.o sotto_hiss.o sotto_hiss_tables.o sotto_prog.o sotto_model.o sotto_nlp.o kissfft/kiss_fft.o kissfft/kiss_fftr.o
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_enc.o sotto_enc.c
+cc -o sotto_enc sotto_enc.o libsotto.a -lm
+cc -O2 -g -Wall -Wextra -Wno-unused-parameter -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -std=c99 -ffp-contract=off -fPIC -fvisibility=hidden -I.   -c -o sotto_dec.o sotto_dec.c
+cc -o sotto_dec sotto_dec.o libsotto.a -lm
+make[1]: Leaving directory '/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/c'
+2026-12-01T02:29:38Z $ make -C watermark/c full
+make: Entering directory '/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/watermark/c'
+mkdir -p build
+cc -O2 -std=gnu99 -fPIC -Wall -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DSOTTO_V38 -I../../c -shared -o build/libwm.so wm.c wm_track.c \
+  ../../c/libsotto.a -lm
+make: Leaving directory '/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/watermark/c'
+2026-12-01T02:29:39Z $ /usr/bin/python3 watermark/ota.py read /home/baitisj/blowfang-work/runs/queue/wmuv-i/tap.wav /home/baitisj/blowfang-work/runs/inbox/wmuv-i/layout.json --tracker c --json /home/baitisj/blowfang-work/runs/queue/wmuv-i/wm-read.json
+Traceback (most recent call last):
+  File "/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/watermark/ota.py", line 199, in <module>
+    main()
+    ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/watermark/ota.py", line 195, in main
+    prep(a) if a.cmd == "prep" else read(a)
+                                    ~~~~^^^
+  File "/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/watermark/ota.py", line 122, in read
+    refc, _ = wav_read(os.path.join(base, "clean.wav"))
+              ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/watermark/ota.py", line 39, in wav_read
+    return sf.read(path)
+           ~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/site-packages/soundfile.py", line 313, in read
+    with SoundFile(file, 'r', samplerate, channels,
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   subtype, endian, format, closefd) as f:
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/site-packages/soundfile.py", line 708, in __init__
+    self._file = self._open(file, mode_int, closefd)
+                 ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/site-packages/soundfile.py", line 1296, in _open
+    raise LibsndfileError(err, prefix=f"Error opening {self.name!r}: ")
+soundfile.LibsndfileError: Error opening '/home/baitisj/blowfang-work/runs/inbox/wmuv-i/clean.wav': System error.
+2026-12-01T02:29:40Z step 7 (decode) rc=1
+2026-12-01T02:29:40Z job wmuv-i failed: step 7 (decode): exit 1
