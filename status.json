@@ -1,14 +1,14 @@
 {
- "runner_commit": "a98ad056d2b047da0c0463aba5c860e71a608f52",
+ "runner_commit": "f1dd6ad62ce472608f757e6bd94b74afc0e453b3",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-01T00:28:06Z",
+ "last_poll": "2026-12-01T00:29:07Z",
  "error": null,
- "update": null,
+ "update": "2026-12-01T00:29:34Z installed main f1dd6ad62ce4 (bench_runner.py, bench_inbox.py); selftest PASS",
  "battery": {
   "k6": {
    "utc": "2026-12-01T00:28:51Z",
@@ -33,5 +33,5 @@
    "why": "no batt= on its tune line: an image from before 2026-11-30"
   }
  },
- "updated": "2026-12-01T00:28:59Z"
+ "updated": "2026-12-01T00:29:34Z"
 }
