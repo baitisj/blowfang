@@ -341,6 +341,22 @@ def test_the_receive_state_is_ferrites(surfing):
     assert "wr 1 1C=0F80" in out
 
 
+def test_the_noise_hunt_pokes(surfing):
+    """"d1" stills the screen (no LCD writes until "d0"); PC12 and PB9 flip like the receive pins"""
+    b = surfing
+    n = len(b.uart)
+    cable_in(b, "d1\n")
+    b.run_for(0.3)
+    f = b.frames
+    b.run_for(2.0)
+    assert b.frames == f
+    cable_in(b, "pC120\nd0\n")
+    b.run_for(2.0)
+    assert b.frames > f
+    out = b.uart[n:].decode("ascii", "replace")
+    assert "lcd quiet" in out and "pin C12=0 was 1" in out and "lcd on" in out, out
+
+
 def test_the_settle_pokes(surfing):
     """"t0": chip 0 hopped away and back before each wait, one read after it, on its own
     frequency"""

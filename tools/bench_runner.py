@@ -137,7 +137,7 @@ CLAIM_RETRY_S = 30
 # receive paths: p? the GPIO dump, p<pin><0|1> on the receive path selects only, r<chip><reg> any
 # register read, w<chip><reg><value> on the gain / AGC / LDO registers only
 # (radios/rt950/port/jm_glue.c, RX_PINS and W_REGS)
-RT950_KEY_RE = re.compile(r"[kl][0-9*#WXMNUDABRS]|p\?|p(?:B0|E12|E13|A7|C5)[01]|t[01]|s(?:[1-9]|1[0-2])"
+RT950_KEY_RE = re.compile(r"[kl][0-9*#WXMNUDABRS]|p\?|p(?:B0|E12|E13|A7|C5|B9|C12)[01]|d[01]|t[01]|s(?:[1-9]|1[0-2])"
                           r"|r[01][0-9A-F]{2}|w[01](?:1[0-4C]|37|3F|43|48|49|7E)[0-9A-F]{4}")
 RT950_KEYS_MAX = 60
 RT950_LISTEN_MAX_S = 600          # rt950.listen: SURF's "bat" line comes every 10 s, "diag" every 2 s

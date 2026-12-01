@@ -210,13 +210,18 @@ static int has_long(uint8_t k) { return k == KEY_HASH || k == KEY_D_BAND || k ==
 
 static int arrow(uint8_t k) { return k >= KEY_C4R0 && k <= KEY_C4R3; }
 
+/* "d1" over the cable stops SURF drawing (its calls return at once), "d0" lets it draw again: the
+   bench's check of whether the display's bus writes reach the VHF receiver as noise */
+static uint8_t lcd_quiet;
+
 /* the bench's pokes, to check the receive paths and gains without a flash per guess. Each
    answers with one line:
    - "p?": GPIOA/B/C/E's CRL CRH ODR IDR, "gpio A 44444444 44444444 0000 0000".
-   - "p<port><pin><0|1>" ("pE121"): one of the receive path selects, or the antenna input's PA7 /
-     PC5, high or low, made an output (push-pull, 2 MHz) when it isn't one: RX_PINS only. The transmit selects and the band relay
+   - "p<port><pin><0|1>" ("pE121"): one of the receive path selects, the antenna input's PA7 /
+     PC5, or the noise suspects PB9 / PC12 (see RX_PINS), high or low, made an output (push-pull, 2 MHz) when it isn't one: RX_PINS only. The transmit selects and the band relay
      are not on the list, and this image can't transmit (port/rx-only.patch).
    - "r<chip><RR>" ("r167"): a register of chip 0 or 1, any.
+   - "d1" / "d0": SURF's drawing stopped / back (lcd_quiet).
    - "w<chip><RR><VVVV>" ("w11303BE"): a write, to the receive gain / AGC / LDO registers
      only (W_REGS), not REG_30 (receive / transmit) or the synthesizer */
 static const struct { char port; uint8_t pin; } RX_PINS[] = {
@@ -225,6 +230,9 @@ static const struct { char port; uint8_t pin; } RX_PINS[] = {
     {'E', 13},                  /* chip 1's HF receive path */
     {'A', 7},                   /* the antenna input: high = the BK4829s' (stock), low = FM broadcast's */
     {'C', 5},                   /* with PA7: low for the BK4829s and FM broadcast, high for AM broadcast */
+    {'B', 9},                   /* FerriteFW: the Bluetooth module's power (high = on); the base firmware
+                                   calls it the power latch, so a 0 may switch the radio off */
+    {'C', 12},                  /* DAC1's audio switch; FerriteFW keeps it low beside the RF */
 };
 static const uint8_t W_REGS[] = {0x10, 0x11, 0x12, 0x13, 0x14, 0x1C, 0x37, 0x3F, 0x43, 0x48, 0x49, 0x7E};
 
@@ -348,6 +356,11 @@ static void poke(const char *b, int n) {
     }
     return;
   }
+  if (b[0] == 'd' && n == 2 && (b[1] == '0' || b[1] == '1')) {   /* "d1": the screen still, "d0": drawing */
+    lcd_quiet = (uint8_t)(b[1] - '0');
+    say(lcd_quiet ? "lcd quiet" : "lcd on");
+    return;
+  }
   if (b[0] == 's') {                     /* "s<ms>": SURF's sweep settle, 1..12 ms */
     r = n == 2 ? b[1] - '0' : n == 3 ? (b[1] - '0') * 10 + (b[2] - '0') : -1;
     if (r < 1 || r > 12 || b[1] < '0' || b[1] > '9' || (n == 3 && (b[2] < '0' || b[2] > '9'))) {
@@ -406,7 +419,7 @@ static int cable_key(void) {
     if (c == '\r' || c == '\n') {
       int k = (n == 2 && (b[0] == 'k' || b[0] == 'l') && b[1] > ' ' && b[1] < 0x7F)
                   ? (b[1] | (b[0] == 'l' ? RT_LONG : 0)) : 0;
-      if (n >= 2 && n <= sizeof b && (b[0] == 'p' || b[0] == 'r' || b[0] == 'w' || b[0] == 't' || b[0] == 's')) poke(b, n);
+      if (n >= 2 && n <= sizeof b && (b[0] == 'p' || b[0] == 'r' || b[0] == 'w' || b[0] == 't' || b[0] == 's' || b[0] == 'd')) poke(b, n);
       n = 0;
       if (k) return k;
     } else if (n < sizeof b) {
@@ -463,20 +476,21 @@ static void fill(int x, int y, int w, int h, uint16_t c) {
   if (y < 0) h += y, y = 0;
   if (x + w > LCD_WIDTH) w = LCD_WIDTH - x;
   if (y + h > LCD_HEIGHT) h = LCD_HEIGHT - y;
-  if (w <= 0 || h <= 0) return;
+  if (w <= 0 || h <= 0 || lcd_quiet) return;
   lcd_fill_rect((uint16_t)x, (uint16_t)y, (uint16_t)w, (uint16_t)h, c);
 }
 
 static int text(int x, int y, const char *t, uint16_t fg, uint16_t bg, int font) {
   int n = 0;
   while (t[n]) n++;
-  if (x < 0 || y < 0) return 0;
+  if (x < 0 || y < 0 || lcd_quiet) return 0;
   if (font) lcd_draw_string_2x((uint16_t)x, (uint16_t)y, t, fg, bg);
   else lcd_draw_string((uint16_t)x, (uint16_t)y, t, fg, bg);
   return n * 8 * (font ? 2 : 1);
 }
 
 static void px_begin(int x, int y, int w, int h) {
+  if (lcd_quiet) return;
   lcd_set_window((uint16_t)x, (uint16_t)y, (uint16_t)(x + w - 1), (uint16_t)(y + h - 1));
   lcd_gram_write();
 }
@@ -484,6 +498,7 @@ static void px_begin(int x, int y, int w, int h) {
 /* (global and not inlined: the emulated board, sim/rt950/board.py, takes a whole row here) */
 __attribute__((noinline)) void rt950_px_put(const uint16_t *px, int n) {
   int i;
+  if (lcd_quiet) return;
   for (i = 0; i < n; i++) {
     lcd_write_data((uint8_t)(px[i] >> 8));
     lcd_write_data((uint8_t)px[i]);
