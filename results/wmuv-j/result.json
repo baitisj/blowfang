@@ -1,12 +1,82 @@
 {
  "id": "wmuv-j",
- "status": "running",
- "since": "2026-12-01T02:29:42Z",
+ "who": "watermark",
+ "started": "2026-12-01T02:29:44Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "uv380.cmd",
+   "started": "2026-12-01T02:29:44Z",
+   "ended": "2026-12-01T02:29:55Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "uv380.rx",
+   "started": "2026-12-01T02:29:55Z",
+   "ended": "2026-12-01T02:29:57Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-01T02:29:57Z",
+   "ended": "2026-12-01T02:30:09Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-01T02:30:09Z",
+   "ended": "2026-12-01T02:30:46Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-01T02:30:46Z",
+   "ended": "2026-12-01T02:31:22Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-01T02:31:22Z",
+   "ended": "2026-12-01T02:32:25Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-01T02:32:25Z",
+   "ended": "2026-12-01T02:32:26Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-01T02:32:26Z",
+   "ended": "2026-12-01T02:32:51Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716",
+ "head": "a601a11d7716d6b5c590e9b7d464526be922c9b1",
+ "sotto": "/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef",
+ "sotto_head": "d339b0745cef7c055737635690a4aaa87d6ab973",
+ "ended": "2026-12-01T02:32:51Z",
+ "battery": {
+  "uv380": {
+   "state": "UNKNOWN",
+   "why": "no batt= on its tune line: an image from before 2026-11-30"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5ce33511d6a379c9a4cad05fd3d6b8a4090092e1",
   "path": "jobs/wmuv-j"
  },
  "runner_commit": "a601a11d7716d6b5c590e9b7d464526be922c9b1",
- "updated": "2026-12-01T02:29:42Z"
+ "updated": "2026-12-01T02:32:52Z"
 }

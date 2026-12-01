@@ -1,0 +1,39 @@
+[
+ {
+  "name": "steps.json",
+  "bytes": 237,
+  "sha256": "764df8489acade2cd25de36e09828855fec379218d25ed758d58f58db9114ba7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wmuv-j/steps.json"
+ },
+ {
+  "name": "wm-read.json",
+  "bytes": 842,
+  "sha256": "f010e74cf5e56168a445fb838048495f88443aed50b432d1b8ff91f474318b5c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wmuv-j/wm-read.json"
+ },
+ {
+  "name": "uv380.rx.out",
+  "bytes": 15553,
+  "sha256": "f803abf91d77688253b3039520170944335f86247d1996fd1f3a2137e971292c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wmuv-j/uv380.rx.out"
+ },
+ {
+  "name": "tap.wav",
+  "bytes": 2399788,
+  "sha256": "f74c56ec6c93ce804d302f5718a20c68bad87e06aed3985602c661d4710201d2",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wmuv-j/tap.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "uv380.log",
+  "bytes": 6172756,
+  "sha256": "021d28a0d9aa7ee066367b8476a8af8371c397e3f5ab70bf42f845b54e911f05",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wmuv-j/uv380.log",
+  "kept": "over 512 KB"
+ }
+]

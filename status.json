@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "wmuv-j",
-  "who": "watermark",
-  "since": "2026-12-01T02:29:42Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "rt950-search-2",
@@ -16,7 +12,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-01T02:31:46Z",
+ "last_poll": "2026-12-01T02:32:52Z",
  "error": null,
  "update": null,
  "battery": {
@@ -38,10 +34,10 @@
    "why": "no cable known for it"
   },
   "uv380": {
-   "utc": "2026-12-01T02:29:44Z",
+   "utc": "2026-12-01T02:32:52Z",
    "state": "UNKNOWN",
    "why": "no batt= on its tune line: an image from before 2026-11-30"
   }
  },
- "updated": "2026-12-01T02:31:46Z"
+ "updated": "2026-12-01T02:32:52Z"
 }
