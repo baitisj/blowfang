@@ -1,0 +1,12 @@
+{
+ "id": "ft8s3",
+ "status": "queued",
+ "queued": "2026-12-01T00:30:10Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "4a9b575142fb699f3c354f0a01e4aa924d4d6d47",
+  "path": "jobs/ft8s3"
+ },
+ "runner_commit": "f1dd6ad62ce472608f757e6bd94b74afc0e453b3",
+ "updated": "2026-12-01T00:30:10Z"
+}
