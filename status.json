@@ -10,32 +10,32 @@
   "since": "2026-12-01T07:22:17Z"
  },
  "waiting": [],
- "last_poll": "2026-12-01T07:24:17Z",
+ "last_poll": "2026-12-01T07:34:21Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-01T07:13:46Z",
+   "utc": "2026-12-01T07:32:42Z",
    "state": "UNKNOWN",
    "why": "no battery field in its lines"
   },
   "uv21": {
-   "utc": "2026-12-01T07:13:54Z",
+   "utc": "2026-12-01T07:32:48Z",
    "state": "OK",
-   "why": "ADC 2843, 3 bars (no volts calibration yet)",
-   "adc": 2843,
+   "why": "ADC 2842, 3 bars (no volts calibration yet)",
+   "adc": 2842,
    "bars": 3
   },
   "rt950": {
-   "utc": "2026-12-01T07:22:17Z",
+   "utc": "2026-12-01T07:32:48Z",
    "state": "UNKNOWN",
-   "why": "no cable known for it"
+   "why": "a job holds its cable, and no battery line reached the job's logs since the last look"
   },
   "uv380": {
-   "utc": "2026-12-01T07:13:54Z",
+   "utc": "2026-12-01T07:32:48Z",
    "state": "UNKNOWN",
    "why": "no cable known for it"
   }
  },
- "updated": "2026-12-01T07:24:17Z"
+ "updated": "2026-12-01T07:34:21Z"
 }
