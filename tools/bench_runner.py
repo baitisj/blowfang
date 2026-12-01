@@ -2253,6 +2253,11 @@ def battery_port(radio):
             return None
     if radio == "rt950":
         return os.environ.get("RT950_CABLE") or None
+    if radio == "uv380":
+        try:
+            return uv380_port()
+        except Refused:
+            return None
     return None
 
 
@@ -2262,8 +2267,10 @@ def battery_read(radio):
     logger, leaves it UNKNOWN. Tests replace it"""
     import fcntl
     port = battery_port(radio)
-    if port is None or radio == "uv380":
+    if port is None:
         return bb.read_radio(radio, port)
+    if radio == "uv380":                  # its own USB serial: no K-plug cable, no serial-hold logger
+        return bb.read_radio(radio, port, busy=lambda dev: bool(port_users(dev)))
     p = kb.path("serial_lock")
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "a") as lk:

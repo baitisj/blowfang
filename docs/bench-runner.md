@@ -197,15 +197,15 @@ logger on the other one keeps reading.
 
 Jeff's standard (2026-11-30): every active bench radio's battery is read every 10 minutes, logged
 per radio, warned on early, and nothing is flashed on a low battery. `tools/bench_battery.py` does
-the reading, from what each radio already prints on its cable, read only and only when no other
-process has the port open:
+the reading, from what each radio already prints on its cable (the UV-380 is asked with `tune`),
+read only and only when no other process has the port open:
 
 | Radio | Line | Until then |
 |---|---|---|
 | K6 | `K6 CFG ... batt=MV`, every 10 s while the pager idles | UNKNOWN in modes that don't report |
 | UV-21 | `bat_adc=N bars=B` on its `alive` lines (every 10 s, in SURF and while sotto is armed), from its next image: ADC counts and the radio's own bars, as no volts calibration exists yet; bars 0 is LOW, 1 WARN | UNKNOWN; SILENT when no line comes at all |
 | RT-950 | `bat X.X V` from its SURF image, on `$RT950_CABLE` | UNKNOWN |
-| UV-380 | none yet | UNKNOWN |
+| UV-380 | `tune ... batt=MV`, its probe image's answer to `tune` (a query that changes nothing; the battery tool writes it once, as the radio prints nothing on its own), OpenRTX's own low-passed reading; a job's `uv380.cmd` steps put the same line in its logs | UNKNOWN on an image from before 2026-11-30 (no `batt=`) or with no UV-380 on USB |
 
 The runner reads every radio every 10 minutes while it is idle, and the radios a job touches right
 before and right after it (`res["battery"]` in its result). While a job runs (an armed job can wait

@@ -28,6 +28,9 @@ def work(tmp_path, monkeypatch):
 K6_CFG = ("K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 "
           "stream=0 reg58=3f01 rssi=-121 batt=7820 build=d1fb76f0")
 
+UV380_TUNE = ("tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850 "
+              "batt=7790")
+
 
 def test_each_radio_reads_its_own_field():
     assert bb.parse("k6", K6_CFG) == {"mv": 7820}
@@ -36,7 +39,18 @@ def test_each_radio_reads_its_own_field():
     assert bb.parse("uv21", "alive sotto s=0014 bat_adc=2570 bars=4") == {"adc": 2570, "bars": 4}
     assert bb.parse("uv21", "alive surf") is None
     assert bb.parse("rt950", "surf bat 7.6 V rssi -120") == {"mv": 7600}
-    assert bb.parse("uv380", "tune lvl=3 pwr=0 freq=441850") is None
+    assert bb.parse("uv380", "tune lvl=3 pwr=0 freq=441850") is None                # an older image
+    assert bb.parse("uv380", UV380_TUNE) == {"mv": 7790}
+    assert bb.parse("uv380", "2026-11-30T23:40:00Z UV-380 " + UV380_TUNE) == {"mv": 7790}   # a job's log
+    assert bb.parse("uv380", "K6 CFG batt=7820") is None
+
+
+def test_the_uv380_is_asked_and_an_older_image_says_so():
+    assert bb.ASK["uv380"] == b"tune\r\n"
+    assert bb.read_radio("uv380", "/dev/uv380", lines=lines("heard x", UV380_TUNE))[:2] == ({"mv": 7790}, "OK")
+    r, st, why = bb.read_radio("uv380", "/dev/uv380", lines=lines("tune lvl=16000 pwr=0 freq=441850", UV380_TUNE))
+    assert (r, st) == (None, "UNKNOWN") and "before 2026-11-30" in why
+    assert bb.read_radio("uv380", None)[1:] == ("UNKNOWN", "no cable known for it")
 
 
 def lines(*ls):

@@ -1014,8 +1014,8 @@ index 00000000..b2040737
 +// gain while sending, -12 to 15 dB, default 6; it sets the deviation), "freq N"
 +// (the channel in kHz, receive and transmit: 441850, the UV-380's bench
 +// channel and where it boots, or 440850, the K6's; freq= reads it back). Each
-+// answers with all of them (pwr= reads the power back); "tune" alone only
-+// answers.
++// answers with all of them (pwr= reads the power back, batt= is the battery in
++// mV for tools/bench_battery.py); "tune" alone only answers.
 +static int tuneCommand(const char *line)
 +{
 +    unsigned long v = 0;
@@ -1086,13 +1086,13 @@ index 00000000..b2040737
 +        blowfang_syncRtx = 1;
 +    }
 +#endif
-+    char out[128];
++    char out[160];   // batt=: OpenRTX's own filtered battery reading (state.c), mV
 +    snprintf(out, sizeof(out),
-+             "tune lvl=%d fs=%lu emph=%d trim=%ld mark=%lu space=%lu zero=%u pwr=%lu gain=%d freq=%lu",
++             "tune lvl=%d fs=%lu emph=%d trim=%ld mark=%lu space=%lu zero=%u pwr=%lu gain=%d freq=%lu batt=%u",
 +             (int) txLevel, (unsigned long) txFs, blowfang_txFlat ? 0 : 1,
 +             (long) blowfang_txTrimHz, (unsigned long) txMark, (unsigned long) txSpace,
 +             (unsigned) blowfang_txZero, (unsigned long) state.channel.power,
-+             (int) blowfang_txGainDb, (unsigned long) (state.channel.tx_frequency / 1000));
++             (int) blowfang_txGainDb, (unsigned long) (state.channel.tx_frequency / 1000), (unsigned) state.v_bat);
 +    pbSay(NULL, out);
 +    return 1;
 +}

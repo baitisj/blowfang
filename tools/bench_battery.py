@@ -9,7 +9,7 @@ while it is idle and right before and after each job; a flash step is refused on
                                                            trend over the last hour
 
 Where each reading comes from (a port is only opened when no other process has it open, and only
-read; the radios print these lines on their own):
+read; the radios print these lines on their own, except the UV-380, which is asked):
 
   k6      "K6 CFG ... batt=MV"   the pager's report, every 10 s while it idles (some modes don't)
   uv21    "bat_adc=N bars=B"     its next image's "alive" lines (every 10 s in SURF and while
@@ -19,7 +19,10 @@ read; the radios print these lines on their own):
                                  radio is up (SILENT if none)
   rt950   "bat X.X V"            its SURF image, every 10 s; needs $RT950_CABLE until the cable
                                  map knows it
-  uv380   none yet               always UNKNOWN
+  uv380   "tune ... batt=MV"     its probe image's answer to "tune" (a query that changes nothing),
+                                 written once on its USB serial: OpenRTX's own low-passed battery
+                                 reading. An image from before 2026-11-30 answers without batt=
+                                 (UNKNOWN). A job's uv380.cmd steps put the same line in its logs
 
 States: OK, CHARGER (above the charger level: on charge or just off it, so it says little about the
 battery), WARN (below the warn level, or falling fast enough to reach the low level within
@@ -51,8 +54,10 @@ TREND_MIN_SPAN_S = 20 * 60
 TREND_LEAD_MIN = 60           # WARN when the trend reaches LOW within this many minutes
 LIMITS = {"warn_mv": 7200, "low_mv": 7000, "charger_mv": 8300}
 
-REPORT = {"k6": "K6 CFG", "uv21": "alive"}                # the line that would carry it
-RE_BATT = re.compile(r"\bbatt=(\d{3,5})\b")              # mV: the K6's batt=
+REPORT = {"k6": "K6 CFG", "uv21": "alive", "uv380": "tune "}   # the line that would carry it
+ASK = {"uv380": b"tune\r\n"}                             # a radio that prints it only when asked
+RE_BATT = re.compile(r"\bbatt=(\d{3,5})\b")              # mV: the K6's and the UV-380's batt=
+RE_TUNE = re.compile(r"(^|\s)tune lvl=")                  # the UV-380's tune line (maybe log-prefixed)
 RE_ADC = re.compile(r"\bbat_adc=(\d{1,4})\b")             # the UV-21's raw counts
 RE_BARS = re.compile(r"\bbars=(\d)\b")
 RE_VOLT = re.compile(r"\bbat (\d{1,2}\.\d{1,3}) ?V\b")    # the RT-950 SURF line
@@ -96,6 +101,9 @@ def parse(radio, line):
     if radio == "rt950":
         m = RE_VOLT.search(line)
         return {"mv": int(round(float(m.group(1)) * 1000))} if m else None
+    if radio == "uv380":
+        m = RE_BATT.search(line) if RE_TUNE.search(line) else None
+        return {"mv": int(m.group(1))} if m and int(m.group(1)) > 0 else None
     return None
 
 
@@ -109,18 +117,21 @@ def read_lines(lines, radio, seconds=READ_S, clock=time.monotonic):
             r = parse(radio, ln)
             if r is not None:
                 return r, seen
-            if radio in ("k6", "uv21") and ln.startswith(REPORT[radio]):
+            if radio in REPORT and ln.startswith(REPORT[radio]):
                 return None, seen               # its report came, without the field: an older image
         if clock() >= end:
             break
     return None, seen
 
 
-def serial_lines(port):
-    """the port's lines, read only (as modem.k6_harness listen opens it); None while quiet"""
+def serial_lines(port, ask=None):
+    """the port's lines, read only (as modem.k6_harness listen opens it), after writing `ask` once
+    when the radio needs asking; None while quiet"""
     import serial                           # pyserial
     ser = serial.Serial(port, BAUD, timeout=0.2)
     try:
+        if ask:
+            ser.write(ask)
         buf = b""
         while True:
             b = ser.read(256)
@@ -173,8 +184,8 @@ def classify(radio, r, seen, past, lim=None):
     if mv is None:
         if radio == "uv21" and seen == 0:
             return "SILENT", "no line from the UV-21 at all: off, browned out or not in SURF"
-        if radio == "uv380":
-            return "UNKNOWN", "the UV-380's image prints no battery reading yet"
+        if radio == "uv380" and seen:
+            return "UNKNOWN", "no batt= on its tune line: an image from before 2026-11-30"
         return "UNKNOWN", ("no battery field in its lines" if seen else "no line from the radio")
     if mv < lim["low_mv"]:
         return "LOW", f"{mv} mV is under {lim['low_mv']}: charge it; no flash"
@@ -220,14 +231,12 @@ def read_radio(radio, port, busy=lambda dev: False, seconds=READ_S, lines=None):
     """one reading: (reading or None, state, why), recorded. port None: no cable known (UNKNOWN). busy(dev): a
     port another process holds is left alone (UNKNOWN)"""
     past = history(radio)
-    if radio == "uv380":
-        r, st, why = None, *classify(radio, None, 0, past)
-    elif port is None:
+    if port is None:
         r, st, why = None, "UNKNOWN", "no cable known for it"
     elif busy(port):
         r, st, why = None, "UNKNOWN", f"its port {port} is in use"
     else:
-        src = lines if lines is not None else serial_lines(port)
+        src = lines if lines is not None else serial_lines(port, ASK.get(radio))
         try:
             r, seen = read_lines(src, radio, seconds)
             st, why = classify(radio, r, seen, past)

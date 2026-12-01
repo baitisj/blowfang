@@ -1367,3 +1367,13 @@ def test_rigctld_w_reads_rigctld_text_answer():
     srv.close()
     assert got[0] == "w \\0xFE\\0xFE\\0x88\\0xE0\\0x1A\\0x05\\0x00\\0x13\\0xfd\n"
     assert br.civ_frames(out) == [(0xE0, 0x88, [0x1A, 0x05, 0x00, 0x13, 0x02])]
+
+
+def test_the_uv380_battery_port_is_its_usb_serial(monkeypatch):
+    monkeypatch.setattr(br, "uv380_port", lambda: "/dev/ttyACM9")
+    assert br.battery_port("uv380") == "/dev/ttyACM9"
+
+    def gone():
+        raise br.Refused("no UV-380")
+    monkeypatch.setattr(br, "uv380_port", gone)
+    assert br.battery_port("uv380") is None
