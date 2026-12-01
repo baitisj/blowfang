@@ -63,7 +63,8 @@ and the point is that the runner checks everything before it keys. The checks, i
     cable as above; a stock image must pass verify first, and the dump-only image (ci-image) only
     goes up while a stock .BTF that passes verify sits in stock/ (the way back)
   - rt950.listen only listens: the RT-950 cable opened O_RDONLY for up to 10 min, SURF's lines
-    (battery every 10 s, both chips' levels every 2 s) into the run folder
+    (battery every 10 s, both chips' levels every 2 s) into the run folder; it may run in the
+    background (a child process, bench_runner.py rt950-listen) so a Pluto send can come meanwhile
   - rt950.keys: the same, with SURF's own keys sent over the cable as "k<c>" / "l<c>" lines
     (only those: nothing else can be spelled, so no CPS or update handshake), up to 60
     With "wait_s" (and --ptt) the flash is armed: it probes the cable every 2 s, one bootloader
@@ -938,8 +939,8 @@ def check_step(job, i, step, rs, problems):
         sec = step.get("seconds", 30)
         if not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 5 <= sec <= RT950_LISTEN_MAX_S:
             problems.append(f"{what}: seconds 5..{RT950_LISTEN_MAX_S}")
-        if args or step.get("background"):
-            problems.append(f"{what}: takes no args, never in the background")
+        if args:
+            problems.append(f"{what}: takes no args")     # (background is fine: it only reads)
     elif do == "rt950.keys":
         if not USB_IDS_RE.fullmatch(str(step.get("cable", ""))):
             problems.append(f"{what}: cable: the programming cable's USB ids, such as 1a86:7523")
@@ -1298,6 +1299,39 @@ def rt950_listen_step(ctx, step):
     if not bat:
         return 1, "no battery line (is the radio on, in SURF, with an image that reports it?)"
     return 0, None
+
+
+def rt950_listen_bg(ctx, step, env):
+    """rt950.listen in the background: the same read-only listen in a child (bench_runner.py
+    rt950-listen), so a Pluto send can come meanwhile (a known carrier against SURF's levels); the
+    job waits for it at its end, and its bytes go to rt950-serial.txt as in the foreground"""
+    port = rt950_cable(step["cable"])
+    seconds = float(step.get("seconds", 30))
+    out = os.path.join(ctx.rd, "rt950-serial.txt")
+    argv = [py(), os.path.abspath(__file__), "rt950-listen", port, f"{seconds:g}", out]
+    ctx.say(f"$ (background) listening read-only for {seconds:g} s on {port}")
+    return subprocess.Popen(argv, cwd=os.path.dirname(os.path.abspath(__file__)), env=env,
+                            stdin=subprocess.DEVNULL,
+                            stdout=open(os.path.join(ctx.rd, "rt950.listen.out"), "a"),
+                            stderr=subprocess.STDOUT, start_new_session=True)
+
+
+def cmd_rt950_listen(a):
+    """the background rt950.listen's child: read-only, the bytes to a.out; exit 1 with no battery line"""
+    d = listen_ro([a.port], a.seconds).get(a.port, b"")
+    if isinstance(d, Exception):
+        print(f"{a.port}: {d}")
+        return 1
+    text = d.decode("ascii", errors="replace").replace("\r", "")
+    with open(a.out, "w") as f:
+        f.write(text)
+    lines = [x.strip() for x in text.split("\n") if x.strip()]
+    bat = [x for x in lines if x.startswith("bat ")]
+    dg = [x for x in lines if x.startswith("diag ")]
+    print(f"heard {len(d)} bytes, {len(lines)} lines ({len(bat)} bat, {len(dg)} diag)")
+    for x in bat[-1:] + dg[-1:]:
+        print("  " + x)
+    return 0 if bat else 1
 
 
 RT950_WAIT_MIN_S = 60
@@ -2539,6 +2573,14 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = decode_step(ctx, step, env, timeout)
             elif step["do"] == "serial.identify":
                 rc, why = serial_identify_step(ctx, step)
+            elif step["do"] == "rt950.listen" and step.get("background"):
+                proc = rt950_listen_bg(ctx, step, env)
+                BACKGROUND.append(proc)
+                bgs.append((step["do"], proc))
+                mine.append((step["do"], proc))
+                time.sleep(2.0)
+                r = proc.poll()
+                rc, why = (0, None) if r is None else (1, f"the background rt950.listen exited {r}")
             elif step["do"] in ("rt950.listen", "rt950.keys"):
                 rc, why = rt950_listen_step(ctx, step)
             elif step["do"] == "rt950.files":
@@ -3119,6 +3161,7 @@ def sample_jobs(tmp, co, key):
         ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),
         ("RT-950 band steps over the cable while listening", J("ok-rt950keys", {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["kN", "kN", "k1", "kS", "kR"], "gap_s": 6, "seconds": 60}, freq_mhz="bench"), True),
         ("RT-950 cable keys that spell something else", J("bad-rt950keys", {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["PROGRAM"], "seconds": 30}, freq_mhz="bench"), False),
+        ("RT-950 listen in the background while the Pluto's ladder goes out on 440.850", J("ok-rt950ladder", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 150, "background": True}, {"do": "pluto", "args": ["steps", wav, "--gains", "-70,-60,-50,-40"]}, freq_mhz=440.850), True),
         ("RT-950 listen for an hour", J("bad-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 3600}, freq_mhz="bench", minutes=65), False),
         ("RT-950 armed upload: waits for the side-key bootloader", J("ok-rt950arm", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400, "timeout": 2700}, freq_mhz="bench", minutes=50), True),
         ("RT-950 armed upload whose timeout ends inside the wait", J("bad-rt950arm", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400}, freq_mhz="bench", minutes=50), False),
@@ -3281,6 +3324,11 @@ def main(argv=None):
         s.add_argument("onoff", choices=("on", "off"))
         s.set_defaults(fn=cmd_switch)
     sub.add_parser("rollback").set_defaults(fn=cmd_rollback)
+    s = sub.add_parser("rt950-listen", help="(the background rt950.listen's child)")
+    s.add_argument("port")
+    s.add_argument("seconds", type=float)
+    s.add_argument("out")
+    s.set_defaults(fn=cmd_rt950_listen)
     a = ap.parse_args(argv)
     return a.fn(a)
 

@@ -1021,7 +1021,7 @@ def test_rt950_listen_keeps_surfs_lines(work, ports, monkeypatch):
     ok = {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 60}
     assert br.check_job(job("l", ok, freq_mhz="bench")) == []
     for bad in (dict(ok, seconds=2), dict(ok, seconds=900), dict(ok, cable="/dev/ttyUSB1"),
-                dict(ok, args=["--send"]), dict(ok, background=True)):
+                dict(ok, args=["--send"])):
         assert problems(job("l", bad, freq_mhz="bench")), bad
     heard = b"surf2 MAR/WX 162.475 25k\r\nbat 7.4 V\r\ndiag 162.4750 -98 c1 -131 -60 412 loff 3\r\n"
     monkeypatch.setattr(br, "listen_ro", lambda devs, sec: {devs[0]: heard})
@@ -1032,6 +1032,22 @@ def test_rt950_listen_keeps_surfs_lines(work, ports, monkeypatch):
     monkeypatch.setattr(br, "listen_ro", lambda devs, sec: {devs[0]: b""})
     rc, why = br.rt950_listen_step(ctx, ok)
     assert rc == 1 and "no battery line" in why
+
+
+def test_rt950_listen_in_the_background_while_the_pluto_sends(work, ports, monkeypatch):
+    """a known carrier on 440.850 against SURF's levels: the listen only reads, so it may run on
+    while the Pluto's ladder (its own ident) goes out; its child writes rt950-serial.txt"""
+    bg = {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 120, "background": True}
+    ladder = {"do": "pluto", "args": ["steps", "c.wav", "--gains", "-70,-60,-50,-40"]}
+    assert br.check_job(job("lb", bg, ladder, freq_mhz=440.850)) == []
+    assert problems(job("lb", dict(bg, do="rt950.keys", keys=["kN"]), ladder, freq_mhz=440.850))
+    heard = b"bat 8.4 V\r\ndiag 440.0000 -60 chip 1 -121 -58 300\r\n"
+    monkeypatch.setattr(br, "listen_ro", lambda devs, sec: {devs[0]: heard})
+    out = work / "s.txt"
+    assert br.main(["rt950-listen", "/dev/ttyUSB1", "5", str(out)]) == 0
+    assert "chip 1 -121 -58" in out.read_text()
+    monkeypatch.setattr(br, "listen_ro", lambda devs, sec: {devs[0]: b"diag 1\r\n"})
+    assert br.main(["rt950-listen", "/dev/ttyUSB1", "5", str(out)]) == 1     # no battery line
 
 
 def test_rt950_keys_only_surfs_keys(work, ports, monkeypatch):
