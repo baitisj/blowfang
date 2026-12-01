@@ -1655,14 +1655,6 @@ const REARM_SWEEP_STEPS: u8 = 13; // 0, 10, ... 120 ms
 const TICKS_PER_BYTE: usize = 67;
 /// The largest payload (profile XL)
 const MAX_PAYLOAD: usize = 128;
-/// Stream mode: the sync word, found in software at any bit offset, with up to this many
-/// wrong bits (its other bit offsets, next to a 0x55 preamble or random payload, are at least
-/// 5 bits away)
-const STREAM_SYNC: u32 = 0x076B_3E36;
-const STREAM_SYNC_ERRORS: u32 = 2;
-/// Stream mode: re-arm if the FIFO interrupts stop for this long while a signal is on
-/// (the chip may stop after REG_5D's length), 100 us ticks
-const STREAM_STALL_TICKS: u16 = 3000;
 
 /// Volume steps on top of the automatic level, 3 dB apart: -9 .. +12 dB.
 const VOL_Q8: [i32; 8] = [91, 128, 181, 256, 362, 512, 724, 1024];
@@ -1707,37 +1699,6 @@ pub struct PagerState {
     pub ber_n: u16,
     /// packets reported on the serial line, so the PC can spot a lost line
     pub reported: u16,
-    /// stream mode's receiver: the last 32 bits off the air, bits seen since the search
-    /// started, the payload byte being built and its bits, whether a payload is being
-    /// collected (and inverted), bytes collected, and a whole payload waiting
-    st_reg: u32,
-    st_seen: u8,
-    st_cur: u8,
-    st_bits: u8,
-    st_collect: bool,
-    st_inv: bool,
-    st_got: u8,
-    st_ready: bool,
-    st_buf: [u8; MAX_PAYLOAD],
-    /// uptime at the last sign of a signal (a run of preamble, a sync, a good packet), the
-    /// last FIFO interrupt, the last sync, and the last packet's end
-    st_live: u16,
-    st_last_irq: u16,
-    st_t_sync: u16,
-    st_t_end: u16,
-    /// re-arms of the stream (the chip stopped, or an RX-done came) since entering it
-    st_restarts: u16,
-    /// what the chip did since the last arm, for `K6 SRST` (stream mode): uptime at the arm,
-    /// bytes and FIFO interrupts, ms to its first sync interrupt (-1 none), the fewest wrong
-    /// bits against the sync word in any bit position, bit positions that looked like
-    /// preamble, and the first 8 bytes
-    st_t_arm: u16,
-    st_bytes: u16,
-    st_nfull: u16,
-    st_sync_irq_ms: i16,
-    st_min_d: u8,
-    st_pre: u16,
-    st_head: [u8; 8],
     /// old key 8, bring-up: an RX-done before the whole packet came doesn't end it;
     /// keep reading on FIFO interrupts until the length or the timeout
     pub keep_after_done: bool,
@@ -1888,27 +1849,6 @@ impl PagerState {
             ber_sum: 0,
             ber_n: 0,
             reported: 0,
-            st_reg: 0,
-            st_seen: 0,
-            st_cur: 0,
-            st_bits: 0,
-            st_collect: false,
-            st_inv: false,
-            st_got: 0,
-            st_ready: false,
-            st_buf: [0; MAX_PAYLOAD],
-            st_live: 0,
-            st_last_irq: 0,
-            st_t_sync: 0,
-            st_t_end: 0,
-            st_restarts: 0,
-            st_t_arm: 0,
-            st_bytes: 0,
-            st_nfull: 0,
-            st_sync_irq_ms: -1,
-            st_min_d: 32,
-            st_pre: 0,
-            st_head: [0; 8],
             keep_after_done: false,
             idle_keep: true, // on air 2026-11-04 (0438507): first packet 20/20 vs 7/20
             idle_rd: 0,
@@ -1993,12 +1933,9 @@ impl PagerState {
         }
     }
 
-    /// Stream mode (old key 7 settings 2-3) is compiled out: it never received on air (f190a46,
-    /// 0/16), and its flash pays for REG_43 in the control-packet registers. The code stays
-    /// for reference; the compiler drops it.
-    fn stream(&self) -> bool {
-        false
-    }
+    // Stream mode (old key 7 settings 2-3) never received on air (f190a46, 0/16) and was
+    // compiled out; its code and its 165 bytes of RAM0 went on 2026-12-01 (Phase 3 [PGR]).
+    // Git history has it (radios/k6/fw/src/app/pager.rs before that).
 
     fn payload_len(&self) -> usize {
         if self.xl {
@@ -2387,17 +2324,6 @@ fn rearm_rx(app: &mut App, syst: &mut SYST) {
     unsafe { Y_GUARD = (app.pager.irq_words() * app.pager.tpb()) as u16 }; // half of N words
     let p = &mut app.pager;
     p.t_rearm = uptime::now();
-    p.st_last_irq = p.t_rearm;
-    p.st_reg = 0;
-    p.st_seen = 0;
-    p.st_collect = false;
-    p.st_ready = false;
-    p.st_t_arm = p.t_rearm;
-    p.st_bytes = 0;
-    p.st_nfull = 0;
-    p.st_sync_irq_ms = -1;
-    p.st_min_d = 32;
-    p.st_pre = 0;
 }
 
 fn arm(app: &mut App, syst: &mut SYST) {
@@ -2590,188 +2516,6 @@ fn read_words(app: &mut App, syst: &mut SYST, buf: &mut [u8], got: &mut usize, n
     }
 }
 
-// ---- stream mode (the old key 7's third and fourth lengths) ----
-//
-// With REG_5D at 0xFF00 the FD6818 passed everything it demodulated on air (2026-11-04):
-// preamble, sync word and payload, with a FIFO interrupt every 4 words (53 ms at 1200 baud)
-// and no sync or RX-done interrupt; one 64-byte packet came through with no bit errors. So
-// here the chip is armed once and the firmware does the rest: it looks for the sync word in
-// every bit position, takes the next 64 (or 128) bytes, and goes straight back to looking.
-// Packets can then come back to back with only a sync word between them (`modem.k6
-// --stream`), with no preamble and no re-arm between packets. Not yet tried on air: whether
-// the chip keeps streaming past REG_5D's length (an RX-done or a stall here re-arms it and
-// counts `restarts=`), and whether it streams in noise.
-
-/// One byte off the air (first on air first, after the FIFO byte swap), a bit at a time:
-/// through the sync search, or into the payload after a sync. A whole payload sets st_ready,
-/// and the search starts again with the next bit.
-fn stream_byte(p: &mut PagerState, byte: u8, len: usize, now: u16) {
-    for i in (0..8).rev() {
-        let bit = (byte >> i) & 1;
-        if p.st_collect {
-            p.st_cur = (p.st_cur << 1) | (bit ^ p.st_inv as u8);
-            p.st_bits += 1;
-            if p.st_bits == 8 {
-                p.st_buf[p.st_got as usize] = p.st_cur;
-                p.st_got += 1;
-                p.st_bits = 0;
-                if p.st_got as usize >= len {
-                    p.st_collect = false;
-                    p.st_ready = true;
-                    p.st_reg = 0;
-                    p.st_seen = 0;
-                }
-            }
-            continue;
-        }
-        p.st_reg = (p.st_reg << 1) | bit as u32;
-        if p.st_seen < 32 {
-            p.st_seen += 1;
-            if p.st_seen < 32 {
-                continue;
-            }
-        }
-        // wrong bits against the sync; 32 - d against the inverted sync
-        let d = (p.st_reg ^ STREAM_SYNC).count_ones();
-        p.st_min_d = p.st_min_d.min(d.min(32 - d) as u8);
-        if d <= STREAM_SYNC_ERRORS || 32 - d <= STREAM_SYNC_ERRORS {
-            p.st_collect = true;
-            p.st_inv = d > STREAM_SYNC_ERRORS;
-            p.st_got = 0;
-            p.st_bits = 0;
-            p.st_t_sync = now;
-            p.st_live = now;
-            p.ev_n = 0;
-        } else if p.st_reg == 0x5555_5555 || p.st_reg == 0xAAAA_AAAA {
-            p.st_live = now; // preamble: a packet is coming
-            p.st_pre = p.st_pre.saturating_add(1);
-        }
-    }
-}
-
-/// A stream-mode interrupt: 4 FIFO words through the bit search, any payload they finish
-/// to the pager. An RX-done means the chip stopped (REG_5D's length): listen again.
-#[inline(never)] // its locals only while it runs, not in main's frame for good
-fn stream_irq(app: &mut App, syst: &mut SYST, flags: u16) {
-    let now = uptime::now();
-    app.pager.st_last_irq = now;
-    if flags & IRQ_RX_SYNC != 0 && app.pager.st_sync_irq_ms < 0 {
-        app.pager.st_sync_irq_ms = (now.wrapping_sub(app.pager.st_t_arm) / 10) as i16;
-    }
-    if flags & IRQ_RX_FULL != 0 {
-        let len = app.pager.payload_len();
-        let p = &mut app.pager;
-        p.st_nfull = p.st_nfull.saturating_add(1);
-        let k = p.ev_n as usize;
-        if p.st_collect && k < p.ev.len() {
-            p.ev[k] = (flags, now.wrapping_sub(p.st_t_sync), 4);
-            p.ev_n += 1;
-        }
-        for _ in 0..4 {
-            let w = app.radio.fd6818.reg_read(syst, REG_FIFO);
-            let w = if app.pager.swap { w.swap_bytes() } else { w };
-            for byte in [(w >> 8) as u8, w as u8] {
-                let p = &mut app.pager;
-                if (p.st_bytes as usize) < p.st_head.len() {
-                    p.st_head[p.st_bytes as usize] = byte;
-                }
-                p.st_bytes = p.st_bytes.saturating_add(1);
-                stream_byte(&mut app.pager, byte, len, now);
-                if app.pager.st_ready {
-                    app.pager.st_ready = false;
-                    stream_packet(app, len);
-                }
-            }
-        }
-    }
-    if flags & IRQ_RX_DONE != 0 {
-        app.pager.st_restarts = app.pager.st_restarts.saturating_add(1);
-        report_srst(app, 'D');
-        rearm_rx(app, syst);
-    }
-}
-
-/// Stream mode, at each re-arm: what the chip gave since the last one (why: D = its RX-done,
-/// S = a stall with a signal on, I = a stall while idle).
-#[inline(never)] // its locals only while it runs, not in main's frame for good
-fn report_srst(app: &App, why: char) {
-    let p = &app.pager;
-    let h = &p.st_head;
-    rl!(
-        "K6 SRST why={} ms={} bytes={} full={} syncirq={} mind={} pre={} collect={} head={:02x}{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}{:02x} n={}",
-        why,
-        uptime::now().wrapping_sub(p.st_t_arm) / 10,
-        p.st_bytes,
-        p.st_nfull,
-        p.st_sync_irq_ms,
-        p.st_min_d,
-        p.st_pre,
-        if p.st_collect { p.st_got as i16 } else { -1 },
-        h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7],
-        p.st_restarts
-    );
-}
-
-/// A whole payload from the stream.
-#[inline(never)] // its locals only while it runs, not in main's frame for good
-fn stream_packet(app: &mut App, len: usize) {
-    let mut buf = [0u8; MAX_PAYLOAD];
-    buf[..len].copy_from_slice(&app.pager.st_buf[..len]);
-    let p = &mut app.pager;
-    p.last_sync = if p.st_inv { b'w' } else { b'W' };
-    let now = uptime::now();
-    // ms from the last packet's end to this one's sync, as the interrupts saw them
-    p.gap_ms = p.st_t_sync.wrapping_sub(p.st_t_end) / 10;
-    p.st_t_end = now;
-    p.stray_ms = -1;
-    p.rearm_before = -1;
-    let swap = p.swap;
-    take_payload(app, None, &mut buf, len, len, swap, true);
-    if app.pager.last_ok {
-        app.pager.st_live = now;
-    }
-}
-
-/// poll for stream mode. While a signal is on (a preamble, a sync or a good packet within the
-/// last 1.5 packets, or a payload half in), it stays here and checks the chip every 0.5 ms:
-/// the main loop's screen redraw (41 ms) would let the 8-word FIFO overflow at 2400 baud. In
-/// noise it goes back after one look, so keys and the power switch keep working.
-#[inline(never)] // its locals only while it runs, not in main's frame for good
-fn poll_stream(app: &mut App, syst: &mut SYST) {
-    let len = app.pager.payload_len();
-    let live = ((len + 8) * app.pager.tpb() * 3 / 2) as u16;
-    let t_in = uptime::now();
-    let good_in = app.pager.status.good_packets;
-    let mut n: u32 = 0;
-    loop {
-        let flags = take_irq(app, syst);
-        if flags != 0 {
-            stream_irq(app, syst, flags);
-        }
-        let now = uptime::now();
-        let p = &app.pager;
-        let on = p.st_collect || now.wrapping_sub(p.st_live) < live;
-        // no FIFO interrupt for a while: the chip may have stopped streaming
-        let stall = if on { STREAM_STALL_TICKS } else { TICKS_PER_S as u16 };
-        if now.wrapping_sub(p.st_last_irq) > stall {
-            if on {
-                app.pager.st_restarts = app.pager.st_restarts.saturating_add(1);
-            }
-            report_srst(app, if on { 'S' } else { 'I' });
-            rearm_rx(app, syst);
-        }
-        n += 1;
-        // Only good packets keep it here for long: preamble-like bits or false syncs in noise
-        // held it for good on e2411fe (keys dead while idle). Without a good packet it goes
-        // back to the main loop after 1.5 packets' time, and comes back on the next pass.
-        let no_good = app.pager.status.good_packets == good_in;
-        if !on || (no_good && now.wrapping_sub(t_in) > live) || n > 200_000 {
-            break;
-        }
-        delay::us(syst, 500);
-    }
-}
-
 /// Called from the main loop in pager mode: picks up packets, and starts the
 /// playback 3 s after the last packet of an incomplete message.
 #[inline(never)] // its locals only while it runs, not in main's frame for good
@@ -2796,12 +2540,7 @@ pub(super) fn poll(app: &mut App, syst: &mut SYST) {
         report_cfg(app, "tick");
     }
 
-    let mut flags = if app.pager.stream() {
-        poll_stream(app, syst);
-        0
-    } else {
-        take_irq(app, syst)
-    };
+    let mut flags = take_irq(app, syst);
     let mut packets = 0u16;
     let mut fails = 0u8;
     while flags & (IRQ_RX_SYNC | IRQ_RX_FULL | IRQ_RX_DONE) != 0 {
@@ -5203,7 +4942,7 @@ fn report_cfg(app: &mut App, why: &str) {
         if p.d2400 { 'D' } else { 'F' },
         if p.xl { "XL" } else { "L" },
         baud,
-        p.stream() as u8,
+        0, // stream mode, gone (2026-12-01); the field stays for the PC tools
         p.fsk_cfg().0, // REG_58 as written (a 58 write in force overrides it)
         p.reg2b_base.unwrap_or(0) | p.af_bits(),
         p.invert as u8,
@@ -5259,9 +4998,6 @@ fn report_packet(app: &mut App, read: &[u8], swap: bool, res: Option<i32>) {
         out!(s, "{}{:x}:{}:{}", if i > 0 { "," } else { "" }, f, t / 10, n);
     }
     out!(s, " gap={} stray={} rearm={}", p.gap_ms, p.stray_ms, p.rearm_before);
-    if p.stream() {
-        out!(s, " restarts={}", p.st_restarts);
-    }
     out!(s, " good={} bad={} to={} spur={}", st.good_packets, st.bad_packets, p.timeouts, unsafe { Y_SPUR });
     // the bytes only for a packet that failed (about 130 characters, 11 ms at 115200): this line
     // goes out between back-to-back packets, and at 2400 baud that quiet stretch is ~45 ms. At
