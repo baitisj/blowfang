@@ -112,6 +112,14 @@ def test_remote_rules():
         assert "runner sets it" in " ".join(bi.remote_rules(dict(ok, **{k: v}), "a"))
     assert "only for the module steps" in " ".join(bi.remote_rules(dict(ok, sources_commit="abcdef1"), "a"))
     assert "7-40" in " ".join(bi.remote_rules(dict(ok, tools_commit="main"), "a"))
+    dec = J("a", {"do": "decode", "args": ["watermark", "run:tap.wav", "job:layout.json", "run:wm.json"]})
+    assert "needs it" in " ".join(bi.remote_rules(dec, "a"))
+    assert bi.remote_rules(dict(dec, sotto_commit="abcdef1"), "a") == []
+    assert "only for a decode" in " ".join(bi.remote_rules(dict(ok, sotto_commit="abcdef1"), "a"))
+    assert "7-40" in " ".join(bi.remote_rules(dict(dec, sotto_commit="main"), "a"))
+    assert "runner sets it" in " ".join(bi.remote_rules(dict(dec, sotto="/x", sotto_commit="abcdef1"), "a"))
+    tap = J("a", {"do": "decode", "args": ["uv380.tap", "run:uv380.log", "run:tap.wav"]})
+    assert bi.remote_rules(tap, "a") == []
 
 
 def test_scan_sources(tmp_path):
@@ -311,6 +319,28 @@ def test_sources_commit_must_be_pushed_and_clean(env, monkeypatch):
     assert result(env, "m2")["status"] == "queued", result(env, "m2")
     q = br.waiting()[0]
     assert os.path.basename(q["sources"]) == f"src-{main[:12]}" and br.job_sources(q) == os.path.realpath(q["sources"])
+
+
+def test_sotto_commit_must_be_on_sottos_main(env, monkeypatch):
+    s = env["tmp"] / "sotto-src"
+    git("init", "-q", "-b", "main", str(s))
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "s", cwd=str(s))
+    on_main = git("rev-parse", "HEAD", cwd=str(s))
+    git("checkout", "-q", "-b", "side", cwd=str(s))
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x", cwd=str(s))
+    side = git("rev-parse", "HEAD", cwd=str(s))
+    so = str(env["tmp"] / "sotto.git")
+    git("clone", "-q", "--bare", "--mirror", str(s), so)
+    monkeypatch.setenv("BENCH_SOTTO_URL", so)
+    dec = {"do": "decode", "args": ["watermark", "run:tap.wav", "job:layout.json", "run:wm.json"]}
+    assert submit(env, monkeypatch, J("w1", dec, sotto_commit=side[:12]), [("layout.json", b"{}")]) == 0
+    assert submit(env, monkeypatch, J("w2", dec, sotto_commit=on_main[:12]), [("layout.json", b"{}")]) == 0
+    bi.Inbox().tick(idle=False)
+    assert "not a commit on sotto's main" in result(env, "w1")["reason"]
+    assert result(env, "w2")["status"] == "queued", result(env, "w2")
+    q = br.waiting()[0]
+    assert os.path.basename(q["sotto"]) == f"sotto-{on_main[:12]}" and "sotto_commit" not in q
+    assert q["steps"][0]["args"][2] == os.path.join(br.work(), "runs", "inbox", "w2", "layout.json")
 
 
 # ---- self-update ----

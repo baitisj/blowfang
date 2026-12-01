@@ -33,6 +33,8 @@ the repository can queue it:
   - the tools run from main: "tools_commit" may pin a commit on main (default: main's tip). The
     UV-380 module steps may build the checkout's module sources from any pushed commit
     ("sources_commit"), once the module's #include files are checked to stay inside that tree
+  - a decode step whose decoder runs from sotto (bench_runner.DECODERS) takes sotto at
+    "sotto_commit", a commit on sotto's main (a worktree beside the others)
   - no flashes (k6.install, k6.flash, k6.update, uv380.flash, pluto.flash, kdh.flash) and no .c K6
     modules: those stay a local submit on hamlet. A K6 module comes built (.bin), and the runner signs it
   - every other check is the runner's own, unchanged (bench_runner.check_job)
@@ -55,6 +57,7 @@ import time
 
 BRANCH = "claude/bench-jobs"
 DEFAULT_URL = "https://github.com/baitisj/blowfang"
+SOTTO_URL = "https://github.com/baitisj/sotto"     # BENCH_SOTTO_URL overrides (decoders from sotto)
 POLL_S = 60                        # the inbox fetch, idle
 POLL_MAX_S = 900                   # backoff after network errors
 CANCEL_POLL_S = 60                 # a running inbox job: look for jobs/ID/cancel this often
@@ -166,10 +169,10 @@ def remote_rules(job, jid=None):
         return ["the job is not a JSON object"]
     if jid is not None and job.get("id") != jid:
         p.append(f"id {job.get('id')!r} must be the folder's name ({jid})")
-    for k in ("checkout", "sources", "inbox", "take_serial"):
+    for k in ("checkout", "sources", "sotto", "inbox", "take_serial"):
         if k in job:
-            p.append(f"{k}: the runner sets it for an inbox job (use tools_commit / sources_commit)")
-    for k in ("tools_commit", "sources_commit"):
+            p.append(f"{k}: the runner sets it for an inbox job (use tools_commit / sources_commit / sotto_commit)")
+    for k in ("tools_commit", "sources_commit", "sotto_commit"):
         if k in job and not (isinstance(job[k], str) and HEX_RE.match(job[k])):
             p.append(f"{k}: a commit, 7-40 lower-case hex")
     steps = job.get("steps")
@@ -178,6 +181,12 @@ def remote_rules(job, jid=None):
     dos = [s.get("do") for s in steps if isinstance(s, dict)]
     if "sources_commit" in job and not any(d in SOURCES_STEPS for d in dos):
         p.append(f"sources_commit: only for the module steps ({', '.join(SOURCES_STEPS)})")
+    sotto_decodes = [s for s in steps if isinstance(s, dict) and s.get("do") == "decode" and s.get("args")
+                     and (br.DECODERS.get(s["args"][0]) or {}).get("repo") == "sotto"]
+    if sotto_decodes and "sotto_commit" not in job:
+        p.append("sotto_commit: a decode from sotto needs it (a commit on sotto's main)")
+    if "sotto_commit" in job and not sotto_decodes:
+        p.append("sotto_commit: only for a decode step whose decoder runs from sotto")
     for i, s in enumerate(steps):
         if not isinstance(s, dict):
             continue
@@ -372,19 +381,34 @@ class Inbox:
         return rev("refs/heads/" + ref, gd=self.gd())
 
     # worktrees
-    def worktree(self, commit, kind):
+    def worktree(self, commit, kind, gd=None):
         """a clean detached worktree of commit under worktrees/, made once and reused"""
+        gd = gd or self.gd()
         p = os.path.join(_br().work(), "worktrees", f"{kind}-{commit[:12]}")
         if os.path.isdir(p) and rev("HEAD", cwd=p) == commit:
             ok, _ = _br().checkout_clean(p)
             if ok:
                 return p
             raise InboxError(f"{p} has changed files (someone worked in it); remove it and retry")
-        git("worktree", "prune", gd=self.gd(), check=False)
+        git("worktree", "prune", gd=gd, check=False)
         if os.path.exists(p):
             raise InboxError(f"{p} exists and isn't at {commit[:12]}")
-        git("worktree", "add", "--detach", "--force", p, commit, gd=self.gd(), timeout=300)
+        git("worktree", "add", "--detach", "--force", p, commit, gd=gd, timeout=300)
         return p
+
+    def sotto_gd(self):
+        return os.path.join(self.root(), "sotto.git")
+
+    def sotto_worktree(self, commit):
+        """sotto at commit, which must be on sotto's main (a decoder runs its code on hamlet)"""
+        gd = self.sotto_gd()
+        if not os.path.isdir(gd):
+            git("clone", "--bare", "--quiet", os.environ.get("BENCH_SOTTO_URL") or SOTTO_URL, gd, timeout=600)
+        git("fetch", "--quiet", "origin", "+refs/heads/main:refs/heads/main", gd=gd, timeout=180)
+        full = rev(commit, gd=gd)
+        if not full or git("merge-base", "--is-ancestor", full, "refs/heads/main", gd=gd, check=False).returncode:
+            raise InboxError(f"sotto_commit {commit}: not a commit on sotto's main")
+        return self.worktree(full, "sotto", gd=gd)
 
     def prune_worktrees(self):
         """drop old inbox-* / src-* worktrees no queued or running job uses (the newest kept)"""
@@ -392,17 +416,18 @@ class Inbox:
         base = os.path.realpath(os.path.join(br.work(), "worktrees"))
         used = set()
         for j in br.waiting() + [((br.get_json(br.qdir("running.json")) or {}).get("job") or {})]:
-            for k in ("checkout", "sources"):
+            for k in ("checkout", "sources", "sotto"):
                 if j.get(k):
                     used.add(os.path.realpath(j[k]))
-        mine = []
-        for n in os.listdir(base) if os.path.isdir(base) else []:
-            if re.match(r"^(inbox|src)-[0-9a-f]{12}$", n):
-                p = os.path.join(base, n)
-                mine.append((os.path.getmtime(p), p))
-        for _, p in sorted(mine)[:-KEEP_WORKTREES]:
-            if os.path.realpath(p) not in used:
-                git("worktree", "remove", "--force", p, gd=self.gd(), check=False)
+        for kinds, gd in (("inbox|src", self.gd()), ("sotto", self.sotto_gd())):
+            mine = []
+            for n in os.listdir(base) if os.path.isdir(base) else []:
+                if re.match(rf"^({kinds})-[0-9a-f]{{12}}$", n):
+                    p = os.path.join(base, n)
+                    mine.append((os.path.getmtime(p), p))
+            for _, p in sorted(mine)[:-KEEP_WORKTREES]:
+                if os.path.realpath(p) not in used:
+                    git("worktree", "remove", "--force", p, gd=gd, check=False)
 
     # picking jobs up
     def poll(self):
@@ -508,9 +533,10 @@ class Inbox:
                             probs.append(f"sources_commit has no {'/'.join(mod)}")
                 if probs:
                     return self.refuse(base, probs)
+            sotto = self.sotto_worktree(job["sotto_commit"]) if job.get("sotto_commit") else None
             rd = br.run_dir(jid)
             os.makedirs(rd, exist_ok=True)
-            j = materialize(job, stage, rd, co, src, meta)
+            j = materialize(job, stage, rd, co, src, meta, sotto)
             probs = br.submit(j)
             if probs:
                 return self.refuse(base, probs)
@@ -873,9 +899,9 @@ def module_rel(br, step):
     return None
 
 
-def materialize(job, stage, rd, co, src, meta):
+def materialize(job, stage, rd, co, src, meta, sotto=None):
     """the job as the runner runs it: job:NAME -> the staged file, run:NAME -> the run folder,
-    the checkout and sources worktrees, and where it came from"""
+    the checkout, sources and sotto worktrees, and where it came from"""
     j = copy.deepcopy(job)
 
     def fix(v):
@@ -898,9 +924,12 @@ def materialize(job, stage, rd, co, src, meta):
             s["args"] = [fix(a) for a in s["args"]]
     j.pop("tools_commit", None)
     j.pop("sources_commit", None)
+    j.pop("sotto_commit", None)
     j["checkout"] = co
     if src:
         j["sources"] = src
+    if sotto:
+        j["sotto"] = sotto
     j["inbox"] = meta
     return j
 

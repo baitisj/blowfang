@@ -28,7 +28,7 @@ steps. Every step is one of a fixed set (k6.install, k6.flash, k6.update, k6.upl
 ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, uv380.flash, uv380.cmd,
 uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash,
 kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, serial.list, serial.identify, rt950.info,
-rt950.read, rt950.compare, rt950.files, rt950.flash), turned into one
+rt950.read, rt950.compare, rt950.files, rt950.flash, decode), turned into one
 command of the bench's own tools. There is no step that runs a script: a script could do anything,
 and the point is that the runner checks everything before it keys. The checks, in code:
 
@@ -145,7 +145,7 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "ic7100.af": 30, "ic7100.tot": 30,
                 "logger": 30, "logger.stop": 60, "wait": WAIT_MAX_S + 30, "uv380.flash": 300,
                 "uv380.cmd": 60, "uv380.send": 120, "uv380.m17": 120, "uv380.ysf": 120,
-                "uv380.voice": 120, "uv380.sotto": 120, "uv380.air": 120, "uv380.rx": 240,
+                "uv380.voice": 120, "uv380.sotto": 120, "uv380.air": 120, "uv380.rx": 240, "decode": 1200,
                 "pluto.fw": 900, "pluto.flash": 900, "kplug.read": 180,
                 "kdh.probe": 240, "kdh.dump": 3600, "kdh.flash": 300, "kdh.console": 300,
                 "uv21.mod": 300, "uv21.sotto": 720, "mod.run": 300,
@@ -303,6 +303,24 @@ def mod_run_bg(step):
 # comes (as uv380.rx does): the job waits for them before it ends, and they hold the UV-21's cable.
 # sottorx arms the RF chip's FSK receiver and counts the K6 pager's sotto packets
 UV21_RX_BG = ("sottorx",)
+
+# decode (2026-12-01): a named decoder run on hamlet over the job's files and its run folder, so a
+# capture (audio, IQ, a tap log) is reduced to text on hamlet and never has to leave it (the inbox
+# sends back small text files only). name -> where it runs ("blowfang": the job's checkout;
+# "sotto": the job's sotto worktree, which an inbox job pins with sotto_commit, a commit on sotto's
+# main), what it builds there first, and its argv after the runner's Python. Each arg is a file:
+# "in" one it reads (the job's folder or the run folder: job:NAME, run:NAME), "out" one it writes
+# (a plain name in the run folder: run:NAME); {0}, {1}, ... in argv are those args in order.
+DECODERS = {
+    # the UV-380 FM tap's log (uv380.rx tap / tap1c) -> an 8 kHz WAV, and its report in the log
+    "uv380.tap": {"repo": "blowfang", "args": ("in", "out"), "build": (),
+                  "argv": ("-m", "modem.m17rx", "tap", "{0}", "--wav", "{1}")},
+    # the voice watermark (sotto watermark/ota.py read): an 8 kHz discriminator WAV and the
+    # layout.json beside the sent WAVs -> raw bit errors and time to the ID per clip, as JSON
+    "watermark": {"repo": "sotto", "args": ("in", "in", "out"),
+                  "build": (("make", "lib"), ("make", "-C", "watermark/c", "full")),
+                  "argv": ("watermark/ota.py", "read", "{0}", "{1}", "--tracker", "c", "--json", "{2}")},
+}
 
 UV380_READBACK = {"power": "pwr", "zero": "zero", "trim": "trim", "gain": "gain", "emph": "emph",
                   "freq": "freq"}
@@ -781,6 +799,8 @@ def check_step(job, i, step, rs, problems):
         s = step.get("seconds", 0)
         if not isinstance(s, (int, float)) or not 0 <= s <= WAIT_MAX_S:
             problems.append(f"{what}: seconds 0..{WAIT_MAX_S}")
+    elif do == "decode":
+        check_decode(job, step, what, problems)
     elif do == "uv380.cmd":
         if not args:
             problems.append(f"{what}: args: the commands, such as [\"listen 0\", \"power 0\", \"zero 2\"]")
@@ -1570,6 +1590,47 @@ def check_kdh_args(do, args, what, problems):
             problems.append(f"{what}: --listen-after-s {v}: 0..{KDH_AFTER_MAX_S}")
         elif k in ("--boot-baud", "--baud") and v not in KDH_BAUDS:
             problems.append(f"{what}: {k} {v}: {' or '.join(KDH_BAUDS)}")
+
+
+def job_sotto(job):
+    return os.path.realpath(os.path.expanduser(job["sotto"])) if job.get("sotto") else None
+
+
+def check_decode(job, step, what, problems):
+    """a known decoder, its files in the job's folder or run folder, sotto when it needs it"""
+    args = step.get("args") or []
+    d = DECODERS.get(args[0]) if args else None
+    if d is None:
+        problems.append(f"{what}: args[0] must be a decoder: {', '.join(DECODERS)}")
+        return
+    if len(args) - 1 != len(d["args"]):
+        problems.append(f"{what}: {args[0]} takes {len(d['args'])} files ({', '.join(d['args'])})")
+        return
+    rd = os.path.realpath(run_dir(job["id"]))
+    for kind, a in zip(d["args"], args[1:]):
+        p = os.path.realpath(os.path.expanduser(a))
+        if kind == "out" and os.path.dirname(p) != rd:
+            problems.append(f"{what}: '{a}': an output is a plain name in the job's run folder (run:NAME)")
+        elif kind == "in" and not (a.startswith(("/", "~")) and under(p, [os.path.realpath(work())])):
+            problems.append(f"{what}: '{a}': an input is a file in the job's folder or run folder (job:NAME, run:NAME)")
+    if step.get("background"):
+        problems.append(f"{what}: a decode runs in the foreground")
+    if d["repo"] == "sotto" and not (job_sotto(job) and os.path.isdir(job_sotto(job))):
+        problems.append(f"{what}: {args[0]} runs from sotto: the job needs sotto_commit (inbox) or sotto"
+                        " (a worktree, local)")
+
+
+def decode_step(ctx, step, env, timeout):
+    """build what the decoder needs, then run it (DECODERS); both inside the step's timeout"""
+    d = DECODERS[step["args"][0]]
+    cwd = job_checkout(ctx.job) if d["repo"] == "blowfang" else job_sotto(ctx.job)
+    end = time.monotonic() + timeout
+    for b in d["build"]:
+        rc, why = run_proc(ctx, list(b), cwd, max(1.0, end - time.monotonic()), env)
+        if rc or why:
+            return rc or 1, why or f"'{' '.join(b)}' exited {rc}"
+    argv = [py()] + [a.format(*step["args"][1:]) for a in d["argv"]]
+    return run_proc(ctx, argv, cwd, max(1.0, end - time.monotonic()), env)
 
 
 def check_uv380_cmd(job, c, what, problems):
@@ -2377,6 +2438,13 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
             res.update(status="refused", reason=f"sources not clean: {shead}")
             ctx.say(res["reason"])
             return res
+    if job.get("sotto"):
+        ok, thead = checkout_clean(job_sotto(job))
+        res["sotto"], res["sotto_head"] = job_sotto(job), thead
+        if not ok:
+            res.update(status="refused", reason=f"sotto not clean: {thead}")
+            ctx.say(res["reason"])
+            return res
     ctx.say(f"job {job['id']} by {job['who']}, checkout {res['checkout']} at {head}"
             + (f", module sources {res['sources']} at {res['sources_head']}" if job.get("sources") else ""))
     env = step_env(job)
@@ -2430,6 +2498,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = ic7100_tot(ctx, step["minutes"])
             elif step["do"] == "serial.list":
                 rc, why = serial_list_step(ctx)
+            elif step["do"] == "decode":
+                rc, why = decode_step(ctx, step, env, timeout)
             elif step["do"] == "serial.identify":
                 rc, why = serial_identify_step(ctx, step)
             elif step["do"] in ("rt950.listen", "rt950.keys"):
@@ -2998,6 +3068,10 @@ def sample_jobs(tmp, co, key):
         ("SoapyFang on a radio it has no board for", J("bad-soapyradio", {"do": "sim.soapyfang", "args": ["--radio", "k6", "--minutes", "30", "--image", img_plain, "--syms", wav]}, freq_mhz="bench", minutes=35), False),
         ("SoapyFang from another source", J("bad-soapysrc", {"do": "sim.soapyfang", "args": ["--minutes", "30", "--image", img_plain, "--syms", wav, "--source", "soapy:driver=plutosdr"]}, freq_mhz="bench", minutes=35), False),
         ("list the serial ports", J("ok-ports", {"do": "serial.list"}, freq_mhz="bench"), True),
+        ("UV-380 tap log decoded on hamlet", J("ok-dec", {"do": "decode", "args": [
+            "uv380.tap", os.path.join(run_dir("ok-dec"), "uv380.log"), os.path.join(run_dir("ok-dec"), "tap.wav")]},
+            freq_mhz="bench"), True),
+        ("decode with a script", J("bad-dec", {"do": "decode", "args": ["sh", "x"]}, freq_mhz="bench"), False),
         ("tell the K-plug cables apart and save the map", J("ok-ident", {"do": "serial.identify", "args": ["--save"]}, freq_mhz="bench"), True),
         ("a logger on the UV-21's cable", J("ok-uv21log", {"do": "logger", "seconds": 60, "radio": "uv21"}), True),
         ("a UV-21 step sent to the K6's cable", J("bad-radio", {"do": "kdh.probe", "radio": "k6"}, freq_mhz="bench"), False),
