@@ -65,6 +65,25 @@ uint32_t sp_cb_table_bytes(void);
 unsigned sp_cb_table(uint32_t off, uint8_t *out, unsigned n);    /* n, or 0 without the table */
 uint32_t sp_cb_crc32(uint32_t crc, const uint8_t *p, unsigned n);  /* start with 0 */
 
+/* The check and install that sp_cb and sp_vlr share (one copy, in sp_cb.c). An image is a
+   32-byte header, 4 bytes of magic then the caller's fields to byte 23, the body's CRC-32 at 24
+   and the header's (bytes 0 .. 27) at 28, then len bytes of body. sp_asset_put16/32 write
+   little-endian; sp_asset_seal writes the two CRCs. sp_asset_check gives SP_CB_OK or why not
+   (want: the header this build expects). sp_asset_install erases and writes header and body,
+   never across a 256-byte page, taking the body from read (only in the install builds). */
+static inline void sp_asset_put16(uint8_t *p, unsigned v) { p[0] = (uint8_t)v, p[1] = (uint8_t)(v >> 8); }
+static inline void sp_asset_put32(uint8_t *p, uint32_t v) {
+  sp_asset_put16(p, v & 0xFFFF), sp_asset_put16(p + 2, v >> 16);
+}
+#if !defined(FX_CB_SPI) || defined(SP_VLR)   /* else sp_cb.c keeps these static (see there) */
+void sp_asset_seal(uint8_t h[SP_CB_HDR], uint32_t crc);
+#endif
+#ifdef VLR_CB_SPI
+int sp_asset_check(uint32_t addr, const uint8_t want[SP_CB_HDR], uint32_t len);
+void sp_asset_install(uint32_t addr, const uint8_t hdr[SP_CB_HDR], uint32_t len,
+                      void (*read)(uint32_t off, uint8_t *out, unsigned n));
+#endif
+
 /* provided by the firmware (and by c/k6/flash_host.c on this machine) */
 void sp_flash_read(uint32_t addr, void *buf, unsigned n);
 void sp_flash_erase4k(uint32_t addr);                     /* the 4 KB sector at addr */

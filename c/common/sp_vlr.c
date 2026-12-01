@@ -16,14 +16,6 @@
 static int ready = -1;
 static uint32_t reads;
 
-static void put16(uint8_t *p, unsigned v) { p[0] = (uint8_t)v, p[1] = (uint8_t)(v >> 8); }
-static void put32(uint8_t *p, uint32_t v) { put16(p, v & 0xFFFF), put16(p + 2, v >> 16); }
-#ifdef VLR_CB_SPI
-static uint32_t get32(const uint8_t *p) {
-  return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
-}
-#endif
-
 #ifdef HAVE_TABLE
 /* Worked out on every call (about 30 ms on the K6; only the install image and the host tools
    have the table), not kept in a static: aura-pager-vlri's boot (Aura's main and place_app,
@@ -43,13 +35,12 @@ uint32_t sp_vlr_expected(void) {
 static void make_header(uint8_t h[SP_VLR_HDR], uint32_t crc) {
   memset(h, 0, SP_VLR_HDR);
   h[0] = 'K', h[1] = '6', h[2] = 'V', h[3] = 'L';
-  put16(h + 4, SP_VLR_VERSION);
-  put16(h + 6, VEC);
-  put32(h + 8, vlr_cb_bytes);
-  put16(h + 12, (unsigned)vlr_mode600.rate);
-  put16(h + 14, (unsigned)vlr_mode400.rate);
-  put32(h + 24, crc);
-  put32(h + 28, sp_cb_crc32(0, h, 28));
+  sp_asset_put16(h + 4, SP_VLR_VERSION);
+  sp_asset_put16(h + 6, VEC);
+  sp_asset_put32(h + 8, vlr_cb_bytes);
+  sp_asset_put16(h + 12, (unsigned)vlr_mode600.rate);
+  sp_asset_put16(h + 14, (unsigned)vlr_mode400.rate);
+  sp_asset_seal(h, crc);
 }
 
 int sp_vlr_header(uint8_t hdr[SP_VLR_HDR]) {
@@ -81,39 +72,24 @@ uint32_t sp_vlr_reads(void) { return reads; }
 
 int sp_vlr_check(void) {
 #ifdef VLR_CB_SPI
-  uint8_t h[SP_VLR_HDR], want[SP_VLR_HDR], b[64];
-  uint32_t off, len = vlr_cb_bytes, crc = 0;
-  sp_flash_read(SP_VLR_ADDR, h, SP_VLR_HDR);
+  uint8_t want[SP_VLR_HDR];
   make_header(want, sp_vlr_expected());
-  if (memcmp(h, "K6VL", 4)) return ready = SP_CB_NONE;
-  if (get32(h + 28) != sp_cb_crc32(0, h, 28) || memcmp(h, want, 24)) return ready = SP_CB_BAD_HDR;
-  if (get32(h + 24) != get32(want + 24)) return ready = SP_CB_WRONG;
-  for (off = 0; off < len; off += sizeof b) {
-    unsigned n = len - off < sizeof b ? (unsigned)(len - off) : (unsigned)sizeof b;
-    sp_flash_read(SP_VLR_ADDR + SP_VLR_HDR + off, b, n);
-    crc = sp_cb_crc32(crc, b, n);
-  }
-  return ready = crc == get32(want + 24) ? SP_CB_OK : SP_CB_BAD_CRC;
+  return ready = sp_asset_check(SP_VLR_ADDR, want, vlr_cb_bytes);
 #else
   return ready = SP_CB_OK;
 #endif
 }
 
 #if defined(VLR_CB_SPI) && defined(SP_VLR_INSTALL)
-/* the header and the table, in pieces that never cross a 256-byte page */
+static void table_read(uint32_t off, uint8_t *out, unsigned n) {
+  memcpy(out, (const uint8_t *)vlr_cb_all + off, n);
+}
+
+/* the header and the tables */
 static void install(void) {
-  uint8_t b[SP_VLR_HDR];
-  uint32_t len = vlr_cb_bytes, end = SP_VLR_ADDR + SP_VLR_HDR + len, a, off;
-  for (a = SP_VLR_ADDR; a < end; a += 4096) sp_flash_erase4k(a);
-  make_header(b, table_crc());
-  sp_flash_write(SP_VLR_ADDR, b, SP_VLR_HDR);
-  for (off = 0; off < len;) {
-    uint32_t at = SP_VLR_ADDR + SP_VLR_HDR + off;
-    unsigned n = 256 - (unsigned)(at & 255);
-    if (n > len - off) n = (unsigned)(len - off);
-    sp_flash_write(at, (const uint8_t *)vlr_cb_all + off, n);
-    off += n;
-  }
+  uint8_t h[SP_VLR_HDR];
+  make_header(h, table_crc());
+  sp_asset_install(SP_VLR_ADDR, h, vlr_cb_bytes, table_read);
 }
 #endif
 
