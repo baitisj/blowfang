@@ -372,7 +372,8 @@ write to ttyUSB2, the CW ID keeper runs, and one thread is on the bench at a tim
 
 ## FT8 sweep: receive only, from the Pluto (2026-11-30)
 
-How far down the K6 decodes FT8 through GP0, in dBm. No earlier run had an absolute level: the
+How far down the K6 decodes FT8 through GP0, in dBm. **Result (run ft8s3): about -111 dBm for
+USB FT8, -103 dBm for FM FT8.** No earlier run had an absolute level: the
 IC-7100 sent strong signals, and the `s=` figure had a ceiling (above). Jeff asked for it after
 the chirp modem study (docs/k6-chirp.md), whose FM path reached about -103 dBm on the K6's meter.
 
@@ -412,7 +413,52 @@ scratch) and needed 2,316 B; the module block's stack has been about 2.2 KB sinc
 images. The ring now lives in the scratch (12,600 B there): 1,292 B of stack in the emulator, and
 -8 when the scratch can't hold the ring. The check now stops the run when the K6 sends no rows
 during the tones, so frames no longer go out to a silent K6. dmrdet.c and iflive.c keep rings on
-the stack too; check their stack against the 2.2 KB before running them. tests/test_k6_ft8sweep.py runs the whole step
+the stack too; check their stack against the 2.2 KB before running them.
+
+**Run ft8s3 (2026-12-01 00:31-00:52Z, after a power cycle): the edge is about -111 dBm for USB
+FT8 and -103 dBm for FM FT8.** 14,998 rows (1,200 s), none lost, 36 decodes, no false ones.
+The meter tracked the Pluto 1 dB per dB from -63 to -91 dBm (K6 dBm = Pluto gain - 15 on the day,
+not the -18.7 of the plan: the coupling moves when the radio is handled), so the levels below are
+the meter's, carried down by the Pluto's steps under its -95 dBm floor.
+
+| Pluto dB | K6 dBm | usb | usb `s=` | fm | fm `s=` |
+| --- | --- | --- | --- | --- | --- |
+| -48 | -63 | 2/2 | -8, -1 | 1/2 | -1 |
+| -56 | -71 | 2/2 | -5, -1 | 2/2 | -6, -3 |
+| -68 | -83 | 2/2 | -4, -3 | 2/2 | -7, -7 |
+| -80 | -95 | 1/2 | -8 | 1/2 | -14 |
+| -88 | -103 | 2/2 | -14, -14 | 2/2 | -18, -21 |
+| -92 | -107 | 2/2 | -18, -20 | 0/2 | |
+| -96 | -111 | 2/2 | -21, -22 | 0/2 | |
+| -100 | -115 | 0/2 | | 0/2 | |
+| -104 | -119 | 0/2 | | 0/2 | |
+
+(Every other step is in `ft8s3.json`; the 1/2 rows and the misses at strong levels are the drift
+below, not the level.)
+
+- **USB: all frames to -111 dBm, none at -115.** The last decodes read `s=` -21 and -22, FT8's
+  own threshold: the decoder does what it does on audio, and the K6's limit is the IF tap's
+  noise. -21 dB in 2500 Hz at -111 dBm puts that noise at about -124 dBm/Hz, some 45 dB over a
+  5 dB noise figure: the GP0 tap's known deafness (docs/k6-characteristics.md), now measured
+  with a signal that integrates past it.
+- **FM: all frames to -103 dBm, none at -107**, 8 dB short of USB: the first sideband is 4.7 dB
+  under the carrier, and the carrier takes its share of the 1-bit tap.
+- **Against the chirp modem** (docs/k6-chirp.md, edge about -103 dBm through the FM receiver):
+  FT8 sent as FM, the way a K6 sends it, reaches about the same level; FT8 from an SSB
+  transmitter reaches about 8 dB further. Gemini's estimate of 25-28 dB past the chirp was wrong;
+  the -100 to -107 dBm estimate from the tap's noise was close.
+- **The `s=` fix works:** the readings run from -1 dB on the strongest frames to -22 at the edge,
+  where run 5's could not pass -12.
+- **The Pluto drifted out of the window.** The check found the Pluto 153.5 Hz low and the frames
+  moved up by that; the first frame decoded 13 Hz low of the plan, then the signal walked down
+  about 60 Hz in the first 3 minutes (0.14 ppm: the Pluto's crystal warming as it transmits),
+  sat on and past the window's low edge (a tone under 1,400 Hz wraps to the top bins), and came
+  back to 1,412 Hz by the last round. Every miss at a level that decoded elsewhere falls where
+  the signal was at or past the edge (block 1 round 2 lost all of steps 6-9). The edges above
+  come from block 2, where both rounds agree. The check tones also showed a second, weaker line
+  (the 1500 Hz tone read at 1564 Hz with contrast 7.6 against 8.7 for the true one), so a
+  single strongest-tone pick is fragile. Next time: the check before every block, and a longer
+  carrier ahead of the first one to warm the Pluto. tests/test_k6_ft8sweep.py runs the whole step
 against a modelled K6 (the Pluto's track into the K6's own waterfall code).
 
 ## The DMA rate moves with the CPU loop (for when FT8 resumes)
