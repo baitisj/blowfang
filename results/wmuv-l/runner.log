@@ -1,0 +1,56 @@
+2026-12-01T02:41:57Z job wmuv-l by watermark, checkout /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716 at a601a11d7716d6b5c590e9b7d464526be922c9b1
+2026-12-01T02:41:57Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/tools/uv380_i2sprobe.py cmd /dev/ttyACM1 listen 0 power 0 freq 441850 tune listen --timeout 2 --log /home/baitisj/blowfang-work/runs/queue/wmuv-l/uv380.log
+listen on=0 running=0 fail=0 pk=0 msgs=0 last=0 pv=0/0
+timeout: listen 0
+tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+timeout: power 0
+tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+timeout: freq 441850
+tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+timeout: tune
+listen on=0 running=0 fail=0 pk=0 msgs=0 last=0 pv=0/0
+timeout: listen
+2026-12-01T02:42:08Z UV-380 listen=0 lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+2026-12-01T02:42:08Z step 1 (uv380.cmd) rc=0
+2026-12-01T02:42:08Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/tools/uv380_i2sprobe.py mod /dev/ttyACM1 /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/firmware/uv380-openrtx/mod/c6fmtap_1c.c --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/wmuv-l/uv380.log --run-timeout 200
+2026-12-01T02:42:10Z step 2 (uv380.rx) rc=0
+2026-12-01T02:42:22Z step 3 (wait) rc=0
+2026-12-01T02:42:22Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/tools/pluto_bench.py --as watermark steps /home/baitisj/blowfang-work/runs/inbox/wmuv-l/marked.wav --hz 441850000 --gains -66,-70 --dev 2500 --pause 2 --out /home/baitisj/blowfang-work/runs/queue/wmuv-l/steps.json
+/home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/tools/pluto_bench.py:716: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+steps: 2 sends of marked.wav (27.0 s), peak deviation 2500 Hz before pre-emphasis, 2500 Hz sent, gains -66,-70 dB
+steps gain -66: 34.4 s on 441850000 Hz (LO 441850000.0), gain -66.0 dB, rate 2400000, RF on
+start 02:42:23Z
+end 02:42:57Z: 34.4 s of signal in 34.3 s (kept up)
+steps gain -70: 34.4 s on 441850000 Hz (LO 441850000.0), gain -70.0 dB, rate 2400000, RF on
+start 02:42:59Z
+end 02:43:33Z: 34.4 s of signal in 34.3 s (kept up)
+2026-12-01T02:43:36Z step 4 (pluto) rc=0
+2026-12-01T02:43:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/tools/pluto_bench.py --as watermark send /home/baitisj/blowfang-work/runs/inbox/wmuv-l/clean.wav --hz 441850000 --gain -50 --dev 2500
+/home/baitisj/blowfang-work/worktrees/inbox-a601a11d7716/tools/pluto_bench.py:434: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 1.000 of full scale -> 2500 Hz before pre-emphasis
+send clean.wav: 34.4 s on 441850000 Hz (LO 441850000.0), gain -50.0 dB, rate 2400000, RF on
+start 02:43:37Z
+end 02:44:11Z: 34.4 s of signal in 34.3 s (kept up)
+2026-12-01T02:44:11Z step 5 (pluto) rc=0
+2026-12-01T02:44:38Z seen /ok mod run ret=/ in /home/baitisj/blowfang-work/runs/queue/wmuv-l/uv380.rx.out
+2026-12-01T02:44:38Z step 6 (wait) rc=0
+2026-12-01T02:44:38Z $ /usr/bin/python3 tools/bench_decode.py uv380tap /home/baitisj/blowfang-work/runs/queue/wmuv-l/uv380.log /home/baitisj/blowfang-work/runs/queue/wmuv-l/tap.wav
+tap: 1199872 samples (150.0 s at 8 kHz), 0 lines lost, rms 4285, peak 25594; /home/baitisj/blowfang-work/runs/queue/wmuv-l/tap.wav
+2026-12-01T02:44:39Z step 7 (decode) rc=0
+2026-12-01T02:44:39Z $ make lib
+make -C c
+make[1]: Entering directory '/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/c'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory '/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/c'
+2026-12-01T02:44:39Z $ make -C watermark/c full
+make: Entering directory '/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/watermark/c'
+make: Nothing to be done for 'full'.
+make: Leaving directory '/home/baitisj/blowfang-work/worktrees/sotto-d339b0745cef/watermark/c'
+2026-12-01T02:44:40Z $ /usr/bin/python3 watermark/ota.py read /home/baitisj/blowfang-work/runs/queue/wmuv-l/tap.wav /home/baitisj/blowfang-work/runs/inbox/wmuv-l/layout.json --tracker c --json /home/baitisj/blowfang-work/runs/queue/wmuv-l/wm-read.json
+{"kind": "clean", "at_s": 92.58, "corr_marked": 0.8172, "corr_clean": 0.9834, "residual_db": -14.8, "clips": [{"clip": "librispeech_251_m.flac", "raw_ber": 0.4947916666666667, "raw_bps": 48.0, "first_decode": null}, {"clip": "librispeech_3536_f.flac", "raw_ber": 0.478, "raw_bps": 41.666666666666664, "first_decode": null}]}
+{"kind": "marked", "at_s": 18.51, "corr_marked": 0.867, "corr_clean": 0.7204, "residual_db": -6.0, "clips": [{"clip": "librispeech_251_m.flac", "raw_ber": 0.19166666666666668, "raw_bps": 40.0, "first_decode": {"s": 5.12, "call": "AG7EW", "code": 90}}, {"clip": "librispeech_3536_f.flac", "raw_ber": 0.1712962962962963, "raw_bps": 36.096256684491976, "first_decode": {"s": 4.86, "call": "AG7EW", "code": 90}}]}
+{"kind": "marked", "at_s": 55.0, "corr_marked": 0.7771, "corr_clean": 0.6364, "residual_db": -4.0, "clips": [{"clip": "librispeech_251_m.flac", "raw_ber": 0.19419642857142858, "raw_bps": 37.4331550802139, "first_decode": {"s": 6.14, "call": "AG7EW", "code": 90}}, {"clip": "librispeech_3536_f.flac", "raw_ber": 0.19696969696969696, "raw_bps": 33.0, "first_decode": {"s": 8.19, "call": "AG7EW", "code": 90}}]}
+2026-12-01T02:45:09Z step 8 (decode) rc=0
+2026-12-01T02:45:09Z job wmuv-l done

@@ -1,0 +1,81 @@
+[
+ {
+  "kind": "marked",
+  "at_s": 18.51,
+  "corr_marked": 0.867,
+  "corr_clean": 0.7204,
+  "residual_db": -6.0,
+  "clips": [
+   {
+    "clip": "librispeech_251_m.flac",
+    "raw_ber": 0.19166666666666668,
+    "raw_bps": 40.0,
+    "first_decode": {
+     "s": 5.12,
+     "call": "AG7EW",
+     "code": 90
+    }
+   },
+   {
+    "clip": "librispeech_3536_f.flac",
+    "raw_ber": 0.1712962962962963,
+    "raw_bps": 36.096256684491976,
+    "first_decode": {
+     "s": 4.86,
+     "call": "AG7EW",
+     "code": 90
+    }
+   }
+  ]
+ },
+ {
+  "kind": "marked",
+  "at_s": 55.0,
+  "corr_marked": 0.7771,
+  "corr_clean": 0.6364,
+  "residual_db": -4.0,
+  "clips": [
+   {
+    "clip": "librispeech_251_m.flac",
+    "raw_ber": 0.19419642857142858,
+    "raw_bps": 37.4331550802139,
+    "first_decode": {
+     "s": 6.14,
+     "call": "AG7EW",
+     "code": 90
+    }
+   },
+   {
+    "clip": "librispeech_3536_f.flac",
+    "raw_ber": 0.19696969696969696,
+    "raw_bps": 33.0,
+    "first_decode": {
+     "s": 8.19,
+     "call": "AG7EW",
+     "code": 90
+    }
+   }
+  ]
+ },
+ {
+  "kind": "clean",
+  "at_s": 92.58,
+  "corr_marked": 0.8172,
+  "corr_clean": 0.9834,
+  "residual_db": -14.8,
+  "clips": [
+   {
+    "clip": "librispeech_251_m.flac",
+    "raw_ber": 0.4947916666666667,
+    "raw_bps": 48.0,
+    "first_decode": null
+   },
+   {
+    "clip": "librispeech_3536_f.flac",
+    "raw_ber": 0.478,
+    "raw_bps": 41.666666666666664,
+    "first_decode": null
+   }
+  ]
+ }
+]
