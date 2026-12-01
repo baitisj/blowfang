@@ -1377,3 +1377,51 @@ def test_the_uv380_battery_port_is_its_usb_serial(monkeypatch):
         raise br.Refused("no UV-380")
     monkeypatch.setattr(br, "uv380_port", gone)
     assert br.battery_port("uv380") is None
+
+
+# ---- decode: a named decoder over the run's files, on hamlet ----
+
+def test_decode_checked(work, tmp_path):
+    rd = br.run_dir("d")
+    sotto = tmp_path / "sotto"
+    sotto.mkdir()
+    tap = {"do": "decode", "args": ["uv380.tap", os.path.join(rd, "uv380.log"), os.path.join(rd, "tap.wav")]}
+    wm = {"do": "decode", "args": ["watermark", os.path.join(rd, "tap.wav"),
+                                   os.path.join(br.work(), "runs", "inbox", "d", "layout.json"),
+                                   os.path.join(rd, "wm.json")]}
+    assert br.check_job(job("d", tap)) == []
+    assert br.check_job(job("d", tap, wm, sotto=str(sotto))) == []
+    assert "needs sotto_commit" in problems(job("d", wm))
+    for args, why in ((["script"], "must be a decoder"),
+                      (["uv380.tap", os.path.join(rd, "uv380.log")], "takes 2 files"),
+                      (["uv380.tap", os.path.join(rd, "uv380.log"), os.path.join(br.work(), "tap.wav")],
+                       "plain name in the job's run folder"),
+                      (["uv380.tap", "uv380.log", os.path.join(rd, "tap.wav")], "job's folder or run folder"),
+                      (["uv380.tap", os.path.join(REPO, "README.md"), os.path.join(rd, "tap.wav")],
+                       "job's folder or run folder")):
+        assert why in problems(job("d", {"do": "decode", "args": args})), args
+    assert "foreground" in problems(job("d", dict(tap, background=True)))
+
+
+def test_decode_builds_then_runs(work, tmp_path, monkeypatch):
+    sotto = tmp_path / "sotto"
+    sotto.mkdir()
+    subprocess.run(["git", "init", "-q", str(sotto)], check=True)
+    subprocess.run(["git", "-C", str(sotto), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+                    "--allow-empty", "-m", "s"], check=True)
+    rd = br.run_dir("d")
+    ran = []
+    monkeypatch.setattr(br, "run_proc", lambda ctx, argv, cwd, timeout, env: ran.append((argv, cwd)) or (0, None))
+    wm = {"do": "decode", "args": ["watermark", os.path.join(rd, "tap.wav"), os.path.join(rd, "layout.json"),
+                                   os.path.join(rd, "wm.json")]}
+    res = br.run_job(job("d", wm, sotto=str(sotto)), rd, Rig())
+    assert res["status"] == "done", res
+    assert [a for a, _ in ran[:2]] == [["make", "lib"], ["make", "-C", "watermark/c", "full"]]
+    argv, cwd = ran[2]
+    assert cwd == os.path.realpath(str(sotto)) and argv[1:] == [
+        "watermark/ota.py", "read", os.path.join(rd, "tap.wav"), os.path.join(rd, "layout.json"),
+        "--tracker", "c", "--json", os.path.join(rd, "wm.json")]
+    ran.clear()
+    monkeypatch.setattr(br, "run_proc", lambda ctx, argv, cwd, timeout, env: ran.append(argv) or (2, None))
+    res = br.run_job(job("d", wm, sotto=str(sotto)), rd, Rig())
+    assert res["status"] == "failed" and "'make lib' exited 2" in res["reason"] and len(ran) == 1
