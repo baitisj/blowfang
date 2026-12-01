@@ -84,6 +84,11 @@ mod page {
     const FNS: [u32; 5] = [0, 12, 14, 8, 7];
     const KM_HDR: usize = 16;
     const ID_BYTES: usize = 8;
+    /// the pool's bytes a page may take: the station editor's state sits above them, under
+    /// the module telemetry at the arena's top (super::ed)
+    pub const ROOM: usize =
+        (arena::DEC_BYTES - arena::TLM_BYTES - core::mem::size_of::<super::Sted>()) & !3;
+    const _: () = assert!(ROOM >= 8192); // the biggest page (listen) is about 6.4 KB
     /// the page in the pool now (0: none, or the pool was lent out)
     static mut NOW: u8 = 0;
     extern "C" {
@@ -119,7 +124,7 @@ mod page {
         }
         let n = i.code_len as usize;
         let packed = i.packed as usize;
-        if i.flags & 2 == 0 || KM_HDR + n + 8 > arena::DEC_BYTES || n < 8 + 4 * FNS[p as usize] as usize + ID_BYTES
+        if i.flags & 2 == 0 || KM_HDR + n + 8 > ROOM || n < 8 + 4 * FNS[p as usize] as usize + ID_BYTES
             || (packed != 0 && packed < 2 + 16)
         {
             return -11;
@@ -156,7 +161,7 @@ mod page {
     pub fn load(p: u8) -> i32 {
         forget();
         let dst = arena::dec();
-        let r = unsafe { super::pffi::kl_page(SLOT[p as usize], &super::super::LIB_FL, dst, arena::DEC_BYTES as u32) };
+        let r = unsafe { super::pffi::kl_page(SLOT[p as usize], &super::super::LIB_FL, dst, ROOM as u32) };
         if r < 0 {
             return r;
         }
@@ -637,7 +642,9 @@ struct State {
     xd: *mut u8,
     cps8: u32,
     dmr_now: bool,
-    /// the station editor's state (sted_t), while View::Edit
+    /// the station editor's state (sted_t), while View::Edit. In the 8 kHz voice + EXPLORE image
+    /// it sits at the decoder pool's top instead (ed()), off RAM0
+    #[cfg(not(feature = "voice-explore"))]
     ed: Sted,
     /// STATIONS: the station shown (its place among the live entries), and the editor opened
     /// from there (its EXIT goes back to STATIONS)
@@ -704,6 +711,7 @@ const S0: State = State {
     xd: null_mut(),
     cps8: 0,
     dmr_now: false,
+    #[cfg(not(feature = "voice-explore"))]
     ed: Sted {
         r: RT_REC0,
         was: RT_REC0,
@@ -742,6 +750,19 @@ fn rssi_dbm(app: &mut App, syst: &mut SYST) -> i16 {
 
 fn st() -> &'static mut State {
     unsafe { (*addr_of_mut!(S)).assume_init_mut() }
+}
+
+/// The station editor's state. The 8 kHz voice + EXPLORE image keeps it at the decoder pool's
+/// top, under the module telemetry, while EXPLORE has the pool: the code pages load from the
+/// pool's start and stop short of it (page::ROOM), and sted_open sets every byte before the
+/// editor shows, so nothing else needs it in RAM0 (Phase 3 [PGR], 220 B)
+#[cfg(feature = "voice-explore")]
+fn ed() -> &'static mut Sted {
+    unsafe { &mut *(arena::dec().add(page::ROOM) as *mut Sted) }
+}
+#[cfg(not(feature = "voice-explore"))]
+fn ed() -> &'static mut Sted {
+    &mut st().ed
 }
 
 pub fn on() -> bool {
@@ -1303,7 +1324,7 @@ fn edit_start(app: &mut App, syst: &mut SYST) {
         r.id = 0;
     }
     pause_sweep(app, syst);
-    unsafe { ffi::sted_open(&mut t.ed, &r) };
+    unsafe { ffi::sted_open(ed(), &r) };
     rl!("K6 EX edit {} id={}", r.rx_hz, r.id);
     t.view = View::Edit;
 }
@@ -1328,7 +1349,7 @@ fn edit_key(app: &mut App, syst: &mut SYST, key: KeyId) {
         _ => return,
     };
     let t = st();
-    match unsafe { ffi::sted_key(&mut t.ed, k as i32, now_ms()) } {
+    match unsafe { ffi::sted_key(ed(), k as i32, now_ms()) } {
         STED_SAVE => edit_save(app, syst),
         STED_EXIT | STED_MENU => {
             rl!("K6 EX edit end");
@@ -1400,7 +1421,7 @@ fn stations_key(app: &mut App, syst: &mut SYST, key: KeyId) {
                 return;
             }
             let r = if key == KeyId::Digit8 { t.ask } else { RT_REC0 };
-            unsafe { ffi::sted_open(&mut t.ed, &r) };
+            unsafe { ffi::sted_open(ed(), &r) };
             t.st_from = true;
             t.view = View::Edit;
         }
@@ -1430,9 +1451,10 @@ fn stations_key(app: &mut App, syst: &mut SYST, key: KeyId) {
 /// for the next key), the list's known mark moved with a new frequency
 fn edit_save(app: &mut App, syst: &mut SYST) {
     let t = st();
-    unsafe { ffi::sted_commit(&mut t.ed) };
-    let mut r = t.ed.r;
-    let was_hz = t.ed.was.rx_hz;
+    let e = ed();
+    unsafe { ffi::sted_commit(e) };
+    let mut r = e.r;
+    let was_hz = e.was.rx_hz;
     ctx_on(app, syst);
     let slot = unsafe { ffi::rt_put(&mut t.rt, &mut r) };
     ctx_off();
@@ -1443,7 +1465,7 @@ fn edit_save(app: &mut App, syst: &mut SYST) {
             unsafe { ffi::ex_unknow(&mut t.ex, was_hz) };
         }
         unsafe { ffi::ex_know(&mut t.ex, r.rx_hz) };
-        unsafe { ffi::sted_saved(&mut t.ed, &r) };
+        unsafe { ffi::sted_saved(ed(), &r) };
         out!(b, "SAVED #{}", r.id);
     } else {
         out!(b, "SAVE FAILED {}", slot);
@@ -2502,7 +2524,7 @@ where
         View::Edit => {
             // Jeff's layout D (2026-11-14): the title in the 5x7, six fields in the 4x6 7 pixel
             // rows apart (the selected one inverted), the keys in the 4x6 at the foot
-            let e = &t.ed;
+            let e = &*ed();
             if !msg {
                 out!(b, "EDIT ");
                 if e.r.rx_hz != 0 {
