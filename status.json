@@ -9,8 +9,19 @@
   "who": "rt950",
   "since": "2026-12-01T02:21:16Z"
  },
- "waiting": [],
- "last_poll": "2026-12-01T02:23:16Z",
+ "waiting": [
+  {
+   "id": "wmuv-i",
+   "who": "watermark",
+   "not_before": null
+  },
+  {
+   "id": "wmuv-j",
+   "who": "watermark",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-01T02:25:19Z",
  "error": null,
  "update": null,
  "battery": {
@@ -37,5 +48,5 @@
    "why": "no batt= on its tune line: an image from before 2026-11-30"
   }
  },
- "updated": "2026-12-01T02:23:16Z"
+ "updated": "2026-12-01T02:25:20Z"
 }
