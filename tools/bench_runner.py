@@ -312,9 +312,11 @@ UV21_RX_BG = ("sottorx",)
 # "in" one it reads (the job's folder or the run folder: job:NAME, run:NAME), "out" one it writes
 # (a plain name in the run folder: run:NAME); {0}, {1}, ... in argv are those args in order.
 DECODERS = {
-    # the UV-380 FM tap's log (uv380.rx tap / tap1c) -> an 8 kHz WAV, and its report in the log
+    # the UV-380 FM tap's log (uv380.rx tap / tap1c) -> an 8 kHz WAV (OUT ending .wav), its length,
+    # lines lost and level in the log (tools/bench_decode.py). Not modem.m17rx tap: its BERT search
+    # over minutes of speech outlasted the job (wmuv-g, 12-01)
     "uv380.tap": {"repo": "blowfang", "args": ("in", "out"), "build": (),
-                  "argv": ("-m", "modem.m17rx", "tap", "{0}", "--wav", "{1}")},
+                  "argv": ("tools/bench_decode.py", "uv380tap", "{0}", "{1}")},
     # the voice watermark (sotto watermark/ota.py read): an 8 kHz discriminator WAV and the
     # layout.json beside the sent WAVs -> raw bit errors and time to the ID per clip, as JSON
     "watermark": {"repo": "sotto", "args": ("in", "in", "out"),

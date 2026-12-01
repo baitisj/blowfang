@@ -1425,3 +1425,21 @@ def test_decode_builds_then_runs(work, tmp_path, monkeypatch):
     monkeypatch.setattr(br, "run_proc", lambda ctx, argv, cwd, timeout, env: ran.append(argv) or (2, None))
     res = br.run_job(job("d", wm, sotto=str(sotto)), rd, Rig())
     assert res["status"] == "failed" and "'make lib' exited 2" in res["reason"] and len(ran) == 1
+
+
+def test_uv380_tap_decoder_writes_a_wav(tmp_path):
+    """the uv380.tap decoder: bench_decode.py uv380tap LOG OUT.wav (seq gaps filled with silence)"""
+    import wave
+    log = tmp_path / "uv380.log"
+    log.write_text("mod say tap start\n" + "a 0 " + " ".join(["0010", "fff0"] * 32) + "\n"
+                   + "a 2 " + " ".join(["7fff"] * 64) + "\nok mod run ret=0\n")
+    out = tmp_path / "tap.wav"
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "bench_decode.py"), "uv380tap", str(log), str(out)],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "192 samples" in r.stdout and "1 lines lost" in r.stdout, r.stdout + r.stderr
+    with wave.open(str(out)) as w:
+        assert (w.getframerate(), w.getnchannels(), w.getsampwidth(), w.getnframes()) == (8000, 1, 2, 192)
+        b = w.readframes(192)
+    v = [int.from_bytes(b[i:i + 2], "little", signed=True) for i in range(0, len(b), 2)]
+    assert v[:2] == [16, -16] and v[64:128] == [0] * 64 and v[128] == 32767
+    assert br.DECODERS["uv380.tap"]["argv"][:2] == ("tools/bench_decode.py", "uv380tap")
