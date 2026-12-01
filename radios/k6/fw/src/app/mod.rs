@@ -1619,10 +1619,21 @@ impl App {
     pub fn handle_pager_ptt(&mut self, syst: &mut SYST) {
         pager::handle_ptt(self, syst);
     }
-    /// The cable session (cps::run_cable_session) starts: no module transfer partway
+    /// The cable session (cps::run_cable_session) starts: EXPLORE closed, no module transfer
+    /// partway
     #[cfg(feature = "spilib")]
-    pub fn cable_begin(&mut self) {
-        pager::cable_begin();
+    pub fn cable_begin(&mut self, syst: &mut SYST) {
+        pager::cable_begin(self, syst);
+    }
+    /// The cable session's run frame: the last image checked, is armed, and wants no ARQ report
+    #[cfg(feature = "spilib")]
+    pub fn cable_can_run(&self) -> bool {
+        pager::cable_can_run()
+    }
+    /// After the cable session's run frame: the module it armed runs, in the arena
+    #[cfg(feature = "spilib")]
+    pub fn cable_run(&mut self, syst: &mut SYST) {
+        pager::cable_run(self, syst);
     }
     /// The cable session: one module chunk (a whitened L packet) into the loader; (km_packet's
     /// result, chunks held, chunks expected, the install's result or 0)

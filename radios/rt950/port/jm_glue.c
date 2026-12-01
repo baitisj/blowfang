@@ -7,9 +7,8 @@
 
    What it relies on from that firmware, all verified there on hardware unless marked:
    - bk4829_write_reg / bk4829_read_reg: the bit-banged bus on PE10 / PE11 with chip selects PE8
-     (chip 0) and PE15 (chip 1). Each call is one 24-bit frame; this file wraps every call in
-     an interrupt-off section so nothing else on the bus (the firmware's own tasks don't run
-     while SURF loops, but its timer interrupts do) can split a frame.
+     (chip 0) and PE15 (chip 1). Each call is one 24-bit frame, run with interrupts on as the
+     firmware runs it (no interrupt handler touches the bus; see rf_read).
    - bk4829_set_frequency: REG_38 / REG_39 in 10 Hz units, REG_30 0x0200, ~52 us, REG_30 0xBFF1.
    - The receive paths, which this file sets itself (rx_select), not the firmware's rx_path.c:
      each chip owns its bands with its own path select, chip 0 (PE8) VHF 64-300 MHz on PB0, chip 1
@@ -18,7 +17,12 @@
      firmware's rx_path.c names them otherwise and turns PE12 on for VHF and PE13 for UHF, so a
      chip 1 tuned to the airband read a flat -144 dBm on the radio (2026-11-30). A tune turns its
      chip's path on, rf_off turns it off; PE13 (HF) and every transmit select stay off, and the
-     relay is left alone.
+     relay is left alone. The transmit selects PE7 (U3T, UHF), PB1 (V3T, VHF) and PE14 (the
+     transmit switch) are driven low once at the first tune, as stock's relay switch has them
+     in receive: the firmware's main.c drives PE7 high at boot, calling it "RX/speaker mode",
+     which its own rung 5 notes found kills reception (LOW fixed it, as its audio.c has it);
+     the radio's pin dump showed PE7 high under SURF while chip 0's settled level sat at
+     -71..-79 dBm on every VHF band (2026-11-30).
    - REG_67: RSSI in the low 9 bits. The firmware measured its floor at 76-82 and a strong
      signal at 196-226 (src/app/rxgate.c); as BK4819 family dBm that is reg / 2 - RT_RSSI_OFS
      with the offset still to calibrate against the IC-7100 (README, "What needs the radio").
@@ -93,19 +97,13 @@ static void delay_us(uint32_t us) {
   }
 }
 
-static uint16_t rf_read(int chip, int reg) {
-  uint16_t v;
-  __disable_irq();
-  v = bk4829_read_reg((uint8_t)chip, (uint8_t)reg);
-  __enable_irq();
-  return v;
-}
+/* the bus with interrupts on, as the firmware runs it everywhere: no interrupt handler touches
+   it, and with them off a tune (four writes and the PLL wait, ~0.3 ms) outlasted a byte at
+   115200 (87 us), so UART4 overran and dropped bytes of the bench's cable keys: about 4 of 10
+   "kN" lines were lost on the radio (2026-11-30) */
+static uint16_t rf_read(int chip, int reg) { return bk4829_read_reg((uint8_t)chip, (uint8_t)reg); }
 
-static void rf_write(int chip, int reg, uint16_t v) {
-  __disable_irq();
-  bk4829_write_reg((uint8_t)chip, (uint8_t)reg, v);
-  __enable_irq();
-}
+static void rf_write(int chip, int reg, uint16_t v) { bk4829_write_reg((uint8_t)chip, (uint8_t)reg, v); }
 
 /* a chip's receive path select (see the top): PB0 chip 0's, PE12 chip 1's; push-pull outputs,
    since a pin still in its reset state (an input) only gets a weak pull-up from a set */
@@ -116,6 +114,12 @@ static void rx_select(int chip, int on) {
     gpio_config_pin(GPIOE, GPIO_PIN_12, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
     gpio_config_pin(GPIOE, GPIO_PIN_13, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
     gpio_clear_pin(GPIOE, GPIO_PIN_13);   /* (HF: not SURF's) */
+    gpio_config_pin(GPIOE, GPIO_PIN_7, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+    gpio_config_pin(GPIOB, GPIO_PIN_1, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+    gpio_config_pin(GPIOE, GPIO_PIN_14, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+    gpio_clear_pin(GPIOE, GPIO_PIN_7);    /* (the transmit selects: all low in receive) */
+    gpio_clear_pin(GPIOB, GPIO_PIN_1);
+    gpio_clear_pin(GPIOE, GPIO_PIN_14);
     up = 1;
   }
   if (chip) {
@@ -128,10 +132,8 @@ static void rx_select(int chip, int on) {
 }
 
 static void rf_tune(int chip, uint32_t hz) {
-  __disable_irq();
   bk4829_set_frequency((uint8_t)chip, hz);
   rx_select(chip, 1);
-  __enable_irq();
 }
 
 static int rf_dbm(int chip) { return (int)((rf_read(chip, 0x67) & 0x1FFu) >> 1) - RT_RSSI_OFS; }

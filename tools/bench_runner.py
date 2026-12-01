@@ -148,7 +148,7 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "uv380.voice": 120, "uv380.sotto": 120, "uv380.air": 120, "uv380.rx": 240, "decode": 1200,
                 "pluto.fw": 900, "pluto.flash": 900, "kplug.read": 180,
                 "kdh.probe": 240, "kdh.dump": 3600, "kdh.flash": 300, "kdh.console": 300,
-                "uv21.mod": 300, "uv21.sotto": 720,
+                "uv21.mod": 300, "uv21.sotto": 720, "mod.run": 300,
                 "sim.soapyfang": 3600,
                 "serial.list": 30, "serial.identify": 90, "rt950.info": 60, "rt950.read": 1800, "rt950.compare": 60,
                 "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60,
@@ -266,6 +266,37 @@ UV21_MOD_RUN_S = 180               # modem.uv21mod --run-timeout: inside the ste
 
 def uv21_module(name):
     return ("radios", "uv21", "mod", name + ".c")
+
+
+# mod.run (Jeff 11-30: "parity with all our radio targets"): one step that runs a RAM module on any
+# radio over its own cable, the same way: {"do": "mod.run", "radio": R, "args": [NAME, NAME=number...]}
+# with NAME the module's source in that radio's module folder (the job's sources or checkout) and up
+# to UV21_MOD_DEFINES -D settings where the radio's build takes them. "seconds": how long the tool
+# waits for the module's return line (its say lines meanwhile go to the run folder's log).
+#   k6     tools/k6_install.py run: the image's cable session (protocol 2, images from 2026-11-30)
+#          takes the signed chunks, checks them as over the air and runs the module in the arena;
+#          the core's transmit gate (70 cm, its own CW ID) holds for it as for k6.upload
+#   uv21   modem.uv21mod run over the K-plug cable (as uv21.mod)
+#   uv380  tools/uv380_i2sprobe.py mod over OpenRTX's USB serial, signed; only the modules that
+#          never key (MOD_RUN_UV380: the uv380.rx plans' and bootinfo), since the UV-380's own
+#          transmit steps carry its power checks
+#   rt950  refused: its image has no module loader yet
+MOD_RUN_DIRS = {"k6": ("c", "k6", "mod"), "uv21": ("radios", "uv21", "mod"),
+                "uv380": ("firmware", "uv380-openrtx", "mod")}
+MOD_RUN_RADIOS = ("k6", "uv21", "uv380", "rt950")
+MOD_RUN_DEFINES = ("k6", "uv21")             # whose module builds take -D settings
+MOD_RUN_S = {"k6": 180, "uv21": UV21_MOD_RUN_S, "uv380": UV380_RX_RUN_S}
+MOD_RUN_UV380 = tuple(sorted(set(UV380_RX_PLANS.values()) | {"bootinfo.c"}))
+
+
+def mod_run_module(step):
+    return MOD_RUN_DIRS[step["radio"]] + (step["args"][0] + ".c",)
+
+
+def mod_run_bg(step):
+    """may this mod.run go on in the background while later steps run (a Pluto send to it)?"""
+    r, name = step.get("radio"), (step.get("args") or [""])[0]
+    return r in ("k6", "uv380") or (r == "uv21" and name in UV21_RX_BG)
 
 
 # [S12] the UV-21 modules that only listen, and so may run in the background while a Pluto send
@@ -747,7 +778,7 @@ def check_step(job, i, step, rs, problems):
         if isinstance(m, bool) or m not in IC7100_TOT_MINUTES:
             problems.append(f"{what}: minutes one of {', '.join(map(str, IC7100_TOT_MINUTES))} (0 = off), "
                             "or \"read\"")
-    if "radio" in step and (do not in CABLE_PICK or step["radio"] not in CABLE_ENV):
+    if "radio" in step and do != "mod.run" and (do not in CABLE_PICK or step["radio"] not in CABLE_ENV):
         problems.append(f"{what}: radio (k6 or uv21) only on {' and '.join(CABLE_PICK)}")
     if do == "logger":
         s = step.get("seconds")
@@ -829,6 +860,34 @@ def check_step(job, i, step, rs, problems):
         if step.get("background") and args[:1] != [] and args[0] not in UV21_RX_BG:
             problems.append(f"{what}: only a receive-only module ({', '.join(UV21_RX_BG)}) may run in"
                             " the background")
+    elif do == "mod.run":
+        r = step.get("radio")
+        if r not in MOD_RUN_RADIOS:
+            problems.append(f"{what}: radio must be one of {', '.join(MOD_RUN_RADIOS)}")
+        elif r not in MOD_RUN_DIRS:
+            problems.append(f"{what}: the {r} image has no RAM module loader yet")
+        elif not (args and all(isinstance(a, str) for a in args) and UV21_MOD_RE.match(args[0])):
+            problems.append(f"{what}: args: a module's name in {'/'.join(MOD_RUN_DIRS[r])} (hello for"
+                            " hello.c), then NAME=number settings")
+        elif not os.path.isfile(os.path.join(job_sources(job), *mod_run_module(step))):
+            problems.append(f"{what}: the checkout has no {'/'.join(mod_run_module(step))}")
+        else:
+            if r == "uv380" and args[0] + ".c" not in MOD_RUN_UV380:
+                problems.append(f"{what}: on the UV-380 only a module that never keys: "
+                                f"{', '.join(m[:-2] for m in MOD_RUN_UV380)} (the uv380.* send steps key it)")
+            if len(args) > 1 and r not in MOD_RUN_DEFINES:
+                problems.append(f"{what}: the {r} module build takes no NAME=number settings")
+            if len(args) - 1 > UV21_MOD_DEFINES:
+                problems.append(f"{what}: {UV21_MOD_DEFINES} settings at most")
+            for d in args[1:]:
+                if not UV21_MOD_DEFINE.fullmatch(d):
+                    problems.append(f"{what}: {d!r}: NAME=number or NAME=n1,n2,... (hex or decimal)")
+            sec = step.get("seconds", MOD_RUN_S[r])
+            if not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 1 <= sec <= MOD_RUN_S[r]:
+                problems.append(f"{what}: seconds 1-{MOD_RUN_S[r]} (how long to wait for the module's return)")
+            if step.get("background") and not mod_run_bg(step):
+                problems.append(f"{what}: only a receive-only module ({', '.join(UV21_RX_BG)}) may run in"
+                                " the background on the UV-21")
     elif do == "uv21.sotto":             # [S12] the port's own sotto 1200 receiver: it only listens
         if not (len(args) == 2 and all(isinstance(a, str) and a.isdigit() for a in args)
                 and 136_000_000 <= int(args[0]) <= 520_000_000 and 0 <= int(args[1]) <= 600):
@@ -1781,6 +1840,19 @@ def command(job, step, rd):
         return [py(), "-m", "modem.uv21mod", "run", uv21_cable(), os.path.join(job_sources(job), *uv21_module(args[0]))] \
             + defs + ["--log", os.path.join(rd, "uv21mod.log"), "--run-timeout", str(UV21_MOD_RUN_S)], co, \
             bool(step.get("background")) and args[0] in UV21_RX_BG
+    if do == "mod.run":
+        r, src = step["radio"], os.path.join(job_sources(job), *mod_run_module(step))
+        sec = str(step.get("seconds", MOD_RUN_S[r]))
+        defs = [x for d in args[1:] for x in ("-D", d)]
+        bg = bool(step.get("background")) and mod_run_bg(step)
+        if r == "k6":
+            return [py(), tool("k6_install.py"), "--port", k6_cable(), "--key-file", key, "run", src] + defs \
+                + ["--log", os.path.join(rd, "k6mod.log"), "--seconds", sec], co, bg
+        if r == "uv21":
+            return [py(), "-m", "modem.uv21mod", "run", uv21_cable(), src] + defs \
+                + ["--log", os.path.join(rd, "uv21mod.log"), "--run-timeout", sec], co, bg
+        return [py(), tool("uv380_i2sprobe.py"), "mod", uv380_port(), src, "--key-file", key,
+                "--log", os.path.join(rd, "uv380.log"), "--run-timeout", sec], co, bg
     if do == "uv21.sotto":
         return [py(), "-m", "modem.uv21mod", "sotto", uv21_cable(), "--hz", args[0], "--seconds", args[1],
                 "--log", os.path.join(rd, "uv21mod.log")], co, bool(step.get("background"))
@@ -1830,6 +1902,8 @@ CABLE_PICK = ("logger", "kplug.read")
 
 
 def step_radio(step):
+    if step["do"] == "mod.run":
+        return step["radio"]
     return step.get("radio", CABLE_STEPS[step["do"]]) if step["do"] in CABLE_PICK else CABLE_STEPS[step["do"]]
 
 
@@ -1838,6 +1912,8 @@ def step_cable(step):
 
 
 def uses_cable(step):
+    if step["do"] == "mod.run":                  # the K-plug radios' cables; the UV-380 is on USB
+        return step.get("radio") in ("k6", "uv21")
     return step["do"] in CABLE_STEPS and step["do"] != "logger"
 
 
@@ -2213,7 +2289,7 @@ def uv380_air_step(ctx, step, env, timeout):
 
 
 # the batteries (tools/bench_battery.py): which radio each step touches, and which steps flash one
-STEP_BATTERY = (("k6.", "k6"), ("logger", None), ("kplug.read", None), ("kdh.", "uv21"),
+STEP_BATTERY = (("k6.", "k6"), ("logger", None), ("mod.run", None), ("kplug.read", None), ("kdh.", "uv21"),
                 ("uv21.", "uv21"), ("rt950.", "rt950"), ("uv380.", "uv380"))
 FLASH_STEPS = ("k6.install", "k6.flash", "k6.update", "kdh.flash", "uv380.flash", "rt950.flash")
 
@@ -2447,7 +2523,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                                             stderr=subprocess.STDOUT, start_new_session=True)
                     BACKGROUND.append(proc)
                     bgs.append((step["do"], proc))
-                    if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto"):
+                    if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto", "mod.run"):
                         mine.append((step["do"], proc))
                     time.sleep(2.0)
                     if step["do"] == "logger":     # the logger holds the K6 cable for the job

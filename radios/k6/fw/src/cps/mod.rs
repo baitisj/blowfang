@@ -501,9 +501,15 @@ fn handle_sstv_write(app: &mut App, dbg: &mut DebugUart, wire_addr: u16, data: &
 //       a backup and to verify the slots
 //   'E' end: answered, then the radio restarts (the stock bootloader's UPDATE window follows
 //       every reset, so tools/k6_install.py can flash an image next)
+//   'G' run (protocol 2, 2026-11-30): the image the last 'M' chunks armed (no KM_F_LIB, sent
+//       as plain 0xAB chunks) runs. Answer: 1, then the session ends without a restart and the
+//       module runs in the arena as one sent over the air does (`App::cable_run`); its report
+//       lines (K6 MOD run, say, ret) follow on the cable. 0: nothing armed, the session goes on
 //
-// No frame for CABLE_IDLE_MS also restarts it. Every session ends in a restart, so nothing it
-// left in the shared block (EXPLORE's state, a page in the pool) is ever used again.
+// No frame for CABLE_IDLE_MS also restarts it. Every session but a run ends in a restart, so
+// nothing it left in the shared block (a page in the pool, a half transfer) is ever used again;
+// a run leaves the module there, as an upload over the air does. EXPLORE closes as the session
+// opens (its state is in the block the chunks use), as MENU closes it before it runs a module.
 
 #[cfg(feature = "spilib")]
 pub const CABLE_HANDSHAKE: &[u8] = b"PROGRAMBF-K6BLWF";
@@ -513,6 +519,11 @@ const CABLE_IDLE_MS: u32 = 5000;
 const CMD_CABLE_INFO: u8 = 0x56; // 'V'
 #[cfg(feature = "spilib")]
 const CMD_CABLE_CHUNK: u8 = 0x4D; // 'M'
+#[cfg(feature = "spilib")]
+const CMD_CABLE_RUN: u8 = 0x47; // 'G'
+/// 1: 'V' 'M' 'D' 'E'; 2: and 'G'
+#[cfg(feature = "spilib")]
+const CABLE_PROTOCOL: u8 = 2;
 
 /// One frame to the PC through the report's queue (hal::uart), so a report line the loader
 /// prints (K6 LIB put) never splits it; the PC skips the text between frames (no 0xA6 in it)
@@ -525,14 +536,18 @@ fn cable_send(cmd: u8, addr: u16, data: &[u8]) {
     }
 }
 
+/// The session: it ends in a restart, except after a run frame, when it returns and main runs
+/// the armed module (`App::cable_run`). Never inlined: its frame reader would stay in main's
+/// frame for good, under every chain the main loop calls
 #[cfg(feature = "spilib")]
+#[inline(never)]
 pub fn run_cable_session<DI: WriteOnlyDataCommand>(
     app: &mut App,
     syst: &mut SYST,
     display: &mut Display<'_, DI>,
-) -> ! {
+) {
+    app.cable_begin(syst);
     app.radio_mut().rf_off(syst);
-    app.cable_begin();
     rl!("K6 CABLE on");
     uart::flush();
     uart::send_byte(ACK);
@@ -570,7 +585,7 @@ pub fn run_cable_session<DI: WriteOnlyDataCommand>(
             CMD_CABLE_INFO => {
                 let mut d = [0u8; 16];
                 d[..4].copy_from_slice(b"BLWF");
-                d[4] = 1;
+                d[4] = CABLE_PROTOCOL;
                 d[5] = 32;
                 d[6..8].copy_from_slice(&(crate::hal::arena::ARENA_BYTES as u16).to_le_bytes());
                 #[cfg(feature = "voice-explore")]
@@ -587,6 +602,15 @@ pub fn run_cable_session<DI: WriteOnlyDataCommand>(
                 let mut d = [r as u8, have, count, 0, 0, 0, 0, 0];
                 d[4..].copy_from_slice(&put.to_le_bytes());
                 cable_send(CMD_CABLE_CHUNK, f.addr, &d);
+            }
+            CMD_CABLE_RUN => {
+                let go = app.cable_can_run();
+                cable_send(CMD_CABLE_RUN, f.addr, &[go as u8]);
+                if go {
+                    rl!("K6 CABLE run");
+                    uart::flush();
+                    return;
+                }
             }
             frame::CMD_READ_FLASH_RAW if (f.addr as u32) < FLASH_CHIP_SIZE / FLASH_RAW_CHUNK => {
                 let mut buf = [0u8; FLASH_RAW_CHUNK as usize];

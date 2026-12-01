@@ -206,6 +206,14 @@ The list the release loads is `tools/k6_release_modules.txt`; the names on the r
 the modules themselves. Some modules report on the serial cable only: see `docs/k6-modules.md`
 and the module's own doc.
 
+To try a module of your own without putting it in the library, run it straight from the cable
+(an image from 2026-11-30 or later, the radio in EXPLORE or the arena):
+
+    python3 tools/k6_install.py run my-module.c
+
+It is built, signed with your key and run at once, as if it had come over the air; its report
+lines print until it returns. Nothing is written to the radio's flash.
+
 ## Updating later
 
 When a new release comes out, put the radio in EXPLORE or the arena, plug in the cable and run

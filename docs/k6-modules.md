@@ -495,17 +495,36 @@ skips them.
 
 | cmd | data | answer |
 | --- | --- | --- |
-| `V` 0x56 info | none | `BLWF`, protocol 1, library slots (32), the shared block's size (u16 LE), the image's 8-byte build ID (voice + EXPLORE; zeros in the others: the pages must end with it) |
+| `V` 0x56 info | none | `BLWF`, protocol (1; 2 since 2026-11-30: `G`), library slots (32), the shared block's size (u16 LE), the image's 8-byte build ID (voice + EXPLORE; zeros in the others: the pages must end with it) |
 | `M` 0x4D chunk | a whitened 64-byte L packet | `r` (km_packet, i8), have, count, 0, the install's result (i32 LE: the image's length, or `KL_*`; 0 until the last chunk) |
 | `D` 0x44 read | none; addr = 64-byte block | 64 bytes of the SPI flash at addr x 64 (as Aura's `CMD_READ_FLASH_RAW`): the backup, and reading slots back |
 | `E` 0x45 end | none | empty; then the radio restarts |
+| `G` 0x47 run (protocol 2) | none | 1: the image the last `M` chunks armed runs, and the session ends without a restart; 0: nothing armed, the session goes on |
 | anything else | | `EE` frame, error 3; a bad CRC: `EE`, error 1 |
 
-Five seconds without a frame also restarts the radio (`K6 CABLE idle`). Every session ends in
-a restart, so nothing it left in the shared block (a half transfer, EXPLORE's state, a page in
-the pool) is ever used again, and the stock bootloader's 200 ms UPDATE window follows: the
-installer flashes a new image right after `E` with no hands (the same trick as control action 7,
-`tools/k6_update.py`).
+Five seconds without a frame also restarts the radio (`K6 CABLE idle`). Every session but a run
+ends in a restart, so nothing it left in the shared block (a half transfer, a page in the pool)
+is ever used again, and the stock bootloader's 200 ms UPDATE window follows: the installer
+flashes a new image right after `E` with no hands (the same trick as control action 7,
+`tools/k6_update.py`). EXPLORE closes as the session opens (since protocol 2), as MENU closes it
+before it runs a module: its state is in the block the chunks use.
+
+**Running a module from the cable** (protocol 2, Jeff 2026-11-30: modules over the cable on
+every radio, the air kept for cable-out tests such as the mic's). `tools/k6_install.py run
+MODULE.c` (or a built `.bin`; `-D NAME=VALUE` settings as `modem.uv21mod`'s) builds and signs
+the module with your key and a serial newer than the last this machine sent
+(`~/.config/blowfang/k6-mod-serial`), sends it as plain `0xAB` L chunks, which only check and
+arm (no `KM_F_LIB`), then sends `G`. The radio answers, prints `K6 CABLE run`, leaves the
+session, turns the receiver back on at the pager's frequency and runs the module in the arena
+exactly as one sent over the air (`App::cable_run`: `run_module`, then side key 1 runs it
+again). From `G` on the PC writes nothing: the module's lines (`K6 MOD run`, its `say` lines,
+`K6 MOD ret=`) are read until the return or `--seconds`, into `--log`. `G` goes again only while
+the radio surely is still in the session (it said the frame was damaged, or nothing came back and
+no line shows it left), so a lost answer never puts a frame on the PTT line of a running module.
+A reply-wanted image (`0xAE`) never runs from the cable: its ARQ report would key up. On the
+bench it is the runner's `mod.run` step (`"radio": "k6"`, docs/bench-runner.md). Cost: about
+250-380 B of flash in the `spilib` images, no static RAM, no deeper stack (main's frame and the
+deepest chain unchanged; the session stays out of main's frame).
 
 **Speed.** L chunks carry 58 bytes of image; the installer keeps three frames in flight and
 sends each image's last chunk alone (its install erases and programs while the radio isn't

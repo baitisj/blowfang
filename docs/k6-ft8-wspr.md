@@ -402,7 +402,17 @@ check, the times), the K6's lines in parts (`ft8s1-00.txt` ...) and the report (
     python3 -m modem.ft8sweep report ft8s1-*.txt --plan ft8s1.plan.json
 
 One row a step: the Pluto's level, the K6 level on the bench's scale, decodes of each kind (of
-2), their `s=` and the meter during the frames. tests/test_k6_ft8sweep.py runs the whole step
+2), their `s=` and the meter during the frames.
+
+**Run ft8s1 (2026-11-30 23:15-23:42Z): no data, the module overran its stack.** The upload went
+through (34 chunks, one send), and ft8sweep said its start and gain lines, then nothing: no rows,
+no status, no `done`, and the K6 silent at the job's end. The line before said why: `K6 MOD run
+... stack=2216 B`. ft8wf kept its 1 KB DMA ring on the stack (from when the store left too little
+scratch) and needed 2,316 B; the module block's stack has been about 2.2 KB since the arena
+images. The ring now lives in the scratch (12,600 B there): 1,292 B of stack in the emulator, and
+-8 when the scratch can't hold the ring. The check now stops the run when the K6 sends no rows
+during the tones, so frames no longer go out to a silent K6. dmrdet.c and iflive.c keep rings on
+the stack too; check their stack against the 2.2 KB before running them. tests/test_k6_ft8sweep.py runs the whole step
 against a modelled K6 (the Pluto's track into the K6's own waterfall code).
 
 ## The DMA rate moves with the CPU loop (for when FT8 resumes)

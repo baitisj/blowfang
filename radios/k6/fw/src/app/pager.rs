@@ -233,6 +233,8 @@ mod ffi {
         pub fn km_packet(payload: *const u8, len: i32, arena: *mut u8, bytes: u32) -> i32;
         pub fn km_run(arena: *mut u8, api: *const K6Api) -> i32;
         pub fn km_reset();
+        #[cfg(feature = "spilib")]
+        pub fn km_armed() -> i32;
         pub fn km_again(a: *const u8, cap: u32) -> i32;
         pub fn km_status() -> *const KmStatus;
         #[cfg(feature = "spilib")]
@@ -3575,31 +3577,64 @@ fn lib_install(app: &mut App) -> i32 {
     r
 }
 
-/// The cable session (cps::run_cable_session) starts: drop any transfer partway (its chunks
-/// were in the block the session now uses)
+/// The cable session (cps::run_cable_session) starts: EXPLORE closes first, as MENU closes it
+/// before it runs a module (its state goes before the chunks write over the block), then any
+/// transfer partway is dropped (its chunks were in the block the session now uses)
 #[cfg(feature = "spilib")]
-pub(super) fn cable_begin() {
+pub(super) fn cable_begin(app: &mut App, syst: &mut SYST) {
+    #[cfg(feature = "explore")]
+    if explore::on() {
+        explore::leave(app, syst);
+    }
+    #[cfg(not(feature = "explore"))]
+    let _ = (app, syst);
     unsafe { ffi::km_reset() };
 }
 
 /// The cable session: one module chunk, a whitened 64-byte packet as it would come over the
 /// air, into km_packet (the same checks: CRC, header, the tag under this radio's key, the
 /// serial). An image for the library (KM_F_LIB) goes into its slot through lib_install, as
-/// over the air; any other image only checks (r=3 shows the PC its key is right) and is
-/// dropped, never run. Nothing here transmits. (r, have, count, the install's result or 0)
+/// over the air; any other image checks (r=3 shows the PC its key is right) and stays armed
+/// in the block, run only if the PC's next frame is the session's run (`cable_run`). Nothing
+/// here transmits. (r, have, count, the install's result or 0)
 #[cfg(feature = "spilib")]
 #[inline(never)]
 pub(super) fn cable_chunk(app: &mut App, pkt: &[u8]) -> (i8, u8, u8, i32) {
     let r = unsafe { ffi::km_packet(pkt.as_ptr(), pkt.len() as i32, arena::base(), arena::ARENA_BYTES as u32) };
     let mut put = 0;
-    if r == KM_READY {
-        if unsafe { *arena::base().add(13) } & KM_F_LIB != 0 {
-            put = lib_install(app);
-        }
+    if r == KM_READY && unsafe { *arena::base().add(13) } & KM_F_LIB != 0 {
+        put = lib_install(app);
         unsafe { ffi::km_reset() }; // never armed to run
     }
     let st = unsafe { &*ffi::km_status() };
     (r as i8, st.have, st.count, put)
+}
+
+/// The session's run frame may go ahead: the last image checked and is armed, and it came as
+/// plain chunks (0xAB). A reply-wanted one (0xAE) would key up for its ARQ report: never from
+/// the cable.
+#[cfg(feature = "spilib")]
+pub(super) fn cable_can_run() -> bool {
+    unsafe { ffi::km_armed() != 0 && (*ffi::km_status()).reply == 0 }
+}
+
+/// The session ended with its run frame (blowfang 2026-11-30, Jeff: modules over the cable on
+/// every radio): the module it armed runs here, in the arena, as one sent over the air or
+/// picked from MENU does. The session had the receiver off: it comes back on the pager's
+/// frequency and set-up first, as an upload over the air finds it. The PC sends nothing more
+/// (it only reads the report lines), so the PTT line stays released. Side key 1 runs it again.
+#[cfg(feature = "spilib")]
+#[inline(never)]
+pub(super) fn cable_run(app: &mut App, syst: &mut SYST) {
+    app.radio.enter_rx(syst);
+    app.sync_watching_to_master(syst);
+    if app.pager.chip_ok {
+        arm(app, syst);
+    }
+    unsafe { RUN_SLOT = 255 };
+    let played = run_module(app, syst);
+    unsafe { KEPT = !played };
+    refresh_status(app);
 }
 
 /// The used slots, one `K6 LIB slot=` line each, then `K6 LIB used=N`

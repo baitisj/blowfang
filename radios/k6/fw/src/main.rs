@@ -443,7 +443,12 @@ fn main() -> ! {
             hal::light::poll();
             #[cfg(feature = "spilib")]
             if cable.poll() && !app.is_transmitting() {
+                // it returns only after its run frame: the module it armed runs now, then the
+                // arena's loop goes on (every other session ends in a restart)
                 cps::run_cable_session(&mut app, &mut cp.SYST, &mut display);
+                app.cable_run(&mut cp.SYST);
+                ui::draw_pager_only(&mut display, &app);
+                continue;
             }
             // EXPLORE (app/pager/explore.rs): its sweep a block at a time, the keys between, the
             // screen when it asks; the pager's receiver is off meanwhile

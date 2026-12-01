@@ -12,9 +12,10 @@
                                                      the totals (idle: RX-dones with no sync);
                                                      returns ok (good packets)
 
-   Settings: SR_HZ (440850000: the K6 pager's channel), SR_S (60), SR_DIAG (1: a status line a
+   Settings: SR_HZ (440850000: the K6 pager's channel), SR_S (60), SR_KEEP (0: that many failing
+   packets are kept and printed raw at the end), SR_DIAG (1: a status line a
    second, "sr t=S DBM 0c= 0b= 59= 02= s=SYNCS i=IDLE"), and sottorx_core.h's SR_LEN
-   (128; 64 for profile L), SR_58, SR_72, SR_BAUD, SR_2B_OR, SR_THR, SR_IDLE_REARM, SRX_CTRL_BASE and the
+   (128; 64 for profile L), SR_58, SR_72, SR_BAUD, SR_2B_OR, SR_THR, SR_GUARD_MS, SR_IDLE_REARM, SRX_CTRL_BASE and the
    bench pokes SR_POKE_REG/SR_POKE_VAL, SR_POKE2_REG/SR_POKE2_VAL. The K6 pager's D/2400 rung
    (direct 2-FSK, which the RT-950's BK4829 decodes; it never decoded FFSK, docs/rt950-
    characteristics.md): SR_58=0x00E9 SR_72=0x60CB SR_BAUD=2400 SR_2B_OR=0x0400. Writes only the RF chip's receive registers (each
@@ -30,6 +31,9 @@
 #endif
 #ifndef SR_DIAG
 #define SR_DIAG 1
+#endif
+#ifndef SR_KEEP
+#define SR_KEEP 0                        /* keep this many packets that fail, and print them at the end */
 #endif
 
 typedef struct {
@@ -78,6 +82,11 @@ int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len) {
   if (ram_len < sizeof(srx_t) + SR_LEN + 8) return -1;
   srx_t *s = (srx_t *)ram;
   uint8_t *tmp = ram + ((sizeof(srx_t) + 7) & ~7u);
+#if SR_KEEP
+  uint8_t *keep = tmp + SR_LEN + 8;
+  uint32_t kept = 0;
+  if (ram_len < sizeof(srx_t) + SR_LEN + 16u + SR_KEEP * (SR_LEN + 4u)) return -1;
+#endif
 
   /* a bench poke is put back at the end: the tune leaves some registers (0x7E) alone, so it
      would carry into SURF and the next module (s12p0-t2-2 .. t6-2, 2026-11-30) */
@@ -101,7 +110,19 @@ int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len) {
   uint32_t t_diag = t0;
 #endif
   while ((int32_t)(api->ms() - t_end) < 0) {
-    if (srx_poll(api, s)) report(api, &c, s, tmp);
+    if (srx_poll(api, s)) {
+#if SR_KEEP
+      uint32_t bad0 = c.bad + c.shorts;
+#endif
+      report(api, &c, s, tmp);
+#if SR_KEEP
+      if (c.bad + c.shorts != bad0 && kept < SR_KEEP) {
+        uint8_t *r = keep + kept++ * (SR_LEN + 4u);
+        r[0] = (uint8_t)c.pk, r[1] = (uint8_t)(c.pk >> 8), r[2] = (uint8_t)s->got;
+        for (int i = 0; i < SR_LEN; i++) r[4 + i] = s->raw[i];
+      }
+#endif
+    }
 #if SR_DIAG
     /* once a second: the level, the chip's status and IRQ registers, the FSK setup as it reads
        back (SR_DIAG=0 leaves it out) */
@@ -138,5 +159,23 @@ int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = um_int(um_put(p, " short="), (int32_t)c.shorts);
   um_int(um_put(p, " idle="), (int32_t)s->idle_done);
   api->say(t);
+  um_int(um_put(t, "sr spur="), (int32_t)s->spur);
+  api->say(t);
+#if SR_KEEP
+  /* as the FIFO gave them, 16 bytes a line: "sr raw K pk=N at=OO HEX" (a printing packet would cost
+     the next one's sync, so they wait for the end) */
+  for (uint32_t k = 0; k < kept; k++) {
+    const uint8_t *r = keep + k * (SR_LEN + 4u);
+    for (int o = 0; o < SR_LEN; o += 16) {
+      p = um_int(um_put(t, "sr raw "), (int32_t)k);
+      p = um_int(um_put(p, " pk="), (int32_t)(r[0] | r[1] << 8));
+      p = um_int(um_put(p, " got="), r[2]);
+      p = um_int(um_put(p, " at="), o);
+      p = um_put(p, " ");
+      for (int i = 0; i < 16; i++) p = um_hex(p, r[4 + o + i], 2);
+      api->say(t);
+    }
+  }
+#endif
   return (int)c.ok;
 }

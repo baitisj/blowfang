@@ -79,7 +79,8 @@ KEEP_WORKTREES = 6                 # inbox-* / src-* worktrees kept beside the o
 FINAL = ("done", "failed", "refused", "cancelled")
 REMOTE_NO_STEPS = ("k6.install", "k6.flash", "k6.update", "uv380.flash", "pluto.flash", "kdh.flash",
                    "rt950.flash")
-SOURCES_STEPS = ("uv380.send", "uv380.m17", "uv380.ysf", "uv380.voice", "uv380.sotto", "uv380.rx", "uv21.mod")
+SOURCES_STEPS = ("uv380.send", "uv380.m17", "uv380.ysf", "uv380.voice", "uv380.sotto", "uv380.rx", "uv21.mod",
+                 "mod.run")
 PATH_FIELDS = ("bundle", "image", "module", "radio_tool")
 RUNNER_FILES = ("bench_runner.py", "bench_inbox.py", "bench_battery.py", "k6_bench.py", "k6-reset-trigger.sh")
 IDENT = ["-c", "user.name=hamlet bench runner", "-c", "user.email=bench-runner@hamlet.invalid"]
@@ -874,7 +875,7 @@ def cancel_folders(jid, job):
 
 
 def module_rel(br, step):
-    """the checkout-relative module a UV-380 or UV-21 module step builds, or None"""
+    """the checkout-relative module a UV-380, UV-21 or mod.run step builds, or None"""
     do, args = step.get("do"), step.get("args") or []
     if do == "uv380.send":
         return br.UV380_SEND_MODULE
@@ -892,6 +893,9 @@ def module_rel(br, step):
     if do == "uv21.mod" and args and isinstance(args[0], str) and getattr(br, "UV21_MOD_RE", None) \
             and br.UV21_MOD_RE.match(args[0]):
         return br.uv21_module(args[0])
+    if do == "mod.run" and step.get("radio") in getattr(br, "MOD_RUN_DIRS", {}) and args \
+            and isinstance(args[0], str) and br.UV21_MOD_RE.match(args[0]):
+        return br.mod_run_module(step)
     return None
 
 

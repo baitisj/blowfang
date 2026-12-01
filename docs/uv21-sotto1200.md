@@ -211,6 +211,22 @@ the go is a press on another HT.
 - `radios/uv21/sotto/loud.h` does that in the player, after the decoder and its hash: this message
   goes from -22.4 to -14.3 dBFS rms, its peak from -0.95 to -1.06 (computed, not yet on the radio).
 
+### Lost packets: an empty FIFO read (2026-11-30)
+
+Packet 18 was lost in s12arm1 and s12arm2, by chance: in 24 repeats (jobs s12pkt18a-c, sottorx with
+`SR_KEEP=40`, the Pluto sending the 23-packet message 8 times a job) it was never lost. 18 of the 551
+packets heard were, and all 18 the same way: from the start of a 3-word FIFO read on, every word is the
+one 8 back, the FIFO's depth. The chip gives a spurious second almost-full soon after a real one (the K6
+pager has a guard for it, `Y_GUARD`, which `sottorx_core.h` lacked); reading the empty FIFO then hands
+back the words already read. `SR_GUARD_MS` drops an almost-full within half of 3 words' air time of a read:
+
+| Jobs | Guard | Level | Good | Bad CRC | Sync missed | Spurious dropped |
+|---|---|---|---|---|---|---|
+| s12pkt18d, f, g | on (10 ms) | -87 / -97 dBm | **552 of 552** | 0 | 0 | 20 |
+| s12pkt18e, h | off | -87 / -97 dBm | 341 of 368 | 26 | 1 | - |
+
+`tests/test_uv21_sotto.py` runs the receiver against a FIFO that does the same, with and without it.
+
 ## Stage B plan
 
 1. The codebook write. Either a one-time writer RAM module (uploaded in pieces, each verified by
