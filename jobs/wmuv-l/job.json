@@ -1,0 +1,83 @@
+{
+ "id": "wmuv-l",
+ "who": "watermark",
+ "freq_mhz": 441.85,
+ "minutes": 15,
+ "sotto_commit": "d339b0745cef",
+ "steps": [
+  {
+   "do": "uv380.cmd",
+   "args": [
+    "listen 0",
+    "power 0",
+    "freq 441850"
+   ]
+  },
+  {
+   "do": "uv380.rx",
+   "args": [
+    "tap1c"
+   ],
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 12
+  },
+  {
+   "do": "pluto",
+   "continue_on_error": true,
+   "args": [
+    "steps",
+    "job:marked.wav",
+    "--hz",
+    "441850000",
+    "--gains",
+    "-66,-70",
+    "--dev",
+    "2500",
+    "--pause",
+    "2",
+    "--out",
+    "run:steps.json"
+   ]
+  },
+  {
+   "do": "pluto",
+   "continue_on_error": true,
+   "args": [
+    "send",
+    "job:clean.wav",
+    "--hz",
+    "441850000",
+    "--gain",
+    "-50",
+    "--dev",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "uv380.rx.out",
+   "pattern": "ok mod run ret=",
+   "seconds": 240
+  },
+  {
+   "do": "decode",
+   "args": [
+    "uv380.tap",
+    "run:uv380.log",
+    "run:tap.wav"
+   ]
+  },
+  {
+   "do": "decode",
+   "args": [
+    "watermark",
+    "run:tap.wav",
+    "job:layout.json",
+    "run:wm-read.json"
+   ]
+  }
+ ]
+}
