@@ -164,7 +164,9 @@ def upload(port, img, log=print, run_timeout=120.0, line_timeout=2.0, tries=3):
 
 def sotto(port, hz, seconds, log=print, slack=60.0):
     """[S12] the port's built-in sotto 1200 receiver (radios/uv21/fw/src/sotto.rs): `um s` from SURF,
-    then its "so" lines until "so ret" (seconds 0: until "so start", the radio left armed); returns them. port: an open pyserial port at 115200"""
+    then its "so" lines until "so ret" (seconds 0: until "so start", the radio left armed); returns them.
+    When a signed module came over the air instead ("so mod ok"), it runs after "so ret": its lines
+    up to "um end" come back too. port: an open pyserial port at 115200"""
     if not 136_000_000 <= hz <= 520_000_000 or not 0 <= seconds <= 600:
         raise Failed(f"um s {hz} {seconds}: 136-520 MHz and 0-600 s (0: armed, no timeout)")
     port.write(f"um s {hz:08x} {seconds:04x}\n".encode())
@@ -182,12 +184,31 @@ def sotto(port, hz, seconds, log=print, slack=60.0):
                 out.append(t)
                 log(t)
                 if t.startswith("so ret"):
+                    if any(o.startswith("so mod ok") for o in out):
+                        return out + _air_run(port, buf, log, slack)
                     return out
                 if not seconds and t.startswith("so start"):
                     if " cb=1 " not in t + " ":
                         raise Failed(f"no codebook: {t}")
                     return out               # armed: it listens on its own until EXIT
     raise Failed("no 'so ret'" + ("" if seen else " (and no 'um ok s': is the image's SURF running?)"))
+
+
+def _air_run(port, buf, log, timeout):
+    """After "so ret" with a "so mod ok" before it: the module that came over the air runs now
+    (sotto.rs, umod.rs run_air), so read on to its "um end" and return its lines too"""
+    out, end = [], time.time() + timeout
+    while time.time() < end:
+        while b"\n" in buf:
+            ln, buf = buf.split(b"\n", 1)
+            t = ln.decode("ascii", "replace").strip()
+            if t:
+                out.append(t)
+                log(t)
+            if t.startswith("um end ") or t.startswith("um bad"):
+                return out
+        buf += port.read(port.in_waiting or 1)
+    raise Failed(f"a module came over the air but no 'um end' in {timeout:.0f} s")
 
 
 def main(argv=None):

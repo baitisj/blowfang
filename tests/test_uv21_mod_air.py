@@ -99,3 +99,32 @@ def test_serials_keep_growing(tmp_path):
     assert picmod.next_serial(f, now=100) == 101
     assert picmod.next_serial(f, now=50) == 102
     assert picmod.next_serial(f, now=500) == 500
+
+
+class _Port:
+    def __init__(self, text):
+        self.data, self.sent = text.encode(), b""
+
+    @property
+    def in_waiting(self):
+        return len(self.data)
+
+    def read(self, n):
+        r, self.data = self.data[:n], self.data[n:]
+        return r
+
+    def write(self, b):
+        self.sent += b
+
+
+def test_sotto_reads_on_to_the_air_modules_end():
+    """uv21mod sotto (the runner's uv21.sotto): after "so ret", a module that came over the air
+    runs, so its lines up to "um end" are logged too; without one it returns at "so ret" as before"""
+    lines = ("um ok s\r\nso begin hz=1a46cb50 s=005a\r\nso start hz=1a46cb50 cb=1 store=4\r\n"
+             "so mod r=1 n=1/11\r\nso mod ok bytes=1342 serial=9\r\nso ret r=00000000 stk=0900\r\n"
+             "um run air\r\nhello uv21 rf=4829 ram=2a00\r\num stk=0900\r\num end 00004829\r\nalive surf\r\n")
+    out = uv21mod.sotto(_Port(lines), 440_850_000, 90, log=lambda t: None, slack=1)
+    assert out[-1] == "um end 00004829" and "um run air" in out and "so mod ok bytes=1342 serial=9" in out
+    plain = uv21mod.sotto(_Port("um ok s\r\nso start hz=1 cb=1 store=4\r\nso ret r=00000003\r\num end 1\r\n"),
+                          440_850_000, 90, log=lambda t: None, slack=1)
+    assert plain[-1].startswith("so ret")
