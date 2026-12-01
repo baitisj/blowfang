@@ -26,11 +26,63 @@ uint32_t sp_cb_crc32(uint32_t crc, const uint8_t *p, unsigned n) {
   return ~crc;
 }
 
-static void put16(uint8_t *p, unsigned v) { p[0] = (uint8_t)v, p[1] = (uint8_t)(v >> 8); }
-static void put32(uint8_t *p, uint32_t v) { put16(p, v & 0xFFFF), put16(p + 2, v >> 16); }
-#ifdef FX_CB_SPI
+/* Shared with sp_vlr.c only in the builds that use them there: the others keep them to this
+   file, so the compiler can fold them into make_header and sp_cb_check (the one-codebook images
+   would be about 90 B bigger otherwise) */
+#if defined(FX_CB_SPI) && !defined(SP_VLR)
+#define SP_SEAL static
+#else
+#define SP_SEAL
+#endif
+#ifndef VLR_CB_SPI
+#define SP_ASSET static
+#else
+#define SP_ASSET
+#endif
+
+SP_SEAL void sp_asset_seal(uint8_t h[SP_CB_HDR], uint32_t crc) {
+  sp_asset_put32(h + 24, crc);
+  sp_asset_put32(h + 28, sp_cb_crc32(0, h, 28));
+}
+
+#if defined(FX_CB_SPI) || defined(VLR_CB_SPI)
 static uint32_t get32(const uint8_t *p) {
   return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+/* one 32-byte buffer: the header in flash, then the body a piece at a time */
+SP_ASSET int sp_asset_check(uint32_t addr, const uint8_t want[SP_CB_HDR], uint32_t len) {
+  uint8_t b[SP_CB_HDR];
+  uint32_t off, crc = 0, body = get32(want + 24);
+  sp_flash_read(addr, b, SP_CB_HDR);
+  if (memcmp(b, want, 4)) return SP_CB_NONE;
+  if (get32(b + 28) != sp_cb_crc32(0, b, 28) || memcmp(b, want, 24)) return SP_CB_BAD_HDR;
+  if (get32(b + 24) != body) return SP_CB_WRONG;
+  for (off = 0; off < len; off += sizeof b) {
+    unsigned n = len - off < sizeof b ? (unsigned)(len - off) : (unsigned)sizeof b;
+    sp_flash_read(addr + SP_CB_HDR + off, b, n);
+    crc = sp_cb_crc32(crc, b, n);
+  }
+  return crc == body ? SP_CB_OK : SP_CB_BAD_CRC;
+}
+#endif
+
+#if (defined(FX_CB_SPI) && defined(SP_CB_INSTALL)) || (defined(VLR_CB_SPI) && defined(SP_VLR_INSTALL))
+SP_ASSET void sp_asset_install(uint32_t addr, const uint8_t hdr[SP_CB_HDR], uint32_t len,
+                      void (*read)(uint32_t off, uint8_t *out, unsigned n)) {
+  uint8_t b[64];
+  uint32_t end = addr + SP_CB_HDR + len, a, off;
+  for (a = addr; a < end; a += 4096) sp_flash_erase4k(a);
+  sp_flash_write(addr, hdr, SP_CB_HDR);
+  for (off = 0; off < len;) {
+    uint32_t at = addr + SP_CB_HDR + off;
+    unsigned n = (unsigned)sizeof b, room = 256 - (unsigned)(at & 255);
+    if (n > room) n = room;
+    if (n > len - off) n = (unsigned)(len - off);
+    read(off, b, n);
+    sp_flash_write(at, b, n);
+    off += n;
+  }
 }
 #endif
 
@@ -115,13 +167,12 @@ static void make_header(uint8_t h[SP_CB_HDR], uint32_t crc) {
   int s;
   memset(h, 0, SP_CB_HDR);
   h[0] = 'K', h[1] = '6', h[2] = 'C', h[3] = 'B';
-  put16(h + 4, SP_CB_VERSION);
-  put16(h + 6, VEC_BYTES);
-  put32(h + 8, table_bytes());
+  sp_asset_put16(h + 4, SP_CB_VERSION);
+  sp_asset_put16(h + 6, VEC_BYTES);
+  sp_asset_put32(h + 8, table_bytes());
   h[12] = (uint8_t)fx_cb_stages;
   for (s = 0; s < fx_cb_stages && s < 8; s++) h[13 + s] = (uint8_t)fx_cb_bits[s];
-  put32(h + 24, crc);
-  put32(h + 28, sp_cb_crc32(0, h, 28));
+  sp_asset_seal(h, crc);
 }
 
 int sp_cb_header(uint8_t hdr[SP_CB_HDR]) {
@@ -148,41 +199,20 @@ unsigned sp_cb_table(uint32_t off, uint8_t *out, unsigned n) {
 
 int sp_cb_check(void) {
 #ifdef FX_CB_SPI
-  uint8_t h[SP_CB_HDR], want[SP_CB_HDR], b[64];
-  uint32_t off, len = table_bytes(), crc = 0;
-  sp_flash_read(SP_CB_ADDR, h, SP_CB_HDR);
+  uint8_t want[SP_CB_HDR];
   make_header(want, sp_cb_expected());
-  if (memcmp(h, "K6CB", 4)) return ready = SP_CB_NONE;
-  if (get32(h + 28) != sp_cb_crc32(0, h, 28) || memcmp(h, want, 24)) return ready = SP_CB_BAD_HDR;
-  if (get32(h + 24) != get32(want + 24)) return ready = SP_CB_WRONG;
-  for (off = 0; off < len; off += sizeof b) {
-    unsigned n = len - off < sizeof b ? (unsigned)(len - off) : (unsigned)sizeof b;
-    sp_flash_read(SP_CB_ADDR + SP_CB_HDR + off, b, n);
-    crc = sp_cb_crc32(crc, b, n);
-  }
-  return ready = crc == get32(want + 24) ? SP_CB_OK : SP_CB_BAD_CRC;
+  return ready = sp_asset_check(SP_CB_ADDR, want, table_bytes());
 #else
   return ready = SP_CB_OK;
 #endif
 }
 
 #if defined(FX_CB_SPI) && defined(SP_CB_INSTALL)
-/* write the header and the table, in pieces that never cross a 256-byte page */
+/* write the header and the table */
 static void install(void) {
-  uint8_t b[64];
-  uint32_t len = table_bytes(), end = SP_CB_ADDR + SP_CB_HDR + len, a, off;
-  for (a = SP_CB_ADDR; a < end; a += 4096) sp_flash_erase4k(a);
-  make_header(b, table_crc());
-  sp_flash_write(SP_CB_ADDR, b, SP_CB_HDR);
-  for (off = 0; off < len;) {
-    uint32_t at = SP_CB_ADDR + SP_CB_HDR + off;
-    unsigned n = (unsigned)sizeof b, room = 256 - (unsigned)(at & 255);
-    if (n > room) n = room;
-    if (n > len - off) n = (unsigned)(len - off);
-    table_read(off, b, n);
-    sp_flash_write(at, b, n);
-    off += n;
-  }
+  uint8_t h[SP_CB_HDR];
+  make_header(h, table_crc());
+  sp_asset_install(SP_CB_ADDR, h, table_bytes(), table_read);
 }
 #endif
 
