@@ -1,0 +1,211 @@
+ok mod begin 3272
+ok mod hex 0 128
+ok mod hex 80 128
+ok mod hex 100 128
+ok mod hex 180 128
+ok mod hex 200 128
+ok mod hex 280 128
+ok mod hex 300 128
+ok mod hex 380 128
+ok mod hex 400 128
+ok mod hex 480 128
+ok mod hex 500 128
+ok mod hex 580 128
+ok mod hex 600 128
+ok mod hex 680 128
+ok mod hex 700 128
+ok mod hex 780 128
+ok mod hex 800 128
+ok mod hex 880 128
+ok mod hex 900 128
+ok mod hex 980 128
+ok mod hex a00 128
+ok mod hex a80 128
+ok mod hex b00 128
+ok mod hex b80 128
+ok mod hex c00 128
+ok mod hex c80 72
+mod run serial=1796092721 code=3248
+mod say tap start v34=1c step=1000000 s=150 at=ok 81=04 34was=98 10was=80
+mod say v 0 idx=0 34=1c seq=0
+mod say d 3 half=1 mode=prog f=02
+mod say d 34 half=0 mode=prog f=02
+mod say d 66 half=1 mode=prog f=02
+mod say d 98 half=0 mode=prog f=02
+mod say d 130 half=1 mode=prog f=02
+mod say d 162 half=0 mode=prog f=02
+mod say d 194 half=1 mode=prog f=02
+mod say d 226 half=0 mode=prog f=02
+mod say d 258 half=1 mode=prog f=02
+mod say d 290 half=0 mode=prog f=02
+mod say d 322 half=1 mode=prog f=02
+mod say d 354 half=0 mode=prog f=02
+mod say st 1006 halves=32 gaps=0 flags=32 prog=32 block=0 rssi=-107 43=0200 4e=03 4f=00
+mod say st 2006 halves=63 gaps=0 flags=63 prog=63 block=0 rssi=-105 43=0200 4e=03 4f=00
+mod say st 3006 halves=94 gaps=0 flags=94 prog=94 block=0 rssi=-107 43=0200 4e=03 4f=00
+mod say st 4014 halves=126 gaps=0 flags=126 prog=126 block=0 rssi=-108 43=0200 4e=03 4f=00
+mod say st 5014 halves=157 gaps=0 flags=157 prog=157 block=0 rssi=-106 43=0200 4e=03 4f=00
+mod say st 6014 halves=188 gaps=0 flags=188 prog=188 block=0 rssi=-107 43=0200 4e=03 4f=00
+mod say st 7022 halves=220 gaps=0 flags=220 prog=220 block=0 rssi=-107 43=0200 4e=03 4f=00
+(1000 audio lines)
+mod say st 8022 halves=251 gaps=0 flags=251 prog=251 block=0 rssi=-106 43=0200 4e=03 4f=00
+mod say st 9022 halves=282 gaps=0 flags=282 prog=282 block=0 rssi=-106 43=0200 4e=03 4f=00
+mod say st 10030 halves=314 gaps=0 flags=314 prog=314 block=0 rssi=-107 43=0200 4e=03 4f=00
+mod say st 11030 halves=345 gaps=0 flags=345 prog=345 block=0 rssi=-106 43=0200 4e=03 4f=00
+mod say st 12030 halves=376 gaps=0 flags=376 prog=376 block=0 rssi=-105 43=0200 4e=03 4f=00
+mod say st 13038 halves=408 gaps=0 flags=408 prog=408 block=0 rssi=-107 43=0200 4e=03 4f=00
+mod say st 14038 halves=439 gaps=0 flags=439 prog=439 block=0 rssi=-107 43=0200 4e=03 4f=00
+mod say st 15038 halves=470 gaps=0 flags=470 prog=470 block=0 rssi=-75 43=0200 4e=03 4f=00
+(2000 audio lines)
+mod say st 16046 halves=502 gaps=0 flags=502 prog=502 block=0 rssi=-75 43=0200 4e=03 4f=00
+mod say st 17046 halves=533 gaps=0 flags=533 prog=533 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 18046 halves=564 gaps=0 flags=564 prog=564 block=0 rssi=-75 43=0200 4e=03 4f=00
+mod say st 19054 halves=596 gaps=0 flags=596 prog=596 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 20054 halves=627 gaps=0 flags=627 prog=627 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 21054 halves=658 gaps=0 flags=658 prog=658 block=0 rssi=-75 43=0200 4e=03 4f=00
+mod say st 22062 halves=690 gaps=0 flags=690 prog=690 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 23062 halves=721 gaps=0 flags=721 prog=721 block=0 rssi=-75 43=0200 4e=03 4f=00
+(3000 audio lines)
+mod say st 24062 halves=752 gaps=0 flags=752 prog=752 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 25070 halves=784 gaps=0 flags=784 prog=784 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 26070 halves=815 gaps=0 flags=815 prog=815 block=0 rssi=-75 43=0200 4e=03 4f=00
+mod say st 27070 halves=846 gaps=0 flags=846 prog=846 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 28078 halves=878 gaps=0 flags=878 prog=878 block=0 rssi=-75 43=0000 4e=03 4f=00
+mod say st 29078 halves=909 gaps=0 flags=909 prog=909 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 30078 halves=940 gaps=0 flags=940 prog=940 block=0 rssi=-75 43=0000 4e=03 4f=00
+mod say st 31086 halves=972 gaps=0 flags=972 prog=972 block=0 rssi=-74 43=0200 4e=03 4f=00
+(4000 audio lines)
+mod say st 32086 halves=1003 gaps=0 flags=1003 prog=1003 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 33086 halves=1034 gaps=0 flags=1034 prog=1034 block=0 rssi=-75 43=0000 4e=03 4f=00
+mod say st 34094 halves=1066 gaps=0 flags=1066 prog=1066 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 35094 halves=1097 gaps=0 flags=1097 prog=1097 block=0 rssi=-75 43=0200 4e=03 4f=00
+mod say st 36094 halves=1128 gaps=0 flags=1128 prog=1128 block=0 rssi=-74 43=0200 4e=03 4f=00
+mod say st 37101 halves=1160 gaps=0 flags=1160 prog=1160 block=0 rssi=-74 43=0000 4e=03 4f=00
+mod say st 38101 halves=1191 gaps=0 flags=1191 prog=1191 block=0 rssi=-75 43=0200 4e=03 4f=00
+mod say st 39101 halves=1222 gaps=0 flags=1222 prog=1222 block=0 rssi=-74 43=0200 4e=03 4f=00
+(5000 audio lines)
+mod say st 40109 halves=1254 gaps=0 flags=1254 prog=1254 block=0 rssi=-75 43=0200 4e=03 4f=00
+mod say st 41109 halves=1285 gaps=0 flags=1285 prog=1284 block=1 rssi=-74 43=0200 4e=03 4f=00
+mod say st 42109 halves=1316 gaps=0 flags=1316 prog=1315 block=1 rssi=-75 43=0200 4e=03 4f=00
+mod say st 43117 halves=1348 gaps=0 flags=1348 prog=1347 block=1 rssi=-74 43=0200 4e=03 4f=00
+mod say st 44117 halves=1379 gaps=0 flags=1379 prog=1378 block=1 rssi=-74 43=0200 4e=03 4f=00
+mod say st 45117 halves=1410 gaps=0 flags=1410 prog=1409 block=1 rssi=-75 43=0200 4e=03 4f=00
+mod say st 46125 halves=1442 gaps=0 flags=1442 prog=1441 block=1 rssi=-74 43=0200 4e=03 4f=00
+mod say st 47125 halves=1473 gaps=0 flags=1473 prog=1472 block=1 rssi=-74 43=0200 4e=03 4f=00
+(6000 audio lines)
+mod say st 48125 halves=1504 gaps=0 flags=1504 prog=1503 block=1 rssi=-74 43=0200 4e=03 4f=00
+mod say st 49133 halves=1536 gaps=0 flags=1536 prog=1535 block=1 rssi=-105 43=0200 4e=03 4f=00
+mod say st 50133 halves=1567 gaps=0 flags=1567 prog=1566 block=1 rssi=-106 43=0200 4e=03 4f=00
+mod say st 51133 halves=1598 gaps=0 flags=1598 prog=1597 block=1 rssi=-105 43=0200 4e=03 4f=00
+mod say st 52141 halves=1630 gaps=0 flags=1630 prog=1629 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 53141 halves=1661 gaps=0 flags=1661 prog=1660 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 54141 halves=1692 gaps=0 flags=1692 prog=1691 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 55149 halves=1724 gaps=0 flags=1724 prog=1723 block=1 rssi=-84 43=0200 4e=03 4f=00
+(7000 audio lines)
+mod say st 56149 halves=1755 gaps=0 flags=1755 prog=1754 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 57149 halves=1786 gaps=0 flags=1786 prog=1785 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 58157 halves=1818 gaps=0 flags=1818 prog=1817 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 59157 halves=1849 gaps=0 flags=1849 prog=1848 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 60157 halves=1880 gaps=0 flags=1880 prog=1879 block=1 rssi=-85 43=0200 4e=03 4f=00
+mod say st 61165 halves=1912 gaps=0 flags=1912 prog=1911 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 62165 halves=1943 gaps=0 flags=1943 prog=1942 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 63165 halves=1974 gaps=0 flags=1974 prog=1973 block=1 rssi=-84 43=0200 4e=03 4f=00
+(8000 audio lines)
+mod say st 64173 halves=2006 gaps=0 flags=2006 prog=2005 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 65173 halves=2037 gaps=0 flags=2037 prog=2036 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 66173 halves=2068 gaps=0 flags=2068 prog=2067 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 67181 halves=2100 gaps=0 flags=2100 prog=2099 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 68181 halves=2131 gaps=0 flags=2131 prog=2130 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 69181 halves=2162 gaps=0 flags=2162 prog=2161 block=1 rssi=-85 43=0200 4e=03 4f=00
+mod say st 70189 halves=2194 gaps=0 flags=2194 prog=2193 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 71189 halves=2225 gaps=0 flags=2225 prog=2224 block=1 rssi=-85 43=0200 4e=03 4f=00
+(9000 audio lines)
+mod say st 72189 halves=2256 gaps=0 flags=2256 prog=2255 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 73197 halves=2288 gaps=0 flags=2288 prog=2287 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 74197 halves=2319 gaps=0 flags=2319 prog=2318 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 75197 halves=2350 gaps=0 flags=2350 prog=2349 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 76205 halves=2382 gaps=0 flags=2382 prog=2381 block=1 rssi=-84 43=0000 4e=03 4f=00
+mod say st 77205 halves=2413 gaps=0 flags=2413 prog=2412 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 78205 halves=2444 gaps=0 flags=2444 prog=2443 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 79213 halves=2476 gaps=0 flags=2476 prog=2475 block=1 rssi=-84 43=0200 4e=03 4f=00
+(10000 audio lines)
+mod say st 80213 halves=2507 gaps=0 flags=2507 prog=2506 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 81213 halves=2538 gaps=0 flags=2538 prog=2537 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 82221 halves=2570 gaps=0 flags=2570 prog=2569 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 83221 halves=2601 gaps=0 flags=2601 prog=2600 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 84221 halves=2632 gaps=0 flags=2632 prog=2631 block=1 rssi=-85 43=0200 4e=03 4f=00
+mod say st 85229 halves=2664 gaps=0 flags=2664 prog=2663 block=1 rssi=-84 43=0200 4e=03 4f=00
+mod say st 86229 halves=2695 gaps=0 flags=2695 prog=2694 block=1 rssi=-106 43=0000 4e=03 4f=00
+mod say st 87229 halves=2726 gaps=0 flags=2726 prog=2725 block=1 rssi=-106 43=0200 4e=03 4f=00
+(11000 audio lines)
+mod say st 88237 halves=2758 gaps=0 flags=2758 prog=2757 block=1 rssi=-106 43=0200 4e=03 4f=00
+mod say st 89237 halves=2789 gaps=0 flags=2789 prog=2788 block=1 rssi=-75 43=0200 4e=03 4f=00
+mod say st 90237 halves=2820 gaps=0 flags=2820 prog=2819 block=1 rssi=-74 43=0200 4e=03 4f=00
+mod say st 91245 halves=2852 gaps=0 flags=2852 prog=2851 block=1 rssi=-75 43=0200 4e=03 4f=00
+mod say st 92245 halves=2883 gaps=0 flags=2883 prog=2882 block=1 rssi=-74 43=0000 4e=03 4f=00
+mod say st 93245 halves=2914 gaps=0 flags=2914 prog=2912 block=2 rssi=-75 43=0200 4e=03 4f=00
+mod say st 94253 halves=2946 gaps=0 flags=2946 prog=2944 block=2 rssi=-75 43=0200 4e=03 4f=00
+mod say st 95253 halves=2977 gaps=0 flags=2977 prog=2975 block=2 rssi=-75 43=0200 4e=03 4f=00
+(12000 audio lines)
+mod say st 96253 halves=3008 gaps=0 flags=3008 prog=3006 block=2 rssi=-75 43=0200 4e=03 4f=00
+mod say st 97261 halves=3040 gaps=0 flags=3040 prog=3038 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 98261 halves=3071 gaps=0 flags=3071 prog=3069 block=2 rssi=-75 43=0200 4e=03 4f=00
+mod say st 99261 halves=3102 gaps=0 flags=3102 prog=3100 block=2 rssi=-75 43=0200 4e=03 4f=00
+mod say st 100269 halves=3134 gaps=0 flags=3134 prog=3132 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 101269 halves=3165 gaps=0 flags=3165 prog=3163 block=2 rssi=-75 43=0200 4e=03 4f=00
+mod say st 102269 halves=3196 gaps=0 flags=3196 prog=3194 block=2 rssi=-75 43=0200 4e=03 4f=00
+mod say st 103277 halves=3228 gaps=0 flags=3228 prog=3226 block=2 rssi=-74 43=0200 4e=03 4f=00
+(13000 audio lines)
+mod say st 104277 halves=3259 gaps=0 flags=3259 prog=3257 block=2 rssi=-75 43=0200 4e=03 4f=00
+mod say st 105277 halves=3290 gaps=0 flags=3290 prog=3288 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 106285 halves=3322 gaps=0 flags=3322 prog=3320 block=2 rssi=-75 43=0200 4e=03 4f=00
+mod say st 107285 halves=3353 gaps=0 flags=3353 prog=3351 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 108285 halves=3384 gaps=0 flags=3384 prog=3382 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 109293 halves=3416 gaps=0 flags=3416 prog=3414 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 110293 halves=3447 gaps=0 flags=3447 prog=3445 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 111293 halves=3478 gaps=0 flags=3478 prog=3476 block=2 rssi=-74 43=0200 4e=03 4f=00
+(14000 audio lines)
+mod say st 112301 halves=3510 gaps=0 flags=3510 prog=3508 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 113301 halves=3541 gaps=0 flags=3541 prog=3539 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 114301 halves=3572 gaps=0 flags=3572 prog=3570 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 115309 halves=3604 gaps=0 flags=3604 prog=3602 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 116309 halves=3635 gaps=0 flags=3635 prog=3633 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 117309 halves=3666 gaps=0 flags=3666 prog=3664 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 118317 halves=3698 gaps=0 flags=3698 prog=3696 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 119317 halves=3729 gaps=0 flags=3729 prog=3727 block=2 rssi=-75 43=0200 4e=03 4f=00
+(15000 audio lines)
+mod say st 120317 halves=3760 gaps=0 flags=3760 prog=3758 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 121325 halves=3792 gaps=0 flags=3792 prog=3790 block=2 rssi=-74 43=0200 4e=03 4f=00
+mod say st 122325 halves=3823 gaps=0 flags=3823 prog=3821 block=2 rssi=-75 43=0200 4e=03 4f=00
+mod say st 123325 halves=3854 gaps=0 flags=3854 prog=3852 block=2 rssi=-104 43=0000 4e=03 4f=00
+mod say st 124333 halves=3886 gaps=0 flags=3886 prog=3884 block=2 rssi=-106 43=0200 4e=03 4f=00
+mod say st 125333 halves=3917 gaps=0 flags=3917 prog=3915 block=2 rssi=-106 43=0200 4e=03 4f=00
+mod say st 126333 halves=3948 gaps=0 flags=3948 prog=3946 block=2 rssi=-106 43=0200 4e=03 4f=00
+mod say st 127341 halves=3980 gaps=0 flags=3980 prog=3978 block=2 rssi=-106 43=0200 4e=03 4f=00
+(16000 audio lines)
+mod say st 128341 halves=4011 gaps=0 flags=4011 prog=4009 block=2 rssi=-106 43=0200 4e=03 4f=00
+mod say st 129341 halves=4042 gaps=0 flags=4042 prog=4040 block=2 rssi=-105 43=0200 4e=03 4f=00
+mod say st 130349 halves=4074 gaps=0 flags=4074 prog=4072 block=2 rssi=-106 43=0200 4e=03 4f=00
+mod say st 131349 halves=4105 gaps=0 flags=4105 prog=4103 block=2 rssi=-107 43=0200 4e=03 4f=00
+mod say st 132349 halves=4136 gaps=0 flags=4136 prog=4134 block=2 rssi=-106 43=0000 4e=03 4f=00
+mod say st 133357 halves=4168 gaps=0 flags=4168 prog=4166 block=2 rssi=-107 43=0200 4e=03 4f=00
+mod say st 134357 halves=4199 gaps=0 flags=4199 prog=4197 block=2 rssi=-105 43=0200 4e=03 4f=00
+mod say st 135357 halves=4230 gaps=0 flags=4230 prog=4228 block=2 rssi=-106 43=0200 4e=03 4f=00
+(17000 audio lines)
+mod say st 136364 halves=4262 gaps=0 flags=4262 prog=4260 block=2 rssi=-107 43=0200 4e=03 4f=00
+mod say st 137364 halves=4293 gaps=0 flags=4293 prog=4291 block=2 rssi=-106 43=0200 4e=03 4f=00
+mod say st 138364 halves=4324 gaps=0 flags=4324 prog=4322 block=2 rssi=-106 43=0200 4e=03 4f=00
+mod say st 139372 halves=4356 gaps=0 flags=4356 prog=4354 block=2 rssi=-106 43=0200 4e=03 4f=00
+mod say st 140372 halves=4387 gaps=0 flags=4387 prog=4385 block=2 rssi=-107 43=0200 4e=03 4f=00
+mod say st 141372 halves=4418 gaps=0 flags=4418 prog=4416 block=2 rssi=-107 43=0200 4e=03 4f=00
+mod say st 142380 halves=4450 gaps=0 flags=4450 prog=4448 block=2 rssi=-106 43=0000 4e=03 4f=00
+mod say st 143380 halves=4481 gaps=0 flags=4481 prog=4479 block=2 rssi=-106 43=0200 4e=03 4f=00
+(18000 audio lines)
+mod say st 144380 halves=4512 gaps=0 flags=4512 prog=4510 block=2 rssi=-107 43=0200 4e=03 4f=00
+mod say st 145388 halves=4544 gaps=0 flags=4544 prog=4542 block=2 rssi=-106 43=0200 4e=03 4f=00
+mod say st 146388 halves=4575 gaps=0 flags=4575 prog=4573 block=2 rssi=-105 43=0200 4e=03 4f=00
+mod say st 147388 halves=4606 gaps=0 flags=4606 prog=4604 block=2 rssi=-108 43=0200 4e=03 4f=00
+mod say st 148396 halves=4638 gaps=0 flags=4638 prog=4636 block=2 rssi=-107 43=0200 4e=03 4f=00
+mod say st 149396 halves=4669 gaps=0 flags=4669 prog=4667 block=2 rssi=-107 43=0200 4e=03 4f=00
+mod say end halves=4688 gaps=0 flags=4688 prog=4686 block=2 lines=18752
+ok mod run ret=0 ms=150008
