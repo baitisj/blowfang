@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "wmuv-i",
+  "who": "watermark",
+  "since": "2026-12-01T02:26:48Z"
+ },
  "waiting": [
-  {
-   "id": "wmuv-i",
-   "who": "watermark",
-   "not_before": null
-  },
   {
    "id": "wmuv-j",
    "who": "watermark",
@@ -44,5 +43,5 @@
    "why": "no batt= on its tune line: an image from before 2026-11-30"
   }
  },
- "updated": "2026-12-01T02:26:47Z"
+ "updated": "2026-12-01T02:26:49Z"
 }

@@ -1,12 +1,12 @@
 {
  "id": "wmuv-i",
- "status": "queued",
- "queued": "2026-12-01T02:25:20Z",
+ "status": "running",
+ "since": "2026-12-01T02:26:48Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5ce33511d6a379c9a4cad05fd3d6b8a4090092e1",
   "path": "jobs/wmuv-i"
  },
  "runner_commit": "a601a11d7716d6b5c590e9b7d464526be922c9b1",
- "updated": "2026-12-01T02:25:20Z"
+ "updated": "2026-12-01T02:26:49Z"
 }
