@@ -1070,9 +1070,9 @@ def test_rt950_keys_only_surfs_keys(work, ports, monkeypatch):
 def test_rt950_keys_take_the_glues_pokes_on_receive_pins_and_gain_registers_only():
     ok = {"do": "rt950.keys", "cable": "1a86:7523", "gap_s": 2, "seconds": 60,
           "keys": ["p?", "pB01", "pB00", "pE120", "pE131", "pE130", "r167", "r030", "t0", "t1", "s3", "s10", "s12", "w11303BE",
-                   "w07E303E", "w1371D1F"]}
+                   "w07E303E", "w1371D1F", "pA71", "pA70", "pC50", "pC51", "w01C07C0", "w11C0F80"]}
     assert br.check_job(job("k", ok, freq_mhz="bench")) == []
-    for bad in ("t2", "t", "t01", "s0", "s13", "s", "s100", "pB11", "pE71", "pE141", "pB21", "pC51", "pA71", "pC41", "pB2", "pB22", "pD21", "r267", "r16", "w13000BFF", "w1381234",
+    for bad in ("t2", "t", "t01", "s0", "s13", "s", "s100", "pB11", "pE71", "pE141", "pB21", "pA61", "pC61", "pC41", "pB2", "pB22", "pD21", "r267", "r16", "w13000BFF", "w1381234",
                 "w11303B", "w1130XYZW", "p!", "kN\n"):
         assert problems(job("k", dict(ok, keys=[bad]), freq_mhz="bench")), bad
 

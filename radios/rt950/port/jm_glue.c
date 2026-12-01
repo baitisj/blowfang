@@ -105,6 +105,31 @@ static uint16_t rf_read(int chip, int reg) { return bk4829_read_reg((uint8_t)chi
 
 static void rf_write(int chip, int reg, uint16_t v) { bk4829_write_reg((uint8_t)chip, (uint8_t)reg, v); }
 
+/* the receive state stock and FerriteFW leave (FerriteFW head 18e7959 as facts: its bk4829 start-up
+   table, its receive tune and its board pins), where the base firmware's differs. A register
+   dump of the radio under SURF (2026-12-01) matched FerriteFW's except for these:
+   - REG_1C 0x07C0: the base firmware's table has 0x0F80, stock's value shifted left one bit
+     (its REG_2A 0xCC00 is stock's 0x6600 shifted too; the receive tune's 0x7400 replaces that);
+   - REG_43 0x3028, the wide receive filter (the base firmware left 0x4048);
+   - REG_48 0xB2BF, stock's receive audio level (0xB3FF is the start-up's, 8 dB hotter);
+   - PA7 high, PC5 low: stock's state for the BK4829s' receive ("the radio state"), which
+     FerriteFW puts back whenever the broadcast chip lets go of the antenna input; the base
+     firmware drives both low, which is the SI4732's FM broadcast input.
+   Every one can be flipped back over the cable (w<c>1C, w<c>43, w<c>48, pA7<0|1>, pC5<0|1>) to
+   see which mattered without a flash. */
+static void rx_state(void) {
+  int c;
+  gpio_config_pin(GPIOA, GPIO_PIN_7, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+  gpio_config_pin(GPIOC, GPIO_PIN_5, GPIO_MODE_OUT_2MHZ, GPIO_CNF_PP);
+  gpio_set_pin(GPIOA, GPIO_PIN_7);
+  gpio_clear_pin(GPIOC, GPIO_PIN_5);
+  for (c = 0; c < 2; c++) {
+    rf_write(c, 0x1C, 0x07C0);
+    rf_write(c, 0x43, 0x3028);
+    rf_write(c, 0x48, 0xB2BF);
+  }
+}
+
 /* a chip's receive path select (see the top): PB0 chip 0's, PE12 chip 1's; push-pull outputs,
    since a pin still in its reset state (an input) only gets a weak pull-up from a set */
 static void rx_select(int chip, int on) {
@@ -120,6 +145,7 @@ static void rx_select(int chip, int on) {
     gpio_clear_pin(GPIOE, GPIO_PIN_7);    /* (the transmit selects: all low in receive) */
     gpio_clear_pin(GPIOB, GPIO_PIN_1);
     gpio_clear_pin(GPIOE, GPIO_PIN_14);
+    rx_state();
     up = 1;
   }
   if (chip) {
@@ -187,8 +213,8 @@ static int arrow(uint8_t k) { return k >= KEY_C4R0 && k <= KEY_C4R3; }
 /* the bench's pokes, to check the receive paths and gains without a flash per guess. Each
    answers with one line:
    - "p?": GPIOA/B/C/E's CRL CRH ODR IDR, "gpio A 44444444 44444444 0000 0000".
-   - "p<port><pin><0|1>" ("pE121"): one of the receive path selects high or low, made an output
-     (push-pull, 2 MHz) when it isn't one: RX_PINS only. The transmit selects and the band relay
+   - "p<port><pin><0|1>" ("pE121"): one of the receive path selects, or the antenna input's PA7 /
+     PC5, high or low, made an output (push-pull, 2 MHz) when it isn't one: RX_PINS only. The transmit selects and the band relay
      are not on the list, and this image can't transmit (port/rx-only.patch).
    - "r<chip><RR>" ("r167"): a register of chip 0 or 1, any.
    - "w<chip><RR><VVVV>" ("w11303BE"): a write, to the receive gain / AGC / LDO registers
@@ -197,8 +223,10 @@ static const struct { char port; uint8_t pin; } RX_PINS[] = {
     {'B', 0},                   /* chip 0's VHF receive path */
     {'E', 12},                  /* chip 1's UHF receive path */
     {'E', 13},                  /* chip 1's HF receive path */
+    {'A', 7},                   /* the antenna input: high = the BK4829s' (stock), low = FM broadcast's */
+    {'C', 5},                   /* with PA7: low for the BK4829s and FM broadcast, high for AM broadcast */
 };
-static const uint8_t W_REGS[] = {0x10, 0x11, 0x12, 0x13, 0x14, 0x37, 0x3F, 0x43, 0x48, 0x49, 0x7E};
+static const uint8_t W_REGS[] = {0x10, 0x11, 0x12, 0x13, 0x14, 0x1C, 0x37, 0x3F, 0x43, 0x48, 0x49, 0x7E};
 
 static GPIO_TypeDef *gpio_of(char c) {
   return c == 'A' ? GPIOA : c == 'B' ? GPIOB : c == 'C' ? GPIOC : c == 'E' ? GPIOE : 0;

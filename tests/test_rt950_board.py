@@ -327,6 +327,20 @@ def test_the_cable_pokes_receive_pins_and_gain_registers_only(built):
     assert out.count("refused") == 3
 
 
+def test_the_receive_state_is_ferrites(surfing):
+    """after SURF's first tune, both chips hold stock's REG_1C / REG_43 / REG_48 and the antenna
+    input pins are stock's receive state (PA7 high, PC5 low), each one flippable over the cable"""
+    b = surfing
+    n = len(b.uart)
+    cable_in(b, "p?\nr01C\nr11C\nr043\nr143\nr048\nr148\npA70\npC51\nw11C0F80\n")
+    b.run_for(0.5)
+    out = b.uart[n:].decode("ascii", "replace")
+    for c in "01":
+        assert f"rd {c} 1C=07C0" in out and f"rd {c} 43=3028" in out and f"rd {c} 48=B2BF" in out, out
+    assert "pin A7=0 was 1" in out and "pin C5=1 was 0" in out
+    assert "wr 1 1C=0F80" in out
+
+
 def test_the_settle_pokes(surfing):
     """"t0": chip 0 hopped away and back before each wait, one read after it, on its own
     frequency"""
