@@ -1,12 +1,12 @@
 {
- "runner_commit": "4b78adee953bdfd27d4510c8de4a3afdbefef60f",
+ "runner_commit": "cbe377ac88aa293e7544b021ddcdbc967539ee51",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-01T14:41:21Z",
+ "last_poll": "2026-12-01T14:49:31Z",
  "error": null,
  "update": null,
  "battery": {
@@ -33,5 +33,5 @@
    "why": "no cable known for it"
   }
  },
- "updated": "2026-12-01T14:41:54Z"
+ "updated": "2026-12-01T14:50:16Z"
 }
