@@ -10,12 +10,12 @@
   "since": "2026-12-01T00:30:17Z"
  },
  "waiting": [],
- "last_poll": "2026-12-01T00:30:10Z",
+ "last_poll": "2026-12-01T00:32:21Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-01T00:30:01Z",
+   "utc": "2026-12-01T00:30:44Z",
    "state": "UNKNOWN",
    "why": "no battery field in its lines"
   },
@@ -37,5 +37,5 @@
    "why": "no batt= on its tune line: an image from before 2026-11-30"
   }
  },
- "updated": "2026-12-01T00:30:17Z"
+ "updated": "2026-12-01T00:32:21Z"
 }
