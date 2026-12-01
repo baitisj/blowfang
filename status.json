@@ -5,8 +5,19 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-01T00:52:21Z",
+ "waiting": [
+  {
+   "id": "wmuv-g",
+   "who": "watermark",
+   "not_before": null
+  },
+  {
+   "id": "wmuv-h",
+   "who": "watermark",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-01T00:59:29Z",
  "error": null,
  "update": null,
  "battery": {
@@ -34,5 +45,5 @@
    "why": "no batt= on its tune line: an image from before 2026-11-30"
   }
  },
- "updated": "2026-12-01T00:52:21Z"
+ "updated": "2026-12-01T00:59:33Z"
 }
