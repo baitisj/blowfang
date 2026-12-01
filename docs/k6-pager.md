@@ -249,7 +249,7 @@ covers station identification (97.119).
 This follows section 8 of the packet-format spec.
 
 1. **Check the K6's RF chip.** CHIPID must be 0x4819, not 0x4829.
-2. **K6 transmits, IC-7100 receives.** Pressing PTT on the K6 (receiver firmware) sends test packet 0 twice in D, then twice in F, on the VFO TX frequency (about 3 s). Decode the same recording once with `--phy D` and once with `--phy F`.
+2. **K6 transmits, IC-7100 receives.** Pressing PTT on the K6 (receiver firmware) sends test packet 0 twice in D, then twice in F, on the VFO TX frequency (about 3 s). Since 2026-12-01 only an image built with the `bench` feature does this (it sends no ident); the shipped images ignore PTT here. Decode the same recording once with `--phy D` and once with `--phy F`.
    Record the IC-7100's DATA2 pin 4 (9600 out, with 9600bps Mode on) on a sound card, or an
    SDR's IQ. Then run `python -m modem.k6 rx rec.wav -v` (add `--phy F` for the FFSK test).
    The packet must decode, and the output tells you:

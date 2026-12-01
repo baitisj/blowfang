@@ -161,6 +161,17 @@ where
     draw_headlines(lcd, "RELEASE", "ALL KEYS");
 }
 
+/// A pager-only image on a radio never formatted: tools/k6_install.py's fresh install flashes the
+/// codebook installer first, which asks before it erases (FORMAT FLASH?)
+#[cfg(all(feature = "pager-only", not(feature = "first-boot")))]
+pub fn draw_not_formatted<D>(lcd: &mut D)
+where
+    D: DrawTarget<Color = BinaryColor>,
+{
+    draw_headlines(lcd, "RUN THE", "INSTALLER");
+}
+
+#[cfg(any(not(feature = "pager-only"), feature = "first-boot"))]
 pub fn draw_format_prompt<D>(lcd: &mut D)
 where
     D: DrawTarget<Color = BinaryColor>,

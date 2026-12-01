@@ -110,6 +110,10 @@ reads the whole SPI flash, 2 MB, into a file in `~/blowfang-backups/`. This take
 When the script says so, press **MENU** on the radio. It formats the settings area (not the
 calibration) and writes sotto's codebook; the script sees the radio's `K6 CB` line and moves on.
 
+Only this installer image has the **FORMAT FLASH?** screen. The everyday firmware won't start on
+a radio that was never formatted: it shows **RUN THE INSTALLER** and waits. An update refuses
+such a radio too and tells you to install again as a new radio.
+
 ### 4. The second codebook installer
 
 Off and on again, the same way. This image writes the codebooks for sotto 600 and 400 (`K6 VLR`).

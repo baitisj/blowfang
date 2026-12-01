@@ -93,7 +93,17 @@ fn boot_init_app<DI: display_interface::WriteOnlyDataCommand>(
     // MSG's first entry says, K6 FONT)
     ui::glyph::set_flash(&mut storage.norflash, true);
 
-    // First-boot format gate
+    // First-boot format gate: only in the images that meet a radio Aura never formatted (the
+    // codebook installers, which tools/k6_install.py flashes first on a new radio, and full
+    // Aura). The others won't start on such a radio: they say to run the installer.
+    #[cfg(not(any(not(feature = "pager-only"), feature = "first-boot")))]
+    if !storage.is_first_boot_done() {
+        screen!(display, |lcd| ui::boot::draw_not_formatted(lcd));
+        loop {
+            cortex_m::asm::wfi();
+        }
+    }
+    #[cfg(any(not(feature = "pager-only"), feature = "first-boot"))]
     if !storage.is_first_boot_done() {
         dln!(dbg, "first boot: awaiting MENU press or CPS dump");
         screen!(display, |lcd| ui::boot::draw_format_prompt(lcd));

@@ -52,6 +52,13 @@ boottrace = []
 # the SPI module library (c/k6/k6_lib.h): install a module image in an SPI slot, run it on
 # control action 11, and side key 1 reruns the last module. Every image but the lean ones
 spilib = []
+# with pager-only: the first-boot format gate (FORMAT FLASH?, a cable backup first, then the
+# erase). Only the codebook installers carry it, the images a new radio meets first
+# (tools/k6_install.py); the other pager-only images refuse an unformatted radio instead
+first-boot = []
+# bring-up and bench tools no shipped image carries: the PTT test transmit (cal_tx, test packet 0
+# with no ident), control action 6's bootloader dump and the 1,000-read codebook timing at boot
+bench = []
 
 [profile.release]
 opt-level = "z"

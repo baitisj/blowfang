@@ -420,7 +420,7 @@ def main(argv=None):
     ki.add_argument("output")
     ki.add_argument("--key-file", required=True)
 
-    b = sub.add_parser("bootdump", help="K6 BOOT lines in a serial log (after ctl --action boot) -> "
+    b = sub.add_parser("bootdump", help="K6 BOOT lines in a serial log (after ctl --action boot, on a bench-feature image) -> "
                                         "8 KB bootloader image; Baofeng's code, keep it on your machine")
     b.add_argument("log")
     b.add_argument("output")

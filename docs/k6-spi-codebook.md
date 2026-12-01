@@ -121,8 +121,11 @@ The serial report prints two lines at power-on, once the pager starts:
 ```
 K6 CB r=2 mode=2 crc=d5856ecd ms=...          install image, first boot: written and verified
 K6 CB r=1 mode=2 crc=d5856ecd ms=...          every boot after that: checked only
-K6 CB bench n=1000 ms=... us_per_read=... sum=9ae62243 reads=...
+K6 CB bench n=1000 ms=... us_per_read=... sum=9ae62243 reads=...   bench builds only
 ```
+
+The bench line comes only from an image built with the `bench` feature (none of
+`firmware/k6-aura/build.sh`'s images since 2026-12-01: it read 1,000 vectors at every boot).
 
 - `mode` is 0 for a table image, which touches no flash and prints `r=1 mode=0` with no bench
   line. It is 1 for a no-table image and 2 for the install image.

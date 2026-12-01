@@ -2213,7 +2213,7 @@ fn cb_setup(app: &mut App) {
     app.pager.cb = r as i8;
     let crc = unsafe { ffi::sp_cb_expected() };
     rl!("K6 CB r={} mode={} crc={:08x} ms={}.{}", r, mode, crc, dt / 10, dt % 10);
-    if mode != 0 && r > 0 {
+    if cfg!(feature = "bench") && mode != 0 && r > 0 {
         const N: u32 = 1000;
         let t0 = uptime::now();
         let sum = unsafe { ffi::sp_cb_bench(N) };
@@ -4341,7 +4341,7 @@ fn apply_control(app: &mut App, syst: &mut SYST, rec: [u8; 6]) {
         return;
     }
     app.pager.ctl_seq = seq as i16;
-    if action == CTL_ACT_BOOT {
+    if cfg!(feature = "bench") && action == CTL_ACT_BOOT {
         report_boot(seq);
         return;
     }
@@ -4538,7 +4538,7 @@ fn set_freq(app: &mut App, syst: &mut SYST) {
 
 pub(super) fn handle_ptt(app: &mut App, _syst: &mut SYST) {
     if let Some(level) = app.radio.poll_ptt() {
-        if !level && app.pager.chip_ok && !stream_on() {
+        if cfg!(feature = "bench") && !level && app.pager.chip_ok && !stream_on() {
             app.pager.cal_pending = true; // main loop draws, then calls cal_tx
         }
     }
@@ -4874,12 +4874,12 @@ fn tx_packet(app: &mut App, syst: &mut SYST, words: &[u16; 32]) {
 /// while a session has it (the plan's step 3: does the IC-7100 decode the K6's D/2400).
 /// (Not in the `lean` builds: the codebook install image, flashed once, and the sotto 1200
 /// fallback with the table in MCU flash.)
-#[cfg(feature = "lean")]
+#[cfg(any(feature = "lean", not(feature = "bench")))]
 pub(super) fn cal_tx(app: &mut App, _syst: &mut SYST) {
     app.pager.cal_pending = false;
 }
 
-#[cfg(not(feature = "lean"))]
+#[cfg(all(not(feature = "lean"), feature = "bench"))]
 #[inline(never)] // its locals only while it runs, not in main's frame for good
 pub(super) fn cal_tx(app: &mut App, syst: &mut SYST) {
     app.pager.cal_pending = false;

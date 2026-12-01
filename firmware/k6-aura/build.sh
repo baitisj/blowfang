@@ -264,7 +264,7 @@ if [ "${VLR:-1}" = 1 ]; then
   lib build-vlr-cbi
   # it holds sotto 600 / 400's 21 KB of codebooks: lean, as the other install image
   variant aura-pager-vlri "pager-only image, sotto 1200 + 600 + 400, installs sotto 600 / 400's codebooks" \
-    --features pager-only,lean
+    --features pager-only,lean,first-boot
   K6_CODEC=vlr K6_CB=rom sh "$ROOT/tools/k6_build.sh"
   lib build-vlr-rom
   # vlri without the installer: the same 21 KB of tables, never written anywhere
@@ -283,8 +283,9 @@ if [ "${INSTALL:-1}" = 1 ]; then
   K6_CB=install sh "$ROOT/tools/k6_build.sh"
   lib build-cbi
   # the install image also holds the 30 KB table: without the PTT calibration transmit (lean)
+  # and the first-boot format gate: a new radio meets this image first (tools/k6_install.py)
   variant aura-pager-cbi "pager-only image, v3.7, codebook install (writes it to SPI flash once)" \
-    --features pager-only,lean
+    --features pager-only,lean,first-boot
 fi
 if [ "${TABLE:-1}" = 1 ]; then
   sh "$ROOT/tools/k6_build.sh"
