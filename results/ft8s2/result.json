@@ -1,12 +1,54 @@
 {
  "id": "ft8s2",
- "status": "running",
- "since": "2026-12-01T00:12:34Z",
+ "who": "ft8sweep",
+ "started": "2026-12-01T00:13:01Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-01T00:13:01Z",
+   "ended": "2026-12-01T00:13:03Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-01T00:13:03Z",
+   "ended": "2026-12-01T00:13:25Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-01T00:13:25Z",
+   "ended": "2026-12-01T00:13:55Z",
+   "rc": 1,
+   "why": "no /VOICE MSG for/ in /home/baitisj/blowfang-work/runs/queue/ft8s2/k6.log"
+  },
+  {
+   "n": 4,
+   "do": "k6.upload",
+   "started": "2026-12-01T00:13:55Z",
+   "ended": "2026-12-01T00:17:51Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-a98ad056d2b0",
+ "head": "a98ad056d2b047da0c0463aba5c860e71a608f52",
+ "reason": "step 4 (k6.upload): exit 1",
+ "ended": "2026-12-01T00:17:52Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a1e7d66feb25956b2b7e79af0632cbe3a931756f",
   "path": "jobs/ft8s2"
  },
  "runner_commit": "4f9ffebf87086e3faee37bd3cb9d6f0a79cdeaaf",
- "updated": "2026-12-01T00:12:34Z"
+ "updated": "2026-12-01T00:18:17Z"
 }

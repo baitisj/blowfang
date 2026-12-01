@@ -1,0 +1,35 @@
+2026-12-01T00:13:01Z job ft8s2 by ft8sweep, checkout /home/baitisj/blowfang-work/worktrees/inbox-a98ad056d2b0 at a98ad056d2b047da0c0463aba5c860e71a608f52
+2026-12-01T00:13:01Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold ft8sweep -- timeout -s INT --kill-after=10 2100 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/ft8s2/k6.log
+2026-12-01T00:13:03Z step 1 (logger) rc=0
+2026-12-01T00:13:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a98ad056d2b0/tools/pluto_bench.py --as ft8sweep send /home/baitisj/blowfang-work/runs/inbox/ft8s2/wake.wav --hz 440850000 --dev 3000 --gain -30
+/home/baitisj/blowfang-work/worktrees/inbox-a98ad056d2b0/tools/pluto_bench.py:434: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.833 of full scale -> 2500 Hz before pre-emphasis
+send wake.wav: 20.9 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 00:13:04Z
+end 00:13:25Z: 20.9 s of signal in 20.8 s (kept up)
+2026-12-01T00:13:25Z step 2 (pluto) rc=0
+2026-12-01T00:13:55Z step 3 (wait) rc=1 (no /VOICE MSG for/ in /home/baitisj/blowfang-work/runs/queue/ft8s2/k6.log)
+2026-12-01T00:13:55Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a98ad056d2b0/tools/k6_upload.py /home/baitisj/blowfang-work/runs/inbox/ft8s2/ft8sweep.bin --key-file /home/baitisj/.config/sotto/k6-mod.key --via pluto --listen log --log /home/baitisj/blowfang-work/runs/queue/ft8s2/k6.log --pluto-gain -40 --api-level 4 --telemetry 0 --rounds 3 --run-s 0
+16:13:56 send 1: 34 XL chunks at F/1800 (serial 1796084035, xfer 67); module /home/baitisj/blowfang-work/runs/inbox/ft8s2/ft8sweep.bin: 4050 B code, entry +0, API level 4, serial 1796084035, xfer 67, 4074 B image in 34 XL chunks; 68 packets, 44.0 s on air; reply asked; no IC-7100: watching /home/baitisj/blowfang-work/runs/queue/ft8s2/k6.log
+send: wav peak 0.300 of full scale -> 3000 Hz before pre-emphasis
+send up1.wav: 51.4 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 00:13:58Z
+end 00:14:49Z: 51.4 s of signal in 51.3 s (kept up)
+16:15:14 no module line in the K6 log
+16:15:15 send 2: 34 XL chunks at F/1800 (serial 1796084035, xfer 67); module /home/baitisj/blowfang-work/runs/inbox/ft8s2/ft8sweep.bin: 4050 B code, entry +0, API level 4, serial 1796084035, xfer 67, 4074 B image in 34 XL chunks; 68 packets, 44.0 s on air; reply asked; no IC-7100: watching /home/baitisj/blowfang-work/runs/queue/ft8s2/k6.log
+send: wav peak 0.300 of full scale -> 3000 Hz before pre-emphasis
+send up2.wav: 51.4 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 00:15:16Z
+end 00:16:07Z: 51.4 s of signal in 51.3 s (kept up)
+16:16:32 no module line in the K6 log
+16:16:33 send 3: 34 XL chunks at F/1800 (serial 1796084035, xfer 67); module /home/baitisj/blowfang-work/runs/inbox/ft8s2/ft8sweep.bin: 4050 B code, entry +0, API level 4, serial 1796084035, xfer 67, 4074 B image in 34 XL chunks; 68 packets, 44.0 s on air; reply asked; no IC-7100: watching /home/baitisj/blowfang-work/runs/queue/ft8s2/k6.log
+send: wav peak 0.300 of full scale -> 3000 Hz before pre-emphasis
+send up3.wav: 51.4 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 00:16:35Z
+end 00:17:26Z: 51.4 s of signal in 51.3 s (kept up)
+16:17:51 no module line in the K6 log
+gave up after 3 sends
+2026-12-01T00:17:51Z step 4 (k6.upload) rc=1
+2026-12-01T00:17:51Z stopping the job's background logger still running at its end
+2026-12-01T00:17:52Z job ft8s2 failed: step 4 (k6.upload): exit 1
