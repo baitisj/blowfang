@@ -412,6 +412,7 @@ def test_install_on_a_new_radio(start, out_dir, keyfile, tmp_path, monkeypatch):
             radio.state = "lean"
             radio.out += b"K6 CB r=2 mode=2 crc=d5856ecd ms=566.4\r\n"
             radio.spi[0x100000] = b"K6CB".ljust(64, b"\0")
+            radio.spi[0xB000] = b"AURA".ljust(64, b"\xff")
         return "YES" if "YES" in q else ""
 
     monkeypatch.setattr(ki, "open_port", lambda a: radio)
@@ -441,6 +442,7 @@ def test_update_needs_no_hands(why, bundle, keyfile, tmp_path, monkeypatch):
     radio = Radio()
     radio.spi[0x100000] = b"K6CB".ljust(64, b"\0")
     radio.spi[0x108000] = b"K6VL".ljust(64, b"\0")
+    radio.spi[0xB000] = b"AURA".ljust(64, b"\xff")
     asked = []
     monkeypatch.setattr(ki, "open_port", lambda a: radio)
     lines = []
@@ -454,6 +456,25 @@ def test_update_needs_no_hands(why, bundle, keyfile, tmp_path, monkeypatch):
     assert (tmp_path / "blowfang-backups").exists() == (why == "have one")
     assert not asked and len(radio.flashes) == 1 and radio.restarts == 2
     assert slot_info(radio, 10)["r"] == "0"
+    radio.shutdown()
+
+
+def test_update_refuses_an_unformatted_radio(bundle, keyfile, tmp_path, monkeypatch):
+    """The core image has no FORMAT FLASH? screen (only the codebook installers do): a radio with
+    blowfang's codebooks but no first-boot marker is sent to --fresh, and nothing is flashed"""
+    monkeypatch.setattr(ki.time, "sleep", lambda t: None)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    radio = Radio()
+    radio.spi[0x100000] = b"K6CB".ljust(64, b"\0")
+    radio.spi[0x108000] = b"K6VL".ljust(64, b"\0")
+    radio.spi[0xB000] = b"\xff" * 64
+    monkeypatch.setattr(ki, "open_port", lambda a: radio)
+    lines = []
+    r = ki.main(["--key-file", str(keyfile), "install", str(bundle), "--boot-s", "0", "--no-backup"],
+                log=lambda *x, **k: lines.append(" ".join(map(str, x))), ask=lambda q: "")
+    log = "\n".join(lines)
+    assert r == 1 and "first-boot format" in log and "--fresh" in log, log
+    assert radio.flashes == []
     radio.shutdown()
 
 

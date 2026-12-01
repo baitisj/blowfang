@@ -286,6 +286,9 @@
   const LIB_BASE = 0x110000, LIB_SLOT = 0x4000;
   const CODEBOOKS = [[0x100000, ascii("K6CB"), "sotto's codebook (v3.7, sotto 1200)", "cbi"],
                      [0x108000, ascii("K6VL"), "sotto 600 / 400's codebooks", "vlri"]];
+  // Aura's first-boot marker: only the codebook installers carry FORMAT FLASH?, and the core
+  // image won't start on a radio without it (tools/k6_install.py's FIRST_BOOT)
+  const FIRST_BOOT = [0xb000, ascii("AURA")];
   const KM = { 1: "chunk", 2: "repeat", 3: "checked", "-1": "bad CRC", "-2": "bad chunk", "-3": "bad header",
                "-4": "wrong key", "-5": "no key in the image", "-6": "old serial" };
   const KL = { "-1": "slot empty", "-2": "bad header", "-3": "bad tag", "-4": "flash refused",
@@ -728,6 +731,8 @@
       if (c) {
         this.log("   It runs blowfang already: an update, no hands needed.");
         const need = await this.codebooks(c);
+        if (!equal((await c.read(FIRST_BOOT[0], 64)).subarray(0, 4), FIRST_BOOT[1]))
+          need.unshift(["its first-boot format", "cbi"]);   // the core image would stop at RUN THE INSTALLER
         if (backup === "always" || backup === "auto") {
           this.log("2. Backing up the SPI flash (once per radio is enough)");
           await this.backup(c);

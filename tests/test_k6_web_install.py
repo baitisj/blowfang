@@ -79,6 +79,7 @@ def new_radio_ask(radio):
             radio.state = "lean"
             radio.out += b"K6 CB r=2 mode=2 crc=d5856ecd ms=566.4\r\n"
             radio.spi[0x100000] = b"K6CB".ljust(64, b"\0")
+            radio.spi[0xB000] = b"AURA".ljust(64, b"\xff")
         return "YES" if kind == "confirm" else ""
     return ask, asked
 
@@ -239,6 +240,7 @@ def test_update_needs_no_hands(backup, bundle):
     radio = Radio()
     radio.spi[0x100000] = b"K6CB".ljust(64, b"\0")
     radio.spi[0x108000] = b"K6VL".ljust(64, b"\0")
+    radio.spi[0xB000] = b"AURA".ljust(64, b"\xff")
     asked = []
     done, log, saved, _ = run({"run": "install", "bundle": str(bundle), "opts": {"chipBytes": 0x10000, "pause": 0},
                                "args": {"backup": backup}}, radio, lambda kind: asked.append(kind) or "")
@@ -253,6 +255,16 @@ def test_update_stops_without_codebooks(bundle):
     radio = Radio()
     done, log, _, _ = run({"run": "install", "bundle": str(bundle), "args": {"backup": "never"}}, radio)
     assert done["result"] == 1 and "lacks" in done["error"] and not radio.flashes
+    radio.shutdown()
+
+
+def test_update_stops_on_an_unformatted_radio(bundle):
+    radio = Radio()
+    radio.spi[0x100000] = b"K6CB".ljust(64, b"\0")
+    radio.spi[0x108000] = b"K6VL".ljust(64, b"\0")
+    radio.spi[0xB000] = b"\xff" * 64
+    done, log, _, _ = run({"run": "install", "bundle": str(bundle), "args": {"backup": "never"}}, radio)
+    assert done["result"] == 1 and "first-boot format" in done["error"] and not radio.flashes
     radio.shutdown()
 
 

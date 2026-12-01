@@ -67,6 +67,9 @@ CHIP_BYTES = 2 << 20
 LIB_BASE, LIB_SLOT, LIB_SLOTS = 0x110000, 0x4000, 32
 CODEBOOKS = ((0x100000, b"K6CB", "sotto's codebook (v3.7, sotto 1200)", "cbi"),
              (0x108000, b"K6VL", "sotto 600 / 400's codebooks", "vlri"))
+# Aura's first-boot marker (radios/k6/fw/src/flash_map.rs): set once FORMAT FLASH? has run. Only
+# the codebook installers carry that screen; the core image won't start on a radio without it
+FIRST_BOOT = (0xB000, b"AURA")
 PAGE_SLOTS = {"table": 9, "sweep": 10, "listen": 11, "edit": 12}
 CARD_SLOTS = (13, 14, 15)
 BUILD_ID = 8          # an EXPLORE page ends with its image's build ID (tools/k6_pages.py)
@@ -809,6 +812,8 @@ def cmd_install(a, bundle, port, key, log=print, ask=input):
             log("2. No backup (--no-backup)")
         else:
             log("2. A backup is there already (~/blowfang-backups): not backing up again")
+        if c.read(FIRST_BOOT[0], 64)[:4] != FIRST_BOOT[1]:
+            need.insert(0, ("its first-boot format", "cbi"))  # the core image would stop at RUN THE INSTALLER
         if need:
             raise InstallError("the radio lacks " + " and ".join(w for w, _ in need) +
                                ": run install with --fresh (it flashes the codebook installers)")
