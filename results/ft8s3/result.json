@@ -1,12 +1,81 @@
 {
  "id": "ft8s3",
- "status": "running",
- "since": "2026-12-01T00:30:17Z",
+ "who": "ft8sweep",
+ "started": "2026-12-01T00:30:44Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-01T00:30:44Z",
+   "ended": "2026-12-01T00:30:46Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-01T00:30:46Z",
+   "ended": "2026-12-01T00:31:09Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-01T00:31:09Z",
+   "ended": "2026-12-01T00:31:09Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "k6.upload",
+   "started": "2026-12-01T00:31:09Z",
+   "ended": "2026-12-01T00:32:03Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-01T00:32:03Z",
+   "ended": "2026-12-01T00:52:03Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-01T00:52:03Z",
+   "ended": "2026-12-01T00:52:03Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-01T00:52:03Z",
+   "ended": "2026-12-01T00:52:08Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "logger.stop",
+   "started": "2026-12-01T00:52:08Z",
+   "ended": "2026-12-01T00:52:09Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f1dd6ad62ce4",
+ "head": "f1dd6ad62ce472608f757e6bd94b74afc0e453b3",
+ "ended": "2026-12-01T00:52:09Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8480 mV: on the charger or just off it",
+   "mv": 8480
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "4a9b575142fb699f3c354f0a01e4aa924d4d6d47",
   "path": "jobs/ft8s3"
  },
  "runner_commit": "f1dd6ad62ce472608f757e6bd94b74afc0e453b3",
- "updated": "2026-12-01T00:30:17Z"
+ "updated": "2026-12-01T00:52:21Z"
 }

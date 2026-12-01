@@ -1,0 +1,52 @@
+[
+ {
+  "name": "ft8s3.json",
+  "bytes": 5335,
+  "sha256": "74e1cc11250ee2ff9bc69cb0410268cc6027c526d58291c8a23473844c3b7194",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/ft8s3/ft8s3.json"
+ },
+ {
+  "name": "ft8s3.plan.json",
+  "bytes": 8724,
+  "sha256": "aa3efd96354143d56d279a7432ebf08dee35c9bc08fa96b00166315b9106d66e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/ft8s3/ft8s3.plan.json"
+ },
+ {
+  "name": "ft8s3-02.txt",
+  "bytes": 184649,
+  "sha256": "13b01e8c5bbf8d7e4abf3bbb1ccfba2798880b551894f3c2e7332e790afd6a3d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/ft8s3/ft8s3-02.txt"
+ },
+ {
+  "name": "ft8s3-00.txt",
+  "bytes": 299966,
+  "sha256": "61122f9a7de3c725cd8cc2e688aacd28a879b00e916eb43758635bfb214a9124",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/ft8s3/ft8s3-00.txt"
+ },
+ {
+  "name": "ft8s3-01.txt",
+  "bytes": 299981,
+  "sha256": "8e6b4bb3167ca1a0f8417ee4ed6bf19d31b414ea0caa42b483de953690db36d1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/ft8s3/ft8s3-01.txt"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 494135,
+  "sha256": "5ea1c09bf8c9aa9e7822ed0b25becd736363737ea0af829c4924ba7679e91032",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/ft8s3/logger.out"
+ },
+ {
+  "name": "k6.log",
+  "bytes": 790098,
+  "sha256": "cb0b1bd5ddaec9f53f6db1999ef8a452b70144107636b4a5e7b97f86e80d6528",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/ft8s3/k6.log",
+  "kept": "over 512 KB"
+ }
+]
