@@ -1,5 +1,5 @@
 {
- "runner_commit": "4f9ffebf87086e3faee37bd3cb9d6f0a79cdeaaf",
+ "runner_commit": "a98ad056d2b047da0c0463aba5c860e71a608f52",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
@@ -8,7 +8,7 @@
  "waiting": [],
  "last_poll": "2026-12-01T00:18:17Z",
  "error": null,
- "update": null,
+ "update": "2026-12-01T00:18:22Z installed main a98ad056d2b0 (bench_runner.py, bench_inbox.py, bench_battery.py); selftest PASS",
  "battery": {
   "k6": {
    "utc": "2026-12-01T00:18:17Z",
@@ -33,5 +33,5 @@
    "why": "the UV-380's image prints no battery reading yet"
   }
  },
- "updated": "2026-12-01T00:18:17Z"
+ "updated": "2026-12-01T00:18:22Z"
 }
