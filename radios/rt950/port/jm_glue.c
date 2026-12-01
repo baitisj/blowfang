@@ -231,7 +231,7 @@ static char *put_s(char *p, const char *t) {
    the receiver has sat 50 ms. Says "settle <chip> <MHz> <ms>:<dBm> ... 50:<dBm>". SURF reads its
    bars SETTLE_US after each tune and the middle after CHECK_US / PARK_US; on the radio the bars sat
    17-22 dB under the middle at the same frequency on both chips (2026-11-30). The chip is left
-   as it was (REG_30 too) */
+   as it was (REG_30 too). "s<ms>" then sets SURF's own wait (surf2_settle_us, 1..12 ms) */
 static char *put_dec(char *p, int v) {
   char t[8];
   int n = 0;
@@ -320,6 +320,18 @@ static void poke(const char *b, int n) {
     }
     return;
   }
+  if (b[0] == 's') {                     /* "s<ms>": SURF's sweep settle, 1..12 ms */
+    r = n == 2 ? b[1] - '0' : n == 3 ? (b[1] - '0') * 10 + (b[2] - '0') : -1;
+    if (r < 1 || r > 12 || b[1] < '0' || b[1] > '9' || (n == 3 && (b[2] < '0' || b[2] > '9'))) {
+      say("poke refused");
+      return;
+    }
+    surf2_settle_us = (uint32_t)r * 1000u;
+    p = put_dec(put_s(o, "settle_us "), (int)surf2_settle_us);
+    *p = 0;
+    say(o);
+    return;
+  }
   c = n > 1 ? b[1] - '0' : -1;
   if (c != 0 && c != 1) {
     say("poke refused");
@@ -366,7 +378,7 @@ static int cable_key(void) {
     if (c == '\r' || c == '\n') {
       int k = (n == 2 && (b[0] == 'k' || b[0] == 'l') && b[1] > ' ' && b[1] < 0x7F)
                   ? (b[1] | (b[0] == 'l' ? RT_LONG : 0)) : 0;
-      if (n >= 2 && n <= sizeof b && (b[0] == 'p' || b[0] == 'r' || b[0] == 'w' || b[0] == 't')) poke(b, n);
+      if (n >= 2 && n <= sizeof b && (b[0] == 'p' || b[0] == 'r' || b[0] == 'w' || b[0] == 't' || b[0] == 's')) poke(b, n);
       n = 0;
       if (k) return k;
     } else if (n < sizeof b) {

@@ -52,8 +52,8 @@
    CUSTOM) is the K6's and the UV-21's own code, shared through c/common/surf_core.inc (MIT).
 
    Not known until the radio is on the bench (each is a constant here, see radios/rt950/README.md):
-   how long a BK4829 RSSI read takes to settle after a tune (SETTLE_US, now stock's 10 ms;
-   CHECK_US) and REG_67's dBm offset (the glue's, RT_RSSI_OFS).
+   how long a BK4829 RSSI read takes to settle after a tune (SETTLE_US, set over the cable for
+   now; CHECK_US) and REG_67's dBm offset (the glue's, RT_RSSI_OFS).
 
    Lines (api->say): "surf2 70cm 440.850 25k", "sel 441.2000 -71 -127" (OK: the middle, its dBm,
    the floor), "user 438.000 454.000" (TUNE entered), "mode MON-W", "wake 440.8500 -61 -114",
@@ -77,11 +77,14 @@
 #define IDLE_US 2000            /* a loop with nothing to read (PTT) waits this long */
 #define CHK_MS 70               /* the UV-21's: the middle is checked this often between bins */
 #define PARK_US 20000
-/* a sweep read after its tune: stock's own scope waits one 10 ms tick between tune and RSSI
-   (FerriteFW's notes on V0.27, as a fact); at surf_core's 3 ms (the BK4819's) the bars sat 17-22
-   dB under the settled middle at the same frequency on both chips (2026-11-30). The glue's
-   "t<chip>" poke measures it on the radio */
-#define SETTLE_US 10000
+/* a sweep read after its tune, us: surf_core's 3 ms (the BK4819's) until the radio says
+   otherwise. At 3 ms the bars sat 17-22 dB under the settled middle at the same frequency on
+   both chips (2026-11-30); stock's own scope waits one 10 ms tick between tune and RSSI
+   (FerriteFW's notes on V0.27, as a fact), but 10 ms makes every sweep 3x longer, and a parked
+   listen's refresh sweep hushes the speaker ~1 s instead of ~0.3 s. So the bench measures first
+   (the glue's "t<chip>" poke) and tries values over the cable ("s<ms>", 1..12) */
+uint32_t surf2_settle_us = 3000;
+#define SETTLE_US surf2_settle_us
 #define REFRESH_MS 5000
 #define WAKE_PARK_MS 1500
 #define WF_LISTEN_MS 40         /* +W: a listen on the middle this long between two bins of the scan */

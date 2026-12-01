@@ -47,6 +47,9 @@ struct rt_view {
    or -4 if ram is too small. Receive only: SURF never transmits. Key 'P' / 'p' (the glue's PTT
    down / up) mute and stop everything until PTT is released. */
 int surf2_run(const rt_api_t *api, void *ram, uint32_t room, uint32_t hz);
+
+/* a sweep read's wait after its tune, us (3000; the glue's cable poke "s<ms>" sets it) */
+extern uint32_t surf2_settle_us;
 uint32_t surf2_ram(void);
 
 #endif
