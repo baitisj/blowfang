@@ -10,7 +10,7 @@
   "since": "2026-12-01T01:14:46Z"
  },
  "waiting": [],
- "last_poll": "2026-12-01T01:13:56Z",
+ "last_poll": "2026-12-01T01:16:49Z",
  "error": null,
  "update": null,
  "battery": {
@@ -32,10 +32,10 @@
    "why": "no cable known for it"
   },
   "uv380": {
-   "utc": "2026-12-01T01:14:44Z",
+   "utc": "2026-12-01T01:14:48Z",
    "state": "UNKNOWN",
    "why": "no batt= on its tune line: an image from before 2026-11-30"
   }
  },
- "updated": "2026-12-01T01:14:46Z"
+ "updated": "2026-12-01T01:16:49Z"
 }
