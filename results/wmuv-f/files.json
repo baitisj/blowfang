@@ -1,0 +1,24 @@
+[
+ {
+  "name": "steps.json",
+  "bytes": 237,
+  "sha256": "0ef27e96979fe964809b0e6934318fa22f0f0e5054c18965bd070e15456900cd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wmuv-f/steps.json"
+ },
+ {
+  "name": "uv380.rx.out",
+  "bytes": 15587,
+  "sha256": "ec913308e73ca547822ab436b988e5fc2c7ad34ac2f07a708fc7839ff0996d96",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wmuv-f/uv380.rx.out"
+ },
+ {
+  "name": "uv380.log",
+  "bytes": 6172790,
+  "sha256": "4914d207ca789ddf213e6a0113532825e0b9ee0a130caa4b7d2d41efc781b3c3",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wmuv-f/uv380.log",
+  "kept": "over 512 KB"
+ }
+]
