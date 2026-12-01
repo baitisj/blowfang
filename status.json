@@ -7,11 +7,6 @@
  "running": null,
  "waiting": [
   {
-   "id": "uv380sg2",
-   "who": "scrgrab",
-   "not_before": null
-  },
-  {
    "id": "rt950-search-1",
    "who": "rt950",
    "not_before": null
@@ -39,10 +34,10 @@
    "why": "no cable known for it"
   },
   "uv380": {
-   "utc": "2026-12-01T02:11:42Z",
+   "utc": "2026-12-01T02:21:14Z",
    "state": "UNKNOWN",
    "why": "no batt= on its tune line: an image from before 2026-11-30"
   }
  },
- "updated": "2026-12-01T02:20:31Z"
+ "updated": "2026-12-01T02:21:14Z"
 }
