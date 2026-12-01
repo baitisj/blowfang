@@ -108,8 +108,8 @@ def test_the_map_is_complete():
     # the UV-21's dumper runs only its own job; its bootloader tool runs the bench tools' too
     ("radios/uv21/dumper/dumper.c", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": True, "bench": False}),
     ("tools/uv21_kdh.py", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": True, "bench": True}),
-    # the K6 Python the bench tests import runs both
-    ("modem/k6.py", {"k6": True, "uv380": True, "uv380-openrtx": True, "rt950": True, "uv21": False, "bench": True}),
+    # the K6 Python the bench tests import runs both, and the UV-21's (uv21mod air builds its audio)
+    ("modem/k6.py", {"k6": True, "uv380": True, "uv380-openrtx": True, "rt950": True, "uv21": True, "bench": True}),
 ])
 def test_the_real_map(path, run):
     """the cases this exists for: work on one radio doesn't rebuild the K6"""
