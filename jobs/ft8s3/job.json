@@ -1,0 +1,86 @@
+{
+ "id": "ft8s3",
+ "who": "ft8sweep",
+ "freq_mhz": 440.85,
+ "minutes": 45,
+ "steps": [
+  {
+   "do": "logger",
+   "seconds": 2100,
+   "file": "k6.log"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:wake.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "3000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 30,
+   "pattern": "VOICE MSG for",
+   "continue_on_error": true
+  },
+  {
+   "do": "k6.upload",
+   "module": "job:ft8sweep.bin",
+   "sha256": "e0ffba2d1b81725f0661dedd62345a43f8faf2034d96a0e92362882c777168c2",
+   "args": [
+    "--via",
+    "pluto",
+    "--listen",
+    "log",
+    "--log",
+    "run:k6.log",
+    "--pluto-gain",
+    "-40",
+    "--api-level",
+    "4",
+    "--telemetry",
+    "0",
+    "--rounds",
+    "3",
+    "--run-s",
+    "0"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "ft8",
+    "--follow",
+    "run:k6.log",
+    "--gain",
+    "-48",
+    "--wait-s",
+    "300",
+    "--done-wait-s",
+    "400",
+    "--out",
+    "run:ft8s3"
+   ],
+   "timeout": 1900
+  },
+  {
+   "do": "wait",
+   "seconds": 60,
+   "pattern": "ft8wf done",
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
