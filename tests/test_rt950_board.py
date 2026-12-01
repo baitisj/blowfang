@@ -187,10 +187,17 @@ def test_a_short_pound_steps_and_a_held_one_is_tune(built):
     assert "12.5k" in text_at(b, 2)                         # (no step on the way into TUNE)
 
 
+def tx_selects(b):
+    """V3T (PB1), SW3T (PE14), U3T (PE7): the transmit selects, all low in receive as stock's relay
+    switch has them; the base firmware's main.c left PE7 high (its rung 5: that kills reception)"""
+    return b.odr[bd.B] >> 1 & 1, b.odr[bd.E] >> 14 & 1, b.odr[bd.E] >> 7 & 1
+
+
 def test_nothing_is_a_transmit_setting(built):
     b = bd.RT950Board(*built, band=band())
     b.run_for(3.0)
-    pins = (b.odr[bd.B] >> 1 & 1, b.odr[bd.E] >> 14 & 1, b.odr[bd.B] >> 8 & 1)   # V3T, SW3T, the amp
+    assert tx_selects(b) == (0, 0, 0)
+    amp = b.odr[bd.B] >> 8 & 1
     b.press("PTT")                                         # held through keys and a minute of SURF
     for k in ("UP", "#", "DOWN", "OK", "ABC"):
         b.tap(k)
@@ -199,7 +206,7 @@ def test_nothing_is_a_transmit_setting(built):
     b.press("PTT", False)
     for c in b.chips:
         assert set(c.states) <= RX_STATES, [hex(v) for v in c.states]
-    assert (b.odr[bd.B] >> 1 & 1, b.odr[bd.E] >> 14 & 1, b.odr[bd.B] >> 8 & 1) == pins
+    assert tx_selects(b) == (0, 0, 0) and b.odr[bd.B] >> 8 & 1 == amp
     assert not any(op[0] in (0x02, 0x20, 0xD8, 0xC7) for op in b.flash_ops)   # no SPI flash write
     assert not b.flash_ctrl_writes                          # nor the MCU's own flash
 
