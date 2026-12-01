@@ -1,0 +1,14 @@
+{
+ "wav": "/home/baitisj/blowfang-work/runs/inbox/wmuv-h/marked.wav",
+ "hz": 441850000,
+ "dev": 2500.0,
+ "peak": null,
+ "preemph": false,
+ "steps": [
+  {
+   "gain": -76.0,
+   "t0": 1796087714.1214037,
+   "t1": 1796087748.6157672
+  }
+ ]
+}

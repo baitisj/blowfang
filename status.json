@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "wmuv-h",
-  "who": "watermark",
-  "since": "2026-12-01T01:14:46Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-01T01:26:58Z",
+ "last_poll": "2026-12-01T01:29:02Z",
  "error": null,
  "update": null,
  "battery": {
@@ -32,10 +28,10 @@
    "why": "no cable known for it"
   },
   "uv380": {
-   "utc": "2026-12-01T01:25:23Z",
+   "utc": "2026-12-01T01:29:49Z",
    "state": "UNKNOWN",
-   "why": "a job holds its cable, and no battery line reached the job's logs since the last look"
+   "why": "no batt= on its tune line: an image from before 2026-11-30"
   }
  },
- "updated": "2026-12-01T01:26:58Z"
+ "updated": "2026-12-01T01:29:49Z"
 }

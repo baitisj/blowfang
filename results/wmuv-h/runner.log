@@ -1,0 +1,39 @@
+2026-12-01T01:14:48Z job wmuv-h by watermark, checkout /home/baitisj/blowfang-work/worktrees/inbox-f1dd6ad62ce4 at f1dd6ad62ce472608f757e6bd94b74afc0e453b3
+2026-12-01T01:14:48Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f1dd6ad62ce4/tools/uv380_i2sprobe.py cmd /dev/ttyACM1 listen 0 power 0 freq 441850 tune listen --timeout 2 --log /home/baitisj/blowfang-work/runs/queue/wmuv-h/uv380.log
+listen on=0 running=0 fail=0 pk=0 msgs=0 last=0 pv=0/0
+timeout: listen 0
+tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+timeout: power 0
+tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+timeout: freq 441850
+tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+timeout: tune
+listen on=0 running=0 fail=0 pk=0 msgs=0 last=0 pv=0/0
+timeout: listen
+2026-12-01T01:14:59Z UV-380 listen=0 lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pwr=0 gain=6 freq=441850
+2026-12-01T01:14:59Z step 1 (uv380.cmd) rc=0
+2026-12-01T01:14:59Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f1dd6ad62ce4/tools/uv380_i2sprobe.py mod /dev/ttyACM1 /home/baitisj/blowfang-work/worktrees/inbox-f1dd6ad62ce4/firmware/uv380-openrtx/mod/c6fmtap_1c.c --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/wmuv-h/uv380.log --run-timeout 200
+2026-12-01T01:15:01Z step 2 (uv380.rx) rc=0
+2026-12-01T01:15:13Z step 3 (wait) rc=0
+2026-12-01T01:15:13Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f1dd6ad62ce4/tools/pluto_bench.py --as watermark steps /home/baitisj/blowfang-work/runs/inbox/wmuv-h/marked.wav --hz 441850000 --gains -76 --dev 2500 --pause 2 --out /home/baitisj/blowfang-work/runs/queue/wmuv-h/steps.json
+/home/baitisj/blowfang-work/worktrees/inbox-f1dd6ad62ce4/tools/pluto_bench.py:716: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+steps: 1 sends of marked.wav (27.0 s), peak deviation 2500 Hz before pre-emphasis, 2500 Hz sent, gains -76 dB
+steps gain -76: 34.4 s on 441850000 Hz (LO 441850000.0), gain -76.0 dB, rate 2400000, RF on
+start 01:15:14Z
+end 01:15:48Z: 34.4 s of signal in 34.3 s (kept up)
+2026-12-01T01:15:50Z step 4 (pluto) rc=0
+2026-12-01T01:15:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f1dd6ad62ce4/tools/pluto_bench.py --as watermark send /home/baitisj/blowfang-work/runs/inbox/wmuv-h/clean.wav --hz 441850000 --gain -50 --dev 2500
+/home/baitisj/blowfang-work/worktrees/inbox-f1dd6ad62ce4/tools/pluto_bench.py:434: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 1.000 of full scale -> 2500 Hz before pre-emphasis
+send clean.wav: 34.4 s on 441850000 Hz (LO 441850000.0), gain -50.0 dB, rate 2400000, RF on
+start 01:15:51Z
+end 01:16:26Z: 34.4 s of signal in 34.3 s (kept up)
+2026-12-01T01:16:26Z step 5 (pluto) rc=0
+2026-12-01T01:17:29Z seen /ok mod run ret=/ in /home/baitisj/blowfang-work/runs/queue/wmuv-h/uv380.rx.out
+2026-12-01T01:17:29Z step 6 (wait) rc=0
+2026-12-01T01:17:29Z $ /usr/bin/python3 -m modem.m17rx tap /home/baitisj/blowfang-work/runs/queue/wmuv-h/uv380.log --wav /home/baitisj/blowfang-work/runs/queue/wmuv-h/tap.wav
+2026-12-01T01:29:49Z stopping (timeout 739 s): SIGTERM to the step's process group
+2026-12-01T01:29:49Z step 7 (decode) rc=-15 (timeout 739 s)
+2026-12-01T01:29:49Z job wmuv-h failed: step 7 (decode): timeout 739 s
