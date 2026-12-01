@@ -226,6 +226,47 @@ static char *put_s(char *p, const char *t) {
   return p;
 }
 
+/* "t<chip>": how long REG_67 takes to settle after a tune, on the chip's own frequency. For each
+   wait in T_MS: a hop 1 MHz up (1 ms there), back, the wait, one read; then the same read after
+   the receiver has sat 50 ms. Says "settle <chip> <MHz> <ms>:<dBm> ... 50:<dBm>". SURF reads its
+   bars SETTLE_US after each tune and the middle after CHECK_US / PARK_US; on the radio the bars sat
+   17-22 dB under the middle at the same frequency on both chips (2026-11-30). The chip is left
+   as it was (REG_30 too) */
+static char *put_dec(char *p, int v) {
+  char t[8];
+  int n = 0;
+  if (v < 0) *p++ = '-', v = -v;
+  do t[n++] = (char)('0' + v % 10), v /= 10; while (v && n < 7);
+  while (n) *p++ = t[--n];
+  return p;
+}
+
+static void settle(int c) {
+  static const uint8_t T_MS[] = {1, 2, 3, 5, 7, 10, 15, 20, 30};
+  char o[96], *p;
+  uint32_t f = ((uint32_t)rf_read(c, 0x39) << 16 | rf_read(c, 0x38)) * 10u;
+  uint16_t r30 = rf_read(c, 0x30);
+  unsigned i;
+  p = put_s(o, "settle ");
+  *p++ = (char)('0' + c);
+  *p++ = ' ';
+  p = put_dec(p, (int)(f / 1000u));     /* (kHz) */
+  for (i = 0; i <= sizeof T_MS; i++) {
+    uint32_t w = i < sizeof T_MS ? T_MS[i] : 50u;
+    bk4829_set_frequency((uint8_t)c, f + 1000000u);
+    delay_us(1000);
+    bk4829_set_frequency((uint8_t)c, f);
+    delay_us(w * 1000u);
+    *p++ = ' ';
+    p = put_dec(p, (int)w);
+    *p++ = ':';
+    p = put_dec(p, rf_dbm(c));
+  }
+  *p = 0;
+  if (r30 != 0xBFF1) rf_write(c, 0x30, r30);
+  say(o);
+}
+
 static void poke(const char *b, int n) {
   char o[64], *p = o;
   int i, pin = -1, c, r, v;
@@ -284,6 +325,10 @@ static void poke(const char *b, int n) {
     say("poke refused");
     return;
   }
+  if (b[0] == 't' && n == 2) {           /* the RSSI's settle after a tune (see settle()) */
+    settle(c);
+    return;
+  }
   if (b[0] == 'r' && n == 4 && (r = hexn(b + 2, 2)) >= 0) {
     p = put_s(o, "rd ");
   } else if (b[0] == 'w' && n == 8 && (r = hexn(b + 2, 2)) >= 0 && (v = hexn(b + 4, 4)) >= 0) {
@@ -321,7 +366,7 @@ static int cable_key(void) {
     if (c == '\r' || c == '\n') {
       int k = (n == 2 && (b[0] == 'k' || b[0] == 'l') && b[1] > ' ' && b[1] < 0x7F)
                   ? (b[1] | (b[0] == 'l' ? RT_LONG : 0)) : 0;
-      if (n >= 2 && n <= sizeof b && (b[0] == 'p' || b[0] == 'r' || b[0] == 'w')) poke(b, n);
+      if (n >= 2 && n <= sizeof b && (b[0] == 'p' || b[0] == 'r' || b[0] == 'w' || b[0] == 't')) poke(b, n);
       n = 0;
       if (k) return k;
     } else if (n < sizeof b) {
