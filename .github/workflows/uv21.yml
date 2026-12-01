@@ -102,6 +102,8 @@ jobs:
             numpy \
             pytest \
             pytest-xdist \
+            scipy \
+            soundfile \
             unicorn==2.1.3
       - name: the dumper (1 KB at most) and the bring-up image (the 60 KB app area at most)
         run: make -C radios/uv21

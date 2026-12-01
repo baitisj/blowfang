@@ -238,3 +238,27 @@ carry the build ID). The 60 s after the flash should show `boot done`, `surf ram
 `alive surf s=000a stk=...`. Stock firmware doesn't reset on command 42, so with stock on the radio,
 or with the radio off, the probe needs a power cycle while it listens (see the bring-up image
 above).
+
+The runner's `kdh.flash` passes `--key-file` (the K6's module key, `~/.config/sotto/k6-mod.key`):
+after the sha256 check of the approved, unkeyed artifact, the tool writes the key over the
+image's one placeholder (c/common/mod_core.c), so the port runs modules signed with it. An image
+built before signed modules (no placeholder) is written as it is.
+
+### RAM modules: signed, over the cable or the air
+
+Modules are signed the K6's way (Jeff 2026-11-30: "loading programming over the serial cable,
+and over the air for testing involving speaker or microphone audio", on every radio, signed the
+same way): c/common/mod_core.h's image with magic `U2M`, a SipHash-2-4 tag under the module key,
+and a serial newer than the last module the radio ran this boot. `modem/uv21mod.py` builds and
+signs (`--key-file`, default the K6's key; `--serial-file` keeps serials growing). An unkeyed port
+answers `um bad key` to every module; a wrong key `um bad tag`, a replay `um bad old`.
+
+- **Cable** (the default): `python3 -m modem.uv21mod run PORT radios/uv21/mod/NAME.c`, or the
+  runner's `mod.run` / `uv21.mod` steps. The `um` lines go in while SURF runs (fw/src/umod.rs).
+- **Air** (speaker and mic tests, the cable out): `python3 -m modem.uv21mod air NAME.c -o m.wav`
+  makes the K6's 0xAB module chunks in XL packets at D/2400, which the port's sotto receiver
+  (`sotto/uv21_sotto.c`, c/common/mod_rx.c) takes in the same listen as voice messages. Arm it with
+  SURF's long 0 (or `um s HZ 0` before the cable comes out), then send the WAV from the Pluto on
+  440.850. Once the image is whole and checks, the listen ends (`so mod ok bytes= serial=`) and
+  the port runs it like a cable module (`um run air`, `um end`). On the runner: a `mod.air` step
+  builds `mod-air.wav` in the run folder, and a `pluto send run:mod-air.wav` step sends it.

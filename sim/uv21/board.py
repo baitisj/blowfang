@@ -67,6 +67,19 @@ KEYS = tuple(MATRIX) + tuple(SIDE)
 
 from sim.band import MORSE, Station, default_band, morse_keying  # noqa: E402,F401  (were here)
 
+# the emulated radio's module key (build() writes it over the image's placeholder, as
+# uv21_kdh.py flash --key-file does on the bench) and the serials signed() gives, growing for
+# the whole test run (the radio refuses one not newer than the last it ran this boot)
+KEY = bytes(range(16))
+_SERIAL = [0]
+
+
+def signed(code_entry, key=KEY):
+    """a module image signed for the emulated radio: modem.uv21mod.build's (code, entry)"""
+    from modem import uv21mod
+    _SERIAL[0] += 1
+    return uv21mod.image(*code_entry, _SERIAL[0], key)
+
 
 class UV21Board(tp.Port):
     """the port image on the emulated board, with time, the RF chip's registers and the band"""
@@ -270,12 +283,16 @@ def _sym(syms, *parts):
     return hits[0] & ~1 if len(hits) == 1 else None
 
 
-def build():
-    """make the port image and read its symbols (tests/test_uv21_port.py's fixture, as a function)"""
+def build(key=KEY):
+    """make the port image, key it (KEY: modules signed() for it run; None: unkeyed, every module
+    refused) and read its symbols (tests/test_uv21_port.py's fixture, as a function)"""
     r = subprocess.run(["make", "-s", "-C", UV21, "port"], capture_output=True, text=True)
     if r.returncode:
         raise RuntimeError("make -C radios/uv21 port failed:\n" + r.stdout[-2000:] + r.stderr[-4000:])
     image = open(os.path.join(UV21, "build", "port.bin"), "rb").read()
+    if key is not None:
+        from modem import picmod
+        image = picmod.key_image(image, key)
     nm = subprocess.run(["llvm-nm", os.path.join(UV21, "build", "port.elf")], check=True,
                         capture_output=True, text=True).stdout
     syms = {ln.split()[2]: int(ln.split()[0], 16) for ln in nm.splitlines() if len(ln.split()) == 3}

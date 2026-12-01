@@ -79,6 +79,24 @@ def read_key(path):
     return k
 
 
+def next_serial(path, now=None):
+    """A module serial newer than any this machine gave from `path` before: the time in seconds,
+    or one more than the last if that is later (a radio refuses a serial not newer than the last
+    it ran this boot, so two modules built in the same second would clash). Writes it back."""
+    import time
+    path = os.path.expanduser(path)
+    now = int(time.time()) if now is None else now
+    try:
+        last = int(open(path).read().split()[0])
+    except (OSError, ValueError, IndexError):
+        last = 0
+    serial = max(now, last + 1) & 0xFFFFFFFF
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w") as f:
+        f.write(f"{serial}\n")
+    return serial
+
+
 def key_image(data, key):
     """Write a 16-byte key over the unkeyed firmware image's single PLACEHOLDER."""
     if len(key) != 16:

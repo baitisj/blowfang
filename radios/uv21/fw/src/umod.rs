@@ -23,11 +23,20 @@
 //!
 //! stk= is the stack never touched since boot (hal::stackprobe), in bytes: the margin left.
 //! Anything wrong answers `um bad ...` and changes nothing. A write must start where the last one
-//! ended. Unsigned on purpose: the cable already reaches the bootloader, which takes whole images.
+//! ended.
 //!
-//! The image: a 12-byte header (`UM21`, u16 ABI, u16 entry offset, u16 length, u16 0), then the
-//! code. The entry is `int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len)`, with
-//! `ram` the zeroed rest of the arena (radios/uv21/mod/uv21_mod.h).
+//! Signed, as the K6's and the UV-380's are (Jeff 2026-11-30: modules over the cable by default and
+//! over the air for speaker and mic tests, on every radio, signed the same way): the image is
+//! c/common/mod_core.h's, magic `U2M` (this table, ABI 2), checked by `mc_check` under the radio's
+//! key (the K6's placeholder in the built image, keyed when it is flashed: `uv21_kdh.py flash
+//! --key-file`) and refused with a serial not newer than the last module this boot (a replay).
+//! `um bad tag` / `key` (the image has no key: modules are off) / `old` / `header`. The same check
+//! takes a module that came over the air (crate::sotto, c/common/mod_rx.h), which runs here too.
+//!
+//! The image: mod_core's 16-byte header (`U2M`, 1, u16 code length, u16 entry offset into the
+//! code, u32 serial, level, 0, 0, 0), the code, the 8-byte SipHash tag. The entry is
+//! `int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len)`, with `ram` the zeroed rest
+//! of the arena above the image (radios/uv21/mod/uv21_mod.h).
 
 use crate::hal::{arena, con, stackprobe, uart, uptime};
 use radio_common::wear_leveled::crc16_xmodem;
@@ -35,9 +44,20 @@ use radio_common::wear_leveled::crc16_xmodem;
 pub const ABI: u16 = 2;
 pub const LEVEL: u16 = 1;
 pub const ROOM: usize = arena::BYTES;
-const HDR: usize = 12;
-const MAGIC: [u8; 4] = *b"UM21";
+/// mod_core.h's header and tag around the code
+const HDR: usize = 16;
+const TAG: usize = 8;
+/// the table this image's modules are built against (uv21_sotto.c UV21_MOD_MAGIC: the same)
+const MAGIC: [u8; 3] = *b"U2M";
+/// a module gets at least this much RAM above its image (uv21_sotto.c UV21_MOD_RAM_MIN)
+const RAM_MIN: usize = 256;
 pub const LINE_MAX: usize = 160;
+
+extern "C" {
+    /// c/common/mod_core.c: the image's header, the tag under the radio's key, the serial
+    fn mc_check(a: *const u8, n: u32, magic: *const u8, level: u32) -> i32;
+}
+const MC_READY: i32 = 3;
 
 /// radios/uv21/mod/uv21_mod.h's um_api_t (starts with c/common/radio_api.h's shared prefix)
 #[repr(C)]
@@ -186,15 +206,34 @@ pub fn run_session(api: &UmApi, check_power: fn()) {
     let Some((want, entry)) = upload_loop(api, check_power, want) else {
         return;
     };
-    let ram_at = (want + 7) & !7;
-    let base = block().as_mut_ptr();
     con::puts("um run");
     con::nl();
+    run_image(api, 0, want, entry);
+}
+
+/// A module that came over the air (crate::sotto): its image at `off` in the arena, `len` bytes,
+/// already checked there by uv21_sotto (mc_check: MC_READY). Runs it as one from the cable.
+pub fn run_air(api: &UmApi, off: usize, len: usize) {
+    let img = &block()[off..off + len];
+    let entry = HDR + u16::from_le_bytes([img[6], img[7]]) as usize;
+    if off + len + RAM_MIN > ROOM || img[..3] != MAGIC {
+        return bad("air", off as u32);
+    }
+    con::puts("um run air");
+    con::nl();
+    run_image(api, off, len, entry);
+}
+
+/// Runs the checked image at `off` (its entry `entry` bytes in), its RAM the arena above it, and
+/// says how it went (`um stk=`, `um end`)
+fn run_image(api: &UmApi, off: usize, len: usize, entry: usize) {
+    let ram_at = (off + len + 7) & !7;
+    let base = block().as_mut_ptr();
+    block()[ram_at..].fill(0);
     cortex_m::asm::dsb();
     cortex_m::asm::isb();
-    // SAFETY: the image is whole, CRC-checked and says its entry is inside it; a module is
-    // code from the cable, which can already reflash the radio.
-    let f: Entry = unsafe { core::mem::transmute((base as usize + entry) | 1) };
+    // SAFETY: the image is whole, its tag checked under the radio's key, and its entry inside it
+    let f: Entry = unsafe { core::mem::transmute((base as usize + off + entry) | 1) };
     let r = f(api, unsafe { base.add(ram_at) }, (ROOM - ram_at) as u32);
     con::puts("um"); // (its own line: hosts read `um end`'s number to the line's end)
     con::kv_hex("stk", stackprobe::spare(), 4);
@@ -286,7 +325,7 @@ fn handle(line: &[u8], up: &mut (usize, usize), in_surf: bool) -> Step {
             con::nl();
         }
         b"b" => match a.and_then(num) {
-            Some(n) if (HDR as u32..=ROOM as u32).contains(&n) => {
+            Some(n) if ((HDR + TAG) as u32..=(ROOM - RAM_MIN) as u32).contains(&n) => {
                 if in_surf {
                     unsafe { PENDING_WANT = n as usize };
                     return Step::Leave;
@@ -320,14 +359,18 @@ fn handle(line: &[u8], up: &mut (usize, usize), in_surf: bool) -> Step {
                 bad("crc32", want as u32);
                 return Step::Cont;
             }
-            let abi = u16::from_le_bytes([img[4], img[5]]);
+            let code = u16::from_le_bytes([img[4], img[5]]) as usize;
             let entry = u16::from_le_bytes([img[6], img[7]]) as usize;
-            let len = u16::from_le_bytes([img[8], img[9]]) as usize;
-            if img[..4] != MAGIC || abi != ABI || len != want || !(HDR..want).contains(&entry) {
-                bad("header", abi as u32);
+            if HDR + code + TAG != want || want + RAM_MIN > ROOM {
+                bad("header", want as u32);
                 return Step::Cont;
             }
-            return Step::Run(want, entry);
+            let c = unsafe { mc_check(img.as_ptr(), want as u32, MAGIC.as_ptr(), LEVEL as u32) };
+            if c != MC_READY {
+                bad(match c { -4 => "tag", -5 => "key", -6 => "old", _ => "header" }, c as u32);
+                return Step::Cont;
+            }
+            return Step::Run(want, HDR + entry);
         }
         _ => bad("cmd", 0),
     }

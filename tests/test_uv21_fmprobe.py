@@ -23,6 +23,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from test_k6_fmprobe import STATIONS, Rda  # noqa: E402
 from test_k6_i2s import need_clang  # noqa: E402
+from sim.uv21.board import signed  # noqa: E402
 
 import k6_fmprobe as fp  # noqa: E402
 
@@ -108,7 +109,7 @@ class Rda21(Rda):
 
 def go(rda, part, extra=()):
     from modem import uv21mod
-    return go_img(rda, uv21mod.image(*uv21mod.build(SRC, FAST + [f"FP_PART={part}", *extra])))
+    return go_img(rda, signed(uv21mod.build(SRC, FAST + [f"FP_PART={part}", *extra])))
 
 
 def go_img(rda, img):
@@ -148,7 +149,7 @@ def go_img(rda, img):
     mu.reg_write(A.UC_ARM_REG_R0, api)
     mu.reg_write(A.UC_ARM_REG_R1, block + ram_at)
     mu.reg_write(A.UC_ARM_REG_R2, 4096 - ram_at)
-    entry = int.from_bytes(img[6:8], "little")
+    entry = 16 + int.from_bytes(img[6:8], "little")          # mod_core: the entry is into the code
     mu.emu_start((block + entry) | 1, stop, count=4_000_000_000)
     ret = mu.reg_read(A.UC_ARM_REG_R0)
     return (ret - (1 << 32) if ret >> 31 else ret), st["said"], len(img)
@@ -158,7 +159,7 @@ def go_img(rda, img):
 def test_both_parts_fit_the_block_with_their_ram():
     from modem import uv21mod
     for part in (7, 8):
-        img = uv21mod.image(*uv21mod.build(SRC, [f"FP_PART={part}"]))
+        img = signed(uv21mod.build(SRC, [f"FP_PART={part}"]))
         # sc_t, about; the block is the 12 KB arena since PR #293 (was 4 KB)
         assert len(img) + 7 + {7: 380, 8: 240}[part] <= uv21mod.ROOM, (part, len(img))
 
@@ -255,7 +256,7 @@ class Beken(Rda21):
 def peek(rda):
     from modem import uv21mod
     src = os.path.join(ROOT, "radios", "uv21", "mod", "i2cpeek.c")
-    return go_img(rda, uv21mod.image(*uv21mod.build(src, ["IP_REGS=8"])))
+    return go_img(rda, signed(uv21mod.build(src, ["IP_REGS=8"])))
 
 
 @need_clang

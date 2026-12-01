@@ -1,6 +1,8 @@
 /* uv21_mod.h: what a UV-21 Pro RAM module gets (radios/uv21/fw/src/umod.rs).
-   A module is C built by modem/uv21mod.py (clang, Cortex-M4 without FPU, -fropi: no writable
-   statics), uploaded over the cable while SURF runs, run once, and dropped. It returns an int the
+   A module is C built and signed by modem/uv21mod.py (clang, Cortex-M4 without FPU, -fropi: no
+   writable statics; c/common/mod_core.h's image, magic U2M, under the radio's module key),
+   uploaded over the cable while SURF runs or sent over the air to the sotto receiver
+   (uv21mod air), run once, and dropped. It returns an int the
    console prints ("um end rrrrrrrr"); its lines go out with api->say.
    Every register write passes the firmware's receive-only filter. SPDX-License-Identifier: MIT */
 #ifndef UV21_MOD_H

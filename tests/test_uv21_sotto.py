@@ -27,8 +27,10 @@ pytestmark = pytest.mark.skipif(
 import bench_uv21 as bench  # noqa: E402
 
 # the flash the port pays for the library and its receiver and player (uv21_sotto.c), codebook in
-# SPI: 16,787 B on 2026-11-28; port 21 was 26,104 B of the 61,440 B app area
-FLASH_BUDGET = 18 * 1024
+# SPI: 16,787 B on 2026-11-28; port 21 was 26,104 B of the 61,440 B app area. Signed modules over
+# the air (2026-11-30: c/common/mod_core's check, which the cable path shares, and mod_rx) took it
+# from 17,905 to 19,668 B; the port is 47,188 B of the app area
+FLASH_BUDGET = 20 * 1024
 
 
 def host_pcm(packets, xl):

@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools"))
 import screen_grab  # noqa: E402
 from modem import uv21mod  # noqa: E402
-from test_uv21_mod import MOD, built, radio, upload  # noqa: E402,F401
+from test_uv21_mod import MOD, built, signed, radio, upload  # noqa: E402,F401
 from test_uv21_surf import wait  # noqa: E402
 
 ROWS = 12
@@ -22,7 +22,7 @@ ROWS = 12
 
 def dump(b, *defines):
     drawn = [[c or 0 for c in b.lfb[y][:128]] for y in range(ROWS)]
-    img = uv21mod.image(*uv21mod.build(os.path.join(MOD, "scrdump.c"), [f"SD_ROWS={ROWS}", *defines]))
+    img = signed(uv21mod.build(os.path.join(MOD, "scrdump.c"), [f"SD_ROWS={ROWS}", *defines]))
     ret, out = upload(b, img)
     assert ret == ROWS
     ident = screen_grab.ID.search(out)

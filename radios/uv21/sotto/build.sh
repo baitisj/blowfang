@@ -62,6 +62,10 @@ $CC $CFLAGS -c "$ROOT/c/fixed/fx_tables.c" -o "$OUT/fx_tables.o"
 $CC $CFLAGS -c "$ROOT/c/common/sp_cb.c" -o "$OUT/sp_cb.o"
 $CC $CFLAGS -c "$ROOT/c/common/sp_vlr.c" -o "$OUT/sp_vlr.o"
 LIBOBJS="$OUT/sotto_pager.o $OUT/sotto_fx_dec.o $OUT/sotto_fx_lr.o $OUT/fx_math.o $OUT/fx_tables.o $OUT/sp_cb.o $OUT/sp_vlr.o"
+# signed RAM modules (Jeff 2026-11-30): mod_core checks an image's tag under the radio's key (the
+# K6's placeholder, keyed at flash time), mod_rx takes its chunks off the air in uv21_sotto
+$CC $CFLAGS -c "$ROOT/c/common/mod_core.c" -o "$OUT/mod_core.o"
+$CC $CFLAGS -c "$ROOT/c/common/mod_rx.c" -o "$OUT/mod_rx.o"
 # the memcpy family and the 64-bit divide the firmware links with the library (the bench links
 # the Cortex-M4 bench's shim.c and divmod.s instead)
 $CC $CFLAGS -fno-builtin -c "$ROOT/c/k6/k6_mem.c" -o "$OUT/k6_mem.o"
@@ -75,7 +79,7 @@ $CC $CFLAGS -c "$ROOT/c/k6/k6_uldiv.c" -o "$OUT/k6_uldiv.o"
 RXPHY="-DSR_58=0x00E9 -DSR_72=0x60CB -DSR_BAUD=2400 -DSR_2B_OR=0x0400"
 $CC $CFLAGS $RXPHY -I"$ROOT/radios/uv21/mod" -c "$ROOT/radios/uv21/sotto/uv21_sotto.c" -o "$OUT/uv21_sotto.o"
 rm -f "$OUT/libsotto_uv21.a"
-$AR rcs "$OUT/libsotto_uv21.a" $LIBOBJS "$OUT/uv21_sotto.o" "$OUT/k6_mem.o" "$OUT/k6_uldiv.o"
+$AR rcs "$OUT/libsotto_uv21.a" $LIBOBJS "$OUT/uv21_sotto.o" "$OUT/mod_core.o" "$OUT/mod_rx.o" "$OUT/k6_mem.o" "$OUT/k6_uldiv.o"
 
 # the bench: the library with the K6 bench's stand-in SPI flash (c/k6/flash_bench.c serves
 # sotto-cb.bin as if it sat at SP_CB_ADDR) and the Cortex-M4 bench's run-time helpers

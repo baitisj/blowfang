@@ -27,8 +27,8 @@ A job is a JSON file: who (the thread, one word), a channel to claim, how long, 
 steps. Every step is one of a fixed set (k6.install, k6.flash, k6.update, k6.upload, pluto,
 ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, uv380.flash, uv380.cmd,
 uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash,
-kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, serial.list, serial.identify, rt950.info,
-rt950.read, rt950.compare, rt950.files, rt950.flash, decode), turned into one
+kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run, mod.air, serial.list,
+serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, decode), turned into one
 command of the bench's own tools. There is no step that runs a script: a script could do anything,
 and the point is that the runner checks everything before it keys. The checks, in code:
 
@@ -148,7 +148,7 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "uv380.voice": 120, "uv380.sotto": 120, "uv380.air": 120, "uv380.rx": 240, "decode": 1200,
                 "pluto.fw": 900, "pluto.flash": 900, "kplug.read": 180,
                 "kdh.probe": 240, "kdh.dump": 3600, "kdh.flash": 300, "kdh.console": 300,
-                "uv21.mod": 300, "uv21.sotto": 720, "mod.run": 300,
+                "uv21.mod": 300, "uv21.sotto": 720, "mod.run": 300, "mod.air": 300,
                 "sim.soapyfang": 3600,
                 "serial.list": 30, "serial.identify": 90, "rt950.info": 60, "rt950.read": 1800, "rt950.compare": 60,
                 "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60,
@@ -289,6 +289,17 @@ MOD_RUN_S = {"k6": 180, "uv21": UV21_MOD_RUN_S, "uv380": UV380_RX_RUN_S}
 MOD_RUN_UV380 = tuple(sorted(set(UV380_RX_PLANS.values()) | {"bootinfo.c"}))
 
 
+# mod.air: the same module, signed, as audio for the radio's receiver, for a test with the speaker
+# or mic (Jeff 11-30: over the air only then, the cable out). It builds RD/mod-air.wav and never
+# transmits: a pluto send step of run:mod-air.wav (an inbox job) or of that path sends it, with that
+# step's own checks (70 cm, the claimed channel, gain, its CW ID).
+#   uv21   modem.uv21mod air: XL 0xAB chunks at D/2400 for the port's sotto receiver (armed by
+#          uv21.sotto with SECONDS 0 or SURF's long 0); the image checks it and runs it there
+#   k6     k6.upload (its ARQ upload, which listens for the K6's reports); uv380: its uv380.air
+MOD_AIR_RADIOS = ("uv21",)
+MOD_AIR_WAV = "mod-air.wav"
+
+
 def mod_run_module(step):
     return MOD_RUN_DIRS[step["radio"]] + (step["args"][0] + ".c",)
 
@@ -350,6 +361,16 @@ def run_dir(job_id):
 
 def key_path():
     return os.path.expanduser(os.environ.get("BLOWFANG_KEY") or "~/.config/sotto/k6-mod.key")
+
+
+def key_opt(path, key):
+    """["--key-file", key] for a UV-21 tool that signs or keys (uv21_kdh.py flash, modem.uv21mod,
+    signed UV-21 modules from 2026-11-30 on), [] for an older checkout's copy that has no such
+    option (its port takes unsigned modules)"""
+    try:
+        return ["--key-file", key] if "--key-file" in open(path).read() else []
+    except OSError:
+        return []
 
 
 def aura_dir():
@@ -778,7 +799,7 @@ def check_step(job, i, step, rs, problems):
         if isinstance(m, bool) or m not in IC7100_TOT_MINUTES:
             problems.append(f"{what}: minutes one of {', '.join(map(str, IC7100_TOT_MINUTES))} (0 = off), "
                             "or \"read\"")
-    if "radio" in step and do != "mod.run" and (do not in CABLE_PICK or step["radio"] not in CABLE_ENV):
+    if "radio" in step and do not in ("mod.run", "mod.air") and (do not in CABLE_PICK or step["radio"] not in CABLE_ENV):
         problems.append(f"{what}: radio (k6 or uv21) only on {' and '.join(CABLE_PICK)}")
     if do == "logger":
         s = step.get("seconds")
@@ -860,7 +881,12 @@ def check_step(job, i, step, rs, problems):
         if step.get("background") and args[:1] != [] and args[0] not in UV21_RX_BG:
             problems.append(f"{what}: only a receive-only module ({', '.join(UV21_RX_BG)}) may run in"
                             " the background")
-    elif do == "mod.run":
+    elif do == "mod.air" and step.get("radio") not in MOD_AIR_RADIOS:
+        problems.append(f"{what}: radio must be one of {', '.join(MOD_AIR_RADIOS)} (the K6: k6.upload; "
+                        "the UV-380: uv380.air)")
+    elif do == "mod.air" and '"air"' not in open(os.path.join(job_checkout(job), "modem", "uv21mod.py")).read():
+        problems.append(f"{what}: the checkout's modem/uv21mod.py has no air command (before 2026-11-30)")
+    elif do in ("mod.run", "mod.air"):
         r = step.get("radio")
         if r not in MOD_RUN_RADIOS:
             problems.append(f"{what}: radio must be one of {', '.join(MOD_RUN_RADIOS)}")
@@ -883,7 +909,10 @@ def check_step(job, i, step, rs, problems):
                 if not UV21_MOD_DEFINE.fullmatch(d):
                     problems.append(f"{what}: {d!r}: NAME=number or NAME=n1,n2,... (hex or decimal)")
             sec = step.get("seconds", MOD_RUN_S[r])
-            if not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 1 <= sec <= MOD_RUN_S[r]:
+            if do == "mod.air":
+                if "seconds" in step or step.get("background"):
+                    problems.append(f"{what}: builds the WAV only: no seconds, never in the background")
+            elif not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 1 <= sec <= MOD_RUN_S[r]:
                 problems.append(f"{what}: seconds 1-{MOD_RUN_S[r]} (how long to wait for the module's return)")
             if step.get("background") and not mod_run_bg(step):
                 problems.append(f"{what}: only a receive-only module ({', '.join(UV21_RX_BG)}) may run in"
@@ -1834,12 +1863,18 @@ def command(job, step, rd):
     if do == "kdh.flash":
         return [py(), tool("uv21_kdh.py"), "flash", "--port", uv21_cable(), "--out", rd,
                 "--image", os.path.realpath(os.path.expanduser(step["image"])),
-                "--sha256", step["sha256"]] + args, co, False
+                "--sha256", step["sha256"]] + key_opt(tool("uv21_kdh.py"), key) + args, co, False
+    uv21_key = key_opt(os.path.join(co, "modem", "uv21mod.py"), key)
     if do == "uv21.mod":
         defs = [x for d in args[1:] for x in ("-D", d)]
         return [py(), "-m", "modem.uv21mod", "run", uv21_cable(), os.path.join(job_sources(job), *uv21_module(args[0]))] \
-            + defs + ["--log", os.path.join(rd, "uv21mod.log"), "--run-timeout", str(UV21_MOD_RUN_S)], co, \
+            + defs + uv21_key + ["--log", os.path.join(rd, "uv21mod.log"), "--run-timeout", str(UV21_MOD_RUN_S)], co, \
             bool(step.get("background")) and args[0] in UV21_RX_BG
+    if do == "mod.air":             # builds the WAV only; a pluto send step sends it
+        src = os.path.join(job_sources(job), *mod_run_module(step))
+        defs = [x for d in args[1:] for x in ("-D", d)]
+        return [py(), "-m", "modem.uv21mod", "air", src] + defs + uv21_key \
+            + ["-o", os.path.join(rd, MOD_AIR_WAV)], co, False
     if do == "mod.run":
         r, src = step["radio"], os.path.join(job_sources(job), *mod_run_module(step))
         sec = str(step.get("seconds", MOD_RUN_S[r]))
@@ -1849,7 +1884,7 @@ def command(job, step, rd):
             return [py(), tool("k6_install.py"), "--port", k6_cable(), "--key-file", key, "run", src] + defs \
                 + ["--log", os.path.join(rd, "k6mod.log"), "--seconds", sec], co, bg
         if r == "uv21":
-            return [py(), "-m", "modem.uv21mod", "run", uv21_cable(), src] + defs \
+            return [py(), "-m", "modem.uv21mod", "run", uv21_cable(), src] + defs + uv21_key \
                 + ["--log", os.path.join(rd, "uv21mod.log"), "--run-timeout", sec], co, bg
         return [py(), tool("uv380_i2sprobe.py"), "mod", uv380_port(), src, "--key-file", key,
                 "--log", os.path.join(rd, "uv380.log"), "--run-timeout", sec], co, bg
@@ -1902,7 +1937,7 @@ CABLE_PICK = ("logger", "kplug.read")
 
 
 def step_radio(step):
-    if step["do"] == "mod.run":
+    if step["do"] in ("mod.run", "mod.air"):
         return step["radio"]
     return step.get("radio", CABLE_STEPS[step["do"]]) if step["do"] in CABLE_PICK else CABLE_STEPS[step["do"]]
 

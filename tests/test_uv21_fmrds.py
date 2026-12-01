@@ -16,6 +16,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import test_uv21_fmprobe as t  # noqa: E402
 from test_k6_i2s import need_clang  # noqa: E402
+from sim.uv21.board import signed  # noqa: E402
 
 SRC = os.path.join(ROOT, "radios", "uv21", "mod", "fmrds.c")
 FAST = ["FR_SCAN_MS=1500"]
@@ -34,7 +35,7 @@ def go_arena(rda, img):
 def test_fmrds_finds_the_stations_and_their_names_in_the_arena():
     from modem import uv21mod
     import k6_fmrds
-    img = uv21mod.image(*uv21mod.build(SRC, FAST))
+    img = signed(uv21mod.build(SRC, FAST))
     old = t.go_img(t.Rda21(t.STATIONS, at30=True, tea=False, dead=True), img)   # the 4 KB block
     assert old[0] == -6, old[:2]                                        # (why it waited for #293)
     rda = t.Rda21(t.STATIONS, at30=True, tea=False, dead=True)
@@ -51,7 +52,7 @@ def test_fmrds_finds_the_stations_and_their_names_in_the_arena():
 def test_fmrds_without_a_chip_leaves_quickly():
     from modem import uv21mod
     rda = t.Rda21(t.STATIONS, at30=True, tea=False, never=True)
-    ret, said, _ = go_arena(rda, uv21mod.image(*uv21mod.build(SRC, FAST)))
+    ret, said, _ = go_arena(rda, signed(uv21mod.build(SRC, FAST)))
     assert ret == -5 and said[-1].startswith("E n=-5 "), said
     assert not rda.g[2] & 1 and (rda.pa, rda.pb) == rda.start
 

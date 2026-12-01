@@ -10,10 +10,14 @@
       (UV-21 port 2 ran at 57,600): each command 42 goes out at that speed too, then at 115200
       for the bootloader it resets into.
 
-  uv21_kdh.py flash --port P --out RUN --image IMG --sha256 HEX [--listen-after-s S]
+  uv21_kdh.py flash --port P --out RUN --image IMG --sha256 HEX [--key-file K] [--listen-after-s S]
       write IMG to the app area (0x08001000 up) through the bootloader: region 1 only, never
       region 2 (0x1FFFE400, Baofeng's own code). The bootloader erases only the pages it is sent,
       so a 1 KB image costs exactly page 0 of the stock app. IMG's sha256 must match --sha256.
+      --key-file: the module key (the K6's, ~/.config/sotto/k6-mod.key) goes over the port's
+      placeholder after the sha256 check, so the radio runs modules signed with it (modem.uv21mod;
+      unkeyed, it refuses every module). An image without the placeholder (before signed modules)
+      is written as it is.
       --listen-after-s: keep the port open that long after the end command and save what the new
       image prints as it starts to RUN/after-flash.txt (a logger opened later misses it).
 
@@ -215,11 +219,24 @@ def cmd_flash(a, port=None, log=print):
     if got != a.sha256.lower():
         log(f"refusing: {a.image} is sha256 {got}, not the {a.sha256} that was approved")
         return 5
+    keyed = None
+    if getattr(a, "key_file", None):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+        from modem import picmod
+        n = image.count(picmod.PLACEHOLDER)
+        if n > 1:
+            log(f"refusing: the key placeholder is in {a.image} {n} times")
+            return 5
+        keyed = n == 1
+        if keyed:
+            image = picmod.key_image(image, picmod.read_key(a.key_file))
+        log("module key written over the placeholder" if keyed else
+            "no key placeholder: an image without signed modules, written as it is")
     count, pkgs = packages(image)
     port = port or bench_kplug.Port(a.port)
     os.makedirs(a.out, exist_ok=True)
     res = {"step": "flash", "image_sha256": got, "bytes": len(image), "packages": len(pkgs),
-           "declared": count, "sent": 0, "result": None}
+           "declared": count, "sent": 0, "result": None, "keyed": keyed}
     try:
         if k6_on_cable(port, a.listen_s):
             log("refusing: a K6 is talking on this cable")
@@ -521,6 +538,8 @@ def main(argv=None):
         if name == "flash":
             p.add_argument("--image", required=True)
             p.add_argument("--sha256", required=True)
+            p.add_argument("--key-file", dest="key_file",
+                           help="the module key to write over the image's placeholder (after the sha256 check)")
             p.add_argument("--listen-after-s", type=float, default=0.0, dest="listen_after_s",
                            help="save what the new image prints for this long after the end command")
         if name == "dump":

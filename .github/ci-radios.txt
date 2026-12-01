@@ -253,6 +253,15 @@ modem/k6mod.py
 modem/pager.py
 modem/picmod.py
 modem/uv21mod.py
+# signed modules (c/common/mod_core: the K6's image and tag) over the cable and, for speaker and
+# mic tests, over the air into the sotto receiver (c/common/mod_rx, uv21mod air's D/2400 audio
+# from the K6's transmit tools; tests/test_uv21_mod_air.py)
+c/common/mod_core.*
+c/common/mod_rx.*
+modem/cal.py
+modem/civ.py
+modem/fsk.py
+modem/k6.py
 # um_api_t (radios/uv21/mod/uv21_mod.h) starts with the K6 / UV-21 module API's shared head
 c/common/radio_api.h
 # the RDS module (radios/uv21/mod/fmrds.c) includes the shared decoder; its test reads the

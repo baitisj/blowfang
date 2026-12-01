@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("unicorn")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from modem import uv21mod  # noqa: E402
-from sim.uv21.board import Station, UV21Board, build  # noqa: E402
+from sim.uv21.board import KEY, Station, UV21Board, build, signed  # noqa: E402
 from test_uv21_surf import until, wait  # noqa: E402
 
 MOD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "radios", "uv21", "mod")
@@ -57,7 +57,7 @@ def test_hello_runs_once_and_says_its_line(built):
     b = radio(built)
     got, _ = send(b, "um ?", r"um abi=\S+ room=\S+")
     assert got == "um abi=2 room=3000"
-    ret, out = upload(b, uv21mod.image(*uv21mod.build(os.path.join(MOD, "hello.c"))))
+    ret, out = upload(b, signed(uv21mod.build(os.path.join(MOD, "hello.c"))))
     assert ret == 0x4829, hex(ret)                                     # the BK4829's ID
     assert re.search(r"hello uv21 rf=4829 ram=2[0-9a-f]{3}", out), out[-300:]
     stk = re.search(r"um stk=([0-9a-f]{4})\r\num end", out)               # the stack never touched,
@@ -71,7 +71,7 @@ def test_hello_runs_once_and_says_its_line(built):
 
 def test_an_upload_that_goes_quiet_gives_surf_back(built):
     b = radio(built)
-    send(b, uv21mod.lines(uv21mod.image(*uv21mod.build(os.path.join(MOD, "hello.c"))))[0])
+    send(b, uv21mod.lines(signed(uv21mod.build(os.path.join(MOD, "hello.c"))))[0])
     m, out = until(b, r"um idle", 15)                                   # 10 s with nothing on the line
     assert m, out[-300:]
     m, out = until(b, r"alive surf", 12)
@@ -82,7 +82,7 @@ def test_an_upload_that_goes_quiet_gives_surf_back(built):
 
 def test_a_bad_line_changes_nothing(built):
     b = radio(built)
-    img = uv21mod.image(*uv21mod.build(os.path.join(MOD, "hello.c")))
+    img = signed(uv21mod.build(os.path.join(MOD, "hello.c")))
     ups = uv21mod.lines(img)
     send(b, ups[0])
     w = ups[1].rsplit(" ", 1)
@@ -106,8 +106,8 @@ def test_the_register_sweep_reads_signal_and_noise_and_puts_the_register_back(bu
     b = radio(built)
     old = b.reg_value(0x1F)
     assert old == 0x1657                                                # the stock init's
-    img = uv21mod.image(*uv21mod.build(os.path.join(MOD, "regsweep.c"),
-                                       ["SW_REG=0x1F", "SW_VALS=0x1657,0xC65A", "SW_HZ=439500000"]))
+    img = signed(uv21mod.build(os.path.join(MOD, "regsweep.c"),
+                               ["SW_REG=0x1F", "SW_VALS=0x1657,0xC65A", "SW_HZ=439500000"]))
     ret, out = upload(b, img)
     assert ret == 2
     rows = re.findall(r"sw reg=1f val=([0-9a-f]{4}) sig=(-?[\d.]+) noise=(-?[\d.]+) snr=(-?[\d.]+)", out)
@@ -124,8 +124,8 @@ def test_a_modules_writes_stay_receive_only(built):
     # a sweep of the PA register (REG_36): the firmware's filter sends only the off value
     b = radio(built)
     n = len(b.tx_watch)
-    img = uv21mod.image(*uv21mod.build(os.path.join(MOD, "regsweep.c"),
-                                       ["SW_REG=0x36", "SW_VALS=0xFFFF,0x7FBF", "SW_HZ=439500000", "SW_N=2"]))
+    img = signed(uv21mod.build(os.path.join(MOD, "regsweep.c"),
+                               ["SW_REG=0x36", "SW_VALS=0xFFFF,0x7FBF", "SW_HZ=439500000", "SW_N=2"]))
     upload(b, img)
     pa = [v for r, v in b.tx_watch[n:] if r == 0x36]
     assert pa and set(pa) == {PA_OFF}, [hex(v) for v in pa]
@@ -154,8 +154,41 @@ def test_shared_radio_api_prefix(built, tmp_path):
     )
     uv21mod.build(str(src))
     b = radio(built)
-    ret, out = upload(b, uv21mod.image(*uv21mod.build(os.path.join(MOD, "apiprobe.c"))))
+    ret, out = upload(b, signed(uv21mod.build(os.path.join(MOD, "apiprobe.c"))))
     m = re.search(r"api 2/1 hz=439500000 moved=0 t16=\d+ ms=\d+ rssi=(-?[\d.]+)", out)
     assert m, out[-300:]
     assert ret == 0x55, (hex(ret), m.group(0))
     assert abs(float(m.group(1)) + 70) <= 2, m.group(0)
+
+
+def test_only_modules_signed_with_the_radios_key_run(built):
+    """signed the K6's way (Jeff 2026-11-30): a module under another key, an older serial (a
+    replay) or a different radio's magic is refused before it runs, and SURF goes on"""
+    from modem import picmod
+    b = radio(built)
+    code = uv21mod.build(os.path.join(MOD, "hello.c"))
+    for img, why in [(signed(code, key=bytes(16)), "um bad tag"),
+                     (picmod.signed_image(code[0], code[1], 10 ** 9, KEY, b"K6M"), "um bad header")]:
+        ups = uv21mod.lines(img)
+        for ln in ups[:-1]:
+            assert send(b, ln)[0].startswith("um ok"), ln[:20]
+        got, _ = send(b, ups[-1])
+        assert got.startswith(why), (why, got)
+    new = signed(code)
+    assert upload(b, new)[0] == 0x4829
+    ups = uv21mod.lines(new)                                            # the same image again
+    for ln in ups[:-1]:
+        assert send(b, ln)[0].startswith("um ok"), ln[:20]
+    got, _ = send(b, ups[-1])
+    assert got.startswith("um bad old"), got
+    m, out = until(b, r"surf ram need=", 15)                           # SURF afresh after um idle
+    assert m, out[-200:]
+
+
+def test_an_unkeyed_image_runs_no_module():
+    b = radio(build(key=None))
+    ups = uv21mod.lines(signed(uv21mod.build(os.path.join(MOD, "hello.c"))))
+    for ln in ups[:-1]:
+        assert send(b, ln)[0].startswith("um ok"), ln[:20]
+    got, _ = send(b, ups[-1])
+    assert got.startswith("um bad key"), got

@@ -404,3 +404,32 @@ def test_console_sends_only_read_only_commands(tmp_path):
         port = FakeConsole()
         a.send = bad
         assert kdh.cmd_console(a, port=port, log=lambda *_: None) == 5 and port.sent == b""
+
+
+def test_flash_keys_the_image_after_the_sha256_check(tmp_path):
+    """--key-file (signed modules, 2026-11-30): the sha256 is the approved, unkeyed image's; the
+    module key goes over its one placeholder before it is written. No placeholder: as it is."""
+    from modem import picmod
+    key = bytes(range(16, 32))
+    (tmp_path / "k").write_text(key.hex() + "\n")
+    body = bytearray(app_image(0x2000))
+    body[0x1000:0x1010] = picmod.PLACEHOLDER
+    img = bytes(body)
+    p = tmp_path / "img.bin"
+    p.write_bytes(img)
+    r = FakeBootloader()
+    a = ns(tmp_path, image=str(p), sha256=hashlib.sha256(img).hexdigest(), key_file=str(tmp_path / "k"))
+    assert kdh.cmd_flash(a, port=r, log=lambda s: None) == 0
+    assert bytes(r.app[0x1000:0x1010]) == key and bytes(r.app[:0x1000]) == img[:0x1000]
+    assert json.load(open(tmp_path / "run" / "flash.json"))["keyed"] is True
+    plain = app_image(0x2000, b"old")
+    p.write_bytes(plain)
+    r = FakeBootloader()
+    a = ns(tmp_path, image=str(p), sha256=hashlib.sha256(plain).hexdigest(), key_file=str(tmp_path / "k"))
+    assert kdh.cmd_flash(a, port=r, log=lambda s: None) == 0
+    assert bytes(r.app[:0x2000]) == plain
+    p.write_bytes(img + picmod.PLACEHOLDER)                             # twice: refused, nothing sent
+    r = FakeBootloader()
+    a = ns(tmp_path, image=str(p), sha256=hashlib.sha256(img + picmod.PLACEHOLDER).hexdigest(),
+           key_file=str(tmp_path / "k"))
+    assert kdh.cmd_flash(a, port=r, log=lambda s: None) == 5 and r.cmds == []
