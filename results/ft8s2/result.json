@@ -1,12 +1,12 @@
 {
  "id": "ft8s2",
- "status": "queued",
- "queued": "2026-12-01T00:12:27Z",
+ "status": "running",
+ "since": "2026-12-01T00:12:34Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a1e7d66feb25956b2b7e79af0632cbe3a931756f",
   "path": "jobs/ft8s2"
  },
  "runner_commit": "4f9ffebf87086e3faee37bd3cb9d6f0a79cdeaaf",
- "updated": "2026-12-01T00:12:27Z"
+ "updated": "2026-12-01T00:12:34Z"
 }
