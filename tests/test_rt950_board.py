@@ -325,3 +325,19 @@ def test_the_cable_pokes_receive_pins_and_gain_registers_only(built):
     assert "rd 1 67=" in out
     assert "wr 1 13=03BE" in out
     assert out.count("refused") == 3
+
+
+def test_the_settle_pokes(surfing):
+    """"t0": chip 0 hopped away and back before each wait, one read after it, on its own
+    frequency"""
+    b = surfing
+    n = len(b.uart)
+    cable_in(b, "t0\ns10\ns13\ns3\n")
+    b.run_for(1.0)
+    ln = [x for x in b.uart[n:].decode("ascii", "replace").splitlines() if x.startswith("settle ")]
+    assert ln, b.uart[n:]
+    f = ln[0].split()
+    assert f[1] == "0" and [w.split(":")[0] for w in f[3:]] == ["1", "2", "3", "5", "7", "10", "15", "20", "30", "50"]
+    assert all(-160 < int(w.split(":")[1]) < 0 for w in f[3:])
+    out = b.uart[n:].decode("ascii", "replace")                  # and "s<ms>" sets SURF's sweep wait
+    assert "settle_us 10000" in out and "settle_us 3000" in out and "poke refused" in out
