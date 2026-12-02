@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "k6batt1",
-   "who": "battwatch",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "k6batt1",
+  "who": "battwatch",
+  "since": "2026-12-02T04:03:15Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-02T04:03:08Z",
  "error": null,
  "update": null,
@@ -39,5 +37,5 @@
    "why": "no cable known for it"
   }
  },
- "updated": "2026-12-02T04:03:08Z"
+ "updated": "2026-12-02T04:03:15Z"
 }

@@ -1,12 +1,12 @@
 {
  "id": "k6batt1",
- "status": "queued",
- "queued": "2026-12-02T04:03:08Z",
+ "status": "running",
+ "since": "2026-12-02T04:03:15Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "66fdb0edc6f0a7a595ef265592829134e0b77028",
   "path": "jobs/k6batt1"
  },
  "runner_commit": "a0a11461d9f58ac90967da62c0fe9fcfa5cc7bcd",
- "updated": "2026-12-02T04:03:08Z"
+ "updated": "2026-12-02T04:03:15Z"
 }
