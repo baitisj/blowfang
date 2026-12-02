@@ -23,7 +23,7 @@
    "bars": 3
   },
   "rt950": {
-   "utc": "2026-12-02T01:46:03Z",
+   "utc": "2026-12-02T01:46:11Z",
    "state": "UNKNOWN",
    "why": "no cable known for it"
   },
@@ -33,5 +33,5 @@
    "why": "no cable known for it"
   }
  },
- "updated": "2026-12-02T01:46:03Z"
+ "updated": "2026-12-02T01:46:11Z"
 }
