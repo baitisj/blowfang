@@ -6,32 +6,32 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-02T04:56:55Z",
+ "last_poll": "2026-12-02T05:06:56Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-02T04:56:26Z",
+   "utc": "2026-12-02T05:06:28Z",
    "state": "UNKNOWN",
    "why": "no battery field in its lines"
   },
   "uv21": {
-   "utc": "2026-12-02T04:56:29Z",
+   "utc": "2026-12-02T05:06:30Z",
    "state": "OK",
-   "why": "ADC 2839, 3 bars (no volts calibration yet)",
-   "adc": 2839,
+   "why": "ADC 2838, 3 bars (no volts calibration yet)",
+   "adc": 2838,
    "bars": 3
   },
   "rt950": {
-   "utc": "2026-12-02T04:56:54Z",
+   "utc": "2026-12-02T05:06:56Z",
    "state": "UNKNOWN",
    "why": "no line from the radio"
   },
   "uv380": {
-   "utc": "2026-12-02T04:56:54Z",
+   "utc": "2026-12-02T05:06:56Z",
    "state": "UNKNOWN",
    "why": "no cable known for it"
   }
  },
- "updated": "2026-12-02T04:56:55Z"
+ "updated": "2026-12-02T05:06:56Z"
 }
