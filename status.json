@@ -1,14 +1,14 @@
 {
- "runner_commit": "168dcc0e8a0f50afac0cd7fa7da76500eaea9a13",
+ "runner_commit": "a0a11461d9f58ac90967da62c0fe9fcfa5cc7bcd",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-02T03:15:47Z",
+ "last_poll": "2026-12-02T03:16:53Z",
  "error": null,
- "update": null,
+ "update": "2026-12-02T03:16:55Z installed main a0a11461d9f5 (bench_runner.py, bench_battery.py); selftest PASS",
  "battery": {
   "k6": {
    "utc": "2026-12-02T03:16:18Z",
@@ -33,5 +33,5 @@
    "why": "no cable known for it"
   }
  },
- "updated": "2026-12-02T03:16:20Z"
+ "updated": "2026-12-02T03:16:55Z"
 }
