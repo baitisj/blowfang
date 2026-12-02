@@ -11,11 +11,18 @@ while it is idle and right before and after each job; a flash step is refused on
 Where each reading comes from (a port is only opened when no other process has it open, and only
 read; the radios print these lines on their own, except the UV-380, which is asked):
 
-  k6      "K6 CFG ... batt=MV"   the pager's report, every 10 s while it idles (some modes don't)
+  k6      "K6 CFG ... batt=MV"   the pager's report, every 10 s while VOICE MSG idles, and
+          "K6 BATT mv=MV bars=B" EXPLORE's own line, every 10 s, from the image after 2026-12-02 (an
+                                 older image says nothing about its battery in EXPLORE: UNKNOWN,
+                                 "in EXPLORE")
   uv21    "bat_adc=N bars=B"     its next image's "alive" lines (every 10 s in SURF and while
                                  sotto is armed): the ADC counts and the radio's own bars, as no
                                  volts calibration exists yet, so its state comes from the bars
-                                 (0 LOW, 1 WARN). Before that image, any line at all only shows the
+                                 (0 LOW, 1 WARN). Beside them an estimate in volts (est_mv): the
+                                 counts through the firmware's default calibration point (2537
+                                 counts = 7.60 V, radios/uv21/fw flash_map.rs), not measured on this
+                                 radio; state/battery-limits.json "uv21": {"cal_raw": N} sets the
+                                 radio's own. Before that image, any line at all only shows the
                                  radio is up (SILENT if none)
   rt950   "bat X.X V"            its SURF image, every 10 s, on the Radtel cable (found by its USB
                                  ids as the rt950 steps find it, or $RT950_CABLE)
@@ -28,12 +35,13 @@ States: OK, CHARGER (above the charger level: on charge or just off it, so it sa
 battery), WARN (below the warn level, or falling fast enough to reach the low level within
 TREND_LEAD_MIN), LOW (below the low level: no flash; an RT-950 flash also needs a fresh reading),
 UNKNOWN (no reading: never taken as OK), SILENT (UV-21: no line at all, the radio may be off or
-browned out). All four radios run on 7.4 V two-cell packs, so one set of levels for all, overridden
+browned out), MISSING (a radio on its own USB serial, the UV-380, that answered before and is no
+longer on USB: off, flat or unplugged; "seen" in battery.json says when it last was). All four radios run on 7.4 V two-cell packs, so one set of levels for all, overridden
 per radio in state/battery-limits.json.
 
 Files ($BLOWFANG_WORK/state): battery/RADIO.csv (utc, mV or empty, state, why, ADC counts, bars),
 battery.json (the last reading of each radio, which the inbox's status.json carries). A reading is
-a dict: {"mv": N} (K6, RT-950) or {"adc": N, "bars": B} (UV-21).
+a dict: {"mv": N} (K6, RT-950, UV-380) or {"adc": N, "bars": B, "est_mv": N} (UV-21).
 SPDX-License-Identifier: MIT"""
 import argparse
 import csv
@@ -54,10 +62,13 @@ TREND_MIN_N = 3
 TREND_MIN_SPAN_S = 20 * 60
 TREND_LEAD_MIN = 60           # WARN when the trend reaches LOW within this many minutes
 LIMITS = {"warn_mv": 7200, "low_mv": 7000, "charger_mv": 8300}
+UV21_CAL_RAW = 2537           # the UV-21 firmware's default: these counts are 7.60 V (no radio's own yet)
+UV21_CAL_MV = 7600
 
 REPORT = {"k6": "K6 CFG", "uv21": "alive", "uv380": "tune "}   # the line that would carry it
 ASK = {"uv380": b"tune\r\n"}                             # a radio that prints it only when asked
 RE_BATT = re.compile(r"\bbatt=(\d{3,5})\b")              # mV: the K6's and the UV-380's batt=
+RE_K6BATT = re.compile(r"^K6 BATT mv=(\d{3,5})\b")         # EXPLORE's line (image after 2026-12-02)
 RE_TUNE = re.compile(r"(^|\s)tune lvl=")                  # the UV-380's tune line (maybe log-prefixed)
 RE_ADC = re.compile(r"\bbat_adc=(\d{1,4})\b")             # the UV-21's raw counts
 RE_BARS = re.compile(r"\bbars=(\d)\b")
@@ -88,17 +99,31 @@ def limits(radio):
     return dict(LIMITS, **{k: int(v) for k, v in over.items() if k in LIMITS})
 
 
+def uv21_cal_raw():
+    try:
+        v = int(json.load(open(state_dir("battery-limits.json"))).get("uv21", {}).get("cal_raw", 0))
+    except (OSError, ValueError, AttributeError, TypeError):
+        v = 0
+    return v if v > 0 else UV21_CAL_RAW
+
+
 def parse(radio, line):
     """the battery reading one line of the radio's output carries, or None"""
     if radio == "k6":
-        m = RE_BATT.search(line) if "K6 CFG" in line else None
-        return {"mv": int(m.group(1))} if m and int(m.group(1)) > 0 else None
+        m = RE_BATT.search(line) if "K6 CFG" in line else RE_K6BATT.search(line)
+        if not m or int(m.group(1)) <= 0:
+            return None
+        r = {"mv": int(m.group(1))}
+        b = RE_BARS.search(line)
+        return dict(r, bars=int(b.group(1))) if b else r
     if radio == "uv21":
         m = RE_ADC.search(line)
         if not m:
             return None
         b = RE_BARS.search(line)
-        return {"adc": int(m.group(1)), "bars": int(b.group(1)) if b else None}
+        adc = int(m.group(1))
+        return {"adc": adc, "bars": int(b.group(1)) if b else None,
+                "est_mv": int(round(adc * UV21_CAL_MV / uv21_cal_raw()))}
     if radio == "rt950":
         m = RE_VOLT.search(line)
         return {"mv": int(round(float(m.group(1)) * 1000))} if m else None
@@ -177,7 +202,10 @@ def classify(radio, r, seen, past, lim=None):
     """(state, why) for one reading. past: [(t, mV)] before it, for the trend"""
     lim = lim or limits(radio)
     if r is not None and "adc" in r:            # the UV-21: no volts calibration yet, its own bars
-        b, txt = r.get("bars"), f"ADC {r['adc']}, {r.get('bars')} bars (no volts calibration yet)"
+        est = f", about {r['est_mv'] / 1000:.2f} V" if r.get("est_mv") else ""
+        cal = "its own calibration" if uv21_cal_raw() != UV21_CAL_RAW else "the firmware's default calibration, not measured"
+        b = r.get("bars")
+        txt = f"ADC {r['adc']}, {b} bars{est} ({cal}; the state goes by the bars)"
         if b is None:
             return "UNKNOWN", txt
         return ("LOW" if b == 0 else "WARN" if b == 1 else "OK"), txt
@@ -202,7 +230,9 @@ def classify(radio, r, seen, past, lim=None):
     return "OK", f"{mv} mV" + (f", {s:+.1f} mV/min" if s is not None else "")
 
 
-def record(radio, r, st, why, t=None):
+def record(radio, r, st, why, t=None, found=None):
+    """append the reading to RADIO.csv and make it battery.json's; found (its port was there, or
+    the job's logs held its lines) moves "seen" on, None keeps it"""
     t = time.time() if t is None else t
     r = r or {}
     os.makedirs(state_dir("battery"), exist_ok=True)
@@ -214,7 +244,10 @@ def record(radio, r, st, why, t=None):
         d = json.load(open(p))
     except (OSError, ValueError):
         d = {}
+    seen = utcnow(t) if found or r else (d.get(radio) or {}).get("seen")
     d[radio] = dict({"utc": utcnow(t), "state": st, "why": why}, **r)
+    if seen:
+        d[radio]["seen"] = seen
     tmp = p + ".tmp"
     json.dump(d, open(tmp, "w"), indent=1)
     os.replace(tmp, p)
@@ -228,25 +261,75 @@ def last(radio=None):
     return d.get(radio) if radio else d
 
 
-def read_radio(radio, port, busy=lambda dev: False, seconds=READ_S, lines=None):
-    """one reading: (reading or None, state, why), recorded. port None: no cable known (UNKNOWN). busy(dev): a
-    port another process holds is left alone (UNKNOWN)"""
+def watched(src, kept):
+    """src's lines, each also kept (the last few) for what the radio was doing"""
+    for ln in src:
+        if ln is not None:
+            kept.append(ln)
+            del kept[:-20]
+        yield ln
+
+
+def mode_note(radio, kept):
+    """what the lines say the radio is doing, when they carry no battery"""
+    if radio == "k6" and any(ln.startswith("K6 EX") for ln in kept):
+        return ("in EXPLORE, and the image on the radio prints no battery there (an image after"
+                " 2026-12-02 prints K6 BATT every 10 s); the reading comes when it is in VOICE MSG")
+    return None
+
+
+NO_PORT = ("no cable known", "not on USB", "the UV-380: ")
+
+
+def seen_in_csv(radio):
+    """when RADIO.csv last shows its port there (a row from before battery.json kept "seen"), or None"""
+    t = None
+    try:
+        for row in csv.reader(open(state_dir("battery", radio + ".csv"))):
+            if len(row) >= 4 and not row[3].startswith(NO_PORT):
+                t = row[0]
+    except OSError:
+        pass
+    return t
+
+
+def missing(radio, why_none, seen):
+    """(state, why) for a radio with no port: MISSING when a radio on its own USB serial answered
+    before (seen: when), else UNKNOWN"""
+    why = why_none or "no cable known for it"
+    if radio == "uv380" and seen:
+        return "MISSING", (f"not on USB since its last answer at {seen} ({why}): off, flat or unplugged;"
+                           " a battery that ran down would look like this")
+    return "UNKNOWN", why
+
+
+def read_radio(radio, port, busy=lambda dev: False, seconds=READ_S, lines=None, why_none=None):
+    """one reading: (reading or None, state, why), recorded. port None: no cable known (UNKNOWN, or
+    MISSING for a radio that was there; why_none: why there is none). busy(dev): a port another
+    process holds is left alone (UNKNOWN)"""
     past = history(radio)
+    found = False
     if port is None:
-        r, st, why = None, "UNKNOWN", "no cable known for it"
+        r = None
+        st, why = missing(radio, why_none, (last(radio) or {}).get("seen") or seen_in_csv(radio))
     elif busy(port):
         r, st, why = None, "UNKNOWN", f"its port {port} is in use"
+        found = True
     else:
+        kept = []
         src = lines if lines is not None else serial_lines(port, ASK.get(radio))
         try:
-            r, seen = read_lines(src, radio, seconds)
+            r, seen = read_lines(watched(src, kept), radio, seconds)
             st, why = classify(radio, r, seen, past)
+            found = True
+            if r is None and seen:
+                why = mode_note(radio, kept) or why
         except Exception as e:                # (pyserial missing, the port gone)
             r, st, why = None, "UNKNOWN", f"{type(e).__name__}: {e}"
         finally:
             if hasattr(src, "close"):
                 src.close()                   # the port shut now, not when the generator is collected
-    record(radio, r, st, why)
+    record(radio, r, st, why, found=found)
     return r, st, why
 
 
