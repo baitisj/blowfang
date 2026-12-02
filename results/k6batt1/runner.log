@@ -1,0 +1,20 @@
+2026-12-02T04:03:42Z job k6batt1 by battwatch, checkout /home/baitisj/blowfang-work/worktrees/inbox-a0a11461d9f5 at a0a11461d9f58ac90967da62c0fe9fcfa5cc7bcd
+2026-12-02T04:03:42Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold battwatch -- timeout -s INT --kill-after=10 150 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6batt1/k6.log
+2026-12-02T04:03:44Z step 1 (logger) rc=0
+2026-12-02T04:03:44Z seen /K6 / in /home/baitisj/blowfang-work/runs/queue/k6batt1/k6.log
+2026-12-02T04:03:44Z step 2 (wait) rc=0
+2026-12-02T04:03:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a0a11461d9f5/tools/pluto_bench.py --as battwatch send /home/baitisj/blowfang-work/runs/inbox/k6batt1/wake.wav --hz 440850000 --dev 3000 --gain -30
+/home/baitisj/blowfang-work/worktrees/inbox-a0a11461d9f5/tools/pluto_bench.py:434: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.833 of full scale -> 2500 Hz before pre-emphasis
+send wake.wav: 20.9 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 04:03:45Z
+end 04:04:06Z: 20.9 s of signal in 20.8 s (kept up)
+2026-12-02T04:04:06Z step 3 (pluto) rc=0
+2026-12-02T04:04:06Z seen /VOICE MSG for/ in /home/baitisj/blowfang-work/runs/queue/k6batt1/k6.log
+2026-12-02T04:04:06Z step 4 (wait) rc=0
+2026-12-02T04:05:21Z step 5 (wait) rc=0
+2026-12-02T04:05:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-release battwatch
+the port is free (battwatch let go)
+2026-12-02T04:05:22Z step 6 (logger.stop) rc=0
+2026-12-02T04:05:22Z job k6batt1 done

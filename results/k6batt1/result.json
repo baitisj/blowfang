@@ -1,12 +1,66 @@
 {
  "id": "k6batt1",
- "status": "running",
- "since": "2026-12-02T04:03:15Z",
+ "who": "battwatch",
+ "started": "2026-12-02T04:03:42Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-02T04:03:42Z",
+   "ended": "2026-12-02T04:03:44Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-02T04:03:44Z",
+   "ended": "2026-12-02T04:03:44Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-02T04:03:44Z",
+   "ended": "2026-12-02T04:04:06Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-02T04:04:06Z",
+   "ended": "2026-12-02T04:04:06Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-02T04:04:06Z",
+   "ended": "2026-12-02T04:05:21Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "logger.stop",
+   "started": "2026-12-02T04:05:21Z",
+   "ended": "2026-12-02T04:05:22Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-a0a11461d9f5",
+ "head": "a0a11461d9f58ac90967da62c0fe9fcfa5cc7bcd",
+ "ended": "2026-12-02T04:05:22Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no battery field in its lines"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "66fdb0edc6f0a7a595ef265592829134e0b77028",
   "path": "jobs/k6batt1"
  },
  "runner_commit": "a0a11461d9f58ac90967da62c0fe9fcfa5cc7bcd",
- "updated": "2026-12-02T04:03:15Z"
+ "updated": "2026-12-02T04:05:47Z"
 }
