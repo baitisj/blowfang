@@ -1077,6 +1077,13 @@ def test_rt950_keys_take_the_glues_pokes_on_receive_pins_and_gain_registers_only
         assert problems(job("k", dict(ok, keys=[bad]), freq_mhz="bench")), bad
 
 
+def test_an_rt950_flash_may_say_why_it_is_a_recovery():
+    st = {"do": "rt950.flash", "image": "stock/RT_950Pro.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}
+    assert br.check_job(job("r", dict(st, recovery="SURF won't boot"), freq_mhz="bench")) == []
+    for bad in ("", "   ", 3, "x" * 201):
+        assert problems(job("r", dict(st, recovery=bad), freq_mhz="bench")), bad
+
+
 def test_rt950_stock_image_must_verify(work, rt950_tree, ports):
     root, calls = rt950_tree
     bad = root / "stock" / "RT_950Pro_BAD.BTF"

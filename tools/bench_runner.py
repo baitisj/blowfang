@@ -61,7 +61,10 @@ and the point is that the runner checks everything before it keys. The checks, i
   - rt950.flash (a local submit only, never the inbox): jm's firmware_upload.py upload of one
     .BTF from ~/blowfang-work/rt950/stock or ci-image whose sha256 the job pins, on the RT-950
     cable as above; a stock image must pass verify first, and the dump-only image (ci-image) only
-    goes up while a stock .BTF that passes verify sits in stock/ (the way back)
+    goes up while a stock .BTF that passes verify sits in stock/ (the way back). It needs a
+    battery reading with volts under 30 min old that isn't LOW (SURF's "bat" line, read before
+    the job or by rt950.listen while the radio still runs its image), unless the step says why it
+    is a recovery ("recovery": "SURF won't boot"); the bootloader itself prints nothing
   - rt950.listen only listens: the RT-950 cable opened O_RDONLY for up to 10 min, SURF's lines
     (battery every 10 s, both chips' levels every 2 s) into the run folder; it may run in the
     background (a child process, bench_runner.py rt950-listen) so a Pluto send can come meanwhile
@@ -972,6 +975,8 @@ def check_step(job, i, step, rs, problems):
             problems.append(f"{what}: cable: the programming cable's USB ids, such as 1a86:7523")
         if args not in ([], ["--ptt"]) or step.get("background"):
             problems.append(f"{what}: only --ptt, never in the background")
+        if "recovery" in step and not (isinstance(step["recovery"], str) and 0 < len(step["recovery"].strip()) <= 200):
+            problems.append(f"{what}: recovery: why the radio can't print its battery first (1-200 characters)")
         if "wait_s" in step:
             w = step["wait_s"]
             if not isinstance(w, int) or isinstance(w, bool) or not RT950_WAIT_MIN_S <= w <= RT950_WAIT_MAX_S:
@@ -1021,6 +1026,7 @@ USB_IDS_RE = re.compile(r"[0-9a-f]{4}:[0-9a-f]{4}")
 RT950_OPTS = {"rt950.info": ("--addr", "--timeout"),
               "rt950.read": ("--addr", "--timeout", "--block", "--passes", "--cps-regions")}
 RT950_VALUES = {"--addr": ("2", "3"), "--block": ("16", "32", "64", "128"), "--passes": ("1", "2", "3", "4")}
+RT950_IDS = "1a86:7523"                      # the Radtel programming cable's CH340 (11-25)
 RT950_NOT = ("067b:",)                       # the K6 / UV-21 cable's PL2303: never the CPS handshake
 
 
@@ -2383,8 +2389,11 @@ def battery_port(radio):
             return radio_cable(radio)
         except Refused:
             return None
-    if radio == "rt950":
-        return os.environ.get("RT950_CABLE") or None
+    if radio == "rt950":                  # the Radtel cable by its USB ids, as the rt950 steps find it
+        try:
+            return rt950_cable(RT950_IDS)
+        except Refused:
+            return None
     if radio == "uv380":
         try:
             return uv380_port()
@@ -2483,10 +2492,13 @@ def battery_check(radios, why, say=None):
 
 
 def battery_flash_ok(ctx, step):
-    """a flash step's battery rule: refused on a LOW reading of the radio it flashes"""
+    """a flash step's battery rule: refused on a LOW reading of the radio it flashes; an RT-950
+    flash also needs a fresh reading (bench_battery.flash_ok strict) unless the step says why it is
+    a recovery ("recovery": "why", say the radio won't boot to its image)"""
     if bb is None or step["do"] not in FLASH_STEPS:
         return
-    ok, why = bb.flash_ok(step_battery_radio(step))
+    radio = step_battery_radio(step)
+    ok, why = bb.flash_ok(radio, strict=radio == "rt950" and not step.get("recovery"))
     if not ok:
         raise Refused(f"no flash on a low battery: {why}")
     ctx.say(why)

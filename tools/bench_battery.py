@@ -17,8 +17,8 @@ read; the radios print these lines on their own, except the UV-380, which is ask
                                  volts calibration exists yet, so its state comes from the bars
                                  (0 LOW, 1 WARN). Before that image, any line at all only shows the
                                  radio is up (SILENT if none)
-  rt950   "bat X.X V"            its SURF image, every 10 s; needs $RT950_CABLE until the cable
-                                 map knows it
+  rt950   "bat X.X V"            its SURF image, every 10 s, on the Radtel cable (found by its USB
+                                 ids as the rt950 steps find it, or $RT950_CABLE)
   uv380   "tune ... batt=MV"     its probe image's answer to "tune" (a query that changes nothing),
                                  written once on its USB serial: OpenRTX's own low-passed battery
                                  reading. An image from before 2026-11-30 answers without batt=
@@ -26,9 +26,10 @@ read; the radios print these lines on their own, except the UV-380, which is ask
 
 States: OK, CHARGER (above the charger level: on charge or just off it, so it says little about the
 battery), WARN (below the warn level, or falling fast enough to reach the low level within
-TREND_LEAD_MIN), LOW (below the low level: no flash), UNKNOWN (no reading: never taken as OK),
-SILENT (UV-21: no line at all, the radio may be off or browned out). All four radios run on 7.4 V
-two-cell packs, so one set of levels for all, overridden per radio in state/battery-limits.json.
+TREND_LEAD_MIN), LOW (below the low level: no flash; an RT-950 flash also needs a fresh reading),
+UNKNOWN (no reading: never taken as OK), SILENT (UV-21: no line at all, the radio may be off or
+browned out). All four radios run on 7.4 V two-cell packs, so one set of levels for all, overridden
+per radio in state/battery-limits.json.
 
 Files ($BLOWFANG_WORK/state): battery/RADIO.csv (utc, mV or empty, state, why, ADC counts, bars),
 battery.json (the last reading of each radio, which the inbox's status.json carries). A reading is
@@ -291,12 +292,26 @@ def read_logs(radio, tail, paths):
     return r, st, why
 
 
-def flash_ok(radio, now=None):
+def flash_ok(radio, now=None, strict=False):
     """(ok, why) for a flash: refused on a fresh LOW reading; an UNKNOWN, SILENT (a radio left in
     its bootloader prints nothing, and a recovery flash must still go) or stale one lets it go
-    with a note"""
-    r = last(radio)
+    with a note. strict (the RT-950, whose SURF prints its battery every 10 s): refused too unless
+    a reading with volts in it is under STALE_S old, and that newest one isn't LOW (2026-12-02: an
+    upload started at 5.7 V on a radio powered straight into its bootloader, which prints nothing,
+    and the battery died during the tests after it)"""
     now = time.time() if now is None else now
+    if strict:
+        pts = history(radio, since_s=STALE_S, now=now)
+        if not pts:
+            return False, (f"no {radio} battery reading with volts in the last {STALE_S // 60} min: power it on"
+                           " normally (its image prints the battery) and let the runner read it before the"
+                           " bootloader, or mark the step a recovery")
+        t, mv = max(pts)
+        lim = limits(radio)
+        if mv < lim["low_mv"]:
+            return False, f"the {radio}'s battery read {mv} mV {(now - t) / 60:.0f} min ago, under {lim['low_mv']}: charge it"
+        return True, f"the {radio}'s battery: {mv} mV {(now - t) / 60:.0f} min ago"
+    r = last(radio)
     if not r:
         return True, f"no battery reading for the {radio} yet"
     age = now - parse_utc(r["utc"])

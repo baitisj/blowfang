@@ -223,3 +223,43 @@ def test_the_watch_reads_free_radios_by_cable_and_held_ones_by_their_logs(work, 
     w.start()
     w.stop()
     assert not w.is_alive()
+
+
+def test_an_rt950_flash_needs_a_fresh_reading(work, monkeypatch):
+    """2026-12-02: an upload started at 5.7 V on a radio powered straight into its bootloader
+    (no reading at all); the RT-950's rule wants a fresh one with volts in it"""
+    br = runner()
+
+    class Ctx:
+        said = []
+
+        def say(self, s):
+            self.said.append(s)
+    step = {"do": "rt950.flash"}
+    ok, why = bb.flash_ok("rt950", strict=True)
+    assert not ok and "power it on" in why
+    with pytest.raises(br.Refused, match="low battery"):
+        br.battery_flash_ok(Ctx(), step)
+    br.battery_flash_ok(Ctx(), dict(step, recovery="stock restore: SURF won't boot"))   # the old rule
+    bb.read_radio("rt950", "/dev/rt950", lines=lines("bat 5.7 V LOW"))
+    with pytest.raises(br.Refused, match="5700 mV"):
+        br.battery_flash_ok(Ctx(), step)
+    bb.read_radio("rt950", "/dev/rt950", lines=lines("bat 8.1 V"))
+    br.battery_flash_ok(Ctx(), step)
+    assert "8100 mV" in Ctx.said[-1]
+    bb.read_radio("rt950", "/dev/rt950", busy=lambda d: True)       # an UNKNOWN after it: the volts still count
+    br.battery_flash_ok(Ctx(), step)
+    assert not bb.flash_ok("rt950", now=time.time() + bb.STALE_S + 60, strict=True)[0]    # stale
+    assert bb.flash_ok("k6")[0]                                     # the other radios keep the old rule
+
+
+def test_the_rt950_reading_finds_the_radtel_cable(monkeypatch):
+    br = runner()
+    monkeypatch.delenv("RT950_CABLE", raising=False)
+    monkeypatch.setattr(br, "rt950_cable", lambda ids: ids == "1a86:7523" and "/dev/ttyUSB3")
+    assert br.battery_port("rt950") == "/dev/ttyUSB3"
+
+    def refused(ids):
+        raise br.Refused("2 ports")
+    monkeypatch.setattr(br, "rt950_cable", refused)
+    assert br.battery_port("rt950") is None
