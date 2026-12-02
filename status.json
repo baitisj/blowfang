@@ -5,13 +5,7 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [
-  {
-   "id": "rt950-h2-38-kn",
-   "who": "rt950",
-   "not_before": null
-  }
- ],
+ "waiting": [],
  "last_poll": "2026-12-02T07:49:09Z",
  "error": null,
  "update": null,
@@ -32,11 +26,11 @@
    "seen": "2026-12-02T07:35:26Z"
   },
   "rt950": {
-   "utc": "2026-12-02T07:49:09Z",
+   "utc": "2026-12-02T07:49:39Z",
    "state": "OK",
-   "why": "8200 mV, +3.1 mV/min",
+   "why": "8200 mV, +3.3 mV/min",
    "mv": 8200,
-   "seen": "2026-12-02T07:49:09Z"
+   "seen": "2026-12-02T07:49:39Z"
   },
   "uv380": {
    "utc": "2026-12-02T07:35:27Z",
@@ -44,5 +38,5 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-02T07:49:09Z"
+ "updated": "2026-12-02T07:49:39Z"
 }
