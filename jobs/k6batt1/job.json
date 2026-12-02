@@ -1,0 +1,46 @@
+{
+ "id": "k6batt1",
+ "who": "battwatch",
+ "freq_mhz": 440.85,
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "logger",
+   "seconds": 150,
+   "file": "k6.log"
+  },
+  {
+   "do": "wait",
+   "seconds": 15,
+   "pattern": "K6 ",
+   "continue_on_error": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:wake.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "3000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 30,
+   "pattern": "VOICE MSG for",
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 75
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
