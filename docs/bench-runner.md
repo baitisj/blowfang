@@ -207,10 +207,10 @@ read only and only when no other process has the port open:
 
 | Radio | Line | Until then |
 |---|---|---|
-| K6 | `K6 CFG ... batt=MV`, every 10 s while the pager idles | UNKNOWN in modes that don't report |
-| UV-21 | `bat_adc=N bars=B` on its `alive` lines (every 10 s, in SURF and while sotto is armed), from its next image: ADC counts and the radio's own bars, as no volts calibration exists yet; bars 0 is LOW, 1 WARN | UNKNOWN; SILENT when no line comes at all |
+| K6 | `K6 CFG ... batt=MV`, every 10 s while VOICE MSG idles; `K6 BATT mv=MV bars=B in=EX`, every 10 s in EXPLORE, from the image after 2026-12-02 | UNKNOWN, "in EXPLORE", on an older image left in EXPLORE |
+| UV-21 | `bat_adc=N bars=B` on its `alive` lines (every 10 s, in SURF and while sotto is armed): ADC counts and the radio's own bars; bars 0 is LOW, 1 WARN. Beside them `est_mv`, an estimate in volts through the firmware's default calibration point (2,537 counts = 7.60 V), not measured on this radio: `"uv21": {"cal_raw": N}` in `state/battery-limits.json` sets its own | UNKNOWN; SILENT when no line comes at all |
 | RT-950 | `bat X.X V` from its SURF image, on `$RT950_CABLE` | UNKNOWN |
-| UV-380 | `tune ... batt=MV`, its probe image's answer to `tune` (a query that changes nothing; the battery tool writes it once, as the radio prints nothing on its own), OpenRTX's own low-passed reading; a job's `uv380.cmd` steps put the same line in its logs | UNKNOWN on an image from before 2026-11-30 (no `batt=`) or with no UV-380 on USB |
+| UV-380 | `tune ... batt=MV`, its probe image's answer to `tune` (a query that changes nothing; the battery tool writes it once, as the radio prints nothing on its own), OpenRTX's own low-passed reading; a job's `uv380.cmd` steps put the same line in its logs | UNKNOWN on an image from before 2026-11-30 (no `batt=`); MISSING when it answered before and is no longer on USB (off, flat or unplugged; the why says when it last answered, or that it sits in its DFU bootloader) |
 
 The runner reads every radio every 10 minutes while it is idle, and the radios a job touches right
 before and right after it (`res["battery"]` in its result). While a job runs (an armed job can wait
@@ -225,7 +225,9 @@ radio left in its bootloader prints nothing, and a recovery flash must still go)
 
 States: OK; CHARGER (above 8,300 mV: on the charger or just off it, so it says little about the
 battery); WARN (under 7,200 mV, or falling fast enough to be under 7,000 within an hour, from a
-least-squares fit over the last hour's readings); LOW (under 7,000 mV); UNKNOWN; SILENT. The
+least-squares fit over the last hour's readings); LOW (under 7,000 mV); UNKNOWN; SILENT; MISSING
+(the UV-380 gone from USB since it last answered: `seen` in `state/battery.json`; a flash still goes,
+as for UNKNOWN). The
 UV-21 goes by its bars until its counts are calibrated to volts. All four
 radios run on 7.4 V two-cell packs; `state/battery-limits.json` overrides `warn_mv`, `low_mv` and
 `charger_mv` per radio. The log is `state/battery/RADIO.csv` (utc, mV, state, why, ADC counts,

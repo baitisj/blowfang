@@ -2382,23 +2382,37 @@ def job_radios(job):
     return sorted({r for r in (step_battery_radio(s) for s in job.get("steps", [])) if r})
 
 
+BATTERY_NO_PORT = {}                     # radio: why battery_port found none (bench_battery's why)
+
+
+def usb_present(vid, pid):
+    """a USB device with these ids is on the machine (sysfs)"""
+    for d in glob.glob("/sys/bus/usb/devices/*"):
+        try:
+            if (open(os.path.join(d, "idVendor")).read().strip(),
+                    open(os.path.join(d, "idProduct")).read().strip()) == (vid, pid):
+                return True
+        except OSError:
+            continue
+    return False
+
+
 def battery_port(radio):
-    """the radio's cable for a battery reading, or None (not known, refused, or none at all)"""
-    if radio in CABLE_ENV:
-        try:
+    """the radio's cable for a battery reading, or None (not known, refused, or none at all: why
+    in BATTERY_NO_PORT)"""
+    BATTERY_NO_PORT.pop(radio, None)
+    try:
+        if radio in CABLE_ENV:
             return radio_cable(radio)
-        except Refused:
-            return None
-    if radio == "rt950":                  # the Radtel cable by its USB ids, as the rt950 steps find it
-        try:
+        if radio == "rt950":              # the Radtel cable by its USB ids, as the rt950 steps find it
             return rt950_cable(RT950_IDS)
-        except Refused:
-            return None
-    if radio == "uv380":
-        try:
+        if radio == "uv380":
             return uv380_port()
-        except Refused:
-            return None
+    except Refused as e:
+        why = str(e)
+        if radio == "uv380" and usb_present("0483", "df11"):
+            why = "in its DFU bootloader (0483:df11 on USB), not the probe image"
+        BATTERY_NO_PORT[radio] = why
     return None
 
 
@@ -2409,7 +2423,7 @@ def battery_read(radio):
     import fcntl
     port = battery_port(radio)
     if port is None:
-        return bb.read_radio(radio, port)
+        return bb.read_radio(radio, port, why_none=BATTERY_NO_PORT.get(radio))
     if radio == "uv380":                  # its own USB serial: no K-plug cable, no serial-hold logger
         return bb.read_radio(radio, port, busy=lambda dev: bool(port_users(dev)))
     p = kb.path("serial_lock")
@@ -2432,7 +2446,8 @@ def battery_read_free(radio):
     """during a job, a radio whose cable the job never touches: read it only when no process has
     the port open, and without k6_bench's serial lock, whose owner a job step's free_cable would
     take for a logger in its way. Tests replace it"""
-    return bb.read_radio(radio, battery_port(radio), busy=lambda dev: bool(port_users(dev)))
+    port = battery_port(radio)
+    return bb.read_radio(radio, port, busy=lambda dev: bool(port_users(dev)), why_none=BATTERY_NO_PORT.get(radio))
 
 
 class BatteryWatch(threading.Thread):

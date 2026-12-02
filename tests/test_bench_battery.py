@@ -35,8 +35,11 @@ UV380_TUNE = ("tune lvl=16000 fs=48000 emph=0 trim=6100 mark=0 space=0 zero=1 pw
 def test_each_radio_reads_its_own_field():
     assert bb.parse("k6", K6_CFG) == {"mv": 7820}
     assert bb.parse("k6", "PKT seq=1 batt=7000") is None             # only the CFG report counts
-    assert bb.parse("uv21", "alive surf s=000a stk=0974 bat_adc=2570 bars=4") == {"adc": 2570, "bars": 4}
-    assert bb.parse("uv21", "alive sotto s=0014 bat_adc=2570 bars=4") == {"adc": 2570, "bars": 4}
+    assert bb.parse("k6", "K6 BATT mv=8120 bars=4 in=EX") == {"mv": 8120, "bars": 4}   # EXPLORE's line
+    assert bb.parse("k6", "K6 BATT mv=0 bars=0 in=EX") is None
+    assert bb.parse("k6", "K6 EX try 440850000 off=0") is None
+    assert bb.parse("uv21", "alive surf s=000a stk=0974 bat_adc=2570 bars=4") == {"adc": 2570, "bars": 4, "est_mv": 7699}
+    assert bb.parse("uv21", "alive sotto s=0014 bat_adc=2537 bars=4") == {"adc": 2537, "bars": 4, "est_mv": 7600}
     assert bb.parse("uv21", "alive surf") is None
     assert bb.parse("rt950", "surf bat 7.6 V rssi -120") == {"mv": 7600}
     assert bb.parse("uv380", "tune lvl=3 pwr=0 freq=441850") is None                # an older image
@@ -50,7 +53,7 @@ def test_the_uv380_is_asked_and_an_older_image_says_so():
     assert bb.read_radio("uv380", "/dev/uv380", lines=lines("heard x", UV380_TUNE))[:2] == ({"mv": 7790}, "OK")
     r, st, why = bb.read_radio("uv380", "/dev/uv380", lines=lines("tune lvl=16000 pwr=0 freq=441850", UV380_TUNE))
     assert (r, st) == (None, "UNKNOWN") and "before 2026-11-30" in why
-    assert bb.read_radio("uv380", None)[1:] == ("UNKNOWN", "no cable known for it")
+    assert bb.read_radio("uv380", None, why_none="no port")[1] == "MISSING"   # it answered above
 
 
 def lines(*ls):
@@ -77,7 +80,39 @@ def test_states():
     assert bb.classify("uv380", None, 0, [], lim)[0] == "UNKNOWN"
     assert [bb.classify("uv21", {"adc": 2000, "bars": b}, 1, [], lim)[0] for b in (0, 1, 2, 4)] == \
         ["LOW", "WARN", "OK", "OK"]                            # the UV-21 by its own bars, not volts
-    assert "no volts" in bb.classify("uv21", {"adc": 2570, "bars": 4}, 1, [], lim)[1]
+    why = bb.classify("uv21", {"adc": 2570, "bars": 4, "est_mv": 7699}, 1, [], lim)[1]
+    assert "about 7.70 V" in why and "default calibration" in why and "by the bars" in why
+
+
+def test_the_uv21_estimate_takes_the_radios_own_calibration(work):
+    (work / "state" / "battery-limits.json").write_text(json.dumps({"uv21": {"cal_raw": 2600}}))
+    assert bb.parse("uv21", "alive surf bat_adc=2600 bars=3")["est_mv"] == 7600
+    assert "its own calibration" in bb.classify("uv21", {"adc": 2600, "bars": 3, "est_mv": 7600}, 1, [])[1]
+
+
+def test_a_k6_in_explore_says_so_and_its_battery_line_reads():
+    r, st, why = bb.read_radio("k6", "/dev/k6", lines=lines("K6 EX try 440850000 off=0", "K6 EX auto 1 listens=2"))
+    assert (r, st) == (None, "UNKNOWN") and "in EXPLORE" in why
+    r, st, why = bb.read_radio("k6", "/dev/k6", lines=lines("K6 EX try 1 off=0", "K6 BATT mv=7810 bars=3 in=EX"))
+    assert (r, st) == ({"mv": 7810, "bars": 3}, "OK") and bb.last("k6")["mv"] == 7810
+
+
+def test_a_uv380_that_answered_and_left_usb_is_missing(work):
+    assert bb.read_radio("uv380", None)[1:] == ("UNKNOWN", "no cable known for it")   # never seen
+    bb.read_radio("uv380", "/dev/uv380", lines=lines("tune lvl=16000 pwr=0 freq=441850"))
+    seen = bb.last("uv380")["seen"]
+    r, st, why = bb.read_radio("uv380", None, why_none="no 0483:5740 port")
+    assert st == "MISSING" and seen in why and "flat" in why and bb.last("uv380")["seen"] == seen
+    assert bb.flash_ok("uv380")[0]                               # a recovery flash still goes
+
+
+def test_missing_finds_the_last_answer_in_the_csv_from_before_seen(work):
+    d = work / "state" / "battery"
+    d.mkdir()
+    (d / "uv380.csv").write_text("2026-12-01T02:42:08Z,,UNKNOWN,no batt= on its tune line,,\n"
+                                 "2026-12-01T03:55:48Z,,UNKNOWN,no cable known for it,,\n")
+    st, why = bb.read_radio("uv380", None, why_none="the UV-380: 0 ports")[1:]
+    assert st == "MISSING" and "2026-12-01T02:42:08Z" in why
 
 
 def test_a_falling_trend_warns_before_the_level_does():
@@ -218,7 +253,7 @@ def test_the_watch_reads_free_radios_by_cable_and_held_ones_by_their_logs(work, 
     w = br.BatteryWatch(job, str(rd), every=3600)
     out = w.look()
     assert free == ["k6", "rt950", "uv380"]                         # never the UV-21's own cable
-    assert out["uv21"][0] == {"adc": 2570, "bars": 4} and out["uv21"][1] == "OK"
+    assert out["uv21"][0] == {"adc": 2570, "bars": 4, "est_mv": 7699} and out["uv21"][1] == "OK"
     assert w.look()["uv21"][1] == "UNKNOWN"                          # no new alive line since
     w.start()
     w.stop()
@@ -263,3 +298,15 @@ def test_the_rt950_reading_finds_the_radtel_cable(monkeypatch):
         raise br.Refused("2 ports")
     monkeypatch.setattr(br, "rt950_cable", refused)
     assert br.battery_port("rt950") is None
+
+
+def test_the_runner_says_why_the_uv380_has_no_port(monkeypatch):
+    br = runner()
+
+    def none():
+        raise br.Refused("the UV-380: 0 ports with USB ids 0483:5740")
+    monkeypatch.setattr(br, "uv380_port", none)
+    monkeypatch.setattr(br, "usb_present", lambda v, p: False)
+    assert br.battery_read("uv380")[1:] == ("UNKNOWN", "the UV-380: 0 ports with USB ids 0483:5740")
+    monkeypatch.setattr(br, "usb_present", lambda v, p: (v, p) == ("0483", "df11"))
+    assert "DFU bootloader" in br.battery_read_free("uv380")[2]

@@ -534,6 +534,12 @@ static mut PAGES_MISSING: bool = false;
 /// Monday to-do, 2026-11-14). One way (Jeff, 2026-11-16: no second 0 to undo it): EXIT to
 /// EXPLORE clears it, so the next visit to the arena has its quiet minute again; off at boot.
 static mut STAY: bool = false;
+/// The pager's K6 CFG line, which carries the battery, stops while EXPLORE runs, so the bench's
+/// battery watch (tools/bench_battery.py, every 10 minutes, a 25 s listen; Jeff 2026-11-29) heard
+/// nothing from a K6 left in EXPLORE: a `K6 BATT` line instead, as often as K6 CFG's
+const BATT_EVERY_MS: u32 = 10_000;
+/// ms of the last K6 BATT line
+static mut BATT_MS: u32 = 0;
 
 pub fn stay() -> bool {
     unsafe { *addr_of!(STAY) }
@@ -1070,6 +1076,7 @@ pub fn poll(app: &mut App, syst: &mut SYST) -> bool {
         return true;
     }
     mod_tick(); // the C side's ms, kept across the gaps
+    battery_line(app);
     match t.view {
         View::List => {
             ctx_on(app, syst);
@@ -1154,6 +1161,18 @@ pub fn poll(app: &mut App, syst: &mut SYST) -> bool {
         return true;
     }
     false
+}
+
+/// EXPLORE's battery line, every BATT_EVERY_MS: the battery read then (one sample into the
+/// four the average holds, as the pager's idle tick does) and the bars
+fn battery_line(app: &mut App) {
+    let now = now_ms();
+    if now.wrapping_sub(unsafe { *addr_of!(BATT_MS) }) < BATT_EVERY_MS {
+        return;
+    }
+    unsafe { *addr_of_mut!(BATT_MS) = now };
+    app.poll_battery();
+    rl!("K6 BATT mv={} bars={} in=EX", app.battery_voltage_cv() as u32 * 10, app.battery_bars());
 }
 
 // ---- keys ----
