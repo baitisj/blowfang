@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-02T03:58:03Z",
+ "waiting": [
+  {
+   "id": "k6batt1",
+   "who": "battwatch",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-02T04:03:08Z",
  "error": null,
  "update": null,
  "battery": {
@@ -33,5 +39,5 @@
    "why": "no cable known for it"
   }
  },
- "updated": "2026-12-02T03:58:03Z"
+ "updated": "2026-12-02T04:03:08Z"
 }
