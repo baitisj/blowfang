@@ -6,36 +6,36 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-04T19:43:46Z",
+ "last_poll": "2026-12-04T19:53:48Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-04T19:43:12Z",
+   "utc": "2026-12-04T19:53:13Z",
    "state": "UNKNOWN",
    "why": "no battery field in its lines",
-   "seen": "2026-12-04T19:43:12Z"
+   "seen": "2026-12-04T19:53:13Z"
   },
   "uv21": {
-   "utc": "2026-12-04T19:43:20Z",
+   "utc": "2026-12-04T19:53:22Z",
    "state": "OK",
-   "why": "ADC 2841, 3 bars, about 8.51 V (the firmware's default calibration, not measured; the state goes by the bars)",
-   "adc": 2841,
+   "why": "ADC 2838, 3 bars, about 8.50 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2838,
    "bars": 3,
-   "est_mv": 8511,
-   "seen": "2026-12-04T19:43:20Z"
+   "est_mv": 8502,
+   "seen": "2026-12-04T19:53:22Z"
   },
   "rt950": {
-   "utc": "2026-12-04T19:43:45Z",
+   "utc": "2026-12-04T19:53:47Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-04T19:43:45Z"
+   "seen": "2026-12-04T19:53:47Z"
   },
   "uv380": {
-   "utc": "2026-12-04T19:43:45Z",
+   "utc": "2026-12-04T19:53:47Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-04T19:43:46Z"
+ "updated": "2026-12-04T19:53:48Z"
 }
