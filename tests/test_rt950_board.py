@@ -170,6 +170,42 @@ def test_the_screen_is_the_uv21s_surf(surfing):
     assert b.pixel(135, BY) == 0 and b.pixel(134, BY)       # the divider
 
 
+def history(b):
+    """each bin's history strip, newest column first (x 136 on, 104 columns), once two looks
+    50 ms apart agree (no draw half done)"""
+    def look():
+        return [[b.pixel(136 + c, BY + RH * (NV - 1 - i) + 1) for c in range(104)] for i in range(NV)]
+    a = look()
+    for _ in range(100):
+        b.run_for(0.05)
+        n = look()
+        if n == a:
+            return a
+        a = n
+    raise AssertionError("the strip never held still")
+
+
+def test_the_history_strip_is_unchanged_after_up_down_up_down(built):
+    """the UV-21's drift (Jeff, 2026-12-04: "push up-down-up-down ... and notice that the bars
+    drift"), here too: each move remapped the stored columns, and the roundings on the lens's
+    uneven bins added up. Now each column keeps the middle it was read on, so back on that
+    middle the strip is exactly as it was, shifted by the columns pushed meanwhile"""
+    b = bd.RT950Board(*built, band=band())
+    b.run_for(12.0)
+    before = history(b)
+    for _ in range(3):
+        for k in ("UP", "DOWN"):
+            b.tap(k)
+            b.run_for(0.3)
+    after = history(b)
+    best = None
+    for p in range(1, 60):
+        bad = [(i, c) for i in range(NV) for c in range(104 - p) if before[i][c] != after[i][c + p]]
+        if best is None or len(bad) / (NV * (104 - p)) < best[2]:
+            best = (p, bad, len(bad) / (NV * (104 - p)))
+    assert best[0] < 40 and not best[1], (best[0], sorted({i for i, _ in best[1]}))
+
+
 def test_a_short_pound_steps_and_a_held_one_is_tune(built):
     """the UV-21's Single / Long: # tapped is the next step on its release; held, it is TUNE only
     (no step first), and Back leaves TUNE"""

@@ -449,7 +449,8 @@ def test_history_strip_beside_the_bars(history):
 
 def test_history_follows_the_frequency_when_tuned(history):
     # the stored columns move with the middle, so the carrier's trail stays on its frequency;
-    # rows tuned into view are none yet
+    # every row the old scale covered keeps a colour (each row shows the old bins its range
+    # overlaps: until 2026-12-04 a wide old bin landed on one fine row and left holes beside it)
     lens = bar_lengths(history)
     before = max(range(63), key=lambda i: lens[i])
     tap(history, "UP", 0.3)
@@ -459,7 +460,84 @@ def test_history_follows_the_frequency_when_tuned(history):
     trail = [i for i in hot if all(c in HEAT[8:] for c in strip(history, i)[old_cols])]
     assert trail and before not in trail, (before, hot, trail)
     assert not any(c in HEAT[8:] for c in strip(history, before)[old_cols])
-    assert any(c == NONE_YET for i in range(63) for c in strip(history, i)[old_cols])
+    assert not any(c == NONE_YET for i in range(63) for c in strip(history, i)[old_cols])
+
+
+def settled_strip(board):
+    """every bin's history, newest first, once no draw is half done: two looks agree with a wait
+    of the firmware's between them (the strip's whole draw is one burst of the CPU, no waits in it)"""
+    a = [strip(board, i) for i in range(63)]
+    for _ in range(200):
+        t = board.seconds
+        while board.seconds == t:
+            board.step(20_000)
+        b = [strip(board, i) for i in range(63)]
+        if a == b:
+            return a
+        a = b
+    raise AssertionError("the strip never held still")
+
+
+def strip_shift(before, after):
+    """the columns pushed between two looks at the strip: the shift that matches best, and the
+    old columns' cells that still differ under it"""
+    best = None
+    for p in range(1, 40):
+        cells = [(i, c) for i in range(63) for c in range(HN - p)]
+        bad = [(i, c) for i, c in cells if before[i][c] != after[i][c + p]]
+        if best is None or len(bad) / len(cells) < best[2]:
+            best = (p, bad, len(bad) / len(cells))
+    return best[0], best[1]
+
+
+@pytest.fixture
+def three(built):
+    # carriers in the lens (+50 kHz) and on the coarse outer bins (+300 and -350 kHz) of the
+    # +-1 MHz scale around 439.500: 16 s of sweeps, the strip full
+    b = UV21Board(*built, band=[Station("a", 439_550_000, -70), Station("b", 439_800_000, -70),
+                                Station("c", 439_150_000, -75)])
+    b.run(until="boot done", limit=300_000_000)
+    wait(b, 16)
+    return b
+
+
+def test_history_is_unchanged_after_up_down_up_down(three):
+    # Jeff, 2026-12-04: "push up-down-up-down-up-down etc and notice that the bars drift". Each
+    # move used to remap the stored columns onto the new scale, and the roundings on the lens's
+    # uneven bins added up: three round trips changed a fifth of the old cells. Now each column
+    # keeps the middle it was read on, so back on that middle the strip is exactly as it was
+    before = settled_strip(three)
+    for _ in range(3):
+        tap(three, "UP", 0.05)
+        tap(three, "DOWN", 0.05)
+    after = settled_strip(three)
+    p, bad = strip_shift(before, after)
+    assert p < 30 and not bad, (p, sorted({i for i, _ in bad}))
+
+
+def test_history_far_out_moves_with_the_frequency(three):
+    # the outer bins are wide (+-145 kHz at the edge), so one 25 kHz step used to round back to
+    # the same row each time and the far part of the strip never moved ("only a portion of the
+    # spectrum gets scrolled"). After 8 steps up (200 kHz) the old columns' trails sit on the rows
+    # the live bars moved to
+    for _ in range(8):
+        tap(three, "UP", 0.05)
+    wait(three, 6)                                                      # (a full sweep)
+    lens = bar_lengths(three)
+    old = slice(HN - 8, HN)                                             # (before the steps)
+    rows = settled_strip(three)
+    for f in (439_800_000, 439_150_000):                                # the outer carriers
+        rel = f - 439_700_000
+        side = range(32, 63) if rel > 0 else range(0, 31)
+        hot = max(side, key=lambda i: lens[i])
+        assert lens[hot] > 20, (f, lens)
+        near = [j for j in range(hot - 1, hot + 2)]
+        assert any(all(c in HEAT[6:] for c in rows[j][old]) for j in near), \
+            (f, hot, {j: rows[j][old] for j in near})
+    # rows tuned into view are none yet: the top bins, above the old scale's top bin's range
+    # (440.500 + half its 145 kHz step), and only those
+    assert all(c == NONE_YET for c in rows[62][old]), rows[62][old]
+    assert not any(c == NONE_YET for i in range(0, 62) for c in rows[i][old])
 
 
 def test_fast_passes_watch_the_peaks_and_sweep_all_every_5_s(history):

@@ -143,7 +143,8 @@ uint32_t surf2_settle_us = 3000;
   uint8_t hring[(HN * 63 + 1) / 2];                                                       \
   uint8_t hhead, hdirty, hsi;                                                             \
   const void *hbd;                                                                        \
-  uint32_t hcen, t_col;                                                                   \
+  uint32_t hcen, t_col;         /* the middle last drawn for; the newest column's time */  \
+  uint32_t hc[HN];              /* each column's own middle (as the UV-21's, 2026-12-04) */ \
   int hsw, ncols;                                                                         \
   /* the screen as drawn */                                                               \
   uint8_t sl[63], scx[63], scol[63];                                                      \
@@ -706,10 +707,13 @@ static void on_key(sf_t *s, int k) {
    Right of the bars, past a divider: one pixel column a pass (a full sweep or a fast one, at most
    one every COL_MS), the newest at the left edge and older ones pushed right, HN of them; each
    bin's rows coloured by its level over the floor (HEAT). The levels live in RAM, a nibble each
-   (hring), so the strip is redrawn whole from them, in one window, after each column. When the
-   middle moves the stored columns move with it, each old bin to the new bin its frequency falls
-   in, so a trail stays on its frequency; rows tuned into view show as none yet. A new span or
-   band starts the strip over. Hold stops the sweeps, and so the strip. */
+   (hring), each column as it was read with the middle it was read on (hc), and the strip is
+   redrawn from them, a column at a time, after each column. Each row shows the loudest of the
+   column's bins whose range overlaps the row's on the scale on screen now, so a trail stays on
+   its frequency; rows tuned into view show as none yet. A new span or band starts the strip
+   over. Hold stops the sweeps, and so the strip. (Until 2026-12-04 each move remapped the
+   columns in RAM, and the roundings added up on the lens's uneven bins: the UV-21's drift, Jeff
+   2026-12-04, radios/uv21/surf/uv21_surf.c.) */
 #define HUNK 15
 static const uint16_t HEAT[16] = {     /* the floor's navy, blue, green, yellow, orange, white */
   0x0065, 0x00E9, 0x016D, 0x0231, 0x036F, 0x04AD, 0x05EB, 0x3E48,
@@ -723,33 +727,43 @@ static void hset(sf_t *s, int n, int v) {
   *b = (uint8_t)(n & 1 ? (*b & 0x0F) | (v << 4) : (*b & 0xF0) | v);
 }
 
-/* the stored columns onto the scale on screen now */
+/* a new band or span: the strip starts over (none yet) */
 static void hist_sync(sf_t *s) {
-  int8_t map[NV];
-  uint8_t a[NV], t[NV];
-  int i, j, k;
-  if (s->hbd == (const void *)s->bd && s->hsi == s->si && s->hcen == s->cen) return;
-  if (s->hbd != (const void *)s->bd || s->hsi != s->si) {
-    for (k = 0; k < (int)sizeof(s->hring); k++) s->hring[k] = 0xFF;   /* (a new scale: none yet) */
-  } else {
-    for (j = 0; j < NV; j++) {            /* old bin j's frequency, and the bin it's in now */
-      uint32_t o = L_HZ * s->off[dist(j)], f = j < C ? s->hcen - o : s->hcen + o;
-      int ok = j < C ? s->hcen >= o : f >= s->hcen;
-      map[j] = (int8_t)(ok && f >= s->bd->lo && f <= s->bd->hi ? bin_of(s, f) : -1);
-    }
-    for (k = 0; k < HN; k++) {
-      for (i = 0; i < NV; i++) a[i] = (uint8_t)hget(s, k * NV + i), t[i] = HUNK;
-      for (j = 0; j < NV; j++) {
-        i = map[j];
-        if (a[j] != HUNK && i >= 0 && (t[i] == HUNK || a[j] > t[i])) t[i] = a[j];
-      }
-      for (i = 0; i < NV; i++) hset(s, k * NV + i, t[i]);
-    }
-  }
+  int k;
+  if (s->hbd == (const void *)s->bd && s->hsi == s->si) return;
+  for (k = 0; k < (int)sizeof(s->hring); k++) s->hring[k] = 0xFF;
   s->hbd = (const void *)s->bd;
   s->hsi = s->si;
-  s->hcen = s->cen;
   s->hdirty = 1;
+}
+
+/* the scale's bin edges, Hz from the middle: bin i stands for [e[i], e[i + 1]), halfway to its
+   neighbours (cov's ranges; L_HZ is even, so they meet exactly). Once a draw, for every column */
+static void hedges(sf_t *s, int32_t *e) {
+  int a;
+  e[C] = -(e[C + 1] = (int32_t)(L_HZ / 2 * s->off[1]));
+  for (a = 1; a < C; a++) e[C - a] = -(e[C + a + 1] = (int32_t)(L_HZ / 2 * (s->off[a] + s->off[a + 1])));
+  e[0] = -(e[NV] = (int32_t)(L_HZ * s->off[C] + L_HZ / 2 * (s->off[C] - s->off[C - 1])));
+}
+
+/* column k onto the scale on screen now: v[i] for bin i, the loudest of the column's bins whose
+   range overlaps bin i's (HUNK none). Both scales' edges rise with the bin: one pass walks both */
+static void hist_col(sf_t *s, int k, const int32_t *e, uint8_t *v) {
+  int32_t d = (int32_t)(s->hc[k] - s->cen);   /* (the column's middle from this one, Hz) */
+  int i, j = 0, u, w;
+  for (i = 0; i < NV; i++) {
+    v[i] = HUNK;
+    if (!bin_hz(s, i)) continue;
+    if (!d) {                                      /* (the same scale: bin for bin) */
+      v[i] = (uint8_t)hget(s, k * NV + i);
+      continue;
+    }
+    while (j < NV && e[j + 1] + d <= e[i]) j++;    /* the first of the column's bins reaching it */
+    for (u = j; u < NV && e[u] + d < e[i + 1]; u++) {   /* and all that overlap it */
+      w = hget(s, k * NV + u);
+      if (w != HUNK && (v[i] == HUNK || w > v[i])) v[i] = (uint8_t)w;
+    }
+  }
 }
 
 /* bin i's level over the floor in 3 dB steps, 0-14 (HUNK none): its bar's colour and its
@@ -769,6 +783,7 @@ static void hist_push(sf_t *s) {
   s->ncols++;
   hist_sync(s);
   s->hhead = (uint8_t)(s->hhead + 1 == HN ? 0 : s->hhead + 1);
+  s->hc[s->hhead] = s->cen;
   for (i = 0; i < NV; i++) hset(s, s->hhead * NV + i, heat_q(s, i));
   s->hdirty = 1;
 }
@@ -805,25 +820,30 @@ static void hist_push(sf_t *s) {
 #define CYAN RGB(110, 220, 255)
 #define DIV RGB(40, 40, 40)
 
-/* the strip, whole, in one window; the divider with it after a full redraw */
+/* the strip, a column (one window, RH x NV tall) at a time; the divider with it after a full redraw */
 static void hist_draw(sf_t *s) {
   const rt_api_t *api = s->api;
-  uint16_t row[HN];
-  int i, c, r;
+  int32_t e[NV + 1];
+  uint8_t v[NV];
+  uint16_t px[RH];
+  int i, c, k, r;
   hist_sync(s);
   if (s->sdirty) api->fill(BEND, BY, 1, RH * NV, DIV);
+  if (s->hcen != s->cen) s->hcen = s->cen, s->hdirty = 1;
   if (!s->hdirty && !s->sdirty) return;
   s->hdirty = 0;
-  api->px_begin(HX, BY, HN, RH * NV);
-  for (i = NV - 1; i >= 0; i--) {
-    for (c = 0; c < HN; c++) {
-      int k = s->hhead - c;
-      if (k < 0) k += HN;
-      row[c] = HEAT[hget(s, k * NV + i)];
+  hedges(s, e);
+  for (c = 0; c < HN; c++) {
+    k = s->hhead - c;
+    if (k < 0) k += HN;
+    hist_col(s, k, e, v);
+    api->px_begin(HX + c, BY, 1, RH * NV);
+    for (i = NV - 1; i >= 0; i--) {
+      for (r = 0; r < RH; r++) px[r] = HEAT[v[i]];
+      api->px_put(px, RH);
     }
-    for (r = 0; r < RH; r++) api->px_put(row, HN);
+    api->px_end();
   }
-  api->px_end();
 }
 
 /* bin i's bar length, 1..BW px: BW / 80 px per quick dB over the window's floor */
