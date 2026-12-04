@@ -1,5 +1,5 @@
 {
- "runner_commit": "73d294e1936e97b4fa099c11d309e47b18f5bab4",
+ "runner_commit": "b1d3255d99e264826b535499fa348dfb073b481b",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
@@ -8,7 +8,7 @@
  "waiting": [],
  "last_poll": "2026-12-04T14:31:19Z",
  "error": null,
- "update": null,
+ "update": "2026-12-04T14:31:54Z installed main b1d3255d99e2 (bench_runner.py); selftest PASS",
  "battery": {
   "k6": {
    "utc": "2026-12-04T14:30:44Z",
@@ -37,5 +37,5 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-04T14:31:19Z"
+ "updated": "2026-12-04T14:31:54Z"
 }
