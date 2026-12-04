@@ -737,18 +737,19 @@ static void hist_sync(sf_t *s) {
   s->hdirty = 1;
 }
 
-/* the scale's bin edges, Hz from the middle: bin i stands for [e[i], e[i + 1]), halfway to its
-   neighbours (cov's ranges; L_HZ is even, so they meet exactly). Once a draw, for every column */
-static void hedges(sf_t *s, int32_t *e) {
-  int a;
-  e[C] = -(e[C + 1] = (int32_t)(L_HZ / 2 * s->off[1]));
-  for (a = 1; a < C; a++) e[C - a] = -(e[C + a + 1] = (int32_t)(L_HZ / 2 * (s->off[a] + s->off[a + 1])));
-  e[0] = -(e[NV] = (int32_t)(L_HZ * s->off[C] + L_HZ / 2 * (s->off[C] - s->off[C - 1])));
+/* the scale's bin edge i, Hz from the middle: bin i stands for [hedge(i), hedge(i + 1)), halfway
+   to its neighbours (cov's ranges; L_HZ is even, so they meet exactly). Worked out when wanted,
+   not kept in a table: the strip draws inside SURF's draw, where the stack is shortest (a 256 B
+   table and a 252 B column took the UV-21's spare stack from 2,420 B to 1,828 B, b1d3255) */
+static int32_t hedge(sf_t *s, int i) {
+  if (i <= C) return -hedge(s, NV - i);          /* (mirrored: NV - i is above the middle) */
+  if (i == NV) return (int32_t)(L_HZ * s->off[C] + L_HZ / 2 * (s->off[C] - s->off[C - 1]));
+  return (int32_t)(L_HZ / 2 * (s->off[i - C - 1] + s->off[i - C]));
 }
 
 /* column k onto the scale on screen now: v[i] for bin i, the loudest of the column's bins whose
    range overlaps bin i's (HUNK none). Both scales' edges rise with the bin: one pass walks both */
-static void hist_col(sf_t *s, int k, const int32_t *e, uint8_t *v) {
+static void hist_col(sf_t *s, int k, uint8_t *v) {
   int32_t d = (int32_t)(s->hc[k] - s->cen);   /* (the column's middle from this one, Hz) */
   int i, j = 0, u, w;
   for (i = 0; i < NV; i++) {
@@ -758,8 +759,8 @@ static void hist_col(sf_t *s, int k, const int32_t *e, uint8_t *v) {
       v[i] = (uint8_t)hget(s, k * NV + i);
       continue;
     }
-    while (j < NV && e[j + 1] + d <= e[i]) j++;    /* the first of the column's bins reaching it */
-    for (u = j; u < NV && e[u] + d < e[i + 1]; u++) {   /* and all that overlap it */
+    while (j < NV && hedge(s, j + 1) + d <= hedge(s, i)) j++;   /* the first of the column's bins reaching it */
+    for (u = j; u < NV && hedge(s, u) + d < hedge(s, i + 1); u++) {   /* and all that overlap it */
       w = hget(s, k * NV + u);
       if (w != HUNK && (v[i] == HUNK || w > v[i])) v[i] = (uint8_t)w;
     }
@@ -823,7 +824,6 @@ static void hist_push(sf_t *s) {
 /* the strip, a column (one window, RH x NV tall) at a time; the divider with it after a full redraw */
 static void hist_draw(sf_t *s) {
   const rt_api_t *api = s->api;
-  int32_t e[NV + 1];
   uint8_t v[NV];
   uint16_t px[RH];
   int i, c, k, r;
@@ -832,11 +832,10 @@ static void hist_draw(sf_t *s) {
   if (s->hcen != s->cen) s->hcen = s->cen, s->hdirty = 1;
   if (!s->hdirty && !s->sdirty) return;
   s->hdirty = 0;
-  hedges(s, e);
   for (c = 0; c < HN; c++) {
     k = s->hhead - c;
     if (k < 0) k += HN;
-    hist_col(s, k, e, v);
+    hist_col(s, k, v);
     api->px_begin(HX + c, BY, 1, RH * NV);
     for (i = NV - 1; i >= 0; i--) {
       for (r = 0; r < RH; r++) px[r] = HEAT[v[i]];
