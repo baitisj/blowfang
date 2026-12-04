@@ -1,0 +1,45 @@
+{
+ "steps": [
+  {
+   "step": "w25.0",
+   "seconds": 26.415
+  },
+  {
+   "step": "sfix-before",
+   "seconds": 130.139
+  },
+  {
+   "step": "kUP",
+   "seconds": 130.307
+  },
+  {
+   "step": "kDOWN",
+   "seconds": 130.644
+  },
+  {
+   "step": "kUP",
+   "seconds": 130.975
+  },
+  {
+   "step": "kDOWN",
+   "seconds": 131.304
+  },
+  {
+   "step": "kUP",
+   "seconds": 131.569
+  },
+  {
+   "step": "kDOWN",
+   "seconds": 131.939
+  },
+  {
+   "step": "w0.3",
+   "seconds": 132.469
+  },
+  {
+   "step": "sfix-after",
+   "seconds": 225.773
+  }
+ ],
+ "error": null
+}
