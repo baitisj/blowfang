@@ -71,7 +71,7 @@ def main(argv=None):
     else:
         print("building the RT-950 SURF image ...", flush=True)
         built = bd.build()
-    sf.serve(a, lambda src, b: RT950Workbench(src, built=b), handler, "RT-950 SURF", built)
+    sf.serve(a, lambda src, b: RT950Workbench(src, built=b), handler, "RT-950 SURF", built, KEYS)
 
 
 if __name__ == "__main__":

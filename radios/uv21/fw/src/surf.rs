@@ -44,11 +44,12 @@ extern "C" {
 /// moves it, until the radio is switched off
 const WAKE_HZ: u32 = 440_850_000;
 
-/// SURF's state (uv21_surf_state_size(): 2,900 B, with the history strip's 1,638 B)
+/// SURF's state (uv21_surf_state_size(): 3,108 B, with the history strip's 1,638 B and its
+/// columns' middles, 208 B)
 /// and its remembered peaks (NPM = 128 x 8 B), 8-aligned, with a word or two to spare. The
 /// start line says `surf ram need= room=`, and tests/test_uv21_surf.py fails if the room no
 /// longer holds all 128 peaks, or leaves more than 64 B unused.
-const STATE_WORDS: usize = 491;
+const STATE_WORDS: usize = 517;
 const NPM: u32 = 128;
 const _: () = assert!(STATE_WORDS * 8 + crate::umod::LINE_MAX <= arena::BYTES); // (umod's line on top)
 

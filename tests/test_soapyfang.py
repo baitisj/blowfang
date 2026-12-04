@@ -298,3 +298,37 @@ def test_surf_finds_the_peaks_in_a_recording(built, tmp_path):
     assert sel(b) == 439_700_000
     tap(b, "BAND", 1.0)
     assert sel(b) == 439_200_000
+
+
+def test_drive_steps_take_waits_screens_and_the_radios_keys():
+    # --drive (2026-12-04): a headless drive the bench runner can run, e.g. UP / DOWN round trips
+    # around two screens for sim/soapyfang/strip.py to compare
+    from sim.soapyfang.page import drive_steps
+    keys = ("UP", "DOWN", "MENU", "*")
+    assert drive_steps("w16 sbefore UP DOWN w0.3 safter", keys) == [
+        ("w", 16.0), ("s", "before"), ("k", "UP"), ("k", "DOWN"), ("w", 0.3), ("s", "after")]
+    for bad in ("w16 s../x", "PTT", "w4000", "sa/b", "w1.2.3"):
+        with pytest.raises(ValueError):
+            drive_steps(bad, keys)
+
+
+def test_strip_compare_finds_the_shift_and_counts_changed_cells():
+    from sim.soapyfang import strip
+    hx, hn, by, rh = strip.STRIP["uv21"]
+
+    def shot(cols):                      # cols[c][i]: the strip's column c (newest first), bin i
+        rows = [["0000"] * 128 for _ in range(160)]
+        for c, col in enumerate(cols[:hn]):
+            for i, v in enumerate(col):
+                for r in range(rh):
+                    rows[by + rh * (62 - i) + r][hx + c] = "%04x" % v
+        return {"rgb565": ["".join(r) for r in rows]}
+
+    rng = np.random.default_rng(7)
+    old = [[int(v) for v in rng.integers(1, 16, 63)] for _ in range(hn)]
+    new = [[99] * 63 for _ in range(5)] + [list(c) for c in old]       # 5 columns pushed since
+    got = strip.compare(shot(old), shot(new))
+    assert got["shift"] == 5 and got["differ"] == 0
+    new[20][40] = 0                                                     # one old cell moved
+    got = strip.compare(shot(old), shot(new))
+    assert got["shift"] == 5 and got["differ"] == 1 and got["bins"] == [40]

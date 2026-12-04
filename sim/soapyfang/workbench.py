@@ -48,7 +48,7 @@ def main(argv=None):
     if bool(a.image) != bool(a.syms):
         ap.error("--image and --syms go together")
     built = load_image(a.image, a.syms) if a.image else None
-    serve(a, lambda src, b: SoapyWorkbench(src, built=b), handler, "UV-21", built)
+    serve(a, lambda src, b: SoapyWorkbench(src, built=b), handler, "UV-21", built, SoapyWorkbench.KEYS)
 
 
 if __name__ == "__main__":
