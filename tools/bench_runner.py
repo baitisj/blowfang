@@ -173,7 +173,11 @@ IC7100_SUBS = ("send", "id", "stop")
 # quiet() powers the TX LO down first)
 SOAPYFANG_PORT = 5058
 SOAPYFANG_MAX_MIN = 55                       # under the step's 3600 s timeout
-SOAPYFANG_OPTS = ("--minutes", "--gain", "--center", "--rate", "--image", "--syms", "--dbm-offset", "--radio")
+SOAPYFANG_OPTS = ("--minutes", "--gain", "--center", "--rate", "--image", "--syms", "--dbm-offset", "--radio",
+                  "--drive")
+# --drive: a headless drive (sim/soapyfang/page.py drive_steps): waits, screens and key taps, then the
+# session stops; the runner adds --out (the run folder), so each screen's .json comes back
+SOAPYFANG_DRIVE_RE = re.compile(r"^(w\d{1,4}(\.\d{1,3})?|s[A-Za-z0-9_-]{1,24}|[A-Z0-9*#]{1,6})$")
 SOAPYFANG_RADIOS = {"uv21": "sim.soapyfang", "rt950": "sim.rt950"}
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 WHO_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
@@ -1752,6 +1756,14 @@ def check_soapyfang(args, what, problems):
     for k in ("--image", "--syms"):
         if k in got and not os.path.isfile(os.path.expanduser(got[k])):
             problems.append(f"{what}: {k} {got[k]} does not exist")
+    if "--drive" in got:
+        toks = got["--drive"].split()
+        bad = [t for t in toks if not SOAPYFANG_DRIVE_RE.match(t)]
+        if not toks or bad:
+            problems.append(f"{what}: --drive '{' '.join(bad) or got['--drive']}': steps are w<seconds>,"
+                            " s<name> or a key name")
+        elif sum(float(t[1:]) for t in toks if t[0] == "w" and t[1:2].isdigit()) > 60 * float(got.get("--minutes", 0) or 0):
+            problems.append(f"{what}: --drive waits longer than --minutes")
 
 
 def ic7100_limits(job, what, problems, keys=True):
@@ -1936,6 +1948,8 @@ def command(job, step, rd):
     if do == "sim.soapyfang":       # the page on hamlet only: ssh -L 5058:127.0.0.1:5058 hamlet
         opts = dict(zip(args[0::2], args[1::2]))
         mod = SOAPYFANG_RADIOS[opts.pop("--radio", "uv21")]
+        if "--drive" in opts:
+            opts["--out"] = rd                  # (its screens come back with the run)
         return [py(), "-m", mod, "--source", "pluto", "--host", "127.0.0.1",
                 "--port", str(SOAPYFANG_PORT)] + [x for kv in opts.items() for x in kv], co, False
     if do == "uv380.rx":

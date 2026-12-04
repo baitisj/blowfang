@@ -1122,6 +1122,23 @@ def test_soapyfang_radio_picks_the_board(work):
     assert "--radio k6" in problems(job("s2", bad, freq_mhz="bench", minutes=10))
 
 
+def test_soapyfang_drive_writes_its_screens_to_the_run_folder(work):
+    """--drive (waits, screens, taps) is passed on with --out the run folder; anything else in it,
+    or waits longer than the session, is refused"""
+    img, _ = stage(work, "p.bin", b"\0" * 64)
+    syms, _ = stage(work, "p.syms", b"08003000 T x\n")
+    base = ["--minutes", "5", "--image", img, "--syms", syms]
+    step = {"do": "sim.soapyfang", "args": base + ["--drive", "w16 sbefore UP DOWN w0.3 safter"]}
+    j = job("d1", step, freq_mhz="bench", minutes=10)
+    assert problems(j) == ""
+    argv, _, _ = br.command(j, step, str(work / "rd"))
+    assert argv[argv.index("--drive") + 1] == "w16 sbefore UP DOWN w0.3 safter"
+    assert argv[argv.index("--out") + 1] == str(work / "rd")
+    for drive, why in (("w16 s../x", "--drive"), ("w16; rm", "--drive"), ("w400", "longer than --minutes")):
+        bad = {"do": "sim.soapyfang", "args": base + ["--drive", drive]}
+        assert why in problems(job("d2", bad, freq_mhz="bench", minutes=10)), drive
+
+
 # ---- one K-plug cable per radio on the hub (11-27): cables.json, serial.identify ----
 
 def kplug(dev, path_name, serial=None):

@@ -57,6 +57,23 @@ parks the Pluto's LO. It needs `python-unicorn` and libiio's command-line tools 
 Without `--dbm-offset` the Pluto's levels are set so the window's median floor reads -122 dBm.
 - Recordings: generated signals only in Git (`*.sigmf-*` is ignored); off-air captures stay out.
 
+### A drive with no one at the page (`--drive`)
+
+`--drive` presses keys and saves screens by itself once the radio has booted, then ends the
+session: steps apart by spaces, `w<seconds>` (wait, in the radio's own time), `s<name>` (the screen
+to `<name>.json`, RGB565 rows, and `<name>.png`) or a key name (tapped for 150 ms). The runner
+adds `--out` (the run folder), so the screens' JSON comes back with the run's results. For the
+history strip's round trip (2026-12-04: "push up-down-up-down ... and notice that the bars drift"):
+
+```json
+{"do": "sim.soapyfang", "args": ["--minutes", "5", "--gain", "50", "--image", "job:port.bin",
+  "--syms", "job:port.syms", "--drive", "w20 sbefore UP DOWN UP DOWN UP DOWN w0.3 safter"]}
+```
+
+then `python3 -m sim.soapyfang.strip before.json after.json` (`--radio rt950` for that screen)
+finds the columns pushed in between and counts the old cells that changed: 0 when the strip came
+back exactly as it was.
+
 ## What is modelled, and what isn't
 
 The chip's own filters, AGC and squelch maths are not published, so the registers are behavioural:

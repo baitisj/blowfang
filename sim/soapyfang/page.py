@@ -111,10 +111,97 @@ def parser(doc):
     ap.add_argument("--image", help="a prebuilt image (default: build it)")
     ap.add_argument("--syms", help="with --image: `llvm-nm` of its ELF saved to a file")
     ap.add_argument("--minutes", type=float, help="stop after this long (the runner's step sets it)")
+    ap.add_argument("--drive", help="a headless drive once booted, then stop: steps apart by spaces, "
+                    "w<seconds> (wait, the radio's own time), s<name> (the screen to OUT/<name>.json "
+                    "and .png) or a key name (tapped, 150 ms); e.g. 'w16 sbefore UP DOWN UP DOWN w1 safter'")
+    ap.add_argument("--out", default=".", help="with --drive: the folder for its screens (the runner: the run folder)")
     return ap
 
 
-def serve(a, make_workbench, make_handler, name, built):
+DRIVE_WAIT_MAX = 3300                   # seconds a drive may wait in all (the runner's step: 55 min)
+
+
+def drive_steps(spec, keys):
+    """--drive's steps as (kind, value): ("w", seconds), ("s", name), ("k", key); ValueError if one
+    isn't a wait, a screen with a plain name or one of the radio's keys"""
+    out, total = [], 0.0
+    for t in spec.split():
+        if t[0] == "w" and t[1:].replace(".", "", 1).isdigit():
+            total += float(t[1:])
+            out.append(("w", float(t[1:])))
+        elif t[0] == "s" and 1 <= len(t) - 1 <= 24 and all(c.isalnum() or c in "-_" for c in t[1:]):
+            out.append(("s", t[1:]))
+        elif t in keys:
+            out.append(("k", t))
+        else:
+            raise ValueError(f"--drive: '{t}' is not w<seconds>, s<name> or a key ({' '.join(keys)})")
+    if total > DRIVE_WAIT_MAX:
+        raise ValueError(f"--drive: waits {total:g} s, over {DRIVE_WAIT_MAX} s")
+    return out
+
+
+def screen_json(board, name):
+    """the screen as RGB565 (4 hex digits a pixel, a string a row), with the radio's time and tuning"""
+    rows = board.screen_rgb()
+    hexrows = ["".join("%04x" % ((round(r * 31 / 255) << 11) | (round(g * 63 / 255) << 5) | round(b * 31 / 255))
+                       for r, g, b in row) for row in rows]
+    return {"name": name, "seconds": round(board.seconds, 3), "tuned_hz": board.tuned_hz(),
+            "w": len(rows[0]), "h": len(rows), "rgb565": hexrows}
+
+
+def drive(wb, steps, out, done):
+    """run --drive's steps against the workbench's board, writing each screen to out, then done()"""
+    import json
+    log = []
+
+    def now():
+        with wb.lock:
+            return wb.board.seconds
+
+    def until(t):
+        while now() < t and wb.running:
+            time.sleep(0.02)
+
+    try:
+        for kind, v in steps:
+            if not wb.running:
+                break
+            if kind == "w":
+                until(now() + v)
+            elif kind == "k":
+                wb.key(v, "tap")
+                while wb.running:               # until the board has taken it and let it go
+                    with wb.lock:
+                        if not wb.queue and wb.board.holding is None:
+                            break
+                    time.sleep(0.005)
+            else:                               # once no draw is half done: two looks 5 ms apart agree
+                with wb.lock:
+                    shot = screen_json(wb.board, v)
+                for _ in range(40):
+                    until(now() + 0.005)
+                    with wb.lock:
+                        again = screen_json(wb.board, v)
+                        png = wb.board.screen_png(1)
+                    if again["rgb565"] == shot["rgb565"]:
+                        break
+                    shot = again
+                with open(os.path.join(out, v + ".json"), "w") as f:
+                    json.dump(shot, f)
+                with open(os.path.join(out, v + ".png"), "wb") as f:
+                    f.write(png)
+            log.append({"step": kind + str(v), "seconds": round(now(), 3)})
+            print(f"drive: {kind}{v} at {log[-1]['seconds']} s", flush=True)
+    except Exception as e:                      # say what broke, then end the session anyway
+        log.append({"error": repr(e)})
+        print(f"drive: {e!r}", flush=True)
+    finally:
+        with open(os.path.join(out, "drive.json"), "w") as f:
+            json.dump({"steps": log, "error": wb.error}, f, indent=1)
+        done()
+
+
+def serve(a, make_workbench, make_handler, name, built, keys=()):
     """open the source, start the workbench and its page, and close everything on the way out
     (Ctrl-C, --minutes, or the runner's SIGTERM)"""
     try:
@@ -122,6 +209,12 @@ def serve(a, make_workbench, make_handler, name, built):
     except ImportError:
         raise SystemExit("SoapyFang needs the unicorn emulator: sudo pacman -S python-unicorn"
                          " (Arch) or pip install unicorn")
+    steps = []
+    if a.drive:
+        try:
+            steps = drive_steps(a.drive, sorted(keys))
+        except ValueError as e:
+            raise SystemExit(str(e))
     if a.source == "pluto" or a.source.startswith("pluto:"):
         from .pluto import open_pluto
         src = open_pluto(a.source, rate=a.rate, center_hz=a.center, gain=a.gain, dbm_offset=a.dbm_offset)
@@ -134,6 +227,10 @@ def serve(a, make_workbench, make_handler, name, built):
               flush=True)
         wb = make_workbench(src, built)
         srv = workbench.ThreadingHTTPServer((a.host, a.port), make_handler(wb))
+        if a.drive:                             # (its steps checked before the source opened)
+            os.makedirs(a.out, exist_ok=True)
+            threading.Thread(target=drive, args=(wb, steps, a.out, srv.shutdown), name="drive",
+                             daemon=True).start()
         if a.minutes:
             timer = threading.Timer(a.minutes * 60, srv.shutdown)
             timer.daemon = True                         # an early stop mustn't wait for it
