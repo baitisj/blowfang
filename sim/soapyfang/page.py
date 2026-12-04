@@ -149,6 +149,27 @@ def screen_json(board, name):
             "w": len(rows[0]), "h": len(rows), "rgb565": hexrows}
 
 
+def settled_screen(wb, name, tries=200):
+    """with wb.lock held: the screen once two looks agree with a wait of the firmware's between
+    them (a SURF draw is one burst of the CPU with no waits in it, so a look between two waits
+    never catches one half done). The board is stepped here, a few thousand instructions at a
+    time: looks taken while the workbench thread ran it were seconds of the radio's time apart
+    (the encoding is slow), and new history columns kept going in between (2026-12-04 run)"""
+    b = wb.board
+    a = b.screen_rgb()
+    for _ in range(tries):
+        t = b.seconds
+        while b.seconds == t:
+            out = b.step(20_000)
+            if out:
+                wb.serial = (wb.serial + out)[-8000:]
+        n = b.screen_rgb()
+        if n == a:
+            break
+        a = n
+    return screen_json(b, name), b.screen_png(1)
+
+
 def drive(wb, steps, out, done):
     """run --drive's steps against the workbench's board, writing each screen to out, then done()"""
     import json
@@ -175,17 +196,9 @@ def drive(wb, steps, out, done):
                         if not wb.queue and wb.board.holding is None:
                             break
                     time.sleep(0.005)
-            else:                               # once no draw is half done: two looks 5 ms apart agree
-                with wb.lock:
-                    shot = screen_json(wb.board, v)
-                for _ in range(40):
-                    until(now() + 0.005)
-                    with wb.lock:
-                        again = screen_json(wb.board, v)
-                        png = wb.board.screen_png(1)
-                    if again["rgb565"] == shot["rgb565"]:
-                        break
-                    shot = again
+            else:                               # the screen once no draw is half done
+                with wb.lock:                   # (the board stepped here, so no column goes in between)
+                    shot, png = settled_screen(wb, v)
                 with open(os.path.join(out, v + ".json"), "w") as f:
                     json.dump(shot, f)
                 with open(os.path.join(out, v + ".png"), "wb") as f:
