@@ -1,12 +1,12 @@
 {
  "id": "wfdrift-soapy2",
- "status": "queued",
- "queued": "2026-12-05T21:16:30Z",
+ "status": "running",
+ "since": "2026-12-05T21:16:37Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "bf9ea253e2aa2afa258df4fbe6c5d86ad7670af6",
   "path": "jobs/wfdrift-soapy2"
  },
  "runner_commit": "c98d7eeba70e9237a0821050c55eff6b3c783a7d",
- "updated": "2026-12-05T21:16:30Z"
+ "updated": "2026-12-05T21:16:37Z"
 }
