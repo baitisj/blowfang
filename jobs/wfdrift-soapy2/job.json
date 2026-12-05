@@ -1,0 +1,38 @@
+{
+ "id": "wfdrift-soapy2",
+ "who": "waterfall",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "sim.soapyfang",
+   "args": [
+    "--minutes",
+    "4",
+    "--gain",
+    "50",
+    "--image",
+    "job:port-main.bin",
+    "--syms",
+    "job:port-main.syms",
+    "--drive",
+    "w25 smain-before UP DOWN UP DOWN UP DOWN w0.3 smain-after"
+   ]
+  },
+  {
+   "do": "sim.soapyfang",
+   "args": [
+    "--minutes",
+    "4",
+    "--gain",
+    "50",
+    "--image",
+    "job:port-fix.bin",
+    "--syms",
+    "job:port-fix.syms",
+    "--drive",
+    "w25 sfix-before UP DOWN UP DOWN UP DOWN w0.3 sfix-after"
+   ]
+  }
+ ]
+}
