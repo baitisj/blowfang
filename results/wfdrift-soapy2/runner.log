@@ -1,0 +1,34 @@
+2026-12-05T21:16:38Z job wfdrift-soapy2 by waterfall, checkout /home/baitisj/blowfang-work/worktrees/inbox-c98d7eeba70e at c98d7eeba70e9237a0821050c55eff6b3c783a7d
+2026-12-05T21:16:38Z $ /usr/bin/python3 -m sim.soapyfang --source pluto --host 127.0.0.1 --port 5058 --minutes 4 --gain 50 --image /home/baitisj/blowfang-work/runs/inbox/wfdrift-soapy2/port-main.bin --syms /home/baitisj/blowfang-work/runs/inbox/wfdrift-soapy2/port-main.syms --drive w25 smain-before UP DOWN UP DOWN UP DOWN w0.3 smain-after --out /home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2
+SoapyFang source: Pluto ip:192.168.2.1 (2.4 MS/s, RX gain 50 dB, receive only)
+booting the UV-21 image ...
+SoapyFang UV-21 workbench on http://127.0.0.1:5058/, until 21:20:40Z (Ctrl-C stops it)
+drive: w25.0 at 25.952 s
+drive: smain-before at 27.728 s
+drive: kUP at 27.879 s
+drive: kDOWN at 28.098 s
+drive: kUP at 28.304 s
+drive: kDOWN at 28.627 s
+drive: kUP at 28.829 s
+drive: kDOWN at 29.022 s
+drive: w0.3 at 29.376 s
+drive: smain-after at 31.011 s
+SoapyFang stopped; the source is closed
+2026-12-05T21:17:38Z step 1 (sim.soapyfang) rc=0
+2026-12-05T21:17:38Z $ /usr/bin/python3 -m sim.soapyfang --source pluto --host 127.0.0.1 --port 5058 --minutes 4 --gain 50 --image /home/baitisj/blowfang-work/runs/inbox/wfdrift-soapy2/port-fix.bin --syms /home/baitisj/blowfang-work/runs/inbox/wfdrift-soapy2/port-fix.syms --drive w25 sfix-before UP DOWN UP DOWN UP DOWN w0.3 sfix-after --out /home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2
+SoapyFang source: Pluto ip:192.168.2.1 (2.4 MS/s, RX gain 50 dB, receive only)
+booting the UV-21 image ...
+SoapyFang UV-21 workbench on http://127.0.0.1:5058/, until 21:21:39Z (Ctrl-C stops it)
+drive: w25.0 at 25.991 s
+drive: sfix-before at 27.445 s
+drive: kUP at 27.695 s
+drive: kDOWN at 27.929 s
+drive: kUP at 28.409 s
+drive: kDOWN at 28.733 s
+drive: kUP at 29.024 s
+drive: kDOWN at 29.361 s
+drive: w0.3 at 29.772 s
+drive: sfix-after at 29.974 s
+SoapyFang stopped; the source is closed
+2026-12-05T21:18:05Z step 2 (sim.soapyfang) rc=0
+2026-12-05T21:18:05Z job wfdrift-soapy2 done

@@ -1,12 +1,32 @@
 {
  "id": "wfdrift-soapy2",
- "status": "running",
- "since": "2026-12-05T21:16:37Z",
+ "who": "waterfall",
+ "started": "2026-12-05T21:16:38Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "sim.soapyfang",
+   "started": "2026-12-05T21:16:38Z",
+   "ended": "2026-12-05T21:17:38Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "sim.soapyfang",
+   "started": "2026-12-05T21:17:38Z",
+   "ended": "2026-12-05T21:18:05Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-c98d7eeba70e",
+ "head": "c98d7eeba70e9237a0821050c55eff6b3c783a7d",
+ "ended": "2026-12-05T21:18:05Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "bf9ea253e2aa2afa258df4fbe6c5d86ad7670af6",
   "path": "jobs/wfdrift-soapy2"
  },
  "runner_commit": "c98d7eeba70e9237a0821050c55eff6b3c783a7d",
- "updated": "2026-12-05T21:16:37Z"
+ "updated": "2026-12-05T21:18:06Z"
 }

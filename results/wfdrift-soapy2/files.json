@@ -1,0 +1,69 @@
+[
+ {
+  "name": "drive.json",
+  "bytes": 537,
+  "sha256": "db3703d5284a186edf303cf4b7ab8dd22d246a5a0f9cb0a916e2e93f0d74e173",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2/drive.json"
+ },
+ {
+  "name": "fix-before.png",
+  "bytes": 1562,
+  "sha256": "abb7863a350bab92e44124c0559f5f5752dd8c18523a591270540fc2798d81d0",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2/fix-before.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "main-before.png",
+  "bytes": 1567,
+  "sha256": "ccff80284b57646957e7e4aa995f058b9df5a14bd0732637bf4ed7f3afc8a597",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2/main-before.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "fix-after.png",
+  "bytes": 1647,
+  "sha256": "bf9616701f8696b861534abd998aa01a969271ffe7d8ce6cecfa639ce7deba1a",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2/fix-after.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "main-after.png",
+  "bytes": 1776,
+  "sha256": "a861a122e7faee59bc4630fca902b39f70d82a6809b638ad374800379d925f00",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2/main-after.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "fix-after.json",
+  "bytes": 82655,
+  "sha256": "10ba6ecd002cb94d4484c5207ae4a69a103c2b4293f451b77ecbf44c2d4cecde",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2/fix-after.json"
+ },
+ {
+  "name": "fix-before.json",
+  "bytes": 82656,
+  "sha256": "12dd269ca9858fde1f1d90b689c2d04fb9a2ad534758eae01c964084db330d8f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2/fix-before.json"
+ },
+ {
+  "name": "main-after.json",
+  "bytes": 82656,
+  "sha256": "30f62021b11cccbee735b0a5f75eb18b61f840476a30dac3c9d0e735fc4a7d93",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2/main-after.json"
+ },
+ {
+  "name": "main-before.json",
+  "bytes": 82657,
+  "sha256": "fb50901aa8248b0b566d6747748c7ea643ad2fafcefcde1dce56070e6b64663e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/wfdrift-soapy2/main-before.json"
+ }
+]
