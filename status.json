@@ -6,33 +6,33 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-05T11:27:52Z",
+ "last_poll": "2026-12-05T11:37:55Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-05T11:27:02Z",
+   "utc": "2026-12-05T11:37:04Z",
    "state": "UNKNOWN",
    "why": "no battery field in its lines",
-   "seen": "2026-12-05T11:27:02Z"
+   "seen": "2026-12-05T11:37:04Z"
   },
   "uv21": {
-   "utc": "2026-12-05T11:27:27Z",
+   "utc": "2026-12-05T11:37:29Z",
    "state": "SILENT",
    "why": "no line from the UV-21 at all: off, browned out or not in SURF",
-   "seen": "2026-12-05T11:27:27Z"
+   "seen": "2026-12-05T11:37:29Z"
   },
   "rt950": {
-   "utc": "2026-12-05T11:27:52Z",
+   "utc": "2026-12-05T11:37:54Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-05T11:27:52Z"
+   "seen": "2026-12-05T11:37:54Z"
   },
   "uv380": {
-   "utc": "2026-12-05T11:27:52Z",
+   "utc": "2026-12-05T11:37:54Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-05T11:27:52Z"
+ "updated": "2026-12-05T11:37:55Z"
 }
