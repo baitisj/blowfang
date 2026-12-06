@@ -1,0 +1,12 @@
+{
+ "id": "mini-id-2",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
