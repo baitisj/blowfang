@@ -1,0 +1,14 @@
+2026-12-06T23:22:10Z job mini-stage-6 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-f56e49421f67 at f56e49421f676511607d34acf20573872dfd1054
+2026-12-06T23:22:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f56e49421f67/radios/uv5rmini/tools/stage_trial.py --core /home/baitisj/blowfang-work/runs/inbox/mini-stage-6/core.bin --commit 049b42e --battery Jeff 12-06 17:36Z: charging cable plugged in, charge state 100%; N39 telemetry 22:22Z battery_raw 175 before the last flash --work /home/baitisj/blowfang-work --checkout /home/baitisj/blowfang-work/worktrees/inbox-f56e49421f67
+2026-12-06T23:22:16Z   core.bin 56056 bytes sha256 ed8b1c679679b8f0a43d4f4980e0f4762ac130980b33916749e0cf50a6341724 (commit 049b42e)
+2026-12-06T23:22:16Z   system image of 6904 bytes at 0x1e4c000, entry 0x1e4c010
+2026-12-06T23:22:16Z   images/trial1-049b42e.ufw: 520704 bytes sha256 da5c83c8de7d5094d7acc95646065efdecfd40887237cb752d7d1f3a74e4f5bb (the base's firmware with a trial blob of 56056 bytes at 0x1e40000, stamp 1)
+2026-12-06T23:22:16Z   images/trial2-049b42e.ufw: 520704 bytes sha256 0dafa86ca7483dd0f7a9a7f144ead9bd3aa5aedd362f02d6aaee9584e9159c0a (the base's firmware with a trial blob of 56056 bytes at 0x1e40000, stamp 2)
+2026-12-06T23:22:16Z   jobs (the flashes each a local submit, on Jeff's go; 5-system and 8-next leave the system image running, 6-back ends in N39, 7-keys only listens):
+2026-12-06T23:22:16Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-049b42e/1-n39.json
+2026-12-06T23:22:16Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-049b42e/5-system.json
+2026-12-06T23:22:16Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-049b42e/6-back.json
+2026-12-06T23:22:16Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-049b42e/7-keys.json
+2026-12-06T23:22:16Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-049b42e/8-next.json
+2026-12-06T23:22:16Z step 1 (mini.stage) rc=0
+2026-12-06T23:22:16Z job mini-stage-6 done

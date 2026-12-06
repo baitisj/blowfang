@@ -1,0 +1,10 @@
+core.bin 56056 bytes sha256 ed8b1c679679b8f0a43d4f4980e0f4762ac130980b33916749e0cf50a6341724 (commit 049b42e)
+system image of 6904 bytes at 0x1e4c000, entry 0x1e4c010
+images/trial1-049b42e.ufw: 520704 bytes sha256 da5c83c8de7d5094d7acc95646065efdecfd40887237cb752d7d1f3a74e4f5bb (the base's firmware with a trial blob of 56056 bytes at 0x1e40000, stamp 1)
+images/trial2-049b42e.ufw: 520704 bytes sha256 0dafa86ca7483dd0f7a9a7f144ead9bd3aa5aedd362f02d6aaee9584e9159c0a (the base's firmware with a trial blob of 56056 bytes at 0x1e40000, stamp 2)
+jobs (the flashes each a local submit, on Jeff's go; 5-system and 8-next leave the system image running, 6-back ends in N39, 7-keys only listens):
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-049b42e/1-n39.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-049b42e/5-system.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-049b42e/6-back.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-049b42e/7-keys.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-049b42e/8-next.json
