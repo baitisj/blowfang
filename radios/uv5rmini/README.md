@@ -95,7 +95,20 @@ hands over, the part the public notes found inside stock's update mode), and
 `cpu/br23/tools/ota*.bin` loaders. So the update stage can be JieLi's own code linked unchanged,
 not a re-implementation. `uart_update.c` sits on the SDK's task layer (`system.a`), so the next
 step is the smallest shim that runs it on bare metal, tested against a host model of the flasher
-before anything is flashed. GPL-3 code may link these (Apache-2.0 is GPL-3 compatible); an image
+before anything is flashed.
+
+What `update.a` (BR23, 288 KB archive) needs from the image, from `llvm-nm` (82 symbols): a
+task layer (`task_create`, `task_kill`, `os_sem_*`, `os_taskq_*`, `os_time_dly`), a heap
+(`malloc`, `zalloc`, `free`), the internal flash (`norflash_read/write/ioctl`,
+`norflash_origin_read`, `norflash_update_close/verify`, `norflash_loader_start`,
+`sfc_read/write/erase`, `boot_info_get_sfc_base_addr`), the settings store's update hooks
+(`vm_backup_for_update`, `vm_defrag_for_update`, `vm_update_recover`, `support_vm_data_keep`),
+pins (`gpio_set_*`, `gpio_output_channle`, `gpio_uart_rx_input`), `request_irq`, `clk_get`,
+`wdt_clear`/`clr_wdt`, `p33_soft_reset`, `get_chip_id`, `CRC16`, `UPDATA_BEG` (the record at
+0x2FF80), logging, and the Bluetooth update hooks (stubbed: no Bluetooth updates). Its own UART
+driver (`uart_hw_init`, `uart_update_write`, `uart_update_set_baud`) is inside the library. The
+loader's place is free for us: we keep no JieLi settings store, so the VM hooks report an empty
+store, and the hand-over record tells the boot code where the loader is. GPL-3 code may link these (Apache-2.0 is GPL-3 compatible); an image
 that contains them is not fully open source.
 
 ## Plan
