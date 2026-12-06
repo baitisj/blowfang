@@ -142,7 +142,7 @@ that contains them is not fully open source.
    serial over classic SPP: it rides the same BLE stack as the keyboard (step 5), so it adds only
    a GATT service of a few KB. Open-UV5R-Mini's measured data point: JieLi's BLE controller with
    no OS is about 25 KB after link-time optimisation, about 40 KB of code with its glue. Follow the
-   KISS-over-BLE spec (aprs-specs `AX25-KISS-BLE.md`, what the aprs.fi app expects) and offer a
+   KISS-over-BLE spec ([hessu/aprs-specs](https://github.com/hessu/aprs-specs) `BLE-KISS-API.md`, what the aprs.fi app expects) and offer a
    Nordic-UART-style service too (APRSwift lists those). BLE also reaches iPhones, which have no
    SPP. Classic SPP alone needs the whole BR/EDR controller and RFCOMM (Gemini's estimate: over
    100 KB); with step 6's HFP already in, RFCOMM is there and SPP costs a few KB more. The KISS
