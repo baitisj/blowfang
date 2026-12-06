@@ -4,7 +4,9 @@
 # must clear the watchdog at once and keep clearing it, hold the power latch, and read the
 # PTT-A + "=" update chord. The vendored GPL-3 firmware's radio code (fw/src/mini_rf.c) is
 # compiled too, as a check that the toolchain takes it. The update core (core/) is linked with
-# JieLi's Apache-2.0 BR23 libraries, fetched at a pinned commit. Nothing here is flashable.
+# JieLi's Apache-2.0 BR23 libraries, fetched at a pinned commit. The first system image
+# (system/) is built for both places it can lie and run in the simulator behind the trial core.
+# No full image leaves this job: those carry the base's bootloader.
 name: UV-5R Mini
 
 on:
@@ -135,6 +137,16 @@ jobs:
           make -C radios/uv5rmini/core trial \
             PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
             JL_LIBA="$HOME/jieli/liba"
+      # System image 0 (system/main.c): linked for the place behind the core at the entry and
+      # for the place behind the trial core; the second is the one the simulator runs below.
+      - name: the first system image, for both places
+        run: |
+          make -C radios/uv5rmini/system \
+            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
+            JL_LIBA="$HOME/jieli/liba"
+          make -C radios/uv5rmini/system trial \
+            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
+            JL_LIBA="$HOME/jieli/liba"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
@@ -165,21 +177,26 @@ jobs:
           R=radios/uv5rmini/build/core-trial/core.bin
           python3 $T trial "$RUNNER_TEMP/base/base.ufw" $R "$O/trial1.ufw" "$O/trial1.flash" --stamp 1
           python3 $T trial "$RUNNER_TEMP/base/base.ufw" $R "$O/trial2.ufw" "$O/trial2.flash" --stamp 2
+          # the same with the real system image behind the trial core
+          python3 $T join --trial $R radios/uv5rmini/build/system-trial/system.img "$O/trial-system.bin"
+          python3 $T trial "$RUNNER_TEMP/base/base.ufw" "$O/trial-system.bin" "$O/tsys1.ufw" "$O/tsys1.flash" --stamp 1
+          python3 $T trial "$RUNNER_TEMP/base/base.ufw" "$O/trial-system.bin" "$O/tsys2.ufw" "$O/tsys2.flash" --stamp 2
       # The staging script (run on hamlet before a flash) must make the very images tested
       # below, and jobs the bench runner accepts. Full images stay on the runner's disk: they
       # carry the base's bootloader and resources.
       - name: the staging script makes the same trial images, and jobs the bench runner accepts
         run: |
-          W="$RUNNER_TEMP/stage"
-          mkdir -p "$W/uv5rmini/images"
-          cp "$RUNNER_TEMP/base/base.ufw" "$W/uv5rmini/images/mini-native-n39.ufw"
-          python3 radios/uv5rmini/tools/stage_trial.py \
-            --core radios/uv5rmini/build/core-trial/core.bin --commit "$HEAD_SHA" \
-            --battery "CI: no radio" --work "$W" --checkout "$GITHUB_WORKSPACE"
           S="${HEAD_SHA::7}"
-          cmp "$W/uv5rmini/images/trial1-$S.ufw" "$RUNNER_TEMP/img/trial1.ufw"
-          cmp "$W/uv5rmini/images/trial2-$S.ufw" "$RUNNER_TEMP/img/trial2.ufw"
-          BLOWFANG_WORK="$W" BLOWFANG_REPO="$GITHUB_WORKSPACE" python3 - "$W/runs/mini-trial-$S" <<'PY'
+          stage() {     # work folder, the core (or core + system) to stage, the two images to match
+            W="$RUNNER_TEMP/$1"
+            mkdir -p "$W/uv5rmini/images"
+            cp "$RUNNER_TEMP/base/base.ufw" "$W/uv5rmini/images/mini-native-n39.ufw"
+            python3 radios/uv5rmini/tools/stage_trial.py \
+              --core "$2" --commit "$HEAD_SHA" \
+              --battery "CI: no radio" --work "$W" --checkout "$GITHUB_WORKSPACE"
+            cmp "$W/uv5rmini/images/trial1-$S.ufw" "$RUNNER_TEMP/img/$3.ufw"
+            cmp "$W/uv5rmini/images/trial2-$S.ufw" "$RUNNER_TEMP/img/$4.ufw"
+            BLOWFANG_WORK="$W" BLOWFANG_REPO="$GITHUB_WORKSPACE" python3 - "$W/runs/mini-trial-$S" <<'PY'
           import glob, json, sys
           sys.path.insert(0, "tools")
           import bench_runner as br
@@ -190,6 +207,13 @@ jobs:
               bad |= bool(problems)
           sys.exit(bad)
           PY
+          }
+          stage stage radios/uv5rmini/build/core-trial/core.bin trial1 trial2
+          # with the system image behind the core: the system jobs (5-system, 6-back)
+          stage stage-system "$RUNNER_TEMP/img/trial-system.bin" tsys1 tsys2
+          ls "$RUNNER_TEMP/stage-system/runs/mini-trial-$S/5-system.json" "$RUNNER_TEMP/stage-system/runs/mini-trial-$S/6-back.json"
+      - name: the cable tool for a system image, against a stand-in for the port
+        run: python3 radios/uv5rmini/tools/mini_system.py selftest
       # The update core end to end in the simulator (radios/uv5rmini/core/emu_core.py): flash
       # chip, flash controller and UART models, and the vendored flasher's session logic as the
       # host. Each step runs even if an earlier one failed, so one run shows every result.
@@ -233,6 +257,21 @@ jobs:
           $E --flash "$RUNNER_TEMP/img/trial1.flash" --after-update fail
           $E --flash "$RUNNER_TEMP/img/trial1.flash" --after-update badcrc
           $E --flash "$RUNNER_TEMP/img/trial2.flash" --after-update succ
+      # A trial image that carries a system image (system/): after an update of the odd stamp the
+      # core starts the system; the chord and the system's own request give update mode; the even
+      # stamp starts the other firmware. The core at the entry takes the request too.
+      - name: trial image with a system image, who runs at the start
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: |
+          E="python3 -u radios/uv5rmini/core/emu_core.py --isa $RUNNER_TEMP/isa"
+          T="$E --elf radios/uv5rmini/build/core-trial/core.elf --trial"
+          $T --flash "$RUNNER_TEMP/img/tsys1.flash" --scenario system --after-update succ
+          $T --flash "$RUNNER_TEMP/img/tsys1.flash" --scenario ping --screen radios/uv5rmini/core/screens/trial1-ready.txt
+          $T --flash "$RUNNER_TEMP/img/tsys2.flash" --scenario ping --after-update request
+          $T --flash "$RUNNER_TEMP/img/tsys2.flash" --scenario pass --after-update succ
+          $E --elf radios/uv5rmini/build/core/core.elf --flash "$RUNNER_TEMP/img/sys.flash" \
+            --scenario ping --after-update request --screen radios/uv5rmini/core/screens/core-ready.txt
       # The long scenarios run side by side (the simulator is single-threaded Python, the runner
       # has four cores); each one's log is printed in its own group and one summary line.
       # The served image (core + test system) differs from the installed one (core alone): the
@@ -287,6 +326,21 @@ jobs:
           # the core still answers
           run knob --scenario ping --knob
           trial trial-knob --scenario ping --knob
+          # the system image itself (system/emu_system.py): loader record, trial entry, core,
+          # system; its report, screens, keys, knob; "update please", the reset, the core's pong
+          system() {
+            name=$1
+            shift
+            python3 -u radios/uv5rmini/system/emu_system.py --isa "$RUNNER_TEMP/isa" \
+              --core-elf radios/uv5rmini/build/core-trial/core.elf \
+              --elf radios/uv5rmini/build/system-trial/system.elf --flash "$I/tsys1.flash" "$@" \
+              > "$L/$name.log" 2>&1 &
+            echo "$! $name" >> "$L/pids"
+          }
+          system system-full
+          # no RF chip and a panel that does not answer; a panel on both pins and an echoing cable
+          system system-none --short --panel none --rf absent
+          system system-both-echo --short --panel both --echo
           bad=0
           while read -r pid name; do
             if wait "$pid"; then r=PASS; else r=FAIL; bad=1; fi
@@ -335,3 +389,23 @@ jobs:
             radios/uv5rmini/build/core-trial/SHA256SUMS
             radios/uv5rmini/build/core-trial/NOTICE
             radios/uv5rmini/build/core-trial/LICENSE-APACHE-2.0
+      # The trial core with system image 0 behind it (mini_image.py join --trial): what the
+      # staging script takes in the core's place to make the trial images that start the
+      # system. Our code and JieLi's Apache-2.0 parts only; again never a full image.
+      - name: the trial core with the system image, and its checksum
+        if: ${{ !cancelled() }}
+        run: |
+          D=radios/uv5rmini/build/trial-system
+          mkdir -p "$D"
+          cp "$RUNNER_TEMP/img/trial-system.bin" radios/uv5rmini/build/system-trial/system.elf \
+            radios/uv5rmini/build/system-trial/system.img "$D/"
+          cp radios/uv5rmini/core/NOTICE "$D/NOTICE-core"
+          cp radios/uv5rmini/system/NOTICE "$D/NOTICE-system"
+          cp radios/uv5rmini/core/LICENSE-APACHE-2.0 "$D/"
+          cd "$D"
+          sha256sum trial-system.bin system.img system.elf | tee SHA256SUMS
+          echo "commit $HEAD_SHA" >> SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uv5rmini-trial-system
+          path: radios/uv5rmini/build/trial-system/

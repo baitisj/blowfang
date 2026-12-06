@@ -29,7 +29,7 @@ ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, 
 uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash,
 kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run, mod.air, serial.list,
 serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, mini.identify, mini.diag,
-mini.flash, mini.stage, decode), turned into one
+mini.flash, mini.stage, mini.system, decode), turned into one
 command of the bench's own tools. There is no step that runs a script: a script could do anything,
 and the point is that the runner checks everything before it keys. The checks, in code:
 
@@ -87,7 +87,10 @@ and the point is that the runner checks everything before it keys. The checks, i
     keyed). A stock Mini cannot tell its battery over the cable, so the step carries Jeff's word
     on it ("battery": "full, on the charger"). mini.stage sends nothing: it runs stage_trial.py on
     a trial core named by its sha256 and commit, which builds the trial images and writes their
-    flash jobs on hamlet (each still a local submit)
+    flash jobs on hamlet (each still a local submit). mini.system speaks to a BLOWFANG system
+    image with our own radios/uv5rmini/tools/mini_system.py: "ask": "id" sends the four letters
+    BFID and passes when the image's report line comes back, "ask": "update" sends BFUP, on which
+    the image restarts into the update core; neither writes anything on the radio
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
     --assign uv5rmini=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
@@ -175,7 +178,8 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "serial.list": 30, "serial.identify": 90, "rt950.info": 60, "rt950.read": 1800, "rt950.compare": 60,
                 "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60,
                 "rt950.keys": RT950_LISTEN_MAX_S + 60,
-                "mini.identify": 120, "mini.diag": 60, "mini.flash": 600, "mini.stage": 180}
+                "mini.identify": 120, "mini.diag": 60, "mini.flash": 600, "mini.stage": 180,
+                "mini.system": 60}
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
 PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8", "cw")
 PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw")
@@ -1015,7 +1019,7 @@ def check_step(job, i, step, rs, problems):
                 problems.append(f"{what}: wait_s only with --ptt (it waits for the side-key bootloader)")
             elif step.get("timeout", STEP_TIMEOUT[do]) < w + RT950_UPLOAD_S:
                 problems.append(f"{what}: timeout must cover wait_s plus {RT950_UPLOAD_S} s for the upload")
-    elif do in ("mini.identify", "mini.diag", "mini.flash"):
+    elif do in ("mini.identify", "mini.diag", "mini.flash", "mini.system"):
         check_mini_step(step, what, problems)
     elif do == "mini.stage":
         check_mini_stage(step, what, problems)
@@ -1080,11 +1084,19 @@ def mini_image_path(image):
     return mini_dir(*image.split("/"))
 
 
+MINI_ASKS = ("id", "update")
+
+
 def check_mini_step(step, what, problems):
     do = step["do"]
     if step.get("args") or step.get("background"):
         problems.append(f"{what}: takes no args, never in the background")
     if do == "mini.diag":
+        return
+    if do == "mini.system":
+        if step.get("ask") not in MINI_ASKS:
+            problems.append(f"{what}: ask: \"id\" (the image's report line) or \"update\" (restart into the"
+                            " update core)")
         return
     if "wait_s" in step:
         w = step["wait_s"]
@@ -1432,6 +1444,14 @@ def mini_step(ctx, step, env, timeout):
     if do == "mini.identify":
         why = mini_update_mode(ctx, port, env, step.get("wait_s"))
         return (1, why) if why else (0, None)
+    if do == "mini.system":
+        tool = os.path.join(job_checkout(ctx.job), "radios", "uv5rmini", "tools", "mini_system.py")
+        rc, why, text = mini_run(ctx, [py(), tool, port, step["ask"]], 40, env, "mini-system.out")
+        if why:
+            return 1, why
+        if rc == 0 and ("REPORT" if step["ask"] == "id" else "RESTART") in text:
+            return 0, None
+        return 1, "no BLOWFANG system image answered on that cable"
     path = mini_image_path(step["image"])
     if not os.path.isfile(path):
         raise Refused(f"no {path}")
@@ -2309,7 +2329,8 @@ def uses_ic7100(step):
 CABLE_STEPS = {"k6.install": "k6", "k6.flash": "k6", "k6.update": "k6", "logger": "k6",
                "kplug.read": "uv21", "kdh.probe": "uv21", "kdh.dump": "uv21", "kdh.flash": "uv21",
                "kdh.console": "uv21", "uv21.mod": "uv21", "uv21.sotto": "uv21",
-               "mini.identify": "uv5rmini", "mini.diag": "uv5rmini", "mini.flash": "uv5rmini"}
+               "mini.identify": "uv5rmini", "mini.diag": "uv5rmini", "mini.flash": "uv5rmini",
+               "mini.system": "uv5rmini"}
 CABLE_PICK = ("logger", "kplug.read")
 
 
@@ -2949,7 +2970,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = rt950_files_step(ctx, env)
             elif step["do"] == "rt950.flash":
                 rc, why = rt950_flash_step(ctx, step, env, timeout)
-            elif step["do"] in ("mini.identify", "mini.diag", "mini.flash"):
+            elif step["do"] in ("mini.identify", "mini.diag", "mini.flash", "mini.system"):
                 rc, why = mini_step(ctx, step, env, timeout)
             elif step["do"] == "mini.stage":
                 rc, why = mini_stage_step(ctx, step, env, timeout)
@@ -3539,6 +3560,8 @@ def sample_jobs(tmp, co, key):
         ("Mini: staging the trial from a built core", J("ok-ministage", {"do": "mini.stage", "core": "/tmp/core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full"}, freq_mhz="bench"), True),
         ("Mini: staging without the core's sha256", J("bad-ministage", {"do": "mini.stage", "core": "/tmp/core.bin", "commit": "ccfa9b7", "battery": "Jeff: full"}, freq_mhz="bench"), False),
         ("Mini: telemetry with an option", J("bad-minidiag", {"do": "mini.diag", "args": ["--raw"]}, freq_mhz="bench"), False),
+        ("Mini: the system image's report, then back to the update core", J("ok-minisys", {"do": "mini.system", "ask": "id"}, {"do": "mini.system", "ask": "update"}, {"do": "mini.identify"}, freq_mhz="bench"), True),
+        ("Mini: a word the system image does not know", J("bad-minisys", {"do": "mini.system", "ask": "erase"}, freq_mhz="bench"), False),
         ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
         ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),
         ("RT-950 band steps over the cable while listening", J("ok-rt950keys", {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["kN", "kN", "k1", "kS", "kR"], "gap_s": 6, "seconds": 60}, freq_mhz="bench"), True),
@@ -3572,6 +3595,7 @@ def inbox_samples():
         ("a Mini flash", J("in-miniflash", {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": MINI_N39_SHA256, "battery": "full"}, freq_mhz="bench"), False),
         ("a Mini trial staged from a pushed core", J("in-ministage", {"do": "mini.stage", "core": "job:core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full"}, freq_mhz="bench"), True),
         ("a Mini telemetry read and update-mode ping", J("in-minidiag", {"do": "mini.diag", "continue_on_error": True}, {"do": "mini.identify"}, freq_mhz="bench"), True),
+        ("a Mini system image's report", J("in-minisys", {"do": "mini.system", "ask": "id"}, freq_mhz="bench"), True),
         ("an RT-950 upload", J("in-rt950flash", {"do": "rt950.flash", "image": "ci-image/x.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), False),
         ("a Pluto RAM boot of a pushed FIT", J("in-ramboot", {"do": "pluto.fw", "args": ["ramboot", "job:r.itb"]}), True),
         ("a K6 module as C source", J("in-c", {"do": "k6.upload", "module": "job:m.c"}), False),

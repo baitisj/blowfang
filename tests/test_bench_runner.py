@@ -1539,8 +1539,10 @@ class FakeMini:
     """stands in for mini_run: N39's telemetry answers `diag` times, then update-mode pings get a
     pong after `silent` silent tries; the flasher ends with `result`"""
 
-    def __init__(self, diag=0, silent=0, result="RESULT 0x00 in loader: OK", keyed=False, trial_ok=True):
+    def __init__(self, diag=0, silent=0, result="RESULT 0x00 in loader: OK", keyed=False, trial_ok=True,
+                 system=False):
         self.diag, self.silent, self.result, self.keyed, self.trial_ok = diag, silent, result, keyed, trial_ok
+        self.system = system
         self.calls = []
 
     def __call__(self, ctx, argv, timeout, env, out):
@@ -1553,6 +1555,12 @@ class FakeMini:
             return 1, None, "Traceback\nSystemExit: no answer"
         if tool == "mini_image.py":
             return (0 if self.trial_ok else 1), None, "trial image" if self.trial_ok else "NOT a trial image"
+        if tool == "mini_system.py":
+            if not self.system:
+                return 1, None, "NO SYSTEM IMAGE ANSWERED: five requests, no BFSY line"
+            if argv[3] == "id":
+                return 0, None, "REPORT (try 1): BFSY 0 rf=4829 r30=C1FE lcd1=07C89F0 lcd2=1FFFFFF key=FF ptt=0 lcdfault=0"
+            return 0, None, "RESTART (try 1): BFSY 0 restart: the update core is next"
         if argv[3] == "identify":
             if self.silent > 0:
                 self.silent -= 1
@@ -1587,11 +1595,29 @@ def test_mini_steps_checked_and_flash_local_only(work):
                 dict(MINI_OK, via="rom"), dict(trial, commit=None), dict(trial, sha256=br.MINI_N39_SHA256),
                 dict(trial, via="n39", wait_s=600, timeout=1200), dict(MINI_OK, wait_s=2400),
                 dict(MINI_OK, kind="stock"), {"do": "mini.identify", "wait_s": 10},
-                {"do": "mini.diag", "args": ["x"]}):
+                {"do": "mini.diag", "args": ["x"]}, {"do": "mini.system"}, {"do": "mini.system", "ask": "erase"},
+                {"do": "mini.system", "ask": "id", "args": ["x"]}):
         assert problems(job("m", bad, freq_mhz="bench")), bad
+    for ask in ("id", "update"):
+        assert br.check_job(job("m", {"do": "mini.system", "ask": ask}, freq_mhz="bench")) == []
+    assert br.step_radio({"do": "mini.system", "ask": "id"}) == "uv5rmini"
     bi = pytest.importorskip("bench_inbox")
     assert any("local submit" in p for p in bi.remote_rules(job("m", MINI_OK, freq_mhz="bench")))
     assert not any("local submit" in p for p in bi.remote_rules(job("m", {"do": "mini.diag"}, freq_mhz="bench")))
+    assert not any("local submit" in p for p in bi.remote_rules(job("m", {"do": "mini.system", "ask": "id"},
+                                                                    freq_mhz="bench")))
+
+
+def test_mini_system_report_and_restart(mini, monkeypatch):
+    fake = FakeMini(system=True)
+    monkeypatch.setattr(br, "mini_run", fake)
+    assert br.mini_step(mini, {"do": "mini.system", "ask": "id"}, {}, 60) == (0, None)
+    assert br.mini_step(mini, {"do": "mini.system", "ask": "update"}, {}, 60) == (0, None)
+    assert [c[0] for c in fake.calls] == ["mini_system.py", "mini_system.py"]        # nothing else is sent
+    assert [c[1:] for c in fake.calls] == [["/dev/ttyUSB7", "id"], ["/dev/ttyUSB7", "update"]]
+    monkeypatch.setattr(br, "mini_run", FakeMini())
+    rc, why = br.mini_step(mini, {"do": "mini.system", "ask": "id"}, {}, 60)
+    assert rc == 1 and "no BLOWFANG system image" in why
 
 
 def test_mini_identify_is_not_fooled_by_n39(mini, monkeypatch):

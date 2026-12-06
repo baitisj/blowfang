@@ -22,14 +22,19 @@ Scenarios
 With --trial --after-update the keys are up and the cable loader's result record is in RAM:
 after a success an image with an odd stamp must spoil the record and enter its core (ping,
 update); after a failure, with a bad checksum or in an image with an even stamp the other
-firmware must start and the record must be left alone (pass).
+firmware must start and the record must be left alone (pass). When the trial image carries a
+system image behind its core (48 KB after the core's link address), the entry after a success
+must start it (system). --after-update request leaves the record a system image writes to ask
+for update mode (result 0x5AB1): the core must take it with no key held, in a trial image of
+either stamp and at the entry (ping). system/emu_system.py runs the system image itself.
 
 What the models are, and are not. The CPU is pi32v2-isa's instruction models (fitted to
 hardware). The peripherals are written from JieLi's Apache-2.0 driver code and the public
 notes on the Mini: the SPI NOR chip (the commands JieLi's driver sends, with the bus width of
 every phase checked), SPI0, the flash controller's mapped window (ENC cipher per 32-byte block,
 the plain window over the settings area, and no access at all while the controller is
-suspended), UART1 with DMA, the P33 interface, the tick timer and the pins. They check the
+suspended), UART1 with DMA, the P33 interface, the tick timer and the pins, with the key
+matrix (a held key pulls its row low while its column is driven low). They check the
 core's logic and its use of JieLi's libraries against our reading of the hardware; they cannot
 prove the hardware agrees. Flash time, UART time and the CPU clock are not modelled.
 
@@ -274,7 +279,7 @@ class Lcd:
         self.win = [0, 0, 0, 0]
         self.cur, self.half = None, None
         self.pixels = self.pixels_at_on = 0
-        self.on_step = None
+        self.on_step = self.first_on_step = None
         self.stray = 0
 
     def wait(self, tenths):
@@ -307,6 +312,8 @@ class Lcd:
                 if self.sleep_out is None or self.t - self.sleep_out < 1200:
                     self.problems.append("display on less than 120 ms after sleep out")
                 self.on, self.on_step, self.pixels_at_on = self.t, step, self.pixels
+                if self.first_on_step is None:
+                    self.first_on_step = step
             elif v == 0x2C:
                 self.cur, self.half = [self.win[0], self.win[2]], None
             return
@@ -364,8 +371,6 @@ def make_machine(sim, flash, opts):
         def __init__(self):
             super().__init__()
             self.ram = bytearray(b"\xEE" * RAM_END)
-            self.regs = {SFC_CON: 1 | (opts.sfc_mode << 8),
-                         PORT_FLAG: 0x20 if opts.cs_pa13 else 0}
             self.cpu = None
             self.loading = False
             self.flash = flash
@@ -375,6 +380,18 @@ def make_machine(sim, flash, opts):
             self.other = set()                  # pages touched outside every known region
             self.low_inputs = {("A", 4), ("C", 2)} if opts.held else set()
             self.low_inputs.add(("B", 11))      # the power knob is on (PB11 reads high when off)
+            self.high_inputs = set()            # inputs another part drives high, pull-up or not
+            self.keys = set()                   # (column, row) of the matrix keys held down
+            self.on_pin = None                  # called with (port, pin, level or None, step)
+            self.uart = None
+            self.power_on()
+
+        def power_on(self):
+            """Every register as a reset leaves it. RAM, the flash and what is held on the
+            board's inputs stay: a soft reset keeps them."""
+            self.regs = {SFC_CON: 1 | (opts.sfc_mode << 8),
+                         PORT_FLAG: 0x20 if opts.cs_pa13 else 0}
+            self.plain.clear()
             self.pin_events, self.driven = [], {}
             self.p33_bytes, self.p33_ops = [], []
             self.p33_rtc = 0
@@ -385,7 +402,6 @@ def make_machine(sim, flash, opts):
             self.spi1_bytes = 0
             self.spi_pend = 0
             self.spi_use = 0
-            self.uart = None
             self.reg_writes = {}
 
         # ---- flash controller
@@ -448,11 +464,21 @@ def make_machine(sim, flash, opts):
             for pin in range(16):
                 m = 1 << pin
                 if dirr & m:
-                    level = 0 if (name, pin) in self.low_inputs else (1 if pu & m else 0)
+                    if (name, pin) in self.low_inputs or (name == "C" and 2 <= pin <= 5 and self.key_low(pin - 2)):
+                        level = 0
+                    elif (name, pin) in self.high_inputs:
+                        level = 1
+                    else:
+                        level = 1 if pu & m else 0
                 else:
                     level = 1 if out & m else 0
                 val |= level << pin
             return val
+
+        def key_low(self, row):
+            """A key of the matrix pulls its row (PC2 + row) to its column (PA6 + column), and
+            the row reads low while that column is driven low."""
+            return any(r == row and self.driven.get(("A", 6 + c)) == 0 for c, r in self.keys)
 
         def read_reg(self, w):
             if w - 4 in PORTS:
@@ -580,6 +606,8 @@ def make_machine(sim, flash, opts):
                         self.pin_events.append((step, name, pin, level))
                     if (name, pin) == ("B", 4) and level is not None:
                         self.lcd.rst(level)
+                    if self.on_pin:
+                        self.on_pin(name, pin, level, step)
 
         def p33_frame(self, step):
             b = self.p33_bytes
@@ -955,9 +983,11 @@ def main():
     ap.add_argument("--trial", action="store_true",
                     help="a trial image (trial.S): start at the other firmware's entry, 0x01E00100; "
                          "ping then means the keys are held")
-    ap.add_argument("--after-update", choices=["succ", "fail", "badcrc"],
-                    help="a trial image started with the keys up and the cable loader's result record in "
-                         "RAM (trial_auto.c): after a success an odd stamp must enter the core once")
+    ap.add_argument("--after-update", choices=["succ", "fail", "badcrc", "request"],
+                    help="started with the keys up and a result record in RAM: the cable loader's (succ, "
+                         "fail, badcrc; a trial image with an odd stamp enters its core once after a "
+                         "success and starts the system image behind it) or a system image's request "
+                         "for update mode (request; any image)")
     ap.add_argument("--knob", action="store_true",
                     help="with ping: before the ping the power knob is turned off (PB10 must be let go) "
                          "and on again (PB10 held again), and the core must then answer")
@@ -980,8 +1010,8 @@ def main():
         raise SystemExit("the flash controller has read modes 0 to 7")
     o.held = o.scenario in ("update", "retry", "same") or (o.trial and o.scenario == "ping")
     if o.after_update:
-        if not o.trial:
-            raise SystemExit("--after-update is for a trial image")
+        if not o.trial and o.after_update != "request":
+            raise SystemExit("--after-update succ, fail and badcrc are for a trial image")
         o.held = False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
@@ -1031,7 +1061,7 @@ def main():
         # what the loader's last act leaves (uart_user.bin: record cleared, result at +4, the
         # kind of update at +6, CRC16 of the 78 bytes after the checksum)
         rec = bytearray(80)
-        struct.pack_into("<HH", rec, 4, 0x5A02 if o.after_update != "fail" else 0x5A04, 0x5A04)
+        struct.pack_into("<HH", rec, 4, {"fail": 0x5A04, "request": 0x5AB1}.get(o.after_update, 0x5A02), 0x5A04)
         struct.pack_into("<H", rec, 0, mi.crc16(bytes(rec[2:])) ^ (1 if o.after_update == "badcrc" else 0))
         left = bytes(rec)
         mem.write(UPDATA_PARM_AT, left)
@@ -1068,7 +1098,7 @@ def main():
             passed.__setitem__("call", (c.R[0], c.sp)), setattr(c, "pc", c.rets))
         cpu.hooks[syms["base_resume"]] = lambda c: (_ for _ in ()).throw(Reset("system"))
     if o.scenario == "system":
-        sys_entry = word(mem, 0x01E0C004)
+        sys_entry = word(mem, (syms["trial_base"] if o.trial else 0x01E00000) + 0xC004)
         cpu.hooks[sys_entry] = lambda c: (_ for _ in ()).throw(Reset("system"))
 
     ended, err = "limit", None
@@ -1206,8 +1236,9 @@ def main():
         print(f"   record at _start: {got[:8].hex() if got else None}")
         if got is None:
             bad.append("after an update: the core was not entered")
-        elif got[0:2] != b"\0\0" or got[4:6] != b"\0\0" or got[6:] != left[6:] or got[2:4] != left[2:4]:
-            bad.append("after an update: the record was not spoiled before the core was entered")
+        elif o.trial and (got[0:2] != b"\0\0" or got[2:6] != left[2:6] or got[8:] != left[8:] or
+                          got[6:8] != (b"\x02\xbf" if o.after_update == "request" else b"\x01\xbf")):
+            bad.append("after an update: the record was not spoiled, with the reason, before the core was entered")
     if o.scenario == "pass":
         if left is not None and mem.read(UPDATA_PARM_AT, 80) != left:
             bad.append("keys up: the result record was changed although the core was not entered")

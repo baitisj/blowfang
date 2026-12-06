@@ -6,9 +6,10 @@ code or public notes. Keep this current: a new finding goes here as well as in i
 The port itself is described in [radios/uv5rmini/README.md](../radios/uv5rmini/README.md).
 
 Status (2026-12-06): on the bench, on the cable the UV-21 used. It runs the public GPL build
-(UV-5R_MINI_RADIO_MOD N39) with the trial build of our update core behind it (trial image 2 of
-commit e44e313). Our core has run on it and has flashed it. The stock V0.05 image is on hamlet
-for the way back.
+(UV-5R_MINI_RADIO_MOD N39) with the trial build of our update core behind it (trial image 1 of
+commit 4dc95d6, the first with the knob fix). Our core has run on it three times, has flashed
+it once, and its update screen and the knob have been seen to work. The stock V0.05 image is
+on hamlet for the way back.
 
 ## The radio
 
@@ -19,6 +20,7 @@ for the way back.
 | RF chip | reports `0x4829` (BK4829, BK4819 family) | M, 12-06 N39 telemetry |
 | Settings flash | external SPI NOR, JEDEC `C4 60 15` (2 MB), on SPI1 with the display | M, 12-06 N39 telemetry |
 | Display | ST7735S, a 128x128 window in use, on SPI1; data/command on a pin of the RTC part (PR1) | D (GPL firmware) |
+| Display, our driver | `platform/lcd.c` after the bootloader, SPI1 divider 7: the update screen (BLOWFANG / UPDATE / TRIAL 1 / READY, white on black, backlight on) shows as drawn. So the SPI1 clock runs after the bootloader, the divider is usable and the PR1 access through the RTC part works | M, 12-06 (Jeff at the radio) |
 | Band limits (CPS `F` reply) | 136-174, 400-520, 220-260 MHz | M, 12-06 mini-backup-1 |
 | Calibration | external flash 0xF000-0xF27F, readable by cable; crystal trim 9, battery table 140..205 | M, 12-06 mini-backup-1 |
 | Battery reading | N39 telemetry `battery_raw` 174-177 on the charger at 100 % (3 bars; the low threshold is 140). Stock firmware reports no battery over the cable | M, 12-06 |
@@ -28,7 +30,7 @@ for the way back.
 | | | |
 | --- | --- | --- |
 | Power knob | the knob feeds the radio; PB10 high keeps it fed after the knob is turned off; PB11 reads high while the knob is off | D (GPL firmware) |
-| In our update core | trial images up to e44e313 hold PB10 and do not read the knob: in update mode the knob does not switch the radio off, the battery has to come off. Later builds let go when the knob is off and no update runs | I (code), not yet tried on the radio |
+| In our update core | trial images up to e44e313 hold PB10 and do not read the knob: in update mode the knob does not switch the radio off, the battery has to come off. From 4dc95d6 the core lets go when the knob is off and no update runs: the knob switched the radio off from the update screen, and on again started N39 | M, 12-06 (Jeff at the radio, trial image 1 of 4dc95d6) |
 | Charging | the battery's own USB-C socket; it only charges | D |
 
 ## Cable and updates
@@ -43,10 +45,10 @@ for the way back.
 | N39's listener | takes a cable update at any time while N39 runs, no keys | M, 12-06 |
 | After an update | the loader leaves its result record in RAM (0x2FF88) and restarts the chip; the record is still there at the application's first instruction | M, 12-06 (trial image 1 entered our core through it) |
 | Our update core | entered with no key held at the first start after trial image 1's update, answered the ping, took trial image 2, handed over to the bootloader, and the loader it stored wrote the app area; N39 ran afterwards | M, 12-06 job mini-trial-e44e313-4-trials |
+| One entry only | after the no-key entry, the next power-on started N39: the result record is spoiled before the core starts | M, 12-06 job mini-trial-4dc95d6-5-trial1-look, then Jeff's power cycle |
 | Transmitter during all of this | never keyed (`tx_count` 0) | M, 12-06 |
 
 ## Not yet known
 
-- Whether our update screen shows (SPI1 clock after the bootloader, the divider, the PR1 pin): the first run was unattended.
 - Whether the factory bootloader equals the SDK's (the update through it worked; a byte compare against the stock image is still open).
 - Display read-back (RDDID on PB1, then PB2): planned for the first system image.

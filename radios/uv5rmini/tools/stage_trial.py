@@ -23,6 +23,15 @@ submit, and each needs Jeff's go): 0-all.json, the three flashes below in one jo
                  core, the hand-over, the bootloader and the loader
   4-trials.json  2 and 3 in one job, for a radio that already runs N39
 
+When core.bin carries a system image behind the trial core (`mini_image.py join --trial`: CI's
+artifact uv5rmini-trial-system), the system is what trial image 1 starts, once, and the jobs
+after 1-n39.json are instead
+
+  5-system.json  no hands: trial image 1 through N39's own listener; the system image starts
+                 by itself (BLOWFANG 0 on the screen) and its report line is read
+  6-back.json    no hands: reads the report again, asks the system image to restart into our
+                 core, sends trial image 2 through the core; N39's telemetry afterwards
+
 Trial image 1 (an odd stamp) enters our core by itself at the first start after its own update
 (core/trial_auto.c: the loader's result record in RAM), so the armed wait of the third flash
 ends at once and nobody has to be at the radio. If the record does not live through the
@@ -83,6 +92,11 @@ def main():
         raise SystemExit("the packer does not rebuild N39 from its own app.bin: nothing staged")
     core = open(a.core, "rb").read()
     print(f"core.bin {len(core)} bytes sha256 {sha(core)} (commit {short})")
+    system = mi.trial_system(core)
+    if system:
+        if not system[0]:
+            raise SystemExit(f"the system image behind the core would not be started: {system[1]}")
+        print(system[1])
 
     made = {}
     for stamp in (1, 2):
@@ -118,14 +132,25 @@ def main():
               "battery": a.battery, "wait_s": ARMED_S, "timeout": ARMED_S + 500}, settle, diag]
     second = [trial_step(1, via="n39"), settle]
     third = [trial_step(2, wait_s=ARMED_S, timeout=ARMED_S + 500), settle, diag]
-    paths = [
-        job("0-all", 140, *first, *second, *third),
-        job("1-n39", 58, *first),
-        job("2-trial1", 15, diag, *second),
-        job("3-trial2", 58, *third),
-        job("4-trials", 75, diag, *second, *third),
-    ]
-    print("jobs (each a local submit, on Jeff's go; 0-all is 1, 2 and 3 in one, 4-trials is 2 and 3):")
+    if system:
+        report = {"do": "mini.system", "ask": "id"}
+        paths = [
+            job("1-n39", 58, *first),
+            job("5-system", 15, diag, trial_step(1, via="n39"), {"do": "wait", "seconds": 15}, report),
+            job("6-back", 20, report, {"do": "mini.system", "ask": "update"},
+                trial_step(2, wait_s=60, timeout=660), settle, diag),
+        ]
+        print("jobs (each a local submit, on Jeff's go; 5-system leaves the system image running, 6-back"
+              " ends in N39):")
+    else:
+        paths = [
+            job("0-all", 140, *first, *second, *third),
+            job("1-n39", 58, *first),
+            job("2-trial1", 15, diag, *second),
+            job("3-trial2", 58, *third),
+            job("4-trials", 75, diag, *second, *third),
+        ]
+        print("jobs (each a local submit, on Jeff's go; 0-all is 1, 2 and 3 in one, 4-trials is 2 and 3):")
     for p in paths:
         print(f"  ~/blowfang-work/bin/bench_runner.py submit {p}")
     return 0

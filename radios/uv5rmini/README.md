@@ -215,12 +215,16 @@ On the radio (2026-12-06, Jeff's V0.05, cable in, nobody at the radio after the 
 | start after that (even stamp) | the firmware again, telemetry good, transmitter never keyed |
 
 So the core's start-up, its cable update, the hand-over record and the stored loader are proven
-on the radio. Not yet seen by anyone: the update screen (the run was unattended).
+on the radio. Later that day trial image 1 of 4dc95d6 (the first with the knob fix below) went
+on the same way and came up in the core by itself; Jeff, at the radio, found the update screen
+as drawn (BLOWFANG / UPDATE / TRIAL 1 / READY, lit), the knob switched the radio off, and
+switching it on again started the firmware. That proves the display driver after the
+bootloader (the SPI1 clock, the divider, the PR1 pin), the knob, and that the entry acts once.
 
 The power knob. The knob feeds the radio, PB10 keeps it fed after the knob is turned off, and
 PB11 reads high while the knob is off. The core holds PB10 so that an update cannot lose its
 power to a bumped knob, which also meant that the knob could not switch the radio off in update
-mode (the trial images flashed on 2026-12-06 are like that: the battery has to come off). The
+mode (the trial images up to e44e313 are like that: the battery has to come off). The
 core now lets PB10 go when the knob has been off for 64 readings with no update running, takes
 it back when the knob reads on, and takes it before every update. Letting go is all it does:
 if the reading were wrong on some board, the knob itself keeps the radio fed and the core goes
@@ -235,6 +239,61 @@ image 1 through the base firmware's own listener, trial image 2 through our core
 or as one. CI runs the same script, compares its images with the ones the simulator tested and
 checks the jobs with the runner's own check.
 
+## system/: the first system image (MIT, with the core's Apache-2.0 cable UART)
+
+`system/main.c` is image 0: the first of our own code that runs the radio's parts and not only
+the update. It transmits nothing and writes nothing to either flash. It shows and says what it
+finds:
+
+| | |
+| --- | --- |
+| screen | `BLOWFANG 0` / `RF 4829` (register 0 of the RF chip) / `LCD` and what the panel answered to a read of its ID / the key that is down (`KEY NONE`, `KEY C2R1`, `KEY D0`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
+| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 0 rf=4829 r30=C1FE lcd1=07C89F0 lcd2=1FFFFFF key=FF ptt=0 lcdfault=0` |
+| `BFUP` on the cable | answered with `BFSY 0 restart`, then a restart into the update core, with no key held |
+| knob | off lets the power hold go, as in the core |
+
+What it is there to find out on a radio: that our code reads the RF chip (the bus pins and bit
+order), that the key matrix and both PTTs read as the public firmware's source says, and
+whether the display can be read back. The panel has one data line, the one it is written
+through (PB1); the image switches SPI1 off, sends the "read ID" command by hand, lets PB1 go and
+clocks 25 bits, sampling PB1 and PB2. `lcd1` and `lcd2` are those bits; `1FFFFFF` is a pin
+nothing drove.
+
+How it gets onto a radio without risking the update path: it rides in the trial image. The
+trial core is linked at 0x01E40000 and looks for a system image 48 KB further on, at 0x01E4C000
+(`make -C system trial`; `mini_image.py join --trial CORE SYSTEM OUT` makes the blob that
+`mini_image.py trial` and the staging script take in the core's place). The entry rules of a
+trial image are then:
+
+| at the start | what runs |
+| --- | --- |
+| PTT-A + `=` held | the core's update mode |
+| first start after an update, odd stamp | the core, which starts the system image if its head and checksums are good, else update mode |
+| the system image asked for it (`BFUP`) | the core's update mode, any stamp |
+| anything else | the public firmware |
+
+The system image asks by leaving a record like the cable loader's in RAM, with a result of its
+own (0x5AB1, `core/jl.h`), and resetting the chip; the trial's entry takes it once, as it takes
+the loader's success. So a system image under test runs once per flash, a power cycle always
+gives the public firmware, and the next flash needs nobody at the radio either way: through the
+public firmware's listener, or after `BFUP` through our core. The core at the real entry takes
+the same request (it is how a later image will offer "update" in a menu).
+
+The test (`system/emu_system.py`, GPL-3.0 like the core's harness, which it builds on): from the
+bootloader's hand-off with the loader's success record in RAM, through the trial entry and the
+core into the real system image, against models of the RF chip's bus, the key matrix and the
+panel's ID read. It checks the report line, four screens (`system/screens/`), a matrix key, a
+direct key, both PTTs, two keys at once, `BFID`, the knob, then `BFUP`: the record, the reset,
+and after the reset, with the same RAM, the core in update mode answering the flasher's ping.
+Shorter runs cover a panel that answers on both pins or not at all, an absent RF chip and a
+cable that echoes. The models are our reading of the board; the radio has the last word.
+
+On the bench (`tools/mini_system.py`, the runner's `mini.system` step): `"ask": "id"` reads the
+report line, `"ask": "update"` sends `BFUP`. When the staged blob carries a system image the
+staging script writes `5-system.json` (trial image 1 through the public firmware's listener,
+then the report) and `6-back.json` (report, `BFUP`, trial image 2 through our core, the public
+firmware's telemetry).
+
 ## Plan
 
 1. Back up the codeplug and calibration over the cable (runner), and keep the stock V0.05 file on
@@ -242,7 +301,8 @@ checks the jobs with the runner's own check.
 2. Open build: pi32v2-llvm, linker script for 0x01E00100, the update check first, CI on a
    pinned toolchain (done: `platform/`, emulator-only), then the update core from JieLi's
    Apache-2.0 parts (`core/`), tested in the simulator against a flasher model (done).
-3. Port 1: boot, the update check, screen and keys, RF ID read, receive only. Flash on Jeff's go.
+3. Port 1: boot, the update check, screen and keys, RF ID read (`system/`, image 0: built and
+   passing in the simulator), then receive only. Flash on Jeff's go.
 4. SURF on `c/common/surf_core.inc`, CW wake on 440.850, then signed RAM modules over the cable.
 5. **Bluetooth keyboard (Jeff, 2026-12-06: a porting goal).** The radio as a BLE central and
    HID-over-GATT host for a BLE keyboard, for text entry (messages, callsigns, Glissando-style

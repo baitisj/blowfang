@@ -111,6 +111,14 @@ typedef struct { u32 control_io_tx; u32 control_io_rx; u32 control_baud; u32 con
 #define UPDATA_READY       0x5A01u
 #define UPDATA_SUCC        0x5A02u
 #define UART_UPDATA        0x5A04u
+/* ours, in the record's result field: a running system image asks for update mode. It writes the
+ * record as the loader does (type 0, this result, UART_UPDATA as the kind, the CRC16) and
+ * restarts the chip. No JieLi code gives this value a meaning. */
+#define UPDATA_REQUEST     0x5AB1u
+/* ours, where the kind of update was, once the trial's entry check has acted on a record (the
+ * checksum is zeroed with it, so the record cannot act twice): why the core was entered */
+#define TRIAL_WHY_UPDATED  0xBF01u
+#define TRIAL_WHY_REQUEST  0xBF02u
 #define UPDATE_PARAM_MAGIC 0x5441u
 extern u32 UPDATA_BEG;                       /* linker symbol: 0x2FF80 */
 #define UPDATA_FLAG_ADDR ((UPDATA_PARM *)((u32)&UPDATA_BEG + 8u))
