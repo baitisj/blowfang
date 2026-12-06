@@ -1,0 +1,144 @@
+1796543688.473	?	K6 MOD say S0 144561 950 c0 h0
+1796543688.674	?	K6 MOD say S1 144561 186 c0 h0
+1796543689.675	?	K6 MOD say S2 144561 973 c0 h0
+1796543690.677	?	K6 MOD say S0 144562 951 c0 h0
+1796543690.877	?	K6 MOD say S1 144562 160 c0 h0
+1796543691.077	?	K6 MOD say N 440.850 -60 fl-113 b528
+1796543691.278	?	K6 MOD say K 440.850 7/18
+1796543691.638	?	K6 EX beacon -59 dBm floor -113: VOICE MSG for 60 s
+1796543691.638	?	K6 MOD say H 146.940 354617696 -83 a4497007
+1796543691.638	?	K6 MOD say H 144.000 359109634 -82 a5069
+1796543691.638	?	K6 MOD say H 144.310 62352778 -80 a296761925
+1796543691.638	?	K6 MOD say H 145.230 279795642 -77 a79319061
+1796543691.663	?	K6 MOD say H 443.525 10503037 -94 a348611667
+1796543691.663	?	K6 MOD say H 146.500 41534415 -80 a317580289
+1796543691.663	?	K6 MOD say H 440.850 599 -60 a359114105
+1796543691.663	?	K6 MOD say T 146.940 n476 t354955 -83 d2 s
+1796543691.663	?	K6 MOD say T 144.020 n6 t0 -91 d4
+1796543691.663	?	K6 MOD say T 144.000 n1 t359110 -82 d0 s
+1796543691.687	?	K6 MOD say T 442.250 n1 t0 -95 d0
+1796543691.687	?	K6 MOD say T 144.040 n1 t0 -93 d0
+1796543691.687	?	K6 MOD say T 144.310 n2 t62353 -79 d2 s
+1796543691.687	?	K6 MOD say T 145.230 n2 t279796 -77 d0 s
+1796543691.687	?	K6 MOD say T 443.525 n1 t10503 -94 d0 s
+1796543691.687	?	K6 MOD say T 146.500 n2 t41564 -80 d0 s
+1796543691.687	?	K6 MOD say T 440.850 n1 t1 -60 d0
+1796543691.712	?	K6 MOD say Z sw=144562 bins=124323780 ms=359113918 bps=11 hot=4
+1796543691.712	?	K6 CAND band=ALL n=60 sweeps=144562 bins=124323780 ms=359113924
+1796543691.712	?	K6 CAND 0 R 442250000 off=5000000 tone=1567 call= score=6 overs=21 on=1 hi=-95 lo=-99 ids=0 skirts=0 fl=0
+1796543691.736	?	K6 CAND 1 r 440800000 off=5000000 tone=0 call= score=5 overs=4 on=0 hi=-93 lo=-95 ids=0 skirts=0 fl=0
+1796543691.736	?	K6 CAND 2 r 146610000 off=-600000 tone=1109 call= score=4 overs=153 on=129 hi=-83 lo=-88 ids=2 skirts=0 fl=0
+1796543691.760	?	K6 CAND 3 r 146140000 off=0 tone=1035 call= score=4 overs=6 on=19 hi=-68 lo=-70 ids=0 skirts=0 fl=0
+1796543691.760	?	K6 CAND 4 r 145510000 off=0 tone=0 call= score=3 overs=42 on=46 hi=-68 lo=-71 ids=1 skirts=0 fl=0
+1796543691.761	?	K6 CAND 5 r 145030000 off=0 tone=0 call= score=3 overs=11 on=12 hi=-83 lo=-84 ids=0 skirts=0 fl=0
+1796543691.785	?	K6 CAND 6 r 443650000 off=5000000 tone=1035 call= score=3 overs=7 on=10 hi=-90 lo=-99 ids=0 skirts=0 fl=0
+1796543691.785	?	K6 CAND 7 r 144020000 off=0 tone=0 call= score=3 overs=5 on=0 hi=-87 lo=-89 ids=0 skirts=0 fl=0
+1796543691.809	?	K6 CAND 8 r 144620000 off=0 tone=0 call= score=3 overs=5 on=0 hi=-85 lo=-88 ids=0 skirts=0 fl=0
+1796543691.809	?	K6 CAND 9 r 144650000 off=0 tone=0 call= score=3 overs=4 on=0 hi=-82 lo=-86 ids=0 skirts=0 fl=0
+1796543691.809	?	K6 CAND 10 r 144125000 off=0 tone=0 call= score=3 overs=3 on=0 hi=-85 lo=-87 ids=0 skirts=0 fl=0
+1796543691.834	?	K6 CAND 11 r 442825000 off=5000000 tone=1567 call= score=2 overs=96 on=178 hi=-87 lo=-98 ids=7 skirts=0 fl=0
+1796543691.834	?	K6 CAND 12 ? 145230000 off=-600000 tone=0 call= score=2 overs=1 on=279795 hi=-77 lo=-77 ids=0 skirts=0 fl=0
+1796543691.858	?	K6 CAND 13 ? 444787500 off=5000000 tone=0 call= score=2 overs=1 on=0 hi=-91 lo=-91 ids=0 skirts=0 fl=0
+1796543691.858	?	K6 CAND 14 r 144430000 off=0 tone=0 call= score=0 overs=104 on=0 hi=-74 lo=-84 ids=0 skirts=0 fl=0
+1796543691.858	?	K6 CAND 15 r 144180000 off=0 tone=0 call= score=0 overs=87 on=0 hi=-78 lo=-88 ids=0 skirts=0 fl=0
+1796543691.883	?	K6 CAND 16 r 144250000 off=0 tone=0 call= score=0 overs=44 on=0 hi=-80 lo=-88 ids=0 skirts=0 fl=0
+1796543691.883	?	K6 CAND 17 r 144610000 off=0 tone=0 call= score=0 overs=40 on=0 hi=-78 lo=-88 ids=0 skirts=0 fl=0
+1796543691.907	?	K6 CAND 18 r 144200000 off=0 tone=0 call= score=0 overs=20 on=0 hi=-79 lo=-89 ids=0 skirts=0 fl=0
+1796543691.907	?	K6 CAND 19 r 144145000 off=0 tone=0 call= score=0 overs=18 on=0 hi=-79 lo=-88 ids=0 skirts=0 fl=0
+1796543691.907	?	K6 CAND 20 r 144240000 off=0 tone=0 call= score=0 overs=17 on=0 hi=-78 lo=-88 ids=0 skirts=0 fl=0
+1796543691.931	?	K6 CAND 21 r 144600000 off=0 tone=0 call= score=0 overs=14 on=0 hi=-79 lo=-88 ids=0 skirts=0 fl=0
+1796543691.932	?	K6 CAND 22 r 144630000 off=0 tone=0 call= score=0 overs=11 on=0 hi=-78 lo=-88 ids=0 skirts=0 fl=0
+1796543691.932	?	K6 CAND 23 r 144590000 off=0 tone=0 call= score=0 overs=9 on=0 hi=-78 lo=-87 ids=0 skirts=0 fl=0
+1796543691.956	?	K6 CAND 24 r 144210000 off=0 tone=0 call= score=0 overs=9 on=0 hi=-83 lo=-88 ids=0 skirts=0 fl=0
+1796543691.956	?	K6 CAND 25 r 144190000 off=0 tone=0 call= score=0 overs=8 on=0 hi=-82 lo=-88 ids=0 skirts=0 fl=0
+1796543691.980	?	K6 CAND 26 r 144155000 off=0 tone=0 call= score=0 overs=6 on=0 hi=-83 lo=-88 ids=0 skirts=0 fl=0
+1796543691.980	?	K6 CAND 27 s 146580000 off=0 tone=0 call= score=0 overs=4 on=12 hi=-75 lo=-76 ids=0 skirts=0 fl=8
+1796543691.980	?	K6 CAND 28 r 144165000 off=0 tone=0 call= score=0 overs=2 on=0 hi=-86 lo=-88 ids=0 skirts=0 fl=0
+1796543692.005	?	K6 CAND 29 ? 144310000 off=0 tone=0 call= score=0 overs=1 on=62352 hi=-80 lo=-80 ids=0 skirts=0 fl=0
+1796543692.005	?	K6 CAND 30 ? 144640000 off=0 tone=0 call= score=0 overs=1 on=0 hi=-86 lo=-86 ids=0 skirts=0 fl=0
+1796543692.029	?	K6 CAND 31 ? 144040000 off=0 tone=0 call= score=0 overs=1 on=0 hi=-88 lo=-88 ids=0 skirts=0 fl=0
+1796543692.029	?	K6 CAND 32 s 144485000 off=0 tone=0 call= score=-2 overs=1239 on=24 hi=-74 lo=-89 ids=0 skirts=0 fl=0
+1796543692.029	?	K6 CAND 33 s 144345000 off=0 tone=0 call= score=-2 overs=1038 on=8 hi=-74 lo=-88 ids=0 skirts=0 fl=0
+1796543692.054	?	K6 CAND 34 s 144335000 off=0 tone=0 call= score=-2 overs=934 on=7 hi=-74 lo=-88 ids=0 skirts=0 fl=0
+1796543692.054	?	K6 CAND 35 s 144510000 off=0 tone=0 call= score=-2 overs=891 on=17 hi=-74 lo=-88 ids=0 skirts=0 fl=0
+1796543692.078	?	K6 CAND 36 s 144470000 off=0 tone=0 call= score=-2 overs=714 on=4 hi=-74 lo=-89 ids=0 skirts=0 fl=0
+1796543692.078	?	K6 CAND 37 s 144450000 off=0 tone=0 call= score=-2 overs=707 on=7 hi=-74 lo=-88 ids=0 skirts=0 fl=0
+1796543692.078	?	K6 CAND 38 s 144360000 off=0 tone=0 call= score=-2 overs=701 on=0 hi=-74 lo=-87 ids=0 skirts=0 fl=0
+1796543692.103	?	K6 CAND 39 s 144420000 off=0 tone=0 call= score=-2 overs=674 on=2 hi=-74 lo=-88 ids=0 skirts=0 fl=0
+1796543692.103	?	K6 CAND 40 s 144525000 off=0 tone=0 call= score=-2 overs=611 on=4 hi=-74 lo=-88 ids=0 skirts=0 fl=0
+1796543692.103	?	K6 CAND 41 s 144500000 off=0 tone=0 call= score=-2 overs=594 on=6 hi=-74 lo=-88 ids=0 skirts=0 fl=0
+1796543692.127	?	K6 CAND 42 s 144440000 off=0 tone=0 call= score=-2 overs=561 on=0 hi=-74 lo=-88 ids=0 skirts=0 fl=0
+1796543692.127	?	K6 CAND 43 s 144390000 off=0 tone=0 call= score=-2 overs=498 on=2 hi=-73 lo=-87 ids=0 skirts=0 fl=0
+1796543692.151	?	K6 CAND 44 s 144275000 off=0 tone=0 call= score=-2 overs=433 on=2 hi=-75 lo=-89 ids=0 skirts=0 fl=0
+1796543692.151	?	K6 CAND 45 s 144370000 off=0 tone=0 call= score=-2 overs=423 on=0 hi=-74 lo=-87 ids=0 skirts=0 fl=0
+1796543692.152	?	K6 CAND 46 s 144540000 off=0 tone=0 call= score=-2 overs=367 on=3 hi=-75 lo=-88 ids=0 skirts=0 fl=0
+1796543692.176	?	K6 CAND 47 s 144290000 off=0 tone=0 call= score=-2 overs=352 on=1 hi=-75 lo=-88 ids=0 skirts=0 fl=0
+1796543692.176	?	K6 CAND 48 s 144400000 off=0 tone=0 call= score=-2 overs=232 on=0 hi=-74 lo=-86 ids=0 skirts=0 fl=0
+1796543692.202	?	K6 CAND 49 s 144380000 off=0 tone=0 call= score=-2 overs=214 on=0 hi=-74 lo=-88 ids=0 skirts=0 fl=0
+1796543692.202	?	K6 CAND 50 s 144300000 off=0 tone=0 call= score=-2 overs=161 on=0 hi=-75 lo=-88 ids=0 skirts=0 fl=0
+1796543692.202	?	K6 CAND 51 s 144570000 off=0 tone=0 call= score=-2 overs=122 on=0 hi=-76 lo=-88 ids=0 skirts=0 fl=0
+1796543692.225	?	K6 CAND 52 s 144550000 off=0 tone=0 call= score=-2 overs=99 on=0 hi=-75 lo=-89 ids=0 skirts=0 fl=0
+1796543692.225	?	K6 CAND 53 s 144560000 off=0 tone=0 call= score=-2 overs=48 on=0 hi=-75 lo=-87 ids=0 skirts=0 fl=0
+1796543692.249	?	K6 CAND 54 s 144580000 off=0 tone=0 call= score=-2 overs=44 on=0 hi=-78 lo=-89 ids=0 skirts=0 fl=0
+1796543692.249	?	K6 CAND 55 r 440925000 off=5000000 tone=0 call= score=5 overs=44 on=1 hi=-96 lo=-99 ids=0 skirts=0 fl=96
+1796543692.249	?	K6 CAND 56 r 442025000 off=5000000 tone=0 call=VE7RVA score=4 overs=13 on=65 hi=-88 lo=-95 ids=0 skirts=0 fl=96
+1796543692.274	?	K6 CAND 57 ? 440850000 off=5000000 tone=0 call= score=2 overs=1 on=0 hi=-60 lo=-60 ids=0 skirts=0 fl=32
+1796543692.274	?	K6 CAND 58 ? 443525000 off=5000000 tone=0 call= score=2 overs=1 on=10503 hi=-94 lo=-94 ids=0 skirts=0 fl=32
+1796543692.474	?	K6 CAND 59 ? 146940000 off=-600000 tone=0 call= score=2 overs=1 on=354617 hi=-83 lo=-83 ids=0 skirts=0 fl=32
+1796543692.474	?	K6 EX leave
+1796543698.308	a3a500f-20261128T1251Z	K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-58 batt=8510 build=a3a500f-20261128T1251Z
+1796543710.128	a3a500f-20261128T1251Z	K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-57 batt=8530 build=a3a500f-20261128T1251Z
+1796543718.540	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=0 have=1/46 rssi=-68 noise=16
+1796543719.140	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=1 have=2/46 rssi=-68 noise=16
+1796543719.741	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=2 have=3/46 rssi=-68 noise=17
+1796543720.342	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=3 have=4/46 rssi=-69 noise=16
+1796543721.143	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=4 have=5/46 rssi=-68 noise=16
+1796543721.744	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=5 have=6/46 rssi=-67 noise=16
+1796543722.345	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=6 have=7/46 rssi=-68 noise=16
+1796543722.946	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=7 have=8/46 rssi=-68 noise=18
+1796543723.547	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=8 have=9/46 rssi=-69 noise=17
+1796543724.348	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=9 have=10/46 rssi=-68 noise=17
+1796543724.949	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=10 have=11/46 rssi=-68 noise=18
+1796543725.550	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=11 have=12/46 rssi=-68 noise=16
+1796543726.151	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=12 have=13/46 rssi=-67 noise=17
+1796543726.752	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=13 have=14/46 rssi=-68 noise=17
+1796543727.553	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=14 have=15/46 rssi=-68 noise=16
+1796543728.154	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=15 have=16/46 rssi=-69 noise=18
+1796543728.755	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=16 have=17/46 rssi=-67 noise=16
+1796543729.356	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=17 have=18/46 rssi=-68 noise=16
+1796543729.957	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=18 have=19/46 rssi=-67 noise=16
+1796543730.758	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=19 have=20/46 rssi=-68 noise=17
+1796543731.359	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=20 have=21/46 rssi=-69 noise=18
+1796543731.960	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=21 have=22/46 rssi=-68 noise=16
+1796543732.561	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=22 have=23/46 rssi=-68 noise=17
+1796543733.162	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=23 have=24/46 rssi=-67 noise=16
+1796543733.763	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=24 have=25/46 rssi=-68 noise=17
+1796543734.564	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=25 have=26/46 rssi=-68 noise=17
+1796543735.165	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=26 have=27/46 rssi=-69 noise=17
+1796543735.766	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=27 have=28/46 rssi=-68 noise=17
+1796543736.367	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=28 have=29/46 rssi=-67 noise=15
+1796543736.968	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=29 have=30/46 rssi=-68 noise=17
+1796543737.769	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=30 have=31/46 rssi=-67 noise=18
+1796543738.370	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=31 have=32/46 rssi=-69 noise=15
+1796543738.971	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=32 have=33/46 rssi=-68 noise=17
+1796543739.572	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=33 have=34/46 rssi=-68 noise=17
+1796543740.173	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=34 have=35/46 rssi=-68 noise=17
+1796543740.974	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=35 have=36/46 rssi=-67 noise=17
+1796543741.575	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=36 have=37/46 rssi=-68 noise=16
+1796543742.176	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=37 have=38/46 rssi=-68 noise=16
+1796543742.777	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=38 have=39/46 rssi=-69 noise=16
+1796543743.378	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=39 have=40/46 rssi=-68 noise=16
+1796543744.179	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=40 have=41/46 rssi=-68 noise=16
+1796543744.780	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=41 have=42/46 rssi=-67 noise=16
+1796543745.381	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=42 have=43/46 rssi=-68 noise=17
+1796543745.982	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=43 have=44/46 rssi=-69 noise=17
+1796543746.583	a3a500f-20261128T1251Z	K6 MOD r=1 xfer=223 chunk=44 have=45/46 rssi=-68 noise=17
+1796543747.384	a3a500f-20261128T1251Z	K6 MOD r=3 xfer=223 chunk=45 have=46/46 rssi=-68 noise=16
+1796543747.384	a3a500f-20261128T1251Z	K6 MOD run serial=1796543711 code=5542 B at 0x20001094 stack=2216 B scratch=11120 B
+1796543747.384	a3a500f-20261128T1251Z	K6 MOD say morse 20wpm IB tone=700 rx=440850000 tx=off bfo
+1796543782.443	a3a500f-20261128T1251Z	K6 MOD say rx 22wpm T TTT EEM IA T IEME ETI KEI IE MI E T*EW
+1796543789.655	a3a500f-20261128T1251Z	K6 MOD say rx 22wpm AG7EW
+1796543819.703	a3a500f-20261128T1251Z	K6 MOD say rx 21wpm AG7EW
+1796543867.394	a3a500f-20261128T1251Z	K6 MOD say morse end overs=0
+1796543867.394	a3a500f-20261128T1251Z	K6 MOD ret=0 (0x0) in 120021 ms stack_free=416 B
+1796543869.799	a3a500f-20261128T1251Z	K6 ARQ tx seq=1 state=1 xfer=223 have=46/46 r=3 parts=1

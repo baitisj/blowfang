@@ -1,0 +1,38 @@
+2026-12-06T07:54:47Z job cwbfo2 by cwbfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-6947c7f71c22 at 6947c7f71c226af474e33bcef57594518557af12
+2026-12-06T07:54:47Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold cwbfo -- timeout -s INT --kill-after=10 600 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/cwbfo2/k6.log
+2026-12-06T07:54:49Z step 1 (logger) rc=0
+2026-12-06T07:54:49Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6947c7f71c22/tools/pluto_bench.py --as cwbfo send /home/baitisj/blowfang-work/runs/inbox/cwbfo2/wake.wav --hz 440850000 --dev 3000 --gain -30
+/home/baitisj/blowfang-work/worktrees/inbox-6947c7f71c22/tools/pluto_bench.py:440: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.833 of full scale -> 2500 Hz before pre-emphasis
+send wake.wav: 20.9 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 07:54:50Z
+end 07:55:10Z: 20.9 s of signal in 20.8 s (kept up)
+2026-12-06T07:55:11Z step 2 (pluto) rc=0
+2026-12-06T07:55:11Z seen /VOICE MSG for/ in /home/baitisj/blowfang-work/runs/queue/cwbfo2/k6.log
+2026-12-06T07:55:11Z step 3 (wait) rc=0
+2026-12-06T07:55:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6947c7f71c22/tools/k6_upload.py /home/baitisj/blowfang-work/runs/inbox/cwbfo2/morsecw.bin --key-file /home/baitisj/.config/sotto/k6-mod.key --via pluto --listen log --log /home/baitisj/blowfang-work/runs/queue/cwbfo2/k6.log --pluto-gain -40 --api-level 6 --telemetry 0 --rounds 3 --run-s 0
+23:55:12 send 1: 46 XL chunks at F/1800 (serial 1796543711, xfer 223); module /home/baitisj/blowfang-work/runs/inbox/cwbfo2/morsecw.bin: 5542 B code, entry +16, API level 6, serial 1796543711, xfer 223, 5566 B image in 46 XL chunks; 92 packets, 59.4 s on air; reply asked; no IC-7100: watching /home/baitisj/blowfang-work/runs/queue/cwbfo2/k6.log
+send: wav peak 0.300 of full scale -> 3000 Hz before pre-emphasis
+send up1.wav: 66.8 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 07:55:13Z
+end 07:56:20Z: 66.8 s of signal in 66.7 s (kept up)
+23:56:20 the K6 runs it: 1796543747.384	a3a500f-20261128T1251Z	K6 MOD say morse 20wpm IB tone=700 rx=440850000 tx=off bfo
+2026-12-06T07:56:21Z step 4 (k6.upload) rc=0
+2026-12-06T07:56:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6947c7f71c22/tools/pluto_bench.py --as cwbfo cw VVV DE AG7EW --hz 440850000 --levels 0,-20,-40 --gain -60 --follow /home/baitisj/blowfang-work/runs/queue/cwbfo2/k6.log --wait-s 120
+cw: 'VVV DE AG7EW' at 20 wpm, levels 0,-20,-40 dB under gain -60.0 dB, 33.7 s on 440850000 Hz (LO 440600000.0, IF +250000 Hz), RF on
+waiting for 'say morse' in /home/baitisj/blowfang-work/runs/queue/cwbfo2/k6.log ...
+07:56:21Z 1796543747.384	a3a500f-20261128T1251Z	K6 MOD say morse 20wpm IB tone=700 rx=440850000 tx=off bfo
+start 07:56:24Z
+cw level 0 dB: 07:56:27Z to 07:56:34Z
+cw level -20 dB: 07:56:36Z to 07:56:43Z
+cw level -40 dB: 07:56:45Z to 07:56:52Z
+end 07:56:57Z: 33.7 s of signal in 33.6 s (kept up)
+2026-12-06T07:56:58Z step 5 (pluto) rc=0
+2026-12-06T07:57:47Z seen /say morse end/ in /home/baitisj/blowfang-work/runs/queue/cwbfo2/k6.log
+2026-12-06T07:57:47Z step 6 (wait) rc=0
+2026-12-06T07:57:52Z step 7 (wait) rc=0
+2026-12-06T07:57:52Z $ /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-release cwbfo
+the port is free (cwbfo let go)
+2026-12-06T07:57:53Z step 8 (logger.stop) rc=0
+2026-12-06T07:57:53Z job cwbfo2 done
