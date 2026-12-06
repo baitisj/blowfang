@@ -60,7 +60,8 @@ class Air:
     receives a copy only if it is armed when the copy starts, its FIFO overflowing past 8
     unread words (the words then come out wrong). lose: the peer's copies to drop, by count."""
 
-    def __init__(self, lose=(), busy=None, peer_aim=None, k6_lose=()):
+    def __init__(self, lose=(), busy=None, peer_aim=None, k6_lose=(), spurious=False):
+        self.spurious = spurious                # a second almost-full 1.5 ms after each real one
         self.irq = self.latch = self.en = 0
         self.ctrl = 0
         self.keyed = False
@@ -95,6 +96,7 @@ class Air:
             copies.append((us + 300_000 + k * 450_000, pkt, n in self.lose))
         self.over = {"t0": us, "end": us + 3_600_000, "copies": copies, "item": item}
         self.peer_overs.append((us, us + 3_600_000))
+        self.max_tries = max(getattr(self, "max_tries", 0), item[2])
         if not reliable:
             self.acks.pop(0)
         else:
@@ -129,6 +131,11 @@ class Air:
                 r["over"] = True
             if avail - r["read"] >= 3 and avail >= r["full_at"]:
                 r["full_at"] = r["read"] + 6
+                self._irq(0x1000)
+                if self.spurious:
+                    r["spur_at"] = us + 1500
+            if r.get("spur_at") and us >= r["spur_at"]:
+                r["spur_at"] = None
                 self._irq(0x1000)
             if avail == 32 and not r["done"]:
                 r["done"] = True
@@ -484,6 +491,16 @@ def test_radio_game_against_the_pc(name, lose, k6_lose):
     assert lcd["st"]["stack"] <= STACK, lcd["st"]["stack"]
 
 
+@need_clang
+def test_a_spurious_almost_full_interrupt_loses_no_packet():
+    """the chip sometimes raises a second almost-full right after a real one (the UV-21's receiver
+    lost 26 of 368 packets to it, blowfang PR #335): each peer packet still gets through first time"""
+    air = Air(spurious=True)
+    ret, said, regs, tx, lcd = play("gw_call", air, GW_ROUNDS=1)
+    assert ret == 1 and air.peer.done and air.peer.desync == 0
+    assert air.max_tries == 1, air.max_tries          # the peer never had to send a packet again
+
+
 def check_tx_rules(tx, air):
     ov = overs(tx)
     assert ov and all(n in ("tx_on", "tx_off", "tx_pa") for n, *_ in tx["log"])
@@ -508,7 +525,7 @@ def test_radio_needs_440_850():
     keys = taps(["2", 1.0, "X"], 500_000)
     air = Air()
     ret, said, regs, tx, lcd = play("gw", air, keypad=keys, count=30_000_000, rx_hz=446_000_000)
-    assert "log" not in tx and any(f["text"][5] == "radio: 440.850 only" for f in lcd["frames"])
+    assert "log" not in tx and any(f["text"][5] == "440.850 only" for f in lcd["frames"])
 
 
 @need_clang
