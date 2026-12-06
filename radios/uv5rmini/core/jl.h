@@ -141,6 +141,7 @@ void uart_poll(void);
 void boot_info_init(const struct jl_boot_arg *arg);
 int  core_flash_init(void);
 void core_update_mode(void);
+void core_power_hold(void);                  /* core_main.c: PB10 high again, before an update */
 int  core_update_poll(void);
 extern volatile u32 core_fault;
 

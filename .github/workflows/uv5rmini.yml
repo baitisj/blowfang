@@ -283,6 +283,10 @@ jobs:
           # once by itself, and updates to the next stamp
           trial auto-ping --scenario ping --after-update succ
           trial auto-update --ufw "$I/trial2.ufw" --scenario update --after-update succ
+          # the power knob in update mode: off lets the power hold go, on takes it back, and
+          # the core still answers
+          run knob --scenario ping --knob
+          trial trial-knob --scenario ping --knob
           bad=0
           while read -r pid name; do
             if wait "$pid"; then r=PASS; else r=FAIL; bad=1; fi
