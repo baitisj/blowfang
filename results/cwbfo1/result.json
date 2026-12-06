@@ -1,0 +1,15 @@
+{
+ "id": "cwbfo1",
+ "status": "refused",
+ "reason": "step 5 (pluto): args[0] must be one of info, quiet, send, steps, rx, measure, cal, fsk24, parrot, cue, chan, chirp, ft8",
+ "problems": [
+  "step 5 (pluto): args[0] must be one of info, quiet, send, steps, rx, measure, cal, fsk24, parrot, cue, chan, chirp, ft8"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "db7b02b6c5c19ef78dd2a5ac50160aa9e49b3455",
+  "path": "jobs/cwbfo1"
+ },
+ "runner_commit": "025cd16012d20cda984607c317882482a7aae474",
+ "updated": "2026-12-06T07:49:07Z"
+}
