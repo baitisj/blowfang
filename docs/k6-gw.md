@@ -134,7 +134,7 @@ Each over follows the same steps:
 5. Key down and listen again.
 
 That is about 3.7 s keyed, plus the time `tx_on` takes. A key pressed during an over keys down
-at once. The module refuses radio play when the pager isn't on 440.850 ("radio: 440.850 only").
+at once. The module refuses radio play when the pager isn't on 440.850 ("440.850 only").
 
 Packets are 64 bytes, PN9-whitened as the pager's (magic 0xA6, which no other packet uses):
 

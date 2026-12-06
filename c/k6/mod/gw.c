@@ -618,7 +618,11 @@ static int rf_poll(gc_t *c) {
     if (f & IRQ_RX_DONE) rf_rearm(c);
     return 0;
   }
-  if (f & IRQ_RX_FULL) rf_take(c, 3);
+  /* an almost-full this soon after a read is spurious (half of 3 words' air time, the pager's
+     Y_GUARD): the chip sometimes gives a second one 1-2 ms after a real one, and reading the empty
+     FIFO then returns the words already read. On the UV-21 it lost 26 of 368 packets until the same
+     guard went in (blowfang PR #335) */
+  if ((f & IRQ_RX_FULL) && (!c->rxn || now - c->t_rd >= 13)) rf_take(c, 3);
   else if (now - c->t_rd > 36 && (((now - c->t_sync) * 115) >> 10) > (uint32_t)c->rxn + 1)
     rf_take(c, 1);                      /* 4 word times and no interrupt: one by time */
   if (f & IRQ_RX_DONE) rf_take(c, 8);
@@ -978,7 +982,7 @@ static void shop(gc_t *c, int j) {
     } while (!k);
     if (k == 'U' || k == '2') c->cur = (uint8_t)(c->cur > 1 ? c->cur - 1 : GW_NI - 1);
     if (k == 'D' || k == '8') c->cur = (uint8_t)(c->cur < GW_NI - 1 ? c->cur + 1 : 1);
-    if (k == 'M' || k == '5') msg(c, gw_buy(&c->g, j, c->cur) ? "can't buy that" : "bought!", 1500);
+    if (k == 'M' || k == '5') msg(c, gw_buy(&c->g, j, c->cur) ? "can't buy" : "bought!", 1500);
     if (k == 'X') return;
   }
 }
@@ -1079,7 +1083,7 @@ static int game(gc_t *c, uint32_t seed) {
       say(c, nsp(put(c->ln, "gw end"), (uint32_t)w));
       return banner(c, w == 2 ? "A DRAW!" : "GAME TO ", w, "MENU again  EXIT quit") == 'X' ? -1 : 0;
     }
-    banner(c, g->winner == 2 ? "both off the air!" : "round to ", g->winner, "any key: the shop");
+    banner(c, g->winner == 2 ? "both off air!" : "round to ", g->winner, "any key: the shop");
   }
 }
 
@@ -1135,7 +1139,7 @@ static int lobby(gc_t *c) {
       rf_new(c, T_HELLO);
       put32(c->tx + 12, c->seed);
       c->tx[16] = GW_ROUNDS;
-      if (rf_reliable(c) && rf_await(c, T_JOIN, "waiting for an answer")) return 1;
+      if (rf_reliable(c) && rf_await(c, T_JOIN, "awaiting answer")) return 1;
     }
     c->have = 0;
     c->lobby = 1;
@@ -1178,7 +1182,7 @@ __attribute__((noinline)) static int run(const k6_api_t *api, gc_t *c) {
     c->desync = 0;
     if (k == '1') game(c, c->seed);
     if (c->mode && api->rx_hz() != RF_HZ) {
-      text(c, 5, put(c->ln, "radio: 440.850 only"));
+      text(c, 5, put(c->ln, "440.850 only"));
       api->lcd_flush();
       any_key(c);
     } else if (c->mode && lobby(c) && game(c, c->seed) < 0) {
