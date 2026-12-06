@@ -13,6 +13,7 @@ LD := $(PI32V2_BIN)/ld.lld
 AR := $(PI32V2_BIN)/llvm-ar
 SIZE := $(PI32V2_BIN)/llvm-size
 NM := $(PI32V2_BIN)/llvm-nm
+OBJCOPY := $(PI32V2_BIN)/llvm-objcopy
 B := ../build/core
 CFLAGS := --target=pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -Wall -Werror
 # the only objects taken from cpu.a: the flash driver, the ENC cipher, the pins
@@ -30,7 +31,11 @@ OBJ := \
 	$(B)/p33.o \
 	$(B)/gpio.o
 
-all: $(B)/core.elf
+all: $(B)/core.elf $(B)/core.bin
+
+# the core as it lies in app.bin: code, constants, then the RAM code and data's load image
+$(B)/core.bin: $(B)/core.elf
+	$(OBJCOPY) -O binary $< $@
 
 $(B)/%.o: %.c jl.h ../platform/ac695n.h ../platform/platform.h
 	@mkdir -p $(B)
