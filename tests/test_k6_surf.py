@@ -22,8 +22,11 @@ SRC = os.path.join(ROOT, "c", "k6", "mod", "surf.c")
 AUTO = os.path.join(ROOT, "c", "k6", "mod", "surfauto.c")
 KEYS = os.path.join(ROOT, "c", "k6", "mod", "surfkeys.c")
 FOREVER = 10**12
-ARENA = 11776                   # the voice images' module arena: header + code + tag (EXPLORE's
-                                # 5,376 B is too small since the axis and the narrow lens)
+ARENA = 15408                   # the module arena of the level 13-15 images (the oldest on the
+                                # radio; 16,688 since level 16): header + code + tag, then the
+                                # state and the peaks. The 11,776 B voice images' arena held it
+                                # until fine steps, AM FIX and CW (2026-12-06); EXPLORE's 5,376 B
+                                # is too small since the axis and the narrow lens
 C, KI, NV = 31, 8, 63           # the middle bin, the lens's bins each side, the bins on screen
 SPANS = [40, 100, 200, 400, 1000, 2000, 4000, 10000]     # x 2.5 kHz: +-100 kHz .. +-25 MHz
 SEVENTY = (430_000_000, 450_000_000)
@@ -75,25 +78,32 @@ class Bumpy(Receiver):
 
     def __init__(self, signals, bumps):
         super().__init__(signals)
-        self.bumps, self.now, self.wide, self.tunes = bumps, 0, 1, []
+        self.bumps, self.now, self.wide, self.tunes, self.regs = bumps, 0, 1, [], {}
 
     def tune(self, hz, wide, us):
         super().tune(hz, wide, us)
         self.wide = wide
         self.tunes.append((us, hz))
+        self.regs[0x43] = 0x3028 if wide else 0x4048   # (the firmware's tune writes the filter)
 
     def rssi(self, us):
-        """the narrow filter passes +-6 kHz (the wide one +-12) and settles in ~20 ms (12)"""
-        self.now = us
-        if self.wide:
-            return super().rssi(us)
+        """the narrow filter passes +-6 kHz (the wide one +-12) and settles in ~20 ms (12); a
+        fixed gain (REG_7E bit 15) moves the level by its dB from the AGC's top entry (0x03BE)"""
         from test_k6_rxmap import ramp, rssi_reg
-        g = ramp((us - self.t) * 12 // 20)
-        return rssi_reg(round(-173 + (self.level(us) + 173) * g))
+        self.now = us
+        g = ramp(us - self.t) if self.wide else ramp((us - self.t) * 12 // 20)
+        lvl = max(-160, self.level(us) + self.gain_db())               # (REG_67 bottoms out)
+        return rssi_reg(round(-173 + (lvl + 173) * g))
+
+    def gain_db(self):
+        r = self.regs
+        if not r.get(0x7E, 0) & 0x8000:
+            return 0
+        return GAIN_DB[GAINS.index(r.get(0x13, 0x03BE))] + 7 if r.get(0x13, 0x03BE) in GAINS else 0
 
     def level(self, us):
         import math
-        half = 12_000 if self.wide else 6_000
+        half = 3_000 if self.regs.get(0x43) == 0x3658 else 12_000 if self.wide else 6_000
         p = 10 ** (FLOOR / 10)
         for hz, dbm, a, b in self.sig:
             if abs(hz - self.f) <= half and a <= us < b:
@@ -101,6 +111,10 @@ class Bumpy(Receiver):
         if us - self.t < 5000:
             p += sum(10 ** (d / 10) for hz, d in self.bumps if abs(hz - self.f) <= half)
         return 10 * math.log10(p)
+
+
+GAINS = [0x03FF, 0x03BE, 0x037E, 0x035E, 0x033E, 0x031E, 0x031C, 0x031A]   # surf_core.inc's
+GAIN_DB = [0, -7, -12, -17, -22, -27, -33, -45]
 
 
 # the title's glyphs (API level 9): the surfer, MON's speaker, HLD's pause
@@ -132,10 +146,11 @@ def go(signals, keys, rx_hz=440_600_000, level=9, regs=None, src=SRC, bumps=(), 
     mem = bytearray(b"\xff" * 0x110000)
     for slot, rec in table:
         mem[64 * slot:64 * slot + 64] = rec
-    r = {**START, **AURA, 0x67: m.rssi, 0x47: 0x6040, **(regs or {})}
+    r = {**START, **AURA, 0x67: m.rssi, 0x47: 0x6040, 0x43: 0x3028, **(regs or {})}
+    m.regs = r
     ret, said, regs, writes = run(r, code=(code, entry), tune=m.tune, level=level, lcd=lcd, keypad=keys,
                                   spare=ARENA - 24 - len(code), count=3_000_000_000, rx_hz=rx_hz,
-                                  flash={"mem": mem}, paint=True, mmio=[GPIOA_POWER_ON])
+                                  flash={"mem": mem}, paint=True, mmio=[GPIOA_POWER_ON], live_regs=True)
     lcd["tunes"] = m.tunes
     return ret, said, regs, writes, lcd
 
@@ -228,6 +243,7 @@ def test_builds_level_6_and_fits_the_store(src):
     # the arena, with the remembered peaks (128 x 8 B, the rest of the store) and room to grow
     # (the bitmap and the state: the stack)
     assert len(code) <= ARENA - 24 - 8 * 128 - 200
+    assert len(code) <= 11776 - 24 - 8 * 128 - 200   # (the code alone still fits the old block)
 
 
 def test_lens_scale_steps_grow_outward_and_end_on_the_span():
@@ -278,8 +294,9 @@ def test_bargraph_peaks_side_keys_and_audio():
     assert said[0] == "surf 70cm 440.600 25k" and said[-1].startswith("end sw=") and ret > 0
     # SIDE1 twice: the -70 at 440.850 and then the -95 at 441.200; SIDE2 back to 440.850
     assert sels(said) == ["441.2000", "440.8500"]
-    # the audio path, the AFC and the gain written only to be put back
-    assert {r for r, _ in writes} == {0x47, 0x13, 0x73, 0x7E} and regs[0x47] == 0x6040
+    # the audio path, the AFC, the gain and the filter written only to be put back
+    assert {r for r, _ in writes} == {0x47, 0x13, 0x73, 0x7E, 0x43} and regs[0x47] == 0x6040
+    assert writes_of(writes, 0x43) == [0x3028]                         # (FM: never narrowed)
     assert all(regs[r] == v for r, v in AURA.items())
     spk = lcd["st"]["spk"]
     assert spk[0] == (0, 0) and spk[-1][1] == 0                          # speaker amp off again
@@ -456,8 +473,9 @@ def test_airband_listens_in_am_and_other_bands_in_fm():
 
 
 @need_clang
-def test_key_4_cycles_fm_dsb_am_and_a_band_resets_it():
-    # Jeff 2026-11-11: "since the 4 key isn't used, pressing it should go from FM to DSB to AM".
+def test_key_4_cycles_fm_dsb_am_cw_and_a_band_resets_it():
+    # Jeff 2026-11-11: "since the 4 key isn't used, pressing it should go from FM to DSB to AM";
+    # CW after AM since 2026-12-06 (it opens the squelch: monitor's glyph, and shuts it after).
     # DSB = the firmwares' "USB": REG_47 AF 5 at the zero IF (REG_3D 0), the AFC off
     sig = [(440_600_000, -80, 0, FOREVER)]
     keys = taps("4", 1_000_000) + taps("4", 2_000_000) + taps("9", 3_000_000) + taps("4", 4_000_000) \
@@ -467,10 +485,10 @@ def test_key_4_cycles_fm_dsb_am_and_a_band_resets_it():
     assert at(fr, 1_500_000)["text"][0] == title(S + "70cm 25k", "DSB") and at(fr, 1_300_000)["text"][5] == "DSB"
     assert at(fr, 2_500_000)["text"][0] == title(S + "70cm 25k", "AM")
     assert at(fr, 3_500_000)["text"][0] == title(S + "70cm 25k G0", "AM")   # the fixed gain
-    assert at(fr, 4_500_000)["text"][0] == title(S + "70cm 25k G0")         # FM again: the band's own
-    assert at(fr, 5_500_000)["text"][0] == title(S + "70cm 25k G0", "DSB")
+    assert at(fr, 4_500_000)["text"][0] == title(S + "70cm 25k " + SPK + " G0", "CW")
+    assert at(fr, 5_500_000)["text"][0] == title(S + "70cm 25k G0")         # FM again: the band's own
     assert at(fr, 6_500_000)["text"][0] == title(S + "GMRS 12.5k G0")      # a new band: its demodulator
-    assert writes_of(writes, 0x3D) == [0, 0x2AAB, 0x2AAB, 0, 0x2AAB, 0x2AAB]   # (and at EXIT)
+    assert writes_of(writes, 0x3D) == [0, 0x2AAB, 0, 0x2AAB, 0x2AAB, 0x2AAB]   # (and at EXIT)
     i = writes.index((0x3D, 0))
     assert 0x10 in writes_of(writes[i:], 0x73)[:1]               # the AFC off with DSB
     assert 0x6540 in writes_of(writes, 0x47) and 0x6740 in writes_of(writes, 0x47)
@@ -1023,3 +1041,72 @@ def test_v_backspace_bad_freq_and_exit_drops_the_typing():
     assert after["text"][5] == labels(400) and after["text"][0] == title(S + "70cm 25k")
     assert lcd["st"]["us"] >= 7_000_000 and said[-1].startswith("end sw=")
     assert not any(ln.startswith("user ") for ln in said)
+
+
+# ---- fine steps, AM FIX and CW (Jeff, 2026-12-06: "add 1-2, and #3 for our CW module") ----
+
+@need_clang
+def test_fine_steps_off_fm_and_fm_takes_them_back():
+    # off FM # goes on past 100 kHz to 50, 100 and 500 Hz (DSB's pitch moves with the tuning);
+    # back on FM a step under 1 kHz becomes 1 kHz
+    keys = taps("4", 1_000_000) + taps("###", 1_600_000, gap=300_000) + taps("UM", 2_800_000) \
+        + taps("444", 3_600_000, gap=300_000) + taps("UM", 4_800_000) + [(5_600_000, 5_900_000, "X")]
+    ret, said, regs, writes, lcd = go([], keys)
+    fr = lcd["frames"]
+    assert at(fr, 2_400_000)["text"][0] == title(S + "70cm 50Hz", "DSB")
+    assert at(fr, 2_300_000)["text"][5] == "step 50Hz"
+    assert at(fr, 3_300_000)["text"][1].startswith("440.60005 ")      # 10 Hz digits on a 50 Hz step
+    assert at(fr, 4_600_000)["text"][0] == title(S + "70cm 1k")        # FM: 1 kHz
+    assert sels(said) == ["440.60005", "440.6010"]                   # (and onto FM's 1 kHz raster)
+
+
+@need_clang
+def test_am_fix_keeps_a_strong_carrier_under_the_knee_and_shows_its_level():
+    # AIR (AM): a -60 dBm carrier would clip the AM path with the AGC on. AM FIX sets REG_13 from
+    # its level (REG_7E bit 15: fixed), the read corrected back to -60; after it goes the gain
+    # climbs a step every 300 ms, and the sweep after the hang reads with the AGC again
+    sig = [(127_500_000, -60, 3_000_000, 5_000_000)]
+    keys = taps("NNN", 1_000_000, gap=400_000) + taps("M", 4_000_000) + [(7_000_000, 7_300_000, "X")]
+    ret, said, regs, writes, lcd = go(sig, keys)
+    assert at(lcd["frames"], 4_200_000)["text"][1] == "127.5000 -60dBm RX"
+    sel = [ln for ln in said if ln.startswith("sel ")]
+    assert sel and sel[0].startswith("sel 127.5000 -60 ") and sel[0].endswith(" am-45"), sel
+    g13 = writes_of(writes, 0x13)
+    assert 0x031A in g13                                               # -45 dB: -60 - 38 <= -89
+    i = len(g13) - 1 - g13[::-1].index(0x031A)                         # (each refresh sweep: the AGC)
+    assert g13[i + 1:i + 3] == [0x031C, 0x031E]                        # then up a step at a time
+    assert 0xB02E in writes_of(writes, 0x7E) and AURA[0x7E] in writes_of(writes, 0x7E)
+    assert all(regs[r] == v for r, v in AURA.items())                  # all put back
+
+
+@need_clang
+def test_am_fix_off_on_fm_and_with_a_fixed_gain():
+    sig = [(127_500_000, -60, 3_000_000, 6_000_000)]
+    keys = taps("NNN", 1_000_000, gap=400_000) + taps("9", 2_500_000) + taps("M", 4_000_000) \
+        + [(7_000_000, 7_300_000, "X")]
+    ret, said, regs, writes, lcd = go(sig, keys)
+    assert set(writes_of(writes, 0x13)) == {0x03FF, AURA[0x13]}       # only the key's gain
+    assert [ln for ln in said if ln.startswith("sel ")][0].split()[-1] != "am-45"
+    ret, said, regs, writes, lcd = go([(440_600_000, -60, 0, FOREVER)], [(3_000_000, 3_300_000, "X")])
+    assert set(writes_of(writes, 0x13)) == {AURA[0x13]}               # FM: the AGC throughout
+
+
+@need_clang
+def test_cw_tunes_700_hz_under_opens_the_squelch_and_narrows_while_parked():
+    # CW (key 4 three times): DSB with the receiver CW_HZ under the middle, so a carrier on the
+    # middle plays as a 700 Hz tone; monitor on (the chip's squelch open), the narrow filter while
+    # parked, wide again for each sweep read; leaving CW shuts the squelch it opened
+    sq = {0x4D: 0xA04A, 0x4E: 0x6C48, 0x4F: 0x2D2B, 0x78: 0x4A48}
+    keys = taps("444", 1_000_000, gap=300_000) + taps("4", 4_000_000) + [(5_000_000, 5_300_000, "X")]
+    ret, said, regs, writes, lcd = go([], keys, regs=sq, rx_hz=440_600_000)
+    fr = lcd["frames"]
+    assert at(fr, 2_000_000)["text"][0] == title(S + "70cm 25k " + SPK, "CW")
+    tunes = [hz for us, hz in lcd["tunes"]]
+    cw = [hz for us, hz in lcd["tunes"] if 1_700_000 < us < 4_000_000]
+    assert 440_600_000 - 700 in cw and 440_600_000 not in cw          # all CW_HZ under
+    assert 440_600_000 in tunes[-20:]                                  # FM again: on the middle
+    assert writes_of(writes, 0x4F) == [0x7F7F, 0x2D2B]                 # opened by CW, shut after
+    assert 0x3658 in writes_of(writes, 0x43) and regs[0x43] == 0x3028
+    spk = lcd["st"]["spk"]
+    assert spk[1][1] == 4 and 1_600_000 < spk[1][0] < 1_900_000        # the speaker open, no signal
+    assert all(regs[r] == v for r, v in sq.items())

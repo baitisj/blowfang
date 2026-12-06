@@ -34,8 +34,9 @@ PERIOD = 400            # samples between modelled DFS edges
 def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spare=1024,
         mmio=(), level=2, tx=None, rx_hz=440_850_000, keys=(), cal=None, tune=None, count=200_000_000, code=None, gpiob=None,
         flash=None, lcd=None, pb_idr=None, led=None, keypad=None, fsk=None, paint=False, clock=None,
-        write_us=0, settings=None, read_us=20):
-    """regs: the chip's registers at the start. GP0 drives PB1 only while REG_33 bit 8 is clear
+        write_us=0, settings=None, read_us=20, live_regs=False):
+    """regs: the chip's registers at the start (live_regs: the module's writes go into that dict
+    itself, for a receiver model that follows them, e.g. the gain). GP0 drives PB1 only while REG_33 bit 8 is clear
     (else PB1's pull-up reads 1), following REG_34[3:0]: 13 (DFS) toggles every PERIOD reads of
     PB1 once i2s_en's bit is set, 15 (XTAL/2) on every read, others hold 0. gp0_gate: the image
     lets a module change REG_33's GP0 bits (8 and 0); False = an image that refuses REG_33.
@@ -91,7 +92,7 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     from unicorn import arm_const as A
     st = {"us": 0, "said": [], "writes": [], "reads": 0, "pin": 0}
     spi = flash                                    # (the cal branch has a local called flash)
-    regs = dict(regs)
+    regs = regs if live_regs else dict(regs)
     mu = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS)
     mu.ctl_set_cpu_model(A.UC_CPU_ARM_CORTEX_M0)
     ram = 0x20000000

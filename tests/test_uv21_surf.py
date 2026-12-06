@@ -684,3 +684,43 @@ def test_key_6_steps_through_the_ways_to_switch(built):
     n = len(b.tx_watch)
     assert most(front_end(b)) == (0, 1)
     assert not any(r == REG_GPIO and v & GPIO56 for r, v in b.tx_watch[n:])
+
+
+# ---- fine steps, AM FIX and CW (Jeff, 2026-12-06: "add 1-2, and #3 for our CW module") ----
+
+def said_sel(board):
+    board.tap("MENU", 0.15)
+    m, out = until(board, r"sel [^\n]*", 6)
+    assert m, out[-300:]
+    return m.group(0).strip()
+
+
+def test_am_fix_on_the_airband(built):
+    # the middle side key three times: AIR (AM). A -60 dBm carrier on 127.5: AM FIX fixes the gain
+    # from its level (-45 dB: -60 - 38 <= -89) and says the carrier's own level
+    b = UV21Board(*built, band=[Station("tower", 127_500_000, -60)], noise_db=0.0)
+    b.run(until="boot done", limit=300_000_000)
+    for _ in range(3):
+        tap(b, "SIDE2", 0.3)
+    wait(b, 3)
+    line = said_sel(b)
+    assert line.startswith("sel 127.5000 -60 ") and line.endswith(" am-45"), line
+
+
+def test_cw_tunes_700_hz_under_opens_the_squelch_and_fine_steps(built):
+    b = UV21Board(*built, band=[Station("a", 439_700_000, -80)], noise_db=0.0)
+    b.run(until="boot done", limit=300_000_000)
+    wait(b, 2)
+    for _ in range(3):
+        tap(b, "4", 0.3)                                                # FM, DSB, AM, CW
+    wait(b, 2)
+    mid = sel(b)
+    seen = tunes(b, 1)
+    assert mid - 700 in seen                                            # the listen: 700 Hz under
+    assert b.regs.get(0x4F) == 0x7F7F                                   # the squelch open (MON)
+    for _ in range(3):
+        tap(b, "#", 0.3)                                                # 25k, 50k, 100k, then 50 Hz
+    tap(b, "UP", 0.5)
+    assert sel(b) == mid + 50
+    tap(b, "4", 0.5)                                                    # FM: the squelch back
+    assert b.regs.get(0x4F) != 0x7F7F

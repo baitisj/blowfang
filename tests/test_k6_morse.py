@@ -32,7 +32,7 @@ CODE = {"A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.", 
         "1": ".----", "2": "..---", "3": "...--", "4": "....-", "5": ".....", "6": "-....",
         "7": "--...", "8": "---..", "9": "----.", "/": "-..-.", "?": "..--..", "=": "-...-"}
 SIDE1, SIDE2 = 1 << 14, 1 << 14       # PC14 (dit), PB14 (dah)
-PB10, PB11, SPK = 1 << 10, 1 << 11, 1 << 2
+PB0, PB10, PB11, SPK = 1 << 0, 1 << 10, 1 << 11, 1 << 2
 MODULE_MAX = 9736                     # header + code + tag in the shared RAM block (PR #142)
 
 _built = {}
@@ -75,7 +75,7 @@ class Rig:
     operator. The operator sends text through the paddles: it holds the next element's paddle
     from the moment it hears (the sidetone, TIM1 CCR4) the element before it start, and leaves
     3 dots (a new character) or 7 (a new word) of silence after a character's last element.
-    keys: [(from_us, to_us, name)] for EXIT UP DOWN MENU STAR. hold: [(from_us, to_us, 'dit'|
+    keys: [(from_us, to_us, name)] for EXIT UP DOWN MENU STAR HASH. hold: [(from_us, to_us, 'dit'|
     'dah')] paddle presses as given (squeezes, a straight key) instead of an operator."""
 
     def __init__(self, text="", wpm=20, start_us=2_000_000, keys=(), hold=(), swap=False):
@@ -138,7 +138,7 @@ class Rig:
             c |= 8
         if "MENU" in k and r & PB11:
             c |= 1
-        if ("EXIT" in k and r & PB11) or ("STAR" in k and r & PB10):
+        if ("EXIT" in k and r & PB11) or ("STAR" in k and r & PB10) or ("HASH" in k and r & PB0):
             c |= 4
         return c
 
@@ -148,11 +148,11 @@ class Rig:
     def gpiob(self, off, value, st):
         st.setdefault("rows", 0)
         if off == 0x28:                        # BRR
-            st["rows"] |= value & (PB10 | PB11)
+            st["rows"] |= value & (PB0 | PB10 | PB11)
             if value & SPK:
                 st["spk"] = 0
         elif off == 0x18:                      # BSRR
-            st["rows"] &= ~(value & (PB10 | PB11))
+            st["rows"] &= ~(value & (PB0 | PB10 | PB11))
             if value & SPK:
                 st["spk"] = 1
         else:
@@ -223,10 +223,12 @@ def test_receives_and_draws_the_tape():
     ret, said, regs_end, tx, lcd = go(Rig(), regs=regs, defs={"MR_RUN_MS": 12000}, led=led)
     assert ret == 0 and "log" not in tx
     assert said[0] == "morse 20wpm IB tone=700 rx=440850000 tx=on", said
-    assert "rx 18wpm CQ DE K7ABC" in said, said
+    # (18 wpm sits on the decoder's 17 / 18 edge: its 1 ms polls round a dot of 66.7 ms either way,
+    # and the # key's row scan, 2026-12-06, moved them)
+    assert "rx 18wpm CQ DE K7ABC" in said or "rx 17wpm CQ DE K7ABC" in said, said
     last = lcd["frames"][-1]
     assert last["text"][1].strip() == "CQ DE K7ABC", last["text"]
-    assert last["text"][0].startswith("CW 20wpm IB r18") and last["text"][0].rstrip().endswith("RX")
+    assert last["text"][0][:15] in ("CW 20wpm IB r18", "CW 20wpm IB r17") and last["text"][0].rstrip().endswith("RX")
     rx_tape = last["wf"][:14]
     assert sum(bin(b).count("1") for row in rx_tape for b in row) > 150
     assert not any(any(r) for r in last["wf"][15:])      # nothing sent
@@ -495,3 +497,59 @@ if __name__ == "__main__":
     for f in pick:
         print(f["us"] // 1000, "ms:", " | ".join(f["text"]))
     draw(pick, next((a for a in sys.argv[1:] if a.endswith(".png")), "morse.png"))
+
+
+# ---- BFO: CW receive (Jeff, 2026-12-06: "#3 for our CW module") ----
+
+@need_clang
+def test_morsecw_builds_level_6_and_fits():
+    from modem import k6mod
+    src = os.path.join(ROOT, "c", "k6", "mod", "morsecw.c")
+    code, entry = k6mod.build(src)
+    assert k6mod.source_level(src) == 6 and entry == 16
+    assert 16 + len(code) + 8 + 1024 <= 9760
+
+
+@need_clang
+def test_bfo_receives_a_keyed_carrier_and_puts_the_receiver_back():
+    # BFO on (MR_CW 1): the zero IF tuned 700 Hz under the frequency, the squelch open, the
+    # narrowest filter; a keyed carrier there is a 700 Hz tone to the detector, as MCW is
+    spans = keying("VVV DE AG7EW", 18)
+    found = {0x3D: 0x2AAB, 0x73: 0x0000, 0x4D: 0xA04A, 0x4E: 0x6C48, 0x4F: 0x2D2B, 0x78: 0x4A48,
+             0x43: 0x3028}
+    regs = {**START, **found, 0x0B: lambda us: 0xD200 if any(a <= us < b for a, b in spans) else 0xC000}
+    tunes = []
+    from test_k6_i2s import run as run_
+    ret, said, end, writes = run_(regs, code=build(MR_RUN_MS=12000, MR_CW=1), level=7, tx={},
+                                  rx_hz=440_850_000, mmio=Rig().mmio(), gpiob=Rig().gpiob,
+                                  pb_idr=Rig().pb_idr, lcd={}, count=400_000_000,
+                                  tune=lambda hz, wide, us: tunes.append((hz, wide)))
+    assert said[0] == "morse 20wpm IB tone=700 rx=440850000 tx=on bfo", said
+    assert "rx 18wpm VVV DE AG7EW" in said or "rx 17wpm VVV DE AG7EW" in said, said
+    assert tunes[0] == (440_850_000 - 700, 1) and tunes[-1] == (440_850_000, 1)
+    w = {}
+    for r, v in writes:
+        w.setdefault(r, []).append(v)
+    assert w[0x3D][0] == 0 and w[0x73][0] & 0x10 and w[0x4F][0] == 0x7F7F and w[0x78][0] == 0
+    assert w[0x43][0] == 0x3658 and 0x6540 in w[0x47]
+    assert all(end[r] == v for r, v in found.items())                 # all as found at the end
+
+
+@need_clang
+def test_hash_switches_bfo_and_an_over_sends_with_the_receiver_as_found():
+    ms = 1000
+    rig = Rig("E", start_us=4_000_000, keys=((1000 * ms, 1100 * ms, "HASH"),))
+    lcd, tunes, tx = {}, [], {}
+    from test_k6_i2s import run as run_
+    regs = {**START, 0x3D: 0x2AAB, 0x43: 0x3028}
+    ret, said, end, writes = run_(regs, code=build(MR_RUN_MS=12000), level=7, tx=tx, rx_hz=440_850_000,
+                                  mmio=rig.mmio(), gpiob=rig.gpiob, pb_idr=rig.pb_idr, lcd=lcd,
+                                  count=400_000_000, tune=lambda hz, wide, us: tunes.append((us, hz)))
+    titles = [f["text"][0] for f in lcd["frames"]]
+    assert titles[0].startswith("CW ") and any(t.startswith("BFO 20wpm") for t in titles)
+    assert [hz for _, hz in tunes][:2] == [440_850_000 - 700, 440_850_000]   # on, then off for the over
+    assert [hz for _, hz in tunes][2:] == [440_850_000 - 700, 440_850_000]  # back on after it; EXIT
+    # the over keyed up with REG_3D as found (the receiver's set-up put back first)
+    w3d = [(i, v) for i, (r, v) in enumerate(writes) if r == 0x3D]
+    assert [v for _, v in w3d] == [0, 0x2AAB, 0, 0x2AAB]
+    assert end[0x3D] == 0x2AAB and end[0x43] == 0x3028

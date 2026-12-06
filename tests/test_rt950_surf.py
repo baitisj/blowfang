@@ -198,7 +198,9 @@ def test_exit_leaves_the_chips_as_the_firmware_had_them():
 def test_builds_for_the_at32f403a():
     out = subprocess.run(["make", "-s", "-C", RT, "target"], check=True, capture_output=True, text=True).stdout
     text = int(out.strip().splitlines()[-1].split()[0])   # size's text column
-    assert text < 16384, out
+    # (16 KB until 2026-12-06, when fine steps, AM FIX and CW took it to about 16.5 KB; the
+    # image's own flash is checked by make surf-image)
+    assert text < 17408, out
 
 
 def test_long_pound_is_tune_and_pound_enters():
@@ -368,3 +370,53 @@ def test_the_band_scope_and_registers_on_serial():
     assert len(lv) == 63
     assert lo < 441.2 < hi
     assert max(lv) >= sorted(lv)[31] + 20                     # the station stands well over the floor
+
+
+# ---- fine steps, AM FIX and CW (Jeff, 2026-12-06) ----
+
+def rw(lines, reg, c=None):
+    """--regs: [(ms, chip, value)] for each write of reg"""
+    out = []
+    for ln in lines:
+        m = re.match(r"rw t=(\d+) c=(\d) r=([0-9a-f]{2}) v=([0-9a-f]{4})", ln)
+        if m and int(m.group(3), 16) == reg and (c is None or int(m.group(2)) == c):
+            out.append((int(m.group(1)), int(m.group(2)), int(m.group(4), 16)))
+    return out
+
+
+def test_am_fix_on_the_airband_keeps_a_strong_carrier_under_the_knee():
+    # AIR is AM: a -60 dBm carrier parks, AM FIX fixes chip 0's gain from its level (-45 dB:
+    # -60 - 38 <= -89), the level shown and said is the carrier's own; the gain comes back to the
+    # firmware's AGC for each sweep and at EXIT
+    lines, s, fr = sim("--start", 127_500_000, "--end", 5000, "--sig", "127500000:-60", "--key", "3000:M",
+                       "--regs", "--dump", 2500)
+    clean(s)
+    assert fr[0][0]["mode"] == "AM" and fr[0][0]["dbm"] == "-60" and fr[0][0]["audio"] == "1"
+    assert [ln for ln in said(lines) if ln.startswith("sel ")] == ["sel 127.5000 -60 -121 am-45"]
+    g = [v for _, c, v in rw(lines, 0x13)]
+    assert 0x031A in g and g[-1] == 0x03DF                       # (the firmware's at EXIT)
+    assert all(c == 0 for t, c, _ in rw(lines, 0x13) if t < 5000)   # the receiving chip only (EXIT: both)
+    assert 0xB03E in [v for _, _, v in rw(lines, 0x7E)]
+
+
+def test_cw_listens_700_hz_under_with_the_squelch_open_and_the_narrow_filter():
+    lines, s, fr = sim("--end", 9000, "--key", "500:4", "--key", "700:4", "--key", "900:4", "--regs",
+                       "--sig", f"{START}:-100", "--dump", 3000)
+    clean(s)
+    assert fr[0][0]["mode"] == "CW" and fr[0][0]["mon"] == "1" and fr[0][0]["audio"] == "1"
+    on = [f for t, o, f in audio(lines) if o and t > 1000]
+    assert on and all(f == START - 700 for f in on)                # the speaker on 700 Hz under
+    assert [v for _, c, v in rw(lines, 0x4F, 1)] == [0x7F7F, 0x3F3B]   # opened by CW, back at EXIT
+    nar = [v for _, c, v in rw(lines, 0x43, 1)]
+    assert 0x3658 in nar and nar[-1] == 0                          # narrow parked, wide for sweeps
+    assert s["c1r4f"] == "3f3b"
+
+
+def test_fine_steps_only_off_fm():
+    lines, s, fr = sim("--end", 4000, "--key", "500:4", "--key", "1000:#", "--key", "1200:#",
+                       "--key", "1400:#", "--key", "1800:U", "--dump", 2500)
+    clean(s)
+    assert fr[0][0]["cen"] == str(START + 50)                      # DSB: 25k, 50k, 100k, then 50 Hz
+    lines, s, fr = sim("--end", 4000, "--key", "1000:#", "--key", "1200:#", "--key", "1400:#",
+                       "--key", "1800:U", "--dump", 2500)
+    assert fr[0][0]["cen"] == str(START + 1000)                    # FM: 25k, 50k, 100k, then 1 kHz

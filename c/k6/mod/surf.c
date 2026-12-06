@@ -51,13 +51,17 @@
                      frequency, shown large ('*' the point, DOWN deletes, # or MENU enters, EXIT
                      quits); CUSTOM is centred on it as wide as the band on screen (2-16 MHz).
                      Until then CUSTOM is SURF_USER_LO..HI, the UHF TV band
-     #               next channel step: 1, 5, 6.25, 8.33, 10, 12.5, 20, 25, 50, 100 kHz, on release
+     #               next channel step: 1, 5, 6.25, 8.33, 10, 12.5, 20, 25, 50, 100 kHz, and off FM
+                     50, 100, 500 Hz (fine tuning, Jeff 2026-12-06), on release
                      (the middle stays; UP / DOWN then move onto the new raster; BAND resets the
                      step); held LONG_MS: TUNE, as V
      5               the band's centre (MAR/WX: 162.475)
-     4               the demodulator: FM, DSB, AM, FM (DSB = the chip's "USB", both sidebands at
-                     the zero IF; at the zero IF a steady carrier reads low, so DSB is for
-                     listening); the title always shows it, at its far right; BAND resets it
+     4               the demodulator: FM, DSB, AM, CW, FM (DSB = the chip's "USB", both sidebands
+                     at the zero IF; at the zero IF a steady carrier reads low, so DSB is for
+                     listening; CW = DSB 700 Hz under the middle, a carrier there a 700 Hz tone,
+                     with monitor on); the title always shows it, at its far right; BAND resets
+                     it. Off FM a parked listen has AM FIX (the gain from the level, not the AGC:
+                     surf_core.inc's amfix) and DSB and CW the narrowest filter
      7 / 9           fixed receiver gain down / up: 0, -7, -12, -17, -22, -27, -33, -45 dB (from
                      auto, 9 starts at the top and 7 at -7); the title shows it ("70cm 25k G-12")
      8               the receiver's own AGC again (the gain leaves the title)
@@ -99,7 +103,7 @@
    Lines (K6 MOD say ...): "surf 70cm 440.850 25k", "sel 441.2000 -71 -127" (MENU, or the
    bench build's jumps: the bar, its settled dBm, the settled floor), "end sw=N".
    Writes REG_47 and GPIOB bit 2 (speaker), REG_73 bit 4 (the AFC, off on airband), REG_13 and
-   REG_7E (fixed gain) and the keypad rows' GPIOB BSRR/BRR bits, all put back.
+   REG_7E (fixed gain, AM FIX), REG_43 (the narrow filter) and the keypad rows' GPIOB BSRR/BRR bits, all put back.
    Reads the SPI flash (level 5's fl_read), never writes it. No TX. The state (with the bitmap and
    a move's copy of the old scale, ~1.7 KB) and the remembered peaks live in the module store's
    free RAM after the code; the stack holds only calls and locals (tests/test_k6_surf.py measures
@@ -209,11 +213,15 @@ static void hush(sf_t *s, int on) {
 
 static void kp_peek(sf_t *s);
 
-/* the level at hz in dBm, us after its tune (the wide filter); a look at the keys too, so a
-   press during a whole sweep (up to ~0.5 s at the wide spans) isn't lost */
+static void am_gain(sf_t *s, int g);
+
+/* the level at hz in dBm, us after its tune (the wide filter, the AGC; CW tunes CW_HZ under);
+   a look at the keys too, so a press during a whole sweep (up to ~0.5 s at the wide spans)
+   isn't lost */
 static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
   hush(s, 1);
-  s->api->tune(hz, WIDE);
+  if (s->ax) am_gain(s, 0);
+  s->api->tune(LO_HZ(s, hz), WIDE);
   s->api->delay_us(us);
   kp_peek(s);
   return dbm(s);
@@ -229,17 +237,18 @@ static void audio(sf_t *s, int on) {
 
 /* the demodulator (the band's, or key 4's): AM (REG_47 AF 7) with the AFC off, as Aura's
    apply_modulation; DSB (AF 5 at the zero IF, REG_3D 0, the AFC off: the firmwares' "USB",
-   docs/k6-afsweep.md); else FM with REG_73 as Aura had it. Aura's AM AGC (REG_14 0, REG_49
+   docs/k6-afsweep.md); CW is DSB tuned CW_HZ under the middle (read_hz); else FM with REG_73
+   as Aura had it. Aura's AM AGC (REG_14 0, REG_49
    (50 << 7) | 32) is left out: with it the RSSI never rose on the IC-7100's AM carrier
    (docs/k6-if-modem.md, 2026-11-06), and the bars and the squelch are all RSSI. REG_3D is
    written only once DSB has been used (the tuning keeps it: docs/k6-acars.md, seventh run) */
 static void demod(sf_t *s) {
   int md = s->md;
   const k6_api_t *api = s->api;
-  s->af = (uint16_t)(md == MD_AM ? AF_AM : md == MD_DSB ? AF_DSB : AF_FM);
-  if (md == MD_DSB || s->zif) {
+  s->af = (uint16_t)(md == MD_AM ? AF_AM : MD_ZIF(md) ? AF_DSB : AF_FM);
+  if (MD_ZIF(md) || s->zif) {
     s->zif = 1;
-    api->fd_write(0x3D, (uint16_t)(md == MD_DSB ? 0 : s->r3d));
+    api->fd_write(0x3D, (uint16_t)(MD_ZIF(md) ? 0 : s->r3d));
   }
   api->fd_write(0x73, (uint16_t)((s->r73 & ~0x10u) | (md != MD_FM ? 0x10u : 0)));
   if (s->audio && !s->hush) api->fd_write(0x47, s->af);
@@ -259,20 +268,22 @@ static void squelch(sf_t *s, int on) {
   api->fd_write(0x78, on ? 0x0000u : s->sq[3]);
 }
 
-/* the receiver's gain: Aura's AGC (gx 0), or fixed at GAINS[gx - 1] (REG_7E bit 15, index 3
-   = REG_13); the RSSI moves with it, so the settled floor is measured again */
-static void gain(sf_t *s) {
+/* the receiver's gain g: Aura's AGC (0), or fixed at GAINS[g - 1] (REG_7E bit 15, index 3 =
+   REG_13): the keys' (gx) or AM FIX's (ax) */
+static void am_gain(sf_t *s, int g) {
   const k6_api_t *api = s->api;
+  s->ax = (uint8_t)g;
+  api->fd_write(0x13, g ? GAINS[g - 1] : s->r13);
+  api->fd_write(0x7E, (uint16_t)(g ? (s->r7e & 0x0FFFu) | 0xB000u : s->r7e));
+}
+
+/* the keys' gain; the RSSI moves with it, so the settled floor is measured again */
+static void gain(sf_t *s) {
   char *p = put(s->msg, "gain ");
-  if (s->gx) {
-    api->fd_write(0x13, GAINS[s->gx - 1]);
-    api->fd_write(0x7E, (uint16_t)((s->r7e & 0x0FFFu) | 0xB000u));
-    p = put(sint(p, GAIN_DB[s->gx - 1]), " dB");
-  } else {
-    api->fd_write(0x13, (uint16_t)s->r13);
-    api->fd_write(0x7E, (uint16_t)s->r7e);
-    p = put(p, "auto");
-  }
+  am_gain(s, s->gx);
+  s->ax = 0;
+  if (s->gx) p = put(sint(p, GAIN_DB[s->gx - 1]), " dB");
+  else p = put(p, "auto");
   *p = 0;
   s->t_msg = s->now + MSG_MS;
 }
@@ -396,11 +407,7 @@ static void on_key(sf_t *s, int k) {
     band(s, s->bd == &s->ub ? BANDS : s->bd + 1 == BANDS + NBANDS ? &s->ub : s->bd + 1);
     break;
   case '#':                           /* the next channel step (a new band resets it) */
-    s->st = (uint8_t)(s->st + 1 == NSTEPS ? 0 : s->st + 1);
-    s->ch = STEPS[s->st];             /* (the middle stays; UP / DOWN go onto the new raster) */
-    note(s, "step");
-    stepn(s->msg + 5, s->ch)[0] = 0;
-    s->msg[4] = ' ';
+    step_key(s);
     break;
   case '7':                           /* fixed gain down (from auto: 6 dB under the top) */
   case '9':                           /* fixed gain up (from auto: the top) */
@@ -436,9 +443,8 @@ static void on_key(sf_t *s, int k) {
     s->hold ^= 1;
     if (!s->hold) moved(s);           /* (sweeping again: check the middle first) */
     break;
-  case '4':                           /* the demodulator: FM, DSB, AM, FM (a new band resets it) */
-    s->md = (uint8_t)(s->md + 1 == NMD ? 0 : s->md + 1);
-    demod(s);
+  case '4':                           /* the demodulator: FM, DSB, AM, CW, FM (a new band resets it) */
+    md_set(s, s->md + 1 == NMD ? 0 : s->md + 1);
     note(s, MD_NAME[s->md]);
     measure_sfl(s);                   /* (the zero IF's floor is another) */
     s->stale = 1;
@@ -492,16 +498,24 @@ static void sweep_step(sf_t *s) {
   if (s->api->ms() - s->t_chk >= CHK_MS) s->check = 1;
 }
 
-static void park_step(sf_t *s) {
+/* a listen on the middle: tuned there (DSB and CW: then the narrow filter), or the next read;
+   off FM its level through AM FIX */
+static int listen(sf_t *s) {
   int d;
   if (!s->tuned) {
     d = read_at(s, C, CHECK_US);
     s->tuned = 1;
     hush(s, 0);
+    if (MD_ZIF(s->md)) s->api->fd_write(0x43, BW_NARROWER);
   } else {
     s->api->delay_us(PARK_US);
     d = dbm(s);
   }
+  return amfix(s, d);
+}
+
+static void park_step(sf_t *s) {
+  int d = listen(s);
   /* monitor: open here, not only on the retune above: a bar check due when '*' came (one every
      CHK_MS while sweeping) did the retune, and the speaker stayed shut (Jeff, 2026-11-13) */
   if (s->mon && !s->audio) audio(s, 1);
@@ -528,15 +542,7 @@ static void park_step(sf_t *s) {
    the middle with the squelch as usual (a signal over the floor opens the audio, HANG_MS after
    it the audio shuts), or open with monitor too. The side keys still jump between the carets. */
 static void hold_step(sf_t *s) {
-  int d;
-  if (!s->tuned) {
-    d = read_at(s, C, CHECK_US);
-    s->tuned = 1;
-    hush(s, 0);
-  } else {
-    s->api->delay_us(PARK_US);
-    d = dbm(s);
-  }
+  int d = listen(s);
   s->check = 0;
   s->sel_dbm = d;
   if (d >= s->sfl + SQ_DB - (s->audio ? HYST_DB : 0)) s->t_open = s->now;
@@ -770,6 +776,7 @@ int k6_main(const k6_api_t *api) {
   s->r73 = api->fd_read(0x73);
   s->r7e = api->fd_read(0x7E);
   s->r3d = api->fd_read(0x3D);
+  s->r43 = api->fd_read(0x43);
   s->odr = (uint16_t)(rd(GPIOB + ODR) & SPK);
   s->af = AF_FM;
   s->audio = 1;
@@ -870,6 +877,7 @@ int k6_main(const k6_api_t *api) {
   api->fd_write(0x13, (uint16_t)s->r13);
   api->fd_write(0x73, (uint16_t)s->r73);
   api->fd_write(0x7E, (uint16_t)s->r7e);
+  api->fd_write(0x43, (uint16_t)s->r43);
   if (s->zif) api->fd_write(0x3D, (uint16_t)s->r3d);
   if (s->mon) squelch(s, 0);
   wr(GPIOB + (s->odr ? BSRR : BRR), SPK);

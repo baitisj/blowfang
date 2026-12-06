@@ -88,9 +88,9 @@ The same rules on every radio where the keys exist (the UV-21's, from 2026-11-24
 | side keys | jump to the next caret above / below (UV-21: top side key up, bottom down) |
 | BAND (UV-21: middle side key) | next band: 2m, 1.25m, 70cm, GMRS, MAR/WX, AIR, CUSTOM. UV-21: held, CUSTOM is centred on the middle |
 | # held (K6: also V) | **TUNE**: type a frequency in MHz, `*` is the point, `#` enters (`446#` is 446.000), DOWN deletes, EXIT quits. CUSTOM is then centred there, as wide as the band was (2 to 16 MHz) |
-| # | the next channel step |
+| # | the next channel step (off FM also 50, 100 and 500 Hz: fine tuning for DSB and CW) |
 | 1 / 3 | zoom in / out, +-100 kHz to +-25 MHz |
-| 4 | the demodulator: FM, DSB, AM |
+| 4 | the demodulator: FM, DSB, AM, CW. CW is DSB tuned 700 Hz under the middle, so a carrier there plays as a 700 Hz tone, with the squelch open. Off FM a parked listen uses **AM FIX** (the gain set from the level, not the AGC, so a strong AM or DSB signal doesn't clip), and DSB and CW the narrow filter |
 | 5 | the band's centre |
 | 7 / 9, 8 | fixed gain down / up; the receiver's own AGC |
 | A/B | how fast the carets fall: 1 min, 5 min, 20 min, 15 s |
