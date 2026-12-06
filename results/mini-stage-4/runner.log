@@ -1,0 +1,12 @@
+2026-12-06T21:25:27Z job mini-stage-4 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-b602329b57de at b602329b57def94a361d0bb1cf1f9ecf50d25dde
+2026-12-06T21:25:27Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b602329b57de/radios/uv5rmini/tools/stage_trial.py --core /home/baitisj/blowfang-work/runs/inbox/mini-stage-4/core.bin --commit 324fae3 --battery Jeff 12-06 17:36Z: charging cable plugged in, charge state 100%; N39 telemetry 20:15Z: battery_raw 175 --work /home/baitisj/blowfang-work --checkout /home/baitisj/blowfang-work/worktrees/inbox-b602329b57de
+2026-12-06T21:25:34Z   core.bin 54792 bytes sha256 1704329266d1920a6e0c517fe460632e7a98536faff7ea043275f6dbe0520cc8 (commit 324fae3)
+2026-12-06T21:25:34Z   system image of 5640 bytes at 0x1e4c000, entry 0x1e4c010
+2026-12-06T21:25:34Z   images/trial1-324fae3.ufw: 520704 bytes sha256 6e241ed5afd6c84fe295f43151437b2130e7705d2f425eaea7673a6fa66d647f (the base's firmware with a trial blob of 54792 bytes at 0x1e40000, stamp 1)
+2026-12-06T21:25:34Z   images/trial2-324fae3.ufw: 520704 bytes sha256 5588b024adeb942b4918b7a7d2378fcbf756c1ec38d60d416fdb3f52244e81b0 (the base's firmware with a trial blob of 54792 bytes at 0x1e40000, stamp 2)
+2026-12-06T21:25:34Z   jobs (each a local submit, on Jeff's go; 5-system leaves the system image running, 6-back ends in N39):
+2026-12-06T21:25:34Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-324fae3/1-n39.json
+2026-12-06T21:25:34Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-324fae3/5-system.json
+2026-12-06T21:25:34Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-324fae3/6-back.json
+2026-12-06T21:25:34Z step 1 (mini.stage) rc=0
+2026-12-06T21:25:34Z job mini-stage-4 done
