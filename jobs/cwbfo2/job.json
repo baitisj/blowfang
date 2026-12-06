@@ -1,0 +1,86 @@
+{
+ "id": "cwbfo2",
+ "who": "cwbfo",
+ "freq_mhz": 440.85,
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "logger",
+   "seconds": 600,
+   "file": "k6.log"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:wake.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "3000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 30,
+   "pattern": "VOICE MSG for",
+   "continue_on_error": true
+  },
+  {
+   "do": "k6.upload",
+   "module": "job:morsecw.bin",
+   "args": [
+    "--via",
+    "pluto",
+    "--listen",
+    "log",
+    "--log",
+    "run:k6.log",
+    "--pluto-gain",
+    "-40",
+    "--api-level",
+    "6",
+    "--telemetry",
+    "0",
+    "--rounds",
+    "3",
+    "--run-s",
+    "0"
+   ],
+   "sha256": "89a1a4f9f5089fb200ba0d626da3b5013bee47151a028d4194e8faa8466b58bf"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "VVV DE AG7EW",
+    "--hz",
+    "440850000",
+    "--levels",
+    "0,-20,-40",
+    "--gain",
+    "-60",
+    "--follow",
+    "run:k6.log",
+    "--wait-s",
+    "120"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 150,
+   "pattern": "say morse end",
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
