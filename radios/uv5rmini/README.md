@@ -1,0 +1,243 @@
+# blowfang on the Baofeng UV-5R Mini
+
+Target: the UV-5R Mini whose hold-8 power-on screen shows `5RMINI NRFB`, with stock Firmware
+`V0.05` and Hardware `V1.7` (sold as the "Mini 5"). Other Minis (`NRF` V0.27, `NRFB` V0.04) keep
+their data at other offsets, and **a V0.05 radio accepts a V0.04 image and erases itself**, so
+nothing here is for them.
+
+Status (2026-12-06): `fw/` is the GPL-3 UV-5R Mini firmware vendored as it is (below). It is not
+built by CI and has not been flashed. The bench runner can map the Mini's cable and back up its
+codeplug and calibration over the cable (`serial.identify --assign uv5rmini=PORT`, then
+`kplug.read` with `--model "UV-5R Mini"`; docs/bench-runner.md).
+
+## The radio
+
+From public reverse engineering (Open-UV5R-Mini's notes, used as facts only because that repository
+has no licence; MM9PDY's documentation; CHIRP's UV5RMini driver). Each line is still to be checked
+on our own radio:
+
+- **MCU: JieLi AC695N** (BR23 family, JieLi's own pi32v2 instruction set, with BLE on chip). It
+  is not ARM, so none of the K6 / UV-21 Rust or ATfE builds apply. Our C (the SURF core, the module
+  ABI) has to be compiled with a pi32v2 compiler.
+- Internal 1 MB flash inside the package, mapped at 0x01E00000. The app runs at 0x01E00100. An
+  external SPI NOR holds the channels, the settings and the calibration (0xF000-0xF27F).
+- **RF: a BK4819-family chip**, bit-banged 3-wire SPI. One V0.05 NRFB radio reported ID 0x4829,
+  the same chip as our UV-21 Pro.
+- Firmware files are JieLi `.ufw` containers (chip `AC695N`, JieLi's ENC cipher). Baofeng doesn't
+  publish the Mini's stock firmware. A hash-checked third-party copy of stock V0.05 exists; it
+  stays on hamlet in `~/blowfang-work/private/`, never in this repository.
+- Programming cable: the Baofeng K1 USB cable (CH340). The battery's USB-C port only charges.
+
+## The rule that matters most
+
+**The cable update mode lives in the app, not in a boot ROM.** Stock enters it when PTT-A and the
+`=` side key are held at power-on (`UPDATE...`, 9600 baud, JieLi's `uart_update` protocol; the
+loader it receives rewrites internal flash 0x4000-0x7C000). An image that crashes or hangs before
+it gets to its own update path can only be recovered with the case open and wires soldered to the
+USB pads, which this project avoids at all costs. So every image built here must:
+
+1. check PTT-A + `=` first, before the RF chip, the screen, Bluetooth or anything else starts,
+   and go straight to the update path when they are held;
+2. keep transmit off while PTT-A + `=` is held at power-on (with PTT-A held, a normally started
+   radio can transmit);
+3. stay inside the app area (internal 0x4000-0x7C000) and never write uboot, the VM / settings
+   areas, the voice prompts or the calibration;
+4. refuse to start on a board whose RF ID or version string it doesn't expect, falling back to
+   update mode.
+
+## What the backup can and can't cover (no case opening)
+
+| What | By cable? |
+| --- | --- |
+| Codeplug (0x0000+0x8040, 0x9000+0x40, 0xA000+0x1C0) | yes, `kplug.read` (ident `color`, `R` reads only) |
+| Calibration 0xF000-0xF27F (external NOR) | yes, `kplug.read --extra 0xF000:0xF280` |
+| Stock firmware (internal flash) | no. Use the hash-checked stock V0.05 file |
+| Voice prompts / factory data (internal 0x7C000-0x94000), chip key (0xFF000) | no. Cable updates don't touch them |
+
+## fw/: the vendored firmware
+
+[jakegarrett13-afk/UV-5R_MINI_RADIO_MOD](https://github.com/jakegarrett13-afk/UV-5R_MINI_RADIO_MOD)
+at commit `743e0c1` (build N39, 2026-11-21), GPL-3.0 ([fw/LICENSE](fw/LICENSE)). It is a C port of
+the UV-5RM custom firmware's apps (bf-5rh-firmware-open, the base of our UV-21 port) and has run on
+an NRFB V0.05 radio. Copied: `fw/native/` as `fw/src/`, `tools/` as `fw/tools/`, the README as
+`fw/UPSTREAM-README.md`. Not copied: the prebuilt `.ufw`, which carries Baofeng's bootloader and
+resources.
+
+Upstream builds inside JieLi's AC695N soundbox SDK 3.1.0 with JieLi's Windows pi32v2 toolchain,
+and packages against an image made from stock firmware. The SDK's licence isn't confirmed, so the
+plan is to keep the radio code and move the build to the open
+[pi32v2-llvm](https://github.com/jvitkauskas/pi32v2-llvm) (Apache-2.0 with LLVM exceptions) and
+JieLi's Apache-2.0 BR23 libraries, with our own update stage. Stock-derived bytes are only ever
+combined on hamlet, from Jeff's own stock file.
+
+## platform/: the open AC695N layer (MIT)
+
+Our own start-up (`crt0.S`, from the MIT-0 example in
+[pi32v2-isa](https://github.com/jvitkauskas/pi32v2-isa)), linker script (`mini.ld`: code at
+0x01E00100, RAM 0x1000-0x2BF00, nothing touched above the interrupt vectors at 0x2BF00 or the
+update hand-over record at 0x2FF88), register header (`ac695n.h`, addresses from JieLi's
+Apache-2.0 `br23.h` and the public Mini notes), P33 access with the watchdog clear, and GPIO with
+the PTT-A + `=` chord read.
+
+`bringup.c` is an **emulator-only** image: it has no cable update stage, so it must never be
+packaged or flashed. CI (`.github/workflows/uv5rmini.yml`) builds it with the pinned pi32v2-llvm
+and runs it in pi32v2-isa's simulator (MIT-0, `tools/llvm/sim.py`) with `emu_bringup.py`, a
+small model of the Mini's GPIO ports and P33 interface. It checks the first watchdog clear comes
+within 200 instructions and then at least every 20,000, that PB10 (power hold) goes high, and
+that the update chord is seen when held and not otherwise.
+
+## core/: the update core (MIT and Apache-2.0 sources, linked with JieLi's libraries)
+
+The Mini has no separate bootloader for cable updates: update mode lives in the application, so
+an image that fails before its own update check needs the case opened. The answer here is a
+small **core** at the application entry (0x01E00100, 48 KB reserved) that is meant to change as
+rarely as possible. It checks the PTT-A + `=` chord; if the chord is held, or no valid system
+image follows it, it runs the cable update, and otherwise it jumps to the system image at
+0x01E0C000 (header `BFSY`, entry, size, CRC). Everything else (radio, SURF, modules, later
+Bluetooth) lives in the system image and can be wrong without costing the update path.
+
+The update itself is JieLi's own code, not a re-implementation. JieLi's
+[fw-AC63_BT_SDK](https://github.com/Jieli-Tech/fw-AC63_BT_SDK) (Apache-2.0, commit `fdc018d`)
+ships the BR23 libraries as LLVM bitcode archives, and pi32v2-llvm's linker takes them:
+
+| Part | From | Licence |
+| --- | --- | --- |
+| The download loop, loader store, hand-over record (`update.a`) | fetched at build time | Apache-2.0, closed bitcode |
+| Flash driver `vm.c.o`, ENC cipher `encryption.c.o`, pins `gpio.c.o` (out of `cpu.a`) | fetched at build time | Apache-2.0, closed bitcode |
+| `uart_update.c`: the cable protocol | adapted from the SDK's `apps/common/update/uart_update.c` and `update.c` | Apache-2.0 |
+| `uart_poll.c`: UART1 by polling | restates the library's `uart_update_driver.c` | Apache-2.0 |
+| `jl_boot.c`: the bootloader hand-off and flash set-up | restates `system.a`'s `boot_info_init` and the start of `sdfile_init` | Apache-2.0 |
+| `jl_shim.c`, `core_main.c`, `crt0.S`, `core.ld`, `jl.h` | ours | MIT |
+
+The archives are never committed; `core/Makefile` checks their SHA-256 and takes only the three
+named objects from `cpu.a`. `core/NOTICE` and `core/LICENSE-APACHE-2.0` say what a build contains;
+CI's artifact carries both, and a core pushed with a bench job stays inside this repository. The link closes with no undefined symbol at about 34 KB of code and
+35 KB of RAM. An image that contains these libraries is not fully open source (GPL-3 code may
+link Apache-2.0 code).
+
+How it differs from the SDK's use of the same library:
+
+- **No tasks and no interrupts.** The library's task hooks are a cooperative shim: its
+  semaphore wait polls the UART. JieLi's interrupt handler is left out of the link.
+- **A write guard.** Every flash write the library makes passes `sdfile_check_write_protect`;
+  the core allows only the settings area (`VM`), where the library stores the loader, and counts
+  refusals. The core cannot write over itself.
+- **Flash routines run from RAM** with their constants. Far calls between RAM and flash need
+  the linker option `-pi32v2-large-program`. JieLi's `.volatile_ram_code` runs while
+  the flash controller is suspended, so nothing it touches may sit in flash. `core.ld` puts all
+  read-only data except strings in RAM and the build fails if any other constant is left in
+  flash (the simulator caught a compiler-made look-up table there).
+- **Hand-over** is the SDK's: the record at 0x2FF88 (type 0x5A04, magic 0x5441, the cable's pins
+  and baud rate, the loader's address), a copy in flash, then the P33 soft reset; the boot code
+  runs the loader, which writes the image. Stock v0.27 jumps into the mask ROM instead.
+- **The same image twice is refused.** The library compares the file table of the served image
+  with the installed one and answers 0x97 if they are equal, writing nothing.
+- **Update mode says so on the screen** (`platform/lcd.c`): white on black, `BLOWFANG`,
+  `UPDATE`, the build (`CORE 1`, or `TRIAL n` with the trial image's stamp) and `READY`, or
+  `FLASH ERR` if the flash is not laid out as expected. The backlight comes on after the
+  picture. The panel is driven as the public GPL firmware drives it on this board (ST7735S on
+  SPI1, PB0/PB1, select PB5, reset PB4, data/command on PR1 of the chip's RTC part, the
+  settings flash's select PA3 held high), with SPI1 set up as JieLi's `spi_open` does it.
+  Nothing in it can hang the update: a byte the SPI does not finish switches the display code
+  off. The simulator's panel model checks the reset pulse and the panel's waits (the waits are
+  noted and shortened there), the bus pins, every byte, and the picture against
+  `core/screens/*.txt`.
+
+### The bootloader's side
+
+The SDK ships the bootloader too (`cpu/br23/tools/uboot.boot`), and it is the same code as the
+bootloader inside the public Mini image: 8,168 bytes, three of them different (a build stamp
+loaded at the entry and overwritten at once). So the library and the bootloader that reads its
+record are a matched pair. Read from that file: the bootloader takes the 80-byte record from RAM
+if its checksum holds and its type is not zero; failing that it looks in flash, 256 bytes below
+each 4 KB boundary from the end of the chip downward, for the magic and a good checksum. It then
+reads the 32-byte head at the record's loader address, checks the checksum of the loader's own
+head behind it, unpacks the loader (LZ4 blocks) into RAM and starts it. Cable updates do not
+rewrite the bootloader, so the one on a given radio is the factory's; whether a V0.05 radio's
+matches is checked against the stock V0.05 file before any flash.
+
+### The test (`emu_core.py`, GPL-3.0)
+
+The linked core runs in pi32v2-isa's simulator against models of the flash chip (commands,
+bus widths, status registers, busy time), the flash controller (no access while suspended),
+UART1 and the P33 block, with the vendored flasher's own session logic (`fw/tools/
+mini_fw_update.py`) as the host. `tools/mini_image.py` builds the test images from a public
+Mini image that is fetched and never committed. It checks:
+
+| Scenario | What must happen |
+| --- | --- |
+| no keys, no system image | update mode by itself, answers the flasher's ping |
+| no keys, system image with a wrong checksum | the same |
+| no keys, good system image | the system image starts, flash untouched |
+| update (read modes 0, 2, 5, 6, 7; status registers to set or not; echoing cable; chip select on PA13) | the loader is stored in the settings area only, the record is right in RAM and in flash, the bootloader's steps above find the record and unpack the loader, the P33 soft reset ends it |
+| the image already installed | refused with 0x97, nothing written |
+| a damaged file, then a good one | the first is refused with an error, the second goes through |
+
+All pass (a full update is 3.7 million instructions). What the simulator cannot show: that the
+record in RAM survives the P33 soft reset on the radio (the copy in flash is the fallback), the
+flash read mode and chip-select pin the factory bootloader leaves, and the CPU clock behind the
+9600 baud divider. **Nothing here has been flashed, and nothing may be until Jeff says go.**
+Update mode shows only the backlight so far; text on the screen comes with the first radio image.
+
+### The trial image (`trial.S`, `make trial`, `mini_image.py trial`)
+
+The first time the core runs on a radio should not be the time everything depends on it. The
+trial image is the public GPL build (N39, known to run on V0.05 and to take cable updates at any
+time) with the same core linked behind it in app.bin. Four bytes change in that firmware: its
+first instruction, a call, becomes a jump to the trial's key check. With PTT-A + `=` held at
+power-on the core runs as it would at the entry (the bootloader's `r0` and stack, nothing else
+touched before); with the keys up the replaced call is made and the firmware starts as usual.
+A core that fails on the radio then costs a power cycle, not a rescue. `mini_image.py trial`
+checks every address against the base before it patches, `selftest` shows the packer rebuilds
+the base image byte for byte, and the simulator runs the trial image with keys up (only the two
+keys' pin registers are written before the firmware goes on), keys held, a full update to a
+second trial image and a refused repeat. Not flashed either.
+
+Staging for the bench (`tools/stage_trial.py`, the bench runner's `mini.stage` step on hamlet):
+it takes the trial core that CI built and tested (the artifact `uv5rmini-trial-core`, never a
+full image; the build is reproducible, so a local build has the same checksum), fetches the
+pinned base image, builds the two trial images there, checks each, and writes the flash jobs
+(docs/bench-runner.md, "The UV-5R Mini"): the base firmware through stock's update mode, trial
+image 1 through the base firmware's own listener, trial image 2 through our core, as three jobs
+or as one. CI runs the same script, compares its images with the ones the simulator tested and
+checks the jobs with the runner's own check.
+
+## Plan
+
+1. Back up the codeplug and calibration over the cable (runner), and keep the stock V0.05 file on
+   hamlet after checking its SHA-256.
+2. Open build: pi32v2-llvm, linker script for 0x01E00100, the update check first, CI on a
+   pinned toolchain (done: `platform/`, emulator-only), then the update core from JieLi's
+   Apache-2.0 parts (`core/`), tested in the simulator against a flasher model (done).
+3. Port 1: boot, the update check, screen and keys, RF ID read, receive only. Flash on Jeff's go.
+4. SURF on `c/common/surf_core.inc`, CW wake on 440.850, then signed RAM modules over the cable.
+5. **Bluetooth keyboard (Jeff, 2026-12-06: a porting goal).** The radio as a BLE central and
+   HID-over-GATT host for a BLE keyboard, for text entry (messages, callsigns, Glissando-style
+   text sends). The parts exist under Apache-2.0 for BR23: the link layer with central
+   connections in `btctrler.a` (`ll_hci_create_conn`), and the GATT client
+   (`gatt_client_discover_*`) and pairing (`sm_*`, about 50 entry points) in `btstack.a`, with
+   `le_gatt_client.c` in the SDK as the central example. JieLi's own HID examples are the
+   keyboard side, so the host side (find the HID service 0x1812, subscribe to the boot or report
+   input, decode key reports) is ours. Classic-Bluetooth-only keyboards are out of scope at first:
+   `btstack.a`'s classic HID is the device role. Bluetooth costs RAM and flash (Open-UV5R-Mini's
+   BLE build adds about 25 KB of code) and needs the update stage working first.
+6. **Wireless KISS TNC over BLE serial (Jeff, 2026-12-06: planned, before the headset audio).** Prefer BLE
+   serial over classic SPP: it rides the same BLE stack as the keyboard (step 5), so it adds only
+   a GATT service of a few KB. Open-UV5R-Mini's measured data point: JieLi's BLE controller with
+   no OS is about 25 KB after link-time optimisation, about 40 KB of code with its glue. Follow the
+   KISS-over-BLE spec ([hessu/aprs-specs](https://github.com/hessu/aprs-specs) `BLE-KISS-API.md`, what the aprs.fi app expects) and offer a
+   Nordic-UART-style service too (APRSwift lists those). BLE also reaches iPhones, which have no
+   SPP. Classic SPP alone needs the whole BR/EDR controller and RFCOMM (Gemini's estimate: over
+   100 KB); with step 7's HFP already in, RFCOMM is there and SPP costs a few KB more. The KISS
+   layer: port Tyler's MIT K6 TNC module from
+   [tcarwash/flux_radio](https://github.com/tcarwash/flux_radio) (`c/k6/mod/fluxtnc.c`,
+   `flux_kiss_mux.h`: KISS framing, the mode-aware SET_HARDWARE control plane, guarded APRS 1200
+   transmit), with its cable UART swapped for the BLE pipe.
+7. **Bluetooth headset mic into sotto (Jeff, 2026-12-06: digital input only, not the FM path).**
+   The radio as an HFP Audio Gateway (the phone's side of a call) takes the headset's mic over
+   eSCO (16 kHz mSBC or 8 kHz CVSD), resamples to 8 kHz and feeds the sotto encoder; the frames
+   go out as FuSotto through the BK4819's FSK modem, as the K6 already does. JieLi's Apache-2.0
+   BR23 libraries carry the AG role (`btstack.a`: `hfp_ag_buf_init`, `setup_hfp_ag_esco_link`)
+   and the codecs (`media.a`). Gemini's estimate (not measured): 180-275 KB flash, 67-112 KB RAM,
+   18-40 MHz, probably with JieLi's task layer (`system.a`). Watch: eSCO interrupts against the
+   modem's symbol timing, RAM beside SURF, and a pairing menu.

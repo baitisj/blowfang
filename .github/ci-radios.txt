@@ -303,6 +303,13 @@ c/common/sp_vlr.*
 sim/soapyfang/
 tests/test_soapyfang.py
 
+[uv5rmini]
+.github/workflows/uv5rmini.yml
+# the Baofeng UV-5R Mini: the open AC695N platform layer and its emulator-only bring-up image
+# (built with the pinned pi32v2-llvm, run in the pi32v2-isa simulator), and the vendored GPL-3
+# firmware in fw/ (its radio code is compiled as a toolchain check; the full build needs JieLi's SDK)
+radios/uv5rmini/
+
 [bench]
 .github/workflows/bench-tools.yml
 # The Pluto SDR (tools/pluto_bench.py, the on-Pluto channelizer tools/pluto_chan/, the firmware

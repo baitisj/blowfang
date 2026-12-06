@@ -111,7 +111,7 @@ Steps (`timeout` and `continue_on_error` on any of them):
 | `kdh.probe` | `uv21_kdh.py probe --port CABLE --out RUNDIR ARGS`: the UV-21 Pro's KDH bootloader handshake, nothing else (with `--wait-boot-s S` the tool sends command 42 every 50 ms until someone switches the radio off and on, which puts it in flash mode with no keys; proven on the UV-21 Pro). Nothing is erased or written. `probe.json` says whether it answered | only `--listen-s` ≤ 10, `--wait-boot-s` ≤ 200; never in the background; the cable's logger must let go first |
 | `kdh.dump` | `uv21_kdh.py dump --port CABLE --out RUNDIR --private ~/blowfang-work/private/uv21/ID ARGS`: captures what the one-page dumper (`radios/uv21/dumper`) sends: a taste of the SPI flash first (`T`: JEDEC ID and 256 bytes per SPI mode; no chip answering ends the step with exit 4), then passes asked for with `D` until enough complete ones agree. The MCU flash, unique ID and SPI flash stay in the private folder; the run folder gets `summary.json` (sizes, hashes, agreement, the JEDEC ID) | only `--passes 1\|2\|3`, `--timeout-s` 60..3000; never in the background |
 | `serial.list` | the runner itself: every USB serial tty (`ttyUSB*`, `ttyACM*`) with its USB ids, maker, product, by-id and by-path names, whether it shares its by-id name with another adapter, and the radio `cables.json` keys to it, into `ports.json` and the log. It opens no port. Serial numbers are masked (`<serial>`), since inbox results land on a public branch | no args; never in the background |
-| `serial.identify` | the runner itself: which K-plug cable is on which radio ("The radios' cables" below). It listens to every `ttyUSB` port except the IC-7100's and any port a process has open, `seconds` long (25), opened read-only (`O_RDONLY`, so nothing reaches a radio), raw 115200 8N1: `K6 ` lines are the K6, an `alive` line (every 10 s) the UV-21; with the UV-21 heard and exactly one other PL2303, silent, that one is the K6. `--save` writes the answer to `~/blowfang-work/state/cables.json`; `identify.json` in the run folder has it either way, masked. A stock UV-5R Mini says nothing, so a job names its port: `--assign uv5rmini=BY-PATH-NAME` (the name `serial.list` shows), kept only if that port was listened to, heard silent and is no other radio's (a named port is never taken for the K6 by elimination) | only `--save` and `--assign uv5rmini=PORT`; `seconds` 5..60; never in the background |
+| `serial.identify` | the runner itself: which K-plug cable is on which radio ("The radios' cables" below). It listens to every `ttyUSB` port except the IC-7100's and any port a process has open, `seconds` long (25), opened read-only (`O_RDONLY`, so nothing reaches a radio), raw 115200 8N1: `K6 ` lines are the K6, an `alive` line (every 10 s) the UV-21; with the UV-21 heard and exactly one other PL2303, silent, that one is the K6. `--save` writes the answer to `~/blowfang-work/state/cables.json`; `identify.json` in the run folder has it either way, masked. A stock UV-5R Mini says nothing, so a job names its port: `--assign uv5rmini=BY-PATH-NAME` (the name `serial.list` shows), kept only if that port was listened to, heard silent and is no other radio's (a named port is never taken for the K6 by elimination). `--reassign` beside it lets the named port be the one `cables.json` gives the UV-21, when the Mini now sits on that cable: the UV-21's image says `alive` every 10 s, so that port heard silent has no UV-21 on it, and the UV-21's entry is dropped. The K6's port is never given away (the K6 is silent between events) | only `--save`, `--assign uv5rmini=PORT` and `--reassign`; `seconds` 5..60; never in the background |
 | `decode` | a named decoder (`DECODERS` in bench_runner.py) over files in the job's folder and run folder, on hamlet, so a capture (audio, IQ, a tap log) is reduced to text there and never has to leave it (the inbox sends back small text files only). `uv380.tap`: `python3 tools/bench_decode.py uv380tap LOG OUT.wav` in the checkout (the UV-380 FM tap's log to an 8 kHz WAV; its length, lines lost and level in the log). `watermark`: in a sotto worktree, `make lib`, `make -C watermark/c full`, then `python3 watermark/ota.py read WAV LAYOUT --tracker c --json OUT` (the voice watermark's raw bit errors and time to ID per clip; numpy and scipy only) | `args`: the decoder's name, then its files in order: inputs as `job:NAME` / `run:NAME` (local: paths under `~/blowfang-work`), outputs a plain name in the run folder (`run:NAME`). A decoder from sotto needs `sotto_commit` (inbox: a commit on sotto's `main`, checked out under `worktrees/sotto-*` from a bare clone in `inbox/sotto.git`) or `sotto` (local: a worktree). Never in the background; no radio, no claim needed (`"freq_mhz": "bench"` is fine) |
 | `rt950.info` | `radios/rt950/tools/rt950_backup.py info PORT ARGS`: the RT-950 Pro's CPS handshake on its programming cable, and its identity and model | `cable` (required): the cable's USB ids, such as `1a86:7523`, from `serial.list`; exactly one by-id port may have them, and the runner refuses the K6 cable (PL2303), the IC-7100, any ttyACM port (Pluto, UV-380) and any port a process has open (`RT950_CABLE` in the unit overrides the lookup). Only `--addr 2\|3`, `--timeout` 0.5-10; never in the background |
 | `rt950.read` | `rt950_backup.py read PORT ~/blowfang-work/private/rt950/ID --summary RUNDIR -v ARGS`: the read-only backup (docs/rt950-backup.md). The tool has no write command and refuses CPS write opcodes; `--addr 2` checks the radio says `RT-950` first, `--addr 3` that it runs the dump-only image. The bytes (Radtel's data, the radio's calibration) stay in the private folder on hamlet; the run folder gets `manifest.json` (identity, each pass's sha256, and the sha256 of each CPS region, calibration included) and `SHA256SUMS` | `cable` as for `rt950.info`; only `--addr 2\|3`, `--passes 1\|2\|3\|4` (1: one pass, for the dump image's 4 MB read at ~95 min a pass: run two jobs and compare their manifests), `--block 16\|32\|64\|128`, `--timeout` 0.5-10, `--cps-regions`; never in the background. Use `"freq_mhz": "bench"` |
@@ -203,6 +203,36 @@ The RT-950 Pro's cable (`rt950.*`) is found by its USB ids among the ports left 
 cables in `cables.json` are taken out, so the UV-21's CH340 never gets the CPS handshake. One
 serial-hold reader runs at a time, on either cable; a cable step frees only its own cable, and a
 logger on the other one keeps reading.
+
+## The UV-5R Mini
+
+Three steps run the vendored GPL firmware's own tools (`radios/uv5rmini/fw/tools`) on the Mini's
+cable (`uv5rmini` in `state/cables.json`):
+
+| Step | What goes to the radio |
+| --- | --- |
+| `mini.diag` | the public N39 build's one telemetry request; passes when N39 answers |
+| `mini.identify` | N39's telemetry request, then update-mode pings; passes when a radio in update mode answers the pings **while N39's telemetry stays silent**. N39 answers pings at any time, so a pong alone would not tell stock's update mode or our trial core from N39. With `"wait_s"` (30 to 2400) it is armed: it keeps trying, and the go is one action on the radio (switch off, hold PTT-A and `=`, switch on) |
+| `mini.flash` | one `.ufw`, by the vendored flasher. A local submit only, never the inbox |
+| `mini.stage` | nothing: `radios/uv5rmini/tools/stage_trial.py` on hamlet. It takes the trial build's core (`"core"`: from the inbox `job:core.bin`, CI's artifact `uv5rmini-trial-core`; with its `"sha256"` and `"commit"`) and `"battery"` (Jeff's word, which goes into the flash jobs), fetches the pinned N39 image if hamlet has none, builds the two trial images under `~/blowfang-work/uv5rmini/images`, checks each, and writes the flash jobs under `~/blowfang-work/runs/mini-trial-COMMIT`: `0-all.json` (all three flashes in one job), or `1-n39.json`, `2-trial1.json`, `3-trial2.json`. Each is a local submit, on Jeff's go |
+
+`mini.flash` takes `"kind"`, `"image"`, `"sha256"`, `"battery"` and optionally `"via"` and `"wait_s"`:
+
+- `"kind": "n39"`: the public N39 build, `images/mini-native-n39.ufw` under `~/blowfang-work/uv5rmini`,
+  by its known hash. `"kind": "stock"`: stock NRFB V0.05, `"image": "stock"`
+  (`~/blowfang-work/private/uv5rmini/stock-nrfb-v0.05.ufw`), by its known hash. `"kind": "trial"`: a
+  trial image (`radios/uv5rmini/README.md`), with its `"commit"`; the runner runs
+  `mini_image.py check-trial` first, which passes only an image that is N39 plus one trial blob and
+  nothing else. No other Mini image goes to a radio from the runner.
+- `"via": "update"` (the default) needs a radio in update mode as `mini.identify` does, armed with
+  `"wait_s"`; `"via": "n39"` needs N39's telemetry answering and the transmitter not keyed, and
+  sends through N39's own listener.
+- `"battery"`: Jeff's word on the battery. A stock Mini cannot report it over the cable, and an
+  update takes about four minutes and must not lose power.
+
+The step passes only on the loader's result 0x00. The flasher's log (`mini_fw_update.log`) and the
+tools' output stay in the job's folder; the log says whether the stock file, the way back, is on
+hamlet.
 
 ## Batteries
 

@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Stage the trial of the Mini update core for the bench runner (run on hamlet, sends nothing).
+
+    python3 stage_trial.py --core core.bin --commit SHA --battery "Jeff: full, on the charger"
+                           [--work ~/blowfang-work] [--checkout WORKTREE]
+
+It puts under WORK/uv5rmini/images
+  mini-native-n39.ufw   the public N39 build (UV-5R_MINI_RADIO_MOD, pinned commit), fetched if
+                        missing and checked by its SHA-256
+  trial1-SHA.ufw, trial2-SHA.ufw
+                        N39 with the trial build of the core behind it (core.bin: CI's artifact
+                        uv5rmini-trial-core, or `make -C radios/uv5rmini/core trial`), stamps 1
+                        and 2, each proved by check-trial
+and under WORK/runs/mini-trial-SHA jobs for `bench_runner.py submit` (flashes are a local
+submit, and each needs Jeff's go): 0-all.json, the three flashes below in one job, or one by one
+
+  1-n39.json     armed: waits for stock's update mode (power on with PTT-A and = held), sends
+                 N39, then reads N39's telemetry
+  2-trial1.json  no hands: trial image 1 through N39's own listener, telemetry again
+  3-trial2.json  armed: waits for OUR core (power on with PTT-A and = held: the screen stays
+                 blank, the backlight is on), sends trial image 2 through it; N39's telemetry
+                 afterwards proves the core, the hand-over, the bootloader and the loader
+
+The images carry Baofeng's bootloader and resources (as the public N39 image does): they stay
+on hamlet and are never committed or uploaded.
+"""
+import argparse
+import hashlib
+import json
+import os
+import sys
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mini_image as mi  # noqa: E402
+
+N39_COMMIT = "743e0c10e98eb677c8e93c51d9e440e45d152890"
+N39_SHA256 = "3de41f7a594b1bf2f16f2228809e387bcb3042cb0b9c0e5731f85402835db5fa"
+N39_URL = ("https://raw.githubusercontent.com/jakegarrett13-afk/UV-5R_MINI_RADIO_MOD/"
+           f"{N39_COMMIT}/firmware/mini-native-n39.ufw")
+ARMED_S = 2400
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--core", required=True, help="the trial build's core.bin")
+    ap.add_argument("--commit", required=True, help="the commit core.bin was built from (7+ hex)")
+    ap.add_argument("--battery", required=True, help="Jeff's word on the battery, for the jobs")
+    ap.add_argument("--work", default=os.path.expanduser("~/blowfang-work"))
+    ap.add_argument("--checkout", default=None, help="the jobs' checkout (default: WORK/worktrees/main)")
+    a = ap.parse_args()
+    short = a.commit[:7]
+    images = os.path.join(a.work, "uv5rmini", "images")
+    runs = os.path.join(a.work, "runs", f"mini-trial-{short}")
+    os.makedirs(images, exist_ok=True)
+    os.makedirs(runs, exist_ok=True)
+
+    n39 = os.path.join(images, "mini-native-n39.ufw")
+    if not os.path.isfile(n39):
+        print(f"fetching {N39_URL}")
+        data = urllib.request.urlopen(N39_URL, timeout=60).read()
+        if sha(data) != N39_SHA256:
+            raise SystemExit(f"the fetched N39 image hashes to {sha(data)}, not the pinned one: nothing kept")
+        with open(n39, "wb") as f:
+            f.write(data)
+    base = open(n39, "rb").read()
+    if sha(base) != N39_SHA256:
+        raise SystemExit(f"{n39} is not the pinned N39 image")
+    if not mi.selftest(base):
+        raise SystemExit("the packer does not rebuild N39 from its own app.bin: nothing staged")
+    core = open(a.core, "rb").read()
+    print(f"core.bin {len(core)} bytes sha256 {sha(core)} (commit {short})")
+
+    made = {}
+    for stamp in (1, 2):
+        ufw, _, facts = mi.trial(base, core, stamp)
+        ok, text = mi.check_trial(base, ufw)
+        if not ok:
+            raise SystemExit(f"trial image {stamp} fails its own check: {text}")
+        name = f"trial{stamp}-{short}.ufw"
+        with open(os.path.join(images, name), "wb") as f:
+            f.write(ufw)
+        made[stamp] = (name, sha(ufw))
+        print(f"images/{name}: {len(ufw)} bytes sha256 {sha(ufw)} ({text})")
+
+    checkout = a.checkout or os.path.join(a.work, "worktrees", "main")
+
+    def job(name, minutes, *steps):
+        j = {"id": f"mini-trial-{short}-{name}", "who": "mini", "freq_mhz": "bench", "minutes": minutes,
+             "checkout": checkout, "steps": list(steps)}
+        path = os.path.join(runs, f"{name}.json")
+        with open(path, "w") as f:
+            json.dump(j, f, indent=1)
+            f.write("\n")
+        return path
+
+    def trial_step(stamp, **kw):
+        name, digest = made[stamp]
+        return dict({"do": "mini.flash", "kind": "trial", "image": f"images/{name}", "sha256": digest,
+                     "commit": a.commit, "battery": a.battery}, **kw)
+
+    settle = {"do": "wait", "seconds": 30}
+    diag = {"do": "mini.diag"}
+    first = [{"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": N39_SHA256,
+              "battery": a.battery, "wait_s": ARMED_S, "timeout": ARMED_S + 500}, settle, diag]
+    second = [trial_step(1, via="n39"), settle, diag]
+    third = [trial_step(2, wait_s=ARMED_S, timeout=ARMED_S + 500), settle, diag]
+    paths = [
+        job("0-all", 140, *first, *second, *third),
+        job("1-n39", 58, *first),
+        job("2-trial1", 15, diag, *second),
+        job("3-trial2", 58, *third),
+    ]
+    print("jobs (each a local submit, on Jeff's go; 0-all is the other three in one):")
+    for p in paths:
+        print(f"  ~/blowfang-work/bin/bench_runner.py submit {p}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
