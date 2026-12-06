@@ -121,7 +121,30 @@ def main():
     a = ap.parse_args()
     sys.path.insert(0, str(a.isa / "tools" / "llvm"))
     import sim
-    cpu = sim.CPU()
+
+    class MiniCPU(sim.CPU):
+        """sim.CPU plus `sr = constant` (li.sr_u32), which the start-up uses for sp and ssp: the
+        simulator's model of it needs a hardware run's context. sr 14 is sp, 13 ssp (the
+        interrupt stack, kept here only to check it); other targets are refused."""
+        ssp = None
+
+        def step(self):
+            insn, raw, size = self.decode(self.pc)
+            if insn.id != "li.sr_u32":
+                return super().step()
+            if self.after_then is not None:
+                raise RuntimeError(f"{self.pc:#x}: li.sr_u32 inside an if block")
+            s, n = raw["s"], raw["n"] & 0xFFFFFFFF
+            if s == 14:
+                self.sp = n
+            elif s == 13:
+                self.ssp = n
+            else:
+                raise RuntimeError(f"{self.pc:#x}: li.sr_u32 to special register {s}")
+            self.pc += size
+            self.steps += 1
+
+    cpu = MiniCPU()
     cpu.mem = make_memory(sim, a.held)
     cpu.mem.cpu = cpu
     syms = cpu.load_elf(a.elf.read_bytes())
@@ -140,7 +163,8 @@ def main():
           f"{clears[0] if clears else None}, largest gap {max(gaps) if gaps else None}")
     for step, port, pin, level in mem.pin_events:
         print(f"  pin P{port}{pin} -> {level} at {step}")
-    print(f"  bringup_state={state} bringup_loops={loops}")
+    print(f"  bringup_state={state} bringup_loops={loops} sp={cpu.sp:#x} ssp={cpu.ssp:#x}"
+          if cpu.ssp is not None else f"  bringup_state={state} bringup_loops={loops}")
     bad = []
     if not clears or clears[0] > 200:
         bad.append("watchdog not cleared within 200 instructions")
@@ -148,6 +172,8 @@ def main():
         bad.append("watchdog gap over 20,000 instructions")
     if not any(p == "B" and n == 10 and lv == 1 for _, p, n, lv in mem.pin_events):
         bad.append("PB10 power hold never driven high")
+    if cpu.ssp is None or not 0x1000 <= cpu.ssp < 0x2BF00 or not 0x1000 < cpu.sp <= 0x2BF00:
+        bad.append("stacks not set inside RAM 0x1000-0x2BF00")
     want = 2 if a.held else 1
     if state is not None and state != want:
         bad.append(f"bringup_state {state}, expected {want}")
