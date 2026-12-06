@@ -1561,7 +1561,7 @@ class FakeMini:
             if argv[3] == "id":
                 return 0, None, "REPORT (try 1): BFSY 0 rf=4829 r30=BFF1 lcd1=07C89F0 lcd2=1FFFFFF key=FF ptt=0 lcdfault=0"
             if argv[3] == "watch":
-                return 0, None, f"WATCHED {argv[4]} s: 2 states of the keys (key/ptt): FF/0 21/0"
+                return 0, None, f"WATCHED up to {argv[4]} s: 2 states of the keys (key/ptt): FF/0 21/0"
             return 0, None, "RESTART (try 1): BFSY 0 restart: the update core is next"
         if argv[3] == "identify":
             if self.silent > 0:
@@ -1605,8 +1605,8 @@ def test_mini_steps_checked_and_flash_local_only(work):
         assert problems(job("m", bad, freq_mhz="bench")), bad
     for ask in ("id", "update"):
         assert br.check_job(job("m", {"do": "mini.system", "ask": ask}, freq_mhz="bench")) == []
-    assert br.check_job(job("m", {"do": "mini.system", "ask": "watch", "seconds": 600, "timeout": 640},
-                            freq_mhz="bench", minutes=15)) == []
+    assert br.check_job(job("m", {"do": "mini.system", "ask": "watch", "seconds": 2400, "timeout": 2440},
+                            freq_mhz="bench", minutes=45)) == []
     assert br.step_radio({"do": "mini.system", "ask": "id"}) == "uv5rmini"
     bi = pytest.importorskip("bench_inbox")
     assert any("local submit" in p for p in bi.remote_rules(job("m", MINI_OK, freq_mhz="bench")))

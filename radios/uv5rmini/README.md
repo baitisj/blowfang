@@ -248,7 +248,7 @@ it finds:
 
 | | |
 | --- | --- |
-| screen | `BLOWFANG 1` / `RF 4829` (register 0 of the RF chip) / `LCD` and what the panel answered to a read of its ID / the key that is down (`KEY NONE`, `KEY C2R1`, `KEY D0`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
+| screen | `BLOWFANG 1` / `RF 4829` (register 0 of the RF chip) / `LCD` and what the panel answered to a read of its ID / `PRESS KEYS`, or the key that is down (`KEY C2R1`, `KEY D0`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
 | cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 1 rf=4829 r30=BFF1 lcd1=07C89F0 lcd2=1FFFFFF id1=7C spi=3E44F87F loop=F key=FF ptt=0 lcdfault=0` |
 | `BFUP` on the cable | answered with `BFSY 1 restart`, then a restart into the update core, with no key held |
 | knob | off lets the power hold go, as in the core |
@@ -307,8 +307,9 @@ On the bench (`tools/mini_system.py`, the runner's `mini.system` step): `"ask": 
 report line, `"ask": "update"` sends `BFUP`. When the staged blob carries a system image the
 staging script writes `5-system.json` (trial image 1 through the public firmware's listener,
 then the report), `6-back.json` (report, `BFUP`, trial image 2 through our core, the public
-firmware's telemetry) and `7-keys.json` (`"ask": "watch"`: ten minutes of writing down the
-lines the image says while a person presses each key, which gives the key map).
+firmware's telemetry) and `7-keys.json` (`"ask": "watch"`: armed for up to 40 minutes, it
+writes down the lines the image says while a person presses each key, which gives the key
+map; the radio is lit and says `PRESS KEYS`, and both PTTs held together end the watch).
 
 ## Plan
 

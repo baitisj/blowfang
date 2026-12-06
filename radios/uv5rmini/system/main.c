@@ -5,7 +5,7 @@
  * display probes "loop", "id1" and "spi".)
  *
  *   screen   BLOWFANG 1 / RF 4829 (register 0 of the RF chip) / LCD and what the panel
- *            answered to a read of its ID / the key that is down
+ *            answered to a read of its ID / PRESS KEYS, or the key or PTT that is down
  *   cable    9600 baud on the K-plug. One line at the start, one for every change of the keys,
  *            and one in answer to "BFID": BFSY 1 rf=.... r30=.... lcd1=....... lcd2=.......
  *            id1=.. spi=........ loop=. key=.. ptt=. lcdfault=.
@@ -317,9 +317,10 @@ static void screen(void)
     if (key == KEY_NONE && ptt) {
         p = put_str(p, ptt == 3u ? "PTT AB" : ptt == 1u ? "PTT A" : "PTT B");
     } else {
-        p = put_str(p, "KEY ");
+        /* nothing down: say what to do (a test that waits for a person shows it on the radio) */
+        p = put_str(p, key == KEY_NONE ? "PRESS KEYS" : "KEY ");
         if (key == KEY_NONE) {
-            p = put_str(p, "NONE");
+            ;
         } else if (key == KEY_MANY) {
             p = put_str(p, "MANY");
         } else if ((key & 0xF0u) == 0xD0u) {

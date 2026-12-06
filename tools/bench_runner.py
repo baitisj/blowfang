@@ -92,7 +92,8 @@ and the point is that the runner checks everything before it keys. The checks, i
     BFID and passes when the image's report line comes back, "ask": "update" sends BFUP, on which
     the image restarts into the update core, "ask": "watch" with "seconds" sends BFID once and
     then writes down the lines the image says at every change of its keys (a person pressing
-    them is the test); none writes anything on the radio
+    them is the test: the radio is lit and says PRESS KEYS, the watch is armed for up to 40
+    minutes, and both PTTs held together end it); none writes anything on the radio
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
     --assign uv5rmini=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
@@ -1087,7 +1088,7 @@ def mini_image_path(image):
 
 
 MINI_ASKS = ("id", "update", "watch")
-MINI_WATCH_MAX_S = 1800
+MINI_WATCH_MAX_S = 2400            # as the armed waits: the person may be a while getting to the radio
 
 
 def check_mini_step(step, what, problems):
@@ -1459,8 +1460,8 @@ def mini_step(ctx, step, env, timeout):
         tool = os.path.join(job_checkout(ctx.job), "radios", "uv5rmini", "tools", "mini_system.py")
         argv = [py(), tool, port, step["ask"]]
         if step["ask"] == "watch":
-            ctx.say(f"WATCHING the Mini's keys for {step['seconds']} s: every press and release is written down"
-                    " (the radio's screen shows the key that is down)")
+            ctx.say(f"ARMED: watching the Mini's keys for up to {step['seconds']} s: every press and release is"
+                    " written down (the radio's screen shows the key that is down); both PTTs together end it")
             argv.append(str(step["seconds"]))
         rc, why, text = mini_run(ctx, argv, step.get("seconds", 20) + 20, env, "mini-system.out")
         if why:
@@ -3578,7 +3579,7 @@ def sample_jobs(tmp, co, key):
         ("Mini: telemetry with an option", J("bad-minidiag", {"do": "mini.diag", "args": ["--raw"]}, freq_mhz="bench"), False),
         ("Mini: the system image's report, then back to the update core", J("ok-minisys", {"do": "mini.system", "ask": "id"}, {"do": "mini.system", "ask": "update"}, {"do": "mini.identify"}, freq_mhz="bench"), True),
         ("Mini: a word the system image does not know", J("bad-minisys", {"do": "mini.system", "ask": "erase"}, freq_mhz="bench"), False),
-        ("Mini: ten minutes of watching the keys", J("ok-miniwatch", {"do": "mini.system", "ask": "watch", "seconds": 600, "timeout": 640}, freq_mhz="bench"), True),
+        ("Mini: ten minutes of watching the keys", J("ok-miniwatch", {"do": "mini.system", "ask": "watch", "seconds": 2400, "timeout": 2440}, freq_mhz="bench", minutes=45), True),
         ("Mini: a watch longer than its step's timeout", J("bad-miniwatch", {"do": "mini.system", "ask": "watch", "seconds": 600}, freq_mhz="bench"), False),
         ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
         ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),

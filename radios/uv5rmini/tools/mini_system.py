@@ -4,9 +4,11 @@
 
     python3 mini_system.py PORT id        ask for the report line ("BFID") and print it
     python3 mini_system.py PORT update    ask the image to restart into the update core ("BFUP")
-    python3 mini_system.py PORT watch N   ask once, then listen for N seconds: the image says a
-                                          line at every change of the keys, so this is how a
-                                          person's key presses are written down
+    python3 mini_system.py PORT watch N   ask once, then listen for up to N seconds: the image
+                                          says a line at every change of the keys, so this is
+                                          how a person's key presses are written down. Both
+                                          PTTs held together end the watch at once: that is
+                                          the person's "done"
     python3 mini_system.py selftest       this tool against a stand-in for the port, no radio
 
 Only those two four-letter words are sent (`watch` sends "BFID" once, then only listens). Neither writes anything on the radio: "BFID" is
@@ -82,7 +84,8 @@ def key_name(key, ptt):
 
 
 def watch(port, seconds, out=print):
-    """BFID once, then every report line for `seconds`; the changes of the keys, in order"""
+    """BFID once, then every report line for up to `seconds`; the changes of the keys, in
+    order. Both PTTs down together (ptt=3) end it: the person at the radio says "done"."""
     port.reset_input_buffer()
     port.write(b"BFID\r\n")
     port.flush()
@@ -98,6 +101,9 @@ def watch(port, seconds, out=print):
             last = now
             seen.append(now)
             out(f"           keys: {d['keys']}")
+            if now[1] == "3" and len(seen) > 1:
+                out("           both PTTs: done")
+                break
     return seen
 
 
@@ -204,6 +210,18 @@ def selftest():
           seen == [("FF", "0"), ("21", "0"), ("FF", "0"), ("FF", "2")] and p.sent == [b"BFID\r\n"]
           and any("matrix key column 2 row 1" in x for x in said) and any("second PTT" in x for x in said))
     check("a watch with no radio sees nothing", watch(StandIn({}), 0.05, said.append) == [])
+
+    class Done(Pressed):
+        """as Pressed, then both PTTs, then a key that must not be read any more"""
+
+        def write(self, data):
+            Pressed.write(self, data)
+            self.pending += b"BFSY 0 rf=4829 r30=BFF1 key=FF ptt=3\r\nBFSY 0 rf=4829 r30=BFF1 key=30 ptt=0\r\n"
+
+    t0 = time.monotonic()
+    seen = watch(Done({b"BFID": b"BFSY 0 rf=4829 r30=BFF1 key=FF ptt=0\r\n"}), 30, said.append)
+    check("both PTTs end a watch at once",
+          seen[-1] == ("FF", "3") and ("30", "0") not in seen and time.monotonic() - t0 < 5)
     print("PASS" if not bad else "FAILED")
     return 1 if bad else 0
 
@@ -211,7 +229,7 @@ def selftest():
 def main(argv):
     if argv[1:] == ["selftest"]:
         return selftest()
-    watching = len(argv) == 4 and argv[2] == "watch" and argv[3].isdigit() and 1 <= int(argv[3]) <= 1800
+    watching = len(argv) == 4 and argv[2] == "watch" and argv[3].isdigit() and 1 <= int(argv[3]) <= 2400
     if not watching and (len(argv) != 3 or argv[2] not in ("id", "update")):
         print(__doc__)
         return 2
@@ -228,7 +246,7 @@ def main(argv):
                 print("NO SYSTEM IMAGE ANSWERED: no BFSY line in the whole watch")
                 return 1
             codes = [f"{k}/{p}" for k, p in seen]
-            print(f"WATCHED {argv[3]} s: {len(seen)} states of the keys (key/ptt): {' '.join(codes)}")
+            print(f"WATCHED up to {argv[3]} s: {len(seen)} states of the keys (key/ptt): {' '.join(codes)}")
             return 0
         if argv[2] == "id":
             got = ask(s, b"BFID", parse, 5)
