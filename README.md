@@ -22,11 +22,13 @@ with no Python: [`web/k6-installer/`](web/k6-installer/).
 | TYT MD-UV380 / MD-UV390 / RT3S | STM32F405, AT1846S, HR_C6000 | [OpenRTX](firmware/uv380-openrtx/) (GPL-3), and a bare-metal port for QEMU | Runs on a radio: one multi-mode image that sends and receives sotto over M17, DMR and C4FM, plus the PAGER mode that talks to the K6. No SURF yet | `firmware/uv380-openrtx/`, `radios/uv380/`, `docs/uv380-*.md` |
 | Baofeng UV-21 Pro | AT32F421, BK4829 | [bf-5rh-firmware-open](radios/uv21/fw/) (Rust, GPL-3) | Runs on a radio. A lean port: **SURF is the only screen**, receive only, the SPI flash read only, hands-free reflash. Listens for the CW wake on 440.850 MHz while it surfs | `radios/uv21/`, `sim/uv21/`, `docs/uv21-characteristics.md` |
 | Radtel RT-950 Pro | AT32F403A, two BK4829 | [jaymart1983's firmware](radios/rt950/) (GPL-3) | Built for the radio and tested against a PC model of both chips; **not run on a radio yet**. Two-chip SURF (one chip sweeps while the other listens) and FT8 / WSPR transmit by PLL steps | `radios/rt950/`, `docs/rt950-*.md` |
+| Baofeng UV-32 | FT32F072 (Cortex-M0), BK4819 or BK4829 | none yet (facts from [WaveX](https://github.com/uv32-wavex/wavex-uv32)'s hardware notes) | Preparing, before the radio is here: it has the UV-21 Pro's bootloader, so the backup path is built and emulator-tested (a one-page dumper, the flash tool, the bench runner steps). **Nothing has run on a radio** | `radios/uv32/`, `docs/uv32-characteristics.md` |
 | Baofeng UV-5R Mini (NRFB, V0.05) | JieLi AC695N (pi32v2), BK4819 family | [UV-5R_MINI_RADIO_MOD](radios/uv5rmini/fw/) (C, GPL-3) | Started: the firmware is vendored, the bench runner backs up the codeplug and calibration over the cable, and a small update core (JieLi's own update library behind the stock key chord) passes cable updates end to end in a simulator. **Not flashed yet** | `radios/uv5rmini/` |
 
 Each radio keeps a characteristics document with what has been measured on it:
 [K6](docs/k6-characteristics.md), [UV-380](docs/uv380-characteristics.md),
-[UV-21 Pro](docs/uv21-characteristics.md), [RT-950 Pro](docs/rt950-characteristics.md).
+[UV-21 Pro](docs/uv21-characteristics.md), [RT-950 Pro](docs/rt950-characteristics.md),
+[UV-32](docs/uv32-characteristics.md).
 
 **Amateur radio only.** The open firmwares these build on carry features from business radio that
 have no place on the ham bands, and blowfang takes them out on every radio: the voice scrambler
@@ -148,6 +150,7 @@ branch (`tools/bench_inbox.py`). The ADALM-Pluto SDR is the standard test transm
 - `radios/uv380/`: the bare-metal TYT MD-UV380 port (STM32F405), built for the radio and for QEMU
 - `radios/uv21/`: the UV-21 Pro: the firmware port (`fw/`), SURF (`surf/`), RAM modules (`mod/`),
   and the dumper and bring-up images used to back up the stock firmware first
+- `radios/uv32/`: the UV-32: the plan, and the one-page dumper that backs up its stock firmware first
 - `radios/rt950/`: the RT-950 Pro: two-chip SURF, FT8 / WSPR transmit, the glue to the base
   firmware, the backup tools and the two-chip model
 - `modem/`: the Python side: K6 packets and FSK (`modem.k6`), modules (`k6mod`), PSK31, APRS, CI-V PTT
@@ -219,7 +222,7 @@ python -m pytest -q -n auto --store-durations --durations-path tests/durations.j
 ### CI: only the radios a change touches
 
 Each radio has its own workflow: `k6-firmware.yml`, `uv380.yml`, `uv380-openrtx.yml`,
-`rt950.yml` and `uv21.yml`. On a pull request, each one first asks `tools/ci_scope.py` whether the change
+`rt950.yml`, `uv21.yml`, `uv32.yml` and `uv5rmini.yml`. On a pull request, each one first asks `tools/ci_scope.py` whether the change
 touches that radio, using the map in `.github/ci-radios.txt`. If it doesn't, the radio's jobs
 show as skipped, which counts as passed. Shared code (the sotto submodule, `c/common/`, the
 shared `modem/` files) builds every radio that uses it.

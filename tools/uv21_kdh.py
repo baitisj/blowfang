@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""The Baofeng UV-21 Pro's KDH bootloader and the one-page dumper (radios/uv21/dumper).
+"""The Baofeng UV-21 Pro's KDH bootloader and the one-page dumper (radios/uv21/dumper), and the
+UV-32's (radios/uv32/dumper): the same bootloader protocol on another chip. --radio uv21 (the
+default) or uv32 picks the app area's size and what a complete dump holds; a capture's own banner
+("blowfang uv32 dumper ...") picks it too.
 
   uv21_kdh.py probe --port P --out RUN [--wait-boot-s S [--boot-baud 57600]]
       bootloader handshake only (the radio must be in flash mode: both side keys held at power-on,
@@ -21,19 +24,26 @@
       --listen-after-s: keep the port open that long after the end command and save what the new
       image prints as it starts to RUN/after-flash.txt (a logger opened later misses it).
 
-  uv21_kdh.py dump --port P --out RUN --private DIR [--passes 2]
+  uv21_kdh.py dump --port P --out RUN --private DIR [--passes 2] [--extras] [--reset]
       taste the SPI flash first (dumper 2: its JEDEC ID and first 256 bytes in each SPI mode),
       and only if a chip answered, ask for full passes: the MCU flash, the system area, the SPI
       flash. No answer: stop after the taste (exit 4), so a wrong guess costs seconds, not passes.
       Everything that came off the radio (firmware, unique ID, SPI flash: Baofeng's code and the
       owner's channels) goes to DIR, never to RUN; RUN gets sizes, hashes and agreement only,
       because bench results are published.
+      UV-32 only: --extras then asks ('X') for the memory outside the flash (unique ID, factory
+      values, option bytes, the ROM), whose addresses are the STM32F072's and unconfirmed on the
+      FT32F072: a read of an address the chip doesn't have hangs the dumper until a power cycle,
+      which is why it comes last and loses nothing. --reset then sends 'R': the dumper resets the
+      chip, and the bootloader listens for command 42 again (probe --wait-boot-s catches it), so
+      the next flash needs no hands.
 
   uv21_kdh.py frames FILE
       decode a raw dumper capture (from dump's DIR/raw-N.bin or the emulator) and summarise it.
 
   uv21_kdh.py console --port P --out RUN [--send LETTERS] [--seconds S] [--baud 57600]
-      the bring-up image's serial console (radios/uv21/bringup): send its read-only commands
+      the bring-up image's serial console (radios/uv21/bringup, or radios/uv32/bringup at the
+      default 115200): send its read-only commands
       (? help, i report, r RF registers, l redraw, p pin census), then listen for S seconds, and
       save the text to RUN/console.txt. It prints no unique ID or memory contents, so the text
       may be published. Never sends O (power off) or R (reset).
@@ -66,7 +76,14 @@ BAUD = 115200
 BAUDS = (57600, 115200)                     # --boot-baud / --baud: an app at half speed, or normal
 PAGE = 0x400
 APP_BASE = 0x08001000
-APP_MAX = 0xF000                           # the bootloader refuses offsets from 0xF000
+APP_MAX = 0xF000                           # the UV-21's bootloader refuses offsets from 0xF000
+# what differs by radio: the app area (from APP_BASE), the highest initial stack pointer an image
+# may name, the MCU flash a dump holds (None: the flash size register says), the dumper's banner
+RADIOS = {
+    "uv21": {"app_max": APP_MAX, "sp_max": 0x20004000, "flash": None, "banner": b"blowfang uv21 dumper"},
+    # FT32F072: 128 KB, app 0x08001000-0x0801EFFF (public: the WaveX project's hardware notes)
+    "uv32": {"app_max": 0x1E000, "sp_max": 0x20004000, "flash": 0x20000, "banner": b"blowfang uv32 dumper"},
+}
 ACK = 0x06
 REPLY_S = 2.0                              # the 5RM tool waits as long for each reply
 CMD_HANDSHAKE, CMD_REGION1, CMD_PACKAGE, CMD_END = 0x01, 0x04, 0x03, 0x45
@@ -76,6 +93,15 @@ BAUD_SWITCH_S = 0.01                        # --boot-baud: let the USB adapter's
 ERRORS = {0xE1: "frame or command refused", 0xE2: "package number or length wrong",
           0xE3: "flash write failed", 0xE5: "command not expected now"}
 DUMPER_BANNER = b"blowfang uv21 dumper"     # 1 or 2: page 0 is ours either way
+EXTRAS_S = 20.0                            # dump --extras: the ROM is 12 KB, about a second
+
+
+def radio_of(banner, radio=None):
+    """the radio a dumper's banner names, else the one asked for, else the UV-21"""
+    for name, r in RADIOS.items():
+        if banner and banner.encode("latin-1").startswith(r["banner"]):
+            return name
+    return radio or "uv21"
 
 
 def crc16_xmodem(data, crc=0):
@@ -102,16 +128,17 @@ def kdh_xor(data, key):
     return bytes(out)
 
 
-def packages(image):
+def packages(image, radio="uv21"):
     """(declared count, [(number, 1 KB as sent)]) for an app-area image; raises if it can't go"""
+    r = RADIOS[radio]
     if not image:
         raise ValueError("empty image")
-    if len(image) > APP_MAX:
-        raise ValueError(f"{len(image)} bytes: the app area is {APP_MAX}")
+    if len(image) > r["app_max"]:
+        raise ValueError(f"{len(image)} bytes: the app area is {r['app_max']}")
     n = -(-len(image) // PAGE)
     image = image + b"\xFF" * (n * PAGE - len(image))
     sp, pc = struct.unpack_from("<II", image, 0)
-    if not (0x20000000 < sp <= 0x20004000 and APP_BASE < pc < APP_BASE + n * PAGE and pc & 1):
+    if not (0x20000000 < sp <= r["sp_max"] and APP_BASE < pc < APP_BASE + n * PAGE and pc & 1):
         raise ValueError(f"no app vector table at the start (sp {sp:#x}, reset {pc:#x})")
     count = max(n, 2)                      # the bootloader reads a count under 2 as 5
     out = []
@@ -232,7 +259,7 @@ def cmd_flash(a, port=None, log=print):
             image = picmod.key_image(image, picmod.read_key(a.key_file))
         log("module key written over the placeholder" if keyed else
             "no key placeholder: an image without signed modules, written as it is")
-    count, pkgs = packages(image)
+    count, pkgs = packages(image, getattr(a, "radio", "uv21"))
     port = port or bench_kplug.Port(a.port)
     os.makedirs(a.out, exist_ok=True)
     res = {"step": "flash", "image_sha256": got, "bytes": len(image), "packages": len(pkgs),
@@ -301,14 +328,27 @@ def parse_frames(raw):
     return frames, bad
 
 
-def assemble(frames):
-    """{'banner', 'passes': [complete passes], 'partial': n}: a pass is complete when
-    it has every piece at full length (a capture that starts mid-pass leaves a partial one)"""
-    out = {"banner": None, "passes": [], "partial": 0, "tastes": []}
+def assemble(frames, radio=None):
+    """{'banner', 'radio', 'passes': [complete passes], 'partial': n, 'extras', 'extras_done'}: a
+    pass is complete when it has every piece at full length (a capture that starts mid-pass leaves
+    a partial one). radio: whose dumper this is when the capture holds no banner. extras: the
+    UV-32 dumper's 'X' frames ({addr: bytes}, memory outside the flash), extras_done once its 'x'
+    end frame came"""
+    out = {"banner": None, "radio": radio_of(None, radio), "passes": [], "partial": 0, "tastes": [],
+           "extras": {}, "extras_done": False}
     cur = None
     for t, addr, data in frames:
         if t == "B":
             out["banner"] = data.decode("latin-1")
+            out["radio"] = radio_of(out["banner"], radio)
+            continue
+        if t == "X":
+            x = out["extras"]
+            base = next((b for b, m in x.items() if b + len(m) == addr), addr)
+            x[base] = x.get(base, b"") + data
+            continue
+        if t == "x":
+            out["extras_done"] = True
             continue
         if cur is None:
             cur = {"mem": {}, "jedec": None, "spi": bytearray(), "holes": 0, "taste": []}
@@ -331,7 +371,7 @@ def assemble(frames):
                 out["tastes"].append(cur["taste"])
             if addr == 0 and not cur["mem"] and not cur["spi"]:
                 pass                        # a taste on its own
-            elif complete(cur):
+            elif complete(cur, out["radio"]):
                 out["passes"].append(cur)
             else:
                 out["partial"] += 1
@@ -361,17 +401,24 @@ def taste_summary(taste):
             for m, j, d in taste]
 
 
-def complete(p):
+def complete(p, radio="uv21"):
     m = p["mem"]
+    spi_ok = p["jedec"] is not None and len(p["spi"]) == spi_size(p["jedec"]) and not p["holes"]
+    fixed = RADIOS[radio]["flash"]
+    if fixed:                              # the UV-32: a pass is the MCU flash and the SPI flash
+        return len(m.get(0x08000000, b"")) == fixed and spi_ok
     info = m.get(0x1FFFF7E0, b"")
     return (len(info) == 0x14 and len(m.get(0x08000000, b"")) == flash_kb(info) * 1024
             and len(m.get(0x1FFFE400, b"")) == 0x1000 and len(m.get(0x1FFFF800, b"")) == 0x10
-            and p["jedec"] is not None and len(p["spi"]) == spi_size(p["jedec"]) and not p["holes"])
+            and spi_ok)
 
 
-def regions(p):
-    """the pass's named pieces: flash, sysarea (0x1FFFE400), info (size + UID), usd, spi"""
+def regions(p, radio="uv21"):
+    """the pass's named pieces: flash, spi and, on the UV-21, sysarea (0x1FFFE400), info (size +
+    UID) and usd"""
     m = p["mem"]
+    if RADIOS[radio]["flash"]:
+        return {"flash": m.get(0x08000000, b""), "spi": p["spi"]}
     return {"flash": m.get(0x08000000, b""), "sysarea": m.get(0x1FFFE400, b""),
             "info": m.get(0x1FFFF7E0, b""), "usd": m.get(0x1FFFF800, b""), "spi": p["spi"]}
 
@@ -382,14 +429,20 @@ def sha(b):
 
 def summary(dump, bad):
     """what may be published: sizes, hashes, agreement; never the bytes or the unique ID"""
-    info = dump["passes"][0]["mem"][0x1FFFF7E0] if dump["passes"] else b""
-    s = {"banner": dump["banner"], "flash_kb": flash_kb(info) if info else None, "bad_frames": bad,
+    radio = dump.get("radio", "uv21")
+    fixed = RADIOS[radio]["flash"]
+    info = dump["passes"][0]["mem"].get(0x1FFFF7E0, b"") if dump["passes"] else b""
+    kb = fixed // 1024 if fixed and dump["passes"] else flash_kb(info) if info else None
+    s = {"banner": dump["banner"], "radio": radio, "flash_kb": kb, "bad_frames": bad,
          "passes": len(dump["passes"]), "partial_passes": dump["partial"], "pieces": {}}
     if dump.get("tastes"):
         s["taste"] = taste_summary(dump["tastes"][-1])
         s["tastes"] = len(dump["tastes"])
-    ps = [regions(p) for p in dump["passes"]]
-    for k in ("flash", "sysarea", "usd", "spi"):
+    if dump.get("extras"):                # sizes only: the unique ID is in there
+        s["extras"] = [{"addr": hex(b), "bytes": len(m)} for b, m in sorted(dump["extras"].items())]
+        s["extras_done"] = dump["extras_done"]
+    ps = [regions(p, radio) for p in dump["passes"]]
+    for k in ("flash", "spi") if fixed else ("flash", "sysarea", "usd", "spi"):
         vals = [r[k] for r in ps]
         e = {"bytes": [len(v) for v in vals], "agree": len(set(vals)) == 1 and len(vals) > 1}
         if k != "spi":                    # the SPI flash holds the owner's channels
@@ -398,7 +451,7 @@ def summary(dump, bad):
     if ps and ps[0]["flash"]:
         f = ps[0]["flash"]
         s["bootloader_sha256"] = sha(f[:0x1000])
-        s["page0_is_dumper"] = DUMPER_BANNER in f[0x1000:0x1400]
+        s["page0_is_dumper"] = RADIOS[radio]["banner"] in f[0x1000:0x1400]
         s["app_pages_erased"] = sum(f[o:o + PAGE] == b"\xFF" * PAGE for o in range(0x1000, len(f), PAGE))
         if len(ps) > 1:
             s["flash_pages_differ"] = [hex(o) for o in range(0, len(f), PAGE)
@@ -416,9 +469,11 @@ def save_private(dump, priv):
     os.makedirs(priv, exist_ok=True)
     for m, _, d in (dump["tastes"][-1] if dump.get("tastes") else []):
         open(os.path.join(priv, f"taste-mode{m}.bin"), "wb").write(d)
+    for b, m in dump.get("extras", {}).items():
+        open(os.path.join(priv, f"extra-{b:08x}.bin"), "wb").write(m)
     if not dump["passes"]:
         return
-    r = regions(dump["passes"][0])
+    r = regions(dump["passes"][0], dump.get("radio", "uv21"))
     for k, v in r.items():
         open(os.path.join(priv, k + ".bin"), "wb").write(v)
 
@@ -433,6 +488,7 @@ def cmd_dump(a, port=None, log=print):
     raw = bytearray()
     asked = tasted = 0
     stopped = None
+    radio = getattr(a, "radio", None)
     try:
         end = time.monotonic() + a.timeout_s
         while time.monotonic() < end:
@@ -440,7 +496,7 @@ def cmd_dump(a, port=None, log=print):
             raw += got
             if got:
                 continue
-            dump = assemble(parse_frames(bytes(raw))[0])      # 2 s quiet: a pass boundary
+            dump = assemble(parse_frames(bytes(raw))[0], radio)   # 2 s quiet: a pass boundary
             if len(dump["passes"]) >= a.passes:
                 break
             if asked >= a.passes + 2:
@@ -455,14 +511,28 @@ def cmd_dump(a, port=None, log=print):
                 continue
             port.write(b"D")
             asked += 1
+        dump = assemble(parse_frames(bytes(raw))[0], radio)
+        uv32 = dump["radio"] == "uv32"         # only its dumper knows 'X' and 'R'
+        if uv32 and getattr(a, "extras", False) and len(dump["passes"]) >= a.passes:
+            port.write(b"X")
+            end = time.monotonic() + EXTRAS_S
+            while time.monotonic() < end and b"\xA5\x5Ax" not in raw[-16:]:
+                raw += port.read(1 << 14, timeout=1.0, gap=1.0)
+        reset = uv32 and getattr(a, "reset", False) and not stopped
+        if reset:
+            port.write(b"R")
     finally:
         port.close()
     open(os.path.join(a.private, "raw.bin"), "wb").write(raw)
     frames, bad = parse_frames(bytes(raw))
-    dump = assemble(frames)
+    dump = assemble(frames, radio)
     s = summary(dump, bad)
     s["raw_bytes"] = len(raw)
     s["asked"] = asked
+    if getattr(a, "extras", False):
+        s.setdefault("extras", [])
+        s.setdefault("extras_done", False)    # False: the dumper stopped in a read (power cycle it)
+    s["reset_sent"] = bool(reset)
     if stopped:
         s["stopped"] = stopped
     json.dump(s, open(os.path.join(a.out, "summary.json"), "w"), indent=1)
@@ -478,13 +548,13 @@ def cmd_dump(a, port=None, log=print):
 def cmd_frames(a, log=print):
     raw = open(a.file, "rb").read()
     frames, bad = parse_frames(raw)
-    s = summary(assemble(frames), bad)
+    s = summary(assemble(frames, getattr(a, "radio", None)), bad)
     log(json.dumps(s, indent=1))
     return 0 if s["complete"] else 3
 
 
 CONSOLE_SAFE = b"?irlp"                     # the bring-up image's commands that change nothing
-BRINGUP_BANNER = "blowfang uv21 bringup"
+BRINGUP_BANNERS = ("blowfang uv21 bringup", "blowfang uv32 bringup")   # radios/*/bringup
 
 
 def cmd_console(a, port=None, log=print):
@@ -514,7 +584,7 @@ def cmd_console(a, port=None, log=print):
         port.close()
     open(os.path.join(a.out, "console.txt"), "wb").write(bytes(text))
     lines = bytes(text).decode("latin-1").splitlines()
-    banner = next((ln.strip() for ln in lines if ln.startswith(BRINGUP_BANNER)), None)
+    banner = next((ln.strip() for ln in lines if ln.startswith(BRINGUP_BANNERS)), None)
     res = {"step": "console", "bytes": len(text), "lines": len(lines), "banner": banner,
            "sent": send.decode()}
     json.dump(res, open(os.path.join(a.out, "console.json"), "w"), indent=1)
@@ -535,6 +605,9 @@ def main(argv=None):
                            help="first send command 42 until the radio is switched on (flash mode, no keys)")
             p.add_argument("--boot-baud", type=int, default=None, choices=BAUDS, dest="boot_baud",
                            help="also send each command 42 at this speed, for an app listening there")
+        if name != "probe":
+            p.add_argument("--radio", choices=sorted(RADIOS), default="uv21",
+                           help="whose app area (flash) or dump layout (dump, when no banner says)")
         if name == "flash":
             p.add_argument("--image", required=True)
             p.add_argument("--sha256", required=True)
@@ -546,8 +619,13 @@ def main(argv=None):
             p.add_argument("--private", required=True)
             p.add_argument("--passes", type=int, default=2, choices=(1, 2, 3))
             p.add_argument("--timeout-s", type=float, default=3000.0, dest="timeout_s")
+            p.add_argument("--extras", action="store_true",
+                           help="UV-32: after the passes, ask for the memory outside the flash")
+            p.add_argument("--reset", action="store_true",
+                           help="UV-32: last, reset the chip so the bootloader listens again")
     p = sub.add_parser("frames")
     p.add_argument("file")
+    p.add_argument("--radio", choices=sorted(RADIOS), default=None)
     p = sub.add_parser("console")
     p.add_argument("--port", required=True)
     p.add_argument("--out", required=True)

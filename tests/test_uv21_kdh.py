@@ -26,8 +26,9 @@ class FakeBootloader:
     1 KB package whose number * 0x400 must equal the offset, below 0xF000, erasing and writing
     that page only; 05 region 2; 45 end. Replies AA cmd args len16 crc16 EF."""
 
-    def __init__(self, app=None, k6=False, fail_at=None, boot_after=None):
-        self.app = bytearray(app or hashlib.sha256(b"stock").digest() * (0xF000 // 32))
+    def __init__(self, app=None, k6=False, fail_at=None, boot_after=None, limit=0xF000):
+        self.limit = limit                          # the app area (the UV-32's is 0x1E000)
+        self.app = bytearray(app or hashlib.sha256(b"stock").digest() * (limit // 32))
         self.stock = bytes(self.app)
         self.state, self.region, self.off, self.count = 0, None, 0, 0
         self.sent, self.out, self.cmds, self.fail_at = [], bytearray(), [], fail_at
@@ -66,7 +67,7 @@ class FakeBootloader:
         if cmd == 0x03 and self.state == 2:
             if n != 0x400:
                 return self.reply(3, 0xE1)
-            if args * 0x400 != self.off or self.off >= 0xF000:
+            if args * 0x400 != self.off or self.off >= self.limit:
                 return self.reply(cmd, 0xE2)
             if self.fail_at == args:
                 return self.reply(cmd, 0xE3)

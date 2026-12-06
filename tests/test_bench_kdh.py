@@ -18,6 +18,8 @@ APP = b"\x00\x40\x00\x20\x01\x11\x00\x08" + bytes(800)       # sp, reset: an app
 
 def test_runner_lists_match_the_tool():
     assert br.KDH_APP_MAX == kdh.APP_MAX
+    assert br.KDH_RADIOS == {r: v["app_max"] for r, v in kdh.RADIOS.items()}
+    assert set(br.KDH_RADIOS) <= set(br.CABLE_ENV) and "uv32" in br.ASSIGN_RADIOS
     assert br.KDH_CONSOLE_SAFE.encode() == kdh.CONSOLE_SAFE
     assert tuple(int(b) for b in br.KDH_BAUDS) == kdh.BAUDS
 
@@ -84,6 +86,57 @@ def test_command_lines_keep_the_dump_private(work):
     assert argv[-1] == "--listen-after-s=30"
     for do in ("kdh.probe", "kdh.dump", "kdh.flash", "kdh.console"):
         assert br.uses_cable({"do": do})
+
+
+def test_the_uv32_takes_the_same_steps_on_its_own_cable(work, monkeypatch):
+    """ "radio": "uv32" on a kdh.* step: the UV-32's cable, its 120 KB app area, its own private
+    folder, and the dumper's two flags; without "radio" every step is the UV-21's, as before"""
+    monkeypatch.setenv("UV32_CABLE", "/dev/uv32cable")
+    rd = str(work / "rd")
+    j = tb.job("uv32-dump-1")
+    for step in ({"do": "kdh.probe", "radio": "uv32", "args": ["--wait-boot-s", "200"]},
+                 {"do": "kdh.dump", "radio": "uv32", "args": ["--passes", "2", "--extras", "--reset"]},
+                 {"do": "kdh.dump", "radio": "uv32", "args": ["--reset", "--timeout-s=900"]},
+                 {"do": "kdh.console", "radio": "uv32"}, {"do": "kdh.dump", "radio": "uv21"}):
+        assert tb.problems(tb.job("k", step)) == "", step
+    for step in ({"do": "kdh.probe", "radio": "k6"}, {"do": "kdh.dump", "radio": "uv5rmini"},
+                 {"do": "kdh.dump", "radio": "uv32", "args": ["--extras=1"]},
+                 {"do": "kdh.probe", "radio": "uv32", "args": ["--reset"]},      # the dumper's, not the bootloader's
+                 {"do": "kdh.dump", "radio": "uv32", "args": ["--erase"]}):
+        assert tb.problems(tb.job("k", step)), step
+    argv, _, _ = br.command(j, {"do": "kdh.probe", "radio": "uv32"}, rd)
+    assert argv[2:5] == ["probe", "--port", "/dev/uv32cable"] and "--radio" not in argv
+    argv, _, bg = br.command(j, {"do": "kdh.dump", "radio": "uv32", "args": ["--extras", "--reset"]}, rd)
+    assert argv[2:4] == ["dump", "--port"] and argv[4] == "/dev/uv32cable" and not bg
+    assert argv[argv.index("--private") + 1] == os.path.join(str(work), "private", "uv32", "uv32-dump-1")
+    assert argv[-4:] == ["--radio", "uv32", "--extras", "--reset"]
+    big, hb = tb.stage(work, "port.bin", APP + bytes(0xF000))          # past the UV-21's 60 KB
+    ok = {"do": "kdh.flash", "radio": "uv32", "image": big, "sha256": hb, "commit": "8985332"}
+    assert tb.problems(tb.job("k", ok)) == ""
+    assert "app area" in tb.problems(tb.job("k", {k: v for k, v in ok.items() if k != "radio"}))
+    huge, hh = tb.stage(work, "huge.bin", APP + bytes(0x1E000))
+    assert "app area" in tb.problems(tb.job("k", dict(ok, image=huge, sha256=hh)))
+    argv, _, _ = br.command(j, ok, rd)
+    assert argv[2:5] == ["flash", "--port", "/dev/uv32cable"]
+    assert argv[argv.index("--radio") + 1] == "uv32" and argv[-2:] == ["--key-file", br.key_path()]
+    argv, _, _ = br.command(j, {"do": "kdh.dump"}, rd)                 # no "radio": the UV-21, no new option
+    assert argv[4] == "/dev/uv21cable" and "--radio" not in argv
+    assert argv[argv.index("--private") + 1] == os.path.join(str(work), "private", "uv21", "uv32-dump-1")
+    for do in br.KDH_STEPS:
+        assert br.uses_cable({"do": do, "radio": "uv32"}) and br.step_radio({"do": do, "radio": "uv32"}) == "uv32"
+        assert br.step_radio({"do": do}) == "uv21"
+    # a stock UV-32 says nothing on its cable: its port is named by the job, like the Mini's
+    assert br.identify_args(["--assign", "uv32=pci-0000:00:14.0-usb-0:2.1:1.0-port0", "--save"])[1] == \
+        {"uv32": "pci-0000:00:14.0-usb-0:2.1:1.0-port0"}
+    assert tb.problems(tb.job("r", {"do": "kplug.read", "radio": "uv32",
+                                    "args": ["--ident", "color", "--model", "UV-32", "--extra", "0x8040:0x10000"]},
+                              freq_mhz="bench")) == ""
+    monkeypatch.delenv("UV32_CABLE")
+    try:
+        br.radio_cable("uv32")
+        assert False, "no map: never the machine's one PL2303"
+    except br.Refused as e:
+        assert "--assign uv32" in str(e)
 
 
 def test_inbox_refuses_the_flash():

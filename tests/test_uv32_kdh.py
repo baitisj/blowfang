@@ -1,0 +1,180 @@
+"""tools/uv21_kdh.py --radio uv32: the UV-32's 120 KB app area through the KDH bootloader (the
+UV-21 tests' bootloader model with the UV-32's limit), and its dumper's frames: a pass is the 128 KB
+of MCU flash and the SPI flash, the memory outside the flash comes only on --extras, and --reset
+sends the dumper's reset last. tests/test_uv32_dumper.py runs the real dumper."""
+import argparse
+import hashlib
+import json
+import os
+import struct
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+import uv21_kdh as kdh  # noqa: E402
+from test_uv21_kdh import FakeBootloader, FakeConsole, app_image, chunks, frame, ns, unxor_like_the_bootloader  # noqa: E402,F401
+
+APP_MAX = 0x1E000
+FLASH = hashlib.sha256(b"f32").digest() * 4096           # 128 KB
+SPI = bytes(range(256)) * 512                            # 128 KB, JEDEC capacity 0x11
+BANNER = frame("B", 0x080013D0, b"blowfang uv32 dumper 1")
+INFO, ROM = bytes(range(0x70)), bytes(0x2FA0)
+
+
+def flash(tmp_path, img, radio, **kw):
+    p = tmp_path / "img.bin"
+    p.write_bytes(img)
+    a = ns(tmp_path, image=str(p), sha256=hashlib.sha256(img).hexdigest(), radio="uv32", **kw)
+    return kdh.cmd_flash(a, port=radio, log=lambda s: None)
+
+
+def test_the_whole_120_kb_app_area_lands_decrypted(tmp_path):
+    img = app_image(APP_MAX)
+    r = FakeBootloader(limit=APP_MAX)
+    assert flash(tmp_path, img, r) == 0
+    assert bytes(r.app) == img and r.count == 120 and r.ended
+    assert r.cmds == [0x01, 0x04] + [0x03] * 120 + [0x45]
+
+
+def test_one_page_costs_exactly_page_0(tmp_path):
+    img = app_image(983)
+    r = FakeBootloader(limit=APP_MAX)
+    assert flash(tmp_path, img, r) == 0
+    assert bytes(r.app[:0x400]) == img + b"\xFF" * (0x400 - len(img))
+    assert bytes(r.app[0x400:]) == r.stock[0x400:]
+
+
+def test_the_app_area_is_the_radios_own():
+    big = app_image(0xF001)                              # past the UV-21's 60 KB
+    with pytest.raises(ValueError):
+        kdh.packages(big)
+    assert kdh.packages(big, "uv32")[0] == 61
+    with pytest.raises(ValueError):
+        kdh.packages(app_image(APP_MAX + 1), "uv32")
+    with pytest.raises(ValueError):                      # the loader's own RAM test: 0x2000xxxx or 0x2001xxxx
+        kdh.packages(struct.pack("<II", 0x20008000, 0x08001101) + bytes(1016), "uv32")
+
+
+def taste(chip=True):
+    if chip:
+        return frame("T", 3 | 0x114020 << 8, SPI[:256])
+    return frame("T", 3 | 0xFFFFFF << 8, b"\xFF" * 256) + frame("T", 0x13 | 0xFFFFFF << 8, b"\xFF" * 256)
+
+
+def one_pass(n, flash_=FLASH):
+    return chunks("F", 0x08000000, flash_) + taste() + frame("J", 0x114020) + chunks("S", 0, SPI) + frame("E", n)
+
+
+class FakeDumper32:
+    """the UV-32 dumper's replies: at boot the banner and a taste; a taste per 'T', a pass per 'D',
+    the extras per 'X' (extras=False: it stops in the first read, as on a chip without those
+    addresses), nothing after 'R'"""
+
+    def __init__(self, boot=None, chip=True, extras=True, flaky=None):
+        self.out = bytearray(BANNER + taste(chip) + frame("E", 0) if boot is None else boot)
+        self.n, self.chip, self.extras, self.flaky, self.writes = 0, chip, extras, flaky, []
+
+    def write(self, b):
+        self.writes.append(bytes(b))
+        if b == b"T":
+            self.out += taste(self.chip) + frame("E", 0)
+        if b == b"D":
+            self.n += 1
+            self.out += one_pass(self.n, FLASH if self.flaky != self.n else FLASH[:-1] + b"!")
+        if b == b"X" and self.extras:
+            self.out += frame("X", 0x1FFFF7A0, INFO) + chunks("X", 0x1FFFC800, ROM) + frame("x", 2)
+
+    def read(self, n, timeout=None, gap=None):
+        r, self.out = bytes(self.out[:n]), self.out[n:]
+        return r
+
+    def close(self):
+        pass
+
+
+def dump_args(tmp_path, **kw):
+    return ns(tmp_path, private=str(tmp_path / "priv"), passes=2, timeout_s=60.0, radio="uv32", **kw)
+
+
+def summary(tmp_path):
+    return json.load(open(tmp_path / "run" / "summary.json"))
+
+
+def test_dump_asks_for_two_full_passes_and_nothing_else(tmp_path):
+    r = FakeDumper32()
+    assert kdh.cmd_dump(dump_args(tmp_path), port=r, log=lambda s: None) == 0
+    assert r.writes == [b"D", b"D"]                      # the boot taste answered: no 'T', no 'X', no 'R'
+    s = summary(tmp_path)
+    assert s["complete"] and s["radio"] == "uv32" and s["passes"] == 2 and s["flash_kb"] == 128
+    assert set(s["pieces"]) == {"flash", "spi"} and "sha256" not in s["pieces"]["spi"]
+    assert s["taste"] == [{"mode": 3, "jedec": "20 40 11", "answered": True, "all_ff": False, "all_00": False}]
+    assert not s["reset_sent"] and "extras" not in s
+    assert (tmp_path / "priv" / "flash.bin").read_bytes() == FLASH
+    assert (tmp_path / "priv" / "spi.bin").read_bytes() == SPI
+    assert sorted(os.listdir(tmp_path / "priv")) == ["flash.bin", "raw.bin", "spi.bin", "taste-mode3.bin"]
+
+
+def test_extras_come_after_the_passes_and_the_reset_last(tmp_path):
+    r = FakeDumper32()
+    assert kdh.cmd_dump(dump_args(tmp_path, extras=True, reset=True), port=r, log=lambda s: None) == 0
+    assert r.writes == [b"D", b"D", b"X", b"R"]
+    s = summary(tmp_path)
+    assert s["complete"] and s["extras_done"] and s["reset_sent"]
+    assert s["extras"] == [{"addr": "0x1fffc800", "bytes": 0x2FA0}, {"addr": "0x1ffff7a0", "bytes": 0x70}]
+    assert (tmp_path / "priv" / "extra-1ffff7a0.bin").read_bytes() == INFO
+    assert (tmp_path / "priv" / "extra-1fffc800.bin").read_bytes() == ROM
+    run = b"".join(open(tmp_path / "run" / f, "rb").read() for f in os.listdir(tmp_path / "run"))
+    assert INFO.hex().encode() not in run and INFO not in run        # the unique ID stays private
+
+
+def test_a_dumper_that_stops_in_the_extras_loses_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(kdh, "EXTRAS_S", 0.05)
+    r = FakeDumper32(extras=False)
+    assert kdh.cmd_dump(dump_args(tmp_path, extras=True), port=r, log=lambda s: None) == 0
+    s = summary(tmp_path)
+    assert s["complete"] and s["extras"] == [] and s["extras_done"] is False
+    assert (tmp_path / "priv" / "flash.bin").read_bytes() == FLASH
+
+
+def test_no_chip_ends_the_dump_before_any_pass(tmp_path):
+    r = FakeDumper32(chip=False)
+    assert kdh.cmd_dump(dump_args(tmp_path, extras=True, reset=True), port=r, log=lambda s: None) == 4
+    assert r.writes == []                                # no pass, no extras, and no reset either
+    assert [t["mode"] for t in summary(tmp_path)["taste"]] == [3, 0x13]
+
+
+def test_passes_that_disagree_are_not_complete(tmp_path):
+    a = dump_args(tmp_path, extras=True)
+    assert kdh.cmd_dump(a, port=FakeDumper32(flaky=2), log=lambda s: None) == 3
+    s = summary(tmp_path)
+    assert not s["complete"] and s["flash_pages_differ"] == ["0x1fc00"]
+
+
+def test_a_capture_with_no_banner_takes_the_radio_it_is_told(tmp_path):
+    raw = one_pass(1) + one_pass(2)
+    frames, bad = kdh.parse_frames(raw)
+    assert kdh.summary(kdh.assemble(frames, "uv32"), bad)["complete"]
+    assert not kdh.assemble(frames)["passes"]            # read as a UV-21 dump, nothing is complete
+    r = FakeDumper32(boot=b"")                           # joined late: no banner, no boot taste
+    assert kdh.cmd_dump(dump_args(tmp_path), port=r, log=lambda s: None) == 0
+    assert r.writes == [b"T", b"D", b"D"]
+
+
+def test_the_uv21s_dumps_read_as_before(tmp_path):
+    import test_uv21_kdh as t21
+    r = t21.FakeDumper(boot=frame("B", 0, b"blowfang uv21 dumper 2") + t21.taste() + frame("E", 0))
+    a = ns(tmp_path, private=str(tmp_path / "priv"), passes=2, timeout_s=60.0, radio="uv32", extras=True, reset=True)
+    assert kdh.cmd_dump(a, port=r, log=lambda s: None) == 0          # its banner wins over --radio
+    assert r.writes == [b"D", b"D"]                      # and it is never sent 'X' or 'R'
+    assert summary(tmp_path)["radio"] == "uv21"
+
+
+def test_the_console_knows_the_uv32_bring_up_banner(tmp_path):
+    port = FakeConsole()
+    port.pending = b"blowfang uv32 bringup 1\r\nreport board=uv32 build=abc\r\nrf id=4829\r\n"
+    a = argparse.Namespace(out=str(tmp_path), send="", seconds=0.1, listen_s=0.1)
+    assert kdh.cmd_console(a, port=port, log=lambda *_: None) == 0
+    assert json.loads((tmp_path / "console.json").read_text())["banner"] == "blowfang uv32 bringup 1"

@@ -303,6 +303,20 @@ c/common/sp_vlr.*
 sim/soapyfang/
 tests/test_soapyfang.py
 
+[uv32]
+.github/workflows/uv32.yml
+# the Baofeng UV-32 (FT32F072, the UV-21 Pro's KDH bootloader): the one-page dumper (built, run in
+# an emulated FT32F072) and the bootloader tool it goes through with --radio uv32 (tested against
+# the UV-21 tests' model of the bootloader, tests/test_uv21_kdh.py, with the UV-32's app area)
+radios/uv32/
+tests/test_uv32*
+tests/test_uv21_kdh.py
+tools/uv21_kdh.py
+tools/bench_kplug.py
+# the tool keys an image with the module key before it flashes (modem.picmod)
+modem/__init__.py
+modem/picmod.py
+
 [uv5rmini]
 .github/workflows/uv5rmini.yml
 # the Baofeng UV-5R Mini: the open AC695N platform layer and its emulator-only bring-up image

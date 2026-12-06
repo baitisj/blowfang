@@ -55,7 +55,7 @@ REPLY_TIMEOUT = 1.5
 
 IDENTS = {                                 # name -> magic (16 bytes)
     "normal": b"PROGRAMBFNORMALU",         # UV-17 Pro, UV-21 Pro V2, UV-5RM, UV-17R Plus, UV-25
-    "color": b"PROGRAMCOLORPROU",          # UV-17 Pro GPS, UV-21 Pro GPS, UV-28 Plus, UV-5R Mini
+    "color": b"PROGRAMCOLORPROU",          # UV-17 Pro GPS, UV-21 Pro GPS, UV-28 Plus, UV-32, UV-5R Mini
     "gmrs5rh": b"PROGRAMBFGMRS05U",        # GM-5RH, UV-5G Plus
     "f8hppro": b"PROGRAMBF5RTECHU",        # BTECH BF-F8HP Pro
 }
@@ -70,7 +70,8 @@ MODEL_REGIONS = {                          # radios whose codeplug is laid out o
     "UV-5R Mini": ((0x0000, 0x8040), (0x9000, 0x0040), (0xA000, 0x01C0)),
 }
 CHANNELS, CHAN_SIZE = 1000, 32             # 0x0000-0x7D00: the channel memories (kept private)
-MODELS = ("UV-21ProV2", "UV-21ProGPS", "UV-17Pro", "UV-17ProGPS", "5RM", "UV-5RH", "GM-5RH", "UV-5R Mini")
+MODELS = ("UV-21ProV2", "UV-21ProGPS", "UV-17Pro", "UV-17ProGPS", "5RM", "UV-5RH", "GM-5RH", "UV-5R Mini",
+          "UV-32")
 EXTRA_MAX_BLOCKS = 512                     # 32 KB of probing per run
 BANDS = (("air 108-136", 108e6, 136e6), ("2 m 136-174", 136e6, 174e6),
          ("1.25 m 200-260", 200e6, 260e6), ("350-390", 350e6, 390e6),
