@@ -1,0 +1,23 @@
+{
+ "id": "mini-backup-1",
+ "who": "uv5rmini",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "serial.list"
+  },
+  {
+   "do": "kplug.read",
+   "radio": "uv21",
+   "args": [
+    "--ident",
+    "color",
+    "--model",
+    "UV-5R Mini",
+    "--extra",
+    "0xF000:0xF280"
+   ]
+  }
+ ]
+}
