@@ -1,0 +1,11 @@
+{
+ "id": "mini-ports-2",
+ "who": "uv5rmini",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "serial.list"
+  }
+ ]
+}
