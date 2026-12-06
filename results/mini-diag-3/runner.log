@@ -1,0 +1,44 @@
+2026-12-06T20:15:52Z job mini-diag-3 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-54da4c2c90e8 at 54da4c2c90e8b3d55c797d49867064ee48ef55f9
+2026-12-06T20:15:52Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-54da4c2c90e8/radios/uv5rmini/fw/tools/mini_native_diag.py /dev/ttyUSB4
+2026-12-06T20:15:54Z     "settings_locked": false,
+2026-12-06T20:15:54Z     "tx_keyed": false,
+2026-12-06T20:15:54Z     "tx_power": "LOW",
+2026-12-06T20:15:54Z     "pa_cal_loaded": true,
+2026-12-06T20:15:54Z     "tx_hold": false,
+2026-12-06T20:15:54Z     "tx_count": 0,
+2026-12-06T20:15:54Z     "tx_aborts": 0,
+2026-12-06T20:15:54Z     "last_pa_reg36": "0x0",
+2026-12-06T20:15:54Z     "text_sync": 0,
+2026-12-06T20:15:54Z     "text_good": 0,
+2026-12-06T20:15:54Z     "text_bad": 0,
+2026-12-06T20:15:54Z     "text_sent": 0,
+2026-12-06T20:15:54Z     "text_replies_seen": 0,
+2026-12-06T20:15:54Z     "text_delivered": 0,
+2026-12-06T20:15:54Z     "text_rx_learned_hz": -550,
+2026-12-06T20:15:54Z     "text_rx_offset_hz": 0,
+2026-12-06T20:15:54Z     "pc_port_115200_now": false,
+2026-12-06T20:15:54Z     "pc_alternation_off": false,
+2026-12-06T20:15:54Z     "pc_session_state": 0,
+2026-12-06T20:15:54Z     "pc_sessions": 0,
+2026-12-06T20:15:54Z     "pc_frames": 0,
+2026-12-06T20:15:54Z     "freq_err_state": "none",
+2026-12-06T20:15:54Z     "freq_err_hz": 0,
+2026-12-06T20:15:54Z     "mini_reg3d_before_text": "0x0",
+2026-12-06T20:15:54Z     "mini_reg73_before_text": "0x0",
+2026-12-06T20:15:54Z     "rf_poweron": {
+2026-12-06T20:15:54Z       "0x17": "0x7839",
+2026-12-06T20:15:54Z       "0x25": "0xc1ba",
+2026-12-06T20:15:54Z       "0x3a": "0x49a",
+2026-12-06T20:15:54Z       "0x42": "0x6b5a",
+2026-12-06T20:15:54Z       "0x4c": "0xa520",
+2026-12-06T20:15:54Z       "0x4d": "0xa020",
+2026-12-06T20:15:54Z       "0x4e": "0x6f08"
+2026-12-06T20:15:54Z     },
+2026-12-06T20:15:54Z     "battery_raw": 175,
+2026-12-06T20:15:54Z     "battery_avg": 175,
+2026-12-06T20:15:54Z     "battery_bars": 3,
+2026-12-06T20:15:54Z     "battery_threshold_low": 140,
+2026-12-06T20:15:54Z     "text_reply_windows": []
+2026-12-06T20:15:54Z   }
+2026-12-06T20:15:54Z step 1 (mini.diag) rc=0
+2026-12-06T20:15:54Z job mini-diag-3 done
