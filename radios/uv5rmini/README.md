@@ -70,11 +70,40 @@ plan is to keep the radio code and move the build to the open
 JieLi's Apache-2.0 BR23 libraries, with our own update stage. Stock-derived bytes are only ever
 combined on hamlet, from Jeff's own stock file.
 
+## platform/: the open AC695N layer (MIT)
+
+Our own start-up (`crt0.S`, from the MIT-0 example in
+[pi32v2-isa](https://github.com/jvitkauskas/pi32v2-isa)), linker script (`mini.ld`: code at
+0x01E00100, RAM 0x1000-0x2BF00, nothing touched above the interrupt vectors at 0x2BF00 or the
+update hand-over record at 0x2FF88), register header (`ac695n.h`, addresses from JieLi's
+Apache-2.0 `br23.h` and the public Mini notes), P33 access with the watchdog clear, and GPIO with
+the PTT-A + `=` chord read.
+
+`bringup.c` is an **emulator-only** image: it has no cable update stage, so it must never be
+packaged or flashed. CI (`.github/workflows/uv5rmini.yml`) builds it with the pinned pi32v2-llvm
+and runs it in pi32v2-isa's simulator (MIT-0, `tools/llvm/sim.py`) with `emu_bringup.py`, a
+small model of the Mini's GPIO ports and P33 interface. It checks the first watchdog clear comes
+within 200 instructions and then at least every 20,000, that PB10 (power hold) goes high, and
+that the update chord is seen when held and not otherwise.
+
+### The update stage: JieLi's own parts, under Apache-2.0
+
+JieLi's [fw-AC63_BT_SDK](https://github.com/Jieli-Tech/fw-AC63_BT_SDK) (Apache-2.0, commit
+`fdc018d`) has, for BR23 (the AC695N's family): `apps/common/update/uart_update.c` (the cable
+update protocol, source), `cpu/br23/liba/update.a` (the closed library that stores the loader and
+hands over, the part the public notes found inside stock's update mode), and
+`cpu/br23/tools/ota*.bin` loaders. So the update stage can be JieLi's own code linked unchanged,
+not a re-implementation. `uart_update.c` sits on the SDK's task layer (`system.a`), so the next
+step is the smallest shim that runs it on bare metal, tested against a host model of the flasher
+before anything is flashed. GPL-3 code may link these (Apache-2.0 is GPL-3 compatible); an image
+that contains them is not fully open source.
+
 ## Plan
 
 1. Back up the codeplug and calibration over the cable (runner), and keep the stock V0.05 file on
    hamlet after checking its SHA-256.
 2. Open build: pi32v2-llvm, linker script for 0x01E00100, the update check first, CI on a
-   pinned toolchain.
+   pinned toolchain (done: `platform/`, emulator-only), then the update stage from JieLi's
+   Apache-2.0 parts, tested in the simulator against a flasher model.
 3. Port 1: boot, the update check, screen and keys, RF ID read, receive only. Flash on Jeff's go.
 4. SURF on `c/common/surf_core.inc`, CW wake on 440.850, then signed RAM modules over the cable.

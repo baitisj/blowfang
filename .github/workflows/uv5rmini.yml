@@ -1,0 +1,124 @@
+# Baofeng UV-5R Mini (radios/uv5rmini): the open AC695N platform layer (MIT) and its
+# emulator-only bring-up image, built with the pinned pi32v2-llvm release and run in the
+# pi32v2-isa simulator (MIT-0) with a small model of the Mini's pins and P33 interface. The image
+# must clear the watchdog at once and keep clearing it, hold the power latch, and read the
+# PTT-A + "=" update chord. The vendored GPL-3 firmware's radio code (fw/src/mini_rf.c) is
+# compiled too, as a check that the toolchain takes it. Nothing here is flashable.
+name: UV-5R Mini
+
+on:
+  push:
+    branches: [main]
+    # a release: pushing any tag runs everything (GitHub skips paths: for tag pushes, and
+    # tools/ci_scope.py builds every radio on a push)
+    tags: ['**']
+    # docs only ([ignore] in .github/ci-radios.txt): no run at all. tools/ci_scope.py --paths
+    # prints this list and --check keeps it equal to the map
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!*.md'
+      - '!LICENSE'
+      - '!.gitignore'
+      - '!docs/**'
+      - '!.github/workflows/guard.yml'
+      - '!.github/workflows/k6-compilers.yml'
+      - '!tools/hamlet_prune_worktrees.sh'
+      - 'docs/manual/cards/**'
+      - 'docs/k6-insights/**'
+      - 'docs/k6-modules.md'
+  pull_request:
+    # docs only ([ignore] in .github/ci-radios.txt): no run at all. tools/ci_scope.py --paths
+    # prints this list and --check keeps it equal to the map
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!*.md'
+      - '!LICENSE'
+      - '!.gitignore'
+      - '!docs/**'
+      - '!.github/workflows/guard.yml'
+      - '!.github/workflows/k6-compilers.yml'
+      - '!tools/hamlet_prune_worktrees.sh'
+      - 'docs/manual/cards/**'
+      - 'docs/k6-insights/**'
+      - 'docs/k6-modules.md'
+  # weekly, so a radio nobody touched still builds against today's toolchains
+  schedule:
+    - cron: "27 9 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # jvitkauskas/pi32v2-llvm (Apache-2.0 with LLVM exceptions), pinned by release and checksum
+  PI32V2_LLVM_URL: https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.6-2/pi32v2-llvm-23.1.6-2-linux-x64.tar.xz
+  PI32V2_LLVM_SHA256: b9aa6878a3e9863d54f7dea96ec5dd2e4f438b02a1503f7b042fa601bb5e4c22
+  # jvitkauskas/pi32v2-isa (MIT-0): the instruction table and the simulator, pinned by commit
+  PI32V2_ISA_COMMIT: 058b89bb835d12b194a9f13f51ec153c1d6cc24b
+
+jobs:
+  # Whether this change touches the Mini at all (.github/ci-radios.txt, tools/ci_scope.py)
+  scope:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_scope.py --github uv5rmini
+
+  uv5rmini:
+    needs: scope
+    if: needs.scope.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: pi32v2-llvm (pinned release, checksum checked)
+        run: |
+          mkdir -p "$HOME/tc"
+          curl -fsSL -o "$RUNNER_TEMP/tc.tar.xz" "$PI32V2_LLVM_URL"
+          echo "$PI32V2_LLVM_SHA256  $RUNNER_TEMP/tc.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/tc.tar.xz" -C "$HOME/tc"
+          "$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin/clang" --version
+      - name: pi32v2-isa simulator (pinned commit)
+        run: |
+          git init -q "$RUNNER_TEMP/isa"
+          git -C "$RUNNER_TEMP/isa" fetch -q --depth 1 https://github.com/jvitkauskas/pi32v2-isa "$PI32V2_ISA_COMMIT"
+          git -C "$RUNNER_TEMP/isa" checkout -q FETCH_HEAD
+      - name: the platform layer and the bring-up image
+        run: make -C radios/uv5rmini/platform PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin"
+      - name: bring-up in the simulator, keys up
+        run: python3 radios/uv5rmini/platform/emu_bringup.py --isa "$RUNNER_TEMP/isa" radios/uv5rmini/build/platform/bringup.elf
+      - name: bring-up in the simulator, PTT-A and = held
+        run: python3 radios/uv5rmini/platform/emu_bringup.py --isa "$RUNNER_TEMP/isa" --held radios/uv5rmini/build/platform/bringup.elf
+      - name: the vendored firmware's radio code compiles (toolchain check, not linked)
+        run: |
+          mkdir -p "$RUNNER_TEMP/inc"
+          # the toolchain ships no libc headers: mini_rf.c needs only these prototypes
+          printf '%s\n' '#pragma once' '#include <stddef.h>' \
+            'void *memset(void *, int, size_t);' \
+            'void *memcpy(void *, const void *, size_t);' \
+            'int memcmp(const void *, const void *, size_t);' \
+            'size_t strlen(const char *);' \
+            > "$RUNNER_TEMP/inc/string.h"
+          "$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin/clang" --target=pi32v2 -Os -ffreestanding \
+            -I"$RUNNER_TEMP/inc" -c radios/uv5rmini/fw/src/mini_rf.c -o "$RUNNER_TEMP/mini_rf.o"
+          "$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin/llvm-size" "$RUNNER_TEMP/mini_rf.o"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uv5rmini-bringup-emulator-only
+          path: radios/uv5rmini/build/platform/bringup.elf
