@@ -17,10 +17,18 @@ submit, and each needs Jeff's go): 0-all.json, the three flashes below in one jo
 
   1-n39.json     armed: waits for stock's update mode (power on with PTT-A and = held), sends
                  N39, then reads N39's telemetry
-  2-trial1.json  no hands: trial image 1 through N39's own listener, telemetry again
-  3-trial2.json  armed: waits for OUR core (power on with PTT-A and = held: the screen stays
-                 blank, the backlight is on), sends trial image 2 through it; N39's telemetry
-                 afterwards proves the core, the hand-over, the bootloader and the loader
+  2-trial1.json  no hands: trial image 1 through N39's own listener
+  3-trial2.json  armed: waits for OUR core (the screen reads BLOWFANG / UPDATE / TRIAL 1 /
+                 READY), sends trial image 2 through it; N39's telemetry afterwards proves the
+                 core, the hand-over, the bootloader and the loader
+  4-trials.json  2 and 3 in one job, for a radio that already runs N39
+
+Trial image 1 (an odd stamp) enters our core by itself at the first start after its own update
+(core/trial_auto.c: the loader's result record in RAM), so the armed wait of the third flash
+ends at once and nobody has to be at the radio. If the record does not live through the
+restart, N39 starts instead and the armed wait is for the power-on with PTT-A and = held, as
+before. Either way no telemetry is asked between trial image 1 and trial image 2: N39 may not
+be the one running. Trial image 2 (an even stamp) starts N39 again.
 
 The images carry Baofeng's bootloader and resources (as the public N39 image does): they stay
 on hamlet and are never committed or uploaded.
@@ -108,15 +116,16 @@ def main():
     diag = {"do": "mini.diag"}
     first = [{"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": N39_SHA256,
               "battery": a.battery, "wait_s": ARMED_S, "timeout": ARMED_S + 500}, settle, diag]
-    second = [trial_step(1, via="n39"), settle, diag]
+    second = [trial_step(1, via="n39"), settle]
     third = [trial_step(2, wait_s=ARMED_S, timeout=ARMED_S + 500), settle, diag]
     paths = [
         job("0-all", 140, *first, *second, *third),
         job("1-n39", 58, *first),
         job("2-trial1", 15, diag, *second),
         job("3-trial2", 58, *third),
+        job("4-trials", 75, diag, *second, *third),
     ]
-    print("jobs (each a local submit, on Jeff's go; 0-all is the other three in one):")
+    print("jobs (each a local submit, on Jeff's go; 0-all is 1, 2 and 3 in one, 4-trials is 2 and 3):")
     for p in paths:
         print(f"  ~/blowfang-work/bin/bench_runner.py submit {p}")
     return 0

@@ -5,7 +5,9 @@
  * to trial_tramp. With PTT-A and "=" held at power-on the core runs, exactly as it would at
  * the entry: the bootloader's r0, the bootloader's stack, nothing else touched. Otherwise the
  * replaced call is made and the firmware goes on as if nothing had happened, so a core that
- * fails on the radio costs a power cycle, not a rescue.
+ * fails on the radio costs a power cycle, not a rescue. A trial image with an odd stamp is also
+ * entered once, with no key held, at the first start after a finished cable update
+ * (trial_auto.c), so that a bench run needs nobody at the radio.
  *
  * tools/mini_image.py trial fits the blob into an image and checks every address below
  * against the firmware it patches. The blob starts with:
@@ -38,8 +40,10 @@ trial_stamp:
 trial_tramp:
 	r4 = r0
 	call update_keys_held
+	if (r0 != 0) goto 2f
+	call trial_after_update
 	if (r0 == 0) goto 1f
-	r0 = r4
+2:	r0 = r4
 	goto _start
 1:	r0 = r4
 	call base_boot_info_init

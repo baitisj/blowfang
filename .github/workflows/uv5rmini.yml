@@ -223,6 +223,16 @@ jobs:
           python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
           --elf radios/uv5rmini/build/core-trial/core.elf
           --flash "$RUNNER_TEMP/img/trial1.flash" --trial --scenario pass
+      # The loader's result record in RAM (core/trial_auto.c): only a success, with a good
+      # checksum, in an image with an odd stamp may enter the core without the keys.
+      - name: trial image, keys up after an update that failed, or in the even image, the other firmware starts
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: |
+          E="python3 -u radios/uv5rmini/core/emu_core.py --isa $RUNNER_TEMP/isa --elf radios/uv5rmini/build/core-trial/core.elf --trial --scenario pass"
+          $E --flash "$RUNNER_TEMP/img/trial1.flash" --after-update fail
+          $E --flash "$RUNNER_TEMP/img/trial1.flash" --after-update badcrc
+          $E --flash "$RUNNER_TEMP/img/trial2.flash" --after-update succ
       # The long scenarios run side by side (the simulator is single-threaded Python, the runner
       # has four cores); each one's log is printed in its own group and one summary line.
       # The served image (core + test system) differs from the installed one (core alone): the
@@ -269,6 +279,10 @@ jobs:
           trial trial-ping --scenario ping
           trial trial-update --ufw "$I/trial2.ufw" --scenario update
           trial trial-same --ufw "$I/trial1.ufw" --scenario same
+          # keys up at the first start after a finished update: trial image 1 enters its core
+          # once by itself, and updates to the next stamp
+          trial auto-ping --scenario ping --after-update succ
+          trial auto-update --ufw "$I/trial2.ufw" --scenario update --after-update succ
           bad=0
           while read -r pid name; do
             if wait "$pid"; then r=PASS; else r=FAIL; bad=1; fi

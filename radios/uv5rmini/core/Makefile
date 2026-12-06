@@ -43,7 +43,9 @@ OBJ := \
 	$(B)/gpio.o \
 	$(B)/lcd.o
 ifdef TRIAL
-OBJ += $(B)/trial.o
+OBJ += \
+	$(B)/trial.o \
+	$(B)/trial_auto.o
 endif
 
 all: $(B)/core.elf $(B)/core.bin
@@ -90,6 +92,10 @@ $(B)/core.elf: $(OBJ) $(B)/jl/.done $(B)/core.ld
 	! grep -E "^ *1e[0-9a-f]{5} .*\(\.rodata" $(B)/core.map | grep -v "(\.rodata\.str"
 	$(SIZE) $@
 	! $(NM) $@ | grep -E ' [TtDdBb] (uart_isr|dual_bank_update_loop|norflash_update_loop)$$'
+ifdef TRIAL
+	# trial_after_update runs before crt0: it may name the record and the stamp, nothing else
+	! $(PI32V2_BIN)/llvm-objdump -r $(B)/trial_auto.o | grep -E '^[0-9a-f]+ ' | grep -v -E ' (UPDATA_BEG|trial_stamp)(\+0x[0-9a-f]+)?$$'
+endif
 
 clean:
 	rm -rf $(B)
