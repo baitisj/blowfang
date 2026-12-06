@@ -705,6 +705,8 @@ class Host:
             raise Fail(f"the core sent a frame with a bad checksum: {self.p.bad[0][:40]}")
         for cmd, body in got:
             self.frames.append((cmd, bytes(body)))
+            if cmd != self.fl.DATA or self.s.reads < 6 or self.s.reads % 8 == 0:
+                print(f"   core: cmd {cmd} {bytes(body)[:12].hex()} at {self.uart.mem.cpu.steps}", flush=True)
             if self.s.phase == "ping":
                 if cmd == self.fl.BAUD and not body:
                     self.pong = True
@@ -780,6 +782,8 @@ def main():
                     help="the flash's write-protect record: none, matching the status registers, or not")
     ap.add_argument("--chip-key", type=lambda x: int(x, 0), default=mi.CHIP_KEY)
     ap.add_argument("--steps", type=int, default=60_000_000)
+    ap.add_argument("--stall", type=int, default=3_000_000,
+                    help="give up after this many instructions without UART or flash activity")
     ap.add_argument("--slow", action="store_true", help="no operand cache")
     ap.add_argument("--coverage-only", action="store_true")
     o = ap.parse_args()
@@ -852,10 +856,24 @@ def main():
     quiet_polls = 0
     import time
     t0 = time.time()
+
+    def activity():
+        return (uart.sent, uart.received, len(chip.ops), mem.spi_use, len(host.frames))
+
+    seen, seen_at, told = activity(), 0, 0
     try:
         while cpu.steps < o.steps:
             for _ in range(2000):
                 cpu.step()
+            now = activity()
+            if now != seen:
+                seen, seen_at = now, cpu.steps
+            elif cpu.steps - seen_at > o.stall and not (o.scenario == "ping" and host.pong):
+                raise Fail(f"nothing on the UART or the flash for {o.stall} instructions")
+            if cpu.steps - told >= 1_000_000:
+                told = cpu.steps
+                print(f"   .. {cpu.steps} instructions, in {func_at(funcs, cpu.pc)}, UART {uart.sent} out {uart.received} in, "
+                      f"{len(chip.ops)} flash writes, host {host.s.phase} reads {host.s.reads}", flush=True)
             if uart.on and uart.r.get(Uart.RXCNT) and not uart.queue:
                 if host.s.phase in ("listen", "ping") and not host.pong:
                     quiet_polls += 1
@@ -867,10 +885,13 @@ def main():
                 elif o.scenario == "ping" and host.pong and host.s.phase == "app":
                     ended = "pong"
                     break
-                elif o.scenario == "retry" and not retried and host.s.phase == "done":
-                    print(f"   first file refused with result {host.results}: starting again with the good file")
-                    retried = True
-                    host.start(ufw)
+                elif host.s.phase == "done":
+                    if o.scenario == "retry" and not retried:
+                        print(f"   first file refused with result {host.results}: starting again with the good file", flush=True)
+                        retried = True
+                        host.start(ufw)
+                    else:
+                        raise Fail(f"the core ended the update with result {host.results}")
     except Reset as e:
         ended = "system" if e.args else "reset"
     except (Fail, RuntimeError) as e:
