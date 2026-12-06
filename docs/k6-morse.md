@@ -116,21 +116,35 @@ Jeff, 2026-12-06: CW receive for the CW module. MCW is a tone on FM, which the F
 detector reads straight away; a CW station sends a bare carrier, which FM turns into silence. With
 BFO on (`#`, the title says `BFO` instead of `CW`) the receiver runs the open firmwares' "USB"
 set-up, really DSB: the zero IF (REG_3D 0), REG_47 AF 5, the AFC off (REG_73 bit 4), tuned 700 Hz
-(MR_TONE) under the pager's frequency. A carrier on that frequency then comes out of the audio
-path as a 700 Hz tone, and the same tone detector reads it, so the tape, the decoder and the say
-lines are the ones MCW uses. The detector's bank is 400-1300 Hz, so a station up to about 0.6 kHz
-off the frequency still decodes (at another pitch). The chip's squelch is open all the way (a weak
-carrier at the zero IF hardly moves the squelch) and the filter is the narrowest (REG_43 0x3658,
-6.25 kHz). Everything goes back as found before an over (MCW is sent as before; BFO comes back on
-after it) and at EXIT.
+(MR_TONE) under the pager's frequency. A carrier on that frequency then plays on the speaker as
+a 700 Hz tone. The chip's squelch is open all the way (a weak carrier at the zero IF hardly moves
+the squelch) and the filter is the narrowest (REG_43 0x3658, 6.25 kHz). Everything goes back as
+found before an over (MCW is sent as before; BFO comes back on after it) and at EXIT.
+
+The decoder keys from the RSSI (REG_67, every millisecond), not the tone detector. The first
+bench run showed why: the tone detector sits on the FM discriminator, ahead of REG_47's AF select,
+so it never sees the beat. A keyed carrier keys the RSSI itself, so two levels follow it (key up
+and key down, as `cwid.c`'s tracker), and it keys above their middle once they are `MR_RSSI_DB`
+(6) dB apart, with a little hysteresis. Each mark loses `MR_RSSI_LAG` (2) ms. The pitch doesn't
+matter to the decoder, only to the ear, and an MCW station (an FM tone over a steady carrier)
+doesn't key it.
 
 `c/k6/mod/morsecw.c` builds the module with BFO on from the start, receive only (`MR_TX 0`) and
 ending by itself after 120 s, for bench runs: it says `morse ... tx=off bfo` at the start and
-`rx 18wpm ...` for each transmission heard. Not on the radio yet (2026-12-06): the bench check is
-a keyed Pluto carrier on 440.850 sending `VVV DE AG7EW`, as one runner job: `mod.run` of
-`morsecw` over the cable in the background, then `pluto cw "VVV DE AG7EW" --levels 0,-20,-40
---follow run:k6mod.log` (`tools/pluto_bench.py cw`: the carrier itself keyed, MCW ID first and last,
-the signal 250 kHz above the Pluto's LO so its leak is no carrier between the marks).
+`rx 20wpm ...` for each transmission heard.
+
+### Bench, 2026-12-06 (K6 on 440.850, Pluto keyed carrier, `tools/pluto_bench.py cw`)
+
+The jobs were Pluto-only: a wake, the module uploaded over the air, then `pluto cw "VVV DE AG7EW"`
+(the carrier itself keyed at 20 wpm, the MCW ID first and last, the signal 250 kHz above the
+Pluto's LO so its leak is no carrier between the marks).
+
+| job | what | result |
+|---|---|---|
+| cwbfo2 | morsecw, tone-detector keying | the MCW IDs decoded (`rx 22wpm AG7EW`), the keyed carrier never did (0, -20, -40 dB) |
+| cwbfo3 | `cwprobe` with `PROBE_BFO 700` | no tone-detector event (REG_0B) during the keyed carrier, only during the MCW IDs; REG_6F (AF level) moved with it, 26-50 dB |
+| cwbfo4 | `cwprobe` with `PROBE_RSSI 1` | the RSSI keyed cleanly: `VVV DE AG7EW` at 20 wpm, 60-64 ms dots and 180-184 ms dashes, at -90 dBm over a -99 dBm floor; not at -105 dBm |
+| cwbfo5 | morsecw, RSSI keying (this version) | `rx 19wpm VVV DE AG7EW` at 0 and -15 dB (the first with `ET` ahead of it: the MCW ID's steady carrier), only `T` at -30 dB |
 
 ## Serial lines
 
@@ -181,8 +195,6 @@ squelch open (`MR_AF 0` turns it off).
 
 ## Ideas
 
-- Carrier-keyed CW on receive from the RSSI (REG_67) when no tone is there (BFO, above, does it
-  through the tone detector since 2026-12-06).
 - The PTT key (PA10) as a straight key, so the paddles and a straight key work side by side.
 - Farnsworth spacing for practice, and a "copy" drill: the K6 sends a random group from its own
   speaker and checks the operator's paddles.

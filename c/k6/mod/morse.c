@@ -43,10 +43,14 @@
    BFO (Jeff, 2026-12-06: CW receive for "our CW module"): # switches the receiver between MCW
    (an FM tone, as above) and a plain keyed carrier, CW. With BFO on the FD6818 runs at the zero
    IF (REG_3D 0, REG_47 AF 5: the firmwares' "USB", really DSB; the AFC off) tuned MR_TONE under
-   the pager's frequency, so a carrier on that frequency plays as an MR_TONE tone, which the tone
-   detector reads exactly as it reads MCW (any pitch in its 400-1300 Hz bank: a station up to
-   ~0.6 kHz off still decodes). The chip's squelch is open all the way and the filter the
-   narrowest (REG_43 6.25 kHz) while it listens; all of it goes back as found for an over (MCW
+   the pager's frequency, so a carrier on that frequency plays as an MR_TONE tone on the
+   speaker. The tone detector can't read it: it sits on the FM discriminator, ahead of the AF
+   select, and never saw the keyed carrier on the bench (2026-12-06, jobs cwbfo2/cwbfo3). The
+   decoder keys from the RSSI instead (REG_67, polled every millisecond): a keyed carrier keys
+   the RSSI itself, which decoded VVV DE AG7EW at 20 wpm with clean 60/180 ms marks on the bench
+   (job cwbfo4). Two levels follow it, key up and key down; it keys above their middle once
+   they are MR_RSSI_DB apart, and each mark loses MR_RSSI_LAG ms. The chip's squelch is open all
+   the way and the filter the narrowest (REG_43 6.25 kHz) while it listens; all of it goes back as found for an over (MCW
    is sent as before) and at EXIT. The title says BFO instead of CW. mod/morsecw.c builds it with
    BFO on from the start, receive only, for bench runs.
 
@@ -115,6 +119,12 @@ K6_MODULE_NAME(K6_NAME);
 #endif
 #ifndef MR_CW
 #define MR_CW 0              /* 1: BFO on from the start (CW receive) */
+#endif
+#ifndef MR_RSSI_DB
+#define MR_RSSI_DB 6         /* BFO: dB between key up and key down before the RSSI keys */
+#endif
+#ifndef MR_RSSI_LAG
+#define MR_RSSI_LAG 2        /* BFO: ms the RSSI adds to a mark (bench 12-06: 60-64 ms dots at 20 wpm) */
 #endif
 #define BW_NARROWER 0x3658u  /* REG_43's narrowest filter (6.25 kHz; c/common/surf_core.inc's) */
 #define TX_LO 430000000u     /* 70 cm, north of Line A */
@@ -278,6 +288,7 @@ typedef struct {
   uint8_t st_ok, idm, dirty, wpm;
   uint8_t bfo, bon;          /* BFO chosen (#); its receive set-up applied */
   uint16_t sv[7];            /* ... and BFO_REGS as found */
+  int32_t rlo, rhi;          /* BFO: the RSSI's key-up and key-down levels, Q4 half-dB (0: unset) */
 } work_t;
 
 static void px(work_t *w, int x, int y) {
@@ -590,11 +601,28 @@ static void bfo(const k6_api_t *api, work_t *w, int on, uint32_t rx_hz) {
     api->fd_write(0x78, 0);
     api->fd_write(0x43, BW_NARROWER);
     if (MR_AF) api->fd_write(0x47, 0x6540);            /* AF 5 (the RX audio's AF 1 + 4) */
+    w->rlo = w->rhi = 0;
+    w->rx.lag = MR_RSSI_LAG;
   } else {
     api->tune(rx_hz, 1);
     for (i = 0; i < 7; i++) api->fd_write(BFO_REGS[i], w->sv[i]);
     if (MR_AF) api->fd_write(0x47, 0x6040 | (1 << 8));
+    w->rx.lag = MR_LAG;
   }
+}
+
+/* BFO receive: the key from the RSSI (REG_67, half dB). The levels follow their own samples
+   (tau 8 ms) and drift toward each other (4 s), as cwid.c's tracker; it keys above the middle,
+   with 1/8 of the gap each side of it as hysteresis */
+static int rssi_key(work_t *w, int q) {
+  int32_t x = (int32_t)q << 4, mid, gap;
+  if (!w->rhi) w->rlo = w->rhi = x;
+  mid = (w->rlo + w->rhi) >> 1;
+  if (x >= mid) w->rhi += (x - w->rhi) >> 3, w->rlo += (w->rhi - w->rlo) >> 12;
+  else w->rlo += (x - w->rlo) >> 3, w->rhi += (w->rlo - w->rhi) >> 12;
+  gap = w->rhi - w->rlo;
+  if (gap < (MR_RSSI_DB * 2 << 4)) return 0;
+  return x > mid + (w->rx.key ? -(gap >> 3) : gap >> 3);
 }
 
 static void tone(const k6_api_t *api, work_t *w, int s, int on) {
@@ -682,7 +710,7 @@ static int run(const k6_api_t *api, work_t *w) {
         now = t_on = t_act = t_flush = api->ms();
         w->dirty = 1;
       } else {
-        k = (td_read(api) & TD_ON) != 0;
+        k = w->bon ? rssi_key(w, api->fd_read(0x67) & 0x1FF) : (td_read(api) & TD_ON) != 0;
         if (k != w->rx.key && api->level >= 7 && !w->rx.cand) api->led(k);
         key(w, &w->rx, now, k);
         gap(w, &w->rx, now);

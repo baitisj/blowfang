@@ -61,6 +61,11 @@ audible. 3.9 KB of code (built with -Oz); its decoder state goes in the module s
 RAM (scratch), and it needs about 470 bytes of stack (690 if the scratch is too small). On the
 612fb72 image the module call has 3,504 bytes of stack, so there is plenty.
 
+Two build options came with the BFO work (2026-12-06, docs/k6-morse.md): `PROBE_BFO 700` listens as
+the Morse module's BFO does (DSB at the zero IF, tuned 700 Hz under the channel, squelch open,
+narrow filter), and `PROBE_RSSI 1` feeds detector B from REG_67 (the RSSI in dB) instead of REG_64,
+for a keyed carrier. T events carry 16-bit times (ms modulo 65,536).
+
 Serial report (each line `K6 MOD say ...`):
 
 ```
