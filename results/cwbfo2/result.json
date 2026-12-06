@@ -1,12 +1,12 @@
 {
  "id": "cwbfo2",
- "status": "queued",
- "queued": "2026-12-06T07:54:13Z",
+ "status": "running",
+ "since": "2026-12-06T07:54:19Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "89faa26df06099e758c0307856091ae410f5f379",
   "path": "jobs/cwbfo2"
  },
  "runner_commit": "6947c7f71c226af474e33bcef57594518557af12",
- "updated": "2026-12-06T07:54:13Z"
+ "updated": "2026-12-06T07:54:20Z"
 }
