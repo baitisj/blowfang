@@ -9,6 +9,11 @@
  * the checksum) and restarting the chip; JieLi's own applications read it at their next start
  * (update_result_get). The record is spoiled before the core is entered, so it acts once: a
  * core that fails is left by a restart or a power cycle, and the other firmware runs again.
+ * What is left in it tells the core why it runs (TRIAL_WHY_*, jl.h): after an update the core
+ * starts the system image behind it, if there is one.
+ *
+ * A system image that wants update mode leaves the same kind of record with UPDATA_REQUEST as
+ * the result and restarts the chip; that is honoured whatever the stamp.
  * If the record does not live through the restart on a radio, nothing here happens and the
  * chord is the way in, as before.
  *
@@ -24,9 +29,15 @@ int trial_after_update(void)
     const volatile u8 *b = (const volatile u8 *)rec + 2;
     u16 crc = 0;
 
-    if (!(trial_stamp & 1u))
+    u16 why;
+
+    if (rec[1] != 0 || rec[3] != UART_UPDATA)
         return 0;
-    if (rec[1] != 0 || rec[2] != UPDATA_SUCC || rec[3] != UART_UPDATA)
+    if (rec[2] == UPDATA_SUCC && (trial_stamp & 1u))
+        why = TRIAL_WHY_UPDATED;
+    else if (rec[2] == UPDATA_REQUEST)
+        why = TRIAL_WHY_REQUEST;
+    else
         return 0;
     for (u32 n = 0; n < sizeof(UPDATA_PARM) - 2; n++) {
         crc ^= (u16)(b[n] << 8);
@@ -36,6 +47,6 @@ int trial_after_update(void)
     if (!crc || crc != rec[0])
         return 0;
     rec[0] = 0;
-    rec[2] = 0;
+    rec[3] = why;
     return 1;
 }

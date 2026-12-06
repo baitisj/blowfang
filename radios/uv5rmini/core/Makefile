@@ -24,7 +24,7 @@ BASE_BOOT_INFO_INIT ?= 0x01E0C900
 LDDEFS :=
 ifdef TRIAL
 B := ../build/core-trial
-CFLAGS += -DCORE_TRIAL
+CFLAGS += -DCORE_TRIAL -DTRIAL_BASE=$(TRIAL_BASE)u
 LDDEFS := -DCORE_TRIAL -DTRIAL_BASE=$(TRIAL_BASE) -DBASE_BOOT_INFO_INIT=$(BASE_BOOT_INFO_INIT)
 endif
 # the only objects taken from cpu.a: the flash driver, the ENC cipher, the pins

@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: MIT
+# BLOWFANG system image 0 for the Mini (main.c, MIT), with the core's cable UART (Apache-2.0)
+# and JieLi's pin routines (fw-AC63_BT_SDK cpu.a gpio.c.o, Apache-2.0; fetched, never committed).
+#   make PI32V2_BIN=/path/to/pi32v2-llvm/bin JL_LIBA=/path/to/fw-AC63_BT_SDK/cpu/br23/liba
+#   make trial ...      the same image linked behind the trial core (0x01E4C000)
+# The result, $(B)/system.img, is the image with the head the core checks.
+PI32V2_BIN ?= $(HOME)/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin
+JL_LIBA ?= $(HOME)/jieli/liba
+JL_CPU_SHA256 := ab64317f6f697a804b7c672f5215e5e92d37b9926c19e3714e989b8a02101c4c
+CC := $(PI32V2_BIN)/clang
+LD := $(PI32V2_BIN)/ld.lld
+AR := $(PI32V2_BIN)/llvm-ar
+SIZE := $(PI32V2_BIN)/llvm-size
+OBJCOPY := $(PI32V2_BIN)/llvm-objcopy
+PYTHON ?= python3
+B := ../build/system
+SYSTEM_BASE := 0x01E0C000
+SYSTEM_END := 0x01E78000
+ifdef TRIAL
+B := ../build/system-trial
+SYSTEM_BASE := 0x01E4C000
+endif
+CFLAGS := --target=pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -Wall -Werror
+OBJ := \
+	$(B)/crt0.o \
+	$(B)/main.o \
+	$(B)/uart_poll.o \
+	$(B)/p33.o \
+	$(B)/gpio.o \
+	$(B)/lcd.o
+
+all: $(B)/system.img
+
+trial:
+	$(MAKE) TRIAL=1 all
+
+$(B)/main.o: main.c ../core/jl.h ../platform/ac695n.h ../platform/platform.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(B)/uart_poll.o: ../core/uart_poll.c ../core/jl.h ../platform/ac695n.h ../platform/platform.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(B)/%.o: ../platform/%.c ../platform/ac695n.h ../platform/platform.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(B)/crt0.o: ../platform/crt0.S
+	@mkdir -p $(B)
+	$(CC) --target=pi32v2 -c $< -o $@
+
+$(B)/sys.ld: sys.ld Makefile
+	@mkdir -p $(B)
+	$(CC) -E -P -x c -DSYSTEM_BASE=$(SYSTEM_BASE) -DSYSTEM_END=$(SYSTEM_END) $< -o $@
+
+$(B)/jl/.done: $(JL_LIBA)/cpu.a
+	@mkdir -p $(B)/jl
+	echo "$(JL_CPU_SHA256)  $(JL_LIBA)/cpu.a" | sha256sum -c -
+	cd $(B)/jl && $(AR) x $(abspath $(JL_LIBA)/cpu.a) gpio.c.o
+	touch $@
+
+$(B)/system.elf: $(OBJ) $(B)/jl/.done $(B)/sys.ld
+	@$(LD) -T $(B)/sys.ld --gc-sections --orphan-handling=warn --plugin-opt=-pi32v2-large-program -Map=$(B)/system.map \
+		$(OBJ) $(B)/jl/gpio.c.o -o $@ 2> $(B)/link.log; \
+		st=$$?; grep -v -E "\((\.debug_[a-z]+|\.symtab|\.shstrtab|\.strtab)\) is being placed" $(B)/link.log; \
+		exit $$st
+	@# JieLi's object carries debug sections; any other section the script does not place is an error.
+	! grep -v -E "\((\.debug_[a-z]+|\.symtab|\.shstrtab|\.strtab)\) is being placed" $(B)/link.log | grep .
+	$(SIZE) $@
+
+$(B)/system.bin: $(B)/system.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(B)/system.img: $(B)/system.bin
+	$(PYTHON) ../tools/mini_image.py system $@ --body $< --base $(SYSTEM_BASE)
+
+clean:
+	rm -rf $(B)
+
+.PHONY: all trial clean

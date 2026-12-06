@@ -25,8 +25,11 @@ byte for byte. `boot` compares the bootloader inside a .ufw with JieLi's SDK ubo
 `check-trial` is the bench runner's gate before a trial image goes to a radio: the image must
 be exactly the base with one trial blob.
 
-`system` writes a stand-in system image for tests: the core's header (magic "BFSY", entry,
-size, CRC-16 of the body, CRC-16 of the header) and a few bytes that are never run.
+`system` writes a system image: the core's header (magic "BFSY", entry, size, CRC-16 of the
+body, CRC-16 of the header) and either a linked image's code (--body, --base its address) or,
+for tests, a few bytes that are never run. `join` puts a system image behind a core: the
+result is app.bin for `build`, or with --trial a trial blob for `trial` (the trial core starts
+the system image 0xC000 after its own link address, once, at the first start after an update).
 
 Nothing made here is for a radio: the outputs exist to test the update core in the simulator.
 
@@ -237,9 +240,7 @@ def build(base, core, system=None):
     u, raw, plain, ents = _open(base)
     if len(core) > CORE_ROOM:
         raise ValueError(f"core is {len(core)} bytes, over its {CORE_ROOM}")
-    body = bytearray(core)
-    if system is not None:
-        body += b"\xff" * (CORE_ROOM - len(core)) + system
+    body = bytearray(core) if system is None else join(core, system)
     return _pack(u, raw, plain, ents, body)
 
 
@@ -331,11 +332,50 @@ SYSTEM_BASE = MAPPED + 0xC000
 SYSTEM_MAGIC = 0x59534642
 
 
-def test_system(bad_crc=False):
-    body = bytes((7 * k + 1) & 0xFF for k in range(240))
-    head = struct.pack("<IIIH", SYSTEM_MAGIC, SYSTEM_BASE + 16, 16 + len(body),
+def pack_system(body, base=SYSTEM_BASE, bad_crc=False):
+    """A system image as the core checks it (core_main.c system_valid): "BFSY", the entry (the
+    first byte after this 16-byte head), the size with the head, the body's CRC16, the head's."""
+    head = struct.pack("<IIIH", SYSTEM_MAGIC, base + 16, 16 + len(body),
                        crc16(body) ^ (0x0100 if bad_crc else 0))
-    return head + struct.pack("<H", crc16(head)) + body
+    return head + struct.pack("<H", crc16(head)) + bytes(body)
+
+
+def test_system(bad_crc=False, base=SYSTEM_BASE):
+    return pack_system(bytes((7 * k + 1) & 0xFF for k in range(240)), base, bad_crc)
+
+
+TRIAL_ROOM = 0xC000      # the trial core's share: its system image starts at its link address + this
+
+
+def join(core, system, room=CORE_ROOM):
+    """The core with a system image behind it: the whole of app.bin for `build` (room
+    CORE_ROOM), or a trial blob for `trial` (room TRIAL_ROOM: the trial core is linked at an
+    address of its own and starts the system image TRIAL_ROOM bytes further on)."""
+    if len(core) > room:
+        raise ValueError(f"core is {len(core)} bytes, over its {room}")
+    return bytes(core) + b"\xff" * (room - len(core)) + bytes(system)
+
+
+def trial_system(blob):
+    """The system image behind a trial core, judged as the core judges it (core_main.c
+    system_valid): None when the blob is the core alone, else (ok, text)."""
+    if len(blob) <= TRIAL_ROOM:
+        return None
+    link = struct.unpack_from("<I", blob, 24)[0]
+    at = link + TRIAL_ROOM
+    head = blob[TRIAL_ROOM:TRIAL_ROOM + 16]
+    if len(head) < 16:
+        return False, "less than a system head behind the trial core"
+    magic, entry, size, crc, head_crc = struct.unpack("<IIIHH", head)
+    if magic != SYSTEM_MAGIC or crc16(head[:14]) != head_crc:
+        return False, "no system head (magic and its checksum) behind the trial core"
+    if not 16 < size <= len(blob) - TRIAL_ROOM or at + size > MAPPED + 0x78000:
+        return False, f"system size {size:#x} does not fit what follows the trial core"
+    if not at + 16 <= entry < at + size or entry & 1:
+        return False, f"system entry {entry:#x} is outside the image at {at:#x}"
+    if crc16(blob[TRIAL_ROOM + 16:TRIAL_ROOM + size]) != crc:
+        return False, "the system image's checksum is wrong"
+    return True, f"system image of {size} bytes at {at:#x}, entry {entry:#x}"
 
 
 def check_trial(base, image):
@@ -374,6 +414,13 @@ def main():
     t = sub.add_parser("system")
     t.add_argument("out")
     t.add_argument("--bad-crc", action="store_true")
+    t.add_argument("--base", type=lambda x: int(x, 0), default=SYSTEM_BASE)
+    t.add_argument("--body", help="a linked system image's code (default: a stand-in for tests)")
+    j = sub.add_parser("join")
+    j.add_argument("core")
+    j.add_argument("system")
+    j.add_argument("out")
+    j.add_argument("--trial", action="store_true", help="a trial core: the system image starts 0xC000 further on")
     r = sub.add_parser("trial")
     r.add_argument("base")
     r.add_argument("blob")
@@ -399,7 +446,14 @@ def main():
         print("the image's bootloader is the SDK's (build stamp aside)" if same else "FAIL: another bootloader")
         return 0 if same else 1
     if a.cmd == "system":
-        open(a.out, "wb").write(test_system(a.bad_crc))
+        if a.body:
+            open(a.out, "wb").write(pack_system(open(a.body, "rb").read(), a.base, a.bad_crc))
+        else:
+            open(a.out, "wb").write(test_system(a.bad_crc, a.base))
+        return 0
+    if a.cmd == "join":
+        open(a.out, "wb").write(join(open(a.core, "rb").read(), open(a.system, "rb").read(),
+                                     TRIAL_ROOM if a.trial else CORE_ROOM))
         return 0
     if a.cmd == "selftest":
         ok = selftest(open(a.base, "rb").read())

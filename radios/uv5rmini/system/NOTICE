@@ -1,0 +1,15 @@
+BLOWFANG system image 0 for the UV-5R Mini (system.elf, system.img, and every image that
+contains them)
+
+This build contains code from JieLi's fw-AC63_BT_SDK
+(https://github.com/Jieli-Tech/fw-AC63_BT_SDK, commit fdc018de81629e21e594d677cf05f87d288be0f0),
+licensed under the Apache License, Version 2.0 (../core/LICENSE-APACHE-2.0):
+
+  - out of cpu/br23/liba/cpu.a, gpio.c.o, linked unchanged (LLVM bitcode, no source published
+    by JieLi);
+  - ../core/uart_poll.c, which restates the update library's uart_update_driver.c and says what
+    was changed.
+
+The rest (main.c, sys.ld, the Makefile and ../platform/) is blowfang's own, under the MIT
+licence (LICENSE at the top of the repository). emu_system.py, the test, is GPL-3.0-only like
+the core's harness it builds on; it is not part of the image.

@@ -5,7 +5,15 @@
  * loader from the .ufw and hands over to the bootloader, as the stock firmware does.
  *
  * A system image is started only if its header and checksum are right, so a half-written or
- * missing system leaves the radio in update mode instead of in a crash. */
+ * missing system leaves the radio in update mode instead of in a crash. A running system image
+ * gets back to update mode without the keys by leaving a request in the hand-over record and
+ * restarting the chip (UPDATA_REQUEST, jl.h).
+ *
+ * The trial build (trial.S) sits behind another firmware and is entered from that firmware's
+ * entry: with the chord held it runs the update; entered by itself at the first start after an
+ * update (trial_auto.c) it starts the system image that follows it, if there is one, so a
+ * system image under test runs once for each flash and the other firmware is back at the next
+ * power-on. */
 #include "jl.h"
 #include "../platform/ac695n.h"
 #include "../platform/platform.h"
@@ -13,7 +21,11 @@
 void core_jump(u32 entry, void *info);
 
 /* where the system image starts: fixed, right after the core's 48 KB of app.bin */
+#ifdef CORE_TRIAL
+#define SYSTEM_BASE  (TRIAL_BASE + 0xC000u)
+#else
 #define SYSTEM_BASE  0x01E0C000u
+#endif
 #define SYSTEM_MAGIC 0x59534642u             /* "BFSY" */
 struct system_head {
     u32 magic;
@@ -22,7 +34,7 @@ struct system_head {
     u16 crc;                                 /* CRC16 of everything after this header */
     u16 head_crc;                            /* CRC16 of the 14 bytes before it */
 };
-#define SYSTEM_MAX (0x7C000u - 0x4000u - 0xC000u)
+#define SYSTEM_MAX (0x78000u - (SYSTEM_BASE - 0x01E00000u))    /* to the end of the app area */
 
 /* What the screen says in update mode: who is there, which build, and how it stands. */
 #define CORE_BUILD '1'
@@ -47,6 +59,7 @@ static void update_screen(const char *status)
 
 volatile u32 core_state;                     /* 1 started, 2 system, 3 update mode, 4 flash fault */
 volatile u32 core_last_result;               /* what the loader left in the hand-over record */
+volatile u32 core_entry_reason;              /* entry_reason() */
 volatile int core_flash_status;
 
 /* JieLi's update_result_get: read what the bootloader or loader left, then wipe the record so
@@ -94,6 +107,29 @@ static void power_switch_poll(void)
     pin_out(PORTB_BASE, PIN_PWRHOLD, 0);
 }
 
+/* Why the core runs: 0 = the keys, or nothing to say; 1 = a trial image entered by itself after
+ * an update (trial_auto.c left 0xBF01 where the kind of update was); 2 = the system image asked
+ * for update mode. The record is read once and wiped. */
+static u32 entry_reason(void)
+{
+    u32 why = 0;
+
+#ifdef CORE_TRIAL
+    const UPDATA_PARM *p = UPDATA_FLAG_ADDR;
+
+    if (p->parm_crc == 0 && p->parm_type == 0) {
+        if (p->magic == TRIAL_WHY_UPDATED && p->parm_result == UPDATA_SUCC)
+            why = 1;
+        else if (p->magic == TRIAL_WHY_REQUEST && p->parm_result == UPDATA_REQUEST)
+            why = 2;
+    }
+#endif
+    core_last_result = update_result_take();
+    if (core_last_result == UPDATA_REQUEST)
+        why = 2;
+    return why;
+}
+
 static const struct system_head *system_valid(void)
 {
     const struct system_head *h = (const struct system_head *)SYSTEM_BASE;
@@ -112,14 +148,21 @@ static const struct system_head *system_valid(void)
 int main(void)
 {
     const struct system_head *sys;
+    u32 why;
 
     core_state = 1;
     wdt_clear();
     pin_out(PORTB_BASE, PIN_PWRHOLD, 1);
-    core_last_result = update_result_take();
+    why = entry_reason();
+    core_entry_reason = why;
 
 #ifndef CORE_TRIAL
-    if (!update_keys_held()) {
+    if (why != 2 && !update_keys_held()) {
+#else
+    /* trial.S has read the keys already: entered by itself after an update, the system image
+     * behind the core gets its one run; the chord or a request means update mode */
+    if (why == 1) {
+#endif
         wdt_clear();
         sys = system_valid();
         if (sys) {
@@ -128,12 +171,6 @@ int main(void)
             core_jump(sys->entry, &boot_info);
         }
     }
-#else
-    /* The trial build (trial.S) is entered from another firmware's entry with the chord held:
-     * it only ever runs the update, and what follows it in app.bin is not a system image. */
-    (void)sys;
-    (void)system_valid;
-#endif
 
     /* update mode: the chord, or no system worth starting */
     core_state = 3;
