@@ -6,33 +6,33 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-06T23:36:33Z",
+ "last_poll": "2026-12-06T23:47:23Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-06T23:20:26Z",
+   "utc": "2026-12-06T23:46:57Z",
    "state": "UNKNOWN",
    "why": "no battery field in its lines",
-   "seen": "2026-12-06T23:20:26Z"
+   "seen": "2026-12-06T23:46:57Z"
   },
   "uv21": {
-   "utc": "2026-12-06T23:20:26Z",
+   "utc": "2026-12-06T23:46:57Z",
    "state": "UNKNOWN",
    "why": "the UV-21 cable: not in /home/baitisj/blowfang-work/state/cables.json (a serial.identify job with --save maps it)",
    "seen": "2026-12-06T17:33:15Z"
   },
   "rt950": {
-   "utc": "2026-12-06T23:20:51Z",
+   "utc": "2026-12-06T23:47:23Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-06T23:20:51Z"
+   "seen": "2026-12-06T23:47:23Z"
   },
   "uv380": {
-   "utc": "2026-12-06T23:20:51Z",
+   "utc": "2026-12-06T23:47:23Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-06T23:36:33Z"
+ "updated": "2026-12-06T23:47:23Z"
 }
