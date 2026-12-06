@@ -163,6 +163,31 @@ jobs:
           R=radios/uv5rmini/build/core-trial/core.bin
           python3 $T trial "$RUNNER_TEMP/base/base.ufw" $R "$O/trial1.ufw" "$O/trial1.flash" --stamp 1
           python3 $T trial "$RUNNER_TEMP/base/base.ufw" $R "$O/trial2.ufw" "$O/trial2.flash" --stamp 2
+      # The staging script (run on hamlet before a flash) must make the very images tested
+      # below, and jobs the bench runner accepts. Full images stay on the runner's disk: they
+      # carry the base's bootloader and resources.
+      - name: the staging script makes the same trial images, and jobs the bench runner accepts
+        run: |
+          W="$RUNNER_TEMP/stage"
+          mkdir -p "$W/uv5rmini/images"
+          cp "$RUNNER_TEMP/base/base.ufw" "$W/uv5rmini/images/mini-native-n39.ufw"
+          python3 radios/uv5rmini/tools/stage_trial.py \
+            --core radios/uv5rmini/build/core-trial/core.bin --commit "$GITHUB_SHA" \
+            --battery "CI: no radio" --work "$W" --checkout "$GITHUB_WORKSPACE"
+          S="${GITHUB_SHA::7}"
+          cmp "$W/uv5rmini/images/trial1-$S.ufw" "$RUNNER_TEMP/img/trial1.ufw"
+          cmp "$W/uv5rmini/images/trial2-$S.ufw" "$RUNNER_TEMP/img/trial2.ufw"
+          BLOWFANG_WORK="$W" BLOWFANG_REPO="$GITHUB_WORKSPACE" python3 - "$W/runs/mini-trial-$S" <<'PY'
+          import glob, json, sys
+          sys.path.insert(0, "tools")
+          import bench_runner as br
+          bad = 0
+          for p in sorted(glob.glob(sys.argv[1] + "/*.json")):
+              problems = br.check_job(json.load(open(p)))
+              print(p, problems or "ok")
+              bad |= bool(problems)
+          sys.exit(bad)
+          PY
       # The update core end to end in the simulator (radios/uv5rmini/core/emu_core.py): flash
       # chip, flash controller and UART models, and the vendored flasher's session logic as the
       # host. Each step runs even if an earlier one failed, so one run shows every result.
@@ -266,3 +291,20 @@ jobs:
         with:
           name: uv5rmini-bringup-emulator-only
           path: radios/uv5rmini/build/platform/bringup.elf
+      # The trial build of the core alone (our code linked with JieLi's Apache-2.0 update
+      # library and flash driver; no Baofeng code). hamlet's staging script puts it behind the
+      # public base image there (radios/uv5rmini/tools/stage_trial.py), so the radio gets the
+      # very build these tests ran. Never a full image: those carry the base's bootloader.
+      - name: the trial core's checksum
+        if: ${{ !cancelled() }}
+        run: |
+          cd radios/uv5rmini/build/core-trial
+          sha256sum core.bin core.elf | tee SHA256SUMS
+          echo "commit $GITHUB_SHA" >> SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uv5rmini-trial-core
+          path: |
+            radios/uv5rmini/build/core-trial/core.bin
+            radios/uv5rmini/build/core-trial/core.elf
+            radios/uv5rmini/build/core-trial/SHA256SUMS

@@ -1651,3 +1651,25 @@ def test_mini_flash_reports_the_radios_result(mini, monkeypatch):
     assert "no result from the radio" in br.mini_step(mini, MINI_OK, {}, 600)[1]
     with pytest.raises(br.Refused, match="sha256"):
         br.mini_step(mini, dict(MINI_OK, image="images/trial1.ufw"), {}, 600)
+
+
+def test_identify_reassigns_the_uv21s_silent_cable_to_the_mini_but_never_the_k6s(work, hub, monkeypatch):
+    """Jeff moved the Mini onto the UV-21's cable (2026-12-06): --reassign lets the job say so"""
+    devs, links, _ = hub
+    heard = {devs["ttyUSB4"]: b"", devs["ttyUSB5"]: b""}
+    monkeypatch.setattr(br, "listen_ro", lambda ds, s: {d: heard[d] for d in ds})
+    name = os.path.basename(links["ttyUSB5"])
+    save_map(uv21=links["ttyUSB5"])
+    rc, out = identify(work, {"do": "serial.identify", "args": ["--assign", f"uv5rmini={name}", "--reassign", "--save"]})
+    assert rc == (0, None) and out["saved"]
+    m = br.cable_map()
+    assert m["uv5rmini"]["link"].endswith(name) and "uv21" not in m
+    save_map(k6=links["ttyUSB5"])
+    rc, out = identify(work, {"do": "serial.identify", "args": ["--assign", f"uv5rmini={name}", "--reassign", "--save"]})
+    assert rc[0] == 1 and "K6 cable" in rc[1]
+    heard[devs["ttyUSB5"]] = b"alive surf\r\n"                      # a UV-21 really is there: not silent
+    save_map(uv21=links["ttyUSB5"])
+    rc, out = identify(work, {"do": "serial.identify", "args": ["--assign", f"uv5rmini={name}", "--reassign", "--save"]})
+    assert rc[0] == 1
+    assert not br.identify_args_ok(["--reassign", "--save"]) and not br.identify_args_ok(["--reassign"])
+    assert br.identify_args_ok(["--assign", "uv5rmini=p", "--reassign", "--save"])

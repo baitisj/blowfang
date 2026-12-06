@@ -89,6 +89,7 @@ and the point is that the runner checks everything before it keys. The checks, i
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
     --assign uv5rmini=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
+    (with --reassign also the UV-21's port heard silent: its image is never silent that long)
   - Pluto gain at most -30 dB, from a checkout with the keeper fix (note_self_ided)
   - UV-380: only the bench commands (power 0, zero, listen, phy, trim, gain, emph, freq on its two
     channels), each read back; a send only at power 0 (read back first) on 441.850 or 440.850 inside
@@ -958,7 +959,7 @@ def check_step(job, i, step, rs, problems):
             problems.append(f"{what}: takes no args, never in the background")
     elif do == "serial.identify":
         if step.get("background") or not identify_args_ok(args):
-            problems.append(f"{what}: only --save and --assign RADIO=PORT ({', '.join(ASSIGN_RADIOS)}; PORT a"
+            problems.append(f"{what}: only --save, --assign RADIO=PORT and --reassign ({', '.join(ASSIGN_RADIOS)}; PORT a"
                             " by-path or by-id name from serial.list), never in the background")
         sec = step.get("seconds", IDENTIFY_S)
         if not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 5 <= sec <= IDENTIFY_MAX_S:
@@ -1709,12 +1710,15 @@ ASSIGN_RE = re.compile(r"([a-z0-9]+)=([A-Za-z0-9._:+-]+)")
 
 
 def identify_args(args):
-    """serial.identify's args -> (save, {radio: port name}); ValueError on anything else"""
+    """serial.identify's args -> (save, {radio: port name}); ValueError on anything else.
+    --reassign (with --assign) is kept in the list: serial_identify_step reads it"""
     save, assign, i = False, {}, 0
     while i < len(args):
         a = args[i]
         if a == "--save" and not save:
             save = True
+        elif a == "--reassign" and args.count(a) == 1 and any(x.startswith("--assign") for x in args):
+            pass
         elif a.startswith("--assign"):
             k, eq, v = a.partition("=")
             if k != "--assign":
@@ -1778,6 +1782,7 @@ def serial_identify_step(ctx, step):
         elif xs:
             trouble.append(f"{CABLE_NAME[radio]}: heard on {len(xs)} ports")
     kplug = [x for x in cands if (x["ids"] or "").startswith(KPLUG_IDS)]
+    moved = []                                   # radios whose port --reassign gave to another
     for radio, name in assign.items():
         xs = [x for x in ports if name in (x.get("by_path"), x.get("by_id"))]
         x = xs[0] if len(xs) == 1 else None
@@ -1792,12 +1797,17 @@ def serial_identify_step(ctx, step):
                 why = f"{x['dev']} is not silent (heard {x['heard']}): a stock radio says nothing"
             elif taken:
                 why = f"{x['dev']} is {CABLE_NAME[taken]} (heard on it now)"
-            elif other and other != radio:
+            elif other and other != radio and not (other == "uv21" and "--reassign" in args):
+                # --reassign: the UV-21's image says "alive" every 10 s, so its port heard silent
+                # has no UV-21 on it (Jeff moved the Mini onto that cable, 2026-12-06); the K6 is
+                # silent between events, so its port is never given away
                 why = f"{x['dev']} is {CABLE_NAME[other]} in {cables_path()}"
         if why:
             trouble.append(f"{CABLE_NAME[radio]}: --assign {name}: {why}")
         else:
             pick[radio] = (x, "named by the job (--assign), heard silent")
+            if other and other != radio:
+                moved.append(other)
     if "k6" not in pick and "uv21" in pick:          # (after --assign: a named port is never the K6's)
         rest = [x for x in kplug if all(x is not p for p, _ in pick.values())]
         if len(rest) == 1 and rest[0]["heard"] == "silent":   # the K6 says nothing between events
@@ -1814,7 +1824,7 @@ def serial_identify_step(ctx, step):
     for t in trouble:
         ctx.say(t)
     if save and pick and not trouble:
-        m = dict(old)
+        m = {k: v for k, v in old.items() if k not in moved or k in pick}
         for r, (x, how) in pick.items():
             link = stable_link(x)
             if not link:

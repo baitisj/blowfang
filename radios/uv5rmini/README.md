@@ -182,6 +182,13 @@ the base image byte for byte, and the simulator runs the trial image with keys u
 keys' pin registers are written before the firmware goes on), keys held, a full update to a
 second trial image and a refused repeat. Not flashed either.
 
+Staging for the bench (`tools/stage_trial.py`, run on hamlet): it takes the trial core that CI
+built and tested (the artifact `uv5rmini-trial-core`, never a full image), fetches the pinned
+base image, builds the two trial images there, checks each, and writes three bench runner jobs
+(docs/bench-runner.md, "The UV-5R Mini"): the base firmware through stock's update mode, trial
+image 1 through the base firmware's own listener, trial image 2 through our core. CI runs the
+same script and compares its images with the ones the simulator tested.
+
 ## Plan
 
 1. Back up the codeplug and calibration over the cable (runner), and keep the stock V0.05 file on
