@@ -43,25 +43,52 @@ image therefore reads out everything **except the page it sits on**:
 | Lost | app page 0: the first 1 KB of the stock firmware (0x08001000 to 0x080013FF) |
 
 On the UV-21 Pro page 0 was rebuilt and stock was restored, because the UV-5RM's published images
-gave a template: its page 0 is the vector table and compiler start-up and library code, nearly the
-same from version to version. The UV-32 has no such sibling yet. No other KDH radio with a public
-image is known to use an FT32F072 (the others are Cortex-M4 AT32F421 radios), so their page 0 does
-not carry over.
+gave a template: page 0 there is the vector table and the compiler's start-up and library code,
+the same from one firmware to the next except for addresses.
 
-What can be done for page 0, in order:
+**The UV-32 has such a sibling too** (found 2026-12-06): the UV-25 Plus. Baofeng publishes its
+update (`UV25Pro_NRF_401+_V0.23_250522.kdhx`, in the bundle on its UV-25 Plus update page, sha256
+of the zip `60f25178...5179`). It is a Cortex-M0 image for this same bootloader, linked at
+0x08001000, built with Keil and its small C library, with the FT32F0/STM32F0 start-up file. Read
+on our side, not kept in this repository:
 
-1. **Keep looking for a stock file.** If Baofeng ships an update for the UV-32, or a sibling on
-   the same chip gets one, page 0 comes from it.
-2. **Rebuild it from the dump.** The 119 pages we keep hold every call into page 0 (each a `bl`
-   with its exact target), which gives the address and size of every function in it. On a
-   Cortex-M0 build those are mostly the compiler's own start-up and helper routines (division,
-   copies), and the bootloader, which we do dump whole, is built by the same people with the same
-   compiler and carries copies of them. A rebuilt page is then proven in an emulator before it
-   goes near the radio, as the UV-21's was. This is likely to work, and not certain.
-3. **Read it through the debug port** (case open, last resort). STM32F0 chips have a published
-   weakness in their read-out protection over SWD; whether FMD's FT32F072 shares it is unknown.
+| In the UV-25 Plus's page 0 | |
+|---|---|
+| 0x000-0x0BF | the vector table: the stack top, the reset handler, 8 real handlers (5 system, 3 device), the rest one default loop |
+| 0x0C0-0x12B | the library's entry (`__main`), the start-up file's reset handler and default handlers |
+| 0x12C-0x3FF | library helpers: divide, copy, fill, string and print routines; the library's code runs on past the end of the page (its region loader is at 0x96C) |
+| What depends on the firmware | the stack top (twice), the addresses of `main`, `SystemInit` and one library table, the handler addresses, and nine calls out of the page |
+| What the other pages say about it | 18 entry points in the page are called from the other pages (75 calls to the divide, 125 to the copy), which pins each routine's address; the stack top is the end of the last RAM region in the image's own region table, which sits in the last pages |
 
-Until one of these lands, flashing the dumper is one-way for stock. Two things soften that:
+So that page 0 looks to be all toolchain code and none of the radio's own, and each value in it that changes between
+firmwares can be found again from the pages a dump keeps. If the UV-32's stock firmware is built
+the same way (same vendor, same bootloader, same chip family: likely, and unproven until its dump
+is read), its page 0 is rebuilt as the UV-21 Pro's was:
+
+1. **Check the dump against the template.** The dump's calls into page 0 must land on the
+   template's routine addresses (or the same routines in the same order with a shift), and page 1
+   must start inside library code. If so, page 0 holds no radio code. If radio code does start
+   inside page 0, the method does not reach it, and that is known before any restore is tried.
+2. **Rebuild**: the template's bytes, with the stack top from the dump's region table, `main`,
+   `SystemInit` and the handlers found in the dump (functions nothing calls, told apart by the
+   peripherals they touch), and the outgoing calls re-aimed at the same routines in the dump.
+3. **Prove it in an emulator**: the rebuilt page with the dumped pages must boot through the
+   library's start-up into `main` and run the stock firmware's first screens, before it goes near
+   the radio.
+4. **Restore**: flash the rebuilt page alone (one package), then a CPS read compared with step 1's.
+
+Two more routes stay open if that fails:
+
+- **A stock file turns up** (an update for the UV-32, or for its GMRS twin the GM-32).
+- **The debug port** (case open, last resort). STM32F0 chips have a published weakness in their
+  read-out protection over SWD; whether FMD's FT32F072 shares it is unknown.
+
+A note for anyone reading vendor files: a `.kdhx` file holds the packages as they go over the
+wire, so its middle pages are already XORed with `KDHT` / `RBGI`; `tools/uv21_kdh.py` takes a
+plain image and applies that itself.
+
+Until the rebuilt page has booted stock on the radio, treat the dumper flash as one-way. Two
+things soften that:
 
 - [WaveX](https://github.com/uv32-wavex/wavex-uv32) (GPL-3) is a complete, maintained firmware for
   this radio, with a release binary that loads through the same bootloader. A UV-32 that has left
@@ -69,8 +96,8 @@ Until one of these lands, flashing the dumper is one-way for stock. Two things s
 - The factory calibration is not in the MCU: it is in the SPI flash, which the CPS read and the
   dumper both back up, and which no blowfang image will write.
 
-**This is Jeff's call when the radio is here:** flash the dumper and accept that stock may not
-come back, or keep the radio stock until a file turns up.
+**This is Jeff's call when the radio is here:** flash the dumper with this plan for the way
+back (worked once, on the UV-21 Pro; likely here, not yet proven), or keep the radio stock.
 
 ## The steps
 

@@ -113,6 +113,22 @@ All **D** (WaveX's `docs/HARDWARE.md`); none checked on our radio.
 | Squelch | the chip's own decision (reg 0x0C bit 1), thresholds in 0x78 (strength, set per frequency: open = 0x73 + level - a band correction, close = open - 1), 0x4F (noise) and 0x4D / 0x4E (crackle); stock opens after 5 positive looks and closes after 10 negative ones |
 | One radio's readings | empty 462 MHz channel: strength 111, noise 45, crackle 48; strong 162 MHz station: 178, 33, 3 |
 
+## A sibling with a public image: the UV-25 Plus
+
+Read 2026-12-06 from Baofeng's published UV-25 Plus update (`UV25Pro_NRF_401+_V0.23_250522.kdhx`;
+the file is not kept here). It matters because it is the template for rebuilding the UV-32's
+page 0 after a dump ([radios/uv32/README.md](../radios/uv32/README.md)).
+
+| | | |
+| --- | --- | --- |
+| Image | 105,400 bytes (103 packages), linked at 0x08001000, stack top 0x200059D0 (so more than 22 KB of RAM on that radio) | M (file) |
+| File format | the packages as sent on the wire: packages 2 to N-3 already XORed with `KDHT` / `RBGI`; descrambled with the UV-21 tool's XOR it disassembles cleanly | M (file) |
+| CPU | Cortex-M0 vector layout (no entries at 4 to 10), Thumb-1 code only | M (file) |
+| Toolchain | Keil with its small C library (bit-loop divide, `__main` that sets the stack and calls the region loader), FT32F0/STM32F0 start-up file (the boot-memory check and SYSCFG remap in the reset handler) | I (file) |
+| Page 0 | vectors, start-up and library code only; 18 entry points called from the other pages; firmware-dependent values: stack top, `main`, `SystemInit`, one table pointer, 8 handler addresses, 9 outgoing calls | M (file) |
+| Region table | two rows at the end of the image; the second row's end is the stack top | M (file) |
+| Same chip as the UV-32? | not known; same bootloader address, same CPU core, same vendor family | I |
+
 ## What this means for blowfang
 
 - **Compute:** a 96 MHz Cortex-M0 with no divider: about the K6's class per MHz at twice its
