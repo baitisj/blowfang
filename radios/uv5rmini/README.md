@@ -86,38 +86,59 @@ small model of the Mini's GPIO ports and P33 interface. It checks the first watc
 within 200 instructions and then at least every 20,000, that PB10 (power hold) goes high, and
 that the update chord is seen when held and not otherwise.
 
-### The update stage: JieLi's own parts, under Apache-2.0
+## core/: the update core (MIT and Apache-2.0 sources, linked with JieLi's libraries)
 
-JieLi's [fw-AC63_BT_SDK](https://github.com/Jieli-Tech/fw-AC63_BT_SDK) (Apache-2.0, commit
-`fdc018d`) has, for BR23 (the AC695N's family): `apps/common/update/uart_update.c` (the cable
-update protocol, source), `cpu/br23/liba/update.a` (the closed library that stores the loader and
-hands over, the part the public notes found inside stock's update mode), and
-`cpu/br23/tools/ota*.bin` loaders. So the update stage can be JieLi's own code linked unchanged,
-not a re-implementation. `uart_update.c` sits on the SDK's task layer (`system.a`), so the next
-step is the smallest shim that runs it on bare metal, tested against a host model of the flasher
-before anything is flashed.
+The Mini has no separate bootloader for cable updates: update mode lives in the application, so
+an image that fails before its own update check needs the case opened. The answer here is a
+small **core** at the application entry (0x01E00100, 48 KB reserved) that is meant to change as
+rarely as possible. It checks the PTT-A + `=` chord; if the chord is held, or no valid system
+image follows it, it runs the cable update, and otherwise it jumps to the system image at
+0x01E0C000 (header `BFSY`, entry, size, CRC). Everything else (radio, SURF, modules, later
+Bluetooth) lives in the system image and can be wrong without costing the update path.
 
-What `update.a` (BR23, 288 KB archive) needs from the image, from `llvm-nm` (82 symbols): a
-task layer (`task_create`, `task_kill`, `os_sem_*`, `os_taskq_*`, `os_time_dly`), a heap
-(`malloc`, `zalloc`, `free`), the internal flash (`norflash_read/write/ioctl`,
-`norflash_origin_read`, `norflash_update_close/verify`, `norflash_loader_start`,
-`sfc_read/write/erase`, `boot_info_get_sfc_base_addr`), the settings store's update hooks
-(`vm_backup_for_update`, `vm_defrag_for_update`, `vm_update_recover`, `support_vm_data_keep`),
-pins (`gpio_set_*`, `gpio_output_channle`, `gpio_uart_rx_input`), `request_irq`, `clk_get`,
-`wdt_clear`/`clr_wdt`, `p33_soft_reset`, `get_chip_id`, `CRC16`, `UPDATA_BEG` (the record at
-0x2FF80), logging, and the Bluetooth update hooks (stubbed: no Bluetooth updates). Its own UART
-driver (`uart_hw_init`, `uart_update_write`, `uart_update_set_baud`) is inside the library. The
-loader's place is free for us: we keep no JieLi settings store, so the VM hooks report an empty
-store, and the hand-over record tells the boot code where the loader is. GPL-3 code may link these (Apache-2.0 is GPL-3 compatible); an image
-that contains them is not fully open source.
+The update itself is JieLi's own code, not a re-implementation. JieLi's
+[fw-AC63_BT_SDK](https://github.com/Jieli-Tech/fw-AC63_BT_SDK) (Apache-2.0, commit `fdc018d`)
+ships the BR23 libraries as LLVM bitcode archives, and pi32v2-llvm's linker takes them:
+
+| Part | From | Licence |
+| --- | --- | --- |
+| The download loop, loader store, hand-over record (`update.a`) | fetched at build time | Apache-2.0, closed bitcode |
+| Flash driver `vm.c.o`, ENC cipher `encryption.c.o`, pins `gpio.c.o` (out of `cpu.a`) | fetched at build time | Apache-2.0, closed bitcode |
+| `uart_update.c`: the cable protocol | adapted from the SDK's `apps/common/update/uart_update.c` and `update.c` | Apache-2.0 |
+| `uart_poll.c`: UART1 by polling | restates the library's `uart_update_driver.c` | Apache-2.0 |
+| `jl_boot.c`: the bootloader hand-off and flash set-up | restates `system.a`'s `boot_info_init` and the start of `sdfile_init` | Apache-2.0 |
+| `jl_shim.c`, `core_main.c`, `crt0.S`, `core.ld`, `jl.h` | ours | MIT |
+
+The archives are never committed; `core/Makefile` checks their SHA-256 and takes only the three
+named objects from `cpu.a`. The link closes with no undefined symbol at about 34 KB of code and
+35 KB of RAM. An image that contains these libraries is not fully open source (GPL-3 code may
+link Apache-2.0 code).
+
+How it differs from the SDK's use of the same library:
+
+- **No tasks and no interrupts.** The library's task hooks are a cooperative shim: its
+  semaphore wait polls the UART. JieLi's interrupt handler is left out of the link.
+- **A write guard.** Every flash write the library makes passes `sdfile_check_write_protect`;
+  the core allows only the settings area (`VM`), where the library stores the loader, and counts
+  refusals. The core cannot write over itself.
+- **Flash routines run from RAM** (JieLi's `.volatile_ram_code`), far calls between RAM and
+  flash need the linker option `-pi32v2-large-program`.
+- **Hand-over** is the SDK's: the record at 0x2FF88 (type 0x5A04, magic 0x5441, the cable's pins
+  and baud rate, the loader's address), a copy in flash, then the P33 soft reset; the boot code
+  runs the loader, which writes the image. Stock v0.27 jumps into the mask ROM instead. Neither
+  path is proven for this core on a V0.05 radio yet.
+
+Not done yet: the end-to-end test in the simulator against a flash model and a model of the
+flasher, and text on the screen in update mode (the backlight comes on). **Nothing here has been
+flashed, and nothing may be until that test passes and Jeff says go.**
 
 ## Plan
 
 1. Back up the codeplug and calibration over the cable (runner), and keep the stock V0.05 file on
    hamlet after checking its SHA-256.
 2. Open build: pi32v2-llvm, linker script for 0x01E00100, the update check first, CI on a
-   pinned toolchain (done: `platform/`, emulator-only), then the update stage from JieLi's
-   Apache-2.0 parts, tested in the simulator against a flasher model.
+   pinned toolchain (done: `platform/`, emulator-only), then the update core from JieLi's
+   Apache-2.0 parts (`core/`, links), tested in the simulator against a flasher model (next).
 3. Port 1: boot, the update check, screen and keys, RF ID read, receive only. Flash on Jeff's go.
 4. SURF on `c/common/surf_core.inc`, CW wake on 440.850, then signed RAM modules over the cable.
 5. **Bluetooth keyboard (Jeff, 2026-12-06: a porting goal).** The radio as a BLE central and

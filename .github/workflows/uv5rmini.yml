@@ -3,7 +3,8 @@
 # pi32v2-isa simulator (MIT-0) with a small model of the Mini's pins and P33 interface. The image
 # must clear the watchdog at once and keep clearing it, hold the power latch, and read the
 # PTT-A + "=" update chord. The vendored GPL-3 firmware's radio code (fw/src/mini_rf.c) is
-# compiled too, as a check that the toolchain takes it. Nothing here is flashable.
+# compiled too, as a check that the toolchain takes it. The update core (core/) is linked with
+# JieLi's Apache-2.0 BR23 libraries, fetched at a pinned commit. Nothing here is flashable.
 name: UV-5R Mini
 
 on:
@@ -58,7 +59,7 @@ env:
   PI32V2_LLVM_SHA256: b9aa6878a3e9863d54f7dea96ec5dd2e4f438b02a1503f7b042fa601bb5e4c22
   # jvitkauskas/pi32v2-isa (MIT-0): the instruction table and the simulator, pinned by commit
   PI32V2_ISA_COMMIT: 058b89bb835d12b194a9f13f51ec153c1d6cc24b
-  # Jieli-Tech/fw-AC63_BT_SDK (Apache-2.0): the BR23 update library, pinned by commit
+  # Jieli-Tech/fw-AC63_BT_SDK (Apache-2.0): the BR23 update and cpu libraries, pinned by commit
   JL_SDK_COMMIT: fdc018de81629e21e594d677cf05f87d288be0f0
 
 jobs:
@@ -107,18 +108,22 @@ jobs:
         run: python3 radios/uv5rmini/platform/emu_bringup.py --isa "$RUNNER_TEMP/isa" radios/uv5rmini/build/platform/bringup.elf
       - name: bring-up in the simulator, PTT-A and = held
         run: python3 radios/uv5rmini/platform/emu_bringup.py --isa "$RUNNER_TEMP/isa" --held radios/uv5rmini/build/platform/bringup.elf
-      # JieLi's BR23 update library (Apache-2.0, a closed LLVM-bitcode archive), fetched at the
-      # pinned SDK commit; radios/uv5rmini/update/Makefile checks its SHA-256 before linking
-      - name: JieLi update.a (fw-AC63_BT_SDK, pinned commit)
+      # JieLi's BR23 libraries (Apache-2.0, closed LLVM-bitcode archives), fetched at the pinned
+      # SDK commit and never committed here; radios/uv5rmini/core/Makefile checks their SHA-256
+      # before linking. update.a is the cable-update library; from cpu.a the core takes only the
+      # flash driver, the ENC cipher and the pin driver.
+      - name: JieLi update.a and cpu.a (fw-AC63_BT_SDK, pinned commit)
         run: |
-          mkdir -p "$HOME/jieli"
-          curl -fsSL -o "$HOME/jieli/update.a" \
-            "https://raw.githubusercontent.com/Jieli-Tech/fw-AC63_BT_SDK/$JL_SDK_COMMIT/cpu/br23/liba/update.a"
-      - name: link probe, our shims close every symbol of update.a's cable-update path
+          mkdir -p "$HOME/jieli/liba"
+          for lib in update.a cpu.a; do
+            curl -fsSL -o "$HOME/jieli/liba/$lib" \
+              "https://raw.githubusercontent.com/Jieli-Tech/fw-AC63_BT_SDK/$JL_SDK_COMMIT/cpu/br23/liba/$lib"
+          done
+      - name: the update core links with JieLi's update library and flash driver
         run: |
-          make -C radios/uv5rmini/update \
+          make -C radios/uv5rmini/core \
             PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
-            JL_UPDATE_A="$HOME/jieli/update.a"
+            JL_LIBA="$HOME/jieli/liba"
       - name: the vendored firmware's radio code compiles (toolchain check, not linked)
         run: |
           mkdir -p "$RUNNER_TEMP/inc"

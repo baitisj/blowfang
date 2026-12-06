@@ -2,7 +2,7 @@
 #include "ac695n.h"
 #include "platform.h"
 
-void gpio_out(uint32_t port, uint32_t pin, int level)
+void pin_out(uint32_t port, uint32_t pin, int level)
 {
     uint32_t m = 1u << pin;
     if (level)
@@ -12,7 +12,7 @@ void gpio_out(uint32_t port, uint32_t pin, int level)
     PORT_DIR(port) &= ~m;
 }
 
-void gpio_in_pullup(uint32_t port, uint32_t pin)
+void pin_in_pullup(uint32_t port, uint32_t pin)
 {
     uint32_t m = 1u << pin;
     PORT_PD(port) &= ~m;
@@ -21,7 +21,7 @@ void gpio_in_pullup(uint32_t port, uint32_t pin)
     PORT_DIR(port) |= m;
 }
 
-int gpio_get(uint32_t port, uint32_t pin)
+int pin_get(uint32_t port, uint32_t pin)
 {
     return (PORT_IN(port) >> pin) & 1u;
 }
@@ -29,7 +29,7 @@ int gpio_get(uint32_t port, uint32_t pin)
 /* The stock update-mode chord: PTT-A (PA4) and "=" (PC2 column, direct key) both low at power-on. */
 int update_keys_held(void)
 {
-    gpio_in_pullup(PORTA_BASE, PIN_PTTA);
-    gpio_in_pullup(PORTC_BASE, PIN_KEYCOL0);
-    return !gpio_get(PORTA_BASE, PIN_PTTA) && !gpio_get(PORTC_BASE, PIN_KEYCOL0);
+    pin_in_pullup(PORTA_BASE, PIN_PTTA);
+    pin_in_pullup(PORTC_BASE, PIN_KEYCOL0);
+    return !pin_get(PORTA_BASE, PIN_PTTA) && !pin_get(PORTC_BASE, PIN_KEYCOL0);
 }

@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: MIT
+ * The Mini update core: the first 48 KB of app.bin, which the bootloader runs at 0x01E00100
+ * (the app area is mapped at 0x01E00000; its first 0x100 bytes are the file table).
+ *
+ * RAM is 0x1000 up to the boot ROM's own variables at 0x2BDC0 (JieLi maskrom_stubs.ld
+ * _MASK_MEM_BEGIN); the interrupt table at 0x2BF00 and the second bank, whose last 0x80 bytes
+ * are the update hand-over record (UPDATA_BEG, sdk_ld.c), are never used for data.
+ * JieLi's flash routines (.volatile_ram_code) go into .data, as in sdk_ld.c: the flash cannot
+ * be read while it is being written. Its pin routines (.gpio_ram, in RAM there for speed) stay
+ * in the flash here: nothing calls them while the flash is busy. The library code is built
+ * with the far-call code model (-pi32v2-large-program), because a plain call reaches only
+ * 2 MB and the RAM routines and the flash are 30 MB apart. */
+ENTRY(_start)
+MEMORY {
+  flash (rx) : ORIGIN = 0x01E00100, LENGTH = 0xBF00
+  ram (rwx)  : ORIGIN = 0x00001000, LENGTH = 0x2ADC0
+}
+/* the boot ROM's entry that gives the flash back to its controller (maskrom_stubs.ld) */
+sfc_resume = 0x1127d8;
+/* vm.c compares their distance with 4096 for a return value nothing reads */
+_SPI_CODE_START = 0;
+_SPI_CODE_END = 0;
+UPDATA_BEG = 0x2FF80;
+SECTIONS {
+  .entry : { KEEP(*(.entry)) } > flash
+  .text : {
+    *(.text*)
+    *(.update_code*) *(.bt_updata_ram_code*) *(.update_const*)
+    *(.gpio_ram)
+    *(.rodata*)
+    . = ALIGN(4);
+  } > flash
+  .boot_info (NOLOAD) : ALIGN(4) { *(.boot_info) } > ram
+  .data : ALIGN(4) {
+    __data_start = .;
+    *(.data_magic)
+    *(.flushinv_icache)
+    *(.volatile_ram_code)
+    *(.os_critical_code)
+    *(.data*)
+    . = ALIGN(4);
+    __data_end = .;
+  } > ram AT> flash
+  __data_load = LOADADDR(.data);
+  .bss (NOLOAD) : ALIGN(4) {
+    __bss_start = .;
+    *(.bss*) *(.update_bss*) *(COMMON)
+    . = ALIGN(4);
+    __bss_end = .;
+  } > ram
+  __sstack_top = ORIGIN(ram) + LENGTH(ram) - 0x2000;
+  __stack_top = ORIGIN(ram) + LENGTH(ram);
+  ASSERT(__bss_end <= __sstack_top - 0x1000, "RAM: data + bss collide with the stacks")
+  /DISCARD/ : { *(.comment) *(.note*) }
+}

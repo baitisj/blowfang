@@ -15,8 +15,8 @@ volatile uint32_t bringup_loops;
 int main(void)
 {
     wdt_clear();
-    gpio_out(PORTB_BASE, PIN_PWRHOLD, 1);
-    gpio_out(PORTB_BASE, PIN_BL, 1);
+    pin_out(PORTB_BASE, PIN_PWRHOLD, 1);
+    pin_out(PORTB_BASE, PIN_BL, 1);
     bringup_state = update_keys_held() ? 2u : 1u;
     for (;;) {
         wdt_clear();
