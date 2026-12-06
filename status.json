@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-backup-1",
-  "who": "uv5rmini",
-  "since": "2026-12-06T05:53:59Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-06T05:53:52Z",
+ "last_poll": "2026-12-06T05:55:04Z",
  "error": null,
  "update": null,
  "battery": {
@@ -21,13 +17,10 @@
    "seen": "2026-12-06T05:46:16Z"
   },
   "uv21": {
-   "utc": "2026-12-06T05:46:18Z",
-   "state": "OK",
-   "why": "ADC 2839, 3 bars, about 8.51 V (the firmware's default calibration, not measured; the state goes by the bars)",
-   "adc": 2839,
-   "bars": 3,
-   "est_mv": 8505,
-   "seen": "2026-12-06T05:46:18Z"
+   "utc": "2026-12-06T05:55:03Z",
+   "state": "SILENT",
+   "why": "no line from the UV-21 at all: off, browned out or not in SURF",
+   "seen": "2026-12-06T05:55:03Z"
   },
   "rt950": {
    "utc": "2026-12-06T05:46:44Z",
@@ -41,5 +34,5 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-06T05:53:59Z"
+ "updated": "2026-12-06T05:55:04Z"
 }

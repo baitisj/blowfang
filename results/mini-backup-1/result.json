@@ -1,12 +1,38 @@
 {
  "id": "mini-backup-1",
- "status": "running",
- "since": "2026-12-06T05:53:59Z",
+ "who": "uv5rmini",
+ "started": "2026-12-06T05:54:26Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.list",
+   "started": "2026-12-06T05:54:26Z",
+   "ended": "2026-12-06T05:54:26Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "kplug.read",
+   "started": "2026-12-06T05:54:26Z",
+   "ended": "2026-12-06T05:54:38Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-025cd16012d2",
+ "head": "025cd16012d20cda984607c317882482a7aae474",
+ "ended": "2026-12-06T05:54:38Z",
+ "battery": {
+  "uv21": {
+   "state": "SILENT",
+   "why": "no line from the UV-21 at all: off, browned out or not in SURF"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2119f4272031bcc1b0a28db24b415733914369d1",
   "path": "jobs/mini-backup-1"
  },
  "runner_commit": "025cd16012d20cda984607c317882482a7aae474",
- "updated": "2026-12-06T05:53:59Z"
+ "updated": "2026-12-06T05:55:04Z"
 }

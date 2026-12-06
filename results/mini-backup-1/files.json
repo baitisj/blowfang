@@ -1,0 +1,62 @@
+[
+ {
+  "name": "region_9000.bin",
+  "bytes": 64,
+  "sha256": "4ec74c26ad20b853fd3608d0903482f374defafe37f6d054a83dd1aa89387ed3",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-backup-1/region_9000.bin",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "ident.json",
+  "bytes": 304,
+  "sha256": "ec8224bc0bcbb570e841181ff9a4d0247e8bb7e6fe52d137e443b3f903310d0f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-backup-1/ident.json"
+ },
+ {
+  "name": "region_a000.bin",
+  "bytes": 448,
+  "sha256": "64c47edb04c239e0c16b3a35e1652c0ca2dd2a5e26bb37ee7d3cdfbf6810c31e",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-backup-1/region_a000.bin",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "region_f000.bin",
+  "bytes": 640,
+  "sha256": "152069357a1089e6258f19c05b48ded1010eaaf5bf463317e42f98e52f6a4b32",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-backup-1/region_f000.bin",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "region_7d00.bin",
+  "bytes": 832,
+  "sha256": "353a6eb265e2cb19af71e8a6d48bb00e1b53265b7036333b75fe6547383c54ec",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-backup-1/region_7d00.bin",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "ports.json",
+  "bytes": 1850,
+  "sha256": "09d0b595c2eebfb072d6d2d969c935325cfb5830ff359040e8c6aafd6663f72d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-backup-1/ports.json"
+ },
+ {
+  "name": "summary.json",
+  "bytes": 5412,
+  "sha256": "f629e312dc0b00f535ea08b0f275346c078602ce70c7681ceb8bd12148c1bfe1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-backup-1/summary.json"
+ },
+ {
+  "name": "hexdump.txt",
+  "bytes": 9115,
+  "sha256": "16cc4fe117ae1cde1828d458f02bc3ab9fde987b4423bf3a7c072ea4d8cf14f3",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-backup-1/hexdump.txt"
+ }
+]
