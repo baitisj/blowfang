@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: MIT
  * BLOWFANG on the UV-5R Mini, system image 2: our own code running the radio's parts. It shows
  * what it finds and says the same over the cable; it never transmits and it writes nothing to
- * either flash. (Images 0 and 1 ran on a radio on 2026-12-06. Image 1 found that the panel
- * answers a read through SPI1, and that the answer to "read ID" is the complement, bit for bit,
- * of the ID this kind of panel gave on another radio. Image 2 asks the panel for things we
- * wrote into it ourselves, so that what a read brings back can be told for certain.)
+ * either flash. (Images 0, 1 and 2 ran on a radio on 2026-12-06. Image 1 found that the panel
+ * answers a read through SPI1; image 2, this one, asked it for things we had written into it
+ * and got them back as written, pixels too: docs/uv5rmini-characteristics.md.)
  *
  *   screen   BLOWFANG 2 / RF 4829 (register 0 of the RF chip) / LCD and what the panel
  *            answered to a read of its ID / PRESS KEYS, or the name of the key or the
@@ -94,35 +93,34 @@ static void rf_pins(void)
     out_plain(PORTC_BASE, RF_DATA, 0);
 }
 
-/* ---- the display, read back. The panel has one data line, the one we send on (PB1); whether
- * the board also brings it to PB2 (SPI1's input) is not known. What the radio has said so far
- * (2026-12-06): a read clocked by hand with SPI1 switched off gets ones on both pins (images 0
- * and 1), PB0 and PB1 read low whatever the port registers say while SPI1 is off (image 1,
- * "loop=A"), and a read through SPI1 itself is answered: 41BB07FF after "read ID", which is
- * one bit of 0 and then the complement of 7C 89 F0. The probes:
+/* ---- the display, read back. The panel has one data line, the one we send on (PB1). What the
+ * radio said (2026-12-06, images 0 to 2): a read clocked by hand with SPI1 switched off gets
+ * ones (why is not known), and a read through SPI1 itself is answered. The probes, and what
+ * each gave on the radio:
  *
  *   loop   with SPI1 off and no clock running, PB0, PB1 and the panel's select PB5 are driven
  *          high and low and read back, two bits a pin (1: reads high when driven high, 2:
- *          reads low when driven low), PB0 lowest. 3F: every pin follows its port register.
- *          PB5 is never SPI1's, so it tells "the input register does not show outputs" from
- *          "SPI1 keeps PB0 and PB1 although it is off"
+ *          reads low when driven low), PB0 lowest. 3F would be every pin following its port
+ *          register. The radio: 2A, all three read low always, PB5 too, which SPI1 never
+ *          owns: the input register does not show a pin that is an output
  *   hand   SPI1 off, the command with D/C low, PB1 let go while the clock is still high on the
- *          command's last bit (the panel answers from the falling edge on), then the clocks,
- *          PB1 and PB2 sampled with the clock high: command 0x04 (one idle bit and 24 bits of
- *          ID) and command 0xDA (8 bits, no idle bit)
+ *          command's last bit, then the clocks, PB1 and PB2 sampled with the clock high:
+ *          command 0x04 (25 clocks) and command 0xDA (8). The radio: ones
  *   spi    SPI1 itself: the command sent as the display code sends it, then SPI1 switched to
  *          one data line and to receive (JieLi's spi.c: CON bit 3 clear, bit 12 set, a write
  *          of 0xFF to BUF clocks a byte in); PB1's own driver is off meanwhile. "read ID"
- *          (0x04), four bytes
- *   spr    the same read with SPI1 sampling on the clock's other edge
+ *          (0x04), four bytes. The radio: 41BB07FF, one bit of 0 and then the ID 83 76 0F
+ *   spr    the same read with SPI1 sampling on the clock's other edge. The radio: the same
  *   bid    the same read with SPI1 left on two data lines, so what it clocks in comes from its
- *          input pin PB2 (FFFFFFFF: the panel's line does not reach PB2)
+ *          input pin PB2. The radio: FFFFFFFF, the panel's line does not reach PB2
  *   mad, col, pm   two bytes each after "read MADCTL" (0x0B: we wrote A8), "read pixel
- *          format" (0x0C: we wrote 05) and "read power mode" (0x0A)
+ *          format" (0x0C: we wrote 05) and "read power mode" (0x0A). The radio: A8FF, 05FF,
+ *          9CFF: a read brings back what was written, with no idle bit
  *   px     three pixels written at the glass's first corner, red F800, green 07E0, blue 001F,
- *          then "read memory" (0x2E) and eleven bytes: on another radio this kind of panel
- *          gave nine idle bits, then three bytes a pixel, each colour in a byte's top bits.
- *          The screen is drawn again after the probes
+ *          then "read memory" (0x2E) and eleven bytes. The radio: 007C0000027E0200007C7C =
+ *          nine idle bits, then F8 00 00, 04 FC 04, 00 00 F8: three bytes a pixel, each
+ *          colour's six bits in a byte's top bits (red's and blue's sixth bit is green's
+ *          lowest), then the first pixel again. The screen is drawn again after the probes
  *
  * A pin nothing drives reads as ones through its pull-up. ---- */
 static u32 pins_follow(void)

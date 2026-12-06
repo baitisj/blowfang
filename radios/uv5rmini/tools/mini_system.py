@@ -17,9 +17,10 @@ answers the flasher's pings without a key being held (radios/uv5rmini/system/mai
 
 `id` prints the line and, as JSON, what it says:
 
-    BFSY 1 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF loop=A key=FF ptt=0 lcdfault=0
+    BFSY 2 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF spr=41BB07FF bid=FFFFFFFF mad=A8FF
+           col=05FF pm=9CFF px=007C0000027E0200007C7C loop=2A key=FF ptt=0 lcdfault=0
 
-(that one is what image 1 said on a radio, 2026-12-06)
+(one line; that is what image 2 said on a radio, 2026-12-06)
 
 rf, r30   registers 0x00 and 0x30 of the RF chip. 4829 is a BK4829's ID. Register 0x30 is its
           state, not an ID: it keeps what the firmware before left there across a restart
@@ -30,16 +31,19 @@ lcd1/2    25 bits read back from the display after its "read ID" command, clocke
 id1       (image 1 on) the ID's first byte, command 0xDA by hand on PB1; FF is nothing
 spi       (image 1 on) four bytes through SPI1 switched to receive after command 0x04: one
           idle bit, the ID, seven more bits; FFFFFFFF is nothing, EEEEEEEE "SPI1 hung". The
-          radio gives 41BB07FF: the ID 83760F, which is 7C89F0 (the ID such a panel gave on
-          the UV-21) with every bit turned over; `spi_id_flipped` says it that way round
+          radio gives 41BB07FF: the ID 83 76 0F
 loop      (image 1) F when PB0 and PB1 follow the port registers with SPI1 off; (image 2 on)
-          two digits, PB5 as well: 3F when all three follow, 3A when only PB5 does
-spr, bid  (image 2 on) the read of `spi` again, sampled on the clock's other edge, and with
-          SPI1 on two data lines (what its input pin PB2 sees)
+          two digits, PB5 as well: 3F when all three follow. The radio gives 2A: its input
+          register does not show a pin that is an output, so this says nothing more
+spr, bid  (image 2 on) the read of `spi` again, sampled on the clock's other edge (the radio:
+          the same), and with SPI1 on two data lines, what its input pin PB2 sees (the radio:
+          FFFFFFFF, the panel's line does not reach PB2)
 mad, col, pm   (image 2 on) two bytes each after "read MADCTL" (the image wrote A8), "read
-          pixel format" (05) and "read power mode"
+          pixel format" (05) and "read power mode"; the radio gives A8FF, 05FF, 9CFF: a read
+          brings back what was written
 px        (image 2 on) eleven bytes after "read memory", where the image had just written a
-          red, a green and a blue pixel
+          red, a green and a blue pixel: nine idle bits, then three bytes a pixel, which
+          `px_rgb` gives (the radio: F80000 04FC04 0000F8)
 key       FF none, FE more than one, D0..D3 a direct key, column and row of a matrix key
 ptt       1 PTT-A, 2 the second PTT, 3 both
 
@@ -72,9 +76,11 @@ def parse(line):
     if "spi" in d:
         v = (int(d["spi"], 16) >> 7) & 0xFFFFFF
         d["spi_id"] = None if v in (0, 0xFFFFFF) or d["spi"] == "EEEEEEEE" else f"{v:06X}"
-        d["spi_id_flipped"] = None if d["spi_id"] is None else f"{v ^ 0xFFFFFF:06X}"
     if "loop" in d:
         d["pins_follow"] = d["loop"] in ("F", "3F")
+    if "px" in d and len(d["px"]) == 22:
+        body = f"{int(d['px'], 16):088b}"[9:]
+        d["px_rgb"] = [f"{int(body[k:k + 24], 2):06X}" for k in (0, 24, 48)]
     d["keys"] = key_name(d["key"], d.get("ptt", "0"))
     return d
 
@@ -208,14 +214,15 @@ def selftest():
           and not parse("BFSY 1 rf=4829 r30=BFF1 spi=FFFFFFFF loop=5 key=FF ptt=0")["pins_follow"])
 
     radio = parse("BFSY 1 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF loop=A key=FF ptt=0 lcdfault=0")
-    check("what image 1 said on the radio: the ID through SPI1 with every bit turned over, the pins not following",
-          radio is not None and radio["spi_id"] == "83760F" and radio["spi_id_flipped"] == "7C89F0"
-          and not radio["pins_follow"] and radio["lcd1_id"] is None and radio["keys"] == "none")
+    check("what image 1 said on the radio: the ID through SPI1, nothing by hand",
+          radio is not None and radio["spi_id"] == "83760F" and not radio["pins_follow"]
+          and radio["lcd1_id"] is None and radio["keys"] == "none")
     two = parse("BFSY 2 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF spr=41BB07FF bid=FFFFFFFF "
-                "mad=57FF col=FAFF pm=63FF px=0001FFFFFF81FFFFFF81FF loop=3A key=12 ptt=0 lcdfault=0")
-    check("image 2's longer line: every field kept as said, two digits of pins",
-          two is not None and two["build"] == 2 and two["px"] == "0001FFFFFF81FFFFFF81FF" and two["mad"] == "57FF"
-          and two["bid"] == "FFFFFFFF" and not two["pins_follow"] and two["keys"] == "matrix key column 1 row 2"
+                "mad=A8FF col=05FF pm=9CFF px=007C0000027E0200007C7C loop=2A key=12 ptt=0 lcdfault=0")
+    check("what image 2 said on the radio: every field kept, the three pixels red, green, blue",
+          two is not None and two["build"] == 2 and two["px_rgb"] == ["F80000", "04FC04", "0000F8"]
+          and two["mad"] == "A8FF" and two["bid"] == "FFFFFFFF" and not two["pins_follow"]
+          and two["keys"] == "matrix key column 1 row 2"
           and parse("BFSY 2 rf=4829 r30=BFF1 loop=3F key=FF ptt=0")["pins_follow"])
 
     class Pressed(StandIn):

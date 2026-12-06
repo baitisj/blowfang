@@ -384,7 +384,9 @@ def make_machine(sim, flash, opts):
             self.keys = set()                   # (column, row) of the matrix keys held down
             self.on_pin = None                  # called with (port, pin, level or None, step)
             self.spi1_read = None               # called with CON for a byte SPI1 clocks in
-            self.stuck_low = set()              # outputs whose pad reads low whatever the port register says
+            # Does a port's input register show a pin that is an output? On the radio it does not:
+            # PB0, PB1 and PB5 read 0 whether driven high or low (system image 2, 2026-12-06)
+            self.in_shows_outputs = False
             self.uart = None
             self.power_on()
 
@@ -473,7 +475,7 @@ def make_machine(sim, flash, opts):
                     else:
                         level = 1 if pu & m else 0
                 else:
-                    level = 1 if out & m and (name, pin) not in self.stuck_low else 0
+                    level = 1 if out & m and self.in_shows_outputs else 0
                 val |= level << pin
             return val
 
