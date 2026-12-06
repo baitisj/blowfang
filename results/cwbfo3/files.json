@@ -1,0 +1,16 @@
+[
+ {
+  "name": "logger.out",
+  "bytes": 6035,
+  "sha256": "1c0c457b8030d2020775e880b584362307f112e96e5d17867ff550b0a897826b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/cwbfo3/logger.out"
+ },
+ {
+  "name": "k6.log",
+  "bytes": 10563,
+  "sha256": "06b5c607e567e831df6f50546a7b14d71b182521076fcddf62ca5f4b6c8f2e28",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/cwbfo3/k6.log"
+ }
+]

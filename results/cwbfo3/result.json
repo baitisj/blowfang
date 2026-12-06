@@ -1,12 +1,88 @@
 {
  "id": "cwbfo3",
- "status": "running",
- "since": "2026-12-06T08:02:06Z",
+ "who": "cwbfo",
+ "started": "2026-12-06T08:02:33Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-06T08:02:33Z",
+   "ended": "2026-12-06T08:02:35Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-06T08:02:35Z",
+   "ended": "2026-12-06T08:02:57Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-06T08:02:57Z",
+   "ended": "2026-12-06T08:02:57Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "k6.upload",
+   "started": "2026-12-06T08:02:57Z",
+   "ended": "2026-12-06T08:03:53Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-06T08:03:53Z",
+   "ended": "2026-12-06T08:04:01Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-06T08:04:01Z",
+   "ended": "2026-12-06T08:04:36Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-06T08:04:36Z",
+   "ended": "2026-12-06T08:05:27Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-06T08:05:27Z",
+   "ended": "2026-12-06T08:05:32Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "logger.stop",
+   "started": "2026-12-06T08:05:32Z",
+   "ended": "2026-12-06T08:05:33Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6947c7f71c22",
+ "head": "6947c7f71c226af474e33bcef57594518557af12",
+ "ended": "2026-12-06T08:05:33Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8550 mV: on the charger or just off it",
+   "mv": 8550
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ed3a439b278cdcd0ea475c6a22ca4afb5cd0ef88",
   "path": "jobs/cwbfo3"
  },
  "runner_commit": "6947c7f71c226af474e33bcef57594518557af12",
- "updated": "2026-12-06T08:02:06Z"
+ "updated": "2026-12-06T08:05:34Z"
 }
