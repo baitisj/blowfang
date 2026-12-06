@@ -1,12 +1,25 @@
 {
  "id": "mini-ports-2",
- "status": "running",
- "since": "2026-12-06T05:43:51Z",
+ "who": "uv5rmini",
+ "started": "2026-12-06T05:43:53Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.list",
+   "started": "2026-12-06T05:43:53Z",
+   "ended": "2026-12-06T05:43:53Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-025cd16012d2",
+ "head": "025cd16012d20cda984607c317882482a7aae474",
+ "ended": "2026-12-06T05:43:53Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "667bf5c878e8708e1baa8987e853c88541622ad2",
   "path": "jobs/mini-ports-2"
  },
  "runner_commit": "c98d7eeba70e9237a0821050c55eff6b3c783a7d",
- "updated": "2026-12-06T05:43:51Z"
+ "updated": "2026-12-06T05:43:53Z"
 }
