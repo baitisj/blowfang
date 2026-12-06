@@ -52,6 +52,14 @@
 #ifndef PROBE_CALL
 #define PROBE_CALL 0         /* the callsign line (cw_call, ~600 B): the host finds it in the text */
 #endif
+#ifndef PROBE_BFO
+#define PROBE_BFO 0          /* Hz: listen as morse.c's BFO does (DSB, zero IF, AFC off, squelch
+                                open, narrow filter), tuned this far under the channel; 0 = FM */
+#endif
+#ifndef PROBE_RSSI
+#define PROBE_RSSI 0         /* 1: B reads REG_67 (RSSI, dB above -160) instead of REG_64: a keyed
+                                carrier keys the RSSI itself */
+#endif
 #define NLOG 12
 
 #define NOINLINE __attribute__((noinline))   /* keeps their line buffers off k6_main's frame */
@@ -199,6 +207,20 @@ NOINLINE static int run(const k6_api_t *api, work_t *w) {
 #if AF_ON
   api->fd_write(0x47, 0x6040 | (1 << 8));   /* Aura's AF_OUT_BASE | RX audio (AF_STATE 1) */
 #endif
+#if PROBE_BFO
+  {
+    uint32_t hz = api->rx_hz();
+    api->tune(hz - PROBE_BFO, 1);
+    api->fd_write(0x3D, 0);
+    api->fd_write(0x73, (uint16_t)(api->fd_read(0x73) | 0x10u));
+    api->fd_write(0x4D, (uint16_t)(api->fd_read(0x4D) | 0xFFu));
+    api->fd_write(0x4E, (uint16_t)(api->fd_read(0x4E) | 0xFFu));
+    api->fd_write(0x4F, 0x7F7F);
+    api->fd_write(0x78, 0);
+    api->fd_write(0x43, 0x3658);
+    api->fd_write(0x47, 0x6540);              /* AF 5, DSB */
+  }
+#endif
 
   say_start(api, &i, w);
 
@@ -219,7 +241,7 @@ NOINLINE static int run(const k6_api_t *api, work_t *w) {
       api->fd_write(0x02, 0);                 /* clear, then read: the write latches the causes */
       log_ev(ev, &nev, &lost, t, api->fd_read(0x02), 'i');
     }
-    step(d, t, v[0] & 0x3F, cw_db(v[1]), t - last, stop);
+    step(d, t, v[0] & 0x3F, PROBE_RSSI ? (v[3] & 0x1FF) >> 1 : cw_db(v[1]), t - last, stop);
     last = t;
     /* report between transmissions (a.cw.active would be set again by a new one) */
     if (d->pending && !d->cw.active) {
@@ -237,6 +259,9 @@ NOINLINE static int run(const k6_api_t *api, work_t *w) {
   say_events(api, ev, nev, lost);
   for (i = 0; i < 6; i++) range_line(api, regs[i], mn[i], mx[i]);
   say_end(api, stop, msgs);
+#if PROBE_BFO
+  api->tune(api->rx_hz(), 1);                 /* the channel again (the core re-arms the rest) */
+#endif
   return msgs;
 }
 

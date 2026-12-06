@@ -63,6 +63,9 @@ MATRIX = {
     "3": (4, 0), "6": (4, 1), "9": (4, 3),
 }
 SIDE = {"SIDE1": (C, 14), "SIDE2": (B, 14), "BAND": (F, 6)}   # top, middle, bottom
+# REG_13's fixed gains and their dB (c/common/surf_core.inc's GAINS, egzumer's table of the steps)
+GAIN_DB = {0x03FF: 0, 0x03BE: -7, 0x037E: -12, 0x035E: -17, 0x033E: -22, 0x031E: -27, 0x031C: -33,
+           0x031A: -45}
 KEYS = tuple(MATRIX) + tuple(SIDE)
 
 from sim.band import MORSE, Station, default_band, morse_keying  # noqa: E402,F401  (were here)
@@ -142,14 +145,23 @@ class UV21Board(tp.Port):
     def level_dbm(self, hz, t=None):
         t = self.seconds if t is None else t
         p = 10 ** (self.floor / 10)
+        narrow = self.regs.get(0x43) == 0x3658          # the narrowest filter (SURF's DSB / CW listen)
         for s in self.band:
             if not s.keyed(t):
                 continue
             d = abs(hz - s.hz)
             # the wide filter (+-12.5 kHz): flat inside the signal's own width, then its skirt
-            att = 0.0 if d <= s.width_hz else min(90.0, (d - s.width_hz) / 1000.0 * 6.0)
+            w = min(s.width_hz, 3000) if narrow else s.width_hz
+            att = 0.0 if d <= w else min(90.0, (d - w) / 1000.0 * 6.0)
             p += 10 ** ((s.dbm - att) / 10)
-        return 10 * math.log10(p) + self.rng.gauss(0, self.noise_db)
+        return max(-160.0, 10 * math.log10(p) + self.gain_db()) + self.rng.gauss(0, self.noise_db)
+
+    def gain_db(self):
+        """a fixed gain (REG_7E bit 15: REG_13) moves the RSSI by its dB from the AGC's top entry
+        (0x03BE, surf_core.inc's GAINS); 0 under the AGC"""
+        if not self.regs.get(0x7E, 0) & 0x8000:
+            return 0.0
+        return GAIN_DB.get(self.regs.get(0x13), -7) + 7.0
 
     def reg_value(self, a):
         if a == 0:

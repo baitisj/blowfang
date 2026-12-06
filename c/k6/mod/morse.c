@@ -40,8 +40,22 @@
    transmitter, or built with MR_TX 0, the paddles drive the keyer, the sidetone and the send
    tape only: practice (PR).
 
+   BFO (Jeff, 2026-12-06: CW receive for "our CW module"): # switches the receiver between MCW
+   (an FM tone, as above) and a plain keyed carrier, CW. With BFO on the FD6818 runs at the zero
+   IF (REG_3D 0, REG_47 AF 5: the firmwares' "USB", really DSB; the AFC off) tuned MR_TONE under
+   the pager's frequency, so a carrier on that frequency plays as an MR_TONE tone on the
+   speaker. The tone detector can't read it: it sits on the FM discriminator, ahead of the AF
+   select, and never saw the keyed carrier on the bench (2026-12-06, jobs cwbfo2/cwbfo3). The
+   decoder keys from the RSSI instead (REG_67, polled every millisecond): a keyed carrier keys
+   the RSSI itself, which decoded VVV DE AG7EW at 20 wpm with clean 60/180 ms marks on the bench
+   (job cwbfo4). Two levels follow it, key up and key down; it keys above their middle once
+   they are MR_RSSI_DB apart, and each mark loses MR_RSSI_LAG ms. The chip's squelch is open all
+   the way and the filter the narrowest (REG_43 6.25 kHz) while it listens; all of it goes back as found for an over (MCW
+   is sent as before) and at EXIT. The title says BFO instead of CW. mod/morsecw.c builds it with
+   BFO on from the start, receive only, for bench runs.
+
    Keys (read with the paddles up): EXIT ends the module (after the ident, if keyed), UP / DOWN
-   the speed (5-40 wpm), MENU the keyer mode, * swaps the paddles.
+   the speed (5-40 wpm), MENU the keyer mode, * swaps the paddles, # BFO on / off.
 
    It says
      K6 MOD say morse 20wpm IB tone=700 rx=440850000 tx=on
@@ -103,6 +117,16 @@ K6_MODULE_NAME(K6_NAME);
 #ifndef MR_ID
 #define MR_ID "AG7EW"
 #endif
+#ifndef MR_CW
+#define MR_CW 0              /* 1: BFO on from the start (CW receive) */
+#endif
+#ifndef MR_RSSI_DB
+#define MR_RSSI_DB 6         /* BFO: dB between key up and key down before the RSSI keys */
+#endif
+#ifndef MR_RSSI_LAG
+#define MR_RSSI_LAG 2        /* BFO: ms the RSSI adds to a mark (bench 12-06: 60-64 ms dots at 20 wpm) */
+#endif
+#define BW_NARROWER 0x3658u  /* REG_43's narrowest filter (6.25 kHz; c/common/surf_core.inc's) */
 #define TX_LO 430000000u     /* 70 cm, north of Line A */
 #define TX_HI 450000000u
 #define GLITCH 8
@@ -163,10 +187,10 @@ static unsigned row(const k6_api_t *api, uint32_t pin) {
   return c;
 }
 
-enum { K_EXIT = 1, K_UP = 2, K_DOWN = 4, K_MENU = 8, K_STAR = 16 };
+enum { K_EXIT = 1, K_UP = 2, K_DOWN = 4, K_MENU = 8, K_STAR = 16, K_HASH = 32 };
 
-/* EXIT, UP, DOWN, MENU (row PB11: MENU UP EXIT DOWN) and * (row PB10: 1 2 * 3); 0 while a side
-   key is down (they share the columns) */
+/* EXIT, UP, DOWN, MENU (row PB11: MENU UP EXIT DOWN), * (row PB10: 1 2 * 3) and # (row PB0:
+   7 8 # 9); 0 while a side key is down (they share the columns) */
 static unsigned keys(const k6_api_t *api) {
   unsigned r, k = 0;
   if (cols()) return 0;
@@ -176,6 +200,7 @@ static unsigned keys(const k6_api_t *api) {
   if (r & 4) k |= K_EXIT;
   if (r & 8) k |= K_DOWN;
   if (row(api, 1u << 10) & 4) k |= K_STAR;
+  if (row(api, 1u << 0) & 4) k |= K_HASH;
   return k;
 }
 
@@ -261,6 +286,9 @@ typedef struct {
   keyer_t k;
   uint32_t st[11];           /* TIM1 and pins as found (sidetone) */
   uint8_t st_ok, idm, dirty, wpm;
+  uint8_t bfo, bon;          /* BFO chosen (#); its receive set-up applied */
+  uint16_t sv[7];            /* ... and BFO_REGS as found */
+  int32_t rlo, rhi;          /* BFO: the RSSI's key-up and key-down levels, Q4 half-dB (0: unset) */
 } work_t;
 
 static void px(work_t *w, int x, int y) {
@@ -524,7 +552,7 @@ enum { S_RX, S_TXUP, S_TX, S_ID, S_PR };
 static void screen(const k6_api_t *api, work_t *w, int s, int hint) {
   static const char mode[] = "IBIASK";
   static const char st[] = "RX TX.TX ID PR ";
-  char l[24], *p = put(l, "CW ");
+  char l[24], *p = put(l, w->bfo ? "BFO " : "CW ");
   p = dec(p, w->wpm);
   p = put(p, "wpm ");
   *p++ = mode[2 * w->k.mode], *p++ = mode[2 * w->k.mode + 1];
@@ -554,6 +582,49 @@ static void say_log(const k6_api_t *api, tape_t *t, const char *head, uint32_t w
   t->log[0] = 0;
 }
 
+/* BFO on: the zero IF tuned MR_TONE under rx_hz, the squelch open, the narrowest filter (see
+   the top); off: BFO_REGS as found and the receiver back on rx_hz */
+static const uint8_t BFO_REGS[7] = {0x3D, 0x73, 0x4D, 0x4E, 0x4F, 0x78, 0x43};
+
+static void bfo(const k6_api_t *api, work_t *w, int on, uint32_t rx_hz) {
+  unsigned i;
+  if (on == w->bon) return;
+  w->bon = (uint8_t)on;
+  if (on) {
+    for (i = 0; i < 7; i++) w->sv[i] = api->fd_read(BFO_REGS[i]);
+    api->tune(rx_hz - MR_TONE, 1);
+    api->fd_write(0x3D, 0);
+    api->fd_write(0x73, (uint16_t)(w->sv[1] | 0x10u));
+    api->fd_write(0x4D, (uint16_t)(w->sv[2] | 0xFFu));
+    api->fd_write(0x4E, (uint16_t)(w->sv[3] | 0xFFu));
+    api->fd_write(0x4F, 0x7F7F);
+    api->fd_write(0x78, 0);
+    api->fd_write(0x43, BW_NARROWER);
+    if (MR_AF) api->fd_write(0x47, 0x6540);            /* AF 5 (the RX audio's AF 1 + 4) */
+    w->rlo = w->rhi = 0;
+    w->rx.lag = MR_RSSI_LAG;
+  } else {
+    api->tune(rx_hz, 1);
+    for (i = 0; i < 7; i++) api->fd_write(BFO_REGS[i], w->sv[i]);
+    if (MR_AF) api->fd_write(0x47, 0x6040 | (1 << 8));
+    w->rx.lag = MR_LAG;
+  }
+}
+
+/* BFO receive: the key from the RSSI (REG_67, half dB). The levels follow their own samples
+   (tau 8 ms) and drift toward each other (4 s), as cwid.c's tracker; it keys above the middle,
+   with 1/8 of the gap each side of it as hysteresis */
+static int rssi_key(work_t *w, int q) {
+  int32_t x = (int32_t)q << 4, mid, gap;
+  if (!w->rhi) w->rlo = w->rhi = x;
+  mid = (w->rlo + w->rhi) >> 1;
+  if (x >= mid) w->rhi += (x - w->rhi) >> 3, w->rlo += (w->rhi - w->rlo) >> 12;
+  else w->rlo += (x - w->rlo) >> 3, w->rhi += (w->rlo - w->rhi) >> 12;
+  gap = w->rhi - w->rlo;
+  if (gap < (MR_RSSI_DB * 2 << 4)) return 0;
+  return x > mid + (w->rx.key ? -(gap >> 3) : gap >> 3);
+}
+
 static void tone(const k6_api_t *api, work_t *w, int s, int on) {
   if (s == S_TX || s == S_ID) api->fd_write(0x70, on ? REG70_ON : 0);
   st_key(w, on);
@@ -577,6 +648,7 @@ static int run(const k6_api_t *api, work_t *w) {
   tape_init(&w->rx, TAPE_RX, unit, 1, MR_LAG, GLITCH);
   tape_init(&w->tx, TAPE_TX, unit, 0, 0, 5);
   w->idm = 0;
+  w->bfo = MR_CW, w->bon = 0;
   tx_ok = MR_TX && api->level >= 3 && rx_hz >= TX_LO && rx_hz <= TX_HI;
   over_ms = api->level >= 7 ? MR_OVER_MS : 18000u;
 
@@ -587,11 +659,13 @@ static int run(const k6_api_t *api, work_t *w) {
     p = put(dec(put(p, " tone="), MR_TONE), " rx=");
     p = dec(p, udiv(rx_hz, 1000u));
     p = put(p, tx_ok ? "000 tx=on" : "000 tx=off");
+    if (w->bfo) p = put(p, " bfo");
     *p = 0;
     api->say(l);
   }
   td_on(api);
   if (MR_AF) api->fd_write(0x47, 0x6040 | (1 << 8));    /* Aura's AF_OUT_BASE | RX audio */
+  bfo(api, w, w->bfo, rx_hz);
   st_open(api, w);
   api->lcd_wf(w->bm, ROWS, 0);
   screen(api, w, tx_ok ? S_RX : S_PR, hint);
@@ -619,6 +693,7 @@ static int run(const k6_api_t *api, work_t *w) {
           api->say("morse channel busy: practice");
         } else if (tx_ok) {
           screen(api, w, S_TXUP, 0);
+          bfo(api, w, 0, rx_hz);                 /* (the receiver as found for the over) */
           if (api->tx_on(over_ms) == 0) {
             api->fd_write(0x71, WORD(MR_TONE));
             api->fd_write(0x70, 0);
@@ -635,7 +710,7 @@ static int run(const k6_api_t *api, work_t *w) {
         now = t_on = t_act = t_flush = api->ms();
         w->dirty = 1;
       } else {
-        k = (td_read(api) & TD_ON) != 0;
+        k = w->bon ? rssi_key(w, api->fd_read(0x67) & 0x1FF) : (td_read(api) & TD_ON) != 0;
         if (k != w->rx.key && api->level >= 7 && !w->rx.cand) api->led(k);
         key(w, &w->rx, now, k);
         gap(w, &w->rx, now);
@@ -688,6 +763,7 @@ static int run(const k6_api_t *api, work_t *w) {
           id_auto = 0;
           s = S_RX;
           td_on(api);
+          bfo(api, w, w->bfo, rx_hz);
           if (leave) quit = 1;
           w->dirty = 1;
         }
@@ -704,6 +780,7 @@ static int run(const k6_api_t *api, work_t *w) {
           tx_ok = 0;                             /* not again this run */
           w->k.phase = 0, w->k.q = 0, w->tx.key = 0;
           td_on(api);
+          bfo(api, w, w->bfo, rx_hz);
           if (leave) quit = 1;
         }
       }
@@ -722,6 +799,7 @@ static int run(const k6_api_t *api, work_t *w) {
         if (kk & K_DOWN && w->wpm > 5) w->wpm--;
         if (kk & K_MENU && !held) w->k.mode = (uint8_t)(w->k.mode == M_SK ? M_IB : w->k.mode + 1);
         if (kk & K_STAR && !held) w->k.swap ^= 1;
+        if (kk & K_HASH && !held && s == S_RX) w->bfo ^= 1, bfo(api, w, w->bfo, rx_hz);
         if (s == S_RX && kk & (K_UP | K_DOWN)) w->rx.unit = (uint16_t)udiv(1200u, w->wpm);
         kd = now;
         w->dirty = 1;
@@ -754,6 +832,7 @@ static int run(const k6_api_t *api, work_t *w) {
   }
   st_close(api, w);
   td_off(api);
+  bfo(api, w, 0, rx_hz);
   api->fd_write(0x47, r47);
   if (api->level >= 7) api->led(0);
   {

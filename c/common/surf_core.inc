@@ -34,7 +34,11 @@
                      its tune, in dBm (a look at the keys too, so a long sweep doesn't lose a press)
      static int dbm(sf_t *s);      the sweep's receiver's level now, without a retune
      static void moved(sf_t *s);   the middle (the listening frequency) has moved
-     static void demod(sf_t *s);   apply s->md (FM, DSB or AM) to the listening receiver
+     static void demod(sf_t *s);   apply s->md (FM, DSB, AM or CW) to the listening receiver
+     static void squelch(sf_t *s, int on);   the listening receiver's own squelch open all the
+                   way (monitor) or put back (CW opens it, md_set)
+     static void am_gain(sf_t *s, int g);    the listening receiver's gain fixed at GAINS[g - 1]
+                   (AM FIX: g 2..NGAINS) or its AGC again (0); sets s->ax to g
    SPDX-License-Identifier: MIT */
 
 #ifndef SF_API
@@ -98,8 +102,13 @@ typedef struct {
   char name[7];
 } band_t;                       /* 24 */
 
-/* the channel steps # goes through (Hz); 8.33 kHz is airband's 25/3 */
+/* the channel steps # goes through (Hz); 8.33 kHz is airband's 25/3. The steps under 1 kHz
+   (Jeff, 2026-12-06: fine tuning for DSB and CW, where 50 Hz moves the pitch 50 Hz) are only
+   offered off FM (step_key) */
 static const uint32_t STEPS[] = {
+    50u,
+    100u,
+    500u,
     1000u,
     5000u,
     6250u,
@@ -110,10 +119,11 @@ static const uint32_t STEPS[] = {
     25000u,
     50000u,
     100000u};
-#define NSTEPS 10
-#define ST_10K 4
-#define ST_12K5 5
-#define ST_25K 7
+#define NSTEPS 13
+#define ST_1K 3                 /* the first step FM offers */
+#define ST_10K 7
+#define ST_12K5 8
+#define ST_25K 10
 
 /* fixed receiver gains (REG_13: LNA short [9:8], LNA [7:5], mixer [4:3], PGA [2:0]) from the
    most down, about 0, -7, -12, -17, -22, -27, -33 and -45 dB by egzumer's table of the steps;
@@ -216,11 +226,27 @@ static const char FALL[4][4] = {
 #define MD_FM 0
 #define MD_DSB 1
 #define MD_AM 2
-#define NMD 3
+#define MD_CW 3                 /* DSB with the receiver CW_HZ under the middle: a carrier on the
+                                   middle plays as a CW_HZ tone (Jeff, 2026-12-06), squelch open */
+#define NMD 4
+#define MD_ZIF(md) ((md) & 1)   /* DSB and CW: the zero IF (REG_3D 0), narrow while parked */
+#define CW_HZ 700u              /* CW's pitch: the Morse module's tone, in the tone bank's middle */
+#define LO_HZ(s, hz) ((hz) - ((s)->md == MD_CW ? CW_HZ : 0u))   /* where a read tunes for hz */
 static const char MD_NAME[NMD][4] = {
     "FM",
     "DSB",
-    "AM"};
+    "AM",
+    "CW"};
+/* the BK4819 family's narrowest IF filter (REG_43 6.25 kHz: RF and weak-signal bandwidth 3, AF
+   bandwidth 1, as the open firmwares' "narrower"), for a parked DSB or CW listen; every sweep
+   read is wide (the tune's own REG_43) */
+#define BW_NARROWER 0x3658u
+/* AM FIX (RSSI-driven gain, Jeff 2026-12-06): off FM with the AGC chosen (gx 0) the parked
+   receiver's gain is fixed from GAINS[1..] (-7 dB, the AGC's own top, down to -45 dB) so the
+   level after it stays at or under AMF_DBM: the BK4819's AM and zero-IF paths clip on strong
+   signals with the AGC on. Down at once, up one step each AMF_HOLD_MS once it fits (amfix) */
+#define AMF_DBM (-89)
+#define AMF_HOLD_MS 300
 /* the chip's squelch: glitch close (REG_4D [7:0]), glitch open (REG_4E [7:0]), noise close/open
    (REG_4F), RSSI open/close (REG_78); open all the way = egzumer's squelch 0: glitch 255, noise
    127, RSSI 0 */
@@ -252,14 +278,17 @@ typedef struct {
   uint8_t qk, k1;               /* a key caught during a long sweep or measure (kp_peek), the last peek */
   uint8_t sc;                   /* surfkeys: the script's next key */
   uint8_t fall;                 /* FALL_MS index */
-  uint8_t md, zif;              /* key 4: the demodulator (MD_FM, MD_DSB, MD_AM); REG_3D written */
+  uint8_t md, zif;              /* key 4: the demodulator (MD_FM, MD_DSB, MD_AM, MD_CW); REG_3D written */
+  uint8_t ax, cwm;              /* AM FIX: the gain in use as gx (GAINS[ax - 1], 0 the AGC); CW
+                                   turned monitor on */
+  uint32_t t_amf;               /* AM FIX: no step up before this */
   uint32_t t_fall;              /* the carets' fall: worked up to here */
   uint32_t rw;                  /* a jump's refine: how far (Hz) from the middle it may look */
   pm_t *pm;                     /* the remembered peaks (npm of them; none with no room) */
   uint16_t af;                  /* REG_47 with the audio open: FM or AM */
   uint16_t off[C + 1];          /* bin C+-k's offset from the middle, x L_HZ */
   uint32_t pk[NB];              /* where in its range a bin's loudest read was */
-  uint16_t r47, odr, r13, r73, r7e, r3d;   /* (16-bit registers; odr: the K6 speaker bit) */
+  uint16_t r47, odr, r13, r73, r7e, r3d, r43;   /* (16-bit registers; odr: the K6 speaker bit) */
   uint16_t sq[4];               /* monitor: the chip's squelch (SQ_REGS) as Aura had it */
   uint8_t lvl[NB];              /* bars: quick reads, dBm + 174, 0 unknown */
   uint32_t heard[2];            /* bins whose last read held their bar up (not a bar falling) */
@@ -284,6 +313,8 @@ static int read_hz(sf_t *s, uint32_t hz, uint32_t us);
 static int dbm(sf_t *s);
 static void moved(sf_t *s);
 static void demod(sf_t *s);
+static void squelch(sf_t *s, int on);
+static void am_gain(sf_t *s, int i);
 
 static uint32_t udiv(uint32_t n, uint32_t d) {
   uint32_t q = 0, bit = 1;
@@ -326,8 +357,9 @@ static char *mhz(char *p, uint32_t hz, int dec) { return fix(p, udiv(hz, dec == 
 /* the listening frequency's decimals: 4, or 5 off the 100 Hz raster (6.25 and 8.33 kHz steps) */
 static int cdec(sf_t *s) { return s->cen - 100 * udiv(s->cen, 100) ? 5 : 4; }
 
-/* a step in kHz: "6.25k", "12.5k", "25k" */
+/* a step in kHz: "6.25k", "12.5k", "25k"; under 1 kHz in Hz: "50Hz" */
 static char *stepn(char *p, uint32_t step) {
+  if (step < 1000u) return put(fix(p, step, 0), "Hz");
   p = fix(p, udiv(step, 10), 2);
   while (p[-1] == '0') p--;
   if (p[-1] == '.') p--;
@@ -512,7 +544,9 @@ static void say_sel(sf_t *s) {
   *p++ = ' ';
   p = sint(p, s->sel_dbm);
   *p++ = ' ';
-  say_end(s, sint(p, s->sfl));
+  p = sint(p, s->sfl);
+  if (s->ax) p = sint(put(p, " am"), GAIN_DB[s->ax - 1]);   /* (AM FIX's gain, the level corrected) */
+  say_end(s, p);
 }
 
 /* ---- remembered peaks (Jeff, 2026-11-11): a caret over each peak heard lately ---- */
@@ -692,6 +726,52 @@ static void go_to(sf_t *s, uint32_t f) {
   moved(s);
 }
 
+/* the demodulator to md: AM FIX's gain back to the AGC; CW opens the squelch (monitor, the
+   chip's own too: a weak carrier is heard however the RSSI sits) and leaving CW shuts it again
+   if CW opened it; FM takes no step under 1 kHz. The caller measures the floor and moves */
+static void md_set(sf_t *s, int md) {
+  if (s->ax) am_gain(s, 0);
+  if (md == MD_CW) {
+    if (!s->mon) s->cwm = s->mon = s->parked = 1, squelch(s, 1);
+  } else if (s->cwm) {
+    s->cwm = 0;
+    if (s->mon) s->mon = 0, squelch(s, 0);
+  }
+  if (md == MD_FM && s->st < ST_1K) s->st = ST_1K, s->ch = STEPS[ST_1K];
+  s->md = (uint8_t)md;
+  demod(s);
+}
+
+/* #: the next channel step (the middle stays; UP / DOWN go onto the new raster); FM skips the
+   steps under 1 kHz */
+static void step_key(sf_t *s) {
+  do s->st = (uint8_t)(s->st + 1 == NSTEPS ? 0 : s->st + 1);
+  while (s->md == MD_FM && s->st < ST_1K);
+  s->ch = STEPS[s->st];
+  note(s, "step");
+  stepn(s->msg + 5, s->ch)[0] = 0;
+  s->msg[4] = ' ';
+}
+
+/* AM FIX: d, a parked read at the gain in use, as the AGC's top gain would read it (so the
+   squelch, the floor and the level shown stay on one scale), and the gain for the next read:
+   the most that keeps the level after it at or under AMF_DBM, lower at once, higher one step
+   every AMF_HOLD_MS (ax as gx: 2 is GAINS[1], -7 dB). FM, or a fixed gain chosen (7 / 9):
+   nothing */
+static int amfix(sf_t *s, int d) {
+  int i = s->ax ? s->ax : 2, w;
+  if (s->md == MD_FM || s->gx) {
+    s->ax = 0;
+    return d;
+  }
+  if (s->ax) d -= GAIN_DB[s->ax - 1] - GAIN_DB[1];
+  for (w = 2; w < NGAINS && d + GAIN_DB[w - 1] - GAIN_DB[1] > AMF_DBM; w++) {}
+  if (w >= i) s->t_amf = s->now + AMF_HOLD_MS, i = w;
+  else if ((int32_t)(s->now - s->t_amf) >= 0) s->t_amf = s->now + AMF_HOLD_MS, i--;
+  if (i != s->ax) am_gain(s, i);
+  return d;
+}
+
 /* a new band: its default step and span, AM or FM, the middle on its centre */
 static void band(sf_t *s, const band_t *b) {
   int k;
@@ -699,8 +779,7 @@ static void band(sf_t *s, const band_t *b) {
   s->bd = b;
   s->st = b->st;
   s->si = b->si;
-  s->md = b->am ? MD_AM : MD_FM;
-  demod(s);
+  md_set(s, b->am ? MD_AM : MD_FM);
   window(s, b->home);
 }
 
