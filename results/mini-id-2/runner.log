@@ -1,0 +1,25 @@
+2026-12-06T23:23:13Z job mini-id-2 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-f56e49421f67 at f56e49421f676511607d34acf20573872dfd1054
+2026-12-06T23:23:13Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f56e49421f67/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-06T23:23:14Z   REPORT (try 1): BFSY 1 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF loop=A key=FF ptt=0 lcdfault=0
+2026-12-06T23:23:14Z   {
+2026-12-06T23:23:14Z    "build": 1,
+2026-12-06T23:23:14Z    "id1": "FF",
+2026-12-06T23:23:14Z    "key": "FF",
+2026-12-06T23:23:14Z    "keys": "none",
+2026-12-06T23:23:14Z    "lcd1": "1FFFFFF",
+2026-12-06T23:23:14Z    "lcd1_id": null,
+2026-12-06T23:23:14Z    "lcd2": "1FFFFFF",
+2026-12-06T23:23:14Z    "lcd2_id": null,
+2026-12-06T23:23:14Z    "lcdfault": "0",
+2026-12-06T23:23:14Z    "loop": "A",
+2026-12-06T23:23:14Z    "pins_follow": false,
+2026-12-06T23:23:14Z    "ptt": "0",
+2026-12-06T23:23:14Z    "r30": "BFF1",
+2026-12-06T23:23:14Z    "rf": "4829",
+2026-12-06T23:23:14Z    "rf_chip_ok": true,
+2026-12-06T23:23:14Z    "spi": "41BB07FF",
+2026-12-06T23:23:14Z    "spi_id": "83760F",
+2026-12-06T23:23:14Z    "spi_id_flipped": "7C89F0"
+2026-12-06T23:23:14Z   }
+2026-12-06T23:23:14Z step 1 (mini.system) rc=0
+2026-12-06T23:23:14Z job mini-id-2 done

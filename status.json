@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-id-2",
-  "who": "mini",
-  "since": "2026-12-06T23:23:11Z"
- },
+ "running": null,
  "waiting": [],
  "last_poll": "2026-12-06T23:23:05Z",
  "error": null,
@@ -38,5 +34,5 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-06T23:23:12Z"
+ "updated": "2026-12-06T23:23:14Z"
 }
