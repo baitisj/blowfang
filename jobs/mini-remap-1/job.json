@@ -1,0 +1,23 @@
+{
+ "id": "mini-remap-1",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "serial.list"
+  },
+  {
+   "do": "serial.identify",
+   "args": [
+    "--assign",
+    "uv5rmini=pci-0000:00:14.0-usb-0:2.2:1.0-port0",
+    "--reassign",
+    "--save"
+   ]
+  },
+  {
+   "do": "serial.list"
+  }
+ ]
+}
