@@ -7,7 +7,9 @@ tools/llvm/sim.py) with a small AC695N peripheral model, and check what it does 
 
 The model: GPIO ports A-C (OUT/IN/DIR/DIE/PU/PD; inputs read their pull-up unless a key is
 held), and the P33 serial interface (bytes framed by CON bit 0, decoded into P33 writes/ORs).
-Everything else in the peripheral space reads back what was written. No real time.
+Everything else in the peripheral space reads back what was written. No real time. Port DIR
+registers reset to all inputs: the simulator drops stores that leave a word unchanged, so a
+DIR that read 0 at reset would hide `DIR &= ~pin` entirely.
 
 Checks (exit 1 on failure): the watchdog is first cleared within the first 200 instructions,
 then at least every 20,000 instructions; PB10 (power hold) is driven high; with --held the
@@ -34,15 +36,19 @@ def make_memory(sim, held):
             self.cpu = None
             self.low_inputs = {("A", 4), ("C", 2)} if held else set()
 
+        def reg(self, w):
+            """a register's value; port DIR resets to all inputs (1s), the rest to 0"""
+            return self.regs.get(w, 0xFFFFFFFF if (w - 8) in PORTS else 0)
+
         @staticmethod
         def periph(a):
             return 0x1E0000 <= a < 0x200000
 
         def port_in(self, base):
             name = PORTS[base]
-            out = self.regs.get(base, 0)
-            dirr = self.regs.get(base + 8, 0xFFFFFFFF)
-            pu = self.regs.get(base + 0x10, 0)
+            out = self.reg(base)
+            dirr = self.reg(base + 8)
+            pu = self.reg(base + 0x10)
             val = 0
             for pin in range(16):
                 m = 1 << pin
@@ -60,16 +66,16 @@ def make_memory(sim, held):
             if w - 4 in PORTS:
                 v = self.port_in(w - 4)
             elif w == P33_CON:
-                v = self.regs.get(w, 0) & ~0x2      # never busy
+                v = self.reg(w) & ~0x2      # never busy
             else:
-                v = self.regs.get(w, 0)
+                v = self.reg(w)
             return struct.pack("<I", v)[a - w:a - w + n]
 
         def write(self, a, data):
             if not self.periph(a):
                 return super().write(a, data)
             w = a & ~3
-            old = self.regs.get(w, 0)
+            old = self.reg(w)
             buf = bytearray(struct.pack("<I", old))
             buf[a - w:a - w + len(data)] = data
             new = struct.unpack("<I", bytes(buf))[0]
@@ -88,8 +94,8 @@ def make_memory(sim, held):
 
         def note_pins(self, base, step):
             name = PORTS[base]
-            out = self.regs.get(base, 0)
-            dirr = self.regs.get(base + 8, 0xFFFFFFFF)
+            out = self.reg(base)
+            dirr = self.reg(base + 8)
             for pin in range(16):
                 m = 1 << pin
                 level = None if dirr & m else (1 if out & m else 0)
