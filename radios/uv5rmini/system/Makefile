@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# BLOWFANG system image 0 for the Mini (main.c, MIT), with the core's cable UART (Apache-2.0)
+# The BLOWFANG system image for the Mini (main.c, MIT), with the core's cable UART (Apache-2.0)
 # and JieLi's pin routines (fw-AC63_BT_SDK cpu.a gpio.c.o, Apache-2.0; fetched, never committed).
 #   make PI32V2_BIN=/path/to/pi32v2-llvm/bin JL_LIBA=/path/to/fw-AC63_BT_SDK/cpu/br23/liba
 #   make trial ...      the same image linked behind the trial core (0x01E4C000)

@@ -28,9 +28,12 @@ artifact uv5rmini-trial-system), the system is what trial image 1 starts, once, 
 after 1-n39.json are instead
 
   5-system.json  no hands: trial image 1 through N39's own listener; the system image starts
-                 by itself (BLOWFANG 0 on the screen) and its report line is read
+                 by itself (BLOWFANG and its build number on the screen) and its report line is read
   6-back.json    no hands: reads the report again, asks the system image to restart into our
                  core, sends trial image 2 through the core; N39's telemetry afterwards
+  7-keys.json    sends nothing but "BFID": for ten minutes it writes down the lines the system
+                 image says at every change of its keys, while a person presses them (the
+                 radio's own screen shows the key that is down)
 
 Trial image 1 (an odd stamp) enters our core by itself at the first start after its own update
 (core/trial_auto.c: the loader's result record in RAM), so the armed wait of the third flash
@@ -139,9 +142,10 @@ def main():
             job("5-system", 15, diag, trial_step(1, via="n39"), {"do": "wait", "seconds": 15}, report),
             job("6-back", 20, report, {"do": "mini.system", "ask": "update"},
                 trial_step(2, wait_s=60, timeout=660), settle, diag),
+            job("7-keys", 15, report, {"do": "mini.system", "ask": "watch", "seconds": 600, "timeout": 640}),
         ]
-        print("jobs (each a local submit, on Jeff's go; 5-system leaves the system image running, 6-back"
-              " ends in N39):")
+        print("jobs (the flashes each a local submit, on Jeff's go; 5-system leaves the system image running,"
+              " 6-back ends in N39, 7-keys only listens):")
     else:
         paths = [
             job("0-all", 140, *first, *second, *third),

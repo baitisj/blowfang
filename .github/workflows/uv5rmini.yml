@@ -137,7 +137,7 @@ jobs:
           make -C radios/uv5rmini/core trial \
             PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
             JL_LIBA="$HOME/jieli/liba"
-      # System image 0 (system/main.c): linked for the place behind the core at the entry and
+      # The system image (system/main.c): linked for the place behind the core at the entry and
       # for the place behind the trial core; the second is the one the simulator runs below.
       - name: the first system image, for both places
         run: |
@@ -209,9 +209,9 @@ jobs:
           PY
           }
           stage stage radios/uv5rmini/build/core-trial/core.bin trial1 trial2
-          # with the system image behind the core: the system jobs (5-system, 6-back)
+          # with the system image behind the core: the system jobs (5-system, 6-back, 7-keys)
           stage stage-system "$RUNNER_TEMP/img/trial-system.bin" tsys1 tsys2
-          ls "$RUNNER_TEMP/stage-system/runs/mini-trial-$S/5-system.json" "$RUNNER_TEMP/stage-system/runs/mini-trial-$S/6-back.json"
+          for j in 5-system 6-back 7-keys; do ls "$RUNNER_TEMP/stage-system/runs/mini-trial-$S/$j.json"; done
       - name: the cable tool for a system image, against a stand-in for the port
         run: python3 radios/uv5rmini/tools/mini_system.py selftest
       # The update core end to end in the simulator (radios/uv5rmini/core/emu_core.py): flash
@@ -389,7 +389,7 @@ jobs:
             radios/uv5rmini/build/core-trial/SHA256SUMS
             radios/uv5rmini/build/core-trial/NOTICE
             radios/uv5rmini/build/core-trial/LICENSE-APACHE-2.0
-      # The trial core with system image 0 behind it (mini_image.py join --trial): what the
+      # The trial core with the system image behind it (mini_image.py join --trial): what the
       # staging script takes in the core's place to make the trial images that start the
       # system. Our code and JieLi's Apache-2.0 parts only; again never a full image.
       - name: the trial core with the system image, and its checksum

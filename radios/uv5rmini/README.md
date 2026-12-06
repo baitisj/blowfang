@@ -241,15 +241,16 @@ checks the jobs with the runner's own check.
 
 ## system/: the first system image (MIT, with the core's Apache-2.0 cable UART)
 
-`system/main.c` is image 0: the first of our own code that runs the radio's parts and not only
-the update. It transmits nothing and writes nothing to either flash. It shows and says what it
-finds:
+`system/main.c` is the first of our own code that runs the radio's parts and not only the
+update (image 0 ran on a radio on 2026-12-06, below; the source is now image 1, with more
+display probes). It transmits nothing and writes nothing to either flash. It shows and says what
+it finds:
 
 | | |
 | --- | --- |
-| screen | `BLOWFANG 0` / `RF 4829` (register 0 of the RF chip) / `LCD` and what the panel answered to a read of its ID / the key that is down (`KEY NONE`, `KEY C2R1`, `KEY D0`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
-| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 0 rf=4829 r30=C1FE lcd1=07C89F0 lcd2=1FFFFFF key=FF ptt=0 lcdfault=0` |
-| `BFUP` on the cable | answered with `BFSY 0 restart`, then a restart into the update core, with no key held |
+| screen | `BLOWFANG 1` / `RF 4829` (register 0 of the RF chip) / `LCD` and what the panel answered to a read of its ID / the key that is down (`KEY NONE`, `KEY C2R1`, `KEY D0`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
+| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 1 rf=4829 r30=BFF1 lcd1=07C89F0 lcd2=1FFFFFF id1=7C spi=3E44F87F loop=F key=FF ptt=0 lcdfault=0` |
+| `BFUP` on the cable | answered with `BFSY 1 restart`, then a restart into the update core, with no key held |
 | knob | off lets the power hold go, as in the core |
 
 What it is there to find out on a radio: that our code reads the RF chip (the bus pins and bit
@@ -258,6 +259,20 @@ whether the display can be read back. The panel has one data line, the one it is
 through (PB1); the image switches SPI1 off, sends the "read ID" command by hand, lets PB1 go and
 clocks 25 bits, sampling PB1 and PB2. `lcd1` and `lcd2` are those bits; `1FFFFFF` is a pin
 nothing drove.
+
+On the radio (2026-12-06, image 0 in trial image 1 of 324fae3, nobody at the radio): the image
+went on through the public firmware's listener (`RESULT 0x00 in loader`, 199 s), was started by
+the trial core at the first start, and answered `BFID` on the first try:
+
+    BFSY 0 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF key=FF ptt=0 lcdfault=0
+
+So the whole chain to our own code works with no hands, our code reads the RF chip (and the
+chip keeps the registers the firmware before left: 0x30 is the public build's receive state),
+and no key reads as down at rest. The display did not answer the hand-clocked read on either
+pin. Image 1 adds three probes to tell "nothing answers there" from "the command never left
+the chip": `loop` (PB0 and PB1 driven and read back with SPI1 off), `id1` (command 0xDA by
+hand, no idle bit) and `spi` (the command sent through SPI1 as the display code sends it, then
+SPI1 switched to receive on its one data line, as JieLi's `spi.c` does for such a read).
 
 How it gets onto a radio without risking the update path: it rides in the trial image. The
 trial core is linked at 0x01E40000 and looks for a system image 48 KB further on, at 0x01E4C000
@@ -285,14 +300,15 @@ core into the real system image, against models of the RF chip's bus, the key ma
 panel's ID read. It checks the report line, four screens (`system/screens/`), a matrix key, a
 direct key, both PTTs, two keys at once, `BFID`, the knob, then `BFUP`: the record, the reset,
 and after the reset, with the same RAM, the core in update mode answering the flasher's ping.
-Shorter runs cover a panel that answers on both pins or not at all, an absent RF chip and a
-cable that echoes. The models are our reading of the board; the radio has the last word.
+Shorter runs cover a panel that answers on both pins or not at all (by hand and through SPI1),
+an absent RF chip and a cable that echoes. The models are our reading of the board; the radio has the last word.
 
 On the bench (`tools/mini_system.py`, the runner's `mini.system` step): `"ask": "id"` reads the
 report line, `"ask": "update"` sends `BFUP`. When the staged blob carries a system image the
 staging script writes `5-system.json` (trial image 1 through the public firmware's listener,
-then the report) and `6-back.json` (report, `BFUP`, trial image 2 through our core, the public
-firmware's telemetry).
+then the report), `6-back.json` (report, `BFUP`, trial image 2 through our core, the public
+firmware's telemetry) and `7-keys.json` (`"ask": "watch"`: ten minutes of writing down the
+lines the image says while a person presses each key, which gives the key map).
 
 ## Plan
 
@@ -301,8 +317,8 @@ firmware's telemetry).
 2. Open build: pi32v2-llvm, linker script for 0x01E00100, the update check first, CI on a
    pinned toolchain (done: `platform/`, emulator-only), then the update core from JieLi's
    Apache-2.0 parts (`core/`), tested in the simulator against a flasher model (done).
-3. Port 1: boot, the update check, screen and keys, RF ID read (`system/`, image 0: built and
-   passing in the simulator), then receive only. Flash on Jeff's go.
+3. Port 1: boot, the update check, screen and keys, RF ID read (`system/`: image 0 ran on the
+   radio 2026-12-06), then receive only. Flash on Jeff's go.
 4. SURF on `c/common/surf_core.inc`, CW wake on 440.850, then signed RAM modules over the cable.
 5. **Bluetooth keyboard (Jeff, 2026-12-06: a porting goal).** The radio as a BLE central and
    HID-over-GATT host for a BLE keyboard, for text entry (messages, callsigns, Glissando-style

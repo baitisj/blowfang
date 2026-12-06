@@ -4,19 +4,29 @@
 
     python3 mini_system.py PORT id        ask for the report line ("BFID") and print it
     python3 mini_system.py PORT update    ask the image to restart into the update core ("BFUP")
+    python3 mini_system.py PORT watch N   ask once, then listen for N seconds: the image says a
+                                          line at every change of the keys, so this is how a
+                                          person's key presses are written down
     python3 mini_system.py selftest       this tool against a stand-in for the port, no radio
 
-Only those two four-letter words are sent. Neither writes anything on the radio: "BFID" is
+Only those two four-letter words are sent (`watch` sends "BFID" once, then only listens). Neither writes anything on the radio: "BFID" is
 answered with one line, "BFUP" with "BFSY n restart" and a restart after which the update core
 answers the flasher's pings without a key being held (radios/uv5rmini/system/main.c).
 
 `id` prints the line and, as JSON, what it says:
 
-    BFSY 0 rf=4829 r30=C1FE lcd1=07C89F0 lcd2=1FFFFFF key=FF ptt=0 lcdfault=0
+    BFSY 1 rf=4829 r30=BFF1 lcd1=07C89F0 lcd2=1FFFFFF id1=7C spi=3E44F87F loop=F key=FF ptt=0 lcdfault=0
 
-rf, r30   registers 0x00 and 0x30 of the RF chip (4829 and C1FE on a healthy BK4829)
-lcd1/2    25 bits read back from the display after its "read ID" command, on PB1 and on PB2:
-          one idle bit, then the ID. 1FFFFFF is a pin nothing drove.
+rf, r30   registers 0x00 and 0x30 of the RF chip. 4829 is a BK4829's ID. Register 0x30 is its
+          state, not an ID: it keeps what the firmware before left there across a restart
+          (BFF1 after the public build was receiving)
+lcd1/2    25 bits read back from the display after its "read ID" command, clocked by hand, on
+          PB1 and on PB2: one idle bit, then the ID. 1FFFFFF is a pin nothing drove.
+id1       (image 1 on) the ID's first byte, command 0xDA by hand on PB1; FF is nothing
+spi       (image 1 on) four bytes through SPI1 switched to receive after command 0x04: one
+          idle bit, the ID, seven more bits; FFFFFFFF is nothing, EEEEEEEE "SPI1 hung"
+loop      (image 1 on) F when PB0 and PB1 follow the port registers with SPI1 off, so a
+          command clocked by hand does leave the chip
 key       FF none, FE more than one, D0..D3 a direct key, column and row of a matrix key
 ptt       1 PTT-A, 2 the second PTT, 3 both
 
@@ -41,12 +51,54 @@ def parse(line):
         d[k] = v
     if "rf" not in d or "key" not in d:
         return None
-    d["rf_chip_ok"] = d.get("rf") == "4829" and d.get("r30") == "C1FE"
+    d["rf_chip_ok"] = d.get("rf") == "4829"
     for pin in ("lcd1", "lcd2"):
         if pin in d:
             v = int(d[pin], 16)
             d[pin + "_id"] = None if v & 0xFFFFFF in (0, 0xFFFFFF) else f"{v & 0xFFFFFF:06X}"
+    if "spi" in d:
+        v = (int(d["spi"], 16) >> 7) & 0xFFFFFF
+        d["spi_id"] = None if v in (0, 0xFFFFFF) or d["spi"] == "EEEEEEEE" else f"{v:06X}"
+    if "loop" in d:
+        d["pins_follow"] = d["loop"] == "F"
+    d["keys"] = key_name(d["key"], d.get("ptt", "0"))
     return d
+
+
+def key_name(key, ptt):
+    """what the report's key and ptt fields say, in words"""
+    k = int(key, 16)
+    said = []
+    if k == 0xFE:
+        said.append("more than one key")
+    elif (k & 0xF0) == 0xD0:
+        said.append(f"direct key {k & 15}")
+    elif k != 0xFF:
+        said.append(f"matrix key column {k >> 4} row {k & 15}")
+    p = int(ptt, 16)
+    if p:
+        said.append({1: "PTT-A", 2: "second PTT", 3: "both PTTs"}.get(p, f"ptt {p}"))
+    return " + ".join(said) or "none"
+
+
+def watch(port, seconds, out=print):
+    """BFID once, then every report line for `seconds`; the changes of the keys, in order"""
+    port.reset_input_buffer()
+    port.write(b"BFID\r\n")
+    port.flush()
+    t0 = time.monotonic()
+    seen, last = [], None
+    for line in lines_until(port, t0 + seconds):
+        d = parse(line)
+        if not d:
+            continue
+        now = (d["key"], d.get("ptt", "0"))
+        out(f"{time.monotonic() - t0:7.1f} s  {line}")
+        if now != last:
+            last = now
+            seen.append(now)
+            out(f"           keys: {d['keys']}")
+    return seen
 
 
 def lines_until(port, end):
@@ -100,7 +152,7 @@ class StandIn:
 
 
 def selftest():
-    line = b"BFSY 0 rf=4829 r30=C1FE lcd1=07C89F0 lcd2=1FFFFFF key=21 ptt=3 lcdfault=0\r\n"
+    line = b"BFSY 0 rf=4829 r30=BFF1 lcd1=07C89F0 lcd2=1FFFFFF key=21 ptt=3 lcdfault=0\r\n"
     answers = {b"BFID": line, b"BFUP": b"BFSY 0 restart\r\n"}
     bad = []
 
@@ -129,6 +181,29 @@ def selftest():
     bad_rf = parse("BFSY 0 rf=FFFF r30=FFFF lcd1=1FFFFFF lcd2=0000000 key=FF ptt=0 lcdfault=1")
     check("an absent RF chip and a silent panel are told as such",
           bad_rf is not None and not bad_rf["rf_chip_ok"] and bad_rf["lcd1_id"] is None and bad_rf["lcd2_id"] is None)
+    check("register 0x30 is the chip's state, not its ID", got is not None and parse(line.decode())["rf_chip_ok"])
+    one = parse("BFSY 1 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=3E44F87F loop=F key=D3 ptt=1 lcdfault=0")
+    check("image 1's fields: an ID through SPI1 only, the pins following, the keys in words",
+          one is not None and one["spi_id"] == "7C89F0" and one["lcd1_id"] is None and one["pins_follow"]
+          and one["rf_chip_ok"] and one["keys"] == "direct key 3 + PTT-A"
+          and parse("BFSY 1 rf=4829 r30=BFF1 spi=EEEEEEEE loop=5 key=FF ptt=0")["spi_id"] is None
+          and not parse("BFSY 1 rf=4829 r30=BFF1 spi=FFFFFFFF loop=5 key=FF ptt=0")["pins_follow"])
+
+    class Pressed(StandIn):
+        """answers BFID, then says a line for each of three changes of the keys"""
+
+        def write(self, data):
+            StandIn.write(self, data)
+            for key, ptt in ((b"21", b"0"), (b"FF", b"0"), (b"FF", b"2")):
+                self.pending += b"BFSY 0 rf=4829 r30=BFF1 key=" + key + b" ptt=" + ptt + b"\r\n"
+
+    said = []
+    p = Pressed({b"BFID": b"BFSY 0 rf=4829 r30=BFF1 key=FF ptt=0\r\n"})
+    seen = watch(p, 0.2, said.append)
+    check("a watch writes down every change of the keys, in order, and sends BFID once",
+          seen == [("FF", "0"), ("21", "0"), ("FF", "0"), ("FF", "2")] and p.sent == [b"BFID\r\n"]
+          and any("matrix key column 2 row 1" in x for x in said) and any("second PTT" in x for x in said))
+    check("a watch with no radio sees nothing", watch(StandIn({}), 0.05, said.append) == [])
     print("PASS" if not bad else "FAILED")
     return 1 if bad else 0
 
@@ -136,7 +211,8 @@ def selftest():
 def main(argv):
     if argv[1:] == ["selftest"]:
         return selftest()
-    if len(argv) != 3 or argv[2] not in ("id", "update"):
+    watching = len(argv) == 4 and argv[2] == "watch" and argv[3].isdigit() and 1 <= int(argv[3]) <= 1800
+    if not watching and (len(argv) != 3 or argv[2] not in ("id", "update")):
         print(__doc__)
         return 2
     import serial
@@ -146,6 +222,14 @@ def main(argv):
     s.dtr = s.rts = False
     s.open()
     try:
+        if watching:
+            seen = watch(s, int(argv[3]))
+            if not seen:
+                print("NO SYSTEM IMAGE ANSWERED: no BFSY line in the whole watch")
+                return 1
+            codes = [f"{k}/{p}" for k, p in seen]
+            print(f"WATCHED {argv[3]} s: {len(seen)} states of the keys (key/ptt): {' '.join(codes)}")
+            return 0
         if argv[2] == "id":
             got = ask(s, b"BFID", parse, 5)
             if not got:
