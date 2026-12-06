@@ -21,6 +21,8 @@
 
 [ignore]
 **/*.md
+# the UV-5R Mini's vendored firmware: not built by CI yet (it needs a pi32v2 toolchain, a later PR)
+radios/uv5rmini/
 LICENSE
 .gitignore
 docs/

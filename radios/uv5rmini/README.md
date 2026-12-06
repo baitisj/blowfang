@@ -1,0 +1,80 @@
+# blowfang on the Baofeng UV-5R Mini
+
+Target: the UV-5R Mini whose hold-8 power-on screen shows `5RMINI NRFB`, with stock Firmware
+`V0.05` and Hardware `V1.7` (sold as the "Mini 5"). Other Minis (`NRF` V0.27, `NRFB` V0.04) keep
+their data at other offsets, and **a V0.05 radio accepts a V0.04 image and erases itself**, so
+nothing here is for them.
+
+Status (2026-12-06): `fw/` is the GPL-3 UV-5R Mini firmware vendored as it is (below). It is not
+built by CI and has not been flashed. The bench runner can map the Mini's cable and back up its
+codeplug and calibration over the cable (`serial.identify --assign uv5rmini=PORT`, then
+`kplug.read` with `--model "UV-5R Mini"`; docs/bench-runner.md).
+
+## The radio
+
+From public reverse engineering (Open-UV5R-Mini's notes, used as facts only because that repository
+has no licence; MM9PDY's documentation; CHIRP's UV5RMini driver). Each line is still to be checked
+on our own radio:
+
+- **MCU: JieLi AC695N** (BR23 family, JieLi's own pi32v2 instruction set, with BLE on chip). It
+  is not ARM, so none of the K6 / UV-21 Rust or ATfE builds apply. Our C (the SURF core, the module
+  ABI) has to be compiled with a pi32v2 compiler.
+- Internal 1 MB flash inside the package, mapped at 0x01E00000. The app runs at 0x01E00100. An
+  external SPI NOR holds the channels, the settings and the calibration (0xF000-0xF27F).
+- **RF: a BK4819-family chip**, bit-banged 3-wire SPI. One V0.05 NRFB radio reported ID 0x4829,
+  the same chip as our UV-21 Pro.
+- Firmware files are JieLi `.ufw` containers (chip `AC695N`, JieLi's ENC cipher). Baofeng doesn't
+  publish the Mini's stock firmware. A hash-checked third-party copy of stock V0.05 exists; it
+  stays on hamlet in `~/blowfang-work/private/`, never in this repository.
+- Programming cable: the Baofeng K1 USB cable (CH340). The battery's USB-C port only charges.
+
+## The rule that matters most
+
+**The cable update mode lives in the app, not in a boot ROM.** Stock enters it when PTT-A and the
+`=` side key are held at power-on (`UPDATE...`, 9600 baud, JieLi's `uart_update` protocol; the
+loader it receives rewrites internal flash 0x4000-0x7C000). An image that crashes or hangs before
+it gets to its own update path can only be recovered with the case open and wires soldered to the
+USB pads, which this project avoids at all costs. So every image built here must:
+
+1. check PTT-A + `=` first, before the RF chip, the screen, Bluetooth or anything else starts,
+   and go straight to the update path when they are held;
+2. keep transmit off while PTT-A + `=` is held at power-on (with PTT-A held, a normally started
+   radio can transmit);
+3. stay inside the app area (internal 0x4000-0x7C000) and never write uboot, the VM / settings
+   areas, the voice prompts or the calibration;
+4. refuse to start on a board whose RF ID or version string it doesn't expect, falling back to
+   update mode.
+
+## What the backup can and can't cover (no case opening)
+
+| What | By cable? |
+| --- | --- |
+| Codeplug (0x0000+0x8040, 0x9000+0x40, 0xA000+0x1C0) | yes, `kplug.read` (ident `color`, `R` reads only) |
+| Calibration 0xF000-0xF27F (external NOR) | yes, `kplug.read --extra 0xF000:0xF280` |
+| Stock firmware (internal flash) | no. Use the hash-checked stock V0.05 file |
+| Voice prompts / factory data (internal 0x7C000-0x94000), chip key (0xFF000) | no. Cable updates don't touch them |
+
+## fw/: the vendored firmware
+
+[jakegarrett13-afk/UV-5R_MINI_RADIO_MOD](https://github.com/jakegarrett13-afk/UV-5R_MINI_RADIO_MOD)
+at commit `743e0c1` (build N39, 2026-11-21), GPL-3.0 ([fw/LICENSE](fw/LICENSE)). It is a C port of
+the UV-5RM custom firmware's apps (bf-5rh-firmware-open, the base of our UV-21 port) and has run on
+an NRFB V0.05 radio. Copied: `fw/native/` as `fw/src/`, `tools/` as `fw/tools/`, the README as
+`fw/UPSTREAM-README.md`. Not copied: the prebuilt `.ufw`, which carries Baofeng's bootloader and
+resources.
+
+Upstream builds inside JieLi's AC695N soundbox SDK 3.1.0 with JieLi's Windows pi32v2 toolchain,
+and packages against an image made from stock firmware. The SDK's licence isn't confirmed, so the
+plan is to keep the radio code and move the build to the open
+[pi32v2-llvm](https://github.com/jvitkauskas/pi32v2-llvm) (Apache-2.0 with LLVM exceptions) and
+JieLi's Apache-2.0 BR23 libraries, with our own update stage. Stock-derived bytes are only ever
+combined on hamlet, from Jeff's own stock file.
+
+## Plan
+
+1. Back up the codeplug and calibration over the cable (runner), and keep the stock V0.05 file on
+   hamlet after checking its SHA-256.
+2. Open build: pi32v2-llvm, linker script for 0x01E00100, the update check first, CI on a
+   pinned toolchain.
+3. Port 1: boot, the update check, screen and keys, RF ID read, receive only. Flash on Jeff's go.
+4. SURF on `c/common/surf_core.inc`, CW wake on 440.850, then signed RAM modules over the cable.
