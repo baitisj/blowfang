@@ -131,6 +131,16 @@ How it differs from the SDK's use of the same library:
   runs the loader, which writes the image. Stock v0.27 jumps into the mask ROM instead.
 - **The same image twice is refused.** The library compares the file table of the served image
   with the installed one and answers 0x97 if they are equal, writing nothing.
+- **Update mode says so on the screen** (`platform/lcd.c`): white on black, `BLOWFANG`,
+  `UPDATE`, the build (`CORE 1`, or `TRIAL n` with the trial image's stamp) and `READY`, or
+  `FLASH ERR` if the flash is not laid out as expected. The backlight comes on after the
+  picture. The panel is driven as the public GPL firmware drives it on this board (ST7735S on
+  SPI1, PB0/PB1, select PB5, reset PB4, data/command on PR1 of the chip's RTC part, the
+  settings flash's select PA3 held high), with SPI1 set up as JieLi's `spi_open` does it.
+  Nothing in it can hang the update: a byte the SPI does not finish switches the display code
+  off. The simulator's panel model checks the reset pulse and the panel's waits (the waits are
+  noted and shortened there), the bus pins, every byte, and the picture against
+  `core/screens/*.txt`.
 
 ### The bootloader's side
 
@@ -182,12 +192,14 @@ the base image byte for byte, and the simulator runs the trial image with keys u
 keys' pin registers are written before the firmware goes on), keys held, a full update to a
 second trial image and a refused repeat. Not flashed either.
 
-Staging for the bench (`tools/stage_trial.py`, run on hamlet): it takes the trial core that CI
-built and tested (the artifact `uv5rmini-trial-core`, never a full image), fetches the pinned
-base image, builds the two trial images there, checks each, and writes three bench runner jobs
+Staging for the bench (`tools/stage_trial.py`, the bench runner's `mini.stage` step on hamlet):
+it takes the trial core that CI built and tested (the artifact `uv5rmini-trial-core`, never a
+full image; the build is reproducible, so a local build has the same checksum), fetches the
+pinned base image, builds the two trial images there, checks each, and writes the flash jobs
 (docs/bench-runner.md, "The UV-5R Mini"): the base firmware through stock's update mode, trial
-image 1 through the base firmware's own listener, trial image 2 through our core. CI runs the
-same script and compares its images with the ones the simulator tested.
+image 1 through the base firmware's own listener, trial image 2 through our core, as three jobs
+or as one. CI runs the same script, compares its images with the ones the simulator tested and
+checks the jobs with the runner's own check.
 
 ## Plan
 

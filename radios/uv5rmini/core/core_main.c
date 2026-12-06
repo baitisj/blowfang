@@ -24,6 +24,27 @@ struct system_head {
 };
 #define SYSTEM_MAX (0x7C000u - 0x4000u - 0xC000u)
 
+/* What the screen says in update mode: who is there, which build, and how it stands. */
+#define CORE_BUILD '1'
+#ifdef CORE_TRIAL
+extern const u32 trial_stamp;                /* trial.S: set by tools/mini_image.py trial */
+#endif
+
+static void update_screen(const char *status)
+{
+#ifdef CORE_TRIAL
+    static char build[] = "TRIAL 0";
+    u32 n = trial_stamp & 15u;
+
+    build[6] = (char)(n < 10 ? '0' + n : 'A' + n - 10);
+#else
+    static const char build[] = {'C', 'O', 'R', 'E', ' ', CORE_BUILD, 0};
+#endif
+    const char *lines[4] = {"BLOWFANG", "UPDATE", build, status};
+
+    lcd_text(lines, 4);
+}
+
 volatile u32 core_state;                     /* 1 started, 2 system, 3 update mode, 4 flash fault */
 volatile u32 core_last_result;               /* what the loader left in the hand-over record */
 volatile int core_flash_status;
@@ -85,12 +106,14 @@ int main(void)
 
     /* update mode: the chord, or no system worth starting */
     core_state = 3;
+    update_screen("READY");
     pin_out(PORTB_BASE, PIN_BL, 1);
     core_flash_status = core_flash_init();
     if (core_flash_status) {
         /* The flash is not laid out as expected: storing a loader would be a guess. Stay here,
          * lit, until the power is cycled. */
         core_state = 4;
+        update_screen("FLASH ERR");
         for (;;)
             wdt_clear();
     }

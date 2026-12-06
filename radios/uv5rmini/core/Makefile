@@ -40,7 +40,8 @@ OBJ := \
 	$(B)/uart_poll.o \
 	$(B)/uart_update.o \
 	$(B)/p33.o \
-	$(B)/gpio.o
+	$(B)/gpio.o \
+	$(B)/lcd.o
 ifdef TRIAL
 OBJ += $(B)/trial.o
 endif

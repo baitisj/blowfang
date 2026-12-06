@@ -65,6 +65,8 @@ env:
   # test images (it carries Baofeng's bootloader and resources, so it is fetched, not committed)
   MINI_BASE_COMMIT: 743e0c10e98eb677c8e93c51d9e440e45d152890
   MINI_BASE_SHA256: 3de41f7a594b1bf2f16f2228809e387bcb3042cb0b9c0e5731f85402835db5fa
+  # the commit the build is of (on a pull request GITHUB_SHA is the merge commit)
+  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   # Whether this change touches the Mini at all (.github/ci-radios.txt, tools/ci_scope.py)
@@ -172,9 +174,9 @@ jobs:
           mkdir -p "$W/uv5rmini/images"
           cp "$RUNNER_TEMP/base/base.ufw" "$W/uv5rmini/images/mini-native-n39.ufw"
           python3 radios/uv5rmini/tools/stage_trial.py \
-            --core radios/uv5rmini/build/core-trial/core.bin --commit "$GITHUB_SHA" \
+            --core radios/uv5rmini/build/core-trial/core.bin --commit "$HEAD_SHA" \
             --battery "CI: no radio" --work "$W" --checkout "$GITHUB_WORKSPACE"
-          S="${GITHUB_SHA::7}"
+          S="${HEAD_SHA::7}"
           cmp "$W/uv5rmini/images/trial1-$S.ufw" "$RUNNER_TEMP/img/trial1.ufw"
           cmp "$W/uv5rmini/images/trial2-$S.ufw" "$RUNNER_TEMP/img/trial2.ufw"
           BLOWFANG_WORK="$W" BLOWFANG_REPO="$GITHUB_WORKSPACE" python3 - "$W/runs/mini-trial-$S" <<'PY'
@@ -198,6 +200,7 @@ jobs:
           python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
           --elf radios/uv5rmini/build/core/core.elf
           --flash "$RUNNER_TEMP/img/core.flash" --scenario ping
+          --screen radios/uv5rmini/core/screens/core-ready.txt
       - name: core, no keys and a system image with a wrong checksum, update mode
         if: ${{ !cancelled() }}
         timeout-minutes: 10
@@ -205,6 +208,7 @@ jobs:
           python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
           --elf radios/uv5rmini/build/core/core.elf
           --flash "$RUNNER_TEMP/img/sysbad.flash" --scenario ping
+          --screen radios/uv5rmini/core/screens/core-ready.txt
       - name: core, no keys and a good system image, the system starts
         if: ${{ !cancelled() }}
         timeout-minutes: 10
@@ -234,7 +238,8 @@ jobs:
             name=$1
             shift
             python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa" \
-              --elf radios/uv5rmini/build/core/core.elf --flash "$I/core.flash" "$@" \
+              --elf radios/uv5rmini/build/core/core.elf --flash "$I/core.flash" \
+              --screen radios/uv5rmini/core/screens/core-ready.txt "$@" \
               > "$L/$name.log" 2>&1 &
             echo "$! $name" >> "$L/pids"
           }
@@ -256,7 +261,8 @@ jobs:
             name=$1
             shift
             python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa" \
-              --elf radios/uv5rmini/build/core-trial/core.elf --flash "$I/trial1.flash" --trial "$@" \
+              --elf radios/uv5rmini/build/core-trial/core.elf --flash "$I/trial1.flash" --trial \
+              --screen radios/uv5rmini/core/screens/trial1-ready.txt "$@" \
               > "$L/$name.log" 2>&1 &
             echo "$! $name" >> "$L/pids"
           }
@@ -300,7 +306,7 @@ jobs:
         run: |
           cd radios/uv5rmini/build/core-trial
           sha256sum core.bin core.elf | tee SHA256SUMS
-          echo "commit $GITHUB_SHA" >> SHA256SUMS
+          echo "commit $HEAD_SHA" >> SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: uv5rmini-trial-core

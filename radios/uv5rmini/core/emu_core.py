@@ -49,6 +49,9 @@ MAPPED_END = MAPPED + mi.FLASH_SIZE - mi.SFC_BASE
 PORTS = {0x1E5000: "A", 0x1E5040: "B", 0x1E5080: "C", 0x1E50C0: "D"}
 P33_CON, P33_DAT = 0x1E3E08, 0x1E3E0C
 SPI_CON, SPI_BUF, SPI_ADR, SPI_CNT = 0x1E1C00, 0x1E1C08, 0x1E1C0C, 0x1E1C10
+SPI1_CON, SPI1_BAUD, SPI1_BUF = 0x1E1D00, 0x1E1D04, 0x1E1D08
+R3_PR_OUT, R3_PR_DIR, R3_PR_DIE, R3_OSL_CON = 0x8099, 0x809A, 0x809B, 0x80A5
+GO_ON = object()                # a hook's answer: now run the instruction at this address too
 SFC_CON, SFC_WIN_CON, SFC_WIN_END, SFC_WIN_BEG = 0x1F0200, 0x1F0300, 0x1F0308, 0x1F030C
 CACHE_CON = 0x101000
 TICK_CON = 0x10F0EC
@@ -248,6 +251,107 @@ class FlashChip:
         self.cmd = None
 
 
+# ------------------------------------------------------------------------------- the display
+
+class Lcd:
+    """The Mini's panel (ST7735S) as its bus sees it: reset line, commands and data bytes with
+    the data/command line's level, the memory window and the pixels written into it. Time is
+    what the core asked lcd_wait for, in tenths of a millisecond (the harness shortens the
+    waits themselves). The panel's rules checked here: a reset pulse, 120 ms from the reset to
+    the first command, sleep out first, 120 ms from sleep out to display on."""
+    COLS, ROWS = (32, 160), (0, 128)            # the glass: what orientation 0xA8 shows of the memory
+
+    def __init__(self):
+        self.t = 0
+        self.low_at = self.released = self.sleep_out = self.on = None
+        self.cmds, self.fb, self.problems = [], {}, []
+        self.cmd, self.args = None, None
+        self.win = [0, 0, 0, 0]
+        self.cur, self.half = None, None
+        self.pixels = self.pixels_at_on = 0
+        self.on_step = None
+        self.stray = 0
+
+    def wait(self, tenths):
+        self.t += tenths
+
+    def rst(self, level):
+        if level == 0:
+            self.low_at = self.t
+        elif self.low_at is not None:
+            if self.t - self.low_at < 1:
+                self.problems.append("reset pulse without a wait")
+            self.released = self.t
+            self.sleep_out = self.on = self.cmd = self.cur = None
+            self.cmds, self.fb = [], {}
+
+    def byte(self, v, dc, step):
+        if self.released is None:
+            self.problems.append(f"byte {v:#04x} before the panel's reset")
+            self.released = -10**9
+        if not dc:
+            if self.t - self.released < 1200:
+                self.problems.append(f"command {v:#04x} less than 120 ms after the reset")
+            if v != 0x11 and self.sleep_out is None:
+                self.problems.append(f"command {v:#04x} before sleep out")
+            self.cmd, self.args = v, bytearray()
+            self.cmds.append((v, self.args))
+            if v == 0x11:
+                self.sleep_out = self.t
+            elif v == 0x29:
+                if self.sleep_out is None or self.t - self.sleep_out < 1200:
+                    self.problems.append("display on less than 120 ms after sleep out")
+                self.on, self.on_step, self.pixels_at_on = self.t, step, self.pixels
+            elif v == 0x2C:
+                self.cur, self.half = [self.win[0], self.win[2]], None
+            return
+        if self.cmd is None:
+            self.problems.append("data before any command")
+        elif self.cmd == 0x2C:
+            if self.half is None:
+                self.half = v
+                return
+            x0, x1, y0, y1 = self.win
+            self.fb[tuple(self.cur)] = (self.half << 8) | v
+            self.half = None
+            self.pixels += 1
+            self.cur[0] += 1
+            if self.cur[0] > x1:
+                self.cur[0] = x0
+                self.cur[1] = y0 if self.cur[1] >= y1 else self.cur[1] + 1
+        else:
+            self.args.append(v)
+            if len(self.args) == 4 and self.cmd in (0x2A, 0x2B):
+                a, b = (self.args[0] << 8) | self.args[1], (self.args[2] << 8) | self.args[3]
+                if a > b:
+                    self.problems.append(f"window command {self.cmd:#04x} with its end before its start")
+                if self.cmd == 0x2A:
+                    self.win[0:2] = [a, b]
+                else:
+                    self.win[2:4] = [a, b]
+
+    def art(self):
+        """the glass, one character a pixel; None for a pixel never written"""
+        return [[self.fb.get((x, y)) for x in range(*self.COLS)] for y in range(*self.ROWS)]
+
+    def half_art(self):
+        """the glass at half size ('#' white, '.' black), or the first problem: every dot of the
+        core's text is 2 x 2 pixels"""
+        rows = self.art()
+        out = []
+        for y in range(0, len(rows), 2):
+            line = ""
+            for x in range(0, len(rows[y]), 2):
+                q = {rows[y][x], rows[y][x + 1], rows[y + 1][x], rows[y + 1][x + 1]}
+                if None in q:
+                    return None, f"pixel ({x}, {y}) of the glass was never written"
+                if len(q) != 1 or not q <= {0x0000, 0xFFFF}:
+                    return None, f"pixels at ({x}, {y}) are not one 2 x 2 dot in black or white: {sorted(q)}"
+                line += "#" if q == {0xFFFF} else "."
+            out.append(line)
+        return out, None
+
+
 # ------------------------------------------------------------------------------- the machine
 
 def make_machine(sim, flash, opts):
@@ -267,6 +371,12 @@ def make_machine(sim, flash, opts):
             self.low_inputs = {("A", 4), ("C", 2)} if opts.held else set()
             self.pin_events, self.driven = [], {}
             self.p33_bytes, self.p33_ops = [], []
+            self.p33_rtc = 0
+            # the RTC part's pin registers: inputs, and the 32 kHz oscillator holding its pads
+            self.rtc = {R3_PR_OUT: 0, R3_PR_DIR: 0xFF, R3_PR_DIE: 0, R3_OSL_CON: 0x01}
+            self.lcd = Lcd()
+            self.spi1_pend = 0
+            self.spi1_bytes = 0
             self.spi_pend = 0
             self.spi_use = 0
             self.uart = None
@@ -345,6 +455,8 @@ def make_machine(sim, flash, opts):
                 return self.reg(w) & ~0x2
             if w == SPI_CON:
                 return (self.reg(w) & ~0xC000) | (self.spi_pend << 15)
+            if w == SPI1_CON:
+                return (self.reg(w) & ~0xC000) | (self.spi1_pend << 15)
             if w == CACHE_CON:
                 return self.reg(w) | 0x20
             if w == TICK_CON:
@@ -406,6 +518,14 @@ def make_machine(sim, flash, opts):
             if w == SPI_BUF:
                 self.spi_byte(new & 0xFF)
                 return
+            if w == SPI1_CON:
+                if new & 0x4000:
+                    self.spi1_pend = 0
+                self.regs[w] = new & ~0xC000
+                return
+            if w == SPI1_BUF:
+                self.spi1_byte(new & 0xFF, step)
+                return
             if w == SPI_CNT:
                 self.spi_dma(self.reg(SPI_ADR), new)
                 return
@@ -428,6 +548,7 @@ def make_machine(sim, flash, opts):
             if w == P33_CON:
                 if (new & 1) and not (old & 1):
                     self.p33_bytes = []
+                    self.p33_rtc = new & 0x100
                 if (new & 0x10) and not (old & 0x10):
                     self.p33_bytes.append(self.regs.get(P33_DAT, 0) & 0xFF)
                     self.regs[w] = new & ~0x10
@@ -451,17 +572,50 @@ def make_machine(sim, flash, opts):
                     self.driven[(name, pin)] = level
                     if level is not None and name != "D" and not (name == "A" and pin == 13):
                         self.pin_events.append((step, name, pin, level))
+                    if (name, pin) == ("B", 4) and level is not None:
+                        self.lcd.rst(level)
 
         def p33_frame(self, step):
             b = self.p33_bytes
             if len(b) == 3:
                 op = "or" if b[0] & 0x20 else ("and" if b[0] & 0x40 else "write")
                 addr = ((b[0] & 3) << 8) | b[1]
+                if self.p33_rtc:
+                    addr |= 0x8000
+                    old = self.rtc.get(addr, 0)
+                    self.rtc[addr] = {"or": old | b[2], "and": old & b[2], "write": b[2]}[op]
                 self.p33_ops.append((step, op, addr, b[2]))
                 if op == "or" and addr == 0xA0 and b[2] & 0x10:
                     self.p33_bytes = []
                     raise Reset()
             self.p33_bytes = []
+
+        # ---- SPI1: the display (and the settings flash, which must stay unselected)
+        def spi1_byte(self, v, step):
+            con = self.reg(SPI1_CON)
+            if not con & 1:
+                return                          # switched off: nothing is clocked out
+            if self.spi1_pend:
+                raise Fail("SPI1: a byte written before the last one's flag was cleared")
+            if con & 0x2 or con & 0x1000 or con & 0xC00:
+                raise Fail(f"SPI1 not a one-bit master sending (CON {con:#x})")
+            if SPI1_BAUD not in self.reg_writes:
+                raise Fail("SPI1 clocked before its clock divider was set")
+            if self.reg(PORT_FLAG) & 0x10:
+                raise Fail("SPI1 is mapped to its other pins (IOMAP CON1 bit 4)")
+            if self.driven.get(("B", 0), "x") is None or self.driven.get(("B", 1), "x") is None \
+                    or ("B", 0) not in self.driven or ("B", 1) not in self.driven:
+                raise Fail("SPI1 clocked with PB0 or PB1 not an output")
+            if self.driven.get(("A", 3)) != 1:
+                raise Fail("SPI1 clocked while the settings flash's select (PA3) is not held high")
+            if self.rtc[R3_OSL_CON] or self.rtc[R3_PR_DIR] & 2 or not self.rtc[R3_PR_DIE] & 2:
+                raise Fail("SPI1 clocked while PR1 (the display's data/command line) is not a driven pin")
+            self.spi1_pend = 1
+            self.spi1_bytes += 1
+            if self.driven.get(("B", 5)) == 0:
+                self.lcd.byte(v, (self.rtc[R3_PR_OUT] >> 1) & 1, step)
+            else:
+                self.lcd.stray += 1
 
         # ---- SPI0
         def spi_width(self):
@@ -545,8 +699,7 @@ def make_machine(sim, flash, opts):
             if pc >= MAPPED and not self.mem.sfc_on:
                 raise Fail(f"instruction fetch from flash at {pc:#x} while the flash controller is suspended")
             hook = self.hooks.get(pc)
-            if hook is not None:
-                hook(self)
+            if hook is not None and hook(self) is not GO_ON:
                 self.steps += 1
                 return
             insn, raw, size = self.decode(pc)
@@ -807,6 +960,8 @@ def main():
     ap.add_argument("--stall", type=int, default=3_000_000,
                     help="give up after this many instructions without UART or flash activity")
     ap.add_argument("--slow", action="store_true", help="no operand cache")
+    ap.add_argument("--screen", type=Path, help="what the display must show in update mode (half size, # and .)")
+    ap.add_argument("--screen-out", type=Path, help="write what the display shows at the end")
     ap.add_argument("--coverage-only", action="store_true")
     o = ap.parse_args()
     if not 0 <= o.sfc_mode <= 7:
@@ -855,6 +1010,11 @@ def main():
     cpu.sp = BOOT_SP
     cpu.pc = mi.ENTRY if o.trial else syms["_start"]
     cpu.hooks = {syms["sfc_resume"]: lambda c: (c.mem.sfc_resume(), setattr(c, "pc", c.rets))}
+
+    if "lcd_wait" in syms:
+        # the display's waits (lcd_wait, tenths of a millisecond) are noted and cut to one tenth:
+        # the loop runs, the 250 ms do not
+        cpu.hooks[syms["lcd_wait"]] = lambda c: (mem.lcd.wait(c.R[0]), c.R.__setitem__(0, min(c.R[0], 1)), GO_ON)[2]
 
     fl = load_flasher()
     ufw = o.ufw.read_bytes() if o.ufw else b""
@@ -975,7 +1135,13 @@ def main():
     odd = sorted(p << 12 for p in mem.other)
     if odd:
         print("   memory touched outside RAM, flash and registers:", " ".join(f"{p:#x}" for p in odd[:16]))
-    named = {SPI_CON, SPI_BUF, SPI_ADR, SPI_CNT, SFC_CON, P33_CON, P33_DAT, CACHE_CON, TICK_CON}
+    named = {SPI_CON, SPI_BUF, SPI_ADR, SPI_CNT, SFC_CON, P33_CON, P33_DAT, CACHE_CON, TICK_CON,
+             SPI1_CON, SPI1_BAUD, SPI1_BUF, PORT_FLAG}
+    lcd = mem.lcd
+    lit = [s for s, p, n, lv in mem.pin_events if (p, n, lv) == ("B", 7, 1)]
+    print(f"   display: {mem.spi1_bytes} bytes on SPI1 (divider {mem.reg(SPI1_BAUD)}), {len(lcd.cmds)} commands, "
+          f"{lcd.pixels} pixels, waits asked {lcd.t / 10:.1f} ms, display on at {lcd.on_step}, "
+          f"backlight at {lit[0] if lit else None}, lcd_fault {word(mem, syms['lcd_fault']) if 'lcd_fault' in syms else None}")
     others = sorted(w for w in mem.reg_writes if w not in named and not UT <= w < UT + 0x40
                     and not any(b <= w < b + 0x40 for b in PORTS))
     print("   other registers written:", " ".join(f"{w:#x}={mem.reg(w):#x}" for w in others))
@@ -1046,10 +1212,57 @@ def main():
                 bad.append("the bad file was not refused")
             elif not host.results or host.results[0] == 0:
                 bad.append("the bad file did not end in an error result")
+    bad += check_screen(o, mem, syms, state)
     for b in bad:
         print("FAIL", b)
     print("PASS" if not bad else "FAILED")
     return 1 if bad else 0
+
+
+def check_screen(o, mem, syms, state):
+    """Update mode must say so on the display, and light it only once it does; a started
+    system image must find the display and its bus untouched."""
+    lcd, bad = mem.lcd, []
+    if "lcd_fault" not in syms:
+        return bad
+    if state.get("core_state") == 2:
+        if mem.spi1_bytes or SPI1_CON in mem.reg_writes or any(a & 0x8000 for _, _, a, _ in mem.p33_ops):
+            bad.append("the display was touched before the system image started")
+        return bad
+    if state.get("core_state") not in (3, 4):
+        return bad
+    art, why = lcd.half_art()
+    if art:
+        print("   the display (half size):")
+        for line in art:
+            if "#" in line:
+                print("      " + line)
+        if o.screen_out:
+            o.screen_out.write_text("\n".join(art) + "\n")
+    bad += [f"display: {p}" for p in lcd.problems[:5]]
+    if word(mem, syms["lcd_fault"]):
+        bad.append("display: lcd_fault is set")
+    if why:
+        bad.append(f"display: {why}")
+    if lcd.stray:
+        bad.append(f"display: {lcd.stray} bytes clocked with the panel not selected")
+    got = {c: bytes(a) for c, a in lcd.cmds}
+    if got.get(0x36) != b"\xA8" or got.get(0x3A) != b"\x05":
+        bad.append("display: orientation 0xA8 and 16-bit pixels were not set")
+    glass = (lcd.COLS[1] - lcd.COLS[0]) * (lcd.ROWS[1] - lcd.ROWS[0])
+    if lcd.on is None or lcd.pixels_at_on % glass or not lcd.pixels_at_on:
+        bad.append("display: not switched on after a whole picture")
+    if set(lcd.fb) - {(x, y) for x in range(*lcd.COLS) for y in range(*lcd.ROWS)}:
+        bad.append("display: pixels written outside the glass")
+    lit = [s for s, p, n, lv in mem.pin_events if (p, n, lv) == ("B", 7, 1)]
+    if not lit or lcd.on_step is None or lit[0] < lcd.on_step:
+        bad.append("display: the backlight came on before the picture")
+    if o.screen and art:
+        want = o.screen.read_text().split()
+        if art != want:
+            rows = [k for k in range(min(len(art), len(want))) if art[k] != want[k]]
+            bad.append(f"display: the picture is not {o.screen.name} (rows {rows[:6]} differ)")
+    return bad
 
 
 def check_update(o, ended, cpu, mem, syms, chip, host, uart, ufw, vm, state):

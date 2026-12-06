@@ -1644,6 +1644,29 @@ def test_mini_trial_image_is_checked_and_goes_through_n39(mini, monkeypatch):
     assert "does not answer" in br.mini_step(mini, step, {}, 600)[1]
 
 
+def test_mini_stage_checks_the_core_and_runs_the_staging_script(mini, work, monkeypatch):
+    core = work / "core.bin"
+    core.write_bytes(b"core")
+    step = {"do": "mini.stage", "core": str(core), "sha256": "f" * 64, "commit": "ccfa9b7", "battery": "Jeff: full"}
+    assert br.check_job(job("m", step, freq_mhz="bench")) == []
+    for bad in (dict(step, sha256="12"), dict(step, commit=None), dict(step, battery=" "), dict(step, core=""),
+                dict(step, args=["x"]), dict(step, background=True)):
+        assert problems(job("m", bad, freq_mhz="bench")), bad
+    fake = FakeMini()
+    monkeypatch.setattr(br, "mini_run", fake)
+    assert br.mini_stage_step(mini, step, {}, 120) == (0, None)
+    assert fake.calls == [["stage_trial.py", "--core", str(core), "--commit", "ccfa9b7", "--battery", "Jeff: full",
+                           "--work", str(work), "--checkout", br.job_checkout(mini.job)]]
+    with pytest.raises(br.Refused, match="sha256"):
+        br.mini_stage_step(mini, dict(step, sha256="e" * 64), {}, 120)
+    with pytest.raises(br.Refused, match="no "):
+        br.mini_stage_step(mini, dict(step, core=str(work / "none.bin")), {}, 120)
+    bi = pytest.importorskip("bench_inbox")
+    assert not any("mini.stage" in p for p in bi.remote_rules(job("m", dict(step, core="job:core.bin"), freq_mhz="bench")))
+    assert bi.job_refs(job("m", dict(step, core="job:core.bin"), freq_mhz="bench")) == [("job:", "core.bin")]
+    assert any("job:NAME" in p for p in bi.remote_rules(job("m", step, freq_mhz="bench")))
+
+
 def test_mini_flash_reports_the_radios_result(mini, monkeypatch):
     monkeypatch.setattr(br, "mini_run", FakeMini(result="RESULT 0x97 in app: unknown"))
     assert br.mini_step(mini, MINI_OK, {}, 600) == (1, "the update ended with result 0x97 in the app")

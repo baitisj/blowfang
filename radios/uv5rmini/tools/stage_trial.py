@@ -12,8 +12,8 @@ It puts under WORK/uv5rmini/images
                         N39 with the trial build of the core behind it (core.bin: CI's artifact
                         uv5rmini-trial-core, or `make -C radios/uv5rmini/core trial`), stamps 1
                         and 2, each proved by check-trial
-and under WORK/runs/mini-trial-SHA three jobs for `bench_runner.py submit` (flashes are a local
-submit, and each needs Jeff's go):
+and under WORK/runs/mini-trial-SHA jobs for `bench_runner.py submit` (flashes are a local
+submit, and each needs Jeff's go): 0-all.json, the three flashes below in one job, or one by one
 
   1-n39.json     armed: waits for stock's update mode (power on with PTT-A and = held), sends
                  N39, then reads N39's telemetry
@@ -105,15 +105,18 @@ def main():
                      "commit": a.commit, "battery": a.battery}, **kw)
 
     settle = {"do": "wait", "seconds": 30}
+    diag = {"do": "mini.diag"}
+    first = [{"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": N39_SHA256,
+              "battery": a.battery, "wait_s": ARMED_S, "timeout": ARMED_S + 500}, settle, diag]
+    second = [trial_step(1, via="n39"), settle, diag]
+    third = [trial_step(2, wait_s=ARMED_S, timeout=ARMED_S + 500), settle, diag]
     paths = [
-        job("1-n39", 58,
-            {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": N39_SHA256,
-             "battery": a.battery, "wait_s": ARMED_S, "timeout": ARMED_S + 500},
-            settle, {"do": "mini.diag"}),
-        job("2-trial1", 15, {"do": "mini.diag"}, trial_step(1, via="n39"), settle, {"do": "mini.diag"}),
-        job("3-trial2", 58, trial_step(2, wait_s=ARMED_S, timeout=ARMED_S + 500), settle, {"do": "mini.diag"}),
+        job("0-all", 140, *first, *second, *third),
+        job("1-n39", 58, *first),
+        job("2-trial1", 15, diag, *second),
+        job("3-trial2", 58, *third),
     ]
-    print("jobs (each a local submit, on Jeff's go):")
+    print("jobs (each a local submit, on Jeff's go; 0-all is the other three in one):")
     for p in paths:
         print(f"  ~/blowfang-work/bin/bench_runner.py submit {p}")
     return 0

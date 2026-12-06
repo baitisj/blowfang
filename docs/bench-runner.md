@@ -214,6 +214,7 @@ cable (`uv5rmini` in `state/cables.json`):
 | `mini.diag` | the public N39 build's one telemetry request; passes when N39 answers |
 | `mini.identify` | N39's telemetry request, then update-mode pings; passes when a radio in update mode answers the pings **while N39's telemetry stays silent**. N39 answers pings at any time, so a pong alone would not tell stock's update mode or our trial core from N39. With `"wait_s"` (30 to 2400) it is armed: it keeps trying, and the go is one action on the radio (switch off, hold PTT-A and `=`, switch on) |
 | `mini.flash` | one `.ufw`, by the vendored flasher. A local submit only, never the inbox |
+| `mini.stage` | nothing: `radios/uv5rmini/tools/stage_trial.py` on hamlet. It takes the trial build's core (`"core"`: from the inbox `job:core.bin`, CI's artifact `uv5rmini-trial-core`; with its `"sha256"` and `"commit"`) and `"battery"` (Jeff's word, which goes into the flash jobs), fetches the pinned N39 image if hamlet has none, builds the two trial images under `~/blowfang-work/uv5rmini/images`, checks each, and writes the flash jobs under `~/blowfang-work/runs/mini-trial-COMMIT`: `0-all.json` (all three flashes in one job), or `1-n39.json`, `2-trial1.json`, `3-trial2.json`. Each is a local submit, on Jeff's go |
 
 `mini.flash` takes `"kind"`, `"image"`, `"sha256"`, `"battery"` and optionally `"via"` and `"wait_s"`:
 
