@@ -1,0 +1,12 @@
+{
+ "id": "mini-diag-3",
+ "status": "queued",
+ "queued": "2026-12-06T20:15:43Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "680d03f73f82175552db895784199bccc63c4015",
+  "path": "jobs/mini-diag-3"
+ },
+ "runner_commit": "54da4c2c90e8b3d55c797d49867064ee48ef55f9",
+ "updated": "2026-12-06T20:15:44Z"
+}
