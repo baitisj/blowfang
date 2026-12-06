@@ -383,7 +383,8 @@ def make_machine(sim, flash, opts):
             self.high_inputs = set()            # inputs another part drives high, pull-up or not
             self.keys = set()                   # (column, row) of the matrix keys held down
             self.on_pin = None                  # called with (port, pin, level or None, step)
-            self.spi1_read = None               # called for a byte SPI1 clocks in on its one data line
+            self.spi1_read = None               # called with CON for a byte SPI1 clocks in
+            self.stuck_low = set()              # outputs whose pad reads low whatever the port register says
             self.uart = None
             self.power_on()
 
@@ -472,7 +473,7 @@ def make_machine(sim, flash, opts):
                     else:
                         level = 1 if pu & m else 0
                 else:
-                    level = 1 if out & m else 0
+                    level = 1 if out & m and (name, pin) not in self.stuck_low else 0
                 val |= level << pin
             return val
 
@@ -632,14 +633,17 @@ def make_machine(sim, flash, opts):
                 return                          # switched off: nothing is clocked out
             if self.spi1_pend:
                 raise Fail("SPI1: a byte written before the last one's flag was cleared")
-            if con & 0x1000 and not con & 0xC0A:
-                # receive on the one data line (JieLi's spi.c: bit 3 clear, bit 12 set, a write
-                # to BUF clocks a byte in): the panel's answer, if a harness models one
+            if con & 0x1000 and not con & 0xC02:
+                # receive (JieLi's spi.c: bit 12 set, a write to BUF clocks a byte in), on the one
+                # data line PB1 with bit 3 clear, on SPI1's input pin PB2 with bit 3 set: the
+                # panel's answer, if a harness models one
                 if self.spi1_read is None:
                     raise Fail("SPI1 switched to receive, and nothing here answers")
                 if self.driven.get(("B", 1), "x") is not None:
-                    raise Fail("SPI1 receives on PB1 while PB1's own driver is on")
-                self.regs[SPI1_BUF] = self.spi1_read() & 0xFF
+                    raise Fail("SPI1 receives while PB1's own driver is on")
+                if con & 0x8 and self.driven.get(("B", 2), "x") is not None:
+                    raise Fail("SPI1 receives on PB2 while PB2 is driven")
+                self.regs[SPI1_BUF] = self.spi1_read(con) & 0xFF
                 self.spi1_pend = 1
                 return
             if con & 0x2 or con & 0x1000 or con & 0xC00:
