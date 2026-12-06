@@ -42,7 +42,8 @@ default) or uv32 picks the app area's size and what a complete dump holds; a cap
       decode a raw dumper capture (from dump's DIR/raw-N.bin or the emulator) and summarise it.
 
   uv21_kdh.py console --port P --out RUN [--send LETTERS] [--seconds S] [--baud 57600]
-      the bring-up image's serial console (radios/uv21/bringup): send its read-only commands
+      the bring-up image's serial console (radios/uv21/bringup, or radios/uv32/bringup at the
+      default 115200): send its read-only commands
       (? help, i report, r RF registers, l redraw, p pin census), then listen for S seconds, and
       save the text to RUN/console.txt. It prints no unique ID or memory contents, so the text
       may be published. Never sends O (power off) or R (reset).
@@ -553,7 +554,7 @@ def cmd_frames(a, log=print):
 
 
 CONSOLE_SAFE = b"?irlp"                     # the bring-up image's commands that change nothing
-BRINGUP_BANNER = "blowfang uv21 bringup"
+BRINGUP_BANNERS = ("blowfang uv21 bringup", "blowfang uv32 bringup")   # radios/*/bringup
 
 
 def cmd_console(a, port=None, log=print):
@@ -583,7 +584,7 @@ def cmd_console(a, port=None, log=print):
         port.close()
     open(os.path.join(a.out, "console.txt"), "wb").write(bytes(text))
     lines = bytes(text).decode("latin-1").splitlines()
-    banner = next((ln.strip() for ln in lines if ln.startswith(BRINGUP_BANNER)), None)
+    banner = next((ln.strip() for ln in lines if ln.startswith(BRINGUP_BANNERS)), None)
     res = {"step": "console", "bytes": len(text), "lines": len(lines), "banner": banner,
            "sent": send.decode()}
     json.dump(res, open(os.path.join(a.out, "console.json"), "w"), indent=1)

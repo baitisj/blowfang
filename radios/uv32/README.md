@@ -7,8 +7,8 @@ stock firmware than we must. What is known about the radio is in
 
 Status (2026-12-06): **the radio is not here yet and nothing has run on one.** Every fact about it
 below is public, from the [WaveX](https://github.com/uv32-wavex/wavex-uv32) project's hardware
-notes; nothing is measured by us. The dumper, the flash tool and the bench runner steps are built
-and tested in an emulator. Every flash needs Jeff's go.
+notes; nothing is measured by us. The dumper, the bring-up image, the flash tool and the bench
+runner steps are built and tested in an emulator. Every flash needs Jeff's go.
 
 Not to be confused with the **DM-32UV**, Baofeng's DMR radio: a different chip (HR_C7000), a
 different bootloader, and the radio [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry)
@@ -149,6 +149,43 @@ does it try again with PA15 raised, for that read only.
 checks all of that, plus a byte-exact read-back. What the emulator cannot check is what only the
 radio knows: that the bootloader does leave the serial port running (WaveX's releases rely on it),
 and the SPI flash's pins.
+
+## The bring-up image
+
+[bringup/](bringup/) is the first blowfang code meant to run as this radio's app: 5.6 KB of C
+(six packages) that says what the board is before anything bigger goes on it. Its pins are in
+[bringup/board.h](bringup/board.h), every one from WaveX's hardware notes, so its first job is to
+show which of them are right on our radio. It keeps the clocks and the serial port as the
+bootloader left them (and sets the port up itself if it finds it off).
+
+It reports on the K-plug serial line (text, `kdh.console`) and on the screen:
+
+- how the bootloader left the clocks and the serial port, and the clock speed worked out from the
+  port's own divider;
+- the RF chip's ID (`4819` or `4829`) and, on `r`, all 128 registers; the SPI flash's JEDEC ID
+  (woken for the read and put back to sleep);
+- the battery divider and the internal reference, as raw converter values;
+- every key: the 4 x 4 matrix, the two keys that ground a column, the side keys, the knob, and on
+  `p` a census of every input pin, so a key on an unmapped pin still shows up;
+- PTT, which is the serial receive line: a press prints as a break.
+
+The screen shows what is loaded, the IDs, "PRESS EACH KEY ONE AT A TIME" and the last key code,
+with a coloured square in each corner (red top left, green top right, blue bottom left, white
+bottom right) to tell which way up the panel is drawn. The backlight and the receive lamp are on
+while it runs.
+
+It cannot transmit: the RF bus code has no write (every transaction carries the read bit), and the
+transmit path pins are never driven. It touches no flash register, sends the SPI flash only wake,
+ID and sleep, reads no memory outside RAM, flash and the peripherals it names, and enables no
+interrupt. Console commands: `?` help, `i` report, `r` RF registers, `l` redraw, `p` pin census,
+`b` backlight, `R` reset. The bootloader's command 42 frame resets it too, so the next flash needs
+no hands.
+
+[tests/test_uv32_bringup.py](../../tests/test_uv32_bringup.py) runs it on an emulated board (a
+BK4829, the SPI flash, the panel, the key matrix) and checks the report, the picture and all of
+the "never" list. What the emulator cannot tell: whether the public pin map fits our radio, and
+whether this chip's converter and clock registers are the STM32F0's (if the converter isn't, the
+report says so and the image carries on).
 
 ## Licences, and where the code will come from
 

@@ -2,6 +2,7 @@
 UV-21 tests' bootloader model with the UV-32's limit), and its dumper's frames: a pass is the 128 KB
 of MCU flash and the SPI flash, the memory outside the flash comes only on --extras, and --reset
 sends the dumper's reset last. tests/test_uv32_dumper.py runs the real dumper."""
+import argparse
 import hashlib
 import json
 import os
@@ -14,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 import uv21_kdh as kdh  # noqa: E402
-from test_uv21_kdh import FakeBootloader, app_image, chunks, frame, ns, unxor_like_the_bootloader  # noqa: E402,F401
+from test_uv21_kdh import FakeBootloader, FakeConsole, app_image, chunks, frame, ns, unxor_like_the_bootloader  # noqa: E402,F401
 
 APP_MAX = 0x1E000
 FLASH = hashlib.sha256(b"f32").digest() * 4096           # 128 KB
@@ -169,3 +170,11 @@ def test_the_uv21s_dumps_read_as_before(tmp_path):
     assert kdh.cmd_dump(a, port=r, log=lambda s: None) == 0          # its banner wins over --radio
     assert r.writes == [b"D", b"D"]                      # and it is never sent 'X' or 'R'
     assert summary(tmp_path)["radio"] == "uv21"
+
+
+def test_the_console_knows_the_uv32_bring_up_banner(tmp_path):
+    port = FakeConsole()
+    port.pending = b"blowfang uv32 bringup 1\r\nreport board=uv32 build=abc\r\nrf id=4829\r\n"
+    a = argparse.Namespace(out=str(tmp_path), send="", seconds=0.1, listen_s=0.1)
+    assert kdh.cmd_console(a, port=port, log=lambda *_: None) == 0
+    assert json.loads((tmp_path / "console.json").read_text())["banner"] == "blowfang uv32 bringup 1"
