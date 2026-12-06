@@ -1,0 +1,86 @@
+{
+ "id": "cwbfo3",
+ "who": "cwbfo",
+ "freq_mhz": 440.85,
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "logger",
+   "seconds": 600,
+   "file": "k6.log"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:wake.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "3000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 30,
+   "pattern": "VOICE MSG for",
+   "continue_on_error": true
+  },
+  {
+   "do": "k6.upload",
+   "module": "job:cwprobe-bfo.bin",
+   "args": [
+    "--via",
+    "pluto",
+    "--listen",
+    "log",
+    "--log",
+    "run:k6.log",
+    "--pluto-gain",
+    "-40",
+    "--api-level",
+    "2",
+    "--telemetry",
+    "0",
+    "--rounds",
+    "3",
+    "--run-s",
+    "0"
+   ],
+   "sha256": "4e4a6e6cfbe18b6a289f6124ce4943ab66fa3dc75ab93acbb715b20265144632"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "VVV DE AG7EW",
+    "--hz",
+    "440850000",
+    "--levels",
+    "0,-10,-20",
+    "--gain",
+    "-60"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 150,
+   "pattern": "cwprobe end",
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
