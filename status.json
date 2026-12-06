@@ -1,14 +1,14 @@
 {
- "runner_commit": "e4363c5cde83442e26b841546fc975273e8ed1cf",
+ "runner_commit": "707ef248ffc35a2871e447ef26c26033ebef1951",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-06T17:24:38Z",
+ "last_poll": "2026-12-06T17:31:46Z",
  "error": null,
- "update": null,
+ "update": "2026-12-06T17:32:23Z installed main 707ef248ffc3 (bench_runner.py, bench_inbox.py); selftest PASS",
  "battery": {
   "k6": {
    "utc": "2026-12-06T17:23:48Z",
@@ -34,5 +34,5 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-06T17:24:38Z"
+ "updated": "2026-12-06T17:32:23Z"
 }
