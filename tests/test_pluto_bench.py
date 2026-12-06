@@ -414,3 +414,32 @@ def test_chan_band_summary(tmp_path):
     assert r["secs"] == 600.0
     b = json.load(open(tmp_path / "band.json"))
     assert [t["mhz"] for t in b["top"]] == [143.65, 143.75] and b["top"][0]["active_s"] == 10.0
+
+
+def test_cw_keys_the_carrier_for_each_level():
+    """cw: a keyed carrier (frequency track flat), TEXT's dits and dahs in the level track, once at
+    each level, carrier off between"""
+    from modem import k6
+    track, lev, segs = pl.cw_plan("VVV DE AG7EW", 20, [0, -20])
+    assert not np.any(track)
+    fs, dit = pl.FS_TRACK, pl.FS_TRACK * 1.2 / 20
+    assert [s[0] for s in segs] == [0, -20]
+    for db, s0, s1 in segs:
+        part = lev[int(s0 * fs):int(s1 * fs)]
+        assert abs(part.max() - 10 ** (db / 20)) < 1e-9
+        on = part > part.max() / 2
+        edges = np.flatnonzero(np.diff(on.astype(int)))
+        marks = np.round((edges[1::2] - edges[0::2]) / dit).astype(int)
+        want = [1 if e == "." else 3 for ch in "VVVDEAG7EW" for e in k6.MORSE[ch]]
+        assert list(marks) == want
+    gap = lev[int(segs[0][2] * fs) + 100:int(segs[1][1] * fs)]
+    assert gap.max() < 1e-6
+
+
+def test_cw_refuses_what_it_should():
+    for text, levels in [("VVV DE", [0]), ("CQ AG7EW ~", [0]), ("AG7EW", [3]),
+                         ("VVV DE AG7EW " * 40, [0])]:
+        with pytest.raises(SystemExit):
+            pl.cw_plan(text, 20, levels)
+    with pytest.raises(SystemExit):
+        pl.main(["cw", "VVV DE AG7EW", "--gain", "-20", "--rf-off"])

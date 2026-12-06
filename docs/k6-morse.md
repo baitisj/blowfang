@@ -127,7 +127,10 @@ after it) and at EXIT.
 `c/k6/mod/morsecw.c` builds the module with BFO on from the start, receive only (`MR_TX 0`) and
 ending by itself after 120 s, for bench runs: it says `morse ... tx=off bfo` at the start and
 `rx 18wpm ...` for each transmission heard. Not on the radio yet (2026-12-06): the bench check is
-a keyed Pluto carrier on 440.850 sending `VVV DE AG7EW`.
+a keyed Pluto carrier on 440.850 sending `VVV DE AG7EW`, as one runner job: `mod.run` of
+`morsecw` over the cable in the background, then `pluto cw "VVV DE AG7EW" --levels 0,-20,-40
+--follow run:k6mod.log` (`tools/pluto_bench.py cw`: the carrier itself keyed, MCW ID first and last,
+the signal 250 kHz above the Pluto's LO so its leak is no carrier between the marks).
 
 ## Serial lines
 

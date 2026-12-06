@@ -159,8 +159,8 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60,
                 "rt950.keys": RT950_LISTEN_MAX_S + 60}
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
-PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8")
-PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8")
+PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8", "cw")
+PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw")
 # tools/pluto_fw.py: the Pluto's boot image and runtime PL (the earshot channelizer, Jeff 11-22). Every
 # image it puts on the Pluto is pinned by sha256 in pluto_fw.py on main; flash is its own step
 # (pluto.flash), a local submit only (bench_inbox REMOTE_NO_STEPS)
@@ -3185,6 +3185,10 @@ def sample_jobs(tmp, co, key):
         ("OTA flash, keyed image", J("ok-update", {"do": "k6.update", "image": img_keyed, "sha256": h(img_keyed), "commit": "8a78fb5"}), True),
         ("cable flash, unkeyed (k6_install keys it)", J("ok-flash", {"do": "k6.flash", "image": img_plain, "sha256": h(img_plain), "commit": "8a78fb5"}), True),
         ("Pluto send at -60 on 440.850", J("ok-pluto", {"do": "pluto", "args": ["send", wav, "--gain", "-60"]}), True),
+        ("Pluto keyed CW for the K6's BFO module, timed from its log",
+         J("ok-pluto-cw", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "seconds": 150, "background": True},
+           {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--levels", "0,-20,-40", "--gain", "-60", "--follow", os.path.join(tmp, "k6mod.log")]}), True),
+        ("Pluto keyed CW above -30 dB", J("bad-pluto-cw", {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--gain", "-20"]}), False),
         ("module over the Pluto", J("ok-upload", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--via", "pluto", "--pluto-gain", "-52", "--rounds", "1"]}), True),
         ("chirp1: module over the Pluto with the IC-7100 left alone, then the chirp packets",
          J("ok-chirp", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--via", "pluto", "--listen", "log", "--log", os.path.join(tmp, "k6.log"), "--rounds", "3"]},
