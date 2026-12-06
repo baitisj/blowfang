@@ -31,7 +31,7 @@ sys.path.insert(0, str(HERE.parent / "core"))
 import emu_core as ec  # noqa: E402
 from emu_core import Fail, Reset, GO_ON, mi  # noqa: E402
 
-RF_REGS = {0x00: 0x4829, 0x30: 0xC1FE}
+RF_REGS = {0x00: 0x4829, 0x30: 0xBFF1}    # 0x30 as a radio that ran N39 before showed it
 PANEL_ID = 0x7C89F0                 # what an ST7735S answers to command 0x04
 
 
@@ -86,20 +86,29 @@ class RfChip:
 
 
 class PanelRead:
-    """The panel with SPI1 switched off and its pins worked by hand: a command byte on PB1,
-    taken on PB0's rising edge with the data/command line low; after command 0x04 it drives
-    its data line from the next falling edge on: one idle bit, then 24 bits of ID."""
+    """The panel's answers to a read. With SPI1 switched off and the pins worked by hand: a
+    command byte on PB1, taken on PB0's rising edge with the data/command line low; then the
+    panel drives its data line from the next falling edge on. Command 0x04: one idle bit, then
+    24 bits of ID; command 0xDA: the ID's first byte, no idle bit. Through SPI1 switched to
+    receive on its one data line (emu_core's spi1_read): the same stream after the command the
+    display code's way, a byte at a time."""
+    STREAMS = {0x04: (PANEL_ID, 25), 0xDA: (PANEL_ID >> 16, 8)}
 
     def __init__(self, mem, wiring):
         self.mem = mem
         self.pins = {"pb1": [("B", 1)], "both": [("B", 1), ("B", 2)], "none": []}[wiring]
         self.reads = []
         self.n = None
+        self.spi_at, self.spi_bits, self.spi_reads = None, [], []
 
     def release(self):
         for p in (("B", 1), ("B", 2)):
             self.mem.low_inputs.discard(p)
             self.mem.high_inputs.discard(p)
+
+    def stream(self, cmd):
+        value, n = self.STREAMS[cmd]
+        return [(value >> (n - 1 - k)) & 1 for k in range(n)]
 
     def pin(self, name, pin, level, step):
         if name != "B":
@@ -107,7 +116,7 @@ class PanelRead:
         mem = self.mem
         if pin == 5:
             if level == 0 and not mem.reg(ec.SPI1_CON) & 1:
-                self.n, self.cmd, self.left, self.clocks = 0, 0, 0, 0
+                self.n, self.cmd, self.bits, self.clocks = 0, 0, [], 0
             elif level != 0 and self.n is not None:
                 self.reads.append((self.cmd, self.clocks))
                 self.n = None
@@ -127,20 +136,38 @@ class PanelRead:
                 if self.n == 8:
                     if (mem.rtc[ec.R3_PR_OUT] >> 1) & 1:
                         raise Fail("panel: the command byte was sent with the data/command line high")
-                    if self.cmd != 0x04:
-                        raise Fail(f"panel: command {self.cmd:#04x} sent by hand, only the ID read is expected")
-                    self.shift, self.left = PANEL_ID, 25
+                    if self.cmd not in self.STREAMS:
+                        raise Fail(f"panel: command {self.cmd:#04x} sent by hand, only ID reads are expected")
+                    self.bits = self.stream(self.cmd)
             else:
                 self.clocks += 1
-        elif self.n >= 8 and self.left:
+        elif self.n >= 8 and self.bits:
             if data is not None:
                 raise Fail("panel: PB1 is still driven when the panel starts to answer")
             self.release()
-            bit = (self.shift >> 24) & 1
+            bit = self.bits.pop(0)
             for p in self.pins:
                 (mem.high_inputs if bit else mem.low_inputs).add(p)
-            self.shift = (self.shift << 1) & 0x1FFFFFF
-            self.left -= 1
+
+    def spi_read(self):
+        """a byte for SPI1 in receive: the last command's stream, ones once it has run out or
+        when the panel's line does not reach PB1"""
+        mem = self.mem
+        if mem.driven.get(("B", 5)) != 0:
+            raise Fail("SPI1 receives with the panel unselected")
+        if not (mem.rtc[ec.R3_PR_OUT] >> 1) & 1:
+            raise Fail("SPI1 receives with the data/command line low")
+        if self.spi_at != len(mem.lcd.cmds):
+            self.spi_at = len(mem.lcd.cmds)
+            if mem.lcd.cmd not in self.STREAMS:
+                raise Fail(f"SPI1 receives after command {mem.lcd.cmd}, not an ID read")
+            self.spi_bits = self.stream(mem.lcd.cmd)
+            self.spi_reads.append([mem.lcd.cmd, 0])
+        self.spi_reads[-1][1] += 1
+        v = 0
+        for _ in range(8):
+            v = (v << 1) | (self.spi_bits.pop(0) if self.spi_bits and ("B", 1) in self.pins else 1)
+        return v
 
 
 def screen_text(lcd):
@@ -190,6 +217,7 @@ def main():
     rf = RfChip(mem, o.rf == "ok")
     panel = PanelRead(mem, o.panel)
     mem.on_pin = lambda *a: (rf.pin(*a), panel.pin(*a))
+    mem.spi1_read = panel.spi_read
 
     def boot(result):
         """the bootloader's hand-off after a restart that left `result` in the record"""
@@ -243,8 +271,11 @@ def main():
     def report(key, ptt):
         lcd1 = PANEL_ID if o.panel != "none" else 0x1FFFFFF
         lcd2 = PANEL_ID if o.panel == "both" else 0x1FFFFFF
-        r0, r30 = (0x4829, 0xC1FE) if o.rf == "ok" else (0xFFFF, 0xFFFF)
-        return f"BFSY 0 rf={r0:04X} r30={r30:04X} lcd1={lcd1:07X} lcd2={lcd2:07X} key={key:02X} ptt={ptt} lcdfault=0"
+        id1 = PANEL_ID >> 16 if o.panel != "none" else 0xFF
+        spi = (PANEL_ID << 7) | 0x7F if o.panel != "none" else 0xFFFFFFFF
+        r0, r30 = (RF_REGS[0], RF_REGS[0x30]) if o.rf == "ok" else (0xFFFF, 0xFFFF)
+        return (f"BFSY 1 rf={r0:04X} r30={r30:04X} lcd1={lcd1:07X} lcd2={lcd2:07X} id1={id1:02X} spi={spi:08X} "
+                f"loop=F key={key:02X} ptt={ptt} lcdfault=0")
 
     hold = lambda: [lv for _, p, n, lv in mem.pin_events if (p, n) == ("B", 10)]  # noqa: E731
     # the run: (what to do, the line that must come next) or (what to do, a test of the pins)
@@ -262,7 +293,7 @@ def main():
             (lambda: mem.low_inputs.discard(("B", 11)), lambda: hold()[-1:] == [0], None),
             (lambda: mem.low_inputs.add(("B", 11)), lambda: hold()[-1:] == [1], None),
         ]
-    script += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 0 restart", None)]
+    script += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 1 restart", None)]
 
     ended, err = "limit", None
     stage, said, since = 0, 0, 0
@@ -314,7 +345,8 @@ def main():
     lit = [s for s, p, n, lv in mem.pin_events if (p, n, lv) == ("B", 7, 1)]
     print(f"   entry: {seen.get('entry')}, core entries {[r.hex() for r in seen.get('core', [])]}")
     print(f"   watchdog: {len(clears)} clears, largest gap {max(gaps) if gaps else None} instructions")
-    print(f"   RF bus frames: {[(hex(a), hex(v)) for a, v in rf.frames]}; panel reads by hand: {panel.reads}")
+    print(f"   RF bus frames: {[(hex(a), hex(v)) for a, v in rf.frames]}; panel reads by hand: {panel.reads}, "
+          f"through SPI1: {panel.spi_reads}")
     print(f"   display: {mem.spi1_bytes} bytes on SPI1, {lcd.pixels} pixels, display first on at {lcd.first_on_step}, "
           f"backlight at {lit[:1]}, problems {lcd.problems}, stray {lcd.stray}")
     print(f"   UART: {uart.sent} bytes out, {uart.received} in, BAUD writes {uart.bauds}; PB10 {hold()}")
@@ -338,8 +370,9 @@ def main():
         bad.append("the system touched the internal flash")
     if rf.frames != [(0x80, RF_REGS[0]), (0xB0, RF_REGS[0x30])]:
         bad.append("the RF chip was not read exactly twice (registers 0 and 0x30), or was written")
-    if panel.reads != [(0x04, 25)]:
-        bad.append("the panel's ID was not read once with 25 clocks")
+    if panel.reads != [(0x04, 25), (0xDA, 8)] or panel.spi_reads != [[0x04, 4]]:
+        bad.append(f"the panel's ID was not read by hand (0x04, 25 clocks; 0xDA, 8) and then through SPI1 "
+                   f"(0x04, 4 bytes): {panel.reads} {panel.spi_reads}")
     if lcd.problems or lcd.stray:
         bad.append(f"display: {lcd.problems or 'bytes with the panel unselected'}")
     if not lit or lcd.first_on_step is None or lit[0] < lcd.first_on_step:
@@ -363,7 +396,7 @@ def main():
     if left != bytes(want_rec):
         bad.append("the request record is not as the core expects it")
 
-    names = {"boot": "sys0-boot", "key": "sys0-key", "ptt": "sys0-ptt", "many": "sys0-many"}
+    names = {"boot": "sys1-boot", "key": "sys1-key", "ptt": "sys1-ptt", "many": "sys1-many"}
     if o.panel == "pb1" and o.rf == "ok":
         for k, text in shots.items():
             f = (o.screens_out or o.screens) / (names[k] + ".txt")

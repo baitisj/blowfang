@@ -1559,7 +1559,9 @@ class FakeMini:
             if not self.system:
                 return 1, None, "NO SYSTEM IMAGE ANSWERED: five requests, no BFSY line"
             if argv[3] == "id":
-                return 0, None, "REPORT (try 1): BFSY 0 rf=4829 r30=C1FE lcd1=07C89F0 lcd2=1FFFFFF key=FF ptt=0 lcdfault=0"
+                return 0, None, "REPORT (try 1): BFSY 0 rf=4829 r30=BFF1 lcd1=07C89F0 lcd2=1FFFFFF key=FF ptt=0 lcdfault=0"
+            if argv[3] == "watch":
+                return 0, None, f"WATCHED up to {argv[4]} s: 2 states of the keys (key/ptt): FF/0 21/0"
             return 0, None, "RESTART (try 1): BFSY 0 restart: the update core is next"
         if argv[3] == "identify":
             if self.silent > 0:
@@ -1596,10 +1598,15 @@ def test_mini_steps_checked_and_flash_local_only(work):
                 dict(trial, via="n39", wait_s=600, timeout=1200), dict(MINI_OK, wait_s=2400),
                 dict(MINI_OK, kind="stock"), {"do": "mini.identify", "wait_s": 10},
                 {"do": "mini.diag", "args": ["x"]}, {"do": "mini.system"}, {"do": "mini.system", "ask": "erase"},
-                {"do": "mini.system", "ask": "id", "args": ["x"]}):
+                {"do": "mini.system", "ask": "id", "args": ["x"]}, {"do": "mini.system", "ask": "watch"},
+                {"do": "mini.system", "ask": "watch", "seconds": 600},            # the default timeout is 60 s
+                {"do": "mini.system", "ask": "watch", "seconds": 4000, "timeout": 4100},
+                {"do": "mini.system", "ask": "id", "seconds": 20}):
         assert problems(job("m", bad, freq_mhz="bench")), bad
     for ask in ("id", "update"):
         assert br.check_job(job("m", {"do": "mini.system", "ask": ask}, freq_mhz="bench")) == []
+    assert br.check_job(job("m", {"do": "mini.system", "ask": "watch", "seconds": 2400, "timeout": 2440},
+                            freq_mhz="bench", minutes=45)) == []
     assert br.step_radio({"do": "mini.system", "ask": "id"}) == "uv5rmini"
     bi = pytest.importorskip("bench_inbox")
     assert any("local submit" in p for p in bi.remote_rules(job("m", MINI_OK, freq_mhz="bench")))
@@ -1615,6 +1622,8 @@ def test_mini_system_report_and_restart(mini, monkeypatch):
     assert br.mini_step(mini, {"do": "mini.system", "ask": "update"}, {}, 60) == (0, None)
     assert [c[0] for c in fake.calls] == ["mini_system.py", "mini_system.py"]        # nothing else is sent
     assert [c[1:] for c in fake.calls] == [["/dev/ttyUSB7", "id"], ["/dev/ttyUSB7", "update"]]
+    assert br.mini_step(mini, {"do": "mini.system", "ask": "watch", "seconds": 30}, {}, 60) == (0, None)
+    assert fake.calls[-1] == ["mini_system.py", "/dev/ttyUSB7", "watch", "30"]
     monkeypatch.setattr(br, "mini_run", FakeMini())
     rc, why = br.mini_step(mini, {"do": "mini.system", "ask": "id"}, {}, 60)
     assert rc == 1 and "no BLOWFANG system image" in why

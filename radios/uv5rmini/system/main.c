@@ -1,14 +1,15 @@
 /* SPDX-License-Identifier: MIT
- * BLOWFANG on the UV-5R Mini, system image 0: the first of our own code to run the radio's
+ * BLOWFANG on the UV-5R Mini, system image 1: the first of our own code to run the radio's
  * parts. It shows what it finds and says the same over the cable; it never transmits and it
- * writes nothing to either flash.
+ * writes nothing to either flash. (Image 0 ran on a radio on 2026-12-06; image 1 adds the
+ * display probes "loop", "id1" and "spi".)
  *
- *   screen   BLOWFANG 0 / RF 4829 (register 0 of the RF chip) / LCD and what the panel
- *            answered to a read of its ID / the key that is down
+ *   screen   BLOWFANG 1 / RF 4829 (register 0 of the RF chip) / LCD and what the panel
+ *            answered to a read of its ID / PRESS KEYS, or the key or PTT that is down
  *   cable    9600 baud on the K-plug. One line at the start, one for every change of the keys,
- *            and one in answer to "BFID": BFSY 0 rf=.... r30=.... lcd1=....... lcd2=.......
- *            key=.. ptt=.
- *            "BFUP" is answered with "BFSY 0 restart" and a restart into the update core
+ *            and one in answer to "BFID": BFSY 1 rf=.... r30=.... lcd1=....... lcd2=.......
+ *            id1=.. spi=........ loop=. key=.. ptt=. lcdfault=.
+ *            "BFUP" is answered with "BFSY 1 restart" and a restart into the update core
  *            (the request record of core/jl.h), so the next image needs no keys.
  *   knob     off lets the power hold go, as in the core.
  *
@@ -21,7 +22,7 @@
 #include "../platform/ac695n.h"
 #include "../platform/platform.h"
 
-#define SYS_BUILD '0'
+#define SYS_BUILD '1'
 
 /* JieLi's UART clock after the bootloader, as the core takes it (core/jl_shim.c) */
 int clk_get(const char *name) { (void)name; return 48000000; }
@@ -89,17 +90,43 @@ static void rf_pins(void)
     out_plain(PORTC_BASE, RF_DATA, 0);
 }
 
-/* ---- the display's ID, read back. The panel has one data line, the one we send on (PB1);
- * whether the board also brings it to PB2 (SPI1's input) is not known. With SPI1 switched off
- * the pins are worked by hand: the command 0x04 with D/C low, PB1 let go while the clock is
- * still high on the command's last bit (the panel answers from the falling edge on), then 25
- * clocks: one idle bit and 24 bits of ID, both pins sampled with the clock high. A pin nothing
- * drives reads as ones through its pull-up. ---- */
-static void lcd_probe(u32 *on_pb1, u32 *on_pb2)
+/* ---- the display, read back. The panel has one data line, the one we send on (PB1); whether
+ * the board also brings it to PB2 (SPI1's input) is not known. Image 0 read its ID by hand and
+ * got ones on both pins (2026-12-06), which says either "nothing answers there" or "the command
+ * never left the pins". Three probes tell these apart:
+ *
+ *   loop   with SPI1 off and the panel unselected, PB0 and PB1 are driven high and low and read
+ *          back: F when both pins follow the port registers, so a command clocked by hand does
+ *          leave the chip
+ *   hand   SPI1 off, the command with D/C low, PB1 let go while the clock is still high on the
+ *          command's last bit (the panel answers from the falling edge on), then the clocks,
+ *          PB1 and PB2 sampled with the clock high: command 0x04 (one idle bit and 24 bits of
+ *          ID) and command 0xDA (8 bits, no idle bit)
+ *   spi    SPI1 itself: the command sent as the display code sends it, then SPI1 switched to
+ *          one data line and to receive (JieLi's spi.c: CON bit 3 clear, bit 12 set, a write
+ *          of 0xFF to BUF clocks a byte in), four bytes; PB1's own driver is off meanwhile
+ *
+ * A pin nothing drives reads as ones through its pull-up. ---- */
+static u32 pins_follow(void)
 {
-    u32 a = 0, b = 0, cmd = 0x04u;
+    u32 ok = 0;
 
-    SPI1_CON &= ~SPI_CON_ON;
+    for (u32 k = 0; k < 2; k++) {
+        u32 pin = k ? PIN_LCD_DO : PIN_LCD_CLK;
+        pin_out(PORTB_BASE, pin, 1);
+        wait(BUS_WAIT);
+        ok |= (u32)(pin_get(PORTB_BASE, pin) ? 1u : 0u) << (2u * k);
+        pin_out(PORTB_BASE, pin, 0);
+        wait(BUS_WAIT);
+        ok |= (u32)(pin_get(PORTB_BASE, pin) ? 0u : 2u) << (2u * k);
+    }
+    return ok;
+}
+
+static void hand_read(u32 cmd, u32 clocks, u32 *on_pb1, u32 *on_pb2)
+{
+    u32 a = 0, b = 0;
+
     pin_out(PORTB_BASE, PIN_LCD_CLK, 0);
     pin_in_pullup(PORTB_BASE, PIN_LCD_DI);
     pin_out(PORTB_BASE, PIN_LCD_CS, 0);
@@ -116,7 +143,7 @@ static void lcd_probe(u32 *on_pb1, u32 *on_pb2)
     }
     p33_or(R3_PR_OUT, PR_LCD_DC);
     wait(BUS_WAIT);
-    for (u32 i = 0; i < 25; i++) {
+    for (u32 i = 0; i < clocks; i++) {
         pin_out(PORTB_BASE, PIN_LCD_CLK, 1);
         wait(BUS_WAIT);
         a = (a << 1) | (u32)pin_get(PORTB_BASE, PIN_LCD_DO);
@@ -128,10 +155,66 @@ static void lcd_probe(u32 *on_pb1, u32 *on_pb2)
     /* the pins as the display code left them: PB1 a plain output, PB2 an input without a pull */
     out_plain(PORTB_BASE, PIN_LCD_DO, 0);
     PORT_PU(PORTB_BASE) &= ~(1u << PIN_LCD_DI);
+    *on_pb1 = a;
+    if (on_pb2)
+        *on_pb2 = b;
+}
+
+#define SPI_READ_STUCK 0xEEEEEEEEu     /* SPI1 did not finish a byte: the probe gave up */
+
+static int spi1_done(void)
+{
+    for (u32 k = 0; !(SPI1_CON & SPI_CON_PND); k++) {
+        if (k > 20000u)
+            return 0;
+    }
+    return 1;
+}
+
+static u32 spi_read(u32 cmd)
+{
+    u32 v = 0;
+
+    pin_out(PORTB_BASE, PIN_LCD_CS, 0);
+    p33_and(R3_PR_OUT, ~PR_LCD_DC & 0xFFu);
+    SPI1_BUF = cmd;
+    if (!spi1_done())
+        v = SPI_READ_STUCK;
+    SPI1_CON |= SPI_CON_CLRPND;
+    p33_or(R3_PR_OUT, PR_LCD_DC);
+    if (v != SPI_READ_STUCK) {
+        pin_in_pullup(PORTB_BASE, PIN_LCD_DO);
+        SPI1_CON &= ~SPI_CON_BIDIR;
+        SPI1_CON |= SPI_CON_IN;
+        for (u32 i = 0; i < 4; i++) {
+            SPI1_BUF = 0xFFu;
+            if (!spi1_done()) {
+                v = SPI_READ_STUCK;
+                break;
+            }
+            v = (v << 8) | (SPI1_BUF & 0xFFu);
+            SPI1_CON |= SPI_CON_CLRPND;
+        }
+        SPI1_CON |= SPI_CON_CLRPND;
+        SPI1_CON &= ~SPI_CON_IN;
+        SPI1_CON |= SPI_CON_BIDIR;
+    }
+    pin_out(PORTB_BASE, PIN_LCD_CS, 1);
+    out_plain(PORTB_BASE, PIN_LCD_DO, 0);
+    return v;
+}
+
+static u32 rf_id, rf_30, lcd_1, lcd_2, lcd_id1, lcd_spi, lcd_loop;
+
+static void lcd_probe(void)
+{
+    SPI1_CON &= ~SPI_CON_ON;
+    lcd_loop = pins_follow();
+    hand_read(0x04u, 25, &lcd_1, &lcd_2);
+    hand_read(0xDAu, 8, &lcd_id1, 0);
     SPI1_CON |= SPI_CON_CLRPND;
     SPI1_CON |= SPI_CON_ON;
-    *on_pb1 = a;
-    *on_pb2 = b;
+    lcd_spi = spi_read(0x04u);
 }
 
 /* ---- keys: 0xFF none, 0xFE more than one, 0xD0 + row a direct key, column << 4 | row a key
@@ -190,7 +273,7 @@ static u32 ptt_read(void)
 }
 
 /* ---- what is shown and said ---- */
-static u32 rf_id, rf_30, lcd_1, lcd_2, key = KEY_NONE, ptt;
+static u32 key = KEY_NONE, ptt;
 static u8 probed;
 
 static char hex(u32 v) { v &= 15u; return (char)(v < 10 ? '0' + v : 'A' + v - 10); }
@@ -209,6 +292,15 @@ static char *put_str(char *p, const char *s)
     return p;
 }
 
+/* the ID for the screen: the hand read's, or SPI1's (a byte early: one idle bit, then the ID)
+ * when the hand read got nothing */
+static u32 lcd_shown(void)
+{
+    u32 a = lcd_1 & 0xFFFFFFu, b = (lcd_spi >> 7) & 0xFFFFFFu;
+
+    return (a == 0xFFFFFFu || a == 0u) && lcd_spi != SPI_READ_STUCK ? b : a;
+}
+
 static void screen(void)
 {
     static char l0[] = "BLOWFANG 0", l1[11], l2[11], l3[11];
@@ -218,16 +310,17 @@ static void screen(void)
     l0[9] = SYS_BUILD;
     *put_hex(put_str(l1, "RF "), rf_id, 4) = 0;
     if (probed)
-        *put_hex(put_str(l2, "LCD "), lcd_1 & 0xFFFFFFu, 6) = 0;
+        *put_hex(put_str(l2, "LCD "), lcd_shown(), 6) = 0;
     else
         *put_str(l2, "LCD PROBE") = 0;
     p = l3;
     if (key == KEY_NONE && ptt) {
         p = put_str(p, ptt == 3u ? "PTT AB" : ptt == 1u ? "PTT A" : "PTT B");
     } else {
-        p = put_str(p, "KEY ");
+        /* nothing down: say what to do (a test that waits for a person shows it on the radio) */
+        p = put_str(p, key == KEY_NONE ? "PRESS KEYS" : "KEY ");
         if (key == KEY_NONE) {
-            p = put_str(p, "NONE");
+            ;
         } else if (key == KEY_MANY) {
             p = put_str(p, "MANY");
         } else if ((key & 0xF0u) == 0xD0u) {
@@ -246,7 +339,7 @@ static void screen(void)
 
 static void say(const char *s)
 {
-    static u8 line[96] __attribute__((aligned(4)));
+    static u8 line[128] __attribute__((aligned(4)));
     u32 n = 0;
 
     while (s[n] && n < sizeof(line) - 2u) {
@@ -260,7 +353,7 @@ static void say(const char *s)
 
 static void report(void)
 {
-    char t[88], *p = t;
+    char t[120], *p = t;
 
     p = put_str(p, "BFSY 0 rf=");
     t[5] = SYS_BUILD;
@@ -268,6 +361,9 @@ static void report(void)
     p = put_hex(put_str(p, " r30="), rf_30, 4);
     p = put_hex(put_str(p, " lcd1="), lcd_1, 7);
     p = put_hex(put_str(p, " lcd2="), lcd_2, 7);
+    p = put_hex(put_str(p, " id1="), lcd_id1, 2);
+    p = put_hex(put_str(p, " spi="), lcd_spi, 8);
+    p = put_hex(put_str(p, " loop="), lcd_loop, 1);
     p = put_hex(put_str(p, " key="), key, 2);
     p = put_hex(put_str(p, " ptt="), ptt, 1);
     p = put_hex(put_str(p, " lcdfault="), lcd_fault, 1);
@@ -338,7 +434,10 @@ static void knob_poll(void)
 int main(void)
 {
     static const uart_update_cfg cable = { 62, 61, 0, 0x11 };   /* DM in, DP out, as the core */
+    static char restart[] = "BFSY 0 restart";
     u32 last_key = KEY_NONE, last_ptt = 0;
+
+    restart[5] = SYS_BUILD;
 
     wdt_clear();
     pin_out(PORTB_BASE, PIN_PWRHOLD, 1);
@@ -352,7 +451,7 @@ int main(void)
     uart_hw_init(&cable, cable_rx);
     screen();
     pin_out(PORTB_BASE, PIN_BL, 1);
-    lcd_probe(&lcd_1, &lcd_2);
+    lcd_probe();
     probed = 1;
     key = key_scan();
     ptt = ptt_read();
@@ -386,7 +485,7 @@ int main(void)
         }
         if (want_update) {
             want_update = 0;
-            say("BFSY 0 restart");
+            say(restart);
             lcd_wait(30);                    /* 3 ms: the last byte leaves the pin before the reset */
             update_please();
         }

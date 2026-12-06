@@ -5,11 +5,12 @@ mod. **M** = measured by us (date, run), **I** = inferred, **D** = from document
 code or public notes. Keep this current: a new finding goes here as well as in its own doc.
 The port itself is described in [radios/uv5rmini/README.md](../radios/uv5rmini/README.md).
 
-Status (2026-12-06): on the bench, on the cable the UV-21 used. It runs the public GPL build
-(UV-5R_MINI_RADIO_MOD N39) with the trial build of our update core behind it (trial image 1 of
-commit 4dc95d6, the first with the knob fix). Our core has run on it three times, has flashed
-it once, and its update screen and the knob have been seen to work. The stock V0.05 image is
-on hamlet for the way back.
+Status (2026-12-06): on the bench, on the cable the UV-21 used. It holds the public GPL build
+(UV-5R_MINI_RADIO_MOD N39) with the trial build of our update core and BLOWFANG system image 0
+behind it (trial image 1 of commit 324fae3). Our core has run on it four times and has flashed
+it once; its update screen and the knob have been seen to work; system image 0, the first of
+our own code to run the radio's parts, started by itself after its update and reported over
+the cable. A power cycle gives N39. The stock V0.05 image is on hamlet for the way back.
 
 ## The radio
 
@@ -18,8 +19,12 @@ on hamlet for the way back.
 | Board | hold-8 screen `5RMINI NRFB`, firmware V0.05 | M, 12-06 (Jeff) |
 | MCU | JieLi AC695N (BR23, pi32v2 instruction set, not ARM), 1 MB flash in the package, 192 KB RAM | D |
 | RF chip | reports `0x4829` (BK4829, BK4819 family) | M, 12-06 N39 telemetry |
+| RF chip, our code | register 0 read as `4829` by system image 0 over the three-wire bus (chip select PC1, clock PA10, data PC0, most significant bit first, the data sampled with the clock high) | M, 12-06 job mini-trial-324fae3-5-system |
+| RF chip across a restart | register 0x30 read `BFF1` at our image's start, the receive state N39 had left (its telemetry showed the same value all day): the chip keeps its registers when the MCU restarts, so an image must set the chip up itself and not assume reset values | M, 12-06 same job |
 | Settings flash | external SPI NOR, JEDEC `C4 60 15` (2 MB), on SPI1 with the display | M, 12-06 N39 telemetry |
 | Display | ST7735S, a 128x128 window in use, on SPI1; data/command on a pin of the RTC part (PR1) | D (GPL firmware) |
+| Display read-back | system image 0 sent "read ID" (0x04) by hand with SPI1 off and clocked 25 bits: all ones on PB1 and on PB2 (`lcd1=1FFFFFF lcd2=1FFFFFF`). Not yet told apart: nothing answers on those pins, or a command clocked by hand never leaves the chip. Image 1 carries the probes for that (pins read back, 0xDA by hand, a read through SPI1 itself) | M, 12-06 same job |
+| Keys at rest | no key and no PTT read as down (`key=FF ptt=0`) with the matrix scanned as the GPL firmware does | M, 12-06 same job |
 | Display, our driver | `platform/lcd.c` after the bootloader, SPI1 divider 7: the update screen (BLOWFANG / UPDATE / TRIAL 1 / READY, white on black, backlight on) shows as drawn. So the SPI1 clock runs after the bootloader, the divider is usable and the PR1 access through the RTC part works | M, 12-06 (Jeff at the radio) |
 | Band limits (CPS `F` reply) | 136-174, 400-520, 220-260 MHz | M, 12-06 mini-backup-1 |
 | Calibration | external flash 0xF000-0xF27F, readable by cable; crystal trim 9, battery table 140..205 | M, 12-06 mini-backup-1 |
@@ -45,10 +50,13 @@ on hamlet for the way back.
 | N39's listener | takes a cable update at any time while N39 runs, no keys | M, 12-06 |
 | After an update | the loader leaves its result record in RAM (0x2FF88) and restarts the chip; the record is still there at the application's first instruction | M, 12-06 (trial image 1 entered our core through it) |
 | Our update core | entered with no key held at the first start after trial image 1's update, answered the ping, took trial image 2, handed over to the bootloader, and the loader it stored wrote the app area; N39 ran afterwards | M, 12-06 job mini-trial-e44e313-4-trials |
+| A system image behind the trial core | after trial image 1 of 324fae3 went on through N39's listener (`RESULT 0x00 in loader`, 199 s), the trial entry took the loader's record, the core found the system image valid and started it; 15 s after the loader's result the image answered `BFID` at 9600 baud on the first try | M, 12-06 job mini-trial-324fae3-5-system |
 | One entry only | after the no-key entry, the next power-on started N39: the result record is spoiled before the core starts | M, 12-06 job mini-trial-4dc95d6-5-trial1-look, then Jeff's power cycle |
 | Transmitter during all of this | never keyed (`tx_count` 0) | M, 12-06 |
 
 ## Not yet known
 
 - Whether the factory bootloader equals the SDK's (the update through it worked; a byte compare against the stock image is still open).
-- Display read-back (RDDID on PB1, then PB2): planned for the first system image.
+- Display read-back: image 0 got no answer (above); image 1's three probes are the next step.
+- Whether a system image's request for update mode (`BFUP`: a record in RAM, then the chip's soft reset) lives through that reset (job `6-back.json`).
+- The key map: which key gives which matrix code (job `7-keys.json`, a person pressing each key).
