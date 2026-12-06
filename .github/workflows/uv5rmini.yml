@@ -58,6 +58,8 @@ env:
   PI32V2_LLVM_SHA256: b9aa6878a3e9863d54f7dea96ec5dd2e4f438b02a1503f7b042fa601bb5e4c22
   # jvitkauskas/pi32v2-isa (MIT-0): the instruction table and the simulator, pinned by commit
   PI32V2_ISA_COMMIT: 058b89bb835d12b194a9f13f51ec153c1d6cc24b
+  # Jieli-Tech/fw-AC63_BT_SDK (Apache-2.0): the BR23 update library, pinned by commit
+  JL_SDK_COMMIT: fdc018de81629e21e594d677cf05f87d288be0f0
 
 jobs:
   # Whether this change touches the Mini at all (.github/ci-radios.txt, tools/ci_scope.py)
@@ -105,6 +107,18 @@ jobs:
         run: python3 radios/uv5rmini/platform/emu_bringup.py --isa "$RUNNER_TEMP/isa" radios/uv5rmini/build/platform/bringup.elf
       - name: bring-up in the simulator, PTT-A and = held
         run: python3 radios/uv5rmini/platform/emu_bringup.py --isa "$RUNNER_TEMP/isa" --held radios/uv5rmini/build/platform/bringup.elf
+      # JieLi's BR23 update library (Apache-2.0, a closed LLVM-bitcode archive), fetched at the
+      # pinned SDK commit; radios/uv5rmini/update/Makefile checks its SHA-256 before linking
+      - name: JieLi update.a (fw-AC63_BT_SDK, pinned commit)
+        run: |
+          mkdir -p "$HOME/jieli"
+          curl -fsSL -o "$HOME/jieli/update.a" \
+            "https://raw.githubusercontent.com/Jieli-Tech/fw-AC63_BT_SDK/$JL_SDK_COMMIT/cpu/br23/liba/update.a"
+      - name: link probe, our shims close every symbol of update.a's cable-update path
+        run: |
+          make -C radios/uv5rmini/update \
+            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
+            JL_UPDATE_A="$HOME/jieli/update.a"
       - name: the vendored firmware's radio code compiles (toolchain check, not linked)
         run: |
           mkdir -p "$RUNNER_TEMP/inc"

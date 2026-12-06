@@ -16,5 +16,7 @@ SECTIONS {
   .bss (NOLOAD) : ALIGN(4) { __bss_start = .; *(.bss*) *(COMMON) . = ALIGN(4); __bss_end = .; } > ram
   __sstack_top = ORIGIN(ram) + LENGTH(ram) - 0x2000;
   __stack_top = ORIGIN(ram) + LENGTH(ram);
+  /* JieLi's update hand-over record: the top 0x80 bytes of the second RAM bank (sdk_ld.c) */
+  UPDATA_BEG = 0x2FF80;
   ASSERT(__bss_end <= __sstack_top - 0x2000, "RAM: data + bss collide with the stacks")
 }
