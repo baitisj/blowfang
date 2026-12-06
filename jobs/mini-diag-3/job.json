@@ -1,0 +1,11 @@
+{
+ "id": "mini-diag-3",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "mini.diag"
+  }
+ ]
+}
