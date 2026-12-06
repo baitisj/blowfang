@@ -1,0 +1,15 @@
+{
+ "id": "mini-stage-2",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "mini.stage",
+   "core": "job:core.bin",
+   "sha256": "7774cc8a04b1aa83148b07622333d1f5488546512010f47bf5f4cc31a07657d0",
+   "commit": "e44e313",
+   "battery": "Jeff 12-06 17:36Z: charging cable plugged in, charge state 100%; N39 telemetry 17:58Z: battery_raw 177, 3 bars"
+  }
+ ]
+}
