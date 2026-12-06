@@ -191,7 +191,21 @@ A core that fails on the radio then costs a power cycle, not a rescue. `mini_ima
 checks every address against the base before it patches, `selftest` shows the packer rebuilds
 the base image byte for byte, and the simulator runs the trial image with keys up (only the two
 keys' pin registers are written before the firmware goes on), keys held, a full update to a
-second trial image and a refused repeat. Not flashed either.
+second trial image and a refused repeat.
+
+A trial image with an odd stamp has a second way in, so that a bench run needs nobody at the
+radio (`core/trial_auto.c`). The cable loader ends every update by leaving its result in the
+hand-over record in RAM and restarting the chip. At the first start after an update that ended
+in success, trial image 1 spoils that record and enters its core with no key held, once: the
+next start, whatever the core did, is the firmware's again. Trial image 2, sent through that
+core, has an even stamp and starts the firmware. If the record does not live through the
+restart on a radio, nothing happens and the chord is the way in. The simulator runs each case:
+success in the odd image (core entered, record spoiled first, a full update to trial image 2),
+and a failed result, a bad checksum and the even image (firmware started, record untouched).
+
+On the radio (2026-12-06, Jeff's V0.05): the public build went on through stock's update mode
+(199 s), trial image 1 through the public build's listener (199 s), and with the keys up the
+patched entry started the firmware as before, telemetry answering.
 
 Staging for the bench (`tools/stage_trial.py`, the bench runner's `mini.stage` step on hamlet):
 it takes the trial core that CI built and tested (the artifact `uv5rmini-trial-core`, never a

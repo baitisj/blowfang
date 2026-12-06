@@ -18,6 +18,11 @@ Scenarios
   ping     no keys, no system image: the core must enter update mode by itself and answer.
   system   no keys, a valid system image (test.flash built with --system): the core must jump
            to its entry with the hand-off block in r0 and touch neither the flash nor the UART.
+  pass     a trial image (--trial), keys up: the other firmware must start as if untouched.
+With --trial --after-update the keys are up and the cable loader's result record is in RAM:
+after a success an image with an odd stamp must spoil the record and enter its core (ping,
+update); after a failure, with a bad checksum or in an image with an even stamp the other
+firmware must start and the record must be left alone (pass).
 
 What the models are, and are not. The CPU is pi32v2-isa's instruction models (fitted to
 hardware). The peripherals are written from JieLi's Apache-2.0 driver code and the public
@@ -949,6 +954,9 @@ def main():
     ap.add_argument("--trial", action="store_true",
                     help="a trial image (trial.S): start at the other firmware's entry, 0x01E00100; "
                          "ping then means the keys are held")
+    ap.add_argument("--after-update", choices=["succ", "fail", "badcrc"],
+                    help="a trial image started with the keys up and the cable loader's result record in "
+                         "RAM (trial_auto.c): after a success an odd stamp must enter the core once")
     ap.add_argument("--sfc-mode", type=int, default=0,
                     help="the flash controller's read mode, 0-7 (6 and 7: continuous read)")
     ap.add_argument("--cs-pa13", action="store_true", help="flash chip select on PA13, not PD3")
@@ -967,6 +975,10 @@ def main():
     if not 0 <= o.sfc_mode <= 7:
         raise SystemExit("the flash controller has read modes 0 to 7")
     o.held = o.scenario in ("update", "retry", "same") or (o.trial and o.scenario == "ping")
+    if o.after_update:
+        if not o.trial:
+            raise SystemExit("--after-update is for a trial image")
+        o.held = False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
     from pi32v2isa.oracle import read_exec
@@ -1009,12 +1021,26 @@ def main():
     cpu.R[0] = BOOT_ARG
     cpu.sp = BOOT_SP
     cpu.pc = mi.ENTRY if o.trial else syms["_start"]
+    left = None
+    at_start = {}
+    if o.after_update:
+        # what the loader's last act leaves (uart_user.bin: record cleared, result at +4, the
+        # kind of update at +6, CRC16 of the 78 bytes after the checksum)
+        rec = bytearray(80)
+        struct.pack_into("<HH", rec, 4, 0x5A02 if o.after_update != "fail" else 0x5A04, 0x5A04)
+        struct.pack_into("<H", rec, 0, mi.crc16(bytes(rec[2:])) ^ (1 if o.after_update == "badcrc" else 0))
+        left = bytes(rec)
+        mem.write(UPDATA_PARM_AT, left)
     cpu.hooks = {syms["sfc_resume"]: lambda c: (c.mem.sfc_resume(), setattr(c, "pc", c.rets))}
 
     if "lcd_wait" in syms:
         # the display's waits (lcd_wait, tenths of a millisecond) are noted and cut to one tenth:
         # the loop runs, the 250 ms do not
         cpu.hooks[syms["lcd_wait"]] = lambda c: (mem.lcd.wait(c.R[0]), c.R.__setitem__(0, min(c.R[0], 1)), GO_ON)[2]
+
+    if left is not None:
+        cpu.hooks[syms["_start"]] = lambda c: (
+            at_start.setdefault("rec", mem.read(UPDATA_PARM_AT, 80)), GO_ON)[1]
 
     fl = load_flasher()
     ufw = o.ufw.read_bytes() if o.ufw else b""
@@ -1150,8 +1176,19 @@ def main():
     if err:
         bad.append(err)
     # a trial image first reads the keys (about 6,000 instructions) on the bootloader's stack
-    first = 12_000 if o.trial else 200
+    first = (20_000 if o.after_update else 12_000) if o.trial else 200
+    if left is not None and o.scenario != "pass":
+        # entered with no key held: only through the record, and the record must be spoiled
+        # before the core's first instruction, so that it acts once
+        got = at_start.get("rec")
+        print(f"   record at _start: {got[:8].hex() if got else None}")
+        if got is None:
+            bad.append("after an update: the core was not entered")
+        elif got[0:2] != b"\0\0" or got[4:6] != b"\0\0" or got[6:] != left[6:] or got[2:4] != left[2:4]:
+            bad.append("after an update: the record was not spoiled before the core was entered")
     if o.scenario == "pass":
+        if left is not None and mem.read(UPDATA_PARM_AT, 80) != left:
+            bad.append("keys up: the result record was changed although the core was not entered")
         if ended != "system" or passed.get("call") != (BOOT_ARG, BOOT_SP):
             bad.append(f"keys up: the other firmware was not entered as the bootloader would ({ended}, {passed})")
         if clears or mem.p33_ops or chip.ops or uart.sent or mem.spi_use or cpu.ssp is not None:
