@@ -16,6 +16,17 @@ NM := $(PI32V2_BIN)/llvm-nm
 OBJCOPY := $(PI32V2_BIN)/llvm-objcopy
 B := ../build/core
 CFLAGS := --target=pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -Wall -Werror
+# `make trial`: the trial build (trial.S), the same core linked at TRIAL_BASE inside another
+# firmware's app.bin. BASE_BOOT_INFO_INIT is that firmware's boot_info_init, the target of the
+# call at its entry (the default is the public N39 image's; tools/mini_image.py checks it).
+TRIAL_BASE ?= 0x01E40000
+BASE_BOOT_INFO_INIT ?= 0x01E0C900
+LDDEFS :=
+ifdef TRIAL
+B := ../build/core-trial
+CFLAGS += -DCORE_TRIAL
+LDDEFS := -DCORE_TRIAL -DTRIAL_BASE=$(TRIAL_BASE) -DBASE_BOOT_INFO_INIT=$(BASE_BOOT_INFO_INIT)
+endif
 # the only objects taken from cpu.a: the flash driver, the ENC cipher, the pins
 JL_CPU_OBJS := \
 	vm.c.o \
@@ -30,8 +41,14 @@ OBJ := \
 	$(B)/uart_update.o \
 	$(B)/p33.o \
 	$(B)/gpio.o
+ifdef TRIAL
+OBJ += $(B)/trial.o
+endif
 
 all: $(B)/core.elf $(B)/core.bin
+
+trial:
+	$(MAKE) TRIAL=1 all
 
 # the core as it lies in app.bin: code, constants, then the RAM code and data's load image
 $(B)/core.bin: $(B)/core.elf
@@ -45,9 +62,13 @@ $(B)/%.o: ../platform/%.c ../platform/ac695n.h ../platform/platform.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(B)/crt0.o: crt0.S
+$(B)/%.o: %.S
 	@mkdir -p $(B)
 	$(CC) --target=pi32v2 -c $< -o $@
+
+$(B)/core.ld: core.ld Makefile
+	@mkdir -p $(B)
+	$(CC) -E -P -x c $(LDDEFS) $< -o $@
 
 $(B)/jl/.done: $(JL_LIBA)/cpu.a $(JL_LIBA)/update.a
 	@mkdir -p $(B)/jl
@@ -56,8 +77,8 @@ $(B)/jl/.done: $(JL_LIBA)/cpu.a $(JL_LIBA)/update.a
 	cd $(B)/jl && $(AR) x $(abspath $(JL_LIBA)/cpu.a) $(JL_CPU_OBJS)
 	touch $@
 
-$(B)/core.elf: $(OBJ) $(B)/jl/.done core.ld
-	$(LD) -T core.ld --gc-sections --orphan-handling=warn --plugin-opt=-pi32v2-large-program -Map=$(B)/core.map \
+$(B)/core.elf: $(OBJ) $(B)/jl/.done $(B)/core.ld
+	$(LD) -T $(B)/core.ld --gc-sections --orphan-handling=warn --plugin-opt=-pi32v2-large-program -Map=$(B)/core.map \
 		$(OBJ) $(addprefix $(B)/jl/,$(JL_CPU_OBJS)) $(JL_LIBA)/update.a -o $@ 2> $(B)/link.log; \
 		st=$$?; grep -v -E "\((\.debug_[a-z]+|\.symtab|\.shstrtab|\.strtab)\) is being placed" $(B)/link.log; \
 		test $$st -eq 0
@@ -72,4 +93,4 @@ $(B)/core.elf: $(OBJ) $(B)/jl/.done core.ld
 clean:
 	rm -rf $(B)
 
-.PHONY: all clean
+.PHONY: all trial clean

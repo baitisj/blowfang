@@ -128,12 +128,26 @@ jobs:
           make -C radios/uv5rmini/core \
             PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
             JL_LIBA="$HOME/jieli/liba"
+      - name: the trial build of the core (the same core behind another firmware, core/trial.S)
+        run: |
+          make -C radios/uv5rmini/core trial \
+            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
+            JL_LIBA="$HOME/jieli/liba"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
           curl -fsSL -o "$RUNNER_TEMP/base/base.ufw" \
             "https://raw.githubusercontent.com/jakegarrett13-afk/UV-5R_MINI_RADIO_MOD/$MINI_BASE_COMMIT/firmware/mini-native-n39.ufw"
           echo "$MINI_BASE_SHA256  $RUNNER_TEMP/base/base.ufw" | sha256sum -c -
+      # The packer must rebuild that image from its own app.bin, byte for byte; and the
+      # bootloader inside it must be the one JieLi's SDK ships next to the update library
+      # (a build stamp aside), since the core's hand-over is written for that bootloader.
+      - name: the image tool rebuilds the base exactly, and the base's bootloader is the SDK's
+        run: |
+          python3 radios/uv5rmini/tools/mini_image.py selftest "$RUNNER_TEMP/base/base.ufw"
+          curl -fsSL -o "$RUNNER_TEMP/base/uboot.boot" \
+            "https://raw.githubusercontent.com/Jieli-Tech/fw-AC63_BT_SDK/$JL_SDK_COMMIT/cpu/br23/tools/uboot.boot"
+          python3 radios/uv5rmini/tools/mini_image.py boot "$RUNNER_TEMP/base/base.ufw" "$RUNNER_TEMP/base/uboot.boot"
       - name: test images, the core in that image (alone, with a system image, with a broken one)
         run: |
           T=radios/uv5rmini/tools/mini_image.py
@@ -145,6 +159,10 @@ jobs:
           python3 $T build "$RUNNER_TEMP/base/base.ufw" $C "$O/core.ufw" "$O/core.flash"
           python3 $T build "$RUNNER_TEMP/base/base.ufw" $C "$O/sys.ufw" "$O/sys.flash" --system "$O/sys.bin"
           python3 $T build "$RUNNER_TEMP/base/base.ufw" $C "$O/sysbad.ufw" "$O/sysbad.flash" --system "$O/sysbad.bin"
+          # trial images: the base's own firmware with the trial core behind it, two stamps
+          R=radios/uv5rmini/build/core-trial/core.bin
+          python3 $T trial "$RUNNER_TEMP/base/base.ufw" $R "$O/trial1.ufw" "$O/trial1.flash" --stamp 1
+          python3 $T trial "$RUNNER_TEMP/base/base.ufw" $R "$O/trial2.ufw" "$O/trial2.flash" --stamp 2
       # The update core end to end in the simulator (radios/uv5rmini/core/emu_core.py): flash
       # chip, flash controller and UART models, and the vendored flasher's session logic as the
       # host. Each step runs even if an earlier one failed, so one run shows every result.
@@ -169,6 +187,13 @@ jobs:
           python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
           --elf radios/uv5rmini/build/core/core.elf
           --flash "$RUNNER_TEMP/img/sys.flash" --scenario system
+      - name: trial image, keys up, the other firmware starts as if untouched
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: >
+          python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
+          --elf radios/uv5rmini/build/core-trial/core.elf
+          --flash "$RUNNER_TEMP/img/trial1.flash" --trial --scenario pass
       # The long scenarios run side by side (the simulator is single-threaded Python, the runner
       # has four cores); each one's log is printed in its own group and one summary line.
       # The served image (core + test system) differs from the installed one (core alone): the
@@ -201,6 +226,18 @@ jobs:
           run update-mode7 --ufw "$I/sys.ufw" --scenario update --sfc-mode 7
           # a damaged file is refused and the next update still works
           run retry --ufw "$I/sys.ufw" --scenario retry --steps 120000000
+          # the trial image with the keys held: its core answers, and updates to the next stamp
+          trial() {
+            name=$1
+            shift
+            python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa" \
+              --elf radios/uv5rmini/build/core-trial/core.elf --flash "$I/trial1.flash" --trial "$@" \
+              > "$L/$name.log" 2>&1 &
+            echo "$! $name" >> "$L/pids"
+          }
+          trial trial-ping --scenario ping
+          trial trial-update --ufw "$I/trial2.ufw" --scenario update
+          trial trial-same --ufw "$I/trial1.ufw" --scenario same
           bad=0
           while read -r pid name; do
             if wait "$pid"; then r=PASS; else r=FAIL; bad=1; fi

@@ -5,6 +5,9 @@
     python3 mini_image.py info FILE.ufw
     python3 mini_image.py build BASE.ufw CORE.bin OUT.ufw OUT.flash [--system SYSTEM.bin]
     python3 mini_image.py system OUT.bin [--bad-crc]
+    python3 mini_image.py trial BASE.ufw TRIAL.bin OUT.ufw OUT.flash [--stamp N]
+    python3 mini_image.py selftest BASE.ufw
+    python3 mini_image.py boot FILE.ufw SDK_UBOOT.boot
 
 `build` takes a Mini .ufw as the base (in CI the public GPL build of UV-5R_MINI_RADIO_MOD,
 fetched and checked by hash, never committed: it carries Baofeng's bootloader and resources),
@@ -13,6 +16,11 @@ replaces app.bin with our core (and, at the core's fixed 48 KB, a system image),
   OUT.ufw    the container a flasher would send, every checksum redone
   OUT.flash  the radio's 1 MB internal flash as it would be with that image installed and
              the settings area erased: what the simulator's flash model starts from
+
+`trial` keeps the base's own app.bin and adds the trial build of the core behind it (core/
+trial.S): the base's first instruction becomes a jump to the trial's key check. `selftest`
+proves the packer on the base itself: rebuilt from its own app.bin, the image must come out
+byte for byte. `boot` compares the bootloader inside a .ufw with JieLi's SDK uboot.boot.
 
 `system` writes a stand-in system image for tests: the core's header (magic "BFSY", entry,
 size, CRC-16 of the body, CRC-16 of the header) and a few bytes that are never run.
@@ -175,8 +183,7 @@ def flash_head(raw):
     return h, struct.unpack_from("<I", h, 8)[0], h[13]
 
 
-def build(base, core, system=None):
-    """(ufw bytes, flash bytes, facts) with app.bin = core [+ system at CORE_ROOM]."""
+def _open(base):
     u = Ufw(base)
     raw = u.blob("flash.bin")
     plain = uncipher(raw)
@@ -184,16 +191,18 @@ def build(base, core, system=None):
     names = [e.name for e in ents]
     if names[:3] != ["app_area_head", "app.bin", "VM"]:
         raise ValueError(f"unexpected file table {names}")
-    area, app, vm = ents[0], ents[1], ents[2]
-    if app.addr != APP_DATA - TABLE:
+    if ents[1].addr != APP_DATA - TABLE:
         raise ValueError("app.bin does not start 0x100 after the table")
+    return u, raw, plain, ents
+
+
+def _pack(u, raw, plain, ents, body):
+    """(ufw bytes, flash bytes, facts) with `body` as app.bin: the rest of the app area is
+    filled with 0xFF up to the bytes the packer leaves alone, then the same four checksums
+    the vendored make_app_ufw.py sets (app.bin's data and head, the app area's data and head)."""
+    area, vm = ents[0], ents[2]
     nxt = TABLE + area.len                       # the next file after the app area (resources)
     limit = nxt - TAIL_KEPT
-    if len(core) > CORE_ROOM:
-        raise ValueError(f"core is {len(core)} bytes, over its {CORE_ROOM}")
-    body = bytearray(core)
-    if system is not None:
-        body += b"\xff" * (CORE_ROOM - len(core)) + system
     if APP_DATA + len(body) > limit:
         raise ValueError("app.bin does not fit the app area")
     plain[APP_DATA:limit] = bytes(body) + b"\xff" * (limit - APP_DATA - len(body))
@@ -215,9 +224,104 @@ def build(base, core, system=None):
         "vm_addr": vm.addr, "vm_len": vm.len, "app_len": len(body),
         "loader_len": lent.len, "loader_crc": lent.data_crc, "loader_attr": lent.attr,
         "flash_head": head.hex(), "flash_size_field": fsize, "align_field": align,
-        "table": [str(e) for e in ents],
+        "table": [str(e) for e in table(plain)],
     }
     return ufw, bytes(flash), facts
+
+
+def build(base, core, system=None):
+    """(ufw bytes, flash bytes, facts) with app.bin = core [+ system at CORE_ROOM]."""
+    u, raw, plain, ents = _open(base)
+    if len(core) > CORE_ROOM:
+        raise ValueError(f"core is {len(core)} bytes, over its {CORE_ROOM}")
+    body = bytearray(core)
+    if system is not None:
+        body += b"\xff" * (CORE_ROOM - len(core)) + system
+    return _pack(u, raw, plain, ents, body)
+
+
+def base_app(base):
+    u, raw, plain, ents = _open(base)
+    return bytes(plain[APP_DATA:APP_DATA + ents[1].len])
+
+
+def selftest(base):
+    """The packer must rebuild the base image, byte for byte, from the base's own app.bin."""
+    u, raw, plain, ents = _open(base)
+    ufw, _, _ = _pack(u, raw, plain, ents, base_app(base))
+    return ufw == bytes(base)
+
+
+def bootloader(base):
+    """(header, body) of uboot.boot in a .ufw's flash.bin, both made plain. The 32-byte entries
+    after the flash head (ENC key 0xFFFF each) name it; its 16-byte header and its body are
+    stored as two ENC runs with key 0xFFFF."""
+    raw = Ufw(base).blob("flash.bin")
+    for k in range(1, 8):
+        e = Entry(enc(raw[32 * k:32 * k + 32], 0xFFFF))
+        if e.head_ok and e.name == "uboot.boot":
+            blob = raw[e.addr:e.addr + e.len]
+            return enc(blob[:16], 0xFFFF), enc(blob[16:], 0xFFFF)
+    raise ValueError("no uboot.boot entry in flash.bin")
+
+
+def boot_compare(base, sdk):
+    """Compare a .ufw's bootloader with JieLi's uboot.boot as the SDK ships it (plain).
+    Returns (same code, lines): the same code if the lengths and the load address agree and
+    nothing differs but the build stamp, a constant loaded at the entry (body bytes 6 to 9)."""
+    head, body = bootloader(base)
+    lines = []
+    for name, h, b in (("image", head, body), ("SDK", sdk[:16], sdk[16:])):
+        kind, size, load, start, crc = struct.unpack_from("<HHIIH", h)
+        lines.append(f"{name:<5} bootloader: {len(b)} bytes, header length {size:#x}, load {load:#x}, "
+                     f"body checksum {'ok' if crc16(b) == crc else 'BAD'}")
+    diff = [k for k in range(min(len(body), len(sdk) - 16)) if body[k] != sdk[16 + k]]
+    lines.append(f"bytes that differ: {len(diff)}" + (f", at body offsets {diff[:12]}" if diff else ""))
+    same = len(body) == len(sdk) - 16 and head[:12] == sdk[:12] and all(6 <= k <= 9 for k in diff)
+    return same, lines
+
+
+TRIAL_MAGIC = 0x52544642                         # "BFTR", core/trial.S
+ENTRY = MAPPED + 0x100
+
+
+def _jump(b, at):
+    """Target of a 4-byte pc-relative call or goto: 20 signed bits, counted in half-words from
+    the next instruction. Returns (kind, target) or None."""
+    kind = {0x80: "call", 0xC0: "goto"}.get(b[0] & 0xF0)
+    if kind is None or b[1] != 0xEA:
+        return None
+    imm = (b[0] & 0x0F) << 16 | b[3] << 8 | b[2]
+    if imm & 0x80000:
+        imm -= 0x100000
+    return kind, at + 4 + 2 * imm
+
+
+def trial(base, blob, stamp=0):
+    """The base image with the trial core (core/trial.S, `make trial`) behind its own app.bin
+    and the app's first instruction replaced by the jump to the trial's entry check. Every
+    address in the blob's head is checked against the base before anything is changed."""
+    u, raw, plain, ents = _open(base)
+    app = bytearray(plain[APP_DATA:APP_DATA + ents[1].len])
+    magic, = struct.unpack_from("<I", blob)
+    patch = bytes(blob[4:8])
+    tramp, boot_info_init, resume, _, link = struct.unpack_from("<IIIII", blob, 8)
+    if magic != TRIAL_MAGIC:
+        raise ValueError("not a trial blob")
+    if _jump(app[:4], ENTRY) != ("call", boot_info_init):
+        raise ValueError(f"the base's entry is not a call to {boot_info_init:#x}: {bytes(app[:4]).hex()}")
+    if _jump(patch, ENTRY) != ("goto", tramp):
+        raise ValueError("the blob's entry patch does not jump to its own entry check")
+    if resume != ENTRY + 4:
+        raise ValueError("the blob does not return to the instruction after the base's entry")
+    start = link - ENTRY                         # where the blob was linked, as an app.bin offset
+    if start < len(app) or not link <= tramp < link + len(blob):
+        raise ValueError(f"the trial blob, linked at {link:#x}, overlaps the base's app.bin or is not whole")
+    blob = bytearray(blob)
+    struct.pack_into("<I", blob, 20, stamp)
+    app[:4] = patch
+    body = app + b"\xff" * (start - len(app)) + blob
+    return _pack(u, raw, plain, ents, body)
 
 
 SYSTEM_BASE = MAPPED + 0xC000
@@ -245,10 +349,30 @@ def main():
     t = sub.add_parser("system")
     t.add_argument("out")
     t.add_argument("--bad-crc", action="store_true")
+    r = sub.add_parser("trial")
+    r.add_argument("base")
+    r.add_argument("blob")
+    r.add_argument("out_ufw")
+    r.add_argument("out_flash")
+    r.add_argument("--stamp", type=lambda x: int(x, 0), default=0)
+    c = sub.add_parser("selftest")
+    c.add_argument("base")
+    bt = sub.add_parser("boot")
+    bt.add_argument("ufw")
+    bt.add_argument("sdk_uboot")
     a = ap.parse_args()
+    if a.cmd == "boot":
+        same, lines = boot_compare(open(a.ufw, "rb").read(), open(a.sdk_uboot, "rb").read())
+        print("\n".join(lines))
+        print("the image's bootloader is the SDK's (build stamp aside)" if same else "FAIL: another bootloader")
+        return 0 if same else 1
     if a.cmd == "system":
         open(a.out, "wb").write(test_system(a.bad_crc))
         return 0
+    if a.cmd == "selftest":
+        ok = selftest(open(a.base, "rb").read())
+        print("the packer rebuilds the base image byte for byte" if ok else "FAIL: the rebuilt image differs from the base")
+        return 0 if ok else 1
     if a.cmd == "info":
         u = Ufw(open(a.ufw, "rb").read())
         print(f"chip {u.chip}, {u.count} records")
@@ -263,9 +387,12 @@ def main():
         le, ld = loader(u.blob("ota.bin"))
         print(f"loader {le}, data crc {'ok' if crc16(ld) == le.data_crc else 'BAD'}")
         return 0
-    core = open(a.core, "rb").read()
-    system = open(a.system, "rb").read() if a.system else None
-    ufw, flash, facts = build(open(a.base, "rb").read(), core, system)
+    if a.cmd == "trial":
+        ufw, flash, facts = trial(open(a.base, "rb").read(), open(a.blob, "rb").read(), a.stamp)
+    else:
+        core = open(a.core, "rb").read()
+        system = open(a.system, "rb").read() if a.system else None
+        ufw, flash, facts = build(open(a.base, "rb").read(), core, system)
     open(a.out_ufw, "wb").write(ufw)
     open(a.out_flash, "wb").write(flash)
     for k, v in facts.items():

@@ -66,6 +66,7 @@ int main(void)
     pin_out(PORTB_BASE, PIN_PWRHOLD, 1);
     core_last_result = update_result_take();
 
+#ifndef CORE_TRIAL
     if (!update_keys_held()) {
         wdt_clear();
         sys = system_valid();
@@ -75,6 +76,12 @@ int main(void)
             core_jump(sys->entry, &boot_info);
         }
     }
+#else
+    /* The trial build (trial.S) is entered from another firmware's entry with the chord held:
+     * it only ever runs the update, and what follows it in app.bin is not a system image. */
+    (void)sys;
+    (void)system_valid;
+#endif
 
     /* update mode: the chord, or no system worth starting */
     core_state = 3;

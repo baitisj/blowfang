@@ -168,6 +168,20 @@ flash read mode and chip-select pin the factory bootloader leaves, and the CPU c
 9600 baud divider. **Nothing here has been flashed, and nothing may be until Jeff says go.**
 Update mode shows only the backlight so far; text on the screen comes with the first radio image.
 
+### The trial image (`trial.S`, `make trial`, `mini_image.py trial`)
+
+The first time the core runs on a radio should not be the time everything depends on it. The
+trial image is the public GPL build (N39, known to run on V0.05 and to take cable updates at any
+time) with the same core linked behind it in app.bin. Four bytes change in that firmware: its
+first instruction, a call, becomes a jump to the trial's key check. With PTT-A + `=` held at
+power-on the core runs as it would at the entry (the bootloader's `r0` and stack, nothing else
+touched before); with the keys up the replaced call is made and the firmware starts as usual.
+A core that fails on the radio then costs a power cycle, not a rescue. `mini_image.py trial`
+checks every address against the base before it patches, `selftest` shows the packer rebuilds
+the base image byte for byte, and the simulator runs the trial image with keys up (only the two
+keys' pin registers are written before the firmware goes on), keys held, a full update to a
+second trial image and a refused repeat. Not flashed either.
+
 ## Plan
 
 1. Back up the codeplug and calibration over the cable (runner), and keep the stock V0.05 file on

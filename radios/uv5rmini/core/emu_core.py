@@ -792,7 +792,10 @@ def main():
     ap.add_argument("--elf", required=True, type=Path)
     ap.add_argument("--flash", required=True, type=Path)
     ap.add_argument("--ufw", type=Path)
-    ap.add_argument("--scenario", choices=["update", "retry", "same", "ping", "system"], default="update")
+    ap.add_argument("--scenario", choices=["update", "retry", "same", "ping", "system", "pass"], default="update")
+    ap.add_argument("--trial", action="store_true",
+                    help="a trial image (trial.S): start at the other firmware's entry, 0x01E00100; "
+                         "ping then means the keys are held")
     ap.add_argument("--sfc-mode", type=int, default=0,
                     help="the flash controller's read mode, 0-7 (6 and 7: continuous read)")
     ap.add_argument("--cs-pa13", action="store_true", help="flash chip select on PA13, not PD3")
@@ -808,7 +811,7 @@ def main():
     o = ap.parse_args()
     if not 0 <= o.sfc_mode <= 7:
         raise SystemExit("the flash controller has read modes 0 to 7")
-    o.held = o.scenario in ("update", "retry", "same")
+    o.held = o.scenario in ("update", "retry", "same") or (o.trial and o.scenario == "ping")
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
     from pi32v2isa.oracle import read_exec
@@ -850,7 +853,7 @@ def main():
                                     bytes(range(0xB0, 0xB8))))
     cpu.R[0] = BOOT_ARG
     cpu.sp = BOOT_SP
-    cpu.pc = syms["_start"]
+    cpu.pc = mi.ENTRY if o.trial else syms["_start"]
     cpu.hooks = {syms["sfc_resume"]: lambda c: (c.mem.sfc_resume(), setattr(c, "pc", c.rets))}
 
     fl = load_flasher()
@@ -867,6 +870,13 @@ def main():
     mem.uart = uart
     host = Host(fl, bad_ufw if bad_ufw else ufw, uart)
     sys_entry = None
+    passed = {}
+    if o.scenario == "pass":
+        # keys up in a trial image: the replaced call must be made with the bootloader's r0
+        # and stack, and the other firmware must go on right after its entry
+        cpu.hooks[syms["base_boot_info_init"]] = lambda c: (
+            passed.__setitem__("call", (c.R[0], c.sp)), setattr(c, "pc", c.rets))
+        cpu.hooks[syms["base_resume"]] = lambda c: (_ for _ in ()).throw(Reset("system"))
     if o.scenario == "system":
         sys_entry = word(mem, 0x01E0C004)
         cpu.hooks[sys_entry] = lambda c: (_ for _ in ()).throw(Reset("system"))
@@ -973,8 +983,23 @@ def main():
     bad = []
     if err:
         bad.append(err)
-    if not clears or clears[0] > 200:
-        bad.append("watchdog not cleared within 200 instructions of the entry")
+    # a trial image first reads the keys (about 6,000 instructions) on the bootloader's stack
+    first = 12_000 if o.trial else 200
+    if o.scenario == "pass":
+        if ended != "system" or passed.get("call") != (BOOT_ARG, BOOT_SP):
+            bad.append(f"keys up: the other firmware was not entered as the bootloader would ({ended}, {passed})")
+        if clears or mem.p33_ops or chip.ops or uart.sent or mem.spi_use or cpu.ssp is not None:
+            bad.append("keys up: the trial touched the watchdog, the flash, the UART or a stack")
+        ports = sorted({w for w in mem.reg_writes if any(b <= w < b + 0x40 for b in PORTS)})
+        print("   port registers written:", " ".join(f"{w:#x}" for w in ports))
+        if any(not (0x1E5000 <= w < 0x1E5040 or 0x1E5080 <= w < 0x1E50C0) for w in mem.reg_writes):
+            bad.append("keys up: a register outside ports A and C was written")
+        for b in bad:
+            print("FAIL", b)
+        print("PASS" if not bad else "FAILED")
+        return 1 if bad else 0
+    if not clears or clears[0] > first:
+        bad.append(f"watchdog not cleared within {first} instructions of the entry")
     if not any(p == "B" and n == 10 and lv == 1 for _, p, n, lv in mem.pin_events):
         bad.append("PB10 power hold never driven high")
     if cpu.ssp is None or not 0x1000 <= cpu.ssp < 0x2BF00:

@@ -13,11 +13,24 @@
  * in the flash here: nothing calls them while the flash is busy. The library code is built
  * with the far-call code model (-pi32v2-large-program), because a plain call reaches only
  * 2 MB and the RAM routines and the flash are 30 MB apart. */
+/* The Makefile runs this file through the C preprocessor. CORE_TRIAL (with TRIAL_BASE and
+ * BASE_BOOT_INFO_INIT) gives the trial build of trial.S: the same core further up in app.bin,
+ * with a head for tools/mini_image.py and four bytes assembled for the other firmware's entry. */
 ENTRY(_start)
 MEMORY {
+#ifdef CORE_TRIAL
+  entry (rx) : ORIGIN = 0x01E00100, LENGTH = 4
+  flash (rx) : ORIGIN = TRIAL_BASE, LENGTH = 0xC000
+#else
   flash (rx) : ORIGIN = 0x01E00100, LENGTH = 0xBF00
+#endif
   ram (rwx)  : ORIGIN = 0x00001000, LENGTH = 0x2ADC0
 }
+#ifdef CORE_TRIAL
+base_boot_info_init = BASE_BOOT_INFO_INIT;
+base_resume = 0x01E00104;
+trial_base = TRIAL_BASE;
+#endif
 /* the boot ROM's entry that gives the flash back to its controller (maskrom_stubs.ld) */
 sfc_resume = 0x1127d8;
 /* vm.c compares their distance with 4096 for a return value nothing reads */
@@ -25,6 +38,11 @@ _SPI_CODE_START = 0;
 _SPI_CODE_END = 0;
 UPDATA_BEG = 0x2FF80;
 SECTIONS {
+#ifdef CORE_TRIAL
+  .trial_magic : { KEEP(*(.trial_magic)) } > flash
+  .trial_patch : AT(TRIAL_BASE + 4) { KEEP(*(.trial_patch)) } > entry
+  .trial_head TRIAL_BASE + 8 : { KEEP(*(.trial_head)) } > flash
+#endif
   .entry : { KEEP(*(.entry)) } > flash
   .text : {
     *(.text*)
