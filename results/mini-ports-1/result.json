@@ -1,0 +1,12 @@
+{
+ "id": "mini-ports-1",
+ "status": "queued",
+ "queued": "2026-12-06T05:36:35Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "df8eb30378cfed7512e66e9bf32ed4faf7453514",
+  "path": "jobs/mini-ports-1"
+ },
+ "runner_commit": "c98d7eeba70e9237a0821050c55eff6b3c783a7d",
+ "updated": "2026-12-06T05:36:35Z"
+}
