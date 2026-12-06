@@ -1,0 +1,12 @@
+{
+ "id": "mini-remap-1",
+ "status": "queued",
+ "queued": "2026-12-06T17:38:47Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "f156de8e5d5d02e2f1609df597d07ce561a38042",
+  "path": "jobs/mini-remap-1"
+ },
+ "runner_commit": "707ef248ffc35a2871e447ef26c26033ebef1951",
+ "updated": "2026-12-06T17:38:47Z"
+}
