@@ -513,11 +513,17 @@ def test_morsecw_builds_level_6_and_fits():
 @need_clang
 def test_bfo_receives_a_keyed_carrier_and_puts_the_receiver_back():
     # BFO on (MR_CW 1): the zero IF tuned 700 Hz under the frequency, the squelch open, the
-    # narrowest filter; a keyed carrier there is a 700 Hz tone to the detector, as MCW is
-    spans = keying("VVV DE AG7EW", 18)
+    # narrowest filter. The tone detector sits on the FM discriminator and never sees the beat
+    # (bench 12-06, cwbfo2/3), so the key comes from the RSSI, which the keyed carrier keys
+    # (cwbfo4: -90 dBm over a -99 dBm floor decoded at 20 wpm); a little noise on both levels
+    spans = keying("VVV DE AG7EW", 18, lag_ms=2)
     found = {0x3D: 0x2AAB, 0x73: 0x0000, 0x4D: 0xA04A, 0x4E: 0x6C48, 0x4F: 0x2D2B, 0x78: 0x4A48,
              0x43: 0x3028}
-    regs = {**START, **found, 0x0B: lambda us: 0xD200 if any(a <= us < b for a, b in spans) else 0xC000}
+
+    def rssi(us):
+        on = any(a <= us < b for a, b in spans)
+        return rssi_reg((-90 if on else -99) + ((us // 3000) % 3 - 1))
+    regs = {**START, **found, 0x0B: 0xC000, 0x67: rssi}
     tunes = []
     from test_k6_i2s import run as run_
     ret, said, end, writes = run_(regs, code=build(MR_RUN_MS=12000, MR_CW=1), level=7, tx={},
@@ -533,6 +539,21 @@ def test_bfo_receives_a_keyed_carrier_and_puts_the_receiver_back():
     assert w[0x3D][0] == 0 and w[0x73][0] & 0x10 and w[0x4F][0] == 0x7F7F and w[0x78][0] == 0
     assert w[0x43][0] == 0x3658 and 0x6540 in w[0x47]
     assert all(end[r] == v for r, v in found.items())                 # all as found at the end
+
+
+@need_clang
+def test_bfo_ignores_mcw_and_a_quiet_channel():
+    # with BFO on, the tone detector's MCW (an FM tone, the RSSI steady) is no keying, and a
+    # floor that wanders by a dB or two never keys
+    spans = keying("VVV DE AG7EW", 18)
+    regs = {**START, 0x0B: lambda us: 0xD200 if any(a <= us < b for a, b in spans) else 0xC000,
+            0x67: lambda us: rssi_reg(-99 + ((us // 7000) % 5 - 2))}
+    from test_k6_i2s import run as run_
+    ret, said, end, writes = run_(regs, code=build(MR_RUN_MS=12000, MR_CW=1), level=7, tx={},
+                                  rx_hz=440_850_000, mmio=Rig().mmio(), gpiob=Rig().gpiob,
+                                  pb_idr=Rig().pb_idr, lcd={}, count=400_000_000,
+                                  tune=lambda hz, wide, us: None)
+    assert not [l for l in said if l.startswith("rx ")], said
 
 
 @need_clang
