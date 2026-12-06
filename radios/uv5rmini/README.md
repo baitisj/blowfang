@@ -274,6 +274,14 @@ the chip": `loop` (PB0 and PB1 driven and read back with SPI1 off), `id1` (comma
 hand, no idle bit) and `spi` (the command sent through SPI1 as the display code sends it, then
 SPI1 switched to receive on its one data line, as JieLi's `spi.c` does for such a read).
 
+The way back was run the same day (job `6-back.json`, nobody at the radio): image 0 gave its
+report again, answered `BFUP` with `BFSY 0 restart` and reset the chip; 13 s later the public
+firmware's telemetry was silent and our core answered the update ping on the first try, took
+trial image 2 (`RESULT 0x00 in loader`, 200 s), and the public firmware's telemetry answered
+after it. So the request record our own code leaves in RAM lives through the P33 soft reset on
+the radio, and the round trip (public firmware, our image, our core, public firmware) is all
+cable. Image 0's screen was seen at the radio before that and was as drawn.
+
 How it gets onto a radio without risking the update path: it rides in the trial image. The
 trial core is linked at 0x01E40000 and looks for a system image 48 KB further on, at 0x01E4C000
 (`make -C system trial`; `mini_image.py join --trial CORE SYSTEM OUT` makes the blob that
