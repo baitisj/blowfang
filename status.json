@@ -6,33 +6,33 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-06T01:50:46Z",
+ "last_poll": "2026-12-06T02:00:50Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-06T01:49:55Z",
+   "utc": "2026-12-06T01:59:59Z",
    "state": "UNKNOWN",
-   "why": "in EXPLORE, and the image on the radio prints no battery there (an image after 2026-12-02 prints K6 BATT every 10 s); the reading comes when it is in VOICE MSG",
-   "seen": "2026-12-06T01:49:55Z"
+   "why": "no battery field in its lines",
+   "seen": "2026-12-06T01:59:59Z"
   },
   "uv21": {
-   "utc": "2026-12-06T01:50:20Z",
+   "utc": "2026-12-06T02:00:24Z",
    "state": "SILENT",
    "why": "no line from the UV-21 at all: off, browned out or not in SURF",
-   "seen": "2026-12-06T01:50:20Z"
+   "seen": "2026-12-06T02:00:24Z"
   },
   "rt950": {
-   "utc": "2026-12-06T01:50:46Z",
+   "utc": "2026-12-06T02:00:49Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-06T01:50:46Z"
+   "seen": "2026-12-06T02:00:49Z"
   },
   "uv380": {
-   "utc": "2026-12-06T01:50:46Z",
+   "utc": "2026-12-06T02:00:49Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-06T01:50:46Z"
+ "updated": "2026-12-06T02:00:50Z"
 }
