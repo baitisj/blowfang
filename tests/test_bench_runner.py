@@ -1269,6 +1269,50 @@ def test_identify_never_listens_to_the_icom_pluto_or_a_busy_port(work, ports, mo
     assert "12345678" not in json.dumps(out)
 
 
+def test_identify_assigns_a_silent_stock_mini_and_kplug_read_finds_it(work, hub, monkeypatch):
+    """a stock UV-5R Mini says nothing: the job names its port, identify checks it is silent and free"""
+    devs, links, _ = hub
+    mini = os.path.basename(links["ttyUSB4"])
+    heard = {devs["ttyUSB4"]: b"", devs["ttyUSB5"]: b"alive surf\r\n"}
+    monkeypatch.setattr(br, "listen_ro", lambda ds, s: {d: heard[d] for d in ds})
+    rc, out = identify(work, {"do": "serial.identify", "args": ["--assign", f"uv5rmini={mini}", "--save"]})
+    assert rc == (0, None) and out["saved"]
+    m = br.cable_map()
+    assert m["uv5rmini"]["link"].endswith(mini) and "--assign" in m["uv5rmini"]["how"]
+    assert m["uv21"]["link"].endswith(os.path.basename(links["ttyUSB5"]))
+    assert "k6" not in m                          # the silent PL2303 is the Mini now, not the K6 by elimination
+    assert br.step_radio({"do": "kplug.read", "radio": "uv5rmini"}) == "uv5rmini"
+
+
+def test_identify_refuses_an_assign_onto_a_talking_or_mapped_port(work, hub, monkeypatch):
+    devs, links, _ = hub
+    heard = {devs["ttyUSB4"]: b"K6 CFG\r\n", devs["ttyUSB5"]: b""}
+    monkeypatch.setattr(br, "listen_ro", lambda ds, s: {d: heard[d] for d in ds})
+    rc, out = identify(work, {"do": "serial.identify",
+                              "args": ["--assign", "uv5rmini=" + os.path.basename(links["ttyUSB4"]), "--save"]})
+    assert rc[0] == 1 and "not silent" in rc[1] and not out["saved"] and br.cable_map() == {}
+    save_map(uv21=links["ttyUSB5"])
+    rc, out = identify(work, {"do": "serial.identify",
+                              "args": ["--assign", "uv5rmini=" + os.path.basename(links["ttyUSB5"]), "--save"]})
+    assert rc[0] == 1 and "UV-21 cable" in rc[1]
+    rc, out = identify(work, {"do": "serial.identify", "args": ["--assign", "uv5rmini=nowhere", "--save"]})
+    assert rc[0] == 1 and "no port named" in rc[1]
+
+
+def test_identify_args_and_the_mini_never_falls_back_to_the_pl2303(work, hub):
+    assert br.identify_args(["--assign=uv5rmini=pci-0000:00:14.0-usb-0:2.3:1.0-port0", "--save"]) == \
+        (True, {"uv5rmini": "pci-0000:00:14.0-usb-0:2.3:1.0-port0"})
+    for bad in (["--assign", "k6=x"], ["--assign", "uv5rmini=/dev/ttyUSB0"], ["--assign"], ["--save", "--save"],
+                ["--assign", "uv5rmini=a", "--assign", "uv5rmini=b"], ["--port", "x"]):
+        assert not br.identify_args_ok(bad), bad
+        assert problems(job("i", {"do": "serial.identify", "args": bad}, freq_mhz="bench")), bad
+    assert problems(job("i", {"do": "serial.identify", "args": ["--assign", "uv5rmini=p", "--save"]},
+                           freq_mhz="bench")) == ""
+    assert problems(job("r", {"do": "kplug.read", "radio": "uv5rmini"}, freq_mhz="bench")) == ""
+    with pytest.raises(br.Refused, match="--assign uv5rmini"):
+        br.radio_cable("uv5rmini")                # no map: never the machine's one PL2303 (the K6's)
+
+
 def test_listen_ro_opens_read_only(tmp_path, monkeypatch):
     flags = []
     real = os.open

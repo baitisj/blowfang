@@ -180,6 +180,22 @@ def test_extra_must_be_aligned_blocks(bad):
         kp.parse_extra(bad)
 
 
+def test_uv5r_mini_reads_its_shorter_layout_and_its_calibration(tmp_path):
+    """the UV-5R Mini answers "color" and keeps CHIRP's UV5RMini layout (no 0xA1C0-0xA2C0, no 0xD000)"""
+    r = FakeRadio(memory(), magic=kp.IDENTS["color"])
+    a = args(tmp_path, "extra", "0xF000:0xF280")
+    a.model = "UV-5R Mini"
+    assert kp.cmd_read(a, port=r, log=lambda s: None) == 0
+    addrs = [int.from_bytes(w[1:3], "big") for w in r.writes if w[:1] == b"R" and len(w) == 4]
+    want = [x for s, n in kp.MODEL_REGIONS["UV-5R Mini"] for x in range(s, s + n, 0x40)]
+    assert addrs == want + list(range(0xF000, 0xF280, 0x40))
+    assert 0xD000 not in addrs and 0xA1C0 not in addrs
+    img = (tmp_path / "priv" / "clone.img").read_bytes()
+    assert len(img) == 0x8240 + len(b"UV-5R Mini") and img.endswith(b"UV-5R Mini")
+    s = json.load(open(tmp_path / "run" / "summary.json"))
+    assert "calibration" in s and json.load(open(tmp_path / "run" / "ident.json"))["ident"] == "color"
+
+
 # ---- the runner's kplug.read step ----
 
 def test_runner_lists_match_the_tool():
