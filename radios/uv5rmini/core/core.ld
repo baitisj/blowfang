@@ -6,7 +6,10 @@
  * _MASK_MEM_BEGIN); the interrupt table at 0x2BF00 and the second bank, whose last 0x80 bytes
  * are the update hand-over record (UPDATA_BEG, sdk_ld.c), are never used for data.
  * JieLi's flash routines (.volatile_ram_code) go into .data, as in sdk_ld.c: the flash cannot
- * be read while it is being written. Its pin routines (.gpio_ram, in RAM there for speed) stay
+ * be read while it is being written. So do all constants but the strings: the compiler turns
+ * switches in those routines into look-up tables, which would otherwise sit in the flash (the
+ * simulator test caught spi_read_dma reading one with the flash controller suspended), and the
+ * routines read the log and configuration flags. Its pin routines (.gpio_ram, in RAM there for speed) stay
  * in the flash here: nothing calls them while the flash is busy. The library code is built
  * with the far-call code model (-pi32v2-large-program), because a plain call reaches only
  * 2 MB and the RAM routines and the flash are 30 MB apart. */
@@ -27,7 +30,7 @@ SECTIONS {
     *(.text*)
     *(.update_code*) *(.bt_updata_ram_code*) *(.update_const*)
     *(.gpio_ram)
-    *(.rodata*)
+    *(.rodata.str*)
     . = ALIGN(4);
   } > flash
   .boot_info (NOLOAD) : ALIGN(4) { *(.boot_info) } > ram
@@ -37,6 +40,7 @@ SECTIONS {
     *(.flushinv_icache)
     *(.volatile_ram_code)
     *(.os_critical_code)
+    *(.rodata*)
     *(.data*)
     . = ALIGN(4);
     __data_end = .;

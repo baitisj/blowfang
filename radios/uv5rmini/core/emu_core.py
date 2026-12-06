@@ -13,6 +13,8 @@ Scenarios
   retry    as update, but the first file the host serves has one wrong byte in the loader: the
            core must report an error, write nothing outside the settings area, stay in update
            mode, and complete the update when the host starts again with the good file.
+  same     the host serves the very image that is installed: JieLi's library compares the
+           file entries, reports 0x97 and writes nothing.
   ping     no keys, no system image: the core must enter update mode by itself and answer.
   system   no keys, a valid system image (test.flash built with --system): the core must jump
            to its entry with the hand-off block in r0 and touch neither the flash nor the UART.
@@ -93,12 +95,14 @@ class FlashChip:
     }
     ERASES = {0x20: 0x1000, 0xD8: 0x10000, 0x81: 0x100}
 
-    def __init__(self, image, sr1=0, sr2=0):
+    def __init__(self, image, sr1=0, sr2=0, continuous=None):
         self.mem = bytearray(image)
+        self.cont = continuous   # 0xBB or 0xEB while the chip is in continuous read mode
         self.sr1, self.sr2 = sr1, sr2
         self.wel = False
         self.cs = 1
         self.cmd = None
+        self.implicit = False
         self.got = []            # bytes to the chip after the command byte
         self.n_in = 0            # bytes read in this command
         self.addr = None
@@ -114,7 +118,9 @@ class FlashChip:
             return
         self.cs = level
         if level == 0:
-            self.cmd, self.got, self.n_in, self.addr = None, [], 0, None
+            # in continuous read mode a read starts at the address, with no command byte
+            self.cmd, self.got, self.n_in, self.addr = self.cont, [], 0, None
+            self.implicit = self.cont is not None
         else:
             self.finish()
 
@@ -143,6 +149,9 @@ class FlashChip:
     def out(self, b, width):
         if self.cs:
             raise Fail(f"flash: byte {b:#04x} sent with chip select high")
+        if self.implicit and not self.got and width == 1 and b == 0xFF:
+            self.cmd, self.implicit = 0xFF, False     # FF on one wire: leave continuous read
+            return
         if self.cmd is None:
             if width != 1:
                 raise Fail(f"flash: command byte {b:#04x} sent {width}-bit")
@@ -188,7 +197,12 @@ class FlashChip:
         cmd, got = self.cmd, self.got
         if cmd is None:
             return
-        if cmd == 0x06 or cmd == 0x50:
+        if cmd in (0xBB, 0xEB):
+            if len(got) >= 4:
+                self.cont = cmd if got[3] & 0xF0 == 0xA0 else None
+        elif cmd == 0xFF:
+            self.cont = None
+        elif cmd == 0x06 or cmd == 0x50:
             self.wel = True
         elif cmd == 0x04:
             self.wel = False
@@ -296,6 +310,10 @@ def make_machine(sim, flash, opts):
                 raise Fail("sfc_resume with the flash chip still selected")
             if self.sfc_on:
                 raise Fail("sfc_resume while the flash controller is already running")
+            want = {6: 0xBB, 7: 0xEB}.get(opts.sfc_mode)
+            if self.flash.cont != want:
+                raise Fail("sfc_resume with the flash chip " + ("out of" if want else "left in")
+                           + " continuous read mode: the controller could not read it")
             self.regs[SFC_CON] |= 1
             self.regs[SPI_CON] = self.reg(SPI_CON) & ~1
 
@@ -774,8 +792,9 @@ def main():
     ap.add_argument("--elf", required=True, type=Path)
     ap.add_argument("--flash", required=True, type=Path)
     ap.add_argument("--ufw", type=Path)
-    ap.add_argument("--scenario", choices=["update", "retry", "ping", "system"], default="update")
-    ap.add_argument("--sfc-mode", type=int, default=0, help="the flash controller's read mode, 0-5")
+    ap.add_argument("--scenario", choices=["update", "retry", "same", "ping", "system"], default="update")
+    ap.add_argument("--sfc-mode", type=int, default=0,
+                    help="the flash controller's read mode, 0-7 (6 and 7: continuous read)")
     ap.add_argument("--cs-pa13", action="store_true", help="flash chip select on PA13, not PD3")
     ap.add_argument("--echo", action="store_true", help="the cable echoes what the radio sends")
     ap.add_argument("--wp", choices=["blank", "same", "differ"], default="same",
@@ -787,9 +806,9 @@ def main():
     ap.add_argument("--slow", action="store_true", help="no operand cache")
     ap.add_argument("--coverage-only", action="store_true")
     o = ap.parse_args()
-    if not 0 <= o.sfc_mode <= 5:
-        raise SystemExit("continuous read modes 6 and 7 are not modelled")
-    o.held = o.scenario in ("update", "retry")
+    if not 0 <= o.sfc_mode <= 7:
+        raise SystemExit("the flash controller has read modes 0 to 7")
+    o.held = o.scenario in ("update", "retry", "same")
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
     from pi32v2isa.oracle import read_exec
@@ -809,7 +828,8 @@ def main():
         zone += b"\xff" * (44 - len(zone))
         image[mi.FLASH_SIZE - 44:] = zone
     before = bytes(image)
-    chip = FlashChip(image, *(sr_want if o.wp == "same" else (0, 0)))
+    chip = FlashChip(image, *(sr_want if o.wp == "same" else (0, 0)),
+                     continuous={6: 0xBB, 7: 0xEB}.get(o.sfc_mode))
     cpu = make_machine(sim, chip, o)
     mem = cpu.mem
     elf = o.elf.read_bytes()
@@ -890,6 +910,9 @@ def main():
                         print(f"   first file refused with result {host.results}: starting again with the good file", flush=True)
                         retried = True
                         host.start(ufw)
+                    elif o.scenario == "same":
+                        ended = "refused"
+                        break
                     else:
                         raise Fail(f"the core ended the update with result {host.results}")
     except Reset as e:
@@ -986,6 +1009,11 @@ def main():
             bad.append("core_state is not 3 (update mode)")
         if chip.ops:
             bad.append("flash written before any update")
+    elif o.scenario == "same":
+        if ended != "refused" or host.results != [0x97]:
+            bad.append(f"expected the update to be refused with 0x97, got {ended} {host.results}")
+        if chip.ops:
+            bad.append("flash written although the update was refused")
     else:
         bad += check_update(o, ended, cpu, mem, syms, chip, host, uart, ufw, vm, state)
         if o.scenario == "retry":

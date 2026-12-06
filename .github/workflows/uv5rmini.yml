@@ -169,37 +169,48 @@ jobs:
           python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
           --elf radios/uv5rmini/build/core/core.elf
           --flash "$RUNNER_TEMP/img/sys.flash" --scenario system
-      - name: core, cable update (flash read mode 0, write-protect record matches)
+      # The long scenarios run side by side (the simulator is single-threaded Python, the runner
+      # has four cores); each one's log is printed in its own group and one summary line.
+      # The served image (core + test system) differs from the installed one (core alone): the
+      # library refuses an identical image with result 0x97, which the "same" run checks.
+      - name: core, cable updates in the simulator
         if: ${{ !cancelled() }}
-        timeout-minutes: 25
-        run: >
-          python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
-          --elf radios/uv5rmini/build/core/core.elf
-          --flash "$RUNNER_TEMP/img/core.flash" --ufw "$RUNNER_TEMP/img/core.ufw" --scenario update
-      - name: core, cable update (dual-output reads, status registers need setting, echoing cable)
-        if: ${{ !cancelled() }}
-        timeout-minutes: 25
-        run: >
-          python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
-          --elf radios/uv5rmini/build/core/core.elf
-          --flash "$RUNNER_TEMP/img/core.flash" --ufw "$RUNNER_TEMP/img/core.ufw" --scenario update
-          --sfc-mode 2 --wp differ --echo
-      - name: core, cable update (quad I/O reads, no write-protect record, chip select on PA13)
-        if: ${{ !cancelled() }}
-        timeout-minutes: 25
-        run: >
-          python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
-          --elf radios/uv5rmini/build/core/core.elf
-          --flash "$RUNNER_TEMP/img/core.flash" --ufw "$RUNNER_TEMP/img/core.ufw" --scenario update
-          --sfc-mode 5 --wp blank --cs-pa13
-      - name: core, a damaged file is refused and the next update still works
-        if: ${{ !cancelled() }}
-        timeout-minutes: 40
-        run: >
-          python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
-          --elf radios/uv5rmini/build/core/core.elf
-          --flash "$RUNNER_TEMP/img/core.flash" --ufw "$RUNNER_TEMP/img/core.ufw" --scenario retry
-          --steps 120000000
+        timeout-minutes: 45
+        run: |
+          I="$RUNNER_TEMP/img"
+          L="$RUNNER_TEMP/logs"
+          mkdir -p "$L"
+          run() {
+            name=$1
+            shift
+            python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa" \
+              --elf radios/uv5rmini/build/core/core.elf --flash "$I/core.flash" "$@" \
+              > "$L/$name.log" 2>&1 &
+            echo "$! $name" >> "$L/pids"
+          }
+          # flash read mode 0, write-protect record matches
+          run update-mode0 --ufw "$I/sys.ufw" --scenario update
+          # the image already installed is refused, nothing written
+          run same --ufw "$I/core.ufw" --scenario same
+          # dual-output reads, status registers need setting, echoing cable
+          run update-mode2-wp-echo --ufw "$I/sys.ufw" --scenario update --sfc-mode 2 --wp differ --echo
+          # quad I/O reads, no write-protect record, chip select on PA13
+          run update-mode5-pa13 --ufw "$I/sys.ufw" --scenario update --sfc-mode 5 --wp blank --cs-pa13
+          # continuous read modes (the chip must be taken out of them before each command)
+          run update-mode6 --ufw "$I/sys.ufw" --scenario update --sfc-mode 6
+          run update-mode7 --ufw "$I/sys.ufw" --scenario update --sfc-mode 7
+          # a damaged file is refused and the next update still works
+          run retry --ufw "$I/sys.ufw" --scenario retry --steps 120000000
+          bad=0
+          while read -r pid name; do
+            if wait "$pid"; then r=PASS; else r=FAIL; bad=1; fi
+            echo "::group::$name: $r"
+            cat "$L/$name.log"
+            echo "::endgroup::"
+            echo "RESULT $name: $r" >> "$L/summary"
+          done < "$L/pids"
+          cat "$L/summary"
+          exit $bad
       - name: the vendored firmware's radio code compiles (toolchain check, not linked)
         if: ${{ !cancelled() }}
         run: |

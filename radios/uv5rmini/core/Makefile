@@ -63,6 +63,9 @@ $(B)/core.elf: $(OBJ) $(B)/jl/.done core.ld
 		test $$st -eq 0
 	# every section of JieLi's objects must have a place the linker script names
 	! grep -v -E "\((\.debug_[a-z]+|\.symtab|\.shstrtab|\.strtab)\) is being placed" $(B)/link.log | grep .
+	# no constant but the strings may lie in the flash: the RAM routines read constants while
+	# the flash cannot be read (core.ld)
+	! grep -E "^ *1e[0-9a-f]{5} .*\(\.rodata" $(B)/core.map | grep -v "(\.rodata\.str"
 	$(SIZE) $@
 	! $(NM) $@ | grep -E ' [TtDdBb] (uart_isr|dual_bank_update_loop|norflash_update_loop)$$'
 
