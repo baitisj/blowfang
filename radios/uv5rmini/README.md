@@ -130,3 +130,11 @@ that contains them is not fully open source.
    input, decode key reports) is ours. Classic-Bluetooth-only keyboards are out of scope at first:
    `btstack.a`'s classic HID is the device role. Bluetooth costs RAM and flash (Open-UV5R-Mini's
    BLE build adds about 25 KB of code) and needs the update stage working first.
+6. **Bluetooth headset mic into sotto (Jeff, 2026-12-06: digital input only, not the FM path).**
+   The radio as an HFP Audio Gateway (the phone's side of a call) takes the headset's mic over
+   eSCO (16 kHz mSBC or 8 kHz CVSD), resamples to 8 kHz and feeds the sotto encoder; the frames
+   go out as FuSotto through the BK4819's FSK modem, as the K6 already does. JieLi's Apache-2.0
+   BR23 libraries carry the AG role (`btstack.a`: `hfp_ag_buf_init`, `setup_hfp_ag_esco_link`)
+   and the codecs (`media.a`). Gemini's estimate (not measured): 180-275 KB flash, 67-112 KB RAM,
+   18-40 MHz, probably with JieLi's task layer (`system.a`). Watch: eSCO interrupts against the
+   modem's symbol timing, RAM beside SURF, and a pairing menu.
