@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only clone of a Baofeng radio on the K-plug cable that speaks the UV-17 Pro family's
-programming protocol (UV-21 Pro, UV-17 Pro, UV-5RM, GM-5RH, BF-F8HP Pro, ...).
+programming protocol (UV-21 Pro, UV-17 Pro, UV-5RM, GM-5RH, BF-F8HP Pro, UV-5R Mini, ...).
 
 It sends the ident handshake and "R" read requests only. There is no write command in this file:
 the codeplug, the radio's settings and its firmware are never changed. The bench runner's
@@ -11,6 +11,10 @@ programming mode, not for the K6.
 
   bench_kplug.py read --port PORT --out RUNDIR --private PRIVDIR [--ident normal|color|...]
                       [--model UV-21ProV2] [--extra 0xB000[:0xC000]] [--listen-s 1.0]
+
+The UV-5R Mini (a JieLi AC695N radio, not a KDH one) answers the "color" ident and keeps a
+shorter codeplug (CHIRP's UV5RMini: 0x0000+0x8040, 0x9000+0x40, 0xA000+0x1C0): pass
+--model "UV-5R Mini" for that layout, and --extra 0xF000:0xF280 for its calibration block.
 
 Outputs:
   PRIVDIR/clone.img   the whole codeplug, de-scrambled, in CHIRP's layout with CHIRP's model tag
@@ -62,8 +66,11 @@ KEY = b"CO 7"
 
 # the codeplug's regions on the radio, in the order CHIRP lays them end to end in its image
 REGIONS = ((0x0000, 0x8040), (0x9000, 0x0040), (0xA000, 0x02C0), (0xD000, 0x0040))
+MODEL_REGIONS = {                          # radios whose codeplug is laid out otherwise (CHIRP's MEM_STARTS/SIZES)
+    "UV-5R Mini": ((0x0000, 0x8040), (0x9000, 0x0040), (0xA000, 0x01C0)),
+}
 CHANNELS, CHAN_SIZE = 1000, 32             # 0x0000-0x7D00: the channel memories (kept private)
-MODELS = ("UV-21ProV2", "UV-21ProGPS", "UV-17Pro", "UV-17ProGPS", "5RM", "UV-5RH", "GM-5RH")
+MODELS = ("UV-21ProV2", "UV-21ProGPS", "UV-17Pro", "UV-17ProGPS", "5RM", "UV-5RH", "GM-5RH", "UV-5R Mini")
 EXTRA_MAX_BLOCKS = 512                     # 32 KB of probing per run
 BANDS = (("air 108-136", 108e6, 136e6), ("2 m 136-174", 136e6, 174e6),
          ("1.25 m 200-260", 200e6, 260e6), ("350-390", 350e6, 390e6),
@@ -118,6 +125,11 @@ def decode_cal(mem):
             "audio": {"mic_mod": c[0], "ctcss_mod": c[1], "dcs_mod": c[2], "vol_wide": c[3],
                       "vol_narrow": c[4], "byte5": c[5], "xtal_adjust": c[6], "rest": c[7:]},
             "bands": bands}
+
+
+def regions_for(model):
+    """the codeplug regions read for this CHIRP model tag"""
+    return MODEL_REGIONS.get(model, REGIONS)
 
 
 def read_frame(addr, n=BLOCK):
@@ -289,7 +301,8 @@ def cmd_read(a, port=None, log=None):
         raw = bytearray()
         regions = []
         bad = []
-        for start, size in REGIONS:
+        layout = regions_for(a.model)
+        for start, size in layout:
             data = bytearray()
             for addr in range(start, start + size, BLOCK):
                 hdr, blk = read_block(port, addr)
@@ -331,7 +344,7 @@ def cmd_read(a, port=None, log=None):
         if own:
             port.close()
     open(os.path.join(a.private, "raw.bin"), "wb").write(raw)
-    img = b"".join(d for s, d in regions[:len(REGIONS)])
+    img = b"".join(d for s, d in regions[:len(layout)])
     open(os.path.join(a.private, "clone.img"), "wb").write(img + a.model.encode())
     summary = {"ident": name, "model_tag": a.model, "bad_blocks": bad, "regions": [], "extra": extra}
     dump = []

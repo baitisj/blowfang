@@ -73,7 +73,8 @@ and the point is that the runner checks everything before it keys. The checks, i
     With "wait_s" (and --ptt) the flash is armed: it probes the cable every 2 s, one bootloader
     probe packet each, until the side-key bootloader answers, so the go is one action on the radio
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
-  - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio
+  - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
+    --assign uv5rmini=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
   - Pluto gain at most -30 dB, from a checkout with the keeper fix (note_self_ided)
   - UV-380: only the bench commands (power 0, zero, listen, phy, trim, gain, emph, freq on its two
     channels), each read back; a send only at power 0 (read back first) on 441.850 or 440.850 inside
@@ -424,8 +425,12 @@ def under(p, rs):
 # own, its by-id name. K6_CABLE / UV21_CABLE in the unit override the map. With no map, the one
 # PL2303 on the machine is both radios' cable, as before the hub.
 
-CABLE_ENV = {"k6": "K6_CABLE", "uv21": "UV21_CABLE"}
-CABLE_NAME = {"k6": "the K6 cable", "uv21": "the UV-21 cable"}
+CABLE_ENV = {"k6": "K6_CABLE", "uv21": "UV21_CABLE", "uv5rmini": "UV5RMINI_CABLE"}
+CABLE_NAME = {"k6": "the K6 cable", "uv21": "the UV-21 cable", "uv5rmini": "the UV-5R Mini cable"}
+# radios that say nothing on their cable (a stock UV-5R Mini): serial.identify can't hear them, so a
+# job names the hub port (--assign uv5rmini=BY-PATH-NAME, from serial.list) and identify checks that
+# port is silent, is a ttyUSB and is nobody else's before saving it; kplug.read's ident then proves it
+ASSIGN_RADIOS = ("uv5rmini",)
 KPLUG_IDS = "067b:"                  # Prolific PL2303: the K-plug cables
 ICOM_IDS = "10c4:ea60"               # the IC-7100's own CP2102 pair (rigctld holds one)
 
@@ -445,9 +450,9 @@ def cable_map():
 
 
 def radio_cable(radio):
-    """the radio's K-plug cable as a /dev/tty path: $K6_CABLE / $UV21_CABLE, else its port in
-    cables.json (refused when that port is empty or holds another kind of adapter), else, with no
-    map, the machine's one PL2303"""
+    """the radio's K-plug cable as a /dev/tty path: $K6_CABLE / $UV21_CABLE / $UV5RMINI_CABLE, else
+    its port in cables.json (refused when that port is empty or holds another kind of adapter), else,
+    with no map, the machine's one PL2303 (the K6 and the UV-21 only)"""
     name = CABLE_NAME[radio]
     if os.environ.get(CABLE_ENV[radio]):
         return os.environ[CABLE_ENV[radio]]
@@ -468,6 +473,8 @@ def radio_cable(radio):
             if other != radio and os.path.exists(o["link"]) and os.path.realpath(o["link"]) == dev:
                 raise Refused(f"{name}: {CABLE_NAME[other]} has the same port in {cables_path()}")
         return dev
+    if radio in ASSIGN_RADIOS:                 # never the machine's one PL2303 (that is the K6's)
+        raise Refused(f"{name}: no {cables_path()} (a serial.identify job with --assign {radio}=PORT --save maps it)")
     hits = sorted({x["dev"] for x in serial_ports() if (x["ids"] or "").startswith(KPLUG_IDS)})
     if len(hits) != 1:
         raise Refused(f"{name}: {len(hits)} PL2303 cables and no {cables_path()} (want one cable, or"
@@ -810,7 +817,7 @@ def check_step(job, i, step, rs, problems):
             problems.append(f"{what}: minutes one of {', '.join(map(str, IC7100_TOT_MINUTES))} (0 = off), "
                             "or \"read\"")
     if "radio" in step and do not in ("mod.run", "mod.air") and (do not in CABLE_PICK or step["radio"] not in CABLE_ENV):
-        problems.append(f"{what}: radio (k6 or uv21) only on {' and '.join(CABLE_PICK)}")
+        problems.append(f"{what}: radio ({', '.join(CABLE_ENV)}) only on {' and '.join(CABLE_PICK)}")
     if do == "logger":
         s = step.get("seconds")
         if not isinstance(s, (int, float)) or not 0 < s <= LOGGER_MAX_S:
@@ -935,8 +942,9 @@ def check_step(job, i, step, rs, problems):
         if args or step.get("background"):
             problems.append(f"{what}: takes no args, never in the background")
     elif do == "serial.identify":
-        if args not in ([], ["--save"]) or step.get("background"):
-            problems.append(f"{what}: only --save, never in the background")
+        if step.get("background") or not identify_args_ok(args):
+            problems.append(f"{what}: only --save and --assign RADIO=PORT ({', '.join(ASSIGN_RADIOS)}; PORT a"
+                            " by-path or by-id name from serial.list), never in the background")
         sec = step.get("seconds", IDENTIFY_S)
         if not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 5 <= sec <= IDENTIFY_MAX_S:
             problems.append(f"{what}: seconds 5..{IDENTIFY_MAX_S}")
@@ -1493,10 +1501,50 @@ def heard_radio(data):
     return "silent" if not data else "unknown"
 
 
+ASSIGN_RE = re.compile(r"([a-z0-9]+)=([A-Za-z0-9._:+-]+)")
+
+
+def identify_args(args):
+    """serial.identify's args -> (save, {radio: port name}); ValueError on anything else"""
+    save, assign, i = False, {}, 0
+    while i < len(args):
+        a = args[i]
+        if a == "--save" and not save:
+            save = True
+        elif a.startswith("--assign"):
+            k, eq, v = a.partition("=")
+            if k != "--assign":
+                raise ValueError(a)
+            if not eq:
+                i += 1
+                if i >= len(args):
+                    raise ValueError("--assign needs RADIO=PORT")
+                v = args[i]
+            m = ASSIGN_RE.fullmatch(v)
+            if not m or m.group(1) not in ASSIGN_RADIOS or m.group(1) in assign:
+                raise ValueError(v)
+            assign[m.group(1)] = m.group(2)
+        else:
+            raise ValueError(a)
+        i += 1
+    return save, assign
+
+
+def identify_args_ok(args):
+    try:
+        identify_args(args)
+    except ValueError:
+        return False
+    return True
+
+
 def serial_identify_step(ctx, step):
     """serial.identify: which K-plug cable is on which radio, by listening (read-only) to each
-    candidate port; --save writes the answer to cables.json"""
+    candidate port; --save writes the answer to cables.json. --assign RADIO=PORT names the port of
+    a radio that says nothing (a stock UV-5R Mini): kept only if that port was listened to, heard
+    silent, and is no other radio's"""
     args = list(step.get("args", []))
+    save, assign = identify_args(args)
     seconds = float(step.get("seconds", IDENTIFY_S))
     ports = serial_ports()
     old = cable_map()
@@ -1526,8 +1574,28 @@ def serial_identify_step(ctx, step):
         elif xs:
             trouble.append(f"{CABLE_NAME[radio]}: heard on {len(xs)} ports")
     kplug = [x for x in cands if (x["ids"] or "").startswith(KPLUG_IDS)]
-    if "k6" not in pick and "uv21" in pick:
-        rest = [x for x in kplug if x is not pick["uv21"][0]]
+    for radio, name in assign.items():
+        xs = [x for x in ports if name in (x.get("by_path"), x.get("by_id"))]
+        x = xs[0] if len(xs) == 1 else None
+        why = (f"no port named {name}" if not xs else f"{len(xs)} ports share the name {name} (use its by-path name)"
+               if len(xs) > 1 else None)
+        if x is not None and why is None:
+            other = mapped_radio(x, old)
+            taken = next((r for r, (p, _) in pick.items() if p is x), None)
+            if x not in cands:
+                why = f"{x['dev']} was not listened to ({x['heard']})"
+            elif x["heard"] != "silent":
+                why = f"{x['dev']} is not silent (heard {x['heard']}): a stock radio says nothing"
+            elif taken:
+                why = f"{x['dev']} is {CABLE_NAME[taken]} (heard on it now)"
+            elif other and other != radio:
+                why = f"{x['dev']} is {CABLE_NAME[other]} in {cables_path()}"
+        if why:
+            trouble.append(f"{CABLE_NAME[radio]}: --assign {name}: {why}")
+        else:
+            pick[radio] = (x, "named by the job (--assign), heard silent")
+    if "k6" not in pick and "uv21" in pick:          # (after --assign: a named port is never the K6's)
+        rest = [x for x in kplug if all(x is not p for p, _ in pick.values())]
         if len(rest) == 1 and rest[0]["heard"] == "silent":   # the K6 says nothing between events
             pick["k6"] = (rest[0], "the other PL2303 (silent; the UV-21 was heard on its own cable)")
     for x in ports:
@@ -1541,7 +1609,7 @@ def serial_identify_step(ctx, step):
                            else x.get("by_path"), "dev": x["dev"], "how": how}
     for t in trouble:
         ctx.say(t)
-    if "--save" in args and pick and not trouble:
+    if save and pick and not trouble:
         m = dict(old)
         for r, (x, how) in pick.items():
             link = stable_link(x)
@@ -1560,7 +1628,7 @@ def serial_identify_step(ctx, step):
     put_json(os.path.join(ctx.rd, "identify.json"), out)
     if trouble:
         return 1, "; ".join(trouble)
-    if "--save" in args and not pick:
+    if save and not pick:
         return 1, "no radio heard on any cable: nothing saved (are they on, and on our images?)"
     return 0, None
 
@@ -1569,7 +1637,7 @@ KPLUG_OPTS = ("--ident", "--model", "--extra", "--listen-s")
 # bench_kplug.py's own lists (tests/test_bench_runner.py keeps them equal); copied so the installed
 # runner in $BLOWFANG_WORK/bin needs no new file beside it
 KPLUG_IDENTS = ("color", "f8hppro", "gmrs5rh", "normal")
-KPLUG_MODELS = ("UV-21ProV2", "UV-21ProGPS", "UV-17Pro", "UV-17ProGPS", "5RM", "UV-5RH", "GM-5RH")
+KPLUG_MODELS = ("UV-21ProV2", "UV-21ProGPS", "UV-17Pro", "UV-17ProGPS", "5RM", "UV-5RH", "GM-5RH", "UV-5R Mini")
 KPLUG_EXTRA_MAX = 512
 
 
