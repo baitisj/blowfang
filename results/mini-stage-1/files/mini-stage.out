@@ -1,0 +1,9 @@
+fetching https://raw.githubusercontent.com/jakegarrett13-afk/UV-5R_MINI_RADIO_MOD/743e0c10e98eb677c8e93c51d9e440e45d152890/firmware/mini-native-n39.ufw
+core.bin 35796 bytes sha256 b18b9a2be15de965d51003b6b457e6bbe6f9b1c7f0cd2a021fe14877a62625f5 (commit a5f75cc)
+images/trial1-a5f75cc.ufw: 520704 bytes sha256 61bee4eb1103f9394b25ce599693cf5eda771bd1b888a36c94f5e95c24f99ea1 (the base's firmware with a trial blob of 35796 bytes at 0x1e40000, stamp 1)
+images/trial2-a5f75cc.ufw: 520704 bytes sha256 ff29bccaef03182a2ddff11dd77c17c991a4062712985360922684f4c652d113 (the base's firmware with a trial blob of 35796 bytes at 0x1e40000, stamp 2)
+jobs (each a local submit, on Jeff's go; 0-all is the other three in one):
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-a5f75cc/0-all.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-a5f75cc/1-n39.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-a5f75cc/2-trial1.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-a5f75cc/3-trial2.json
