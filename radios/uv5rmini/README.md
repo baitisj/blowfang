@@ -358,6 +358,8 @@ then the report), `6-back.json` (report, `BFUP`, trial image 2 through our core,
 firmware's telemetry) and `7-keys.json` (`"ask": "watch"`: armed for up to 40 minutes, it
 writes down the lines the image says while a person presses each key, which gives the key
 map; the radio is lit and says `PRESS KEYS`, and both PTTs held together end the watch).
+`8-next.json` goes from one system image to the next without the public firmware in between:
+report, `BFUP`, trial image 1 of the new build through our core, the new image's report.
 
 ## Plan
 
