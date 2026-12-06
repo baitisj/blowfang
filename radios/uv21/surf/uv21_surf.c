@@ -24,7 +24,10 @@
                      ends it: 446# is 446.000), and CUSTOM is centred on it, as wide as the band
                      was: the VFO, in SURF
      1 / 3           zoom in / out (+-100 kHz to +-25 MHz)
-     4               the demodulator: FM, DSB, AM
+     4               the demodulator: FM, DSB, AM, CW (CW: DSB tuned 700 Hz under the middle, so a
+                     carrier there plays as a 700 Hz tone, with the squelch open: MON). Off FM a
+                     parked listen uses AM FIX (the gain from the level, not the AGC) and DSB and
+                     CW the narrow filter; # then offers 50, 100 and 500 Hz steps too
      5               the band's centre
      7 / 9 / 8       fixed gain down / up, the receiver's own AGC
      *               the squelch and the waterfall, in turn (port 20, Jeff, 2026-11-24):
@@ -214,9 +217,13 @@ static void kp_peek(sf_t *s) {
   }
 }
 
+static void am_gain(sf_t *s, int g);
+
+/* the level at hz, us after its tune (the wide filter, the AGC; CW tunes CW_HZ under) */
 static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
   hush(s, 1);
-  s->api->tune(hz, WIDE);
+  if (s->ax) am_gain(s, 0);
+  s->api->tune(LO_HZ(s, hz), WIDE);
   s->api->delay_us(us);
   kp_peek(s);
   return dbm(s);
@@ -233,10 +240,10 @@ static void audio(sf_t *s, int on) {
 static void demod(sf_t *s) {
   int md = s->md;
   const uv_api_t *api = s->api;
-  s->af = (uint16_t)(md == MD_AM ? AF_AM : md == MD_DSB ? AF_DSB : AF_FM);
-  if (md == MD_DSB || s->zif) {
+  s->af = (uint16_t)(md == MD_AM ? AF_AM : MD_ZIF(md) ? AF_DSB : AF_FM);
+  if (MD_ZIF(md) || s->zif) {
     s->zif = 1;
-    api->fd_write(0x3D, (uint16_t)(md == MD_DSB ? 0 : s->r3d));
+    api->fd_write(0x3D, (uint16_t)(MD_ZIF(md) ? 0 : s->r3d));
   }
   api->fd_write(0x73, (uint16_t)((s->r73 & ~0x10u) | (md != MD_FM ? 0x10u : 0)));
   if (s->audio && !s->hush) api->fd_write(0x47, s->af);
@@ -253,18 +260,21 @@ static void squelch(sf_t *s, int on) {
   api->fd_write(0x78, on ? 0x0000u : s->sq[3]);
 }
 
-static void gain(sf_t *s) {
+/* the receiver's gain g: the firmware's AGC (0), or fixed at GAINS[g - 1] (REG_7E bit 15,
+   index 3 = REG_13): the keys' (gx) or AM FIX's (ax) */
+static void am_gain(sf_t *s, int g) {
   const uv_api_t *api = s->api;
+  s->ax = (uint8_t)g;
+  api->fd_write(0x13, g ? GAINS[g - 1] : s->r13);
+  api->fd_write(0x7E, (uint16_t)(g ? (s->r7e & 0x0FFFu) | 0xB000u : s->r7e));
+}
+
+static void gain(sf_t *s) {
   char *p = put(s->msg, "gain ");
-  if (s->gx) {
-    api->fd_write(0x13, GAINS[s->gx - 1]);
-    api->fd_write(0x7E, (uint16_t)((s->r7e & 0x0FFFu) | 0xB000u));
-    p = put(sint(p, GAIN_DB[s->gx - 1]), " dB");
-  } else {
-    api->fd_write(0x13, (uint16_t)s->r13);
-    api->fd_write(0x7E, (uint16_t)s->r7e);
-    p = put(p, "auto");
-  }
+  am_gain(s, s->gx);
+  s->ax = 0;
+  if (s->gx) p = put(sint(p, GAIN_DB[s->gx - 1]), " dB");
+  else p = put(p, "auto");
   *p = 0;
   s->t_msg = s->now + MSG_MS;
 }
@@ -363,13 +373,7 @@ static void on_key(sf_t *s, int k) {
   case 'N':                               /* the middle side key: the next band */
     band(s, s->bd == &s->ub ? BANDS : s->bd + 1 == BANDS + NBANDS ? &s->ub : s->bd + 1);
     break;
-  case '#':
-    s->st = (uint8_t)(s->st + 1 == NSTEPS ? 0 : s->st + 1);
-    s->ch = STEPS[s->st];
-    note(s, "step");
-    stepn(s->msg + 5, s->ch)[0] = 0;
-    s->msg[4] = ' ';
-    break;
+  case '#': step_key(s); break;          /* the next step (under 1 kHz off FM only) */
   case '#' | UV_LONG: ed_start(s, 3); break;   /* TUNE: CUSTOM centred on what's typed */
   case 'N' | UV_LONG:                     /* the middle side key, long: CUSTOM centred here */
     centre_custom(s, s->cen);
@@ -427,9 +431,8 @@ static void on_key(sf_t *s, int k) {
     if (!s->audio) s->t_open = s->now - HANG_MS - 1;   /* (an old open doesn't reopen it) */
     if (!s->hold) moved(s);           /* (sweeping again: check the middle first) */
     break;
-  case '4':
-    s->md = (uint8_t)(s->md + 1 == NMD ? 0 : s->md + 1);
-    demod(s);
+  case '4':                               /* FM, DSB, AM, CW (CW opens the squelch) */
+    md_set(s, s->md + 1 == NMD ? 0 : s->md + 1);
     note(s, MD_NAME[s->md]);
     measure_sfl(s);
     s->stale = 1;
@@ -554,16 +557,24 @@ static void sweep_step(sf_t *s) {
   if (s->api->ms() - s->t_chk >= CHK_MS) s->check = 1;
 }
 
-static void park_step(sf_t *s) {
+/* a listen on the middle: tuned there (DSB and CW: then the narrow filter), or the next read;
+   off FM its level through AM FIX */
+static int listen(sf_t *s) {
   int d;
   if (!s->tuned) {
     d = read_at(s, C, CHECK_US);
     s->tuned = 1;
     hush(s, 0);
+    if (MD_ZIF(s->md)) s->api->fd_write(0x43, BW_NARROWER);
   } else {
     s->api->delay_us(PARK_US);
     d = dbm(s);
   }
+  return amfix(s, d);
+}
+
+static void park_step(sf_t *s) {
+  int d = listen(s);
   if (s->mon && !s->audio) audio(s, 1);
   s->sel_dbm = d;
   if (d >= s->sfl + SQ_DB) pm_heard(s);
@@ -593,15 +604,9 @@ static void park_step(sf_t *s) {
 static void hold_step(sf_t *s) {
   int d, a, k;
   if (s->hnf == HNF_NONE) s->hnf = (s->sfl + 3) * 16;   /* (about the noise's middle; then measured) */
-  if (!s->tuned) {
-    d = read_at(s, C, CHECK_US);
-    s->tuned = 1;
-    hush(s, 0);
+  if (!s->tuned)
     for (k = 0; k < 4; k++) s->hr[k] = (int16_t)(s->hnf >> 4);
-  } else {
-    s->api->delay_us(PARK_US);
-    d = dbm(s);
-  }
+  d = listen(s);
   s->check = 0;
   s->sel_dbm = d;
   s->hr[s->hi++ & 3] = (int16_t)d;
@@ -830,6 +835,7 @@ static void draw(sf_t *s) {
   if (s->mon || s->wf) p = put(p, s->mon ? (s->wf ? " MON+W" : " MON-W") : " SQL+W");
   if (s->hold) p = put(p, " HLD");
   if (s->gx) p = put(sint(put(p, " G"), GAIN_DB[s->gx - 1]), "");
+  else if (s->ax) p = sint(put(p, " A"), GAIN_DB[s->ax - 1]);   /* (AM FIX's gain) */
   for (r = 0; MD_NAME[s->md][r]; r++) {}
   if (p > t + 30 - r) p = t + 30 - r;   /* (a long band name with every tag: the right end goes) */
   while (p < t + 31 - r) *p++ = ' ';
@@ -946,6 +952,7 @@ uint32_t uv21_surf(uv_api_t *api, void *state, uint32_t room) {
   s->r73 = api->fd_read(0x73);
   s->r7e = api->fd_read(0x7E);
   s->r3d = api->fd_read(0x3D);
+  s->r43 = api->fd_read(0x43);
   s->af = AF_FM;
   s->audio = 1;
   audio(s, 0);
@@ -1014,6 +1021,7 @@ uint32_t uv21_surf(uv_api_t *api, void *state, uint32_t room) {
   api->fd_write(0x13, (uint16_t)s->r13);
   api->fd_write(0x73, (uint16_t)s->r73);
   api->fd_write(0x7E, (uint16_t)s->r7e);
+  api->fd_write(0x43, (uint16_t)s->r43);
   if (s->zif) api->fd_write(0x3D, (uint16_t)s->r3d);
   if (s->mon) squelch(s, 0);
   api->speaker(0);

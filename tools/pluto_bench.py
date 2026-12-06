@@ -36,6 +36,12 @@ docs/pluto-bench.md has the bench notes.
          --follow LOG --gain -70                    from the K6 logger's "fsk24 start" line, 0 to
                                                     -44 dB in 4 dB steps (digital), the signal
                                                     250 kHz above the LO (its leak off channel)
+  python3 tools/pluto_bench.py cw TEXT [--wpm 20]   a keyed carrier (real CW, not MCW): TEXT once at each
+         [--levels 0,-20] [--follow LOG]            of --levels dB under --gain, for a BFO receiver
+         [--hz F] [--gain -60]                      (c/k6/mod/morsecw.c, SURF's CW mode); TEXT must
+                                                    carry AG7EW; the signal 250 kHz above the LO, so
+                                                    the LO's leak is no carrier between the marks;
+                                                    --follow: once LOG says "say morse"
   python3 tools/pluto_bench.py chirp [--lin]        chirp1 for c/k6/mod/chirpcap.c: once the K6
          --follow LOG [--gain -70] [--out P]        logger's file says "chirp ready", the cue ID,
                                                     then chirp packets 0 to -40 dB below --gain
@@ -706,6 +712,80 @@ def cmd_fsk24(a):
     send(track, HZ, a.offset_hz, a.gain, a.rate, a.uri, not a.rf_off, "fsk24 run 3")
 
 
+CW_MAX_S = 150.0             # cw: the keyed part at most this long (morsecw listens 120 s)
+CW_GAP_S = 2.0              # cw: carrier off between the repeats
+
+
+def cw_envelope(text, fs=FS_TRACK, wpm=20):
+    """TEXT's keying as a carrier level 0..1 at fs, 5 ms edges (modem.k6.cw's timing)"""
+    from modem import k6
+    keys = [0, 0, 0]
+    for ch in text.upper():
+        if ch == " ":
+            keys += [0] * 4
+            continue
+        for e in k6.MORSE[ch]:
+            keys += [1] * (1 if e == "." else 3) + [0]
+        keys += [0] * 2
+    mask = np.repeat(np.array(keys, float), int(fs * 1.2 / wpm))
+    r = int(0.005 * fs)
+    return np.clip(np.convolve(mask, np.ones(r) / r, "same"), 0.0, 1.0)
+
+
+def cw_plan(text, wpm, levels, fs=FS_TRACK):
+    """-> (frequency track, level track, [(level dB, start s, end s)]) of TEXT at each level"""
+    from modem import k6
+    bad = sorted({c for c in text.upper() if c != " " and c not in k6.MORSE})
+    if bad:
+        raise SystemExit(f"cw: no Morse for {''.join(bad)!r}")
+    if ID_TEXT not in text.upper():
+        raise SystemExit(f"cw: the text must carry {ID_TEXT} (every test transmission identifies)")
+    env = cw_envelope(text, fs, wpm)
+    gap = np.zeros(int(CW_GAP_S * fs))
+    parts, segs, t = [], [], 0.0
+    for db in levels:
+        if db > 0:
+            raise SystemExit(f"cw: level {db} dB is above --gain")
+        parts += [env * 10 ** (db / 20), gap]
+        segs.append((db, t, t + len(env) / fs))
+        t += (len(env) + len(gap)) / fs
+    lev = np.concatenate(parts)
+    if len(lev) / fs > CW_MAX_S:
+        raise SystemExit(f"cw: {len(lev) / fs:.0f} s of keying is over {CW_MAX_S:.0f} s")
+    return np.zeros(len(lev)), lev, segs
+
+
+def cmd_cw(a):
+    """a keyed carrier for a BFO receiver: the MCW ID (full level) first and last, as every send"""
+    levels = [float(x) for x in a.levels.split(",") if x.strip()]
+    track, level, segs = cw_plan(a.text, a.wpm, levels)
+    lo = check_tx(a.hz, a.offset_hz, a.gain, a.if_hz)
+    ident = id_track()
+    one = np.ones(len(ident))
+    full = np.concatenate([ident, track, ident])
+    lev = np.concatenate([one, level, one])
+    id_s = len(ident) / FS_TRACK
+    print(f"cw: {a.text!r} at {a.wpm} wpm, levels {','.join(f'{d:g}' for d in levels)} dB under gain {a.gain} dB,"
+          f" {len(full) / FS_TRACK:.1f} s on {a.hz} Hz (LO {lo}, IF {a.if_hz:+.0f} Hz),"
+          f" {'RF OFF (rehearsal)' if a.rf_off else 'RF on'}", flush=True)
+    if a.follow:
+        print(f"waiting for 'say morse' in {a.follow} ...", flush=True)
+        seen, ln = follow(a.follow, "say morse", a.wait_s, from_start=True)   # the job's own fresh log
+        print(f"{time.strftime('%H:%M:%S', time.gmtime(seen))}Z {ln.strip()}", flush=True)
+        time.sleep(a.delay_s)
+    import k6_bench as kb
+    with kb.ptt_lock():
+        setup(a.rate, tx_hz=lo, gain=a.gain, uri=a.uri)
+        t0 = time.time()
+        print(f"start {time.strftime('%H:%M:%S', time.gmtime(t0))}Z", flush=True)
+        secs, took = stream(full, a.rate, a.uri, rf=not a.rf_off, what="cw", level=lev, if_hz=a.if_hz, hz=a.hz)
+    for db, s0, s1 in segs:
+        print(f"cw level {db:g} dB: {time.strftime('%H:%M:%S', time.gmtime(t0 + id_s + s0))}Z to "
+              f"{time.strftime('%H:%M:%S', time.gmtime(t0 + id_s + s1))}Z", flush=True)
+    print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
+          f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, gaps on air'})")
+
+
 def cmd_steps(a):
     """the same audio at each TX gain in turn, each its own transmission (ID first and last), a
     pause between; the times go to --out (json) for a report against the receiver's log"""
@@ -1282,6 +1362,16 @@ def main(argv=None):
     pa.add_argument("--save", metavar="DIR", help="keep each burst heard (cf32 at 240 kS/s)")
     tx_args(pa)
     pa.set_defaults(gain=-40.0)
+    cw = sub.add_parser("cw", help="a keyed carrier (real CW) for a BFO receiver: TEXT at each of --levels")
+    cw.add_argument("text", help="what to key; must carry AG7EW")
+    cw.add_argument("--wpm", type=int, default=20, choices=range(5, 41), metavar="5..40")
+    cw.add_argument("--levels", default="0", help="dB under --gain, comma separated: TEXT once at each")
+    cw.add_argument("--hz", type=int, default=HZ)
+    cw.add_argument("--if-hz", type=float, default=SWEEP_IF, help="the signal this far above the TX LO")
+    cw.add_argument("--follow", metavar="LOG", help="start once LOG says 'say morse' (the module's start line)")
+    cw.add_argument("--wait-s", type=float, default=300.0, help="--follow: how long to wait for the line")
+    cw.add_argument("--delay-s", type=float, default=2.0, help="--follow: after the line, before keying")
+    tx_args(cw)
     cp = sub.add_parser("chirp", help="chirp1: chirp packets for c/k6/mod/chirpcap.c (docs/k6-chirp.md)")
     cp.add_argument("--lin", action="store_true", help="the linear pass (chirpcap_lin: fmo and rf packets)")
     cp.add_argument("--rounds", type=int, default=None, help="rounds of the ladder (default modem.chirp's)")
@@ -1314,7 +1404,7 @@ def main(argv=None):
         os.environ["K6_BENCH_AS"] = a.as_who
     {"info": cmd_info, "quiet": cmd_quiet, "send": cmd_send, "fsk24": cmd_fsk24, "rx": cmd_rx, "chan": cmd_chan, "steps": cmd_steps,
      "measure": cmd_measure, "cal": cmd_cal, "parrot": cmd_parrot,
-     "cue": cmd_cue, "chirp": cmd_chirp, "ft8": cmd_ft8}[a.cmd](a)
+     "cue": cmd_cue, "chirp": cmd_chirp, "ft8": cmd_ft8, "cw": cmd_cw}[a.cmd](a)
 
 
 if __name__ == "__main__":

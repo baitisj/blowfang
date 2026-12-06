@@ -112,6 +112,8 @@ c/common/
 !c/common/sp_vlr.*
 # the K6 / UV-21 module API's shared head: only K6 and UV-21 modules (and the K6 SURF tests) include it
 !c/common/radio_api.h
+# SURF's shared core: only the K6, UV-21 and RT-950 SURFs include it
+!c/common/surf_core.inc
 sotto
 c/*
 modem/__init__.py
@@ -166,6 +168,8 @@ c/common/
 !c/common/sp_vlr.*
 # the K6 / UV-21 module API's shared head: only K6 and UV-21 modules (and the K6 SURF tests) include it
 !c/common/radio_api.h
+# SURF's shared core: only the K6, UV-21 and RT-950 SURFs include it
+!c/common/surf_core.inc
 sotto
 c/*
 modem/__init__.py

@@ -45,7 +45,9 @@
    each costing the 8080 bus's time (SCREEN_NS a pixel: the base firmware's lcd_write_data, two a
    pixel); --ppm FILE writes it at EXIT (text as blocks, a glyph's box in its colour: the sim has
    no font), --texts prints each text call ("text MS X Y FONT |string|"), and the summary has
-   screen_ms, the bus time the screen took.
+   screen_ms, the bus time the screen took. --regs logs each write of REG_13, 43, 4F and 7E ("rw
+   t=MS c=CHIP r=RR v=VVVV"); a fixed gain moves a chip's reads (gain_db) and REG_43's narrowest
+   filter (0x3658) hears +-3 kHz.
    SPDX-License-Identifier: GPL-3.0-or-later */
 #include <math.h>
 #include <stdio.h>
@@ -112,6 +114,18 @@ static void spi(int c) {
   if (c == 1 && keyed) tx_traffic1++;
 }
 
+/* a fixed gain (REG_7E bit 15: REG_13) moves what a chip reads by its dB from the AGC's top
+   entry, 0x03BE (surf_core.inc's GAINS, egzumer's table of the steps); 0 under the AGC */
+static double gain_db(int c) {
+  static const uint16_t g[] = {0x03FF, 0x03BE, 0x037E, 0x035E, 0x033E, 0x031E, 0x031C, 0x031A};
+  static const int db[] = {0, -7, -12, -17, -22, -27, -33, -45};
+  unsigned i;
+  if (!(ch[c].r[0x7E] & 0x8000u)) return 0.0;
+  for (i = 0; i < 8; i++)
+    if (ch[c].r[0x13] == g[i]) return db[i] + 7.0;
+  return 0.0;
+}
+
 static double level(int c) {
   chip_t *k = &ch[c];
   double p = pow(10.0, (FLOOR_DBM + k->ofs) / 10.0);
@@ -121,14 +135,14 @@ static double level(int c) {
   for (i = 0; i < nsig; i++) {
     double d = fabs((double)sig[i].hz - (double)k->hz), l = sig[i].dbm;
     if (sig[i].period && ms % sig[i].period >= sig[i].on) continue;
-    if (d > 12500.0) l -= 60.0;
+    if (d > (k->r[0x43] == 0x3658u ? 3000.0 : 12500.0)) l -= 60.0;   /* (the narrowest filter: +-3 kHz) */
     p += pow(10.0, l / 10.0);
   }
   if (c == 0 && ch[1].hz) {
     double d = fabs((double)ch[1].hz - (double)k->hz);
     if (d < leak_hz) p += pow(10.0, leak_dbm / 10.0);
   }
-  return 10.0 * log10(p);
+  return 10.0 * log10(p) + gain_db(c);
 }
 
 static uint16_t rf_read(int c, int reg) {
@@ -150,9 +164,13 @@ static uint16_t rf_read(int c, int reg) {
   return ch[c].r[reg & 0x7F];
 }
 
+static int regs_log;                    /* --regs: each write of REG_13, 43, 4F and 7E */
+
 static void rf_write(int c, int reg, uint16_t v) {
   chip_t *k = &ch[c];
   spi(c);
+  if (regs_log && (reg == 0x13 || reg == 0x43 || reg == 0x4F || reg == 0x7E))
+    printf("rw t=%u c=%d r=%02x v=%04x\n", (unsigned)(now_us / 1000), c, reg, v);
   k->r[reg & 0x7F] = v;
   if (reg == 0x30) {
     if (v == 0x0200) {
@@ -383,6 +401,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(a, "--outside")) outside = 1;
     else if (!strcmp(a, "--ppm")) ppm_path = v, i++;
     else if (!strcmp(a, "--texts")) texts = 1;
+    else if (!strcmp(a, "--regs")) regs_log = 1;
     else if (!strcmp(a, "--batt")) batt = atof(v), i++;
     else if (!strcmp(a, "--batt-drop")) batt_drop = atof(v), i++;
     else if (!strcmp(a, "--tones")) {

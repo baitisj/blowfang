@@ -182,8 +182,8 @@ frequency in the middle and carets on the peaks.
 | bottom side key | jump to the next peak below |
 | middle side key | next band: 2 m, 1.25 m, 70 cm, GMRS, marine and weather, air, CUSTOM; held: CUSTOM centred on the middle's frequency |
 | 1 / 3 | zoom in / out |
-| # | next channel step; held: TUNE, type a frequency (`*` for the point, DOWN deletes, # or MENU finishes, EXIT leaves), and CUSTOM is centred on it (the VFO, in SURF) |
-| 4 / 5 | FM, DSB, AM / the band's centre |
+| # | next channel step (off FM also 50, 100, 500 Hz); held: TUNE, type a frequency (`*` for the point, DOWN deletes, # or MENU finishes, EXIT leaves), and CUSTOM is centred on it (the VFO, in SURF) |
+| 4 / 5 | FM, DSB, AM, CW (700 Hz under, squelch open; off FM AM FIX sets the gain, DSB and CW listen narrow) / the band's centre |
 | 7 / 9 / 8 | fixed gain down / up / AGC again |
 | 6 | the receive band switch's next way (port 12, while its polarity is unknown) |
 | * / 0 | monitor (squelch open) / hold (no retunes, carets frozen); independent |

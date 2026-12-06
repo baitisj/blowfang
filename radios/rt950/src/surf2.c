@@ -39,7 +39,10 @@
      ABC              how fast the carets fall (the UV-21's A/B)
      #                next channel step; held: TUNE, type one frequency ('*' the point, # or OK
                       ends it: 446# is 446.000), CUSTOM centred on it
-     1 / 3            zoom in / out; 4 the demodulator (FM, DSB, AM); 5 the band's centre
+     1 / 3            zoom in / out; 4 the demodulator (FM, DSB, AM, CW: DSB 700 Hz under the
+                      middle with the squelch open; off FM a parked listen uses AM FIX, the gain
+                      from the level, and DSB and CW the narrow filter); 5 the band's centre
+     #                (off FM the steps include 50, 100 and 500 Hz)
      7 / 9 / 8        fixed gain down / up, the receivers' own AGC (both chips)
      *                monitor: chip 0's squelch held open (the sweep goes on: "SQL" / "MON")
      0                hold: the sweep stops, the carets and the strip stay put; chip 0 listens
@@ -119,6 +122,7 @@ uint32_t surf2_settle_us = 3000;
 #define SF_EXTRA                                                                          \
   uint32_t swhz;                /* the last frequency read */                             \
   uint8_t rc;                   /* the receiving chip: the middle's owner (2 before the first) */ \
+  uint8_t nb;                   /* its filter narrowed (a parked DSB / CW listen): rf_tune keeps it */ \
   uint16_t cr[2][7];            /* each chip's CR_REGS as the firmware had them */          \
   int16_t hr[4];                /* hold: the last 4 reads on the middle */                  \
   uint8_t hi;                   /* ... the next one goes here */                            \
@@ -280,10 +284,23 @@ static void hush(sf_t *s, int on) {
    (one path select at a time): left on at 440.850 after a wake look, chip 1 ran beside chip 0
    and chip 0's settled level sat at -72 dBm on 2 m and the airband (2026-11-30, image 3aab14c9),
    where chip 1 alone on 70 cm read a -119 floor */
+static void am_gain(sf_t *s, int g);
+
+/* the receiving chip's filter wide again, as the firmware had it (rf_tune leaves REG_43 alone) */
+static void wide(sf_t *s) {
+  if (s->nb) s->api->rf_write(s->rc, 0x43, s->cr[0][CR43]);
+  s->nb = 0;
+}
+
 static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
   const rt_api_t *api = s->api;
   int c = owner(hz), d;
-  if (c == s->rc) hush(s, 1);
+  if (c == s->rc) {
+    hush(s, 1);
+    wide(s);                            /* (the sweep reads wide, with the AGC) */
+    if (s->ax) am_gain(s, 0);
+    hz = LO_HZ(s, hz);                  /* (CW: CW_HZ under) */
+  }
   api->rf_tune(c, hz);
   s->swhz = hz;
   api->delay_us(us);
@@ -311,10 +328,10 @@ static void audio(sf_t *s, int on) {
 static void demod(sf_t *s) {
   const rt_api_t *api = s->api;
   int md = s->md, c = s->rc;
-  s->af = (uint16_t)(md == MD_AM ? AF_AM : md == MD_DSB ? AF_DSB : AF_FM);
-  if (md == MD_DSB || s->zif) {
+  s->af = (uint16_t)(md == MD_AM ? AF_AM : MD_ZIF(md) ? AF_DSB : AF_FM);
+  if (MD_ZIF(md) || s->zif) {
     s->zif = 1;
-    api->rf_write(c, 0x3D, (uint16_t)(md == MD_DSB ? 0 : s->cr[c][CR3D]));
+    api->rf_write(c, 0x3D, (uint16_t)(MD_ZIF(md) ? 0 : s->cr[c][CR3D]));
   }
   api->rf_write(c, 0x73, (uint16_t)((s->cr[c][CR73] & ~0x10u) | (md != MD_FM ? 0x10u : 0)));
   if (s->audio && !s->hush) api->rf_write(c, 0x47, s->af);
@@ -338,6 +355,7 @@ static void gain(sf_t *s) {
   const rt_api_t *api = s->api;
   char *p = put(s->msg, "gain ");
   int c;
+  s->ax = 0;                            /* (AM FIX's gain is overwritten here) */
   for (c = 0; c < 2; c++) {
     uint32_t r13 = s->cr[c][CR13], r7e = s->cr[c][CR7E];
     api->rf_write(c, 0x13, (uint16_t)(s->gx ? GAINS[s->gx - 1] : r13));
@@ -347,6 +365,16 @@ static void gain(sf_t *s) {
   else p = put(p, "auto");
   *p = 0;
   s->t_msg = s->now + MSG_MS;
+}
+
+/* AM FIX's gain g on the receiving chip: fixed at GAINS[g - 1], or its AGC as the firmware had
+   it (0) */
+static void am_gain(sf_t *s, int g) {
+  const rt_api_t *api = s->api;
+  int c = s->rc;
+  s->ax = (uint8_t)g;
+  api->rf_write(c, 0x13, (uint16_t)(g ? GAINS[g - 1] : s->cr[c][CR13]));
+  api->rf_write(c, 0x7E, (uint16_t)(g ? (s->cr[c][CR7E] & 0x0FFFu) | 0xB000u : s->cr[c][CR7E]));
 }
 
 /* the receiving chip for the middle: when the middle crosses the split, the old chip's audio
@@ -359,6 +387,8 @@ static void rc_set(sf_t *s) {
   if (c == o) return;
   if (o <= 1) {
     audio(s, 0);
+    wide(s);                            /* (the old chip's filter and gain back first) */
+    if (s->ax) am_gain(s, 0);
     if (s->mon) squelch(s, 0);
     api->rf_write(o, 0x47, o ? s->cr[1][CR47] : AF_MUTE);   /* (chip 0 put back at EXIT) */
     if (o) api->rf_write(1, 0x48, s->cr[1][CR48]);
@@ -526,16 +556,24 @@ static void sweep_step(sf_t *s) {
   if (s->api->ms() - s->t_chk >= CHK_MS) s->check = 1;
 }
 
-static void park_step(sf_t *s) {
+/* a listen on the middle: tuned there (DSB and CW: then the narrow filter), or the next read;
+   off FM its level through AM FIX (the UV-21's) */
+static int listen(sf_t *s) {
   int d;
   if (!s->tuned) {
     d = read_at(s, C, CHECK_US);
     s->tuned = 1;
     hush(s, 0);
+    if (MD_ZIF(s->md)) s->api->rf_write(s->rc, 0x43, BW_NARROWER), s->nb = 1;
   } else {
     s->api->delay_us(PARK_US);
     d = dbm(s);
   }
+  return amfix(s, d);
+}
+
+static void park_step(sf_t *s) {
+  int d = listen(s);
   if (s->mon && !s->audio) audio(s, 1);
   s->sel_dbm = d;
   if (d >= s->sfl + SQ_DB) pm_heard(s);
@@ -561,15 +599,9 @@ static void park_step(sf_t *s) {
 static void hold_step(sf_t *s) {
   int d, a, k;
   if (s->hnf == HNF_NONE) s->hnf = (s->sfl + 3) * 16;   /* (about the noise's middle; then measured) */
-  if (!s->tuned) {
-    d = read_at(s, C, CHECK_US);
-    s->tuned = 1;
-    hush(s, 0);
+  if (!s->tuned)
     for (k = 0; k < 4; k++) s->hr[k] = (int16_t)(s->hnf >> 4);
-  } else {
-    s->api->delay_us(PARK_US);
-    d = dbm(s);
-  }
+  d = listen(s);
   s->check = 0;
   s->sel_dbm = d;
   s->hr[s->hi++ & 3] = (int16_t)d;
@@ -641,13 +673,7 @@ static void on_key(sf_t *s, int k) {
     s->t_msg = s->now + MSG_MS;
     break;
   case '#' | RT_LONG: ed_start(s, 3); break;   /* TUNE: CUSTOM centred on what's typed */
-  case '#':
-    s->st = (uint8_t)(s->st + 1 == NSTEPS ? 0 : s->st + 1);
-    s->ch = STEPS[s->st];
-    note(s, "step");
-    stepn(s->msg + 5, s->ch)[0] = 0;
-    s->msg[4] = ' ';
-    break;
+  case '#': step_key(s); break;          /* the next step (under 1 kHz off FM only) */
   case '7':
   case '9':
     if (!s->gx) s->gx = k == '7' ? 2 : 1;
@@ -689,9 +715,8 @@ static void on_key(sf_t *s, int k) {
     if (!s->audio) s->t_open = s->now - HANG_MS - 1;   /* (an old open doesn't reopen it) */
     if (!s->hold) moved(s);           /* (sweeping again: check the middle first) */
     break;
-  case '4':
-    s->md = (uint8_t)(s->md + 1 == NMD ? 0 : s->md + 1);
-    demod(s);
+  case '4':                               /* FM, DSB, AM, CW (CW opens the squelch) */
+    md_set(s, s->md + 1 == NMD ? 0 : s->md + 1);
     note(s, MD_NAME[s->md]);
     measure_sfl(s);
     s->stale = 1;
@@ -945,6 +970,7 @@ static void draw(sf_t *s) {
   if (s->hold) p = put(p, " HLD");
   if (s->ptt) p = put(p, " TX");
   if (s->gx) p = put(sint(put(p, " G"), GAIN_DB[s->gx - 1]), "");
+  else if (s->ax) p = sint(put(p, " A"), GAIN_DB[s->ax - 1]);   /* (AM FIX's gain) */
   if (s->bmv > 0) p = put(fix(put(p, " "), (uint32_t)s->bmv / 100u, 1), "V");
   for (r = 0; MD_NAME[s->md][r]; r++) {}
   if (p > t + 28 - r) p = t + 28 - r;    /* (29 characters across: the right end goes first) */
