@@ -8,6 +8,7 @@
     python3 mini_image.py trial BASE.ufw TRIAL.bin OUT.ufw OUT.flash [--stamp N]
     python3 mini_image.py selftest BASE.ufw
     python3 mini_image.py boot FILE.ufw SDK_UBOOT.boot
+    python3 mini_image.py check-trial BASE.ufw IMAGE.ufw
 
 `build` takes a Mini .ufw as the base (in CI the public GPL build of UV-5R_MINI_RADIO_MOD,
 fetched and checked by hash, never committed: it carries Baofeng's bootloader and resources),
@@ -21,6 +22,8 @@ replaces app.bin with our core (and, at the core's fixed 48 KB, a system image),
 trial.S): the base's first instruction becomes a jump to the trial's key check. `selftest`
 proves the packer on the base itself: rebuilt from its own app.bin, the image must come out
 byte for byte. `boot` compares the bootloader inside a .ufw with JieLi's SDK uboot.boot.
+`check-trial` is the bench runner's gate before a trial image goes to a radio: the image must
+be exactly the base with one trial blob.
 
 `system` writes a stand-in system image for tests: the core's header (magic "BFSY", entry,
 size, CRC-16 of the body, CRC-16 of the header) and a few bytes that are never run.
@@ -335,6 +338,28 @@ def test_system(bad_crc=False):
     return head + struct.pack("<H", crc16(head)) + body
 
 
+def check_trial(base, image):
+    """Is `image` exactly what trial() makes from `base` and the trial blob found inside it?
+    Then it is the base firmware, four bytes of its entry aside, plus that blob and nothing
+    else. Returns (ok, text)."""
+    try:
+        app = base_app(image)
+        own = base_app(base)
+        at = app.find(struct.pack("<I", TRIAL_MAGIC), len(own))
+        if at < 0:
+            return False, "no trial blob behind the base's app.bin"
+        blob = app[at:]
+        stamp, link = struct.unpack_from("<II", blob, 20)
+        if link - ENTRY != at:
+            return False, f"the trial blob lies at {at:#x} but is linked for {link - ENTRY:#x}"
+        ufw, _, _ = trial(base, blob, stamp)
+    except (ValueError, struct.error, IndexError) as e:
+        return False, str(e)
+    if ufw != bytes(image):
+        return False, "the image is not the base with this trial blob and nothing else"
+    return True, f"the base's firmware with a trial blob of {len(blob)} bytes at {link:#x}, stamp {stamp}"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -360,7 +385,14 @@ def main():
     bt = sub.add_parser("boot")
     bt.add_argument("ufw")
     bt.add_argument("sdk_uboot")
+    ct = sub.add_parser("check-trial")
+    ct.add_argument("base")
+    ct.add_argument("image")
     a = ap.parse_args()
+    if a.cmd == "check-trial":
+        ok, text = check_trial(open(a.base, "rb").read(), open(a.image, "rb").read())
+        print(("trial image: " if ok else "NOT a trial image of this base: ") + text)
+        return 0 if ok else 1
     if a.cmd == "boot":
         same, lines = boot_compare(open(a.ufw, "rb").read(), open(a.sdk_uboot, "rb").read())
         print("\n".join(lines))

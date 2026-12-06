@@ -1527,3 +1527,127 @@ def test_uv380_tap_decoder_writes_a_wav(tmp_path):
     v = [int.from_bytes(b[i:i + 2], "little", signed=True) for i in range(0, len(b), 2)]
     assert v[:2] == [16, -16] and v[64:128] == [0] * 64 and v[128] == 32767
     assert br.DECODERS["uv380.tap"]["argv"][:2] == ("tools/bench_decode.py", "uv380tap")
+
+
+# ---- the UV-5R Mini's steps (the vendored tools are faked: no port is opened)
+
+MINI_OK = {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw",
+           "sha256": br.MINI_N39_SHA256, "battery": "Jeff: full, on the charger"}
+
+
+class FakeMini:
+    """stands in for mini_run: N39's telemetry answers `diag` times, then update-mode pings get a
+    pong after `silent` silent tries; the flasher ends with `result`"""
+
+    def __init__(self, diag=0, silent=0, result="RESULT 0x00 in loader: OK", keyed=False, trial_ok=True):
+        self.diag, self.silent, self.result, self.keyed, self.trial_ok = diag, silent, result, keyed, trial_ok
+        self.calls = []
+
+    def __call__(self, ctx, argv, timeout, env, out):
+        tool = os.path.basename(argv[1])
+        self.calls.append([tool] + argv[2:])
+        if tool == "mini_native_diag.py":
+            if self.diag > 0:
+                self.diag -= 1
+                return 0, None, json.dumps({"build": 39, "tx_keyed": self.keyed})
+            return 1, None, "Traceback\nSystemExit: no answer"
+        if tool == "mini_image.py":
+            return (0 if self.trial_ok else 1), None, "trial image" if self.trial_ok else "NOT a trial image"
+        if argv[3] == "identify":
+            if self.silent > 0:
+                self.silent -= 1
+                return 0, None, "NO RADIO IN UPDATE MODE ANSWERED."
+            return 0, None, "PONG: application answered (update mode confirmed)"
+        return 0, None, self.result
+
+
+@pytest.fixture
+def mini(work, monkeypatch):
+    img = work / "uv5rmini" / "images"
+    img.mkdir(parents=True)
+    monkeypatch.setattr(br, "radio_cable", lambda radio: "/dev/ttyUSB7")
+    monkeypatch.setattr(br.time, "sleep", lambda s: None)
+    monkeypatch.setattr(br, "sha256", lambda p: {"mini-native-n39.ufw": br.MINI_N39_SHA256,
+                                                 "stock-nrfb-v0.05.ufw": br.MINI_STOCK_SHA256,
+                                                 "trial1.ufw": "1" * 64}.get(os.path.basename(p), "f" * 64))
+    (img / "mini-native-n39.ufw").write_bytes(b"n39")
+    (img / "trial1.ufw").write_bytes(b"t1")
+    return br.Ctx(job("m", freq_mhz="bench"), str(work / "rd"), rig=lambda *a: "0")
+
+
+def test_mini_steps_checked_and_flash_local_only(work):
+    assert br.check_job(job("m", MINI_OK, freq_mhz="bench")) == []
+    trial = dict(MINI_OK, kind="trial", image="images/trial1.ufw", sha256="1" * 64, commit="ccfa9b7")
+    assert br.check_job(job("m", trial, freq_mhz="bench")) == []
+    assert br.check_job(job("m", dict(trial, via="n39"), freq_mhz="bench")) == []
+    assert br.check_job(job("m", dict(MINI_OK, kind="stock", image="stock", sha256=br.MINI_STOCK_SHA256),
+                            freq_mhz="bench")) == []
+    for bad in (dict(MINI_OK, sha256="0" * 64), dict(MINI_OK, battery=""), dict(MINI_OK, image="../x.ufw"),
+                dict(MINI_OK, kind="core"), dict(MINI_OK, args=["9600"]), dict(MINI_OK, background=True),
+                dict(MINI_OK, via="rom"), dict(trial, commit=None), dict(trial, sha256=br.MINI_N39_SHA256),
+                dict(trial, via="n39", wait_s=600, timeout=1200), dict(MINI_OK, wait_s=2400),
+                dict(MINI_OK, kind="stock"), {"do": "mini.identify", "wait_s": 10},
+                {"do": "mini.diag", "args": ["x"]}):
+        assert problems(job("m", bad, freq_mhz="bench")), bad
+    bi = pytest.importorskip("bench_inbox")
+    assert any("local submit" in p for p in bi.remote_rules(job("m", MINI_OK, freq_mhz="bench")))
+    assert not any("local submit" in p for p in bi.remote_rules(job("m", {"do": "mini.diag"}, freq_mhz="bench")))
+
+
+def test_mini_identify_is_not_fooled_by_n39(mini, monkeypatch):
+    fake = FakeMini(diag=99)
+    monkeypatch.setattr(br, "mini_run", fake)
+    rc, why = br.mini_step(mini, {"do": "mini.identify"}, {}, 60)
+    assert rc == 1 and "N39 is running" in why
+    assert all(c[0] == "mini_native_diag.py" for c in fake.calls)       # not one ping went out
+
+
+def test_mini_armed_wait_passes_once_update_mode_answers(mini, monkeypatch):
+    fake = FakeMini(diag=2, silent=3)
+    monkeypatch.setattr(br, "mini_run", fake)
+    assert br.mini_step(mini, {"do": "mini.identify", "wait_s": 600, "timeout": 700}, {}, 700) == (0, None)
+    assert [c[0] for c in fake.calls].count("mini_fw_update.py") == 4
+
+
+def test_mini_flash_through_update_mode(mini, monkeypatch):
+    fake = FakeMini()
+    monkeypatch.setattr(br, "mini_run", fake)
+    assert br.mini_step(mini, MINI_OK, {}, 600) == (0, None)
+    assert fake.calls[-1] == ["mini_fw_update.py", "/dev/ttyUSB7", "flash",
+                              str(br.mini_image_path("images/mini-native-n39.ufw")), br.MINI_N39_SHA256]
+    log = open(os.path.join(mini.rd, "runner.log")).read()
+    assert "the way back to stock: NOT on hamlet" in log and "full, on the charger" in log
+
+
+def test_mini_flash_refuses_when_n39_would_take_it_instead(mini, monkeypatch):
+    fake = FakeMini(diag=99)
+    monkeypatch.setattr(br, "mini_run", fake)
+    rc, why = br.mini_step(mini, MINI_OK, {}, 600)
+    assert rc == 1 and "N39 is running" in why
+    assert not any("flash" in c for c in fake.calls)
+
+
+def test_mini_trial_image_is_checked_and_goes_through_n39(mini, monkeypatch):
+    step = dict(MINI_OK, kind="trial", via="n39", image="images/trial1.ufw", sha256="1" * 64, commit="ccfa9b7")
+    fake = FakeMini(diag=99)
+    monkeypatch.setattr(br, "mini_run", fake)
+    assert br.mini_step(mini, step, {}, 600) == (0, None)
+    assert [c[0] for c in fake.calls] == ["mini_image.py", "mini_native_diag.py", "mini_fw_update.py"]
+    assert fake.calls[0][1:] == ["check-trial", str(br.mini_image_path("images/mini-native-n39.ufw")),
+                                 str(br.mini_image_path("images/trial1.ufw"))]
+    monkeypatch.setattr(br, "mini_run", FakeMini(diag=99, trial_ok=False))
+    with pytest.raises(br.Refused, match="not N39 with one trial blob"):
+        br.mini_step(mini, step, {}, 600)
+    monkeypatch.setattr(br, "mini_run", FakeMini(diag=99, keyed=True))
+    assert "keyed" in br.mini_step(mini, step, {}, 600)[1]
+    monkeypatch.setattr(br, "mini_run", FakeMini(diag=0))
+    assert "does not answer" in br.mini_step(mini, step, {}, 600)[1]
+
+
+def test_mini_flash_reports_the_radios_result(mini, monkeypatch):
+    monkeypatch.setattr(br, "mini_run", FakeMini(result="RESULT 0x97 in app: unknown"))
+    assert br.mini_step(mini, MINI_OK, {}, 600) == (1, "the update ended with result 0x97 in the app")
+    monkeypatch.setattr(br, "mini_run", FakeMini(result="No frame from the radio for 60 s"))
+    assert "no result from the radio" in br.mini_step(mini, MINI_OK, {}, 600)[1]
+    with pytest.raises(br.Refused, match="sha256"):
+        br.mini_step(mini, dict(MINI_OK, image="images/trial1.ufw"), {}, 600)

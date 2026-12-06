@@ -28,7 +28,8 @@ steps. Every step is one of a fixed set (k6.install, k6.flash, k6.update, k6.upl
 ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, uv380.flash, uv380.cmd,
 uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash,
 kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run, mod.air, serial.list,
-serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, decode), turned into one
+serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, mini.identify, mini.diag,
+mini.flash, decode), turned into one
 command of the bench's own tools. There is no step that runs a script: a script could do anything,
 and the point is that the runner checks everything before it keys. The checks, in code:
 
@@ -72,6 +73,19 @@ and the point is that the runner checks everything before it keys. The checks, i
     (only those: nothing else can be spelled, so no CPS or update handshake), up to 60
     With "wait_s" (and --ptt) the flash is armed: it probes the cable every 2 s, one bootloader
     probe packet each, until the side-key bootloader answers, so the go is one action on the radio
+  - the UV-5R Mini's cable (state/cables.json "uv5rmini") only through the vendored firmware's own
+    tools (radios/uv5rmini/fw/tools): mini.diag sends the public N39 build's one telemetry request;
+    mini.identify sends only update-mode pings and passes when a radio in update mode answers them
+    while N39's telemetry stays silent (stock's update mode, or our trial core: N39 itself answers
+    pings at any time, so a pong alone proves nothing), with "wait_s" armed, so the go is one
+    action on the radio (power on with PTT-A and = held); mini.flash (a local submit only) sends one
+    .ufw from ~/blowfang-work/uv5rmini/images (or "stock": private/uv5rmini/stock-nrfb-v0.05.ufw)
+    whose sha256 the job pins: the public N39 build and stock V0.05 by their known hashes, a trial
+    image only when mini_image.py check-trial shows it is N39 plus one trial blob and nothing
+    else. No other Mini image goes to a radio from here. "via" says which update path must be
+    live first ("update": as mini.identify; "n39": N39's own listener, telemetry answering, not
+    keyed). A stock Mini cannot tell its battery over the cable, so the step carries Jeff's word
+    on it ("battery": "full, on the charger")
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
     --assign uv5rmini=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
@@ -157,7 +171,8 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "sim.soapyfang": 3600,
                 "serial.list": 30, "serial.identify": 90, "rt950.info": 60, "rt950.read": 1800, "rt950.compare": 60,
                 "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60,
-                "rt950.keys": RT950_LISTEN_MAX_S + 60}
+                "rt950.keys": RT950_LISTEN_MAX_S + 60,
+                "mini.identify": 120, "mini.diag": 60, "mini.flash": 600}
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
 PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8", "cw")
 PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw")
@@ -997,6 +1012,8 @@ def check_step(job, i, step, rs, problems):
                 problems.append(f"{what}: wait_s only with --ptt (it waits for the side-key bootloader)")
             elif step.get("timeout", STEP_TIMEOUT[do]) < w + RT950_UPLOAD_S:
                 problems.append(f"{what}: timeout must cover wait_s plus {RT950_UPLOAD_S} s for the upload")
+    elif do in ("mini.identify", "mini.diag", "mini.flash"):
+        check_mini_step(step, what, problems)
     elif do == "rt950.compare":
         if not ID_RE.match(str(step.get("backup", ""))):
             problems.append(f"{what}: backup: the id of an earlier rt950.read job")
@@ -1032,6 +1049,67 @@ def check_step(job, i, step, rs, problems):
         check_commit(step, what, problems)
         if args:
             problems.append(f"{what}: takes no args")
+
+
+# ---- the UV-5R Mini: the vendored GPL firmware's own tools on the Mini's cable ----
+MINI_N39_SHA256 = "3de41f7a594b1bf2f16f2228809e387bcb3042cb0b9c0e5731f85402835db5fa"
+MINI_STOCK_SHA256 = "054bddccd181b615b6f367179fada95f67b4f1b8611153e4f3d2836b86222772"
+MINI_PINNED = {"n39": MINI_N39_SHA256,       # UV-5R_MINI_RADIO_MOD 743e0c1 firmware/mini-native-n39.ufw
+               "stock": MINI_STOCK_SHA256}   # stock NRFB V0.05
+MINI_KINDS = ("n39", "stock", "trial")
+MINI_IMAGE_RE = re.compile(r"images/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.ufw")
+MINI_N39_FILE = "images/mini-native-n39.ufw"
+MINI_WAIT_MIN_S = 30
+MINI_WAIT_MAX_S = 2400            # 40 min, as the other armed waits
+MINI_FLASH_S = 420                # what an update needs once the radio answers (about 4 min)
+MINI_PING_S = 4                   # one identify pass: 2 s of listening, then pings for this long
+
+
+def mini_dir(*parts):
+    return os.path.join(work(), "uv5rmini", *parts)
+
+
+def mini_image_path(image):
+    if image == "stock":
+        return os.path.join(work(), "private", "uv5rmini", "stock-nrfb-v0.05.ufw")
+    return mini_dir(*image.split("/"))
+
+
+def check_mini_step(step, what, problems):
+    do = step["do"]
+    if step.get("args") or step.get("background"):
+        problems.append(f"{what}: takes no args, never in the background")
+    if do == "mini.diag":
+        return
+    if "wait_s" in step:
+        w = step["wait_s"]
+        if not isinstance(w, int) or isinstance(w, bool) or not MINI_WAIT_MIN_S <= w <= MINI_WAIT_MAX_S:
+            problems.append(f"{what}: wait_s: whole seconds {MINI_WAIT_MIN_S}..{MINI_WAIT_MAX_S}")
+        elif do == "mini.flash" and step.get("via", "update") != "update":
+            problems.append(f"{what}: wait_s only with via \"update\" (it waits for the keys-held power-on)")
+        elif step.get("timeout", STEP_TIMEOUT[do]) < w + (MINI_FLASH_S if do == "mini.flash" else 30):
+            problems.append(f"{what}: timeout must cover wait_s plus "
+                            f"{MINI_FLASH_S if do == 'mini.flash' else 30} s")
+    if do == "mini.identify":
+        return
+    kind, image, sha = step.get("kind"), str(step.get("image", "")), str(step.get("sha256", ""))
+    if kind not in MINI_KINDS:
+        problems.append(f"{what}: kind: one of {', '.join(MINI_KINDS)}")
+    if not (image == "stock" if kind == "stock" else MINI_IMAGE_RE.fullmatch(image)):
+        problems.append(f"{what}: image: images/NAME.ufw under ~/blowfang-work/uv5rmini (kind stock: \"stock\")")
+    if not HEX_RE.match(sha):
+        problems.append(f"{what}: sha256: the image's, 64 lower-case hex")
+    elif kind in MINI_PINNED and sha != MINI_PINNED[kind]:
+        problems.append(f"{what}: sha256 is not the known {kind} image's ({MINI_PINNED[kind][:12]}...)")
+    elif kind == "trial" and sha in MINI_PINNED.values():
+        problems.append(f"{what}: that sha256 is a pinned image's, not a trial image's")
+    if kind == "trial":
+        check_commit(step, what, problems)
+    if step.get("via", "update") not in ("update", "n39"):
+        problems.append(f"{what}: via: \"update\" (stock's update mode or the trial core) or \"n39\" (N39's listener)")
+    if not (isinstance(step.get("battery"), str) and 0 < len(step["battery"].strip()) <= 200):
+        problems.append(f"{what}: battery: Jeff's word on the battery, 1-200 characters (a stock Mini can't"
+                        " report it over the cable, and an update must not lose power)")
 
 
 USB_IDS_RE = re.compile(r"[0-9a-f]{4}:[0-9a-f]{4}")
@@ -1248,6 +1326,132 @@ def rt950_flash_step(ctx, step, env, timeout):
     argv = [py(), rt950_dir("jm", "tools", "firmware_upload.py"), "upload", port, path] \
         + list(step.get("args", []))
     return run_proc(ctx, argv, rt950_dir("jm"), timeout, env)
+
+
+def mini_tool(ctx, name):
+    return os.path.join(job_checkout(ctx.job), "radios", "uv5rmini", "fw", "tools", name)
+
+
+def mini_run(ctx, argv, timeout, env, out):
+    """one of the vendored Mini tools, run in the job's folder (the flasher keeps its own log
+    beside it), its output kept in `out` and copied into the job's log; (rc, why, text)"""
+    path = os.path.join(ctx.rd, out)
+    ctx.say("$ " + " ".join(argv))
+    with open(path, "ab") as f:
+        start = f.tell()
+        p = subprocess.Popen(argv, cwd=ctx.rd, env=env, stdin=subprocess.DEVNULL, stdout=f,
+                             stderr=subprocess.STDOUT, start_new_session=True)
+        end = time.monotonic() + timeout
+        why = None
+        while p.poll() is None:
+            if ctx.cancelled():
+                why = "cancelled"
+            elif time.monotonic() > end:
+                why = f"timeout {timeout:.0f} s"
+            if why:
+                ctx.say(f"stopping ({why}): SIGTERM to the step's process group")
+                stop_group(p)
+                break
+            time.sleep(0.2)
+    with open(path, "rb") as f:
+        f.seek(start)
+        text = f.read().decode(errors="replace")
+    for line in text.splitlines()[-40:]:
+        ctx.say("  " + line)
+    return p.returncode, why, text
+
+
+def mini_n39_answers(ctx, port, env):
+    """N39's telemetry (the one request mini_native_diag.py sends): its JSON as a dict when the
+    public build is running, else None (stock, update mode, the trial core, or no radio)"""
+    rc, why, text = mini_run(ctx, [py(), mini_tool(ctx, "mini_native_diag.py"), port], 30, env, "mini-diag.out")
+    if why or rc:
+        return None
+    try:
+        return json.loads(text[text.index("{"):text.rindex("}") + 1])
+    except ValueError:
+        return {}
+
+
+def mini_update_mode(ctx, port, env, wait_s=None):
+    """None when a radio in update mode answers pings on the Mini's cable while N39's telemetry is
+    silent, else why not. With wait_s it keeps trying (the armed wait: the go is Jeff's power-on
+    with PTT-A and = held)"""
+    end = time.monotonic() + (wait_s or 0)
+    if wait_s:
+        ctx.say(f"ARMED: waiting up to {wait_s} s for a Mini in update mode on {port}"
+                " (switch it off, hold PTT-A and =, switch it on)")
+    n = 0
+    while True:
+        if ctx.cancelled():
+            return "cancelled while waiting for update mode"
+        n += 1
+        last = "no answer to the pings"
+        if mini_n39_answers(ctx, port, env) is not None:
+            last = "N39 is running and answers by itself: not in update mode"
+        else:
+            rc, why, text = mini_run(ctx, [py(), mini_tool(ctx, "mini_fw_update.py"), port, "identify",
+                                           str(MINI_PING_S)], 60, env, "mini-identify.out")
+            if why:
+                return why
+            if "PONG: application answered" in text:
+                ctx.say(f"a Mini in update mode answered (try {n})")
+                return None
+            if "radio talked first" in text:
+                last = "the radio talked first (a loader in the middle of an update?)"
+        if time.monotonic() >= end:
+            return f"{last} ({n} tries): nothing was sent that a radio acts on"
+        time.sleep(1.0)
+
+
+def mini_step(ctx, step, env, timeout):
+    port = radio_cable("uv5rmini")
+    do = step["do"]
+    if do == "mini.diag":
+        d = mini_n39_answers(ctx, port, env)
+        return (0, None) if d is not None else (1, "no telemetry answer: N39 is not running on that cable")
+    if do == "mini.identify":
+        why = mini_update_mode(ctx, port, env, step.get("wait_s"))
+        return (1, why) if why else (0, None)
+    path = mini_image_path(step["image"])
+    if not os.path.isfile(path):
+        raise Refused(f"no {path}")
+    if sha256(path) != step["sha256"]:
+        raise Refused(f"{step['image']}: sha256 {sha256(path)}, not the job's {step['sha256']}")
+    if step["kind"] == "trial":
+        base = mini_dir(*MINI_N39_FILE.split("/"))
+        if not os.path.isfile(base) or sha256(base) != MINI_N39_SHA256:
+            raise Refused(f"no {base} with the public N39 build's sha256: a trial image is checked against it")
+        tool = os.path.join(job_checkout(ctx.job), "radios", "uv5rmini", "tools", "mini_image.py")
+        rc, why, text = mini_run(ctx, [py(), tool, "check-trial", base, path], 120, env, "mini-check.out")
+        if rc or why:
+            raise Refused(f"{step['image']} is not N39 with one trial blob (mini_image.py check-trial)")
+    stock = mini_image_path("stock")
+    back = os.path.isfile(stock) and sha256(stock) == MINI_STOCK_SHA256
+    ctx.say(f"the battery, by the job: {step['battery'].strip()}")
+    ctx.say("the way back to stock: " + (stock if back else f"NOT on hamlet ({stock} with the stock V0.05 sha256)"))
+    t0 = time.monotonic()
+    if step.get("via", "update") == "n39":
+        d = mini_n39_answers(ctx, port, env)
+        if d is None:
+            return 1, "N39's telemetry does not answer: its listener is not there to take the update"
+        if d.get("tx_keyed"):
+            return 1, "N39 reports the transmitter keyed: no update while it transmits"
+    else:
+        why = mini_update_mode(ctx, port, env, step.get("wait_s"))
+        if why:
+            return 1, why
+    timeout -= time.monotonic() - t0
+    rc, why, text = mini_run(ctx, [py(), mini_tool(ctx, "mini_fw_update.py"), port, "flash", path, step["sha256"]],
+                             timeout, env, "mini-flash.out")
+    if why:
+        return 1, why
+    res = re.findall(r"RESULT (0x[0-9a-f]{2}) in (\w+)", text)
+    if res and res[-1] == ("0x00", "loader"):
+        return 0, None
+    if res:
+        return 1, f"the update ended with result {res[-1][0]} in the {res[-1][1]}"
+    return 1, f"no result from the radio (flasher exit {rc}): see mini-flash.out"
 
 
 def rt950_keys_io(port, keys, gap, seconds):
@@ -2056,7 +2260,8 @@ def uses_ic7100(step):
 # read-only steps (a logger on the UV-21's console, a stock clone read on the K6's cable)
 CABLE_STEPS = {"k6.install": "k6", "k6.flash": "k6", "k6.update": "k6", "logger": "k6",
                "kplug.read": "uv21", "kdh.probe": "uv21", "kdh.dump": "uv21", "kdh.flash": "uv21",
-               "kdh.console": "uv21", "uv21.mod": "uv21", "uv21.sotto": "uv21"}
+               "kdh.console": "uv21", "uv21.mod": "uv21", "uv21.sotto": "uv21",
+               "mini.identify": "uv5rmini", "mini.diag": "uv5rmini", "mini.flash": "uv5rmini"}
 CABLE_PICK = ("logger", "kplug.read")
 
 
@@ -2696,6 +2901,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = rt950_files_step(ctx, env)
             elif step["do"] == "rt950.flash":
                 rc, why = rt950_flash_step(ctx, step, env, timeout)
+            elif step["do"] in ("mini.identify", "mini.diag", "mini.flash"):
+                rc, why = mini_step(ctx, step, env, timeout)
             elif step["do"] == "ic7100.power0":
                 ctx.rig("L", "RFPOWER", "0")
                 p = rig_power(ctx.rig)
@@ -3270,6 +3477,16 @@ def sample_jobs(tmp, co, key):
         ("RT-950 stock read over its cable", J("ok-rt950", {"do": "rt950.info", "cable": "1a86:7523"}, {"do": "rt950.read", "cable": "1a86:7523", "args": ["--addr", "2", "--passes", "2"]}, freq_mhz="bench"), True),
         ("RT-950 cable read against Stage A", J("ok-rt950cmp", {"do": "rt950.compare", "backup": "rt950-read-1125b"}, freq_mhz="bench"), True),
         ("RT-950 stock and dump images listed", J("ok-rt950files", {"do": "rt950.files"}, freq_mhz="bench"), True),
+        ("Mini: armed wait for update mode, then the public N39 build", J("ok-minin39", {"do": "mini.identify", "wait_s": 2400, "timeout": 2460}, {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": MINI_N39_SHA256, "battery": "Jeff: full, on the charger"}, {"do": "wait", "seconds": 20}, {"do": "mini.diag"}, freq_mhz="bench", minutes=55), True),
+        ("Mini: a trial image through N39's listener", J("ok-minitrial", {"do": "mini.diag"}, {"do": "mini.flash", "kind": "trial", "via": "n39", "image": "images/trial1.ufw", "sha256": "1" * 64, "commit": "ccfa9b7", "battery": "N39 shows 4 bars"}, freq_mhz="bench"), True),
+        ("Mini: an armed trial flash through the trial core", J("ok-miniarm", {"do": "mini.flash", "kind": "trial", "image": "images/trial2.ufw", "sha256": "2" * 64, "commit": "ccfa9b7", "battery": "N39 shows 4 bars", "wait_s": 2400, "timeout": 2900}, freq_mhz="bench", minutes=55), True),
+        ("Mini: an image called N39 with another hash", J("bad-minin39", {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": "0" * 64, "battery": "full"}, freq_mhz="bench"), False),
+        ("Mini: a flash with nothing said about the battery", J("bad-minibat", {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": MINI_N39_SHA256}, freq_mhz="bench"), False),
+        ("Mini: a trial image without its commit", J("bad-minicommit", {"do": "mini.flash", "kind": "trial", "image": "images/trial1.ufw", "sha256": "1" * 64, "battery": "full"}, freq_mhz="bench"), False),
+        ("Mini: an image of no known kind", J("bad-minikind", {"do": "mini.flash", "kind": "core", "image": "images/core.ufw", "sha256": "3" * 64, "commit": "ccfa9b7", "battery": "full"}, freq_mhz="bench"), False),
+        ("Mini: an image outside its folder", J("bad-minipath", {"do": "mini.flash", "kind": "trial", "image": "../x.ufw", "sha256": "1" * 64, "commit": "ccfa9b7", "battery": "full"}, freq_mhz="bench"), False),
+        ("Mini: an armed wait whose timeout ends inside it", J("bad-miniwait", {"do": "mini.identify", "wait_s": 2400}, freq_mhz="bench", minutes=55), False),
+        ("Mini: telemetry with an option", J("bad-minidiag", {"do": "mini.diag", "args": ["--raw"]}, freq_mhz="bench"), False),
         ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
         ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),
         ("RT-950 band steps over the cable while listening", J("ok-rt950keys", {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["kN", "kN", "k1", "kS", "kR"], "gap_s": 6, "seconds": 60}, freq_mhz="bench"), True),
@@ -3300,6 +3517,8 @@ def inbox_samples():
         ("a Pluto flash", J("in-plutoflash", {"do": "pluto.flash", "args": ["job:r.itb", "run:bk"]}), False),
         ("the K-plug cable map", J("in-ident", {"do": "serial.identify", "args": ["--save"]}, freq_mhz="bench"), True),
         ("an RT-950 stock backup read", J("in-rt950", {"do": "serial.list"}, {"do": "rt950.read", "cable": "1a86:7523"}, freq_mhz="bench"), True),
+        ("a Mini flash", J("in-miniflash", {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": MINI_N39_SHA256, "battery": "full"}, freq_mhz="bench"), False),
+        ("a Mini telemetry read and update-mode ping", J("in-minidiag", {"do": "mini.diag", "continue_on_error": True}, {"do": "mini.identify"}, freq_mhz="bench"), True),
         ("an RT-950 upload", J("in-rt950flash", {"do": "rt950.flash", "image": "ci-image/x.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), False),
         ("a Pluto RAM boot of a pushed FIT", J("in-ramboot", {"do": "pluto.fw", "args": ["ramboot", "job:r.itb"]}), True),
         ("a K6 module as C source", J("in-c", {"do": "k6.upload", "module": "job:m.c"}), False),

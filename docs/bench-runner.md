@@ -204,6 +204,35 @@ cables in `cables.json` are taken out, so the UV-21's CH340 never gets the CPS h
 serial-hold reader runs at a time, on either cable; a cable step frees only its own cable, and a
 logger on the other one keeps reading.
 
+## The UV-5R Mini
+
+Three steps run the vendored GPL firmware's own tools (`radios/uv5rmini/fw/tools`) on the Mini's
+cable (`uv5rmini` in `state/cables.json`):
+
+| Step | What goes to the radio |
+| --- | --- |
+| `mini.diag` | the public N39 build's one telemetry request; passes when N39 answers |
+| `mini.identify` | N39's telemetry request, then update-mode pings; passes when a radio in update mode answers the pings **while N39's telemetry stays silent**. N39 answers pings at any time, so a pong alone would not tell stock's update mode or our trial core from N39. With `"wait_s"` (30 to 2400) it is armed: it keeps trying, and the go is one action on the radio (switch off, hold PTT-A and `=`, switch on) |
+| `mini.flash` | one `.ufw`, by the vendored flasher. A local submit only, never the inbox |
+
+`mini.flash` takes `"kind"`, `"image"`, `"sha256"`, `"battery"` and optionally `"via"` and `"wait_s"`:
+
+- `"kind": "n39"`: the public N39 build, `images/mini-native-n39.ufw` under `~/blowfang-work/uv5rmini`,
+  by its known hash. `"kind": "stock"`: stock NRFB V0.05, `"image": "stock"`
+  (`~/blowfang-work/private/uv5rmini/stock-nrfb-v0.05.ufw`), by its known hash. `"kind": "trial"`: a
+  trial image (`radios/uv5rmini/README.md`), with its `"commit"`; the runner runs
+  `mini_image.py check-trial` first, which passes only an image that is N39 plus one trial blob and
+  nothing else. No other Mini image goes to a radio from the runner.
+- `"via": "update"` (the default) needs a radio in update mode as `mini.identify` does, armed with
+  `"wait_s"`; `"via": "n39"` needs N39's telemetry answering and the transmitter not keyed, and
+  sends through N39's own listener.
+- `"battery"`: Jeff's word on the battery. A stock Mini cannot report it over the cable, and an
+  update takes about four minutes and must not lose power.
+
+The step passes only on the loader's result 0x00. The flasher's log (`mini_fw_update.log`) and the
+tools' output stay in the job's folder; the log says whether the stock file, the way back, is on
+hamlet.
+
 ## Batteries
 
 Jeff's standard (2026-11-30): every active bench radio's battery is read every 10 minutes, logged

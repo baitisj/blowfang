@@ -78,7 +78,7 @@ LOG_MAX = 512 << 10
 KEEP_WORKTREES = 6                 # inbox-* / src-* worktrees kept beside the ones in use
 FINAL = ("done", "failed", "refused", "cancelled")
 REMOTE_NO_STEPS = ("k6.install", "k6.flash", "k6.update", "uv380.flash", "pluto.flash", "kdh.flash",
-                   "rt950.flash")
+                   "rt950.flash", "mini.flash")
 SOURCES_STEPS = ("uv380.send", "uv380.m17", "uv380.ysf", "uv380.voice", "uv380.sotto", "uv380.rx", "uv21.mod",
                  "mod.run", "mod.air")
 PATH_FIELDS = ("bundle", "image", "module", "radio_tool")
