@@ -215,12 +215,16 @@ On the radio (2026-12-06, Jeff's V0.05, cable in, nobody at the radio after the 
 | start after that (even stamp) | the firmware again, telemetry good, transmitter never keyed |
 
 So the core's start-up, its cable update, the hand-over record and the stored loader are proven
-on the radio. Not yet seen by anyone: the update screen (the run was unattended).
+on the radio. Later that day trial image 1 of 4dc95d6 (the first with the knob fix below) went
+on the same way and came up in the core by itself; Jeff, at the radio, found the update screen
+as drawn (BLOWFANG / UPDATE / TRIAL 1 / READY, lit), the knob switched the radio off, and
+switching it on again started the firmware. That proves the display driver after the
+bootloader (the SPI1 clock, the divider, the PR1 pin), the knob, and that the entry acts once.
 
 The power knob. The knob feeds the radio, PB10 keeps it fed after the knob is turned off, and
 PB11 reads high while the knob is off. The core holds PB10 so that an update cannot lose its
 power to a bumped knob, which also meant that the knob could not switch the radio off in update
-mode (the trial images flashed on 2026-12-06 are like that: the battery has to come off). The
+mode (the trial images up to e44e313 are like that: the battery has to come off). The
 core now lets PB10 go when the knob has been off for 64 readings with no update running, takes
 it back when the knob reads on, and takes it before every update. Letting go is all it does:
 if the reading were wrong on some board, the knob itself keeps the radio fed and the core goes
