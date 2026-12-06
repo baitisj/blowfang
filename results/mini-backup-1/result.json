@@ -1,12 +1,12 @@
 {
  "id": "mini-backup-1",
- "status": "queued",
- "queued": "2026-12-06T05:53:52Z",
+ "status": "running",
+ "since": "2026-12-06T05:53:59Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2119f4272031bcc1b0a28db24b415733914369d1",
   "path": "jobs/mini-backup-1"
  },
  "runner_commit": "025cd16012d20cda984607c317882482a7aae474",
- "updated": "2026-12-06T05:53:52Z"
+ "updated": "2026-12-06T05:53:59Z"
 }
