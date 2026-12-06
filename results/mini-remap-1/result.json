@@ -1,12 +1,39 @@
 {
  "id": "mini-remap-1",
- "status": "running",
- "since": "2026-12-06T17:38:54Z",
+ "who": "mini",
+ "started": "2026-12-06T17:38:55Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.list",
+   "started": "2026-12-06T17:38:55Z",
+   "ended": "2026-12-06T17:38:55Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "serial.identify",
+   "started": "2026-12-06T17:38:55Z",
+   "ended": "2026-12-06T17:39:20Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "serial.list",
+   "started": "2026-12-06T17:39:20Z",
+   "ended": "2026-12-06T17:39:20Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-707ef248ffc3",
+ "head": "707ef248ffc35a2871e447ef26c26033ebef1951",
+ "ended": "2026-12-06T17:39:20Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f156de8e5d5d02e2f1609df597d07ce561a38042",
   "path": "jobs/mini-remap-1"
  },
  "runner_commit": "707ef248ffc35a2871e447ef26c26033ebef1951",
- "updated": "2026-12-06T17:38:54Z"
+ "updated": "2026-12-06T17:39:20Z"
 }

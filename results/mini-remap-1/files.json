@@ -1,0 +1,16 @@
+[
+ {
+  "name": "ports.json",
+  "bytes": 1854,
+  "sha256": "fe0570942b068c0fa1ce36b7ce9c1ac14bb98a610ad13f42174b34359030ffd3",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-remap-1/ports.json"
+ },
+ {
+  "name": "identify.json",
+  "bytes": 2643,
+  "sha256": "3d42737ed93f043669b9487332fcc4bc7a1d58104bc0c3660d2913888aa1bbb0",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-remap-1/identify.json"
+ }
+]
