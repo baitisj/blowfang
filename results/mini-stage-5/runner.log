@@ -1,0 +1,13 @@
+2026-12-06T22:19:50Z job mini-stage-5 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-27774ec2e7ca at 27774ec2e7ca668996fb018c2c2a7dd95de19e30
+2026-12-06T22:19:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-27774ec2e7ca/radios/uv5rmini/tools/stage_trial.py --core /home/baitisj/blowfang-work/runs/inbox/mini-stage-5/core.bin --commit 97638fb --battery Jeff 12-06 17:36Z: charging cable plugged in, charge state 100%; N39 telemetry 21:29Z answered before the last flash --work /home/baitisj/blowfang-work --checkout /home/baitisj/blowfang-work/worktrees/inbox-27774ec2e7ca
+2026-12-06T22:19:56Z   core.bin 55240 bytes sha256 b8394855793a3d133d8662b4430e97bff83fe51397f1424bc13706c3b80e1832 (commit 97638fb)
+2026-12-06T22:19:56Z   system image of 6088 bytes at 0x1e4c000, entry 0x1e4c010
+2026-12-06T22:19:56Z   images/trial1-97638fb.ufw: 520704 bytes sha256 53e0797b865d261e61e5109b1368e80ddc218128d43e52b6aaf39055a2e9ba8a (the base's firmware with a trial blob of 55240 bytes at 0x1e40000, stamp 1)
+2026-12-06T22:19:56Z   images/trial2-97638fb.ufw: 520704 bytes sha256 b848e98ce08ffbd8d834a811536d7b07b62cf64162dc21cdaea648ec35c8e26f (the base's firmware with a trial blob of 55240 bytes at 0x1e40000, stamp 2)
+2026-12-06T22:19:56Z   jobs (the flashes each a local submit, on Jeff's go; 5-system leaves the system image running, 6-back ends in N39, 7-keys only listens):
+2026-12-06T22:19:56Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-97638fb/1-n39.json
+2026-12-06T22:19:56Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-97638fb/5-system.json
+2026-12-06T22:19:56Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-97638fb/6-back.json
+2026-12-06T22:19:56Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-97638fb/7-keys.json
+2026-12-06T22:19:56Z step 1 (mini.stage) rc=0
+2026-12-06T22:19:56Z job mini-stage-5 done
