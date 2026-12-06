@@ -1,0 +1,13 @@
+2026-12-06T19:11:49Z job mini-stage-3 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-700deb04aeb0 at 700deb04aeb0fb342eef631fdfbb5995cbe909cc
+2026-12-06T19:11:49Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-700deb04aeb0/radios/uv5rmini/tools/stage_trial.py --core /home/baitisj/blowfang-work/runs/inbox/mini-stage-3/core.bin --commit 4dc95d6 --battery Jeff 12-06 17:36Z: charging cable plugged in, charge state 100%; N39 telemetry 18:47Z: battery_raw 174, 3 bars --work /home/baitisj/blowfang-work --checkout /home/baitisj/blowfang-work/worktrees/inbox-700deb04aeb0
+2026-12-06T19:11:55Z   core.bin 36084 bytes sha256 1696fe311d50c06ce6a6e6664200c3b183892483dd84304655f0e57267b96db1 (commit 4dc95d6)
+2026-12-06T19:11:55Z   images/trial1-4dc95d6.ufw: 520704 bytes sha256 8a2d2ab252c59a58ea7344a332e80a0fde8a3330b33c64eda7a46647cbe61b98 (the base's firmware with a trial blob of 36084 bytes at 0x1e40000, stamp 1)
+2026-12-06T19:11:55Z   images/trial2-4dc95d6.ufw: 520704 bytes sha256 e0dc8c36cfc377d46f76ad471b6f3b87b4f6c042614166f509c1f5bd04dbfe8b (the base's firmware with a trial blob of 36084 bytes at 0x1e40000, stamp 2)
+2026-12-06T19:11:55Z   jobs (each a local submit, on Jeff's go; 0-all is 1, 2 and 3 in one, 4-trials is 2 and 3):
+2026-12-06T19:11:55Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-4dc95d6/0-all.json
+2026-12-06T19:11:55Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-4dc95d6/1-n39.json
+2026-12-06T19:11:55Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-4dc95d6/2-trial1.json
+2026-12-06T19:11:55Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-4dc95d6/3-trial2.json
+2026-12-06T19:11:55Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-4dc95d6/4-trials.json
+2026-12-06T19:11:55Z step 1 (mini.stage) rc=0
+2026-12-06T19:11:55Z job mini-stage-3 done
