@@ -1,0 +1,8 @@
+core.bin 35924 bytes sha256 7774cc8a04b1aa83148b07622333d1f5488546512010f47bf5f4cc31a07657d0 (commit e44e313)
+images/trial1-e44e313.ufw: 520704 bytes sha256 75a099717377a22ab04079c660fcba6494fda33cc989769299e8557f500be12b (the base's firmware with a trial blob of 35924 bytes at 0x1e40000, stamp 1)
+images/trial2-e44e313.ufw: 520704 bytes sha256 5a630a3c7edb2f6bd714efc64f6bebe18034890a70a3c253ed506cbce8f92da4 (the base's firmware with a trial blob of 35924 bytes at 0x1e40000, stamp 2)
+jobs (each a local submit, on Jeff's go; 0-all is the other three in one):
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-e44e313/0-all.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-e44e313/1-n39.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-e44e313/2-trial1.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-e44e313/3-trial2.json

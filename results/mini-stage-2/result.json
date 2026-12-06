@@ -1,12 +1,25 @@
 {
  "id": "mini-stage-2",
- "status": "running",
- "since": "2026-12-06T18:38:06Z",
+ "who": "mini",
+ "started": "2026-12-06T18:38:08Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.stage",
+   "started": "2026-12-06T18:38:08Z",
+   "ended": "2026-12-06T18:38:14Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-707ef248ffc3",
+ "head": "707ef248ffc35a2871e447ef26c26033ebef1951",
+ "ended": "2026-12-06T18:38:14Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6f6f74b76021fc21136fb9833109e00df51ab079",
   "path": "jobs/mini-stage-2"
  },
  "runner_commit": "707ef248ffc35a2871e447ef26c26033ebef1951",
- "updated": "2026-12-06T18:38:06Z"
+ "updated": "2026-12-06T18:38:14Z"
 }
