@@ -1,0 +1,12 @@
+{
+ "id": "cwbfo5",
+ "status": "queued",
+ "queued": "2026-12-06T08:16:28Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "88ad154dc270452e675fd1021cb07a3d78cb791d",
+  "path": "jobs/cwbfo5"
+ },
+ "runner_commit": "6947c7f71c226af474e33bcef57594518557af12",
+ "updated": "2026-12-06T08:16:28Z"
+}
