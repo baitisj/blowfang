@@ -120,3 +120,13 @@ that contains them is not fully open source.
    Apache-2.0 parts, tested in the simulator against a flasher model.
 3. Port 1: boot, the update check, screen and keys, RF ID read, receive only. Flash on Jeff's go.
 4. SURF on `c/common/surf_core.inc`, CW wake on 440.850, then signed RAM modules over the cable.
+5. **Bluetooth keyboard (Jeff, 2026-12-06: a porting goal).** The radio as a BLE central and
+   HID-over-GATT host for a BLE keyboard, for text entry (messages, callsigns, Glissando-style
+   text sends). The parts exist under Apache-2.0 for BR23: the link layer with central
+   connections in `btctrler.a` (`ll_hci_create_conn`), and the GATT client
+   (`gatt_client_discover_*`) and pairing (`sm_*`, about 50 entry points) in `btstack.a`, with
+   `le_gatt_client.c` in the SDK as the central example. JieLi's own HID examples are the
+   keyboard side, so the host side (find the HID service 0x1812, subscribe to the boot or report
+   input, decode key reports) is ours. Classic-Bluetooth-only keyboards are out of scope at first:
+   `btstack.a`'s classic HID is the device role. Bluetooth costs RAM and flash (Open-UV5R-Mini's
+   BLE build adds about 25 KB of code) and needs the update stage working first.
