@@ -1074,6 +1074,91 @@ def check_update(o, ended, cpu, mem, syms, chip, host, uart, ufw, vm, state):
     print(f"   record copy in flash at {at:#x}" if at >= 0 else "   record copy in flash: not found")
     if at < 0:
         bad.append("no copy of the hand-over record in the settings area")
+    bad += bootloader_view(chip.mem, rec[:80], ota_addr)
+    return bad
+
+
+def lz4_linked(src, out):
+    """One LZ4 block whose matches may reach back into the blocks before it."""
+    i, start = 0, len(out)
+    while i < len(src):
+        token = src[i]
+        i += 1
+        n = token >> 4
+        if n == 15:
+            while True:
+                n += src[i]
+                i += 1
+                if src[i - 1] != 255:
+                    break
+        out += src[i:i + n]
+        i += n
+        if i >= len(src):
+            break
+        back = src[i] | src[i + 1] << 8
+        i += 2
+        if not 0 < back <= len(out):
+            raise ValueError("match offset outside the unpacked data")
+        n = token & 15
+        if n == 15:
+            while True:
+                n += src[i]
+                i += 1
+                if src[i - 1] != 255:
+                    break
+        for _ in range(n + 4):
+            out.append(out[-back])
+    return len(out) - start
+
+
+def bootloader_view(flash, rec, ota_addr):
+    """What the bootloader does after the reset, restated from a reading of JieLi's uboot.boot
+    (fw-AC63_BT_SDK cpu/br23/tools, the same code as the bootloader in the public Mini image
+    but for a three-byte build stamp). It takes the record from RAM if its checksum holds and
+    the type is not zero; else it looks for the record in flash, 256 bytes below each 4 KB
+    boundary from the end of the chip downward (magic 0x5441 and the checksum). It then reads
+    the 32-byte head at ota_addr (length not zero), checks the checksum of the loader's own
+    head behind it and unpacks the loader, LZ4 blocks of at most 4 KB, into RAM."""
+    bad = []
+    found = None
+    at = len(flash) - 4096
+    while at > 4096:
+        r = bytes(flash[at - 256:at - 256 + 80])
+        if struct.unpack_from("<H", r, 6)[0] == 0x5441 and mi.crc16(r[2:80]) == struct.unpack_from("<H", r)[0]:
+            found = at - 256
+            break
+        at -= 4096
+    if found is None:
+        bad.append("the bootloader's scan of the flash would not find the hand-over record")
+    elif bytes(flash[found:found + 80]) != rec:
+        bad.append(f"the first record the bootloader's scan meets, at {found:#x}, is not this update's")
+    else:
+        print(f"   bootloader view: its flash scan finds the record at {found:#x}")
+    head = mi.Entry(flash[ota_addr:ota_addr + 32])
+    if not head.len or head.addr != ota_addr:
+        bad.append(f"loader head: address {head.addr:#x}, length {head.len:#x}")
+    inner = bytes(flash[ota_addr + 32:ota_addr + 64])
+    if mi.crc16(inner[2:]) != struct.unpack_from("<H", inner)[0]:
+        bad.append("the loader's own head fails its checksum")
+        return bad
+    data_crc, size, load = struct.unpack_from("<HII", inner, 2)
+    at, end, code = ota_addr + 64, ota_addr + head.len, bytearray()
+    try:
+        while at + 8 <= end:
+            packed, plain = struct.unpack_from("<II", flash, at)
+            if packed > 4096 or not plain:
+                break
+            if lz4_linked(bytes(flash[at + 8:at + 8 + packed]), code) != plain:
+                raise ValueError("a block unpacks to another size than it states")
+            at += 8 + packed
+    except (ValueError, IndexError) as e:
+        bad.append(f"the stored loader does not unpack: {e}")
+        return bad
+    if len(code) != size or mi.crc16(bytes(code)) != data_crc or at != end:
+        bad.append(f"the unpacked loader: {len(code)} bytes of {size}, checksum {mi.crc16(bytes(code)):#x} "
+                   f"against {data_crc:#x}, {end - at} bytes left over")
+    else:
+        print(f"   bootloader view: the loader unpacks to {size} bytes for {load:#x}, checksum {data_crc:#x} holds")
     return bad
 
 

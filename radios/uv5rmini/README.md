@@ -121,16 +121,52 @@ How it differs from the SDK's use of the same library:
 - **A write guard.** Every flash write the library makes passes `sdfile_check_write_protect`;
   the core allows only the settings area (`VM`), where the library stores the loader, and counts
   refusals. The core cannot write over itself.
-- **Flash routines run from RAM** (JieLi's `.volatile_ram_code`), far calls between RAM and
-  flash need the linker option `-pi32v2-large-program`.
+- **Flash routines run from RAM** with their constants. Far calls between RAM and flash need
+  the linker option `-pi32v2-large-program`. JieLi's `.volatile_ram_code` runs while
+  the flash controller is suspended, so nothing it touches may sit in flash. `core.ld` puts all
+  read-only data except strings in RAM and the build fails if any other constant is left in
+  flash (the simulator caught a compiler-made look-up table there).
 - **Hand-over** is the SDK's: the record at 0x2FF88 (type 0x5A04, magic 0x5441, the cable's pins
   and baud rate, the loader's address), a copy in flash, then the P33 soft reset; the boot code
-  runs the loader, which writes the image. Stock v0.27 jumps into the mask ROM instead. Neither
-  path is proven for this core on a V0.05 radio yet.
+  runs the loader, which writes the image. Stock v0.27 jumps into the mask ROM instead.
+- **The same image twice is refused.** The library compares the file table of the served image
+  with the installed one and answers 0x97 if they are equal, writing nothing.
 
-Not done yet: the end-to-end test in the simulator against a flash model and a model of the
-flasher, and text on the screen in update mode (the backlight comes on). **Nothing here has been
-flashed, and nothing may be until that test passes and Jeff says go.**
+### The bootloader's side
+
+The SDK ships the bootloader too (`cpu/br23/tools/uboot.boot`), and it is the same code as the
+bootloader inside the public Mini image: 8,168 bytes, three of them different (a build stamp
+loaded at the entry and overwritten at once). So the library and the bootloader that reads its
+record are a matched pair. Read from that file: the bootloader takes the 80-byte record from RAM
+if its checksum holds and its type is not zero; failing that it looks in flash, 256 bytes below
+each 4 KB boundary from the end of the chip downward, for the magic and a good checksum. It then
+reads the 32-byte head at the record's loader address, checks the checksum of the loader's own
+head behind it, unpacks the loader (LZ4 blocks) into RAM and starts it. Cable updates do not
+rewrite the bootloader, so the one on a given radio is the factory's; whether a V0.05 radio's
+matches is checked against the stock V0.05 file before any flash.
+
+### The test (`emu_core.py`, GPL-3.0)
+
+The linked core runs in pi32v2-isa's simulator against models of the flash chip (commands,
+bus widths, status registers, busy time), the flash controller (no access while suspended),
+UART1 and the P33 block, with the vendored flasher's own session logic (`fw/tools/
+mini_fw_update.py`) as the host. `tools/mini_image.py` builds the test images from a public
+Mini image that is fetched and never committed. It checks:
+
+| Scenario | What must happen |
+| --- | --- |
+| no keys, no system image | update mode by itself, answers the flasher's ping |
+| no keys, system image with a wrong checksum | the same |
+| no keys, good system image | the system image starts, flash untouched |
+| update (read modes 0, 2, 5, 6, 7; status registers to set or not; echoing cable; chip select on PA13) | the loader is stored in the settings area only, the record is right in RAM and in flash, the bootloader's steps above find the record and unpack the loader, the P33 soft reset ends it |
+| the image already installed | refused with 0x97, nothing written |
+| a damaged file, then a good one | the first is refused with an error, the second goes through |
+
+All pass (a full update is 3.7 million instructions). What the simulator cannot show: that the
+record in RAM survives the P33 soft reset on the radio (the copy in flash is the fallback), the
+flash read mode and chip-select pin the factory bootloader leaves, and the CPU clock behind the
+9600 baud divider. **Nothing here has been flashed, and nothing may be until Jeff says go.**
+Update mode shows only the backlight so far; text on the screen comes with the first radio image.
 
 ## Plan
 
@@ -138,7 +174,7 @@ flashed, and nothing may be until that test passes and Jeff says go.**
    hamlet after checking its SHA-256.
 2. Open build: pi32v2-llvm, linker script for 0x01E00100, the update check first, CI on a
    pinned toolchain (done: `platform/`, emulator-only), then the update core from JieLi's
-   Apache-2.0 parts (`core/`, links), tested in the simulator against a flasher model (next).
+   Apache-2.0 parts (`core/`), tested in the simulator against a flasher model (done).
 3. Port 1: boot, the update check, screen and keys, RF ID read, receive only. Flash on Jeff's go.
 4. SURF on `c/common/surf_core.inc`, CW wake on 440.850, then signed RAM modules over the cable.
 5. **Bluetooth keyboard (Jeff, 2026-12-06: a porting goal).** The radio as a BLE central and
