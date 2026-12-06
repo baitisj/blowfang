@@ -42,7 +42,8 @@ and the point is that the runner checks everything before it keys. The checks, i
   - the K6 cable only through k6_install / k6_update / a serial-hold logger / bench_kplug's
     read-only clone (kplug.read: a stock Baofeng on that cable, ident and "R" reads only, never a
     write) / uv21_kdh's bootloader handshake, dumper capture and app-area flash (kdh.probe,
-    kdh.dump, kdh.flash: the UV-21 Pro; the flash takes one staged image whose sha256 the job
+    kdh.dump, kdh.flash: the UV-21 Pro, or with "radio": "uv32" the UV-32 on its own cable, the
+    same bootloader with a 120 KB app area; the flash takes one staged image whose sha256 the job
     pins, region 1 only, and is a local submit only) / the bring-up image's console (kdh.console:
     its read-only commands only) / modem.uv21mod's RAM module upload to the port running SURF
     (uv21.mod: one of the checkout's radios/uv21/mod/*.c with checked -D numbers; the image's
@@ -90,7 +91,7 @@ and the point is that the runner checks everything before it keys. The checks, i
     flash jobs on hamlet (each still a local submit)
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
-    --assign uv5rmini=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
+    --assign uv5rmini=PORT or uv32=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
     (with --reassign also the UV-21's port heard silent: its image is never silent that long)
   - Pluto gain at most -30 dB, from a checkout with the keeper fix (note_self_ided)
   - UV-380: only the bench commands (power 0, zero, listen, phy, trim, gain, emph, freq on its two
@@ -443,12 +444,13 @@ def under(p, rs):
 # own, its by-id name. K6_CABLE / UV21_CABLE in the unit override the map. With no map, the one
 # PL2303 on the machine is both radios' cable, as before the hub.
 
-CABLE_ENV = {"k6": "K6_CABLE", "uv21": "UV21_CABLE", "uv5rmini": "UV5RMINI_CABLE"}
-CABLE_NAME = {"k6": "the K6 cable", "uv21": "the UV-21 cable", "uv5rmini": "the UV-5R Mini cable"}
+CABLE_ENV = {"k6": "K6_CABLE", "uv21": "UV21_CABLE", "uv5rmini": "UV5RMINI_CABLE", "uv32": "UV32_CABLE"}
+CABLE_NAME = {"k6": "the K6 cable", "uv21": "the UV-21 cable", "uv5rmini": "the UV-5R Mini cable",
+              "uv32": "the UV-32 cable"}
 # radios that say nothing on their cable (a stock UV-5R Mini): serial.identify can't hear them, so a
 # job names the hub port (--assign uv5rmini=BY-PATH-NAME, from serial.list) and identify checks that
 # port is silent, is a ttyUSB and is nobody else's before saving it; kplug.read's ident then proves it
-ASSIGN_RADIOS = ("uv5rmini",)
+ASSIGN_RADIOS = ("uv5rmini", "uv32")
 KPLUG_IDS = "067b:"                  # Prolific PL2303: the K-plug cables
 ICOM_IDS = "10c4:ea60"               # the IC-7100's own CP2102 pair (rigctld holds one)
 
@@ -468,7 +470,7 @@ def cable_map():
 
 
 def radio_cable(radio):
-    """the radio's K-plug cable as a /dev/tty path: $K6_CABLE / $UV21_CABLE / $UV5RMINI_CABLE, else
+    """the radio's K-plug cable as a /dev/tty path: $K6_CABLE / $UV21_CABLE / $UV5RMINI_CABLE / $UV32_CABLE, else
     its port in cables.json (refused when that port is empty or holds another kind of adapter), else,
     with no map, the machine's one PL2303 (the K6 and the UV-21 only)"""
     name = CABLE_NAME[radio]
@@ -834,7 +836,10 @@ def check_step(job, i, step, rs, problems):
         if isinstance(m, bool) or m not in IC7100_TOT_MINUTES:
             problems.append(f"{what}: minutes one of {', '.join(map(str, IC7100_TOT_MINUTES))} (0 = off), "
                             "or \"read\"")
-    if "radio" in step and do not in ("mod.run", "mod.air") and (do not in CABLE_PICK or step["radio"] not in CABLE_ENV):
+    if "radio" in step and do in KDH_STEPS:
+        if step["radio"] not in KDH_RADIOS:
+            problems.append(f"{what}: radio: one of {', '.join(KDH_RADIOS)} (the KDH bootloader's radios)")
+    elif "radio" in step and do not in ("mod.run", "mod.air") and (do not in CABLE_PICK or step["radio"] not in CABLE_ENV):
         problems.append(f"{what}: radio ({', '.join(CABLE_ENV)}) only on {' and '.join(CABLE_PICK)}")
     if do == "logger":
         s = step.get("seconds")
@@ -1042,8 +1047,9 @@ def check_step(job, i, step, rs, problems):
             problems.append(f"{what}: never in the background")
     elif do == "kdh.flash":
         p = staged_file(step, "image", rs, what, problems)
-        if p and os.path.isfile(p) and not 0 < os.path.getsize(p) <= KDH_APP_MAX:
-            problems.append(f"{what}: image {p}: 1..{KDH_APP_MAX} bytes (the app area)")
+        app_max = KDH_RADIOS.get(step.get("radio", "uv21"), KDH_APP_MAX)
+        if p and os.path.isfile(p) and not 0 < os.path.getsize(p) <= app_max:
+            problems.append(f"{what}: image {p}: 1..{app_max} bytes (the app area)")
         check_commit(step, what, problems)
         check_kdh_args(do, args, what, problems)
         if step.get("background"):
@@ -1889,7 +1895,8 @@ KPLUG_OPTS = ("--ident", "--model", "--extra", "--listen-s")
 # bench_kplug.py's own lists (tests/test_bench_runner.py keeps them equal); copied so the installed
 # runner in $BLOWFANG_WORK/bin needs no new file beside it
 KPLUG_IDENTS = ("color", "f8hppro", "gmrs5rh", "normal")
-KPLUG_MODELS = ("UV-21ProV2", "UV-21ProGPS", "UV-17Pro", "UV-17ProGPS", "5RM", "UV-5RH", "GM-5RH", "UV-5R Mini")
+KPLUG_MODELS = ("UV-21ProV2", "UV-21ProGPS", "UV-17Pro", "UV-17ProGPS", "5RM", "UV-5RH", "GM-5RH", "UV-5R Mini",
+                "UV-32")
 KPLUG_EXTRA_MAX = 512
 
 
@@ -1940,6 +1947,12 @@ def check_kplug_args(args, what, problems):
 
 
 KDH_APP_MAX = 0xF000                         # uv21_kdh.APP_MAX: the bootloader's app area
+# the KDH bootloader's radios and their app areas (uv21_kdh.RADIOS; tests/test_bench_kdh.py keeps
+# them equal): "radio" on a kdh.* step picks the cable, the app area and the private folder; no
+# "radio" is the UV-21, as before the UV-32
+KDH_RADIOS = {"uv21": KDH_APP_MAX, "uv32": 0x1E000}
+KDH_STEPS = ("kdh.probe", "kdh.dump", "kdh.flash", "kdh.console")
+KDH_FLAGS = {"kdh.dump": ("--extras", "--reset")}   # no value: the UV-32 dumper's 'X' and 'R'
 KDH_OPTS = {"kdh.probe": ("--listen-s", "--wait-boot-s", "--boot-baud"),
             "kdh.dump": ("--passes", "--timeout-s"),
             "kdh.console": ("--listen-s", "--send", "--seconds", "--baud"),
@@ -1956,8 +1969,11 @@ def check_kdh_args(do, args, what, problems):
     i = 0
     while i < len(args):
         k, eq, v = args[i].partition("=")
+        if args[i] in KDH_FLAGS.get(do, ()):
+            i += 1
+            continue
         if k not in KDH_OPTS[do]:
-            problems.append(f"{what}: '{args[i]}': only {', '.join(KDH_OPTS[do])}")
+            problems.append(f"{what}: '{args[i]}': only {', '.join(KDH_OPTS[do] + KDH_FLAGS.get(do, ()))}")
             return
         if not eq:
             if i + 1 >= len(args):
@@ -2227,17 +2243,20 @@ def command(job, step, rd):
     if do == "rt950.read":           # the bytes stay on hamlet; the run folder gets the manifest
         return [py(), os.path.join(co, "radios", "rt950", "tools", "rt950_backup.py"), "read",
                 rt950_cable(step["cable"]), rt950_private(job["id"]), "--summary", rd, "-v"] + args, co, False
+    if do in KDH_STEPS:              # "radio": "uv32" = the UV-32's cable, app area and dump layout
+        kr = step_radio(step)
+        which = ["--radio", kr] if kr != "uv21" else []   # a UV-21 job runs as before the option
     if do == "kdh.probe":
-        return [py(), tool("uv21_kdh.py"), "probe", "--port", uv21_cable(), "--out", rd] + args, co, False
+        return [py(), tool("uv21_kdh.py"), "probe", "--port", step_cable(step), "--out", rd] + args, co, False
     if do == "kdh.dump":             # the radio's firmware, unique ID and SPI flash stay on hamlet
-        return [py(), tool("uv21_kdh.py"), "dump", "--port", uv21_cable(), "--out", rd,
-                "--private", os.path.join(work(), "private", "uv21", job["id"])] + args, co, False
+        return [py(), tool("uv21_kdh.py"), "dump", "--port", step_cable(step), "--out", rd,
+                "--private", os.path.join(work(), "private", kr, job["id"])] + which + args, co, False
     if do == "kdh.console":
-        return [py(), tool("uv21_kdh.py"), "console", "--port", uv21_cable(), "--out", rd] + args, co, False
+        return [py(), tool("uv21_kdh.py"), "console", "--port", step_cable(step), "--out", rd] + args, co, False
     if do == "kdh.flash":
-        return [py(), tool("uv21_kdh.py"), "flash", "--port", uv21_cable(), "--out", rd,
+        return [py(), tool("uv21_kdh.py"), "flash", "--port", step_cable(step), "--out", rd,
                 "--image", os.path.realpath(os.path.expanduser(step["image"])),
-                "--sha256", step["sha256"]] + key_opt(tool("uv21_kdh.py"), key) + args, co, False
+                "--sha256", step["sha256"]] + which + key_opt(tool("uv21_kdh.py"), key) + args, co, False
     uv21_key = key_opt(os.path.join(co, "modem", "uv21mod.py"), key)
     if do == "uv21.mod":
         defs = [x for d in args[1:] for x in ("-D", d)]
@@ -2316,7 +2335,9 @@ CABLE_PICK = ("logger", "kplug.read")
 def step_radio(step):
     if step["do"] in ("mod.run", "mod.air"):
         return step["radio"]
-    return step.get("radio", CABLE_STEPS[step["do"]]) if step["do"] in CABLE_PICK else CABLE_STEPS[step["do"]]
+    if step["do"] in CABLE_PICK or step["do"] in KDH_STEPS:
+        return step.get("radio", CABLE_STEPS[step["do"]])
+    return CABLE_STEPS[step["do"]]
 
 
 def step_cable(step):

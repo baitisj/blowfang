@@ -184,12 +184,22 @@ hub port, as `serial.list` shows it after the cable is plugged in: `{"do": "seri
 `"radio": "uv5rmini"` and `--model "UV-5R Mini"` then reads it on that cable; its ident proves the
 port. With no `cables.json` the Mini has no cable (never the machine's one PL2303, which is the K6's).
 
+A stock UV-32 is as silent, and gets its port the same way: `--assign uv32=PORT --save`, then
+`kplug.read` with `"radio": "uv32"`, `--ident color` and `--model UV-32`. The `kdh.*` steps take
+`"radio": "uv32"` too (the UV-32 has the UV-21's bootloader with a 120 KB app area): the step then
+uses the UV-32's cable, passes `--radio uv32` to `uv21_kdh.py`, and `kdh.dump` keeps what it reads
+under `~/blowfang-work/private/uv32/ID`. `kdh.dump` also takes the UV-32 dumper's two flags:
+`--extras` (after the passes, the memory outside the flash) and `--reset` (last, the dumper resets
+the chip so a following `kdh.probe --wait-boot-s` catches the bootloader with no hands). The plan
+is in [radios/uv32/README.md](../radios/uv32/README.md).
+
 How each step finds its cable:
 
 | | |
 |---|---|
 | the K6's | `k6.install`, `k6.flash`, `k6.update`, `logger` |
 | the UV-21's | `kdh.probe`, `kdh.dump`, `kdh.flash`, `kdh.console`, `uv21.mod`, `kplug.read` |
+| the UV-32's (`"radio": "uv32"`) | `kdh.probe`, `kdh.dump`, `kdh.flash`, `kdh.console`, `kplug.read` |
 | either (`"radio": "k6"` or `"uv21"`) | `logger`, `kplug.read`, `mod.run` (its `"radio"`; the UV-380's is its USB port) |
 
 1. `K6_CABLE` / `UV21_CABLE` in the unit, if set.
