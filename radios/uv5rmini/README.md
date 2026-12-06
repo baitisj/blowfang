@@ -242,15 +242,15 @@ checks the jobs with the runner's own check.
 ## system/: the first system image (MIT, with the core's Apache-2.0 cable UART)
 
 `system/main.c` is the first of our own code that runs the radio's parts and not only the
-update (image 0 ran on a radio on 2026-12-06, below; the source is now image 1, with more
-display probes). It transmits nothing and writes nothing to either flash. It shows and says what
-it finds:
+update (images 0 and 1 ran on a radio on 2026-12-06, below; the source is now image 2, which
+asks the display for things we wrote into it and names the keys). It transmits nothing and
+writes nothing to either flash. It shows and says what it finds:
 
 | | |
 | --- | --- |
-| screen | `BLOWFANG 1` / `RF 4829` (register 0 of the RF chip) / `LCD` and what the panel answered to a read of its ID / `PRESS KEYS`, or the key that is down (`KEY C2R1`, `KEY D0`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
-| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 1 rf=4829 r30=BFF1 lcd1=07C89F0 lcd2=1FFFFFF id1=7C spi=3E44F87F loop=F key=FF ptt=0 lcdfault=0` |
-| `BFUP` on the cable | answered with `BFSY 1 restart`, then a restart into the update core, with no key held |
+| screen | `BLOWFANG 2` / `RF 4829` (register 0 of the RF chip) / `LCD` and what the panel answered to a read of its ID / `PRESS KEYS`, or the key that is down by name (`KEY MENU`, `KEY 6`, `KEY SIDE`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
+| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 2 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF spr=41BB07FF bid=FFFFFFFF mad=57FF col=FAFF pm=63FF px=0001FFFFFF81FFFFFF81FF loop=3A key=FF ptt=0 lcdfault=0` (what the simulator's model of the radio gives; `tools/mini_system.py` explains every field) |
+| `BFUP` on the cable | answered with `BFSY 2 restart`, then a restart into the update core, with no key held |
 | knob | off lets the power hold go, as in the core |
 
 What it is there to find out on a radio: that our code reads the RF chip (the bus pins and bit
@@ -282,6 +282,43 @@ after it. So the request record our own code leaves in RAM lives through the P33
 the radio, and the round trip (public firmware, our image, our core, public firmware) is all
 cable. Image 0's screen was seen at the radio before that and was as drawn.
 
+Image 1 went on the same way that afternoon (trial image 1 of 97638fb, 199 s) and said:
+
+    BFSY 1 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF loop=A key=FF ptt=0 lcdfault=0
+
+- `spi=41BB07FF`: **the panel answers a read through SPI1.** JieLi's way of receiving on the
+  one data line works here. The answer is one bit of 0 and then `83 76 0F`, which is `7C 89 F0`
+  with every bit turned over, and `7C 89 F0` is the ID the same kind of panel (ST7735S) gave
+  on the UV-21. So either a read through SPI1 comes back complemented on this board, or this
+  module's ID happens to be the complement; reads of values we wrote ourselves will tell.
+- `loop=A`: with SPI1 switched off, PB0 and PB1 read low whether they are driven high or low
+  (their inputs are switched on). Either SPI1 keeps the two pads while it is off, or the input
+  register does not show a pin that is an output; in the first case a command clocked by hand
+  never leaves the chip, which fits `lcd1`, `lcd2` and `id1` being all ones again.
+
+Then the key watch (`7-keys.json`, a person at the radio, about 40 s of pressing): every key
+and both PTTs once, each read as one clean press and release, 23 inputs in all.
+
+| on the radio | keys, left to right | what the scan reads |
+| --- | --- | --- |
+| top row | VFO/MR, the middle key (the public firmware's "minus"), A/B | direct keys D3, D2, D1 |
+| second row | MENU, up, down, EXIT | column 0, rows 3, 2, 1, 0 |
+| third row | 1, 2, 3, star | column 3, rows 3, 2, 1, 0 |
+| fourth row | 4, 5, 6, 0 | column 2, rows 3, 2, 1, 0 |
+| fifth row | 7, 8, 9, hash | column 1, rows 3, 2, 1, 0 |
+| side | upper PTT, lower PTT, the side key | PTT-A (PA4), the second PTT (PA12), direct key D0 |
+
+That is, position for position, the key table of the public firmware (`fw/src/mini_app.c`).
+
+Image 2 asks the display for more, all through SPI1: the ID again sampled on the clock's other
+edge (`spr`) and with SPI1 on two data lines, so that what comes in is what its input pin PB2
+sees (`bid`); "read MADCTL", "read pixel format" and "read power mode" (`mad`, `col`, `pm`: we
+wrote A8 and 05 ourselves, so these tell whether a read is complemented); and three pixels
+written red, green and blue at the first corner and read back with "read memory" (`px`), which
+is the read a screen grab needs. `loop` now tests the panel's select pin PB5 too, which SPI1
+never owns, to tell the two readings of `loop=A` apart. The screen is drawn again after the
+probes, and it names the key that is down.
+
 How it gets onto a radio without risking the update path: it rides in the trial image. The
 trial core is linked at 0x01E40000 and looks for a system image 48 KB further on, at 0x01E4C000
 (`make -C system trial`; `mini_image.py join --trial CORE SYSTEM OUT` makes the blob that
@@ -308,8 +345,11 @@ core into the real system image, against models of the RF chip's bus, the key ma
 panel's ID read. It checks the report line, four screens (`system/screens/`), a matrix key, a
 direct key, both PTTs, two keys at once, `BFID`, the knob, then `BFUP`: the record, the reset,
 and after the reset, with the same RAM, the core in update mode answering the flasher's ping.
-Shorter runs cover a panel that answers on both pins or not at all (by hand and through SPI1),
-an absent RF chip and a cable that echoes. The models are our reading of the board; the radio has the last word.
+The panel's model is the radio as measured: no answer to a read by hand, PB0 and PB1 reading
+low while SPI1 is off, a read through SPI1 complemented (measured for "read ID", assumed for the
+other reads). Shorter runs cover a board whose panel answers every read plainly, on both pins,
+a panel that answers nothing, an absent RF chip and a cable that echoes. The models are our
+reading of the board; the radio has the last word.
 
 On the bench (`tools/mini_system.py`, the runner's `mini.system` step): `"ask": "id"` reads the
 report line, `"ask": "update"` sends `BFUP`. When the staged blob carries a system image the
@@ -318,6 +358,8 @@ then the report), `6-back.json` (report, `BFUP`, trial image 2 through our core,
 firmware's telemetry) and `7-keys.json` (`"ask": "watch"`: armed for up to 40 minutes, it
 writes down the lines the image says while a person presses each key, which gives the key
 map; the radio is lit and says `PRESS KEYS`, and both PTTs held together end the watch).
+`8-next.json` goes from one system image to the next without the public firmware in between:
+report, `BFUP`, trial image 1 of the new build through our core, the new image's report.
 
 ## Plan
 

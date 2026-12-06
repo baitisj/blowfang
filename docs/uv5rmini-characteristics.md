@@ -6,13 +6,13 @@ code or public notes. Keep this current: a new finding goes here as well as in i
 The port itself is described in [radios/uv5rmini/README.md](../radios/uv5rmini/README.md).
 
 Status (2026-12-06): on the bench, on the cable the UV-21 used. It holds the public GPL build
-(UV-5R_MINI_RADIO_MOD N39) with the trial build of our update core and BLOWFANG system image 0
-behind it (trial image 2 of commit 324fae3), and N39 is what runs. Our core has flashed it
-twice; its update screen and the knob have been seen to work; system image 0, the first of our
-own code to run the radio's parts, started by itself after its update, drew its screen,
-reported over the cable and, asked over the cable, handed the radio back to our core for the
-next update. So a round trip from N39 to our own image and back needs nobody at the radio. The
-stock V0.05 image is on hamlet for the way back.
+(UV-5R_MINI_RADIO_MOD N39) with the trial build of our update core and BLOWFANG system image 1
+behind it (trial image 1 of commit 97638fb); image 1 runs until the next power cycle, which
+gives N39. Our core has flashed it twice; its update screen and the knob have been seen to
+work; our system images have started by themselves after their updates, drawn their screen,
+read the RF chip, read every key, got an answer from the display, and, asked over the cable,
+handed the radio back to our core for the next update. A round trip from N39 to our own image
+and back needs nobody at the radio. The stock V0.05 image is on hamlet for the way back.
 
 ## The radio
 
@@ -25,8 +25,10 @@ stock V0.05 image is on hamlet for the way back.
 | RF chip across a restart | register 0x30 read `BFF1` at our image's start, the receive state N39 had left (its telemetry showed the same value all day): the chip keeps its registers when the MCU restarts, so an image must set the chip up itself and not assume reset values | M, 12-06 same job |
 | Settings flash | external SPI NOR, JEDEC `C4 60 15` (2 MB), on SPI1 with the display | M, 12-06 N39 telemetry |
 | Display | ST7735S, a 128x128 window in use, on SPI1; data/command on a pin of the RTC part (PR1) | D (GPL firmware) |
-| Display read-back | system image 0 sent "read ID" (0x04) by hand with SPI1 off and clocked 25 bits: all ones on PB1 and on PB2 (`lcd1=1FFFFFF lcd2=1FFFFFF`). Not yet told apart: nothing answers on those pins, or a command clocked by hand never leaves the chip. Image 1 carries the probes for that (pins read back, 0xDA by hand, a read through SPI1 itself) | M, 12-06 same job |
+| Display read-back, by hand | "read ID" (0x04, 25 clocks) and 0xDA clocked by hand with SPI1 switched off: all ones on PB1 and on PB2, in images 0 and 1 (`lcd1=1FFFFFF lcd2=1FFFFFF id1=FF`). With SPI1 off, PB0 and PB1 read low whether driven high or low (`loop=A`, their inputs switched on): either SPI1 keeps the pads while it is off, so a hand-clocked command never leaves the chip, or the input register does not show output pins. Image 2 tests PB5 the same way to tell | M, 12-06 jobs mini-trial-324fae3-5-system, mini-trial-97638fb-5-system |
+| Display read-back, through SPI1 | **the panel answers.** Command 0x04 sent as the display code sends it, then SPI1 switched to receive on its one data line (CON bit 3 clear, bit 12 set, 0xFF written to BUF, as JieLi's `spi.c`), PB1's driver off: `41BB07FF` = one bit of 0, then `83 76 0F`, then ones. `83 76 0F` is `7C 89 F0`, the ID the UV-21's ST7735S gave, with every bit turned over. Not yet told apart: reads through SPI1 come back complemented, or this module's ID is that | M, 12-06 job mini-trial-97638fb-5-system |
 | Keys at rest | no key and no PTT read as down (`key=FF ptt=0`) with the matrix scanned as the GPL firmware does | M, 12-06 same job |
+| Key map | 16 matrix keys, 4 direct keys, 2 PTTs, every one pressed once by a person and read as one clean press and release (no bounce, no doubles, 23 inputs in 37 s). Top row VFO/MR, middle key, A/B = direct D3, D2, D1; MENU, up, down, EXIT = column 0 rows 3..0; 1, 2, 3, star = column 3 rows 3..0; 4, 5, 6, 0 = column 2 rows 3..0; 7, 8, 9, hash = column 1 rows 3..0; side: upper PTT = PTT-A (PA4), lower PTT = second PTT (PA12), side key = direct D0. Columns PA6..PA9 one low at a time, rows PC2..PC5; with every column high the rows read the direct keys. The same, position for position, as the public firmware's table | M, 12-06 job mini-trial-97638fb-7-keys (Jeff at the radio) |
 | Display, our driver | `platform/lcd.c` after the bootloader, SPI1 divider 7: the update screen (BLOWFANG / UPDATE / TRIAL 1 / READY, white on black, backlight on) shows as drawn. So the SPI1 clock runs after the bootloader, the divider is usable and the PR1 access through the RTC part works | M, 12-06 (Jeff at the radio) |
 | Display, a system image's screen | system image 0's screen (BLOWFANG 0 / RF 4829 / LCD FFFFFF / KEY NONE, the same driver, started by the core and set up again by the image) shows as drawn | M, 12-06 (Jeff at the radio) |
 | Band limits (CPS `F` reply) | 136-174, 400-520, 220-260 MHz | M, 12-06 mini-backup-1 |
@@ -61,5 +63,5 @@ stock V0.05 image is on hamlet for the way back.
 ## Not yet known
 
 - Whether the factory bootloader equals the SDK's (the update through it worked; a byte compare against the stock image is still open).
-- Display read-back: image 0 got no answer (above); image 1's three probes are the next step.
-- The key map: which key gives which matrix code (job `7-keys.json`, a person pressing each key).
+- Display read-back: whether a read through SPI1 comes back complemented, whether pixels read back ("read memory", what a screen grab needs), whether the panel's line reaches PB2, and why a read by hand gets nothing. Image 2's probes are for these.
+- What is printed on the middle key of the top row (the public firmware calls it "minus").

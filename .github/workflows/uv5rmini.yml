@@ -209,9 +209,9 @@ jobs:
           PY
           }
           stage stage radios/uv5rmini/build/core-trial/core.bin trial1 trial2
-          # with the system image behind the core: the system jobs (5-system, 6-back, 7-keys)
+          # with the system image behind the core: the system jobs (5-system, 6-back, 7-keys, 8-next)
           stage stage-system "$RUNNER_TEMP/img/trial-system.bin" tsys1 tsys2
-          for j in 5-system 6-back 7-keys; do ls "$RUNNER_TEMP/stage-system/runs/mini-trial-$S/$j.json"; done
+          for j in 5-system 6-back 7-keys 8-next; do ls "$RUNNER_TEMP/stage-system/runs/mini-trial-$S/$j.json"; done
       - name: the cable tool for a system image, against a stand-in for the port
         run: python3 radios/uv5rmini/tools/mini_system.py selftest
       # The update core end to end in the simulator (radios/uv5rmini/core/emu_core.py): flash

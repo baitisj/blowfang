@@ -1,15 +1,19 @@
 /* SPDX-License-Identifier: MIT
- * BLOWFANG on the UV-5R Mini, system image 1: the first of our own code to run the radio's
- * parts. It shows what it finds and says the same over the cable; it never transmits and it
- * writes nothing to either flash. (Image 0 ran on a radio on 2026-12-06; image 1 adds the
- * display probes "loop", "id1" and "spi".)
+ * BLOWFANG on the UV-5R Mini, system image 2: our own code running the radio's parts. It shows
+ * what it finds and says the same over the cable; it never transmits and it writes nothing to
+ * either flash. (Images 0 and 1 ran on a radio on 2026-12-06. Image 1 found that the panel
+ * answers a read through SPI1, and that the answer to "read ID" is the complement, bit for bit,
+ * of the ID this kind of panel gave on another radio. Image 2 asks the panel for things we
+ * wrote into it ourselves, so that what a read brings back can be told for certain.)
  *
- *   screen   BLOWFANG 1 / RF 4829 (register 0 of the RF chip) / LCD and what the panel
- *            answered to a read of its ID / PRESS KEYS, or the key or PTT that is down
+ *   screen   BLOWFANG 2 / RF 4829 (register 0 of the RF chip) / LCD and what the panel
+ *            answered to a read of its ID / PRESS KEYS, or the name of the key or the
+ *            PTT that is down
  *   cable    9600 baud on the K-plug. One line at the start, one for every change of the keys,
- *            and one in answer to "BFID": BFSY 1 rf=.... r30=.... lcd1=....... lcd2=.......
- *            id1=.. spi=........ loop=. key=.. ptt=. lcdfault=.
- *            "BFUP" is answered with "BFSY 1 restart" and a restart into the update core
+ *            and one in answer to "BFID": BFSY 2 rf=.... r30=.... lcd1=....... lcd2=.......
+ *            id1=.. spi=........ spr=........ bid=........ mad=.... col=.... pm=....
+ *            px=...................... loop=.. key=.. ptt=. lcdfault=.
+ *            "BFUP" is answered with "BFSY 2 restart" and a restart into the update core
  *            (the request record of core/jl.h), so the next image needs no keys.
  *   knob     off lets the power hold go, as in the core.
  *
@@ -22,7 +26,7 @@
 #include "../platform/ac695n.h"
 #include "../platform/platform.h"
 
-#define SYS_BUILD '1'
+#define SYS_BUILD '2'
 
 /* JieLi's UART clock after the bootloader, as the core takes it (core/jl_shim.c) */
 int clk_get(const char *name) { (void)name; return 48000000; }
@@ -91,34 +95,52 @@ static void rf_pins(void)
 }
 
 /* ---- the display, read back. The panel has one data line, the one we send on (PB1); whether
- * the board also brings it to PB2 (SPI1's input) is not known. Image 0 read its ID by hand and
- * got ones on both pins (2026-12-06), which says either "nothing answers there" or "the command
- * never left the pins". Three probes tell these apart:
+ * the board also brings it to PB2 (SPI1's input) is not known. What the radio has said so far
+ * (2026-12-06): a read clocked by hand with SPI1 switched off gets ones on both pins (images 0
+ * and 1), PB0 and PB1 read low whatever the port registers say while SPI1 is off (image 1,
+ * "loop=A"), and a read through SPI1 itself is answered: 41BB07FF after "read ID", which is
+ * one bit of 0 and then the complement of 7C 89 F0. The probes:
  *
- *   loop   with SPI1 off and the panel unselected, PB0 and PB1 are driven high and low and read
- *          back: F when both pins follow the port registers, so a command clocked by hand does
- *          leave the chip
+ *   loop   with SPI1 off and no clock running, PB0, PB1 and the panel's select PB5 are driven
+ *          high and low and read back, two bits a pin (1: reads high when driven high, 2:
+ *          reads low when driven low), PB0 lowest. 3F: every pin follows its port register.
+ *          PB5 is never SPI1's, so it tells "the input register does not show outputs" from
+ *          "SPI1 keeps PB0 and PB1 although it is off"
  *   hand   SPI1 off, the command with D/C low, PB1 let go while the clock is still high on the
  *          command's last bit (the panel answers from the falling edge on), then the clocks,
  *          PB1 and PB2 sampled with the clock high: command 0x04 (one idle bit and 24 bits of
  *          ID) and command 0xDA (8 bits, no idle bit)
  *   spi    SPI1 itself: the command sent as the display code sends it, then SPI1 switched to
  *          one data line and to receive (JieLi's spi.c: CON bit 3 clear, bit 12 set, a write
- *          of 0xFF to BUF clocks a byte in), four bytes; PB1's own driver is off meanwhile
+ *          of 0xFF to BUF clocks a byte in); PB1's own driver is off meanwhile. "read ID"
+ *          (0x04), four bytes
+ *   spr    the same read with SPI1 sampling on the clock's other edge
+ *   bid    the same read with SPI1 left on two data lines, so what it clocks in comes from its
+ *          input pin PB2 (FFFFFFFF: the panel's line does not reach PB2)
+ *   mad, col, pm   two bytes each after "read MADCTL" (0x0B: we wrote A8), "read pixel
+ *          format" (0x0C: we wrote 05) and "read power mode" (0x0A)
+ *   px     three pixels written at the glass's first corner, red F800, green 07E0, blue 001F,
+ *          then "read memory" (0x2E) and eleven bytes: on another radio this kind of panel
+ *          gave nine idle bits, then three bytes a pixel, each colour in a byte's top bits.
+ *          The screen is drawn again after the probes
  *
  * A pin nothing drives reads as ones through its pull-up. ---- */
 static u32 pins_follow(void)
 {
+    static const u8 pins[3] = {PIN_LCD_CLK, PIN_LCD_DO, PIN_LCD_CS};
+    static const u8 rest[3] = {0, 0, 1};
     u32 ok = 0;
 
-    for (u32 k = 0; k < 2; k++) {
-        u32 pin = k ? PIN_LCD_DO : PIN_LCD_CLK;
+    for (u32 k = 0; k < 3; k++) {
+        u32 pin = pins[k];
+        PORT_DIE(PORTB_BASE) |= 1u << pin;
         pin_out(PORTB_BASE, pin, 1);
         wait(BUS_WAIT);
         ok |= (u32)(pin_get(PORTB_BASE, pin) ? 1u : 0u) << (2u * k);
         pin_out(PORTB_BASE, pin, 0);
         wait(BUS_WAIT);
         ok |= (u32)(pin_get(PORTB_BASE, pin) ? 0u : 2u) << (2u * k);
+        pin_out(PORTB_BASE, pin, rest[k]);
     }
     return ok;
 }
@@ -160,7 +182,7 @@ static void hand_read(u32 cmd, u32 clocks, u32 *on_pb1, u32 *on_pb2)
         *on_pb2 = b;
 }
 
-#define SPI_READ_STUCK 0xEEEEEEEEu     /* SPI1 did not finish a byte: the probe gave up */
+#define SPI_READ_STUCK 0xEEu           /* SPI1 did not finish a byte: the probe gave up */
 
 static int spi1_done(void)
 {
@@ -171,50 +193,123 @@ static int spi1_done(void)
     return 1;
 }
 
-static u32 spi_read(u32 cmd)
+/* one byte out through SPI1, as the display code sends it; 0 when SPI1 hung */
+static int spi_put(u32 b)
 {
-    u32 v = 0;
+    int ok;
+
+    SPI1_BUF = b;
+    ok = spi1_done();
+    SPI1_CON |= SPI_CON_CLRPND;
+    return ok;
+}
+
+/* a command and its values, the display code's way */
+static int spi_cmd(u32 cmd, const u8 *d, u32 n)
+{
+    int ok;
 
     pin_out(PORTB_BASE, PIN_LCD_CS, 0);
     p33_and(R3_PR_OUT, ~PR_LCD_DC & 0xFFu);
-    SPI1_BUF = cmd;
-    if (!spi1_done())
-        v = SPI_READ_STUCK;
-    SPI1_CON |= SPI_CON_CLRPND;
+    ok = spi_put(cmd);
     p33_or(R3_PR_OUT, PR_LCD_DC);
-    if (v != SPI_READ_STUCK) {
+    while (ok && n--)
+        ok = spi_put(*d++);
+    pin_out(PORTB_BASE, PIN_LCD_CS, 1);
+    return ok;
+}
+
+#define GET_ONE_LINE 0u            /* SPI1 on its one data line, PB1 */
+#define GET_OTHER_EDGE 1u          /* the same, sampled on the clock's other edge */
+#define GET_TWO_LINES 2u           /* SPI1 on two lines: what it clocks in comes from PB2 */
+
+/* a command, then n bytes clocked in while the panel stays selected; every byte SPI_READ_STUCK
+ * when SPI1 hung */
+static void spi_get(u32 cmd, u8 *out, u32 n, u32 how)
+{
+    u32 was = SPI1_CON & (SPI_CON_BIDIR | SPI_CON_SMP_FALL);
+    int ok;
+
+    pin_out(PORTB_BASE, PIN_LCD_CS, 0);
+    p33_and(R3_PR_OUT, ~PR_LCD_DC & 0xFFu);
+    ok = spi_put(cmd);
+    p33_or(R3_PR_OUT, PR_LCD_DC);
+    if (ok) {
         pin_in_pullup(PORTB_BASE, PIN_LCD_DO);
-        SPI1_CON &= ~SPI_CON_BIDIR;
+        if (how == GET_TWO_LINES)
+            pin_in_pullup(PORTB_BASE, PIN_LCD_DI);
+        else
+            SPI1_CON &= ~SPI_CON_BIDIR;
+        if (how == GET_OTHER_EDGE)
+            SPI1_CON ^= SPI_CON_SMP_FALL;
         SPI1_CON |= SPI_CON_IN;
-        for (u32 i = 0; i < 4; i++) {
+        for (u32 i = 0; i < n; i++) {
             SPI1_BUF = 0xFFu;
             if (!spi1_done()) {
-                v = SPI_READ_STUCK;
+                ok = 0;
                 break;
             }
-            v = (v << 8) | (SPI1_BUF & 0xFFu);
+            out[i] = (u8)SPI1_BUF;
             SPI1_CON |= SPI_CON_CLRPND;
         }
         SPI1_CON |= SPI_CON_CLRPND;
-        SPI1_CON &= ~SPI_CON_IN;
-        SPI1_CON |= SPI_CON_BIDIR;
+        SPI1_CON = (SPI1_CON & ~(SPI_CON_IN | SPI_CON_BIDIR | SPI_CON_SMP_FALL | SPI_CON_PND)) | was;
     }
     pin_out(PORTB_BASE, PIN_LCD_CS, 1);
     out_plain(PORTB_BASE, PIN_LCD_DO, 0);
+    PORT_PU(PORTB_BASE) &= ~(1u << PIN_LCD_DI);
+    if (!ok) {
+        for (u32 i = 0; i < n; i++)
+            out[i] = SPI_READ_STUCK;
+    }
+}
+
+static u32 word(const u8 *b, u32 n)
+{
+    u32 v = 0;
+
+    while (n--)
+        v = (v << 8) | *b++;
     return v;
 }
 
-static u32 rf_id, rf_30, lcd_1, lcd_2, lcd_id1, lcd_spi, lcd_loop;
+#define PX_BYTES 11u
+static u32 rf_id, rf_30, lcd_1, lcd_2, lcd_id1, lcd_spi, lcd_spr, lcd_bid, lcd_mad, lcd_col, lcd_pm, lcd_loop;
+static u8 lcd_px[PX_BYTES];
 
 static void lcd_probe(void)
 {
+    static const u8 cols[4] = {0, 32, 0, 34}, rows[4] = {0, 0, 0, 0};
+    static const u8 rgb[6] = {0xF8, 0x00, 0x07, 0xE0, 0x00, 0x1F};
+    u8 b[4];
+
+    wdt_clear();
     SPI1_CON &= ~SPI_CON_ON;
     lcd_loop = pins_follow();
     hand_read(0x04u, 25, &lcd_1, &lcd_2);
     hand_read(0xDAu, 8, &lcd_id1, 0);
     SPI1_CON |= SPI_CON_CLRPND;
     SPI1_CON |= SPI_CON_ON;
-    lcd_spi = spi_read(0x04u);
+    spi_get(0x04u, b, 4, GET_ONE_LINE);
+    lcd_spi = word(b, 4);
+    spi_get(0x04u, b, 4, GET_OTHER_EDGE);
+    lcd_spr = word(b, 4);
+    spi_get(0x04u, b, 4, GET_TWO_LINES);
+    lcd_bid = word(b, 4);
+    spi_get(0x0Bu, b, 2, GET_ONE_LINE);
+    lcd_mad = word(b, 2);
+    spi_get(0x0Cu, b, 2, GET_ONE_LINE);
+    lcd_col = word(b, 2);
+    spi_get(0x0Au, b, 2, GET_ONE_LINE);
+    lcd_pm = word(b, 2);
+    if (spi_cmd(0x2Au, cols, 4) && spi_cmd(0x2Bu, rows, 4) && spi_cmd(0x2Cu, rgb, 6)
+            && spi_cmd(0x2Au, cols, 4) && spi_cmd(0x2Bu, rows, 4)) {
+        spi_get(0x2Eu, lcd_px, PX_BYTES, GET_ONE_LINE);
+    } else {
+        for (u32 i = 0; i < PX_BYTES; i++)
+            lcd_px[i] = SPI_READ_STUCK;
+    }
+    wdt_clear();
 }
 
 /* ---- keys: 0xFF none, 0xFE more than one, 0xD0 + row a direct key, column << 4 | row a key
@@ -292,13 +387,36 @@ static char *put_str(char *p, const char *s)
     return p;
 }
 
+/* The keys by name, as a person pressed them in order on a radio (2026-12-06, image 1's key
+ * watch), which is also what the public firmware's key table says: the top row are three of
+ * the direct keys, the fourth is the side key; column 0 is the row of MENU, column 3 the row
+ * of 1, column 2 the row of 4, column 1 the row of 7, each from row 3 on the left to row 0. */
+static const char *key_name(u32 k)
+{
+    static const char *const direct[4] = {"SIDE", "AB", "MINUS", "VFO"};
+    static const char *const matrix[4][4] = {
+        {"EXIT", "DOWN", "UP", "MENU"},
+        {"HASH", "9", "8", "7"},
+        {"0", "6", "5", "4"},
+        {"STAR", "3", "2", "1"},
+    };
+
+    if (k == KEY_MANY)
+        return "MANY";
+    if ((k & 0xFCu) == 0xD0u)
+        return direct[k & 3u];
+    if ((k >> 4) < 4u && (k & 15u) < 4u)
+        return matrix[k >> 4][k & 15u];
+    return "ODD";
+}
+
 /* the ID for the screen: the hand read's, or SPI1's (a byte early: one idle bit, then the ID)
  * when the hand read got nothing */
 static u32 lcd_shown(void)
 {
     u32 a = lcd_1 & 0xFFFFFFu, b = (lcd_spi >> 7) & 0xFFFFFFu;
 
-    return (a == 0xFFFFFFu || a == 0u) && lcd_spi != SPI_READ_STUCK ? b : a;
+    return (a == 0xFFFFFFu || a == 0u) && lcd_spi != 0xEEEEEEEEu ? b : a;
 }
 
 static void screen(void)
@@ -316,22 +434,11 @@ static void screen(void)
     p = l3;
     if (key == KEY_NONE && ptt) {
         p = put_str(p, ptt == 3u ? "PTT AB" : ptt == 1u ? "PTT A" : "PTT B");
-    } else {
+    } else if (key == KEY_NONE) {
         /* nothing down: say what to do (a test that waits for a person shows it on the radio) */
-        p = put_str(p, key == KEY_NONE ? "PRESS KEYS" : "KEY ");
-        if (key == KEY_NONE) {
-            ;
-        } else if (key == KEY_MANY) {
-            p = put_str(p, "MANY");
-        } else if ((key & 0xF0u) == 0xD0u) {
-            *p++ = 'D';
-            *p++ = hex(key);
-        } else {
-            *p++ = 'C';
-            *p++ = hex(key >> 4);
-            *p++ = 'R';
-            *p++ = hex(key);
-        }
+        p = put_str(p, "PRESS KEYS");
+    } else {
+        p = put_str(put_str(p, "KEY "), key_name(key));
     }
     *p = 0;
     lcd_text(lines, 4);
@@ -339,7 +446,7 @@ static void screen(void)
 
 static void say(const char *s)
 {
-    static u8 line[128] __attribute__((aligned(4)));
+    static u8 line[208] __attribute__((aligned(4)));
     u32 n = 0;
 
     while (s[n] && n < sizeof(line) - 2u) {
@@ -353,7 +460,7 @@ static void say(const char *s)
 
 static void report(void)
 {
-    char t[120], *p = t;
+    char t[200], *p = t;
 
     p = put_str(p, "BFSY 0 rf=");
     t[5] = SYS_BUILD;
@@ -363,7 +470,15 @@ static void report(void)
     p = put_hex(put_str(p, " lcd2="), lcd_2, 7);
     p = put_hex(put_str(p, " id1="), lcd_id1, 2);
     p = put_hex(put_str(p, " spi="), lcd_spi, 8);
-    p = put_hex(put_str(p, " loop="), lcd_loop, 1);
+    p = put_hex(put_str(p, " spr="), lcd_spr, 8);
+    p = put_hex(put_str(p, " bid="), lcd_bid, 8);
+    p = put_hex(put_str(p, " mad="), lcd_mad, 4);
+    p = put_hex(put_str(p, " col="), lcd_col, 4);
+    p = put_hex(put_str(p, " pm="), lcd_pm, 4);
+    p = put_str(p, " px=");
+    for (u32 i = 0; i < PX_BYTES; i++)
+        p = put_hex(p, lcd_px[i], 2);
+    p = put_hex(put_str(p, " loop="), lcd_loop, 2);
     p = put_hex(put_str(p, " key="), key, 2);
     p = put_hex(put_str(p, " ptt="), ptt, 1);
     p = put_hex(put_str(p, " lcdfault="), lcd_fault, 1);
@@ -458,6 +573,7 @@ int main(void)
     last_key = key;
     last_ptt = ptt;
     screen();
+    wdt_clear();
     report();
 
     for (u32 i = 1;; i++) {
@@ -474,6 +590,7 @@ int main(void)
                 key = k;
                 ptt = t;
                 screen();
+                wdt_clear();
                 report();
             }
             last_key = k;
