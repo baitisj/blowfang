@@ -509,6 +509,15 @@ def make_machine(sim, flash, opts):
                 RAW_IDS.add(id(got[1]))
             return got
 
+        def plain_next(self, size):
+            """Finish an instruction handled here that only falls through."""
+            self.seq = self.pc + size
+            if self.after_then is not None:
+                self.after_then[0] -= 1
+            self.pc += size
+            self.steps += 1
+            self.check_then()
+
         def step(self):
             pc = self.pc
             tr = self.trace
@@ -534,15 +543,15 @@ def make_machine(sim, flash, opts):
                     self.ssp = n
                 else:
                     raise RuntimeError(f"{pc:#x}: li.sr_u32 to special register {s}")
-                self.pc += size
-                self.steps += 1
-                return
-            if i in SOFT_NOPS and i not in self.models:
-                self.seq = pc + size
-                self.pc += size
-                self.steps += 1
-                self.check_then()
-                return
+                return self.plain_next(size)
+            if i in SOFT_NOPS:
+                return self.plain_next(size)
+            if i == "mov.r_sr" and raw["s"] == 11:      # rN = icfg: the simulator's own icfg
+                self.R[raw["r"]] = self.icfg & M
+                return self.plain_next(size)
+            if i == "mov.sr_r" and raw["s"] == 11:      # icfg = rN
+                self.icfg = self.R[raw["r"]] & M
+                return self.plain_next(size)
             return super().step()
 
     RAW_IDS = set()
@@ -566,9 +575,11 @@ def make_machine(sim, flash, opts):
     return cpu
 
 
-SOFT_NOPS = {"csync", "nop"}
+# no visible effect on one core (pi32v2-isa's hardware notes); trigger's model needs a
+# hardware run's context
+SOFT_NOPS = {"csync", "nop", "trigger", "ssync"}
 SIM_OWN = {"tbb", "tbh", "cli", "sti", "cli.r", "sti.r", "lockset", "lockclr",
-           "push.srl", "pop.srl", "push.srmask", "pop.srmask", "li.sr_u32"} | SOFT_NOPS
+           "push.srl", "pop.srl", "push.srmask", "pop.srmask", "li.sr_u32", "mov.sr_r"} | SOFT_NOPS
 
 
 # ------------------------------------------------------------------------------- UART1

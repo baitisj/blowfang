@@ -201,6 +201,7 @@ jobs:
           --elf radios/uv5rmini/build/core/core.elf
           --flash "$RUNNER_TEMP/img/sys.flash" --scenario system
       - name: the vendored firmware's radio code compiles (toolchain check, not linked)
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p "$RUNNER_TEMP/inc"
           # the toolchain ships no libc headers: mini_rf.c needs only these prototypes

@@ -5,13 +5,16 @@
  * disassembly; no code copied): the very first instruction calls boot_info_init with the
  * bootloader's r0, on the bootloader's stack, before any other register or RAM is touched. Then
  * our stacks, the watchdog, .data (which holds JieLi's flash routines: they run from RAM) and
- * .bss. Interrupts are switched off and stay off for the whole core. */
+ * .bss. Interrupts are switched off, by JieLi's own three instructions (both enable bits of
+ * icfg cleared), and stay off for the whole core. */
 
 	.section .entry,"ax"
 	.globl _start
 _start:
 	call boot_info_init
-	cli
+	r2 = icfg
+	r2 = r2 & 0xFFFFFCFF
+	icfg = r2
 	ssp = __sstack_top
 	sp = __stack_top
 	call wdt_clear
