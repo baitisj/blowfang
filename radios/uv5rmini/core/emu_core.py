@@ -374,6 +374,7 @@ def make_machine(sim, flash, opts):
             self.plain = {}                     # mapped 32-byte block number -> bytes
             self.other = set()                  # pages touched outside every known region
             self.low_inputs = {("A", 4), ("C", 2)} if opts.held else set()
+            self.low_inputs.add(("B", 11))      # the power knob is on (PB11 reads high when off)
             self.pin_events, self.driven = [], {}
             self.p33_bytes, self.p33_ops = [], []
             self.p33_rtc = 0
@@ -957,6 +958,9 @@ def main():
     ap.add_argument("--after-update", choices=["succ", "fail", "badcrc"],
                     help="a trial image started with the keys up and the cable loader's result record in "
                          "RAM (trial_auto.c): after a success an odd stamp must enter the core once")
+    ap.add_argument("--knob", action="store_true",
+                    help="with ping: before the ping the power knob is turned off (PB10 must be let go) "
+                         "and on again (PB10 held again), and the core must then answer")
     ap.add_argument("--sfc-mode", type=int, default=0,
                     help="the flash controller's read mode, 0-7 (6 and 7: continuous read)")
     ap.add_argument("--cs-pa13", action="store_true", help="flash chip select on PA13, not PD3")
@@ -1068,6 +1072,7 @@ def main():
         cpu.hooks[sys_entry] = lambda c: (_ for _ in ()).throw(Reset("system"))
 
     ended, err = "limit", None
+    knob, knob_at = 0, 0
     retried = False
     quiet_polls = 0
     import time
@@ -1091,7 +1096,24 @@ def main():
                 print(f"   .. {cpu.steps} instructions, in {func_at(funcs, cpu.pc)}, UART {uart.sent} out {uart.received} in, "
                       f"{len(chip.ops)} flash writes, host {host.s.phase} reads {host.s.reads}", flush=True)
             if uart.on and uart.r.get(Uart.RXCNT) and not uart.queue:
-                if host.s.phase in ("listen", "ping") and not host.pong:
+                if o.knob and knob < 3:
+                    # before any ping, with the core waiting: the knob off, then on again
+                    hold = [lv for _, p, n, lv in mem.pin_events if (p, n) == ("B", 10)]
+                    if knob == 0:
+                        knob, knob_at = 1, cpu.steps
+                        mem.low_inputs.discard(("B", 11))
+                        print(f"   knob off at {cpu.steps}", flush=True)
+                    elif knob == 1 and hold[-1:] == [0]:
+                        knob, knob_at = 2, cpu.steps
+                        mem.low_inputs.add(("B", 11))
+                        print(f"   PB10 let go; knob on at {cpu.steps}", flush=True)
+                    elif knob == 2 and hold[-1:] == [1]:
+                        knob = 3
+                        print(f"   PB10 held again by {cpu.steps}; now the ping", flush=True)
+                    elif cpu.steps - knob_at > 3_000_000:
+                        raise Fail(f"the power hold did not follow the knob (stage {knob})")
+                    seen_at = cpu.steps
+                elif host.s.phase in ("listen", "ping") and not host.pong:
                     quiet_polls += 1
                     if quiet_polls >= 3:            # the flasher pings once a second until the pong
                         quiet_polls = 0
@@ -1205,6 +1227,11 @@ def main():
         bad.append(f"watchdog not cleared within {first} instructions of the entry")
     if not any(p == "B" and n == 10 and lv == 1 for _, p, n, lv in mem.pin_events):
         bad.append("PB10 power hold never driven high")
+    hold = [lv for _, p, n, lv in mem.pin_events if (p, n) == ("B", 10)]
+    if o.knob and (knob != 3 or hold != [1, 0, 1]):
+        bad.append(f"knob: PB10 went {hold} (stage {knob}), not held, let go with the knob off, held again")
+    if not o.knob and 0 in hold:
+        bad.append("PB10 power hold let go although the knob was on")
     if cpu.ssp is None or not 0x1000 <= cpu.ssp < 0x2BF00:
         bad.append("interrupt stack not set inside RAM")
     if outside:

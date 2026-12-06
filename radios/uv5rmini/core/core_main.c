@@ -63,6 +63,37 @@ static u16 update_result_take(void)
     return ret;
 }
 
+/* The power switch. The knob feeds the radio, PB10 keeps it fed after the knob is turned off,
+ * and PB11 reads high while the knob is off (the stock table, as the GPL Mini firmware uses it).
+ * The core holds PB10 so that an update cannot lose its power to a bumped knob, and lets go
+ * when the knob has been off for a while with no update running: without this the knob could
+ * not switch the radio off in update mode. Letting go is all it does. If the reading is wrong
+ * and the knob is on, the power stays and the core goes on serving; the hold comes back when
+ * the reading does, and before every update (core_power_hold, from uart_update.c). */
+#define KNOB_OFF_POLLS 64u                   /* consecutive readings, one every 256 turns of the loop */
+static u32 knob_off_polls;
+static u8 knob_released;
+
+void core_power_hold(void)
+{
+    knob_off_polls = 0;
+    knob_released = 0;
+    pin_out(PORTB_BASE, PIN_PWRHOLD, 1);
+}
+
+static void power_switch_poll(void)
+{
+    if (!pin_get(PORTB_BASE, PIN_PWROFF)) {
+        if (knob_released || knob_off_polls)
+            core_power_hold();
+        return;
+    }
+    if (knob_released || ++knob_off_polls < KNOB_OFF_POLLS)
+        return;
+    knob_released = 1;
+    pin_out(PORTB_BASE, PIN_PWRHOLD, 0);
+}
+
 static const struct system_head *system_valid(void)
 {
     const struct system_head *h = (const struct system_head *)SYSTEM_BASE;
@@ -106,6 +137,7 @@ int main(void)
 
     /* update mode: the chord, or no system worth starting */
     core_state = 3;
+    pin_in_pullup(PORTB_BASE, PIN_PWROFF);
     update_screen("READY");
     pin_out(PORTB_BASE, PIN_BL, 1);
     core_flash_status = core_flash_init();
@@ -114,13 +146,19 @@ int main(void)
          * lit, until the power is cycled. */
         core_state = 4;
         update_screen("FLASH ERR");
-        for (;;)
-            wdt_clear();
+        for (u32 i = 0;; i++) {
+            if ((i & 0xFFu) == 0) {
+                wdt_clear();
+                power_switch_poll();
+            }
+        }
     }
     core_update_mode();
     for (u32 i = 0;; i++) {
         core_update_poll();
-        if ((i & 0xFFu) == 0)
+        if ((i & 0xFFu) == 0) {
             wdt_clear();
+            power_switch_poll();
+        }
     }
 }

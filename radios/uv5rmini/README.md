@@ -203,9 +203,28 @@ restart on a radio, nothing happens and the chord is the way in. The simulator r
 success in the odd image (core entered, record spoiled first, a full update to trial image 2),
 and a failed result, a bad checksum and the even image (firmware started, record untouched).
 
-On the radio (2026-12-06, Jeff's V0.05): the public build went on through stock's update mode
-(199 s), trial image 1 through the public build's listener (199 s), and with the keys up the
-patched entry started the firmware as before, telemetry answering.
+On the radio (2026-12-06, Jeff's V0.05, cable in, nobody at the radio after the first power-on):
+
+| step | result |
+| --- | --- |
+| public build (N39) through stock's update mode | `RESULT 0x00 in loader`, 199 s, telemetry good |
+| trial image 1 through the public build's listener | `RESULT 0x00 in loader`, 199 s |
+| start with the keys up | the patched entry starts the firmware as before |
+| first start after trial image 1's update | **our core, by itself**: the loader's result record lives through the restart; the first ping, sent 43 s after the loader's result (30 s of that the job's own wait), was answered |
+| trial image 2 through our core | hand-over, bootloader, our stored loader: `RESULT 0x00 in loader`, 200 s |
+| start after that (even stamp) | the firmware again, telemetry good, transmitter never keyed |
+
+So the core's start-up, its cable update, the hand-over record and the stored loader are proven
+on the radio. Not yet seen by anyone: the update screen (the run was unattended).
+
+The power knob. The knob feeds the radio, PB10 keeps it fed after the knob is turned off, and
+PB11 reads high while the knob is off. The core holds PB10 so that an update cannot lose its
+power to a bumped knob, which also meant that the knob could not switch the radio off in update
+mode (the trial images flashed on 2026-12-06 are like that: the battery has to come off). The
+core now lets PB10 go when the knob has been off for 64 readings with no update running, takes
+it back when the knob reads on, and takes it before every update. Letting go is all it does:
+if the reading were wrong on some board, the knob itself keeps the radio fed and the core goes
+on serving. The simulator turns the knob off and on before the ping (`--knob`).
 
 Staging for the bench (`tools/stage_trial.py`, the bench runner's `mini.stage` step on hamlet):
 it takes the trial core that CI built and tested (the artifact `uv5rmini-trial-core`, never a

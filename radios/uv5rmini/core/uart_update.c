@@ -310,6 +310,7 @@ static void uart_update_recv(u8 cmd, const u8 *buf)
             .task_en = 0,
         };
         core_update_state = 1;
+        core_power_hold();                   /* the knob must not end what starts here */
         app_active_update_task_init(&info);   /* runs the whole download; resets on success */
     }
 }
