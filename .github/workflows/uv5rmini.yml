@@ -307,6 +307,7 @@ jobs:
           cd radios/uv5rmini/build/core-trial
           sha256sum core.bin core.elf | tee SHA256SUMS
           echo "commit $HEAD_SHA" >> SHA256SUMS
+          cp ../../core/NOTICE ../../core/LICENSE-APACHE-2.0 .
       - uses: actions/upload-artifact@v4
         with:
           name: uv5rmini-trial-core
@@ -314,3 +315,5 @@ jobs:
             radios/uv5rmini/build/core-trial/core.bin
             radios/uv5rmini/build/core-trial/core.elf
             radios/uv5rmini/build/core-trial/SHA256SUMS
+            radios/uv5rmini/build/core-trial/NOTICE
+            radios/uv5rmini/build/core-trial/LICENSE-APACHE-2.0

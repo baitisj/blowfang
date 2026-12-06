@@ -290,7 +290,10 @@ MIT (`LICENSE`), except where blowfang builds on GPL-3 firmware:
 - `radios/uv21/fw/` is bf-5rh-firmware-open moved onto the UV-21 Pro, GPL-3
   ([radios/uv21/fw/LICENSE](radios/uv21/fw/LICENSE)); the rest of `radios/uv21/` is MIT;
 - `radios/uv5rmini/fw/` is the UV-5R Mini custom firmware (UV-5R_MINI_RADIO_MOD), GPL-3
-  ([radios/uv5rmini/fw/LICENSE](radios/uv5rmini/fw/LICENSE)); the rest of `radios/uv5rmini/` is MIT.
+  ([radios/uv5rmini/fw/LICENSE](radios/uv5rmini/fw/LICENSE)), and the tools that follow its tools
+  (`radios/uv5rmini/tools/`, `core/emu_core.py`) are GPL-3 too; the update core in
+  `radios/uv5rmini/core/` links JieLi's Apache-2.0 libraries and holds three Apache-2.0 sources
+  ([NOTICE](radios/uv5rmini/core/NOTICE)); the rest of `radios/uv5rmini/` is MIT.
 
 The shared C in `c/common/` stays MIT, so every radio can use it. `c/k6/ft8/ft8k_tables.h` is
 generated from ft8_lib (MIT).

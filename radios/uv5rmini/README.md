@@ -110,7 +110,8 @@ ships the BR23 libraries as LLVM bitcode archives, and pi32v2-llvm's linker take
 | `jl_shim.c`, `core_main.c`, `crt0.S`, `core.ld`, `jl.h` | ours | MIT |
 
 The archives are never committed; `core/Makefile` checks their SHA-256 and takes only the three
-named objects from `cpu.a`. The link closes with no undefined symbol at about 34 KB of code and
+named objects from `cpu.a`. `core/NOTICE` and `core/LICENSE-APACHE-2.0` say what a build contains;
+CI's artifact carries both, and a core pushed with a bench job stays inside this repository. The link closes with no undefined symbol at about 34 KB of code and
 35 KB of RAM. An image that contains these libraries is not fully open source (GPL-3 code may
 link Apache-2.0 code).
 

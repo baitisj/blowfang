@@ -1,0 +1,14 @@
+The UV-5R Mini update core (core.elf, core.bin, and every image that contains them)
+
+This build contains code from JieLi's fw-AC63_BT_SDK
+(https://github.com/Jieli-Tech/fw-AC63_BT_SDK, commit fdc018de81629e21e594d677cf05f87d288be0f0),
+licensed under the Apache License, Version 2.0 (LICENSE-APACHE-2.0 beside this file):
+
+  - cpu/br23/liba/update.a and, out of cpu/br23/liba/cpu.a, vm.c.o, encryption.c.o and gpio.c.o,
+    linked unchanged (LLVM bitcode, no source published by JieLi);
+  - uart_update.c, uart_poll.c and jl_boot.c, adapted from or restating the SDK's
+    apps/common/update/uart_update.c and update.c, the update library's uart_update_driver.c and
+    system.a's boot_info_init; each file says what was changed.
+
+The rest of the core (core_main.c, jl_shim.c, crt0.S, trial.S, core.ld, jl.h and
+../platform/) is blowfang's own, under the MIT licence (LICENSE at the top of the repository).
