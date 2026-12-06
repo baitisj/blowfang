@@ -1,0 +1,133 @@
+listening (Ctrl-C to stop) ...
+K6 MOD say S0 81 876 c0 h0
+K6 MOD say S1 81 137 c0 h0
+K6 MOD say S2 81 877 c0 h0
+K6 MOD say N 146.500 -80 fl-103 b250
+K6 MOD say S0 82 1025 c1 h1
+K6 MOD say S1 82 148 c0 h0
+K6 MOD say N 440.850 -59 fl-113 b528
+K6 MOD say K 440.850 9/18
+K6 MOD say S2 82 1177 c3 h1
+K6 EX beacon -59 dBm floor -112: VOICE MSG for 60 s
+K6 MOD say H 144.000 156886 -80 a2803
+K6 MOD say H 146.500 1906 -80 a157783
+K6 MOD say H 440.850 1063 -59 a158627
+K6 MOD say T 144.000 n1 t157 -80 d0 s
+K6 MOD say T 146.500 n1 t2 -80 d0
+K6 MOD say T 440.850 n1 t1 -59 d0
+K6 MOD say Z sw=83 bins=71380 ms=158881 bps=449 hot=2
+K6 CAND band=ALL n=3 sweeps=83 bins=71380 ms=158881
+K6 CAND 0 ? 146500000 off=0 tone=0 call= score=-3 overs=1 on=1 hi=-80 lo=-80 ids=0 skirts=0 fl=8
+K6 CAND 1 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=156 hi=-80 lo=-80 ids=0 skirts=0 fl=16
+K6 CAND 2 r 440850000 off=5000000 tone=0 call=AG7EW score=4 overs=1 on=1 hi=-59 lo=-59 ids=0 skirts=0 fl=96
+K6 EX leave
+K6 firmware build a3a500f-20261128T1251Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-57 batt=8570 build=a3a500f-20261128T1251Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-58 batt=8570 build=a3a500f-20261128T1251Z
+K6 MOD r=1 xfer=64 chunk=0 have=1/35 rssi=-68 noise=18
+K6 MOD r=1 xfer=64 chunk=1 have=2/35 rssi=-69 noise=17
+K6 MOD r=1 xfer=64 chunk=2 have=3/35 rssi=-68 noise=16
+K6 MOD r=1 xfer=64 chunk=3 have=4/35 rssi=-68 noise=16
+K6 MOD r=1 xfer=64 chunk=4 have=5/35 rssi=-67 noise=16
+K6 MOD r=1 xfer=64 chunk=5 have=6/35 rssi=-68 noise=15
+K6 MOD r=1 xfer=64 chunk=6 have=7/35 rssi=-69 noise=16
+K6 MOD r=1 xfer=64 chunk=7 have=8/35 rssi=-68 noise=15
+K6 MOD r=1 xfer=64 chunk=8 have=9/35 rssi=-68 noise=18
+K6 MOD r=1 xfer=64 chunk=9 have=10/35 rssi=-67 noise=17
+K6 MOD r=1 xfer=64 chunk=10 have=11/35 rssi=-68 noise=17
+K6 MOD r=1 xfer=64 chunk=11 have=12/35 rssi=-68 noise=16
+K6 MOD r=1 xfer=64 chunk=12 have=13/35 rssi=-68 noise=17
+K6 MOD r=1 xfer=64 chunk=13 have=14/35 rssi=-68 noise=17
+K6 MOD r=1 xfer=64 chunk=14 have=15/35 rssi=-67 noise=17
+K6 MOD r=1 xfer=64 chunk=15 have=16/35 rssi=-68 noise=16
+K6 MOD r=1 xfer=64 chunk=16 have=17/35 rssi=-68 noise=16
+K6 MOD r=1 xfer=64 chunk=17 have=18/35 rssi=-68 noise=17
+K6 MOD r=1 xfer=64 chunk=18 have=19/35 rssi=-67 noise=16
+K6 MOD r=1 xfer=64 chunk=19 have=20/35 rssi=-68 noise=15
+K6 MOD r=1 xfer=64 chunk=20 have=21/35 rssi=-67 noise=19
+K6 MOD r=1 xfer=64 chunk=21 have=22/35 rssi=-68 noise=16
+K6 MOD r=1 xfer=64 chunk=22 have=23/35 rssi=-68 noise=18
+K6 MOD r=1 xfer=64 chunk=23 have=24/35 rssi=-67 noise=19
+K6 MOD r=1 xfer=64 chunk=24 have=25/35 rssi=-68 noise=18
+K6 MOD r=1 xfer=64 chunk=25 have=26/35 rssi=-67 noise=17
+K6 MOD r=1 xfer=64 chunk=26 have=27/35 rssi=-68 noise=17
+K6 MOD r=1 xfer=64 chunk=27 have=28/35 rssi=-68 noise=17
+K6 MOD r=1 xfer=64 chunk=28 have=29/35 rssi=-68 noise=16
+K6 MOD r=1 xfer=64 chunk=29 have=30/35 rssi=-68 noise=17
+K6 MOD r=1 xfer=64 chunk=30 have=31/35 rssi=-67 noise=18
+K6 MOD r=1 xfer=64 chunk=31 have=32/35 rssi=-68 noise=16
+K6 MOD r=1 xfer=64 chunk=32 have=33/35 rssi=-68 noise=16
+K6 MOD r=1 xfer=64 chunk=33 have=34/35 rssi=-68 noise=16
+K6 MOD r=3 xfer=64 chunk=34 have=35/35 rssi=-67 noise=17
+K6 MOD run serial=1796544576 code=4231 B at 0x20001094 stack=2216 B scratch=12432 B
+K6 MOD say cwprobe sp=0x20005aa8 w=0x20002124
+K6 MOD say cwprobe rx=440850000 th=24 idle=1 s=120
+K6 MOD say B 1wpm lag=0 n=1 lo=61 hi=94 dv=0 long
+K6 MOD say B E
+K6 MOD say B d +1020
+K6 MOD say T 0 b=c702
+K6 MOD say T 957 b=df02
+K6 MOD say T 957 i=0800
+K6 MOD say T 1218 b=cf02
+K6 MOD say T 1478 b=df02
+K6 MOD say T 1478 i=0800
+K6 MOD say T 1963 b=cf02
+K6 MOD say T 3761 b=df02
+K6 MOD say T 3761 i=0800
+K6 MOD say T 3867 b=cf02
+K6 MOD say T 4084 b=df02
+K6 MOD say T 4084 i=0800
+K6 MOD say T lost 106
+K6 MOD say B 3wpm lag=-228 n=63 lo=61 hi=81 dv=0 long
+K6 MOD say B #
+K6 MOD say B d +24 -112 +1020 -180 +64 -56 +64 -56 +64 -56 +184 -180
+K6 MOD say B d +64 -56 +64 -60 +64 -60 +184 -180 +64 -60 +64 -60
+K6 MOD say B d +64 -60 +184 -416 +184 -60 +64 -60 +64 -176 +64 -416
+K6 MOD say B d +64 -56 +184 -176 +184 -60 +184 -56 +64 -176 +184
+K6 MOD say B d -60 +184 -60 +60 -60 +64 -60 +64 -176 +64 -180 +64
+K6 MOD say B d -56 +184 -60 +180
+K6 MOD say T 36050 b=d402
+K6 MOD say T 36050 i=0800
+K6 MOD say T 36120 b=c402
+K6 MOD say T 36168 b=d402
+K6 MOD say T 36168 i=0800
+K6 MOD say T 36358 b=c402
+K6 MOD say T 36530 b=d402
+K6 MOD say T 36530 i=0800
+K6 MOD say T 36718 b=c402
+K6 MOD say T 36770 b=d402
+K6 MOD say T 36770 i=0800
+K6 MOD say T 36959 b=c402
+K6 MOD say T lost 30
+K6 MOD say B 20wpm lag=4 n=59 lo=62 hi=70 dv=0
+K6 MOD say B VVV DE AG7EW
+K6 MOD say B d +60 -60 +64 -56 +64 -60 +184 -180 +64 -60 +60 -60
+K6 MOD say B d +64 -60 +180 -180 +64 -60 +64 -56 +64 -60 +184 -416
+K6 MOD say B d +184 -56 +64 -60 +64 -180 +64 -416 +64 -60 +184 -176
+K6 MOD say B d +184 -60 +184 -60 +64 -180 +180 -60 +180 -60 +64 -60
+K6 MOD say B d +60 -60 +64 -176 +64 -180 +64 -56 +184 -60 +184
+K6 MOD say B 1wpm lag=0 n=1 lo=61 hi=81 dv=0 long
+K6 MOD say B E
+K6 MOD say B d +1020
+K6 MOD say T 542 b=d402
+K6 MOD say T 542 i=0800
+K6 MOD say T 610 b=c402
+K6 MOD say T 660 b=d402
+K6 MOD say T 660 i=0800
+K6 MOD say T 850 b=c402
+K6 MOD say T 1020 b=d402
+K6 MOD say T 1020 i=0800
+K6 MOD say T 1210 b=c402
+K6 MOD say T 1261 b=d402
+K6 MOD say T 1261 i=0800
+K6 MOD say T 1451 b=c402
+K6 MOD say T lost 30
+K6 MOD say R 6f 0016..1a5b
+K6 MOD say R 64 0000..000b
+K6 MOD say R 65 050b..ff63
+K6 MOD say R 67 005f..0100
+K6 MOD say R 0b c402..df02
+K6 MOD say R 0c 0200..0282
+K6 MOD say cwprobe end time msgs=4
+K6 MOD ret=4 (0x4) in 120008 ms stack_free=416 B
+K6 ARQ tx seq=3 state=1 xfer=64 have=35/35 r=3 parts=1
