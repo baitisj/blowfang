@@ -9,8 +9,14 @@
   "who": "mini",
   "since": "2026-12-06T17:50:07Z"
  },
- "waiting": [],
- "last_poll": "2026-12-06T18:12:18Z",
+ "waiting": [
+  {
+   "id": "mini-stage-2",
+   "who": "mini",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-06T18:14:20Z",
  "error": null,
  "update": null,
  "battery": {
@@ -38,5 +44,5 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-06T18:12:18Z"
+ "updated": "2026-12-06T18:14:20Z"
 }
