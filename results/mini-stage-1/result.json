@@ -1,12 +1,12 @@
 {
  "id": "mini-stage-1",
- "status": "queued",
- "queued": "2026-12-06T17:39:48Z",
+ "status": "running",
+ "since": "2026-12-06T17:39:55Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "b66bc053add2c983adf52974153d08d2604461fc",
   "path": "jobs/mini-stage-1"
  },
  "runner_commit": "707ef248ffc35a2871e447ef26c26033ebef1951",
- "updated": "2026-12-06T17:39:48Z"
+ "updated": "2026-12-06T17:39:55Z"
 }
