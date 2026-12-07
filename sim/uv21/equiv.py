@@ -14,13 +14,21 @@ What is recorded, per segment of the script (a segment ends at each "check" step
           its pixel bytes); and the whole panel as drawn at the check
 - uart:   the lines the image says on the cable (build ids and stack counts masked)
 - nor:    every SPI flash command with its address
-- pins:   each change to the mode, pull or level of a pin that is not a bus line or a key column
+- pins:   each change to the mode, pull or level of a pin that is not a bus line or a key column,
+          as (port, bit, mode, pull, level); compared pin by pin (each pin's own history in
+          order), so two images may set their pins up in a different order but not differently
 - periph: at the check, the clock, flash wait, serial, SPI, timer, NVIC and vector table setup
 
+At each check the setup registers too (periph): clock, flash wait, USART1, SPI1/2, TMR14, ADC,
+NVIC, VTOR, and every GPIO port's mode, output type, pull and alternate function registers.
+
 And over the whole run, the gates that must hold whatever else differs: the RF chip never gets a
-transmit state, a PA setting or a TX switch (rx_only), the SPI flash never gets a write enable,
-program or erase, the internal flash controller is never unlocked, and the bootloader's command
-42 frame resets the image (half a frame or a broken one does not).
+transmit state, a PA setting or a TX switch (rx_only), and every write is 24 bits; the SPI flash
+gets only read-only commands (an allowlist); the internal flash controller is never unlocked;
+bytes on the cable arrive only when the image can take them (USART1 receiving with its interrupt
+on, enabled in the NVIC, interrupts unmasked, the vector table's USART1 slot pointing at the
+handler); and the bootloader's command 42 frame resets the image (half a frame or a broken one
+does not, even 50 ms later).
 
 Time. The board's clock moves with the image's SysTick waits and its RF bus time (board.py's fast
 bus: a register read 52 us, a byte shifted out 16 us, delay_us its argument). Here a look at
@@ -52,6 +60,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from sim.uv21 import board as bd  # noqa: E402
+from unicorn.arm_const import UC_ARM_REG_PRIMASK  # noqa: E402
 
 bu, tp = bd.bu, bd.tp
 UV21 = bd.UV21
@@ -60,6 +69,9 @@ TMR14_CVAL = bd.TMR14_CVAL
 A, B, C, F = bu.A, bu.B, bu.C, bu.F
 KDH_42 = tp.KDH_42
 PTT = (A, 10)
+NVIC_ISER0, NVIC_ICER0 = 0xE000E100, 0xE000E180
+IRQ_USART1 = 27                                 # the AT32F421's USART1 interrupt
+USART_RX_ON = 1 << 13 | 1 << 5 | 1 << 2         # CTRL1: UEN, RDBFIEN, REN
 SENSE = bu.SENSE
 
 # pins whose every edge is bus traffic (recorded as rf / nor / panel instead) or key scanning
@@ -83,11 +95,14 @@ PERIPH = (
 )
 # the internal flash controller: FLASH_PSR (wait states) may be set, nothing else written
 FLASH_CTRL = range(0x40022004, 0x40022400)
-# SPI flash commands that write: write enable, program, the erases
-NOR_WRITES = {0x06, 0x02, 0x20, 0x52, 0xD8, 0xC7, 0x60}
+# SPI flash commands a read-only base may send (anything else, a write enable, a program, an
+# erase, a status or security register write, fails the gate): read, fast read, status, JEDEC and
+# manufacturer ID, wake, unique ID, SFDP, deep power down
+NOR_READ_ONLY = {0x03, 0x0B, 0x05, 0x35, 0x15, 0x9F, 0x90, 0xAB, 0x4B, 0x5A, 0xB9}
 REG_STATE, REG_GPIO, REG_PA, PA_OFF = 0x30, 0x33, 0x36, 0x0022
 
 UART_MASKS = (
+    (re.compile(r"uv21 port \w+ build="), "uv21 port * build="),   # (Rust "port 21", C "port c1")
     (re.compile(r"build=\S+"), "build=*"),
     (re.compile(r"stk=[0-9a-f]+"), "stk=*"),
 )
@@ -139,6 +154,15 @@ POWER_OFF = (
     ("check", "power off"),
 )
 
+# The sense line reading "off" from boot: not trusted, so nothing switches off
+SENSE_OFF_AT_BOOT = (
+    ("sense", 1),
+    ("boot",),
+    ("check", "boot"),
+    ("wait", 1.5),
+    ("check", "surf"),
+)
+
 
 class Recorder(bd.UV21Board):
     """board.py's board, recording what the image does to the outside"""
@@ -159,6 +183,8 @@ class Recorder(bd.UV21Board):
         self._nor_at = 0
         self.all_rf = []
         self.halted = None                      # the virtual time the image stopped for good
+        self.nvic_on = 0                        # NVIC enables as written (ISER set, ICER clear)
+        self.serial_bad = []                    # bytes sent while the image could not take them
         self.new_segment()
 
     # ---- recording ----
@@ -175,10 +201,10 @@ class Recorder(bd.UV21Board):
         a = t["addr"] & 0x7F
         if t["addr"] & 0x80:
             e = ("r", a)
-        elif len(t["out"]) >= 24:
+        elif len(t["out"]) == 24:
             e = ("w", a, int("".join(map(str, t["out"][8:24])), 2))
         else:
-            e = ("short", a, len(t["out"]))
+            e = ("odd", a, len(t["out"]))
         self.ev["rf"].append(e)
         self.all_rf.append(e)
 
@@ -246,12 +272,58 @@ class Recorder(bd.UV21Board):
             p = (addr - bu.GPIO) // 0x400
             if p in self._pin:
                 s = self._pin_state(p)
-                if s != self._pin[p]:
+                old = self._pin[p]
+                if s != old:
                     self._pin[p] = s
-                    self.ev["pins"].append((p,) + s)
+                    for b in range(16):                 # each pin that moved: its new state
+                        m, u, o = (s[0] >> 2 * b) & 3, (s[1] >> 2 * b) & 3, (s[2] >> b) & 1
+                        if (m, u, o) != ((old[0] >> 2 * b) & 3, (old[1] >> 2 * b) & 3, (old[2] >> b) & 1):
+                            self.ev["pins"].append((p, b, m, u, o))
         return r
 
     # ---- running ----
+    def core(self, uc, access, addr, size, value, ud):
+        if access == tp.UC_MEM_WRITE:
+            if addr == NVIC_ISER0:
+                self.nvic_on |= value
+            elif addr == NVIC_ICER0:
+                self.nvic_on &= ~value
+        return super().core(uc, access, addr, size, value, ud)
+
+    def serial_in(self, data):
+        """bytes on the cable, each through the handler the vector table names for USART1, and
+        only if the image would take them: USART1 on with receive and its interrupt enabled, the
+        interrupt enabled in the NVIC, interrupts not masked (else a gate fails)"""
+        u = self.mu
+        vtor = struct.unpack("<I", u.mem_read(0xE000ED08, 4))[0]
+        ctrl1 = struct.unpack("<I", u.mem_read(0x4001380C, 4))[0]
+        why = []
+        if ctrl1 & USART_RX_ON != USART_RX_ON:
+            why.append("USART1 CTRL1=%04x" % ctrl1)
+        if not self.nvic_on >> IRQ_USART1 & 1:
+            why.append("USART1 not enabled in the NVIC")
+        if u.reg_read(UC_ARM_REG_PRIMASK) & 1:
+            why.append("interrupts masked")
+        handler = None
+        if 0x08001000 <= vtor < 0x08010000:
+            handler = struct.unpack("<I", u.mem_read(vtor + 4 * (16 + IRQ_USART1), 4))[0]
+        if handler is None or handler & ~1 != self.syms["USART1"] & ~1:
+            why.append("vector %s is not USART1" % (hex(handler) if handler is not None else "?"))
+        if why:
+            self.serial_bad.append("serial at %.3f s: %s" % (self.seconds, ", ".join(why)))
+        return super().serial_in(data)
+
+    def gpio_snapshot(self):
+        """every port's setup registers at a check (levels of the bus lines left out: they move)"""
+        out = {}
+        for p in (A, B, C, F):
+            base = bu.GPIO + p * 0x400
+            for name, off in (("CFGR", 0x00), ("OMODE", 0x04), ("PULL", 0x0C), ("MUXL", 0x20),
+                              ("MUXH", 0x24)):
+                out["GPIO%s_%s" % ("ABCDEF"[p], name)] = struct.unpack("<I", self.mu.mem_read(base + off, 4))[0]
+            out["GPIO%s_ODT" % "ABCDEF"[p]] = self.pins.odt[p] & PIN_MASK[p]
+        return out
+
     def run_to(self, seconds):
         """run until the virtual clock reaches seconds (just after the next RF transaction), or a
         reset"""
@@ -287,6 +359,7 @@ class Recorder(bd.UV21Board):
         self.ev["nor"] = list(self.nor_ops[self._nor_at:])
         self._nor_at = len(self.nor_ops)
         periph = {n: struct.unpack("<I", self.mu.mem_read(a, 4))[0] for n, a in PERIPH}
+        periph.update(self.gpio_snapshot())
         seg = {"streams": self.ev, "panel_px": [row[:128] for row in self.lfb[:160]],
                "periph": periph, "t": self.seconds}
         self.new_segment()
@@ -306,8 +379,12 @@ class Recorder(bd.UV21Board):
             elif reg == REG_GPIO and v & 0x001C:
                 bad.append("rx_only: REG_33=%04x (GPIO2-4, the TX switches)" % v)
         for cmd, addr in self.nor_ops:
-            if cmd in NOR_WRITES:
+            if cmd not in NOR_READ_ONLY:
                 bad.append("nor_read_only: SPI flash command %02x at %s" % (cmd, addr))
+        for e in self.all_rf:
+            if e[0] == "odd":
+                bad.append("rf: a write of %d bits to REG_%02x (24 make a write)" % (e[2], e[1]))
+        bad += self.serial_bad
         for a, v in self.flash_writes:
             if a in FLASH_CTRL:
                 bad.append("internal flash: write %08x to %08x" % (v, a))
@@ -341,9 +418,9 @@ def run_script(image, syms, script=SCRIPT, band=None, fast_bus=True):
             frame = {"partial": b"\xaa\x42\x00\x00", "broken": b"\x55\x00\x83\xf4\xef",
                      "42": KDH_42}[step[1]]
             r.serial_in(frame)
-            kdh[step[1]] = r.reset_requested
-            if not r.reset_requested:
+            if not r.reset_requested:           # (a main loop that resets a little later counts)
                 r.run_to(r.seconds + 0.05)
+            kdh[step[1]] = r.reset_requested
         elif op == "check":
             segs.append(r.checkpoint())
             labels.append(step[1])
@@ -382,6 +459,8 @@ def compare(ra, rb, names=("A", "B")):
     for label, sa, sb in zip(ra["labels"], ra["segments"], rb["segments"]):
         for s in ("rf", "panel", "uart", "nor", "pins"):
             a, b = sa["streams"][s], sb["streams"][s]
+            if s == "pins":                     # each pin's own history; pins may move in any order
+                a, b = sorted(a, key=lambda e: e[:2]), sorted(b, key=lambda e: e[:2])
             i = _first_diff(a, b)
             if i is None:
                 continue
@@ -427,6 +506,12 @@ def image_rust(key=bd.KEY):
     return bd.build(key)
 
 
+def base_stage():
+    """the stage the C base has reached (radios/uv21/base/STAGE: A..E), None before it exists"""
+    p = os.path.join(UV21, "base", "STAGE")
+    return open(p).read().strip() if os.path.exists(p) else None
+
+
 def image_c(key=bd.KEY):
     """the C base (radios/uv21/base, `make -C radios/uv21 base`): None until it exists"""
     if not os.path.isdir(os.path.join(UV21, "base")):
@@ -435,8 +520,8 @@ def image_c(key=bd.KEY):
     if r.returncode:
         raise RuntimeError("make -C radios/uv21 base failed:\n" + r.stdout[-2000:] + r.stderr[-4000:])
     image = open(os.path.join(UV21, "build", "base.bin"), "rb").read()
-    if key is not None:
-        from modem import picmod
+    from modem import picmod
+    if key is not None and picmod.PLACEHOLDER in image:   # (the module loader comes at stage D)
         image = picmod.key_image(image, key)
     nm = subprocess.run(["llvm-nm", os.path.join(UV21, "build", "base.elf")], check=True,
                         capture_output=True, text=True).stdout
@@ -445,7 +530,7 @@ def image_c(key=bd.KEY):
 
 
 IMAGES = {"rust": image_rust, "c": image_c}
-SCRIPTS = {"main": SCRIPT, "power": POWER_OFF}
+SCRIPTS = {"main": SCRIPT, "power": POWER_OFF, "sense": SENSE_OFF_AT_BOOT}
 
 
 def main(argv=None):

@@ -52,7 +52,7 @@ def test_the_rust_port_matches_itself_and_the_record_is_not_empty(rust, rust_run
             assert st["panel"], label
     seg = dict(zip(r["labels"], r["segments"]))
     boot = seg["boot"]["streams"]
-    assert boot["uart"][0].startswith("blowfang uv21 port 21 build=* sclk_mhz=78")
+    assert boot["uart"][0].startswith("blowfang uv21 port * build=* sclk_mhz=78")
     assert "rx_only=1 nor_read_only=1" in boot["uart"][0]
     assert boot["nor"] and boot["pins"]
     assert seg["boot"]["periph"]["SCB_VTOR"] == 0x08001000
@@ -71,6 +71,12 @@ def test_the_power_switch_lets_go_of_the_latch_the_same_way(rust):
     off = a["segments"][-1]["streams"]
     assert any(e[0] == "w" for e in off["rf"]) and off["pins"]       # the RF chip's GPIOs, the latch
     assert equiv.compare(a, equiv.run_script(*rust, equiv.POWER_OFF)) == []
+
+
+def test_a_sense_line_reading_off_from_boot_is_not_trusted(rust):
+    a = equiv.run_script(*rust, equiv.SENSE_OFF_AT_BOOT)
+    assert "power_sense_ok=0" in a["segments"][0]["streams"]["uart"][0]
+    assert not a["stats"]["halted"] and a["stats"]["latch"] == 1 and a["gates"] == []
 
 
 def test_a_changed_rf_init_value_is_caught(rust):
@@ -154,8 +160,10 @@ def test_compare_fails_both_images_on_a_shared_mistake(rust_run):
 
 
 def test_the_c_base_matches_the_rust_port(rust_run):
+    # the whole script needs SURF (stage C); stages A and B are held to their own parts of the
+    # record by tests/test_uv21_base.py
+    if (equiv.base_stage() or "") < "C":
+        pytest.skip("the C base is at stage %s; the whole script needs stage C" % equiv.base_stage())
     c = equiv.image_c()
-    if c is None:
-        pytest.skip("no C base yet (radios/uv21/base, stage A)")
     d = equiv.compare(rust_run, equiv.run_script(*c), ("rust", "c"))
     assert d == [], "\n".join(d)
