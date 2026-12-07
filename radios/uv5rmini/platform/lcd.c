@@ -167,6 +167,10 @@ static uint32_t glyph_row(uint32_t c, uint32_t row)
         return font[c - 'A'][row];
     if (c >= '0' && c <= '9')
         return font[26u + c - '0'][row];
+    if (c == '.')
+        return row >= 5u ? 0x0Cu : 0u;
+    if (c == '-')
+        return row == 3u ? 0x1Fu : 0u;
     return 0;
 }
 
@@ -185,16 +189,84 @@ static void run(uint32_t n, uint32_t white)
 #define LINE_MAX 4u
 #define CHAR_STEP 12u              /* a 5-dot glyph at twice its size, and a gap of two */
 
+static void lcd_begin(void)
+{
+    if (!lcd_ready) {
+        lcd_start();
+        lcd_ready = 1;
+    }
+}
+
+/* ---- blocks of pixels, for a system image (the core draws text only) ---- */
+static uint32_t window_left;       /* pixels the open window still takes */
+
+uint32_t lcd_window(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
+{
+    uint8_t cols[4], rows[4];
+
+    lcd_begin();
+    window_left = 0;
+    if (x >= LCD_W || y >= LCD_H || !w || !h)
+        return 0;
+    if (w > LCD_W - x)
+        w = LCD_W - x;
+    if (h > LCD_H - y)
+        h = LCD_H - y;
+    cols[0] = 0;
+    cols[1] = (uint8_t)(32u + x);
+    cols[2] = 0;
+    cols[3] = (uint8_t)(32u + x + w - 1u);
+    rows[0] = 0;
+    rows[1] = (uint8_t)y;
+    rows[2] = 0;
+    rows[3] = (uint8_t)(y + h - 1u);
+    command(0x2A, cols, 4);
+    command(0x2B, rows, 4);
+    command(0x2C, 0, 0);
+    pin_out(PORTB_BASE, PIN_LCD_CS, 0);
+    window_left = w * h;
+    return window_left;
+}
+
+void lcd_pixels(const uint16_t *px, uint32_t n)
+{
+    if (n > window_left)
+        n = window_left;
+    window_left -= n;
+    for (uint32_t i = 0; i < n; i++) {
+        spi_out(px[i] >> 8);
+        spi_out(px[i] & 0xFFu);
+        if ((i & 0x3FFu) == 0x3FFu)
+            wdt_clear();
+    }
+}
+
+void lcd_window_end(void)
+{
+    window_left = 0;
+    pin_out(PORTB_BASE, PIN_LCD_CS, 1);
+}
+
+void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t rgb565)
+{
+    uint32_t n = lcd_window(x, y, w, h);
+
+    for (uint32_t i = 0; i < n; i++) {
+        spi_out((rgb565 >> 8) & 0xFFu);
+        spi_out(rgb565 & 0xFFu);
+        if ((i & 0x3FFu) == 0x3FFu)
+            wdt_clear();
+    }
+    lcd_window_end();
+}
+
 /* The whole screen in one pass, row by row: black, with the lines centred, each dot 2 x 2. */
 void lcd_text(const char *const *lines, uint32_t n)
 {
     static const uint8_t cols[4] = {0, 32, 0, 32 + LCD_W - 1};
     static const uint8_t rows[4] = {0, 0, 0, LCD_H - 1};
 
-    if (!lcd_ready) {
-        lcd_start();
-        lcd_ready = 1;
-    }
+    lcd_begin();
     if (n > LINE_MAX)
         n = LINE_MAX;
     command(0x2A, cols, 4);

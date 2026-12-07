@@ -1,0 +1,98 @@
+/* mini_mod.h: what a UV-5R Mini RAM module gets (radios/uv5rmini/system/arena.c).
+ *
+ * A module is C built by tools/mini_mod.py with the pi32v2 compiler, linked at the arena's
+ * fixed address in RAM (module.ld), in c/common/mod_core.h's image (magic M5M) and signed
+ * with the radio's module key. It is sent over the cable into RAM while the system image
+ * runs, run once, and dropped: nothing is written to either flash. It returns an int the
+ * image says on the cable ("BFSY n mod end rrrrrrrr"); its own lines go out with api->say.
+ *
+ * It lives in RAM at an address known when it is built, so it may have statics that change
+ * (unlike the other radios' modules, which run wherever they land); mm_crt.c clears its bss
+ * and hands mm_main the rest of the arena.
+ *
+ * Receive only: every register write goes through the image's driver, which refuses the
+ * chip's state, pins, power amplifier and power registers; api->tune is the way to move.
+ * A module that runs long calls api->poll often (it feeds the watchdog and looks at the
+ * cable and the power knob) and returns when poll says so. One that neither returns nor
+ * polls is ended by the watchdog after 4 s, and the image comes back up without it.
+ * SPDX-License-Identifier: MIT */
+#ifndef MINI_MOD_H
+#define MINI_MOD_H
+#include <stdint.h>
+#include "../../../c/common/radio_api.h"
+#include "mm_arena.h"                   /* MM_ARENA, MM_ARENA_SIZE */
+
+#define MM_ABI 1
+#define MM_LEVEL 1
+
+/* keys, as mm_api_t.keys gives them: the low byte is the key that is down (0xFF none, 0xFE
+ * more than one), bits 8 and 9 the two PTT keys */
+#define MM_KEY_NONE 0xFFu
+#define MM_KEY_MANY 0xFEu
+#define MM_KEY_EXIT 0x00u
+#define MM_KEY_DOWN 0x01u
+#define MM_KEY_UP   0x02u
+#define MM_KEY_MENU 0x03u
+#define MM_PTT_A    0x100u
+#define MM_PTT_B    0x200u
+
+typedef struct mm_api {
+  /* The shared BK48xx prefix (c/common/radio_api.h):
+       abi, level   MM_ABI, MM_LEVEL
+       say          a line on the cable
+       ticks        uptime in 100 us ticks, 32 bits
+       fd_read      BK4829 register
+       fd_write     0, or -1 for registers 0x30 0x33 0x36 0x37 and on a radio whose chip did not
+                    give its ID (nothing is written then)
+       delay_us     a wait by the timer; feeds the watchdog
+       tune         receive on hz, the band switch with it (wide only for now)
+       rx_hz        where the image listens again once the module returns
+       ms           ms since the image started */
+  RADIO_API_PREFIX_FIELDS;
+  uint32_t arena_end;                   /* the first address past the arena */
+  int (*poll)(void);                    /* housekeeping; nonzero: the cable asked to stop, return */
+  uint32_t (*keys)(void);               /* the keys right now (MM_KEY_*, MM_PTT_*) */
+  void (*speaker)(int on);              /* the chip's receive audio and the speaker amplifier */
+  /* the image's own text screen: up to four lines of ten characters (A-Z 0-9 . - space) */
+  void (*lines)(const char *const *lines, uint32_t n);
+  /* the 128 x 128 glass, 5-6-5 colour: a filled block, and a block of pixels (px_begin opens
+     w x h at (x, y), px_put sends n of its pixels left to right then down, px_end closes it) */
+  void (*fill)(int x, int y, int w, int h, uint16_t rgb565);
+  void (*px_begin)(int x, int y, int w, int h);
+  void (*px_put)(const uint16_t *px, int n);
+  void (*px_end)(void);
+} mm_api_t;
+
+/* the module: ram is the zeroed rest of the arena behind its image and statics, 8-aligned */
+int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len);
+
+/* the level the chip reads, dBm x 2 (register 0x67: raw / 2 - 174) */
+static inline int mm_rssi2(const mm_api_t *api) {
+  return radio_rssi2((const radio_api_t *)api);
+}
+
+/* text without a libc */
+static inline char *mm_put(char *p, const char *s) {
+  while (*s) *p++ = *s++;
+  *p = 0;
+  return p;
+}
+
+static inline char *mm_hex(char *p, uint32_t v, int digits) {
+  while (digits--) *p++ = "0123456789abcdef"[(v >> (4 * digits)) & 15];
+  *p = 0;
+  return p;
+}
+
+static inline char *mm_int(char *p, int32_t v) {
+  char t[12];
+  int n = 0;
+  uint32_t u = v < 0 ? (uint32_t)-v : (uint32_t)v;
+  if (v < 0) *p++ = '-';
+  do t[n++] = (char)('0' + u % 10); while ((u /= 10) && n < 11);
+  while (n) *p++ = t[--n];
+  *p = 0;
+  return p;
+}
+
+#endif

@@ -42,6 +42,8 @@ The layout follows fw/tools/make_app_ufw.py (GPL-3, the vendored Mini firmware's
             PRCT, BTIF; app.bin's data starts 0x100 after the table
 """
 import argparse
+import hashlib
+import os
 import struct
 import sys
 
@@ -378,6 +380,53 @@ def trial_system(blob):
     return True, f"system image of {size} bytes at {at:#x}, entry {entry:#x}"
 
 
+KEY_PLACEHOLDER = b"sotto-K6MOD-key!"     # c/common/mod_core.c: an image with it refuses every module
+
+
+def system_at(blob):
+    """where the system image starts in a system image alone, or in a core with one behind it"""
+    for at in (0, CORE_ROOM, TRIAL_ROOM):
+        if len(blob) >= at + 16 and struct.unpack_from("<I", blob, at)[0] == SYSTEM_MAGIC:
+            return at
+    raise ValueError("no system image here (no BFSY head at the start or behind a core)")
+
+
+def wants_key(blob):
+    """True when the system image holds the module key's placeholder: it takes RAM modules and
+    refuses every one until `key_blob` has written a key in (an image from before the RAM
+    arena, and one that is keyed, have none)"""
+    at = system_at(blob)
+    size = struct.unpack_from("<I", blob, at + 8)[0]
+    return blob[at + 16:at + size].count(KEY_PLACEHOLDER) == 1
+
+
+def key_blob(blob, key):
+    """The module key written over the placeholder in the system image (alone, or behind a
+    core), and the image's head made right again: the body's checksum covers the key."""
+    key = bytes(key)
+    if len(key) != 16 or key == KEY_PLACEHOLDER:
+        raise ValueError("the module key is 16 bytes, and not the placeholder")
+    at = system_at(blob)
+    magic, entry, size, crc, head_crc = struct.unpack_from("<IIIHH", blob, at)
+    body = bytes(blob[at + 16:at + size])
+    if crc16(blob[at:at + 14]) != head_crc or crc16(body) != crc or len(body) != size - 16:
+        raise ValueError("the system image's head or checksum is wrong before the key goes in")
+    if body.count(KEY_PLACEHOLDER) != 1:
+        raise ValueError(f"the key placeholder is in the system image {body.count(KEY_PLACEHOLDER)} times, "
+                         "want once (already keyed, or an image without the RAM arena)")
+    body = body.replace(KEY_PLACEHOLDER, key)
+    head = struct.pack("<IIIH", magic, entry, size, crc16(body))
+    return bytes(blob[:at]) + head + struct.pack("<H", crc16(head)) + body + bytes(blob[at + size:])
+
+
+def read_key(path):
+    """a module key file: 32 hex digits (modem/picmod.py new_key writes one)"""
+    key = bytes.fromhex(open(os.path.expanduser(path)).read().strip())
+    if len(key) != 16:
+        raise ValueError(f"{path}: want 32 hex digits")
+    return key
+
+
 def check_trial(base, image):
     """Is `image` exactly what trial() makes from `base` and the trial blob found inside it?
     Then it is the base firmware, four bytes of its entry aside, plus that blob and nothing
@@ -432,6 +481,10 @@ def main():
     bt = sub.add_parser("boot")
     bt.add_argument("ufw")
     bt.add_argument("sdk_uboot")
+    k = sub.add_parser("key", help="write the module key into a system image (alone, or behind a core)")
+    k.add_argument("blob")
+    k.add_argument("key_file", help="32 hex digits; the key is never printed")
+    k.add_argument("out")
     ct = sub.add_parser("check-trial")
     ct.add_argument("base")
     ct.add_argument("image")
@@ -440,6 +493,15 @@ def main():
         ok, text = check_trial(open(a.base, "rb").read(), open(a.image, "rb").read())
         print(("trial image: " if ok else "NOT a trial image of this base: ") + text)
         return 0 if ok else 1
+    if a.cmd == "key":
+        try:
+            out = key_blob(open(a.blob, "rb").read(), read_key(a.key_file))
+        except ValueError as e:
+            print(f"NOT KEYED: {e}")
+            return 1
+        open(a.out, "wb").write(out)
+        print(f"keyed: {a.out}, {len(out)} bytes, sha256 {hashlib.sha256(out).hexdigest()}")
+        return 0
     if a.cmd == "boot":
         same, lines = boot_compare(open(a.ufw, "rb").read(), open(a.sdk_uboot, "rb").read())
         print("\n".join(lines))

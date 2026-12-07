@@ -329,6 +329,11 @@ c/common/lz4c.*
 c/common/scrgrab.*
 modem/lz4.py
 tools/screen_grab.py
+# its RAM arena takes the shared signed-module image (system/arena.c links c/common/mod_core.c,
+# mod/mini_mod.h starts with the shared radio API), and tools/mini_mod.py signs with the shared signer
+c/common/mod_core.*
+c/common/radio_api.h
+modem/picmod.py
 
 [bench]
 .github/workflows/bench-tools.yml

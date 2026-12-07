@@ -4,6 +4,7 @@
 
     python3 stage_trial.py --core core.bin --commit SHA --battery "Jeff: full, on the charger"
                            [--work ~/blowfang-work] [--checkout WORKTREE]
+                           [--key-file ~/.config/sotto/k6-mod.key | --unkeyed]
 
 It puts under WORK/uv5rmini/images
   mini-native-n39.ufw   the public N39 build (UV-5R_MINI_RADIO_MOD, pinned commit), fetched if
@@ -39,6 +40,14 @@ after 1-n39.json are instead
                  to restart into our core, sends trial image 1 through the core; the new
                  system image starts by itself and its report line is read. One system image
                  to the next without the public firmware in between
+
+THE MODULE KEY. A system image that takes RAM modules (image 4 on) is built with a
+placeholder where the module key belongs, and refuses every module while it is there. This
+script writes the key in (--key-file: 32 hex digits, the key the other radios' images are
+keyed with; it is never printed) and makes the system image's checksums right again, so the
+staged images differ from CI's build in those 16 bytes and the head's two checksums, and the
+blob's SHA-256 after keying is printed for the record. Without a key file nothing is staged,
+unless --unkeyed says the image is meant to refuse modules.
 
 Trial image 1 (an odd stamp) enters our core by itself at the first start after its own update
 (core/trial_auto.c: the loader's result record in RAM), so the armed wait of the third flash
@@ -78,6 +87,10 @@ def main():
     ap.add_argument("--battery", required=True, help="Jeff's word on the battery, for the jobs")
     ap.add_argument("--work", default=os.path.expanduser("~/blowfang-work"))
     ap.add_argument("--checkout", default=None, help="the jobs' checkout (default: WORK/worktrees/main)")
+    ap.add_argument("--key-file", default="~/.config/sotto/k6-mod.key",
+                    help="the module key for a system image that takes RAM modules (32 hex digits)")
+    ap.add_argument("--unkeyed", action="store_true",
+                    help="stage such an image without a key: it will refuse every module")
     a = ap.parse_args()
     short = a.commit[:7]
     images = os.path.join(a.work, "uv5rmini", "images")
@@ -105,6 +118,18 @@ def main():
         if not system[0]:
             raise SystemExit(f"the system image behind the core would not be started: {system[1]}")
         print(system[1])
+        if mi.wants_key(core) and a.unkeyed:
+            print("NOT KEYED (--unkeyed): this system image will refuse every RAM module")
+        elif mi.wants_key(core):
+            kf = os.path.expanduser(a.key_file)
+            if not os.path.isfile(kf):
+                raise SystemExit(f"the system image takes RAM modules and there is no module key at {a.key_file}: "
+                                 "nothing staged (--unkeyed stages an image that refuses every module)")
+            core = mi.key_blob(core, mi.read_key(kf))
+            system = mi.trial_system(core)
+            if not system[0] or mi.wants_key(core):
+                raise SystemExit(f"the keyed system image would not be started: {system[1]}")
+            print(f"KEYED with the module key in {a.key_file}: core.bin with the key hashes to {sha(core)}")
 
     made = {}
     for stamp in (1, 2):

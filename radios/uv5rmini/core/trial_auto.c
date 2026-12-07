@@ -13,7 +13,9 @@
  * starts the system image behind it, if there is one.
  *
  * A system image that wants update mode leaves the same kind of record with UPDATA_REQUEST as
- * the result and restarts the chip; that is honoured whatever the stamp.
+ * the result and restarts the chip; that is honoured whatever the stamp. So is UPDATA_AGAIN,
+ * which a system image leaves while it runs a RAM module: a watchdog reset then starts the
+ * system image again instead of the other firmware, once.
  * If the record does not live through the restart on a radio, nothing here happens and the
  * chord is the way in, as before.
  *
@@ -37,6 +39,8 @@ int trial_after_update(void)
         why = TRIAL_WHY_UPDATED;
     else if (rec[2] == UPDATA_REQUEST)
         why = TRIAL_WHY_REQUEST;
+    else if (rec[2] == UPDATA_AGAIN)
+        why = TRIAL_WHY_AGAIN;
     else
         return 0;
     for (u32 n = 0; n < sizeof(UPDATA_PARM) - 2; n++) {

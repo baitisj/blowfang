@@ -4,6 +4,7 @@
  * jumps to the first byte after it. The Makefile runs this file through the C preprocessor
  * with SYSTEM_BASE: 0x01E0C000 behind the core at the entry, 0x01E4C000 behind the trial core.
  * RAM as the core uses it; the update hand-over record at 0x2FF80 stays untouched. */
+#include "../mod/mm_arena.h"
 ENTRY(_start)
 MEMORY {
   flash (rx) : ORIGIN = SYSTEM_BASE + 16, LENGTH = SYSTEM_END - SYSTEM_BASE - 16
@@ -23,6 +24,8 @@ SECTIONS {
   .bss (NOLOAD) : ALIGN(4) { __bss_start = .; *(.bss*) *(COMMON) . = ALIGN(4); __bss_end = .; } > ram
   __sstack_top = ORIGIN(ram) + LENGTH(ram) - 0x2000;
   __stack_top = ORIGIN(ram) + LENGTH(ram);
-  ASSERT(__bss_end <= __sstack_top - 0x2000, "RAM: data + bss collide with the stacks")
+  /* the RAM arena for modules (mod/mm_arena.h) lies between the image's own RAM and the stacks */
+  ASSERT(__bss_end <= MM_ARENA, "RAM: data + bss reach into the module arena")
+  ASSERT(MM_ARENA + MM_ARENA_SIZE <= __sstack_top - 0x2000, "RAM: the module arena collides with the stacks")
   /DISCARD/ : { *(.comment) *(.note*) }
 }
