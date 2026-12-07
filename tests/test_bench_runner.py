@@ -272,6 +272,33 @@ def test_tnc_steps_stay_on_the_benchs_own_ports_and_the_claimed_channel(work):
     assert "claims that channel" in plain(out, *ports, "--seconds", "60", freq_mhz="bench")
     assert "timeout must cover" in plain(out, *ports, "--seconds", "600", background=False, timeout=600)
 
+    assert plain(out, *ports, "--seconds", "500", "--send", "60", "--first", "51", "--after-heard", "2", "--expect", "2") == ""
+    assert "--after-heard 21" in plain(out, *ports, "--seconds", "60", "--after-heard", "21")
+    assert "--first 0" in plain(out, *ports, "--seconds", "60", "--first", "0")
+
+    # the Pluto as the far end's modem (pluto_bench.py tnc): the same port rules, the bench's gain and claim
+    far = ("--kiss-port", "8130", "--cmd-port", "8330")
+    tnc = lambda *a, **kw: chk("pluto", "tnc", *a, **dict({"background": True}, **kw))
+    assert tnc(*far) == ""
+    assert tnc(*far, "--gain", "-30", "--minutes", "12", "--leave-after", "20", "--out", "tnc-far.json", "--rx-gain", "20") == ""
+    assert tnc(*far, "--minutes", "5", background=False) == ""
+    assert "never Ragtime's own 8100 and 8300" in tnc("--kiss-port", "8100", "--cmd-port", "8330")
+    assert "tnc --cmd-port must be given once" in tnc("--kiss-port", "8130")
+    assert "tnc --kiss-port must be given once" in tnc(*far, "--kiss-port", "8131")
+    assert "above -30 dB" in tnc(*far, "--gain", "-20")
+    assert "is over 25" in tnc(*far, "--minutes", "26")
+    assert "plain NAME.json" in tnc(*far, "--out", "/tmp/x.json")
+    assert "no --rf-off or --rate" in tnc(*far, "--rf-off")
+    assert "--as is the runner's" in tnc(*far, "--as", "me")
+    assert "outside the job's claim" in tnc(*far, freq_mhz=441.850)
+    assert "outside the job's claim" in tnc(*far, "--hz", "441850000")
+    assert "only a Pluto rx (receive) or tnc" in chk("pluto", "parrot", "--minutes", "5", background=True)
+    st = {"do": "pluto", "args": ["tnc", *far, "--gain", "-30", "--out", "tnc-far.json"], "background": True}
+    argv, cwd, bg = br.command(job("b", st, who="mini"), st, br.run_dir("b"))
+    assert bg and cwd == REPO
+    assert argv[1:] == [os.path.join(REPO, "tools", "pluto_bench.py"), "--as", "mini", "tnc", *far, "--gain", "-30",
+                        "--out", os.path.join(br.run_dir("b"), "tnc-far.json")]
+
     st = {"do": "tnc.serve", "args": ["serve", *ports, "--seconds=600", "--out", "tnc.json", "--start-file",
                                       "mini-system.out", "--start-pattern", "ble link on"], "background": True}
     argv, cwd, bg = br.command(job("b", st), st, br.run_dir("b"))

@@ -7,8 +7,9 @@ radios/uv5rmini/mod/ble.c -D BLE_LINK) as a KISS modem on TCP, the way Ragtime w
                      [--start-file F --start-pattern RE [--start-wait S]]
   bench_tnc.py plain OUT.json [--kiss-port 8100] [--cmd-port 8300] [--call AG7EW] [--frame 40]
                      [--send BYTES,BYTES...] [--expect N] [--seconds S] [--first-wait S]
+                     [--after-heard N] [--first N]
   bench_tnc.py job [OUTDIR] [--id ID] [--who WHO] [--send BYTES,BYTES...] [--checkout DIR]
-                   [--batt FILE --ble FILE]
+                   [--far k6|pluto] [--answer BYTES,BYTES...] [--pa STEP] [--batt FILE --ble FILE]
   bench_tnc.py selftest
 
 Ragtime talks to a modem over two TCP connections: KISS frames on one port (8100) and the
@@ -41,8 +42,10 @@ the two ports with Ragtime's own opening lines, sends test frames cut the way Ra
 writes down both. A test frame is 0xA0, the call, a number, filler and a CRC of its own, so the
 far end's `plain` knows a whole, undamaged frame without being told what to expect. --send takes
 the frames' sizes in bytes (20 to 255, with commas); it passes when the modem said PTT OFF behind
-what it sent and --expect good frames were heard. In a bench job `serve --leave-after 5` ends by
-itself five seconds after the last program has left it with nothing waiting.
+what it sent and --expect good frames were heard. --after-heard N makes it an answering end: it
+sends only once N good frames have come in (numbered from --first, so the two ends' frames
+differ). In a bench job `serve --leave-after 5` ends by itself five seconds after the last
+program has left it with nothing waiting.
 
 `job` writes the bench test of all this as ONE bench runner job (tools/bench_runner.py's
 tnc.serve and tnc.plain steps), with no hands: it builds the Mini's two RAM modules (the battery
@@ -55,6 +58,15 @@ one of 255 at once; the Bluetooth module onto the Mini (four minutes of upload),
 the eight pieces in two overs; then the job passes only when `plain` saw PTT ON and PTT OFF and
 the K6's log has every piece's bytes. The Mini transmits on 440.850 only, amplifier off, AG7EW
 in MCW on every over; the K6 only listens. Nothing is flashed.
+
+`job --far pluto` writes the two-way test instead, with the Pluto as the far end
+(tools/pluto_minilink.py: the same kind of modem on ports 8130 and 8330, the Pluto as its radio)
+and no K6: a second `plain` on the Pluto's modem waits for the Mini's frames and answers with
+its own (--answer), and the job passes only when each `plain` has heard the other's frames
+whole. The Pluto on its stub does not see the Mini with its amplifier off, so this job's
+Bluetooth module is built with the Mini's power step at --pa (104: the amplifier just on, about
+9 dB under the radio's own low power); the Pluto sends at the bench's -30 dB, AG7EW in MCW
+before and after each over.
 
 Only our own radios, and no Bluetooth address but theirs in any line (tools/bench_ble.py, whose
 Bluetooth side this uses). What a frame carries is never written to a log, only its size:
@@ -80,6 +92,7 @@ FRAME_MAX = 40                         # a link packet's data (c/k6/mod/minilink
 LIST = 16                              # the frames the radio's list holds (mod/ble.c TXQ_N - 1)
 OVER_PKTS = 5                          # packets an over carries (mod/link.h LINK_MANY_PKTS)
 QUEUE_MAX = 240                        # frames kept here for the radio: sixteen of Ragtime's largest
+LEAVE_S = 25.0                         # a stopping modem gives its radio's link this long to end by itself
 CHUNK = 20                             # bytes a write to the radio carries (ATT's default MTU less 3)
 PLAIN_MIN, PLAIN_PARTS = 24, 15        # Ragtime's smallest frame bytes, and the pieces a frame may have
 PLAIN_FIRST = 0xA0                     # a Ragtime frame's first byte (0xA0 | its protocol's version, 0)
@@ -92,6 +105,10 @@ JOB_HZ = 440850000
 JOB_K6_SECONDS, JOB_K6_QUIET_S, JOB_K6_LOAD_S = 540, 90, 30
 JOB_UPLOAD_S = 300                     # the Bluetooth module's upload at 9600 baud, generously (measured: about 210)
 JOB_SEND = "30,255"
+JOB_FAR_PORTS = (8130, 8330)           # the two-way job: the Pluto's modem (tools/pluto_minilink.py)
+JOB_FAR_GAIN = -30                     # ... its TX gain, dB: the bench's most (-73 dBm at the Mini)
+JOB_FAR_FIRST = 51                     # ... its stand-in's test frames are numbered from here
+JOB_FAR_PA = 104                       # ... the Mini's power step: the amplifier just on (docs/uv5rmini-characteristics.md)
 
 
 def frame(cmd, data):
@@ -209,6 +226,7 @@ class BleRadio:
     def __init__(self, backend, log, over_s=6.0, scan=30.0, ask_s=3.0, now=time.monotonic, sleep=asyncio.sleep, gate=None):
         self.backend, self.log, self.over_s, self.scan, self.ask_s, self.now, self.sleep = backend, log, over_s, scan, ask_s, now, sleep
         self.gate = gate                    # (file, pattern, seconds): no scan before the radio's own word
+        self.leaving = self.linked = False
         self.q, self.host = collections.deque(), None
         self.stats = {"links": 0, "drops": 0, "errors": [], "written": 0, "overs": 0, "overs_failed": 0, "heard": 0,
                       "says_its_state": None}
@@ -261,10 +279,17 @@ class BleRadio:
         for i in range(0, len(f), CHUNK):
             await c.write(f[i:i + CHUNK])
 
+    def leave(self):
+        """end the link the way the central of a finished session does: notifications off and a
+        disconnect from within the connection, so the radio's controller gets the link's end
+        said to it. (A cancelled task's disconnect left the radio to its supervision timer:
+        `ble why 08` 5 s later, job mini-tnc-trial-ba4c638-a 2026-12-07.)"""
+        self.leaving = True
+
     async def _pump(self, c, gone):
         asked, due, off = self.now(), 0.0, None
         await self._write(c, frame(6, b"M"))
-        while not gone.is_set():
+        while not gone.is_set() and not self.leaving:
             now = self.now()
             if self.modern is None and now - asked >= self.ask_s:
                 self.modern = False
@@ -310,7 +335,7 @@ class BleRadio:
             await self._gate()
         self.backend.forget()
         try:
-            while True:
+            while not self.leaving:
                 try:
                     dev = await self.backend.find(self.scan)
                 except asyncio.CancelledError:
@@ -327,21 +352,29 @@ class BleRadio:
                 try:
                     async with self.backend.connect(dev, gone.set) as c:
                         self.stats["links"] += 1
+                        self.linked = True
                         self.log(f"radio: connected (link {self.stats['links']}), {len(self.q)} frame(s) waiting")
                         de = bb.Deframer()
                         await c.start_notify(lambda d: self._note(de, d))
                         await self._pump(c, gone)
-                        self.stats["drops"] += 1
-                        self.log("radio: the link dropped")
+                        if self.leaving and not gone.is_set():
+                            with contextlib.suppress(Exception):
+                                await c.stop_notify()
+                            self.log("radio: disconnecting")
+                        else:
+                            self.stats["drops"] += 1
+                            self.log("radio: the link dropped")
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:      # BlueZ's errors come in many classes: all end this link
                     self.stats["errors"].append(bb.mask(repr(e)))
                     self.log(f"radio: link error: {bb.mask(repr(e))}")
                     await self.sleep(1.0)
+                self.linked = False
                 self._down()
                 self.backend.forget()
         finally:
+            self.linked = False
             self._down()
             self.backend.forget()
 
@@ -400,6 +433,7 @@ class StandInMini:
         self.list, self.peer, self.cb, self.seq, self.overs, self.keyed = collections.deque(), None, None, 0, 0, False
         self.forgot = self.finds = self.writes = self.lost = self.peak = 0
         self.de, self.sizes, self.task, self.on_gone, self.over_pkts = bb.Deframer(), [], None, None, []
+        self.ends = []                      # how each link ended, as the central did it
 
     def forget(self):
         self.forgot += 1
@@ -461,6 +495,7 @@ class StandInMini:
 
             async def stop_notify(self):
                 outer.cb = None
+                outer.ends.append("notifications off")
 
             async def write(self, data):
                 outer.writes += 1
@@ -482,6 +517,11 @@ class StandInMini:
         self.task = self.task or asyncio.ensure_future(self.radio())
         try:
             yield Link()
+        except BaseException as e:
+            self.ends.append("cancelled" if isinstance(e, asyncio.CancelledError) else "error")
+            raise
+        else:
+            self.ends.append("disconnect")
         finally:
             self.cb = None
 
@@ -604,14 +644,22 @@ async def plain_run(o, log):
         return res
     log("opened: " + " ".join(f"{c}={a}" for c, a in res["opening"]))
     try:
+        if o.send and o.after_heard:                # an answering end: its frames go out behind the other's
+            while time.monotonic() - t0 < o.seconds and sum(1 for _, f in p.frames if good_frame(f)) < o.after_heard:
+                await asyncio.sleep(0.2)
+            if sum(1 for _, f in p.frames if good_frame(f)) < o.after_heard:
+                o = argparse.Namespace(**{**vars(o), "send": []})
+                res["errors"].append(f"nothing sent: {o.after_heard} whole frame(s) were to be heard first")
+            else:
+                log(f"heard {o.after_heard} whole frame(s): sending")
         if o.send and o.first_wait:
             await asyncio.sleep(o.first_wait)
-        for i, size in enumerate(o.send, 1):
+        for i, size in enumerate(o.send, o.first):
             f = test_frame(o.call, i, size)
             n = await p.send(f)
             res["sent"].append({"utc": bb.utc(), "bytes": size, "pieces": n, "says": says(f)})
             log(f"sent a frame of {size} bytes in {n} piece(s)")
-            if i < len(o.send):
+            if i - o.first + 1 < len(o.send):
                 await asyncio.sleep(o.every)
         while time.monotonic() - t0 < o.seconds:
             good = [f for _, f in p.frames if good_frame(f)]
@@ -630,6 +678,8 @@ async def plain_run(o, log):
     sent_ok = not o.send or any(r["line"] == "PTT OFF" for r in res["reports"])
     if wrong:
         res["pass"], res["why"] = False, f"the modem's answers to {wrong} are not a plain KISS modem's"
+    elif res["errors"]:
+        res["pass"], res["why"] = False, res["errors"][0] + f" ({good} heard, {res['pieces_heard']} pieces)"
     elif good < o.expect:
         res["pass"], res["why"] = False, f"{good} of {o.expect} whole frames heard ({res['pieces_heard']} pieces)"
     elif not sent_ok:
@@ -640,10 +690,13 @@ async def plain_run(o, log):
     return res
 
 
-async def serve_run(o, log, backend=None, ready=None, result=None):
+async def serve_run(o, log, backend=None, ready=None, result=None, radios=None):
     """the modem(s) until --seconds are up, --leave-after says so or the task is cancelled -> the
-    result's dict (in result too, which a cancelled run still fills)"""
-    if o.radio == "pair":
+    result's dict (in result too, which a cancelled run still fills). radios: one radio of another
+    kind behind the one modem (tools/pluto_minilink.py's)"""
+    if radios is not None:
+        hosts = [Host(radios[0], log, o.kiss_port, o.cmd_port, o.bind)]
+    elif o.radio == "pair":
         radios = [PairRadio(log), PairRadio(log)]
         radios[0].peer, radios[1].peer = radios[1], radios[0]
         hosts = [Host(radios[0], log, o.kiss_port, o.cmd_port, o.bind, "modem A"),
@@ -675,6 +728,14 @@ async def serve_run(o, log, backend=None, ready=None, result=None):
                 log(f"every program has left and nothing waits: stopping ({o.leave_after:g} s)")
                 break
     finally:
+        # a radio with a link of its own ends it itself (leave), and only then is its task stopped
+        leavers = [t for r, t in zip(radios, tasks) if getattr(r, "linked", False) and not t.done()]
+        with contextlib.suppress(asyncio.CancelledError):
+            for r in radios:
+                if hasattr(r, "leave"):
+                    r.leave()
+            if leavers:
+                await asyncio.wait(leavers, timeout=LEAVE_S)
         for t in tasks:
             t.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -709,12 +770,84 @@ def job_times(sizes):
     return run_s, JOB_UPLOAD_S + run_s
 
 
-def job_ble_args(run_s):
+def job_ble_args(run_s, pa=0):
+    """pa: the image's power step for the module's overs (0: the amplifier off, as a K6 beside it
+    hears it; the Pluto on its stub needs the amplifier on)"""
     return ["--level", "3",
             "-D", "BLE_LINK",
             "-D", f"BLE_SECONDS={run_s}",
+            *(["-D", f"BLE_LINK_PA={pa}"] if pa else []),
             "--jl-lib", "btctrler.a",
             "--jl-lib", "cpu.a:p33.c.o"]
+
+
+def job_far_times(sizes, answer):
+    """the two-way job -> (the Bluetooth module's run, s; the programs' time, s): the one-way
+    job's, and the Pluto's answer behind it (its ident before and after every over)"""
+    run_s = job_times(sizes)[0] + 20 + 12 * -(-len(job_pieces(answer)) // OVER_PKTS)
+    return run_s, JOB_UPLOAD_S + run_s
+
+
+def job_far_dict(jid, who, checkout, batt, ble, sizes, answer, wk=None):
+    """the two-way job, the Pluto as the far end: test frames from Ragtime's stand-in through the
+    Mini to the Pluto's modem and a second stand-in there, which answers with its own once it has
+    heard them all; ble is built with job_ble_args(job_far_times(sizes, answer)[0], JOB_FAR_PA)"""
+    def sha(path):
+        import hashlib
+        return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+    run_s, session = job_far_times(sizes, answer)
+    rd = os.path.join(wk or job_work(), "runs", "queue", jid)
+    ports = ["--kiss-port", str(JOB_PORTS[0]), "--cmd-port", str(JOB_PORTS[1])]
+    far = ["--kiss-port", str(JOB_FAR_PORTS[0]), "--cmd-port", str(JOB_FAR_PORTS[1])]
+    batt_step = {"do": "mini.system", "ask": "mod", "module": batt, "sha256": sha(batt), "seconds": 10}
+    return {
+        "id": jid,
+        "who": who,
+        "freq_mhz": JOB_HZ / 1e6,
+        "minutes": 20,
+        "checkout": checkout,
+        "take_serial": True,
+        "steps": [
+            {"do": "mini.system", "ask": "id"},
+            dict(batt_step),
+            {"do": "pluto", "args": ["tnc", *far,
+                                     "--gain", str(JOB_FAR_GAIN),
+                                     "--minutes", str(-(-(session + 90) // 60)),
+                                     "--leave-after", "20",
+                                     "--out", "tnc-far.json"],
+             "background": True},
+            {"do": "tnc.plain", "args": ["plain", os.path.join(rd, "plain-far.json"), *far,
+                                         "--send", ",".join(str(n) for n in answer),
+                                         "--first", str(JOB_FAR_FIRST),
+                                         "--after-heard", str(len(sizes)),
+                                         "--expect", str(len(sizes)),
+                                         "--every", "0",
+                                         "--connect-s", "60",
+                                         "--seconds", str(session)],
+             "background": True},
+            {"do": "tnc.serve", "args": ["serve", *ports,
+                                         "--seconds", str(session + 30),
+                                         "--leave-after", "5",
+                                         "--out", "tnc.json",
+                                         "--start-file", "mini-system.out",
+                                         "--start-pattern", f"ble link on {JOB_HZ}",
+                                         "--start-wait", str(JOB_UPLOAD_S + 30)],
+             "background": True},
+            {"do": "tnc.plain", "args": ["plain", os.path.join(rd, "plain.json"), *ports,
+                                         "--send", ",".join(str(n) for n in sizes),
+                                         "--expect", str(len(answer)),
+                                         "--every", "0",
+                                         "--seconds", str(session)],
+             "background": True},
+            {"do": "mini.system", "ask": "mod", "module": ble, "sha256": sha(ble), "seconds": run_s + 30,
+             "timeout": run_s + 60 + JOB_UPLOAD_S},
+            {"do": "wait", "pattern": '"pass": true', "file": "plain-far.json", "seconds": 30},
+            {"do": "wait", "pattern": '"pass": true', "file": "plain.json", "seconds": 30},
+            dict(batt_step),
+            {"do": "mini.system", "ask": "id"},
+        ],
+    }
 
 
 def job_dict(jid, who, checkout, batt, ble, sizes, wk=None):
@@ -771,16 +904,18 @@ def job_write(o):
     import hashlib
     import subprocess
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    far = o.far == "pluto"
     try:
-        run_s, session = job_times(o.send)
+        run_s, session = job_far_times(o.send, o.answer) if far else job_times(o.send)
     except ValueError as e:
         sys.exit(str(e))
+    name = "mini-tnc2" if far else "mini-tnc"
     try:
         commit = subprocess.run(["git", "-C", repo, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True,
                                 timeout=30, check=True).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         commit = "nogit"
-    out = os.path.realpath(os.path.expanduser(o.out or os.path.join(job_work(), "runs", f"mini-tnc-{commit}")))
+    out = os.path.realpath(os.path.expanduser(o.out or os.path.join(job_work(), "runs", f"{name}-{commit}")))
     if not (out + os.sep).startswith(job_work() + os.sep):
         sys.exit(f"{out}: the job's files go under {job_work()} (the runner takes modules from there)")
     os.makedirs(out, exist_ok=True)
@@ -789,18 +924,20 @@ def job_write(o):
     else:
         mods = os.path.join(repo, "radios", "uv5rmini")
         batt, ble = os.path.join(out, "batt.m5u"), os.path.join(out, f"blelink-{run_s}.m5u")
-        for path, src, args in ((batt, "batt.c", []), (ble, "ble.c", job_ble_args(run_s))):
+        for path, src, args in ((batt, "batt.c", []), (ble, "ble.c", job_ble_args(run_s, o.pa if far else 0))):
             subprocess.run([sys.executable, os.path.join(mods, "tools", "mini_mod.py"), "build",
                             os.path.join(mods, "mod", src), *args, "-o", path], check=True)
-    jid = o.id or f"mini-tnc-{commit}"
-    j = job_dict(jid, o.who, os.path.realpath(os.path.expanduser(o.checkout or repo)), batt, ble, o.send)
+    jid = o.id or f"{name}-{commit}"
+    co = os.path.realpath(os.path.expanduser(o.checkout or repo))
+    j = job_far_dict(jid, o.who, co, batt, ble, o.send, o.answer) if far else job_dict(jid, o.who, co, batt, ble, o.send)
     path = os.path.join(out, "JOB.json")
     with open(path, "w") as f:
         json.dump(j, f, indent=1)
     for name, m in (("batt   ", batt), ("blelink", ble)):
         print(f"{name}  {os.path.getsize(m)} B {hashlib.sha256(open(m, 'rb').read()).hexdigest()}")
     print(f"job {jid}: frames of {o.send} bytes in {len(job_pieces(o.send))} packets, BLE_SECONDS={run_s}, "
-          f"about {(JOB_UPLOAD_S + run_s) // 60 + 2} minutes in all")
+          f"about {(JOB_UPLOAD_S + run_s) // 60 + 2} minutes in all"
+          + (f"; the Pluto answers with {o.answer} bytes, the Mini's power step {o.pa}" if far else ""))
     print(f"run it:  {os.path.join(job_work(), 'bin', 'bench_runner.py')} submit {path}")
     return 0
 
@@ -831,6 +968,9 @@ def options(argv=None):
     pl.add_argument("--every", type=float, default=1.0, help="seconds between two frames sent")
     pl.add_argument("--first-wait", type=float, default=0.0, help="seconds before the first frame is sent")
     pl.add_argument("--expect", type=int, default=0, help="whole test frames that must be heard")
+    pl.add_argument("--after-heard", type=int, default=0, help="send only once this many whole test frames "
+                    "have been heard (an answering end; 0: send at once)")
+    pl.add_argument("--first", type=int, default=1, help="the first test frame's number (1 to 80)")
     pl.add_argument("--seconds", type=float, default=120.0, help="the whole session at most")
     pl.add_argument("--connect-s", type=float, default=10.0, help="how long to keep trying the modem's ports")
     jb = sub.add_parser("job")
@@ -838,6 +978,11 @@ def options(argv=None):
     jb.add_argument("--id")
     jb.add_argument("--who", default="mini")
     jb.add_argument("--send", default=JOB_SEND, help="the test frames' sizes in bytes, with commas")
+    jb.add_argument("--far", choices=("k6", "pluto"), default="k6", help="k6: one way, a K6 listening (its log is "
+                    "the proof); pluto: both ways, the Pluto as the far end's modem with a stand-in of its own")
+    jb.add_argument("--answer", default=JOB_SEND, help="--far pluto: the sizes of the frames that come back")
+    jb.add_argument("--pa", type=int, default=JOB_FAR_PA, help="--far pluto: the Mini's power step for its overs "
+                    "(the Pluto on its stub does not see step 0)")
     jb.add_argument("--checkout", help="the job's checkout (default: this one)")
     jb.add_argument("--batt", help="a built battery module, with --ble: nothing is built")
     jb.add_argument("--ble", help="a built Bluetooth link module (BLE_SECONDS as this tool would build it)")
@@ -858,8 +1003,11 @@ def options(argv=None):
         if not re.fullmatch(r"\d+(,\d+)*", o.send) or bool(o.batt) != bool(o.ble):
             ap.error("--send: sizes in bytes with commas (30,255); --batt and --ble go together")
         o.send = [int(x) for x in o.send.split(",")]
-        if len(o.send) > 4 or any(not 20 <= n <= 255 for n in o.send):
-            ap.error("--send: up to 4 frames of 20 to 255 bytes")
+        if not re.fullmatch(r"\d+(,\d+)*", o.answer) or not 1 <= o.pa <= 180:
+            ap.error("--answer: sizes in bytes with commas; --pa 1 to 180 (the image's most)")
+        o.answer = [int(x) for x in o.answer.split(",")]
+        if any(len(v) > 4 or any(not 20 <= n <= 255 for n in v) for v in (o.send, o.answer)):
+            ap.error("--send, --answer: up to 4 frames of 20 to 255 bytes")
     if o.cmd == "plain":
         if not PLAIN_MIN <= o.frame <= 1024 or not re.fullmatch(r"[A-Z0-9]{3,8}", o.call):
             ap.error(f"--frame {PLAIN_MIN}..1024, --call a call sign")
@@ -870,6 +1018,8 @@ def options(argv=None):
             ap.error(f"--send: up to 20 sizes of 20 to 255 bytes, each {PLAIN_PARTS} pieces at most at this --frame")
         if not 0 < o.seconds <= SECONDS_MAX or o.every < 0 or o.first_wait < 0 or o.expect < 0:
             ap.error(f"--seconds up to {SECONDS_MAX:g}; --every, --first-wait and --expect not negative")
+        if not 0 <= o.after_heard <= 20 or not 1 <= o.first <= 80:
+            ap.error("--after-heard 0 to 20, --first 1 to 80")
     return o
 
 

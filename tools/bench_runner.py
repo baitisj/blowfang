@@ -259,10 +259,14 @@ TNC_PLAIN_OPTS = {
     "--every": (0, 120, False),
     "--first-wait": (0, 600, False),
     "--expect": (0, 20, True),
+    "--after-heard": (0, 20, True),
+    "--connect-s": (0, 120, False),
+    "--first": (1, 80, True),
     "--seconds": (1, 1800, False),
 }
-PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8", "cw")
-PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw")
+PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8", "cw",
+              "tnc")
+PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw", "tnc")
 # tools/pluto_fw.py: the Pluto's boot image and runtime PL (the earshot channelizer, Jeff 11-22). Every
 # image it puts on the Pluto is pinned by sha256 in pluto_fw.py on main; flash is its own step
 # (pluto.flash), a local submit only (bench_inbox REMOTE_NO_STEPS)
@@ -870,8 +874,24 @@ def check_step(job, i, step, rs, problems):
             for ws in opts(args, "--wait-s") or ["900"]:
                 if float(ws) > CUE_MAX_S:
                     problems.append(f"{what}: cue --wait-s {ws} is over {CUE_MAX_S}")
-        if step.get("background") and args[0] != "rx":
-            problems.append(f"{what}: only a Pluto rx (receive) may run in the background")
+        if args[0] == "tnc":                 # the far end of a link through a Mini (tools/pluto_minilink.py)
+            for k, lim in (("--kiss-port", TNC_KISS_PORTS), ("--cmd-port", TNC_CMD_PORTS)):
+                v = opts(args, k)
+                if len(v) != 1 or not v[0].isdigit() or not lim[0] <= int(v[0]) <= lim[1]:
+                    problems.append(f"{what}: tnc {k} must be given once, {lim[0]}..{lim[1]} (the bench's own ports;"
+                                    " never Ragtime's own 8100 and 8300)")
+            for m in opts(args, "--minutes") or ["10"]:
+                if float(m) > PARROT_MAX_MIN:
+                    problems.append(f"{what}: tnc --minutes {m} is over {PARROT_MAX_MIN}")
+            for o in opts(args, "--out"):
+                if "/" in o or o.startswith(".") or not o.endswith(".json"):
+                    problems.append(f"{what}: tnc --out is a plain NAME.json in the job's run folder")
+            if "--rf-off" in args or "--rate" in args:
+                problems.append(f"{what}: tnc takes no --rf-off or --rate in a job")
+            if not os.path.isfile(os.path.join(job_checkout(job), "tools", "pluto_minilink.py")):
+                problems.append(f"{what}: the checkout has no tools/pluto_minilink.py (main from 2026-12-08)")
+        if step.get("background") and args[0] not in ("rx", "tnc"):
+            problems.append(f"{what}: only a Pluto rx (receive) or tnc (the link's modem) may run in the background")
         if args[0] in PLUTO_TX:
             for f in opts(args, "--hz") or [str(kb.PAGER_HZ)]:
                 check_tx_hz(job, as_hz(f), what, problems)
@@ -2647,8 +2667,10 @@ def command(job, step, rd):
         return [py(), tool("k6_upload.py"), os.path.realpath(os.path.expanduser(step["module"])),
                 "--key-file", key] + args, co, False
     if do == "pluto":
+        if args[0] == "tnc":        # its counts go into the run folder
+            args = [os.path.join(rd, a) if i and args[i - 1] == "--out" else a for i, a in enumerate(args)]
         return [py(), tool("pluto_bench.py"), "--as", who] + args, co, bool(step.get("background")) and \
-            args[0] == "rx"
+            args[0] in ("rx", "tnc")
     if do == "pluto.ble":           # receive only: it may run beside the next steps
         return [py(), tool("pluto_ble.py"), "--as", who, "rx", os.path.realpath(os.path.expanduser(args[1]))] \
             + args[2:], co, bool(step.get("background"))
@@ -3458,7 +3480,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                     # (a ble.kiss or a tnc step too: the job never ends with its central still writing
                     # to the radio)
                     if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto", "mod.run", "ble.kiss", "tnc.serve",
-                                      "tnc.plain"):
+                                      "tnc.plain") or (step["do"] == "pluto" and step["args"][0] == "tnc"):
                         mine.append((step["do"], proc))
                     time.sleep(2.0)
                     if step["do"] == "logger":     # the logger holds the K6 cable for the job
@@ -4032,6 +4054,21 @@ def sample_jobs(tmp, co, key):
         ("Ragtime's stand-in writing its result outside the run folder", J("bad-tncout", {"do": "tnc.plain", "args": [
             "plain", os.path.join(tmp, "plain.json"), "--kiss-port", "8120", "--cmd-port", "8320", "--seconds", "60"],
             "timeout": 120}, freq_mhz=440.850), False),
+        ("Pluto as the far end's KISS modem on the link's channel, and Ragtime's stand-in answering through it",
+         J("ok-plutotnc", {"do": "pluto", "args": ["tnc", "--kiss-port", "8130", "--cmd-port", "8330", "--gain", "-30",
+                                                   "--minutes", "12", "--leave-after", "20", "--out", "tnc-far.json"],
+                           "background": True},
+           {"do": "tnc.plain", "args": ["plain", os.path.join(run_dir("ok-plutotnc"), "plain-far.json"), "--kiss-port",
+                                        "8130", "--cmd-port", "8330", "--send", "60", "--first", "51", "--after-heard",
+                                        "2", "--expect", "2", "--seconds", "600"], "background": True},
+           freq_mhz=440.850), True),
+        ("Pluto modem on Ragtime's own ports", J("bad-plutotncport", {"do": "pluto", "args": [
+            "tnc", "--kiss-port", "8100", "--cmd-port", "8300"], "background": True}, freq_mhz=440.850), False),
+        ("Pluto modem above the bench's gain", J("bad-plutotncgain", {"do": "pluto", "args": [
+            "tnc", "--kiss-port", "8130", "--cmd-port", "8330", "--gain", "-10"], "background": True},
+            freq_mhz=440.850), False),
+        ("Pluto modem with no claim on its channel", J("bad-plutotncclaim", {"do": "pluto", "args": [
+            "tnc", "--kiss-port", "8130", "--cmd-port", "8330"], "background": True}, freq_mhz=441.850), False),
         ("Pluto flash backup over DFU", J("ok-fwbackup", {"do": "pluto.fw", "args": ["backup", os.path.join(tmp, "bk")]}), True),
         ("Pluto RAM boot of a FIT", J("ok-ramboot", {"do": "pluto.fw", "args": ["ramboot", wav]}), True),
         ("Pluto firmware: a sub-command that isn't one", J("bad-fwsub", {"do": "pluto.fw", "args": ["shell", "reboot"]}), False),

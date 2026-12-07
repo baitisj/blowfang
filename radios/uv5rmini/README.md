@@ -771,7 +771,7 @@ an over of five packets and one of two.
 What this is not yet: a link packet has no forward error correction and Ragtime's plain KISS
 has no repeats, so one lost packet loses its Ragtime frame; the power is the bench's (amplifier
 off, `BLE_LINK_PA 0`); the far end must be another radio with this link (a second Mini, or the
-Pluto as a software modem, which is the next step); and the Bluetooth module is a RAM module
+Pluto as a software modem, below); and the Bluetooth module is a RAM module
 sent over the cable, so the radio forgets it at power-off. Ragtime's Android build speaks TCP
 only, so a phone needs `serve` running somewhere it can reach, or Bluetooth in Ragtime itself.
 
@@ -780,7 +780,22 @@ only, so a phone needs `serve` running somewhere it can reach, or Bluetooth in R
 Ragtime's own opening lines and hands over a frame of 30 bytes and one of 255, cut as Ragtime
 cuts them; the Mini sends the eight pieces in two overs; a K6 listens (`minilink` with
 `ML_ECHO_ON=0`), and the job passes only when `plain` saw `PTT ON` and `PTT OFF` and the K6's
-log has every piece.
+log has every piece. It passed before the tools were on main (job mini-tnc-trial-ba4c638-a,
+2026-12-07 22:55Z): eight pieces in two overs of five and three, the K6 a hand's width away
+heard all eight at -86 dBm.
+
+The far end, until there is a second radio with this link, is the Pluto:
+`python3 tools/pluto_bench.py tnc --kiss-port 8130 --cmd-port 8330` (`tools/pluto_minilink.py`)
+is the same kind of modem with the Pluto as its radio. It sends what it is given as link packets
+the way this radio's module does (five an over, each twice, 64 bytes of preamble, AG7EW in
+Morse before and after), and reads the radio's overs out of the bursts it hears with the
+bench's own FSK demodulator. `python3 tools/bench_tnc.py job --far pluto` writes the two-way
+test as one job with no K6 in it: `plain` on this radio's modem hands over its two frames, a
+second `plain` on the Pluto's modem (`--after-heard 2`) answers with two of its own once it has
+both whole, and the job passes only when each has the other's frames, checked by the frames'
+own CRCs. The Pluto on its stub does not see this radio with the amplifier off, so that job's
+module is built with `-D BLE_LINK_PA=104`: the amplifier just on, about 9 dB under the radio's
+own low power (docs/uv5rmini-characteristics.md).
 
 `mod/stripes.c` asks the one thing no read-back can tell: which way the panel's colour stripes
 run. The UV-21 draws its small text on them (two stripes a font column, 32 characters across

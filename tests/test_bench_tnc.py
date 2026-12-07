@@ -87,6 +87,8 @@ def test_serve_and_plain_as_a_job_runs_them(tmp_path, capsys):
     m = ports["res"]["modems"][0]
     assert m["to_radio"] == 8 and m["radio"]["written"] == 8 and m["radio"]["overs"] == 2 and m["left_waiting"] == 0
     assert ports["mini"].over_pkts == [5, 3] and ports["mini"].forgot >= 2
+    # a stopping modem ends its link as a central does: notifications off, then a disconnect of its own
+    assert ports["mini"].ends == ["notifications off", "disconnect"]
     assert "PASS: 2 frame(s) sent" in capsys.readouterr().out
 
 
@@ -136,3 +138,44 @@ def test_the_bench_job_is_one_the_runner_takes(tmp_path, monkeypatch):
     assert not pat.search(log.replace(pieces[3][:20].hex(), "00" * 20))        # one piece never heard: no pass
     j["freq_mhz"] = "bench"
     assert any("claims that channel" in p for p in br.check_job(j))
+
+
+def test_the_two_way_job_with_the_pluto_is_one_the_runner_takes(tmp_path, monkeypatch, capsys):
+    """`job --far pluto`: the Mini and the Pluto's modem, a stand-in on each, frames both ways"""
+    wk = tmp_path / "work"
+    monkeypatch.setenv("BLOWFANG_WORK", str(wk))
+    monkeypatch.setenv("BLOWFANG_REPO", ROOT)
+    import bench_runner as br
+    out = wk / "runs" / "mini-tnc2-test"
+    out.mkdir(parents=True)
+    (out / "batt.m5u").write_bytes(b"batt")
+    (out / "blelink.m5u").write_bytes(b"ble" * 16000)
+    assert bt.main(["job", str(out), "--far", "pluto", "--id", "mini-tnc2-test", "--batt", str(out / "batt.m5u"), "--ble",
+                    str(out / "blelink.m5u")]) == 0
+    assert "the Pluto answers with [30, 255] bytes, the Mini's power step 104" in capsys.readouterr().out
+    j = json.loads((out / "JOB.json").read_text())
+    assert br.check_job(j) == []
+    dos = [s["do"] + ("/" + s["ask"] if "ask" in s else "") for s in j["steps"]]
+    assert dos == ["mini.system/id", "mini.system/mod", "pluto", "tnc.plain", "tnc.serve", "tnc.plain", "mini.system/mod",
+                   "wait", "wait", "mini.system/mod", "mini.system/id"]
+    assert j["freq_mhz"] == 440.85 and not any(s.get("continue_on_error") for s in j["steps"])
+    pluto, far, serve, near, mod = j["steps"][2:7]
+    assert all(s["background"] for s in (pluto, far, serve, near)) and "background" not in mod
+    assert pluto["args"][:7] == ["tnc", "--kiss-port", "8130", "--cmd-port", "8330", "--gain", "-30"]
+    assert serve["args"][:5] == ["serve", "--kiss-port", "8120", "--cmd-port", "8320"]
+    val = lambda s, k: s["args"][s["args"].index(k) + 1]
+    # the far end answers only once it has heard both of the Mini's frames, with frames numbered apart
+    assert (val(far, "--kiss-port"), val(far, "--after-heard"), val(far, "--expect"), val(far, "--first")) == ("8130", "2", "2", "51")
+    assert (val(near, "--kiss-port"), val(near, "--expect"), val(near, "--send")) == ("8120", "2", "30,255")
+    assert "--after-heard" not in near["args"]
+    run_s, session = bt.job_far_times([30, 255], [30, 255])
+    assert run_s == 94 + 20 + 24 and mod["seconds"] == run_s + 30
+    assert bt.job_ble_args(run_s, bt.JOB_FAR_PA)[4:8] == ["-D", f"BLE_SECONDS={run_s}", "-D", "BLE_LINK_PA=104"]
+    assert "BLE_LINK_PA" not in " ".join(bt.job_ble_args(94))                   # the one-way job: amplifier off
+    # the Pluto's modem outlives both programs' sessions
+    assert float(val(pluto, "--minutes")) * 60 >= session + 60 and val(far, "--seconds") == val(near, "--seconds") == str(session)
+    assert [s for s in j["steps"] if s["do"] == "wait"] == [
+        {"do": "wait", "pattern": '"pass": true', "file": "plain-far.json", "seconds": 30},
+        {"do": "wait", "pattern": '"pass": true', "file": "plain.json", "seconds": 30}]
+    with __import__("pytest").raises(SystemExit):
+        bt.options(["job", "--far", "pluto", "--pa", "200"])

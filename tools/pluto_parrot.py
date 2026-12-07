@@ -153,12 +153,18 @@ def reply_wav(mode, sotto, fs=48000):
 class Listener:
     """iio_readdev on the RX, read in its own thread so the receive never stops while a burst is
     decoded (11-19 04:32Z: Jeff's FUNC send took 30 s to decode and his PTT send came in that
-    gap). Whole bursts go to .bursts as (iq, ADC peak); stop() ends it and parks the RX LO."""
+    gap). Whole bursts go to .bursts as (iq, ADC peak); stop() ends it and parks the RX LO.
+    .det is its burst detector (det.burst is not None while a burst is coming in); floor: the
+    quiet channel's power as an earlier Listener's det.floor had it, for one that starts again
+    between two overs and may not get a quiet moment first (tools/pluto_minilink.py)."""
 
-    def __init__(self, a, rate, q, t_end):
+    def __init__(self, a, rate, q, t_end, floor=None):
         import pluto_bench as pb
         self.pb, self.a, self.err = pb, a, None
         self.bursts = queue.Queue()
+        self.det = Bursts()
+        if floor is not None:
+            self.det.floor, self.det.quiet = floor, [floor] * 20
         pb.setup(rate, rx_hz=a.hz + RX_IF_HZ, rx_gain=a.rx_gain, uri=a.uri)
         left = max(1, int((t_end - time.time()) * rate))
         cmd = ["iio_readdev", "-u", a.uri or pb.URI, "-b", str(pb.CHUNK), "-s", str(left), pb.RX_DEV,
@@ -169,7 +175,7 @@ class Listener:
         print(f"listening {time.strftime('%H:%M:%S', time.gmtime())}Z", flush=True)
 
     def _read(self, rate, q):
-        st, b = {}, Bursts()
+        st, b = {}, self.det
         while True:
             raw = self.p.stdout.read(4 * self.pb.CHUNK)
             if not raw:
