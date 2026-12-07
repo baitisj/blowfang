@@ -9,11 +9,20 @@
                                           how a person's key presses are written down. Both
                                           PTTs held together end the watch at once: that is
                                           the person's "done"
+    python3 mini_system.py PORT grab [OUT.png]
+                                          (image 3 on) ask for the screen ("BFSG"): the image
+                                          reads its panel back row by row and says it in the
+                                          shared screen-grab lines (c/common/scrgrab.h), which
+                                          are printed as they came, checked (every band, the
+                                          CRC-32 over all rows) and, with OUT.png, drawn at
+                                          three times the size. tools/screen_grab.py makes the
+                                          same picture from the printed lines later
     python3 mini_system.py selftest       this tool against a stand-in for the port, no radio
 
-Only those two four-letter words are sent (`watch` sends "BFID" once, then only listens). Neither writes anything on the radio: "BFID" is
-answered with one line, "BFUP" with "BFSY n restart" and a restart after which the update core
-answers the flasher's pings without a key being held (radios/uv5rmini/system/main.c).
+Only those three four-letter words are sent (`watch` sends "BFID" once, then only listens). None
+writes anything on the radio: "BFID" is answered with one line, "BFSG" with the screen, "BFUP"
+with "BFSY n restart" and a restart after which the update core answers the flasher's pings
+without a key being held (radios/uv5rmini/system/main.c).
 
 `id` prints the line and, as JSON, what it says:
 
@@ -49,9 +58,13 @@ ptt       1 PTT-A, 2 the second PTT, 3 both
 
 Exit 0 when the radio answered, 1 when it did not."""
 import json
+import os
 import re
 import sys
 import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
+import screen_grab  # noqa: E402  (the repository's tools/: the shared screen-grab decoder)
 
 LINE = re.compile(r"BFSY (\d+) ((?:\w+=[0-9A-F]+ ?)+)$")
 RESTART = re.compile(r"BFSY (\d+) restart$")
@@ -134,6 +147,40 @@ def lines_until(port, end):
             raw, _, rest = bytes(buf).partition(b"\n")
             buf[:] = rest
             yield raw.decode("ascii", "replace").strip()
+
+
+GRAB_START_S, GRAB_S = 3.0, 20.0      # the first line comes at once; a whole screen is about 10 s at 9600
+
+
+def grab_screen(port, tries=2, start_s=GRAB_START_S, whole_s=GRAB_S):
+    """BFSG, then the screen-grab lines up to the end line: (try, lines), or None when no image
+    answered. A grab that starts and breaks off is given back as it is: the check after it says
+    what is wrong, and asking again would only hide that."""
+    for n in range(1, tries + 1):
+        port.reset_input_buffer()
+        port.write(b"BFSG\r\n")
+        port.flush()
+        t0 = time.monotonic()
+        got, buf = [], bytearray()
+        while time.monotonic() < t0 + (whole_s if got else start_s):
+            buf += port.read(256)
+            while b"\n" in buf:
+                raw, _, rest = bytes(buf).partition(b"\n")
+                buf[:] = rest
+                line = raw.decode("ascii", "replace").strip()
+                if line.startswith("scr "):
+                    got.append(line)
+                    if line.startswith("scr e "):
+                        return n, got
+        if got:
+            return n, got
+    return None
+
+
+def grabbed(lines):
+    """what a grab holds: (w, h, fmt, px, colours) or screen_grab.Bad"""
+    w, h, fmt, px = screen_grab.grab("\n".join(lines))
+    return w, h, fmt, px, len({c for row in px.values() for c in row})
 
 
 def ask(port, word, match, tries, wait_s=1.5):
@@ -252,6 +299,44 @@ def selftest():
     seen = watch(Done({b"BFID": b"BFSY 0 rf=4829 r30=BFF1 key=FF ptt=0\r\n"}), 30, said.append)
     check("both PTTs end a watch at once",
           seen[-1] == ("FF", "3") and ("30", "0") not in seen and time.monotonic() - t0 < 5)
+    # a screen in the radio's lines: 8 x 4 pixels, two bands of two rows, the first packed away
+    # as it came (raw), a second screen with its last line lost
+    import zlib
+
+    rows = [bytes([0xF8, 0x00] * 8), bytes([0x07, 0xE0] * 8), bytes([0x00, 0x1F] * 8), bytes([0xFF, 0xFF] * 8)]
+    crc = zlib.crc32(b"".join(rows)) & 0xFFFFFFFF
+    shot = ["scr 1 8 4 1 16 2"]
+    for k in (0, 2):
+        band = (rows[k] + rows[k + 1]).hex()
+        shot += [f"scr b {k // 2} 32 0", "scr d " + band[:40], "scr d " + band[40:]]
+    shot.append(f"scr e {crc:08x} 2")
+    screen = ("\r\n".join(shot) + "\r\n").encode()
+    p = StandIn({b"BFSG": screen}, noise=b"BFSY 3 rf=4829 r30=BFF1 key=FF ptt=0\r\n")
+    got = grab_screen(p, 2, 0.05, 0.5)
+    seen = grabbed(got[1]) if got else None
+    check("a grab: only the screen's lines, behind the echo and a report, whole and with a good CRC",
+          bool(got) and got[0] == 1 and got[1] == shot and p.sent == [b"BFSG\r\n"] and seen[:3] == (8, 4, 1)
+          and seen[3][0] == [0xF800] * 8 and seen[3][3] == [0xFFFF] * 8 and seen[4] == 4)
+    p = StandIn({b"BFSG": screen}, silent=1)
+    got = grab_screen(p, 2, 0.05, 0.5)
+    check("a radio that answers the second grab request", bool(got) and got[0] == 2 and len(p.sent) == 2)
+    p = StandIn({})
+    check("no answer to a grab is no answer, after two requests",
+          grab_screen(p, 2, 0.05, 0.5) is None and len(p.sent) == 2)
+
+    def broken(lines):
+        try:
+            grabbed(lines)
+        except screen_grab.Bad as e:
+            return str(e)
+        return None
+
+    p = StandIn({b"BFSG": ("\r\n".join(shot[:-1]) + "\r\n").encode()})
+    got = grab_screen(p, 2, 0.05, 0.2)
+    check("a grab that breaks off is asked once, given back, and told as broken",
+          bool(got) and len(p.sent) == 1 and got[1] == shot[:-1] and broken(got[1]) is not None)
+    flipped = [ln.replace("scr d f8", "scr d f9") for ln in shot]
+    check("one wrong bit in a grab is a wrong CRC", flipped != shot and "CRC" in (broken(flipped) or ""))
     print("PASS" if not bad else "FAILED")
     return 1 if bad else 0
 
@@ -260,7 +345,8 @@ def main(argv):
     if argv[1:] == ["selftest"]:
         return selftest()
     watching = len(argv) == 4 and argv[2] == "watch" and argv[3].isdigit() and 1 <= int(argv[3]) <= 2400
-    if not watching and (len(argv) != 3 or argv[2] not in ("id", "update")):
+    grabbing = len(argv) in (3, 4) and argv[2] == "grab" and (len(argv) == 3 or argv[3].endswith(".png"))
+    if not watching and not grabbing and (len(argv) != 3 or argv[2] not in ("id", "update")):
         print(__doc__)
         return 2
     import serial
@@ -277,6 +363,23 @@ def main(argv):
                 return 1
             codes = [f"{k}/{p}" for k, p in seen]
             print(f"WATCHED up to {argv[3]} s: {len(seen)} states of the keys (key/ptt): {' '.join(codes)}")
+            return 0
+        if grabbing:
+            got = grab_screen(s)
+            if not got:
+                print("NO SYSTEM IMAGE ANSWERED: two requests, no screen-grab line (image 3 on answers BFSG)")
+                return 1
+            for line in got[1]:
+                print(line)
+            try:
+                w, h, fmt, px, colours = grabbed(got[1])
+            except screen_grab.Bad as e:
+                print(f"BROKEN GRAB (try {got[0]}): {len(got[1])} lines, {e}")
+                return 1
+            if len(argv) == 4:
+                screen_grab.png(argv[3], px, 3, w, h)
+                print(f"{argv[3]}: {3 * w} x {3 * h}")
+            print(f"GRABBED (try {got[0]}): {w} x {h}, format {fmt}, {len(got[1])} lines, {colours} colours, CRC good")
             return 0
         if argv[2] == "id":
             got = ask(s, b"BFID", parse, 5)

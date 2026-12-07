@@ -323,6 +323,12 @@ modem/picmod.py
 # (built with the pinned pi32v2-llvm, run in the pi32v2-isa simulator), and the vendored GPL-3
 # firmware in fw/ (its radio code is compiled as a toolchain check; the full build needs JieLi's SDK)
 radios/uv5rmini/
+# the system image says its screen in the shared screen-grab lines (system/main.c takes in
+# c/common/scrgrab.c and its LZ4 packer), and the cable tool checks a grab with the shared decoder
+c/common/lz4c.*
+c/common/scrgrab.*
+modem/lz4.py
+tools/screen_grab.py
 
 [bench]
 .github/workflows/bench-tools.yml
