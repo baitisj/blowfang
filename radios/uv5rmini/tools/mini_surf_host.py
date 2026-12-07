@@ -32,7 +32,7 @@ SCENES = {
     "sweep": {
         "args": ["--ms", "45000", *BAND, "--carrier", "440850000:190:6000:9000"],
         "shots": {"start": 2000, "bars": 12000, "wake": 44000},
-        "lines": ["surf 70cm 440.850 25k", "wake 440.8500 -80 -1", "end sw="],
+        "lines": ["surf 70cm 440.850 25k", "wake 440.8500 -", "end sw="],
         "end": "end 440850 ",
     },
     # the keys: the upper PTT jumps to the peak above and it plays (RX), 3 zooms out, a held #

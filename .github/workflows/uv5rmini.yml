@@ -155,7 +155,7 @@ jobs:
         run: |
           export PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin"
           mkdir -p "$RUNNER_TEMP/mods"
-          for m in hello hang levels regs surf stripes; do
+          for m in hello hang levels regs hop surf stripes; do
             python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/$m.c -o "$RUNNER_TEMP/mods/$m.m5u"
           done
           # the level module as the simulator runs it: two seconds, not sixty
@@ -181,6 +181,7 @@ jobs:
       - name: the SURF module on the PC, its screens and keys
         run: |
           python3 radios/uv5rmini/tools/gen_surf_fonts.py --check
+          python3 radios/uv5rmini/tools/surf_lens.py check radios/uv5rmini/mod/surf.c
           python3 radios/uv5rmini/tools/mini_surf_host.py check
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |

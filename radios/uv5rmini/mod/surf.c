@@ -7,20 +7,33 @@
  * strip and every key's meaning are that file's, included below and not copied; what is the
  * Mini's own is here:
  *
- *   The screen. 32 rows fewer than the UV-21's, so a bin is one row, not two (63 rows of
- *   bars and history), and the frequency is in the tall digits. The small text (the title,
- *   the bottom line, the axis's labels) is 32 letters a line as on the UV-21, by the same
- *   means turned a quarter: the UV-21's 5 x 5 letters put their columns on its panel's colour
- *   stripes; this panel's stripes lie above one another, blue on top (Jeff's eye and his
- *   macro photo, 2026-12-07, with mod/stripes.c), so here the rows go on the stripes, two a
- *   font row, and the columns are whole pixels: letters three dots wide in a cell of 4 x 6
- *   pixels (his pick of three widths: "1 was still nice and readable").
+ *   The screen. This panel's colour stripes lie above one another, blue on top, then green,
+ *   then red (Jeff's eye and his macro photo, 2026-12-07, with mod/stripes.c), so a pixel row
+ *   is three rows of stripes, and SURF draws on those:
+ *     - A bin is two stripes, not the UV-21's two pixel rows: 127 bins (the UV-21 has 63) in
+ *       85 pixel rows, twice the detail along the frequency axis on a smaller glass. A bar
+ *       lights its two stripes and nothing else, so a bar's colour no longer says how strong
+ *       it is (its length does) but where in its row it lies. Jeff picked this of three
+ *       samples and said: "I'm willing to sacrifice color fidelity to gain resolution".
+ *     - The history strip has the same 127 bins: a bin's two stripes are as bright as the
+ *       signal was strong (his words: "multiply the pixel bin values to produce some degree
+ *       of grayscale colors which represent the signal intensity and then can be drawn as a
+ *       waterfall on the right"). A wide signal is grey to white; a narrow one takes the
+ *       colour of its stripes.
+ *     - The small text (the title, the bottom line, the axis's labels) is 32 letters a line
+ *       as on the UV-21, by its means turned a quarter: the UV-21's 5 x 5 letters put their
+ *       columns on its panel's stripes; here the rows go on the stripes, two a font row, and
+ *       the columns are whole pixels: letters three dots wide in a cell of 4 x 6 pixels (his
+ *       pick of three widths: "1 was still nice and readable").
+ *   The frequency is in the tall digits.
  *
  *   The keys. The keypad's keys do what the UV-21's do (the list at the top of uv21_surf.c).
  *   The Mini has no three side keys but two PTT keys and one side key, and this image cannot
  *   transmit, so down the radio's side: the upper PTT jumps to the next peak up, the lower
  *   PTT is the next band (held: CUSTOM centred here), the side key jumps to the next peak
- *   down. UP and DOWN repeat while held; # MENU and the lower PTT have a long press (1 s).
+ *   down. The minus key in the top row is the next band too (where Jeff looked for it,
+ *   2026-12-07). UP and DOWN repeat while held; # MENU, minus and the lower PTT have a long
+ *   press (1 s).
  *
  *   The receiver. The image's tune (the only way a module may move the chip) takes 30 ms and
  *   switches the audio off each time, so a sweep is slower than the UV-21's (a bin about
@@ -38,10 +51,10 @@
 #define SURF_LAYOUT
 #define SCR_H 128
 #define BH 1
-#define TITLE_H 9
+#define TITLE_H 8
 #define TITLE_CH 31
 #define TITLE_PRE "SURF "
-#define FREQ_Y 10
+#define FREQ_Y 9
 #define FREQ_H 21
 #define FREQ_FONT 2
 #define DBX 94
@@ -49,10 +62,26 @@
 #define LVL_ON "\nRX"
 #define LBL_FONT 0
 #define LBL_UP 3
-#define BY 34
-#define MSG_Y 100
+#define BY 33
+#define MSG_Y 120
 #define MSG_H 8
 #define TUNE_HINT "*-POINT #-ENTER DN-DEL EXIT-QUIT"
+
+/* the bins: two colour stripes each, so three bins in two pixel rows. 127 of them take 254
+   stripes, the 85 rows from BY. The scale's two tables for that many bins are from
+   tools/surf_lens.py (fit 63 16; its check reads them here): the last bin on the span, bin
+   16 on 20 kHz (20.5 at +-5 MHz, 21 at +-10, 19.5 at +-25). */
+#define SF_BINS
+#define NB 128
+#define NV 127
+#define C 63
+#define KI 16
+static const uint16_t LK[] = {39, 165, 246, 323, 420, 491, 560, 665};
+static const uint16_t LG[] = {62591, 11597, 6668, 4334, 2742, 2050, 1601, 982};
+#define SF_SUB_EVEN             /* (with twice the bins, twice as many are 20 to 40 kHz wide) */
+#define BINS_H 85
+#define BINY(i) (BY + 2 * (NV - 1 - (i)) / 3)   /* the row of bin i's first stripe */
+#define SURF_OWN_ROWS
 
 /* the image's 30 ms tune: a look at the listening frequency and at the wake channel cost a
    sweep more than they do on the UV-21, so they come less often */
@@ -124,6 +153,7 @@ static int key_now(void) {
       {0x23, '4'}, {0x22, '5'}, {0x21, '6'}, {0x20, '0'},
       {0x13, '7'}, {0x12, '8'}, {0x11, '9'}, {0x10, '#'},
       {0xD3, 'V'}, {0xD1, 'W'},
+      {0xD2, 'N'},                       /* minus: the next band, as the lower PTT (Jeff's guess) */
       {0xD0, 'B'},                       /* the side key: the next peak down */
   };
   uint32_t k = M->keys(), code = k & 0xFFu, ptt = k & (MM_PTT_A | MM_PTT_B);
@@ -294,6 +324,89 @@ static int u_text(int x, int y, const char *s, uint16_t fg, uint16_t bg, int fon
     y += ch + 1;
   }
   return wide;
+}
+
+/* ---- the bars and the history strip, two colour stripes a bin ----
+   Stripe st of the bins' rows, counted from the top row's blue one, is stripe st % 3 of pixel
+   row BY + st / 3 (blue, green, red) and belongs to bin NV - 1 - st / 2: the highest bin is
+   at the top. A pixel is put together from the three stripes' bins, which are two bins. */
+
+/* the bin on stripe st (-1: the last row's spare stripe) */
+static int st_bin(int st) { return st < 2 * NV ? NV - 1 - st / 2 : -1; }
+
+/* the bars and their carets: a pixel row is drawn again, whole, when a bin on it changed */
+static void rows_draw(sf_t *s, const uint8_t *top) {
+  static const uint16_t CH[3] = {0x001Fu, 0x07E0u, 0xF800u};
+  const uv_api_t *api = s->api;
+  uint16_t ns[NV], px[BEND - BX];   /* each bin now: its bar's length | its caret's x << 6 */
+  int i, r, k, x;
+  for (i = 0; i < NV; i++) {
+    int len = heat_q(s, i) != HUNK ? bar_len(s, i) : 0, cx = 0;   /* (not read yet: no bar) */
+    if (top[i]) {
+      cx = 1 + (int)((uint32_t)top[i] * (BW - CW - 2) / HMAX);
+      if (cx < len + 2) cx = len + 2;         /* (it rides on its bar, never inside it) */
+      if (cx > BW - CW) cx = BW - CW;
+    }
+    ns[i] = (uint16_t)((unsigned)len | (unsigned)cx << 6);
+  }
+  for (r = 0; r < BINS_H; r++) {
+    int b[3], same = !s->sdirty;
+    for (k = 0; k < 3; k++) {
+      b[k] = st_bin(3 * r + k);
+      if (b[k] >= 0 && ns[b[k]] != s->srow[b[k]]) same = 0;
+    }
+    if (same) continue;
+    for (x = 0; x < BEND - BX; x++) {
+      unsigned c = 0;
+      for (k = 0; k < 3; k++) {
+        int len, cx;
+        if (b[k] < 0) continue;
+        len = ns[b[k]] & 63;
+        cx = ns[b[k]] >> 6;
+        if (x < len || (cx && x >= cx && x < cx + CW)) c |= CH[k];
+      }
+      px[x] = (uint16_t)c;
+    }
+    api->px_begin(BX, BY + r, BEND - BX, 1);
+    api->px_put(px, BEND - BX);
+    api->px_end();
+  }
+  for (i = 0; i < NV; i++) s->srow[i] = ns[i];
+  M->poll();                    /* (the image's watchdog is fed there) */
+}
+
+/* the strip (uv21_surf.c says what it keeps and how a column is put on the scale on screen):
+   a column a window, each stripe as bright as its bin's level over the floor, 3 dB a step */
+static void hist_draw(sf_t *s) {
+  static const uint8_t LUM[16] = {2, 5, 8, 11, 14, 17, 20, 22, 24, 26, 27, 28, 29, 30, 31,
+                                  0};       /* (none yet: dark) */
+  const uv_api_t *api = s->api;
+  uint8_t v[NV];
+  uint16_t px[BINS_H];
+  int c, k, r, j;
+  (void)HEAT;                   /* (the UV-21's colours: a stripe has its own) */
+  hist_sync(s);
+  if (s->sdirty) api->fill(BEND, BY, 1, BINS_H, DIV);
+  if (s->hcen != s->cen) s->hcen = s->cen, s->hdirty = 1;
+  if (!s->hdirty && !s->sdirty) return;
+  s->hdirty = 0;
+  for (c = 0; c < HN; c++) {
+    k = s->hhead - c;
+    if (k < 0) k += HN;
+    hist_col(s, k, v);
+    for (r = 0; r < BINS_H; r++) {
+      unsigned q[3];
+      for (j = 0; j < 3; j++) {
+        int b = st_bin(3 * r + j);
+        q[j] = b < 0 ? 0u : LUM[v[b]];
+      }
+      px[r] = (uint16_t)(q[0] | (q[1] << 1 | q[1] >> 4) << 5 | q[2] << 11);
+    }
+    api->px_begin(HX + c, BY, 1, BINS_H);
+    api->px_put(px, BINS_H);
+    api->px_end();
+    if ((c & 7) == 7) M->poll();            /* (a long draw: the image's watchdog is fed there) */
+  }
 }
 
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {

@@ -926,14 +926,14 @@ def main():
         # digits, the yellow pointer at the middle bin (mod/surf.c's layout)
         art = surf_glass[0] if surf_glass else []
         flat = [c for row in art for c in row]
-        tall = sum(1 for row in art[10:30] for c in row[:92] if c == 0xFFFF)
+        tall = sum(1 for row in art[9:29] for c in row[:92] if c == 0xFFFF)
         print(f"   SURF's screen: {len(flat)} pixels, {flat.count(None)} never written, {len(set(flat))} colours, "
               f"{tall} white in the frequency's rows")
         if o.screens_out and len(flat) == 128 * 128 and None not in flat:
             o.screens_out.mkdir(parents=True, exist_ok=True)
             screen_grab.png(o.screens_out / "sys4-surf.png", dict(enumerate(art)), 3, 128, 128)
         if (len(flat) != 128 * 128 or None in flat or set(art[0]) != {0x118C} or not 300 <= tall <= 900
-                or art[65][20] != 0xFE40):
+                or art[75][20] != 0xFE40):
             bad.append("SURF's screen is not its layout: the title bar, the frequency's digits, the middle's pointer")
 
     if o.stripes and not err:

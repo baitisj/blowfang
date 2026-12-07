@@ -51,10 +51,15 @@
 #define SF_EXTRA
 #endif
 
+/* A radio whose screen has room for more bins defines SF_BINS before it includes this file,
+   and with it NB (a multiple of 32), NV, C, KI and the lens's two tables for them, LK and LG
+   (the UV-5R Mini: radios/uv5rmini/mod/surf.c). */
+#ifndef SF_BINS
 #define NB 64                   /* bins in the arrays */
 #define NV 63                   /* bins on screen: the middle one and 31 each side */
 #define C 31                    /* the middle bin, the listening frequency (x = 62-63 on the K6) */
 #define KI 8                    /* the lens's edge: bin C+-8 is +-20 kHz from the middle */
+#endif
 #define U_HZ 2500u              /* the unit of channel steps and spans */
 #define L_HZ 500u               /* the unit of every bin's offset (the inner steps are finer) */
 #define SURF_USER_SPAN 16000000u   /* a typed custom range's widest (Jeff, 2026-11-24): recentre's
@@ -164,6 +169,7 @@ static const uint16_t SPANS[] = {
    off(j) = a (r^j - 1) in L_HZ units, each step r times the last, worked in fixed point as
    g += g * k >> 12 from g = 256 a; k and 256 a found offline so that bin C lands exactly on
    the span and bin KI on 20 kHz (20.5 at +-5 MHz) (tests/test_k6_surf.py lens() is the same) */
+#ifndef SF_BINS
 static const uint16_t LK[] = {
     82,
     344,
@@ -182,6 +188,7 @@ static const uint16_t LG[] = {
     1925,
     1435,
     991};
+#endif
 /* the axis's ticks, kHz from the middle, as on log paper; 20 (the lens's edge), 100 and 1000 major */
 static const uint16_t TICKS[] = {
     5,
@@ -291,7 +298,7 @@ typedef struct {
   uint16_t r47, odr, r13, r73, r7e, r3d, r43;   /* (16-bit registers; odr: the K6 speaker bit) */
   uint16_t sq[4];               /* monitor: the chip's squelch (SQ_REGS) as Aura had it */
   uint8_t lvl[NB];              /* bars: quick reads, dBm + 174, 0 unknown */
-  uint32_t heard[2];            /* bins whose last read held their bar up (not a bar falling) */
+  uint32_t heard[NB / 32];      /* bins whose last read held their bar up (not a bar falling) */
   uint8_t cf[NB];               /* this sweep: a bin's settled read right after its quick read rose
                                    to a peak, dBm + 174 (0 none) */
   uint8_t ncf;                  /* such reads left this sweep */
@@ -461,7 +468,7 @@ static int bin_of(sf_t *s, uint32_t f) {
 /* settled floor: the second lowest of 8 bins' settled reads */
 static void measure_sfl(sf_t *s) {
   int j, a = 999, b = 999;
-  for (j = 3; j < NV; j += 8) {
+  for (j = 3; j < NV; j += NV / 8 + 1) {
     int d;
     if (!bin_hz(s, j) || SF_SKIP(s, j)) continue;
     d = read_at(s, j, CHECK_US);
@@ -805,6 +812,16 @@ static void sweep_bin(sf_t *s, int i) {
   int r, o = s->lvl[i], v;
   cov(s, i, &lo, &hi);
   sh = sub_hz(hi - lo);
+#ifdef SF_SUB_EVEN              /* the reads spread evenly across the bin and never further apart
+                                   than that: as it stands a bin 20 to 40 kHz wide has one read,
+                                   10 kHz from its lower edge, and the next read is the next
+                                   bin's, up to 28 kHz on; a carrier between them is heard 14 kHz
+                                   off and a jump lands on the channel beside it */
+  {
+    uint32_t n = udiv(hi - lo + sh - 1, sh);
+    sh = udiv(hi - lo + n - 1, n);
+  }
+#endif
   s->cf[i] = 0;
   if (hi - lo <= SUB_HZ) {                 /* the lens and bins up to 20 kHz wide: one read */
     r = read_at(s, i, SETTLE_US);
