@@ -329,6 +329,8 @@ static u8 hw_have;
  * goes on after a lost link, and the first trace of one (2026-12-07) had only that in it. */
 static volatile u8 lk_frozen;
 static volatile u32 lk_ok, lk_bad, lk_run, lk_run_max;   /* a link's packets: good, bad, bad ones in a row */
+static volatile u16 ch_ok[40], ch_bad[40];         /* the same by channel: a busy channel or a poor receiver? */
+static volatile u32 ch_lv[40];                     /* levels of the good ones, added up */
 #define TL_N 24
 static struct { u32 t, x; u16 ms; u8 what, id, isr; } tl[TL_N];
 static volatile u32 tl_n;
@@ -984,6 +986,10 @@ static u32 rx_tap(void *priv, u8 *pkt) {
     lk_ok++;
     lk_run = 0;
   }
+  if (pkt[11] < 40u) {
+    if (fl & 0x0800u) ch_bad[pkt[11]]++;
+    else { ch_ok[pkt[11]]++; ch_lv[pkt[11]] += pkt[12]; }
+  }
   if (lk_frozen) return lk_rx(priv, pkt);
   i = rp_n++ % RP_N;
   rp[i].t = (u16)(now_ms() - tr_t0);
@@ -1393,6 +1399,17 @@ static void log_say(void) {
     }
     line(t);
   }
+  /* the link's packets by channel: channel, good, bad, the good ones' mean level */
+  for (k = 0, i = 0, p = t; k < 40u; k++) {
+    if (!ch_ok[k] && !ch_bad[k]) continue;
+    if (!i) p = mm_put(t, "ble ch");
+    p = mm_int(mm_put(p, " "), (int32_t)k);
+    p = mm_int(mm_put(p, ":"), ch_ok[k]);
+    p = mm_int(mm_put(p, ":"), ch_bad[k]);
+    p = mm_hex(mm_put(p, ":"), ch_ok[k] ? ch_lv[k] / ch_ok[k] : 0u, 2);
+    if (++i == 4u) { line(t); i = 0; }
+  }
+  if (i) line(t);
   n = ep_n < EP_N ? ep_n : EP_N;                   /* the event handler's calls: time, which, event */
   for (k = 0; k < n; k += 6) {
     p = mm_put(t, "ble ep");
@@ -1477,6 +1494,7 @@ static void host_in(u8 type, const u8 *b, int n) {
         rp_n = ep_n = 0;
         hw_have = 0;
         lk_ok = lk_bad = lk_run = lk_run_max = 0;
+        for (int i = 0; i < 40; i++) ch_ok[i] = ch_bad[i] = 0, ch_lv[i] = 0;
         lk_frozen = 0;
         for (int i = 0; i < TN; i++)                       /* the link's record: its supervision timer holds it */
           if (tm[i].f && tm[i].priv && tm[i].period == c_to * 10u) {

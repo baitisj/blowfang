@@ -598,7 +598,8 @@ the link dropped (the receive buffers, above). The module keeps what is asked an
 link in RAM and says it afterwards (`ble att +ms < op n= handles type`, `> op n=`), with the reason
 the controller gives for a link's end (`ble why 08` lost, `13` ended by the other side) and the
 link layer's control PDUs as the other side sent them (`ble ll +ms n= bytes`). Those, and the
-other lines for a lost link (`ble st`, `ble rp`, `ble ep`, `ble hw`, `ble map`), come from the
+other lines for a lost link (`ble st`, `ble rp`, `ble ep`, `ble hw`, `ble map`, and `ble ch`:
+a link's packets by channel, good, damaged, the good ones' mean level), come from the
 block of memory a link shares with the radio hardware: the module keeps that block's packet
 words at every interrupt, and while a link is up two of the handlers the controller hangs on
 the block (a packet received, the event) are the module's own, which note what passes and
