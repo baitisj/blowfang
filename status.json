@@ -7,22 +7,20 @@
  "running": null,
  "waiting": [
   {
-   "id": "mini-capcmp-695705e-g20-wu1",
+   "id": "mini-capcmp-695705e-g20-batt0",
    "who": "mini",
    "not_before": null
   }
  ],
- "last_poll": "2026-12-07T20:31:38Z",
+ "last_poll": "2026-12-07T20:33:20Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-07T20:31:37Z",
-   "state": "CHARGER",
-   "why": "8560 mV: on the charger or just off it",
-   "mv": 8560,
-   "bars": 4,
-   "seen": "2026-12-07T20:31:37Z"
+   "utc": "2026-12-07T20:33:19Z",
+   "state": "UNKNOWN",
+   "why": "no line from the radio",
+   "seen": "2026-12-07T20:33:19Z"
   },
   "uv21": {
    "utc": "2026-12-07T20:05:11Z",
@@ -51,5 +49,5 @@
    "seen": "2026-12-07T20:31:38Z"
   }
  },
- "updated": "2026-12-07T20:31:39Z"
+ "updated": "2026-12-07T20:33:20Z"
 }
