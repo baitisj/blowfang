@@ -824,6 +824,9 @@ def make_machine(sim, flash, opts):
             if i == "mov.sr_r" and raw["s"] == 11:      # icfg = rN
                 self.icfg = self.R[raw["r"]] & M
                 return self.plain_next(size)
+            if i == "mov.sr_r" and raw["s"] == 14:      # sp = rN (a module's way out, mod/ble.c esc_out)
+                self.sp = self.R[raw["r"]] & M
+                return self.plain_next(size)
             return super().step()
 
     RAW_IDS = set()

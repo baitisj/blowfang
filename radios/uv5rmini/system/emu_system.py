@@ -414,6 +414,9 @@ def main():
                                               "MHz at 25 kHz and two seconds: after the first report (and the "
                                               "modules before) the K6's fast sweep runs on the real image and "
                                               "must find the model's signal; needs --module-key and sets --short")
+    ap.add_argument("--ble", type=Path, help="mod/ble.c built with -D BLE_DRY -D BLE_SECONDS=2: after the first "
+                    "report it runs its queue, timers and interrupts round a stand-in for JieLi's controller, "
+                    "and returns 0 with every interrupt put back")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
@@ -425,7 +428,9 @@ def main():
         ap.error("--stripes needs --peek and --module-key")
     if o.scan and not o.module_key:
         ap.error("--scan needs --module-key")
-    o.short = o.short or bool(o.surf) or bool(o.stripes) or bool(o.scan)
+    if o.ble and not o.module_key:
+        ap.error("--ble needs --module-key")
+    o.short = o.short or bool(o.surf) or bool(o.stripes) or bool(o.scan) or bool(o.ble)
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
@@ -639,6 +644,19 @@ def main():
         script += load(mini_mod.sign(o.scan.read_bytes(), key, 520), "BFSY 5 mod run 00000208",
                        "BFSY 5 mod end 00000001")
         script += [(lambda: scan_glass.append(screen_text(mem.lcd)), report(0xFF, 0), None)]
+    if o.ble:
+        # Bluetooth (mod/ble.c) with a stand-in for the controller: two seconds of its task's
+        # queue, a timer and a wake, then the shutdown message, and back with interrupts off
+        now["mod"] = 2
+        state = r" t=\d+ posts=\d+ wakes=[01] ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
+        script += load(mini_mod.sign(o.ble.read_bytes(), key, 530), "BFSY 5 mod run 00000212",
+                       re.compile("ble up" + state), re.compile("ble adv" + state),
+                       re.compile(r"ble dry msgs 2 ticks 1$"),
+                       re.compile(r"ble end t=2\d\d\d posts=\d+ wakes=1 ev=0 evt=00000000 last=00000000 heap=0 "
+                                  r"irq=00000000$"),
+                       "ble rc 0 at 00000000 qfull 0 sem 1",
+                       "BFSY 5 mod end 00000000")
+        script += [(None, report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
         script += refused(mini_mod.sign(hello, other_key, 100), -5)
@@ -811,7 +829,7 @@ def main():
     print(f"   entry: {seen.get('entry')}, core entries {[r.hex() for r in seen.get('core', [])]}")
     # (SURF's first screen, every pixel of the glass and all its text, is one stretch between
     # two feeds: the bound there is a second by the timer, of the four its watchdog gives it)
-    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes or o.scan else 250_000)
+    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes or o.scan or o.ble else 250_000)
     if o.rf != "ok":
         print("   RF frames:", [f"{a:02x}:{v:04x}" for a, v in rf.frames])
     print(f"   RF bus: {len(rf.frames)} frames; panel reads by hand: {panel.reads}, "
@@ -857,6 +875,8 @@ def main():
         want_tunes = [START_HZ] if o.short else [START_HZ] + away + ups + [STATION_HZ - 25_000, 162_550_000, START_HZ]
         if o.stripes:
             want_tunes = want_tunes + [START_HZ] * 2   # the image tunes back after each of the two modules
+        if o.ble:
+            want_tunes = want_tunes + [START_HZ]       # and after the Bluetooth module
         if o.scan and not err:
             # the sweep's moves: the sixteen bins, the floors' reads up to ten steps past them
             # and the refine's narrow steps round a signal; the image's tune back the last

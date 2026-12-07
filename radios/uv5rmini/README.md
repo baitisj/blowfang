@@ -486,6 +486,32 @@ The simulator runs it on the real image over sixteen bins round the model's sign
 (`emu_system.py --scan`): it must find that signal on its frequency at its level, show it,
 and never move with the image's tune.
 
+`mod/ble.c` is Bluetooth LE as a RAM module, with nothing flashed. The AC695N has its own
+Bluetooth radio, and JieLi's controller for it is one of the SDK's Apache-2.0 archives
+(`btctrler.a`, fetched at the pinned commit like the core's libraries and never committed).
+`mini_mod.py build --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o` links it behind the module.
+The module's own C is then built as bitcode too, so the link-time optimiser sees the
+controller's build choices (`config_btctler_*`: LE only, advertiser and slave) and drops
+classic Bluetooth. What is left is about 30 KB of code, with 56 KB of the arena spare for the
+controller's heap. JieLi runs the controller as a task of its RTOS, and the system image has
+none, so the module gives it what it asks for, cooperatively:
+- **Task and queue.** The controller's task loop is called once and left by `esc_out`, which
+  unwinds to `esc_run`. Its queue is a ring in the module, and waiting on that queue is where
+  the module does its own work: timers, the cable, keys and the host's steps.
+- **Interrupts.** The controller asks for its two interrupts with `request_irq`. They go into
+  JieLi's fixed table at RAM 0x2BF00, which the image leaves alone because it runs with
+  interrupts off. Every other interrupt is held off while the module runs, and all of them are
+  put back as they were at the end.
+- **The rest.** A heap, the ADC for the controller's LDO trim, and silent logs.
+
+Phase 1 advertises `BLOWFANG MINI`, with the BLE-KISS service in its scan response, for
+`BLE_SECONDS` (120), then sends the controller its own shutdown message and returns. The
+module reports its state on the cable as it runs (`ble up`, `ble adv`, `ble t=...`, `ble end`).
+Hamlet's `ble_serial_probe.py scan` is the check from the outside. The simulator has no model
+of the Bluetooth hardware, so it runs a build with `-D BLE_DRY`, where a stand-in task replaces
+the controller (`emu_system.py --ble`). That checks the queue, a timer, the shutdown and the way
+out, and that every interrupt register is put back.
+
 `mod/stripes.c` asks the one thing no read-back can tell: which way the panel's colour stripes
 run. The UV-21 draws its small text on them (two stripes a font column, 32 characters across
 128 pixels), and the Mini's panel is driven turned, so its stripes may lie side by side or above

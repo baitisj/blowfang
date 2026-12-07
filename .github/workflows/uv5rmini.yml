@@ -120,11 +120,12 @@ jobs:
       # JieLi's BR23 libraries (Apache-2.0, closed LLVM-bitcode archives), fetched at the pinned
       # SDK commit and never committed here; radios/uv5rmini/core/Makefile checks their SHA-256
       # before linking. update.a is the cable-update library; from cpu.a the core takes only the
-      # flash driver, the ENC cipher and the pin driver.
-      - name: JieLi update.a and cpu.a (fw-AC63_BT_SDK, pinned commit)
+      # flash driver, the ENC cipher and the pin driver. btctrler.a is the Bluetooth controller
+      # the Bluetooth RAM module (mod/ble.c) links; tools/mini_mod.py checks its SHA-256.
+      - name: JieLi update.a, cpu.a and btctrler.a (fw-AC63_BT_SDK, pinned commit)
         run: |
           mkdir -p "$HOME/jieli/liba"
-          for lib in update.a cpu.a; do
+          for lib in update.a cpu.a btctrler.a; do
             curl -fsSL -o "$HOME/jieli/liba/$lib" \
               "https://raw.githubusercontent.com/Jieli-Tech/fw-AC63_BT_SDK/$JL_SDK_COMMIT/cpu/br23/liba/$lib"
           done
@@ -184,6 +185,12 @@ jobs:
             -o "$RUNNER_TEMP/mods/stripes2.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/stripes.c -D STRIPES_TEST=3 \
             -o "$RUNNER_TEMP/mods/stripes3.m5u"
+          # Bluetooth LE (mod/ble.c, JieLi's controller linked in): built for the radio, and with a
+          # stand-in for the controller as the simulator runs it (two seconds)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/ble.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BLE_SECONDS=2 \
+            --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bledry.m5u"
           sha256sum "$RUNNER_TEMP"/mods/*.m5u
           python3 radios/uv5rmini/tools/mini_mod.py selftest
       # SURF's C on the PC (mod/host/mod_host.c stands in for the image): its screens to the
@@ -429,6 +436,11 @@ jobs:
           # show it, and move with the receiver armed again every time, never the image's tune
           system system-scan tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --scan "$RUNNER_TEMP/mods/scansim.m5u"
+          # Bluetooth (mod/ble.c) round a stand-in for JieLi's controller: its task queue,
+          # timers and interrupts, the controller's shutdown message, and back with every
+          # interrupt register as it found them
+          system system-ble tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --ble "$RUNNER_TEMP/mods/bledry.m5u"
           # no RF chip and a panel that does not answer; a panel on both pins and an echoing cable
           system system-none tsys1 --short --panel none --rf absent
           system system-both-echo tsys1 --short --panel both --echo
