@@ -580,11 +580,21 @@ out, and that every interrupt register is put back.
 
 Jeff's goal of 2026-12-07: data between a K6 and a computer by way of this radio's Bluetooth
 serial. The radio half is a 64-byte packet on 440.850 MHz through the chip's own FSK modem, set
-as the K6's "PHY F" (1200/1800 Hz tones at 1800 baud, the settings of `c/k6/mod/gw.c`). The
-packet is `c/k6/mod/minilink.h`, shared by both ends: a type (data or echo), a sequence number,
-up to 40 bytes, the call, a CRC, all of it whitened. The K6's end is `c/k6/mod/minilink.c`
-(`tests/test_k6_minilink.py`): it says what it hears on its cable, answers a data packet with an
-echo, and can send beacons of its own.
+as the K6 pager's "PHY D" at 2400 baud (plain 2-FSK). The packet is `c/k6/mod/minilink.h`,
+shared by both ends: a type (data or echo), a sequence number, up to 40 bytes, the call, a CRC,
+all of it whitened. The K6's end is `c/k6/mod/minilink.c` (`tests/test_k6_minilink.py`): it
+says what it hears on its cable, answers a data packet with an echo, and can send beacons of
+its own.
+
+The first version used the K6's default, "PHY F" (1200/1800 Hz tones at 1800 baud, as
+`c/k6/mod/gw.c`). On the bench (12-07) the K6's overs reached this radio at -53 dBm and the
+BK4829 never raised a sync interrupt, in 76 packets, with the UV-21's audio path settings and
+six preamble settings: the same as the UV-21's BK4829 in November (`docs/uv21-sotto1200.md`),
+which reads D/2400 and not the tones. That chip also misses the first packet after silence
+when its preamble is the 16 bytes a chip sends by itself, and here every packet is a first
+packet. So a sender sets its chip's sync word to 55 55 55 55 and puts 44 more bytes of 0x55,
+the real sync and the packet in the FIFO: 64 bytes of preamble on the air. `linkrx.c -D
+LINK_TRY=n` steps the receiver's control word (preamble field, bit inversion) for the bench.
 
 On this radio `mod/link.h` receives with the UV-21's receiver for the same chip family
 (`radios/uv21/mod/sottorx_core.h`, included as it is) and, built `--level 3`, sends an over:

@@ -278,8 +278,9 @@ class RfChip:
                     raise Fail("RF chip: the modem told to send while not keyed")
                 k["pkts"].append((self.ms(), b"".join(bytes([w & 0xFF, w >> 8]) for w in self.fifo),
                                   {r: self.regs.get(r) for r in (0x58, 0x72, 0x5A, 0x5B, 0x5C, 0x5D, 0x70)}))
-                # preamble, sync and the packet at 1800 baud
-                self.fsk_done = self.ms() + (len(self.fifo) * 16 + 20 * 8 + 32) * 1000 // 1800
+                # the chip's preamble and sync, then the FIFO, at REG_72's baud rate
+                self.fsk_done = self.ms() + (len(self.fifo) * 16 + 20 * 8 + 32) * 1000 * 10324 // (
+                    max(self.regs.get(0x72, 0), 1) * 1000)
             if not v & 0x0800:
                 self.fsk_done = None
         if reg == 0x00:
@@ -1218,12 +1219,14 @@ def main():
                        "10 s, and the last ended by the image")
 
     if o.link and not err:
-        # the link's over: on 440.850 with the amplifier off, the link's packet twice (the K6's
-        # modem settings, a data packet "MINI PING 01" with the call in it), then AG7EW in
+        # the link's over: on 440.850 with the amplifier off, the link's packet twice (plain FSK
+        # at 2400 baud behind a long preamble, a data packet "MINI PING 01" with the call in it), then AG7EW in
         # Morse on an 800 Hz tone, and down inside the 8 s it asked
         mine = rf.overs[6 if o.tx else 0:][:-1 if tx_hang else None]
         k = mine[0] if mine else {"pkts": [], "tone": [], "ms": None, "pa": None, "hz": 0}
-        got = [link_parse(air) if len(air) == 64 else None for _, air, _ in k["pkts"]]
+        # (on the air: 64 bytes of 0x55, 44 of them from the FIFO, the sync, the packet)
+        got = [link_parse(air[48:]) if len(air) == 112 and air[:48] == b"\x55" * 44 + bytes([0x07, 0x6B, 0x3E, 0x36])
+               else None for _, air, _ in k["pkts"]]
         sets = [r for _, _, r in k["pkts"]]
         ident = morse_of(k["tone"])
         print(f"   link: {len(mine)} over(s), {k['ms']} ms, pa {k['pa']}, packets {got}, modem {sets[:1]}, "
@@ -1232,7 +1235,7 @@ def main():
             bad.append("the link's over is not one over on 440.850 with the amplifier off, inside 8 s")
         if got != [(1, 1, b"MINI PING 01")] * 2:
             bad.append(f"the link's over did not carry its data packet twice: {got}")
-        if any(r != {0x58: 0x3F01, 0x72: 0x4898, 0x5A: 0x076B, 0x5B: 0x3E36, 0x5C: 0x5625, 0x5D: 0x3F00, 0x70: 0x00B4}
+        if any(r != {0x58: 0x00E9, 0x72: 0x60CB, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: 0x00E0}
                for r in sets):
             bad.append(f"the link's modem settings are not the K6's: {sets[:1]}")
         if ident != "AG7EW" or {w for _, _, w in k["tone"]} != {8260}:

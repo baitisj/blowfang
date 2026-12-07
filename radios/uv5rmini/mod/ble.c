@@ -1305,7 +1305,7 @@ static void ask_end(int rc) {
 #if MM_NEED_LEVEL >= 3
     if (X.st != LT_IDLE) link_tx_end(A, &L, &X, -4);   /* keyed down, whatever the over was at */
 #endif
-    link_off(A);
+    link_off(A, &L);
     link_on = 0;
   }
 #endif

@@ -1,16 +1,18 @@
 /* link.h: the UV-5R Mini's end of the data link with a K6 (c/k6/mod/minilink.h, the K6's end
- * c/k6/mod/minilink.c): 64-byte packets through the BK4829's own FSK modem on 440.850, PHY F
- * (FFSK 1200/1800 Hz at 1800 baud). For mod/linkrx.c (the link on the cable) and mod/ble.c
- * built with -D BLE_LINK (the link on the Bluetooth serial pipe).
+ * c/k6/mod/minilink.c): 64-byte packets through the BK4829's own FSK modem on 440.850, PHY D
+ * (plain FSK at 2400 baud). For mod/linkrx.c (the link on the cable) and mod/ble.c built with
+ * -D BLE_LINK (the link on the Bluetooth serial pipe).
  *
- * Receiving is the UV-21's receiver for the same chip and the same packets
- * (radios/uv21/mod/sottorx_core.h, included as it is): any image from 4 on runs it.
+ * Receiving is the UV-21's receiver for the same chip (radios/uv21/mod/sottorx_core.h,
+ * included as it is, with that radio's settings for D/2400): any image from 4 on runs it. Not
+ * the FFSK tones a K6's pager and gw.c use by default: the BK4829 never finds a sync in that
+ * mode (the K6 sent 76 packets at -53 dBm on 2026-12-07; the UV-21 found the same in November).
  *
  * Sending needs the image's guarded transmitter (level 3, image 6: tx_on, tx_off) and is
- * compiled only into a module built --level 3. An over is the K6's (gw.c): the channel clear
- * for half a second, tx_on, a lead, the packet twice, AG7EW in Morse on the tone generator,
- * tx_off. The image keeps the frequency, the power and the time limit; the module writes only
- * the modem and the tone generator.
+ * compiled only into a module built --level 3. An over is the K6's: the channel clear for half
+ * a second, tx_on, a lead, the packet twice (each behind 64 bytes of preamble: minilink.h),
+ * AG7EW in Morse on the tone generator, tx_off. The image keeps the frequency, the power and
+ * the time limit; the module writes only the modem and the tone generator.
  * SPDX-License-Identifier: MIT */
 #ifndef MINI_LINK_H
 #define MINI_LINK_H
@@ -18,6 +20,10 @@
 #include "../../../c/k6/mod/minilink.h"
 
 #define SR_LEN ML_LEN
+#define SR_58 ML_REG58
+#define SR_72 ML_REG72
+#define SR_BAUD ML_BAUD
+#define SR_2B_OR 0x0400u                /* the receive audio's 300 Hz high-pass off, as for every plain FSK */
 #define SRX_API_GIVEN
 #define um_api_t mm_api_t
 #include "../../uv21/mod/sottorx_core.h"
@@ -27,10 +33,12 @@ typedef struct {
   uint8_t pkt[ML_LEN];                  /* the last packet, plain: type [1], seq [2], n [3], data [4..] */
   uint32_t n_rx, n_bad, n_tx;
   int peak2;                            /* the strongest level since the last packet, dBm x 2 */
+  uint16_t r2b, armed;                  /* REG_2B as the link found it, for link_off */
 } link_t;
 
 /* tunes to the link's frequency and listens */
 static inline void link_arm(const mm_api_t *api, link_t *l) {
+  if (!l->armed) l->r2b = api->fd_read(0x2B), l->armed = 1;
   srx_arm(api, &l->rx, ML_HZ);
   l->peak2 = -400;
 }
@@ -46,18 +54,20 @@ static inline int link_poll(const mm_api_t *api, link_t *l) {
   return way;
 }
 
-static inline void link_off(const mm_api_t *api) { srx_off(api); }
+static inline void link_off(const mm_api_t *api, link_t *l) {
+  srx_off(api);
+  if (l->armed) api->fd_write(0x2B, l->r2b);
+}
 
 #if MM_NEED_LEVEL >= 3
 #define LINK_CLEAR_DBM2 (-90 * 2)
 #define LINK_CLEAR_MS 500u
 #define LINK_CLEAR_WAIT_MS 15000u
-#define LINK_OVER_MS 8000u              /* asked of tx_on: lead, 2 packets, the ID (about 4.4 s) */
+#define LINK_OVER_MS 8000u              /* asked of tx_on: lead, 2 packets, the ID (about 4.6 s) */
 #define LINK_LEAD_MS 500u
 #define LINK_MCW_UNIT_MS 48u            /* 25 wpm */
 #define LINK_MCW_WORD 8260u             /* 800 Hz on tone 1 (x 10.32444) */
 #define LINK_MCW_ON 0xBC00u             /* register 0x70: tone 1 on, gain 60 */
-#define LINK_DEV 0x00B4u                /* register 0x70 for the modem: its deviation (the K6's GAIN_F) */
 
 /* An over, in steps that never wait: what runs Bluetooth beside the link (mod/ble.c) cannot
  * stand still for the four seconds an over takes. link_tx_begin, then link_tx_step every
@@ -149,19 +159,19 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
       if (now - x->t < LINK_LEAD_MS) return 1;
       api->fd_write(0x58, SR_58);
       api->fd_write(0x72, SR_72);
-      api->fd_write(0x5A, 0x076B);
-      api->fd_write(0x5B, 0x3E36);
+      api->fd_write(0x5A, 0x5555);                    /* the chip's own sync word: more preamble */
+      api->fd_write(0x5B, 0x5555);
       api->fd_write(0x5C, SRX_CRC_OFF);
-      api->fd_write(0x5D, (uint16_t)((ML_LEN - 1) << 8));
-      api->fd_write(0x70, LINK_DEV);
+      api->fd_write(0x5D, (uint16_t)((ML_AIR - 1) << 8));
+      api->fd_write(0x70, ML_TXGAIN);
       x->st = LT_LOAD;
       return 1;
     case LT_LOAD:                                     /* the packet into the modem */
       api->fd_write(0x3F, 0x8000);                    /* "sent" shows in the status register */
       api->fd_write(0x59, SRX_CTRL_BASE | 0xC000u);   /* both FIFOs cleared */
       api->fd_write(0x59, SRX_CTRL_BASE);
-      for (int i = 0; i < ML_LEN / 2; i++)            /* the low byte goes out first */
-        api->fd_write(0x5F, (uint16_t)(x->air[2 * i] | x->air[2 * i + 1] << 8));
+      for (int i = 0; i < ML_AIR; i += 2)             /* the low byte goes out first */
+        api->fd_write(0x5F, (uint16_t)(ml_air(x->air, i) | ml_air(x->air, i + 1) << 8));
       x->t = api->ms();
       x->st = LT_FILL;
       return 1;

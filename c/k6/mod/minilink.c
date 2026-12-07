@@ -3,9 +3,10 @@
    bridges its Bluetooth serial pipe to this radio: what a phone or PC writes there goes out
    from the Mini as a packet, and what this radio sends comes out of the pipe.
 
-   The packet is c/k6/mod/minilink.h's: 64 bytes through the FD6818's own FSK modem, PHY F
-   (FFSK 1200/1800 Hz at 1800 baud), the pager's registers, as gw.c's radio play uses them. The
-   module listens on the pager's frequency, which must be 440.850 MHz, and
+   The packet is c/k6/mod/minilink.h's: 64 bytes through the FD6818's own FSK modem, PHY D
+   (plain FSK at 2400 baud, the pager's fast rung: the Mini's BK4829 cannot read the FFSK
+   tones gw.c uses), behind 64 bytes of preamble. The module listens on the pager's frequency,
+   which must be 440.850 MHz, and
 
    - says every packet it hears on the cable, its data in hex;
    - answers a ML_DATA packet with a ML_ECHO carrying "E:" and the bytes it heard (ML_ECHO_ON),
@@ -22,7 +23,8 @@
    Lines (the cable's "K6 MOD say"; numbers in hex, two digits):
      ml start hz=440850000 beacon=20 pa=0
      ml rx D q=01 n=0c r=-52 w=1         a packet: its type (D, E), sequence, data bytes, the
-                                         level (dBm), 1: in air order, 2: its words' bytes swapped
+                                         level (dBm), 1: in air order, 2: its words' bytes swapped,
+                                         3 and 4: the same with its bits inverted
      ml d 4b3620424541434f4e203031      its data, up to 20 bytes a line
      ml tx E q=01 r=0                    an over: 0, -2 the channel stayed busy, -3 tx_on
                                          refused, -4 a key ended it
@@ -50,6 +52,10 @@ K6_MODULE_NAME("MINI LINK");
 #endif
 #ifndef ML_PA
 #define ML_PA 0                 /* 0: the PA off while keyed, only the chip's leak */
+#endif
+#ifndef ML_ALT
+#define ML_ALT 0                /* 1, for a bench: overs with an even sequence number go out the
+                                   plain way, the chip's own 16 bytes of preamble and sync */
 #endif
 #define ML_CLEAR_DBM -90
 #define ML_CLEAR_MS 500
@@ -84,22 +90,38 @@ typedef struct {
   uint8_t rx[ML_LEN], tx[ML_LEN], in[ML_LEN];
   uint8_t rxn, rx_on, seq;
   uint32_t t_sync, t_rd, n_rx, n_tx, n_bad;
+  int r2b;                              /* REG_2B as the module found it */
   char ln[64];
 } ml_t;
 
-/* PHY F (FFSK 1200/1800 Hz, 1800 baud), 64-byte packets: register, value */
-static const uint16_t PHY_F[] = {
+/* PHY D (plain FSK, 2400 baud), listening for 64-byte packets: register, value */
+static const uint16_t PHY_D[] = {
     R_IRQ_EN,   0,
     R_FSK_CTRL, CTRL_BASE,
-    R_FSK_CFG,  0x3F01,         /* FFSK 1200/1800 (the pager's CFG_F_1800) */
-    0x72,       0x4898,         /* 1800 baud */
+    R_FSK_CFG,  ML_REG58,
+    0x72,       ML_REG72,
     0x5A,       0x076B,         /* the sync word */
     0x5B,       0x3E36,
     0x5C,       0x5625,         /* the chip's CRC off */
     0x5D,       0x3F00,         /* 64 bytes */
     0x5E,       0x0203,         /* RX almost full at 3 words */
-    R_TONE,     0x00B4,         /* FSK deviation (GAIN_F) */
 };
+/* for a packet on the air (minilink.h): the chip's own sync word made four more bytes of
+   preamble, the FIFO's bytes, the deviation */
+static const uint16_t SEND[] = {
+    0x5A,       0x5555,
+    0x5B,       0x5555,
+    0x5D,       (ML_AIR - 1) << 8,
+    R_TONE,     ML_TXGAIN,
+};
+#if ML_ALT
+static const uint16_t SEND_PLAIN[] = {
+    0x5A,       0x076B,
+    0x5B,       0x3E36,
+    0x5D,       0x3F00,
+    R_TONE,     ML_TXGAIN,
+};
+#endif
 /* listen for the next packet */
 static const uint16_t ARM[] = {
     R_FSK_CTRL, CTRL_BASE | CTRL_CLR_RX,
@@ -167,8 +189,11 @@ static void rf_rearm(ml_t *c) {
   c->rxn = 0;
 }
 
+/* the receiver's set-up. REG_2B: no DC cancellation after the demodulator and no 300 Hz
+   high-pass, as the pager listens to D/2400 (pager.rs AF_DC_CANCEL, AF_HPF_OFF) */
 static void rf_arm(ml_t *c) {
-  fd_list(c, PHY_F, sizeof PHY_F / 2);
+  fd(c, 0x2B, (c->r2b & ~0x4000) | 0x0400);
+  fd_list(c, PHY_D, sizeof PHY_D / 2);
   rf_rearm(c);
 }
 
@@ -194,7 +219,7 @@ static int rf_poll(ml_t *c) {
     fd(c, R_IRQ, 0);
     f = api->fd_read(R_IRQ);
   } else {
-    api->delay_us(1000);                /* (a word takes 8.9 ms; the FIFO holds 8) */
+    api->delay_us(1000);                /* (a word takes 6.7 ms; the FIFO holds 8) */
   }
   if (f & IRQ_RX_SYNC) {
     c->rx_on = 1;
@@ -206,11 +231,11 @@ static int rf_poll(ml_t *c) {
     return 0;
   }
   /* an almost-full this soon after a read is spurious (the pager's Y_GUARD, gw.c) */
-  if ((f & IRQ_RX_FULL) && (!c->rxn || now - c->t_rd >= 13)) rf_take(c, 3);
-  else if (now - c->t_rd > 36 && (((now - c->t_sync) * 115) >> 10) > (uint32_t)c->rxn + 1)
+  if ((f & IRQ_RX_FULL) && (!c->rxn || now - c->t_rd >= 10)) rf_take(c, 3);
+  else if (now - c->t_rd > 27 && (((now - c->t_sync) * 154) >> 10) > (uint32_t)c->rxn + 1)
     rf_take(c, 1);                      /* 4 word times and no interrupt: one by time */
   if (f & IRQ_RX_DONE) rf_take(c, 8);
-  if (c->rxn < 32 && !(f & IRQ_RX_DONE) && now - c->t_sync < 700) return 0;
+  if (c->rxn < 32 && !(f & IRQ_RX_DONE) && now - c->t_sync < 500) return 0;
   if (c->rxn >= 32) {
     ok = ml_open(c->rx, c->in);
     if (!ok) c->n_bad++;
@@ -229,12 +254,22 @@ static int rf_wait(ml_t *c, uint32_t ms) {
   return 0;
 }
 
-static int rf_send_packet(ml_t *c) {
-  int i, r;
+/* the packet in c->tx on the air; plain: without the FIFO's preamble and sync (ML_ALT) */
+static int rf_send_packet(ml_t *c, int plain) {
+  int i = 0, r;
+#if ML_ALT
+  if (plain) {
+    fd_list(c, SEND_PLAIN, sizeof SEND_PLAIN / 2);
+    i = ML_PRE + 4;
+  } else
+#endif
+    fd_list(c, SEND, sizeof SEND / 2);
+  (void)plain;
   fd(c, R_IRQ_EN, IRQ_TX_DONE);
   fd(c, R_FSK_CTRL, CTRL_BASE | CTRL_CLR);
   fd(c, R_FSK_CTRL, CTRL_BASE);
-  for (i = 0; i < 32; i++) fd(c, R_FIFO, c->tx[2 * i] | c->tx[2 * i + 1] << 8);
+  for (; i < ML_AIR; i += 2)            /* the low byte goes out first */
+    fd(c, R_FIFO, ml_air(c->tx, i) | ml_air(c->tx, i + 1) << 8);
   if ((r = rf_wait(c, 20)) != 0) return r;
   fd(c, R_FSK_CTRL, CTRL_BASE | CTRL_TX_EN);
   for (i = 0; i < 200 && !(c->api->fd_read(R_STATUS) & 1); i++)
@@ -279,8 +314,8 @@ static int rf_over(ml_t *c, int type, int seq) {
   if (!r) {
     if (!ML_PA) api->tx_pa(0);
     r = rf_wait(c, ML_LEAD_MS);
-    fd_list(c, PHY_F, sizeof PHY_F / 2);
-    for (i = 0; i < 2 && !r; i++) r = rf_send_packet(c);
+    fd_list(c, PHY_D, sizeof PHY_D / 2);
+    for (i = 0; i < 2 && !r; i++) r = rf_send_packet(c, ML_ALT && !(seq & 1));
     fd_list(c, QUIET, sizeof QUIET / 2);
     if (!r) r = rf_mcw(c);
     fd_list(c, QUIET, sizeof QUIET / 2);
@@ -344,6 +379,7 @@ __attribute__((noinline)) static int run(const k6_api_t *api, ml_t *c) {
   *p++ = (char)('0' + ML_PA);
   say(c, p);
   screen(c);
+  c->r2b = api->fd_read(0x2B);
   rf_arm(c);
   t0 = api->ms();
   t_beacon = t0 + 3000;
@@ -385,6 +421,7 @@ __attribute__((noinline)) static int run(const k6_api_t *api, ml_t *c) {
     }
   }
   fd_list(c, QUIET, sizeof QUIET / 2);
+  fd(c, 0x2B, c->r2b);
   p = hex2(put(c->ln, "ml end rx="), c->n_rx);
   p = hex2(put(p, " tx="), c->n_tx);
   p = hex2(put(p, " bad="), c->n_bad);

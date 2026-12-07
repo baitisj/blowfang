@@ -7,7 +7,8 @@
  * Lines (numbers in hex, two digits, as the K6's):
  *   link start level=2 ping=00 pa=00
  *   link rx D q=01 n=0c r=-52 w=1       a packet: type (D data, E echo), sequence, data bytes,
- *                                       level (dBm), 1: in air order, 2: its words' bytes swapped
+ *                                       level (dBm), 1: in air order, 2: its words' bytes swapped,
+ *                                       3 and 4: the same with its bits inverted
  *   link d 4b3620424541434f4e203030    its data, up to 20 bytes a line
  *   link tx D q=01 r=0                  an over (link.h link_send's result)
  *   link end rx=03 tx=00 bad=00 sync=0007 spur=0000 idle=0000
@@ -16,9 +17,9 @@
  *                                       (dBm) and the chip's status word, to see whether the
  *                                       other radio's carrier arrives at all
  *   reg 58=3f01 59=10f8 ...             with -D LINK_TRY=n: the modem's registers as the chip holds
- *   try 1 59=10c8                       them, then every n seconds the next of six preamble
- *   try end 1 sync=0004 rx=04 bad=00    settings of the receiver (try_ctrl below), each with what
- *                                       it heard (sync: in this setting; rx and bad: so far)
+ *   try 1 59=10c8                       them, then every n seconds the next of six settings of
+ *   try end 1 sync=0004 rx=04 bad=00    the receiver's control word (try_set below), each with
+ *                                       what it heard (sync: in this setting; rx and bad: so far)
  * Ends after LINK_SECONDS, on a key, or when the cable says so. Returns the packets heard.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -76,13 +77,10 @@ static void tell(int way) {
 }
 
 #if LINK_TRY
-/* The Mini heard a K6's overs at -53 dBm and its modem never found the sync (2026-12-07), with
- * the registers of the UV-21's receiver for the same chip, and with that radio's audio path
- * settings too. What is different is the sender: a K6 keys a bare carrier and then lets its
- * chip send each packet with the chip's own 16 bytes of preamble, so every packet is the first
- * after silence, and that one the UV-21's BK4829 never found either at this setting
- * (docs/uv21-sotto1200.md, "Packet 0": no sync interrupt at all with REG_59's preamble field at
- * 15, the first packet every time at 12 or 4). So: that field's values in turn, 15 first. */
+/* For the bench: the receiver's control word REG_59 in turn. Its preamble field decides which
+ * packets a BK4829 finds (docs/uv21-sotto1200.md: at 15 never the first after silence when the
+ * sender's preamble is 16 bytes, at 12 or 4 every time, at a price later in a burst), and bit
+ * 10 turns the received bits over, should the chip's sync search mind the polarity after all. */
 #define TRY_N 6
 static void try_regs(const char *head, const uint8_t *r, int n) {
   char t[96], *p = mm_put(t, head);
@@ -93,10 +91,10 @@ static void try_regs(const char *head, const uint8_t *r, int n) {
   A->say(t);
 }
 static void try_set(int v) {
-  static const uint8_t field[TRY_N] = {15, 12, 4, 8, 2, 14};
+  static const uint16_t ctrl[TRY_N] = {0x00F8, 0x00C8, 0x04F8, 0x04C8, 0x0048, 0x0448};
   static const uint8_t shown[1] = {0x59};
   char t[16];
-  try_ctrl = (uint16_t)(field[v] << 4 | 0x0008u);   /* and the 4-byte sync */
+  try_ctrl = ctrl[v];                               /* (bit 3: the 4-byte sync) */
   link_arm(A, &L);
   mm_hex(mm_put(t, "try "), (uint32_t)v, 1);
   try_regs(t, shown, 1);
@@ -203,7 +201,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
       api->delay_us(500);
   }
-  link_off(api);
+  link_off(api, &L);
 #if LINK_TRY
   try_end(v);
 #endif
