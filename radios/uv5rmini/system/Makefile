@@ -34,7 +34,13 @@ all: $(B)/system.img
 trial:
 	$(MAKE) TRIAL=1 all
 
-$(B)/main.o: main.c ../core/jl.h ../platform/ac695n.h ../platform/platform.h
+# main.c takes in the shared screen-grab lines and their LZ4 packer (c/common)
+COMMON := ../../../c/common
+$(B)/main.o: main.c ../core/jl.h ../platform/ac695n.h ../platform/platform.h \
+	$(COMMON)/scrgrab.c \
+	$(COMMON)/scrgrab.h \
+	$(COMMON)/lz4c.c \
+	$(COMMON)/lz4c.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 

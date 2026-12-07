@@ -94,7 +94,10 @@ and the point is that the runner checks everything before it keys. The checks, i
     the image restarts into the update core, "ask": "watch" with "seconds" sends BFID once and
     then writes down the lines the image says at every change of its keys (a person pressing
     them is the test: the radio is lit and says PRESS KEYS, the watch is armed for up to 40
-    minutes, and both PTTs held together end it); none writes anything on the radio
+    minutes, and both PTTs held together end it), "ask": "grab" sends BFSG, on which the image
+    (3 on) reads its panel back and says the screen in the shared screen-grab lines: the step
+    passes when every band and the CRC are right, and the lines are in the run's
+    mini-system.out for tools/screen_grab.py; none writes anything on the radio
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
     --assign uv5rmini=PORT or uv32=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
@@ -1093,7 +1096,7 @@ def mini_image_path(image):
     return mini_dir(*image.split("/"))
 
 
-MINI_ASKS = ("id", "update", "watch")
+MINI_ASKS = ("id", "update", "watch", "grab")
 MINI_WATCH_MAX_S = 2400            # as the armed waits: the person may be a while getting to the radio
 
 
@@ -1106,7 +1109,7 @@ def check_mini_step(step, what, problems):
     if do == "mini.system":
         if step.get("ask") not in MINI_ASKS:
             problems.append(f"{what}: ask: \"id\" (the image's report line), \"update\" (restart into the"
-                            " update core) or \"watch\" (the key changes for \"seconds\")")
+                            " update core), \"watch\" (the key changes for \"seconds\") or \"grab\" (the screen)")
         elif step["ask"] == "watch":
             w = step.get("seconds")
             if not isinstance(w, int) or isinstance(w, bool) or not 10 <= w <= MINI_WATCH_MAX_S:
@@ -1472,8 +1475,10 @@ def mini_step(ctx, step, env, timeout):
         rc, why, text = mini_run(ctx, argv, step.get("seconds", 20) + 20, env, "mini-system.out")
         if why:
             return 1, why
-        if rc == 0 and {"id": "REPORT", "update": "RESTART", "watch": "WATCHED"}[step["ask"]] in text:
+        if rc == 0 and {"id": "REPORT", "update": "RESTART", "watch": "WATCHED", "grab": "GRABBED"}[step["ask"]] in text:
             return 0, None
+        if "BROKEN GRAB" in text:
+            return 1, "the screen grab came back broken (its lines are in mini-system.out)"
         return 1, "no BLOWFANG system image answered on that cable"
     path = mini_image_path(step["image"])
     if not os.path.isfile(path):
@@ -3602,6 +3607,8 @@ def sample_jobs(tmp, co, key):
         ("Mini: a word the system image does not know", J("bad-minisys", {"do": "mini.system", "ask": "erase"}, freq_mhz="bench"), False),
         ("Mini: ten minutes of watching the keys", J("ok-miniwatch", {"do": "mini.system", "ask": "watch", "seconds": 2400, "timeout": 2440}, freq_mhz="bench", minutes=45), True),
         ("Mini: a watch longer than its step's timeout", J("bad-miniwatch", {"do": "mini.system", "ask": "watch", "seconds": 600}, freq_mhz="bench"), False),
+        ("Mini: the system image's screen", J("ok-minigrab", {"do": "mini.system", "ask": "id"}, {"do": "mini.system", "ask": "grab"}, freq_mhz="bench"), True),
+        ("Mini: a screen grab with seconds", J("bad-minigrab", {"do": "mini.system", "ask": "grab", "seconds": 30}, freq_mhz="bench"), False),
         ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
         ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),
         ("RT-950 band steps over the cable while listening", J("ok-rt950keys", {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["kN", "kN", "k1", "kS", "kR"], "gap_s": 6, "seconds": 60}, freq_mhz="bench"), True),
@@ -3636,6 +3643,7 @@ def inbox_samples():
         ("a Mini trial staged from a pushed core", J("in-ministage", {"do": "mini.stage", "core": "job:core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full"}, freq_mhz="bench"), True),
         ("a Mini telemetry read and update-mode ping", J("in-minidiag", {"do": "mini.diag", "continue_on_error": True}, {"do": "mini.identify"}, freq_mhz="bench"), True),
         ("a Mini system image's report", J("in-minisys", {"do": "mini.system", "ask": "id"}, freq_mhz="bench"), True),
+        ("a Mini system image's screen", J("in-minigrab", {"do": "mini.system", "ask": "grab"}, freq_mhz="bench"), True),
         ("an RT-950 upload", J("in-rt950flash", {"do": "rt950.flash", "image": "ci-image/x.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), False),
         ("a Pluto RAM boot of a pushed FIT", J("in-ramboot", {"do": "pluto.fw", "args": ["ramboot", "job:r.itb"]}), True),
         ("a K6 module as C source", J("in-c", {"do": "k6.upload", "module": "job:m.c"}), False),

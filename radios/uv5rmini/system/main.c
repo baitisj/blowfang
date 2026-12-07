@@ -1,19 +1,23 @@
 /* SPDX-License-Identifier: MIT
- * BLOWFANG on the UV-5R Mini, system image 2: our own code running the radio's parts. It shows
+ * BLOWFANG on the UV-5R Mini, system image 3: our own code running the radio's parts. It shows
  * what it finds and says the same over the cable; it never transmits and it writes nothing to
  * either flash. (Images 0, 1 and 2 ran on a radio on 2026-12-06. Image 1 found that the panel
- * answers a read through SPI1; image 2, this one, asked it for things we had written into it
- * and got them back as written, pixels too: docs/uv5rmini-characteristics.md.)
+ * answers a read through SPI1; image 2 asked it for things we had written into it and got them
+ * back as written, pixels too: docs/uv5rmini-characteristics.md. Image 3 uses that: "BFSG" on
+ * the cable is answered with the whole screen, read back from the panel.)
  *
- *   screen   BLOWFANG 2 / RF 4829 (register 0 of the RF chip) / LCD and what the panel
+ *   screen   BLOWFANG 3 / RF 4829 (register 0 of the RF chip) / LCD and what the panel
  *            answered to a read of its ID / PRESS KEYS, or the name of the key or the
  *            PTT that is down
  *   cable    9600 baud on the K-plug. One line at the start, one for every change of the keys,
- *            and one in answer to "BFID": BFSY 2 rf=.... r30=.... lcd1=....... lcd2=.......
+ *            and one in answer to "BFID": BFSY 3 rf=.... r30=.... lcd1=....... lcd2=.......
  *            id1=.. spi=........ spr=........ bid=........ mad=.... col=.... pm=....
  *            px=...................... loop=.. key=.. ptt=. lcdfault=.
- *            "BFUP" is answered with "BFSY 2 restart" and a restart into the update core
+ *            "BFUP" is answered with "BFSY 3 restart" and a restart into the update core
  *            (the request record of core/jl.h), so the next image needs no keys.
+ *            "BFSG" is answered with the screen as the panel holds it, in the lines every
+ *            BLOWFANG radio says a screen in (c/common/scrgrab.h; tools/screen_grab.py makes
+ *            the picture): 128 x 128, about 9,000 characters for a screen of text.
  *   knob     off lets the power hold go, as in the core.
  *
  * Facts used, no code, from the public GPL firmware for this board (fw/src/mini_app.c): the
@@ -25,7 +29,7 @@
 #include "../platform/ac695n.h"
 #include "../platform/platform.h"
 
-#define SYS_BUILD '2'
+#define SYS_BUILD '3'
 
 /* JieLi's UART clock after the bootloader, as the core takes it (core/jl_shim.c) */
 int clk_get(const char *name) { (void)name; return 48000000; }
@@ -453,7 +457,56 @@ static void say(const char *s)
     }
     line[n++] = '\r';
     line[n++] = '\n';
-    uart_update_write(line, n);
+    uart_update_write(line, n);              /* waits until the line is out, feeding the watchdog */
+}
+
+/* ---- the screen as the panel holds it, said in the shared screen-grab lines. Row by row:
+ * the window set to one row of the glass, "read memory", and what the radio showed image 2:
+ * nine idle bits, then three bytes a pixel, red, green, blue in each byte's top bits. No copy
+ * of the screen is kept anywhere; the keys and the knob are not looked at meanwhile (about
+ * ten seconds for a screen of text at 9600 baud). ---- */
+#define SCR_HEX_LINE 64
+#include "../../../c/common/scrgrab.c"
+
+#define GRAB_W 128u
+#define GRAB_H 128u
+#define GRAB_BAND 8u               /* rows a packed block */
+
+static void grab(void)
+{
+    static u8 band[GRAB_BAND * GRAB_W * 2u], pack[GRAB_BAND * GRAB_W * 2u];
+    static uint16_t tab[LZ4C_TAB];
+    static u8 raw[2u + GRAB_W * 3u], row[GRAB_W * 2u];
+    static u8 cols[4] = {0, 32, 0, 32u + GRAB_W - 1u}, rows[4];
+    scr_t s;
+
+    s.say = say;
+    s.band = band;
+    s.pack = pack;
+    s.tab = tab;
+    scr_begin(&s, (int)GRAB_W, (int)GRAB_H, SCR_RGB565, GRAB_W * 2u, GRAB_BAND);
+    for (u32 y = 0; y < GRAB_H; y++) {
+        rows[1] = rows[3] = (u8)y;
+        if (spi_cmd(0x2Au, cols, 4) && spi_cmd(0x2Bu, rows, 4)) {
+            spi_get(0x2Eu, raw, sizeof(raw), GET_ONE_LINE);
+        } else {
+            for (u32 i = 0; i < sizeof(raw); i++)
+                raw[i] = SPI_READ_STUCK;
+        }
+        for (u32 x = 0; x < GRAB_W; x++) {
+            const u8 *b = raw + 1u + 3u * x;          /* nine bits in: a byte and a bit */
+            u32 r = ((u32)b[0] << 1 | b[1] >> 7) & 0xFFu;
+            u32 g = ((u32)b[1] << 1 | b[2] >> 7) & 0xFFu;
+            u32 bl = ((u32)b[2] << 1 | b[3] >> 7) & 0xFFu;
+            u32 px = (r & 0xF8u) << 8 | (g & 0xFCu) << 3 | bl >> 3;
+
+            row[2u * x] = (u8)(px >> 8);
+            row[2u * x + 1u] = (u8)px;
+        }
+        scr_row(&s, row);
+        wdt_clear();
+    }
+    scr_end(&s);
 }
 
 static void report(void)
@@ -484,8 +537,8 @@ static void report(void)
     say(t);
 }
 
-/* ---- the cable: "BFID" and "BFUP" anywhere in what arrived ---- */
-static volatile u8 want_id, want_update;
+/* ---- the cable: "BFID", "BFUP" and "BFSG" anywhere in what arrived ---- */
+static volatile u8 want_id, want_update, want_grab;
 
 static void cable_rx(void *buf, u32 len)
 {
@@ -498,6 +551,8 @@ static void cable_rx(void *buf, u32 len)
             want_id = 1;
         if (b[i + 2] == 'U' && b[i + 3] == 'P')
             want_update = 1;
+        if (b[i + 2] == 'S' && b[i + 3] == 'G')
+            want_grab = 1;
     }
 }
 
@@ -597,6 +652,10 @@ int main(void)
         if (want_id) {
             want_id = 0;
             report();
+        }
+        if (want_grab) {
+            want_grab = 0;
+            grab();
         }
         if (want_update) {
             want_update = 0;

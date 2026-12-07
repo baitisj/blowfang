@@ -10,7 +10,9 @@ in RAM, no key held.
 What must happen: the trial's entry sees the record and enters the core; the core finds the
 system image valid and starts it; the system reads the RF chip's ID, draws its screen, reads
 the display's ID back, and says one report line on the cable. The run then presses keys (one
-of the matrix, one direct key, both PTTs, two keys at once), asks for the report with "BFID", turns the
+of the matrix, one direct key, both PTTs, two keys at once), asks for the report with "BFID",
+asks for the screen with "BFSG" while a key is held (the lines it says, decoded with
+tools/screen_grab.py, must be the panel model's glass pixel for pixel), turns the
 power knob off and on, and sends "BFUP": the system must answer, leave the request record and
 reset the chip. The reset is then followed with the same RAM: the trial's entry must take the
 request, and the core must come up in update mode and answer the flasher's ping.
@@ -28,6 +30,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "core"))
+sys.path.insert(0, str(HERE.parents[2] / "tools"))
+import screen_grab  # noqa: E402  (tools/screen_grab.py: the shared screen-grab lines, decoded)
 import emu_core as ec  # noqa: E402
 from emu_core import Fail, Reset, GO_ON, mi  # noqa: E402
 
@@ -115,7 +119,11 @@ def panel_stream(cmd, lcd=None):
         return 0, bits(0x9C, 8)                 # booster on, sleep out, normal mode, display on
     if cmd == 0x2E:
         out = []
-        pixels = [lcd.fb.get((lcd.win[0] + k, lcd.win[2])) for k in range(3)] if lcd else PROBE_PIXELS
+        if lcd:
+            x0, x1, y0, y1 = lcd.win
+            pixels = [lcd.fb.get((x, y)) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)]
+        else:
+            pixels = PROBE_PIXELS
         for px in pixels * 2:                   # round the window again
             if px is None:
                 raise Fail("read memory: a pixel that was never written")
@@ -219,7 +227,7 @@ class PanelRead:
             raise Fail("SPI1 receives with the data/command line low")
         if self.spi_at != len(mem.lcd.cmds):
             self.spi_at = len(mem.lcd.cmds)
-            self.spi_left = spi_answer(mem.lcd.cmd, 16, self.wiring, two, mem.lcd)
+            self.spi_left = spi_answer(mem.lcd.cmd, 400 if mem.lcd.cmd == 0x2E else 16, self.wiring, two, mem.lcd)
             self.spi_reads.append([mem.lcd.cmd, 0, how])
         elif self.spi_reads[-1][2] != how:
             raise Fail("SPI1's receive set-up changed in the middle of a read")
@@ -249,8 +257,8 @@ def main():
     ap.add_argument("--screens", type=Path, default=HERE / "screens")
     ap.add_argument("--screens-out", type=Path, help="write the screens seen instead of comparing")
     ap.add_argument("--chip-key", type=lambda x: int(x, 0), default=mi.CHIP_KEY)
-    ap.add_argument("--steps", type=int, default=60_000_000)
-    ap.add_argument("--stall", type=int, default=4_000_000)
+    ap.add_argument("--steps", type=int, default=120_000_000)
+    ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
@@ -307,14 +315,18 @@ def main():
     }
 
     out = bytearray()
-    lines = []
+    lines, grabbed, glass = [], [], {}
 
     def on_tx(data):
         out.extend(data)
         while b"\r\n" in out:
             line, _, rest = bytes(out).partition(b"\r\n")
             del out[:len(line) + 2]
-            lines.append(line.decode("ascii", "replace"))
+            text = line.decode("ascii", "replace")
+            if text.startswith("scr "):
+                grabbed.append(text)            # the screen grab's lines: checked as a whole below
+                continue
+            lines.append(text)
             print(f"   radio: {lines[-1]}   (at {cpu.steps})", flush=True)
 
     uart = ec.Uart(mem, on_tx, o.echo)
@@ -336,7 +348,7 @@ def main():
             return "".join(f"{b:02X}" for b in spi_answer(cmd, n, o.panel, two))
 
         r0, r30 = (RF_REGS[0], RF_REGS[0x30]) if o.rf == "ok" else (0xFFFF, 0xFFFF)
-        return (f"BFSY 2 rf={r0:04X} r30={r30:04X} lcd1={lcd1:07X} lcd2={lcd2:07X} id1={id1:02X} spi={got(0x04, 4)} "
+        return (f"BFSY 3 rf={r0:04X} r30={r30:04X} lcd1={lcd1:07X} lcd2={lcd2:07X} id1={id1:02X} spi={got(0x04, 4)} "
                 f"spr={got(0x04, 4)} bid={got(0x04, 4, True)} mad={got(0x0B, 2)} col={got(0x0C, 2)} pm={got(0x0A, 2)} "
                 f"px={got(0x2E, 11)} loop={'2A' if ones else '3F'} key={key:02X} ptt={ptt} lcdfault=0")
 
@@ -358,10 +370,15 @@ def main():
                       mem.keys.update({(0, 0), (3, 2)})), report(0xFE, 0), "many"),
             (lambda: mem.keys.clear(), report(0xFF, 0), None),
             (lambda: uart.queue.extend(b"\x70BFID\r\n"), report(0xFF, 0), None),
+            # the screen, asked for with a key held: what the panel holds must come back, pixel for pixel
+            (lambda: mem.keys.add((0, 3)), report(0x03, 0), None),
+            (lambda: (glass.update(mem.lcd.fb), uart.queue.extend(b"BFSG\r\n")),
+             lambda: bool(grabbed) and grabbed[-1].startswith("scr e "), None),
+            (lambda: mem.keys.clear(), report(0xFF, 0), None),
             (lambda: mem.low_inputs.discard(("B", 11)), lambda: hold()[-1:] == [0], None),
             (lambda: mem.low_inputs.add(("B", 11)), lambda: hold()[-1:] == [1], None),
         ]
-    script += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 2 restart", None)]
+    script += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 3 restart", None)]
 
     ended, err = "limit", None
     stage, said, since = 0, 0, 0
@@ -412,9 +429,11 @@ def main():
     lcd = mem.lcd
     lit = [s for s, p, n, lv in mem.pin_events if (p, n, lv) == ("B", 7, 1)]
     print(f"   entry: {seen.get('entry')}, core entries {[r.hex() for r in seen.get('core', [])]}")
-    print(f"   watchdog: {len(clears)} clears, largest gap {max(gaps) if gaps else None} instructions")
+    worst = max(range(len(gaps)), key=gaps.__getitem__) if gaps else None
+    print(f"   watchdog: {len(clears)} clears, largest gap {max(gaps) if gaps else None} instructions"
+          + (f" (from {clears[worst]})" if gaps else ""))
     print(f"   RF bus frames: {[(hex(a), hex(v)) for a, v in rf.frames]}; panel reads by hand: {panel.reads}, "
-          f"through SPI1: {panel.spi_reads}")
+          f"through SPI1: {panel.spi_reads[:7]} and {len(panel.spi_reads) - 7} more")
     print(f"   display: {mem.spi1_bytes} bytes on SPI1, {lcd.pixels} pixels, display first on at {lcd.first_on_step}, "
           f"backlight at {lit[:1]}, problems {lcd.problems}, stray {lcd.stray}")
     print(f"   UART: {uart.sent} bytes out, {uart.received} in, BAUD writes {uart.bauds}; PB10 {hold()}")
@@ -440,11 +459,29 @@ def main():
         bad.append("the RF chip was not read exactly twice (registers 0 and 0x30), or was written")
     spi_want = [[0x04, 4, "one line"], [0x04, 4, "other edge"], [0x04, 4, "two lines"], [0x0B, 2, "one line"],
                 [0x0C, 2, "one line"], [0x0A, 2, "one line"], [0x2E, 11, "one line"]]
-    if panel.reads != [(0x04, 25), (0xDA, 8)] or panel.spi_reads != spi_want:
+    rows_read = [] if o.short else [[0x2E, 386, "one line"]] * 128      # the screen grab: a read a row
+    if panel.reads != [(0x04, 25), (0xDA, 8)] or panel.spi_reads != spi_want + rows_read:
         bad.append(f"the panel was not read by hand (0x04, 25 clocks; 0xDA, 8) and then through SPI1 as planned: "
-                   f"{panel.reads} {panel.spi_reads}")
+                   f"{panel.reads} {panel.spi_reads[:10]} ({len(panel.spi_reads)} reads)")
     if [mem.lcd.fb.get((32 + k, 0)) for k in range(3)] != [0, 0, 0]:
         bad.append("the three probe pixels were not drawn over by the screen that follows")
+    if not o.short and not err:
+        try:
+            w, h, fmt, px = screen_grab.grab("\n".join(grabbed))
+            size = sum(len(x) + 2 for x in grabbed)
+            print(f"   screen grab: {len(grabbed)} lines, {size} characters on the cable, {w} x {h}, format {fmt}")
+            want_px = {y: [glass.get((32 + x, y)) for x in range(128)] for y in range(128)}
+            if (w, h, fmt) != (128, 128, 1):
+                bad.append(f"the screen grab says {w} x {h}, format {fmt}")
+            elif o.panel == "none":
+                pass                            # nothing answers: whatever it read, it said it whole
+            elif px != want_px:
+                rows = [y for y in range(128) if px[y] != want_px[y]]
+                bad.append(f"the screen grab differs from the panel in rows {rows[:8]}")
+            elif len({v for r in px.values() for v in r}) != 2:
+                bad.append("the grabbed screen is not text in two colours")
+        except screen_grab.Bad as e:
+            bad.append(f"the screen grab: {e}")
     if lcd.problems or lcd.stray:
         bad.append(f"display: {lcd.problems or 'bytes with the panel unselected'}")
     if not lit or lcd.first_on_step is None or lit[0] < lcd.first_on_step:
@@ -456,10 +493,11 @@ def main():
         bad.append("PC7 (the RF band switch) was driven")
     if hold() != ([1] if o.short else [1, 0, 1]):
         bad.append(f"PB10 went {hold()}: not held, and let go only while the knob was off")
-    # the longest stretch is one whole screen, which the display code draws in one pass: 350,000 to
-    # 400,000 instructions with the text on it (some tens of milliseconds on the radio)
-    if not gaps or max(gaps) > 500_000:
-        bad.append("the watchdog went unfed for more than 500,000 instructions")
+    # the longest stretch is one 2 KB piece of the core's checksum over the system image, about
+    # 57 instructions a byte. (Up to image 2 the core took the whole image in one piece: 392,000
+    # instructions for image 2, 477,000 for image 3, and growing with every image.)
+    if not gaps or max(gaps) > 250_000:
+        bad.append("the watchdog went unfed for more than 250,000 instructions")
     if len(uart.bauds) != 1:
         bad.append("the cable's baud rate was set more than once")
     left = mem.read(ec.UPDATA_PARM_AT, 80)
@@ -470,7 +508,7 @@ def main():
     if left != bytes(want_rec):
         bad.append("the request record is not as the core expects it")
 
-    names = {"boot": "sys2-boot", "key": "sys2-key", "ptt": "sys2-ptt", "many": "sys2-many"}
+    names = {"boot": "sys3-boot", "key": "sys3-key", "ptt": "sys3-ptt", "many": "sys3-many"}
     if o.panel == "radio" and o.rf == "ok":
         for k, text in shots.items():
             f = (o.screens_out or o.screens) / (names[k] + ".txt")

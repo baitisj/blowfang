@@ -140,8 +140,25 @@ static const struct system_head *system_valid(void)
         return 0;
     if (h->entry < SYSTEM_BASE + sizeof(*h) || h->entry >= SYSTEM_BASE + h->size || (h->entry & 1u))
         return 0;
-    if (CRC16(h + 1, h->size - sizeof(*h)) != h->crc)
-        return 0;
+    /* the body in pieces, with the watchdog fed between them: the checksum costs about 57
+     * instructions a byte, so a large system image would otherwise be millions of instructions
+     * with no feed */
+    {
+        const u8 *p = (const u8 *)(h + 1);
+        u32 left = h->size - sizeof(*h);
+        u16 crc = 0;
+
+        while (left) {
+            u32 n = left > 2048u ? 2048u : left;
+
+            crc = CRC16_with_initval(p, n, crc);
+            p += n;
+            left -= n;
+            wdt_clear();
+        }
+        if (crc != h->crc)
+            return 0;
+    }
     return h;
 }
 

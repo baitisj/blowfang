@@ -1540,9 +1540,9 @@ class FakeMini:
     pong after `silent` silent tries; the flasher ends with `result`"""
 
     def __init__(self, diag=0, silent=0, result="RESULT 0x00 in loader: OK", keyed=False, trial_ok=True,
-                 system=False):
+                 system=False, broken=False):
         self.diag, self.silent, self.result, self.keyed, self.trial_ok = diag, silent, result, keyed, trial_ok
-        self.system = system
+        self.system, self.broken = system, broken
         self.calls = []
 
     def __call__(self, ctx, argv, timeout, env, out):
@@ -1562,6 +1562,10 @@ class FakeMini:
                 return 0, None, "REPORT (try 1): BFSY 0 rf=4829 r30=BFF1 lcd1=07C89F0 lcd2=1FFFFFF key=FF ptt=0 lcdfault=0"
             if argv[3] == "watch":
                 return 0, None, f"WATCHED up to {argv[4]} s: 2 states of the keys (key/ptt): FF/0 21/0"
+            if argv[3] == "grab":
+                if self.broken:
+                    return 1, None, "scr 1 128 128 1 256 8\nBROKEN GRAB (try 1): 1 lines, no whole 'scr 1' ... 'scr e' screen"
+                return 0, None, "scr 1 128 128 1 256 8\nGRABBED (try 1): 128 x 128, format 1, 148 lines, 2 colours, CRC good"
             return 0, None, "RESTART (try 1): BFSY 0 restart: the update core is next"
         if argv[3] == "identify":
             if self.silent > 0:
@@ -1601,9 +1605,10 @@ def test_mini_steps_checked_and_flash_local_only(work):
                 {"do": "mini.system", "ask": "id", "args": ["x"]}, {"do": "mini.system", "ask": "watch"},
                 {"do": "mini.system", "ask": "watch", "seconds": 600},            # the default timeout is 60 s
                 {"do": "mini.system", "ask": "watch", "seconds": 4000, "timeout": 4100},
-                {"do": "mini.system", "ask": "id", "seconds": 20}):
+                {"do": "mini.system", "ask": "id", "seconds": 20}, {"do": "mini.system", "ask": "grab", "seconds": 20},
+                {"do": "mini.system", "ask": "grab", "args": ["x.png"]}):
         assert problems(job("m", bad, freq_mhz="bench")), bad
-    for ask in ("id", "update"):
+    for ask in ("id", "update", "grab"):
         assert br.check_job(job("m", {"do": "mini.system", "ask": ask}, freq_mhz="bench")) == []
     assert br.check_job(job("m", {"do": "mini.system", "ask": "watch", "seconds": 2400, "timeout": 2440},
                             freq_mhz="bench", minutes=45)) == []
@@ -1611,8 +1616,9 @@ def test_mini_steps_checked_and_flash_local_only(work):
     bi = pytest.importorskip("bench_inbox")
     assert any("local submit" in p for p in bi.remote_rules(job("m", MINI_OK, freq_mhz="bench")))
     assert not any("local submit" in p for p in bi.remote_rules(job("m", {"do": "mini.diag"}, freq_mhz="bench")))
-    assert not any("local submit" in p for p in bi.remote_rules(job("m", {"do": "mini.system", "ask": "id"},
-                                                                    freq_mhz="bench")))
+    for ask in ("id", "grab"):
+        assert not any("local submit" in p for p in bi.remote_rules(job("m", {"do": "mini.system", "ask": ask},
+                                                                        freq_mhz="bench")))
 
 
 def test_mini_system_report_and_restart(mini, monkeypatch):
@@ -1626,6 +1632,19 @@ def test_mini_system_report_and_restart(mini, monkeypatch):
     assert fake.calls[-1] == ["mini_system.py", "/dev/ttyUSB7", "watch", "30"]
     monkeypatch.setattr(br, "mini_run", FakeMini())
     rc, why = br.mini_step(mini, {"do": "mini.system", "ask": "id"}, {}, 60)
+    assert rc == 1 and "no BLOWFANG system image" in why
+
+
+def test_mini_system_screen_grab(mini, monkeypatch):
+    fake = FakeMini(system=True)
+    monkeypatch.setattr(br, "mini_run", fake)
+    assert br.mini_step(mini, {"do": "mini.system", "ask": "grab"}, {}, 60) == (0, None)
+    assert fake.calls == [["mini_system.py", "/dev/ttyUSB7", "grab"]]              # BFSG and nothing else
+    monkeypatch.setattr(br, "mini_run", FakeMini(system=True, broken=True))
+    rc, why = br.mini_step(mini, {"do": "mini.system", "ask": "grab"}, {}, 60)
+    assert rc == 1 and "broken" in why
+    monkeypatch.setattr(br, "mini_run", FakeMini())
+    rc, why = br.mini_step(mini, {"do": "mini.system", "ask": "grab"}, {}, 60)
     assert rc == 1 and "no BLOWFANG system image" in why
 
 
