@@ -1,12 +1,12 @@
 {
  "id": "mini-levels-1",
- "status": "queued",
- "queued": "2026-12-07T03:08:47Z",
+ "status": "running",
+ "since": "2026-12-07T03:08:54Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ca2095ed2f655734478e701dbb75711e8ce90238",
   "path": "jobs/mini-levels-1"
  },
  "runner_commit": "de20036aa4d7a14c70ae7859a7279a1b947e4a60",
- "updated": "2026-12-07T03:08:47Z"
+ "updated": "2026-12-07T03:08:54Z"
 }
