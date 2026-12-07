@@ -34,7 +34,8 @@ receive. Not keyed, the rules are image 5's: the state only idle and the two rec
 --tx runs mod/txtest.c along the gate's edges, --link an over of the K6 link (mod/linkrx.c:
 the packet must be the link's, twice, and the over must end with AG7EW in Morse),
 --ble-link the same over stepped from inside the Bluetooth module's loop (mod/ble.c with its
-stand-in controller: the watchdog must be fed all the way through it), and
+stand-in controller: the watchdog must be fed all the way through it),
+--batt the battery's divider read by mod/batt.c through the chip's converter, and
 --tx-hang a module that hangs keyed with the amplifier on: the watchdog ends it, and the image
 must put PR0 low and reset the chip before anything else when it is back.
 
@@ -74,6 +75,8 @@ LEVEL_FLOOR, LEVEL_STATION = 0x06C, 0x0E4     # register 0x67: -120 and -60 dBm
 SCAN_LO = 440_800_000               # --scan's segment: sixteen 25 kHz bins from here
 SCAN_LINE = re.compile(r"(F\d |S\d |N |H |X |T |Z |R\d |uscan )")
 T2_CON, T2_CNT, T2_PRD = 0x1E0600, 0x1E0604, 0x1E0608
+ADC_CON, ADC_RES = 0x1E3100, 0x1E3104     # the chip's 10-bit converter: bits 8-11 the channel, bit 7 "done"
+ADC_PB3, BATT_RAW = 6, 731                # the battery's divider on PB3, and what the radio read on its charger
 TICK_HZ = 46875
 TX_STATE, TX_LO, TX_HI, TX_MAX_MS, TX_PA_MAX = 0xC3FA, 430_000_000, 450_000_000, 10_000, 0x20
 MORSE = {".-": "A", "--.": "G", "--...": "7", ".": "E", ".--": "W"}
@@ -546,6 +549,9 @@ def main():
                     "-D BLE_SECONDS=8: the pipe's frame goes out as one over of the K6 link from inside the "
                     "Bluetooth module's own loop, and the watchdog is fed all the way; needs --module-key and "
                     "sets --short")
+    ap.add_argument("--batt", type=Path, help="mod/batt.c built: the battery's divider read through the chip's "
+                    "converter (the model answers 731 on PB3's channel and a rail on the others), said in one "
+                    "line, and the converter's control register put back; needs --module-key and sets --short")
     ap.add_argument("--tx-hang", type=Path, help="mod/hang.c built --level 3 -D HANG_KEYED_SIM: the last module of "
                     "the run hangs keyed, the watchdog ends it, and the image must come back with the chip reset "
                     "first; needs --module-key and sets --short")
@@ -562,10 +568,10 @@ def main():
         ap.error("--scan needs --module-key")
     if o.ble and not o.module_key:
         ap.error("--ble needs --module-key")
-    if (o.tx or o.link or o.ble_link or o.tx_hang) and not o.module_key:
-        ap.error("--tx, --link, --ble-link and --tx-hang need --module-key")
+    if (o.tx or o.link or o.ble_link or o.batt or o.tx_hang) and not o.module_key:
+        ap.error("--tx, --link, --ble-link, --batt and --tx-hang need --module-key")
     o.short = (o.short or bool(o.surf) or bool(o.stripes) or bool(o.scan) or bool(o.ble) or bool(o.tx)
-               or bool(o.link) or bool(o.ble_link) or bool(o.tx_hang))
+               or bool(o.link) or bool(o.ble_link) or bool(o.batt) or bool(o.tx_hang))
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
@@ -595,6 +601,11 @@ def main():
     mem.on_pin = lambda *a: (rf.pin(*a), panel.pin(*a))
     mem.spi1_read = panel.spi_read
     mem.read_hooks[T2_CNT] = clock.count
+    # the converter: switched on (bit 4) it has always finished, with the battery's number on
+    # PB3's channel and a rail on every other; found as the radio's image leaves it
+    mem.regs[ADC_CON] = 0xFF00
+    mem.read_hooks[ADC_CON] = lambda: mem.reg(ADC_CON) | (0x80 if mem.reg(ADC_CON) & 0x10 else 0)
+    mem.read_hooks[ADC_RES] = lambda: BATT_RAW if mem.reg(ADC_CON) >> 8 & 15 == ADC_PB3 else 0x3FF
 
     def boot(result):
         """the bootloader's hand-off after a restart that left `result` in the record"""
@@ -846,6 +857,14 @@ def main():
                        "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0",
                        "BFSY 6 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
+    if o.batt:
+        # the battery (mod/batt.c): sixteen conversions on PB3's channel, one line, and the
+        # converter's control register as it was found
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.batt.read_bytes(), key, 570), "BFSY 6 mod run 0000023A",
+                       f"batt raw={BATT_RAW} n8={BATT_RAW >> 2} min={BATT_RAW} max={BATT_RAW} n=16",
+                       "BFSY 6 mod end 00000000")
+        script += [(None, report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
         script += refused(mini_mod.sign(hello, other_key, 100), -5)
@@ -1051,6 +1070,8 @@ def main():
                                                            if hang_test or tx_hang else "the system's reset"))
     if chip.ops or mem.spi_use or bytes(chip.mem) != before:
         bad.append("the system touched the internal flash")
+    if mem.reg(ADC_CON) != 0xFF00:
+        bad.append(f"the converter's control register was left at {mem.reg(ADC_CON):#x}, not as found")
     if (o.ble or o.ble_link) and getattr(cpu, "icfg", 0) & 0x300:
         bad.append(f"after the Bluetooth module icfg is {cpu.icfg:#x}: an interrupt gate was left open")
     table = start_table()
@@ -1083,6 +1104,8 @@ def main():
             # the link: its own tune, the receiver armed again after its over and tuned by the
             # link to listen, and the image's tune behind the module
             want_tunes = want_tunes + [START_HZ] * 4
+        if o.batt:
+            want_tunes = want_tunes + [START_HZ]       # the image's tune behind the battery module
         if o.ble_link:
             # the Bluetooth link the same: the link armed when the module is up, again after its
             # over and when the link is put away, and the image's tune behind the module
