@@ -226,6 +226,97 @@ def test_ble_kiss_needs_a_checkout_that_has_the_tool(work, tmp_path):
     assert "no tools/bench_ble.py" in problems(j)
 
 
+def test_tnc_steps_stay_on_the_benchs_own_ports_and_the_claimed_channel(work):
+    """tnc.serve and tnc.plain (tools/bench_tnc.py): the Mini as the KISS modem on TCP that Ragtime
+    wants, and a stand-in for Ragtime's side. Never Ragtime's own ports (Jeff's Ragtime may be on
+    them), our own radio and call only, the job's claim on 440.850, results in the run folder"""
+    out = os.path.join(br.run_dir("b"), "plain.json")
+    ports = ("--kiss-port", "8120", "--cmd-port", "8320")
+
+    def chk(do, *a, **kw):
+        freq = kw.pop("freq_mhz", 440.850)
+        return " | ".join(br.check_job(job("b", dict({"do": do, "args": list(a)}, **kw), freq_mhz=freq)))
+
+    serve = lambda *a, **kw: chk("tnc.serve", "serve", *a, **dict({"background": True}, **kw))
+    plain = lambda *a, **kw: chk("tnc.plain", "plain", *a, **dict({"background": True}, **kw))
+    assert serve(*ports, "--seconds", "600") == ""
+    assert serve(*ports, "--seconds=600", "--leave-after", "5", "--out", "tnc.json", "--start-file", "mini-system.out",
+                 "--start-pattern", "ble link on", "--start-wait", "330", "--addr", "c2:46:4d:49:4e:01") == ""
+    assert "never Ragtime's own 8100 and 8300" in serve("--seconds", "60")
+    assert "--kiss-port 8100" in serve("--kiss-port", "8100", "--cmd-port", "8320", "--seconds", "60")
+    assert "--cmd-port 8300" in serve("--kiss-port", "8120", "--cmd-port", "8300", "--seconds", "60")
+    assert "--seconds must be given" in serve(*ports)
+    assert "--seconds 3601" in serve(*ports, "--seconds", "3601")
+    assert "one of our own radios" in serve(*ports, "--seconds", "60", "--addr", "11:22:33:44:55:66")
+    assert "args are serve" in serve(*ports, "--seconds", "60", "--bind", "0.0.0.0")      # this computer only
+    assert "args are serve" in serve(*ports, "--seconds", "60", "--radio", "pair")
+    assert "plain NAME.json" in serve(*ports, "--seconds", "60", "--out", "../tnc.json")
+    assert "plain name" in serve(*ports, "--seconds", "60", "--start-file", "/etc/passwd", "--start-pattern", "root")
+    assert "go together" in serve(*ports, "--seconds", "60", "--start-pattern", "x")
+    assert "claims that channel" in serve(*ports, "--seconds", "60", freq_mhz="bench")
+    assert "outside the job's claim" in serve(*ports, "--seconds", "60", freq_mhz=441.850)
+    assert "timeout must cover" in serve(*ports, "--seconds", "600", background=False, timeout=600)
+    assert serve(*ports, "--seconds", "600", background=False, timeout=630) == ""
+
+    assert plain(out, *ports, "--seconds", "500", "--send", "30,255", "--expect", "0") == ""
+    assert plain(out, *ports, "--seconds", "500", "--frame", "24", "--send", "255", "--every", "5", "--first-wait", "10",
+                 "--call", "AG7EW") == ""
+    assert "goes out on the air" in plain(out, *ports, "--seconds", "60", "--call", "N0CALL")
+    assert "--send" in plain(out, *ports, "--seconds", "60", "--send", "30 255")
+    assert "--send" in plain(out, *ports, "--seconds", "60", "--send", "256")
+    assert "--send" in plain(out, *ports, "--seconds", "60", "--send", ",".join(["30"] * 9))
+    assert "--frame 41" in plain(out, *ports, "--seconds", "60", "--frame", "41")
+    assert "run folder" in plain(str(work / "plain.json"), *ports, "--seconds", "60")
+    assert "args are plain OUT.json" in plain(out, *ports, "--seconds", "60", "--host", "example.org")
+    assert "never Ragtime's own" in plain(out, "--seconds", "60")
+    assert "claims that channel" in plain(out, *ports, "--seconds", "60", freq_mhz="bench")
+    assert "timeout must cover" in plain(out, *ports, "--seconds", "600", background=False, timeout=600)
+
+    assert plain(out, *ports, "--seconds", "500", "--send", "60", "--first", "51", "--after-heard", "2", "--expect", "2") == ""
+    assert "--after-heard 21" in plain(out, *ports, "--seconds", "60", "--after-heard", "21")
+    assert "--first 0" in plain(out, *ports, "--seconds", "60", "--first", "0")
+
+    # the Pluto as the far end's modem (pluto_bench.py tnc): the same port rules, the bench's gain and claim
+    far = ("--kiss-port", "8130", "--cmd-port", "8330")
+    tnc = lambda *a, **kw: chk("pluto", "tnc", *a, **dict({"background": True}, **kw))
+    assert tnc(*far) == ""
+    assert tnc(*far, "--gain", "-30", "--minutes", "12", "--leave-after", "20", "--out", "tnc-far.json", "--rx-gain", "20") == ""
+    assert tnc(*far, "--minutes", "5", background=False) == ""
+    assert "never Ragtime's own 8100 and 8300" in tnc("--kiss-port", "8100", "--cmd-port", "8330")
+    assert "tnc --cmd-port must be given once" in tnc("--kiss-port", "8130")
+    assert "tnc --kiss-port must be given once" in tnc(*far, "--kiss-port", "8131")
+    assert "above -30 dB" in tnc(*far, "--gain", "-20")
+    assert "is over 25" in tnc(*far, "--minutes", "26")
+    assert "plain NAME.json" in tnc(*far, "--out", "/tmp/x.json")
+    assert "no --rf-off or --rate" in tnc(*far, "--rf-off")
+    assert "--as is the runner's" in tnc(*far, "--as", "me")
+    assert "outside the job's claim" in tnc(*far, freq_mhz=441.850)
+    assert "outside the job's claim" in tnc(*far, "--hz", "441850000")
+    assert "only a Pluto rx (receive) or tnc" in chk("pluto", "parrot", "--minutes", "5", background=True)
+    st = {"do": "pluto", "args": ["tnc", *far, "--gain", "-30", "--out", "tnc-far.json"], "background": True}
+    argv, cwd, bg = br.command(job("b", st, who="mini"), st, br.run_dir("b"))
+    assert bg and cwd == REPO
+    assert argv[1:] == [os.path.join(REPO, "tools", "pluto_bench.py"), "--as", "mini", "tnc", *far, "--gain", "-30",
+                        "--out", os.path.join(br.run_dir("b"), "tnc-far.json")]
+
+    st = {"do": "tnc.serve", "args": ["serve", *ports, "--seconds=600", "--out", "tnc.json", "--start-file",
+                                      "mini-system.out", "--start-pattern", "ble link on"], "background": True}
+    argv, cwd, bg = br.command(job("b", st), st, br.run_dir("b"))
+    assert bg and cwd == REPO and argv[0] == sys.executable
+    assert argv[1:] == [os.path.join(REPO, "tools", "bench_tnc.py"), "serve", "--radio", "ble", *ports, "--seconds", "600",
+                        "--out", os.path.join(br.run_dir("b"), "tnc.json"), "--start-file",
+                        os.path.join(br.run_dir("b"), "mini-system.out"), "--start-pattern", "ble link on"]
+    st = {"do": "tnc.plain", "args": ["plain", out, *ports, "--send", "30,255", "--seconds", "500"], "background": True}
+    argv, cwd, bg = br.command(job("b", st), st, br.run_dir("b"))
+    assert bg and argv == [sys.executable, os.path.join(REPO, "tools", "bench_tnc.py"), "plain", out, *ports,
+                           "--send", "30,255", "--seconds", "500"]
+    venv = work / "venvs" / "ble" / "bin"
+    venv.mkdir(parents=True)
+    (venv / "python").write_text("")
+    st = {"do": "tnc.serve", "args": ["serve", *ports, "--seconds", "60"], "background": True}
+    assert br.command(job("b", st), st, br.run_dir("b"))[0][0] == str(venv / "python")   # hamlet: the one with bleak
+
+
 def test_other_channel_claim(work):
     w, _ = stage(work, "x.wav", b"RIFF")
     assert br.check_job(job("a", {"do": "pluto", "args": ["send", w, "--hz", "441850000"]}, freq_mhz=441.850)) == []

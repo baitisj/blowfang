@@ -42,7 +42,9 @@ the packet must be the link's, twice, and the over must end with AG7EW in Morse)
 --sweep the link's power sweep from its seventeenth step on: it must end with the step that
 reaches the image's most, the calibration's low-power bias, and never pass it,
 --ble-link the same over stepped from inside the Bluetooth module's loop (mod/ble.c with its
-stand-in controller: the watchdog must be fed all the way through it),
+stand-in controller: the watchdog must be fed all the way through it), and with
+--ble-link-frames 7 seven frames waiting in its pipe at once, which must go out as an over of
+five packets and one of two, each with the call sign once,
 --batt the battery's divider read by mod/batt.c through the chip's converter,
 --cal the factory's calibration read from the settings flash by mod/cal.c (the flash's model
 takes its ID and its read command and fails the run on any other), and
@@ -609,6 +611,8 @@ def main():
                     "-D BLE_SECONDS=8: the pipe's frame goes out as one over of the K6 link from inside the "
                     "Bluetooth module's own loop, and the watchdog is fed all the way; needs --module-key and "
                     "sets --short")
+    ap.add_argument("--ble-link-frames", type=int, default=1, help="the frames the module was built to find in "
+                    "its pipe (-D BLE_LINK_SELF=n, with -D BLE_SECONDS=20 for 7): they must go out five an over")
     ap.add_argument("--batt", type=Path, help="mod/batt.c built: the battery's divider read through the chip's "
                     "converter (the model answers 731 on PB3's channel and a rail on the others), said in one "
                     "line, and the converter's control register put back; needs --module-key and sets --short")
@@ -637,6 +641,12 @@ def main():
         ap.error("--scan needs --module-key")
     if o.ble and not o.module_key:
         ap.error("--ble needs --module-key")
+    if not 1 <= o.ble_link_frames <= 9:
+        ap.error("--ble-link-frames 1..9")
+    # the Bluetooth link's frames go out five an over (mod/link.h LINK_MANY_PKTS): the last
+    # packet's number and the packets of each over
+    ble_overs = [(min(a + 5, o.ble_link_frames), min(5, o.ble_link_frames - a))
+                 for a in range(0, o.ble_link_frames, 5)]
     if (o.tx or o.link or o.sweep or o.ble_link or o.batt or o.cal or o.tx_hang) and not o.module_key:
         ap.error("--tx, --link, --sweep, --ble-link, --batt, --cal and --tx-hang need --module-key")
     o.short = (o.short or bool(o.surf) or bool(o.stripes) or bool(o.scan) or bool(o.ble) or bool(o.tx)
@@ -943,11 +953,12 @@ def main():
                        re.compile("ble up" + state), re.compile("ble adv" + state),
                        re.compile(gates % "[37bf]"),
                        "ble link on 440850000 level 3",
-                       f"ble link tx q=01 r=0 bat={BATT_RAW}/{BATT_RAW}",
+                       *[f"ble link tx q={q:02x} r=0 bat={BATT_RAW}/{BATT_RAW} n={n}" for q, n in ble_overs],
                        re.compile(r"ble dry msgs 2 ticks 1$"),
                        re.compile("ble end" + state),
                        re.compile(gates % "[0-9a-f]"),
-                       "ble link rx=0 bad=0 tx=1 kiss in=1 out=0 dropped=0 again=0 sync=0000",
+                       f"ble link rx=0 bad=0 tx={len(ble_overs)} kiss in={o.ble_link_frames} out=0 dropped=0 again=0 "
+                       f"sync=0000 pkts={o.ble_link_frames}",
                        "ble rc 0 at 00000000 qfull 0 sem 1",
                        "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0",
                        "BFSY 7 mod end 00000000")
@@ -1237,7 +1248,7 @@ def main():
         if o.ble_link:
             # the Bluetooth link the same: the link armed when the module is up, again after its
             # over and when the link is put away, and the image's tune behind the module
-            want_tunes = want_tunes + [START_HZ] * 4
+            want_tunes = want_tunes + [START_HZ] * (2 + 2 * len(ble_overs))
         if o.scan and not err:
             # the sweep's moves: the sixteen bins, the floors' reads up to ten steps past them
             # and the refine's narrow steps round a signal; the image's tune back the last
@@ -1405,17 +1416,20 @@ def main():
                        "300 ms, " + ("none with the amplifier on" if batt_low else "the amplifier's most") + ", 10 s, and "
                        "the last ended by the image")
 
-    links = (([("the link", b"MINI PING 01", 0, 1)] if o.link else [])
-             + ([(f"the sweep's step {pa:#04x}", b"MINI PA   %02x" % pa, pa, q) for q, pa in sweep] if o.sweep else [])
-             + ([("the Bluetooth link", b"PING 01", 0, 1)] if o.ble_link else []))
+    # (an over's packets: their numbers and data)
+    links = (([("the link", [(1, b"MINI PING 01")], 0)] if o.link else [])
+             + ([(f"the sweep's step {pa:#04x}", [(q, b"MINI PA   %02x" % pa)], pa) for q, pa in sweep] if o.sweep else [])
+             + ([(f"the Bluetooth link's over {i + 1}", [(q, b"PING %02d" % q) for q in range(last - n + 1, last + 1)], 0)
+                 for i, (last, n) in enumerate(ble_overs)] if o.ble_link else []))
     if links and not err:
         # a link's over: on 440.850 with the amplifier off, the link's packet twice (plain FSK
         # at 2400 baud behind a long preamble, a data packet with the call in it), then AG7EW in
-        # Morse on an 800 Hz tone, and down inside the 8 s it asked
+        # Morse on an 800 Hz tone, and down inside the 8 s it asked (the Bluetooth link's over of
+        # several packets: each twice, one behind the other, inside the 9.9 s it asks for those)
         mine = rf.overs[(4 if batt_low else 6) if o.tx else 0:][:-1 if tx_hang else None]
         if len(mine) != len(links):
             bad.append(f"the links keyed {len(mine)} over(s), not one each ({len(links)})")
-        for (what, data, pa, seq), k in zip(links, mine):
+        for (what, pkts, pa), k in zip(links, mine):
             # (on the air: 64 bytes of 0x55, 44 of them from the FIFO, the sync, the packet)
             got = [link_parse(air[48:]) if len(air) == 112 and air[:48] == b"\x55" * 44 + bytes([0x07, 0x6B, 0x3E, 0x36])
                    else None for _, air, _ in k["pkts"]]
@@ -1423,10 +1437,11 @@ def main():
             ident = morse_of(k["tone"])
             print(f"   {what}: {k['ms']} ms, pa {k['pa']}, packets {got}, modem {sets[:1]}, "
                   f"Morse {ident!r} on tone word {sorted({w for _, _, w in k['tone']})}")
-            if k["hz"] != START_HZ or k["pa"] != pa or not k["ms"] or k["ms"] > 8000:
-                bad.append(f"{what}'s over is not on 440.850 with the amplifier at {pa:#04x}, inside 8 s")
-            if got != [(1, seq, data)] * 2:
-                bad.append(f"{what}'s over did not carry its data packet twice: {got}")
+            most = 9900 if o.ble_link else 8000
+            if k["hz"] != START_HZ or k["pa"] != pa or not k["ms"] or k["ms"] > most:
+                bad.append(f"{what}'s over is not on 440.850 with the amplifier at {pa:#04x}, inside {most} ms")
+            if got != [(1, seq, data) for seq, data in pkts for _ in range(2)]:
+                bad.append(f"{what}'s over did not carry its data packet(s) twice each: {got}")
             if any(r != {0x58: 0x00E9, 0x72: 0x60CB, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: 0x00E0}
                    for r in sets):
                 bad.append(f"{what}'s modem settings are not the K6's: {sets[:1]}")

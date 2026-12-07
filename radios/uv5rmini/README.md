@@ -710,7 +710,8 @@ radios key with the amplifier off, on 440.850 only, with AG7EW in Morse on every
 module is built with `ML_QUIET_S=90`, so it returns 90 s after the last packet it heard and the
 job does not wait out its listening time. The test first ran as one job on 2026-12-07 (job
 `mini-link-358c5e2-a`: nine minutes, three and a half of them the Bluetooth module's upload at
-9600 baud, and as many waiting for the K6, which that run did not yet end early).
+9600 baud, and as many waiting for the K6, which that run did not yet end early). With the
+quiet end the same test took 6.2 minutes (job `mini-link-a7ac27c-a`).
 
 A link's own record in the controller may hold the central's address (hamlet's adapter, a
 phone), and a bench job's lines go back to a public branch. So the module says the record
@@ -733,6 +734,68 @@ packet twice, identifies as AG7EW in Morse and listens again. `mod/linkrx.c` is 
 cable without Bluetooth: what it hears is said line by line (`link rx D q=01 n=0c r=-52 w=1`,
 `link d` and the bytes), and with `-D LINK_PING=n` it sends `n` packets of its own. Built
 `--level 2` it only listens, which image 5 runs.
+
+### Ragtime through the radio (`tools/bench_tnc.py`)
+
+Jeff, 2026-12-07: "My interest is in connecting the Ragtime application to the UV-5R mini."
+Ragtime talks to its modem over two TCP connections, KISS frames on one port and the modem's
+command lines on the other, and to a modem that answers `WRONG` to its `BCAST OPEN` it speaks
+plain KISS: it cuts each of its frames (255 bytes at most) into KISS data frames of the size set
+in Settings > Station, 24 bytes at least, and writes a whole broadcast at once. A link packet
+carries 40 bytes. So nothing in Ragtime changes: its frame bytes are set to 40, and
+`tools/bench_tnc.py serve` is the modem it connects to, with this radio's Bluetooth module
+behind it:
+
+    python3 tools/bench_tnc.py serve                    # KISS on 127.0.0.1:8100, commands on :8300
+    python3 tools/bench_tnc.py serve --radio pair       # no radio: two modems that hear each other
+
+In Ragtime: host 127.0.0.1, the two ports, frame bytes 40. `serve` answers `OK` to `MYCALL`,
+`CHAT`, `LISTEN`, `BWnnnn` and `MODES` and `WRONG` to the rest, hands each KISS data frame to
+the radio, says `PTT ON` when the radio keys and `PTT OFF` when all it was given is out (which
+is when Ragtime counts a broadcast as sent), and passes on what the radio hears. It logs sizes,
+never a frame's bytes. `--radio pair` lets two Ragtimes on one computer be tried against it
+with nothing keyed (the second modem on the ports + 10).
+
+For this the Bluetooth module (`mod/ble.c -D BLE_LINK`) keeps 16 frames waiting instead of 3,
+and an over takes with it what waits: up to five packets on one carrier, each twice as before,
+and AG7EW in Morse once at the end (`mod/link.h` `link_tx_many`, `link_tx_add`; 9.3 s of the 10
+the image allows a key-up). A 255-byte Ragtime frame is seven packets, two overs, about 16
+seconds; a chat line of 20 characters is one packet and one over of 4.4 s. The module says how
+its list stands in KISS frames of its own, command 6 ("set hardware", which is each TNC's to
+define) with six bytes: `M`, keyed, free places, the last packet's number, the overs so far, how
+the last over ended. It says so when an over keys, when it ends, and when asked with a command 6
+frame holding `M`. `serve` feeds the list from that and keeps the rest itself (240 frames). The
+simulator runs seven frames waiting at once (`emu_system.py --ble-link M --ble-link-frames 7`):
+an over of five packets and one of two.
+
+What this is not yet: a link packet has no forward error correction and Ragtime's plain KISS
+has no repeats, so one lost packet loses its Ragtime frame; the power is the bench's (amplifier
+off, `BLE_LINK_PA 0`); the far end must be another radio with this link (a second Mini, or the
+Pluto as a software modem, below); and the Bluetooth module is a RAM module
+sent over the cable, so the radio forgets it at power-off. Ragtime's Android build speaks TCP
+only, so a phone needs `serve` running somewhere it can reach, or Bluetooth in Ragtime itself.
+
+`python3 tools/bench_tnc.py job` writes the bench test as one runner job (steps `tnc.serve` and
+`tnc.plain`, `docs/bench-runner.md`): `plain` stands in for Ragtime, opens the two ports with
+Ragtime's own opening lines and hands over a frame of 30 bytes and one of 255, cut as Ragtime
+cuts them; the Mini sends the eight pieces in two overs; a K6 listens (`minilink` with
+`ML_ECHO_ON=0`), and the job passes only when `plain` saw `PTT ON` and `PTT OFF` and the K6's
+log has every piece. It passed before the tools were on main (job mini-tnc-trial-ba4c638-a,
+2026-12-07 22:55Z): eight pieces in two overs of five and three, the K6 a hand's width away
+heard all eight at -86 dBm.
+
+The far end, until there is a second radio with this link, is the Pluto:
+`python3 tools/pluto_bench.py tnc --kiss-port 8130 --cmd-port 8330` (`tools/pluto_minilink.py`)
+is the same kind of modem with the Pluto as its radio. It sends what it is given as link packets
+the way this radio's module does (five an over, each twice, 64 bytes of preamble, AG7EW in
+Morse before and after), and reads the radio's overs out of the bursts it hears with the
+bench's own FSK demodulator. `python3 tools/bench_tnc.py job --far pluto` writes the two-way
+test as one job with no K6 in it: `plain` on this radio's modem hands over its two frames, a
+second `plain` on the Pluto's modem (`--after-heard 2`) answers with two of its own once it has
+both whole, and the job passes only when each has the other's frames, checked by the frames'
+own CRCs. The Pluto on its stub does not see this radio with the amplifier off, so that job's
+module is built with `-D BLE_LINK_PA=104`: the amplifier just on, about 9 dB under the radio's
+own low power (docs/uv5rmini-characteristics.md).
 
 `mod/stripes.c` asks the one thing no read-back can tell: which way the panel's colour stripes
 run. The UV-21 draws its small text on them (two stripes a font column, 32 characters across
@@ -815,7 +878,10 @@ On the radio (2026-12-07, job mini-surf-1, no flash): 14.9 KB, 64 s to send, the
    layer: port Tyler's MIT K6 TNC module from
    [tcarwash/flux_radio](https://github.com/tcarwash/flux_radio) (`c/k6/mod/fluxtnc.c`,
    `flux_kiss_mux.h`: KISS framing, the mode-aware SET_HARDWARE control plane, guarded APRS 1200
-   transmit), with its cable UART swapped for the BLE pipe.
+   transmit), with its cable UART swapped for the BLE pipe. State 2026-12-07: the BLE-KISS
+   service runs as a RAM module and carries the K6 link's packets both ways; Jeff's use for it
+   is Ragtime, not APRS ("Ragtime through the radio" above). Open: the service in the flashed
+   image, a far end, error correction.
 7. **Bluetooth headset mic into sotto (Jeff, 2026-12-06: digital input only, not the FM path).**
    The radio as an HFP Audio Gateway (the phone's side of a call) takes the headset's mic over
    eSCO (16 kHz mSBC or 8 kHz CVSD), resamples to 8 kHz and feeds the sotto encoder; the frames

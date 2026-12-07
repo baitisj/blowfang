@@ -118,6 +118,20 @@ python3 tools/pluto_bench.py cue WAV --hz F --listen-hz F [--wait-s 900] [--dela
   RX LO 50 kHz above the channel, channel power 10 dB over the floor. The runner wants both
   frequencies inside the job's claim and `--wait-s` at most 1700.
 
+- **tnc:** the Pluto as a radio of the K6 and UV-5R Mini's data link (64-byte packets, plain FSK
+  at 2400 baud, `c/k6/mod/minilink.h`) and as the KISS modem on TCP that Ragtime wants in front
+  of it (`tools/pluto_minilink.py`, with `tools/bench_tnc.py`'s two ports): the far end of a
+  Ragtime link through a Mini, with nobody's hands. KISS data frames of up to 40 bytes written to
+  `--kiss-port` go out as link packets, five an over at most, each twice behind 64 bytes of
+  preamble, at `--dev` (3 kHz) through `send`, so with the ID first and last. Between its own
+  overs the parrot's ear listens; each burst's packets are read with `modem/fsk.py` and their
+  data goes to the program as KISS frames, once each, with a line that gives the burst's carrier
+  offset and deviation and never a frame's bytes. An over waits for half a second of a quiet
+  channel, and the receiver is off while it goes out. The receive side needs the far radio's
+  amplifier on: on its stub the Pluto does not see a Mini at power step 0. The runner wants both
+  ports given, in the bench's own ranges (8110-8199 and 8310-8399, never Ragtime's own 8100 and
+  8300), `--minutes` at most 25, and lets it run in the background beside the radio's steps.
+
 Python can use it as a library: `pluto_bench.capture()`, `measure()`, `audio_track()` and
 `send()`, where `send()` takes a frequency track in Hz at 48 kHz.
 

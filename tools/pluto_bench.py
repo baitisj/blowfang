@@ -36,6 +36,10 @@ docs/pluto-bench.md has the bench notes.
          --follow LOG --gain -70                    from the K6 logger's "fsk24 start" line, 0 to
                                                     -44 dB in 4 dB steps (digital), the signal
                                                     250 kHz above the LO (its leak off channel)
+  python3 tools/pluto_bench.py tnc                  the Pluto as a radio of the K6 and Mini's data
+         --kiss-port P --cmd-port Q [--hz F]        link and the KISS modem on TCP that Ragtime wants
+         [--gain -30] [--minutes 10]                (tools/pluto_minilink.py, tools/bench_tnc.py):
+         [--leave-after S] [--out F.json]           the far end of a link through a Mini
   python3 tools/pluto_bench.py cw TEXT [--wpm 20]   a keyed carrier (real CW, not MCW): TEXT once at each
          [--levels 0,-20] [--follow LOG]            of --levels dB under --gain, for a BFO receiver
          [--hz F] [--gain -60]                      (c/k6/mod/morsecw.c, SURF's CW mode); TEXT must
@@ -1015,6 +1019,11 @@ def cmd_parrot(a):
     pluto_parrot.run(a)
 
 
+def cmd_tnc(a):
+    import pluto_minilink
+    pluto_minilink.run(a)
+
+
 def cmd_measure(a):
     iq, meta = read_cap(a.cap)
     m = measure(iq, meta.get("fs", IQ_FS_SAVE))
@@ -1362,6 +1371,18 @@ def main(argv=None):
     pa.add_argument("--save", metavar="DIR", help="keep each burst heard (cf32 at 240 kS/s)")
     tx_args(pa)
     pa.set_defaults(gain=-40.0)
+    tn = sub.add_parser("tnc", help="the K6 and Mini's data link as a KISS modem on TCP (tools/pluto_minilink.py)")
+    tn.add_argument("--kiss-port", type=int, required=True)
+    tn.add_argument("--cmd-port", type=int, required=True)
+    tn.add_argument("--hz", type=int, default=HZ)
+    tn.add_argument("--minutes", type=float, default=10.0)
+    tn.add_argument("--leave-after", type=float, default=0.0,
+                    help="stop S seconds after the last program has left with nothing waiting (0: stay)")
+    tn.add_argument("--rx-gain", type=int, default=20, help="RX gain, dB (manual)")
+    tn.add_argument("--dev", type=float, default=3000.0, help="the data's deviation, Hz (the BK4829s were measured at 3 kHz)")
+    tn.add_argument("--out", help="the counts as JSON, when it stops")
+    tx_args(tn)
+    tn.set_defaults(gain=-40.0)
     cw = sub.add_parser("cw", help="a keyed carrier (real CW) for a BFO receiver: TEXT at each of --levels")
     cw.add_argument("text", help="what to key; must carry AG7EW")
     cw.add_argument("--wpm", type=int, default=20, choices=range(5, 41), metavar="5..40")
@@ -1403,7 +1424,7 @@ def main(argv=None):
     if a.as_who:
         os.environ["K6_BENCH_AS"] = a.as_who
     {"info": cmd_info, "quiet": cmd_quiet, "send": cmd_send, "fsk24": cmd_fsk24, "rx": cmd_rx, "chan": cmd_chan, "steps": cmd_steps,
-     "measure": cmd_measure, "cal": cmd_cal, "parrot": cmd_parrot,
+     "measure": cmd_measure, "cal": cmd_cal, "parrot": cmd_parrot, "tnc": cmd_tnc,
      "cue": cmd_cue, "chirp": cmd_chirp, "ft8": cmd_ft8, "cw": cmd_cw}[a.cmd](a)
 
 
