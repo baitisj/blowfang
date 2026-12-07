@@ -144,6 +144,8 @@ void ll_hci_adv_set_params(u16 min, u16 max, u8 type, u8 direct_type, u8 *direct
 void ll_hci_adv_set_data(u8 len, u8 *data);
 void ll_hci_adv_scan_response_set_data(u8 len, u8 *data);
 int ll_hci_adv_enable(int enable);
+void ll_hci_set_event_mask(const u8 *mask);        /* which LE events it reports */
+void dev_hci_set_event_mask(const u8 *mask);       /* and which events at all */
 
 /* ---- leaving: esc_run calls f(arg) with the registers it needs to come back saved on the
  * stack; esc_out(rc), from anywhere below, unwinds to there and makes esc_run return rc ---- */
@@ -517,6 +519,8 @@ static void dry_task(void *a) {
 #define le_controller_set_mac(m) ((void)(m))
 #define btctrler_task_init(t, c) ((t)->register_packet_handler(0), task_create(dry_task, 0, "btctrler"))
 #define ll_hci_init() ((void)0)
+#define ll_hci_set_event_mask(m) ((void)(m))
+#define dev_hci_set_event_mask(m) ((void)(m))
 #define ll_hci_adv_set_params(a, b, c, d, e, f, g) ((void)0)
 #define ll_hci_adv_set_data(n, d) ((void)(d))
 #define ll_hci_adv_scan_response_set_data(n, d) ((void)(d))
@@ -580,8 +584,16 @@ static void host_start(void) {
   /* scan response: the BLE-KISS service, 00000001-ba2a-46c9-ae49-01b0961f68bb (LSB first) */
   static u8 rsp[18] = {17, 7, 0xbb, 0x68, 0x1f, 0x96, 0xb0, 0x01, 0x49, 0xae,
                        0xc9, 0x46, 0x2a, 0xba, 0x01, 0x00, 0x00, 0x00};
+  /* Both event masks start at zero, and the controller then keeps a new link to itself: the
+   * second run on the radio took three links and reported none, so hamlet's first request on
+   * each went unanswered. The usual events, with "LE meta" (bit 61) among them, and of the LE
+   * ones the link's start (1) and a change of its timing (3). */
+  static const u8 events[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x3F};
+  static const u8 le_events[8] = {0x05, 0, 0, 0, 0, 0, 0, 0};
   memcpy(adv + 5, BLE_NAME, sizeof BLE_NAME - 1);
   ll_hci_init();
+  dev_hci_set_event_mask(events);
+  ll_hci_set_event_mask(le_events);
   ll_hci_adv_set_params(160, 160, 0, 0, 0, 7, 0);  /* 100 ms, connectable undirected, 3 channels */
   ll_hci_adv_set_data(sizeof adv, adv);
   ll_hci_adv_scan_response_set_data(sizeof rsp, rsp);
@@ -751,8 +763,9 @@ static void att_in(const u8 *d, int n) {
 static void host_in(u8 type, const u8 *b, int n) {
   if (type == HCI_EVT && n >= 2) {
     if (b[0] == 0x3E && n >= 6 && b[2] == 0x01) {          /* LE connection complete */
-      if (b[3] == 0) {
-        conn = (u16)(b[4] | (b[5] & 0x0F) << 8);
+      u16 h = (u16)(b[4] | (b[5] & 0x0F) << 8);
+      if (b[3] == 0 && h != conn) {
+        conn = h;
         cccd = 0;
         n_conn++;
         say_state("ble conn");
@@ -767,7 +780,15 @@ static void host_in(u8 type, const u8 *b, int n) {
     }
   } else if (type == HCI_ACL && n >= 8) {
     u16 len = (u16)(b[4] | b[5] << 8), cid = (u16)(b[6] | b[7] << 8);
+    u16 from = (u16)(b[0] | (b[1] & 0x0F) << 8);
     if ((b[1] & 0x30) == 0x10 || len + 8 > n) return;      /* a continuation, or cut short */
+    if (from != conn) {                                    /* data on a link nobody announced */
+      conn = from;
+      cccd = 0;
+      n_conn++;
+      say_state("ble conn data");
+      show();
+    }
     if (cid == 4) {
       att_in(b + 8, len);
     } else if (cid == 6 && len >= 1 && b[8] == 0x01) {     /* pairing request: not supported */
