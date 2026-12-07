@@ -99,7 +99,9 @@ static const uint16_t LG[] = {62591, 11597, 6668, 4334, 2742, 2050, 1601, 982};
 
 static const mm_api_t *M;
 static uint16_t af47 = 0x6040u; /* register 0x47 as SURF last wrote it */
-static uint8_t spk;             /* the speaker as SURF last asked */
+#if MM_NEED_LEVEL < 2
+static uint8_t spk;             /* the speaker as SURF last asked (image 4's tune switches it off) */
+#endif
 
 /* ---- the chip ---- */
 static uint16_t u_fd_read(uint8_t reg) { return M->fd_read(reg); }
@@ -111,15 +113,24 @@ static void u_fd_write(uint8_t reg, uint16_t v) {
 
 /* the image's switch sets its own FM audio word: SURF's (AM, DSB) goes back over it */
 static void u_speaker(int on) {
+#if MM_NEED_LEVEL < 2
   spk = (uint8_t)(on != 0);
+#endif
   M->speaker(on);
   if (on) M->fd_write(0x47u, af47);
 }
 
-/* the image's tune leaves the audio off: on again if SURF has it on */
+/* Built for image 5 (--level 2): a hop, which writes the frequency alone and leaves the audio
+   as it is; SURF waits for the level itself. On image 4 the image's tune, which takes its
+   30 ms and leaves the audio off: on again if SURF has it on. */
 static void u_tune(uint32_t hz, int wide) {
+#if MM_NEED_LEVEL >= 2
+  (void)wide;
+  M->hop(hz, 0);
+#else
   M->tune(hz, wide);
   if (spk) u_speaker(1);
+#endif
 }
 
 static void u_delay_us(uint32_t us) { M->delay_us(us); }

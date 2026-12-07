@@ -113,7 +113,8 @@ static uint16_t h_fd_read(uint8_t r) {
 
 static int h_fd_write(uint8_t r, uint16_t v) {
   pass(BUS_US);
-  if (r == 0x30 || r == 0x33 || r == 0x36 || r == 0x37 || r >= 128) return -1;
+  if (r == 0x33 || r == 0x36 || r == 0x37 || r >= 128) return -1;
+  if (r == 0x30 && v != 0x0200 && v != 0xBFF1) return -1;
   reg[r] = v;
   return 0;
 }
@@ -128,6 +129,13 @@ static void h_tune(uint32_t hz, int wide) {
   reg[0x47] = 0x6042;
   reg[0x43] = 0x3028;
   pass(TUNE_US);
+}
+
+/* image 5's hop: the frequency alone, four writes on the bus; the audio stays as it is */
+static void h_hop(uint32_t hz, uint32_t settle_us) {
+  tuned = hz;
+  tunes++;
+  pass(4 * BUS_US + (settle_us > 100000u ? 100000u : settle_us));
 }
 
 static uint32_t h_rx_hz(void) { return home_hz; }
@@ -206,7 +214,7 @@ static uint32_t num(const char **p, int base) {
 int main(int argc, char **argv) {
   static uint8_t ram[MM_ARENA_SIZE] __attribute__((aligned(8)));
   mm_api_t api = {MM_ABI, MM_LEVEL, h_say, h_ticks, h_fd_read, h_fd_write, h_delay_us, h_tune, h_rx_hz, h_ms,
-                  0, h_poll, h_keys, h_speaker, h_lines, h_fill, h_px_begin, h_px_put, h_px_end};
+                  0, h_poll, h_keys, h_speaker, h_lines, h_fill, h_px_begin, h_px_put, h_px_end, h_hop};
   int ret;
   for (int i = 1; i < argc; i++) {
     const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";

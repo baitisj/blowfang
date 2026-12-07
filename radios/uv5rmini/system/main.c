@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * BLOWFANG on the UV-5R Mini, system image 4: the receiver and the RAM arena. The RF chip is
+ * BLOWFANG on the UV-5R Mini, system image 5: the receiver and the RAM arena. The RF chip is
  * set up and tuned (rf.c: receive only, with no way to key the chip), the screen shows the
  * frequency and the signal level, the speaker opens with the squelch, and the cable can tune
  * it and read the level, so a signal generator and a script measure the receiver with nobody
@@ -8,21 +8,22 @@
  * 0 to 2 ran on a radio on 2026-12-06: docs/uv5rmini-characteristics.md. Image 3 added the
  * screen over the cable.)
  *
- *   screen   BLOWFANG 4 / the frequency in MHz, 440.8500 at the start (RF and register 0
+ *   screen   BLOWFANG 5 / the frequency in MHz, 440.8500 at the start (RF and register 0
  *            when the chip is not a BK4829) / the level in dBm and SHUT, OPEN (the squelch)
  *            or MON / UP DN MENU, or the name of the key or the PTT that is down
  *   keys     UP and DOWN: 25 kHz up or down, again and again while held. MENU: monitor (the
  *            speaker on whatever the squelch says) on and off. EXIT: back to 440.8500
  *   cable    9600 baud on the K-plug. One line at the start, one for every change of the keys,
- *            and one in answer to "BFID": BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000
+ *            and one in answer to "BFID": BFSY 5 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000
  *            lv=... sq=. mon=. tune=. tkf=. ms=...... wd=.. mod=. key=.. ptt=. lcdfault=.
  *            (hz and ms in decimal: where it listens, and the image's clock; lv register
  *            0x67's nine bits, half a dB a step; sq the chip's squelch bit; tune 1 when the
  *            chip read the frequency back and says it receives; tkf 1 when the timer did not
  *            count; wd the watchdog's register, read back; mod the arena: 0 nothing yet, 1 a
  *            module is being loaded, 2 the last one ran and returned, 3 it was refused, 4
- *            the watchdog ended it)
- *            "BFRS" is answered with a short line for measuring: BFSY 4 rx hz=... lv=...
+ *            the watchdog ended it, 5 one is running: the line is then the answer to "BFID"
+ *            from inside the module's poll, with the frequency the module is on)
+ *            "BFRS" is answered with a short line for measuring: BFSY 5 rx hz=... lv=...
  *            no=.. gl=.. sq=. ms=...... (no and gl: the chip's noise and glitch readings)
  *            "BFTU", the frequency in Hz and a line end ("BFTU162550000") tunes, then the BFID line
  *            "BFMO1" and "BFMO0": monitor on and off, then the BFID line
@@ -30,8 +31,10 @@
  *            BLOWFANG radio says a screen in (c/common/scrgrab.h; tools/screen_grab.py makes
  *            the picture): 128 x 128, about 9,000 characters for a screen of text.
  *            "BFML", "BFMD", "BFMR", "BFMX": a RAM module (arena.c). After one ran, the BFID
- *            line; after the watchdog ended one, "BFSY 4 mod hung" and its serial at the start.
- *            "BFUP" is answered with "BFSY 4 restart" and a restart into the update core
+ *            line; after the watchdog ended one, "BFSY 5 mod hung" and its serial at the start.
+ *            While a module runs, "BFID", "BFRS" and "BFSG" are answered at its polls (the
+ *            screen is then the module's); a tune, monitor and "BFUP" wait for its end.
+ *            "BFUP" is answered with "BFSY 5 restart" and a restart into the update core
  *            (the request record of core/jl.h), so the next image needs no keys.
  *   knob     off lets the power hold go, as in the core.
  *
@@ -383,6 +386,8 @@ static void report(void)
     p = put_hex(put_str(p, " mon="), monitor, 1);
     p = put_hex(put_str(p, " tune="), rf_tuned, 1);
     p = put_hex(put_str(p, " tkf="), tick_fault, 1);
+    p = put_hex(put_str(p, " bus="), rf_bus() >> 16, 2);
+    p = put_dec(put_str(p, " bop="), rf_bus() & 0xFFFFu);
     p = put_dec(put_str(p, " ms="), tick_ms());
     p = put_hex(put_str(p, " wd="), p33_read(P3_WDT_CON), 2);
     p = put_str(p, " mod=");
@@ -396,14 +401,19 @@ static void report(void)
 
 /* ---- the receiver: the level and the squelch bit read ten times a second, the speaker on
  * while the squelch is open or monitor is on ---- */
+static void rx_read(void)
+{
+    level = rf_level();
+    sq_open = (u8)rf_squelch_open();
+}
+
 static void rx_poll(void)
 {
     u32 want;
 
     if (!rf_tuned)
         return;
-    level = rf_level();
-    sq_open = (u8)rf_squelch_open();
+    rx_read();
     want = monitor || sq_open;
     if (want != audio_on) {
         audio_on = (u8)want;
@@ -429,7 +439,10 @@ static void rx_say(void)
 {
     char t[96], *p = t;
 
-    rx_poll();
+    if (arena_state() == '5')
+        rx_read();                           /* a module runs: the audio is its own */
+    else
+        rx_poll();
     p = put_str(p, "BFSY 0 rx");
     t[5] = SYS_BUILD;
     p = put_rx(p);
@@ -551,6 +564,29 @@ void sys_house(void)
 u32 sys_keys(void)
 {
     return key_scan() | ptt_read() << 8;
+}
+
+/* a module runs and polls: what the cable asked that does not disturb it. The report has the
+ * frequency the module is on, the level there and the keys as they are now; a tune, monitor
+ * and the restart wait until the module has returned. */
+void sys_cable(int panel_free)
+{
+    if (want_id) {
+        want_id = 0;
+        if (rf_id == RF_ID)
+            rx_read();
+        key = key_scan();
+        ptt = ptt_read();
+        report();
+    }
+    if (want_rx) {
+        want_rx = 0;
+        rx_say();
+    }
+    if (want_grab && panel_free) {
+        want_grab = 0;
+        grab();
+    }
 }
 
 /* a key that came down: what it does */

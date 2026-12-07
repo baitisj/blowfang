@@ -164,6 +164,17 @@ jobs:
           # SURF as the simulator runs it: three seconds by its own clock, then it ends
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c -D SURF_RUN_S=3 \
             -o "$RUNNER_TEMP/mods/surf3.m5u"
+          # SURF for image 5 (module level 2: the receiver armed again with `hop`, not the
+          # image's 50 ms tune): the two builds the simulator runs
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c --level 2 \
+            -o "$RUNNER_TEMP/mods/surfl2.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c --level 2 -D SURF_RUN_S=3 \
+            -o "$RUNNER_TEMP/mods/surf3l2.m5u"
+          # the K6's fast sweep on this radio (mod/scan.c is c/k6/mod/scan.c with the Mini's calls
+          # under it), and as the simulator runs it: sixteen bins round the model's signal, two seconds
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/scan.c -o "$RUNNER_TEMP/mods/scan.m5u"
+          python3 radios/uv5rmini/tools/mini_scan.py patch "$RUNNER_TEMP/mods/scan.m5u" \
+            "$RUNNER_TEMP/mods/scansim.m5u" 440.8-441.2/25 --seconds 2
           # the stripe test's second build: it only reads the pick the first left in the arena
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/stripes.c -D STRIPES_PEEK \
             -D MM_KEEP_ARENA -o "$RUNNER_TEMP/mods/peek.m5u"
@@ -183,6 +194,9 @@ jobs:
           python3 radios/uv5rmini/tools/gen_surf_fonts.py --check
           python3 radios/uv5rmini/tools/surf_lens.py check radios/uv5rmini/mod/surf.c
           python3 radios/uv5rmini/tools/mini_surf_host.py check
+          # and the fast sweep's: a steady carrier and a keyed one found on a made-up band
+          python3 radios/uv5rmini/tools/mini_scan.py selftest
+          python3 radios/uv5rmini/tools/mini_scan.py host
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
@@ -406,8 +420,15 @@ jobs:
           # its own is ended by BFMX; the stripe test (mod/stripes.c) takes a key and leaves
           # its pick in the arena for the build that peeks
           system system-surf tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
-            --surf "$RUNNER_TEMP/mods/surf3.m5u" --surf-stay "$RUNNER_TEMP/mods/surf.m5u" \
+            --surf "$RUNNER_TEMP/mods/surf3l2.m5u" --surf-stay "$RUNNER_TEMP/mods/surfl2.m5u" \
             --stripes "$RUNNER_TEMP/mods/stripes.m5u" --peek "$RUNNER_TEMP/mods/peek.m5u"
+          # and the SURF built for image 4 (level 1, the image's own tune) still runs on this one
+          system system-surf1 tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --surf "$RUNNER_TEMP/mods/surf3.m5u" --surf-stay "$RUNNER_TEMP/mods/surf.m5u"
+          # the K6's fast sweep as a module on the keyed image: it must find the model's signal,
+          # show it, and move with the receiver armed again every time, never the image's tune
+          system system-scan tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --scan "$RUNNER_TEMP/mods/scansim.m5u"
           # no RF chip and a panel that does not answer; a panel on both pins and an echoing cable
           system system-none tsys1 --short --panel none --rf absent
           system system-both-echo tsys1 --short --panel both --echo

@@ -252,6 +252,16 @@ spurs. Logs: `~/blowfang-work/runs/explorer-scan-6/` (serial log, replay.txt, wf
   before its window closed. It now decodes only the last minute (`tail_reports`), and
   `Recorder.audio()` reads from an offset instead of loading the whole file.
 
+## The same sweep on the UV-5R Mini
+
+`radios/uv5rmini/mod/scan.c` is this module's source, included as it is, with the Mini's calls
+under it (the Mini's README, "mod/"): `c/k6/mod/scan.c` only steps aside from its own header
+when another radio's file says it brings the calls (`SCAN_API_GIVEN`), and the K6's build is
+token for token what it was. The lines are the same, so `decode` here reads a Mini's run;
+`radios/uv5rmini/tools/mini_scan.py` sets the block up and strips the Mini cable tool's time
+stamps first. The Mini needs its image 5 for the speed: the chip takes a new frequency only
+when receive is armed again, which image 4 kept from modules.
+
 ## Next bench run
 
 Away from the bench: a 30-minute 70 cm scan somewhere quieter than the PC, fed to `k6_explore.py

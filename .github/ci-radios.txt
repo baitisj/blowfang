@@ -340,6 +340,12 @@ radios/uv21/surf/
 c/common/surf_core.inc
 radios/uv21/fw/src/ui/mono_glyphs.rs
 radios/uv21/fw/src/ui/font55.rs
+# the fast sweep as a RAM module (mod/scan.c) is the K6's module source, included as it is, and
+# tools/mini_scan.py sets it up and reads its lines with the K6 tool's own functions
+c/k6/mod/scan.c
+tools/k6_scan.py
+# (the K6's own header: scan.c names it, for the K6's build only; the Mini's defines SCAN_API_GIVEN)
+c/k6/k6_mod.h
 
 [bench]
 .github/workflows/bench-tools.yml

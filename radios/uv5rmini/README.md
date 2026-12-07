@@ -243,20 +243,40 @@ checks the jobs with the runner's own check.
 
 `system/main.c` is the first of our own code that runs the radio's parts and not only the
 update (images 0, 1 and 2 ran on a radio on 2026-12-06, below; image 3 added the screen grab
-and was never flashed by itself). The source is now image 4: **a receiver, and a RAM arena that
-takes signed modules over the cable**, so that after one flash a test is a module sent into RAM,
-run once and dropped, instead of another flash. It never transmits and writes nothing to either
-flash.
+and was never flashed by itself). Image 4 (on a radio since 2026-12-07) is **a receiver, and a
+RAM arena that takes signed modules over the cable**, so that after one flash a test is a module
+sent into RAM, run once and dropped, instead of another flash. It never transmits and writes
+nothing to either flash.
+
+The source is now image 5: image 4 with the three things a module could not do for itself on
+it, and nothing else (the band scan, SURF and every later idea stay modules). They are level 2
+of the module table:
+
+- **the receiver armed again for a module.** The chip takes a new frequency word only when
+  receive is switched off and on through its state register (measured twice on the radio,
+  `docs/uv5rmini-characteristics.md`), and image 4 kept that register from modules, so its own
+  tune of about 50 ms was the only way to move: 20 bins a second. From image 5 on a module may
+  write that register's two receive values (and no other value), and `hop` does the four
+  writes for it, with the band switch when the frequency crosses 300 MHz;
+- **a bus to the RF chip that is timed, not waited out.** Image 4 waited 60 loop passes a half
+  bit (a register read 1.144 ms). Image 5 times the wait loop against the timer at its start,
+  asks for 3 microseconds a half bit, then reads the chip's ID eight times and writes four
+  words through the frequency register and reads them back; if one is wrong the bus stays as
+  slow as it was. The report says which: `bus=` is the wait in loop passes (hex, `3C` the slow
+  one) and `bop=` a register read in microseconds as the image timed it;
+- **the cable while a module runs.** `BFID`, `BFRS` and, while no block of pixels is open,
+  `BFSG` are answered from the module's `poll` (the report says `mod=5`), so a module's screen
+  can be grabbed and the radio's state read without ending the module.
 
 | | |
 | --- | --- |
-| screen | `BLOWFANG 4` / the frequency (`440.8500` at the start; `RF` and register 0 when the RF chip is not a BK4829) / the level in dBm and `SHUT`, `OPEN` (the squelch) or `MON` / `UP DN MENU`, or the key that is down by name (`KEY MENU`, `KEY 6`, `KEY SIDE`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
+| screen | `BLOWFANG 5` / the frequency (`440.8500` at the start; `RF` and register 0 when the RF chip is not a BK4829) / the level in dBm and `SHUT`, `OPEN` (the squelch) or `MON` / `UP DN MENU`, or the key that is down by name (`KEY MENU`, `KEY 6`, `KEY SIDE`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
 | keys | UP and DOWN: 25 kHz, again and again while held. MENU: monitor (the speaker on whatever the squelch says). EXIT: back to 440.8500 |
-| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 ms=1157 wd=1C mod=0 key=FF ptt=0 lcdfault=0` (`tools/mini_system.py` explains every field; images 0 to 2 said other fields, which it still reads) |
-| `BFTU` and a frequency in Hz, `BFMO0`/`BFMO1`, `BFRS` | tune (18 to 660 MHz), monitor off and on, and a short line for measuring: `BFSY 4 rx hz=440850000 lv=0A5 no=20 gl=05 sq=1 ms=1234` (the level, the chip's noise and glitch readings, the squelch). A signal generator and a script measure the receiver with nobody at the radio |
+| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 5 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=240 ms=1157 wd=1C mod=0 key=FF ptt=0 lcdfault=0` (`tools/mini_system.py` explains every field; images 0 to 2 said other fields, which it still reads) |
+| `BFTU` and a frequency in Hz, `BFMO0`/`BFMO1`, `BFRS` | tune (18 to 660 MHz), monitor off and on, and a short line for measuring: `BFSY 5 rx hz=440850000 lv=0A5 no=20 gl=05 sq=1 ms=1234` (the level, the chip's noise and glitch readings, the squelch). A signal generator and a script measure the receiver with nobody at the radio |
 | `BFSG` | the screen as the panel holds it, in the shared screen-grab lines (`c/common/scrgrab.h`: `scr 1 128 128 1 256 8`, sixteen bands of eight rows packed with LZ4, a CRC-32 over all rows), about 150 lines and ten seconds for a screen of text. The image keeps no copy of the screen: it sets the window to one row at a time and reads the row back through SPI1 ("read memory", nine idle bits, three bytes a pixel, as the radio showed image 2) |
 | `BFML`, `BFMD`, `BFMR`, `BFMX` | a RAM module: see "mod/" below |
-| `BFUP` | answered with `BFSY 4 restart`, then a restart into the update core, with no key held |
+| `BFUP` | answered with `BFSY 5 restart`, then a restart into the update core, with no key held |
 | knob | off lets the power hold go, as in the core |
 
 **It cannot key the transmitter.** `system/rf.c` is the only file that writes the RF chip: its
@@ -415,12 +435,12 @@ restart forgets it.
 
 | | |
 | --- | --- |
-| build | `python3 tools/mini_mod.py build mod/hello.c -o hello.m5u`, with the pi32v2 compiler. A module is linked for the arena's address (`mod/module.ld`), so, unlike the other radios' modules, it may have statics that change; `mod/mm_crt.c` clears them and the rest of the arena |
+| build | `python3 tools/mini_mod.py build mod/hello.c -o hello.m5u`, with the pi32v2 compiler (`--level 2` for a module that needs image 5's calls: an older image then refuses it with -102 instead of running it into a call that is not there). A module is linked for the arena's address (`mod/module.ld`), so, unlike the other radios' modules, it may have statics that change; `mod/mm_crt.c` clears them and the rest of the arena |
 | image | `c/common/mod_core.h`'s: a 16-byte header (magic `M5M`, code length, entry, serial), the code, an 8-byte SipHash-2-4 tag under the radio's 16-byte module key. `build` writes it unsigned (serial 0, a tag of zeros) |
 | key | The system image is built with a placeholder where the key belongs and refuses every module while it is there (`mod no -5`). `tools/stage_trial.py` writes the key in when the image is staged for a flash on hamlet (`mini_image.py key`, which also makes the system image's checksums right again), and `mini_system.py PORT mod FILE` signs a module with the same key file and the time as its serial. The key is in neither the repository nor CI: CI's tests use a test key |
-| cable | `BFML llll` (the length), `BFMD oooo hex.. cccc` (up to 128 bytes for an offset, with their CRC16; each line is answered `BFSY 4 md ooooo ok` before the next is sent, and a line sent twice is taken once), `BFMR` (check and run: `BFSY 4 mod run ssssssss`, the module's own lines, `BFSY 4 mod end rrrrrrrr`), `BFMX` (ask it to stop). Refused: `BFSY 4 mod no -1` not all there, `-3` header, `-4` tag, `-5` no key in this image, `-6` its serial is not newer than the last one run since the image started |
-| receive only | a module's register writes go through `rf.c`, which refuses the state, pin, power amplifier and power registers (0x30 0x33 0x36 0x37) for a module; `api->tune` is the way to move. When the module returns the image tunes back to where it listened and redraws its screen |
-| a module that hangs | Before a module runs, the image sets the watchdog to 4 s and leaves a record where the update core looks (`UPDATA_AGAIN`, `core/jl.h`) with the module's serial and the watchdog's register as it was found. A module that runs long calls `api->poll` (it feeds the watchdog); one that neither returns nor polls is ended by the watchdog, the trial's entry and the core start the system image again instead of the public firmware, once, and the image says `BFSY 4 mod hung ssssssss`. The record is taken away when a module returns and when the knob switches the radio off. The watchdog is put back as it was found when a module returns, and from the record after one was ended, so that the update core and the loader behind it meet the watchdog they met in every update so far |
+| cable | `BFML llll` (the length), `BFMD oooo hex.. cccc` (up to 128 bytes for an offset, with their CRC16; each line is answered `BFSY 5 md ooooo ok` before the next is sent, and a line sent twice is taken once), `BFMR` (check and run: `BFSY 5 mod run ssssssss`, the module's own lines, `BFSY 5 mod end rrrrrrrr`), `BFMX` (ask it to stop). Refused: `BFSY 5 mod no -1` not all there, `-3` header, `-4` tag, `-5` no key in this image, `-6` its serial is not newer than the last one run since the image started |
+| receive only | a module's register writes go through `rf.c`, which refuses the pin, power amplifier and power registers (0x33 0x36 0x37) for a module, and of the state register (0x30) everything but its two receive values (image 4 refused that register whole). `api->tune` moves with the audio off, every register of a tune and a 30 ms wait; `api->hop(hz, settle_us)` (level 2) writes the frequency and arms the receiver again, and the wait is the module's to choose. When the module returns the image tunes back to where it listened and redraws its screen |
+| a module that hangs | Before a module runs, the image sets the watchdog to 4 s and leaves a record where the update core looks (`UPDATA_AGAIN`, `core/jl.h`) with the module's serial and the watchdog's register as it was found. A module that runs long calls `api->poll` (it feeds the watchdog); one that neither returns nor polls is ended by the watchdog, the trial's entry and the core start the system image again instead of the public firmware, once, and the image says `BFSY 5 mod hung ssssssss`. The record is taken away when a module returns and when the knob switches the radio off. The watchdog is put back as it was found when a module returns, and from the record after one was ended, so that the update core and the loader behind it meet the watchdog they met in every update so far |
 
 `mod/hello.c` says who it runs on, reads the RF chip, tries a register write that must be
 refused, tunes away, and draws; `mod/hang.c` loops forever to prove the way back.
@@ -436,7 +456,7 @@ line and run, then refused when sent again (its serial), when signed with anothe
 a part is missing; a line with a wrong bit is not taken; the module that hangs is ended by the
 model's watchdog, the restart is followed with the same RAM, and the image must come back up,
 say which module it was, and run hello again. The level module runs for two seconds by the
-model's timer and must leave its screen as `system/screens/sys4-levels.txt`. An image without
+model's timer and must leave its screen as `system/screens/sys5-levels.txt`. An image without
 a key must refuse
 (`--modules` alone).
 
@@ -447,6 +467,24 @@ was ended and our image was back up by itself 6.7 s later, saying which module i
 module that hangs costs no flash. `mod/hop.c` asks whether the receiver follows the frequency
 registers alone, against a steady carrier (it does not), and times the bus. `mod/regs.c` reads every register of the RF chip (with
 `-D RG_RETUNE`, again after a fresh tune), for looking at what the chip does on the radio.
+
+`mod/scan.c` is the K6's fast two-stage sweep (its "ultra scan": [docs/k6-scan.md](../../docs/k6-scan.md))
+on this radio. The sweep itself is the K6's module source, `c/k6/mod/scan.c`, included as it
+stands: for each bin a tune, a read 1.5 ms later while the level still climbs, a look at that
+bin's own floor, and only for a bin that stands out the wait for the settled level, a narrow
+search for the carrier's middle, and a place on a list of ten signals that are looked at
+again every 100 ms. The Mini's file gives it this radio's calls (`hop` to move, the keys, a
+static block for its list), sends its lines on to the cable as they are, and puts three of
+them on the screen: `350 BIN-S` (the last sweep's bins a second), the newest signal and its
+level, and `KEY ENDS` (any key, either PTT or the cable's stop). The same module finds out at
+its start whether it runs on image 5 or on image 4, where the image's tune is the only way to
+move: there it sweeps at about 20 bins a second and its last line says so
+(`uscan fast=0 slow=833 level=1`). `tools/mini_scan.py patch` sets a built module up for a
+band with the K6 tool's parameter block (`70w`, `2m`, or `LO-HI/STEP` in MHz and kHz; 2,048
+bins in all), `decode` reads a run, and `host` runs the C on the PC against a made-up band.
+The simulator runs it on the real image over sixteen bins round the model's signal
+(`emu_system.py --scan`): it must find that signal on its frequency at its level, show it,
+and never move with the image's tune.
 
 `mod/stripes.c` asks the one thing no read-back can tell: which way the panel's colour stripes
 run. The UV-21 draws its small text on them (two stripes a font column, 32 characters across

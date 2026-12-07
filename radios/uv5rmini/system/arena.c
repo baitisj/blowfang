@@ -208,6 +208,8 @@ static void wdt_set(u32 con)
     wdt_clear();
 }
 
+static u8 win_open;            /* a module's block of pixels is open on the panel */
+
 static int api_poll(void)
 {
     if (stop_asked && tick_ms() - stop_ms > STOP_GRACE_MS) {
@@ -215,6 +217,7 @@ static int api_poll(void)
             ;
     }
     sys_house();
+    sys_cable(!win_open);
     return stop_asked;
 }
 
@@ -247,6 +250,17 @@ static void api_tune(uint32_t hz, int wide)
         rf_tune(hz);
 }
 
+#define HOP_SETTLE_MAX_US 100000u
+
+static void api_hop(uint32_t hz, uint32_t settle_us)
+{
+    wdt_clear();
+    if (!rf_hop(hz))
+        return;
+    if (settle_us)
+        tick_delay_us(settle_us > HOP_SETTLE_MAX_US ? HOP_SETTLE_MAX_US : settle_us);
+}
+
 static void api_fill(int x, int y, int w, int h, uint16_t rgb565)
 {
     if (x < 0) {
@@ -266,6 +280,7 @@ static void api_px_begin(int x, int y, int w, int h)
     if (x < 0 || y < 0 || w <= 0 || h <= 0)
         x = 128, y = 128, w = h = 1;             /* nothing: a window is not clipped by halves */
     lcd_window((u32)x, (u32)y, (u32)w, (u32)h);
+    win_open = 1;
 }
 
 static void api_px_put(const uint16_t *px, int n)
@@ -274,7 +289,11 @@ static void api_px_put(const uint16_t *px, int n)
         lcd_pixels(px, (u32)n);
 }
 
-static void api_px_end(void) { lcd_window_end(); }
+static void api_px_end(void)
+{
+    lcd_window_end();
+    win_open = 0;
+}
 
 static const mm_api_t api = {
     .abi = MM_ABI,
@@ -296,6 +315,7 @@ static const mm_api_t api = {
     .px_begin = api_px_begin,
     .px_put = api_px_put,
     .px_end = api_px_end,
+    .hop = api_hop,
 };
 
 /* ---- the lines it says ---- */
@@ -356,7 +376,7 @@ u32 arena_hung(void)
     return s;
 }
 
-char arena_state(void) { return state == LOADING ? '1' : (char)last; }
+char arena_state(void) { return state == LOADING ? '1' : state == RUNNING ? '5' : (char)last; }
 
 int arena_poll(void)
 {
@@ -398,6 +418,7 @@ int arena_poll(void)
     wdt_set(WDT_4S);
     sys_record(UPDATA_AGAIN, serial, WDT_KEPT | found);
     state = RUNNING;
+    win_open = 0;
     r = ((int (*)(const mm_api_t *))(ARENA + MC_HDR + entry))(&api);
     state = IDLE;
     sys_record_wipe();

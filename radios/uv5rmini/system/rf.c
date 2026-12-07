@@ -18,7 +18,8 @@
  * reads), the reset (register 0: 0x8000, then 0), the table of start values and its order,
  * the receive sequence (state 0, band pin, frequency word = Hz / 10 in registers 0x38 low and
  * 0x39 high, bandwidth in 0x43, the receive path bit in 0x33, state 0x0200 then 0xBFF1, 30 ms
- * to settle), PC7 high for VHF and low from 300 MHz up, the audio (register 0x47: 0x6142 on,
+ * to settle; and its scan's hop: the frequency word, then 0x0200 and 0xBFF1 with the state
+ * never at 0 and no wait), PC7 high for VHF and low from 300 MHz up, the audio (register 0x47: 0x6142 on,
  * 0x6042 off; PB8 the audio power, PB9 the speaker amplifier, power first on the way up and
  * last on the way down), the level in register 0x67 and the squelch bit in 0x0C.
  * Not used yet: the radio's own calibration (crystal trim, squelch tables) in the settings
@@ -33,7 +34,18 @@
 #define RF_BAND 7u                 /* PC7: high = VHF */
 #define PIN_AUDIO_POWER 8u         /* PB8 */
 #define PIN_SPEAKER 9u             /* PB9 */
-#define BUS_WAIT 60u
+/* The bus's half bit, in passes of sys_wait. Image 4 waited 60 passes everywhere and a
+ * register read took 1.144 ms, a write 1.187 ms (mod/hop.c on the radio, 2026-12-07): a band
+ * scan's whole time. From image 5 on rf_init times the wait loop against the timer and asks for
+ * BUS_HALF_US a half bit, three times what this chip family is driven with in other radios'
+ * firmware (a microsecond); the chip's ID and a register written and read back must then be
+ * right, or the bus stays as slow as it was. */
+#define BUS_SLOW 60u
+#define BUS_HALF_US 3u
+#define BUS_FAST_MIN 2u
+#define BUS_WAIT bus_wait
+static u32 bus_wait = BUS_SLOW;
+static u32 bus_us;             /* one register read, in microseconds, as rf_init timed it */
 
 #define STATE_IDLE    0x0000u
 #define STATE_RX_ARM  0x0200u
@@ -107,7 +119,13 @@ static void rf_write(u32 reg, u32 v)
 int rf_poke(uint32_t reg, uint32_t v)
 {
     reg &= 0x7Fu;
-    if (!present || reg == 0x30u || reg == 0x33u || reg == 0x36u || reg == 0x37u)
+    v &= 0xFFFFu;
+    if (!present || reg == 0x33u || reg == 0x36u || reg == 0x37u)
+        return -1;
+    /* the state register: a module may arm the receiver again (the chip takes a new frequency
+     * word only then: mod/hop.c on the radio, 2026-12-07) and nothing else. Idle is the
+     * image's, and every other value is refused: the transmitter's bits are in this register. */
+    if (reg == 0x30u && v != STATE_RX_ARM && v != STATE_RX)
         return -1;
     rf_write(reg, v);
     return 0;
@@ -188,12 +206,70 @@ static const struct {
     {0x48, 0xB3FF},
 };
 
+/* the wait loop against the timer: passes of sys_wait in 16 us (0: the timer does not count) */
+static u32 passes_16us(void)
+{
+    u32 t0, t1;
+
+    if (tick_fault)
+        return 0;
+    wdt_clear();
+    t0 = tick_100us();
+    while ((t1 = tick_100us()) == t0)
+        ;
+    sys_wait(5000u);
+    t0 = tick_100us() - t1;                    /* 5,000 passes took t0 x 100 us */
+    wdt_clear();
+    return t0 ? 5000u * 16u / (t0 * 100u) : 0;
+}
+
+/* the ID eight times and four words through the frequency register, at the bus's speed now */
+static int bus_good(void)
+{
+    static const u16 word[4] = {0xA5A5u, 0x5A5Au, 0xFFFFu, 0x0000u};
+
+    for (u32 i = 0; i < 8; i++)
+        if (rf_reg(0x00u) != RF_ID)
+            return 0;
+    for (u32 i = 0; i < 4; i++) {
+        rf_write(0x38u, word[i]);
+        if (rf_reg(0x38u) != word[i])
+            return 0;
+    }
+    wdt_clear();
+    return rf_reg(0x00u) == RF_ID;
+}
+
+static void bus_speed(void)
+{
+    u32 p = passes_16us(), t0;
+
+    if (p) {
+        p = (p * BUS_HALF_US + 15u) / 16u;
+        bus_wait = p < BUS_FAST_MIN ? BUS_FAST_MIN : p > BUS_SLOW ? BUS_SLOW : p;
+        if (!bus_good()) {
+            bus_wait = BUS_SLOW;
+            rf_write(0x38u, 0x0000u);
+        }
+    }
+    wdt_clear();
+    t0 = tick_100us();
+    for (u32 i = 0; i < 20; i++)
+        (void)rf_reg(0x00u);
+    bus_us = (tick_100us() - t0) * 5u;         /* 20 reads in units of 100 us */
+    wdt_clear();
+}
+
+uint32_t rf_bus(void) { return bus_wait << 16 | (bus_us & 0xFFFFu); }
+
 uint32_t rf_init(void)
 {
     u32 id;
 
     tuned_hz = 0;
     present = 0;
+    bus_wait = BUS_SLOW;
+    bus_us = 0;
     out_plain(PORTB_BASE, PIN_SPEAKER, 0);
     out_plain(PORTB_BASE, PIN_AUDIO_POWER, 0);
     /* PR0 low, an output: where the stock firmware keeps it while it is not transmitting.
@@ -213,6 +289,7 @@ uint32_t rf_init(void)
     }
     rf_write(0x30u, STATE_IDLE);
     path(0);
+    wdt_clear();
     rf_write(0x47u, 0x6042u);
     /* plain FM, no tone or code wanted, the stock squelch start value */
     rf_write(0x31u, rf_reg(0x31u) & ~1u);
@@ -224,6 +301,7 @@ uint32_t rf_init(void)
     rf_write(0x78u, 0x5957u);
     wdt_clear();
     out_plain(PORTC_BASE, RF_BAND, 1);
+    bus_speed();                               /* (the chip is set up, at the slow speed: now the quick one) */
     return id;
 }
 
@@ -250,6 +328,26 @@ int rf_tune(uint32_t hz)
     tick_delay_us(30000u);
     tuned_hz = hz;
     return (rf_reg(0x38u) | rf_reg(0x39u) << 16) == word && rf_reg(0x30u) == STATE_RX;
+}
+
+int rf_hop(uint32_t hz)
+{
+    u32 word;
+
+    if (!present || !tuned_hz || hz < RF_MIN_HZ || hz > RF_MAX_HZ)
+        return 0;
+    if ((hz < 300000000u) != (tuned_hz < 300000000u)) {
+        path(0);
+        pin_out(PORTC_BASE, RF_BAND, hz < 300000000u);
+        path(1);
+    }
+    word = hz / 10u;
+    rf_write(0x38u, word & 0xFFFFu);
+    rf_write(0x39u, word >> 16);
+    rf_write(0x30u, STATE_RX_ARM);
+    rf_write(0x30u, STATE_RX);
+    tuned_hz = hz;
+    return 1;
 }
 
 uint32_t rf_hz(void) { return tuned_hz; }

@@ -34,7 +34,8 @@ sys.path.insert(0, ROOT)
 from modem import picmod  # noqa: E402  (the shared signer: SipHash-2-4, mod_core's image)
 
 MAGIC = b"M5M"
-LEVEL = 1
+LEVEL = 1                  # the level a module needs when nothing is said: image 4 runs it
+LEVEL_MAX = 2              # the newest image's (mod/mini_mod.h MM_LEVEL): 2 = image 5, hop
 HDR, TAG = picmod.HDR, picmod.TAG
 MOD_DIR = os.path.join(HERE, "..", "mod")
 KEY_FILE = "~/.config/sotto/k6-mod.key"
@@ -72,8 +73,13 @@ def run(cmd):
     return r.stdout
 
 
-def build(src, defines=()):
-    """C source -> the unsigned image, and what the link says: (image, facts)"""
+def build(src, defines=(), level=LEVEL):
+    """C source -> the unsigned image, and what the link says: (image, facts). `level`: the
+    image level the module needs; it goes into the module's head (an older image refuses it)
+    and to the source as MM_NEED_LEVEL."""
+    if not LEVEL <= level <= LEVEL_MAX:
+        raise SystemExit(f"a module's level is {LEVEL} to {LEVEL_MAX}")
+    defines = [*defines, f"MM_NEED_LEVEL={level}"]
     tc = toolchain()
     base, size = arena()
     with tempfile.TemporaryDirectory() as d:
@@ -105,11 +111,12 @@ def build(src, defines=()):
         raise SystemExit(f"the module's statics end at {syms['__mm_bss_end']:#x}, past the arena")
     facts = {"code": len(code), "entry": entry, "statics": syms["__mm_bss_end"] - syms["__mm_bss_start"],
              "ram_left": base + size - syms["__mm_bss_end"]}
-    return unsigned(code, entry), facts
+    facts["level"] = level
+    return unsigned(code, entry, level), facts
 
 
-def unsigned(code, entry):
-    img = picmod.signed_image(code, entry, 0, bytes(16), MAGIC, level=LEVEL)
+def unsigned(code, entry, level=LEVEL):
+    img = picmod.signed_image(code, entry, 0, bytes(16), MAGIC, level=level)
     return img[:-TAG] + bytes(TAG)
 
 
@@ -133,7 +140,7 @@ def sign(img, key, serial=None):
         serial = int(time.time())
     if not 0 < serial <= 0xFFFFFFFF:
         raise ValueError("the serial is 1 to 0xFFFFFFFF")
-    return picmod.signed_image(code, entry, serial, key, MAGIC, level=LEVEL)
+    return picmod.signed_image(code, entry, serial, key, MAGIC, level=img[12])   # the level it was built for
 
 
 def crc16(data):
@@ -369,6 +376,8 @@ def main():
     b.add_argument("src")
     b.add_argument("-o", "--out", required=True)
     b.add_argument("-D", dest="defines", action="append", default=[])
+    b.add_argument("--level", type=int, default=LEVEL,
+                   help=f"the image level the module needs ({LEVEL}: image 4 on; {LEVEL_MAX}: image 5 on, hop)")
     s = sub.add_parser("sign")
     s.add_argument("image")
     s.add_argument("-o", "--out", required=True)
@@ -381,9 +390,9 @@ def main():
     if a.cmd == "selftest":
         return selftest()
     if a.cmd == "build":
-        img, facts = build(a.src, a.defines)
+        img, facts = build(a.src, a.defines, a.level)
         open(a.out, "wb").write(img)
-        print(f"{a.out}: {len(img)} bytes unsigned (code {facts['code']}, entry {facts['entry']:#x}, statics "
+        print(f"{a.out}: {len(img)} bytes unsigned, level {facts['level']} (code {facts['code']}, entry {facts['entry']:#x}, statics "
               f"{facts['statics']}, {facts['ram_left']} bytes of the arena left for it)")
         return 0
     img = open(a.image, "rb").read()

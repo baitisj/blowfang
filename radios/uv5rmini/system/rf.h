@@ -16,6 +16,16 @@ uint32_t rf_init(void);
 /* Receive on hz (RF_MIN_HZ..RF_MAX_HZ). 1 when the chip read the frequency back and says it
  * is receiving. The audio is off afterwards. */
 int rf_tune(uint32_t hz);
+/* A hop, for what sweeps (image 5 on): the frequency alone, as the stock firmware's scan does
+ * it. The chip's state never goes to idle, so the audio stays as it is; the filter and the
+ * power registers stay as the last rf_tune left them; the band pin and the receive path are
+ * cycled only when the hop crosses 300 MHz. There is no wait here: the level needs a moment
+ * to settle, and how long is the caller's to say. 0 before the first rf_tune and out of range. */
+int rf_hop(uint32_t hz);
+
+/* The bus as rf_init left it: the half bit's wait in passes << 16 | one register read in
+ * microseconds (image 4: 60 passes, 1,144 us). */
+uint32_t rf_bus(void);
 void rf_audio(int on);              /* the chip's receive audio and the speaker amplifier */
 uint32_t rf_hz(void);               /* where it listens, 0 before the first tune */
 uint32_t rf_level(void);            /* register 0x67's nine bits: the signal level, half a dB a step */
