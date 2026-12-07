@@ -1,0 +1,15 @@
+{
+ "id": "mini-stage-8",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "mini.stage",
+   "core": "job:core.bin",
+   "sha256": "a99daaa8349a887595e18ae6c27e18593a7e83eb6afafaddccf1290a6a5624f7",
+   "commit": "02ab94e",
+   "battery": "Jeff 12-06 17:36Z: charging cable plugged in, charge state 100%; N39 telemetry 12-06 22:22Z battery_raw 175 before the flash of image 1; on the charger since (system images give no battery reading yet)"
+  }
+ ]
+}
