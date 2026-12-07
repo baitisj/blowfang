@@ -137,11 +137,15 @@
 /* (the core's span name: the K6 labels with it; the UV-21's labels are absolute) */
 static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spanx;
 
+#ifndef CHK_MS                  /* (a radio whose tune is slow sets these two itself) */
 #define CHK_MS 70
+#endif
 #define PARK_US 20000
 #define REFRESH_MS 5000
 #define FLUSH_MS 200
+#ifndef WAKE_MS
 #define WAKE_MS 500
+#endif
 #define WAKE_PARK_MS 1500
 #define WF_LISTEN_MS 40        /* +W: a listen on the middle this long between two bins of the scan */
 #define FULL_MS 5000           /* fast passes: a full sweep starts this often (Jeff, 2026-11-24) */
@@ -156,11 +160,30 @@ static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spa
                                    settled), and a floor pinned there makes the next noise a hit */
 #define DBM_SETTLE_MS 100      /* the level is shown this long after the squelch or the middle moves */
 
-/* ---- the screen: 128 x 160 ---- */
+/* ---- the screen: 128 x 160 ----
+   Another radio's glass (the UV-5R Mini's 128 x 128: radios/uv5rmini/mod/surf.c) sets
+   SURF_LAYOUT and defines these itself before it includes this file: SCR_H, BH (a bin's rows),
+   TITLE_H, TITLE_CH and TITLE_PRE (the title's characters and its first word), FREQ_Y, FREQ_H
+   and FREQ_FONT (the frequency's line), DBX, LVL_OFF and LVL_ON (what follows the level's
+   number with the squelch shut and open), LBL_FONT (the axis's labels), BY, MSG_Y, MSG_H,
+   TUNE_HINT. */
+#ifndef SURF_LAYOUT
+#define SCR_H 160
+#define BH 2                    /* a bin: this many rows */
 #define TITLE_H 9               /* the title bar: one line of 5x5 */
+#define TITLE_CH 31             /* ... of this many characters */
+#define TITLE_PRE "SURF "
 #define FREQ_Y 11               /* the listening frequency and its level, 6x10 */
+#define FREQ_H 11
+#define FREQ_FONT 1
+#define LBL_FONT 0
 #define BY 24                   /* the top bin's first row: bin NV-1 (the highest) */
-#define BINY(i) (BY + 2 * (NV - 1 - (i)))
+#define MSG_Y 152               /* the bottom line, 5x5 */
+#define MSG_H 8
+#define DBX 60                  /* the level, right of the frequency on its line */
+#define TUNE_HINT "*-POINT #-ENTER DN-DEL EXIT-QUIT"
+#endif
+#define BINY(i) (BY + BH * (NV - 1 - (i)))
 #define LX 0                    /* the span's labels, 5x5, 5 characters */
 #define TX0 20                  /* the ticks: x 20-23 (major), 22-23 (minor) */
 #define AXX 24                  /* the axis line */
@@ -173,9 +196,7 @@ static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spa
 #define BW 100
 #define BEND 128
 #endif
-#define CW 3                    /* a caret: 3 x 2 */
-#define MSG_Y 152               /* the bottom line, 5x5 */
-#define DBX 60                  /* the level, right of the frequency on its line */
+#define CW 3                    /* a caret: 3 x BH */
 
 #define RGB(r, g, b) ((uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 #define BG RGB(0, 0, 0)
@@ -713,10 +734,10 @@ static void hist_col(sf_t *s, int k, uint8_t *v) {
 static void hist_draw(sf_t *s) {
   const uv_api_t *api = s->api;
   uint8_t v[NV];
-  uint16_t px[2];
+  uint16_t px[BH];
   int c, k, i;
   hist_sync(s);
-  if (s->sdirty) api->fill(BEND, BY, 1, 2 * NV, DIV);
+  if (s->sdirty) api->fill(BEND, BY, 1, BH * NV, DIV);
   if (s->hcen != s->cen) s->hcen = s->cen, s->hdirty = 1;
   if (!s->hdirty && !s->sdirty) return;
   s->hdirty = 0;
@@ -724,10 +745,11 @@ static void hist_draw(sf_t *s) {
     k = s->hhead - c;
     if (k < 0) k += HN;
     hist_col(s, k, v);
-    api->px_begin(HX + c, BY, 1, 2 * NV);
-    for (i = NV - 1; i >= 0; i--) {           /* (the top bin first: a bin's 2 rows a put) */
-      px[0] = px[1] = HEAT[v[i]];
-      api->px_put(px, 2);
+    api->px_begin(HX + c, BY, 1, BH * NV);
+    for (i = NV - 1; i >= 0; i--) {           /* (the top bin first: a bin's rows a put) */
+      px[BH - 1] = HEAT[v[i]];
+      px[0] = px[BH - 1];
+      api->px_put(px, BH);
     }
     api->px_end();
   }
@@ -775,9 +797,9 @@ static void axis(sf_t *s) {
   if (!s->sdirty && s->scen == s->cen && s->ssi == s->si) return;
   s->scen = s->cen;
   s->ssi = s->si;
-  api->fill(LX, BY - 3, AXX - LX, 2 * NV + 5, BG);
+  api->fill(LX, BY - 3, AXX - LX, BH * NV + 5, BG);
   for (i = 0; i < NV; i++)               /* the axis line beside each bin in the band */
-    api->fill(AXX, BINY(i), 1, 2, bin_hz(s, i) ? DIM : BG);
+    api->fill(AXX, BINY(i), 1, BH, bin_hz(s, i) ? DIM : BG);
   for (i = 0; i < (int)(sizeof TICKS / 2); i++) {
     uint32_t o = 1000u * TICKS[i];
     int e2, big = TICKS[i] == 20 || TICKS[i] == 100 || TICKS[i] == 1000 || TICKS[i] == 10000;
@@ -785,25 +807,25 @@ static void axis(sf_t *s) {
     for (e2 = -1; e2 <= 1; e2 += 2) {
       j = bin_of(s, e2 < 0 ? s->cen - o : s->cen + o);
       if (j < 0) continue;
-      api->fill(big ? TX0 : TX0 + 2, BINY(j) + (e2 > 0 ? 0 : 1), big ? 4 : 2, 1, DIM);
+      api->fill(big ? TX0 : TX0 + 2, BINY(j) + (e2 > 0 ? 0 : BH - 1), big ? 4 : 2, 1, DIM);
     }
   }
   /* the middle: a pointer in the tick column */
-  api->fill(TX0, BINY(C) - 1, 1, 4, MID);
-  api->fill(TX0 + 1, BINY(C), 2, 2, MID);
+  api->fill(TX0, BINY(C) - 1, 1, BH + 2, MID);
+  api->fill(TX0 + 1, BINY(C), 2, BH, MID);
   /* labels: the top and bottom bins' frequencies in MHz (Jeff, 2026-11-24: "show e.g. 463.5
      and 461.0"), the lens's edges by their ticks */
   {
     uint32_t sp = U_HZ * SPANS[s->si];
     edge_mhz(t, s->cen + sp, sp);
-    api->text(LX, BINY(NV - 1) - 2, t, DIM, BG, 0);
+    api->text(LX, BINY(NV - 1) - 2, t, DIM, BG, LBL_FONT);
     if (s->cen > sp) {
       edge_mhz(t, s->cen - sp, sp);
-      api->text(LX, BINY(0) - 2, t, DIM, BG, 0);
+      api->text(LX, BINY(0) - 2, t, DIM, BG, LBL_FONT);
     }
   }
-  api->text(LX, BINY(C + KI) - 2, "+20K", DIM, BG, 0);
-  api->text(LX, BINY(C - KI) - 2, "-20K", DIM, BG, 0);
+  api->text(LX, BINY(C + KI) - 2, "+20K", DIM, BG, LBL_FONT);
+  api->text(LX, BINY(C - KI) - 2, "-20K", DIM, BG, LBL_FONT);
 }
 
 static void draw(sf_t *s) {
@@ -821,14 +843,14 @@ static void draw(sf_t *s) {
     *p++ = '_';
     *p = 0;
     line(s, s->st1, t, 2, FREQ_Y, 128, 21, FG, BG, 2);   /* (10x20, over the top bins) */
-    line(s, s->st2, "*-POINT #-ENTER DN-DEL EXIT-QUIT", 0, MSG_Y, 128, 8, DIM, BG, 0);
+    line(s, s->st2, TUNE_HINT, 0, MSG_Y, 128, MSG_H, DIM, BG, 0);
     s->sdirty = 0;                              /* (the rest waits: ed_key repaints it all after) */
     return;
   }
   if (s->sdirty) api->fill(0, FREQ_Y, 128, BY - FREQ_Y, BG);   /* (TUNE's digits reach row 30) */
 
   /* the title: the band, its step, MON / HLD, a fixed gain, and the demodulator at the right */
-  p = put(t, "SURF ");
+  p = put(t, TITLE_PRE);
   p = put(p, s->bd->name);
   *p++ = ' ';
   p = stepn(p, s->ch);
@@ -837,8 +859,8 @@ static void draw(sf_t *s) {
   if (s->gx) p = put(sint(put(p, " G"), GAIN_DB[s->gx - 1]), "");
   else if (s->ax) p = sint(put(p, " A"), GAIN_DB[s->ax - 1]);   /* (AM FIX's gain) */
   for (r = 0; MD_NAME[s->md][r]; r++) {}
-  if (p > t + 30 - r) p = t + 30 - r;   /* (a long band name with every tag: the right end goes) */
-  while (p < t + 31 - r) *p++ = ' ';
+  if (p > t + TITLE_CH - 1 - r) p = t + TITLE_CH - 1 - r;   /* (a long band name with every tag: the right end goes) */
+  while (p < t + TITLE_CH - r) *p++ = ' ';
   p = put(p, MD_NAME[s->md]);
   *p = 0;
   line(s, s->st0, t, 2, 0, 128, TITLE_H, FG, TBG, 0);
@@ -846,7 +868,7 @@ static void draw(sf_t *s) {
   /* the listening frequency: redrawn only when it changes (Jeff, 2026-11-24) */
   p = mhz(t, s->cen, cdec(s));
   *p = 0;
-  line(s, s->st1, t, 2, FREQ_Y, DBX - 2, 11, FG, BG, 1);
+  line(s, s->st1, t, 2, FREQ_Y, DBX - 2, FREQ_H, FG, BG, FREQ_FONT);
 
   /* its level: taken DBM_SETTLE_MS after the squelch opens or closes, or the middle moves, and
      left alone in between (Jeff, 2026-11-24: "draw this about 0.1 second after the squelch
@@ -856,10 +878,14 @@ static void draw(sf_t *s) {
     s->sdbm = s->sel_dbm;
   }
   p = sint(t, s->sdbm);
+#ifdef LVL_ON                     /* (a narrow level column: one unit or the other) */
+  p = put(p, s->saud ? LVL_ON : LVL_OFF);
+#else
   p = put(p, "dBm");
   if (s->saud) p = put(p, " RX");
+#endif
   *p = 0;
-  line(s, s->st3, t, DBX, FREQ_Y, 128 - DBX + 2, 11, s->saud ? LIVE : FG, BG, 1);
+  line(s, s->st3, t, DBX, FREQ_Y, 128 - DBX + 2, FREQ_H, s->saud ? LIVE : FG, BG, 1);
 
   axis(s);
 
@@ -898,18 +924,18 @@ static void draw(sf_t *s) {
 #endif
       if (!s->sdirty && s->srow[i] == row) continue;
       if (s->sdirty) {                      /* all of it */
-        if (len) api->fill(BX, y, len, 2, (uint16_t)c);
-        api->fill(BX + len, y, BEND - BX - len, 2, BG);
+        if (len) api->fill(BX, y, len, BH, (uint16_t)c);
+        api->fill(BX + len, y, BEND - BX - len, BH, BG);
       } else {
-        if (col != ocol) api->fill(BX, y, len, 2, (uint16_t)c);   /* (0 wide: nothing) */
-        else if (len > ol) api->fill(BX + ol, y, len - ol, 2, (uint16_t)c);
-        if (len < ol) api->fill(BX + len, y, ol - len, 2, BG);
+        if (col != ocol) api->fill(BX, y, len, BH, (uint16_t)c);   /* (0 wide: nothing) */
+        else if (len > ol) api->fill(BX + ol, y, len - ol, BH, (uint16_t)c);
+        if (len < ol) api->fill(BX + len, y, ol - len, BH, BG);
         if (ocx && ocx != cx) {             /* the old caret, where the bar doesn't cover it */
           int x0 = ocx > len ? ocx : len;
-          api->fill(BX + x0, y, ocx + CW - x0, 2, BG);
+          api->fill(BX + x0, y, ocx + CW - x0, BH, BG);
         }
       }
-      if (cx) api->fill(BX + cx, y, CW, 2, FG);   /* (a caret never sits on its bar: always drawn) */
+      if (cx) api->fill(BX + cx, y, CW, BH, FG);   /* (a caret never sits on its bar: always drawn) */
       s->srow[i] = row;
     }
   }
@@ -925,7 +951,7 @@ static void draw(sf_t *s) {
   *p = 0;
   for (p = t; *p; p++)
     if (*p >= 'a' && *p <= 'z') *p = (char)(*p - 32);
-  line(s, s->st2, t, 2, MSG_Y, 128, 8, s->wseen ? CYAN : DIM, BG, 0);
+  line(s, s->st2, t, 2, MSG_Y, 128, MSG_H, s->wseen ? CYAN : DIM, BG, 0);
   s->sdirty = 0;
 }
 
@@ -977,7 +1003,7 @@ uint32_t uv21_surf(uv_api_t *api, void *state, uint32_t room) {
   p = mhz(p, hz, 3);
   *p++ = ' ';
   say_end(s, stepn(p, s->ch));
-  api->fill(0, 0, 128, 160, BG);
+  api->fill(0, 0, 128, SCR_H, BG);
   s->t_flush = api->ms() - FLUSH_MS;
   for (;;) {
     s->now = api->ms();

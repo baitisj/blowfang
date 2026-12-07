@@ -447,6 +447,38 @@ was ended and our image was back up by itself 6.7 s later, saying which module i
 module that hangs costs no flash. `mod/regs.c` reads every register of the RF chip (with
 `-D RG_RETUNE`, again after a fresh tune), for looking at what the chip does on the radio.
 
+### SURF (`mod/surf.c`)
+
+Band surfing, the UV-21's main screen, as a module on the Mini: a bargraph of signal strength
+across frequency around the listening frequency, on the K6's logarithmic "lens" scale, with
+carets over the peaks heard lately, a history strip of the last sweeps, the squelch, and the
+CW wake on 440.850. The frequency axis runs down the screen with the highest frequency at the
+top (Jeff, 2026-12-07: "Since we only have up and down keys, the frequency axis needs to run
+vertically here"). `mod/surf.c` includes the UV-21's `radios/uv21/surf/uv21_surf.c` as it is
+(and through it the shared `c/common/surf_core.inc`), with that file's screen layout set for
+128 x 128, and adds what is the Mini's own:
+
+| | |
+| --- | --- |
+| screen | 32 rows fewer than the UV-21's, so a bin is one row, not two. The frequency is in the 10 x 20 digits; the title and the bottom line are 5 x 7 capitals, 21 to a line (the bottom line folds onto a second); the axis's labels are 3 x 5 digits. The UV-21's four-pixel letters are drawn on its panel's colour stripes; this panel is mounted turned (orientation 0xA8), so they cannot be had here. `mod/surf_fonts.h` is written by `tools/gen_surf_fonts.py` (`mod/NOTICE` says where the two larger fonts come from) |
+| keys | the keypad as on the UV-21 (the list at the top of `uv21_surf.c`: UP and DOWN tune, 1 and 3 zoom, 4 the demodulator, * the squelch and the waterfall, # the step, a held # types a frequency, 0 holds, MENU says the bar). Down the side: the upper PTT jumps to the next peak up, the lower PTT is the next band, the side key jumps to the next peak down. This image cannot transmit, so the PTT keys are free |
+| receiver | the image's tune is the only way a module may move the chip; it takes 30 ms and switches the audio off, so the module puts the audio back after a tune and looks at the listening frequency and the wake channel less often than the UV-21 does. A full sweep takes about ten seconds on the radio (the UV-21: 0.6 s). A quicker tune for modules is the image's to give |
+| end | on `BFMX`, or with `-D SURF_RUN_S=n` after n seconds by itself (the cable tool waits for a module's end); it returns the listening frequency in kHz |
+
+Tests: `python3 tools/mini_surf_host.py check` builds the module's C with the PC's compiler
+against `mod/host/mod_host.c`, which stands in for the image (a screen kept as pixels, a
+clock, scripted keys, a made-up band), and compares eight screens of three scenes pixel for
+pixel with `mod/host/screens/` (`shots DIR` writes them large, `update` keeps new ones):
+the sweep with its bars, history and `WAKE HEARD`; a jump to a peak, a zoom and a typed
+frequency; UP held, the band key, MENU. `system/emu_system.py --surf surf3.m5u` runs the real
+module on the real image in the instruction simulator: it must start, write the whole glass
+in its layout, tune only inside its window, end after its three seconds with the right
+return, and the image must tune back.
+
+On the radio (2026-12-07, job mini-surf-1, no flash): 14.9 KB, 64 s to send, then
+`surf 70cm 440.850 25k`; the Pluto's burst on 440.850 was reported `wake 440.8500 -74 -109`
+2.4 s after it began; `end sw=28` after its 300 s, and the image came back by itself.
+
 ## Plan
 
 1. Back up the codeplug and calibration over the cable (runner), and keep the stock V0.05 file on

@@ -395,9 +395,16 @@ def main():
     ap.add_argument("--wdt-con", type=lambda x: int(x, 0), default=0x1D,
                     help="the watchdog's register as the image finds it (the radio says 0x1C, 4 s; the "
                          "default here is 8 s, not the 4 s of a module's run, so that putting it back shows)")
+    ap.add_argument("--surf", type=Path, help="mod/surf.c built with -D SURF_RUN_S=3: after the first report this "
+                                              "module runs (SURF on the real image), then BFUP; needs --module-key "
+                                              "and sets --short. With --screens-out its last screen is written as "
+                                              "sys4-surf.png")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
+    if o.surf and not o.module_key:
+        ap.error("--surf needs --module-key")
+    o.short = o.short or bool(o.surf)
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
@@ -557,6 +564,15 @@ def main():
     WD_4S = [("and", 0xEF), ("write", 0), ("write", 0x0C), ("or", 0x10)]
     wd_back = [("and", 0xEF), ("write", 0), ("write", o.wdt_con & 0x2F)] + ([("or", 0x10)] if o.wdt_con & 0x10 else [])
     script = [(None, report(0xFF, 0), "boot")]
+    surf_glass = []
+    if o.surf:
+        # SURF (mod/surf.c, the UV-21's SURF on this glass) for three seconds by its own clock:
+        # its start line, its end line, the frequency it was on (440,850 kHz) as its return
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.surf.read_bytes(), key, 500), "BFSY 4 mod run 000001F4",
+                       re.compile(r"surf 70cm 440\.850 25k$"), re.compile(r"end sw=\d+$"),
+                       "BFSY 4 mod end 0006BA12")
+        script += [(lambda: surf_glass.append(mem.lcd.art()), report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
         script += refused(mini_mod.sign(hello, other_key, 100), -5)
@@ -706,7 +722,7 @@ def main():
         if left != bytes(want_rec):
             bad.append("the request record is not as the core expects it")
 
-    def watchdog_gaps(what):
+    def watchdog_gaps(what, most=250_000):
         clears = [s for s, op, addr, v in mem.p33_ops if op == "or" and addr == 0x80 and v == 0x40]
         gaps = [b - a for a, b in zip(clears, clears[1:])]
         worst = max(range(len(gaps)), key=gaps.__getitem__) if gaps else None
@@ -715,8 +731,8 @@ def main():
         # the longest stretch is one 2 KB piece of the core's checksum over the system image, about
         # 57 instructions a byte. (Up to image 2 the core took the whole image in one piece: 392,000
         # instructions for image 2, 477,000 for image 3, and growing with every image.)
-        if not gaps or max(gaps) > 250_000:
-            bad.append(f"{what}: the watchdog went unfed for more than 250,000 instructions")
+        if not gaps or max(gaps) > most:
+            bad.append(f"{what}: the watchdog went unfed for more than {most:,} instructions")
 
     ended, err = play(script, o.steps)
     print(f"system: ended by {ended} after {cpu.steps} instructions, pc {cpu.pc:#x} in {ec.func_at(funcs, cpu.pc)}")
@@ -727,7 +743,9 @@ def main():
     lcd = mem.lcd
     lit = [s for s, p, n, lv in mem.pin_events if (p, n, lv) == ("B", 7, 1)]
     print(f"   entry: {seen.get('entry')}, core entries {[r.hex() for r in seen.get('core', [])]}")
-    watchdog_gaps("the run")
+    # (SURF's first screen, every pixel of the glass and all its text, is one stretch between
+    # two feeds: the bound there is a second by the timer, of the four its watchdog gives it)
+    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf else 250_000)
     if o.rf != "ok":
         print("   RF frames:", [f"{a:02x}:{v:04x}" for a, v in rf.frames])
     print(f"   RF bus: {len(rf.frames)} frames; panel reads by hand: {panel.reads}, "
@@ -769,6 +787,18 @@ def main():
         # hello tunes away and the image tunes back; after the level module the image tunes again
         away = [162_550_000, START_HZ, START_HZ] if ran else []
         want_tunes = [START_HZ] if o.short else [START_HZ] + away + ups + [STATION_HZ - 25_000, 162_550_000, START_HZ]
+        if o.surf and not err:
+            # SURF's own tunes: all inside its window round the start (+-1 MHz; a CW wake look is
+            # on the start itself), the image's tune back after it the last. Few of them: this
+            # clock counts instructions, and the first screen's pixels take most of the three
+            # seconds here (the radio's processor is many times quicker than 1.5 million a second)
+            mine = rf.tunes[1:-1]
+            print(f"   SURF: {len(mine)} tunes, {min(mine, default=0)} to {max(mine, default=0)} Hz, "
+                  f"{len(set(mine))} frequencies")
+            if (len(mine) < 5 or rf.tunes[0] != START_HZ or rf.tunes[-1] != START_HZ
+                    or min(mine) < START_HZ - 1_000_000 or max(mine) > START_HZ + 1_000_000 or len(set(mine)) < 5):
+                bad.append("SURF did not sweep inside its window and leave the image to tune back")
+            want_tunes = rf.tunes
         want_band = [1, 0] if o.short else [1, 0] + ([1, 0] if ran else []) + [1, 0]
         want_audio = [0] if o.short else [0, 1, 0, 1, 0]
         if rf.regs.get(0x47) != 0x6042:
@@ -851,6 +881,22 @@ def main():
         bad.append("the cable's baud rate was set more than once")
     if not hang_test:
         request_record()
+
+    if o.surf and not err:
+        # SURF's last screen, still on the glass when the image said the module's end: the whole
+        # glass written, the title bar's blue across the top row, the frequency's tall white
+        # digits, the yellow pointer at the middle bin (mod/surf.c's layout)
+        art = surf_glass[0] if surf_glass else []
+        flat = [c for row in art for c in row]
+        tall = sum(1 for row in art[10:30] for c in row[:92] if c == 0xFFFF)
+        print(f"   SURF's screen: {len(flat)} pixels, {flat.count(None)} never written, {len(set(flat))} colours, "
+              f"{tall} white in the frequency's rows")
+        if o.screens_out and len(flat) == 128 * 128 and None not in flat:
+            o.screens_out.mkdir(parents=True, exist_ok=True)
+            screen_grab.png(o.screens_out / "sys4-surf.png", dict(enumerate(art)), 3, 128, 128)
+        if (len(flat) != 128 * 128 or None in flat or set(art[0]) != {0x118C} or not 300 <= tall <= 900
+                or art[65][20] != 0xFE40):
+            bad.append("SURF's screen is not its layout: the title bar, the frequency's digits, the middle's pointer")
 
     names = {"boot": "sys4-boot", "key": "sys4-key", "ptt": "sys4-ptt", "many": "sys4-many", "open": "sys4-open",
              "mon": "sys4-mon", "levels": "sys4-levels"}

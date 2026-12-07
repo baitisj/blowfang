@@ -11,7 +11,8 @@ behind it (trial image 1 of commit 02ab94e, keyed); image 4 runs until the next 
 which gives N39. Image 4 listens (BK4829, receive only: it cannot key the chip) and takes
 signed modules over the cable into RAM, so what comes next needs no flash: a module has run
 from RAM, one that hangs was ended by the watchdog with our image back up by itself, and a
-level test against the Pluto ran as a module. Before it, our images had drawn their screen,
+level test against the Pluto ran as a module, and so did SURF (the UV-21's band surfing on
+this glass), which heard the bench's CW wake. Before it, our images had drawn their screen,
 read the RF chip, every key and the display (registers and pixels), and handed the radio back
 to our core over the cable. A round trip from N39 to our own image and back, and a step from
 one of our images to the next, need nobody at the radio. The stock V0.05 image is on hamlet
@@ -48,6 +49,8 @@ for the way back.
 | Code in RAM | a module linked for 0x10000 (the arena: 88 KB), sent over the cable in lines with a CRC, checked (SipHash tag under the module key, a serial that only goes up) and called there: `hello` said `ram 00010670 +88464`, read the chip, was refused a write to register 0x30 (`w30 -1`), tuned to 162.55 MHz and back, drew, and returned `5AFE` after 323 ms. Upload and run together: 8.5 s for 1.6 KB | M, 12-07 job mini-arena-1 |
 | RAM across a watchdog reset | **it lives.** A module that loops for ever was ended by the watchdog; the record the image had left in RAM (result 0x5AB2) took the trial entry into our core, the core started the system image again, and 6.7 s after the module's last line the image reported `mod=4` and said which module it was. A module that hangs costs no flash | M, 12-07 job mini-arena-2 |
 | Screen grab on the radio | `BFSG`: 128 x 128, 153 lines, CRC good, the screen as drawn (BLOWFANG 4 / 440.8500 / -122 SHUT / UP DN MENU) | M, 12-07 job mini-arena-1 |
+| SURF as a RAM module | `mod/surf.c` (the UV-21's SURF on this glass, the frequency axis down the screen), 14.9 KB, sent in 64 s and run from RAM for 300 s: `surf 70cm 440.850 25k`, then `end sw=28`: 28 full sweeps, about 10 s each with the bursts' parked time taken off (a tune through the image costs 30 ms and its bus time; the PC model had said 6.6 s). The image came back by itself and returned `0006BA12` (440,850 kHz) | M, 12-07 job mini-surf-1 |
+| CW wake | SURF's wake check on 440.850 (a read 20 dB over a floor it learns): the Pluto's identified burst at TX gain -30 dB, begun 03:48:02.97Z, was reported `wake 440.8500 -74 -109` at 03:48:05.35Z, 2.4 s in. -74 dBm is what the level test read for that gain; the floor of -109 is the raised floor of the room-noise row above. The burst at -45 dB came while the floor was first being learned and was not reported | M, 12-07 same job |
 | Band limits (CPS `F` reply) | 136-174, 400-520, 220-260 MHz | M, 12-06 mini-backup-1 |
 | Calibration | external flash 0xF000-0xF27F, readable by cable; crystal trim 9, battery table 140..205 | M, 12-06 mini-backup-1 |
 | Battery reading | N39 telemetry `battery_raw` 174-177 on the charger at 100 % (3 bars; the low threshold is 140). Stock firmware reports no battery over the cable | M, 12-06 |

@@ -1,0 +1,15 @@
+RAM modules for the UV-5R Mini's system image (this folder)
+
+The modules are blowfang's own, under the MIT licence (LICENSE at the top of the repository).
+
+surf.m5u (built from surf.c) contains, besides blowfang's own code (surf.c, the UV-21's SURF in
+../../uv21/surf/uv21_surf.c and the shared core in ../../../c/common/surf_core.inc, all MIT):
+
+  - two fonts in surf_fonts.h, SF_SMALL and SF_TALL: the glyphs of FONT_6X10 and FONT_10X20 of
+    the embedded-graphics crate, version 0.8 (https://github.com/embedded-graphics/embedded-graphics,
+    copyright the embedded-graphics developers, licensed under MIT or Apache-2.0 at the user's
+    choice; taken here under MIT), which are cut from the X11 "misc-fixed" fonts (public
+    domain). They reach this folder through the table the UV-21 port keeps of them
+    (../../uv21/fw/src/ui/mono_glyphs.rs); ../tools/gen_surf_fonts.py writes the header.
+
+The other two fonts in surf_fonts.h (SF_CAPS, SF_TINY) were drawn for blowfang.
