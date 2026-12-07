@@ -4,6 +4,7 @@ does to the outside is recorded and compared.
 
     python3 -m sim.uv21.equiv                    # the Rust port against itself (the self-check)
     python3 -m sim.uv21.equiv --b c              # the Rust port against the C base (stage A on)
+    python3 -m sim.uv21.equiv --script power     # the power switch turned off while surfing
     python3 -m sim.uv21.equiv --bitbus           # ... with B's RF bus bit by bit (slow, ~4 min)
 
 What is recorded, per segment of the script (a segment ends at each "check" step):
@@ -59,6 +60,7 @@ TMR14_CVAL = bd.TMR14_CVAL
 A, B, C, F = bu.A, bu.B, bu.C, bu.F
 KDH_42 = tp.KDH_42
 PTT = (A, 10)
+SENSE = bu.SENSE
 
 # pins whose every edge is bus traffic (recorded as rf / nor / panel instead) or key scanning
 BUS = set(bu.WATCH) | set(bu.KEY_COLS)
@@ -126,6 +128,17 @@ SCRIPT = (
     ("check", "kdh"),
 )
 
+# The power switch turned off while SURF runs: the sense line (PA15) goes high, and the image lets
+# go of the power latch (PA8) and stops. (On the radio the supply then goes; here it parks.)
+POWER_OFF = (
+    ("boot",),
+    ("wait", 1.0),
+    ("check", "surf"),
+    ("sense", 1),
+    ("wait", 2.0),
+    ("check", "power off"),
+)
+
 
 class Recorder(bd.UV21Board):
     """board.py's board, recording what the image does to the outside"""
@@ -145,6 +158,7 @@ class Recorder(bd.UV21Board):
         self._uart_at = 0
         self._nor_at = 0
         self.all_rf = []
+        self.halted = None                      # the virtual time the image stopped for good
         self.new_segment()
 
     # ---- recording ----
@@ -243,13 +257,12 @@ class Recorder(bd.UV21Board):
         reset"""
         self.stop_at = int(seconds * SCLK)
         guard = 0
-        while self.cycles < self.stop_at and not self.reset_requested:
+        while self.cycles < self.stop_at and not self.reset_requested and not self.halted:
             before = (self.cycles, self.pc)
             self.run(limit=20_000_000)
             guard = guard + 1 if (self.cycles, self.pc) == before else 0
-            if guard > 3:
-                raise RuntimeError("the image stopped moving the clock at %.6f s, pc %#x"
-                                   % (self.seconds, self.pc))
+            if guard > 3:                       # parked for good (as after a power off)
+                self.halted = self.seconds
         self.stop_at = None
 
     def run_until_text(self, text, limit_s):
@@ -316,6 +329,8 @@ def run_script(image, syms, script=SCRIPT, band=None, fast_bus=True):
             r.press(step[1], True)
             r.run_to(r.seconds + step[2])
             r.press(step[1], False)
+        elif op == "sense":                     # the power switch's sense line (PA15): 1 = off
+            r.ext[SENSE] = step[1]
         elif op == "ptt":
             r.ext[PTT] = 0
             r.run_to(r.seconds + step[1])
@@ -336,7 +351,8 @@ def run_script(image, syms, script=SCRIPT, band=None, fast_bus=True):
             raise ValueError(step)
     return {"segments": segs, "labels": labels, "gates": r.gates(), "kdh": kdh,
             "stats": {"seconds": r.seconds, "instructions": r.instructions,
-                      "fast_bus": r.fast_bus, "spin_looks": r.spin_looks}}
+                      "fast_bus": r.fast_bus, "spin_looks": r.spin_looks,
+                      "halted": r.halted is not None, "latch": r.pins.out(*bu.LATCH)}}
 
 
 def _first_diff(a, b):
@@ -359,8 +375,8 @@ def compare(ra, rb, names=("A", "B")):
     for name, r in zip(names, (ra, rb)):
         for g in r["gates"][:5]:
             out.append("gate broken in %s: %s" % (name, g))
-    if ra["kdh"] != rb["kdh"] or rb["kdh"].get("42") is not True or rb["kdh"].get("partial") \
-            or rb["kdh"].get("broken"):
+    want = {k: k == "42" for k in ra["kdh"]}            # (the script's KDH frames, if it sends any)
+    if ra["kdh"] != want or rb["kdh"] != want:
         out.append("kdh: %s %s, %s %s (want partial/broken False, 42 True)"
                    % (names[0], ra["kdh"], names[1], rb["kdh"]))
     for label, sa, sb in zip(ra["labels"], ra["segments"], rb["segments"]):
@@ -385,6 +401,9 @@ def compare(ra, rb, names=("A", "B")):
         if r["stats"]["spin_looks"]:
             out.append("note: %s spun on TMR14 (%d looks charged 1 us): its clock moved by them"
                        % (name, r["stats"]["spin_looks"]))
+    for k in ("halted", "latch"):
+        if ra["stats"][k] != rb["stats"][k]:
+            out.append("%s: %s %s, %s %s" % (k, names[0], ra["stats"][k], names[1], rb["stats"][k]))
     if len(ra["labels"]) != len(rb["labels"]):
         out.append("segments: %d vs %d" % (len(ra["labels"]), len(rb["labels"])))
     return out
@@ -426,12 +445,14 @@ def image_c(key=bd.KEY):
 
 
 IMAGES = {"rust": image_rust, "c": image_c}
+SCRIPTS = {"main": SCRIPT, "power": POWER_OFF}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--a", default="rust", choices=IMAGES)
     ap.add_argument("--b", default="rust", choices=IMAGES)
+    ap.add_argument("--script", default="main", choices=SCRIPTS)
     ap.add_argument("--bitbus", action="store_true",
                     help="run B's RF bus bit by bit through the GPIO model, not the fast bus")
     args = ap.parse_args(argv)
@@ -441,8 +462,8 @@ def main(argv=None):
         if imgs[k] is None:
             print("no %s image yet" % k)
             return 2
-    ra = run_script(*imgs[args.a])
-    rb = run_script(*imgs[args.b], fast_bus=not args.bitbus)
+    ra = run_script(*imgs[args.a], SCRIPTS[args.script])
+    rb = run_script(*imgs[args.b], SCRIPTS[args.script], fast_bus=not args.bitbus)
     print("A = %s\n  " % args.a + "\n  ".join(summary(ra)))
     print("B = %s%s\n  " % (args.b, " (bit by bit bus)" if args.bitbus else "") + "\n  ".join(summary(rb)))
     diffs = compare(ra, rb, (args.a, args.b))

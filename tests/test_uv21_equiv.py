@@ -65,6 +65,14 @@ def test_the_rust_port_matches_itself_and_the_record_is_not_empty(rust, rust_run
     assert any(ln.startswith("alive surf") for ln in seg["wake and alive"]["streams"]["uart"])
 
 
+def test_the_power_switch_lets_go_of_the_latch_the_same_way(rust):
+    a = equiv.run_script(*rust, equiv.POWER_OFF)
+    assert a["stats"]["halted"] and a["stats"]["latch"] == 0 and a["gates"] == []
+    off = a["segments"][-1]["streams"]
+    assert any(e[0] == "w" for e in off["rf"]) and off["pins"]       # the RF chip's GPIOs, the latch
+    assert equiv.compare(a, equiv.run_script(*rust, equiv.POWER_OFF)) == []
+
+
 def test_a_changed_rf_init_value_is_caught(rust):
     image, syms = rust
     a = equiv.run_script(image, syms, SHORT)
