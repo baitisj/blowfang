@@ -14,7 +14,8 @@
    - sends a ML_DATA packet of its own, "K6 BEACON nn", every ML_BEACON_S seconds, ML_BEACONS
      times (0: never), for a far end that can only listen.
 
-   An over is gw.c's: the channel clear for ML_CLEAR_MS, tx_on, a lead, the packet twice, then
+   An over is gw.c's: the channel clear for ML_CLEAR_MS (under ML_CLEAR_DBM, or under the last
+   packet heard less ML_CLEAR_UNDER dB when the far end is weaker), tx_on, a lead, the packet twice, then
    AG7EW in MCW on the tone oscillator, as every transmission identifies. ML_PA 0 (the default)
    turns the PA off right after tx_on, as rangetx_lo does: only the chip's leak goes out, which
    is plenty across a bench and the lowest power the K6 has. A key held ends the module, and a
@@ -58,6 +59,11 @@ K6_MODULE_NAME("MINI LINK");
                                    plain way, the chip's own 16 bytes of preamble and sync */
 #endif
 #define ML_CLEAR_DBM -90
+#define ML_CLEAR_UNDER 6        /* dB: the channel counts as busy down to this far under the last
+                                   packet heard, when that is lower than ML_CLEAR_DBM (the Mini
+                                   with its amplifier off reads -93 here, and its over goes on
+                                   for seconds after the packet: its second copy and the ID) */
+#define ML_CLEAR_MIN_DBM -110   /* and never lower than this, which is still over the floor */
 #define ML_CLEAR_MS 500
 #define ML_CLEAR_WAIT_MS 15000
 #define ML_OVER_MS 8000         /* tx_on's limit: lead, 2 packets, the ID (about 3.7 s) */
@@ -91,6 +97,7 @@ typedef struct {
   uint8_t rxn, rx_on, seq;
   uint32_t t_sync, t_rd, n_rx, n_tx, n_bad;
   int r2b;                              /* REG_2B as the module found it */
+  int quiet;                            /* the channel is busy from this level up, dBm */
   char ln[64];
 } ml_t;
 
@@ -305,7 +312,7 @@ static int rf_over(ml_t *c, int type, int seq) {
   char *p;
   t0 = clear = api->ms();
   while (!r && api->ms() - clear < ML_CLEAR_MS) {
-    if (rssi(c) >= ML_CLEAR_DBM) clear = api->ms();
+    if (rssi(c) >= c->quiet) clear = api->ms();
     if (api->ms() - t0 > ML_CLEAR_WAIT_MS) r = -2;
     if (api->key_down()) r = -4;
     api->delay_us(10000);
@@ -380,6 +387,7 @@ __attribute__((noinline)) static int run(const k6_api_t *api, ml_t *c) {
   say(c, p);
   screen(c);
   c->r2b = api->fd_read(0x2B);
+  c->quiet = ML_CLEAR_DBM;
   rf_arm(c);
   t0 = api->ms();
   t_beacon = t0 + 3000;
@@ -395,6 +403,8 @@ __attribute__((noinline)) static int run(const k6_api_t *api, ml_t *c) {
     if (way) {
       c->n_rx++;
       tell(c, way, peak);
+      c->quiet = peak - ML_CLEAR_UNDER < ML_CLEAR_DBM ? peak - ML_CLEAR_UNDER : ML_CLEAR_DBM;
+      if (c->quiet < ML_CLEAR_MIN_DBM) c->quiet = ML_CLEAR_MIN_DBM;
       peak = -160;
       screen(c);
       if (ML_ECHO_ON && c->in[1] == ML_DATA) {
