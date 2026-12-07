@@ -1,0 +1,216 @@
+/* linkrx: the data link with a K6 (mod/link.h, c/k6/mod/minilink.h) on the cable, without
+ * Bluetooth: what the Mini hears on 440.850 is said line by line, and built --level 3 with
+ * -D LINK_PING=n it sends n data packets of its own, LINK_PING_S seconds apart, which a K6
+ * running minilink answers with an echo. The proof of the radio half of the Bluetooth bridge
+ * (mod/ble.c -D BLE_LINK), one piece at a time.
+ *
+ * Lines (numbers in hex, two digits, as the K6's):
+ *   link start level=2 ping=00 pa=00
+ *   link rx D q=01 n=0c r=-52 w=1       a packet: type (D data, E echo), sequence, data bytes,
+ *                                       level (dBm), 1: in air order, 2: its words' bytes swapped,
+ *                                       3 and 4: the same with its bits inverted
+ *   link d 4b3620424541434f4e203030    its data, up to 20 bytes a line
+ *   link tx D q=01 r=0                  an over (link.h link_send's result)
+ *   link end rx=03 tx=00 bad=00 sync=0007 spur=0000 idle=0000
+ *   lv -118 -71 0c=0142                 with -D LINK_LEVELS=n, every n seconds between packets:
+ *                                       the weakest and the strongest level since the last line
+ *                                       (dBm) and the chip's status word, to see whether the
+ *                                       other radio's carrier arrives at all
+ *   reg 58=3f01 59=10f8 ...             with -D LINK_TRY=n: the modem's registers as the chip holds
+ *   try 1 59=10c8                       them, then every n seconds the next of six settings of
+ *   try end 1 sync=0004 rx=04 bad=00    the receiver's control word (try_set below), each with
+ *                                       what it heard (sync: in this setting; rx and bad: so far)
+ * Ends after LINK_SECONDS, on a key, or when the cable says so. Returns the packets heard.
+ * SPDX-License-Identifier: MIT */
+#include "mini_mod.h"
+
+#ifndef LINK_SECONDS
+#define LINK_SECONDS 120u
+#endif
+#ifndef LINK_PING
+#define LINK_PING 0
+#endif
+#ifndef LINK_PING_S
+#define LINK_PING_S 15u
+#endif
+#ifndef LINK_PA
+#define LINK_PA 0u
+#endif
+#ifndef LINK_LEVELS
+#define LINK_LEVELS 0u
+#endif
+#ifndef LINK_TRY
+#define LINK_TRY 0u
+#endif
+#if LINK_TRY
+static uint16_t try_ctrl = 0x00F8u;                 /* REG_59 without its command bits, as link.h's */
+#define SRX_CTRL_BASE try_ctrl
+#endif
+#include "link.h"
+
+static const mm_api_t *A;
+static link_t L;
+
+static void show(void) {
+  static char rx[11] = "RX 00", tx[11] = "TX 00";
+  const char *const text[4] = {"MINI LINK", rx, tx, "KEY ENDS"};
+  mm_hex(rx + 3, L.n_rx, 2);
+  mm_hex(tx + 3, L.n_tx, 2);
+  A->lines(text, 4);
+}
+
+static void tell(int way) {
+  char t[64], *p = mm_put(t, "link rx ");
+  int n = L.pkt[3];
+  *p++ = L.pkt[1] == ML_ECHO ? 'E' : L.pkt[1] == ML_DATA ? 'D' : '?';
+  p = mm_hex(mm_put(p, " q="), L.pkt[2], 2);
+  p = mm_hex(mm_put(p, " n="), (uint32_t)n, 2);
+  p = mm_int(mm_put(p, " r="), L.peak2 / 2);
+  p = mm_int(mm_put(p, " w="), way);
+  A->say(t);
+  for (int i = 0; i < n; i += 20) {
+    p = mm_put(t, "link d ");
+    for (int k = i; k < n && k < i + 20; k++) p = mm_hex(p, L.pkt[4 + k], 2);
+    A->say(t);
+  }
+  L.peak2 = -400;
+}
+
+#if LINK_TRY
+/* For the bench: the receiver's control word REG_59 in turn. Its preamble field decides which
+ * packets a BK4829 finds (docs/uv21-sotto1200.md: at 15 never the first after silence when the
+ * sender's preamble is 16 bytes, at 12 or 4 every time, at a price later in a burst), and bit
+ * 10 turns the received bits over, should the chip's sync search mind the polarity after all. */
+#define TRY_N 6
+static void try_regs(const char *head, const uint8_t *r, int n) {
+  char t[96], *p = mm_put(t, head);
+  for (int i = 0; i < n; i++) {
+    p = mm_hex(mm_put(p, " "), r[i], 2);
+    p = mm_hex(mm_put(p, "="), A->fd_read(r[i]), 4);
+  }
+  A->say(t);
+}
+static void try_set(int v) {
+  static const uint16_t ctrl[TRY_N] = {0x00F8, 0x00C8, 0x04F8, 0x04C8, 0x0048, 0x0448};
+  static const uint8_t shown[1] = {0x59};
+  char t[16];
+  try_ctrl = ctrl[v];                               /* (bit 3: the 4-byte sync) */
+  link_arm(A, &L);
+  mm_hex(mm_put(t, "try "), (uint32_t)v, 1);
+  try_regs(t, shown, 1);
+}
+static void try_end(int v) {
+  char t[64], *p = mm_hex(mm_put(t, "try end "), (uint32_t)v, 1);
+  p = mm_hex(mm_put(p, " sync="), L.rx.syncs, 4);
+  p = mm_hex(mm_put(p, " rx="), L.n_rx, 2);
+  p = mm_hex(mm_put(p, " bad="), L.n_bad, 2);
+  A->say(t);
+}
+#endif
+
+int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
+  char t[80], *p;
+  uint32_t t0, t_poll;
+#if LINK_LEVELS
+  uint32_t t_lv, t_said;
+  int lo = 0, hi = -400;
+#endif
+#if LINK_TRY
+  uint32_t t_try;
+  int v = 0;
+#endif
+#if LINK_PING
+  uint32_t t_ping, pings = 0;
+#endif
+  (void)ram;
+  (void)ram_len;
+  A = api;
+  p = mm_int(mm_put(t, "link start level="), api->level);
+  p = mm_hex(mm_put(p, " ping="), LINK_PING, 2);
+  p = mm_hex(mm_put(p, " pa="), LINK_PA, 2);
+  api->say(t);
+  link_arm(api, &L);
+#if LINK_TRY
+  {
+    static const uint8_t a[9] = {0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x72, 0x3F};
+    static const uint8_t b[9] = {0x30, 0x31, 0x24, 0x43, 0x47, 0x7E, 0x2B, 0x74, 0x75};
+    try_regs("reg", a, 9);
+    try_regs("reg", b, 9);
+    try_set(0);
+  }
+#endif
+  show();
+  t0 = t_poll = api->ms();
+#if LINK_TRY
+  t_try = t0;
+#endif
+#if LINK_LEVELS
+  t_lv = t_said = t0;
+#endif
+#if LINK_PING
+  t_ping = t0 + 3000u;
+#endif
+  for (;;) {
+    uint32_t now = api->ms();
+    int way = link_poll(api, &L);
+    if (way) {
+      tell(way);
+      show();
+    }
+#if LINK_LEVELS
+    if (now - t_lv >= 5u && !L.rx.in_pkt) {          /* a level every 5 ms, a short line of them */
+      int lv = mm_rssi2(api);
+      t_lv = now;
+      if (lv < lo) lo = lv;
+      if (lv > hi) hi = lv;
+      if (now - t_said >= LINK_LEVELS * 1000u) {
+        t_said = now;
+        p = mm_int(mm_put(t, "lv "), lo / 2);
+        p = mm_int(mm_put(p, " "), hi / 2);
+        p = mm_hex(mm_put(p, " 0c="), api->fd_read(0x0C), 4);
+        api->say(t);
+        lo = 0, hi = -400;
+      }
+    }
+#endif
+#if LINK_TRY
+    if (now - t_try >= LINK_TRY * 1000u && !L.rx.in_pkt && v < TRY_N - 1) {
+      t_try = now;
+      try_end(v);
+      try_set(++v);
+    }
+#endif
+    if (now - t_poll >= 20u && !L.rx.in_pkt) {
+      t_poll = now;
+      if (api->poll() || (api->keys() & 0x3FFu) != MM_KEY_NONE || now - t0 >= LINK_SECONDS * 1000u) break;
+    }
+#if LINK_PING
+    if (pings < LINK_PING && !L.rx.in_pkt && (int32_t)(now - t_ping) >= 0) {
+      static uint8_t d[12] = "MINI PING ";
+      int r;
+      pings++;
+      mm_hex((char *)d + 10, pings, 2);
+      r = link_send(api, &L, ML_DATA, (int)pings, d, 12, LINK_PA);
+      p = mm_hex(mm_put(t, "link tx D q="), pings, 2);
+      p = mm_int(mm_put(p, " r="), r);
+      api->say(t);
+      show();
+      if (r == -4) break;
+      t_ping = api->ms() + LINK_PING_S * 1000u;
+    } else
+#endif
+      api->delay_us(500);
+  }
+  link_off(api, &L);
+#if LINK_TRY
+  try_end(v);
+#endif
+  p = mm_hex(mm_put(t, "link end rx="), L.n_rx, 2);
+  p = mm_hex(mm_put(p, " tx="), L.n_tx, 2);
+  p = mm_hex(mm_put(p, " bad="), L.n_bad, 2);
+  p = mm_hex(mm_put(p, " sync="), L.rx.syncs, 4);
+  p = mm_hex(mm_put(p, " spur="), L.rx.spur, 4);
+  p = mm_hex(mm_put(p, " idle="), L.rx.idle_done, 4);
+  api->say(t);
+  return (int)L.n_rx;
+}

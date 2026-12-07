@@ -14,3 +14,10 @@ surf.m5u (built from surf.c) contains, besides blowfang's own code (surf.c, the 
 
 The other fonts in surf_fonts.h (SF_CAPS, SF_TINY, and SF_55, the UV-21 port's own 5 x 5
 capitals from ../../uv21/fw/src/ui/font55.rs) were drawn for blowfang.
+
+ble.m5u (built from ble.c with tools/mini_mod.py --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o)
+contains, besides blowfang's own code, JieLi's Bluetooth controller (btctrler.a) and its P33
+analog-bus routines (p33.c.o from cpu.a), from Jieli-Tech/fw-AC63_BT_SDK at commit
+fdc018de81629e21e594d677cf05f87d288be0f0, copyright Zhuhai JieLi Technology Co., Ltd., licensed
+under the Apache License 2.0 (http://www.apache.org/licenses/LICENSE-2.0). The archives are
+fetched at build time and are not part of this repository.

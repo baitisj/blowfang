@@ -12,13 +12,16 @@ void arena_rx(const u8 *b, u32 len);    /* what arrived on the cable, from the r
 int arena_poll(void);
 char arena_state(void);                 /* for the report's mod=: 0 nothing yet, 1 one is being
                                            loaded, 2 the last one ran and returned, 3 it was
-                                           refused, 4 the watchdog ended it */
+                                           refused, 4 the watchdog ended it, 5 one is running */
 /* the serial of a module the watchdog ended before this start; 0 for none. Read once. */
 u32 arena_hung(void);
 
 /* main.c, for arena.c */
 void sys_say(const char *s);
 void sys_house(void);                   /* the watchdog, the knob, the cable, the clock */
+/* what the cable asked of the image while a module runs: the report, the measuring line and,
+   when the panel is free (no block of pixels open), the screen */
+void sys_cable(int panel_free);
 u32 sys_keys(void);                     /* a scan now: the key, the PTTs in bits 8 and 9 */
 /* leave a hand-over record (core/jl.h) with this result; note and more go into its private bytes */
 void sys_record(u32 result, u32 note, u32 more);

@@ -82,9 +82,12 @@ hz, lv, sq, mon, tune   (image 4 on) where it listens (Hz), the level there (reg
           nine bits, half a dB a step from about -174 dBm: `dbm_est`), the squelch bit, monitor,
           and 1 when the chip read the frequency back and says it receives
 tkf, ms   (image 4 on) 1 when the image's timer did not count; the image's clock in ms
+bus, bop  (image 5 on) the RF chip's bus: the wait of a half bit in loop passes, hex (3C: the
+          slow wait of image 4, kept when the timed one did not read the chip right), and a
+          register read in microseconds as the image timed it
 wd, mod   (image 4 on) the watchdog's register as the image found it or set it (1C: on, 4 s);
           the RAM arena: 0 nothing yet, 1 a module is being loaded, 2 the last one ran and
-          returned, 3 it was refused, 4 the watchdog ended it
+          returned, 3 it was refused, 4 the watchdog ended it, 5 (image 5 on) one runs now
 key       FF none, FE more than one, D0..D3 a direct key, column and row of a matrix key
 ptt       1 PTT-A, 2 the second PTT, 3 both
 
@@ -421,6 +424,10 @@ def selftest():
     check("image 4's report: the frequency, the level in dBm, the clock, the watchdog, the arena",
           d is not None and d["build"] == 4 and d["hz"] == "440850000" and d["dbm_est"] == -92 and d["ms"] == "1234"
           and d["wd"] == "1C" and d["mod"] == "2" and d["spi_id"] == "83760F" and d["keys"] == "none")
+    d = parse(four.replace("BFSY 4", "BFSY 5").replace(" ms=", " bus=09 bop=240 ms=").replace("mod=2", "mod=5"))
+    check("image 5's report: the bus's wait and a register read's time with the rest",
+          d is not None and d["build"] == 5 and d["bus"] == "09" and d["bop"] == "240" and d["ms"] == "1234"
+          and d["mod"] == "5" and d["dbm_est"] == -92)
     r = parse_rx("BFSY 4 rx hz=162550000 lv=06C no=45 gl=60 sq=0 ms=11931")
     check("the measuring line, and a report is not one",
           r is not None and r["hz"] == "162550000" and r["dbm_est"] == -120 and r["no"] == "45" and parse_rx(four) is None

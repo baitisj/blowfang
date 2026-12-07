@@ -13,6 +13,8 @@ int mm_entry(const mm_api_t *api) {
 
   if (api->abi != MM_ABI || (uint32_t)end > api->arena_end)
     return -101;                          /* not this table, or no room for the statics */
+  if (api->level < MM_NEED_LEVEL)
+    return -102;                          /* the image is older than the calls this module makes */
   /* the statics and all the arena behind them, a word at a time (both ends are 8-aligned) */
 #ifdef MM_KEEP_ARENA
   for (uint32_t *p = (uint32_t *)(void *)__mm_bss_start; p < (uint32_t *)(void *)end; p++) *p = 0;

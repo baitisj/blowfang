@@ -120,11 +120,12 @@ jobs:
       # JieLi's BR23 libraries (Apache-2.0, closed LLVM-bitcode archives), fetched at the pinned
       # SDK commit and never committed here; radios/uv5rmini/core/Makefile checks their SHA-256
       # before linking. update.a is the cable-update library; from cpu.a the core takes only the
-      # flash driver, the ENC cipher and the pin driver.
-      - name: JieLi update.a and cpu.a (fw-AC63_BT_SDK, pinned commit)
+      # flash driver, the ENC cipher and the pin driver. btctrler.a is the Bluetooth controller
+      # the Bluetooth RAM module (mod/ble.c) links; tools/mini_mod.py checks its SHA-256.
+      - name: JieLi update.a, cpu.a and btctrler.a (fw-AC63_BT_SDK, pinned commit)
         run: |
           mkdir -p "$HOME/jieli/liba"
-          for lib in update.a cpu.a; do
+          for lib in update.a cpu.a btctrler.a; do
             curl -fsSL -o "$HOME/jieli/liba/$lib" \
               "https://raw.githubusercontent.com/Jieli-Tech/fw-AC63_BT_SDK/$JL_SDK_COMMIT/cpu/br23/liba/$lib"
           done
@@ -155,7 +156,7 @@ jobs:
         run: |
           export PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin"
           mkdir -p "$RUNNER_TEMP/mods"
-          for m in hello hang levels regs surf stripes; do
+          for m in hello hang levels regs hop surf stripes; do
             python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/$m.c -o "$RUNNER_TEMP/mods/$m.m5u"
           done
           # the level module as the simulator runs it: two seconds, not sixty
@@ -164,9 +165,50 @@ jobs:
           # SURF as the simulator runs it: three seconds by its own clock, then it ends
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c -D SURF_RUN_S=3 \
             -o "$RUNNER_TEMP/mods/surf3.m5u"
+          # SURF for image 5 (module level 2: the receiver armed again with `hop`, not the
+          # image's 50 ms tune): the two builds the simulator runs
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c --level 2 \
+            -o "$RUNNER_TEMP/mods/surfl2.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c --level 2 -D SURF_RUN_S=3 \
+            -o "$RUNNER_TEMP/mods/surf3l2.m5u"
+          # the K6's fast sweep on this radio (mod/scan.c is c/k6/mod/scan.c with the Mini's calls
+          # under it), and as the simulator runs it: sixteen bins round the model's signal, two seconds
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/scan.c -o "$RUNNER_TEMP/mods/scan.m5u"
+          python3 radios/uv5rmini/tools/mini_scan.py patch "$RUNNER_TEMP/mods/scan.m5u" \
+            "$RUNNER_TEMP/mods/scansim.m5u" 440.8-441.2/25 --seconds 2
           # the stripe test's second build: it only reads the pick the first left in the arena
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/stripes.c -D STRIPES_PEEK \
             -D MM_KEEP_ARENA -o "$RUNNER_TEMP/mods/peek.m5u"
+          # and its second and third tests (three letter widths; three bar heights): built,
+          # not run in the simulator
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/stripes.c -D STRIPES_TEST=2 \
+            -o "$RUNNER_TEMP/mods/stripes2.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/stripes.c -D STRIPES_TEST=3 \
+            -o "$RUNNER_TEMP/mods/stripes3.m5u"
+          # Bluetooth LE (mod/ble.c, JieLi's controller linked in): built for the radio, and with a
+          # stand-in for the controller as the simulator runs it (two seconds)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/ble.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BLE_SECONDS=2 \
+            --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bledry.m5u"
+          # the data link with a K6 (mod/linkrx.c, mod/link.h, c/k6/mod/minilink.h): as it listens
+          # on image 5, and for image 6 (level 3, the guarded transmitter) with one ping, which
+          # the simulator runs; the transmit gate's own test and the module that hangs keyed are
+          # for the simulator only (they key without identifying, and say so in their builds)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/linkrx.c --level 2 \
+            -o "$RUNNER_TEMP/mods/linkrx.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/linkrx.c --level 3 \
+            -D LINK_PING=1 -D LINK_SECONDS=9 -o "$RUNNER_TEMP/mods/linkping.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/txtest.c --level 3 \
+            -D TXTEST_SIM -o "$RUNNER_TEMP/mods/txtest.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hang.c --level 3 \
+            -D HANG_KEYED_SIM -o "$RUNNER_TEMP/mods/hangtx.m5u"
+          # and the link on the Bluetooth pipe (ble.c -D BLE_LINK): listening only, for image 5,
+          # and with image 6's transmitter; built, not run here (no Bluetooth in the simulator)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c --level 2 -D BLE_LINK \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blelink2.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c --level 3 -D BLE_LINK \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blelink3.m5u"
           sha256sum "$RUNNER_TEMP"/mods/*.m5u
           python3 radios/uv5rmini/tools/mini_mod.py selftest
       # SURF's C on the PC (mod/host/mod_host.c stands in for the image): its screens to the
@@ -175,7 +217,16 @@ jobs:
       - name: the SURF module on the PC, its screens and keys
         run: |
           python3 radios/uv5rmini/tools/gen_surf_fonts.py --check
+          python3 radios/uv5rmini/tools/surf_lens.py check radios/uv5rmini/mod/surf.c
           python3 radios/uv5rmini/tools/mini_surf_host.py check
+          # and the fast sweep's: a steady carrier and a keyed one found on a made-up band
+          python3 radios/uv5rmini/tools/mini_scan.py selftest
+          python3 radios/uv5rmini/tools/mini_scan.py host
+          # and the Bluetooth module's host part (the BLE-KISS service over ATT): a connection,
+          # discovery as BlueZ and phones do it, notifications on, writes echoed, a disconnection
+          cc -std=c11 -Wall -Werror -D BLE_HOST -D BLE_DRY -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/ble_host.c -o "$RUNNER_TEMP/ble_host"
+          "$RUNNER_TEMP/ble_host"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
@@ -399,8 +450,27 @@ jobs:
           # its own is ended by BFMX; the stripe test (mod/stripes.c) takes a key and leaves
           # its pick in the arena for the build that peeks
           system system-surf tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
-            --surf "$RUNNER_TEMP/mods/surf3.m5u" --surf-stay "$RUNNER_TEMP/mods/surf.m5u" \
+            --surf "$RUNNER_TEMP/mods/surf3l2.m5u" --surf-stay "$RUNNER_TEMP/mods/surfl2.m5u" \
             --stripes "$RUNNER_TEMP/mods/stripes.m5u" --peek "$RUNNER_TEMP/mods/peek.m5u"
+          # and the SURF built for image 4 (level 1, the image's own tune) still runs on this one
+          system system-surf1 tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --surf "$RUNNER_TEMP/mods/surf3.m5u" --surf-stay "$RUNNER_TEMP/mods/surf.m5u"
+          # the K6's fast sweep as a module on the keyed image: it must find the model's signal,
+          # show it, and move with the receiver armed again every time, never the image's tune
+          system system-scan tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --scan "$RUNNER_TEMP/mods/scansim.m5u"
+          # Bluetooth (mod/ble.c) round a stand-in for JieLi's controller: its task queue,
+          # timers and interrupts, the controller's shutdown message, and back with every
+          # interrupt register as it found them
+          system system-ble tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --ble "$RUNNER_TEMP/mods/bledry.m5u"
+          # the transmit gate (image 6): its edges walked by mod/txtest.c under the chip model's
+          # own rules, one over of the K6 link (its packet twice, AG7EW in Morse), and a module
+          # that hangs keyed with the amplifier on (the watchdog, then PR0 low and the chip's
+          # reset before anything else)
+          system system-tx tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --tx "$RUNNER_TEMP/mods/txtest.m5u" --link "$RUNNER_TEMP/mods/linkping.m5u" \
+            --tx-hang "$RUNNER_TEMP/mods/hangtx.m5u"
           # no RF chip and a panel that does not answer; a panel on both pins and an echoing cable
           system system-none tsys1 --short --panel none --rf absent
           system system-both-echo tsys1 --short --panel both --echo

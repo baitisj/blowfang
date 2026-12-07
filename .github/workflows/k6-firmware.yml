@@ -181,6 +181,7 @@ jobs:
             tests/test_k6_lib.py \
             tests/test_k6_live.py \
             tests/test_k6_midi.py \
+            tests/test_k6_minilink.py \
             tests/test_k6_mod.py \
             tests/test_k6_morse.py \
             tests/test_k6_pager.py \

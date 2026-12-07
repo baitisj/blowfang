@@ -88,7 +88,7 @@
 #endif
 #if UV21_HIST
 #define HIST_EXTRA                                                                        \
-  uint8_t hring[(HN * 63 + 1) / 2];  /* the levels, a nibble each: column k, bin i at k*NV+i;   \
+  uint8_t hring[(HN * NV + 1) / 2];  /* the levels, a nibble each: column k, bin i at k*NV+i;   \
                                     0-14 the bin's level over the floor in 3 dB steps, 15 none */ \
   uint8_t hhead, hdirty, hsi;   /* the newest column; the strip to draw; the span it's on */ \
   const void *hbd;              /* ... its band */                                        \
@@ -165,8 +165,12 @@ static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spa
    SURF_LAYOUT and defines these itself before it includes this file: SCR_H, BH (a bin's rows),
    TITLE_H, TITLE_CH and TITLE_PRE (the title's characters and its first word), FREQ_Y, FREQ_H
    and FREQ_FONT (the frequency's line), DBX, LVL_OFF and LVL_ON (what follows the level's
-   number with the squelch shut and open), LBL_FONT (the axis's labels), BY, MSG_Y, MSG_H,
-   TUNE_HINT. */
+   number with the squelch shut and open), LBL_FONT and LBL_UP (the axis's labels and how
+   many rows above its bin a label starts), BY, MSG_Y, MSG_H, TUNE_HINT. It may also define
+   BINY(i) (bin i's first row) and BINS_H (the rows all the bins take) when its bins are not
+   BH whole rows each, and then SURF_OWN_ROWS: the bars and the history strip are its own to
+   draw (rows_draw and hist_draw, defined after this file is included; the UV-5R Mini puts
+   two colour stripes of its panel to a bin). */
 #ifndef SURF_LAYOUT
 #define SCR_H 160
 #define BH 2                    /* a bin: this many rows */
@@ -177,13 +181,17 @@ static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spa
 #define FREQ_H 11
 #define FREQ_FONT 1
 #define LBL_FONT 0
+#define LBL_UP 2
 #define BY 24                   /* the top bin's first row: bin NV-1 (the highest) */
 #define MSG_Y 152               /* the bottom line, 5x5 */
 #define MSG_H 8
 #define DBX 60                  /* the level, right of the frequency on its line */
 #define TUNE_HINT "*-POINT #-ENTER DN-DEL EXIT-QUIT"
 #endif
+#ifndef BINY
 #define BINY(i) (BY + BH * (NV - 1 - (i)))
+#define BINS_H (BH * NV)
+#endif
 #define LX 0                    /* the span's labels, 5x5, 5 characters */
 #define TX0 20                  /* the ticks: x 20-23 (major), 22-23 (minor) */
 #define AXX 24                  /* the axis line */
@@ -730,6 +738,9 @@ static void hist_col(sf_t *s, int k, uint8_t *v) {
   }
 }
 
+#ifdef SURF_OWN_ROWS
+static void hist_draw(sf_t *s);
+#else
 /* the strip, a column (one window, 2 x NV tall) at a time; the divider with it after a full redraw */
 static void hist_draw(sf_t *s) {
   const uv_api_t *api = s->api;
@@ -754,6 +765,7 @@ static void hist_draw(sf_t *s) {
     api->px_end();
   }
 }
+#endif
 #endif
 
 /* ---- the screen ---- */
@@ -797,7 +809,7 @@ static void axis(sf_t *s) {
   if (!s->sdirty && s->scen == s->cen && s->ssi == s->si) return;
   s->scen = s->cen;
   s->ssi = s->si;
-  api->fill(LX, BY - 3, AXX - LX, BH * NV + 5, BG);
+  api->fill(LX, BY - 3, AXX - LX, BINS_H + 5, BG);
   for (i = 0; i < NV; i++)               /* the axis line beside each bin in the band */
     api->fill(AXX, BINY(i), 1, BH, bin_hz(s, i) ? DIM : BG);
   for (i = 0; i < (int)(sizeof TICKS / 2); i++) {
@@ -818,15 +830,19 @@ static void axis(sf_t *s) {
   {
     uint32_t sp = U_HZ * SPANS[s->si];
     edge_mhz(t, s->cen + sp, sp);
-    api->text(LX, BINY(NV - 1) - 2, t, DIM, BG, LBL_FONT);
+    api->text(LX, BINY(NV - 1) - LBL_UP, t, DIM, BG, LBL_FONT);
     if (s->cen > sp) {
       edge_mhz(t, s->cen - sp, sp);
-      api->text(LX, BINY(0) - 2, t, DIM, BG, LBL_FONT);
+      api->text(LX, BINY(0) - LBL_UP, t, DIM, BG, LBL_FONT);
     }
   }
-  api->text(LX, BINY(C + KI) - 2, "+20K", DIM, BG, LBL_FONT);
-  api->text(LX, BINY(C - KI) - 2, "-20K", DIM, BG, LBL_FONT);
+  api->text(LX, BINY(C + KI) - LBL_UP, "+20K", DIM, BG, LBL_FONT);
+  api->text(LX, BINY(C - KI) - LBL_UP, "-20K", DIM, BG, LBL_FONT);
 }
+
+#ifdef SURF_OWN_ROWS
+static void rows_draw(sf_t *s, const uint8_t *top);
+#endif
 
 static void draw(sf_t *s) {
   const uv_api_t *api = s->api;
@@ -897,6 +913,9 @@ static void draw(sf_t *s) {
     if (!e->h || e->bad || (j = bin_of(s, e->f)) < 0) continue;
     if (e->h > top[j]) top[j] = e->h;
   }
+#ifdef SURF_OWN_ROWS
+  rows_draw(s, top);
+#else
   /* the bars, each redrawn only when its length, colour or caret changed, and then only the
      pixels that changed (port 17): the part a bar grew or shrank by, the old caret and the new */
   for (i = 0; i < NV; i++) {
@@ -939,6 +958,7 @@ static void draw(sf_t *s) {
       s->srow[i] = row;
     }
   }
+#endif
 #if UV21_HIST
   hist_draw(s);
 #endif

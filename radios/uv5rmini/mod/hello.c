@@ -34,6 +34,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_hex(p, api->keys(), 3);
   p = mm_put(p, " w30 ");
   p = mm_int(p, api->fd_write(0x30, 0xFFFF));   /* refused: -1 */
+  if (api->level >= 2) {                        /* from image 5 on: the receiver armed again, 0 */
+    p = mm_put(p, " w30rx ");
+    p = mm_int(p, api->fd_write(0x30, 0x0200) | api->fd_write(0x30, 0xBFF1));
+  }
   api->say(t);
 
   api->tune(162550000u, 1);                     /* the other band, and back when this returns */

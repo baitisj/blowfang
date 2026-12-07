@@ -6,7 +6,7 @@
 #include "../platform/ac695n.h"
 #include "../platform/platform.h"
 
-#define SYS_BUILD '4'              /* the image's number, in every line it says */
+#define SYS_BUILD '6'              /* the image's number, in every line it says */
 
 /* a short wait counted in loop passes, for pin and bus timing (no clock needed) */
 static inline void sys_wait(u32 n)

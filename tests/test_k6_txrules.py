@@ -31,6 +31,9 @@ INTERACTIVE = {
 # c4probe.c, c4ysf.c, c4lock.c and c4ftm.c key the chip's FSK modem (its registers change while keyed) and waits for the bench
 # job's trigger carrier: tests/test_k6_c4fm.py checks the same rules with a modelled FSK transmitter
 FSK_TX = {"c4probe.c", "c4ysf.c", "c4lock.c", "c4ftm.c"}
+# minilink.c (the data link with a UV-5R Mini) keys the chip's FSK modem too, when the other radio's packet
+# asks for an echo or its beacon is due: tests/test_k6_minilink.py checks the same rules with a modelled modem
+FSK_TX |= {"minilink.c"}
 # dogtx.c tests the core's stuck key-up backstop: it hangs keyed on purpose (PA off), bench only
 BACKSTOP = {"dogtx.c"}
 # mickey.c, mictx.c and mic64.c key up and, with the PA off, write REG_30 and REG_47 while keyed (they read the AF pin

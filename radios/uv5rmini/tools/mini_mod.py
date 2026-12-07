@@ -20,6 +20,7 @@ compiler is needed where modules are built, and the key only where they are sent
 `tools/mini_system.py PORT mod FILE` signs (an unsigned file), sends and runs one.
 """
 import argparse
+import hashlib
 import os
 import re
 import struct
@@ -34,10 +35,17 @@ sys.path.insert(0, ROOT)
 from modem import picmod  # noqa: E402  (the shared signer: SipHash-2-4, mod_core's image)
 
 MAGIC = b"M5M"
-LEVEL = 1
+LEVEL = 1                  # the level a module needs when nothing is said: image 4 runs it
+LEVEL_MAX = 3              # the newest image's (mod/mini_mod.h MM_LEVEL): 2 = image 5, hop;
+                           # 3 = image 6, the guarded transmitter
 HDR, TAG = picmod.HDR, picmod.TAG
 MOD_DIR = os.path.join(HERE, "..", "mod")
 KEY_FILE = "~/.config/sotto/k6-mod.key"
+# fw-AC63_BT_SDK at the commit CI fetches (.github/workflows/uv5rmini.yml JL_SDK_COMMIT)
+JL_SHA256 = {
+    "cpu.a": "ab64317f6f697a804b7c672f5215e5e92d37b9926c19e3714e989b8a02101c4c",
+    "btctrler.a": "f63db0097b5d41096b3228ca038898f317694d6d293d1ba48beddfab85778869",
+}
 CHUNK = 96                 # bytes a "BFMD" line carries (the image takes up to 128)
 CFLAGS = [
     "--target=pi32v2",
@@ -72,8 +80,37 @@ def run(cmd):
     return r.stdout
 
 
-def build(src, defines=()):
-    """C source -> the unsigned image, and what the link says: (image, facts)"""
+def jl_libs(names, tmp):
+    """JieLi archives by name (btctrler.a), or one member of one (cpu.a:p33.c.o, taken out into
+    tmp), from $JL_LIBA (fw-AC63_BT_SDK cpu/br23/liba at the pinned commit; fetched, never
+    committed), each archive checked against its pinned SHA-256. A member alone keeps the link
+    from pulling in the rest of its archive for references the optimiser drops later."""
+    d = os.environ.get("JL_LIBA") or os.path.expanduser("~/jieli/liba")
+    out = []
+    for n in names:
+        lib, _, member = n.partition(":")
+        f = os.path.join(d, lib)
+        if lib not in JL_SHA256:
+            raise SystemExit(f"{lib}: not a JieLi archive this tool knows (JL_SHA256)")
+        if not os.path.exists(f):
+            raise SystemExit(f"no {f}: set JL_LIBA to fw-AC63_BT_SDK's cpu/br23/liba")
+        if hashlib.sha256(open(f, "rb").read()).hexdigest() != JL_SHA256[lib]:
+            raise SystemExit(f"{f} is not the pinned {lib}")
+        if member:
+            run([os.path.join(toolchain(), "llvm-ar"), "x", "--output", tmp, f, member])
+            f = os.path.join(tmp, member)
+        out.append(f)
+    return out
+
+
+def build(src, defines=(), level=LEVEL, libs=()):
+    """C source -> the unsigned image, and what the link says: (image, facts). `level`: the
+    image level the module needs; it goes into the module's head (an older image refuses it)
+    and to the source as MM_NEED_LEVEL. `libs`: JieLi archives linked behind it (jl_libs),
+    their bitcode optimised together with the module's own code."""
+    if not LEVEL <= level <= LEVEL_MAX:
+        raise SystemExit(f"a module's level is {LEVEL} to {LEVEL_MAX}")
+    defines = [*defines, f"MM_NEED_LEVEL={level}"]
     tc = toolchain()
     base, size = arena()
     with tempfile.TemporaryDirectory() as d:
@@ -83,11 +120,15 @@ def build(src, defines=()):
         objs = []
         for k, f in enumerate([src, os.path.join(MOD_DIR, "mm_crt.c")]):
             o = os.path.join(d, f"m{k}.o")
-            run([os.path.join(tc, "clang"), *CFLAGS, "-I", MOD_DIR, *["-D" + x for x in defines], "-c", f, "-o", o])
+            # with JieLi's archives the module is bitcode too, so that the link sees its
+            # constants (config_btctler_*) and drops what they switch off
+            lto = ["-flto"] if libs else []
+            run([os.path.join(tc, "clang"), *CFLAGS, *lto, "-I", MOD_DIR, *["-D" + x for x in defines], "-c", f,
+                 "-o", o])
             objs.append(o)
         elf, raw = os.path.join(d, "mod.elf"), os.path.join(d, "mod.bin")
         run([os.path.join(tc, "ld.lld"), "-T", ld, "--gc-sections",
-             "--plugin-opt=-pi32v2-large-program", *objs, "-o", elf])
+             "--plugin-opt=-pi32v2-large-program", *objs, *jl_libs(libs, d), "-o", elf])
         run([os.path.join(tc, "llvm-objcopy"), "-O", "binary", "-j", ".text", elf, raw])
         code = open(raw, "rb").read()
         syms = {}
@@ -105,11 +146,12 @@ def build(src, defines=()):
         raise SystemExit(f"the module's statics end at {syms['__mm_bss_end']:#x}, past the arena")
     facts = {"code": len(code), "entry": entry, "statics": syms["__mm_bss_end"] - syms["__mm_bss_start"],
              "ram_left": base + size - syms["__mm_bss_end"]}
-    return unsigned(code, entry), facts
+    facts["level"] = level
+    return unsigned(code, entry, level), facts
 
 
-def unsigned(code, entry):
-    img = picmod.signed_image(code, entry, 0, bytes(16), MAGIC, level=LEVEL)
+def unsigned(code, entry, level=LEVEL):
+    img = picmod.signed_image(code, entry, 0, bytes(16), MAGIC, level=level)
     return img[:-TAG] + bytes(TAG)
 
 
@@ -133,7 +175,7 @@ def sign(img, key, serial=None):
         serial = int(time.time())
     if not 0 < serial <= 0xFFFFFFFF:
         raise ValueError("the serial is 1 to 0xFFFFFFFF")
-    return picmod.signed_image(code, entry, serial, key, MAGIC, level=LEVEL)
+    return picmod.signed_image(code, entry, serial, key, MAGIC, level=img[12])   # the level it was built for
 
 
 def crc16(data):
@@ -369,6 +411,11 @@ def main():
     b.add_argument("src")
     b.add_argument("-o", "--out", required=True)
     b.add_argument("-D", dest="defines", action="append", default=[])
+    b.add_argument("--jl-lib", dest="libs", action="append", default=[],
+                   help="a JieLi archive, or ARCHIVE:MEMBER, to link behind the module (btctrler.a, cpu.a:p33.c.o), from $JL_LIBA")
+    b.add_argument("--level", type=int, default=LEVEL,
+                   help=f"the image level the module needs ({LEVEL}: image 4 on; 2: image 5 on, hop; "
+                        f"{LEVEL_MAX}: image 6 on, tx_on)")
     s = sub.add_parser("sign")
     s.add_argument("image")
     s.add_argument("-o", "--out", required=True)
@@ -381,9 +428,9 @@ def main():
     if a.cmd == "selftest":
         return selftest()
     if a.cmd == "build":
-        img, facts = build(a.src, a.defines)
+        img, facts = build(a.src, a.defines, a.level, a.libs)
         open(a.out, "wb").write(img)
-        print(f"{a.out}: {len(img)} bytes unsigned (code {facts['code']}, entry {facts['entry']:#x}, statics "
+        print(f"{a.out}: {len(img)} bytes unsigned, level {facts['level']} (code {facts['code']}, entry {facts['entry']:#x}, statics "
               f"{facts['statics']}, {facts['ram_left']} bytes of the arena left for it)")
         return 0
     img = open(a.image, "rb").read()

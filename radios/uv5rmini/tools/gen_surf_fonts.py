@@ -49,6 +49,32 @@ CAPS = {
     "^": "04 0A 11 00 00 00 00", "_": "00 00 00 00 00 00 1F",
 }
 
+# Narrow capitals for a panel whose colour stripes lie above one another (the Mini's, blue on
+# top: Jeff's eye and his macro photo, 2026-12-07): the columns are whole pixels, so a narrow
+# letter is a narrow glyph, and the rows go on the stripes, two a row. ' ' to '_', seven rows a
+# glyph, a digit a row. NARROW3: three dots wide (a 4-pixel character, 32 a line), bit 2 the
+# left dot. NARROW4: four dots wide (5 pixels, 25 a line), bit 3 the left dot.
+NARROW3 = (
+    "0000000 2222202 5500000 0575750 2342162 5112445 2526553 2200000 1244421 4211124 0527250 0227220 "
+    "0000224 0007000 0000022 1122244 "
+    "7555557 2622227 6112447 6112116 5557111 7446116 3446552 7112222 2552552 2553116 "
+    "0220220 0220224 0124210 0070700 0421240 6112202 2577743 "
+    "2557555 6556556 3444443 6555556 7446447 7446444 3445553 5557555 7222227 1111152 5564655 4444447 "
+    "5775555 5577755 2555552 6556444 2555521 6556555 3442116 7222222 5555557 5555522 5555775 5522255 "
+    "5552222 7112447 "
+    "6444446 4422211 3111113 2500000 0000007"
+).split()
+NARROW4 = (
+    "0000000 4444404 AA00000 0AFAFA0 478616E 9124489 4AA4BA5 4400000 2488842 8422248 0A4E4A0 044E440 "
+    "0000448 000F000 0000066 1124488 "
+    "69BD996 2622227 691248F E11611E 26AAF22 F8E1196 688E996 F122444 6996996 6997116 "
+    "0660660 0660624 1248421 00F0F00 8421248 6912404 69BBB87 "
+    "699F999 E99E99E 6988896 E99999E F88E88F F88E888 698B997 999F999 E44444E 1111196 9AACAA9 888888F "
+    "9FF9999 9DDBB99 6999996 E99E888 69999A5 E99EA99 788611E E444444 9999996 9999966 9999FF9 9966699 "
+    "AAA4444 F12488F "
+    "6444446 8842211 6222226 4A00000 000000F"
+).split()
+
 # 3 x 5, a row a nibble, bit 2 the left dot: the characters an axis label has
 TINY = {
     "0": "75557", "1": "26227", "2": "71747", "3": "71717", "4": "55711", "5": "74717",
@@ -129,8 +155,17 @@ def header():
           "static const uint8_t SF_55[64][5] = {"]
     for i in range(0, 64, 4):
         o.append("  " + " ".join("{" + ", ".join(f"0x{v:02x}" for v in r) + "}," for r in f55[i:i + 4]))
-    o += ["};",
-          "static const uint8_t SF_55_GAMMA[10] = {" + ", ".join(str(v) for v in gamma) + "};",
+    if len(NARROW3) != 64 or len(NARROW4) != 64 or {len(g) for g in NARROW3 + NARROW4} != {7}:
+        raise SystemExit("the narrow fonts are 64 glyphs of seven rows")
+    o += ["};", "",
+          "/* narrow capitals for stripes that lie above one another, ' ' to '_', seven rows a glyph, a",
+          "   row a byte: SF_N3 three dots wide (bit 2 the left dot), SF_N4 four (bit 3 the left dot) */"]
+    for name, font in (("SF_N3", NARROW3), ("SF_N4", NARROW4)):
+        o.append(f"static const uint8_t {name}[64][7] = {{")
+        for i in range(0, 64, 4):
+            o.append("  " + " ".join("{" + ", ".join(f"0x{int(d, 16):x}" for d in g) + "}," for g in font[i:i + 4]))
+        o.append("};")
+    o += ["static const uint8_t SF_55_GAMMA[10] = {" + ", ".join(str(v) for v in gamma) + "};",
           "", "#endif", ""]
     return "\n".join(o)
 

@@ -12,7 +12,10 @@
    SPDX-License-Identifier: MIT */
 #ifndef SOTTORX_CORE_H
 #define SOTTORX_CORE_H
+#ifndef SRX_API_GIVEN                    /* another radio's module names its own API um_api_t first
+                                            (radios/uv5rmini/mod/link.h: the same BK4829) */
 #include "uv21_mod.h"
+#endif
 
 #ifndef SR_LEN
 #define SR_LEN 128                       /* profile XL; 64 for L */

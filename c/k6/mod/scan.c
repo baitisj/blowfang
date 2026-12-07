@@ -45,9 +45,15 @@
    parameter block). A key ends the run normally.
    CI builds it as mod-scan.bin; tools/k6_scan.py patches the parameter block before it signs.
    No libraries, no division, no writable statics. SPDX-License-Identifier: MIT */
+/* Another radio's module may be this source (the UV-5R Mini's radios/uv5rmini/mod/scan.c): it
+   defines SCAN_API_GIVEN and gives k6_api_t (the shared prefix of c/common/radio_api.h, then
+   key_down, scratch and key_poll) and KM_RSSI_DBM itself, and may give its own FLMAX, ROWMAX
+   and SCAN_PAR_DEFAULTS. The K6's build defines none of them and is what it was. */
+#ifndef SCAN_API_GIVEN
 #define K6_MODULE_LEVEL 2
 #define K6_MODULE_OPT z
 #include "../k6_mod.h"
+#endif
 
 #define NSEG 4
 /* byte fields first: Thumb-1 loads reach bytes at offsets below 32 in one instruction */
@@ -73,13 +79,19 @@ typedef struct {
 } par_t;                  /* 76 */
 
 /* Defaults: 2 m, 144-148 MHz at 10 kHz, wide, 1.5 ms quick reads, 60 s */
-static const volatile par_t PAR = {
-    {'S', 'W', 'E', 'E', 'P', ' ', 'v', '1'}, 1, 1, 6, 10, 128, 6, {0, 0}, 1500, 12000, 60, 100, 60,
-    {400}, {5000}, 0, {144000000u}, {10000u}};
+#ifndef SCAN_PAR_DEFAULTS
+#define SCAN_PAR_DEFAULTS \
+  1, 1, 6, 10, 128, 6, {0, 0}, 1500, 12000, 60, 100, 60, {400}, {5000}, 0, {144000000u}, {10000u}
+#endif
+static const volatile par_t PAR = {{'S', 'W', 'E', 'E', 'P', ' ', 'v', '1'}, SCAN_PAR_DEFAULTS};
 
 #define HOT 10
+#ifndef FLMAX
 #define FLMAX 1024      /* bins, all segments: their floors live on the stack (3.5 KB free at the call) */
+#endif
+#ifndef ROWMAX
 #define ROWMAX 160      /* stack after the floors for the waterfall row: bins + row <= FLMAX + ROWMAX */
+#endif
 #define BLOCK 32
 #define CLEAR_DBM (-100)
 #define SPUR_DB 3

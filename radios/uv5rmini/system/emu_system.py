@@ -21,10 +21,20 @@ turns the power knob off and on, and sends "BFUP": the system must answer, leave
 record and reset the chip. The reset is then followed with the same RAM: the trial's entry
 must take the request, and the core must come up in update mode and answer the flasher's ping.
 
-THE RF CHIP MUST NEVER BE KEYED. The model fails the run at once on a write of the state
-register (0x30) with anything but idle and the two receive values, of the power amplifier's
-register (0x36) with anything but its idle value, on a transmit path pin of the chip not
-driven low, and on PR0 (high while the stock firmware transmits) driven high.
+THE RF CHIP IS KEYED ONLY THROUGH THE IMAGE'S GATE (system/rf.c, image 6 on), and the model
+fails the run at once on anything outside the gate's rules: the transmit state (0xC3FA, the
+microphone's converter off; any other transmit value never) written without the step before
+it, off 430 to 450 MHz, with the amplifier not idle, the paths, the band pin, PR0 or the
+audio not as the stock firmware keys up, a tone already on or the deviation not the stock
+one; keyed for more than 10 s; the frequency, the deviation or any state but idle written
+while keyed; the amplifier's register with anything but its idle value or, keyed, a bias of
+1 to 0x20 with the stock low power gain; the UHF transmit path's pin high except keyed with
+the amplifier on, the VHF one ever; the speaker switched on while keyed; PR0 high at any
+receive. Not keyed, the rules are image 5's: the state only idle and the two receive values.
+--tx runs mod/txtest.c along the gate's edges, --link an over of the K6 link (mod/linkrx.c:
+the packet must be the link's, twice, and the over must end with AG7EW in Morse), and
+--tx-hang a module that hangs keyed with the amplifier on: the watchdog ends it, and the image
+must put PR0 low and reset the chip before anything else when it is back.
 
 The board models added to the core's harness (core/emu_core.py, which this file uses) are
 written from the same facts as the system image: the RF chip's three-wire bus (PC1, PA10,
@@ -59,8 +69,31 @@ PANEL_ID = 0x83760F                 # what this radio's panel answers to command
 START_HZ = 440_850_000
 STATION_HZ = 441_000_000            # the model's chip hears a signal here: six 25 kHz steps up
 LEVEL_FLOOR, LEVEL_STATION = 0x06C, 0x0E4     # register 0x67: -120 and -60 dBm
+SCAN_LO = 440_800_000               # --scan's segment: sixteen 25 kHz bins from here
+SCAN_LINE = re.compile(r"(F\d |S\d |N |H |X |T |Z |R\d |uscan )")
 T2_CON, T2_CNT, T2_PRD = 0x1E0600, 0x1E0604, 0x1E0608
 TICK_HZ = 46875
+TX_STATE, TX_LO, TX_HI, TX_MAX_MS, TX_PA_MAX = 0xC3FA, 430_000_000, 450_000_000, 10_000, 0x20
+MORSE = {".-": "A", "--.": "G", "--...": "7", ".": "E", ".--": "W"}
+
+
+def link_parse(air):
+    """64 bytes off the air as the K6 link's packet (c/k6/mod/minilink.h: PN9 over all of it,
+    CRC-16/CCITT-FALSE in the last two bytes, the call in bytes 46 to 50) -> (type, sequence,
+    data), or None"""
+    s, p = 0x1FF, bytearray(air)
+    for i in range(64):
+        p[i] ^= s & 0xFF
+        for _ in range(8):
+            s = (s >> 1) | (((s ^ (s >> 5)) & 1) << 8)
+    c = 0xFFFF
+    for x in p[:62]:
+        c ^= x << 8
+        for _ in range(8):
+            c = ((c << 1) ^ 0x1021) & 0xFFFF if c & 0x8000 else (c << 1) & 0xFFFF
+    if p[0] != 0xAB or p[3] > 40 or c != int.from_bytes(p[62:64], "big") or bytes(p[46:51]) != b"AG7EW":
+        return None
+    return p[1], p[2], bytes(p[4:4 + p[3]])
 
 
 def start_table():
@@ -126,6 +159,26 @@ class RfChip:
         self.regs = dict(RF_REGS)           # as the firmware before left it
         self.speaker_on = 0
         self.n = None
+        self.clock = None                   # the timer's clock, for the transmitter's times
+        self.keyed = None                   # an over while it is keyed
+        self.overs = []                     # every over: ms, hz, pa, how long, packets, tone keying
+        self.fifo, self.fsk_done = [], None
+        self.pa_steps = []                  # [first, last] instruction of every stretch with the amplifier on
+
+    def ms(self):
+        return self.clock.ms() if self.clock else 0
+
+    def key_down(self, why):
+        k, self.keyed = self.keyed, None
+        if k:
+            k["ms"] = self.ms() - k["t"]
+            k["why"] = why
+            if k["tone"] and k["tone"][-1][1] is None:
+                k["tone"][-1][1] = self.ms()
+
+    def check_time(self):
+        if self.keyed and self.ms() - self.keyed["t"] > TX_MAX_MS + 50:
+            raise Fail(f"RF chip: keyed for more than {TX_MAX_MS} ms")
 
     def release(self):
         self.mem.low_inputs.discard(("C", 0))
@@ -138,8 +191,11 @@ class RfChip:
         return self.regs.get(0x30) == 0xBFF1 and abs(self.hz() - STATION_HZ) < 12_500
 
     def value(self, reg):
+        self.check_time()
         if reg == 0x00:
             return RF_REGS[0]
+        if reg == 0x0C and self.fsk_done is not None:      # the modem's interrupt: its packet is out
+            return 1 if self.ms() >= self.fsk_done else 0
         if reg == 0x67:
             return 0 if self.regs.get(0x30) != 0xBFF1 else (LEVEL_STATION if self.hears() else LEVEL_FLOOR)
         if reg == 0x0C:
@@ -150,11 +206,37 @@ class RfChip:
             return 0x03 if self.hears() else 0x60
         return self.regs.get(reg, 0)
 
-    def write(self, reg, v):
+    def write(self, reg, v, step=0):
         self.writes.append((reg, v))
+        self.check_time()
+        k = self.keyed
         if reg == 0x30:
-            if v not in (0x0000, 0x0200, 0xBFF1):
-                raise Fail(f"RF chip: its state register written {v:#06x}: only idle and receive are allowed")
+            if v not in (0x0000, 0x0200, 0xBFF1, TX_STATE):
+                raise Fail(f"RF chip: its state register written {v:#06x}: only idle, receive and the gate's "
+                           f"transmit state are allowed")
+            if k and v != 0x0000:
+                raise Fail(f"RF chip: keyed, its state register written {v:#06x}: only idle keys down")
+            if k:
+                if self.regs.get(0x36) != 0x0022:
+                    raise Fail("RF chip: keyed down with the amplifier still on")
+                self.key_down("idle")
+            pr0 = self.mem.rtc[ec.R3_PR_OUT] & 1
+            if v == TX_STATE:
+                if self.regs.get(0x30) != 0x0200:
+                    raise Fail("RF chip: keyed without the step before it (0x0200)")
+                if not TX_LO <= self.hz() <= TX_HI:
+                    raise Fail(f"RF chip: keyed on {self.hz()} Hz, outside {TX_LO} to {TX_HI}")
+                if self.regs.get(0x36) != 0x0022 or self.regs.get(0x33, 0) & 0x3838 != 0x0020 or pr0:
+                    raise Fail(f"RF chip: keyed with the amplifier at {self.regs.get(0x36, 0):#06x}, the path pins at "
+                               f"{self.regs.get(0x33, 0):#06x}, PR0 {pr0}: not the stock key-up")
+                if self.mem.driven.get(("C", 7)) != 1:
+                    raise Fail("RF chip: keyed with the band pin low (the stock firmware keys up with it high)")
+                if self.regs.get(0x47) != 0x6042 or self.mem.driven.get(("B", 8)) or self.mem.driven.get(("B", 9)):
+                    raise Fail("RF chip: keyed with the receive audio or the speaker on")
+                if self.regs.get(0x70, 0) or self.regs.get(0x40, 0) & 0x0FFF != 1290 or self.regs.get(0x51, 0):
+                    raise Fail("RF chip: keyed with a tone on, sub-audio on or the deviation not the stock 1290")
+                self.keyed = {"t": self.ms(), "hz": self.hz(), "pa": 0, "pkts": [], "tone": [], "ms": None}
+                self.overs.append(self.keyed)
             if v == 0xBFF1:
                 if self.regs.get(0x30) != 0x0200:
                     raise Fail("RF chip: receive switched on without the step before it (0x0200)")
@@ -162,20 +244,58 @@ class RfChip:
                     raise Fail(f"RF chip: receive with its path pins at {self.regs.get(0x33, 0):#06x}")
                 if self.mem.driven.get(("C", 7)) != (1 if self.hz() < 300_000_000 else 0):
                     raise Fail(f"RF chip: receive on {self.hz()} Hz with the band pin on the other band")
-                if self.regs.get(0x43) != 0x3028:
-                    raise Fail("RF chip: receive without the wide filter's value")
+                if self.regs.get(0x43) not in (0x3028, 0x4048):
+                    raise Fail("RF chip: receive with neither the wide filter's value nor the narrow one")
+                if pr0 or self.regs.get(0x36) != 0x0022:
+                    raise Fail("RF chip: receive with PR0 high or the amplifier not idle")
                 self.tunes.append(self.hz())
         if reg == 0x36 and v != 0x0022:
-            raise Fail(f"RF chip: the power amplifier's register written {v:#06x}")
+            if not k or v & 0xFF != 0xD7 or not 1 <= v >> 8 <= TX_PA_MAX:
+                raise Fail(f"RF chip: the power amplifier's register written {v:#06x}"
+                           + (" while keyed" if k else ""))
+            k["pa"] = v >> 8
+            self.pa_steps.append([step, None])
+        if reg == 0x36 and v == 0x0022 and self.pa_steps and self.pa_steps[-1][1] is None:
+            self.pa_steps[-1][1] = step
         if reg == 0x33 and v & 0x1818:
-            raise Fail(f"RF chip: its pins written {v:#06x}: a transmit path not driven low")
+            if v & 0x1808 or not k or not k["pa"]:
+                raise Fail(f"RF chip: its pins written {v:#06x}: a transmit path switched in"
+                           + (" with the amplifier off" if k else " without the gate"))
+        if k and reg in (0x38, 0x39, 0x40, 0x37):
+            raise Fail(f"RF chip: register {reg:#04x} written while keyed")
+        if k and reg == 0x70 and v & 0x8000 != self.regs.get(0x70, 0) & 0x8000:
+            if v & 0x8000:                      # tone 1 on: a Morse element begins
+                k["tone"].append([self.ms(), None, self.regs.get(0x71, 0)])
+            elif k["tone"]:
+                k["tone"][-1][1] = self.ms()
+        if reg == 0x5F:
+            self.fifo.append(v)
+        if reg == 0x59:
+            if v & 0x8000:
+                self.fifo = []
+            if v & 0x0800 and not self.regs.get(0x59, 0) & 0x0800:
+                if not k:
+                    raise Fail("RF chip: the modem told to send while not keyed")
+                k["pkts"].append((self.ms(), b"".join(bytes([w & 0xFF, w >> 8]) for w in self.fifo),
+                                  {r: self.regs.get(r) for r in (0x58, 0x72, 0x5A, 0x5B, 0x5C, 0x5D, 0x70)}))
+                # the chip's preamble and sync, then the FIFO, at REG_72's baud rate
+                self.fsk_done = self.ms() + (len(self.fifo) * 16 + 20 * 8 + 32) * 1000 * 10324 // (
+                    max(self.regs.get(0x72, 0), 1) * 1000)
+            if not v & 0x0800:
+                self.fsk_done = None
         if reg == 0x00:
             if v == 0x8000:                     # the reset: every register at its start value
-                self.regs = {0x31: 0x0001, 0x33: 0xFF00}
+                self.key_down("reset")
+                if self.pa_steps and self.pa_steps[-1][1] is None:
+                    self.pa_steps[-1][1] = step
+                self.regs = {0x31: 0x0001, 0x33: 0xFF00, 0x40: 0x3516}
+                self.fsk_done = None
             return
         self.regs[reg] = v
 
     def pin(self, name, pin, level, step):
+        if (name, pin) in (("B", 9), ("B", 8)) and level == 1 and self.keyed:
+            raise Fail("the speaker or the audio power switched on while keyed")
         if (name, pin) == ("B", 9) and level == 1:
             if self.regs.get(0x47) != 0x6142 or self.mem.driven.get(("B", 8)) != 1:
                 raise Fail("the speaker switched on before the chip's audio and the audio power")
@@ -190,7 +310,7 @@ class RfChip:
                     raise Fail(f"RF bus: chip select let go after {self.n} clocks")
                 self.frames.append((self.addr, self.val))
                 if not self.addr & 0x80 and self.present:
-                    self.write(self.addr, self.val)
+                    self.write(self.addr, self.val, step)
                 self.n = None
                 self.release()
             return
@@ -398,16 +518,31 @@ def main():
     ap.add_argument("--surf", type=Path, help="mod/surf.c built with -D SURF_RUN_S=3: after the first report this "
                                               "module runs (SURF on the real image), then BFUP; needs --module-key "
                                               "and sets --short. With --screens-out its last screen is written as "
-                                              "sys4-surf.png")
+                                              "sys5-surf.png")
     ap.add_argument("--surf-stay", type=Path, help="with --surf: mod/surf.c as it is built for the radio (it runs "
                                                    "until it is told to stop), loaded after --surf's run; BFMX "
                                                    "on the cable must end it")
     ap.add_argument("--stripes", type=Path, help="mod/stripes.c built: after the first report (and SURF) it runs, "
                                                  "key 2 is pressed, and it must say and return that pick; needs "
                                                  "--peek and --module-key and sets --short. With --screens-out "
-                                                 "its screen is written as sys4-stripes.png")
+                                                 "its screen is written as sys5-stripes.png")
     ap.add_argument("--peek", type=Path, help="mod/stripes.c built with -D STRIPES_PEEK -D MM_KEEP_ARENA: loaded "
                                               "after --stripes, it must find the pick that one left in the arena")
+    ap.add_argument("--scan", type=Path, help="mod/scan.c built and set up with tools/mini_scan.py for 440.8-441.2 "
+                                              "MHz at 25 kHz and two seconds: after the first report (and the "
+                                              "modules before) the K6's fast sweep runs on the real image and "
+                                              "must find the model's signal; needs --module-key and sets --short")
+    ap.add_argument("--ble", type=Path, help="mod/ble.c built with -D BLE_DRY -D BLE_SECONDS=2: after the first "
+                    "report it runs its queue, timers and interrupts round a stand-in for JieLi's controller, "
+                    "and returns 0 with every interrupt put back")
+    ap.add_argument("--tx", type=Path, help="mod/txtest.c built --level 3 -D TXTEST_SIM: after the first report "
+                    "it walks the transmit gate's edges (see the top of this file); needs --module-key and sets "
+                    "--short")
+    ap.add_argument("--link", type=Path, help="mod/linkrx.c built --level 3 -D LINK_PING=1 -D LINK_SECONDS=9: one "
+                    "over of the K6 link, the packet twice and AG7EW in Morse; needs --module-key and sets --short")
+    ap.add_argument("--tx-hang", type=Path, help="mod/hang.c built --level 3 -D HANG_KEYED_SIM: the last module of "
+                    "the run hangs keyed, the watchdog ends it, and the image must come back with the chip reset "
+                    "first; needs --module-key and sets --short")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
@@ -417,7 +552,14 @@ def main():
         ap.error("--surf-stay needs --surf")
     if bool(o.stripes) != bool(o.peek) or (o.stripes and not o.module_key):
         ap.error("--stripes needs --peek and --module-key")
-    o.short = o.short or bool(o.surf) or bool(o.stripes)
+    if o.scan and not o.module_key:
+        ap.error("--scan needs --module-key")
+    if o.ble and not o.module_key:
+        ap.error("--ble needs --module-key")
+    if (o.tx or o.link or o.tx_hang) and not o.module_key:
+        ap.error("--tx, --link and --tx-hang need --module-key")
+    o.short = (o.short or bool(o.surf) or bool(o.stripes) or bool(o.scan) or bool(o.ble) or bool(o.tx)
+               or bool(o.link) or bool(o.tx_hang))
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
@@ -443,6 +585,7 @@ def main():
     rf = RfChip(mem, o.rf == "ok")
     panel = PanelRead(mem, o.panel)
     clock = Clock(cpu, mem, o.tick_instr)
+    rf.clock = clock
     mem.on_pin = lambda *a: (rf.pin(*a), panel.pin(*a))
     mem.spi1_read = panel.spi_read
     mem.read_hooks[T2_CNT] = clock.count
@@ -477,7 +620,7 @@ def main():
     }
 
     out = bytearray()
-    lines, grabbed, glass, late = [], [], {}, []
+    lines, grabbed, glass, late, bus_ops = [], [], {}, [], []
 
     def on_tx(data):
         out.extend(data)
@@ -489,14 +632,22 @@ def main():
                 grabbed.append(text)            # the screen grab's lines: checked as a whole below
                 continue
             print(f"   radio: {text}   (at {cpu.steps}, {clock.ms()} ms)", flush=True)
+            if o.scan and SCAN_LINE.match(text):   # the sweep's lines: as many as its time gives, checked below
+                scan_lines.append(text)
+                continue
             m = re.search(r" ms=(\d+)", text)
             if m:                               # the image's clock against the timer's
                 late.append(clock.ms() - int(m.group(1)))
                 text = text.replace(m.group(0), " ms=*")
+            m = re.search(r" bop=(\d+)", text)
+            if m and int(m.group(1)):           # a register read as the image timed it: this clock's
+                bus_ops.append(int(m.group(1)))
+                text = text.replace(m.group(0), " bop=*")
             if text.startswith("runs "):        # the hello module's last line: what it drew is still there
                 module_glass.append(dict(mem.lcd.fb))
             lines.append(text)
 
+    scan_lines = []
     uart = ec.Uart(mem, on_tx, o.echo)
     mem.uart = uart
     bad, shots = [], {}
@@ -514,10 +665,10 @@ def main():
     def report(key, ptt, hz=START_HZ, mon=0):
         tail = f"wd={o.wdt_con:02X} mod={now['mod']} key={key:02X} ptt={ptt} lcdfault=0"
         if o.rf != "ok":
-            return f"BFSY 4 rf=FFFF r30=FFFF spi={spi_id} hz=0 lv=000 sq=0 mon={mon} tune=0 tkf=0 ms=* " + tail
+            return f"BFSY 6 rf=FFFF r30=FFFF spi={spi_id} hz=0 lv=000 sq=0 mon={mon} tune=0 tkf=0 bus=3C bop=0 ms=* " + tail
         on = hz == STATION_HZ
-        return (f"BFSY 4 rf=4829 r30=BFF1 spi={spi_id} hz={hz} lv={LEVEL_STATION if on else LEVEL_FLOOR:03X} "
-                f"sq={int(on)} mon={mon} tune=1 tkf=0 ms=* " + tail)
+        return (f"BFSY 6 rf=4829 r30=BFF1 spi={spi_id} hz={hz} lv={LEVEL_STATION if on else LEVEL_FLOOR:03X} "
+                f"sq={int(on)} mon={mon} tune=1 tkf=0 bus=02 bop=* ms=* " + tail)
 
     for cmd, said in RADIO_SAID.items():
         if bytes(spi_answer(cmd, len(said) // 2, "radio", False)).hex().upper() != said:
@@ -539,9 +690,9 @@ def main():
         levels = (o.modules / "levels2.m5u").read_bytes()         # mod/levels.c built with -D LV_S=2
     module_glass = []                    # the panel as hello left it, at its last line
     hello_says = [
-        re.compile(r"hello from a RAM module: abi 1 level 1 ram 00010[0-9a-f]{3} \+88\d{3}$"),
-        "rf 4829 hz 440850000 rssi2 -240 keys 0ff w30 -1" if o.rf == "ok" else
-        "rf ffff hz 0 rssi2 163 keys 0ff w30 -1",
+        re.compile(r"hello from a RAM module: abi 1 level 3 ram 00010[0-9a-f]{3} \+88\d{3}$"),
+        "rf 4829 hz 440850000 rssi2 -240 keys 0ff w30 -1 w30rx 0" if o.rf == "ok" else
+        "rf ffff hz 0 rssi2 163 keys 0ff w30 -1 w30rx -1",
         "tuned 162550000 rssi2 -240" if o.rf == "ok" else "tuned 162550000 rssi2 163",
         re.compile(r"runs 42 took \d+ ram0 00$"),
     ]
@@ -551,28 +702,29 @@ def main():
         out, sent = [], 0
         for ln in mini_mod.lines(img)[:-1]:
             if ln.startswith("BFML"):
-                want = f"BFSY 4 ml {len(img):05X} ok"
+                want = f"BFSY 6 ml {len(img):05X} ok"
             else:
                 sent = min(sent + mini_mod.CHUNK, len(img))
-                want = f"BFSY 4 md {sent:05X} ok"
+                want = f"BFSY 6 md {sent:05X} ok"
             out.append((send(ln), want, None))
         for k, want in enumerate(answers):
             out.append((send("BFMR") if not k else None, want, None))
         return out
 
     def run_hello(serial, with_key):
-        out = load(mini_mod.sign(hello, with_key, serial), f"BFSY 4 mod run {serial:08X}", *hello_says,
-                   "BFSY 4 mod end 00005AFE")
+        out = load(mini_mod.sign(hello, with_key, serial), f"BFSY 6 mod run {serial:08X}", *hello_says,
+                   "BFSY 6 mod end 00005AFE")
         now["mod"] = 2
         return out + [(None, report(0xFF, 0), None)]
 
     def refused(img, code):
-        out = load(img, f"BFSY 4 mod no {code}")
+        out = load(img, f"BFSY 6 mod no {code}")
         now["mod"] = 3
         return out
 
     # the run: (what to do, the line that must come next) or (what to do, a test of the pins)
     hang_test = bool(hello and key and not o.short)
+    tx_hang = bool(o.tx_hang)            # the run ends in the watchdog too: a module that hangs keyed
     # the watchdog's register: 4 s for a module's run, and back to what the image found
     WD_4S = [("and", 0xEF), ("write", 0), ("write", 0x0C), ("or", 0x10)]
     wd_back = [("and", 0xEF), ("write", 0), ("write", o.wdt_con & 0x2F)] + ([("or", 0x10)] if o.wdt_con & 0x10 else [])
@@ -582,17 +734,17 @@ def main():
         # SURF (mod/surf.c, the UV-21's SURF on this glass) for three seconds by its own clock:
         # its start line, its end line, the frequency it was on (440,850 kHz) as its return
         now["mod"] = 2
-        script += load(mini_mod.sign(o.surf.read_bytes(), key, 500), "BFSY 4 mod run 000001F4",
+        script += load(mini_mod.sign(o.surf.read_bytes(), key, 500), "BFSY 6 mod run 000001F4",
                        re.compile(r"surf 70cm 440\.850 25k$"), re.compile(r"end sw=\d+$"),
-                       "BFSY 4 mod end 0006BA12")
+                       "BFSY 6 mod end 0006BA12")
         script += [(lambda: surf_glass.append(mem.lcd.art()), report(0xFF, 0), None)]
     if o.surf_stay:
         # the same SURF with no end of its own (what stays on the radio as its screen): BFMX on
         # the cable is the only thing that ends it, at its next poll
-        script += load(mini_mod.sign(o.surf_stay.read_bytes(), key, 501), "BFSY 4 mod run 000001F5",
+        script += load(mini_mod.sign(o.surf_stay.read_bytes(), key, 501), "BFSY 6 mod run 000001F5",
                        re.compile(r"surf 70cm 440\.850 25k$"))
         script += [(send("BFMX"), re.compile(r"end sw=\d+$"), None),
-                   (None, "BFSY 4 mod end 0006BA12", None),
+                   (None, "BFSY 6 mod end 0006BA12", None),
                    (None, report(0xFF, 0), None)]
     stripes_glass = []
     if o.stripes:
@@ -601,13 +753,70 @@ def main():
         # peek, loaded after it, finds that pick in the arena's last words: the image leaves
         # the arena alone between two modules.
         now["mod"] = 2
-        script += load(mini_mod.sign(o.stripes.read_bytes(), key, 510), "BFSY 4 mod run 000001FE",
+        script += load(mini_mod.sign(o.stripes.read_bytes(), key, 510), "BFSY 6 mod run 000001FE",
                        "stripes: 1-4 the sharpest text, 0 none; waiting for the key")
+        # while it waits: the cable's report (the arena says 5, a module runs; the watchdog's
+        # register is the module's 4 s), the measuring line, and the screen, which is the module's
+        script += [(send("BFID"), re.sub(r"wd=.. mod=.", "wd=1C mod=5", report(0xFF, 0)), None),
+                   (send("BFRS"), f"BFSY 6 rx hz={START_HZ} lv={LEVEL_FLOOR:03X} no=45 gl=60 sq=0 ms=*", None),
+                   (lambda: (glass.update(mem.lcd.fb), uart.queue.extend(b"BFSG\r\n")),
+                    lambda: bool(grabbed) and grabbed[-1].startswith("scr e "), None)]
         script += [(lambda: (stripes_glass.append(mem.lcd.art()), mem.keys.add((3, 2))), "pick 2", None),
-                   (lambda: mem.keys.clear(), "BFSY 4 mod end 00000002", None),
+                   (lambda: mem.keys.clear(), "BFSY 6 mod end 00000002", None),
                    (None, report(0xFF, 0), None)]
-        script += load(mini_mod.sign(o.peek.read_bytes(), key, 511), "BFSY 4 mod run 000001FF", "peek pick 2",
-                       "BFSY 4 mod end 00000002")
+        script += load(mini_mod.sign(o.peek.read_bytes(), key, 511), "BFSY 6 mod run 000001FF", "peek test 1 pick 2",
+                       "BFSY 6 mod end 00000002")
+        script += [(None, report(0xFF, 0), None)]
+    scan_glass = []
+    if o.scan:
+        # the K6's fast sweep (mod/scan.c) over sixteen bins round the model's signal for two
+        # seconds: it returns the signals on its list, one
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.scan.read_bytes(), key, 520), "BFSY 6 mod run 00000208",
+                       "BFSY 6 mod end 00000001")
+        script += [(lambda: scan_glass.append(screen_text(mem.lcd)), report(0xFF, 0), None)]
+    if o.ble:
+        # Bluetooth (mod/ble.c) with a stand-in for the controller: two seconds of its task's
+        # queue, a timer and a wake, then the shutdown message, and back with interrupts off.
+        # Its "ble irq" lines show icfg: the core left both gates (0x300) shut, the module runs
+        # with both open, and the check at the end of this run finds them shut again
+        now["mod"] = 2
+        state = r" t=\d+ posts=\d+ wakes=[01] ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
+        gates = r"ble irq n=0 rx=0 evn=0 icfg=[0-9a-f]{5}%s[0-9a-f]{2} was=[0-9a-f]{5}[048c][0-9a-f]{2} ipm=0 lock=0 "
+        gates += r"on=0000 pend=0000 fin=0 ck=0$"
+        script += load(mini_mod.sign(o.ble.read_bytes(), key, 530), "BFSY 6 mod run 00000212",
+                       re.compile("ble up" + state), re.compile("ble adv" + state),
+                       re.compile(gates % "[37bf]"),
+                       re.compile(r"ble dry msgs 2 ticks 1$"),
+                       re.compile(r"ble end t=2\d\d\d posts=\d+ wakes=1 ev=0 evt=00000000 last=00000000 heap=0 "
+                                  r"irq=00000000$"),
+                       re.compile(gates % "[0-9a-f]"),
+                       "ble rc 0 at 00000000 qfull 0 sem 1",
+                       "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0",
+                       "BFSY 6 mod end 00000000")
+        script += [(None, report(0xFF, 0), None)]
+    if o.tx:
+        # the transmit gate's edges (mod/txtest.c): what it says is what the gate answered, and
+        # the model's own rules run under it; the overs are checked after the run
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.tx.read_bytes(), key, 540), "BFSY 6 mod run 0000021C",
+                       "tx out -1 -1 -1",
+                       "tx a on=0 r30=c3fa r36=0022 w=-1 -1 -1 -1 -1 -1 -1 0 again=-2 down=1 after=bff1",
+                       "tx b on=0 r36=20d7 r33=0030 off r30=bff1 r36=0022 r33=0020",
+                       "tx c hop=bff1 tune=bff1",
+                       "tx d max=1",
+                       "tx e keyed, returning",
+                       "BFSY 6 mod end 00007E57")
+        script += [(None, report(0xFF, 0), None)]
+    if o.link:
+        # one over of the K6 link (mod/linkrx.c with a ping): three seconds in, the channel
+        # clear, it keys with the amplifier off, sends its packet twice, identifies and listens
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.link.read_bytes(), key, 550), "BFSY 6 mod run 00000226",
+                       "link start level=3 ping=01 pa=00",
+                       "link tx D q=01 r=0",
+                       "link end rx=00 tx=01 bad=00 sync=0000 spur=0000 idle=0000",
+                       "BFSY 6 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
@@ -623,12 +832,12 @@ def main():
         flipped = good[1][:12] + ("0" if good[1][12] != "0" else "1") + good[1][13:]
         now["mod"] = 1                   # refused for now, and still loading: the rest may yet come
         script += [
-            (send(good[0]), f"BFSY 4 ml {len(hello):05X} ok", None),
-            (send(flipped), "BFSY 4 md 00000 no", None),
-            (send(good[1]), f"BFSY 4 md {mini_mod.CHUNK:05X} ok", None),
-            (send(good[1]), f"BFSY 4 md {mini_mod.CHUNK:05X} ok", None),       # said twice: taken once
-            (send(good[3]), f"BFSY 4 md {mini_mod.CHUNK:05X} no", None),       # out of order
-            (send("BFMR"), "BFSY 4 mod no -1", None),
+            (send(good[0]), f"BFSY 6 ml {len(hello):05X} ok", None),
+            (send(flipped), "BFSY 6 md 00000 no", None),
+            (send(good[1]), f"BFSY 6 md {mini_mod.CHUNK:05X} ok", None),
+            (send(good[1]), f"BFSY 6 md {mini_mod.CHUNK:05X} ok", None),       # said twice: taken once
+            (send(good[3]), f"BFSY 6 md {mini_mod.CHUNK:05X} no", None),       # out of order
+            (send("BFMR"), "BFSY 6 mod no -1", None),
             (send("BFID"), report(0xFF, 0), None),
         ]
         # the level module: a line a second with what the model's chip reads, its own screen
@@ -637,10 +846,10 @@ def main():
                         r"no=45 gl=60 sq=0$")
         t_levels = []
         now["mod"] = 2
-        script += load(mini_mod.sign(levels, key, 350), "BFSY 4 mod run 0000015E",
+        script += load(mini_mod.sign(levels, key, 350), "BFSY 6 mod run 0000015E",
                        "levels: hz 440850000 seconds 2")
         script += [(lambda: t_levels.append(clock.ms()), lv, None), (None, lv, None),
-                   (None, "BFSY 4 mod end 00000002", None),
+                   (None, "BFSY 6 mod end 00000002", None),
                    (lambda: t_levels.append(clock.ms()), report(0xFF, 0), None)]
         script[-2] = script[-2][:2] + ("levels",)
     if not o.short:
@@ -674,7 +883,7 @@ def main():
             # over the cable to the other band, and the short line for measuring
             (lambda: uart.queue.extend(b"BFTU162550000\r\n"), report(0xFF, 0, 162_550_000), None),
             (lambda: uart.queue.extend(b"BFRS\r\n"),
-             f"BFSY 4 rx hz=162550000 lv={LEVEL_FLOOR:03X} no=45 gl=60 sq=0 ms=*", None),
+             f"BFSY 6 rx hz=162550000 lv={LEVEL_FLOOR:03X} no=45 gl=60 sq=0 ms=*", None),
             (lambda: uart.queue.extend(b"BFTU999\r\nBFTU700000000\r\nBFID\r\n"), report(0xFF, 0, 162_550_000), None),
             (lambda: mem.keys.add((0, 0)), report(0x00, 0), None),
             (lambda: mem.keys.clear(), report(0xFF, 0), None),
@@ -683,11 +892,16 @@ def main():
         ]
     if hang_test:
         # a module that never returns: the watchdog must end it (the run goes on below)
-        script += load(mini_mod.sign(hang, key, 400), "BFSY 4 mod run 00000190",
+        script += load(mini_mod.sign(hang, key, 400), "BFSY 6 mod run 00000190",
                        "hang: looping with no poll; the watchdog ends this")
         script += [(None, lambda: False, None)]
+    elif tx_hang:
+        # the same, keyed with the amplifier on: the watchdog ends it (the run goes on below)
+        script += load(mini_mod.sign(o.tx_hang.read_bytes(), key, 560), "BFSY 6 mod run 00000230",
+                       "hang: keyed, looping with no poll; the watchdog ends this")
+        script += [(None, lambda: False, None)]
     else:
-        script += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 4 restart", None)]
+        script += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 6 restart", None)]
 
     wdt_ms = lambda: 1 << (mem.p33.get(0x80, 0) & 15)  # noqa: E731
     played = {"said": 0}
@@ -701,6 +915,7 @@ def main():
             while cpu.steps - start < steps:
                 for _ in range(2000):
                     cpu.step()
+                rf.check_time()
                 if mem.p33.get(0x80, 0) & 0x10 and cpu.steps - mem.wdt_fed > wdt_ms() * TICK_HZ // 1000 * o.tick_instr:
                     raise Watchdog()
                 act, want, name = script[stage] if stage < len(script) else (None, None, None)
@@ -781,7 +996,7 @@ def main():
     print(f"   entry: {seen.get('entry')}, core entries {[r.hex() for r in seen.get('core', [])]}")
     # (SURF's first screen, every pixel of the glass and all its text, is one stretch between
     # two feeds: the bound there is a second by the timer, of the four its watchdog gives it)
-    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes else 250_000)
+    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes or o.scan or o.ble else 250_000)
     if o.rf != "ok":
         print("   RF frames:", [f"{a:02x}:{v:04x}" for a, v in rf.frames])
     print(f"   RF bus: {len(rf.frames)} frames; panel reads by hand: {panel.reads}, "
@@ -803,11 +1018,13 @@ def main():
             bad.append("the core used the flash before it started the system")
     if len(seen.get("core", [])) != 1 or seen["core"][0][6:8] != b"\x01\xbf":
         bad.append("the core was not entered once, with the reason 'updated' in the record")
-    if ended != ("watchdog" if hang_test else "reset") and not err:
-        bad.append(f"the run ended by {ended}, not by " + ("the watchdog in the module that hangs" if hang_test
-                                                           else "the system's reset"))
+    if ended != ("watchdog" if hang_test or tx_hang else "reset") and not err:
+        bad.append(f"the run ended by {ended}, not by " + ("the watchdog in the module that hangs"
+                                                           if hang_test or tx_hang else "the system's reset"))
     if chip.ops or mem.spi_use or bytes(chip.mem) != before:
         bad.append("the system touched the internal flash")
+    if o.ble and getattr(cpu, "icfg", 0) & 0x300:
+        bad.append(f"after the Bluetooth module icfg is {cpu.icfg:#x}: an interrupt gate was left open")
     table = start_table()
     if len(table) != 34:
         bad.append(f"the public firmware's start table was read as {len(table)} values, not 34")
@@ -820,13 +1037,37 @@ def main():
         if rf.writes[:2 + len(table)] != [(0x00, 0x8000), (0x00, 0x0000)] + table:
             bad.append("the RF chip was not reset and given the stock start table, value for value, in order")
         ups = [START_HZ + 25_000 * k for k in range(1, 7)]
-        # hello tunes away and the image tunes back; after the level module the image tunes again
-        away = [162_550_000, START_HZ, START_HZ] if ran else []
+        # hello arms the receiver again where it is (register 0x30's two receive values, a module's
+        # from image 5 on), tunes away and the image tunes back; after the level module the image
+        # tunes again
+        away = [START_HZ, 162_550_000, START_HZ, START_HZ] if ran else []
         want_tunes = [START_HZ] if o.short else [START_HZ] + away + ups + [STATION_HZ - 25_000, 162_550_000, START_HZ]
         if o.stripes:
             want_tunes = want_tunes + [START_HZ] * 2   # the image tunes back after each of the two modules
+        if o.ble:
+            want_tunes = want_tunes + [START_HZ]       # and after the Bluetooth module
+        if o.tx:
+            # the gate test's own moves: three tunes outside the band and back; the receiver armed
+            # again after each of its six overs, with the hop behind the third and a tune behind
+            # the fourth; and the image's tune behind the module
+            want_tunes = want_tunes + [146_520_000, 429_987_500, 450_012_500] + [START_HZ] * 10
+        if o.link:
+            # the link: its own tune, the receiver armed again after its over and tuned by the
+            # link to listen, and the image's tune behind the module
+            want_tunes = want_tunes + [START_HZ] * 4
+        if o.scan and not err:
+            # the sweep's moves: the sixteen bins, the floors' reads up to ten steps past them
+            # and the refine's narrow steps round a signal; the image's tune back the last
+            k = len(want_tunes)
+            mine = rf.tunes[k - 1:-1] if not (o.surf or o.stripes) else [t for t in rf.tunes if t != START_HZ]
+            print(f"   scan: {len(mine)} moves, {min(mine, default=0)} to {max(mine, default=0)} Hz, "
+                  f"{len(set(mine))} frequencies")
+            if (len(mine) < 40 or rf.tunes[-1] != START_HZ or min(mine) < SCAN_LO - 50_000
+                    or max(mine) > SCAN_LO + 26 * 25_000 or len(set(mine)) < 16):
+                bad.append("the scan did not sweep its segment and leave the image to tune back")
+            want_tunes = rf.tunes
         if o.surf and not err:
-            # SURF's own tunes: all inside its window round the start (+-1 MHz; a CW wake look is
+            # SURF's own tunes: all inside its window round the start (+-1 MHz and half an outer bin; a CW wake look is
             # on the start itself), the image's tune back after it the last. Few of them: this
             # clock counts instructions, and the first screen's pixels take most of the three
             # seconds here (the radio's processor is many times quicker than 1.5 million a second)
@@ -834,10 +1075,22 @@ def main():
             print(f"   SURF: {len(mine)} tunes, {min(mine, default=0)} to {max(mine, default=0)} Hz, "
                   f"{len(set(mine))} frequencies")
             if (len(mine) < 5 or rf.tunes[0] != START_HZ or rf.tunes[-1] != START_HZ
-                    or min(mine) < START_HZ - 1_000_000 or max(mine) > START_HZ + 1_000_000 or len(set(mine)) < 5):
+                    or min(mine) < START_HZ - 1_100_000 or max(mine) > START_HZ + 1_100_000 or len(set(mine)) < 5):
                 bad.append("SURF did not sweep inside its window and leave the image to tune back")
             want_tunes = rf.tunes
+            # built for image 5 (level 2 in its head) SURF hops: the chip's state goes to idle only
+            # in the image's own tunes, one at the start (and one in the chip's setup before it)
+            # and one after each module
+            idle = sum(1 for r, v in rf.writes if (r, v) == (0x30, 0))
+            mods = 1 + bool(o.surf_stay) + 2 * bool(o.stripes)
+            print(f"   SURF: level {o.surf.read_bytes()[12]}, the chip's state written idle {idle} times, {mods} modules")
+            if o.surf.read_bytes()[12] >= 2 and idle != 2 + mods:
+                bad.append("SURF built for image 5 did not hop: the chip's state went to idle inside its run")
         want_band = [1, 0] if o.short else [1, 0] + ([1, 0] if ran else []) + [1, 0]
+        if o.tx or o.link or tx_hang:
+            # (keyed, the band pin is high as the stock firmware has it, and low again to
+            # receive on 70 cm: the chip model checks it at every key-up and every receive)
+            want_band = pins("C", 7)
         want_audio = [0] if o.short else [0, 1, 0, 1, 0]
         if rf.regs.get(0x47) != 0x6042:
             bad.append("the chip's receive audio was left on at the end")
@@ -848,16 +1101,35 @@ def main():
     for pin, what in ((8, "audio power"), (9, "speaker amplifier")):
         if pins("B", pin) != want_audio:
             bad.append(f"PB{pin} ({what}) went {pins('B', pin)}, not {want_audio}")
-    if mem.rtc[ec.R3_PR_OUT] & 1 or mem.rtc[ec.R3_PR_DIR] & 1:
+    if (mem.rtc[ec.R3_PR_OUT] & 1 or mem.rtc[ec.R3_PR_DIR] & 1) and not tx_hang:
         bad.append("PR0 (high while the stock firmware transmits) is not an output driven low")
-    if any(op != "and" and a in (ec.R3_PR_OUT, ec.R3_PR_DIR) and v & 1 for _, op, a, v in mem.p33_ops):
-        bad.append("PR0 was driven high, or made an input, at some point")
+    if any(op != "and" and a == ec.R3_PR_DIR and v & 1 for _, op, a, v in mem.p33_ops):
+        bad.append("PR0 was made an input at some point")
+    # PR0 goes high only inside the gate, between the amplifier's register going on and off
+    pr0_up = [st for st, op, a, v in mem.p33_ops if op != "and" and a == ec.R3_PR_OUT and v & 1]
+    if any(not any(a <= st and (b is None or st <= b) for a, b in rf.pa_steps) for st in pr0_up):
+        bad.append("PR0 was driven high outside a keyed stretch with the amplifier on")
+    if len(pr0_up) != len(rf.pa_steps):
+        bad.append(f"PR0 went high {len(pr0_up)} times for {len(rf.pa_steps)} stretches with the amplifier on")
+    if rf.overs and not (o.tx or o.link or tx_hang):
+        bad.append(f"the chip was keyed {len(rf.overs)} times in a run with no transmit test")
     if mem.reg(T2_CON) != 0xC9 or mem.reg(T2_PRD) != 0xFFFF:
         bad.append(f"timer 2 is not counting the crystal over 512 through all 16 bits (CON {mem.reg(T2_CON):#x})")
-    if clock.waits.count(30000) != len(rf.tunes):
-        bad.append(f"not one 30 ms wait for every tune: waits {sorted(set(clock.waits))}")
+    # the image's own tune takes the chip's state through idle (once more in the chip's setup)
+    # and waits 30 ms; a module's hop (image 5 on) does neither
+    # (an over takes it through idle twice more, at key-up and at key-down; once when the
+    # watchdog came instead of the key-down)
+    full = (sum(1 for r, v in rf.writes if (r, v) == (0x30, 0)) - (1 if rf.present else 0)
+            - sum(2 if k["ms"] is not None else 1 for k in rf.overs))
+    if clock.waits.count(30000) != full:
+        bad.append(f"not one 30 ms wait for every tune ({full}): waits {sorted(set(clock.waits))}")
     print(f"   RF chip: {len(rf.writes)} writes, tuned {rf.tunes}; the image's clock against the timer's: "
           f"{min(late, default=None)} to {max(late, default=None)} ms late over {len(late)} lines")
+    # (this clock counts instructions at 1.5 million a second: the radio's processor is many
+    # times quicker, and there the same read is a quarter of a millisecond)
+    print(f"   bus: a register read took {sorted(set(bus_ops))} us by the image's own timing on this clock")
+    if o.rf == "ok" and (not bus_ops or max(bus_ops) > 3000 or min(bus_ops) < 20):
+        bad.append(f"the image's quick bus: a register read timed at {sorted(set(bus_ops))} us")
     # a report's "ms" is read a little before its line is out: some ms late, never a turn of the
     # timer (1398 ms) or more, which would be a turn the image's polling missed
     if not late or min(late) < 0 or max(late) > 400:
@@ -871,17 +1143,18 @@ def main():
                    f"once before a module's run")
     wd_set = [(op, v) for _, op, a, v in mem.p33_ops if a == 0x80 and (op, v) != ("or", 0x40)]
     ends = sum(1 for x in lines if " mod end " in x)
-    if runs != ends + (1 if hang_test else 0) or wd_set != (WD_4S + wd_back) * ends + WD_4S * (runs - ends):
+    if runs != ends + (1 if hang_test or tx_hang else 0) or wd_set != (WD_4S + wd_back) * ends + WD_4S * (runs - ends):
         bad.append(f"the watchdog was not set to 4 s before each module's run ({runs}) and put back as "
                    f"found after each that returned ({ends}): {wd_set[:10]}")
-    if mem.p33.get(0x80, 0) & 0x3F != (0x1C if hang_test else o.wdt_con):
+    if mem.p33.get(0x80, 0) & 0x3F != (0x1C if hang_test or tx_hang else o.wdt_con):
         bad.append(f"the watchdog's register was left at {mem.p33.get(0x80, 0):#04x}")
     spi_want = [[0x04, 4, "one line"]]
-    rows_read = [] if o.short else [[0x2E, 386, "one line"]] * 128      # the screen grab: a read a row
+    grab_run = not o.short or bool(o.stripes)                            # (the stripe test's run grabs its screen)
+    rows_read = [[0x2E, 386, "one line"]] * 128 if grab_run else []      # the screen grab: a read a row
     if panel.reads or panel.spi_reads != spi_want + rows_read:
         bad.append(f"the panel was not read through SPI1 as planned (its ID, then the grab's rows): "
                    f"{panel.reads} {panel.spi_reads[:4]} ({len(panel.spi_reads)} reads)")
-    if not o.short and not err:
+    if grab_run and not err:
         try:
             w, h, fmt, px = screen_grab.grab("\n".join(grabbed))
             size = sum(len(x) + 2 for x in grabbed)
@@ -894,7 +1167,7 @@ def main():
             elif px != want_px:
                 rows = [y for y in range(128) if px[y] != want_px[y]]
                 bad.append(f"the screen grab differs from the panel in rows {rows[:8]}")
-            elif len({v for r in px.values() for v in r}) != 2:
+            elif len({v for r in px.values() for v in r}) != 2 and not o.stripes:
                 bad.append("the grabbed screen is not text in two colours")
         except screen_grab.Bad as e:
             bad.append(f"the screen grab: {e}")
@@ -917,8 +1190,56 @@ def main():
         bad.append(f"PB10 went {hold()}: not held, and let go only while the knob was off")
     if len(uart.bauds) != 1:
         bad.append("the cable's baud rate was set more than once")
-    if not hang_test:
+    if not hang_test and not tx_hang:
         request_record()
+
+    def morse_of(tone):
+        """the tone's keying as text: elements of one unit and three, gaps of three between letters"""
+        if not tone or any(b is None for _, b, _ in tone):
+            return None
+        unit = min(b - a for a, b, _ in tone)
+        text, sym = "", ""
+        for i, (a, b, _) in enumerate(tone):
+            sym += "-" if b - a > 2 * unit else "."
+            if i + 1 == len(tone) or tone[i + 1][0] - b > 2 * unit:
+                text += MORSE.get(sym, "?")
+                sym = ""
+        return text
+
+    if o.tx and not err:
+        # the gate test's overs as the chip saw them: six, all on 440.850; the first down at the
+        # 300 ms it asked, the second with the amplifier at the image's most, the fifth at the
+        # image's 10 s, the last ended by the image behind the module
+        tx = rf.overs[:6]
+        print("   gate test: overs " + ", ".join(f"{k['ms']} ms pa {k['pa']:#x}" for k in tx))
+        if (len(tx) != 6 or any(k["hz"] != START_HZ for k in tx) or [k["pa"] for k in tx] != [0, 0x20, 1, 0, 0, 0]
+                or not 290 <= tx[0]["ms"] <= 330 or not TX_MAX_MS - 20 <= tx[4]["ms"] <= TX_MAX_MS + 30
+                or tx[5]["ms"] is None or tx[5]["ms"] > 500):
+            bad.append("the gate test's overs are not as planned: six on 440.850, 300 ms, the amplifier's most, "
+                       "10 s, and the last ended by the image")
+
+    if o.link and not err:
+        # the link's over: on 440.850 with the amplifier off, the link's packet twice (plain FSK
+        # at 2400 baud behind a long preamble, a data packet "MINI PING 01" with the call in it), then AG7EW in
+        # Morse on an 800 Hz tone, and down inside the 8 s it asked
+        mine = rf.overs[6 if o.tx else 0:][:-1 if tx_hang else None]
+        k = mine[0] if mine else {"pkts": [], "tone": [], "ms": None, "pa": None, "hz": 0}
+        # (on the air: 64 bytes of 0x55, 44 of them from the FIFO, the sync, the packet)
+        got = [link_parse(air[48:]) if len(air) == 112 and air[:48] == b"\x55" * 44 + bytes([0x07, 0x6B, 0x3E, 0x36])
+               else None for _, air, _ in k["pkts"]]
+        sets = [r for _, _, r in k["pkts"]]
+        ident = morse_of(k["tone"])
+        print(f"   link: {len(mine)} over(s), {k['ms']} ms, pa {k['pa']}, packets {got}, modem {sets[:1]}, "
+              f"Morse {ident!r} on tone word {sorted({w for _, _, w in k['tone']})}")
+        if len(mine) != 1 or k["hz"] != START_HZ or k["pa"] != 0 or not k["ms"] or k["ms"] > 8000:
+            bad.append("the link's over is not one over on 440.850 with the amplifier off, inside 8 s")
+        if got != [(1, 1, b"MINI PING 01")] * 2:
+            bad.append(f"the link's over did not carry its data packet twice: {got}")
+        if any(r != {0x58: 0x00E9, 0x72: 0x60CB, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: 0x00E0}
+               for r in sets):
+            bad.append(f"the link's modem settings are not the K6's: {sets[:1]}")
+        if ident != "AG7EW" or {w for _, _, w in k["tone"]} != {8260}:
+            bad.append(f"the link's over did not end with AG7EW in Morse at 800 Hz: {ident!r}")
 
     if o.surf and not err:
         # SURF's last screen, still on the glass when the image said the module's end: the whole
@@ -926,15 +1247,48 @@ def main():
         # digits, the yellow pointer at the middle bin (mod/surf.c's layout)
         art = surf_glass[0] if surf_glass else []
         flat = [c for row in art for c in row]
-        tall = sum(1 for row in art[10:30] for c in row[:92] if c == 0xFFFF)
+        tall = sum(1 for row in art[9:29] for c in row[:92] if c == 0xFFFF)
         print(f"   SURF's screen: {len(flat)} pixels, {flat.count(None)} never written, {len(set(flat))} colours, "
               f"{tall} white in the frequency's rows")
         if o.screens_out and len(flat) == 128 * 128 and None not in flat:
             o.screens_out.mkdir(parents=True, exist_ok=True)
-            screen_grab.png(o.screens_out / "sys4-surf.png", dict(enumerate(art)), 3, 128, 128)
+            screen_grab.png(o.screens_out / "sys5-surf.png", dict(enumerate(art)), 3, 128, 128)
         if (len(flat) != 128 * 128 or None in flat or set(art[0]) != {0x118C} or not 300 <= tall <= 900
-                or art[65][20] != 0xFE40):
+                or art[75][20] != 0xFE40):
             bad.append("SURF's screen is not its layout: the title bar, the frequency's digits, the middle's pointer")
+
+    if o.scan and not err:
+        # what the sweep said: the floors, sweeps, the model's signal found on its frequency at
+        # its level (-60 dBm) and kept as an over until the end, the summary with bins a
+        # second, and every move a quick one (register 0x30's two receive values, hop)
+        said_scan = "\n".join(scan_lines)
+        new = re.findall(r"^N (\d+\.\d+) (-?\d+) ", said_scan, re.M)
+        z = re.search(r"^Z sw=(\d+) bins=(\d+) ms=(\d+) bps=(\d+) hot=(\d+)$", said_scan, re.M)
+        mv = re.search(r"^uscan fast=(\d+) slow=(\d+) level=3$", said_scan, re.M)
+        print(f"   scan: {len(scan_lines)} lines, new {new}, {z.group(0) if z else None}, {mv.group(0) if mv else None}")
+        if not re.search(r"^F0 -1[12]\d q-1[12]\d:( -?\d+){8}$", said_scan, re.M):
+            bad.append("the scan did not say its floors")
+        if new != [("%.3f" % (STATION_HZ / 1e6), "-60")] and new != [("%.3f" % (STATION_HZ / 1e6), "-61")]:
+            bad.append(f"the scan did not find the model's one signal on its frequency: {new}")
+        if not z or int(z.group(1)) < 3 or int(z.group(2)) != 16 * int(z.group(1)) or z.group(5) != "1":
+            bad.append("the scan's summary is not sweeps of sixteen bins with one signal")
+        if not mv or int(mv.group(1)) < 40 or mv.group(2) != "0":
+            bad.append("the scan did not move the quick way every time")
+        if not re.search(rf"^T {STATION_HZ / 1e6:.3f} n\d+ t\d+ -6[01] d\d+$", said_scan, re.M):
+            bad.append("the scan's list does not end with the signal")
+        # its screen when it ended: the first line is the bins a second of the last sweep, which
+        # this clock makes its own (something must be written there); the three under it are the
+        # signal, its level and what ends the run, kept in sys5-scan.txt with the first left blank
+        g = (scan_glass[0] if scan_glass else "").splitlines()
+        kept = ["." * 64] * 15 + g[15:]
+        f = (o.screens_out or o.screens) / "sys5-scan.txt"
+        if o.screens_out and len(g) == 64:
+            o.screens_out.mkdir(parents=True, exist_ok=True)
+            f.write_text("\n".join(kept) + "\n")
+        elif len(g) != 64 or not f.exists() or f.read_text().splitlines() != kept:
+            bad.append("the scan's screen under its first line is not sys5-scan.txt")
+        if not any("#" in row for row in g[:15]):
+            bad.append("the scan's screen has no first line")
 
     if o.stripes and not err:
         # the stripe test's screen as it waited: all of the glass written, the blue title band,
@@ -947,13 +1301,13 @@ def main():
               f"yellow {numbers}, lit pixels in the samples {text}")
         if o.screens_out and len(flat) == 128 * 128 and None not in flat:
             o.screens_out.mkdir(parents=True, exist_ok=True)
-            screen_grab.png(o.screens_out / "sys4-stripes.png", dict(enumerate(art)), 3, 128, 128)
+            screen_grab.png(o.screens_out / "sys5-stripes.png", dict(enumerate(art)), 3, 128, 128)
         if (len(flat) != 128 * 128 or None in flat or set(art[0]) != {0x118C} or min(numbers) < 15
                 or min(text) < 400 or text[0] != text[1] or text[2] != text[3]):
             bad.append("the stripe test's screen is not its layout: the title band, four numbers, four samples")
 
-    names = {"boot": "sys4-boot", "key": "sys4-key", "ptt": "sys4-ptt", "many": "sys4-many", "open": "sys4-open",
-             "mon": "sys4-mon", "levels": "sys4-levels"}
+    names = {"boot": "sys5-boot", "key": "sys5-key", "ptt": "sys5-ptt", "many": "sys5-many", "open": "sys5-open",
+             "mon": "sys5-mon", "levels": "sys5-levels"}
     if o.panel == "radio" and o.rf == "ok":
         for k, text in shots.items():
             f = (o.screens_out or o.screens) / (names[k] + ".txt")
@@ -989,10 +1343,10 @@ def main():
         boot(0x5AB2)
         start = cpu.steps
         now["mod"] = 4
-        again = [(None, report(0xFF, 0), None), (None, "BFSY 4 mod hung 00000190", None),
+        again = [(None, report(0xFF, 0), None), (None, "BFSY 6 mod hung 00000190", None),
                  (send("BFID"), report(0xFF, 0), None)]
         again += run_hello(7, key)                 # a lower serial than before: the count starts anew
-        again += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 4 restart", None)]
+        again += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 6 restart", None)]
         ended, err = play(again, 30_000_000)
         print(f"again: ended by {ended} after {cpu.steps - start} instructions; core entries "
               f"{[r.hex() for r in seen.get('core', [])]}, system entered: {'entry' in seen}, tuned "
@@ -1006,7 +1360,7 @@ def main():
             bad.append("after the watchdog the core was not entered once, with the reason 'again' in the record")
         if "entry" not in seen or seen["entry"][4] != 2:
             bad.append("after the watchdog the core did not start the system image again")
-        if rf.tunes[tunes_before:] != [START_HZ, 162_550_000, START_HZ]:
+        if rf.tunes[tunes_before:] != [START_HZ, START_HZ, 162_550_000, START_HZ]:
             bad.append(f"after the watchdog the receiver was tuned to {rf.tunes[tunes_before:]}")
         wd_set = [(op, v) for _, op, a, v in mem.p33_ops if a == 0x80 and (op, v) != ("or", 0x40)]
         if wd_set != wd_back + WD_4S + wd_back or mem.p33.get(0x80, 0) & 0x3F != o.wdt_con:
@@ -1018,6 +1372,55 @@ def main():
             bad.append("after the watchdog: the display, the power hold or the speaker pin is not as at a start")
         if chip.ops or mem.spi_use or bytes(chip.mem) != before:
             bad.append("the system touched the internal flash")
+        request_record()
+
+    # ---- the module that hangs keyed: the watchdog restarted the chip; the RF chip and PR0 were
+    # not restarted with it (the worst case: both as the module left them), so the chip is
+    # still on the air until the image is back, and the first things it does there are PR0 low
+    # and the chip's reset
+    if tx_hang and not bad:
+        k = rf.keyed
+        pr_out, pr_dir = mem.rtc[ec.R3_PR_OUT], mem.rtc[ec.R3_PR_DIR]
+        before_ms = clock.ms() - k["t"] if k else None
+        print(f"watchdog: keyed for {before_ms} ms with pa {k and k['pa']:#x}, PR0 {pr_out & 1}")
+        if not k or k["pa"] != TX_PA_MAX or not pr_out & 1:
+            bad.append("the module that hangs keyed was not keyed with the amplifier on when the watchdog came")
+        mem.power_on()
+        mem.rtc[ec.R3_PR_OUT] |= pr_out & 1         # PR0 alone: still an output, still high
+        mem.rtc[ec.R3_PR_DIR] &= 0xFE | (pr_dir & 1)
+        mem.p33[0x80] = 0x1C
+        clock.restart()
+        rf.clock = None                            # (the timer is off: the model's times stop here)
+        panel.spi_at = None                        # (a new panel model's count of commands: its next read is a new one)
+        uart = ec.Uart(mem, on_tx, o.echo)
+        mem.uart = uart
+        seen.clear()
+        del lines[:], late[:]
+        played["said"] = 0
+        tunes_before, writes_before = len(rf.tunes), len(rf.writes)
+        boot(0x5AB2)
+        start = cpu.steps
+        now["mod"] = 4
+        again = [(None, report(0xFF, 0), None), (None, "BFSY 6 mod hung 00000230", None),
+                 (lambda: uart.queue.extend(b"BFUP"), "BFSY 6 restart", None)]
+        ended, err = play(again, 30_000_000)
+        resets = [st for st, op, a, v in mem.p33_ops if op == "and" and a == ec.R3_PR_OUT and not v & 1]
+        back = (rf.pa_steps[-1][1] or 0) - start
+        print(f"again: ended by {ended} after {cpu.steps - start} instructions; PR0 low at {resets[:1]}, the chip "
+              f"reset {back} instructions ({back * 1000 // (TICK_HZ * o.tick_instr)} ms) after the restart")
+        if err:
+            stop(err)
+        if ended != "reset" and not err:
+            bad.append(f"after the watchdog the run ended by {ended}, not by the system's reset")
+        if rf.writes[writes_before:writes_before + 2] != [(0x00, 0x8000), (0x00, 0x0000)] or rf.keyed:
+            bad.append("after the watchdog the RF chip was not reset first")
+        if not resets or mem.rtc[ec.R3_PR_OUT] & 1 or rf.pa_steps[-1][1] is None or resets[0] > rf.pa_steps[-1][1]:
+            bad.append("after the watchdog PR0 was not driven low before the chip's reset")
+        # keyed 4 s at most before the watchdog, and the way back: under two seconds more
+        if before_ms is None or before_ms > 4200 or not 0 < back < 2 * TICK_HZ * o.tick_instr:
+            bad.append(f"the keyed hang lasted {before_ms} ms and {back} instructions after the restart")
+        if rf.tunes[tunes_before:] != [START_HZ]:
+            bad.append(f"after the watchdog the receiver was tuned to {rf.tunes[tunes_before:]}")
         request_record()
 
     # ---- after the reset: the same RAM, every register fresh
