@@ -782,7 +782,7 @@ def main():
         now["mod"] = 2
         state = r" t=\d+ posts=\d+ wakes=[01] ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
         gates = r"ble irq n=0 rx=0 evn=0 icfg=[0-9a-f]{5}%s[0-9a-f]{2} was=[0-9a-f]{5}[048c][0-9a-f]{2} ipm=0 lock=0 "
-        gates += r"on=0000 pend=0000 fin=0$"
+        gates += r"on=0000 pend=0000 fin=0 ck=0$"
         script += load(mini_mod.sign(o.ble.read_bytes(), key, 530), "BFSY 6 mod run 00000212",
                        re.compile("ble up" + state), re.compile("ble adv" + state),
                        re.compile(gates % "[37bf]"),

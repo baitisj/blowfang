@@ -243,6 +243,24 @@ static u32 saved_ip[8], saved_isr[64], saved_ipmask, saved_icfg;
 static u32 irqs_asked;                             /* bit per interrupt the controller took */
 static volatile u32 isr_count, isr_rx, isr_event;  /* interrupts served, by what was pending */
 
+/* The image's API is not for interrupt handlers: its clock (system/tick.c) reads the timer and
+ * then its own last reading, and a handler that asks the time between the two leaves the loop's
+ * difference just under a whole turn of the 16 bits, 1.4 s gained at once. On the radio
+ * (2026-12-07) the clock made that jump 0.9 s into a link, and the link was lost 0.3 s later:
+ * the controller's radio code calls delay() from its handlers, and delay() fed the watchdog by
+ * the clock. So inside a handler nothing here calls the API: the time is the loop's last
+ * reading, and the count of such asks is said on the "ble irq" line (ck=). */
+static u32 ms_seen, loop_t;
+static volatile u32 isr_asks;
+static inline int in_isr(void) { return (icfg_get() & 0xFFu) != 0; }
+static u32 now_ms(void) {
+  if (in_isr()) {
+    isr_asks++;
+    return ms_seen;
+  }
+  return ms_seen = A->ms();
+}
+
 void local_irq_disable(void) {
   cpu_cli();
   IPMASK = 6;
@@ -297,12 +315,22 @@ void p33_soft_reset(void) { fail_out(-202, (u32)(uintptr_t)__builtin_return_addr
 static u32 last_feed;
 void delay(unsigned n) {                           /* JieLi's: a loop of nops */
   while (n--) CPU("nop");
+  if (in_isr()) {                                  /* (see now_ms: no API call from a handler) */
+    isr_asks++;
+    return;
+  }
   if (A->ticks() - last_feed > 1000u) {          /* 100 ms: keep the watchdog fed */
     last_feed = A->ticks();
     A->delay_us(1);
   }
 }
-void os_time_dly(int ticks) { A->delay_us((u32)ticks * 10000u); }  /* JieLi's tick is 10 ms */
+void os_time_dly(int ticks) {                      /* JieLi's tick is 10 ms */
+  if (in_isr()) {
+    isr_asks++;
+    return;
+  }
+  A->delay_us((u32)ticks * 10000u);
+}
 u32 get_chip_version(void) { return *(volatile u32 *)0x1E0200u; }
 void clk_set_default_osc_cap(void) {}              /* the crystal's trim stays as it is */
 u8 power_is_poweroff_post(void) { return 0; }
@@ -454,7 +482,7 @@ u16 sys_timer_add(void *priv, void (*f)(void *), u32 msec) {
       tm[i].f = f;
       tm[i].priv = priv;
       tm[i].period = msec ? msec : 1;
-      tm[i].due = A->ms() + tm[i].period;
+      tm[i].due = now_ms() + tm[i].period;
       return (u16)(i + 1);
     }
   return 0;
@@ -462,11 +490,11 @@ u16 sys_timer_add(void *priv, void (*f)(void *), u32 msec) {
 int sys_timer_modify(u16 id, u32 msec) {
   if (!id || id > TN || !tm[id - 1].f) return -1;
   tm[id - 1].period = msec ? msec : 1;
-  tm[id - 1].due = A->ms() + tm[id - 1].period;
+  tm[id - 1].due = now_ms() + tm[id - 1].period;
   return 0;
 }
 void sys_timer_re_run(u16 id) {
-  if (id && id <= TN && tm[id - 1].f) tm[id - 1].due = A->ms() + tm[id - 1].period;
+  if (id && id <= TN && tm[id - 1].f) tm[id - 1].due = now_ms() + tm[id - 1].period;
 }
 void sys_timer_set_user_data(u16 id, void *priv) {
   if (id && id <= TN) tm[id - 1].priv = priv;
@@ -553,7 +581,7 @@ static int end_rc;
 static void say_state(const char *what) {
   char t[120], *p = mm_put(t, what);
   p = mm_put(p, " t=");
-  p = mm_int(p, (int32_t)(A->ms() - t_start));
+  p = mm_int(p, (int32_t)(now_ms() - t_start));
   p = mm_put(p, " posts=");
   p = mm_int(p, (int32_t)q_posts);
   p = mm_put(p, " wakes=");
@@ -593,6 +621,8 @@ static void say_irq(u32 icfg) {
   p = mm_hex(p, BLE_IRQ_PEND, 4);
   p = mm_put(p, " fin=");
   p = mm_int(p, fail_in_irq);
+  p = mm_put(p, " ck=");
+  p = mm_int(p, (int32_t)isr_asks);
   A->say(t);
 }
 
@@ -640,7 +670,8 @@ static void host_start(void) {
 #define HCI_CMD 1
 #define HCI_ACL 2
 #define HCI_EVT 4
-static u16 conn = 0xFFFFu, cccd;
+static u16 conn = 0xFFFFu, gone = 0xFFFFu, cccd, c_int, c_to;
+static u32 gaps;                                   /* times the loop's clock moved a second at once */
 static u32 n_conn, n_disc, n_rx, n_tx, n_bytes;
 static void l2cap_send(u16 cid, const u8 *d, int n);
 
@@ -654,13 +685,27 @@ static u32 tr_n, tr_said, tr_t0, tr_lost;
 
 static void tr_add(int out, const u8 *d, int n) {
   if (tr_n >= TR_N) { tr_lost++; return; }
-  tr[tr_n].t = (u16)(A->ms() - tr_t0);
+  tr[tr_n].t = (u16)(now_ms() - tr_t0);
   tr[tr_n].out = (u8)out;
   tr[tr_n].op = n > 0 ? d[0] : 0;
   tr[tr_n].n = (u8)n;
   tr[tr_n].a = n >= 3 ? (u16)(d[1] | d[2] << 8) : 0;
   tr[tr_n].b = n >= 5 ? (u16)(d[3] | d[4] << 8) : 0;
   tr[tr_n].ty = n >= 7 ? (u16)(d[5] | d[6] << 8) : 0;
+  tr_n++;
+}
+
+/* an event from the controller during a link, in the same list ("e": its code, length, and
+ * the six bytes after the length; never the other side's address) */
+static void tr_event(const u8 *b, int n) {
+  if (tr_n >= TR_N) { tr_lost++; return; }
+  tr[tr_n].t = (u16)(now_ms() - tr_t0);
+  tr[tr_n].out = 2;
+  tr[tr_n].op = b[0];
+  tr[tr_n].n = (u8)n;
+  tr[tr_n].a = n >= 4 ? (u16)(b[2] | b[3] << 8) : 0;
+  tr[tr_n].b = n >= 6 ? (u16)(b[4] | b[5] << 8) : 0;
+  tr[tr_n].ty = n >= 8 ? (u16)(b[6] | b[7] << 8) : 0;
   tr_n++;
 }
 
@@ -672,9 +717,9 @@ static void tr_say(void) {
   char t[64], *p;
   for (; tr_said < tr_n; tr_said++) {
     p = mm_int(mm_put(t, "ble att +"), tr[tr_said].t);
-    p = mm_hex(mm_put(p, tr[tr_said].out ? " > " : " < "), tr[tr_said].op, 2);
+    p = mm_hex(mm_put(p, tr[tr_said].out == 2 ? " e " : tr[tr_said].out ? " > " : " < "), tr[tr_said].op, 2);
     p = mm_hex(mm_put(p, " n="), tr[tr_said].n, 2);
-    if (!tr[tr_said].out) {
+    if (tr[tr_said].out != 1) {
       p = mm_hex(mm_put(p, " "), tr[tr_said].a, 4);
       p = mm_hex(mm_put(p, " "), tr[tr_said].b, 4);
       p = mm_hex(mm_put(p, " "), tr[tr_said].ty, 4);
@@ -980,37 +1025,53 @@ static void host_in(u8 type, const u8 *b, int n) {
       u16 h = (u16)(b[4] | (b[5] & 0x0F) << 8);
       if (b[3] == 0 && h != conn) {
         conn = h;
+        gone = 0xFFFFu;
         cccd = 0;
         n_conn++;
         tr_n = tr_said = 0;
-        tr_t0 = A->ms();
+        tr_t0 = now_ms();
         conn_say = 1;
+        if (n >= 20) {                                     /* its timing, as the other side set it */
+          c_int = (u16)(b[14] | b[15] << 8);
+          c_to = (u16)(b[18] | b[19] << 8);
+        }
       }
+      tr_event(b, n);
     } else if (b[0] == 0x05 && n >= 6) {                   /* disconnection complete */
-      char t[48], *p;
+      char t[96], *p;
+      tr_event(b, n);
       conn = 0xFFFFu;
+      gone = (u16)(b[3] | (b[4] & 0x0F) << 8);
       n_disc++;
       conn_told();
       say_state("ble disc");
       p = mm_hex(mm_put(t, "ble why "), b[5], 2);          /* 08 lost, 13 the other side ended it */
       p = mm_hex(mm_put(p, " link "), (u32)(b[3] | b[4] << 8), 4);
-      p = mm_int(mm_put(p, " after "), (int32_t)(A->ms() - tr_t0));
+      p = mm_int(mm_put(p, " after "), (int32_t)(now_ms() - tr_t0));
+      p = mm_int(mm_put(p, " int="), c_int);               /* units of 1.25 ms */
+      p = mm_int(mm_put(p, " to="), c_to);                 /* units of 10 ms */
+      p = mm_int(mm_put(p, " gap="), (int32_t)gaps);
       A->say(t);
       say_irq(icfg_get());
       tr_say();
       show();
-      adv_due = A->ms() + 300u;                            /* visible again, once the link is cleared away */
+      adv_due = now_ms() + 300u;                            /* visible again, once the link is cleared away */
+    } else if (conn != 0xFFFFu) {
+      tr_event(b, n);
     }
   } else if (type == HCI_ACL && n >= 8) {
     u16 len = (u16)(b[4] | b[5] << 8), cid = (u16)(b[6] | b[7] << 8);
     u16 from = (u16)(b[0] | (b[1] & 0x0F) << 8);
     if ((b[1] & 0x30) == 0x10 || len + 8 > n) return;      /* a continuation, or cut short */
     if (from != conn) {                                    /* data on a link nobody announced */
+      /* ...or on the link that has just ended: its last request came up 0.7 s after the end
+       * (2026-12-07), was taken for a new link, and advertising never started again */
+      if (from == gone) return;
       conn = from;
       cccd = 0;
       n_conn++;
       tr_n = tr_said = 0;
-      tr_t0 = A->ms();
+      tr_t0 = now_ms();
       conn_say = 2;
     }
     if (cid == 4) {
@@ -1088,7 +1149,7 @@ static void ask_end(int rc) {
 #endif
   phase = 2;
   end_rc = rc;
-  t_end_asked = A->ms();
+  t_end_asked = now_ms();
   int msg[1] = {(int)(intptr_t)&end_sem};
   os_taskq_post_type("btctrler", 0x40000D, 1, msg);   /* the controller's own shutdown */
 }
@@ -1098,7 +1159,11 @@ static void ask_end(int rc) {
 int os_taskq_pend(const char *fmt, int *msg, int n) {
   (void)fmt;
   for (;;) {
-    u32 now = A->ms();
+    u32 now = now_ms();
+    /* nothing between two passes takes a second but a line said on the cable, and loop_t is
+     * read anew after those: a step this size is the clock's own */
+    if (loop_t && now - loop_t > 1000u) gaps++;
+    loop_t = now;
     if (phase == 2 && (end_sem || now - t_end_asked > 1000u)) esc_out(end_rc);
     if (q_tail != q_head) {
       local_irq_disable();
@@ -1110,6 +1175,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
     timers_run(now);
     host_poll();
     adv_watch(now);
+    loop_t = now_ms();
     if (phase == 0) {
       say_state("ble up");
       host_start();
@@ -1122,6 +1188,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       link_on = 1;
       A->say("ble link on 440850000 level " LINK_LEVEL_TEXT);
 #endif
+      loop_t = now_ms();
       continue;
     }
 #ifdef BLE_LINK
@@ -1139,6 +1206,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       say_state("ble");
       say_irq(icfg_get());
       tr_say();
+      loop_t = now_ms();
     }
   }
 }

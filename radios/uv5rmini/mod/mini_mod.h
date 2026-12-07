@@ -45,6 +45,9 @@
 #define MM_PTT_A    0x100u
 #define MM_PTT_B    0x200u
 
+/* The API is for the module's own loop only. A module that takes interrupts (mod/ble.c) must
+ * call none of it from a handler: the image's clock, for one, gains 1.4 s when it is asked
+ * from a handler in the middle of the loop's own ask (seen on the radio, 2026-12-07). */
 typedef struct mm_api {
   /* The shared BK48xx prefix (c/common/radio_api.h):
        abi, level   MM_ABI, MM_LEVEL

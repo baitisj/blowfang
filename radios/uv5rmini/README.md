@@ -536,6 +536,15 @@ none, so the module gives it what it asks for, cooperatively:
   first runs on the radio did not, and no interrupt ran: the radio still advertised, because the
   Bluetooth hardware repeats that by itself, but a connection request went unheard and the
   advertising stopped. The `ble irq` lines count the interrupts served and show `icfg`.
+- **No API call from a handler.** The image's functions are written for one caller, the
+  module's own loop. Its clock (`system/tick.c`) reads the timer and then its own last reading;
+  a handler that asks the time between the two leaves the loop with a difference just under a
+  whole turn of the timer's 16 bits, and the clock gains 1.4 s at once. JieLi's radio code calls
+  `delay()` from its handlers, and the shim's `delay()` fed the watchdog by the clock, so on the
+  radio (12-07) the clock made that jump 0.9 s into a link. Inside a handler the shim now calls
+  nothing of the image: the time there is the loop's last reading, and `ck=` on the `ble irq`
+  line counts those asks. `gap=` on the `ble why` line counts steps of the clock of over a
+  second. Any module that takes interrupts has to keep to the same rule.
 - **The rest.** A heap, the ADC for the controller's LDO trim, and silent logs.
 
 Phase 1 advertises `BLOWFANG MINI`, with the BLE-KISS service in its scan response, for

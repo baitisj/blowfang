@@ -28,12 +28,13 @@ static void dly(uint32_t us) { (void)us; }
 static void lines(const char *const *l, uint32_t n) { printf("   screen: %s / %s / %s / %s\n", l[0], l[1], l[2], l[3]); (void)n; }
 
 static int fails;
-static void acl_in(u16 cid, const u8 *d, int n) {
-  u8 b[64] = {(u8)conn, (u8)(0x20 | conn >> 8), (u8)(n + 4), 0, (u8)n, 0, (u8)cid, 0};
+static void acl_from(u16 link, u16 cid, const u8 *d, int n) {
+  u8 b[64] = {(u8)link, (u8)(0x20 | link >> 8), (u8)(n + 4), 0, (u8)n, 0, (u8)cid, 0};
   memcpy(b + 8, d, (unsigned)n);
   nsent = 0;
   host_in(HCI_ACL, b, 8 + n);
 }
+static void acl_in(u16 cid, const u8 *d, int n) { acl_from(conn, cid, d, n); }
 static void want(const char *what, u16 cid, const u8 *r, int n) {
   int ok = nsent == 1 && sent_n[0] == 8 + n && sent[0][6] == cid && !memcmp(sent[0] + 8, r, (unsigned)n) &&
            sent[0][0] == (u8)conn && sent[0][4] == n;
@@ -125,6 +126,16 @@ int main(void) {
   host_in(HCI_EVT, disc, sizeof disc);
   printf("%s disconnected, advertising again\n", conn == 0xFFFF ? "ok  " : "FAIL");
   fails += conn != 0xFFFF;
+  /* the ended link's last request, come up late (seen on the radio): no new link, no answer */
+  acl_from(0x40, 4, (const u8[]){0x08, 1, 0, 6, 0, 0x02, 0x28}, 7);
+  printf("%s late data on the ended link is dropped\n", conn == 0xFFFF && nsent == 0 ? "ok  " : "FAIL");
+  fails += !(conn == 0xFFFF && nsent == 0);
+  /* a new link may take the same number */
+  const u8 again[] = {0x3E, 19, 0x01, 0x00, 0x40, 0x00, 0x01};
+  host_in(HCI_EVT, again, sizeof again);
+  acl_in(4, (const u8[]){0x02, 0x17, 0x00}, 3);
+  printf("%s a new link on that number is served\n", conn == 0x40 && nsent == 1 ? "ok  " : "FAIL");
+  fails += !(conn == 0x40 && nsent == 1);
   printf("%s\n", fails ? "FAILED" : "PASS");
   return fails != 0;
 }
