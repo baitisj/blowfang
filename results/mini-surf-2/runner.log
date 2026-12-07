@@ -1,0 +1,75 @@
+2026-12-07T05:44:24Z job mini-surf-2 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e at a75069b5728e5a0bd94d5ef2f6fd477e2a7f4327
+2026-12-07T05:44:24Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-07T05:44:25Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08A sq=0 mon=0 tune=1 tkf=0 ms=9448444 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T05:44:25Z   {
+2026-12-07T05:44:25Z    "build": 4,
+2026-12-07T05:44:25Z    "dbm_est": -105,
+2026-12-07T05:44:25Z    "hz": "440850000",
+2026-12-07T05:44:25Z    "key": "FF",
+2026-12-07T05:44:25Z    "keys": "none",
+2026-12-07T05:44:25Z    "lcdfault": "0",
+2026-12-07T05:44:25Z    "lv": "08A",
+2026-12-07T05:44:25Z    "mod": "2",
+2026-12-07T05:44:25Z    "mon": "0",
+2026-12-07T05:44:25Z    "ms": "9448444",
+2026-12-07T05:44:25Z    "ptt": "0",
+2026-12-07T05:44:25Z    "r30": "BFF1",
+2026-12-07T05:44:25Z    "rf": "4829",
+2026-12-07T05:44:25Z    "rf_chip_ok": true,
+2026-12-07T05:44:25Z    "spi": "41BB07FF",
+2026-12-07T05:44:25Z    "spi_id": "83760F",
+2026-12-07T05:44:25Z    "sq": "0",
+2026-12-07T05:44:25Z    "tkf": "0",
+2026-12-07T05:44:25Z    "tune": "1",
+2026-12-07T05:44:25Z    "wd": "1C"
+2026-12-07T05:44:25Z   }
+2026-12-07T05:44:25Z step 1 (mini.system) rc=0
+2026-12-07T05:44:25Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-surf-2/surf480.m5u 560
+2026-12-07T05:44:27Z step 2 (mini.system) rc=0
+2026-12-07T05:45:57Z step 3 (wait) rc=0
+2026-12-07T05:45:57Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/tools/pluto_bench.py --as mini steps /home/baitisj/blowfang-work/runs/inbox/mini-surf-2/tone1k-6s.wav --gains -60,-45,-30 --hz 440850000 --pause 8 --out /home/baitisj/blowfang-work/runs/queue/mini-surf-2/steps.json
+/home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/tools/pluto_bench.py:796: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+steps: 3 sends of tone1k-6s.wav (6.0 s), peak deviation 1500 Hz before pre-emphasis, 1501 Hz sent, gains -60,-45,-30 dB
+steps gain -60: 13.4 s on 440850000 Hz (LO 440850000.0), gain -60.0 dB, rate 2400000, RF on
+start 05:45:58Z
+end 05:46:11Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -45: 13.4 s on 440850000 Hz (LO 440850000.0), gain -45.0 dB, rate 2400000, RF on
+start 05:46:20Z
+end 05:46:33Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -30: 13.4 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 05:46:41Z
+end 05:46:54Z: 13.4 s of signal in 13.3 s (kept up)
+2026-12-07T05:47:02Z step 4 (pluto) rc=0
+2026-12-07T05:48:43Z step 5 (wait) rc=0
+2026-12-07T05:48:43Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/tools/pluto_bench.py --as mini steps /home/baitisj/blowfang-work/runs/inbox/mini-surf-2/tone1k-6s.wav --gains -60,-45,-30 --hz 440850000 --pause 8 --out /home/baitisj/blowfang-work/runs/queue/mini-surf-2/steps2.json
+/home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/tools/pluto_bench.py:796: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+steps: 3 sends of tone1k-6s.wav (6.0 s), peak deviation 1500 Hz before pre-emphasis, 1501 Hz sent, gains -60,-45,-30 dB
+steps gain -60: 13.4 s on 440850000 Hz (LO 440850000.0), gain -60.0 dB, rate 2400000, RF on
+start 05:48:44Z
+end 05:48:57Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -45: 13.4 s on 440850000 Hz (LO 440850000.0), gain -45.0 dB, rate 2400000, RF on
+start 05:49:05Z
+end 05:49:18Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -30: 13.4 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 05:49:27Z
+end 05:49:40Z: 13.4 s of signal in 13.3 s (kept up)
+2026-12-07T05:49:48Z step 6 (pluto) rc=0
+2026-12-07T05:51:28Z step 7 (wait) rc=0
+2026-12-07T05:51:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/tools/pluto_bench.py --as mini steps /home/baitisj/blowfang-work/runs/inbox/mini-surf-2/tone1k-6s.wav --gains -60,-45,-30 --hz 440850000 --pause 8 --out /home/baitisj/blowfang-work/runs/queue/mini-surf-2/steps3.json
+/home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/tools/pluto_bench.py:796: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+steps: 3 sends of tone1k-6s.wav (6.0 s), peak deviation 1500 Hz before pre-emphasis, 1501 Hz sent, gains -60,-45,-30 dB
+steps gain -60: 13.4 s on 440850000 Hz (LO 440850000.0), gain -60.0 dB, rate 2400000, RF on
+start 05:51:29Z
+end 05:51:42Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -45: 13.4 s on 440850000 Hz (LO 440850000.0), gain -45.0 dB, rate 2400000, RF on
+start 05:51:51Z
+end 05:52:04Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -30: 13.4 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 05:52:12Z
+end 05:52:26Z: 13.4 s of signal in 13.3 s (kept up)
+2026-12-07T05:52:34Z step 8 (pluto) rc=0
+2026-12-07T05:54:34Z step 9 (wait) rc=0
+2026-12-07T05:54:34Z job mini-surf-2 done

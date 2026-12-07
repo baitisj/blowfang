@@ -1,12 +1,81 @@
 {
  "id": "mini-surf-2",
- "status": "running",
- "since": "2026-12-07T05:44:23Z",
+ "who": "mini",
+ "started": "2026-12-07T05:44:24Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-07T05:44:24Z",
+   "ended": "2026-12-07T05:44:25Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-07T05:44:25Z",
+   "ended": "2026-12-07T05:44:27Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-07T05:44:27Z",
+   "ended": "2026-12-07T05:45:57Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-07T05:45:57Z",
+   "ended": "2026-12-07T05:47:02Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-07T05:47:02Z",
+   "ended": "2026-12-07T05:48:43Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-07T05:48:43Z",
+   "ended": "2026-12-07T05:49:48Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-07T05:49:48Z",
+   "ended": "2026-12-07T05:51:28Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-07T05:51:28Z",
+   "ended": "2026-12-07T05:52:34Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-07T05:52:34Z",
+   "ended": "2026-12-07T05:54:34Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e",
+ "head": "a75069b5728e5a0bd94d5ef2f6fd477e2a7f4327",
+ "ended": "2026-12-07T05:54:34Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "36ba43e65853fd6d1edd0ef0b0140d1f8caef37c",
   "path": "jobs/mini-surf-2"
  },
  "runner_commit": "a75069b5728e5a0bd94d5ef2f6fd477e2a7f4327",
- "updated": "2026-12-07T05:44:23Z"
+ "updated": "2026-12-07T05:54:50Z"
 }

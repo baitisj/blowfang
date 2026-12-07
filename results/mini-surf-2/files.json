@@ -1,0 +1,30 @@
+[
+ {
+  "name": "steps.json",
+  "bytes": 411,
+  "sha256": "365effe2caae1989609113daaae106f906937947823eb2f56b6352f5cbcfe36d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surf-2/steps.json"
+ },
+ {
+  "name": "steps3.json",
+  "bytes": 411,
+  "sha256": "a9d1a49ec143776b82b375febafd741af203a5ab0212d28cca2c59d40b1c73b2",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surf-2/steps3.json"
+ },
+ {
+  "name": "steps2.json",
+  "bytes": 413,
+  "sha256": "965723e807826b7ab3419370b8d7c354af34737f7b4b45009426bfd587ba00d1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surf-2/steps2.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1261,
+  "sha256": "9864f11c64a9f51321f5b27222784eb3677d8035b9c32ec10265c22151d8f19d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surf-2/mini-system.out"
+ }
+]
