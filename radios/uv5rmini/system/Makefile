@@ -24,6 +24,10 @@ CFLAGS := --target=pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -f
 OBJ := \
 	$(B)/crt0.o \
 	$(B)/main.o \
+	$(B)/rf.o \
+	$(B)/tick.o \
+	$(B)/arena.o \
+	$(B)/mod_core.o \
 	$(B)/uart_poll.o \
 	$(B)/p33.o \
 	$(B)/gpio.o \
@@ -36,11 +40,41 @@ trial:
 
 # main.c takes in the shared screen-grab lines and their LZ4 packer (c/common)
 COMMON := ../../../c/common
-$(B)/main.o: main.c ../core/jl.h ../platform/ac695n.h ../platform/platform.h \
+HEADERS := \
+	sys.h \
+	rf.h \
+	tick.h \
+	arena.h \
+	../core/jl.h \
+	../platform/ac695n.h \
+	../platform/platform.h
+$(B)/main.o: main.c $(HEADERS) \
 	$(COMMON)/scrgrab.c \
 	$(COMMON)/scrgrab.h \
 	$(COMMON)/lz4c.c \
 	$(COMMON)/lz4c.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# the receive-only RF chip driver and the timer
+$(B)/rf.o: rf.c $(HEADERS)
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(B)/tick.o: tick.c $(HEADERS)
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# the RAM arena: the loader, and the shared check of a signed module (c/common/mod_core.c)
+$(B)/arena.o: arena.c $(HEADERS) \
+	../mod/mini_mod.h \
+	../mod/mm_arena.h \
+	$(COMMON)/radio_api.h \
+	$(COMMON)/mod_core.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(B)/mod_core.o: $(COMMON)/mod_core.c $(COMMON)/mod_core.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -56,9 +90,9 @@ $(B)/crt0.o: ../platform/crt0.S
 	@mkdir -p $(B)
 	$(CC) --target=pi32v2 -c $< -o $@
 
-$(B)/sys.ld: sys.ld Makefile
+$(B)/sys.ld: sys.ld ../mod/mm_arena.h Makefile
 	@mkdir -p $(B)
-	$(CC) -E -P -x c -DSYSTEM_BASE=$(SYSTEM_BASE) -DSYSTEM_END=$(SYSTEM_END) $< -o $@
+	$(CC) -E -P -x c -I. -DSYSTEM_BASE=$(SYSTEM_BASE) -DSYSTEM_END=$(SYSTEM_END) $< -o $@
 
 $(B)/jl/.done: $(JL_LIBA)/cpu.a
 	@mkdir -p $(B)/jl

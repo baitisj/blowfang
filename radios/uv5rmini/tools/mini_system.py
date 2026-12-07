@@ -17,12 +17,27 @@
                                           CRC-32 over all rows) and, with OUT.png, drawn at
                                           three times the size. tools/screen_grab.py makes the
                                           same picture from the printed lines later
+    python3 mini_system.py PORT tune HZ   (image 4 on) receive on HZ ("BFTU" and the number);
+                                          the report line that follows must name that frequency
+    python3 mini_system.py PORT rx        (image 4 on) the short measuring line ("BFRS"): the
+                                          level the RF chip reads where it listens, its noise
+                                          and glitch readings, the squelch
+    python3 mini_system.py PORT mod FILE [KEYFILE]
+                                          (image 4 on) send a RAM module and run it. FILE is
+                                          what tools/mini_mod.py build wrote; an unsigned one
+                                          is signed here with the module key (KEYFILE, or
+                                          ~/.config/sotto/k6-mod.key) and the time as its
+                                          serial. The module's own lines are printed, then
+                                          MODULE END and what it returned, MODULE REFUSED and
+                                          why, or MODULE HUNG when the watchdog ended it and
+                                          the image came back up (exit 0, 1, 3)
     python3 mini_system.py selftest       this tool against a stand-in for the port, no radio
 
-Only those three four-letter words are sent (`watch` sends "BFID" once, then only listens). None
-writes anything on the radio: "BFID" is answered with one line, "BFSG" with the screen, "BFUP"
-with "BFSY n restart" and a restart after which the update core answers the flasher's pings
-without a key being held (radios/uv5rmini/system/main.c).
+Only those words are sent (`watch` sends "BFID" once, then only listens). None writes anything
+to the radio's flash: "BFID" is answered with one line, "BFSG" with the screen, "BFUP" with
+"BFSY n restart" and a restart after which the update core answers the flasher's pings without
+a key being held (radios/uv5rmini/system/main.c). A module lives in RAM and is gone at the next
+restart (radios/uv5rmini/system/arena.c).
 
 `id` prints the line and, as JSON, what it says:
 
@@ -53,6 +68,13 @@ mad, col, pm   (image 2 on) two bytes each after "read MADCTL" (the image wrote 
 px        (image 2 on) eleven bytes after "read memory", where the image had just written a
           red, a green and a blue pixel: nine idle bits, then three bytes a pixel, which
           `px_rgb` gives (the radio: F80000 04FC04 0000F8)
+hz, lv, sq, mon, tune   (image 4 on) where it listens (Hz), the level there (register 0x67's
+          nine bits, half a dB a step from about -174 dBm: `dbm_est`), the squelch bit, monitor,
+          and 1 when the chip read the frequency back and says it receives
+tkf, ms   (image 4 on) 1 when the image's timer did not count; the image's clock in ms
+wd, mod   (image 4 on) the watchdog's register as the image found it or set it (1C: on, 4 s);
+          the RAM arena: 0 nothing yet, 1 a module is being loaded, 2 the last one ran and
+          returned, 3 it was refused, 4 the watchdog ended it
 key       FF none, FE more than one, D0..D3 a direct key, column and row of a matrix key
 ptt       1 PTT-A, 2 the second PTT, 3 both
 
@@ -64,10 +86,33 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import screen_grab  # noqa: E402  (the repository's tools/: the shared screen-grab decoder)
+import mini_mod  # noqa: E402  (a RAM module's image, its signature, its upload)
 
 LINE = re.compile(r"BFSY (\d+) ((?:\w+=[0-9A-F]+ ?)+)$")
 RESTART = re.compile(r"BFSY (\d+) restart$")
+RX = re.compile(r"BFSY (\d+) rx ((?:\w+=[0-9A-F]+ ?)+)$")
+
+
+def dbm_est(lv):
+    """the level field in dBm, as this project reads a BK4829 (half a dB a step from -174)"""
+    return int(lv, 16) // 2 - 174
+
+
+def parse_rx(line):
+    """the short measuring line as a dict, or None"""
+    m = RX.match(line.strip())
+    if not m:
+        return None
+    d = {"build": int(m.group(1))}
+    for item in m.group(2).split():
+        k, v = item.split("=")
+        d[k] = v
+    if "hz" not in d or "lv" not in d:
+        return None
+    d["dbm_est"] = dbm_est(d["lv"])
+    return d
 
 
 def parse(line):
@@ -94,6 +139,8 @@ def parse(line):
     if "px" in d and len(d["px"]) == 22:
         body = f"{int(d['px'], 16):088b}"[9:]
         d["px_rgb"] = [f"{int(body[k:k + 24], 2):06X}" for k in (0, 24, 48)]
+    if "lv" in d and "hz" in d:
+        d["dbm_est"] = dbm_est(d["lv"])
     d["keys"] = key_name(d["key"], d.get("ptt", "0"))
     return d
 
@@ -337,8 +384,87 @@ def selftest():
           bool(got) and len(p.sent) == 1 and got[1] == shot[:-1] and broken(got[1]) is not None)
     flipped = [ln.replace("scr d f8", "scr d f9") for ln in shot]
     check("one wrong bit in a grab is a wrong CRC", flipped != shot and "CRC" in (broken(flipped) or ""))
+    four = ("BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=0A5 sq=0 mon=0 tune=1 tkf=0 ms=1234 wd=1C mod=2 "
+            "key=FF ptt=0 lcdfault=0")
+    d = parse(four)
+    check("image 4's report: the frequency, the level in dBm, the clock, the watchdog, the arena",
+          d is not None and d["build"] == 4 and d["hz"] == "440850000" and d["dbm_est"] == -92 and d["ms"] == "1234"
+          and d["wd"] == "1C" and d["mod"] == "2" and d["spi_id"] == "83760F" and d["keys"] == "none")
+    r = parse_rx("BFSY 4 rx hz=162550000 lv=06C no=45 gl=60 sq=0 ms=11931")
+    check("the measuring line, and a report is not one",
+          r is not None and r["hz"] == "162550000" and r["dbm_est"] == -120 and r["no"] == "45" and parse_rx(four) is None
+          and parse("BFSY 4 rx hz=162550000 lv=06C no=45 gl=60 sq=0 ms=11931") is None)
+    p = StandIn({b"BFTU": (four.replace("440850000", "162550000") + "\r\n").encode()})
+    got = ask(p, b"BFTU162550000", parse, 3, 0.05)
+    check("a tune: the word with the number, and the report that follows",
+          bool(got) and p.sent == [b"BFTU162550000\r\n"] and got[2]["hz"] == "162550000")
+
+    class Arena(StandIn):
+        """takes a module's lines and runs it, as the image does"""
+
+        def write(self, data):
+            self.sent.append(bytes(data))
+            self.pending += bytes(data)
+            ln = data.decode().strip()
+            if ln.startswith("BFML"):
+                self.got = bytearray()
+                self.pending += f"BFSY 4 ml {int(ln.split()[1], 16):05X} ok\r\n".encode()
+            elif ln.startswith("BFMD"):
+                self.got += bytes.fromhex(ln.split()[2])
+                self.pending += f"BFSY 4 md {len(self.got):05X} ok\r\n".encode()
+            elif ln == "BFMR":
+                self.pending += self.answers[b"BFMR"]
+
+    import tempfile
+
+    said = []
+    img = mini_mod.unsigned(bytes(range(120)), 4)
+    with tempfile.TemporaryDirectory() as d:
+        f, k = os.path.join(d, "t.m5u"), os.path.join(d, "key")
+        open(f, "wb").write(img)
+        open(k, "w").write("000102030405060708090a0b0c0d0e0f\n")
+        p = Arena({b"BFMR": b"BFSY 4 mod run 00000001\r\nhello\r\nBFSY 4 mod end 00005AFE\r\n"})
+        rc = run_module(p, f, k, said.append)
+        check("a module: signed with the key file, sent whole, its line and its result printed",
+              rc == 0 and mini_mod.is_signed(bytes(p.got)) and mini_mod.parts(bytes(p.got))[0] == bytes(range(120))
+              and any("module: hello" in x for x in said) and said[-1].startswith("MODULE END 00005AFE"))
+        rc = run_module(Arena({b"BFMR": b"BFSY 4 mod no -5\r\n"}), f, k, said.append)
+        check("a refusal says why", rc == 1 and said[-1].startswith("MODULE REFUSED -5: this image has no module key"))
+        rc = run_module(Arena({b"BFMR": b"BFSY 4 mod run 00000001\r\nBFSY 4 rf=4829 key=FF ptt=0\r\n"
+                                         b"BFSY 4 mod hung 00000001\r\n"}), f, k, said.append)
+        check("a module the watchdog ended", rc == 3 and said[-1].startswith("MODULE HUNG 00000001"))
+        check("no key file, no module", run_module(Arena({}), f, os.path.join(d, "none"), said.append) == 2
+              and run_module(StandIn({}), os.path.join(d, "none.m5u"), k, said.append) == 2)
     print("PASS" if not bad else "FAILED")
     return 1 if bad else 0
+
+
+def run_module(port, path, key_file, out=print):
+    """send the module in `path` and run it: the exit code, after the lines `out` got"""
+    try:
+        img = open(path, "rb").read()
+        if not mini_mod.is_signed(img):
+            img = mini_mod.sign(img, mini_mod.picmod.read_key(key_file))
+        code, entry, serial = mini_mod.parts(img)
+    except (OSError, ValueError) as e:
+        out(f"NO MODULE: {e}")
+        return 2
+    out(f"module {os.path.basename(path)}: {len(img)} bytes, serial {serial:08X}, {len(mini_mod.lines(img))} lines")
+    t0 = time.monotonic()
+    try:
+        how, value, own = mini_mod.upload(port, img, out)
+    except mini_mod.Failed as e:
+        out(f"NO MODULE RUN: {e}")
+        return 1
+    took = time.monotonic() - t0
+    if how == "end":
+        out(f"MODULE END {value:08X} ({len(own)} lines of its own, {took:.1f} s with the upload)")
+        return 0
+    if how == "no":
+        out(f"MODULE REFUSED {value}: {mini_mod.REFUSALS.get(value, 'a code this tool does not know')}")
+        return 1
+    out(f"MODULE HUNG {value:08X}: the watchdog ended it and the image came back up ({took:.1f} s)")
+    return 3
 
 
 def main(argv):
@@ -346,7 +472,9 @@ def main(argv):
         return selftest()
     watching = len(argv) == 4 and argv[2] == "watch" and argv[3].isdigit() and 1 <= int(argv[3]) <= 2400
     grabbing = len(argv) in (3, 4) and argv[2] == "grab" and (len(argv) == 3 or argv[3].endswith(".png"))
-    if not watching and not grabbing and (len(argv) != 3 or argv[2] not in ("id", "update")):
+    tuning = len(argv) == 4 and argv[2] == "tune" and argv[3].isdigit() and 8 <= len(argv[3]) <= 9
+    module = len(argv) in (4, 5) and argv[2] == "mod"
+    if not (watching or grabbing or tuning or module) and (len(argv) != 3 or argv[2] not in ("id", "update", "rx")):
         print(__doc__)
         return 2
     import serial
@@ -380,6 +508,29 @@ def main(argv):
                 screen_grab.png(argv[3], px, 3, w, h)
                 print(f"{argv[3]}: {3 * w} x {3 * h}")
             print(f"GRABBED (try {got[0]}): {w} x {h}, format {fmt}, {len(got[1])} lines, {colours} colours, CRC good")
+            return 0
+        if module:
+            return run_module(s, argv[3], argv[4] if len(argv) == 5 else mini_mod.KEY_FILE)
+        if tuning:
+            got = ask(s, b"BFTU" + argv[3].encode(), parse, 3)
+            if not got:
+                print("NO SYSTEM IMAGE ANSWERED: three requests, no BFSY line (image 4 on tunes)")
+                return 1
+            print(f"REPORT (try {got[0]}): {got[1]}")
+            d = got[2]
+            if d.get("hz") != argv[3] or d.get("tune") != "1":
+                print(f"NOT TUNED: asked for {argv[3]} Hz, the image says hz={d.get('hz')} tune={d.get('tune')}")
+                return 1
+            print(f"TUNED {argv[3]} Hz: level {d['lv']} (about {d['dbm_est']} dBm), squelch {d.get('sq')}")
+            return 0
+        if argv[2] == "rx":
+            got = ask(s, b"BFRS", parse_rx, 3)
+            if not got:
+                print("NO SYSTEM IMAGE ANSWERED: three requests, no measuring line (image 4 on answers BFRS)")
+                return 1
+            d = got[2]
+            print(f"LEVEL (try {got[0]}): {got[1]}")
+            print(json.dumps(d, indent=1, sort_keys=True))
             return 0
         if argv[2] == "id":
             got = ask(s, b"BFID", parse, 5)

@@ -26,7 +26,11 @@ firmware must start and the record must be left alone (pass). When the trial ima
 system image behind its core (48 KB after the core's link address), the entry after a success
 must start it (system). --after-update request leaves the record a system image writes to ask
 for update mode (result 0x5AB1): the core must take it with no key held, in a trial image of
-either stamp and at the entry (ping). system/emu_system.py runs the system image itself.
+either stamp and at the entry (ping). --after-update again leaves the record a system image
+writes while it runs a RAM module (result 0x5AB2), as a watchdog reset would find it: the
+system image must be started again, in a trial image of either stamp and at the entry
+(system), and the record must reach it with its checksum zeroed and the reason in it.
+system/emu_system.py runs the system image itself.
 
 What the models are, and are not. The CPU is pi32v2-isa's instruction models (fitted to
 hardware). The peripherals are written from JieLi's Apache-2.0 driver code and the public
@@ -388,6 +392,12 @@ def make_machine(sim, flash, opts):
             # PB0, PB1 and PB5 read 0 whether driven high or low (system image 2, 2026-12-06)
             self.in_shows_outputs = False
             self.uart = None
+            # registers a harness answers itself: {address: function giving the value read}
+            # (system/emu_system.py: the count of the timer its image runs)
+            self.read_hooks = {}
+            # 256-byte pages of RAM that hold instructions the CPU model has decoded (a system
+            # image runs modules from RAM): a store there makes it decode them again
+            self.code_pages = set()
             self.power_on()
 
         def power_on(self):
@@ -399,6 +409,12 @@ def make_machine(sim, flash, opts):
             self.pin_events, self.driven = [], {}
             self.p33_bytes, self.p33_ops = [], []
             self.p33_rtc = 0
+            # P33's own registers as far as anything reads them back. The watchdog's (0x80:
+            # bits 3:0 the time, bit 4 on, as JieLi's wdt.c uses it) is a GUESS at what the
+            # bootloader leaves: on, 4 s. A system image's report says the radio's value (wd=).
+            self.p33 = {0x80: 0x1C}
+            self.p33_reads = []
+            self.wdt_fed = self.cpu.steps if self.cpu else 0
             # the RTC part's pin registers: inputs, and the 32 kHz oscillator holding its pads
             self.rtc = {R3_PR_OUT: 0, R3_PR_DIR: 0xFF, R3_PR_DIE: 0, R3_OSL_CON: 0x01}
             self.lcd = Lcd()
@@ -485,6 +501,8 @@ def make_machine(sim, flash, opts):
             return any(r == row and self.driven.get(("A", 6 + c)) == 0 for c, r in self.keys)
 
         def read_reg(self, w):
+            if w in self.read_hooks:
+                return self.read_hooks[w]()
             if w - 4 in PORTS:
                 return self.port_in(w - 4)
             if w == P33_CON:
@@ -520,6 +538,8 @@ def make_machine(sim, flash, opts):
             n = len(data)
             if a + n <= RAM_END:
                 self.ram[a:a + n] = data
+                if self.code_pages and ((a >> 8) in self.code_pages or ((a + n - 1) >> 8) in self.code_pages):
+                    self.cpu.forget(a >> 8, (a + n - 1) >> 8)
                 return
             if MAPPED <= a < MAPPED_END:
                 raise Fail(f"store to the mapped flash at {a:#x}")
@@ -588,6 +608,13 @@ def make_machine(sim, flash, opts):
                 if (new & 0x10) and not (old & 0x10):
                     self.p33_bytes.append(self.regs.get(P33_DAT, 0) & 0xFF)
                     self.regs[w] = new & ~0x10
+                    b = self.p33_bytes
+                    if len(b) == 3 and b[0] & 0x80:     # a read: the value is there after the third byte
+                        addr = ((b[0] & 3) << 8) | b[1]
+                        if self.p33_rtc:
+                            self.regs[P33_DAT] = self.rtc.get(addr | 0x8000, 0)
+                        else:
+                            self.regs[P33_DAT] = self.p33.get(addr, 0)
                 if (old & 1) and not (new & 1):
                     self.p33_frame(step)
 
@@ -615,13 +642,23 @@ def make_machine(sim, flash, opts):
 
         def p33_frame(self, step):
             b = self.p33_bytes
-            if len(b) == 3:
+            if len(b) == 3 and b[0] & 0x80:
+                if b[2] != 0x5E:
+                    raise Fail(f"P33 read with {b[2]:#04x} as its third byte, not 0x5E")
+                self.p33_reads.append((step, ((b[0] & 3) << 8) | b[1] | (0x8000 if self.p33_rtc else 0)))
+            elif len(b) == 3:
                 op = "or" if b[0] & 0x20 else ("and" if b[0] & 0x40 else "write")
                 addr = ((b[0] & 3) << 8) | b[1]
                 if self.p33_rtc:
                     addr |= 0x8000
                     old = self.rtc.get(addr, 0)
                     self.rtc[addr] = {"or": old | b[2], "and": old & b[2], "write": b[2]}[op]
+                else:
+                    old = self.p33.get(addr, 0)
+                    self.p33[addr] = {"or": old | b[2], "and": old & b[2], "write": b[2]}[op]
+                    if addr == 0x80:
+                        self.p33[addr] &= 0x3F      # bit 6 feeds it and does not stay
+                        self.wdt_fed = step
                 self.p33_ops.append((step, op, addr, b[2]))
                 if op == "or" and addr == 0xA0 and b[2] & 0x10:
                     self.p33_bytes = []
@@ -730,7 +767,20 @@ def make_machine(sim, flash, opts):
             if got is None:
                 got = super().decode(pc)
                 RAW_IDS.add(id(got[1]))
+                if pc < RAM_END:
+                    self.mem.code_pages.add(pc >> 8)
+                    self.mem.code_pages.add((pc + got[2] - 1) >> 8)
             return got
+
+        def forget(self, first, last):
+            """RAM pages first..last were written: what was decoded from them is gone (an
+            instruction may begin in the page before)"""
+            for pc in [pc for pc in self.cache if first - 1 <= pc >> 8 <= last and pc < RAM_END]:
+                raw = self.cache.pop(pc)[1]
+                RAW_IDS.discard(id(raw))
+                memo.pop(id(raw), None)
+            for page in range(first, last + 1):
+                self.mem.code_pages.discard(page)
 
         def plain_next(self, size):
             """Finish an instruction handled here that only falls through."""
@@ -1000,7 +1050,7 @@ def main():
     ap.add_argument("--trial", action="store_true",
                     help="a trial image (trial.S): start at the other firmware's entry, 0x01E00100; "
                          "ping then means the keys are held")
-    ap.add_argument("--after-update", choices=["succ", "fail", "badcrc", "request"],
+    ap.add_argument("--after-update", choices=["succ", "fail", "badcrc", "request", "again"],
                     help="started with the keys up and a result record in RAM: the cable loader's (succ, "
                          "fail, badcrc; a trial image with an odd stamp enters its core once after a "
                          "success and starts the system image behind it) or a system image's request "
@@ -1027,7 +1077,7 @@ def main():
         raise SystemExit("the flash controller has read modes 0 to 7")
     o.held = o.scenario in ("update", "retry", "same") or (o.trial and o.scenario == "ping")
     if o.after_update:
-        if not o.trial and o.after_update != "request":
+        if not o.trial and o.after_update not in ("request", "again"):
             raise SystemExit("--after-update succ, fail and badcrc are for a trial image")
         o.held = False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
@@ -1078,7 +1128,7 @@ def main():
         # what the loader's last act leaves (uart_user.bin: record cleared, result at +4, the
         # kind of update at +6, CRC16 of the 78 bytes after the checksum)
         rec = bytearray(80)
-        struct.pack_into("<HH", rec, 4, {"fail": 0x5A04, "request": 0x5AB1}.get(o.after_update, 0x5A02), 0x5A04)
+        struct.pack_into("<HH", rec, 4, {"fail": 0x5A04, "request": 0x5AB1, "again": 0x5AB2}.get(o.after_update, 0x5A02), 0x5A04)
         struct.pack_into("<H", rec, 0, mi.crc16(bytes(rec[2:])) ^ (1 if o.after_update == "badcrc" else 0))
         left = bytes(rec)
         mem.write(UPDATA_PARM_AT, left)
@@ -1254,7 +1304,7 @@ def main():
         if got is None:
             bad.append("after an update: the core was not entered")
         elif o.trial and (got[0:2] != b"\0\0" or got[2:6] != left[2:6] or got[8:] != left[8:] or
-                          got[6:8] != (b"\x02\xbf" if o.after_update == "request" else b"\x01\xbf")):
+                          got[6:8] != {"request": b"\x02\xbf", "again": b"\x03\xbf"}.get(o.after_update, b"\x01\xbf")):
             bad.append("after an update: the record was not spoiled, with the reason, before the core was entered")
     if o.scenario == "pass":
         if left is not None and mem.read(UPDATA_PARM_AT, 80) != left:
@@ -1305,6 +1355,14 @@ def main():
             bad.append("core_state is not 2 (system)")
         if chip.ops or uart.sent or mem.spi_use:
             bad.append("the core used the flash or the UART before starting the system")
+        if o.after_update == "again":
+            # the system image reads why it was started again: the record as it was left, its
+            # checksum zeroed and the reason where the kind of update was
+            got = mem.read(UPDATA_PARM_AT, 80)
+            if got[0:2] != b"\0\0" or got[2:6] != left[2:6] or got[6:8] != b"\x03\xbf" or got[8:] != left[8:]:
+                bad.append("the 'again' record did not reach the system image as it expects it")
+            if word(mem, syms["core_entry_reason"]) != 3:
+                bad.append("core_entry_reason is not 3 (again)")
     elif o.scenario == "ping":
         if ended != "pong":
             bad.append("no pong: the core did not answer in update mode")

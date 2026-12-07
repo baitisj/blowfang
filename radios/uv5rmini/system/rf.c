@@ -1,0 +1,259 @@
+/* SPDX-License-Identifier: MIT
+ * The RF chip (a BK4829, register 0 = 0x4829) on the UV-5R Mini, for the system image:
+ * RECEIVE ONLY. This file is the only one that writes the chip, and it has no way to key it:
+ *
+ *   register 0x30 (the chip's state) is written with three values only: 0 (idle), 0x0200 and
+ *     0xBFF1 (receive: bits 1 to 3, the transmit side, are never set)
+ *   register 0x36 (the power amplifier) only with 0x0022, its idle value
+ *   register 0x33 (the chip's own output pins): pins 3 and 4, which switch this board's
+ *     transmit paths, are always written driven and low
+ *   PR0 (high only while the stock firmware transmits) is driven low at the start and never
+ *     touched again
+ *
+ * The simulator's model of the chip (system/emu_system.py) fails the run on any other write.
+ *
+ * Facts used, no code, from the public GPL firmware for this board (fw/src/mini_rf.c and
+ * mini_app.c, which give the stock firmware's own values): the bus (chip select PC1, clock
+ * PA10, one data line PC0, most significant bit first, the address byte with bit 7 set
+ * reads), the reset (register 0: 0x8000, then 0), the table of start values and its order,
+ * the receive sequence (state 0, band pin, frequency word = Hz / 10 in registers 0x38 low and
+ * 0x39 high, bandwidth in 0x43, the receive path bit in 0x33, state 0x0200 then 0xBFF1, 30 ms
+ * to settle), PC7 high for VHF and low from 300 MHz up, the audio (register 0x47: 0x6142 on,
+ * 0x6042 off; PB8 the audio power, PB9 the speaker amplifier, power first on the way up and
+ * last on the way down), the level in register 0x67 and the squelch bit in 0x0C.
+ * Not used yet: the radio's own calibration (crystal trim, squelch tables) in the settings
+ * flash; the frequency is the nominal one and the squelch the stock start value. */
+#include "sys.h"
+#include "rf.h"
+#include "tick.h"
+
+#define RF_CS   1u                 /* PC1 */
+#define RF_CLK  10u                /* PA10 */
+#define RF_DATA 0u                 /* PC0 */
+#define RF_BAND 7u                 /* PC7: high = VHF */
+#define PIN_AUDIO_POWER 8u         /* PB8 */
+#define PIN_SPEAKER 9u             /* PB9 */
+#define BUS_WAIT 60u
+
+#define STATE_IDLE    0x0000u
+#define STATE_RX_ARM  0x0200u
+#define STATE_RX      0xBFF1u
+#define PA_IDLE       0x0022u
+/* register 0x33, the chip's own pins: the low byte their levels, the high byte 1 = not driven */
+#define GPIO_PATHS    0x3838u      /* pins 3, 4 and 5 in both bytes: this board's path switches */
+#define GPIO_TX_PATHS 0x1818u      /* pins 3 and 4, the transmit paths: always driven, always low */
+#define GPIO_RX_PATH  0x0020u      /* pin 5 high: the receive path */
+
+static u32 tuned_hz;
+static u32 present;            /* the chip gave a BK4829's ID: nothing is written to it before */
+
+static void rf_byte(u32 b)
+{
+    for (u32 i = 0; i < 8; i++) {
+        pin_out(PORTA_BASE, RF_CLK, 0);
+        pin_out(PORTC_BASE, RF_DATA, (b >> 7) & 1u);
+        sys_wait(BUS_WAIT);
+        pin_out(PORTA_BASE, RF_CLK, 1);
+        sys_wait(BUS_WAIT);
+        b <<= 1;
+    }
+}
+
+uint32_t rf_reg(uint32_t reg)
+{
+    u32 v = 0;
+
+    pin_out(PORTC_BASE, RF_CS, 0);
+    sys_wait(BUS_WAIT);
+    rf_byte(reg | 0x80u);
+    pin_out(PORTA_BASE, RF_CLK, 0);
+    pin_in_pullup(PORTC_BASE, RF_DATA);
+    sys_wait(BUS_WAIT);
+    for (u32 i = 0; i < 16; i++) {
+        pin_out(PORTA_BASE, RF_CLK, 1);
+        sys_wait(BUS_WAIT);
+        v = (v << 1) | (u32)pin_get(PORTC_BASE, RF_DATA);
+        pin_out(PORTA_BASE, RF_CLK, 0);
+        sys_wait(BUS_WAIT);
+    }
+    pin_out(PORTC_BASE, RF_CS, 1);
+    out_plain(PORTC_BASE, RF_DATA, 0);
+    return v;
+}
+
+/* the one place a register is written */
+static void rf_write(u32 reg, u32 v)
+{
+    reg &= 0x7Fu;
+    v &= 0xFFFFu;
+    if (!present)
+        return;
+    if (reg == 0x30u && v != STATE_IDLE && v != STATE_RX_ARM && v != STATE_RX)
+        return;
+    if (reg == 0x36u)
+        v = PA_IDLE;
+    if (reg == 0x33u)
+        v &= ~GPIO_TX_PATHS;
+    pin_out(PORTC_BASE, RF_CS, 0);
+    sys_wait(BUS_WAIT);
+    rf_byte(reg);
+    rf_byte(v >> 8);
+    rf_byte(v);
+    pin_out(PORTC_BASE, RF_CS, 1);
+    sys_wait(BUS_WAIT);
+    pin_out(PORTA_BASE, RF_CLK, 0);
+}
+
+int rf_poke(uint32_t reg, uint32_t v)
+{
+    reg &= 0x7Fu;
+    if (!present || reg == 0x30u || reg == 0x33u || reg == 0x36u || reg == 0x37u)
+        return -1;
+    rf_write(reg, v);
+    return 0;
+}
+
+void rf_pins(void)
+{
+    out_plain(PORTC_BASE, RF_CS, 1);
+    out_plain(PORTA_BASE, RF_CLK, 0);
+    out_plain(PORTC_BASE, RF_DATA, 0);
+}
+
+static void speaker(int on)
+{
+    if (on) {
+        pin_out(PORTB_BASE, PIN_AUDIO_POWER, 1);
+        pin_out(PORTB_BASE, PIN_SPEAKER, 1);
+    } else {
+        pin_out(PORTB_BASE, PIN_SPEAKER, 0);
+        pin_out(PORTB_BASE, PIN_AUDIO_POWER, 0);
+    }
+}
+
+void rf_audio(int on)
+{
+    if (!tuned_hz)
+        on = 0;
+    if (!on)
+        speaker(0);
+    rf_write(0x47u, on ? 0x6142u : 0x6042u);
+    if (on)
+        speaker(1);
+}
+
+/* the chip's own pins: the receive path on or off, the transmit paths always off */
+static void path(int rx)
+{
+    rf_write(0x33u, (rf_reg(0x33u) & ~GPIO_PATHS) | (rx ? GPIO_RX_PATH : 0u));
+}
+
+static const struct {
+    u8 reg;
+    u16 v;
+} start[] = {
+    {0x37, 0x9D1F},
+    {0x36, PA_IDLE},
+    {0x10, 0x0318},
+    {0x11, 0x033A},
+    {0x12, 0x03DB},
+    {0x13, 0x03DE},
+    {0x14, 0x0210},
+    {0x49, 0x2A32},
+    {0x7B, 0x73DC},
+    {0x17, 0x7829},
+    {0x1C, 0x0422},
+    {0x1D, 0x2AAB},
+    {0x1E, 0x4C58},
+    {0x1F, 0x1657},
+    {0x3E, 0x94C6},
+    {0x73, 0x6681},
+    {0x77, 0x88EF},
+    {0x28, 0x0B40},
+    {0x29, 0xAA00},
+    {0x2A, 0x6600},
+    {0x2C, 0x0022},
+    {0x2F, 0x9890},
+    {0x53, 0x2028},
+    {0x7E, 0x303E},
+    {0x19, 0x1041},
+    {0x3A, 0x9A7C},
+    {0x46, 0x6050},
+    {0x4D, 0xA015},
+    {0x4E, 0x5C10},
+    {0x4F, 0x2A28},
+    {0x4C, 0xE520},
+    {0x25, 0x6DBA},
+    {0x7D, 0xE912},
+    {0x48, 0xB3FF},
+};
+
+uint32_t rf_init(void)
+{
+    u32 id;
+
+    tuned_hz = 0;
+    present = 0;
+    out_plain(PORTB_BASE, PIN_SPEAKER, 0);
+    out_plain(PORTB_BASE, PIN_AUDIO_POWER, 0);
+    /* PR0 low, an output: where the stock firmware keeps it while it is not transmitting.
+     * Only its bit: PR1 is the display's data/command line. */
+    p33_and(R3_PR_OUT, 0xFEu);
+    p33_and(R3_PR_DIR, 0xFEu);
+    id = rf_reg(0x00u);
+    if (id != RF_ID)
+        return id;
+    present = 1;
+    rf_write(0x00u, 0x8000u);
+    rf_write(0x00u, 0x0000u);
+    for (u32 i = 0; i < sizeof(start) / sizeof(start[0]); i++) {
+        rf_write(start[i].reg, start[i].v);
+        if ((i & 7u) == 7u)
+            wdt_clear();
+    }
+    rf_write(0x30u, STATE_IDLE);
+    path(0);
+    rf_write(0x47u, 0x6042u);
+    /* plain FM, no tone or code wanted, the stock squelch start value */
+    rf_write(0x31u, rf_reg(0x31u) & ~1u);
+    rf_write(0x42u, 0x6B5Au);
+    rf_write(0x2Au, 0x7400u);
+    rf_write(0x2Bu, 0x0000u);
+    rf_write(0x51u, 0x0000u);
+    rf_write(0x3Fu, 0x0000u);
+    rf_write(0x78u, 0x5957u);
+    wdt_clear();
+    out_plain(PORTC_BASE, RF_BAND, 1);
+    return id;
+}
+
+int rf_tune(uint32_t hz)
+{
+    u32 word;
+
+    if (!present || hz < RF_MIN_HZ || hz > RF_MAX_HZ)
+        return 0;
+    rf_audio(0);
+    rf_write(0x30u, STATE_IDLE);
+    path(0);
+    pin_out(PORTC_BASE, RF_BAND, hz < 300000000u);
+    rf_write(0x36u, PA_IDLE);
+    rf_write(0x37u, 0x9D1Fu);
+    word = hz / 10u;
+    rf_write(0x38u, word & 0xFFFFu);
+    rf_write(0x39u, word >> 16);
+    rf_write(0x43u, 0x3028u);                  /* the wide FM filter */
+    path(1);
+    wdt_clear();
+    rf_write(0x30u, STATE_RX_ARM);
+    rf_write(0x30u, STATE_RX);
+    tick_delay_us(30000u);
+    tuned_hz = hz;
+    return (rf_reg(0x38u) | rf_reg(0x39u) << 16) == word && rf_reg(0x30u) == STATE_RX;
+}
+
+uint32_t rf_hz(void) { return tuned_hz; }
+
+uint32_t rf_level(void) { return rf_reg(0x67u) & 0x1FFu; }
+
+int rf_squelch_open(void) { return (rf_reg(0x0Cu) >> 1) & 1u; }

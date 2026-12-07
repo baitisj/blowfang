@@ -10,6 +10,13 @@ licensed under the Apache License, Version 2.0 (../core/LICENSE-APACHE-2.0):
   - ../core/uart_poll.c, which restates the update library's uart_update_driver.c and says what
     was changed.
 
-The rest (main.c, sys.ld, the Makefile and ../platform/) is blowfang's own, under the MIT
-licence (LICENSE at the top of the repository). emu_system.py, the test, is GPL-3.0-only like
-the core's harness it builds on; it is not part of the image.
+The rest is blowfang's own, under the MIT licence (LICENSE at the top of the repository):
+main.c, rf.c, tick.c, arena.c and their headers, sys.ld, the Makefile, ../platform/, the
+arena's address in ../mod/mm_arena.h, and out of c/common at the top of the repository
+mod_core.c (the signed-module check), scrgrab.c and lz4c.c (the screen grab). What the receive
+driver and the watchdog code know about the radio's chips are facts read from the GPL firmware
+in ../fw/ and from JieLi's libraries; no code was taken from either.
+
+RAM modules (../mod/) are not part of the image: they are built and signed on their own and
+arrive over the cable. emu_system.py, the test, is GPL-3.0-only like the core's harness it
+builds on; it is not part of the image either.

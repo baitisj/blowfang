@@ -242,21 +242,36 @@ checks the jobs with the runner's own check.
 ## system/: the first system image (MIT, with the core's Apache-2.0 cable UART)
 
 `system/main.c` is the first of our own code that runs the radio's parts and not only the
-update (images 0, 1 and 2 ran on a radio on 2026-12-06, below; the source is now image 3, which
-adds the screen grab: asked on the cable, it reads the panel back and says the screen). It
-transmits nothing and writes nothing to either flash. It shows and says what it finds:
+update (images 0, 1 and 2 ran on a radio on 2026-12-06, below; image 3 added the screen grab
+and was never flashed by itself). The source is now image 4: **a receiver, and a RAM arena that
+takes signed modules over the cable**, so that after one flash a test is a module sent into RAM,
+run once and dropped, instead of another flash. It never transmits and writes nothing to either
+flash.
 
 | | |
 | --- | --- |
-| screen | `BLOWFANG 3` / `RF 4829` (register 0 of the RF chip) / `LCD` and what the panel answered to a read of its ID / `PRESS KEYS`, or the key that is down by name (`KEY MENU`, `KEY 6`, `KEY SIDE`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
-| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 2 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF spr=41BB07FF bid=FFFFFFFF mad=A8FF col=05FF pm=9CFF px=007C0000027E0200007C7C loop=2A key=FF ptt=0 lcdfault=0` (what image 2 said on the radio; image 3 says the same after `BFSY 3`; `tools/mini_system.py` explains every field) |
-| `BFSG` on the cable | (image 3) the screen as the panel holds it, in the shared screen-grab lines (`c/common/scrgrab.h`: `scr 1 128 128 1 256 8`, sixteen bands of eight rows packed with LZ4, a CRC-32 over all rows), about 150 lines and ten seconds for a screen of text. The image keeps no copy of the screen: it sets the window to one row at a time and reads the row back through SPI1 ("read memory", nine idle bits, three bytes a pixel, as the radio showed image 2) |
-| `BFUP` on the cable | answered with `BFSY 3 restart`, then a restart into the update core, with no key held |
+| screen | `BLOWFANG 4` / the frequency (`440.8500` at the start; `RF` and register 0 when the RF chip is not a BK4829) / the level in dBm and `SHUT`, `OPEN` (the squelch) or `MON` / `UP DN MENU`, or the key that is down by name (`KEY MENU`, `KEY 6`, `KEY SIDE`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
+| keys | UP and DOWN: 25 kHz, again and again while held. MENU: monitor (the speaker on whatever the squelch says). EXIT: back to 440.8500 |
+| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 ms=1157 wd=1C mod=0 key=FF ptt=0 lcdfault=0` (`tools/mini_system.py` explains every field; images 0 to 2 said other fields, which it still reads) |
+| `BFTU` and a frequency in Hz, `BFMO0`/`BFMO1`, `BFRS` | tune (18 to 660 MHz), monitor off and on, and a short line for measuring: `BFSY 4 rx hz=440850000 lv=0A5 no=20 gl=05 sq=1 ms=1234` (the level, the chip's noise and glitch readings, the squelch). A signal generator and a script measure the receiver with nobody at the radio |
+| `BFSG` | the screen as the panel holds it, in the shared screen-grab lines (`c/common/scrgrab.h`: `scr 1 128 128 1 256 8`, sixteen bands of eight rows packed with LZ4, a CRC-32 over all rows), about 150 lines and ten seconds for a screen of text. The image keeps no copy of the screen: it sets the window to one row at a time and reads the row back through SPI1 ("read memory", nine idle bits, three bytes a pixel, as the radio showed image 2) |
+| `BFML`, `BFMD`, `BFMR`, `BFMX` | a RAM module: see "mod/" below |
+| `BFUP` | answered with `BFSY 4 restart`, then a restart into the update core, with no key held |
 | knob | off lets the power hold go, as in the core |
 
-What it is there to find out on a radio: that our code reads the RF chip (the bus pins and bit
-order), that the key matrix and both PTTs read as the public firmware's source says, and
-whether the display can be read back. The panel has one data line, the one it is written
+**It cannot key the transmitter.** `system/rf.c` is the only file that writes the RF chip: its
+state register (0x30) gets idle and the two receive values and nothing else, the power
+amplifier's register (0x36) only its idle value, the chip's two pins that switch this board's
+transmit paths are always written driven and low, and PR0 (high only while the stock firmware
+transmits) is driven low once. The simulator's model of the chip fails a run on any other
+write. Time comes from timer 2 counting the 24 MHz crystal over 512, read by polling (`tick.c`;
+the report's `ms=` lets the PC check the rate on a radio, `tkf=1` says the timer did not count).
+
+Images 0 to 2 were there to find out, and did (`docs/uv5rmini-characteristics.md`): our code
+reads the RF chip, the key matrix and both PTTs read as the public firmware's source says, and
+the panel answers a read through SPI1. For the record, how image 0 asked the panel:
+
+The panel has one data line, the one it is written
 through (PB1); the image switches SPI1 off, sends the "read ID" command by hand, lets PB1 go and
 clocks 25 bits, sampling PB1 and PB2. `lcd1` and `lcd2` are those bits; `1FFFFFF` is a pin
 nothing drove.
@@ -357,11 +372,14 @@ the same request (it is how a later image will offer "update" in a menu).
 The test (`system/emu_system.py`, GPL-3.0 like the core's harness, which it builds on): from the
 bootloader's hand-off with the loader's success record in RAM, through the trial entry and the
 core into the real system image, against models of the RF chip's bus, the key matrix and the
-panel's ID read. It checks the report line, four screens (`system/screens/`), a matrix key, a
-direct key, both PTTs, two keys at once, `BFID`, a screen grab with a key held (`BFSG`: the
-lines are decoded with `tools/screen_grab.py` and compared with the panel model's glass, pixel
-for pixel), the knob, then `BFUP`: the record, the reset,
-and after the reset, with the same RAM, the core in update mode answering the flasher's ping.
+panel's reads, and timer 2. It checks the report line, six screens (`system/screens/`), a matrix
+key, a direct key, both PTTs, two keys at once, `BFID`, the receiver (the stock start table
+value for value, UP held up to a frequency where the model hears a signal: the level, the
+squelch, the speaker's pins in their order; the other band over the cable and its band pin),
+a screen grab (`BFSG`: the lines are decoded with `tools/screen_grab.py` and compared with the
+panel model's glass, pixel for pixel), the RAM modules (below), the knob, then `BFUP`: the
+record, the reset, and after the reset, with the same RAM, the core in update mode answering
+the flasher's ping.
 It also counts the instructions between the watchdog's feeds: at most 250,000 (the core takes
 the system image's checksum in 2 KB pieces with a feed after each; in one piece, as up to image
 2, the stretch grew with the image, 477,000 instructions for image 3).
@@ -372,7 +390,8 @@ a panel that answers nothing, an absent RF chip and a cable that echoes. The mod
 reading of the board; the radio has the last word.
 
 On the bench (`tools/mini_system.py`, the runner's `mini.system` step): `"ask": "id"` reads the
-report line, `"ask": "update"` sends `BFUP`, `"ask": "grab"` sends `BFSG` and passes when the
+report line, `"ask": "update"` sends `BFUP`, `"ask": "tune"` with `"hz"` tunes, `"ask": "rx"`
+reads the level, `"ask": "mod"` runs a RAM module (below), `"ask": "grab"` sends `BFSG` and passes when the
 screen came whole with a good CRC (its lines are in the run's `mini-system.out`;
 `python3 tools/screen_grab.py mini-system.out -o screen.png --scale 3` draws them, and
 `mini_system.py PORT grab screen.png` does both at once). When the staged blob carries a system image the
@@ -384,6 +403,40 @@ map; the radio is lit and says `PRESS KEYS`, and both PTTs held together end the
 `8-next.json` goes from one system image to the next without the public firmware in between:
 report, `BFUP`, trial image 1 of the new build through our core, the new image's report.
 
+## mod/: RAM modules (MIT)
+
+A module is a small C program for the running system image: `mm_main(api, ram, ram_len)` with
+the table of calls in `mod/mini_mod.h` (the BK48xx prefix every BLOWFANG radio's modules share,
+`c/common/radio_api.h`: say a line, clocks, read and write an RF register, tune; then this
+radio's: poll, the keys, the speaker, the image's text screen, filled blocks and blocks of
+pixels on the 128 x 128 glass). It is sent over the cable into 88 KB of RAM at 0x10000 (the
+arena, `mod/mm_arena.h`), checked, run once and dropped. Nothing is flashed, and the next
+restart forgets it.
+
+| | |
+| --- | --- |
+| build | `python3 tools/mini_mod.py build mod/hello.c -o hello.m5u`, with the pi32v2 compiler. A module is linked for the arena's address (`mod/module.ld`), so, unlike the other radios' modules, it may have statics that change; `mod/mm_crt.c` clears them and the rest of the arena |
+| image | `c/common/mod_core.h`'s: a 16-byte header (magic `M5M`, code length, entry, serial), the code, an 8-byte SipHash-2-4 tag under the radio's 16-byte module key. `build` writes it unsigned (serial 0, a tag of zeros) |
+| key | The system image is built with a placeholder where the key belongs and refuses every module while it is there (`mod no -5`). `tools/stage_trial.py` writes the key in when the image is staged for a flash on hamlet (`mini_image.py key`, which also makes the system image's checksums right again), and `mini_system.py PORT mod FILE` signs a module with the same key file and the time as its serial. The key is in neither the repository nor CI: CI's tests use a test key |
+| cable | `BFML llll` (the length), `BFMD oooo hex.. cccc` (up to 128 bytes for an offset, with their CRC16; each line is answered `BFSY 4 md ooooo ok` before the next is sent, and a line sent twice is taken once), `BFMR` (check and run: `BFSY 4 mod run ssssssss`, the module's own lines, `BFSY 4 mod end rrrrrrrr`), `BFMX` (ask it to stop). Refused: `BFSY 4 mod no -1` not all there, `-3` header, `-4` tag, `-5` no key in this image, `-6` its serial is not newer than the last one run since the image started |
+| receive only | a module's register writes go through `rf.c`, which refuses the state, pin, power amplifier and power registers (0x30 0x33 0x36 0x37) for a module; `api->tune` is the way to move. When the module returns the image tunes back to where it listened and redraws its screen |
+| a module that hangs | Before a module runs, the image sets the watchdog to 4 s and leaves a record where the update core looks (`UPDATA_AGAIN`, `core/jl.h`) with the module's serial. A module that runs long calls `api->poll` (it feeds the watchdog); one that neither returns nor polls is ended by the watchdog, the trial's entry and the core start the system image again instead of the public firmware, once, and the image says `BFSY 4 mod hung ssssssss`. The record is taken away when a module returns and when the knob switches the radio off |
+
+`mod/hello.c` says who it runs on, reads the RF chip, tries a register write that must be
+refused, tunes away, and draws; `mod/hang.c` loops forever to prove the way back. The simulator
+(`system/emu_system.py --modules DIR --module-key HEX`) runs both from RAM: hello loaded line by
+line and run, then refused when sent again (its serial), when signed with another key, and when
+a part is missing; a line with a wrong bit is not taken; the module that hangs is ended by the
+model's watchdog, the restart is followed with the same RAM, and the image must come back up,
+say which module it was, and run hello again. An image without a key must refuse
+(`--modules` alone).
+
+Not yet proved on a radio: that code runs from this RAM (JieLi's own loader does), what the
+watchdog's register holds when our image starts (the report's `wd=` will say), and that RAM
+lives through a watchdog reset as it does through the chip's soft reset. If it does not, a
+module that hangs ends in the public firmware and the way back is a flash through its listener,
+with nobody at the radio.
+
 ## Plan
 
 1. Back up the codeplug and calibration over the cable (runner), and keep the stock V0.05 file on
@@ -393,7 +446,9 @@ report, `BFUP`, trial image 1 of the new build through our core, the new image's
    Apache-2.0 parts (`core/`), tested in the simulator against a flasher model (done).
 3. Port 1: boot, the update check, screen and keys, RF ID read (`system/`: image 0 ran on the
    radio 2026-12-06), then receive only. Flash on Jeff's go.
-4. SURF on `c/common/surf_core.inc`, CW wake on 440.850, then signed RAM modules over the cable.
+4. Signed RAM modules over the cable (`mod/`: in the simulator), then as modules: the
+   receiver's level against a signal generator, SURF on `c/common/surf_core.inc`, CW wake on
+   440.850.
 5. **Bluetooth keyboard (Jeff, 2026-12-06: a porting goal).** The radio as a BLE central and
    HID-over-GATT host for a BLE keyboard, for text entry (messages, callsigns, Glissando-style
    text sends). The parts exist under Apache-2.0 for BR23: the link layer with central

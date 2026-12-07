@@ -109,19 +109,31 @@ static void power_switch_poll(void)
 
 /* Why the core runs: 0 = the keys, or nothing to say; 1 = a trial image entered by itself after
  * an update (trial_auto.c left 0xBF01 where the kind of update was); 2 = the system image asked
- * for update mode. The record is read once and wiped. */
+ * for update mode; 3 = the system image was running something that could hang and a restart
+ * came (UPDATA_AGAIN): it is started again. The record is read once and wiped, but for reason
+ * 3: then it is left with its checksum zeroed and TRIAL_WHY_AGAIN in it, for the system image
+ * to read and wipe. */
 static u32 entry_reason(void)
 {
+    UPDATA_PARM *p = UPDATA_FLAG_ADDR;
     u32 why = 0;
 
 #ifdef CORE_TRIAL
-    const UPDATA_PARM *p = UPDATA_FLAG_ADDR;
-
     if (p->parm_crc == 0 && p->parm_type == 0) {
         if (p->magic == TRIAL_WHY_UPDATED && p->parm_result == UPDATA_SUCC)
             why = 1;
         else if (p->magic == TRIAL_WHY_REQUEST && p->parm_result == UPDATA_REQUEST)
             why = 2;
+        else if (p->magic == TRIAL_WHY_AGAIN && p->parm_result == UPDATA_AGAIN)
+            return 3;
+    }
+#else
+    /* at the entry nothing has looked at the record yet */
+    if (p->parm_type == 0 && p->parm_result == UPDATA_AGAIN && p->magic == UART_UPDATA && p->parm_crc
+        && CRC16((u8 *)p + 2, sizeof(UPDATA_PARM) - 2) == p->parm_crc) {
+        p->parm_crc = 0;
+        p->magic = TRIAL_WHY_AGAIN;
+        return 3;
     }
 #endif
     core_last_result = update_result_take();
@@ -178,7 +190,7 @@ int main(void)
 #else
     /* trial.S has read the keys already: entered by itself after an update, the system image
      * behind the core gets its one run; the chord or a request means update mode */
-    if (why == 1) {
+    if (why == 1 || why == 3) {
 #endif
         wdt_clear();
         sys = system_valid();

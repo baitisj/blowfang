@@ -97,7 +97,11 @@ and the point is that the runner checks everything before it keys. The checks, i
     minutes, and both PTTs held together end it), "ask": "grab" sends BFSG, on which the image
     (3 on) reads its panel back and says the screen in the shared screen-grab lines: the step
     passes when every band and the CRC are right, and the lines are in the run's
-    mini-system.out for tools/screen_grab.py; none writes anything on the radio
+    mini-system.out for tools/screen_grab.py; "ask": "tune" with "hz" and "ask": "rx" (4 on)
+    tune the image's receiver and read the level there; "ask": "mod" with "module" and its
+    "sha256" sends a RAM module built by radios/uv5rmini/tools/mini_mod.py, signed here with the
+    module key, and passes when it returned ("expect": "hung": when the watchdog ended it and
+    the image came back up); none writes anything to the radio's flash
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
     --assign uv5rmini=PORT or uv32=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
@@ -1096,8 +1100,11 @@ def mini_image_path(image):
     return mini_dir(*image.split("/"))
 
 
-MINI_ASKS = ("id", "update", "watch", "grab")
+MINI_ASKS = ("id", "update", "watch", "grab", "tune", "rx", "mod")
 MINI_WATCH_MAX_S = 2400            # as the armed waits: the person may be a while getting to the radio
+MINI_MOD_MAX_S = 600               # a RAM module's run, at most
+MINI_MOD_ENDS = ("end", "hung")    # what a module step may expect: it returns, or the watchdog ends it
+MINI_HZ = (18_000_000, 660_000_000)   # where the Mini's system image tunes (receive only)
 
 
 def check_mini_step(step, what, problems):
@@ -1109,7 +1116,32 @@ def check_mini_step(step, what, problems):
     if do == "mini.system":
         if step.get("ask") not in MINI_ASKS:
             problems.append(f"{what}: ask: \"id\" (the image's report line), \"update\" (restart into the"
-                            " update core), \"watch\" (the key changes for \"seconds\") or \"grab\" (the screen)")
+                            " update core), \"watch\" (the key changes for \"seconds\"), \"grab\" (the screen),"
+                            " \"tune\" (receive on \"hz\"), \"rx\" (the level there) or \"mod\" (run a RAM"
+                            " \"module\")")
+        elif step["ask"] == "mod":
+            w = step.get("seconds", 30)
+            if not (isinstance(step.get("module"), str) and step["module"].strip().endswith((".m5u", ".m5m"))):
+                problems.append(f"{what}: module: what radios/uv5rmini/tools/mini_mod.py build wrote (.m5u), or a"
+                                " signed .m5m")
+            if not HEX_RE.match(str(step.get("sha256", ""))):
+                problems.append(f"{what}: sha256: the module file's, 64 lower-case hex")
+            if step.get("expect", "end") not in MINI_MOD_ENDS:
+                problems.append(f"{what}: expect: \"end\" (it returns) or \"hung\" (the watchdog ends it)")
+            if not isinstance(w, int) or isinstance(w, bool) or not 5 <= w <= MINI_MOD_MAX_S:
+                problems.append(f"{what}: seconds: whole seconds 5..{MINI_MOD_MAX_S} for the module's run")
+            elif step.get("timeout", STEP_TIMEOUT[do]) < w + 30:
+                problems.append(f"{what}: timeout must cover seconds plus 30 s")
+        elif "module" in step or "expect" in step:
+            problems.append(f"{what}: module and expect only with ask \"mod\"")
+        elif step["ask"] == "tune":
+            hz = step.get("hz")
+            if not isinstance(hz, int) or isinstance(hz, bool) or not MINI_HZ[0] <= hz <= MINI_HZ[1]:
+                problems.append(f"{what}: hz: where to receive, {MINI_HZ[0]}..{MINI_HZ[1]} Hz")
+            if "seconds" in step:
+                problems.append(f"{what}: seconds only with ask \"watch\" or \"mod\"")
+        elif "hz" in step:
+            problems.append(f"{what}: hz only with ask \"tune\"")
         elif step["ask"] == "watch":
             w = step.get("seconds")
             if not isinstance(w, int) or isinstance(w, bool) or not 10 <= w <= MINI_WATCH_MAX_S:
@@ -1117,7 +1149,7 @@ def check_mini_step(step, what, problems):
             elif step.get("timeout", STEP_TIMEOUT[do]) < w + 30:
                 problems.append(f"{what}: timeout must cover seconds plus 30 s")
         elif "seconds" in step:
-            problems.append(f"{what}: seconds only with ask \"watch\"")
+            problems.append(f"{what}: seconds only with ask \"watch\" or \"mod\"")
         return
     if "wait_s" in step:
         w = step["wait_s"]
@@ -1468,6 +1500,25 @@ def mini_step(ctx, step, env, timeout):
     if do == "mini.system":
         tool = os.path.join(job_checkout(ctx.job), "radios", "uv5rmini", "tools", "mini_system.py")
         argv = [py(), tool, port, step["ask"]]
+        if step["ask"] == "tune":
+            argv.append(str(step["hz"]))
+        if step["ask"] == "mod":
+            # a RAM module: nothing is flashed. The file is the job's; the tool signs it with the
+            # module key the radio's image was keyed with when it was staged
+            mod = os.path.expanduser(step["module"])
+            if not os.path.isfile(mod):
+                raise Refused(f"no {mod}")
+            if sha256(mod) != step["sha256"]:
+                raise Refused(f"{step['module']}: sha256 {sha256(mod)}, not the job's {step['sha256']}")
+            argv.append(mod)
+            want = "MODULE HUNG" if step.get("expect", "end") == "hung" else "MODULE END"
+            rc, why, text = mini_run(ctx, argv, step.get("seconds", 30) + 20, env, "mini-system.out")
+            if why:
+                return 1, why
+            if want in text:
+                return 0, None
+            got = re.findall(r"^(MODULE (?:END|HUNG|REFUSED)[^\n]*|NO MODULE[^\n]*)", text, re.M)
+            return 1, (got[-1] if got else "no BLOWFANG system image answered on that cable")
         if step["ask"] == "watch":
             ctx.say(f"ARMED: watching the Mini's keys for up to {step['seconds']} s: every press and release is"
                     " written down (the radio's screen shows the key that is down); both PTTs together end it")
@@ -1475,8 +1526,12 @@ def mini_step(ctx, step, env, timeout):
         rc, why, text = mini_run(ctx, argv, step.get("seconds", 20) + 20, env, "mini-system.out")
         if why:
             return 1, why
-        if rc == 0 and {"id": "REPORT", "update": "RESTART", "watch": "WATCHED", "grab": "GRABBED"}[step["ask"]] in text:
+        marks = {"id": "REPORT", "update": "RESTART", "watch": "WATCHED", "grab": "GRABBED", "tune": "TUNED",
+                 "rx": "LEVEL"}
+        if rc == 0 and marks[step["ask"]] in text:
             return 0, None
+        if "NOT TUNED" in text:
+            return 1, "the image did not tune there (its report is in mini-system.out)"
         if "BROKEN GRAB" in text:
             return 1, "the screen grab came back broken (its lines are in mini-system.out)"
         return 1, "no BLOWFANG system image answered on that cable"
@@ -3609,6 +3664,11 @@ def sample_jobs(tmp, co, key):
         ("Mini: a watch longer than its step's timeout", J("bad-miniwatch", {"do": "mini.system", "ask": "watch", "seconds": 600}, freq_mhz="bench"), False),
         ("Mini: the system image's screen", J("ok-minigrab", {"do": "mini.system", "ask": "id"}, {"do": "mini.system", "ask": "grab"}, freq_mhz="bench"), True),
         ("Mini: a screen grab with seconds", J("bad-minigrab", {"do": "mini.system", "ask": "grab", "seconds": 30}, freq_mhz="bench"), False),
+        ("Mini: tune, read the level, run a RAM module", J("ok-minimod", {"do": "mini.system", "ask": "tune", "hz": 440850000}, {"do": "mini.system", "ask": "rx"}, {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.m5u", "sha256": "5" * 64}, {"do": "mini.system", "ask": "mod", "module": "/tmp/hang.m5u", "sha256": "6" * 64, "expect": "hung"}, freq_mhz="bench"), True),
+        ("Mini: a module without its sha256", J("bad-minimod", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.m5u"}, freq_mhz="bench"), False),
+        ("Mini: a module as C source", J("bad-minimodc", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.c", "sha256": "5" * 64}, freq_mhz="bench"), False),
+        ("Mini: a tune outside the receiver", J("bad-minitune", {"do": "mini.system", "ask": "tune", "hz": 900000000}, freq_mhz="bench"), False),
+        ("Mini: a module run longer than its step's timeout", J("bad-minimodt", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.m5u", "sha256": "5" * 64, "seconds": 300}, freq_mhz="bench"), False),
         ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
         ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),
         ("RT-950 band steps over the cable while listening", J("ok-rt950keys", {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["kN", "kN", "k1", "kS", "kR"], "gap_s": 6, "seconds": 60}, freq_mhz="bench"), True),
@@ -3644,6 +3704,7 @@ def inbox_samples():
         ("a Mini telemetry read and update-mode ping", J("in-minidiag", {"do": "mini.diag", "continue_on_error": True}, {"do": "mini.identify"}, freq_mhz="bench"), True),
         ("a Mini system image's report", J("in-minisys", {"do": "mini.system", "ask": "id"}, freq_mhz="bench"), True),
         ("a Mini system image's screen", J("in-minigrab", {"do": "mini.system", "ask": "grab"}, freq_mhz="bench"), True),
+        ("a Mini RAM module, pushed built", J("in-minimod", {"do": "mini.system", "ask": "mod", "module": "job:hello.m5u", "sha256": "5" * 64}, freq_mhz="bench"), True),
         ("an RT-950 upload", J("in-rt950flash", {"do": "rt950.flash", "image": "ci-image/x.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), False),
         ("a Pluto RAM boot of a pushed FIT", J("in-ramboot", {"do": "pluto.fw", "args": ["ramboot", "job:r.itb"]}), True),
         ("a K6 module as C source", J("in-c", {"do": "k6.upload", "module": "job:m.c"}), False),

@@ -1540,9 +1540,9 @@ class FakeMini:
     pong after `silent` silent tries; the flasher ends with `result`"""
 
     def __init__(self, diag=0, silent=0, result="RESULT 0x00 in loader: OK", keyed=False, trial_ok=True,
-                 system=False, broken=False):
+                 system=False, broken=False, module="MODULE END 00005AFE (3 lines of its own, 4.1 s with the upload)"):
         self.diag, self.silent, self.result, self.keyed, self.trial_ok = diag, silent, result, keyed, trial_ok
-        self.system, self.broken = system, broken
+        self.system, self.broken, self.module = system, broken, module
         self.calls = []
 
     def __call__(self, ctx, argv, timeout, env, out):
@@ -1566,6 +1566,14 @@ class FakeMini:
                 if self.broken:
                     return 1, None, "scr 1 128 128 1 256 8\nBROKEN GRAB (try 1): 1 lines, no whole 'scr 1' ... 'scr e' screen"
                 return 0, None, "scr 1 128 128 1 256 8\nGRABBED (try 1): 128 x 128, format 1, 148 lines, 2 colours, CRC good"
+            if argv[3] == "tune":
+                if argv[4] == "144000000":
+                    return 1, None, "REPORT (try 1): BFSY 4 ...\nNOT TUNED: asked for 144000000 Hz, the image says hz=0 tune=0"
+                return 0, None, f"TUNED {argv[4]} Hz: level 06C (about -120 dBm), squelch 0"
+            if argv[3] == "rx":
+                return 0, None, "LEVEL (try 1): BFSY 4 rx hz=440850000 lv=0A5 no=20 gl=05 sq=1 ms=1234"
+            if argv[3] == "mod":
+                return {"END": 0, "HUNG": 3}.get(self.module.split()[1], 1), None, "   module: hello\n" + self.module
             return 0, None, "RESTART (try 1): BFSY 0 restart: the update core is next"
         if argv[3] == "identify":
             if self.silent > 0:
@@ -1606,8 +1614,18 @@ def test_mini_steps_checked_and_flash_local_only(work):
                 {"do": "mini.system", "ask": "watch", "seconds": 600},            # the default timeout is 60 s
                 {"do": "mini.system", "ask": "watch", "seconds": 4000, "timeout": 4100},
                 {"do": "mini.system", "ask": "id", "seconds": 20}, {"do": "mini.system", "ask": "grab", "seconds": 20},
-                {"do": "mini.system", "ask": "grab", "args": ["x.png"]}):
+                {"do": "mini.system", "ask": "grab", "args": ["x.png"]},
+                {"do": "mini.system", "ask": "tune"}, {"do": "mini.system", "ask": "tune", "hz": 900000000},
+                {"do": "mini.system", "ask": "tune", "hz": "440850000"}, {"do": "mini.system", "ask": "rx", "hz": 440850000},
+                {"do": "mini.system", "ask": "mod"}, {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u"},
+                {"do": "mini.system", "ask": "mod", "module": "/tmp/h.c", "sha256": "5" * 64},
+                {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "expect": "crash"},
+                {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "seconds": 300},
+                {"do": "mini.system", "ask": "id", "module": "/tmp/h.m5u"}):
         assert problems(job("m", bad, freq_mhz="bench")), bad
+    for ok in ({"ask": "tune", "hz": 440850000}, {"ask": "rx"}, {"ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64},
+               {"ask": "mod", "module": "/tmp/h.m5m", "sha256": "5" * 64, "expect": "hung", "seconds": 300, "timeout": 340}):
+        assert br.check_job(job("m", dict(ok, do="mini.system"), freq_mhz="bench")) == [], ok
     for ask in ("id", "update", "grab"):
         assert br.check_job(job("m", {"do": "mini.system", "ask": ask}, freq_mhz="bench")) == []
     assert br.check_job(job("m", {"do": "mini.system", "ask": "watch", "seconds": 2400, "timeout": 2440},
@@ -1619,6 +1637,12 @@ def test_mini_steps_checked_and_flash_local_only(work):
     for ask in ("id", "grab"):
         assert not any("local submit" in p for p in bi.remote_rules(job("m", {"do": "mini.system", "ask": ask},
                                                                         freq_mhz="bench")))
+    # a RAM module is not a flash: the inbox takes one pushed built, with its sha256
+    pushed = job("m", {"do": "mini.system", "ask": "mod", "module": "job:hello.m5u", "sha256": "5" * 64}, freq_mhz="bench")
+    assert not any("local submit" in p or "job:NAME" in p for p in bi.remote_rules(pushed))
+    assert ("job:", "hello.m5u") in bi.job_refs(pushed)
+    assert any("job:NAME" in p for p in bi.remote_rules(
+        job("m", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.m5u", "sha256": "5" * 64}, freq_mhz="bench")))
 
 
 def test_mini_system_report_and_restart(mini, monkeypatch):
@@ -1645,6 +1669,37 @@ def test_mini_system_screen_grab(mini, monkeypatch):
     assert rc == 1 and "broken" in why
     monkeypatch.setattr(br, "mini_run", FakeMini())
     rc, why = br.mini_step(mini, {"do": "mini.system", "ask": "grab"}, {}, 60)
+    assert rc == 1 and "no BLOWFANG system image" in why
+
+
+def test_mini_system_tune_level_and_ram_module(mini, work, monkeypatch):
+    fake = FakeMini(system=True)
+    monkeypatch.setattr(br, "mini_run", fake)
+    assert br.mini_step(mini, {"do": "mini.system", "ask": "tune", "hz": 440850000}, {}, 60) == (0, None)
+    assert br.mini_step(mini, {"do": "mini.system", "ask": "rx"}, {}, 60) == (0, None)
+    assert [c[1:] for c in fake.calls] == [["/dev/ttyUSB7", "tune", "440850000"], ["/dev/ttyUSB7", "rx"]]
+    rc, why = br.mini_step(mini, {"do": "mini.system", "ask": "tune", "hz": 144000000}, {}, 60)
+    assert rc == 1 and "did not tune" in why
+    mod = work / "hello.m5u"
+    step = {"do": "mini.system", "ask": "mod", "module": str(mod), "sha256": "f" * 64}
+    with pytest.raises(br.Refused, match="no "):
+        br.mini_step(mini, step, {}, 60)
+    mod.write_bytes(b"M5M")
+    with pytest.raises(br.Refused, match="sha256"):
+        br.mini_step(mini, dict(step, sha256="0" * 64), {}, 60)
+    assert br.mini_step(mini, step, {}, 60) == (0, None)
+    assert fake.calls[-1] == ["mini_system.py", "/dev/ttyUSB7", "mod", str(mod)]
+    rc, why = br.mini_step(mini, dict(step, expect="hung"), {}, 60)       # it returned, a hang was expected
+    assert rc == 1 and why.startswith("MODULE END")
+    monkeypatch.setattr(br, "mini_run", FakeMini(system=True, module="MODULE HUNG 00000190: the watchdog ended it"))
+    assert br.mini_step(mini, dict(step, expect="hung"), {}, 60) == (0, None)
+    rc, why = br.mini_step(mini, step, {}, 60)
+    assert rc == 1 and why.startswith("MODULE HUNG")
+    monkeypatch.setattr(br, "mini_run", FakeMini(system=True, module="MODULE REFUSED -5: this image has no module key"))
+    rc, why = br.mini_step(mini, step, {}, 60)
+    assert rc == 1 and "REFUSED -5" in why
+    monkeypatch.setattr(br, "mini_run", FakeMini())
+    rc, why = br.mini_step(mini, step, {}, 60)
     assert rc == 1 and "no BLOWFANG system image" in why
 
 

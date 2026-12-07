@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""UV-5R Mini RAM modules: build one, sign it, send it over the cable and run it
+(radios/uv5rmini/mod/mini_mod.h, radios/uv5rmini/system/arena.c, c/common/mod_core.h).
+
+    python3 mini_mod.py build ../mod/hello.c -o hello.m5u      (needs the pi32v2 compiler:
+                                                                PI32V2_BIN, as the Makefiles)
+    python3 mini_mod.py sign hello.m5u -o hello.m5m [--key-file F] [--serial N]
+    python3 mini_mod.py lines hello.m5m                        the cable lines, for a look
+    python3 mini_mod.py selftest                               no compiler, no radio
+
+A module is built for the arena's address in RAM (module.ld), so, unlike the other radios'
+modules, it is not position-independent and may have statics that change. `build` writes it
+unsigned: mod_core's image (magic M5M) with serial 0 and a tag of zeros, which no radio takes.
+`sign` gives it a serial (the time, unless --serial says one: the radio wants each newer than
+the last it ran since it started) and the SipHash-2-4 tag under the module key the radio's
+image was keyed with when it was staged for the flash (tools/mini_image.py key). So the
+compiler is needed where modules are built, and the key only where they are sent.
+
+`tools/mini_system.py PORT mod FILE` signs (an unsigned file), sends and runs one.
+"""
+import argparse
+import os
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+sys.path.insert(0, ROOT)
+from modem import picmod  # noqa: E402  (the shared signer: SipHash-2-4, mod_core's image)
+
+MAGIC = b"M5M"
+LEVEL = 1
+HDR, TAG = picmod.HDR, picmod.TAG
+MOD_DIR = os.path.join(HERE, "..", "mod")
+KEY_FILE = "~/.config/sotto/k6-mod.key"
+CHUNK = 96                 # bytes a "BFMD" line carries (the image takes up to 128)
+CFLAGS = [
+    "--target=pi32v2",
+    "-Os",
+    "-ffreestanding",
+    "-fno-builtin",
+    "-ffunction-sections",
+    "-fdata-sections",
+    "-Wall",
+    "-Werror",
+]
+
+
+def arena():
+    """(address, size) from mod/mm_arena.h, the one place they are written"""
+    text = open(os.path.join(MOD_DIR, "mm_arena.h")).read()
+    get = lambda name: int(re.search(r"#define " + name + r"\s+(\w+)", text).group(1), 0)  # noqa: E731
+    return get("MM_ARENA"), get("MM_ARENA_SIZE")
+
+
+def toolchain():
+    b = os.environ.get("PI32V2_BIN") or os.path.expanduser("~/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin")
+    if not os.path.exists(os.path.join(b, "clang")):
+        raise SystemExit(f"no pi32v2 compiler in {b}: set PI32V2_BIN")
+    return b
+
+
+def run(cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit(f"{os.path.basename(cmd[0])} failed:\n{r.stdout}{r.stderr}")
+    return r.stdout
+
+
+def build(src, defines=()):
+    """C source -> the unsigned image, and what the link says: (image, facts)"""
+    tc = toolchain()
+    base, size = arena()
+    with tempfile.TemporaryDirectory() as d:
+        ld = os.path.join(d, "module.ld")
+        run([os.path.join(tc, "clang"), "-E", "-P", "-x", "c", "-I", MOD_DIR, os.path.join(MOD_DIR, "module.ld"),
+             "-o", ld])
+        objs = []
+        for k, f in enumerate([src, os.path.join(MOD_DIR, "mm_crt.c")]):
+            o = os.path.join(d, f"m{k}.o")
+            run([os.path.join(tc, "clang"), *CFLAGS, "-I", MOD_DIR, *["-D" + x for x in defines], "-c", f, "-o", o])
+            objs.append(o)
+        elf, raw = os.path.join(d, "mod.elf"), os.path.join(d, "mod.bin")
+        run([os.path.join(tc, "ld.lld"), "-T", ld, "--gc-sections",
+             "--plugin-opt=-pi32v2-large-program", *objs, "-o", elf])
+        run([os.path.join(tc, "llvm-objcopy"), "-O", "binary", "-j", ".text", elf, raw])
+        code = open(raw, "rb").read()
+        syms = {}
+        for line in run([os.path.join(tc, "llvm-nm"), elf]).splitlines():
+            parts = line.split()
+            if len(parts) == 3:
+                syms[parts[2]] = int(parts[0], 16)
+    start = base + HDR
+    if syms["__mm_image_start"] != start or syms["__mm_image_end"] - start != len(code):
+        raise SystemExit("the linked module is not one piece at the arena's start")
+    entry = syms["mm_entry"] - start
+    if not 0 <= entry < len(code) or entry & 1 or len(code) > 0xFFFF:
+        raise SystemExit(f"entry {entry:#x} or code length {len(code)} cannot go into the image's head")
+    if syms["__mm_bss_end"] > base + size:
+        raise SystemExit(f"the module's statics end at {syms['__mm_bss_end']:#x}, past the arena")
+    facts = {"code": len(code), "entry": entry, "statics": syms["__mm_bss_end"] - syms["__mm_bss_start"],
+             "ram_left": base + size - syms["__mm_bss_end"]}
+    return unsigned(code, entry), facts
+
+
+def unsigned(code, entry):
+    img = picmod.signed_image(code, entry, 0, bytes(16), MAGIC, level=LEVEL)
+    return img[:-TAG] + bytes(TAG)
+
+
+def parts(img):
+    """(code, entry, serial) of an image, signed or not"""
+    if len(img) < HDR + 2 + TAG or img[:3] != MAGIC or img[3] != picmod.ABI:
+        raise ValueError("not a Mini module image (M5M)")
+    n, entry, serial = struct.unpack_from("<HHI", img, 4)
+    if HDR + n + TAG != len(img) or entry >= n or entry & 1:
+        raise ValueError("the image's head does not fit its length")
+    return img[HDR:HDR + n], entry, serial
+
+
+def is_signed(img):
+    return parts(img)[2] != 0 and img[-TAG:] != bytes(TAG)
+
+
+def sign(img, key, serial=None):
+    code, entry, _ = parts(img)
+    if serial is None:
+        serial = int(time.time())
+    if not 0 < serial <= 0xFFFFFFFF:
+        raise ValueError("the serial is 1 to 0xFFFFFFFF")
+    return picmod.signed_image(code, entry, serial, key, MAGIC, level=LEVEL)
+
+
+def crc16(data):
+    crc = 0
+    for b in data:
+        crc ^= b << 8
+        for _ in range(8):
+            crc = (crc << 1 ^ 0x1021) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
+    return crc
+
+
+def lines(img):
+    """the upload as the image's loader reads it: each line wants its answer before the next"""
+    out = [f"BFML {len(img):04X}"]
+    for off in range(0, len(img), CHUNK):
+        part = img[off:off + CHUNK]
+        out.append(f"BFMD {off:04X} {part.hex().upper()} {crc16(part):04X}")
+    out.append("BFMR")
+    return out
+
+
+class Failed(Exception):
+    pass
+
+
+def upload(port, img, out=print, run_s=120.0, line_s=2.0, tries=3):
+    """Sends the image and runs it. Returns (how it ended, value, the module's own lines):
+    ("end", what the module returned, lines), ("no", the refusal's code, []), or ("hung",
+    the serial the image said after it came back up, lines). Failed when the radio does not
+    answer or will not take a line. port: an open pyserial port at 9600 (or a stand-in)."""
+    buf = bytearray()
+
+    def answers(end):
+        while time.monotonic() < end:
+            buf.extend(port.read(256))
+            while b"\n" in buf:
+                raw, _, rest = bytes(buf).partition(b"\n")
+                buf[:] = rest
+                yield raw.decode("ascii", "replace").strip()
+
+    def said(pattern, end):
+        for ln in answers(end):
+            m = re.match(r"BFSY \d+ " + pattern + "$", ln)
+            if m:
+                return m
+        return None
+
+    ups = lines(img)
+    sent = 0
+    for ln in ups[:-1]:
+        for _ in range(tries):
+            port.write((ln + "\r\n").encode())
+            port.flush()
+            kind = "ml" if ln.startswith("BFML") else "md"
+            m = said(kind + r" ([0-9A-F]{5}) (ok|no)", time.monotonic() + line_s)
+            if m and m.group(2) == "ok":
+                want = len(img) if kind == "ml" else min(sent + CHUNK, len(img))
+                if int(m.group(1), 16) != want:
+                    raise Failed(f"the radio says {m.group(1)} after {ln[:10]}, not {want:05X}")
+                sent = 0 if kind == "ml" else want
+                break
+            if m:
+                raise Failed(f"the radio will not take {ln[:10]}: {m.group(0)}")
+        else:
+            raise Failed(f"no answer to {ln[:10]} in {tries} tries: no arena image on the cable?")
+    port.write(b"BFMR\r\n")
+    port.flush()
+    own, running = [], False
+    for ln in answers(time.monotonic() + run_s):
+        m = re.match(r"BFSY \d+ mod (run|end|no|hung) (-?[0-9A-F]+)$", ln)
+        if not m:
+            if running and ln and not ln.startswith("BFM"):      # (the cable's echo of BFMR)
+                own.append(ln)
+                out("   module: " + ln)
+            continue
+        what, value = m.group(1), m.group(2)
+        if what == "run":
+            running = True
+            out(f"   running, serial {value}")
+        elif what == "no":
+            return "no", int(value), []
+        elif what == "end":
+            return "end", int(value, 16), own
+        else:
+            # the image came back up after the watchdog: its report line is not the module's
+            return "hung", int(value, 16), [x for x in own if not x.startswith("BFSY ")]
+    raise Failed("the module did not end and the image did not come back" if running
+                 else "no answer to BFMR")
+
+
+REFUSALS = {-1: "not all of it arrived", -3: "its head is wrong for this image", -4: "the tag is wrong: not signed "
+            "with this radio's key", -5: "this image has no module key (it was not keyed when it was staged)",
+            -6: "its serial is not newer than the last module this radio ran"}
+
+
+def selftest():
+    bad = []
+
+    def check(what, ok):
+        print(("ok   " if ok else "FAIL ") + what)
+        if not ok:
+            bad.append(what)
+
+    code = bytes(range(200)) + bytes(57)
+    img = unsigned(code, 12)
+    key = bytes(range(16))
+    check("an unsigned image: the head, the code, a tag of zeros, serial 0",
+          img[:4] == b"M5M\x01" and parts(img) == (code, 12, 0) and not is_signed(img) and len(img) == 16 + 257 + 8)
+    s = sign(img, key, 77)
+    check("signed: the serial in the head, the tag SipHash-2-4 of head and code",
+          is_signed(s) and parts(s) == (code, 12, 77)
+          and struct.unpack("<Q", s[-8:])[0] == picmod.siphash24(key, s[:-8]) and sign(s, key, 77) == s)
+    check("a serial from the clock when none is given", parts(sign(img, key))[2] > 1_700_000_000)
+    ls = lines(s)
+    check("the cable lines: the length, 96 bytes a line with their CRC, the run",
+          ls[0] == "BFML 0119" and ls[-1] == "BFMR" and len(ls) == 5 and ls[1].startswith("BFMD 0000 4D354D01")
+          and all(len(x) <= 4 + 1 + 4 + 1 + 192 + 1 + 4 for x in ls)
+          and bytes.fromhex("".join(x.split()[2] for x in ls[1:-1])) == s
+          and ls[2].split()[1] == "0060" and ls[1].split()[3] == f"{crc16(s[:96]):04X}")
+    for wrong in (b"M5M\x01" + bytes(8), b"U2M\x01" + img[4:], img[:-1]):
+        try:
+            parts(wrong)
+            check("a wrong image is told", False)
+        except ValueError:
+            pass
+
+    class Radio:
+        """a stand-in for the arena image on a cable that echoes"""
+
+        def __init__(self, how="end", deaf=0, lose=()):
+            self.how, self.deaf, self.lose = how, deaf, set(lose)
+            self.pending, self.got, self.want, self.n = b"", bytearray(), 0, 0
+
+        def write(self, data):
+            self.pending += data
+            ln = data.decode().strip()
+            self.n += 1
+            if self.n <= self.deaf or self.n in self.lose:
+                return
+            if ln.startswith("BFML"):
+                self.want, self.got = int(ln.split()[1], 16), bytearray()
+                self.say(f"ml {self.want:05X} ok")
+            elif ln.startswith("BFMD"):
+                _, off, data_hex, crc = ln.split()
+                part = bytes.fromhex(data_hex)
+                if int(off, 16) == len(self.got) and int(crc, 16) == crc16(part):
+                    self.got += part
+                    self.say(f"md {len(self.got):05X} ok")
+                elif int(off, 16) + len(part) == len(self.got):
+                    self.say(f"md {len(self.got):05X} ok")
+                else:
+                    self.say(f"md {len(self.got):05X} no")
+            elif ln == "BFMR":
+                if self.how == "no":
+                    self.say("mod no -4")
+                    return
+                self.say("mod run 0000004D")
+                self.pending += b"hello from a module\r\nrf 4829\r\n"
+                if self.how == "end":
+                    self.say("mod end 00005AFE")
+                elif self.how == "hung":
+                    self.say("4 rf=4829 r30=BFF1 key=FF ptt=0", raw=True)
+                    self.say("mod hung 0000004D")
+
+        def say(self, text, raw=False):
+            self.pending += (("BFSY " if raw else "BFSY 4 ") + text + "\r\n").encode()
+
+        def flush(self):
+            pass
+
+        def read(self, n):
+            out, self.pending = self.pending[:n], self.pending[n:]
+            if not out:
+                time.sleep(0.005)
+            return out
+
+    quiet = lambda *_: None  # noqa: E731
+    r = Radio()
+    got = upload(r, s, quiet, 0.5, 0.1)
+    check("an upload: every byte arrives, the module's lines and what it returned come back",
+          bytes(r.got) == s and got == ("end", 0x5AFE, ["hello from a module", "rf 4829"]))
+    r = Radio(lose={3})
+    got = upload(r, s, quiet, 0.5, 0.05)
+    check("a line the radio did not hear is sent again", bytes(r.got) == s and got[0] == "end" and r.n == len(ls) + 1)
+    check("a refusal is a refusal, with its code", upload(Radio("no"), s, quiet, 0.5, 0.1) == ("no", -4, []))
+    got = upload(Radio("hung"), s, quiet, 0.5, 0.1)
+    check("a module the watchdog ended: the image says so when it is back up",
+          got == ("hung", 0x4D, ["hello from a module", "rf 4829"]))
+    for how, deaf in (("silent", 99), ("lost", 0)):
+        try:
+            upload(Radio(how, deaf), s, quiet, 0.2, 0.05, 2)
+            check("no radio, or a module that never ends, is a failure", False)
+        except Failed:
+            pass
+    check("the arena's place is read from the header", arena() == (0x10000, 0x16000))
+    print("PASS" if not bad else "FAILED")
+    return 1 if bad else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("src")
+    b.add_argument("-o", "--out", required=True)
+    b.add_argument("-D", dest="defines", action="append", default=[])
+    s = sub.add_parser("sign")
+    s.add_argument("image")
+    s.add_argument("-o", "--out", required=True)
+    s.add_argument("--key-file", default=KEY_FILE)
+    s.add_argument("--serial", type=lambda x: int(x, 0))
+    ln = sub.add_parser("lines")
+    ln.add_argument("image")
+    sub.add_parser("selftest")
+    a = ap.parse_args()
+    if a.cmd == "selftest":
+        return selftest()
+    if a.cmd == "build":
+        img, facts = build(a.src, a.defines)
+        open(a.out, "wb").write(img)
+        print(f"{a.out}: {len(img)} bytes unsigned (code {facts['code']}, entry {facts['entry']:#x}, statics "
+              f"{facts['statics']}, {facts['ram_left']} bytes of the arena left for it)")
+        return 0
+    img = open(a.image, "rb").read()
+    if a.cmd == "sign":
+        out = sign(img, picmod.read_key(a.key_file), a.serial)
+        open(a.out, "wb").write(out)
+        print(f"{a.out}: {len(out)} bytes, serial {parts(out)[2]}")
+        return 0
+    print("\n".join(lines(img)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
