@@ -3,10 +3,11 @@
  * The board's divider on PB3 through the chip's converter (mod/batt.h has the facts), sixteen
  * readings a few milliseconds apart, and one line with their mean, lowest and highest:
  *
- *   batt raw=731 n8=182 min=730 max=732 n=16
+ *   batt raw=731 n8=182 mv=7949 min=730 max=732 n=16
  *
  * raw: the mean of the 10-bit readings; n8: raw >> 2, the number the stock firmware compares
- * with the calibration's thresholds; n: how many of the sixteen conversions ended in time.
+ * with the calibration's thresholds; mv: raw in millivolts on the stock firmware's scale
+ * (MM_BATT_MV); n: how many of the sixteen conversions ended in time.
  * With no conversion ended it says "batt none" and returns 1. The converter's control
  * register is put back as found.
  * SPDX-License-Identifier: MIT */
@@ -39,6 +40,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   v = (sum + (uint32_t)n / 2u) / (uint32_t)n;
   p = mm_int(mm_put(t, "batt raw="), (int32_t)v);
   p = mm_int(mm_put(p, " n8="), (int32_t)(v >> 2));
+  p = mm_int(mm_put(p, " mv="), (int32_t)MM_BATT_MV(v));
   p = mm_int(mm_put(p, " min="), (int32_t)lo);
   p = mm_int(mm_put(p, " max="), (int32_t)hi);
   p = mm_int(mm_put(p, " n="), n);

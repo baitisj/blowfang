@@ -13,13 +13,17 @@
  *                                         the amplifier asked far too high: the image's most,
  *                                         which is the radio's own low-power bias from its
  *                                         calibration (0x68 in the simulator's), 0x20 without
- *   tx c hop=bff1 tune=bff1               a hop and a tune key down
+ *   tx c on=0 hop=bff1 tune=bff1          a hop and a tune key down
  *   tx d max=1                            20 s asked: down at the image's 10 s
  *   tx f most=68 bat=731 r40=34d0 r52=e123
  *                                         what the image says its most is, the battery, and the
  *                                         deviation and sub-audio registers after five overs:
  *                                         as the module set them before the first
  *   tx e keyed, returning                 and the image keys down behind a module that returns keyed
+ *
+ * With the battery under 6.31 V (the simulator's --batt-raw 580) the two overs that ask the
+ * amplifier are refused, and nothing is touched: "tx b on=-3 r36=0022 r33=0020 off ..." and
+ * "tx c on=-3 ..."; the overs with pa 0 go as above.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 
@@ -100,12 +104,13 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_hex(mm_put(p, " r33="), api->fd_read(0x33) & 0x3838u, 4);
   api->say(t);
 
-  api->tx_on(1000, 1);
+  on = api->tx_on(1000, 1);
   api->hop(HZ, 0);
   r30 = api->fd_read(0x30);
   api->tx_on(1000, 0);
   api->tune(HZ, 1);
-  p = mm_hex(mm_put(t, "tx c hop="), r30, 4);
+  p = mm_int(mm_put(t, "tx c on="), on);
+  p = mm_hex(mm_put(p, " hop="), r30, 4);
   p = mm_hex(mm_put(p, " tune="), api->fd_read(0x30), 4);
   api->say(t);
 

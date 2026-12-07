@@ -32,12 +32,16 @@ read; the radios print these lines on their own, except the UV-380, which is ask
                                  (UNKNOWN). A job's uv380.cmd steps put the same line in its logs
   uv5rmini "BFSY n rf=... bat=N" its BLOWFANG system image's report, asked with "BFID" at 9600 baud
                                  (image 7 on): the board's battery divider through the chip's
-                                 10-bit converter. No volts: the divider's ratio is not measured.
-                                 Its state goes by N >> 2, the number the stock firmware compares
-                                 with six marks in the radio's calibration (140 145 155 165 183
-                                 205 on ours): LOW under 150, WARN under 160 (our own levels,
+                                 10-bit converter. Volts on the stock firmware's own scale: its
+                                 voltage screen shows (N >> 2) x 0.0435 V, so N x 87 / 8 mV (a
+                                 two-cell pack; a fact about the stock firmware, not yet checked
+                                 with a meter on our radio). Its state goes by N >> 2, the number
+                                 the stock firmware compares with six marks in the radio's
+                                 calibration (140 145 155 165 183 205 on ours, 6.09 to 8.92 V):
+                                 LOW under 150 (6.53 V), WARN under 160 (6.96 V) (our own levels,
                                  between its second and fourth mark; state/battery-limits.json
-                                 "uv5rmini": {"low_n8": N, "warn_n8": N} sets others). An older
+                                 "uv5rmini": {"low_n8": N, "warn_n8": N} sets others). Under
+                                 6.31 V the image itself keys with the amplifier off only. An older
                                  image answers without bat= (UNKNOWN); the update core and the
                                  stock firmware say nothing to "BFID" (UNKNOWN, no line)
 
@@ -52,7 +56,7 @@ per radio in state/battery-limits.json.
 Files ($BLOWFANG_WORK/state): battery/RADIO.csv (utc, mV or empty, state, why, ADC counts, bars),
 battery.json (the last reading of each radio, which the inbox's status.json carries). A reading is
 a dict: {"mv": N} (K6, RT-950, UV-380), {"adc": N, "bars": B, "est_mv": N} (UV-21) or
-{"adc": N, "n8": N >> 2} (UV-5R Mini).
+{"adc": N, "n8": N >> 2, "mv": N * 87 // 8} (UV-5R Mini).
 SPDX-License-Identifier: MIT"""
 import argparse
 import csv
@@ -77,6 +81,8 @@ LIMITS = {"warn_mv": 7200, "low_mv": 7000, "charger_mv": 8300}
 UV21_CAL_RAW = 2537           # the UV-21 firmware's default: these counts are 7.60 V (no radio's own yet)
 UV21_CAL_MV = 7600
 MINI_LIMITS = {"warn_n8": 160, "low_n8": 150}   # on the stock firmware's 8-bit scale (reading >> 2)
+MINI_UV_PER_N8 = 43500        # the stock firmware's voltage screen: 0.0435 V a count of that scale
+MINI_TX_MIN_MV = 6310         # under it the Mini's image keys with the amplifier off only (rf.h)
 
 REPORT = {"k6": "K6 CFG", "uv21": "alive", "uv380": "tune "}   # the line that would carry it
 ASK = {"uv380": b"tune\r\n", "uv5rmini": b"BFID\r\n"}     # a radio that prints it only when asked
@@ -147,8 +153,14 @@ def parse(radio, line):
         return {"mv": int(m.group(1))} if m and int(m.group(1)) > 0 else None
     if radio == "uv5rmini":
         m = RE_MINI_BAT.search(line) if RE_MINI.search(line) else None
-        return {"adc": int(m.group(1)), "n8": int(m.group(1)) >> 2} if m and 0 < int(m.group(1)) <= 1023 else None
+        n = int(m.group(1)) if m else 0
+        return {"adc": n, "n8": n >> 2, "mv": mini_mv(n)} if 0 < n <= 1023 else None
     return None
+
+
+def mini_mv(adc):
+    """the Mini's ten bits in millivolts, as its image reckons them (87/8 mV a count)"""
+    return adc * MINI_UV_PER_N8 // 4000
 
 
 def mini_limits():
@@ -226,10 +238,12 @@ def slope_mv_per_min(pts):
 
 def classify(radio, r, seen, past, lim=None):
     """(state, why) for one reading. past: [(t, mV)] before it, for the trend"""
-    if r is not None and "n8" in r:             # the Mini: no volts, the stock firmware's own scale
+    if r is not None and "n8" in r:             # the Mini: the stock firmware's own scale and marks
         ml = mini_limits()
-        txt = (f"reading {r['adc']} of 1023, {r['n8']} on the stock firmware's scale (no volts: the divider"
-               f" is not measured; LOW under {ml['low_n8']}, WARN under {ml['warn_n8']})")
+        txt = (f"{r['mv']} mV (reading {r['adc']} of 1023, {r['n8']} on the stock firmware's scale, 43.5 mV a "
+               f"count, not yet checked with a meter; LOW under {ml['low_n8']}, WARN under {ml['warn_n8']})")
+        if r["mv"] < MINI_TX_MIN_MV:
+            txt += f": under {MINI_TX_MIN_MV} mV its image keys with the amplifier off only"
         if r["n8"] < ml["low_n8"]:
             return "LOW", txt + ": charge it; no flash"
         return ("WARN" if r["n8"] < ml["warn_n8"] else "OK"), txt

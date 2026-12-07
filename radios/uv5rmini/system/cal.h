@@ -21,8 +21,11 @@ uint32_t cal_pa_low(uint32_t hz);
 
 /* The battery: the board's divider on PB3 through the chip's 10-bit converter (channel 6),
  * one reading, the converter's control register put back. 0 when the converter did not
- * answer. No volts: the divider's ratio is not measured (the stock firmware compares
- * reading >> 2 with six thresholds in the calibration). */
+ * answer. The stock firmware compares reading >> 2 with six thresholds in the calibration. */
 uint32_t batt_read(void);
+/* That reading in millivolts, on the stock firmware's own scale: its voltage screen shows
+ * (reading >> 2) x 0.0435 V, so a count of the ten bits is 87/8 mV (a two-cell pack: 772 would
+ * be 8.40 V). A fact about the stock firmware, not yet checked with a meter on this radio. */
+#define BATT_MV(n10) ((uint32_t)(n10) * 87u / 8u)
 
 #endif

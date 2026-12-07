@@ -88,10 +88,13 @@ bus, bop  (image 5 on) the RF chip's bus: the wait of a half bit in loop passes,
 wd, mod   (image 4 on) the watchdog's register as the image found it or set it (1C: on, 4 s);
           the RAM arena: 0 nothing yet, 1 a module is being loaded, 2 the last one ran and
           returned, 3 it was refused, 4 the watchdog ended it, 5 (image 5 on) one runs now
-bat       (image 7 on) the battery: the board's divider through the chip's 10-bit converter,
+bat, mv   (image 7 on) the battery: the board's divider through the chip's 10-bit converter,
           decimal (`batt_n8` is it >> 2, the number the stock firmware compares with the six
-          marks in the calibration); no volts, the divider's ratio is not measured. 0: the
-          converter did not answer
+          marks in the calibration), and the same in millivolts on the stock firmware's scale,
+          43.5 mV a count of batt_n8 (`batt_mv`, reckoned here from bat when the image says no
+          mv; a two-cell pack; not yet checked with a meter on our radio). 0: the converter did
+          not answer. `tx_power_ok` is 0 when the image's gate would refuse the amplifier:
+          under 6310 mV it keys with the amplifier off only
 cal, nor  (image 7 on) 1 when the image read the factory's amplifier tables from the settings
           flash; that flash's ID (C46015 on our radio)
 pam       (image 7 on) the most a module's transmission may ask of the amplifier where the
@@ -115,6 +118,15 @@ import mini_mod  # noqa: E402  (a RAM module's image, its signature, its upload)
 LINE = re.compile(r"BFSY (\d+) ((?:\w+=[0-9A-F]+ ?)+)$")
 RESTART = re.compile(r"BFSY (\d+) restart$")
 RX = re.compile(r"BFSY (\d+) rx ((?:\w+=[0-9A-F]+ ?)+)$")
+
+
+TX_BATT_MIN_MV = 6310       # system/rf.h RF_TX_BATT_MIN_MV: under it image 7 keys with the amplifier off only
+
+
+def batt_mv(raw):
+    """the battery's ten bits in millivolts (system/cal.h BATT_MV): the stock firmware's voltage
+    screen shows (raw >> 2) x 0.0435 V, so a count of the ten bits is 87/8 mV"""
+    return raw * 87 // 8
 
 
 def dbm_est(lv):
@@ -166,6 +178,8 @@ def parse(line):
     if d.get("bat", "").isdigit():
         d["batt_raw"] = int(d["bat"])
         d["batt_n8"] = d["batt_raw"] >> 2
+        d["batt_mv"] = batt_mv(d["batt_raw"])
+        d["tx_power_ok"] = int(d["batt_mv"] >= TX_BATT_MIN_MV)
     if "pam" in d:
         d["pa_most"] = int(d["pam"], 16)
     d["keys"] = key_name(d["key"], d.get("ptt", "0"))
@@ -442,10 +456,16 @@ def selftest():
     check("image 5's report: the bus's wait and a register read's time with the rest",
           d is not None and d["build"] == 5 and d["bus"] == "09" and d["bop"] == "240" and d["ms"] == "1234"
           and d["mod"] == "5" and d["dbm_est"] == -92)
-    d = parse(four.replace("BFSY 4", "BFSY 7").replace(" ms=", " bus=0A bop=245 ms=")
-              + " bat=731 cal=1 nor=C46015 pam=B4")
+    line7 = (four.replace("BFSY 4", "BFSY 7").replace(" ms=", " bus=0A bop=245 ms=")
+             + " bat=731 mv=7949 cal=1 nor=C46015 pam=B4")
+    d = parse(line7)
+    check("the battery in millivolts as the image reckons it: 87/8 mV a count, the gate's mark between 580 and 581",
+          (batt_mv(731), batt_mv(772), batt_mv(580), batt_mv(581)) == (7949, 8395, 6307, 6318)
+          and batt_mv(580) < TX_BATT_MIN_MV <= batt_mv(581))
     check("image 7's report: the battery's reading, the calibration and the amplifier's most",
           d is not None and d["build"] == 7 and d["batt_raw"] == 731 and d["batt_n8"] == 182 and d["cal"] == "1"
+          and d["batt_mv"] == 7949 == int(d["mv"]) and d["tx_power_ok"] == 1
+          and parse(line7.replace("bat=731 mv=7949", "bat=580 mv=6307"))["tx_power_ok"] == 0
           and d["nor"] == "C46015" and d["pa_most"] == 180 and d["dbm_est"] == -92 and d["keys"] == "none")
     r = parse_rx("BFSY 4 rx hz=162550000 lv=06C no=45 gl=60 sq=0 ms=11931")
     check("the measuring line, and a report is not one",

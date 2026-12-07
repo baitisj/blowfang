@@ -30,10 +30,14 @@ one; keyed for more than 10 s; the frequency, the deviation or any state but idl
 while keyed; the amplifier's register with anything but its idle value or, keyed, a bias of
 1 to the low-power bias the settings flash's calibration has for that frequency (0x20 when it
 has none there) with the stock low power gain; receive again after an over with the deviation
-or the sub-audio register (0x40, 0x52) not as they were before it; the UHF transmit path's pin high except keyed with
+or the sub-audio register (0x40, 0x52) not as they were before it; the amplifier's register
+with any bias at all while the battery reads under 6.31 V (Jeff's rule, 2026-12-07: a low
+battery keys with the amplifier off only); the UHF transmit path's pin high except keyed with
 the amplifier on, the VHF one ever; the speaker switched on while keyed; PR0 high at any
 receive. Not keyed, the rules are image 5's: the state only idle and the two receive values.
---tx runs mod/txtest.c along the gate's edges, --link an over of the K6 link (mod/linkrx.c:
+--tx runs mod/txtest.c along the gate's edges (with --batt-raw 580, a battery a count under
+6.31 V: every over with the amplifier asked must be refused, -3, and the ones without it
+go as ever; 581 is the first reading that keys the amplifier), --link an over of the K6 link (mod/linkrx.c:
 the packet must be the link's, twice, and the over must end with AG7EW in Morse),
 --sweep the link's power sweep from its seventeenth step on: it must end with the step that
 reaches the image's most, the calibration's low-power bias, and never pass it,
@@ -83,6 +87,12 @@ SCAN_LINE = re.compile(r"(F\d |S\d |N |H |X |T |Z |R\d |uscan )")
 T2_CON, T2_CNT, T2_PRD = 0x1E0600, 0x1E0604, 0x1E0608
 ADC_CON, ADC_RES = 0x1E3100, 0x1E3104     # the chip's 10-bit converter: bits 8-11 the channel, bit 7 "done"
 ADC_PB3, BATT_RAW = 6, 731                # the battery's divider on PB3, and what the radio read on its charger
+TX_BATT_MIN_MV = 6310                     # system/rf.h RF_TX_BATT_MIN_MV: under it the amplifier stays off
+
+
+def batt_mv(raw):
+    """system/cal.h BATT_MV: the converter's ten bits in millivolts, the stock firmware's scale"""
+    return raw * 87 // 8
 # The settings flash's calibration block for these runs (made-up numbers in the factory's
 # places, platform/setflash.h): the amplifier's bias at full and at low power, sixteen bytes a
 # band; the battery's six thresholds; the microphone's gain and the crystal's trim
@@ -201,6 +211,7 @@ class RfChip:
         self.fifo, self.fsk_done = [], None
         self.pa_steps = []                  # [first, last] instruction of every stretch with the amplifier on
         self.pa_most = lambda hz: TX_PA_MAX  # the amplifier's most on hz (the harness: from the calibration)
+        self.batt_low = lambda: False       # the battery under the gate's mark (the harness: from its reading)
         self.rx_kept, self.after_over = None, False   # 0x40 and 0x52 as receive last left them
 
     def ms(self):
@@ -299,6 +310,9 @@ class RfChip:
             if not k or v & 0xFF != 0xD7 or not 1 <= v >> 8 <= self.pa_most(self.hz()):
                 raise Fail(f"RF chip: the power amplifier's register written {v:#06x}"
                            + (" while keyed" if k else ""))
+            if self.batt_low():
+                raise Fail(f"RF chip: the power amplifier's register written {v:#06x} with the battery under "
+                           f"{TX_BATT_MIN_MV} mV")
             k["pa"] = v >> 8
             self.pa_steps.append([step, None])
         if reg == 0x36 and v == 0x0022 and self.pa_steps and self.pa_steps[-1][1] is None:
@@ -539,6 +553,7 @@ def screen_text(lcd):
 
 
 def main():
+    global BATT_RAW
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--isa", required=True, type=Path)
     ap.add_argument("--core-elf", required=True, type=Path, help="the trial core (build/core-trial/core.elf)")
@@ -600,6 +615,9 @@ def main():
     ap.add_argument("--cal", type=Path, help="mod/cal.c built: the settings flash's ID and the calibration block "
                     "0xF000 to 0xF27F, read twice through SPI1 and said sixteen bytes a line; needs --module-key "
                     "and sets --short")
+    ap.add_argument("--batt-raw", type=int, default=BATT_RAW, help="what the converter answers for the battery, "
+                    "of 1023 (731, our radio on its charger; 580 is 6.307 V, a count under the gate's 6.31 V: "
+                    "the image must refuse every over that asks the amplifier)")
     ap.add_argument("--no-cal", action="store_true", help="a settings flash with nothing in the calibration's "
                     "places (all 0xFF): the image must keep the amplifier's most at 0x20")
     ap.add_argument("--tx-hang", type=Path, help="mod/hang.c built --level 3 -D HANG_KEYED_SIM: the last module of "
@@ -608,6 +626,7 @@ def main():
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
+    BATT_RAW = o.batt_raw
     if o.surf and not o.module_key:
         ap.error("--surf needs --module-key")
     if o.surf_stay and not o.surf:
@@ -657,6 +676,8 @@ def main():
     mem.regs[ADC_CON] = 0xFF00
     mem.read_hooks[ADC_CON] = lambda: mem.reg(ADC_CON) | (0x80 if mem.reg(ADC_CON) & 0x10 else 0)
     mem.read_hooks[ADC_RES] = lambda: BATT_RAW if mem.reg(ADC_CON) >> 8 & 15 == ADC_PB3 else 0x3FF
+    batt_low = batt_mv(BATT_RAW) < TX_BATT_MIN_MV
+    rf.batt_low = lambda: batt_low
     mem.nor = ec.SettingsFlash({} if o.no_cal else CAL)
     pa_most = lambda hz: cal_pa_low(mem.nor, hz) or TX_PA_MAX  # noqa: E731
     rf.pa_most = pa_most
@@ -734,7 +755,7 @@ def main():
     now = {"mod": 0}                    # what the report's mod= must say from here on in the script
 
     def report(key, ptt, hz=START_HZ, mon=0):
-        tail = (f"wd={o.wdt_con:02X} mod={now['mod']} key={key:02X} ptt={ptt} lcdfault=0 bat={BATT_RAW} cal=1 "
+        tail = (f"wd={o.wdt_con:02X} mod={now['mod']} key={key:02X} ptt={ptt} lcdfault=0 bat={BATT_RAW} mv={batt_mv(BATT_RAW)} cal=1 "
                 f"nor={mem.nor.JEDEC.hex().upper()} pam={pa_most(hz if o.rf == 'ok' else 0):02X}")
         if o.rf != "ok":
             return f"BFSY 7 rf=FFFF r30=FFFF spi={spi_id} hz=0 lv=000 sq=0 mon={mon} tune=0 tkf=0 bus=3C bop=0 ms=* " + tail
@@ -874,8 +895,9 @@ def main():
         script += load(mini_mod.sign(o.tx.read_bytes(), key, 540), "BFSY 7 mod run 0000021C",
                        "tx out -1 -1 -1",
                        "tx a on=0 r30=c3fa r36=0022 w=-1 -1 -1 -1 -1 -1 -1 0 again=-2 down=1 after=bff1",
-                       f"tx b on=0 r36={pa_most(START_HZ):02x}d7 r33=0030 off r30=bff1 r36=0022 r33=0020",
-                       "tx c hop=bff1 tune=bff1",
+                       ("tx b on=-3 r36=0022 r33=0020 off r30=bff1 r36=0022 r33=0020" if batt_low else
+                        f"tx b on=0 r36={pa_most(START_HZ):02x}d7 r33=0030 off r30=bff1 r36=0022 r33=0020"),
+                       f"tx c on={-3 if batt_low else 0} hop=bff1 tune=bff1",
                        "tx d max=1",
                        f"tx f most={pa_most(START_HZ):02x} bat={BATT_RAW} r40=34d0 r52=e123",
                        "tx e keyed, returning",
@@ -935,7 +957,7 @@ def main():
         # converter's control register as it was found
         now["mod"] = 2
         script += load(mini_mod.sign(o.batt.read_bytes(), key, 570), "BFSY 7 mod run 0000023A",
-                       f"batt raw={BATT_RAW} n8={BATT_RAW >> 2} min={BATT_RAW} max={BATT_RAW} n=16",
+                       f"batt raw={BATT_RAW} n8={BATT_RAW >> 2} mv={batt_mv(BATT_RAW)} min={BATT_RAW} max={BATT_RAW} n=16",
                        "BFSY 7 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.cal:
@@ -1199,7 +1221,8 @@ def main():
             # the gate test's own moves: three tunes outside the band and back; the receiver armed
             # again after each of its six overs, with the hop behind the third and a tune behind
             # the fourth; and the image's tune behind the module
-            want_tunes = want_tunes + [146_520_000, 429_987_500, 450_012_500] + [START_HZ] * 10
+            # (two fewer with a low battery: the two overs it refuses never leave receive)
+            want_tunes = want_tunes + [146_520_000, 429_987_500, 450_012_500] + [START_HZ] * (8 if batt_low else 10)
         if o.link:
             # the link: its own tune, the receiver armed again after its over and tuned by the
             # link to listen, and the image's tune behind the module
@@ -1369,14 +1392,18 @@ def main():
     if o.tx and not err:
         # the gate test's overs as the chip saw them: six, all on 440.850; the first down at the
         # 300 ms it asked, the second with the amplifier at the image's most, the fifth at the
-        # image's 10 s, the last ended by the image behind the module
-        tx = rf.overs[:6]
-        print("   gate test: overs " + ", ".join(f"{k['ms']} ms pa {k['pa']:#x}" for k in tx))
-        if (len(tx) != 6 or any(k["hz"] != START_HZ for k in tx) or [k["pa"] for k in tx] != [0, pa_most(START_HZ), 1, 0, 0, 0]
-                or not 290 <= tx[0]["ms"] <= 330 or not TX_MAX_MS - 20 <= tx[4]["ms"] <= TX_MAX_MS + 30
-                or tx[5]["ms"] is None or tx[5]["ms"] > 500):
-            bad.append("the gate test's overs are not as planned: six on 440.850, 300 ms, the amplifier's most, "
-                       "10 s, and the last ended by the image")
+        # image's 10 s, the last ended by the image behind the module. With a low battery the two
+        # that ask the amplifier (the second and the third) never key: four, all with it off
+        want = [0, 0, 0, 0] if batt_low else [0, pa_most(START_HZ), 1, 0, 0, 0]
+        tx = rf.overs[:len(want)]
+        print("   gate test: overs " + ", ".join(f"{k['ms']} ms pa {k['pa']:#x}" for k in tx)
+              + (f" (the battery {batt_mv(BATT_RAW)} mV, under {TX_BATT_MIN_MV}: none with the amplifier)" if batt_low else ""))
+        if (len(tx) != len(want) or any(k["hz"] != START_HZ for k in tx) or [k["pa"] for k in tx] != want
+                or not 290 <= tx[0]["ms"] <= 330 or not TX_MAX_MS - 20 <= tx[-2]["ms"] <= TX_MAX_MS + 30
+                or tx[-1]["ms"] is None or tx[-1]["ms"] > 500 or (batt_low and rf.pa_steps)):
+            bad.append("the gate test's overs are not as planned: " + ("four" if batt_low else "six") + " on 440.850, "
+                       "300 ms, " + ("none with the amplifier on" if batt_low else "the amplifier's most") + ", 10 s, and "
+                       "the last ended by the image")
 
     links = (([("the link", b"MINI PING 01", 0, 1)] if o.link else [])
              + ([(f"the sweep's step {pa:#04x}", b"MINI PA   %02x" % pa, pa, q) for q, pa in sweep] if o.sweep else [])
@@ -1385,7 +1412,7 @@ def main():
         # a link's over: on 440.850 with the amplifier off, the link's packet twice (plain FSK
         # at 2400 baud behind a long preamble, a data packet with the call in it), then AG7EW in
         # Morse on an 800 Hz tone, and down inside the 8 s it asked
-        mine = rf.overs[6 if o.tx else 0:][:-1 if tx_hang else None]
+        mine = rf.overs[(4 if batt_low else 6) if o.tx else 0:][:-1 if tx_hang else None]
         if len(mine) != len(links):
             bad.append(f"the links keyed {len(mine)} over(s), not one each ({len(links)})")
         for (what, data, pa, seq), k in zip(links, mine):
