@@ -1,5 +1,5 @@
 /* uv21_surf.h: what the UV-21 firmware gives SURF (radios/uv21/surf/uv21_surf.c).
-   The firmware (Rust, radios/uv21/fw/src/surf.rs) fills one of these and calls uv21_surf();
+   The firmware (radios/uv21/base/surf.c) fills one of these and calls uv21_surf();
    a simulator can fill it instead. SPDX-License-Identifier: MIT */
 #ifndef UV21_SURF_H
 #define UV21_SURF_H

@@ -1,4 +1,4 @@
-"""A UV-21 Pro running the real port image (radios/uv21/build/port.bin) in the emulated AT32F421
+"""A UV-21 Pro running the real image (radios/uv21/build/base.bin, the base in C) in the emulated AT32F421
 of tests/test_uv21_port.py, with what that test model leaves out for an interactive run:
 
 - time: every SysTick wait the firmware makes (delay::us, delay::ms) moves a virtual clock by its
@@ -54,7 +54,7 @@ WRITE_BITS_US = 16              # Fd6818::write_bits: 8 bits of two 1 us waits
 B, C, F = bu.B, bu.C, bu.F
 
 # the faceplate: matrix keys as (column, row) of tests/test_uv21_bringup.py's KEY_COLS / KEY_ROWS
-# (radios/uv21/fw/src/device/keypad.rs KEY_TABLE), side keys as the row line they ground
+# (radios/uv21/base/keys.c), side keys as the row line they ground
 MATRIX = {
     "VM": (0, 0), "MENU": (0, 1), "AB": (0, 3),
     "1": (1, 0), "4": (1, 1), "UP": (1, 2), "7": (1, 3),
@@ -309,16 +309,16 @@ def _sym(syms, *parts):
 
 
 def build(key=KEY):
-    """make the port image, key it (KEY: modules signed() for it run; None: unkeyed, every module
-    refused) and read its symbols (tests/test_uv21_port.py's fixture, as a function)"""
-    r = subprocess.run(["make", "-s", "-C", UV21, "port"], capture_output=True, text=True)
+    """make the base image (radios/uv21/base, C), key it (KEY: modules signed() for it run; None:
+    unkeyed, every module refused) and read its symbols"""
+    r = subprocess.run(["make", "-s", "-C", UV21, "base"], capture_output=True, text=True)
     if r.returncode:
-        raise RuntimeError("make -C radios/uv21 port failed:\n" + r.stdout[-2000:] + r.stderr[-4000:])
-    image = open(os.path.join(UV21, "build", "port.bin"), "rb").read()
+        raise RuntimeError("make -C radios/uv21 base failed:\n" + r.stdout[-2000:] + r.stderr[-4000:])
+    image = open(os.path.join(UV21, "build", "base.bin"), "rb").read()
     if key is not None:
         from modem import picmod
         image = picmod.key_image(image, key)
-    nm = subprocess.run(["llvm-nm", os.path.join(UV21, "build", "port.elf")], check=True,
+    nm = subprocess.run(["llvm-nm", os.path.join(UV21, "build", "base.elf")], check=True,
                         capture_output=True, text=True).stdout
     syms = {ln.split()[2]: int(ln.split()[0], 16) for ln in nm.splitlines() if len(ln.split()) == 3}
     return image, syms

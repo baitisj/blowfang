@@ -5,11 +5,11 @@
     python3 radios/uv5rmini/tools/gen_surf_fonts.py --check    1 if the header is not what this writes
 
 Two come from embedded-graphics 0.8's FONT_6X10 and FONT_10X20 (MIT/Apache-2.0, cut from the
-X11 misc-fixed fonts, which are public domain), by way of the tables the UV-21 port keeps of
-them (radios/uv21/fw/src/ui/mono_glyphs.rs): the same pixels on both radios. The other two are
+X11 misc-fixed fonts, which are public domain), by way of the tables the UV-21 base keeps of
+them (radios/uv21/base/mono_glyphs.h): the same pixels on both radios. The other two are
 drawn here: 5 x 7 capitals (the Mini image's own letters and digits, platform/lcd.c, with the
 punctuation SURF's lines use) and 3 x 5 digits for the axis's labels. The fifth is the UV-21's
-5 x 5 capitals for text on the panel's colour stripes (radios/uv21/fw/src/ui/font55.rs, blowfang's
+5 x 5 capitals for text on the panel's colour stripes (radios/uv21/base/font55.h, blowfang's
 own): the same glyphs, here for mod/stripes.c, which asks the Mini's glass how its stripes run.
 SPDX-License-Identifier: MIT"""
 import os
@@ -17,8 +17,8 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MONO = os.path.join(HERE, "..", "..", "uv21", "fw", "src", "ui", "mono_glyphs.rs")
-FONT55 = os.path.join(HERE, "..", "..", "uv21", "fw", "src", "ui", "font55.rs")
+MONO = os.path.join(HERE, "..", "..", "uv21", "base", "mono_glyphs.h")
+FONT55 = os.path.join(HERE, "..", "..", "uv21", "base", "font55.h")
 OUT = os.path.join(HERE, "..", "mod", "surf_fonts.h")
 
 # 5 x 7, a row a byte, bit 4 the left dot: ' ' to '_' (0x20-0x5F)
@@ -86,25 +86,28 @@ TINY = {
 def mono():
     """(SMALL: 96 ints, TALL_CHARS, TALL_TOP, TALL: rows per character) out of the UV-21's table"""
     text = open(MONO).read()
-    small = text[text.index("pub const SMALL"):text.index("];", text.index("pub const SMALL"))]
-    small = [int(x, 16) for x in re.findall(r"^\s+0x([0-9a-f]+),", small, re.M)]
-    chars = re.search(r'TALL_CHARS: &\[u8\] = b"([^"]*)"', text).group(1)
-    top = int(re.search(r"TALL_TOP: i32 = (\d+)", text).group(1))
-    tall = text[text.index("pub const TALL:"):]
-    tall = [[int(x, 16) for x in re.findall(r"0x([0-9a-f]+)", row)] for row in re.findall(r"^\s+\[(.*?)\],", tall, re.M)]
+    a = text.index("mono_small[96] = {")
+    small = [int(x, 16) for x in re.findall(r"^\s+0x([0-9a-f]+)ull,", text[a:text.index("};", a)], re.M)]
+    chars = re.search(r'mono_tall_chars\[\] = "([^"]*)"', text).group(1)
+    top = int(re.search(r"#define MONO_TALL_TOP (\d+)", text).group(1))
+    a = text.index("mono_tall[")
+    tall = [[int(x, 16) for x in re.findall(r"0x([0-9a-f]+)", row)]
+            for row in re.findall(r"^\s+\{(.*?)\},", text[a:text.index("};", a)], re.M)]
     if len(small) != 96 or len(tall) != len(chars) or len({len(r) for r in tall}) != 1:
-        raise SystemExit("mono_glyphs.rs is not the table this was written for")
+        raise SystemExit("mono_glyphs.h is not the table this was written for")
     return small, chars, top, tall
 
 
 def font55():
     """the UV-21's 5 x 5 capitals: 64 characters of five rows, and its filter's brightness table"""
     text = open(FONT55).read()
-    table = text[text.index("const GLYPHS"):text.index("\n];", text.index("const GLYPHS"))]
-    rows = [[int(x, 16) for x in re.findall(r"0x([0-9a-f]{2})", row)] for row in re.findall(r"^\s+\[(.*?)\],", table, re.M)]
-    gamma = [int(x) for x in re.search(r"GAMMA: \[u8; 10\] = \[([^\]]*)\]", text).group(1).split(",")]
+    q = re.search(r"#define Q (\{[^}]*\})", text).group(1)
+    a = text.index("glyph55[64][5] = {")
+    table = re.sub(r"\bQ\b", q, text[a + len("glyph55[64][5] = {"):text.index("\n};", a)])
+    rows = [[int(x, 16) for x in re.findall(r"0x([0-9a-f]{2})", g)] for g in re.findall(r"\{([^}]*)\}", table)]
+    gamma = [int(x) for x in re.search(r"gamma9\[10\] = \{([^}]*)\}", text).group(1).split(",")]
     if len(rows) != 64 or {len(r) for r in rows} != {5} or len(gamma) != 10:
-        raise SystemExit("font55.rs is not the table this was written for")
+        raise SystemExit("font55.h is not the table this was written for")
     return rows, gamma
 
 
@@ -116,7 +119,7 @@ def header():
          " *",
          " * SF_SMALL and SF_TALL are embedded-graphics 0.8's FONT_6X10 and FONT_10X20 (MIT/Apache-2.0,",
          " * from the X11 misc-fixed fonts), the pixels the UV-21 draws; SF_CAPS, SF_TINY and SF_55",
-         " * (the UV-21's 5 x 5 capitals, radios/uv21/fw/src/ui/font55.rs) are blowfang's own.",
+         " * (the UV-21's 5 x 5 capitals, radios/uv21/base/font55.h) are blowfang's own.",
          " * SPDX-License-Identifier: MIT */",
          "#ifndef SURF_FONTS_H",
          "#define SURF_FONTS_H",

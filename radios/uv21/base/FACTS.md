@@ -7,8 +7,8 @@ written here first, with where it came from, and the C is written from the note.
 
 ## Which Rust files are whose
 
-`radios/uv21/fw` is a fork of bf-5rh-firmware-open (GPL-3), vendored at e52b236 in commit
-92151fda (2026-11-23). These files came with it and are treated as a black box: `main.rs`,
+`radios/uv21/fw` was a fork of bf-5rh-firmware-open (GPL-3), vendored at e52b236 in commit
+92151fda (2026-11-23), removed at stage E (its runs are kept as `tests/data/uv21/rust/`). These files came with it and are treated as a black box: `main.rs`,
 `flash_map.rs`, `app/`, `device/` (radio, display, keypad, storage), `drivers/` (fd6818b, norflash,
 st7735), `hal/` (adc, clock, delay, stackprobe, uart, uptime), `board/` (all but `pin.rs` and
 `rxpath.rs`), `ui/` (all but the files below).

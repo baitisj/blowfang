@@ -20,7 +20,7 @@ with no Python: [`web/k6-installer/`](web/k6-installer/).
 |---|---|---|---|---|
 | Baofeng UV-K6 / K61 | KD32F328 (Cortex-M0), FD6818 (BK4819 family) | [Aura](firmware/k6-aura/) (Rust, GPL-3) | Runs on a radio. The sotto voice pager, EXPLORE, the sotto ARENA, FuSotto send and receive, DMR send, an IF receiver and softmodem, and a library of signed RAM modules loaded over the air (SURF, FT8, WSPR, AIS, APRS clock, DMR detect, CW ID, Morse, MIDI, GROUNDWAVE and more) | `c/k6/`, `radios/k6/fw/`, `firmware/k6-aura/`, `docs/k6-*.md` |
 | TYT MD-UV380 / MD-UV390 / RT3S | STM32F405, AT1846S, HR_C6000 | [OpenRTX](firmware/uv380-openrtx/) (GPL-3), and a bare-metal port for QEMU | Runs on a radio: one multi-mode image that sends and receives sotto over M17, DMR and C4FM, plus the PAGER mode that talks to the K6. No SURF yet | `firmware/uv380-openrtx/`, `radios/uv380/`, `docs/uv380-*.md` |
-| Baofeng UV-21 Pro | AT32F421, BK4829 | [bf-5rh-firmware-open](radios/uv21/fw/) (Rust, GPL-3) | Runs on a radio. A lean port: **SURF is the only screen**, receive only, the SPI flash read only, hands-free reflash. Listens for the CW wake on 440.850 MHz while it surfs | `radios/uv21/`, `sim/uv21/`, `docs/uv21-characteristics.md` |
+| Baofeng UV-21 Pro | AT32F421, BK4829 | none: our own [base in C](radios/uv21/base/) (MIT), which replaced a port of bf-5rh-firmware-open (Rust, GPL-3) and still does what it did | Runs on a radio. Lean: **SURF is the only screen**, receive only, the SPI flash read only, hands-free reflash. Listens for the CW wake on 440.850 MHz while it surfs | `radios/uv21/`, `sim/uv21/`, `docs/uv21-characteristics.md` |
 | Radtel RT-950 Pro | AT32F403A, two BK4829 | [jaymart1983's firmware](radios/rt950/) (GPL-3) | Built for the radio and tested against a PC model of both chips; **not run on a radio yet**. Two-chip SURF (one chip sweeps while the other listens) and FT8 / WSPR transmit by PLL steps | `radios/rt950/`, `docs/rt950-*.md` |
 | Baofeng UV-32 | FT32F072 (Cortex-M0), BK4819 or BK4829 | none yet (facts from [WaveX](https://github.com/uv32-wavex/wavex-uv32)'s hardware notes) | Preparing, before the radio is here: it has the UV-21 Pro's bootloader, so the backup path is built and emulator-tested (a one-page dumper, the flash tool, the bench runner steps). **Nothing has run on a radio** | `radios/uv32/`, `docs/uv32-characteristics.md` |
 | Baofeng UV-5R Mini (NRFB, V0.05) | JieLi AC695N (pi32v2), BK4819 family | [UV-5R_MINI_RADIO_MOD](radios/uv5rmini/fw/) (C, GPL-3) | Started: the firmware is vendored, the bench runner backs up the codeplug and calibration over the cable, and a small update core (JieLi's own update library behind the stock key chord) passes cable updates end to end in a simulator. **Not flashed yet** | `radios/uv5rmini/` |
@@ -290,8 +290,8 @@ MIT (`LICENSE`), except where blowfang builds on GPL-3 firmware:
 - `firmware/uv380-openrtx/` patches OpenRTX and is GPL-3.0-or-later like it;
 - `radios/rt950/` is GPL-3.0-or-later ([radios/rt950/LICENSE](radios/rt950/LICENSE)), so it can
   build on jaymart1983's firmware;
-- `radios/uv21/fw/` is bf-5rh-firmware-open moved onto the UV-21 Pro, GPL-3
-  ([radios/uv21/fw/LICENSE](radios/uv21/fw/LICENSE)); the rest of `radios/uv21/` is MIT;
+- `radios/uv21/` is MIT. Until 2026-12 it held `fw/`, bf-5rh-firmware-open moved onto the UV-21
+  Pro (GPL-3), which the MIT base in C replaced (`git log -- radios/uv21/fw` keeps it);
 - `radios/uv5rmini/fw/` is the UV-5R Mini custom firmware (UV-5R_MINI_RADIO_MOD), GPL-3
   ([radios/uv5rmini/fw/LICENSE](radios/uv5rmini/fw/LICENSE)), and the tools that follow its tools
   (`radios/uv5rmini/tools/`, `core/emu_core.py`) are GPL-3 too; the update core in

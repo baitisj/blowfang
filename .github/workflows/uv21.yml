@@ -3,10 +3,10 @@
 # byte and never touch a flash register, the SPI flash's write commands or the RF chip's pins; the
 # bring-up image must send the RF chip reads only, the SPI flash JEDEC ID only, and drive only the
 # board's pins. And tools/uv21_kdh.py, the bootloader tool they go through, against a model of the
-# bootloader's command loop. And the firmware port in radios/uv21/fw (Rust, GPL-3, from
-# bf-5rh-firmware-open): it must boot on the internal clock, drive only the UV-21's pins, never
-# give the RF chip a transmit setting, never erase the SPI flash, and reset on the bootloader's
-# command-42 frame so it can be reflashed hands-free.
+# bootloader's command loop. And the radio's image, the base in C (radios/uv21/base, MIT): it must
+# boot on the internal clock, drive only the UV-21's pins, never give the RF chip a transmit
+# setting, never erase the SPI flash, reset on the bootloader's command-42 frame so it can be
+# reflashed hands-free, and still do what the Rust port it replaced did (tests/data/uv21/rust).
 name: UV-21 Pro
 
 on:
@@ -107,31 +107,16 @@ jobs:
             unicorn==2.1.3
       - name: the dumper (1 KB at most) and the bring-up image (the 60 KB app area at most)
         run: make -C radios/uv21
-      # [S12] sotto 1200 receive and decode for the port: the K6 pager's library for the Cortex-M4
+      # [S12] sotto 1200 receive and decode for the base: the K6 pager's library for the Cortex-M4
       # with the codebook in SPI flash, its emulator bench ELF (tests/test_uv21_sotto.py), and the
-      # K6's x86 build of the same library that the bench's output must equal. The port's build.rs
-      # runs the same script again for the archive it links
+      # K6's x86 build of the same library that the bench's output must equal. `make base` links
+      # the archive
       - name: the sotto 1200 library and its bench (radios/uv21/sotto)
         run: |
           sh radios/uv21/sotto/build.sh
           make -C c/k6 pager_host_lr
-      - name: Rust for the port (fw/rust-toolchain.toml names stable and thumbv7em-none-eabi)
-        run: rustup toolchain install stable --profile minimal --target thumbv7em-none-eabi
-      - name: the firmware port (the 60 KB app area at most)
-        run: make -C radios/uv21 port
-      - name: the base in C that replaces it, stage by stage (the 60 KB app area at most)
+      - name: the radio's image, the base in C (the 60 KB app area at most)
         run: make -C radios/uv21 base
-      # radios/common-rs, the no_std crate the UV-21 port and the K6 firmware share: its unit
-      # tests run on the host. Here rather than in the K6 workflow: any change to it runs both
-      # (.github/ci-radios.txt), and this one is the lighter
-      - name: radio-common's host tests
-        run: cd radios/common-rs && cargo test
-      - uses: actions/upload-artifact@v4
-        with:
-          name: uv21-port
-          path: |
-            radios/uv21/build/port.bin
-            radios/uv21/build/port.elf
       - uses: actions/upload-artifact@v4
         with:
           name: uv21-base
@@ -153,8 +138,8 @@ jobs:
       - name: tests
         run: |
           # one file per worker (each file boots its own emulated board in a module fixture): the
-          # runner's cores in parallel, 4 min -> 2 min; the port image is built above, so the
-          # tests' own `make port` finds it up to date
+          # runner's cores in parallel, 4 min -> 2 min; the base image is built above, so the
+          # tests' own `make base` finds it up to date
           python -m pytest -q -n auto --dist loadfile --durations=8 \
             tests/test_uv21_base.py \
             tests/test_uv21_bringup.py \

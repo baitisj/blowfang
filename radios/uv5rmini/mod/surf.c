@@ -275,7 +275,7 @@ static void text_run(int x, int y, const char *s, int n, int font, int cw, int c
    is two stripes, so a glyph's seven rows are fourteen stripes, 4 2/3 pixel rows, in a line
    of six pixels (18 stripes: two above the glyph, two below, where the filter spills). Each
    stripe's brightness is the 1-2-3-2-1 sum of the lit stripes around it (the UV-21's filter,
-   radios/uv21/fw/src/ui/font55.rs, and its table from the sum to a brightness), which keeps
+   radios/uv21/base/text.c and font55.h, and its table from the sum to a brightness), which keeps
    the three colours of any neighbourhood in balance: white letters and no colour fringes. */
 #define SP_W 4                  /* a character: three dots and a gap */
 #define SP_H 6

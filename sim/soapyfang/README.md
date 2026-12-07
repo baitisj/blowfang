@@ -37,14 +37,15 @@ squelch).
 
 ## On hamlet, with the Pluto
 
-A bench runner job with one `sim.soapyfang` step (docs/bench-runner.md). Hamlet has no thumbv7em
-Rust target, so the job carries the image built elsewhere: `radios/uv21/build/port.bin` and the
-symbol listing `llvm-nm radios/uv21/build/port.elf > port.syms`.
+A bench runner job with one `sim.soapyfang` step (docs/bench-runner.md). The job carries the image
+built elsewhere (the `uv21-base` CI artifact, or `make -C radios/uv21 base`): `base.bin` and the
+symbol listing `llvm-nm base.elf > base.syms`. (Before the UV-21 moved to C, the Rust port's
+`port.bin` and `port.syms`, which hamlet could not build.)
 
 ```json
 {"id": "soapyfang-live-1", "who": "soapyfang", "freq_mhz": "bench", "minutes": 35,
  "steps": [{"do": "sim.soapyfang",
-            "args": ["--minutes", "30", "--gain", "50", "--image", "job:port.bin", "--syms", "job:port.syms"]}]}
+            "args": ["--minutes", "30", "--gain", "50", "--image", "job:base.bin", "--syms", "job:base.syms"]}]}
 ```
 
 For the RT-950 SURF image add `"--radio", "rt950"` and carry the CI artifact `rt950-surf2`'s
@@ -66,8 +67,8 @@ adds `--out` (the run folder), so the screens' JSON comes back with the run's re
 history strip's round trip (2026-12-04: "push up-down-up-down ... and notice that the bars drift"):
 
 ```json
-{"do": "sim.soapyfang", "args": ["--minutes", "5", "--gain", "50", "--image", "job:port.bin",
-  "--syms", "job:port.syms", "--drive", "w20 sbefore UP DOWN UP DOWN UP DOWN w0.3 safter"]}
+{"do": "sim.soapyfang", "args": ["--minutes", "5", "--gain", "50", "--image", "job:base.bin",
+  "--syms", "job:base.syms", "--drive", "w20 sbefore UP DOWN UP DOWN UP DOWN w0.3 safter"]}
 ```
 
 then `python3 -m sim.soapyfang.strip before.json after.json` (`--radio rt950` for that screen)

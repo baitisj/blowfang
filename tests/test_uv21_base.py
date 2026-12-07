@@ -81,7 +81,7 @@ def test_boots_at_120_mhz_on_the_internal_clock_and_says_so(built):
 
 
 def test_clock_serial_timer_and_vectors_match_the_rust_port(built):
-    rust = equiv.run_script(*equiv.image_rust(), (("boot",), ("check", "boot")))["segments"][0]
+    rust = equiv.rust_record("boot-bitbus-blank")["segments"][0]
     rec = equiv.Recorder(*built, fast_bus=False)
     rec.run_until_text("boot done\r\n", 5)
     c = rec.checkpoint()
@@ -123,7 +123,7 @@ def nor_fixture(backlight=1):
 @pytest.mark.parametrize("flash", ["blank", "calibrated"])
 def test_boot_is_the_rust_ports_stream_for_stream(built, fast_bus, flash):
     nor = nor_fixture() if flash == "calibrated" else None
-    rust = equiv.run_script(*equiv.image_rust(), BOOT, fast_bus=fast_bus, nor=nor)
+    rust = equiv.rust_record("boot-%s-%s" % ("fast" if fast_bus else "bitbus", flash))
     c = equiv.run_script(*built, BOOT, fast_bus=fast_bus, nor=nor)
     seg = c["segments"][0]["streams"]
     assert len(seg["rf"]) == 69 and len(seg["panel"]) == 20 and len(seg["pins"]) == 27
@@ -198,40 +198,49 @@ def run_keys(image, presses, nor=None):
     return r.uart[n:].decode("latin-1")
 
 
+# the key numbers the Rust port said for each key (its keypad table), measured on it before it left
+RUST_KEY_ID = {"VM": 0x10, "MENU": 0x0C, "AB": 0x11, "1": 0x01, "4": 0x04, "UP": 0x0E, "7": 0x07,
+               "*": 0x0A, "0": 0x00, "EXIT": 0x0D, "#": 0x0B, "2": 0x02, "5": 0x05, "DOWN": 0x0F,
+               "8": 0x08, "3": 0x03, "6": 0x06, "9": 0x09, "SIDE1": 0x13, "SIDE2": 0x14, "BAND": 0x12}
+
+
 def test_every_key_gives_the_rust_ports_key_number(built):
     presses = [(k, 0.15, 0.25) for k in equiv.bd.KEYS]
-    ids = [re.findall(r"key id=([0-9a-f]{2})", run_keys(im, presses))
-           for im in (equiv.image_rust(), built)]
-    assert len(ids[1]) == len(presses) and ids[0] == ids[1]
+    ids = [int(x, 16) for x in re.findall(r"key id=([0-9a-f]{2})", run_keys(built, presses))]
+    assert ids == [RUST_KEY_ID[k] for k in equiv.bd.KEYS]
+
+
+# MENU on release, EXIT long only, UP at the press then repeating from 1.5 s held, the middle
+# side key tapped then long
+SURF_KEYS = (("boot",), ("wait", 1.0), ("check", "surf"),
+             ("key", "MENU", 0.15), ("wait", 0.3), ("key", "EXIT", 1.2), ("wait", 0.3),
+             ("check", "menu and exit"),
+             ("key", "UP", 2.05), ("wait", 0.3), ("check", "up held"),
+             ("key", "SIDE2", 0.15), ("wait", 0.3), ("key", "SIDE2", 1.2), ("wait", 0.3),
+             ("check", "middle side key"))
 
 
 def test_surf_gets_taps_long_presses_and_repeats_as_on_the_rust_port(built):
-    # MENU on release, EXIT long only, UP at the press then repeating from 1.5 s held, the middle
-    # side key tapped then long: SURF (the same C on both images) draws and tunes the same
-    keys = (("boot",), ("wait", 1.0), ("check", "surf"),
-            ("key", "MENU", 0.15), ("wait", 0.3), ("key", "EXIT", 1.2), ("wait", 0.3),
-            ("check", "menu and exit"),
-            ("key", "UP", 2.05), ("wait", 0.3), ("check", "up held"),
-            ("key", "SIDE2", 0.15), ("wait", 0.3), ("key", "SIDE2", 1.2), ("wait", 0.3),
-            ("check", "middle side key"))
-    rust = equiv.run_script(*equiv.image_rust(), keys)
-    c = equiv.run_script(*built, keys)
+    # SURF (the same C on both images) draws and tunes the same
+    rust = equiv.rust_record("surf-keys")
+    c = equiv.run_script(*built, SURF_KEYS)
     assert equiv.compare(rust, c, ("rust", "c")) == []
     seg = dict(zip(c["labels"], c["segments"]))
     assert seg["up held"]["streams"]["rf"] and seg["middle side key"]["streams"]["panel"]
 
 
+# the crystal trim (calibration 0xF216 = 9 in the fixture: +5 ppm), the band switch's modes (key 6
+# twice: 2, then 3, which drives the chip's GPIO5/6 too) and the air band (VHF, AM)
+CALIBRATED_TUNE = (("boot",), ("wait", 1.0), ("check", "surf"),
+                   ("key", "6", 0.15), ("wait", 0.5), ("key", "6", 0.15), ("wait", 0.5),
+                   ("check", "front end"),
+                   ("key", "SIDE2", 0.3), ("wait", 0.3), ("key", "SIDE2", 0.3), ("wait", 0.3),
+                   ("key", "SIDE2", 0.3), ("wait", 1.0), ("check", "air band"))
+
+
 def test_surf_tunes_as_the_rust_port_with_a_factory_calibration(built):
-    # the crystal trim (calibration 0xF216 = 9 in the fixture: +5 ppm), the band switch's modes
-    # (key 6 twice: 2, then 3, which drives the chip's GPIO5/6 too) and the air band (VHF, AM)
-    script = (("boot",), ("wait", 1.0), ("check", "surf"),
-              ("key", "6", 0.15), ("wait", 0.5), ("key", "6", 0.15), ("wait", 0.5),
-              ("check", "front end"),
-              ("key", "SIDE2", 0.3), ("wait", 0.3), ("key", "SIDE2", 0.3), ("wait", 0.3),
-              ("key", "SIDE2", 0.3), ("wait", 1.0), ("check", "air band"))
-    nor = nor_fixture()
-    rust = equiv.run_script(*equiv.image_rust(), script, nor=nor)
-    c = equiv.run_script(*built, script, nor=nor)
+    rust = equiv.rust_record("surf-calibrated-tune")
+    c = equiv.run_script(*built, CALIBRATED_TUNE, nor=nor_fixture())
     assert equiv.compare(rust, c, ("rust", "c")) == []
     rf = [e for seg in c["segments"] for e in seg["streams"]["rf"] if e[0] == "w"]
     tunes = {(e[1], e[2]) for e in rf if e[1] in (0x38, 0x39)}
@@ -246,18 +255,14 @@ def test_gpio6_goes_low_when_a_front_end_mode_stops_driving_it(built):
               ("key", "6", 0.15), ("wait", 0.4), ("key", "6", 0.15), ("wait", 0.4),
               ("key", "SIDE2", 0.3), ("wait", 0.3), ("key", "SIDE2", 0.3), ("wait", 0.3),
               ("key", "SIDE2", 0.3), ("wait", 1.0), ("check", "air band"))
-    last = {}
-    for name, im in (("rust", equiv.image_rust()), ("c", built)):
-        r = equiv.run_script(*im, script)
-        g = [e[2] for seg in r["segments"] for e in seg["streams"]["rf"] if e[0] == "w" and e[1] == 0x33]
-        last[name] = g[-1]
-    assert last["c"] & 0x40 == 0 and last["c"] & 0x20 == 0, hex(last["c"])
-    assert last["rust"] & 0x40, hex(last["rust"])           # (what the C base fixes)
+    r = equiv.run_script(*built, script)
+    g = [e[2] for seg in r["segments"] for e in seg["streams"]["rf"] if e[0] == "w" and e[1] == 0x33]
+    assert g[-1] & 0x40 == 0 and g[-1] & 0x20 == 0, hex(g[-1])
 
 
-def test_a_module_upload_and_run_is_the_rust_ports():
-    # hello.c over the cable, line by line (each answered), a bad line among them, then the run and
-    # SURF again: the same RF, console, panel and pins as the Rust port
+def upload_script():
+    """hello.c over the cable, line by line (each answered), a bad line among them, then the run
+    and SURF again (the module is signed with the test key: the image must be keyed)"""
     from modem import uv21mod
     from sim.uv21.board import signed
     img = signed(uv21mod.build(os.path.join(UV21, "mod", "hello.c")))
@@ -267,8 +272,13 @@ def test_a_module_upload_and_run_is_the_rust_ports():
         if i == 1:
             script += [("line", "um w 0000 zz 0000"), ("wait", 0.05)]
     script += [("wait", 1.5), ("check", "upload and run")]
-    rust = equiv.run_script(*equiv.image_rust(), tuple(script), recorder=Fine)
-    c = equiv.run_script(*equiv.image_c(), tuple(script), recorder=Fine)    # (keyed, as the Rust one)
+    return tuple(script)
+
+
+def test_a_module_upload_and_run_is_the_rust_ports():
+    # the same RF, console, panel and pins as the Rust port
+    rust = equiv.rust_record("module-upload")
+    c = equiv.run_script(*equiv.image_c(), upload_script(), recorder=Fine)    # (keyed, as the Rust one)
     assert equiv.compare(rust, c, ("rust", "c")) == []
     said = c["segments"][-1]["streams"]["uart"]
     assert "um run" in said and any(ln.startswith("um end ") for ln in said), said
@@ -360,13 +370,13 @@ def _backlight_off_after_a_key(image, nor, off_s):
     return lit, r.seconds - t1
 
 
-@pytest.mark.parametrize("flash, off_s", [("blank", 10.0), ("backlight 1", 5.0)])
-def test_the_backlight_goes_off_when_the_settings_say(built, flash, off_s):
+# (rust: when the Rust port's backlight went off here, measured on it before it left)
+@pytest.mark.parametrize("flash, off_s, rust", [("blank", 10.0, 10.580186), ("backlight 1", 5.0, 5.321202)])
+def test_the_backlight_goes_off_when_the_settings_say(built, flash, off_s, rust):
     # 0-4, in 5 s steps; 2 when there is no good settings record. The timer counts SURF's
     # housekeeping rounds (50 ms apart at least; about 54 ms in the emulator), as the Rust port's
     nor = nor_fixture(backlight=1) if flash != "blank" else None
     lit, c = _backlight_off_after_a_key(built, nor, off_s)
-    _, rust = _backlight_off_after_a_key(equiv.image_rust(), nor, off_s)
     assert lit and off_s <= c < off_s * 1.15, c
     assert abs(c - rust) < 0.02, (c, rust)
 
@@ -443,10 +453,9 @@ def test_from_the_bootloaders_48_mhz_it_leaves_the_pll_before_changing_it(built)
     to_pll = next(i for i, (a, v) in enumerate(w) if i > pll_on and a == 0x40021004 and v & 3 == 2)
     psr = next(i for i, (a, v) in enumerate(w) if a == 0x40022000)
     assert to_hick < pll_off < mult < pll_on < to_pll and psr < to_pll, w
-    # and it ends where the Rust port ends from the same start
-    rust, wr = _crm_writes_from_the_bootloaders_clock(equiv.image_rust(key=None))
-    for addr in (0x40021000, 0x40021004, 0x40022000):
-        assert [v for a, v in w if a == addr][-1] == [v for a, v in wr if a == addr][-1], hex(addr)
+    # and it ends where the Rust port ended from the same start (measured on it before it left)
+    for addr, rust in ((0x40021000, 0x01000003), (0x40021004, 0x20348002), (0x40022000, 0x153)):
+        assert [v for a, v in w if a == addr][-1] == rust, hex(addr)
 
 
 def test_a_sense_line_reading_off_from_boot_switches_nothing_off(built):
@@ -501,10 +510,9 @@ def test_power_off_switches_the_rf_chip_off_as_the_rust_port_does(built, flash):
     # audio muted, the volume word (the calibration's wide volume, else 25), PA off, GPIO3-6 low,
     # then the latch drops
     nor = nor_fixture() if flash == "calibrated" else None
-    tails = []
-    for im in (equiv.image_rust(), built):
-        r = equiv.run_script(*im, equiv.POWER_OFF, nor=nor)
-        assert r["stats"]["halted"] and r["stats"]["latch"] == 0
-        tails.append(r["segments"][-1]["streams"]["rf"][-10:])
+    tails = [equiv.rust_record("power-" + flash)["segments"][-1]["streams"]["rf"][-10:]]
+    r = equiv.run_script(*built, equiv.POWER_OFF, nor=nor)
+    assert r["stats"]["halted"] and r["stats"]["latch"] == 0
+    tails.append(r["segments"][-1]["streams"]["rf"][-10:])
     assert tails[0] == tails[1], tails
     assert ("w", 0x48, 0x826F if nor else 0x819F) in tails[1]

@@ -6,8 +6,8 @@
    then fx_cb0..fx_cb3 packed, 30,720 bytes, 30,752 in all. It goes at CB_BASE, 0x1F0000, the last
    64 KB of the 2 MB chip, inside the area that was blank in the dump (uv21-flash-2e: blank from
    0x14C000 to the end). Nothing outside CB_BASE .. CB_END (32 KB) is ever erased or programmed:
-   every erase and program checks its address against that window first. The port itself stays
-   READ_ONLY (radios/uv21/fw/src/drivers/norflash.rs).
+   every erase and program checks its address against that window first. The firmware itself stays
+   READ_ONLY (radios/uv21/base/nor.c).
 
    Too big for one module (12 KB), so it goes in steps, each its own upload, CB_OP picking one:
      CB_OP=0  check (reads only): the chip's JEDEC ID and status register, how much of the window
