@@ -25,8 +25,9 @@
 #include "mm_arena.h"                   /* MM_ARENA, MM_ARENA_SIZE */
 
 #define MM_ABI 1
-#define MM_LEVEL 3                      /* the newest image's level: 1 image 4, 2 image 5 (hop),
-                                           3 image 6 (the guarded transmitter) */
+#define MM_LEVEL 4                      /* the newest image's level: 1 image 4, 2 image 5 (hop),
+                                           3 image 6 (the guarded transmitter), 4 image 7 (the
+                                           radio's own power limit and its battery) */
 /* The level a module needs is given when it is built (tools/mini_mod.py build --level N, 1
    when nothing is said): it goes into the module's head, where an older image refuses it, and
    into MM_NEED_LEVEL for the module's own code. */
@@ -86,7 +87,7 @@ typedef struct mm_api {
      10 s). pa is the power amplifier's step: 0 leaves the amplifier and this board's transmit
      switches off, so only the chip's own leak goes out (a bench's worth); 1 and up switch the
      transmit path in and set the amplifier's bias to that value, clamped to MM_TX_PA_MAX, far
-     under the radio's low power. Every later call (fd_read, fd_write, delay_us, poll, tune, hop,
+     under the radio's low power (level 4 on: clamped to tx_pa_max()). Every later call (fd_read, fd_write, delay_us, poll, tune, hop,
      ms, ticks, keys) checks the time and keys down when it is up, and the image keys down when
      the module returns. While keyed fd_write also refuses the frequency (0x38, 0x39) and every
      value of the state (0x30). The module makes the modulation (the modem 0x58 to 0x5F and
@@ -94,8 +95,16 @@ typedef struct mm_api {
      tx_on: 0 on the air, -1 refused (not tuned, out of 430 to 450 MHz, no chip), -2 keyed already. */
   int (*tx_on)(uint32_t max_ms, uint32_t pa);
   void (*tx_off)(void);
+  /* level 4 (image 7) on. tx_pa_max: the most pa can be where the image listens now: the bias
+     the factory stored in this radio for the stock firmware's LOW power on that frequency, so a
+     module never asks more of the amplifier than the stock firmware's low power does; on a radio
+     whose calibration the image could not believe, MM_TX_PA_MAX. batt: the battery now, the
+     board's divider through the chip's 10-bit converter (0: no answer); no volts, the divider's
+     ratio is not measured. The stock firmware compares batt() >> 2 with its six thresholds. */
+  uint32_t (*tx_pa_max)(void);
+  uint32_t (*batt)(void);
 } mm_api_t;
-#define MM_TX_PA_MAX 0x20u
+#define MM_TX_PA_MAX 0x20u              /* tx_on's clamp at level 3, and without a calibration */
 
 /* the module: ram is the zeroed rest of the arena behind its image and statics, 8-aligned */
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len);

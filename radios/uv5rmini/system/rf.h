@@ -36,12 +36,15 @@ int rf_squelch_open(void);          /* register 0x0C bit 1 */
  * inside RF_TX_MIN_HZ..RF_TX_MAX_HZ, the microphone off, for at most max_ms (clamped to
  * RF_TX_MAX_MS). pa 0: the amplifier and the transmit switches stay off (the chip's leak
  * alone); 1 and up: the transmit path, and the amplifier's bias = pa, clamped to
- * RF_TX_PA_MAX. 0 keyed, -1 refused, -2 keyed already. */
+ * rf_tx_pa_max(). 0 keyed, -1 refused, -2 keyed already. */
 #define RF_TX_MIN_HZ 430000000u
 #define RF_TX_MAX_HZ 450000000u
 #define RF_TX_MAX_MS 10000u
-#define RF_TX_PA_MAX 0x20u
+#define RF_TX_PA_MAX 0x20u          /* the most, on a radio whose calibration cannot be believed */
 int rf_tx_on(uint32_t max_ms, uint32_t pa);
+/* The most pa can be where the receiver is tuned now: the factory's bias for the stock
+ * firmware's low power on this frequency (image 7 on), or RF_TX_PA_MAX without it. */
+uint32_t rf_tx_pa_max(void);
 void rf_tx_off(void);               /* key down and receive again where it was; nothing when not keyed */
 int rf_tx_poll(void);               /* keys down when the time is up; 1 while keyed */
 

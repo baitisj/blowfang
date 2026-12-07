@@ -38,9 +38,17 @@
 #define LINK_PA 0u
 #endif
 #ifndef LINK_PA_SWEEP
-#define LINK_PA_SWEEP 0         /* 1: ping n goes out at the nth power step of PA_SWEEP (LINK_PING 9
-                                   for them all), its data "MINI PA   hh": the amplifier's bias
-                                   against the level a K6 or the Pluto reads */
+#define LINK_PA_SWEEP 0         /* 1: ping n goes out at the nth power step of PA_SWEEP, its data
+                                   "MINI PA   hh": the amplifier's bias against the level a K6 or
+                                   the Pluto reads. The sweep ends with the step that reaches the
+                                   image's most (image 7: the radio's own low-power bias, level 4's
+                                   tx_pa_max; before: 0x20), so LINK_PING may be more than it takes.
+                                   It also ends, with "link batt low", when the battery reads under
+                                   LINK_BAT_MIN before a step with the amplifier on */
+#endif
+#ifndef LINK_BAT_MIN
+#define LINK_BAT_MIN 150u       /* on the stock firmware's 8-bit scale (reading >> 2): between this
+                                   radio's second and third threshold of six (145, 155) */
 #endif
 #ifndef LINK_PA_FIRST
 #define LINK_PA_FIRST 0         /* with LINK_PA_SWEEP: the first ping's place in PA_SWEEP, to run
@@ -280,25 +288,44 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     }
 #if LINK_PING
     if (pings < LINK_PING && !L.rx.in_pkt && (int32_t)(now - t_ping) >= 0) {
+      uint32_t q, said_pa = LINK_PA;                 /* the over's number and step, as its line says them */
 #if LINK_PA_SWEEP
-      static const uint8_t PA_SWEEP[9] = {0, 1, 2, 4, 8, 12, 16, 24, 32};
+      static const uint8_t PA_SWEEP[] = {0,   1,   2,   4,   8,   12,  16,  24,  32,  40,  48,  56,  64,
+                                         72,  80,  88,  96,  104, 112, 120, 128, 136, 144, 152, 160, 168,
+                                         176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 255};
       static uint8_t d[12] = "MINI PA   ";
-      uint32_t pa;
+      uint32_t at = pings + LINK_PA_FIRST, pa, most = MM_TX_PA_MAX;
       int r;
-      pa = PA_SWEEP[pings + LINK_PA_FIRST < 9 ? pings + LINK_PA_FIRST : 8];
+#if MM_NEED_LEVEL >= 4
+      most = api->tx_pa_max();
+#endif
+      pa = PA_SWEEP[at < sizeof PA_SWEEP ? at : sizeof PA_SWEEP - 1];
+      if (pa && (batt_now(api) >> 2) < LINK_BAT_MIN) {
+        api->say("link batt low");
+        pings = LINK_PING;
+        continue;
+      }
       pings++;
+      if (pa >= most) {                              /* the image's most: the sweep's last step */
+        pa = most;
+        pings = LINK_PING;
+      }
+      q = at + 1u;
       mm_hex((char *)d + 10, pa, 2);
-      r = link_send(api, &L, ML_DATA, (int)pings, d, 12, pa);
+      said_pa = pa;
+      r = link_send(api, &L, ML_DATA, (int)q, d, 12, pa);
 #else
       static uint8_t d[12] = "MINI PING ";
       int r;
       pings++;
+      q = pings;
       mm_hex((char *)d + 10, pings, 2);
       r = link_send(api, &L, ML_DATA, (int)pings, d, 12, LINK_PA);
 #endif
-      p = mm_hex(mm_put(t, "link tx D q="), pings, 2);
+      p = mm_hex(mm_put(t, "link tx D q="), q, 2);
       p = mm_int(mm_put(p, " r="), r);
-      link_tx_bat(p, L.bat_idle, L.bat_tx);
+      p = link_tx_bat(p, L.bat_idle, L.bat_tx);
+      if (LINK_PA_SWEEP) mm_hex(mm_put(p, " pa="), said_pa, 2);
       api->say(t);
       show();
       if (r == -4) break;

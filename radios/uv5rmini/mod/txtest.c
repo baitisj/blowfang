@@ -1,4 +1,4 @@
-/* txtest.c: the transmit gate's rules (image 6, system/rf.c), FOR THE SIMULATOR ONLY: it keys
+/* txtest.c: the transmit gate's rules (image 7, system/rf.c), FOR THE SIMULATOR ONLY: it keys
  * without identifying, so it never goes to a radio (the build wants -D TXTEST_SIM to say so).
  * The simulator's model of the chip fails the run on anything outside the gate's rules; this
  * module walks the gate's edges and says what it met:
@@ -9,10 +9,16 @@
  *                                         state, the amplifier, the pins and the deviation
  *                                         refused, a tone taken, a second tx_on refused; down
  *                                         by itself at the 300 ms it asked, receiving again
- *   tx b on=0 r36=20d7 r33=0030 off r30=bff1 r36=0022 r33=0020
- *                                         the amplifier asked far too high: the image's most
+ *   tx b on=0 r36=68d7 r33=0030 off r30=bff1 r36=0022 r33=0020
+ *                                         the amplifier asked far too high: the image's most,
+ *                                         which is the radio's own low-power bias from its
+ *                                         calibration (0x68 in the simulator's), 0x20 without
  *   tx c hop=bff1 tune=bff1               a hop and a tune key down
  *   tx d max=1                            20 s asked: down at the image's 10 s
+ *   tx f most=68 bat=731 r40=34d0 r52=e123
+ *                                         what the image says its most is, the battery, and the
+ *                                         deviation and sub-audio registers after five overs:
+ *                                         as the module set them before the first
  *   tx e keyed, returning                 and the image keys down behind a module that returns keyed
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -20,8 +26,8 @@
 #ifndef TXTEST_SIM
 #error "txtest keys without identifying: it is for the simulator (-D TXTEST_SIM), never for a radio"
 #endif
-#if MM_NEED_LEVEL < 3
-#error "build with --level 3"
+#if MM_NEED_LEVEL < 4
+#error "build with --level 4"
 #endif
 
 #define HZ 440850000u
@@ -42,7 +48,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   (void)ram;
   (void)ram_len;
   A = api;
-  if (api->level < 3) return -1;
+  if (api->level < 4) return -1;
 
   api->tune(146520000u, 1);
   r[0] = api->tx_on(500, 0);
@@ -55,6 +61,8 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->say(t);
 
   api->tune(HZ, 1);
+  api->fd_write(0x40, 0x34D0);              /* what keying changes: to be found again afterwards */
+  api->fd_write(0x52, 0xE123);
   on = api->tx_on(300, 0);
   r30 = api->fd_read(0x30);
   r36 = api->fd_read(0x36);
@@ -104,6 +112,12 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->tx_on(20000, 0);
   dt = down_ms(15000, 10000);
   p = mm_int(mm_put(t, "tx d max="), dt >= 9900 && dt <= 10020);
+  api->say(t);
+
+  p = mm_hex(mm_put(t, "tx f most="), api->tx_pa_max(), 2);
+  p = mm_int(mm_put(p, " bat="), (int32_t)api->batt());
+  p = mm_hex(mm_put(p, " r40="), api->fd_read(0x40), 4);
+  p = mm_hex(mm_put(p, " r52="), api->fd_read(0x52), 4);
   api->say(t);
 
   api->tx_on(5000, 0);

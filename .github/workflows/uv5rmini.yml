@@ -222,8 +222,13 @@ jobs:
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"
-          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/txtest.c --level 3 \
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/txtest.c --level 4 \
             -D TXTEST_SIM -o "$RUNNER_TEMP/mods/txtest.m5u"
+          # the link's power sweep for image 7 (level 4: up to the radio's own low-power bias and no
+          # further), from its seventeenth step on so that the simulator's run is two overs
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/linkrx.c --level 4 \
+            -D LINK_PING=40 -D LINK_PA_SWEEP=1 -D LINK_PA_FIRST=16 -D LINK_PING_S=1 -D LINK_SECONDS=14 \
+            -o "$RUNNER_TEMP/mods/sweepsim.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hang.c --level 3 \
             -D HANG_KEYED_SIM -o "$RUNNER_TEMP/mods/hangtx.m5u"
           # and the link on the Bluetooth pipe (ble.c -D BLE_LINK): listening only, for image 5,
@@ -513,13 +518,22 @@ jobs:
           # display's select held off, and nothing but the ID and the read command sent to it
           system system-cal tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --cal "$RUNNER_TEMP/mods/cal.m5u"
-          # the transmit gate (image 6): its edges walked by mod/txtest.c under the chip model's
-          # own rules, one over of the K6 link (its packet twice, AG7EW in Morse), and a module
-          # that hangs keyed with the amplifier on (the watchdog, then PR0 low and the chip's
-          # reset before anything else)
+          # the transmit gate: its edges walked by mod/txtest.c under the chip model's own rules
+          # (image 7: the amplifier's most is the low-power bias in the settings flash's
+          # calibration, and the deviation and sub-audio registers are put back after an over),
+          # one over of the K6 link (its packet twice, AG7EW in Morse), and a module that hangs
+          # keyed with the amplifier on (the watchdog, then PR0 low and the chip's reset before
+          # anything else)
           system system-tx tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --tx "$RUNNER_TEMP/mods/txtest.m5u" --link "$RUNNER_TEMP/mods/linkping.m5u" \
             --tx-hang "$RUNNER_TEMP/mods/hangtx.m5u"
+          # the same gate on a radio whose settings flash has nothing in the calibration's
+          # places: the amplifier's most stays 0x20
+          system system-tx-nocal tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --no-cal --tx "$RUNNER_TEMP/mods/txtest.m5u"
+          # the power sweep: an over a step, the last one at the image's most, none behind it
+          system system-sweep tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --sweep "$RUNNER_TEMP/mods/sweepsim.m5u"
           # no RF chip and a panel that does not answer; a panel on both pins and an echoing cable
           system system-none tsys1 --short --panel none --rf absent
           system system-both-echo tsys1 --short --panel both --echo

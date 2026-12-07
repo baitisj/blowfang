@@ -25,6 +25,7 @@ OBJ := \
 	$(B)/crt0.o \
 	$(B)/main.o \
 	$(B)/rf.o \
+	$(B)/cal.o \
 	$(B)/tick.o \
 	$(B)/arena.o \
 	$(B)/mod_core.o \
@@ -43,6 +44,7 @@ COMMON := ../../../c/common
 HEADERS := \
 	sys.h \
 	rf.h \
+	cal.h \
 	tick.h \
 	arena.h \
 	../core/jl.h \
@@ -58,6 +60,11 @@ $(B)/main.o: main.c $(HEADERS) \
 
 # the receive-only RF chip driver and the timer
 $(B)/rf.o: rf.c $(HEADERS)
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# the radio's own numbers: the factory's calibration (the settings flash, read only) and the battery
+$(B)/cal.o: cal.c $(HEADERS) ../platform/setflash.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 
