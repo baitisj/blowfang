@@ -1,0 +1,31 @@
+2026-12-07T03:19:22Z job mini-tune-1 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7 at de20036aa4d7a14c70ae7859a7279a1b947e4a60
+2026-12-07T03:19:22Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 tune 440850000
+2026-12-07T03:19:22Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 ms=745346 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T03:19:22Z   TUNED 440850000 Hz: level 082 (about -109 dBm), squelch 0
+2026-12-07T03:19:22Z step 1 (mini.system) rc=0
+2026-12-07T03:19:22Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-07T03:19:23Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=086 sq=0 mon=0 tune=1 tkf=0 ms=745736 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T03:19:23Z   {
+2026-12-07T03:19:23Z    "build": 4,
+2026-12-07T03:19:23Z    "dbm_est": -107,
+2026-12-07T03:19:23Z    "hz": "440850000",
+2026-12-07T03:19:23Z    "key": "FF",
+2026-12-07T03:19:23Z    "keys": "none",
+2026-12-07T03:19:23Z    "lcdfault": "0",
+2026-12-07T03:19:23Z    "lv": "086",
+2026-12-07T03:19:23Z    "mod": "2",
+2026-12-07T03:19:23Z    "mon": "0",
+2026-12-07T03:19:23Z    "ms": "745736",
+2026-12-07T03:19:23Z    "ptt": "0",
+2026-12-07T03:19:23Z    "r30": "BFF1",
+2026-12-07T03:19:23Z    "rf": "4829",
+2026-12-07T03:19:23Z    "rf_chip_ok": true,
+2026-12-07T03:19:23Z    "spi": "41BB07FF",
+2026-12-07T03:19:23Z    "spi_id": "83760F",
+2026-12-07T03:19:23Z    "sq": "0",
+2026-12-07T03:19:23Z    "tkf": "0",
+2026-12-07T03:19:23Z    "tune": "1",
+2026-12-07T03:19:23Z    "wd": "1C"
+2026-12-07T03:19:23Z   }
+2026-12-07T03:19:23Z step 2 (mini.system) rc=0
+2026-12-07T03:19:23Z job mini-tune-1 done

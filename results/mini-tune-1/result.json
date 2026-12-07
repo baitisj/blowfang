@@ -1,12 +1,32 @@
 {
  "id": "mini-tune-1",
- "status": "running",
- "since": "2026-12-07T03:19:20Z",
+ "who": "mini",
+ "started": "2026-12-07T03:19:22Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-07T03:19:22Z",
+   "ended": "2026-12-07T03:19:22Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-07T03:19:22Z",
+   "ended": "2026-12-07T03:19:23Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7",
+ "head": "de20036aa4d7a14c70ae7859a7279a1b947e4a60",
+ "ended": "2026-12-07T03:19:23Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c0513399370752491bf64dbfd47d2a0b9eb8ae37",
   "path": "jobs/mini-tune-1"
  },
  "runner_commit": "de20036aa4d7a14c70ae7859a7279a1b947e4a60",
- "updated": "2026-12-07T03:19:20Z"
+ "updated": "2026-12-07T03:19:23Z"
 }
