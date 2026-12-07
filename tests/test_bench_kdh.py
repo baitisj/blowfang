@@ -304,31 +304,34 @@ def test_no_uv32_flash_before_the_radio_says_who_it_is(work, monkeypatch):
     UV-32 kdh.flash needs a kdh.identify for the UV-32 before it in the same job, and the tool gets
     that step's result file; "recovery" is the one way round, for a radio stuck in its bootloader"""
     monkeypatch.setenv("UV32_CABLE", "/dev/uv32cable")
+    J = lambda *a, **k: tb.job(*a, identify=False, **k)           # noqa: E731  (the steps as written)
     rd = str(work / "rd")
     img, h = tb.stage(work, "dumper.bin", APP)
     who = {"do": "kdh.identify", "radio": "uv32"}
     fl = {"do": "kdh.flash", "radio": "uv32", "image": img, "sha256": h, "commit": "8985332",
           "battery": "Jeff: full, on the charger"}
-    assert tb.problems(tb.job("k", who, {"do": "kdh.probe", "radio": "uv32"}, fl)) == ""
+    assert tb.problems(J("k", who, {"do": "kdh.probe", "radio": "uv32"}, fl)) == ""
     for steps in ((fl,), (fl, who),                                      # none, or only after
                   ({"do": "kdh.identify"}, fl),                          # the UV-21's cable says nothing here
                   ({"do": "kdh.probe", "radio": "uv32"}, fl)):           # the bootloader names no model
-        assert "needs a kdh.identify step for the uv32" in tb.problems(tb.job("k", *steps)), steps
-    # each flash is checked: one identify covers the flashes after it in the job
-    assert tb.problems(tb.job("k", who, fl, {"do": "kdh.dump", "radio": "uv32"}, fl)) == ""
+        assert "needs a kdh.identify step for the uv32" in tb.problems(J("k", *steps)), steps
+    # each flash is checked, and uses its identification up: the dumper answers T, so identify it again
+    dump = {"do": "kdh.dump", "radio": "uv32"}
+    assert "uses each identification up" in tb.problems(J("k", who, fl, dump, fl))
+    assert tb.problems(J("k", who, fl, dump, who, fl)) == ""
     for bad in (None, "", "  ", 7, "x" * 201):
-        assert "battery" in tb.problems(tb.job("k", who, dict(fl, battery=bad))), bad
-    assert "battery" in tb.problems(tb.job("k", who, {k: v for k, v in fl.items() if k != "battery"}))
+        assert "battery" in tb.problems(J("k", who, dict(fl, battery=bad))), bad
+    assert "battery" in tb.problems(J("k", who, {k: v for k, v in fl.items() if k != "battery"}))
     # recovery: a reason in a line, and only where the rule holds
     rec = dict(fl, recovery="left in its bootloader by a failed dumper flash at 03:10Z")
-    assert tb.problems(tb.job("k", rec)) == ""
+    assert tb.problems(J("k", rec)) == ""
     for bad in ("", "   ", True, "x" * 201):
-        assert "recovery" in tb.problems(tb.job("k", dict(fl, recovery=bad))), bad
-    assert "recovery only" in tb.problems(tb.job("k", {"do": "kdh.flash", "image": img, "sha256": h,
+        assert "recovery" in tb.problems(J("k", dict(fl, recovery=bad))), bad
+    assert "recovery only" in tb.problems(J("k", {"do": "kdh.flash", "image": img, "sha256": h,
                                                        "commit": "8985332", "recovery": "why"}))
     # the commands: identify writes this run's result and the kept state; the flash is handed one of them
     state = os.path.join(str(work), "state", "identity.json")
-    j = tb.job("uv32-dumper-1", who, fl)
+    j = J("uv32-dumper-1", who, fl)
     argv, _, bg = br.command(j, dict(who, args=["--listen-s", "3"]), rd)
     assert argv[2:] == ["identify", "--port", "/dev/uv32cable", "--out", rd, "--radio", "uv32",
                         "--state", state, "--listen-s", "3"] and not bg
@@ -342,10 +345,10 @@ def test_no_uv32_flash_before_the_radio_says_who_it_is(work, monkeypatch):
     argv, _, _ = br.command(j, {"do": "kdh.flash", "image": img, "sha256": h}, rd)
     assert not {"--identity", "--recovery", "--state"} & set(argv)
     # identify's own options only, never in the background, and it holds the cable
-    assert tb.problems(tb.job("k", dict(who, args=["--listen-s=2"]))) == ""
+    assert tb.problems(J("k", dict(who, args=["--listen-s=2"]))) == ""
     for bad in (dict(who, args=["--state", "/tmp/x"]), dict(who, args=["--port", "/dev/ttyUSB0"]),
                 dict(who, args=["--listen-s", "99"]), dict(who, background=True), dict(who, radio="k6")):
-        assert tb.problems(tb.job("k", bad)), bad
+        assert tb.problems(J("k", bad)), bad
     assert br.uses_cable(who) and br.step_radio(who) == "uv32"
 
 
