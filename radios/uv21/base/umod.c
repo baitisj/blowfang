@@ -295,13 +295,21 @@ void umod_run_session(const um_api_t *api, void (*check_power)(void)) {
   run_image(api, 0, run_len, run_entry);
 }
 
+/* (the receiver checked the image where it landed, mc_check, which also counted its serial; here
+   only its shape again, so nothing outside a whole image at an 8-aligned place can run) */
 void umod_run_air(const um_api_t *api, uint32_t off, uint32_t len) {
-  if (off > ARENA_BYTES || len > ARENA_BYTES - off || ARENA_BYTES - off - len < RAM_MIN || len < HDR
-      || arena[off] != MAGIC[0] || arena[off + 1] != MAGIC[1] || arena[off + 2] != MAGIC[2]) {
+  if (off % 8u || off > ARENA_BYTES || len > ARENA_BYTES - off || ARENA_BYTES - off - len < RAM_MIN
+      || len < HDR + TAG || arena[off] != MAGIC[0] || arena[off + 1] != MAGIC[1]
+      || arena[off + 2] != MAGIC[2]) {
+    bad("air", off);
+    return;
+  }
+  uint32_t code = le16(arena + off + 4), entry = le16(arena + off + 6);
+  if (HDR + code + TAG != len || entry >= code || entry % 2u) {
     bad("air", off);
     return;
   }
   con_puts("um run air");
   con_nl();
-  run_image(api, off, len, HDR + le16(arena + off + 6));
+  run_image(api, off, len, HDR + entry);
 }

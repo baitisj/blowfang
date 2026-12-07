@@ -57,6 +57,9 @@ on (stage C without the cable question), and `tests/test_uv21_surf.py`, `test_uv
   still draws its right end (the Rust port's coverage ran from its first character, off screen);
   text, fills and pixel windows far off the screen cannot overflow `int`; pixels and the window's
   end go only to a window that was opened.
+- Stage D, after Gemini's review: a module from the air runs only as a whole image at an 8-aligned
+  place (its length the header's, its entry inside the code and even), as mc_check already
+  required of it where it landed; the Rust port checked only the magic.
 - Text and console lines are bytes: each byte over 0x7F draws as `?` and goes to the console as
   it is. The Rust port turned a string that wasn't UTF-8 into a single `?` and drew a UTF-8
   character as one `?`. SURF only writes ASCII.

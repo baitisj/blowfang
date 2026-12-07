@@ -274,6 +274,34 @@ def test_a_module_upload_and_run_is_the_rust_ports():
     assert "um run" in said and any(ln.startswith("um end ") for ln in said), said
 
 
+@pytest.mark.parametrize("off, length, code, entry", [
+    (8, 24 + 64, 64, 0),            # a whole image: runs (the code is "bx lr")
+    (4, 24 + 64, 64, 0),            # not 8-aligned
+    (8, 24 + 63, 64, 0),            # the length isn't the header's
+    (8, 24 + 64, 64, 64),           # the entry past the code
+    (8, 24 + 64, 64, 3),            # an odd entry
+    (8, 16, 0, 0),                  # no room for a tag
+    (12_000, 24 + 64, 64, 0),       # no 256 B of RAM left above it
+])
+def test_a_module_from_the_air_runs_only_if_it_is_whole(built, off, length, code, entry):
+    # umod_run_air runs what the receiver checked in place; it still takes only a whole image
+    r, _ = booted(built)
+    base = built[1]["arena64"]
+    hdr = b"U2M\x01" + struct.pack("<HH", code, entry) + bytes(8)
+    r.mu.mem_write(base + off, hdr + b"\x70\x47" * (code // 2) + bytes(8))
+    n = len(r.uart)
+    sp = r.mu.reg_read(UC_ARM_REG_SP) - 64
+    for reg, v in zip((UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2), (0, off, length)):
+        r.mu.reg_write(reg, v)
+    r.mu.reg_write(UC_ARM_REG_SP, sp)
+    r.mu.reg_write(UC_ARM_REG_LR, 0x08001001)
+    r.mu.emu_start(built[1]["umod_run_air"] | 1, 0x08001000, count=2_000_000)
+    said = r.uart[n:].decode("latin-1")
+    whole = (off, length, code, entry) == (8, 24 + 64, 64, 0)
+    assert ("run air" in said and "um end 00000000" in said) == whole, said
+    assert ("bad air at=" in said) != whole, said   # (its first byte may still be in the UART)
+
+
 def draw(built, x, y, text, font, fg=0xFFFF, bg=0x0000):
     """text_draw on a booted C base (the string in the arena, SURF not yet in it): the screen
     after, and the width it returned"""
