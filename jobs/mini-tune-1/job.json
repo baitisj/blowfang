@@ -1,0 +1,18 @@
+{
+ "id": "mini-tune-1",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 440850000,
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
