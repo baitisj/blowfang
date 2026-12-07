@@ -51,7 +51,8 @@ port: | build
 BASE_SRC := $(sort $(wildcard base/*.c))
 BASE_COMMON := ../../c/common/bk4829.c
 BASE_OBJ := $(patsubst base/%.c,build/base/%.o,$(BASE_SRC)) \
-	$(patsubst ../../c/common/%.c,build/base/common_%.o,$(BASE_COMMON))
+	$(patsubst ../../c/common/%.c,build/base/common_%.o,$(BASE_COMMON)) \
+	build/base/uv21_surf.o
 
 build/base:
 	mkdir -p build/base
@@ -61,6 +62,10 @@ build/base/%.o: base/%.c $(wildcard base/*.h) bringup/board.h ../../c/common/bk4
 
 build/base/common_%.o: ../../c/common/%.c ../../c/common/%.h | build/base
 	$(CC) $(CFLAGS) -c -o $@ $<
+
+# SURF (surf/, MIT, on c/common/surf_core.inc), the same C the Rust port links
+build/base/uv21_surf.o: surf/uv21_surf.c surf/uv21_surf.h ../../c/common/surf_core.inc | build/base
+	$(CC) $(CFLAGS) -ffunction-sections -fdata-sections -c -o $@ $<
 
 build/base.elf: $(BASE_OBJ) base/base.ld
 	$(LD) -T base/base.ld --gc-sections -o $@ $(BASE_OBJ)

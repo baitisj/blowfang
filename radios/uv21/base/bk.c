@@ -88,3 +88,76 @@ void bk_rf_off(uint32_t wide_volume) {
   bk_write_reg(REG_PA, PA_OFF);
   for (uint32_t g = 3; g <= 6; g++) bk_gpio_out(g, 0);
 }
+
+/* ---- receiving (stage C): the front end's band switch and a tune ----
+ *
+ * The band switch (board/rxpath.rs, ours, port 12): PA13 high on UHF, PA14 on VHF and 220, in
+ * mode 1 (stock's way, the default). Mode 0 leaves them as SWD and drives the RF chip's GPIO5/6
+ * by band instead, mode 2 inverts the pins, mode 3 is mode 1 with GPIO5/6 too. SURF's 6 key
+ * steps the modes. */
+static uint32_t rx_mode = 1, rx_uhf = 1, rf_gpio56 = 1;
+
+static void rx_path_pins(void) {
+  if (rx_mode == 0) return;
+  uint32_t on = rx_mode != 2;
+  gpio_set(RX_UHF, rx_uhf ? on : !on);
+  gpio_set(RX_VHF, rx_uhf ? !on : on);
+}
+
+static void select_band(void) {           /* GPIO5 below 300 MHz, GPIO6 above, in modes 0/3 */
+  if (!rf_gpio56) return;
+  bk_gpio_out(5, !rx_uhf);
+  bk_gpio_out(6, rx_uhf);
+}
+
+void rx_path_mode(uint32_t mode) {
+  rx_mode = mode & 3u;
+  if (rx_mode == 0) {
+    gpio_af(RX_UHF, 0);                   /* SWDIO, pull-up as after reset */
+    gpio_mode(RX_UHF, MODE_AF);
+    gpio_pull(RX_UHF, PULL_UP);
+    gpio_af(RX_VHF, 0);                   /* SWCLK, pull-down */
+    gpio_mode(RX_VHF, MODE_AF);
+    gpio_pull(RX_VHF, PULL_DOWN);
+    return;
+  }
+  rx_path_pins();
+  gpio_pull(RX_UHF, PULL_NONE);
+  gpio_pull(RX_VHF, PULL_NONE);
+  gpio_mode(RX_UHF, MODE_OUT);
+  gpio_mode(RX_VHF, MODE_OUT);
+}
+
+uint32_t rx_path_get_mode(void) { return rx_mode; }
+
+/* GPIO5/6 by band (on), or GPIO5 driven low once and GPIO6 left off (off: stock's state) */
+void bk_rf_gpio56(uint32_t on) {
+  rf_gpio56 = on;
+  if (on) select_band();
+  else bk_gpio_out(5, 0);
+}
+
+/* the crystal correction (FACTS.md "Tune"): the calibration's xtal index, 8 the zero point */
+static const uint8_t xtal_ppm4[17] = {40, 35, 30, 25, 20, 15, 10, 5, 0, 5, 10, 15, 20, 25, 30, 35, 40};
+static uint32_t xtal_index = 8;
+
+void bk_xtal(uint32_t index) { xtal_index = index; }
+
+/* receive on hz: band switch, frequency word, bandwidth, receiver on */
+void bk_tune(uint32_t hz, int wide) {
+  rx_uhf = hz >= 300000000u;
+  rx_path_pins();
+  select_band();
+  uint32_t word = hz / 10u, idx = xtal_index > 16 ? 8u : xtal_index;
+  /* word * ppm / 1e7 in two parts, so it cannot overflow: the same result as the Rust port's u32
+     product wherever that fits (below 1.07 GHz with any trim) and the right one above it */
+  uint32_t adj = word / 10000000u * xtal_ppm4[idx] + word % 10000000u * xtal_ppm4[idx] / 10000000u;
+  word = idx > 8 ? word + adj : word - adj;
+  bk_write_reg(0x38, word & 0xFFFFu);
+  bk_write_reg(0x39, word >> 16);
+  bk_write_reg(0x43, wide ? 0x3028 : 0x4008);
+  bk_write_reg(0x30, wide ? 0x0200 : 0x0000);
+  bk_write_reg(0x30, 0xBFF1);
+  bk_write_reg(0x2B, 0x0300);
+  select_band();
+}

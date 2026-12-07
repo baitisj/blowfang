@@ -1,0 +1,157 @@
+/* The UV-21 Pro base in C, stage C: SURF (../surf/uv21_surf.c, the radio's only screen) on the C
+ * drivers. This fills SURF's uv_api_t (../surf/uv21_surf.h) and does the housekeeping its poll
+ * asks for. SPDX-License-Identifier: MIT
+ *
+ * What each callback does is what the Rust port's glue (fw/src/surf.rs, this project's own code)
+ * does, on the facts in FACTS.md "SURF (stage C)":
+ *   key        polls the keypad and takes events until one is SURF's (each look polls again), and
+ *              any event keeps the backlight on;
+ *   poll       the power switch (high for 10 looks 20 ms apart: the RF chip off, the latch
+ *              dropped), then every 50 ms the battery and the backlight timer, every 10 s the
+ *              alive line;
+ *   fill, text and the pixel window are clipped to the screen.
+ * Cable modules and the sotto receiver come in stage D. */
+#include "../surf/uv21_surf.h"
+#include "base.h"
+#include "hw.h"
+
+#define STATE_WORDS 518u                  /* SURF's state and its 128 remembered peaks */
+#define NPM 128u
+static uint64_t surf_state[STATE_WORDS];
+
+extern int surf_sense_ok;
+extern uint32_t surf_backlight_time;
+extern uint8_t surf_batt_t[6];
+
+static uint32_t t_house, t_alive, bl_idle, bars = 4, wake_hz = 440850000u;
+
+static uint32_t ms(void) { return uptime_ticks() / 10u; }
+
+static uint32_t bars_of(uint32_t raw) {
+  uint32_t v = (raw >> 4) & 0xFFu;
+  const uint8_t *t = surf_batt_t;
+  return v > t[5] ? 4 : v > t[4] ? 3 : v > t[3] ? 2 : v > t[2] ? 1 : 0;
+}
+
+void surf_note_activity(void) { bl_idle = (surf_backlight_time * 100u) & 0xFFFFu; }
+
+static uint16_t fd_read(uint8_t reg) { return bk_read_reg(reg); }
+static void fd_write(uint8_t reg, uint16_t v) { bk_write_reg(reg, v); }
+static void tune(uint32_t hz, int wide) { bk_tune(hz, wide); }
+static void delay(uint32_t us) { delay_us(us); }
+
+static int key(void) {
+  for (;;) {
+    keys_poll();
+    key_event_t e;
+    if (!keys_pop(&e)) return 0;
+    surf_note_activity();
+    if (e.key == K_0 && e.kind == KEV_LONG) continue;   /* (stage D: the sotto receiver) */
+    int c = keys_surf_code(e);
+    if (c) return c;
+  }
+}
+
+static void speaker(int on) { gpio_set(SPEAKER_AMP, on != 0); }
+
+static void say(const char *line) {
+  int n = 0;
+  while (n < 64 && line[n]) con_putc(line[n++]);
+  con_nl();
+}
+
+static void fill(int x, int y, int w, int h, uint16_t c) {
+  if (w <= 0 || h <= 0) return;
+  int x0 = x > 0 ? x : 0, y0 = y > 0 ? y : 0;
+  int x1 = x + w < LCD_W ? x + w : LCD_W, y1 = y + h < LCD_H ? y + h : LCD_H;
+  if (x1 <= x0 || y1 <= y0) return;
+  panel_fill(x0, y0, x1 - x0, y1 - y0, c);
+}
+
+static int text(int x, int y, const char *s, uint16_t fg, uint16_t bg, int font) {
+  return text_draw(x, y, s, fg, bg, font);
+}
+
+static void px_begin(int x, int y, int w, int h) {
+  if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > LCD_W || y + h > LCD_H) return;
+  panel_window(x, y, w, h);
+}
+
+static void px_put(const uint16_t *px, int n) {
+  if (px && n > 0) panel_put(px, n);
+}
+
+static void px_end(void) { panel_end(); }
+
+static int front_end(int step) {
+  int m = (int)rx_path_get_mode();
+  if (step) {
+    int n = ((m + step) % 4 + 4) % 4;
+    rx_path_mode((uint32_t)n);
+    bk_rf_gpio56(n == 0 || n == 3);
+    return n;
+  }
+  return m;
+}
+
+static void check_power_off(void) {
+  if (!(surf_sense_ok && gpio_get(POWER_SENSE))) return;
+  for (int i = 0; i < 10; i++) {
+    delay_ms(20);
+    if (!gpio_get(POWER_SENSE)) return;
+  }
+  bk_rf_off(cal.factory ? cal.audio[3] : 25u);
+  gpio_set(POWER_LATCH, 0);
+  for (;;) __asm volatile("wfi");
+}
+
+static int poll(void) {
+  check_power_off();
+  uint32_t now = ms();
+  if (now - t_house >= 50u) {
+    t_house = now;
+    bars = bars_of(adc_read(BATT_ADC_CH));
+    if (bl_idle) bl_idle--;
+    gpio_set(LCD_BL, surf_backlight_time == 0 || bl_idle > 0);
+  }
+  if (now - t_alive >= 10000u) {
+    t_alive = now;
+    con_puts("alive surf");
+    con_kv_hex("s", now / 1000u, 4);
+    con_kv_hex("stk", stack_spare(), 4);
+    con_kv_dec("bat_adc", adc_read(BATT_ADC_CH));
+    bars = bars_of(adc_read(BATT_ADC_CH));
+    con_kv_dec("bars", bars);
+    con_nl();
+  }
+  return 0;
+}
+
+static void wake(uint32_t hz, int dbm, int floor) {
+  con_puts("uv21 wake");
+  con_kv_hex("hz", hz, 8);
+  con_kv_hex("dbm", (uint32_t)dbm & 0xFFFFu, 4);
+  con_kv_hex("floor", (uint32_t)floor & 0xFFFFu, 4);
+  con_nl();
+}
+
+/* SURF until its poll asks to leave; its last listening frequency (0 if it couldn't run) */
+uint32_t surf_run(uint32_t start_hz) {
+  t_house = t_alive = ms();
+  uv_api_t api = {fd_read, fd_write, tune, delay, ms, key, speaker, say, fill, text, poll, wake,
+                  front_end, px_begin, px_put, px_end, wake_hz, start_hz};
+  uint32_t room = STATE_WORDS * 8u, need = uv21_surf_state_size(), cen = 0;
+  con_puts("surf ram");
+  con_kv_hex("need", need + 8u * NPM, 4);
+  con_kv_hex("room", room, 4);
+  con_nl();
+  if (need + 8u * 16u > room) {
+    con_puts("surf no room");
+    con_kv_hex("need", need, 4);
+    con_nl();
+  } else {
+    cen = uv21_surf(&api, surf_state, room);
+  }
+  wake_hz = api.wake_hz;
+  return cen;
+}

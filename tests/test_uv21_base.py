@@ -202,34 +202,64 @@ def test_every_key_gives_the_rust_ports_key_number(built):
     assert len(ids[1]) == len(presses) and ids[0] == ids[1]
 
 
-def test_surf_gets_taps_long_presses_and_repeats(built):
-    out = run_keys(built, [("MENU", 0.15, 0.3), ("EXIT", 1.2, 0.3), ("UP", 2.05, 0.3),
-                           ("SIDE2", 0.15, 0.3), ("SIDE2", 1.2, 0.3)])
-    codes = [int(c, 16) for c in re.findall(r"surf key c=([0-9a-f]{2})", out)]
-    # MENU on release; EXIT long only; UP at the press then at 1.5 s held and every 100 ms (1.5
-    # to 2.0 s: 6); the middle side key tapped, then long
-    assert codes == [ord("M"), ord("X") | 0x80] + [ord("U")] * 7 + [ord("N"), ord("N") | 0x80], codes
+def test_surf_gets_taps_long_presses_and_repeats_as_on_the_rust_port(built):
+    # MENU on release, EXIT long only, UP at the press then repeating from 1.5 s held, the middle
+    # side key tapped then long: SURF (the same C on both images) draws and tunes the same
+    keys = (("boot",), ("wait", 1.0), ("check", "surf"),
+            ("key", "MENU", 0.15), ("wait", 0.3), ("key", "EXIT", 1.2), ("wait", 0.3),
+            ("check", "menu and exit"),
+            ("key", "UP", 2.05), ("wait", 0.3), ("check", "up held"),
+            ("key", "SIDE2", 0.15), ("wait", 0.3), ("key", "SIDE2", 1.2), ("wait", 0.3),
+            ("check", "middle side key"))
+    rust = equiv.run_script(*equiv.image_rust(), keys)
+    c = equiv.run_script(*built, keys)
+    assert equiv.compare(rust, c, ("rust", "c")) == []
+    seg = dict(zip(c["labels"], c["segments"]))
+    assert seg["up held"]["streams"]["rf"] and seg["middle side key"]["streams"]["panel"]
 
 
-@pytest.mark.parametrize("flash, off_s", [("blank", 10.0), ("backlight 1", 5.0)])
-def test_the_backlight_goes_off_when_the_settings_say(built, flash, off_s):
-    # 0-4, in 5 s steps; 2 when there is no good settings record. (The Rust port's timer counts
-    # SURF's housekeeping rounds, about 54 ms each in the emulator rather than 50: stage C's full
-    # script compares that, with SURF on the C base.)
-    r = Fine(*built)
-    for a, d in (nor_fixture(backlight=1) if flash != "blank" else {}).items():
+def test_surf_tunes_as_the_rust_port_with_a_factory_calibration(built):
+    # the crystal trim (calibration 0xF216 = 9 in the fixture: +5 ppm), the band switch's modes
+    # (key 6 twice: 2, then 3, which drives the chip's GPIO5/6 too) and the air band (VHF, AM)
+    script = (("boot",), ("wait", 1.0), ("check", "surf"),
+              ("key", "6", 0.15), ("wait", 0.5), ("key", "6", 0.15), ("wait", 0.5),
+              ("check", "front end"),
+              ("key", "SIDE2", 0.3), ("wait", 0.3), ("key", "SIDE2", 0.3), ("wait", 0.3),
+              ("key", "SIDE2", 0.3), ("wait", 1.0), ("check", "air band"))
+    nor = nor_fixture()
+    rust = equiv.run_script(*equiv.image_rust(), script, nor=nor)
+    c = equiv.run_script(*built, script, nor=nor)
+    assert equiv.compare(rust, c, ("rust", "c")) == []
+    rf = [e for seg in c["segments"] for e in seg["streams"]["rf"] if e[0] == "w"]
+    tunes = {(e[1], e[2]) for e in rf if e[1] in (0x38, 0x39)}
+    assert len(tunes) > 4, tunes
+
+
+def _backlight_off_after_a_key(image, nor, off_s):
+    r = Fine(*image)
+    for a, d in (nor or {}).items():
         r.nor_mem[a:a + len(d)] = d
     r.run_until_text("boot done\r\n", 5)
-    t0 = r.seconds
-    r.run_to(t0 + off_s - 0.2)
-    assert r.pins.out(bu.F, 7) == 1
+    r.run_to(r.seconds + off_s - 0.5)
+    lit = r.pins.out(bu.F, 7)
     r.press("5", True)
     r.run_to(r.seconds + 0.1)
     r.press("5", False)                                  # a key starts it again
     t1 = r.seconds
-    while r.pins.out(bu.F, 7) and r.seconds < t1 + off_s + 1:
-        r.run_to(r.seconds + 0.02)
-    assert abs(r.seconds - t1 - off_s) < 0.15, r.seconds - t1
+    while r.pins.out(bu.F, 7) and r.seconds < t1 + 2 * off_s:
+        r.run_to(r.seconds + 0.01)
+    return lit, r.seconds - t1
+
+
+@pytest.mark.parametrize("flash, off_s", [("blank", 10.0), ("backlight 1", 5.0)])
+def test_the_backlight_goes_off_when_the_settings_say(built, flash, off_s):
+    # 0-4, in 5 s steps; 2 when there is no good settings record. The timer counts SURF's
+    # housekeeping rounds (50 ms apart at least; about 54 ms in the emulator), as the Rust port's
+    nor = nor_fixture(backlight=1) if flash != "blank" else None
+    lit, c = _backlight_off_after_a_key(built, nor, off_s)
+    _, rust = _backlight_off_after_a_key(equiv.image_rust(), nor, off_s)
+    assert lit and off_s <= c < off_s * 1.15, c
+    assert abs(c - rust) < 0.02, (c, rust)
 
 
 @pytest.mark.parametrize("at", [20_000, 60_000, 200_000, 600_000, 2_000_000, 8_000_000])
@@ -269,18 +299,17 @@ def test_the_power_switch_turned_off_lets_go_of_the_latch(built):
     assert r.pins.out(*bu.LATCH) == 0
 
 
-def test_it_says_alive_with_the_stack_never_touched(built):
-    r, _ = booted(built)
-    r.tmr_step = 100
-    out = ""
-    for _ in range(40):
-        out += r.run(limit=2_000_000)
-        if "alive base" in out:
-            break
-    m = re.search(r"alive base stk=([0-9a-f]{4})", out)
-    assert m, out[-200:]
-    assert int(m.group(1), 16) > 11_000                                 # stage B: almost all of it
-    assert re.search(r"alive base stk=[0-9a-f]{4} bat_adc=\d+ bars=\d", out)
+# stage C: SURF's state (4 KB) is the only big thing in RAM; the arena (12 KB) comes in stage D
+STACK_SPARE_MIN = 8_000
+
+
+def test_it_says_alive_with_room_left_on_the_stack(built):
+    from sim.uv21.board import UV21Board
+    b = UV21Board(*built)
+    out = b.run(until=r"alive surf[^\n]*\n", limit=200_000_000)
+    m = re.search(r"alive surf s=000a stk=([0-9a-f]{4}) bat_adc=\d+ bars=\d", out)
+    assert m, out[-300:]
+    assert int(m.group(1), 16) > STACK_SPARE_MIN, int(m.group(1), 16)
 
 
 def _crm_writes_from_the_bootloaders_clock(built):

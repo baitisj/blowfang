@@ -42,6 +42,11 @@ void delay_ms(uint32_t ms);
 void bk_pins_init(void);
 void bk_init(void);
 void bk_rf_off(uint32_t wide_volume);   /* before the latch drops */
+void rx_path_mode(uint32_t mode);       /* the band switch: 0 SWD, 1 stock (default), 2 inverted, 3 */
+uint32_t rx_path_get_mode(void);
+void bk_rf_gpio56(uint32_t on);         /* the chip's GPIO5/6 follow the band */
+void bk_xtal(uint32_t index);           /* calibration 0xF216: crystal trim index, 8 = none */
+void bk_tune(uint32_t hz, int wide);
 
 /* panel.c: the ST7735S, 128 x 160 */
 void panel_pins_init(void);
@@ -78,6 +83,13 @@ void keys_init(void);
 void keys_poll(void);
 int keys_pop(key_event_t *e);
 int keys_surf_code(key_event_t e);
+
+/* text.c: font 0 = 5x5 (font55), 1 = mono 6x10, 2 = mono 10x20 digits; returns the width drawn */
+int text_draw(int x, int y, const char *s, uint16_t fg, uint16_t bg, int font);
+
+/* surf.c: SURF on the base (radios/uv21/surf), returns the centre to start from next */
+uint32_t surf_run(uint32_t start_hz);
+void surf_note_activity(void);
 
 /* adc.c: the battery */
 void adc_init(void);

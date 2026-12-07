@@ -143,6 +143,10 @@ SCRIPT = (
     ("check", "kdh"),
 )
 
+# Stage C's part of it (SURF on the C base, no cable modules yet): the script without the cable
+# question, which stage D answers
+SCRIPT_SURF = tuple(s for s in SCRIPT if s not in (("line", "um ?"), ("check", "cable")))
+
 # The power switch turned off while SURF runs: the sense line (PA15) goes high, and the image lets
 # go of the power latch (PA8) and stops. (On the radio the supply then goes; here it parks.)
 POWER_OFF = (
@@ -533,7 +537,7 @@ def image_c(key=bd.KEY):
 
 
 IMAGES = {"rust": image_rust, "c": image_c}
-SCRIPTS = {"main": SCRIPT, "power": POWER_OFF, "sense": SENSE_OFF_AT_BOOT}
+SCRIPTS = {"main": SCRIPT, "surf": SCRIPT_SURF, "power": POWER_OFF, "sense": SENSE_OFF_AT_BOOT}
 
 
 def main(argv=None):

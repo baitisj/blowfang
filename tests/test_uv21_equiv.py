@@ -159,11 +159,17 @@ def test_compare_fails_both_images_on_a_shared_mistake(rust_run):
     assert any("CRM_CFG" in x for x in equiv.compare(a, b))
 
 
-def test_the_c_base_matches_the_rust_port(rust_run):
+def test_the_c_base_matches_the_rust_port(rust, rust_run):
     # the whole script needs SURF (stage C); stages A and B are held to their own parts of the
     # record by tests/test_uv21_base.py
-    if (equiv.base_stage() or "") < "C":
-        pytest.skip("the C base is at stage %s; the whole script needs stage C" % equiv.base_stage())
+    # (stage C: all of it but the cable question, which needs the module loader of stage D)
+    stage = equiv.base_stage() or ""
+    if stage < "C":
+        pytest.skip("the C base is at stage %s; the whole script needs stage C" % stage)
     c = equiv.image_c()
-    d = equiv.compare(rust_run, equiv.run_script(*c), ("rust", "c"))
+    if stage == "C":
+        d = equiv.compare(equiv.run_script(*rust, equiv.SCRIPT_SURF),
+                          equiv.run_script(*c, equiv.SCRIPT_SURF), ("rust", "c"))
+    else:
+        d = equiv.compare(rust_run, equiv.run_script(*c), ("rust", "c"))
     assert d == [], "\n".join(d)

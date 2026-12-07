@@ -4,7 +4,7 @@ The C base that replaces the Rust port in [`../fw`](../fw) (GPL-3, from bf-5rh-f
 one stage at a time, following the plan "Blowfang: from Rust to C, radio by radio", step 1. MIT.
 
     make -C radios/uv21 base          # build/base.bin (the 60 KB app area at most, checked)
-    python3 -m pytest tests/test_uv21_base.py tests/test_uv21_equiv.py
+    python3 -m pytest tests/test_uv21_base.py tests/test_uv21_equiv.py tests/test_uv21_surf.py
 
 ## How it is written
 
@@ -26,14 +26,15 @@ code goes in a folder of its own, labelled GPL-3, never here and never in `c/com
 
 ## Stages
 
-`STAGE` names the last one done; `tests/test_uv21_equiv.py` runs the whole Rust vs C script from
-stage C on.
+`STAGE` names the last one done; `tests/test_uv21_equiv.py` runs the Rust vs C script from stage C
+on (stage C without the cable question), and `tests/test_uv21_surf.py` runs every SURF test on
+both images.
 
 | Stage | Adds | Done when |
 |-------|------|-----------|
 | A boots (done) | start-up and stack probe (`start.c`), 120 MHz from HICK (`clock.c`), the console and the bootloader's command 42 (`con.c`), uptime (`uptime.c`), power latch and sense (`main.c`) | `tests/test_uv21_base.py`: boots, start line first, the Rust port's clock/serial/timer/vector setup, command 42 resets at any moment, the sense line's guard |
 | B drivers (done) | BK4829 bus and receive-only gate in one place (`c/common/bk4829.c`, shared, host test under sanitizers) with the board pins and stock setup (`bk.c`), SysTick waits (`delay.c`), panel (`panel.c`), read-only SPI flash with the calibration, settings and battery thresholds (`nor.c`), keys (`keys.c`), battery (`adc.c`), backlight timer (`main.c`) | `tests/test_uv21_base.py`: the boot equals the Rust port's in every stream, with the fast bus and bit by bit, on a blank and a calibrated SPI flash; the gate on every write; key numbers, SURF's key events, the backlight delay |
-| C SURF | the glue to `../surf/uv21_surf.c`, fonts, TUNE, squelch and monitor keys, CW wake | the whole equivalence script and `test_uv21_surf.py` |
+| C SURF (done) | the glue to `../surf/uv21_surf.c` (`surf.c`: keys, housekeeping, power switch, alive line, CW wake), the 5x5, 6x10 and 10x20 fonts (`text.c`, `mono_glyphs.h`), the tune and the front end's band switch modes (`bk.c`) | the whole equivalence script but the cable question (stage D) equals the Rust port's in every stream and every panel pixel, also bit by bit and with a calibration; every test in `test_uv21_surf.py` on both images |
 | D modules | the 12 KB arena, `um` cable lines, signed modules, modules over the air | `test_uv21_mod.py`, `test_uv21_mod_air.py`, sotto, `apiprobe` |
 | E swap | `../fw` removed; one hands-free flash with a flash back to the last Rust image | on the radio |
 
@@ -48,8 +49,13 @@ stage C on.
   REG_30 ungated (no caller does that).
 - A microsecond wait longer than SysTick's 24 bits (139,810 us) goes in pieces; the Rust port's
   wraps (it never asks for one that long).
-- Stage B only: with no SURF yet, the base idles polling the keys every millisecond and prints
-  `surf key c=NN` for each event SURF will get, for the tests.
+- The crystal trim's product is split so it cannot wrap (the Rust port's 32-bit one wraps from
+  1.0737 GHz with the largest trim); below that the words are the same.
+- Text and console lines are bytes: each byte over 0x7F draws as `?` and goes to the console as
+  it is. The Rust port turned a string that wasn't UTF-8 into a single `?` and drew a UTF-8
+  character as one `?`. SURF only writes ASCII.
+- RAM: SURF's 4 KB state is the only big buffer (stage D adds the 12 KB arena); about 11 KB of
+  stack stays untouched in SURF, against the Rust port's 2.3 KB.
 
 For the emulator's fast RF bus the base names its entry points `bk_read_reg`, `bk_write_bits` and
 `delay_us` (register in R0, value back in R0), and the USART1 handler `USART1`.
