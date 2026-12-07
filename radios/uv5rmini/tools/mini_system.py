@@ -22,7 +22,7 @@
     python3 mini_system.py PORT rx        (image 4 on) the short measuring line ("BFRS"): the
                                           level the RF chip reads where it listens, its noise
                                           and glitch readings, the squelch
-    python3 mini_system.py PORT mod FILE [SECONDS] [KEYFILE]
+    python3 mini_system.py PORT mod FILE [SECONDS] [KEYFILE] [stay]
                                           (image 4 on) send a RAM module and run it. FILE is
                                           what tools/mini_mod.py build wrote; an unsigned one
                                           is signed here with the module key (KEYFILE, or
@@ -32,7 +32,15 @@
                                           UTC time it came, then
                                           MODULE END and what it returned, MODULE REFUSED and
                                           why, or MODULE HUNG when the watchdog ended it and
-                                          the image came back up (exit 0, 1, 3)
+                                          the image came back up (exit 0, 1, 3). With the
+                                          word "stay" last, a module still running after
+                                          SECONDS is left running: MODULE RUNNING (exit 0),
+                                          for one that is meant to go on, as SURF is
+    python3 mini_system.py PORT stop      (image 4 on) ask the module that runs to stop
+                                          ("BFMX") and wait for its end: its last lines, then
+                                          MODULE END and what it returned (exit 0), MODULE HUNG
+                                          when it would not stop and the watchdog ended it (3),
+                                          or NO MODULE RUNNING (1)
     python3 mini_system.py selftest       this tool against a stand-in for the port, no radio
 
 Only those words are sent (`watch` sends "BFID" once, then only listens). None writes anything
@@ -466,15 +474,44 @@ def selftest():
         rc = run_module(Arena({b"BFMR": b"BFSY 4 mod run 00000001\r\nBFSY 4 rf=4829 key=FF ptt=0\r\n"
                                          b"BFSY 4 mod hung 00000001\r\n"}), f, k, said.append)
         check("a module the watchdog ended", rc == 3 and said[-1].startswith("MODULE HUNG 00000001"))
+        p = Arena({b"BFMR": b"BFSY 4 mod run 00000001\r\nsurf 70cm 440.850 25k\r\n"})
+        rc = run_module(p, f, k, said.append, run_s=0.3, stay=True)
+        check("a module that is to stay: left running after its seconds, and without the word that is a failure",
+              rc == 0 and said[-1].startswith("MODULE RUNNING (1 lines")
+              and run_module(Arena({b"BFMR": b"BFSY 4 mod run 00000001\r\n"}), f, k, said.append, run_s=0.3) == 1
+              and said[-1].startswith("NO MODULE RUN: the module did not end"))
+        p = StandIn({b"BFMX": b"BFMX\r\nend sw=3\r\nBFSY 4 mod end 0006BA12\r\n"})
+        rc = stop_module(p, said.append, 0.3)
+        check("stop: the word, the module's last line, what it returned",
+              rc == 0 and p.sent == [b"BFMX\r\n"] and said[-1].startswith("MODULE END 0006BA12 (stopped; 1 lines")
+              and any(x.endswith(": end sw=3") for x in said[-2:]))
+        check("stop with nothing running, and a module the watchdog had to end",
+              stop_module(StandIn({}), said.append, 0.3) == 1 and said[-1].startswith("NO MODULE RUNNING")
+              and stop_module(StandIn({b"BFMX": b"BFSY 4 rf=4829 key=FF ptt=0\r\nBFSY 4 mod hung 00000001\r\n"}),
+                              said.append, 0.3) == 3 and said[-1].startswith("MODULE HUNG 00000001"))
         check("no key file, no module", run_module(Arena({}), f, os.path.join(d, "none"), said.append) == 2
               and run_module(StandIn({}), os.path.join(d, "none.m5u"), k, said.append) == 2)
     print("PASS" if not bad else "FAILED")
     return 1 if bad else 0
 
 
-def run_module(port, path, key_file, out=print, run_s=120.0):
-    """send the module in `path` and run it (its run may take run_s): the exit code, after the
-    lines `out` got"""
+def stop_module(port, out=print, wait_s=12.0):
+    """ask the running module to stop: the exit code, after the lines `out` got"""
+    t0 = time.monotonic()
+    how, value, own = mini_mod.stop(port, out, wait_s)
+    if how == "end":
+        out(f"MODULE END {value:08X} (stopped; {len(own)} lines of its own, {time.monotonic() - t0:.1f} s)")
+        return 0
+    if how == "hung":
+        out(f"MODULE HUNG {value:08X}: it would not stop, the watchdog ended it and the image came back up")
+        return 3
+    out("NO MODULE RUNNING: nothing answered the stop")
+    return 1
+
+
+def run_module(port, path, key_file, out=print, run_s=120.0, stay=False):
+    """send the module in `path` and run it (its run may take run_s; with `stay`, one still
+    running then is left running): the exit code, after the lines `out` got"""
     try:
         img = open(path, "rb").read()
         if not mini_mod.is_signed(img):
@@ -486,13 +523,17 @@ def run_module(port, path, key_file, out=print, run_s=120.0):
     out(f"module {os.path.basename(path)}: {len(img)} bytes, serial {serial:08X}, {len(mini_mod.lines(img))} lines")
     t0 = time.monotonic()
     try:
-        how, value, own = mini_mod.upload(port, img, out, run_s)
+        how, value, own = mini_mod.upload(port, img, out, run_s, stay=stay)
     except mini_mod.Failed as e:
         out(f"NO MODULE RUN: {e}")
         return 1
     took = time.monotonic() - t0
     if how == "end":
         out(f"MODULE END {value:08X} ({len(own)} lines of its own, {took:.1f} s with the upload)")
+        return 0
+    if how == "running":
+        out(f"MODULE RUNNING ({len(own)} lines of its own so far, {took:.1f} s with the upload): left running, "
+            f"\"stop\" ends it")
         return 0
     if how == "no":
         out(f"MODULE REFUSED {value}: {mini_mod.REFUSALS.get(value, 'a code this tool does not know')}")
@@ -507,12 +548,16 @@ def main(argv):
     watching = len(argv) == 4 and argv[2] == "watch" and argv[3].isdigit() and 1 <= int(argv[3]) <= 2400
     grabbing = len(argv) in (3, 4) and argv[2] == "grab" and (len(argv) == 3 or argv[3].endswith(".png"))
     tuning = len(argv) == 4 and argv[2] == "tune" and argv[3].isdigit() and 8 <= len(argv[3]) <= 9
-    module = len(argv) in (4, 5, 6) and argv[2] == "mod"
+    module = len(argv) in (4, 5, 6, 7) and argv[2] == "mod"
+    stay = module and argv[-1] == "stay"
+    if stay:
+        argv = argv[:-1]
     mod_s = 120
     if module and len(argv) > 4 and argv[4].isdigit():      # SECONDS: how long the module's run may take
         mod_s = int(argv.pop(4))
     module = module and len(argv) in (4, 5) and 5 <= mod_s <= 600
-    if not (watching or grabbing or tuning or module) and (len(argv) != 3 or argv[2] not in ("id", "update", "rx")):
+    if not (watching or grabbing or tuning or module) and (len(argv) != 3
+                                                           or argv[2] not in ("id", "update", "rx", "stop")):
         print(__doc__)
         return 2
     import serial
@@ -548,7 +593,10 @@ def main(argv):
             print(f"GRABBED (try {got[0]}): {w} x {h}, format {fmt}, {len(got[1])} lines, {colours} colours, CRC good")
             return 0
         if module:
-            return run_module(s, argv[3], argv[4] if len(argv) == 5 else mini_mod.KEY_FILE, run_s=mod_s + 10.0)
+            return run_module(s, argv[3], argv[4] if len(argv) == 5 else mini_mod.KEY_FILE,
+                              run_s=mod_s + (0.0 if stay else 10.0), stay=stay)
+        if argv[2] == "stop":
+            return stop_module(s)
         if tuning:
             got = ask_tune(s, argv[3])
             if not got:

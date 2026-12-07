@@ -399,11 +399,16 @@ def main():
                                               "module runs (SURF on the real image), then BFUP; needs --module-key "
                                               "and sets --short. With --screens-out its last screen is written as "
                                               "sys4-surf.png")
+    ap.add_argument("--surf-stay", type=Path, help="with --surf: mod/surf.c as it is built for the radio (it runs "
+                                                   "until it is told to stop), loaded after --surf's run; BFMX "
+                                                   "on the cable must end it")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
     if o.surf and not o.module_key:
         ap.error("--surf needs --module-key")
+    if o.surf_stay and not o.surf:
+        ap.error("--surf-stay needs --surf")
     o.short = o.short or bool(o.surf)
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
@@ -573,6 +578,14 @@ def main():
                        re.compile(r"surf 70cm 440\.850 25k$"), re.compile(r"end sw=\d+$"),
                        "BFSY 4 mod end 0006BA12")
         script += [(lambda: surf_glass.append(mem.lcd.art()), report(0xFF, 0), None)]
+    if o.surf_stay:
+        # the same SURF with no end of its own (what stays on the radio as its screen): BFMX on
+        # the cable is the only thing that ends it, at its next poll
+        script += load(mini_mod.sign(o.surf_stay.read_bytes(), key, 501), "BFSY 4 mod run 000001F5",
+                       re.compile(r"surf 70cm 440\.850 25k$"))
+        script += [(send("BFMX"), re.compile(r"end sw=\d+$"), None),
+                   (None, "BFSY 4 mod end 0006BA12", None),
+                   (None, report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
         script += refused(mini_mod.sign(hello, other_key, 100), -5)

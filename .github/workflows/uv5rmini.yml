@@ -394,7 +394,7 @@ jobs:
           # SURF (mod/surf.c) as a module on the keyed image: it starts, draws its screen,
           # sweeps inside its window, ends, and the image tunes back
           system system-surf tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
-            --surf "$RUNNER_TEMP/mods/surf3.m5u"
+            --surf "$RUNNER_TEMP/mods/surf3.m5u" --surf-stay "$RUNNER_TEMP/mods/surf.m5u"
           # no RF chip and a panel that does not answer; a panel on both pins and an echoing cable
           system system-none tsys1 --short --panel none --rf absent
           system system-both-echo tsys1 --short --panel both --echo

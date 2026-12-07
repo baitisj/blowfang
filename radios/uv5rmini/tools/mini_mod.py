@@ -159,24 +159,66 @@ class Failed(Exception):
     pass
 
 
-def upload(port, img, out=print, run_s=120.0, line_s=2.0, tries=3):
+def _answers(port, buf, end):
+    """the lines the radio says until `end`"""
+    while time.monotonic() < end:
+        buf.extend(port.read(256))
+        while b"\n" in buf:
+            raw, _, rest = bytes(buf).partition(b"\n")
+            buf[:] = rest
+            yield raw.decode("ascii", "replace").strip()
+
+
+def _follow(port, buf, end, out, running):
+    """A module's run on the cable until `end`: its own lines go to `out`, each with the UTC time
+    it came. Returns (how, value, its lines, whether it was seen running): how is "end", "no",
+    "hung", or None when `end` came first."""
+    own = []
+    for ln in _answers(port, buf, end):
+        m = re.match(r"BFSY \d+ mod (run|end|no|hung) (-?[0-9A-F]+)$", ln)
+        if not m:
+            if running and ln.startswith("BFSY "):
+                continue                            # the image's own line (its report as it comes back up)
+            if running and ln and not ln.startswith("BFM"):      # (the cable's echo of BFMR, BFMX)
+                own.append(ln)
+                now = time.time()                   # UTC, to the ms: a level test lines these up
+                out(f"   module {time.strftime('%H:%M:%S', time.gmtime(now))}.{int(now * 1000) % 1000:03d}: {ln}")
+            continue
+        what, value = m.group(1), m.group(2)
+        if what == "run":
+            running = True
+            out(f"   running, serial {value}")
+        elif what == "no":
+            return "no", int(value), [], running
+        else:
+            # ("hung": the image came back up after the watchdog; its report line is not the module's)
+            return what, int(value, 16), own, running
+    return None, 0, own, running
+
+
+def stop(port, out=print, wait_s=12.0):
+    """Asks the module that runs to stop ("BFMX") and follows it to its end: ("end", what it
+    returned, its last lines), ("hung", the serial, lines) when it would not stop and the watchdog
+    ended it, or ("none", 0, []) when nothing answered: no module was running."""
+    buf = bytearray()
+    port.write(b"BFMX\r\n")
+    port.flush()
+    how, value, own, _ = _follow(port, buf, time.monotonic() + wait_s, out, True)
+    return (how, value, own) if how in ("end", "hung") else ("none", 0, [])
+
+
+def upload(port, img, out=print, run_s=120.0, line_s=2.0, tries=3, stay=False):
     """Sends the image and runs it (run_s: how long its run may take; each of its lines goes to
     `out` with the UTC time it came). Returns (how it ended, value, the module's own lines):
     ("end", what the module returned, lines), ("no", the refusal's code, []), or ("hung",
-    the serial the image said after it came back up, lines). Failed when the radio does not
-    answer or will not take a line. port: an open pyserial port at 9600 (or a stand-in)."""
+    the serial the image said after it came back up, lines). With `stay`, a module still running
+    after run_s is left running: ("running", 0, its lines so far); `stop` ends it later. Failed
+    when the radio does not answer or will not take a line. port: an open pyserial port at 9600
+    (or a stand-in)."""
     buf = bytearray()
 
-    def answers(end):
-        while time.monotonic() < end:
-            buf.extend(port.read(256))
-            while b"\n" in buf:
-                raw, _, rest = bytes(buf).partition(b"\n")
-                buf[:] = rest
-                yield raw.decode("ascii", "replace").strip()
-
     def said(pattern, end):
-        for ln in answers(end):
+        for ln in _answers(port, buf, end):
             m = re.match(r"BFSY \d+ " + pattern + "$", ln)
             if m:
                 return m
@@ -202,28 +244,11 @@ def upload(port, img, out=print, run_s=120.0, line_s=2.0, tries=3):
             raise Failed(f"no answer to {ln[:10]} in {tries} tries: no arena image on the cable?")
     port.write(b"BFMR\r\n")
     port.flush()
-    own, running = [], False
-    for ln in answers(time.monotonic() + run_s):
-        m = re.match(r"BFSY \d+ mod (run|end|no|hung) (-?[0-9A-F]+)$", ln)
-        if not m:
-            if running and ln.startswith("BFSY "):
-                continue                            # the image's own line (its report as it comes back up)
-            if running and ln and not ln.startswith("BFM"):      # (the cable's echo of BFMR)
-                own.append(ln)
-                now = time.time()                   # UTC, to the ms: a level test lines these up
-                out(f"   module {time.strftime('%H:%M:%S', time.gmtime(now))}.{int(now * 1000) % 1000:03d}: {ln}")
-            continue
-        what, value = m.group(1), m.group(2)
-        if what == "run":
-            running = True
-            out(f"   running, serial {value}")
-        elif what == "no":
-            return "no", int(value), []
-        elif what == "end":
-            return "end", int(value, 16), own
-        else:
-            # the image came back up after the watchdog: its report line is not the module's
-            return "hung", int(value, 16), own
+    how, value, own, running = _follow(port, buf, time.monotonic() + run_s, out, False)
+    if how:
+        return how, value, own
+    if running and stay:
+        return "running", 0, own
     raise Failed("the module did not end and the image did not come back" if running
                  else "no answer to BFMR")
 
