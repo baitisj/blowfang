@@ -342,3 +342,17 @@ def test_the_shared_bk4829_bus_on_the_host_under_sanitizers(tmp_path):
     # GPIO5 out low, GPIO6 out high, GPIO3 (a transmit switch) never driven
     assert out[9:15] == ["r 33 ff00", "w 33 df00", "r 33 df00", "w 33 9f40", "r 33 9f40",
                          "w 33 9740"], out
+
+
+@pytest.mark.parametrize("flash", ["blank", "calibrated"])
+def test_power_off_switches_the_rf_chip_off_as_the_rust_port_does(built, flash):
+    # audio muted, the volume word (the calibration's wide volume, else 25), PA off, GPIO3-6 low,
+    # then the latch drops
+    nor = nor_fixture() if flash == "calibrated" else None
+    tails = []
+    for im in (equiv.image_rust(), built):
+        r = equiv.run_script(*im, equiv.POWER_OFF, nor=nor)
+        assert r["stats"]["halted"] and r["stats"]["latch"] == 0
+        tails.append(r["segments"][-1]["streams"]["rf"][-10:])
+    assert tails[0] == tails[1], tails
+    assert ("w", 0x48, 0x826F if nor else 0x819F) in tails[1]

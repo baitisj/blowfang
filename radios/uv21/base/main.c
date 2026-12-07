@@ -29,9 +29,10 @@ static void power_latch_on(void) {          /* (output then high, as the Rust im
 
 static int power_sense_ok(void) { return !gpio_get(POWER_SENSE); }
 
-/* the switch turned off: let go of the latch and wait for the supply to fall (command 42 still
-   resets, from the interrupt) */
+/* the switch turned off: the RF chip's audio, PA and switches off, then let go of the latch and
+   wait for the supply to fall (command 42 still resets, from the interrupt) */
 static __attribute__((noreturn)) void power_off(void) {
+  bk_rf_off(cal.factory ? cal.audio[3] : 25u);
   gpio_set(POWER_LATCH, 0);
   for (;;) __asm volatile("wfi");
 }

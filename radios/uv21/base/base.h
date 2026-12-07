@@ -41,6 +41,7 @@ void delay_ms(uint32_t ms);
 #include "../../../c/common/bk4829.h"
 void bk_pins_init(void);
 void bk_init(void);
+void bk_rf_off(uint32_t wide_volume);   /* before the latch drops */
 
 /* panel.c: the ST7735S, 128 x 160 */
 void panel_pins_init(void);

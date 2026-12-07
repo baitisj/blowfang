@@ -74,3 +74,15 @@ void bk_init(void) {
   bk_write_reg(REG_GPIO, 0xFF00);                                /* every GPIO released, low */
   bk_write_reg(0x3F, 0x0000);                                    /* no interrupts */
 }
+
+/* Everything off for a power-off (measured on the Rust port, its power-off script; the volume
+   word's make-up, source: drivers/fd6818b.rs): audio out muted (REG_47 = 0x6040), the volume word
+   (REG_48 = 0x8000 | wide volume << 4 | DAC gain 15; the wide volume is the calibration's byte 3
+   when there is a factory calibration, else 25), the PA off, then GPIO3-6 driven low one at a
+   time. */
+void bk_rf_off(uint32_t wide_volume) {
+  bk_write_reg(0x47, 0x6040);
+  bk_write_reg(0x48, 0x8000u | (wide_volume & 0x3Fu) << 4 | 15u);
+  bk_write_reg(REG_PA, PA_OFF);
+  for (uint32_t g = 3; g <= 6; g++) bk_gpio_out(g, 0);
+}
