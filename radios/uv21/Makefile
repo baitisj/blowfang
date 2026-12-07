@@ -41,10 +41,13 @@ build/bringup.bin: build/bringup.elf
 	@n=$$(wc -c < $@); echo "bringup.bin: $$n bytes, build $(BUILD_ID)"; test $$n -le 61440
 
 # cargo decides what to rebuild, so this always asks it
+# (port.bin and port.elf are written under a name of their own and renamed into place: tests in
+# parallel workers each run `make port`, and one must never read a file another is half-writing)
+PORT_ELF := fw/target/thumbv7em-none-eabi/release/bf5rh-fw
 port: | build
 	cd fw && cargo build --release
-	$(OBJCOPY) -O binary fw/target/thumbv7em-none-eabi/release/bf5rh-fw build/port.bin
-	cp fw/target/thumbv7em-none-eabi/release/bf5rh-fw build/port.elf
+	$(OBJCOPY) -O binary $(PORT_ELF) build/port.bin.$$$$ && mv -f build/port.bin.$$$$ build/port.bin
+	cp $(PORT_ELF) build/port.elf.$$$$ && mv -f build/port.elf.$$$$ build/port.elf
 	@n=$$(wc -c < build/port.bin); echo "port.bin: $$n bytes"; test $$n -le 61440
 
 # the base in C (base/): every .c there, and the shared C it uses from c/common, one image
