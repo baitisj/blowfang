@@ -1,5 +1,6 @@
-"""the bench runner's UV-21 Pro steps (kdh.probe, kdh.dump, kdh.flash, kdh.console:
-tools/uv21_kdh.py) and the inbox's refusal of the flash."""
+"""the bench runner's UV-21 Pro steps (kdh.probe, kdh.dump, kdh.flash, kdh.console, kdh.identify:
+tools/uv21_kdh.py), the UV-32's rule that it says who it is before a flash, and the inbox's refusal
+of the flash."""
 import importlib.util
 import os
 import sys
@@ -20,6 +21,7 @@ def test_runner_lists_match_the_tool():
     assert br.KDH_APP_MAX == kdh.APP_MAX
     assert br.KDH_RADIOS == {r: v["app_max"] for r, v in kdh.RADIOS.items()}
     assert set(br.KDH_RADIOS) <= set(br.CABLE_ENV) and "uv32" in br.ASSIGN_RADIOS
+    assert set(br.KDH_IDENTIFY) == {r for r, v in kdh.RADIOS.items() if v["identify"]}
     assert br.KDH_CONSOLE_SAFE.encode() == kdh.CONSOLE_SAFE
     assert tuple(int(b) for b in br.KDH_BAUDS) == kdh.BAUDS
 
@@ -111,11 +113,13 @@ def test_the_uv32_takes_the_same_steps_on_its_own_cable(work, monkeypatch):
     assert argv[argv.index("--private") + 1] == os.path.join(str(work), "private", "uv32", "uv32-dump-1")
     assert argv[-4:] == ["--radio", "uv32", "--extras", "--reset"]
     big, hb = tb.stage(work, "port.bin", APP + bytes(0xF000))          # past the UV-21's 60 KB
-    ok = {"do": "kdh.flash", "radio": "uv32", "image": big, "sha256": hb, "commit": "8985332"}
-    assert tb.problems(tb.job("k", ok)) == ""
-    assert "app area" in tb.problems(tb.job("k", {k: v for k, v in ok.items() if k != "radio"}))
+    who = {"do": "kdh.identify", "radio": "uv32"}                      # the radio says who it is first
+    ok = {"do": "kdh.flash", "radio": "uv32", "image": big, "sha256": hb, "commit": "8985332",
+          "battery": "Jeff: full, on the charger"}
+    assert tb.problems(tb.job("k", who, ok)) == ""
+    assert "app area" in tb.problems(tb.job("k", {k: v for k, v in ok.items() if k not in ("radio", "battery")}))
     huge, hh = tb.stage(work, "huge.bin", APP + bytes(0x1E000))
-    assert "app area" in tb.problems(tb.job("k", dict(ok, image=huge, sha256=hh)))
+    assert "app area" in tb.problems(tb.job("k", who, dict(ok, image=huge, sha256=hh)))
     argv, _, _ = br.command(j, ok, rd)
     assert argv[2:5] == ["flash", "--port", "/dev/uv32cable"]
     assert argv[argv.index("--radio") + 1] == "uv32" and argv[-2:] == ["--key-file", br.key_path()]
@@ -293,3 +297,69 @@ def test_inbox_takes_mod_run_from_a_branch():
     assert bi.module_rel(br, {"do": "mod.run", "radio": "k6", "args": ["hello"]}) == ("c", "k6", "mod", "hello.c")
     assert bi.module_rel(br, {"do": "mod.run", "radio": "rt950", "args": ["hello"]}) is None
     assert bi.module_rel(br, {"do": "mod.run", "radio": "k6", "args": ["../x"]}) is None
+
+
+def test_no_uv32_flash_before_the_radio_says_who_it_is(work, monkeypatch):
+    """Jeff 12-07: the target radio is confirmed by what it says on its cable before any flash. A
+    UV-32 kdh.flash needs a kdh.identify for the UV-32 before it in the same job, and the tool gets
+    that step's result file; "recovery" is the one way round, for a radio stuck in its bootloader"""
+    monkeypatch.setenv("UV32_CABLE", "/dev/uv32cable")
+    rd = str(work / "rd")
+    img, h = tb.stage(work, "dumper.bin", APP)
+    who = {"do": "kdh.identify", "radio": "uv32"}
+    fl = {"do": "kdh.flash", "radio": "uv32", "image": img, "sha256": h, "commit": "8985332",
+          "battery": "Jeff: full, on the charger"}
+    assert tb.problems(tb.job("k", who, {"do": "kdh.probe", "radio": "uv32"}, fl)) == ""
+    for steps in ((fl,), (fl, who),                                      # none, or only after
+                  ({"do": "kdh.identify"}, fl),                          # the UV-21's cable says nothing here
+                  ({"do": "kdh.probe", "radio": "uv32"}, fl)):           # the bootloader names no model
+        assert "needs a kdh.identify step for the uv32" in tb.problems(tb.job("k", *steps)), steps
+    # each flash is checked: one identify covers the flashes after it in the job
+    assert tb.problems(tb.job("k", who, fl, {"do": "kdh.dump", "radio": "uv32"}, fl)) == ""
+    for bad in (None, "", "  ", 7, "x" * 201):
+        assert "battery" in tb.problems(tb.job("k", who, dict(fl, battery=bad))), bad
+    assert "battery" in tb.problems(tb.job("k", who, {k: v for k, v in fl.items() if k != "battery"}))
+    # recovery: a reason in a line, and only where the rule holds
+    rec = dict(fl, recovery="left in its bootloader by a failed dumper flash at 03:10Z")
+    assert tb.problems(tb.job("k", rec)) == ""
+    for bad in ("", "   ", True, "x" * 201):
+        assert "recovery" in tb.problems(tb.job("k", dict(fl, recovery=bad))), bad
+    assert "recovery only" in tb.problems(tb.job("k", {"do": "kdh.flash", "image": img, "sha256": h,
+                                                       "commit": "8985332", "recovery": "why"}))
+    # the commands: identify writes this run's result and the kept state; the flash is handed one of them
+    state = os.path.join(str(work), "state", "identity.json")
+    j = tb.job("uv32-dumper-1", who, fl)
+    argv, _, bg = br.command(j, dict(who, args=["--listen-s", "3"]), rd)
+    assert argv[2:] == ["identify", "--port", "/dev/uv32cable", "--out", rd, "--radio", "uv32",
+                        "--state", state, "--listen-s", "3"] and not bg
+    argv, _, _ = br.command(j, fl, rd)
+    assert argv[argv.index("--identity") + 1] == os.path.join(rd, "identity-uv32.json")
+    assert "--recovery" not in argv and "--state" not in argv
+    argv, _, _ = br.command(j, rec, rd)
+    assert argv[argv.index("--recovery") + 1] == rec["recovery"] and argv[argv.index("--state") + 1] == state
+    assert "--identity" not in argv
+    # the UV-21's flash is as it was: no identity option
+    argv, _, _ = br.command(j, {"do": "kdh.flash", "image": img, "sha256": h}, rd)
+    assert not {"--identity", "--recovery", "--state"} & set(argv)
+    # identify's own options only, never in the background, and it holds the cable
+    assert tb.problems(tb.job("k", dict(who, args=["--listen-s=2"]))) == ""
+    for bad in (dict(who, args=["--state", "/tmp/x"]), dict(who, args=["--port", "/dev/ttyUSB0"]),
+                dict(who, args=["--listen-s", "99"]), dict(who, background=True), dict(who, radio="k6")):
+        assert tb.problems(tb.job("k", bad)), bad
+    assert br.uses_cable(who) and br.step_radio(who) == "uv32"
+
+
+def test_the_uv32_flash_carries_its_battery_in_the_job(work, monkeypatch):
+    """the monitor reads no UV-32 battery, and must not answer with the UV-21's: the flash goes on
+    the word in the job, said in the run's log"""
+    assert br.step_battery_radio({"do": "kdh.flash", "radio": "uv32"}) is None
+    assert br.step_battery_radio({"do": "kdh.flash"}) == "uv21"
+    assert br.step_battery_radio({"do": "kdh.flash", "radio": "uv21"}) == "uv21"
+    said = []
+
+    class Ctx:
+        def say(self, text):
+            said.append(text)
+    monkeypatch.setattr(br.bb, "flash_ok", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no reading to ask for")))
+    br.battery_flash_ok(Ctx(), {"do": "kdh.flash", "radio": "uv32", "battery": "Jeff: full, on the charger"})
+    assert said == ["battery, as the job says: Jeff: full, on the charger"]

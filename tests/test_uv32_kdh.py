@@ -8,19 +8,21 @@ import json
 import os
 import struct
 import sys
+import time
 
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+import bench_kplug  # noqa: E402
 import uv21_kdh as kdh  # noqa: E402
 from test_uv21_kdh import FakeBootloader, FakeConsole, app_image, chunks, frame, ns, unxor_like_the_bootloader  # noqa: E402,F401
 
 APP_MAX = 0x1E000
 FLASH = hashlib.sha256(b"f32").digest() * 4096           # 128 KB
 SPI = bytes(range(256)) * 512                            # 128 KB, JEDEC capacity 0x11
-BANNER = frame("B", 0x080013D0, b"blowfang uv32 dumper 1")
+BANNER = frame("B", 0x080013D0, b"blowfang uv32 dumper 2")
 INFO, ROM = bytes(range(0x70)), bytes(0x2FA0)
 
 
@@ -28,7 +30,18 @@ def flash(tmp_path, img, radio, **kw):
     p = tmp_path / "img.bin"
     p.write_bytes(img)
     a = ns(tmp_path, image=str(p), sha256=hashlib.sha256(img).hexdigest(), radio="uv32", **kw)
+    if "identity" not in kw and "recovery" not in kw:    # the radio said who it is, just now
+        a.identity = identity(tmp_path)
     return kdh.cmd_flash(a, port=radio, log=lambda s: None)
+
+
+def identity(tmp_path, **kw):
+    d = dict(step="identify", radio="uv32", ok=True, how="image", said="blowfang uv32 bringup 1",
+             port=os.path.realpath("fake"), hub=None, at=time.time())
+    d.update(kw)
+    p = tmp_path / "identity-uv32.json"
+    p.write_text(json.dumps(d))
+    return str(p)
 
 
 def test_the_whole_120_kb_app_area_lands_decrypted(tmp_path):
@@ -178,3 +191,121 @@ def test_the_console_knows_the_uv32_bring_up_banner(tmp_path):
     a = argparse.Namespace(out=str(tmp_path), send="", seconds=0.1, listen_s=0.1)
     assert kdh.cmd_console(a, port=port, log=lambda *_: None) == 0
     assert json.loads((tmp_path / "console.json").read_text())["banner"] == "blowfang uv32 bringup 1"
+
+
+# ---- the radio says who it is before a flash ----
+
+class Line:
+    """a radio on the cable: said at once (heard), and what it answers to each write"""
+
+    def __init__(self, heard=b"", answers=None, cps=None, model=b"UV32    +L00000"):
+        self.pending, self.answers, self.cps, self.model = bytearray(heard), answers or {}, cps, model
+        self.sent = []
+
+    def write(self, b):
+        self.sent.append(bytes(b))
+        if b in self.answers:
+            self.pending += self.answers[b]
+        elif self.cps and b == bench_kplug.IDENTS[self.cps]:
+            self.pending += b"\x06"
+        elif self.cps and b == b"F":
+            self.pending += bytes(16)
+        elif self.cps and b == b"M":
+            self.pending += self.model
+        elif self.cps and b == bench_kplug.SEND_MAGIC:
+            self.pending += b"\x06"
+
+    def read(self, n, timeout=None, gap=None):
+        out = bytes(self.pending[:n])
+        del self.pending[:n]
+        return out
+
+    def drain(self, seconds):
+        return self.read(1 << 16)
+
+    def close(self):
+        pass
+
+
+def identify(tmp_path, line, radio="uv32", **kw):
+    a = ns(tmp_path, radio=radio, **kw)
+    rc = kdh.cmd_identify(a, port=line, log=lambda s: None, hub=lambda p: "hub-2.1")
+    return rc, json.loads((tmp_path / "run" / f"identity-{radio}.json").read_text())
+
+
+def test_the_bring_up_image_says_it_is_a_uv32(tmp_path):
+    line = Line(answers={b"?": b"blowfang uv32 bringup 1 build abc: ? help\r\n"})
+    rc, d = identify(tmp_path, line)
+    assert rc == 0 and d["ok"] and d["how"] == "image" and d["said"] == "blowfang uv32 bringup 1"
+    assert line.sent == [b"?"], "one question, and no CPS handshake after the answer"
+    assert d["port"] == os.path.realpath("fake") and d["hub"] == "hub-2.1" and d["at"]
+
+
+def test_the_dumper_says_it_in_its_banner_frame(tmp_path):
+    line = Line(answers={b"T": frame("B", 0x080013C0, b"blowfang uv32 dumper 2") + frame("E", 0, b"")})
+    rc, d = identify(tmp_path, line)
+    assert rc == 0 and d["said"] == "blowfang uv32 dumper 2" and line.sent == [b"?", b"T"]
+
+
+def test_the_stock_firmware_says_it_by_its_cps_handshake(tmp_path):
+    line = Line(cps="color")
+    rc, d = identify(tmp_path, line)
+    assert rc == 0 and d["how"] == "stock" and "UV32" in d["said"]
+    assert line.sent[:2] == [b"?", b"T"] and line.sent[2] == bench_kplug.IDENTS["color"]
+    assert not any(w[:1] == b"W" for w in line.sent[2:]), "reads only"
+
+
+def test_another_radio_is_refused_however_it_answers(tmp_path):
+    for line in (Line(answers={b"?": b"blowfang uv21 bringup 3 build abc\r\n"}),      # its image
+                 Line(heard=b"blowfang uv21 bringup 3\r\n"),
+                 Line(cps="color", model=b"5RMINI  +L00000"),                         # a stock Mini
+                 Line(cps="normal", model=b"UV21    +L00000"),                        # a stock UV-21: no answer
+                 Line()):                                                             # nothing there
+        rc, d = identify(tmp_path, line)
+        assert rc == 6 and not d["ok"] and d["at"] is None, d
+
+
+def test_nothing_is_sent_to_a_talker_it_cannot_place(tmp_path):
+    line = Line(heard=b"alive sotto s=0012 batt=7900\r\n")
+    rc, d = identify(tmp_path, line)
+    assert rc == 6 and line.sent == [] and "something else" in d["how"]
+    line = Line(heard=b"K6 CFG build=abc\r\n")
+    rc, d = identify(tmp_path, line)
+    assert rc == 4 and line.sent == []
+
+
+def test_no_uv32_flash_without_a_fresh_identity_for_this_port(tmp_path):
+    img = app_image(3 * 1024)
+    for bad in (None, str(tmp_path / "missing.json"), identity(tmp_path, ok=False, how="nothing answered"),
+                identity(tmp_path, radio="uv21"), identity(tmp_path, port="/dev/other"),
+                identity(tmp_path, at=time.time() - kdh.IDENTITY_MAX_S - 5),
+                identity(tmp_path, at=time.time() + 600)):
+        radio = FakeBootloader(limit=0x1E000)
+        assert flash(tmp_path, img, radio, identity=bad) == 6
+        assert radio.cmds == [] and bytes(radio.app) == radio.stock, "refused before a byte went out"
+    radio = FakeBootloader(limit=0x1E000)
+    assert flash(tmp_path, img, radio, identity=identity(tmp_path)) == 0
+
+
+def test_a_recovery_flash_needs_a_reason_and_an_earlier_identity_on_that_hub_port(tmp_path, monkeypatch):
+    img = app_image(3 * 1024)
+    state = tmp_path / "state" / "identity.json"
+    radio = FakeBootloader(limit=0x1E000)
+    assert flash(tmp_path, img, radio, recovery="stuck in its bootloader", state=str(state)) == 6
+    assert radio.cmds == []
+    rc, _ = identify(tmp_path, Line(cps="color"), state=str(state))        # confirmed once, on hub-2.1
+    assert rc == 0 and json.loads(state.read_text())["uv32"]["hub"] == "hub-2.1"
+    monkeypatch.setattr(kdh, "hub_of", lambda p: "hub-2.4")                # the cable moved
+    assert flash(tmp_path, img, FakeBootloader(limit=0x1E000), recovery="stuck", state=str(state)) == 6
+    monkeypatch.setattr(kdh, "hub_of", lambda p: "hub-2.1")
+    radio = FakeBootloader(limit=0x1E000)
+    assert flash(tmp_path, img, radio, recovery="stuck in its bootloader", state=str(state)) == 0
+    assert bytes(radio.app[:len(img)]) == img
+
+
+def test_the_uv21_flashes_as_before(tmp_path):
+    img = app_image(3 * 1024)
+    p = tmp_path / "uv21.bin"
+    p.write_bytes(img)
+    a = ns(tmp_path, image=str(p), sha256=hashlib.sha256(img).hexdigest())
+    assert kdh.cmd_flash(a, port=FakeBootloader(), log=lambda s: None) == 0
