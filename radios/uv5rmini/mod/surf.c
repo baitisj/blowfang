@@ -8,11 +8,13 @@
  * Mini's own is here:
  *
  *   The screen. 32 rows fewer than the UV-21's, so a bin is one row, not two (63 rows of
- *   bars and history), and the rows that frees go to text a small screen can be read by: the
- *   frequency in the tall digits, the title and the bottom line in 5 x 7 capitals (21 to a
- *   line, the bottom line folding onto a second), the axis's labels in 3 x 5 digits. The
- *   UV-21's 5 x 5 letters live on its panel's colour stripes, four pixels a letter; this
- *   panel is mounted turned (its stripes run the other way), so that trick is not to be had.
+ *   bars and history), and the frequency is in the tall digits. The small text (the title,
+ *   the bottom line, the axis's labels) is 32 letters a line as on the UV-21, by the same
+ *   means turned a quarter: the UV-21's 5 x 5 letters put their columns on its panel's colour
+ *   stripes; this panel's stripes lie above one another, blue on top (Jeff's eye and his
+ *   macro photo, 2026-12-07, with mod/stripes.c), so here the rows go on the stripes, two a
+ *   font row, and the columns are whole pixels: letters three dots wide in a cell of 4 x 6
+ *   pixels (his pick of three widths: "1 was still nice and readable").
  *
  *   The keys. The keypad's keys do what the UV-21's do (the list at the top of uv21_surf.c).
  *   The Mini has no three side keys but two PTT keys and one side key, and this image cannot
@@ -37,19 +39,20 @@
 #define SCR_H 128
 #define BH 1
 #define TITLE_H 9
-#define TITLE_CH 21
-#define TITLE_PRE ""
+#define TITLE_CH 31
+#define TITLE_PRE "SURF "
 #define FREQ_Y 10
 #define FREQ_H 21
 #define FREQ_FONT 2
 #define DBX 94
 #define LVL_OFF "\ndBm"
 #define LVL_ON "\nRX"
-#define LBL_FONT 3
+#define LBL_FONT 0
+#define LBL_UP 3
 #define BY 34
-#define MSG_Y 101
-#define MSG_H 17
-#define TUNE_HINT "*-POINT #-ENTER       DN-DEL EXIT-QUIT"
+#define MSG_Y 100
+#define MSG_H 8
+#define TUNE_HINT "*-POINT #-ENTER DN-DEL EXIT-QUIT"
 
 /* the image's 30 ms tune: a look at the listening frequency and at the wake channel cost a
    sweep more than they do on the UV-21, so they come less often */
@@ -193,25 +196,18 @@ static int index_of(const char *set, int c) {
   return -1;
 }
 
-/* row r of c's cell in the font, cw bits, the highest the left column */
+/* row r of c's cell in font 1 (6 bits) or 2 (10), the highest bit the left column */
 static uint32_t glyph_row(int font, int c, int r) {
-  int i;
+  uint32_t s, v = 0;
+  int i, col;
   if (font == 1) return small_row(c, r);
-  if (font == 2) {
-    uint32_t s, v = 0;
-    int col;
-    if ((i = index_of(SF_TALL_CHARS, c)) >= 0) {
-      r -= SF_TALL_TOP;
-      return r >= 0 && r < SF_TALL_ROWS ? SF_TALL[i][r] : 0;
-    }
-    s = small_row(c, r / 2);              /* the small font doubled, its gap column cut */
-    for (col = 0; col < 10; col++) v = v << 1 | ((s >> (5 - col / 2)) & 1u);
-    return v;
+  if ((i = index_of(SF_TALL_CHARS, c)) >= 0) {
+    r -= SF_TALL_TOP;
+    return r >= 0 && r < SF_TALL_ROWS ? SF_TALL[i][r] : 0;
   }
-  if (c >= 'a' && c <= 'z') c -= 32;
-  if (font == 0) return (uint32_t)SF_CAPS[c >= 0x20 && c < 0x60 ? c - 0x20 : '?' - 0x20][r] << 1;
-  i = index_of(SF_TINY_CHARS, c);
-  return i < 0 ? 0 : ((SF_TINY[i] >> (4 * (4 - r))) & 7u) << 1;
+  s = small_row(c, r / 2);                /* the small font doubled, its gap column cut */
+  for (col = 0; col < 10; col++) v = v << 1 | ((s >> (5 - col / 2)) & 1u);
+  return v;
 }
 
 /* n characters in one window at (x, y), every cell whole, cut at the glass's right edge */
@@ -233,24 +229,68 @@ static void text_run(int x, int y, const char *s, int n, int font, int cw, int c
   M->px_end();
 }
 
-/* uv21_surf.h's text: font 0 the 5 x 7 capitals (6 px a character; what does not fit the line
-   goes on below it), 1 the 6 x 10 (a newline starts the next row), 2 the 10 x 20, 3 the
-   3 x 5 digits (4 px a character) */
+/* ---- the small text, its rows on the colour stripes ----
+   A pixel is three stripes above one another, blue on top, then green, then red. A font row
+   is two stripes, so a glyph's seven rows are fourteen stripes, 4 2/3 pixel rows, in a line
+   of six pixels (18 stripes: two above the glyph, two below, where the filter spills). Each
+   stripe's brightness is the 1-2-3-2-1 sum of the lit stripes around it (the UV-21's filter,
+   radios/uv21/fw/src/ui/font55.rs, and its table from the sum to a brightness), which keeps
+   the three colours of any neighbourhood in balance: white letters and no colour fringes. */
+#define SP_W 4                  /* a character: three dots and a gap */
+#define SP_H 6
+
+static void stripe_run(int x, int y, const char *s, int n, uint16_t fg, uint16_t bg) {
+  /* five stripes' bits (the top one bit 0) to the filter's sum */
+  static const uint8_t sum5[32] = {0, 1, 2, 3, 3, 4, 5, 6, 2, 3, 4, 5, 5, 6, 7, 8,
+                                   1, 2, 3, 4, 4, 5, 6, 7, 3, 4, 5, 6, 6, 7, 8, 9};
+  uint16_t row[SCR_W], top[10], mid[10], low[10];
+  int w = n * SP_W, r, i, k;
+  if (x < 0 || y < 0 || x >= SCR_W || y + SP_H > SCR_H) return;
+  if (w > SCR_W - x) w = SCR_W - x;
+  if (w <= 0) return;
+  for (i = 0; i < 10; i++) {    /* each stripe's colour at each sum, between bg and fg */
+    int a = SF_55_GAMMA[i];
+    int b0 = bg & 31, g0 = (bg >> 5) & 63, r0 = bg >> 11;
+    top[i] = (uint16_t)(b0 + ((fg & 31) - b0) * a / 255);
+    mid[i] = (uint16_t)((g0 + (((fg >> 5) & 63) - g0) * a / 255) << 5);
+    low[i] = (uint16_t)((r0 + ((fg >> 11) - r0) * a / 255) << 11);
+  }
+  M->px_begin(x, y, w, SP_H);
+  for (r = 0; r < SP_H; r++) {
+    for (i = 0; i < w; i++) {
+      int c = (uint8_t)s[i / SP_W], col = i % SP_W;
+      const uint8_t *g;
+      uint32_t cov = 0;         /* the column's lit stripes, the line's top stripe bit 2 */
+      if (c >= 'a' && c <= 'z') c -= 32;
+      g = SF_N3[c >= 0x20 && c < 0x60 ? c - 0x20 : '?' - 0x20];
+      if (col < 3)
+        for (k = 0; k < 7; k++)
+          if ((g[k] >> (2 - col)) & 1u) cov |= 3u << (4 + 2 * k);
+      cov >>= 3 * r;            /* (bit 2 is now this pixel's blue stripe) */
+      row[i] = (uint16_t)(top[sum5[cov & 31u]] | mid[sum5[(cov >> 1) & 31u]] | low[sum5[(cov >> 2) & 31u]]);
+    }
+    M->px_put(row, w);
+  }
+  M->px_end();
+}
+
+/* uv21_surf.h's text: font 0 the small capitals on the stripes (4 px a character, 6 rows),
+   1 the 6 x 10 (a newline starts the next row), 2 the 10 x 20 */
 static int u_text(int x, int y, const char *s, uint16_t fg, uint16_t bg, int font) {
-  static const uint8_t CELL_W[4] = {6, 6, 10, 4}, CELL_H[4] = {7, 10, 20, 5};
-  int cw, ch, n, most, wide = 0;
-  if (font < 0 || font > 3) font = 0;
-  cw = CELL_W[font];
-  ch = CELL_H[font];
+  int cw = font == 1 ? 6 : 10, ch = font == 1 ? 10 : 20, n, most, wide = 0;
+  if (font != 1 && font != 2) {
+    for (n = 0; s[n] && n < (SCR_W - x) / SP_W; n++) {}
+    stripe_run(x, y, s, n, fg, bg);
+    return n * SP_W;
+  }
   most = (SCR_W - x) / cw;
   while (*s) {
     for (n = 0; s[n] && s[n] != '\n' && n < most; n++) {}
     text_run(x, y, s, n, font, cw, ch, fg, bg);
     if (n * cw > wide) wide = n * cw;
     s += n;
-    if (*s == '\n') s++;
-    else if (font != 0) break;            /* (only the capitals fold) */
-    while (font == 0 && *s == ' ') s++;
+    if (*s != '\n') break;
+    s++;
     y += ch + 1;
   }
   return wide;

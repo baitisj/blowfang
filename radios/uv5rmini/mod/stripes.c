@@ -22,8 +22,15 @@
  *   2  letters four dots wide, 5 pixels a character: 25 a line
  *   3  the 5 x 7 capitals, 6 pixels a character: 21 a line    (test 1's sample 4)
  *
+ * Jeff: "Both 1 and 2 looked good but 1 was still nice and readable": SURF's small text
+ * (mod/surf.c) is sample 1. Test 3 (-D STRIPES_TEST=3) asks the same of SURF's level bars: a
+ * made-up band three ways, a bin a pixel row (as SURF drew it), two stripes a bin, one stripe
+ * a bin. A bar on one stripe has that stripe's colour and no other, so the colour stops
+ * saying what a bar is and says where in its row it lies (Jeff: "I'm willing to sacrifice
+ * color fidelity to gain resolution").
+ *
  * The screen says which keys answer and waits, with no end of its own, for one (test 1: 1 to
- * 4; test 2: 1 to 3; 0 when none reads well). Then it says "pick N" on the cable, shows the
+ * 4; tests 2 and 3: 1 to 3; 0 when none will do). Then it says "pick N" on the cable, shows the
  * pick for three seconds and returns N. The pick is also left in the last words of the
  * arena, where the same source built with -D STRIPES_PEEK -D MM_KEEP_ARENA finds it later
  * ("peek test T pick N"): the answer keeps when nobody listened on the cable at the press,
@@ -150,7 +157,73 @@ static void down(int x, int y, const char *s, int blue_first, int font) {
   M->px_end();
 }
 
-#if STRIPES_TEST == 2
+#if STRIPES_TEST == 3
+/* Test 3: a level bar on one stripe. The same made-up band three ways, each in 30 pixel rows:
+   a bin a row (30 bins, SURF's green), two stripes a bin (45), a stripe a bin (90). A bar on
+   a stripe has that stripe's colour and no other: the colour says where in the row it is. */
+#define PICKS 3
+#define ASK "stripes 3: 1-3 the bars to use in SURF, 0 none; waiting for the key"
+#define FINE 90
+static uint8_t band[FINE];                /* a bar's length at each stripe, from the top */
+
+static void make_band(void) {
+  static const uint8_t C[][2] = {
+      {5, 100},                                     /* one strong carrier */
+      {14, 80}, {16, 70},                           /* two with one stripe between them */
+      {25, 75}, {29, 60},                           /* two with three between */
+      {40, 30}, {41, 55}, {42, 70}, {43, 74}, {44, 72}, {45, 58}, {46, 34},   /* a wide signal */
+      {54, 90}, {58, 84}, {62, 78}, {66, 72}, {70, 66}, {74, 60},             /* every fourth */
+      {80, 24}, {84, 18},                           /* weak ones, just over the floor */
+  };
+  uint32_t s = 2026u;
+  unsigned i;
+  for (i = 0; i < FINE; i++) {
+    s = s * 1103515245u + 12345u;
+    band[i] = (uint8_t)(6u + ((s >> 16) & 3u));     /* the floor and its noise */
+  }
+  for (i = 0; i < sizeof C / sizeof C[0]; i++) band[C[i][0]] = C[i][1];
+}
+
+/* 30 rows of bars at (0, y), per stripes a bin: a bin is as long as its strongest stripe */
+static void bars(int y, int per) {
+  uint16_t row[W];
+  int r, x, k;
+  M->px_begin(0, y, W, 30);
+  for (r = 0; r < 30; r++) {
+    uint8_t len[3];
+    for (k = 0; k < 3; k++) {
+      int st = 3 * r + k, j = st - st % per, e = j + per, m = 0;
+      for (; j < e && j < FINE; j++)
+        if (band[j] > m) m = band[j];
+      len[k] = (uint8_t)m;
+    }
+    for (x = 0; x < W; x++)
+      row[x] = per == 3 ? (x < len[0] ? 0x064Bu : 0u)
+                        : (uint16_t)((x < len[0] ? 0x001Fu : 0u) | (x < len[1] ? 0x07E0u : 0u) |
+                                     (x < len[2] ? 0xF800u : 0u));
+    M->px_put(row, W);
+  }
+  M->px_end();
+}
+
+static void screen(void) {
+  static const char *const H[3] = {"1: A BIN A ROW, 30 BINS", "2: TWO STRIPES A BIN, 45 BINS",
+                                   "3: ONE STRIPE A BIN, 90 BINS"};
+  int b;
+  make_band();
+  M->fill(0, 0, W, 128, 0x0000);
+  down(0, 1, "TEST 3: THE SAME BAND THREE WAYS", 1, 3);
+  M->poll();
+  down(0, 7, "KEY 1-3: THE ONE TO USE. 0: NONE", 1, 3);
+  for (b = 0; b < 3; b++) {
+    int y = 14 + 38 * b;
+    down(0, y + 1, H[b], 1, 3);
+    M->poll();
+    bars(y + 8, 3 - b);
+    M->poll();
+  }
+}
+#elif STRIPES_TEST == 2
 #define PICKS 3
 #define ASK "stripes 2: 1-3 the narrowest text that reads well, 0 none; waiting for the key"
 static void screen(void) {

@@ -165,8 +165,8 @@ static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spa
    SURF_LAYOUT and defines these itself before it includes this file: SCR_H, BH (a bin's rows),
    TITLE_H, TITLE_CH and TITLE_PRE (the title's characters and its first word), FREQ_Y, FREQ_H
    and FREQ_FONT (the frequency's line), DBX, LVL_OFF and LVL_ON (what follows the level's
-   number with the squelch shut and open), LBL_FONT (the axis's labels), BY, MSG_Y, MSG_H,
-   TUNE_HINT. */
+   number with the squelch shut and open), LBL_FONT and LBL_UP (the axis's labels and how
+   many rows above its bin a label starts), BY, MSG_Y, MSG_H, TUNE_HINT. */
 #ifndef SURF_LAYOUT
 #define SCR_H 160
 #define BH 2                    /* a bin: this many rows */
@@ -177,6 +177,7 @@ static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spa
 #define FREQ_H 11
 #define FREQ_FONT 1
 #define LBL_FONT 0
+#define LBL_UP 2
 #define BY 24                   /* the top bin's first row: bin NV-1 (the highest) */
 #define MSG_Y 152               /* the bottom line, 5x5 */
 #define MSG_H 8
@@ -818,14 +819,14 @@ static void axis(sf_t *s) {
   {
     uint32_t sp = U_HZ * SPANS[s->si];
     edge_mhz(t, s->cen + sp, sp);
-    api->text(LX, BINY(NV - 1) - 2, t, DIM, BG, LBL_FONT);
+    api->text(LX, BINY(NV - 1) - LBL_UP, t, DIM, BG, LBL_FONT);
     if (s->cen > sp) {
       edge_mhz(t, s->cen - sp, sp);
-      api->text(LX, BINY(0) - 2, t, DIM, BG, LBL_FONT);
+      api->text(LX, BINY(0) - LBL_UP, t, DIM, BG, LBL_FONT);
     }
   }
-  api->text(LX, BINY(C + KI) - 2, "+20K", DIM, BG, LBL_FONT);
-  api->text(LX, BINY(C - KI) - 2, "-20K", DIM, BG, LBL_FONT);
+  api->text(LX, BINY(C + KI) - LBL_UP, "+20K", DIM, BG, LBL_FONT);
+  api->text(LX, BINY(C - KI) - LBL_UP, "-20K", DIM, BG, LBL_FONT);
 }
 
 static void draw(sf_t *s) {

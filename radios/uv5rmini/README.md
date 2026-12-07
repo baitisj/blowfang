@@ -452,9 +452,13 @@ run. The UV-21 draws its small text on them (two stripes a font column, 32 chara
 128 pixels), and the Mini's panel is driven turned, so its stripes may lie side by side or above
 one another. The module draws the same text four ways (side by side red first and blue first,
 above one another red first and blue first), says on the screen which keys answer, and waits
-with no end of its own for 1 to 4, or 0 for none. It says `pick N`, returns N, and leaves N in
+with no end of its own for 1 to 4, or 0 for none. On Jeff's radio the answer was 4: the stripes
+lie above one another, blue on top. So text can gain rows, not columns, and narrower text takes
+narrower letters: `-D STRIPES_TEST=2` shows three widths with their rows on the stripes (32, 25
+and 21 letters a line; he picked the 32), and `-D STRIPES_TEST=3` shows level bars a pixel row,
+two stripes and one stripe thick. The module says `pick N`, returns N, and leaves N in
 the arena's last words, where the same source built with `-D STRIPES_PEEK -D MM_KEEP_ARENA`
-finds it (`peek pick N`): a module built with `MM_KEEP_ARENA` gets the arena as the module
+finds it (`peek test T pick N`): a module built with `MM_KEEP_ARENA` gets the arena as the module
 before it left it. So the answer keeps when nobody was listening on the cable at the press, and
 asking for it does not disturb a test that still waits, because the image refuses a load while
 a module runs.
@@ -472,7 +476,7 @@ vertically here"). `mod/surf.c` includes the UV-21's `radios/uv21/surf/uv21_surf
 
 | | |
 | --- | --- |
-| screen | 32 rows fewer than the UV-21's, so a bin is one row, not two. The frequency is in the 10 x 20 digits; the title and the bottom line are 5 x 7 capitals, 21 to a line (the bottom line folds onto a second); the axis's labels are 3 x 5 digits. The UV-21's four-pixel letters are drawn on its panel's colour stripes; this panel is mounted turned (orientation 0xA8), so they cannot be had here. `mod/surf_fonts.h` is written by `tools/gen_surf_fonts.py` (`mod/NOTICE` says where the two larger fonts come from) |
+| screen | 32 rows fewer than the UV-21's, so a bin is one row, not two. The frequency is in the 10 x 20 digits. The title, the bottom line and the axis's labels are 32 letters a line, as on the UV-21, by its means turned a quarter: the UV-21 puts its letters' columns on its panel's colour stripes; this panel's stripes lie above one another, blue on top (measured with `mod/stripes.c`), so the rows go on the stripes, two a font row, in letters three dots wide (a cell of 4 x 6 pixels). `mod/surf_fonts.h` is written by `tools/gen_surf_fonts.py` (`mod/NOTICE` says where the two larger fonts come from) |
 | keys | the keypad as on the UV-21 (the list at the top of `uv21_surf.c`: UP and DOWN tune, 1 and 3 zoom, 4 the demodulator, * the squelch and the waterfall, # the step, a held # types a frequency, 0 holds, MENU says the bar). Down the side: the upper PTT jumps to the next peak up, the lower PTT is the next band, the side key jumps to the next peak down. This image cannot transmit, so the PTT keys are free |
 | receiver | the image's tune is the only way a module may move the chip; it takes 30 ms and switches the audio off, so the module puts the audio back after a tune and looks at the listening frequency and the wake channel less often than the UV-21 does. A full sweep takes about ten seconds on the radio (the UV-21: 0.6 s). A quicker tune for modules is the image's to give |
 | end | on `BFMX`, or with `-D SURF_RUN_S=n` after n seconds by itself; it returns the listening frequency in kHz. `mini_system.py PORT mod surf.m5u 90 stay` leaves it running as the radio's screen (`MODULE RUNNING`), `mini_system.py PORT stop` sends `BFMX` and waits for its end; the runner's words are `"expect": "running"` and `"ask": "stop"`. While it runs the image answers only the module lines, so a job that follows begins with the stop |
