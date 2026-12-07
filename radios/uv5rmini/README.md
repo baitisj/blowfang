@@ -559,9 +559,17 @@ none, so the module gives it what it asks for, cooperatively:
   they are all taken, and from then on nothing restarts the link's supervision timer. BlueZ
   asks for a timeout of 420 ms. On the radio (12-07) echo worked, and the first link ended
   right behind the ten second state lines and the ATT trace said after them (the next two
-  ended with no line near them: that cause is still looked for). Now nothing is
+  ended with no line near them: the next point). Now nothing is
   said while a link is up (the K6 link's one short line for a packet apart), the screen is
   redrawn at most once a second, and all of a link's lines come at its end.
+- **A longer supervision timeout, asked for.** BlueZ starts a link with a supervision timeout
+  of 420 ms, nine events at its 45 ms, and one bad half second on 2.4 GHz ends such a link
+  (the bench's trace of one is below). The controller restarts its own timer on a damaged
+  packet too, so the other side gives up first. A second into a link the host sends an L2CAP
+  connection parameter update request for a timeout of `BLE_SUP_MS` (5 s; interval 30 to
+  50 ms, no latency). `rx= bad= run=` on the `ble why` line count a link's packets received
+  whole and damaged, and the most damaged in a row; `par=` the changes of timing the
+  controller reported.
 - **No more to the controller than it has room for.** A packet handed down when the
   controller has no buffer left ends everything (`le_hw_send_packet` calls `cpu_reset`). The
   host keeps what it sends in a list of its own and hands down at most four at a time; the
@@ -589,11 +597,26 @@ words at every interrupt, and while a link is up two of the handlers the control
 the block (a packet received, the event) are the module's own, which note what passes and
 call the controller's. The link record also has a hook for received packets (+328), and that
 one is no tap: with it set the controller gives data packets to the hook and frees them, so
-no request reached the host (12-07, three links). With the buffers given back (12-07)
+no request reached the host (12-07, three links). The lists stand still from a link's end
+until they are said. With the buffers given back (12-07)
 frames written came back exactly, seven single ones and 40 of a burst of 50, and after a link's
 end the radio advertised and connected again.
 After a link it sets advertising up whole again a moment later,
 and again whenever the controller has gone silent with no link (`ble adv again`).
+
+<!-- SITE-SPECIFIC: begin -->
+
+The bench's 2.4 GHz is busy and the link is weak: hamlet's adapter saw the Mini at -82 dBm,
+cut its channel map from 37 channels to 10 or 11 within seconds of a link's start and sent a
+new map every 3 s. In one run (12-07, the build with the receive buffers given back, quiet
+while linked) the first link lived 82 s through 62 echoes (a burst of 50 among them, all
+back in order within 2.6 s) and an idle minute, and ended when hamlet ended it. The third was
+lost 11 s old: its `ble rp` lines show a quarter of the central's packets arriving damaged for
+seconds, then eight in a row on the channels around 2.44 GHz, hamlet's side reporting the
+loss at that moment and the module's timer 0.4 s behind it.
+
+<!-- SITE-SPECIFIC: end -->
+
 Hamlet's `ble_serial_probe.py scan` is the check from the outside. The simulator has no model
 of the Bluetooth hardware, so it runs a build with `-D BLE_DRY`, where a stand-in task replaces
 the controller (`emu_system.py --ble`). That checks the queue, a timer, the shutdown and the way

@@ -319,6 +319,10 @@ static struct { u16 t, ev; u8 a; } ep[EP_N];       /* the event handler's calls 
 static volatile u32 ep_n;
 static u16 hw_end[8];                              /* words of the block when the link's timer ran out */
 static u8 hw_have;
+/* The lists stand still from a link's end until they have been said: the event interrupt
+ * goes on after a lost link, and the first trace of one (2026-12-07) had only that in it. */
+static volatile u8 lk_frozen;
+static volatile u32 lk_ok, lk_bad, lk_run, lk_run_max;   /* a link's packets: good, bad, bad ones in a row */
 #define TL_N 24
 static struct { u32 t, x; u16 ms; u8 what, id, isr; } tl[TL_N];
 static volatile u32 tl_n;
@@ -344,16 +348,19 @@ void local_irq_disable(void) {
   CPU("csync;");
   /* both handlers start with this call: the first one inside an interrupt counts it */
   if (irq_lock == 1 && (icfg_get() & 0xFFu)) {
-    u32 pend = BLE_IRQ_ON & BLE_IRQ_PEND, i = il_n++ % IL_N;
+    u32 pend = BLE_IRQ_ON & BLE_IRQ_PEND;
     isr_count++;
     if (pend & 0xFF00u) isr_rx++;
     if (pend & 0xFFu) isr_event++;
-    il[i].t = now_ms();
-    il[i].f = (u8)((pend & 0xFF00u ? 1 : 0) | (pend & 0xFFu ? 2 : 0));
-    if (lk_ent)
-      for (int k = 0; k < LK_W; k++) il[i].s[k] = (u16)(lk_ent[16 + 2 * k] | lk_ent[17 + 2 * k] << 8);
-    else
-      il[i].s[0] = 0xEEEEu;
+    if (!lk_frozen) {
+      u32 i = il_n++ % IL_N;
+      il[i].t = now_ms();
+      il[i].f = (u8)((pend & 0xFF00u ? 1 : 0) | (pend & 0xFFu ? 2 : 0));
+      if (lk_ent)
+        for (int k = 0; k < LK_W; k++) il[i].s[k] = (u16)(lk_ent[16 + 2 * k] | lk_ent[17 + 2 * k] << 8);
+      else
+        memset(il[i].s, 0xEE, sizeof il[i].s);
+    }
   }
   cpu_sti();
 }
@@ -614,6 +621,7 @@ static void timers_run(u32 now) {
           static const u16 at[8] = {16, 52, 88, 326, 350, 354, 356, 102};
           for (int k = 0; k < 8; k++) hw_end[k] = (u16)(lk_ent[at[k]] | lk_ent[at[k] + 1] << 8);
           hw_have = 1;
+          lk_frozen = 1;
         }
       }
       tm[i].f(tm[i].priv);
@@ -944,8 +952,17 @@ static u32 (*lk_ev)(void *, u32, u32);
  * flags). A packet's flags are at +8 (its kind in bits 5:4: 1 and 2 data, 3 control), its
  * length at +10, the channel at +11, the event's number at +14, its bytes from +20. */
 static u32 rx_tap(void *priv, u8 *pkt) {
-  u32 i = rp_n++ % RP_N;
+  u32 i;
   u16 fl = (u16)(pkt[8] | pkt[9] << 8);
+  if (fl & 0x0800u) {
+    lk_bad++;
+    if (++lk_run > lk_run_max) lk_run_max = lk_run;
+  } else {
+    lk_ok++;
+    lk_run = 0;
+  }
+  if (lk_frozen) return lk_rx(priv, pkt);
+  i = rp_n++ % RP_N;
   rp[i].t = (u16)(now_ms() - tr_t0);
   rp[i].fl = fl;
   rp[i].len = pkt[10];
@@ -966,10 +983,12 @@ static u32 rx_tap(void *priv, u8 *pkt) {
 
 /* in the event interrupt */
 static u32 ev_tap(void *priv, u32 a, u32 ev) {
-  u32 i = ep_n++ % EP_N;
-  ep[i].t = (u16)(now_ms() - tr_t0);
-  ep[i].a = (u8)a;
-  ep[i].ev = (u16)ev;
+  if (!lk_frozen) {
+    u32 i = ep_n++ % EP_N;
+    ep[i].t = (u16)(now_ms() - tr_t0);
+    ep[i].a = (u8)a;
+    ep[i].ev = (u16)ev;
+  }
   return lk_ev(priv, a, ev);
 }
 
@@ -1401,6 +1420,7 @@ static void log_say(void) {
     line(t);
   }
   cs_have = 0;
+  lk_frozen = 0;
 }
 
 static void host_in(u8 type, const u8 *b, int n) {
@@ -1433,6 +1453,8 @@ static void host_in(u8 type, const u8 *b, int n) {
         ll_n = 0;
         rp_n = ep_n = 0;
         hw_have = 0;
+        lk_ok = lk_bad = lk_run = lk_run_max = 0;
+        lk_frozen = 0;
         for (int i = 0; i < TN; i++)                       /* the link's record: its supervision timer holds it */
           if (tm[i].f && tm[i].priv && tm[i].period == c_to * 10u) {
             u8 *rec = (u8 *)tm[i].priv;
@@ -1450,11 +1472,12 @@ static void host_in(u8 type, const u8 *b, int n) {
       tr_event(b, n);
       tx_pump();
     } else if (b[0] == 0x05 && n >= 6) {                   /* disconnection complete */
-      char t[96], *p;
+      char t[144], *p;
       tr_event(b, n);
       conn = 0xFFFFu;
       gone = (u16)(b[3] | (b[4] & 0x0F) << 8);
       n_disc++;
+      lk_frozen = 1;
       lk_ent = 0;                                          /* the block is the controller's again */
       oq_head = oq_tail = 0;                               /* what still waited has nowhere to go */
       tx_out = 0;
@@ -1466,6 +1489,9 @@ static void host_in(u8 type, const u8 *b, int n) {
       p = mm_int(mm_put(p, " int="), c_int);               /* units of 1.25 ms */
       p = mm_int(mm_put(p, " to="), c_to);                 /* units of 10 ms */
       p = mm_int(mm_put(p, " gap="), (int32_t)gaps);
+      p = mm_int(mm_put(p, " rx="), (int32_t)lk_ok);        /* packets received whole, received bad, most bad in a row */
+      p = mm_int(mm_put(p, " bad="), (int32_t)lk_bad);
+      p = mm_int(mm_put(p, " run="), (int32_t)lk_run_max);
       p = mm_int(mm_put(p, " par="), (int32_t)n_par);       /* parameter updates the controller reported */
       p = mm_int(mm_put(p, " oq="), (int32_t)oq_peak);      /* most that waited to be sent; lost for want of room */
       p = mm_int(mm_put(p, " lost="), (int32_t)oq_lost);
