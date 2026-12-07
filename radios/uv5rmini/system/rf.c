@@ -63,6 +63,7 @@
 #include "sys.h"
 #include "rf.h"
 #include "cal.h"
+#include "../../../c/common/bk_power.h"
 #include "tick.h"
 
 #define RF_CS   1u                 /* PC1 */
@@ -443,7 +444,7 @@ int rf_tx_on(uint32_t max_ms, uint32_t pa)
     rf_write(0x30u, STATE_TX);
     tick_delay_us(10000u);
     if (tx_pa) {
-        rf_write(0x36u, tx_pa << 8 | PA_GAIN_LOW);
+        rf_write(BK_PA_REG, bk_pa_word(tx_pa, PA_GAIN_LOW));
         rf_write(0x33u, (rf_reg(0x33u) & ~GPIO_PATHS) | GPIO_RX_PATH | GPIO_TX_UHF);
         p33_or(R3_PR_OUT, 0x01u);
     }

@@ -153,6 +153,12 @@ jobs:
             JL_LIBA="$HOME/jieli/liba"
       # The system image (system/main.c): linked for the place behind the core at the entry and
       # for the place behind the trial core; the second is the one the simulator runs below.
+      - name: the shared amplifier bias tables on the PC (c/common/bk_power.c)
+        run: |
+          cc -std=c99 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror \
+            -fsanitize=address,undefined \
+            c/common/bk_power_host.c c/common/bk_power.c -o "$RUNNER_TEMP/bk_power_host"
+          "$RUNNER_TEMP/bk_power_host"
       - name: the first system image, for both places
         run: |
           make -C radios/uv5rmini/system \

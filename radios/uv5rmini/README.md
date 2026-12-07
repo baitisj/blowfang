@@ -292,6 +292,11 @@ which stays the only file that writes the chip:
   another gain byte), so a module never gets more out of the amplifier than the stock
   firmware's low power does. A radio whose calibration cannot be read or believed (a place
   the factory left at 0x00 or 0xFF, or a low power over the full power) stays at 0x20.
+  Finding a frequency's byte in the factory's tables, believing it or not, and making
+  register 0x36's word of it is shared code, `c/common/bk_power.c` (the UV-21 Pro keeps its
+  tables in the same layout; its host test runs both radios' tables as they were read).
+  Measured on our radio with this gain byte: only the chip's leak up to bias 72, the
+  amplifier on between 72 and 88, and about 11 dB more from 88 to 180.
 - **A low battery keys with the amplifier off only** (image 7 on; Jeff's rule, 2026-12-07).
   The image reads the battery at every key-up that asks the amplifier (`pa` 1 and up), and
   under 6.31 V (6,310 mV on the stock firmware's scale: its own low-battery mark, where its
