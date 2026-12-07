@@ -59,6 +59,25 @@ def test_next_step():
     assert k6_upload.next_step(dict(base, xfer=5), 7, 4)[0] == "stop"
 
 
+def test_listen_log_takes_only_its_own_run_line(tmp_path):
+    """--listen log (bench, 2026-12-07 job mini-k6-link-3c188cd-e2): the K6 sat on 2 m and never
+    heard the upload, and a line of EXPLORE's own module passed for ours"""
+    log = tmp_path / "k6.log"
+    log.write_text("1.0\tx\tK6 EX auto 146940000 listens=0 heard=240 max=120\n"
+                   "2.0\tx\tK6 MOD say DMR end n=0 h=1 lost=45 steps=1904\n"
+                   "3.0\tx\tK6 MOD ret=0 (0x0) in 12 ms stack_free=900 B\n"
+                   "4.0\tx\tK6 MOD run serial=1796659000 code=2100 B at 0x20001010 stack=2200 B scratch=900 B\n")
+    assert k6_upload.log_watch(str(log), 0, 0, serial=1796659605) == (None, "")
+    with open(log, "a") as f:
+        f.write("5.0\tx\tK6 ARQ sent r=1 xfer=85\n")
+    assert k6_upload.log_watch(str(log), 0, 0, serial=1796659605)[0] == "report"
+    with open(log, "a") as f:
+        f.write("6.0\tx\tK6 MOD run serial=1796659605 code=3012 B at 0x20001010 stack=2200 B scratch=900 B\n")
+    what, ln = k6_upload.log_watch(str(log), 0, 0, serial=1796659605)
+    assert what == "ran" and "serial=1796659605" in ln
+    assert k6_upload.log_ran("K6 MOD run", 5) and not k6_upload.log_ran("K6 MOD running late", 5)
+
+
 def test_switch_size():
     """only a silence with nothing ever heard at this size changes it"""
     st = dict(xfer=4, state="partway", missing=[3])

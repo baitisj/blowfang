@@ -28,9 +28,10 @@ Never use ttyUSB2 (the K6's PTT line); this tool opens no serial port.
 
 --listen log --log K6LOG (with --via pluto only): the IC-7100 is left alone (it may be off the
 bench, as when Jeff has it for HF): no rigctl, no recording. The tool reads the K6 logger's
-file instead (a runner job's run:k6.log), which shows no chunk lists, only "K6 MOD say", "K6
-MOD ret" (the module runs or ran) and "K6 ARQ sent" (the K6 sent a report). Every send is every
-chunk at F/1800 (the K6 merges a repeat of the same transfer); a module line ends the upload, and
+file instead (a runner job's run:k6.log), which shows no chunk lists, only "K6 MOD run
+serial=N" (the K6 runs the module of transfer N) and "K6 ARQ sent" (the K6 sent a report). Every
+send is every chunk at F/1800 (the K6 merges a repeat of the same transfer); the run line with this
+transfer's serial ends the upload (not a line of some other module: EXPLORE runs its own), and
 anything else sends again, --rounds times at most. The rate ladder's state is not touched.
 
 The rate ladder (images with PR #138: CFG and ARQ reports carry rates=F12,F18,D24; docs/k6-fsk24.md,
@@ -54,6 +55,7 @@ SPDX-License-Identifier: MIT
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -387,7 +389,11 @@ def listen(a, rec, since, xfer, seconds):
     return st, text, reps
 
 
-LOG_DONE = ("K6 MOD say", "K6 MOD ret")   # --listen log: the module runs (or ran)
+# --listen log: the module runs when the K6 says so for this transfer's serial. Not any "K6 MOD
+# say": EXPLORE runs modules of its own from the library, and on 2026-12-07 (job
+# mini-k6-link-3c188cd-e2) one of their lines passed for ours while the K6 sat on 2 m and never
+# heard the upload
+LOG_RUN = re.compile(r"K6 MOD run\b(?:.*?\bserial=(\d+))?")
 LOG_REPORT = "K6 ARQ sent"                 # the K6 answered: chunks lacking, or a refusal
 
 
@@ -395,9 +401,16 @@ def log_size(path):
     return os.path.getsize(path) if os.path.exists(path) else 0
 
 
-def log_watch(path, since, seconds, poll=0.5):
-    """--listen log: the K6 log from byte `since` until a module line or a report shows, or
-    seconds pass -> ("ran", line) | ("report", line) | (None, "")"""
+def log_ran(ln, serial):
+    """does this K6 log line say the module of this transfer runs? (a run line without a serial,
+    should an image print one, counts)"""
+    m = LOG_RUN.search(ln)
+    return bool(m) and (m.group(1) is None or serial is None or int(m.group(1)) == serial)
+
+
+def log_watch(path, since, seconds, poll=0.5, serial=None):
+    """--listen log: the K6 log from byte `since` until the K6 says it runs this transfer's
+    module or a report shows, or seconds pass -> ("ran", line) | ("report", line) | (None, "")"""
     t_end = time.time() + seconds
     got = None, ""
     while True:
@@ -405,7 +418,7 @@ def log_watch(path, since, seconds, poll=0.5):
             with open(path, "rb") as f:
                 f.seek(since)
                 for ln in f.read().decode("utf-8", "replace").splitlines():
-                    if any(k in ln for k in LOG_DONE):
+                    if log_ran(ln, serial):
                         return "ran", ln.strip()
                     if LOG_REPORT in ln:
                         got = "report", ln.strip()
@@ -429,12 +442,12 @@ def upload_by_log(a):
             key_and_play(a, w)
             if a.dry_run:
                 return 0
-            what, ln = log_watch(a.log, since, 25.0 + a.run_s)
+            what, ln = log_watch(a.log, since, 25.0 + a.run_s, serial=serial)
             if what == "ran":
                 print(f"{time.strftime('%H:%M:%S')} the K6 runs it: {ln}", flush=True)
                 return 0
-            print(f"{time.strftime('%H:%M:%S')} " + (f"K6 report, no module line: {ln}" if what else
-                  "no module line in the K6 log"), flush=True)
+            print(f"{time.strftime('%H:%M:%S')} " + (f"K6 report, no run line: {ln}" if what else
+                  f"no 'K6 MOD run serial={serial}' in the K6 log"), flush=True)
         print(f"gave up after {a.rounds} sends")
         return 1
 

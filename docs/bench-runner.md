@@ -92,6 +92,7 @@ Steps (`timeout` and `continue_on_error` on any of them):
 | `pluto` | `pluto_bench.py --as WHO ARGS`; with `"background": true` an `rx` runs beside the next steps (to hear a UV-380 send) | `send` / `steps` / `fsk24` / `parrot` / `cw` (a keyed carrier for a BFO receiver, its text must carry AG7EW): `--hz` in the claim, every gain ≤ -30 dB; `parrot` (tools/pluto_parrot.py: each YSF or M17 sotto message heard goes back in the same mode) names its `--hz`, runs `--minutes` ≤ 25, no `--save`; `rx` anywhere; only `rx` may run in the background; checkout has the keeper fix |
 | `pluto.fw` | `pluto_fw.py --as WHO ARGS`: the Pluto's boot image and earshot's channelizer (doctor, info, backup, ramboot, fpga, psd, riq, reboot; see the tool's docstring) | args[0] one of those; every image, script and producer it puts on the Pluto is pinned by sha256 in pluto_fw.py; receive only |
 | `pluto.flash` | `pluto_fw.py --as WHO flash IMAGE.itb BACKUPDIR`: a pinned FIT into the firmware partition, read back and compared | exactly two args; local submit only, never the inbox |
+| `pluto.ble` | `pluto_ble.py --as WHO rx OUT.json --addr ADDRESS [--channel 37\|38\|39] [--seconds S] [--gain DB] [--by-data]`: the Pluto reads Bluetooth LE advertising at 4 MS/s and writes one advertiser's carrier error, deviation and level (and with `--by-data` the same for each advertising data it sent: a radio that steps a setting says its value there). Receive only; with `"background": true` it runs beside the next steps (a `wait` must cover its seconds: a capture still running at the job's end is stopped and writes nothing) | `--addr` one of our own radios (`PLUTO_BLE_ADDRS`: the Mini's Bluetooth module); OUT a `NAME.json` in the job's run folder (`run:NAME.json`); `--seconds` 1 to 300; no other option, so no `--keep` (a raw capture holds the neighbours' advertising, and the JSON names nobody but the asked address) |
 | `ic7100` | `k6_bench.py --as WHO send WAV --freq HZ` / `id` / `stop` | `--freq` required for send and in the claim, no `--no-id`; IC-7100 rules |
 | `ic7100.tune` | rigctl `F HZ`, `M PKTFM 12000`, `L RFPOWER 0`, read back | 70 cm in the claim; not while held |
 | `ic7100.power0` | rigctl `L RFPOWER 0`, read back | |
@@ -319,7 +320,27 @@ who can push are not the people with a hamlet shell:
   or `run:NAME` (the job's run folder, for outputs such as `["rx", "run:m.cf32", …]`). No hamlet paths.
 - **Tools from main.** No `checkout`: the job runs from a runner-made worktree
   `~/blowfang-work/worktrees/inbox-<commit>` of main's tip, or of `tools_commit` (a commit on main).
-  A branch's tools never run on hamlet.
+  A branch's tools run only as the next point allows.
+- **A branch's per-radio tools, one commit** (Jeff, 2026-12-07: "Make it so. Let's make building and
+  iterating on ram modules quick"). `branch_tools_commit` names one commit on a pushed `claude/`
+  branch. The job then runs from a worktree `tools-<commit>` of a commit the runner makes itself:
+  main's tree (at `tools_commit` or main's tip) with the files that branch changed since it left
+  main laid over it, and only those among
+  - `radios/*/tools/*.py` (a radio's own host tools, such as the Mini's `mini_system.py`),
+  - `modem/*mod.py` (the module builders),
+  - `tools/uv380_i2sprobe.py`.
+
+  Everything else stays main's whatever the branch holds: the runner and its limits, `tools/bench_*`,
+  `tools/pluto_*`, the IC-7100's code, the senders (`k6_upload.py`), the flashers, and the Mini's
+  `stage_trial.py` and `mini_image.py`. A file the branch deleted stays too. The job is refused
+  when the commit is on no `claude/` branch, when the branch changed none of those files, on a
+  link, or on a file over 1 MB. `result.json` records it under `inbox.branch_tools` (the commit,
+  its branches, each file with its blob and main's, and `left_as_main`: the tool files the branch
+  changed that did not come along), and the run's log says it in its first lines.
+  **What this trusts:** that code runs unattended as the bench user, like any tool, so it can read
+  the module key and reach the radios' cables. The list above keeps a branch's work in progress
+  away from the bench's limits; it is not a wall against someone who can push to this repository
+  and means harm (they could already queue a transmission). Flashes stay refused all the same.
 - **UV-380 module sources from any pushed commit.** `sources_commit` (with `uv380.send`, `uv380.m17`,
   `uv380.ysf`, `uv380.voice`, `uv380.rx`) builds the module from a worktree `src-<commit>` of that commit, after a check that
   the module and every file it `#include`s stay inside that tree (no absolute or climbing includes,

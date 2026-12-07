@@ -70,7 +70,8 @@ class LinkAir:
     sends: [(us, 64 bytes, swapped)] the far end's overs, each the packet twice (300 and 750 ms
     in) inside 3.6 s of carrier; swapped hands the K6 each word's bytes the other way round."""
 
-    def __init__(self, sends=(), busy=()):
+    def __init__(self, sends=(), busy=(), dbm=-40):
+        self.dbm = dbm                          # the far end's level at the K6
         self.irq = self.latch = self.en = self.ctrl = 0
         self.keyed = False
         self.fifo_tx, self.tx_done = [], None
@@ -128,7 +129,7 @@ class LinkAir:
             b = r["pkt"]
             return b[2 * i + 1] | b[2 * i] << 8 if r["sw"] else b[2 * i] | b[2 * i + 1] << 8
         if reg == 0x67:
-            return rssi_reg(-40 if any(a <= us < b for a, b in self.carriers) else -121)
+            return rssi_reg(self.dbm if any(a <= us < b for a, b in self.carriers) else -121)
         if reg == 0x2B:
             return self.regs[0x2B]
         return None
@@ -217,6 +218,19 @@ def test_data_is_said_and_echoed_either_byte_order():
     assert said[-1] == "ml end rx=02 tx=02 bad=00"
     got = [parse(p) for _, p in air.k6_pkts]
     assert got == [(ECHO, 7, b"E:" + a)] * 2 + [(ECHO, 8, b"E:" + b[:38])] * 2      # each over: twice
+    check_tx_rules(tx, air)
+
+
+@need_clang
+def test_a_weak_far_end_is_not_talked_over():
+    """the Mini with its amplifier off reads -93 dBm at the K6, under the -90 that counts as a busy
+    channel: the echo still waits for the Mini's over to end (bench, 2026-12-07 job
+    mini-k6-link-171e9b0-e1: the K6 keyed 1.4 s into the Mini's over and the Mini heard nothing)"""
+    a = b"MINI PING 01"
+    air = LinkAir([(2_000_000, frame(DATA, 1, a), False)], dbm=-93)
+    ret, said, tx = play(air, ML_SECONDS=14)
+    assert ret == 1 and "ml rx D q=01 n=0c r=-93 w=1" in said and "ml tx E q=01 r=0" in said, said
+    assert overs(tx)[0][0] >= 2_000_000 + 3_600_000 + 450_000      # (the clear time, from its last busy reading)
     check_tx_rules(tx, air)
 
 

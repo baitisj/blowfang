@@ -329,6 +329,7 @@ def cmd_read(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--uri", default=None)
+    ap.add_argument("--as", dest="as_who", metavar="WHO", help="who uses the bench (the runner sets it)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("rx", help="capture an advertising channel and measure --addr")
     r.add_argument("out", help="OUT.json")
@@ -347,6 +348,8 @@ def main(argv=None):
         p.add_argument("--by-data", action="store_true",
                        help="--addr's packets apart by their advertising data as well (hex)")
     a = ap.parse_args(argv)
+    if a.as_who:
+        os.environ["K6_BENCH_AS"] = a.as_who
     a.fn(a)
 
 

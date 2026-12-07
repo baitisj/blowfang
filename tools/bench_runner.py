@@ -26,7 +26,7 @@ docs/bench-runner.md has the job format and the rules.
 A job is a JSON file: who (the thread, one word), a channel to claim, how long, a checkout, and
 steps. Every step is one of a fixed set (k6.install, k6.flash, k6.update, k6.upload, pluto,
 ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, uv380.flash, uv380.cmd,
-uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash,
+uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash, pluto.ble,
 kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run, mod.air, serial.list,
 serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, mini.identify, mini.diag,
 mini.flash, mini.stage, mini.system, decode), turned into one
@@ -185,7 +185,7 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "logger": 30, "logger.stop": 60, "wait": WAIT_MAX_S + 30, "uv380.flash": 300,
                 "uv380.cmd": 60, "uv380.send": 120, "uv380.m17": 120, "uv380.ysf": 120,
                 "uv380.voice": 120, "uv380.sotto": 120, "uv380.air": 120, "uv380.rx": 240, "decode": 1200,
-                "pluto.fw": 900, "pluto.flash": 900, "kplug.read": 180,
+                "pluto.fw": 900, "pluto.flash": 900, "pluto.ble": 600, "kplug.read": 180,
                 "kdh.probe": 240, "kdh.dump": 3600, "kdh.flash": 300, "kdh.console": 300,
                 "uv21.mod": 300, "uv21.sotto": 720, "mod.run": 300, "mod.air": 300,
                 "sim.soapyfang": 3600,
@@ -195,6 +195,14 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "mini.identify": 120, "mini.diag": 60, "mini.flash": 600, "mini.stage": 180,
                 "mini.system": 60}
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
+# pluto.ble (2026-12-07): the Pluto reads Bluetooth LE advertising on 2.4 GHz, receive only, and
+# measures one advertiser's carrier (tools/pluto_ble.py). Only our own radios' addresses: what it
+# writes about the asked address (its advertising data with --by-data) goes back to a public
+# branch, and the neighbours' lamps and phones are nobody's to name. No --keep: a raw capture
+# holds their advertising.
+PLUTO_BLE_ADDRS = ("C2:46:4D:49:4E:01",)     # BLOWFANG MINI (radios/uv5rmini/mod/ble.c, an address of our making)
+PLUTO_BLE_MAX_S = 300
+PLUTO_BLE_OPTS = {"--addr": 1, "--channel": 1, "--seconds": 1, "--gain": 1, "--by-data": 0}
 PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8", "cw")
 PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw")
 # tools/pluto_fw.py: the Pluto's boot image and runtime PL (the earshot channelizer, Jeff 11-22). Every
@@ -768,6 +776,8 @@ def check_step(job, i, step, rs, problems):
             problems.append(f"{what}: args are IMAGE.itb BACKUPDIR (a pinned FIT and pluto.fw backup's folder)")
         elif step.get("background"):
             problems.append(f"{what}: never in the background")
+    elif do == "pluto.ble":
+        check_pluto_ble(job, step, what, problems)
     elif do == "pluto":
         if not args or args[0] not in PLUTO_SUBS:
             problems.append(f"{what}: args[0] must be one of {', '.join(PLUTO_SUBS)}")
@@ -2140,6 +2150,50 @@ def check_kdh_args(do, args, what, problems):
             problems.append(f"{what}: {k} {v}: {' or '.join(KDH_BAUDS)}")
 
 
+def check_pluto_ble(job, step, what, problems):
+    """rx OUT.json into the run folder, one of our own addresses, known options within their limits"""
+    args = step.get("args") or []
+    if len(args) < 2 or args[0] != "rx":
+        problems.append(f"{what}: args are rx OUT.json --addr ADDRESS [--channel 37|38|39] [--seconds S]"
+                        " [--gain DB] [--by-data]")
+        return
+    out = os.path.realpath(os.path.expanduser(args[1]))
+    if os.path.dirname(out) != os.path.realpath(run_dir(job["id"])) or not out.endswith(".json"):
+        problems.append(f"{what}: '{args[1]}': the output is a plain NAME.json in the job's run folder (run:NAME.json)")
+    rest, i, seen = args[2:], 0, []
+    while i < len(rest):
+        k = rest[i].split("=", 1)[0]
+        if k not in PLUTO_BLE_OPTS or (PLUTO_BLE_OPTS[k] == 0 and "=" in rest[i]):
+            problems.append(f"{what}: '{rest[i]}': only {', '.join(PLUTO_BLE_OPTS)} (no --keep: a raw capture"
+                            " holds the neighbours' advertising)")
+            return
+        seen.append(k)
+        i += 1 if PLUTO_BLE_OPTS[k] == 0 or "=" in rest[i] else 2
+    if i != len(rest) or len(seen) != len(set(seen)):
+        problems.append(f"{what}: every option once, each with its value")
+        return
+    addr = opts(args, "--addr")
+    if not addr or addr[0].upper() not in PLUTO_BLE_ADDRS:
+        problems.append(f"{what}: --addr: one of our own radios ({', '.join(PLUTO_BLE_ADDRS)})")
+
+    def num(name, lo, hi, whole=False):
+        for v in opts(args, name):
+            try:
+                x = float(v)
+            except ValueError:
+                x = None
+            if x is None or not lo <= x <= hi or (whole and x != int(x)):
+                problems.append(f"{what}: {name} {v}: {lo:g}..{hi:g}")
+
+    for v in opts(args, "--channel"):
+        if v not in ("37", "38", "39"):
+            problems.append(f"{what}: --channel {v}: 37, 38 or 39 (the advertising channels)")
+    num("--seconds", 1, PLUTO_BLE_MAX_S)
+    num("--gain", 0, 73, whole=True)
+    if not os.path.isfile(os.path.join(job_checkout(job), "tools", "pluto_ble.py")):
+        problems.append(f"{what}: the checkout has no tools/pluto_ble.py (main from 2026-12-07)")
+
+
 def job_sotto(job):
     return os.path.realpath(os.path.expanduser(job["sotto"])) if job.get("sotto") else None
 
@@ -2362,6 +2416,9 @@ def command(job, step, rd):
     if do == "pluto":
         return [py(), tool("pluto_bench.py"), "--as", who] + args, co, bool(step.get("background")) and \
             args[0] == "rx"
+    if do == "pluto.ble":           # receive only: it may run beside the next steps
+        return [py(), tool("pluto_ble.py"), "--as", who, "rx", os.path.realpath(os.path.expanduser(args[1]))] \
+            + args[2:], co, bool(step.get("background"))
     if do == "pluto.fw":
         return [py(), tool("pluto_fw.py"), "--as", who] + args, co, False
     if do == "pluto.flash":
@@ -3048,6 +3105,12 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
             return res
     ctx.say(f"job {job['id']} by {job['who']}, checkout {res['checkout']} at {head}"
             + (f", module sources {res['sources']} at {res['sources_head']}" if job.get("sources") else ""))
+    bt = (job.get("inbox") or {}).get("branch_tools")
+    if bt:                              # an inbox job's branch_tools_commit (bench_inbox.Inbox.branch_tools)
+        res["branch_tools"] = bt
+        ctx.say(f"the checkout is main {str(bt.get('main'))[:12]} with these tools from branch commit"
+                f" {str(bt.get('commit'))[:12]} ({', '.join(bt.get('branches') or [])}): "
+                + ", ".join(f"{f['path']} {f['blob'][:12]}" for f in bt.get("files") or []))
     env = step_env(job)
     deadline = now() + 60 * float(job["minutes"])
     mine = []                           # this job's background receive modules (UV-380, UV-21)
@@ -3669,6 +3732,19 @@ def sample_jobs(tmp, co, key):
         ("UV-380 DMR voice with a module path", J("bad-dvoice", {"do": "uv380.voice", "args": ["../txreq.c"]}, freq_mhz=441.850), False),
         ("Pluto send in the background", J("bad-bgtx", {"do": "pluto", "args": ["send", wav, "--gain", "-60"], "background": True}), False),
         ("UV-380 to 440.850 under a 441.850 claim", J("bad-uvfreq", {"do": "uv380.cmd", "args": ["freq 440850"]}, freq_mhz=441.850), False),
+        ("Pluto reads the Mini's Bluetooth carrier beside the next step", J("ok-ble", {"do": "pluto.ble", "args": [
+            "rx", os.path.join(run_dir("ok-ble"), "ch37.json"), "--addr", "C2:46:4D:49:4E:01", "--seconds", "105",
+            "--by-data"], "background": True}, {"do": "wait", "seconds": 5}, freq_mhz="bench"), True),
+        ("Pluto Bluetooth read of an address that is not ours", J("bad-bleaddr", {"do": "pluto.ble", "args": [
+            "rx", os.path.join(run_dir("bad-bleaddr"), "x.json"), "--addr", "11:22:33:44:55:66"]}, freq_mhz="bench"), False),
+        ("Pluto Bluetooth read that keeps the raw capture", J("bad-blekeep", {"do": "pluto.ble", "args": [
+            "rx", os.path.join(run_dir("bad-blekeep"), "x.json"), "--addr", "C2:46:4D:49:4E:01",
+            "--keep", os.path.join(run_dir("bad-blekeep"), "x.cs16")]}, freq_mhz="bench"), False),
+        ("Pluto Bluetooth read written outside the run folder", J("bad-bleout", {"do": "pluto.ble", "args": [
+            "rx", os.path.join(tmp, "x.json"), "--addr", "C2:46:4D:49:4E:01"]}, freq_mhz="bench"), False),
+        ("Pluto Bluetooth read of five minutes and more", J("bad-blelong", {"do": "pluto.ble", "args": [
+            "rx", os.path.join(run_dir("bad-blelong"), "x.json"), "--addr", "C2:46:4D:49:4E:01",
+            "--seconds", "301"]}, freq_mhz="bench"), False),
         ("Pluto flash backup over DFU", J("ok-fwbackup", {"do": "pluto.fw", "args": ["backup", os.path.join(tmp, "bk")]}), True),
         ("Pluto RAM boot of a FIT", J("ok-ramboot", {"do": "pluto.fw", "args": ["ramboot", wav]}), True),
         ("Pluto firmware: a sub-command that isn't one", J("bad-fwsub", {"do": "pluto.fw", "args": ["shell", "reboot"]}), False),

@@ -96,9 +96,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The simulator is pure Python and runs five times as fast under PyPy (measured on the
+      # same cases, the same results). PyPy first, so that python3 stays CPython for the tools
+      # and builds; the simulator steps use $SIM, which falls back to python3 without PyPy.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "pypy3.11"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: the simulator's Python
+        run: |
+          SIM=$(command -v pypy3 || command -v python3)
+          "$SIM" --version
+          python3 --version
+          echo "SIM=$SIM" >> "$GITHUB_ENV"
       - name: pi32v2-llvm (pinned release, checksum checked)
         run: |
           mkdir -p "$HOME/tc"
@@ -191,6 +203,11 @@ jobs:
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/ble.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BLE_SECONDS=2 \
             --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bledry.m5u"
+          # the same stand-in with the K6 link in it (image 6's transmitter) and one frame of its
+          # own in the pipe: the simulator runs the over from inside the Bluetooth loop
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c --level 3 -D BLE_DRY \
+            -D BLE_LINK -D BLE_LINK_SELF -D BLE_SECONDS=8 \
+            --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blelinkdry.m5u"
           # the data link with a K6 (mod/linkrx.c, mod/link.h, c/k6/mod/minilink.h): as it listens
           # on image 5, and for image 6 (level 3, the guarded transmitter) with one ping, which
           # the simulator runs; the transmit gate's own test and the module that hangs keyed are
@@ -199,6 +216,9 @@ jobs:
             -o "$RUNNER_TEMP/mods/linkrx.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/linkrx.c --level 3 \
             -D LINK_PING=1 -D LINK_SECONDS=9 -o "$RUNNER_TEMP/mods/linkping.m5u"
+          # the battery's divider through the chip's converter (mod/batt.c): one line, nothing keyed
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/batt.c \
+            -o "$RUNNER_TEMP/mods/batt.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/txtest.c --level 3 \
             -D TXTEST_SIM -o "$RUNNER_TEMP/mods/txtest.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hang.c --level 3 \
@@ -317,7 +337,7 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: >
-          python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
+          "$SIM" -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
           --elf radios/uv5rmini/build/core/core.elf
           --flash "$RUNNER_TEMP/img/core.flash" --scenario ping
           --screen radios/uv5rmini/core/screens/core-ready.txt
@@ -325,7 +345,7 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: >
-          python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
+          "$SIM" -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
           --elf radios/uv5rmini/build/core/core.elf
           --flash "$RUNNER_TEMP/img/sysbad.flash" --scenario ping
           --screen radios/uv5rmini/core/screens/core-ready.txt
@@ -333,14 +353,14 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: >
-          python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
+          "$SIM" -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
           --elf radios/uv5rmini/build/core/core.elf
           --flash "$RUNNER_TEMP/img/sys.flash" --scenario system
       - name: trial image, keys up, the other firmware starts as if untouched
         if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: >
-          python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
+          "$SIM" -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa"
           --elf radios/uv5rmini/build/core-trial/core.elf
           --flash "$RUNNER_TEMP/img/trial1.flash" --trial --scenario pass
       # The loader's result record in RAM (core/trial_auto.c): only a success, with a good
@@ -349,7 +369,7 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: |
-          E="python3 -u radios/uv5rmini/core/emu_core.py --isa $RUNNER_TEMP/isa --elf radios/uv5rmini/build/core-trial/core.elf --trial --scenario pass"
+          E="$SIM -u radios/uv5rmini/core/emu_core.py --isa $RUNNER_TEMP/isa --elf radios/uv5rmini/build/core-trial/core.elf --trial --scenario pass"
           $E --flash "$RUNNER_TEMP/img/trial1.flash" --after-update fail
           $E --flash "$RUNNER_TEMP/img/trial1.flash" --after-update badcrc
           $E --flash "$RUNNER_TEMP/img/trial2.flash" --after-update succ
@@ -360,7 +380,7 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: |
-          E="python3 -u radios/uv5rmini/core/emu_core.py --isa $RUNNER_TEMP/isa"
+          E="$SIM -u radios/uv5rmini/core/emu_core.py --isa $RUNNER_TEMP/isa"
           T="$E --elf radios/uv5rmini/build/core-trial/core.elf --trial"
           $T --flash "$RUNNER_TEMP/img/tsys1.flash" --scenario system --after-update succ
           $T --flash "$RUNNER_TEMP/img/tsys1.flash" --scenario ping --screen radios/uv5rmini/core/screens/trial1-ready.txt
@@ -374,25 +394,42 @@ jobs:
           $T --flash "$RUNNER_TEMP/img/tsys2.flash" --scenario system --after-update again
           $E --elf radios/uv5rmini/build/core/core.elf --flash "$RUNNER_TEMP/img/sys.flash" \
             --scenario system --after-update again
-      # The long scenarios run side by side (the simulator is single-threaded Python, the runner
-      # has four cores); each one's log is printed in its own group and one summary line.
+      # The long scenarios run side by side, as many at once as the runner has cores (the
+      # simulator is single-threaded Python; all 23 at once on four cores took 40 minutes);
+      # each one's log is printed in its own group, with its seconds, and one summary line.
       # The served image (core + test system) differs from the installed one (core alone): the
       # library refuses an identical image with result 0x97, which the "same" run checks.
       - name: core, cable updates in the simulator
         if: ${{ !cancelled() }}
-        timeout-minutes: 45
+        timeout-minutes: 20
         run: |
           I="$RUNNER_TEMP/img"
           L="$RUNNER_TEMP/logs"
           mkdir -p "$L"
+          N=$(nproc)
+          echo "$N cores, the simulator is $SIM"
+          # go NAME COMMAND...: in the background once a core is free; its log, its exit code
+          # and its seconds are kept by name
+          go() {
+            name=$1
+            shift
+            while [ "$(jobs -rp | wc -l)" -ge "$N" ]; do
+              wait -n || true
+            done
+            (
+              t=$SECONDS
+              rc=0
+              "$@" > "$L/$name.log" 2>&1 || rc=$?
+              echo "$rc $((SECONDS - t))" > "$L/$name.rc"
+            ) &
+            echo "$name" >> "$L/names"
+          }
           run() {
             name=$1
             shift
-            python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa" \
+            go "$name" "$SIM" -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa" \
               --elf radios/uv5rmini/build/core/core.elf --flash "$I/core.flash" \
-              --screen radios/uv5rmini/core/screens/core-ready.txt "$@" \
-              > "$L/$name.log" 2>&1 &
-            echo "$! $name" >> "$L/pids"
+              --screen radios/uv5rmini/core/screens/core-ready.txt "$@"
           }
           # flash read mode 0, write-protect record matches
           run update-mode0 --ufw "$I/sys.ufw" --scenario update
@@ -411,11 +448,9 @@ jobs:
           trial() {
             name=$1
             shift
-            python3 -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa" \
+            go "$name" "$SIM" -u radios/uv5rmini/core/emu_core.py --isa "$RUNNER_TEMP/isa" \
               --elf radios/uv5rmini/build/core-trial/core.elf --flash "$I/trial1.flash" --trial \
-              --screen radios/uv5rmini/core/screens/trial1-ready.txt "$@" \
-              > "$L/$name.log" 2>&1 &
-            echo "$! $name" >> "$L/pids"
+              --screen radios/uv5rmini/core/screens/trial1-ready.txt "$@"
           }
           trial trial-ping --scenario ping
           trial trial-update --ufw "$I/trial2.ufw" --scenario update
@@ -436,11 +471,9 @@ jobs:
             name=$1
             flash=$2
             shift 2
-            python3 -u radios/uv5rmini/system/emu_system.py --isa "$RUNNER_TEMP/isa" \
+            go "$name" "$SIM" -u radios/uv5rmini/system/emu_system.py --isa "$RUNNER_TEMP/isa" \
               --core-elf radios/uv5rmini/build/core-trial/core.elf \
-              --elf radios/uv5rmini/build/system-trial/system.elf --flash "$I/$flash.flash" "$@" \
-              > "$L/$name.log" 2>&1 &
-            echo "$! $name" >> "$L/pids"
+              --elf radios/uv5rmini/build/system-trial/system.elf --flash "$I/$flash.flash" "$@"
           }
           system system-full tsysk1 --modules "$RUNNER_TEMP/mods" --module-key 000102030405060708090a0b0c0d0e0f
           # the image as built, without a key: it takes a module's lines and refuses the module
@@ -464,6 +497,15 @@ jobs:
           # interrupt register as it found them
           system system-ble tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --ble "$RUNNER_TEMP/mods/bledry.m5u"
+          # a frame from the pipe out as one over of the K6 link, stepped by the Bluetooth
+          # module's loop: the packet twice, AG7EW in Morse, and the watchdog fed all the way
+          # (4.5 s of over against its 4 s; on the radio the first such over ended in it)
+          system system-blelink tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --ble-link "$RUNNER_TEMP/mods/blelinkdry.m5u"
+          # the battery module: sixteen conversions on PB3's channel, its line, and the
+          # converter's control register put back
+          system system-batt tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --batt "$RUNNER_TEMP/mods/batt.m5u"
           # the transmit gate (image 6): its edges walked by mod/txtest.c under the chip model's
           # own rules, one over of the K6 link (its packet twice, AG7EW in Morse), and a module
           # that hangs keyed with the amplifier on (the watchdog, then PR0 low and the chip's
@@ -474,15 +516,18 @@ jobs:
           # no RF chip and a panel that does not answer; a panel on both pins and an echoing cable
           system system-none tsys1 --short --panel none --rf absent
           system system-both-echo tsys1 --short --panel both --echo
+          wait
           bad=0
-          while read -r pid name; do
-            if wait "$pid"; then r=PASS; else r=FAIL; bad=1; fi
+          while read -r name; do
+            read -r rc secs < "$L/$name.rc" || rc=1
+            if [ "$rc" = 0 ]; then r=PASS; else r=FAIL; bad=1; fi
             echo "::group::$name: $r"
             cat "$L/$name.log"
             echo "::endgroup::"
-            echo "RESULT $name: $r" >> "$L/summary"
-          done < "$L/pids"
+            echo "RESULT $name: $r (${secs:-?} s)" >> "$L/summary"
+          done < "$L/names"
           cat "$L/summary"
+          echo "the step took $SECONDS s"
           exit $bad
       - name: the vendored firmware's radio code compiles (toolchain check, not linked)
         if: ${{ !cancelled() }}

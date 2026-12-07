@@ -479,7 +479,13 @@ listens, with the chip's noise and glitch readings and the squelch bit, and coun
 the screen. The cable tool stamps each of a module's lines with the UTC time it came, and the
 bench runner can run a module in the background of a job, so a Pluto send at set gains
 (`pluto` `steps`, which writes down its own times) lines up with the levels the radio read:
-the receiver's level scale and floor, with nobody at the radio. The simulator
+the receiver's level scale and floor, with nobody at the radio. `mod/batt.c` reads the
+battery: the board's divider on PB3 through the chip's converter (channel 6), sixteen times,
+and says one line, `batt raw=731 n8=182 min=730 max=732 n=16` (`n8` is the number the stock
+firmware compares with the six thresholds in the calibration at 0xF200; no volts, the
+divider's ratio is not known). It keys nothing and runs a tenth of a second, so the bench can
+ask it between other jobs (`emu_system.py --batt` runs it against a model of the converter).
+The simulator
 (`system/emu_system.py --modules DIR --module-key HEX`) runs both from RAM: hello loaded line by
 line and run, then refused when sent again (its serial), when signed with another key, and when
 a part is missing; a line with a wrong bit is not taken; the module that hangs is ended by the

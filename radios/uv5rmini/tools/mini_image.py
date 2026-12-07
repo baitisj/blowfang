@@ -526,7 +526,8 @@ def main():
         print(f"chip {u.chip}, {u.count} records")
         for r in u.recs:
             off, size = struct.unpack_from("<II", r, 8)
-            print(f"  {bytes(r[0x40:]).split(b'\\0')[0].decode():<10} at {off:#x}, {size:#x} bytes")
+            name = bytes(r[0x40:]).split(bytes(1))[0].decode()
+            print(f"  {name:<10} at {off:#x}, {size:#x} bytes")
         raw = u.blob("flash.bin")
         head, fsize, align = flash_head(raw)
         print(f"flash head {head.hex()} (size field {fsize:#x}, align field {align})")

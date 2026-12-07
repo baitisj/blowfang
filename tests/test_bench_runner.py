@@ -120,6 +120,51 @@ def test_pluto_rules(work):
     assert "runner's to set" in " ".join(ok("send", w, "--uri", "usb:1.2.5"))
 
 
+def test_pluto_ble_reads_only_our_own_radios_into_the_run_folder(work):
+    """pluto.ble: the Pluto measures a Bluetooth LE advertiser's carrier (tools/pluto_ble.py),
+    receive only. Its JSON goes back to a public branch, so: our own radios' addresses only, no
+    raw capture kept, the output in the job's run folder"""
+    mini = "C2:46:4D:49:4E:01"
+    out = os.path.join(br.run_dir("b"), "ch37.json")
+    chk = lambda *a, **kw: " | ".join(br.check_job(job("b", dict({"do": "pluto.ble", "args": list(a)}, **kw),
+                                                       freq_mhz="bench")))
+    assert chk("rx", out, "--addr", mini) == ""
+    assert chk("rx", out, "--addr", mini.lower(), "--channel", "39", "--seconds", "105", "--gain", "50",
+               "--by-data", background=True) == ""
+    assert chk("rx", out, "--addr=" + mini, "--seconds=5") == ""
+    assert "one of our own radios" in chk("rx", out, "--addr", "11:22:33:44:55:66")
+    assert "one of our own radios" in chk("rx", out)
+    assert "no --keep" in chk("rx", out, "--addr", mini, "--keep", os.path.join(br.run_dir("b"), "x.cs16"))
+    assert "only --addr" in chk("rx", out, "--addr", mini, "--uri", "usb:1.2.5")
+    assert "only --addr" in chk("rx", out, "--addr", mini, "--rate", "20000000")
+    assert "only --addr" in chk("rx", out, "--addr", mini, "--as", "me")
+    assert "every option once" in chk("rx", out, "--addr", mini, "--addr", mini)
+    assert "every option once" in chk("rx", out, "--addr", mini, "--seconds")
+    assert "run folder" in chk("rx", str(work / "x.json"), "--addr", mini)
+    assert "run folder" in chk("rx", os.path.join(br.run_dir("b"), "x.cs16"), "--addr", mini)
+    assert "--seconds 301" in chk("rx", out, "--addr", mini, "--seconds", "301")
+    assert "--seconds 0" in chk("rx", out, "--addr", mini, "--seconds", "0")
+    assert "--channel 12" in chk("rx", out, "--addr", mini, "--channel", "12")
+    assert "--gain 90" in chk("rx", out, "--addr", mini, "--gain", "90")
+    assert "args are rx" in chk("read", out, "--addr", mini)
+    assert "args are rx" in chk()
+    st = {"do": "pluto.ble", "args": ["rx", out, "--addr", mini, "--by-data"], "background": True}
+    argv, cwd, bg = br.command(job("b", st, freq_mhz="bench"), st, br.run_dir("b"))
+    assert bg and cwd == REPO
+    assert argv[1:] == [os.path.join(REPO, "tools", "pluto_ble.py"), "--as", "t1", "rx", out, "--addr", mini,
+                        "--by-data"]
+
+
+def test_pluto_ble_needs_a_checkout_that_has_the_tool(work, tmp_path):
+    old = tmp_path / "old"
+    for d in ("tools", "modem"):
+        (old / d).mkdir(parents=True)
+    out = os.path.join(br.run_dir("b"), "x.json")
+    j = job("b", {"do": "pluto.ble", "args": ["rx", out, "--addr", "C2:46:4D:49:4E:01"]}, freq_mhz="bench",
+            checkout=str(old))
+    assert "no tools/pluto_ble.py" in problems(j)
+
+
 def test_other_channel_claim(work):
     w, _ = stage(work, "x.wav", b"RIFF")
     assert br.check_job(job("a", {"do": "pluto", "args": ["send", w, "--hz", "441850000"]}, freq_mhz=441.850)) == []
