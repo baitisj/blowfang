@@ -1,0 +1,475 @@
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=080 sq=0 mon=0 tune=1 tkf=0 ms=10077095 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+{
+ "build": 4,
+ "dbm_est": -110,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "080",
+ "mod": "2",
+ "mon": "0",
+ "ms": "10077095",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "wd": "1C"
+}
+module hop75.m5u: 1488 bytes, serial 6B164A2E, 18 lines
+   running, serial 6B164A2E
+   module 05:55:00.158: hop: f0 440850000 seconds 75
+   module 05:55:00.358: hop d=+25 ref=080 off=07d back=07d away=06d home=06d
+   module 05:55:00.559: hop d=+100 ref=080 off=080 back=07f away=07f home=080
+   module 05:55:00.759: hop d=+500 ref=07e off=07f back=07d away=082 home=080
+   module 05:55:00.960: hop d=+2000 ref=081 off=081 back=080 away=06d home=070
+   module 05:55:01.060: hop d=-2000 ref=080 off=07e back=07d away=080 home=081
+   module 05:55:01.261: hop d=+10000 ref=07f off=07e back=07f away=083 home=083
+   module 05:55:01.361: settle d=+500 us=080,082,082,081,081,083
+   module 05:55:01.562: bus read=1144 write=1186
+   module 05:55:01.763: hop d=+25 ref=07c off=07f back=07f away=082 home=082
+   module 05:55:01.863: hop d=+100 ref=07f off=07e back=07d away=07f home=07e
+   module 05:55:02.064: hop d=+500 ref=07c off=07c back=080 away=083 home=083
+   module 05:55:02.264: hop d=+2000 ref=081 off=07f back=07d away=07e home=082
+   module 05:55:02.465: hop d=-2000 ref=080 off=07e back=07f away=07f home=07f
+   module 05:55:02.665: hop d=+10000 ref=07f off=07e back=07d away=082 home=080
+   module 05:55:02.766: settle d=+500 us=082,082,082,082,083,084
+   module 05:55:02.866: bus read=1144 write=1188
+   module 05:55:03.067: hop d=+25 ref=07c off=07e back=07e away=081 home=080
+   module 05:55:03.268: hop d=+100 ref=07f off=07e back=080 away=07f home=07f
+   module 05:55:03.468: hop d=+500 ref=07f off=07d back=07f away=081 home=082
+   module 05:55:03.669: hop d=+2000 ref=080 off=07e back=07f away=081 home=07e
+   module 05:55:03.769: hop d=-2000 ref=07f off=07e back=080 away=07b home=080
+   module 05:55:03.970: hop d=+10000 ref=07f off=07d back=07e away=082 home=085
+   module 05:55:04.071: settle d=+500 us=082,082,082,084,084,083
+   module 05:55:04.272: bus read=1144 write=1186
+   module 05:55:04.472: hop d=+25 ref=07e off=082 back=07e away=07f home=07f
+   module 05:55:04.572: hop d=+100 ref=080 off=080 back=07e away=080 home=07f
+   module 05:55:04.773: hop d=+500 ref=081 off=07f back=081 away=084 home=085
+   module 05:55:04.974: hop d=+2000 ref=07e off=07d back=080 away=07e home=082
+   module 05:55:05.174: hop d=-2000 ref=07d off=07e back=080 away=07f home=07e
+   module 05:55:05.375: hop d=+10000 ref=07d off=07c back=080 away=085 home=084
+   module 05:55:05.476: settle d=+500 us=083,084,083,081,083,084
+   module 05:55:05.576: bus read=1144 write=1186
+   module 05:55:05.777: hop d=+25 ref=07d off=081 back=07f away=07e home=07f
+   module 05:55:05.977: hop d=+100 ref=07e off=083 back=080 away=07f home=07e
+   module 05:55:06.178: hop d=+500 ref=07e off=07f back=07f away=082 home=083
+   module 05:55:06.378: hop d=+2000 ref=07f off=081 back=082 away=082 home=07d
+   module 05:55:06.579: hop d=-2000 ref=080 off=07f back=080 away=07f home=07f
+   module 05:55:06.679: hop d=+10000 ref=082 off=080 back=07c away=084 home=081
+   module 05:55:06.780: settle d=+500 us=083,082,081,081,082,081
+   module 05:55:06.981: bus read=1142 write=1188
+   module 05:55:07.181: hop d=+25 ref=081 off=080 back=080 away=07f home=081
+   module 05:55:07.382: hop d=+100 ref=082 off=07f back=081 away=080 home=081
+   module 05:55:07.482: hop d=+500 ref=07d off=080 back=07f away=082 home=081
+   module 05:55:07.683: hop d=+2000 ref=07a off=07e back=07f away=07f home=082
+   module 05:55:07.883: hop d=-2000 ref=07f off=080 back=082 away=07f home=07d
+   module 05:55:08.084: hop d=+10000 ref=080 off=07f back=080 away=084 home=084
+   module 05:55:08.184: settle d=+500 us=081,083,084,084,083,082
+   module 05:55:08.285: bus read=1144 write=1186
+   module 05:55:08.485: hop d=+25 ref=07e off=07e back=080 away=07f home=080
+   module 05:55:08.686: hop d=+100 ref=07e off=07e back=07e away=07e home=07f
+   module 05:55:08.886: hop d=+500 ref=07f off=07f back=080 away=082 home=07e
+   module 05:55:09.087: hop d=+2000 ref=07e off=07d back=07f away=082 home=081
+   module 05:55:09.288: hop d=-2000 ref=080 off=07f back=07e away=07d home=07e
+   module 05:55:09.388: hop d=+10000 ref=07b off=07e back=07f away=084 home=086
+   module 05:55:09.589: settle d=+500 us=083,081,083,083,082,082
+   module 05:55:09.689: bus read=1142 write=1188
+   module 05:55:09.890: hop d=+25 ref=07f off=080 back=081 away=07e home=07e
+   module 05:55:10.090: hop d=+100 ref=07e off=080 back=080 away=07b home=080
+   module 05:55:10.190: hop d=+500 ref=07f off=07e back=07d away=082 home=084
+   module 05:55:10.391: hop d=+2000 ref=07e off=07f back=080 away=07f home=083
+   module 05:55:10.591: hop d=-2000 ref=07e off=07d back=081 away=080 home=07c
+   module 05:55:10.791: hop d=+10000 ref=07d off=080 back=07f away=06b home=06c
+   module 05:55:10.891: settle d=+500 us=080,081,081,082,081,083
+   module 05:55:11.092: bus read=1144 write=1186
+   module 05:55:11.192: hop d=+25 ref=06c off=073 back=07f away=07c home=081
+   module 05:55:11.393: hop d=+100 ref=0b8 off=0b9 back=0ba away=07b home=07f
+   module 05:55:11.594: hop d=+500 ref=0ba off=0bb back=0bb away=082 home=081
+   module 05:55:11.794: hop d=+2000 ref=0ba off=0ba back=0ba away=081 home=080
+   module 05:55:11.995: hop d=-2000 ref=0bf off=0bf back=0be away=07b home=07c
+   module 05:55:12.195: hop d=+10000 ref=0be off=0bf back=0be away=085 home=084
+   module 05:55:12.296: settle d=+500 us=081,082,082,081,080,082
+   module 05:55:12.396: bus read=1144 write=1188
+   module 05:55:12.597: hop d=+25 ref=0b8 off=0b9 back=0b9 away=07b home=07e
+   module 05:55:12.798: hop d=+100 ref=0b8 off=0b8 back=0b9 away=07c home=07b
+   module 05:55:12.998: hop d=+500 ref=0ba off=0b9 back=0bb away=082 home=081
+   module 05:55:13.099: hop d=+2000 ref=0c0 off=0bf back=0bf away=07f home=081
+   module 05:55:13.299: hop d=-2000 ref=0bf off=0bf back=0bf away=07e home=07e
+   module 05:55:13.500: hop d=+10000 ref=0be off=0be back=0bf away=085 home=086
+   module 05:55:13.600: settle d=+500 us=083,083,081,081,083,082
+   module 05:55:13.801: bus read=1144 write=1186
+   module 05:55:13.901: hop d=+25 ref=0b9 off=0b8 back=0b8 away=07b home=07d
+   module 05:55:14.102: hop d=+100 ref=0b8 off=0b8 back=0b7 away=07d home=07f
+   module 05:55:14.302: hop d=+500 ref=0bf off=0bf back=0bf away=081 home=080
+   module 05:55:14.503: hop d=+2000 ref=0bf off=0bf back=0bf away=081 home=07e
+   module 05:55:14.704: hop d=-2000 ref=0bf off=0bf back=0bf away=07b home=07d
+   module 05:55:14.904: hop d=+10000 ref=0b8 off=0b9 back=0b6 away=083 home=085
+   module 05:55:15.004: settle d=+500 us=083,083,082,082,081,083
+   module 05:55:15.105: bus read=1144 write=1188
+   module 05:55:15.305: hop d=+25 ref=0c0 off=0bf back=0bf away=080 home=07f
+   module 05:55:15.506: hop d=+100 ref=0bf off=0bf back=0bf away=07e home=083
+   module 05:55:15.707: hop d=+500 ref=0bf off=0bf back=0bf away=083 home=083
+   module 05:55:15.807: hop d=+2000 ref=0bf off=0bb back=0ba away=082 home=07f
+   module 05:55:16.008: hop d=-2000 ref=0bb off=0ba back=0ba away=07d home=07e
+   module 05:55:16.208: hop d=+10000 ref=0b9 off=0b8 back=0b9 away=080 home=084
+   module 05:55:16.309: settle d=+500 us=082,082,080,083,083,080
+   module 05:55:16.509: bus read=1142 write=1188
+   module 05:55:16.610: hop d=+25 ref=0bf off=0bf back=0bf away=080 home=081
+   module 05:55:16.810: hop d=+100 ref=0bf off=0bf back=0bf away=07f home=07d
+   module 05:55:17.011: hop d=+500 ref=0b8 off=0b8 back=0b9 away=079 home=078
+   module 05:55:17.212: hop d=+2000 ref=0b9 off=0bb back=0ba away=080 home=06e
+   module 05:55:17.413: hop d=-2000 ref=0ba off=0bb back=0ba away=07f home=07f
+   module 05:55:17.614: hop d=+10000 ref=0be off=0bf back=0be away=082 home=081
+   module 05:55:17.714: settle d=+500 us=081,083,083,083,083,083
+   module 05:55:17.815: bus read=1144 write=1186
+   module 05:55:18.016: hop d=+25 ref=0bf off=0bf back=0bf away=07e home=07c
+   module 05:55:18.216: hop d=+100 ref=0b8 off=0b9 back=0b7 away=081 home=07f
+   module 05:55:18.417: hop d=+500 ref=0b7 off=0b9 back=0b8 away=082 home=084
+   module 05:55:18.617: hop d=+2000 ref=0b9 off=0b9 back=0ba away=07f home=083
+   module 05:55:18.717: hop d=-2000 ref=0bf off=0bf back=0bf away=07d home=07b
+   module 05:55:18.918: hop d=+10000 ref=0bf off=0be back=0bf away=085 home=086
+   module 05:55:19.018: settle d=+500 us=081,081,082,082,083,082
+   module 05:55:19.219: bus read=1142 write=1188
+   module 05:55:19.420: hop d=+25 ref=0ba off=0b7 back=0b9 away=07e home=07f
+   module 05:55:19.520: hop d=+100 ref=0ba off=0b7 back=0b9 away=07e home=082
+   module 05:55:19.721: hop d=+500 ref=0b9 off=0b7 back=0b8 away=085 home=087
+   module 05:55:19.921: hop d=+2000 ref=0bf off=0bf back=0bf away=07e home=07e
+   module 05:55:20.122: hop d=-2000 ref=0bf off=0bf back=0bf away=07c home=07e
+   module 05:55:20.323: hop d=+10000 ref=0bf off=0bf back=0be away=084 home=083
+   module 05:55:20.423: settle d=+500 us=082,082,082,081,081,083
+   module 05:55:20.524: bus read=1144 write=1186
+   module 05:55:20.724: hop d=+25 ref=0b8 off=0ba back=0b8 away=07c home=07f
+   module 05:55:20.925: hop d=+100 ref=0b7 off=0b9 back=0b9 away=07e home=07d
+   module 05:55:21.126: hop d=+500 ref=0bf off=0bf back=0bf away=082 home=083
+   module 05:55:21.327: hop d=+2000 ref=0bf off=0bf back=0bf away=07e home=081
+   module 05:55:21.427: hop d=-2000 ref=0bf off=0bf back=0c0 away=07e home=07d
+   module 05:55:21.628: hop d=+10000 ref=0ba off=0b9 back=0ba away=082 home=084
+   module 05:55:21.728: settle d=+500 us=081,082,082,083,082,083
+   module 05:55:21.929: bus read=1142 write=1188
+   module 05:55:22.129: hop d=+25 ref=0bf off=0bf back=0bf away=082 home=07e
+   module 05:55:22.230: hop d=+100 ref=0bf off=0be back=0bf away=081 home=07e
+   module 05:55:22.430: hop d=+500 ref=0bf off=0bf back=0bf away=07e home=07c
+   module 05:55:22.631: hop d=+2000 ref=0b9 off=0b8 back=0b8 away=082 home=081
+   module 05:55:22.832: hop d=-2000 ref=0ba off=0bb back=0ba away=07d home=07f
+   module 05:55:23.032: hop d=+10000 ref=0ba off=0ba back=0b9 away=082 home=082
+   module 05:55:23.132: settle d=+500 us=082,083,084,083,082,082
+   module 05:55:23.233: bus read=1144 write=1186
+   module 05:55:23.433: hop d=+25 ref=0be off=0bf back=0be away=081 home=083
+   module 05:55:23.634: hop d=+100 ref=0be off=0bf back=0be away=07e home=080
+   module 05:55:23.834: hop d=+500 ref=0b7 off=0b9 back=0b8 away=082 home=082
+   module 05:55:24.035: hop d=+2000 ref=0b8 off=0b8 back=0b8 away=07d home=083
+   module 05:55:24.135: hop d=-2000 ref=0bb off=0ba back=0ba away=07c home=07d
+   module 05:55:24.336: hop d=+10000 ref=0bf off=0bf back=0bf away=084 home=082
+   module 05:55:24.436: settle d=+500 us=081,081,07f,080,081,083
+   module 05:55:24.637: bus read=1142 write=1188
+   module 05:55:24.837: hop d=+25 ref=0bf off=0be back=0bf away=080 home=080
+   module 05:55:24.938: hop d=+100 ref=0b9 off=0b7 back=0b9 away=07e home=07f
+   module 05:55:25.138: hop d=+500 ref=0b9 off=0b7 back=0b9 away=081 home=083
+   module 05:55:25.339: hop d=+2000 ref=0b9 off=0b7 back=0b9 away=080 home=081
+   module 05:55:25.540: hop d=-2000 ref=0bf off=0bf back=0bf away=07c home=07d
+   module 05:55:25.740: hop d=+10000 ref=0bf off=0bf back=0bf away=085 home=083
+   module 05:55:25.841: settle d=+500 us=082,083,082,083,082,081
+   module 05:55:25.941: bus read=1144 write=1186
+   module 05:55:26.141: hop d=+25 ref=0b7 off=0b9 back=0b6 away=07d home=07d
+   module 05:55:26.342: hop d=+100 ref=0b7 off=0b9 back=0b7 away=07d home=07c
+   module 05:55:26.543: hop d=+500 ref=0b7 off=0b9 back=0b7 away=083 home=083
+   module 05:55:26.743: hop d=+2000 ref=0bf off=0bf back=0bf away=07f home=07e
+   module 05:55:26.944: hop d=-2000 ref=0bf off=0bf back=0bf away=07f home=07d
+   module 05:55:27.044: hop d=+10000 ref=0bf off=0bf back=0bf away=082 home=083
+   module 05:55:27.145: settle d=+500 us=081,082,082,083,084,082
+   module 05:55:27.345: bus read=1144 write=1186
+   module 05:55:27.546: hop d=+25 ref=0b9 off=0b7 back=0b9 away=07d home=07c
+   module 05:55:27.747: hop d=+100 ref=0b9 off=0b7 back=0bf away=07f home=07d
+   module 05:55:27.847: hop d=+500 ref=0be off=0be back=0bf away=083 home=082
+   module 05:55:28.047: hop d=+2000 ref=0c0 off=0bf back=0bf away=081 home=07f
+   module 05:55:28.248: hop d=-2000 ref=0bf off=0bf back=0bf away=07e home=07f
+   module 05:55:28.449: hop d=+10000 ref=0ba off=0bc back=0ba away=084 home=083
+   module 05:55:28.549: settle d=+500 us=084,087,085,085,085,084
+   module 05:55:28.649: bus read=1142 write=1188
+   module 05:55:28.850: hop d=+25 ref=0be off=0bf back=0be away=07f home=081
+   module 05:55:29.051: hop d=+100 ref=0be off=0bf back=0be away=07e home=07d
+   module 05:55:29.251: hop d=+500 ref=0be off=0bf back=0be away=082 home=080
+   module 05:55:29.452: hop d=+2000 ref=0b7 off=0b9 back=0b7 away=081 home=081
+   module 05:55:29.652: hop d=-2000 ref=0b8 off=0b8 back=0b8 away=07e home=07c
+   module 05:55:29.752: hop d=+10000 ref=0bc off=0ba back=0bb away=085 home=085
+   module 05:55:29.953: settle d=+500 us=082,083,085,082,082,081
+   module 05:55:30.053: bus read=1144 write=1186
+   module 05:55:30.254: hop d=+25 ref=0bf off=0be back=0bf away=07f home=080
+   module 05:55:30.454: hop d=+100 ref=0bf off=0be back=0bf away=07d home=07e
+   module 05:55:30.555: hop d=+500 ref=0b9 off=0b7 back=0b9 away=081 home=081
+   module 05:55:30.755: hop d=+2000 ref=0b9 off=0b7 back=0b9 away=07c home=07e
+   module 05:55:30.956: hop d=-2000 ref=0b9 off=0b8 back=0b8 away=07b home=07c
+   module 05:55:31.156: hop d=+10000 ref=0bf off=0bf back=0bf away=080 home=083
+   module 05:55:31.257: settle d=+500 us=083,083,083,083,082,083
+   module 05:55:31.457: bus read=1142 write=1188
+   module 05:55:31.558: hop d=+25 ref=0bf off=0bf back=0bf away=07f home=07c
+   module 05:55:31.758: hop d=+100 ref=0b9 off=0ba back=0b9 away=07f home=07e
+   module 05:55:31.959: hop d=+500 ref=0b8 off=0b9 back=0b8 away=081 home=083
+   module 05:55:32.160: hop d=+2000 ref=0b7 off=0b9 back=0b6 away=07f home=080
+   module 05:55:32.360: hop d=-2000 ref=0bf off=0bf back=0bf away=07d home=07e
+   module 05:55:32.560: hop d=+10000 ref=0be off=0bf back=0bf away=082 home=080
+   module 05:55:32.661: settle d=+500 us=082,081,081,080,083,080
+   module 05:55:32.761: bus read=1144 write=1186
+   module 05:55:32.962: hop d=+25 ref=0bb off=0b9 back=0ba away=07f home=07f
+   module 05:55:33.162: hop d=+100 ref=0bb off=0ba back=0bb away=07a home=07f
+   module 05:55:33.363: hop d=+500 ref=0ba off=0b9 back=0b9 away=081 home=082
+   module 05:55:33.463: hop d=+2000 ref=0bf off=0be back=0be away=07f home=07e
+   module 05:55:33.664: hop d=-2000 ref=0c1 off=0bf back=0bf away=07d home=07e
+   module 05:55:33.864: hop d=+10000 ref=0bf off=0be back=0bf away=086 home=085
+   module 05:55:33.965: settle d=+500 us=082,081,080,080,080,083
+   module 05:55:34.165: bus read=1142 write=1188
+   module 05:55:34.266: hop d=+25 ref=0ba off=0bb back=0ba away=07c home=07e
+   module 05:55:34.466: hop d=+100 ref=0c0 off=0c1 back=0bf away=07e home=07d
+   module 05:55:34.667: hop d=+500 ref=0bf off=0bf back=0be away=082 home=080
+   module 05:55:34.867: hop d=+2000 ref=0be off=0be back=0be away=07f home=07d
+   module 05:55:35.068: hop d=-2000 ref=0bf off=0ba back=0b8 away=07e home=07d
+   module 05:55:35.268: hop d=+10000 ref=0b8 off=0b8 back=0b9 away=086 home=085
+   module 05:55:35.369: settle d=+500 us=080,081,082,082,081,081
+   module 05:55:35.469: bus read=1144 write=1186
+   module 05:55:35.670: hop d=+25 ref=0bf off=0bf back=0bf away=080 home=07e
+   module 05:55:35.870: hop d=+100 ref=0bf off=0bf back=0c0 away=080 home=080
+   module 05:55:36.071: hop d=+500 ref=0bf off=0bf back=0bf away=082 home=081
+   module 05:55:36.171: hop d=+2000 ref=0b9 off=0b8 back=0b9 away=081 home=081
+   module 05:55:36.372: hop d=-2000 ref=0b9 off=0b7 back=0b9 away=07e home=07f
+   module 05:55:36.573: hop d=+10000 ref=07d off=07e back=07e away=082 home=082
+   module 05:55:36.673: settle d=+500 us=082,081,081,082,082,080
+   module 05:55:36.874: bus read=1144 write=1188
+   module 05:55:36.975: hop d=+25 ref=07e off=07f back=07d away=081 home=080
+   module 05:55:37.175: hop d=+100 ref=07f off=07d back=07f away=080 home=07f
+   module 05:55:37.376: hop d=+500 ref=081 off=081 back=07f away=083 home=080
+   module 05:55:37.577: hop d=+2000 ref=07e off=080 back=07c away=082 home=07f
+   module 05:55:37.778: hop d=-2000 ref=07d off=07d back=07f away=080 home=07f
+   module 05:55:37.978: hop d=+10000 ref=07d off=081 back=07e away=084 home=083
+   module 05:55:38.079: settle d=+500 us=082,081,082,082,080,082
+   module 05:55:38.179: bus read=1142 write=1188
+   module 05:55:38.380: hop d=+25 ref=07f off=07f back=07b away=07f home=07f
+   module 05:55:38.580: hop d=+100 ref=081 off=07c back=07d away=080 home=07f
+   module 05:55:38.781: hop d=+500 ref=07f off=07d back=07f away=082 home=081
+   module 05:55:38.981: hop d=+2000 ref=0bb off=0b9 back=0ba away=07f home=082
+   module 05:55:39.082: hop d=-2000 ref=0bf off=0be back=0bf away=07e home=07d
+   module 05:55:39.282: hop d=+10000 ref=0bf off=0bf back=0bf away=084 home=082
+   module 05:55:39.383: settle d=+500 us=082,083,080,081,081,081
+   module 05:55:39.583: bus read=1144 write=1186
+   module 05:55:39.784: hop d=+25 ref=0ba off=0bb back=0ba away=07e home=07c
+   module 05:55:39.885: hop d=+100 ref=0ba off=0bc back=0ba away=07e home=07f
+   module 05:55:40.085: hop d=+500 ref=0ba off=0bb back=0ba away=080 home=081
+   module 05:55:40.286: hop d=+2000 ref=0bf off=0c0 back=0bf away=082 home=07e
+   module 05:55:40.486: hop d=-2000 ref=0be off=0be back=0be away=07e home=07e
+   module 05:55:40.687: hop d=+10000 ref=0bf off=0bf back=0bf away=083 home=085
+   module 05:55:40.787: settle d=+500 us=082,081,080,081,080,07f
+   module 05:55:40.887: bus read=1142 write=1188
+   module 05:55:41.088: hop d=+25 ref=0bb off=0ba back=0bc away=080 home=07f
+   module 05:55:41.289: hop d=+100 ref=0bf off=0bf back=0bf away=07e home=07e
+   module 05:55:41.489: hop d=+500 ref=0bf off=0bf back=0bf away=080 home=082
+   module 05:55:41.690: hop d=+2000 ref=0bf off=0bf back=0c0 away=083 home=080
+   module 05:55:41.790: hop d=-2000 ref=0b7 off=0b8 back=0b9 away=07e home=07c
+   module 05:55:41.991: hop d=+10000 ref=0b9 off=0b7 back=0b9 away=085 home=083
+   module 05:55:42.091: settle d=+500 us=081,082,082,082,081,080
+   module 05:55:42.292: bus read=1144 write=1186
+   module 05:55:42.492: hop d=+25 ref=0bf off=0bf back=0bf away=07f home=07e
+   module 05:55:42.593: hop d=+100 ref=0bf off=0bf back=0bf away=07e home=07f
+   module 05:55:42.793: hop d=+500 ref=0bf off=0bf back=0bf away=081 home=082
+   module 05:55:42.994: hop d=+2000 ref=0ba off=0bb back=0ba away=080 home=07f
+   module 05:55:43.195: hop d=-2000 ref=0b8 off=0b9 back=0b7 away=07e home=07e
+   module 05:55:43.395: hop d=+10000 ref=0b8 off=0ba back=0b7 away=086 home=086
+   module 05:55:43.496: settle d=+500 us=082,081,082,083,083,082
+   module 05:55:43.596: bus read=1144 write=1188
+   module 05:55:43.796: hop d=+25 ref=0bf off=0bf back=0bf away=07f home=07e
+   module 05:55:43.997: hop d=+100 ref=0bf off=0bf back=0be away=080 home=07c
+   module 05:55:44.198: hop d=+500 ref=0bb off=0ba back=0bb away=083 home=084
+   module 05:55:44.398: hop d=+2000 ref=0bc off=0ba back=0bb away=082 home=07e
+   module 05:55:44.599: hop d=-2000 ref=0b9 off=0b8 back=0b9 away=080 home=07c
+   module 05:55:44.699: hop d=+10000 ref=0bf off=0be back=0bf away=085 home=08a
+   module 05:55:44.799: settle d=+500 us=082,083,083,081,080,083
+   module 05:55:45.000: bus read=1144 write=1186
+   module 05:55:45.201: hop d=+25 ref=0bf off=0bf back=0bf away=07f home=080
+   module 05:55:45.401: hop d=+100 ref=0b8 off=0b9 back=0b9 away=081 home=07e
+   module 05:55:45.502: hop d=+500 ref=0ba off=0bb back=0ba away=080 home=082
+   module 05:55:45.702: hop d=+2000 ref=0ba off=0bc back=0ba away=07e home=07f
+   module 05:55:45.903: hop d=-2000 ref=0bf off=0bf back=0be away=07c home=080
+   module 05:55:46.104: hop d=+10000 ref=0be off=0bf back=0be away=084 home=085
+   module 05:55:46.204: settle d=+500 us=083,083,083,084,085,083
+   module 05:55:46.304: bus read=1142 write=1188
+   module 05:55:46.505: hop d=+25 ref=0b8 off=0b9 back=0b9 away=07e home=080
+   module 05:55:46.705: hop d=+100 ref=0b8 off=0b8 back=0ba away=07e home=080
+   module 05:55:46.906: hop d=+500 ref=0bb off=0b9 back=0c0 away=081 home=082
+   module 05:55:47.107: hop d=+2000 ref=0bf off=0bf back=0bf away=081 home=07e
+   module 05:55:47.307: hop d=-2000 ref=0bf off=0bf back=0bf away=07f home=07d
+   module 05:55:47.408: hop d=+10000 ref=0bf off=0be back=0bf away=086 home=085
+   module 05:55:47.609: settle d=+500 us=081,082,082,082,082,081
+   module 05:55:47.709: bus read=1144 write=1186
+   module 05:55:47.910: hop d=+25 ref=0b8 off=0b9 back=0b8 away=06c home=071
+   module 05:55:48.110: hop d=+100 ref=0bf off=0bf back=0bf away=07e home=07e
+   module 05:55:48.211: hop d=+500 ref=0bf off=0bf back=0bf away=081 home=083
+   module 05:55:48.411: hop d=+2000 ref=0bf off=0bf back=0bf away=07f home=080
+   module 05:55:48.612: hop d=-2000 ref=0b9 off=0ba back=0b9 away=07c home=07c
+   module 05:55:48.813: hop d=+10000 ref=0b6 off=0b9 back=0b7 away=086 home=086
+   module 05:55:48.913: settle d=+500 us=085,084,084,083,084,085
+   module 05:55:49.013: bus read=1144 write=1186
+   module 05:55:49.214: hop d=+25 ref=0be off=0bf back=0bf away=07d home=07f
+   module 05:55:49.414: hop d=+100 ref=0bf off=0bf back=0bf away=07f home=080
+   module 05:55:49.615: hop d=+500 ref=0bf off=0bf back=0bf away=083 home=083
+   module 05:55:49.815: hop d=+2000 ref=0bb off=0b9 back=0bc away=07d home=07f
+   module 05:55:50.016: hop d=-2000 ref=0bb off=0ba back=0bb away=080 home=07e
+   module 05:55:50.217: hop d=+10000 ref=0b9 off=0b7 back=0b9 away=082 home=083
+   module 05:55:50.317: settle d=+500 us=083,083,083,083,083,082
+   module 05:55:50.417: bus read=1142 write=1188
+   module 05:55:50.618: hop d=+25 ref=0bf off=0bf back=0bf away=081 home=07f
+   module 05:55:50.819: hop d=+100 ref=0bf off=0bf back=0bf away=080 home=07d
+   module 05:55:51.019: hop d=+500 ref=0b8 off=0b8 back=0b9 away=082 home=083
+   module 05:55:51.120: hop d=+2000 ref=0b9 off=0ba back=0ba away=081 home=07d
+   module 05:55:51.321: hop d=-2000 ref=0ba off=0bb back=0ba away=07f home=07c
+   module 05:55:51.521: hop d=+10000 ref=0be off=0bf back=0be away=086 home=087
+   module 05:55:51.622: settle d=+500 us=081,081,082,082,082,083
+   module 05:55:51.822: bus read=1144 write=1186
+   module 05:55:51.923: hop d=+25 ref=0bf off=0bf back=0bf away=07e home=07e
+   module 05:55:52.123: hop d=+100 ref=0b7 off=0b9 back=0b8 away=07d home=07d
+   module 05:55:52.324: hop d=+500 ref=0b8 off=0b8 back=0b8 away=084 home=084
+   module 05:55:52.524: hop d=+2000 ref=0ba off=0b9 back=0bb away=081 home=07f
+   module 05:55:52.725: hop d=-2000 ref=0bf off=0bf back=0c0 away=07e home=07d
+   module 05:55:52.926: hop d=+10000 ref=0bf off=0be back=0bf away=086 home=084
+   module 05:55:53.026: settle d=+500 us=084,084,083,083,084,084
+   module 05:55:53.127: bus read=1142 write=1188
+   module 05:55:53.328: hop d=+25 ref=0b9 off=0b7 back=0b9 away=080 home=07d
+   module 05:55:53.528: hop d=+100 ref=0ba off=0b7 back=0b9 away=081 home=07e
+   module 05:55:53.729: hop d=+500 ref=0bd off=0c0 back=0bf away=083 home=081
+   module 05:55:53.829: hop d=+2000 ref=0bf off=0be back=0bf away=07e home=081
+   module 05:55:54.030: hop d=-2000 ref=0bf off=0bf back=0bf away=07d home=07c
+   module 05:55:54.230: hop d=+10000 ref=0be off=0bf back=0b8 away=084 home=084
+   module 05:55:54.331: settle d=+500 us=082,083,083,083,083,081
+   module 05:55:54.532: bus read=1144 write=1186
+   module 05:55:54.632: hop d=+25 ref=0b8 off=0b9 back=0b7 away=080 home=07f
+   module 05:55:54.832: hop d=+100 ref=0bf off=0bf back=0bf away=080 home=07f
+   module 05:55:55.033: hop d=+500 ref=0bf off=0bf back=0bf away=083 home=088
+   module 05:55:55.234: hop d=+2000 ref=0bf off=0bf back=0be away=07e home=082
+   module 05:55:55.434: hop d=-2000 ref=0bc off=0ba back=0bb away=07d home=07e
+   module 05:55:55.635: hop d=+10000 ref=0ba off=0b9 back=0ba away=081 home=084
+   module 05:55:55.735: settle d=+500 us=081,081,082,083,082,081
+   module 05:55:55.836: bus read=1142 write=1188
+   module 05:55:56.036: hop d=+25 ref=0bf off=0bf back=0c0 away=07d home=080
+   module 05:55:56.237: hop d=+100 ref=0bf off=0be back=0bf away=06f home=077
+   module 05:55:56.438: hop d=+500 ref=0bf off=0bf back=0bf away=083 home=082
+   module 05:55:56.538: hop d=+2000 ref=0b9 off=0b8 back=0b8 away=07e home=07f
+   module 05:55:56.738: hop d=-2000 ref=0ba off=0bb back=0ba away=079 home=07e
+   module 05:55:56.939: hop d=+10000 ref=0ba off=0bb back=0b9 away=085 home=084
+   module 05:55:57.039: settle d=+500 us=081,082,082,083,082,083
+   module 05:55:57.240: bus read=1144 write=1186
+   module 05:55:57.440: hop d=+25 ref=0be off=0bf back=0be away=07f home=081
+   module 05:55:57.541: hop d=+100 ref=0be off=0be back=0be away=07f home=07d
+   module 05:55:57.742: hop d=+500 ref=0b8 off=0b9 back=0b8 away=083 home=081
+   module 05:55:57.942: hop d=+2000 ref=0b7 off=0b8 back=0b7 away=081 home=07f
+   module 05:55:58.143: hop d=-2000 ref=0bb off=0b9 back=0bb away=07d home=07e
+   module 05:55:58.344: hop d=+10000 ref=0c0 off=0bf back=0bf away=084 home=082
+   module 05:55:58.445: settle d=+500 us=083,082,082,082,083,083
+   module 05:55:58.545: bus read=1142 write=1188
+   module 05:55:58.746: hop d=+25 ref=0be off=0be back=0bf away=07f home=07d
+   module 05:55:58.947: hop d=+100 ref=0b9 off=0b7 back=0b9 away=07d home=07e
+   module 05:55:59.147: hop d=+500 ref=0b9 off=0b7 back=0ba away=081 home=083
+   module 05:55:59.348: hop d=+2000 ref=0b9 off=0b7 back=0b9 away=080 home=07f
+   module 05:55:59.448: hop d=-2000 ref=0bf off=0bf back=0bf away=07e home=07e
+   module 05:55:59.649: hop d=+10000 ref=0bf off=0bf back=0bf away=084 home=088
+   module 05:55:59.749: settle d=+500 us=081,082,083,083,083,082
+   module 05:55:59.950: bus read=1142 write=1188
+   module 05:56:00.150: hop d=+25 ref=0b8 off=0b9 back=0b7 away=07e home=07c
+   module 05:56:00.251: hop d=+100 ref=0b8 off=0b9 back=0b7 away=07d home=07f
+   module 05:56:00.451: hop d=+500 ref=0be off=0bf back=0be away=083 home=080
+   module 05:56:00.652: hop d=+2000 ref=0bf off=0c0 back=0bf away=080 home=080
+   module 05:56:00.852: hop d=-2000 ref=0bf off=0bf back=0bf away=07f home=080
+   module 05:56:01.053: hop d=+10000 ref=0ba off=0b9 back=0bc away=085 home=084
+   module 05:56:01.153: settle d=+500 us=082,082,082,083,083,083
+   module 05:56:01.254: bus read=1144 write=1186
+   module 05:56:01.454: hop d=+25 ref=0ba off=0b9 back=0b9 away=080 home=080
+   module 05:56:01.655: hop d=+100 ref=0bf off=0bf back=0bf away=07f home=07d
+   module 05:56:01.856: hop d=+500 ref=0bf off=0bf back=0bf away=083 home=083
+   module 05:56:02.056: hop d=+2000 ref=0bf off=0be back=0bf away=06d home=06c
+   module 05:56:02.157: hop d=-2000 ref=0b8 off=0b8 back=0b7 away=07e home=07d
+   module 05:56:02.357: hop d=+10000 ref=0ba off=0bb back=0bb away=088 home=085
+   module 05:56:02.458: settle d=+500 us=083,081,082,081,082,084
+   module 05:56:02.658: bus read=1142 write=1188
+   module 05:56:02.859: hop d=+25 ref=0bf off=0bf back=0be away=07d home=07e
+   module 05:56:02.959: hop d=+100 ref=0bf off=0bf back=0bf away=081 home=081
+   module 05:56:03.160: hop d=+500 ref=0be off=0bf back=0be away=082 home=083
+   module 05:56:03.360: hop d=+2000 ref=0b6 off=0b9 back=0b7 away=080 home=082
+   module 05:56:03.561: hop d=-2000 ref=0b7 off=0b9 back=0b7 away=081 home=081
+   module 05:56:03.761: hop d=+10000 ref=0ba off=0b9 back=0bb away=083 home=082
+   module 05:56:03.862: settle d=+500 us=083,082,081,080,080,081
+   module 05:56:03.962: bus read=1144 write=1186
+   module 05:56:04.163: hop d=+25 ref=07f off=080 back=07c away=07e home=080
+   module 05:56:04.364: hop d=+100 ref=07e off=080 back=07e away=07d home=081
+   module 05:56:04.565: hop d=+500 ref=07d off=07c back=080 away=07f home=081
+   module 05:56:04.766: hop d=+2000 ref=07e off=081 back=07f away=07e home=080
+   module 05:56:04.966: hop d=-2000 ref=07d off=080 back=07f away=07f home=07f
+   module 05:56:05.067: hop d=+10000 ref=07f off=081 back=07d away=081 home=081
+   module 05:56:05.167: settle d=+500 us=083,081,080,080,07f,082
+   module 05:56:05.368: bus read=1144 write=1188
+   module 05:56:05.569: hop d=+25 ref=081 off=07f back=07f away=07f home=07f
+   module 05:56:05.769: hop d=+100 ref=080 off=07e back=07e away=07b home=07d
+   module 05:56:05.870: hop d=+500 ref=07d off=07f back=07c away=082 home=082
+   module 05:56:06.070: hop d=+2000 ref=080 off=07f back=07e away=07f home=082
+   module 05:56:06.271: hop d=-2000 ref=080 off=080 back=07f away=07e home=07d
+   module 05:56:06.471: hop d=+10000 ref=0bf off=0bf back=0bf away=085 home=085
+   module 05:56:06.572: settle d=+500 us=082,082,083,083,085,082
+   module 05:56:06.672: bus read=1144 write=1186
+   module 05:56:06.873: hop d=+25 ref=0bc off=0ba back=0ba away=081 home=07f
+   module 05:56:07.073: hop d=+100 ref=0bc off=0ba back=0bc away=07d home=07c
+   module 05:56:07.274: hop d=+500 ref=0bf off=0bf back=0bf away=081 home=07f
+   module 05:56:07.474: hop d=+2000 ref=0bf off=0bf back=0bf away=080 home=07d
+   module 05:56:07.675: hop d=-2000 ref=0be off=0be back=0be away=07f home=080
+   module 05:56:07.775: hop d=+10000 ref=0b9 off=0b8 back=0b9 away=085 home=087
+   module 05:56:07.976: settle d=+500 us=083,081,083,083,082,082
+   module 05:56:08.076: bus read=1142 write=1188
+   module 05:56:08.277: hop d=+25 ref=0ba off=0bb back=0ba away=07d home=080
+   module 05:56:08.478: hop d=+100 ref=0bf off=0bf back=0bf away=082 home=07f
+   module 05:56:08.578: hop d=+500 ref=0bf off=0c0 back=0bf away=082 home=082
+   module 05:56:08.778: hop d=+2000 ref=0bf off=0bf back=0bf away=07e home=081
+   module 05:56:08.979: hop d=-2000 ref=0b7 off=0b9 back=0b7 away=081 home=07d
+   module 05:56:09.179: hop d=+10000 ref=0b7 off=0b9 back=0b7 away=084 home=087
+   module 05:56:09.280: settle d=+500 us=080,080,081,085,083,082
+   module 05:56:09.380: bus read=1144 write=1186
+   module 05:56:09.581: hop d=+25 ref=0bf off=0bf back=0bf away=081 home=07f
+   module 05:56:09.781: hop d=+100 ref=0be off=0bf back=0bf away=080 home=081
+   module 05:56:09.982: hop d=+500 ref=0bf off=0bf back=0c0 away=082 home=081
+   module 05:56:10.182: hop d=+2000 ref=0bc off=0ba back=0bb away=082 home=07f
+   module 05:56:10.383: hop d=-2000 ref=0ba off=0b9 back=0b9 away=07d home=07f
+   module 05:56:10.584: hop d=+10000 ref=0b9 off=0b7 back=0b9 away=081 home=083
+   module 05:56:10.684: settle d=+500 us=082,084,083,087,084,083
+   module 05:56:10.784: bus read=1144 write=1186
+   module 05:56:10.985: hop d=+25 ref=0bf off=0bf back=0bf away=07e home=07e
+   module 05:56:11.186: hop d=+100 ref=0bf off=0be back=0bf away=080 home=07f
+   module 05:56:11.386: hop d=+500 ref=0b9 off=0ba back=0ba away=083 home=081
+   module 05:56:11.486: hop d=+2000 ref=0ba off=0bc back=0ba away=081 home=07f
+   module 05:56:11.687: hop d=-2000 ref=0b9 off=0bb back=0b9 away=07e home=07a
+   module 05:56:11.887: hop d=+10000 ref=0be off=0be back=0be away=084 home=084
+   module 05:56:11.988: settle d=+500 us=082,082,082,082,080,080
+   module 05:56:12.188: bus read=1142 write=1188
+   module 05:56:12.289: hop d=+25 ref=0b6 off=0b9 back=0b7 away=083 home=07e
+   module 05:56:12.489: hop d=+100 ref=0b7 off=0b9 back=0b8 away=07f home=07f
+   module 05:56:12.690: hop d=+500 ref=0b8 off=0b8 back=0b8 away=082 home=082
+   module 05:56:12.890: hop d=+2000 ref=0ba off=0be back=0bf away=07f home=07f
+   module 05:56:13.091: hop d=-2000 ref=0bf off=0bf back=0bf away=07f home=07e
+   module 05:56:13.292: hop d=+10000 ref=0bf off=0be back=0bf away=083 home=07f
+   module 05:56:13.392: settle d=+500 us=083,085,085,084,084,083
+   module 05:56:13.493: bus read=1144 write=1186
+   module 05:56:13.693: hop d=+25 ref=0b9 off=0b7 back=0b7 away=07f home=07c
+   module 05:56:13.894: hop d=+100 ref=0b9 off=0b8 back=0b9 away=07d home=07d
+   module 05:56:14.094: hop d=+500 ref=0bf off=0be back=0bf away=083 home=082
+   module 05:56:14.195: hop d=+2000 ref=0bf off=0bf back=0bf away=083 home=080
+   module 05:56:14.395: hop d=-2000 ref=0bf off=0bf back=0bf away=081 home=080
+   module 05:56:14.596: hop d=+10000 ref=0b9 off=0b9 back=0b8 away=084 home=085
+   module 05:56:14.696: settle d=+500 us=083,083,082,081,082,083
+   module 05:56:14.897: bus read=1142 write=1188
+   module 05:56:14.997: hop d=+25 ref=0b8 off=0ba back=0b8 away=080 home=07f
+   module 05:56:15.197: hop d=+100 ref=0be off=0bf back=0be away=080 home=080
+   module 05:56:15.398: hop d=+500 ref=0bf off=0bf back=0bf away=084 home=085
+   module 05:56:15.599: hop d=+2000 ref=0bd off=0bf back=0bf away=082 home=082
+   module 05:56:15.799: hop d=-2000 ref=0bb off=0b9 back=0bc away=07d home=07f
+   module 05:56:16.000: hop d=+10000 ref=0bb off=0ba back=0ba away=085 home=086
+   module 05:56:16.100: settle d=+500 us=081,081,082,082,082,083
+   module 05:56:16.201: bus read=1144 write=1186
+MODULE END 00000038 (449 lines of its own, 82.1 s with the upload)

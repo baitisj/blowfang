@@ -1,0 +1,43 @@
+2026-12-07T05:54:53Z job mini-hop-1 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e at a75069b5728e5a0bd94d5ef2f6fd477e2a7f4327
+2026-12-07T05:54:53Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-07T05:54:54Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=080 sq=0 mon=0 tune=1 tkf=0 ms=10077095 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T05:54:54Z   {
+2026-12-07T05:54:54Z    "build": 4,
+2026-12-07T05:54:54Z    "dbm_est": -110,
+2026-12-07T05:54:54Z    "hz": "440850000",
+2026-12-07T05:54:54Z    "key": "FF",
+2026-12-07T05:54:54Z    "keys": "none",
+2026-12-07T05:54:54Z    "lcdfault": "0",
+2026-12-07T05:54:54Z    "lv": "080",
+2026-12-07T05:54:54Z    "mod": "2",
+2026-12-07T05:54:54Z    "mon": "0",
+2026-12-07T05:54:54Z    "ms": "10077095",
+2026-12-07T05:54:54Z    "ptt": "0",
+2026-12-07T05:54:54Z    "r30": "BFF1",
+2026-12-07T05:54:54Z    "rf": "4829",
+2026-12-07T05:54:54Z    "rf_chip_ok": true,
+2026-12-07T05:54:54Z    "spi": "41BB07FF",
+2026-12-07T05:54:54Z    "spi_id": "83760F",
+2026-12-07T05:54:54Z    "sq": "0",
+2026-12-07T05:54:54Z    "tkf": "0",
+2026-12-07T05:54:54Z    "tune": "1",
+2026-12-07T05:54:54Z    "wd": "1C"
+2026-12-07T05:54:54Z   }
+2026-12-07T05:54:54Z step 1 (mini.system) rc=0
+2026-12-07T05:54:54Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-hop-1/hop75.m5u 110
+2026-12-07T05:54:56Z step 2 (mini.system) rc=0
+2026-12-07T05:55:10Z step 3 (wait) rc=0
+2026-12-07T05:55:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/tools/pluto_bench.py --as mini steps /home/baitisj/blowfang-work/runs/inbox/mini-hop-1/tone1k-18s.wav --gains -30,-30,-30 --hz 440850000 --pause 2 --out /home/baitisj/blowfang-work/runs/queue/mini-hop-1/steps.json
+steps: 3 sends of tone1k-18s.wav (18.0 s), peak deviation 1500 Hz before pre-emphasis, 1501 Hz sent, gains -30,-30,-30 dB
+steps gain -30: 25.4 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 05:55:11Z
+end 05:55:36Z: 25.4 s of signal in 25.3 s (kept up)
+steps gain -30: 25.4 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 05:55:38Z
+end 05:56:03Z: 25.4 s of signal in 25.3 s (kept up)
+steps gain -30: 25.4 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 05:56:06Z
+end 05:56:31Z: 25.4 s of signal in 25.3 s (kept up)
+2026-12-07T05:56:34Z step 4 (pluto) rc=0
+2026-12-07T05:57:14Z step 5 (wait) rc=0
+2026-12-07T05:57:14Z job mini-hop-1 done

@@ -1,0 +1,16 @@
+[
+ {
+  "name": "steps.json",
+  "bytes": 410,
+  "sha256": "3a4b8c6a45001f33e85eb84954de62aef6769f4d747bb91d31fce2e8c9d61b7a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hop-1/steps.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 33429,
+  "sha256": "897624d0baf8e747df551940a65baa1c69fe460b6c61603d94af9b79513da67b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hop-1/mini-system.out"
+ }
+]
