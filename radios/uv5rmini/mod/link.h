@@ -109,6 +109,15 @@ static inline void link_quiet(const mm_api_t *api) {
   api->fd_write(0x71, 0);
 }
 
+/* REG_70 for an over's data: bit 7 and the gain that sets the deviation. The link's own
+ * (ML_TXGAIN, as the K6 sends) reads 5.9 kHz from this radio on the Pluto (job
+ * mini-tnc2-trial-510e3dc-a, 2026-12-07), wide for a 12.5 kHz channel; a module may set another
+ * before an over (mod/linkrx.c -D LINK_DEV_SWEEP), and -D LINK_TXGAIN builds one in. */
+#ifndef LINK_TXGAIN
+#define LINK_TXGAIN ML_TXGAIN
+#endif
+static uint16_t link_txgain = LINK_TXGAIN;
+
 static inline void link_tx_begin(const mm_api_t *api, link_tx_t *x, int type, int seq, const uint8_t *data, int n,
                                  uint32_t pa) {
   ml_frame(x->air, type, seq, data, n);
@@ -205,7 +214,7 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
       api->fd_write(0x5B, 0x5555);
       api->fd_write(0x5C, SRX_CRC_OFF);
       api->fd_write(0x5D, (uint16_t)((ML_AIR - 1) << 8));
-      api->fd_write(0x70, ML_TXGAIN);
+      api->fd_write(0x70, link_txgain);
       x->st = LT_LOAD;
       return 1;
     case LT_LOAD:                                     /* the packet into the modem */
