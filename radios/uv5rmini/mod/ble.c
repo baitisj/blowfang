@@ -56,13 +56,16 @@
 #define BLE_TX_STEP 7
 #endif
 /* The 24 MHz crystal's two load capacitors, 0 to 15 each (-1: left as found). Bluetooth's
- * carrier comes from this crystal: as our image leaves it the Mini's advertising measured
- * 125 kHz high on the Pluto (52 ppm; the link layer allows 150 kHz for both ends together).
- * 10 is what JieLi's boards and the stock firmware set. BLE_OSC_SWEEP (ms a step, 0: none)
- * goes through all sixteen values in turn while advertising, the value in the advertising
- * data, for tools/pluto_ble.py --by-data to read the carrier at each. */
+ * carrier comes from this crystal: as the bootloader leaves them (3 and 3) the Mini's
+ * advertising measured 125 kHz high on the Pluto (52 ppm; the link layer allows 150 kHz for
+ * both ends together). JieLi's boards and the stock firmware set 10. Measured on the one
+ * Mini we have, against the middle of a dozen neighbours' carriers (2026-12-07): 199 kHz
+ * high at 0, 125 at 3, 16 at 10, 5 at 11, 6 low at 12, 33 low at 15. So 11.
+ * BLE_OSC_SWEEP (ms a step, 0: none) goes through all sixteen values in turn while
+ * advertising, the value in the advertising data, for tools/pluto_ble.py --by-data to read
+ * the carrier at each. */
 #ifndef BLE_OSC_CAP
-#define BLE_OSC_CAP 10
+#define BLE_OSC_CAP 11
 #endif
 #ifndef BLE_OSC_SWEEP
 #define BLE_OSC_SWEEP 0u
