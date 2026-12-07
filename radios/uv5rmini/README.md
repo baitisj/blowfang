@@ -623,6 +623,11 @@ lost 11 s old: its `ble rp` lines show a quarter of the central's packets arrivi
 seconds, then eight in a row on the channels around 2.44 GHz, hamlet's side reporting the
 loss at that moment and the module's timer 0.4 s behind it.
 
+With the 5 s timeout asked for (and still at the lowest power step) a link lived 245 s to its
+clean end with 38 % of the central's packets damaged at the Mini, up to 12 in a row. With the
+power step set, hamlet's adapter saw the Mini at -62 and -56 dBm (-84 dBm with the step at 0
+the same quarter of an hour), and over three links 5 % were damaged, at most 3 in a row.
+
 <!-- SITE-SPECIFIC: end -->
 
 Hamlet's `ble_serial_probe.py scan` is the check from the outside. The simulator has no model
