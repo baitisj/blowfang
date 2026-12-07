@@ -197,25 +197,27 @@ def test_chirp_refuses_a_gain_out_of_range():
 
 
 def test_upload_by_log_resends_until_the_module_runs(tmp_path, monkeypatch, capsys):
-    """k6_upload --listen log: every chunk each send; a K6 report alone sends again; a module
-    line ends it"""
+    """k6_upload --listen log: every chunk each send; a K6 report alone sends again, and so does a
+    line of some other module (EXPLORE runs its own); the K6's run line for this transfer ends it"""
     import types
     import k6_upload as ku
     log = tmp_path / "k6.log"
     log.write_text("K6 BOOT end seq=1\n")
-    lines = iter(["K6 ARQ sent seq=2 ms=900\n", "K6 MOD say chirp start sel=1\n"])
-    sent = []
-    monkeypatch.setattr(ku, "mod_wav", lambda a, w, s, x, only, p: sent.append(only) or "n chunks")
+    lines = iter(["K6 ARQ sent seq=2 ms=900\n", "K6 MOD say DMR end n=0 h=1 lost=45 steps=1904\n",
+                  "K6 MOD run serial={serial} code=3012 B at 0x20001010 stack=2200 B scratch=900 B\n"])
+    sent, serials = [], []
+    monkeypatch.setattr(ku, "mod_wav", lambda a, w, s, x, only, p: (sent.append(only), serials.append(s)) and "n chunks")
     monkeypatch.setattr(ku, "chunks_of", lambda a, p=None: 20)
-    monkeypatch.setattr(ku, "key_and_play", lambda a, w: open(log, "a").write(next(lines)))
-    a = types.SimpleNamespace(log=str(log), payload="XL", phy="F", baud=1800.0, rounds=3, run_s=0.0,
+    monkeypatch.setattr(ku, "key_and_play", lambda a, w: open(log, "a").write(next(lines).format(serial=serials[-1])))
+    a = types.SimpleNamespace(log=str(log), payload="XL", phy="F", baud=1800.0, rounds=3, run_s=-25.0,
                               dry_run=False)
     assert ku.upload_by_log(a) == 0
-    assert sent == [None, None]
+    assert sent == [None, None, None] and len(set(serials)) == 1
     out = capsys.readouterr().out
-    assert "K6 report, no module line" in out and "the K6 runs it: K6 MOD say chirp start" in out
+    assert "K6 report, no run line" in out and f"no 'K6 MOD run serial={serials[0]}'" in out
+    assert f"the K6 runs it: K6 MOD run serial={serials[0]}" in out
     lines = iter(["K6 ARQ sent seq=3 ms=900\n"])
-    monkeypatch.setattr(ku, "log_watch", lambda path, since, seconds: ("report", "K6 ARQ sent seq=3"))
+    monkeypatch.setattr(ku, "log_watch", lambda path, since, seconds, serial=None: ("report", "K6 ARQ sent seq=3"))
     a.rounds = 1
     assert ku.upload_by_log(a) == 1
 
