@@ -17,10 +17,10 @@
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-07T16:17:16Z",
+   "utc": "2026-12-07T16:19:01Z",
    "state": "UNKNOWN",
-   "why": "no battery field in its lines",
-   "seen": "2026-12-07T16:17:16Z"
+   "why": "no line from the radio",
+   "seen": "2026-12-07T16:19:01Z"
   },
   "uv21": {
    "utc": "2026-12-07T15:50:25Z",
@@ -40,5 +40,5 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-07T16:18:52Z"
+ "updated": "2026-12-07T16:19:01Z"
 }
