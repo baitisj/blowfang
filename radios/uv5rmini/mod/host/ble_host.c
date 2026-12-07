@@ -130,6 +130,23 @@ int main(void) {
   acl_in(6, (const u8[]){0x01, 0x03, 0x00, 0x01, 0x10, 0x07, 0x07}, 7);
   want("pairing: not supported", 6, (const u8[]){0x05, 0x05}, 2);
 
+  /* the longer supervision timeout, asked for a second into the link (the clock here stands at 0) */
+  nsent = 0;
+  par_ask(999);
+  none("no parameter request before a second has passed");
+  par_ask(1000);
+  want("then one: 30 to 50 ms, no latency, 5 s", 5, (const u8[]){0x12, 0x01, 8, 0, 24, 0, 40, 0, 0, 0, 0xF4, 0x01}, 12);
+  completed(1);
+  nsent = 0;
+  par_ask(5000);
+  none("and no second one");
+  acl_in(5, (const u8[]){0x13, 0x01, 2, 0, 0, 0}, 6);
+  none("its answer needs none");
+  const u8 upd[] = {0x3E, 10, 0x03, 0x00, 0x40, 0x00, 36, 0, 0, 0, 0xF4, 0x01};
+  host_in(HCI_EVT, upd, sizeof upd);
+  printf("%s the controller's report of the new timing is kept (timeout %d)\n", c_to == 500 && n_par == 1 ? "ok  " : "FAIL", c_to);
+  fails += !(c_to == 500 && n_par == 1);
+
   /* the controller's room: no more than TX_ROOM packets are with it at a time, the rest wait
    * for its completed-packets events and go out in their order */
   hold = 1;

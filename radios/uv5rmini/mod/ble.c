@@ -47,6 +47,12 @@
 #define BLE_SECONDS 120
 #endif
 #define BLE_NAME "BLOWFANG MINI"
+/* The supervision timeout this side asks the other for, a second into a link (an L2CAP
+ * connection parameter update request; 0: none). BlueZ starts a link with 420 ms, nine
+ * events at its 45 ms: one bad half second on 2.4 GHz and the link is gone. */
+#ifndef BLE_SUP_MS
+#define BLE_SUP_MS 5000
+#endif
 #ifdef BLE_LINK
 #define BLE_SAY_MS 30000u              /* the state line: seldom, a line holds the loop and the link listens */
 #else
@@ -791,6 +797,7 @@ static void host_start(void) {
 #define HCI_ACL 2
 #define HCI_EVT 4
 static u16 conn = 0xFFFFu, gone = 0xFFFFu, cccd, c_int, c_to;
+static u32 par_due, n_par;                         /* when to ask for the longer timeout; updates the controller reported */
 static u32 gaps;                                   /* times the loop's clock moved a second at once */
 static u32 n_conn, n_disc, n_rx, n_tx, n_bytes;
 static void l2cap_send(u16 cid, const u8 *d, int n);
@@ -906,7 +913,7 @@ static void l2cap_send(u16 cid, const u8 *d, int n) {
   b[6] = (u8)cid;
   b[7] = (u8)(cid >> 8);
   memcpy(b + 8, d, (unsigned)n);
-  if (cid == 4) tr_add(1, d, n);
+  if (cid == 4 || cid == 5) tr_add(1, d, n);       /* (5: the parameter request, its answer is 13 with the result) */
   if ((oq_head + 1u) % OQ_N == oq_tail) {          /* more waiting than the list holds: lost, counted */
     oq_lost++;
     return;
@@ -1398,7 +1405,14 @@ static void log_say(void) {
 
 static void host_in(u8 type, const u8 *b, int n) {
   if (type == HCI_EVT && n >= 2) {
-    if (b[0] == 0x3E && n >= 6 && b[2] == 0x01) {          /* LE connection complete */
+    if (b[0] == 0x3E && n >= 12 && b[2] == 0x03) {         /* LE connection update complete */
+      if (b[3] == 0) {
+        c_int = (u16)(b[6] | b[7] << 8);
+        c_to = (u16)(b[10] | b[11] << 8);
+        n_par++;
+      }
+      tr_event(b, n);
+    } else if (b[0] == 0x3E && n >= 6 && b[2] == 0x01) {   /* LE connection complete */
       u16 h = (u16)(b[4] | (b[5] & 0x0F) << 8);
       if (b[3] == 0 && h != conn) {
         conn = h;
@@ -1408,6 +1422,7 @@ static void host_in(u8 type, const u8 *b, int n) {
         tr_n = tr_said = 0;
         tr_t0 = now_ms();
         conn_say = 1;
+        par_due = BLE_SUP_MS ? tr_t0 + 1000u : 0;
         show_soon();
         if (n >= 20) {                                     /* its timing, as the other side set it */
           c_int = (u16)(b[14] | b[15] << 8);
@@ -1451,6 +1466,7 @@ static void host_in(u8 type, const u8 *b, int n) {
       p = mm_int(mm_put(p, " int="), c_int);               /* units of 1.25 ms */
       p = mm_int(mm_put(p, " to="), c_to);                 /* units of 10 ms */
       p = mm_int(mm_put(p, " gap="), (int32_t)gaps);
+      p = mm_int(mm_put(p, " par="), (int32_t)n_par);       /* parameter updates the controller reported */
       p = mm_int(mm_put(p, " oq="), (int32_t)oq_peak);      /* most that waited to be sent; lost for want of room */
       p = mm_int(mm_put(p, " lost="), (int32_t)oq_lost);
       line(t);
@@ -1484,11 +1500,24 @@ static void host_in(u8 type, const u8 *b, int n) {
     } else if (cid == 6 && len >= 1 && b[8] == 0x01) {     /* pairing request: not supported */
       u8 r[2] = {0x05, 0x05};
       l2cap_send(6, r, 2);
-    } else if (cid == 5 && len >= 2 && b[8] != 0x01 && b[8] != 0x13 && b[8] != 0x15) {
+    } else if (cid == 5 && len >= 2 && b[8] == 0x13) {    /* the answer to the parameter request */
+      tr_add(0, b + 8, len);
+    } else if (cid == 5 && len >= 2 && b[8] != 0x01 && b[8] != 0x15) {
       u8 r[6] = {0x01, b[9], 2, 0, 0, 0};                  /* a signalling request: rejected */
       l2cap_send(5, r, 6);
     }
   }
+}
+
+/* a second into a link: the connection parameter update request (interval 30 to 50 ms, no
+ * latency, the longer timeout). The other side answers on the same channel (13, result 0:
+ * taken) and its controller then changes the link's timing at an instant. */
+static void par_ask(u32 now) {
+  static const u8 r[12] = {0x12, 0x01, 8, 0, 24, 0, 40, 0, 0, 0,
+                           (u8)(BLE_SUP_MS / 10), (u8)(BLE_SUP_MS / 10 >> 8)};
+  if (!par_due || conn == 0xFFFFu || (int32_t)(now - par_due) < 0) return;
+  par_due = 0;
+  l2cap_send(5, r, 12);
 }
 
 static void host_poll(void) {
@@ -1583,6 +1612,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
     timers_run(now);
     host_poll();
     adv_watch(now);
+    par_ask(now);
     loop_t = now_ms();
     if (phase == 0) {
       say_state("ble up");
