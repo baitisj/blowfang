@@ -1,0 +1,82 @@
+{
+ "id": "mini-surf-2",
+ "who": "mini",
+ "freq_mhz": 440.85,
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:surf480.m5u",
+   "sha256": "0ff6b16a29bc82e3bc0a8a586ace97f66b94166901e8e2a39f1ad10b021a2db0",
+   "seconds": 560,
+   "timeout": 600,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 90
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "steps",
+    "job:tone1k-6s.wav",
+    "--gains",
+    "-60,-45,-30",
+    "--hz",
+    "440850000",
+    "--pause",
+    "8",
+    "--out",
+    "run:steps.json"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 100
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "steps",
+    "job:tone1k-6s.wav",
+    "--gains",
+    "-60,-45,-30",
+    "--hz",
+    "440850000",
+    "--pause",
+    "8",
+    "--out",
+    "run:steps2.json"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 100
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "steps",
+    "job:tone1k-6s.wav",
+    "--gains",
+    "-60,-45,-30",
+    "--hz",
+    "440850000",
+    "--pause",
+    "8",
+    "--out",
+    "run:steps3.json"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 120
+  }
+ ]
+}
