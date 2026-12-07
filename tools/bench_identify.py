@@ -44,7 +44,12 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-RADIOS = ("k6", "uv21", "uv380", "rt950")
+RADIOS = (
+    "k6",
+    "uv21",
+    "uv380",
+    "rt950",
+)
 ASK_EVERY_S = 5.0
 SECONDS = {"k6": 25.0, "uv21": 15.0, "rt950": 6.0}   # the K6's lines come every 10 s
 # each radio's own answer, and lines that name another radio (the wrong radio on this port)

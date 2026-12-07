@@ -1,0 +1,309 @@
+"""tools/pluto_minilink.py: the Pluto as a radio of the K6 and Mini's data link and as the KISS
+modem on TCP behind it. No Pluto here: packets against the radios' own C header, an over as a
+frequency track and back out of its IQ, and two such modems with an air between them made of
+their own tracks, with Ragtime's stand-in on each one's ports."""
+import asyncio
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+
+import numpy as np
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import bench_tnc as bt  # noqa: E402
+import pluto_minilink as pm  # noqa: E402
+
+HEADER = os.path.join(ROOT, "c", "k6", "mod", "minilink.h")
+# ml_frame(out, ML_DATA, 0x2a, "\x01\x17hello Ragtime \xc0\xdb\0", 19), from the header compiled as it is
+GOLD = ("54e03789ec925b418616bd1922f6307e3d1048f8add6ba8f6759c7a2bf34ca18305393df92eca7158adc"
+        "f486554e5966778193d5c6918acde7d14e0932171371")
+
+
+def test_the_packet_is_the_radios_own():
+    data = b"\x01\x17hello Ragtime \xc0\xdb\x00"
+    p = pm.packet(pm.ML_DATA, 0x2A, data)
+    assert len(p) == 64 and p.hex() == GOLD
+    src = open(HEADER).read()
+    for name, val in (("ML_MAGIC", "0xAB"), ("ML_DATA", "1"), ("ML_ECHO", "2"), ("ML_MAX", "40"), ("ML_LEN", "64")):
+        assert re.search(rf"#define {name} +{val}u?\b", src), name
+    assert (pm.ML_MAGIC, pm.ML_DATA, pm.ML_ECHO, pm.ML_MAX, pm.ML_LEN) == (0xAB, 1, 2, 40, 64)
+    assert pm.OVER_PKTS == bt.OVER_PKTS and pm.ML_MAX == bt.FRAME_MAX
+    # on the air as the header's ml_air has it: 64 bytes of 0x55 (20 the chip's, ML_PRE in the FIFO), the sync, the packet
+    assert "#define ML_PRE 44 " in src and "(uint8_t)(0x363E6B07u >> (8 * (i - ML_PRE)))" in src
+    air = pm.over_bytes([data, b"two"], 0x2A)
+    one = b"\x55" * 64 + bytes([0x07, 0x6B, 0x3E, 0x36])
+    assert air == (b"\x55" * 45 + (one + p) * 2 + (one + pm.packet(pm.ML_DATA, 0x2B, b"two")) * 2 + b"\x55" * 90)
+    assert pm.open_packet(p) == (1, pm.ML_DATA, 0x2A, data)
+    swapped = bytes(p[i ^ 1] for i in range(64))
+    assert pm.open_packet(swapped) == (2, pm.ML_DATA, 0x2A, data)
+    assert pm.open_packet(bytes(b ^ 0xFF for b in p)) == (3, pm.ML_DATA, 0x2A, data)
+    assert pm.open_packet(p[:20] + bytes([p[20] ^ 4]) + p[21:]) is None        # one bit wrong: not a packet
+    assert pm.open_packet(p[:63]) is None
+    assert pm.open_packet(pm.packet(pm.ML_DATA, 300, b"x" * 60)) == (1, pm.ML_DATA, 300 & 0xFF, b"x" * 40)
+
+
+def test_the_packet_against_the_header_compiled(tmp_path):
+    """with a C compiler here: the header's own ml_frame, byte for byte, for a few packets"""
+    cc = next((c for c in ("cc", "gcc", "clang") if subprocess.run(["which", c], capture_output=True).returncode == 0), None)
+    if cc is None:
+        pytest.skip("no C compiler")
+    cases = [(pm.ML_DATA, 0x2A, b"\x01\x17hello Ragtime \xc0\xdb\x00"), (pm.ML_ECHO, 255, b""),
+             (pm.ML_DATA, 0, bytes(range(40)))]
+    body = "".join(
+        "  { static const uint8_t d[] = {%s}; ml_frame(o, %d, %d, d, %d); for (int i = 0; i < 64; i++) printf(\"%%02x\", o[i]); "
+        "printf(\"\\n\"); }\n" % (",".join(str(b) for b in d) or "0", k, q, len(d)) for k, q, d in cases)
+    (tmp_path / "t.c").write_text('#include <stdint.h>\n#include <stdio.h>\n#include <string.h>\n#include "%s"\n'
+                                  "int main(void) {\n  uint8_t o[64];\n%s  return 0;\n}\n" % (HEADER, body))
+    r = subprocess.run([cc, "-o", str(tmp_path / "t"), str(tmp_path / "t.c")], capture_output=True, text=True)
+    if r.returncode:
+        pytest.skip("the header does not build alone on this host: " + r.stderr[-200:])
+    got = subprocess.run([str(tmp_path / "t")], capture_output=True, text=True, check=True).stdout.split()
+    assert got == [pm.packet(k, q, d).hex() for k, q, d in cases]
+    assert got[0] == GOLD
+
+
+def test_an_over_comes_back_out_of_its_iq():
+    frames = [bytes([i, 0x15]) + bytes((i * 31 + j) & 0xFF for j in range(38)) for i in range(5)]
+    frames[4] = b"\x05\x11short"
+    track = pm.over_track(frames, 251)
+    # five packets, each twice, behind 64 bytes of preamble and the sync: 133 bytes a copy, with lead and tail
+    assert abs(len(track) / pm.FS_TRACK - (10 * 133 * 8 / 2400 + 0.45)) < 0.2
+    assert float(np.max(np.abs(track))) <= 3000.0 and float(np.percentile(np.abs(track), 90)) > 1800.0
+    for offset, noise in ((0.0, 0.003), (2700.0, 0.02), (-2700.0, 0.02)):
+        pkts, line = pm.decode_burst(pm.track_iq(track, offset_hz=offset, noise=noise))
+        assert [(p["kind"], p["seq"], p["data"]) for p in pkts] == [(pm.ML_DATA, (251 + i) & 0xFF, f)
+                                                                     for i, f in enumerate(frames)], line
+        assert "5 packet(s), 5 heard again, 0 with a bad check" in line
+        assert not any(f.hex() in line for f in frames)
+    assert pm.decode_burst(pm.track_iq(np.zeros(4800), level=0.0))[0] == []          # noise alone: nothing
+    one, _ = pm.decode_burst(pm.track_iq(pm.over_track(frames[:1], 7, copies=1)))
+    assert [(p["seq"], p["data"]) for p in one] == [(7, frames[0])]
+
+
+class Air:
+    """the channel between two stand-in rigs: what one sends, the other's ear gets as a burst of
+    IQ made from the sender's own track, when the over is out"""
+
+    def __init__(self):
+        self.rigs, self.sends, self.lock = [], [], threading.Lock()
+
+
+class StandInRig:
+    fs = pm.FS
+
+    def __init__(self, air, name, over_s=0.3, lose=()):
+        self.air, self.name, self.over_s, self.lose = air, name, over_s, set(lose)
+        self.ears, self.sent, self.listening, self.floors = [], 0, False, []
+        air.rigs.append(self)
+
+    def listen(self, floor):
+        rig = self
+        rig.floors.append(floor)
+
+        class Ear:
+            def __init__(self):
+                self.q, self.on = [], True
+                rig.listening = True
+
+            def poll(self):
+                return self.q.pop(0) if self.q else None
+
+            def busy(self):
+                return any(r.keyed for r in rig.air.rigs if r is not rig)
+
+            def floor(self):
+                return 1e-6
+
+            def alive(self):
+                return True
+
+            def error(self):
+                return None
+
+            def stop(self):
+                self.on = False
+                rig.listening = False
+
+        e = Ear()
+        self.ears.append(e)
+        return e
+
+    keyed = False
+
+    def send(self, track, what):
+        assert not self.listening, "the receiver was on while an over went out"
+        with self.air.lock:
+            assert not any(r.keyed for r in self.air.rigs), "two overs at once"
+            self.keyed = True
+        self.sent += 1
+        self.air.sends.append((self.name, what, len(track) / pm.FS_TRACK))
+        time.sleep(self.over_s)
+        iq = pm.track_iq(track, pad_s=0.3, seed=self.sent)
+        self.keyed = False
+        if self.sent in self.lose:
+            return
+        for r in self.air.rigs:
+            if r is not self and r.ears and r.ears[-1].on:
+                r.ears[-1].q.append(iq)
+
+
+def two_modems(tmp_path, a_args, b_args, lose_a=(), seconds=40.0):
+    """modem A and modem B, each a PlutoRadio on a stand-in rig behind bench_tnc's ports, and
+    `plain` on each: -> (A's result, B's result, the two modems' counts, the air)"""
+    air, ports, done = Air(), {}, {}
+
+    def serve(name, lose):
+        o = bt.options(["serve", "--kiss-port", "0", "--cmd-port", "0", "--seconds", str(seconds), "--leave-after", "0.5"])
+        radio = pm.PlutoRadio(StandInRig(air, name, lose=lose), lambda s: done.setdefault("log", []).append(f"{name} {s}"))
+        done[name] = asyncio.run(bt.serve_run(
+            o, lambda s: None, radios=[radio],
+            ready=lambda hosts, radios: ports.update({name: (hosts[0].kiss_port, hosts[0].cmd_port)})))
+
+    threads = [threading.Thread(target=serve, args=("A", lose_a)), threading.Thread(target=serve, args=("B", ()))]
+    for t in threads:
+        t.start()
+    while len(ports) < 2:
+        assert all(t.is_alive() for t in threads)
+        time.sleep(0.01)
+    rc = {}
+
+    def plain(name, args):
+        out = tmp_path / f"plain-{name}.json"
+        rc[name] = bt.main(["plain", str(out), "--kiss-port", str(ports[name][0]), "--cmd-port", str(ports[name][1]),
+                            "--seconds", str(seconds - 10), "--every", "0"] + args)
+
+    pt = [threading.Thread(target=plain, args=("B", b_args)), threading.Thread(target=plain, args=("A", a_args))]
+    for t in pt:
+        t.start()
+    for t in pt + threads:
+        t.join(seconds + 20)
+        assert not t.is_alive()
+    res = {n: json.loads((tmp_path / f"plain-{n}.json").read_text()) for n in "AB"}
+    return res["A"], res["B"], done, air, rc
+
+
+def test_two_modems_carry_frames_both_ways(tmp_path, capsys):
+    a, b, done, air, rc = two_modems(tmp_path, ["--send", "30,255", "--expect", "1"],
+                                     ["--send", "200", "--first", "51", "--after-heard", "2", "--expect", "2"])
+    assert rc == {"A": 0, "B": 0}, (a["why"], b["why"], done.get("log"))
+    assert [h["says"] for h in b["heard"]] == ["AG7EW 01", "AG7EW 02"] and all(h["good"] for h in b["heard"])
+    assert [h["says"] for h in a["heard"]] == ["AG7EW 51"] and a["heard"][0]["bytes"] == 200
+    assert [s["says"] for s in b["sent"]] == ["AG7EW 51"]
+    ma, mb = done["A"]["modems"][0], done["B"]["modems"][0]
+    # A: eight pieces in two overs of five and three; B: 200 bytes in six pieces, two overs, behind A's
+    assert ma["to_radio"] == 8 and ma["radio"]["overs"] == 2 and ma["radio"]["packets_sent"] == 8
+    assert mb["to_radio"] == 6 and mb["radio"]["overs"] == 2 and mb["radio"]["packets_heard"] == 8 and mb["from_radio"] == 8
+    assert ma["radio"]["packets_heard"] == 6 and ma["radio"]["errors"] == [] and ma["left_waiting"] == 0
+    assert [s[0] for s in air.sends] == ["A", "A", "B", "B"]
+    assert [r["line"] for r in a["reports"]] == ["PTT ON", "PTT OFF"]
+    # an ear that starts again behind an over knows the quiet channel's level from the one before it
+    assert air.rigs[0].floors[0] is None and air.rigs[0].floors[1:] == [1e-6] * 2
+    assert not any(h in "".join(done["log"]) for h in ("AG7EW 0", "4147374557"))       # no frame's bytes in a log
+
+
+def test_a_lost_over_is_a_lost_frame_and_the_answering_end_says_so(tmp_path, capsys):
+    """nothing repeats at this layer (as Ragtime's plain KISS has it): with A's second over lost,
+    the 255-byte frame never completes, B hears one whole frame of the two and sends nothing"""
+    a, b, done, air, rc = two_modems(tmp_path, ["--send", "30,255"],
+                                     ["--send", "60", "--first", "51", "--after-heard", "2", "--expect", "2"],
+                                     lose_a=(2,), seconds=16.0)
+    assert rc == {"A": 0, "B": 1}
+    assert [h["says"] for h in b["heard"]] == ["AG7EW 01"] and b["sent"] == [] and b["pieces_left_over"] == 4
+    assert "nothing sent" in b["why"] and [s[0] for s in air.sends] == ["A", "A"]
+
+
+def free_ports():
+    import socket
+    socks = [socket.socket() for _ in range(2)]
+    for s in socks:
+        s.bind(("127.0.0.1", 0))
+    ports = [s.getsockname()[1] for s in socks]
+    for s in socks:
+        s.close()
+    return ports
+
+
+def test_pluto_bench_tnc_is_the_modem_with_the_benchs_defaults(tmp_path, monkeypatch, capsys):
+    """`pluto_bench.py tnc`: its options as the modem gets them, and the modem's whole run on a
+    stand-in rig: an over for what `plain` hands it, the counts in --out, gone when `plain` has left"""
+    import pluto_bench as pb
+    got = {}
+    monkeypatch.setattr(pm, "run", lambda a: got.update(vars(a)))
+    pb.main(["tnc", "--kiss-port", "8130", "--cmd-port", "8330"])
+    assert (got["hz"], got["gain"], got["dev"], got["rx_gain"], got["minutes"], got["leave_after"]) == \
+        (440_850_000, -40.0, 3000.0, 20, 10.0, 0.0)
+    assert got["rf_off"] is False and got["offset_hz"] == 0.0 and "uri" in got and got["out"] is None
+    with pytest.raises(SystemExit):
+        pb.main(["tnc", "--kiss-port", "8130"])                 # both ports, always
+    monkeypatch.undo()
+
+    air = Air()
+    made = []
+    monkeypatch.setattr(pm, "Rig", lambda a, t_end: made.append((a.gain, t_end)) or StandInRig(air, "P"))
+    k, c = free_ports()
+    out = tmp_path / "tnc-far.json"
+    rc = {}
+    t = threading.Thread(target=lambda: rc.update(plain=bt.main(
+        ["plain", str(tmp_path / "plain.json"), "--kiss-port", str(k), "--cmd-port", str(c), "--send", "30",
+         "--seconds", "20"])))
+    t.start()
+    pb.main(["tnc", "--kiss-port", str(k), "--cmd-port", str(c), "--gain", "-30", "--minutes", "0.5", "--leave-after", "0.5",
+             "--out", str(out)])
+    t.join(30)
+    assert rc == {"plain": 0} and made and made[0][0] == -30.0
+    res = json.loads(out.read_text())
+    m = res["modems"][0]
+    assert res["radio"] == "pluto" and (m["kiss_port"], m["cmd_port"]) == (k, c)
+    assert m["to_radio"] == 1 and m["radio"]["overs"] == 1 and m["radio"]["packets_sent"] == 1 and m["left_waiting"] == 0
+    assert [s[:2] for s in air.sends] == [("P", "link over, 1 packet(s)")]
+    said = capsys.readouterr().out
+    assert "link modem on 440850000 Hz" in said and "1 frame(s) to the Pluto, 0 from it, 1 over(s)" in said
+
+
+def test_the_rig_is_the_parrots_ear_and_the_benchs_send(monkeypatch):
+    """Rig: the ear is pluto_parrot's Listener on the channel (with the floor handed on), a send
+    is pluto_bench's send (ident before and after, the PTT lock and owner check are in there)"""
+    import types
+    import pluto_bench as pb
+    import pluto_parrot as pp
+    calls = []
+
+    class L:
+        def __init__(self, a, rate, q, t_end, floor=None):
+            import queue
+            calls.append(("listen", a.hz, rate, q, floor))
+            self.bursts, self.err = queue.Queue(), None
+            self.det = types.SimpleNamespace(burst=None, floor=3e-7)
+
+        def alive(self):
+            return True
+
+        def stop(self):
+            calls.append(("stop",))
+
+    monkeypatch.setattr(pp, "Listener", L)
+    monkeypatch.setattr(pb, "send", lambda *a: calls.append(("send",) + a[1:]))
+    a = types.SimpleNamespace(hz=440_850_000, offset_hz=0.0, gain=-30.0, rate=pb.RATE, uri=None, rf_off=False, rx_gain=20)
+    rig = pm.Rig(a, time.time() + 60)
+    ear = rig.listen(None)
+    assert ear.poll() is None and not ear.busy() and ear.alive() and ear.floor() == 3e-7 and ear.error() is None
+    ear.rx.bursts.put((np.ones(4, np.complex64), 0.1))
+    ear.rx.det.burst = [1]
+    assert ear.busy() and len(ear.poll()) == 4
+    ear.stop()
+    rig.send(np.zeros(10), "an over")
+    rig.listen(3e-7)
+    assert calls == [("listen", 440_850_000, pb.RATE, pb.RATE // pp.FS, None), ("stop",),
+                     ("send", 440_850_000, 0.0, -30.0, pb.RATE, None, True, "an over"),
+                     ("listen", 440_850_000, pb.RATE, pb.RATE // pp.FS, 3e-7)]
+    with pytest.raises(SystemExit):                             # the bench's limits are pluto_bench's own
+        pm.Rig(types.SimpleNamespace(hz=146_520_000, offset_hz=0.0, gain=-30.0), 0)
+    with pytest.raises(SystemExit):
+        pm.Rig(types.SimpleNamespace(hz=440_850_000, offset_hz=0.0, gain=0.0), 0)
