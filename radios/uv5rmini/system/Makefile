@@ -26,6 +26,7 @@ OBJ := \
 	$(B)/main.o \
 	$(B)/rf.o \
 	$(B)/cal.o \
+	$(B)/bk_power.o \
 	$(B)/tick.o \
 	$(B)/arena.o \
 	$(B)/mod_core.o \
@@ -59,12 +60,19 @@ $(B)/main.o: main.c $(HEADERS) \
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # the receive-only RF chip driver and the timer
-$(B)/rf.o: rf.c $(HEADERS)
+$(B)/rf.o: rf.c $(HEADERS) \
+	$(COMMON)/bk_power.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # the radio's own numbers: the factory's calibration (the settings flash, read only) and the battery
-$(B)/cal.o: cal.c $(HEADERS) ../platform/setflash.h
+$(B)/cal.o: cal.c $(HEADERS) ../platform/setflash.h \
+	$(COMMON)/bk_power.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# the factory's amplifier bias tables, as every radio with this layout reads them (c/common/bk_power.c)
+$(B)/bk_power.o: $(COMMON)/bk_power.c $(COMMON)/bk_power.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 

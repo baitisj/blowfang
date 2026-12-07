@@ -115,6 +115,9 @@ c/common/
 # the BK4829 bus: only the UV-21 base builds it so far
 !c/common/bk4829.*
 !c/common/bk4829_host.c
+# the factory's amplifier bias tables (Baofeng layout): only the UV-5R Mini's image builds them so far
+!c/common/bk_power.*
+!c/common/bk_power_host.c
 # SURF's shared core: only the K6, UV-21 and RT-950 SURFs include it
 !c/common/surf_core.inc
 sotto
@@ -174,6 +177,9 @@ c/common/
 # the BK4829 bus: only the UV-21 base builds it so far
 !c/common/bk4829.*
 !c/common/bk4829_host.c
+# the factory's amplifier bias tables (Baofeng layout): only the UV-5R Mini's image builds them so far
+!c/common/bk_power.*
+!c/common/bk_power_host.c
 # SURF's shared core: only the K6, UV-21 and RT-950 SURFs include it
 !c/common/surf_core.inc
 sotto
@@ -203,6 +209,9 @@ c/common/
 # the BK4829 bus: only the UV-21 base builds it so far
 !c/common/bk4829.*
 !c/common/bk4829_host.c
+# the factory's amplifier bias tables (Baofeng layout): only the UV-5R Mini's image builds them so far
+!c/common/bk_power.*
+!c/common/bk_power_host.c
 tools/ssb_polar_sweep.py
 tests/test_rt950*
 tests/test_ssb_polar.py
@@ -346,6 +355,10 @@ tools/screen_grab.py
 c/common/mod_core.*
 c/common/radio_api.h
 modem/picmod.py
+# the factory's amplifier bias tables as every radio with this layout reads them (system/cal.c and
+# system/rf.c take in c/common/bk_power.h), with their host test
+c/common/bk_power.*
+c/common/bk_power_host.c
 # SURF as a RAM module (mod/surf.c) is the UV-21's SURF and the shared core, included as they
 # are, and its fonts' header is cut from the UV-21's glyph tables (tools/gen_surf_fonts.py)
 radios/uv21/surf/

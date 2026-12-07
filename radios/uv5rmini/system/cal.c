@@ -11,14 +11,17 @@
  * byte for every 10 MHz from 400 MHz and for every 3 MHz from 130 MHz, the last byte for all
  * above. (Read on our radio 2026-12-07 with mod/cal.c: the UHF tables are filled for 400 to
  * 529 MHz, thirteen bytes, and 0 behind; low power is 0xB4 everywhere, full 0xF5 to 0xFA.)
+ * The UV-21 Pro keeps its tables the same way, so finding a frequency's byte and believing it
+ * is shared code: c/common/bk_power.c.
  * The battery: the divider on PB3, the converter's channel 6 (JieLi's adc_api.h), and
  * the converter's control word as mod/batt.h has it, measured on the radio 2026-12-07. */
 #include "sys.h"
 #include "cal.h"
 #include "tick.h"
 #include "../platform/setflash.h"
+#include "../../../c/common/bk_power.h"
 
-static u8 pa[4][16];               /* full UHF, full VHF, low UHF, low VHF */
+static u8 pa[2u * BK_PA_ROWS];     /* the full-power table's two rows (UHF, VHF), then the low-power one's */
 static u8 good;
 static u32 flash_id;
 
@@ -36,10 +39,12 @@ void cal_load(void)
     if (flash_id == 0u || flash_id == 0xFFFFFFu)
         return;
     for (u32 t = 0; t < 4; t++) {
-        if (!sf_read(SF_CMD_READ, at[t], pa[t], 16) || !sf_read(SF_CMD_READ, at[t], again, 16))
+        u8 *row = pa + t * BK_PA_ROW;
+
+        if (!sf_read(SF_CMD_READ, at[t], row, 16) || !sf_read(SF_CMD_READ, at[t], again, 16))
             return;
         for (u32 i = 0; i < 16; i++) {
-            if (pa[t][i] != again[i])
+            if (row[i] != again[i])
                 return;
         }
         wdt_clear();
@@ -53,28 +58,9 @@ uint32_t cal_id(void) { return flash_id; }
 
 uint32_t cal_pa_low(uint32_t hz)
 {
-    u32 mhz = hz / 1000000u, i, t, low, full;
-
-    if (!good)
-        return 0;
-    if (mhz >= 400u) {
-        i = (mhz - 400u) / 10u;
-        t = 0;
-    } else if (mhz >= 130u && mhz < 300u) {
-        i = (mhz - 130u) / 3u;
-        t = 1;
-    } else {
-        return 0;
-    }
-    if (i > 15u)
-        i = 15u;
-    low = pa[2u + t][i];
-    full = pa[t][i];
     /* a place the factory did not fill (0x00, or the flash's blank 0xFF), or a low power over
-     * the full power of the same place: not believed */
-    if (low == 0x00u || low == 0xFFu || full == 0xFFu || low > full)
-        return 0;
-    return low;
+     * the full power of the same place: not believed (bk_power.h) */
+    return good ? bk_pa_bias_under(pa + BK_PA_ROWS, pa, hz) : 0;
 }
 
 #define ADC_CON REG32(0x1E3100u)
