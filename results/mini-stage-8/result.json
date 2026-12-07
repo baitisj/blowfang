@@ -1,0 +1,15 @@
+{
+ "id": "mini-stage-8",
+ "status": "refused",
+ "reason": "step 1 (mini.stage): battery: Jeff's word on the battery, 1-200 characters (it goes into the flash jobs)",
+ "problems": [
+  "step 1 (mini.stage): battery: Jeff's word on the battery, 1-200 characters (it goes into the flash jobs)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "05026ebc2a68f7ee67159ef8135d909420b22ef4",
+  "path": "jobs/mini-stage-8"
+ },
+ "runner_commit": "58fb4f42328e8fe5af55566c836337d30f97bd46",
+ "updated": "2026-12-07T02:57:04Z"
+}
