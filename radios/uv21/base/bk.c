@@ -95,7 +95,7 @@ void bk_rf_off(uint32_t wide_volume) {
  * mode 1 (stock's way, the default). Mode 0 leaves them as SWD and drives the RF chip's GPIO5/6
  * by band instead, mode 2 inverts the pins, mode 3 is mode 1 with GPIO5/6 too. SURF's 6 key
  * steps the modes. */
-static uint32_t rx_mode = 1, rx_uhf = 1, rf_gpio56 = 1;
+static uint32_t rx_mode = 1, rx_uhf = 1, rf_gpio56 = 1, gpio56_driven;
 
 static void rx_path_pins(void) {
   if (rx_mode == 0) return;
@@ -108,6 +108,7 @@ static void select_band(void) {           /* GPIO5 below 300 MHz, GPIO6 above, i
   if (!rf_gpio56) return;
   bk_gpio_out(5, !rx_uhf);
   bk_gpio_out(6, rx_uhf);
+  gpio56_driven = 1;
 }
 
 void rx_path_mode(uint32_t mode) {
@@ -130,11 +131,18 @@ void rx_path_mode(uint32_t mode) {
 
 uint32_t rx_path_get_mode(void) { return rx_mode; }
 
-/* GPIO5/6 by band (on), or GPIO5 driven low once and GPIO6 left off (off: stock's state) */
+/* GPIO5/6 by band (on), or GPIO5 driven low once and GPIO6 left off (off: stock's state). Off
+   after a mode that drove them, GPIO6 goes low too: the Rust port left it as it was, high after
+   UHF, whatever band came next */
 void bk_rf_gpio56(uint32_t on) {
   rf_gpio56 = on;
-  if (on) select_band();
-  else bk_gpio_out(5, 0);
+  if (on) {
+    select_band();
+    return;
+  }
+  bk_gpio_out(5, 0);
+  if (gpio56_driven) bk_gpio_out(6, 0);
+  gpio56_driven = 0;
 }
 
 /* the crystal correction (FACTS.md "Tune"): the calibration's xtal index, 8 the zero point */

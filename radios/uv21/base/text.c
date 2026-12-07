@@ -85,11 +85,16 @@ static int len64(const char *s) {
 
 static int font55(int x, int y, const unsigned char *s, int n, uint16_t fg, uint16_t bg) {
   int w = n * 4 + 1;
+  if (n == 0 || x >= SW) return 0;
+  if (x < -w) return w;                   /* (all of it left of the screen; and SW - x fits) */
   if (w > SW - x) w = SW - x;
-  if (w <= 0 || n == 0) return 0;
+  if (y >= SH || y <= -6) return w;
   int x0 = x > 0 ? x : 0, y0 = y > 0 ? y : 0;
   int x1 = x + w < SW ? x + w : SW, y1 = y + 6 < SH ? y + 6 : SH;
   if (x1 <= x0 || y1 <= y0) return w;
+  int skip = x < 0 ? -x / 4 : 0;          /* characters wholly left of the screen: the coverage is
+                                             the screen's width, from the first one still on it */
+  s += skip, n -= skip, x += 4 * skip;
   int fr = fg >> 11 & 31, fgc = fg >> 5 & 63, fb = fg & 31;
   int br = bg >> 11 & 31, bgc = bg >> 5 & 63, bb = bg & 31;
   panel_window(x0, y0, x1 - x0, y1 - y0);
@@ -139,6 +144,7 @@ static uint32_t row_bits(unsigned c, int tall, int r) {
 
 static int mono(int x, int y, const unsigned char *s, int n, uint16_t fg, uint16_t bg, int font) {
   int tall = font == 2, cw = tall ? 10 : 6, ch = tall ? 20 : 10, total = n * cw;
+  if (x >= SW || y >= SH || x <= -total || y <= -ch) return total;   /* (nothing on screen) */
   int x0 = x > 0 ? x : 0, y0 = y > 0 ? y : 0;
   int x1 = x + total < SW ? x + total : SW, y1 = y + ch < SH ? y + ch : SH;
   if (x1 <= x0 || y1 <= y0) return total;

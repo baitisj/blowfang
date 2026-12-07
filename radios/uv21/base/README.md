@@ -51,6 +51,12 @@ both images.
   wraps (it never asks for one that long).
 - The crystal trim's product is split so it cannot wrap (the Rust port's 32-bit one wraps from
   1.0737 GHz with the largest trim); below that the words are the same.
+- Stage C, after Gemini's review: GPIO5/6 of the RF chip go low when the 6 key leaves a mode that
+  drove them (the Rust port left GPIO6 high after UHF, also on VHF); SURF's milliseconds wrap at
+  2^32 (uptime / 10 jumped back to 0 after 4.97 days); a 5x5 line that starts left of the screen
+  still draws its right end (the Rust port's coverage ran from its first character, off screen);
+  text, fills and pixel windows far off the screen cannot overflow `int`; pixels and the window's
+  end go only to a window that was opened.
 - Text and console lines are bytes: each byte over 0x7F draws as `?` and goes to the console as
   it is. The Rust port turned a string that wasn't UTF-8 into a single `?` and drew a UTF-8
   character as one `?`. SURF only writes ASCII.

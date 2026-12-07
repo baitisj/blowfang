@@ -25,7 +25,16 @@ extern uint8_t surf_batt_t[6];
 
 static uint32_t t_house, t_alive, bl_idle, bars = 4, wake_hz = 440850000u;
 
-static uint32_t ms(void) { return uptime_ticks() / 10u; }
+/* milliseconds that wrap at 2^32 (uptime / 10 would jump back to 0 after 4.97 days, as the Rust
+   port's does): the same values until then */
+static uint32_t ms_last, ms_now, ms_rem;
+static uint32_t ms(void) {
+  uint32_t t = uptime_ticks(), d = t - ms_last + ms_rem;
+  ms_last = t;
+  ms_now += d / 10u;
+  ms_rem = d % 10u;
+  return ms_now;
+}
 
 static uint32_t bars_of(uint32_t raw) {
   uint32_t v = (raw >> 4) & 0xFFu;
@@ -61,9 +70,9 @@ static void say(const char *line) {
 }
 
 static void fill(int x, int y, int w, int h, uint16_t c) {
-  if (w <= 0 || h <= 0) return;
+  if (w <= 0 || h <= 0 || x >= LCD_W || y >= LCD_H) return;   /* (so x + w cannot overflow) */
   int x0 = x > 0 ? x : 0, y0 = y > 0 ? y : 0;
-  int x1 = x + w < LCD_W ? x + w : LCD_W, y1 = y + h < LCD_H ? y + h : LCD_H;
+  int x1 = w < LCD_W - x ? x + w : LCD_W, y1 = h < LCD_H - y ? y + h : LCD_H;
   if (x1 <= x0 || y1 <= y0) return;
   panel_fill(x0, y0, x1 - x0, y1 - y0, c);
 }
@@ -72,21 +81,27 @@ static int text(int x, int y, const char *s, uint16_t fg, uint16_t bg, int font)
   return text_draw(x, y, s, fg, bg, font);
 }
 
+/* a pixel window only if it fits; pixels and the end only into a window that was opened */
+static int px_open;
+
 static void px_begin(int x, int y, int w, int h) {
-  if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > LCD_W || y + h > LCD_H) return;
-  panel_window(x, y, w, h);
+  px_open = !(x < 0 || y < 0 || w <= 0 || h <= 0 || w > LCD_W - x || h > LCD_H - y);
+  if (px_open) panel_window(x, y, w, h);
 }
 
 static void px_put(const uint16_t *px, int n) {
-  if (px && n > 0) panel_put(px, n);
+  if (px_open && px && n > 0) panel_put(px, n);
 }
 
-static void px_end(void) { panel_end(); }
+static void px_end(void) {
+  if (px_open) panel_end();
+  px_open = 0;
+}
 
 static int front_end(int step) {
   int m = (int)rx_path_get_mode();
   if (step) {
-    int n = ((m + step) % 4 + 4) % 4;
+    int n = (int)(((uint32_t)m + (uint32_t)step) & 3u);   /* (mod 4, negative steps too) */
     rx_path_mode((uint32_t)n);
     bk_rf_gpio56(n == 0 || n == 3);
     return n;
@@ -138,6 +153,7 @@ static void wake(uint32_t hz, int dbm, int floor) {
 /* SURF until its poll asks to leave; its last listening frequency (0 if it couldn't run) */
 uint32_t surf_run(uint32_t start_hz) {
   t_house = t_alive = ms();
+  px_open = 0;
   uv_api_t api = {fd_read, fd_write, tune, delay, ms, key, speaker, say, fill, text, poll, wake,
                   front_end, px_begin, px_put, px_end, wake_hz, start_hz};
   uint32_t room = STATE_WORDS * 8u, need = uv21_surf_state_size(), cen = 0;

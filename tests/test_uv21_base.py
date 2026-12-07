@@ -22,7 +22,8 @@ import sys
 import pytest
 
 pytest.importorskip("unicorn")
-from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_SP  # noqa: E402
+from unicorn.arm_const import (UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2,  # noqa: E402
+                               UC_ARM_REG_R3, UC_ARM_REG_SP)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import test_uv21_bringup as bu  # noqa: E402
 import test_uv21_port as tp  # noqa: E402
@@ -233,6 +234,65 @@ def test_surf_tunes_as_the_rust_port_with_a_factory_calibration(built):
     rf = [e for seg in c["segments"] for e in seg["streams"]["rf"] if e[0] == "w"]
     tunes = {(e[1], e[2]) for e in rf if e[1] in (0x38, 0x39)}
     assert len(tunes) > 4, tunes
+
+
+def test_gpio6_goes_low_when_a_front_end_mode_stops_driving_it(built):
+    # key 6 four times: modes 2, 3 (GPIO5/6 by band: UHF, so GPIO6 high), 0, 1 (not driven);
+    # then the air band (VHF). GPIO6 must not stay high there (the Rust port left it high)
+    script = (("boot",), ("wait", 1.0), ("check", "surf"),
+              ("key", "6", 0.15), ("wait", 0.4), ("key", "6", 0.15), ("wait", 0.4),
+              ("key", "6", 0.15), ("wait", 0.4), ("key", "6", 0.15), ("wait", 0.4),
+              ("key", "SIDE2", 0.3), ("wait", 0.3), ("key", "SIDE2", 0.3), ("wait", 0.3),
+              ("key", "SIDE2", 0.3), ("wait", 1.0), ("check", "air band"))
+    last = {}
+    for name, im in (("rust", equiv.image_rust()), ("c", built)):
+        r = equiv.run_script(*im, script)
+        g = [e[2] for seg in r["segments"] for e in seg["streams"]["rf"] if e[0] == "w" and e[1] == 0x33]
+        last[name] = g[-1]
+    assert last["c"] & 0x40 == 0 and last["c"] & 0x20 == 0, hex(last["c"])
+    assert last["rust"] & 0x40, hex(last["rust"])           # (what the C base fixes)
+
+
+def draw(built, x, y, text, font, fg=0xFFFF, bg=0x0000):
+    """text_draw on a booted C base (the string in SURF's state, not yet in use): the screen
+    after, and the width it returned"""
+    r, _ = booted(built)
+    buf = built[1]["surf_state"]
+    r.mu.mem_write(buf, text + b"\0")
+    sp = r.mu.reg_read(UC_ARM_REG_SP) - 64
+    r.mu.mem_write(sp, struct.pack("<ii", bg, font))
+    for reg, v in zip((UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3),
+                      (x & 0xFFFFFFFF, y & 0xFFFFFFFF, buf, fg)):
+        r.mu.reg_write(reg, v)
+    r.mu.reg_write(UC_ARM_REG_SP, sp)
+    r.mu.reg_write(UC_ARM_REG_LR, 0x08001001)
+    before = [row[:] for row in r.lfb]
+    r.mu.emu_start(built[1]["text_draw"] | 1, 0x08001000, count=20_000_000)
+    w = struct.unpack("<i", struct.pack("<I", r.mu.reg_read(UC_ARM_REG_R0)))[0]
+    return r.lfb, before, w
+
+
+LINE = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 SURF 439.500 NFM"
+
+
+@pytest.mark.parametrize("font, cw, rows", [(0, 4, 6), (1, 6, 10), (2, 10, 20)])
+def test_text_partly_left_of_the_screen_draws_what_is_on_it(built, font, cw, rows):
+    # a line starting 10 characters left of the screen: what shows is the line from its 11th
+    # character drawn at 0 (the Rust port's 5x5 lost the right of such a line: its coverage
+    # was counted from the first character, off screen)
+    lf, _, w = draw(built, -10 * cw, 40, LINE, font)
+    ref, _, _ = draw(built, 0, 40, LINE[10:], font)
+    assert [row[:128] for row in lf[40:40 + rows]] == [row[:128] for row in ref[40:40 + rows]]
+    assert any(c for row in lf[40:40 + rows] for c in row[:128])
+    assert w == (min(len(LINE) * 4 + 1, 128 + 10 * cw) if font == 0 else len(LINE) * cw)
+
+
+@pytest.mark.parametrize("x, y", [(-2 ** 31, 0), (2 ** 31 - 1, 0), (0, 2 ** 31 - 1),
+                                  (0, -2 ** 31), (128, 0), (0, 160), (-500, 0)])
+@pytest.mark.parametrize("font", [0, 1, 2])
+def test_text_off_the_screen_draws_nothing(built, x, y, font):
+    lf, before, _ = draw(built, x, y, b"439.500", font)
+    assert lf == before
 
 
 def _backlight_off_after_a_key(image, nor, off_s):
