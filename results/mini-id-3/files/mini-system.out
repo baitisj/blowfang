@@ -1,0 +1,31 @@
+REPORT (try 1): BFSY 2 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF spr=41BB07FF bid=FFFFFFFF mad=A8FF col=05FF pm=9CFF px=007C0000027E0200007C7C loop=2A key=FF ptt=0 lcdfault=0
+{
+ "bid": "FFFFFFFF",
+ "build": 2,
+ "col": "05FF",
+ "id1": "FF",
+ "key": "FF",
+ "keys": "none",
+ "lcd1": "1FFFFFF",
+ "lcd1_id": null,
+ "lcd2": "1FFFFFF",
+ "lcd2_id": null,
+ "lcdfault": "0",
+ "loop": "2A",
+ "mad": "A8FF",
+ "pins_follow": false,
+ "pm": "9CFF",
+ "ptt": "0",
+ "px": "007C0000027E0200007C7C",
+ "px_rgb": [
+  "F80000",
+  "04FC04",
+  "0000F8"
+ ],
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "spr": "41BB07FF"
+}

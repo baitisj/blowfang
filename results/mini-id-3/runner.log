@@ -1,0 +1,35 @@
+2026-12-07T02:59:18Z job mini-id-3 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-58fb4f42328e at 58fb4f42328e8fe5af55566c836337d30f97bd46
+2026-12-07T02:59:18Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-58fb4f42328e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-07T02:59:19Z   REPORT (try 1): BFSY 2 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF spr=41BB07FF bid=FFFFFFFF mad=A8FF col=05FF pm=9CFF px=007C0000027E0200007C7C loop=2A key=FF ptt=0 lcdfault=0
+2026-12-07T02:59:19Z   {
+2026-12-07T02:59:19Z    "bid": "FFFFFFFF",
+2026-12-07T02:59:19Z    "build": 2,
+2026-12-07T02:59:19Z    "col": "05FF",
+2026-12-07T02:59:19Z    "id1": "FF",
+2026-12-07T02:59:19Z    "key": "FF",
+2026-12-07T02:59:19Z    "keys": "none",
+2026-12-07T02:59:19Z    "lcd1": "1FFFFFF",
+2026-12-07T02:59:19Z    "lcd1_id": null,
+2026-12-07T02:59:19Z    "lcd2": "1FFFFFF",
+2026-12-07T02:59:19Z    "lcd2_id": null,
+2026-12-07T02:59:19Z    "lcdfault": "0",
+2026-12-07T02:59:19Z    "loop": "2A",
+2026-12-07T02:59:19Z    "mad": "A8FF",
+2026-12-07T02:59:19Z    "pins_follow": false,
+2026-12-07T02:59:19Z    "pm": "9CFF",
+2026-12-07T02:59:19Z    "ptt": "0",
+2026-12-07T02:59:19Z    "px": "007C0000027E0200007C7C",
+2026-12-07T02:59:19Z    "px_rgb": [
+2026-12-07T02:59:19Z     "F80000",
+2026-12-07T02:59:19Z     "04FC04",
+2026-12-07T02:59:19Z     "0000F8"
+2026-12-07T02:59:19Z    ],
+2026-12-07T02:59:19Z    "r30": "BFF1",
+2026-12-07T02:59:19Z    "rf": "4829",
+2026-12-07T02:59:19Z    "rf_chip_ok": true,
+2026-12-07T02:59:19Z    "spi": "41BB07FF",
+2026-12-07T02:59:19Z    "spi_id": "83760F",
+2026-12-07T02:59:19Z    "spr": "41BB07FF"
+2026-12-07T02:59:19Z   }
+2026-12-07T02:59:19Z step 1 (mini.system) rc=0
+2026-12-07T02:59:19Z job mini-id-3 done
