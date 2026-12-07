@@ -167,6 +167,9 @@ jobs:
           # the stripe test's second build: it only reads the pick the first left in the arena
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/stripes.c -D STRIPES_PEEK \
             -D MM_KEEP_ARENA -o "$RUNNER_TEMP/mods/peek.m5u"
+          # and its second test (three letter widths): built, not run in the simulator
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/stripes.c -D STRIPES_TEST=2 \
+            -o "$RUNNER_TEMP/mods/stripes2.m5u"
           sha256sum "$RUNNER_TEMP"/mods/*.m5u
           python3 radios/uv5rmini/tools/mini_mod.py selftest
       # SURF's C on the PC (mod/host/mod_host.c stands in for the image): its screens to the

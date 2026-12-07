@@ -606,7 +606,7 @@ def main():
         script += [(lambda: (stripes_glass.append(mem.lcd.art()), mem.keys.add((3, 2))), "pick 2", None),
                    (lambda: mem.keys.clear(), "BFSY 4 mod end 00000002", None),
                    (None, report(0xFF, 0), None)]
-        script += load(mini_mod.sign(o.peek.read_bytes(), key, 511), "BFSY 4 mod run 000001FF", "peek pick 2",
+        script += load(mini_mod.sign(o.peek.read_bytes(), key, 511), "BFSY 4 mod run 000001FF", "peek test 1 pick 2",
                        "BFSY 4 mod end 00000002")
         script += [(None, report(0xFF, 0), None)]
     if hello and not key:
