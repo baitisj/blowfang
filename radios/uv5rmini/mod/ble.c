@@ -55,6 +55,18 @@
 #ifndef BLE_TX_STEP
 #define BLE_TX_STEP 7
 #endif
+/* The 24 MHz crystal's two load capacitors, 0 to 15 each (-1: left as found). Bluetooth's
+ * carrier comes from this crystal: as our image leaves it the Mini's advertising measured
+ * 125 kHz high on the Pluto (52 ppm; the link layer allows 150 kHz for both ends together).
+ * 10 is what JieLi's boards and the stock firmware set. BLE_OSC_SWEEP (ms a step, 0: none)
+ * goes through all sixteen values in turn while advertising, the value in the advertising
+ * data, for tools/pluto_ble.py --by-data to read the carrier at each. */
+#ifndef BLE_OSC_CAP
+#define BLE_OSC_CAP 10
+#endif
+#ifndef BLE_OSC_SWEEP
+#define BLE_OSC_SWEEP 0u
+#endif
 #ifndef BLE_SUP_MS
 #define BLE_SUP_MS 5000
 #endif
@@ -429,7 +441,22 @@ void os_time_dly(int ticks) {                      /* JieLi's tick is 10 ms */
   A->delay_us((u32)ticks * 10000u);
 }
 u32 get_chip_version(void) { return *(volatile u32 *)0x1E0200u; }
-void clk_set_default_osc_cap(void) {}              /* the crystal's trim stays as it is */
+/* The crystal's load capacitors: analog register WLA_CON8, the left one in bits 11 to 14, the
+ * right one in 15 to 18 (JieLi's clock.c, clk_set_osc_cap). The controller asks for "the
+ * default" when it starts; JieLi's own answer sets what the board's start gave clk_init_osc_cap,
+ * which nothing here has called. */
+#define ANA_WLA_CON8 (*(volatile u32 *)0x1E1920u)
+#define OSC_CAPS 0x0007F800u
+static u32 osc_was;
+static u8 osc_set, osc_cap = 0xFF;
+static int osc_want = BLE_OSC_CAP;
+static void osc_caps(u32 c) {
+  ANA_WLA_CON8 = (ANA_WLA_CON8 & ~OSC_CAPS) | (c & 15u) << 11 | (c & 15u) << 15;
+  osc_cap = (u8)(c & 15u);
+}
+void clk_set_default_osc_cap(void) {
+  if (osc_want >= 0 && osc_set) osc_caps((u32)osc_want);
+}
 u8 power_is_poweroff_post(void) { return 0; }
 static const int power_dummy;
 void *low_power_get(void *priv, const void *ops) { (void)priv; (void)ops; return (void *)&power_dummy; }
@@ -797,7 +824,17 @@ static int adv_r;
  * link ends this is done whole again, a moment later (adv_watch): switched on alone from
  * inside the disconnection's event, the controller stayed silent on the radio (2026-12-07). */
 static void adv_start(void) {
+#if BLE_OSC_SWEEP
+  /* (the crystal sweep: the capacitors' value behind the name, as test manufacturer data) */
+  static u8 adv[3 + 2 + sizeof BLE_NAME - 1 + 5] = {2, 1, 6, sizeof BLE_NAME, 9};
+  adv[sizeof adv - 5] = 4;
+  adv[sizeof adv - 4] = 0xFF;
+  adv[sizeof adv - 3] = 0xFF;
+  adv[sizeof adv - 2] = 0xFF;
+  adv[sizeof adv - 1] = osc_cap;
+#else
   static u8 adv[3 + 2 + sizeof BLE_NAME - 1] = {2, 1, 6, sizeof BLE_NAME, 9};
+#endif
   /* scan response: the BLE-KISS service, 00000001-ba2a-46c9-ae49-01b0961f68bb (LSB first) */
   static u8 rsp[18] = {17, 7, 0xbb, 0x68, 0x1f, 0x96, 0xb0, 0x01, 0x49, 0xae,
                        0xc9, 0x46, 0x2a, 0xba, 0x01, 0x00, 0x00, 0x00};
@@ -1616,6 +1653,23 @@ static void adv_watch(u32 now) {
     adv_t = now;
     return;
   }
+#if BLE_OSC_SWEEP
+  {                                                /* the crystal sweep: the next value, said in the advertising data */
+    static u32 osc_t;
+    if (!osc_t) osc_t = now;
+    if (BLE_LIVE && now - osc_t >= BLE_OSC_SWEEP) {
+      osc_t = now;
+      osc_want = (osc_want + 1) & 15;
+      osc_caps((u32)osc_want);
+      ll_hci_adv_enable(0);
+      adv_start();
+      adv_t = now;
+      p = mm_int(mm_put(t, "ble osc cap="), osc_want);
+      line(t);
+      return;
+    }
+  }
+#endif
   if (adv_due && (int32_t)(now - adv_due) >= 0) again = 1;
   if (isr_count != adv_isr) {
     adv_isr = isr_count;
@@ -1697,6 +1751,14 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
         }
         line(c);
       }
+      if (osc_set) {                                 /* the crystal's capacitors: as found, and now */
+        char c[64], *q = mm_hex(mm_put(c, "ble osc was="), osc_was, 8);
+        q = mm_int(mm_put(q, " l="), (int32_t)(osc_was >> 11 & 15u));
+        q = mm_int(mm_put(q, " r="), (int32_t)(osc_was >> 15 & 15u));
+        q = mm_hex(mm_put(q, " now="), ANA_WLA_CON8, 8);
+        q = mm_int(mm_put(q, " cap="), osc_cap == 0xFF ? -1 : osc_cap);
+        line(c);
+      }
       show();
 #ifdef BLE_LINK
       link_arm(A, &L);                               /* and the radio listens on 440.850 */
@@ -1765,6 +1827,11 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   for (int i = 0; i < 64; i++) saved_isr[i] = ISR_BASE[i];
   IPMASK = 0;
 
+  if (BLE_LIVE) {
+    osc_was = ANA_WLA_CON8;
+    osc_set = 1;
+    clk_set_default_osc_cap();
+  }
   bt_pll_para(24000000u, 96000000u, 0, 0);        /* 96: the controller's waits run long, not short */
   /* The controller sends at its lowest step unless it is told its steps (its record starts
    * with all of them 0; JieLi's btcontroller_modules.h gives -15.7 dBm for step 0 and +6.4 for
@@ -1788,6 +1855,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   for (int i = 0; i < 64; i++) ISR_BASE[i] = saved_isr[i];
   IPMASK = saved_ipmask;
   irq_lock = 0;
+  if (osc_set) ANA_WLA_CON8 = (ANA_WLA_CON8 & ~OSC_CAPS) | (osc_was & OSC_CAPS);
 
 #ifdef BLE_DRY
   p = mm_put(t, "ble dry msgs ");

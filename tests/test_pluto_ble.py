@@ -120,3 +120,28 @@ def test_blocks_overlap_so_a_packet_on_the_seam_counts_once():
 def test_cs16_is_the_plutos_int16_pairs():
     raw = np.array([2048, 0, 0, -2048, 1024, 1024], np.int16).tobytes()
     assert np.allclose(pl.from_cs16(raw), [1 + 0j, 0 - 1j, 0.5 + 0.5j])
+
+
+def test_by_data_gives_the_carrier_at_each_value_a_radio_says():
+    # a radio stepping its crystal's capacitors, the value in the last byte of its advertising data
+    steps = [(3, 95e3), (9, 12e3), (14, -40e3)]
+    bursts = []
+    for i, (cap, off) in enumerate(steps):
+        pdu = pl.adv_pdu(MINI, b"\x02\x01\x06\x04\xff\xff\xff" + bytes([cap]))
+        bursts += [(0.003 + 0.02 * i + 0.006 * k, pl.packet_bits(pdu), off, 250e3, 0.5) for k in range(3)]
+    out = pl.read(air(bursts, seconds=0.07), pl.RATE, 37, MINI, by_data=True)
+    got = {int(k[-2:], 16): v for k, v in out["by_data"].items()}
+    assert sorted(got) == [3, 9, 14]
+    for cap, off in steps:
+        assert got[cap]["packets"] == 3 and abs(got[cap]["offset_hz"] - off) < 3e3
+
+
+def test_reader_takes_the_capture_in_pieces_of_any_size():
+    pdu = pl.adv_pdu(MINI, b"\x02\x01\x06")
+    b = pl.packet_bits(pdu)
+    iq = air([(0.004 + 0.011 * i, b, 30e3, 250e3, 1.0) for i in range(6)], seconds=0.075)
+    r = pl.Reader(pl.RATE, 37, block_s=0.02)
+    for k in range(0, len(iq), 7001):
+        r.feed(iq[k: k + 7001])
+    out = r.end(MINI)
+    assert out["packets"] == 6 and abs(out["offset_hz"] - 30e3) < 3e3

@@ -3,6 +3,7 @@
 how far its carrier is off the channel, its deviation and its level at the Pluto.
 
     pluto_ble.py rx OUT.json --addr C2:46:4D:49:4E:01 [--channel 37] [--seconds 5] [--gain 50]
+                    [--by-data]     the same for each advertising data the address sent
     pluto_ble.py read CAP.cs16 --addr ... [--rate 4000000] [--channel 37]
 
 A radio whose Bluetooth part runs without its factory frequency trim may sit tens of kHz off
@@ -198,8 +199,10 @@ def scan(iq, fs=RATE, channel=37, min_fit=0.5):
     return out, floor
 
 
-def summary(pk, addr, floor=None):
-    """what is written: the asked address's packets measured, the others only counted"""
+def summary(pk, addr, floor=None, by_data=False):
+    """what is written: the asked address's packets measured, the others only counted.
+    by_data: the asked address's packets once more, apart by their advertising data (hex): a
+    radio that steps a setting and says its value there gives the carrier at each value"""
     want = bytes.fromhex(addr.replace(":", ""))[::-1]
     mine = [q for q in pk if q["pdu"][2:8] == want]
     rest = [q for q in pk if q["pdu"][2:8] != want]
@@ -225,6 +228,13 @@ def summary(pk, addr, floor=None):
                       "offset_iqr_hz": spread([q["offset_hz"] for q in rest])}}
     if floor is not None:
         out["floor_dbfs"] = db(floor)
+    if by_data:
+        groups = {}
+        for q in mine:
+            groups.setdefault(q["pdu"][8:].hex(), []).append(q)
+        out["by_data"] = {k: {"packets": len(v), "offset_hz": mid([q["offset_hz"] for q in v]),
+                              "level_dbfs": db(mid([q["level"] for q in v]))}
+                          for k, v in sorted(groups.items())}
     return out
 
 
@@ -233,35 +243,72 @@ def from_cs16(raw):
     return (a[0::2] + 1j * a[1::2]).astype(np.complex64)
 
 
-def read(iq, fs, channel, addr, block_s=1.0):
-    """a long capture a block at a time (blocks overlap by a packet's length)"""
-    n = int(block_s * fs)
-    over = int(0.0006 * fs)
-    pk, seen, floors = [], set(), []
-    for k in range(0, max(len(iq) - over, 1), n):
-        got, floor = scan(iq[k: k + n + over], fs, channel)
-        floors.append(floor)
+class Reader:
+    """a long capture a block at a time, as it comes (blocks overlap by a packet's length, and
+    a packet in the overlap counts once); only the packets are kept"""
+
+    def __init__(self, fs, channel, block_s=1.0):
+        self.fs, self.channel = fs, channel
+        self.n = int(block_s * fs)
+        self.over = int(0.0006 * fs)
+        self.buf = np.zeros(0, np.complex64)
+        self.at = 0                                     # the sample number of buf[0]
+        self.pk, self.floors, self.samples = [], [], 0
+
+    def feed(self, iq):
+        self.samples += len(iq)
+        self.buf = np.concatenate([self.buf, np.asarray(iq, np.complex64)])
+        while len(self.buf) >= self.n + self.over:
+            self._block(self.buf[: self.n + self.over])
+            self.buf = self.buf[self.n:]
+            self.at += self.n
+
+    def feed_cs16(self, raw):
+        self.feed(from_cs16(raw))
+
+    def _block(self, iq):
+        got, floor = scan(iq, self.fs, self.channel)
+        self.floors.append(floor)
         for q in got:
-            at = k + q["at"]
-            if any(abs(at - s) < over for s in seen):
+            at = self.at + q["at"]
+            if any(abs(at - o["at"]) < self.over for o in self.pk[-8:]):
                 continue
-            seen.add(at)
             q["at"] = at
-            pk.append(q)
-    return summary(pk, addr, floor=float(np.median(floors)) if floors else None)
+            self.pk.append(q)
+
+    def end(self, addr, by_data=False):
+        if len(self.buf) > self.over:
+            self._block(self.buf)
+        self.buf = self.buf[:0]
+        return summary(self.pk, addr, floor=float(np.median(self.floors)) if self.floors else None,
+                       by_data=by_data)
+
+
+def read(iq, fs, channel, addr, block_s=1.0, by_data=False):
+    """a whole capture in memory -> the summary"""
+    r = Reader(fs, channel, block_s)
+    r.feed(iq)
+    return r.end(addr, by_data)
 
 
 def cmd_rx(a):
     import pluto_bench as pb
     hz = ADV_HZ[a.channel]
-    buf = bytearray()
-    _, meta = pb.capture(a.seconds, hz, a.gain, a.uri, rate=a.rate, sink=buf.extend, raw=True, rx_bw=BW)
-    iq = from_cs16(bytes(buf))
-    if a.keep:
-        with open(a.keep, "wb") as f:
-            f.write(buf)
-    out = read(iq, a.rate, a.channel, a.addr)
-    out.update(hz=hz, channel=a.channel, seconds=len(iq) / a.rate, rate=a.rate, gain=a.gain,
+    r = Reader(a.rate, a.channel)
+    keep = open(a.keep, "wb") if a.keep else None
+
+    def sink(raw):                                      # read as it comes: a long capture is not held
+        if keep:
+            keep.write(raw)
+        r.feed_cs16(raw)
+
+    try:
+        _, meta = pb.capture(a.seconds, hz, a.gain, a.uri, rate=a.rate, sink=sink, raw=True, rx_bw=BW)
+    finally:
+        if keep:
+            keep.close()
+    out = r.end(a.addr, a.by_data)
+    out.update(hz=hz, channel=a.channel, seconds=r.samples / a.rate, rate=a.rate, gain=a.gain,
                xo=meta.get("xo"), utc=meta.get("utc"))
     with open(a.out, "w") as f:
         json.dump(out, f, indent=1)
@@ -269,9 +316,14 @@ def cmd_rx(a):
 
 
 def cmd_read(a):
+    r = Reader(a.rate, a.channel)
     with open(a.cap, "rb") as f:
-        iq = from_cs16(f.read())
-    print(json.dumps(read(iq, a.rate, a.channel, a.addr)))
+        while True:
+            raw = f.read(1 << 22)
+            if not raw:
+                break
+            r.feed_cs16(raw)
+    print(json.dumps(r.end(a.addr, a.by_data)))
 
 
 def main(argv=None):
@@ -292,6 +344,8 @@ def main(argv=None):
         p.add_argument("--addr", required=True, help="the advertiser to measure, as written (C2:46:...)")
         p.add_argument("--channel", type=int, default=37, choices=sorted(ADV_HZ))
         p.add_argument("--rate", type=int, default=RATE)
+        p.add_argument("--by-data", action="store_true",
+                       help="--addr's packets apart by their advertising data as well (hex)")
     a = ap.parse_args(argv)
     a.fn(a)
 

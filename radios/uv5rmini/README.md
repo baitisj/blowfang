@@ -577,6 +577,16 @@ none, so the module gives it what it asks for, cooperatively:
   `ble adv` lists what the controller asked the config store for (id:length, `r` read, `w`
   written, `h` asked of the factory's store; all of it fails here, so the crystal's factory
   frequency offset, id 110, is not applied either).
+- **The crystal's load capacitors, set.** Bluetooth's carrier comes from the chip's 24 MHz
+  crystal, whose two load capacitors are a setting (analog register `WLA_CON8`, 0 to 15 each).
+  JieLi's controller asks for "the default" when it starts (`clk_set_default_osc_cap`), which
+  in JieLi's firmware is what the board's start-up chose; here nothing had chosen, and the
+  Mini's advertising measured 125 kHz above its channel on the Pluto (`tools/pluto_ble.py`),
+  52 ppm, with the link layer allowing 150 kHz for both ends together. The module sets
+  `BLE_OSC_CAP` (10 each side, JieLi's boards' and the stock firmware's value; -1 leaves them),
+  says `ble osc was= l= r= now= cap=` and puts the register back at its end.
+  `-D BLE_OSC_SWEEP=ms` steps through all sixteen values while advertising, the value in the
+  advertising data, and `pluto_ble.py rx --by-data` reads the carrier at each.
 - **No more to the controller than it has room for.** A packet handed down when the
   controller has no buffer left ends everything (`le_hw_send_packet` calls `cpu_reset`). The
   host keeps what it sends in a list of its own and hands down at most four at a time; the
