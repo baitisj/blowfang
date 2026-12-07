@@ -115,3 +115,42 @@ thresholds read 0 or 0xFF first byte: 130 139 156 165 183 0.
 - Backlight (source: `app/mod.rs`): off after the delay x 5 s with no key (100 housekeeping rounds
   of 50 ms a step; 0 = always on). Measured: 10.9 s with no settings in the Rust port, its rounds
   paced by SURF at about 54 ms.
+
+## SURF (stage C)
+
+SURF itself is `../surf/uv21_surf.c` on `c/common/surf_core.inc` (MIT, this project's), the same
+C the Rust port links. What the base gives it (`uv21_surf.h`) follows `surf.rs` (ours):
+
+- `ms` is the uptime in 100 us ticks / 10. `key` polls the keypad and takes events until one is
+  SURF's (UP/DOWN on the press and repeats, the others on release, long ones | 0x80); any event
+  keeps the backlight on; a long 0 is the sotto receiver's (stage D) and SURF never sees it.
+  `say` writes up to 64 characters and a line end. `fill` is clipped to 128 x 160; a pixel window
+  that does not fit is not opened. `speaker` is PB2.
+- `poll`: the power switch first (sense high, then 10 looks 20 ms apart, then the RF chip off and
+  the latch dropped); every 50 ms the battery bars and the backlight timer; every 10 s
+  `alive surf s=SSSS stk=SSSS bat_adc=N bars=N` (two battery reads). It never asks SURF to leave.
+- `wake` prints `uv21 wake hz=%08x dbm=%04x floor=%04x`. Before SURF starts:
+  `surf ram need=%04x room=%04x` (room 518 x 8 = 4,144 B; need = SURF's state + 8 x 128 peaks;
+  `surf no room` if the state and 16 peaks don't fit). SURF starts on 439.500 MHz and starts again
+  where it was; the wake frequency (440.850 MHz) is kept across runs.
+- The 6 key's front-end modes (`board/rxpath.rs`, ours): mode = (mode + step) mod 4; mode 0
+  leaves PA13/PA14 as SWD (AF0, pull-up / pull-down) and lets the RF chip's GPIO5/6 switch
+  bands; 1 drives PA13 high on UHF, PA14 on VHF; 2 the other way round; 3 is 1 with GPIO5/6 too.
+  GPIO5/6 follow the band in modes 0 and 3 (GPIO5 below 300 MHz, GPIO6 above); turned off, GPIO5
+  is driven low once.
+- Fonts (ours): font 0 is `font55.rs`'s 5x5 caps, 4 px a character, a 1-2-3-2-1 filter across
+  subpixels, gamma 0 94 129 155 176 195 212 228 242 255, blended from the background; font 1 the
+  6x10 of `mono_glyphs.rs`; font 2 its 10x20 for 0-9 . - _ and space (glyph rows from row 3),
+  anything else the 6x10 doubled. Text is clipped at the right edge; the width drawn comes back.
+
+Source (`drivers/fd6818b.rs`, `device/radio.rs`) for the tune: UHF is 300 MHz and up; the band
+switch is set, then the word = hz / 10, corrected by word x T[i] / 10^7 (T = 40 35 30 25 20 15
+10 5 0 5 10 ... 40; added for i > 8, taken off below; i = calibration byte 0xF216, used only when
+the calibration is present, 8 when over 16); REG_38 its low 16 bits, REG_39 the high; REG_43
+0x3028 wide, 0x4008 narrow; REG_30 0x0200 wide or 0, then 0xBFF1; REG_2B 0x0300; the band
+switch set again. Measured: with the made-up calibration (0xF216 = 9) every RF write in boot,
+SURF, the front-end modes and the air band equals the Rust port's.
+
+The Rust port computes word x T[i] in 32 bits, which wraps from 1.0737 GHz with the largest trim;
+the base splits the product so it cannot, the same result wherever the Rust one fits.
+

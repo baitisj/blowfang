@@ -20,9 +20,13 @@ REG_STATE, REG_GPIO, REG_PA = 0x30, 0x33, 0x36
 AF_FM = 0x6140                  # REG_47 with the audio open on FM (AF_MUTE 0x6040: shut)
 
 
-@pytest.fixture(scope="module")
-def built():
-    return build()
+@pytest.fixture(scope="module", params=["rust", "c"])
+def built(request):
+    """each test on the Rust port and on the C base (radios/uv21/base, stage C on: SURF on C)"""
+    if request.param == "rust":
+        return build()
+    from sim.uv21 import equiv
+    return equiv.image_c(key=None)
 
 
 def until(board, text, seconds, chunk=1_000_000):
@@ -74,7 +78,7 @@ def surfing(built):
 
 
 def test_boots_into_surf(surfing):
-    assert "blowfang uv21 port 21 build=" in surfing.boot_text
+    assert re.search(r"blowfang uv21 port (21|c1) build=", surfing.boot_text)
     assert "surf 70cm 439.500 25k" in surfing.boot_text
 
 
@@ -702,7 +706,9 @@ def test_am_fix_on_the_airband(built):
     b.run(until="boot done", limit=300_000_000)
     for _ in range(3):
         tap(b, "SIDE2", 0.3)
-    wait(b, 3)
+    end = b.seconds + 3      # (to the time: the full sweep every 5 s hands the gain back to the
+    while b.seconds < end:   # AGC while it runs, about 7.0-7.5 s here, on either image)
+        b.step(20_000)
     line = said_sel(b)
     assert line.startswith("sel 127.5000 -60 ") and line.endswith(" am-45"), line
 
