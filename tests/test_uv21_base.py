@@ -334,14 +334,27 @@ def test_the_shared_bk4829_bus_on_the_host_under_sanitizers(tmp_path):
                     "-Wno-sign-conversion", "-fsanitize=address,undefined",
                     "-fno-sanitize-recover=all", "-o", exe, os.path.join(src, "bk4829_host.c"),
                     os.path.join(src, "bk4829.c")], check=True)
-    out = subprocess.run([exe, "30", "00FE", "30", "000E", "36", "FFFF", "33", "FF1C", "40", "ABCD"],
+    out = subprocess.run([exe, "30", "00FE", "30", "000E", "36", "FFFF", "33", "FF1C", "40", "ABCD",
+                          "B0", "00FE", "1B6", "FFFF"],      # (bit 7 and up: still the gated registers)
                          check=True, capture_output=True, text=True).stdout.split("\n")
-    assert out[:5] == ["w 30 00f0", "w 30 000e", "w 36 0022", "w 33 ff00", "w 40 abcd"]
-    assert out[5:8] == ["r 00 4829", "id 4829 us 52", "w 37 1234"]
-    assert out[8] == "write us 50"
+    assert out[:7] == ["w 30 00f0", "w 30 000e", "w 36 0022", "w 33 ff00", "w 40 abcd",
+                       "w 30 00f0", "w 36 0022"]
+    assert out[7:10] == ["r 00 4829", "id 4829 us 52", "w 37 1234"]
+    assert out[10] == "write us 50"
     # GPIO5 out low, GPIO6 out high, GPIO3 (a transmit switch) never driven
-    assert out[9:15] == ["r 33 ff00", "w 33 df00", "r 33 df00", "w 33 9f40", "r 33 9f40",
-                         "w 33 9740"], out
+    assert out[11:17] == ["r 33 ff00", "w 33 df00", "r 33 df00", "w 33 9f40", "r 33 9f40",
+                          "w 33 9740"], out
+
+
+def test_the_power_switch_waits_200_ms_even_with_many_looks_a_tick(built):
+    # (review, stage B: "armed" was marked by an odd tick, so two looks in one even tick read as
+    # 0xFFFFFFFF ticks of "off" and powered off at once)
+    r, _ = booted(built)
+    r.tmr_step = 0                                     # the clock stands still: every look, one tick
+    r.tmr = (r.tmr | 1) + 1                            # an even one
+    r.ext[bu.SENSE] = 1
+    r.run(limit=400_000)
+    assert r.pins.out(*bu.LATCH) == 1
 
 
 @pytest.mark.parametrize("flash", ["blank", "calibrated"])

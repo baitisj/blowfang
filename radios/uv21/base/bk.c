@@ -36,6 +36,8 @@ void bk_pins_init(void) {
   gpio_mode(RF_SCN, MODE_OUT);
   gpio_mode(RF_SCK, MODE_OUT);
   gpio_mode(RF_SDA, MODE_OUT);
+  gpio_pull(RF_SCK, PULL_NONE);
+  gpio_pull(RF_SDA, PULL_NONE);
 }
 
 /* The chip's setup at power-on, in order: the UV-21 stock firmware's own (read from the stock

@@ -43,6 +43,9 @@ stage C on.
   gets command 42 again with no hands.
 - The console's banner says `port c1` (the Rust port says `port 21`); the equivalence test masks
   the name and the build id.
+- The receive-only gate looks at the register number the chip will see (bits 7 and up dropped
+  first); the Rust port's gate compared the whole byte, so a write to 0xB0 would have reached
+  REG_30 ungated (no caller does that).
 - A microsecond wait longer than SysTick's 24 bits (139,810 us) goes in pieces; the Rust port's
   wraps (it never asks for one that long).
 - Stage B only: with no SURF yet, the base idles polling the keys every millisecond and prints

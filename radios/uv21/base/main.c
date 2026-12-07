@@ -120,14 +120,19 @@ int main(void) {
   con_puts("boot done");
   con_nl();
 
+  int off_armed = 0;
   uint32_t off_since = 0, t0 = uptime_ticks(), t_alive = t0, t_hk = t0;
   for (;;) {
     uint32_t now = uptime_ticks();
     if (sense_ok && !power_sense_ok()) {
-      if (!off_since) off_since = now | 1u;
-      else if (now - off_since >= SENSE_OFF_TICKS) power_off();
+      if (!off_armed) {
+        off_armed = 1;
+        off_since = now;
+      } else if (now - off_since >= SENSE_OFF_TICKS) {
+        power_off();
+      }
     } else {
-      off_since = 0;
+      off_armed = 0;
     }
     delay_ms(1);                            /* (stage B idles: keys every millisecond) */
     keys_poll();

@@ -10,6 +10,8 @@
  *          beep (tone generator, VCO off) still works and the transmitter never starts;
  *   REG_36 (the PA bias) is always 0x0022, off;
  *   REG_33 never drives GPIO2-4 (0x001C), the transmit switches on the boards that use it.
+ * bk_write_bits is external only so the emulator can find it by name; nothing outside this file
+ * should call it, since a write framed by hand would skip the gate.
  * A radio cleared to transmit (the Mini's image 6 gate) keeps its own driver for now. */
 #include "bk4829.h"
 
@@ -53,6 +55,7 @@ uint16_t bk_read_reg(uint32_t reg) {
 }
 
 uint16_t bk_rx_only(uint32_t reg, uint32_t v) {
+  reg &= 0x7Fu;
   v &= 0xFFFFu;
   if (reg == REG_30 && (v & 0x00F0u)) return (uint16_t)(v & ~0x000Eu);
   if (reg == REG_PA) return PA_OFF;
@@ -61,10 +64,11 @@ uint16_t bk_rx_only(uint32_t reg, uint32_t v) {
 }
 
 void bk_write_reg(uint32_t reg, uint32_t v) {
+  reg &= 0x7Fu;                    /* (the gate sees the register the chip will: 0xB0 is REG_30) */
   uint32_t w = bk_rx_only(reg, v);
   bk_scn(0);
   delay_us(1);
-  bk_write_bits(reg & 0x7Fu);
+  bk_write_bits(reg);
   bk_write_bits(w >> 8);
   bk_write_bits(w & 0xFFu);
   bk_scn(1);
