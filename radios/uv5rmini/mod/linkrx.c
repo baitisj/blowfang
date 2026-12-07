@@ -11,6 +11,10 @@
  *   link d 4b3620424541434f4e203030    its data, up to 20 bytes a line
  *   link tx D q=01 r=0                  an over (link.h link_send's result)
  *   link end rx=03 tx=00 bad=00 sync=0007 spur=0000 idle=0000
+ *   lv -118 -71 0c=0142                 with -D LINK_LEVELS=n, every n seconds between packets:
+ *                                       the weakest and the strongest level since the last line
+ *                                       (dBm) and the chip's status word, to see whether the
+ *                                       other radio's carrier arrives at all
  * Ends after LINK_SECONDS, on a key, or when the cable says so. Returns the packets heard.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -27,6 +31,9 @@
 #endif
 #ifndef LINK_PA
 #define LINK_PA 0u
+#endif
+#ifndef LINK_LEVELS
+#define LINK_LEVELS 0u
 #endif
 
 static const mm_api_t *A;
@@ -60,6 +67,10 @@ static void tell(int way) {
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   char t[80], *p;
   uint32_t t0, t_poll;
+#if LINK_LEVELS
+  uint32_t t_lv, t_said;
+  int lo = 0, hi = -400;
+#endif
 #if LINK_PING
   uint32_t t_ping, pings = 0;
 #endif
@@ -73,6 +84,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   link_arm(api, &L);
   show();
   t0 = t_poll = api->ms();
+#if LINK_LEVELS
+  t_lv = t_said = t0;
+#endif
 #if LINK_PING
   t_ping = t0 + 3000u;
 #endif
@@ -83,6 +97,22 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       tell(way);
       show();
     }
+#if LINK_LEVELS
+    if (now - t_lv >= 5u && !L.rx.in_pkt) {          /* a level every 5 ms, a short line of them */
+      int lv = mm_rssi2(api);
+      t_lv = now;
+      if (lv < lo) lo = lv;
+      if (lv > hi) hi = lv;
+      if (now - t_said >= LINK_LEVELS * 1000u) {
+        t_said = now;
+        p = mm_int(mm_put(t, "lv "), lo / 2);
+        p = mm_int(mm_put(p, " "), hi / 2);
+        p = mm_hex(mm_put(p, " 0c="), api->fd_read(0x0C), 4);
+        api->say(t);
+        lo = 0, hi = -400;
+      }
+    }
+#endif
     if (now - t_poll >= 20u && !L.rx.in_pkt) {
       t_poll = now;
       if (api->poll() || (api->keys() & 0x3FFu) != MM_KEY_NONE || now - t0 >= LINK_SECONDS * 1000u) break;
