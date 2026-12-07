@@ -41,10 +41,13 @@ build/bringup.bin: build/bringup.elf
 	@n=$$(wc -c < $@); echo "bringup.bin: $$n bytes, build $(BUILD_ID)"; test $$n -le 61440
 
 # cargo decides what to rebuild, so this always asks it
+# (port.bin and port.elf are written under a name of their own and renamed into place: tests in
+# parallel workers each run `make port`, and one must never read a file another is half-writing)
+PORT_ELF := fw/target/thumbv7em-none-eabi/release/bf5rh-fw
 port: | build
 	cd fw && cargo build --release
-	$(OBJCOPY) -O binary fw/target/thumbv7em-none-eabi/release/bf5rh-fw build/port.bin
-	cp fw/target/thumbv7em-none-eabi/release/bf5rh-fw build/port.elf
+	$(OBJCOPY) -O binary $(PORT_ELF) build/port.bin.$$$$ && mv -f build/port.bin.$$$$ build/port.bin
+	cp $(PORT_ELF) build/port.elf.$$$$ && mv -f build/port.elf.$$$$ build/port.elf
 	@n=$$(wc -c < build/port.bin); echo "port.bin: $$n bytes"; test $$n -le 61440
 
 # the base in C (base/): every .c there, and the shared C it uses from c/common, one image
@@ -67,8 +70,14 @@ build/base/common_%.o: ../../c/common/%.c ../../c/common/%.h | build/base
 build/base/uv21_surf.o: surf/uv21_surf.c surf/uv21_surf.h ../../c/common/surf_core.inc | build/base
 	$(CC) $(CFLAGS) -ffunction-sections -fdata-sections -c -o $@ $<
 
-build/base.elf: $(BASE_OBJ) base/base.ld
-	$(LD) -T base/base.ld --gc-sections -o $@ $(BASE_OBJ)
+# the sotto 1200 receiver and the module check (sotto/, MIT, with c/common/mod_core.c): the same
+# archive the Rust port links; build.sh says why its flags
+SOTTO_LIB := build/sotto/libsotto_uv21.a
+$(SOTTO_LIB): sotto/build.sh sotto/uv21_sotto.c $(wildcard ../../c/common/mod_*.[ch] ../../c/common/sp_*.[ch] ../../c/fixed/*.[ch] ../../c/k6/sotto_pager.c) | build
+	sh sotto/build.sh
+
+build/base.elf: $(BASE_OBJ) base/base.ld $(SOTTO_LIB)
+	$(LD) -T base/base.ld --gc-sections -o $@ $(BASE_OBJ) $(SOTTO_LIB)
 
 build/base.bin: build/base.elf
 	$(OBJCOPY) -O binary $< $@

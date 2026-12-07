@@ -154,3 +154,35 @@ SURF, the front-end modes and the air band equals the Rust port's.
 The Rust port computes word x T[i] in 32 bits, which wraps from 1.0737 GHz with the largest trim;
 the base splits the product so it cannot, the same result wherever the Rust one fits.
 
+## Modules and the sotto receiver (stage D)
+
+All from this project's own `umod.rs`, `hal/arena.rs`, `sotto.rs` and `surf.rs`, and the shared C
+they call (`../mod/uv21_mod.h`, `../sotto`, `c/common/mod_core.c`, `mod_rx.c`):
+
+- One 12,288-byte arena, 8-aligned: SURF's state at its bottom (room 4,144 B) while it runs, the
+  console's partial line in its top 160 bytes; a module or the receiver gets all of it once SURF
+  has left. SURF's poll leaves (returns 1) when a cable line asks (`um b`, `um s`) or a long 0
+  asked for the receiver (60 s on the wake frequency, which a long MENU moves).
+- Lines (at most 160 characters; longer ones are dropped at their end; CR or LF ends one; words
+  split on spaces; a line not starting `um` is ignored): `um ?` -> `um abi=2 room=3000 stk=SSSS`;
+  `um b LLLL` (24 to 12,032) zeroes the arena -> `um ok b`; `um w OOOO HEX CCCC` must start where
+  the last write ended, fit, have whole hex pairs and CRC-16/XMODEM CCCC -> `um ok OOOO`;
+  `um r CCCCCCCC` needs the whole image, its CRC-32 (reflected, 0xEDB88320), header length =
+  16 + code + 8, 256 B of RAM left above it, and mod_core's check (3; -4 tag, -5 key, -6 old)
+  -> `um run`, the module's lines, `um stk=SSSS`, `um end RRRRRRRR`; `um s HZ [S]` (136-520 MHz,
+  at most 600 s, 30 by default, only from SURF) -> `um ok s`. Wrong: `um bad WHAT at=VVVV` (line,
+  off, hex, crc, len, sotto, short, crc32, header, tag, key, old, cmd, air).
+- An upload goes quiet for 10 s: `um idle`, and SURF starts again where it was. While it waits it
+  looks at the power switch and waits 200 us between looks at the line.
+- A module's entry is `um_main(api, ram, ram_len)`, ram = the arena above the image rounded up to
+  8 and zeroed. Its api: abi 2, level 1, say, ticks (100 us), fd_read, fd_write (always 0),
+  delay_us, tune, rx_hz (where SURF listens again), ms, front_end.
+- The receiver: `so begin hz=HHHHHHHH s=SSSS`, the library's own lines, `so ret r=RRRRRRRR
+  stk=SSSS`; then a module that came over the air and checked runs as from the cable (`um run
+  air`). Its hook: the power switch, EXIT (tap or long) leaves, the backlight on, `alive sotto
+  s=SSSS bat_adc=N bars=N` every 10 s while it waits, the screen redrawn when the state changes.
+  The speaker amplifier is on while it runs. The codebook is read from SPI flash 0x1F0000 for the
+  library's 0x100000-0x107FFF; any other address reads 0xFF. `so last ...` follows each alive
+  line once the receiver has run.
+- Measured: the whole equivalence script, with `um ?`, equals the Rust port's.
+
