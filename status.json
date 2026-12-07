@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-capcmp-695705e-g20",
-  "who": "mini",
-  "since": "2026-12-07T20:33:29Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-07T20:35:30Z",
+ "last_poll": "2026-12-07T20:37:32Z",
  "error": null,
  "update": null,
  "battery": {
@@ -47,5 +43,5 @@
    "seen": "2026-12-07T20:33:55Z"
   }
  },
- "updated": "2026-12-07T20:35:30Z"
+ "updated": "2026-12-07T20:37:32Z"
 }
