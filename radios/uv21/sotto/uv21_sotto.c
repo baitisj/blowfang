@@ -1,5 +1,5 @@
-/* uv21_sotto: [S12] the UV-21 Pro port's sotto 1200 receiver and player, built into the image
-   (radios/uv21/fw/build.rs links it with libsotto_uv21.a). It runs like a RAM module, with the
+/* uv21_sotto: [S12] the UV-21 Pro's sotto 1200 receiver and player, built into the image
+   (radios/uv21/Makefile links libsotto_uv21.a into the base; radios/uv21/base/sotto.c calls it). It runs like a RAM module, with the
    whole 12 KB arena while SURF is paused, through the same um_api_t, and returns to SURF.
 
      receive  the K6 voice pager's packets (radios/uv21/mod/sottorx_core.h, which the sottorx

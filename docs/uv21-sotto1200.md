@@ -10,11 +10,11 @@ UV-21's SPI flash.
 | Part | What the UV-21 Pro has | Source |
 |---|---|---|
 | Speaker audio | PA11, TMR1 CH4 PWM with DMA: the K6's path, so `sp_pcm_to_pwm` carries over | [uv21-characteristics.md](uv21-characteristics.md), "Other" |
-| Audio amplifier enable | PB2 (active high, from the stock image). PB7 is probably the flashlight, not the amp | `radios/uv21/fw/src/board/rf.rs` |
-| Packet receive | the BK4829's own FSK modem (REG_58-5F), as the K6 pager uses it; `fd6818b.rs` already has the register names, no sotto packet path yet | `radios/uv21/fw/src/drivers/fd6818b.rs` |
+| Audio amplifier enable | PB2 (active high, from the stock image). PB7 is probably the flashlight, not the amp | `radios/uv21/base/hw.h` (then the Rust port's `board/rf.rs`) |
+| Packet receive | the BK4829's own FSK modem (REG_58-5F), as the K6 pager uses it; the Rust port's `fd6818b.rs` then had the register names, no sotto packet path yet | `c/common/bk4829.h` (then `fd6818b.rs`) |
 | Framing | the K6 pager's 0xA9 voice packets (profile L 64 B or XL 128 B, PN9 whitening, CRC-16/CCITT-FALSE, interleave groups), which `c/k6/sotto_pager.c` parses unchanged | `c/k6/sotto_pager.h` |
-| RAM | the 12 KB `hal::arena`, which SURF (4,000 B) and RAM modules share and never hold at once | `radios/uv21/fw/src/hal/arena.rs` |
-| SPI flash | 2 MB, blank from 0x14C000 to the end in the dump `uv21-flash-2e`; the port's `norflash` driver is READ_ONLY | `radios/uv21/fw/src/drivers/norflash.rs` |
+| RAM | the 12 KB arena (then `hal::arena`), which SURF (4,000 B) and RAM modules share and never hold at once | `radios/uv21/base/surf.c` |
+| SPI flash | 2 MB, blank from 0x14C000 to the end in the dump `uv21-flash-2e`; the firmware's SPI flash driver is READ_ONLY | `radios/uv21/base/nor.c` |
 
 ## Fit: why the codebook goes in SPI flash
 
@@ -100,7 +100,7 @@ no SPI write or erase.
   440.850, CW ID AG7EW); it runs in the background, which the runner allows from PR #310.
 - Speaker path: `radios/uv21/mod/pwmtone.c` (TMR1 CH4 on PA11, AF2, 48 kHz carrier, 8 kHz
   samples), to run with someone listening.
-- Firmware: `radios/uv21/fw/src/sotto.rs` and `radios/uv21/sotto/uv21_sotto.c`. **Long 0** in SURF
+- Firmware: `radios/uv21/base/sotto.c` (the Rust port's `sotto.rs` until stage E of the move to C) and `radios/uv21/sotto/uv21_sotto.c`. **Long 0** in SURF
   (or `um s HHHHHHHH SSSS` on the cable) listens for sotto 1200 on the wake's frequency (440.850,
   or where a long MENU moved it) for 30 s, plays the message through TMR1 CH4 PWM with DMA1
   channel 5 as it streams in, and returns to SURF. The console's `so end ... pcm=` is the K6's

@@ -9,11 +9,11 @@ surf.m5u (built from surf.c) contains, besides blowfang's own code (surf.c, the 
     the embedded-graphics crate, version 0.8 (https://github.com/embedded-graphics/embedded-graphics,
     copyright the embedded-graphics developers, licensed under MIT or Apache-2.0 at the user's
     choice; taken here under MIT), which are cut from the X11 "misc-fixed" fonts (public
-    domain). They reach this folder through the table the UV-21 port keeps of them
-    (../../uv21/fw/src/ui/mono_glyphs.rs); ../tools/gen_surf_fonts.py writes the header.
+    domain). They reach this folder through the table the UV-21 base keeps of them
+    (../../uv21/base/mono_glyphs.h); ../tools/gen_surf_fonts.py writes the header.
 
-The other fonts in surf_fonts.h (SF_CAPS, SF_TINY, and SF_55, the UV-21 port's own 5 x 5
-capitals from ../../uv21/fw/src/ui/font55.rs) were drawn for blowfang.
+The other fonts in surf_fonts.h (SF_CAPS, SF_TINY, and SF_55, the UV-21's own 5 x 5
+capitals from ../../uv21/base/font55.h) were drawn for blowfang.
 
 ble.m5u (built from ble.c with tools/mini_mod.py --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o)
 contains, besides blowfang's own code, JieLi's Bluetooth controller (btctrler.a) and its P33

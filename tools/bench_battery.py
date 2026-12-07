@@ -20,7 +20,7 @@ read; the radios print these lines on their own, except the UV-380, which is ask
                                  volts calibration exists yet, so its state comes from the bars
                                  (0 LOW, 1 WARN). Beside them an estimate in volts (est_mv): the
                                  counts through the firmware's default calibration point (2537
-                                 counts = 7.60 V, radios/uv21/fw flash_map.rs), not measured on this
+                                 counts = 7.60 V, the old Rust port's flash_map.rs default), not measured on this
                                  radio; state/battery-limits.json "uv21": {"cal_raw": N} sets the
                                  radio's own. Before that image, any line at all only shows the
                                  radio is up (SILENT if none)

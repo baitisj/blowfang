@@ -19,7 +19,7 @@ PANEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel.html")
 
 
 def load_image(image, syms):
-    """a prebuilt port.bin and its `llvm-nm port.elf` listing -> (image bytes, symbols)"""
+    """a prebuilt image (base.bin) and its `llvm-nm base.elf` listing -> (image bytes, symbols)"""
     with open(syms) as f:
         table = {ln.split()[2]: int(ln.split()[0], 16) for ln in f if len(ln.split()) == 3}
     with open(image, "rb") as f:

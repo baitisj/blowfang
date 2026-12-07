@@ -1,5 +1,5 @@
 """UV-21 Pro RAM modules: build one, sign it, and load it over the cable or the air
-(radios/uv21/fw/src/umod.rs, radios/uv21/mod/uv21_mod.h, c/common/mod_core.h).
+(radios/uv21/base/umod.c, radios/uv21/mod/uv21_mod.h, c/common/mod_core.h).
 
   python -m modem.uv21mod build radios/uv21/mod/hello.c -o hello.u2m
   python -m modem.uv21mod build radios/uv21/mod/regsweep.c -D SW_REG=0x1F -D SW_VALS=0x1657,0xC65A \\
@@ -163,7 +163,7 @@ def upload(port, img, log=print, run_timeout=120.0, line_timeout=2.0, tries=3):
 
 
 def sotto(port, hz, seconds, log=print, slack=60.0):
-    """[S12] the port's built-in sotto 1200 receiver (radios/uv21/fw/src/sotto.rs): `um s` from SURF,
+    """[S12] the base's built-in sotto 1200 receiver (radios/uv21/base/sotto.c): `um s` from SURF,
     then its "so" lines until "so ret" (seconds 0: until "so start", the radio left armed); returns them.
     When a signed module came over the air instead ("so mod ok"), it runs after "so ret": its lines
     up to "um end" come back too. port: an open pyserial port at 115200"""

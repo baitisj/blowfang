@@ -1,4 +1,5 @@
-"""radios/uv21/fw: the UV-21 Pro port of the UV-5RH open firmware, run in the emulated AT32F421 of
+"""The UV-21 Pro's image (radios/uv21/base, the C base; until stage E of the move to C, the Rust
+port of the UV-5RH open firmware in radios/uv21/fw), run in the emulated AT32F421 of
 test_uv21_bringup.py, with its SPI peripherals, PLL, timer and SysTick modelled as well.
 
 What must hold before an image goes on the radio with nobody at the bench: it boots on the
@@ -30,20 +31,20 @@ PA_OFF = 0x0022
 JEDEC = bytes([0xC4, 0x60, 0x15])
 KDH_42 = bytes([0xAA, 0x42, 0x00, 0x00, 0x00, 0x83, 0xF4, 0xEF])
 RETURN = 0x0800FFF0                         # an address no code uses: where a called ISR returns
-# the UV-21's pins (radios/uv21/fw/src/board)
+# the UV-21's pins (radios/uv21/bringup/board.h)
 OUTPUTS = {bu.LATCH, bu.RF_SCN, bu.RF_SCK, bu.RF_SDA, bu.NOR_CS, bu.LCD_CS, bu.LCD_RST, bu.LCD_DC,
            bu.BL, (B, 2), (B, 7), (A, 3), (A, 4), (A, 13), (A, 14)} | set(bu.KEY_COLS)  # A3: stock FM boot pin
 ALTERNATE = {(A, 9), (A, 10), (A, 5), (A, 6), (A, 7), (B, 13), (B, 15)}
-# KeyId numbers (src/device/keypad.rs)
+# key numbers (radios/uv21/base/keys.c; the Rust port's KeyId)
 KEY_ID = {"1": 1, "0": 0, "*": 10, "#": 11, "MENU": 12, "EXIT": 13, "UP": 14, "DOWN": 15, "VM": 16,
           "AB": 17, "BAND": 18, "SIDE1": 19, "SIDE2": 20}
 
 
 @pytest.fixture(scope="module")
 def built():
-    subprocess.run(["make", "-s", "-C", UV21, "port"], check=True)
-    image = open(os.path.join(UV21, "build", "port.bin"), "rb").read()
-    nm = subprocess.run(["llvm-nm", os.path.join(UV21, "build", "port.elf")], check=True,
+    subprocess.run(["make", "-s", "-C", UV21, "base"], check=True)
+    image = open(os.path.join(UV21, "build", "base.bin"), "rb").read()
+    nm = subprocess.run(["llvm-nm", os.path.join(UV21, "build", "base.elf")], check=True,
                         capture_output=True, text=True).stdout
     syms = {ln.split()[2]: int(ln.split()[0], 16) for ln in nm.splitlines() if len(ln.split()) == 3}
     return image, syms
@@ -232,7 +233,7 @@ def test_image_fits_and_passes_the_bootloader_check(built):
 
 def test_boots_on_the_internal_clock_and_says_so(port):
     text = port.uart.decode("latin-1")
-    assert "blowfang uv21 port 21 build=" in text
+    assert "blowfang uv21 port c1 build=" in text
     assert "sclk_mhz=78 power_sense_ok=1 rx_only=1 nor_read_only=1" in text   # 120 MHz
     assert "rf id=4829" in text
     assert "calibration applied=0" in text and "boot done" in text
@@ -359,7 +360,7 @@ def test_it_says_it_started_before_changing_the_clock(built):
     r.mu.mem_write(0x40021018, struct.pack("<I", 1 << 14))              # APB2EN: USART1 on
     r.mu.mem_write(0x4001380C, struct.pack("<I", 1 << 13 | 1 << 3))    # USART1 CTRL1: UEN, TEN
     out = r.run(until="boot done", limit=300_000_000)
-    assert out.index("blowfang uv21 port start\r\n") < out.index("blowfang uv21 port 21 build=")
+    assert out.index("blowfang uv21 port start\r\n") < out.index("blowfang uv21 port c1 build=")
     assert out.count("port start") == 1
 
 

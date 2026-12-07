@@ -258,6 +258,10 @@ jobs:
           echo "K6_ATFE=$HOME/atfe/ATfE-$ATFE_VERSION-Linux-x86_64/bin" >> "$GITHUB_ENV"
           echo "$GITHUB_WORKSPACE/tools/k6_cc/bin" >> "$GITHUB_PATH"
           "$HOME/atfe/ATfE-$ATFE_VERSION-Linux-x86_64/bin/clang" --version | head -1
+      # radios/common-rs, the no_std crate of the K6 firmware's shared pieces: its unit tests on
+      # the host (here since the UV-21's Rust port, its other user, left the tree)
+      - name: radio-common's host tests
+        run: cd radios/common-rs && cargo test
       - name: build ID (the commit the images report as build=)
         id: bid
         run: |

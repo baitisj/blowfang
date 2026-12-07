@@ -1,11 +1,12 @@
 """Rust vs C equivalence for the UV-21 Pro base (the plan "Blowfang: from Rust to C, radio by
 radio", step 1): two images run the same script on the emulated board of board.py, and what each
-does to the outside is recorded and compared.
+does to the outside is recorded and compared. Since stage E the Rust port (radios/uv21/fw) is
+gone and its side is its record: the runs it made before it left (tests/data/uv21/rust/).
 
-    python3 -m sim.uv21.equiv                    # the Rust port against itself (the self-check)
-    python3 -m sim.uv21.equiv --b c              # the Rust port against the C base (stage A on)
+    python3 -m sim.uv21.equiv                    # the C base against the Rust port's record
+    python3 -m sim.uv21.equiv --self             # the C base against itself (the self-check)
     python3 -m sim.uv21.equiv --script power     # the power switch turned off while surfing
-    python3 -m sim.uv21.equiv --bitbus           # ... with B's RF bus bit by bit (slow, ~4 min)
+    python3 -m sim.uv21.equiv --bitbus           # ... with the C base's RF bus bit by bit (slow)
 
 What is recorded, per segment of the script (a segment ends at each "check" step):
 
@@ -47,6 +48,8 @@ SPDX-License-Identifier: MIT"""
 from __future__ import annotations
 
 import argparse
+import gzip
+import json
 import os
 import re
 import struct
@@ -102,7 +105,7 @@ NOR_READ_ONLY = {0x03, 0x0B, 0x05, 0x35, 0x15, 0x9F, 0x90, 0xAB, 0x4B, 0x5A, 0xB
 REG_STATE, REG_GPIO, REG_PA, PA_OFF = 0x30, 0x33, 0x36, 0x0022
 
 UART_MASKS = (
-    (re.compile(r"uv21 port \w+ build="), "uv21 port * build="),   # (Rust "port 21", C "port c1")
+    (re.compile(r"uv21 port \w+ build="), "uv21 port * build="),   # (Rust said "port 21", C "port c1")
     (re.compile(r"build=\S+"), "build=*"),
     (re.compile(r"stk=[0-9a-f]+"), "stk=*"),
 )
@@ -145,7 +148,6 @@ SCRIPT = (
 
 # Stage C's part of it (SURF on the C base, no cable modules yet): the script without the cable
 # question, which stage D answers
-SCRIPT_SURF = tuple(s for s in SCRIPT if s not in (("line", "um ?"), ("check", "cable")))
 
 # The power switch turned off while SURF runs: the sense line (PA15) goes high, and the image lets
 # go of the power latch (PA8) and stops. (On the radio the supply then goes; here it parks.)
@@ -509,57 +511,84 @@ def summary(r):
     return lines
 
 
-# ---- the images ----
-def image_rust(key=bd.KEY):
+# ---- the Rust port's record (stage E) ----
+# The runs the C base was proven against, kept as data after the Rust port (radios/uv21/fw) left
+# the tree: tests/data/uv21/rust/NAME.json.gz, one run_script result each, read back exactly as
+# run_script returned it (tuples, bytes and dict keys kept), so compare() and its readable
+# differences work on them as on a live run. tests/data/uv21/rust/README.md says how they were made.
+RECORDS = os.path.join(ROOT, "tests", "data", "uv21", "rust")
+
+
+def _enc(v):
+    if isinstance(v, tuple):
+        return {"t": [_enc(x) for x in v]}
+    if isinstance(v, (bytes, bytearray)):
+        return {"b": bytes(v).hex()}
+    if isinstance(v, list):
+        return [_enc(x) for x in v]
+    if isinstance(v, dict):
+        return {"d": [[_enc(k), _enc(x)] for k, x in v.items()]}
+    if v is None or isinstance(v, (bool, int, float, str)):
+        return v
+    raise TypeError(type(v))
+
+
+def _dec(v):
+    if isinstance(v, list):
+        return [_dec(x) for x in v]
+    if isinstance(v, dict):
+        (k, x), = v.items()
+        if k == "t":
+            return tuple(_dec(e) for e in x)
+        if k == "b":
+            return bytes.fromhex(x)
+        if k == "d":
+            return {_dec(a): _dec(b) for a, b in x}
+        raise ValueError(k)
+    return v
+
+
+def save_record(name, r):
+    """write a run_script result as tests/data/uv21/rust/NAME.json.gz (the same bytes each time)"""
+    os.makedirs(RECORDS, exist_ok=True)
+    data = json.dumps(_enc(r), separators=(",", ":"), sort_keys=False).encode()
+    with open(os.path.join(RECORDS, name + ".json.gz"), "wb") as f:
+        f.write(gzip.compress(data, compresslevel=9, mtime=0))
+
+
+def rust_record(name):
+    """the Rust port's run NAME, as run_script returned it"""
+    with open(os.path.join(RECORDS, name + ".json.gz"), "rb") as f:
+        return _dec(json.loads(gzip.decompress(f.read())))
+
+
+# ---- the image ----
+def image_c(key=bd.KEY):
+    """the C base (radios/uv21/base, `make -C radios/uv21 base`), keyed unless key is None"""
     return bd.build(key)
 
 
-def base_stage():
-    """the stage the C base has reached (radios/uv21/base/STAGE: A..E), None before it exists"""
-    p = os.path.join(UV21, "base", "STAGE")
-    return open(p).read().strip() if os.path.exists(p) else None
-
-
-def image_c(key=bd.KEY):
-    """the C base (radios/uv21/base, `make -C radios/uv21 base`): None until it exists"""
-    if not os.path.isdir(os.path.join(UV21, "base")):
-        return None
-    r = subprocess.run(["make", "-s", "-C", UV21, "base"], capture_output=True, text=True)
-    if r.returncode:
-        raise RuntimeError("make -C radios/uv21 base failed:\n" + r.stdout[-2000:] + r.stderr[-4000:])
-    image = open(os.path.join(UV21, "build", "base.bin"), "rb").read()
-    from modem import picmod
-    if key is not None and picmod.PLACEHOLDER in image:   # (the module loader comes at stage D)
-        image = picmod.key_image(image, key)
-    nm = subprocess.run(["llvm-nm", os.path.join(UV21, "build", "base.elf")], check=True,
-                        capture_output=True, text=True).stdout
-    syms = {ln.split()[2]: int(ln.split()[0], 16) for ln in nm.splitlines() if len(ln.split()) == 3}
-    return image, syms
-
-
-IMAGES = {"rust": image_rust, "c": image_c}
-SCRIPTS = {"main": SCRIPT, "surf": SCRIPT_SURF, "power": POWER_OFF, "sense": SENSE_OFF_AT_BOOT}
+SCRIPTS = {"main": SCRIPT, "power": POWER_OFF, "sense": SENSE_OFF_AT_BOOT}
+RECORD_OF = {"main": "main", "power": "power-blank", "sense": "sense-off-at-boot"}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--a", default="rust", choices=IMAGES)
-    ap.add_argument("--b", default="rust", choices=IMAGES)
     ap.add_argument("--script", default="main", choices=SCRIPTS)
+    ap.add_argument("--self", action="store_true",
+                    help="the C base against itself, not against the Rust port's record")
     ap.add_argument("--bitbus", action="store_true",
-                    help="run B's RF bus bit by bit through the GPIO model, not the fast bus")
+                    help="run the C base's RF bus bit by bit through the GPIO model, not the fast bus")
     args = ap.parse_args(argv)
-    imgs = {}
-    for k in {args.a, args.b}:
-        imgs[k] = IMAGES[k]()
-        if imgs[k] is None:
-            print("no %s image yet" % k)
-            return 2
-    ra = run_script(*imgs[args.a], SCRIPTS[args.script])
-    rb = run_script(*imgs[args.b], SCRIPTS[args.script], fast_bus=not args.bitbus)
-    print("A = %s\n  " % args.a + "\n  ".join(summary(ra)))
-    print("B = %s%s\n  " % (args.b, " (bit by bit bus)" if args.bitbus else "") + "\n  ".join(summary(rb)))
-    diffs = compare(ra, rb, (args.a, args.b))
+    c = image_c()
+    if args.self:
+        ra, name = run_script(*c, SCRIPTS[args.script]), "c"
+    else:
+        ra, name = rust_record(RECORD_OF[args.script]), "rust"
+    rb = run_script(*c, SCRIPTS[args.script], fast_bus=not args.bitbus)
+    print("A = %s\n  " % name + "\n  ".join(summary(ra)))
+    print("B = c%s\n  " % (" (bit by bit bus)" if args.bitbus else "") + "\n  ".join(summary(rb)))
+    diffs = compare(ra, rb, (name, "c"))
     print("\n".join(diffs) if diffs else "EQUIVALENT")
     return 1 if diffs else 0
 

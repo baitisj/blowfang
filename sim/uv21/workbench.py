@@ -1,4 +1,4 @@
-"""A browser workbench for the UV-21 Pro port: the real image running in the emulated board
+"""A browser workbench for the UV-21 Pro: the real image running in the emulated board
 (sim/uv21/board.py), its screen, a clickable faceplate and the model band's stations.
 
     python3 -m sim.uv21                     # http://127.0.0.1:5057/

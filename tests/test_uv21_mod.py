@@ -1,4 +1,4 @@
-"""UV-21 Pro RAM modules over the cable (radios/uv21/fw/src/umod.rs, modem/uv21mod.py), uploaded
+"""UV-21 Pro RAM modules over the cable (radios/uv21/base/umod.c, modem/uv21mod.py), uploaded
 into the emulated radio of sim/uv21/board.py while SURF runs (the operator, 2026-11-24: register
 trials from RAM modules, automated). What must hold: an upload line by line, each answered; a
 bad line changes nothing; a module runs once, its lines and return value on the console; the
@@ -20,13 +20,9 @@ MOD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 PA_OFF = 0x0022
 
 
-@pytest.fixture(scope="module", params=["rust", "c"])
-def built(request):
-    """each test on the Rust port and on the C base (radios/uv21/base, stage D on: modules on C)"""
-    if request.param == "rust":
-        return build()
-    from sim.uv21 import equiv
-    return equiv.image_c(key=KEY)
+@pytest.fixture(scope="module")
+def built():
+    return build(key=KEY)
 
 
 def radio(built, band=None):

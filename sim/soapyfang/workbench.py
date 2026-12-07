@@ -6,7 +6,7 @@ the browser.
     python3 -m sim.soapyfang --source sigmf:recordings/x.sigmf-meta
     python3 -m sim.soapyfang --source soapy:driver=rtlsdr --gain 30
     python3 -m sim.soapyfang --source soapy:driver=plutosdr,uri=ip:192.168.2.1 --gain 40
-    python3 -m sim.soapyfang --source pluto --gain 50 --minutes 30 --image port.bin --syms port.syms
+    python3 -m sim.soapyfang --source pluto --gain 50 --minutes 30 --image base.bin --syms base.syms
 
 Receive only: no source opens a transmit stream. On hamlet the Pluto belongs to the bench runner,
 so a Pluto session runs as its sim.soapyfang step (docs/bench-runner.md), not by hand. --image and

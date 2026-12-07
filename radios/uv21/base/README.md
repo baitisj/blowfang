@@ -1,7 +1,8 @@
 # The UV-21 Pro base in C
 
-The C base that replaces the Rust port in [`../fw`](../fw) (GPL-3, from bf-5rh-firmware-open),
-one stage at a time, following the plan "Blowfang: from Rust to C, radio by radio", step 1. MIT.
+The UV-21 Pro's firmware. It replaced the Rust port that was in `../fw` (GPL-3, from
+bf-5rh-firmware-open) one stage at a time, following the plan "Blowfang: from Rust to C, radio by
+radio", step 1; the Rust port left the tree at stage E (`git log -- radios/uv21/fw`). MIT.
 
     make -C radios/uv21 base          # build/base.bin (the 60 KB app area at most, checked)
     python3 -m pytest tests/test_uv21_base.py tests/test_uv21_equiv.py tests/test_uv21_surf.py
@@ -10,8 +11,9 @@ one stage at a time, following the plan "Blowfang: from Rust to C, radio by radi
 
 From facts, not translated from the Rust source:
 
-- what the running Rust image does, recorded in the emulator by
-  [`sim/uv21/equiv.py`](../../../sim/uv21/equiv.py): every RF chip transaction, panel command,
+- what the running Rust image did, recorded in the emulator by
+  [`sim/uv21/equiv.py`](../../../sim/uv21/equiv.py) (kept since stage E as
+  [`tests/data/uv21/rust`](../../../tests/data/uv21/rust)): every RF chip transaction, panel command,
   console line, SPI flash command, pin change and peripheral setup, and black-box probes of it
   (for example: the power switch's sense line reading "off" at boot is not trusted);
 - the AT32F421 reference manual's register map;
@@ -21,14 +23,16 @@ From facts, not translated from the Rust source:
 
 [`FACTS.md`](FACTS.md) keeps the measured facts the C is written from, and which of `../fw`'s files
 came from upstream and which this project added, and marks the few facts that had to be read off
-`../fw` (bit timing, masks, key timings, the settings layout). Nothing here is copied or paraphrased from `../fw`. Anything that ever has to be derived from GPL-3
-code goes in a folder of its own, labelled GPL-3, never here and never in `c/common`.
+`../fw` (bit timing, masks, key timings, the settings layout). Nothing here is copied or
+paraphrased from `../fw`. Anything that ever has to be derived from GPL-3 code goes in a folder of
+its own, labelled GPL-3, never here and never in `c/common`.
 
 ## Stages
 
-`STAGE` names the last one done; `tests/test_uv21_equiv.py` runs the Rust vs C script from stage C
-on (stage C without the cable question), and `tests/test_uv21_surf.py`, `test_uv21_mod.py` and
-`test_uv21_sottorx.py` run every test on both images.
+`STAGE` names the last one done. Until stage E, `tests/test_uv21_equiv.py` and
+`tests/test_uv21_base.py` ran the Rust port and the C base side by side, and `test_uv21_surf.py`,
+`test_uv21_mod.py` and `test_uv21_sottorx.py` ran every test on both images. Since stage E they
+hold the C base to the Rust port's record (`tests/data/uv21/rust/`, made from the stage D head).
 
 | Stage | Adds | Done when |
 |-------|------|-----------|
@@ -36,7 +40,7 @@ on (stage C without the cable question), and `tests/test_uv21_surf.py`, `test_uv
 | B drivers (done) | BK4829 bus and receive-only gate in one place (`c/common/bk4829.c`, shared, host test under sanitizers) with the board pins and stock setup (`bk.c`), SysTick waits (`delay.c`), panel (`panel.c`), read-only SPI flash with the calibration, settings and battery thresholds (`nor.c`), keys (`keys.c`), battery (`adc.c`), backlight timer (`main.c`) | `tests/test_uv21_base.py`: the boot equals the Rust port's in every stream, with the fast bus and bit by bit, on a blank and a calibrated SPI flash; the gate on every write; key numbers, SURF's key events, the backlight delay |
 | C SURF (done) | the glue to `../surf/uv21_surf.c` (`surf.c`: keys, housekeeping, power switch, alive line, CW wake), the 5x5, 6x10 and 10x20 fonts (`text.c`, `mono_glyphs.h`), the tune and the front end's band switch modes (`bk.c`) | the whole equivalence script but the cable question (stage D) equals the Rust port's in every stream and every panel pixel, also bit by bit and with a calibration; every test in `test_uv21_surf.py` on both images |
 | D modules (done) | the 12 KB arena shared by SURF, modules and the receiver (`surf.c`), the `um` cable lines and signed modules over the cable and the air (`umod.c`, `c/common/mod_core.c`), the sotto 1200 receiver's glue and screen (`sotto.c`, `../sotto`), 64-bit shift helpers (`rt.c`) | the whole equivalence script equals the Rust port's; `test_uv21_mod.py`, `test_uv21_sottorx.py` and `test_uv21_surf.py` on both images |
-| E swap | `../fw` removed; one hands-free flash with a flash back to the last Rust image | on the radio |
+| E swap (code done; the radio check waits on Jeff's go) | `../fw`, its CI step and `make port` removed; tests on the C base alone, held to the Rust port's record; `sim/uv21`, SoapyFang, `test_uv21_port.py` and the Mini's font generator moved onto the base; the radio-common crate's host tests moved to the K6 workflow | every UV-21 test green with no Rust for this radio; on the radio: one hands-free flash of the CI artifact, its checks, and a hands-free flash back to the last Rust image |
 
 ## Where it differs from the Rust port on purpose
 
