@@ -1,12 +1,39 @@
 {
  "id": "mini-arena-2",
- "status": "running",
- "since": "2026-12-07T03:06:47Z",
+ "who": "mini",
+ "started": "2026-12-07T03:06:49Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-07T03:06:49Z",
+   "ended": "2026-12-07T03:06:49Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-07T03:06:49Z",
+   "ended": "2026-12-07T03:06:58Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-07T03:06:58Z",
+   "ended": "2026-12-07T03:06:58Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7",
+ "head": "de20036aa4d7a14c70ae7859a7279a1b947e4a60",
+ "ended": "2026-12-07T03:06:58Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ad2477d90eb8062706c9fa6f58f5294116d78dc2",
   "path": "jobs/mini-arena-2"
  },
  "runner_commit": "de20036aa4d7a14c70ae7859a7279a1b947e4a60",
- "updated": "2026-12-07T03:06:47Z"
+ "updated": "2026-12-07T03:06:58Z"
 }
