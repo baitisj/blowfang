@@ -1,0 +1,15 @@
+2026-12-07T02:58:15Z job mini-stage-9 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-58fb4f42328e at 58fb4f42328e8fe5af55566c836337d30f97bd46
+2026-12-07T02:58:15Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-58fb4f42328e/radios/uv5rmini/tools/stage_trial.py --core /home/baitisj/blowfang-work/runs/inbox/mini-stage-9/core.bin --commit 02ab94e --battery Jeff 12-06 17:36Z: charging cable plugged in, charge state 100%; N39 telemetry 12-06 22:22Z battery_raw 175 before the flash of image 1; on the charger since --work /home/baitisj/blowfang-work --checkout /home/baitisj/blowfang-work/worktrees/inbox-58fb4f42328e
+2026-12-07T02:58:22Z   core.bin 62488 bytes sha256 a99daaa8349a887595e18ae6c27e18593a7e83eb6afafaddccf1290a6a5624f7 (commit 02ab94e)
+2026-12-07T02:58:22Z   system image of 13336 bytes at 0x1e4c000, entry 0x1e4c010
+2026-12-07T02:58:22Z   KEYED with the module key in ~/.config/sotto/k6-mod.key: core.bin with the key hashes to afb6aedc7165dc14d77402f838126bc6c187b64e12689e81f7e2bdffd7c6e394
+2026-12-07T02:58:22Z   images/trial1-02ab94e.ufw: 520704 bytes sha256 0501aee144b2bf51aeb02f1c0459816240559dbfd26564394a36789af1dc8c92 (the base's firmware with a trial blob of 62488 bytes at 0x1e40000, stamp 1)
+2026-12-07T02:58:22Z   images/trial2-02ab94e.ufw: 520704 bytes sha256 e38719bbb451714caa5f6fd578ae87ec11ed9d83f84a36d8bd06389f52fef04c (the base's firmware with a trial blob of 62488 bytes at 0x1e40000, stamp 2)
+2026-12-07T02:58:22Z   jobs (the flashes each a local submit, on Jeff's go; 5-system and 8-next leave the system image running, 6-back ends in N39, 7-keys only listens):
+2026-12-07T02:58:22Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-02ab94e/1-n39.json
+2026-12-07T02:58:22Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-02ab94e/5-system.json
+2026-12-07T02:58:22Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-02ab94e/6-back.json
+2026-12-07T02:58:22Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-02ab94e/7-keys.json
+2026-12-07T02:58:22Z     ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-02ab94e/8-next.json
+2026-12-07T02:58:22Z step 1 (mini.stage) rc=0
+2026-12-07T02:58:22Z job mini-stage-9 done
