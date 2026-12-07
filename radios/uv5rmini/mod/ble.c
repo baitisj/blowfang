@@ -946,7 +946,8 @@ static int att_value(u16 h, u8 *v) {
  * ML_MAX bytes, FEND) goes out on 440.850 as one data packet of the K6 link (mod/link.h: the
  * image's guarded transmitter, so only in a build --level 3 on image 6), and what the link
  * hears, a K6's data packet or its echo, comes back as a KISS frame notified on ...0003, 20
- * bytes a notification. One direction at a time: an over takes about four seconds. */
+ * bytes a notification (once: an over carries its packet twice, and the copy heard second is
+ * only counted, "again" on its line). One direction at a time: an over takes about four seconds. */
 #if MM_NEED_LEVEL >= 3
 #define LINK_LEVEL_TEXT "3"
 #else
@@ -961,7 +962,7 @@ static u8 kiss_b[ML_MAX], kiss_cmd;
 static int kiss_n, kiss_st;                        /* 0 between frames, 1 the command byte next, 2 data, 3 escaped */
 static u8 txq[TXQ_N][1 + ML_MAX];
 static u32 txq_head, txq_tail;
-static u32 n_kiss_in, n_kiss_bad, n_kiss_out, n_link_tx;
+static u32 n_kiss_in, n_kiss_bad, n_kiss_out, n_link_tx, n_link_dup;
 #if MM_NEED_LEVEL >= 3
 static link_tx_t X;
 static u32 link_seq;
@@ -1058,14 +1059,29 @@ static void link_run(void) {
 #endif
   way = link_poll(A, &L);
   if (!way) return;
-  kiss_out(L.pkt + 4, L.pkt[3]);
+  /* an over carries its packet twice: the second copy heard is not passed on again */
+  {
+    static u16 last = 0xFFFFu;
+    static u32 last_t;
+    u16 id = (u16)(L.pkt[1] << 8 | L.pkt[2]);
+    u32 now = now_ms();
+    if (id == last && now - last_t < 2000u) {
+      n_link_dup++;
+      way = -way;
+    } else {
+      kiss_out(L.pkt + 4, L.pkt[3]);
+    }
+    last = id;
+    last_t = now;
+  }
   p = mm_put(t, "ble link rx ");
   *p++ = L.pkt[1] == ML_ECHO ? 'E' : L.pkt[1] == ML_DATA ? 'D' : '?';
   p = mm_hex(mm_put(p, " q="), L.pkt[2], 2);
   p = mm_hex(mm_put(p, " n="), L.pkt[3], 2);
   p = mm_int(mm_put(p, " r="), L.peak2 / 2);
-  p = mm_int(mm_put(p, " w="), way);
+  p = mm_int(mm_put(p, " w="), way < 0 ? -way : way);
   p = mm_int(mm_put(p, " out="), (int32_t)n_kiss_out);
+  if (way < 0) p = mm_put(p, " again");
   line(t);
   L.peak2 = -400;
 }
@@ -1543,6 +1559,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_int(mm_put(p, " kiss in="), (int32_t)n_kiss_in);
   p = mm_int(mm_put(p, " out="), (int32_t)n_kiss_out);
   p = mm_int(mm_put(p, " dropped="), (int32_t)n_kiss_bad);
+  p = mm_int(mm_put(p, " again="), (int32_t)n_link_dup);
   p = mm_hex(mm_put(p, " sync="), L.rx.syncs, 4);
   api->say(t);
 #endif
