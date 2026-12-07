@@ -20,9 +20,10 @@
  * The host is ours and small: the controller's own calls (hci_ll.h's ll_hci_*), no pairing.
  *
  * Says: "ble up ..." once the controller runs, "ble adv ..." when advertising, "ble t=N ..."
- * every 10 s, "ble conn" two seconds into a link, "ble disc" at its end with "ble why RR" (the
- * controller's reason: 08 the link was lost, 13 the other side ended it) and "ble att ..." (what
- * was asked and answered on it), "ble adv again" when advertising is set up anew, "ble end ..."
+ * every 10 s while no link is up, and at a link's end "ble conn", "ble disc" with "ble why RR"
+ * (the controller's reason: 08 the link was lost, 13 the other side ended it), "ble att ..."
+ * (what was asked and answered on it) and "ble ll ..." (the link layer's control PDUs from the
+ * other side); "ble adv again" when advertising is set up anew, "ble end ..."
  * and "ble links ..." last; returns 0 when it ran its time or a key ended it, below 0
  * when something failed (-201 a controller assert, -202 a reset it asked for, -203 no task).
  *
@@ -767,6 +768,25 @@ static u32 gaps;                                   /* times the loop's clock mov
 static u32 n_conn, n_disc, n_rx, n_tx, n_bytes;
 static void l2cap_send(u16 cid, const u8 *d, int n);
 
+/* What goes to the other side waits here for the controller's leave. The controller holds a
+ * few packets only, and one handed to it with no room left ends everything (le_hw_send_packet
+ * finds no buffer and calls cpu_reset). Its "number of completed packets" event (0x13) says
+ * how many have gone out and been acknowledged: ll_thread_process counts one for each packet
+ * handed down. So at most TX_ROOM are with the controller at a time, the rest wait in turn. */
+#define OQ_N 24u
+#define TX_ROOM 4
+static struct { u8 n, b[8 + 23]; } oq[OQ_N];
+static u32 oq_head, oq_tail, oq_lost, oq_peak;
+static int tx_out;
+static void tx_pump(void);
+
+/* The link layer's own traffic (control PDUs: features, version, channel map, connection
+ * update, ...) as the other side sent it, said after the link with the rest: the controller
+ * calls a link's hook for every packet it takes up, in its task (ll_hook below). */
+#define LL_N 16u
+static struct { u16 t; u8 n, d[12]; } ll[LL_N];
+static u32 ll_n, ll_hooked;
+
 /* What was asked and answered on the link, kept here and said once the link is over (or at
  * the ten second line): a line on the cable takes tens of milliseconds, and the other side's
  * discovery does not wait. "<" a request in, ">" an answer out: milliseconds since the link
@@ -829,6 +849,12 @@ static u8 echo[20], echo_len;
 static const u8 kiss_uuid[16] = {0xbb, 0x68, 0x1f, 0x96, 0xb0, 0x01, 0x49, 0xae,
                                  0xc9, 0x46, 0x2a, 0xba, 0x01, 0x00, 0x00, 0x00};
 
+static int show_due;
+static u32 show_t;
+/* the screen in the loop's own time, at most once a second: a redraw for every write held
+ * the loop while the other side sent a burst */
+static void show_soon(void) { show_due = 1; }
+
 static void show(void) {
   static char rx[11];
   static const char *text[4] = {"BLE SERIAL", 0, rx, "KEY ENDS"};
@@ -851,9 +877,39 @@ static void l2cap_send(u16 cid, const u8 *d, int n) {
   b[7] = (u8)(cid >> 8);
   memcpy(b + 8, d, (unsigned)n);
   if (cid == 4) tr_add(1, d, n);
-  ble_to_controller(HCI_ACL, b, 8 + n);
-  n_tx++;
+  if ((oq_head + 1u) % OQ_N == oq_tail) {          /* more waiting than the list holds: lost, counted */
+    oq_lost++;
+    return;
+  }
+  oq[oq_head].n = (u8)(8 + n);
+  memcpy(oq[oq_head].b, b, (unsigned)(8 + n));
+  oq_head = (oq_head + 1u) % OQ_N;
+  if ((oq_head + OQ_N - oq_tail) % OQ_N > oq_peak) oq_peak = (oq_head + OQ_N - oq_tail) % OQ_N;
+  tx_pump();
 }
+
+static void tx_pump(void) {
+  while (oq_tail != oq_head && conn != 0xFFFFu && tx_out < TX_ROOM) {
+    u32 i = oq_tail;
+    oq_tail = (oq_tail + 1u) % OQ_N;
+    tx_out++;
+    n_tx++;
+    ble_to_controller(HCI_ACL, oq[i].b, oq[i].n);
+  }
+}
+
+#if !defined(BLE_HOST) && !defined(BLE_DRY)
+static void ll_hook(void *link, const u8 *d, u32 n) {
+  (void)link;
+  if ((d[-12] & 0x30u) != 0x30u) return;           /* the packet's kind, kept before its data: 3 = control */
+  if (ll_n < LL_N) {
+    ll[ll_n].t = (u16)(now_ms() - tr_t0);
+    ll[ll_n].n = (u8)n;
+    memcpy(ll[ll_n].d, d, n < 12u ? n : 12u);
+  }
+  ll_n++;
+}
+#endif
 
 static void att_error(u8 op, u16 h, u8 code) {
   u8 r[5] = {0x01, op, (u8)h, (u8)(h >> 8), code};
@@ -1020,7 +1076,7 @@ static void kiss_in(const u8 *d, int n) {          /* phase 2: back as it came *
   n_bytes += (u32)n;
 #ifdef BLE_LINK
   kiss_bytes(d, n);                                /* phase 3: to the radio */
-  show();
+  show_soon();
   return;
 #endif
   if (n > 20) n = 20;
@@ -1031,7 +1087,7 @@ static void kiss_in(const u8 *d, int n) {          /* phase 2: back as it came *
     memcpy(r + 3, d, (unsigned)n);
     l2cap_send(4, r, 3 + n);
   }
-  show();
+  show_soon();
 }
 
 static void att_in(const u8 *d, int n) {
@@ -1161,6 +1217,18 @@ static void log_say(void) {
     p = mm_int(mm_put(p, " i="), pl[e].isr);
     line(t);
   }
+  p = mm_int(mm_put(t, "ble ll n="), (int32_t)ll_n);     /* the link layer's control PDUs, as they came */
+  p = mm_int(mm_put(p, " hook="), (int32_t)ll_hooked);
+  line(t);
+  n = ll_n < LL_N ? ll_n : LL_N;
+  for (k = 0; k < n; k++) {
+    p = mm_int(mm_put(t, "ble ll +"), ll[k].t);
+    p = mm_hex(mm_put(p, " n="), ll[k].n, 2);
+    *p++ = ' ';
+    for (i = 0; i < ll[k].n && i < 12u; i++) p = mm_hex(p, ll[k].d[i], 2);
+    *p = 0;
+    line(t);
+  }
   for (k = 0; k < 4; k++) {
     const u8 *c = k < 2 ? cs_a : cs_b;
     if (!(cs_have & (k < 2 ? 1 : 2))) continue;
@@ -1185,23 +1253,45 @@ static void host_in(u8 type, const u8 *b, int n) {
         tr_n = tr_said = 0;
         tr_t0 = now_ms();
         conn_say = 1;
+        show_soon();
         if (n >= 20) {                                     /* its timing, as the other side set it */
           c_int = (u16)(b[14] | b[15] << 8);
           c_to = (u16)(b[18] | b[19] << 8);
         }
+        oq_head = oq_tail = 0;
+        tx_out = 0;
+        ll_n = 0;
         for (int i = 0; i < TN; i++)                       /* the link's record: its supervision timer holds it */
           if (tm[i].f && tm[i].priv && tm[i].period == c_to * 10u) {
-            memcpy(cs_a, tm[i].priv, sizeof cs_a);
+            u8 *rec = (u8 *)tm[i].priv;
+            memcpy(cs_a, rec, sizeof cs_a);
             cs_have = 1;
+#if !defined(BLE_HOST) && !defined(BLE_DRY)
+            /* the record's hook for received packets (called first in the controller's
+             * __conn_slave_rx_post_handler, cleared by ll_delete_link), set only where the
+             * record's own handle field says this is the record */
+            if ((u16)(rec[168] | rec[169] << 8) == h) {
+              void (*f)(void *, const u8 *, u32) = ll_hook;
+              memcpy(rec + 328, &f, sizeof f);
+              ll_hooked++;
+            }
+#endif
           }
       }
       tr_event(b, n);
+    } else if (b[0] == 0x13 && n >= 7) {                   /* completed packets: room with the controller again */
+      int k = b[5] | b[6] << 8;
+      tx_out = tx_out > k ? tx_out - k : 0;
+      tr_event(b, n);
+      tx_pump();
     } else if (b[0] == 0x05 && n >= 6) {                   /* disconnection complete */
       char t[96], *p;
       tr_event(b, n);
       conn = 0xFFFFu;
       gone = (u16)(b[3] | (b[4] & 0x0F) << 8);
       n_disc++;
+      oq_head = oq_tail = 0;                               /* what still waited has nowhere to go */
+      tx_out = 0;
       conn_told();
       say_state("ble disc");
       p = mm_hex(mm_put(t, "ble why "), b[5], 2);          /* 08 lost, 13 the other side ended it */
@@ -1210,6 +1300,8 @@ static void host_in(u8 type, const u8 *b, int n) {
       p = mm_int(mm_put(p, " int="), c_int);               /* units of 1.25 ms */
       p = mm_int(mm_put(p, " to="), c_to);                 /* units of 10 ms */
       p = mm_int(mm_put(p, " gap="), (int32_t)gaps);
+      p = mm_int(mm_put(p, " oq="), (int32_t)oq_peak);      /* most that waited to be sent; lost for want of room */
+      p = mm_int(mm_put(p, " lost="), (int32_t)oq_lost);
       line(t);
       say_irq(icfg_get());
       tr_say();
@@ -1233,6 +1325,7 @@ static void host_in(u8 type, const u8 *b, int n) {
       tr_n = tr_said = 0;
       tr_t0 = now_ms();
       conn_say = 2;
+      show_soon();
     }
     if (cid == 4) {
       tr_add(0, b + 8, len);
@@ -1254,13 +1347,16 @@ static void host_poll(void) {
   }
 }
 
-/* "ble conn" two seconds into a link, when the other side's discovery is through (or at the
- * link's end, if that comes first) */
+/* "ble conn" at the link's end, with everything else about it. Nothing is said on the cable
+ * while a link is up: a line holds the loop a millisecond a character, the controller's task
+ * with it, and its seven receive buffers are full a third of a second later; from then on no
+ * packet restarts the link's supervision timer. BlueZ asks for a timeout of 420 ms, and the
+ * ten second state lines with the ATT trace behind them took a second or two: on the radio
+ * (2026-12-07) the first link of a run ended right behind those lines, 11 s old. */
 static void conn_told(void) {
   if (!conn_say) return;
   say_state(conn_say == 2 ? "ble conn data" : "ble conn");
   conn_say = 0;
-  show();
 }
 
 /* Advertising again after a link, and whenever the controller has gone silent with no link:
@@ -1271,7 +1367,6 @@ static void adv_watch(u32 now) {
   if (phase != 1 || conn != 0xFFFFu) {
     adv_isr = isr_count;
     adv_t = now;
-    if (conn_say && now - tr_t0 >= 2000u) conn_told();   /* one line: the trace waits for the link's end */
     return;
   }
   if (adv_due && (int32_t)(now - adv_due) >= 0) again = 1;
@@ -1363,10 +1458,17 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       else if ((A->keys() & 0x3FFu) != MM_KEY_NONE) ask_end(0);
       else if (now - t_start >= BLE_SECONDS * 1000u) ask_end(0);
     }
-    if (phase == 1 && now - t_said >= BLE_SAY_MS) {
+    if (show_due && now - show_t >= 1000u) {
+      show_due = 0;
+      show_t = now;
+      show();
+      loop_t = now_ms();
+    }
+    if (conn != 0xFFFFu) {
+      t_said = now;                                  /* no line while a link is up (conn_told above) */
+    } else if (phase == 1 && now - t_said >= BLE_SAY_MS) {
       t_said = now;
-      say_state("ble");
-      say_irq(icfg_get());
+      say_state("ble");                              /* one line: a link may be starting under it */
       tr_say();
       loop_t = now_ms();
     }

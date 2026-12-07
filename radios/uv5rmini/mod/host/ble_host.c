@@ -27,12 +27,21 @@ static uint32_t ticks(void) { return 0; }
 static void dly(uint32_t us) { (void)us; }
 static void lines(const char *const *l, uint32_t n) { printf("   screen: %s / %s / %s / %s\n", l[0], l[1], l[2], l[3]); (void)n; }
 
-static int fails;
-static void acl_from(u16 link, u16 cid, const u8 *d, int n) {
+static int fails, hold;
+/* the controller's "number of completed packets": k have gone out on the link */
+static void completed(int k) {
+  const u8 e[] = {0x13, 5, 1, 0x40, 0x00, (u8)k, 0};
+  host_in(HCI_EVT, e, sizeof e);
+}
+static void acl_more(u16 link, u16 cid, const u8 *d, int n) {
   u8 b[64] = {(u8)link, (u8)(0x20 | link >> 8), (u8)(n + 4), 0, (u8)n, 0, (u8)cid, 0};
   memcpy(b + 8, d, (unsigned)n);
-  nsent = 0;
   host_in(HCI_ACL, b, 8 + n);
+}
+static void acl_from(u16 link, u16 cid, const u8 *d, int n) {
+  nsent = 0;
+  acl_more(link, cid, d, n);
+  if (!hold && nsent) completed(nsent);            /* the other side takes what is sent, at once */
 }
 static void acl_in(u16 cid, const u8 *d, int n) { acl_from(conn, cid, d, n); }
 static void want(const char *what, u16 cid, const u8 *r, int n) {
@@ -121,6 +130,29 @@ int main(void) {
   acl_in(6, (const u8[]){0x01, 0x03, 0x00, 0x01, 0x10, 0x07, 0x07}, 7);
   want("pairing: not supported", 6, (const u8[]){0x05, 0x05}, 2);
 
+  /* the controller's room: no more than TX_ROOM packets are with it at a time, the rest wait
+   * for its completed-packets events and go out in their order */
+  hold = 1;
+  nsent = 0;
+  for (int i = 0; i < 7; i++) acl_more(conn, 4, (const u8[]){0x52, 3, 0, 0xC0, 0x00, (u8)('a' + i), 0xC0}, 7);
+  printf("%s seven echoes at once: %d go to the controller\n", nsent == TX_ROOM ? "ok  " : "FAIL", TX_ROOM);
+  fails += nsent != TX_ROOM;
+  completed(1);
+  printf("%s one completed: one more goes\n", nsent == TX_ROOM + 1 ? "ok  " : "FAIL");
+  fails += nsent != TX_ROOM + 1;
+  completed(3);
+  int in_order = nsent == 7;
+  for (int i = 0; i < nsent && i < 7; i++) in_order &= sent[i][8] == 0x1B && sent[i][13] == (u8)('a' + i);
+  printf("%s three completed: the last two go, all seven in their order\n", in_order ? "ok  " : "FAIL");
+  fails += !in_order;
+  completed(4);
+  printf("%s nothing more to send, nothing lost\n", nsent == 7 && oq_lost == 0 && tx_out == 0 ? "ok  " : "FAIL");
+  fails += !(nsent == 7 && oq_lost == 0 && tx_out == 0);
+  /* a link ending with packets waiting: they are dropped, and the next link starts with full room */
+  nsent = 0;
+  for (int i = 0; i < 6; i++) acl_more(conn, 4, (const u8[]){0x52, 3, 0, 0xC0, 0x00, 'z', 0xC0}, 7);
+  hold = 0;
+
   const u8 disc[] = {0x05, 4, 0x00, 0x40, 0x00, 0x13};
   nsent = 0;
   host_in(HCI_EVT, disc, sizeof disc);
@@ -134,8 +166,9 @@ int main(void) {
   const u8 again[] = {0x3E, 19, 0x01, 0x00, 0x40, 0x00, 0x01};
   host_in(HCI_EVT, again, sizeof again);
   acl_in(4, (const u8[]){0x02, 0x17, 0x00}, 3);
-  printf("%s a new link on that number is served\n", conn == 0x40 && nsent == 1 ? "ok  " : "FAIL");
-  fails += !(conn == 0x40 && nsent == 1);
+  printf("%s a new link on that number is served, the old link's waiting packets gone\n",
+         conn == 0x40 && nsent == 1 && sent[0][8] == 0x03 ? "ok  " : "FAIL");
+  fails += !(conn == 0x40 && nsent == 1 && sent[0][8] == 0x03);
   printf("%s\n", fails ? "FAILED" : "PASS");
   return fails != 0;
 }

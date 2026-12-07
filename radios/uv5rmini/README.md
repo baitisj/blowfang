@@ -553,6 +553,19 @@ none, so the module gives it what it asks for, cooperatively:
   shim gave them back (12-07) every link took exactly seven requests: after that the radio kept
   answering the central, nothing came up, and the controller's supervision timer ended the
   link with reason 08. `back` on the last line counts them.
+- **Quiet while a link is up.** A line on the cable holds the module's loop a millisecond a
+  character, and the controller's task with it. Every received packet, an empty one too, holds
+  one of the seven receive buffers until that task has seen it, so a third of a second later
+  they are all taken, and from then on nothing restarts the link's supervision timer. BlueZ
+  asks for a timeout of 420 ms. On the radio (12-07) echo worked, and the first link ended
+  right behind the ten second state lines and the ATT trace said after them. Now nothing is
+  said while a link is up (the K6 link's one short line for a packet apart), the screen is
+  redrawn at most once a second, and all of a link's lines come at its end.
+- **No more to the controller than it has room for.** A packet handed down when the
+  controller has no buffer left ends everything (`le_hw_send_packet` calls `cpu_reset`). The
+  host keeps what it sends in a list of its own and hands down at most four at a time; the
+  controller's "number of completed packets" events give the room back. `oq=` and `lost=` on
+  the `ble why` line are the most that waited and what found the list full.
 - **The rest.** A heap, the ADC for the controller's LDO trim, and silent logs.
 
 Phase 1 advertises `BLOWFANG MINI`, with the BLE-KISS service in its scan response, for
@@ -567,9 +580,12 @@ disconnection, and checks every answer byte for byte.
 On the radio (image 5, 12-07) hamlet's connection was taken and seven requests answered before
 the link dropped (the receive buffers, above). The module keeps what is asked and answered on a
 link in RAM and says it afterwards (`ble att +ms < op n= handles type`, `> op n=`), with the reason
-the controller gives for a link's end (`ble why 08` lost, `13` ended by the other side), and
-"ble conn" is said two seconds into a link, because a line on the cable holds the module's
-loop for tens of milliseconds. After a link it sets advertising up whole again a moment later,
+the controller gives for a link's end (`ble why 08` lost, `13` ended by the other side) and the
+link layer's control PDUs as the other side sent them (`ble ll +ms n= bytes`, taken by a hook
+the controller's link record has for received packets). With the buffers given back (12-07)
+frames written came back exactly, seven single ones and 40 of a burst of 50, and after a link's
+end the radio advertised and connected again.
+After a link it sets advertising up whole again a moment later,
 and again whenever the controller has gone silent with no link (`ble adv again`).
 Hamlet's `ble_serial_probe.py scan` is the check from the outside. The simulator has no model
 of the Bluetooth hardware, so it runs a build with `-D BLE_DRY`, where a stand-in task replaces
