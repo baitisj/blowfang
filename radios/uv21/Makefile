@@ -47,15 +47,20 @@ port: | build
 	cp fw/target/thumbv7em-none-eabi/release/bf5rh-fw build/port.elf
 	@n=$$(wc -c < build/port.bin); echo "port.bin: $$n bytes"; test $$n -le 61440
 
-# the base in C (base/): every .c there, one image
+# the base in C (base/): every .c there, and the shared C it uses from c/common, one image
 BASE_SRC := $(sort $(wildcard base/*.c))
-BASE_OBJ := $(patsubst base/%.c,build/base/%.o,$(BASE_SRC))
+BASE_COMMON := ../../c/common/bk4829.c
+BASE_OBJ := $(patsubst base/%.c,build/base/%.o,$(BASE_SRC)) \
+	$(patsubst ../../c/common/%.c,build/base/common_%.o,$(BASE_COMMON))
 
 build/base:
 	mkdir -p build/base
 
-build/base/%.o: base/%.c $(wildcard base/*.h) bringup/board.h | build/base
+build/base/%.o: base/%.c $(wildcard base/*.h) bringup/board.h ../../c/common/bk4829.h | build/base
 	$(CC) $(CFLAGS) -DBUILD_ID='"$(BUILD_ID)"' -c -o $@ $<
+
+build/base/common_%.o: ../../c/common/%.c ../../c/common/%.h | build/base
+	$(CC) $(CFLAGS) -c -o $@ $<
 
 build/base.elf: $(BASE_OBJ) base/base.ld
 	$(LD) -T base/base.ld --gc-sections -o $@ $(BASE_OBJ)

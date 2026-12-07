@@ -112,6 +112,9 @@ c/common/
 !c/common/sp_vlr.*
 # the K6 / UV-21 module API's shared head: only K6 and UV-21 modules (and the K6 SURF tests) include it
 !c/common/radio_api.h
+# the BK4829 bus: only the UV-21 base builds it so far
+!c/common/bk4829.*
+!c/common/bk4829_host.c
 # SURF's shared core: only the K6, UV-21 and RT-950 SURFs include it
 !c/common/surf_core.inc
 sotto
@@ -168,6 +171,9 @@ c/common/
 !c/common/sp_vlr.*
 # the K6 / UV-21 module API's shared head: only K6 and UV-21 modules (and the K6 SURF tests) include it
 !c/common/radio_api.h
+# the BK4829 bus: only the UV-21 base builds it so far
+!c/common/bk4829.*
+!c/common/bk4829_host.c
 # SURF's shared core: only the K6, UV-21 and RT-950 SURFs include it
 !c/common/surf_core.inc
 sotto
@@ -194,6 +200,9 @@ c/common/
 !c/common/scrgrab.*
 !c/common/sp_cb.*
 !c/common/sp_vlr.*
+# the BK4829 bus: only the UV-21 base builds it so far
+!c/common/bk4829.*
+!c/common/bk4829_host.c
 tools/ssb_polar_sweep.py
 tests/test_rt950*
 tests/test_ssb_polar.py
@@ -271,6 +280,9 @@ c/common/radio_api.h
 # the RDS module (radios/uv21/mod/fmrds.c) includes the shared decoder; its test reads the
 # output with the K6 module's report tool
 c/common/rds.h
+# the BK4829 bus and receive-only gate the C base uses (radios/uv21/base), with its host test
+c/common/bk4829.*
+c/common/bk4829_host.c
 tools/k6_fmrds.py
 # the FM chip probe's test runs the K6 probe's chip model and report tool (tests/test_uv21_fmprobe.py)
 tests/test_k6_fmprobe.py
