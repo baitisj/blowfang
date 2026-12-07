@@ -19,7 +19,9 @@
    AG7EW in MCW on the tone oscillator, as every transmission identifies. ML_PA 0 (the default)
    turns the PA off right after tx_on, as rangetx_lo does: only the chip's leak goes out, which
    is plenty across a bench and the lowest power the K6 has. A key held ends the module, and a
-   key pressed during an over keys down at once.
+   key pressed during an over keys down at once. It listens for ML_SECONDS; with ML_QUIET_S
+   it returns as soon as that many seconds have passed since the last packet it heard (and
+   answered), so a bench job need not wait out the rest.
 
    Lines (the cable's "K6 MOD say"; numbers in hex, two digits):
      ml start hz=440850000 beacon=20 pa=0
@@ -41,6 +43,11 @@ K6_MODULE_NAME("MINI LINK");
 
 #ifndef ML_SECONDS
 #define ML_SECONDS 300          /* how long it listens */
+#endif
+#ifndef ML_QUIET_S
+#define ML_QUIET_S 0            /* once a packet was heard: end when this many s pass with no other
+                                   (0: listen for all of ML_SECONDS). For a test in one bench job:
+                                   the module returns soon after the far end has finished */
 #endif
 #ifndef ML_BEACON_S
 #define ML_BEACON_S 0           /* a packet of its own this often, s (0: never) */
@@ -373,7 +380,7 @@ static void screen(ml_t *c) {
 __attribute__((noinline)) static int run(const k6_api_t *api, ml_t *c) {
   static const char BEACON[] = "K6 BEACON ";
   uint8_t d[ML_MAX];
-  uint32_t t0, t_beacon, beacons = 0, held = 0;
+  uint32_t t0, t_beacon, t_heard = 0, beacons = 0, held = 0;
   uint8_t *z = (uint8_t *)c;
   unsigned i;
   int way, n, peak = -160, lv;
@@ -392,6 +399,7 @@ __attribute__((noinline)) static int run(const k6_api_t *api, ml_t *c) {
   t0 = api->ms();
   t_beacon = t0 + 3000;
   while (api->ms() - t0 < ML_SECONDS * 1000u) {
+    if (ML_QUIET_S && c->n_rx && api->ms() - t_heard >= ML_QUIET_S * 1000u) break;
     if (api->key_down()) {
       if (++held > 200) break;          /* about a quarter second of a key */
     } else {
@@ -416,6 +424,7 @@ __attribute__((noinline)) static int run(const k6_api_t *api, ml_t *c) {
         if (rf_over(c, ML_ECHO, c->in[2]) == -4) break;
         screen(c);
       }
+      t_heard = api->ms();              /* (behind the echo: the quiet counts from its end) */
     } else if (ML_BEACON_S && beacons < ML_BEACONS && !c->rx_on &&
                (int32_t)(api->ms() - t_beacon) >= 0) {
       n = 0;

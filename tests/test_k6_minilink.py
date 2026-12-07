@@ -222,6 +222,25 @@ def test_data_is_said_and_echoed_either_byte_order():
 
 
 @need_clang
+def test_quiet_after_the_last_packet_ends_it_early():
+    """ML_QUIET_S: a bench job's K6 end returns soon after the far end has finished, and a K6
+    that has heard nothing yet keeps listening for all of ML_SECONDS"""
+    a = b"PING 01"
+    air = LinkAir([(2_000_000, frame(DATA, 1, a), False), (12_000_000, frame(DATA, 2, a), False)])
+    ret, said, tx = play(air, ML_SECONDS=60, ML_QUIET_S=5)
+    assert ret == 2 and said[-1] == "ml end rx=02 tx=02 bad=00", said
+    ov = overs(tx)
+    assert len(ov) == 2
+    check_tx_rules(tx, air)
+    air = LinkAir([(9_000_000, frame(DATA, 1, a), False)])
+    ret, said, tx = play(air, ML_SECONDS=20, ML_QUIET_S=5)       # nothing for 9 s, more than the quiet: still there
+    assert ret == 1 and "ml tx E q=01 r=0" in said, said
+    air = LinkAir([(2_000_000, frame(DATA, 1, a), False), (24_000_000, frame(DATA, 2, a), False)])
+    ret, said, tx = play(air, ML_SECONDS=60, ML_QUIET_S=3)       # the second comes after the quiet: never heard
+    assert ret == 1 and said[-1] == "ml end rx=01 tx=01 bad=00", said
+
+
+@need_clang
 def test_a_weak_far_end_is_not_talked_over():
     """the Mini with its amplifier off reads -93 dBm at the K6, under the -90 that counts as a busy
     channel: the echo still waits for the Mini's over to end (bench, 2026-12-07 job

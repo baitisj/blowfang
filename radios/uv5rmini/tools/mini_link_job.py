@@ -24,7 +24,8 @@ What the job does, start to end, with no hands and no step by a person:
    5  the Bluetooth link module onto the Mini (about four minutes of upload), which runs until
       its seconds are over and returns
    6  waits for the Bluetooth side's result: every echo back, or the job fails
-   7  waits for the K6's "ml end", then the battery module again and the report line
+   7  waits for the K6's "ml end" (it returns 90 s after the last packet it heard), then the
+      battery module again and the report line
 
 Who transmits: the Mini and the K6, on 440.850 MHz only, each over with AG7EW in MCW, both with
 the amplifier off (the chip's leak carries a bench's length; ML_PA 0, BLE_LINK_PA 0). Who
@@ -42,6 +43,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.realpath(os.path.join(HERE, "..", "..", ".."))
 LINK_HZ = 440850000
 K6_SECONDS = 540            # the K6 listens this long: over the Mini's upload and the session (mod.run: 600 at most)
+K6_QUIET_S = 90             # and returns this long after the last packet it heard: more than the gap
+                            # between two frames when the Bluetooth link is lost and found again between them
 K6_LOAD_S = 30              # at most, from the K6 step's start to its "ml start"
 UPLOAD_S = 300              # the Bluetooth module's upload at 9600 baud, generously (measured: about 180)
 FRAMES_MAX, EVERY_MIN, EVERY_MAX = 6, 10, 20
@@ -97,7 +100,7 @@ def job(jid, who, checkout, batt, ble, frames, every, run_s, session, wk=None):
         "steps": [
             {"do": "mini.system", "ask": "id"},
             dict(batt_step),
-            {"do": "mod.run", "radio": "k6", "args": ["minilink", f"ML_SECONDS={K6_SECONDS}"],
+            {"do": "mod.run", "radio": "k6", "args": ["minilink", f"ML_SECONDS={K6_SECONDS}", f"ML_QUIET_S={K6_QUIET_S}"],
              "seconds": K6_SECONDS + K6_LOAD_S, "background": True},
             {"do": "wait", "pattern": f"ml start hz={LINK_HZ}", "file": "k6mod.log", "seconds": K6_LOAD_S + 30},
             {"do": "ble.kiss", "args": ["link", os.path.join(rd, "ble.json"),
@@ -147,7 +150,7 @@ def write(o):
         json.dump(j, f, indent=1)
     print(f"batt     {os.path.getsize(batt)} B {sha256(batt)}")
     print(f"blelink  {os.path.getsize(ble)} B {sha256(ble)}  (BLE_SECONDS={run_s})")
-    print(f"job {jid}: {o.frames} frames {o.every} s apart, about {(UPLOAD_S + run_s) // 60 + 2} minutes in all")
+    print(f"job {jid}: {o.frames} frames {o.every} s apart, about {(UPLOAD_S + run_s) // 60} minutes in all")
     print(f"run it:  {os.path.join(work(), 'bin', 'bench_runner.py')} submit {path}")
     return 0
 
@@ -208,6 +211,10 @@ def selftest():
             check("the central waits for the Mini's own word, and the job fails unless every echo came back",
                   "--start-pattern" in j["steps"][kiss]["args"] and j["steps"][kiss]["background"]
                   and j["steps"][kiss + 2] == {"do": "wait", "pattern": '"pass": true', "file": "ble.json", "seconds": 30})
+            check("the K6 listens over the upload, and returns once the far end has been quiet for longer than a"
+                  " lost link takes to come back between two frames",
+                  j["steps"][k6]["args"] == ["minilink", "ML_SECONDS=540", "ML_QUIET_S=90"]
+                  and K6_QUIET_S > EVERY_MAX + 30 + 20)
             check("no flash, no Pluto, no IC-7100, and the claim is the link's channel",
                   all(s["do"] in ("mini.system", "wait", "mod.run", "ble.kiss") for s in j["steps"])
                   and j["freq_mhz"] == 440.85)
