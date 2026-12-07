@@ -87,9 +87,27 @@ int keys_surf_code(key_event_t e);
 /* text.c: font 0 = 5x5 (font55), 1 = mono 6x10, 2 = mono 10x20 digits; returns the width drawn */
 int text_draw(int x, int y, const char *s, uint16_t fg, uint16_t bg, int font);
 
-/* surf.c: SURF on the base (radios/uv21/surf), returns the centre to start from next */
+/* surf.c: SURF on the base (radios/uv21/surf), returns the centre to start from next; the 12 KB
+   arena it shares with modules and the receiver */
+#define ARENA_BYTES 12288u
+extern uint8_t *const arena;
 uint32_t surf_run(uint32_t start_hz);
 void surf_note_activity(void);
+void surf_check_power_off(void);
+void surf_alive_while_waiting(int state);
+
+/* umod.c: RAM modules over the cable; sotto.c: the sotto 1200 receiver */
+#include "../mod/uv21_mod.h"
+#define UM_LINE_MAX 160u
+int umod_service(void);
+int umod_pending(void);
+void umod_run_session(const um_api_t *api, void (*check_power)(void));
+void umod_run_air(const um_api_t *api, uint32_t off, uint32_t len);
+void umod_request_sotto(uint32_t hz, uint32_t listen_s);
+int umod_sotto_requested(void);
+int umod_take_sotto(uint32_t *hz, uint32_t *listen_s);
+void sotto_run(const um_api_t *api, uint32_t hz, uint32_t listen_s);
+void sotto_say_last(void);
 
 /* adc.c: the battery */
 void adc_init(void);

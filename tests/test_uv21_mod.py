@@ -20,9 +20,13 @@ MOD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 PA_OFF = 0x0022
 
 
-@pytest.fixture(scope="module")
-def built():
-    return build()
+@pytest.fixture(scope="module", params=["rust", "c"])
+def built(request):
+    """each test on the Rust port and on the C base (radios/uv21/base, stage D on: modules on C)"""
+    if request.param == "rust":
+        return build()
+    from sim.uv21 import equiv
+    return equiv.image_c(key=KEY)
 
 
 def radio(built, band=None):

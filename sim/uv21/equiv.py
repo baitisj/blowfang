@@ -395,10 +395,11 @@ class Recorder(bd.UV21Board):
         return bad
 
 
-def run_script(image, syms, script=SCRIPT, band=None, fast_bus=True, nor=None):
+def run_script(image, syms, script=SCRIPT, band=None, fast_bus=True, nor=None, recorder=None):
     """run script on a fresh board: the segments, the gates and the kdh results; nor: SPI flash
-    contents to start from, {address: bytes} (the rest reads blank)"""
-    r = Recorder(image, syms, band=band, fast_bus=fast_bus)
+    contents to start from, {address: bytes} (the rest reads blank); recorder: a Recorder
+    subclass (one that can stop where there is no RF traffic, as during an upload)"""
+    r = (recorder or Recorder)(image, syms, band=band, fast_bus=fast_bus)
     for addr, data in (nor or {}).items():
         r.nor_mem[addr:addr + len(data)] = data
     segs, labels, kdh = [], [], {}

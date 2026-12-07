@@ -67,8 +67,14 @@ build/base/common_%.o: ../../c/common/%.c ../../c/common/%.h | build/base
 build/base/uv21_surf.o: surf/uv21_surf.c surf/uv21_surf.h ../../c/common/surf_core.inc | build/base
 	$(CC) $(CFLAGS) -ffunction-sections -fdata-sections -c -o $@ $<
 
-build/base.elf: $(BASE_OBJ) base/base.ld
-	$(LD) -T base/base.ld --gc-sections -o $@ $(BASE_OBJ)
+# the sotto 1200 receiver and the module check (sotto/, MIT, with c/common/mod_core.c): the same
+# archive the Rust port links; build.sh says why its flags
+SOTTO_LIB := build/sotto/libsotto_uv21.a
+$(SOTTO_LIB): sotto/build.sh sotto/uv21_sotto.c $(wildcard ../../c/common/mod_*.[ch] ../../c/common/sp_*.[ch] ../../c/fixed/*.[ch] ../../c/k6/sotto_pager.c) | build
+	sh sotto/build.sh
+
+build/base.elf: $(BASE_OBJ) base/base.ld $(SOTTO_LIB)
+	$(LD) -T base/base.ld --gc-sections -o $@ $(BASE_OBJ) $(SOTTO_LIB)
 
 build/base.bin: build/base.elf
 	$(OBJCOPY) -O binary $< $@

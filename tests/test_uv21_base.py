@@ -29,6 +29,8 @@ import test_uv21_bringup as bu  # noqa: E402
 import test_uv21_port as tp  # noqa: E402
 from sim.uv21 import equiv  # noqa: E402
 
+UV21 = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "radios", "uv21")
+
 A = bu.A
 # the setup stage A owns, compared with the Rust port's at boot
 STAGE_A_PERIPH = ("CRM_CTRL", "CRM_CFG", "FLASH_PSR", "USART1_BAUDR", "USART1_CTRL1",
@@ -253,11 +255,30 @@ def test_gpio6_goes_low_when_a_front_end_mode_stops_driving_it(built):
     assert last["rust"] & 0x40, hex(last["rust"])           # (what the C base fixes)
 
 
+def test_a_module_upload_and_run_is_the_rust_ports():
+    # hello.c over the cable, line by line (each answered), a bad line among them, then the run and
+    # SURF again: the same RF, console, panel and pins as the Rust port
+    from modem import uv21mod
+    from sim.uv21.board import signed
+    img = signed(uv21mod.build(os.path.join(UV21, "mod", "hello.c")))
+    script = [("boot",), ("wait", 1.0), ("check", "surf")]
+    for i, ln in enumerate(uv21mod.lines(img)):
+        script += [("line", ln), ("wait", 0.05)]
+        if i == 1:
+            script += [("line", "um w 0000 zz 0000"), ("wait", 0.05)]
+    script += [("wait", 1.5), ("check", "upload and run")]
+    rust = equiv.run_script(*equiv.image_rust(), tuple(script), recorder=Fine)
+    c = equiv.run_script(*equiv.image_c(), tuple(script), recorder=Fine)    # (keyed, as the Rust one)
+    assert equiv.compare(rust, c, ("rust", "c")) == []
+    said = c["segments"][-1]["streams"]["uart"]
+    assert "um run" in said and any(ln.startswith("um end ") for ln in said), said
+
+
 def draw(built, x, y, text, font, fg=0xFFFF, bg=0x0000):
-    """text_draw on a booted C base (the string in SURF's state, not yet in use): the screen
+    """text_draw on a booted C base (the string in the arena, SURF not yet in it): the screen
     after, and the width it returned"""
     r, _ = booted(built)
-    buf = built[1]["surf_state"]
+    buf = built[1]["arena64"]
     r.mu.mem_write(buf, text + b"\0")
     sp = r.mu.reg_read(UC_ARM_REG_SP) - 64
     r.mu.mem_write(sp, struct.pack("<ii", bg, font))
@@ -359,8 +380,9 @@ def test_the_power_switch_turned_off_lets_go_of_the_latch(built):
     assert r.pins.out(*bu.LATCH) == 0
 
 
-# stage C: SURF's state (4 KB) is the only big thing in RAM; the arena (12 KB) comes in stage D
-STACK_SPARE_MIN = 8_000
+# stage D on: the 12 KB arena (SURF's state, modules, the receiver) leaves about 3 KB of stack;
+# the Rust port leaves 2.3 KB
+STACK_SPARE_MIN = 2_400
 
 
 def test_it_says_alive_with_room_left_on_the_stack(built):
