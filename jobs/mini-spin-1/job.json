@@ -1,0 +1,20 @@
+{
+ "id": "mini-spin-1",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:spin.m5u",
+   "sha256": "bc73e910778258abc052e2cc56b9407730ec6037ca6301c43f45c059cb08a538",
+   "seconds": 60,
+   "timeout": 100
+  }
+ ]
+}
