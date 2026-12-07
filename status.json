@@ -5,22 +5,16 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [
-  {
-   "id": "mini-pa-sweep-61e0be5-b",
-   "who": "mini",
-   "not_before": null
-  }
- ],
- "last_poll": "2026-12-07T17:18:34Z",
+ "waiting": [],
+ "last_poll": "2026-12-07T17:20:36Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-07T17:18:33Z",
+   "utc": "2026-12-07T17:19:01Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-07T17:18:33Z"
+   "seen": "2026-12-07T17:19:01Z"
   },
   "uv21": {
    "utc": "2026-12-07T17:10:30Z",
@@ -40,5 +34,5 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-07T17:18:34Z"
+ "updated": "2026-12-07T17:20:37Z"
 }
