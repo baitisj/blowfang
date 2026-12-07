@@ -1,0 +1,20 @@
+{
+ "id": "mini-stripes-2",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 13,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:stripes2.m5u",
+   "sha256": "7fec5fe501d1efeb731f2e5922dd6493039c662d7c2bd7027902f8e266c1250f",
+   "seconds": 600,
+   "timeout": 640
+  }
+ ]
+}
