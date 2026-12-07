@@ -33,4 +33,53 @@ int con_getc(void);                 /* a received byte, -1 for none */
 void uptime_init(void);
 uint32_t uptime_ticks(void);        /* 32 bits, from the 16-bit counter */
 
+/* delay.c: busy waits on SysTick (delay_us is declared in bk4829.h too) */
+void delay_us(uint32_t us);
+void delay_ms(uint32_t ms);
+
+/* bk.c: the BK4829's pins and setup (its bus and receive-only gate: c/common/bk4829.h) */
+#include "../../../c/common/bk4829.h"
+void bk_pins_init(void);
+void bk_init(void);
+
+/* panel.c: the ST7735S, 128 x 160 */
+void panel_pins_init(void);
+void panel_init(void);
+void panel_fill(int x, int y, int w, int h, uint16_t rgb565);
+void panel_window(int x, int y, int w, int h);
+void panel_put(const uint16_t *px, int n);
+void panel_end(void);
+
+/* nor.c: the SPI flash, read only */
+typedef struct {
+  uint8_t factory;          /* 0xF000 isn't blank */
+  uint8_t audio[11];        /* 0xF210 */
+  uint8_t sql_open[10], sql_close[10];
+  uint8_t sql_off[4][16];   /* UHF 400, UHF 350, VHF 136, 200 */
+} cal_t;
+extern cal_t cal;
+void nor_init(void);
+void nor_read(uint32_t addr, uint8_t *buf, uint32_t n);
+void nor_read_calibration(void);
+uint32_t nor_read_backlight_setting(void);
+void nor_read_battery_thresholds(uint8_t t[6]);
+
+/* keys.c: key numbers (the console's "key id=") and events */
+enum {
+  K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9, K_STAR, K_POUND, K_MENU, K_EXIT, K_UP, K_DOWN,
+  K_VM, K_AB, K_SIDE_BOT, K_SIDE_TOP, K_SIDE_MID, K_COUNT
+};
+enum { KEV_PRESS, KEV_RELEASE, KEV_SINGLE, KEV_LONG, KEV_REPEAT };
+typedef struct {
+  uint8_t key, kind;
+} key_event_t;
+void keys_init(void);
+void keys_poll(void);
+int keys_pop(key_event_t *e);
+int keys_surf_code(key_event_t e);
+
+/* adc.c: the battery */
+void adc_init(void);
+uint32_t adc_read(uint32_t ch);
+
 #endif

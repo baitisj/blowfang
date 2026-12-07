@@ -1,5 +1,5 @@
 """radios/uv21/base: the UV-21 Pro base in C (the plan "Blowfang: from Rust to C, radio by radio",
-step 1), in the emulated AT32F421 of test_uv21_port.py. Stage A, "boots".
+step 1), in the emulated AT32F421 of test_uv21_port.py. Stages A, "boots", and B, "drivers".
 
 What must hold before stage B builds on it: the image fits the app area and passes the
 bootloader's check; it says its start line on the bootloader's serial setup before it touches
@@ -7,7 +7,13 @@ the clock; it runs at 120 MHz from the internal clock with the same clock, flash
 timer and vector table setup as the Rust port (sim/uv21/equiv.py's record of it); it drives only
 the power latch and the serial pins; the bootloader's command 42 frame resets it at any moment,
 half a frame or a broken one never; the power switch turned off lets go of the latch; and it
-reports how much stack was never touched."""
+reports how much stack was never touched.
+
+Stage B: its boot is the Rust port's, stream for stream (RF chip, panel, SPI flash, serial, pins,
+setup registers), with the fast bus and bit by bit, on a blank SPI flash and on one with a
+factory calibration, a settings record and battery thresholds; every register write passes the
+receive-only gate; the keys give the Rust port's key numbers and SURF's events; the backlight
+goes off when the settings say."""
 import os
 import re
 import struct
@@ -16,6 +22,7 @@ import sys
 import pytest
 
 pytest.importorskip("unicorn")
+from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_SP  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import test_uv21_bringup as bu  # noqa: E402
 import test_uv21_port as tp  # noqa: E402
@@ -81,14 +88,148 @@ def test_clock_serial_timer_and_vectors_match_the_rust_port(built):
     assert rust["streams"]["uart"][0].split(" build=")[1] == c["streams"]["uart"][0].split(" build=")[1]
 
 
-def test_drives_only_the_latch_and_the_serial_pins(built):
+BOOT = (("boot",), ("check", "boot"))
+
+
+def crc16_xmodem(data):
+    c = 0
+    for b in data:
+        c ^= b << 8
+        for _ in range(8):
+            c = (c << 1) ^ 0x1021 if c & 0x8000 else c << 1
+    return c & 0xFFFF
+
+
+def nor_fixture(backlight=1):
+    """a made-up SPI flash in the radio's layout (docs/uv21-characteristics.md): a factory
+    calibration, a settings sector whose current record (slot 1: the header's first bit still
+    set) carries the backlight delay, and battery thresholds"""
+    rec = bytearray(range(168))
+    rec[16] = backlight
+    slot1 = 0x9000 + 16 + 170
+    return {0xF000: bytes([230] * 13), 0xF0C0: bytes([0, 114, 115, 116, 117, 118, 119, 120, 121, 122]),
+            0xF0D0: bytes([0, 113, 114, 115, 116, 117, 118, 119, 120, 121]),
+            0xF0E0: bytes(range(35, 51)), 0xF0F0: bytes(range(10, 26)), 0xF100: bytes(range(2, 18)),
+            0xF110: bytes(range(42, 58)), 0xF200: bytes([125, 132, 138, 146, 160, 185]),
+            0xF210: bytes([36, 60, 50, 38, 38, 0, 9, 0, 0, 0, 0]),
+            0x9000: bytes([0xFE]) + bytes([0xFF] * 15),
+            slot1: bytes(rec) + crc16_xmodem(rec).to_bytes(2, "little")}
+
+
+@pytest.mark.parametrize("fast_bus", [True, False], ids=["fast-bus", "bit-by-bit"])
+@pytest.mark.parametrize("flash", ["blank", "calibrated"])
+def test_boot_is_the_rust_ports_stream_for_stream(built, fast_bus, flash):
+    nor = nor_fixture() if flash == "calibrated" else None
+    rust = equiv.run_script(*equiv.image_rust(), BOOT, fast_bus=fast_bus, nor=nor)
+    c = equiv.run_script(*built, BOOT, fast_bus=fast_bus, nor=nor)
+    seg = c["segments"][0]["streams"]
+    assert len(seg["rf"]) == 69 and len(seg["panel"]) == 20 and len(seg["pins"]) == 27
+    assert len(seg["nor"]) == (12 if nor else 6)
+    assert equiv.compare(rust, c, ("rust", "c")) == []
+    assert c["gates"] == []
+    applied = "calibration applied=%d" % (nor is not None)
+    assert applied in seg["uart"]
+    assert abs(rust["segments"][0]["t"] - c["segments"][0]["t"]) < 20e-6     # the same timeline
+
+
+def call(built, fn, *args):
+    """fn(args) on a booted C base, its RF writes recorded"""
+    r, _ = booted(built)
+    n = len(r.rf_log)
+    sp = r.mu.reg_read(UC_ARM_REG_SP) - 64
+    for reg, v in zip((UC_ARM_REG_R0, UC_ARM_REG_R1), args):
+        r.mu.reg_write(reg, v)
+    r.mu.reg_write(UC_ARM_REG_SP, sp)
+    r.mu.reg_write(UC_ARM_REG_LR, 0x08001001)            # (a return lands in the vectors: stop)
+    r.mu.emu_start(built[1][fn] | 1, 0x08001000, count=2_000_000)
+    return [(t["addr"], int("".join(map(str, t["out"][8:24])), 2)) for t in r.rf_log[n:]
+            if t["addr"] is not None and len(t["out"]) >= 24]
+
+
+@pytest.mark.parametrize("reg, value, written", [
+    (0x30, 0x00FE, 0x00F0),         # VCO on: the transmit bits go
+    (0x30, 0xBFF1, 0xBFF1 & ~0xE),
+    (0x30, 0x000E, 0x000E),         # VCO off (a local beep): left alone
+    (0x36, 0xFFFF, 0x0022),         # the PA bias: always off
+    (0x36, 0x0000, 0x0022),
+    (0x33, 0xFF1C, 0xFF00),         # GPIO2-4, the transmit switches: never driven
+    (0x33, 0xDFFF, 0xDFE3),
+    (0x37, 0x1234, 0x1234),         # anything else as it is
+])
+def test_every_rf_write_passes_the_receive_only_gate(built, reg, value, written):
+    assert call(built, "bk_write_reg", reg, value) == [(reg, written)]
+
+
+def test_boot_drives_the_rust_ports_pins_and_no_others(built):
     r, _ = booted(built)
     r.run(limit=2_000_000)
-    modes = {(p, b): r.pins.mode(p, b) for p in (A, bu.B, bu.C, bu.F) for b in range(16)}
-    assert {k for k, m in modes.items() if m == 1} == {bu.LATCH}
-    assert {k for k, m in modes.items() if m == 2} == {(A, 9), (A, 10), (A, 13), (A, 14)}   # SWD as left
-    assert r.pins.out(*bu.LATCH) == 1 and r.pins.pullup(A, 10)
-    assert not r.rf_log and not r.nor_ops and not r.lcd["cmds"]
+    outs = {(p, b) for p in (A, bu.B, bu.C, bu.F) for b in range(16) if r.pins.mode(p, b) == 1}
+    assert outs == {bu.LATCH, (A, 2), (A, 3), (A, 4), (A, 13), (A, 14), (bu.B, 0), (bu.B, 2),
+                    (bu.B, 3), (bu.B, 4), (bu.B, 5), (bu.B, 6), (bu.B, 8), (bu.B, 9), (bu.B, 10),
+                    (bu.B, 11), (bu.B, 12), (bu.C, 15), (bu.F, 7)}
+    assert r.pins.out(*bu.LATCH) == 1 and r.pins.out(bu.F, 7) == 1     # on, and lit
+
+
+class Fine(equiv.Recorder):
+    """a recorder that can also stop at a wait outside an RF transaction: the stage B base idles
+    with no RF traffic, where the Recorder's stop points are (the Rust port is never idle)"""
+    def _fast_us(self, uc, address, size, ud):
+        super()._fast_us(uc, address, size, ud)
+        if self.rf_txn is None:
+            self._stop(uc)
+
+
+def run_keys(image, presses, nor=None):
+    """press keys on a booted image: [(key, hold_s, wait_s)]; the console after"""
+    r = Fine(*image)
+    for a, d in (nor or {}).items():
+        r.nor_mem[a:a + len(d)] = d
+    r.run_until_text("boot done\r\n", 5)
+    r.run_to(r.seconds + 0.5)
+    n = len(r.uart)
+    for key, hold, wait in presses:
+        r.press(key, True)
+        r.run_to(r.seconds + hold)
+        r.press(key, False)
+        r.run_to(r.seconds + wait)
+    return r.uart[n:].decode("latin-1")
+
+
+def test_every_key_gives_the_rust_ports_key_number(built):
+    presses = [(k, 0.15, 0.25) for k in equiv.bd.KEYS]
+    ids = [re.findall(r"key id=([0-9a-f]{2})", run_keys(im, presses))
+           for im in (equiv.image_rust(), built)]
+    assert len(ids[1]) == len(presses) and ids[0] == ids[1]
+
+
+def test_surf_gets_taps_long_presses_and_repeats(built):
+    out = run_keys(built, [("MENU", 0.15, 0.3), ("EXIT", 1.2, 0.3), ("UP", 2.05, 0.3),
+                           ("SIDE2", 0.15, 0.3), ("SIDE2", 1.2, 0.3)])
+    codes = [int(c, 16) for c in re.findall(r"surf key c=([0-9a-f]{2})", out)]
+    # MENU on release; EXIT long only; UP at the press then at 1.5 s held and every 100 ms (1.5
+    # to 2.0 s: 6); the middle side key tapped, then long
+    assert codes == [ord("M"), ord("X") | 0x80] + [ord("U")] * 7 + [ord("N"), ord("N") | 0x80], codes
+
+
+@pytest.mark.parametrize("flash, off_s", [("blank", 10.0), ("backlight 1", 5.0)])
+def test_the_backlight_goes_off_when_the_settings_say(built, flash, off_s):
+    # 0-4, in 5 s steps; 2 when there is no good settings record. (The Rust port's timer counts
+    # SURF's housekeeping rounds, about 54 ms each in the emulator rather than 50: stage C's full
+    # script compares that, with SURF on the C base.)
+    r = Fine(*built)
+    for a, d in (nor_fixture(backlight=1) if flash != "blank" else {}).items():
+        r.nor_mem[a:a + len(d)] = d
+    r.run_until_text("boot done\r\n", 5)
+    t0 = r.seconds
+    r.run_to(t0 + off_s - 0.2)
+    assert r.pins.out(bu.F, 7) == 1
+    r.press("5", True)
+    r.run_to(r.seconds + 0.1)
+    r.press("5", False)                                  # a key starts it again
+    t1 = r.seconds
+    while r.pins.out(bu.F, 7) and r.seconds < t1 + off_s + 1:
+        r.run_to(r.seconds + 0.02)
+    assert abs(r.seconds - t1 - off_s) < 0.15, r.seconds - t1
 
 
 @pytest.mark.parametrize("at", [20_000, 60_000, 200_000, 600_000, 2_000_000, 8_000_000])
@@ -138,7 +279,8 @@ def test_it_says_alive_with_the_stack_never_touched(built):
             break
     m = re.search(r"alive base stk=([0-9a-f]{4})", out)
     assert m, out[-200:]
-    assert int(m.group(1), 16) > 12_000                                 # stage A: almost all of it
+    assert int(m.group(1), 16) > 11_000                                 # stage B: almost all of it
+    assert re.search(r"alive base stk=[0-9a-f]{4} bat_adc=\d+ bars=\d", out)
 
 
 def _crm_writes_from_the_bootloaders_clock(built):
@@ -176,3 +318,27 @@ def test_a_sense_line_reading_off_from_boot_switches_nothing_off(built):
     r.tmr_step = 20
     r.run(limit=2_000_000)                                              # well past 200 ms
     assert r.pins.out(*bu.LATCH) == 1
+
+
+def test_the_shared_bk4829_bus_on_the_host_under_sanitizers(tmp_path):
+    """c/common/bk4829.c built for the host with ASan and UBSan (the plan's stand-in for Rust's
+    checks), against a model of the chip's end of the bus"""
+    import shutil
+    import subprocess
+    cc = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
+    if not cc:
+        pytest.skip("no host C compiler")
+    src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "c", "common")
+    exe = str(tmp_path / "bk4829_host")
+    subprocess.run([cc, "-std=c99", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-Wconversion",
+                    "-Wno-sign-conversion", "-fsanitize=address,undefined",
+                    "-fno-sanitize-recover=all", "-o", exe, os.path.join(src, "bk4829_host.c"),
+                    os.path.join(src, "bk4829.c")], check=True)
+    out = subprocess.run([exe, "30", "00FE", "30", "000E", "36", "FFFF", "33", "FF1C", "40", "ABCD"],
+                         check=True, capture_output=True, text=True).stdout.split("\n")
+    assert out[:5] == ["w 30 00f0", "w 30 000e", "w 36 0022", "w 33 ff00", "w 40 abcd"]
+    assert out[5:8] == ["r 00 4829", "id 4829 us 52", "w 37 1234"]
+    assert out[8] == "write us 50"
+    # GPIO5 out low, GPIO6 out high, GPIO3 (a transmit switch) never driven
+    assert out[9:15] == ["r 33 ff00", "w 33 df00", "r 33 df00", "w 33 9f40", "r 33 9f40",
+                         "w 33 9740"], out

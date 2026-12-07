@@ -391,9 +391,12 @@ class Recorder(bd.UV21Board):
         return bad
 
 
-def run_script(image, syms, script=SCRIPT, band=None, fast_bus=True):
-    """run script on a fresh board: the segments, the gates and the kdh results"""
+def run_script(image, syms, script=SCRIPT, band=None, fast_bus=True, nor=None):
+    """run script on a fresh board: the segments, the gates and the kdh results; nor: SPI flash
+    contents to start from, {address: bytes} (the rest reads blank)"""
     r = Recorder(image, syms, band=band, fast_bus=fast_bus)
+    for addr, data in (nor or {}).items():
+        r.nor_mem[addr:addr + len(data)] = data
     segs, labels, kdh = [], [], {}
     for step in script:
         op = step[0]

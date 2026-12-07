@@ -86,6 +86,48 @@
 #define SYST_CSR REG(0xE000E010)
 #define SYST_RVR REG(0xE000E014)
 #define SYST_CVR REG(0xE000E018)
+#define SYST_ENABLE (1u << 0)
+#define SYST_CORECLK (1u << 2)
+#define SYST_COUNTFLAG (1u << 16)
+
+/* SPI1 (the SPI flash) and SPI2 (the panel) */
+#define SPI1_BASE 0x40013000u
+#define SPI2_BASE 0x40003800u
+#define SPI_CTRL1(b) REG((b) + 0x00)
+#define SPI_CTRL2(b) REG((b) + 0x04)
+#define SPI_STS(b) REG((b) + 0x08)
+#define SPI_DT(b) REG((b) + 0x0C)
+#define SPI_MSTEN (1u << 2)
+#define SPI_MDIV(d) ((uint32_t)(d) << 3)      /* 0 = /2 ... 4 = /32 */
+#define SPI_SPIEN (1u << 6)
+#define SPI_SWCSIL (1u << 8)
+#define SPI_SWCSEN (1u << 9)
+#define SPI_RDBF (1u << 0)
+#define SPI_TDBE (1u << 1)
+#define SPI_BF (1u << 7)
+
+/* ADC */
+#define ADC_STS REG(0x40012400)
+#define ADC_CTRL2 REG(0x40012408)
+#define ADC_SPT2 REG(0x40012410)
+#define ADC_OSQ3 REG(0x40012434)
+#define ADC_ODT REG(0x4001244C)
+#define ADC_ADCEN (1u << 0)
+#define ADC_ADCAL (1u << 2)
+#define ADC_ADCALINIT (1u << 3)
+#define ADC_OCTESEL_SW (7u << 17)
+#define ADC_OCTEN (1u << 20)
+#define ADC_OCSWTRG (1u << 22)
+#define ADC_CCE (1u << 1)
+
+/* pins the Rust image drives that board.h leaves alone (measured: sim/uv21/equiv.py records them;
+   FACTS.md) */
+#define SPEAKER_AMP PIN(PORT_B, 2)            /* high = speaker on */
+#define FM_SCL PIN(PORT_A, 4)                 /* the FM chip's I2C clock, held low */
+#define FM_PA3 PIN(PORT_A, 3)                 /* held high, as stock holds it */
+#define RX_UHF PIN(PORT_A, 13)                /* the front end's band switch: high on UHF */
+#define RX_VHF PIN(PORT_A, 14)                /* high on VHF and 220 */
+#define BATT_ADC_CH 1u                        /* PA1 */
 #define NVIC_ISER0 REG(0xE000E100)
 #define NVIC_ICER0 REG(0xE000E180)
 #define NVIC_ICPR0 REG(0xE000E280)
