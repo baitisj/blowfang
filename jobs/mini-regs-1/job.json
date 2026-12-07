@@ -1,0 +1,23 @@
+{
+ "id": "mini-regs-1",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 4,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:regs-retune.m5u",
+   "sha256": "3a5ebe15684463376bb7251ecab73d8ce4eab1243121543f686c5dbbb93c779b",
+   "seconds": 30
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  }
+ ]
+}
