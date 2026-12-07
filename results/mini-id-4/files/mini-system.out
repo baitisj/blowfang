@@ -1,0 +1,34 @@
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=162550000 lv=06D sq=0 mon=0 tune=1 tkf=0 ms=682922 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+{
+ "build": 4,
+ "dbm_est": -120,
+ "hz": "162550000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06D",
+ "mod": "2",
+ "mon": "0",
+ "ms": "682922",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "wd": "1C"
+}
+LEVEL (try 1): BFSY 4 rx hz=162550000 lv=06E no=31 gl=36 sq=0 ms=683331
+{
+ "build": 4,
+ "dbm_est": -119,
+ "gl": "36",
+ "hz": "162550000",
+ "lv": "06E",
+ "ms": "683331",
+ "no": "31",
+ "sq": "0"
+}
