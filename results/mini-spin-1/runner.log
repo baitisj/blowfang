@@ -1,0 +1,35 @@
+2026-12-07T06:10:21Z job mini-spin-1 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e at a75069b5728e5a0bd94d5ef2f6fd477e2a7f4327
+2026-12-07T06:10:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-07T06:10:21Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=083 sq=0 mon=0 tune=1 tkf=0 ms=11005023 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T06:10:21Z   {
+2026-12-07T06:10:21Z    "build": 4,
+2026-12-07T06:10:21Z    "dbm_est": -109,
+2026-12-07T06:10:21Z    "hz": "440850000",
+2026-12-07T06:10:21Z    "key": "FF",
+2026-12-07T06:10:21Z    "keys": "none",
+2026-12-07T06:10:21Z    "lcdfault": "0",
+2026-12-07T06:10:21Z    "lv": "083",
+2026-12-07T06:10:21Z    "mod": "2",
+2026-12-07T06:10:21Z    "mon": "0",
+2026-12-07T06:10:21Z    "ms": "11005023",
+2026-12-07T06:10:21Z    "ptt": "0",
+2026-12-07T06:10:21Z    "r30": "BFF1",
+2026-12-07T06:10:21Z    "rf": "4829",
+2026-12-07T06:10:21Z    "rf_chip_ok": true,
+2026-12-07T06:10:21Z    "spi": "41BB07FF",
+2026-12-07T06:10:21Z    "spi_id": "83760F",
+2026-12-07T06:10:21Z    "sq": "0",
+2026-12-07T06:10:21Z    "tkf": "0",
+2026-12-07T06:10:21Z    "tune": "1",
+2026-12-07T06:10:21Z    "wd": "1C"
+2026-12-07T06:10:21Z   }
+2026-12-07T06:10:21Z step 1 (mini.system) rc=0
+2026-12-07T06:10:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a75069b5728e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-spin-1/spin.m5u 60
+2026-12-07T06:10:26Z   module spin.m5u: 592 bytes, serial 6B164DCD, 9 lines
+2026-12-07T06:10:26Z      running, serial 6B164DCD
+2026-12-07T06:10:26Z      module 06:10:24.974: spin 1e6 passes ticks=3751 1e4 x wait(60) ticks=2325 100 reads ticks=1143
+2026-12-07T06:10:26Z      module 06:10:25.777: spin 1e6 passes ticks=3751 1e4 x wait(60) ticks=2325 100 reads ticks=1143
+2026-12-07T06:10:26Z      module 06:10:26.579: spin 1e6 passes ticks=3751 1e4 x wait(60) ticks=2325 100 reads ticks=1143
+2026-12-07T06:10:26Z   MODULE END 00000000 (3 lines of its own, 4.6 s with the upload)
+2026-12-07T06:10:26Z step 2 (mini.system) rc=0
+2026-12-07T06:10:26Z job mini-spin-1 done

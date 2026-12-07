@@ -1,0 +1,29 @@
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=083 sq=0 mon=0 tune=1 tkf=0 ms=11005023 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+{
+ "build": 4,
+ "dbm_est": -109,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "083",
+ "mod": "2",
+ "mon": "0",
+ "ms": "11005023",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "wd": "1C"
+}
+module spin.m5u: 592 bytes, serial 6B164DCD, 9 lines
+   running, serial 6B164DCD
+   module 06:10:24.974: spin 1e6 passes ticks=3751 1e4 x wait(60) ticks=2325 100 reads ticks=1143
+   module 06:10:25.777: spin 1e6 passes ticks=3751 1e4 x wait(60) ticks=2325 100 reads ticks=1143
+   module 06:10:26.579: spin 1e6 passes ticks=3751 1e4 x wait(60) ticks=2325 100 reads ticks=1143
+MODULE END 00000000 (3 lines of its own, 4.6 s with the upload)
