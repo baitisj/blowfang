@@ -1,0 +1,28 @@
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08B sq=0 mon=0 tune=1 tkf=0 ms=7949690 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+{
+ "build": 4,
+ "dbm_est": -105,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "08B",
+ "mod": "2",
+ "mon": "0",
+ "ms": "7949690",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "wd": "1C"
+}
+module stripes3.m5u: 2536 bytes, serial 6B1641DE, 29 lines
+   running, serial 6B1641DE
+   module 05:19:36.890: stripes 3: 1-3 the bars to use in SURF, 0 none; waiting for the key
+   module 05:27:14.694: pick 2
+MODULE END 00000002 (2 lines of its own, 470.9 s with the upload)
