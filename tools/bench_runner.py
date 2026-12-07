@@ -121,6 +121,9 @@ and the point is that the runner checks everything before it keys. The checks, i
   - a UV-21 module may run in the background only if it only listens (UV21_RX_BG: sottorx), so a
     Pluto send can come while it runs; the job waits for it before it ends. So may uv21.sotto
     (HZ SECONDS: the port image's own sotto 1200 receiver, `um s`, which only listens and plays)
+  - a Mini RAM module that is expected to return (mini.system, ask "mod") may run in the
+    background too (its system image cannot key the radio); no other mini. step may follow it
+    in the job: the cable is the module's until the job ends
   - IC-7100: never while Jeff holds it (hold-ic7100), RF power read back at most the job's limit
     (0 by default, 0.5 at most; the runner only ever lowers it, to 0), rig on 70 cm in the claim
   - one job at a time, under a k6_bench claim (the per-frequency claim other threads see)
@@ -1109,8 +1112,13 @@ MINI_HZ = (18_000_000, 660_000_000)   # where the Mini's system image tunes (rec
 
 def check_mini_step(step, what, problems):
     do = step["do"]
-    if step.get("args") or step.get("background"):
-        problems.append(f"{what}: takes no args, never in the background")
+    # a RAM module that is expected to return may run in the background while a Pluto send comes
+    # (a level test): the system image cannot key the radio, whatever the module does
+    mod_bg = do == "mini.system" and step.get("ask") == "mod" and step.get("expect", "end") == "end"
+    if step.get("args"):
+        problems.append(f"{what}: takes no args")
+    if step.get("background") and not mod_bg:
+        problems.append(f"{what}: never in the background (only a mini.system module that is expected to end)")
     if do == "mini.diag":
         return
     if do == "mini.system":
@@ -1488,6 +1496,28 @@ def mini_update_mode(ctx, port, env, wait_s=None):
         time.sleep(1.0)
 
 
+def mini_mod_argv(ctx, step):
+    """mini_system.py's command for a RAM module step. Nothing is flashed. The file is the job's;
+    the tool signs it with the module key the radio's image was keyed with when it was staged."""
+    tool = os.path.join(job_checkout(ctx.job), "radios", "uv5rmini", "tools", "mini_system.py")
+    mod = os.path.expanduser(step["module"])
+    if not os.path.isfile(mod):
+        raise Refused(f"no {mod}")
+    if sha256(mod) != step["sha256"]:
+        raise Refused(f"{step['module']}: sha256 {sha256(mod)}, not the job's {step['sha256']}")
+    return [py(), tool, radio_cable("uv5rmini"), "mod", mod, str(step.get("seconds", 30))]
+
+
+def mini_mod_bg(ctx, step, env):
+    """a RAM module in the background: the same command in a child, its lines (each with the time
+    it came) in mini-system.out; the job waits for it before it ends"""
+    argv = mini_mod_argv(ctx, step)
+    ctx.say("$ (background) " + " ".join(argv))
+    return subprocess.Popen(argv, cwd=ctx.rd, env=env, stdin=subprocess.DEVNULL,
+                            stdout=open(os.path.join(ctx.rd, "mini-system.out"), "a"),
+                            stderr=subprocess.STDOUT, start_new_session=True)
+
+
 def mini_step(ctx, step, env, timeout):
     port = radio_cable("uv5rmini")
     do = step["do"]
@@ -1503,16 +1533,11 @@ def mini_step(ctx, step, env, timeout):
         if step["ask"] == "tune":
             argv.append(str(step["hz"]))
         if step["ask"] == "mod":
-            # a RAM module: nothing is flashed. The file is the job's; the tool signs it with the
-            # module key the radio's image was keyed with when it was staged
-            mod = os.path.expanduser(step["module"])
-            if not os.path.isfile(mod):
-                raise Refused(f"no {mod}")
-            if sha256(mod) != step["sha256"]:
-                raise Refused(f"{step['module']}: sha256 {sha256(mod)}, not the job's {step['sha256']}")
-            argv.append(mod)
+            argv = mini_mod_argv(ctx, step)
             want = "MODULE HUNG" if step.get("expect", "end") == "hung" else "MODULE END"
-            rc, why, text = mini_run(ctx, argv, step.get("seconds", 30) + 20, env, "mini-system.out")
+            # the upload takes its time too: about half a second for each line of 96 bytes
+            up = os.path.getsize(os.path.expanduser(step["module"])) // 96 * 0.5
+            rc, why, text = mini_run(ctx, argv, step.get("seconds", 30) + 20 + up, env, "mini-system.out")
             if why:
                 return 1, why
             if want in text:
@@ -2278,6 +2303,15 @@ def check_job(job):
     rs = roots(co)
     for i, s in enumerate(steps):
         check_step(job, i, s, rs, problems)
+    # a Mini module in the background holds the Mini's cable until the job ends
+    held = None
+    for i, s in enumerate(steps):
+        if isinstance(s, dict) and str(s.get("do", "")).startswith("mini."):
+            if held is not None:
+                problems.append(f"step {i + 1} ({s['do']}): the Mini's cable is the background module's (step"
+                                f" {held + 1}) until the job ends")
+            elif s.get("background"):
+                held = i
     return problems
 
 
@@ -3068,6 +3102,14 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = rt950_files_step(ctx, env)
             elif step["do"] == "rt950.flash":
                 rc, why = rt950_flash_step(ctx, step, env, timeout)
+            elif step["do"] == "mini.system" and step.get("background"):
+                proc = mini_mod_bg(ctx, step, env)
+                BACKGROUND.append(proc)
+                bgs.append((step["do"], proc))
+                mine.append((step["do"], proc))
+                time.sleep(2.0)
+                r = proc.poll()
+                rc, why = (0, None) if r is None else (1, f"the background mini.system exited {r}")
             elif step["do"] in ("mini.identify", "mini.diag", "mini.flash", "mini.system"):
                 rc, why = mini_step(ctx, step, env, timeout)
             elif step["do"] == "mini.stage":
@@ -3668,6 +3710,10 @@ def sample_jobs(tmp, co, key):
         ("Mini: a module without its sha256", J("bad-minimod", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.m5u"}, freq_mhz="bench"), False),
         ("Mini: a module as C source", J("bad-minimodc", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.c", "sha256": "5" * 64}, freq_mhz="bench"), False),
         ("Mini: a tune outside the receiver", J("bad-minitune", {"do": "mini.system", "ask": "tune", "hz": 900000000}, freq_mhz="bench"), False),
+        ("Mini: the level module in the background while the Pluto's ladder goes out on 440.850", J("ok-minilevels", {"do": "mini.system", "ask": "tune", "hz": 440850000}, {"do": "mini.system", "ask": "mod", "module": "/tmp/levels.m5u", "sha256": "5" * 64, "seconds": 150, "timeout": 180, "background": True}, {"do": "wait", "seconds": 10}, {"do": "pluto", "args": ["steps", wav, "--gains", "-70,-60,-50,-40"]}, freq_mhz=440.850), True),
+        ("Mini: a report in the background", J("bad-minibg", {"do": "mini.system", "ask": "id", "background": True}, freq_mhz="bench"), False),
+        ("Mini: a module that is to hang, in the background", J("bad-minibgh", {"do": "mini.system", "ask": "mod", "module": "/tmp/hang.m5u", "sha256": "6" * 64, "expect": "hung", "background": True}, freq_mhz="bench"), False),
+        ("Mini: a step on the cable a background module holds", J("bad-minibgc", {"do": "mini.system", "ask": "mod", "module": "/tmp/levels.m5u", "sha256": "5" * 64, "background": True}, {"do": "mini.system", "ask": "rx"}, freq_mhz="bench"), False),
         ("Mini: a module run longer than its step's timeout", J("bad-minimodt", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.m5u", "sha256": "5" * 64, "seconds": 300}, freq_mhz="bench"), False),
         ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
         ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),

@@ -22,12 +22,14 @@
     python3 mini_system.py PORT rx        (image 4 on) the short measuring line ("BFRS"): the
                                           level the RF chip reads where it listens, its noise
                                           and glitch readings, the squelch
-    python3 mini_system.py PORT mod FILE [KEYFILE]
+    python3 mini_system.py PORT mod FILE [SECONDS] [KEYFILE]
                                           (image 4 on) send a RAM module and run it. FILE is
                                           what tools/mini_mod.py build wrote; an unsigned one
                                           is signed here with the module key (KEYFILE, or
                                           ~/.config/sotto/k6-mod.key) and the time as its
-                                          serial. The module's own lines are printed, then
+                                          serial. Its run may take SECONDS (120; 5 to 600).
+                                          The module's own lines are printed, each with the
+                                          UTC time it came, then
                                           MODULE END and what it returned, MODULE REFUSED and
                                           why, or MODULE HUNG when the watchdog ended it and
                                           the image came back up (exit 0, 1, 3)
@@ -427,7 +429,8 @@ def selftest():
         rc = run_module(p, f, k, said.append)
         check("a module: signed with the key file, sent whole, its line and its result printed",
               rc == 0 and mini_mod.is_signed(bytes(p.got)) and mini_mod.parts(bytes(p.got))[0] == bytes(range(120))
-              and any("module: hello" in x for x in said) and said[-1].startswith("MODULE END 00005AFE"))
+              and any(re.match(r"   module \d\d:\d\d:\d\d\.\d{3}: hello$", x) for x in said)
+              and said[-1].startswith("MODULE END 00005AFE"))
         rc = run_module(Arena({b"BFMR": b"BFSY 4 mod no -5\r\n"}), f, k, said.append)
         check("a refusal says why", rc == 1 and said[-1].startswith("MODULE REFUSED -5: this image has no module key"))
         rc = run_module(Arena({b"BFMR": b"BFSY 4 mod run 00000001\r\nBFSY 4 rf=4829 key=FF ptt=0\r\n"
@@ -439,8 +442,9 @@ def selftest():
     return 1 if bad else 0
 
 
-def run_module(port, path, key_file, out=print):
-    """send the module in `path` and run it: the exit code, after the lines `out` got"""
+def run_module(port, path, key_file, out=print, run_s=120.0):
+    """send the module in `path` and run it (its run may take run_s): the exit code, after the
+    lines `out` got"""
     try:
         img = open(path, "rb").read()
         if not mini_mod.is_signed(img):
@@ -452,7 +456,7 @@ def run_module(port, path, key_file, out=print):
     out(f"module {os.path.basename(path)}: {len(img)} bytes, serial {serial:08X}, {len(mini_mod.lines(img))} lines")
     t0 = time.monotonic()
     try:
-        how, value, own = mini_mod.upload(port, img, out)
+        how, value, own = mini_mod.upload(port, img, out, run_s)
     except mini_mod.Failed as e:
         out(f"NO MODULE RUN: {e}")
         return 1
@@ -473,7 +477,11 @@ def main(argv):
     watching = len(argv) == 4 and argv[2] == "watch" and argv[3].isdigit() and 1 <= int(argv[3]) <= 2400
     grabbing = len(argv) in (3, 4) and argv[2] == "grab" and (len(argv) == 3 or argv[3].endswith(".png"))
     tuning = len(argv) == 4 and argv[2] == "tune" and argv[3].isdigit() and 8 <= len(argv[3]) <= 9
-    module = len(argv) in (4, 5) and argv[2] == "mod"
+    module = len(argv) in (4, 5, 6) and argv[2] == "mod"
+    mod_s = 120
+    if module and len(argv) > 4 and argv[4].isdigit():      # SECONDS: how long the module's run may take
+        mod_s = int(argv.pop(4))
+    module = module and len(argv) in (4, 5) and 5 <= mod_s <= 600
     if not (watching or grabbing or tuning or module) and (len(argv) != 3 or argv[2] not in ("id", "update", "rx")):
         print(__doc__)
         return 2
@@ -510,7 +518,7 @@ def main(argv):
             print(f"GRABBED (try {got[0]}): {w} x {h}, format {fmt}, {len(got[1])} lines, {colours} colours, CRC good")
             return 0
         if module:
-            return run_module(s, argv[3], argv[4] if len(argv) == 5 else mini_mod.KEY_FILE)
+            return run_module(s, argv[3], argv[4] if len(argv) == 5 else mini_mod.KEY_FILE, run_s=mod_s + 10.0)
         if tuning:
             got = ask(s, b"BFTU" + argv[3].encode(), parse, 3)
             if not got:

@@ -1621,8 +1621,19 @@ def test_mini_steps_checked_and_flash_local_only(work):
                 {"do": "mini.system", "ask": "mod", "module": "/tmp/h.c", "sha256": "5" * 64},
                 {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "expect": "crash"},
                 {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "seconds": 300},
-                {"do": "mini.system", "ask": "id", "module": "/tmp/h.m5u"}):
+                {"do": "mini.system", "ask": "id", "module": "/tmp/h.m5u"},
+                {"do": "mini.system", "ask": "id", "background": True},
+                {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "expect": "hung",
+                 "background": True}):
         assert problems(job("m", bad, freq_mhz="bench")), bad
+    # a module that is expected to end may run in the background (a Pluto send comes meanwhile);
+    # the Mini's cable is then its own until the job ends
+    bg = {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "seconds": 90,
+          "timeout": 120, "background": True}
+    assert br.check_job(job("m", {"do": "mini.system", "ask": "id"}, bg, {"do": "wait", "seconds": 60},
+                            freq_mhz="bench")) == []
+    late = br.check_job(job("m", bg, {"do": "mini.system", "ask": "id"}, freq_mhz="bench"))
+    assert len(late) == 1 and "the Mini's cable is the background module's" in late[0]
     for ok in ({"ask": "tune", "hz": 440850000}, {"ask": "rx"}, {"ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64},
                {"ask": "mod", "module": "/tmp/h.m5m", "sha256": "5" * 64, "expect": "hung", "seconds": 300, "timeout": 340}):
         assert br.check_job(job("m", dict(ok, do="mini.system"), freq_mhz="bench")) == [], ok
@@ -1688,7 +1699,12 @@ def test_mini_system_tune_level_and_ram_module(mini, work, monkeypatch):
     with pytest.raises(br.Refused, match="sha256"):
         br.mini_step(mini, dict(step, sha256="0" * 64), {}, 60)
     assert br.mini_step(mini, step, {}, 60) == (0, None)
-    assert fake.calls[-1] == ["mini_system.py", "/dev/ttyUSB7", "mod", str(mod)]
+    assert fake.calls[-1] == ["mini_system.py", "/dev/ttyUSB7", "mod", str(mod), "30"]
+    assert br.mini_step(mini, dict(step, seconds=200, timeout=240), {}, 240) == (0, None)
+    assert fake.calls[-1][-1] == "200"
+    assert br.mini_mod_argv(mini, dict(step, seconds=90))[1:] == fake.calls[0][:0] + [
+        os.path.join(br.job_checkout(mini.job), "radios", "uv5rmini", "tools", "mini_system.py"),
+        "/dev/ttyUSB7", "mod", str(mod), "90"]
     rc, why = br.mini_step(mini, dict(step, expect="hung"), {}, 60)       # it returned, a hang was expected
     assert rc == 1 and why.startswith("MODULE END")
     monkeypatch.setattr(br, "mini_run", FakeMini(system=True, module="MODULE HUNG 00000190: the watchdog ended it"))

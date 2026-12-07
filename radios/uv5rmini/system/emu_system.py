@@ -512,10 +512,11 @@ def main():
     # ---- RAM modules: the images, and the stages that send one line by line
     key = bytes.fromhex(o.module_key) if o.module_key else None
     other_key = bytes(range(0x50, 0x60))
-    hello = hang = None
+    hello = hang = levels = None
     if o.modules:
         hello = (o.modules / "hello.m5u").read_bytes()
         hang = (o.modules / "hang.m5u").read_bytes()
+        levels = (o.modules / "levels2.m5u").read_bytes()         # mod/levels.c built with -D LV_S=2
     module_glass = []                    # the panel as hello left it, at its last line
     hello_says = [
         re.compile(r"hello from a RAM module: abi 1 level 1 ram 00010[0-9a-f]{3} \+88\d{3}$"),
@@ -578,6 +579,18 @@ def main():
             (send("BFMR"), "BFSY 4 mod no -1", None),
             (send("BFID"), report(0xFF, 0), None),
         ]
+        # the level module: a line a second with what the model's chip reads, its own screen
+        # (still on the glass when the image says the module's end), two seconds by the timer
+        lv = re.compile(rf"lv t=\d n=\d+ min={LEVEL_FLOOR:03x} avg={LEVEL_FLOOR:03x} max={LEVEL_FLOOR:03x} "
+                        r"no=45 gl=60 sq=0$")
+        t_levels = []
+        now["mod"] = 2
+        script += load(mini_mod.sign(levels, key, 350), "BFSY 4 mod run 0000015E",
+                       "levels: hz 440850000 seconds 2")
+        script += [(lambda: t_levels.append(clock.ms()), lv, None), (None, lv, None),
+                   (None, "BFSY 4 mod end 00000002", None),
+                   (lambda: t_levels.append(clock.ms()), report(0xFF, 0), None)]
+        script[-2] = script[-2][:2] + ("levels",)
     if not o.short:
         script += [
             (lambda: mem.keys.add((2, 1)), report(0x21, 0), "key"),
@@ -753,7 +766,8 @@ def main():
         if rf.writes[:2 + len(table)] != [(0x00, 0x8000), (0x00, 0x0000)] + table:
             bad.append("the RF chip was not reset and given the stock start table, value for value, in order")
         ups = [START_HZ + 25_000 * k for k in range(1, 7)]
-        away = [162_550_000, START_HZ] if ran else []
+        # hello tunes away and the image tunes back; after the level module the image tunes again
+        away = [162_550_000, START_HZ, START_HZ] if ran else []
         want_tunes = [START_HZ] if o.short else [START_HZ] + away + ups + [STATION_HZ - 25_000, 162_550_000, START_HZ]
         want_band = [1, 0] if o.short else [1, 0] + ([1, 0] if ran else []) + [1, 0]
         want_audio = [0] if o.short else [0, 1, 0, 1, 0]
@@ -780,6 +794,8 @@ def main():
     # timer (1398 ms) or more, which would be a turn the image's polling missed
     if not late or min(late) < 0 or max(late) > 400:
         bad.append("the image's clock does not follow the timer")
+    if hang_test and (len(t_levels) != 2 or not 2000 <= t_levels[1] - t_levels[0] <= 3000):
+        bad.append(f"the level module's two seconds took {t_levels[1:] and t_levels[1] - t_levels[0]} ms by the timer")
     wd_reads = [a for _, a in mem.p33_reads]
     runs = sum(1 for x in lines if " mod run " in x)
     if set(wd_reads) - {0x80} or len(wd_reads) != sum(1 for x in lines if " wd=" in x) + runs:
@@ -837,7 +853,7 @@ def main():
         request_record()
 
     names = {"boot": "sys4-boot", "key": "sys4-key", "ptt": "sys4-ptt", "many": "sys4-many", "open": "sys4-open",
-             "mon": "sys4-mon"}
+             "mon": "sys4-mon", "levels": "sys4-levels"}
     if o.panel == "radio" and o.rf == "ok":
         for k, text in shots.items():
             f = (o.screens_out or o.screens) / (names[k] + ".txt")
