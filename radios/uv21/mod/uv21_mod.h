@@ -1,4 +1,4 @@
-/* uv21_mod.h: what a UV-21 Pro RAM module gets (radios/uv21/fw/src/umod.rs).
+/* uv21_mod.h: what a UV-21 Pro RAM module gets (radios/uv21/base/umod.c).
    A module is C built and signed by modem/uv21mod.py (clang, Cortex-M4 without FPU, -fropi: no
    writable statics; c/common/mod_core.h's image, magic U2M, under the radio's module key),
    uploaded over the cable while SURF runs or sent over the air to the sotto receiver

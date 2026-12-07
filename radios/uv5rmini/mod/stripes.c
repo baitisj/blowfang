@@ -1,6 +1,6 @@
 /* stripes.c: which way the Mini's colour stripes run, asked of the person who looks at it.
  *
- * The UV-21's 5 x 5 capitals (radios/uv21/fw/src/ui/font55.rs) are drawn on the panel's
+ * The UV-21's 5 x 5 capitals (radios/uv21/base/font55.h, drawn by base/text.c) are drawn on the panel's
  * colour stripes: two stripes a font column, so a character is four pixels wide, 32 across
  * this glass instead of 21. That only reads well when the stripes of a pixel lie side by
  * side in the order the text was made for. The Mini's panel is driven turned (MADCTL 0xA8

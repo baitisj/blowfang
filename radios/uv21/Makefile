@@ -1,10 +1,8 @@
 # blowfang on the Baofeng UV-21 Pro (MIT; README.md has the plan).
 #   make -C radios/uv21       build/dumper.bin: the one-page dumper (1 KB at most, checked)
 #                             build/bringup.bin: the bring-up image (the 60 KB app area, checked)
-#   make -C radios/uv21 port  build/port.bin: the firmware port in fw/ (Rust, GPL-3; cargo and the
-#                             thumbv7em-none-eabi target, which fw/rust-toolchain.toml names)
-#   make -C radios/uv21 base  build/base.bin: the base in C that replaces fw/ stage by stage (MIT,
-#                             base/README.md; the 60 KB app area at most, checked)
+#   make -C radios/uv21 base  build/base.bin: the radio's image, the base in C (MIT, base/README.md;
+#                             the 60 KB app area at most, checked)
 # clang and lld, as the K6 modules use.
 # SPDX-License-Identifier: MIT
 CC = clang --target=thumbv7em-none-eabi
@@ -40,16 +38,6 @@ build/bringup.bin: build/bringup.elf
 	$(OBJCOPY) -O binary $< $@
 	@n=$$(wc -c < $@); echo "bringup.bin: $$n bytes, build $(BUILD_ID)"; test $$n -le 61440
 
-# cargo decides what to rebuild, so this always asks it
-# (port.bin and port.elf are written under a name of their own and renamed into place: tests in
-# parallel workers each run `make port`, and one must never read a file another is half-writing)
-PORT_ELF := fw/target/thumbv7em-none-eabi/release/bf5rh-fw
-port: | build
-	cd fw && cargo build --release
-	$(OBJCOPY) -O binary $(PORT_ELF) build/port.bin.$$$$ && mv -f build/port.bin.$$$$ build/port.bin
-	cp $(PORT_ELF) build/port.elf.$$$$ && mv -f build/port.elf.$$$$ build/port.elf
-	@n=$$(wc -c < build/port.bin); echo "port.bin: $$n bytes"; test $$n -le 61440
-
 # the base in C (base/): every .c there, and the shared C it uses from c/common, one image
 BASE_SRC := $(sort $(wildcard base/*.c))
 BASE_COMMON := ../../c/common/bk4829.c
@@ -66,12 +54,12 @@ build/base/%.o: base/%.c $(wildcard base/*.h) bringup/board.h ../../c/common/bk4
 build/base/common_%.o: ../../c/common/%.c ../../c/common/%.h | build/base
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-# SURF (surf/, MIT, on c/common/surf_core.inc), the same C the Rust port links
+# SURF (surf/, MIT, on c/common/surf_core.inc)
 build/base/uv21_surf.o: surf/uv21_surf.c surf/uv21_surf.h ../../c/common/surf_core.inc | build/base
 	$(CC) $(CFLAGS) -ffunction-sections -fdata-sections -c -o $@ $<
 
 # the sotto 1200 receiver and the module check (sotto/, MIT, with c/common/mod_core.c): the same
-# archive the Rust port links; build.sh says why its flags
+# archive sotto/build.sh makes from the K6 pager's sources; build.sh says why its flags
 SOTTO_LIB := build/sotto/libsotto_uv21.a
 $(SOTTO_LIB): sotto/build.sh sotto/uv21_sotto.c $(wildcard ../../c/common/mod_*.[ch] ../../c/common/sp_*.[ch] ../../c/fixed/*.[ch] ../../c/k6/sotto_pager.c) | build
 	sh sotto/build.sh
@@ -79,10 +67,16 @@ $(SOTTO_LIB): sotto/build.sh sotto/uv21_sotto.c $(wildcard ../../c/common/mod_*.
 build/base.elf: $(BASE_OBJ) base/base.ld $(SOTTO_LIB)
 	$(LD) -T base/base.ld --gc-sections -o $@ $(BASE_OBJ) $(SOTTO_LIB)
 
+# (base.bin is written under a name of its own, its size checked there, and only then renamed into
+# place: tests in parallel workers each run `make base`, one must never read a file another is
+# half-writing, and an image past the 60 KB app area must never be left as build/base.bin, newer
+# than base.elf, for the next make to take as done: it goes to base.bin.too-big instead. lld and
+# clang already write their outputs that way)
 build/base.bin: build/base.elf
-	$(OBJCOPY) -O binary $< $@
-	@n=$$(wc -c < $@); echo "base.bin: $$n bytes, build $(BUILD_ID)"; test $$n -le 61440
+	@t=$@.$$$$; $(OBJCOPY) -O binary $< $$t && n=$$(wc -c < $$t) && \
+	echo "base.bin: $$n bytes, build $(BUILD_ID)" && \
+	if [ $$n -le 61440 ]; then mv -f $$t $@; else mv -f $$t $@.too-big; echo "past the 60 KB app area"; exit 1; fi
 
 base: build/base.bin
 
-.PHONY: all port base
+.PHONY: all base

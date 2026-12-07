@@ -1,4 +1,4 @@
-"""SURF on the UV-21 Pro port (radios/uv21/surf/uv21_surf.c, the port's main screen), run in the
+"""SURF on the UV-21 Pro (radios/uv21/surf/uv21_surf.c, the main screen of the base in C), run in the
 emulated board of sim/uv21/board.py: the real image, virtual time from its own SysTick waits, and
 a model band (made-up stations and a CW wake beacon on 440.850).
 
@@ -20,13 +20,9 @@ REG_STATE, REG_GPIO, REG_PA = 0x30, 0x33, 0x36
 AF_FM = 0x6140                  # REG_47 with the audio open on FM (AF_MUTE 0x6040: shut)
 
 
-@pytest.fixture(scope="module", params=["rust", "c"])
-def built(request):
-    """each test on the Rust port and on the C base (radios/uv21/base, stage C on: SURF on C)"""
-    if request.param == "rust":
-        return build()
-    from sim.uv21 import equiv
-    return equiv.image_c(key=None)
+@pytest.fixture(scope="module")
+def built():
+    return build(key=None)
 
 
 def until(board, text, seconds, chunk=1_000_000):
@@ -78,7 +74,7 @@ def surfing(built):
 
 
 def test_boots_into_surf(surfing):
-    assert re.search(r"blowfang uv21 port (21|c1) build=", surfing.boot_text)
+    assert re.search(r"blowfang uv21 port c1 build=", surfing.boot_text)
     assert "surf 70cm 439.500 25k" in surfing.boot_text
 
 

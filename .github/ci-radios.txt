@@ -252,11 +252,11 @@ sim/soapyfang/pluto.py
 
 [uv21]
 .github/workflows/uv21.yml
-# the Baofeng UV-21 Pro: the one-page dumper, the bring-up image and the firmware port in fw/ (built,
-# run in an emulated AT32F421) and the bootloader tool they go through (tested against a model of
-# the bootloader)
+# the Baofeng UV-21 Pro: the one-page dumper, the bring-up image and the base in C (built, run in
+# an emulated AT32F421) and the bootloader tool they go through (tested against a model of the
+# bootloader); the Rust port's record the base is held to is in tests/data/uv21/
 radios/uv21/
-radios/common-rs/
+tests/data/uv21/
 tools/uv21_kdh.py
 # the shared screen-grab format and its LZ4 packer (c/common/scrgrab.h, lz4c.h), first used by the
 # UV-21's scrdump module, and the tool that turns a grab into a PNG (tests/test_scrgrab.py,
@@ -363,8 +363,8 @@ c/common/bk_power_host.c
 # are, and its fonts' header is cut from the UV-21's glyph tables (tools/gen_surf_fonts.py)
 radios/uv21/surf/
 c/common/surf_core.inc
-radios/uv21/fw/src/ui/mono_glyphs.rs
-radios/uv21/fw/src/ui/font55.rs
+radios/uv21/base/mono_glyphs.h
+radios/uv21/base/font55.h
 # the fast sweep as a RAM module (mod/scan.c) is the K6's module source, included as it is, and
 # tools/mini_scan.py sets it up and reads its lines with the K6 tool's own functions
 c/k6/mod/scan.c

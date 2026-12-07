@@ -1,6 +1,6 @@
 # UV-21 workbench
 
-The UV-21 Pro port image (`radios/uv21/fw`) running in the emulated AT32F421 board, in a browser
+The UV-21 Pro's image (the base in C, `radios/uv21/base`) running in the emulated AT32F421 board, in a browser
 page: the radio's screen, a faceplate you can click, the serial console, and a made-up band of
 stations you can switch on and off or turn up and down. It is for test-driving SURF and the
 other screens without a radio.
@@ -15,7 +15,7 @@ strip right of them, one column a sweep, the newest at the left (here on MAR/WX)
     python3 -m sim.uv21                     # then open http://127.0.0.1:5057/
     python3 -m sim.uv21 --host 0.0.0.0      # reachable from the LAN (there is no login)
 
-It builds the image first (`make -C radios/uv21 port`, so cargo and clang as for the tests) and
+It builds the image first (`make -C radios/uv21 base`, so clang and lld as for the tests) and
 needs the `unicorn` Python package, as `tests/test_uv21_port.py` does. Nothing else: the server is
 the standard library's.
 

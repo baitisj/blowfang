@@ -1,4 +1,4 @@
-"""UV-21 Pro RAM modules over the cable (radios/uv21/fw/src/umod.rs, modem/uv21mod.py), uploaded
+"""UV-21 Pro RAM modules over the cable (radios/uv21/base/umod.c, modem/uv21mod.py), uploaded
 into the emulated radio of sim/uv21/board.py while SURF runs (the operator, 2026-11-24: register
 trials from RAM modules, automated). What must hold: an upload line by line, each answered; a
 bad line changes nothing; a module runs once, its lines and return value on the console; the
@@ -20,13 +20,9 @@ MOD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 PA_OFF = 0x0022
 
 
-@pytest.fixture(scope="module", params=["rust", "c"])
-def built(request):
-    """each test on the Rust port and on the C base (radios/uv21/base, stage D on: modules on C)"""
-    if request.param == "rust":
-        return build()
-    from sim.uv21 import equiv
-    return equiv.image_c(key=KEY)
+@pytest.fixture(scope="module")
+def built():
+    return build(key=KEY)
 
 
 def radio(built, band=None):
@@ -122,6 +118,21 @@ def test_the_register_sweep_reads_signal_and_noise_and_puts_the_register_back(bu
         assert float(snr) > 40, snr
     assert "sw done" in out
     assert b.reg_value(0x1F) == old
+
+
+def test_the_level_monitor_reads_a_carrier_and_gives_surf_back(built):
+    # rssimon (the radio check's level reads): the -70 dBm carrier on 440.850 in every 100 ms line,
+    # nothing written but the tune, and SURF on its centre again after
+    b = radio(built, band=[Station("a", 440_850_000, -70)])
+    n = len(b.tx_watch)
+    ret, out = upload(b, signed(uv21mod.build(os.path.join(MOD, "rssimon.c"), ["RM_S=1"])))
+    assert "rm start hz=440850000 s=1" in out, out[-300:]
+    levels = [float(x) for x in re.findall(r"rm \d+ (-?[\d.]+)\r\n", out)]
+    assert ret == len(levels) and 8 <= ret <= 11, (ret, out[-300:])
+    assert all(-72 <= v <= -66 for v in levels), levels               # (the strongest of ten reads)
+    assert re.search(r"rm done n=%d max=-6\d" % ret, out), out[-200:]
+    assert all(v == PA_OFF for r, v in b.tx_watch[n:] if r == 0x36)
+    assert re.search(r"um end [0-9a-f]{8}\r\n.*surf ram need=", out, re.S), out[-300:]   # SURF again
 
 
 def test_a_modules_writes_stay_receive_only(built):

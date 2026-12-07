@@ -3,7 +3,7 @@
  *
  * SF_SMALL and SF_TALL are embedded-graphics 0.8's FONT_6X10 and FONT_10X20 (MIT/Apache-2.0,
  * from the X11 misc-fixed fonts), the pixels the UV-21 draws; SF_CAPS, SF_TINY and SF_55
- * (the UV-21's 5 x 5 capitals, radios/uv21/fw/src/ui/font55.rs) are blowfang's own.
+ * (the UV-21's 5 x 5 capitals, radios/uv21/base/font55.h) are blowfang's own.
  * SPDX-License-Identifier: MIT */
 #ifndef SURF_FONTS_H
 #define SURF_FONTS_H

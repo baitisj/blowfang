@@ -118,9 +118,11 @@ and the point is that the runner checks everything before it keys. The checks, i
     the image's own M17 / YSF / DMR send (uv380.air: milestone 4's "air" command, tx_tone's ident
     first; only with the FM trim, since the image offsets these sends itself)
   - a Pluto step may run in the background only to receive (rx)
-  - a UV-21 module may run in the background only if it only listens (UV21_RX_BG: sottorx), so a
-    Pluto send can come while it runs; the job waits for it before it ends. So may uv21.sotto
-    (HZ SECONDS: the port image's own sotto 1200 receiver, `um s`, which only listens and plays)
+  - a UV-21 module may run in the background only if it only listens (UV21_RX_BG: sottorx,
+    rssimon), so a Pluto send can come while it runs; the job waits for it before it ends. So may
+    uv21.sotto (HZ SECONDS: the image's own sotto 1200 receiver, `um s`, which only listens and
+    plays), and a kdh.console that sends nothing (it only reads the cable: SURF's lines, such as
+    its CW wake, while a Pluto send comes)
   - a Mini RAM module that is expected to return (mini.system, ask "mod") may run in the
     background too (its system image cannot key the radio); no other mini. step may follow it
     in the job: the cable is the module's until the job ends
@@ -431,8 +433,9 @@ def mod_run_bg(step):
 
 # [S12] the UV-21 modules that only listen, and so may run in the background while a Pluto send
 # comes (as uv380.rx does): the job waits for them before it ends, and they hold the UV-21's cable.
-# sottorx arms the RF chip's FSK receiver and counts the K6 pager's sotto packets
-UV21_RX_BG = ("sottorx",)
+# sottorx arms the RF chip's FSK receiver and counts the K6 pager's sotto packets; rssimon reads
+# the level on one frequency every 100 ms (the C base's radio check: the Pluto at three gains)
+UV21_RX_BG = ("sottorx", "rssimon")
 
 # decode (2026-12-01): a named decoder run on hamlet over the job's files and its run folder, so a
 # capture (audio, IQ, a tap log) is reduced to text on hamlet and never has to leave it (the inbox
@@ -1158,8 +1161,8 @@ def check_step(job, i, step, rs, problems):
             problems.append(f"{what}: never in the background")
     elif do in ("kdh.probe", "kdh.dump", "kdh.console"):
         check_kdh_args(do, args, what, problems)
-        if step.get("background"):
-            problems.append(f"{what}: never in the background")
+        if step.get("background") and not kdh_console_bg(step):
+            problems.append(f"{what}: never in the background (only a kdh.console that sends nothing)")
     elif do == "kdh.flash":
         p = staged_file(step, "image", rs, what, problems)
         app_max = KDH_RADIOS.get(step.get("radio", "uv21"), KDH_APP_MAX)
@@ -2199,6 +2202,16 @@ KDH_CONSOLE_MAX_S = 240                      # under the step's 300 s
 KDH_DUMP_MAX_S = 3000                        # under the step's 3600 s
 
 
+def kdh_console_bg(step):
+    """may this step read the UV-21's cable in the background (a Pluto send meanwhile)? Only a
+    kdh.console told to send nothing (--send "": uv21_kdh's console only reads then; with no
+    --send at all it sends its default "i")"""
+    args = [str(a) for a in step.get("args") or []]
+    sends = [args[i + 1] for i, a in enumerate(args[:-1]) if a == "--send"] + \
+        [a[len("--send="):] for a in args if a.startswith("--send=")]
+    return step.get("do") == "kdh.console" and sends == [""]
+
+
 def check_kdh_args(do, args, what, problems):
     """uv21_kdh probe / dump: their own options only, in range"""
     i = 0
@@ -2228,8 +2241,8 @@ def check_kdh_args(do, args, what, problems):
             problems.append(f"{what}: --listen-s {v}: 0..10")
         elif k == "--wait-boot-s" and not (x is not None and 0 <= x <= 200):
             problems.append(f"{what}: --wait-boot-s {v}: 0..200")
-        elif k == "--send" and not (0 < len(v) <= 8 and set(v) <= set(KDH_CONSOLE_SAFE)):
-            problems.append(f"{what}: --send {v}: 1..8 of {KDH_CONSOLE_SAFE}")
+        elif k == "--send" and not (len(v) <= 8 and set(v) <= set(KDH_CONSOLE_SAFE)):
+            problems.append(f"{what}: --send {v}: 0..8 of {KDH_CONSOLE_SAFE} (\"\": only listen)")
         elif k == "--seconds" and not (x is not None and 1 <= x <= KDH_CONSOLE_MAX_S):
             problems.append(f"{what}: --seconds {v}: 1..{KDH_CONSOLE_MAX_S}")
         elif k == "--listen-after-s" and not (x is not None and 0 <= x <= KDH_AFTER_MAX_S):
@@ -2725,7 +2738,8 @@ def command(job, step, rd):
         return [py(), tool("uv21_kdh.py"), "dump", "--port", step_cable(step), "--out", rd,
                 "--private", os.path.join(work(), "private", kr, job["id"])] + which + args, co, False
     if do == "kdh.console":
-        return [py(), tool("uv21_kdh.py"), "console", "--port", step_cable(step), "--out", rd] + args, co, False
+        return [py(), tool("uv21_kdh.py"), "console", "--port", step_cable(step), "--out", rd] + args, co, \
+            bool(step.get("background")) and kdh_console_bg(step)
     if do == "kdh.flash":
         return [py(), tool("uv21_kdh.py"), "flash", "--port", step_cable(step), "--out", rd,
                 "--image", os.path.realpath(os.path.expanduser(step["image"])),
@@ -3479,8 +3493,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                     bgs.append((step["do"], proc))
                     # (a ble.kiss or a tnc step too: the job never ends with its central still writing
                     # to the radio)
-                    if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto", "mod.run", "ble.kiss", "tnc.serve",
-                                      "tnc.plain") or (step["do"] == "pluto" and step["args"][0] == "tnc"):
+                    if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto", "mod.run", "ble.kiss", "kdh.console",
+                                      "tnc.serve", "tnc.plain") or (step["do"] == "pluto" and step["args"][0] == "tnc"):
                         mine.append((step["do"], proc))
                     time.sleep(2.0)
                     if step["do"] == "logger":     # the logger holds the K6 cable for the job
@@ -4079,6 +4093,10 @@ def sample_jobs(tmp, co, key):
         ("UV-21 Pro bootloader probe with a flash option", J("bad-kdhprobe", {"do": "kdh.probe", "args": ["--image", wav]}), False),
         ("UV-21 Pro bring-up console: report and RF registers", J("ok-kdhcon", {"do": "kdh.console", "args": ["--send", "ir", "--seconds", "20"]}), True),
         ("UV-21 Pro bring-up console asked to power off", J("bad-kdhcon", {"do": "kdh.console", "args": ["--send", "O"]}), False),
+        ("UV-21 cable read in the background (SURF's CW wake) while the Pluto keys CW", J("ok-kdhbg", {"do": "kdh.console", "args": ["--send", "", "--seconds", "90"], "background": True}, {"do": "wait", "seconds": 5}, {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--gain", "-40"]}, freq_mhz=440.850), True),
+        ("UV-21 console in the background that sends its default", J("bad-kdhbg", {"do": "kdh.console", "args": ["--seconds", "90"], "background": True}), False),
+        ("UV-21 console in the background that sends a command", J("bad-kdhbg2", {"do": "kdh.console", "args": ["--send", "i", "--seconds", "90"], "background": True}), False),
+        ("UV-21 level monitor in the background while the Pluto keys CW at three levels", J("ok-rssimon", {"do": "mod.run", "radio": "uv21", "args": ["rssimon", "RM_S=60"], "background": True}, {"do": "wait", "seconds": 5}, {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--levels", "0,-15,-30", "--gain", "-45"]}, freq_mhz=440.850), True),
         ("UV-21 Pro RAM module: REG_1F sweep on 439.500", J("ok-uv21mod", {"do": "uv21.mod", "args": ["regsweep", "SW_REG=0x1F", "SW_VALS=0x1657,0xC65A", "SW_HZ=439500000"]}, freq_mhz="bench"), True),
         ("UV-21 sotto receive module in the background while the Pluto sends", J("ok-uv21rx", {"do": "uv21.mod", "args": ["sottorx", "SR_S=90"], "background": True}, {"do": "wait", "seconds": 5}, {"do": "pluto", "args": ["send", wav, "--gain", "-60"]}, freq_mhz=440.850), True),
         ("UV-21 port's sotto receiver in the background while the Pluto sends", J("ok-uv21so", {"do": "uv21.sotto", "args": ["440850000", "90"], "background": True}, {"do": "wait", "seconds": 5}, {"do": "pluto", "args": ["send", wav, "--gain", "-60"]}, freq_mhz=440.850), True),

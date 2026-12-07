@@ -205,18 +205,24 @@ clang, lld and llvm-objcopy, as the K6 modules use. The emulator test needs `pip
 - UV-5RM / 5RH reverse engineering, factory images and the .BF cipher: https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE
 - UV-21R V2 board scans (SWD pads): https://github.com/speters/BF-UV21R-inside
 
-## The firmware port
+## The firmware: the base in C
 
-`fw/` is the UV-5RH open firmware ported to this board (Rust, GPL-3); `fw/README.md` lists what
-each port changes. It is receive only until the radio has an antenna, and it resets on the
-bootloader's command-42 frame so every image can go on hands-free. `make port` builds
-`build/port.bin`. Since port 6 it boots into SURF (`surf/`, MIT), with the higher frequencies at
-the top of the screen; `sim/uv21/` runs it in a browser workbench.
+`base/` is the radio's image (C, MIT; `base/README.md`, measured facts in `base/FACTS.md`).
+`make -C radios/uv21 base` builds `build/base.bin`. It is receive only, the SPI flash read only,
+and it resets on the bootloader's command-42 frame so every image can go on hands-free. It boots
+into SURF (`surf/`, MIT), with the higher frequencies at the top of the screen; `sim/uv21/` runs it
+in a browser workbench.
 
-### Reflashing the port hands-free (a runner job)
+It replaced the Rust port of the UV-5RH open firmware (`fw/`, GPL-3, ports 1-21, 2026-11-23 to
+12-07) in five stages, each held to the Rust port's own behaviour in the emulator; the Rust port
+left the tree at stage E, and its runs stay as the record the base is still compared with
+(`tests/data/uv21/rust/`). Its last image is kept on hamlet as the way back
+(`~/blowfang-work/images/uv21-rust-last/`, see below). `git log -- radios/uv21/fw` has its history.
+
+### Reflashing hands-free (a runner job)
 
 `kdh.flash` doesn't put the radio in flash mode itself: it starts the bootloader handshake
-straight away. Against a running port image, it gets no reply and writes nothing (2026-11-27,
+straight away. Against a running image of ours, it gets no reply and writes nothing (2026-11-27,
 job uv21-arena-flash-1: `command 0x01: no reply (0/29 packages)`). So every flash job starts with
 a `kdh.probe --wait-boot-s` step. The probe sends the command-42 frame every 50 ms, the port's
 USART1 interrupt resets the MCU on it, and the bootloader answers in flash mode (under 1 s on
@@ -224,24 +230,26 @@ uv21-arena-flash-2). Then `kdh.flash` writes the image. If the probe step fails,
 before anything is written.
 
 ```json
-{"id": "uv21-port-flash-N", "who": "...", "freq_mhz": "bench", "minutes": 10,
+{"id": "uv21-flash-N", "who": "...", "freq_mhz": "bench", "minutes": 10,
  "checkout": "<a clean worktree of blowfang>",
  "steps": [
    {"do": "kdh.probe", "args": ["--wait-boot-s", "60"]},
-   {"do": "kdh.flash", "image": "~/blowfang-work/images/<run>/port.bin", "sha256": "<sha256 of port.bin>",
+   {"do": "kdh.flash", "image": "~/blowfang-work/images/<run>/base.bin", "sha256": "<sha256 of base.bin>",
     "commit": "<the image's commit>", "args": ["--listen-after-s", "60"]}]}
 ```
 
 Submit it locally (`~/blowfang-work/bin/bench_runner.py submit JOB.json`) on Jeff's go: the inbox
-refuses flashes. The image is the `uv21-port` CI artifact of the commit (`port.bin` and `port.elf`
-carry the build ID). The 60 s after the flash should show `boot done`, `surf ram need= room=` and
-`alive surf s=000a stk=...`. Stock firmware doesn't reset on command 42, so with stock on the radio,
+refuses flashes. The image is the `uv21-base` CI artifact of the commit (`base.bin` and `base.elf`
+carry the build ID; until stage E it was `uv21-port`'s `port.bin`). The 60 s after the flash should
+show `boot done`, `surf ram need= room=` and `alive surf s=000a stk=...`. The way back to the Rust
+port is the same job with `~/blowfang-work/images/uv21-rust-last/port.bin` (its sha256 is in
+`SHA256SUMS` beside it). Stock firmware doesn't reset on command 42, so with stock on the radio,
 or with the radio off, the probe needs a power cycle while it listens (see the bring-up image
 above).
 
 The runner's `kdh.flash` passes `--key-file` (the K6's module key, `~/.config/sotto/k6-mod.key`):
 after the sha256 check of the approved, unkeyed artifact, the tool writes the key over the
-image's one placeholder (c/common/mod_core.c), so the port runs modules signed with it. An image
+image's one placeholder (c/common/mod_core.c), so the image runs modules signed with it. An image
 built before signed modules (no placeholder) is written as it is.
 
 ### RAM modules: signed, over the cable or the air
@@ -250,15 +258,15 @@ Modules are signed the K6's way (Jeff 2026-11-30: "loading programming over the 
 and over the air for testing involving speaker or microphone audio", on every radio, signed the
 same way): c/common/mod_core.h's image with magic `U2M`, a SipHash-2-4 tag under the module key,
 and a serial newer than the last module the radio ran this boot. `modem/uv21mod.py` builds and
-signs (`--key-file`, default the K6's key; `--serial-file` keeps serials growing). An unkeyed port
+signs (`--key-file`, default the K6's key; `--serial-file` keeps serials growing). An unkeyed image
 answers `um bad key` to every module; a wrong key `um bad tag`, a replay `um bad old`.
 
 - **Cable** (the default): `python3 -m modem.uv21mod run PORT radios/uv21/mod/NAME.c`, or the
-  runner's `mod.run` / `uv21.mod` steps. The `um` lines go in while SURF runs (fw/src/umod.rs).
+  runner's `mod.run` / `uv21.mod` steps. The `um` lines go in while SURF runs (base/umod.c).
 - **Air** (speaker and mic tests, the cable out): `python3 -m modem.uv21mod air NAME.c -o m.wav`
-  makes the K6's 0xAB module chunks in XL packets at D/2400, which the port's sotto receiver
+  makes the K6's 0xAB module chunks in XL packets at D/2400, which the base's sotto receiver
   (`sotto/uv21_sotto.c`, c/common/mod_rx.c) takes in the same listen as voice messages. Arm it with
   SURF's long 0 (or `um s HZ 0` before the cable comes out), then send the WAV from the Pluto on
   440.850. Once the image is whole and checks, the listen ends (`so mod ok bytes= serial=`) and
-  the port runs it like a cable module (`um run air`, `um end`). On the runner: a `mod.air` step
+  the base runs it like a cable module (`um run air`, `um end`). On the runner: a `mod.air` step
   builds `mod-air.wav` in the run folder, and a `pluto send run:mod-air.wav` step sends it.
