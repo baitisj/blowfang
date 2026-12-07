@@ -6,9 +6,11 @@ code or public notes. Keep this current: a new finding goes here as well as in i
 The port itself is described in [radios/uv5rmini/README.md](../radios/uv5rmini/README.md).
 
 Status (2026-12-07): on the bench, on the cable the UV-21 used. It holds the public GPL build
-(UV-5R_MINI_RADIO_MOD N39) with the trial build of our update core and BLOWFANG system image 4
-behind it (trial image 1 of commit 02ab94e, keyed); image 4 runs until the next power cycle,
-which gives N39. Image 4 listens (BK4829, receive only: it cannot key the chip) and takes
+(UV-5R_MINI_RADIO_MOD N39) with the trial build of our update core and BLOWFANG system image 5
+behind it (trial image 1 of commit 8d1e6f9, keyed, flashed 08:43Z with nobody at the radio);
+image 5 runs until the next power cycle, which gives N39. Image 5 is image 4 with a quick bus
+to the RF chip and a quick way for a module to move the receiver; it listens (BK4829, receive
+only: it cannot key the chip) and takes
 signed modules over the cable into RAM, so what comes next needs no flash: a module has run
 from RAM, one that hangs was ended by the watchdog with our image back up by itself, and a
 level test against the Pluto ran as a module, and so did SURF (the UV-21's band surfing on
@@ -55,6 +57,12 @@ for the way back.
 | Bus speed, image 4 | one register read 1.144 ms, one write 1.187 ms (50 timed by the module, the same in 56 rounds): the bit-banged three-wire bus with its long waits. The image's tune (twelve writes, three reads, 30 ms) is therefore about 50 ms. The time is the waits: a pass of the image's wait loop takes 0.375 us (a million timed from RAM, job mini-spin-1), so its 60 passes a half bit are 23 us, fifty of them a register | M 12-07 jobs mini-hop-1, mini-spin-1 |
 | CW wake | SURF's wake check on 440.850 (a read 20 dB over a floor it learns): the Pluto's identified burst at TX gain -30 dB, begun 03:48:02.97Z, was reported `wake 440.8500 -74 -109` at 03:48:05.35Z, 2.4 s in. -74 dBm is what the level test read for that gain; the floor of -109 is the raised floor of the room-noise row above. The burst at -45 dB came while the floor was first being learned and was not reported | M, 12-07 same job |
 | Colour stripes | The three colours of a pixel lie above one another, blue on top, then green, then red (the panel is driven turned, `MADCTL` 0xA8). By eye and a macro photo: `mod/stripes.c` drew the UV-21's stripe text four ways and waited for a key; the two samples made for stripes side by side looked alike, of the two made for stripes above one another the blue-on-top one was better, and the radio kept the pick (`peek pick 4`, read back by a second module). So the UV-21's 4-pixel font, which puts columns on stripes, gains nothing here; rows can go on the stripes (a 7-row letter in 4 2/3 pixel rows, a line 6 pixels instead of 8), and narrower text takes narrower letters. A second run showed three letter widths with their rows on the stripes: the narrowest, three dots in a 4 x 6 pixel cell (32 letters a line), "was still nice and readable" and is SURF's small text | M 12-07 |
+| Bus speed, image 5 | `bus=0A bop=245` in its report: the wait loop timed against the timer, 10 passes a half bit, one register read 0.245 ms (image 4: 1.144 ms). The chip's ID read eight times and four words written through the frequency register and read back, all right at that speed | M, 12-07 job mini-trial-8d1e6f9-8-next, 08:43Z |
+| The K6's fast sweep as a RAM module | `mod/scan.c` (the K6's two-stage scan, its source included as it is) on image 5, every move the quick one (`uscan fast=16490 slow=0 level=2`). 70 cm, 440 to 450 MHz in 25 kHz bins (400 bins) for 60 s: **222 bins a second**, 34 sweeps, the median sweep 1.61 s, floor -124 dBm. 2 m, 144 to 148 MHz: **252 bins a second**, the median sweep 1.42 s, floor -125 dBm. Image 4's tune gave 18 to 20 bins a second | M, 12-07 jobs mini-scan-70w-8d1e6f9 08:45Z, mini-scan-2m-8d1e6f9 08:47Z |
+| The radio's own spurs | 144.000 MHz at -102 dBm for the whole 2 m run, and 432.000 MHz about 10 dB over the floor: the 24 MHz crystal's 6th and 18th harmonics, steady, free references with no transmitter. On 70 cm the sweep also listed nine weak steady carriers at -109 to -114 dBm (443.625 to 449.925): the bench's, not stations | M, 12-07 same jobs, and a module on image 4 06:26Z |
+| SURF's sweep time | built `--level 2` (the quick move) on image 5: 24 sweeps in 120 s, **5.0 s a sweep** of 127 bins; on image 4 it was 28 in 480 s, 17.1 s. It gains less than the scan because SURF waits for a settled level on every bin and reads its wide bins several times | M, 12-07 job mini-surf120-8d1e6f9 08:58Z, and mini-surf-2 05:53Z |
+| Interrupts | the CPU takes one only with two gates in `icfg` open: bit 9 (`cli`/`sti`) and bit 8 (moved only by a write to `icfg`). Our core shuts both and the system image never opens them; a module that wants interrupts opens bit 8 itself and shuts it again. With it open the Bluetooth controller's interrupts ran (`ble irq n=4112` in 300 s) | M, 12-07 jobs mini-ble-51d82cc-echo1 (none ran), mini-ble-9994781 |
+| Bluetooth LE as a RAM module | `mod/ble.c` with JieLi's controller linked in, nothing flashed: advertised as `BLOWFANG MINI` and seen by hamlet at -82 dBm; with the interrupt gate open and the controller's event masks set, hamlet's connection was taken and six ATT requests answered before the link dropped 1.7 s in (open) | M, 12-07 jobs mini-ble-d47a6ca-adv1 08:00Z, mini-ble-e41fac9-echo3 08:50Z |
 | Band limits (CPS `F` reply) | 136-174, 400-520, 220-260 MHz | M, 12-06 mini-backup-1 |
 | Calibration | external flash 0xF000-0xF27F, readable by cable; crystal trim 9, battery table 140..205 | M, 12-06 mini-backup-1 |
 | Battery reading | N39 telemetry `battery_raw` 174-177 on the charger at 100 % (3 bars; the low threshold is 140). Stock firmware reports no battery over the cable | M, 12-06 |
@@ -84,7 +92,7 @@ for the way back.
 | One system image to the next | image 1, asked with `BFUP`, handed over to our core; the core took trial image 1 of the next build (an odd stamp; `RESULT 0x00 in loader`, 200 s) and, at the first start after it, started image 2, which answered 15 s after the loader's result. The public firmware never ran in between | M, 12-06 job mini-trial-049b42e-8-next |
 | The arena image | image 2, asked with `BFUP`, handed over to our core; the core took trial image 1 of 02ab94e, keyed with the module key at staging (`RESULT 0x00 in loader`, 200 s), and image 4 answered 16 s later. Nobody at the radio | M, 12-07 job mini-trial-02ab94e-8-next |
 | One entry only | after the no-key entry, the next power-on started N39: the result record is spoiled before the core starts | M, 12-06 job mini-trial-4dc95d6-5-trial1-look, then Jeff's power cycle |
-| Transmitter during all of this | never keyed (`tx_count` 0) | M, 12-06 |
+| Transmitter during all of this | never keyed (`tx_count` 0). Images 0 to 5 have no way to key the chip; image 6 (not flashed yet) has one guarded way for a module's data, 430 to 450 MHz only | M, 12-06 |
 
 ## Not yet known
 

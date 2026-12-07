@@ -1,0 +1,241 @@
+/* link.h: the UV-5R Mini's end of the data link with a K6 (c/k6/mod/minilink.h, the K6's end
+ * c/k6/mod/minilink.c): 64-byte packets through the BK4829's own FSK modem on 440.850, PHY F
+ * (FFSK 1200/1800 Hz at 1800 baud). For mod/linkrx.c (the link on the cable) and mod/ble.c
+ * built with -D BLE_LINK (the link on the Bluetooth serial pipe).
+ *
+ * Receiving is the UV-21's receiver for the same chip and the same packets
+ * (radios/uv21/mod/sottorx_core.h, included as it is): any image from 4 on runs it.
+ *
+ * Sending needs the image's guarded transmitter (level 3, image 6: tx_on, tx_off) and is
+ * compiled only into a module built --level 3. An over is the K6's (gw.c): the channel clear
+ * for half a second, tx_on, a lead, the packet twice, AG7EW in Morse on the tone generator,
+ * tx_off. The image keeps the frequency, the power and the time limit; the module writes only
+ * the modem and the tone generator.
+ * SPDX-License-Identifier: MIT */
+#ifndef MINI_LINK_H
+#define MINI_LINK_H
+#include "mini_mod.h"
+#include "../../../c/k6/mod/minilink.h"
+
+#define SR_LEN ML_LEN
+#define SRX_API_GIVEN
+#define um_api_t mm_api_t
+#include "../../uv21/mod/sottorx_core.h"
+
+typedef struct {
+  srx_t rx;
+  uint8_t pkt[ML_LEN];                  /* the last packet, plain: type [1], seq [2], n [3], data [4..] */
+  uint32_t n_rx, n_bad, n_tx;
+  int peak2;                            /* the strongest level since the last packet, dBm x 2 */
+} link_t;
+
+/* tunes to the link's frequency and listens */
+static inline void link_arm(const mm_api_t *api, link_t *l) {
+  srx_arm(api, &l->rx, ML_HZ);
+  l->peak2 = -400;
+}
+
+/* one look at the chip, every 0.5 to 5 ms: 0, or 1 or 2 (ml_open's) with a packet in l->pkt */
+static inline int link_poll(const mm_api_t *api, link_t *l) {
+  int way = 0, lv;
+  if (l->rx.in_pkt && (lv = mm_rssi2(api)) > l->peak2) l->peak2 = lv;
+  if (!srx_poll(api, &l->rx)) return 0;
+  if (l->rx.got >= ML_LEN) way = ml_open(l->rx.raw, l->pkt);
+  if (way) l->n_rx++;
+  else l->n_bad++;
+  return way;
+}
+
+static inline void link_off(const mm_api_t *api) { srx_off(api); }
+
+#if MM_NEED_LEVEL >= 3
+#define LINK_CLEAR_DBM2 (-90 * 2)
+#define LINK_CLEAR_MS 500u
+#define LINK_CLEAR_WAIT_MS 15000u
+#define LINK_OVER_MS 8000u              /* asked of tx_on: lead, 2 packets, the ID (about 4.4 s) */
+#define LINK_LEAD_MS 500u
+#define LINK_MCW_UNIT_MS 48u            /* 25 wpm */
+#define LINK_MCW_WORD 8260u             /* 800 Hz on tone 1 (x 10.32444) */
+#define LINK_MCW_ON 0xBC00u             /* register 0x70: tone 1 on, gain 60 */
+#define LINK_DEV 0x00B4u                /* register 0x70 for the modem: its deviation (the K6's GAIN_F) */
+
+/* An over, in steps that never wait: what runs Bluetooth beside the link (mod/ble.c) cannot
+ * stand still for the four seconds an over takes. link_tx_begin, then link_tx_step every
+ * millisecond or so until it gives 0. */
+enum { LT_IDLE, LT_CLEAR, LT_LEAD, LT_LOAD, LT_FILL, LT_SENT, LT_GAP, LT_ID_LEAD, LT_ID };
+
+typedef struct {
+  uint8_t air[ML_LEN];
+  uint32_t t0, t, clear, pa, dur;       /* begun; this step begun; the channel last busy; ms of this element */
+  int st, copy, letter, left, on;       /* LT_*; the packet's copy; the ID's letter, its elements left, tone on */
+  int r;                                /* how it ended: 0 sent, -2 the channel stayed busy, -3 the image refused */
+} link_tx_t;
+
+static inline void link_quiet(const mm_api_t *api) {
+  api->fd_write(0x59, SRX_CTRL_BASE);
+  api->fd_write(0x3F, 0);
+  api->fd_write(0x58, 0);
+  api->fd_write(0x70, 0);
+  api->fd_write(0x71, 0);
+}
+
+static inline void link_tx_begin(const mm_api_t *api, link_tx_t *x, int type, int seq, const uint8_t *data, int n,
+                                 uint32_t pa) {
+  ml_frame(x->air, type, seq, data, n);
+  x->t0 = x->t = x->clear = api->ms();
+  x->pa = pa;
+  x->st = LT_CLEAR;
+  x->copy = 0;
+  x->r = 0;
+}
+
+/* while this is so the receiver still listens (the over waits for a clear channel): keep
+ * calling link_poll */
+static inline int link_tx_listening(const link_tx_t *x) { return x->st <= LT_CLEAR; }
+
+static inline int link_id_code(int letter) {
+  static const uint8_t id[5] = {5, 14, 56, 2, 11};    /* A G 7 E W: a leading 1, then 1 = dash */
+  return id[letter];
+}
+
+/* one element of the ID begins: the tone on for a dot or a dash */
+static inline void link_id_element(const mm_api_t *api, link_tx_t *x) {
+  x->left--;
+  api->fd_write(0x70, LINK_MCW_ON);
+  x->on = 1;
+  x->dur = ((link_id_code(x->letter) >> x->left) & 1 ? 3u : 1u) * LINK_MCW_UNIT_MS;
+}
+
+static inline int link_id_elements(int letter) {
+  int b = 7;
+  while (!(link_id_code(letter) >> b)) b--;
+  return b;
+}
+
+/* ends an over wherever it is: keyed down, the receiver listening again */
+static inline void link_tx_end(const mm_api_t *api, link_t *l, link_tx_t *x, int r) {
+  if (x->st > LT_CLEAR) {
+    link_quiet(api);
+    api->tx_off();
+    l->n_tx++;
+    link_arm(api, l);
+  }
+  x->st = LT_IDLE;
+  x->r = r;
+}
+
+/* 1 while the over goes on; 0 when it is over, with how in x->r */
+static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
+  uint32_t now = api->ms();
+  switch (x->st) {
+    case LT_CLEAR:                                    /* half a second of a quiet channel first */
+      if (now - x->t < 10u) return 1;
+      x->t = now;
+      if (mm_rssi2(api) >= LINK_CLEAR_DBM2) x->clear = now;
+      if (now - x->t0 > LINK_CLEAR_WAIT_MS) {
+        link_tx_end(api, l, x, -2);
+        return 0;
+      }
+      if (now - x->clear < LINK_CLEAR_MS) return 1;
+      srx_off(api);
+      if (api->tx_on(LINK_OVER_MS, x->pa) != 0) {
+        link_arm(api, l);
+        link_tx_end(api, l, x, -3);
+        return 0;
+      }
+      x->st = LT_LEAD;
+      return 1;
+    case LT_LEAD:                                     /* carrier alone, then the modem's settings */
+      if (now - x->t < LINK_LEAD_MS) return 1;
+      api->fd_write(0x58, SR_58);
+      api->fd_write(0x72, SR_72);
+      api->fd_write(0x5A, 0x076B);
+      api->fd_write(0x5B, 0x3E36);
+      api->fd_write(0x5C, SRX_CRC_OFF);
+      api->fd_write(0x5D, (uint16_t)((ML_LEN - 1) << 8));
+      api->fd_write(0x70, LINK_DEV);
+      x->st = LT_LOAD;
+      return 1;
+    case LT_LOAD:                                     /* the packet into the modem */
+      api->fd_write(0x3F, 0x8000);                    /* "sent" shows in the status register */
+      api->fd_write(0x59, SRX_CTRL_BASE | 0xC000u);   /* both FIFOs cleared */
+      api->fd_write(0x59, SRX_CTRL_BASE);
+      for (int i = 0; i < ML_LEN / 2; i++)            /* the low byte goes out first */
+        api->fd_write(0x5F, (uint16_t)(x->air[2 * i] | x->air[2 * i + 1] << 8));
+      x->t = api->ms();
+      x->st = LT_FILL;
+      return 1;
+    case LT_FILL:
+      if (now - x->t < 20u) return 1;
+      api->fd_write(0x59, SRX_CTRL_BASE | 0x0800u);   /* send */
+      x->t = now;
+      x->st = LT_SENT;
+      return 1;
+    case LT_SENT:                                     /* until the modem says it is out (a second at most) */
+      if (!(api->fd_read(0x0C) & 1u) && now - x->t < 1000u) return 1;
+      api->fd_write(0x02, 0);
+      api->fd_write(0x59, SRX_CTRL_BASE);
+      x->t = now;
+      x->st = LT_GAP;
+      return 1;
+    case LT_GAP:
+      if (now - x->t < 60u) return 1;
+      if (++x->copy < 2) {
+        x->st = LT_LOAD;
+        return 1;
+      }
+      link_quiet(api);
+      api->fd_write(0x71, LINK_MCW_WORD);
+      x->t = now;
+      x->st = LT_ID_LEAD;
+      return 1;
+    case LT_ID_LEAD:                                  /* AG7EW in Morse */
+      if (now - x->t < 200u) return 1;
+      x->t = now;
+      x->letter = 0;
+      x->left = link_id_elements(0);
+      link_id_element(api, x);
+      x->st = LT_ID;
+      return 1;
+    case LT_ID:
+      if (now - x->t < x->dur) return 1;
+      x->t = now;
+      if (x->on) {                                    /* the tone off: a gap of one unit, three behind a letter */
+        api->fd_write(0x70, 0);
+        x->on = 0;
+        x->dur = (x->left ? 1u : 3u) * LINK_MCW_UNIT_MS;
+        return 1;
+      }
+      if (!x->left) {
+        if (++x->letter == 5) {
+          link_tx_end(api, l, x, 0);
+          return 0;
+        }
+        x->left = link_id_elements(x->letter);
+      }
+      link_id_element(api, x);
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+/* One over with a packet of this type, waited out: 0 sent, -2 the channel stayed busy, -3 the
+ * image refused to key, -4 the image said stop. pa: the image's power step (0: the amplifier
+ * off, only the chip's leak). The receiver listens again afterwards. */
+static inline int link_send(const mm_api_t *api, link_t *l, int type, int seq, const uint8_t *data, int n,
+                            uint32_t pa) {
+  link_tx_t x;
+  link_tx_begin(api, &x, type, seq, data, n, pa);
+  while (link_tx_step(api, l, &x)) {
+    if (api->poll()) {
+      link_tx_end(api, l, &x, -4);
+      break;
+    }
+    api->delay_us(1000);
+  }
+  return x.r;
+}
+#endif
+
+#endif

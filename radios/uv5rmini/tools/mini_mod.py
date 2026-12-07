@@ -36,7 +36,8 @@ from modem import picmod  # noqa: E402  (the shared signer: SipHash-2-4, mod_cor
 
 MAGIC = b"M5M"
 LEVEL = 1                  # the level a module needs when nothing is said: image 4 runs it
-LEVEL_MAX = 2              # the newest image's (mod/mini_mod.h MM_LEVEL): 2 = image 5, hop
+LEVEL_MAX = 3              # the newest image's (mod/mini_mod.h MM_LEVEL): 2 = image 5, hop;
+                           # 3 = image 6, the guarded transmitter
 HDR, TAG = picmod.HDR, picmod.TAG
 MOD_DIR = os.path.join(HERE, "..", "mod")
 KEY_FILE = "~/.config/sotto/k6-mod.key"
@@ -413,7 +414,8 @@ def main():
     b.add_argument("--jl-lib", dest="libs", action="append", default=[],
                    help="a JieLi archive, or ARCHIVE:MEMBER, to link behind the module (btctrler.a, cpu.a:p33.c.o), from $JL_LIBA")
     b.add_argument("--level", type=int, default=LEVEL,
-                   help=f"the image level the module needs ({LEVEL}: image 4 on; {LEVEL_MAX}: image 5 on, hop)")
+                   help=f"the image level the module needs ({LEVEL}: image 4 on; 2: image 5 on, hop; "
+                        f"{LEVEL_MAX}: image 6 on, tx_on)")
     s = sub.add_parser("sign")
     s.add_argument("image")
     s.add_argument("-o", "--out", required=True)

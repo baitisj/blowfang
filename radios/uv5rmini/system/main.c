@@ -1,20 +1,21 @@
 /* SPDX-License-Identifier: MIT
- * BLOWFANG on the UV-5R Mini, system image 5: the receiver and the RAM arena. The RF chip is
- * set up and tuned (rf.c: receive only, with no way to key the chip), the screen shows the
+ * BLOWFANG on the UV-5R Mini, system image 6: the receiver and the RAM arena. The RF chip is
+ * set up and tuned (rf.c: it receives; the only way to key the chip is the gate a RAM module
+ * asks, 70 cm only and for seconds, and nothing in this file does), the screen shows the
  * frequency and the signal level, the speaker opens with the squelch, and the cable can tune
  * it and read the level, so a signal generator and a script measure the receiver with nobody
  * at the radio. Signed modules come over the cable into RAM and run there (arena.c), so the
- * next test needs no flash. It never transmits and it writes nothing to either flash. (Images
+ * next test needs no flash. It writes nothing to either flash. (Images
  * 0 to 2 ran on a radio on 2026-12-06: docs/uv5rmini-characteristics.md. Image 3 added the
  * screen over the cable.)
  *
- *   screen   BLOWFANG 5 / the frequency in MHz, 440.8500 at the start (RF and register 0
+ *   screen   BLOWFANG 6 / the frequency in MHz, 440.8500 at the start (RF and register 0
  *            when the chip is not a BK4829) / the level in dBm and SHUT, OPEN (the squelch)
  *            or MON / UP DN MENU, or the name of the key or the PTT that is down
  *   keys     UP and DOWN: 25 kHz up or down, again and again while held. MENU: monitor (the
  *            speaker on whatever the squelch says) on and off. EXIT: back to 440.8500
  *   cable    9600 baud on the K-plug. One line at the start, one for every change of the keys,
- *            and one in answer to "BFID": BFSY 5 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000
+ *            and one in answer to "BFID": BFSY 6 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000
  *            lv=... sq=. mon=. tune=. tkf=. ms=...... wd=.. mod=. key=.. ptt=. lcdfault=.
  *            (hz and ms in decimal: where it listens, and the image's clock; lv register
  *            0x67's nine bits, half a dB a step; sq the chip's squelch bit; tune 1 when the
@@ -23,7 +24,7 @@
  *            module is being loaded, 2 the last one ran and returned, 3 it was refused, 4
  *            the watchdog ended it, 5 one is running: the line is then the answer to "BFID"
  *            from inside the module's poll, with the frequency the module is on)
- *            "BFRS" is answered with a short line for measuring: BFSY 5 rx hz=... lv=...
+ *            "BFRS" is answered with a short line for measuring: BFSY 6 rx hz=... lv=...
  *            no=.. gl=.. sq=. ms=...... (no and gl: the chip's noise and glitch readings)
  *            "BFTU", the frequency in Hz and a line end ("BFTU162550000") tunes, then the BFID line
  *            "BFMO1" and "BFMO0": monitor on and off, then the BFID line
@@ -31,10 +32,10 @@
  *            BLOWFANG radio says a screen in (c/common/scrgrab.h; tools/screen_grab.py makes
  *            the picture): 128 x 128, about 9,000 characters for a screen of text.
  *            "BFML", "BFMD", "BFMR", "BFMX": a RAM module (arena.c). After one ran, the BFID
- *            line; after the watchdog ended one, "BFSY 5 mod hung" and its serial at the start.
+ *            line; after the watchdog ended one, "BFSY 6 mod hung" and its serial at the start.
  *            While a module runs, "BFID", "BFRS" and "BFSG" are answered at its polls (the
  *            screen is then the module's); a tune, monitor and "BFUP" wait for its end.
- *            "BFUP" is answered with "BFSY 5 restart" and a restart into the update core
+ *            "BFUP" is answered with "BFSY 6 restart" and a restart into the update core
  *            (the request record of core/jl.h), so the next image needs no keys.
  *   knob     off lets the power hold go, as in the core.
  *

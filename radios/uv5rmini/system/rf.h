@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT
- * The RF chip for the system image: receive only (rf.c). */
+ * The RF chip for the system image: the receiver, and a guarded transmitter for a RAM
+ * module's data and tones (rf.c has the rules). */
 #ifndef MINI_RF_H
 #define MINI_RF_H
 #include <stdint.h>
@@ -31,9 +32,23 @@ uint32_t rf_hz(void);               /* where it listens, 0 before the first tune
 uint32_t rf_level(void);            /* register 0x67's nine bits: the signal level, half a dB a step */
 int rf_squelch_open(void);          /* register 0x0C bit 1 */
 
+/* The transmitter (image 6 on), for a RAM module. Keys up where the receiver is tuned, only
+ * inside RF_TX_MIN_HZ..RF_TX_MAX_HZ, the microphone off, for at most max_ms (clamped to
+ * RF_TX_MAX_MS). pa 0: the amplifier and the transmit switches stay off (the chip's leak
+ * alone); 1 and up: the transmit path, and the amplifier's bias = pa, clamped to
+ * RF_TX_PA_MAX. 0 keyed, -1 refused, -2 keyed already. */
+#define RF_TX_MIN_HZ 430000000u
+#define RF_TX_MAX_HZ 450000000u
+#define RF_TX_MAX_MS 10000u
+#define RF_TX_PA_MAX 0x20u
+int rf_tx_on(uint32_t max_ms, uint32_t pa);
+void rf_tx_off(void);               /* key down and receive again where it was; nothing when not keyed */
+int rf_tx_poll(void);               /* keys down when the time is up; 1 while keyed */
+
 /* A register written for a RAM module. The state, the chip's pins, the power amplifier and
  * the power register (0x30, 0x33, 0x36, 0x37) are refused with -1, as on the K6: a module
- * moves with rf_tune. Everything else is written and gives 0. */
+ * moves with rf_tune. Everything else is written and gives 0. (0x30's two receive values are
+ * written from image 5 on; while keyed 0x30, 0x38, 0x39 and 0x40 are refused whole.) */
 int rf_poke(uint32_t reg, uint32_t v);
 
 #endif

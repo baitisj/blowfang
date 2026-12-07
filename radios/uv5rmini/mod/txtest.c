@@ -1,0 +1,112 @@
+/* txtest.c: the transmit gate's rules (image 6, system/rf.c), FOR THE SIMULATOR ONLY: it keys
+ * without identifying, so it never goes to a radio (the build wants -D TXTEST_SIM to say so).
+ * The simulator's model of the chip fails the run on anything outside the gate's rules; this
+ * module walks the gate's edges and says what it met:
+ *
+ *   tx out -1 -1 -1                       refused on 2 m, under 430 MHz and over 450 MHz
+ *   tx a on=0 r30=c3fa r36=0022 w=-1 -1 -1 -1 -1 -1 -1 0 again=-2 down=1 after=bff1
+ *                                         keyed with the amplifier off: the frequency, the
+ *                                         state, the amplifier, the pins and the deviation
+ *                                         refused, a tone taken, a second tx_on refused; down
+ *                                         by itself at the 300 ms it asked, receiving again
+ *   tx b on=0 r36=20d7 r33=0030 off r30=bff1 r36=0022 r33=0020
+ *                                         the amplifier asked far too high: the image's most
+ *   tx c hop=bff1 tune=bff1               a hop and a tune key down
+ *   tx d max=1                            20 s asked: down at the image's 10 s
+ *   tx e keyed, returning                 and the image keys down behind a module that returns keyed
+ * SPDX-License-Identifier: MIT */
+#include "mini_mod.h"
+
+#ifndef TXTEST_SIM
+#error "txtest keys without identifying: it is for the simulator (-D TXTEST_SIM), never for a radio"
+#endif
+#if MM_NEED_LEVEL < 3
+#error "build with --level 3"
+#endif
+
+#define HZ 440850000u
+
+static const mm_api_t *A;
+
+static uint32_t down_ms(uint32_t most, uint32_t step_us) {
+  uint32_t t0 = A->ms();
+  while (A->fd_read(0x30) == 0xC3FA && A->ms() - t0 < most) A->delay_us(step_us);
+  return A->ms() - t0;
+}
+
+int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
+  char t[112], *p;
+  int r[8], on, again;
+  uint32_t r30, r36, r33, dt;
+
+  (void)ram;
+  (void)ram_len;
+  A = api;
+  if (api->level < 3) return -1;
+
+  api->tune(146520000u, 1);
+  r[0] = api->tx_on(500, 0);
+  api->tune(429987500u, 1);
+  r[1] = api->tx_on(500, 0);
+  api->tune(450012500u, 1);
+  r[2] = api->tx_on(500, 0);
+  p = mm_put(t, "tx out");
+  for (int i = 0; i < 3; i++) p = mm_int(mm_put(p, " "), r[i]);
+  api->say(t);
+
+  api->tune(HZ, 1);
+  on = api->tx_on(300, 0);
+  r30 = api->fd_read(0x30);
+  r36 = api->fd_read(0x36);
+  r[0] = api->fd_write(0x38, 0x1234);
+  r[1] = api->fd_write(0x39, 0x0001);
+  r[2] = api->fd_write(0x30, 0x0000);
+  r[3] = api->fd_write(0x30, 0xBFF1);
+  r[4] = api->fd_write(0x36, 0xFFFF);
+  r[5] = api->fd_write(0x33, 0x0018);
+  r[6] = api->fd_write(0x40, 0x3FFF);
+  r[7] = api->fd_write(0x71, 8260);
+  again = api->tx_on(300, 0);
+  api->speaker(1);                          /* stays off while keyed */
+  dt = down_ms(2000, 1000);
+  p = mm_int(mm_put(t, "tx a on="), on);
+  p = mm_hex(mm_put(p, " r30="), r30, 4);
+  p = mm_hex(mm_put(p, " r36="), r36, 4);
+  p = mm_put(p, " w=");
+  for (int i = 0; i < 8; i++) p = mm_int(i ? mm_put(p, " ") : p, r[i]);
+  p = mm_int(mm_put(p, " again="), again);
+  p = mm_int(mm_put(p, " down="), dt >= 200 && dt <= 320);
+  p = mm_hex(mm_put(p, " after="), api->fd_read(0x30), 4);
+  api->say(t);
+  api->fd_write(0x71, 0);
+
+  on = api->tx_on(20000, 0x99);
+  r36 = api->fd_read(0x36);
+  r33 = api->fd_read(0x33) & 0x3838u;
+  api->tx_off();
+  p = mm_int(mm_put(t, "tx b on="), on);
+  p = mm_hex(mm_put(p, " r36="), r36, 4);
+  p = mm_hex(mm_put(p, " r33="), r33, 4);
+  p = mm_hex(mm_put(p, " off r30="), api->fd_read(0x30), 4);
+  p = mm_hex(mm_put(p, " r36="), api->fd_read(0x36), 4);
+  p = mm_hex(mm_put(p, " r33="), api->fd_read(0x33) & 0x3838u, 4);
+  api->say(t);
+
+  api->tx_on(1000, 1);
+  api->hop(HZ, 0);
+  r30 = api->fd_read(0x30);
+  api->tx_on(1000, 0);
+  api->tune(HZ, 1);
+  p = mm_hex(mm_put(t, "tx c hop="), r30, 4);
+  p = mm_hex(mm_put(p, " tune="), api->fd_read(0x30), 4);
+  api->say(t);
+
+  api->tx_on(20000, 0);
+  dt = down_ms(15000, 10000);
+  p = mm_int(mm_put(t, "tx d max="), dt >= 9900 && dt <= 10020);
+  api->say(t);
+
+  api->tx_on(5000, 0);
+  api->say("tx e keyed, returning");
+  return 0x7E57;
+}

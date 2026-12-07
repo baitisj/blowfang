@@ -20,20 +20,37 @@
  * The host is ours and small: the controller's own calls (hci_ll.h's ll_hci_*), no pairing.
  *
  * Says: "ble up ..." once the controller runs, "ble adv ..." when advertising, "ble t=N ..."
- * every 10 s, "ble conn"/"ble disc" as a link comes and goes, "ble end ..." and "ble links ..."
- * last; returns 0 when it ran its time or a key ended it, below 0
+ * every 10 s, "ble conn" two seconds into a link, "ble disc" at its end with "ble why RR" (the
+ * controller's reason: 08 the link was lost, 13 the other side ended it) and "ble att ..." (what
+ * was asked and answered on it), "ble adv again" when advertising is set up anew, "ble end ..."
+ * and "ble links ..." last; returns 0 when it ran its time or a key ended it, below 0
  * when something failed (-201 a controller assert, -202 a reset it asked for, -203 no task).
+ *
+ * Built with -D BLE_LINK (and --level 2, or --level 3 on image 6 for the transmitter) the pipe's
+ * other end is the radio: the data link with a K6 on 440.850 (mod/link.h), a KISS frame each
+ * way ("ble link ..." lines; phase 3 below).
  *
  * Built with -D BLE_DRY the controller is left out and a stand-in task of a few lines takes its
  * place: the simulator (emu_system.py --ble) runs the rest (queue, timers, interrupts on and
  * back off, the way out) on a chip it has no Bluetooth model of.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
+#ifdef BLE_LINK
+#include "link.h"                      /* the data link with a K6 on 440.850 (phase 3) */
+#ifndef BLE_LINK_PA
+#define BLE_LINK_PA 0u                 /* the image's power step for an over: 0, the amplifier off */
+#endif
+#endif
 
 #ifndef BLE_SECONDS
 #define BLE_SECONDS 120
 #endif
 #define BLE_NAME "BLOWFANG MINI"
+#ifdef BLE_LINK
+#define BLE_SAY_MS 30000u              /* the state line: seldom, a line holds the loop and the link listens */
+#else
+#define BLE_SAY_MS 10000u
+#endif
 
 typedef uint8_t u8;
 typedef uint16_t u16;
@@ -579,7 +596,18 @@ static void say_irq(u32 icfg) {
   A->say(t);
 }
 
-static void host_start(void) {
+#if !defined(BLE_HOST) && !defined(BLE_DRY)
+#define BLE_LIVE 1
+#else
+#define BLE_LIVE 0
+#endif
+static u32 adv_isr, adv_t, adv_due, n_readv;
+static int adv_r;
+
+/* advertising from the start: its timing, its data, the answer to a scan, and on. After a
+ * link ends this is done whole again, a moment later (adv_watch): switched on alone from
+ * inside the disconnection's event, the controller stayed silent on the radio (2026-12-07). */
+static void adv_start(void) {
   static u8 adv[3 + 2 + sizeof BLE_NAME - 1] = {2, 1, 6, sizeof BLE_NAME, 9};
   /* scan response: the BLE-KISS service, 00000001-ba2a-46c9-ae49-01b0961f68bb (LSB first) */
   static u8 rsp[18] = {17, 7, 0xbb, 0x68, 0x1f, 0x96, 0xb0, 0x01, 0x49, 0xae,
@@ -591,13 +619,17 @@ static void host_start(void) {
   static const u8 events[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x3F};
   static const u8 le_events[8] = {0x05, 0, 0, 0, 0, 0, 0, 0};
   memcpy(adv + 5, BLE_NAME, sizeof BLE_NAME - 1);
-  ll_hci_init();
   dev_hci_set_event_mask(events);
   ll_hci_set_event_mask(le_events);
   ll_hci_adv_set_params(160, 160, 0, 0, 0, 7, 0);  /* 100 ms, connectable undirected, 3 channels */
   ll_hci_adv_set_data(sizeof adv, adv);
   ll_hci_adv_scan_response_set_data(sizeof rsp, rsp);
-  ll_hci_adv_enable(1);
+  adv_r = ll_hci_adv_enable(1);
+}
+
+static void host_start(void) {
+  ll_hci_init();
+  adv_start();
 }
 
 /* ---- phase 2: one link, the BLE-KISS service, writes echoed back as notifications ----
@@ -610,6 +642,51 @@ static void host_start(void) {
 #define HCI_EVT 4
 static u16 conn = 0xFFFFu, cccd;
 static u32 n_conn, n_disc, n_rx, n_tx, n_bytes;
+static void l2cap_send(u16 cid, const u8 *d, int n);
+
+/* What was asked and answered on the link, kept here and said once the link is over (or at
+ * the ten second line): a line on the cable takes tens of milliseconds, and the other side's
+ * discovery does not wait. "<" a request in, ">" an answer out: milliseconds since the link
+ * began, the opcode, the length, and of a request its two handles and its type. */
+#define TR_N 48
+static struct { u16 t, a, b, ty; u8 out, op, n; } tr[TR_N];
+static u32 tr_n, tr_said, tr_t0, tr_lost;
+
+static void tr_add(int out, const u8 *d, int n) {
+  if (tr_n >= TR_N) { tr_lost++; return; }
+  tr[tr_n].t = (u16)(A->ms() - tr_t0);
+  tr[tr_n].out = (u8)out;
+  tr[tr_n].op = n > 0 ? d[0] : 0;
+  tr[tr_n].n = (u8)n;
+  tr[tr_n].a = n >= 3 ? (u16)(d[1] | d[2] << 8) : 0;
+  tr[tr_n].b = n >= 5 ? (u16)(d[3] | d[4] << 8) : 0;
+  tr[tr_n].ty = n >= 7 ? (u16)(d[5] | d[6] << 8) : 0;
+  tr_n++;
+}
+
+static int conn_say;                               /* a link began (2: with data, unannounced) and is not said yet */
+static void show(void);
+static void conn_told(void);
+
+static void tr_say(void) {
+  char t[64], *p;
+  for (; tr_said < tr_n; tr_said++) {
+    p = mm_int(mm_put(t, "ble att +"), tr[tr_said].t);
+    p = mm_hex(mm_put(p, tr[tr_said].out ? " > " : " < "), tr[tr_said].op, 2);
+    p = mm_hex(mm_put(p, " n="), tr[tr_said].n, 2);
+    if (!tr[tr_said].out) {
+      p = mm_hex(mm_put(p, " "), tr[tr_said].a, 4);
+      p = mm_hex(mm_put(p, " "), tr[tr_said].b, 4);
+      p = mm_hex(mm_put(p, " "), tr[tr_said].ty, 4);
+    }
+    A->say(t);
+  }
+  if (tr_lost) {
+    mm_int(mm_put(t, "ble att lost "), (int32_t)tr_lost);
+    A->say(t);
+    tr_lost = 0;
+  }
+}
 static u8 echo[20], echo_len;
 static const u8 kiss_uuid[16] = {0xbb, 0x68, 0x1f, 0x96, 0xb0, 0x01, 0x49, 0xae,
                                  0xc9, 0x46, 0x2a, 0xba, 0x01, 0x00, 0x00, 0x00};
@@ -635,6 +712,7 @@ static void l2cap_send(u16 cid, const u8 *d, int n) {
   b[6] = (u8)cid;
   b[7] = (u8)(cid >> 8);
   memcpy(b + 8, d, (unsigned)n);
+  if (cid == 4) tr_add(1, d, n);
   ble_to_controller(HCI_ACL, b, 8 + n);
   n_tx++;
 }
@@ -668,9 +746,145 @@ static int att_value(u16 h, u8 *v) {
   }
 }
 
+#ifdef BLE_LINK
+/* ---- phase 3: the pipe's other end is the radio ----
+ * A KISS data frame written to ...0002 (FEND, a command byte whose low four bits are 0, up to
+ * ML_MAX bytes, FEND) goes out on 440.850 as one data packet of the K6 link (mod/link.h: the
+ * image's guarded transmitter, so only in a build --level 3 on image 6), and what the link
+ * hears, a K6's data packet or its echo, comes back as a KISS frame notified on ...0003, 20
+ * bytes a notification. One direction at a time: an over takes about four seconds. */
+#if MM_NEED_LEVEL >= 3
+#define LINK_LEVEL_TEXT "3"
+#else
+#define LINK_LEVEL_TEXT "2"
+#endif
+#define KISS_FEND 0xC0u
+#define KISS_FESC 0xDBu
+#define TXQ_N 4u
+static link_t L;
+static int link_on;
+static u8 kiss_b[ML_MAX], kiss_cmd;
+static int kiss_n, kiss_st;                        /* 0 between frames, 1 the command byte next, 2 data, 3 escaped */
+static u8 txq[TXQ_N][1 + ML_MAX];
+static u32 txq_head, txq_tail;
+static u32 n_kiss_in, n_kiss_bad, n_kiss_out, n_link_tx;
+#if MM_NEED_LEVEL >= 3
+static link_tx_t X;
+static u32 link_seq;
+#endif
+
+static void kiss_frame(void) {
+  if ((kiss_cmd & 0x0Fu) || kiss_n < 1 || kiss_st == 0) return;   /* not data, or empty */
+  if ((txq_head + 1u) % TXQ_N == txq_tail) {
+    n_kiss_bad++;
+    return;
+  }
+  txq[txq_head][0] = (u8)kiss_n;
+  memcpy(txq[txq_head] + 1, kiss_b, (unsigned)kiss_n);
+  txq_head = (txq_head + 1u) % TXQ_N;
+  n_kiss_in++;
+}
+
+static void kiss_bytes(const u8 *d, int n) {
+  for (int i = 0; i < n; i++) {
+    u8 c = d[i];
+    if (c == KISS_FEND) {
+      if (kiss_st >= 2) kiss_frame();
+      kiss_st = 1;
+      kiss_n = 0;
+    } else if (kiss_st == 1) {
+      kiss_cmd = c;
+      kiss_st = 2;
+    } else if (kiss_st == 2 && c == KISS_FESC) {
+      kiss_st = 3;
+    } else if (kiss_st >= 2) {
+      if (kiss_st == 3) c = c == 0xDCu ? KISS_FEND : c == 0xDDu ? KISS_FESC : c;
+      kiss_st = 2;
+      if (kiss_n < (int)ML_MAX) kiss_b[kiss_n++] = c;
+      else { kiss_st = 0; n_kiss_bad++; }          /* longer than a packet holds: dropped whole */
+    }
+  }
+}
+
+/* a packet's data to the other side as a KISS frame, in notifications of 20 bytes */
+static void kiss_out(const u8 *d, int n) {
+  u8 f[2 + 2 * ML_MAX + 1], r[23] = {0x1B, 5, 0};
+  int k = 0;
+  f[k++] = KISS_FEND;
+  f[k++] = 0;
+  for (int i = 0; i < n; i++) {
+    if (d[i] == KISS_FEND || d[i] == KISS_FESC) {
+      f[k++] = KISS_FESC;
+      f[k++] = d[i] == KISS_FEND ? 0xDCu : 0xDDu;
+    } else {
+      f[k++] = d[i];
+    }
+  }
+  f[k++] = KISS_FEND;
+  if (conn == 0xFFFFu || !(cccd & 1u)) return;
+  for (int i = 0; i < k; i += 20) {
+    int m = k - i > 20 ? 20 : k - i;
+    memcpy(r + 3, f + i, (unsigned)m);
+    l2cap_send(4, r, 3 + m);
+  }
+  n_kiss_out++;
+}
+
+static int link_busy(void) {
+#if MM_NEED_LEVEL >= 3
+  if (X.st > LT_CLEAR) return 1;
+#endif
+  return link_on && L.rx.in_pkt;
+}
+
+/* the link's turn in the loop: an over's next step, or a look at the receiver */
+static void link_run(void) {
+  char t[64], *p;
+  int way = 0;
+  if (!link_on) return;
+#if MM_NEED_LEVEL >= 3
+  if (X.st != LT_IDLE) {
+    if (!link_tx_step(A, &L, &X)) {
+      n_link_tx++;
+      p = mm_hex(mm_put(t, "ble link tx q="), link_seq & 0xFFu, 2);
+      p = mm_int(mm_put(p, " r="), X.r);
+      A->say(t);
+    }
+  } else if (txq_tail != txq_head && !L.rx.in_pkt) {
+    link_seq++;
+    link_tx_begin(A, &X, ML_DATA, (int)(link_seq & 0xFFu), txq[txq_tail] + 1, txq[txq_tail][0], BLE_LINK_PA);
+    txq_tail = (txq_tail + 1u) % TXQ_N;
+  }
+  if (!link_tx_listening(&X)) return;
+#else
+  if (txq_tail != txq_head) {                      /* no transmitter in this build: said, and dropped */
+    txq_tail = (txq_tail + 1u) % TXQ_N;
+    A->say("ble link tx none: built without the transmitter (--level 3, image 6)");
+  }
+#endif
+  way = link_poll(A, &L);
+  if (!way) return;
+  kiss_out(L.pkt + 4, L.pkt[3]);
+  p = mm_put(t, "ble link rx ");
+  *p++ = L.pkt[1] == ML_ECHO ? 'E' : L.pkt[1] == ML_DATA ? 'D' : '?';
+  p = mm_hex(mm_put(p, " q="), L.pkt[2], 2);
+  p = mm_hex(mm_put(p, " n="), L.pkt[3], 2);
+  p = mm_int(mm_put(p, " r="), L.peak2 / 2);
+  p = mm_int(mm_put(p, " w="), way);
+  p = mm_int(mm_put(p, " out="), (int32_t)n_kiss_out);
+  A->say(t);
+  L.peak2 = -400;
+}
+#endif
+
 static void kiss_in(const u8 *d, int n) {          /* phase 2: back as it came */
   n_rx++;
   n_bytes += (u32)n;
+#ifdef BLE_LINK
+  kiss_bytes(d, n);                                /* phase 3: to the radio */
+  show();
+  return;
+#endif
   if (n > 20) n = 20;
   memcpy(echo, d, (unsigned)n);
   echo_len = (u8)n;
@@ -768,15 +982,24 @@ static void host_in(u8 type, const u8 *b, int n) {
         conn = h;
         cccd = 0;
         n_conn++;
-        say_state("ble conn");
-        show();
+        tr_n = tr_said = 0;
+        tr_t0 = A->ms();
+        conn_say = 1;
       }
     } else if (b[0] == 0x05 && n >= 6) {                   /* disconnection complete */
+      char t[48], *p;
       conn = 0xFFFFu;
       n_disc++;
+      conn_told();
       say_state("ble disc");
+      p = mm_hex(mm_put(t, "ble why "), b[5], 2);          /* 08 lost, 13 the other side ended it */
+      p = mm_hex(mm_put(p, " link "), (u32)(b[3] | b[4] << 8), 4);
+      p = mm_int(mm_put(p, " after "), (int32_t)(A->ms() - tr_t0));
+      A->say(t);
+      say_irq(icfg_get());
+      tr_say();
       show();
-      if (phase == 1) ll_hci_adv_enable(1);                /* and visible again */
+      adv_due = A->ms() + 300u;                            /* visible again, once the link is cleared away */
     }
   } else if (type == HCI_ACL && n >= 8) {
     u16 len = (u16)(b[4] | b[5] << 8), cid = (u16)(b[6] | b[7] << 8);
@@ -786,10 +1009,12 @@ static void host_in(u8 type, const u8 *b, int n) {
       conn = from;
       cccd = 0;
       n_conn++;
-      say_state("ble conn data");
-      show();
+      tr_n = tr_said = 0;
+      tr_t0 = A->ms();
+      conn_say = 2;
     }
     if (cid == 4) {
+      tr_add(0, b + 8, len);
       att_in(b + 8, len);
     } else if (cid == 6 && len >= 1 && b[8] == 0x01) {     /* pairing request: not supported */
       u8 r[2] = {0x05, 0x05};
@@ -808,8 +1033,59 @@ static void host_poll(void) {
   }
 }
 
+/* "ble conn" two seconds into a link, when the other side's discovery is through (or at the
+ * link's end, if that comes first) */
+static void conn_told(void) {
+  if (!conn_say) return;
+  say_state(conn_say == 2 ? "ble conn data" : "ble conn");
+  conn_say = 0;
+  show();
+}
+
+/* Advertising again after a link, and whenever the controller has gone silent with no link:
+ * while it advertises its interrupt comes several times a second. */
+static void adv_watch(u32 now) {
+  char t[48], *p;
+  int again = 0;
+  if (phase != 1 || conn != 0xFFFFu) {
+    adv_isr = isr_count;
+    adv_t = now;
+    if (conn_say && now - tr_t0 >= 2000u) {
+      conn_told();
+      tr_say();
+    }
+    return;
+  }
+  if (adv_due && (int32_t)(now - adv_due) >= 0) again = 1;
+  if (isr_count != adv_isr) {
+    adv_isr = isr_count;
+    adv_t = now;
+  } else if (BLE_LIVE && !adv_due && now - adv_t >= 2000u) {
+    again = 2;                                     /* (only the real controller interrupts) */
+  }
+  if (!again) return;
+  adv_due = 0;
+  adv_t = now;
+  ll_hci_adv_enable(0);
+  adv_start();
+  n_readv++;
+  p = mm_int(mm_put(t, "ble adv again "), again);
+  p = mm_int(mm_put(p, " r="), adv_r);
+  p = mm_int(mm_put(p, " n="), (int32_t)n_readv);
+  A->say(t);
+}
+
 static void ask_end(int rc) {
   if (phase == 2) return;
+#ifdef BLE_LINK
+  if (link_on) {
+#if MM_NEED_LEVEL >= 3
+    if (X.st != LT_IDLE) link_tx_end(A, &L, &X, -4);   /* keyed down, whatever the over was at */
+#endif
+    link_off(A);
+    link_on = 0;
+  }
+#endif
   phase = 2;
   end_rc = rc;
   t_end_asked = A->ms();
@@ -833,6 +1109,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
     }
     timers_run(now);
     host_poll();
+    adv_watch(now);
     if (phase == 0) {
       say_state("ble up");
       host_start();
@@ -840,18 +1117,28 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       say_state("ble adv");
       say_irq(icfg_get());
       show();
+#ifdef BLE_LINK
+      link_arm(A, &L);                               /* and the radio listens on 440.850 */
+      link_on = 1;
+      A->say("ble link on 440850000 level " LINK_LEVEL_TEXT);
+#endif
       continue;
     }
+#ifdef BLE_LINK
+    if (phase == 1) link_run();
+    if (link_busy()) continue;                       /* a packet coming in or an over going out: nothing slow now */
+#endif
     if (now - t_poll >= 20u) {
       t_poll = now;
       if (A->poll()) ask_end(0);
       else if ((A->keys() & 0x3FFu) != MM_KEY_NONE) ask_end(0);
       else if (now - t_start >= BLE_SECONDS * 1000u) ask_end(0);
     }
-    if (phase == 1 && now - t_said >= 10000u) {
+    if (phase == 1 && now - t_said >= BLE_SAY_MS) {
       t_said = now;
       say_state("ble");
       say_irq(icfg_get());
+      tr_say();
     }
   }
 }
@@ -912,6 +1199,17 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
   say_state(fail ? "ble fail" : "ble end");
   say_irq(icfg_end);
+  tr_say();
+#ifdef BLE_LINK
+  p = mm_int(mm_put(t, "ble link rx="), (int32_t)L.n_rx);
+  p = mm_int(mm_put(p, " bad="), (int32_t)L.n_bad);
+  p = mm_int(mm_put(p, " tx="), (int32_t)n_link_tx);
+  p = mm_int(mm_put(p, " kiss in="), (int32_t)n_kiss_in);
+  p = mm_int(mm_put(p, " out="), (int32_t)n_kiss_out);
+  p = mm_int(mm_put(p, " dropped="), (int32_t)n_kiss_bad);
+  p = mm_hex(mm_put(p, " sync="), L.rx.syncs, 4);
+  api->say(t);
+#endif
   p = mm_put(t, "ble rc ");
   p = mm_int(p, rc);
   p = mm_put(p, " at ");

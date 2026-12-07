@@ -210,9 +210,13 @@ static void wdt_set(u32 con)
 
 static u8 win_open;            /* a module's block of pixels is open on the panel */
 
+/* Everything a module can call looks at the transmitter's time first (rf_tx_poll keys down
+ * when it is up), so a keyed module that still calls the image cannot stay keyed. */
 static int api_poll(void)
 {
+    rf_tx_poll();
     if (stop_asked && tick_ms() - stop_ms > STOP_GRACE_MS) {
+        rf_tx_off();
         for (;;)                                 /* it would not stop: the watchdog's */
             ;
     }
@@ -221,21 +225,62 @@ static int api_poll(void)
     return stop_asked;
 }
 
-static void api_say(const char *s) { sys_say(s); }
-static uint32_t api_ticks(void) { return tick_100us(); }
-static uint16_t api_fd_read(uint8_t reg) { return (uint16_t)rf_reg(reg); }
-static int api_fd_write(uint8_t reg, uint16_t v) { return rf_poke(reg, v); }
-static uint32_t api_rx_hz(void) { return back_hz; }
-static uint32_t api_ms(void) { return tick_ms(); }
-static uint32_t api_keys(void) { return sys_keys(); }
-static void api_speaker(int on) { rf_audio(on); }
-static void api_lines(const char *const *lines, uint32_t n) { lcd_text(lines, n); }
+static void api_say(const char *s)
+{
+    rf_tx_poll();
+    sys_say(s);
+    rf_tx_poll();
+}
 
+static uint32_t api_ticks(void)
+{
+    rf_tx_poll();
+    return tick_100us();
+}
+
+static uint16_t api_fd_read(uint8_t reg)
+{
+    rf_tx_poll();
+    return (uint16_t)rf_reg(reg);
+}
+
+static int api_fd_write(uint8_t reg, uint16_t v)
+{
+    rf_tx_poll();
+    return rf_poke(reg, v);
+}
+
+static uint32_t api_rx_hz(void) { return back_hz; }
+
+static uint32_t api_ms(void)
+{
+    rf_tx_poll();
+    return tick_ms();
+}
+
+static uint32_t api_keys(void)
+{
+    rf_tx_poll();
+    return sys_keys();
+}
+
+static void api_speaker(int on) { rf_audio(on); }
+
+static void api_lines(const char *const *lines, uint32_t n)
+{
+    rf_tx_poll();
+    lcd_text(lines, n);
+    rf_tx_poll();
+}
+
+/* keyed, the waits are cut finer: the time limit is then met within 10 ms */
 static void api_delay_us(uint32_t us)
 {
     while (us) {
-        u32 n = us > 50000u ? 50000u : us;
+        u32 n = rf_tx_poll() ? 10000u : 50000u;
 
+        if (n > us)
+            n = us;
         tick_delay_us(n);
         us -= n;
         api_poll();
@@ -246,6 +291,7 @@ static void api_tune(uint32_t hz, int wide)
 {
     (void)wide;
     wdt_clear();
+    rf_tx_off();
     if (hz >= RF_MIN_HZ && hz <= RF_MAX_HZ)
         rf_tune(hz);
 }
@@ -255,14 +301,28 @@ static void api_tune(uint32_t hz, int wide)
 static void api_hop(uint32_t hz, uint32_t settle_us)
 {
     wdt_clear();
+    rf_tx_off();
     if (!rf_hop(hz))
         return;
     if (settle_us)
         tick_delay_us(settle_us > HOP_SETTLE_MAX_US ? HOP_SETTLE_MAX_US : settle_us);
 }
 
+static int api_tx_on(uint32_t max_ms, uint32_t pa)
+{
+    wdt_clear();
+    return rf_tx_on(max_ms, pa);
+}
+
+static void api_tx_off(void)
+{
+    rf_tx_off();
+    wdt_clear();
+}
+
 static void api_fill(int x, int y, int w, int h, uint16_t rgb565)
 {
+    rf_tx_poll();
     if (x < 0) {
         w += x;
         x = 0;
@@ -285,6 +345,7 @@ static void api_px_begin(int x, int y, int w, int h)
 
 static void api_px_put(const uint16_t *px, int n)
 {
+    rf_tx_poll();
     if (n > 0)
         lcd_pixels(px, (u32)n);
 }
@@ -316,6 +377,8 @@ static const mm_api_t api = {
     .px_put = api_px_put,
     .px_end = api_px_end,
     .hop = api_hop,
+    .tx_on = api_tx_on,
+    .tx_off = api_tx_off,
 };
 
 /* ---- the lines it says ---- */
@@ -420,6 +483,7 @@ int arena_poll(void)
     state = RUNNING;
     win_open = 0;
     r = ((int (*)(const mm_api_t *))(ARENA + MC_HDR + entry))(&api);
+    rf_tx_off();                                 /* keyed down, whatever the module left */
     state = IDLE;
     sys_record_wipe();
     wdt_set(found);

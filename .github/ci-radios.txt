@@ -346,6 +346,12 @@ c/k6/mod/scan.c
 tools/k6_scan.py
 # (the K6's own header: scan.c names it, for the K6's build only; the Mini's defines SCAN_API_GIVEN)
 c/k6/k6_mod.h
+# the data link with a K6 (mod/link.h): the packet both ends share lives beside the K6's module,
+# and the UV-21's receiver for this chip family is included as it is
+c/k6/mod/minilink.h
+radios/uv21/mod/sottorx_core.h
+# (the UV-21's own header: sottorx_core.h names it, for the UV-21's build only; link.h defines SRX_API_GIVEN)
+radios/uv21/mod/uv21_mod.h
 
 [bench]
 .github/workflows/bench-tools.yml

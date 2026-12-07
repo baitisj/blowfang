@@ -10,8 +10,9 @@
  * (unlike the other radios' modules, which run wherever they land); mm_crt.c clears its bss
  * and hands mm_main the rest of the arena.
  *
- * Receive only: every register write goes through the image's driver, which refuses the
- * chip's state, pins, power amplifier and power registers; api->tune is the way to move.
+ * Every register write goes through the image's driver, which refuses the chip's state, pins,
+ * power amplifier and power registers; api->tune is the way to move, and from image 6 on
+ * api->tx_on is the only way to transmit (70 cm, the image's power and time limits).
  * A module that runs long calls api->poll often (it feeds the watchdog and looks at the
  * cable and the power knob; from image 5 on the cable's "BFID", "BFRS" and "BFSG" are answered
  * there, the screen grab only while no block of pixels is open) and returns when poll says so. One that neither returns nor
@@ -24,7 +25,8 @@
 #include "mm_arena.h"                   /* MM_ARENA, MM_ARENA_SIZE */
 
 #define MM_ABI 1
-#define MM_LEVEL 2                      /* the newest image's level: 1 image 4, 2 image 5 (hop) */
+#define MM_LEVEL 3                      /* the newest image's level: 1 image 4, 2 image 5 (hop),
+                                           3 image 6 (the guarded transmitter) */
 /* The level a module needs is given when it is built (tools/mini_mod.py build --level N, 1
    when nothing is said): it goes into the module's head, where an older image refuses it, and
    into MM_NEED_LEVEL for the module's own code. */
@@ -75,7 +77,22 @@ typedef struct mm_api {
      is written, the audio stays as it is, and the image then waits settle_us (at most 100,000)
      for the level to follow. It is tune that sets a receiver up; hop moves one that tune set up. */
   void (*hop)(uint32_t hz, uint32_t settle_us);
+  /* level 3 (image 6) on: a guarded transmitter, as the K6's (c/k6/k6_mod.h, level 3). tx_on
+     keys up where the image listens (tune first), and only from 430 to 450 MHz: FM from the
+     chip's tone generator and its data modem, the microphone off, for at most max_ms (clamped to
+     10 s). pa is the power amplifier's step: 0 leaves the amplifier and this board's transmit
+     switches off, so only the chip's own leak goes out (a bench's worth); 1 and up switch the
+     transmit path in and set the amplifier's bias to that value, clamped to MM_TX_PA_MAX, far
+     under the radio's low power. Every later call (fd_read, fd_write, delay_us, poll, tune, hop,
+     ms, ticks, keys) checks the time and keys down when it is up, and the image keys down when
+     the module returns. While keyed fd_write also refuses the frequency (0x38, 0x39) and every
+     value of the state (0x30). The module makes the modulation (the modem 0x58 to 0x5F and
+     0x72, the tones 0x70 and 0x71) and identifies in Morse before it keys down.
+     tx_on: 0 on the air, -1 refused (not tuned, out of 430 to 450 MHz, no chip), -2 keyed already. */
+  int (*tx_on)(uint32_t max_ms, uint32_t pa);
+  void (*tx_off)(void);
 } mm_api_t;
+#define MM_TX_PA_MAX 0x20u
 
 /* the module: ram is the zeroed rest of the arena behind its image and statics, 8-aligned */
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len);
