@@ -106,9 +106,7 @@ class UV21Board(tp.Port):
         self.fast_reads = 0
         self.fast_writes = 0
         if fast_bus:
-            rd = _sym(self.syms, "fd6818b", "8read_reg")
-            wb = _sym(self.syms, "fd6818b", "10write_bits")
-            us = _sym(self.syms, "5delay2us")
+            rd, wb, us = fast_bus_entries(self.syms)
             if rd and wb and us:
                 self.mu.hook_add(UC_HOOK_CODE, self._fast_read, begin=rd, end=rd)
                 self.mu.hook_add(UC_HOOK_CODE, self._fast_bits, begin=wb, end=wb)
@@ -287,6 +285,21 @@ class UV21Board(tp.Port):
             return c + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
         return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
                 + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b""))
+
+
+# the fast bus's three entry points in a C base image (radios/uv21/base): plain C names, the same
+# calling convention as the Rust ones (register number in R0 and the value back in R0; the byte in
+# R0; the microseconds in R0)
+C_FAST_BUS = ("bk_read_reg", "bk_write_bits", "delay_us")
+
+
+def fast_bus_entries(syms):
+    """(read_reg, write_bits, delay_us) entry addresses: a C base's names, else the Rust port's
+    mangled ones (fd6818b.rs, hal/delay.rs); None where the image has no such function"""
+    if all(n in syms for n in C_FAST_BUS):
+        return tuple(syms[n] & ~1 for n in C_FAST_BUS)
+    return (_sym(syms, "fd6818b", "8read_reg"), _sym(syms, "fd6818b", "10write_bits"),
+            _sym(syms, "5delay2us"))
 
 
 def _sym(syms, *parts):

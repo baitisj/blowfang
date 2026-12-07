@@ -3,6 +3,8 @@
 #                             build/bringup.bin: the bring-up image (the 60 KB app area, checked)
 #   make -C radios/uv21 port  build/port.bin: the firmware port in fw/ (Rust, GPL-3; cargo and the
 #                             thumbv7em-none-eabi target, which fw/rust-toolchain.toml names)
+#   make -C radios/uv21 base  build/base.bin: the base in C that replaces fw/ stage by stage (MIT,
+#                             base/README.md; the 60 KB app area at most, checked)
 # clang and lld, as the K6 modules use.
 # SPDX-License-Identifier: MIT
 CC = clang --target=thumbv7em-none-eabi
@@ -45,4 +47,23 @@ port: | build
 	cp fw/target/thumbv7em-none-eabi/release/bf5rh-fw build/port.elf
 	@n=$$(wc -c < build/port.bin); echo "port.bin: $$n bytes"; test $$n -le 61440
 
-.PHONY: all port
+# the base in C (base/): every .c there, one image
+BASE_SRC := $(sort $(wildcard base/*.c))
+BASE_OBJ := $(patsubst base/%.c,build/base/%.o,$(BASE_SRC))
+
+build/base:
+	mkdir -p build/base
+
+build/base/%.o: base/%.c $(wildcard base/*.h) bringup/board.h | build/base
+	$(CC) $(CFLAGS) -DBUILD_ID='"$(BUILD_ID)"' -c -o $@ $<
+
+build/base.elf: $(BASE_OBJ) base/base.ld
+	$(LD) -T base/base.ld --gc-sections -o $@ $(BASE_OBJ)
+
+build/base.bin: build/base.elf
+	$(OBJCOPY) -O binary $< $@
+	@n=$$(wc -c < $@); echo "base.bin: $$n bytes, build $(BUILD_ID)"; test $$n -le 61440
+
+base: build/base.bin
+
+.PHONY: all port base
