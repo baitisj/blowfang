@@ -1,0 +1,41 @@
+{
+ "id": "mini-levels-1",
+ "who": "mini",
+ "freq_mhz": 440.85,
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 440850000
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:levels150.m5u",
+   "sha256": "dae8b50641453262f6c5a9e1b5fb140f362ed223990d41440b87cefcbd3d2637",
+   "seconds": 170,
+   "timeout": 200,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "steps",
+    "job:tone1k-6s.wav",
+    "--gains",
+    "-89,-80,-70,-60,-50,-40,-30",
+    "--hz",
+    "440850000",
+    "--pause",
+    "2",
+    "--out",
+    "run:steps.json"
+   ]
+  }
+ ]
+}
