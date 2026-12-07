@@ -570,6 +570,13 @@ none, so the module gives it what it asks for, cooperatively:
   50 ms, no latency). `rx= bad= run=` on the `ble why` line count a link's packets received
   whole and damaged, and the most damaged in a row; `par=` the changes of timing the
   controller reported.
+- **Its transmit power, set.** The controller's record of power steps starts with all of
+  them 0, the lowest (about -16 dBm by the table in JieLi's `btcontroller_modules.h`), and
+  nothing but `bt_max_pwr_set` changes that. LE has five steps, 0 to 4, and takes the smaller
+  of the step given and 4. The module gives `BLE_TX_STEP` (7, so LE's most). `ble cfg` after
+  `ble adv` lists what the controller asked the config store for (id:length, `r` read, `w`
+  written, `h` asked of the factory's store; all of it fails here, so the crystal's factory
+  frequency offset, id 110, is not applied either).
 - **No more to the controller than it has room for.** A packet handed down when the
   controller has no buffer left ends everything (`le_hw_send_packet` calls `cpu_reset`). The
   host keeps what it sends in a list of its own and hands down at most four at a time; the

@@ -50,6 +50,11 @@
 /* The supervision timeout this side asks the other for, a second into a link (an L2CAP
  * connection parameter update request; 0: none). BlueZ starts a link with 420 ms, nine
  * events at its 45 ms: one bad half second on 2.4 GHz and the link is gone. */
+/* Transmit power, JieLi's step 0 to 9 (bt_max_pwr_set). LE has five steps of its own, 0 to 4,
+ * and takes the smaller of this and 4: so 4 and up is LE's most. */
+#ifndef BLE_TX_STEP
+#define BLE_TX_STEP 7
+#endif
 #ifndef BLE_SUP_MS
 #define BLE_SUP_MS 5000
 #endif
@@ -162,6 +167,7 @@ typedef struct {
 } hci_transport_t;
 int btctrler_task_init(const hci_transport_t *t, const void *config);
 void bt_pll_para(u32 osc, u32 sys, u8 low_power, u8 xosc);
+void bt_max_pwr_set(u8 pwr, u8 pg_pwr, u8 iq_pwr, u8 ble_pwr);   /* the power steps, the last one LE's (0 to 9) */
 int le_controller_set_mac(void *addr);
 void ll_hci_init(void);
 void ll_hci_adv_set_params(u16 min, u16 max, u8 type, u8 direct_type, u8 *direct, u8 map, u8 filter);
@@ -435,9 +441,25 @@ int fm_tx_ch(void) { return 0; }
 
 /* the controller keeps its RF trims in JieLi's config store; here there is none, so it
  * calibrates every run (a read fails, a write is dropped) */
-int syscfg_read(u16 id, void *buf, u16 len) { (void)id; (void)buf; (void)len; return -1; }
-int syscfg_write(u16 id, void *buf, u16 len) { (void)id; (void)buf; return len; }
-static int btif_has(u16 id) { (void)id; return 0; }
+/* what it asks for is kept, to be said once ("ble cfg": id:length, r read, w written, h asked
+ * of the factory's store): JieLi's ids are in include_lib/system/syscfg_id.h (93 the trim
+ * information, 110 the crystal's frequency offset, 601 the RF power) */
+#define CFG_N 12
+static struct { u16 id; u8 len, how; } cfg_asked[CFG_N];
+static u32 cfg_n;
+static void cfg_note(u16 id, u32 len, u8 how) {
+  for (u32 i = 0; i < cfg_n && i < CFG_N; i++)
+    if (cfg_asked[i].id == id && cfg_asked[i].how == how) return;
+  if (cfg_n < CFG_N) {
+    cfg_asked[cfg_n].id = id;
+    cfg_asked[cfg_n].len = (u8)len;
+    cfg_asked[cfg_n].how = how;
+  }
+  cfg_n++;
+}
+int syscfg_read(u16 id, void *buf, u16 len) { (void)buf; cfg_note(id, len, 'r'); return -1; }
+int syscfg_write(u16 id, void *buf, u16 len) { (void)buf; cfg_note(id, len, 'w'); return len; }
+static int btif_has(u16 id) { cfg_note(id, 0, 'h'); return 0; }
 static const struct { void *a; int (*has)(u16); } btif_ops = {0, btif_has};
 const void *get_syscfg_btif_ops(void) { return &btif_ops; }
 
@@ -694,6 +716,7 @@ static void dry_task(void *a) {
     }
 }
 #define bt_pll_para(o, s, l, x) ((void)0)
+#define bt_max_pwr_set(a, b, c, d) ((void)0)
 #define le_controller_set_mac(m) ((void)(m))
 #define btctrler_task_init(t, c) ((t)->register_packet_handler(0), task_create(dry_task, 0, "btctrler"))
 #define ll_hci_init() ((void)0)
@@ -1646,6 +1669,16 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       phase = 1;
       say_state("ble adv");
       say_irq(icfg_get());
+      if (cfg_n) {                                   /* (the stand-in controller asks for nothing) */
+        char c[120], *q = mm_int(mm_put(c, "ble cfg n="), (int32_t)cfg_n);
+        for (u32 i = 0; i < cfg_n && i < CFG_N; i++) {
+          q = mm_int(mm_put(q, " "), cfg_asked[i].id);
+          q = mm_int(mm_put(q, ":"), cfg_asked[i].len);
+          *q++ = (char)cfg_asked[i].how;
+          *q = 0;
+        }
+        line(c);
+      }
       show();
 #ifdef BLE_LINK
       link_arm(A, &L);                               /* and the radio listens on 440.850 */
@@ -1715,6 +1748,11 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   IPMASK = 0;
 
   bt_pll_para(24000000u, 96000000u, 0, 0);        /* 96: the controller's waits run long, not short */
+  /* The controller sends at its lowest step unless it is told its steps (its record starts
+   * with all of them 0; JieLi's btcontroller_modules.h gives -15.7 dBm for step 0 and +6.4 for
+   * step 9 on this chip family). The first runs on the radio sent at step 0, and hamlet
+   * heard them at -82 dBm. */
+  bt_max_pwr_set(BLE_TX_STEP, BLE_TX_STEP, BLE_TX_STEP, BLE_TX_STEP);
   le_controller_set_mac(mac);
   btctrler_task_init(&transport, 0);
   if (!task_fn) {
