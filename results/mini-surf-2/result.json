@@ -1,12 +1,12 @@
 {
  "id": "mini-surf-2",
- "status": "queued",
- "queued": "2026-12-07T05:44:16Z",
+ "status": "running",
+ "since": "2026-12-07T05:44:23Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "36ba43e65853fd6d1edd0ef0b0140d1f8caef37c",
   "path": "jobs/mini-surf-2"
  },
  "runner_commit": "a75069b5728e5a0bd94d5ef2f6fd477e2a7f4327",
- "updated": "2026-12-07T05:44:16Z"
+ "updated": "2026-12-07T05:44:23Z"
 }
