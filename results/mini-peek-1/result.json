@@ -1,0 +1,12 @@
+{
+ "id": "mini-peek-1",
+ "status": "queued",
+ "queued": "2026-12-07T05:01:22Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "fc9a1c333017d6d9f97254cab3eef20b525bb189",
+  "path": "jobs/mini-peek-1"
+ },
+ "runner_commit": "8a16495a5a33baf77afc61caacd2feb017cfc020",
+ "updated": "2026-12-07T05:01:22Z"
+}
