@@ -41,6 +41,16 @@
                                    for them all), its data "MINI PA   hh": the amplifier's bias
                                    against the level a K6 or the Pluto reads */
 #endif
+#ifndef LINK_PA_FIRST
+#define LINK_PA_FIRST 0         /* with LINK_PA_SWEEP: the first ping's place in PA_SWEEP, to run
+                                   the sweep in parts and look at the levels in between */
+#endif
+#ifndef LINK_DIAG
+#define LINK_DIAG 0             /* 1, for the bench: the chip's registers at the start; what each
+                                   of the first four overs left changed; and every packet that
+                                   did not open, kept raw and said at the end with the ms since
+                                   the receiver was last armed (lines reg, reg+, ok, bad, raw) */
+#endif
 #ifndef LINK_LEVELS
 #define LINK_LEVELS 0u
 #endif
@@ -80,6 +90,66 @@ static void tell(int way) {
   }
   L.peak2 = -400;
 }
+
+#if LINK_DIAG
+#define DIAG_N 12
+static const uint8_t DIAG_REG[24] = {0x2B, 0x30, 0x33, 0x37, 0x3D, 0x3F, 0x40, 0x43, 0x47, 0x51, 0x52, 0x58,
+                                     0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x70, 0x71, 0x72, 0x73, 0x7D, 0x7E};
+static uint16_t diag_r0[24], diag_rn[4][24];
+static struct {
+  uint32_t ms;
+  uint16_t got;
+  int16_t lv;
+  uint8_t raw[ML_LEN];
+} diag_bad[DIAG_N];
+static uint32_t diag_bads, diag_overs, diag_oks, diag_t_arm, diag_ok_ms[DIAG_N];
+
+static void diag_read(uint16_t *r) {
+  for (int i = 0; i < 24; i++) r[i] = A->fd_read(DIAG_REG[i]);
+}
+
+/* the registers of r, eight a line; with base only those that differ from it */
+static void diag_regs(const char *head, const uint16_t *r, const uint16_t *base) {
+  char t[96], *p = mm_put(t, head);
+  int n = 0;
+  for (int i = 0; i < 24; i++) {
+    if (base && r[i] == base[i]) continue;
+    p = mm_hex(mm_put(p, " "), DIAG_REG[i], 2);
+    p = mm_hex(mm_put(p, "="), r[i], 4);
+    if (++n == 8) {
+      A->say(t);
+      p = mm_put(t, head);
+      n = 0;
+    }
+  }
+  if (n || base) A->say(t);
+}
+
+static void diag_end(void) {
+  char t[96], *p;
+  for (uint32_t i = 0; i < diag_overs; i++) {
+    p = mm_hex(mm_put(t, "reg+ "), i + 1, 1);
+    diag_regs(t, diag_rn[i], diag_r0);
+  }
+  for (uint32_t i = 0; i < diag_oks; i++) {
+    p = mm_int(mm_put(t, "ok ms="), (int32_t)diag_ok_ms[i]);
+    A->say(t);
+  }
+  for (uint32_t i = 0; i < diag_bads; i++) {
+    p = mm_hex(mm_put(t, "bad "), i + 1, 1);
+    p = mm_int(mm_put(p, " ms="), (int32_t)diag_bad[i].ms);
+    p = mm_int(mm_put(p, " got="), diag_bad[i].got);
+    p = mm_int(mm_put(p, " r="), diag_bad[i].lv / 2);
+    A->say(t);
+    for (int k = 0; k < ML_LEN; k += 32) {
+      p = mm_hex(mm_put(t, "raw "), i + 1, 1);
+      *p++ = ' ';
+      for (int j = k; j < k + 32; j++) p = mm_hex(p, diag_bad[i].raw[j], 2);
+      A->say(t);
+    }
+  }
+}
+#endif
 
 #if LINK_TRY
 /* For the bench: the receiver's control word REG_59 in turn. Its preamble field decides which
@@ -135,6 +205,11 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_hex(mm_put(p, " pa="), LINK_PA, 2);
   api->say(t);
   link_arm(api, &L);
+#if LINK_DIAG
+  diag_read(diag_r0);
+  diag_regs("reg", diag_r0, 0);
+  diag_t_arm = api->ms();
+#endif
 #if LINK_TRY
   {
     static const uint8_t a[9] = {0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x72, 0x3F};
@@ -157,7 +232,20 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
   for (;;) {
     uint32_t now = api->ms();
+#if LINK_DIAG
+    uint32_t was_bad = L.n_bad;
+#endif
     int way = link_poll(api, &L);
+#if LINK_DIAG
+    if (way && diag_oks < DIAG_N) diag_ok_ms[diag_oks++] = now - diag_t_arm;
+    if (L.n_bad != was_bad && diag_bads < DIAG_N) {
+      diag_bad[diag_bads].ms = now - diag_t_arm;
+      diag_bad[diag_bads].got = (uint16_t)L.rx.got;
+      diag_bad[diag_bads].lv = (int16_t)L.peak2;
+      for (int i = 0; i < ML_LEN; i++) diag_bad[diag_bads].raw[i] = L.rx.raw[i];
+      diag_bads++;
+    }
+#endif
     if (way) {
       tell(way);
       show();
@@ -196,7 +284,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       static uint8_t d[12] = "MINI PA   ";
       uint32_t pa;
       int r;
-      pa = PA_SWEEP[pings < 9 ? pings : 8];
+      pa = PA_SWEEP[pings + LINK_PA_FIRST < 9 ? pings + LINK_PA_FIRST : 8];
       pings++;
       mm_hex((char *)d + 10, pa, 2);
       r = link_send(api, &L, ML_DATA, (int)pings, d, 12, pa);
@@ -212,6 +300,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       api->say(t);
       show();
       if (r == -4) break;
+#if LINK_DIAG
+      if (diag_overs < 4) diag_read(diag_rn[diag_overs++]);
+      diag_t_arm = api->ms();
+#endif
       t_ping = api->ms() + LINK_PING_S * 1000u;
     } else
 #endif
@@ -220,6 +312,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   link_off(api, &L);
 #if LINK_TRY
   try_end(v);
+#endif
+#if LINK_DIAG
+  diag_end();
 #endif
   p = mm_hex(mm_put(t, "link end rx="), L.n_rx, 2);
   p = mm_hex(mm_put(p, " tx="), L.n_tx, 2);
