@@ -655,6 +655,7 @@ def main():
                        re.compile(r"ble end t=2\d\d\d posts=\d+ wakes=1 ev=0 evt=00000000 last=00000000 heap=0 "
                                   r"irq=00000000$"),
                        "ble rc 0 at 00000000 qfull 0 sem 1",
+                       "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0",
                        "BFSY 5 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if hello and not key:

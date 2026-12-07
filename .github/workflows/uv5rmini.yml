@@ -204,6 +204,11 @@ jobs:
           # and the fast sweep's: a steady carrier and a keyed one found on a made-up band
           python3 radios/uv5rmini/tools/mini_scan.py selftest
           python3 radios/uv5rmini/tools/mini_scan.py host
+          # and the Bluetooth module's host part (the BLE-KISS service over ATT): a connection,
+          # discovery as BlueZ and phones do it, notifications on, writes echoed, a disconnection
+          cc -std=c11 -Wall -Werror -D BLE_HOST -D BLE_DRY -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/ble_host.c -o "$RUNNER_TEMP/ble_host"
+          "$RUNNER_TEMP/ble_host"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"

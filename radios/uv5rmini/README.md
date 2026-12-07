@@ -507,6 +507,12 @@ none, so the module gives it what it asks for, cooperatively:
 Phase 1 advertises `BLOWFANG MINI`, with the BLE-KISS service in its scan response, for
 `BLE_SECONDS` (120), then sends the controller its own shutdown message and returns. The
 module reports its state on the cable as it runs (`ble up`, `ble adv`, `ble t=...`, `ble end`).
+It ran on the radio on 12-07 (image 4): hamlet's scanner saw `BLOWFANG MINI` with the service
+at -82 dBm 0.4 s after `ble adv`, and the controller took about 10 KB of heap. Phase 2 takes
+one connection and serves the service over ATT (MTU 23, no pairing): a write to `...0002`
+comes back as a notification on `...0003` once notifications are on. `mod/host/ble_host.c`
+plays the controller's side on the PC, with discovery as BlueZ does it, writes and a
+disconnection, and checks every answer byte for byte.
 Hamlet's `ble_serial_probe.py scan` is the check from the outside. The simulator has no model
 of the Bluetooth hardware, so it runs a build with `-D BLE_DRY`, where a stand-in task replaces
 the controller (`emu_system.py --ble`). That checks the queue, a timer, the shutdown and the way

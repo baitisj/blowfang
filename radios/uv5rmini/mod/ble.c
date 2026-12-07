@@ -1,6 +1,8 @@
-/* ble.c: Bluetooth LE on the UV-5R Mini as a RAM module, phase 1: the radio advertises as
- * "BLOWFANG MINI" for BLE_SECONDS (a phone or hamlet's ble_serial_probe.py scan sees it), then
- * stops the Bluetooth hardware and returns. Nothing is flashed.
+/* ble.c: Bluetooth LE on the UV-5R Mini as a RAM module. The radio advertises as
+ * "BLOWFANG MINI" with the BLE-KISS service for BLE_SECONDS (phase 1: a phone or hamlet's
+ * ble_serial_probe.py scan sees it) and takes one connection: what the other side writes to the
+ * service's ...0002 comes back as notifications on ...0003 (phase 2, an echo; phase 3 hands the
+ * frames to the modem). Then it stops the Bluetooth hardware and returns. Nothing is flashed.
  *
  * The Bluetooth controller is JieLi's (fw-AC63_BT_SDK cpu/br23/liba/btctrler.a, Apache-2.0,
  * fetched at build time and never committed): built with tools/mini_mod.py build --jl-lib
@@ -18,7 +20,8 @@
  * The host is ours and small: the controller's own calls (hci_ll.h's ll_hci_*), no pairing.
  *
  * Says: "ble up ..." once the controller runs, "ble adv ..." when advertising, "ble t=N ..."
- * every 10 s, and "ble end ..." last; returns 0 when it ran its time or a key ended it, below 0
+ * every 10 s, "ble conn"/"ble disc" as a link comes and goes, "ble end ..." and "ble links ..."
+ * last; returns 0 when it ran its time or a key ended it, below 0
  * when something failed (-201 a controller assert, -202 a reset it asked for, -203 no task).
  *
  * Built with -D BLE_DRY the controller is left out and a stand-in task of a few lines takes its
@@ -41,6 +44,7 @@ static const mm_api_t *A;
 /* ---- the C library pieces the controller calls (no libc in a module); kept through the
  * link-time optimisation, which may emit calls to them late ---- */
 #define KEEP __attribute__((used))
+#ifndef BLE_HOST
 KEEP void *memcpy(void *d, const void *s, unsigned n) {
   u8 *a = d;
   const u8 *b = s;
@@ -68,6 +72,7 @@ KEEP char *strcpy(char *d, const char *s) {
   while ((*d++ = *s++)) {}
   return r;
 }
+#endif
 /* CRC-16/CCITT as JieLi's CRC16 (init 0); the controller checks its saved trims with it */
 u16 CRC16(const void *p, u32 len) {
   const u8 *b = p;
@@ -86,9 +91,11 @@ TAG(e_LL) TAG(i_LL) TAG(e_HCI_STD) TAG(i_HCI_STD) TAG(e_LL_ADV) TAG(e_LL_INIT) T
 TAG(i_LL_M) TAG(e_LL_SCAN) TAG(i_LL_SCAN) TAG(i_HCI_LL) TAG(i_HCI_LL5) TAG(i_HCI_LMP) TAG(i_LMP)
 TAG(i_LL_E) TAG(d_LL_E) TAG(i_LL_ADV) TAG(i_LL_PHY) TAG(i_LL_S) TAG(i_RF) TAG(i_Thread)
 void log_print(int level, const char *tag, const char *fmt, ...) { (void)level; (void)tag; (void)fmt; }
+#ifndef BLE_HOST
 int printf(const char *fmt, ...) { (void)fmt; return 0; }
 int puts(const char *s) { (void)s; return 0; }
 int putchar(int c) { return c; }
+#endif
 void printf_buf(const void *b, int n) { (void)b; (void)n; }
 
 /* ---- the controller's build choices (JieLi's apps/spp_and_le lib_btctrler_config.c, for one
@@ -143,6 +150,7 @@ int ll_hci_adv_enable(int enable);
 KEEP u32 esc_sp;
 int esc_run(void (*f)(void *), void *arg);
 void esc_out(int rc) __attribute__((noreturn));
+#ifndef BLE_HOST
 __asm__(
   "	.section .text.esc_run,\"ax\"\n"
   "	.globl esc_run\n"
@@ -162,13 +170,26 @@ __asm__(
   "	r3 = [r2+0]\n"
   "	sp = r3\n"
   "	{pc, r14-r4} = [sp++]\n");
+#endif
 
 /* ---- interrupts: JieLi's table and priority registers (system.a hwi.c, port.c) ---- */
+#ifndef BLE_HOST
 #define ISR_BASE ((volatile u32 *)0x2BF00u)        /* 64 handlers, fixed by the hardware */
 #define IP_REG ((volatile u32 *)0x10F100u)         /* a nibble an interrupt: prio << 1 | enable */
 #define IPMASK (*(volatile u32 *)0x10F1A8u)        /* 6 holds off everything below priority 7 */
-static inline void cpu_cli(void) { __asm__ volatile("cli" ::: "memory"); }
-static inline void cpu_sti(void) { __asm__ volatile("sti" ::: "memory"); }
+#else
+static u32 host_regs[64 + 8 + 1];
+#define ISR_BASE host_regs
+#define IP_REG (host_regs + 64)
+#define IPMASK host_regs[72]
+#endif
+#ifndef BLE_HOST
+#define CPU(op) __asm__ volatile(op ::: "memory")
+#else
+#define CPU(op) ((void)0)                          /* mod/host/ble_host.c: the host part on a PC */
+#endif
+static inline void cpu_cli(void) { CPU("cli"); }
+static inline void cpu_sti(void) { CPU("sti"); }
 static volatile int irq_lock;
 static u32 saved_ip[8], saved_isr[64], saved_ipmask;
 static u32 irqs_asked;                             /* bit per interrupt the controller took */
@@ -177,7 +198,7 @@ void local_irq_disable(void) {
   cpu_cli();
   IPMASK = 6;
   irq_lock++;
-  __asm__ volatile("csync;");
+  CPU("csync;");
   cpu_sti();
 }
 void local_irq_enable(void) {
@@ -187,7 +208,7 @@ void request_irq(u8 index, u8 priority, void (*handler)(void), u8 cpu) {
   (void)cpu;
   if (index >= 64) return;
   irqs_asked |= index < 32 ? 0 : 1u << (index - 32);
-  ISR_BASE[index] = (u32)handler;
+  ISR_BASE[index] = (u32)(uintptr_t)handler;
   u32 sh = (index & 7u) * 4u;
   local_irq_disable();
   IP_REG[index >> 3] = (IP_REG[index >> 3] & ~(15u << sh)) | (((priority & 7u) << 1 | 1u) << sh);
@@ -199,19 +220,19 @@ static int fail;
 static u32 fail_at;
 void cpu_assert_debug(void) {
   fail = -201;
-  fail_at = (u32)__builtin_return_address(0);
+  fail_at = (u32)(uintptr_t)__builtin_return_address(0);
   esc_out(-201);
 }
 void p33_soft_reset(void) {
   fail = -202;
-  fail_at = (u32)__builtin_return_address(0);
+  fail_at = (u32)(uintptr_t)__builtin_return_address(0);
   esc_out(-202);
 }
 
 /* ---- time, chip, power: what the controller asks of the system ---- */
 static u32 last_feed;
 void delay(unsigned n) {                           /* JieLi's: a loop of nops */
-  while (n--) __asm__ volatile("nop");
+  while (n--) CPU("nop");
   if (A->ticks() - last_feed > 1000u) {          /* 100 ms: keep the watchdog fed */
     last_feed = A->ticks();
     A->delay_us(1);
@@ -273,7 +294,9 @@ u32 adc_value_to_voltage(u32 vbg, u32 val) { return vbg ? val * 1168u / vbg : 0;
 /* ---- a heap: first fit over the module's spare RAM, blocks merged when freed ---- */
 typedef struct blk { u32 size; u32 used; } blk_t;
 static u8 *heap;
-static u32 heap_len, heap_peak, heap_now;
+static u32 heap_len, heap_peak;
+#ifndef BLE_HOST
+static u32 heap_now;
 static blk_t *blk_next(blk_t *b) { return (blk_t *)((u8 *)b + b->size); }
 void *malloc(u32 n) {
   n = (n + sizeof(blk_t) + 7u) & ~7u;
@@ -301,6 +324,7 @@ void free(void *p) {
   b->used = 0;
   heap_now -= b->size;
 }
+#endif
 
 /* ---- the RTOS pieces: mutexes do nothing (one thread), a semaphore is a count ---- */
 int os_mutex_create(void *m) { (void)m; return 0; }
@@ -395,11 +419,28 @@ static int t_open(void) { return 0; }
 static int t_close(void) { return 0; }
 static void t_register(void (*h)(int, const u8 *, int)) { ble_to_controller = h; }
 static int t_can_send(u8 type) { (void)type; return 1; }
+/* what the controller sends up (events, ACL data) waits in a ring for the module's loop: the
+ * controller calls this from inside its own work, where sending back into it is not safe */
+#define IN_N 8
+#define IN_SZ 72
+static struct { u8 type, len, b[IN_SZ]; } in[IN_N];
+static volatile u32 in_head, in_tail;
+static u32 in_drop;
 static int t_send(int type, const u8 *packet, int size) {   /* controller -> host */
   ev_count++;
   ev_types |= 1u << (type & 31);
   ev_last = (u32)(type & 0xFF) << 24 | (u32)(size > 0 ? packet[0] : 0) << 16 |
             (u32)(size > 1 ? packet[1] : 0) << 8 | (u32)(size > 2 ? packet[2] : 0);
+  local_irq_disable();
+  if (size < 0 || size > IN_SZ || (in_head + 1) % IN_N == in_tail) {
+    in_drop++;
+  } else {
+    in[in_head].type = (u8)type;
+    in[in_head].len = (u8)size;
+    memcpy(in[in_head].b, packet, (unsigned)size);
+    in_head = (in_head + 1) % IN_N;
+  }
+  local_irq_enable();
   return 0;
 }
 static const hci_transport_t transport = {
@@ -417,7 +458,7 @@ static void dry_task(void *a) {
   for (;;)
     if (os_taskq_pend(0, m, QW) == OS_TASKQ) {
       dry_msgs++;
-      if (m[0] == 0x40000D) os_sem_post((void *)m[1]);
+      if (m[0] == 0x40000D) os_sem_post((void *)(intptr_t)m[1]);
     }
 }
 #define bt_pll_para(o, s, l, x) ((void)0)
@@ -470,12 +511,211 @@ static void host_start(void) {
   ll_hci_adv_enable(1);
 }
 
+/* ---- phase 2: one link, the BLE-KISS service, writes echoed back as notifications ----
+ * Handles: 1 the service (00000001-ba2a-46c9-ae49-01b0961f68bb), 2-3 the characteristic the
+ * other side writes KISS frames to (...0002, write and write without response), 4-5 the one
+ * this side notifies on (...0003), 6 its client configuration. ATT MTU 23, no pairing (a
+ * pairing request is refused: the service is open, as BLE-KISS TNCs usually are). */
+#define HCI_CMD 1
+#define HCI_ACL 2
+#define HCI_EVT 4
+static u16 conn = 0xFFFFu, cccd;
+static u32 n_conn, n_disc, n_rx, n_tx, n_bytes;
+static u8 echo[20], echo_len;
+static const u8 kiss_uuid[16] = {0xbb, 0x68, 0x1f, 0x96, 0xb0, 0x01, 0x49, 0xae,
+                                 0xc9, 0x46, 0x2a, 0xba, 0x01, 0x00, 0x00, 0x00};
+
+static void show(void) {
+  static char rx[11];
+  static const char *text[4] = {"BLE SERIAL", 0, rx, "KEY ENDS"};
+  char *p = mm_put(rx, "RX ");
+  mm_int(p, (int32_t)(n_bytes % 10000000u));
+  text[1] = conn != 0xFFFFu ? "CONNECTED" : "ADVERTISE";
+  A->lines(text, 4);
+}
+
+static void l2cap_send(u16 cid, const u8 *d, int n) {
+  u8 b[8 + 23];
+  if (conn == 0xFFFFu || n > 23 || !ble_to_controller) return;
+  b[0] = (u8)conn;
+  b[1] = (u8)(conn >> 8 & 0x0Fu);                  /* PB 00: first, not flushable; BC 00 */
+  b[2] = (u8)(n + 4);
+  b[3] = 0;
+  b[4] = (u8)n;
+  b[5] = 0;
+  b[6] = (u8)cid;
+  b[7] = (u8)(cid >> 8);
+  memcpy(b + 8, d, (unsigned)n);
+  ble_to_controller(HCI_ACL, b, 8 + n);
+  n_tx++;
+}
+
+static void att_error(u8 op, u16 h, u8 code) {
+  u8 r[5] = {0x01, op, (u8)h, (u8)(h >> 8), code};
+  l2cap_send(4, r, 5);
+}
+
+/* an attribute's type: a 16-bit UUID, or 0 for the 128-bit ones (handles 3 and 5) */
+static u16 att_type(u16 h) {
+  static const u16 t[7] = {0, 0x2800, 0x2803, 0, 0x2803, 0, 0x2902};
+  return h >= 1 && h <= 6 ? t[h] : 0xFFFFu;
+}
+
+/* an attribute's value into v, its length back */
+static int att_value(u16 h, u8 *v) {
+  switch (h) {
+    case 1: memcpy(v, kiss_uuid, 16); return 16;
+    case 2: case 4:
+      v[0] = h == 2 ? 0x0C : 0x10;                 /* write + write without response; notify */
+      v[1] = (u8)(h + 1);
+      v[2] = 0;
+      memcpy(v + 3, kiss_uuid, 16);
+      v[3 + 12] = h == 2 ? 2 : 3;                  /* ...0002, ...0003 */
+      return 19;
+    case 3: return 0;
+    case 5: memcpy(v, echo, echo_len); return echo_len;
+    case 6: v[0] = (u8)cccd; v[1] = (u8)(cccd >> 8); return 2;
+    default: return -1;
+  }
+}
+
+static void kiss_in(const u8 *d, int n) {          /* phase 2: back as it came */
+  n_rx++;
+  n_bytes += (u32)n;
+  if (n > 20) n = 20;
+  memcpy(echo, d, (unsigned)n);
+  echo_len = (u8)n;
+  if (cccd & 1u) {
+    u8 r[23] = {0x1B, 5, 0};
+    memcpy(r + 3, d, (unsigned)n);
+    l2cap_send(4, r, 3 + n);
+  }
+  show();
+}
+
+static void att_in(const u8 *d, int n) {
+  u8 r[23], v[20];
+  if (n < 1) return;
+  u8 op = d[0];
+  u16 a = n >= 3 ? (u16)(d[1] | d[2] << 8) : 0, b = n >= 5 ? (u16)(d[3] | d[4] << 8) : 0;
+  u16 ty = n >= 7 ? (u16)(d[5] | d[6] << 8) : 0;
+  switch (op) {
+    case 0x02:                                     /* exchange MTU: ours is the least */
+      r[0] = 0x03; r[1] = 23; r[2] = 0;
+      l2cap_send(4, r, 3);
+      return;
+    case 0x04: {                                   /* find information */
+      int k = 2, fmt = 0;
+      r[0] = 0x05;
+      for (u16 h = a ? a : 1; h <= b && h <= 6; h++) {
+        u16 t = att_type(h);
+        int f = t ? 1 : 2;
+        if (!fmt) fmt = f;
+        if (f != fmt || k + (f == 1 ? 4 : 18) > 23) break;
+        r[k] = (u8)h; r[k + 1] = 0;
+        if (f == 1) { r[k + 2] = (u8)t; r[k + 3] = (u8)(t >> 8); k += 4; }
+        else { memcpy(r + k + 2, kiss_uuid, 16); r[k + 2 + 12] = (u8)(h == 3 ? 2 : 3); k += 18; }
+      }
+      if (!fmt) { att_error(op, a, 0x0A); return; }
+      r[1] = (u8)fmt;
+      l2cap_send(4, r, k);
+      return;
+    }
+    case 0x06:                                     /* find by type value: our service by UUID */
+      if (ty == 0x2800 && n == 7 + 16 && !memcmp(d + 7, kiss_uuid, 16) && a <= 1 && b >= 1) {
+        r[0] = 0x07; r[1] = 1; r[2] = 0; r[3] = 6; r[4] = 0;
+        l2cap_send(4, r, 5);
+      } else {
+        att_error(op, a, 0x0A);
+      }
+      return;
+    case 0x08:                                     /* read by type: characteristic declarations */
+      if (n == 7 && ty == 0x2803)
+        for (u16 h = a; h <= b && h <= 6; h++)
+          if (att_type(h) == 0x2803) {
+            r[0] = 0x09; r[1] = 21; r[2] = (u8)h; r[3] = 0;
+            att_value(h, r + 4);
+            l2cap_send(4, r, 23);
+            return;
+          }
+      att_error(op, a, 0x0A);
+      return;
+    case 0x10:                                     /* read by group type: the one service */
+      if (n == 7 && ty == 0x2800 && a <= 1 && b >= 1) {
+        r[0] = 0x11; r[1] = 20; r[2] = 1; r[3] = 0; r[4] = 6; r[5] = 0;
+        memcpy(r + 6, kiss_uuid, 16);
+        l2cap_send(4, r, 22);
+      } else {
+        att_error(op, a, 0x0A);
+      }
+      return;
+    case 0x0A: {                                   /* read */
+      int k = att_value(a, v);
+      if (k < 0) { att_error(op, a, 0x01); return; }
+      r[0] = 0x0B;
+      memcpy(r + 1, v, (unsigned)(k > 22 ? 22 : k));
+      l2cap_send(4, r, 1 + (k > 22 ? 22 : k));
+      return;
+    }
+    case 0x12: case 0x52:                          /* write, write without response */
+      if (a == 3) kiss_in(d + 3, n - 3);
+      else if (a == 6 && n >= 5) cccd = (u16)(d[3] | d[4] << 8);
+      else if (op == 0x12) { att_error(op, a, a >= 1 && a <= 6 ? 0x03 : 0x01); return; }
+      if (op == 0x12) { r[0] = 0x13; l2cap_send(4, r, 1); }
+      return;
+    case 0x1E:                                     /* a confirmation: nothing asked one */
+      return;
+    default:
+      if (!(op & 0x40)) att_error(op, a, 0x06);   /* requests get "not supported" */
+      return;
+  }
+}
+
+static void host_in(u8 type, const u8 *b, int n) {
+  if (type == HCI_EVT && n >= 2) {
+    if (b[0] == 0x3E && n >= 6 && b[2] == 0x01) {          /* LE connection complete */
+      if (b[3] == 0) {
+        conn = (u16)(b[4] | (b[5] & 0x0F) << 8);
+        cccd = 0;
+        n_conn++;
+        say_state("ble conn");
+        show();
+      }
+    } else if (b[0] == 0x05 && n >= 6) {                   /* disconnection complete */
+      conn = 0xFFFFu;
+      n_disc++;
+      say_state("ble disc");
+      show();
+      if (phase == 1) ll_hci_adv_enable(1);                /* and visible again */
+    }
+  } else if (type == HCI_ACL && n >= 8) {
+    u16 len = (u16)(b[4] | b[5] << 8), cid = (u16)(b[6] | b[7] << 8);
+    if ((b[1] & 0x30) == 0x10 || len + 8 > n) return;      /* a continuation, or cut short */
+    if (cid == 4) {
+      att_in(b + 8, len);
+    } else if (cid == 6 && len >= 1 && b[8] == 0x01) {     /* pairing request: not supported */
+      u8 r[2] = {0x05, 0x05};
+      l2cap_send(6, r, 2);
+    } else if (cid == 5 && len >= 2 && b[8] != 0x01 && b[8] != 0x13 && b[8] != 0x15) {
+      u8 r[6] = {0x01, b[9], 2, 0, 0, 0};                  /* a signalling request: rejected */
+      l2cap_send(5, r, 6);
+    }
+  }
+}
+
+static void host_poll(void) {
+  while (in_tail != in_head) {
+    host_in(in[in_tail].type, in[in_tail].b, in[in_tail].len);
+    in_tail = (in_tail + 1) % IN_N;
+  }
+}
+
 static void ask_end(int rc) {
   if (phase == 2) return;
   phase = 2;
   end_rc = rc;
   t_end_asked = A->ms();
-  int msg[1] = {(int)&end_sem};
+  int msg[1] = {(int)(intptr_t)&end_sem};
   os_taskq_post_type("btctrler", 0x40000D, 1, msg);   /* the controller's own shutdown */
 }
 
@@ -494,11 +734,13 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       return OS_TASKQ;
     }
     timers_run(now);
+    host_poll();
     if (phase == 0) {
       say_state("ble up");
       host_start();
       phase = 1;
       say_state("ble adv");
+      show();
       continue;
     }
     if (now - t_poll >= 20u) {
@@ -572,6 +814,19 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_int(p, (int32_t)q_full);
   p = mm_put(p, " sem ");
   p = mm_int(p, (int32_t)end_sem);
+  api->say(t);
+  p = mm_put(t, "ble links ");
+  p = mm_int(p, (int32_t)n_conn);
+  p = mm_put(p, " disc ");
+  p = mm_int(p, (int32_t)n_disc);
+  p = mm_put(p, " writes ");
+  p = mm_int(p, (int32_t)n_rx);
+  p = mm_put(p, " bytes ");
+  p = mm_int(p, (int32_t)n_bytes);
+  p = mm_put(p, " sent ");
+  p = mm_int(p, (int32_t)n_tx);
+  p = mm_put(p, " drop ");
+  p = mm_int(p, (int32_t)in_drop);
   api->say(t);
   return rc;
 }
