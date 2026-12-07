@@ -1,12 +1,12 @@
 {
  "id": "mini-arena-2",
- "status": "queued",
- "queued": "2026-12-07T03:06:40Z",
+ "status": "running",
+ "since": "2026-12-07T03:06:47Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ad2477d90eb8062706c9fa6f58f5294116d78dc2",
   "path": "jobs/mini-arena-2"
  },
  "runner_commit": "de20036aa4d7a14c70ae7859a7279a1b947e4a60",
- "updated": "2026-12-07T03:06:40Z"
+ "updated": "2026-12-07T03:06:47Z"
 }
