@@ -165,6 +165,67 @@ def test_pluto_ble_needs_a_checkout_that_has_the_tool(work, tmp_path):
     assert "no tools/pluto_ble.py" in problems(j)
 
 
+def test_ble_kiss_writes_only_to_our_own_radios_on_the_claimed_channel(work):
+    """ble.kiss: hamlet's adapter as the central of the Mini's Bluetooth module (tools/bench_ble.py).
+    The radio sends what it is written on 440.850, so: our own radios only, a few short frames,
+    the job's claim on that channel, the result in the run folder, and a start file that is a
+    plain name there"""
+    mini = "C2:46:4D:49:4E:01"
+    out = os.path.join(br.run_dir("b"), "ble.json")
+    chk = lambda *a, **kw: " | ".join(br.check_job(job("b", dict({"do": "ble.kiss", "args": list(a)}, **kw),
+                                                       freq_mhz=kw.pop("freq_mhz", 440.850))))
+    assert chk("link", out) == ""
+    assert chk("link", out, "--addr", mini.lower(), "--frames", "4", "--every=15", "--after", "30",
+               "--seconds", "150", "--start-file", "mini-system.out", "--start-pattern", "ble adv",
+               "--start-wait", "60", "--text", "PING %02d", "--expect", "E:PING %02d") == ""
+    assert chk("link", out, "--expect", "") == ""
+    assert chk("link", out, background=True) == ""
+    assert "one of our own radios" in chk("link", out, "--addr", "11:22:33:44:55:66")
+    assert "only --addr" in chk("link", out, "--adapter", "hci1")
+    assert "only --addr" in chk("link", out, "--frames", "2", "--frames", "3")
+    assert "only --addr" in chk("link", out, "--frames")
+    assert "--frames 21" in chk("link", out, "--frames", "21")
+    assert "--frames 2.5" in chk("link", out, "--frames", "2.5")
+    assert "--every 1" in chk("link", out, "--every", "1")
+    assert "--seconds 901" in chk("link", out, "--seconds", "901")
+    assert "one %d place" in chk("link", out, "--text", "PING")
+    assert "one %d place" in chk("link", out, "--text", "P" * 40 + "%d")
+    assert "one %d place" in chk("link", out, "--text", "PING %s %s")
+    assert "one %d place" in chk("link", out, "--expect", "caf\u00e9 %d")
+    assert "go together" in chk("link", out, "--start-file", "mini-system.out")
+    assert "plain name" in chk("link", out, "--start-file", "../x.out", "--start-pattern", "ble adv")
+    assert "outside" in chk("link", out, "--start-file", "/etc/passwd", "--start-pattern", "root")
+    assert "not a regex" in chk("link", out, "--start-file", "m.out", "--start-pattern", "(")
+    assert "run folder" in chk("link", str(work / "x.json"))
+    assert "run folder" in chk("link", os.path.join(br.run_dir("b"), "x.txt"))
+    assert "claims that channel" in chk("link", out, freq_mhz="bench")
+    assert "outside the job's claim" in chk("link", out, freq_mhz=441.850)
+    assert "timeout must cover" in chk("link", out, "--seconds", "600", "--start-file", "m.out",
+                                       "--start-pattern", "x")
+    assert chk("link", out, "--seconds", "600", "--start-file", "m.out", "--start-pattern", "x",
+               timeout=1300) == ""
+    assert "args are link" in chk("scan", out)
+    assert "args are link" in chk()
+    st = {"do": "ble.kiss", "args": ["link", out, "--frames=2", "--start-file", "mini-system.out",
+                                     "--start-pattern", "ble adv"], "background": True}
+    argv, cwd, bg = br.command(job("b", st), st, br.run_dir("b"))
+    assert bg and cwd == REPO and argv[0] == sys.executable          # no venv on this machine: the runner's own
+    assert argv[1:] == [os.path.join(REPO, "tools", "bench_ble.py"), "link", out, "--frames", "2", "--start-file",
+                        os.path.join(br.run_dir("b"), "mini-system.out"), "--start-pattern", "ble adv"]
+    venv = work / "venvs" / "ble" / "bin"
+    venv.mkdir(parents=True)
+    (venv / "python").write_text("")
+    assert br.command(job("b", st), st, br.run_dir("b"))[0][0] == str(venv / "python")   # hamlet: the one with bleak
+
+
+def test_ble_kiss_needs_a_checkout_that_has_the_tool(work, tmp_path):
+    old = tmp_path / "old"
+    for d in ("tools", "modem"):
+        (old / d).mkdir(parents=True)
+    j = job("b", {"do": "ble.kiss", "args": ["link", os.path.join(br.run_dir("b"), "x.json")]}, checkout=str(old))
+    assert "no tools/bench_ble.py" in problems(j)
+
+
 def test_other_channel_claim(work):
     w, _ = stage(work, "x.wav", b"RIFF")
     assert br.check_job(job("a", {"do": "pluto", "args": ["send", w, "--hz", "441850000"]}, freq_mhz=441.850)) == []

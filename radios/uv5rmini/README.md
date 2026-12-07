@@ -699,6 +699,19 @@ all of it whitened. The K6's end is `c/k6/mod/minilink.c` (`tests/test_k6_minili
 says what it hears on its cable, answers a data packet with an echo, and can send beacons of
 its own.
 
+The whole test is one bench job: `python3 tools/mini_link_job.py write` builds the battery
+module and the Bluetooth module with the link in it, and writes `JOB.json` for the bench runner
+(`docs/bench-runner.md`). The job starts the K6's `minilink` over the K6's cable and waits for
+its `ml start`; arms the runner's `ble.kiss` step (`tools/bench_ble.py`, hamlet's Bluetooth
+adapter as the central), which waits for this radio's `ble link on` line; loads the Bluetooth
+module; and passes only when every `PING nn` written over Bluetooth came back as `E:PING nn`,
+which is the data gone radio to radio and back. The battery is read before and after. Both
+radios key with the amplifier off, on 440.850 only, with AG7EW in Morse on every over.
+
+A link's own record in the controller may hold the central's address (hamlet's adapter, a
+phone), and a bench job's lines go back to a public branch. So the module says the record
+(`ble cs`) only when it is built with `-D BLE_SAY_CS`, and such a build's lines stay on hamlet.
+
 The first version used the K6's default, "PHY F" (1200/1800 Hz tones at 1800 baud, as
 `c/k6/mod/gw.c`). On the bench (12-07) the K6's overs reached this radio at -53 dBm and the
 BK4829 never raised a sync interrupt, in 76 packets, with the UV-21's audio path settings and
