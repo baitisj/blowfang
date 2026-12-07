@@ -1,0 +1,35 @@
+2026-12-07T03:08:56Z job mini-levels-1 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7 at de20036aa4d7a14c70ae7859a7279a1b947e4a60
+2026-12-07T03:08:56Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 tune 440850000
+2026-12-07T03:08:56Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=069 sq=0 mon=0 tune=1 tkf=0 ms=119192 wd=1C mod=4 key=FF ptt=0 lcdfault=0
+2026-12-07T03:08:56Z   TUNED 440850000 Hz: level 069 (about -122 dBm), squelch 0
+2026-12-07T03:08:56Z step 1 (mini.system) rc=0
+2026-12-07T03:08:56Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-levels-1/levels150.m5u 170
+2026-12-07T03:08:58Z step 2 (mini.system) rc=0
+2026-12-07T03:09:06Z step 3 (wait) rc=0
+2026-12-07T03:09:06Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/tools/pluto_bench.py --as mini steps /home/baitisj/blowfang-work/runs/inbox/mini-levels-1/tone1k-6s.wav --gains -89,-80,-70,-60,-50,-40,-30 --hz 440850000 --pause 2 --out /home/baitisj/blowfang-work/runs/queue/mini-levels-1/steps.json
+/home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/tools/pluto_bench.py:796: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+steps: 7 sends of tone1k-6s.wav (6.0 s), peak deviation 1500 Hz before pre-emphasis, 1501 Hz sent, gains -89,-80,-70,-60,-50,-40,-30 dB
+steps gain -89: 13.4 s on 440850000 Hz (LO 440850000.0), gain -89.0 dB, rate 2400000, RF on
+start 03:09:07Z
+end 03:09:20Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -80: 13.4 s on 440850000 Hz (LO 440850000.0), gain -80.0 dB, rate 2400000, RF on
+start 03:09:23Z
+end 03:09:36Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -70: 13.4 s on 440850000 Hz (LO 440850000.0), gain -70.0 dB, rate 2400000, RF on
+start 03:09:38Z
+end 03:09:51Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -60: 13.4 s on 440850000 Hz (LO 440850000.0), gain -60.0 dB, rate 2400000, RF on
+start 03:09:54Z
+end 03:10:07Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -50: 13.4 s on 440850000 Hz (LO 440850000.0), gain -50.0 dB, rate 2400000, RF on
+start 03:10:09Z
+end 03:10:23Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -40: 13.4 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 03:10:25Z
+end 03:10:38Z: 13.4 s of signal in 13.3 s (kept up)
+steps gain -30: 13.4 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 03:10:40Z
+end 03:10:54Z: 13.4 s of signal in 13.3 s (kept up)
+2026-12-07T03:10:56Z step 4 (pluto) rc=0
+2026-12-07T03:11:33Z job mini-levels-1 done

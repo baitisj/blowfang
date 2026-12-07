@@ -1,0 +1,16 @@
+[
+ {
+  "name": "steps.json",
+  "bytes": 748,
+  "sha256": "5f369426485ac06742bd5044378906213485510a505c48dee636e99c82a53840",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-levels-1/steps.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 12007,
+  "sha256": "c21d9acb6dc7853b91f75a8fbe7e85793dfb5129c52fcd4ef89ea7b1b38c1018",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-levels-1/mini-system.out"
+ }
+]

@@ -1,12 +1,46 @@
 {
  "id": "mini-levels-1",
- "status": "running",
- "since": "2026-12-07T03:08:54Z",
+ "who": "mini",
+ "started": "2026-12-07T03:08:56Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-07T03:08:56Z",
+   "ended": "2026-12-07T03:08:56Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-07T03:08:56Z",
+   "ended": "2026-12-07T03:08:58Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-07T03:08:58Z",
+   "ended": "2026-12-07T03:09:06Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-07T03:09:06Z",
+   "ended": "2026-12-07T03:10:56Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7",
+ "head": "de20036aa4d7a14c70ae7859a7279a1b947e4a60",
+ "ended": "2026-12-07T03:11:33Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ca2095ed2f655734478e701dbb75711e8ce90238",
   "path": "jobs/mini-levels-1"
  },
  "runner_commit": "de20036aa4d7a14c70ae7859a7279a1b947e4a60",
- "updated": "2026-12-07T03:08:54Z"
+ "updated": "2026-12-07T03:11:33Z"
 }
