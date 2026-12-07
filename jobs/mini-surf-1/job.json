@@ -1,0 +1,44 @@
+{
+ "id": "mini-surf-1",
+ "who": "mini",
+ "freq_mhz": 440.85,
+ "minutes": 9,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:surf300.m5u",
+   "sha256": "3835aa7d34b951ed2659ccf91b3a9bc880ca9444ab11e1e936d8ed4d9af2a13b",
+   "seconds": 340,
+   "timeout": 380,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 40
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "steps",
+    "job:tone1k-6s.wav",
+    "--gains",
+    "-60,-45,-30",
+    "--hz",
+    "440850000",
+    "--pause",
+    "8",
+    "--out",
+    "run:steps.json"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 240
+  }
+ ]
+}
