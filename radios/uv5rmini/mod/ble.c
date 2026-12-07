@@ -248,17 +248,68 @@ static volatile u32 isr_count, isr_rx, isr_event;  /* interrupts served, by what
  * difference just under a whole turn of the 16 bits, 1.4 s gained at once. On the radio
  * (2026-12-07) the clock made that jump 0.9 s into a link, and the link was lost 0.3 s later:
  * the controller's radio code calls delay() from its handlers, and delay() fed the watchdog by
- * the clock. So inside a handler nothing here calls the API: the time is the loop's last
- * reading, and the count of such asks is said on the "ble irq" line (ck=). */
-static u32 ms_seen, loop_t;
+ * the clock. So inside a handler nothing here calls the API (delay and os_time_dly return, and
+ * the count of such asks is said on the "ble irq" line, ck=), and the time is the module's
+ * own. */
+static u32 loop_t;
 static volatile u32 isr_asks;
 static inline int in_isr(void) { return (icfg_get() & 0xFFu) != 0; }
+
+/* The module's own clock, good in a handler too: the controller starts its timers again from
+ * its handlers (the link's supervision timer at every packet heard), and a time that stood
+ * still while the loop said a line would end a good link. The image's timer 2 is only read
+ * (system/tick.c: the crystal / 512, 46.875 counts a millisecond, 16 bits), with a last
+ * reading of its own, and no interrupt between the two. It has to be asked every 1.4 s. */
+#ifndef BLE_HOST
+#define T2_CNT (*(volatile u32 *)0x1E0604u)
+static u32 clk_ms, clk_rem;
+static u16 clk_last;
 static u32 now_ms(void) {
-  if (in_isr()) {
-    isr_asks++;
-    return ms_seen;
-  }
-  return ms_seen = A->ms();
+  u32 v, open = icfg_get() & 0x200u;               /* the gate cli and sti move: left as found */
+  u16 now, d;
+  cpu_cli();
+  now = (u16)T2_CNT;
+  d = (u16)(now - clk_last);
+  clk_last = now;
+  clk_rem += (u32)d * 8u;                          /* 375 eighths of a count a millisecond */
+  clk_ms += clk_rem / 375u;
+  clk_rem %= 375u;
+  v = clk_ms;
+  if (open) cpu_sti();
+  return v;
+}
+#else
+static u32 now_ms(void) { return A->ms(); }
+#endif
+/* a line on the cable (about a millisecond a character), and the clock kept turning */
+static void line(const char *t) {
+  A->say(t);
+  (void)now_ms();
+}
+
+/* What the controller did in the last second or two, said after a link ends ("ble isr",
+ * "ble tm", "ble post", "ble cs"): its interrupts, its timers, the messages to its task and
+ * the link's own record. For finding why a link is lost; the record may hold the other
+ * side's address, so these lines are not for a public log. */
+#define IL_N 64
+static struct { u32 t; u8 f; } il[IL_N];           /* f: 1 a packet received, 2 an event, 3 both */
+static volatile u32 il_n;
+#define TL_N 24
+static struct { u32 t, x; u16 ms; u8 what, id, isr; } tl[TL_N];
+static volatile u32 tl_n;
+#define PL_N 24
+static struct { u32 t, ty, a, b; u8 isr; } pl[PL_N];
+static volatile u32 pl_n;
+static u8 cs_a[64], cs_b[64];                      /* the link's record at its start and at its timer's end */
+static u8 cs_have;
+static void tl_add(int what, int id, u32 ms, u32 x) {
+  u32 i = tl_n++ % TL_N;
+  tl[i].t = now_ms();
+  tl[i].x = x;
+  tl[i].ms = (u16)(ms > 0xFFFFu ? 0xFFFFu : ms);
+  tl[i].what = (u8)what;
+  tl[i].id = (u8)id;
+  tl[i].isr = (u8)in_isr();
 }
 
 void local_irq_disable(void) {
@@ -268,10 +319,12 @@ void local_irq_disable(void) {
   CPU("csync;");
   /* both handlers start with this call: the first one inside an interrupt counts it */
   if (irq_lock == 1 && (icfg_get() & 0xFFu)) {
-    u32 pend = BLE_IRQ_ON & BLE_IRQ_PEND;
+    u32 pend = BLE_IRQ_ON & BLE_IRQ_PEND, i = il_n++ % IL_N;
     isr_count++;
     if (pend & 0xFF00u) isr_rx++;
     if (pend & 0xFFu) isr_event++;
+    il[i].t = now_ms();
+    il[i].f = (u8)((pend & 0xFF00u ? 1 : 0) | (pend & 0xFFu ? 2 : 0));
   }
   cpu_sti();
 }
@@ -468,6 +521,14 @@ int os_taskq_post_type(const char *name, int type, int argc, int *argv) {
   for (int i = 0; i < argc && i < QW - 1; i++) q[q_head][1 + i] = argv[i];
   q_head = (q_head + 1) % QN;
   q_posts++;
+  {
+    u32 i = pl_n++ % PL_N;
+    pl[i].t = now_ms();
+    pl[i].ty = (u32)type;
+    pl[i].a = argc > 0 ? (u32)argv[0] : 0;
+    pl[i].b = argc > 1 ? (u32)argv[1] : 0;
+    pl[i].isr = (u8)in_isr();
+  }
 out:
   local_irq_enable();
   return rc;
@@ -475,7 +536,7 @@ out:
 
 /* timers: JieLi's sys_timer (periodic) and sys_timeout (once) share the ids */
 #define TN 8
-static struct { void (*f)(void *); void *priv; u32 period, due; } tm[TN];
+static struct { void (*f)(void *); void *priv; u32 period, due, rr_isr, rr_loop, rr_t; } tm[TN];
 u16 sys_timer_add(void *priv, void (*f)(void *), u32 msec) {
   for (int i = 0; i < TN; i++)
     if (!tm[i].f) {
@@ -483,6 +544,8 @@ u16 sys_timer_add(void *priv, void (*f)(void *), u32 msec) {
       tm[i].priv = priv;
       tm[i].period = msec ? msec : 1;
       tm[i].due = now_ms() + tm[i].period;
+      tm[i].rr_isr = tm[i].rr_loop = tm[i].rr_t = 0;
+      tl_add('A', i + 1, msec, (u32)(uintptr_t)f);
       return (u16)(i + 1);
     }
   return 0;
@@ -491,21 +554,34 @@ int sys_timer_modify(u16 id, u32 msec) {
   if (!id || id > TN || !tm[id - 1].f) return -1;
   tm[id - 1].period = msec ? msec : 1;
   tm[id - 1].due = now_ms() + tm[id - 1].period;
+  tl_add('M', id, msec, 0);
   return 0;
 }
 void sys_timer_re_run(u16 id) {
-  if (id && id <= TN && tm[id - 1].f) tm[id - 1].due = now_ms() + tm[id - 1].period;
+  if (!id || id > TN || !tm[id - 1].f) return;
+  tm[id - 1].rr_t = now_ms();
+  tm[id - 1].due = tm[id - 1].rr_t + tm[id - 1].period;
+  if (in_isr()) tm[id - 1].rr_isr++;
+  else tm[id - 1].rr_loop++;
 }
 void sys_timer_set_user_data(u16 id, void *priv) {
   if (id && id <= TN) tm[id - 1].priv = priv;
 }
 void sys_timeout_del(u16 id) {
-  if (id && id <= TN) tm[id - 1].f = 0;
+  if (id && id <= TN && tm[id - 1].f) {
+    tl_add('D', id, tm[id - 1].rr_isr, tm[id - 1].rr_loop);
+    tm[id - 1].f = 0;
+  }
 }
 static void timers_run(u32 now) {
   for (int i = 0; i < TN; i++)
     if (tm[i].f && (int32_t)(now - tm[i].due) >= 0) {
       tm[i].due = now + tm[i].period;
+      if (tm[i].period >= 100u) tl_add('F', i + 1, tm[i].period, tm[i].rr_t);
+      if (tm[i].priv && tm[i].period >= 100u && tm[i].period != 1280u && !(cs_have & 2)) {
+        memcpy(cs_b, tm[i].priv, sizeof cs_b);     /* (1280: advertising's own timer) */
+        cs_have |= 2;
+      }
       tm[i].f(tm[i].priv);
     }
 }
@@ -596,7 +672,7 @@ static void say_state(const char *what) {
   p = mm_int(p, (int32_t)heap_peak);
   p = mm_put(p, " irq=");
   p = mm_hex(p, irqs_asked, 8);
-  A->say(t);
+  line(t);
 }
 
 /* the interrupt side: served (received packets, events), the gates, the lock, the hardware's words */
@@ -623,7 +699,7 @@ static void say_irq(u32 icfg) {
   p = mm_int(p, fail_in_irq);
   p = mm_put(p, " ck=");
   p = mm_int(p, (int32_t)isr_asks);
-  A->say(t);
+  line(t);
 }
 
 #if !defined(BLE_HOST) && !defined(BLE_DRY)
@@ -632,6 +708,7 @@ static void say_irq(u32 icfg) {
 #define BLE_LIVE 0
 #endif
 static u32 adv_isr, adv_t, adv_due, n_readv;
+static int silent_said;
 static int adv_r;
 
 /* advertising from the start: its timing, its data, the answer to a scan, and on. After a
@@ -709,6 +786,7 @@ static void tr_event(const u8 *b, int n) {
   tr_n++;
 }
 
+static void log_say(void);
 static int conn_say;                               /* a link began (2: with data, unannounced) and is not said yet */
 static void show(void);
 static void conn_told(void);
@@ -724,11 +802,11 @@ static void tr_say(void) {
       p = mm_hex(mm_put(p, " "), tr[tr_said].b, 4);
       p = mm_hex(mm_put(p, " "), tr[tr_said].ty, 4);
     }
-    A->say(t);
+    line(t);
   }
   if (tr_lost) {
     mm_int(mm_put(t, "ble att lost "), (int32_t)tr_lost);
-    A->say(t);
+    line(t);
     tr_lost = 0;
   }
 }
@@ -893,7 +971,7 @@ static void link_run(void) {
       n_link_tx++;
       p = mm_hex(mm_put(t, "ble link tx q="), link_seq & 0xFFu, 2);
       p = mm_int(mm_put(p, " r="), X.r);
-      A->say(t);
+      line(t);
     }
   } else if (txq_tail != txq_head && !L.rx.in_pkt) {
     link_seq++;
@@ -904,7 +982,7 @@ static void link_run(void) {
 #else
   if (txq_tail != txq_head) {                      /* no transmitter in this build: said, and dropped */
     txq_tail = (txq_tail + 1u) % TXQ_N;
-    A->say("ble link tx none: built without the transmitter (--level 3, image 6)");
+    line("ble link tx none: built without the transmitter (--level 3, image 6)");
   }
 #endif
   way = link_poll(A, &L);
@@ -917,7 +995,7 @@ static void link_run(void) {
   p = mm_int(mm_put(p, " r="), L.peak2 / 2);
   p = mm_int(mm_put(p, " w="), way);
   p = mm_int(mm_put(p, " out="), (int32_t)n_kiss_out);
-  A->say(t);
+  line(t);
   L.peak2 = -400;
 }
 #endif
@@ -1019,6 +1097,67 @@ static void att_in(const u8 *d, int n) {
   }
 }
 
+/* the controller's last second or two (see il, tl, pl, cs above), times from the link's start */
+static void log_say(void) {
+  char t[100], *p;
+  u32 n, i, k;
+  p = mm_hex(mm_put(t, "ble fn "), (u32)(uintptr_t)&sys_timer_re_run, 8);   /* to place the addresses below */
+  line(t);
+  n = il_n < IL_N ? il_n : IL_N;
+  for (k = 0; k < n; k += 8) {
+    p = mm_put(t, "ble isr");
+    for (i = k; i < n && i < k + 8; i++) {
+      u32 e = (il_n - n + i) % IL_N;
+      p = mm_int(mm_put(p, " "), (int32_t)(il[e].t - tr_t0));
+      *p++ = il[e].f == 1 ? 'r' : il[e].f == 2 ? 'e' : il[e].f == 3 ? 'b' : '-';
+      *p = 0;
+    }
+    line(t);
+  }
+  n = tl_n < TL_N ? tl_n : TL_N;
+  for (i = 0; i < n; i++) {
+    u32 e = (tl_n - n + i) % TL_N;
+    p = mm_int(mm_put(t, "ble tm "), (int32_t)(tl[e].t - tr_t0));
+    *p++ = ' ';
+    *p++ = (char)tl[e].what;
+    p = mm_int(mm_put(p, " id="), tl[e].id);
+    p = mm_int(mm_put(p, " ms="), tl[e].ms);
+    p = mm_int(mm_put(p, " i="), tl[e].isr);
+    if (tl[e].what == 'F') p = mm_int(mm_put(p, " rr="), (int32_t)(tl[e].x - tr_t0));   /* its last restart */
+    else p = mm_hex(mm_put(p, " x="), tl[e].x, 8);
+    line(t);
+  }
+  for (i = 0; i < TN; i++)
+    if (tm[i].f) {
+      p = mm_int(mm_put(t, "ble tm live id="), (int32_t)i + 1);
+      p = mm_int(mm_put(p, " ms="), (int32_t)tm[i].period);
+      p = mm_int(mm_put(p, " rr isr="), (int32_t)tm[i].rr_isr);
+      p = mm_int(mm_put(p, " loop="), (int32_t)tm[i].rr_loop);
+      p = mm_int(mm_put(p, " due="), (int32_t)(tm[i].due - tr_t0));
+      line(t);
+    }
+  n = pl_n < PL_N ? pl_n : PL_N;
+  for (i = 0; i < n; i++) {
+    u32 e = (pl_n - n + i) % PL_N;
+    p = mm_int(mm_put(t, "ble post "), (int32_t)(pl[e].t - tr_t0));
+    p = mm_hex(mm_put(p, " ty="), pl[e].ty, 8);
+    p = mm_hex(mm_put(p, " a="), pl[e].a, 8);
+    p = mm_hex(mm_put(p, " b="), pl[e].b, 8);
+    p = mm_int(mm_put(p, " i="), pl[e].isr);
+    line(t);
+  }
+  for (k = 0; k < 4; k++) {
+    const u8 *c = k < 2 ? cs_a : cs_b;
+    if (!(cs_have & (k < 2 ? 1 : 2))) continue;
+    p = mm_put(t, k < 2 ? "ble cs a" : "ble cs b");
+    p = mm_hex(p, (k & 1) * 32u, 2);
+    *p++ = ' ';
+    for (i = 0; i < 32; i++) p = mm_hex(p, c[(k & 1) * 32 + i], 2);
+    line(t);
+  }
+  cs_have = 0;
+}
+
 static void host_in(u8 type, const u8 *b, int n) {
   if (type == HCI_EVT && n >= 2) {
     if (b[0] == 0x3E && n >= 6 && b[2] == 0x01) {          /* LE connection complete */
@@ -1035,6 +1174,11 @@ static void host_in(u8 type, const u8 *b, int n) {
           c_int = (u16)(b[14] | b[15] << 8);
           c_to = (u16)(b[18] | b[19] << 8);
         }
+        for (int i = 0; i < TN; i++)                       /* the link's record: its supervision timer holds it */
+          if (tm[i].f && tm[i].priv && tm[i].period == c_to * 10u) {
+            memcpy(cs_a, tm[i].priv, sizeof cs_a);
+            cs_have = 1;
+          }
       }
       tr_event(b, n);
     } else if (b[0] == 0x05 && n >= 6) {                   /* disconnection complete */
@@ -1051,9 +1195,10 @@ static void host_in(u8 type, const u8 *b, int n) {
       p = mm_int(mm_put(p, " int="), c_int);               /* units of 1.25 ms */
       p = mm_int(mm_put(p, " to="), c_to);                 /* units of 10 ms */
       p = mm_int(mm_put(p, " gap="), (int32_t)gaps);
-      A->say(t);
+      line(t);
       say_irq(icfg_get());
       tr_say();
+      log_say();
       show();
       adv_due = now_ms() + 300u;                            /* visible again, once the link is cleared away */
     } else if (conn != 0xFFFFu) {
@@ -1111,10 +1256,7 @@ static void adv_watch(u32 now) {
   if (phase != 1 || conn != 0xFFFFu) {
     adv_isr = isr_count;
     adv_t = now;
-    if (conn_say && now - tr_t0 >= 2000u) {
-      conn_told();
-      tr_say();
-    }
+    if (conn_say && now - tr_t0 >= 2000u) conn_told();   /* one line: the trace waits for the link's end */
     return;
   }
   if (adv_due && (int32_t)(now - adv_due) >= 0) again = 1;
@@ -1133,7 +1275,12 @@ static void adv_watch(u32 now) {
   p = mm_int(mm_put(t, "ble adv again "), again);
   p = mm_int(mm_put(p, " r="), adv_r);
   p = mm_int(mm_put(p, " n="), (int32_t)n_readv);
-  A->say(t);
+  line(t);
+  if (again == 2 && !silent_said) {                /* silent after a restart: what the controller did, once */
+    silent_said = 1;
+    say_irq(icfg_get());
+    log_say();
+  }
 }
 
 static void ask_end(int rc) {
@@ -1186,7 +1333,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
 #ifdef BLE_LINK
       link_arm(A, &L);                               /* and the radio listens on 440.850 */
       link_on = 1;
-      A->say("ble link on 440850000 level " LINK_LEVEL_TEXT);
+      line("ble link on 440850000 level " LINK_LEVEL_TEXT);
 #endif
       loop_t = now_ms();
       continue;
@@ -1224,7 +1371,11 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   heap_len = ram_len > 1024u ? (ram_len - 1024u) & ~7u : 0;
   ((blk_t *)heap)->size = heap_len;
   ((blk_t *)heap)->used = 0;
-  t_start = t_said = api->ms();
+#ifndef BLE_HOST
+  clk_last = (u16)T2_CNT;                          /* the module's clock starts here, at 0 */
+  clk_ms = clk_rem = 0;
+#endif
+  t_start = t_said = now_ms();
   last_feed = api->ticks();
   api->lines(text, 4);
 
