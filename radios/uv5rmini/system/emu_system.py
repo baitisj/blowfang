@@ -32,7 +32,8 @@ import emu_core as ec  # noqa: E402
 from emu_core import Fail, Reset, GO_ON, mi  # noqa: E402
 
 RF_REGS = {0x00: 0x4829, 0x30: 0xBFF1}    # 0x30 as a radio that ran N39 before showed it
-PANEL_ID = 0x7C89F0                 # what an ST7735S answers to command 0x04
+PANEL_ID = 0x83760F                 # what this radio's panel answers to command 0x04 (2026-12-06; the
+                                    # UV-21's ST7735S says 7C 89 F0, the same with every bit turned over)
 
 
 class RfChip:
@@ -86,10 +87,13 @@ class RfChip:
 
 
 def panel_stream(cmd, lcd=None):
-    """What an ST7735S sends after a read command: (idle bits, data bits). "Read ID": one idle
-    bit, 24 bits. The one-byte reads: no idle bit. "Read memory": nine idle bits, then three
-    bytes a pixel, each colour's six bits in a byte's top bits (measured on the UV-21's panel,
-    2026-11-28). `lcd` is the panel model, for what was written into it."""
+    """What the panel sends after a read command: (idle bits, data bits), as the radio showed
+    it through SPI1 (system images 1 and 2, 2026-12-06). "Read ID": one idle bit, 24 bits. The
+    one-byte reads: no idle bit, and what was written comes back as written. "Read memory": nine
+    idle bits, then three bytes a pixel, red, green, blue, each colour's six bits in a byte's top
+    bits; red's and blue's sixth bit is green's lowest (F800 reads F8 00 00, 07E0 reads 04 FC
+    04, 001F reads 00 00 F8), and the read goes round inside the window. `lcd` is the panel
+    model, for what was written into it."""
     def said(c, default):
         for v, args in reversed(lcd.cmds if lcd else []):
             if v == c and args:
@@ -112,29 +116,28 @@ def panel_stream(cmd, lcd=None):
     if cmd == 0x2E:
         out = []
         pixels = [lcd.fb.get((lcd.win[0] + k, lcd.win[2])) for k in range(3)] if lcd else PROBE_PIXELS
-        for px in pixels:
+        for px in pixels * 2:                   # round the window again
             if px is None:
                 raise Fail("read memory: a pixel that was never written")
             r, g, b = px >> 11, (px >> 5) & 0x3F, px & 0x1F
-            for six in ((r << 1) | (r >> 4), g, (b << 1) | (b >> 4)):
+            for six in ((r << 1) | (g & 1), g, (b << 1) | (g & 1)):
                 out += bits(six << 2, 8)
         return 9, out
     raise Fail(f"panel: read command {cmd:#04x} is not one the model knows")
 
 
 PROBE_PIXELS = [0xF800, 0x07E0, 0x001F]     # what the image writes before it reads memory back
+RADIO_SAID = {0x04: "41BB07FF", 0x0B: "A8FF", 0x0C: "05FF", 0x0A: "9CFF", 0x2E: "007C0000027E0200007C7C"}
 
 
 def spi_answer(cmd, nbytes, wiring, two_lines, lcd=None):
-    """The bytes SPI1 clocks in after `cmd`. Measured on the radio (2026-12-06, "read ID", one
-    data line): the idle bit reads 0, the data comes back complemented, ones after it. That
-    the same holds for the other reads is this model's guess. "both" is a board where the
-    panel's line reaches PB1 and PB2 and nothing is complemented; "none" answers nothing."""
+    """The bytes SPI1 clocks in after `cmd`: the idle bits read 0, then the data, then ones.
+    On two data lines SPI1 clocks in what its input pin PB2 sees: ones on the radio, the same
+    answer on a board ("both") where the panel's line reaches PB2 as well. "none" answers
+    nothing."""
     if wiring == "none" or (two_lines and wiring != "both"):
         return [0xFF] * nbytes
     idle, data = panel_stream(cmd, lcd)
-    if wiring == "radio":
-        data = [b ^ 1 for b in data]
     stream = ([0] * idle + data + [1] * (8 * nbytes))[:8 * nbytes]
     return [int("".join(map(str, stream[k:k + 8])), 2) for k in range(0, len(stream), 8)]
 
@@ -143,9 +146,9 @@ class PanelRead:
     """The panel's answers to a read.
 
     By hand, SPI1 switched off: a command byte on PB1, taken on PB0's rising edge with the
-    data/command line low; then the panel drives its data line from the next falling edge on
-    (wiring "both": seen on PB1 and PB2). On the radio (wiring "radio", and "none") PB0 and PB1
-    read low whatever is written to them while SPI1 is off, and a read by hand gets no answer.
+    data/command line low; then the panel drives its data line from the next falling edge on.
+    The radio gives no answer to that (wiring "radio", and "none"), for a reason not known; a
+    board "both" answers on PB1 and PB2, and its input register shows its outputs.
 
     Through SPI1 switched to receive (emu_core's spi1_read): spi_answer() above, a byte at a
     time."""
@@ -154,8 +157,7 @@ class PanelRead:
     def __init__(self, mem, wiring):
         self.mem, self.wiring = mem, wiring
         self.pins = [("B", 1), ("B", 2)] if wiring == "both" else []
-        if wiring != "both":
-            mem.stuck_low.update({("B", 0), ("B", 1)})
+        mem.in_shows_outputs = wiring == "both"
         self.reads = []
         self.n = None
         self.spi_at, self.spi_left, self.spi_reads = None, [], []
@@ -336,11 +338,13 @@ def main():
         r0, r30 = (RF_REGS[0], RF_REGS[0x30]) if o.rf == "ok" else (0xFFFF, 0xFFFF)
         return (f"BFSY 2 rf={r0:04X} r30={r30:04X} lcd1={lcd1:07X} lcd2={lcd2:07X} id1={id1:02X} spi={got(0x04, 4)} "
                 f"spr={got(0x04, 4)} bid={got(0x04, 4, True)} mad={got(0x0B, 2)} col={got(0x0C, 2)} pm={got(0x0A, 2)} "
-                f"px={got(0x2E, 11)} loop={'3A' if ones else '3F'} key={key:02X} ptt={ptt} lcdfault=0")
+                f"px={got(0x2E, 11)} loop={'2A' if ones else '3F'} key={key:02X} ptt={ptt} lcdfault=0")
 
-    if o.panel == "radio" and spi_answer(0x04, 4, "radio", False) != [0x41, 0xBB, 0x07, 0xFF]:
-        print("FAILED: the model's answer to 'read ID' is not what the radio said (41BB07FF)")
-        return 1
+    for cmd, said in RADIO_SAID.items():
+        if bytes(spi_answer(cmd, len(said) // 2, "radio", False)).hex().upper() != said:
+            print(f"FAILED: the model's answer to read command {cmd:#04x} is not what the radio said ({said})")
+            return 1
+
     hold = lambda: [lv for _, p, n, lv in mem.pin_events if (p, n) == ("B", 10)]  # noqa: E731
     # the run: (what to do, the line that must come next) or (what to do, a test of the pins)
     script = [(None, report(0xFF, 0), "boot")]

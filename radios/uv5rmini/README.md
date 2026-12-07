@@ -249,7 +249,7 @@ writes nothing to either flash. It shows and says what it finds:
 | | |
 | --- | --- |
 | screen | `BLOWFANG 2` / `RF 4829` (register 0 of the RF chip) / `LCD` and what the panel answered to a read of its ID / `PRESS KEYS`, or the key that is down by name (`KEY MENU`, `KEY 6`, `KEY SIDE`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
-| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 2 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF spr=41BB07FF bid=FFFFFFFF mad=57FF col=FAFF pm=63FF px=0001FFFFFF81FFFFFF81FF loop=3A key=FF ptt=0 lcdfault=0` (what the simulator's model of the radio gives; `tools/mini_system.py` explains every field) |
+| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 2 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF spr=41BB07FF bid=FFFFFFFF mad=A8FF col=05FF pm=9CFF px=007C0000027E0200007C7C loop=2A key=FF ptt=0 lcdfault=0` (what the radio said; `tools/mini_system.py` explains every field) |
 | `BFUP` on the cable | answered with `BFSY 2 restart`, then a restart into the update core, with no key held |
 | knob | off lets the power hold go, as in the core |
 
@@ -287,21 +287,18 @@ Image 1 went on the same way that afternoon (trial image 1 of 97638fb, 199 s) an
     BFSY 1 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF loop=A key=FF ptt=0 lcdfault=0
 
 - `spi=41BB07FF`: **the panel answers a read through SPI1.** JieLi's way of receiving on the
-  one data line works here. The answer is one bit of 0 and then `83 76 0F`, which is `7C 89 F0`
-  with every bit turned over, and `7C 89 F0` is the ID the same kind of panel (ST7735S) gave
-  on the UV-21. So either a read through SPI1 comes back complemented on this board, or this
-  module's ID happens to be the complement; reads of values we wrote ourselves will tell.
+  one data line works here. The answer is one bit of 0 and then `83 76 0F`. That is `7C 89 F0`,
+  the ID the UV-21's panel gave, with every bit turned over, which made us ask whether reads
+  come back complemented here (image 2, below: they do not).
 - `loop=A`: with SPI1 switched off, PB0 and PB1 read low whether they are driven high or low
-  (their inputs are switched on). Either SPI1 keeps the two pads while it is off, or the input
-  register does not show a pin that is an output; in the first case a command clocked by hand
-  never leaves the chip, which fits `lcd1`, `lcd2` and `id1` being all ones again.
+  (image 2, below: so does any output pin).
 
 Then the key watch (`7-keys.json`, a person at the radio, about 40 s of pressing): every key
 and both PTTs once, each read as one clean press and release, 23 inputs in all.
 
 | on the radio | keys, left to right | what the scan reads |
 | --- | --- | --- |
-| top row | VFO/MR, the middle key (the public firmware's "minus"), A/B | direct keys D3, D2, D1 |
+| top row | VFO/MR, minus, A/B | direct keys D3, D2, D1 |
 | second row | MENU, up, down, EXIT | column 0, rows 3, 2, 1, 0 |
 | third row | 1, 2, 3, star | column 3, rows 3, 2, 1, 0 |
 | fourth row | 4, 5, 6, 0 | column 2, rows 3, 2, 1, 0 |
@@ -310,14 +307,31 @@ and both PTTs once, each read as one clean press and release, 23 inputs in all.
 
 That is, position for position, the key table of the public firmware (`fw/src/mini_app.c`).
 
-Image 2 asks the display for more, all through SPI1: the ID again sampled on the clock's other
+Image 2 asked the display for more, all through SPI1: the ID again sampled on the clock's other
 edge (`spr`) and with SPI1 on two data lines, so that what comes in is what its input pin PB2
 sees (`bid`); "read MADCTL", "read pixel format" and "read power mode" (`mad`, `col`, `pm`: we
-wrote A8 and 05 ourselves, so these tell whether a read is complemented); and three pixels
-written red, green and blue at the first corner and read back with "read memory" (`px`), which
-is the read a screen grab needs. `loop` now tests the panel's select pin PB5 too, which SPI1
-never owns, to tell the two readings of `loop=A` apart. The screen is drawn again after the
+wrote A8 and 05 ourselves); and three pixels written red, green and blue at the first corner
+and read back with "read memory" (`px`), which is the read a screen grab needs. `loop` tests
+the panel's select pin PB5 too, which SPI1 never owns. The screen is drawn again after the
 probes, and it names the key that is down.
+
+Image 2 on the radio (2026-12-06 23:36Z, job `8-next.json`: image 1 answered `BFUP`, our core
+took trial image 1 of 049b42e in 200 s, image 2 started; one system image to the next with the
+public firmware never running, and nobody at the radio):
+
+    BFSY 2 rf=4829 r30=BFF1 lcd1=1FFFFFF lcd2=1FFFFFF id1=FF spi=41BB07FF spr=41BB07FF bid=FFFFFFFF mad=A8FF col=05FF pm=9CFF px=007C0000027E0200007C7C loop=2A key=FF ptt=0 lcdfault=0
+
+- `mad=A8FF col=05FF pm=9CFF`: **a read brings back what was written.** Nothing is
+  complemented, so `83 76 0F` is simply this module's ID (the UV-21's panel says `7C 89 F0`).
+- `px`: **pixels read back.** Nine idle bits, then `F8 00 00`, `04 FC 04`, `00 00 F8` for the
+  red, green and blue we wrote: three bytes a pixel, each colour's six bits in a byte's top
+  bits, as on the UV-21's panel (red's and blue's sixth bit is green's lowest), and the read
+  goes round inside the window. So a screen grab needs no copy of the screen in RAM here.
+- `spr` equals `spi`: the clock edge SPI1 samples on makes no difference at this speed.
+- `bid=FFFFFFFF`: the panel's line does not reach PB2; reads are on PB1, SPI1 on one line.
+- `loop=2A`: PB5 reads low too when driven high, so the input register does not show a pin
+  that is an output. `loop` therefore never said that SPI1 keeps PB0 and PB1; why a read
+  clocked by hand gets no answer is not known, and nothing needs it.
 
 How it gets onto a radio without risking the update path: it rides in the trial image. The
 trial core is linked at 0x01E40000 and looks for a system image 48 KB further on, at 0x01E4C000
@@ -345,9 +359,9 @@ core into the real system image, against models of the RF chip's bus, the key ma
 panel's ID read. It checks the report line, four screens (`system/screens/`), a matrix key, a
 direct key, both PTTs, two keys at once, `BFID`, the knob, then `BFUP`: the record, the reset,
 and after the reset, with the same RAM, the core in update mode answering the flasher's ping.
-The panel's model is the radio as measured: no answer to a read by hand, PB0 and PB1 reading
-low while SPI1 is off, a read through SPI1 complemented (measured for "read ID", assumed for the
-other reads). Shorter runs cover a board whose panel answers every read plainly, on both pins,
+The panel's model is the radio as measured: no answer to a read by hand, an input register that
+does not show output pins, and through SPI1 the answers image 2 got, which the harness compares
+with its model before every run. Shorter runs cover a board whose panel answers every read plainly, on both pins,
 a panel that answers nothing, an absent RF chip and a cable that echoes. The models are our
 reading of the board; the radio has the last word.
 
