@@ -1573,7 +1573,14 @@ class FakeMini:
             if argv[3] == "rx":
                 return 0, None, "LEVEL (try 1): BFSY 4 rx hz=440850000 lv=0A5 no=20 gl=05 sq=1 ms=1234"
             if argv[3] == "mod":
-                return {"END": 0, "HUNG": 3}.get(self.module.split()[1], 1), None, "   module: hello\n" + self.module
+                return ({"END": 0, "HUNG": 3, "RUNNING": 0}.get(self.module.split()[1], 1), None,
+                        "   module: hello\n" + self.module)
+            if argv[3] == "stop":
+                if self.module.startswith("MODULE HUNG"):
+                    return 3, None, self.module
+                if self.module.startswith("MODULE END"):
+                    return 0, None, "   surf 70cm 440.850 25k\n" + self.module
+                return 1, None, "NO MODULE RUNNING: nothing answered the stop"
             return 0, None, "RESTART (try 1): BFSY 0 restart: the update core is next"
         if argv[3] == "identify":
             if self.silent > 0:
@@ -1624,7 +1631,13 @@ def test_mini_steps_checked_and_flash_local_only(work):
                 {"do": "mini.system", "ask": "id", "module": "/tmp/h.m5u"},
                 {"do": "mini.system", "ask": "id", "background": True},
                 {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "expect": "hung",
-                 "background": True}):
+                 "background": True},
+                {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "expect": "running",
+                 "background": True},
+                {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "expect": "stay"},
+                {"do": "mini.system", "ask": "stop", "seconds": 30},
+                {"do": "mini.system", "ask": "stop", "expect": "end"},
+                {"do": "mini.system", "ask": "stop", "background": True}):
         assert problems(job("m", bad, freq_mhz="bench")), bad
     # a module that is expected to end may run in the background (a Pluto send comes meanwhile);
     # the Mini's cable is then its own until the job ends
@@ -1637,8 +1650,12 @@ def test_mini_steps_checked_and_flash_local_only(work):
     for ok in ({"ask": "tune", "hz": 440850000}, {"ask": "rx"}, {"ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64},
                {"ask": "mod", "module": "/tmp/h.m5m", "sha256": "5" * 64, "expect": "hung", "seconds": 300, "timeout": 340}):
         assert br.check_job(job("m", dict(ok, do="mini.system"), freq_mhz="bench")) == [], ok
-    for ask in ("id", "update", "grab"):
+    for ask in ("id", "update", "grab", "stop"):
         assert br.check_job(job("m", {"do": "mini.system", "ask": ask}, freq_mhz="bench")) == []
+    # a module that is left running (SURF as the radio's screen), after the one before it is stopped
+    assert br.check_job(job("m", {"do": "mini.system", "ask": "stop"},
+                            {"do": "mini.system", "ask": "mod", "module": "/tmp/s.m5u", "sha256": "5" * 64,
+                             "seconds": 90, "timeout": 130, "expect": "running"}, freq_mhz="bench")) == []
     assert br.check_job(job("m", {"do": "mini.system", "ask": "watch", "seconds": 2400, "timeout": 2440},
                             freq_mhz="bench", minutes=45)) == []
     assert br.step_radio({"do": "mini.system", "ask": "id"}) == "uv5rmini"
@@ -1717,6 +1734,28 @@ def test_mini_system_tune_level_and_ram_module(mini, work, monkeypatch):
     monkeypatch.setattr(br, "mini_run", FakeMini())
     rc, why = br.mini_step(mini, step, {}, 60)
     assert rc == 1 and "no BLOWFANG system image" in why
+    # a module that is to stay (SURF as the radio's screen): the word "stay" goes to the tool, and
+    # only "still running" passes; a later "stop" ends it
+    fake = FakeMini(system=True, module="MODULE RUNNING (4 lines of its own so far, 81.0 s with the upload): left"
+                                        " running, `stop` ends it")
+    monkeypatch.setattr(br, "mini_run", fake)
+    stay = dict(step, expect="running")
+    assert br.mini_step(mini, stay, {}, 60) == (0, None)
+    assert fake.calls[-1] == ["mini_system.py", "/dev/ttyUSB7", "mod", str(mod), "30", "stay"]
+    rc, why = br.mini_step(mini, step, {}, 60)                            # it was to end, and runs on
+    assert rc == 1 and why.startswith("MODULE RUNNING")
+    fake = FakeMini(system=True)
+    monkeypatch.setattr(br, "mini_run", fake)
+    rc, why = br.mini_step(mini, stay, {}, 60)                            # it was to stay, and returned
+    assert rc == 1 and why.startswith("MODULE END")
+    assert br.mini_step(mini, {"do": "mini.system", "ask": "stop"}, {}, 60) == (0, None)
+    assert fake.calls[-1] == ["mini_system.py", "/dev/ttyUSB7", "stop"]
+    monkeypatch.setattr(br, "mini_run", FakeMini(system=True, module="MODULE HUNG 00000190: the watchdog ended it"))
+    rc, why = br.mini_step(mini, {"do": "mini.system", "ask": "stop"}, {}, 60)
+    assert rc == 1 and why.startswith("MODULE HUNG")
+    monkeypatch.setattr(br, "mini_run", FakeMini(system=True, module="NO MODULE RUNNING"))
+    rc, why = br.mini_step(mini, {"do": "mini.system", "ask": "stop"}, {}, 60)
+    assert rc == 1 and why.startswith("NO MODULE RUNNING")
 
 
 def test_mini_identify_is_not_fooled_by_n39(mini, monkeypatch):

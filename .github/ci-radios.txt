@@ -334,6 +334,12 @@ tools/screen_grab.py
 c/common/mod_core.*
 c/common/radio_api.h
 modem/picmod.py
+# SURF as a RAM module (mod/surf.c) is the UV-21's SURF and the shared core, included as they
+# are, and its fonts' header is cut from the UV-21's glyph tables (tools/gen_surf_fonts.py)
+radios/uv21/surf/
+c/common/surf_core.inc
+radios/uv21/fw/src/ui/mono_glyphs.rs
+radios/uv21/fw/src/ui/font55.rs
 
 [bench]
 .github/workflows/bench-tools.yml

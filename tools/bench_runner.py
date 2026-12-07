@@ -1103,10 +1103,12 @@ def mini_image_path(image):
     return mini_dir(*image.split("/"))
 
 
-MINI_ASKS = ("id", "update", "watch", "grab", "tune", "rx", "mod")
+MINI_ASKS = ("id", "update", "watch", "grab", "tune", "rx", "mod", "stop")
 MINI_WATCH_MAX_S = 2400            # as the armed waits: the person may be a while getting to the radio
 MINI_MOD_MAX_S = 600               # a RAM module's run, at most
-MINI_MOD_ENDS = ("end", "hung")    # what a module step may expect: it returns, or the watchdog ends it
+# what a module step may expect: it returns, the watchdog ends it, or it is still running after its
+# seconds and is left so (SURF as the radio's screen): a later job's "stop" ends that one
+MINI_MOD_ENDS = ("end", "hung", "running")
 MINI_HZ = (18_000_000, 660_000_000)   # where the Mini's system image tunes (receive only)
 
 
@@ -1125,8 +1127,8 @@ def check_mini_step(step, what, problems):
         if step.get("ask") not in MINI_ASKS:
             problems.append(f"{what}: ask: \"id\" (the image's report line), \"update\" (restart into the"
                             " update core), \"watch\" (the key changes for \"seconds\"), \"grab\" (the screen),"
-                            " \"tune\" (receive on \"hz\"), \"rx\" (the level there) or \"mod\" (run a RAM"
-                            " \"module\")")
+                            " \"tune\" (receive on \"hz\"), \"rx\" (the level there), \"mod\" (run a RAM"
+                            " \"module\") or \"stop\" (end the module that runs)")
         elif step["ask"] == "mod":
             w = step.get("seconds", 30)
             if not (isinstance(step.get("module"), str) and step["module"].strip().endswith((".m5u", ".m5m"))):
@@ -1135,7 +1137,8 @@ def check_mini_step(step, what, problems):
             if not HEX_RE.match(str(step.get("sha256", ""))):
                 problems.append(f"{what}: sha256: the module file's, 64 lower-case hex")
             if step.get("expect", "end") not in MINI_MOD_ENDS:
-                problems.append(f"{what}: expect: \"end\" (it returns) or \"hung\" (the watchdog ends it)")
+                problems.append(f"{what}: expect: \"end\" (it returns), \"hung\" (the watchdog ends it) or"
+                                " \"running\" (still running after its seconds, and left running)")
             if not isinstance(w, int) or isinstance(w, bool) or not 5 <= w <= MINI_MOD_MAX_S:
                 problems.append(f"{what}: seconds: whole seconds 5..{MINI_MOD_MAX_S} for the module's run")
             elif step.get("timeout", STEP_TIMEOUT[do]) < w + 30:
@@ -1505,7 +1508,9 @@ def mini_mod_argv(ctx, step):
         raise Refused(f"no {mod}")
     if sha256(mod) != step["sha256"]:
         raise Refused(f"{step['module']}: sha256 {sha256(mod)}, not the job's {step['sha256']}")
-    return [py(), tool, radio_cable("uv5rmini"), "mod", mod, str(step.get("seconds", 30))]
+    argv = [py(), tool, radio_cable("uv5rmini"), "mod", mod, str(step.get("seconds", 30))]
+    # "stay": a module still running after its seconds is left running, and that is the pass
+    return argv + ["stay"] if step.get("expect") == "running" else argv
 
 
 def mini_mod_bg(ctx, step, env):
@@ -1534,7 +1539,8 @@ def mini_step(ctx, step, env, timeout):
             argv.append(str(step["hz"]))
         if step["ask"] == "mod":
             argv = mini_mod_argv(ctx, step)
-            want = "MODULE HUNG" if step.get("expect", "end") == "hung" else "MODULE END"
+            want = {"end": "MODULE END", "hung": "MODULE HUNG",
+                    "running": "MODULE RUNNING"}[step.get("expect", "end")]
             # the upload takes its time too: about half a second for each line of 96 bytes
             up = os.path.getsize(os.path.expanduser(step["module"])) // 96 * 0.5
             rc, why, text = mini_run(ctx, argv, step.get("seconds", 30) + 20 + up, env, "mini-system.out")
@@ -1542,8 +1548,17 @@ def mini_step(ctx, step, env, timeout):
                 return 1, why
             if want in text:
                 return 0, None
-            got = re.findall(r"^(MODULE (?:END|HUNG|REFUSED)[^\n]*|NO MODULE[^\n]*)", text, re.M)
+            got = re.findall(r"^(MODULE (?:END|HUNG|RUNNING|REFUSED)[^\n]*|NO MODULE[^\n]*)", text, re.M)
             return 1, (got[-1] if got else "no BLOWFANG system image answered on that cable")
+        if step["ask"] == "stop":
+            # BFMX: the module that runs gets the word at its next poll and returns; the image is back
+            rc, why, text = mini_run(ctx, argv, 40, env, "mini-system.out")
+            if why:
+                return 1, why
+            if rc == 0 and "MODULE END" in text:
+                return 0, None
+            got = re.findall(r"^(MODULE HUNG[^\n]*|NO MODULE[^\n]*)", text, re.M)
+            return 1, (got[-1] if got else "nothing answered the stop on that cable")
         if step["ask"] == "watch":
             ctx.say(f"ARMED: watching the Mini's keys for up to {step['seconds']} s: every press and release is"
                     " written down (the radio's screen shows the key that is down); both PTTs together end it")
@@ -3714,6 +3729,9 @@ def sample_jobs(tmp, co, key):
         ("Mini: a report in the background", J("bad-minibg", {"do": "mini.system", "ask": "id", "background": True}, freq_mhz="bench"), False),
         ("Mini: a module that is to hang, in the background", J("bad-minibgh", {"do": "mini.system", "ask": "mod", "module": "/tmp/hang.m5u", "sha256": "6" * 64, "expect": "hung", "background": True}, freq_mhz="bench"), False),
         ("Mini: a step on the cable a background module holds", J("bad-minibgc", {"do": "mini.system", "ask": "mod", "module": "/tmp/levels.m5u", "sha256": "5" * 64, "background": True}, {"do": "mini.system", "ask": "rx"}, freq_mhz="bench"), False),
+        ("Mini: stop the module that runs, then leave SURF running", J("ok-ministay", {"do": "mini.system", "ask": "stop"}, {"do": "mini.system", "ask": "mod", "module": "/tmp/surf.m5u", "sha256": "7" * 64, "seconds": 90, "timeout": 130, "expect": "running"}, freq_mhz="bench"), True),
+        ("Mini: a module that is to stay, in the background", J("bad-ministaybg", {"do": "mini.system", "ask": "mod", "module": "/tmp/surf.m5u", "sha256": "7" * 64, "expect": "running", "background": True}, freq_mhz="bench"), False),
+        ("Mini: a stop with a module file", J("bad-ministop", {"do": "mini.system", "ask": "stop", "module": "/tmp/surf.m5u", "sha256": "7" * 64}, freq_mhz="bench"), False),
         ("Mini: a module run longer than its step's timeout", J("bad-minimodt", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.m5u", "sha256": "5" * 64, "seconds": 300}, freq_mhz="bench"), False),
         ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
         ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),

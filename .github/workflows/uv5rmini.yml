@@ -155,14 +155,27 @@ jobs:
         run: |
           export PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin"
           mkdir -p "$RUNNER_TEMP/mods"
-          for m in hello hang levels regs; do
+          for m in hello hang levels regs surf stripes; do
             python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/$m.c -o "$RUNNER_TEMP/mods/$m.m5u"
           done
           # the level module as the simulator runs it: two seconds, not sixty
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/levels.c -D LV_S=2 \
             -o "$RUNNER_TEMP/mods/levels2.m5u"
+          # SURF as the simulator runs it: three seconds by its own clock, then it ends
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c -D SURF_RUN_S=3 \
+            -o "$RUNNER_TEMP/mods/surf3.m5u"
+          # the stripe test's second build: it only reads the pick the first left in the arena
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/stripes.c -D STRIPES_PEEK \
+            -D MM_KEEP_ARENA -o "$RUNNER_TEMP/mods/peek.m5u"
           sha256sum "$RUNNER_TEMP"/mods/*.m5u
           python3 radios/uv5rmini/tools/mini_mod.py selftest
+      # SURF's C on the PC (mod/host/mod_host.c stands in for the image): its screens to the
+      # pixel and its lines, with scripted keys and a made-up band; and its fonts' header is
+      # what the generator writes from the UV-21's tables
+      - name: the SURF module on the PC, its screens and keys
+        run: |
+          python3 radios/uv5rmini/tools/gen_surf_fonts.py --check
+          python3 radios/uv5rmini/tools/mini_surf_host.py check
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
@@ -381,6 +394,13 @@ jobs:
           system system-full tsysk1 --modules "$RUNNER_TEMP/mods" --module-key 000102030405060708090a0b0c0d0e0f
           # the image as built, without a key: it takes a module's lines and refuses the module
           system system-nokey tsys1 --short --modules "$RUNNER_TEMP/mods"
+          # SURF (mod/surf.c) as a module on the keyed image: it starts, draws its screen,
+          # sweeps inside its window, ends, and the image tunes back; the SURF with no end of
+          # its own is ended by BFMX; the stripe test (mod/stripes.c) takes a key and leaves
+          # its pick in the arena for the build that peeks
+          system system-surf tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --surf "$RUNNER_TEMP/mods/surf3.m5u" --surf-stay "$RUNNER_TEMP/mods/surf.m5u" \
+            --stripes "$RUNNER_TEMP/mods/stripes.m5u" --peek "$RUNNER_TEMP/mods/peek.m5u"
           # no RF chip and a panel that does not answer; a panel on both pins and an echoing cable
           system system-none tsys1 --short --panel none --rf absent
           system system-both-echo tsys1 --short --panel both --echo
