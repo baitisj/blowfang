@@ -30,9 +30,10 @@
  * bytes; variant 3 = SPI mode 3, 0x13 = mode 3 with PA15 raised), 'F' MCU flash at addr, 'J' SPI
  * JEDEC ID (in addr, no data), 'S' SPI flash at offset addr, 'E' end (addr = pass number, 0 for a
  * taste), 'X' MCU memory outside the flash at addr, 'x' end of those. At boot: the banner and a
- * taste. 'T' received: another taste; 'D': a full pass (the 128 KB of MCU flash, a taste, the whole
- * SPI flash); 'X': the extras; 'R': a system reset, so the bootloader listens for its flash-mode
- * frame again and the next image can go on with no hands. tools/uv21_kdh.py dump reads it.
+ * taste. 'T' received: the banner and another taste (how the PC confirms which radio this is); 'D': a full pass (the 128 KB of MCU flash, a taste, the whole
+ * SPI flash); 'X': the extras; 'R', or the byte 0x42 (the command byte of the bootloader's flash-mode
+ * frame, AA 42 ..): a system reset, so the bootloader listens for that frame again and the next
+ * image can go on with no hands. tools/uv21_kdh.py dump reads it.
  *
  * SPDX-License-Identifier: MIT */
 #include <stdint.h>
@@ -110,7 +111,7 @@ static uint32_t spi(uint32_t b) {
 
 static uint32_t spi0(uint32_t a) { (void)a; return spi(0); }
 
-static const char banner[] = "blowfang uv32 dumper 1";
+static const char banner[] = "blowfang uv32 dumper 2";
 
 static void cs(uint32_t sel) {                /* CS PA8, active low */
     PA(sel ? BRR : BSRR) = CS;
@@ -200,13 +201,16 @@ void reset(void) {
        their slow default, good to 2 MHz), and still as fast as the serial line at 8 MHz */
     S_CR1 = (1u << 9) | (1u << 8) | (6u << 3) | (1u << 2) | 3u;
     S_CR1 |= 1u << 6;
-    out('B', (uint32_t)banner, sizeof banner - 1, mem);
-    uint32_t n = 1, c = 'T';                  /* at boot: a taste */
+    uint32_t n = 1, c = 'T';                  /* at boot: the banner and a taste */
     for (;;) {
         if (c == 'D') pass(n++);
         if (c == 'X') extras();
-        if (c == 'R') SCB_AIRCR = 0x05FA0004; /* system reset: the bootloader listens again */
-        if (c == 'T') {
+        /* a system reset: the bootloader listens again. 0x42 is the command byte of the frame
+           that asks it for flash mode (AA 42 ..), sent every 50 ms by a waiting kdh.probe: the
+           first one resets this page, a later one finds the bootloader, and no hand is needed */
+        if ((c | 0x10) == 'R') SCB_AIRCR = 0x05FA0004;      /* 'R' is 0x52: one bit from 0x42 */
+        if (c == 'T') {                       /* the banner each time: it says which radio this is */
+            out('B', (uint32_t)banner, sizeof banner - 1, mem);
             taste();
             out('E', 0, 0, spi0);
         }

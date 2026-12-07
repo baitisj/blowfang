@@ -27,9 +27,9 @@ A job is a JSON file: who (the thread, one word), a channel to claim, how long, 
 steps. Every step is one of a fixed set (k6.install, k6.flash, k6.update, k6.upload, pluto,
 ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, uv380.flash, uv380.cmd,
 uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash, pluto.ble,
-ble.kiss, tnc.serve, tnc.plain, kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run, mod.air, serial.list,
-serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, mini.identify, mini.diag,
-mini.flash, mini.stage, mini.system, decode), turned into one
+ble.kiss, tnc.serve, tnc.plain, kplug.read, kdh.identify, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run,
+mod.air, serial.list, serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, mini.identify,
+mini.diag, mini.flash, mini.stage, mini.system, decode), turned into one
 command of the bench's own tools. There is no step that runs a script: a script could do anything,
 and the point is that the runner checks everything before it keys. The checks, in code:
 
@@ -44,7 +44,11 @@ and the point is that the runner checks everything before it keys. The checks, i
     write) / uv21_kdh's bootloader handshake, dumper capture and app-area flash (kdh.probe,
     kdh.dump, kdh.flash: the UV-21 Pro, or with "radio": "uv32" the UV-32 on its own cable, the
     same bootloader with a 120 KB app area; the flash takes one staged image whose sha256 the job
-    pins, region 1 only, and is a local submit only) / the bring-up image's console (kdh.console:
+    pins, region 1 only, and is a local submit only; a UV-32 flash also needs a kdh.identify step
+    for the UV-32 before it in the job, whose result the tool checks: the radio says who it is, by
+    our image's banner or the stock CPS ident and model reply, before anything is written; the one
+    way round is "recovery": "why" for a radio stuck in its bootloader that was confirmed on that
+    hub port before) / the bring-up image's console (kdh.console:
     its read-only commands only) / modem.uv21mod's RAM module upload to the port running SURF
     (uv21.mod: one of the checkout's radios/uv21/mod/*.c with checked -D numbers; the image's
     receive-only filter takes every register write a module makes); each radio on its own K-plug
@@ -189,7 +193,7 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "uv380.voice": 120, "uv380.sotto": 120, "uv380.air": 120, "uv380.rx": 240, "decode": 1200,
                 "pluto.fw": 900, "pluto.flash": 900, "pluto.ble": 600, "ble.kiss": 960, "tnc.serve": 3660, "tnc.plain": 1830,
                 "kplug.read": 180,
-                "kdh.probe": 240, "kdh.dump": 3600, "kdh.flash": 300, "kdh.console": 300,
+                "kdh.probe": 240, "kdh.dump": 3600, "kdh.flash": 300, "kdh.console": 300, "kdh.identify": 60,
                 "uv21.mod": 300, "uv21.sotto": 720, "mod.run": 300, "mod.air": 300,
                 "sim.soapyfang": 3600,
                 "serial.list": 30, "serial.identify": 90, "rt950.info": 60, "rt950.read": 1800, "rt950.compare": 60,
@@ -1159,13 +1163,29 @@ def check_step(job, i, step, rs, problems):
         check_kplug_args(args, what, problems)
         if step.get("background"):
             problems.append(f"{what}: never in the background")
-    elif do in ("kdh.probe", "kdh.dump", "kdh.console"):
+    elif do in ("kdh.probe", "kdh.dump", "kdh.console", "kdh.identify"):
         check_kdh_args(do, args, what, problems)
         if step.get("background") and not kdh_console_bg(step):
             problems.append(f"{what}: never in the background (only a kdh.console that sends nothing)")
     elif do == "kdh.flash":
         p = staged_file(step, "image", rs, what, problems)
-        app_max = KDH_RADIOS.get(step.get("radio", "uv21"), KDH_APP_MAX)
+        kr = step.get("radio", "uv21")
+        app_max = KDH_RADIOS.get(kr, KDH_APP_MAX)
+        if kr in KDH_IDENTIFY:            # no flash to a radio that hasn't said who it is
+            why = step.get("recovery")
+            before = [s for s in job["steps"][:i] if isinstance(s, dict)]
+            if why is not None:
+                if not (isinstance(why, str) and 0 < len(why.strip()) <= 200):
+                    problems.append(f"{what}: recovery: why this radio can't be identified now, in a line")
+            elif not any(s.get("do") == "kdh.identify" and s.get("radio", "uv21") == kr for s in before):
+                problems.append(f"{what}: a {kr} flash needs a kdh.identify step for the {kr} before it in the"
+                                " job (the radio must say who it is first), or \"recovery\": \"why\" for one"
+                                " stuck in its bootloader")
+            if not (isinstance(step.get("battery"), str) and 0 < len(step["battery"].strip()) <= 200):
+                problems.append(f"{what}: battery: the {kr} can't tell its battery over the cable, so the step"
+                                " carries what was seen (\"battery\": \"Jeff: full, on the charger\")")
+        elif "recovery" in step:
+            problems.append(f"{what}: recovery only on a radio that must be identified ({', '.join(KDH_IDENTIFY)})")
         if p and os.path.isfile(p) and not 0 < os.path.getsize(p) <= app_max:
             problems.append(f"{what}: image {p}: 1..{app_max} bytes (the app area)")
         check_commit(step, what, problems)
@@ -2189,9 +2209,13 @@ KDH_APP_MAX = 0xF000                         # uv21_kdh.APP_MAX: the bootloader'
 # them equal): "radio" on a kdh.* step picks the cable, the app area and the private folder; no
 # "radio" is the UV-21, as before the UV-32
 KDH_RADIOS = {"uv21": KDH_APP_MAX, "uv32": 0x1E000}
-KDH_STEPS = ("kdh.probe", "kdh.dump", "kdh.flash", "kdh.console")
+KDH_STEPS = ("kdh.probe", "kdh.dump", "kdh.flash", "kdh.console", "kdh.identify")
+# the radios no kdh.flash goes to without a kdh.identify before it in the same job
+# (uv21_kdh.RADIOS[...]["identify"]; tests/test_bench_kdh.py keeps them equal)
+KDH_IDENTIFY = ("uv32",)
 KDH_FLAGS = {"kdh.dump": ("--extras", "--reset")}   # no value: the UV-32 dumper's 'X' and 'R'
 KDH_OPTS = {"kdh.probe": ("--listen-s", "--wait-boot-s", "--boot-baud"),
+            "kdh.identify": ("--listen-s",),
             "kdh.dump": ("--passes", "--timeout-s"),
             "kdh.console": ("--listen-s", "--send", "--seconds", "--baud"),
             "kdh.flash": ("--listen-after-s",)}
@@ -2732,6 +2756,10 @@ def command(job, step, rd):
     if do in KDH_STEPS:              # "radio": "uv32" = the UV-32's cable, app area and dump layout
         kr = step_radio(step)
         which = ["--radio", kr] if kr != "uv21" else []   # a UV-21 job runs as before the option
+        identity = os.path.join(work(), "state", "identity.json")   # the last confirmed identity per radio
+    if do == "kdh.identify":         # reads only: our images' banners, else the stock CPS ident
+        return [py(), tool("uv21_kdh.py"), "identify", "--port", step_cable(step), "--out", rd,
+                "--radio", kr, "--state", identity] + args, co, False
     if do == "kdh.probe":
         return [py(), tool("uv21_kdh.py"), "probe", "--port", step_cable(step), "--out", rd] + args, co, False
     if do == "kdh.dump":             # the radio's firmware, unique ID and SPI flash stay on hamlet
@@ -2741,9 +2769,13 @@ def command(job, step, rd):
         return [py(), tool("uv21_kdh.py"), "console", "--port", step_cable(step), "--out", rd] + args, co, \
             bool(step.get("background")) and kdh_console_bg(step)
     if do == "kdh.flash":
+        who = []
+        if kr in KDH_IDENTIFY:       # the tool refuses without this run's identity, or a recovery
+            who = (["--recovery", step["recovery"].strip(), "--state", identity] if step.get("recovery")
+                   else ["--identity", os.path.join(rd, f"identity-{kr}.json")])
         return [py(), tool("uv21_kdh.py"), "flash", "--port", step_cable(step), "--out", rd,
                 "--image", os.path.realpath(os.path.expanduser(step["image"])),
-                "--sha256", step["sha256"]] + which + key_opt(tool("uv21_kdh.py"), key) + args, co, False
+                "--sha256", step["sha256"]] + which + who + key_opt(tool("uv21_kdh.py"), key) + args, co, False
     uv21_key = key_opt(os.path.join(co, "modem", "uv21mod.py"), key)
     if do == "uv21.mod":
         defs = [x for d in args[1:] for x in ("-D", d)]
@@ -2814,7 +2846,7 @@ def uses_ic7100(step):
 # read-only steps (a logger on the UV-21's console, a stock clone read on the K6's cable)
 CABLE_STEPS = {"k6.install": "k6", "k6.flash": "k6", "k6.update": "k6", "logger": "k6",
                "kplug.read": "uv21", "kdh.probe": "uv21", "kdh.dump": "uv21", "kdh.flash": "uv21",
-               "kdh.console": "uv21", "uv21.mod": "uv21", "uv21.sotto": "uv21",
+               "kdh.console": "uv21", "kdh.identify": "uv21", "uv21.mod": "uv21", "uv21.sotto": "uv21",
                "mini.identify": "uv5rmini", "mini.diag": "uv5rmini", "mini.flash": "uv5rmini",
                "mini.system": "uv5rmini"}
 CABLE_PICK = ("logger", "kplug.read")
@@ -3216,6 +3248,9 @@ FLASH_STEPS = ("k6.install", "k6.flash", "k6.update", "kdh.flash", "uv380.flash"
 
 
 def step_battery_radio(step):
+    if step["do"] in KDH_STEPS:           # the UV-21; a radio the monitor can't read (the UV-32) has none
+        r = step.get("radio", "uv21")
+        return r if r in getattr(bb, "RADIOS", ("uv21",)) else None
     for pre, radio in STEP_BATTERY:
         if step["do"].startswith(pre):
             return radio or step.get("radio", "k6")
@@ -3357,6 +3392,9 @@ def battery_flash_ok(ctx, step):
     if bb is None or step["do"] not in FLASH_STEPS:
         return
     radio = step_battery_radio(step)
+    if radio is None:                     # no reading to be had: the step carries what was seen
+        ctx.say(f"battery, as the job says: {step.get('battery')}")
+        return
     ok, why = bb.flash_ok(radio, strict=radio == "rt950" and not step.get("recovery"))
     if not ok:
         raise Refused(f"no flash on a low battery: {why}")

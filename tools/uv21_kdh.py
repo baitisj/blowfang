@@ -13,7 +13,23 @@ default) or uv32 picks the app area's size and what a complete dump holds; a cap
       (UV-21 port 2 ran at 57,600): each command 42 goes out at that speed too, then at 115200
       for the bootloader it resets into.
 
+  uv21_kdh.py identify --radio R --port P --out RUN [--state FILE]
+      confirm that the radio on this cable is R, by what it answers, before anything is flashed.
+      It listens first (a K6's lines end it; so does anything it can't place: nothing more is sent
+      to a stranger). On a quiet line it asks what could be running, in this order: our own images
+      (the bring-up image answers ? with its banner, the UV-32 dumper answers T with its banner
+      frame: "blowfang uv32 ..." names the radio, another radio's name is a refusal), then the stock
+      firmware (the CPS ident for that model and its M reply, which must match). Reads only. Writes
+      RUN/identity-R.json (radio, how, what it said, the port, the time); --state keeps the last
+      confirmed identity per radio, which a recovery flash asks for. A radio sitting in its
+      bootloader can't be told from another KDH radio: identify it before it goes there.
+
   uv21_kdh.py flash --port P --out RUN --image IMG --sha256 HEX [--key-file K] [--listen-after-s S]
+                    [--identity RUN/identity-R.json] [--recovery WHY --state FILE]
+      A radio that must be identified (the UV-32) is flashed only with --identity: this run's
+      identify result for the same radio on the same port, under 30 minutes old. The one way
+      round it is --recovery WHY, for a radio stuck in its bootloader, and only if --state shows
+      that radio was confirmed on this hub port before.
       write IMG to the app area (0x08001000 up) through the bootloader: region 1 only, never
       region 2 (0x1FFFE400, Baofeng's own code). The bootloader erases only the pages it is sent,
       so a 1 KB image costs exactly page 0 of the stock app. IMG's sha256 must match --sha256.
@@ -62,9 +78,11 @@ flash that stops part way is restarted from the handshake, with the radio still 
 SPDX-License-Identifier: MIT
 """
 import argparse
+import glob
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 import time
@@ -79,11 +97,20 @@ APP_BASE = 0x08001000
 APP_MAX = 0xF000                           # the UV-21's bootloader refuses offsets from 0xF000
 # what differs by radio: the app area (from APP_BASE), the highest initial stack pointer an image
 # may name, the MCU flash a dump holds (None: the flash size register says), the dumper's banner
+# For identify: "cps" the stock firmware's CPS ident (bench_kplug.IDENTS) and what its M reply must
+# start with; "probes" the bytes our own images answer with their banner (sent one at a time, on a
+# quiet line only); "identify" True: no flash without a confirmed identity.
 RADIOS = {
-    "uv21": {"app_max": APP_MAX, "sp_max": 0x20004000, "flash": None, "banner": b"blowfang uv21 dumper"},
-    # FT32F072: 128 KB, app 0x08001000-0x0801EFFF (public: the WaveX project's hardware notes)
-    "uv32": {"app_max": 0x1E000, "sp_max": 0x20004000, "flash": 0x20000, "banner": b"blowfang uv32 dumper"},
+    "uv21": {"app_max": APP_MAX, "sp_max": 0x20004000, "flash": None, "banner": b"blowfang uv21 dumper",
+             "cps": ("normal", rb"UV21"), "probes": (), "identify": False},
+    # FT32F072: 128 KB, app 0x08001000-0x0801EFFF (public: the WaveX project's hardware notes).
+    # The stock M reply is a guess until the first read (the UV-21 says "UV21    +L00000", the
+    # UV-5R Mini "5RMINI  +L00000"): a wrong guess refuses, it never passes another radio.
+    "uv32": {"app_max": 0x1E000, "sp_max": 0x20004000, "flash": 0x20000, "banner": b"blowfang uv32 dumper",
+             "cps": ("color", rb"UV-?32"), "probes": (b"?", b"T"), "identify": True},
 }
+IDENTITY_MAX_S = 1800.0                    # flash: how old this run's identity may be
+OUR_IMAGE = re.compile(rb"blowfang ([a-z0-9]+) ([a-z]+) ?(\d*)")   # "blowfang uv32 bringup 1"
 ACK = 0x06
 REPLY_S = 2.0                              # the 5RM tool waits as long for each reply
 CMD_HANDSHAKE, CMD_REGION1, CMD_PACKAGE, CMD_END = 0x01, 0x04, 0x03, 0x45
@@ -240,12 +267,133 @@ def cmd_probe(a, port=None, log=print):
     return 0 if res["handshake"] == "ack" else 2
 
 
+# ---- which radio is on the cable ----
+
+def hub_of(port):
+    """the port's /dev/serial/by-path name (the hub socket the cable is in), None if it has none"""
+    real = os.path.realpath(port)
+    for p in sorted(glob.glob("/dev/serial/by-path/*")):
+        if os.path.realpath(p) == real:
+            return os.path.basename(p)
+    return None
+
+
+def our_image(text):
+    """(radio, text) for the first blowfang image banner in what a radio sent, else None"""
+    m = OUR_IMAGE.search(text)
+    return (m.group(1).decode(), m.group(0).decode().strip()) if m else None
+
+
+def cmd_identify(a, port=None, log=print, now=time.time, hub=None):
+    radio, r, hub = a.radio, RADIOS[a.radio], hub or hub_of
+    os.makedirs(a.out, exist_ok=True)
+    res = {"step": "identify", "radio": radio, "ok": False, "how": None, "said": None,
+           "port": os.path.realpath(a.port), "hub": hub(a.port), "at": None}
+    port = port or bench_kplug.Port(a.port)
+    rc = 2
+    try:
+        heard = port.drain(a.listen_s)
+        if b"K6 " in heard:
+            res["how"] = "a K6 is talking on this cable"
+            rc = 4
+            return rc
+        seen = our_image(heard)
+        sent = []
+        if not seen and not heard:        # a quiet line: ask our own images, one byte at a time
+            for probe in r["probes"]:
+                port.write(probe)
+                sent.append(probe)
+                heard += port.read(1 << 12, timeout=1.5, gap=0.3)
+                seen = our_image(heard)
+                if seen or heard:
+                    break
+        if seen:
+            res["said"] = seen[1]
+            res["how"] = "image"
+            res["ok"] = seen[0] == radio
+            if not res["ok"]:
+                res["how"] = f"another radio's image answers: {seen[1]}"
+        elif heard:
+            res["said"] = bench_kplug.printable(heard[:60])
+            res["how"] = "something else is talking on this cable; nothing more was sent"
+        else:
+            if sent:
+                port.drain(1.2)           # let a stock radio forget the stray bytes
+            got = bench_kplug.ident(port, [r["cps"][0]], log)
+            if not got:
+                res["how"] = "nothing answered (off, in its bootloader, or not this radio)"
+            else:
+                model = got[1].get("M", b"")
+                res["said"] = f"ident {got[0]}, M {bench_kplug.printable(model)}"
+                res["ok"] = bool(re.match(r["cps"][1], model))
+                res["how"] = "stock" if res["ok"] else f"the stock firmware names another model: {res['said']}"
+        if res["ok"]:
+            res["at"] = now()
+            rc = 0
+        else:
+            rc = 6
+        return rc
+    finally:
+        port.close()
+        json.dump(res, open(os.path.join(a.out, f"identity-{radio}.json"), "w"), indent=1)
+        state = getattr(a, "state", None)
+        if res["ok"] and state:
+            try:
+                known = json.load(open(state))
+            except (OSError, ValueError):
+                known = {}
+            known[radio] = {k: res[k] for k in ("how", "said", "hub", "at")}
+            os.makedirs(os.path.dirname(os.path.abspath(state)), exist_ok=True)
+            json.dump(known, open(state, "w"), indent=1)
+        log(f"identify {radio}: {'confirmed, ' if res['ok'] else 'NOT confirmed: '}{res['how']}"
+            + (f" ({res['said']})" if res["said"] and res["ok"] else ""))
+
+
+def identity_problem(a, radio, now=time.time, hub=None):
+    """why this flash may not go (None: it may): a radio that must be identified needs this run's
+    identify result, or a recovery with a reason and an earlier confirmation on this hub port"""
+    if not RADIOS[radio]["identify"]:
+        return None
+    hub = hub or hub_of
+    why = getattr(a, "recovery", None)
+    if why:
+        try:
+            known = json.load(open(a.state))[radio]
+        except (AttributeError, TypeError, OSError, ValueError, KeyError):
+            return f"a recovery flash needs an earlier confirmed identity for the {radio} (--state)"
+        if not known.get("hub") or known.get("hub") != hub(a.port):
+            return (f"a recovery flash: the {radio} was last confirmed on hub port {known.get('hub')},"
+                    f" this cable is on {hub(a.port)}")
+        return None
+    path = getattr(a, "identity", None)
+    if not path:
+        return f"no identity: run identify --radio {radio} on this cable first"
+    try:
+        d = json.load(open(path))
+    except (OSError, ValueError):
+        return f"no identity result at {path}: run identify --radio {radio} first"
+    if d.get("radio") != radio or d.get("ok") is not True:
+        return f"{path} does not confirm a {radio}: {d.get('how')}"
+    if d.get("port") != os.path.realpath(a.port):
+        return f"the {radio} was identified on {d.get('port')}, this flash is for {os.path.realpath(a.port)}"
+    age = now() - (d.get("at") or 0)
+    if not 0 <= age <= IDENTITY_MAX_S:
+        return f"the {radio}'s identity is {age / 60:.0f} min old ({IDENTITY_MAX_S / 60:.0f} at most): identify again"
+    return None
+
+
 def cmd_flash(a, port=None, log=print):
     image = open(a.image, "rb").read()
     got = hashlib.sha256(image).hexdigest()
     if got != a.sha256.lower():
         log(f"refusing: {a.image} is sha256 {got}, not the {a.sha256} that was approved")
         return 5
+    bad = identity_problem(a, getattr(a, "radio", "uv21"))
+    if bad:
+        log(f"refusing: {bad}")
+        return 6
+    if RADIOS[getattr(a, "radio", "uv21")]["identify"] and getattr(a, "recovery", None):
+        log(f"RECOVERY flash, the radio not identified in this run: {a.recovery}")
     keyed = None
     if getattr(a, "key_file", None):
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -595,11 +743,15 @@ def cmd_console(a, port=None, log=print):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("probe", "flash", "dump"):
+    for name in ("probe", "flash", "dump", "identify"):
         p = sub.add_parser(name)
         p.add_argument("--port", required=True)
         p.add_argument("--out", required=True)
         p.add_argument("--listen-s", type=float, default=1.0, dest="listen_s")
+        if name == "identify":
+            p.add_argument("--radio", choices=sorted(RADIOS), required=True)
+            p.add_argument("--state", help="keep the last confirmed identity per radio in this file")
+            continue
         if name == "probe":
             p.add_argument("--wait-boot-s", type=float, default=0.0, dest="wait_boot_s",
                            help="first send command 42 until the radio is switched on (flash mode, no keys)")
@@ -615,6 +767,9 @@ def main(argv=None):
                            help="the module key to write over the image's placeholder (after the sha256 check)")
             p.add_argument("--listen-after-s", type=float, default=0.0, dest="listen_after_s",
                            help="save what the new image prints for this long after the end command")
+            p.add_argument("--identity", help="this run's identify result (identity-RADIO.json)")
+            p.add_argument("--recovery", help="why this radio can't be identified now (stuck in its bootloader)")
+            p.add_argument("--state", help="the file identify --state keeps (a recovery needs it)")
         if name == "dump":
             p.add_argument("--private", required=True)
             p.add_argument("--passes", type=int, default=2, choices=(1, 2, 3))
@@ -635,7 +790,7 @@ def main(argv=None):
     p.add_argument("--baud", type=int, default=BAUD, choices=BAUDS)
     a = ap.parse_args(argv)
     return {"probe": cmd_probe, "flash": cmd_flash, "dump": cmd_dump, "frames": cmd_frames,
-            "console": cmd_console}[a.cmd](a)
+            "console": cmd_console, "identify": cmd_identify}[a.cmd](a)
 
 
 if __name__ == "__main__":
