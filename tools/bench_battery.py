@@ -30,18 +30,29 @@ read; the radios print these lines on their own, except the UV-380, which is ask
                                  written once on its USB serial: OpenRTX's own low-passed battery
                                  reading. An image from before 2026-11-30 answers without batt=
                                  (UNKNOWN). A job's uv380.cmd steps put the same line in its logs
+  uv5rmini "BFSY n rf=... bat=N" its BLOWFANG system image's report, asked with "BFID" at 9600 baud
+                                 (image 7 on): the board's battery divider through the chip's
+                                 10-bit converter. No volts: the divider's ratio is not measured.
+                                 Its state goes by N >> 2, the number the stock firmware compares
+                                 with six marks in the radio's calibration (140 145 155 165 183
+                                 205 on ours): LOW under 150, WARN under 160 (our own levels,
+                                 between its second and fourth mark; state/battery-limits.json
+                                 "uv5rmini": {"low_n8": N, "warn_n8": N} sets others). An older
+                                 image answers without bat= (UNKNOWN); the update core and the
+                                 stock firmware say nothing to "BFID" (UNKNOWN, no line)
 
 States: OK, CHARGER (above the charger level: on charge or just off it, so it says little about the
 battery), WARN (below the warn level, or falling fast enough to reach the low level within
 TREND_LEAD_MIN), LOW (below the low level: no flash; an RT-950 flash also needs a fresh reading),
 UNKNOWN (no reading: never taken as OK), SILENT (UV-21: no line at all, the radio may be off or
 browned out), MISSING (a radio on its own USB serial, the UV-380, that answered before and is no
-longer on USB: off, flat or unplugged; "seen" in battery.json says when it last was). All four radios run on 7.4 V two-cell packs, so one set of levels for all, overridden
+longer on USB: off, flat or unplugged; "seen" in battery.json says when it last was). The four radios that read volts run on 7.4 V two-cell packs, so one set of levels for them, overridden
 per radio in state/battery-limits.json.
 
 Files ($BLOWFANG_WORK/state): battery/RADIO.csv (utc, mV or empty, state, why, ADC counts, bars),
 battery.json (the last reading of each radio, which the inbox's status.json carries). A reading is
-a dict: {"mv": N} (K6, RT-950, UV-380) or {"adc": N, "bars": B, "est_mv": N} (UV-21).
+a dict: {"mv": N} (K6, RT-950, UV-380), {"adc": N, "bars": B, "est_mv": N} (UV-21) or
+{"adc": N, "n8": N >> 2} (UV-5R Mini).
 SPDX-License-Identifier: MIT"""
 import argparse
 import csv
@@ -52,8 +63,9 @@ import sys
 import time
 from datetime import datetime, timezone
 
-RADIOS = ("k6", "uv21", "rt950", "uv380")
+RADIOS = ("k6", "uv21", "rt950", "uv380", "uv5rmini")
 BAUD = 115200
+BAUDS = {"uv5rmini": 9600}    # the Mini's system image speaks 9600 on its K-plug
 READ_S = 25.0                 # the K6 CFG, UV-21 alive and RT-950 bat lines each come every 10 s
 EVERY_S = 600                 # Jeff: every 10 minutes
 STALE_S = 30 * 60             # a reading older than this says nothing for a flash
@@ -64,9 +76,12 @@ TREND_LEAD_MIN = 60           # WARN when the trend reaches LOW within this many
 LIMITS = {"warn_mv": 7200, "low_mv": 7000, "charger_mv": 8300}
 UV21_CAL_RAW = 2537           # the UV-21 firmware's default: these counts are 7.60 V (no radio's own yet)
 UV21_CAL_MV = 7600
+MINI_LIMITS = {"warn_n8": 160, "low_n8": 150}   # on the stock firmware's 8-bit scale (reading >> 2)
 
 REPORT = {"k6": "K6 CFG", "uv21": "alive", "uv380": "tune "}   # the line that would carry it
-ASK = {"uv380": b"tune\r\n"}                             # a radio that prints it only when asked
+ASK = {"uv380": b"tune\r\n", "uv5rmini": b"BFID\r\n"}     # a radio that prints it only when asked
+RE_MINI = re.compile(r"(^|\s)BFSY \d+ rf=")              # the Mini's report line (maybe log-prefixed), not its rx or module lines
+RE_MINI_BAT = re.compile(r"\bbat=(\d{1,4})\b")            # the converter's ten bits, decimal
 RE_BATT = re.compile(r"\bbatt=(\d{3,5})\b")              # mV: the K6's and the UV-380's batt=
 RE_K6BATT = re.compile(r"^K6 BATT mv=(\d{3,5})\b")         # EXPLORE's line (image after 2026-12-02)
 RE_TUNE = re.compile(r"(^|\s)tune lvl=")                  # the UV-380's tune line (maybe log-prefixed)
@@ -130,7 +145,18 @@ def parse(radio, line):
     if radio == "uv380":
         m = RE_BATT.search(line) if RE_TUNE.search(line) else None
         return {"mv": int(m.group(1))} if m and int(m.group(1)) > 0 else None
+    if radio == "uv5rmini":
+        m = RE_MINI_BAT.search(line) if RE_MINI.search(line) else None
+        return {"adc": int(m.group(1)), "n8": int(m.group(1)) >> 2} if m and 0 < int(m.group(1)) <= 1023 else None
     return None
+
+
+def mini_limits():
+    try:
+        over = json.load(open(state_dir("battery-limits.json"))).get("uv5rmini", {})
+    except (OSError, ValueError, AttributeError):
+        over = {}
+    return dict(MINI_LIMITS, **{k: int(v) for k, v in over.items() if k in MINI_LIMITS})
 
 
 def read_lines(lines, radio, seconds=READ_S, clock=time.monotonic):
@@ -143,18 +169,18 @@ def read_lines(lines, radio, seconds=READ_S, clock=time.monotonic):
             r = parse(radio, ln)
             if r is not None:
                 return r, seen
-            if radio in REPORT and ln.startswith(REPORT[radio]):
+            if (radio in REPORT and ln.startswith(REPORT[radio])) or (radio == "uv5rmini" and RE_MINI.search(ln)):
                 return None, seen               # its report came, without the field: an older image
         if clock() >= end:
             break
     return None, seen
 
 
-def serial_lines(port, ask=None):
+def serial_lines(port, ask=None, baud=BAUD):
     """the port's lines, read only (as modem.k6_harness listen opens it), after writing `ask` once
     when the radio needs asking; None while quiet"""
     import serial                           # pyserial
-    ser = serial.Serial(port, BAUD, timeout=0.2)
+    ser = serial.Serial(port, baud, timeout=0.2)
     try:
         if ask:
             ser.write(ask)
@@ -200,6 +226,13 @@ def slope_mv_per_min(pts):
 
 def classify(radio, r, seen, past, lim=None):
     """(state, why) for one reading. past: [(t, mV)] before it, for the trend"""
+    if r is not None and "n8" in r:             # the Mini: no volts, the stock firmware's own scale
+        ml = mini_limits()
+        txt = (f"reading {r['adc']} of 1023, {r['n8']} on the stock firmware's scale (no volts: the divider"
+               f" is not measured; LOW under {ml['low_n8']}, WARN under {ml['warn_n8']})")
+        if r["n8"] < ml["low_n8"]:
+            return "LOW", txt + ": charge it; no flash"
+        return ("WARN" if r["n8"] < ml["warn_n8"] else "OK"), txt
     lim = lim or limits(radio)
     if r is not None and "adc" in r:            # the UV-21: no volts calibration yet, its own bars
         est = f", about {r['est_mv'] / 1000:.2f} V" if r.get("est_mv") else ""
@@ -215,6 +248,9 @@ def classify(radio, r, seen, past, lim=None):
             return "SILENT", "no line from the UV-21 at all: off, browned out or not in SURF"
         if radio == "uv380" and seen:
             return "UNKNOWN", "no batt= on its tune line: an image from before 2026-11-30"
+        if radio == "uv5rmini":
+            return "UNKNOWN", ("no bat= in its report: a system image before image 7" if seen else
+                               "no answer to BFID: off, in its update core, or not on a BLOWFANG system image")
         return "UNKNOWN", ("no battery field in its lines" if seen else "no line from the radio")
     if mv < lim["low_mv"]:
         return "LOW", f"{mv} mV is under {lim['low_mv']}: charge it; no flash"
@@ -317,7 +353,7 @@ def read_radio(radio, port, busy=lambda dev: False, seconds=READ_S, lines=None, 
         found = True
     else:
         kept = []
-        src = lines if lines is not None else serial_lines(port, ASK.get(radio))
+        src = lines if lines is not None else serial_lines(port, ASK.get(radio), BAUDS.get(radio, BAUD))
         try:
             r, seen = read_lines(watched(src, kept), radio, seconds)
             st, why = classify(radio, r, seen, past)

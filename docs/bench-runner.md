@@ -250,7 +250,8 @@ hamlet.
 
 Jeff's standard (2026-11-30): every active bench radio's battery is read every 10 minutes, logged
 per radio, warned on early, and nothing is flashed on a low battery. `tools/bench_battery.py` does
-the reading, from what each radio already prints on its cable (the UV-380 is asked with `tune`),
+the reading, from what each radio already prints on its cable (the UV-380 is asked with `tune`,
+the UV-5R Mini with `BFID`),
 read only and only when no other process has the port open:
 
 | Radio | Line | Until then |
@@ -259,6 +260,7 @@ read only and only when no other process has the port open:
 | UV-21 | `bat_adc=N bars=B` on its `alive` lines (every 10 s, in SURF and while sotto is armed): ADC counts and the radio's own bars; bars 0 is LOW, 1 WARN. Beside them `est_mv`, an estimate in volts through the firmware's default calibration point (2,537 counts = 7.60 V), not measured on this radio: `"uv21": {"cal_raw": N}` in `state/battery-limits.json` sets its own | UNKNOWN; SILENT when no line comes at all |
 | RT-950 | `bat X.X V` from its SURF image, on `$RT950_CABLE` | UNKNOWN |
 | UV-380 | `tune ... batt=MV`, its probe image's answer to `tune` (a query that changes nothing; the battery tool writes it once, as the radio prints nothing on its own), OpenRTX's own low-passed reading; a job's `uv380.cmd` steps put the same line in its logs | UNKNOWN on an image from before 2026-11-30 (no `batt=`); MISSING when it answered before and is no longer on USB (off, flat or unplugged; the why says when it last answered, or that it sits in its DFU bootloader) |
+| UV-5R Mini | `BFSY n rf=... bat=N`, its BLOWFANG system image's report, asked with `BFID` at 9600 baud (image 7 on): the battery's divider through the chip's 10-bit converter. No volts yet (the divider's ratio is not measured): the state goes by N >> 2, the stock firmware's scale, LOW under 150 and WARN under 160 (`state/battery-limits.json` `"uv5rmini": {"low_n8": N, "warn_n8": N}` sets others). A `mini.flash` step is refused on a LOW reading | UNKNOWN on an image before 7 (no `bat=`), and when nothing answers `BFID` (off, in its update core, or on another firmware) |
 
 The runner reads every radio every 10 minutes while it is idle, and the radios a job touches right
 before and right after it (`res["battery"]` in its result). While a job runs (an armed job can wait

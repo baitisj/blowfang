@@ -48,6 +48,55 @@ def test_each_radio_reads_its_own_field():
     assert bb.parse("uv380", "K6 CFG batt=7820") is None
 
 
+MINI_ID = ("BFSY 7 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=085 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 "
+           "ms=5082102 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=731 cal=1 nor=C46015 pam=B4")
+
+
+def test_the_mini_is_asked_at_its_own_speed_and_reads_no_volts(work):
+    assert bb.ASK["uv5rmini"] == b"BFID\r\n" and bb.BAUDS["uv5rmini"] == 9600
+    assert bb.parse("uv5rmini", MINI_ID) == {"adc": 731, "n8": 182}
+    assert bb.parse("uv5rmini", "19:03:00.085: " + MINI_ID) == {"adc": 731, "n8": 182}   # a job's log
+    assert bb.parse("uv5rmini", "BFSY 7 rx hz=440850000 lv=085 no=45 gl=60 sq=0 ms=11931 bat=731") is None
+    assert bb.parse("uv5rmini", "link tx D q=01 r=0 bat=731/729") is None         # a module's line is not it
+    assert bb.parse("uv5rmini", MINI_ID.replace("bat=731", "bat=0")) is None      # the converter did not answer
+    r, st, why = bb.read_radio("uv5rmini", "/dev/mini", lines=lines("junk", MINI_ID))
+    assert (r, st) == ({"adc": 731, "n8": 182}, "OK") and "no volts" in why
+    assert bb.read_radio("uv5rmini", "/dev/mini", lines=lines(MINI_ID.replace("bat=731", "bat=630")))[1] == "WARN"
+    r, st, why = bb.read_radio("uv5rmini", "/dev/mini", lines=lines(MINI_ID.replace("bat=731", "bat=590")))
+    assert st == "LOW" and "no flash" in why
+    # image 6's report has no bat=: said so, and the read ends at that line
+    six = MINI_ID.replace("BFSY 7", "BFSY 6").split(" bat=")[0]
+    r, st, why = bb.read_radio("uv5rmini", "/dev/mini", lines=lines(six, MINI_ID))
+    assert (r, st) == (None, "UNKNOWN") and "before image 7" in why
+    r, st, why = bb.read_radio("uv5rmini", "/dev/mini", lines=iter([None] * 3), seconds=0)
+    assert st == "UNKNOWN" and "no answer to BFID" in why
+    (work / "state").mkdir(exist_ok=True)
+    (work / "state" / "battery-limits.json").write_text('{"uv5rmini": {"low_n8": 185}}')
+    assert bb.read_radio("uv5rmini", "/dev/mini", lines=lines(MINI_ID))[1] == "LOW"
+    row = (work / "state" / "battery" / "uv5rmini.csv").read_text().splitlines()[0].split(",")
+    assert row[1] == "" and row[2] == "OK" and row[-2:] == ["731", ""]            # no mV, the counts
+
+
+def test_a_mini_flash_is_refused_on_a_low_battery_and_goes_when_unknown(work):
+    br = runner()
+
+    class Ctx:
+        said = []
+
+        def say(self, s):
+            self.said.append(s)
+    assert br.step_battery_radio({"do": "mini.flash"}) == "uv5rmini" and "mini.flash" in br.FLASH_STEPS
+    assert br.job_radios({"steps": [{"do": "mini.system", "ask": "id"}]}) == ["uv5rmini"]
+    bb.read_radio("uv5rmini", "/dev/mini", lines=lines(MINI_ID.split(" bat=")[0]))
+    br.battery_flash_ok(Ctx(), {"do": "mini.flash"})                 # an older image: a note, not a stop
+    assert "UNKNOWN" in Ctx.said[-1]
+    bb.read_radio("uv5rmini", "/dev/mini", lines=lines(MINI_ID.replace("bat=731", "bat=590")))
+    with pytest.raises(br.Refused, match="low battery"):
+        br.battery_flash_ok(Ctx(), {"do": "mini.flash"})
+    bb.read_radio("uv5rmini", "/dev/mini", lines=lines(MINI_ID))
+    br.battery_flash_ok(Ctx(), {"do": "mini.flash"})
+
+
 def test_the_uv380_is_asked_and_an_older_image_says_so():
     assert bb.ASK["uv380"] == b"tune\r\n"
     assert bb.read_radio("uv380", "/dev/uv380", lines=lines("heard x", UV380_TUNE))[:2] == ({"mv": 7790}, "OK")
@@ -252,7 +301,7 @@ def test_the_watch_reads_free_radios_by_cable_and_held_ones_by_their_logs(work, 
     job = {"id": "spk1", "steps": [{"do": "uv21.sotto", "args": ["440850000", "5000"]}, {"do": "wait"}]}
     w = br.BatteryWatch(job, str(rd), every=3600)
     out = w.look()
-    assert free == ["k6", "rt950", "uv380"]                         # never the UV-21's own cable
+    assert free == ["k6", "rt950", "uv380", "uv5rmini"]             # never the UV-21's own cable
     assert out["uv21"][0] == {"adc": 2570, "bars": 4, "est_mv": 7699} and out["uv21"][1] == "OK"
     assert w.look()["uv21"][1] == "UNKNOWN"                          # no new alive line since
     w.start()
