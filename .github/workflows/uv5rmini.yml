@@ -191,6 +191,11 @@ jobs:
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/ble.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BLE_SECONDS=2 \
             --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bledry.m5u"
+          # the same stand-in with the K6 link in it (image 6's transmitter) and one frame of its
+          # own in the pipe: the simulator runs the over from inside the Bluetooth loop
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c --level 3 -D BLE_DRY \
+            -D BLE_LINK -D BLE_LINK_SELF -D BLE_SECONDS=8 \
+            --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blelinkdry.m5u"
           # the data link with a K6 (mod/linkrx.c, mod/link.h, c/k6/mod/minilink.h): as it listens
           # on image 5, and for image 6 (level 3, the guarded transmitter) with one ping, which
           # the simulator runs; the transmit gate's own test and the module that hangs keyed are
@@ -464,6 +469,11 @@ jobs:
           # interrupt register as it found them
           system system-ble tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --ble "$RUNNER_TEMP/mods/bledry.m5u"
+          # a frame from the pipe out as one over of the K6 link, stepped by the Bluetooth
+          # module's loop: the packet twice, AG7EW in Morse, and the watchdog fed all the way
+          # (4.5 s of over against its 4 s; on the radio the first such over ended in it)
+          system system-blelink tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --ble-link "$RUNNER_TEMP/mods/blelinkdry.m5u"
           # the transmit gate (image 6): its edges walked by mod/txtest.c under the chip model's
           # own rules, one over of the K6 link (its packet twice, AG7EW in Morse), and a module
           # that hangs keyed with the amplifier on (the watchdog, then PR0 low and the chip's

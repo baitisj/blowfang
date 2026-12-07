@@ -32,7 +32,9 @@ while keyed; the amplifier's register with anything but its idle value or, keyed
 the amplifier on, the VHF one ever; the speaker switched on while keyed; PR0 high at any
 receive. Not keyed, the rules are image 5's: the state only idle and the two receive values.
 --tx runs mod/txtest.c along the gate's edges, --link an over of the K6 link (mod/linkrx.c:
-the packet must be the link's, twice, and the over must end with AG7EW in Morse), and
+the packet must be the link's, twice, and the over must end with AG7EW in Morse),
+--ble-link the same over stepped from inside the Bluetooth module's loop (mod/ble.c with its
+stand-in controller: the watchdog must be fed all the way through it), and
 --tx-hang a module that hangs keyed with the amplifier on: the watchdog ends it, and the image
 must put PR0 low and reset the chip before anything else when it is back.
 
@@ -540,6 +542,10 @@ def main():
                     "--short")
     ap.add_argument("--link", type=Path, help="mod/linkrx.c built --level 3 -D LINK_PING=1 -D LINK_SECONDS=9: one "
                     "over of the K6 link, the packet twice and AG7EW in Morse; needs --module-key and sets --short")
+    ap.add_argument("--ble-link", type=Path, help="mod/ble.c built --level 3 -D BLE_DRY -D BLE_LINK -D BLE_LINK_SELF "
+                    "-D BLE_SECONDS=8: the pipe's frame goes out as one over of the K6 link from inside the "
+                    "Bluetooth module's own loop, and the watchdog is fed all the way; needs --module-key and "
+                    "sets --short")
     ap.add_argument("--tx-hang", type=Path, help="mod/hang.c built --level 3 -D HANG_KEYED_SIM: the last module of "
                     "the run hangs keyed, the watchdog ends it, and the image must come back with the chip reset "
                     "first; needs --module-key and sets --short")
@@ -556,10 +562,10 @@ def main():
         ap.error("--scan needs --module-key")
     if o.ble and not o.module_key:
         ap.error("--ble needs --module-key")
-    if (o.tx or o.link or o.tx_hang) and not o.module_key:
-        ap.error("--tx, --link and --tx-hang need --module-key")
+    if (o.tx or o.link or o.ble_link or o.tx_hang) and not o.module_key:
+        ap.error("--tx, --link, --ble-link and --tx-hang need --module-key")
     o.short = (o.short or bool(o.surf) or bool(o.stripes) or bool(o.scan) or bool(o.ble) or bool(o.tx)
-               or bool(o.link) or bool(o.tx_hang))
+               or bool(o.link) or bool(o.ble_link) or bool(o.tx_hang))
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
@@ -818,6 +824,28 @@ def main():
                        "link end rx=00 tx=01 bad=00 sync=0000 spur=0000 idle=0000",
                        "BFSY 6 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
+    if o.ble_link:
+        # the same over from inside the Bluetooth module (mod/ble.c with the stand-in controller
+        # and a frame of its own in the pipe): its loop steps the over between the controller's
+        # turns, so the watchdog's feed is the loop's to keep up; the model's four seconds end
+        # the run if it does not (on the radio, 2026-12-07, they did)
+        now["mod"] = 2
+        state = r" t=\d+ posts=\d+ wakes=[01] ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
+        gates = r"ble irq n=0 rx=0 evn=0 icfg=[0-9a-f]{5}%s[0-9a-f]{2} was=[0-9a-f]{5}[048c][0-9a-f]{2} ipm=0 lock=0 "
+        gates += r"on=0000 pend=0000 fin=0 ck=0$"
+        script += load(mini_mod.sign(o.ble_link.read_bytes(), key, 560), "BFSY 6 mod run 00000230",
+                       re.compile("ble up" + state), re.compile("ble adv" + state),
+                       re.compile(gates % "[37bf]"),
+                       "ble link on 440850000 level 3",
+                       "ble link tx q=01 r=0",
+                       re.compile(r"ble dry msgs 2 ticks 1$"),
+                       re.compile("ble end" + state),
+                       re.compile(gates % "[0-9a-f]"),
+                       "ble link rx=0 bad=0 tx=1 kiss in=1 out=0 dropped=0 again=0 sync=0000",
+                       "ble rc 0 at 00000000 qfull 0 sem 1",
+                       "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0",
+                       "BFSY 6 mod end 00000000")
+        script += [(None, report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
         script += refused(mini_mod.sign(hello, other_key, 100), -5)
@@ -996,7 +1024,7 @@ def main():
     print(f"   entry: {seen.get('entry')}, core entries {[r.hex() for r in seen.get('core', [])]}")
     # (SURF's first screen, every pixel of the glass and all its text, is one stretch between
     # two feeds: the bound there is a second by the timer, of the four its watchdog gives it)
-    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes or o.scan or o.ble else 250_000)
+    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes or o.scan or o.ble or o.ble_link else 250_000)
     if o.rf != "ok":
         print("   RF frames:", [f"{a:02x}:{v:04x}" for a, v in rf.frames])
     print(f"   RF bus: {len(rf.frames)} frames; panel reads by hand: {panel.reads}, "
@@ -1023,7 +1051,7 @@ def main():
                                                            if hang_test or tx_hang else "the system's reset"))
     if chip.ops or mem.spi_use or bytes(chip.mem) != before:
         bad.append("the system touched the internal flash")
-    if o.ble and getattr(cpu, "icfg", 0) & 0x300:
+    if (o.ble or o.ble_link) and getattr(cpu, "icfg", 0) & 0x300:
         bad.append(f"after the Bluetooth module icfg is {cpu.icfg:#x}: an interrupt gate was left open")
     table = start_table()
     if len(table) != 34:
@@ -1054,6 +1082,10 @@ def main():
         if o.link:
             # the link: its own tune, the receiver armed again after its over and tuned by the
             # link to listen, and the image's tune behind the module
+            want_tunes = want_tunes + [START_HZ] * 4
+        if o.ble_link:
+            # the Bluetooth link the same: the link armed when the module is up, again after its
+            # over and when the link is put away, and the image's tune behind the module
             want_tunes = want_tunes + [START_HZ] * 4
         if o.scan and not err:
             # the sweep's moves: the sixteen bins, the floors' reads up to ten steps past them
@@ -1087,7 +1119,7 @@ def main():
             if o.surf.read_bytes()[12] >= 2 and idle != 2 + mods:
                 bad.append("SURF built for image 5 did not hop: the chip's state went to idle inside its run")
         want_band = [1, 0] if o.short else [1, 0] + ([1, 0] if ran else []) + [1, 0]
-        if o.tx or o.link or tx_hang:
+        if o.tx or o.link or o.ble_link or tx_hang:
             # (keyed, the band pin is high as the stock firmware has it, and low again to
             # receive on 70 cm: the chip model checks it at every key-up and every receive)
             want_band = pins("C", 7)
@@ -1111,7 +1143,7 @@ def main():
         bad.append("PR0 was driven high outside a keyed stretch with the amplifier on")
     if len(pr0_up) != len(rf.pa_steps):
         bad.append(f"PR0 went high {len(pr0_up)} times for {len(rf.pa_steps)} stretches with the amplifier on")
-    if rf.overs and not (o.tx or o.link or tx_hang):
+    if rf.overs and not (o.tx or o.link or o.ble_link or tx_hang):
         bad.append(f"the chip was keyed {len(rf.overs)} times in a run with no transmit test")
     if mem.reg(T2_CON) != 0xC9 or mem.reg(T2_PRD) != 0xFFFF:
         bad.append(f"timer 2 is not counting the crystal over 512 through all 16 bits (CON {mem.reg(T2_CON):#x})")
@@ -1218,28 +1250,31 @@ def main():
             bad.append("the gate test's overs are not as planned: six on 440.850, 300 ms, the amplifier's most, "
                        "10 s, and the last ended by the image")
 
-    if o.link and not err:
-        # the link's over: on 440.850 with the amplifier off, the link's packet twice (plain FSK
-        # at 2400 baud behind a long preamble, a data packet "MINI PING 01" with the call in it), then AG7EW in
+    links = ([("the link", b"MINI PING 01")] if o.link else []) + ([("the Bluetooth link", b"PING 01")] if o.ble_link else [])
+    if links and not err:
+        # a link's over: on 440.850 with the amplifier off, the link's packet twice (plain FSK
+        # at 2400 baud behind a long preamble, a data packet with the call in it), then AG7EW in
         # Morse on an 800 Hz tone, and down inside the 8 s it asked
         mine = rf.overs[6 if o.tx else 0:][:-1 if tx_hang else None]
-        k = mine[0] if mine else {"pkts": [], "tone": [], "ms": None, "pa": None, "hz": 0}
-        # (on the air: 64 bytes of 0x55, 44 of them from the FIFO, the sync, the packet)
-        got = [link_parse(air[48:]) if len(air) == 112 and air[:48] == b"\x55" * 44 + bytes([0x07, 0x6B, 0x3E, 0x36])
-               else None for _, air, _ in k["pkts"]]
-        sets = [r for _, _, r in k["pkts"]]
-        ident = morse_of(k["tone"])
-        print(f"   link: {len(mine)} over(s), {k['ms']} ms, pa {k['pa']}, packets {got}, modem {sets[:1]}, "
-              f"Morse {ident!r} on tone word {sorted({w for _, _, w in k['tone']})}")
-        if len(mine) != 1 or k["hz"] != START_HZ or k["pa"] != 0 or not k["ms"] or k["ms"] > 8000:
-            bad.append("the link's over is not one over on 440.850 with the amplifier off, inside 8 s")
-        if got != [(1, 1, b"MINI PING 01")] * 2:
-            bad.append(f"the link's over did not carry its data packet twice: {got}")
-        if any(r != {0x58: 0x00E9, 0x72: 0x60CB, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: 0x00E0}
-               for r in sets):
-            bad.append(f"the link's modem settings are not the K6's: {sets[:1]}")
-        if ident != "AG7EW" or {w for _, _, w in k["tone"]} != {8260}:
-            bad.append(f"the link's over did not end with AG7EW in Morse at 800 Hz: {ident!r}")
+        if len(mine) != len(links):
+            bad.append(f"the links keyed {len(mine)} over(s), not one each ({len(links)})")
+        for (what, data), k in zip(links, mine):
+            # (on the air: 64 bytes of 0x55, 44 of them from the FIFO, the sync, the packet)
+            got = [link_parse(air[48:]) if len(air) == 112 and air[:48] == b"\x55" * 44 + bytes([0x07, 0x6B, 0x3E, 0x36])
+                   else None for _, air, _ in k["pkts"]]
+            sets = [r for _, _, r in k["pkts"]]
+            ident = morse_of(k["tone"])
+            print(f"   {what}: {k['ms']} ms, pa {k['pa']}, packets {got}, modem {sets[:1]}, "
+                  f"Morse {ident!r} on tone word {sorted({w for _, _, w in k['tone']})}")
+            if k["hz"] != START_HZ or k["pa"] != 0 or not k["ms"] or k["ms"] > 8000:
+                bad.append(f"{what}'s over is not on 440.850 with the amplifier off, inside 8 s")
+            if got != [(1, 1, data)] * 2:
+                bad.append(f"{what}'s over did not carry its data packet twice: {got}")
+            if any(r != {0x58: 0x00E9, 0x72: 0x60CB, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: 0x00E0}
+                   for r in sets):
+                bad.append(f"{what}'s modem settings are not the K6's: {sets[:1]}")
+            if ident != "AG7EW" or {w for _, _, w in k["tone"]} != {8260}:
+                bad.append(f"{what}'s over did not end with AG7EW in Morse at 800 Hz: {ident!r}")
 
     if o.surf and not err:
         # SURF's last screen, still on the glass when the image said the module's end: the whole

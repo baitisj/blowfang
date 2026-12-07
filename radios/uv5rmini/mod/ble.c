@@ -1767,13 +1767,28 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       link_arm(A, &L);                               /* and the radio listens on 440.850 */
       link_on = 1;
       line("ble link on 440850000 level " LINK_LEVEL_TEXT);
+#ifdef BLE_LINK_SELF                                 /* the simulator's: one frame as if the pipe had brought it */
+      {
+        static const u8 f[] = {KISS_FEND, 0, 'P', 'I', 'N', 'G', ' ', '0', '1', KISS_FEND};
+        kiss_bytes(f, (int)sizeof f);
+      }
+#endif
 #endif
       loop_t = now_ms();
       continue;
     }
 #ifdef BLE_LINK
     if (phase == 1) link_run();
-    if (link_busy()) continue;                       /* a packet coming in or an over going out: nothing slow now */
+    if (link_busy()) {                               /* a packet coming in or an over going out: nothing slow now, */
+      /* but the image's turn all the same: its poll is what feeds the watchdog, and an over
+       * (4.5 s) outlasts the watchdog's 4 s. On the radio (2026-12-07) the first over sent
+       * from here ended in the watchdog half a second before its last Morse letter. */
+      if (now - t_poll >= 20u) {
+        t_poll = now;
+        if (A->poll()) ask_end(0);
+      }
+      continue;
+    }
 #endif
     if (now - t_poll >= 20u) {
       t_poll = now;
