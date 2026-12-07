@@ -1,12 +1,223 @@
 {
  "id": "mini-floor-1",
- "status": "running",
- "since": "2026-12-07T03:16:15Z",
+ "who": "mini",
+ "started": "2026-12-07T03:16:17Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:17Z",
+   "ended": "2026-12-07T03:16:18Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-07T03:16:18Z",
+   "ended": "2026-12-07T03:16:19Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:19Z",
+   "ended": "2026-12-07T03:16:19Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:19Z",
+   "ended": "2026-12-07T03:16:19Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:19Z",
+   "ended": "2026-12-07T03:16:20Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-07T03:16:20Z",
+   "ended": "2026-12-07T03:16:21Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:21Z",
+   "ended": "2026-12-07T03:16:21Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:21Z",
+   "ended": "2026-12-07T03:16:21Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:21Z",
+   "ended": "2026-12-07T03:16:22Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-07T03:16:22Z",
+   "ended": "2026-12-07T03:16:23Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:23Z",
+   "ended": "2026-12-07T03:16:23Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:23Z",
+   "ended": "2026-12-07T03:16:24Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:24Z",
+   "ended": "2026-12-07T03:16:24Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "wait",
+   "started": "2026-12-07T03:16:24Z",
+   "ended": "2026-12-07T03:16:25Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:25Z",
+   "ended": "2026-12-07T03:16:25Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:25Z",
+   "ended": "2026-12-07T03:16:26Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:26Z",
+   "ended": "2026-12-07T03:16:26Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "wait",
+   "started": "2026-12-07T03:16:26Z",
+   "ended": "2026-12-07T03:16:27Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:27Z",
+   "ended": "2026-12-07T03:16:28Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:28Z",
+   "ended": "2026-12-07T03:16:28Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:28Z",
+   "ended": "2026-12-07T03:16:28Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "wait",
+   "started": "2026-12-07T03:16:28Z",
+   "ended": "2026-12-07T03:16:29Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:29Z",
+   "ended": "2026-12-07T03:16:30Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:30Z",
+   "ended": "2026-12-07T03:16:30Z",
+   "rc": 0
+  },
+  {
+   "n": 25,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:30Z",
+   "ended": "2026-12-07T03:16:31Z",
+   "rc": 0
+  },
+  {
+   "n": 26,
+   "do": "wait",
+   "started": "2026-12-07T03:16:31Z",
+   "ended": "2026-12-07T03:16:32Z",
+   "rc": 0
+  },
+  {
+   "n": 27,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:32Z",
+   "ended": "2026-12-07T03:16:32Z",
+   "rc": 0
+  },
+  {
+   "n": 28,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:32Z",
+   "ended": "2026-12-07T03:16:32Z",
+   "rc": 0
+  },
+  {
+   "n": 29,
+   "do": "mini.system",
+   "started": "2026-12-07T03:16:32Z",
+   "ended": "2026-12-07T03:16:33Z",
+   "rc": 1,
+   "why": "the image did not tune there (its report is in mini-system.out)"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7",
+ "head": "de20036aa4d7a14c70ae7859a7279a1b947e4a60",
+ "reason": "step 29 (mini.system): the image did not tune there (its report is in mini-system.out)",
+ "ended": "2026-12-07T03:16:33Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "558f531a4d6a154f5467e462ad81d27ec42160fe",
   "path": "jobs/mini-floor-1"
  },
  "runner_commit": "de20036aa4d7a14c70ae7859a7279a1b947e4a60",
- "updated": "2026-12-07T03:16:15Z"
+ "updated": "2026-12-07T03:16:33Z"
 }

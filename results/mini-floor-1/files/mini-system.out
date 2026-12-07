@@ -1,0 +1,170 @@
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=084 sq=0 mon=0 tune=1 tkf=0 ms=560716 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+TUNED 440850000 Hz: level 084 (about -108 dBm), squelch 0
+LEVEL (try 1): BFSY 4 rx hz=440850000 lv=083 no=36 gl=59 sq=0 ms=562169
+{
+ "build": 4,
+ "dbm_est": -109,
+ "gl": "59",
+ "hz": "440850000",
+ "lv": "083",
+ "ms": "562169",
+ "no": "36",
+ "sq": "0"
+}
+LEVEL (try 1): BFSY 4 rx hz=440850000 lv=084 no=37 gl=5A sq=0 ms=562373
+{
+ "build": 4,
+ "dbm_est": -108,
+ "gl": "5A",
+ "hz": "440850000",
+ "lv": "084",
+ "ms": "562373",
+ "no": "37",
+ "sq": "0"
+}
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440875000 lv=081 sq=0 mon=0 tune=1 tkf=0 ms=562733 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+TUNED 440875000 Hz: level 081 (about -110 dBm), squelch 0
+LEVEL (try 1): BFSY 4 rx hz=440875000 lv=084 no=37 gl=4B sq=0 ms=564188
+{
+ "build": 4,
+ "dbm_est": -108,
+ "gl": "4B",
+ "hz": "440875000",
+ "lv": "084",
+ "ms": "564188",
+ "no": "37",
+ "sq": "0"
+}
+LEVEL (try 1): BFSY 4 rx hz=440875000 lv=083 no=38 gl=4C sq=0 ms=564476
+{
+ "build": 4,
+ "dbm_est": -109,
+ "gl": "4C",
+ "hz": "440875000",
+ "lv": "083",
+ "ms": "564476",
+ "no": "38",
+ "sq": "0"
+}
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440825000 lv=084 sq=0 mon=0 tune=1 tkf=0 ms=564944 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+TUNED 440825000 Hz: level 084 (about -108 dBm), squelch 0
+LEVEL (try 1): BFSY 4 rx hz=440825000 lv=088 no=38 gl=49 sq=0 ms=566402
+{
+ "build": 4,
+ "dbm_est": -106,
+ "gl": "49",
+ "hz": "440825000",
+ "lv": "088",
+ "ms": "566402",
+ "no": "38",
+ "sq": "0"
+}
+LEVEL (try 1): BFSY 4 rx hz=440825000 lv=085 no=37 gl=54 sq=0 ms=566688
+{
+ "build": 4,
+ "dbm_est": -108,
+ "gl": "54",
+ "hz": "440825000",
+ "lv": "085",
+ "ms": "566688",
+ "no": "37",
+ "sq": "0"
+}
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440950000 lv=083 sq=0 mon=0 tune=1 tkf=0 ms=567161 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+TUNED 440950000 Hz: level 083 (about -109 dBm), squelch 0
+LEVEL (try 1): BFSY 4 rx hz=440950000 lv=086 no=36 gl=59 sq=0 ms=568613
+{
+ "build": 4,
+ "dbm_est": -107,
+ "gl": "59",
+ "hz": "440950000",
+ "lv": "086",
+ "ms": "568613",
+ "no": "36",
+ "sq": "0"
+}
+LEVEL (try 1): BFSY 4 rx hz=440950000 lv=085 no=36 gl=61 sq=0 ms=568818
+{
+ "build": 4,
+ "dbm_est": -108,
+ "gl": "61",
+ "hz": "440950000",
+ "lv": "085",
+ "ms": "568818",
+ "no": "36",
+ "sq": "0"
+}
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=441350000 lv=084 sq=0 mon=0 tune=1 tkf=0 ms=569182 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+TUNED 441350000 Hz: level 084 (about -108 dBm), squelch 0
+LEVEL (try 1): BFSY 4 rx hz=441350000 lv=089 no=3C gl=66 sq=0 ms=570727
+{
+ "build": 4,
+ "dbm_est": -106,
+ "gl": "66",
+ "hz": "441350000",
+ "lv": "089",
+ "ms": "570727",
+ "no": "3C",
+ "sq": "0"
+}
+LEVEL (try 1): BFSY 4 rx hz=441350000 lv=089 no=3B gl=6A sq=0 ms=571039
+{
+ "build": 4,
+ "dbm_est": -106,
+ "gl": "6A",
+ "hz": "441350000",
+ "lv": "089",
+ "ms": "571039",
+ "no": "3B",
+ "sq": "0"
+}
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=445000000 lv=086 sq=0 mon=0 tune=1 tkf=0 ms=571472 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+TUNED 445000000 Hz: level 086 (about -107 dBm), squelch 0
+LEVEL (try 1): BFSY 4 rx hz=445000000 lv=086 no=36 gl=5A sq=0 ms=572845
+{
+ "build": 4,
+ "dbm_est": -107,
+ "gl": "5A",
+ "hz": "445000000",
+ "lv": "086",
+ "ms": "572845",
+ "no": "36",
+ "sq": "0"
+}
+LEVEL (try 1): BFSY 4 rx hz=445000000 lv=082 no=39 gl=59 sq=0 ms=573115
+{
+ "build": 4,
+ "dbm_est": -109,
+ "gl": "59",
+ "hz": "445000000",
+ "lv": "082",
+ "ms": "573115",
+ "no": "39",
+ "sq": "0"
+}
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=435000000 lv=080 sq=0 mon=0 tune=1 tkf=0 ms=573610 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+TUNED 435000000 Hz: level 080 (about -110 dBm), squelch 0
+LEVEL (try 1): BFSY 4 rx hz=435000000 lv=081 no=30 gl=31 sq=0 ms=575063
+{
+ "build": 4,
+ "dbm_est": -110,
+ "gl": "31",
+ "hz": "435000000",
+ "lv": "081",
+ "ms": "575063",
+ "no": "30",
+ "sq": "0"
+}
+LEVEL (try 1): BFSY 4 rx hz=435000000 lv=07F no=2F gl=2C sq=0 ms=575354
+{
+ "build": 4,
+ "dbm_est": -111,
+ "gl": "2C",
+ "hz": "435000000",
+ "lv": "07F",
+ "ms": "575354",
+ "no": "2F",
+ "sq": "0"
+}
+REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=435000000 lv=081 sq=0 mon=0 tune=1 tkf=0 ms=575775 wd=1C mod=2 key=FF ptt=2 lcdfault=0
+NOT TUNED: asked for 162550000 Hz, the image says hz=435000000 tune=1

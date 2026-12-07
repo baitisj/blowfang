@@ -1,0 +1,223 @@
+2026-12-07T03:16:17Z job mini-floor-1 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7 at de20036aa4d7a14c70ae7859a7279a1b947e4a60
+2026-12-07T03:16:17Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 tune 440850000
+2026-12-07T03:16:18Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=084 sq=0 mon=0 tune=1 tkf=0 ms=560716 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T03:16:18Z   TUNED 440850000 Hz: level 084 (about -108 dBm), squelch 0
+2026-12-07T03:16:18Z step 1 (mini.system) rc=0
+2026-12-07T03:16:19Z step 2 (wait) rc=0
+2026-12-07T03:16:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:19Z   LEVEL (try 1): BFSY 4 rx hz=440850000 lv=083 no=36 gl=59 sq=0 ms=562169
+2026-12-07T03:16:19Z   {
+2026-12-07T03:16:19Z    "build": 4,
+2026-12-07T03:16:19Z    "dbm_est": -109,
+2026-12-07T03:16:19Z    "gl": "59",
+2026-12-07T03:16:19Z    "hz": "440850000",
+2026-12-07T03:16:19Z    "lv": "083",
+2026-12-07T03:16:19Z    "ms": "562169",
+2026-12-07T03:16:19Z    "no": "36",
+2026-12-07T03:16:19Z    "sq": "0"
+2026-12-07T03:16:19Z   }
+2026-12-07T03:16:19Z step 3 (mini.system) rc=0
+2026-12-07T03:16:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:19Z   LEVEL (try 1): BFSY 4 rx hz=440850000 lv=084 no=37 gl=5A sq=0 ms=562373
+2026-12-07T03:16:19Z   {
+2026-12-07T03:16:19Z    "build": 4,
+2026-12-07T03:16:19Z    "dbm_est": -108,
+2026-12-07T03:16:19Z    "gl": "5A",
+2026-12-07T03:16:19Z    "hz": "440850000",
+2026-12-07T03:16:19Z    "lv": "084",
+2026-12-07T03:16:19Z    "ms": "562373",
+2026-12-07T03:16:19Z    "no": "37",
+2026-12-07T03:16:19Z    "sq": "0"
+2026-12-07T03:16:19Z   }
+2026-12-07T03:16:19Z step 4 (mini.system) rc=0
+2026-12-07T03:16:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 tune 440875000
+2026-12-07T03:16:20Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440875000 lv=081 sq=0 mon=0 tune=1 tkf=0 ms=562733 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T03:16:20Z   TUNED 440875000 Hz: level 081 (about -110 dBm), squelch 0
+2026-12-07T03:16:20Z step 5 (mini.system) rc=0
+2026-12-07T03:16:21Z step 6 (wait) rc=0
+2026-12-07T03:16:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:21Z   LEVEL (try 1): BFSY 4 rx hz=440875000 lv=084 no=37 gl=4B sq=0 ms=564188
+2026-12-07T03:16:21Z   {
+2026-12-07T03:16:21Z    "build": 4,
+2026-12-07T03:16:21Z    "dbm_est": -108,
+2026-12-07T03:16:21Z    "gl": "4B",
+2026-12-07T03:16:21Z    "hz": "440875000",
+2026-12-07T03:16:21Z    "lv": "084",
+2026-12-07T03:16:21Z    "ms": "564188",
+2026-12-07T03:16:21Z    "no": "37",
+2026-12-07T03:16:21Z    "sq": "0"
+2026-12-07T03:16:21Z   }
+2026-12-07T03:16:21Z step 7 (mini.system) rc=0
+2026-12-07T03:16:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:21Z   LEVEL (try 1): BFSY 4 rx hz=440875000 lv=083 no=38 gl=4C sq=0 ms=564476
+2026-12-07T03:16:21Z   {
+2026-12-07T03:16:21Z    "build": 4,
+2026-12-07T03:16:21Z    "dbm_est": -109,
+2026-12-07T03:16:21Z    "gl": "4C",
+2026-12-07T03:16:21Z    "hz": "440875000",
+2026-12-07T03:16:21Z    "lv": "083",
+2026-12-07T03:16:21Z    "ms": "564476",
+2026-12-07T03:16:21Z    "no": "38",
+2026-12-07T03:16:21Z    "sq": "0"
+2026-12-07T03:16:21Z   }
+2026-12-07T03:16:21Z step 8 (mini.system) rc=0
+2026-12-07T03:16:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 tune 440825000
+2026-12-07T03:16:22Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440825000 lv=084 sq=0 mon=0 tune=1 tkf=0 ms=564944 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T03:16:22Z   TUNED 440825000 Hz: level 084 (about -108 dBm), squelch 0
+2026-12-07T03:16:22Z step 9 (mini.system) rc=0
+2026-12-07T03:16:23Z step 10 (wait) rc=0
+2026-12-07T03:16:23Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:23Z   LEVEL (try 1): BFSY 4 rx hz=440825000 lv=088 no=38 gl=49 sq=0 ms=566402
+2026-12-07T03:16:23Z   {
+2026-12-07T03:16:23Z    "build": 4,
+2026-12-07T03:16:23Z    "dbm_est": -106,
+2026-12-07T03:16:23Z    "gl": "49",
+2026-12-07T03:16:23Z    "hz": "440825000",
+2026-12-07T03:16:23Z    "lv": "088",
+2026-12-07T03:16:23Z    "ms": "566402",
+2026-12-07T03:16:23Z    "no": "38",
+2026-12-07T03:16:23Z    "sq": "0"
+2026-12-07T03:16:23Z   }
+2026-12-07T03:16:23Z step 11 (mini.system) rc=0
+2026-12-07T03:16:23Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:24Z   LEVEL (try 1): BFSY 4 rx hz=440825000 lv=085 no=37 gl=54 sq=0 ms=566688
+2026-12-07T03:16:24Z   {
+2026-12-07T03:16:24Z    "build": 4,
+2026-12-07T03:16:24Z    "dbm_est": -108,
+2026-12-07T03:16:24Z    "gl": "54",
+2026-12-07T03:16:24Z    "hz": "440825000",
+2026-12-07T03:16:24Z    "lv": "085",
+2026-12-07T03:16:24Z    "ms": "566688",
+2026-12-07T03:16:24Z    "no": "37",
+2026-12-07T03:16:24Z    "sq": "0"
+2026-12-07T03:16:24Z   }
+2026-12-07T03:16:24Z step 12 (mini.system) rc=0
+2026-12-07T03:16:24Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 tune 440950000
+2026-12-07T03:16:24Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440950000 lv=083 sq=0 mon=0 tune=1 tkf=0 ms=567161 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T03:16:24Z   TUNED 440950000 Hz: level 083 (about -109 dBm), squelch 0
+2026-12-07T03:16:24Z step 13 (mini.system) rc=0
+2026-12-07T03:16:25Z step 14 (wait) rc=0
+2026-12-07T03:16:25Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:25Z   LEVEL (try 1): BFSY 4 rx hz=440950000 lv=086 no=36 gl=59 sq=0 ms=568613
+2026-12-07T03:16:25Z   {
+2026-12-07T03:16:25Z    "build": 4,
+2026-12-07T03:16:25Z    "dbm_est": -107,
+2026-12-07T03:16:25Z    "gl": "59",
+2026-12-07T03:16:25Z    "hz": "440950000",
+2026-12-07T03:16:25Z    "lv": "086",
+2026-12-07T03:16:25Z    "ms": "568613",
+2026-12-07T03:16:25Z    "no": "36",
+2026-12-07T03:16:25Z    "sq": "0"
+2026-12-07T03:16:25Z   }
+2026-12-07T03:16:25Z step 15 (mini.system) rc=0
+2026-12-07T03:16:25Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:26Z   LEVEL (try 1): BFSY 4 rx hz=440950000 lv=085 no=36 gl=61 sq=0 ms=568818
+2026-12-07T03:16:26Z   {
+2026-12-07T03:16:26Z    "build": 4,
+2026-12-07T03:16:26Z    "dbm_est": -108,
+2026-12-07T03:16:26Z    "gl": "61",
+2026-12-07T03:16:26Z    "hz": "440950000",
+2026-12-07T03:16:26Z    "lv": "085",
+2026-12-07T03:16:26Z    "ms": "568818",
+2026-12-07T03:16:26Z    "no": "36",
+2026-12-07T03:16:26Z    "sq": "0"
+2026-12-07T03:16:26Z   }
+2026-12-07T03:16:26Z step 16 (mini.system) rc=0
+2026-12-07T03:16:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 tune 441350000
+2026-12-07T03:16:26Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=441350000 lv=084 sq=0 mon=0 tune=1 tkf=0 ms=569182 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T03:16:26Z   TUNED 441350000 Hz: level 084 (about -108 dBm), squelch 0
+2026-12-07T03:16:26Z step 17 (mini.system) rc=0
+2026-12-07T03:16:27Z step 18 (wait) rc=0
+2026-12-07T03:16:27Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:28Z   LEVEL (try 1): BFSY 4 rx hz=441350000 lv=089 no=3C gl=66 sq=0 ms=570727
+2026-12-07T03:16:28Z   {
+2026-12-07T03:16:28Z    "build": 4,
+2026-12-07T03:16:28Z    "dbm_est": -106,
+2026-12-07T03:16:28Z    "gl": "66",
+2026-12-07T03:16:28Z    "hz": "441350000",
+2026-12-07T03:16:28Z    "lv": "089",
+2026-12-07T03:16:28Z    "ms": "570727",
+2026-12-07T03:16:28Z    "no": "3C",
+2026-12-07T03:16:28Z    "sq": "0"
+2026-12-07T03:16:28Z   }
+2026-12-07T03:16:28Z step 19 (mini.system) rc=0
+2026-12-07T03:16:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:28Z   LEVEL (try 1): BFSY 4 rx hz=441350000 lv=089 no=3B gl=6A sq=0 ms=571039
+2026-12-07T03:16:28Z   {
+2026-12-07T03:16:28Z    "build": 4,
+2026-12-07T03:16:28Z    "dbm_est": -106,
+2026-12-07T03:16:28Z    "gl": "6A",
+2026-12-07T03:16:28Z    "hz": "441350000",
+2026-12-07T03:16:28Z    "lv": "089",
+2026-12-07T03:16:28Z    "ms": "571039",
+2026-12-07T03:16:28Z    "no": "3B",
+2026-12-07T03:16:28Z    "sq": "0"
+2026-12-07T03:16:28Z   }
+2026-12-07T03:16:28Z step 20 (mini.system) rc=0
+2026-12-07T03:16:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 tune 445000000
+2026-12-07T03:16:28Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=445000000 lv=086 sq=0 mon=0 tune=1 tkf=0 ms=571472 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T03:16:28Z   TUNED 445000000 Hz: level 086 (about -107 dBm), squelch 0
+2026-12-07T03:16:28Z step 21 (mini.system) rc=0
+2026-12-07T03:16:29Z step 22 (wait) rc=0
+2026-12-07T03:16:29Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:30Z   LEVEL (try 1): BFSY 4 rx hz=445000000 lv=086 no=36 gl=5A sq=0 ms=572845
+2026-12-07T03:16:30Z   {
+2026-12-07T03:16:30Z    "build": 4,
+2026-12-07T03:16:30Z    "dbm_est": -107,
+2026-12-07T03:16:30Z    "gl": "5A",
+2026-12-07T03:16:30Z    "hz": "445000000",
+2026-12-07T03:16:30Z    "lv": "086",
+2026-12-07T03:16:30Z    "ms": "572845",
+2026-12-07T03:16:30Z    "no": "36",
+2026-12-07T03:16:30Z    "sq": "0"
+2026-12-07T03:16:30Z   }
+2026-12-07T03:16:30Z step 23 (mini.system) rc=0
+2026-12-07T03:16:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:30Z   LEVEL (try 1): BFSY 4 rx hz=445000000 lv=082 no=39 gl=59 sq=0 ms=573115
+2026-12-07T03:16:30Z   {
+2026-12-07T03:16:30Z    "build": 4,
+2026-12-07T03:16:30Z    "dbm_est": -109,
+2026-12-07T03:16:30Z    "gl": "59",
+2026-12-07T03:16:30Z    "hz": "445000000",
+2026-12-07T03:16:30Z    "lv": "082",
+2026-12-07T03:16:30Z    "ms": "573115",
+2026-12-07T03:16:30Z    "no": "39",
+2026-12-07T03:16:30Z    "sq": "0"
+2026-12-07T03:16:30Z   }
+2026-12-07T03:16:30Z step 24 (mini.system) rc=0
+2026-12-07T03:16:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 tune 435000000
+2026-12-07T03:16:31Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=435000000 lv=080 sq=0 mon=0 tune=1 tkf=0 ms=573610 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T03:16:31Z   TUNED 435000000 Hz: level 080 (about -110 dBm), squelch 0
+2026-12-07T03:16:31Z step 25 (mini.system) rc=0
+2026-12-07T03:16:32Z step 26 (wait) rc=0
+2026-12-07T03:16:32Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:32Z   LEVEL (try 1): BFSY 4 rx hz=435000000 lv=081 no=30 gl=31 sq=0 ms=575063
+2026-12-07T03:16:32Z   {
+2026-12-07T03:16:32Z    "build": 4,
+2026-12-07T03:16:32Z    "dbm_est": -110,
+2026-12-07T03:16:32Z    "gl": "31",
+2026-12-07T03:16:32Z    "hz": "435000000",
+2026-12-07T03:16:32Z    "lv": "081",
+2026-12-07T03:16:32Z    "ms": "575063",
+2026-12-07T03:16:32Z    "no": "30",
+2026-12-07T03:16:32Z    "sq": "0"
+2026-12-07T03:16:32Z   }
+2026-12-07T03:16:32Z step 27 (mini.system) rc=0
+2026-12-07T03:16:32Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 rx
+2026-12-07T03:16:32Z   LEVEL (try 1): BFSY 4 rx hz=435000000 lv=07F no=2F gl=2C sq=0 ms=575354
+2026-12-07T03:16:32Z   {
+2026-12-07T03:16:32Z    "build": 4,
+2026-12-07T03:16:32Z    "dbm_est": -111,
+2026-12-07T03:16:32Z    "gl": "2C",
+2026-12-07T03:16:32Z    "hz": "435000000",
+2026-12-07T03:16:32Z    "lv": "07F",
+2026-12-07T03:16:32Z    "ms": "575354",
+2026-12-07T03:16:32Z    "no": "2F",
+2026-12-07T03:16:32Z    "sq": "0"
+2026-12-07T03:16:32Z   }
+2026-12-07T03:16:32Z step 28 (mini.system) rc=0
+2026-12-07T03:16:32Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-de20036aa4d7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 tune 162550000
+2026-12-07T03:16:33Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=435000000 lv=081 sq=0 mon=0 tune=1 tkf=0 ms=575775 wd=1C mod=2 key=FF ptt=2 lcdfault=0
+2026-12-07T03:16:33Z   NOT TUNED: asked for 162550000 Hz, the image says hz=435000000 tune=1
+2026-12-07T03:16:33Z step 29 (mini.system) rc=1 (the image did not tune there (its report is in mini-system.out))
+2026-12-07T03:16:33Z job mini-floor-1 failed: step 29 (mini.system): the image did not tune there (its report is in mini-system.out)
