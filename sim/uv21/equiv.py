@@ -548,11 +548,16 @@ def _dec(v):
     return v
 
 
-def save_record(name, r):
-    """write a run_script result as tests/data/uv21/rust/NAME.json.gz (the same bytes each time)"""
+def save_record(name, r, replace=False):
+    """write a run_script result as tests/data/uv21/rust/NAME.json.gz (the same bytes each time).
+    A record that exists is the Rust port's and is never replaced by accident: replace=True only
+    when the C base changed on purpose, and then the records' README says so"""
     os.makedirs(RECORDS, exist_ok=True)
-    data = json.dumps(_enc(r), separators=(",", ":"), sort_keys=False).encode()
-    with open(os.path.join(RECORDS, name + ".json.gz"), "wb") as f:
+    path = os.path.join(RECORDS, name + ".json.gz")
+    if os.path.exists(path) and not replace:
+        raise FileExistsError(path + ": the Rust port's record (replace=True, and say so in its README)")
+    data = json.dumps(_enc(r), separators=(",", ":"), sort_keys=False, allow_nan=False).encode()
+    with open(path, "wb") as f:
         f.write(gzip.compress(data, compresslevel=9, mtime=0))
 
 

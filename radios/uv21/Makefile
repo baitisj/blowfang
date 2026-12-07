@@ -67,12 +67,15 @@ $(SOTTO_LIB): sotto/build.sh sotto/uv21_sotto.c $(wildcard ../../c/common/mod_*.
 build/base.elf: $(BASE_OBJ) base/base.ld $(SOTTO_LIB)
 	$(LD) -T base/base.ld --gc-sections -o $@ $(BASE_OBJ) $(SOTTO_LIB)
 
-# (base.bin is written under a name of its own and renamed into place: tests in parallel workers
-# each run `make base`, and one must never read a file another is half-writing; lld and clang
-# already write their outputs that way)
+# (base.bin is written under a name of its own, its size checked there, and only then renamed into
+# place: tests in parallel workers each run `make base`, one must never read a file another is
+# half-writing, and an image past the 60 KB app area must never be left as build/base.bin, newer
+# than base.elf, for the next make to take as done: it goes to base.bin.too-big instead. lld and
+# clang already write their outputs that way)
 build/base.bin: build/base.elf
-	$(OBJCOPY) -O binary $< $@.$$$$ && mv -f $@.$$$$ $@
-	@n=$$(wc -c < $@); echo "base.bin: $$n bytes, build $(BUILD_ID)"; test $$n -le 61440
+	@t=$@.$$$$; $(OBJCOPY) -O binary $< $$t && n=$$(wc -c < $$t) && \
+	echo "base.bin: $$n bytes, build $(BUILD_ID)" && \
+	if [ $$n -le 61440 ]; then mv -f $$t $@; else mv -f $$t $@.too-big; echo "past the 60 KB app area"; exit 1; fi
 
 base: build/base.bin
 
