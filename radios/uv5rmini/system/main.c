@@ -480,7 +480,7 @@ static void cable_rx(void *buf, u32 len)
 /* A hand-over record (core/jl.h), written as the cable loader writes its result: type 0, the
  * result, UART_UPDATA as the kind, a note of ours in the private bytes, the CRC16. RAM lives
  * through a restart of the chip. */
-void sys_record(u32 result, u32 note)
+void sys_record(u32 result, u32 note, u32 more)
 {
     volatile u16 *rec = (volatile u16 *)((u32)&UPDATA_BEG + 8u);
     const volatile u8 *b = (const volatile u8 *)rec + 2;
@@ -492,6 +492,7 @@ void sys_record(u32 result, u32 note)
     rec[3] = UART_UPDATA;
     rec[20] = (u16)note;                     /* parm_priv */
     rec[21] = (u16)(note >> 16);
+    rec[22] = (u16)more;
     for (u32 n = 0; n < sizeof(UPDATA_PARM) - 2u; n++) {
         crc ^= (u16)(b[n] << 8);
         for (u32 i = 0; i < 8; i++)
@@ -511,7 +512,7 @@ void sys_record_wipe(void)
 /* Back to the update core without the keys: the request record, then the chip's soft reset. */
 static void update_please(void)
 {
-    sys_record(UPDATA_REQUEST, 0);
+    sys_record(UPDATA_REQUEST, 0, 0);
     p33_or(0xA0u, 0x10u);
     for (;;)
         ;

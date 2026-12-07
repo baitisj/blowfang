@@ -20,7 +20,8 @@ u32 arena_hung(void);
 void sys_say(const char *s);
 void sys_house(void);                   /* the watchdog, the knob, the cable, the clock */
 u32 sys_keys(void);                     /* a scan now: the key, the PTTs in bits 8 and 9 */
-void sys_record(u32 result, u32 note);  /* leave a hand-over record (core/jl.h) with this result */
+/* leave a hand-over record (core/jl.h) with this result; note and more go into its private bytes */
+void sys_record(u32 result, u32 note, u32 more);
 void sys_record_wipe(void);
 
 #endif

@@ -392,6 +392,9 @@ def main():
                                                  "RAM modules are sent over the cable")
     ap.add_argument("--module-key", help="the 32 hex digits the image in --flash was keyed with (tools/mini_image.py "
                                          "key); without it the image must refuse every module")
+    ap.add_argument("--wdt-con", type=lambda x: int(x, 0), default=0x1D,
+                    help="the watchdog's register as the image finds it (a guess: running, 8 s; not the 4 s "
+                         "of a module's run, so that putting it back shows)")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
@@ -416,6 +419,7 @@ def main():
         print("FAILED: instructions without a model")
         return 1
 
+    mem.p33[0x80] = o.wdt_con
     rf = RfChip(mem, o.rf == "ok")
     panel = PanelRead(mem, o.panel)
     clock = Clock(cpu, mem, o.tick_instr)
@@ -488,7 +492,7 @@ def main():
     now = {"mod": 0}                    # what the report's mod= must say from here on in the script
 
     def report(key, ptt, hz=START_HZ, mon=0):
-        tail = f"wd=1C mod={now['mod']} key={key:02X} ptt={ptt} lcdfault=0"
+        tail = f"wd={o.wdt_con:02X} mod={now['mod']} key={key:02X} ptt={ptt} lcdfault=0"
         if o.rf != "ok":
             return f"BFSY 4 rf=FFFF r30=FFFF spi={spi_id} hz=0 lv=000 sq=0 mon={mon} tune=0 tkf=0 ms=* " + tail
         on = hz == STATION_HZ
@@ -548,6 +552,9 @@ def main():
 
     # the run: (what to do, the line that must come next) or (what to do, a test of the pins)
     hang_test = bool(hello and key and not o.short)
+    # the watchdog's register: 4 s for a module's run, and back to what the image found
+    WD_4S = [("and", 0xEF), ("write", 0), ("write", 0x0C), ("or", 0x10)]
+    wd_back = [("and", 0xEF), ("write", 0), ("write", o.wdt_con & 0x2F)] + ([("or", 0x10)] if o.wdt_con & 0x10 else [])
     script = [(None, report(0xFF, 0), "boot")]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
@@ -774,12 +781,17 @@ def main():
     if not late or min(late) < 0 or max(late) > 400:
         bad.append("the image's clock does not follow the timer")
     wd_reads = [a for _, a in mem.p33_reads]
-    if set(wd_reads) != {0x80} or len(wd_reads) != sum(1 for x in lines if " wd=" in x):
-        bad.append(f"P33 was read {len(wd_reads)} times: not the watchdog's register once a report")
-    wd_set = [(op, v) for _, op, a, v in mem.p33_ops if a == 0x80 and (op, v) != ("or", 0x40)]
     runs = sum(1 for x in lines if " mod run " in x)
-    if wd_set != [("and", 0xEF), ("write", 0), ("write", 0x0C), ("or", 0x10)] * runs:
-        bad.append(f"the watchdog was not set to 4 s once before each module's run ({runs}): {wd_set[:8]}")
+    if set(wd_reads) - {0x80} or len(wd_reads) != sum(1 for x in lines if " wd=" in x) + runs:
+        bad.append(f"P33 was read {len(wd_reads)} times: not the watchdog's register once a report and "
+                   f"once before a module's run")
+    wd_set = [(op, v) for _, op, a, v in mem.p33_ops if a == 0x80 and (op, v) != ("or", 0x40)]
+    ends = sum(1 for x in lines if " mod end " in x)
+    if runs != ends + (1 if hang_test else 0) or wd_set != (WD_4S + wd_back) * ends + WD_4S * (runs - ends):
+        bad.append(f"the watchdog was not set to 4 s before each module's run ({runs}) and put back as "
+                   f"found after each that returned ({ends}): {wd_set[:10]}")
+    if mem.p33.get(0x80, 0) & 0x3F != (0x1C if hang_test else o.wdt_con):
+        bad.append(f"the watchdog's register was left at {mem.p33.get(0x80, 0):#04x}")
     spi_want = [[0x04, 4, "one line"]]
     rows_read = [] if o.short else [[0x2E, 386, "one line"]] * 128      # the screen grab: a read a row
     if panel.reads or panel.spi_reads != spi_want + rows_read:
@@ -844,12 +856,13 @@ def main():
         left = mem.read(ec.UPDATA_PARM_AT, 80)
         want_rec = bytearray(80)
         struct.pack_into("<HH", want_rec, 4, 0x5AB2, 0x5A04)
-        struct.pack_into("<I", want_rec, 40, 400)
+        struct.pack_into("<IH", want_rec, 40, 400, 0xA500 | o.wdt_con)
         struct.pack_into("<H", want_rec, 0, mi.crc16(bytes(want_rec[2:])))
         print(f"watchdog: the record in RAM {left[:8].hex()}, serial {struct.unpack_from('<I', left, 40)[0]}")
         if left != bytes(want_rec):
             bad.append("the 'again' record of the module that hangs is not as the core expects it")
         mem.power_on()
+        mem.p33[0x80] = 0x1C                      # the worst case: the reset leaves the register as it was
         clock.restart()
         uart = ec.Uart(mem, on_tx, o.echo)
         mem.uart = uart
@@ -879,6 +892,10 @@ def main():
             bad.append("after the watchdog the core did not start the system image again")
         if rf.tunes[tunes_before:] != [START_HZ, 162_550_000, START_HZ]:
             bad.append(f"after the watchdog the receiver was tuned to {rf.tunes[tunes_before:]}")
+        wd_set = [(op, v) for _, op, a, v in mem.p33_ops if a == 0x80 and (op, v) != ("or", 0x40)]
+        if wd_set != wd_back + WD_4S + wd_back or mem.p33.get(0x80, 0) & 0x3F != o.wdt_con:
+            bad.append(f"after the watchdog its register was not put back as the record says, then set and put "
+                       f"back for the next module: {wd_set[:12]}, left at {mem.p33.get(0x80, 0):#04x}")
         if rf.writes[writes_before:writes_before + 2] != [(0x00, 0x8000), (0x00, 0x0000)]:
             bad.append("after the watchdog the RF chip was not reset first")
         if mem.lcd.problems or mem.lcd.stray or hold() != [1] or pins("B", 9) != [0]:

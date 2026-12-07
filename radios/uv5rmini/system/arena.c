@@ -24,8 +24,9 @@
  * A module that hangs: before one runs, the watchdog is set to 4 s (as JieLi's wdt_init sets
  * it: P3_WDT_CON written 0, then the time, 0x0C; bit 4 switches it on, bit 6 feeds it) and a
  * record is left where the update core looks (UPDATA_AGAIN, core/jl.h) with the module's
- * serial. A restart that finds it starts this image again, once, and the image says
- * "BFSY n mod hung ssssssss". The record is taken away when the module returns. */
+ * serial and what the watchdog's register held before. A restart that finds it starts this
+ * image again, once, and the image says "BFSY n mod hung ssssssss". The record is taken away
+ * when the module returns, and either way the watchdog is put back as it was found. */
 #include "arena.h"
 #include "rf.h"
 #include "tick.h"
@@ -190,12 +191,20 @@ void arena_rx(const u8 *b, u32 len)
 }
 
 /* ---- what a module may call ---- */
-static void wdt_4s(void)
+/* The watchdog's register: bit 4 lets it run, the low four bits are its time (2^n ms), bit 5
+ * its interrupt mode. A module's run sets 4 s; the run's end puts back what the image found,
+ * and so does the start after a module was ended by it (the record carries what was found).
+ * The update core and the loader behind it then meet the watchdog they always met. */
+#define WDT_4S       0x1Cu
+#define WDT_KEPT     0xA500u            /* marks the found value in the record */
+
+static void wdt_set(u32 con)
 {
     p33_and(P3_WDT_CON, 0xEFu);
     p33_write(P3_WDT_CON, 0);
-    p33_write(P3_WDT_CON, 0x0Cu);
-    p33_or(P3_WDT_CON, 0x10u);
+    p33_write(P3_WDT_CON, con & 0x2Fu);
+    if (con & 0x10u)
+        p33_or(P3_WDT_CON, 0x10u);
     wdt_clear();
 }
 
@@ -333,6 +342,8 @@ void arena_start(void)
         hung_serial = (u32)r->parm_priv[0] | (u32)r->parm_priv[1] << 8 | (u32)r->parm_priv[2] << 16
                       | (u32)r->parm_priv[3] << 24;
         last = '4';
+        if ((r->parm_priv[5] << 8) == WDT_KEPT)
+            wdt_set(r->parm_priv[4]);
         sys_record_wipe();
     }
 }
@@ -350,7 +361,7 @@ char arena_state(void) { return state == LOADING ? '1' : (char)last; }
 int arena_poll(void)
 {
     char t[48], *p;
-    u32 code, entry, serial;
+    u32 code, entry, serial, found;
     int r;
 
     if (ans_kind) {
@@ -383,13 +394,14 @@ int arena_poll(void)
     sys_say(t);
     back_hz = rf_hz();
     stop_asked = 0;
-    wdt_4s();
-    sys_record(UPDATA_AGAIN, serial);
+    found = p33_read(P3_WDT_CON) & 0x3Fu;
+    wdt_set(WDT_4S);
+    sys_record(UPDATA_AGAIN, serial, WDT_KEPT | found);
     state = RUNNING;
     r = ((int (*)(const mm_api_t *))(ARENA + MC_HDR + entry))(&api);
     state = IDLE;
     sys_record_wipe();
-    wdt_clear();
+    wdt_set(found);
     lcd_window_end();
     last = '2';
     *put_hex(head(t, "mod end "), (u32)r, 8) = 0;
