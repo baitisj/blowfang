@@ -244,6 +244,27 @@ def ask(port, word, match, tries, wait_s=1.5):
     return None
 
 
+def ask_tune(port, hz, tries=3, wait_s=1.5):
+    """BFTU and the frequency, then the report that names it. The image also reports by itself
+    at every change of its keys, so a report with another frequency may come first (a person
+    at the radio, 2026-12-07): it is passed over while the wait lasts, and returned only when
+    nothing better came, as the image's answer that it did not tune."""
+    for n in range(1, tries + 1):
+        port.reset_input_buffer()
+        port.write(b"BFTU" + hz.encode() + b"\r\n")
+        port.flush()
+        last = None
+        for line in lines_until(port, time.monotonic() + wait_s):
+            d = parse(line)
+            if d:
+                last = (n, line, d)
+                if d.get("hz") == hz and d.get("tune") == "1":
+                    return last
+        if last:
+            return last
+    return None
+
+
 class StandIn:
     """a port for selftest: every request is echoed (as the K-plug cable does), and answered
     from the `silent`-th one on"""
@@ -400,6 +421,15 @@ def selftest():
     got = ask(p, b"BFTU162550000", parse, 3, 0.05)
     check("a tune: the word with the number, and the report that follows",
           bool(got) and p.sent == [b"BFTU162550000\r\n"] and got[2]["hz"] == "162550000")
+    key = (four.replace("key=FF", "key=02") + "\r\n").encode()
+    p = StandIn({b"BFTU": (four.replace("440850000", "162550000") + "\r\n").encode()}, noise=key)
+    got = ask_tune(p, "162550000", 3, 0.05)
+    check("a tune while a key is pressed: the key's report is passed over for the one that names the frequency",
+          bool(got) and got[0] == 1 and got[2]["hz"] == "162550000" and got[2]["key"] == "FF")
+    p = StandIn({b"BFTU": (four + "\r\n").encode()})
+    got = ask_tune(p, "900000000", 3, 0.05)
+    check("a tune the image does not take: its report with the old frequency comes back, asked once",
+          bool(got) and got[2]["hz"] == "440850000" and len(p.sent) == 1)
 
     class Arena(StandIn):
         """takes a module's lines and runs it, as the image does"""
@@ -520,7 +550,7 @@ def main(argv):
         if module:
             return run_module(s, argv[3], argv[4] if len(argv) == 5 else mini_mod.KEY_FILE, run_s=mod_s + 10.0)
         if tuning:
-            got = ask(s, b"BFTU" + argv[3].encode(), parse, 3)
+            got = ask_tune(s, argv[3])
             if not got:
                 print("NO SYSTEM IMAGE ANSWERED: three requests, no BFSY line (image 4 on tunes)")
                 return 1

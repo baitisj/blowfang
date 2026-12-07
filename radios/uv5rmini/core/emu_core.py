@@ -410,8 +410,8 @@ def make_machine(sim, flash, opts):
             self.p33_bytes, self.p33_ops = [], []
             self.p33_rtc = 0
             # P33's own registers as far as anything reads them back. The watchdog's (0x80:
-            # bits 3:0 the time, bit 4 on, as JieLi's wdt.c uses it) is a GUESS at what the
-            # bootloader leaves: on, 4 s. A system image's report says the radio's value (wd=).
+            # bits 3:0 the time, bit 4 on, as JieLi's wdt.c uses it) is what the
+            # radio's system image found on 2026-12-07 (its report's wd=1C): on, 4 s.
             self.p33 = {0x80: 0x1C}
             self.p33_reads = []
             self.wdt_fed = self.cpu.steps if self.cpu else 0

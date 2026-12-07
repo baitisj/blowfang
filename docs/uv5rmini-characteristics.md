@@ -5,15 +5,17 @@ mod. **M** = measured by us (date, run), **I** = inferred, **D** = from document
 code or public notes. Keep this current: a new finding goes here as well as in its own doc.
 The port itself is described in [radios/uv5rmini/README.md](../radios/uv5rmini/README.md).
 
-Status (2026-12-06): on the bench, on the cable the UV-21 used. It holds the public GPL build
-(UV-5R_MINI_RADIO_MOD N39) with the trial build of our update core and BLOWFANG system image 2
-behind it (trial image 1 of commit 049b42e); image 2 runs until the next power cycle, which
-gives N39. Our core has flashed it twice; its update screen and the knob have been seen to
-work; our system images have started by themselves after their updates, drawn their screen,
-read the RF chip, read every key, read the display back (registers and pixels), and, asked
-over the cable, handed the radio back to our core for the next update. A round trip from N39
-to our own image and back, and a step from one of our images to the next, need nobody at the
-radio. The stock V0.05 image is on hamlet for the way back.
+Status (2026-12-07): on the bench, on the cable the UV-21 used. It holds the public GPL build
+(UV-5R_MINI_RADIO_MOD N39) with the trial build of our update core and BLOWFANG system image 4
+behind it (trial image 1 of commit 02ab94e, keyed); image 4 runs until the next power cycle,
+which gives N39. Image 4 listens (BK4829, receive only: it cannot key the chip) and takes
+signed modules over the cable into RAM, so what comes next needs no flash: a module has run
+from RAM, one that hangs was ended by the watchdog with our image back up by itself, and a
+level test against the Pluto ran as a module. Before it, our images had drawn their screen,
+read the RF chip, every key and the display (registers and pixels), and handed the radio back
+to our core over the cable. A round trip from N39 to our own image and back, and a step from
+one of our images to the next, need nobody at the radio. The stock V0.05 image is on hamlet
+for the way back.
 
 ## The radio
 
@@ -35,6 +37,17 @@ radio. The stock V0.05 image is on hamlet for the way back.
 | Key map | 16 matrix keys, 4 direct keys, 2 PTTs, every one pressed once by a person and read as one clean press and release (no bounce, no doubles, 23 inputs in 37 s). Top row VFO/MR, minus, A/B = direct D3, D2, D1; MENU, up, down, EXIT = column 0 rows 3..0; 1, 2, 3, star = column 3 rows 3..0; 4, 5, 6, 0 = column 2 rows 3..0; 7, 8, 9, hash = column 1 rows 3..0; side: upper PTT = PTT-A (PA4), lower PTT = second PTT (PA12), side key = direct D0. Columns PA6..PA9 one low at a time, rows PC2..PC5; with every column high the rows read the direct keys. The same, position for position, as the public firmware's table | M, 12-06 job mini-trial-97638fb-7-keys (Jeff at the radio) |
 | Display, our driver | `platform/lcd.c` after the bootloader, SPI1 divider 7: the update screen (BLOWFANG / UPDATE / TRIAL 1 / READY, white on black, backlight on) shows as drawn. So the SPI1 clock runs after the bootloader, the divider is usable and the PR1 access through the RTC part works | M, 12-06 (Jeff at the radio) |
 | Display, a system image's screen | system image 0's screen (BLOWFANG 0 / RF 4829 / LCD FFFFFF / KEY NONE, the same driver, started by the core and set up again by the image) shows as drawn | M, 12-06 (Jeff at the radio) |
+| Receiver, our driver | image 4 (`system/rf.c`): reset, the stock start table, tune, receive. At its start it reported `rf=4829 r30=BFF1 hz=440850000 tune=1`: the frequency word reads back and the chip is in its receive state. Tuned over the cable and by a module to 435, 440.825 to 441.35, 445 and 162.55 MHz, each read back | M, 12-07 jobs mini-trial-02ab94e-8-next, mini-floor-1 |
+| Receiver, level | register 0x67 (nine bits), read as dBm = raw / 2 - 174 by the chip's own scale (not yet set against a calibrated source). Quiet channel on 440.850 with the room quiet: raw 105 to 110 (about -120). The Pluto on the bench at TX gain -50, -40, -30 dB read raw 159, 178, 201 (-94.5, -85, -73.5): 19 and 23 units for 10 dB, so about 2 units a dB as the scale says; gains -89 and -80 stayed at the floor. Readings a second apart agree within 2 or 3 units | M, 12-07 job mini-levels-1 |
+| Receiver, squelch | with the stock start value (register 0x78 = 0x5957) and the chip's noise and glitch indicators, the squelch bit (0x0C bit 1) opened at the Pluto's -50 dB step (raw 159, about -94.5; noise 25 to 33, glitch 0 to 2) and was shut at -60 and below (noise 50 to 58, glitch 47 and up) | M, 12-07 same job |
+| Receiver, audio to the speaker | **works.** With the monitor on (MENU: register 0x47 = 0x6142, audio power PB8 and the speaker amplifier PB9 high) Jeff heard "nice loud static hiss" from the speaker. The cable's plug cuts the internal speaker, so the cable was out for this; the image ran on without it | M, 12-07 03:25Z, Jeff's ear |
+| <!-- SITE-SPECIFIC --> Receiver, room noise | the quiet level on every UHF frequency tried (435 to 445 MHz) went from raw 109 to 133 to 136 within a second at 03:09:39Z and stayed; a fresh tune did not change it and no register differed. On 162.55 MHz it read 109 then (90 some minutes earlier). Noise in the room, not the receiver: Jeff was at the bench with the garage's lights on (they do this to the K6 too: [k6-fesw.md](k6-fesw.md)). The ladder's -70 and -60 points fell into it and are to be taken again with the garage dark. 162.55 MHz served only as a second quiet spot: nobody expects this antenna, flat on a metal bench, to hear the weather band | M, 12-07 jobs mini-levels-1, mini-regs-1, mini-floor-1; the cause by Jeff's word, 03:24Z |
+| RF registers | all of 0x00 to 0x7F read by a module as the image left them (`mod/regs.c`; the run's `mini-system.out`). 0x7E reads `303E` as written, with a signal or without: the automatic gain's place does not show there | M, 12-07 job mini-regs-1 |
+| Timer | timer 2 from the crystal with divider 512 counts at the 46,875 Hz reckoned: the image's `ms=` went from 14,074 to 80,913 between two reports 66.8 s apart on the PC | M, 12-07 jobs mini-trial-02ab94e-8-next, mini-arena-1 |
+| Watchdog | the P33 register (0x80) reads `1C` when our image starts: running, 4 s. A read is the address with bit 7 of the first byte set, then 0x5E as the third byte. The image feeds it; a module's run sets the same 4 s and puts back what was found | M, 12-07 (`wd=1C` in every report) |
+| Code in RAM | a module linked for 0x10000 (the arena: 88 KB), sent over the cable in lines with a CRC, checked (SipHash tag under the module key, a serial that only goes up) and called there: `hello` said `ram 00010670 +88464`, read the chip, was refused a write to register 0x30 (`w30 -1`), tuned to 162.55 MHz and back, drew, and returned `5AFE` after 323 ms. Upload and run together: 8.5 s for 1.6 KB | M, 12-07 job mini-arena-1 |
+| RAM across a watchdog reset | **it lives.** A module that loops for ever was ended by the watchdog; the record the image had left in RAM (result 0x5AB2) took the trial entry into our core, the core started the system image again, and 6.7 s after the module's last line the image reported `mod=4` and said which module it was. A module that hangs costs no flash | M, 12-07 job mini-arena-2 |
+| Screen grab on the radio | `BFSG`: 128 x 128, 153 lines, CRC good, the screen as drawn (BLOWFANG 4 / 440.8500 / -122 SHUT / UP DN MENU) | M, 12-07 job mini-arena-1 |
 | Band limits (CPS `F` reply) | 136-174, 400-520, 220-260 MHz | M, 12-06 mini-backup-1 |
 | Calibration | external flash 0xF000-0xF27F, readable by cable; crystal trim 9, battery table 140..205 | M, 12-06 mini-backup-1 |
 | Battery reading | N39 telemetry `battery_raw` 174-177 on the charger at 100 % (3 bars; the low threshold is 140). Stock firmware reports no battery over the cable | M, 12-06 |
@@ -62,6 +75,7 @@ radio. The stock V0.05 image is on hamlet for the way back.
 | A system image behind the trial core | after trial image 1 of 324fae3 went on through N39's listener (`RESULT 0x00 in loader`, 199 s), the trial entry took the loader's record, the core found the system image valid and started it; 15 s after the loader's result the image answered `BFID` at 9600 baud on the first try | M, 12-06 job mini-trial-324fae3-5-system |
 | A system image's request for update mode | system image 0, asked with `BFUP` on the cable, answered `BFSY 0 restart`, left its request record in RAM and reset the chip (P33 soft reset); the trial entry took the record and our core was in update mode: 13 s later N39's telemetry was silent and the update ping was answered on the first try. The core then took trial image 2 (`RESULT 0x00 in loader`, 200 s) and N39's telemetry answered after it. So a record our own code leaves in RAM lives through the soft reset, as the loader's does | M, 12-06 job mini-trial-324fae3-6-back |
 | One system image to the next | image 1, asked with `BFUP`, handed over to our core; the core took trial image 1 of the next build (an odd stamp; `RESULT 0x00 in loader`, 200 s) and, at the first start after it, started image 2, which answered 15 s after the loader's result. The public firmware never ran in between | M, 12-06 job mini-trial-049b42e-8-next |
+| The arena image | image 2, asked with `BFUP`, handed over to our core; the core took trial image 1 of 02ab94e, keyed with the module key at staging (`RESULT 0x00 in loader`, 200 s), and image 4 answered 16 s later. Nobody at the radio | M, 12-07 job mini-trial-02ab94e-8-next |
 | One entry only | after the no-key entry, the next power-on started N39: the result record is spoiled before the core starts | M, 12-06 job mini-trial-4dc95d6-5-trial1-look, then Jeff's power cycle |
 | Transmitter during all of this | never keyed (`tx_count` 0) | M, 12-06 |
 
