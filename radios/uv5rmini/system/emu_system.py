@@ -35,7 +35,9 @@ receive. Not keyed, the rules are image 5's: the state only idle and the two rec
 the packet must be the link's, twice, and the over must end with AG7EW in Morse),
 --ble-link the same over stepped from inside the Bluetooth module's loop (mod/ble.c with its
 stand-in controller: the watchdog must be fed all the way through it),
---batt the battery's divider read by mod/batt.c through the chip's converter, and
+--batt the battery's divider read by mod/batt.c through the chip's converter,
+--cal the factory's calibration read from the settings flash by mod/cal.c (the flash's model
+takes its ID and its read command and fails the run on any other), and
 --tx-hang a module that hangs keyed with the amplifier on: the watchdog ends it, and the image
 must put PR0 low and reset the chip before anything else when it is back.
 
@@ -77,6 +79,13 @@ SCAN_LINE = re.compile(r"(F\d |S\d |N |H |X |T |Z |R\d |uscan )")
 T2_CON, T2_CNT, T2_PRD = 0x1E0600, 0x1E0604, 0x1E0608
 ADC_CON, ADC_RES = 0x1E3100, 0x1E3104     # the chip's 10-bit converter: bits 8-11 the channel, bit 7 "done"
 ADC_PB3, BATT_RAW = 6, 731                # the battery's divider on PB3, and what the radio read on its charger
+# The settings flash's calibration block for these runs (made-up numbers in the factory's
+# places, platform/setflash.h): the amplifier's bias at full and at low power, sixteen bytes a
+# band; the battery's six thresholds; the microphone's gain and the crystal's trim
+CAL_AT, CAL_END = 0xF000, 0xF280
+CAL = {0xF000: bytes(range(200, 216)), 0xF010: bytes(range(180, 196)),
+       0xF080: bytes(range(100, 116)), 0xF090: bytes(range(90, 106)),
+       0xF200: bytes([140, 145, 155, 165, 183, 205]), 0xF210: bytes([0x10]), 0xF216: bytes([9])}
 TICK_HZ = 46875
 TX_STATE, TX_LO, TX_HI, TX_MAX_MS, TX_PA_MAX = 0xC3FA, 430_000_000, 450_000_000, 10_000, 0x20
 MORSE = {".-": "A", "--.": "G", "--...": "7", ".": "E", ".--": "W"}
@@ -552,6 +561,9 @@ def main():
     ap.add_argument("--batt", type=Path, help="mod/batt.c built: the battery's divider read through the chip's "
                     "converter (the model answers 731 on PB3's channel and a rail on the others), said in one "
                     "line, and the converter's control register put back; needs --module-key and sets --short")
+    ap.add_argument("--cal", type=Path, help="mod/cal.c built: the settings flash's ID and the calibration block "
+                    "0xF000 to 0xF27F, read twice through SPI1 and said sixteen bytes a line; needs --module-key "
+                    "and sets --short")
     ap.add_argument("--tx-hang", type=Path, help="mod/hang.c built --level 3 -D HANG_KEYED_SIM: the last module of "
                     "the run hangs keyed, the watchdog ends it, and the image must come back with the chip reset "
                     "first; needs --module-key and sets --short")
@@ -568,10 +580,10 @@ def main():
         ap.error("--scan needs --module-key")
     if o.ble and not o.module_key:
         ap.error("--ble needs --module-key")
-    if (o.tx or o.link or o.ble_link or o.batt or o.tx_hang) and not o.module_key:
-        ap.error("--tx, --link, --ble-link, --batt and --tx-hang need --module-key")
+    if (o.tx or o.link or o.ble_link or o.batt or o.cal or o.tx_hang) and not o.module_key:
+        ap.error("--tx, --link, --ble-link, --batt, --cal and --tx-hang need --module-key")
     o.short = (o.short or bool(o.surf) or bool(o.stripes) or bool(o.scan) or bool(o.ble) or bool(o.tx)
-               or bool(o.link) or bool(o.ble_link) or bool(o.batt) or bool(o.tx_hang))
+               or bool(o.link) or bool(o.ble_link) or bool(o.batt) or bool(o.cal) or bool(o.tx_hang))
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
@@ -606,6 +618,7 @@ def main():
     mem.regs[ADC_CON] = 0xFF00
     mem.read_hooks[ADC_CON] = lambda: mem.reg(ADC_CON) | (0x80 if mem.reg(ADC_CON) & 0x10 else 0)
     mem.read_hooks[ADC_RES] = lambda: BATT_RAW if mem.reg(ADC_CON) >> 8 & 15 == ADC_PB3 else 0x3FF
+    mem.nor = ec.SettingsFlash(CAL)
 
     def boot(result):
         """the bootloader's hand-off after a restart that left `result` in the record"""
@@ -865,6 +878,16 @@ def main():
                        f"batt raw={BATT_RAW} n8={BATT_RAW >> 2} min={BATT_RAW} max={BATT_RAW} n=16",
                        "BFSY 6 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
+    if o.cal:
+        # the calibration (mod/cal.c): the settings flash's ID, the block twice, sixteen bytes a line
+        now["mod"] = 2
+        block = bytes(mem.nor.data[CAL_AT:CAL_END])
+        script += load(mini_mod.sign(o.cal.read_bytes(), key, 580), "BFSY 6 mod run 00000244",
+                       "cal id=" + mem.nor.JEDEC.hex(),
+                       *[f"cal {CAL_AT + at:04x} {block[at:at + 16].hex()}" for at in range(0, len(block), 16)],
+                       f"cal end n={len(block)} same=1 sum={sum(block) & 0xFFFF:04x}",
+                       "BFSY 6 mod end 00000000")
+        script += [(None, report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
         script += refused(mini_mod.sign(hello, other_key, 100), -5)
@@ -1072,6 +1095,11 @@ def main():
         bad.append("the system touched the internal flash")
     if mem.reg(ADC_CON) != 0xFF00:
         bad.append(f"the converter's control register was left at {mem.reg(ADC_CON):#x}, not as found")
+    want_reads = [(0x9F, None, 3)] + [(0x03, CAL_AT, CAL_END - CAL_AT)] * 2 if o.cal else []
+    if mem.nor.selected or mem.driven.get(("A", 3)) != 1:
+        bad.append("the settings flash was left selected")
+    if mem.nor.reads != want_reads:
+        bad.append(f"the settings flash was read {mem.nor.reads}, expected {want_reads}")
     if (o.ble or o.ble_link) and getattr(cpu, "icfg", 0) & 0x300:
         bad.append(f"after the Bluetooth module icfg is {cpu.icfg:#x}: an interrupt gate was left open")
     table = start_table()
@@ -1106,6 +1134,8 @@ def main():
             want_tunes = want_tunes + [START_HZ] * 4
         if o.batt:
             want_tunes = want_tunes + [START_HZ]       # the image's tune behind the battery module
+        if o.cal:
+            want_tunes = want_tunes + [START_HZ]       # and behind the calibration module
         if o.ble_link:
             # the Bluetooth link the same: the link armed when the module is up, again after its
             # over and when the link is put away, and the image's tune behind the module

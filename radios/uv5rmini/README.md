@@ -485,6 +485,12 @@ and says one line, `batt raw=731 n8=182 min=730 max=732 n=16` (`n8` is the numbe
 firmware compares with the six thresholds in the calibration at 0xF200; no volts, the
 divider's ratio is not known). It keys nothing and runs a tenth of a second, so the bench can
 ask it between other jobs (`emu_system.py --batt` runs it against a model of the converter).
+`mod/cal.c` reads the factory's calibration from the settings flash, which shares SPI1 with the
+display: the chip's ID, then 0xF000 to 0xF27F twice, said sixteen bytes a line
+(`cal f080 ...`, `cal end n=640 same=1 sum=....`). `platform/setflash.h` is the reader, for a
+module and for the image: the ID command and the read command and no other, so nothing in it
+can write that chip (`emu_system.py --cal` runs it against a model of the flash that fails the
+run on any other command, or with the display selected too).
 The simulator
 (`system/emu_system.py --modules DIR --module-key HEX`) runs both from RAM: hello loaded line by
 line and run, then refused when sent again (its serial), when signed with another key, and when

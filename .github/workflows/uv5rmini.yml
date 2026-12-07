@@ -219,6 +219,9 @@ jobs:
           # the battery's divider through the chip's converter (mod/batt.c): one line, nothing keyed
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/batt.c \
             -o "$RUNNER_TEMP/mods/batt.m5u"
+          # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
+            -o "$RUNNER_TEMP/mods/cal.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/txtest.c --level 3 \
             -D TXTEST_SIM -o "$RUNNER_TEMP/mods/txtest.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hang.c --level 3 \
@@ -506,6 +509,10 @@ jobs:
           # converter's control register put back
           system system-batt tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --batt "$RUNNER_TEMP/mods/batt.m5u"
+          # the calibration module: the settings flash's ID and its block twice through SPI1, the
+          # display's select held off, and nothing but the ID and the read command sent to it
+          system system-cal tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --cal "$RUNNER_TEMP/mods/cal.m5u"
           # the transmit gate (image 6): its edges walked by mod/txtest.c under the chip model's
           # own rules, one over of the K6 link (its packet twice, AG7EW in Morse), and a module
           # that hangs keyed with the amplifier on (the watchdog, then PR0 low and the chip's
