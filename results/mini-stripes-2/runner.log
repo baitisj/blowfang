@@ -1,0 +1,34 @@
+2026-12-07T05:02:36Z job mini-stripes-2 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-8a16495a5a33 at 8a16495a5a33baf77afc61caacd2feb017cfc020
+2026-12-07T05:02:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-8a16495a5a33/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-07T05:02:37Z   REPORT (try 1): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08A sq=0 mon=0 tune=1 tkf=0 ms=6940005 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T05:02:37Z   {
+2026-12-07T05:02:37Z    "build": 4,
+2026-12-07T05:02:37Z    "dbm_est": -105,
+2026-12-07T05:02:37Z    "hz": "440850000",
+2026-12-07T05:02:37Z    "key": "FF",
+2026-12-07T05:02:37Z    "keys": "none",
+2026-12-07T05:02:37Z    "lcdfault": "0",
+2026-12-07T05:02:37Z    "lv": "08A",
+2026-12-07T05:02:37Z    "mod": "2",
+2026-12-07T05:02:37Z    "mon": "0",
+2026-12-07T05:02:37Z    "ms": "6940005",
+2026-12-07T05:02:37Z    "ptt": "0",
+2026-12-07T05:02:37Z    "r30": "BFF1",
+2026-12-07T05:02:37Z    "rf": "4829",
+2026-12-07T05:02:37Z    "rf_chip_ok": true,
+2026-12-07T05:02:37Z    "spi": "41BB07FF",
+2026-12-07T05:02:37Z    "spi_id": "83760F",
+2026-12-07T05:02:37Z    "sq": "0",
+2026-12-07T05:02:37Z    "tkf": "0",
+2026-12-07T05:02:37Z    "tune": "1",
+2026-12-07T05:02:37Z    "wd": "1C"
+2026-12-07T05:02:37Z   }
+2026-12-07T05:02:37Z step 1 (mini.system) rc=0
+2026-12-07T05:02:37Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-8a16495a5a33/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-stripes-2/stripes2.m5u 600
+2026-12-07T05:04:21Z   module stripes2.m5u: 2976 bytes, serial 6B163DED, 33 lines
+2026-12-07T05:04:21Z      running, serial 6B163DED
+2026-12-07T05:04:21Z      module 05:02:50.335: stripes 2: 1-3 the narrowest text that reads well, 0 none; waiting for the key
+2026-12-07T05:04:21Z      module 05:04:18.391: pick 1
+2026-12-07T05:04:21Z   MODULE END 00000001 (2 lines of its own, 104.3 s with the upload)
+2026-12-07T05:04:21Z step 2 (mini.system) rc=0
+2026-12-07T05:04:21Z job mini-stripes-2 done
