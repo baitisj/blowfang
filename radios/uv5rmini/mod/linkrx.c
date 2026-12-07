@@ -10,7 +10,8 @@
  *                                       level (dBm), 1: in air order, 2: its words' bytes swapped,
  *                                       3 and 4: the same with its bits inverted
  *   link d 4b3620424541434f4e203030    its data, up to 20 bytes a line
- *   link tx D q=01 r=0                  an over (link.h link_send's result)
+ *   link tx D q=01 r=0 bat=731/729      an over (link.h link_send's result; the battery's ten
+ *                                       bits before it and keyed, mod/batt.h)
  *   link end rx=03 tx=00 bad=00 sync=0007 spur=0000 idle=0000
  *   lv -118 -71 0c=0142                 with -D LINK_LEVELS=n, every n seconds between packets:
  *                                       the weakest and the strongest level since the last line
@@ -297,6 +298,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
       p = mm_hex(mm_put(t, "link tx D q="), pings, 2);
       p = mm_int(mm_put(p, " r="), r);
+      link_tx_bat(p, L.bat_idle, L.bat_tx);
       api->say(t);
       show();
       if (r == -4) break;

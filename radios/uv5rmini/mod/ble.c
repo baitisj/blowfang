@@ -1222,6 +1222,7 @@ static void link_run(void) {
       n_link_tx++;
       p = mm_hex(mm_put(t, "ble link tx q="), link_seq & 0xFFu, 2);
       p = mm_int(mm_put(p, " r="), X.r);
+      link_tx_bat(p, X.bat_idle, X.bat_tx);
       line(t);
     }
   } else if (txq_tail != txq_head && !L.rx.in_pkt) {

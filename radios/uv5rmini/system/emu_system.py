@@ -831,7 +831,7 @@ def main():
         now["mod"] = 2
         script += load(mini_mod.sign(o.link.read_bytes(), key, 550), "BFSY 6 mod run 00000226",
                        "link start level=3 ping=01 pa=00",
-                       "link tx D q=01 r=0",
+                       f"link tx D q=01 r=0 bat={BATT_RAW}/{BATT_RAW}",
                        "link end rx=00 tx=01 bad=00 sync=0000 spur=0000 idle=0000",
                        "BFSY 6 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
@@ -848,7 +848,7 @@ def main():
                        re.compile("ble up" + state), re.compile("ble adv" + state),
                        re.compile(gates % "[37bf]"),
                        "ble link on 440850000 level 3",
-                       "ble link tx q=01 r=0",
+                       f"ble link tx q=01 r=0 bat={BATT_RAW}/{BATT_RAW}",
                        re.compile(r"ble dry msgs 2 ticks 1$"),
                        re.compile("ble end" + state),
                        re.compile(gates % "[0-9a-f]"),

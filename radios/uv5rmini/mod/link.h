@@ -17,6 +17,7 @@
 #ifndef MINI_LINK_H
 #define MINI_LINK_H
 #include "mini_mod.h"
+#include "batt.h"
 #include "../../../c/k6/mod/minilink.h"
 
 #define SR_LEN ML_LEN
@@ -34,6 +35,7 @@ typedef struct {
   uint32_t n_rx, n_bad, n_tx;
   int peak2;                            /* the strongest level since the last packet, dBm x 2 */
   uint16_t r2b, armed;                  /* REG_2B as the link found it, for link_off */
+  uint16_t bat_idle, bat_tx;            /* link_send's last over: the battery before it and keyed (mod/batt.h) */
 } link_t;
 
 /* tunes to the link's frequency and listens */
@@ -79,7 +81,15 @@ typedef struct {
   uint32_t t0, t, clear, pa, dur;       /* begun; this step begun; the channel last busy; ms of this element */
   int st, copy, letter, left, on;       /* LT_*; the packet's copy; the ID's letter, its elements left, tone on */
   int r;                                /* how it ended: 0 sent, -2 the channel stayed busy, -3 the image refused */
+  uint16_t bat_idle, bat_tx;            /* the battery's 10 bits (mod/batt.h) before the over and keyed; 0: not read */
 } link_tx_t;
+
+/* " bat=731/729" behind an over's line: the battery before it and keyed */
+static inline char *link_tx_bat(char *p, uint32_t idle, uint32_t keyed) {
+  p = mm_int(mm_put(p, " bat="), (int32_t)idle);
+  *p++ = '/';
+  return mm_int(p, (int32_t)keyed);
+}
 
 static inline void link_quiet(const mm_api_t *api) {
   api->fd_write(0x59, SRX_CTRL_BASE);
@@ -97,6 +107,7 @@ static inline void link_tx_begin(const mm_api_t *api, link_tx_t *x, int type, in
   x->st = LT_CLEAR;
   x->copy = 0;
   x->r = 0;
+  x->bat_idle = x->bat_tx = 0;
 }
 
 /* while this is so the receiver still listens (the over waits for a clear channel): keep
@@ -147,6 +158,7 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
         return 0;
       }
       if (now - x->clear < LINK_CLEAR_MS) return 1;
+      x->bat_idle = (uint16_t)batt_now(api);          /* the battery before the over, */
       srx_off(api);
       if (api->tx_on(LINK_OVER_MS, x->pa) != 0) {
         link_arm(api, l);
@@ -157,6 +169,7 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
       return 1;
     case LT_LEAD:                                     /* carrier alone, then the modem's settings */
       if (now - x->t < LINK_LEAD_MS) return 1;
+      x->bat_tx = (uint16_t)batt_now(api);            /* and half a second into its carrier */
       api->fd_write(0x58, SR_58);
       api->fd_write(0x72, SR_72);
       api->fd_write(0x5A, 0x5555);                    /* the chip's own sync word: more preamble */
@@ -244,6 +257,8 @@ static inline int link_send(const mm_api_t *api, link_t *l, int type, int seq, c
     }
     api->delay_us(1000);
   }
+  l->bat_idle = x.bat_idle;
+  l->bat_tx = x.bat_tx;
   return x.r;
 }
 #endif
