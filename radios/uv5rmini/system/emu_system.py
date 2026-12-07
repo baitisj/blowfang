@@ -402,6 +402,12 @@ def main():
     ap.add_argument("--surf-stay", type=Path, help="with --surf: mod/surf.c as it is built for the radio (it runs "
                                                    "until it is told to stop), loaded after --surf's run; BFMX "
                                                    "on the cable must end it")
+    ap.add_argument("--stripes", type=Path, help="mod/stripes.c built: after the first report (and SURF) it runs, "
+                                                 "key 2 is pressed, and it must say and return that pick; needs "
+                                                 "--peek and --module-key and sets --short. With --screens-out "
+                                                 "its screen is written as sys4-stripes.png")
+    ap.add_argument("--peek", type=Path, help="mod/stripes.c built with -D STRIPES_PEEK -D MM_KEEP_ARENA: loaded "
+                                              "after --stripes, it must find the pick that one left in the arena")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
@@ -409,7 +415,9 @@ def main():
         ap.error("--surf needs --module-key")
     if o.surf_stay and not o.surf:
         ap.error("--surf-stay needs --surf")
-    o.short = o.short or bool(o.surf)
+    if bool(o.stripes) != bool(o.peek) or (o.stripes and not o.module_key):
+        ap.error("--stripes needs --peek and --module-key")
+    o.short = o.short or bool(o.surf) or bool(o.stripes)
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
@@ -586,6 +594,21 @@ def main():
         script += [(send("BFMX"), re.compile(r"end sw=\d+$"), None),
                    (None, "BFSY 4 mod end 0006BA12", None),
                    (None, report(0xFF, 0), None)]
+    stripes_glass = []
+    if o.stripes:
+        # the stripe test (mod/stripes.c): its screen, then it waits for a key with no end of
+        # its own; key 2 down, and it says the pick and returns it. The same source built to
+        # peek, loaded after it, finds that pick in the arena's last words: the image leaves
+        # the arena alone between two modules.
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.stripes.read_bytes(), key, 510), "BFSY 4 mod run 000001FE",
+                       "stripes: 1-4 the sharpest text, 0 none; waiting for the key")
+        script += [(lambda: (stripes_glass.append(mem.lcd.art()), mem.keys.add((3, 2))), "pick 2", None),
+                   (lambda: mem.keys.clear(), "BFSY 4 mod end 00000002", None),
+                   (None, report(0xFF, 0), None)]
+        script += load(mini_mod.sign(o.peek.read_bytes(), key, 511), "BFSY 4 mod run 000001FF", "peek pick 2",
+                       "BFSY 4 mod end 00000002")
+        script += [(None, report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
         script += refused(mini_mod.sign(hello, other_key, 100), -5)
@@ -758,7 +781,7 @@ def main():
     print(f"   entry: {seen.get('entry')}, core entries {[r.hex() for r in seen.get('core', [])]}")
     # (SURF's first screen, every pixel of the glass and all its text, is one stretch between
     # two feeds: the bound there is a second by the timer, of the four its watchdog gives it)
-    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf else 250_000)
+    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes else 250_000)
     if o.rf != "ok":
         print("   RF frames:", [f"{a:02x}:{v:04x}" for a, v in rf.frames])
     print(f"   RF bus: {len(rf.frames)} frames; panel reads by hand: {panel.reads}, "
@@ -800,6 +823,8 @@ def main():
         # hello tunes away and the image tunes back; after the level module the image tunes again
         away = [162_550_000, START_HZ, START_HZ] if ran else []
         want_tunes = [START_HZ] if o.short else [START_HZ] + away + ups + [STATION_HZ - 25_000, 162_550_000, START_HZ]
+        if o.stripes:
+            want_tunes = want_tunes + [START_HZ] * 2   # the image tunes back after each of the two modules
         if o.surf and not err:
             # SURF's own tunes: all inside its window round the start (+-1 MHz; a CW wake look is
             # on the start itself), the image's tune back after it the last. Few of them: this
@@ -910,6 +935,22 @@ def main():
         if (len(flat) != 128 * 128 or None in flat or set(art[0]) != {0x118C} or not 300 <= tall <= 900
                 or art[65][20] != 0xFE40):
             bad.append("SURF's screen is not its layout: the title bar, the frequency's digits, the middle's pointer")
+
+    if o.stripes and not err:
+        # the stripe test's screen as it waited: all of the glass written, the blue title band,
+        # the four yellow numbers down the left edge, and text in each sample's rows
+        art = stripes_glass[0] if stripes_glass else []
+        flat = [c for row in art for c in row]
+        numbers = [sum(1 for row in art[31 + 25 * b:45 + 25 * b] for c in row[1:11] if c == 0xFFE0) for b in range(4)]
+        text = [sum(1 for row in art[30 + 25 * b:50 + 25 * b] for c in row[14:] if c) for b in range(4)]
+        print(f"   the stripe test's screen: {len(flat)} pixels, {flat.count(None)} never written, the numbers' "
+              f"yellow {numbers}, lit pixels in the samples {text}")
+        if o.screens_out and len(flat) == 128 * 128 and None not in flat:
+            o.screens_out.mkdir(parents=True, exist_ok=True)
+            screen_grab.png(o.screens_out / "sys4-stripes.png", dict(enumerate(art)), 3, 128, 128)
+        if (len(flat) != 128 * 128 or None in flat or set(art[0]) != {0x118C} or min(numbers) < 15
+                or min(text) < 400 or text[0] != text[1] or text[2] != text[3]):
+            bad.append("the stripe test's screen is not its layout: the title band, four numbers, four samples")
 
     names = {"boot": "sys4-boot", "key": "sys4-key", "ptt": "sys4-ptt", "many": "sys4-many", "open": "sys4-open",
              "mon": "sys4-mon", "levels": "sys4-levels"}

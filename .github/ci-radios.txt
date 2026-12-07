@@ -339,6 +339,7 @@ modem/picmod.py
 radios/uv21/surf/
 c/common/surf_core.inc
 radios/uv21/fw/src/ui/mono_glyphs.rs
+radios/uv21/fw/src/ui/font55.rs
 
 [bench]
 .github/workflows/bench-tools.yml

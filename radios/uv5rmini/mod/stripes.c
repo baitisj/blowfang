@@ -1,0 +1,211 @@
+/* stripes.c: which way the Mini's colour stripes run, asked of the person who looks at it.
+ *
+ * The UV-21's 5 x 5 capitals (radios/uv21/fw/src/ui/font55.rs) are drawn on the panel's
+ * colour stripes: two stripes a font column, so a character is four pixels wide, 32 across
+ * this glass instead of 21. That only reads well when the stripes of a pixel lie side by
+ * side in the order the text was made for. The Mini's panel is driven turned (MADCTL 0xA8
+ * exchanges rows and columns), so its stripes may as well lie above one another, and no
+ * read-back can tell: an eye can. Four samples of the same text:
+ *
+ *   1  stripes side by side, red left    (the UV-21's text as it is)
+ *   2  stripes side by side, blue left
+ *   3  stripes above one another, red on top    (the 5 x 7 capitals with their rows on the
+ *   4  stripes above one another, blue on top    stripes: a line is 6 pixels instead of 8)
+ *
+ * The one that is sharp and free of colour fringes names the panel. The screen says so and
+ * waits, with no end of its own, for a key: 1 to 4, or 0 when none reads well. Then it says
+ * "pick N" on the cable, shows the pick for three seconds and returns N. The pick is also left
+ * in the last words of the arena, where the same source built with -D STRIPES_PEEK
+ * -D MM_KEEP_ARENA finds it later ("peek pick N"): the answer keeps when nobody listened on
+ * the cable at the press, and asking does not disturb a test that still waits (the image
+ * refuses a load while a module runs).
+ * SPDX-License-Identifier: MIT */
+#include "mini_mod.h"
+#include "surf_fonts.h"
+
+#define W 128
+#define PICK_MAGIC 0x5354524Bu            /* "STRK" */
+#define NO_PICK (-1)
+
+#ifndef STRIPES_PEEK
+static const mm_api_t *M;
+
+static const uint8_t *g55(int c) {
+  if (c >= 'a' && c <= 'z') c -= 32;
+  return SF_55[c >= 0x20 && c < 0x60 ? c - 0x20 : '?' - 0x20];
+}
+
+/* the plain 5 x 7 capitals, 6 pixels a character */
+static void plain(int x, int y, const char *s, uint16_t fg, uint16_t bg) {
+  uint16_t row[W];
+  int n = 0, r, i;
+  while (s[n]) n++;
+  if (n > (W - x) / 6) n = (W - x) / 6;
+  M->px_begin(x, y, n * 6, 7);
+  for (r = 0; r < 7; r++) {
+    for (i = 0; i < n * 6; i++) {
+      int c = (uint8_t)s[i / 6];
+      uint32_t bits = (uint32_t)SF_CAPS[c >= 0x20 && c < 0x60 ? c - 0x20 : '?' - 0x20][r] << 1;
+      row[i] = (bits >> (5 - i % 6)) & 1u ? fg : bg;
+    }
+    M->px_put(row, n * 6);
+  }
+  M->px_end();
+}
+
+/* a sample's number, the 10 x 20 digit */
+static void number(int x, int y, int c) {
+  uint16_t row[10];
+  int r, i;
+  M->px_begin(x, y, 10, SF_TALL_ROWS);
+  for (r = 0; r < SF_TALL_ROWS; r++) {
+    uint32_t bits = SF_TALL[c - '0'][r];
+    for (i = 0; i < 10; i++) row[i] = (bits >> (9 - i)) & 1u ? 0xFFE0 : 0x0000;
+    M->px_put(row, 10);
+  }
+  M->px_end();
+}
+
+/* white on black from the three stripes' filter sums, f[0] the first stripe of the pixel */
+static uint16_t stripes_px(const uint8_t *f, int blue_first) {
+  uint32_t a = SF_55_GAMMA[f[blue_first ? 2 : 0]], g = SF_55_GAMMA[f[1]], b = SF_55_GAMMA[f[blue_first ? 0 : 2]];
+  return (uint16_t)((a * 31u / 255u) << 11 | (g * 63u / 255u) << 5 | (b * 31u / 255u));
+}
+
+/* is stripe st of a run lit: 12 stripes a cell, two a dot, five dots (the sixth is the gap) */
+static int lit(const uint8_t *rows5, int st) {
+  int dot = (st % 12) / 2;
+  return dot < 5 && ((rows5[0] >> (4 - dot)) & 1u);
+}
+
+/* samples 1 and 2: one line of text, its columns on stripes that lie side by side */
+static void across(int x, int y, const char *s, int blue_first) {
+  uint16_t row[W];
+  int n = 0, w, r, px, k;
+  while (s[n]) n++;
+  if (n > (W - 1 - x) / 4) n = (W - 1 - x) / 4;
+  w = n * 4 + 1;                          /* (the last dot's filter spills one pixel) */
+  M->px_begin(x, y, w, 5);
+  for (r = 0; r < 5; r++) {
+    for (px = 0; px < w; px++) {
+      uint8_t f[3];
+      for (k = 0; k < 3; k++) {
+        int st = 3 * px + k, d, sum = 0;
+        for (d = -2; d <= 2; d++) {
+          int at = st + d;
+          if (at >= 0 && at < n * 12 && lit(&g55((uint8_t)s[at / 12])[r], at)) sum += 3 - (d < 0 ? -d : d);
+        }
+        f[k] = (uint8_t)sum;
+      }
+      row[px] = stripes_px(f, blue_first);
+    }
+    M->px_put(row, w);
+  }
+  M->px_end();
+}
+
+/* samples 3 and 4: one line of the 5 x 7 capitals, its rows on stripes that lie above one
+   another: two stripes a font row, so the seven rows take 4 2/3 pixel rows and a line is 6
+   pixels (18 stripes: two for the filter's spill, fourteen of rows, two more) instead of 8;
+   the columns are plain, 6 pixels a character */
+static void down(int x, int y, const char *s, int blue_first) {
+  uint16_t row[W];
+  int n = 0, w, py, px, k;
+  while (s[n]) n++;
+  if (n > (W - x) / 6) n = (W - x) / 6;
+  w = n * 6;
+  M->px_begin(x, y, w, 6);
+  for (py = 0; py < 6; py++) {
+    for (px = 0; px < w; px++) {
+      int c = (uint8_t)s[px / 6];
+      const uint8_t *g = SF_CAPS[c >= 0x20 && c < 0x60 ? c - 0x20 : '?' - 0x20];
+      uint8_t f[3];
+      for (k = 0; k < 3; k++) {
+        int st = 3 * py + k - 2, d, sum = 0;
+        for (d = -2; d <= 2; d++) {
+          int at = st + d;
+          if (at >= 0 && at < 14 && px % 6 < 5 && ((g[at / 2] >> (4 - px % 6)) & 1u)) sum += 3 - (d < 0 ? -d : d);
+        }
+        f[k] = (uint8_t)sum;
+      }
+      row[px] = stripes_px(f, blue_first);
+    }
+    M->px_put(row, w);
+  }
+  M->px_end();
+}
+
+static void screen(void) {
+  static const char *const A[3] = {"THE QUICK BROWN FOX JUMPS", "OVER THE LAZY DOG 0123456789", "440.850 MHZ -107 DBM SQ 3"};
+  static const char *const D[3] = {"THE QUICK BROWN FOX", "JUMPS OVER LAZY DOG", "440.850 MHZ -107DBM"};
+  int b, l;
+  M->fill(0, 0, W, 128, 0x0000);
+  M->fill(0, 0, W, 26, 0x118C);
+  plain(1, 1, "FONT TEST: WHICH TEXT", 0xFFFF, 0x118C);
+  plain(1, 9, "IS SHARPEST? KEY 1-4", 0xFFFF, 0x118C);
+  plain(1, 17, "KEY 0: NONE OF THEM", 0xFFFF, 0x118C);
+  for (b = 0; b < 4; b++) {
+    int y = 28 + 25 * b;
+    number(1, y + 3, '1' + b);
+    for (l = 0; l < 3; l++) {
+      if (b < 2) across(14, y + 2 + 7 * l, A[l], b & 1);
+      else down(14, y + 3 + 6 * l, D[l], b & 1);
+      M->poll();
+    }
+  }
+}
+
+/* the key that is down as a pick: 1 to 4, 0, or NO_PICK */
+static int pick_now(void) {
+  switch (M->keys() & 0x3FFu) {
+  case 0x33: return 1;
+  case 0x32: return 2;
+  case 0x31: return 3;
+  case 0x23: return 4;
+  case 0x20: return 0;
+  default: return NO_PICK;
+  }
+}
+#endif
+
+int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
+  uint32_t *left = (uint32_t *)(void *)(ram + ram_len - 8);   /* the arena's last two words */
+  char t[64], *p;
+#ifdef STRIPES_PEEK
+  int pick = left[0] == PICK_MAGIC && left[1] <= 4 ? (int)left[1] : NO_PICK;
+  p = mm_put(t, "peek ");
+  if (pick == NO_PICK) p = mm_put(p, "none");
+  else p = mm_int(mm_put(p, "pick "), pick);
+  api->say(t);
+  return pick;
+#else
+  int pick = NO_PICK, was = NO_PICK, same = 0;
+  uint32_t t0;
+  M = api;
+  screen();
+  api->say("stripes: 1-4 the sharpest text, 0 none; waiting for the key");
+  while (pick == NO_PICK) {
+    int now;
+    if (api->poll()) return -2;           /* the cable asked to stop: no pick */
+    api->delay_us(10000);
+    now = pick_now();
+    same = now == was ? same + 1 : 0;
+    was = now;
+    if (now != NO_PICK && same >= 3) pick = now;   /* the same key for 40 ms */
+  }
+  left[1] = (uint32_t)pick;
+  left[0] = PICK_MAGIC;
+  p = mm_int(mm_put(t, "pick "), pick);
+  api->say(t);
+  api->fill(0, 0, W, 26, 0x0400);
+  p = mm_put(t, "GOT KEY ");
+  *p++ = (char)('0' + pick);
+  mm_put(p, ". THANK YOU");
+  plain(1, 9, t, 0xFFFF, 0x0400);
+  for (t0 = api->ms(); api->ms() - t0 < 3000u;) {
+    if (api->poll()) break;
+    api->delay_us(10000);
+  }
+  return pick;
+#endif
+}

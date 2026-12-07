@@ -12,4 +12,5 @@ surf.m5u (built from surf.c) contains, besides blowfang's own code (surf.c, the 
     domain). They reach this folder through the table the UV-21 port keeps of them
     (../../uv21/fw/src/ui/mono_glyphs.rs); ../tools/gen_surf_fonts.py writes the header.
 
-The other two fonts in surf_fonts.h (SF_CAPS, SF_TINY) were drawn for blowfang.
+The other fonts in surf_fonts.h (SF_CAPS, SF_TINY, and SF_55, the UV-21 port's own 5 x 5
+capitals from ../../uv21/fw/src/ui/font55.rs) were drawn for blowfang.

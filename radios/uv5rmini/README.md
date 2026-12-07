@@ -447,6 +447,18 @@ was ended and our image was back up by itself 6.7 s later, saying which module i
 module that hangs costs no flash. `mod/regs.c` reads every register of the RF chip (with
 `-D RG_RETUNE`, again after a fresh tune), for looking at what the chip does on the radio.
 
+`mod/stripes.c` asks the one thing no read-back can tell: which way the panel's colour stripes
+run. The UV-21 draws its small text on them (two stripes a font column, 32 characters across
+128 pixels), and the Mini's panel is driven turned, so its stripes may lie side by side or above
+one another. The module draws the same text four ways (side by side red first and blue first,
+above one another red first and blue first), says on the screen which keys answer, and waits
+with no end of its own for 1 to 4, or 0 for none. It says `pick N`, returns N, and leaves N in
+the arena's last words, where the same source built with `-D STRIPES_PEEK -D MM_KEEP_ARENA`
+finds it (`peek pick N`): a module built with `MM_KEEP_ARENA` gets the arena as the module
+before it left it. So the answer keeps when nobody was listening on the cable at the press, and
+asking for it does not disturb a test that still waits, because the image refuses a load while
+a module runs.
+
 ### SURF (`mod/surf.c`)
 
 Band surfing, the UV-21's main screen, as a module on the Mini: a bargraph of signal strength
