@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("unicorn")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from sim.uv21.board import Station, UV21Board, build  # noqa: E402
+from sim.uv21.board import KEY, Station, UV21Board, build  # noqa: E402
 import test_uv21_bringup as bu  # noqa: E402
 from test_uv21_surf import until, wait  # noqa: E402
 
@@ -23,9 +23,13 @@ HZ = 440_850_000
 WRITES = (0x06, 0x02, 0x20, 0x52, 0xD8, 0xC7, 0x60, 0x01)   # write enable, program, erases, status
 
 
-@pytest.fixture(scope="module")
-def built():
-    return build()
+@pytest.fixture(scope="module", params=["rust", "c"])
+def built(request):
+    """each test on the Rust port and on the C base (radios/uv21/base, stage D on: modules on C)"""
+    if request.param == "rust":
+        return build()
+    from sim.uv21 import equiv
+    return equiv.image_c(key=KEY)
 
 
 def radio(built, codebook):

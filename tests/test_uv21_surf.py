@@ -576,12 +576,32 @@ def test_hold_stops_the_fast_passes_too(history):
     tap(history, "0", 0.5)
 
 
-def af_samples(board, seconds):
-    """REG_47 every ~0.3 ms of virtual time: open (AF_FM) or shut"""
-    af, end = [], board.seconds + seconds
+def af_samples(board, seconds, every=0.0003):
+    """REG_47 every 0.3 ms of virtual time: open (AF_FM) or shut. (Sampled on the clock from its
+    writes' times, not once a run of instructions: the C base covers more virtual time in the
+    same instructions than the Rust port, so a sample a chunk weighed the images differently.)"""
+    writes = []
+
+    class Watch(dict):
+        def __setitem__(self, a, v):
+            dict.__setitem__(self, a, v)
+            if a == 0x47:
+                writes.append((board.seconds, v))
+    old = board.regs
+    board.regs = Watch(old)
+    start, now = board.seconds, old.get(0x47)
+    end = start + seconds
     while board.seconds < end:
         board.step(20_000)
-        af.append(board.regs.get(0x47))
+    dict.update(old, board.regs)                        # (back to the board's own, as it is now)
+    board.regs = old
+    af, i, t = [], 0, start
+    while t < end:
+        while i < len(writes) and writes[i][0] <= t:
+            now = writes[i][1]
+            i += 1
+        af.append(now)
+        t += every
     return af
 
 

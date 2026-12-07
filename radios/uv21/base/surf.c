@@ -10,20 +10,30 @@
  *              dropped), then every 50 ms the battery and the backlight timer, every 10 s the
  *              alive line;
  *   fill, text and the pixel window are clipped to the screen.
- * Cable modules and the sotto receiver come in stage D. */
+ * Stage D: SURF's state is the bottom of the 12 KB arena that RAM modules and the sotto receiver
+ * get whole once SURF has left (umod.c, sotto.c); poll leaves when the cable asks for it (`um b`,
+ * `um s`) or a long 0 asks for the receiver, and surf_run hands the arena on. */
 #include "../surf/uv21_surf.h"
 #include "base.h"
 #include "hw.h"
 
 #define STATE_WORDS 518u                  /* SURF's state and its 128 remembered peaks */
 #define NPM 128u
-static uint64_t surf_state[STATE_WORDS];
+#define SOTTO_LISTEN_S 60u                /* a long 0 listens this long on the wake frequency */
+_Static_assert(STATE_WORDS * 8u + UM_LINE_MAX <= ARENA_BYTES, "umod's line sits above SURF");
+
+/* the 12 KB arena: SURF's state while it runs, a module's or the receiver's whole once it left */
+static uint64_t arena64[ARENA_BYTES / 8u];
+uint8_t *const arena = (uint8_t *)arena64;
 
 extern int surf_sense_ok;
 extern uint32_t surf_backlight_time;
 extern uint8_t surf_batt_t[6];
 
-static uint32_t t_house, t_alive, bl_idle, bars = 4, wake_hz = 440850000u;
+static uint32_t t_house, t_alive, bl_idle, bars = 4, wake_hz = 440850000u, home_hz;
+static uv_api_t *volatile api_p;          /* SURF's api while it runs (its wake_hz moves) */
+
+static uint32_t wake_now(void) { return api_p ? api_p->wake_hz : wake_hz; }
 
 /* milliseconds that wrap at 2^32 (uptime / 10 would jump back to 0 after 4.97 days, as the Rust
    port's does): the same values until then */
@@ -55,7 +65,10 @@ static int key(void) {
     key_event_t e;
     if (!keys_pop(&e)) return 0;
     surf_note_activity();
-    if (e.key == K_0 && e.kind == KEV_LONG) continue;   /* (stage D: the sotto receiver) */
+    if (e.key == K_0 && e.kind == KEV_LONG) {          /* the sotto receiver, where the wake is */
+      umod_request_sotto(wake_now(), SOTTO_LISTEN_S);
+      continue;
+    }
     int c = keys_surf_code(e);
     if (c) return c;
   }
@@ -109,7 +122,7 @@ static int front_end(int step) {
   return m;
 }
 
-static void check_power_off(void) {
+void surf_check_power_off(void) {
   if (!(surf_sense_ok && gpio_get(POWER_SENSE))) return;
   for (int i = 0; i < 10; i++) {
     delay_ms(20);
@@ -120,8 +133,26 @@ static void check_power_off(void) {
   for (;;) __asm volatile("wfi");
 }
 
+static void kv_battery(void) {
+  con_kv_dec("bat_adc", adc_read(BATT_ADC_CH));
+  bars = bars_of(adc_read(BATT_ADC_CH));
+  con_kv_dec("bars", bars);
+}
+
+/* the receiver's alive line while it waits (state 0), every 10 s */
+void surf_alive_while_waiting(int state) {
+  uint32_t now = ms();
+  if (state != 0 || now - t_alive < 10000u) return;
+  t_alive = now;
+  con_puts("alive sotto");
+  con_kv_hex("s", now / 1000u, 4);
+  kv_battery();
+  con_nl();
+}
+
 static int poll(void) {
-  check_power_off();
+  surf_check_power_off();
+  if (umod_service() || umod_sotto_requested()) return 1;   /* the arena is asked for: leave */
   uint32_t now = ms();
   if (now - t_house >= 50u) {
     t_house = now;
@@ -134,10 +165,9 @@ static int poll(void) {
     con_puts("alive surf");
     con_kv_hex("s", now / 1000u, 4);
     con_kv_hex("stk", stack_spare(), 4);
-    con_kv_dec("bat_adc", adc_read(BATT_ADC_CH));
-    bars = bars_of(adc_read(BATT_ADC_CH));
-    con_kv_dec("bars", bars);
+    kv_battery();
     con_nl();
+    sotto_say_last();
   }
   return 0;
 }
@@ -150,7 +180,17 @@ static void wake(uint32_t hz, int dbm, int floor) {
   con_nl();
 }
 
-/* SURF until its poll asks to leave; its last listening frequency (0 if it couldn't run) */
+/* what a RAM module and the receiver reach (../mod/uv21_mod.h): SURF's own callbacks */
+static uint32_t rx_hz(void) { return home_hz; }
+static int mod_fd_write(uint8_t reg, uint16_t v) {
+  bk_write_reg(reg, v);
+  return 0;                               /* (the gate masks; nothing is refused) */
+}
+static const um_api_t um_api = {UM_ABI, UM_LEVEL, say, uptime_ticks, fd_read, mod_fd_write, delay,
+                                tune, rx_hz, ms, front_end};
+
+/* SURF until its poll asks to leave, then the module or the receiver that asked; SURF's last
+   listening frequency (0 if it couldn't run) */
 uint32_t surf_run(uint32_t start_hz) {
   t_house = t_alive = ms();
   px_open = 0;
@@ -166,7 +206,20 @@ uint32_t surf_run(uint32_t start_hz) {
     con_kv_hex("need", need, 4);
     con_nl();
   } else {
-    cen = uv21_surf(&api, surf_state, room);
+    api_p = &api;
+    cen = uv21_surf(&api, arena, room);
+    api_p = 0;
+  }
+  uint32_t hz, listen_s;
+  if (umod_pending()) {
+    home_hz = cen ? cen : start_hz;
+    umod_run_session(&um_api, surf_check_power_off);
+  }
+  if (umod_take_sotto(&hz, &listen_s)) {
+    home_hz = cen ? cen : start_hz;
+    speaker(1);                           /* (SURF switched the amplifier off as it left) */
+    sotto_run(&um_api, hz, listen_s);
+    speaker(0);
   }
   wake_hz = api.wake_hz;
   return cen;
