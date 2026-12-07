@@ -27,6 +27,10 @@
  *     more out of the amplifier than the stock firmware's low power does. A radio whose
  *     calibration cannot be believed stays at RF_TX_PA_MAX, far under the amplifier's turn-on
  *     (measured 2026-12-07: steps 1 to 32 all read alike, 49 dB under a K6 on low power)
+ *   a low battery (Jeff's rule, 2026-12-07): with the battery under RF_TX_BATT_MIN_MV, 6.31 V,
+ *     the stock firmware's low-battery mark, only pa = 0 keys; anything more is refused (-3)
+ *     before a register is touched. The battery is read at that moment, at rest; a converter
+ *     that does not answer counts as a low battery
  *   the deviation and the sub-audio register (0x40, 0x52), which keying changes, are put
  *     back as they were at the key-down (image 7 on)
  *   a time limit, at most RF_TX_MAX_MS: rf_tx_poll keys down when it is up, and the arena
@@ -413,6 +417,8 @@ int rf_tx_on(uint32_t max_ms, uint32_t pa)
         return -2;
     if (!present || tick_fault || !max_ms || tuned_hz < RF_TX_MIN_HZ || tuned_hz > RF_TX_MAX_HZ)
         return -1;
+    if (pa && BATT_MV(batt_read()) < RF_TX_BATT_MIN_MV)
+        return -3;                             /* a low battery: the amplifier stays off */
     word = tuned_hz / 10u;
     rf_audio(0);
     rf_write(0x36u, PA_IDLE);

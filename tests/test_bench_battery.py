@@ -49,21 +49,24 @@ def test_each_radio_reads_its_own_field():
 
 
 MINI_ID = ("BFSY 7 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=085 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 "
-           "ms=5082102 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=731 cal=1 nor=C46015 pam=B4")
+           "ms=5082102 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=731 mv=7949 cal=1 nor=C46015 pam=B4")
 
 
-def test_the_mini_is_asked_at_its_own_speed_and_reads_no_volts(work):
+def test_the_mini_is_asked_at_its_own_speed_and_reads_volts_on_the_stock_scale(work):
     assert bb.ASK["uv5rmini"] == b"BFID\r\n" and bb.BAUDS["uv5rmini"] == 9600
-    assert bb.parse("uv5rmini", MINI_ID) == {"adc": 731, "n8": 182}
-    assert bb.parse("uv5rmini", "19:03:00.085: " + MINI_ID) == {"adc": 731, "n8": 182}   # a job's log
+    assert bb.parse("uv5rmini", MINI_ID) == {"adc": 731, "n8": 182, "mv": 7949}
+    assert bb.parse("uv5rmini", "19:03:00.085: " + MINI_ID) == {"adc": 731, "n8": 182, "mv": 7949}   # a job's log
+    assert [bb.mini_mv(n) for n in (772, 580, 581)] == [8395, 6307, 6318]     # as the image's BATT_MV
     assert bb.parse("uv5rmini", "BFSY 7 rx hz=440850000 lv=085 no=45 gl=60 sq=0 ms=11931 bat=731") is None
     assert bb.parse("uv5rmini", "link tx D q=01 r=0 bat=731/729") is None         # a module's line is not it
     assert bb.parse("uv5rmini", MINI_ID.replace("bat=731", "bat=0")) is None      # the converter did not answer
     r, st, why = bb.read_radio("uv5rmini", "/dev/mini", lines=lines("junk", MINI_ID))
-    assert (r, st) == ({"adc": 731, "n8": 182}, "OK") and "no volts" in why
+    assert (r, st) == ({"adc": 731, "n8": 182, "mv": 7949}, "OK") and why.startswith("7949 mV") and "amplifier" not in why
     assert bb.read_radio("uv5rmini", "/dev/mini", lines=lines(MINI_ID.replace("bat=731", "bat=630")))[1] == "WARN"
     r, st, why = bb.read_radio("uv5rmini", "/dev/mini", lines=lines(MINI_ID.replace("bat=731", "bat=590")))
-    assert st == "LOW" and "no flash" in why
+    assert st == "LOW" and "no flash" in why and "amplifier off only" not in why      # 6416 mV: over the gate's mark
+    r, st, why = bb.read_radio("uv5rmini", "/dev/mini", lines=lines(MINI_ID.replace("bat=731", "bat=580")))
+    assert st == "LOW" and r["mv"] == 6307 and "under 6310 mV its image keys with the amplifier off only" in why
     # image 6's report has no bat=: said so, and the read ends at that line
     six = MINI_ID.replace("BFSY 7", "BFSY 6").split(" bat=")[0]
     r, st, why = bb.read_radio("uv5rmini", "/dev/mini", lines=lines(six, MINI_ID))
@@ -74,7 +77,7 @@ def test_the_mini_is_asked_at_its_own_speed_and_reads_no_volts(work):
     (work / "state" / "battery-limits.json").write_text('{"uv5rmini": {"low_n8": 185}}')
     assert bb.read_radio("uv5rmini", "/dev/mini", lines=lines(MINI_ID))[1] == "LOW"
     row = (work / "state" / "battery" / "uv5rmini.csv").read_text().splitlines()[0].split(",")
-    assert row[1] == "" and row[2] == "OK" and row[-2:] == ["731", ""]            # no mV, the counts
+    assert row[1] == "7949" and row[2] == "OK" and row[-2:] == ["731", ""]        # the mV and the counts
 
 
 def test_a_mini_flash_is_refused_on_a_low_battery_and_goes_when_unknown(work):

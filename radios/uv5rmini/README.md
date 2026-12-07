@@ -292,6 +292,12 @@ which stays the only file that writes the chip:
   another gain byte), so a module never gets more out of the amplifier than the stock
   firmware's low power does. A radio whose calibration cannot be read or believed (a place
   the factory left at 0x00 or 0xFF, or a low power over the full power) stays at 0x20.
+- **A low battery keys with the amplifier off only** (image 7 on; Jeff's rule, 2026-12-07).
+  The image reads the battery at every key-up that asks the amplifier (`pa` 1 and up), and
+  under 6.31 V (6,310 mV on the stock firmware's scale: its own low-battery mark, where its
+  icon starts to blink) it refuses, `tx_on` answers -3, before a register is touched. `pa` 0
+  keys as ever. A converter that does not answer counts as a low battery. The reading is the
+  battery at rest, a moment before the over; an over under way is not cut short.
 - **What keying changes is put back** (image 7 on): the deviation and the sub-audio register
   (0x40, 0x52) are written again as they were before the key-up.
 - **The time.** At most `max_ms`, clamped to 10 s. Everything a module can call looks at the
@@ -313,7 +319,7 @@ simulator only and their builds say so.
 | --- | --- |
 | screen | `BLOWFANG 7` / the frequency (`440.8500` at the start; `RF` and register 0 when the RF chip is not a BK4829) / the level in dBm and `SHUT`, `OPEN` (the squelch) or `MON` / `UP DN MENU`, or the key that is down by name (`KEY MENU`, `KEY 6`, `KEY SIDE`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
 | keys | UP and DOWN: 25 kHz, again and again while held. MENU: monitor (the speaker on whatever the squelch says). EXIT: back to 440.8500 |
-| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 7 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=240 ms=1157 wd=1C mod=0 key=FF ptt=0 lcdfault=0` (`tools/mini_system.py` explains every field; images 0 to 2 said other fields, which it still reads). Image 7 adds `bat=731 cal=1 nor=C46015 pam=B4`: the battery's divider through the converter (ten bits, no volts yet), whether the factory's amplifier tables were read from the settings flash, that flash's ID, and the most a module's transmission may ask of the amplifier where the radio listens |
+| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 7 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=240 ms=1157 wd=1C mod=0 key=FF ptt=0 lcdfault=0` (`tools/mini_system.py` explains every field; images 0 to 2 said other fields, which it still reads). Image 7 adds `bat=731 mv=7949 cal=1 nor=C46015 pam=B4`: the battery's divider through the converter (ten bits) and the same in millivolts on the stock firmware's scale (43.5 mV a count of its 8-bit number, so 87/8 mV a count here; a two-cell pack; not yet checked with a meter), whether the factory's amplifier tables were read from the settings flash, that flash's ID, and the most a module's transmission may ask of the amplifier where the radio listens |
 | `BFTU` and a frequency in Hz, `BFMO0`/`BFMO1`, `BFRS` | tune (18 to 660 MHz), monitor off and on, and a short line for measuring: `BFSY 6 rx hz=440850000 lv=0A5 no=20 gl=05 sq=1 ms=1234` (the level, the chip's noise and glitch readings, the squelch). A signal generator and a script measure the receiver with nobody at the radio |
 | `BFSG` | the screen as the panel holds it, in the shared screen-grab lines (`c/common/scrgrab.h`: `scr 1 128 128 1 256 8`, sixteen bands of eight rows packed with LZ4, a CRC-32 over all rows), about 150 lines and ten seconds for a screen of text. The image keeps no copy of the screen: it sets the window to one row at a time and reads the row back through SPI1 ("read memory", nine idle bits, three bytes a pixel, as the radio showed image 2) |
 | `BFML`, `BFMD`, `BFMR`, `BFMX` | a RAM module: see "mod/" below |
@@ -493,9 +499,9 @@ bench runner can run a module in the background of a job, so a Pluto send at set
 (`pluto` `steps`, which writes down its own times) lines up with the levels the radio read:
 the receiver's level scale and floor, with nobody at the radio. `mod/batt.c` reads the
 battery: the board's divider on PB3 through the chip's converter (channel 6), sixteen times,
-and says one line, `batt raw=731 n8=182 min=730 max=732 n=16` (`n8` is the number the stock
-firmware compares with the six thresholds in the calibration at 0xF200; no volts, the
-divider's ratio is not known). It keys nothing and runs a tenth of a second, so the bench can
+and says one line, `batt raw=731 n8=182 mv=7949 min=730 max=732 n=16` (`n8` is the number the
+stock firmware compares with the six thresholds in the calibration at 0xF200; `mv` is `raw`
+in millivolts on the stock firmware's scale, `MM_BATT_MV`). It keys nothing and runs a tenth of a second, so the bench can
 ask it between other jobs (`emu_system.py --batt` runs it against a model of the converter).
 `mod/cal.c` reads the factory's calibration from the settings flash, which shares SPI1 with the
 display: the chip's ID, then 0xF000 to 0xF27F twice, said sixteen bytes a line

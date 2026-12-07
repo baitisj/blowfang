@@ -19,7 +19,7 @@
  *   cable    9600 baud on the K-plug. One line at the start, one for every change of the keys,
  *            and one in answer to "BFID": BFSY 7 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000
  *            lv=... sq=. mon=. tune=. tkf=. ms=...... wd=.. mod=. key=.. ptt=. lcdfault=.
- *            bat=... cal=. nor=...... pam=..
+ *            bat=... mv=.... cal=. nor=...... pam=..
  *            (hz and ms in decimal: where it listens, and the image's clock; lv register
  *            0x67's nine bits, half a dB a step; sq the chip's squelch bit; tune 1 when the
  *            chip read the frequency back and says it receives; tkf 1 when the timer did not
@@ -410,6 +410,7 @@ static void report(void)
     p = put_hex(put_str(p, " ptt="), ptt, 1);
     p = put_hex(put_str(p, " lcdfault="), lcd_fault, 1);
     p = put_dec(put_str(p, " bat="), batt_last);
+    p = put_dec(put_str(p, " mv="), BATT_MV(batt_last));
     p = put_hex(put_str(p, " cal="), (u32)cal_ok(), 1);
     p = put_hex(put_str(p, " nor="), cal_id(), 6);
     p = put_hex(put_str(p, " pam="), rf_tx_pa_max(), 2);

@@ -531,6 +531,13 @@ jobs:
           # places: the amplifier's most stays 0x20
           system system-tx-nocal tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --no-cal --tx "$RUNNER_TEMP/mods/txtest.m5u"
+          # the same gate with a low battery: at a reading of 580 (6.307 V, a count under the
+          # gate's 6.31 V) every over that asks the amplifier must be refused and the ones
+          # without it go as ever; at 581 (6.318 V) the amplifier keys again
+          system system-tx-lowbatt tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --batt-raw 580 --tx "$RUNNER_TEMP/mods/txtest.m5u"
+          system system-tx-batt581 tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --batt-raw 581 --tx "$RUNNER_TEMP/mods/txtest.m5u"
           # the power sweep: an over a step, the last one at the image's most, none behind it
           system system-sweep tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --sweep "$RUNNER_TEMP/mods/sweepsim.m5u"

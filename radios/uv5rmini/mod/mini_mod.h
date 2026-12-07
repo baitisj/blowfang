@@ -92,19 +92,26 @@ typedef struct mm_api {
      the module returns. While keyed fd_write also refuses the frequency (0x38, 0x39) and every
      value of the state (0x30). The module makes the modulation (the modem 0x58 to 0x5F and
      0x72, the tones 0x70 and 0x71) and identifies in Morse before it keys down.
-     tx_on: 0 on the air, -1 refused (not tuned, out of 430 to 450 MHz, no chip), -2 keyed already. */
+     tx_on: 0 on the air, -1 refused (not tuned, out of 430 to 450 MHz, no chip), -2 keyed already,
+     -3 (image 7 on) refused for the battery: under 6.31 V (MM_TX_BATT_MIN_MV, the stock
+     firmware's low-battery mark) the image keys pa 0 only. */
   int (*tx_on)(uint32_t max_ms, uint32_t pa);
   void (*tx_off)(void);
   /* level 4 (image 7) on. tx_pa_max: the most pa can be where the image listens now: the bias
      the factory stored in this radio for the stock firmware's LOW power on that frequency, so a
      module never asks more of the amplifier than the stock firmware's low power does; on a radio
      whose calibration the image could not believe, MM_TX_PA_MAX. batt: the battery now, the
-     board's divider through the chip's 10-bit converter (0: no answer); no volts, the divider's
-     ratio is not measured. The stock firmware compares batt() >> 2 with its six thresholds. */
+     board's divider through the chip's 10-bit converter (0: no answer). The stock firmware
+     compares batt() >> 2 with its six thresholds; MM_BATT_MV makes millivolts of it. */
   uint32_t (*tx_pa_max)(void);
   uint32_t (*batt)(void);
 } mm_api_t;
 #define MM_TX_PA_MAX 0x20u              /* tx_on's clamp at level 3, and without a calibration */
+/* The battery's 10-bit reading in millivolts, on the stock firmware's own scale: its voltage
+   screen shows (reading >> 2) x 0.0435 V, so a count is 87/8 mV (a two-cell pack). Not yet
+   checked with a meter on our radio. */
+#define MM_BATT_MV(n10) ((uint32_t)(n10) * 87u / 8u)
+#define MM_TX_BATT_MIN_MV 6310u         /* under it tx_on keys pa 0 only (image 7) */
 
 /* the module: ram is the zeroed rest of the arena behind its image and statics, 8-aligned */
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len);
