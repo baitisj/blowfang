@@ -1,12 +1,12 @@
 {
  "id": "mini-hop-1",
- "status": "queued",
- "queued": "2026-12-07T05:54:33Z",
+ "status": "running",
+ "since": "2026-12-07T05:54:52Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "bcf39b07f4ae5b8ee5f0004ba3e1d365e6dbf437",
   "path": "jobs/mini-hop-1"
  },
  "runner_commit": "a75069b5728e5a0bd94d5ef2f6fd477e2a7f4327",
- "updated": "2026-12-07T05:54:33Z"
+ "updated": "2026-12-07T05:54:52Z"
 }
