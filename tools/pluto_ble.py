@@ -138,37 +138,39 @@ def scan(iq, fs=RATE, channel=37, min_fit=0.5):
     iq = np.asarray(iq, np.complex64)
     x = np.convolve(iq, lowpass(8 * sps + 1, 650_000, fs), "same")
     p = np.abs(x) ** 2
-    d = np.angle(x[1:] * np.conj(x[:-1])) * fs / (2 * np.pi)
+    floor = max(float(np.percentile(p[::64], 20)), 1e-30) if len(p) else 1e-30
+    d = (np.angle(x[1:] * np.conj(x[:-1])) * (fs / (2 * np.pi))).astype(np.float64)
     head = head_bits()
     tpl = shape(head, sps)
     nh = len(tpl)
-    # where a burst may be: the power, smoothed over a quarter of the head, well over the floor
-    k = max(nh // 4, 1)
-    ps = np.convolve(p, np.ones(k) / k, "same")
-    floor = max(float(np.percentile(ps[::64], 20)), 1e-30)
-    hot = ps > 4.0 * floor
-    edges = np.flatnonzero(np.diff(hot.astype(np.int8)) == 1) + 1
-    if hot[0]:
-        edges = np.concatenate([[0], edges])
+    if len(d) < nh + 8 * (2 + 3) * sps:
+        return [], floor
+    # the head's fit at every place at once: d = a * tpl + c over nh samples (as fit() does it)
+    t = tpl - tpl.mean()
+    den = float(t @ t)
+    a_all = np.correlate(d, t, "valid") / den
+    c1 = np.concatenate([[0.0], np.cumsum(d)])
+    c2 = np.concatenate([[0.0], np.cumsum(d * d)])
+    m = (c1[nh:] - c1[:-nh]) / nh
+    var = np.maximum((c2[nh:] - c2[:-nh]) / nh - m * m, 1e-9)
+    r2 = a_all * a_all * (den / nh) / var
+    ok = (a_all > 0.4 * DEV) & (a_all < 2.0 * DEV) & (r2 > min_fit)
+    cand = np.flatnonzero(ok)
     out = []
     last_end = -1
     white = whitening(channel, 8 * (MAX_PDU + 3))
-    for e in edges:
-        if e < last_end:
+    k = 0
+    while k < len(cand):
+        # one place a packet: the best fit among the places that follow one another
+        e = k
+        while e + 1 < len(cand) and cand[e + 1] - cand[e] <= sps:
+            e += 1
+        st = int(cand[k + int(np.argmax(r2[cand[k: e + 1]]))])
+        k = e + 1
+        if st < last_end:
             continue
-        lo = max(int(e) - 6 * sps, 0)                   # the smoothed power rises within k/2 of the start
-        seg = d[lo: lo + nh + 12 * sps]
-        if len(seg) < nh + 2 * sps:
-            continue
-        best = None
-        for s in range(0, len(seg) - nh + 1):          # the head's place: the best fit
-            a, c, r2 = fit(seg[s: s + nh], tpl)
-            if a > 0 and (best is None or r2 > best[0]):
-                best = (r2, s, a, c)
-        if best is None or best[0] < min_fit or not (0.4 * DEV < best[2] < 2.0 * DEV):
-            continue
-        _, s, a, c = best
-        t0 = lo + s + nh                                # the first sample of the PDU's first bit
+        c = float(m[st] - a_all[st] * tpl.mean())
+        t0 = st + nh                                    # the first sample of the PDU's first bit
         nb = 8 * (MAX_PDU + 3)
         idx = t0 + (np.arange(nb) * sps) + sps // 2
         idx = idx[idx < len(d)]
@@ -176,24 +178,22 @@ def scan(iq, fs=RATE, channel=37, min_fit=0.5):
             continue
         # a bit's value: the mean of its middle samples against the fitted carrier
         w = max(sps // 2, 1)
-        m = np.stack([d[np.clip(idx + j - w // 2, 0, len(d) - 1)] for j in range(w)]).mean(axis=0)
-        raw = (m > c).astype(np.uint8)
+        mid = np.stack([d[np.clip(idx + j - w // 2, 0, len(d) - 1)] for j in range(w)]).mean(axis=0)
+        raw = (mid > c).astype(np.uint8)
         bits = raw ^ white[: len(raw)]
         n = int(bytes_of(bits[8:16])[0]) & 0x3F
-        if n > 37 or 8 * (2 + n + 3) > len(bits):
+        if n < 6 or n > 37 or 8 * (2 + n + 3) > len(bits):
             continue
         pdu = bytes_of(bits[: 8 * (2 + n)])
         if not np.array_equal(crc24(pdu), bits[8 * (2 + n): 8 * (2 + n + 3)]):
             continue
         # the whole packet against its own bits: carrier and deviation from all of it
-        allb = np.concatenate([head, raw[: 8 * (2 + n + 3)]])
-        full = shape(allb, sps)
-        st = lo + s
-        seg2 = d[st: st + len(full)]
-        full = full[: len(seg2)]
-        a2, c2, _ = fit(seg2, full)
-        out.append({"pdu": pdu, "offset_hz": c2, "dev_hz": a2,
-                    "level": float(p[st: st + len(full)].mean()), "at": int(st)})
+        full = shape(np.concatenate([head, raw[: 8 * (2 + n + 3)]]), sps)
+        seg = d[st: st + len(full)]
+        full = full[: len(seg)]
+        a2, c2_, _ = fit(seg, full)
+        out.append({"pdu": pdu, "offset_hz": c2_, "dev_hz": a2,
+                    "level": float(p[st: st + len(full)].mean()), "at": st})
         last_end = st + len(full)
     return out, floor
 

@@ -627,6 +627,12 @@ With the 5 s timeout asked for (and still at the lowest power step) a link lived
 clean end with 38 % of the central's packets damaged at the Mini, up to 12 in a row. With the
 power step set, hamlet's adapter saw the Mini at -62 and -56 dBm (-84 dBm with the step at 0
 the same quarter of an hour), and over three links 5 % were damaged, at most 3 in a row.
+By channel (`ble ch`, a link of 124 s, 2,774 packets): the damaged ones sit on a few
+channels, 81 of the 142 on data channels 10 to 12 (2.424 to 2.430 GHz, one in nine there) and
+most of the rest on 15 to 19, while channels 0 to 9 had 2 damaged in 535 packets. The
+level of the good packets is 9 to 11 steps lower from channel 12 to 21 than at the band's
+ends. So it is the band (a neighbour on the Wi-Fi channels around 2.43 GHz), not the
+receiver.
 
 <!-- SITE-SPECIFIC: end -->
 
