@@ -317,8 +317,10 @@ static void line(const char *t) {
 
 /* What the controller did in the last second or two, said after a link ends ("ble isr",
  * "ble tm", "ble post", "ble cs"): its interrupts, its timers, the messages to its task and
- * the link's own record. For finding why a link is lost; the record may hold the other
- * side's address, so these lines are not for a public log. */
+ * the link's own record. For finding why a link is lost. The record may hold the other
+ * side's address (hamlet's adapter, a phone), and a bench job's lines go back to a public
+ * branch, so "ble cs" is said only by a build with -D BLE_SAY_CS, whose lines stay on hamlet;
+ * the channel map out of the record ("ble map") is always said. */
 #define IL_N 64
 #define LK_W 22                                    /* the block's words +16 to +58 */
 static struct { u32 t; u8 f; u16 s[LK_W]; } il[IL_N]; /* f: 1 a packet received, 2 an event, 3 both; s: the block's words */
@@ -1491,6 +1493,7 @@ static void log_say(void) {
     *p = 0;
     line(t);
   }
+#ifdef BLE_SAY_CS                                    /* the record itself: it may hold the other side's address */
   for (k = 0; k < 4; k++) {
     const u8 *c = k < 2 ? cs_a : cs_b;
     if (!(cs_have & (k < 2 ? 1 : 2))) continue;
@@ -1500,6 +1503,7 @@ static void log_say(void) {
     for (i = 0; i < 32; i++) p = mm_hex(p, c[(k & 1) * 32 + i], 2);
     line(t);
   }
+#endif
   cs_have = 0;
   lk_frozen = 0;
 }

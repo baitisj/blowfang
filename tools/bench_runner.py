@@ -27,7 +27,7 @@ A job is a JSON file: who (the thread, one word), a channel to claim, how long, 
 steps. Every step is one of a fixed set (k6.install, k6.flash, k6.update, k6.upload, pluto,
 ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, uv380.flash, uv380.cmd,
 uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash, pluto.ble,
-kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run, mod.air, serial.list,
+ble.kiss, kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run, mod.air, serial.list,
 serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, mini.identify, mini.diag,
 mini.flash, mini.stage, mini.system, decode), turned into one
 command of the bench's own tools. There is no step that runs a script: a script could do anything,
@@ -185,7 +185,7 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "logger": 30, "logger.stop": 60, "wait": WAIT_MAX_S + 30, "uv380.flash": 300,
                 "uv380.cmd": 60, "uv380.send": 120, "uv380.m17": 120, "uv380.ysf": 120,
                 "uv380.voice": 120, "uv380.sotto": 120, "uv380.air": 120, "uv380.rx": 240, "decode": 1200,
-                "pluto.fw": 900, "pluto.flash": 900, "pluto.ble": 600, "kplug.read": 180,
+                "pluto.fw": 900, "pluto.flash": 900, "pluto.ble": 600, "ble.kiss": 960, "kplug.read": 180,
                 "kdh.probe": 240, "kdh.dump": 3600, "kdh.flash": 300, "kdh.console": 300,
                 "uv21.mod": 300, "uv21.sotto": 720, "mod.run": 300, "mod.air": 300,
                 "sim.soapyfang": 3600,
@@ -203,6 +203,30 @@ CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
 PLUTO_BLE_ADDRS = ("C2:46:4D:49:4E:01",)     # BLOWFANG MINI (radios/uv5rmini/mod/ble.c, an address of our making)
 PLUTO_BLE_MAX_S = 300
 PLUTO_BLE_OPTS = {"--addr": 1, "--channel": 1, "--seconds": 1, "--gain": 1, "--by-data": 0}
+# ble.kiss (2026-12-07): hamlet's own Bluetooth adapter as the central of one of our BLE-KISS
+# radios (tools/bench_ble.py): it writes a few numbered KISS frames and writes down what comes
+# back, so a link test through the Mini's Bluetooth module is a job like any other. The radio
+# sends what it is written on 440.850 (its module's link, under its image's transmit gate), so
+# the job claims that channel. Only our own radios' addresses; the tool masks every other
+# address in what it logs (the adapter's own too: a run's text goes back to a public branch).
+# With --start-file NAME (a file in the run folder, such as mini-system.out) and --start-pattern
+# it scans only after the radio's module has said that line.
+BLE_KISS_OPTS = {            # option: (lowest, highest, whole) for a number, None for a text
+    "--addr": None,
+    "--frames": (1, 20, True),
+    "--every": (5, 120, False),
+    "--text": None,
+    "--expect": None,
+    "--after": (0, 300, False),
+    "--seconds": (1, 900, False),
+    "--scan": (1, 120, False),
+    "--first-scan": (1, 300, False),
+    "--start-file": None,
+    "--start-pattern": None,
+    "--start-wait": (0, WAIT_MAX_S, False),
+}
+BLE_KISS_TEXT_MAX = 40                       # a link packet's data (c/k6/mod/minilink.h)
+BLE_KISS_DEFAULT_S = (300, 600)              # the tool's own --seconds and --start-wait
 PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8", "cw")
 PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw")
 # tools/pluto_fw.py: the Pluto's boot image and runtime PL (the earshot channelizer, Jeff 11-22). Every
@@ -339,6 +363,10 @@ MOD_RUN_DIRS = {"k6": ("c", "k6", "mod"), "uv21": ("radios", "uv21", "mod"),
 MOD_RUN_RADIOS = ("k6", "uv21", "uv380", "rt950")
 MOD_RUN_DEFINES = ("k6", "uv21")             # whose module builds take -D settings
 MOD_RUN_S = {"k6": 180, "uv21": UV21_MOD_RUN_S, "uv380": UV380_RX_RUN_S}
+# the most a job may ask for with "seconds". The K6's is longer than its default (2026-12-07): its
+# link module listens while another radio's module is uploaded and run (the Mini's Bluetooth
+# link test), as k6.upload's modules always could
+MOD_RUN_MAX_S = dict(MOD_RUN_S, k6=600)
 MOD_RUN_UV380 = tuple(sorted(set(UV380_RX_PLANS.values()) | {"bootinfo.c"}))
 
 
@@ -778,6 +806,8 @@ def check_step(job, i, step, rs, problems):
             problems.append(f"{what}: never in the background")
     elif do == "pluto.ble":
         check_pluto_ble(job, step, what, problems)
+    elif do == "ble.kiss":
+        check_ble_kiss(job, step, what, problems)
     elif do == "pluto":
         if not args or args[0] not in PLUTO_SUBS:
             problems.append(f"{what}: args[0] must be one of {', '.join(PLUTO_SUBS)}")
@@ -979,8 +1009,10 @@ def check_step(job, i, step, rs, problems):
             if do == "mod.air":
                 if "seconds" in step or step.get("background"):
                     problems.append(f"{what}: builds the WAV only: no seconds, never in the background")
-            elif not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 1 <= sec <= MOD_RUN_S[r]:
-                problems.append(f"{what}: seconds 1-{MOD_RUN_S[r]} (how long to wait for the module's return)")
+            elif not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 1 <= sec <= MOD_RUN_MAX_S[r]:
+                problems.append(f"{what}: seconds 1-{MOD_RUN_MAX_S[r]} (how long to wait for the module's return)")
+            elif not step.get("background") and isinstance(t, (int, float)) and t < sec + 30 and sec > MOD_RUN_S[r]:
+                problems.append(f"{what}: timeout must cover seconds plus 30 s")
             if step.get("background") and not mod_run_bg(step):
                 problems.append(f"{what}: only a receive-only module ({', '.join(UV21_RX_BG)}) may run in"
                                 " the background on the UV-21")
@@ -2194,6 +2226,90 @@ def check_pluto_ble(job, step, what, problems):
         problems.append(f"{what}: the checkout has no tools/pluto_ble.py (main from 2026-12-07)")
 
 
+def ble_kiss_opts(args):
+    """{option: value} of a ble.kiss step's options, or None when they are not option-value pairs"""
+    rest, i, got = list(args[2:]), 0, {}
+    while i < len(rest):
+        k, eq, v = rest[i].partition("=")
+        if not eq:
+            if i + 1 >= len(rest):
+                return None
+            v = rest[i + 1]
+        if k not in BLE_KISS_OPTS or k in got:
+            return None
+        got[k] = v
+        i += 1 if eq else 2
+    return got
+
+
+def check_ble_kiss(job, step, what, problems):
+    """link OUT.json into the run folder, one of our own radios, a few short frames, and the
+    job's claim on the channel the radio answers them on"""
+    args = step.get("args") or []
+    if len(args) < 2 or args[0] != "link":
+        problems.append(f"{what}: args are link OUT.json [{'] ['.join(k + ' V' for k in BLE_KISS_OPTS)}]")
+        return
+    out = os.path.realpath(os.path.expanduser(args[1]))
+    if os.path.dirname(out) != os.path.realpath(run_dir(job["id"])) or not out.endswith(".json"):
+        problems.append(f"{what}: '{args[1]}': the output is a plain NAME.json in the job's run folder (run:NAME.json)")
+    got = ble_kiss_opts(args)
+    if got is None:
+        problems.append(f"{what}: only {', '.join(BLE_KISS_OPTS)}, every option once, each with its value")
+        return
+    if got.get("--addr", PLUTO_BLE_ADDRS[0]).upper() not in PLUTO_BLE_ADDRS:
+        problems.append(f"{what}: --addr: one of our own radios ({', '.join(PLUTO_BLE_ADDRS)})")
+    num = {}
+    for k, lim in BLE_KISS_OPTS.items():
+        if lim is None or k not in got:
+            continue
+        try:
+            x = float(got[k])
+        except ValueError:
+            x = None
+        if x is None or not lim[0] <= x <= lim[1] or (lim[2] and x != int(x)):
+            problems.append(f"{what}: {k} {got[k]}: {lim[0]:g}..{lim[1]:g}")
+        else:
+            num[k] = x
+    for k in ("--text", "--expect"):
+        t = got.get(k)
+        if t is None or (k == "--expect" and t == ""):
+            continue
+        try:
+            full = t % BLE_KISS_OPTS["--frames"][1]
+        except (TypeError, ValueError):
+            full = None
+        if full is None or full == t or len(full) > BLE_KISS_TEXT_MAX or not all(32 <= ord(c) < 127 for c in full):
+            problems.append(f"{what}: {k} '{t}': plain text of {BLE_KISS_TEXT_MAX} characters at most with one"
+                            " %d place for the frame's number (PING %02d)")
+    f, pat = got.get("--start-file"), got.get("--start-pattern")
+    if (f is None) != (pat is None):
+        problems.append(f"{what}: --start-file and --start-pattern go together")
+    if f is not None and ("/" in f or f.startswith(".") or not f):
+        problems.append(f"{what}: --start-file is a plain name in the job's run folder (mini-system.out)")
+    if pat is not None:
+        try:
+            re.compile(pat)
+        except re.error:
+            problems.append(f"{what}: --start-pattern is not a regex")
+    if claim_hz(job) is None:
+        problems.append(f"{what}: the radio sends what it is written on {kb.mhz(kb.PAGER_HZ)}: the job claims"
+                        " that channel (freq_mhz), not \"bench\"")
+    else:
+        check_tx_hz(job, kb.PAGER_HZ, what + " (the radio sends what it is written there)", problems)
+    need = num.get("--seconds", BLE_KISS_DEFAULT_S[0]) + (num.get("--start-wait", BLE_KISS_DEFAULT_S[1]) if f else 0) + 30
+    t = step.get("timeout", STEP_TIMEOUT["ble.kiss"])
+    if not step.get("background") and isinstance(t, (int, float)) and t < need:
+        problems.append(f"{what}: timeout must cover --seconds, --start-wait and 30 s more ({need:g} s)")
+    if not os.path.isfile(os.path.join(job_checkout(job), "tools", "bench_ble.py")):
+        problems.append(f"{what}: the checkout has no tools/bench_ble.py (main from 2026-12-07)")
+
+
+def ble_python():
+    """the bench's Python that has bleak (hamlet: ~/blowfang-work/venvs/ble), else the runner's own"""
+    v = os.path.join(work(), "venvs", "ble", "bin", "python")
+    return v if os.path.isfile(v) else py()
+
+
 def job_sotto(job):
     return os.path.realpath(os.path.expanduser(job["sotto"])) if job.get("sotto") else None
 
@@ -2419,6 +2535,12 @@ def command(job, step, rd):
     if do == "pluto.ble":           # receive only: it may run beside the next steps
         return [py(), tool("pluto_ble.py"), "--as", who, "rx", os.path.realpath(os.path.expanduser(args[1]))] \
             + args[2:], co, bool(step.get("background"))
+    if do == "ble.kiss":            # it ends by itself (--seconds) and has BlueZ forget the radio
+        rest = []
+        for k, v in ble_kiss_opts(args).items():
+            rest += [k, os.path.join(rd, v) if k == "--start-file" else v]
+        return [ble_python(), tool("bench_ble.py"), "link", os.path.realpath(os.path.expanduser(args[1]))] \
+            + rest, co, bool(step.get("background"))
     if do == "pluto.fw":
         return [py(), tool("pluto_fw.py"), "--as", who] + args, co, False
     if do == "pluto.flash":
@@ -3207,7 +3329,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                                             stderr=subprocess.STDOUT, start_new_session=True)
                     BACKGROUND.append(proc)
                     bgs.append((step["do"], proc))
-                    if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto", "mod.run"):
+                    # (a ble.kiss too: the job never ends with its central still writing to the radio)
+                    if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto", "mod.run", "ble.kiss"):
                         mine.append((step["do"], proc))
                     time.sleep(2.0)
                     if step["do"] == "logger":     # the logger holds the K6 cable for the job
@@ -3745,6 +3868,21 @@ def sample_jobs(tmp, co, key):
         ("Pluto Bluetooth read of five minutes and more", J("bad-blelong", {"do": "pluto.ble", "args": [
             "rx", os.path.join(run_dir("bad-blelong"), "x.json"), "--addr", "C2:46:4D:49:4E:01",
             "--seconds", "301"]}, freq_mhz="bench"), False),
+        ("Bluetooth central: four frames to the Mini once its module advertises, on the claimed channel",
+         J("ok-kiss", {"do": "ble.kiss", "args": ["link", os.path.join(run_dir("ok-kiss"), "ble.json"), "--frames", "4",
+                                                  "--every", "15", "--seconds", "150", "--start-file", "mini-system.out",
+                                                  "--start-pattern", "ble adv", "--start-wait", "60"]},
+           freq_mhz=440.850), True),
+        ("Bluetooth central to an address that is not ours", J("bad-kissaddr", {"do": "ble.kiss", "args": [
+            "link", os.path.join(run_dir("bad-kissaddr"), "ble.json"), "--addr", "11:22:33:44:55:66"]},
+            freq_mhz=440.850), False),
+        ("Bluetooth central with no claim on the channel the radio answers on", J("bad-kissclaim", {"do": "ble.kiss", "args": [
+            "link", os.path.join(run_dir("bad-kissclaim"), "ble.json")]}, freq_mhz="bench"), False),
+        ("Bluetooth central under a 441.850 claim", J("bad-kisschan", {"do": "ble.kiss", "args": [
+            "link", os.path.join(run_dir("bad-kisschan"), "ble.json")]}, freq_mhz=441.850), False),
+        ("Bluetooth central with a start file outside the run folder", J("bad-kissfile", {"do": "ble.kiss", "args": [
+            "link", os.path.join(run_dir("bad-kissfile"), "ble.json"), "--start-file", os.path.join(tmp, "x.out"),
+            "--start-pattern", "ble adv"]}, freq_mhz=440.850), False),
         ("Pluto flash backup over DFU", J("ok-fwbackup", {"do": "pluto.fw", "args": ["backup", os.path.join(tmp, "bk")]}), True),
         ("Pluto RAM boot of a FIT", J("ok-ramboot", {"do": "pluto.fw", "args": ["ramboot", wav]}), True),
         ("Pluto firmware: a sub-command that isn't one", J("bad-fwsub", {"do": "pluto.fw", "args": ["shell", "reboot"]}), False),

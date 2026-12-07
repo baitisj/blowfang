@@ -344,6 +344,8 @@ jobs:
           stage stage-unkeyed "$RUNNER_TEMP/img/trial-system.bin" tsys1 tsys2 --unkeyed
       - name: the cable tool for a system image, against a stand-in for the port
         run: python3 radios/uv5rmini/tools/mini_system.py selftest
+      - name: the link test as one bench job, against the runner's own checks
+        run: python3 radios/uv5rmini/tools/mini_link_job.py selftest
       # The update core end to end in the simulator (radios/uv5rmini/core/emu_core.py): flash
       # chip, flash controller and UART models, and the vendored flasher's session logic as the
       # host. Each step runs even if an earlier one failed, so one run shows every result.
