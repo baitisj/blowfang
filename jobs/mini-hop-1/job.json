@@ -1,0 +1,44 @@
+{
+ "id": "mini-hop-1",
+ "who": "mini",
+ "freq_mhz": 440.85,
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:hop75.m5u",
+   "sha256": "e939b71ccf0108cc38fc3ae63e0200f706858e4ec3a7c8eb216433b4708fb2e5",
+   "seconds": 110,
+   "timeout": 150,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 14
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "steps",
+    "job:tone1k-18s.wav",
+    "--gains",
+    "-30,-30,-30",
+    "--hz",
+    "440850000",
+    "--pause",
+    "2",
+    "--out",
+    "run:steps.json"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 40
+  }
+ ]
+}
