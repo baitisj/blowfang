@@ -393,8 +393,8 @@ def main():
     ap.add_argument("--module-key", help="the 32 hex digits the image in --flash was keyed with (tools/mini_image.py "
                                          "key); without it the image must refuse every module")
     ap.add_argument("--wdt-con", type=lambda x: int(x, 0), default=0x1D,
-                    help="the watchdog's register as the image finds it (a guess: running, 8 s; not the 4 s "
-                         "of a module's run, so that putting it back shows)")
+                    help="the watchdog's register as the image finds it (the radio says 0x1C, 4 s; the "
+                         "default here is 8 s, not the 4 s of a module's run, so that putting it back shows)")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()

@@ -1788,6 +1788,9 @@ def test_mini_stage_checks_the_core_and_runs_the_staging_script(mini, work, monk
         br.mini_stage_step(mini, dict(step, core=str(work / "none.bin")), {}, 120)
     bi = pytest.importorskip("bench_inbox")
     assert not any("mini.stage" in p for p in bi.remote_rules(job("m", dict(step, core="job:core.bin"), freq_mhz="bench")))
+    # the battery text's limit is the runner's: the inbox lint says so before the push
+    long = job("m", dict(step, core="job:core.bin", battery="x" * 201), freq_mhz="bench")
+    assert any("1-200" in p for p in bi.remote_rules(long))
     assert bi.job_refs(job("m", dict(step, core="job:core.bin"), freq_mhz="bench")) == [("job:", "core.bin")]
     assert any("job:NAME" in p for p in bi.remote_rules(job("m", step, freq_mhz="bench")))
 

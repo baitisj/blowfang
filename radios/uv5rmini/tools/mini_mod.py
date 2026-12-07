@@ -206,6 +206,8 @@ def upload(port, img, out=print, run_s=120.0, line_s=2.0, tries=3):
     for ln in answers(time.monotonic() + run_s):
         m = re.match(r"BFSY \d+ mod (run|end|no|hung) (-?[0-9A-F]+)$", ln)
         if not m:
+            if running and ln.startswith("BFSY "):
+                continue                            # the image's own line (its report as it comes back up)
             if running and ln and not ln.startswith("BFM"):      # (the cable's echo of BFMR)
                 own.append(ln)
                 now = time.time()                   # UTC, to the ms: a level test lines these up
@@ -221,7 +223,7 @@ def upload(port, img, out=print, run_s=120.0, line_s=2.0, tries=3):
             return "end", int(value, 16), own
         else:
             # the image came back up after the watchdog: its report line is not the module's
-            return "hung", int(value, 16), [x for x in own if not x.startswith("BFSY ")]
+            return "hung", int(value, 16), own
     raise Failed("the module did not end and the image did not come back" if running
                  else "no answer to BFMR")
 

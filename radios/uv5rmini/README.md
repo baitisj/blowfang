@@ -440,11 +440,12 @@ model's timer and must leave its screen as `system/screens/sys4-levels.txt`. An 
 a key must refuse
 (`--modules` alone).
 
-Not yet proved on a radio: that code runs from this RAM (JieLi's own loader does), what the
-watchdog's register holds when our image starts (the report's `wd=` will say), and that RAM
-lives through a watchdog reset as it does through the chip's soft reset. If it does not, a
-module that hangs ends in the public firmware and the way back is a flash through its listener,
-with nobody at the radio.
+On the radio (2026-12-07, [docs/uv5rmini-characteristics.md](../../docs/uv5rmini-characteristics.md)):
+code runs from this RAM (`hello` ran and returned), the watchdog's register holds `1C` when
+our image starts (running, 4 s), and RAM lives through a watchdog reset: the module that hangs
+was ended and our image was back up by itself 6.7 s later, saying which module it was. A
+module that hangs costs no flash. `mod/regs.c` reads every register of the RF chip (with
+`-D RG_RETUNE`, again after a fresh tune), for looking at what the chip does on the radio.
 
 ## Plan
 

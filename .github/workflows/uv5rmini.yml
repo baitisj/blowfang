@@ -155,7 +155,7 @@ jobs:
         run: |
           export PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin"
           mkdir -p "$RUNNER_TEMP/mods"
-          for m in hello hang levels; do
+          for m in hello hang levels regs; do
             python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/$m.c -o "$RUNNER_TEMP/mods/$m.m5u"
           done
           # the level module as the simulator runs it: two seconds, not sixty

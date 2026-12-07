@@ -199,6 +199,9 @@ def remote_rules(job, jid=None):
             p.append(f"{what}: push the built module (.bin) and its sha256; the inbox doesn't compile K6 modules")
         if s.get("do") == "k6.upload" and not s.get("sha256"):
             p.append(f"{what}: needs sha256 of the module")
+        if s.get("do") == "mini.stage" and not (isinstance(s.get("battery"), str)
+                                                and 0 < len(s["battery"].strip()) <= 200):
+            p.append(f"{what}: battery: Jeff's word on the battery, 1-200 characters (the runner refuses more)")
         vals = [s.get(f) for f in PATH_FIELDS if f in s] + [a for a in s.get("args") or [] if isinstance(a, str)]
         for v in vals:
             if not isinstance(v, str):
