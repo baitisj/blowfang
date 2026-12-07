@@ -320,7 +320,27 @@ who can push are not the people with a hamlet shell:
   or `run:NAME` (the job's run folder, for outputs such as `["rx", "run:m.cf32", …]`). No hamlet paths.
 - **Tools from main.** No `checkout`: the job runs from a runner-made worktree
   `~/blowfang-work/worktrees/inbox-<commit>` of main's tip, or of `tools_commit` (a commit on main).
-  A branch's tools never run on hamlet.
+  A branch's tools run only as the next point allows.
+- **A branch's per-radio tools, one commit** (Jeff, 2026-12-07: "Make it so. Let's make building and
+  iterating on ram modules quick"). `branch_tools_commit` names one commit on a pushed `claude/`
+  branch. The job then runs from a worktree `tools-<commit>` of a commit the runner makes itself:
+  main's tree (at `tools_commit` or main's tip) with the files that branch changed since it left
+  main laid over it, and only those among
+  - `radios/*/tools/*.py` (a radio's own host tools, such as the Mini's `mini_system.py`),
+  - `modem/*mod.py` (the module builders),
+  - `tools/uv380_i2sprobe.py`.
+
+  Everything else stays main's whatever the branch holds: the runner and its limits, `tools/bench_*`,
+  `tools/pluto_*`, the IC-7100's code, the senders (`k6_upload.py`), the flashers, and the Mini's
+  `stage_trial.py` and `mini_image.py`. A file the branch deleted stays too. The job is refused
+  when the commit is on no `claude/` branch, when the branch changed none of those files, on a
+  link, or on a file over 1 MB. `result.json` records it under `inbox.branch_tools` (the commit,
+  its branches, each file with its blob and main's, and `left_as_main`: the tool files the branch
+  changed that did not come along), and the run's log says it in its first lines.
+  **What this trusts:** that code runs unattended as the bench user, like any tool, so it can read
+  the module key and reach the radios' cables. The list above keeps a branch's work in progress
+  away from the bench's limits; it is not a wall against someone who can push to this repository
+  and means harm (they could already queue a transmission). Flashes stay refused all the same.
 - **UV-380 module sources from any pushed commit.** `sources_commit` (with `uv380.send`, `uv380.m17`,
   `uv380.ysf`, `uv380.voice`, `uv380.rx`) builds the module from a worktree `src-<commit>` of that commit, after a check that
   the module and every file it `#include`s stay inside that tree (no absolute or climbing includes,

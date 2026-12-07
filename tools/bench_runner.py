@@ -3105,6 +3105,12 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
             return res
     ctx.say(f"job {job['id']} by {job['who']}, checkout {res['checkout']} at {head}"
             + (f", module sources {res['sources']} at {res['sources_head']}" if job.get("sources") else ""))
+    bt = (job.get("inbox") or {}).get("branch_tools")
+    if bt:                              # an inbox job's branch_tools_commit (bench_inbox.Inbox.branch_tools)
+        res["branch_tools"] = bt
+        ctx.say(f"the checkout is main {str(bt.get('main'))[:12]} with these tools from branch commit"
+                f" {str(bt.get('commit'))[:12]} ({', '.join(bt.get('branches') or [])}): "
+                + ", ".join(f"{f['path']} {f['blob'][:12]}" for f in bt.get("files") or []))
     env = step_env(job)
     deadline = now() + 60 * float(job["minutes"])
     mine = []                           # this job's background receive modules (UV-380, UV-21)

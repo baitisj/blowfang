@@ -33,6 +33,10 @@ the repository can queue it:
   - the tools run from main: "tools_commit" may pin a commit on main (default: main's tip). The
     UV-380 module steps may build the checkout's module sources from any pushed commit
     ("sources_commit"), once the module's #include files are checked to stay inside that tree
+  - "branch_tools_commit" (Jeff, 2026-12-07) names one commit on a pushed claude/ branch: the
+    per-radio tools that branch changed (BRANCH_TOOLS) run from it, laid over main's tree. That
+    code runs unattended as the bench user, with the module key in reach. The runner, the bench
+    limits, the Pluto and IC-7100 tools and everything that flashes stay main's
   - a decode step whose decoder runs from sotto (bench_runner.DECODERS) takes sotto at
     "sotto_commit", a commit on sotto's main (a worktree beside the others)
   - no flashes (k6.install, k6.flash, k6.update, uv380.flash, pluto.flash, kdh.flash) and no .c K6
@@ -44,6 +48,7 @@ Standard library only. SPDX-License-Identifier: MIT
 import argparse
 import copy
 import datetime
+import fnmatch
 import hashlib
 import json
 import os
@@ -83,6 +88,23 @@ SOURCES_STEPS = ("uv380.send", "uv380.m17", "uv380.ysf", "uv380.voice", "uv380.s
                  "mod.run", "mod.air")
 PATH_FIELDS = ("bundle", "image", "module", "radio_tool", "core")
 RUNNER_FILES = ("bench_runner.py", "bench_inbox.py", "bench_battery.py", "k6_bench.py", "k6-reset-trigger.sh")
+# What an inbox job's branch_tools_commit may bring from a claude/ branch (Jeff, 2026-12-07: "Make
+# it so. Let's make building and iterating on ram modules quick", and his card the same day): the
+# per-radio tools on the path of a RAM module run, and no more. A pattern's * stays inside one
+# path part. Everything else in the checkout is main's: the runner and its limits, the bench
+# tools, the Pluto's and the IC-7100's tools, the tools that send (k6_upload.py) or flash.
+BRANCH_TOOLS = (
+    "radios/*/tools/*.py",          # a radio's own host tools (the Mini's mini_system.py, mini_mod.py, ...)
+    "modem/*mod.py",                # the module builders: k6mod, picmod, uv21mod, uv380mod
+    "tools/uv380_i2sprobe.py",      # the UV-380's bench commands over USB
+)
+BRANCH_TOOLS_NEVER = (              # inside the patterns, but on the way to a flash
+    "radios/uv5rmini/tools/stage_trial.py",
+    "radios/uv5rmini/tools/mini_image.py",
+)
+BRANCH_TOOLS_MAX = 32               # files one job may bring
+BRANCH_TOOL_MAX = 1 << 20           # bytes, each
+BRANCH_TOOL_DIRS = ("tools/", "modem/", "radios/")      # a changed file here that stays main's is listed
 IDENT = ["-c", "user.name=hamlet bench runner", "-c", "user.email=bench-runner@hamlet.invalid"]
 HEX_RE = re.compile(r"^[0-9a-f]{7,40}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9._-][A-Za-z0-9._/-]{0,199}$")
@@ -161,6 +183,20 @@ def safe_name(n):
     return all(p not in ("", ".", "..") for p in parts) and not parts[0].startswith(".")
 
 
+def branch_tool(path):
+    """may a job's branch_tools_commit bring this file (a path in the repository)?"""
+    if path in BRANCH_TOOLS_NEVER or not safe_name(path):
+        return False
+    parts = path.split("/")
+    if parts[0] == "tools" and (parts[-1] in RUNNER_FILES or parts[-1].startswith(("bench_", "pluto_"))):
+        return False
+    for pat in BRANCH_TOOLS:
+        pp = pat.split("/")
+        if len(pp) == len(parts) and all(fnmatch.fnmatchcase(a, b) for a, b in zip(parts, pp)):
+            return True
+    return False
+
+
 def remote_rules(job, jid=None):
     """the problems with a job from the inbox beyond the runner's own checks"""
     br = _br()
@@ -171,8 +207,9 @@ def remote_rules(job, jid=None):
         p.append(f"id {job.get('id')!r} must be the folder's name ({jid})")
     for k in ("checkout", "sources", "sotto", "inbox", "take_serial"):
         if k in job:
-            p.append(f"{k}: the runner sets it for an inbox job (use tools_commit / sources_commit / sotto_commit)")
-    for k in ("tools_commit", "sources_commit", "sotto_commit"):
+            p.append(f"{k}: the runner sets it for an inbox job (use tools_commit / branch_tools_commit /"
+                     " sources_commit / sotto_commit)")
+    for k in ("tools_commit", "branch_tools_commit", "sources_commit", "sotto_commit"):
         if k in job and not (isinstance(job[k], str) and HEX_RE.match(job[k])):
             p.append(f"{k}: a commit, 7-40 lower-case hex")
     steps = job.get("steps")
@@ -399,6 +436,76 @@ class Inbox:
         git("worktree", "add", "--detach", "--force", p, commit, gd=gd, timeout=300)
         return p
 
+    def branch_tools(self, base, want):
+        """(commit, record) for a job's branch_tools_commit: a commit of the runner's own making,
+        main's tree at base with the per-radio tools the branch changed laid over it. The commit
+        depends only on base and the branch's commit, so its worktree is made once and reused"""
+        gd = self.gd()
+        full = rev(want, gd=gd)
+        refs = [r for r in out("for-each-ref", "--contains", full, "--format=%(refname)", "refs/heads/claude/",
+                               gd=gd).split() if r != "refs/heads/" + BRANCH] if full else []
+        if not refs:
+            raise InboxError(f"branch_tools_commit {want}: not a commit on a pushed claude/ branch")
+        r = git("merge-base", base, full, gd=gd, check=False)
+        mb = r.stdout.decode().strip() if r.returncode == 0 else ""
+        if not mb:
+            raise InboxError(f"branch_tools_commit {want}: shares no history with main")
+        if mb == full:
+            raise InboxError(f"branch_tools_commit {want}: already on main (use tools_commit)")
+        recs = git("diff-tree", "-r", "-z", "--no-renames", mb, full, gd=gd).stdout.decode(errors="replace").split("\0")
+        mains = {}
+
+        def main_blob(path):
+            if path not in mains:
+                e = git("ls-tree", "-z", base, "--", path, gd=gd).stdout.decode(errors="replace")
+                mains[path] = e.split("\t")[0].split()[2] if e else None
+            return mains[path]
+
+        files, left = [], []
+        for meta, path in zip(recs[0::2], recs[1::2]):
+            _, mode, _, sha, status = meta.lstrip(":").split()
+            if not branch_tool(path):
+                if path.startswith(BRANCH_TOOL_DIRS):
+                    left.append(path)
+                continue
+            if status == "D":
+                left.append(path + " (deleted on the branch)")
+                continue
+            if mode not in ("100644", "100755"):
+                raise InboxError(f"branch_tools_commit: {path}: plain files only (no links or submodules)")
+            if int(out("cat-file", "-s", sha, gd=gd)) > BRANCH_TOOL_MAX:
+                raise InboxError(f"branch_tools_commit: {path}: over {BRANCH_TOOL_MAX >> 10} KB")
+            if main_blob(path) != sha:
+                files.append({"path": path, "mode": mode, "blob": sha, "main_blob": main_blob(path)})
+        if not files:
+            raise InboxError(f"branch_tools_commit {want}: the branch changes none of the tools a job may bring"
+                             f" ({', '.join(BRANCH_TOOLS)}); leave it out" +
+                             (f". These stay main's: {', '.join(left[:12])}" if left else ""))
+        if len(files) > BRANCH_TOOLS_MAX:
+            raise InboxError(f"branch_tools_commit {want}: {len(files)} tools (at most {BRANCH_TOOLS_MAX})")
+        when = out("show", "-s", "--format=%ct", base, gd=gd) + " +0000"
+        fd, idx = tempfile.mkstemp(prefix="index-", dir=self.root())
+        os.close(fd)
+        os.unlink(idx)
+        env = {"GIT_INDEX_FILE": idx, "GIT_AUTHOR_NAME": "hamlet bench runner", "GIT_COMMITTER_NAME": "hamlet bench runner",
+               "GIT_AUTHOR_EMAIL": "bench-runner@hamlet.invalid", "GIT_COMMITTER_EMAIL": "bench-runner@hamlet.invalid",
+               "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
+        try:
+            git("read-tree", base, gd=gd, env=env)
+            git("update-index", "--add", "--index-info", gd=gd, env=env,
+                data="".join(f"{f['mode']} {f['blob']}\t{f['path']}\n" for f in files).encode())
+            tree = out("write-tree", gd=gd, env=env)
+            commit = out("commit-tree", tree, "-p", base, "-p", full, "-m",
+                         f"main {base[:12]} with the per-radio tools of {full[:12]} (an inbox job's branch_tools_commit)",
+                         gd=gd, env=env)
+        finally:
+            if os.path.exists(idx):
+                os.unlink(idx)
+        return commit, {"commit": full, "branches": [r[len("refs/heads/"):] for r in refs[:4]], "main": base,
+                        "merge_base": mb, "checkout_commit": commit,
+                        "files": [{k: f[k] for k in ("path", "blob", "main_blob")} for f in files],
+                        "left_as_main": left[:40]}
+
     def sotto_gd(self):
         return os.path.join(self.root(), "sotto.git")
 
@@ -414,7 +521,7 @@ class Inbox:
         return self.worktree(full, "sotto", gd=gd)
 
     def prune_worktrees(self):
-        """drop old inbox-* / src-* worktrees no queued or running job uses (the newest kept)"""
+        """drop old inbox-* / src-* / tools-* worktrees no queued or running job uses (the newest kept)"""
         br = _br()
         base = os.path.realpath(os.path.join(br.work(), "worktrees"))
         used = set()
@@ -422,7 +529,7 @@ class Inbox:
             for k in ("checkout", "sources", "sotto"):
                 if j.get(k):
                     used.add(os.path.realpath(j[k]))
-        for kinds, gd in (("inbox|src", self.gd()), ("sotto", self.sotto_gd())):
+        for kinds, gd in (("inbox|src|tools", self.gd()), ("sotto", self.sotto_gd())):
             mine = []
             for n in os.listdir(base) if os.path.isdir(base) else []:
                 if re.match(rf"^({kinds})-[0-9a-f]{{12}}$", n):
@@ -519,7 +626,11 @@ class Inbox:
                 tc = full
             else:
                 tc = main
-            co = self.worktree(tc, "inbox")
+            if job.get("branch_tools_commit"):
+                syn, meta["branch_tools"] = self.branch_tools(tc, job["branch_tools_commit"])
+                co = self.worktree(syn, "tools")
+            else:
+                co = self.worktree(tc, "inbox")
             src = None
             if job.get("sources_commit"):
                 sc = rev(job["sources_commit"], gd=self.gd())
@@ -543,7 +654,10 @@ class Inbox:
             probs = br.submit(j)
             if probs:
                 return self.refuse(base, probs)
+            bt = meta.get("branch_tools")
             br.note(f"inbox: queued {jid} by {base['who']} (tools {tc[:12]}" +
+                    (f" with {len(bt['files'])} of branch commit {bt['commit'][:12]}: "
+                     f"{', '.join(f['path'] for f in bt['files'])}" if bt else "") +
                     (f", sources {src[-12:]})" if src else ")"))
             return "queued"
         except (InboxError, OSError, subprocess.TimeoutExpired) as e:
@@ -926,6 +1040,7 @@ def materialize(job, stage, rd, co, src, meta, sotto=None):
         if isinstance(s.get("args"), list):
             s["args"] = [fix(a) for a in s["args"]]
     j.pop("tools_commit", None)
+    j.pop("branch_tools_commit", None)
     j.pop("sources_commit", None)
     j.pop("sotto_commit", None)
     j["checkout"] = co

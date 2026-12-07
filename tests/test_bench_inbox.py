@@ -321,6 +321,149 @@ def test_sources_commit_must_be_pushed_and_clean(env, monkeypatch):
     assert os.path.basename(q["sources"]) == f"src-{main[:12]}" and br.job_sources(q) == os.path.realpath(q["sources"])
 
 
+def test_pluto_ble_job_from_the_inbox(env, monkeypatch):
+    """the Pluto's Bluetooth reader as an inbox job: its JSON lands in the run folder and comes back"""
+    j = J("pb1", {"do": "pluto.ble", "args": ["rx", "run:mini.json", "--addr", "C2:46:4D:49:4E:01", "--channel", "37",
+                                              "--seconds", "5", "--by-data"]}, freq_mhz="bench")
+    assert bi.lint(j) == []
+    keep = J("pb2", {"do": "pluto.ble", "args": ["rx", "run:mini.json", "--addr", "C2:46:4D:49:4E:01", "--keep",
+                                                 "run:raw.cs16"]}, freq_mhz="bench")
+    assert submit(env, monkeypatch, j) == 0 and submit(env, monkeypatch, keep) == 0
+    bi.Inbox().tick(idle=False)
+    q = br.waiting()
+    assert [x["id"] for x in q] == ["pb1"] and q[0]["steps"][0]["args"][1] == os.path.join(br.run_dir("pb1"), "mini.json")
+    assert "--keep" in result(env, "pb2")["reason"]
+    assert bi.return_why("mini.json", 4000, bi.RETURN_JOB_MAX) is None
+
+
+def test_branch_tool_paths():
+    """what a branch_tools_commit may bring: the per-radio tools, never the runner, the bench, the
+    Pluto's or the IC-7100's tools, the senders or the flashers"""
+    for ok in ("radios/uv5rmini/tools/mini_system.py", "radios/uv5rmini/tools/mini_mod.py",
+               "radios/rt950/tools/rt950_backup.py", "modem/uv21mod.py", "modem/k6mod.py", "modem/picmod.py",
+               "tools/uv380_i2sprobe.py"):
+        assert bi.branch_tool(ok), ok
+    for no in ["tools/" + f for f in bi.RUNNER_FILES] + [
+            "tools/bench_decode.py", "tools/bench_kplug.py", "tools/pluto_bench.py", "tools/pluto_ble.py",
+            "tools/pluto_fw.py", "tools/k6_upload.py", "tools/k6_install.py", "tools/k6_update.py",
+            "tools/uv380_dfu.py", "tools/uv21_kdh.py", "modem/civ.py", "modem/k6_harness.py", "modem/pager.py",
+            "modem/sdr.py", "radios/uv5rmini/fw/tools/mini_fw_update.py", "radios/uv5rmini/tools/stage_trial.py",
+            "radios/uv5rmini/tools/mini_image.py", "radios/uv5rmini/tools/sub/x.py", "radios/uv5rmini/tools/x.sh",
+            "radios/../tools/x.py", "/radios/a/tools/x.py", "radios/uv5rmini/mod/ble.c", ".github/workflows/ci.yml"]:
+        assert not bi.branch_tool(no), no
+    assert "a commit" in " ".join(bi.remote_rules(J("a", {"do": "wait", "seconds": 1}, branch_tools_commit="main"), "a"))
+
+
+def push_branch(env, ref, files, base="main", links=()):
+    """a commit on top of base with these files (path -> text, None: removed), pushed as ref"""
+    w = str(env["tmp"] / ("w-" + ref.replace("/", "-")))
+    git("clone", "-q", env["origin"], w)
+    git("checkout", "-q", "-B", "work", "origin/" + base, cwd=w)
+    for path, text in files.items():
+        full = os.path.join(w, path)
+        if text is None:
+            os.unlink(full)
+            continue
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        open(full, "w").write(text)
+    for path, target in links:
+        os.makedirs(os.path.dirname(os.path.join(w, path)), exist_ok=True)
+        os.symlink(target, os.path.join(w, path))
+    git("add", "-A", cwd=w)
+    git("commit", "-qm", "work on " + ref, cwd=w)
+    git("push", "-q", "origin", f"HEAD:refs/heads/{ref}", cwd=w)
+    return git("rev-parse", "HEAD", cwd=w)
+
+
+def test_branch_tools_commit_lays_the_per_radio_tools_over_main(env, monkeypatch):
+    """Jeff, 2026-12-07: an inbox job may name one commit on a claude/ branch, and the per-radio
+    tools that branch changed run from it; the rest of the checkout stays main's"""
+    main = git("rev-parse", "main", cwd=env["origin"])
+    c = push_branch(env, "claude/try", {
+        "modem/uv21mod.py": "# the branch's builder\n",
+        "radios/uv5rmini/tools/mini_system.py": "# the branch's Mini tool\n",
+        "tools/pluto_bench.py": "# a branch's Pluto tool: never run\n",
+        "tools/bench_runner.py": "# a branch's runner: never run\n",
+        "tools/k6_upload.py": "# a branch's sender: never run\n",
+        "modem/picmod.py": None,
+        "docs/notes.md": "notes\n"})
+    wait = {"do": "wait", "seconds": 1}
+    assert submit(env, monkeypatch, J("bt1", wait, branch_tools_commit=c[:12])) == 0
+    assert submit(env, monkeypatch, J("bt2", wait, branch_tools_commit=c)) == 0
+    ib = bi.Inbox()
+    ib.tick(idle=False)
+    q = {j["id"]: j for j in br.waiting()}
+    assert set(q) == {"bt1", "bt2"}, [result(env, i) for i in ("bt1", "bt2")]
+    co = q["bt1"]["checkout"]
+    assert os.path.basename(co).startswith("tools-") and q["bt2"]["checkout"] == co      # made once, reused
+    assert "branch_tools_commit" not in q["bt1"]
+    rd = lambda rel, at=None: open(os.path.join(co, rel)).read() if at is None else git("show", f"{at}:{rel}", cwd=env["origin"]) + "\n"
+    assert rd("modem/uv21mod.py") == "# the branch's builder\n"
+    assert rd("radios/uv5rmini/tools/mini_system.py") == "# the branch's Mini tool\n"
+    for kept in ("tools/pluto_bench.py", "tools/bench_runner.py", "tools/k6_upload.py", "modem/picmod.py"):
+        assert rd(kept) == rd(kept, main), kept
+    assert not os.path.exists(os.path.join(co, "docs", "notes.md"))
+    assert br.checkout_clean(co)[0] and br.check_job(q["bt1"]) == []
+    bt = q["bt1"]["inbox"]["branch_tools"]
+    assert bt["commit"] == c and bt["branches"] == ["claude/try"] and bt["main"] == main == bt["merge_base"]
+    assert bt["checkout_commit"] == git("rev-parse", "HEAD", cwd=co)
+    assert [f["path"] for f in bt["files"]] == ["modem/uv21mod.py", "radios/uv5rmini/tools/mini_system.py"]
+    assert bt["files"][0]["blob"] == git("rev-parse", c + ":modem/uv21mod.py", cwd=env["origin"])
+    assert bt["files"][0]["main_blob"] == git("rev-parse", main + ":modem/uv21mod.py", cwd=env["origin"])
+    assert bt["files"][1]["main_blob"] is None
+    assert bt["left_as_main"] == ["modem/picmod.py (deleted on the branch)", "tools/bench_runner.py",
+                                  "tools/k6_upload.py", "tools/pluto_bench.py"]
+    assert result(env, "bt1")["inbox"]["branch_tools"]["files"] == bt["files"]      # public, in the branch
+    # the worktree is kept while a job waits for it, like the others
+    ib.prune_worktrees()
+    assert os.path.isdir(co)
+
+
+def test_branch_tools_commit_refusals(env, monkeypatch):
+    main = git("rev-parse", "main", cwd=env["origin"])
+    tool = {"modem/uv21mod.py": "# changed\n"}
+    other = push_branch(env, "feature/x", tool)                              # not a claude/ branch
+    only_main = push_branch(env, "claude/pluto", {"tools/pluto_bench.py": "# changed\n", "tools/bench_inbox.py": "# x\n"})
+    link = push_branch(env, "claude/link", {}, links=[("radios/uv5rmini/tools/mini_system.py", "/etc/hostname")])
+    orphan = git("rev-parse", bi.BRANCH, cwd=env["origin"])
+    big = push_branch(env, "claude/big", {"modem/uv21mod.py": "#" * (bi.BRANCH_TOOL_MAX + 1)})
+    wait = {"do": "wait", "seconds": 1}
+    cases = (("r1", "1234567", "not a commit on a pushed claude/ branch"),
+             ("r2", other, "not a commit on a pushed claude/ branch"),
+             ("r3", main, "already on main"),
+             ("r4", only_main, "changes none of the tools a job may bring"),
+             ("r5", link, "plain files only"),
+             ("r6", orphan, "not a commit on a pushed claude/ branch"),
+             ("r7", big, "over 1024 KB"))
+    for jid, commit, _ in cases:
+        assert submit(env, monkeypatch, J(jid, wait, branch_tools_commit=commit)) == 0
+    bi.Inbox().tick(idle=False)
+    assert br.waiting() == []
+    for jid, _, why in cases:
+        r = result(env, jid)
+        assert r["status"] == "refused" and why in r["reason"], (jid, r)
+    assert "tools/pluto_bench.py" in result(env, "r4")["reason"]            # what stayed main's is named
+    # a flash stays a local submit, whatever the job brings
+    j = J("r8", {"do": "kdh.flash", "image": "job:x.bin", "sha256": "0" * 64}, branch_tools_commit=main[:12])
+    assert any("flashes are a local submit" in p for p in bi.remote_rules(j, "r8"))
+
+
+def test_branch_tools_commit_behind_main_keeps_mains_newer_tools(env, monkeypatch):
+    """a branch cut from an older main brings only what it changed itself: a tool main changed
+    since stays main's"""
+    c = push_branch(env, "claude/old", {"modem/uv21mod.py": "# the branch's builder\n"})
+    newer = push_branch(env, "main", {"modem/uv380mod.py": "# main's newer builder\n"})
+    assert submit(env, monkeypatch, J("bo1", {"do": "wait", "seconds": 1}, branch_tools_commit=c)) == 0
+    bi.Inbox().tick(idle=False)
+    q = br.waiting()
+    assert [j["id"] for j in q] == ["bo1"], result(env, "bo1")
+    co = q[0]["checkout"]
+    assert open(os.path.join(co, "modem/uv380mod.py")).read() == "# main's newer builder\n"
+    assert open(os.path.join(co, "modem/uv21mod.py")).read() == "# the branch's builder\n"
+    bt = q[0]["inbox"]["branch_tools"]
+    assert bt["main"] == newer and bt["merge_base"] != newer and [f["path"] for f in bt["files"]] == ["modem/uv21mod.py"]
+
+
 def test_sotto_commit_must_be_on_sottos_main(env, monkeypatch):
     s = env["tmp"] / "sotto-src"
     git("init", "-q", "-b", "main", str(s))
