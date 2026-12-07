@@ -646,14 +646,20 @@ def main():
         script += [(lambda: scan_glass.append(screen_text(mem.lcd)), report(0xFF, 0), None)]
     if o.ble:
         # Bluetooth (mod/ble.c) with a stand-in for the controller: two seconds of its task's
-        # queue, a timer and a wake, then the shutdown message, and back with interrupts off
+        # queue, a timer and a wake, then the shutdown message, and back with interrupts off.
+        # Its "ble irq" lines show icfg: the core left both gates (0x300) shut, the module runs
+        # with both open, and the check at the end of this run finds them shut again
         now["mod"] = 2
         state = r" t=\d+ posts=\d+ wakes=[01] ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
+        gates = r"ble irq n=0 rx=0 evn=0 icfg=[0-9a-f]{5}%s[0-9a-f]{2} was=[0-9a-f]{5}[048c][0-9a-f]{2} ipm=0 lock=0 "
+        gates += r"on=0000 pend=0000 fin=0$"
         script += load(mini_mod.sign(o.ble.read_bytes(), key, 530), "BFSY 5 mod run 00000212",
                        re.compile("ble up" + state), re.compile("ble adv" + state),
+                       re.compile(gates % "[37bf]"),
                        re.compile(r"ble dry msgs 2 ticks 1$"),
                        re.compile(r"ble end t=2\d\d\d posts=\d+ wakes=1 ev=0 evt=00000000 last=00000000 heap=0 "
                                   r"irq=00000000$"),
+                       re.compile(gates % "[0-9a-f]"),
                        "ble rc 0 at 00000000 qfull 0 sem 1",
                        "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0",
                        "BFSY 5 mod end 00000000")
@@ -857,6 +863,8 @@ def main():
                                                            else "the system's reset"))
     if chip.ops or mem.spi_use or bytes(chip.mem) != before:
         bad.append("the system touched the internal flash")
+    if o.ble and getattr(cpu, "icfg", 0) & 0x300:
+        bad.append(f"after the Bluetooth module icfg is {cpu.icfg:#x}: an interrupt gate was left open")
     table = start_table()
     if len(table) != 34:
         bad.append(f"the public firmware's start table was read as {len(table)} values, not 34")

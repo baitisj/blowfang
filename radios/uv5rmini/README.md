@@ -501,7 +501,12 @@ none, so the module gives it what it asks for, cooperatively:
 - **Interrupts.** The controller asks for its two interrupts with `request_irq`. They go into
   JieLi's fixed table at RAM 0x2BF00, which the image leaves alone because it runs with
   interrupts off. Every other interrupt is held off while the module runs, and all of them are
-  put back as they were at the end.
+  put back as they were at the end. The CPU takes an interrupt only with two gates in `icfg`
+  open: bit 9, which `cli` and `sti` move, and bit 8, which only a write to `icfg` moves. Our
+  core shuts both at its start, so the module opens bit 8 for its run and shuts it again. The
+  first runs on the radio did not, and no interrupt ran: the radio still advertised, because the
+  Bluetooth hardware repeats that by itself, but a connection request went unheard and the
+  advertising stopped. The `ble irq` lines count the interrupts served and show `icfg`.
 - **The rest.** A heap, the ADC for the controller's LDO trim, and silent logs.
 
 Phase 1 advertises `BLOWFANG MINI`, with the BLE-KISS service in its scan response, for

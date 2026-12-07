@@ -190,15 +190,52 @@ static u32 host_regs[64 + 8 + 1];
 #endif
 static inline void cpu_cli(void) { CPU("cli"); }
 static inline void cpu_sti(void) { CPU("sti"); }
+/* icfg holds the CPU's two interrupt gates: bit 9 is what cli and sti move, bit 8 is a second one
+ * that only a write to icfg moves. An interrupt is taken with both open (measured on a pi32v2 chip,
+ * jvitkauskas/pi32v2-isa hw/fm1-2026-10-24-app2; JieLi's cpu_irq_disabled reads them the same
+ * way). Our core shuts both at its start and the system image never opens them, so this module
+ * opens bit 8 for the time it runs: with it shut the radio advertised (the Bluetooth hardware
+ * repeats that by itself) but no interrupt ran, and a connection request went unheard. The low
+ * byte is the level of the interrupt being served, 0 outside one. */
+#define ICFG_GATE 0x100u
+#define ICFG_GATES 0x300u
+#ifndef BLE_HOST
+static inline u32 icfg_get(void) {
+  u32 v;
+  __asm__ volatile("%0 = icfg" : "=r"(v));
+  return v;
+}
+static inline void icfg_set(u32 v) { __asm__ volatile("csync\n\ticfg = %0\n\tcsync" :: "r"(v) : "memory"); }
+#else
+static u32 host_icfg;
+static inline u32 icfg_get(void) { return host_icfg; }
+static inline void icfg_set(u32 v) { host_icfg = v; }
+#endif
+#if !defined(BLE_HOST) && !defined(BLE_DRY)
+/* the Bluetooth hardware's own interrupt words: bit 0 its event, bit 8 a received packet */
+#define BLE_IRQ_ON (*(volatile u32 *)0x1C8028u)
+#define BLE_IRQ_PEND (*(volatile u32 *)0x1C8030u)
+#else
+#define BLE_IRQ_ON 0u
+#define BLE_IRQ_PEND 0u
+#endif
 static volatile int irq_lock;
-static u32 saved_ip[8], saved_isr[64], saved_ipmask;
+static u32 saved_ip[8], saved_isr[64], saved_ipmask, saved_icfg;
 static u32 irqs_asked;                             /* bit per interrupt the controller took */
+static volatile u32 isr_count, isr_rx, isr_event;  /* interrupts served, by what was pending */
 
 void local_irq_disable(void) {
   cpu_cli();
   IPMASK = 6;
   irq_lock++;
   CPU("csync;");
+  /* both handlers start with this call: the first one inside an interrupt counts it */
+  if (irq_lock == 1 && (icfg_get() & 0xFFu)) {
+    u32 pend = BLE_IRQ_ON & BLE_IRQ_PEND;
+    isr_count++;
+    if (pend & 0xFF00u) isr_rx++;
+    if (pend & 0xFFu) isr_event++;
+  }
   cpu_sti();
 }
 void local_irq_enable(void) {
@@ -216,18 +253,26 @@ void request_irq(u8 index, u8 priority, void (*handler)(void), u8 cpu) {
 }
 
 /* ---- why it stopped, if it did not end on its own ---- */
-static int fail;
+static int fail, fail_in_irq;
 static u32 fail_at;
-void cpu_assert_debug(void) {
-  fail = -201;
-  fail_at = (u32)(uintptr_t)__builtin_return_address(0);
-  esc_out(-201);
+#ifndef BLE_HOST
+static void fail_thunk(void) { esc_out(fail); }
+#endif
+static void fail_out(int rc, u32 at) {
+  fail = rc;
+  fail_at = at;
+#ifndef BLE_HOST
+  if (icfg_get() & 0xFFu) {
+    /* inside a handler: end the interrupt first (JieLi's task switch leaves one the same way:
+     * the interrupt stack back to its top, then rti), so that the CPU is not left at that level */
+    fail_in_irq = 1;
+    __asm__ volatile("sp = ssp\n\treti = %0\n\trti" :: "r"(fail_thunk) : "memory");
+  }
+#endif
+  esc_out(rc);
 }
-void p33_soft_reset(void) {
-  fail = -202;
-  fail_at = (u32)(uintptr_t)__builtin_return_address(0);
-  esc_out(-202);
-}
+void cpu_assert_debug(void) { fail_out(-201, (u32)(uintptr_t)__builtin_return_address(0)); }
+void p33_soft_reset(void) { fail_out(-202, (u32)(uintptr_t)__builtin_return_address(0)); }
 
 /* ---- time, chip, power: what the controller asks of the system ---- */
 static u32 last_feed;
@@ -298,8 +343,11 @@ static u32 heap_len, heap_peak;
 #ifndef BLE_HOST
 static u32 heap_now;
 static blk_t *blk_next(blk_t *b) { return (blk_t *)((u8 *)b + b->size); }
+/* under the lock: the controller allocates a link inside its receive interrupt */
 void *malloc(u32 n) {
+  void *got = 0;
   n = (n + sizeof(blk_t) + 7u) & ~7u;
+  local_irq_disable();
   for (blk_t *b = (blk_t *)heap; (u8 *)b < heap + heap_len; b = blk_next(b)) {
     if (b->used) continue;
     while ((u8 *)blk_next(b) < heap + heap_len && !blk_next(b)->used) b->size += blk_next(b)->size;
@@ -313,16 +361,20 @@ void *malloc(u32 n) {
     b->used = 1;
     heap_now += b->size;
     if (heap_now > heap_peak) heap_peak = heap_now;
-    memset(b + 1, 0, b->size - sizeof(blk_t));
-    return b + 1;
+    got = b + 1;
+    break;
   }
-  return 0;
+  local_irq_enable();
+  if (got) memset(got, 0, ((blk_t *)got - 1)->size - sizeof(blk_t));
+  return got;
 }
 void free(void *p) {
   if (!p) return;
   blk_t *b = (blk_t *)p - 1;
+  local_irq_disable();
   b->used = 0;
   heap_now -= b->size;
+  local_irq_enable();
 }
 #endif
 
@@ -495,6 +547,31 @@ static void say_state(const char *what) {
   p = mm_int(p, (int32_t)heap_peak);
   p = mm_put(p, " irq=");
   p = mm_hex(p, irqs_asked, 8);
+  A->say(t);
+}
+
+/* the interrupt side: served (received packets, events), the gates, the lock, the hardware's words */
+static void say_irq(u32 icfg) {
+  char t[120], *p = mm_put(t, "ble irq n=");
+  p = mm_int(p, (int32_t)isr_count);
+  p = mm_put(p, " rx=");
+  p = mm_int(p, (int32_t)isr_rx);
+  p = mm_put(p, " evn=");
+  p = mm_int(p, (int32_t)isr_event);
+  p = mm_put(p, " icfg=");
+  p = mm_hex(p, icfg, 8);
+  p = mm_put(p, " was=");
+  p = mm_hex(p, saved_icfg, 8);
+  p = mm_put(p, " ipm=");
+  p = mm_int(p, (int32_t)IPMASK);
+  p = mm_put(p, " lock=");
+  p = mm_int(p, irq_lock);
+  p = mm_put(p, " on=");
+  p = mm_hex(p, BLE_IRQ_ON, 4);
+  p = mm_put(p, " pend=");
+  p = mm_hex(p, BLE_IRQ_PEND, 4);
+  p = mm_put(p, " fin=");
+  p = mm_int(p, fail_in_irq);
   A->say(t);
 }
 
@@ -740,6 +817,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       host_start();
       phase = 1;
       say_state("ble adv");
+      say_irq(icfg_get());
       show();
       continue;
     }
@@ -752,6 +830,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
     if (phase == 1 && now - t_said >= 10000u) {
       t_said = now;
       say_state("ble");
+      say_irq(icfg_get());
     }
   }
 }
@@ -761,6 +840,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   /* an address of our own making: static random (top bits 11), "BFMINI" in spirit */
   static u8 mac[6] = {0x01, 0x4E, 0x49, 0x4D, 0x46, 0xC2};
   char t[96], *p;
+  u32 icfg_end;
   int rc;
 
   A = api;
@@ -773,6 +853,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->lines(text, 4);
 
   /* every interrupt off but the ones the controller asks for, all put back at the end */
+  saved_icfg = icfg_get();
   cpu_cli();
   saved_ipmask = IPMASK;
   for (int i = 0; i < 8; i++) {
@@ -788,11 +869,14 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   if (!task_fn) {
     rc = -203;
   } else {
+    icfg_set(icfg_get() | ICFG_GATE);             /* the second gate; sti opens the first */
     cpu_sti();
     rc = esc_run(task_fn, task_arg);              /* back here only through esc_out */
   }
 
   cpu_cli();
+  icfg_end = icfg_get();
+  icfg_set((icfg_end & ~ICFG_GATES) | (saved_icfg & ICFG_GATES));
   for (int i = 0; i < 8; i++) IP_REG[i] = saved_ip[i];
   for (int i = 0; i < 64; i++) ISR_BASE[i] = saved_isr[i];
   IPMASK = saved_ipmask;
@@ -806,6 +890,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->say(t);
 #endif
   say_state(fail ? "ble fail" : "ble end");
+  say_irq(icfg_end);
   p = mm_put(t, "ble rc ");
   p = mm_int(p, rc);
   p = mm_put(p, " at ");
