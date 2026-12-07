@@ -1,12 +1,25 @@
 {
  "id": "mini-peek-1",
- "status": "running",
- "since": "2026-12-07T05:01:29Z",
+ "who": "mini",
+ "started": "2026-12-07T05:01:31Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-07T05:01:31Z",
+   "ended": "2026-12-07T05:01:34Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-8a16495a5a33",
+ "head": "8a16495a5a33baf77afc61caacd2feb017cfc020",
+ "ended": "2026-12-07T05:01:34Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "fc9a1c333017d6d9f97254cab3eef20b525bb189",
   "path": "jobs/mini-peek-1"
  },
  "runner_commit": "8a16495a5a33baf77afc61caacd2feb017cfc020",
- "updated": "2026-12-07T05:01:29Z"
+ "updated": "2026-12-07T05:01:34Z"
 }

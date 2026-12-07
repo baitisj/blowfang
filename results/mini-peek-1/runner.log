@@ -1,0 +1,8 @@
+2026-12-07T05:01:31Z job mini-peek-1 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-8a16495a5a33 at 8a16495a5a33baf77afc61caacd2feb017cfc020
+2026-12-07T05:01:31Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-8a16495a5a33/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-peek-1/peek.m5u 10
+2026-12-07T05:01:34Z   module peek.m5u: 224 bytes, serial 6B163DAB, 5 lines
+2026-12-07T05:01:34Z      running, serial 6B163DAB
+2026-12-07T05:01:34Z      module 05:01:34.676: peek pick 4
+2026-12-07T05:01:34Z   MODULE END 00000004 (1 lines of its own, 3.5 s with the upload)
+2026-12-07T05:01:34Z step 1 (mini.system) rc=0
+2026-12-07T05:01:34Z job mini-peek-1 done
