@@ -844,6 +844,32 @@ def make_machine(sim, flash, opts):
 
     if not opts.slow:
         sim.check.operands = operands
+        # two more of the simulator's own costs, kept the same way. Whether a model takes the
+        # machine's state is asked of inspect.signature at every instruction (40 % of a run's
+        # time, measured 2026-12-07): asked once a model here. An encoding's mask and value are
+        # built from its bit strings at every try of the decoder (25 %): built once an encoding.
+        plain_takes, takes = sim.check.takes_state, {}
+
+        def takes_state(fn):
+            hit = takes.get(fn)
+            if hit is None:
+                hit = takes[fn] = plain_takes(fn)
+            return hit
+
+        sim.check.takes_state = takes_state
+        for name in ("mask", "value"):
+            prop = getattr(sim.table.Insn, name)
+            if getattr(prop.fget, "kept", False):
+                continue                             # a second CPU in one run: already done
+
+            def kept(self, plain=prop.fget, slot="_kept_" + name):
+                got = self.__dict__.get(slot)
+                if got is None:
+                    got = self.__dict__[slot] = plain(self)
+                return got
+
+            kept.kept = True
+            setattr(sim.table.Insn, name, property(kept))
     cpu = MiniCPU()
     cpu.mem = MiniMemory()
     cpu.mem.cpu = cpu
