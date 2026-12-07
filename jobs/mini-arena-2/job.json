@@ -1,0 +1,24 @@
+{
+ "id": "mini-arena-2",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:hang.m5u",
+   "sha256": "cc6bd54d2d0c8387698c45a7dbd19420dcba68e7589d7cd1430bf27add16465a",
+   "expect": "hung",
+   "seconds": 30
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
