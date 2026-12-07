@@ -19,7 +19,8 @@ From facts, not from the Rust source:
   pins in `board.h`), the 120 MHz clock switch in [`../mod/clk120.c`](../mod/clk120.c) (run on
   the radio), [`../surf`](../surf), `c/common`, and `tools/uv21_kdh.py` (the bootloader's frames).
 
-Nothing here is copied or paraphrased from `../fw`. Anything that ever has to be derived from GPL-3
+[`FACTS.md`](FACTS.md) keeps the measured facts the C is written from, and which of `../fw`'s files
+came from upstream and which this project added. Nothing here is copied or paraphrased from `../fw`. Anything that ever has to be derived from GPL-3
 code goes in a folder of its own, labelled GPL-3, never here and never in `c/common`.
 
 ## Stages
