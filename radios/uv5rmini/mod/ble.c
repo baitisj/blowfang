@@ -293,8 +293,26 @@ static void line(const char *t) {
  * the link's own record. For finding why a link is lost; the record may hold the other
  * side's address, so these lines are not for a public log. */
 #define IL_N 64
-static struct { u32 t; u8 f; } il[IL_N];           /* f: 1 a packet received, 2 an event, 3 both */
+#define LK_W 22                                    /* the block's words +16 to +58 */
+static struct { u32 t; u8 f; u16 s[LK_W]; } il[IL_N]; /* f: 1 a packet received, 2 an event, 3 both; s: the block's words */
 static volatile u32 il_n;
+/* A link's block of memory shared with the radio hardware (the controller's link record
+ * points to it): the hardware leaves each packet's status and header words there, and the
+ * controller's handlers for the link hang on it. Its words +16 to +58 are kept at every
+ * interrupt: what the receive handler is about to read (two packet slots: +38/+40, the
+ * header words +42/+44 with the length in the high byte, the status words +56/+58) and what
+ * is set up to be sent (two slots: buffers +18/+20, +22/+24, +26/+28 with the length in the
+ * high byte). Two of the handlers are ours
+ * while a link is up (rx_tap, ev_tap): they note what passes and call the controller's. */
+static volatile u8 *lk_ent;                        /* 0 with no link */
+#define RP_N 64
+static struct { u16 t, fl, ev; u8 len, ch, lv, op; } rp[RP_N];   /* packets the receive handler passed on */
+static volatile u32 rp_n;
+#define EP_N 64
+static struct { u16 t, ev; u8 a; } ep[EP_N];       /* the event handler's calls */
+static volatile u32 ep_n;
+static u16 hw_end[8];                              /* words of the block when the link's timer ran out */
+static u8 hw_have;
 #define TL_N 24
 static struct { u32 t, x; u16 ms; u8 what, id, isr; } tl[TL_N];
 static volatile u32 tl_n;
@@ -326,6 +344,10 @@ void local_irq_disable(void) {
     if (pend & 0xFFu) isr_event++;
     il[i].t = now_ms();
     il[i].f = (u8)((pend & 0xFF00u ? 1 : 0) | (pend & 0xFFu ? 2 : 0));
+    if (lk_ent)
+      for (int k = 0; k < LK_W; k++) il[i].s[k] = (u16)(lk_ent[16 + 2 * k] | lk_ent[17 + 2 * k] << 8);
+    else
+      il[i].s[0] = 0xEEEEu;
   }
   cpu_sti();
 }
@@ -582,6 +604,11 @@ static void timers_run(u32 now) {
       if (tm[i].priv && tm[i].period >= 100u && tm[i].period != 1280u && !(cs_have & 2)) {
         memcpy(cs_b, tm[i].priv, sizeof cs_b);     /* (1280: advertising's own timer) */
         cs_have |= 2;
+        if (lk_ent) {
+          static const u16 at[8] = {16, 52, 88, 326, 350, 354, 356, 102};
+          for (int k = 0; k < 8; k++) hw_end[k] = (u16)(lk_ent[at[k]] | lk_ent[at[k] + 1] << 8);
+          hw_have = 1;
+        }
       }
       tm[i].f(tm[i].priv);
     }
@@ -781,11 +808,14 @@ static int tx_out;
 static void tx_pump(void);
 
 /* The link layer's own traffic (control PDUs: features, version, channel map, connection
- * update, ...) as the other side sent it, said after the link with the rest: the controller
- * calls a link's hook for every packet it takes up, in its task (ll_hook below). */
+ * update, ...) as the other side sent it, said after the link with the rest (rx_tap below
+ * takes them in the receive interrupt). The link record's own hook for received packets
+ * (+328) is no tap: with it set the controller hands data packets to the hook and frees
+ * them, so nothing reaches the host (the radio, 2026-12-07: three links without a request). */
 #define LL_N 16u
 static struct { u16 t; u8 n, d[12]; } ll[LL_N];
-static u32 ll_n, ll_hooked;
+static volatile u32 ll_n;
+static u32 ll_hooked;
 
 /* What was asked and answered on the link, kept here and said once the link is over (or at
  * the ten second line): a line on the cable takes tens of milliseconds, and the other side's
@@ -899,15 +929,69 @@ static void tx_pump(void) {
 }
 
 #if !defined(BLE_HOST) && !defined(BLE_DRY)
-static void ll_hook(void *link, const u8 *d, u32 n) {
-  (void)link;
-  if ((d[-12] & 0x30u) != 0x30u) return;           /* the packet's kind, kept before its data: 3 = control */
-  if (ll_n < LL_N) {
-    ll[ll_n].t = (u16)(now_ms() - tr_t0);
-    ll[ll_n].n = (u8)n;
-    memcpy(ll[ll_n].d, d, n < 12u ? n : 12u);
+static void *lk_tab[8];                            /* the controller's handlers for the link, two of them ours */
+static u32 (*lk_rx)(void *, u8 *);
+static u32 (*lk_ev)(void *, u32, u32);
+
+/* in the receive interrupt: every packet the handler passes on, a bad one too (bit 11 of its
+ * flags). A packet's flags are at +8 (its kind in bits 5:4: 1 and 2 data, 3 control), its
+ * length at +10, the channel at +11, the event's number at +14, its bytes from +20. */
+static u32 rx_tap(void *priv, u8 *pkt) {
+  u32 i = rp_n++ % RP_N;
+  u16 fl = (u16)(pkt[8] | pkt[9] << 8);
+  rp[i].t = (u16)(now_ms() - tr_t0);
+  rp[i].fl = fl;
+  rp[i].len = pkt[10];
+  rp[i].ch = pkt[11];
+  rp[i].lv = pkt[12];
+  rp[i].ev = (u16)(pkt[14] | pkt[15] << 8);
+  rp[i].op = pkt[20];
+  if ((fl & 0x0830u) == 0x0030u && pkt[10]) {      /* a control PDU, whole */
+    if (ll_n < LL_N) {
+      ll[ll_n].t = rp[i].t;
+      ll[ll_n].n = pkt[10];
+      memcpy(ll[ll_n].d, pkt + 20, pkt[10] < 12u ? pkt[10] : 12u);
+    }
+    ll_n++;
   }
-  ll_n++;
+  return lk_rx(priv, pkt);
+}
+
+/* in the event interrupt */
+static u32 ev_tap(void *priv, u32 a, u32 ev) {
+  u32 i = ep_n++ % EP_N;
+  ep[i].t = (u16)(now_ms() - tr_t0);
+  ep[i].a = (u8)a;
+  ep[i].ev = (u16)ev;
+  return lk_ev(priv, a, ev);
+}
+
+/* A link's record (rec, found by its supervision timer) leads to the block: [[rec+0]+0],
+ * whose +480 points back to the record and +484 to the handlers' table (the controller's
+ * conn_handler, six words: +0 a packet received, +8 one sent, +12 the event, +20 an echo
+ * request). Set only where all of that agrees. */
+static void taps_on(u8 *rec, u16 handle) {
+  u8 *hw, *ent;
+  void **tab, *back;
+  if ((u16)(rec[168] | rec[169] << 8) != handle) return;
+  memcpy(&hw, rec, sizeof hw);
+  if (!hw) return;
+  memcpy(&ent, hw, sizeof ent);
+  if (!ent) return;
+  memcpy(&back, ent + 480, sizeof back);
+  memcpy(&tab, ent + 484, sizeof tab);
+  if (back != (void *)rec || !tab || tab == lk_tab || !tab[0] || !tab[3]) return;
+  local_irq_disable();
+  memcpy(lk_tab, tab, 6 * sizeof lk_tab[0]);
+  lk_rx = (u32 (*)(void *, u8 *))lk_tab[0];
+  lk_ev = (u32 (*)(void *, u32, u32))lk_tab[3];
+  lk_tab[0] = (void *)rx_tap;
+  lk_tab[3] = (void *)ev_tap;
+  tab = lk_tab;
+  memcpy(ent + 484, &tab, sizeof tab);
+  lk_ent = ent;
+  local_irq_enable();
+  ll_hooked++;
 }
 #endif
 
@@ -1233,6 +1317,61 @@ static void log_say(void) {
     p = mm_int(mm_put(p, " i="), pl[e].isr);
     line(t);
   }
+  /* the block's words +16 to +58 at the last interrupts */
+  n = il_n < 32u ? il_n : 32u;
+  for (k = 0; k < n; k++) {
+    char w[160];
+    u32 e = (il_n - n + k) % IL_N;
+    p = mm_int(mm_put(w, "ble st "), (int32_t)(il[e].t - tr_t0));
+    *p++ = ' ';
+    *p++ = il[e].f == 1 ? 'r' : il[e].f == 2 ? 'e' : il[e].f == 3 ? 'b' : '-';
+    for (i = 0; i < LK_W; i++) p = mm_hex(mm_put(p, " "), il[e].s[i], 4);
+    line(w);
+  }
+  /* packets passed on by the receive handler: time, flags, length, event, channel, level, first byte */
+  n = rp_n < RP_N ? rp_n : RP_N;
+  for (k = 0; k < n; k += 3) {
+    p = mm_put(t, "ble rp");
+    for (i = k; i < n && i < k + 3; i++) {
+      u32 e = (rp_n - n + i) % RP_N;
+      p = mm_int(mm_put(p, " "), rp[e].t);
+      p = mm_hex(mm_put(p, ":"), rp[e].fl, 4);
+      p = mm_hex(mm_put(p, ":"), rp[e].len, 2);
+      p = mm_hex(mm_put(p, ":"), rp[e].ev, 4);
+      p = mm_hex(mm_put(p, ":"), rp[e].ch, 2);
+      p = mm_hex(mm_put(p, ":"), rp[e].lv, 2);
+      p = mm_hex(mm_put(p, ":"), rp[e].op, 2);
+    }
+    line(t);
+  }
+  n = ep_n < EP_N ? ep_n : EP_N;                   /* the event handler's calls: time, which, event */
+  for (k = 0; k < n; k += 6) {
+    p = mm_put(t, "ble ep");
+    for (i = k; i < n && i < k + 6; i++) {
+      u32 e = (ep_n - n + i) % EP_N;
+      p = mm_int(mm_put(p, " "), ep[e].t);
+      p = mm_int(mm_put(p, ":"), ep[e].a);
+      p = mm_hex(mm_put(p, ":"), ep[e].ev, 4);
+    }
+    line(t);
+  }
+  if (hw_have) {                                   /* +16, +52, +88, +326, +350, +354, +356, +102 at the timer's end */
+    p = mm_put(t, "ble hw");
+    for (i = 0; i < 8; i++) p = mm_hex(mm_put(p, " "), hw_end[i], 4);
+    line(t);
+    hw_have = 0;
+  }
+  if (cs_have & 1) {                               /* the channel map in the link's record, at the start and the end */
+    p = mm_put(t, "ble map");
+    *p++ = ' ';
+    for (i = 36; i < 41; i++) p = mm_hex(p, cs_a[i], 2);
+    if (cs_have & 2) {
+      *p++ = ' ';
+      for (i = 36; i < 41; i++) p = mm_hex(p, cs_b[i], 2);
+    }
+    *p = 0;
+    line(t);
+  }
   p = mm_int(mm_put(t, "ble ll n="), (int32_t)ll_n);     /* the link layer's control PDUs, as they came */
   p = mm_int(mm_put(p, " hook="), (int32_t)ll_hooked);
   line(t);
@@ -1277,20 +1416,15 @@ static void host_in(u8 type, const u8 *b, int n) {
         oq_head = oq_tail = 0;
         tx_out = 0;
         ll_n = 0;
+        rp_n = ep_n = 0;
+        hw_have = 0;
         for (int i = 0; i < TN; i++)                       /* the link's record: its supervision timer holds it */
           if (tm[i].f && tm[i].priv && tm[i].period == c_to * 10u) {
             u8 *rec = (u8 *)tm[i].priv;
             memcpy(cs_a, rec, sizeof cs_a);
             cs_have = 1;
 #if !defined(BLE_HOST) && !defined(BLE_DRY)
-            /* the record's hook for received packets (called first in the controller's
-             * __conn_slave_rx_post_handler, cleared by ll_delete_link), set only where the
-             * record's own handle field says this is the record */
-            if ((u16)(rec[168] | rec[169] << 8) == h) {
-              void (*f)(void *, const u8 *, u32) = ll_hook;
-              memcpy(rec + 328, &f, sizeof f);
-              ll_hooked++;
-            }
+            taps_on(rec, h);
 #endif
           }
       }
@@ -1306,6 +1440,7 @@ static void host_in(u8 type, const u8 *b, int n) {
       conn = 0xFFFFu;
       gone = (u16)(b[3] | (b[4] & 0x0F) << 8);
       n_disc++;
+      lk_ent = 0;                                          /* the block is the controller's again */
       oq_head = oq_tail = 0;                               /* what still waited has nowhere to go */
       tx_out = 0;
       conn_told();

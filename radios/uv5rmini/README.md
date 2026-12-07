@@ -558,7 +558,8 @@ none, so the module gives it what it asks for, cooperatively:
   one of the seven receive buffers until that task has seen it, so a third of a second later
   they are all taken, and from then on nothing restarts the link's supervision timer. BlueZ
   asks for a timeout of 420 ms. On the radio (12-07) echo worked, and the first link ended
-  right behind the ten second state lines and the ATT trace said after them. Now nothing is
+  right behind the ten second state lines and the ATT trace said after them (the next two
+  ended with no line near them: that cause is still looked for). Now nothing is
   said while a link is up (the K6 link's one short line for a packet apart), the screen is
   redrawn at most once a second, and all of a link's lines come at its end.
 - **No more to the controller than it has room for.** A packet handed down when the
@@ -581,8 +582,14 @@ On the radio (image 5, 12-07) hamlet's connection was taken and seven requests a
 the link dropped (the receive buffers, above). The module keeps what is asked and answered on a
 link in RAM and says it afterwards (`ble att +ms < op n= handles type`, `> op n=`), with the reason
 the controller gives for a link's end (`ble why 08` lost, `13` ended by the other side) and the
-link layer's control PDUs as the other side sent them (`ble ll +ms n= bytes`, taken by a hook
-the controller's link record has for received packets). With the buffers given back (12-07)
+link layer's control PDUs as the other side sent them (`ble ll +ms n= bytes`). Those, and the
+other lines for a lost link (`ble st`, `ble rp`, `ble ep`, `ble hw`, `ble map`), come from the
+block of memory a link shares with the radio hardware: the module keeps that block's packet
+words at every interrupt, and while a link is up two of the handlers the controller hangs on
+the block (a packet received, the event) are the module's own, which note what passes and
+call the controller's. The link record also has a hook for received packets (+328), and that
+one is no tap: with it set the controller gives data packets to the hook and frees them, so
+no request reached the host (12-07, three links). With the buffers given back (12-07)
 frames written came back exactly, seven single ones and 40 of a burst of 50, and after a link's
 end the radio advertised and connected again.
 After a link it sets advertising up whole again a moment later,
