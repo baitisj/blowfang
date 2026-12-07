@@ -706,7 +706,11 @@ its `ml start`; arms the runner's `ble.kiss` step (`tools/bench_ble.py`, hamlet'
 adapter as the central), which waits for this radio's `ble link on` line; loads the Bluetooth
 module; and passes only when every `PING nn` written over Bluetooth came back as `E:PING nn`,
 which is the data gone radio to radio and back. The battery is read before and after. Both
-radios key with the amplifier off, on 440.850 only, with AG7EW in Morse on every over.
+radios key with the amplifier off, on 440.850 only, with AG7EW in Morse on every over. The K6's
+module is built with `ML_QUIET_S=90`, so it returns 90 s after the last packet it heard and the
+job does not wait out its listening time. The test first ran as one job on 2026-12-07 (job
+`mini-link-358c5e2-a`: nine minutes, three and a half of them the Bluetooth module's upload at
+9600 baud, and as many waiting for the K6, which that run did not yet end early).
 
 A link's own record in the controller may hold the central's address (hamlet's adapter, a
 phone), and a bench job's lines go back to a public branch. So the module says the record
