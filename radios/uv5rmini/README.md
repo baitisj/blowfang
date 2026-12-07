@@ -423,12 +423,21 @@ restart forgets it.
 | a module that hangs | Before a module runs, the image sets the watchdog to 4 s and leaves a record where the update core looks (`UPDATA_AGAIN`, `core/jl.h`) with the module's serial and the watchdog's register as it was found. A module that runs long calls `api->poll` (it feeds the watchdog); one that neither returns nor polls is ended by the watchdog, the trial's entry and the core start the system image again instead of the public firmware, once, and the image says `BFSY 4 mod hung ssssssss`. The record is taken away when a module returns and when the knob switches the radio off. The watchdog is put back as it was found when a module returns, and from the record after one was ended, so that the update core and the loader behind it meet the watchdog they met in every update so far |
 
 `mod/hello.c` says who it runs on, reads the RF chip, tries a register write that must be
-refused, tunes away, and draws; `mod/hang.c` loops forever to prove the way back. The simulator
+refused, tunes away, and draws; `mod/hang.c` loops forever to prove the way back.
+`mod/levels.c` is the first module with a job to do: for sixty seconds (`-D LV_S=n` for
+another count) it says once a second the lowest, mean and highest level where the image
+listens, with the chip's noise and glitch readings and the squelch bit, and counts along on
+the screen. The cable tool stamps each of a module's lines with the UTC time it came, and the
+bench runner can run a module in the background of a job, so a Pluto send at set gains
+(`pluto` `steps`, which writes down its own times) lines up with the levels the radio read:
+the receiver's level scale and floor, with nobody at the radio. The simulator
 (`system/emu_system.py --modules DIR --module-key HEX`) runs both from RAM: hello loaded line by
 line and run, then refused when sent again (its serial), when signed with another key, and when
 a part is missing; a line with a wrong bit is not taken; the module that hangs is ended by the
 model's watchdog, the restart is followed with the same RAM, and the image must come back up,
-say which module it was, and run hello again. An image without a key must refuse
+say which module it was, and run hello again. The level module runs for two seconds by the
+model's timer and must leave its screen as `system/screens/sys4-levels.txt`. An image without
+a key must refuse
 (`--modules` alone).
 
 Not yet proved on a radio: that code runs from this RAM (JieLi's own loader does), what the

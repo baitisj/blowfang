@@ -160,7 +160,8 @@ class Failed(Exception):
 
 
 def upload(port, img, out=print, run_s=120.0, line_s=2.0, tries=3):
-    """Sends the image and runs it. Returns (how it ended, value, the module's own lines):
+    """Sends the image and runs it (run_s: how long its run may take; each of its lines goes to
+    `out` with the UTC time it came). Returns (how it ended, value, the module's own lines):
     ("end", what the module returned, lines), ("no", the refusal's code, []), or ("hung",
     the serial the image said after it came back up, lines). Failed when the radio does not
     answer or will not take a line. port: an open pyserial port at 9600 (or a stand-in)."""
@@ -207,7 +208,8 @@ def upload(port, img, out=print, run_s=120.0, line_s=2.0, tries=3):
         if not m:
             if running and ln and not ln.startswith("BFM"):      # (the cable's echo of BFMR)
                 own.append(ln)
-                out("   module: " + ln)
+                now = time.time()                   # UTC, to the ms: a level test lines these up
+                out(f"   module {time.strftime('%H:%M:%S', time.gmtime(now))}.{int(now * 1000) % 1000:03d}: {ln}")
             continue
         what, value = m.group(1), m.group(2)
         if what == "run":
