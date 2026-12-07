@@ -36,6 +36,11 @@
 #ifndef LINK_PA
 #define LINK_PA 0u
 #endif
+#ifndef LINK_PA_SWEEP
+#define LINK_PA_SWEEP 0         /* 1: ping n goes out at the nth power step of PA_SWEEP (LINK_PING 9
+                                   for them all), its data "MINI PA   hh": the amplifier's bias
+                                   against the level a K6 or the Pluto reads */
+#endif
 #ifndef LINK_LEVELS
 #define LINK_LEVELS 0u
 #endif
@@ -186,11 +191,22 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     }
 #if LINK_PING
     if (pings < LINK_PING && !L.rx.in_pkt && (int32_t)(now - t_ping) >= 0) {
+#if LINK_PA_SWEEP
+      static const uint8_t PA_SWEEP[9] = {0, 1, 2, 4, 8, 12, 16, 24, 32};
+      static uint8_t d[12] = "MINI PA   ";
+      uint32_t pa;
+      int r;
+      pa = PA_SWEEP[pings < 9 ? pings : 8];
+      pings++;
+      mm_hex((char *)d + 10, pa, 2);
+      r = link_send(api, &L, ML_DATA, (int)pings, d, 12, pa);
+#else
       static uint8_t d[12] = "MINI PING ";
       int r;
       pings++;
       mm_hex((char *)d + 10, pings, 2);
       r = link_send(api, &L, ML_DATA, (int)pings, d, 12, LINK_PA);
+#endif
       p = mm_hex(mm_put(t, "link tx D q="), pings, 2);
       p = mm_int(mm_put(p, " r="), r);
       api->say(t);
