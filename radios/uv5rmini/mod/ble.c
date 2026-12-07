@@ -1128,7 +1128,18 @@ static int att_value(u16 h, u8 *v) {
  * image's guarded transmitter, so only in a build --level 3 on image 6), and what the link
  * hears, a K6's data packet or its echo, comes back as a KISS frame notified on ...0003, 20
  * bytes a notification (once: an over carries its packet twice, and the copy heard second is
- * only counted, "again" on its line). One direction at a time: an over takes about four seconds. */
+ * only counted, "again" on its line). One direction at a time: an over takes about four seconds.
+ *
+ * Frames written faster than that wait in a list of TXQ_N - 1, and an over takes with it what
+ * waits when its packet before is out: up to LINK_MANY_PKTS packets on one carrier (mod/link.h),
+ * so a program that cuts a message into several frames (Ragtime's plain KISS at 40 bytes a
+ * frame) has it out in one or two overs. So that such a program's side can keep the list fed
+ * and never overfilled, the radio says how it stands in a KISS frame of its own, command 6
+ * (KISS's "set hardware", which is each TNC's to define), six bytes:
+ *   'M', keyed (1 while an over is on the air), the list's free places, the last packet's
+ *   number, the overs so far (low byte), how the last over ended (0 sent, 2 the channel stayed
+ *   busy, 3 the image refused, 4 stopped)
+ * when an over keys, when it ends, and in answer to a command 6 frame with 'M' written to it. */
 #if MM_NEED_LEVEL >= 3
 #define LINK_LEVEL_TEXT "3"
 #else
@@ -1136,20 +1147,22 @@ static int att_value(u16 h, u8 *v) {
 #endif
 #define KISS_FEND 0xC0u
 #define KISS_FESC 0xDBu
-#define TXQ_N 4u
+#define TXQ_N 17u
 static link_t L;
 static int link_on;
 static u8 kiss_b[ML_MAX], kiss_cmd;
 static int kiss_n, kiss_st;                        /* 0 between frames, 1 the command byte next, 2 data, 3 escaped */
 static u8 txq[TXQ_N][1 + ML_MAX];
 static u32 txq_head, txq_tail;
-static u32 n_kiss_in, n_kiss_bad, n_kiss_out, n_link_tx, n_link_dup;
+static u32 n_kiss_in, n_kiss_bad, n_kiss_out, n_link_tx, n_link_dup, n_link_pkts;
+static int status_asked, last_r;
 #if MM_NEED_LEVEL >= 3
 static link_tx_t X;
 static u32 link_seq;
 #endif
 
 static void kiss_frame(void) {
+  if ((kiss_cmd & 0x0Fu) == 6u && kiss_n >= 1 && kiss_st && kiss_b[0] == 'M') status_asked = 1;
   if ((kiss_cmd & 0x0Fu) || kiss_n < 1 || kiss_st == 0) return;   /* not data, or empty */
   if ((txq_head + 1u) % TXQ_N == txq_tail) {
     n_kiss_bad++;
@@ -1182,12 +1195,13 @@ static void kiss_bytes(const u8 *d, int n) {
   }
 }
 
-/* a packet's data to the other side as a KISS frame, in notifications of 20 bytes */
-static void kiss_out(const u8 *d, int n) {
+/* a packet's data (cmd 0), or the link's state (cmd 6), to the other side as a KISS frame, in
+ * notifications of 20 bytes */
+static void kiss_out(u8 cmd, const u8 *d, int n) {
   u8 f[2 + 2 * ML_MAX + 1], r[23] = {0x1B, 5, 0};
   int k = 0;
   f[k++] = KISS_FEND;
-  f[k++] = 0;
+  f[k++] = cmd;
   for (int i = 0; i < n; i++) {
     if (d[i] == KISS_FEND || d[i] == KISS_FESC) {
       f[k++] = KISS_FESC;
@@ -1203,7 +1217,20 @@ static void kiss_out(const u8 *d, int n) {
     memcpy(r + 3, f + i, (unsigned)m);
     l2cap_send(4, r, 3 + m);
   }
-  n_kiss_out++;
+  if (!cmd) n_kiss_out++;
+}
+
+/* how the link stands, to the other side (the frame's six bytes: above) */
+static void link_status(void) {
+  u8 m[6] = {'M', 0, 0, 0, 0, 0};
+#if MM_NEED_LEVEL >= 3
+  m[1] = (u8)(X.st > LT_CLEAR);
+  m[2] = (u8)((txq_tail + TXQ_N - txq_head - 1u) % TXQ_N);
+  m[3] = (u8)link_seq;
+#endif
+  m[4] = (u8)n_link_tx;
+  m[5] = (u8)-last_r;
+  kiss_out(6, m, 6);
 }
 
 static int link_busy(void) {
@@ -1218,18 +1245,37 @@ static void link_run(void) {
   char t[64], *p;
   int way = 0;
   if (!link_on) return;
+  if (status_asked) {
+    status_asked = 0;
+    link_status();
+  }
 #if MM_NEED_LEVEL >= 3
   if (X.st != LT_IDLE) {
+    int was = X.st;
+    /* keyed, what waits goes with this over (not before: an over the channel never lets
+     * begin loses one frame, not two) */
+    if (X.st > LT_CLEAR && txq_tail != txq_head &&
+        link_tx_add(&X, ML_DATA, (int)((link_seq + 1u) & 0xFFu), txq[txq_tail] + 1, txq[txq_tail][0])) {
+      link_seq++;
+      txq_tail = (txq_tail + 1u) % TXQ_N;
+    }
     if (!link_tx_step(A, &L, &X)) {
       n_link_tx++;
+      n_link_pkts += (u32)X.pkts;
+      last_r = X.r;
       p = mm_hex(mm_put(t, "ble link tx q="), link_seq & 0xFFu, 2);
       p = mm_int(mm_put(p, " r="), X.r);
-      link_tx_bat(p, X.bat_idle, X.bat_tx);
+      p = link_tx_bat(p, X.bat_idle, X.bat_tx);
+      mm_int(mm_put(p, " n="), X.pkts);
       line(t);
+      link_status();
+    } else if (was == LT_CLEAR && X.st > LT_CLEAR) {
+      link_status();
     }
   } else if (txq_tail != txq_head && !L.rx.in_pkt) {
     link_seq++;
     link_tx_begin(A, &X, ML_DATA, (int)(link_seq & 0xFFu), txq[txq_tail] + 1, txq[txq_tail][0], BLE_LINK_PA);
+    link_tx_many(&X);
     txq_tail = (txq_tail + 1u) % TXQ_N;
   }
   if (!link_tx_listening(&X)) return;
@@ -1251,7 +1297,7 @@ static void link_run(void) {
       n_link_dup++;
       way = -way;
     } else {
-      kiss_out(L.pkt + 4, L.pkt[3]);
+      kiss_out(0, L.pkt + 4, L.pkt[3]);
     }
     last = id;
     last_t = now;
@@ -1772,9 +1818,9 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       link_arm(A, &L);                               /* and the radio listens on 440.850 */
       link_on = 1;
       line("ble link on 440850000 level " LINK_LEVEL_TEXT);
-#ifdef BLE_LINK_SELF                                 /* the simulator's: one frame as if the pipe had brought it */
-      {
-        static const u8 f[] = {KISS_FEND, 0, 'P', 'I', 'N', 'G', ' ', '0', '1', KISS_FEND};
+#ifdef BLE_LINK_SELF                                 /* the simulator's: frames as if the pipe had brought them */
+      for (int i = 1; i <= BLE_LINK_SELF; i++) {     /* (one, or as many as -D BLE_LINK_SELF=n says) */
+        u8 f[] = {KISS_FEND, 0, 'P', 'I', 'N', 'G', ' ', '0', (u8)('0' + i), KISS_FEND};
         kiss_bytes(f, (int)sizeof f);
       }
 #endif
@@ -1899,6 +1945,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_int(mm_put(p, " dropped="), (int32_t)n_kiss_bad);
   p = mm_int(mm_put(p, " again="), (int32_t)n_link_dup);
   p = mm_hex(mm_put(p, " sync="), L.rx.syncs, 4);
+  p = mm_int(mm_put(p, " pkts="), (int32_t)n_link_pkts);
   api->say(t);
 #endif
   p = mm_put(t, "ble rc ");

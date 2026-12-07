@@ -209,10 +209,11 @@ jobs:
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/ble.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BLE_SECONDS=2 \
             --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bledry.m5u"
-          # the same stand-in with the K6 link in it (image 6's transmitter) and one frame of its
-          # own in the pipe: the simulator runs the over from inside the Bluetooth loop
+          # the same stand-in with the K6 link in it (image 6's transmitter) and seven frames of
+          # its own waiting in the pipe at once (a 255-byte Ragtime frame cut for 40-byte packets):
+          # the simulator runs the overs from inside the Bluetooth loop
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c --level 3 -D BLE_DRY \
-            -D BLE_LINK -D BLE_LINK_SELF -D BLE_SECONDS=8 \
+            -D BLE_LINK -D BLE_LINK_SELF=7 -D BLE_SECONDS=20 \
             --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blelinkdry.m5u"
           # the data link with a K6 (mod/linkrx.c, mod/link.h, c/k6/mod/minilink.h): as it listens
           # on image 5, and for image 6 (level 3, the guarded transmitter) with one ping, which
@@ -513,11 +514,12 @@ jobs:
           # interrupt register as it found them
           system system-ble tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --ble "$RUNNER_TEMP/mods/bledry.m5u"
-          # a frame from the pipe out as one over of the K6 link, stepped by the Bluetooth
-          # module's loop: the packet twice, AG7EW in Morse, and the watchdog fed all the way
-          # (4.5 s of over against its 4 s; on the radio the first such over ended in it)
+          # seven frames from the pipe out as two overs of the K6 link (five packets, then two),
+          # stepped by the Bluetooth module's loop: each packet twice, AG7EW in Morse once an
+          # over, inside the 10 s the image allows a key-up, and the watchdog fed all the way
+          # (9.3 s of over against its 4 s; on the radio the first over sent this way ended in it)
           system system-blelink tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
-            --ble-link "$RUNNER_TEMP/mods/blelinkdry.m5u"
+            --ble-link "$RUNNER_TEMP/mods/blelinkdry.m5u" --ble-link-frames 7
           # the battery module: sixteen conversions on PB3's channel, its line, and the
           # converter's control register put back
           system system-batt tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \

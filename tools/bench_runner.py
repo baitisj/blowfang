@@ -27,7 +27,7 @@ A job is a JSON file: who (the thread, one word), a channel to claim, how long, 
 steps. Every step is one of a fixed set (k6.install, k6.flash, k6.update, k6.upload, pluto,
 ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, uv380.flash, uv380.cmd,
 uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash, pluto.ble,
-ble.kiss, kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run, mod.air, serial.list,
+ble.kiss, tnc.serve, tnc.plain, kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run, mod.air, serial.list,
 serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, mini.identify, mini.diag,
 mini.flash, mini.stage, mini.system, decode), turned into one
 command of the bench's own tools. There is no step that runs a script: a script could do anything,
@@ -185,7 +185,8 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "logger": 30, "logger.stop": 60, "wait": WAIT_MAX_S + 30, "uv380.flash": 300,
                 "uv380.cmd": 60, "uv380.send": 120, "uv380.m17": 120, "uv380.ysf": 120,
                 "uv380.voice": 120, "uv380.sotto": 120, "uv380.air": 120, "uv380.rx": 240, "decode": 1200,
-                "pluto.fw": 900, "pluto.flash": 900, "pluto.ble": 600, "ble.kiss": 960, "kplug.read": 180,
+                "pluto.fw": 900, "pluto.flash": 900, "pluto.ble": 600, "ble.kiss": 960, "tnc.serve": 3660, "tnc.plain": 1830,
+                "kplug.read": 180,
                 "kdh.probe": 240, "kdh.dump": 3600, "kdh.flash": 300, "kdh.console": 300,
                 "uv21.mod": 300, "uv21.sotto": 720, "mod.run": 300, "mod.air": 300,
                 "sim.soapyfang": 3600,
@@ -227,6 +228,39 @@ BLE_KISS_OPTS = {            # option: (lowest, highest, whole) for a number, No
 }
 BLE_KISS_TEXT_MAX = 40                       # a link packet's data (c/k6/mod/minilink.h)
 BLE_KISS_DEFAULT_S = (300, 600)              # the tool's own --seconds and --start-wait
+# tnc.serve and tnc.plain (2026-12-07, Jeff: "connecting the Ragtime application to the UV-5R
+# mini"): tools/bench_tnc.py. serve is one of our BLE-KISS radios as the KISS modem on two TCP
+# ports that Ragtime wants (hamlet's Bluetooth adapter behind them, as ble.kiss); plain is a
+# stand-in for Ragtime's side of those ports that sends test frames cut the way Ragtime cuts
+# them. Both only on this computer (127.0.0.1) and only on ports of the bench's own: 8100 and
+# 8300 are Ragtime's defaults, where Jeff's own Ragtime and its modem may be. The radio sends
+# what it is given on 440.850, so the job claims that channel, as for ble.kiss.
+TNC_KISS_PORTS, TNC_CMD_PORTS = (8110, 8199), (8310, 8399)
+TNC_CALL = "AG7EW"                           # the call a test frame names: ours, it goes on the air
+TNC_SEND_MAX = 8                             # test frames a plain step may send (56 packets at most)
+TNC_SERVE_OPTS = {
+    "--addr": None,
+    "--kiss-port": TNC_KISS_PORTS + (True,),
+    "--cmd-port": TNC_CMD_PORTS + (True,),
+    "--seconds": (1, 3600, False),
+    "--leave-after": (1, 600, False),
+    "--over-s": (4, 60, False),
+    "--out": None,
+    "--start-file": None,
+    "--start-pattern": None,
+    "--start-wait": (0, WAIT_MAX_S, False),
+}
+TNC_PLAIN_OPTS = {
+    "--kiss-port": TNC_KISS_PORTS + (True,),
+    "--cmd-port": TNC_CMD_PORTS + (True,),
+    "--call": None,
+    "--frame": (24, 40, True),
+    "--send": None,
+    "--every": (0, 120, False),
+    "--first-wait": (0, 600, False),
+    "--expect": (0, 20, True),
+    "--seconds": (1, 1800, False),
+}
 PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8", "cw")
 PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw")
 # tools/pluto_fw.py: the Pluto's boot image and runtime PL (the earshot channelizer, Jeff 11-22). Every
@@ -808,6 +842,8 @@ def check_step(job, i, step, rs, problems):
         check_pluto_ble(job, step, what, problems)
     elif do == "ble.kiss":
         check_ble_kiss(job, step, what, problems)
+    elif do in ("tnc.serve", "tnc.plain"):
+        check_tnc(job, step, what, problems)
     elif do == "pluto":
         if not args or args[0] not in PLUTO_SUBS:
             problems.append(f"{what}: args[0] must be one of {', '.join(PLUTO_SUBS)}")
@@ -2226,20 +2262,112 @@ def check_pluto_ble(job, step, what, problems):
         problems.append(f"{what}: the checkout has no tools/pluto_ble.py (main from 2026-12-07)")
 
 
-def ble_kiss_opts(args):
-    """{option: value} of a ble.kiss step's options, or None when they are not option-value pairs"""
-    rest, i, got = list(args[2:]), 0, {}
+def opt_pairs(rest, table):
+    """{option: value} of a step's options, or None when they are not option-value pairs of the table"""
+    rest, i, got = list(rest), 0, {}
     while i < len(rest):
         k, eq, v = rest[i].partition("=")
         if not eq:
             if i + 1 >= len(rest):
                 return None
             v = rest[i + 1]
-        if k not in BLE_KISS_OPTS or k in got:
+        if k not in table or k in got:
             return None
         got[k] = v
         i += 1 if eq else 2
     return got
+
+
+def opt_numbers(got, table, what, problems):
+    """{option: number} of the options the table gives limits for; one out of them is a problem"""
+    num = {}
+    for k, lim in table.items():
+        if lim is None or k not in got:
+            continue
+        try:
+            x = float(got[k])
+        except ValueError:
+            x = None
+        if x is None or not lim[0] <= x <= lim[1] or (lim[2] and x != int(x)):
+            problems.append(f"{what}: {k} {got[k]}: {lim[0]:g}..{lim[1]:g}")
+        else:
+            num[k] = x
+    return num
+
+
+def ble_kiss_opts(args):
+    """{option: value} of a ble.kiss step's options, or None when they are not option-value pairs"""
+    return opt_pairs(args[2:], BLE_KISS_OPTS)
+
+
+def tnc_opts(step):
+    """a tnc step's ({option: value} or None, its table, where its options begin)"""
+    args = step.get("args") or []
+    table, first = (TNC_SERVE_OPTS, 1) if step["do"] == "tnc.serve" else (TNC_PLAIN_OPTS, 2)
+    return opt_pairs(args[first:], table), table, first
+
+
+def check_tnc(job, step, what, problems):
+    """tnc.serve: one of our radios behind two of the bench's own TCP ports, for a time; tnc.plain:
+    a few test frames to those ports, its result into the run folder; and the job's claim on the
+    channel the radio sends them on"""
+    args, serve = step.get("args") or [], step["do"] == "tnc.serve"
+    got, table, first = tnc_opts(step)
+    if len(args) < first or args[0] != ("serve" if serve else "plain") or got is None:
+        problems.append(f"{what}: args are {'serve' if serve else 'plain OUT.json'} [{'] ['.join(k + ' V' for k in table)}],"
+                        " every option once, each with its value")
+        return
+    rd = os.path.realpath(run_dir(job["id"]))
+    if not serve:
+        out = os.path.realpath(os.path.expanduser(args[1]))
+        if os.path.dirname(out) != rd or not out.endswith(".json"):
+            problems.append(f"{what}: '{args[1]}': the output is a plain NAME.json in the job's run folder (run:NAME.json)")
+    num = opt_numbers(got, table, what, problems)
+    for k in ("--kiss-port", "--cmd-port", "--seconds"):
+        if k not in got:
+            problems.append(f"{what}: {k} must be given (the bench's own ports: KISS {TNC_KISS_PORTS[0]}.."
+                            f"{TNC_KISS_PORTS[1]}, commands {TNC_CMD_PORTS[0]}..{TNC_CMD_PORTS[1]}; never Ragtime's"
+                            " own 8100 and 8300)")
+    if serve:
+        if got.get("--addr", PLUTO_BLE_ADDRS[0]).upper() not in PLUTO_BLE_ADDRS:
+            problems.append(f"{what}: --addr: one of our own radios ({', '.join(PLUTO_BLE_ADDRS)})")
+        o = got.get("--out")
+        if o is not None and ("/" in o or o.startswith(".") or not o.endswith(".json")):
+            problems.append(f"{what}: --out is a plain NAME.json in the job's run folder")
+        f, pat = got.get("--start-file"), got.get("--start-pattern")
+        if (f is None) != (pat is None):
+            problems.append(f"{what}: --start-file and --start-pattern go together")
+        if f is not None and ("/" in f or f.startswith(".") or not f):
+            problems.append(f"{what}: --start-file is a plain name in the job's run folder (mini-system.out)")
+        if pat is not None:
+            try:
+                re.compile(pat)
+            except re.error:
+                problems.append(f"{what}: --start-pattern is not a regex")
+        need = num.get("--seconds", 0) + (num.get("--start-wait", BLE_KISS_DEFAULT_S[1]) if f else 0) + 30
+    else:
+        if got.get("--call", TNC_CALL) != TNC_CALL:
+            problems.append(f"{what}: --call {TNC_CALL}: a test frame names its sender and goes out on the air")
+        sizes = got.get("--send", "")
+        if not re.fullmatch(r"(\d+(,\d+)*)?", sizes):
+            problems.append(f"{what}: --send: the test frames' sizes in bytes with commas (30,255)")
+        else:
+            sizes = [int(x) for x in sizes.split(",") if x]
+            piece = int(num.get("--frame", 40)) - 2
+            if len(sizes) > TNC_SEND_MAX or any(not 20 <= n <= 255 or -(-n // piece) > 15 for n in sizes):
+                problems.append(f"{what}: --send: up to {TNC_SEND_MAX} frames of 20 to 255 bytes, each 15 pieces at"
+                                " most at its --frame")
+        need = num.get("--seconds", 0) + 30
+    if claim_hz(job) is None:
+        problems.append(f"{what}: the radio sends what it is given on {kb.mhz(kb.PAGER_HZ)}: the job claims"
+                        " that channel (freq_mhz), not \"bench\"")
+    else:
+        check_tx_hz(job, kb.PAGER_HZ, what + " (the radio sends what it is given there)", problems)
+    t = step.get("timeout", STEP_TIMEOUT[step["do"]])
+    if not step.get("background") and isinstance(t, (int, float)) and t < need:
+        problems.append(f"{what}: timeout must cover --seconds{', --start-wait' if serve else ''} and 30 s more ({need:g} s)")
+    if not os.path.isfile(os.path.join(job_checkout(job), "tools", "bench_tnc.py")):
+        problems.append(f"{what}: the checkout has no tools/bench_tnc.py (main from 2026-12-08)")
 
 
 def check_ble_kiss(job, step, what, problems):
@@ -2258,18 +2386,7 @@ def check_ble_kiss(job, step, what, problems):
         return
     if got.get("--addr", PLUTO_BLE_ADDRS[0]).upper() not in PLUTO_BLE_ADDRS:
         problems.append(f"{what}: --addr: one of our own radios ({', '.join(PLUTO_BLE_ADDRS)})")
-    num = {}
-    for k, lim in BLE_KISS_OPTS.items():
-        if lim is None or k not in got:
-            continue
-        try:
-            x = float(got[k])
-        except ValueError:
-            x = None
-        if x is None or not lim[0] <= x <= lim[1] or (lim[2] and x != int(x)):
-            problems.append(f"{what}: {k} {got[k]}: {lim[0]:g}..{lim[1]:g}")
-        else:
-            num[k] = x
+    num = opt_numbers(got, BLE_KISS_OPTS, what, problems)
     for k in ("--text", "--expect"):
         t = got.get(k)
         if t is None or (k == "--expect" and t == ""):
@@ -2541,6 +2658,15 @@ def command(job, step, rd):
             rest += [k, os.path.join(rd, v) if k == "--start-file" else v]
         return [ble_python(), tool("bench_ble.py"), "link", os.path.realpath(os.path.expanduser(args[1]))] \
             + rest, co, bool(step.get("background"))
+    if do == "tnc.serve":           # it ends by itself (--seconds, --leave-after) and has BlueZ forget the radio
+        rest = []
+        for k, v in tnc_opts(step)[0].items():
+            rest += [k, os.path.join(rd, v) if k in ("--start-file", "--out") else v]
+        return [ble_python(), tool("bench_tnc.py"), "serve", "--radio", "ble"] + rest, co, bool(step.get("background"))
+    if do == "tnc.plain":
+        rest = [x for kv in tnc_opts(step)[0].items() for x in kv]
+        return [py(), tool("bench_tnc.py"), "plain", os.path.realpath(os.path.expanduser(args[1]))] + rest, co, \
+            bool(step.get("background"))
     if do == "pluto.fw":
         return [py(), tool("pluto_fw.py"), "--as", who] + args, co, False
     if do == "pluto.flash":
@@ -3329,8 +3455,10 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                                             stderr=subprocess.STDOUT, start_new_session=True)
                     BACKGROUND.append(proc)
                     bgs.append((step["do"], proc))
-                    # (a ble.kiss too: the job never ends with its central still writing to the radio)
-                    if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto", "mod.run", "ble.kiss"):
+                    # (a ble.kiss or a tnc step too: the job never ends with its central still writing
+                    # to the radio)
+                    if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto", "mod.run", "ble.kiss", "tnc.serve",
+                                      "tnc.plain"):
                         mine.append((step["do"], proc))
                     time.sleep(2.0)
                     if step["do"] == "logger":     # the logger holds the K6 cable for the job
@@ -3883,6 +4011,27 @@ def sample_jobs(tmp, co, key):
         ("Bluetooth central with a start file outside the run folder", J("bad-kissfile", {"do": "ble.kiss", "args": [
             "link", os.path.join(run_dir("bad-kissfile"), "ble.json"), "--start-file", os.path.join(tmp, "x.out"),
             "--start-pattern", "ble adv"]}, freq_mhz=440.850), False),
+        ("KISS modem on TCP for the Mini, armed for its module's word, and Ragtime's stand-in sending two frames",
+         J("ok-tnc", {"do": "tnc.serve", "args": ["serve", "--kiss-port", "8120", "--cmd-port", "8320", "--seconds", "600",
+                                                  "--leave-after", "5", "--out", "tnc.json", "--start-file",
+                                                  "mini-system.out", "--start-pattern", "ble link on"], "background": True},
+           {"do": "tnc.plain", "args": ["plain", os.path.join(run_dir("ok-tnc"), "plain.json"), "--kiss-port", "8120",
+                                        "--cmd-port", "8320", "--send", "30,255", "--seconds", "500"], "background": True},
+           freq_mhz=440.850), True),
+        ("KISS modem on Ragtime's own ports", J("bad-tncport", {"do": "tnc.serve", "args": [
+            "serve", "--kiss-port", "8100", "--cmd-port", "8300", "--seconds", "60"], "background": True},
+            freq_mhz=440.850), False),
+        ("KISS modem with no ports given", J("bad-tncnoport", {"do": "tnc.serve", "args": [
+            "serve", "--seconds", "60"], "background": True}, freq_mhz=440.850), False),
+        ("KISS modem with no claim on the channel the radio sends on", J("bad-tncclaim", {"do": "tnc.serve", "args": [
+            "serve", "--kiss-port", "8120", "--cmd-port", "8320", "--seconds", "60"], "background": True},
+            freq_mhz="bench"), False),
+        ("Ragtime's stand-in naming a call that is not ours", J("bad-tnccall", {"do": "tnc.plain", "args": [
+            "plain", os.path.join(run_dir("bad-tnccall"), "plain.json"), "--kiss-port", "8120", "--cmd-port", "8320",
+            "--call", "N0CALL", "--send", "30", "--seconds", "60"], "timeout": 120}, freq_mhz=440.850), False),
+        ("Ragtime's stand-in writing its result outside the run folder", J("bad-tncout", {"do": "tnc.plain", "args": [
+            "plain", os.path.join(tmp, "plain.json"), "--kiss-port", "8120", "--cmd-port", "8320", "--seconds", "60"],
+            "timeout": 120}, freq_mhz=440.850), False),
         ("Pluto flash backup over DFU", J("ok-fwbackup", {"do": "pluto.fw", "args": ["backup", os.path.join(tmp, "bk")]}), True),
         ("Pluto RAM boot of a FIT", J("ok-ramboot", {"do": "pluto.fw", "args": ["ramboot", wav]}), True),
         ("Pluto firmware: a sub-command that isn't one", J("bad-fwsub", {"do": "pluto.fw", "args": ["shell", "reboot"]}), False),

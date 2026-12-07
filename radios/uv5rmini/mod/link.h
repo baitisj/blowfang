@@ -13,6 +13,11 @@
  * a second, tx_on, a lead, the packet twice (each behind 64 bytes of preamble: minilink.h),
  * AG7EW in Morse on the tone generator, tx_off. The image keeps the frequency, the power and
  * the time limit; the module writes only the modem and the tone generator.
+ *
+ * An over can carry more than one packet (link_tx_many, link_tx_add: mod/ble.c's, for a
+ * program that hands it a message in several frames): each twice as before, one behind the
+ * other on the one carrier, and the call sign once at the end. Up to LINK_MANY_PKTS, which with
+ * the lead and the call sign is 9.3 s of the 10 the image allows a key-up.
  * SPDX-License-Identifier: MIT */
 #ifndef MINI_LINK_H
 #define MINI_LINK_H
@@ -66,6 +71,8 @@ static inline void link_off(const mm_api_t *api, link_t *l) {
 #define LINK_CLEAR_MS 500u
 #define LINK_CLEAR_WAIT_MS 15000u
 #define LINK_OVER_MS 8000u              /* asked of tx_on: lead, 2 packets, the ID (about 4.6 s) */
+#define LINK_MANY_MS 9900u              /* asked of it for an over of several packets (each adds 1.22 s) */
+#define LINK_MANY_PKTS 5
 #define LINK_LEAD_MS 500u
 #define LINK_MCW_UNIT_MS 48u            /* 25 wpm */
 #define LINK_MCW_WORD 8260u             /* 800 Hz on tone 1 (x 10.32444) */
@@ -78,8 +85,11 @@ enum { LT_IDLE, LT_CLEAR, LT_LEAD, LT_LOAD, LT_FILL, LT_SENT, LT_GAP, LT_ID_LEAD
 
 typedef struct {
   uint8_t air[ML_LEN];
+  uint8_t next[ML_LEN];                 /* link_tx_add's: the packet behind the one going out */
   uint32_t t0, t, clear, pa, dur;       /* begun; this step begun; the channel last busy; ms of this element */
+  uint32_t over_ms;                     /* asked of tx_on */
   int st, copy, letter, left, on;       /* LT_*; the packet's copy; the ID's letter, its elements left, tone on */
+  int many, pkts, has_next;             /* packets this over may carry; taken so far; next[] is waiting */
   int r;                                /* how it ended: 0 sent, -2 the channel stayed busy, -3 the image refused */
   uint16_t bat_idle, bat_tx;            /* the battery's 10 bits (mod/batt.h) before the over and keyed; 0: not read */
 } link_tx_t;
@@ -108,6 +118,25 @@ static inline void link_tx_begin(const mm_api_t *api, link_tx_t *x, int type, in
   x->copy = 0;
   x->r = 0;
   x->bat_idle = x->bat_tx = 0;
+  x->over_ms = LINK_OVER_MS;
+  x->many = x->pkts = 1;
+  x->has_next = 0;
+}
+
+/* behind link_tx_begin: this over may carry up to LINK_MANY_PKTS packets (link_tx_add) */
+static inline void link_tx_many(link_tx_t *x) {
+  x->over_ms = LINK_MANY_MS;
+  x->many = LINK_MANY_PKTS;
+}
+
+/* One more packet for the over under way: 1 taken (it goes out behind the one before it), 0 not
+ * now (none is under way, the one before still waits, the over is full or at its call sign). */
+static inline int link_tx_add(link_tx_t *x, int type, int seq, const uint8_t *data, int n) {
+  if (x->st == LT_IDLE || x->st >= LT_ID_LEAD || x->has_next || x->pkts >= x->many) return 0;
+  ml_frame(x->next, type, seq, data, n);
+  x->has_next = 1;
+  x->pkts++;
+  return 1;
 }
 
 /* while this is so the receiver still listens (the over waits for a clear channel): keep
@@ -160,7 +189,7 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
       if (now - x->clear < LINK_CLEAR_MS) return 1;
       x->bat_idle = (uint16_t)batt_now(api);          /* the battery before the over, */
       srx_off(api);
-      if (api->tx_on(LINK_OVER_MS, x->pa) != 0) {
+      if (api->tx_on(x->over_ms, x->pa) != 0) {
         link_arm(api, l);
         link_tx_end(api, l, x, -3);
         return 0;
@@ -204,6 +233,13 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
     case LT_GAP:
       if (now - x->t < 60u) return 1;
       if (++x->copy < 2) {
+        x->st = LT_LOAD;
+        return 1;
+      }
+      if (x->has_next) {                              /* the next packet on the same carrier */
+        for (int i = 0; i < ML_LEN; i++) x->air[i] = x->next[i];
+        x->has_next = 0;
+        x->copy = 0;
         x->st = LT_LOAD;
         return 1;
       }
