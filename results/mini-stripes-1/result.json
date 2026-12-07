@@ -1,0 +1,12 @@
+{
+ "id": "mini-stripes-1",
+ "status": "queued",
+ "queued": "2026-12-07T04:40:52Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "35ab3904558d2bddfa3b0ac83f21a7d9eb0bbf90",
+  "path": "jobs/mini-stripes-1"
+ },
+ "runner_commit": "8a16495a5a33baf77afc61caacd2feb017cfc020",
+ "updated": "2026-12-07T04:40:52Z"
+}
