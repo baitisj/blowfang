@@ -542,9 +542,17 @@ none, so the module gives it what it asks for, cooperatively:
   whole turn of the timer's 16 bits, and the clock gains 1.4 s at once. JieLi's radio code calls
   `delay()` from its handlers, and the shim's `delay()` fed the watchdog by the clock, so on the
   radio (12-07) the clock made that jump 0.9 s into a link. Inside a handler the shim now calls
-  nothing of the image: the time there is the loop's last reading, and `ck=` on the `ble irq`
-  line counts those asks. `gap=` on the `ble why` line counts steps of the clock of over a
-  second. Any module that takes interrupts has to keep to the same rule.
+  nothing of the image, and `ck=` on the `ble irq` line counts those asks. The controller's
+  timers do need the time in a handler (it restarts the link's supervision timer at each
+  packet), so the module keeps a clock of its own from the same timer's count, read with
+  interrupts held. `gap=` on the `ble why` line counts steps of the clock of over a second.
+  Any module that takes interrupts has to keep to the same rule.
+- **Received data goes back.** The controller hands data up in its own receive buffer and
+  frees only what is not data; the host gives each one back (`ll_hci_private_free_dma_rx`,
+  which JieLi's host calls). It has `config_btctler_le_rx_nums` of them, 7 here. Before the
+  shim gave them back (12-07) every link took exactly seven requests: after that the radio kept
+  answering the central, nothing came up, and the controller's supervision timer ended the
+  link with reason 08. `back` on the last line counts them.
 - **The rest.** A heap, the ADC for the controller's LDO trim, and silent logs.
 
 Phase 1 advertises `BLOWFANG MINI`, with the BLE-KISS service in its scan response, for
@@ -556,9 +564,9 @@ one connection and serves the service over ATT (MTU 23, no pairing): a write to 
 comes back as a notification on `...0003` once notifications are on. `mod/host/ble_host.c`
 plays the controller's side on the PC, with discovery as BlueZ does it, writes and a
 disconnection, and checks every answer byte for byte.
-On the radio (image 5, 12-07) hamlet's connection was taken and six requests answered before
-the link dropped 1.7 s in. So the module now keeps what is asked and answered on a link in
-RAM and says it afterwards (`ble att +ms < op n= handles type`, `> op n=`), with the reason
+On the radio (image 5, 12-07) hamlet's connection was taken and seven requests answered before
+the link dropped (the receive buffers, above). The module keeps what is asked and answered on a
+link in RAM and says it afterwards (`ble att +ms < op n= handles type`, `> op n=`), with the reason
 the controller gives for a link's end (`ble why 08` lost, `13` ended by the other side), and
 "ble conn" is said two seconds into a link, because a line on the cable holds the module's
 loop for tens of milliseconds. After a link it sets advertising up whole again a moment later,

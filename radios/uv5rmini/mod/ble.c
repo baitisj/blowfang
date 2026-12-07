@@ -600,7 +600,10 @@ static int t_can_send(u8 type) { (void)type; return 1; }
 #define IN_SZ 72
 static struct { u8 type, len, b[IN_SZ]; } in[IN_N];
 static volatile u32 in_head, in_tail;
-static u32 in_drop;
+static u32 in_drop, rx_freed;
+#if !defined(BLE_HOST) && !defined(BLE_DRY)
+void ll_hci_private_free_dma_rx(u8 *rx_head);
+#endif
 static int t_send(int type, const u8 *packet, int size) {   /* controller -> host */
   ev_count++;
   ev_types |= 1u << (type & 31);
@@ -616,6 +619,18 @@ static int t_send(int type, const u8 *packet, int size) {   /* controller -> hos
     in_head = (in_head + 1) % IN_N;
   }
   local_irq_enable();
+#if !defined(BLE_HOST) && !defined(BLE_DRY)
+  /* Received data comes up in the controller's own receive buffer, and the host gives it back:
+   * the controller has config_btctler_le_rx_nums of them and frees only what is not data
+   * (le_hw_upload_data). Not given back, the eighth data packet of a link had nowhere to go:
+   * the radio kept answering the central, nothing came up any more, and the controller's own
+   * supervision timer ended the link (reason 08) 420 ms after the seventh (2026-12-07: every
+   * link ended right after its seventh request). It is copied above, so it goes back here. */
+  if (type == 2) {
+    ll_hci_private_free_dma_rx((u8 *)(uintptr_t)packet);
+    rx_freed++;
+  }
+#endif
   return 0;
 }
 static const hci_transport_t transport = {
@@ -1450,6 +1465,8 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_int(p, (int32_t)n_tx);
   p = mm_put(p, " drop ");
   p = mm_int(p, (int32_t)in_drop);
+  p = mm_put(p, " back ");                           /* receive buffers given back to the controller */
+  p = mm_int(p, (int32_t)rx_freed);
   api->say(t);
   return rc;
 }

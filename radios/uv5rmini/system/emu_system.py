@@ -791,7 +791,7 @@ def main():
                                   r"irq=00000000$"),
                        re.compile(gates % "[0-9a-f]"),
                        "ble rc 0 at 00000000 qfull 0 sem 1",
-                       "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0",
+                       "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0",
                        "BFSY 6 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.tx:
