@@ -1,5 +1,5 @@
 {
- "runner_commit": "f56e49421f676511607d34acf20573872dfd1054",
+ "runner_commit": "2c77b638ed7d96035046cb3800dd67fcbf7a44df",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
@@ -34,5 +34,5 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   }
  },
- "updated": "2026-12-07T00:07:33Z"
+ "updated": "2026-12-07T00:07:40Z"
 }
