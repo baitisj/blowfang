@@ -1,0 +1,161 @@
+{
+ "id": "mini-floor-1",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 4,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 440850000
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 440875000
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 440825000
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 440950000
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 441350000
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 445000000
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 435000000
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 162550000
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "tune",
+   "hz": 440850000
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  },
+  {
+   "do": "mini.system",
+   "ask": "rx"
+  }
+ ]
+}
