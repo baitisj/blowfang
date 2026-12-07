@@ -1,0 +1,16 @@
+[
+ {
+  "name": "steps.json",
+  "bytes": 411,
+  "sha256": "e6f37db1b323402ac55ce0c3c893cadbb7d21d9c3808bfc143c39de6be318b72",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surf-1/steps.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 744,
+  "sha256": "2c281d2cf6c17a5203243d2a70e144d392e0ce558adeb9d5ee0954f157cc42d5",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surf-1/mini-system.out"
+ }
+]
