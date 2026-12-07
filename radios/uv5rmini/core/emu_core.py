@@ -267,6 +267,47 @@ class FlashChip:
 
 # ------------------------------------------------------------------------------- the display
 
+class SettingsFlash:
+    """The external settings flash on SPI1 (select PA3), for a harness that lets the image or a
+    module read it. It answers the ID (9F) and a read (03, three address bytes) and fails the
+    run on any other command: nothing of ours writes this chip."""
+    JEDEC = bytes([0xC4, 0x60, 0x15])
+    SIZE = 0x200000
+
+    def __init__(self, parts=None):
+        self.data = bytearray(b"\xff" * self.SIZE)
+        for at, b in (parts or {}).items():
+            self.data[at:at + len(b)] = b
+        self.sent, self.given, self.selected = [], 0, False
+        self.reads = []                         # (command, address, bytes given) for each select
+
+    def select(self, level):
+        if level == 0 and not self.selected:
+            self.sent, self.given, self.selected = [], 0, True
+        elif level != 0 and self.selected:
+            self.selected = False
+            if self.sent:
+                addr = int.from_bytes(bytes(self.sent[1:4]), "big") if self.sent[0] == 0x03 else None
+                self.reads.append((self.sent[0], addr, self.given))
+
+    def put(self, v):
+        if self.given:
+            raise Fail("settings flash: a byte sent behind the bytes it gave")
+        self.sent.append(v)
+        if self.sent[0] not in (0x9F, 0x03):
+            raise Fail(f"settings flash: command {self.sent[0]:#04x}; only the ID (9F) and a read (03) are ours")
+        if len(self.sent) > (4 if self.sent[0] == 0x03 else 1):
+            raise Fail(f"settings flash: {len(self.sent)} bytes sent behind command {self.sent[0]:#04x}")
+
+    def get(self):
+        if not self.sent or (self.sent[0] == 0x03 and len(self.sent) != 4):
+            raise Fail("settings flash: asked for a byte before a whole command")
+        k, self.given = self.given, self.given + 1
+        if self.sent[0] == 0x9F:
+            return self.JEDEC[k % 3]
+        return self.data[(int.from_bytes(bytes(self.sent[1:4]), "big") + k) % self.SIZE]
+
+
 class Lcd:
     """The Mini's panel (ST7735S) as its bus sees it: reset line, commands and data bytes with
     the data/command line's level, the memory window and the pixels written into it. Time is
@@ -388,6 +429,7 @@ def make_machine(sim, flash, opts):
             self.keys = set()                   # (column, row) of the matrix keys held down
             self.on_pin = None                  # called with (port, pin, level or None, step)
             self.spi1_read = None               # called with CON for a byte SPI1 clocks in
+            self.nor = None                     # a SettingsFlash, when the harness has one
             # Does a port's input register show a pin that is an output? On the radio it does not:
             # PB0, PB1 and PB5 read 0 whether driven high or low (system image 2, 2026-12-06)
             self.in_shows_outputs = False
@@ -637,6 +679,8 @@ def make_machine(sim, flash, opts):
                         self.pin_events.append((step, name, pin, level))
                     if (name, pin) == ("B", 4) and level is not None:
                         self.lcd.rst(level)
+                    if (name, pin) == ("A", 3) and self.nor is not None:
+                        self.nor.select(level)
                     if self.on_pin:
                         self.on_pin(name, pin, level, step)
 
@@ -672,6 +716,20 @@ def make_machine(sim, flash, opts):
                 return                          # switched off: nothing is clocked out
             if self.spi1_pend:
                 raise Fail("SPI1: a byte written before the last one's flag was cleared")
+            nor = self.nor if self.nor is not None and self.nor.selected else None
+            if nor and self.driven.get(("B", 5)) != 1:
+                raise Fail("the settings flash selected (PA3 low) while the display's select (PB5) is not held high")
+            if nor and con & 0x1000 and not con & 0xC02:
+                # the settings flash answers on SPI1's own input pin, PB2 (CON bit 3 set)
+                if not con & 0x8:
+                    raise Fail("the settings flash read with SPI1 on one data line: its answer comes on PB2")
+                if self.driven.get(("B", 2), "x") is not None:
+                    raise Fail("SPI1 receives on PB2 while PB2 is driven")
+                if v != 0xFF:
+                    raise Fail(f"the settings flash clocked with {v:#04x}, not FF")
+                self.regs[SPI1_BUF] = nor.get()
+                self.spi1_pend = 1
+                return
             if con & 0x1000 and not con & 0xC02:
                 # receive (JieLi's spi.c: bit 12 set, a write to BUF clocks a byte in), on the one
                 # data line PB1 with bit 3 clear, on SPI1's input pin PB2 with bit 3 set: the
@@ -694,11 +752,14 @@ def make_machine(sim, flash, opts):
             if self.driven.get(("B", 0), "x") is None or self.driven.get(("B", 1), "x") is None \
                     or ("B", 0) not in self.driven or ("B", 1) not in self.driven:
                 raise Fail("SPI1 clocked with PB0 or PB1 not an output")
-            if self.driven.get(("A", 3)) != 1:
+            if self.driven.get(("A", 3)) != 1 and not nor:
                 raise Fail("SPI1 clocked while the settings flash's select (PA3) is not held high")
             if self.rtc[R3_OSL_CON] or self.rtc[R3_PR_DIR] & 2 or not self.rtc[R3_PR_DIE] & 2:
                 raise Fail("SPI1 clocked while PR1 (the display's data/command line) is not a driven pin")
             self.spi1_pend = 1
+            if nor:
+                nor.put(v)
+                return
             self.spi1_bytes += 1
             if self.driven.get(("B", 5)) == 0:
                 self.lcd.byte(v, (self.rtc[R3_PR_OUT] >> 1) & 1, step)

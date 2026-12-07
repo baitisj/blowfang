@@ -320,6 +320,14 @@ static void api_tx_off(void)
     wdt_clear();
 }
 
+static uint32_t api_tx_pa_max(void) { return rf_tx_pa_max(); }
+
+static uint32_t api_batt(void)
+{
+    rf_tx_poll();
+    return sys_batt();
+}
+
 static void api_fill(int x, int y, int w, int h, uint16_t rgb565)
 {
     rf_tx_poll();
@@ -379,6 +387,8 @@ static const mm_api_t api = {
     .hop = api_hop,
     .tx_on = api_tx_on,
     .tx_off = api_tx_off,
+    .tx_pa_max = api_tx_pa_max,
+    .batt = api_batt,
 };
 
 /* ---- the lines it says ---- */

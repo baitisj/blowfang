@@ -88,6 +88,15 @@ bus, bop  (image 5 on) the RF chip's bus: the wait of a half bit in loop passes,
 wd, mod   (image 4 on) the watchdog's register as the image found it or set it (1C: on, 4 s);
           the RAM arena: 0 nothing yet, 1 a module is being loaded, 2 the last one ran and
           returned, 3 it was refused, 4 the watchdog ended it, 5 (image 5 on) one runs now
+bat       (image 7 on) the battery: the board's divider through the chip's 10-bit converter,
+          decimal (`batt_n8` is it >> 2, the number the stock firmware compares with the six
+          marks in the calibration); no volts, the divider's ratio is not measured. 0: the
+          converter did not answer
+cal, nor  (image 7 on) 1 when the image read the factory's amplifier tables from the settings
+          flash; that flash's ID (C46015 on our radio)
+pam       (image 7 on) the most a module's transmission may ask of the amplifier where the
+          radio listens, hex: the factory's low-power bias there (B4 on 70 cm on our radio),
+          20 without the calibration
 key       FF none, FE more than one, D0..D3 a direct key, column and row of a matrix key
 ptt       1 PTT-A, 2 the second PTT, 3 both
 
@@ -154,6 +163,11 @@ def parse(line):
         d["px_rgb"] = [f"{int(body[k:k + 24], 2):06X}" for k in (0, 24, 48)]
     if "lv" in d and "hz" in d:
         d["dbm_est"] = dbm_est(d["lv"])
+    if d.get("bat", "").isdigit():
+        d["batt_raw"] = int(d["bat"])
+        d["batt_n8"] = d["batt_raw"] >> 2
+    if "pam" in d:
+        d["pa_most"] = int(d["pam"], 16)
     d["keys"] = key_name(d["key"], d.get("ptt", "0"))
     return d
 
@@ -428,6 +442,11 @@ def selftest():
     check("image 5's report: the bus's wait and a register read's time with the rest",
           d is not None and d["build"] == 5 and d["bus"] == "09" and d["bop"] == "240" and d["ms"] == "1234"
           and d["mod"] == "5" and d["dbm_est"] == -92)
+    d = parse(four.replace("BFSY 4", "BFSY 7").replace(" ms=", " bus=0A bop=245 ms=")
+              + " bat=731 cal=1 nor=C46015 pam=B4")
+    check("image 7's report: the battery's reading, the calibration and the amplifier's most",
+          d is not None and d["build"] == 7 and d["batt_raw"] == 731 and d["batt_n8"] == 182 and d["cal"] == "1"
+          and d["nor"] == "C46015" and d["pa_most"] == 180 and d["dbm_est"] == -92 and d["keys"] == "none")
     r = parse_rx("BFSY 4 rx hz=162550000 lv=06C no=45 gl=60 sq=0 ms=11931")
     check("the measuring line, and a report is not one",
           r is not None and r["hz"] == "162550000" and r["dbm_est"] == -120 and r["no"] == "45" and parse_rx(four) is None

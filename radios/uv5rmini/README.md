@@ -268,10 +268,13 @@ of the module table:
   `BFSG` are answered from the module's `poll` (the report says `mod=5`), so a module's screen
   can be grabbed and the radio's state read without ending the module.
 
-The source is now image 6: image 5 with **a guarded transmitter for a module's data and tones**
-(level 3 of the module table), asked for by Jeff on 2026-12-07 so that data can pass between a
-K6 and this radio (`mod/link.h`, below). The image itself never keys for its own ends. All of
-the gate is in `system/rf.c`, which stays the only file that writes the chip:
+The source is now image 7. Image 6 was image 5 with **a guarded transmitter for a module's data
+and tones** (level 3 of the module table), asked for by Jeff on 2026-12-07 so that data can pass
+between a K6 and this radio (`mod/link.h`, below). Image 7 (level 4) adds **the radio's own
+numbers** (`system/cal.c`): the battery in every report, and the factory's calibration, read
+from the settings flash, whose low-power bias becomes the most a module may ask of the
+amplifier. The image itself never keys for its own ends. All of the gate is in `system/rf.c`,
+which stays the only file that writes the chip:
 
 - `api->tx_on(max_ms, pa)` keys up where the receiver is tuned, and **only from 430 to 450
   MHz**. The image writes the frequency again from its own word, and while keyed a module
@@ -281,8 +284,16 @@ the gate is in `system/rf.c`, which stays the only file that writes the chip:
   data modem and its tone generator.
 - **The power.** `pa` 0 leaves the power amplifier, the board's transmit switches and PR0 off:
   only what leaks from the chip goes out, enough for a bench. `pa` 1 and up switch the UHF
-  transmit path in, in the stock order, with the amplifier's bias at `pa`, clamped to 0x20
-  (`MM_TX_PA_MAX`), far under the radio's low power setting.
+  transmit path in, in the stock order, with the amplifier's bias at `pa`. Image 6 clamped
+  it to 0x20 (`MM_TX_PA_MAX`), which turned out to be under the amplifier's turn-on point:
+  steps 1 to 32 all read alike. From image 7 on the clamp is **the radio's own low power**:
+  the bias the factory stored for the stock firmware's LOW power on that frequency
+  (`api->tx_pa_max()`; 0xB4 on 70 cm on our radio, where full power is 0xF5 to 0xFA with
+  another gain byte), so a module never gets more out of the amplifier than the stock
+  firmware's low power does. A radio whose calibration cannot be read or believed (a place
+  the factory left at 0x00 or 0xFF, or a low power over the full power) stays at 0x20.
+- **What keying changes is put back** (image 7 on): the deviation and the sub-audio register
+  (0x40, 0x52) are written again as they were before the key-up.
 - **The time.** At most `max_ms`, clamped to 10 s. Everything a module can call looks at the
   clock first and keys down when the time is up; `tune` and `hop` key down; the image keys down
   when the module returns. A module that hangs keyed is ended by the watchdog after 4 s, and
@@ -293,19 +304,20 @@ the gate is in `system/rf.c`, which stays the only file that writes the chip:
 Identification is the module's: `mod/link.h` ends every over with AG7EW in Morse, and the
 simulator checks that it does. The simulator's chip model fails a run on any write outside
 these rules (`emu_system.py`, the top of the file), `--tx` walks the gate's edges with
-`mod/txtest.c`, `--link` checks one over of the link, and `--tx-hang` the module that hangs
-keyed. `txtest.c` and the keyed build of `hang.c` key without identifying, so they are for the
+`mod/txtest.c` (and again with `--no-cal`, a settings flash with nothing in the calibration's
+places), `--link` checks one over of the link, `--sweep` the link's power sweep, which must end
+with the step that reaches the image's most, and `--tx-hang` the module that hangs keyed. `txtest.c` and the keyed build of `hang.c` key without identifying, so they are for the
 simulator only and their builds say so.
 
 | | |
 | --- | --- |
-| screen | `BLOWFANG 6` / the frequency (`440.8500` at the start; `RF` and register 0 when the RF chip is not a BK4829) / the level in dBm and `SHUT`, `OPEN` (the squelch) or `MON` / `UP DN MENU`, or the key that is down by name (`KEY MENU`, `KEY 6`, `KEY SIDE`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
+| screen | `BLOWFANG 7` / the frequency (`440.8500` at the start; `RF` and register 0 when the RF chip is not a BK4829) / the level in dBm and `SHUT`, `OPEN` (the squelch) or `MON` / `UP DN MENU`, or the key that is down by name (`KEY MENU`, `KEY 6`, `KEY SIDE`, `KEY MANY`) or `PTT A`, `PTT B`, `PTT AB` |
 | keys | UP and DOWN: 25 kHz, again and again while held. MENU: monitor (the speaker on whatever the squelch says). EXIT: back to 440.8500 |
-| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 6 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=240 ms=1157 wd=1C mod=0 key=FF ptt=0 lcdfault=0` (`tools/mini_system.py` explains every field; images 0 to 2 said other fields, which it still reads) |
+| cable, 9600 baud | one line at the start, at every change of the keys, and in answer to `BFID`: `BFSY 7 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=240 ms=1157 wd=1C mod=0 key=FF ptt=0 lcdfault=0` (`tools/mini_system.py` explains every field; images 0 to 2 said other fields, which it still reads). Image 7 adds `bat=731 cal=1 nor=C46015 pam=B4`: the battery's divider through the converter (ten bits, no volts yet), whether the factory's amplifier tables were read from the settings flash, that flash's ID, and the most a module's transmission may ask of the amplifier where the radio listens |
 | `BFTU` and a frequency in Hz, `BFMO0`/`BFMO1`, `BFRS` | tune (18 to 660 MHz), monitor off and on, and a short line for measuring: `BFSY 6 rx hz=440850000 lv=0A5 no=20 gl=05 sq=1 ms=1234` (the level, the chip's noise and glitch readings, the squelch). A signal generator and a script measure the receiver with nobody at the radio |
 | `BFSG` | the screen as the panel holds it, in the shared screen-grab lines (`c/common/scrgrab.h`: `scr 1 128 128 1 256 8`, sixteen bands of eight rows packed with LZ4, a CRC-32 over all rows), about 150 lines and ten seconds for a screen of text. The image keeps no copy of the screen: it sets the window to one row at a time and reads the row back through SPI1 ("read memory", nine idle bits, three bytes a pixel, as the radio showed image 2) |
 | `BFML`, `BFMD`, `BFMR`, `BFMX` | a RAM module: see "mod/" below |
-| `BFUP` | answered with `BFSY 6 restart`, then a restart into the update core, with no key held |
+| `BFUP` | answered with `BFSY 7 restart`, then a restart into the update core, with no key held |
 | knob | off lets the power hold go, as in the core |
 
 **It cannot key the transmitter.** `system/rf.c` is the only file that writes the RF chip: its
@@ -485,6 +497,12 @@ and says one line, `batt raw=731 n8=182 min=730 max=732 n=16` (`n8` is the numbe
 firmware compares with the six thresholds in the calibration at 0xF200; no volts, the
 divider's ratio is not known). It keys nothing and runs a tenth of a second, so the bench can
 ask it between other jobs (`emu_system.py --batt` runs it against a model of the converter).
+`mod/cal.c` reads the factory's calibration from the settings flash, which shares SPI1 with the
+display: the chip's ID, then 0xF000 to 0xF27F twice, said sixteen bytes a line
+(`cal f080 ...`, `cal end n=640 same=1 sum=....`). `platform/setflash.h` is the reader, for a
+module and for the image: the ID command and the read command and no other, so nothing in it
+can write that chip (`emu_system.py --cal` runs it against a model of the flash that fails the
+run on any other command, or with the display selected too).
 The simulator
 (`system/emu_system.py --modules DIR --module-key HEX`) runs both from RAM: hello loaded line by
 line and run, then refused when sent again (its serial), when signed with another key, and when

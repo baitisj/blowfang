@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * BLOWFANG on the UV-5R Mini, system image 6: the receiver and the RAM arena. The RF chip is
+ * BLOWFANG on the UV-5R Mini, system image 7: the receiver and the RAM arena. The RF chip is
  * set up and tuned (rf.c: it receives; the only way to key the chip is the gate a RAM module
  * asks, 70 cm only and for seconds, and nothing in this file does), the screen shows the
  * frequency and the signal level, the speaker opens with the squelch, and the cable can tune
@@ -7,24 +7,32 @@
  * at the radio. Signed modules come over the cable into RAM and run there (arena.c), so the
  * next test needs no flash. It writes nothing to either flash. (Images
  * 0 to 2 ran on a radio on 2026-12-06: docs/uv5rmini-characteristics.md. Image 3 added the
- * screen over the cable.)
+ * screen over the cable. Image 7 reads the radio's own numbers, cal.c: the battery, in every
+ * report, and the factory's calibration from the settings flash, whose low-power bias is the
+ * most a module's transmission may ask of the amplifier.)
  *
- *   screen   BLOWFANG 6 / the frequency in MHz, 440.8500 at the start (RF and register 0
+ *   screen   BLOWFANG 7 / the frequency in MHz, 440.8500 at the start (RF and register 0
  *            when the chip is not a BK4829) / the level in dBm and SHUT, OPEN (the squelch)
  *            or MON / UP DN MENU, or the name of the key or the PTT that is down
  *   keys     UP and DOWN: 25 kHz up or down, again and again while held. MENU: monitor (the
  *            speaker on whatever the squelch says) on and off. EXIT: back to 440.8500
  *   cable    9600 baud on the K-plug. One line at the start, one for every change of the keys,
- *            and one in answer to "BFID": BFSY 6 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000
+ *            and one in answer to "BFID": BFSY 7 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000
  *            lv=... sq=. mon=. tune=. tkf=. ms=...... wd=.. mod=. key=.. ptt=. lcdfault=.
+ *            bat=... cal=. nor=...... pam=..
  *            (hz and ms in decimal: where it listens, and the image's clock; lv register
  *            0x67's nine bits, half a dB a step; sq the chip's squelch bit; tune 1 when the
  *            chip read the frequency back and says it receives; tkf 1 when the timer did not
  *            count; wd the watchdog's register, read back; mod the arena: 0 nothing yet, 1 a
  *            module is being loaded, 2 the last one ran and returned, 3 it was refused, 4
  *            the watchdog ended it, 5 one is running: the line is then the answer to "BFID"
- *            from inside the module's poll, with the frequency the module is on)
- *            "BFRS" is answered with a short line for measuring: BFSY 6 rx hz=... lv=...
+ *            from inside the module's poll, with the frequency the module is on; bat the
+ *            battery's divider through the converter, ten bits, decimal, read for this line,
+ *            or the last one read while a module runs; cal 1 when the factory's bias tables
+ *            were read from the settings flash and can be believed, nor that flash's ID; pam
+ *            the most a module's transmission may ask of the amplifier where the receiver is
+ *            tuned, hex: the factory's low-power bias there, 20 without the calibration)
+ *            "BFRS" is answered with a short line for measuring: BFSY 7 rx hz=... lv=...
  *            no=.. gl=.. sq=. ms=...... (no and gl: the chip's noise and glitch readings)
  *            "BFTU", the frequency in Hz and a line end ("BFTU162550000") tunes, then the BFID line
  *            "BFMO1" and "BFMO0": monitor on and off, then the BFID line
@@ -32,10 +40,10 @@
  *            BLOWFANG radio says a screen in (c/common/scrgrab.h; tools/screen_grab.py makes
  *            the picture): 128 x 128, about 9,000 characters for a screen of text.
  *            "BFML", "BFMD", "BFMR", "BFMX": a RAM module (arena.c). After one ran, the BFID
- *            line; after the watchdog ended one, "BFSY 6 mod hung" and its serial at the start.
+ *            line; after the watchdog ended one, "BFSY 7 mod hung" and its serial at the start.
  *            While a module runs, "BFID", "BFRS" and "BFSG" are answered at its polls (the
  *            screen is then the module's); a tune, monitor and "BFUP" wait for its end.
- *            "BFUP" is answered with "BFSY 6 restart" and a restart into the update core
+ *            "BFUP" is answered with "BFSY 7 restart" and a restart into the update core
  *            (the request record of core/jl.h), so the next image needs no keys.
  *   knob     off lets the power hold go, as in the core.
  *
@@ -45,6 +53,7 @@
  * The cable UART is the core's (core/uart_poll.c, Apache-2.0) with JieLi's pin routines. */
 #include "sys.h"
 #include "rf.h"
+#include "cal.h"
 #include "tick.h"
 #include "arena.h"
 
@@ -373,10 +382,14 @@ static char *put_rx(char *p)
     return p;
 }
 
+static u32 batt_last;                   /* the battery as the last report read it */
+
 static void report(void)
 {
-    char t[200], *p = t;
+    char t[240], *p = t;
 
+    if (arena_state() != '5')                /* (a module's converter is its own while it runs) */
+        batt_last = batt_read();
     p = put_str(p, "BFSY 0 rf=");
     t[5] = SYS_BUILD;
     p = put_hex(p, rf_id, 4);
@@ -396,8 +409,18 @@ static void report(void)
     p = put_hex(put_str(p, " key="), key, 2);
     p = put_hex(put_str(p, " ptt="), ptt, 1);
     p = put_hex(put_str(p, " lcdfault="), lcd_fault, 1);
+    p = put_dec(put_str(p, " bat="), batt_last);
+    p = put_hex(put_str(p, " cal="), (u32)cal_ok(), 1);
+    p = put_hex(put_str(p, " nor="), cal_id(), 6);
+    p = put_hex(put_str(p, " pam="), rf_tx_pa_max(), 2);
     *p = 0;
     sys_say(t);
+}
+
+u32 sys_batt(void)
+{
+    batt_last = batt_read();
+    return batt_last;
 }
 
 /* ---- the receiver: the level and the squelch bit read ten times a second, the speaker on
@@ -638,6 +661,7 @@ int main(void)
     screen();
     pin_out(PORTB_BASE, PIN_BL, 1);
     panel_id();
+    cal_load();                              /* (the display is up: SPI1 is set, and the flash is on it) */
     key = key_scan();
     ptt = ptt_read();
     last_key = key;

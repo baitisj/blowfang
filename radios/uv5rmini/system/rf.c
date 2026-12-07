@@ -20,8 +20,15 @@
  *     microphone's converter (bit 2) off. The room is never on the air
  *   pa = 0: 0x36 stays 0x0022, the transmit switches stay off and PR0 stays low. Only what
  *     leaks from the chip goes out, enough for a bench
- *   pa >= 1: the amplifier's bias is pa (at most RF_TX_PA_MAX) with the stock low power gain
- *     byte, the UHF transmit switch is on and PR0 is high, in the stock order
+ *   pa >= 1: the amplifier's bias is pa with the stock low power gain byte, the UHF transmit
+ *     switch is on and PR0 is high, in the stock order. The most pa can be (rf_tx_pa_max) is
+ *     the radio's own: the bias the factory stored for the stock firmware's LOW power on this
+ *     frequency (cal.c reads it from the settings flash; image 7 on), so a module never gets
+ *     more out of the amplifier than the stock firmware's low power does. A radio whose
+ *     calibration cannot be believed stays at RF_TX_PA_MAX, far under the amplifier's turn-on
+ *     (measured 2026-12-07: steps 1 to 32 all read alike, 49 dB under a K6 on low power)
+ *   the deviation and the sub-audio register (0x40, 0x52), which keying changes, are put
+ *     back as they were at the key-down (image 7 on)
  *   a time limit, at most RF_TX_MAX_MS: rf_tx_poll keys down when it is up, and the arena
  *     calls that in everything a module can call; a module that hangs keyed is ended by the
  *     watchdog, and rf_init (PR0 low, the chip reset) is the first thing the image does to
@@ -51,6 +58,7 @@
  * flash; the frequency is the nominal one and the squelch the stock start value. */
 #include "sys.h"
 #include "rf.h"
+#include "cal.h"
 #include "tick.h"
 
 #define RF_CS   1u                 /* PC1 */
@@ -90,6 +98,7 @@ static u32 present;            /* the chip gave a BK4829's ID: nothing is writte
 static u32 tx_keyed;
 static u32 tx_pa;              /* the amplifier's bias while keyed, 0: amplifier and switches off */
 static u32 tx_t0, tx_ms;       /* keyed at (tick_ms), and for how long at most */
+static u32 tx_r40, tx_r52;     /* the deviation and the sub-audio register as they were before the key-up */
 
 static void rf_byte(u32 b)
 {
@@ -389,9 +398,16 @@ int rf_hop(uint32_t hz)
     return 1;
 }
 
+uint32_t rf_tx_pa_max(void)
+{
+    u32 low = cal_pa_low(tuned_hz);
+
+    return low ? low : RF_TX_PA_MAX;
+}
+
 int rf_tx_on(uint32_t max_ms, uint32_t pa)
 {
-    u32 word;
+    u32 word, most = rf_tx_pa_max();
 
     if (tx_keyed)
         return -2;
@@ -407,11 +423,13 @@ int rf_tx_on(uint32_t max_ms, uint32_t pa)
     rf_write(0x37u, 0x9D1Fu);
     rf_write(0x38u, word & 0xFFFFu);
     rf_write(0x39u, word >> 16);
-    rf_write(0x52u, rf_reg(0x52u) & 0x1FFFu);  /* no sub-audio */
+    tx_r52 = rf_reg(0x52u);
+    tx_r40 = rf_reg(0x40u);
+    rf_write(0x52u, tx_r52 & 0x1FFFu);         /* no sub-audio */
     rf_write(0x51u, 0x0000u);
-    rf_write(0x40u, (rf_reg(0x40u) & 0xF000u) | 1290u);
+    rf_write(0x40u, (tx_r40 & 0xF000u) | 1290u);
     wdt_clear();
-    tx_pa = pa > RF_TX_PA_MAX ? RF_TX_PA_MAX : pa;
+    tx_pa = pa > most ? most : pa;
     tx_ms = max_ms > RF_TX_MAX_MS ? RF_TX_MAX_MS : max_ms;
     tx_t0 = tick_ms();
     tx_keyed = 1;
@@ -441,6 +459,8 @@ void rf_tx_off(void)
     path(0);
     p33_and(R3_PR_OUT, 0xFEu);
     rf_write(0x70u, 0x0000u);
+    rf_write(0x40u, tx_r40);
+    rf_write(0x52u, tx_r52);
     /* the receiver again, where it was */
     pin_out(PORTC_BASE, RF_BAND, tuned_hz < 300000000u);
     path(1);

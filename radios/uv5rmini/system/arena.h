@@ -22,6 +22,7 @@ void sys_house(void);                   /* the watchdog, the knob, the cable, th
 /* what the cable asked of the image while a module runs: the report, the measuring line and,
    when the panel is free (no block of pixels open), the screen */
 void sys_cable(int panel_free);
+u32 sys_batt(void);                     /* the battery now (cal.h batt_read), kept for the reports */
 u32 sys_keys(void);                     /* a scan now: the key, the PTTs in bits 8 and 9 */
 /* leave a hand-over record (core/jl.h) with this result; note and more go into its private bytes */
 void sys_record(u32 result, u32 note, u32 more);

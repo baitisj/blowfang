@@ -2927,8 +2927,8 @@ def uv380_air_step(ctx, step, env, timeout):
 
 # the batteries (tools/bench_battery.py): which radio each step touches, and which steps flash one
 STEP_BATTERY = (("k6.", "k6"), ("logger", None), ("mod.run", None), ("kplug.read", None), ("kdh.", "uv21"),
-                ("uv21.", "uv21"), ("rt950.", "rt950"), ("uv380.", "uv380"))
-FLASH_STEPS = ("k6.install", "k6.flash", "k6.update", "kdh.flash", "uv380.flash", "rt950.flash")
+                ("uv21.", "uv21"), ("rt950.", "rt950"), ("uv380.", "uv380"), ("mini.", "uv5rmini"))
+FLASH_STEPS = ("k6.install", "k6.flash", "k6.update", "kdh.flash", "uv380.flash", "rt950.flash", "mini.flash")
 
 
 def step_battery_radio(step):
