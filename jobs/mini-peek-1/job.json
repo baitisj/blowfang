@@ -1,0 +1,16 @@
+{
+ "id": "mini-peek-1",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:peek.m5u",
+   "sha256": "18a261f2e1d5bd9132e87c6b618047d67d575b44e539f6463c437c4cbc93e73d",
+   "seconds": 10,
+   "timeout": 60
+  }
+ ]
+}
