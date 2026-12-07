@@ -169,7 +169,7 @@ def test_reads_everything_back_twice(two_passes):
     frames, bad = kdh.parse_frames(raw)
     assert bad == 0
     d = kdh.assemble(frames)
-    assert d["banner"] == "blowfang uv32 dumper 1" and d["radio"] == "uv32"
+    assert d["banner"] == "blowfang uv32 dumper 2" and d["radio"] == "uv32"
     assert len(d["passes"]) == 2 and not d["partial"]
     for p in d["passes"]:
         g = kdh.regions(p, "uv32")
@@ -239,6 +239,20 @@ def test_r_resets_the_chip_so_the_bootloader_listens_again(image):
     r = Radio(image, rx=b"R")
     r.run()
     assert r.reset == 0x05FA0004                         # SYSRESETREQ
+
+
+def test_the_flash_mode_frame_resets_it_too(image):
+    """a waiting kdh.probe sends the bootloader's command 42 every 50 ms: the first one resets the
+    dumper (its command byte is 0x42), a later one finds the bootloader, so the next image goes on
+    with no power cycle. Nothing else in the frame, or in the CPS ident, does anything"""
+    frame = kdh.kdh_frame(kdh.CMD_BOOT, 0)
+    assert frame[:2] == b"\xAA\x42"
+    r = Radio(image, rx=frame)
+    r.run()
+    assert r.reset == 0x05FA0004
+    r = Radio(image, rx=b"\xAA")
+    r.run()
+    assert r.reset is None
 
 
 def test_a_d_asks_for_another_pass(image):

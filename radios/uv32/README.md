@@ -106,10 +106,10 @@ back (worked once, on the UV-21 Pro; likely here, not yet proven), or keep the r
 | 0 | Map the cable: a stock UV-32 says nothing on it, so the job names its hub port | `serial.identify --assign uv32=PORT --save` | plug the cable in |
 | 1 | CPS clone read on stock: codeplug, model and version replies, and the rest of the first 64 KB of the SPI flash, which holds the calibration | `kplug.read` with `"radio": "uv32"`, `--ident color --model UV-32 --extra 0x8040:0x10000` | none |
 | 2 | Note the stock firmware's version screen and the RF chip (the radio says which on its version or test screen, if it has one) | none | read the screen |
-| 3 | **Jeff's go.** One local job: bootloader handshake, flash the dumper (one package), capture two agreeing passes (about 4 minutes each: 128 KB of MCU flash, 2 MB of SPI flash), then the memory outside the flash, then reset. A failed handshake ends the job with nothing written | `kdh.probe --wait-boot-s 200`, `kdh.flash`, `kdh.dump --passes 2 --extras --reset`, all with `"radio": "uv32"` | one power cycle while the probe listens |
+| 3 | **Jeff's go.** One local job: the stock radio says who it is (the CPS ident and its model reply), then the bootloader handshake, flash the dumper (one package), capture two agreeing passes (about 4 minutes each: 128 KB of MCU flash, 2 MB of SPI flash), then the memory outside the flash. A radio that doesn't answer as a UV-32, or a failed handshake, ends the job with nothing written | `kdh.identify`, `kdh.probe --wait-boot-s 200`, `kdh.flash` (with `"battery"`: what the screen showed), `kdh.dump --passes 2 --extras`, all with `"radio": "uv32"` | one power cycle while the probe listens |
 | 4 | Read the dump on hamlet: the stock firmware's pins and register sequences against the public notes, the bootloader's command loop against the UV-21's, the calls into page 0 | none | none |
-| 5 | The bring-up image: screen, keys, chip IDs, a console; it resets on command 42, so everything after it is hands-free | `kdh.probe`, `kdh.flash`, `kdh.console` | none if step 3's reset worked, else one power cycle |
-| 6 | The port: SURF as the main screen, signed RAM modules over the cable, the CW wake on 440.850 MHz | `kdh.flash` (keyed) | none |
+| 5 | The bring-up image: screen, keys, chip IDs, a console. The dumper says who it is (its banner), and the probe's command 42 resets it into the bootloader; the bring-up image resets on command 42 too, so everything after it is hands-free | `kdh.identify`, `kdh.probe --wait-boot-s 20`, `kdh.flash`, `kdh.console` | none (one power cycle if the dumper stopped in step 3's extras) |
+| 6 | The port: SURF as the main screen, signed RAM modules over the cable, the CW wake on 440.850 MHz | `kdh.identify`, `kdh.probe --wait-boot-s 20`, `kdh.flash` (keyed) | none |
 
 The firmware, the unique ID and the SPI flash (which holds the owner's channels) go to
 `~/blowfang-work/private/uv32/<job id>/` on hamlet, never to the run folder: bench results are
@@ -121,13 +121,52 @@ things may hold the chip up for a while: the cable's serial line, as on the UV-2
 the cable too), and, by WaveX's notes, an awake SPI flash, which the dumper has only during a
 pass.
 
+## The radio says who it is before a flash
+
+No image goes to the UV-32 until the radio on the cable has said it is one (Jeff, 2026-12-07:
+"we must confirm the presence of a given radio via communication/handshake identification prior
+to flashing"). The bootloader can't say: its handshake is the same on every KDH radio (the UV-21
+Pro answers it the same way) and names no model. So the radio is asked while its app runs,
+before it is sent to its bootloader:
+
+| The radio runs | What `kdh.identify` sends | What confirms it |
+|---|---|---|
+| one of our images | `?` (the bring-up image and the port print their banner), then `T` (the dumper sends its banner frame) | a banner `blowfang uv32 …` |
+| stock firmware | the CPS ident of the colour-screen family (`PROGRAMCOLORPROU`), then `M` | the ident's ACK and a model reply naming the UV-32 |
+
+It listens first and sends nothing to a line that is already talking (a K6 printing its log, a
+radio in the middle of something); a `blowfang` banner of another radio, a stock radio of another
+model, or silence all end the step with nothing confirmed. The result goes to the run folder as
+`identity-uv32.json`: radio, how it was confirmed, what the radio said, the port and its hub
+socket, and the time.
+
+`uv21_kdh.py flash --radio uv32` refuses without that file: `--identity FILE` must say this
+radio, confirmed, on this same port, at most 30 minutes ago. The bench runner refuses a job whose
+UV-32 `kdh.flash` has no `kdh.identify` for the UV-32 before it, and hands the flash the file
+that step wrote, so a job can't claim an identity it didn't read.
+
+One case can't be asked: a radio left in its bootloader by a flash that failed half-way has no
+app to answer. For it the flash step takes `"recovery": "why"` instead, and the tool then wants
+the last confirmed identity kept in `~/blowfang-work/state/identity.json` to be a UV-32 on the
+same hub socket, so a recovery can only go to the socket where a UV-32 was last seen.
+
+The stock model reply is a guess until step 1 has read it: the tool accepts a reply matching
+`UV-?32` (the UV-21 Pro says `UV21`, the Mini `5RMINI`). If the UV-32 says something else, step 3
+stops before anything is written, and the pattern in `tools/uv21_kdh.py` (`RADIOS["uv32"]["cps"]`)
+is set from step 1's read.
+
+The UV-32 can't tell its battery over the cable either (stock says nothing, the dumper has no
+ADC code), so a UV-32 `kdh.flash` step carries what was seen: `"battery": "Jeff: full, on the
+charger"`. The job is refused without it.
+
 ## The dumper
 
-[dumper/dumper.c](dumper/dumper.c) is that page: 983 bytes of C for the Cortex-M0. It uses the
+[dumper/dumper.c](dumper/dumper.c) is that page: 995 bytes of C for the Cortex-M0. It uses the
 serial port exactly as the bootloader left it (as WaveX does, on real radios), so it changes no
 clock and no baud rate, and sends the UV-21 dumper's frames:
 
-- at start, its banner and a taste of the SPI flash: wake it (0xAB), its JEDEC ID, its first 256
+- at start, and again on `T`, its banner (`blowfang uv32 dumper 2`: how `kdh.identify` knows
+  the radio) and a taste of the SPI flash: wake it (0xAB), its JEDEC ID, its first 256
   bytes, and back to deep power-down (0xB9), the state the stock firmware keeps the chip in;
 - on `D`, a full pass: all 128 KB of MCU flash (the bootloader, this page, the 119 stock pages and
   the saved pages), then all of the SPI flash;
@@ -136,7 +175,9 @@ clock and no baud rate, and sends the UV-21 dumper's frames:
   vector table register, so a read of an address the chip doesn't have ends in the bootloader's
   fault handler and the dumper stops until a power cycle. That is why this comes last, on request,
   after everything that matters is out;
-- on `R`, a system reset: the bootloader listens for command 42 again, so the next image can be
+- on `R`, or on the byte 0x42, a system reset. 0x42 is the command byte of the frame that asks
+  the bootloader for flash mode, which a waiting `kdh.probe` sends every 50 ms: the first one
+  resets the dumper, a later one finds the bootloader listening, so the next image can be
   flashed without anyone at the bench.
 
 It only reads. No flash register is touched, the SPI flash gets only those four commands, and
