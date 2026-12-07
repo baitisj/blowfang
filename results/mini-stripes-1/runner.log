@@ -1,0 +1,33 @@
+2026-12-07T04:41:01Z job mini-stripes-1 by mini, checkout /home/baitisj/blowfang-work/worktrees/inbox-8a16495a5a33 at 8a16495a5a33baf77afc61caacd2feb017cfc020
+2026-12-07T04:41:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-8a16495a5a33/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-07T04:41:03Z   REPORT (try 2): BFSY 4 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=087 sq=0 mon=0 tune=1 tkf=0 ms=5646047 wd=1C mod=2 key=FF ptt=0 lcdfault=0
+2026-12-07T04:41:03Z   {
+2026-12-07T04:41:03Z    "build": 4,
+2026-12-07T04:41:03Z    "dbm_est": -107,
+2026-12-07T04:41:03Z    "hz": "440850000",
+2026-12-07T04:41:03Z    "key": "FF",
+2026-12-07T04:41:03Z    "keys": "none",
+2026-12-07T04:41:03Z    "lcdfault": "0",
+2026-12-07T04:41:03Z    "lv": "087",
+2026-12-07T04:41:03Z    "mod": "2",
+2026-12-07T04:41:03Z    "mon": "0",
+2026-12-07T04:41:03Z    "ms": "5646047",
+2026-12-07T04:41:03Z    "ptt": "0",
+2026-12-07T04:41:03Z    "r30": "BFF1",
+2026-12-07T04:41:03Z    "rf": "4829",
+2026-12-07T04:41:03Z    "rf_chip_ok": true,
+2026-12-07T04:41:03Z    "spi": "41BB07FF",
+2026-12-07T04:41:03Z    "spi_id": "83760F",
+2026-12-07T04:41:03Z    "sq": "0",
+2026-12-07T04:41:03Z    "tkf": "0",
+2026-12-07T04:41:03Z    "tune": "1",
+2026-12-07T04:41:03Z    "wd": "1C"
+2026-12-07T04:41:03Z   }
+2026-12-07T04:41:03Z step 1 (mini.system) rc=0
+2026-12-07T04:41:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-8a16495a5a33/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-stripes-1/stripes.m5u 600
+2026-12-07T04:51:27Z   module stripes.m5u: 3072 bytes, serial 6B1638DF, 34 lines
+2026-12-07T04:51:27Z      running, serial 6B1638DF
+2026-12-07T04:51:27Z      module 04:41:17.658: stripes: 1-4 the sharpest text, 0 none; waiting for the key
+2026-12-07T04:51:27Z   NO MODULE RUN: the module did not end and the image did not come back
+2026-12-07T04:51:27Z step 2 (mini.system) rc=1 (NO MODULE RUN: the module did not end and the image did not come back)
+2026-12-07T04:51:27Z job mini-stripes-1 failed: step 2 (mini.system): NO MODULE RUN: the module did not end and the image did not come back

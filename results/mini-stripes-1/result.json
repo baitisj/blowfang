@@ -1,12 +1,34 @@
 {
  "id": "mini-stripes-1",
- "status": "running",
- "since": "2026-12-07T04:40:59Z",
+ "who": "mini",
+ "started": "2026-12-07T04:41:01Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-07T04:41:01Z",
+   "ended": "2026-12-07T04:41:03Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-07T04:41:03Z",
+   "ended": "2026-12-07T04:51:27Z",
+   "rc": 1,
+   "why": "NO MODULE RUN: the module did not end and the image did not come back"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-8a16495a5a33",
+ "head": "8a16495a5a33baf77afc61caacd2feb017cfc020",
+ "reason": "step 2 (mini.system): NO MODULE RUN: the module did not end and the image did not come back",
+ "ended": "2026-12-07T04:51:27Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "35ab3904558d2bddfa3b0ac83f21a7d9eb0bbf90",
   "path": "jobs/mini-stripes-1"
  },
  "runner_commit": "8a16495a5a33baf77afc61caacd2feb017cfc020",
- "updated": "2026-12-07T04:40:59Z"
+ "updated": "2026-12-07T04:51:51Z"
 }
