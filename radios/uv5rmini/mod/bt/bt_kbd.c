@@ -124,6 +124,7 @@ static void show(void) {
   static char l1[11], l2[11];
   const char *text[4] = {st[K.st < 7 ? K.st : 0], l1, l2, "KEY ENDS"};
   if (K.st == BT_KBD_PASSKEY) mm_put(kbd_pk(l1, K.passkey), " ENT");
+  else if (K.st == BT_KBD_SCAN && !K.bonded) mm_put(l1, "HOLD KBD");  /* what a person does now */
 #ifdef BT_SERIAL
   else mm_put(l1, conn != 0xFFFFu ? "SERIAL ON" : "SERIAL ADV");
 #else
@@ -133,6 +134,7 @@ static void show(void) {
   }
 #endif
   mm_put(l2, K.n_typed > 10 ? K.typed + K.n_typed - 10 : K.typed);
+  if (K.st == BT_KBD_SCAN && !K.bonded && !K.n_typed) mm_put(l2, "POWER KEY");
   A->lines(text, 4);
 }
 #endif
@@ -231,9 +233,10 @@ static void kbd_adv(const u8 *b, int n) {
     } else {
       /* a keyboard, open to pairing: the HID service or the keyboard look (a mouse has the
        * service too, its look 0x03C2), and discoverable (a keyboard on its way back to a
-       * host it knows advertises without that) */
+       * host it knows advertises without that); the plain HID look 0x03C0 with the service
+       * passes too (some keyboards say only that) */
       if (look == 0x03C1) kb = 1;
-      else if (look >= 0) kb = 0;
+      else if (look >= 0 && look != 0x03C0) kb = 0;
       if (!kb || !K.la_disc) continue;
     }
     /* this one: stop scanning and connect (30 to 50 ms, no latency, 3 s timeout) */

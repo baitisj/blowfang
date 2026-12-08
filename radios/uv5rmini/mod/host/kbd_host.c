@@ -194,14 +194,14 @@ int main(void) {
     check(n_cc == 0, "a keyboard not open to pairing: not taken");
   }
   {
-    const u8 d[] = {2, 0x01, 0x05};                         /* ours: the HID service in its scan response */
-    const u8 r[] = {3, 0x03, 0x12, 0x18, 5, 0x09, 'K', '2', '5', '0'};
+    const u8 d[] = {2, 0x01, 0x05};                         /* ours: the HID service in its scan response, */
+    const u8 r[] = {3, 0x03, 0x12, 0x18, 3, 0x19, 0xC0, 0x03, 5, 0x09, 'K', '2', '5', '0'};  /* the plain HID look */
     adv(0, 1, kb, d, sizeof d);
     check(n_cc == 0, "its advertisement alone says nothing yet");
     adv(4, 1, kb, r, sizeof r);
     check(n_cc == 1 && n_scan_off == 1 && cc_p[5] == 1 && !memcmp(cc_p + 6, kb, 6) && cc_p[0] == 48 && cc_p[13] == 24 &&
               cc_p[15] == 40 && cc_p[19] == 0x2C && cc_p[20] == 0x01,
-          "its scan response (HID service): scan off, LE Create Connection to it");
+          "its scan response (HID service, look 0x03C0): scan off, LE Create Connection to it");
     bt_kbd_status(&st);
     check(st.state == BT_KBD_CONNECT && !strcmp(st.name, "K250") && st.rssi == -61, "connecting; name, rssi");
   }
