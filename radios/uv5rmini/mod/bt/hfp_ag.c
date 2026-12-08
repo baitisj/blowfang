@@ -889,6 +889,12 @@ static void inq_one(const uint8_t *a, uint8_t psrm, uint32_t cod, uint16_t clk, 
   S.best_rssi = rssi;
   S.have_best = 1;
 }
+static void page_best(void) {                     /* the strongest headset that answered */
+  sayx("hag headset rssi=", (uint8_t)S.best_rssi);
+  memcpy(S.peer, S.best, 6);
+  set_st(HAG_PAGE);
+  C->create_connection(S.peer, 0xCC18, S.best_psrm, 0, S.best_clk, 1);
+}
 static void encrypted(void) {
   S.encrypted = 1;
   say("hag encrypted");
@@ -904,10 +910,7 @@ static void hci_event(const uint8_t *e, int n) {
     case 0x01:                                     /* inquiry complete */
       if (S.st != HAG_FIND) break;
       if (S.have_best) {
-        sayx("hag headset rssi=", (uint8_t)S.best_rssi);
-        memcpy(S.peer, S.best, 6);
-        set_st(HAG_PAGE);
-        C->create_connection(S.peer, 0xCC18, S.best_psrm, 0, S.best_clk, 1);
+        page_best();
       } else {
         S.t_st = C->now_ms() - HAG_STEP_MS + HAG_RETRY_MS;   /* again in a while */
       }
@@ -1153,7 +1156,9 @@ void hag_poll(void) {
   if ((int32_t)(now - S.t_st) < (int32_t)(S.st == HAG_PAGE ? HAG_PAGE_MS : HAG_STEP_MS)) return;   /* t_st may be a hair after now */
   if (S.st == HAG_OFF || S.st == HAG_FIND || S.st == HAG_PAGE) {
     if (S.st == HAG_FIND) C->cancel_inquiry();
-    find();
+    if (S.st == HAG_FIND && S.have_best) page_best();   /* an answer that came after its inquiry's
+                                                   end (image 8 may hand the two events up the other way) */
+    else find();
   } else {                                         /* a step stuck: start again */
     sayx("hag stuck st=", S.st);
     C->disconnect(S.h, 0x13);
