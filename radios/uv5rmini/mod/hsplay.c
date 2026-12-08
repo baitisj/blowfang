@@ -15,7 +15,7 @@
  * talk is not sent: to talk, load mod/hssotto.c.
  *
  * Builds: -D HS_PLAYS=N ends the module once N talks have been played (a bench run: 1);
- * -D HS_RESET_END=1 ends by the watchdog's reset (as mod/hssotto.c); -D HS_PLAY_QUIET_MS (8000),
+ * -D HS_RESET_END=1 ends by the watchdog's reset (as mod/hssotto.c); -D HS_PLAY_QUIET_MS (15000),
  * -D HS_PLAY_LEAD_MS (300); -D HS_CLK_MHZ (default 96).
  * Link: --level 5 --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o
  * SPDX-License-Identifier: MIT */
@@ -35,9 +35,9 @@
 #ifndef HS_PLAYS                        /* N: the module ends once N received talks have been played (0: never) */
 #define HS_PLAYS 0
 #endif
-#ifndef HS_PLAY_QUIET_MS                /* a received talk is whole this long after its last packet */
-#define HS_PLAY_QUIET_MS 8000u
-#endif
+#ifndef HS_PLAY_QUIET_MS                /* a received talk is whole this long after its last packet: */
+#define HS_PLAY_QUIET_MS 15000u         /* longer than from one over's last packet to the next over's */
+#endif                                  /* first (9.4 s with the Pluto's call sign, job mini-hsplay-810bbd5-a) */
 #ifndef HS_PLAY_LEAD_MS                 /* silence to the headset before a played talk */
 #define HS_PLAY_LEAD_MS 300u
 #endif

@@ -275,7 +275,7 @@ def read_text(path):
         return ""
 
 
-RE_PLAY_END = re.compile(r"hs play end sf=(\d+) dec=(\d+)/(\d+) us under=(\d+) hash=([0-9A-F]{8})")
+RE_PLAY_END = re.compile(r"hs play end sf=(\d+) dec=(\d+)/(\d+) us under=(\d+) hash=([0-9A-Fa-f]{8})")   # (the radio prints it lowercase)
 
 
 def listen_verdict(res, text, want_hash=None):
@@ -285,7 +285,7 @@ def listen_verdict(res, text, want_hash=None):
     secs = (res.get("sco") or {}).get("heard_secs") or []
     loud = [s for s in secs if s["rms"] >= LOUD_RMS / 8]
     res["play"] = ({"sf": int(m[1]), "dec_mean_us": int(m[2]), "dec_max_us": int(m[3]), "under": int(m[4]),
-                    "hash": m[5]} if m else None)
+                    "hash": m[5].upper()} if m else None)
     res["heard_loud_secs"] = len(loud)
     if not res.get("at_ok"):
         why.append("an AT command did not end in OK, or the radio said +BVRA for a play")
@@ -295,8 +295,8 @@ def listen_verdict(res, text, want_hash=None):
         why.append("the radio never said 'hs play sf=' (no talk heard on the air)")
     if not m:
         why.append("the radio never said 'hs play end'")
-    elif want_hash and m[5] != want_hash.upper():
-        why.append(f"decoded samples hash {m[5]}, the PC's decoder gives {want_hash.upper()}")
+    elif want_hash and m[5].upper() != want_hash.upper():
+        why.append(f"decoded samples hash {m[5].upper()}, the PC's decoder gives {want_hash.upper()}")
     if len(loud) < 2:
         why.append(f"{len(loud)} loud seconds heard from the radio, not 2 or more")
     res["pass"] = not why
