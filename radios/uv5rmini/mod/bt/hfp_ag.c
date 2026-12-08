@@ -796,8 +796,8 @@ static void esco_poll(void) {
   uint8_t *p;
   int16_t tmp[HAG_ESCO_LEN];
   while (C->get_esco_packet && (p = C->get_esco_packet(&n, &hash)) != 0) {
-#ifdef HAG_TRACE                                   /* the first packet, then one in 200: size, bytes 0-2 */
-    if (S.esco_in == 0 || S.n_esco % 200u == 0)
+#ifdef HAG_TRACE                                   /* each talk's first packet, then one in 200: size, bytes 0-2 */
+    if (S.n_esco % 200u == 0)
       sayx("hag esco ", (uint32_t)n << 24 | (n > 0 ? p[0] : 0u) << 16 | (n > 1 ? p[1] : 0u) << 8 | (n > 2 ? p[2] : 0u));
     S.n_esco++;
 #endif
@@ -1019,6 +1019,9 @@ static void hci_event(const uint8_t *e, int n) {
 #ifdef HAG_PLAY
       cvsd_enc_init(&S.enc);
       S.out_under = 0;
+#endif
+#ifdef HAG_TRACE
+      S.n_esco = 0;
 #endif
 #if HAG_BEEP_MS > 0
       cvsd_enc_init(&S.beep_enc);
