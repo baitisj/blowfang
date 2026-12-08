@@ -41,6 +41,18 @@ int ll_hci_connection_update(u16 h, u16 a, u16 b, u16 c, u16 d, u16 e, u16 f) {
   (void)h; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 0;
 }
 int ll_hci_disconnect(u16 h, u8 r) { (void)h; (void)r; n_dis++; return 0; }
+#ifdef BT_SC
+/* micro-ecc as the host calls it, stood in for: made-up keys, big-endian as micro-ecc gives them */
+static int n_p256, n_dh;
+static u8 p256_be[64], dh_be[32], dh_pub[64];
+int uECC_make_key(u8 *pub, u8 *priv, uecc_curve_t c) { (void)c; memcpy(pub, p256_be, 64); memset(priv, 0x11, 32); n_p256++; return 1; }
+int uECC_valid_public_key(const u8 *pub, uecc_curve_t c) { (void)c; return pub[0] != 0xEE; }
+int uECC_shared_secret(const u8 *pub, const u8 *priv, u8 *sec, uecc_curve_t c) {
+  (void)priv; (void)c; memcpy(dh_pub, pub, 64); memcpy(sec, dh_be, 32); n_dh++; return 1;
+}
+uecc_curve_t uECC_secp256r1(void) { return 0; }
+void uECC_set_rng(int (*rng)(u8 *, unsigned)) { (void)rng; }
+#endif
 
 static u8 sent[16][40];
 static int sent_n[16], nsent;
@@ -121,7 +133,7 @@ static void enc_change(u8 status) {
 }
 
 static void hexv(const char *h, u8 *o, int n, int lsb) {   /* the specification writes values MSB first */
-  u8 t[32];
+  u8 t[64];
   for (int i = 0; i < n; i++) {
     unsigned v;
     sscanf(h + 2 * i, "%2x", &v);
@@ -153,7 +165,189 @@ static void vectors(void) {
   hexv("ec0234a357c8ad05341010a60a397d9b", irk, 16, 1);     /* Core Vol 6 Part C 1 (ah) */
   hexv("708194", p3, 3, 1);
   check(bt_ah(irk, p3) == 0x0dfbaa, "ah (Core Vol 6 Part C 1)");
+#ifdef BT_SC
+  {
+    u8 u[32], v[32], x[16], w[32], n2[16], a1[6], a2[6], mk[16], ltk[16], rr[16], m[64];
+    static const u8 io[3] = {0x02, 0x01, 0x01};
+    hexv("2b7e151628aed2a6abf7158809cf4f3c", k, 16, 0);   /* RFC 4493 4: empty, 16 and 64 bytes */
+    aes_cmac(k, m, 0, out);
+    hexv("bb1d6929e95937287fa37d129b756746", want_, 16, 0);
+    check(!memcmp(out, want_, 16), "AES-CMAC empty (RFC 4493)");
+    hexv("6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51"
+         "30c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710", m, 64, 0);
+    aes_cmac(k, m, 16, out);
+    hexv("070a16b46b4d4144f79bdd9dd04a287c", want_, 16, 0);
+    check(!memcmp(out, want_, 16), "AES-CMAC 16 bytes (RFC 4493)");
+    aes_cmac(k, m, 64, out);
+    hexv("51f0bebf7e3b9d92fc49741779363cfe", want_, 16, 0);
+    check(!memcmp(out, want_, 16), "AES-CMAC 64 bytes (RFC 4493)");
+    hexv("20b003d2f297be2c5e2c83a7e9f9a5b9eff49111acf4fddbcc0301480e359de6", u, 32, 1);   /* Vol 3 Part H D.2 */
+    hexv("55188b3d32f6bb9a900afcfbeed4e72a59cb9ac2f19d7cfb6b4fdd49f47fc5fd", v, 32, 1);
+    hexv("d5cb8454d177733effffb2ec712baeab", x, 16, 1);
+    hexv("f2c916f107a9bd1cf1eda1bea974872d", want_, 16, 1);
+    bt_f4(u, v, x, 0, out);
+    check(!memcmp(out, want_, 16), "f4 (Core Vol 3 Part H D.2)");
+    hexv("ec0234a357c8ad05341010a60a397d9b99796b13b4f866f1868d34f373bfa698", w, 32, 1);   /* D.3 */
+    hexv("a6e8e7cc25a75f6e216583f7ff3dc4cf", n2, 16, 1);
+    hexv("56123737bfce", a1, 6, 1);
+    hexv("a713702dcfc1", a2, 6, 1);
+    bt_f5(w, x, n2, 0, a1, 0, a2, mk, ltk);
+    hexv("2965f176a1084a02fd3f6a20ce636e20", want_, 16, 1);
+    check(!memcmp(mk, want_, 16), "f5 MacKey (Core Vol 3 Part H D.3)");
+    hexv("6986791169d7cd23980522b594750a38", want_, 16, 1);
+    check(!memcmp(ltk, want_, 16), "f5 LTK (Core Vol 3 Part H D.3)");
+    hexv("12a3343bb453bb5408da42d20c2d0fc8", rr, 16, 1);   /* D.4 */
+    bt_f6(mk, x, n2, rr, io, 0, a1, 0, a2, out);
+    hexv("e3c473989cd0e8c5d26c0b09da958f61", want_, 16, 1);
+    check(!memcmp(out, want_, 16), "f6 (Core Vol 3 Part H D.4)");
+  }
+#endif
 }
+
+#ifdef BT_SC
+/* ---- LE Secure Connections, passkey entry: a keyboard that answers with SC (as the K250 does,
+ * AuthReq 0x1D). The controller's P-256 is stood in for: made-up keys and a made-up DHKey, the
+ * same on both sides; what is checked is the exchange and f4/f5/f6 as both sides use them. ---- */
+static int collect(u8 *out, int max) {            /* the L2CAP frame that went out, put together */
+  int have = 0, want_ = -1;
+  for (int round = 0; round < 4; round++) {
+    for (int i = 0; i < nsent; i++) {
+      int pb = sent[i][1] & 0x30, n = sent_n[i] - 4;
+      const u8 *d = sent[i] + 4;
+      if (pb != 0x10) {
+        want_ = d[0] | d[1] << 8;
+        d += 4, n -= 4, have = 0;
+      }
+      if (have + n > max) return -1;
+      memcpy(out + have, d, (unsigned)n);
+      have += n;
+    }
+    nsent = 0;
+    if (want_ >= 0 && have >= want_) break;
+    done();                                        /* the controller took them: the rest follow */
+  }
+  done();
+  return want_ >= 0 && have == want_ ? have : -1;
+}
+static void from_kbd_long(u16 cid, const u8 *d, int n) {   /* in 27-byte packets, as a controller gives them */
+  int off = 0, first = 1;
+  nsent = 0;
+  while (off < n) {
+    u8 b[40];
+    int h = first ? 8 : 4, k = n - off > 27 - (h - 4) ? 27 - (h - 4) : n - off;
+    b[0] = (u8)H;
+    b[1] = (u8)((first ? 0x20 : 0x10) | H >> 8);
+    b[2] = (u8)(h - 4 + k);
+    b[3] = 0;
+    if (first) b[4] = (u8)n, b[5] = 0, b[6] = (u8)cid, b[7] = 0;
+    memcpy(b + h, d + off, (unsigned)k);
+    host_in(HCI_ACL, b, h + k);
+    off += k;
+    first = 0;
+  }
+}
+static void sc_test(const u8 mac[6]) {
+  static const u8 kb2[6] = {0x41, 0x22, 0x33, 0x44, 0x55, 0xC6};
+  u8 pres[7] = {0x02, 0x02, 0x00, 0x1D, 16, 0x00, 0x03}, preq[7], pka[64], pkb[64], dh[32];
+  u8 f[80], c[16], na[16], nb[16], cb[16], mk[16], ltk[16], r[16] = {0}, e[16];
+  bt_kbd_status_t st;
+  u32 pk;
+  int n, ok = 1;
+  memset(&K, 0, sizeof K);
+  memcpy(K.own, mac, 6);
+  n_p256 = n_dh = 0;
+  for (int i = 0; i < 64; i++) pka[i] = (u8)(0xA0 + i), pkb[i] = (u8)(0x30 + 3 * i);
+  for (int i = 0; i < 32; i++) dh[i] = (u8)(0x55 ^ i * 7);
+  sc_flip(p256_be, pka, 64);
+  sc_flip(dh_be, dh, 32);
+  bt_kbd_open(0);
+  check(n_p256 == 1 && K.have_pub && !memcmp(K.pub, pka, 64), "SC: open makes our P-256 key (big-endian turned LSB first)");
+  {
+    const u8 d[] = {2, 0x01, 0x05, 3, 0x03, 0x12, 0x18, 3, 0x19, 0xC1, 0x03};
+    adv(0, 1, kb2, d, sizeof d);
+  }
+  conn_complete(1, kb2);
+  memcpy(preq, (const u8[]){0x01, 0x00, 0x00, 0x0D, 16, 0x00, 0x03}, 7);
+  want("SC: pairing request with SC", 6, preq, 7);
+  from_kbd(6, pres, 7);
+  bt_kbd_status(&st);
+  pk = st.passkey;
+  check(st.state == BT_KBD_PASSKEY, "SC: keyboard answers SC + MITM, KeyboardOnly: passkey shown");
+  n = collect(f, sizeof f);
+  check(n == 65 && f[0] == 0x0C && !memcmp(f + 1, pka, 64), "SC: our public key sent (65 bytes in three packets)");
+  {
+    u8 p[65];
+    p[0] = 0x0C;
+    memcpy(p + 1, pkb, 64);
+    from_kbd_long(6, p, 65);
+  }
+  check(K.dh_todo && n_dh == 0, "SC: its public key in (in pieces): the DHKey a pass later");
+  for (int i = 0; i < 20 && ok; i++) {
+    u8 z = (u8)(0x80 | (pk >> i & 1u)), p[17];
+    n = collect(f, sizeof f);
+    ok &= n == 17 && f[0] == 0x03;
+    memcpy(c, f + 1, 16);
+    for (int j = 0; j < 16; j++) nb[j] = (u8)(i * 16 + j);
+    p[0] = 0x03;
+    bt_f4(pkb, pka, nb, z, p + 1);                 /* the keyboard's confirm for this bit */
+    memcpy(cb, p + 1, 16);
+    from_kbd(6, p, 17);
+    n = collect(f, sizeof f);
+    ok &= n == 17 && f[0] == 0x04;
+    memcpy(na, f + 1, 16);
+    bt_f4(pka, pkb, na, z, e);
+    ok &= !memcmp(e, c, 16);                       /* our confirm checks out on its side */
+    p[0] = 0x04;
+    memcpy(p + 1, nb, 16);
+    from_kbd(6, p, 17);
+    if (!ok) printf("      round %d failed\n", i);
+  }
+  check(ok, "SC: 20 passkey rounds, each confirm right on both sides");
+  check(K.sm == SM_CHECK && K.dh_wait && nsent == 0, "SC: DHKey not made yet: waiting for it");
+  {
+    u8 want_be[64];
+    sc_flip(want_be, pkb, 64);
+    clk += 200;
+    nsent = 0;
+    kbd_run(clk);
+    check(n_dh == 1 && !memcmp(dh_pub, want_be, 64), "SC: the next pass makes the DHKey from its key (big-endian)");
+  }
+  bt_f5(dh, na, nb, 0, mac, 1, kb2, mk, ltk);
+  r[0] = (u8)pk, r[1] = (u8)(pk >> 8), r[2] = (u8)(pk >> 16);
+  bt_f6(mk, na, nb, r, preq + 1, 0, mac, 1, kb2, e);
+  n = collect(f, sizeof f);
+  check(n == 17 && f[0] == 0x0D && !memcmp(f + 1, e, 16), "SC: DHKey in: our check Ea = f6(MacKey, Na, Nb, passkey, ...)");
+  {
+    u8 p[17];
+    p[0] = 0x0D;
+    bt_f6(mk, nb, na, r, pres + 1, 1, kb2, 0, mac, p + 1);
+    p[1] ^= 1;                                     /* first a wrong one */
+    {
+      u8 sm = K.sm;
+      from_kbd(6, p, 17);
+      n = collect(f, sizeof f);
+      check(n == 2 && f[0] == 0x05 && f[1] == 0x0B, "SC: a wrong DHKey check: Pairing Failed 0x0B");
+      K.sm = sm;                                   /* (and again, right this time) */
+    }
+    p[1] ^= 1;
+    n_enc = 0;
+    from_kbd(6, p, 17);
+  }
+  check(n_enc == 1 && !memcmp(enc_ltk, ltk, 16) && !enc_lo && !enc_hi && !enc_ediv,
+        "SC: its check right: encryption with f5's LTK, EDIV and Rand 0");
+  enc_change(0);
+  none("SC: encrypted: waiting for its identity (no LTK comes with SC)");
+  {
+    u8 m[17], a[8] = {0x09, 1};
+    m[0] = 0x08;
+    memset(m + 1, 0x77, 16);
+    from_kbd(6, m, 17);
+    memcpy(a + 2, kb2, 6);
+    from_kbd(6, a, 8);
+  }
+  check(K.bonded && K.have_irk && K.sm == SM_DONE && !memcmp(K.ltk, ltk, 16), "SC: its IRK and address in: bonded, GATT next");
+}
+#endif
 
 int main(void) {
   static mm_api_t api;
@@ -214,8 +408,14 @@ int main(void) {
     check(n_cancel == 0, "a connection stamped after the loop's now: not timed out");
   }
   conn_complete(1, kb);
+#ifdef BT_SC
+  memcpy(preq, (const u8[]){0x01, 0x00, 0x00, 0x0D, 16, 0x00, 0x03}, 7);
+  want("connected: pairing request (DisplayOnly, bonding + MITM + SC, 16, keys: its LTK and IRK)", 6, preq, 7);
+  check(n_p256 >= 1, "  our P-256 key asked of the controller");
+#else
   memcpy(preq, (const u8[]){0x01, 0x00, 0x00, 0x05, 16, 0x00, 0x03}, 7);
   want("connected: pairing request (DisplayOnly, bonding + MITM, 16, keys: its LTK and IRK)", 6, preq, 7);
+#endif
   {
     uint32_t then = clk - 1;
     nsent = 0;
@@ -372,6 +572,9 @@ int main(void) {
     check(st.state == BT_KBD_OFF, "closed: off");
   }
   kbd_say();
+#ifdef BT_SC
+  sc_test(mac);
+#endif
   printf("%s\n", fails ? "FAILED" : "PASS");
   return fails != 0;
 }

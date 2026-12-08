@@ -25,7 +25,7 @@
 #define KBD_ATT_MS 10000u
 #define KBD_CONN_MS 8000u
 
-enum { SM_IDLE, SM_RSP, SM_CONF, SM_RAND, SM_ENC, SM_KEYS, SM_DONE };
+enum { SM_IDLE, SM_RSP, SM_CONF, SM_RAND, SM_ENC, SM_KEYS, SM_DONE, SM_PUB, SM_CHECK };
 enum { AT_IDLE, AT_SVC, AT_CHR, AT_FIND, AT_CCCD, AT_DONE };
 
 static struct {
@@ -52,7 +52,52 @@ static struct {
      completed" (the K250 heard all six digits and never answered a confirm sent before them) */
   u8 kp_wait, kp_seen, kp_n, kp_flag;
   u32 kp_t;
+#ifdef BT_SC
+  /* LE Secure Connections: our P-256 key (the controller's), the keyboard's, the DHKey, the
+     passkey's 20 rounds (one bit each), the last nonces and the MacKey */
+  u8 sc, sc_round, have_pub, pub_wait, have_dh, dh_wait, dh_todo;
+  u8 pub[64], ppub[64], priv[32], dh[32], na[16], nb[16], cb[16], mackey[16];
+  u32 t_dh;
+#endif
 } K;
+#ifdef BT_SC
+/* P-256 from JieLi's crypto_toolbox_Osize.a (micro-ecc; big-endian byte strings, X then Y). The
+ * controller's own LE P-256 commands lead only to weak hooks that do nothing (ll_keys.c), so the
+ * host does it. About a second each on the radio: the key at open, before any link; the DHKey
+ * a pass after our first confirm went out (the keyboard then waits for a person). */
+typedef const void *uecc_curve_t;
+int uECC_make_key(u8 *pub, u8 *priv, uecc_curve_t curve);
+int uECC_shared_secret(const u8 *pub, const u8 *priv, u8 *secret, uecc_curve_t curve);
+int uECC_valid_public_key(const u8 *pub, uecc_curve_t curve);
+uecc_curve_t uECC_secp256r1(void);
+void uECC_set_rng(int (*rng)(u8 *dest, unsigned size));
+static void rnd_get(u8 out[16]);
+static int sc_rng(u8 *d, unsigned n) {
+  u8 r[16];
+  for (unsigned i = 0; i < n; i++) {
+    if (!(i & 15u)) rnd_get(r);
+    d[i] = r[i & 15u];
+  }
+  return 1;
+}
+static void sc_flip(u8 *d, const u8 *s, int n) {   /* 32-byte coordinates: big-endian <-> LSB first */
+  for (int c = 0; c < n; c += 32)
+    for (int i = 0; i < 32; i++) d[c + i] = s[c + 31 - i];
+}
+static void sc_key(void) {
+  u8 be[64];
+  char t[40], *p;
+  u32 t0 = now_ms();
+  int ok;
+  uECC_set_rng(sc_rng);
+  ok = uECC_make_key(be, K.priv, uECC_secp256r1());
+  if (ok) sc_flip(K.pub, be, 64);
+  K.have_pub = (u8)(ok != 0);
+  p = mm_int(mm_put(t, "kbd p256 ok="), ok);
+  mm_int(mm_put(p, " ms="), (int32_t)(now_ms() - t0));
+  line(t);
+}
+#endif
 static bt_key_t kq[KQ_N];
 static u32 kq_head, kq_tail;
 
@@ -144,25 +189,37 @@ static void show(void) {
 #endif
 
 /* ---- the link ---- */
+/* One L2CAP frame to the keyboard, in packets of at most 27 bytes (the controller's LE ACL size):
+ * the first with the L2CAP header, the rest as continuations (Secure Connections' public key is
+ * 65 bytes; everything else fits one packet). */
 static void kbd_l2cap(u16 cid, const u8 *d, int n) {
   u8 b[8 + 23];
-  if (kbd_h == 0xFFFFu || n > 23 || !ble_to_controller) return;
-  b[0] = (u8)kbd_h;
-  b[1] = (u8)(kbd_h >> 8 & 0x0Fu);
-  b[2] = (u8)(n + 4);
-  b[3] = 0;
-  b[4] = (u8)n;
-  b[5] = 0;
-  b[6] = (u8)cid;
-  b[7] = (u8)(cid >> 8);
-  memcpy(b + 8, d, (unsigned)n);
-  if ((oq_head + 1u) % OQ_N == oq_tail) {
-    oq_lost++;
+  int off = 0, first = 1;
+  if (kbd_h == 0xFFFFu || n > 80 || !ble_to_controller) return;
+  if ((oq_head + OQ_N - oq_tail) % OQ_N + (u32)(n + 4 + 26) / 27 >= OQ_N) {
+    oq_lost++;                                     /* the frame whole or not at all */
     return;
   }
-  oq[oq_head].n = (u8)(8 + n);
-  memcpy(oq[oq_head].b, b, (unsigned)(8 + n));
-  oq_head = (oq_head + 1u) % OQ_N;
+  while (first || off < n) {
+    int h = first ? 8 : 4, k = n - off, room = (int)sizeof b - h;
+    if (k > room) k = room;
+    b[0] = (u8)kbd_h;
+    b[1] = (u8)((kbd_h >> 8 & 0x0Fu) | (first ? 0u : 0x10u));
+    b[2] = (u8)(h - 4 + k);
+    b[3] = 0;
+    if (first) {
+      b[4] = (u8)n;
+      b[5] = 0;
+      b[6] = (u8)cid;
+      b[7] = (u8)(cid >> 8);
+    }
+    memcpy(b + h, d + off, (unsigned)k);
+    oq[oq_head].n = (u8)(h + k);
+    memcpy(oq[oq_head].b, b, (unsigned)(h + k));
+    oq_head = (oq_head + 1u) % OQ_N;
+    off += k;
+    first = 0;
+  }
   tx_pump();
 }
 
@@ -280,9 +337,17 @@ static void smp_fail(u8 reason) {
 }
 
 static void smp_start(void) {
-  /* DisplayOnly, no OOB, bonding + MITM, 16-byte keys; we hand over nothing, the keyboard its
-   * LTK (EncKey) and IRK (IdKey) */
+  /* DisplayOnly, no OOB, bonding + MITM (+ Secure Connections), 16-byte keys; we hand over
+   * nothing, the keyboard its LTK (EncKey; not with Secure Connections, where both sides make
+   * it) and IRK (IdKey) */
+#ifdef BT_SC
+  static const u8 req[7] = {0x01, 0x00, 0x00, 0x0D, 16, 0x00, 0x03};
+  K.sc = 0;
+  K.pub_wait = K.dh_wait = K.dh_todo = 0;
+  if (!K.have_pub) sc_key();                       /* (made at open; again only if that failed) */
+#else
   static const u8 req[7] = {0x01, 0x00, 0x00, 0x05, 16, 0x00, 0x03};
+#endif
   memcpy(K.preq, req, 7);
   K.got = 0;
   K.sm = SM_RSP;
@@ -299,10 +364,47 @@ static void smp_confirm_out(void) {
 
 static void gatt_start(void);
 
+#ifdef BT_SC
+/* ---- LE Secure Connections (Vol 3 Part H 2.3.5.6), the radio the initiator: public keys,
+ * then passkey entry's 20 rounds (or one Just Works round), then the DHKey checks; the LTK is
+ * f5's, made on both sides ---- */
+static void sc_pub_out(void) {
+  u8 p[65];
+  p[0] = 0x0C;
+  memcpy(p + 1, K.pub, 64);                        /* X then Y, each LSB first: as the controller gave it */
+  K.pub_wait = 0;
+  smp_send(p, 65);
+}
+static u8 sc_z(void) { return K.method ? (u8)(0x80u | (K.passkey >> K.sc_round & 1u)) : 0; }
+static void sc_confirm_out(void) {
+  u8 c[17];
+  rnd_get(K.na);
+  c[0] = 0x03;
+  bt_f4(K.pub, K.ppub, K.na, sc_z(), c + 1);
+  smp_send(c, 17);
+}
+static void sc_r(u8 r[16]) {                       /* ra = rb: the passkey (Just Works: 0) */
+  memset(r, 0, 16);
+  if (K.method) r[0] = (u8)K.passkey, r[1] = (u8)(K.passkey >> 8), r[2] = (u8)(K.passkey >> 16);
+}
+static void sc_check_out(void) {
+  u8 e[17], r[16];
+  K.dh_wait = 0;
+  bt_f5(K.dh, K.na, K.nb, 0, K.own, K.peer_t, K.peer, K.mackey, K.ltk);
+  sc_r(r);
+  e[0] = 0x0D;
+  bt_f6(K.mackey, K.na, K.nb, r, K.preq + 1, 0, K.own, K.peer_t, K.peer, e + 1);
+  smp_send(e, 17);
+}
+#endif
+
 static void smp_keys_check(void) {
   /* what the keyboard said it would hand over (pres[6]): EncKey bit 0 (two packets), IdKey
      bit 1 (two packets) */
   u8 want = (u8)((K.rkd & 1u ? 3u : 0u) | (K.rkd & 2u ? 12u : 0u));
+#ifdef BT_SC
+  if (K.sc) want &= (u8)~3u;                       /* (the LTK is f5's: K.got has it already) */
+#endif
   if ((K.got & want) != want) return;
   if (K.got & 3u) K.bonded = 1;
   if (!(K.got & 8u)) {                             /* no identity address: the one it used */
@@ -348,6 +450,17 @@ static void smp_in(const u8 *d, int n) {
       } else {
         K.method = 0;
       }
+#ifdef BT_SC
+      if (d[3] & K.preq[3] & 0x08u) {              /* both Secure Connections: public keys first */
+        K.sc = 1;
+        K.sc_round = 0;
+        K.have_dh = 0;
+        K.sm = SM_PUB;
+        if (K.have_pub) sc_pub_out();
+        else smp_fail(0x08);                       /* no key of ours: unspecified reason */
+        return;
+      }
+#endif
       rnd_get(K.mrand);
       K.sm = SM_CONF;
       /* our confirm at once: the K250 opens its passkey entry only once it has it (2026-12-08) */
@@ -364,7 +477,52 @@ static void smp_in(const u8 *d, int n) {
       else if (d[1] == 0 || d[1] == 3) K.kp_n = 0; /* started, cleared */
       else if (d[1] == 4) K.kp_wait = 1;           /* completed: its confirm should follow, else ours again */
       return;
+#ifdef BT_SC
+    case 0x0C:                                     /* the keyboard's public key */
+      if (!K.sc || K.sm != SM_PUB || n < 65) return;
+      memcpy(K.ppub, d + 1, 64);
+      if (!memcmp(K.ppub, K.pub, 64)) {            /* our own sent back: refused (2.3.5.6.1) */
+        smp_fail(0x08);
+        return;
+      }
+      K.dh_todo = 1;                               /* the DHKey: a pass from now (kbd_run) */
+      K.t_dh = now_ms();
+      K.sm = SM_CONF;
+      if (K.method) sc_confirm_out();              /* passkey: round 1's confirm is ours; Just Works: its */
+      return;
+    case 0x0D: {                                   /* the keyboard's DHKey check */
+      u8 e[16], r[16];
+      if (!K.sc || K.sm != SM_CHECK || K.dh_wait || n < 17) return;
+      sc_r(r);
+      bt_f6(K.mackey, K.nb, K.na, r, K.pres + 1, K.peer_t, K.peer, 0, K.own, e);
+      if (memcmp(e, d + 1, 16)) {
+        smp_fail(0x0B);                            /* DHKey check failed */
+        return;
+      }
+      for (int i = K.keysize; i < 16; i++) K.ltk[i] = 0;
+      K.ediv = 0;
+      memset(K.rnd, 0, 8);
+      K.got |= 3u;                                 /* the bond's key: f5's LTK, EDIV and Rand 0 */
+      K.sm = SM_ENC;
+      K.pairing = 1;
+      ll_hci_start_encryption(kbd_h, 0, 0, 0, K.ltk);
+      return;
+    }
+#endif
     case 0x03:                                     /* the keyboard's confirm */
+#ifdef BT_SC
+      if (K.sc) {
+        u8 r[17];
+        if (K.sm != SM_CONF || n < 17) return;
+        memcpy(K.cb, d + 1, 16);
+        if (!K.method) rnd_get(K.na);
+        r[0] = 0x04;
+        memcpy(r + 1, K.na, 16);
+        K.sm = SM_RAND;
+        smp_send(r, 17);
+        return;
+      }
+#endif
       if (K.sm != SM_CONF || n < 17) return;
       memcpy(K.sconf, d + 1, 16);
       {
@@ -379,6 +537,25 @@ static void smp_in(const u8 *d, int n) {
     case 0x04: {                                   /* the keyboard's random: check, then the STK */
       u8 c[16], stk[16];
       if (K.sm != SM_RAND || n < 17) return;
+#ifdef BT_SC
+      if (K.sc) {
+        memcpy(K.nb, d + 1, 16);
+        bt_f4(K.ppub, K.pub, K.nb, sc_z(), c);
+        if (memcmp(c, K.cb, 16)) {
+          smp_fail(0x04);                          /* confirm value failed */
+          return;
+        }
+        if (K.method && ++K.sc_round < 20) {       /* the passkey's next bit */
+          K.sm = SM_CONF;
+          sc_confirm_out();
+          return;
+        }
+        K.sm = SM_CHECK;
+        if (K.have_dh) sc_check_out();
+        else K.dh_wait = 1;                        /* when the DHKey is made (kbd_run) */
+        return;
+      }
+#endif
       bt_c1(K.tk, d + 1, K.preq, K.pres, 0, K.own, K.peer_t, K.peer, c);
       if (memcmp(c, K.sconf, 16)) {
         smp_fail(0x04);                            /* confirm value failed */
@@ -826,6 +1003,28 @@ static void kbd_run(u32 now) {
     kbd_say_state(BT_KBD_LOST);
   }
   /* the K250 trial: "completed" came and its confirm did not: ours once more, 3 s on */
+#ifdef BT_SC
+  if (K.dh_todo && kbd_past(now, K.t_dh, 100u)) {  /* the DHKey, with our confirm on its way */
+    u8 be[64], sec[32];
+    char t[40], *p;
+    u32 t0 = now_ms();
+    int ok;
+    K.dh_todo = 0;
+    sc_flip(be, K.ppub, 64);
+    ok = uECC_valid_public_key(be, uECC_secp256r1()) && uECC_shared_secret(be, K.priv, sec, uECC_secp256r1());
+    p = mm_int(mm_put(t, "kbd dhkey ok="), ok);
+    mm_int(mm_put(p, " ms="), (int32_t)(now_ms() - t0));
+    line(t);
+    if (!ok) {
+      if (K.sc && K.sm != SM_IDLE) smp_fail(0x0B);   /* not a point on the curve */
+    } else {
+      sc_flip(K.dh, sec, 32);
+      K.have_dh = 1;
+      if (K.dh_wait && K.sm == SM_CHECK) sc_check_out();
+    }
+  }
+  if (K.sc) K.kp_wait = 0;                         /* (Secure Connections: each confirm has its own nonce) */
+#endif
   if (K.kp_wait && K.sm == SM_CONF && kbd_past(now, K.kp_t, 3000u)) {
     K.kp_wait = 0;
     line("kbd smp confirm again");
@@ -851,6 +1050,9 @@ int bt_kbd_open(uint32_t repeat_ms) {
   if (K.open) return 0;
   K.open = 1;
   K.why = 0;
+#ifdef BT_SC
+  if (!K.have_pub) sc_key();                       /* ready before a keyboard asks (about a second) */
+#endif
   kbd_scan();
   return 0;
 }

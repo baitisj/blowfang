@@ -228,6 +228,13 @@ jobs:
             -D BLE_SECONDS=300 --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bleset.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
             -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blekbddry.m5u"
+          # the keyboard with LE Secure Connections (the K250 pairs only that way): P-256 from
+          # crypto_toolbox_Osize.a's micro-ecc, f4/f5/f6 in bt/bt_aes.c; and the P-256 timing probe
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BT_KBD -D BT_SC \
+            -D BLE_SECONDS=300 --jl-lib btctrler.a --jl-lib crypto_toolbox_Osize.a --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/blekbdsc.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/p256t.c \
+            --jl-lib crypto_toolbox_Osize.a -o "$RUNNER_TEMP/mods/p256t.m5u"
           # the keyboard chat module (mod/chatkbd.c: chat.c on the layer above, level 4), and its
           # code against the image's 64 KB limit with 2 KB to spare (past that: step B, the
           # controller into the base image)
@@ -353,6 +360,11 @@ jobs:
           cc -std=c11 -Wall -Werror -D BLE_HOST -D BLE_DRY -D BT_KBD -D KBD_HOST -D BT_SERIAL -D BT_APP \
             -I radios/uv5rmini/mod radios/uv5rmini/mod/host/kbd_host.c -o "$RUNNER_TEMP/kbd_host_app"
           "$RUNNER_TEMP/kbd_host_app"
+          # and with LE Secure Connections: RFC 4493 and the specification's f4/f5/f6 sample values,
+          # legacy pairing still taken when the keyboard has no SC, then a full SC passkey exchange
+          cc -std=c11 -Wall -Werror -fsanitize=address,undefined -D BLE_HOST -D BLE_DRY -D BT_KBD -D BT_SC \
+            -D KBD_HOST -I radios/uv5rmini/mod radios/uv5rmini/mod/host/kbd_host.c -o "$RUNNER_TEMP/kbd_host_sc"
+          "$RUNNER_TEMP/kbd_host_sc"
           # the headset's CVSD (mod/bt/cvsd.c): tones and the test talker through a round trip;
           # and the headset chain's PC twin, whose lines the simulator's module run must repeat
           cc -std=c11 -O2 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror -I radios/uv5rmini/mod \
