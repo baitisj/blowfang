@@ -99,3 +99,90 @@ static u32 bt_ah(const u8 irk[16], const u8 prand[3]) {
   bt_e(irk, p, o);
   return (u32)o[0] | (u32)o[1] << 8 | (u32)o[2] << 16;
 }
+
+#ifdef BT_SC
+/* ---- LE Secure Connections (Vol 3 Part H 2.2.5 to 2.2.8): AES-CMAC (RFC 4493) and f4, f5, f6
+ * on it. The same byte order rule: the functions take LSB-first arrays as they travel, and lay
+ * each one into the CMAC message most significant octet first, as the specification writes
+ * them. mod/host/kbd_host.c checks them against the specification's sample values (Appendix D). */
+static void aes_cmac(const u8 key[16], const u8 *m, int n, u8 out[16]) {   /* MSB-first */
+  u8 k1[16], x[16] = {0};
+  aes128(key, x);                                  /* L = AES(K, 0) */
+  for (int r = 0; r < 2; r++) {                    /* K1, then K2 = K1's K1 */
+    u8 c = x[0] & 0x80;
+    for (int i = 0; i < 15; i++) x[i] = (u8)(x[i] << 1 | x[i + 1] >> 7);
+    x[15] = (u8)(x[15] << 1 ^ (c ? 0x87 : 0));
+    if (r == 0) memcpy(k1, x, 16);
+  }
+  /* x is K2 now: the last block is padded with K2, or taken whole with K1 */
+  int nb = n ? (n + 15) / 16 : 1, whole = n && n % 16 == 0;
+  u8 s[16] = {0};
+  for (int b = 0; b < nb; b++) {
+    for (int i = 0; i < 16; i++) {
+      int j = b * 16 + i;
+      u8 v = j < n ? m[j] : (j == n ? 0x80 : 0);
+      if (b == nb - 1) v ^= whole ? k1[i] : x[i];
+      s[i] ^= v;
+    }
+    aes128(key, s);
+  }
+  memcpy(out, s, 16);
+}
+static u8 *sc_put(u8 *d, const u8 *lsb, int n) {  /* a value into the message, MSB first */
+  for (int i = 0; i < n; i++) d[i] = lsb[n - 1 - i];
+  return d + n;
+}
+static void sc_out(const u8 msb[16], u8 out[16]) { for (int i = 0; i < 16; i++) out[i] = msb[15 - i]; }
+
+/* f4(U, V, X, Z): the confirm values; U, V the public keys' X coordinates (32 bytes) */
+static void bt_f4(const u8 u[32], const u8 v[32], const u8 x[16], u8 z, u8 out[16]) {
+  u8 m[65], k[16], o[16], *p = sc_put(m, u, 32);
+  p = sc_put(p, v, 32);
+  *p = z;
+  sc_put(k, x, 16);
+  aes_cmac(k, m, 65, o);
+  sc_out(o, out);
+}
+
+/* f5(W, N1, N2, A1, A2): the MacKey and the LTK from the DHKey; an address is its type, then
+ * its 6 bytes as sent */
+static void bt_f5(const u8 w[32], const u8 n1[16], const u8 n2[16], u8 t1, const u8 a1[6],
+                  u8 t2, const u8 a2[6], u8 mackey[16], u8 ltk[16]) {
+  static const u8 salt[16] = {0x6C, 0x88, 0x83, 0x91, 0xAA, 0xF5, 0xA5, 0x38,
+                              0x60, 0x37, 0x0B, 0xDB, 0x5A, 0x60, 0x83, 0xBE};
+  u8 m[53], t[16], o[16], *p;
+  sc_put(m, w, 32);
+  aes_cmac(salt, m, 32, t);
+  m[0] = 0;                                        /* counter */
+  m[1] = 0x62, m[2] = 0x74, m[3] = 0x6C, m[4] = 0x65;   /* "btle" */
+  p = sc_put(m + 5, n1, 16);
+  p = sc_put(p, n2, 16);
+  *p++ = t1;
+  p = sc_put(p, a1, 6);
+  *p++ = t2;
+  p = sc_put(p, a2, 6);
+  p[0] = 0x01, p[1] = 0x00;                        /* length: 256 bits */
+  aes_cmac(t, m, 53, o);
+  sc_out(o, mackey);
+  m[0] = 1;
+  aes_cmac(t, m, 53, o);
+  sc_out(o, ltk);
+}
+
+/* f6(W, N1, N2, R, IOcap, A1, A2): the DHKey checks; io = {IO capability, OOB, AuthReq} as in the
+ * pairing request/response bytes 1..3 */
+static void bt_f6(const u8 w[16], const u8 n1[16], const u8 n2[16], const u8 r[16], const u8 io[3],
+                  u8 t1, const u8 a1[6], u8 t2, const u8 a2[6], u8 out[16]) {
+  u8 m[65], k[16], o[16], *p = sc_put(m, n1, 16);
+  p = sc_put(p, n2, 16);
+  p = sc_put(p, r, 16);
+  p = sc_put(p, io, 3);
+  *p++ = t1;
+  p = sc_put(p, a1, 6);
+  *p++ = t2;
+  sc_put(p, a2, 6);
+  sc_put(k, w, 16);
+  aes_cmac(k, m, 65, o);
+  sc_out(o, out);
+}
+#endif
