@@ -7,6 +7,10 @@
 PI32V2_BIN ?= $(HOME)/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin
 JL_LIBA ?= $(HOME)/jieli/liba
 JL_CPU_SHA256 := ab64317f6f697a804b7c672f5215e5e92d37b9926c19e3714e989b8a02101c4c
+JL_BTCTRLER_SHA256 := f63db0097b5d41096b3228ca038898f317694d6d293d1ba48beddfab85778869
+JL_CRYPTO_SHA256 := fd52fcc04f5d060fbcdf31dc26f83de4da6df1f7fcad860342312070e4636751
+JL_SYSTEM_SHA256 := a25578a49c5ea2d13085227f86467bd8e08572846367adf7ff60c60ba2471e70
+RT_BUILTINS := $(PI32V2_BIN)/../lib/clang/23/lib/pi32v2/libclang_rt.builtins.a
 CC := $(PI32V2_BIN)/clang
 LD := $(PI32V2_BIN)/ld.lld
 AR := $(PI32V2_BIN)/llvm-ar
@@ -29,6 +33,7 @@ OBJ := \
 	$(B)/bk_power.o \
 	$(B)/tick.o \
 	$(B)/arena.o \
+	$(B)/bt.o \
 	$(B)/mod_core.o \
 	$(B)/uart_poll.o \
 	$(B)/p33.o \
@@ -89,6 +94,17 @@ $(B)/arena.o: arena.c $(HEADERS) \
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+# Bluetooth (image 8): JieLi's dual-mode controller and the modules' own shim (mod/bt/), as
+# bitcode, so that the link sees the controller's build choices (config_btctler_*) and drops
+# what they switch off
+BT_SHIM := \
+	../mod/bt/bt_rt.c \
+	../mod/bt/bt_irq.c \
+	../mod/bt/bt_os.c
+$(B)/bt.o: bt.c $(BT_SHIM) ../mod/mini_mod.h ../mod/mm_arena.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -flto -c $< -o $@
+
 $(B)/mod_core.o: $(COMMON)/mod_core.c $(COMMON)/mod_core.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -109,15 +125,29 @@ $(B)/sys.ld: sys.ld ../mod/mm_arena.h Makefile
 	@mkdir -p $(B)
 	$(CC) -E -P -x c -I. -DSYSTEM_BASE=$(SYSTEM_BASE) -DSYSTEM_END=$(SYSTEM_END) $< -o $@
 
-$(B)/jl/.done: $(JL_LIBA)/cpu.a
+# JieLi's archives, each checked against its pinned SHA-256: the pin driver and the P33 bus
+# (cpu.a), the ACL pools' allocator (system.a lbuf.c.o), the controller (btctrler.a) and the
+# classic pairing's arithmetic (crypto_toolbox_Osize.a)
+$(B)/jl/.done: $(JL_LIBA)/cpu.a $(JL_LIBA)/btctrler.a $(JL_LIBA)/crypto_toolbox_Osize.a $(JL_LIBA)/system.a
 	@mkdir -p $(B)/jl
 	echo "$(JL_CPU_SHA256)  $(JL_LIBA)/cpu.a" | sha256sum -c -
-	cd $(B)/jl && $(AR) x $(abspath $(JL_LIBA)/cpu.a) gpio.c.o
+	echo "$(JL_BTCTRLER_SHA256)  $(JL_LIBA)/btctrler.a" | sha256sum -c -
+	echo "$(JL_CRYPTO_SHA256)  $(JL_LIBA)/crypto_toolbox_Osize.a" | sha256sum -c -
+	echo "$(JL_SYSTEM_SHA256)  $(JL_LIBA)/system.a" | sha256sum -c -
+	cd $(B)/jl && $(AR) x $(abspath $(JL_LIBA)/cpu.a) gpio.c.o p33.c.o
+	cd $(B)/jl && $(AR) x $(abspath $(JL_LIBA)/system.a) lbuf.c.o
 	touch $@
+JL_LINK := \
+	$(B)/jl/gpio.c.o \
+	$(B)/jl/p33.c.o \
+	$(B)/jl/lbuf.c.o \
+	$(JL_LIBA)/btctrler.a \
+	$(JL_LIBA)/crypto_toolbox_Osize.a \
+	$(RT_BUILTINS)
 
 $(B)/system.elf: $(OBJ) $(B)/jl/.done $(B)/sys.ld
 	@$(LD) -T $(B)/sys.ld --gc-sections --orphan-handling=warn --plugin-opt=-pi32v2-large-program -Map=$(B)/system.map \
-		$(OBJ) $(B)/jl/gpio.c.o -o $@ 2> $(B)/link.log; \
+		$(OBJ) $(JL_LINK) -o $@ 2> $(B)/link.log; \
 		st=$$?; grep -v -E "\((\.debug_[a-z]+|\.symtab|\.shstrtab|\.strtab)\) is being placed" $(B)/link.log; \
 		exit $$st
 	@# JieLi's object carries debug sections; any other section the script does not place is an error.

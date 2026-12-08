@@ -1090,8 +1090,10 @@ def word(mem, a):
     return struct.unpack("<I", mem.read(a, 4))[0]
 
 
-def coverage(cpu, sim, exe):
-    """Every instruction of every function, decoded once: which forms have no model here."""
+def coverage(cpu, sim, exe, unrun=frozenset()):
+    """Every instruction of every function, decoded once: which forms have no model here.
+    unrun: forms the caller knows its runs never reach; they are listed, not failed, and the
+    simulator still stops with "has no model" if one ever runs."""
     missing, undecoded, total = {}, 0, 0
     ram = bytes(cpu.mem.ram)
     for s in exe["sections"]:               # the RAM code is in flash until the start-up copies it
@@ -1119,8 +1121,9 @@ def coverage(cpu, sim, exe):
     print(f"coverage: {total} instructions in the functions, {undecoded} words not decoded (jump tables)")
     for i, where in sorted(missing.items()):
         pc, name = where[0]
-        print(f"  no model: {i} x{len(where)}, first at {pc:#x} in {name}")
-    return missing
+        what = "unrun, no model" if i in unrun else "no model"
+        print(f"  {what}: {i} x{len(where)}, first at {pc:#x} in {name}")
+    return {i: w for i, w in missing.items() if i not in unrun}
 
 
 def func_at(funcs, pc):

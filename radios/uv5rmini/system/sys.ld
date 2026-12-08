@@ -17,11 +17,40 @@ SECTIONS {
     *(.text*)
     *(.gpio_ram)
     *(.rodata*)
+    /* JieLi's controller (system/bt.c, image 8) names its sections by part and kind, as its own
+       linker scripts place them (include_lib/btctrler/btctler_lib_text.ld): code and constants
+       in flash, the TWS tables empty */
+    *(.*_code)
+    *(.*_code.*)
+    *(.*_const)
+    *(.bredr_irq)
+    *(.system.*.text)
+    . = ALIGN(4);
+    tws_func_stub_begin = .;
+    KEEP(*(.tws_func_stub))
+    tws_func_stub_end = .;
+    tws_sync_call_begin = .;
+    KEEP(*(.tws_sync_call))
+    tws_sync_call_end = .;
+    tws_sync_channel_begin = .;
+    KEEP(*(.tws_sync_channel.*))
+    tws_sync_channel_end = .;
     . = ALIGN(4);
   } > flash
-  .data : ALIGN(4) { __data_start = .; *(.data*) . = ALIGN(4); __data_end = .; } > ram AT> flash
+  .data : ALIGN(4) { __data_start = .; *(.data*) *(.*_data) . = ALIGN(4); __data_end = .; } > ram AT> flash
   __data_load = LOADADDR(.data);
-  .bss (NOLOAD) : ALIGN(4) { __bss_start = .; *(.bss*) *(COMMON) . = ALIGN(4); __bss_end = .; } > ram
+  .bss (NOLOAD) : ALIGN(4) {
+    __bss_start = .;
+    *(.bss*)
+    *(COMMON)
+    *(.*_bss)
+    *(.bd_base)
+    *(.bredr_rxtx_bulk)
+    *(.bredr_tx_bulk)
+    *(.bredr_rx_bulk)
+    . = ALIGN(4);
+    __bss_end = .;
+  } > ram
   __sstack_top = ORIGIN(ram) + LENGTH(ram) - 0x2000;
   __stack_top = ORIGIN(ram) + LENGTH(ram);
   /* the RAM arena for modules (mod/mm_arena.h) lies between the image's own RAM and the stacks */

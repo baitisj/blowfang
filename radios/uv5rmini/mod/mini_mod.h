@@ -25,9 +25,10 @@
 #include "mm_arena.h"                   /* MM_ARENA, MM_ARENA_SIZE */
 
 #define MM_ABI 1
-#define MM_LEVEL 4                      /* the newest image's level: 1 image 4, 2 image 5 (hop),
+#define MM_LEVEL 5                      /* the newest image's level: 1 image 4, 2 image 5 (hop),
                                            3 image 6 (the guarded transmitter), 4 image 7 (the
-                                           radio's own power limit and its battery) */
+                                           radio's own power limit and its battery), 5 image 8
+                                           (Bluetooth in the image) */
 /* The level a module needs is given when it is built (tools/mini_mod.py build --level N, 1
    when nothing is said): it goes into the module's head, where an older image refuses it, and
    into MM_NEED_LEVEL for the module's own code. */
@@ -49,6 +50,31 @@
 /* The API is for the module's own loop only. A module that takes interrupts (mod/ble.c) must
  * call none of it from a handler: the image's clock, for one, gains 1.4 s when it is asked
  * from a handler in the middle of the loop's own ask (seen on the radio, 2026-12-07). */
+/* Level 5 (image 8): JieLi's dual-mode Bluetooth controller lives in the image (system/bt.c).
+ * A module is the host: it gives bt_run its two calls and runs inside it until it calls bt_end.
+ *   in     what the controller sends up, in the module's loop (never from an interrupt): HCI
+ *          events (type 4, copied, up to 72 bytes) and ACL data (type 2) IN THE CONTROLLER'S OWN
+ *          BUFFER, which the host gives back when it is done with it: LE data with
+ *          bt_sym("ll_hci_private_free_dma_rx"), classic with "lmp_hci_private_free_acl_packet"
+ *   poll   the host's own work, between the controller's; keep it short (the headset's eSCO
+ *          wants a pass every 5 ms or less), say nothing long on the cable while a link is up
+ * bt_run returns bt_end's rc (or -1: already running / no host, -203: the controller did not
+ * start); everything is put back (interrupts, the crystal's capacitors). bt_acl sends data to
+ * the controller (HCI ACL, as JieLi's H4 download). bt_sym gives a controller function by its
+ * name (ll_hci_*, lmp_hci_*, lmp_private_*esco*: the table in system/bt.c), 0 for one it lacks. */
+typedef struct mm_bt_host {
+  const uint8_t *mac;                   /* the LE address (6 bytes, little end first); 0: the image's */
+  uint32_t tx_step;                     /* JieLi's power step 0 to 9 (LE takes at most 4) */
+  void (*in)(int type, const uint8_t *packet, int len);
+  void (*poll)(uint32_t now_ms);
+} mm_bt_host_t;
+typedef struct mm_bt_api {
+  int (*run)(const mm_bt_host_t *host);
+  void (*end)(int rc);
+  void (*acl)(int type, const uint8_t *packet, int len);
+  void *(*sym)(const char *name);
+} mm_bt_api_t;
+
 typedef struct mm_api {
   /* The shared BK48xx prefix (c/common/radio_api.h):
        abi, level   MM_ABI, MM_LEVEL
@@ -105,6 +131,8 @@ typedef struct mm_api {
      compares batt() >> 2 with its six thresholds; MM_BATT_MV makes millivolts of it. */
   uint32_t (*tx_pa_max)(void);
   uint32_t (*batt)(void);
+  /* level 5 (image 8) on: Bluetooth (mm_bt_api_t above) */
+  const mm_bt_api_t *bt;
 } mm_api_t;
 #define MM_TX_PA_MAX 0x20u              /* tx_on's clamp at level 3, and without a calibration */
 /* The battery's 10-bit reading in millivolts, on the stock firmware's own scale: its voltage

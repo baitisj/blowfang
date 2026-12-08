@@ -204,8 +204,13 @@ out:
 }
 
 /* timers: JieLi's sys_timer (periodic) and sys_timeout (once) share the ids */
+#ifdef BT_CLASSIC                                  /* (the image's dual-mode controller: more of them, one-shots) */
+#define TN 16
+static struct { void (*f)(void *); void *priv; u32 period, due, rr_isr, rr_loop, rr_t; u8 once; } tm[TN];
+#else
 #define TN 8
 static struct { void (*f)(void *); void *priv; u32 period, due, rr_isr, rr_loop, rr_t; } tm[TN];
+#endif
 u16 sys_timer_add(void *priv, void (*f)(void *), u32 msec) {
   for (int i = 0; i < TN; i++)
     if (!tm[i].f) {
@@ -214,6 +219,9 @@ u16 sys_timer_add(void *priv, void (*f)(void *), u32 msec) {
       tm[i].period = msec ? msec : 1;
       tm[i].due = now_ms() + tm[i].period;
       tm[i].rr_isr = tm[i].rr_loop = tm[i].rr_t = 0;
+#ifdef BT_CLASSIC
+      tm[i].once = 0;
+#endif
       tl_add('A', i + 1, msec, (u32)(uintptr_t)f);
       return (u16)(i + 1);
     }
@@ -267,6 +275,14 @@ static void timers_run(u32 now) {
           lk_frozen = 1;
         }
       }
+#ifdef BT_CLASSIC
+      if (tm[i].once) {                            /* a timeout: once, then its slot is free */
+        void (*f)(void *) = tm[i].f;
+        tm[i].f = 0;
+        f(tm[i].priv);
+        continue;
+      }
+#endif
       tm[i].f(tm[i].priv);
     }
   }
@@ -284,7 +300,14 @@ static int t_can_send(u8 type) { (void)type; return 1; }
  * controller calls this from inside its own work, where sending back into it is not safe */
 #define IN_N 8
 #define IN_SZ 72
+#ifdef BT_IMAGE
+/* In the image, ACL data (type 2) is not copied: the ring keeps the controller's own buffer,
+ * the host reads it there and gives it back itself (LE: ll_hci_private_free_dma_rx; classic:
+ * lmp_hci_private_free_acl_packet), so classic packets of any length come up whole. */
+static struct { u8 type, len, b[IN_SZ]; const u8 *p; u16 n; } in[IN_N];
+#else
 static struct { u8 type, len, b[IN_SZ]; } in[IN_N];
+#endif
 static volatile u32 in_head, in_tail;
 static u32 in_drop, rx_freed;
 /* With the ring full anything was dropped, a disconnection complete too, and the module then
@@ -314,6 +337,13 @@ static int t_send(int type, const u8 *packet, int size) {   /* controller -> hos
     memcpy(in_keep.b, packet, (unsigned)size);
     in_keep_full = 1;
     in_kept++;
+#ifdef BT_IMAGE
+  } else if (type == 2 && size >= 0 && (in_head + 1) % IN_N != in_tail) {
+    in[in_head].type = 2;
+    in[in_head].p = packet;
+    in[in_head].n = (u16)size;
+    in_head = (in_head + 1) % IN_N;
+#endif
   } else if (size < 0 || size > IN_SZ || (in_head + 1) % IN_N == in_tail) {
     in_drop++;
 #ifdef BT_KBD
@@ -325,10 +355,13 @@ static int t_send(int type, const u8 *packet, int size) {   /* controller -> hos
     in[in_head].type = (u8)type;
     in[in_head].len = (u8)size;
     memcpy(in[in_head].b, packet, (unsigned)size);
+#ifdef BT_IMAGE
+    in[in_head].p = 0;
+#endif
     in_head = (in_head + 1) % IN_N;
   }
   local_irq_enable();
-#if !defined(BLE_HOST) && !defined(BLE_DRY)
+#if !defined(BLE_HOST) && !defined(BLE_DRY) && !defined(BT_IMAGE)
   /* Received data comes up in the controller's own receive buffer, and the host gives it back:
    * the controller has config_btctler_le_rx_nums of them and frees only what is not data
    * (le_hw_upload_data). Not given back, the eighth data packet of a link had nowhere to go:

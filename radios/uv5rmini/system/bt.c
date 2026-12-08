@@ -1,0 +1,353 @@
+/* SPDX-License-Identifier: MIT
+ * Image 8's Bluetooth (module API level 5): JieLi's dual-mode controller (btctrler.a, classic
+ * and LE, Apache-2.0, fetched at build time, never committed) and our shim for it, in the image
+ * instead of in every module. Nothing here runs at boot: a module starts the controller with
+ * bt_run and the image takes everything back when it returns, so the image boots, receives,
+ * takes cable updates and loads modules with Bluetooth absent or broken
+ * (docs/uv5rmini-bluetooth.md, "The split").
+ *
+ * The shim is the modules' own (mod/bt/bt_rt.c, bt_irq.c, bt_os.c), built here with BT_IMAGE
+ * and BT_CLASSIC: the controller's build choices for both modes, ACL data passed up in the
+ * controller's own buffers (the host gives them back), one-shot timers, and the few RTOS pieces
+ * the classic part asks for besides (below). The controller runs as it does in mod/ble.c: its
+ * task is called through esc_run on the module's stack, and its queue's wait (os_taskq_pend) is
+ * where the host's work runs: the events and data the controller sent up, then the host's poll.
+ * bt_end posts the controller's own shutdown; bt_run returns when it has gone.
+ *
+ * The host calls the controller's HCI functions by name (bt_sym): the table below holds the
+ * ones the hosts use (mod/ble.c's LE host, the headset thread's HFP gateway), so the image
+ * keeps them and a host needs no fixed API field for each. */
+#include "../mod/mini_mod.h"
+
+typedef uint8_t u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+
+#define BT_IMAGE 1
+#define BT_CLASSIC 1
+#define BT_KBD 1                        /* (the central's prototypes and roles) */
+#define BT_SERIAL 1
+#define BLE_OSC_CAP 11                  /* this board's crystal load capacitors (mod/ble.c) */
+#define BLE_OSC_SWEEP 0u
+#define BLE_LIVE 1
+
+extern const mm_api_t mm_image_api;            /* arena.c: the image's own calls */
+static const mm_api_t *A = &mm_image_api;
+
+#include "../mod/bt/bt_rt.c"
+#include "../mod/bt/bt_irq.c"
+#include "../mod/bt/bt_os.c"
+
+/* ---- what the classic part asks for besides (the headset thread's link probe, 2026-12-08) ---- */
+#define OS_NO_ERR 0
+#define OS_TIMEOUT 11                   /* include_lib/system/os/os_error.h */
+int os_sem_create(void *sem, int n) { *(volatile u32 *)sem = (u32)n; return OS_NO_ERR; }
+int os_sem_set(void *sem, u16 n) { *(volatile u32 *)sem = n; return OS_NO_ERR; }
+/* The controller's one task waits here only for what its own interrupts post (it has no other
+ * task to wait for): the timers keep running meanwhile, as they would under JieLi's RTOS. A
+ * timeout is in the RTOS's 10 ms ticks, 0 for no end. */
+int os_sem_pend(void *sem, int timeout) {
+  u32 t0 = now_ms();
+  volatile u32 *s = (volatile u32 *)sem;
+  for (;;) {
+    u32 o = irq_save();
+    if (*s) {
+      --*s;
+      irq_restore(o);
+      return OS_NO_ERR;
+    }
+    irq_restore(o);
+    if (timeout && now_ms() - t0 >= (u32)timeout * 10u) return OS_TIMEOUT;
+    timers_run(now_ms());
+    delay(100);
+  }
+}
+const char *os_current_task(void) { return "btctrler"; }
+void *zalloc(u32 n) { return malloc(n); }          /* (malloc clears what it gives) */
+static u16 timeout_add(void *priv, void (*f)(void *), u32 msec) {
+  u16 id = sys_timer_add(priv, f, msec);
+  if (id) tm[id - 1].once = 1;
+  return id;
+}
+u16 sys_timeout_add(void *priv, void (*f)(void *), u32 msec) { return timeout_add(priv, f, msec); }
+u16 usr_timeout_add(void *priv, void (*f)(void *), u32 msec, u8 prio) { (void)prio; return timeout_add(priv, f, msec); }
+u16 usr_timer_add(void *priv, void (*f)(void *), u32 msec, u8 prio) { (void)prio; return sys_timer_add(priv, f, msec); }
+void usr_timeout_del(u16 id) { sys_timeout_del(id); }
+void usr_timer_del(u16 id) { sys_timeout_del(id); }
+void sys_timer_del(u16 id) { sys_timeout_del(id); }
+void unrequest_irq(u8 index) {
+  u32 sh;
+  if (index >= 64) return;
+  sh = (index & 7u) * 4u;
+  local_irq_disable();
+  IP_REG[index >> 3] &= ~(15u << sh);
+  local_irq_enable();
+}
+#define ANA_WLA_CON8_CAPS (*(volatile u32 *)0x1E1920u)
+u32 clk_get_osc_cap(void) { return ANA_WLA_CON8_CAPS >> 11 & 0xFFu; }
+u8 low_power_get_default_osc_type(void) { return 0; }
+void low_power_reset_osc_type(u8 type) { (void)type; }
+/* nothing of these here: no TWS, no flash writes, no events to an app, no trim store */
+const u8 sniff_support_reset_anchor_point = 0;
+const u32 sniff_long_interval = 0;
+void lmp_ch_update_resume_hdl(void *p) { (void)p; }
+int norflash_ioctl(void *dev, u32 cmd, u32 arg) { (void)dev; (void)cmd; (void)arg; return -1; }
+void sys_event_notify(void *e) { (void)e; }
+int user_send_cmd_prepare(int op, int argc, u8 *argv) { (void)op; (void)argc; (void)argv; return -1; }
+void put_buf(const u8 *b, int n) { (void)b; (void)n; }
+u32 get_chip_id(void) { return 0; }
+void doe(u16 k, void *p, int n, u32 a) { (void)k; (void)p; (void)n; (void)a; }
+const char __VERSION_BEGIN[4] = "BF8";
+struct tws_func_stub_t { void *a; };
+TAG(c_BL) TAG(d_BL) TAG(e_BL) TAG(i_BL) TAG(d_LMP) TAG(e_LMP) TAG(v_LMP) TAG(d_TWS) TAG(i_TWS)
+/* the classic ACL pools (JieLi's linker scripts place them; 3 x 512 each is the HFP's need) */
+#define BT_ACL_POOL (3u * 512u)
+u8 acl_tx_pool[BT_ACL_POOL] __attribute__((aligned(4)));
+u8 acl_rx_pool[BT_ACL_POOL] __attribute__((aligned(4)));
+__asm__(".global acl_tx_pool_end\n"
+        ".set acl_tx_pool_end, acl_tx_pool + 1536\n"
+        ".global acl_rx_pool_end\n"
+        ".set acl_rx_pool_end, acl_rx_pool + 1536\n");
+
+/* ---- the controller's heap: the image's own RAM, under the module arena ---- */
+#define BT_HEAP (24u * 1024u)
+static u8 bt_heap[BT_HEAP] __attribute__((aligned(8)));
+
+/* ---- the run ---- */
+static const mm_bt_host_t *H;
+static volatile u32 end_sem;
+static int end_rc, phase;                          /* 0 not running, 1 up, 2 ending */
+static u32 t_end_asked, t_up;
+static u32 saved_icfg, saved_ipmask, saved_ip[8], saved_isr[64];
+
+/* the controller's task waits here; the host's work runs while its queue is empty */
+int os_taskq_pend(const char *fmt, int *msg, int n) {
+  (void)fmt;
+  for (;;) {
+    u32 now = now_ms();
+    if (phase == 2 && (end_sem || now - t_end_asked > 1000u)) esc_out(end_rc);
+    if (q_tail != q_head) {
+      local_irq_disable();
+      for (int i = 0; i < n && i < QW; i++) msg[i] = q[q_tail][i];
+      q_tail = (q_tail + 1) % QN;
+      local_irq_enable();
+      return OS_TASKQ;
+    }
+    timers_run(now);
+    while (in_tail != in_head) {                   /* what the controller sent up */
+      u32 i = in_tail;
+      if (in[i].type == 2 && in[i].p) H->in(2, in[i].p, in[i].n);
+      else H->in(in[i].type, in[i].b, in[i].len);
+      in_tail = (in_tail + 1) % IN_N;
+    }
+    if (in_keep_full) {
+      H->in(in_keep.type, in_keep.b, in_keep.len);
+      in_keep_full = 0;
+    }
+    if (phase == 1 && H->poll) H->poll(now);
+  }
+}
+
+static void bt_end(int rc) {
+  if (phase != 1) return;
+  phase = 2;
+  end_rc = rc;
+  t_end_asked = now_ms();
+  int msg[1] = {(int)(intptr_t)&end_sem};
+  os_taskq_post_type("btctrler", 0x40000D, 1, msg);   /* the controller's own shutdown */
+}
+
+static void bt_acl(int type, const u8 *p, int n) {
+  if (phase == 1 && ble_to_controller) ble_to_controller(type, p, n);
+}
+
+static void say_end(int rc) {
+  char t[128], *p = mm_int(mm_put(t, "bt end rc="), rc);
+  p = mm_int(mm_put(p, " t="), (int32_t)(now_ms() - t_up));
+  p = mm_int(mm_put(p, " posts="), (int32_t)q_posts);
+  p = mm_int(mm_put(p, " full="), (int32_t)q_full);
+  p = mm_int(mm_put(p, " ev="), (int32_t)ev_count);
+  p = mm_int(mm_put(p, " drop="), (int32_t)in_drop);
+  p = mm_int(mm_put(p, " kept="), (int32_t)in_kept);
+  p = mm_int(mm_put(p, " heap="), (int32_t)heap_peak);
+  p = mm_int(mm_put(p, " irq="), (int32_t)isr_count);
+  mm_int(mm_put(p, " fail="), fail);
+  line(t);
+}
+
+static int bt_run(const mm_bt_host_t *h) {
+  static const u8 mac0[6] = {0x01, 0x4E, 0x49, 0x4D, 0x46, 0xC2};
+  u32 icfg_end;
+  int rc;
+
+  if (phase || !h || !h->in) return -1;
+  H = h;
+  heap = bt_heap;
+  heap_len = BT_HEAP;
+  heap_now = heap_peak = 0;
+  ((blk_t *)heap)->size = heap_len;
+  ((blk_t *)heap)->used = 0;
+  q_head = q_tail = q_full = q_posts = q_wakes = 0;
+  in_head = in_tail = 0;
+  in_keep_full = 0;
+  end_sem = 0;
+  memset(tm, 0, sizeof tm);
+  clk_last = (u16)T2_CNT;
+  clk_ms = clk_rem = 0;
+  last_feed = A->ticks();
+  t_up = now_ms();
+
+  /* every interrupt off but the ones the controller asks for, all put back at the end */
+  saved_icfg = icfg_get();
+  cpu_cli();
+  saved_ipmask = IPMASK;
+  for (int i = 0; i < 8; i++) {
+    saved_ip[i] = IP_REG[i];
+    IP_REG[i] = 0;
+  }
+  for (int i = 0; i < 64; i++) saved_isr[i] = ISR_BASE[i];
+  IPMASK = 0;
+  osc_was = ANA_WLA_CON8;
+  osc_set = 1;
+  clk_set_default_osc_cap();
+  bt_pll_para(24000000u, 96000000u, 0, 0);
+  bt_max_pwr_set(h->tx_step, h->tx_step, h->tx_step, h->tx_step);
+  le_controller_set_mac((void *)(h->mac ? h->mac : mac0));
+  phase = 1;
+  btctrler_task_init(&transport, 0);
+  if (!task_fn) {
+    rc = -203;
+  } else {
+    icfg_set(icfg_get() | ICFG_GATE);
+    cpu_sti();
+    rc = esc_run(task_fn, task_arg);              /* back here only through esc_out */
+  }
+  cpu_cli();
+  icfg_end = icfg_get();
+  icfg_set((icfg_end & ~ICFG_GATES) | (saved_icfg & ICFG_GATES));
+  for (int i = 0; i < 8; i++) IP_REG[i] = saved_ip[i];
+  for (int i = 0; i < 64; i++) ISR_BASE[i] = saved_isr[i];
+  IPMASK = saved_ipmask;
+  irq_lock = 0;
+  ANA_WLA_CON8 = (ANA_WLA_CON8 & ~OSC_CAPS) | (osc_was & OSC_CAPS);
+  task_fn = 0;
+  phase = 0;
+  H = 0;
+  say_end(rc);
+  return rc;
+}
+
+/* ---- the controller's functions by name ---- */
+#define S(f) {#f, (void *)f},
+void lmp_hci_reset(void);
+void lmp_hci_write_local_address(void);
+void lmp_hci_read_local_address(void);
+void lmp_hci_write_scan_enable(void);
+void lmp_hci_write_class_of_device(void);
+void lmp_hci_write_local_name(void);
+void lmp_hci_write_simple_pairing_mode(void);
+void lmp_hci_write_page_timeout(void);
+void lmp_hci_write_connection_accept_timeout(void);
+void lmp_hci_write_link_supervision_timeout(void);
+void lmp_hci_inquiry(void);
+void lmp_hci_cancel_inquiry(void);
+void lmp_hci_remote_name_request(void);
+void lmp_hci_create_connection(void);
+void lmp_hci_connection_cancel(void);
+void lmp_hci_accept_connection_request(void);
+void lmp_hci_reject_connection_request(void);
+void lmp_hci_disconnect(void);
+void lmp_hci_io_capability_request_reply(void);
+void lmp_hci_user_confirmation_request_reply(void);
+void lmp_hci_user_confirmation_request_negative_reply(void);
+void lmp_hci_link_key_request_reply(void);
+void lmp_hci_link_key_request_negative_reply(void);
+void lmp_hci_pin_code_request_reply(void);
+void lmp_hci_pin_code_request_negative_reply(void);
+void lmp_hci_authentication_requested(void);
+void lmp_hci_set_connection_encryption(void);
+void lmp_hci_setup_sync_connection(void);
+void lmp_hci_accept_sco_connection_request(void);
+void lmp_hci_disconnect_sync_connection(void);
+void lmp_hci_exit_sniff_mode(void);
+void lmp_hci_send_packet(void);
+void lmp_private_get_tx_packet_buffer(void);
+void lmp_hci_private_free_acl_packet(void);
+void lmp_private_get_esco_packet(void);
+void lmp_private_free_esco_packet(void);
+void lmp_private_send_esco_packet(void);
+void lmp_private_get_esco_data_len(void);
+void lmp_private_get_esco_remain_buffer_size(void);
+void lmp_private_get_esco_conn_exist(void);
+void ll_hci_private_free_dma_rx(u8 *rx_head);
+static const struct { const char *name; void *f; } syms[] = {
+  S(lmp_hci_reset)
+  S(lmp_hci_write_local_address)
+  S(lmp_hci_read_local_address)
+  S(lmp_hci_write_scan_enable)
+  S(lmp_hci_write_class_of_device)
+  S(lmp_hci_write_local_name)
+  S(lmp_hci_write_simple_pairing_mode)
+  S(lmp_hci_write_page_timeout)
+  S(lmp_hci_write_connection_accept_timeout)
+  S(lmp_hci_write_link_supervision_timeout)
+  S(lmp_hci_inquiry)
+  S(lmp_hci_cancel_inquiry)
+  S(lmp_hci_remote_name_request)
+  S(lmp_hci_create_connection)
+  S(lmp_hci_connection_cancel)
+  S(lmp_hci_accept_connection_request)
+  S(lmp_hci_reject_connection_request)
+  S(lmp_hci_disconnect)
+  S(lmp_hci_io_capability_request_reply)
+  S(lmp_hci_user_confirmation_request_reply)
+  S(lmp_hci_user_confirmation_request_negative_reply)
+  S(lmp_hci_link_key_request_reply)
+  S(lmp_hci_link_key_request_negative_reply)
+  S(lmp_hci_pin_code_request_reply)
+  S(lmp_hci_pin_code_request_negative_reply)
+  S(lmp_hci_authentication_requested)
+  S(lmp_hci_set_connection_encryption)
+  S(lmp_hci_setup_sync_connection)
+  S(lmp_hci_accept_sco_connection_request)
+  S(lmp_hci_disconnect_sync_connection)
+  S(lmp_hci_exit_sniff_mode)
+  S(lmp_hci_send_packet)
+  S(lmp_private_get_tx_packet_buffer)
+  S(lmp_hci_private_free_acl_packet)
+  S(lmp_private_get_esco_packet)
+  S(lmp_private_free_esco_packet)
+  S(lmp_private_send_esco_packet)
+  S(lmp_private_get_esco_data_len)
+  S(lmp_private_get_esco_remain_buffer_size)
+  S(lmp_private_get_esco_conn_exist)
+  S(ll_hci_init)
+  S(ll_hci_set_event_mask)
+  S(dev_hci_set_event_mask)
+  S(ll_hci_adv_set_params)
+  S(ll_hci_adv_set_data)
+  S(ll_hci_adv_scan_response_set_data)
+  S(ll_hci_adv_enable)
+  S(ll_hci_disconnect)
+  S(ll_hci_scan_set_params)
+  S(ll_hci_scan_enable)
+  S(ll_hci_create_conn_ext)
+  S(ll_hci_create_conn_cancel)
+  S(ll_hci_start_encryption)
+  S(ll_hci_get_le_rand)
+  S(ll_hci_connection_update)
+  S(ll_hci_private_free_dma_rx)
+};
+
+int strcmp(const char *a, const char *b) {
+  while (*a && *a == *b) a++, b++;
+  return (u8)*a - (u8)*b;
+}
+
+static void *bt_sym(const char *name) {
+  for (u32 i = 0; i < sizeof syms / sizeof syms[0]; i++)
+    if (!strcmp(syms[i].name, name)) return syms[i].f;
+  return 0;
+}
+
+const mm_bt_api_t bt_api = {bt_run, bt_end, bt_acl, bt_sym};
