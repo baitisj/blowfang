@@ -476,6 +476,14 @@ int main(int argc, char **argv) {
   check(called("ssp 1") && called("cod 400204") && called("scan 3"), "set up: SSP, phone class, scans on");
   check(called("inquiry 9E8B33 4") && hag_state() == HAG_FIND, "no bond: inquiry");
   clear();
+  evt(0x01, (const uint8_t *)"\0", 1);           /* image 8 may hand the end up before the answer */
+  ev_inq_rssi(HS, 0x240404, -45);
+  now += HAG_RETRY_MS + 10;
+  hag_poll();
+  check(called("create_connection A1") && hag_state() == HAG_PAGE, "an answer after its inquiry's end: paged at the retry");
+  hag_close();
+  hag_open(&ctrl, 0, 0);
+  clear();
   ev_inq_rssi(PH, 0x5A020C, -30);                  /* a phone, loudest: passed over */
   ev_inq_rssi(HS2, 0x240404, -70);
   ev_inq_rssi(HS, 0x240404, -45);
