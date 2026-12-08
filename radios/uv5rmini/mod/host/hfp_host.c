@@ -610,6 +610,17 @@ int main(int argc, char **argv) {
   pump();
   check(strstr(HF.got, "+BVRA: 1") != 0, "and tells the headset (+BVRA: 1)");
   check(hag_event() == HAG_EV_TALK, "the radio's PTT: the same talk event as the button's");
+  {
+    uint8_t d[17] = {0, 3, 0};                   /* voice link handle 3 */
+    memcpy(d + 3, HS, 6); d[9] = 2; d[12] = 60; d[14] = 60; d[16] = 2;
+    evt(0x2C, d, 17);
+  }
+  check(hag_state() == HAG_TALK, "the radio's voice link up");
+  ev_h(0x05, 0, 3, 1, 0x13);                       /* the headset closes it while the PTT is held */
+  check(hag_event() == HAG_EV_STOP && hag_state() == HAG_READY, "the headset closed the voice: stop");
+  clear();
+  check(hag_talk(0) && hag_event() == HAG_EV_NONE && !called("disconnect_sync"),
+        "the PTT let go after that: nothing more (no second stop)");
 
   /* the link drops: the bond is paged */
   clear();

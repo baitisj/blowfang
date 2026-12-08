@@ -22,8 +22,8 @@ writes them: "hag st=00000001", it looks for a headset), then:
   6. AT+BVRA=0, the radio closes the voice link; RFCOMM closed; BlueZ forgets the radio.
 With --radio-opens steps 5 and 6 come from the radio instead (its PTT; on the bench a module built
 with -D HS_AUTO_TALK=N holds it for a while once): the tool sends no AT+BVRA, waits up to 60 s for
-the radio's voice link, writes into it until the radio closes it (or the clip ends), and expects
-the radio's own "+BVRA: 1" line among the answers.
+the radio's voice link, writes the tones (or the clip) into it and then silence until the radio
+closes it (RADIO_TAIL_S at most), and expects the radio's own "+BVRA: 1" line among the answers.
 With --clip the tool writes a speech clip instead of the tones (for mod/hssotto.c, which codes the
 talk into sotto and sends it on the air after the stop: a Pluto's `tnc --heard` and hs_air.py check
 that side).
@@ -91,6 +91,7 @@ AT_SLC = (
     "AT+CMER=3,0,0,1",
 )
 RE_PCM = re.compile(r"hs pcm sec=(\d+) n=(\d+) rms=(\d+) peak=(\d+) lost=(\d+)")
+RADIO_TAIL_S = 30                                 # --radio-opens: silence after the plan, at most
 SCO_SIZE = 48                                     # bytes written until the first packet comes in
 AUDIO_EVERY_S = 0.3                               # the audio guard's look at PipeWire's cards
 LOUD_RMS = 2000                                   # a tone at amplitude 0.3 is near 7000
@@ -374,20 +375,24 @@ def rfcomm_and_voice(addr, own, sess, guard):
         mtu = struct.unpack("H", link.getsockopt(SOL_SCO, SCO_OPTIONS, 2))[0] or 48
         sess.step(f"voice link up (SCO, {mtu} bytes a packet)")
         pcm = clip_pcm(sess.o.clip) if getattr(sess.o, "clip", None) else tone_pcm()
+        out = pcm                                   # with --radio-opens: then silence until the radio
+        if radio_opens:                             # closes the link (its PTT let go), so the close is
+            out = pcm + bytes(2 * RATE * RADIO_TAIL_S)  # the radio's and not ours
         sent = 0
         heard = bytearray()
         sizes = {}
         size = SCO_SIZE                             # written as the adapter delivers: the size of what
         link.setblocking(False)                     # came in last (PipeWire does the same), not the MTU
         t_next = time.monotonic()
-        while sent < len(pcm) and not guard.tripped:
+        while sent < len(out) and not guard.tripped:
             wait = max(0.0, t_next - time.monotonic())
             ready, _, _ = select.select([link], [], [], wait)
             try:
                 if ready:                           # take everything the radio sent before writing
                     d = link.recv(mtu)
                     if not d:                       # the link closed (the radio reset or hung up)
-                        sess.step("the voice link closed under us")
+                        sess.step("the radio closed the voice link" if radio_opens and sent >= len(pcm)
+                                  else "the voice link closed under us")
                         break
                     heard += d
                     sizes[len(d)] = sizes.get(len(d), 0) + 1
@@ -395,23 +400,28 @@ def rfcomm_and_voice(addr, own, sess, guard):
                     continue
                 if time.monotonic() < t_next:
                     continue
-                link.send(pcm[sent:sent + size])
+                link.send(out[sent:sent + size])
                 sent += size
                 t_next += size / 2 / RATE
             except (BlockingIOError, InterruptedError):
                 continue
             except OSError as e:
-                sess.step(f"the voice link failed: {e}")
+                sess.step("the radio closed the voice link" if radio_opens and sent >= len(pcm)
+                          else f"the voice link failed: {e}")
                 break
+        if radio_opens and sent >= len(out):
+            sess.step(f"the radio kept the voice link {RADIO_TAIL_S} s past the plan")
         got = len(heard)
         sess.res["sco"] = {"mtu": mtu, "sent": sent, "got": got, "sizes_in": sizes}
         sess.res["sco"].update(heard_summary(bytes(heard)))
-        sess.step(f"tones sent ({sent // 2} samples); heard {got // 2} back")
+        sess.step(f"tones sent ({min(sent, len(pcm)) // 2} samples, then {max(0, sent - len(pcm)) // 2} "
+                  f"of silence); heard {got // 2} back")
         if radio_opens:                             # the radio closes it (its PTT let go): read its lines
             rf.settimeout(1.0)
             with contextlib.suppress(OSError):
                 buf += rf.recv(256).decode(errors="replace")
             sess.res["radio_bvra"] = "+BVRA: 1" in buf
+            sess.res["radio_bvra0"] = "+BVRA: 0" in buf
             sess.res["at"].append({"cmd": "(radio)", "answer": buf.strip(), "ok": sess.res["radio_bvra"]})
             buf = ""
             ok = ok and sess.res["radio_bvra"]

@@ -64,6 +64,7 @@ static struct {
   /* HFP */
   char at[80], ob[HAG_OB];                        /* a line in; the answer going out */
   uint8_t at_n, slc, ob_n, pend_n;
+  uint8_t talking;                                 /* a TALK event given, its STOP not yet */
   char pend[HAG_OB];                              /* what waits for credits */
   uint32_t hf_feat;
   /* to the module */
@@ -95,6 +96,8 @@ static void sayx(const char *s, uint32_t v) {      /* "s" and v in hex */
   say(b);
 }
 static void ev(uint8_t e) {
+  if (e == HAG_EV_TALK) S.talking = 1;
+  if (e == HAG_EV_STOP) S.talking = 0;
   if ((uint8_t)(S.ev_h + 1u) % 8u == S.ev_t) return;
   S.evq[S.ev_h] = e;
   S.ev_h = (uint8_t)((S.ev_h + 1u) % 8u);
@@ -818,6 +821,7 @@ static void link_reset(void) {
   S.hf_chan = 0;
   S.at_n = 0;
   S.ob_n = S.pend_n = 0;                          /* nothing of the last link's AT goes to the next */
+  S.talking = 0;
   S.rx_n = S.rx_want = 0;
   S.t_grace = 0;
   S.t_bye = 0;
@@ -917,6 +921,7 @@ static void hci_event(const uint8_t *e, int n) {
         S.sco = NONE;
         if (S.st == HAG_TALK) set_st(HAG_READY);
         say("hag voice down");
+        if (S.talking) ev(HAG_EV_STOP);            /* the headset closed it: the talk ends too */
         break;
       }
       if (h != S.h) break;
