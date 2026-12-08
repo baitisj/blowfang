@@ -54,6 +54,13 @@
 #define LINK_PA_FIRST 0         /* with LINK_PA_SWEEP: the first ping's place in PA_SWEEP, to run
                                    the sweep in parts and look at the levels in between */
 #endif
+#ifndef LINK_DEV_SWEEP
+#define LINK_DEV_SWEEP 0        /* 1 (not with LINK_PA_SWEEP): ping n goes out with the nth gain of
+                                   DEV_SWEEP in REG_70, its data "MINI DEV  hh", all at LINK_PA: the
+                                   data's deviation against the gain, read on the Pluto (which needs
+                                   the amplifier on: -D LINK_PA=104). The sweep ends with its last
+                                   gain, so LINK_PING may be more than it takes */
+#endif
 #ifndef LINK_DIAG
 #define LINK_DIAG 0             /* 1, for the bench: the chip's registers at the start; what each
                                    of the first four overs left changed; and every packet that
@@ -314,6 +321,29 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       mm_hex((char *)d + 10, pa, 2);
       said_pa = pa;
       r = link_send(api, &L, ML_DATA, (int)q, d, 12, pa);
+#elif LINK_DEV_SWEEP
+      static const uint8_t DEV_SWEEP[] = {16,
+                                          24,
+                                          32,
+                                          40,
+                                          48,
+                                          56,
+                                          64,
+                                          80,
+                                          96,
+                                          127};
+      static uint8_t d[12] = "MINI DEV  ";
+      uint32_t at = pings, gain;
+      int r;
+      gain = DEV_SWEEP[at < sizeof DEV_SWEEP ? at : sizeof DEV_SWEEP - 1];
+      pings++;
+      if (at + 1u >= sizeof DEV_SWEEP) pings = LINK_PING;
+      q = at + 1u;
+      mm_hex((char *)d + 10, gain, 2);
+      said_pa = gain;
+      link_txgain = (uint16_t)(0x0080u | gain);
+      r = link_send(api, &L, ML_DATA, (int)q, d, 12, LINK_PA);
+      link_txgain = LINK_TXGAIN;
 #else
       static uint8_t d[12] = "MINI PING ";
       int r;
@@ -326,6 +356,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       p = mm_int(mm_put(p, " r="), r);
       p = link_tx_bat(p, L.bat_idle, L.bat_tx);
       if (LINK_PA_SWEEP) mm_hex(mm_put(p, " pa="), said_pa, 2);
+      if (LINK_DEV_SWEEP) mm_hex(mm_put(p, " gain="), said_pa, 2);
       api->say(t);
       show();
       if (r == -4) break;

@@ -795,7 +795,19 @@ second `plain` on the Pluto's modem (`--after-heard 2`) answers with two of its 
 both whole, and the job passes only when each has the other's frames, checked by the frames'
 own CRCs. The Pluto on its stub does not see this radio with the amplifier off, so that job's
 module is built with `-D BLE_LINK_PA=104`: the amplifier just on, about 9 dB under the radio's
-own low power (docs/uv5rmini-characteristics.md).
+own low power (docs/uv5rmini-characteristics.md). It passed on the bench as well (job
+mini-tnc2-trial-510e3dc-a, 2026-12-07 23:19Z): 8 of 8 pieces each way, both frames whole at
+both ends, the radio hearing the Pluto at -79 to -83 dBm. Two things it showed: this radio's
+data deviation is about 5.9 kHz (wide; `ML_TXGAIN` wants turning down), and with the amplifier
+on the eight pieces went out in three overs where they took two with it off.
+
+And Ragtime itself (job mini-ragtime-510e3dc-a, 2026-12-07 23:54Z): two copies of the
+application, each started with `--config` on a settings file of its own (calls AG7EW and
+AG7EW-2: a copy ignores records from its own call, and the comparison is of the whole string),
+frame bytes 40, one on this radio's modem and one on the Pluto's. Chat lines went both ways,
+short ones and lines of about 100 characters, in 6 to 18 seconds, each marked sent at its
+sender, with nothing in Ragtime changed. The same two copies on `serve --radio pair` do it with
+no radio in 4 to 5 seconds, which is the way to try a Ragtime setting before anything keys.
 
 `mod/stripes.c` asks the one thing no read-back can tell: which way the panel's colour stripes
 run. The UV-21 draws its small text on them (two stripes a font column, 32 characters across
