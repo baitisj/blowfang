@@ -16,11 +16,13 @@
      BK_H                  the handle's type (the radio API pointer, say)
      BK_RD(h, c, reg)      read register reg of chip c (0 on a one-chip radio) through h
      BK_WR(h, c, reg, v)   write it
-   A one-chip radio ignores c; the RT-950 passes the chip it means. The functions keep the
+   A one-chip radio ignores c; the RT-950 passes the chip it means. A file may include this one
+   for the constants first and again with BK_WR defined for the functions. The functions keep the
    radios' own order of reads and writes exactly: the UV-21's recorded streams
    (tests/test_uv21_equiv.py) and test_uv21_surf's write-for-write checks hold them to it. */
 #ifndef BK_RX_INC
 #define BK_RX_INC
+#include <stdint.h>
 
 /* ---- the audio path, REG_47: the AF output's source in bits 11-8 ---- */
 #define AF_FM 0x6140u
@@ -44,7 +46,7 @@
 /* ---- fixed receiver gains, REG_13 (LNA short [9:8], LNA [7:5], mixer [4:3], PGA [2:0]) ----
    from the most down: about 0, -7, -12, -17, -22, -27, -33 and -45 dB by egzumer's table of the
    steps; -7 is Aura's own top AGC entry. REG_7E bit 15 (with 0xB000) holds the gain fixed. */
-static const uint16_t GAINS[] = {
+static const uint16_t GAINS[] __attribute__((unused)) = {
     0x03FFu,
     0x03BEu,
     0x037Eu,
@@ -57,7 +59,7 @@ static const uint16_t GAINS[] = {
 /* ---- the chip's squelch ----
    glitch close (REG_4D [7:0]), glitch open (REG_4E [7:0]), noise close/open (REG_4F), RSSI
    open/close (REG_78); open all the way = egzumer's squelch 0: glitch 255, noise 127, RSSI 0 */
-static const uint8_t SQ_REGS[4] = {
+static const uint8_t SQ_REGS[4] __attribute__((unused)) = {
     0x4D,
     0x4E,
     0x4F,
@@ -80,7 +82,12 @@ static inline uint32_t bk_rx_word(uint32_t hz, uint32_t idx) {
   return idx > 8u ? word + adj : word - adj;
 }
 
-#ifdef BK_WR
+#endif /* BK_RX_INC */
+
+/* the functions: once, the first time it is included with BK_WR defined (a file may take the
+   constants alone first) */
+#if defined(BK_WR) && !defined(BK_RX_FNS)
+#define BK_RX_FNS
 
 /* (a one-chip radio's BK_RD and BK_WR may use neither the handle nor the chip) */
 #define BK_USE(h, c) ((void)(h), (void)(c))
@@ -123,20 +130,19 @@ static inline void bk_rx_squelch(BK_H h, int c, int open, uint16_t sq[4]) {
   int k;
   BK_USE(h, c);
   if (open)
-    for (k = 0; k < 4; k++) sq[k] = BK_RD(h, c, SQ_REGS[k]);
-  BK_WR(h, c, 0x4Du, open ? (uint16_t)((sq[0] & 0xFF00u) | 0xFFu) : sq[0]);
-  BK_WR(h, c, 0x4Eu, open ? (uint16_t)((sq[1] & 0xFF00u) | 0xFFu) : sq[1]);
-  BK_WR(h, c, 0x4Fu, open ? 0x7F7Fu : sq[2]);
-  BK_WR(h, c, 0x78u, open ? 0x0000u : sq[3]);
+    for (k = 0; k < 4; k++) sq[k] = (uint16_t)BK_RD(h, c, SQ_REGS[k]);
+  BK_WR(h, c, 0x4Du, (uint16_t)(open ? (sq[0] & 0xFF00u) | 0xFFu : sq[0]));
+  BK_WR(h, c, 0x4Eu, (uint16_t)(open ? (sq[1] & 0xFF00u) | 0xFFu : sq[1]));
+  BK_WR(h, c, 0x4Fu, (uint16_t)(open ? 0x7F7Fu : sq[2]));
+  BK_WR(h, c, 0x78u, (uint16_t)(open ? 0x0000u : sq[3]));
 }
 
 /* the gain: fixed at GAINS[g - 1], or (g 0) the AGC as the firmware had it, r13 and r7e being
    REG_13 and REG_7E as read before */
 static inline void bk_rx_gain(BK_H h, int c, int g, uint16_t r13, uint16_t r7e) {
   BK_USE(h, c);
-  BK_WR(h, c, 0x13u, g ? GAINS[g - 1] : r13);
+  BK_WR(h, c, 0x13u, (uint16_t)(g ? GAINS[g - 1] : r13));
   BK_WR(h, c, 0x7Eu, (uint16_t)(g ? (r7e & 0x0FFFu) | 0xB000u : r7e));
 }
 
 #endif /* BK_WR */
-#endif /* BK_RX_INC */
