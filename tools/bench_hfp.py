@@ -96,6 +96,7 @@ AT_SLC = (
     "AT+CMER=3,0,0,1",
 )
 RE_PCM = re.compile(r"hs pcm sec=(\d+) n=(\d+) rms=(\d+) peak=(\d+) lost=(\d+)")
+TALK_WAIT_S = 180.0                               # --talks: the most between one talk's end and the next
 RADIO_TAIL_S = 30                                 # --radio-opens: silence after the plan, at most
 LISTEN_MAX_S = 60                                 # --listen: the longest play listened to
 SCO_SIZE = 48                                     # bytes written until the first packet comes in
@@ -406,73 +407,85 @@ def rfcomm_and_voice(addr, own, sess, guard):
         else:
             sco.settimeout(15.0)
             ok = at("AT+BVRA=1") and ok
-        try:
-            link, peer = sco.accept()
-        except socket.timeout:
-            sess.step("no voice link from the radio in " + (f"{wait_s:g} s" if radio_opens else "15 s"))
-            sess.res["at_ok"] = ok and (radio_opens or at("AT+BVRA=0"))
-            return
-        guard.hold(link)
-        mtu = struct.unpack("H", link.getsockopt(SOL_SCO, SCO_OPTIONS, 2))[0] or 48
-        sess.step(f"voice link up (SCO, {mtu} bytes a packet)")
-        out = pcm                                   # with --radio-opens: then silence until the radio
-        if radio_opens:                             # closes the link (its PTT let go), so the close is
-            out = pcm + bytes(2 * RATE * (LISTEN_MAX_S if listen else RADIO_TAIL_S))  # the radio's
-        sent = 0
-        heard = bytearray()
-        sizes = {}
-        size = SCO_SIZE                             # written as the adapter delivers: the size of what
-        link.setblocking(False)                     # came in last (PipeWire does the same), not the MTU
-        t_next = time.monotonic()
-        while sent < len(out) and not guard.tripped:
-            wait = max(0.0, t_next - time.monotonic())
-            ready, _, _ = select.select([link], [], [], wait)
+        talks = o_talks(sess.o) if radio_opens and not listen else 1
+        sess.res["sco_talks"] = []
+        for k in range(talks):                      # --talks N: the radio's PTT opens it N times
+            if k:
+                sco.settimeout(TALK_WAIT_S)
             try:
-                if ready:                           # take everything the radio sent before writing
-                    d = link.recv(mtu)
-                    if not d:                       # the link closed (the radio reset or hung up)
-                        sess.step("the radio closed the voice link" if radio_opens and sent >= len(pcm)
-                                  else "the voice link closed under us")
-                        break
-                    heard += d
-                    sizes[len(d)] = sizes.get(len(d), 0) + 1
-                    size = max(2, min(len(d), mtu) & ~1)
+                link, peer = sco.accept()
+            except socket.timeout:
+                if k:                               # a later talk never came
+                    sess.step(f"no voice link for talk {k + 1} in {TALK_WAIT_S:g} s")
+                    ok = False
+                    break
+                sess.step("no voice link from the radio in " + (f"{wait_s:g} s" if radio_opens else "15 s"))
+                sess.res["at_ok"] = ok and (radio_opens or at("AT+BVRA=0"))
+                return
+            guard.hold(link)
+            mtu = struct.unpack("H", link.getsockopt(SOL_SCO, SCO_OPTIONS, 2))[0] or 48
+            sess.step(f"voice link up (SCO, {mtu} bytes a packet)")
+            out = pcm                                   # with --radio-opens: then silence until the radio
+            if radio_opens:                             # closes the link (its PTT let go), so the close is
+                out = pcm + bytes(2 * RATE * (LISTEN_MAX_S if listen else RADIO_TAIL_S))  # the radio's
+            sent = 0
+            heard = bytearray()
+            sizes = {}
+            size = SCO_SIZE                             # written as the adapter delivers: the size of what
+            link.setblocking(False)                     # came in last (PipeWire does the same), not the MTU
+            t_next = time.monotonic()
+            while sent < len(out) and not guard.tripped:
+                wait = max(0.0, t_next - time.monotonic())
+                ready, _, _ = select.select([link], [], [], wait)
+                try:
+                    if ready:                           # take everything the radio sent before writing
+                        d = link.recv(mtu)
+                        if not d:                       # the link closed (the radio reset or hung up)
+                            sess.step("the radio closed the voice link" if radio_opens and sent >= len(pcm)
+                                      else "the voice link closed under us")
+                            break
+                        heard += d
+                        sizes[len(d)] = sizes.get(len(d), 0) + 1
+                        size = max(2, min(len(d), mtu) & ~1)
+                        continue
+                    if time.monotonic() < t_next:
+                        continue
+                    link.send(out[sent:sent + size])
+                    sent += size
+                    t_next += size / 2 / RATE
+                except (BlockingIOError, InterruptedError):
                     continue
-                if time.monotonic() < t_next:
-                    continue
-                link.send(out[sent:sent + size])
-                sent += size
-                t_next += size / 2 / RATE
-            except (BlockingIOError, InterruptedError):
-                continue
-            except OSError as e:
-                sess.step("the radio closed the voice link" if radio_opens and sent >= len(pcm)
-                          else f"the voice link failed: {e}")
-                break
-        if radio_opens and sent >= len(out):
-            sess.step(f"the radio kept the voice link {(len(out) - len(pcm)) // (2 * RATE)} s past the plan")
-        if listen and getattr(sess.o, "heard_out", None):   # (hamlet's run folder only)
-            with open(sess.o.heard_out, "wb") as f:
-                f.write(bytes(heard))
-        got = len(heard)
-        sess.res["sco"] = {"mtu": mtu, "sent": sent, "got": got, "sizes_in": sizes}
-        sess.res["sco"].update(heard_summary(bytes(heard)))
-        sess.step(f"tones sent ({min(sent, len(pcm)) // 2} samples, then {max(0, sent - len(pcm)) // 2} "
-                  f"of silence); heard {got // 2} back")
-        if radio_opens:                             # the radio closes it (its PTT let go): read its lines
-            rf.settimeout(1.0)
+                except OSError as e:
+                    sess.step("the radio closed the voice link" if radio_opens and sent >= len(pcm)
+                              else f"the voice link failed: {e}")
+                    break
+            if radio_opens and sent >= len(out):
+                sess.step(f"the radio kept the voice link {(len(out) - len(pcm)) // (2 * RATE)} s past the plan")
+            if listen and getattr(sess.o, "heard_out", None):   # (hamlet's run folder only)
+                with open(sess.o.heard_out, "wb") as f:
+                    f.write(bytes(heard))
+            got = len(heard)
+            sco_k = {"mtu": mtu, "sent": sent, "got": got, "sizes_in": sizes}
+            sco_k.update(heard_summary(bytes(heard)))
+            sess.res["sco_talks"].append(sco_k)
+            if not k:                                   # (the first talk's, as before --talks)
+                sess.res["sco"] = sco_k
+            sess.step(f"tones sent ({min(sent, len(pcm)) // 2} samples, then {max(0, sent - len(pcm)) // 2} "
+                      f"of silence); heard {got // 2} back")
+            if radio_opens:                             # the radio closes it (its PTT let go): read its lines
+                rf.settimeout(1.0)
+                with contextlib.suppress(OSError):
+                    buf += rf.recv(256).decode(errors="replace")
+                sess.res["radio_bvra"] = sess.res.get("radio_bvra", True) and "+BVRA: 1" in buf
+                sess.res["radio_bvra0"] = sess.res.get("radio_bvra0", True) and "+BVRA: 0" in buf
+                want = ("+BVRA" not in buf) if listen else sess.res["radio_bvra"]   # (a play is not a talk)
+                sess.res["at"].append({"cmd": "(radio)", "answer": buf.strip(), "ok": want})
+                buf = ""
+                ok = ok and want
+            else:
+                ok = at("AT+BVRA=0") and ok
             with contextlib.suppress(OSError):
-                buf += rf.recv(256).decode(errors="replace")
-            sess.res["radio_bvra"] = "+BVRA: 1" in buf
-            sess.res["radio_bvra0"] = "+BVRA: 0" in buf
-            want = ("+BVRA" not in buf) if listen else sess.res["radio_bvra"]   # (a play is not a talk)
-            sess.res["at"].append({"cmd": "(radio)", "answer": buf.strip(), "ok": want})
-            buf = ""
-            ok = ok and want
-        else:
-            ok = at("AT+BVRA=0") and ok
-        with contextlib.suppress(OSError):
-            link.close()
+                link.close()
         sess.res["at_ok"] = ok
         time.sleep(2.0)
     finally:
@@ -481,6 +494,11 @@ def rfcomm_and_voice(addr, own, sess, guard):
                 sco.close()
         with contextlib.suppress(OSError):
             rf.close()
+
+
+def o_talks(o):
+    """--talks, 1 when absent (older callers' namespaces)"""
+    return max(1, int(getattr(o, "talks", 1) or 1))
 
 
 async def bluez(o, sess):
@@ -679,6 +697,9 @@ def options(argv=None):
     h.add_argument("--radio-opens", action="store_true",
                    help="the radio opens and closes the voice link itself (its PTT; -D HS_AUTO_TALK on the "
                         "bench): send no AT+BVRA")
+    h.add_argument("--talks", type=int, default=1,
+                   help="--radio-opens: the radio opens the voice link this many times (-D HS_AUTO_TALKS); "
+                        "the clip goes into each")
     h.add_argument("--listen", action="store_true",
                    help="the radio plays a talk it heard on the air into the voice link (mod/hsplay.c): send no "
                         "AT+BVRA, wait --listen-wait s for its voice link, write silence, keep what is heard")
@@ -692,6 +713,8 @@ def options(argv=None):
             ap.error(f"--seconds: 1 to {SECONDS_MAX:g}")
         if not re.fullmatch(r"hci\d{1,2}", o.adapter):
             ap.error("--adapter: hciN")
+        if not 1 <= o.talks <= 8:
+            ap.error("--talks: 1 to 8")
         if o.clip and not os.path.isfile(o.clip):
             ap.error(f"--clip {o.clip}: no such file")
     return o
