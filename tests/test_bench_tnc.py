@@ -7,6 +7,8 @@ import re
 import sys
 import threading
 
+import pytest
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
@@ -179,3 +181,45 @@ def test_the_two_way_job_with_the_pluto_is_one_the_runner_takes(tmp_path, monkey
         {"do": "wait", "pattern": '"pass": true', "file": "plain.json", "seconds": 30}]
     with __import__("pytest").raises(SystemExit):
         bt.options(["job", "--far", "pluto", "--pa", "200"])
+
+
+def test_the_rate_trial_jobs_are_ones_the_runner_takes(tmp_path, monkeypatch, capsys):
+    """`rate tx` and `rate rx`: the Mini's link module at another rate against the Pluto's modem"""
+    wk = tmp_path / "work"
+    monkeypatch.setenv("BLOWFANG_WORK", str(wk))
+    monkeypatch.setenv("BLOWFANG_REPO", ROOT)
+    import bench_runner as br
+    out = wk / "runs" / "mini-rate-test"
+    out.mkdir(parents=True)
+    (out / "batt.m5u").write_bytes(b"batt")
+    (out / "linkrx.m5u").write_bytes(b"link" * 1100)
+    built = ["--batt", str(out / "batt.m5u"), "--mod", str(out / "linkrx.m5u")]
+    assert bt.main(["rate", "tx", str(out), "--baud", "4800", "--id", "mini-rate-test-tx", *built]) == 0
+    assert "the Mini's deviation sweep at 4800 baud" in capsys.readouterr().out
+    j = json.loads((out / "JOB.json").read_text())
+    assert br.check_job(j) == []
+    assert [s["do"] + ("/" + s["ask"] if "ask" in s else "") for s in j["steps"]] == [
+        "mini.system/id", "mini.system/mod", "pluto", "mini.system/mod", "mini.system/mod", "mini.system/id"]
+    tnc = j["steps"][2]["args"]
+    assert tnc[0] == "tnc" and tnc[tnc.index("--baud") + 1] == "4800" and j["steps"][2]["background"] is True
+    assert float(tnc[tnc.index("--minutes") + 1]) * 60 >= bt.RATE_UPLOAD_S + bt.RATE_TX_S
+    assert bt.main(["rate", "rx", str(out), "--baud", "4800", "--dev", "5000", "--id", "mini-rate-test-rx", *built]) == 0
+    assert "+-5000 Hz; the Mini through its receiver's 10 settings, 22 s each" in capsys.readouterr().out
+    j = json.loads((out / "JOB.json").read_text())
+    assert br.check_job(j) == []
+    assert [s["do"] for s in j["steps"]] == ["mini.system", "mini.system", "pluto", "mini.system", "mini.system",
+                                             "mini.system"]
+    tnc = j["steps"][2]["args"]
+    assert tnc[tnc.index("--dev") + 1] == "5000"
+    # enough overs of its own to keep the Pluto sending through the upload and all ten settings
+    overs = int(tnc[tnc.index("--beacon") + 1])
+    assert overs == bt.rate_rx_overs(4800) and 275 < overs * (0.45 + 2.22 + bt.RATE_ID_S) < 320
+    assert overs * 5 <= 240 and bt.rate_rx_overs(1200) * 5 <= 240
+    # the builds: the link's own rate is CI's sweep build as it is; another rate says so; the rate register's word
+    assert "LINK_BAUD" not in " ".join(bt.rate_mod_args("tx", 2400))
+    assert "LINK_BAUD=4800" in bt.rate_mod_args("tx", 4800) and "LINK_DEV_SWEEP=1" in bt.rate_mod_args("tx", 4800)
+    assert bt.rate_mod_args("rx", 6347, 0xFFFF)[2:6] == ["-D", "LINK_BAUD=6347", "-D", "LINK_REG72=0xFFFF"]
+    assert "LINK_TRY_RX=1" in bt.rate_mod_args("rx", 4800) and "LINK_SECONDS=235" in bt.rate_mod_args("rx", 4800)
+    for bad in (["--baud", "9600"], ["--baud", "4800", "--dev", "9000"], ["--baud", "4800", "--batt", "x"]):
+        with pytest.raises(SystemExit):
+            bt.main(["rate", "rx", str(out), *bad])

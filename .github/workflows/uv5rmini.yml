@@ -241,6 +241,16 @@ jobs:
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/linkrx.c --level 4 \
             -D LINK_PING=12 -D LINK_DEV_SWEEP=1 -D LINK_PA=104 -D LINK_PING_S=20 -D LINK_SECONDS=230 \
             -o "$RUNNER_TEMP/mods/devsweep.m5u"
+          # the rate trials (tools/bench_tnc.py rate): that sweep at 4800 baud, and the receiver
+          # going through its settings at that rate; built so they keep building, bench only
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/linkrx.c --level 4 \
+            -D LINK_BAUD=4800 \
+            -D LINK_PING=12 -D LINK_DEV_SWEEP=1 -D LINK_PA=104 -D LINK_PING_S=20 -D LINK_SECONDS=230 \
+            -o "$RUNNER_TEMP/mods/rate-tx48.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/linkrx.c --level 2 \
+            -D LINK_BAUD=4800 \
+            -D LINK_TRY=22 -D LINK_TRY_RX=1 -D LINK_SECONDS=235 \
+            -o "$RUNNER_TEMP/mods/rate-rx48.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hang.c --level 3 \
             -D HANG_KEYED_SIM -o "$RUNNER_TEMP/mods/hangtx.m5u"
           # and the link on the Bluetooth pipe (ble.c -D BLE_LINK): listening only, for image 5,

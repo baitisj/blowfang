@@ -739,6 +739,18 @@ cable without Bluetooth: what it hears is said line by line (`link rx D q=01 n=0
 `link d` and the bytes), and with `-D LINK_PING=n` it sends `n` packets of its own. Built
 `--level 2` it only listens, which image 5 runs.
 
+Faster than 2400 (Jeff, 2026-12-08: "see if you can get 4800 and then 9600 baud" in a 25 kHz
+channel). The chip's makers name 1200 and 2400 baud for this modem; its rate register (REG_72,
+the rate x 10.32444) has 16 bits, so 6347 baud is its end and 9600 is not a number it can hold.
+`-D LINK_BAUD=4800` builds the link at another rate both ways (`-D LINK_REG72` gives the word
+itself), and `linkrx.c -D LINK_TRY=n -D LINK_TRY_RX=1` steps the receiver through ten settings
+while it listens: REG_58's bandwidth field, and the receive audio's 3 kHz low-pass and
+de-emphasis off (REG_2B), since a 4800 baud signal has its strongest part at 2.4 kHz.
+`tools/bench_tnc.py rate tx|rx --baud N` writes the bench job for one direction, with the
+Pluto's modem at the same rate as the far end and the instrument (`pluto_bench.py tnc --baud`:
+the rate it finds in a burst, the deviation, the width holding 99 % of the power, the bits
+wrong). What was measured is in docs/uv5rmini-characteristics.md.
+
 ### Ragtime through the radio (`tools/bench_tnc.py`)
 
 Jeff, 2026-12-07: "My interest is in connecting the Ragtime application to the UV-5R mini."

@@ -1380,6 +1380,10 @@ def main(argv=None):
                     help="stop S seconds after the last program has left with nothing waiting (0: stay)")
     tn.add_argument("--rx-gain", type=int, default=20, help="RX gain, dB (manual)")
     tn.add_argument("--dev", type=float, default=3000.0, help="the data's deviation, Hz (the BK4829s were measured at 3 kHz)")
+    tn.add_argument("--baud", type=int, default=2400,
+                    help="the modem's rate both ways, for the rate trials (1200..9600; the link's own is 2400)")
+    tn.add_argument("--beacon", type=int, default=0, help="send this many full overs of its own, for a receiver under test")
+    tn.add_argument("--beacon-after", type=float, default=0.0, help="seconds before the first of them")
     tn.add_argument("--out", help="the counts as JSON, when it stops")
     tx_args(tn)
     tn.set_defaults(gain=-40.0)

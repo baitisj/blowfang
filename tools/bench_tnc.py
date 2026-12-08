@@ -10,6 +10,8 @@ radios/uv5rmini/mod/ble.c -D BLE_LINK) as a KISS modem on TCP, the way Ragtime w
                      [--after-heard N] [--first N]
   bench_tnc.py job [OUTDIR] [--id ID] [--who WHO] [--send BYTES,BYTES...] [--checkout DIR]
                    [--far k6|pluto] [--answer BYTES,BYTES...] [--pa STEP] [--batt FILE --ble FILE]
+  bench_tnc.py rate tx|rx [OUTDIR] --baud B [--dev HZ] [--reg72 WORD] [--id ID] [--who WHO]
+                   [--checkout DIR] [--batt FILE --mod FILE]
   bench_tnc.py selftest
 
 Ragtime talks to a modem over two TCP connections: KISS frames on one port (8100) and the
@@ -67,6 +69,17 @@ whole. The Pluto on its stub does not see the Mini with its amplifier off, so th
 Bluetooth module is built with the Mini's power step at --pa (104: the amplifier just on, about
 9 dB under the radio's own low power); the Pluto sends at the bench's -30 dB, AG7EW in MCW
 before and after each over.
+
+`rate` writes a job of the rate trials (4800 baud and more in a 25 kHz channel), with the Mini's
+link module on its cable (radios/uv5rmini/mod/linkrx.c, no Bluetooth) and the Pluto's modem at
+the same rate (pluto_bench.py tnc --baud) as far end and instrument. `rate tx`: the Mini sends
+its deviation sweep, ten overs with REG_70's gain from 16 to 127 at power step 104, and the
+Pluto's lines and rate-pluto.json say of each burst the deviation, the rate found in the data,
+the width holding 99 % of its power and what could be read. `rate rx`: the Pluto sends overs
+of its own (tnc --beacon) one after the other at --dev while the Mini listens with ten settings of its
+receiver in turn, 22 s each (the lines `try N 58=.. 2b=..` and `try end N sync= rx= bad=`).
+--baud up to 6347, where the chip's rate register ends; --reg72 gives the register's word
+itself. Nothing passes or fails: the lines are the result.
 
 Only our own radios, and no Bluetooth address but theirs in any line (tools/bench_ble.py, whose
 Bluetooth side this uses). What a frame carries is never written to a log, only its size:
@@ -900,6 +913,125 @@ def job_dict(jid, who, checkout, batt, ble, sizes, wk=None):
     }
 
 
+# ---- the rate trials (Jeff, 2026-12-08: 4800 and then 9600 baud in a 25 kHz channel) ----
+# One job a direction and a rate, the Pluto's modem (pluto_bench.py tnc --baud) as the far end and
+# the measuring instrument, the Mini's link module on its cable (radios/uv5rmini/mod/linkrx.c):
+#   tx  the Mini sends its deviation sweep (ten overs, REG_70's gain from 16 to 127) at the rate;
+#       the Pluto says of each burst the deviation, the rate found in it, the width that holds
+#       99 % of its power, and the packets it could read
+#   rx  the Pluto sends overs of its own (tnc --beacon) at the rate and --dev; the Mini listens with
+#       ten settings of its receiver in turn (linkrx -D LINK_TRY_RX) and says what each heard
+RATE_UPLOAD_S = 40                     # a 5 KB module's upload on the cable, generously
+RATE_TX_S = 230                        # linkrx's run for the sweep: ten overs 20 s apart
+RATE_TRY_S, RATE_TRIES = 22, 10        # linkrx -D LINK_TRY: seconds a setting, settings (mod/linkrx.c TRY_N)
+RATE_ID_S = 8.5                        # the Pluto's ident before and after an over, and its turn-round
+RATE_BAUDS = (1200, 6347)              # REG_72 is the rate x 10.32444 in 16 bits
+
+
+def rate_mod_args(kind, baud, reg72=None):
+    """linkrx.c's build for a rate trial"""
+    rate = ([] if baud == 2400 and reg72 is None else ["-D", f"LINK_BAUD={baud}"]) \
+        + ([] if reg72 is None else ["-D", f"LINK_REG72=0x{reg72:04X}"])
+    if kind == "tx":
+        return ["--level", "4",
+                *rate,
+                "-D", "LINK_PING=12",
+                "-D", "LINK_DEV_SWEEP=1",
+                "-D", f"LINK_PA={JOB_FAR_PA}",
+                "-D", "LINK_PING_S=20",
+                "-D", f"LINK_SECONDS={RATE_TX_S}"]
+    return ["--level", "2",
+            *rate,
+            "-D", f"LINK_TRY={RATE_TRY_S}",
+            "-D", "LINK_TRY_RX=1",
+            "-D", f"LINK_SECONDS={rate_rx_s()}"]
+
+
+def rate_rx_s():
+    return RATE_TRY_S * RATE_TRIES + 15
+
+
+def rate_rx_overs(baud):
+    """the Pluto's overs (pluto_bench.py tnc --beacon) that keep it sending through the module's
+    upload and all of the Mini's settings: an over is five packets twice and the ident"""
+    over_s = 0.45 + 10 * 133 * 8 / baud + RATE_ID_S
+    return int(-(-(RATE_UPLOAD_S + rate_rx_s()) // over_s)) + 1
+
+
+def rate_job_dict(kind, jid, who, checkout, batt, mod, baud, dev=3000):
+    """a rate trial's job; mod is linkrx built with rate_mod_args(kind, baud)"""
+    def sha(path):
+        import hashlib
+        return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+    far = ["--kiss-port", str(JOB_FAR_PORTS[0]), "--cmd-port", str(JOB_FAR_PORTS[1])]
+    batt_step = {"do": "mini.system", "ask": "mod", "module": batt, "sha256": sha(batt), "seconds": 10}
+    run_s = RATE_TX_S if kind == "tx" else rate_rx_s()
+    session = RATE_UPLOAD_S + run_s
+    pluto = {"do": "pluto", "args": ["tnc", *far,
+                                     "--gain", str(JOB_FAR_GAIN),
+                                     "--baud", str(baud),
+                                     "--dev", str(dev),
+                                     "--minutes", str(-(-(session + 45) // 60)),
+                                     *(["--beacon", str(rate_rx_overs(baud))] if kind == "rx" else []),
+                                     "--out", "rate-pluto.json"],
+             "background": True}
+    return {
+        "id": jid,
+        "who": who,
+        "freq_mhz": JOB_HZ / 1e6,
+        "minutes": 15,
+        "checkout": checkout,
+        "take_serial": True,
+        "steps": [
+            {"do": "mini.system", "ask": "id"},
+            dict(batt_step),
+            pluto,
+            {"do": "mini.system", "ask": "mod", "module": mod, "sha256": sha(mod), "seconds": run_s + 30,
+             "timeout": run_s + 60 + RATE_UPLOAD_S},
+            dict(batt_step),
+            {"do": "mini.system", "ask": "id"},
+        ],
+    }
+
+
+def rate_write(o):
+    import hashlib
+    import subprocess
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        commit = subprocess.run(["git", "-C", repo, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True,
+                                timeout=30, check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        commit = "nogit"
+    name = f"mini-rate-{o.kind}{o.baud}" + (f"-d{o.dev}" if o.kind == "rx" else "")
+    out = os.path.realpath(os.path.expanduser(o.out or os.path.join(job_work(), "runs", f"{name}-{commit}")))
+    if not (out + os.sep).startswith(job_work() + os.sep):
+        sys.exit(f"{out}: the job's files go under {job_work()} (the runner takes modules from there)")
+    os.makedirs(out, exist_ok=True)
+    if o.batt:
+        batt, mod = (os.path.realpath(os.path.expanduser(p)) for p in (o.batt, o.mod))
+    else:
+        mods = os.path.join(repo, "radios", "uv5rmini")
+        batt, mod = os.path.join(out, "batt.m5u"), os.path.join(out, f"linkrx-{o.kind}{o.baud}.m5u")
+        for path, src, args in ((batt, "batt.c", []), (mod, "linkrx.c", rate_mod_args(o.kind, o.baud, o.reg72))):
+            subprocess.run([sys.executable, os.path.join(mods, "tools", "mini_mod.py"), "build",
+                            os.path.join(mods, "mod", src), *args, "-o", path], check=True)
+    jid = o.id or f"{name}-{commit}"
+    co = os.path.realpath(os.path.expanduser(o.checkout or repo))
+    j = rate_job_dict(o.kind, jid, o.who, co, batt, mod, o.baud, o.dev)
+    path = os.path.join(out, "JOB.json")
+    with open(path, "w") as f:
+        json.dump(j, f, indent=1)
+    for name, m in (("batt  ", batt), ("linkrx", mod)):
+        print(f"{name}  {os.path.getsize(m)} B {hashlib.sha256(open(m, 'rb').read()).hexdigest()}")
+    print(f"job {jid}: " + (f"the Mini's deviation sweep at {o.baud} baud, the Pluto measuring" if o.kind == "tx" else
+                            f"the Pluto sending at {o.baud} baud, +-{o.dev} Hz; the Mini through its receiver's "
+                            f"{RATE_TRIES} settings, {RATE_TRY_S} s each"))
+    print(f"run it:  {os.path.join(job_work(), 'bin', 'bench_runner.py')} submit {path}")
+    return 0
+
+
 def job_write(o):
     import hashlib
     import subprocess
@@ -986,6 +1118,18 @@ def options(argv=None):
     jb.add_argument("--checkout", help="the job's checkout (default: this one)")
     jb.add_argument("--batt", help="a built battery module, with --ble: nothing is built")
     jb.add_argument("--ble", help="a built Bluetooth link module (BLE_SECONDS as this tool would build it)")
+    rt = sub.add_parser("rate")
+    rt.add_argument("kind", choices=("tx", "rx"), help="tx: the Mini sends its deviation sweep, the Pluto measures; "
+                    "rx: the Pluto sends, the Mini goes through its receiver's settings")
+    rt.add_argument("out", nargs="?")
+    rt.add_argument("--baud", type=int, required=True)
+    rt.add_argument("--reg72", type=lambda x: int(x, 0), help="REG_72 itself, when it is not the rate x 10.32444")
+    rt.add_argument("--dev", type=int, default=3000, help="rx: the Pluto's deviation, Hz")
+    rt.add_argument("--id")
+    rt.add_argument("--who", default="mini")
+    rt.add_argument("--checkout", help="the job's checkout (default: this one)")
+    rt.add_argument("--batt", help="a built battery module, with --mod: nothing is built")
+    rt.add_argument("--mod", help="a built link module (linkrx.c as this tool would build it)")
     for p in (sv, pl):
         p.add_argument("--kiss-port", type=int, default=KISS_PORT)
         p.add_argument("--cmd-port", type=int, default=CMD_PORT)
@@ -999,6 +1143,11 @@ def options(argv=None):
             ap.error("--start-file and --start-pattern go together")
         if not 0 <= o.seconds <= SECONDS_MAX or not 4.0 <= o.over_s <= 60.0 or o.leave_after < 0:
             ap.error(f"--seconds up to {SECONDS_MAX:g}, --over-s 4 to 60, --leave-after not negative")
+    if o.cmd == "rate":
+        if not RATE_BAUDS[0] <= o.baud <= RATE_BAUDS[1] or not 500 <= o.dev <= 6000 \
+                or (o.reg72 is not None and not 0 < o.reg72 <= 0xFFFF) or bool(o.batt) != bool(o.mod):
+            ap.error(f"--baud {RATE_BAUDS[0]}..{RATE_BAUDS[1]} (the chip's rate register ends there), --dev 500..6000, "
+                     "--reg72 a 16-bit word; --batt and --mod go together")
     if o.cmd == "job":
         if not re.fullmatch(r"\d+(,\d+)*", o.send) or bool(o.batt) != bool(o.ble):
             ap.error("--send: sizes in bytes with commas (30,255); --batt and --ble go together")
@@ -1049,6 +1198,8 @@ def main(argv=None):
         return selftest()
     if o.cmd == "job":
         return job_write(o)
+    if o.cmd == "rate":
+        return rate_write(o)
     if o.cmd == "plain":
         res = run_cancellable(plain_run(o, log))
         if res is None:
