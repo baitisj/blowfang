@@ -574,7 +574,22 @@ int main(int argc, char **argv) {
     check(n == 64 * 60 && !memcmp(got, y, sizeof y), "eSCO packets decode to bt/cvsd.c's samples");
     check(esco_freed == 64, "every eSCO packet handed back");
 #ifndef HAG_TONE
-    check(esco_sent == 64 * 60 && esco_sent_idle == esco_sent, "idle CVSD sent back, as much as heard");
+    check(esco_sent == 64 * 60 && esco_sent_idle >= esco_sent - HAG_BEEP_MS * 8 - 60,
+          "idle CVSD sent back, as much as heard (after the beep)");
+    {                                              /* the beep: 1 kHz in the earpiece, HAG_BEEP_MS long */
+      static int16_t back[64 * 60];
+      cvsd_dec_t bd;
+      double re = 0, im = 0, all = 0;
+      cvsd_dec_init(&bd);
+      cvsd_decode(&bd, esco_out, back, 64 * 60);
+      for (k = 80; k < HAG_BEEP_MS * 8; k++) {
+        re += back[k] * cos(k * 0.78539816339744831);
+        im += back[k] * sin(k * 0.78539816339744831);
+        all += (double)back[k] * back[k];
+      }
+      check(HAG_BEEP_MS > 0 && 2 * (re * re + im * im) / (HAG_BEEP_MS * 8 - 80) > 0.8 * all && all > 2000.0 * 2000.0 * (HAG_BEEP_MS * 8 - 80),
+            "a talk's first packets carry the beep (1 kHz)");
+    }
 #else
     {                                              /* the test tone: 1 kHz after decoding */
       static int16_t back[64 * 60];

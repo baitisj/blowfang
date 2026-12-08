@@ -249,6 +249,11 @@ pairing mode), outside his working hours.
    code. Bench test with no hands: `bench_hs_play.py send` puts a talk's superframes on the
    Pluto's KISS port (`pluto_bench.py tnc`), `bench_hfp.py headset --listen` is the headset,
    `bench_hs_play.py compare` checks what hamlet heard against the PC's decode.
+   **Talk-ready beep.** On Jeff's HS1 (12-08, 12:27 PM PT) the headset's first voice packet came
+   0.80 s after the voice link was up, as with hamlet's adapter (0.8-0.9 s), so the first 0.8 s
+   after PTT never reaches the encoder whatever the headset. `hfp_ag.c` now sends a 1 kHz beep
+   (`HAG_BEEP_MS`, 120 ms, 0 for none) into the earpiece with the first packets of a talk: speak
+   after the beep.
 
 ## Open questions
 

@@ -25,6 +25,9 @@
 #endif
 #define HAG_RETRY_MS 5000u
 #define HAG_ESCO_LEN 240                          /* the most air bytes taken at once */
+#ifndef HAG_BEEP_MS                               /* a talk's voice link: a 1 kHz beep in the earpiece */
+#define HAG_BEEP_MS 120                           /* when the headset's first packet comes (0: none): */
+#endif                                            /* its microphone is on from then, about 0.8 s after */
 #define NONE 0xFFFFu
 
 enum { CH_FREE, CH_WAIT, CH_CONF, CH_OPEN };
@@ -77,6 +80,11 @@ static struct {
 #ifdef HAG_TONE
   cvsd_enc_t tone_enc;                             /* the test tone the radio sends back */
   uint8_t tone_ph;
+#endif
+#if HAG_BEEP_MS > 0
+  cvsd_enc_t beep_enc;
+  uint16_t beep_n;                                 /* samples of the beep still to go */
+  uint8_t beep_ph, beep_air[HAG_ESCO_LEN];
 #endif
 #ifdef HAG_PLAY
   cvsd_enc_t enc;                                  /* the module's audio to the headset (hag_play) */
@@ -812,6 +820,16 @@ static void esco_poll(void) {
         continue;
       }
 #endif
+#if HAG_BEEP_MS > 0
+      if (S.beep_n) {                              /* talk now: the microphone is live */
+        static const int16_t beep8[8] = {0, 4243, 6000, 4243, 0, -4243, -6000, -4243};
+        for (k = 0; k < n; k++) tmp[k] = S.beep_n ? (S.beep_n--, beep8[S.beep_ph++ & 7u]) : 0;
+        cvsd_encode(&S.beep_enc, tmp, S.beep_air, (unsigned)n);
+        if (C->send_esco_packet) C->send_esco_packet(0, S.beep_air, n);
+        C->free_esco_packet(p);
+        continue;
+      }
+#endif
 #ifdef HAG_TONE                                    /* 1 kHz back instead of silence, to test the way out */
       {
         static const int16_t sine8[8] = {0, 5657, 8000, 5657, 0, -5657, -8000, -5657};
@@ -1001,6 +1019,10 @@ static void hci_event(const uint8_t *e, int n) {
 #ifdef HAG_PLAY
       cvsd_enc_init(&S.enc);
       S.out_under = 0;
+#endif
+#if HAG_BEEP_MS > 0
+      cvsd_enc_init(&S.beep_enc);
+      S.beep_n = S.talking ? (uint16_t)(HAG_BEEP_MS * 8u) : 0;   /* (not for a play) */
 #endif
       set_st(HAG_TALK);
       sayx("hag voice up air=", d[16]);
