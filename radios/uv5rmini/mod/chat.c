@@ -30,13 +30,17 @@
 #if MM_NEED_LEVEL < 4
 #error "chat.c is built --level 4 (image 7: tx_pa_max, the battery)"
 #endif
+#ifndef LINK_GEARS
+#define LINK_GEARS 1                    /* Up/Down change the link's rate while it runs */
+#endif
 #include "link.h"
-/* gears: until link.h takes a rate at run time, only the one it was built with (2400) */
+#if !LINK_GEARS                         /* (-D LINK_GEARS=0: only the rate it was built with) */
 #ifndef CHAT_GEAR_TOP
 #define CHAT_GEAR_TOP 1
 #endif
 #ifndef CHAT_GEAR_BOTTOM
 #define CHAT_GEAR_BOTTOM 1
+#endif
 #endif
 #include "chat_core.h"
 #include "ragtime.h"
@@ -277,15 +281,35 @@ static uint32_t pa_now(void) {
   return pa > top ? top : pa;
 }
 
+/* The gear the link runs at: put in between overs, with the channel quiet, so neither an over
+   of ours nor one coming in changes rate halfway. The Pluto's `tnc --baud auto` follows. */
+static int gear_on = -1;
+static int channel_quiet(uint32_t now);
+
+static void gear_follow(uint32_t now) {
+  if (gear_on == C.gear || X.st != LT_IDLE || !channel_quiet(now)) return;
+#if LINK_GEARS
+  {
+    const link_gear_t *g = &LINK_GEAR[C.gear < LINK_GEAR_N ? C.gear : LINK_GEAR_HOME];
+    link_gear(g->baud, g->reg72, g->txgain);
+    link_arm(A, &L);
+  }
+#endif
+  gear_on = C.gear;
+  dirty |= D_STATUS;
+}
+
 /* the link's over: begun when pieces wait, fed more pieces while it runs, its end reported */
 static void link_run(void) {
   char t[80], *p;
   if (X.st == LT_IDLE) {
-    if (txq_head == txq_tail) return;
+    if (txq_head == txq_tail || gear_on != C.gear) return;
     link_tx_begin(A, &X, ML_DATA, (int)(link_seq++ & 0xFFu), txq[txq_tail], txl[txq_tail], pa_now());
     txq_tail = (txq_tail + 1) % TXQ;
     link_tx_many(&X);
+#if !LINK_GEARS
     if (X.many > chat_gears[C.gear].pkts) X.many = chat_gears[C.gear].pkts;
+#endif
     dirty |= D_STATUS;
   }
   if (!X.has_next && txq_head != txq_tail &&
@@ -439,8 +463,7 @@ static int keyboard(void) {
   int quit = 0;
   static uint8_t last_state = 0xFF;
   bt_kbd_status_t s;
-  bt_run();
-  while (bt_kbd_poll(&k))
+  while (bt_kbd_poll(&k))               /* (the layer runs the keyboard itself every pass) */
     if (k.down) {
       int e = chat_hid_usage(k.usage, k.mods);
       if (e != CK_NONE) quit |= handle(e);
@@ -460,7 +483,9 @@ static int keyboard(void) {
     } else if (s.state == BT_KBD_READY) {
       note(s.name[0] ? s.name : "keyboard ready");
     } else if (s.state == BT_KBD_LOST) {
-      note("keyboard lost");
+      p = mm_put(p, "keyboard lost ");
+      mm_hex(p, s.why, 2);              /* (bt_kbd.h: an SMP reason, or 0x80 + a link one) */
+      note(t);
     }
   }
   return quit;
@@ -534,6 +559,7 @@ static int chat_pass(uint32_t now) {
   quit |= self_keys(now);
 #endif
   link_listen(now);
+  gear_follow(now);
   link_run();
   if (now - last_bat >= CHAT_BAT_MS) {
     uint32_t b = A->batt();

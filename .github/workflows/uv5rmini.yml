@@ -286,7 +286,7 @@ jobs:
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chat.c --level 4 \
             -o "$RUNNER_TEMP/mods/chat.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chat.c --level 4 \
-            -D CHAT_TIME0=1796700000 -D 'CHAT_SELF="hi Mini\n"' -D CHAT_SECONDS=4 -D CHAT_SELF_AT=300 \
+            -D CHAT_TIME0=1796700000 -D 'CHAT_SELF="\x01hi Mini\n"' -D CHAT_SECONDS=4 -D CHAT_SELF_AT=300 \
             -D CHAT_SELF_MS=20 -o "$RUNNER_TEMP/mods/chatsim.m5u"
           # the headset microphone's road into sotto without Bluetooth (mod/hsenc.c): as the bench
           # runs it (four seconds) and as the simulator runs it (200 ms)
@@ -600,10 +600,11 @@ jobs:
             --ble-link "$RUNNER_TEMP/mods/blelinkdry.m5u" --ble-link-frames 7
           # the battery module: sixteen conversions on PB3's channel, its line, and the
           # converter's control register put back
-          # the chat module: its own line typed, sent on Enter as a Ragtime Hello + Text cut into
-          # two pieces, both in one over of the link (each twice, AG7EW in Morse), then its end
+          # the chat module: Up to the 4800 gear, its own line typed, sent on Enter as a Ragtime
+          # Hello + Text cut into two pieces, both in one over of the link at 4800 baud (each
+          # twice, AG7EW in Morse), then its end
           system system-chat tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
-            --chat "$RUNNER_TEMP/mods/chatsim.m5u"
+            --chat "$RUNNER_TEMP/mods/chatsim.m5u" --chat-gear
           system system-batt tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --batt "$RUNNER_TEMP/mods/batt.m5u"
           # the calibration module: the settings flash's ID and its block twice through SPI1, the
