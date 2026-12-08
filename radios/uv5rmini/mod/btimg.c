@@ -4,7 +4,7 @@
  *
  * 1. Every controller function a host needs (the headset host's and the LE layer's names) by
  *    api->bt->sym, and a name the image does not have:
- *        btimg syms n=42/42 none=0 flash=1
+ *        btimg syms n=48/48 none=0 flash=1
  *    (flash=1: every address is in the image's code). BTIMG_SYMS_ONLY ends here (the
  *    simulator's build: no Bluetooth model there).
  * 2. api->bt->run with this module as the host: from the first poll it advertises on LE as
@@ -82,6 +82,12 @@ static const char *const names[] = {
   "lmp_private_get_esco_conn_exist",
   "ll_hci_init",
   "ll_hci_private_free_dma_rx",
+  "ll_hci_set_data_length",
+  "uECC_make_key",
+  "uECC_shared_secret",
+  "uECC_valid_public_key",
+  "uECC_secp256r1",
+  "uECC_set_rng",
 };
 #define N_NAMES (sizeof names / sizeof names[0])
 
