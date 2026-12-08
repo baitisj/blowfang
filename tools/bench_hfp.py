@@ -461,8 +461,8 @@ def rfcomm_and_voice(addr, own, sess, guard):
                     break
             if radio_opens and sent >= len(out):
                 sess.step(f"the radio kept the voice link {(len(out) - len(pcm)) // (2 * RATE)} s past the plan")
-            if listen and getattr(sess.o, "heard_out", None):   # (hamlet's run folder only)
-                with open(sess.o.heard_out, "wb") as f:
+            if getattr(sess.o, "heard_out", None):  # (hamlet's run folder only; talk 2 on: .2, .3 ...)
+                with open(sess.o.heard_out + (f".{k + 1}" if k else ""), "wb") as f:
                     f.write(bytes(heard))
             got = len(heard)
             sco_k = {"mtu": mtu, "sent": sent, "got": got, "sizes_in": sizes}
@@ -704,7 +704,8 @@ def options(argv=None):
                    help="the radio plays a talk it heard on the air into the voice link (mod/hsplay.c): send no "
                         "AT+BVRA, wait --listen-wait s for its voice link, write silence, keep what is heard")
     h.add_argument("--listen-wait", type=float, default=240.0)
-    h.add_argument("--heard-out", help="--listen: what was heard, raw 16-bit 8 kHz (keep it in the run folder)")
+    h.add_argument("--heard-out", help="what was heard from the radio, raw 16-bit 8 kHz (keep it in the run folder); "
+                                       "with --talks, talk 2 on goes to FILE.2, FILE.3 ...")
     h.add_argument("--play-hash", help="--listen: the hash the radio's 'hs play end' line must carry (PC decoder)")
     sub.add_parser("selftest")
     o = ap.parse_args(argv)

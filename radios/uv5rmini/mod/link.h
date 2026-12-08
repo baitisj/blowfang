@@ -107,6 +107,9 @@ static inline void link_off(const mm_api_t *api, link_t *l) {
 #define LINK_MANY_MS 9900u              /* asked of it for an over of several packets (each adds 1.22 s) */
 #define LINK_MANY_PKTS 5
 #define LINK_LEAD_MS 500u
+#ifndef LINK_LOAD_WORDS                 /* FIFO words a step: a packet's 56 in steps, so what runs */
+#define LINK_LOAD_WORDS 8               /* beside the link (eSCO voice every 7.5 ms) is not starved */
+#endif
 #define LINK_MCW_UNIT_MS 48u            /* 25 wpm */
 #define LINK_MCW_WORD 8260u             /* 800 Hz on tone 1 (x 10.32444) */
 #define LINK_MCW_ON 0xBC00u             /* register 0x70: tone 1 on, gain 60 */
@@ -125,6 +128,7 @@ typedef struct {
   int many, pkts, has_next;             /* packets this over may carry; taken so far; next[] is waiting */
   int no_id;                            /* 1: this over ends without the call sign (its sender IDs a later one) */
   int id_only;                          /* 1: the call sign alone (link_tx_id) */
+  int ld;                               /* bytes of air[] in the modem's FIFO so far (LT_LOAD) */
   int r;                                /* how it ended: 0 sent, -2 the channel stayed busy, -3 the image refused */
   uint16_t bat_idle, bat_tx;            /* the battery's 10 bits (mod/batt.h) before the over and keyed; 0: not read */
 } link_tx_t;
@@ -167,6 +171,7 @@ static inline void link_tx_begin(const mm_api_t *api, link_tx_t *x, int type, in
   x->has_next = 0;
   x->no_id = 0;
   x->id_only = 0;
+  x->ld = 0;
 }
 
 /* an over of the call sign alone: for a sender that left earlier overs without it (no_id) and
@@ -283,12 +288,16 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
       api->fd_write(0x70, link_txgain);
       x->st = LT_LOAD;
       return 1;
-    case LT_LOAD:                                     /* the packet into the modem */
-      api->fd_write(0x3F, 0x8000);                    /* "sent" shows in the status register */
-      api->fd_write(0x59, SRX_CTRL_BASE | 0xC000u);   /* both FIFOs cleared */
-      api->fd_write(0x59, SRX_CTRL_BASE);
-      for (int i = 0; i < ML_AIR; i += 2)             /* the low byte goes out first */
-        api->fd_write(0x5F, (uint16_t)(ml_air(x->air, i) | ml_air(x->air, i + 1) << 8));
+    case LT_LOAD:                                     /* the packet into the modem, in steps */
+      if (!x->ld) {
+        api->fd_write(0x3F, 0x8000);                  /* "sent" shows in the status register */
+        api->fd_write(0x59, SRX_CTRL_BASE | 0xC000u); /* both FIFOs cleared */
+        api->fd_write(0x59, SRX_CTRL_BASE);
+      }
+      for (int w = 0; w < LINK_LOAD_WORDS && x->ld < ML_AIR; w++, x->ld += 2)   /* the low byte first */
+        api->fd_write(0x5F, (uint16_t)(ml_air(x->air, x->ld) | ml_air(x->air, x->ld + 1) << 8));
+      if (x->ld < ML_AIR) return 1;
+      x->ld = 0;
       x->t = api->ms();
       x->st = LT_FILL;
       return 1;
