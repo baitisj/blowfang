@@ -9,8 +9,14 @@
   "who": "mini",
   "since": "2026-12-08T05:55:42Z"
  },
- "waiting": [],
- "last_poll": "2026-12-08T05:57:42Z",
+ "waiting": [
+  {
+   "id": "mini-stage-a8207c8",
+   "who": "mini",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-08T06:01:46Z",
  "error": null,
  "update": null,
  "battery": {
@@ -49,5 +55,5 @@
    "seen": "2026-12-08T05:55:42Z"
   }
  },
- "updated": "2026-12-08T05:57:43Z"
+ "updated": "2026-12-08T06:01:46Z"
 }
