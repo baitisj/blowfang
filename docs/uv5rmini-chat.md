@@ -127,3 +127,19 @@ read them at 2400 baud with no bad packet, the data's deviation 2.9 kHz (95 % un
 of its power in 7.7 kHz; Ragtime showed both lines exactly. Ragtime's reply (18 characters,
 13 bytes in table 0) came back in one over and the Mini showed it. Battery 740 raw before,
 738 keyed.
+
+Job mini-chatkbd-b189017-a, 2026-12-08 05:55-06:04 UTC (chatkbd.c from b189017, power step
+0x68, the BlueZ stand-in keyboard, the same Ragtime copy and Pluto): the stand-in typed
+"CQ de AG7EW-5", Enter, Up, "kbd at 4800", Enter. The Mini sent the first line at 2400 baud
+(2 packets), shifted to 4800 between overs and sent the second (1 packet); the Pluto read both
+with no bad packet (deviation 2.9 and 3.0 kHz, 95 % under) and Ragtime showed both lines; its
+reply came back and the Mini showed it. Pairing took four tries: on three the link came up and
+then sat 40 s before the passkey.
+
+Pairing and the chat's own work. The stand-in pairs on the first try with the keyboard-only
+build, and with chatkbd built with `-D CHAT_DIAG=7` (no RF link, no drawing, no radio key
+reads). With the key reads in every pass (`CHAT_DIAG=3`) it stalled on 5 of 6 tries, and with
+everything on and the keys read every 20 ms (`CHAT_KEY_MS`) on 3 of 4. So while the keyboard
+connects and pairs, up to its passkey, and nothing is on the air, the chat now does none of the
+three (`CHAT_HUSH`, on by default; `-D CHAT_HUSH=0` for comparison). `CHAT_DIAG` bits for
+bench bisection: 1 no RF link, 2 no drawing, 4 no radio key reads, 8 no keyboard autorepeat.

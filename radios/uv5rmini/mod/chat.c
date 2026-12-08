@@ -479,6 +479,15 @@ static int radio_keys(uint32_t now) {
 }
 
 #ifdef CHAT_BT
+#ifndef CHAT_HUSH
+#define CHAT_HUSH 1                     /* while the keyboard connects and pairs (up to its
+                                           passkey) and nothing is on the air, the chat does no
+                                           radio key reads, RF reads or drawing: with them the
+                                           stand-in stalled before the passkey on 3 of 4 tries
+                                           (bench 12-08, mini-chatkbd-b189017-a), without them
+                                           it paired first time (CHAT_DIAG=7 and 15) */
+#endif
+static uint8_t kb_state;
 static int keyboard(void) {
   bt_key_t k;
   int quit = 0;
@@ -490,6 +499,7 @@ static int keyboard(void) {
       if (e != CK_NONE) quit |= handle(e);
     }
   bt_kbd_status(&s);
+  kb_state = s.state;
   if (s.state != last_state) {
     char t[40], *p = t;
     last_state = s.state;
@@ -572,14 +582,17 @@ static void chat_start(const mm_api_t *api) {
 static int chat_pass(uint32_t now) {
   char *p, *t = t_line;
   if (CHAT_SECONDS && now - chat_t0 >= CHAT_SECONDS * 1000u && CH_TX.st == LT_IDLE && chat_txq_head == chat_txq_tail) return 1;
-  if (!(CHAT_DIAG & 4)) quit |= radio_keys(now);
+  int diag = CHAT_DIAG;
 #ifdef CHAT_BT
   quit |= keyboard();
+  if (CHAT_HUSH && (kb_state == BT_KBD_CONNECT || kb_state == BT_KBD_PAIR) && CH_TX.st == LT_IDLE)
+    diag |= 1 | 2 | 4;                  /* (see CHAT_HUSH) */
 #endif
+  if (!(diag & 4)) quit |= radio_keys(now);
 #ifdef CHAT_SELF
   quit |= self_keys(now);
 #endif
-  if (!(CHAT_DIAG & 1)) {
+  if (!(diag & 1)) {
     chat_link_listen(now);
     gear_follow(now);
     chat_link_run();
@@ -594,7 +607,7 @@ static int chat_pass(uint32_t now) {
     CH_API->say(t);
     dirty |= D_STATUS;
   }
-  if (!(CHAT_DIAG & 2) && channel_quiet(now)) draw_some();   /* nothing slow while an over comes in (see link_listen) */
+  if (!(diag & 2) && channel_quiet(now)) draw_some();   /* nothing slow while an over comes in (see link_listen) */
   return quit;
 }
 
