@@ -164,9 +164,17 @@ that thread refills its hashes.
    it. The Mini's `mod/surf.c` comes along, since it includes `uv21_surf.c`.
    - Gates: the UV-21 streams and pixels stay equal; `test_rt950_surf` and `test_rt950_board`;
      the Mini's CI module and simulator steps.
-3. **RT-950 chip calls.** They move to `bk_rx`, with the demod extras and the arm wait kept as
-   RT-950 facts.
-   - Gates: `sim/rt950`, the board tests, and `rx-expected.py`'s register table.
+3. **RT-950 chip calls.** Done for SURF's own calls: `surf2.c`'s demod, squelch, gain and AM FIX
+   gain go through `bk_rx` on the receiving chip (same writes, same order; the image is +48 B, with
+   `squelch` kept out of line so `-Os` doesn't copy it into its three callers). The chip switch's
+   put-backs (REG_47/48/3D/73 on the old chip) stay in `surf2.c`: they are the RT-950's two-chip
+   facts.
+   - Not moved: the tune. `port/jm_glue.c` still tunes through jm's `bk4829_set_frequency` (with
+     the demod extras REG_31/42/2A/2B and the ~50 us wait) and keeps `rx_state()` and the bench's
+     cable pokes (p/r/w/t/s/d). Moving it onto `bk_rx_freq`/`bk_rx_arm` changes what the radio
+     receives with, so it waits for a radio check, with `rx-expected.py`'s register table as the
+     gate.
+   - Gates: `sim/rt950` and the board tests.
 4. **UV-32.** Its SURF is built on the core once the radio and its chip ID are confirmed.
    - Adds the start-up tables, chosen by REG_00.
 

@@ -162,6 +162,10 @@ uint32_t surf2_settle_us = 3000;
   uint32_t t_bat, t_diag, t_scope;
 #define SF_CUSTOM               /* the core's TUNE and CUSTOM (the UV-21's rules, Jeff 2026-11-24) */
 #define SF_ED_CHANGED(s) if (!(s)->ed) (s)->sdirty = 1   /* (TUNE drew over the screen: all again) */
+/* the shared chip driver's bus (c/common/bk_rx.inc, the core's "R48"): c is the chip */
+#define BK_H const rt_api_t *
+#define BK_RD(h, c, reg) (h)->rf_read((c), (int)(reg))
+#define BK_WR(h, c, reg, v) (h)->rf_write((c), (int)(reg), (v))
 #include "../../../c/common/surf_core.inc"
 /* (the core's span name: the view carries it for the sim; the labels on screen are absolute) */
 
@@ -326,41 +330,23 @@ static void audio(sf_t *s, int on) {
 /* the demodulator, on the receiving chip (AM: AF 7 and the AFC off; DSB: AF 5 at the zero IF,
    REG_3D 0; FM: REG_73 as the firmware had it), as the K6's demod */
 static void demod(sf_t *s) {
-  const rt_api_t *api = s->api;
   int md = s->md, c = s->rc;
-  s->af = (uint16_t)(md == MD_AM ? AF_AM : MD_ZIF(md) ? AF_DSB : AF_FM);
-  if (MD_ZIF(md) || s->zif) {
-    s->zif = 1;
-    api->rf_write(c, 0x3D, (uint16_t)(MD_ZIF(md) ? 0 : s->cr[c][CR3D]));
-  }
-  api->rf_write(c, 0x73, (uint16_t)((s->cr[c][CR73] & ~0x10u) | (md != MD_FM ? 0x10u : 0)));
-  if (s->audio && !s->hush) api->rf_write(c, 0x47, s->af);
+  s->af = bk_rx_demod(s->api, c, md == MD_AM, MD_ZIF(md), &s->zif, s->cr[c][CR3D], s->cr[c][CR73]);
+  if (s->audio && !s->hush) s->api->rf_write(c, 0x47, s->af);
 }
 
 /* monitor: the receiving chip's own squelch open all the way, or put back */
-static void squelch(sf_t *s, int on) {
-  const rt_api_t *api = s->api;
-  int k, c = s->rc;
-  if (on)
-    for (k = 0; k < 4; k++) s->sq[k] = api->rf_read(c, SQ_REGS[k]);
-  api->rf_write(c, 0x4D, on ? (uint16_t)((s->sq[0] & 0xFF00u) | 0xFFu) : s->sq[0]);
-  api->rf_write(c, 0x4E, on ? (uint16_t)((s->sq[1] & 0xFF00u) | 0xFFu) : s->sq[1]);
-  api->rf_write(c, 0x4F, on ? 0x7F7Fu : s->sq[2]);
-  api->rf_write(c, 0x78, on ? 0x0000u : s->sq[3]);
+__attribute__((noinline)) static void squelch(sf_t *s, int on) {
+  bk_rx_squelch(s->api, s->rc, on, s->sq);
 }
 
 /* the gain on both chips (a bin across the split reads on the other): the AGC as the firmware
    had it (gx 0), or fixed at GAINS[gx - 1] */
 static void gain(sf_t *s) {
-  const rt_api_t *api = s->api;
   char *p = put(s->msg, "gain ");
   int c;
   s->ax = 0;                            /* (AM FIX's gain is overwritten here) */
-  for (c = 0; c < 2; c++) {
-    uint32_t r13 = s->cr[c][CR13], r7e = s->cr[c][CR7E];
-    api->rf_write(c, 0x13, (uint16_t)(s->gx ? GAINS[s->gx - 1] : r13));
-    api->rf_write(c, 0x7E, (uint16_t)(s->gx ? (r7e & 0x0FFFu) | 0xB000u : r7e));
-  }
+  for (c = 0; c < 2; c++) bk_rx_gain(s->api, c, s->gx, s->cr[c][CR13], s->cr[c][CR7E]);
   if (s->gx) p = put(sint(p, GAIN_DB[s->gx - 1]), " dB");
   else p = put(p, "auto");
   *p = 0;
@@ -370,11 +356,8 @@ static void gain(sf_t *s) {
 /* AM FIX's gain g on the receiving chip: fixed at GAINS[g - 1], or its AGC as the firmware had
    it (0) */
 static void am_gain(sf_t *s, int g) {
-  const rt_api_t *api = s->api;
-  int c = s->rc;
   s->ax = (uint8_t)g;
-  api->rf_write(c, 0x13, (uint16_t)(g ? GAINS[g - 1] : s->cr[c][CR13]));
-  api->rf_write(c, 0x7E, (uint16_t)(g ? (s->cr[c][CR7E] & 0x0FFFu) | 0xB000u : s->cr[c][CR7E]));
+  bk_rx_gain(s->api, s->rc, g, s->cr[s->rc][CR13], s->cr[s->rc][CR7E]);
 }
 
 /* the receiving chip for the middle: when the middle crosses the split, the old chip's audio
