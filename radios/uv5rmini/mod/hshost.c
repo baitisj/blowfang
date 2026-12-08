@@ -83,7 +83,12 @@ static void pcm_line(void) {
   sec_lost0 = S.esco_lost;
 }
 
-static void hs_poll(uint32_t ms) {
+static void hs_poll(uint32_t bt_ms) {
+  /* one clock for everything: the image's (api->ms), which hfp_ag.c times by too. The handed
+   * one is the Bluetooth layer's own, zero at bt_run: mixed with api->ms it ended the first run
+   * on its first pass (an unsigned difference of about 2^32). */
+  uint32_t ms = hs_now();
+  (void)bt_ms;
   int16_t buf[64];
   int e, k, n, st;
   uint32_t ptt;
