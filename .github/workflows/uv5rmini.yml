@@ -349,6 +349,11 @@ jobs:
           cc -std=c11 -O2 -Wall -Werror -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/hsenc_host.c -o "$RUNNER_TEMP/hsenc_host" -lm
           "$RUNNER_TEMP/hsenc_host" --ms 200 | tee "$RUNNER_TEMP/hsenc200.txt"
+          # the headset host (mod/bt/hfp_ag.c, HFP Audio Gateway) against a scripted headset:
+          # pairing, SDP both ways, RFCOMM as initiator and responder, the AT exchange, eSCO
+          cc -std=c11 -O2 -Wall -Wextra -Werror -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/hfp_host.c -o "$RUNNER_TEMP/hfp_host" -lm
+          "$RUNNER_TEMP/hfp_host"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
