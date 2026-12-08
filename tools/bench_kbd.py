@@ -155,7 +155,6 @@ class Session:
         self.o, self.log, self.now, self.t0 = o, log, now, now()
         self.res = {"radio": None, "passkey": False, "typed_at": None, "lights": [], "steps": [], "radio_typed": None,
                     "errors": [], "pass": False, "why": ""}
-        self.notifying = asyncio.Event() if asyncio.get_event_loop_policy() else None
 
     def step(self, what):
         self.res["steps"].append({"t": round(self.now() - self.t0, 2), "what": mask(what)})
