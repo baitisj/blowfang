@@ -111,7 +111,11 @@ static int show_due;
 static u32 show_t;
 /* the screen in the loop's own time, at most once a second: a redraw for every write held
  * the loop while the other side sent a burst */
-static void show_soon(void) { show_due = 1; }
+static void show_soon(void) { if (!show_due) show_due = 1; }
+#ifdef BT_KBD
+/* a key typed: within a tenth of a second (Jeff 2026-12-08: the 1 s pace lagged ~0.5 s a key) */
+static void show_key(void) { show_due = 2; }
+#endif
 
 #if defined(BT_APP) && !defined(BT_KBD)
 static void show(void) {}                          /* the screen is the module's (bt.h) */
