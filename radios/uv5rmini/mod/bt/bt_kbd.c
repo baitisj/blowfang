@@ -24,6 +24,16 @@
 #define KBD_SMP_MS 40000u                          /* pairing: the passkey is typed by a person */
 #define KBD_ATT_MS 10000u
 #define KBD_CONN_MS 8000u
+/* Our pairing request again when nothing answers it: on the bench (2026-12-08) BlueZ as the
+ * stand-in keyboard let our first request go unanswered on two links of three, though the
+ * controller had sent it (out=0), and the link sat 40 s to the time-out. Every answer seen,
+ * the stand-in's and the K250's, came within 0.3 s. */
+#ifndef KBD_REQ_AGAIN_MS
+#define KBD_REQ_AGAIN_MS 3000u
+#endif
+#ifndef KBD_REQ_TRIES
+#define KBD_REQ_TRIES 3u                           /* sends in all, the first one counted */
+#endif
 
 enum { SM_IDLE, SM_RSP, SM_CONF, SM_RAND, SM_ENC, SM_KEYS, SM_DONE, SM_PUB, SM_CHECK };
 enum { AT_IDLE, AT_SVC, AT_CHR, AT_FIND, AT_CCCD, AT_DONE };
@@ -52,6 +62,8 @@ static struct {
      completed" (the K250 heard all six digits and never answered a confirm sent before them) */
   u8 kp_wait, kp_seen, kp_n, kp_flag;
   u32 kp_t;
+  u8 req_n;                                        /* pairing requests sent on this link */
+  u32 req_t;
 #ifdef BT_SC
   /* LE Secure Connections: our P-256 key (the controller's), the keyboard's, the DHKey, the
      passkey's 20 rounds (one bit each), the last nonces and the MacKey */
@@ -368,6 +380,8 @@ static void smp_start(void) {
   memcpy(K.preq, req, 7);
   K.got = 0;
   K.sm = SM_RSP;
+  K.req_n = 1;
+  K.req_t = now_ms();
   kbd_say_state(BT_KBD_PAIR);
   smp_send(req, 7);
   kbd_tx_say("kbd smp req");                       /* (handed down, or waiting, or lost: which) */
@@ -1047,6 +1061,12 @@ static void kbd_run(u32 now) {
     K.kp_wait = 0;
     line("kbd smp confirm again");
     smp_confirm_out();
+  }
+  if (K.sm == SM_RSP && K.req_n && K.req_n < KBD_REQ_TRIES && kbd_past(now, K.req_t, KBD_REQ_AGAIN_MS)) {
+    K.req_n++;
+    K.req_t = now;
+    smp_send(K.preq, 7);
+    kbd_tx_say("kbd smp req again");
   }
   if (K.sm != SM_IDLE && K.sm != SM_DONE && K.t_smp && kbd_past(now, K.t_smp, KBD_SMP_MS)) {
     K.t_smp = 0;

@@ -423,6 +423,19 @@ int main(void) {
     none("a pairing stamped after the loop's now: not given up (no Pairing Failed)");
     check(n_dis == 0, "  and no Disconnect");
   }
+  {                                                /* no answer (BlueZ, 2026-12-08): the request again at 3 s */
+    clk += 2999;
+    kbd_run(clk);
+    none("2.999 s with no answer: nothing yet");
+    clk += 2;
+    kbd_run(clk);
+    want("3 s with no answer: the same pairing request again", 6, preq, 7);
+    nsent = 0;
+    clk += 1000;
+    kbd_run(clk);
+    none("  and not again a second later");
+    nsent = 0;
+  }
   from_kbd(6, pres, 7);
   bt_kbd_status(&st);
   check(st.state == BT_KBD_PASSKEY && st.passkey < 1000000u, "keyboard can type: passkey shown");
