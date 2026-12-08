@@ -274,15 +274,9 @@ static inline int chat_key(chat_t *c, int k) {
  * them; returns how many. US layout. ---- */
 #define CHAT_MOD_CTRL 0x11u
 #define CHAT_MOD_SHIFT 0x22u
-static inline int chat_hid_usage(int u, int mods) {
-  static const char lower[] = "abcdefghijklmnopqrstuvwxyz1234567890";
-  static const char upper[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()";
-  static const char punct_lo[] = " -=[]\\#;'`,./";       /* usages 0x2C..0x38 */
-  static const char punct_hi[] = " _+{}|~:\"~<>?";
-  int sh = (mods & CHAT_MOD_SHIFT) != 0;
+/* the keys that are not characters (and Ctrl+Q); CK_NONE for the rest */
+static inline int chat_hid_key(int u, int mods) {
   if ((mods & CHAT_MOD_CTRL) && u == 0x14) return CK_QUIT;        /* Ctrl+Q */
-  if (u >= 0x04 && u <= 0x27) return (sh ? upper : lower)[u - 0x04];
-  if (u >= 0x2C && u <= 0x38) return (sh ? punct_hi : punct_lo)[u - 0x2C];
   switch (u) {
     case 0x28:                          /* Enter */
     case 0x58:                          /* keypad Enter */
@@ -312,6 +306,17 @@ static inline int chat_hid_usage(int u, int mods) {
     default:
       return CK_NONE;
   }
+}
+static inline int chat_hid_usage(int u, int mods) {
+  static const char lower[] = "abcdefghijklmnopqrstuvwxyz1234567890";
+  static const char upper[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()";
+  static const char punct_lo[] = " -=[]\\#;'`,./";       /* usages 0x2C..0x38 */
+  static const char punct_hi[] = " _+{}|~:\"~<>?";
+  int sh = (mods & CHAT_MOD_SHIFT) != 0;
+  if ((mods & CHAT_MOD_CTRL) && u == 0x14) return CK_QUIT;        /* Ctrl+Q */
+  if (u >= 0x04 && u <= 0x27) return (sh ? upper : lower)[u - 0x04];
+  if (u >= 0x2C && u <= 0x38) return (sh ? punct_hi : punct_lo)[u - 0x2C];
+  return chat_hid_key(u, mods);
 }
 
 static inline int chat_hid(chat_t *c, const uint8_t *rep, int *ev, int max) {
@@ -482,7 +487,7 @@ static inline int chat_rx_piece(chat_rx_t *r, const uint8_t *p, int n, uint32_t 
         best = i;
         break;
       }
-      if (best < 0 || r->s[i].t0 < r->s[best].t0) best = i;           /* else the oldest goes */
+      if (best < 0 || (int32_t)(r->s[i].t0 - r->s[best].t0) < 0) best = i;   /* else the oldest goes */
     }
     s = &r->s[best];
     if (s->used) r->n_dropped++;
