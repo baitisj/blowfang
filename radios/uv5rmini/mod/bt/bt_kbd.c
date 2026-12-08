@@ -272,6 +272,23 @@ static void smp_send(const u8 *d, int n) {
   kbd_l2cap(6, d, n);
 }
 
+/* the send side at a glance: packets with the controller (all, the keyboard's), waiting in the
+ * list, lost for want of room; events the ring dropped (a lost "completed packets" event leaves
+ * its room taken for the rest of the link) */
+static void kbd_tx_say(const char *what) {
+  char t[96], *p = mm_put(t, what);
+  p = mm_int(mm_put(p, " sm="), (int32_t)K.sm);
+  p = mm_int(mm_put(p, " out="), tx_out);
+  p = mm_int(mm_put(p, " k="), tx_k);
+  p = mm_int(mm_put(p, " q="), (int32_t)((oq_head + OQ_N - oq_tail) % OQ_N));
+  p = mm_int(mm_put(p, " lost="), (int32_t)oq_lost);
+#if !defined(BLE_HOST)
+  p = mm_int(mm_put(p, " drop="), (int32_t)in_drop);
+#endif
+  mm_int(mm_put(p, " h="), (int32_t)kbd_h);
+  line(t);
+}
+
 static void smp_fail(u8 reason) {
   u8 f[2] = {0x05, reason};
   smp_send(f, 2);
@@ -288,6 +305,7 @@ static void smp_start(void) {
   K.sm = SM_RSP;
   kbd_say_state(BT_KBD_PAIR);
   smp_send(req, 7);
+  kbd_tx_say("kbd smp req");                       /* (handed down, or waiting, or lost: which) */
 }
 
 static void smp_confirm_out(void) {
@@ -833,6 +851,7 @@ static void kbd_run(u32 now) {
   }
   if (K.sm != SM_IDLE && K.sm != SM_DONE && K.t_smp && kbd_past(now, K.t_smp, KBD_SMP_MS)) {
     K.t_smp = 0;
+    kbd_tx_say("kbd smp timeout");                 /* where our side's packets were when it gave up */
     smp_fail(0x08);
   }
   if (K.t_att && kbd_past(now, K.t_att, KBD_ATT_MS)) {
