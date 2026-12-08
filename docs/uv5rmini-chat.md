@@ -1,0 +1,78 @@
+# CHAT: the UV-5R Mini as a Ragtime chat terminal
+
+`radios/uv5rmini/mod/chat.c` is a RAM module for the Mini's arena (image 7, module level 4).
+A line typed on the radio's keypad, or on a BLE keyboard once the shared Bluetooth layer gives
+one (`-D CHAT_BT`, `mod/bt/bt_kbd.h`), goes out on Enter as a Ragtime broadcast Text. An
+unchanged Ragtime behind a KISS modem that hears the Mini's link (today `pluto_bench.py tnc`)
+shows it like any other station's line. Texts heard from other stations show in CHAT's
+scrollback. Nothing is flashed.
+
+Status (2026-12-08): built and run in the simulator (`emu_system.py --chat`); not yet on the
+radio. Gears are fixed at 2400 baud until `mod/link.h` takes a rate at run time.
+
+## What goes on the air
+
+Each line is one Ragtime frame (`mod/ragtime.h`, written from Ragtime's protocol notes):
+
+| Bytes | What |
+| --- | --- |
+| 1 | `0xA0`: Ragtime, protocol version 0 |
+| 18 | a Hello record, in front of the module's first line only: type 0x01, length, call, seq, time, version 0, flags 0, takes 0x01 (Text) |
+| 15 + text | a Text record: type 0x10, length (LEB128, 1 or 2 bytes), call (packed radix 40), seq (3 bytes), time (4 bytes, Unix UTC), flags 0x0F (raw UTF-8, unaddressed), the text |
+
+The frame is cut into plain-KISS pieces as Ragtime cuts them: a 2-byte header (frame number;
+index << 4 | count) and up to 38 bytes, so one piece fills one 40-byte link packet
+(`c/k6/mod/minilink.h`). The link sends each packet twice, up to five packets an over at
+2400 baud, and ends every over with AG7EW in Morse (`mod/link.h`). A 120-character line is a
+138-byte frame: four pieces, one over.
+
+- **Call sign.** `AG7EW-5` by default (`-D CHAT_CALL`). Ragtime drops records that carry its
+  own call, so the Mini must not use the same call as the Ragtime that should show its lines.
+- **Time.** The Mini has no clock. `-D CHAT_TIME0=$(date +%s)` at the build, plus the seconds
+  since the module started, gives a time right to within the upload's few minutes. Ragtime
+  shows the arrival time and uses the record's time for a line's identity and order.
+- **Sequence numbers.** The first is taken from `CHAT_TIME0` (divided by 8), so numbers rise
+  from one run to the next and a listener never takes a new run's lines for repeats.
+- **Receive.** Raw-coded Texts show as sent. Texts coded with Ragtime's Huffman table 0 (Ragtime
+  sends whichever coding is shorter) show as `[coded N B]` until the table is carried.
+
+## Keys and screen
+
+| Keyboard | Radio | Does |
+| --- | --- | --- |
+| letters, digits, punctuation | digits, multi-tap as on a phone; `*` capitals; `#` space | types |
+| Enter | MENU, or the upper PTT | sends the line |
+| Backspace / Esc | EXIT / EXIT held | deletes a character / clears the line |
+| Up / Down | UP / DOWN | gear up / gear down |
+| Page Up / Page Down | side key / MINUS | scrolls the chat back / forward |
+| Left, Right, Home, End, Delete | | edits |
+| Ctrl+Q | | ends the module |
+
+The 128 x 128 glass, in the 6 x 10 font: a status line (gear, keyboard, battery volts, `TX`
+while keyed), eight lines of scrollback (others' lines white, own green, notes grey), a rule
+with the characters left of 120, and the line being typed on two lines with a block cursor.
+One text row is drawn each pass of the loop, and none while a packet is coming in.
+
+## Building and running
+
+```
+python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chat.c --level 4 \
+  -D CHAT_TIME0=$(date +%s) -D CHAT_PA=0 -o chat.m5u
+```
+
+- `-D CHAT_PA=n`: the image's power step for an over (0, the default: the chip's leak only;
+  never above `tx_pa_max()`, the radio's own stock low power).
+- `-D CHAT_SECONDS=n`: end by itself after n seconds (0: run until the cable's stop).
+- `-D 'CHAT_SELF="line one\nline two\n"'`: lines that type themselves (a character every
+  `CHAT_SELF_MS`, from `CHAT_SELF_AT` ms; `\x01` gear up, `\x02` gear down), for the simulator
+  and bench jobs.
+
+Cable lines: `chat start call= gear= pa= time0= seq0= bat=`, `chat tx n= len= frame= pcs= seq=`,
+`chat over r= pkts= pa= bat=idle/keyed`, `chat rx CALL seq= len=`, `chat gear n baud`,
+`chat bat n10 mv` every 10 minutes, `chat end tx= rx= overs= pkts= bad= frames= drop=`. The
+module returns lines sent << 16 | lines heard.
+
+Tests: `mod/host/chat_host.c` (the editor, keyboard reports, keypad, pieces, and Ragtime
+records against Ragtime's own worked example) and `emu_system.py --chat` (the real module on
+the real image: its line as two pieces in one over, each twice, AG7EW in Morse, and the frame
+read back as a Hello and a raw Text from AG7EW-5).
