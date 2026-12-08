@@ -159,7 +159,7 @@ static void hs_poll(uint32_t bt_ms) {
 #endif
   if (!!ptt != ptt_was) {
     ptt_was = !!ptt;
-    if (hag_talk(ptt_was) && ptt_was) n_talk++;
+    hag_talk(ptt_was);                             /* (counted at its talk event) */
   }
   if (ms - t_poll >= 100u) {                       /* the cable's stop, ten times a second */
     t_poll = ms;
