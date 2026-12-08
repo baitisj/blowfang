@@ -123,6 +123,7 @@ typedef struct {
   uint32_t over_ms;                     /* asked of tx_on */
   int st, copy, letter, left, on;       /* LT_*; the packet's copy; the ID's letter, its elements left, tone on */
   int many, pkts, has_next;             /* packets this over may carry; taken so far; next[] is waiting */
+  int no_id;                            /* 1: this over ends without the call sign (its sender IDs a later one) */
   int r;                                /* how it ended: 0 sent, -2 the channel stayed busy, -3 the image refused */
   uint16_t bat_idle, bat_tx;            /* the battery's 10 bits (mod/batt.h) before the over and keyed; 0: not read */
 } link_tx_t;
@@ -163,6 +164,7 @@ static inline void link_tx_begin(const mm_api_t *api, link_tx_t *x, int type, in
   x->over_ms = LINK_OVER_MS;
   x->many = x->pkts = 1;
   x->has_next = 0;
+  x->no_id = 0;
 }
 
 /* the packets an over of several may carry at the rate now: what fits in LINK_MANY_MS with the
@@ -298,6 +300,10 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
         x->copy = 0;
         x->st = LT_LOAD;
         return 1;
+      }
+      if (x->no_id) {                                 /* the sender IDs at its end or every 9 minutes */
+        link_tx_end(api, l, x, 0);
+        return 0;
       }
       link_quiet(api);
       api->fd_write(0x71, LINK_MCW_WORD);
