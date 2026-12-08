@@ -19,8 +19,9 @@
  * radio sends a 1 kHz tone up the voice link instead of silence, to test the way out; -D HS_SECONDS=N (default 600) how long it runs; -D HAG_DIAL_BACK=0 for the bench (a
  * device that calls the Mini is never called back over SDP/RFCOMM: hamlet's own HFP profile, which
  * PipeWire holds, is never reached, only the test's socket); -D HS_AUTO_TALK=N: the bench's PTT, held
- * HS_AUTO_TALK_S (default 10) seconds once, N seconds after the service level connection is up (the
- * radio opens the voice link itself, as its PTT does); -D HS_BOND_ADDR=... is not offered
+ * HS_AUTO_TALK_S (default 10) seconds, N seconds after the service level connection is up (the
+ * radio opens the voice link itself, as its PTT does), HS_AUTO_TALKS times (default 1), one every
+ * HS_AUTO_EVERY_S (default 30); -D HS_BOND_ADDR=... is not offered
  * (keys stay out of builds: a bond lives only as long as the module run, as the keyboard's).
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -36,7 +37,13 @@ static const uint8_t hs_addr[6] = {0x02, 0x4E, 0x49, 0x4D, 0x46, 0xC2};
 #define HS_SECONDS 600
 #endif
 #ifndef HS_AUTO_TALK_S
-#define HS_AUTO_TALK_S 10                /* -D HS_AUTO_TALK=N: the length of the one automatic talk */
+#define HS_AUTO_TALK_S 10                /* -D HS_AUTO_TALK=N: the length of each automatic talk */
+#endif
+#ifndef HS_AUTO_TALKS
+#define HS_AUTO_TALKS 1                  /* how many (a later one may start while the radio sends) */
+#endif
+#ifndef HS_AUTO_EVERY_S
+#define HS_AUTO_EVERY_S 30               /* from one automatic talk's start to the next's */
 #endif
 
 static const mm_api_t *A;
@@ -57,7 +64,7 @@ static uint64_t sec_sq;
 static int last_st = -1, ptt_was, opened;
 #ifdef HS_AUTO_TALK
 static uint32_t t_auto;                            /* the bench's talk: when it starts */
-static uint8_t auto_done;
+static uint8_t auto_n;                             /* automatic talks done */
 #endif
 
 static uint32_t hs_now(void) { return A->ms(); }
@@ -152,9 +159,9 @@ static void hs_poll(uint32_t bt_ms) {
   if (st != last_st) { last_st = st; hs_screen(st); }
   ptt = A->keys() & (MM_PTT_A | MM_PTT_B);         /* the radio's own PTT opens the voice link */
 #ifdef HS_AUTO_TALK
-  if (t_auto && !auto_done && (int32_t)(ms - t_auto) >= 0) {   /* the bench's PTT, held once */
+  if (t_auto && auto_n < HS_AUTO_TALKS && (int32_t)(ms - t_auto) >= 0) {   /* the bench's PTT */
     if ((int32_t)(ms - t_auto) < (int32_t)(HS_AUTO_TALK_S * 1000u)) ptt |= MM_PTT_A;
-    else auto_done = 1;
+    else { auto_n++; t_auto += HS_AUTO_EVERY_S * 1000u; }
   }
 #endif
   if (!!ptt != ptt_was) {
