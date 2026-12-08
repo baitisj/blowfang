@@ -813,7 +813,8 @@ static void encrypted(void) {
 }
 static void hci_event(const uint8_t *e, int n) {
   const uint8_t *d = e + 2;
-  if (n < 2 || e[1] + 2 > n) return;
+  if (n < 2 || (e[1] + 2 > n && e[0] != 0x2F)) return;   /* (an extended inquiry result may
+                                                   come cut to its first bytes: only those are read) */
   switch (e[0]) {
     case 0x01:                                     /* inquiry complete */
       if (S.st != HAG_FIND) break;

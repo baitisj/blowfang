@@ -1,0 +1,453 @@
+#!/usr/bin/env python3
+"""bench_hfp.py: hamlet's Bluetooth adapter as a stand-in Hands-Free headset for one of our radios'
+Audio Gateway host (the UV-5R Mini's radios/uv5rmini/mod/hshost.c with mod/bt/hfp_ag.c), for the
+bench runner's bt.hf step: the headset test with no hands.
+
+  bench_hfp.py headset OUT.json --log FILE [--seconds S] [--start-pattern REGEX] [--start-wait S]
+                                 [--adapter hci0]
+
+It waits until the radio's module is up (--start-pattern in --log, the module's lines as the runner
+writes them: "hag st=00000001", it looks for a headset), then:
+  1. a pairing agent on BlueZ's D-Bus with no input and no output (Just Works), answering only our
+     own radios (bench_ble.OURS);
+  2. a classic discovery for the radio (its address in OURS, a name starting BLOWFANG MINI);
+  3. RFCOMM to the radio's Audio Gateway (channel 2, its SDP record says so), with security asked,
+     which pairs the two (the radio asks for authentication itself too);
+  4. the Hands-Free side of HFP 1.7's service level connection: AT+BRSF, AT+CIND=?, AT+CIND?,
+     AT+CMER (each must end in OK);
+  5. AT+BVRA=1 (the headset's talk button), the radio opens the voice link (eSCO, CVSD), which the
+     kernel's SCO socket takes; the tool writes TONE_PLAN as 8 kHz 16-bit samples (the adapter
+     codes CVSD on the air) and reads what the radio sends back (CVSD idle: near silence);
+  6. AT+BVRA=0, the radio closes the voice link; RFCOMM closed; BlueZ forgets the radio.
+
+It passes (exit 0) when every AT command got OK, the voice link came up, and the radio's own lines
+show the service level connection ("hs ev ready"), the talk ("hs ev talk"), each second of voice
+("hs pcm sec=N n=N rms=N peak=N lost=N": about 8000 samples a second, loud seconds during the
+tones and a quiet one during the gap) and the stop ("hs ev stop"). OUT.json has the steps with
+their times, the AT answers, the voice link's numbers, "pass" and "why".
+
+Only our own radios: the agent answers only a device whose address is in OURS, and no other
+address is written anywhere (bench_ble.mask). Bluetooth only: nothing on 70 cm. The adapter is
+shared: it is never powered or reconfigured here; pairable is switched on for the job only if it
+was off and put back; the agent is the job's own; at the end BlueZ forgets the radio, so no pairing
+entry outlives the job.
+
+It needs dbus-fast (bleak brings it: hamlet's venv ~/blowfang-work/venvs/ble), BlueZ 5.50 or later,
+and an adapter that carries SCO over HCI. `selftest` checks the parts that need no Bluetooth.
+SPDX-License-Identifier: MIT"""
+import argparse
+import asyncio
+import contextlib
+import json
+import math
+import os
+import re
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bench_ble import OURS, mask, utc, wait_for  # noqa: E402
+
+ROOT = "/org/blowfang/hf"
+RADIO_NAME = "BLOWFANG MINI"
+AG_CHANNEL = 2                                    # mod/bt/hfp_ag.c HAG_CHAN
+HF_FEATURES = 8                                   # HFP: voice recognition activation (bit 3)
+SECONDS_MAX = 900.0
+RATE = 8000
+SOL_BLUETOOTH, BT_SECURITY, BT_SECURITY_MEDIUM = 274, 4, 2
+SOL_SCO, SCO_OPTIONS = 17, 1
+# (Hz or 0 for silence, amplitude 0..1, seconds): two tones with a gap between them
+TONE_PLAN = (
+    (1000, 0.3, 3.0),
+    (0, 0.0, 3.0),
+    (400, 0.3, 3.0),
+)
+AT_SLC = (
+    f"AT+BRSF={HF_FEATURES}",
+    "AT+CIND=?",
+    "AT+CIND?",
+    "AT+CMER=3,0,0,1",
+)
+RE_PCM = re.compile(r"hs pcm sec=(\d+) n=(\d+) rms=(\d+) peak=(\d+) lost=(\d+)")
+LOUD_RMS = 2000                                   # a tone at amplitude 0.3 is near 7000
+QUIET_PART = 0.1                                  # the gap's second: under a tenth of the loudest
+
+
+def log(msg):
+    print(utc(), mask(msg), flush=True)
+
+
+def forget(addr):
+    with contextlib.suppress(OSError, subprocess.SubprocessError):
+        r = subprocess.run(["bluetoothctl", "--timeout", "5", "devices"], capture_output=True, text=True, timeout=15)
+        if addr in r.stdout.upper():
+            subprocess.run(["bluetoothctl", "--timeout", "5", "remove", addr], capture_output=True, text=True,
+                           timeout=15)
+
+
+def tone_pcm(plan=TONE_PLAN, rate=RATE):
+    """the plan as 16-bit little-endian samples"""
+    out = bytearray()
+    n0 = 0
+    for hz, amp, sec in plan:
+        n = int(round(sec * rate))
+        for i in range(n):
+            v = amp * 32767 * math.sin(2 * math.pi * hz * (n0 + i) / rate) if hz else 0.0
+            out += struct.pack("<h", int(round(v)))
+        n0 += n
+    return bytes(out)
+
+
+def at_done(buf):
+    """an answer is complete with a final OK or ERROR line"""
+    return "\r\nOK\r\n" in buf or "\r\nERROR\r\n" in buf
+
+
+def read_text(path):
+    try:
+        with open(path, errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def verdict(res, text):
+    """the radio's own lines against what the tool did; sets pass/why"""
+    pcm = [tuple(int(x) for x in m) for m in RE_PCM.findall(text)]
+    res["radio_pcm"] = [{"sec": p[0], "n": p[1], "rms": p[2], "peak": p[3], "lost": p[4]} for p in pcm]
+    why = []
+    if not res.get("at_ok"):
+        why.append("an AT command did not end in OK")
+    if not res.get("sco"):
+        why.append("the voice link never came up on hamlet's side")
+    if "hs ev ready" not in text:
+        why.append("the radio never said 'hs ev ready'")
+    if "hs ev talk" not in text:
+        why.append("the radio never said 'hs ev talk'")
+    if "hs ev stop" not in text:
+        why.append("the radio never said 'hs ev stop'")
+    if len(pcm) < 6:
+        why.append(f"{len(pcm)} seconds of voice from the radio, not 6 or more")
+    else:
+        full = sorted(p[1] for p in pcm[1:-1]) or [0]
+        mid = full[len(full) // 2]
+        loud = max(p[2] for p in pcm)
+        quiet = min(p[2] for p in pcm[1:-1] or pcm)
+        res["radio_rate"], res["radio_loud"], res["radio_quiet"] = mid, loud, quiet
+        if not 7000 <= mid <= 9000:
+            why.append(f"{mid} samples a second from the radio, not about 8000")
+        if loud < LOUD_RMS:
+            why.append(f"the loudest second was rms {loud}, under {LOUD_RMS}")
+        if quiet > loud * QUIET_PART:
+            why.append(f"no quiet second (least rms {quiet} of {loud}): the gap was not heard")
+    res["pass"] = not why
+    res["why"] = "; ".join(why) if why else "paired, HFP up, the tones and the gap came through, talk and stop"
+    return res
+
+
+class Session:
+    def __init__(self, o):
+        self.o = o
+        self.t0 = time.monotonic()
+        self.res = {"radio": None, "steps": [], "at": [], "at_ok": False, "sco": None, "pass": False,
+                    "why": "", "errors": []}
+
+    def step(self, what):
+        t = round(time.monotonic() - self.t0, 2)
+        self.res["steps"].append({"t": t, "what": mask(what)})
+        log(what)
+
+
+def rfcomm_and_voice(addr, o, sess):
+    """the blocking part (sockets): RFCOMM, the AT exchange, the voice link, the tones"""
+    rf = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+    rf.setsockopt(SOL_BLUETOOTH, BT_SECURITY, struct.pack("BB", BT_SECURITY_MEDIUM, 0))
+    rf.settimeout(40.0)
+    sco = None
+    try:
+        rf.connect((addr, AG_CHANNEL))
+        sess.step(f"RFCOMM up to channel {AG_CHANNEL} (paired)")
+        buf = ""
+
+        def at(cmd):
+            nonlocal buf
+            rf.sendall((cmd + "\r").encode())
+            end = time.monotonic() + 10.0
+            while not at_done(buf) and time.monotonic() < end:
+                with contextlib.suppress(socket.timeout):
+                    rf.settimeout(max(0.1, end - time.monotonic()))
+                    d = rf.recv(256)
+                    if not d:
+                        break
+                    buf += d.decode(errors="replace")
+            ans, buf = buf, ""
+            ok = "\r\nOK\r\n" in ans
+            sess.res["at"].append({"cmd": cmd, "answer": ans.strip(), "ok": ok})
+            return ok
+
+        ok = all(at(c) for c in AT_SLC)
+        sess.step("service level connection " + ("up" if ok else "FAILED"))
+        sco = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_SEQPACKET, socket.BTPROTO_SCO)
+        sco.bind(socket.BDADDR_ANY)
+        sco.listen(1)
+        sco.settimeout(15.0)
+        ok = at("AT+BVRA=1") and ok
+        try:
+            link, peer = sco.accept()
+        except socket.timeout:
+            sess.step("no voice link from the radio in 15 s")
+            sess.res["at_ok"] = ok and at("AT+BVRA=0")
+            return
+        mtu = struct.unpack("H", link.getsockopt(SOL_SCO, SCO_OPTIONS, 2))[0] or 48
+        sess.step(f"voice link up (SCO, {mtu} bytes a packet)")
+        pcm = tone_pcm()
+        sent = got = 0
+        sq = 0.0
+        link.settimeout(0.05)
+        t_next = time.monotonic()
+        while sent < len(pcm):
+            with contextlib.suppress(socket.timeout, BlockingIOError):
+                d = link.recv(mtu)
+                got += len(d)
+                sq += sum(v * v for v in struct.unpack(f"<{len(d) // 2}h", d[: len(d) // 2 * 2]))
+            now = time.monotonic()
+            if now < t_next:
+                time.sleep(t_next - now)
+            link.send(pcm[sent:sent + mtu])
+            sent += mtu
+            t_next += mtu / 2 / RATE
+        sess.res["sco"] = {"mtu": mtu, "sent": sent, "got": got,
+                           "got_rms": round(math.sqrt(sq / max(1, got // 2)), 1)}
+        sess.step(f"tones sent ({sent // 2} samples); heard {got // 2} back")
+        ok = at("AT+BVRA=0") and ok
+        with contextlib.suppress(OSError):
+            link.close()
+        sess.res["at_ok"] = ok
+        time.sleep(2.0)
+    finally:
+        with contextlib.suppress(OSError):
+            if sco:
+                sco.close()
+        with contextlib.suppress(OSError):
+            rf.close()
+
+
+async def bluez(o, sess):
+    """agent and discovery on BlueZ (dbus-fast), then the sockets in a thread"""
+    from dbus_fast import BusType, Variant
+    from dbus_fast.aio import MessageBus
+    from dbus_fast.errors import DBusError
+    from dbus_fast.service import ServiceInterface, method
+
+    loop = asyncio.get_running_loop()
+    adapter_path = f"/org/bluez/{o.adapter}"
+
+    def ours(path):
+        return path.rsplit("/dev_", 1)[-1].replace("_", ":").upper() in OURS
+
+    class Agent(ServiceInterface):
+        def __init__(self):
+            super().__init__("org.bluez.Agent1")
+
+        @method()
+        def Release(self):
+            pass
+
+        @method()
+        def RequestConfirmation(self, device: "o", passkey: "u"):     # noqa: F821
+            if not ours(device):
+                raise DBusError("org.bluez.Error.Rejected", "not ours")
+
+        @method()
+        def RequestAuthorization(self, device: "o"):                  # noqa: F821
+            if not ours(device):
+                raise DBusError("org.bluez.Error.Rejected", "not ours")
+
+        @method()
+        def AuthorizeService(self, device: "o", uuid: "s"):           # noqa: F821
+            if not ours(device):
+                raise DBusError("org.bluez.Error.Rejected", "not ours")
+
+        @method()
+        def RequestPinCode(self, device: "o") -> "s":                 # noqa: F821
+            if not ours(device):
+                raise DBusError("org.bluez.Error.Rejected", "not ours")
+            return "0000"
+
+        @method()
+        def Cancel(self):
+            pass
+
+    bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+    agent = Agent()
+    bus.export(ROOT + "/agent", agent)
+
+    async def iface(path, name):
+        obj = bus.get_proxy_object("org.bluez", path, await bus.introspect("org.bluez", path))
+        return obj.get_interface(name)
+
+    agents = await iface("/org/bluez", "org.bluez.AgentManager1")
+    adapter = await iface(adapter_path, "org.bluez.Adapter1")
+    manager = await iface("/", "org.freedesktop.DBus.ObjectManager")
+    done = []
+    try:
+        if not await adapter.get_powered():          # (never switched here: the adapter is shared)
+            sess.step("the adapter is off: nothing done")
+            return
+        was_pairable = await adapter.get_pairable()
+        if not was_pairable:                        # pairable for this job only, put back at its end
+            await adapter.set_pairable(True)
+            done.append(lambda: adapter.set_pairable(False))
+        await agents.call_register_agent(ROOT + "/agent", "NoInputNoOutput")
+        done.append(lambda: agents.call_unregister_agent(ROOT + "/agent"))
+        await agents.call_request_default_agent(ROOT + "/agent")
+        await adapter.call_set_discovery_filter({"Transport": Variant("s", "bredr")})
+        await adapter.call_start_discovery()
+        done.append(lambda: adapter.call_stop_discovery())
+        sess.step("looking for the radio (classic discovery)")
+        addr = None
+        end = loop.time() + 40.0
+        while addr is None and loop.time() < end:
+            for path, ifs in (await manager.call_get_managed_objects()).items():
+                d = ifs.get("org.bluez.Device1")
+                if not d or not path.startswith(adapter_path + "/"):
+                    continue
+                a = str(d["Address"].value).upper()
+                if a in OURS and d.get("Name") and str(d["Name"].value).startswith(RADIO_NAME):
+                    addr = a
+            if addr is None:
+                await asyncio.sleep(1.0)
+        if addr is None:
+            sess.step("the radio was not found in 40 s")
+            return
+        with contextlib.suppress(Exception):
+            await adapter.call_stop_discovery()
+        done.pop()
+        sess.res["radio"] = addr
+        sess.step(f"found {RADIO_NAME}")
+        await loop.run_in_executor(None, rfcomm_and_voice, addr, o, sess)
+    finally:
+        for undo in reversed(done):
+            with contextlib.suppress(Exception):
+                await undo()
+        bus.disconnect()
+
+
+def main_headset(o, run=None):
+    if not wait_for(o.log, o.start_pattern, o.start_wait):
+        res = {"radio": None, "steps": [], "at": [], "at_ok": False, "sco": None, "errors": [], "pass": False,
+               "why": f"no /{o.start_pattern}/ from the radio in {o.start_wait:g} s"}
+        json.dump(res, open(o.out, "w"), indent=1)
+        log(f"FAIL: {res['why']}")
+        return 1
+
+    async def go():
+        sess = Session(o)
+        task = asyncio.ensure_future((run or bluez)(o, sess))
+        loop = asyncio.get_running_loop()
+        for s in (signal.SIGTERM, signal.SIGINT):
+            with contextlib.suppress(NotImplementedError, RuntimeError):
+                loop.add_signal_handler(s, task.cancel)
+        try:
+            await asyncio.wait_for(task, timeout=o.seconds)
+        except asyncio.TimeoutError:
+            sess.res["errors"].append(f"not done in {o.seconds:g} s")
+        except asyncio.CancelledError:
+            sess.res["errors"].append("stopped")
+        except Exception as e:                      # noqa: BLE001 (BlueZ's and the sockets' errors, written down)
+            sess.res["errors"].append(mask(f"{type(e).__name__}: {e}"))
+        return sess.res
+
+    if run is None:
+        for a in OURS:                              # (an old record of the radio makes BlueZ refuse it)
+            forget(a)
+    res = asyncio.run(go())
+    if run is None:
+        for a in OURS:
+            forget(a)
+    end = time.monotonic() + 20.0                   # the radio's last seconds and its stop line
+    while time.monotonic() < end and "hs ev stop" not in read_text(o.log) and res.get("sco"):
+        time.sleep(1.0)
+    verdict(res, read_text(o.log))
+    with open(o.out, "w") as f:
+        json.dump(res, f, indent=1)
+    log(("PASS: " if res["pass"] else "FAIL: ") + res["why"])
+    return 0 if res["pass"] else 1
+
+
+def options(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    h = sub.add_parser("headset")
+    h.add_argument("out")
+    h.add_argument("--log", required=True)
+    h.add_argument("--seconds", type=float, default=240.0)
+    h.add_argument("--start-pattern", default=r"hag st=00000001")
+    h.add_argument("--start-wait", type=float, default=600.0)
+    h.add_argument("--adapter", default="hci0")
+    sub.add_parser("selftest")
+    o = ap.parse_args(argv)
+    if o.cmd == "headset":
+        if not 1 <= o.seconds <= SECONDS_MAX:
+            ap.error(f"--seconds: 1 to {SECONDS_MAX:g}")
+        if not re.fullmatch(r"hci\d{1,2}", o.adapter):
+            ap.error("--adapter: hciN")
+    return o
+
+
+def selftest():
+    bad = []
+
+    def check(what, ok):
+        print(("ok   " if ok else "FAIL ") + what)
+        if not ok:
+            bad.append(what)
+
+    pcm = tone_pcm()
+    check("the tone plan is 9 s of 16-bit samples", len(pcm) == 2 * 9 * RATE)
+    s = struct.unpack(f"<{len(pcm) // 2}h", pcm)
+    check("tones at amplitude 0.3, the gap silent",
+          9800 <= max(s[:3 * RATE]) <= 9831 and not any(s[3 * RATE:6 * RATE]))
+    check("AT answers end in OK or ERROR", at_done("\r\n+BRSF: 4\r\n\r\nOK\r\n") and at_done("\r\nERROR\r\n")
+          and not at_done("\r\n+BRSF: 4\r\n"))
+    good = "\n".join([
+        "hag st=00000001",
+        "hs ev ready",
+        "hs ev talk",
+        "hs pcm sec=1 n=7900 rms=6100 peak=9700 lost=0",
+        "hs pcm sec=2 n=8000 rms=6900 peak=9800 lost=0",
+        "hs pcm sec=3 n=8000 rms=6800 peak=9800 lost=0",
+        "hs pcm sec=4 n=8000 rms=120 peak=600 lost=0",
+        "hs pcm sec=5 n=8000 rms=90 peak=500 lost=0",
+        "hs pcm sec=6 n=8000 rms=3000 peak=9000 lost=0",
+        "hs pcm sec=7 n=8000 rms=6700 peak=9700 lost=0",
+        "hs pcm sec=8 n=8000 rms=6600 peak=9700 lost=0",
+        "hs ev stop",
+    ])
+    r = verdict({"at_ok": True, "sco": {"mtu": 48}}, good)
+    check("a good run passes", r["pass"] and r["radio_rate"] == 8000 and r["radio_quiet"] == 90)
+    r = verdict({"at_ok": True, "sco": {"mtu": 48}}, good.replace("rms=120", "rms=5000").replace("rms=90", "rms=5000"))
+    check("no quiet second fails", not r["pass"] and "gap" in r["why"])
+    r = verdict({"at_ok": True, "sco": {"mtu": 48}}, good.replace("n=8000", "n=4000"))
+    check("half the samples fails", not r["pass"] and "8000" in r["why"])
+    r = verdict({"at_ok": False, "sco": None}, "hs ev ready")
+    check("no voice link fails", not r["pass"] and "voice link" in r["why"] and "OK" in r["why"])
+    check("the agent's own address list is the radios'", all(re.fullmatch(r"([0-9A-F]{2}:){5}[0-9A-F]{2}", a)
+                                                            for a in OURS))
+    print("selftest " + ("FAIL" if bad else "ok"))
+    return 1 if bad else 0
+
+
+def main(argv=None):
+    o = options(argv)
+    if o.cmd == "selftest":
+        return selftest()
+    return main_headset(o)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

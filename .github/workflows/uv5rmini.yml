@@ -273,6 +273,9 @@ jobs:
             -o "$RUNNER_TEMP/mods/btimg.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btimg.c --level 5 \
             -D BTIMG_SYMS_ONLY -o "$RUNNER_TEMP/mods/btsym.m5u"
+          # the headset module (mod/hshost.c, the HFP Audio Gateway on image 8's controller)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hshost.c --level 5 \
+            -o "$RUNNER_TEMP/mods/hshost.m5u"
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"

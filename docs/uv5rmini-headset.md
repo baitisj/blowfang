@@ -120,8 +120,9 @@ pairing mode), outside his working hours.
    36 dB SNR, 2.5 kHz at 15 dB (slope overload, as CVSD at 64 kbit/s does).
    **On the radio (12-08):** the same 99 superframes as the PC, bit for bit. Per 10 ms block
    CVSD decoding takes 3.3 ms and the encoder 5.0 ms on average (11.7 ms together in the busiest
-   block): too slow for live speech beside Bluetooth at the clock the image runs today, which
-   the instruction counts put near 24 MHz. Two levers: (a) the image raises the CPU clock (the
+   block): too slow for live speech beside Bluetooth at the clock the image runs today, 48 MHz
+   (the bootloader's, measured by the Bluetooth thread; the instruction counts had suggested
+   about 24 MHz, so the core takes about two cycles an instruction here). Two levers: (a) the image raises the CPU clock (the
    Bluetooth controller needs the PLL set anyway; JieLi's apps run this chip at 96 MHz and up),
    4x or more; (b) the CVSD decoder's filter loses its folded-tap lookup and ring index (about
    78,000 instructions a block now; a straight double-length history and a full tap table
@@ -145,6 +146,16 @@ pairing mode), outside his working hours.
    JieLi's stack accepts a headset's voice link with `(addr, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF, 0,
    2, 0x03C8)` and asks for one with voice setting 96 (CVSD) or 99 (mSBC);
    `lmp_private_send_esco_packet` ignores its first argument.
+   **On image 8 (level 5):** `mod/hshost.c` is the radio module: it resolves the 26 controller
+   calls by name (`bt_sym`; a missing one ends it with `hs host need NAME`), starts the host on
+   the first pass of `bt_run`, gives every received ACL buffer back with
+   `lmp_hci_private_free_acl_packet`, shows the state on the screen (FINDING, READY, TALK...),
+   opens the voice link on the headset's button or the radio's PTT, and says each second of voice
+   as `hs pcm sec=N n=N rms=N peak=N lost=N` (12,360 B of code, 6,296 B of statics). The
+   no-hands test is the runner's `bt.hf` step (`tools/bench_hfp.py`): hamlet's adapter plays the
+   headset, pairs Just Works, brings up HFP, presses talk and writes two tones with a gap into
+   the voice link; it passes on the module's own lines. Live sotto (step 4) wants the module to
+   raise the CPU clock to 96 MHz first (`mod/clk.c` has JieLi's recipe).
 4. **Headset mic on the air:** steps 1 and 3 together, headset button as PTT, frames to the
    Pluto, then FuSotto.
 
