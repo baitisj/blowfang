@@ -122,6 +122,8 @@ def cal_pa_low(nor, hz):
         return 0
     low, full = nor.data[0xF080 + t + i], nor.data[0xF000 + t + i]
     return 0 if low in (0x00, 0xFF) or full == 0xFF or low > full else low
+CHAT_TIME0 = 1796700000         # the chat case's build time (mod/chat.c -D CHAT_TIME0)
+CHAT_LINE = "hi Mini"           # and the line it types (-D CHAT_SELF)
 MORSE = {".-": "A", "--.": "G", "--...": "7", ".": "E", ".--": "W"}
 
 
@@ -142,6 +144,43 @@ def link_parse(air):
     if p[0] != 0xAB or p[3] > 40 or c != int.from_bytes(p[62:64], "big") or bytes(p[46:51]) != b"AG7EW":
         return None
     return p[1], p[2], bytes(p[4:4 + p[3]])
+
+
+def rt_call(b):
+    """a Ragtime packed call sign (radix 40, 3 characters a 16-bit group, ended by a group with
+    an end mark) -> (call, bytes taken), or (None, 0)"""
+    abc = "?ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-"
+    out = ""
+    for at in range(0, len(b) - 1, 2):
+        g = b[at] << 8 | b[at + 1]
+        for d in (g // 1600, g // 40 % 40, g % 40):
+            if d == 0:
+                return out or None, at + 2
+            if d > 38:
+                return None, 0
+            out += abc[d]
+    return None, 0
+
+
+def rt_records(f):
+    """a Ragtime broadcast frame (0xA0, records: type, LEB128 length, call, 3-byte seq, 4-byte
+    time, body) -> [(type, call, seq, time, body)], or None when it does not parse"""
+    if not f or f[0] != 0xA0:
+        return None
+    out, at = [], 1
+    while at < len(f):
+        if at + 2 > len(f):
+            return None
+        typ, n, at = f[at], f[at + 1] & 0x7F, at + 2
+        if f[at - 1] & 0x80:
+            n, at = n | f[at] << 7, at + 1
+        rec, at = f[at:at + n], at + n
+        call, k = rt_call(rec)
+        if len(rec) != n or not call or len(rec) < k + 7:
+            return None
+        out.append((typ, call, int.from_bytes(rec[k:k + 3], "big"), int.from_bytes(rec[k + 3:k + 7], "big"),
+                    bytes(rec[k + 7:])))
+    return out
 
 
 def start_table():
@@ -611,6 +650,10 @@ def main():
                     "-D BLE_SECONDS=8: the pipe's frame goes out as one over of the K6 link from inside the "
                     "Bluetooth module's own loop, and the watchdog is fed all the way; needs --module-key and "
                     "sets --short")
+    ap.add_argument("--chat", type=Path, help="mod/chat.c built --level 4 -D CHAT_TIME0=%d -D CHAT_SELF='\"%s\\n\"' "
+                    "-D CHAT_SECONDS=4 -D CHAT_SELF_AT=300 -D CHAT_SELF_MS=20: it types its line, sends it as a "
+                    "Ragtime Text with a Hello in front, two pieces in one over of the link, and ends; needs "
+                    "--module-key and sets --short" % (CHAT_TIME0, CHAT_LINE))
     ap.add_argument("--ble-link-frames", type=int, default=1, help="the frames the module was built to find in "
                     "its pipe (-D BLE_LINK_SELF=n, with -D BLE_SECONDS=20 for 7): they must go out five an over")
     ap.add_argument("--batt", type=Path, help="mod/batt.c built: the battery's divider read through the chip's "
@@ -647,10 +690,10 @@ def main():
     # packet's number and the packets of each over
     ble_overs = [(min(a + 5, o.ble_link_frames), min(5, o.ble_link_frames - a))
                  for a in range(0, o.ble_link_frames, 5)]
-    if (o.tx or o.link or o.sweep or o.ble_link or o.batt or o.cal or o.tx_hang) and not o.module_key:
-        ap.error("--tx, --link, --sweep, --ble-link, --batt, --cal and --tx-hang need --module-key")
+    if (o.tx or o.link or o.sweep or o.ble_link or o.chat or o.batt or o.cal or o.tx_hang) and not o.module_key:
+        ap.error("--tx, --link, --sweep, --ble-link, --chat, --batt, --cal and --tx-hang need --module-key")
     o.short = (o.short or bool(o.surf) or bool(o.stripes) or bool(o.scan) or bool(o.ble) or bool(o.tx)
-               or bool(o.link) or bool(o.sweep) or bool(o.ble_link) or bool(o.batt) or bool(o.cal)
+               or bool(o.link) or bool(o.sweep) or bool(o.ble_link) or bool(o.chat) or bool(o.batt) or bool(o.cal)
                or bool(o.tx_hang))
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
@@ -963,6 +1006,19 @@ def main():
                        "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0",
                        "BFSY 7 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
+    if o.chat:
+        # the chat module (mod/chat.c): it types its own line, sends it on Enter as a Ragtime
+        # frame (a Hello and the Text, 42 bytes) cut into two pieces, both in one over of the
+        # link (each twice, AG7EW in Morse), and ends by itself once the over is done
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.chat.read_bytes(), key, 590), "BFSY 7 mod run 0000024E",
+                       re.compile(r"chat start call=AG7EW-5 gear=2400 pa=00 time0=%d seq0=\d+ bat=%d$"
+                                  % (CHAT_TIME0, BATT_RAW)),
+                       re.compile(r"chat tx n=1 len=%d frame=42 pcs=2 seq=\d+$" % len(CHAT_LINE)),
+                       f"chat over r=0 pkts=2 pa=00 bat={BATT_RAW}/{BATT_RAW}",
+                       "chat end tx=1 rx=0 overs=1 pkts=0 bad=0 frames=0 drop=0",
+                       "BFSY 7 mod end 00010000")
+        script += [(None, report(0xFF, 0), None)]
     if o.batt:
         # the battery (mod/batt.c): sixteen conversions on PB3's channel, one line, and the
         # converter's control register as it was found
@@ -1159,7 +1215,8 @@ def main():
     print(f"   entry: {seen.get('entry')}, core entries {[r.hex() for r in seen.get('core', [])]}")
     # (SURF's first screen, every pixel of the glass and all its text, is one stretch between
     # two feeds: the bound there is a second by the timer, of the four its watchdog gives it)
-    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes or o.scan or o.ble or o.ble_link else 250_000)
+    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes or o.scan or o.ble or o.ble_link or o.chat
+                  else 250_000)
     if o.rf != "ok":
         print("   RF frames:", [f"{a:02x}:{v:04x}" for a, v in rf.frames])
     print(f"   RF bus: {len(rf.frames)} frames; panel reads by hand: {panel.reads}, "
@@ -1249,6 +1306,8 @@ def main():
             # the Bluetooth link the same: the link armed when the module is up, again after its
             # over and when the link is put away, and the image's tune behind the module
             want_tunes = want_tunes + [START_HZ] * (2 + 2 * len(ble_overs))
+        if o.chat:
+            want_tunes = want_tunes + [START_HZ] * 4    # the chat module's one over, the same way
         if o.scan and not err:
             # the sweep's moves: the sixteen bins, the floors' reads up to ten steps past them
             # and the refine's narrow steps round a signal; the image's tune back the last
@@ -1281,7 +1340,7 @@ def main():
             if o.surf.read_bytes()[12] >= 2 and idle != 2 + mods:
                 bad.append("SURF built for image 5 did not hop: the chip's state went to idle inside its run")
         want_band = [1, 0] if o.short else [1, 0] + ([1, 0] if ran else []) + [1, 0]
-        if o.tx or o.link or o.sweep or o.ble_link or tx_hang:
+        if o.tx or o.link or o.sweep or o.ble_link or o.chat or tx_hang:
             # (keyed, the band pin is high as the stock firmware has it, and low again to
             # receive on 70 cm: the chip model checks it at every key-up and every receive)
             want_band = pins("C", 7)
@@ -1305,7 +1364,7 @@ def main():
         bad.append("PR0 was driven high outside a keyed stretch with the amplifier on")
     if len(pr0_up) != len(rf.pa_steps):
         bad.append(f"PR0 went high {len(pr0_up)} times for {len(rf.pa_steps)} stretches with the amplifier on")
-    if rf.overs and not (o.tx or o.link or o.sweep or o.ble_link or tx_hang):
+    if rf.overs and not (o.tx or o.link or o.sweep or o.ble_link or o.chat or tx_hang):
         bad.append(f"the chip was keyed {len(rf.overs)} times in a run with no transmit test")
     if mem.reg(T2_CON) != 0xC9 or mem.reg(T2_PRD) != 0xFFFF:
         bad.append(f"timer 2 is not counting the crystal over 512 through all 16 bits (CON {mem.reg(T2_CON):#x})")
@@ -1420,7 +1479,8 @@ def main():
     links = (([("the link", [(1, b"MINI PING 01")], 0)] if o.link else [])
              + ([(f"the sweep's step {pa:#04x}", [(q, b"MINI PA   %02x" % pa)], pa) for q, pa in sweep] if o.sweep else [])
              + ([(f"the Bluetooth link's over {i + 1}", [(q, b"PING %02d" % q) for q in range(last - n + 1, last + 1)], 0)
-                 for i, (last, n) in enumerate(ble_overs)] if o.ble_link else []))
+                 for i, (last, n) in enumerate(ble_overs)] if o.ble_link else [])
+             + ([("the chat line's over", None, 0)] if o.chat else []))
     if links and not err:
         # a link's over: on 440.850 with the amplifier off, the link's packet twice (plain FSK
         # at 2400 baud behind a long preamble, a data packet with the call in it), then AG7EW in
@@ -1437,10 +1497,25 @@ def main():
             ident = morse_of(k["tone"])
             print(f"   {what}: {k['ms']} ms, pa {k['pa']}, packets {got}, modem {sets[:1]}, "
                   f"Morse {ident!r} on tone word {sorted({w for _, _, w in k['tone']})}")
-            most = 9900 if o.ble_link else 8000
+            most = 9900 if o.ble_link or o.chat else 8000
             if k["hz"] != START_HZ or k["pa"] != pa or not k["ms"] or k["ms"] > most:
                 bad.append(f"{what}'s over is not on 440.850 with the amplifier at {pa:#04x}, inside {most} ms")
-            if got != [(1, seq, data) for seq, data in pkts for _ in range(2)]:
+            if pkts is None:
+                # the chat line: link packets 0 and 1 twice each, carrying the frame's two
+                # plain-KISS pieces (frame number 0; index << 4 | 2); put back together they
+                # are a Ragtime frame of a Hello and a raw Text from AG7EW-5 with the line
+                ok = len(got) == 4 and None not in got and [(t, q) for t, q, _ in got] == [(1, 0), (1, 0), (1, 1), (1, 1)]
+                ok = ok and got[0] == got[1] and got[2] == got[3]
+                frame = got[0][2][2:] + got[2][2][2:] if ok else b""
+                ok = ok and got[0][2][:2] == b"\x00\x02" and got[2][2][:2] == b"\x00\x12"
+                recs = rt_records(frame) if ok else None
+                print(f"   chat frame: {len(frame)} bytes, records {recs}")
+                ok = (bool(recs) and len(recs) == 2 and recs[0][:2] == (0x01, "AG7EW-5") and recs[0][4] == b"\x00\x00\x01"
+                      and recs[1][:2] == (0x10, "AG7EW-5") and recs[1][4] == b"\x0f" + CHAT_LINE.encode()
+                      and recs[0][2] == recs[1][2] and CHAT_TIME0 <= recs[1][3] <= CHAT_TIME0 + 10)
+                if not ok:
+                    bad.append(f"{what} did not carry the line as a Ragtime Hello + raw Text in two pieces: {got}")
+            elif got != [(1, seq, data) for seq, data in pkts for _ in range(2)]:
                 bad.append(f"{what}'s over did not carry its data packet(s) twice each: {got}")
             if any(r != {0x58: 0x00E9, 0x72: 0x60CB, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: 0x00E0}
                    for r in sets):

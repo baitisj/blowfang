@@ -263,6 +263,13 @@ jobs:
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blelink2.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c --level 3 -D BLE_LINK \
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blelink3.m5u"
+          # the keyboard chat module (mod/chat.c): as it goes to the radio, and as the simulator
+          # runs it (types its own line, sends it, ends after 4 s)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chat.c --level 4 \
+            -o "$RUNNER_TEMP/mods/chat.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chat.c --level 4 \
+            -D CHAT_TIME0=1796700000 -D 'CHAT_SELF="hi Mini\n"' -D CHAT_SECONDS=4 -D CHAT_SELF_AT=300 \
+            -D CHAT_SELF_MS=20 -o "$RUNNER_TEMP/mods/chatsim.m5u"
           sha256sum "$RUNNER_TEMP"/mods/*.m5u
           python3 radios/uv5rmini/tools/mini_mod.py selftest
       # SURF's C on the PC (mod/host/mod_host.c stands in for the image): its screens to the
@@ -281,6 +288,11 @@ jobs:
           cc -std=c11 -Wall -Werror -D BLE_HOST -D BLE_DRY -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/ble_host.c -o "$RUNNER_TEMP/ble_host"
           "$RUNNER_TEMP/ble_host"
+          # and the chat module's radio-free part: the line editor, keyboard and keypad keys,
+          # plain-KISS pieces, and Ragtime records against Ragtime's own worked example
+          cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/chat_host.c -o "$RUNNER_TEMP/chat_host"
+          "$RUNNER_TEMP/chat_host"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
@@ -541,6 +553,10 @@ jobs:
             --ble-link "$RUNNER_TEMP/mods/blelinkdry.m5u" --ble-link-frames 7
           # the battery module: sixteen conversions on PB3's channel, its line, and the
           # converter's control register put back
+          # the chat module: its own line typed, sent on Enter as a Ragtime Hello + Text cut into
+          # two pieces, both in one over of the link (each twice, AG7EW in Morse), then its end
+          system system-chat tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --chat "$RUNNER_TEMP/mods/chatsim.m5u"
           system system-batt tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --batt "$RUNNER_TEMP/mods/batt.m5u"
           # the calibration module: the settings flash's ID and its block twice through SPI1, the
