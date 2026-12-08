@@ -8,6 +8,12 @@
 #include "base.h"
 #include "hw.h"
 
+/* the shared receiver (c/common/bk_rx.inc), straight onto the bus and its gate */
+#define BK_H int
+#define BK_RD(h, c, reg) bk_read_reg(reg)
+#define BK_WR(h, c, reg, v) bk_write_reg(reg, v)
+#include "../../../c/common/bk_rx.inc"
+
 #define REG_GPIO 0x33
 #define REG_PA 0x36
 #define PA_OFF 0x0022u
@@ -145,27 +151,21 @@ void bk_rf_gpio56(uint32_t on) {
   gpio56_driven = 0;
 }
 
-/* the crystal correction (FACTS.md "Tune"): the calibration's xtal index, 8 the zero point */
-static const uint8_t xtal_ppm4[17] = {40, 35, 30, 25, 20, 15, 10, 5, 0, 5, 10, 15, 20, 25, 30, 35, 40};
+/* the crystal correction (FACTS.md "Tune"): the calibration's xtal index, 8 the zero point
+   (bk_rx_word: BK_XTAL, 0.5 ppm a step) */
 static uint32_t xtal_index = 8;
 
 void bk_xtal(uint32_t index) { xtal_index = index; }
 
-/* receive on hz: band switch, frequency word, bandwidth, receiver on */
+/* receive on hz: band switch, frequency word, bandwidth, receiver on. Narrow arms with REG_30 0,
+   not BK_RX_ARM, as the Rust port did (its recorded streams hold the base to it) */
 void bk_tune(uint32_t hz, int wide) {
   rx_uhf = hz >= 300000000u;
   rx_path_pins();
   select_band();
-  uint32_t word = hz / 10u, idx = xtal_index > 16 ? 8u : xtal_index;
-  /* word * ppm / 1e7 in two parts, so it cannot overflow: the same result as the Rust port's u32
-     product wherever that fits (below 1.07 GHz with any trim) and the right one above it */
-  uint32_t adj = word / 10000000u * xtal_ppm4[idx] + word % 10000000u * xtal_ppm4[idx] / 10000000u;
-  word = idx > 8 ? word + adj : word - adj;
-  bk_write_reg(0x38, word & 0xFFFFu);
-  bk_write_reg(0x39, word >> 16);
-  bk_write_reg(0x43, wide ? 0x3028 : 0x4008);
-  bk_write_reg(0x30, wide ? 0x0200 : 0x0000);
-  bk_write_reg(0x30, 0xBFF1);
+  bk_rx_freq(0, 0, bk_rx_word(hz, xtal_index));
+  bk_write_reg(0x43, wide ? BK_BW_WIDE : BK_BW_NARROW);
+  bk_rx_arm(0, 0, wide ? BK_RX_ARM : BK_RX_IDLE);
   bk_write_reg(0x2B, 0x0300);
   select_band();
 }

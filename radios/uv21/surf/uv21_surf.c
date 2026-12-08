@@ -133,6 +133,11 @@
 #define SF_CUSTOM               /* the core's TUNE and CUSTOM */
 #define SF_RANGE                /* and its typed range (VFO/MR) */
 #define SF_ED_CHANGED(s) if (!(s)->ed) (s)->sdirty = 1   /* (TUNE drew over the top: all again) */
+/* the chip, for the shared receiver (c/common/bk_rx.inc, through surf_core.inc): one BK4829,
+   through the firmware's register calls */
+#define BK_H const uv_api_t *
+#define BK_RD(h, c, reg) (h)->fd_read(reg)
+#define BK_WR(h, c, reg, v) (h)->fd_write(reg, v)
 #include "../../../c/common/surf_core.inc"
 /* (the core's span name: the K6 labels with it; the UV-21's labels are absolute) */
 static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spanx;
@@ -268,34 +273,17 @@ static void audio(sf_t *s, int on) {
 
 static void demod(sf_t *s) {
   int md = s->md;
-  const uv_api_t *api = s->api;
-  s->af = (uint16_t)(md == MD_AM ? AF_AM : MD_ZIF(md) ? AF_DSB : AF_FM);
-  if (MD_ZIF(md) || s->zif) {
-    s->zif = 1;
-    api->fd_write(0x3D, (uint16_t)(MD_ZIF(md) ? 0 : s->r3d));
-  }
-  api->fd_write(0x73, (uint16_t)((s->r73 & ~0x10u) | (md != MD_FM ? 0x10u : 0)));
-  if (s->audio && !s->hush) api->fd_write(0x47, s->af);
+  s->af = bk_rx_demod(s->api, 0, md == MD_AM, MD_ZIF(md), &s->zif, s->r3d, s->r73);
+  if (s->audio && !s->hush) s->api->fd_write(0x47, s->af);
 }
 
-static void squelch(sf_t *s, int on) {
-  const uv_api_t *api = s->api;
-  int k;
-  if (on)
-    for (k = 0; k < 4; k++) s->sq[k] = api->fd_read(SQ_REGS[k]);
-  api->fd_write(0x4D, on ? (uint16_t)((s->sq[0] & 0xFF00u) | 0xFFu) : s->sq[0]);
-  api->fd_write(0x4E, on ? (uint16_t)((s->sq[1] & 0xFF00u) | 0xFFu) : s->sq[1]);
-  api->fd_write(0x4F, on ? 0x7F7Fu : s->sq[2]);
-  api->fd_write(0x78, on ? 0x0000u : s->sq[3]);
-}
+static void squelch(sf_t *s, int on) { bk_rx_squelch(s->api, 0, on, s->sq); }
 
 /* the receiver's gain g: the firmware's AGC (0), or fixed at GAINS[g - 1] (REG_7E bit 15,
    index 3 = REG_13): the keys' (gx) or AM FIX's (ax) */
 static void am_gain(sf_t *s, int g) {
-  const uv_api_t *api = s->api;
   s->ax = (uint8_t)g;
-  api->fd_write(0x13, g ? GAINS[g - 1] : s->r13);
-  api->fd_write(0x7E, (uint16_t)(g ? (s->r7e & 0x0FFFu) | 0xB000u : s->r7e));
+  bk_rx_gain(s->api, 0, g, s->r13, s->r7e);
 }
 
 static void gain(sf_t *s) {
@@ -335,52 +323,13 @@ static char *ed_line(sf_t *s, char *p) {
 
 /* ---- listening and sweeping with one receiver (the K6 module's) ---- */
 
-static void moved(sf_t *s) {
-  s->tuned = 0;
-  s->hnf = HNF_NONE;
-  if (!s->mon) {
-    audio(s, 0);
-    s->parked = 0;
-    s->check = 1;
-  }
-}
-
-/* the CW wake: one settled look at wake_hz (see the top) */
-static void wake_look(sf_t *s) {
-  const uv_api_t *api = s->api;
-  uint32_t hz = api->wake_hz;
-  int d, hit;
-  s->t_wake = s->now;
-  if (!hz || (int32_t)(s->now - s->t_rest) < 0) return;
-  if (hz == s->cen && (s->parked || s->hold) && s->tuned) {
-    d = s->sel_dbm;                      /* (listening on it: those reads are the look) */
-  } else if (s->hold) {
-    return;                              /* hold: no retunes at all (port 16) */
-  } else {
-    d = read_hz(s, hz, CHECK_US);
-    s->tuned = 0;                        /* (the next park or sweep read tunes back) */
-  }
-  if (s->wfl == 999) s->wfl = d < WAKE_FLOOR_MIN ? WAKE_FLOOR_MIN : d;
-  hit = d >= s->wfl + WAKE_DB || d > WAKE_ABS;
-  if (!hit) {
-    if (d < s->wfl) s->wfl = d;
-    else s->wfl++;
-    if (s->wfl < WAKE_FLOOR_MIN) s->wfl = WAKE_FLOOR_MIN;
-  }
-  s->whist = (uint8_t)((s->whist << 1) | hit);
-  if (((s->whist & 1) + (s->whist >> 1 & 1) + (s->whist >> 2 & 1) + (s->whist >> 3 & 1)) >= 2) {
-    char *p = put(s->ln, "wake ");
-    p = mhz(p, hz, 4);
-    *p++ = ' ';
-    p = sint(p, d);
-    *p++ = ' ';
-    say_end(s, sint(p, s->wfl));
-    s->whist = 0;
-    s->wseen = 1;
-    s->t_rest = s->now + WAKE_REST_MS;
-    api->wake(hz, d, s->wfl);
-  }
-}
+/* the state machine: listen, sweep, park, hold, the fast passes, the wake and the history
+   strip's levels, shared with the RT-950 (c/common/surf_rx1.inc) */
+#define SR_FAST UV21_FAST
+#define SR_HIST UV21_HIST
+#define SR_WOKE(s, hz, d) (s)->api->wake(hz, d, (s)->wfl)
+#define SR_NARROW(s) (s)->api->fd_write(0x43, BW_NARROWER)
+#include "../../../c/common/surf_rx1.inc"
 
 static void on_key(sf_t *s, int k) {
   if (s->ed) {
@@ -481,171 +430,6 @@ static void on_key(sf_t *s, int k) {
   }
 }
 
-static void check_bar(sf_t *s) {
-  int d, i;
-  s->check = 0;
-  s->t_chk = s->api->ms();
-  d = s->sel_dbm = read_at(s, C, CHECK_US);
-  s->tuned = 1;
-  if (d < s->sfl) s->sfl = d;
-  if (s->stale && (d >= s->sfl + SQ_DB || s->refine)) {
-    for (i = C - KI; i <= C + KI && !s->qk; i++)
-      if (bin_hz(s, i)) sweep_bin(s, i);
-    if (s->qk) return;
-    if (s->refine && refine_lens(s)) return;
-    s->tuned = 0;
-  }
-  if (d >= s->sfl + SQ_DB) {
-    s->stale = 0;
-    s->parked = 1;
-    s->t_open = s->t_full = s->api->ms();
-    if (!s->full) s->t_full -= REFRESH_MS;
-    audio(s, 1);
-    pm_heard(s);
-  }
-}
-
-#if UV21_FAST
-/* fast passes (port 19; Jeff, 2026-11-24: "scanning only certain frequencies intelligently
-   within the range and then doing a more comprehensive scan of the entire band every five
-   seconds"): after a full sweep, the bins worth watching (the peaks it found, the carets' bins
-   and the middle, WMAX at most, loudest first) are swept again and again, each pass a column of
-   the history strip, until FULL_MS after that sweep began (and FAST_MIN_MS after it ended), then
-   the next full sweep. The carets, the floor and the peaks' memory still come from full sweeps
-   only. A move (the middle, the span, the band) ends them: a full sweep first. */
-static void watch(sf_t *s) {
-  uint8_t m[NV];
-  int i, k, n = 0;
-  for (i = 0; i < NV; i++) m[i] = (uint8_t)(bin_hz(s, i) && is_peak(s, i));
-  for (k = 0; k < s->npm; k++) {
-    pm_t *e = &s->pm[k];
-    if (e->h && !e->bad && (i = bin_of(s, e->f)) >= 0) m[i] = 1;
-  }
-  m[C] = (uint8_t)(bin_hz(s, C) != 0);
-  while (n < WMAX) {                       /* the loudest first */
-    int b = -1;
-    for (i = 0; i < NV; i++)
-      if (m[i] && (b < 0 || s->lvl[i] > s->lvl[b])) b = i;
-    if (b < 0) break;
-    m[b] = 0;
-    s->wl[n++] = (uint8_t)b;
-  }
-  s->wn = (uint8_t)n;
-  s->wk = 0;
-  s->fast = n > 0;
-  s->wbd = (const void *)s->bd;
-  s->wsi = s->si;
-  s->wcen = s->cen;
-  s->t_fe = s->now;
-}
-
-/* one bin of a fast pass; 0 when they're over (the caller sweeps instead) */
-static int fast_step(sf_t *s) {
-  int i;
-  if (!s->fast) return 0;
-  if (s->stale || s->wcen != s->cen || s->wsi != s->si || s->wbd != (const void *)s->bd) {
-    s->fast = 0;
-    s->next = 0;
-    return 0;
-  }
-  i = s->wl[s->wk];
-  if (bin_hz(s, i)) {
-    sweep_bin(s, i);
-    s->tuned = 0;
-    s->nbins++;
-  }
-  if (++s->wk >= s->wn) {
-    s->wk = 0;
-    s->fpass++;
-    if (s->now - s->t_fs >= FULL_MS && s->now - s->t_fe >= (s->wf && s->parked ? FAST_WF_MS : FAST_MIN_MS))
-      s->fast = 0, s->next = 0;
-  }
-  if (s->api->ms() - s->t_chk >= CHK_MS) s->check = 1;
-  return 1;
-}
-#endif
-
-static void sweep_step(sf_t *s) {
-#if UV21_FAST
-  if (fast_step(s)) return;
-  if (!s->next) s->t_fs = s->now;          /* (a full sweep begins) */
-#endif
-  if (bin_hz(s, s->next)) {
-    sweep_bin(s, s->next);
-    s->tuned = 0;
-    s->nbins++;
-  }
-  if (++s->next >= NV) {
-    s->next = 0;
-    sweep_done(s);
-    if (s->now - s->t_sfl >= SFL_MS) measure_sfl(s);
-#if UV21_FAST
-    watch(s);
-#endif
-  }
-  if (s->api->ms() - s->t_chk >= CHK_MS) s->check = 1;
-}
-
-/* a listen on the middle: tuned there (DSB and CW: then the narrow filter), or the next read;
-   off FM its level through AM FIX */
-static int listen(sf_t *s) {
-  int d;
-  if (!s->tuned) {
-    d = read_at(s, C, CHECK_US);
-    s->tuned = 1;
-    hush(s, 0);
-    if (MD_ZIF(s->md)) s->api->fd_write(0x43, BW_NARROWER);
-  } else {
-    s->api->delay_us(PARK_US);
-    d = dbm(s);
-  }
-  return amfix(s, d);
-}
-
-static void park_step(sf_t *s) {
-  int d = listen(s);
-  if (s->mon && !s->audio) audio(s, 1);
-  s->sel_dbm = d;
-  if (d >= s->sfl + SQ_DB) pm_heard(s);
-  if (d >= s->sfl + SQ_DB - HYST_DB) s->t_open = s->now;
-  if (!s->mon && s->now - s->t_open > HANG_MS) {
-    audio(s, 0);
-    s->parked = 0;
-    return;
-  }
-  if (!s->hold && !s->wf && (s->stale || s->now - s->t_full >= REFRESH_MS)) {   /* (-W, monitor too) */
-    int i;
-    for (i = 0; i < NV && !s->qk; i++)
-      if (bin_hz(s, i)) sweep_bin(s, i);
-    if (!s->qk) sweep_done(s);
-    s->tuned = 0;
-    s->t_full = s->api->ms();
-  }
-}
-
-/* hold (Jeff, 2026-11-24): no sweeps and no wake looks, the carets stay where they are; SURF
-   listens on the middle with the squelch, or open with monitor too. The side keys still jump
-   between the carets. The squelch here is the middle's own: the mean of the last 4 reads (~90 ms)
-   against the middle's noise floor (the reads while shut, averaged), opening SQ_DB over it and
-   shutting HANG_MS after it falls HYST_DB under that. Port 15 opened on any one read SQ_DB over
-   the band's settled floor (its second lowest bin): with a read every ~20 ms, the noise crossed
-   that often enough to open the speaker (Jeff: "Hold turns on the speaker") and keep it open. */
-static void hold_step(sf_t *s) {
-  int d, a, k;
-  if (s->hnf == HNF_NONE) s->hnf = (s->sfl + 3) * 16;   /* (about the noise's middle; then measured) */
-  if (!s->tuned)
-    for (k = 0; k < 4; k++) s->hr[k] = (int16_t)(s->hnf >> 4);
-  d = listen(s);
-  s->check = 0;
-  s->sel_dbm = d;
-  s->hr[s->hi++ & 3] = (int16_t)d;
-  a = (s->hr[0] + s->hr[1] + s->hr[2] + s->hr[3]) * 4;   /* (the mean, 1/16 dB) */
-  if (a >= s->hnf + (SQ_DB - (s->audio ? HYST_DB : 0)) * 16) s->t_open = s->now;
-  else if (!s->audio) s->hnf += (d * 16 - s->hnf) / 16;
-  s->parked = s->mon || s->now - s->t_open <= HANG_MS;
-  if (s->parked != s->audio) audio(s, s->parked);
-}
-
 #if UV21_HIST
 /* ---- the history strip (port 18; Jeff, 2026-11-24: "Let's go with history in RAM") ----
    Right of the bars, past a divider: one pixel column a finished sweep, the newest at the left
@@ -662,81 +446,12 @@ static void hold_step(sf_t *s) {
    drift"; a wide outer bin never moved for a 25 kHz step, so only the lens scrolled). Mapped
    from the column's own middle at each draw, an error is at most the one mapping's, and a
    return to a middle shows the strip exactly as it was. */
-#define HUNK 15
 static const uint16_t HEAT[16] = {     /* the floor's navy, blue, green, yellow, orange, white */
   0x0065, 0x00E9, 0x016D, 0x0231, 0x036F, 0x04AD, 0x05EB, 0x3E48,
   0x8645, 0xCE42, 0xFDE0, 0xFCE2, 0xFBE4, 0xFDB1, 0xFFFF,
   0x0841,                                 /* (none yet: near black) */
 };
 #define DIV RGB(40, 40, 40)
-
-static int hget(sf_t *s, int n) { return n & 1 ? s->hring[n >> 1] >> 4 : s->hring[n >> 1] & 15; }
-static void hset(sf_t *s, int n, int v) {
-  uint8_t *b = &s->hring[n >> 1];
-  *b = (uint8_t)(n & 1 ? (*b & 0x0F) | (v << 4) : (*b & 0xF0) | v);
-}
-
-/* a new band or span: the strip starts over (none yet) */
-static void hist_sync(sf_t *s) {
-  int k;
-  if (s->hbd == (const void *)s->bd && s->hsi == s->si) return;
-  for (k = 0; k < (int)sizeof(s->hring); k++) s->hring[k] = 0xFF;
-  s->hbd = (const void *)s->bd;
-  s->hsi = s->si;
-  s->hdirty = 1;
-}
-
-/* bin i's level over the floor in 3 dB steps, 0-14 (HUNK none): its bar's colour and its
-   history's (Jeff, 2026-11-24: "If we color the bar graph bars using heat map colors
-   corresponding to signal strength then we can just copy that column across") */
-static int heat_q(sf_t *s, int i) {
-  int v = s->lvl[i], q;
-  if (!bin_hz(s, i) || !v || !s->qfl) return HUNK;
-  q = v > s->qfl ? (v - s->qfl) / 3 : 0;
-  return q > 14 ? 14 : q;
-}
-
-/* the bars' colours become the newest column (port 20: once any bin was read since the last) */
-static void hist_push(sf_t *s) {
-  int i;
-  s->hsw = s->nbins;
-  s->t_col = s->now;
-  hist_sync(s);
-  s->hhead = (uint8_t)(s->hhead + 1 == HN ? 0 : s->hhead + 1);
-  s->hc[s->hhead] = s->cen;
-  for (i = 0; i < NV; i++) hset(s, s->hhead * NV + i, heat_q(s, i));
-  s->hdirty = 1;
-}
-
-/* the scale's bin edge i, Hz from the middle: bin i stands for [hedge(i), hedge(i + 1)), halfway
-   to its neighbours (cov's ranges; L_HZ is even, so they meet exactly). Worked out when wanted,
-   not kept in a table: the strip draws inside SURF's draw, where the stack is shortest (a 256 B
-   table and a 252 B column took the UV-21's spare stack from 2,420 B to 1,828 B, b1d3255) */
-static int32_t hedge(sf_t *s, int i) {
-  if (i <= C) return -hedge(s, NV - i);          /* (mirrored: NV - i is above the middle) */
-  if (i == NV) return (int32_t)(L_HZ * s->off[C] + L_HZ / 2 * (s->off[C] - s->off[C - 1]));
-  return (int32_t)(L_HZ / 2 * (s->off[i - C - 1] + s->off[i - C]));
-}
-
-/* column k onto the scale on screen now: v[i] for bin i, the loudest of the column's bins whose
-   range overlaps bin i's (HUNK none). Both scales' edges rise with the bin: one pass walks both */
-static void hist_col(sf_t *s, int k, uint8_t *v) {
-  int32_t d = (int32_t)(s->hc[k] - s->cen);   /* (the column's middle from this one, Hz) */
-  int i, j = 0, u, w;
-  for (i = 0; i < NV; i++) {
-    v[i] = HUNK;
-    if (!bin_hz(s, i)) continue;
-    if (!d) {                                      /* (the same scale: bin for bin) */
-      v[i] = (uint8_t)hget(s, k * NV + i);
-      continue;
-    }
-    while (j < NV && hedge(s, j + 1) + d <= hedge(s, i)) j++;   /* the first of the column's bins reaching it */
-    for (u = j; u < NV && hedge(s, u) + d < hedge(s, i + 1); u++) {   /* and all that overlap it */
-      w = hget(s, k * NV + u);
-      if (w != HUNK && (v[i] == HUNK || w > v[i])) v[i] = (uint8_t)w;
-    }
-  }
-}
 
 #ifdef SURF_OWN_ROWS
 static void hist_draw(sf_t *s);

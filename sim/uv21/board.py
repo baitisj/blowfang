@@ -63,7 +63,7 @@ MATRIX = {
     "3": (4, 0), "6": (4, 1), "9": (4, 3),
 }
 SIDE = {"SIDE1": (C, 14), "SIDE2": (B, 14), "BAND": (F, 6)}   # top, middle, bottom
-# REG_13's fixed gains and their dB (c/common/surf_core.inc's GAINS, egzumer's table of the steps)
+# REG_13's fixed gains and their dB (c/common/bk_rx.inc's GAINS, egzumer's table of the steps)
 GAIN_DB = {0x03FF: 0, 0x03BE: -7, 0x037E: -12, 0x035E: -17, 0x033E: -22, 0x031E: -27, 0x031C: -33,
            0x031A: -45}
 KEYS = tuple(MATRIX) + tuple(SIDE)
@@ -156,7 +156,7 @@ class UV21Board(tp.Port):
 
     def gain_db(self):
         """a fixed gain (REG_7E bit 15: REG_13) moves the RSSI by its dB from the AGC's top entry
-        (0x03BE, surf_core.inc's GAINS); 0 under the AGC"""
+        (0x03BE, bk_rx.inc's GAINS); 0 under the AGC"""
         if not self.regs.get(0x7E, 0) & 0x8000:
             return 0.0
         return GAIN_DB.get(self.regs.get(0x13), -7) + 7.0

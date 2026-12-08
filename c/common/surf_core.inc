@@ -95,11 +95,9 @@
 #define NCONF 4                 /* settled reads a sweep may spend confirming new peaks */
 #define NBAD 6                  /* an unconfirmed peak is read again after this many sweeps hear it */
 
-/* the BK4819 family's audio path (REG_47), the same on the K6's FD6818 and the RT-950's BK4829 */
-#define AF_FM 0x6140u
-#define AF_AM 0x6740u           /* REG_47 AF 7 (Aura and egzumer's AM set-up, docs/k6-afsweep.md) */
-#define AF_DSB 0x6540u          /* REG_47 AF 5, the firmwares' "USB": with REG_3D 0 (zero IF) it is DSB */
-#define AF_MUTE 0x6040u
+/* the BK4819 family's receiver: the AF words (REG_47), the IF filters (REG_43), the fixed gains
+   (GAINS, REG_13) and the squelch registers (SQ_REGS); with BK_WR defined, its functions too */
+#include "bk_rx.inc"
 
 typedef struct {
   uint32_t lo, hi, home;        /* the band's edges, and where BAND and 5 put the middle */
@@ -130,18 +128,7 @@ static const uint32_t STEPS[] = {
 #define ST_12K5 8
 #define ST_25K 10
 
-/* fixed receiver gains (REG_13: LNA short [9:8], LNA [7:5], mixer [4:3], PGA [2:0]) from the
-   most down, about 0, -7, -12, -17, -22, -27, -33 and -45 dB by egzumer's table of the steps;
-   -7 is Aura's own top AGC entry */
-static const uint16_t GAINS[] = {
-    0x03FFu,
-    0x03BEu,
-    0x037Eu,
-    0x035Eu,
-    0x033Eu,
-    0x031Eu,
-    0x031Cu,
-    0x031Au};
+/* the fixed gains' sizes (GAINS, bk_rx.inc): about 0, -7, -12, -17, -22, -27, -33 and -45 dB */
 static const int8_t GAIN_DB[] = {
     0,
     -7,
@@ -244,24 +231,12 @@ static const char MD_NAME[NMD][4] = {
     "DSB",
     "AM",
     "CW"};
-/* the BK4819 family's narrowest IF filter (REG_43 6.25 kHz: RF and weak-signal bandwidth 3, AF
-   bandwidth 1, as the open firmwares' "narrower"), for a parked DSB or CW listen; every sweep
-   read is wide (the tune's own REG_43) */
-#define BW_NARROWER 0x3658u
 /* AM FIX (RSSI-driven gain, Jeff 2026-12-06): off FM with the AGC chosen (gx 0) the parked
    receiver's gain is fixed from GAINS[1..] (-7 dB, the AGC's own top, down to -45 dB) so the
    level after it stays at or under AMF_DBM: the BK4819's AM and zero-IF paths clip on strong
    signals with the AGC on. Down at once, up one step each AMF_HOLD_MS once it fits (amfix) */
 #define AMF_DBM (-89)
 #define AMF_HOLD_MS 300
-/* the chip's squelch: glitch close (REG_4D [7:0]), glitch open (REG_4E [7:0]), noise close/open
-   (REG_4F), RSSI open/close (REG_78); open all the way = egzumer's squelch 0: glitch 255, noise
-   127, RSSI 0 */
-static const uint8_t SQ_REGS[4] = {
-    0x4D,
-    0x4E,
-    0x4F,
-    0x78};
 
 /* a remembered peak: where (the loudest read's frequency), how wide the bin that heard it was
    (a coarse outer bin only says roughly where), its caret's height (0: free) and whether a

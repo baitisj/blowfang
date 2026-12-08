@@ -96,6 +96,8 @@ c/common/sotto_rx.*
 c/common/sp_cb.*
 c/common/sp_vlr.*
 c/common/surf_core.inc
+# the BK4819 family's receiver: SURF's chip calls (c/k6/mod/surf.c, through surf_core.inc)
+c/common/bk_rx.inc
 c/common/ysf_rx.h
 c/common/ysf_tx.*
 
@@ -120,6 +122,11 @@ c/common/
 !c/common/bk_power_host.c
 # SURF's shared core: only the K6, UV-21 and RT-950 SURFs include it
 !c/common/surf_core.inc
+# the BK4819 family's receiver: only the BK radios' SURFs and bases include it
+!c/common/bk_rx.inc
+!c/common/bk_rx_host.c
+# one receiver's SURF state machine: only the UV-21, Mini and RT-950 SURFs include it
+!c/common/surf_rx1.inc
 sotto
 c/*
 modem/__init__.py
@@ -182,6 +189,11 @@ c/common/
 !c/common/bk_power_host.c
 # SURF's shared core: only the K6, UV-21 and RT-950 SURFs include it
 !c/common/surf_core.inc
+# the BK4819 family's receiver: only the BK radios' SURFs and bases include it
+!c/common/bk_rx.inc
+!c/common/bk_rx_host.c
+# one receiver's SURF state machine: only the UV-21, Mini and RT-950 SURFs include it
+!c/common/surf_rx1.inc
 sotto
 c/*
 modem/__init__.py
@@ -212,6 +224,8 @@ c/common/
 # the factory's amplifier bias tables (Baofeng layout): only the UV-5R Mini's image builds them so far
 !c/common/bk_power.*
 !c/common/bk_power_host.c
+# the shared receiver's host test runs with the UV-21's tests
+!c/common/bk_rx_host.c
 tools/ssb_polar_sweep.py
 tests/test_rt950*
 tests/test_ssb_polar.py
@@ -292,6 +306,12 @@ c/common/rds.h
 # the BK4829 bus and receive-only gate the C base uses (radios/uv21/base), with its host test
 c/common/bk4829.*
 c/common/bk4829_host.c
+# the BK4819 family's receiver (base/bk.c, surf/uv21_surf.c), with its host test
+c/common/bk_rx.inc
+c/common/bk_rx_host.c
+tests/test_bk_rx.py
+# SURF's state machine (surf/uv21_surf.c), shared with the RT-950
+c/common/surf_rx1.inc
 tools/k6_fmrds.py
 # the FM chip probe's test runs the K6 probe's chip model and report tool (tests/test_uv21_fmprobe.py)
 tests/test_k6_fmprobe.py
@@ -363,6 +383,8 @@ c/common/bk_power_host.c
 # are, and its fonts' header is cut from the UV-21's glyph tables (tools/gen_surf_fonts.py)
 radios/uv21/surf/
 c/common/surf_core.inc
+c/common/bk_rx.inc
+c/common/surf_rx1.inc
 radios/uv21/base/mono_glyphs.h
 radios/uv21/base/font55.h
 # the fast sweep as a RAM module (mod/scan.c) is the K6's module source, included as it is, and
