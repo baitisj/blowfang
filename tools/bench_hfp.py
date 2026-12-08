@@ -33,6 +33,13 @@ shared: it is never powered or reconfigured here; pairable is switched on for th
 was off and put back; the agent is the job's own; at the end BlueZ forgets the radio, so no pairing
 entry outlives the job.
 
+Audio guard: Jeff's own programs on hamlet have PipeWire streams that follow the default device, so
+the tool reads PipeWire's cards and default sink/source before it starts (it does nothing if pactl
+cannot be asked or a Bluetooth card is there already) and every 0.3 s while it runs; if a Bluetooth
+card appears or a default moves, it shuts its sockets at once (voice link and RFCOMM end), forgets
+the radio (the card goes with it) and fails with the reason. It changes nothing in PipeWire. The
+radio's module is built -D HAG_DIAL_BACK=0 for this, so it never calls hamlet's own HFP profile.
+
 It needs dbus-fast (bleak brings it: hamlet's venv ~/blowfang-work/venvs/ble), BlueZ 5.50 or later,
 and an adapter that carries SCO over HCI. `selftest` checks the parts that need no Bluetooth.
 SPDX-License-Identifier: MIT"""
@@ -48,6 +55,7 @@ import socket
 import struct
 import subprocess
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -74,6 +82,7 @@ AT_SLC = (
     "AT+CMER=3,0,0,1",
 )
 RE_PCM = re.compile(r"hs pcm sec=(\d+) n=(\d+) rms=(\d+) peak=(\d+) lost=(\d+)")
+AUDIO_EVERY_S = 0.3                               # the audio guard's look at PipeWire's cards
 LOUD_RMS = 2000                                   # a tone at amplitude 0.3 is near 7000
 QUIET_PART = 0.1                                  # the gap's second: under a tenth of the loudest
 
@@ -101,6 +110,81 @@ def tone_pcm(plan=TONE_PLAN, rate=RATE):
             out += struct.pack("<h", int(round(v)))
         n0 += n
     return bytes(out)
+
+
+def pactl(*args):
+    """pactl's answer, or None when it cannot be asked"""
+    try:
+        r = subprocess.run(["pactl", *args], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def bluez_cards(listing):
+    """the Bluetooth cards in `pactl list cards short`"""
+    return [ln.split()[1] for ln in listing.splitlines() if len(ln.split()) > 1 and "bluez" in ln.split()[1]]
+
+
+def audio_state():
+    """what the audio guard compares: default sink and source, the Bluetooth cards; None if pactl fails"""
+    cards = pactl("list", "cards", "short")
+    sink = pactl("get-default-sink")
+    source = pactl("get-default-source")
+    if cards is None or sink is None or source is None:
+        return None
+    return {"sink": sink.strip(), "source": source.strip(), "bluez": bluez_cards(cards)}
+
+
+class AudioGuard:
+    """Jeff's own programs on hamlet have PipeWire streams that follow the default device. If a
+    Bluetooth card appears or a default moves while the test runs, everything stops at once (the
+    sockets are shut, which ends the voice link and RFCOMM) and the radio is forgotten, which takes
+    the card away again. Nothing in PipeWire is changed by the guard."""
+
+    def __init__(self, before, look=audio_state):
+        self.before, self.look = before, look
+        self.tripped = None
+        self.socks = []
+        self._stop = threading.Event()
+        self._t = threading.Thread(target=self._run, daemon=True)
+
+    def start(self):
+        self._t.start()
+
+    def stop(self):
+        self._stop.set()
+        self._t.join(timeout=5)
+
+    def hold(self, sock):
+        self.socks.append(sock)
+        if self.tripped:
+            self._shut(sock)
+
+    @staticmethod
+    def _shut(sock):
+        with contextlib.suppress(OSError):
+            sock.shutdown(socket.SHUT_RDWR)
+        with contextlib.suppress(OSError):
+            sock.close()
+
+    def check(self, now):
+        if now is None:
+            return "pactl could not be asked"
+        if now["bluez"]:
+            return "a Bluetooth card appeared in PipeWire"
+        if now["sink"] != self.before["sink"] or now["source"] != self.before["source"]:
+            return "PipeWire's default sink or source moved"
+        return None
+
+    def _run(self):
+        while not self._stop.wait(AUDIO_EVERY_S):
+            why = self.check(self.look())
+            if why:
+                self.tripped = why
+                for s in self.socks:
+                    self._shut(s)
+                return
 
 
 def at_done(buf):
@@ -155,7 +239,8 @@ class Session:
         self.o = o
         self.t0 = time.monotonic()
         self.res = {"radio": None, "steps": [], "at": [], "at_ok": False, "sco": None, "pass": False,
-                    "why": "", "errors": []}
+                    "why": "", "errors": [], "audio_before": None, "audio_after": None, "audio_guard": None}
+        self.guard = None
 
     def step(self, what):
         t = round(time.monotonic() - self.t0, 2)
@@ -163,9 +248,10 @@ class Session:
         log(what)
 
 
-def rfcomm_and_voice(addr, own, sess):
+def rfcomm_and_voice(addr, own, sess, guard):
     """the blocking part (sockets): RFCOMM, the AT exchange, the voice link, the tones"""
     rf = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+    guard.hold(rf)
     rf.setsockopt(SOL_BLUETOOTH, BT_SECURITY, struct.pack("BB", BT_SECURITY_MEDIUM, 0))
     rf.settimeout(40.0)
     sco = None
@@ -193,6 +279,7 @@ def rfcomm_and_voice(addr, own, sess):
         ok = all(at(c) for c in AT_SLC)
         sess.step("service level connection " + ("up" if ok else "FAILED"))
         sco = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_SEQPACKET, socket.BTPROTO_SCO)
+        guard.hold(sco)
         sco.bind(own or socket.BDADDR_ANY)          # (the adapter's own address: the kernel gives a
         #                                             voice link to the most exact listener, ahead of
         #                                             PipeWire's on any address)
@@ -205,6 +292,7 @@ def rfcomm_and_voice(addr, own, sess):
             sess.step("no voice link from the radio in 15 s")
             sess.res["at_ok"] = ok and at("AT+BVRA=0")
             return
+        guard.hold(link)
         mtu = struct.unpack("H", link.getsockopt(SOL_SCO, SCO_OPTIONS, 2))[0] or 48
         sess.step(f"voice link up (SCO, {mtu} bytes a packet)")
         pcm = tone_pcm()
@@ -212,7 +300,7 @@ def rfcomm_and_voice(addr, own, sess):
         sq = 0.0
         link.settimeout(0.05)
         t_next = time.monotonic()
-        while sent < len(pcm):
+        while sent < len(pcm) and not guard.tripped:
             with contextlib.suppress(socket.timeout, BlockingIOError):
                 d = link.recv(mtu)
                 got += len(d)
@@ -333,7 +421,12 @@ async def bluez(o, sess):
         sess.res["radio"] = addr
         sess.step(f"found {RADIO_NAME}")
         own = str(await adapter.get_address()).upper()
-        await loop.run_in_executor(None, rfcomm_and_voice, addr, own, sess)
+        try:
+            await loop.run_in_executor(None, rfcomm_and_voice, addr, own, sess, sess.guard)
+        except OSError as e:
+            if not sess.guard.tripped:
+                raise
+            sess.res["errors"].append(mask(f"{type(e).__name__}: {e}"))
     finally:
         for undo in reversed(done):
             with contextlib.suppress(Exception):
@@ -349,8 +442,21 @@ def main_headset(o, run=None):
         log(f"FAIL: {res['why']}")
         return 1
 
+    before = audio_state() if run is None else {"sink": "s", "source": "m", "bluez": []}
+    if before is None or before["bluez"]:
+        why = ("pactl could not be asked: the audio guard cannot watch, so nothing is done" if before is None
+               else "a Bluetooth card is in PipeWire already: nothing is done")
+        res = {"radio": None, "steps": [], "at": [], "at_ok": False, "sco": None, "errors": [], "pass": False,
+               "why": why, "audio_before": before}
+        json.dump(res, open(o.out, "w"), indent=1)
+        log(f"FAIL: {why}")
+        return 1
+
     async def go():
         sess = Session(o)
+        sess.res["audio_before"] = before
+        sess.guard = AudioGuard(before, audio_state if run is None else (lambda: before))
+        sess.guard.start()
         task = asyncio.ensure_future((run or bluez)(o, sess))
         loop = asyncio.get_running_loop()
         for s in (signal.SIGTERM, signal.SIGINT):
@@ -364,6 +470,11 @@ def main_headset(o, run=None):
             sess.res["errors"].append("stopped")
         except Exception as e:                      # noqa: BLE001 (BlueZ's and the sockets' errors, written down)
             sess.res["errors"].append(mask(f"{type(e).__name__}: {e}"))
+        finally:
+            sess.guard.stop()
+            sess.res["audio_guard"] = sess.guard.tripped
+            if sess.guard.tripped:
+                log("AUDIO GUARD: " + sess.guard.tripped + "; stopped and forgetting the radio")
         return sess.res
 
     if run is None:
@@ -373,10 +484,15 @@ def main_headset(o, run=None):
     if run is None:
         for a in OURS:
             forget(a)
+        time.sleep(2.0)
+        res["audio_after"] = audio_state()
     end = time.monotonic() + 20.0                   # the radio's last seconds and its stop line
     while time.monotonic() < end and "hs ev stop" not in read_text(o.log) and res.get("sco"):
         time.sleep(1.0)
     verdict(res, read_text(o.log))
+    if res.get("audio_guard"):
+        res["pass"] = False
+        res["why"] = "audio guard: " + res["audio_guard"] + "; " + res["why"]
     with open(o.out, "w") as f:
         json.dump(res, f, indent=1)
     log(("PASS: " if res["pass"] else "FAIL: ") + res["why"])
@@ -440,6 +556,14 @@ def selftest():
     check("half the samples fails", not r["pass"] and "8000" in r["why"])
     r = verdict({"at_ok": False, "sco": None}, "hs ev ready")
     check("no voice link fails", not r["pass"] and "voice link" in r["why"] and "OK" in r["why"])
+    g = AudioGuard({"sink": "a", "source": "b", "bluez": []})
+    check("the audio guard trips on a Bluetooth card", g.check({"sink": "a", "source": "b",
+                                                               "bluez": ["bluez_card.X"]}) is not None)
+    check("the audio guard trips on a moved default", g.check({"sink": "c", "source": "b", "bluez": []}) is not None)
+    check("the audio guard trips when pactl fails", g.check(None) is not None)
+    check("the audio guard is quiet when nothing changed", g.check({"sink": "a", "source": "b", "bluez": []}) is None)
+    check("Bluetooth cards found in pactl's short list", bluez_cards(
+        "46\talsa_card.usb-x\talsa\n57\tbluez_card.C2_46_4D_49_4E_02\tbluez5\n") == ["bluez_card.C2_46_4D_49_4E_02"])
     check("the agent's own address list is the radios'", all(re.fullmatch(r"([0-9A-F]{2}:){5}[0-9A-F]{2}", a)
                                                             for a in OURS))
     print("selftest " + ("FAIL" if bad else "ok"))

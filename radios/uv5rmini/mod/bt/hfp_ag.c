@@ -19,6 +19,9 @@
 #define HAG_STEP_MS 20000u                        /* the most a step may take */
 #define HAG_PAGE_MS 12000u
 #define HAG_GRACE_MS 1500u                        /* a headset that called us may open HFP itself */
+#ifndef HAG_DIAL_BACK
+#define HAG_DIAL_BACK 1                           /* 0: never SDP/RFCOMM to a device that called us */
+#endif
 #define HAG_RETRY_MS 5000u
 #define HAG_ESCO_LEN 240                          /* the most air bytes taken at once */
 #define NONE 0xFFFFu
@@ -809,6 +812,7 @@ static void inq_one(const uint8_t *a, uint8_t psrm, uint32_t cod, uint16_t clk, 
 static void encrypted(void) {
   S.encrypted = 1;
   say("hag encrypted");
+  if (S.called && !HAG_DIAL_BACK) return;          /* (the bench: a computer playing a headset) */
   if (S.called) S.t_grace = C->now_ms() + HAG_GRACE_MS;   /* let it open HFP first */
   else { set_st(HAG_SDP); l2_open(L_SDP_OUT, 1); }
 }
