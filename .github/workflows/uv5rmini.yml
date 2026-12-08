@@ -220,6 +220,16 @@ jobs:
             -D BLE_SECONDS=300 --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bleset.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
             -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blekbddry.m5u"
+          # the keyboard chat module (mod/chatkbd.c: chat.c on the layer above, level 4), and its
+          # code against the image's 64 KB limit with 2 KB to spare (past that: step B, the
+          # controller into the base image)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chatkbd.c --level 4 \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/chatkbd.m5u" \
+            > "$RUNNER_TEMP/chatkbd.txt"
+          cat "$RUNNER_TEMP/chatkbd.txt"
+          code=$(sed -n 's/.*(code \([0-9]*\),.*/\1/p' "$RUNNER_TEMP/chatkbd.txt")
+          echo "chatkbd code $code B, $((65536 - code)) B under the 64 KB limit"
+          test "$code" -gt 0 && test "$code" -le 63488
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
             -D BT_SERIAL -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blesetdry.m5u"
           # the same stand-in with the K6 link in it (image 6's transmitter) and seven frames of

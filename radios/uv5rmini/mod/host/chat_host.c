@@ -192,6 +192,23 @@ static void scrollback(void) {
   CHECK(chat_sb_get(&c, CHAT_SB) == 0);
   chat_sb_add(&c, CL_NOTE, 0, "gear 2400");
   CHECK(strcmp(chat_sb_get(&c, 0)->text, "gear 2400") == 0 && chat_sb_get(&c, 0)->kind == CL_NOTE);
+  chat_sb_add(&c, CL_TX, 0, "hi");
+  CHECK(strcmp(chat_sb_get(&c, 0)->text, "> hi") == 0);
+  {                                                  /* word wrap at 21 columns */
+    static const char *w = "AG7EW-5: CQ CQ de AG7EW-5 and a verylongwordthatdoesnotfitatall x";
+    int len = (int)strlen(w), at = 0, next, n;
+    n = chat_wrap(w, len, at, 21, &next);
+    CHECK(n == 17 && memcmp(w, "AG7EW-5: CQ CQ de", 17) == 0 && next == 18);
+    n = chat_wrap(w, len, at = next, 21, &next);
+    CHECK(n == 13 && memcmp(w + at, "AG7EW-5 and a", 13) == 0);
+    n = chat_wrap(w, len, at = next, 21, &next);
+    CHECK(n == 21 && memcmp(w + at, "verylongwordthatdoesn", 21) == 0);
+    n = chat_wrap(w, len, at = next, 21, &next);
+    CHECK(n == 12 && memcmp(w + at, "otfitatall x", 12) == 0);
+    CHECK(chat_wrap(w, len, next, 21, &next) == 0);
+    CHECK(chat_wrap_rows(w, len, 21) == 4 && chat_wrap_rows("", 0, 21) == 1);
+    CHECK(chat_wrap_rows("exactly twenty-one ch", 21, 21) == 1);
+  }
   CHECK(chat_key(&c, CK_PGUP) == CA_DRAW && c.scroll == 1);
   CHECK(chat_key(&c, CK_PGDN) == CA_DRAW && chat_key(&c, CK_PGDN) == CA_NONE);
 }

@@ -163,17 +163,18 @@ static void draw_status(void) {
   text_row(Y_STATUS, t, (int)(p - t), COLS, X.st > LT_CLEAR ? C_TXON : 0xFFFFu, C_STATUS_BG, -1);
 }
 
-/* the scrollback, newest at the bottom, lines wrapped at COLS: row `row` (0 the top) */
+/* the scrollback, newest at the bottom, lines wrapped at words (chat_wrap): row `row` (0 the
+   top) */
 static void draw_sb_row(int row) {
   int need = SB_ROWS - 1 - row, k = C.scroll, have = 0;     /* rows below this one */
   const chat_sbline_t *l;
   while ((l = chat_sb_get(&C, k)) != 0) {
     int len = 0, rows;
     while (l->text[len]) len++;
-    rows = len ? (len + COLS - 1) / COLS : 1;
+    rows = chat_wrap_rows(l->text, len, COLS);
     if (have + rows > need) {
-      int r = rows - 1 - (need - have);                     /* which of this line's rows */
-      int at = r * COLS, n = len - at < COLS ? len - at : COLS;
+      int r = rows - 1 - (need - have), at = 0, next, n;    /* which of this line's rows */
+      while ((n = chat_wrap(l->text, len, at, COLS, &next)) != 0 && r--) at = next;
       uint16_t fg = l->kind == CL_TX ? C_TX : l->kind == CL_NOTE ? C_NOTE : C_RX;
       text_row(Y_SB + row * ROW_H, l->text + at, n, COLS, fg, C_BG, -1);
       return;
@@ -259,7 +260,7 @@ static void send_line(void) {
     txl[txq_head] = len[i];
     txq_head = (txq_head + 1) % TXQ;
   }
-  chat_sb_add(&C, CL_TX, CHAT_CALL, text);
+  chat_sb_add(&C, CL_TX, 0, text);
   n_lines_tx++;
   sb_dirty();
   dirty |= D_EDIT | D_STATUS;
