@@ -143,10 +143,31 @@ static void talk_end(void) {
 
 static void hs_app_event(int e) { (void)e; }
 
+/* each packet's "hs air" line (for tools/bench_hs_air.py), held while a talk is coded: about
+ * 95 characters, 0.1 s of the cable at 9600 baud, and a voice packet comes every 7.5 ms (job
+ * mini-hssubh-0656322-a: talk 2 lost ~600 samples a second while an over handed packets over) */
+#define HS_AIR_HELD 32                  /* a talk's coding outlasts ~15 packets at most */
+static uint8_t a_pkt[HS_AIR_HELD][3 + HS_PKT_SF * SLIM_BYTES], a_seq[HS_AIR_HELD];
+static uint32_t a_n, a_out, a_lost, a_last;
+/* one held line, when no talk is coded and no call sign is keyed, one every half second while an
+ * over is on (as the lines went before), all at once when no over is */
+static void air_line(uint32_t ms) {
+  char t[120], *p;
+  const uint8_t *e = a_pkt[a_out % HS_AIR_HELD];
+  uint32_t k, first = e[0] | (uint32_t)e[1] << 8;
+  if (tx.st != LT_IDLE && (tx.st >= LT_ID_LEAD || ms - a_last < 500u)) return;
+  a_last = ms;
+  p = mm_int(mm_put(t, "hs air seq="), (int32_t)a_seq[a_out % HS_AIR_HELD]);
+  p = mm_int(mm_put(p, " first="), (int32_t)first);
+  p = mm_put(mm_int(mm_put(p, " n="), (int32_t)e[2]), " ");
+  for (k = 0; k < e[2] * SLIM_BYTES; k++) p = mm_hex(p, e[3 + k], 2);
+  hs_say(t);
+  a_out++;
+}
+
 /* the next packet of what is waiting, as link packet number pseq: its data in d, its length back */
 static int next_packet(uint8_t *d, uint32_t pseq) {
   uint32_t n = q_ready() - q_sent, k, base = 0, end = q_ready(), first;
-  char t[120], *p;
   if (!n) return 0;
   for (k = 0; k < t_cnt; k++) {                    /* the talk this packet is of: its numbers from 0 */
     if (t_at[k] <= q_sent) base = t_at[k];
@@ -160,11 +181,10 @@ static int next_packet(uint8_t *d, uint32_t pseq) {
   d[2] = (uint8_t)(first >> 8);
   d[3] = (uint8_t)n;
   memcpy(d + 4, q + q_sent * SLIM_BYTES, n * SLIM_BYTES);
-  p = mm_int(mm_put(t, "hs air seq="), (int32_t)(pseq & 0xFFu));
-  p = mm_int(mm_put(p, " first="), (int32_t)first);
-  p = mm_put(mm_int(mm_put(p, " n="), (int32_t)n), " ");
-  for (k = 0; k < n * SLIM_BYTES; k++) p = mm_hex(p, d[4 + k], 2);
-  hs_say(t);
+  if (a_n - a_out < HS_AIR_HELD) {                 /* its line later (air_line) */
+    memcpy(a_pkt[a_n % HS_AIR_HELD], d + 1, 3 + n * SLIM_BYTES);
+    a_seq[a_n++ % HS_AIR_HELD] = (uint8_t)pseq;
+  } else a_lost++;
   q_sent += n;
   return 4 + (int)(n * SLIM_BYTES);
 }
@@ -175,6 +195,7 @@ static int hs_app_poll(uint32_t ms) {
   (void)ms;
   if (voice && !talking) talk_start();             /* (also while an over of an earlier talk is on) */
   else if (!voice && talking) talk_end();
+  if (!talking && a_out != a_n) air_line(A->ms()); /* (no voice to miss) */
   if (tx.st != LT_IDLE) {                          /* an over is on */
     tx.no_id = !tx.id_only && !((!talking && q_sent >= q_n) || A->ms() - id_from >= HS_ID_MS);
     if (q_sent < q_ready() && tx.st < LT_ID_LEAD && !tx.has_next && tx.pkts < tx.many) {
@@ -228,6 +249,8 @@ static void hs_app_end(void) {
     while (link_tx_step(A, &lk, &tx)) A->delay_us(1000);
     if (tx.r == 0) { id_owed = 0; n_ids++; }
   }
+  while (a_out != a_n) air_line(a_last + 500u);
+  if (a_lost) { mm_int(mm_put(t, "hs air lines lost="), (int32_t)a_lost); hs_say(t); }
   if (armed) link_off(A, &lk);
   if (clk_up) clk_set("sys", 48000000);
   p = mm_int(mm_put(t, "hs sotto end overs="), (int32_t)n_overs);
