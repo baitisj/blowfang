@@ -33,8 +33,9 @@ shared: it is never powered or reconfigured here; pairable is switched on for th
 was off and put back; the agent is the job's own; at the end BlueZ forgets the radio, so no pairing
 entry outlives the job.
 
-Audio guard: Jeff's own programs on hamlet have PipeWire streams that follow the default device, so
-the tool reads PipeWire's cards and default sink/source before it starts (it does nothing if pactl
+Audio guard: other programs on hamlet have PipeWire streams (Jeff's Ragtime modem's are pinned to the
+IC-7100's codec, but a stream that follows the default device would move with a new card), so the
+tool reads PipeWire's cards and default sink/source before it starts (it does nothing if pactl
 cannot be asked or a Bluetooth card is there already) and every 0.3 s while it runs; if a Bluetooth
 card appears or a default moves, it shuts its sockets at once (voice link and RFCOMM end), forgets
 the radio (the card goes with it) and fails with the reason. It changes nothing in PipeWire. The
@@ -137,7 +138,7 @@ def audio_state():
 
 
 class AudioGuard:
-    """Jeff's own programs on hamlet have PipeWire streams that follow the default device. If a
+    """Other programs on hamlet have PipeWire streams; one that follows the default device would move. If a
     Bluetooth card appears or a default moves while the test runs, everything stops at once (the
     sockets are shut, which ends the voice link and RFCOMM) and the radio is forgotten, which takes
     the card away again. Nothing in PipeWire is changed by the guard."""
@@ -256,7 +257,11 @@ def rfcomm_and_voice(addr, own, sess, guard):
     rf.settimeout(40.0)
     sco = None
     try:
-        rf.connect((addr, AG_CHANNEL))
+        try:
+            rf.connect((addr, AG_CHANNEL))
+        except OSError as e:
+            sess.step(f"RFCOMM to channel {AG_CHANNEL} failed: {type(e).__name__} {e}")
+            raise
         sess.step(f"RFCOMM up to channel {AG_CHANNEL} (paired)")
         buf = ""
 
@@ -463,9 +468,14 @@ def main_headset(o, run=None):
             with contextlib.suppress(NotImplementedError, RuntimeError):
                 loop.add_signal_handler(s, task.cancel)
         try:
-            await asyncio.wait_for(task, timeout=o.seconds)
-        except asyncio.TimeoutError:
-            sess.res["errors"].append(f"not done in {o.seconds:g} s")
+            fin, _ = await asyncio.wait({task}, timeout=o.seconds)
+            if not fin:                             # (a socket's own timeout is an error of the task's)
+                task.cancel()
+                sess.res["errors"].append(f"not done in {o.seconds:g} s")
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
+            else:
+                task.result()
         except asyncio.CancelledError:
             sess.res["errors"].append("stopped")
         except Exception as e:                      # noqa: BLE001 (BlueZ's and the sockets' errors, written down)
