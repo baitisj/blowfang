@@ -350,7 +350,7 @@ def rfcomm_and_voice(addr, own, sess, guard):
                         break
                     heard += d
                     sizes[len(d)] = sizes.get(len(d), 0) + 1
-                    size = min(len(d), mtu) & ~1
+                    size = max(2, min(len(d), mtu) & ~1)
                     continue
                 if time.monotonic() < t_next:
                     continue
