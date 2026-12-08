@@ -22,6 +22,9 @@
  * UART's real clock is not what the account says. With CLK_SWEEP (the default) every step after
  * the first says its lines again at the divisor of each UART clock in CLK_UARTS ("clk u<MHz>"
  * in front): the lines the host can read name the UART's real clock at that step.
+ * Second run (mini-clk-7a20f12-a): loops 49/98/122/49 at 48/96/120/48 MHz, only the u48 copies
+ * readable at every step: the UART's clock stays 48 MHz. -D CLK_UART_FIX=0 -D CLK_SWEEP=0 then
+ * leaves the UART alone altogether (the third run's question: are plain lines readable so?).
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 
@@ -37,6 +40,10 @@
 #endif
 #ifndef CLK_UARTS                       /* MHz: the UART clocks tried at every step */
 #define CLK_UARTS 12, 24, 32, 40, 48, 60, 64, 80, 96, 120, 160, 192, 240
+#endif
+
+#ifndef CLK_UART_FIX                    /* 0: the cable UART is never touched (run 2 showed its */
+#define CLK_UART_FIX 1                  /* clock stays 48 MHz at every system clock) */
 #endif
 
 #ifndef CLK_RESET_END
@@ -108,6 +115,7 @@ static void cable_at(u32 uart, u32 lsb) {
   UT_CON1 = (UT_CON1 & ~0x30u) | ((uart / CABLE_BAUD) << 4 & 0x30u);
 }
 static void cable_exit(void) {
+  if (!CLK_UART_FIX) return;
   u32 uart = clock_get_uart_freq(), lsb = clock_get_lsb_freq();
   if (!uart || !lsb) return;
   cable_at(uart, lsb);
