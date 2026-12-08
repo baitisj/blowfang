@@ -1,0 +1,12 @@
+{
+ "id": "k6tim-subh-c",
+ "status": "queued",
+ "queued": "2026-12-08T23:56:17Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "56c2393375c168d5b9e7d4041958dbeef589ba65",
+  "path": "jobs/k6tim-subh-c"
+ },
+ "runner_commit": "d53ea37318955fc8bbfb72a9507a276e4fb61452",
+ "updated": "2026-12-08T23:56:17Z"
+}
