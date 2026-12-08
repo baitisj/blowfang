@@ -3,7 +3,7 @@
  *
  * A line typed on the radio's keypad (phone-style multi-tap) or, with -D CHAT_BT, on a BLE
  * keyboard (the shared Bluetooth layer's mod/bt/bt_kbd.h) is sent on Enter as a Ragtime Text
- * (mod/ragtime.h, raw coding, a Hello in front of the first) cut into plain-KISS pieces
+ * (mod/ragtime.h: table 0 or raw, whichever is shorter, a Hello in front of the first) cut into plain-KISS pieces
  * (mod/chat_core.h), one piece a link packet, over the link (mod/link.h: 440.850, plain FSK,
  * each packet twice, AG7EW in Morse at the end of every over, the image's 10 s and power caps).
  * Any unchanged Ragtime behind a KISS modem that hears the link (the Pluto's `pluto tnc`) shows
@@ -91,6 +91,7 @@ static chat_t C;
 static link_t L;
 static link_tx_t X;
 static chat_rx_t R;
+static ht_table_t HT;                    /* Ragtime's text table 0, both ways */
 static uint8_t txq[TXQ][CHAT_PIECE_MAX], txl[TXQ];
 static int txq_head, txq_tail;
 static uint32_t link_seq, item_seq, frame_no, n_lines_tx, n_lines_rx, n_overs, t_start;
@@ -238,7 +239,7 @@ static void send_line(void) {
   int n = chat_take(&C, text), fl, k, room = (txq_tail - txq_head - 1 + TXQ) % TXQ;
   if (!n) return;
   if (++item_seq > RT_SEQ_MAX) item_seq = 1;
-  fl = rt_text_frame(f, CHAT_CALL, item_seq, now_unix(), text, n, CHAT_HELLO && !said_hello);
+  fl = rt_text_frame(f, CHAT_CALL, item_seq, now_unix(), text, n, CHAT_HELLO && !said_hello, &HT);
   k = fl ? chat_pieces(f, fl, (int)(frame_no & 0xFFu), CHAT_PIECE_DATA, pcs, len) : 0;
   if (!k || k > room) {
     note(k ? "busy: line kept" : "line too long");
@@ -320,7 +321,7 @@ static void got_frame(const uint8_t *f, int n) {
       for (int i = 0; same && (r.call[i] || CHAT_CALL[i]); i++) same = r.call[i] == CHAT_CALL[i];
       if (same) continue;
     }
-    if (rt_text_words(&r, words, sizeof words) < 0) continue;
+    if (rt_text_words(&r, words, sizeof words, &HT) < 0) continue;
     chat_sb_add(&C, CL_RX, r.call, words);
     n_lines_rx++;
     sb_dirty();
@@ -459,6 +460,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   A = api;
   t_start = api->ms();
   chat_init(&C);
+  ht_init(&HT);
   /* the first item's number: rising from one run to the next with the build's time, so a
      listener that keeps (call, seq) does not take a new run's lines for old ones */
   item_seq = CHAT_TIME0 ? ((CHAT_TIME0 >> 3) & 0x7FFFFFu) : 0u;

@@ -183,6 +183,40 @@ def rt_records(f):
     return out
 
 
+def ht_decode(b):
+    """Ragtime's text table 0 (canonical Huffman codes sent inverted, MSB first; ESC = a raw byte
+    behind it, EMPTY or a short tail ends it), the table read out of mod/hamtext.h -> str"""
+    src = (HERE.parent / "mod" / "hamtext.h").read_text()
+    phrases = re.findall(r'^    "((?:[^"\\]|\\.)*)",$', src[src.index("ht_phrases"):src.index("ht_bits")], re.M)
+    bits = [int(x) for x in re.findall(r"\d+", src[src.index("ht_bits[HT_SYMBOLS] = {") + 23:].split("};")[0])]
+    order = sorted(range(len(bits)), key=lambda k: (bits[k], k))
+    codes, nxt, prev = {}, 0, None
+    for k in order:                     # canonical: the next value, shifted left at each longer length
+        if prev is not None:
+            nxt = (nxt + 1) << (bits[k] - bits[prev])
+        codes[(bits[k], nxt)] = k
+        prev = k
+    out, v, n, at = "", 0, 0, 0
+    stream = "".join(f"{x:08b}" for x in b)
+    while at < len(stream):
+        v, n, at = v << 1 | (1 - int(stream[at])), n + 1, at + 1
+        sym = codes.get((n, v))
+        if sym is None:
+            if n > max(bits):
+                break
+            continue
+        v = n = 0
+        if sym == 138:                  # EMPTY
+            break
+        if sym == 137:                  # ESC
+            if len(stream) - at < 8:
+                break
+            out, at = out + chr(int(stream[at:at + 8], 2)), at + 8
+        else:
+            out += phrases[sym - 95] if sym >= 95 else chr(0x20 + sym)
+    return out
+
+
 def start_table():
     """The RF chip's start values and their order, read from the public firmware's driver
     (fw/src/mini_rf.c gives the stock firmware's own): the facts system/rf.c is written from,
@@ -652,7 +686,7 @@ def main():
                     "sets --short")
     ap.add_argument("--chat", type=Path, help="mod/chat.c built --level 4 -D CHAT_TIME0=%d -D CHAT_SELF='\"%s\\n\"' "
                     "-D CHAT_SECONDS=4 -D CHAT_SELF_AT=300 -D CHAT_SELF_MS=20: it types its line, sends it as a "
-                    "Ragtime Text with a Hello in front, two pieces in one over of the link, and ends; needs "
+                    "Ragtime Text (table 0) with a Hello in front, two pieces in one over of the link, and ends; needs "
                     "--module-key and sets --short" % (CHAT_TIME0, CHAT_LINE))
     ap.add_argument("--ble-link-frames", type=int, default=1, help="the frames the module was built to find in "
                     "its pipe (-D BLE_LINK_SELF=n, with -D BLE_SECONDS=20 for 7): they must go out five an over")
@@ -1008,13 +1042,13 @@ def main():
         script += [(None, report(0xFF, 0), None)]
     if o.chat:
         # the chat module (mod/chat.c): it types its own line, sends it on Enter as a Ragtime
-        # frame (a Hello and the Text, 42 bytes) cut into two pieces, both in one over of the
+        # frame (a Hello and the Text in table 0, 40 bytes) cut into two pieces, both in one over of the
         # link (each twice, AG7EW in Morse), and ends by itself once the over is done
         now["mod"] = 2
         script += load(mini_mod.sign(o.chat.read_bytes(), key, 590), "BFSY 7 mod run 0000024E",
                        re.compile(r"chat start call=AG7EW-5 gear=2400 pa=00 time0=%d seq0=\d+ bat=%d$"
                                   % (CHAT_TIME0, BATT_RAW)),
-                       re.compile(r"chat tx n=1 len=%d frame=42 pcs=2 seq=\d+$" % len(CHAT_LINE)),
+                       re.compile(r"chat tx n=1 len=%d frame=40 pcs=2 seq=\d+$" % len(CHAT_LINE)),
                        f"chat over r=0 pkts=2 pa=00 bat={BATT_RAW}/{BATT_RAW}",
                        "chat end tx=1 rx=0 overs=1 pkts=0 bad=0 frames=0 drop=0",
                        "BFSY 7 mod end 00010000")
@@ -1503,7 +1537,7 @@ def main():
             if pkts is None:
                 # the chat line: link packets 0 and 1 twice each, carrying the frame's two
                 # plain-KISS pieces (frame number 0; index << 4 | 2); put back together they
-                # are a Ragtime frame of a Hello and a raw Text from AG7EW-5 with the line
+                # are a Ragtime frame of a Hello and a table-0 Text from AG7EW-5 with the line
                 ok = len(got) == 4 and None not in got and [(t, q) for t, q, _ in got] == [(1, 0), (1, 0), (1, 1), (1, 1)]
                 ok = ok and got[0] == got[1] and got[2] == got[3]
                 frame = got[0][2][2:] + got[2][2][2:] if ok else b""
@@ -1511,10 +1545,11 @@ def main():
                 recs = rt_records(frame) if ok else None
                 print(f"   chat frame: {len(frame)} bytes, records {recs}")
                 ok = (bool(recs) and len(recs) == 2 and recs[0][:2] == (0x01, "AG7EW-5") and recs[0][4] == b"\x00\x00\x01"
-                      and recs[1][:2] == (0x10, "AG7EW-5") and recs[1][4] == b"\x0f" + CHAT_LINE.encode()
+                      and recs[1][:2] == (0x10, "AG7EW-5") and recs[1][4][:1] == b"\x00"
+                      and ht_decode(recs[1][4][1:]) == CHAT_LINE
                       and recs[0][2] == recs[1][2] and CHAT_TIME0 <= recs[1][3] <= CHAT_TIME0 + 10)
                 if not ok:
-                    bad.append(f"{what} did not carry the line as a Ragtime Hello + raw Text in two pieces: {got}")
+                    bad.append(f"{what} did not carry the line as a Ragtime Hello + table-0 Text in two pieces: {got}")
             elif got != [(1, seq, data) for seq, data in pkts for _ in range(2)]:
                 bad.append(f"{what}'s over did not carry its data packet(s) twice each: {got}")
             if any(r != {0x58: 0x00E9, 0x72: 0x60CB, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: 0x00E0}

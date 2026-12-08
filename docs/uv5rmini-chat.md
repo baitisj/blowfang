@@ -18,13 +18,18 @@ Each line is one Ragtime frame (`mod/ragtime.h`, written from Ragtime's protocol
 | --- | --- |
 | 1 | `0xA0`: Ragtime, protocol version 0 |
 | 18 | a Hello record, in front of the module's first line only: type 0x01, length, call, seq, time, version 0, flags 0, takes 0x01 (Text) |
-| 15 + text | a Text record: type 0x10, length (LEB128, 1 or 2 bytes), call (packed radix 40), seq (3 bytes), time (4 bytes, Unix UTC), flags 0x0F (raw UTF-8, unaddressed), the text |
+| 15 + text | a Text record: type 0x10, length (LEB128, 1 or 2 bytes), call (packed radix 40), seq (3 bytes), time (4 bytes, Unix UTC), flags (0x00 = Huffman table 0, 0x0F = raw UTF-8; unaddressed), the coded text |
 
 The frame is cut into plain-KISS pieces as Ragtime cuts them: a 2-byte header (frame number;
 index << 4 | count) and up to 38 bytes, so one piece fills one 40-byte link packet
 (`c/k6/mod/minilink.h`). The link sends each packet twice, up to five packets an over at
-2400 baud, and ends every over with AG7EW in Morse (`mod/link.h`). A 120-character line is a
-138-byte frame: four pieces, one over.
+2400 baud, and ends every over with AG7EW in Morse (`mod/link.h`). A 120-character line is at
+most a 138-byte frame (raw): four pieces, one over.
+
+- **Coding.** Like Ragtime, the Mini sends whichever coding is shorter: Ragtime's text table 0
+  (`mod/hamtext.h`, a canonical Huffman code over the 95 printable characters and 42 common
+  phrases such as "CQ" and "73", MIT, from Ragtime) or raw. "CQ CQ de AG7EW" is 8 bytes
+  instead of 14, "Thanks for the report, 73" 7 instead of 25.
 
 - **Call sign.** `AG7EW-5` by default (`-D CHAT_CALL`). Ragtime drops records that carry its
   own call, so the Mini must not use the same call as the Ragtime that should show its lines.
@@ -33,8 +38,8 @@ index << 4 | count) and up to 38 bytes, so one piece fills one 40-byte link pack
   shows the arrival time and uses the record's time for a line's identity and order.
 - **Sequence numbers.** The first is taken from `CHAT_TIME0` (divided by 8), so numbers rise
   from one run to the next and a listener never takes a new run's lines for repeats.
-- **Receive.** Raw-coded Texts show as sent. Texts coded with Ragtime's Huffman table 0 (Ragtime
-  sends whichever coding is shorter) show as `[coded N B]` until the table is carried.
+- **Receive.** Texts in raw and in table 0 show as sent (characters outside the screen's font
+  as `?`). Texts in any later table show as `[coded N B]`.
 
 ## Keys and screen
 
@@ -75,4 +80,4 @@ module returns lines sent << 16 | lines heard.
 Tests: `mod/host/chat_host.c` (the editor, keyboard reports, keypad, pieces, and Ragtime
 records against Ragtime's own worked example) and `emu_system.py --chat` (the real module on
 the real image: its line as two pieces in one over, each twice, AG7EW in Morse, and the frame
-read back as a Hello and a raw Text from AG7EW-5).
+read back as a Hello and a table-0 Text from AG7EW-5 that decodes to the line).
