@@ -325,7 +325,7 @@ int __wrap_uECC_compute_public_key(const u8 *priv, u8 *pub, const void *curve) {
   u32 t = now_ms();
   CR(10);
   int r = __real_uECC_compute_public_key(priv, pub, curve);
-  CRUMB[CR_ECDH] = 1u << 31 | (now_ms() - t);
+  CRUMB[CR_ECDH] = 1u << 30 | (now_ms() - t);   /* 4xxxxxxx: public key */
   CR(11);
   return r;
 }
@@ -333,7 +333,7 @@ int __wrap_uECC_shared_secret(const u8 *pub, const u8 *priv, u8 *secret, const v
   u32 t = now_ms();
   CR(12);
   int r = __real_uECC_shared_secret(pub, priv, secret, curve);
-  CRUMB[CR_ECDH] = 2u << 30 | (now_ms() - t);
+  CRUMB[CR_ECDH] = 2u << 30 | (now_ms() - t);   /* 8xxxxxxx: shared secret */
   CR(13);
   return r;
 }
