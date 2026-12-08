@@ -100,6 +100,15 @@ python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chatkbd.c --
   -D CHAT_TIME0=$(date +%s) --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o chatkbd.m5u
 ```
 
+On image 8 (level 5), build `mod/chatimg.c`: the same chat on the image's own controller
+(`mod/kbdimg.c`), with LE Secure Connections, which the Logitech K250 needs and which did not
+fit in chatkbd.c's 64 KB beside a controller of its own:
+
+```
+python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chatimg.c --level 5 \
+  -D CHAT_TIME0=$(date +%s) -o chatimg.m5u
+```
+
 - `-D CHAT_PA=n`: the image's power step for an over (0, the default: the chip's leak only;
   never above `tx_pa_max()`, the radio's own stock low power).
 - `-D CHAT_SECONDS=n`: end by itself after n seconds (0: run until the cable's stop).

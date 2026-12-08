@@ -251,6 +251,15 @@ jobs:
             -o "$RUNNER_TEMP/mods/kbdimg.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/kbdimg.c --level 5 -D BT_SC \
             -o "$RUNNER_TEMP/mods/kbdimgsc.m5u"
+          # the keyboard chat on that controller (mod/chatimg.c: chat.c on kbdimg.c, Secure
+          # Connections on), its size, and no file-scope name in both halves
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chatimg.c --level 5 \
+            -o "$RUNNER_TEMP/mods/chatimg.m5u" > "$RUNNER_TEMP/chatimg.txt"
+          cat "$RUNNER_TEMP/chatimg.txt"
+          code=$(sed -n 's/.*(code \([0-9]*\),.*/\1/p' "$RUNNER_TEMP/chatimg.txt")
+          echo "chatimg code $code B, $((65536 - code)) B under the 64 KB limit"
+          test "$code" -gt 0 && test "$code" -le 63488
+          python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/kbdimg.c -- radios/uv5rmini/mod/chat.c
           # and no file-scope name in both halves of that one translation unit (C merges two
           # `static u32 t_start;` into one variable without a word)
           python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/ble.c -- radios/uv5rmini/mod/chat.c
