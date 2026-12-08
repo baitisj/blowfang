@@ -256,7 +256,7 @@ static int hs_app_poll(uint32_t ms) {
     n_pkts += (uint32_t)tx.pkts;
     if (!bus_ok && clk_up) hs_clk(HS_CLK_MHZ * 1000000u);
     if (tx.r < 0) q_sent = q_n;                    /* refused or a busy channel: the rest is dropped */
-    if (q_sent >= q_n && HS_TALKS && n_talks >= HS_TALKS) {
+    if (q_sent >= q_n && HS_TALKS > 0 && n_talks >= HS_TALKS) {
       hs_say("hs sotto talks done");
       hag_close();
       B->end(0);
