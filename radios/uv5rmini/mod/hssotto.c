@@ -144,12 +144,26 @@ static uint8_t a_pkt[HS_AIR_HELD][3 + HS_PKT_SF * SLIM_BYTES], a_seq[HS_AIR_HELD
 static uint32_t a_n, a_out, a_lost, a_last;
 /* one held line, when no talk is coded and no call sign is keyed, one every half second while an
  * over is on (as the lines went before), all at once when no over is */
+#define HS_LINES_HELD 4                 /* other lines held the same way ("hs over", ~45 characters) */
+static char l_held[HS_LINES_HELD][64];
+static uint32_t l_n, l_out;
+static void say_later(const char *t) {
+  if (talking != 1) { hs_say(t); return; }
+  if (l_n - l_out < HS_LINES_HELD) {
+    char *d = l_held[l_n++ % HS_LINES_HELD];
+    int i;
+    for (i = 0; i < 63 && t[i]; i++) d[i] = t[i];
+    d[i] = 0;
+  }
+}
 static void air_line(uint32_t ms) {
   char t[120], *p;
   const uint8_t *e = a_pkt[a_out % HS_AIR_HELD];
   uint32_t k, first = e[0] | (uint32_t)e[1] << 8;
   if (tx.st != LT_IDLE && (tx.st >= LT_ID_LEAD || ms - a_last < 500u)) return;
   a_last = ms;
+  if (l_out != l_n) { hs_say(l_held[l_out++ % HS_LINES_HELD]); return; }
+  if (a_out == a_n) return;
   p = mm_int(mm_put(t, "hs air seq="), (int32_t)a_seq[a_out % HS_AIR_HELD]);
   p = mm_int(mm_put(p, " first="), (int32_t)first);
   p = mm_put(mm_int(mm_put(p, " n="), (int32_t)e[2]), " ");
@@ -188,7 +202,7 @@ static int hs_app_poll(uint32_t ms) {
   (void)ms;
   if (voice && !talking) talk_start();             /* (also while an over of an earlier talk is on) */
   else if (!voice && talking) talk_end();
-  if (!talking && a_out != a_n) air_line(A->ms()); /* (no voice to miss) */
+  if (!talking && (a_out != a_n || l_out != l_n)) air_line(A->ms());   /* (no voice to miss) */
   if (tx.st != LT_IDLE) {                          /* an over is on */
     if (q_sent < q_ready() && tx.st < LT_ID_LEAD && !tx.has_next && tx.pkts < tx.many) {
       n = next_packet(d, ++seq);                   /* the next packet behind the one going out */
@@ -200,7 +214,7 @@ static int hs_app_poll(uint32_t ms) {
       p = mm_int(mm_put(t, "hs over r="), tx.r);
       p = mm_int(mm_put(p, " pkts="), tx.pkts);
       link_tx_bat(p, tx.bat_idle, tx.bat_tx);
-      hs_say(t);
+      say_later(t);
     }
     n_overs++;
     n_pkts += (uint32_t)tx.pkts;
@@ -225,7 +239,7 @@ static int hs_app_poll(uint32_t ms) {
 static void hs_app_end(void) {
   char t[80], *p;
   if (tx.st != LT_IDLE) link_tx_end(A, &lk, &tx, -4);
-  while (a_out != a_n) air_line(a_last + 500u);
+  while (a_out != a_n || l_out != l_n) air_line(a_last + 500u);
   if (a_lost) { mm_int(mm_put(t, "hs air lines lost="), (int32_t)a_lost); hs_say(t); }
   if (armed) link_off(A, &lk);
   if (clk_up) clk_set("sys", 48000000);
