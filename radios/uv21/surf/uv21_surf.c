@@ -71,7 +71,9 @@
 #ifndef UV21_HIST
 #define UV21_HIST 1             /* the history strip right of the bars (port 18); 0 drops it */
 #endif
+#ifndef HN
 #define HN 52                   /* the strip: this many sweeps, one a pixel column */
+#endif
 #ifndef UV21_FAST
 #define UV21_FAST 1             /* fast passes over the peaks between full sweeps (port 19) */
 #endif
@@ -197,6 +199,13 @@ static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spa
 #define BINY(i) (BY + BH * (NV - 1 - (i)))
 #define BINS_H (BH * NV)
 #endif
+/* across the screen: a wider glass (the UV-32's 240 x 320: radios/uv32/base/surf.c) defines SCR_W
+   and SURF_COLS, and then these itself: LX, TX0, AXX, BX, BW, BEND, HX, CW, and HN (the strip's
+   columns) before this file is included */
+#ifndef SCR_W
+#define SCR_W 128
+#endif
+#ifndef SURF_COLS
 #define LX 0                    /* the span's labels, 5x5, 5 characters */
 #define TX0 20                  /* the ticks: x 20-23 (major), 22-23 (minor) */
 #define AXX 24                  /* the axis line */
@@ -210,6 +219,7 @@ static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spa
 #define BEND 128
 #endif
 #define CW 3                    /* a caret: 3 x BH */
+#endif
 
 #define RGB(r, g, b) ((uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 #define BG RGB(0, 0, 0)
@@ -475,6 +485,9 @@ static void hist_draw(sf_t *s) {
     for (i = NV - 1; i >= 0; i--) {           /* (the top bin first: a bin's rows a put) */
       px[BH - 1] = HEAT[v[i]];
       px[0] = px[BH - 1];
+#if BH > 2                                    /* (a taller bin: the rows between, too) */
+      for (int r = 1; r < BH - 1; r++) px[r] = px[0];
+#endif
       api->px_put(px, BH);
     }
     api->px_end();
@@ -569,16 +582,16 @@ static void draw(sf_t *s) {
   /* typing a frequency (long #): TUNE in red on the title, the digits large with the cursor
      (Jeff, 2026-11-24), the level left out until it's done */
   if (s->ed == 3) {
-    line(s, s->st0, "TUNE", 2, 0, 128, TITLE_H, RED, TBG, 0);
+    line(s, s->st0, "TUNE", 2, 0, SCR_W, TITLE_H, RED, TBG, 0);
     p = put(t, s->eb[0]);
     *p++ = '_';
     *p = 0;
-    line(s, s->st1, t, 2, FREQ_Y, 128, 21, FG, BG, 2);   /* (10x20, over the top bins) */
-    line(s, s->st2, TUNE_HINT, 0, MSG_Y, 128, MSG_H, DIM, BG, 0);
+    line(s, s->st1, t, 2, FREQ_Y, SCR_W, 21, FG, BG, 2);   /* (10x20, over the top bins) */
+    line(s, s->st2, TUNE_HINT, 0, MSG_Y, SCR_W, MSG_H, DIM, BG, 0);
     s->sdirty = 0;                              /* (the rest waits: ed_key repaints it all after) */
     return;
   }
-  if (s->sdirty) api->fill(0, FREQ_Y, 128, BY - FREQ_Y, BG);   /* (TUNE's digits reach row 30) */
+  if (s->sdirty) api->fill(0, FREQ_Y, SCR_W, BY - FREQ_Y, BG);   /* (TUNE's digits reach row 30) */
 
   /* the title: the band, its step, MON / HLD, a fixed gain, and the demodulator at the right */
   p = put(t, TITLE_PRE);
@@ -594,7 +607,7 @@ static void draw(sf_t *s) {
   while (p < t + TITLE_CH - r) *p++ = ' ';
   p = put(p, MD_NAME[s->md]);
   *p = 0;
-  line(s, s->st0, t, 2, 0, 128, TITLE_H, FG, TBG, 0);
+  line(s, s->st0, t, 2, 0, SCR_W, TITLE_H, FG, TBG, 0);
 
   /* the listening frequency: redrawn only when it changes (Jeff, 2026-11-24) */
   p = mhz(t, s->cen, cdec(s));
@@ -616,7 +629,7 @@ static void draw(sf_t *s) {
   if (s->saud) p = put(p, " RX");
 #endif
   *p = 0;
-  line(s, s->st3, t, DBX, FREQ_Y, 128 - DBX + 2, FREQ_H, s->saud ? LIVE : FG, BG, 1);
+  line(s, s->st3, t, DBX, FREQ_Y, SCR_W - DBX + 2, FREQ_H, s->saud ? LIVE : FG, BG, 1);
 
   axis(s);
 
@@ -686,7 +699,7 @@ static void draw(sf_t *s) {
   *p = 0;
   for (p = t; *p; p++)
     if (*p >= 'a' && *p <= 'z') *p = (char)(*p - 32);
-  line(s, s->st2, t, 2, MSG_Y, 128, MSG_H, s->wseen ? CYAN : DIM, BG, 0);
+  line(s, s->st2, t, 2, MSG_Y, SCR_W, MSG_H, s->wseen ? CYAN : DIM, BG, 0);
   s->sdirty = 0;
 }
 
@@ -738,7 +751,7 @@ uint32_t uv21_surf(uv_api_t *api, void *state, uint32_t room) {
   p = mhz(p, hz, 3);
   *p++ = ' ';
   say_end(s, stepn(p, s->ch));
-  api->fill(0, 0, 128, SCR_H, BG);
+  api->fill(0, 0, SCR_W, SCR_H, BG);
   s->t_flush = api->ms() - FLUSH_MS;
   for (;;) {
     s->now = api->ms();
