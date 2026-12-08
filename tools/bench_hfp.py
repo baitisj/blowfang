@@ -342,20 +342,26 @@ def rfcomm_and_voice(addr, own, sess, guard):
         while sent < len(pcm) and not guard.tripped:
             wait = max(0.0, t_next - time.monotonic())
             ready, _, _ = select.select([link], [], [], wait)
-            if ready:                               # take everything the radio sent before writing
-                with contextlib.suppress(BlockingIOError, InterruptedError):
+            try:
+                if ready:                           # take everything the radio sent before writing
                     d = link.recv(mtu)
-                    if d:
-                        heard += d
-                        sizes[len(d)] = sizes.get(len(d), 0) + 1
-                        size = min(len(d), mtu) & ~1
+                    if not d:                       # the link closed (the radio reset or hung up)
+                        sess.step("the voice link closed under us")
+                        break
+                    heard += d
+                    sizes[len(d)] = sizes.get(len(d), 0) + 1
+                    size = min(len(d), mtu) & ~1
                     continue
-            if time.monotonic() < t_next:
-                continue
-            with contextlib.suppress(BlockingIOError):
+                if time.monotonic() < t_next:
+                    continue
                 link.send(pcm[sent:sent + size])
                 sent += size
                 t_next += size / 2 / RATE
+            except (BlockingIOError, InterruptedError):
+                continue
+            except OSError as e:
+                sess.step(f"the voice link failed: {e}")
+                break
         got = len(heard)
         sess.res["sco"] = {"mtu": mtu, "sent": sent, "got": got, "sizes_in": sizes}
         sess.res["sco"].update(heard_summary(bytes(heard)))
