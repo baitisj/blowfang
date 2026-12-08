@@ -30,7 +30,15 @@
  * bits, so 6347 baud is the register's end; -D LINK_REG72 gives the word itself), -D LINK_REG58
  * another receiver setting than the link's and -D LINK_2B_OR other receive audio filter bits
  * (0x0400 the 300 Hz high-pass off, 0x0200 the 3 kHz low-pass off, 0x0100 the de-emphasis off).
- * mod/linkrx.c -D LINK_TRY_RX steps through those two while it listens. */
+ * mod/linkrx.c -D LINK_TRY_RX steps through those two while it listens.
+ *
+ * -D LINK_GEARS=1 makes the rate a thing a module changes while it runs (link_gear below, the
+ * four of LINK_GEAR): measured on this radio against the Pluto, 2026-12-08, the chip sends and
+ * receives at 4800 baud with the settings it has for 2400 and only REG_72 changed, and sends
+ * at 6347. Without it the rate is the build's, and the code what it was. */
+#ifndef LINK_GEARS
+#define LINK_GEARS 0
+#endif
 #ifndef LINK_BAUD
 #define LINK_BAUD ML_BAUD
 #endif
@@ -45,8 +53,15 @@
 #endif
 #define SR_LEN ML_LEN
 #define SR_58 LINK_REG58
+#if LINK_GEARS
+static uint32_t link_baud = LINK_BAUD;                  /* (the receiver's timing follows it) */
+static uint16_t link_reg72 = (uint16_t)(LINK_REG72);
+#define SR_72 link_reg72
+#define SR_BAUD link_baud
+#else
 #define SR_72 ((uint16_t)(LINK_REG72))
 #define SR_BAUD LINK_BAUD
+#endif
 #define SR_2B_OR LINK_2B_OR
 #define SRX_API_GIVEN
 #define um_api_t mm_api_t
@@ -150,10 +165,24 @@ static inline void link_tx_begin(const mm_api_t *api, link_tx_t *x, int type, in
   x->has_next = 0;
 }
 
-/* behind link_tx_begin: this over may carry up to LINK_MANY_PKTS packets (link_tx_add) */
+/* the packets an over of several may carry at the rate now: what fits in LINK_MANY_MS with the
+ * lead and the call sign (2.9 s), and LINK_MANY_PKTS at most. A packet twice is 2 x (132
+ * bytes on the air + 170 ms of loading and gap): 1.22 s at 2400 baud, 2.1 s at 1200, where
+ * three fit */
+static inline int link_many_now(void) {
+#if LINK_GEARS
+  uint32_t pair = 2u * (132u * 8000u / link_baud + 170u);
+  uint32_t n = (LINK_MANY_MS - LINK_LEAD_MS - 2900u) / pair;
+  return n < 1u ? 1 : n > LINK_MANY_PKTS ? LINK_MANY_PKTS : (int)n;
+#else
+  return LINK_MANY_PKTS;
+#endif
+}
+
+/* behind link_tx_begin: this over may carry up to link_many_now() packets (link_tx_add) */
 static inline void link_tx_many(link_tx_t *x) {
   x->over_ms = LINK_MANY_MS;
-  x->many = LINK_MANY_PKTS;
+  x->many = link_many_now();
 }
 
 /* One more packet for the over under way: 1 taken (it goes out behind the one before it), 0 not
@@ -323,6 +352,39 @@ static inline int link_send(const mm_api_t *api, link_t *l, int type, int seq, c
   l->bat_idle = x.bat_idle;
   l->bat_tx = x.bat_tx;
   return x.r;
+}
+#endif
+
+#if LINK_GEARS
+/* The gears: a rate, REG_72 for it, and REG_70 for an over's data at it (bit 7 and the gain:
+ * gain 0x40 is 3 kHz at 2400 baud, where the link's own 0x60 is 5.7 kHz; at 6347 baud the
+ * Pluto read nothing under gain 0x30, so that gear sits two steps over it).
+ * docs/uv5rmini-characteristics.md has what was measured of each. */
+typedef struct {
+  uint16_t baud, reg72, txgain;
+} link_gear_t;
+#ifndef LINK_TXGAIN                     /* (a build that only listens) */
+#define LINK_TXGAIN ML_TXGAIN
+#endif
+#define LINK_GEAR_N 4
+#define LINK_GEAR_HOME 1                /* 2400: what every far end starts at */
+static const link_gear_t LINK_GEAR[LINK_GEAR_N] = {{1200, 0x3065, 0x00C0},
+                                                   {2400, ML_REG72, 0x00C0},
+                                                   {4800, 0xC195, 0x00C0},
+                                                   {6347, 0xFFFF, 0x00D0}};
+
+/* The link's rate, both ways, from here on, and its data's gain: between overs only (not while
+ * link_tx_step runs), and link_arm behind it, which writes the rate to the chip. reg72 0: the
+ * rate x 10.32444; txgain 0: as it is. The far end has to be told, or to try every rate
+ * (tools/pluto_bench.py tnc --baud auto). */
+static inline void link_gear(uint32_t baud, uint16_t reg72, uint16_t txgain) {
+  link_baud = baud;
+  link_reg72 = reg72 ? reg72 : (uint16_t)((baud * 258111ul + 12500ul) / 25000ul);
+#if MM_NEED_LEVEL >= 3
+  if (txgain) link_txgain = txgain;
+#else
+  (void)txgain;
+#endif
 }
 #endif
 

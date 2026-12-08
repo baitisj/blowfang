@@ -29,6 +29,8 @@
  *                                       follow each other too closely there
  * -D LINK_LATE=ms: a packet's lines and the screen wait until the channel has been that long
  * without a sync or a packet (the lines of an over then come together, behind it).
+ * -D LINK_GEARS=1 -D LINK_GEAR_PING=1 (with LINK_PING): each ping at the next of the link's
+ * four rates, `link tx D q=01 r=0 bat=741/735 gear=2400`, and what answers is heard at it.
  * Ends after LINK_SECONDS, on a key, or when the cable says so. Returns the packets heard.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -68,6 +70,13 @@
 #ifndef LINK_PA_FIRST
 #define LINK_PA_FIRST 0         /* with LINK_PA_SWEEP: the first ping's place in PA_SWEEP, to run
                                    the sweep in parts and look at the levels in between */
+#endif
+#ifndef LINK_GEAR_PING
+#define LINK_GEAR_PING 0        /* 1 (with -D LINK_GEARS=1, not with a sweep): ping n goes out at
+                                   the nth gear of link.h's four, from 2400 up and round to 1200,
+                                   its data "MINI GR nnnn", and the module then listens at that
+                                   rate until the next: a far end that follows the rate
+                                   (pluto_bench.py tnc --baud auto --echo) answers each at its own */
 #endif
 #ifndef LINK_DEV_SWEEP
 #define LINK_DEV_SWEEP 0        /* 1 (not with LINK_PA_SWEEP): ping n goes out with the nth gain of
@@ -451,6 +460,16 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       link_txgain = (uint16_t)(0x0080u | gain);
       r = link_send(api, &L, ML_DATA, (int)q, d, 12, LINK_PA);
       link_txgain = LINK_TXGAIN;
+#elif LINK_GEAR_PING
+      static uint8_t d[12] = "MINI GR     ";
+      const link_gear_t *g = &LINK_GEAR[(pings + LINK_GEAR_HOME) % LINK_GEAR_N];
+      int r;
+      pings++;
+      q = pings;
+      for (uint32_t k = 0, b = g->baud; k < 4; k++, b /= 10u) d[11 - k] = (uint8_t)('0' + b % 10u);
+      said_pa = g->baud;
+      link_gear(g->baud, g->reg72, g->txgain);       /* (the over's end arms the receiver at it) */
+      r = link_send(api, &L, ML_DATA, (int)q, d, 12, LINK_PA);
 #else
       static uint8_t d[12] = "MINI PING ";
       int r;
@@ -464,6 +483,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       p = link_tx_bat(p, L.bat_idle, L.bat_tx);
       if (LINK_PA_SWEEP) mm_hex(mm_put(p, " pa="), said_pa, 2);
       if (LINK_DEV_SWEEP) mm_hex(mm_put(p, " gain="), said_pa, 2);
+      if (LINK_GEAR_PING) mm_int(mm_put(p, " gear="), (int32_t)said_pa);
       api->say(t);
       show();
       if (r == -4) break;
