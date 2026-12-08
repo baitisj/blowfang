@@ -27,7 +27,12 @@
  * task, and every word on the two stacks that looks like an address in the image's code, so a
  * return address left by the call that asked for the reset can be found in the ELF. Only
  * addresses, counts and times go on the cable. BTIMG_NOCLASSIC: LE advertising only (no name,
- * class, scan or inquiry on classic).
+ * class, scan or inquiry on classic). BTIMG_STEP (with BTIMG_DIAG): the classic calls one at a
+ * time, 1.5 s apart, each said first ("btimg step N what"), and every 500 ms from the loop a
+ * line of the controller's state as it runs ("btimg w t= n= ev= posts= ip3= ip4="): its
+ * interrupts served, events up, messages posted, and the enable/priority nibbles of interrupts
+ * 24-31 (27 BREDR, 28 BT_CLKN, 30 WL_LOFC) and 32-39 (38 BLE_RX, 39 BLE_EVENT). The last lines
+ * before a hang or an early end name the call.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 
@@ -153,6 +158,9 @@ static void host_in(int type, const u8 *b, int len) {
   }
 }
 
+#if defined(BTIMG_STEP) && !defined(BTIMG_DIAG)
+#error "BTIMG_STEP needs BTIMG_DIAG"
+#endif
 #ifdef BTIMG_DIAG
 /* image 8 from 9aeeb1d (llvm-nm -S): change all of them with the image */
 #ifndef BTIMG_A_ISR_RX
@@ -166,6 +174,12 @@ static void host_in(int type, const u8 *b, int len) {
 #endif
 #ifndef BTIMG_A_TM
 #define BTIMG_A_TM 0x000043CCu          /* tm[16], 32 B each: f, priv, period, due, rr_isr, rr_loop, rr_t, once */
+#endif
+#ifndef BTIMG_A_EV_COUNT
+#define BTIMG_A_EV_COUNT 0x0000B720u
+#endif
+#ifndef BTIMG_A_Q_POSTS
+#define BTIMG_A_Q_POSTS 0x0000B6D8u
 #endif
 #ifndef BTIMG_A_ISR_COUNT
 #define BTIMG_A_ISR_COUNT 0x0000B6A8u
@@ -186,6 +200,19 @@ static void host_in(int type, const u8 *b, int len) {
 #define BTIMG_STK_TOP 0x0002BDC0u
 #endif
 #define RD(a) (*(volatile u32 *)(uintptr_t)(a))
+#define BTIMG_IP_REG 0x0010F100u                 /* a nibble an interrupt: prio << 1 | enable */
+
+#ifdef BTIMG_STEP
+static void say_w(u32 now) {
+  char t[128], *p = mm_int(mm_put(t, "btimg w t="), (int32_t)(now - t0));
+  p = mm_int(mm_put(p, " n="), (int32_t)RD(BTIMG_A_ISR_COUNT));
+  p = mm_int(mm_put(p, " ev="), (int32_t)RD(BTIMG_A_EV_COUNT));
+  p = mm_int(mm_put(p, " posts="), (int32_t)RD(BTIMG_A_Q_POSTS));
+  p = mm_hex(mm_put(p, " ip3="), RD(BTIMG_IP_REG + 12u), 8);
+  mm_hex(mm_put(p, " ip4="), RD(BTIMG_IP_REG + 16u), 8);
+  A->say(t);
+}
+#endif
 
 /* code-like words in [lo, hi), four to a line, as offset from hi: at most cap of them */
 static void stk_scan(const char *tag, u32 lo, u32 hi, u32 cap) {
@@ -273,7 +300,12 @@ static void host_start(void) {
   if (adv_params) adv_params(160, 160, 3, 0, 0, 7, 0);   /* 100 ms, not connectable (ADV_NONCONN_IND) */
   if (adv_data) adv_data(sizeof adv, adv);
   if (adv_on) adv_on(1);
-#ifndef BTIMG_NOCLASSIC
+#if defined(BTIMG_STEP)
+  (void)name;
+  (void)cod;
+  (void)scan;
+  (void)inq;
+#elif !defined(BTIMG_NOCLASSIC)
   if (name) name(BTIMG_NAME);
   if (cod) cod(0x000204);                        /* phone/cellular: shows in a scan list */
   if (scan) scan(3);                             /* inquiry scan + page scan */
@@ -297,6 +329,35 @@ static void host_poll(u32 now) {
     return;
   }
   if (ended) return;
+#ifdef BTIMG_STEP
+  {
+    static u32 step, last_w;
+    if (now - last_w >= 500u) {
+      last_w = now;
+      say_w(now);
+    }
+    if (step < 4u && now - t0 >= 1500u * (step + 1u)) {
+      void (*name)(const char *) = (void (*)(const char *))sym("lmp_hci_write_local_name");
+      void (*cod)(int) = (void (*)(int))sym("lmp_hci_write_class_of_device");
+      int (*scan)(u8) = (int (*)(u8))sym("lmp_hci_write_scan_enable");
+      void (*inq)(int, u8, u8) = (void (*)(int, u8, u8))sym("lmp_hci_inquiry");
+      static const char *const what[4] = {"1 name+class", "2 inquiry scan", "3 page scan too", "4 inquiry"};
+      char t[48];
+      mm_put(mm_put(t, "btimg step "), what[step]);
+      A->say(t);
+      switch (step) {
+      case 0:
+        if (name) name(BTIMG_NAME);
+        if (cod) cod(0x000204);
+        break;
+      case 1: if (scan) scan(1); break;
+      case 2: if (scan) scan(3); break;
+      case 3: if (inq) inq(0x9E8B33, BTIMG_INQ, 0); break;
+      }
+      step++;
+    }
+  }
+#endif
   if (now - last_poll >= 100u) {
     last_poll = now;
     if (A->poll() || now - t0 >= BTIMG_SECONDS * 1000u) {
