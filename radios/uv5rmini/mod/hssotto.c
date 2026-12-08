@@ -69,6 +69,7 @@ static uint32_t blk_n, talking, n_full, slim_sum, slim_max, slim_blocks, n_talks
 static uint32_t n_overs, n_pkts, seq, n_ids;
 static uint32_t id_from;                /* the first over since the last call sign began */
 static int id_owed;                     /* an over has gone out since the last call sign */
+static int id_tried;                    /* an over of the call sign alone has been tried for it */
 static int armed;
 
 static int hs_app_start(uint8_t *ram, uint32_t ram_len) {
@@ -174,7 +175,7 @@ static int hs_app_poll(uint32_t ms) {
   if (voice && !talking) talk_start();             /* (also while an over of an earlier talk is on) */
   else if (!voice && talking) talk_end();
   if (tx.st != LT_IDLE) {                          /* an over is on */
-    tx.no_id = !((!talking && q_sent >= q_n) || A->ms() - id_from >= HS_ID_MS);
+    tx.no_id = !tx.id_only && !((!talking && q_sent >= q_n) || A->ms() - id_from >= HS_ID_MS);
     if (q_sent < q_ready() && tx.st < LT_ID_LEAD && !tx.has_next && tx.pkts < tx.many) {
       n = next_packet(d, ++seq);                   /* the next packet behind the one going out */
       link_tx_add(&tx, ML_DATA, (int)(seq & 0xFFu), d, n);
@@ -183,28 +184,34 @@ static int hs_app_poll(uint32_t ms) {
     {
       char t[80], *p;
       p = mm_int(mm_put(t, "hs over r="), tx.r);
-      p = mm_int(mm_put(p, " pkts="), tx.pkts);
+      p = mm_int(mm_put(p, " pkts="), tx.id_only ? 0 : tx.pkts);
       p = mm_put(p, tx.r == 0 && !tx.no_id ? " id=1" : " id=0");
       link_tx_bat(p, tx.bat_idle, tx.bat_tx);
       hs_say(t);
     }
     n_overs++;
-    n_pkts += (uint32_t)tx.pkts;
+    if (!tx.id_only) n_pkts += (uint32_t)tx.pkts;
     if (tx.r == 0 && !tx.no_id) { id_owed = 0; n_ids++; }
     if (!bus_ok && clk_up) hs_clk(HS_CLK_MHZ * 1000000u);
     if (tx.r < 0) q_sent = q_ready();              /* refused or a busy channel: what was ready is dropped */
-    if (q_sent >= q_n && !talking && HS_TALKS > 0 && n_talks >= HS_TALKS) {
+    if (q_sent >= q_n && !talking && (!id_owed || id_tried) && HS_TALKS > 0 && n_talks >= HS_TALKS) {
       hs_say("hs sotto talks done");
       hag_close();
       B->end(0);
     }
     return q_sent < q_n;
   }
-  if (talking || q_sent >= q_n) return 0;          /* (no new over while a talk is coded) */
+  if (talking || (q_sent >= q_n && !(id_owed && !id_tried))) return 0;   /* (no new over while a talk is coded) */
   if (!bus_ok && clk_up) hs_clk(48000000u);
   if (!armed) { link_arm(A, &lk); armed = 1; }     /* (the clear-channel check listens) */
+  if (q_sent >= q_n) {                             /* the last over went without the ID */
+    id_tried = 1;
+    hs_say("hs id only");
+    link_tx_id(A, &tx, HS_PA);
+    return 1;
+  }
   n = next_packet(d, ++seq);
-  if (!id_owed) { id_owed = 1; id_from = A->ms(); }
+  if (!id_owed) { id_owed = 1; id_tried = 0; id_from = A->ms(); }
   link_tx_begin(A, &tx, ML_DATA, (int)(seq & 0xFFu), d, n, HS_PA);
   link_tx_many(&tx);
   return 1;
@@ -213,6 +220,13 @@ static int hs_app_poll(uint32_t ms) {
 static void hs_app_end(void) {
   char t[80], *p;
   if (tx.st != LT_IDLE) link_tx_end(A, &lk, &tx, -4);
+  if (armed && id_owed) {                          /* stopped with overs out and no ID after them */
+    if (!bus_ok && clk_up) hs_clk(48000000u);
+    hs_say("hs id only");
+    link_tx_id(A, &tx, HS_PA);
+    while (link_tx_step(A, &lk, &tx)) A->delay_us(1000);
+    if (tx.r == 0) { id_owed = 0; n_ids++; }
+  }
   if (armed) link_off(A, &lk);
   if (clk_up) clk_set("sys", 48000000);
   p = mm_int(mm_put(t, "hs sotto end overs="), (int32_t)n_overs);

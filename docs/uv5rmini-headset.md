@@ -190,7 +190,9 @@ pairing mode), outside his working hours.
    the count, then 36 bytes), up to five packets an over at 2400 baud, each twice, through the
    image's transmit gate. AG7EW in Morse ends only the over that empties the queue, and any
    over sent 9 minutes after the first one since the last ID (`-D HS_ID_MS`; every over carried
-   it before, which Jeff found too much on 12-08, a 2.9 s tail on each 5-packet over); the data at 3 kHz deviation (gain
+   it before, which Jeff found too much on 12-08, a 2.9 s tail on each 5-packet over). When the
+   last over went without it (refused, a busy channel) or the module is stopped with overs out,
+   an over of the call sign alone follows ("hs id only"); the data at 3 kHz deviation (gain
    0x00C0). 60,208 B of code, 9,744 B of statics, about 20 KB of the arena left. The bench run:
    `bench_hfp.py --clip` writes a speech clip into the voice link, `pluto_bench.py tnc --heard`
    records each packet the Pluto reads, and `tools/bench_hs_air.py check` compares those with
