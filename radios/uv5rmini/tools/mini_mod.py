@@ -124,7 +124,9 @@ def build(src, defines=(), level=LEVEL, libs=()):
             # with JieLi's archives the module is bitcode too, so that the link sees its
             # constants (config_btctler_*) and drops what they switch off
             lto = ["-flto"] if libs else []
-            run([os.path.join(tc, "clang"), *CFLAGS, *lto, "-I", MOD_DIR, *["-D" + x for x in defines], "-c", f,
+            # mod/libc/: string.h's declarations for shared C written for a C library
+            run([os.path.join(tc, "clang"), *CFLAGS, *lto, "-I", MOD_DIR, "-isystem", os.path.join(MOD_DIR, "libc"),
+                 *["-D" + x for x in defines], "-c", f,
                  "-o", o])
             objs.append(o)
         elf, raw = os.path.join(d, "mod.elf"), os.path.join(d, "mod.bin")

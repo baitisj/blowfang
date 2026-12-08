@@ -292,6 +292,9 @@ static u32 in_drop, rx_freed;
  * complete) take this spare slot instead; the loop reads it after the ring. */
 static struct { u8 type, len, b[IN_SZ]; } in_keep;
 static volatile u32 in_keep_full, in_kept;
+#ifdef BT_KBD
+static u32 adv_drop;
+#endif
 static int t_must_keep(int type, const u8 *p, int size) {
   return type == 4 && size >= 3 && (p[0] == 0x05 || (p[0] == 0x3E && p[2] == 0x01));
 }
@@ -313,6 +316,11 @@ static int t_send(int type, const u8 *packet, int size) {   /* controller -> hos
     in_kept++;
   } else if (size < 0 || size > IN_SZ || (in_head + 1) % IN_N == in_tail) {
     in_drop++;
+#ifdef BT_KBD
+  } else if (type == 4 && size >= 3 && packet[0] == 0x3E && packet[2] == 0x02 &&
+             (in_head + IN_N - in_tail) % IN_N >= IN_N / 2) {
+    adv_drop++;                                    /* the scan's reports: only into a half empty ring */
+#endif
   } else {
     in[in_head].type = (u8)type;
     in[in_head].len = (u8)size;
@@ -363,6 +371,18 @@ static void dry_task(void *a) {
 #define ll_hci_adv_set_data(n, d) ((void)(d))
 #define ll_hci_adv_scan_response_set_data(n, d) ((void)(d))
 #define ll_hci_adv_enable(e) os_taskq_post_type("btctrler", MSG_WAKE, 0, 0)
+#ifndef KBD_HOST                                   /* (host/kbd_host.c plays these itself) */
 #define ll_hci_disconnect(h, r) ((void)(h), (void)(r))
+#ifdef BT_KBD
+#define ll_hci_scan_set_params(t, i, w) ((void)(t), (void)(i), (void)(w))
+#define ll_hci_scan_enable(e, f) ((void)(e), (void)(f))
+#define ll_hci_create_conn_ext(p) ((void)(p))
+#define ll_hci_create_conn_cancel() ((void)0)
+#define ll_hci_start_encryption(h, lo, hi, e, k) ((void)(h), (void)(lo), (void)(hi), (void)(e), (void)(k))
+#define ll_hci_get_le_rand() ((void)0)
+#define ll_hci_connection_update(h, a, b, c, d, e, f) \
+  ((void)(h), (void)(a), (void)(b), (void)(c), (void)(d), (void)(e), (void)(f))
+#endif
+#endif
 #endif
 

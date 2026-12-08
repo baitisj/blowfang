@@ -36,6 +36,18 @@
  * back off, the way out) on a chip it has no Bluetooth model of.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
+/* What it carries (docs/uv5rmini-bluetooth.md): -D BT_SERIAL the BLE-KISS service (the
+ * default when nothing is chosen), -D BT_KBD the keyboard host (bt/bt_kbd.h), both together
+ * too; -D BT_APP: a module of its own around this file (bt/bt.h) */
+#if !defined(BT_KBD) && !defined(BT_SERIAL)
+#define BT_SERIAL 1
+#endif
+#if defined(BLE_LINK) && (!defined(BT_SERIAL) || defined(BT_APP))
+#error "BLE_LINK is the BLE-KISS service's pipe to the radio: BT_SERIAL, no BT_APP"
+#endif
+#ifdef BT_APP
+#include "bt/bt.h"
+#endif
 #ifdef BLE_LINK
 #include "link.h"                      /* the data link with a K6 on 440.850 (phase 3) */
 #ifndef BLE_LINK_PA
@@ -44,7 +56,11 @@
 #endif
 
 #ifndef BLE_SECONDS
+#ifdef BT_APP
+#define BLE_SECONDS 0                  /* the module ends it (bt_app_poll), or the cable's stop */
+#else
 #define BLE_SECONDS 120
+#endif
 #endif
 #define BLE_NAME "BLOWFANG MINI"
 /* The supervision timeout this side asks the other for, a second into a link (an L2CAP
@@ -175,7 +191,11 @@ static void adv_start(void) {
    * each went unanswered. The usual events, with "LE meta" (bit 61) among them, and of the LE
    * ones the link's start (1) and a change of its timing (3). */
   static const u8 events[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x3F};
+#ifdef BT_KBD
+  static const u8 le_events[8] = {0x07, 0, 0, 0, 0, 0, 0, 0};   /* + the scan's reports (bt_kbd.c) */
+#else
   static const u8 le_events[8] = {0x05, 0, 0, 0, 0, 0, 0, 0};
+#endif
   memcpy(adv + 5, BLE_NAME, sizeof BLE_NAME - 1);
   dev_hci_set_event_mask(events);
   ll_hci_set_event_mask(le_events);
@@ -187,10 +207,15 @@ static void adv_start(void) {
 
 static void host_start(void) {
   ll_hci_init();
+#ifdef BT_SERIAL
   adv_start();
+#endif
 }
 
 #include "bt/bt_att.c"
+#ifdef BT_KBD
+#include "bt/bt_kbd.c"
+#endif
 #include "bt/bt_serial.c"
 #include "bt/bt_host.c"
 
@@ -201,19 +226,50 @@ static void host_start(void) {
 static u32 bye_t;
 static int bye_rc, bye_asked;
 static void end_now(int rc);
+#ifdef BT_APP
+static int app_ended;
+static void app_end(void) {
+  if (app_ended) return;
+  app_ended = 1;
+  bt_app_end();
+}
+#endif
 static void ask_end(int rc) {
   if (phase == 2) return;
+#ifdef BT_KBD
+  if (phase == 1 && !bye_asked && (conn != 0xFFFFu || KBD_UP)) {
+    bye_asked = 1;
+    bye_rc = rc;
+    bye_t = now_ms();
+#ifdef BT_APP
+    app_end();
+#endif
+    bt_kbd_close();                                /* its Disconnect, as below */
+    if (conn != 0xFFFFu) ll_hci_disconnect(conn, 0x13);
+    return;
+  }
+#else
   if (phase == 1 && conn != 0xFFFFu && !bye_asked) {
     bye_asked = 1;
     bye_rc = rc;
     bye_t = now_ms();
+#ifdef BT_APP
+    app_end();
+#endif
     ll_hci_disconnect(conn, 0x13);
     return;
   }
+#endif
   end_now(bye_asked ? bye_rc : rc);
 }
 static void end_now(int rc) {
   if (phase == 2) return;
+#ifdef BT_APP
+  app_end();
+#endif
+#ifdef BT_KBD
+  bt_kbd_close();
+#endif
 #ifdef BLE_LINK
   if (link_on) {
 #if MM_NEED_LEVEL >= 3
@@ -250,7 +306,16 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
     }
     timers_run(now);
     host_poll();
-    if (bye_asked && phase == 1 && (conn == 0xFFFFu || now - bye_t > 1000u)) end_now(bye_rc);
+#ifdef BT_KBD
+    kbd_run(now);
+#ifndef BT_APP
+    {                                              /* no module to take them: kept as the typed line only */
+      bt_key_t k;
+      while (bt_kbd_poll(&k)) {}
+    }
+#endif
+#endif
+    if (bye_asked && phase == 1 && ((conn == 0xFFFFu && !KBD_UP) || now - bye_t > 1000u)) end_now(bye_rc);
     adv_watch(now);
     par_ask(now);
     loop_t = now_ms();
@@ -279,6 +344,15 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
         line(c);
       }
       show();
+#if defined(BT_KBD) && !defined(BT_APP)
+      bt_kbd_open(0);                                /* the keyboard test: scan, pair, show what is typed */
+#endif
+#ifdef BT_APP
+      {
+        int r = bt_app_start(A);
+        if (r) ask_end(r - 1);
+      }
+#endif
 #ifdef BLE_LINK
       link_arm(A, &L);                               /* and the radio listens on 440.850 */
       link_on = 1;
@@ -308,29 +382,49 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
 #endif
     if (now - t_poll >= 20u) {
       t_poll = now;
+#ifdef BT_APP                                        /* the keys are the module's */
+      if (A->poll()) ask_end(0);
+      else if (BLE_SECONDS && now - t_start >= BLE_SECONDS * 1000u) ask_end(0);
+#else
       if (A->poll()) ask_end(0);
       else if ((A->keys() & 0x3FFu) != MM_KEY_NONE) ask_end(0);
       else if (now - t_start >= BLE_SECONDS * 1000u) ask_end(0);
+#endif
     }
+#ifdef BT_APP
+    if (phase == 1 && !bye_asked) {
+      int r = bt_app_poll(now);
+      if (r) ask_end(r - 1);
+      loop_t = now_ms();
+    }
+#endif
     if (show_due && now - show_t >= 1000u) {
       show_due = 0;
       show_t = now;
       show();
       loop_t = now_ms();
     }
-    if (conn != 0xFFFFu) {
+    if (conn != 0xFFFFu || KBD_UP) {
       t_said = now;                                  /* no line while a link is up (conn_told above) */
     } else if (phase == 1 && now - t_said >= BLE_SAY_MS) {
       t_said = now;
       say_state("ble");                              /* one line: a link may be starting under it */
       tr_say();
+#ifdef BT_KBD
+      kbd_say();
+#endif
       loop_t = now_ms();
     }
   }
 }
 
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
+#if defined(BT_APP)                                /* (the module draws its own) */
+#elif defined(BT_SERIAL)
   static const char *const text[4] = {"BLE SERIAL", "ADVERTISE", "BLOWFANG", "KEY ENDS"};
+#else
+  static const char *const text[4] = {"BLE KBD", "STARTING", "BLOWFANG", "KEY ENDS"};
+#endif
   /* an address of our own making: static random (top bits 11), "BFMINI" in spirit */
   static u8 mac[6] = {0x01, 0x4E, 0x49, 0x4D, 0x46, 0xC2};
   char t[128], *p;
@@ -348,7 +442,12 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
   t_start = t_said = now_ms();
   last_feed = api->ticks();
+#ifdef BT_KBD
+  memcpy(K.own, mac, 6);                           /* (the pairing's confirm values use our address) */
+#endif
+#ifndef BT_APP
   api->lines(text, 4);
+#endif
 
   /* every interrupt off but the ones the controller asks for, all put back at the end */
   saved_icfg = icfg_get();
@@ -441,5 +540,8 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_put(p, " bye ");                            /* 1: the module ended a live link with a Disconnect */
   p = mm_int(p, bye_asked);
   api->say(t);
+#ifdef BT_KBD
+  kbd_say();
+#endif
   return rc;
 }

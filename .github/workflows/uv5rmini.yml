@@ -95,7 +95,10 @@ jobs:
     if: needs.scope.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
+      # the sotto codec submodule: the headset chain module (mod/hsenc.c) takes in its slim encoder
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       # The simulator is pure Python and runs five times as fast under PyPy (measured on the
       # same cases, the same results). PyPy first, so that python3 stays CPython for the tools
       # and builds; the simulator steps use $SIM, which falls back to python3 without PyPy.
@@ -209,6 +212,16 @@ jobs:
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/ble.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BLE_SECONDS=2 \
             --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bledry.m5u"
+          # the keyboard host (mod/bt/bt_kbd.c): alone, and beside the BLE-KISS service (the
+          # Bluetooth set-up module of docs/uv5rmini-bluetooth.md), for the radio and as stand-ins
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BT_KBD -D BLE_SECONDS=300 \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blekbd.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BT_KBD -D BT_SERIAL \
+            -D BLE_SECONDS=300 --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bleset.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
+            -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blekbddry.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
+            -D BT_SERIAL -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blesetdry.m5u"
           # the same stand-in with the K6 link in it (image 6's transmitter) and seven frames of
           # its own waiting in the pipe at once (a 255-byte Ragtime frame cut for 40-byte packets):
           # the simulator runs the overs from inside the Bluetooth loop
@@ -273,8 +286,14 @@ jobs:
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chat.c --level 4 \
             -o "$RUNNER_TEMP/mods/chat.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chat.c --level 4 \
-            -D CHAT_TIME0=1796700000 -D 'CHAT_SELF="hi Mini\n"' -D CHAT_SECONDS=4 -D CHAT_SELF_AT=300 \
+            -D CHAT_TIME0=1796700000 -D 'CHAT_SELF="\x01hi Mini\n"' -D CHAT_SECONDS=4 -D CHAT_SELF_AT=300 \
             -D CHAT_SELF_MS=20 -o "$RUNNER_TEMP/mods/chatsim.m5u"
+          # the headset microphone's road into sotto without Bluetooth (mod/hsenc.c): as the bench
+          # runs it (four seconds) and as the simulator runs it (200 ms)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsenc.c \
+            -o "$RUNNER_TEMP/mods/hsenc.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsenc.c -D HS_MS=200 \
+            -o "$RUNNER_TEMP/mods/hsenc200.m5u"
           sha256sum "$RUNNER_TEMP"/mods/*.m5u
           python3 radios/uv5rmini/tools/mini_mod.py selftest
       # SURF's C on the PC (mod/host/mod_host.c stands in for the image): its screens to the
@@ -298,6 +317,23 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/chat_host.c -o "$RUNNER_TEMP/chat_host"
           "$RUNNER_TEMP/chat_host"
+          # and the keyboard host: the specification's sample values for AES, c1, s1 and ah, then a
+          # keyboard played on the PC (scan, passkey pairing, its keys, the HID service, reports,
+          # a lost link, back from a private address); alone, and with the service and a module
+          cc -std=c11 -Wall -Werror -D BLE_HOST -D BLE_DRY -D BT_KBD -D KBD_HOST -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/kbd_host.c -o "$RUNNER_TEMP/kbd_host"
+          "$RUNNER_TEMP/kbd_host"
+          cc -std=c11 -Wall -Werror -D BLE_HOST -D BLE_DRY -D BT_KBD -D KBD_HOST -D BT_SERIAL -D BT_APP \
+            -I radios/uv5rmini/mod radios/uv5rmini/mod/host/kbd_host.c -o "$RUNNER_TEMP/kbd_host_app"
+          "$RUNNER_TEMP/kbd_host_app"
+          # the headset's CVSD (mod/bt/cvsd.c): tones and the test talker through a round trip;
+          # and the headset chain's PC twin, whose lines the simulator's module run must repeat
+          cc -std=c11 -O2 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/cvsd_host.c -o "$RUNNER_TEMP/cvsd_host" -lm
+          "$RUNNER_TEMP/cvsd_host"
+          cc -std=c11 -O2 -Wall -Werror -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/hsenc_host.c -o "$RUNNER_TEMP/hsenc_host" -lm
+          "$RUNNER_TEMP/hsenc_host" --ms 200 | tee "$RUNNER_TEMP/hsenc200.txt"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
@@ -550,6 +586,12 @@ jobs:
           # interrupt register as it found them
           system system-ble tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --ble "$RUNNER_TEMP/mods/bledry.m5u"
+          # the same with the keyboard host: it opens (scanning), closes at the end, says its lines;
+          # alone (no advertising) and beside the service
+          system system-blekbd tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --ble "$RUNNER_TEMP/mods/blekbddry.m5u" --ble-kbd
+          system system-bleset tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --ble "$RUNNER_TEMP/mods/blesetdry.m5u" --ble-kbd
           # seven frames from the pipe out as two overs of the K6 link (five packets, then two),
           # stepped by the Bluetooth module's loop: each packet twice, AG7EW in Morse once an
           # over, inside the 10 s the image allows a key-up, and the watchdog fed all the way
@@ -558,16 +600,21 @@ jobs:
             --ble-link "$RUNNER_TEMP/mods/blelinkdry.m5u" --ble-link-frames 7
           # the battery module: sixteen conversions on PB3's channel, its line, and the
           # converter's control register put back
-          # the chat module: its own line typed, sent on Enter as a Ragtime Hello + Text cut into
-          # two pieces, both in one over of the link (each twice, AG7EW in Morse), then its end
+          # the chat module: Up to the 4800 gear, its own line typed, sent on Enter as a Ragtime
+          # Hello + Text cut into two pieces, both in one over of the link at 4800 baud (each
+          # twice, AG7EW in Morse), then its end
           system system-chat tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
-            --chat "$RUNNER_TEMP/mods/chatsim.m5u"
+            --chat "$RUNNER_TEMP/mods/chatsim.m5u" --chat-gear
           system system-batt tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --batt "$RUNNER_TEMP/mods/batt.m5u"
           # the calibration module: the settings flash's ID and its block twice through SPI1, the
           # display's select held off, and nothing but the ID and the read command sent to it
           system system-cal tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --cal "$RUNNER_TEMP/mods/cal.m5u"
+          # the headset chain (CVSD round trip, slim sotto 1200, codebook in the module): the
+          # superframes the pi32v2 writes must be the PC's, bit for bit
+          system system-hsenc tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --hsenc "$RUNNER_TEMP/mods/hsenc200.m5u" --hsenc-lines "$RUNNER_TEMP/hsenc200.txt"
           # the transmit gate: its edges walked by mod/txtest.c under the chip model's own rules
           # (image 7: the amplifier's most is the low-power bias in the settings flash's
           # calibration, and the deviation and sub-audio registers are put back after an over),

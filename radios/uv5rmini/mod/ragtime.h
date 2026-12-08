@@ -5,21 +5,23 @@
  * its own. A record is: type (1), length of the rest (unsigned LEB128, 1 or 2 bytes), the
  * call sign packed in radix 40, a 3-byte sequence number and 4-byte Unix time (both
  * big-endian), then the body. A Text (0x10) body is a flags byte (bits 0-3 the text's coding:
- * 0 Ragtime's Huffman table 0, 15 raw UTF-8) and the text. This sender writes raw text, which
- * is always valid; a receiver here reads raw text and only reports table-0 text by its size
- * (the table is not carried yet).
+ * 0 Ragtime's Huffman table 0 (mod/hamtext.h), 15 raw UTF-8) and the text. As Ragtime does,
+ * this sender codes the text both ways and sends the shorter, table 0 on a tie; a receiver
+ * reads both.
  *
  * No libc, no divide by a variable: builds for the radio and the PC alike.
  * SPDX-License-Identifier: MIT */
 #ifndef RAGTIME_H
 #define RAGTIME_H
 #include <stdint.h>
+#include "hamtext.h"
 
 #define RT_FRAME_BYTE 0xA0u
 #define RT_FRAME_MAX 255
 #define RT_HELLO 0x01u
 #define RT_TEXT 0x10u
 #define RT_TEXT_RAW 0x0Fu               /* Text flags: coding 15, unaddressed */
+#define RT_TEXT_T0 0x00u                /* Text flags: coding 0 (table 0), unaddressed */
 #define RT_CALL_MAX 10                  /* characters */
 #define RT_SEQ_MAX 0xFFFFFFu
 
@@ -109,13 +111,14 @@ static inline int rt_record(uint8_t *out, int room, int type, const char *call, 
   return (int)(p - out);
 }
 
-/* A frame for one typed line: [Hello +] Text (raw). seq is the line's item number (1..0xFFFFFF);
+/* A frame for one typed line: [Hello +] Text. seq is the line's item number (1..0xFFFFFF);
  * the Hello, when asked, carries the same number (the newest item's) and says it takes Text
- * only. Returns the frame's size, or 0 when the line does not fit in one frame. */
+ * only. ht: table 0 to code the text with when that is shorter (0: raw always). Returns the
+ * frame's size, or 0 when the line does not fit in one frame. */
 static inline int rt_text_frame(uint8_t *f, const char *call, uint32_t seq, uint32_t time, const char *text,
-                                int text_len, int hello) {
+                                int text_len, int hello, const ht_table_t *ht) {
   uint8_t body[RT_FRAME_MAX];
-  int n = 1, r;
+  int n = 1, r, coded = -1;
   if (text_len < 0 || text_len > RT_FRAME_MAX - 16) return 0;
   f[0] = RT_FRAME_BYTE;
   if (hello) {
@@ -124,9 +127,15 @@ static inline int rt_text_frame(uint8_t *f, const char *call, uint32_t seq, uint
     if (!r) return 0;
     n += r;
   }
-  body[0] = RT_TEXT_RAW;
-  for (int i = 0; i < text_len; i++) body[1 + i] = (uint8_t)text[i];
-  r = rt_record(f + n, RT_FRAME_MAX - n, RT_TEXT, call, seq, time, body, 1 + text_len);
+  if (ht) coded = ht_encode(ht, text, text_len, body + 1, text_len);   /* -1 unless shorter or as long */
+  if (coded >= 0) {
+    body[0] = RT_TEXT_T0;
+  } else {
+    body[0] = RT_TEXT_RAW;
+    for (int i = 0; i < text_len; i++) body[1 + i] = (uint8_t)text[i];
+    coded = text_len;
+  }
+  r = rt_record(f + n, RT_FRAME_MAX - n, RT_TEXT, call, seq, time, body, 1 + coded);
   if (!r) return 0;
   return n + r;
 }
@@ -165,10 +174,11 @@ static inline int rt_next(const uint8_t *f, int n, int *at, rt_rec_t *r) {
   return 1;
 }
 
-/* A Text record's words into out (out_max bytes with the NUL): raw text as it is (bytes
- * outside printable ASCII shown as '?'), table-0 text as "[coded N B]", addressed text with
- * "@CALL " in front. Returns the length, or -1 when the record is not a Text. */
-static inline int rt_text_words(const rt_rec_t *r, char *out, int out_max) {
+/* A Text record's words into out (out_max bytes with the NUL): raw and table-0 text decoded
+ * (bytes outside printable ASCII shown as '?'), a later table's as "[coded N B]", addressed
+ * text with "@CALL " in front. ht: table 0 (0: table-0 text too as "[coded N B]"). Returns the
+ * length, or -1 when the record is not a Text. */
+static inline int rt_text_words(const rt_rec_t *r, char *out, int out_max, const ht_table_t *ht) {
   int flags, at = 1, n = 0, coding;
   if (r->type != RT_TEXT || r->body_len < 1 || out_max < 16) return -1;
   flags = r->body[0];
@@ -182,11 +192,16 @@ static inline int rt_text_words(const rt_rec_t *r, char *out, int out_max) {
     for (int i = 0; to[i] && n < out_max - 2; i++) out[n++] = to[i];
     out[n++] = ' ';
   }
-  if (coding == 15) {
-    for (int i = at; i < r->body_len && n < out_max - 1; i++) {
-      int c = r->body[i];
-      out[n++] = (char)(c >= 0x20 && c < 0x7F ? c : '?');
+  if (coding == 15 || (coding == 0 && ht)) {
+    int start = n;
+    if (coding == 15) {
+      for (int i = at; i < r->body_len && n < out_max - 1; i++) out[n++] = (char)r->body[i];
+    } else {
+      int k = ht_decode(ht, r->body + at, r->body_len - at, out + n, out_max - n);
+      n += k < 0 ? (int)(out_max - n - 1) : k;
     }
+    for (int i = start; i < n; i++)
+      if ((unsigned char)out[i] < 0x20 || (unsigned char)out[i] >= 0x7F) out[i] = '?';
   } else {
     static const char tag[] = "[coded ";
     int b = r->body_len - at, d[4], k = 0;

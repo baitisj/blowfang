@@ -183,6 +183,40 @@ def rt_records(f):
     return out
 
 
+def ht_decode(b):
+    """Ragtime's text table 0 (canonical Huffman codes sent inverted, MSB first; ESC = a raw byte
+    behind it, EMPTY or a short tail ends it), the table read out of mod/hamtext.h -> str"""
+    src = (HERE.parent / "mod" / "hamtext.h").read_text()
+    phrases = re.findall(r'^    "((?:[^"\\]|\\.)*)",$', src[src.index("ht_phrases"):src.index("ht_bits")], re.M)
+    bits = [int(x) for x in re.findall(r"\d+", src[src.index("ht_bits[HT_SYMBOLS] = {") + 23:].split("};")[0])]
+    order = sorted(range(len(bits)), key=lambda k: (bits[k], k))
+    codes, nxt, prev = {}, 0, None
+    for k in order:                     # canonical: the next value, shifted left at each longer length
+        if prev is not None:
+            nxt = (nxt + 1) << (bits[k] - bits[prev])
+        codes[(bits[k], nxt)] = k
+        prev = k
+    out, v, n, at = "", 0, 0, 0
+    stream = "".join(f"{x:08b}" for x in b)
+    while at < len(stream):
+        v, n, at = v << 1 | (1 - int(stream[at])), n + 1, at + 1
+        sym = codes.get((n, v))
+        if sym is None:
+            if n > max(bits):
+                break
+            continue
+        v = n = 0
+        if sym == 138:                  # EMPTY
+            break
+        if sym == 137:                  # ESC
+            if len(stream) - at < 8:
+                break
+            out, at = out + chr(int(stream[at:at + 8], 2)), at + 8
+        else:
+            out += phrases[sym - 95] if sym >= 95 else chr(0x20 + sym)
+    return out
+
+
 def start_table():
     """The RF chip's start values and their order, read from the public firmware's driver
     (fw/src/mini_rf.c gives the stock firmware's own): the facts system/rf.c is written from,
@@ -637,6 +671,9 @@ def main():
     ap.add_argument("--ble", type=Path, help="mod/ble.c built with -D BLE_DRY -D BLE_SECONDS=2: after the first "
                     "report it runs its queue, timers and interrupts round a stand-in for JieLi's controller, "
                     "and returns 0 with every interrupt put back")
+    ap.add_argument("--ble-kbd", action="store_true", help="the --ble module was built with -D BT_KBD too (the "
+                    "keyboard host, with or without -D BT_SERIAL): it opens the keyboard (scanning, stand-in), "
+                    "closes it at the end, and says the keyboard's lines")
     ap.add_argument("--tx", type=Path, help="mod/txtest.c built --level 4 -D TXTEST_SIM: after the first report "
                     "it walks the transmit gate's edges (see the top of this file); needs --module-key and sets "
                     "--short")
@@ -652,8 +689,11 @@ def main():
                     "sets --short")
     ap.add_argument("--chat", type=Path, help="mod/chat.c built --level 4 -D CHAT_TIME0=%d -D CHAT_SELF='\"%s\\n\"' "
                     "-D CHAT_SECONDS=4 -D CHAT_SELF_AT=300 -D CHAT_SELF_MS=20: it types its line, sends it as a "
-                    "Ragtime Text with a Hello in front, two pieces in one over of the link, and ends; needs "
+                    "Ragtime Text (table 0) with a Hello in front, two pieces in one over of the link, and ends; needs "
                     "--module-key and sets --short" % (CHAT_TIME0, CHAT_LINE))
+    ap.add_argument("--chat-gear", action="store_true", help="the --chat module was built with "
+                    "-D CHAT_SELF='\"\\x01%s\\n\"': it shifts up one gear (4800 baud, link.h LINK_GEAR) "
+                    "before it types, and its over goes out at that rate" % CHAT_LINE)
     ap.add_argument("--ble-link-frames", type=int, default=1, help="the frames the module was built to find in "
                     "its pipe (-D BLE_LINK_SELF=n, with -D BLE_SECONDS=20 for 7): they must go out five an over")
     ap.add_argument("--batt", type=Path, help="mod/batt.c built: the battery's divider read through the chip's "
@@ -662,6 +702,11 @@ def main():
     ap.add_argument("--cal", type=Path, help="mod/cal.c built: the settings flash's ID and the calibration block "
                     "0xF000 to 0xF27F, read twice through SPI1 and said sixteen bytes a line; needs --module-key "
                     "and sets --short")
+    ap.add_argument("--hsenc", type=Path, help="mod/hsenc.c built with -D HS_MS=200: the headset chain without "
+                    "Bluetooth (CVSD round trip, slim sotto 1200) after the first report; its frames must be "
+                    "the PC twin's (--hsenc-lines)")
+    ap.add_argument("--hsenc-lines", type=Path, help="what mod/host/hsenc_host.c --ms 200 printed: the module's "
+                    "'hs sf' and 'hs end' lines")
     ap.add_argument("--batt-raw", type=int, default=BATT_RAW, help="what the converter answers for the battery, "
                     "of 1023 (731, our radio on its charger; 580 is 6.307 V, a count under the gate's 6.31 V: "
                     "the image must refuse every over that asks the amplifier)")
@@ -684,17 +729,47 @@ def main():
         ap.error("--scan needs --module-key")
     if o.ble and not o.module_key:
         ap.error("--ble needs --module-key")
+    if o.ble_kbd and not o.ble:
+        ap.error("--ble-kbd goes with --ble")
     if not 1 <= o.ble_link_frames <= 9:
         ap.error("--ble-link-frames 1..9")
     # the Bluetooth link's frames go out five an over (mod/link.h LINK_MANY_PKTS): the last
     # packet's number and the packets of each over
     ble_overs = [(min(a + 5, o.ble_link_frames), min(5, o.ble_link_frames - a))
                  for a in range(0, o.ble_link_frames, 5)]
-    if (o.tx or o.link or o.sweep or o.ble_link or o.chat or o.batt or o.cal or o.tx_hang) and not o.module_key:
-        ap.error("--tx, --link, --sweep, --ble-link, --chat, --batt, --cal and --tx-hang need --module-key")
-    o.short = (o.short or bool(o.surf) or bool(o.stripes) or bool(o.scan) or bool(o.ble) or bool(o.tx)
-               or bool(o.link) or bool(o.sweep) or bool(o.ble_link) or bool(o.chat) or bool(o.batt) or bool(o.cal)
-               or bool(o.tx_hang))
+    # the module runs a keyed image must take (one a line: branches add to it)
+    needs_key = (
+        ("--tx", o.tx),
+        ("--link", o.link),
+        ("--sweep", o.sweep),
+        ("--ble-link", o.ble_link),
+        ("--chat", o.chat),
+        ("--batt", o.batt),
+        ("--cal", o.cal),
+        ("--tx-hang", o.tx_hang),
+        ("--hsenc", o.hsenc),
+    )
+    if any(on for _, on in needs_key) and not o.module_key:
+        names = [flag for flag, _ in needs_key]
+        ap.error(", ".join(names[:-1]) + " and " + names[-1] + " need --module-key")
+    if bool(o.hsenc) != bool(o.hsenc_lines):
+        ap.error("--hsenc and --hsenc-lines go together")
+    # the runs that go straight to their module after the first report (one a line)
+    o.short = o.short or any(bool(m) for m in (
+        o.surf,
+        o.stripes,
+        o.scan,
+        o.ble,
+        o.tx,
+        o.link,
+        o.sweep,
+        o.ble_link,
+        o.chat,
+        o.batt,
+        o.cal,
+        o.tx_hang,
+        o.hsenc,
+    ))
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
@@ -933,12 +1008,15 @@ def main():
         script += load(mini_mod.sign(o.ble.read_bytes(), key, 530), "BFSY 7 mod run 00000212",
                        re.compile("ble up" + state), re.compile("ble adv" + state),
                        re.compile(gates % "[37bf]"),
-                       re.compile(r"ble dry msgs 2 ticks 1$"),
-                       re.compile(r"ble end t=2\d\d\d posts=\d+ wakes=1 ev=0 evt=00000000 last=00000000 heap=0 "
-                                  r"irq=00000000$"),
+                       *(["kbd st=1 why=00", "kbd st=0 why=00"] if o.ble_kbd else []),
+                       # (the stand-in's advertising start is a message: none without the service)
+                       re.compile(r"ble dry msgs [12] ticks 1$" if o.ble_kbd else r"ble dry msgs 2 ticks 1$"),
+                       re.compile(r"ble end t=2\d\d\d posts=\d+ wakes=%s ev=0 evt=00000000 last=00000000 heap=0 "
+                                  r"irq=00000000$" % ("[01]" if o.ble_kbd else "1")),
                        re.compile(gates % "[0-9a-f]"),
                        "ble rc 0 at 00000000 qfull 0 sem 1",
                        "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0",
+                       *(["kbd st=0 bonded=0 why=00 adv=0 reports=0 keys=0 in=0 rep=0 rssi=0"] if o.ble_kbd else []),
                        "BFSY 7 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.tx:
@@ -1008,13 +1086,14 @@ def main():
         script += [(None, report(0xFF, 0), None)]
     if o.chat:
         # the chat module (mod/chat.c): it types its own line, sends it on Enter as a Ragtime
-        # frame (a Hello and the Text, 42 bytes) cut into two pieces, both in one over of the
+        # frame (a Hello and the Text in table 0, 40 bytes) cut into two pieces, both in one over of the
         # link (each twice, AG7EW in Morse), and ends by itself once the over is done
         now["mod"] = 2
         script += load(mini_mod.sign(o.chat.read_bytes(), key, 590), "BFSY 7 mod run 0000024E",
                        re.compile(r"chat start call=AG7EW-5 gear=2400 pa=00 time0=%d seq0=\d+ bat=%d$"
                                   % (CHAT_TIME0, BATT_RAW)),
-                       re.compile(r"chat tx n=1 len=%d frame=42 pcs=2 seq=\d+$" % len(CHAT_LINE)),
+                       *(["chat gear 3 4800"] if o.chat_gear else []),
+                       re.compile(r"chat tx n=1 len=%d frame=40 pcs=2 seq=\d+$" % len(CHAT_LINE)),
                        f"chat over r=0 pkts=2 pa=00 bat={BATT_RAW}/{BATT_RAW}",
                        "chat end tx=1 rx=0 overs=1 pkts=0 bad=0 frames=0 drop=0",
                        "BFSY 7 mod end 00010000")
@@ -1036,6 +1115,18 @@ def main():
                        *[f"cal {CAL_AT + at:04x} {block[at:at + 16].hex()}" for at in range(0, len(block), 16)],
                        f"cal end n={len(block)} same=1 sum={sum(block) & 0xFFFF:04x}",
                        "BFSY 7 mod end 00000000")
+        script += [(None, report(0xFF, 0), None)]
+    if o.hsenc:
+        # the headset chain without Bluetooth (mod/hsenc.c): its superframes as the PC twin wrote
+        # them, bit for bit, then its times (the model's clock, not the radio's)
+        now["mod"] = 2
+        want = [ln.strip() for ln in o.hsenc_lines.read_text().splitlines() if ln.startswith("hs ")]
+        n_sf = int(re.search(r"sf=(\d+)", want[-1]).group(1))
+        script += load(mini_mod.sign(o.hsenc.read_bytes(), key, 590), "BFSY 7 mod run 0000024E",
+                       re.compile(r"hs start len=200 state=\d+ ram=\d+$"),
+                       *want,
+                       re.compile(r"hs time blocks=26 dec=\d+/\d+ slim=\d+/\d+ us load=\d+%$"),
+                       f"BFSY 7 mod end {n_sf:08X}")
         script += [(None, report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
@@ -1215,7 +1306,17 @@ def main():
     print(f"   entry: {seen.get('entry')}, core entries {[r.hex() for r in seen.get('core', [])]}")
     # (SURF's first screen, every pixel of the glass and all its text, is one stretch between
     # two feeds: the bound there is a second by the timer, of the four its watchdog gives it)
-    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes or o.scan or o.ble or o.ble_link or o.chat
+    # the module runs whose longest stretch between two watchdog feeds may be a second (one a line)
+    long_run = any((
+        o.surf,
+        o.stripes,
+        o.scan,
+        o.ble,
+        o.ble_link,
+        o.chat,
+        o.hsenc,
+    ))
+    watchdog_gaps("the run", TICK_HZ * o.tick_instr if long_run
                   else 250_000)
     if o.rf != "ok":
         print("   RF frames:", [f"{a:02x}:{v:04x}" for a, v in rf.frames])
@@ -1302,12 +1403,14 @@ def main():
             want_tunes = want_tunes + [START_HZ]       # the image's tune behind the battery module
         if o.cal:
             want_tunes = want_tunes + [START_HZ]       # and behind the calibration module
+        if o.hsenc:
+            want_tunes = want_tunes + [START_HZ]       # and behind the headset chain
         if o.ble_link:
             # the Bluetooth link the same: the link armed when the module is up, again after its
             # over and when the link is put away, and the image's tune behind the module
             want_tunes = want_tunes + [START_HZ] * (2 + 2 * len(ble_overs))
         if o.chat:
-            want_tunes = want_tunes + [START_HZ] * 4    # the chat module's one over, the same way
+            want_tunes = want_tunes + [START_HZ] * 5    # the chat module's one over, the same way, and its gear put in
         if o.scan and not err:
             # the sweep's moves: the sixteen bins, the floors' reads up to ten steps past them
             # and the refine's narrow steps round a signal; the image's tune back the last
@@ -1503,7 +1606,7 @@ def main():
             if pkts is None:
                 # the chat line: link packets 0 and 1 twice each, carrying the frame's two
                 # plain-KISS pieces (frame number 0; index << 4 | 2); put back together they
-                # are a Ragtime frame of a Hello and a raw Text from AG7EW-5 with the line
+                # are a Ragtime frame of a Hello and a table-0 Text from AG7EW-5 with the line
                 ok = len(got) == 4 and None not in got and [(t, q) for t, q, _ in got] == [(1, 0), (1, 0), (1, 1), (1, 1)]
                 ok = ok and got[0] == got[1] and got[2] == got[3]
                 frame = got[0][2][2:] + got[2][2][2:] if ok else b""
@@ -1511,13 +1614,18 @@ def main():
                 recs = rt_records(frame) if ok else None
                 print(f"   chat frame: {len(frame)} bytes, records {recs}")
                 ok = (bool(recs) and len(recs) == 2 and recs[0][:2] == (0x01, "AG7EW-5") and recs[0][4] == b"\x00\x00\x01"
-                      and recs[1][:2] == (0x10, "AG7EW-5") and recs[1][4] == b"\x0f" + CHAT_LINE.encode()
+                      and recs[1][:2] == (0x10, "AG7EW-5") and recs[1][4][:1] == b"\x00"
+                      and ht_decode(recs[1][4][1:]) == CHAT_LINE
                       and recs[0][2] == recs[1][2] and CHAT_TIME0 <= recs[1][3] <= CHAT_TIME0 + 10)
                 if not ok:
-                    bad.append(f"{what} did not carry the line as a Ragtime Hello + raw Text in two pieces: {got}")
+                    bad.append(f"{what} did not carry the line as a Ragtime Hello + table-0 Text in two pieces: {got}")
             elif got != [(1, seq, data) for seq, data in pkts for _ in range(2)]:
                 bad.append(f"{what}'s over did not carry its data packet(s) twice each: {got}")
-            if any(r != {0x58: 0x00E9, 0x72: 0x60CB, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: 0x00E0}
+            # the K6's modem settings; the chat module's 2400 gear sends its data at gain 0x40
+            # (3 kHz) where the link's own is 0x60 (link.h LINK_GEAR)
+            gain = 0x00C0 if pkts is None else 0x00E0
+            rate = 0xC195 if pkts is None and o.chat_gear else 0x60CB      # (--chat-gear: 4800 baud)
+            if any(r != {0x58: 0x00E9, 0x72: rate, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: gain}
                    for r in sets):
                 bad.append(f"{what}'s modem settings are not the K6's: {sets[:1]}")
             if ident != "AG7EW" or {w for _, _, w in k["tone"]} != {8260}:
