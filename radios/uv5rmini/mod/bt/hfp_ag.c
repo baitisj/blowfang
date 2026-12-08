@@ -500,6 +500,7 @@ static void rf_sabm(uint8_t dlci) { rf_frame(dlci, 0x3F, 1, 0, 0, -1); }  /* P s
 static void rf_ua(uint8_t dlci) { rf_frame(dlci, 0x73, 0, 0, 0, -1); }    /* F set */
 static void rf_mcc(uint8_t type, int cmd, const uint8_t *d, int n) {
   uint8_t b[16];
+  if (n > (int)sizeof b - 2) n = (int)sizeof b - 2;  /* a long test command: its head comes back */
   b[0] = (uint8_t)(type << 2 | (cmd ? 2 : 0) | 1);
   b[1] = (uint8_t)(n << 1 | 1);
   memcpy(b + 2, d, (unsigned)n);
@@ -566,6 +567,7 @@ static void rf_open_now(void) {
 static void hung_up(void) {
   S.rf = RF_OFF;
   S.rf_msc_in = S.rf_msc_out = 0;
+  S.ob_n = S.pend_n = 0;
   if (S.sco != NONE) C->disconnect_sync_connection(S.sco, 0x13);
   S.slc = 0;
   if (S.st >= HAG_RFCOMM && !S.t_bye) {
@@ -585,6 +587,7 @@ static void rf_in(const uint8_t *p, int n) {
   if (!(p[2] & 1)) { len |= p[3] << 7; k++; }
   k++;
   if (ctl == 0xEF && (p[1] & 0x10) && dlci) {     /* credits come first */
+    if (k >= n) return;
     S.rf_tx_cred = (uint8_t)(S.rf_tx_cred + p[k]);
     k++;
     if (S.pend_n && S.rf_tx_cred) {
@@ -626,6 +629,7 @@ static void rf_in(const uint8_t *p, int n) {
       if (dlci == 0 && len >= 2) {                 /* multiplexer control */
         const uint8_t *m = p + k;
         uint8_t type = m[0] >> 2, cmd = m[0] & 2, ml = m[1] >> 1;
+        if (ml + 2 > len) break;                   /* a message longer than its frame */
         if (type == 0x20 && ml >= 8) {             /* PN */
           S.rf_n1 = rd16(m + 6) && rd16(m + 6) < HAG_N1 ? rd16(m + 6) : HAG_N1;
           if (cmd) {
@@ -813,6 +817,7 @@ static void link_reset(void) {
   S.called = 0;
   S.hf_chan = 0;
   S.at_n = 0;
+  S.ob_n = S.pend_n = 0;                          /* nothing of the last link's AT goes to the next */
   S.rx_n = S.rx_want = 0;
   S.t_grace = 0;
   S.t_bye = 0;

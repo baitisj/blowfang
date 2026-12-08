@@ -93,6 +93,7 @@ static void hid(void) {
   CHECK(chat_hid_usage(0x2C, 0) == ' ' && chat_hid_usage(0x38, 0x02) == '?');
   CHECK(chat_hid_usage(0x37, 0) == '.' && chat_hid_usage(0x2D, 0x02) == '_');
   CHECK(chat_hid_usage(0x51, 0) == CK_DOWN && chat_hid_usage(0x2A, 0) == CK_BS);
+  CHECK(chat_hid_key(0x04, 0) == CK_NONE && chat_hid_key(0x14, 0x01) == CK_QUIT && chat_hid_key(0x28, 0) == CK_ENTER);
 }
 
 static void pad(void) {

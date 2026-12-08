@@ -17,6 +17,7 @@
 #include "mm_libc.h"
 #include "hsenc_core.h"
 #include "bt/cvsd.c"
+#include "slim_small.h"  /* the small tables; the PC twin runs the plain ones, so the sim checks both */
 #include "../../../c/fixed/sotto_fx_slim.c"
 #include "../../../c/fixed/fx_tables.c"
 

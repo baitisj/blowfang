@@ -610,6 +610,7 @@ int main(void) {
     bad[0] ^= 1;
     adv(1, 1, bad, d, 0);
     check(n_cc == 1, "a private address its IRK does not resolve: not taken");
+    clk += 45000;                                  /* back long after the pairing's last packet */
     adv(1, 1, rpa, d, 0);
     check(n_cc == 2 && !memcmp(cc_p + 6, rpa, 6), "its private address, resolved: connect");
     conn_complete(1, rpa);
@@ -617,6 +618,10 @@ int main(void) {
               enc_hi == 0x88878685u,
           "bonded: encryption with its LTK, EDIV, Rand (no pairing)");
     none("nothing sent before encryption");
+    clk += 10;
+    kbd_run(clk);
+    check(K.sm == SM_ENC, "bonded, the pairing long past: encryption is not timed out at once");
+    none("nothing sent before encryption, a pass later");
     enc_change(0);
     want("encrypted: the HID service looked for again", 4,
          (const u8[]){0x06, 0x01, 0x00, 0xFF, 0xFF, 0x00, 0x28, 0x12, 0x18}, 9);

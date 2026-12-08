@@ -153,7 +153,7 @@ static const char *flash_text;
 static uint32_t flash_t;
 
 static void draw_status(void) {
-  char t[COLS + 1], *p = t;
+  char t[COLS + 3], *p = t;             /* (a 10 V reading would make the line 22 characters) */
   if (flash_text) {
     p = mm_put(p, flash_text);
     text_row(Y_STATUS, t, (int)(p - t), COLS, C_STATUS_BG, 0xFFFFu, -1);   /* (inverted) */
@@ -507,8 +507,8 @@ static int keyboard(void) {
   static uint8_t last_state = 0xFF;
   bt_kbd_status_t s;
   while (bt_kbd_poll(&k))               /* (the layer runs the keyboard itself every pass) */
-    if (k.down) {
-      int e = chat_hid_usage(k.usage, k.mods);
+    if (k.down) {                       /* printable as the layer typed it (Caps Lock its way) */
+      int e = k.ch >= ' ' && k.ch < 127 ? k.ch : chat_hid_key(k.usage, k.mods);
       if (e != CK_NONE) quit |= handle(e);
     }
   bt_kbd_status(&s);

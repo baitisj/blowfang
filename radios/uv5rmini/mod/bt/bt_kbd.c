@@ -136,7 +136,13 @@ static void rnd_mix(const u8 *d, int n) {
 }
 static void rnd_get(u8 out[16]) {
   static const u8 one[1] = {0x5A};
-  bt_e(K.pool, K.pool + 0, out);
+  u32 hw[4] = {0x5A};
+#ifndef BLE_HOST
+  /* the chip's random source: JL_RAND R64L, as JieLi's rand32() and micro-ecc's default RNG */
+  for (int i = 0; i < 4; i++) hw[i] = *(volatile u32 *)0x1E3B00u;
+#endif
+  rnd_mix((const u8 *)hw, 16);                     /* stirred before anything comes out: the P-256 */
+  bt_e(K.pool, K.pool + 0, out);                   /* key is made at open, before any LE Rand */
   rnd_mix(one, 1);
 }
 
@@ -917,6 +923,7 @@ static int kbd_event(const u8 *b, int n) {
       u32 lo = (u32)K.rnd[0] | (u32)K.rnd[1] << 8 | (u32)K.rnd[2] << 16 | (u32)K.rnd[3] << 24;
       u32 hi = (u32)K.rnd[4] | (u32)K.rnd[5] << 8 | (u32)K.rnd[6] << 16 | (u32)K.rnd[7] << 24;
       K.sm = SM_ENC;
+      K.t_smp = now_ms();                          /* the encryption's own time, not the old pairing's */
       kbd_say_state(BT_KBD_PAIR);
       ll_hci_start_encryption(kbd_h, lo, hi, K.ediv, K.ltk);
     } else {
@@ -944,6 +951,11 @@ static int kbd_event(const u8 *b, int n) {
     K.sm = SM_IDLE;
     K.at = AT_IDLE;
     K.rep_key = 0;
+    K.t_smp = K.t_att = 0;                         /* no timer of this link may end the next one */
+    K.req_wait = 0;
+#ifdef BT_SC
+    K.dh_todo = 0;
+#endif
     if (K.open) {
       kbd_say_state(BT_KBD_LOST);
       K.t_lost = now_ms();
@@ -952,7 +964,7 @@ static int kbd_event(const u8 *b, int n) {
     }
     return 1;
   }
-  if ((b[0] == 0x08 || b[0] == 0x30) && n >= 6 && kbd_h != 0xFFFFu &&
+  if ((b[0] == 0x08 || b[0] == 0x30) && n >= 5 && kbd_h != 0xFFFFu &&
       (u16)(b[3] | (b[4] & 0x0F) << 8) == kbd_h) {        /* encryption change, key refresh */
     if (b[2] != 0 || (b[0] == 0x08 && n >= 6 && !b[5])) {
       if (b[2] == 0x06) K.bonded = 0;              /* the keyboard forgot us: pair afresh */
