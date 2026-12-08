@@ -225,7 +225,10 @@ static int bt_run(const mm_bt_host_t *h) {
   ((blk_t *)heap)->used = 0;
   q_head = q_tail = q_full = q_posts = q_wakes = 0;
   in_head = in_tail = 0;
-  in_keep_full = 0;
+  in_keep_full = in_kept = 0;
+  ev_count = ev_types = ev_last = in_drop = rx_freed = 0;   /* each run's "bt end" counts its own */
+  isr_count = isr_rx = isr_event = 0;
+  wake_owed = wake_folded = 0;                     /* (no wake owed from a run that ended) */
   ov_head = ov_tail = ov_used = acl_lost = 0;
   end_sem = 0;
   fail = fail_in_irq = 0;
