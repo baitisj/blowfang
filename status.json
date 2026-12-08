@@ -10,44 +10,44 @@
   "since": "2026-12-08T06:14:34Z"
  },
  "waiting": [],
- "last_poll": "2026-12-08T06:16:35Z",
+ "last_poll": "2026-12-08T06:26:40Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-08T06:05:46Z",
+   "utc": "2026-12-08T06:24:40Z",
    "state": "CHARGER",
-   "why": "8570 mV: on the charger or just off it",
-   "mv": 8570,
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
    "bars": 4,
-   "seen": "2026-12-08T06:05:46Z"
+   "seen": "2026-12-08T06:24:40Z"
   },
   "uv21": {
-   "utc": "2026-12-08T06:05:46Z",
+   "utc": "2026-12-08T06:24:40Z",
    "state": "UNKNOWN",
    "why": "the UV-21 cable: not in /home/baitisj/blowfang-work/state/cables.json (a serial.identify job with --save maps it)",
    "seen": "2026-12-06T17:33:15Z"
   },
   "rt950": {
-   "utc": "2026-12-08T06:06:11Z",
+   "utc": "2026-12-08T06:25:06Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-08T06:06:11Z"
+   "seen": "2026-12-08T06:25:06Z"
   },
   "uv380": {
-   "utc": "2026-12-08T06:06:11Z",
+   "utc": "2026-12-08T06:25:06Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-08T06:14:35Z",
+   "utc": "2026-12-08T06:25:06Z",
    "state": "OK",
-   "why": "7927 mV (reading 729 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 729,
-   "n8": 182,
-   "mv": 7927,
-   "seen": "2026-12-08T06:14:35Z"
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160) (from the job's logs)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058,
+   "seen": "2026-12-08T06:25:06Z"
   }
  },
- "updated": "2026-12-08T06:16:35Z"
+ "updated": "2026-12-08T06:26:40Z"
 }
