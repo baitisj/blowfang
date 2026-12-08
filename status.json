@@ -36,14 +36,14 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-08T08:54:24Z",
+   "utc": "2026-12-08T08:55:13Z",
    "state": "OK",
-   "why": "7949 mV (reading 731 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 731,
+   "why": "7927 mV (reading 729 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 729,
    "n8": 182,
-   "mv": 7949,
-   "seen": "2026-12-08T08:54:24Z"
+   "mv": 7927,
+   "seen": "2026-12-08T08:55:13Z"
   }
  },
- "updated": "2026-12-08T08:54:24Z"
+ "updated": "2026-12-08T08:55:13Z"
 }
