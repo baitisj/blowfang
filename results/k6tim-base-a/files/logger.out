@@ -1,0 +1,1337 @@
+listening (Ctrl-C to stop) ...
+K6 MOD say S2 278 1038 c0 h0
+K6 MOD say S0 279 1019 c0 h0
+K6 MOD say S1 279 179 c0 h0
+K6 MOD say S2 279 1093 c1 h1
+K6 MOD say CWID listen rx=444000000 th=24 s=20
+K6 MOD say DMR listen lvl=-86 frozen=1 adj=0
+K6 EX t started adj=0 known=0
+K6 EX auto 444000000 listens=99 heard=2080 max=20
+K6 EX t 0 a 3105713
+K6 EX t 0 b r=0
+K6 EX t 0 c
+K6 EX t 1 a 3105780
+K6 EX t 1 b r=0
+K6 EX t 1 c
+K6 EX t 2 a 3105846
+K6 EX t 2 b r=0
+K6 EX t 2 c
+K6 EX t 3 a 3105911
+K6 EX t 3 b r=0
+K6 EX t 3 c
+K6 EX t 4 a 3105976
+K6 EX t 4 b r=0
+K6 EX t 4 c
+K6 EX t 5 a 3106042
+K6 EX t 5 b r=0
+K6 EX t 5 c
+K6 EX t 6 a 3106131
+K6 EX t 6 b r=0
+K6 EX t 6 c
+K6 EX t 7 a 3106196
+K6 EX t 7 b r=0
+K6 EX t 7 c
+K6 EX t 8 a 3106262
+K6 EX t 8 b r=0
+K6 EX t 8 c
+K6 EX t 9 a 3106328
+K6 EX t 9 b r=0
+K6 EX t 9 c
+K6 EX t 10 a 3106394
+K6 EX t 10 b r=0
+K6 EX t 10 c
+K6 EX t 11 a 3106460
+K6 EX t 11 b r=0
+K6 EX t 11 c
+K6 EX t 12 a 3106551
+K6 EX t 12 b r=0
+K6 EX t 12 c
+K6 EX t 13 a 3106616
+K6 EX t 13 b r=0
+K6 EX t 13 c
+K6 EX t 14 a 3106681
+K6 EX t 14 b r=0
+K6 EX t 14 c
+K6 EX t 15 a 3106746
+K6 EX t 15 b r=0
+K6 EX t 15 c
+K6 EX t 16 a 3106811
+K6 EX t 16 b r=0
+K6 EX t 16 c
+K6 EX t 17 a 3106878
+K6 EX t 17 b r=0
+K6 EX t 17 c
+K6 EX t 18 a 3106968
+K6 EX t 18 b r=0
+K6 EX t 18 c
+K6 EX t 19 a 3107033
+K6 EX t 19 b r=0
+K6 EX t 19 c
+K6 EX t 20 a 3107099
+K6 EX t 20 b r=0
+K6 EX t 20 c
+K6 EX t 21 a 3107164
+K6 EX t 21 b r=0
+K6 EX t 21 c
+K6 EX t 22 a 3107230
+K6 EX t 22 b r=0
+K6 EX t 22 c
+K6 EX t 23 a 3107297
+K6 EX t 23 b r=0
+K6 EX t 23 c
+K6 EX t 24 a 3107387
+K6 EX t 24 b r=0
+K6 EX t 24 c
+K6 EX t 25 a 3107453
+K6 EX t 25 b r=0
+K6 EX t 25 c
+K6 EX t 26 a 3107520
+K6 EX t 26 b r=0
+K6 EX t 26 c
+K6 EX t 27 a 3107587
+K6 EX t 27 b r=0
+K6 EX t 27 c
+K6 EX t 28 a 3107653
+K6 EX t 28 b r=0
+K6 EX t 28 c
+K6 EX t 29 a 3107719
+K6 EX t 29 b r=0
+K6 EX t 29 c
+K6 EX t 30 a 3107808
+K6 EX t 30 b r=0
+K6 EX t 30 c
+K6 EX t 31 a 3107873
+K6 EX t 31 b r=0
+K6 EX t 31 c
+K6 EX t 32 a 3107939
+K6 EX t 32 b r=0
+K6 EX t 32 c
+K6 EX t 33 a 3108005
+K6 EX t 33 b r=0
+K6 EX t 33 c
+K6 EX t 34 a 3108070
+K6 EX t 34 b r=0
+K6 EX t 34 c
+K6 EX t 35 a 3108138
+K6 EX t 35 b r=0
+K6 EX t 35 c
+K6 EX t 36 a 3108227
+K6 EX t 36 b r=0
+K6 EX t 36 c
+K6 EX t 37 a 3108292
+K6 EX t 37 b r=0
+K6 EX t 37 c
+K6 EX t 38 a 3108359
+K6 EX t 38 b r=0
+K6 EX t 38 c
+K6 EX t 39 a 3108426
+K6 EX t 39 b r=0
+K6 EX t 39 c
+K6 EX t 40 a 3108492
+K6 EX t 40 b r=0
+K6 EX t 40 c
+K6 EX t 41 a 3108558
+K6 EX t 41 b r=0
+K6 EX t 41 c
+K6 EX t 42 a 3108647
+K6 EX t 42 b r=0
+K6 EX t 42 c
+K6 EX t 43 a 3108713
+K6 EX t 43 b r=0
+K6 EX t 43 c
+K6 EX t 44 a 3108778
+K6 EX t 44 b r=0
+K6 EX t 44 c
+K6 EX t 45 a 3108844
+K6 EX t 45 b r=0
+K6 EX t 45 c
+K6 EX t 46 a 3108911
+K6 EX t 46 b r=0
+K6 EX t 46 c
+K6 EX t 47 a 3108978
+K6 EX t 47 b r=0
+K6 EX t 47 c
+K6 EX t 48 a 3109068
+K6 EX t 48 b r=0
+K6 EX t 48 c
+K6 EX t 49 a 3109134
+K6 EX t 49 b r=0
+K6 EX t 49 c
+K6 EX t 50 a 3109200
+K6 EX t 50 b r=0
+K6 EX t 50 c
+K6 EX t 51 a 3109268
+K6 EX t 51 b r=0
+K6 EX t 51 c
+K6 EX t 52 a 3109334
+K6 EX t 52 b r=0
+K6 EX t 52 c
+K6 EX t 53 a 3109400
+K6 EX t 53 b r=0
+K6 EX t 53 c
+K6 EX t 54 a 3109489
+K6 EX t 54 b r=0
+K6 EX t 54 c
+K6 EX t 55 a 3109556
+K6 EX t 55 b r=0
+K6 EX t 55 c
+K6 EX t 56 a 3109622
+K6 EX t 56 b r=0
+K6 EX t 56 c
+K6 EX t 57 a 3109688
+K6 EX t 57 b r=0
+K6 EX t 57 c
+K6 EX t 58 a 3109754
+K6 EX t 58 b r=0
+K6 EX t 58 c
+K6 EX t 59 a 3109820
+K6 EX t 59 b r=0
+K6 EX t 59 c
+K6 EX t 60 a 3109909
+K6 EX t 60 b r=0
+K6 EX t 60 c
+K6 EX t 61 a 3109974
+K6 EX t 61 b r=0
+K6 EX t 61 c
+K6 EX t 62 a 3110039
+K6 EX t 62 b r=0
+K6 EX t 62 c
+K6 EX t 63 a 3110105
+K6 EX t 63 b r=0
+K6 EX t 63 c
+K6 EX t 64 a 3110171
+K6 EX t 64 b r=0
+K6 EX t 64 c
+K6 EX t 65 a 3110237
+K6 EX t 65 b r=0
+K6 EX t 65 c
+K6 EX t 66 a 3110327
+K6 EX t 66 b r=0
+K6 EX t 66 c
+K6 EX t 67 a 3110392
+K6 EX t 67 b r=0
+K6 EX t 67 c
+K6 EX t 68 a 3110457
+K6 EX t 68 b r=0
+K6 EX t 68 c
+K6 EX t 69 a 3110522
+K6 EX t 69 b r=0
+K6 EX t 69 c
+K6 EX t 70 a 3110589
+K6 EX t 70 b r=0
+K6 EX t 70 c
+K6 EX t 71 a 3110657
+K6 EX t 71 b r=0
+K6 EX t 71 c
+K6 EX t 72 a 3110746
+K6 EX t 72 b r=0
+K6 EX t 72 c
+K6 EX t 73 a 3110811
+K6 EX t 73 b r=0
+K6 EX t 73 c
+K6 EX t 74 a 3110876
+K6 EX t 74 b r=0
+K6 EX t 74 c
+K6 EX t 75 a 3110943
+K6 EX t 75 b r=0
+K6 EX t 75 c
+K6 EX t 76 a 3111010
+K6 EX t 76 b r=0
+K6 EX t 76 c
+K6 EX t 77 a 3111076
+K6 EX t 77 b r=0
+K6 EX t 77 c
+K6 EX t 78 a 3111166
+K6 EX t 78 b r=0
+K6 EX t 78 c
+K6 EX t 79 a 3111231
+K6 EX t 79 b r=0
+K6 EX t 79 c
+K6 EX t 80 a 3111298
+K6 EX t 80 b r=0
+K6 EX t 80 c
+K6 EX t 81 a 3111364
+K6 EX t 81 b r=0
+K6 EX t 81 c
+K6 EX t 82 a 3111430
+K6 EX t 82 b r=0
+K6 EX t 82 c
+K6 EX t 83 a 3111496
+K6 EX t 83 b r=0
+K6 EX t 83 c
+K6 EX t 84 a 3111585
+K6 EX t 84 b r=0
+K6 EX t 84 c
+K6 EX t 85 a 3111652
+K6 EX t 85 b r=0
+K6 EX t 85 c
+K6 EX t 86 a 3111717
+K6 EX t 86 b r=0
+K6 EX t 86 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 87 a 3111782
+K6 EX t 87 b r=0
+K6 EX t 87 c
+K6 EX t 88 a 3111850
+K6 EX t 88 b r=0
+K6 EX t 88 c
+K6 EX t 89 a 3111915
+K6 EX t 89 b r=0
+K6 EX t 89 c
+K6 EX t 90 a 3112004
+K6 EX t 90 b r=0
+K6 EX t 90 c
+K6 EX t 91 a 3112070
+K6 EX t 91 b r=0
+K6 EX t 91 c
+K6 EX t 92 a 3112135
+K6 EX t 92 b r=0
+K6 EX t 92 c
+K6 EX t 93 a 3112200
+K6 EX t 93 b r=0
+K6 EX t 93 c
+K6 EX t 94 a 3112266
+K6 EX t 94 b r=0
+K6 EX t 94 c
+K6 EX t 95 a 3112331
+K6 EX t 95 b r=0
+K6 EX t 95 c
+K6 EX t 96 a 3112420
+K6 EX t 96 b r=0
+K6 EX t 96 c
+K6 EX t 97 a 3112486
+K6 EX t 97 b r=0
+K6 EX t 97 c
+K6 EX t 98 a 3112552
+K6 EX t 98 b r=0
+K6 EX t 98 c
+K6 EX t 99 a 3112617
+K6 EX t 99 b r=0
+K6 EX t 99 c
+K6 EX t 128 a 3114473
+K6 EX t 128 b r=0
+K6 EX t 128 c
+K6 EX t 160 a 3116538
+K6 EX t 160 b r=0
+K6 EX t 160 c
+K6 EX t 192 a 3118580
+K6 EX t 192 b r=0
+K6 EX t 192 c
+K6 EX t 224 a 3120646
+K6 EX t 224 b r=0
+K6 EX t 224 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 256 a 3122717
+K6 EX t 256 b r=0
+K6 EX t 256 c
+K6 EX t 288 a 3124751
+K6 EX t 288 b r=0
+K6 EX t 288 c
+K6 EX t end tone=0 dmr=0
+K6 MOD say DMR end n=0 h=0 lost=0 steps=302
+K6 MOD say DMR rate busy=46 ks=5677 ctcss=0/0
+K6 MOD say DMR diag e=0 o=0 g=243 clk=999 kx=5673
+K6 EX t stopped
+K6 MOD say CWID end time msgs=0 short=0
+K6 EX t xl stopped
+K6 EX t monitor off
+K6 MOD say F0 -98 q-137: -95 -96 -98 -98 -98 -97 -97 -97
+K6 MOD say H 444.000 0 -87 a3105361
+K6 MOD say S0 280 1059 c0 h0
+K6 MOD say F1 -91 q-134: -90 -90 -91 -90 -90 -91 -90 -90
+K6 MOD say S1 280 170 c0 h0
+K6 MOD say F2 -106 q-143: -105 -106 -105 -106 -105 -105 -105 -104
+K6 MOD say S2 280 1116 c1 h1
+K6 MOD say H 444.000 0 -87 a3128187
+K6 MOD say S0 281 1052 c1 h0
+K6 MOD say S1 281 169 c1 h0
+K6 MOD say S2 281 1038 c0 h0
+K6 MOD say S0 282 1059 c0 h0
+K6 BATT mv=8570 bars=4 in=EX
+K6 MOD say S1 282 168 c1 h0
+K6 MOD say S2 282 1053 c1 h1
+K6 MOD say CWID listen rx=444000000 th=24 s=20
+K6 MOD say DMR listen lvl=-96 frozen=1 adj=0
+K6 EX t started adj=0 known=0
+K6 EX auto 444000000 listens=100 heard=2100 max=20
+K6 EX t 0 a 3133080
+K6 EX t 0 b r=0
+K6 EX t 0 c
+K6 EX t 1 a 3133146
+K6 EX t 1 b r=0
+K6 EX t 1 c
+K6 EX t 2 a 3133211
+K6 EX t 2 b r=0
+K6 EX t 2 c
+K6 EX t 3 a 3133278
+K6 EX t 3 b r=0
+K6 EX t 3 c
+K6 EX t 4 a 3133345
+K6 EX t 4 b r=0
+K6 EX t 4 c
+K6 EX t 5 a 3133411
+K6 EX t 5 b r=0
+K6 EX t 5 c
+K6 EX t 6 a 3133500
+K6 EX t 6 b r=0
+K6 EX t 6 c
+K6 EX t 7 a 3133566
+K6 EX t 7 b r=0
+K6 EX t 7 c
+K6 EX t 8 a 3133632
+K6 EX t 8 b r=0
+K6 EX t 8 c
+K6 EX t 9 a 3133699
+K6 EX t 9 b r=0
+K6 EX t 9 c
+K6 EX t 10 a 3133764
+K6 EX t 10 b r=0
+K6 EX t 10 c
+K6 EX t 11 a 3133829
+K6 EX t 11 b r=0
+K6 EX t 11 c
+K6 EX t 12 a 3133920
+K6 EX t 12 b r=0
+K6 EX t 12 c
+K6 EX t 13 a 3133985
+K6 EX t 13 b r=0
+K6 EX t 13 c
+K6 EX t 14 a 3134051
+K6 EX t 14 b r=0
+K6 EX t 14 c
+K6 EX t 15 a 3134118
+K6 EX t 15 b r=0
+K6 EX t 15 c
+K6 EX t 16 a 3134185
+K6 EX t 16 b r=0
+K6 EX t 16 c
+K6 EX t 17 a 3134251
+K6 EX t 17 b r=0
+K6 EX t 17 c
+K6 EX t 18 a 3134341
+K6 EX t 18 b r=0
+K6 EX t 18 c
+K6 EX t 19 a 3134408
+K6 EX t 19 b r=0
+K6 EX t 19 c
+K6 EX t 20 a 3134476
+K6 EX t 20 b r=0
+K6 EX t 20 c
+K6 EX t 21 a 3134542
+K6 EX t 21 b r=0
+K6 EX t 21 c
+K6 EX t 22 a 3134609
+K6 EX t 22 b r=0
+K6 EX t 22 c
+K6 EX t 23 a 3134675
+K6 EX t 23 b r=0
+K6 EX t 23 c
+K6 EX t 24 a 3134765
+K6 EX t 24 b r=0
+K6 EX t 24 c
+K6 EX t 25 a 3134831
+K6 EX t 25 b r=0
+K6 EX t 25 c
+K6 EX t 26 a 3134897
+K6 EX t 26 b r=0
+K6 EX t 26 c
+K6 EX t 27 a 3134963
+K6 EX t 27 b r=0
+K6 EX t 27 c
+K6 EX t 28 a 3135030
+K6 EX t 28 b r=0
+K6 EX t 28 c
+K6 EX t 29 a 3135096
+K6 EX t 29 b r=0
+K6 EX t 29 c
+K6 EX t 30 a 3135186
+K6 EX t 30 b r=0
+K6 EX t 30 c
+K6 EX t 31 a 3135252
+K6 EX t 31 b r=0
+K6 EX t 31 c
+K6 EX t 32 a 3135319
+K6 EX t 32 b r=0
+K6 EX t 32 c
+K6 EX t 33 a 3135385
+K6 EX t 33 b r=0
+K6 EX t 33 c
+K6 EX t 34 a 3135450
+K6 EX t 34 b r=0
+K6 EX t 34 c
+K6 EX t 35 a 3135516
+K6 EX t 35 b r=0
+K6 EX t 35 c
+K6 EX t 36 a 3135605
+K6 EX t 36 b r=0
+K6 EX t 36 c
+K6 EX t 37 a 3135670
+K6 EX t 37 b r=0
+K6 EX t 37 c
+K6 EX t 38 a 3135735
+K6 EX t 38 b r=0
+K6 EX t 38 c
+K6 EX t 39 a 3135800
+K6 EX t 39 b r=0
+K6 EX t 39 c
+K6 EX t 40 a 3135865
+K6 EX t 40 b r=0
+K6 EX t 40 c
+K6 EX t 41 a 3135930
+K6 EX t 41 b r=0
+K6 EX t 41 c
+K6 EX t 42 a 3136019
+K6 EX t 42 b r=0
+K6 EX t 42 c
+K6 EX t 43 a 3136084
+K6 EX t 43 b r=0
+K6 EX t 43 c
+K6 EX t 44 a 3136150
+K6 EX t 44 b r=0
+K6 EX t 44 c
+K6 EX t 45 a 3136215
+K6 EX t 45 b r=0
+K6 EX t 45 c
+K6 EX t 46 a 3136280
+K6 EX t 46 b r=0
+K6 EX t 46 c
+K6 EX t 47 a 3136345
+K6 EX t 47 b r=0
+K6 EX t 47 c
+K6 EX t 48 a 3136435
+K6 EX t 48 b r=0
+K6 EX t 48 c
+K6 EX t 49 a 3136500
+K6 EX t 49 b r=0
+K6 EX t 49 c
+K6 EX t 50 a 3136565
+K6 EX t 50 b r=0
+K6 EX t 50 c
+K6 EX t 51 a 3136631
+K6 EX t 51 b r=0
+K6 EX t 51 c
+K6 EX t 52 a 3136698
+K6 EX t 52 b r=0
+K6 EX t 52 c
+K6 EX t 53 a 3136764
+K6 EX t 53 b r=0
+K6 EX t 53 c
+K6 EX t 54 a 3136853
+K6 EX t 54 b r=0
+K6 EX t 54 c
+K6 EX t 55 a 3136918
+K6 EX t 55 b r=0
+K6 EX t 55 c
+K6 EX t 56 a 3136984
+K6 EX t 56 b r=0
+K6 EX t 56 c
+K6 EX t 57 a 3137051
+K6 EX t 57 b r=0
+K6 EX t 57 c
+K6 EX t 58 a 3137118
+K6 EX t 58 b r=0
+K6 EX t 58 c
+K6 EX t 59 a 3137184
+K6 EX t 59 b r=0
+K6 EX t 59 c
+K6 EX t 60 a 3137274
+K6 EX t 60 b r=0
+K6 EX t 60 c
+K6 EX t 61 a 3137342
+K6 EX t 61 b r=0
+K6 EX t 61 c
+K6 EX t 62 a 3137409
+K6 EX t 62 b r=0
+K6 EX t 62 c
+K6 EX t 63 a 3137475
+K6 EX t 63 b r=0
+K6 EX t 63 c
+K6 EX t 64 a 3137540
+K6 EX t 64 b r=0
+K6 EX t 64 c
+K6 EX t 65 a 3137606
+K6 EX t 65 b r=0
+K6 EX t 65 c
+K6 EX t 66 a 3137695
+K6 EX t 66 b r=0
+K6 EX t 66 c
+K6 EX t 67 a 3137761
+K6 EX t 67 b r=0
+K6 EX t 67 c
+K6 EX t 68 a 3137826
+K6 EX t 68 b r=0
+K6 EX t 68 c
+K6 EX t 69 a 3137892
+K6 EX t 69 b r=0
+K6 EX t 69 c
+K6 EX t 70 a 3137958
+K6 EX t 70 b r=0
+K6 EX t 70 c
+K6 EX t 71 a 3138025
+K6 EX t 71 b r=0
+K6 EX t 71 c
+K6 EX t 72 a 3138114
+K6 EX t 72 b r=0
+K6 EX t 72 c
+K6 EX t 73 a 3138179
+K6 EX t 73 b r=0
+K6 EX t 73 c
+K6 EX t 74 a 3138245
+K6 EX t 74 b r=0
+K6 EX t 74 c
+K6 EX t 75 a 3138310
+K6 EX t 75 b r=0
+K6 EX t 75 c
+K6 EX t 76 a 3138376
+K6 EX t 76 b r=0
+K6 EX t 76 c
+K6 EX t 77 a 3138442
+K6 EX t 77 b r=0
+K6 EX t 77 c
+K6 EX t 78 a 3138532
+K6 EX t 78 b r=0
+K6 EX t 78 c
+K6 EX t 79 a 3138597
+K6 EX t 79 b r=0
+K6 EX t 79 c
+K6 EX t 80 a 3138663
+K6 EX t 80 b r=0
+K6 EX t 80 c
+K6 EX t 81 a 3138728
+K6 EX t 81 b r=0
+K6 EX t 81 c
+K6 EX t 82 a 3138794
+K6 EX t 82 b r=0
+K6 EX t 82 c
+K6 EX t 83 a 3138860
+K6 EX t 83 b r=0
+K6 EX t 83 c
+K6 EX t 84 a 3138950
+K6 EX t 84 b r=0
+K6 EX t 84 c
+K6 EX t 85 a 3139015
+K6 EX t 85 b r=0
+K6 EX t 85 c
+K6 EX t 86 a 3139080
+K6 EX t 86 b r=0
+K6 EX t 86 c
+K6 EX t 87 a 3139145
+K6 EX t 87 b r=0
+K6 EX t 87 c
+K6 EX t 88 a 3139210
+K6 EX t 88 b r=0
+K6 EX t 88 c
+K6 EX t 89 a 3139277
+K6 EX t 89 b r=0
+K6 EX t 89 c
+K6 EX t 90 a 3139366
+K6 EX t 90 b r=0
+K6 EX t 90 c
+K6 EX t 91 a 3139432
+K6 EX t 91 b r=0
+K6 EX t 91 c
+K6 EX t 92 a 3139497
+K6 EX t 92 b r=0
+K6 EX t 92 c
+K6 EX t 93 a 3139563
+K6 EX t 93 b r=0
+K6 EX t 93 c
+K6 EX t 94 a 3139629
+K6 EX t 94 b r=0
+K6 EX t 94 c
+K6 EX t 95 a 3139695
+K6 EX t 95 b r=0
+K6 EX t 95 c
+K6 EX t 96 a 3139785
+K6 EX t 96 b r=0
+K6 EX t 96 c
+K6 EX t 97 a 3139851
+K6 EX t 97 b r=0
+K6 EX t 97 c
+K6 EX t 98 a 3139916
+K6 EX t 98 b r=0
+K6 EX t 98 c
+K6 EX t 99 a 3139982
+K6 EX t 99 b r=0
+K6 EX t 99 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 128 a 3141845
+K6 EX t 128 b r=0
+K6 EX t 128 c
+K6 EX t 160 a 3143915
+K6 EX t 160 b r=0
+K6 EX t 160 c
+K6 EX t 192 a 3145953
+K6 EX t 192 b r=0
+K6 EX t 192 c
+K6 EX t 224 a 3148018
+K6 EX t 224 b r=0
+K6 EX t 224 c
+K6 EX t 256 a 3150076
+K6 EX t 256 b r=0
+K6 EX t 256 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 288 a 3152122
+K6 EX t 288 b r=0
+K6 EX t 288 c
+K6 EX t end tone=0 dmr=0
+K6 MOD say DMR end n=0 h=0 lost=0 steps=302
+K6 MOD say DMR rate busy=46 ks=5677 ctcss=0/0
+K6 MOD say DMR diag e=0 o=0 g=244 clk=999 kx=5670
+K6 EX t stopped
+K6 MOD say CWID end time msgs=0 short=0
+K6 EX t xl stopped
+K6 EX t monitor off
+K6 MOD say F0 -97 q-136: -97 -95 -97 -97 -98 -97 -96 -97
+K6 MOD say H 444.000 0 -86 a3132749
+K6 MOD say S0 283 1060 c0 h0
+K6 MOD say S1 283 170 c0 h0
+K6 MOD say H 444.000 0 -85 a3155037
+K6 MOD say S2 283 1096 c0 h0
+K6 MOD say S0 284 1060 c0 h0
+K6 MOD say S1 284 180 c2 h0
+K6 MOD say S2 284 1019 c0 h0
+K6 MOD say H 444.000 0 -84 a3157759
+K6 MOD say S0 285 1117 c0 h0
+K6 MOD say S1 285 181 c2 h0
+K6 MOD say N 440.850 -67 fl-106 b528
+K6 MOD say K 440.850 8/18
+K6 MOD say W 440.925 0 -101 a3159711
+K6 MOD say H 444.000 0 -87 a3160169
+K6 MOD say S2 285 1373 c3 h2
+K6 EX beacon -67 dBm floor -104: VOICE MSG for 60 s
+K6 MOD say H 144.000 3157763 -72 a2803
+K6 MOD say H 440.850 1199 -67 a3159367
+K6 MOD say T 144.000 n1 t3158 -72 d0 s
+K6 MOD say T 444.000 n427 t754 -90 d15
+K6 MOD say T 146.940 n8 t0 -82 d3
+K6 MOD say T 440.850 n1 t1 -67 d0
+K6 MOD say T 443.400 n2 t0 -96 d2
+K6 MOD say T 146.500 n2 t11 -75 d1
+K6 MOD say T 440.925 n36 t213 -92 d18
+K6 MOD say T 440.737 n3 t0 -96 d2
+K6 MOD say T 442.825 n2 t0 -88 d0
+K6 MOD say T 145.230 n1 t2 -73 d0
+K6 MOD say Z sw=286 bins=245960 ms=3159760 bps=77 hot=9
+K6 CAND band=ALL n=9 sweeps=286 bins=245960 ms=3159762
+K6 CAND 0 r 444000000 off=5000000 tone=1188 call= score=3 overs=426 on=753 hi=-83 lo=-89 ids=0 skirts=0 fl=0
+K6 CAND 1 r 442825000 off=5000000 tone=0 call= score=2 overs=2 on=0 hi=-88 lo=-88 ids=0 skirts=0 fl=0
+K6 CAND 2 ? 145230000 off=-600000 tone=0 call= score=2 overs=1 on=2 hi=-73 lo=-73 ids=0 skirts=0 fl=0
+K6 CAND 3 s 146500000 off=0 tone=0 call= score=-3 overs=2 on=11 hi=-75 lo=-76 ids=0 skirts=0 fl=8
+K6 CAND 4 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=3157 hi=-72 lo=-72 ids=0 skirts=0 fl=16
+K6 CAND 5 r 146940000 off=-600000 tone=0 call= score=5 overs=4 on=0 hi=-81 lo=-82 ids=0 skirts=0 fl=96
+K6 CAND 6 r 440850000 off=5000000 tone=0 call=AG7EW score=4 overs=1 on=1 hi=-67 lo=-67 ids=0 skirts=0 fl=96
+K6 CAND 7 r 440925000 off=5000000 tone=0 call= score=3 overs=33 on=212 hi=-83 lo=-91 ids=2 skirts=0 fl=224
+K6 CAND 8 r 443525000 off=5000000 tone=1365 call= score=3 overs=13 on=0 hi=-81 lo=-88 ids=0 skirts=0 fl=96
+K6 EX leave
+K6 firmware build 6b7cb05-20261207T1551Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-67 batt=8570 build=6b7cb05-20261207T1551Z
+K6 MOD r=1 xfer=243 chunk=0 have=1/90 rssi=-67 noise=18
+K6 MOD r=1 xfer=243 chunk=1 have=2/90 rssi=-67 noise=18
+K6 MOD r=1 xfer=243 chunk=2 have=3/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=3 have=4/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=4 have=5/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=5 have=6/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=6 have=7/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=7 have=8/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=8 have=9/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=9 have=10/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=10 have=11/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=11 have=12/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=12 have=13/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=13 have=14/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=14 have=15/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=15 have=16/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=16 have=17/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=17 have=18/90 rssi=-66 noise=15
+K6 MOD r=1 xfer=243 chunk=18 have=19/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=19 have=20/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=20 have=21/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=21 have=22/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=22 have=23/90 rssi=-67 noise=18
+K6 MOD r=1 xfer=243 chunk=23 have=24/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=24 have=25/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=25 have=26/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=26 have=27/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=27 have=28/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=28 have=29/90 rssi=-66 noise=15
+K6 MOD r=1 xfer=243 chunk=29 have=30/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=30 have=31/90 rssi=-67 noise=15
+K6 MOD r=1 xfer=243 chunk=31 have=32/90 rssi=-66 noise=15
+K6 MOD r=1 xfer=243 chunk=32 have=33/90 rssi=-66 noise=18
+K6 MOD r=1 xfer=243 chunk=33 have=34/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=34 have=35/90 rssi=-67 noise=18
+K6 MOD r=1 xfer=243 chunk=35 have=36/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=36 have=37/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=37 have=38/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=38 have=39/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=39 have=40/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=40 have=41/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=41 have=42/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=42 have=43/90 rssi=-66 noise=18
+K6 MOD r=1 xfer=243 chunk=43 have=44/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=44 have=45/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=45 have=46/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=46 have=47/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=47 have=48/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=48 have=49/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=49 have=50/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=50 have=51/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=51 have=52/90 rssi=-67 noise=18
+K6 MOD r=1 xfer=243 chunk=52 have=53/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=53 have=54/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=54 have=55/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=55 have=56/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=56 have=57/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=57 have=58/90 rssi=-66 noise=15
+K6 MOD r=1 xfer=243 chunk=58 have=59/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=59 have=60/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=60 have=61/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=61 have=62/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=62 have=63/90 rssi=-66 noise=18
+K6 MOD r=1 xfer=243 chunk=63 have=64/90 rssi=-67 noise=18
+K6 MOD r=1 xfer=243 chunk=64 have=65/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=65 have=66/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=66 have=67/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=67 have=68/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=68 have=69/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=69 have=70/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=70 have=71/90 rssi=-66 noise=15
+K6 MOD r=1 xfer=243 chunk=71 have=72/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=72 have=73/90 rssi=-67 noise=17
+K6 MOD r=1 xfer=243 chunk=73 have=74/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=74 have=75/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=75 have=76/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=76 have=77/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=77 have=78/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=78 have=79/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=79 have=80/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=80 have=81/90 rssi=-66 noise=15
+K6 MOD r=1 xfer=243 chunk=81 have=82/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=82 have=83/90 rssi=-66 noise=16
+K6 MOD r=1 xfer=243 chunk=83 have=84/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=84 have=85/90 rssi=-66 noise=17
+K6 MOD r=1 xfer=243 chunk=85 have=86/90 rssi=-67 noise=16
+K6 MOD r=1 xfer=243 chunk=86 have=87/90 rssi=-66 noise=15
+K6 MOD r=1 xfer=243 chunk=87 have=88/90 rssi=-66 noise=18
+K6 MOD r=1 xfer=243 chunk=88 have=89/90 rssi=-66 noise=17
+K6 MOD r=3 xfer=243 chunk=89 have=90/90 rssi=-67 noise=16
+K6 MOD run serial=1796772083 code=10934 B at 0x20001094 stack=2196 B scratch=5728 B
+K6 FL erase 0x190000 n=1
+K6 FL erase 0x191000 n=2
+K6 FL erase 0x192000 n=3
+K6 FL erase 0x193000 n=4
+K6 FL erase 0x194000 n=5
+K6 FL erase 0x195000 n=6
+K6 MOD ret=-7 (0xfffffff9) in 66677 ms stack_free=404 B
+K6 ARQ tx seq=7 state=1 xfer=243 have=90/90 r=3 parts=1
+K6 ARQ sent seq=7 ms=3927
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-102 batt=8570 build=6b7cb05-20261207T1551Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-103 batt=8570 build=6b7cb05-20261207T1551Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-102 batt=8570 build=6b7cb05-20261207T1551Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-103 batt=8570 build=6b7cb05-20261207T1551Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-103 batt=8570 build=6b7cb05-20261207T1551Z
+K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=0 soft=0 swap=1 emph=1 vol=0 len5d=7f00 keep=0 idlekeep=1 idlerd=0 timed=0 rearm=40 auto=1 wd=0 splay=1 draw=5 bl=4 rssi=-103 batt=8570 build=6b7cb05-20261207T1551Z
+K6 EX quiet 60 s: EXPLORE
+K6 EX band ALL bins=988 r=0
+K6 EX enter cap=60 rt=12 live=12 repairs=0 xl=280 xd=416
+K6 BATT mv=8570 bars=4 in=EX
+K6 MOD say F0 -98 q-137: -98 -95 -97 -97 -98 -99 -98 -97
+K6 MOD say F1 -91 q-134: -91 -90 -91 -91 -91 -90 -91 -91
+K6 MOD say F2 -106 q-141: -106 -105 -106 -105 -105 -105 -105 -104
+K6 MOD say S0 0 870 c0 h0
+K6 MOD say S1 0 138 c0 h0
+K6 MOD say S2 0 875 c0 h0
+K6 MOD say N 144.000 -73 fl-98 b0
+K6 MOD say X 144.000 -73
+K6 MOD say S0 1 976 c1 h1
+K6 MOD say S1 1 138 c0 h0
+K6 MOD say N 444.000 -87 fl-106 b780
+K6 MOD say H 444.000 0 -87 a4613
+K6 MOD say S2 1 1045 c1 h1
+K6 MOD say S0 2 882 c0 h0
+K6 MOD say S1 2 154 c0 h0
+K6 MOD say S2 2 906 c1 h1
+K6 MOD say CWID listen rx=444000000 th=24 s=120
+K6 MOD say DMR listen lvl=-100 frozen=1 adj=0
+K6 EX t started adj=0 known=0
+K6 EX auto 444000000 listens=1 heard=0 max=120
+K6 EX t 0 a 6904
+K6 EX t 0 b r=0
+K6 EX t 0 c
+K6 EX t 1 a 6971
+K6 EX t 1 b r=0
+K6 EX t 1 c
+K6 EX t 2 a 7036
+K6 EX t 2 b r=0
+K6 EX t 2 c
+K6 EX t 3 a 7101
+K6 EX t 3 b r=0
+K6 EX t 3 c
+K6 EX t 4 a 7166
+K6 EX t 4 b r=0
+K6 EX t 4 c
+K6 EX t 5 a 7232
+K6 EX t 5 b r=0
+K6 EX t 5 c
+K6 EX t 6 a 7311
+K6 EX t 6 b r=0
+K6 EX t 6 c
+K6 EX t 7 a 7376
+K6 EX t 7 b r=0
+K6 EX t 7 c
+K6 EX t 8 a 7442
+K6 EX t 8 b r=0
+K6 EX t 8 c
+K6 EX t 9 a 7507
+K6 EX t 9 b r=0
+K6 EX t 9 c
+K6 EX t 10 a 7572
+K6 EX t 10 b r=0
+K6 EX t 10 c
+K6 EX t 11 a 7637
+K6 EX t 11 b r=0
+K6 EX t 11 c
+K6 EX t 12 a 7715
+K6 EX t 12 b r=0
+K6 EX t 12 c
+K6 EX t 13 a 7780
+K6 EX t 13 b r=0
+K6 EX t 13 c
+K6 EX t 14 a 7845
+K6 EX t 14 b r=0
+K6 EX t 14 c
+K6 EX t 15 a 7911
+K6 EX t 15 b r=0
+K6 EX t 15 c
+K6 EX t 16 a 7977
+K6 EX t 16 b r=0
+K6 EX t 16 c
+K6 EX t 17 a 8041
+K6 EX t 17 b r=0
+K6 EX t 17 c
+K6 EX t 18 a 8118
+K6 EX t 18 b r=0
+K6 EX t 18 c
+K6 EX t 19 a 8184
+K6 EX t 19 b r=0
+K6 EX t 19 c
+K6 EX t 20 a 8248
+K6 EX t 20 b r=0
+K6 EX t 20 c
+K6 EX t 21 a 8313
+K6 EX t 21 b r=0
+K6 EX t 21 c
+K6 EX t 22 a 8379
+K6 EX t 22 b r=0
+K6 EX t 22 c
+K6 EX t 23 a 8444
+K6 EX t 23 b r=0
+K6 EX t 23 c
+K6 EX t 24 a 8521
+K6 EX t 24 b r=0
+K6 EX t 24 c
+K6 EX t 25 a 8588
+K6 EX t 25 b r=0
+K6 EX t 25 c
+K6 EX t 26 a 8653
+K6 EX t 26 b r=0
+K6 EX t 26 c
+K6 EX t 27 a 8718
+K6 EX t 27 b r=0
+K6 EX t 27 c
+K6 EX t 28 a 8785
+K6 EX t 28 b r=0
+K6 EX t 28 c
+K6 EX t 29 a 8851
+K6 EX t 29 b r=0
+K6 EX t 29 c
+K6 EX t 30 a 8928
+K6 EX t 30 b r=0
+K6 EX t 30 c
+K6 EX t 31 a 8995
+K6 EX t 31 b r=0
+K6 EX t 31 c
+K6 EX t 32 a 9060
+K6 EX t 32 b r=0
+K6 EX t 32 c
+K6 EX t 33 a 9126
+K6 EX t 33 b r=0
+K6 EX t 33 c
+K6 EX t 34 a 9192
+K6 EX t 34 b r=0
+K6 EX t 34 c
+K6 EX t 35 a 9258
+K6 EX t 35 b r=0
+K6 EX t 35 c
+K6 EX t 36 a 9335
+K6 EX t 36 b r=0
+K6 EX t 36 c
+K6 EX t 37 a 9400
+K6 EX t 37 b r=0
+K6 EX t 37 c
+K6 EX t 38 a 9466
+K6 EX t 38 b r=0
+K6 EX t 38 c
+K6 EX t 39 a 9532
+K6 EX t 39 b r=0
+K6 EX t 39 c
+K6 EX t 40 a 9599
+K6 EX t 40 b r=0
+K6 EX t 40 c
+K6 EX t 41 a 9665
+K6 EX t 41 b r=0
+K6 EX t 41 c
+K6 EX t 42 a 9741
+K6 EX t 42 b r=0
+K6 EX t 42 c
+K6 EX t 43 a 9807
+K6 EX t 43 b r=0
+K6 EX t 43 c
+K6 EX t 44 a 9872
+K6 EX t 44 b r=0
+K6 EX t 44 c
+K6 EX t 45 a 9937
+K6 EX t 45 b r=0
+K6 EX t 45 c
+K6 EX t 46 a 10003
+K6 EX t 46 b r=0
+K6 EX t 46 c
+K6 EX t 47 a 10069
+K6 EX t 47 b r=0
+K6 EX t 47 c
+K6 EX t 48 a 10146
+K6 EX t 48 b r=0
+K6 EX t 48 c
+K6 EX t 49 a 10211
+K6 EX t 49 b r=0
+K6 EX t 49 c
+K6 EX t 50 a 10277
+K6 EX t 50 b r=0
+K6 EX t 50 c
+K6 EX t 51 a 10344
+K6 EX t 51 b r=0
+K6 EX t 51 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 52 a 10411
+K6 EX t 52 b r=0
+K6 EX t 52 c
+K6 EX t 53 a 10479
+K6 EX t 53 b r=0
+K6 EX t 53 c
+K6 EX t 54 a 10556
+K6 EX t 54 b r=0
+K6 EX t 54 c
+K6 EX t 55 a 10622
+K6 EX t 55 b r=0
+K6 EX t 55 c
+K6 EX t 56 a 10689
+K6 EX t 56 b r=0
+K6 EX t 56 c
+K6 EX t 57 a 10753
+K6 EX t 57 b r=0
+K6 EX t 57 c
+K6 EX t 58 a 10818
+K6 EX t 58 b r=0
+K6 EX t 58 c
+K6 EX t 59 a 10883
+K6 EX t 59 b r=0
+K6 EX t 59 c
+K6 EX t 60 a 10961
+K6 EX t 60 b r=0
+K6 EX t 60 c
+K6 EX t 61 a 11026
+K6 EX t 61 b r=0
+K6 EX t 61 c
+K6 EX t 62 a 11092
+K6 EX t 62 b r=0
+K6 EX t 62 c
+K6 EX t 63 a 11158
+K6 EX t 63 b r=0
+K6 EX t 63 c
+K6 EX t 64 a 11224
+K6 EX t 64 b r=0
+K6 EX t 64 c
+K6 EX t 65 a 11291
+K6 EX t 65 b r=0
+K6 EX t 65 c
+K6 EX t 66 a 11368
+K6 EX t 66 b r=0
+K6 EX t 66 c
+K6 EX t 67 a 11433
+K6 EX t 67 b r=0
+K6 EX t 67 c
+K6 EX t 68 a 11499
+K6 EX t 68 b r=0
+K6 EX t 68 c
+K6 EX t 69 a 11565
+K6 EX t 69 b r=0
+K6 EX t 69 c
+K6 EX t 70 a 11631
+K6 EX t 70 b r=0
+K6 EX t 70 c
+K6 EX t 71 a 11697
+K6 EX t 71 b r=0
+K6 EX t 71 c
+K6 EX t 72 a 11775
+K6 EX t 72 b r=0
+K6 EX t 72 c
+K6 EX t 73 a 11841
+K6 EX t 73 b r=0
+K6 EX t 73 c
+K6 EX t 74 a 11907
+K6 EX t 74 b r=0
+K6 EX t 74 c
+K6 EX t 75 a 11973
+K6 EX t 75 b r=0
+K6 EX t 75 c
+K6 EX t 76 a 12038
+K6 EX t 76 b r=0
+K6 EX t 76 c
+K6 EX t 77 a 12103
+K6 EX t 77 b r=0
+K6 EX t 77 c
+K6 EX t 78 a 12180
+K6 EX t 78 b r=0
+K6 EX t 78 c
+K6 EX t 79 a 12246
+K6 EX t 79 b r=0
+K6 EX t 79 c
+K6 EX t 80 a 12312
+K6 EX t 80 b r=0
+K6 EX t 80 c
+K6 EX t 81 a 12377
+K6 EX t 81 b r=0
+K6 EX t 81 c
+K6 EX t 82 a 12443
+K6 EX t 82 b r=0
+K6 EX t 82 c
+K6 EX t 83 a 12508
+K6 EX t 83 b r=0
+K6 EX t 83 c
+K6 EX t 84 a 12586
+K6 EX t 84 b r=0
+K6 EX t 84 c
+K6 EX t 85 a 12652
+K6 EX t 85 b r=0
+K6 EX t 85 c
+K6 EX t 86 a 12718
+K6 EX t 86 b r=0
+K6 EX t 86 c
+K6 EX t 87 a 12784
+K6 EX t 87 b r=0
+K6 EX t 87 c
+K6 EX t 88 a 12849
+K6 EX t 88 b r=0
+K6 EX t 88 c
+K6 EX t 89 a 12914
+K6 EX t 89 b r=0
+K6 EX t 89 c
+K6 EX t 90 a 12991
+K6 EX t 90 b r=0
+K6 EX t 90 c
+K6 EX t 91 a 13058
+K6 EX t 91 b r=0
+K6 EX t 91 c
+K6 EX t 92 a 13125
+K6 EX t 92 b r=0
+K6 EX t 92 c
+K6 EX t 93 a 13191
+K6 EX t 93 b r=0
+K6 EX t 93 c
+K6 EX t 94 a 13255
+K6 EX t 94 b r=0
+K6 EX t 94 c
+K6 EX t 95 a 13320
+K6 EX t 95 b r=0
+K6 EX t 95 c
+K6 EX t 96 a 13398
+K6 EX t 96 b r=0
+K6 EX t 96 c
+K6 EX t 97 a 13464
+K6 EX t 97 b r=0
+K6 EX t 97 c
+K6 EX t 98 a 13530
+K6 EX t 98 b r=0
+K6 EX t 98 c
+K6 EX t 99 a 13596
+K6 EX t 99 b r=0
+K6 EX t 99 c
+K6 EX t 128 a 15408
+K6 EX t 128 b r=0
+K6 EX t 128 c
+K6 EX t 160 a 17416
+K6 EX t 160 b r=0
+K6 EX t 160 c
+K6 EX t 192 a 19405
+K6 EX t 192 b r=0
+K6 EX t 192 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 224 a 21413
+K6 EX t 224 b r=0
+K6 EX t 224 c
+K6 EX t 256 a 23410
+K6 EX t 256 b r=0
+K6 EX t 256 c
+K6 EX t 288 a 25417
+K6 EX t 288 b r=0
+K6 EX t 288 c
+K6 EX t 320 a 27419
+K6 EX t 320 b r=0
+K6 EX t 320 c
+K6 EX t 352 a 29414
+K6 EX t 352 b r=0
+K6 EX t 352 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 384 a 31418
+K6 EX t 384 b r=0
+K6 EX t 384 c
+K6 EX t 416 a 33412
+K6 EX t 416 b r=0
+K6 EX t 416 c
+K6 EX t 448 a 35417
+K6 EX t 448 b r=0
+K6 EX t 448 c
+K6 EX t 480 a 37408
+K6 EX t 480 b r=0
+K6 EX t 480 c
+K6 EX t 512 a 39413
+K6 EX t 512 b r=0
+K6 EX t 512 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 544 a 41411
+K6 EX t 544 b r=0
+K6 EX t 544 c
+K6 EX t 576 a 43405
+K6 EX t 576 b r=0
+K6 EX t 576 c
+K6 EX t 608 a 45406
+K6 EX t 608 b r=0
+K6 EX t 608 c
+K6 EX t 640 a 47394
+K6 EX t 640 b r=0
+K6 EX t 640 c
+K6 MOD say CTCSS 1188
+K6 EX t 672 a 49399
+K6 EX t 672 b r=0
+K6 EX t 672 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 704 a 51393
+K6 EX t 704 b r=0
+K6 EX t 704 c
+K6 EX t 736 a 53398
+K6 EX t 736 b r=0
+K6 EX t 736 c
+K6 EX t 768 a 55406
+K6 EX t 768 b r=0
+K6 EX t 768 c
+K6 EX t 800 a 57400
+K6 EX t 800 b r=0
+K6 EX t 800 c
+K6 EX t 832 a 59401
+K6 EX t 832 b r=0
+K6 EX t 832 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 864 a 61393
+K6 EX t 864 b r=0
+K6 EX t 864 c
+K6 EX t 896 a 63404
+K6 EX t 896 b r=0
+K6 EX t 896 c
+K6 EX t 928 a 65393
+K6 EX t 928 b r=0
+K6 EX t 928 c
+K6 EX t 960 a 67403
+K6 EX t 960 b r=0
+K6 EX t 960 c
+K6 EX t 992 a 69401
+K6 EX t 992 b r=0
+K6 EX t 992 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 1024 a 71383
+K6 EX t 1024 b r=0
+K6 EX t 1024 c
+K6 EX t 1056 a 73389
+K6 EX t 1056 b r=0
+K6 EX t 1056 c
+K6 EX t 1088 a 75381
+K6 EX t 1088 b r=0
+K6 EX t 1088 c
+K6 EX t 1120 a 77391
+K6 EX t 1120 b r=0
+K6 EX t 1120 c
+K6 EX t 1152 a 79382
+K6 EX t 1152 b r=0
+K6 EX t 1152 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 1184 a 81385
+K6 EX t 1184 b r=0
+K6 EX t 1184 c
+K6 EX t 1216 a 83387
+K6 EX t 1216 b r=0
+K6 EX t 1216 c
+K6 EX t 1248 a 85377
+K6 EX t 1248 b r=0
+K6 EX t 1248 c
+K6 EX t 1280 a 87380
+K6 EX t 1280 b r=0
+K6 EX t 1280 c
+K6 EX t 1312 a 89372
+K6 EX t 1312 b r=0
+K6 EX t 1312 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 1344 a 91372
+K6 EX t 1344 b r=0
+K6 EX t 1344 c
+K6 EX t 1376 a 93364
+K6 EX t 1376 b r=0
+K6 EX t 1376 c
+K6 EX t 1408 a 95366
+K6 EX t 1408 b r=0
+K6 EX t 1408 c
+K6 EX t 1440 a 97366
+K6 EX t 1440 b r=0
+K6 EX t 1440 c
+K6 EX t 1472 a 99357
+K6 EX t 1472 b r=0
+K6 EX t 1472 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 1504 a 101359
+K6 EX t 1504 b r=0
+K6 EX t 1504 c
+K6 EX t 1536 a 103345
+K6 EX t 1536 b r=0
+K6 EX t 1536 c
+K6 EX t 1568 a 105345
+K6 EX t 1568 b r=0
+K6 EX t 1568 c
+K6 EX t 1600 a 107333
+K6 EX t 1600 b r=0
+K6 EX t 1600 c
+K6 EX t 1632 a 109333
+K6 EX t 1632 b r=0
+K6 EX t 1632 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 1664 a 111330
+K6 EX t 1664 b r=0
+K6 EX t 1664 c
+K6 EX t 1696 a 113320
+K6 EX t 1696 b r=0
+K6 EX t 1696 c
+K6 EX t 1728 a 115320
+K6 EX t 1728 b r=0
+K6 EX t 1728 c
+K6 MOD say CTCSS 1273
+K6 EX t 1760 a 117312
+K6 EX t 1760 b r=0
+K6 EX t 1760 c
+K6 EX t 1792 a 119314
+K6 EX t 1792 b r=0
+K6 EX t 1792 c
+K6 BATT mv=8570 bars=4 in=EX
+K6 EX t 1824 a 121306
+K6 EX t 1824 b r=0
+K6 EX t 1824 c
+K6 EX t 1856 a 123310
+K6 EX t 1856 b r=0
+K6 EX t 1856 c

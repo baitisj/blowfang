@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "k6tim-base-a",
-  "who": "k6-slim-timing",
-  "since": "2026-12-08T23:20:21Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "k6tim-subh-a",
@@ -16,17 +12,17 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-08T23:22:24Z",
+ "last_poll": "2026-12-08T23:26:29Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-08T23:20:29Z",
+   "utc": "2026-12-08T23:26:56Z",
    "state": "CHARGER",
    "why": "8570 mV: on the charger or just off it",
    "mv": 8570,
    "bars": 4,
-   "seen": "2026-12-08T23:20:29Z"
+   "seen": "2026-12-08T23:26:56Z"
   },
   "uv21": {
    "utc": "2026-12-08T23:15:38Z",
@@ -55,5 +51,5 @@
    "seen": "2026-12-08T23:16:04Z"
   }
  },
- "updated": "2026-12-08T23:22:24Z"
+ "updated": "2026-12-08T23:26:56Z"
 }

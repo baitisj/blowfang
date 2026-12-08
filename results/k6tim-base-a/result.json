@@ -1,12 +1,64 @@
 {
  "id": "k6tim-base-a",
- "status": "running",
- "since": "2026-12-08T23:20:21Z",
+ "who": "k6-slim-timing",
+ "started": "2026-12-08T23:20:29Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-08T23:20:29Z",
+   "ended": "2026-12-08T23:20:31Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-08T23:20:31Z",
+   "ended": "2026-12-08T23:20:53Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-08T23:20:53Z",
+   "ended": "2026-12-08T23:21:23Z",
+   "rc": 1,
+   "why": "no /VOICE MSG for/ in /home/baitisj/blowfang-work/runs/queue/k6tim-base-a/k6.log"
+  },
+  {
+   "n": 4,
+   "do": "k6.upload",
+   "started": "2026-12-08T23:21:23Z",
+   "ended": "2026-12-08T23:23:29Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-08T23:23:29Z",
+   "ended": "2026-12-08T23:26:50Z",
+   "rc": 1,
+   "why": "no /fms start/ in /home/baitisj/blowfang-work/runs/queue/k6tim-base-a/k6.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d53ea3731895",
+ "head": "d53ea37318955fc8bbfb72a9507a276e4fb61452",
+ "reason": "step 5 (wait): no /fms start/ in /home/baitisj/blowfang-work/runs/queue/k6tim-base-a/k6.log",
+ "ended": "2026-12-08T23:26:50Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "45195cfe5ec9e629d6baeebeb801b1da14cbce67",
   "path": "jobs/k6tim-base-a"
  },
  "runner_commit": "d53ea37318955fc8bbfb72a9507a276e4fb61452",
- "updated": "2026-12-08T23:20:21Z"
+ "updated": "2026-12-08T23:26:56Z"
 }
