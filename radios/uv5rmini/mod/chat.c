@@ -439,8 +439,7 @@ static int keyboard(void) {
   int quit = 0;
   static uint8_t last_state = 0xFF;
   bt_kbd_status_t s;
-  bt_run();
-  while (bt_kbd_poll(&k))
+  while (bt_kbd_poll(&k))               /* (the layer runs the keyboard itself every pass) */
     if (k.down) {
       int e = chat_hid_usage(k.usage, k.mods);
       if (e != CK_NONE) quit |= handle(e);
@@ -460,7 +459,9 @@ static int keyboard(void) {
     } else if (s.state == BT_KBD_READY) {
       note(s.name[0] ? s.name : "keyboard ready");
     } else if (s.state == BT_KBD_LOST) {
-      note("keyboard lost");
+      p = mm_put(p, "keyboard lost ");
+      mm_hex(p, s.why, 2);              /* (bt_kbd.h: an SMP reason, or 0x80 + a link one) */
+      note(t);
     }
   }
   return quit;
