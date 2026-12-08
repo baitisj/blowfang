@@ -1,0 +1,20 @@
+{
+ "id": "mini-hsenc-1063d01-a",
+ "who": "mini-headset",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:hsenc.m5u",
+   "sha256": "2fd4f84e1319dcad2ed94a35303eafb076333adbb4ce69b169bf51ffec775a9e",
+   "seconds": 60,
+   "timeout": 330
+  }
+ ]
+}
