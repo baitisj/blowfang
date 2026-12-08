@@ -14,6 +14,7 @@ UPDATA_BEG = 0x2FF80;
 SECTIONS {
   .entry : { KEEP(*(.entry)) } > flash
   .text : {
+    __text_start = .;
     *(.text*)
     *(.gpio_ram)
     *(.rodata*)
@@ -36,6 +37,7 @@ SECTIONS {
     KEEP(*(.tws_sync_channel.*))
     tws_sync_channel_end = .;
     . = ALIGN(4);
+    __text_end = .;
   } > flash
   .data : ALIGN(4) { __data_start = .; *(.data*) *(.*_data) . = ALIGN(4); __data_end = .; } > ram AT> flash
   __data_load = LOADADDR(.data);

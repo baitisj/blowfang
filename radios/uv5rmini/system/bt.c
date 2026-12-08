@@ -189,7 +189,7 @@ static void bt_acl(int type, const u8 *p, int n) {
 }
 
 static void say_end(int rc) {
-  char t[128], *p = mm_int(mm_put(t, "bt end rc="), rc);
+  char t[160], *p = mm_int(mm_put(t, "bt end rc="), rc);
   p = mm_int(mm_put(p, " t="), (int32_t)(now_ms() - t_up));
   p = mm_int(mm_put(p, " posts="), (int32_t)q_posts);
   p = mm_int(mm_put(p, " full="), (int32_t)q_full);
@@ -200,7 +200,14 @@ static void say_end(int rc) {
   p = mm_int(mm_put(p, " lost="), (int32_t)acl_lost);
   p = mm_int(mm_put(p, " heap="), (int32_t)heap_peak);
   p = mm_int(mm_put(p, " irq="), (int32_t)isr_count);
-  mm_int(mm_put(p, " fail="), fail);
+  p = mm_int(mm_put(p, " fail="), fail);
+  if (fail) {                                      /* where: the reset's caller, then code words on the stack */
+    p = mm_hex(mm_put(p, " at="), fail_at, 8);
+    p = mm_int(mm_put(p, " isr="), fail_in_irq);
+    line(t);
+    p = mm_put(t, "bt fail s");
+    for (int i = 0; i < FAIL_W && fail_w[i]; i++) p = mm_hex(mm_put(p, " "), fail_w[i], 8);
+  }
   line(t);
 }
 
@@ -221,6 +228,8 @@ static int bt_run(const mm_bt_host_t *h) {
   in_keep_full = 0;
   ov_head = ov_tail = ov_used = acl_lost = 0;
   end_sem = 0;
+  fail = fail_in_irq = 0;
+  memset(fail_w, 0, sizeof fail_w);
   memset(tm, 0, sizeof tm);
   clk_last = (u16)T2_CNT;
   clk_ms = clk_rem = 0;
