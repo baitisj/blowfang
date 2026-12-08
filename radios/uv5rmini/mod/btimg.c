@@ -18,6 +18,16 @@
  *
  * Pass on the radio: the run starts and ends (rc 0), irq > 0, the inquiry completes (inqdone=1
  * with status 0), and a BlueZ scan on hamlet sees BTIMG_NAME on LE and on classic.
+ * BTIMG_DIAG (-D BTIMG_DIAG): after the run, what the image's controller left in its own RAM,
+ * for a run that ends early (the first one on the radio, 2026-12-08, ended at 1.4 s with
+ * rc=-202: the controller asked for a soft reset). The addresses are the image's statics, out of
+ * that image's ELF (llvm-nm -S build/system-trial/system.elf): -D BTIMG_A_<name>=0x... for each
+ * below; the defaults are image 8 as built from 9aeeb1d. Said: the interrupts it asked for and
+ * got, the first of them by time, its timers (callback addresses), the messages posted to its
+ * task, and every word on the two stacks that looks like an address in the image's code, so a
+ * return address left by the call that asked for the reset can be found in the ELF. Only
+ * addresses, counts and times go on the cable. BTIMG_NOCLASSIC: LE advertising only (no name,
+ * class, scan or inquiry on classic).
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 
@@ -143,6 +153,103 @@ static void host_in(int type, const u8 *b, int len) {
   }
 }
 
+#ifdef BTIMG_DIAG
+/* image 8 from 9aeeb1d (llvm-nm -S): change all of them with the image */
+#ifndef BTIMG_A_ISR_RX
+#define BTIMG_A_ISR_RX 0x00003170u      /* isr_rx, isr_event follow; il_n at +0xC, il[64] at +0x10 (52 B each) */
+#endif
+#ifndef BTIMG_A_IRQS_ASKED
+#define BTIMG_A_IRQS_ASKED 0x00003E80u  /* irqs_asked, isr_asks follows */
+#endif
+#ifndef BTIMG_A_Q
+#define BTIMG_A_Q 0x00003E88u           /* q[24][14] ints */
+#endif
+#ifndef BTIMG_A_TM
+#define BTIMG_A_TM 0x000043CCu          /* tm[16], 32 B each: f, priv, period, due, rr_isr, rr_loop, rr_t, once */
+#endif
+#ifndef BTIMG_A_ISR_COUNT
+#define BTIMG_A_ISR_COUNT 0x0000B6A8u
+#endif
+#ifndef BTIMG_CODE_LO
+#define BTIMG_CODE_LO 0x01E4C010u       /* the image's code: SYSTEM_BASE + 16 ... */
+#endif
+#ifndef BTIMG_CODE_HI
+#define BTIMG_CODE_HI 0x01E68D4Cu     /* ... + the image's code length (118,076 B) */
+#endif
+#ifndef BTIMG_STK_LO
+#define BTIMG_STK_LO 0x00027DC0u        /* the interrupt stack's bottom (sys.ld: __sstack_top - 0x2000) */
+#endif
+#ifndef BTIMG_SSTK_TOP
+#define BTIMG_SSTK_TOP 0x00029DC0u      /* __sstack_top; the task's stack runs from here to __stack_top */
+#endif
+#ifndef BTIMG_STK_TOP
+#define BTIMG_STK_TOP 0x0002BDC0u
+#endif
+#define RD(a) (*(volatile u32 *)(uintptr_t)(a))
+
+/* code-like words in [lo, hi), four to a line, as offset from hi: at most cap of them */
+static void stk_scan(const char *tag, u32 lo, u32 hi, u32 cap) {
+  char t[128], *p = t;
+  u32 n = 0, k = 0;
+  for (u32 a = hi - 4u; a >= lo && n < cap; a -= 4u) {
+    u32 v = RD(a);
+    if (v < BTIMG_CODE_LO || v >= BTIMG_CODE_HI) continue;
+    if (!k) p = mm_put(t, tag);
+    p = mm_hex(mm_put(p, " "), hi - a, 4);
+    p = mm_hex(mm_put(p, "="), v, 8);
+    n++;
+    if (++k == 4) {
+      A->say(t);
+      k = 0;
+    }
+  }
+  if (k) A->say(t);
+  p = mm_put(t, tag);
+  p = mm_int(mm_put(p, " n="), (int32_t)n);
+  A->say(t);
+}
+
+static void diag(u32 sp) {
+  char t[128], *p;
+  u32 il_n = RD(BTIMG_A_ISR_RX + 0xCu);
+  p = mm_hex(mm_put(t, "btimg irq asked="), RD(BTIMG_A_IRQS_ASKED), 8);
+  p = mm_int(mm_put(p, " n="), (int32_t)RD(BTIMG_A_ISR_COUNT));
+  p = mm_int(mm_put(p, " rx="), (int32_t)RD(BTIMG_A_ISR_RX));
+  p = mm_int(mm_put(p, " evn="), (int32_t)RD(BTIMG_A_ISR_RX + 4u));
+  p = mm_int(mm_put(p, " il="), (int32_t)il_n);
+  mm_int(mm_put(p, " asks="), (int32_t)RD(BTIMG_A_IRQS_ASKED + 4u));
+  A->say(t);
+  for (u32 i = 0; i < il_n && i < 8u; i++) {
+    u32 e = BTIMG_A_ISR_RX + 0x10u + i * 52u;
+    p = mm_int(mm_put(t, "btimg il t="), (int32_t)RD(e));
+    mm_hex(mm_put(p, " f="), RD(e + 4u) & 0xFFu, 2);
+    A->say(t);
+  }
+  for (u32 i = 0; i < 16u; i++) {
+    u32 e = BTIMG_A_TM + i * 32u;
+    if (!RD(e) && !RD(e + 8u)) continue;
+    p = mm_int(mm_put(t, "btimg tm "), (int32_t)(i + 1u));
+    p = mm_hex(mm_put(p, " f="), RD(e), 8);
+    p = mm_int(mm_put(p, " p="), (int32_t)RD(e + 8u));
+    p = mm_int(mm_put(p, " due="), (int32_t)RD(e + 12u));
+    p = mm_int(mm_put(p, " rr="), (int32_t)(RD(e + 16u) + RD(e + 20u)));
+    mm_int(mm_put(p, " once="), (int32_t)(RD(e + 28u) & 0xFFu));
+    A->say(t);
+  }
+  for (u32 i = 0; i < 6u; i++) {
+    u32 e = BTIMG_A_Q + i * 56u;
+    p = mm_int(mm_put(t, "btimg q "), (int32_t)i);
+    for (u32 k = 0; k < 4u; k++) p = mm_hex(mm_put(p, " "), RD(e + 4u * k), 8);
+    A->say(t);
+  }
+  p = mm_hex(mm_put(t, "btimg sp="), sp, 8);
+  mm_hex(mm_put(p, " code="), RD(BTIMG_CODE_LO), 8);
+  A->say(t);
+  stk_scan("btimg sstk", BTIMG_STK_LO, BTIMG_SSTK_TOP, 48);
+  if (sp > BTIMG_SSTK_TOP && sp <= BTIMG_STK_TOP) stk_scan("btimg ustk", BTIMG_SSTK_TOP, sp, 96);
+}
+#endif
+
 static void host_start(void) {
   static const u8 events[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x3F};
   static const u8 le_events[8] = {0x05, 0, 0, 0, 0, 0, 0, 0};
@@ -166,10 +273,17 @@ static void host_start(void) {
   if (adv_params) adv_params(160, 160, 3, 0, 0, 7, 0);   /* 100 ms, not connectable (ADV_NONCONN_IND) */
   if (adv_data) adv_data(sizeof adv, adv);
   if (adv_on) adv_on(1);
+#ifndef BTIMG_NOCLASSIC
   if (name) name(BTIMG_NAME);
   if (cod) cod(0x000204);                        /* phone/cellular: shows in a scan list */
   if (scan) scan(3);                             /* inquiry scan + page scan */
   if (inq) inq(0x9E8B33, BTIMG_INQ, 0);          /* GIAC */
+#else
+  (void)name;
+  (void)cod;
+  (void)scan;
+  (void)inq;
+#endif
   A->say("btimg up");
 }
 
@@ -242,6 +356,13 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     static const mm_bt_host_t host = {0, BTIMG_TX, host_in, host_poll};
     int rc = B->run(&host);
     if (!started) say_ev();
+#ifdef BTIMG_DIAG
+    {
+      u32 sp;
+      __asm__ volatile("%0 = sp" : "=r"(sp));
+      diag(sp);
+    }
+#endif
     mm_int(mm_put(t, "btimg end rc="), rc);
     api->say(t);
     return rc ? 2 : 0;
