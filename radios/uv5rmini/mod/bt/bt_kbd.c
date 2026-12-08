@@ -314,7 +314,10 @@ static void smp_in(const u8 *d, int n) {
   {                                                /* every pairing packet heard: its code (K250, 2026-12-08) */
     char t[48], *p = mm_hex(mm_put(t, "kbd smp op="), op, 2);
     p = mm_hex(mm_put(p, " b1="), n > 1 ? d[1] : 0, 2);
-    if (op == 0x02 && n >= 7) p = mm_hex(mm_put(p, " auth="), d[3], 2);
+    if (op == 0x02 && n >= 7) {                    /* the response whole: io oob auth key init resp */
+      p = mm_put(p, " rsp=");
+      for (int i = 1; i < 7; i++) p = mm_hex(p, d[i], 2);
+    }
     p = mm_int(mm_put(p, " n="), n);
     mm_int(mm_put(p, " sm="), (int32_t)K.sm);
     line(t);
@@ -342,14 +345,10 @@ static void smp_in(const u8 *d, int n) {
       }
       rnd_get(K.mrand);
       K.sm = SM_CONF;
-      if (K.method) {                              /* a person types: the confirm when they are done */
-        K.kp_wait = 1;
-        K.kp_seen = K.kp_n = 0;
-        K.kp_flag = (d[3] & 0x10u) != 0;           /* the keyboard said it tells keys */
-        K.kp_t = now_ms();
-      } else {
-        smp_confirm_out();
-      }
+      /* our confirm at once: the K250 opens its passkey entry only once it has it (2026-12-08) */
+      K.kp_wait = 0;
+      K.kp_seen = K.kp_n = 0;
+      smp_confirm_out();
       return;
     case 0x0E:                                     /* keypress notification */
       if (n < 2) return;
@@ -358,10 +357,7 @@ static void smp_in(const u8 *d, int n) {
       if (d[1] == 1) K.kp_n++;                     /* a digit */
       else if (d[1] == 2 && K.kp_n) K.kp_n--;      /* erased */
       else if (d[1] == 0 || d[1] == 3) K.kp_n = 0; /* started, cleared */
-      else if (d[1] == 4 && K.kp_wait) {           /* completed */
-        K.kp_wait = 0;
-        smp_confirm_out();
-      }
+      else if (d[1] == 4) K.kp_wait = 1;           /* completed: its confirm should follow, else ours again */
       return;
     case 0x03:                                     /* the keyboard's confirm */
       if (K.sm != SM_CONF || n < 17) return;
@@ -754,6 +750,43 @@ static int kbd_event(const u8 *b, int n) {
   return 0;
 }
 
+/* the keyboard's L2CAP in pieces (start + continuations, or a start cut short): put together
+   and said, so a pairing packet that comes in two never goes missing unseen */
+static u8 kf_b[72];
+static u16 kf_n, kf_want;
+static u32 kf_frags, kf_whole, kf_lost;
+static void kbd_acl(u16 cid, const u8 *d, int n);
+static void kbd_frag(const u8 *b, int n) {
+  char t[64], *p;
+  int pb = (b[1] >> 4) & 3, len = n - 4;
+  kf_frags++;
+  p = mm_int(mm_put(t, "kbd frag pb="), pb);
+  p = mm_int(mm_put(p, " n="), n);
+  p = mm_int(mm_put(p, " have="), kf_n);
+  mm_int(mm_put(p, " want="), kf_want);
+  line(t);
+  if (len < 0) return;
+  if (pb != 1) {                                   /* a start: L2CAP length + 4 header bytes */
+    kf_n = 0;
+    kf_want = len >= 2 ? (u16)((b[4] | b[5] << 8) + 4u) : 0;
+  } else if (!kf_want) {
+    kf_lost++;
+    return;
+  }
+  if (kf_n + len > (int)sizeof kf_b || kf_want > sizeof kf_b) {
+    kf_lost++;
+    kf_n = kf_want = 0;
+    return;
+  }
+  memcpy(kf_b + kf_n, b + 4, (unsigned)len);
+  kf_n = (u16)(kf_n + len);
+  if (kf_want && kf_n >= kf_want) {
+    kf_whole++;
+    kbd_acl((u16)(kf_b[2] | kf_b[3] << 8), kf_b + 4, kf_want - 4);
+    kf_n = kf_want = 0;
+  }
+}
+
 static void kbd_acl(u16 cid, const u8 *d, int n) {
   if (cid == 6) smp_in(d, n);
   else if (cid == 4) att_client_in(d, n);
@@ -786,13 +819,10 @@ static void kbd_run(u32 now) {
     K.t_lost = now;
     kbd_say_state(BT_KBD_LOST);
   }
-  /* the confirm held for the person's typing: 3 s after the sixth digit when "completed" does
-     not come; for a keyboard that did not say it tells keys and has told none, after 8 s (the
-     K250 told its first key 2.2 s after the passkey once: a 2 s wait sent the confirm early) */
-  if (K.kp_wait && K.sm == SM_CONF &&
-      ((!K.kp_flag && !K.kp_seen && kbd_past(now, K.kp_t, 8000u)) ||
-       (K.kp_n >= 6 && kbd_past(now, K.kp_t, 3000u)))) {
+  /* the K250 trial: "completed" came and its confirm did not: ours once more, 3 s on */
+  if (K.kp_wait && K.sm == SM_CONF && kbd_past(now, K.kp_t, 3000u)) {
     K.kp_wait = 0;
+    line("kbd smp confirm again");
     smp_confirm_out();
   }
   if (K.sm != SM_IDLE && K.sm != SM_DONE && K.t_smp && kbd_past(now, K.t_smp, KBD_SMP_MS)) {
