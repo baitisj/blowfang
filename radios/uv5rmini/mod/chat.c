@@ -146,8 +146,19 @@ static void text_row(int y, const char *s, int n, int cols, uint16_t fg, uint16_
   CH_API->px_end();
 }
 
+#ifndef CHAT_FLASH_MS
+#define CHAT_FLASH_MS 1500u             /* a short word in the status line (no gear that way) */
+#endif
+static const char *flash_text;
+static uint32_t flash_t;
+
 static void draw_status(void) {
   char t[COLS + 1], *p = t;
+  if (flash_text) {
+    p = mm_put(p, flash_text);
+    text_row(Y_STATUS, t, (int)(p - t), COLS, C_STATUS_BG, 0xFFFFu, -1);   /* (inverted) */
+    return;
+  }
   uint32_t b = bat_raw, mv = MM_BATT_MV(b);     /* (read at the start and every CHAT_BAT_MS) */
   p = mm_put(p, "G");
   p = mm_int(p, C.gear + 1);
@@ -236,6 +247,12 @@ static void draw_some(void) {
 static void sb_dirty(void) {
   dirty |= D_SB | D_RULE;
   draw_row = 0;
+}
+
+static void status_flash(const char *s) {
+  flash_text = s;
+  flash_t = CH_API->ms();
+  dirty |= D_STATUS;
 }
 
 static void note(const char *s) {
@@ -426,12 +443,8 @@ static int handle(int k) {
       send_line();
       break;
     case CA_GEAR:
-      p = mm_put(t, "gear ");
-      p = mm_int(p, C.gear + 1);
-      *p++ = ' ';
-      p = mm_int(p, chat_gears[C.gear].baud);
-      note(t);
-      p = mm_put(t, "chat gear ");
+      p = mm_put(t, "chat gear ");             /* (the status line shows the gear: no note, so
+                                                 shifting never pushes the chat off the screen) */
       p = mm_int(p, C.gear + 1);
       *p++ = ' ';
       mm_int(p, chat_gears[C.gear].baud);
@@ -439,7 +452,8 @@ static int handle(int k) {
       dirty |= D_STATUS;
       break;
     case CA_NONE:
-      if ((k == CK_UP && C.gear == CHAT_GEAR_TOP) || (k == CK_DOWN && C.gear == CHAT_GEAR_BOTTOM)) note("no gear that way");
+      if (k == CK_UP && C.gear == CHAT_GEAR_TOP) status_flash("top gear");
+      if (k == CK_DOWN && C.gear == CHAT_GEAR_BOTTOM) status_flash("bottom gear");
       break;
     default:
       break;
@@ -595,6 +609,10 @@ static int chat_pass(uint32_t now) {
     chat_link_listen(now);
     gear_follow(now);
     chat_link_run();
+  }
+  if (flash_text && now - flash_t >= CHAT_FLASH_MS) {
+    flash_text = 0;
+    dirty |= D_STATUS;
   }
   if (now - last_bat >= CHAT_BAT_MS) {
     uint32_t b = bat_raw = CH_API->batt();
