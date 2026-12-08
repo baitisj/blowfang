@@ -360,6 +360,8 @@ def rfcomm_and_voice(addr, own, sess, guard):
         #                                             PipeWire's on any address)
         sco.listen(1)
         radio_opens = getattr(sess.o, "radio_opens", False)
+        pcm = clip_pcm(sess.o.clip) if getattr(sess.o, "clip", None) else tone_pcm()  # (before the
+        #                                             link: loading a clip took ~0.4 s of the talk)
         if radio_opens:                             # the radio's PTT opens it: no button from us
             sco.settimeout(60.0)
         else:
@@ -374,7 +376,6 @@ def rfcomm_and_voice(addr, own, sess, guard):
         guard.hold(link)
         mtu = struct.unpack("H", link.getsockopt(SOL_SCO, SCO_OPTIONS, 2))[0] or 48
         sess.step(f"voice link up (SCO, {mtu} bytes a packet)")
-        pcm = clip_pcm(sess.o.clip) if getattr(sess.o, "clip", None) else tone_pcm()
         out = pcm                                   # with --radio-opens: then silence until the radio
         if radio_opens:                             # closes the link (its PTT let go), so the close is
             out = pcm + bytes(2 * RATE * RADIO_TAIL_S)  # the radio's and not ours
