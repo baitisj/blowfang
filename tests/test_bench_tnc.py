@@ -21,9 +21,10 @@ def test_its_own_selftest_passes(capsys):
 
 
 def test_the_radios_state_frame_is_the_modules(tmp_path):
-    """the six bytes mod/ble.c writes (KISS command 6, 'M', keyed, free, last packet, overs, how
-    the last over ended) are what the modem's side reads: the same order in both files"""
-    src = open(os.path.join(ROOT, "radios", "uv5rmini", "mod", "ble.c")).read()
+    """the six bytes the Mini's Bluetooth serial module writes (mod/bt/bt_serial.c: KISS command
+    6, 'M', keyed, free, last packet, overs, how the last over ended) are what the modem's side
+    reads: the same order in both files"""
+    src = open(os.path.join(ROOT, "radios", "uv5rmini", "mod", "bt", "bt_serial.c")).read()
     body = src[src.index("static void link_status(void)"):]
     body = body[:body.index("\n}\n")]
     order = [body.index(k) for k in ("'M'", "m[1] = (u8)(X.st > LT_CLEAR)", "m[2] = ", "m[3] = (u8)link_seq",
@@ -220,6 +221,10 @@ def test_the_rate_trial_jobs_are_ones_the_runner_takes(tmp_path, monkeypatch, ca
     assert "LINK_BAUD=4800" in bt.rate_mod_args("tx", 4800) and "LINK_DEV_SWEEP=1" in bt.rate_mod_args("tx", 4800)
     assert bt.rate_mod_args("rx", 6347, 0xFFFF)[2:6] == ["-D", "LINK_BAUD=6347", "-D", "LINK_REG72=0xFFFF"]
     assert "LINK_TRY_RX=1" in bt.rate_mod_args("rx", 4800) and "LINK_SECONDS=235" in bt.rate_mod_args("rx", 4800)
+    assert "LINK_LATE" not in " ".join(bt.rate_mod_args("rx", 4800))
+    assert "LINK_LATE=300" in bt.rate_mod_args("rx", 4800, late=300)
+    with pytest.raises(SystemExit):                 # (the sweep has nothing to hold back)
+        bt.main(["rate", "tx", str(out), "--baud", "4800", "--late", "300"])
     for bad in (["--baud", "9600"], ["--baud", "4800", "--dev", "9000"], ["--baud", "4800", "--batt", "x"]):
         with pytest.raises(SystemExit):
             bt.main(["rate", "rx", str(out), *bad])
