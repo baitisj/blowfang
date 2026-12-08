@@ -388,7 +388,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
 #else
       if (A->poll()) ask_end(0);
       else if ((A->keys() & 0x3FFu) != MM_KEY_NONE) ask_end(0);
-      else if (now - t_start >= BLE_SECONDS * 1000u) ask_end(0);
+      else if (BLE_SECONDS && now - t_start >= BLE_SECONDS * 1000u) ask_end(0);   /* 0: no end */
 #endif
     }
 #ifdef BT_APP
