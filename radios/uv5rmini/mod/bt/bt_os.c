@@ -185,6 +185,7 @@ static u32 q_full, q_posts, q_wakes;
  * other message made its task run, 25-40 s later on the radio. Owed wakes are counted here and
  * put back in the queue each time a wake is taken (q_take), as a queue that held them all. */
 static u32 wake_owed, wake_folded;
+static int wake_msg[QW];                           /* the last wake folded: given out if the queue is empty */
 int os_taskq_post_type(const char *name, int type, int argc, int *argv) {
   (void)name;
   int rc = 0;
@@ -193,6 +194,8 @@ int os_taskq_post_type(const char *name, int type, int argc, int *argv) {
     q_wakes++;
     for (u32 i = q_tail; i != q_head; i = (i + 1) % QN)
       if (q[i][0] == MSG_WAKE) {                   /* one queued already: this one is owed */
+        wake_msg[0] = type;
+        for (int k = 0; k < argc && k < QW - 1; k++) wake_msg[1 + k] = argv[k];
         wake_owed++;
         wake_folded++;
         goto out;
@@ -235,6 +238,10 @@ static int q_take(int *msg, int n) {
       }
     }
     q_tail = (q_tail + 1) % QN;
+    got = 1;
+  } else if (wake_owed) {                          /* (owed while the queue was full at a take) */
+    for (int i = 0; i < n && i < QW; i++) msg[i] = wake_msg[i];
+    wake_owed--;
     got = 1;
   }
   local_irq_enable();
