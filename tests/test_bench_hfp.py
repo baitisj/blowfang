@@ -57,7 +57,7 @@ def test_a_listened_play_is_judged_on_the_play_lines(tmp_path):
         "hs ev ready",
         "hs rx first=0 n=6 rssi=-120",
         "hs play sf=40 got=40",
-        "hs play end sf=40 dec=1800/2900 us under=480 hash=0D746BB0",
+        "hs play end sf=40 dec=1800/2900 us under=480 hash=0d746bb0"   # (lowercase, as the radio prints it),
     ]
     log.write_text("\n".join(lines) + "\n")
     out = tmp_path / "hf.json"
