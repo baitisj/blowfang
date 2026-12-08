@@ -50,7 +50,7 @@ static struct {
   u8 n_typed;
   /* passkey entry with keypress notifications: our confirm waits for the keyboard's "entry
      completed" (the K250 heard all six digits and never answered a confirm sent before them) */
-  u8 kp_wait, kp_seen, kp_n;
+  u8 kp_wait, kp_seen, kp_n, kp_flag;
   u32 kp_t;
 } K;
 static bt_key_t kq[KQ_N];
@@ -314,6 +314,7 @@ static void smp_in(const u8 *d, int n) {
   {                                                /* every pairing packet heard: its code (K250, 2026-12-08) */
     char t[48], *p = mm_hex(mm_put(t, "kbd smp op="), op, 2);
     p = mm_hex(mm_put(p, " b1="), n > 1 ? d[1] : 0, 2);
+    if (op == 0x02 && n >= 7) p = mm_hex(mm_put(p, " auth="), d[3], 2);
     p = mm_int(mm_put(p, " n="), n);
     mm_int(mm_put(p, " sm="), (int32_t)K.sm);
     line(t);
@@ -344,6 +345,7 @@ static void smp_in(const u8 *d, int n) {
       if (K.method) {                              /* a person types: the confirm when they are done */
         K.kp_wait = 1;
         K.kp_seen = K.kp_n = 0;
+        K.kp_flag = (d[3] & 0x10u) != 0;           /* the keyboard said it tells keys */
         K.kp_t = now_ms();
       } else {
         smp_confirm_out();
@@ -784,10 +786,12 @@ static void kbd_run(u32 now) {
     K.t_lost = now;
     kbd_say_state(BT_KBD_LOST);
   }
-  /* the confirm held for the person's typing: sent at once by a keyboard that tells no keys (2 s),
-     or 3 s after the sixth digit when "completed" does not come */
+  /* the confirm held for the person's typing: 3 s after the sixth digit when "completed" does
+     not come; for a keyboard that did not say it tells keys and has told none, after 8 s (the
+     K250 told its first key 2.2 s after the passkey once: a 2 s wait sent the confirm early) */
   if (K.kp_wait && K.sm == SM_CONF &&
-      ((!K.kp_seen && kbd_past(now, K.kp_t, 2000u)) || (K.kp_n >= 6 && kbd_past(now, K.kp_t, 3000u)))) {
+      ((!K.kp_flag && !K.kp_seen && kbd_past(now, K.kp_t, 8000u)) ||
+       (K.kp_n >= 6 && kbd_past(now, K.kp_t, 3000u)))) {
     K.kp_wait = 0;
     smp_confirm_out();
   }
