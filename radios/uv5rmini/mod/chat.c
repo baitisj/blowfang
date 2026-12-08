@@ -93,13 +93,13 @@
 #define C_TXON 0xF800u
 
 static chat_t C;
-static link_t L;
-static link_tx_t X;
+static link_t CH_LINK;
+static link_tx_t CH_TX;
 static chat_rx_t R;
 static ht_table_t HT;                    /* Ragtime's text table 0, both ways */
-static uint8_t txq[TXQ][CHAT_PIECE_MAX], txl[TXQ];
-static int txq_head, txq_tail;
-static uint32_t link_seq, item_seq, frame_no, n_lines_tx, n_lines_rx, n_overs, t_start;
+static uint8_t chat_txq[TXQ][CHAT_PIECE_MAX], chat_txl[TXQ];
+static int chat_txq_head, chat_txq_tail;
+static uint32_t chat_link_seq, item_seq, frame_no, n_lines_tx, n_lines_rx, n_overs, chat_t0;
 static int said_hello, keyed_shown;
 static uint8_t dirty;                    /* D_* */
 static int draw_row;                     /* the scrollback row to draw next */
@@ -108,7 +108,7 @@ static int draw_row;                     /* the scrollback row to draw next */
 #define D_EDIT 4u
 #define D_RULE 8u
 
-static const mm_api_t *A;
+static const mm_api_t *CH_API;
 
 /* ---- text on the glass ---- */
 static int glyph_row(int c, int r) {     /* 6 bits, bit 5 the left column (surf.c's reading of SF_SMALL) */
@@ -123,7 +123,7 @@ static int glyph_row(int c, int r) {     /* 6 bits, bit 5 the left column (surf.
 /* n characters of s (padded with spaces to cols) at (0, y); the character at inv (or -1) inverted */
 static void text_row(int y, const char *s, int n, int cols, uint16_t fg, uint16_t bg, int inv) {
   uint16_t px[COLS * 6];
-  A->px_begin(0, y, cols * 6, ROW_H);
+  CH_API->px_begin(0, y, cols * 6, ROW_H);
   for (int r = 0; r < ROW_H; r++) {
     for (int i = 0; i < cols; i++) {
       int bits = i < n ? glyph_row((unsigned char)s[i], r) : 0, iv = i == inv;
@@ -132,14 +132,14 @@ static void text_row(int y, const char *s, int n, int cols, uint16_t fg, uint16_
         px[i * 6 + k] = (uint16_t)(on ^ iv ? fg : bg);
       }
     }
-    A->px_put(px, cols * 6);
+    CH_API->px_put(px, cols * 6);
   }
-  A->px_end();
+  CH_API->px_end();
 }
 
 static void draw_status(void) {
   char t[COLS + 1], *p = t;
-  uint32_t b = A->batt(), mv = MM_BATT_MV(b);
+  uint32_t b = CH_API->batt(), mv = MM_BATT_MV(b);
   p = mm_put(p, "G");
   p = mm_int(p, C.gear + 1);
   *p++ = ' ';
@@ -158,9 +158,9 @@ static void draw_status(void) {
   *p++ = '.';
   p = mm_int(p, (int32_t)(mv % 1000u / 100u));
   *p++ = 'V';
-  if (X.st != LT_IDLE) p = mm_put(p, X.st <= LT_CLEAR ? " WAIT" : " TX");
-  else if (txq_head != txq_tail) p = mm_put(p, " Q");
-  text_row(Y_STATUS, t, (int)(p - t), COLS, X.st > LT_CLEAR ? C_TXON : 0xFFFFu, C_STATUS_BG, -1);
+  if (CH_TX.st != LT_IDLE) p = mm_put(p, CH_TX.st <= LT_CLEAR ? " WAIT" : " TX");
+  else if (chat_txq_head != chat_txq_tail) p = mm_put(p, " Q");
+  text_row(Y_STATUS, t, (int)(p - t), COLS, CH_TX.st > LT_CLEAR ? C_TXON : 0xFFFFu, C_STATUS_BG, -1);
 }
 
 /* the scrollback, newest at the bottom, lines wrapped at words (chat_wrap): row `row` (0 the
@@ -236,13 +236,13 @@ static void note(const char *s) {
 
 /* ---- sending ---- */
 static uint32_t now_unix(void) {
-  return CHAT_TIME0 ? CHAT_TIME0 + (A->ms() - t_start) / 1000u : 0u;
+  return CHAT_TIME0 ? CHAT_TIME0 + (CH_API->ms() - chat_t0) / 1000u : 0u;
 }
 
 static void send_line(void) {
   char text[CHAT_MAX + 1], t[80], *p;
   uint8_t f[RT_FRAME_MAX], pcs[CHAT_PIECES_MAX][CHAT_PIECE_MAX], len[CHAT_PIECES_MAX];
-  int n = chat_take(&C, text), fl, k, room = (txq_tail - txq_head - 1 + TXQ) % TXQ;
+  int n = chat_take(&C, text), fl, k, room = (chat_txq_tail - chat_txq_head - 1 + TXQ) % TXQ;
   if (!n) return;
   if (++item_seq > RT_SEQ_MAX) item_seq = 1;
   fl = rt_text_frame(f, CHAT_CALL, item_seq, now_unix(), text, n, CHAT_HELLO && !said_hello, &HT);
@@ -256,9 +256,9 @@ static void send_line(void) {
   said_hello = 1;
   frame_no++;
   for (int i = 0; i < k; i++) {
-    for (int b = 0; b < len[i]; b++) txq[txq_head][b] = pcs[i][b];
-    txl[txq_head] = len[i];
-    txq_head = (txq_head + 1) % TXQ;
+    for (int b = 0; b < len[i]; b++) chat_txq[chat_txq_head][b] = pcs[i][b];
+    chat_txl[chat_txq_head] = len[i];
+    chat_txq_head = (chat_txq_head + 1) % TXQ;
   }
   chat_sb_add(&C, CL_TX, 0, text);
   n_lines_tx++;
@@ -274,11 +274,11 @@ static void send_line(void) {
   p = mm_int(p, k);
   p = mm_put(p, " seq=");
   p = mm_int(p, (int32_t)item_seq);
-  A->say(t);
+  CH_API->say(t);
 }
 
 static uint32_t pa_now(void) {
-  uint32_t pa = CHAT_PA, top = A->tx_pa_max();
+  uint32_t pa = CHAT_PA, top = CH_API->tx_pa_max();
   return pa > top ? top : pa;
 }
 
@@ -288,12 +288,12 @@ static int gear_on = -1;
 static int channel_quiet(uint32_t now);
 
 static void gear_follow(uint32_t now) {
-  if (gear_on == C.gear || X.st != LT_IDLE || !channel_quiet(now)) return;
+  if (gear_on == C.gear || CH_TX.st != LT_IDLE || !channel_quiet(now)) return;
 #if LINK_GEARS
   {
     const link_gear_t *g = &LINK_GEAR[C.gear < LINK_GEAR_N ? C.gear : LINK_GEAR_HOME];
     link_gear(g->baud, g->reg72, g->txgain);
-    link_arm(A, &L);
+    link_arm(CH_API, &CH_LINK);
   }
 #endif
   gear_on = C.gear;
@@ -301,38 +301,38 @@ static void gear_follow(uint32_t now) {
 }
 
 /* the link's over: begun when pieces wait, fed more pieces while it runs, its end reported */
-static void link_run(void) {
+static void chat_link_run(void) {
   char t[80], *p;
-  if (X.st == LT_IDLE) {
-    if (txq_head == txq_tail || gear_on != C.gear) return;
-    link_tx_begin(A, &X, ML_DATA, (int)(link_seq++ & 0xFFu), txq[txq_tail], txl[txq_tail], pa_now());
-    txq_tail = (txq_tail + 1) % TXQ;
-    link_tx_many(&X);
+  if (CH_TX.st == LT_IDLE) {
+    if (chat_txq_head == chat_txq_tail || gear_on != C.gear) return;
+    link_tx_begin(CH_API, &CH_TX, ML_DATA, (int)(chat_link_seq++ & 0xFFu), chat_txq[chat_txq_tail], chat_txl[chat_txq_tail], pa_now());
+    chat_txq_tail = (chat_txq_tail + 1) % TXQ;
+    link_tx_many(&CH_TX);
 #if !LINK_GEARS
-    if (X.many > chat_gears[C.gear].pkts) X.many = chat_gears[C.gear].pkts;
+    if (CH_TX.many > chat_gears[C.gear].pkts) CH_TX.many = chat_gears[C.gear].pkts;
 #endif
     dirty |= D_STATUS;
   }
-  if (!X.has_next && txq_head != txq_tail &&
-      link_tx_add(&X, ML_DATA, (int)(link_seq & 0xFFu), txq[txq_tail], txl[txq_tail])) {
-    link_seq++;
-    txq_tail = (txq_tail + 1) % TXQ;
+  if (!CH_TX.has_next && chat_txq_head != chat_txq_tail &&
+      link_tx_add(&CH_TX, ML_DATA, (int)(chat_link_seq & 0xFFu), chat_txq[chat_txq_tail], chat_txl[chat_txq_tail])) {
+    chat_link_seq++;
+    chat_txq_tail = (chat_txq_tail + 1) % TXQ;
   }
-  if (X.st > LT_CLEAR && !keyed_shown) keyed_shown = 1, dirty |= D_STATUS;
-  if (link_tx_step(A, &L, &X)) return;
+  if (CH_TX.st > LT_CLEAR && !keyed_shown) keyed_shown = 1, dirty |= D_STATUS;
+  if (link_tx_step(CH_API, &CH_LINK, &CH_TX)) return;
   keyed_shown = 0;
   n_overs++;
   dirty |= D_STATUS;
   p = mm_put(t, "chat over r=");
-  p = mm_int(p, X.r);
+  p = mm_int(p, CH_TX.r);
   p = mm_put(p, " pkts=");
-  p = mm_int(p, X.pkts);
+  p = mm_int(p, CH_TX.pkts);
   p = mm_put(p, " pa=");
-  p = mm_hex(p, X.pa, 2);
-  p = link_tx_bat(p, X.bat_idle, X.bat_tx);
-  A->say(t);
-  if (X.r == -2) note("channel busy");
-  if (X.r == -3) note("TX refused");
+  p = mm_hex(p, CH_TX.pa, 2);
+  p = link_tx_bat(p, CH_TX.bat_idle, CH_TX.bat_tx);
+  CH_API->say(t);
+  if (CH_TX.r == -2) note("channel busy");
+  if (CH_TX.r == -3) note("TX refused");
 }
 
 /* ---- receiving ---- */
@@ -357,9 +357,9 @@ static void got_frame(const uint8_t *f, int n) {
     p = mm_int(p, (int32_t)r.seq);
     p = mm_put(p, " len=");
     p = mm_int(p, r.body_len - 1);
-    A->say(t);
+    CH_API->say(t);
   }
-  if (k < 0) A->say("chat rx frame not read");
+  if (k < 0) CH_API->say("chat rx frame not read");
 }
 
 /* Frames heard are read (cable line, scrollback) and the screen drawn only once the channel
@@ -376,21 +376,21 @@ static int helds;
 static uint32_t t_heard;
 
 static int channel_quiet(uint32_t now) {
-  if (L.rx.in_pkt) t_heard = now;
+  if (CH_LINK.rx.in_pkt) t_heard = now;
   return now - t_heard >= CHAT_QUIET_MS;
 }
 
-static void link_listen(uint32_t now) {
+static void chat_link_listen(uint32_t now) {
   int n;
   if (helds && channel_quiet(now)) {
     for (int i = 0; i < helds; i++) got_frame(held[i], held_len[i]);
     helds = 0;
   }
-  if (!link_tx_listening(&X)) return;
-  if (!link_poll(A, &L)) return;
+  if (!link_tx_listening(&CH_TX)) return;
+  if (!link_poll(CH_API, &CH_LINK)) return;
   t_heard = now;
-  if (L.pkt[1] != ML_DATA) return;
-  n = L.pkt[3];
+  if (CH_LINK.pkt[1] != ML_DATA) return;
+  n = CH_LINK.pkt[3];
   if (n > ML_MAX) return;
   if (helds == HELD_N) {                 /* (three frames in one over: read the oldest now) */
     got_frame(held[0], held_len[0]);
@@ -400,7 +400,7 @@ static void link_listen(uint32_t now) {
     }
     helds--;
   }
-  n = chat_rx_piece(&R, L.pkt + 4, n, now, held[helds]);
+  n = chat_rx_piece(&R, CH_LINK.pkt + 4, n, now, held[helds]);
   if (n) held_len[helds++] = (uint16_t)n;
 }
 
@@ -426,7 +426,7 @@ static int handle(int k) {
       p = mm_int(p, C.gear + 1);
       *p++ = ' ';
       mm_int(p, chat_gears[C.gear].baud);
-      A->say(t);
+      CH_API->say(t);
       dirty |= D_STATUS;
       break;
     case CA_NONE:
@@ -442,7 +442,7 @@ static uint32_t key_was = MM_KEY_NONE, key_t0;
 static int key_long;
 
 static int radio_keys(uint32_t now) {
-  uint32_t k = A->keys(), code = k & 0xFFu;
+  uint32_t k = CH_API->keys(), code = k & 0xFFu;
   int ev[4], n = 0, quit = 0;
   if ((k & MM_PTT_A) && !(key_was & MM_PTT_A)) quit |= handle(CK_ENTER);
   if (code != (key_was & 0xFFu)) {
@@ -499,7 +499,7 @@ static int self_keys(uint32_t now) {
   static unsigned at;
   static uint32_t next = CHAT_SELF_AT;
   int c;
-  if (at >= sizeof script - 1 || now - t_start < next) return 0;
+  if (at >= sizeof script - 1 || now - chat_t0 < next) return 0;
   next += CHAT_SELF_MS;
   c = (unsigned char)script[at++];
   if (c == '\n') return handle(CK_ENTER);
@@ -519,8 +519,8 @@ static int quit;
 
 static void chat_start(const mm_api_t *api) {
   char *p, *t = t_line;
-  A = api;
-  t_start = api->ms();
+  CH_API = api;
+  chat_t0 = api->ms();
   chat_init(&C);
   ht_init(&HT);
   /* the first item's number: rising from one run to the next with the build's time, so a
@@ -529,7 +529,7 @@ static void chat_start(const mm_api_t *api) {
   api->fill(0, 0, 128, 128, C_BG);
   note("CHAT " CHAT_CALL);
   dirty = D_STATUS | D_SB | D_RULE | D_EDIT;
-  link_arm(api, &L);
+  link_arm(api, &CH_LINK);
 #ifdef CHAT_BT
   bt_kbd_open(120);
 #endif
@@ -551,7 +551,7 @@ static void chat_start(const mm_api_t *api) {
 /* one pass of the loop; nonzero = the module ends */
 static int chat_pass(uint32_t now) {
   char *p, *t = t_line;
-  if (CHAT_SECONDS && now - t_start >= CHAT_SECONDS * 1000u && X.st == LT_IDLE && txq_head == txq_tail) return 1;
+  if (CHAT_SECONDS && now - chat_t0 >= CHAT_SECONDS * 1000u && CH_TX.st == LT_IDLE && chat_txq_head == chat_txq_tail) return 1;
   quit |= radio_keys(now);
 #ifdef CHAT_BT
   quit |= keyboard();
@@ -559,17 +559,17 @@ static int chat_pass(uint32_t now) {
 #ifdef CHAT_SELF
   quit |= self_keys(now);
 #endif
-  link_listen(now);
+  chat_link_listen(now);
   gear_follow(now);
-  link_run();
+  chat_link_run();
   if (now - last_bat >= CHAT_BAT_MS) {
-    uint32_t b = A->batt();
+    uint32_t b = CH_API->batt();
     last_bat = now;
     p = mm_put(t, "chat bat ");
     p = mm_int(p, (int32_t)b);
     *p++ = ' ';
     mm_int(p, (int32_t)MM_BATT_MV(b));
-    A->say(t);
+    CH_API->say(t);
     dirty |= D_STATUS;
   }
   if (channel_quiet(now)) draw_some();   /* nothing slow while an over comes in (see link_listen) */
@@ -578,8 +578,8 @@ static int chat_pass(uint32_t now) {
 
 static int chat_finish(void) {
   char *p, *t = t_line;
-  if (X.st != LT_IDLE) link_tx_end(A, &L, &X, -4);
-  link_off(A, &L);
+  if (CH_TX.st != LT_IDLE) link_tx_end(CH_API, &CH_LINK, &CH_TX, -4);
+  link_off(CH_API, &CH_LINK);
 #ifdef CHAT_BT
   bt_kbd_close();
 #endif
@@ -590,14 +590,14 @@ static int chat_finish(void) {
   p = mm_put(p, " overs=");
   p = mm_int(p, (int32_t)n_overs);
   p = mm_put(p, " pkts=");
-  p = mm_int(p, (int32_t)L.n_rx);
+  p = mm_int(p, (int32_t)CH_LINK.n_rx);
   p = mm_put(p, " bad=");
-  p = mm_int(p, (int32_t)L.n_bad);
+  p = mm_int(p, (int32_t)CH_LINK.n_bad);
   p = mm_put(p, " frames=");
   p = mm_int(p, (int32_t)R.n_frames);
   p = mm_put(p, " drop=");
   p = mm_int(p, (int32_t)R.n_dropped);
-  A->say(t);
+  CH_API->say(t);
   return (int)(n_lines_tx << 16 | (n_lines_rx & 0xFFFFu));
 }
 
@@ -623,7 +623,8 @@ int bt_app_start(const mm_api_t *api) {
 }
 
 int bt_app_poll(uint32_t now_ms) {
-  if (!chat_pass(now_ms)) return 0;
+  (void)now_ms;                         /* the layer's own clock; the chat keeps the image's */
+  if (!chat_pass(CH_API->ms())) return 0;
   return 1 + (int)(n_lines_tx << 16 | (n_lines_rx & 0xFFFFu));   /* the module's code + 1 */
 }
 
