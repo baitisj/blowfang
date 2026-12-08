@@ -52,6 +52,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   pluto.flash
   pluto.ble
   ble.kiss
+  ble.kbd
   tnc.serve
   tnc.plain
   kplug.read
@@ -247,7 +248,7 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "logger": 30, "logger.stop": 60, "wait": WAIT_MAX_S + 30, "uv380.flash": 300,
                 "uv380.cmd": 60, "uv380.send": 120, "uv380.m17": 120, "uv380.ysf": 120,
                 "uv380.voice": 120, "uv380.sotto": 120, "uv380.air": 120, "uv380.rx": 240, "decode": 1200,
-                "pluto.fw": 900, "pluto.flash": 900, "pluto.ble": 600, "ble.kiss": 960, "tnc.serve": 3660, "tnc.plain": 1830,
+                "pluto.fw": 900, "pluto.flash": 900, "pluto.ble": 600, "ble.kiss": 960, "ble.kbd": 960, "tnc.serve": 3660, "tnc.plain": 1830,
                 "kplug.read": 180,
                 "kdh.probe": 240, "kdh.dump": 3600, "kdh.flash": 300, "kdh.console": 300, "kdh.identify": 60,
                 "uv21.mod": 300, "uv21.sotto": 720, "mod.run": 300, "mod.air": 300,
@@ -290,6 +291,21 @@ BLE_KISS_OPTS = {            # option: (lowest, highest, whole) for a number, No
     "--start-wait": (0, WAIT_MAX_S, False),
 }
 BLE_KISS_TEXT_MAX = 40                       # a link packet's data (c/k6/mod/minilink.h)
+# ble.kbd (2026-12-08): hamlet's own Bluetooth adapter as a stand-in BLE keyboard for one of our
+# radios' keyboard host (tools/bench_kbd.py, the Mini's mod/bt/bt_kbd.c): it advertises as a
+# keyboard, takes the passkey for the pairing from the radio's own line in the run folder (as a
+# person reads it off the screen), types a test line and passes when the radio's "kbd typed" line
+# ends with it. Bluetooth only: nothing goes out on 70 cm, so no channel claim. Only our own
+# radios may pair; the tool masks every other address in what it logs.
+BLE_KBD_OPTS = {             # option: (lowest, highest, whole) for a number, None for a text
+    "--log": None,
+    "--text": None,
+    "--seconds": (1, 900, False),
+    "--start-pattern": None,
+    "--start-wait": (0, WAIT_MAX_S, False),
+}
+BLE_KBD_TEXT_MAX = 32
+BLE_KBD_DEFAULT_S = (240, 600)               # the tool's own --seconds and --start-wait
 BLE_KISS_DEFAULT_S = (300, 600)              # the tool's own --seconds and --start-wait
 # tnc.serve and tnc.plain (2026-12-07, Jeff: "connecting the Ragtime application to the UV-5R
 # mini"): tools/bench_tnc.py. serve is one of our BLE-KISS radios as the KISS modem on two TCP
@@ -910,6 +926,8 @@ def check_step(job, i, step, rs, problems):
         check_pluto_ble(job, step, what, problems)
     elif do == "ble.kiss":
         check_ble_kiss(job, step, what, problems)
+    elif do == "ble.kbd":
+        check_ble_kbd(job, step, what, problems)
     elif do in ("tnc.serve", "tnc.plain"):
         check_tnc(job, step, what, problems)
     elif do == "pluto":
@@ -2567,6 +2585,40 @@ def check_ble_kiss(job, step, what, problems):
         problems.append(f"{what}: the checkout has no tools/bench_ble.py (main from 2026-12-07)")
 
 
+def check_ble_kbd(job, step, what, problems):
+    """standin OUT.json into the run folder, --log the radio module's lines there, a short test line"""
+    args = step.get("args") or []
+    if len(args) < 2 or args[0] != "standin":
+        problems.append(f"{what}: args are standin OUT.json --log NAME [{'] ['.join(k + ' V' for k in BLE_KBD_OPTS if k != '--log')}]")
+        return
+    out = os.path.realpath(os.path.expanduser(args[1]))
+    if os.path.dirname(out) != os.path.realpath(run_dir(job["id"])) or not out.endswith(".json"):
+        problems.append(f"{what}: '{args[1]}': the output is a plain NAME.json in the job's run folder (run:NAME.json)")
+    got = opt_pairs(args[2:], BLE_KBD_OPTS)
+    if got is None:
+        problems.append(f"{what}: only {', '.join(BLE_KBD_OPTS)}, every option once, each with its value")
+        return
+    num = opt_numbers(got, BLE_KBD_OPTS, what, problems)
+    f = got.get("--log")
+    if f is None or "/" in f or f.startswith(".") or not f:
+        problems.append(f"{what}: --log is a plain name in the job's run folder (mini-system.out)")
+    t = got.get("--text", "AG7EW 73")
+    if not t or len(t) > BLE_KBD_TEXT_MAX or not all(32 <= ord(c) < 127 for c in t):
+        problems.append(f"{what}: --text: plain text of {BLE_KBD_TEXT_MAX} characters at most")
+    pat = got.get("--start-pattern")
+    if pat is not None:
+        try:
+            re.compile(pat)
+        except re.error:
+            problems.append(f"{what}: --start-pattern is not a regex")
+    need = num.get("--seconds", BLE_KBD_DEFAULT_S[0]) + num.get("--start-wait", BLE_KBD_DEFAULT_S[1]) + 30
+    t = step.get("timeout", STEP_TIMEOUT["ble.kbd"])
+    if not step.get("background") and isinstance(t, (int, float)) and t < need:
+        problems.append(f"{what}: timeout must cover --seconds, --start-wait and 30 s more ({need:g} s)")
+    if not os.path.isfile(os.path.join(job_checkout(job), "tools", "bench_kbd.py")):
+        problems.append(f"{what}: the checkout has no tools/bench_kbd.py (main from 2026-12-08)")
+
+
 def ble_python():
     """the bench's Python that has bleak (hamlet: ~/blowfang-work/venvs/ble), else the runner's own"""
     v = os.path.join(work(), "venvs", "ble", "bin", "python")
@@ -2806,6 +2858,12 @@ def command(job, step, rd):
         for k, v in ble_kiss_opts(args).items():
             rest += [k, os.path.join(rd, v) if k == "--start-file" else v]
         return [ble_python(), tool("bench_ble.py"), "link", os.path.realpath(os.path.expanduser(args[1]))] \
+            + rest, co, bool(step.get("background"))
+    if do == "ble.kbd":             # it ends by itself (--seconds) and has BlueZ forget the radio
+        rest = []
+        for k, v in opt_pairs(args[2:], BLE_KBD_OPTS).items():
+            rest += [k, os.path.join(rd, v) if k == "--log" else v]
+        return [ble_python(), tool("bench_kbd.py"), "standin", os.path.realpath(os.path.expanduser(args[1]))] \
             + rest, co, bool(step.get("background"))
     if do == "tnc.serve":           # it ends by itself (--seconds, --leave-after) and has BlueZ forget the radio
         rest = []
@@ -3824,8 +3882,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                     bgs.append((step["do"], proc))
                     # (a ble.kiss or a tnc step too: the job never ends with its central still writing
                     # to the radio)
-                    if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto", "mod.run", "ble.kiss", "kdh.console",
-                                      "tnc.serve", "tnc.plain") or (step["do"] == "pluto" and step["args"][0] == "tnc"):
+                    if step["do"] in ("uv380.rx", "uv21.mod", "uv21.sotto", "mod.run", "ble.kiss", "ble.kbd",
+                                      "kdh.console", "tnc.serve", "tnc.plain") or (step["do"] == "pluto" and step["args"][0] == "tnc"):
                         mine.append((step["do"], proc))
                     time.sleep(2.0)
                     if step["do"] == "logger":     # the logger holds the K6 cable for the job
@@ -4379,6 +4437,18 @@ def sample_jobs(tmp, co, key):
         ("Bluetooth central with a start file outside the run folder", J("bad-kissfile", {"do": "ble.kiss", "args": [
             "link", os.path.join(run_dir("bad-kissfile"), "ble.json"), "--start-file", os.path.join(tmp, "x.out"),
             "--start-pattern", "ble adv"]}, freq_mhz=440.850), False),
+        ("Stand-in keyboard for the Mini's keyboard host, armed for its module's scan",
+         J("ok-kbd", {"do": "ble.kbd", "args": ["standin", os.path.join(run_dir("ok-kbd"), "kbd.json"), "--log",
+                                                "mini-system.out", "--text", "AG7EW 73", "--seconds", "240"],
+                      "background": True}, {"do": "wait", "seconds": 5}, freq_mhz="bench"), True),
+        ("Stand-in keyboard reading a file outside the run folder", J("bad-kbdlog", {"do": "ble.kbd", "args": [
+            "standin", os.path.join(run_dir("bad-kbdlog"), "kbd.json"), "--log", os.path.join(tmp, "x.out")],
+            "background": True}, freq_mhz="bench"), False),
+        ("Stand-in keyboard with no --log", J("bad-kbdnolog", {"do": "ble.kbd", "args": [
+            "standin", os.path.join(run_dir("bad-kbdnolog"), "kbd.json")], "background": True}, freq_mhz="bench"), False),
+        ("Stand-in keyboard writing outside the run folder", J("bad-kbdout", {"do": "ble.kbd", "args": [
+            "standin", os.path.join(tmp, "kbd.json"), "--log", "mini-system.out"], "background": True},
+            freq_mhz="bench"), False),
         ("KISS modem on TCP for the Mini, armed for its module's word, and Ragtime's stand-in sending two frames",
          J("ok-tnc", {"do": "tnc.serve", "args": ["serve", "--kiss-port", "8120", "--cmd-port", "8320", "--seconds", "600",
                                                   "--leave-after", "5", "--out", "tnc.json", "--start-file",
