@@ -37,6 +37,9 @@ int ll_hci_start_encryption(u16 h, u32 lo, u32 hi, u16 ediv, const u8 *ltk) {
   enc_h = h; enc_lo = lo; enc_hi = hi; enc_ediv = ediv; memcpy(enc_ltk, ltk, 16); n_enc++; return 0;
 }
 int ll_hci_get_le_rand(void) { return 0; }
+static int n_dle;
+static u16 dle_oct, dle_time;
+void ll_hci_set_data_length(u16 h, u16 o, u16 t) { (void)h; n_dle++; dle_oct = o; dle_time = t; }
 int ll_hci_connection_update(u16 h, u16 a, u16 b, u16 c, u16 d, u16 e, u16 f) {
   (void)h; (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 0;
 }
@@ -419,6 +422,11 @@ int main(void) {
     check(n_cancel == 0, "a connection stamped after the loop's now: not timed out");
   }
   conn_complete(1, kb);
+#ifdef BT_DLE
+  check(n_dle == 1 && dle_oct == 251 && dle_time == 2120, "BT_DLE: longer packets asked at once (251, 2120 us)");
+#else
+  check(n_dle == 0, "no data length asked (27-byte packets)");
+#endif
   req_after_delay();
 #ifdef BT_SC
   memcpy(preq, (const u8[]){0x01, 0x00, 0x00, 0x0D, 16, 0x00, 0x03}, 7);

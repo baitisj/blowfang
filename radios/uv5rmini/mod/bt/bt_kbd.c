@@ -920,6 +920,9 @@ static int kbd_event(const u8 *b, int n) {
       kbd_say_state(BT_KBD_PAIR);
       ll_hci_start_encryption(kbd_h, lo, hi, K.ediv, K.ltk);
     } else {
+#ifdef BT_DLE
+      ll_hci_set_data_length(kbd_h, 251, 2120);    /* LL_LENGTH_REQ: frames of up to 251 in one packet */
+#endif
       K.req_wait = 1;                              /* smp_start from kbd_run, KBD_REQ_DELAY_MS on */
       K.req_t = now_ms();
     }
