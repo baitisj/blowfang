@@ -609,6 +609,7 @@ int main(int argc, char **argv) {
   check(hag_talk(1) && called("setup_sync 11"), "the radio's own PTT opens the voice link too");
   pump();
   check(strstr(HF.got, "+BVRA: 1") != 0, "and tells the headset (+BVRA: 1)");
+  check(hag_event() == HAG_EV_TALK, "the radio's PTT: the same talk event as the button's");
 
   /* the link drops: the bond is paged */
   clear();

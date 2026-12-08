@@ -220,6 +220,18 @@ pairing mode), outside his working hours.
    overflowed a 16-byte buffer (its first 14 bytes now come back), multiplexer messages longer
    than their frame are dropped, and a link's unsent AT answers no longer go to the next link.
 
+6. **A real headset (2026-12-08, 7:28 AM PT).** Jeff's Wegear HS1 (Bluetooth 5.4, two
+   devices) in pairing mode beside the Mini: the Mini's inquiry found it (RSSI -49), paged it,
+   and bonding, encryption, SDP, RFCOMM and the service level connection were up 8 s later
+   (`AT+BRSF=671`: voice recognition, remote volume, codec negotiation, eSCO S4); the link held
+   until the module ended (4 min 49 s). Its button sent nothing to the Mini (his phone, also
+   connected, may have taken it, or it waits for the gateway), so the radio's PTT is the way in:
+   it opens the voice link itself (`hag_talk`, `+BVRA: 1`, the same talk/stop events as the
+   button's). Bench check of that path: `-D HS_AUTO_TALK=N` (the PTT held `HS_AUTO_TALK_S` seconds
+   once, N seconds after the connection is up) with `bench_hfp.py headset --radio-opens`. Each
+   inquiry answer now prints `hag inq rssi.cod=` (RSSI and class of device, no address). An
+   earlier 25-minute run heard nothing: the headset's pairing window and the run did not meet.
+
 ## Open questions
 
 - Whether hamlet's adapter carries SCO audio over USB well enough for the no-hands test (some

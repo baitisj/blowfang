@@ -1123,8 +1123,8 @@ int hag_bond(uint8_t *addr, uint8_t *key) {
 }
 int hag_talk(int on) {
   if (S.st != HAG_READY && S.st != HAG_TALK) return 0;
-  if (on && S.sco == NONE) at_out("+BVRA: 1");
-  if (!on && S.sco != NONE) at_out("+BVRA: 0");
+  if (on && S.sco == NONE) { at_out("+BVRA: 1"); ev(HAG_EV_TALK); }   /* (the same events as the button's) */
+  if (!on && S.sco != NONE) { at_out("+BVRA: 0"); ev(HAG_EV_STOP); }
   at_flush();
   audio(on);
   return 1;

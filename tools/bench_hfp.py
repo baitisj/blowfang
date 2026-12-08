@@ -4,7 +4,7 @@ Audio Gateway host (the UV-5R Mini's radios/uv5rmini/mod/hshost.c with mod/bt/hf
 bench runner's bt.hf step: the headset test with no hands.
 
   bench_hfp.py headset OUT.json --log FILE [--seconds S] [--start-pattern REGEX] [--start-wait S]
-                                 [--adapter hci0] [--clip WAV]
+                                 [--adapter hci0] [--clip WAV] [--radio-opens]
 
 It waits until the radio's module is up (--start-pattern in --log, the module's lines as the runner
 writes them: "hag st=00000001", it looks for a headset), then:
@@ -20,6 +20,10 @@ writes them: "hag st=00000001", it looks for a headset), then:
      listener on any address; PipeWire's HFP profile is never asked: the RFCOMM is our own socket); the tool writes TONE_PLAN as 8 kHz 16-bit samples (the adapter
      codes CVSD on the air) and reads what the radio sends back (CVSD idle: near silence);
   6. AT+BVRA=0, the radio closes the voice link; RFCOMM closed; BlueZ forgets the radio.
+With --radio-opens steps 5 and 6 come from the radio instead (its PTT; on the bench a module built
+with -D HS_AUTO_TALK=N holds it for a while once): the tool sends no AT+BVRA, waits up to 60 s for
+the radio's voice link, writes into it until the radio closes it (or the clip ends), and expects
+the radio's own "+BVRA: 1" line among the answers.
 With --clip the tool writes a speech clip instead of the tones (for mod/hssotto.c, which codes the
 talk into sotto and sends it on the air after the stop: a Pluto's `tnc --heard` and hs_air.py check
 that side).
@@ -354,13 +358,17 @@ def rfcomm_and_voice(addr, own, sess, guard):
         #                                             voice link to the most exact listener, ahead of
         #                                             PipeWire's on any address)
         sco.listen(1)
-        sco.settimeout(15.0)
-        ok = at("AT+BVRA=1") and ok
+        radio_opens = getattr(sess.o, "radio_opens", False)
+        if radio_opens:                             # the radio's PTT opens it: no button from us
+            sco.settimeout(60.0)
+        else:
+            sco.settimeout(15.0)
+            ok = at("AT+BVRA=1") and ok
         try:
             link, peer = sco.accept()
         except socket.timeout:
-            sess.step("no voice link from the radio in 15 s")
-            sess.res["at_ok"] = ok and at("AT+BVRA=0")
+            sess.step("no voice link from the radio in " + ("60 s" if radio_opens else "15 s"))
+            sess.res["at_ok"] = ok and (radio_opens or at("AT+BVRA=0"))
             return
         guard.hold(link)
         mtu = struct.unpack("H", link.getsockopt(SOL_SCO, SCO_OPTIONS, 2))[0] or 48
@@ -399,7 +407,16 @@ def rfcomm_and_voice(addr, own, sess, guard):
         sess.res["sco"] = {"mtu": mtu, "sent": sent, "got": got, "sizes_in": sizes}
         sess.res["sco"].update(heard_summary(bytes(heard)))
         sess.step(f"tones sent ({sent // 2} samples); heard {got // 2} back")
-        ok = at("AT+BVRA=0") and ok
+        if radio_opens:                             # the radio closes it (its PTT let go): read its lines
+            rf.settimeout(1.0)
+            with contextlib.suppress(OSError):
+                buf += rf.recv(256).decode(errors="replace")
+            sess.res["radio_bvra"] = "+BVRA: 1" in buf
+            sess.res["at"].append({"cmd": "(radio)", "answer": buf.strip(), "ok": sess.res["radio_bvra"]})
+            buf = ""
+            ok = ok and sess.res["radio_bvra"]
+        else:
+            ok = at("AT+BVRA=0") and ok
         with contextlib.suppress(OSError):
             link.close()
         sess.res["at_ok"] = ok
@@ -601,6 +618,9 @@ def options(argv=None):
     h.add_argument("--adapter", default="hci0")
     h.add_argument("--clip", help="a speech clip to write into the voice link instead of the tones (WAV, 16-bit mono, "
                                   "8 or 16 kHz, up to 20 s)")
+    h.add_argument("--radio-opens", action="store_true",
+                   help="the radio opens and closes the voice link itself (its PTT; -D HS_AUTO_TALK on the "
+                        "bench): send no AT+BVRA")
     sub.add_parser("selftest")
     o = ap.parse_args(argv)
     if o.cmd == "headset":
