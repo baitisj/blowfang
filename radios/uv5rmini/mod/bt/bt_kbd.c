@@ -48,6 +48,10 @@ static struct {
   u32 n_keys, n_rep_in, n_adv;
   char typed[33];
   u8 n_typed;
+  /* passkey entry with keypress notifications: our confirm waits for the keyboard's "entry
+     completed" (the K250 heard all six digits and never answered a confirm sent before them) */
+  u8 kp_wait, kp_seen, kp_n;
+  u32 kp_t;
 } K;
 static bt_key_t kq[KQ_N];
 static u32 kq_head, kq_tail;
@@ -337,7 +341,25 @@ static void smp_in(const u8 *d, int n) {
       }
       rnd_get(K.mrand);
       K.sm = SM_CONF;
-      smp_confirm_out();
+      if (K.method) {                              /* a person types: the confirm when they are done */
+        K.kp_wait = 1;
+        K.kp_seen = K.kp_n = 0;
+        K.kp_t = now_ms();
+      } else {
+        smp_confirm_out();
+      }
+      return;
+    case 0x0E:                                     /* keypress notification */
+      if (n < 2) return;
+      K.kp_seen = 1;
+      K.kp_t = now_ms();
+      if (d[1] == 1) K.kp_n++;                     /* a digit */
+      else if (d[1] == 2 && K.kp_n) K.kp_n--;      /* erased */
+      else if (d[1] == 0 || d[1] == 3) K.kp_n = 0; /* started, cleared */
+      else if (d[1] == 4 && K.kp_wait) {           /* completed */
+        K.kp_wait = 0;
+        smp_confirm_out();
+      }
       return;
     case 0x03:                                     /* the keyboard's confirm */
       if (K.sm != SM_CONF || n < 17) return;
@@ -761,6 +783,13 @@ static void kbd_run(u32 now) {
     K.why = 0x81;
     K.t_lost = now;
     kbd_say_state(BT_KBD_LOST);
+  }
+  /* the confirm held for the person's typing: sent at once by a keyboard that tells no keys (2 s),
+     or 3 s after the sixth digit when "completed" does not come */
+  if (K.kp_wait && K.sm == SM_CONF &&
+      ((!K.kp_seen && kbd_past(now, K.kp_t, 2000u)) || (K.kp_n >= 6 && kbd_past(now, K.kp_t, 3000u)))) {
+    K.kp_wait = 0;
+    smp_confirm_out();
   }
   if (K.sm != SM_IDLE && K.sm != SM_DONE && K.t_smp && kbd_past(now, K.t_smp, KBD_SMP_MS)) {
     K.t_smp = 0;
