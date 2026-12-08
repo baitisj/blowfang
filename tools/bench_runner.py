@@ -1304,7 +1304,8 @@ def mini_image_path(image):
 
 MINI_ASKS = ("id", "update", "watch", "grab", "tune", "rx", "mod", "stop")
 MINI_WATCH_MAX_S = 2400            # as the armed waits: the person may be a while getting to the radio
-MINI_MOD_MAX_S = 600               # a RAM module's run, at most
+MINI_MOD_MAX_S = 2400              # a RAM module's run, at most: as the armed waits (a module that waits for a
+#                                   person, as the keyboard host does for a keyboard, is read for its whole run)
 # what a module step may expect: it returns, the watchdog ends it, or it is still running after its
 # seconds and is left so (SURF as the radio's screen): a later job's "stop" ends that one
 MINI_MOD_ENDS = ("end", "hung", "running")

@@ -27,7 +27,7 @@
                                           what tools/mini_mod.py build wrote; an unsigned one
                                           is signed here with the module key (KEYFILE, or
                                           ~/.config/sotto/k6-mod.key) and the time as its
-                                          serial. Its run may take SECONDS (120; 5 to 600).
+                                          serial. Its run may take SECONDS (120; 5 to 2400).
                                           The module's own lines are printed, each with the
                                           UTC time it came, then
                                           MODULE END and what it returned, MODULE REFUSED and
@@ -601,7 +601,7 @@ def main(argv):
     mod_s = 120
     if module and len(argv) > 4 and argv[4].isdigit():      # SECONDS: how long the module's run may take
         mod_s = int(argv.pop(4))
-    module = module and len(argv) in (4, 5) and 5 <= mod_s <= 600
+    module = module and len(argv) in (4, 5) and 5 <= mod_s <= 2400
     if not (watching or grabbing or tuning or module) and (len(argv) != 3
                                                            or argv[2] not in ("id", "update", "rx", "stop")):
         print(__doc__)
