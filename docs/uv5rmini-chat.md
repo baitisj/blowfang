@@ -56,7 +56,20 @@ most a 138-byte frame (raw): four pieces, one over.
 The 128 x 128 glass, in the 6 x 10 font: a status line (gear, keyboard, battery volts, `TX`
 while keyed), eight lines of scrollback (others' lines white, own green, notes grey), a rule
 with the characters left of 120, and the line being typed on two lines with a block cursor.
-One text row is drawn each pass of the loop, and none while a packet is coming in.
+One text row is drawn each pass of the loop. While an over comes in, the module draws nothing
+and holds what it heard (cable lines, scrollback) until the channel has been quiet 300 ms
+(`-D CHAT_QUIET_MS`): at 4800 baud the next packet's sync comes 113 ms after a packet ends and
+the chip holds only 27 ms of it, and output between packets lost every second packet in the
+link's rate trials.
+
+With `-D CHAT_BT` the shared Bluetooth layer owns the loop (its controller is a task that never
+returns): it calls the module's `bt_app_start`, `bt_app_poll` each pass and `bt_app_end`
+(`mod/bt/bt.h`), which are the same three steps `mm_main` runs without it.
+
+**Gears found so far** (the link's rate trials, 12-08): 2400 and 4800 baud work both ways;
+6347 sends (the receive job is still running) but needs a data deviation gain of 0x30 or more,
+so a gear will set the gain as well as the rate; 9600 two-level does not fit the chip's rate
+register. Gears stay held at 2400 until `link.h` takes its rate at run time.
 
 ## Building and running
 
