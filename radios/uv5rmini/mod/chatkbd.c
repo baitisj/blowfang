@@ -11,6 +11,11 @@
  * 63,488 B, 2 KB short of it, as a warning in time). The fix past that is step B of
  * docs/uv5rmini-bluetooth.md, the controller moving into the base image, not trimming the
  * layer or the chat.
+ *
+ * One translation unit: a file-scope name in both halves is ONE variable (C merges tentative
+ * definitions), so chat.c's own carry a chat_ / CH_ prefix and CI runs tools/unity_clash.py
+ * (the shared t_start ended the first run on the radio at once, job mini-chatkbd-8e7e9a6-a).
+ * The chat keeps the image's clock (api->ms) and leaves the layer's own to the layer.
  * SPDX-License-Identifier: MIT */
 #define BT_APP
 #define BT_KBD

@@ -127,6 +127,12 @@ static void say_state(const char *what) {
   p = mm_hex(p, ev_last, 8);
   p = mm_put(p, " heap=");
   p = mm_int(p, (int32_t)heap_peak);
+#if defined(BT_HEAP_MISS) && !defined(BLE_HOST)
+  p = mm_put(p, " miss=");
+  p = mm_int(p, (int32_t)heap_miss);
+  p = mm_put(p, "/");
+  p = mm_int(p, (int32_t)heap_len);
+#endif
   p = mm_put(p, " irq=");
   p = mm_hex(p, irqs_asked, 8);
   line(t);

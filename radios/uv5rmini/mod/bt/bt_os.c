@@ -109,6 +109,9 @@ u32 adc_value_to_voltage(u32 vbg, u32 val) { return vbg ? val * 1168u / vbg : 0;
 typedef struct blk { u32 size; u32 used; } blk_t;
 static u8 *heap;
 static u32 heap_len, heap_peak;
+#ifdef BT_HEAP_MISS
+static u32 heap_miss;                  /* -D BT_HEAP_MISS: allocations that found no block */
+#endif
 #ifndef BLE_HOST
 static u32 heap_now;
 static blk_t *blk_next(blk_t *b) { return (blk_t *)((u8 *)b + b->size); }
@@ -134,6 +137,9 @@ void *malloc(u32 n) {
     break;
   }
   local_irq_enable();
+#ifdef BT_HEAP_MISS
+  if (!got) heap_miss++;
+#endif
   if (got) memset(got, 0, ((blk_t *)got - 1)->size - sizeof(blk_t));
   return got;
 }
@@ -282,7 +288,9 @@ static void t_register(void (*h)(int, const u8 *, int)) { ble_to_controller = h;
 static int t_can_send(u8 type) { (void)type; return 1; }
 /* what the controller sends up (events, ACL data) waits in a ring for the module's loop: the
  * controller calls this from inside its own work, where sending back into it is not safe */
+#ifndef IN_N
 #define IN_N 8
+#endif
 #define IN_SZ 72
 static struct { u8 type, len, b[IN_SZ]; } in[IN_N];
 static volatile u32 in_head, in_tail;
