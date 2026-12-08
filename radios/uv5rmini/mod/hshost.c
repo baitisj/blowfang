@@ -18,7 +18,9 @@
  * packet (length, channel) as it comes in, to find where a run stops (address bytes show 00); -D HAG_TONE: the
  * radio sends a 1 kHz tone up the voice link instead of silence, to test the way out; -D HS_SECONDS=N (default 600) how long it runs; -D HAG_DIAL_BACK=0 for the bench (a
  * device that calls the Mini is never called back over SDP/RFCOMM: hamlet's own HFP profile, which
- * PipeWire holds, is never reached, only the test's socket); -D HS_BOND_ADDR=... is not offered
+ * PipeWire holds, is never reached, only the test's socket); -D HS_AUTO_TALK=N: the bench's PTT, held
+ * HS_AUTO_TALK_S (default 10) seconds once, N seconds after the service level connection is up (the
+ * radio opens the voice link itself, as its PTT does); -D HS_BOND_ADDR=... is not offered
  * (keys stay out of builds: a bond lives only as long as the module run, as the keyboard's).
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -32,6 +34,9 @@ static const uint8_t hs_addr[6] = {0x02, 0x4E, 0x49, 0x4D, 0x46, 0xC2};
 
 #ifndef HS_SECONDS
 #define HS_SECONDS 600
+#endif
+#ifndef HS_AUTO_TALK_S
+#define HS_AUTO_TALK_S 10                /* -D HS_AUTO_TALK=N: the length of the one automatic talk */
 #endif
 
 static const mm_api_t *A;
@@ -50,6 +55,10 @@ static void (*free_acl)(uint8_t *p);
 static uint32_t t_start, t_poll, t_sec, n_talk, n_samples, sec_n, sec_peak, sec_lost0, n_sec;
 static uint64_t sec_sq;
 static int last_st = -1, ptt_was, opened;
+#ifdef HS_AUTO_TALK
+static uint32_t t_auto;                            /* the bench's talk: when it starts */
+static uint8_t auto_done;
+#endif
 
 static uint32_t hs_now(void) { return A->ms(); }
 static void hs_say(const char *l) { A->say(l); }
@@ -69,7 +78,7 @@ static void hs_screen(int st) {
   const char *l[3];
   l[0] = "HEADSET";
   l[1] = st >= 0 && st <= HAG_TALK ? names[st] : "?";
-  l[2] = st == HAG_FIND ? "PAIR MODE ON" : st == HAG_READY ? "BUTTON TALKS" : "";
+  l[2] = st == HAG_FIND ? "PAIR MODE ON" : st == HAG_READY ? "PTT OR BUTTON" : "";
   A->lines(l, 3);
 }
 
@@ -132,6 +141,9 @@ static void hs_poll(uint32_t bt_ms) {
 #endif
     if (e == HAG_EV_READY) {
       uint8_t a[6], key[16];
+#ifdef HS_AUTO_TALK
+      if (!t_auto) t_auto = ms + HS_AUTO_TALK * 1000u;
+#endif
       if (hag_bond(a, key)) hs_say("hs bond");
     }
   }
@@ -139,9 +151,15 @@ static void hs_poll(uint32_t bt_ms) {
   if (st == HAG_TALK && ms - t_sec >= 1000u) { t_sec = ms; pcm_line(); }
   if (st != last_st) { last_st = st; hs_screen(st); }
   ptt = A->keys() & (MM_PTT_A | MM_PTT_B);         /* the radio's own PTT opens the voice link */
+#ifdef HS_AUTO_TALK
+  if (t_auto && !auto_done && (int32_t)(ms - t_auto) >= 0) {   /* the bench's PTT, held once */
+    if ((int32_t)(ms - t_auto) < (int32_t)(HS_AUTO_TALK_S * 1000u)) ptt |= MM_PTT_A;
+    else auto_done = 1;
+  }
+#endif
   if (!!ptt != ptt_was) {
     ptt_was = !!ptt;
-    if (hag_talk(ptt_was) && ptt_was) n_talk++;
+    hag_talk(ptt_was);                             /* (counted at its talk event) */
   }
   if (ms - t_poll >= 100u) {                       /* the cable's stop, ten times a second */
     t_poll = ms;

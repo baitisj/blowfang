@@ -64,6 +64,7 @@ static struct {
   /* HFP */
   char at[80], ob[HAG_OB];                        /* a line in; the answer going out */
   uint8_t at_n, slc, ob_n, pend_n;
+  uint8_t talking;                                 /* a TALK event given, its STOP not yet */
   char pend[HAG_OB];                              /* what waits for credits */
   uint32_t hf_feat;
   /* to the module */
@@ -95,6 +96,8 @@ static void sayx(const char *s, uint32_t v) {      /* "s" and v in hex */
   say(b);
 }
 static void ev(uint8_t e) {
+  if (e == HAG_EV_TALK) S.talking = 1;
+  if (e == HAG_EV_STOP) S.talking = 0;
   if ((uint8_t)(S.ev_h + 1u) % 8u == S.ev_t) return;
   S.evq[S.ev_h] = e;
   S.ev_h = (uint8_t)((S.ev_h + 1u) % 8u);
@@ -818,6 +821,7 @@ static void link_reset(void) {
   S.hf_chan = 0;
   S.at_n = 0;
   S.ob_n = S.pend_n = 0;                          /* nothing of the last link's AT goes to the next */
+  S.talking = 0;
   S.rx_n = S.rx_want = 0;
   S.t_grace = 0;
   S.t_bye = 0;
@@ -836,6 +840,8 @@ static void find(void) {                          /* page the bond, or look for 
   }
 }
 static void inq_one(const uint8_t *a, uint8_t psrm, uint32_t cod, uint16_t clk, int8_t rssi) {
+  /* each answer: its RSSI (top byte) and class of device, no address */
+  sayx("hag inq rssi.cod=", (uint32_t)(uint8_t)rssi << 24 | (cod & 0xFFFFFFu));
   if (((cod >> 8) & 0x1Fu) != 0x04) return;        /* audio/video devices only */
   if (S.have_best && rssi <= S.best_rssi) return;
   memcpy(S.best, a, 6);
@@ -915,6 +921,7 @@ static void hci_event(const uint8_t *e, int n) {
         S.sco = NONE;
         if (S.st == HAG_TALK) set_st(HAG_READY);
         say("hag voice down");
+        if (S.talking) ev(HAG_EV_STOP);            /* the headset closed it: the talk ends too */
         break;
       }
       if (h != S.h) break;
@@ -1121,8 +1128,8 @@ int hag_bond(uint8_t *addr, uint8_t *key) {
 }
 int hag_talk(int on) {
   if (S.st != HAG_READY && S.st != HAG_TALK) return 0;
-  if (on && S.sco == NONE) at_out("+BVRA: 1");
-  if (!on && S.sco != NONE) at_out("+BVRA: 0");
+  if (on && S.sco == NONE) { at_out("+BVRA: 1"); ev(HAG_EV_TALK); }   /* (the same events as the button's) */
+  if (!on && S.sco != NONE) { at_out("+BVRA: 0"); ev(HAG_EV_STOP); }
   at_flush();
   audio(on);
   return 1;

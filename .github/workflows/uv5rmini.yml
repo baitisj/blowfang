@@ -291,6 +291,9 @@ jobs:
           # the headset module (mod/hshost.c, the HFP Audio Gateway on image 8's controller)
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hshost.c --level 5 \
             -o "$RUNNER_TEMP/mods/hshost.m5u"
+          # its bench build: the radio opens the voice link itself (a held PTT, once), traced
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hshost.c --level 5 \
+            -D HAG_TRACE -D HAG_DIAL_BACK=0 -D HS_AUTO_TALK=5 -o "$RUNNER_TEMP/mods/hshostauto.m5u"
           # step 4 (mod/hssotto.c): the host + 96 MHz (JieLi's clock code) + slim sotto + the link's
           # overs, one translation unit: its size under the 64 KB limit, no file-scope name twice
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hssotto.c --level 5 \
