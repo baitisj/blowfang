@@ -1,12 +1,55 @@
 {
  "id": "k6tim-subh-b",
- "status": "running",
- "since": "2026-12-08T23:44:06Z",
+ "who": "k6-slim-timing",
+ "started": "2026-12-08T23:44:16Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-08T23:44:16Z",
+   "ended": "2026-12-08T23:44:18Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-08T23:44:18Z",
+   "ended": "2026-12-08T23:44:40Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-08T23:44:40Z",
+   "ended": "2026-12-08T23:45:40Z",
+   "rc": 1,
+   "why": "no /VOICE MSG for/ in /home/baitisj/blowfang-work/runs/queue/k6tim-subh-b/k6.log"
+  },
+  {
+   "n": 4,
+   "do": "k6.upload",
+   "started": "2026-12-08T23:45:40Z",
+   "ended": "2026-12-08T23:47:59Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d53ea3731895",
+ "head": "d53ea37318955fc8bbfb72a9507a276e4fb61452",
+ "reason": "step 4 (k6.upload): exit 1",
+ "ended": "2026-12-08T23:47:59Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6f322374aae4d85d02d4480d4f190a31593bdef8",
   "path": "jobs/k6tim-subh-b"
  },
  "runner_commit": "d53ea37318955fc8bbfb72a9507a276e4fb61452",
- "updated": "2026-12-08T23:44:06Z"
+ "updated": "2026-12-08T23:48:05Z"
 }
