@@ -749,7 +749,21 @@ de-emphasis off (REG_2B), since a 4800 baud signal has its strongest part at 2.4
 `tools/bench_tnc.py rate tx|rx --baud N` writes the bench job for one direction, with the
 Pluto's modem at the same rate as the far end and the instrument (`pluto_bench.py tnc --baud`:
 the rate it finds in a burst, the deviation, the width holding 99 % of the power, the bits
-wrong). What was measured is in docs/uv5rmini-characteristics.md.
+wrong). What was measured is in docs/uv5rmini-characteristics.md: the radio sends and receives
+at 4800 and at 6347 baud with the chip's settings for 2400 and only the rate changed. At those
+rates a module must do nothing slow between the packets of an over (`linkrx.c -D LINK_LATE`:
+at 4800 baud, with a line said and the screen drawn after each packet, every second one was
+lost).
+
+Gears. `-D LINK_GEARS=1` makes the rate a thing a module changes while it runs:
+`link_gear(baud, reg72, txgain)` between overs, then `link_arm`, and `LINK_GEAR[]` has the four
+that were measured (1200, 2400, 4800, 6347 baud) with the gain that gives each about 3 kHz of
+deviation. `link_many_now()` says how many packets an over may carry at the rate now (three at
+1200 baud, where five would pass the image's ten seconds). Without the option a build is what
+it was. The far end has to follow: `pluto_bench.py tnc --baud auto` tries every burst at each
+gear and answers at the one it heard, and `--echo` makes it answer by itself;
+`tools/bench_tnc.py rate gears` is the bench job in which the radio goes round the four rates
+and reads the Pluto's answer at each (`linkrx.c -D LINK_GEAR_PING=1`).
 
 ### Ragtime through the radio (`tools/bench_tnc.py`)
 

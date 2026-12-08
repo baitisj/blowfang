@@ -12,6 +12,7 @@ radios/uv5rmini/mod/ble.c -D BLE_LINK) as a KISS modem on TCP, the way Ragtime w
                    [--far k6|pluto] [--answer BYTES,BYTES...] [--pa STEP] [--batt FILE --ble FILE]
   bench_tnc.py rate tx|rx [OUTDIR] --baud B [--dev HZ] [--reg72 WORD] [--late MS] [--id ID] [--who WHO]
                    [--checkout DIR] [--batt FILE --mod FILE]
+  bench_tnc.py rate gears [OUTDIR] [--dev HZ] [--id ID] [--who WHO] [--checkout DIR] [--batt FILE --mod FILE]
   bench_tnc.py selftest
 
 Ragtime talks to a modem over two TCP connections: KISS frames on one port (8100) and the
@@ -81,7 +82,12 @@ receiver in turn, 22 s each (the lines `try N 58=.. 2b=..` and `try end N sync= 
 --baud up to 6347, where the chip's rate register ends; --reg72 gives the register's word
 itself. --late MS (rx): the Mini says a packet's line and draws its screen MS behind the over,
 not between its packets (at 4800 baud every second packet was lost to that: the next one's
-words overflowed the chip's eight). Nothing passes or fails: the lines are the result.
+words overflowed the chip's eight). `rate gears`: the module changes its rate while it runs
+(mod/link.h -D LINK_GEARS, link_gear): eight overs of one packet at power step 104, at 2400,
+4800, 6347 and 1200 baud and round again (`link tx D q=.. gear=4800`), and the Pluto's modem
+with --baud auto --echo reads each at whichever rate it came and answers it at that rate, which
+the Mini, now listening at it, says as `link rx D q=.. n=0d`. Nothing passes or fails: the
+lines are the result.
 
 Only our own radios, and no Bluetooth address but theirs in any line (tools/bench_ble.py, whose
 Bluetooth side this uses). What a frame carries is never written to a log, only its size:
@@ -928,11 +934,23 @@ RATE_TX_S = 230                        # linkrx's run for the sweep: ten overs 2
 RATE_TRY_S, RATE_TRIES = 22, 10        # linkrx -D LINK_TRY: seconds a setting, settings (mod/linkrx.c TRY_N)
 RATE_ID_S = 8.5                        # the Pluto's ident before and after an over, and its turn-round
 RATE_BAUDS = (1200, 6347)              # REG_72 is the rate x 10.32444 in 16 bits
+RATE_GEAR_PINGS = 8                    # `rate gears`: the link's four rates twice round
+RATE_GEAR_PING_S = 20                  # from an over's end to the next: the Pluto's answer with its idents fits
+RATE_GEARS_S = RATE_GEAR_PINGS * (RATE_GEAR_PING_S + 5) + 15
 
 
 def rate_mod_args(kind, baud, reg72=None, late=0):
     """linkrx.c's build for a rate trial. late (ms, rx): the lines and the screen behind the over
     (-D LINK_LATE), not between its packets"""
+    if kind == "gears":
+        return ["--level", "4",
+                "-D", "LINK_GEARS=1",
+                "-D", "LINK_GEAR_PING=1",
+                "-D", f"LINK_PING={RATE_GEAR_PINGS}",
+                "-D", f"LINK_PA={JOB_FAR_PA}",
+                "-D", f"LINK_PING_S={RATE_GEAR_PING_S}",
+                "-D", "LINK_LATE=300",
+                "-D", f"LINK_SECONDS={RATE_GEARS_S}"]
     rate = ([] if baud == 2400 and reg72 is None else ["-D", f"LINK_BAUD={baud}"]) \
         + ([] if reg72 is None else ["-D", f"LINK_REG72=0x{reg72:04X}"])
     if kind == "tx":
@@ -970,11 +988,12 @@ def rate_job_dict(kind, jid, who, checkout, batt, mod, baud, dev=3000):
 
     far = ["--kiss-port", str(JOB_FAR_PORTS[0]), "--cmd-port", str(JOB_FAR_PORTS[1])]
     batt_step = {"do": "mini.system", "ask": "mod", "module": batt, "sha256": sha(batt), "seconds": 10}
-    run_s = RATE_TX_S if kind == "tx" else rate_rx_s()
+    run_s = {"tx": RATE_TX_S, "gears": RATE_GEARS_S}.get(kind) or rate_rx_s()
     session = RATE_UPLOAD_S + run_s
     pluto = {"do": "pluto", "args": ["tnc", *far,
                                      "--gain", str(JOB_FAR_GAIN),
-                                     "--baud", str(baud),
+                                     "--baud", "auto" if kind == "gears" else str(baud),
+                                     *(["--echo"] if kind == "gears" else []),
                                      "--dev", str(dev),
                                      "--minutes", str(-(-(session + 45) // 60)),
                                      *(["--beacon", str(rate_rx_overs(baud))] if kind == "rx" else []),
@@ -1008,7 +1027,8 @@ def rate_write(o):
                                 timeout=30, check=True).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         commit = "nogit"
-    name = f"mini-rate-{o.kind}{o.baud}" + (f"-d{o.dev}" if o.kind == "rx" else "") + ("-late" if o.late else "")
+    name = "mini-rate-gears" if o.kind == "gears" else \
+        f"mini-rate-{o.kind}{o.baud}" + (f"-d{o.dev}" if o.kind == "rx" else "") + ("-late" if o.late else "")
     out = os.path.realpath(os.path.expanduser(o.out or os.path.join(job_work(), "runs", f"{name}-{commit}")))
     if not (out + os.sep).startswith(job_work() + os.sep):
         sys.exit(f"{out}: the job's files go under {job_work()} (the runner takes modules from there)")
@@ -1017,7 +1037,8 @@ def rate_write(o):
         batt, mod = (os.path.realpath(os.path.expanduser(p)) for p in (o.batt, o.mod))
     else:
         mods = os.path.join(repo, "radios", "uv5rmini")
-        batt, mod = os.path.join(out, "batt.m5u"), os.path.join(out, f"linkrx-{o.kind}{o.baud}.m5u")
+        batt = os.path.join(out, "batt.m5u")
+        mod = os.path.join(out, "linkrx-gears.m5u" if o.kind == "gears" else f"linkrx-{o.kind}{o.baud}.m5u")
         for path, src, args in ((batt, "batt.c", []), (mod, "linkrx.c", rate_mod_args(o.kind, o.baud, o.reg72, o.late))):
             subprocess.run([sys.executable, os.path.join(mods, "tools", "mini_mod.py"), "build",
                             os.path.join(mods, "mod", src), *args, "-o", path], check=True)
@@ -1030,6 +1051,8 @@ def rate_write(o):
     for name, m in (("batt  ", batt), ("linkrx", mod)):
         print(f"{name}  {os.path.getsize(m)} B {hashlib.sha256(open(m, 'rb').read()).hexdigest()}")
     print(f"job {jid}: " + (f"the Mini's deviation sweep at {o.baud} baud, the Pluto measuring" if o.kind == "tx" else
+                            f"the Mini's {RATE_GEAR_PINGS} overs, each at the next of the link's four rates, the Pluto "
+                            "following and answering each at its rate" if o.kind == "gears" else
                             f"the Pluto sending at {o.baud} baud, +-{o.dev} Hz; the Mini through its receiver's "
                             f"{RATE_TRIES} settings, {RATE_TRY_S} s each"))
     print(f"run it:  {os.path.join(job_work(), 'bin', 'bench_runner.py')} submit {path}")
@@ -1123,10 +1146,12 @@ def options(argv=None):
     jb.add_argument("--batt", help="a built battery module, with --ble: nothing is built")
     jb.add_argument("--ble", help="a built Bluetooth link module (BLE_SECONDS as this tool would build it)")
     rt = sub.add_parser("rate")
-    rt.add_argument("kind", choices=("tx", "rx"), help="tx: the Mini sends its deviation sweep, the Pluto measures; "
-                    "rx: the Pluto sends, the Mini goes through its receiver's settings")
+    rt.add_argument("kind", choices=("tx", "rx", "gears"),
+                    help="tx: the Mini sends its deviation sweep, the Pluto measures; "
+                    "rx: the Pluto sends, the Mini goes through its receiver's settings; "
+                    "gears: the Mini changes its rate from over to over, the Pluto follows and answers")
     rt.add_argument("out", nargs="?")
-    rt.add_argument("--baud", type=int, required=True)
+    rt.add_argument("--baud", type=int, help="tx and rx: the rate")
     rt.add_argument("--reg72", type=lambda x: int(x, 0), help="REG_72 itself, when it is not the rate x 10.32444")
     rt.add_argument("--dev", type=int, default=3000, help="rx: the Pluto's deviation, Hz")
     rt.add_argument("--late", type=int, default=0, help="rx: the Mini says its lines and draws its screen this "
@@ -1150,6 +1175,10 @@ def options(argv=None):
         if not 0 <= o.seconds <= SECONDS_MAX or not 4.0 <= o.over_s <= 60.0 or o.leave_after < 0:
             ap.error(f"--seconds up to {SECONDS_MAX:g}, --over-s 4 to 60, --leave-after not negative")
     if o.cmd == "rate":
+        if (o.kind == "gears") != (o.baud is None) or (o.kind == "gears" and (o.reg72 is not None or o.late)):
+            ap.error("--baud with tx and rx; gears takes neither it nor --reg72 or --late")
+        if o.kind == "gears":
+            o.baud = 2400
         if not RATE_BAUDS[0] <= o.baud <= RATE_BAUDS[1] or not 500 <= o.dev <= 6000 \
                 or (o.reg72 is not None and not 0 < o.reg72 <= 0xFFFF) or bool(o.batt) != bool(o.mod) \
                 or not (o.late == 0 or (o.kind == "rx" and 50 <= o.late <= 2000)):

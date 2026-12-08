@@ -216,6 +216,21 @@ def test_the_rate_trial_jobs_are_ones_the_runner_takes(tmp_path, monkeypatch, ca
     overs = int(tnc[tnc.index("--beacon") + 1])
     assert overs == bt.rate_rx_overs(4800) and 275 < overs * (0.45 + 2.22 + bt.RATE_ID_S) < 320
     assert overs * 5 <= 240 and bt.rate_rx_overs(1200) * 5 <= 240
+    # the gears: the Pluto follows the rate and answers; the module changes it from over to over
+    assert bt.main(["rate", "gears", str(out), "--id", "mini-rate-test-gears", *built]) == 0
+    assert "each at the next of the link's four rates" in capsys.readouterr().out
+    j = json.loads((out / "JOB.json").read_text())
+    assert br.check_job(j) == []
+    tnc = j["steps"][2]["args"]
+    assert tnc[tnc.index("--baud") + 1] == "auto" and "--echo" in tnc and "--beacon" not in tnc
+    assert float(tnc[tnc.index("--minutes") + 1]) * 60 >= bt.RATE_UPLOAD_S + bt.RATE_GEARS_S
+    assert j["steps"][3]["seconds"] == bt.RATE_GEARS_S + 30
+    g = bt.rate_mod_args("gears", 2400)
+    assert g[:2] == ["--level", "4"] and all(f"LINK_{k}" in g for k in ("GEARS=1", "GEAR_PING=1", "PING=8", "LATE=300"))
+    for bad in (["rate", "gears", str(out), "--baud", "4800"], ["rate", "gears", str(out), "--late", "300"],
+                ["rate", "tx", str(out)]):
+        with pytest.raises(SystemExit):
+            bt.main(bad)
     # the builds: the link's own rate is CI's sweep build as it is; another rate says so; the rate register's word
     assert "LINK_BAUD" not in " ".join(bt.rate_mod_args("tx", 2400))
     assert "LINK_BAUD=4800" in bt.rate_mod_args("tx", 4800) and "LINK_DEV_SWEEP=1" in bt.rate_mod_args("tx", 4800)
