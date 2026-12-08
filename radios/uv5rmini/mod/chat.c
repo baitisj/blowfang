@@ -52,7 +52,9 @@
 
 #ifndef CHAT_DIAG
 #define CHAT_DIAG 0                     /* bench bisection: 1 leaves the RF link out (no arm, no
-                                           polls, no overs), 2 draws nothing after the start */
+                                           polls, no overs), 2 draws nothing after the start,
+                                           4 reads no radio keys, 8 opens the keyboard with no
+                                           autorepeat (bt_kbd_open(0), as the layer's own test) */
 #endif
 #ifndef CHAT_CALL
 #define CHAT_CALL "AG7EW-5"
@@ -537,7 +539,7 @@ static void chat_start(const mm_api_t *api) {
   dirty = D_STATUS | D_SB | D_RULE | D_EDIT;
   if (!(CHAT_DIAG & 1)) link_arm(api, &CH_LINK);
 #ifdef CHAT_BT
-  bt_kbd_open(120);
+  bt_kbd_open((CHAT_DIAG & 8) ? 0 : 120);
 #endif
   p = mm_put(t, "chat start call=" CHAT_CALL " gear=");
   p = mm_int(p, chat_gears[C.gear].baud);
@@ -558,7 +560,7 @@ static void chat_start(const mm_api_t *api) {
 static int chat_pass(uint32_t now) {
   char *p, *t = t_line;
   if (CHAT_SECONDS && now - chat_t0 >= CHAT_SECONDS * 1000u && CH_TX.st == LT_IDLE && chat_txq_head == chat_txq_tail) return 1;
-  quit |= radio_keys(now);
+  if (!(CHAT_DIAG & 4)) quit |= radio_keys(now);
 #ifdef CHAT_BT
   quit |= keyboard();
 #endif
