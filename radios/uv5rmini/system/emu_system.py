@@ -895,7 +895,7 @@ def main():
                                   r"irq=00000000$"),
                        re.compile(gates % "[0-9a-f]"),
                        "ble rc 0 at 00000000 qfull 0 sem 1",
-                       "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0",
+                       "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0",
                        "BFSY 7 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.tx:
@@ -960,7 +960,7 @@ def main():
                        f"ble link rx=0 bad=0 tx={len(ble_overs)} kiss in={o.ble_link_frames} out=0 dropped=0 again=0 "
                        f"sync=0000 pkts={o.ble_link_frames}",
                        "ble rc 0 at 00000000 qfull 0 sem 1",
-                       "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0",
+                       "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0",
                        "BFSY 7 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.batt:
