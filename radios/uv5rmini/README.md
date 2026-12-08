@@ -236,8 +236,12 @@ full image; the build is reproducible, so a local build has the same checksum), 
 pinned base image, builds the two trial images there, checks each, and writes the flash jobs
 (docs/bench-runner.md, "The UV-5R Mini"): the base firmware through stock's update mode, trial
 image 1 through the base firmware's own listener, trial image 2 through our core, as three jobs
-or as one. CI runs the same script, compares its images with the ones the simulator tested and
-checks the jobs with the runner's own check.
+or as one. Every job identifies the radio before its first flash, as the runner's gate asks
+(docs/bench-runner.md, "Identify before flash"): the armed base-firmware job first asks what
+the radio runs now (`--now stock`: the CPS ident through `kplug.read`; `n39`: its telemetry;
+`system`: the system image's report), and trial image 2 alone, for a radio waiting in our core,
+starts with `mini.identify` as a recovery. CI runs the same script, compares its images with
+the ones the simulator tested and checks the jobs with the runner's own check.
 
 ## system/: the first system image (MIT, with the core's Apache-2.0 cable UART)
 
