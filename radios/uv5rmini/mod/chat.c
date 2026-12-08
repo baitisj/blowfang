@@ -506,7 +506,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       api->say(t);
       dirty |= D_STATUS;
     }
-    draw_some();
+    if (!L.rx.in_pkt) draw_some();      /* nothing slow while a packet comes in (the FIFO holds 8 words) */
     api->delay_us(1000);
   }
   if (X.st != LT_IDLE) link_tx_end(api, &L, &X, -4);
