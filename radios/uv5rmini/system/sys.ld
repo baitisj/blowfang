@@ -43,10 +43,14 @@ SECTIONS {
   __data_load = LOADADDR(.data);
   .bss (NOLOAD) : ALIGN(4) {
     __bss_start = .;
+    /* JieLi's classic baseband reaches its frames as 16-bit offsets above bd_base (the address
+       bredr_bd_init writes to 0x1CFC44; link_inquiry_scan_try_timeout_enable asserts when a
+       bt_malloc frame lies below it or 64 KB past it). So bd_base goes first and the heap and
+       every other buffer after it (2026-12-08: bt_heap below bd_base = rc -202 at scan enable) */
+    *(.bd_base)
     *(.bss*)
     *(COMMON)
     *(.*_bss)
-    *(.bd_base)
     *(.bredr_rxtx_bulk)
     *(.bredr_tx_bulk)
     *(.bredr_rx_bulk)
@@ -57,6 +61,7 @@ SECTIONS {
   __stack_top = ORIGIN(ram) + LENGTH(ram);
   /* the RAM arena for modules (mod/mm_arena.h) lies between the image's own RAM and the stacks */
   ASSERT(__bss_end <= MM_ARENA, "RAM: data + bss reach into the module arena")
+  ASSERT(DEFINED(bd_base) ? __bss_end - bd_base <= 0x10000 : 1, "RAM: classic baseband buffers past 64 KB above bd_base")
   ASSERT(MM_ARENA + MM_ARENA_SIZE <= __sstack_top - 0x2000, "RAM: the module arena collides with the stacks")
   /DISCARD/ : { *(.comment) *(.note*) }
 }
