@@ -1390,6 +1390,7 @@ def main(argv=None):
     tn.add_argument("--beacon", type=int, default=0, help="send this many full overs of its own, for a receiver under test")
     tn.add_argument("--beacon-after", type=float, default=0.0, help="seconds before the first of them")
     tn.add_argument("--out", help="the counts as JSON, when it stops")
+    tn.add_argument("--heard", help="every new data packet heard, a JSON line each (utc, seq, data hex), appended")
     tx_args(tn)
     tn.set_defaults(gain=-40.0)
     cw = sub.add_parser("cw", help="a keyed carrier (real CW) for a BFO receiver: TEXT at each of --levels")

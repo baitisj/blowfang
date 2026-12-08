@@ -291,6 +291,17 @@ jobs:
           # the headset module (mod/hshost.c, the HFP Audio Gateway on image 8's controller)
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hshost.c --level 5 \
             -o "$RUNNER_TEMP/mods/hshost.m5u"
+          # step 4 (mod/hssotto.c): the host + 96 MHz (JieLi's clock code) + slim sotto + the link's
+          # overs, one translation unit: its size under the 64 KB limit, no file-scope name twice
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hssotto.c --level 5 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/hssotto.m5u" > "$RUNNER_TEMP/hssotto.txt"
+          cat "$RUNNER_TEMP/hssotto.txt"
+          code=$(sed -n 's/.*(code \([0-9]*\),.*/\1/p' "$RUNNER_TEMP/hssotto.txt")
+          echo "hssotto code $code B, $((65536 - code)) B under the 64 KB limit"
+          test "$code" -gt 0 && test "$code" -le 63488
+          python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/hshost.c -- \
+            radios/uv5rmini/mod/link.h c/fixed/sotto_fx_slim.c c/fixed/fx_tables.c
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"

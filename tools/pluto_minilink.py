@@ -299,8 +299,11 @@ class PlutoRadio:
     cb = None                           # (as a stand-in radio's peer: nothing is notified here)
 
     def __init__(self, rig, log, dev=3000.0, sleep=asyncio.sleep, now=time.monotonic, baud=BAUD, beacon=0,
-                 beacon_after=0.0, gears=None, echo=False):
+                 beacon_after=0.0, gears=None, echo=False, heard=None):
         self.rig, self.log, self.dev, self.sleep, self.now, self.baud = rig, log, dev, sleep, now, baud
+        # --heard FILE: every new data packet heard, one JSON line each (utc, seq, data in hex), for
+        # a tool that checks what came over the air against the sender's own record
+        self.heard = heard
         # --baud auto: every burst is tried at each of these, and the modem sends at the rate
         # the far end was last heard at (baud until then)
         self.gears = tuple(gears) if gears else None
@@ -321,6 +324,14 @@ class PlutoRadio:
             self.stats["gears"], self.stats["gear"], self.stats["shifts"] = list(self.gears), baud, 0
         if echo:
             self.stats["answers"] = 0
+
+    def note_heard(self, p):
+        import json
+        from datetime import datetime, timezone
+        line = {"utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "seq": p["seq"],
+                "data": bytes(p["data"]).hex()}
+        with open(self.heard, "a") as f:
+            f.write(json.dumps(line) + "\n")
 
     def send(self, body):
         if len(self.q) >= QUEUE_MAX:
@@ -382,6 +393,8 @@ class PlutoRadio:
                             self.stats["packets_heard"] += 1
                             new.append(p["seq"])
                             host.heard(p["data"])
+                            if self.heard:
+                                self.note_heard(p)
                         else:           # a K6's echo of somebody's data: nobody's frame
                             self.stats["echoes"] += 1
                     if self.echo and new and len(self.q) < QUEUE_MAX:
@@ -479,7 +492,7 @@ def run(a):
     if not 0 <= beacon <= QUEUE_MAX // OVER_PKTS or not 0 <= after <= 600:
         raise SystemExit(f"--beacon 0..{QUEUE_MAX // OVER_PKTS} overs, --beacon-after 0..600 s")
     radio = PlutoRadio(rig, log, dev=a.dev, baud=baud, beacon=beacon, beacon_after=after, gears=gears,
-                       echo=bool(getattr(a, "echo", False)))
+                       echo=bool(getattr(a, "echo", False)), heard=getattr(a, "heard", None))
     out = {"radio": "pluto", "modems": []}
     print(f"link modem on {a.hz} Hz for {a.minutes:g} min: TX gain {a.gain:g} dB, +-{a.dev:g} Hz, RX gain {a.rx_gain} dB"
           + (f", {baud} baud" if baud != BAUD else "")
