@@ -94,20 +94,36 @@ static void hs_in(int type, const uint8_t *p, int n) {
   if (type == 2 && free_acl) free_acl((uint8_t *)(uintptr_t)p);   /* copied: give it back */
 }
 
-static void pcm_line(void) {
-  char t[96], *p;
-  uint32_t rms = 0, sq = (uint32_t)(sec_n ? sec_sq / sec_n : 0);
+/* a second of the headset's voice: kept while the voice link is up and printed after it (a
+ * ~44-character line is ~46 ms of the 9600-baud cable, and the radio's packets to the headset
+ * stop meanwhile: a hole in the talk-start beep, job mini-hssubh-cbc7729-a) */
+#define HS_PCM_HELD 32
+static uint16_t ps_n[HS_PCM_HELD], ps_rms[HS_PCM_HELD], ps_peak[HS_PCM_HELD], ps_lost[HS_PCM_HELD];
+static uint32_t ps_in, ps_out;
+static void pcm_keep(void) {
+  uint32_t rms = 0, sq = (uint32_t)(sec_n ? sec_sq / sec_n : 0), k = ps_in % HS_PCM_HELD;
   while ((rms + 1) * (rms + 1) <= sq) rms++;      /* (once a second: a slow root is fine) */
-  p = mm_int(mm_put(t, "hs pcm sec="), (int32_t)++n_sec);
-  p = mm_int(mm_put(p, " n="), (int32_t)sec_n);
-  p = mm_int(mm_put(p, " rms="), (int32_t)rms);
-  p = mm_int(mm_put(p, " peak="), (int32_t)sec_peak);
-  mm_int(mm_put(p, " lost="), (int32_t)(S.esco_lost - sec_lost0));
-  hs_say(t);
+  if (ps_in - ps_out < HS_PCM_HELD) {
+    ps_n[k] = (uint16_t)sec_n;
+    ps_rms[k] = (uint16_t)rms;
+    ps_peak[k] = (uint16_t)sec_peak;
+    ps_lost[k] = (uint16_t)(S.esco_lost - sec_lost0);
+    ps_in++;
+  }
   sec_n = 0;
   sec_sq = 0;
   sec_peak = 0;
   sec_lost0 = S.esco_lost;
+}
+static void pcm_line(void) {                       /* the oldest kept second */
+  char t[96], *p;
+  uint32_t k = ps_out++ % HS_PCM_HELD;
+  p = mm_int(mm_put(t, "hs pcm sec="), (int32_t)++n_sec);
+  p = mm_int(mm_put(p, " n="), (int32_t)ps_n[k]);
+  p = mm_int(mm_put(p, " rms="), (int32_t)ps_rms[k]);
+  p = mm_int(mm_put(p, " peak="), (int32_t)ps_peak[k]);
+  mm_int(mm_put(p, " lost="), (int32_t)ps_lost[k]);
+  hs_say(t);
 }
 
 static void hs_poll(uint32_t bt_ms) {
@@ -155,7 +171,8 @@ static void hs_poll(uint32_t bt_ms) {
     }
   }
   st = hag_state();
-  if (st == HAG_TALK && ms - t_sec >= 1000u) { t_sec = ms; pcm_line(); }
+  if (st == HAG_TALK && ms - t_sec >= 1000u) { t_sec = ms; pcm_keep(); }
+  if (st != HAG_TALK && ps_out != ps_in) pcm_line();   /* (after the voice link) */
   if (st != last_st) { last_st = st; hs_screen(st); }
   ptt = A->keys() & (MM_PTT_A | MM_PTT_B);         /* the radio's own PTT opens the voice link */
 #ifdef HS_AUTO_TALK
