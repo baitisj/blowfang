@@ -313,6 +313,14 @@ static int t_can_send(u8 type) { (void)type; return 1; }
  * the host reads it there and gives it back itself (LE: ll_hci_private_free_dma_rx; classic:
  * lmp_hci_private_free_acl_packet), so classic packets of any length come up whole. */
 static struct { u8 type, len, b[IN_SZ]; const u8 *p; u16 n; } in[IN_N];
+/* With the ring full a dropped ACL buffer was never given back, and a link loses its data for
+ * good once the controller's receive buffers are all out (LE has 7; see t_send). So data that
+ * finds the ring full waits here instead, by pointer, after the ring: more places than the
+ * controller has LE buffers, and the classic pool's packets are given back as fast. */
+#define ACL_OV 16
+static struct { const u8 *p; u16 n; } acl_ov[ACL_OV];
+static volatile u32 ov_head, ov_tail;
+static u32 ov_used, acl_lost;
 #else
 static struct { u8 type, len, b[IN_SZ]; } in[IN_N];
 #endif
@@ -338,6 +346,16 @@ static int t_send(int type, const u8 *packet, int size) {   /* controller -> hos
   ev_last = (u32)(type & 0xFF) << 24 | (u32)(size > 0 ? packet[0] : 0) << 16 |
             (u32)(size > 1 ? packet[1] : 0) << 8 | (u32)(size > 2 ? packet[2] : 0);
   local_irq_disable();
+#ifdef BT_IMAGE
+  if (in_keep_full && (in_head + 1) % IN_N != in_tail) {   /* the kept event first: in order */
+    in[in_head].type = in_keep.type;
+    in[in_head].len = in_keep.len;
+    memcpy(in[in_head].b, in_keep.b, in_keep.len);
+    in[in_head].p = 0;
+    in_head = (in_head + 1) % IN_N;
+    in_keep_full = 0;
+  }
+#endif
   if (size >= 0 && size <= IN_SZ && (in_head + 1) % IN_N == in_tail && !in_keep_full &&
       t_must_keep(type, packet, size)) {
     in_keep.type = (u8)type;
@@ -346,7 +364,16 @@ static int t_send(int type, const u8 *packet, int size) {   /* controller -> hos
     in_keep_full = 1;
     in_kept++;
 #ifdef BT_IMAGE
-  } else if (type == 2 && size >= 0 && (in_head + 1) % IN_N != in_tail) {
+  } else if (type == 2 && size >= 0 && (ov_head != ov_tail || (in_head + 1) % IN_N == in_tail)) {
+    if ((ov_head + 1) % ACL_OV != ov_tail) {       /* (behind any already waiting: in order) */
+      acl_ov[ov_head].p = packet;
+      acl_ov[ov_head].n = (u16)size;
+      ov_head = (ov_head + 1) % ACL_OV;
+      ov_used++;
+    } else {
+      acl_lost++;                                  /* 23 buffers out at once: cannot happen with LE */
+    }
+  } else if (type == 2 && size >= 0) {
     in[in_head].type = 2;
     in[in_head].p = packet;
     in[in_head].n = (u16)size;
