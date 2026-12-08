@@ -301,7 +301,10 @@ jobs:
           echo "hssotto code $code B, $((65536 - code)) B under the 64 KB limit"
           test "$code" -gt 0 && test "$code" -le 63488
           python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/hshost.c -- \
-            radios/uv5rmini/mod/link.h c/fixed/sotto_fx_slim.c c/fixed/fx_tables.c
+            radios/uv5rmini/mod/link.h \
+            radios/uv5rmini/mod/slim_small.h \
+            c/fixed/sotto_fx_slim.c \
+            c/fixed/fx_tables.c
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"

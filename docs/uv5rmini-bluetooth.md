@@ -201,6 +201,23 @@ Recommendation: route 1 inside the shared module; route 2's probe as a side test
 7. Unverified: battery reads during a key-up racing the controller's ADC use (`rf_tx_on`,
    `link.h`); 440 MHz transmit desensing 2.4 GHz (would explain three overs instead of two).
 
+Second review (2026-12-08, the keyboard layer, chat and the headset host; fixed, each with a
+host test where one could catch it):
+
+- **A bonded keyboard could not come back after 40 s.** The pairing timer kept the last pairing
+  packet's time, so on a reconnect it fired on the first pass while encryption was starting and
+  sent Pairing Failed. The encryption now stamps its own time; the SMP and ATT timers, the
+  pending pairing request and the pending DHKey are cleared when a link goes.
+- **The P-256 key's first half was a constant.** The key is made when the keyboard is opened,
+  before any LE Rand answer, and the random pool gave out AES(0, 0) first. The pool now stirs
+  in four reads of the chip's random register (JL_RAND, 0x1E3B00, which JieLi's `rand32()` and
+  micro-ecc's default RNG read) before anything comes out.
+- **Chat ignored Caps Lock.** It took a key's character from its own table; it now takes the
+  layer's (which knows Caps Lock), and the character tables leave chatimg and chatkbd.
+- **Image 8 drops classic events longer than 72 bytes** (`t_send`: an extended inquiry result,
+  a remote name) where `mini_mod.h` says they arrive cut to 72. The headset host does not ask
+  for either today; to fix with the next image.
+
 ## Steps
 
 - **A (no flash):** done 2026-12-08 up to the keyboard host on the PC and in the simulator,

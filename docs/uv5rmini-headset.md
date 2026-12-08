@@ -206,6 +206,19 @@ pairing mode), outside his working hours.
    ends by the watchdog's reset, a sure way back after JieLi's clock set-up). Store and forward
    for now: at 2400 baud with each packet twice an over carries 1.2 s of speech in about 8 s, so
    sending while talking needs fewer copies, a faster gear or longer packets.
+   **Rerun 2026-12-08 11:33Z** (`-D HS_TALKS=1 -D HS_RESET_END=1`): the module ended by itself
+   after its 8 overs (36 packets, seq 1-36), reset on purpose, and the image came back in 7.6 s
+   (id and battery answered); the Pluto read 36 of 36, the air check passed and both bitstreams
+   decode to the same 8.52 s. The headset link still ends with reason 08 about 10 s after our
+   disconnect (rc 0).
+5. **Smaller (review, 2026-12-08).** `mod/slim_small.h` fetches the codebook stages by name and
+   computes the DCT rows from their 21 magnitudes, so the 5 KB stage-3 codebook and the 800-byte
+   `fx_dct` stay out of a module (bit-exact: CI codes the test talker both ways, and the
+   simulator runs `hsenc.c` with it against the plain PC twin); `hshost.c` resolves the
+   controller's functions from one string table. hssotto 60,168 -> 53,888 B of code, hshost
+   12,536 -> 11,960 B, hsenc 43,312 -> 37,616 B. `hfp_ag.c`: a long RFCOMM test command
+   overflowed a 16-byte buffer (its first 14 bytes now come back), multiplexer messages longer
+   than their frame are dropped, and a link's unsent AT answers no longer go to the next link.
 
 ## Open questions
 
