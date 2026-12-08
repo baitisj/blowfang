@@ -15,6 +15,13 @@
  * more feeding, as mod/hang.c, whose recovery is proven on the radio), so the
  * image always comes back up at the bootloader's clocks whatever the tree was left in; with 0 it
  * returns the loop count a millisecond at the highest step and leaves the clock at CLK_HOME.
+ *
+ * First radio run (2026-12-08, job mini-clk-2c87689-a): after clk_early_init the cable's lines
+ * stopped being readable although the module went on to its end (the tool counted ~35 lines it
+ * could not read): JieLi's account says the UART clock is 48 MHz both before and after, so the
+ * UART's real clock is not what the account says. With CLK_SWEEP (the default) every step after
+ * the first says its lines again at the divisor of each UART clock in CLK_UARTS ("clk u<MHz>"
+ * in front): the lines the host can read name the UART's real clock at that step.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 
@@ -23,6 +30,13 @@
 #endif
 #ifndef CLK_STEPS
 #define CLK_STEPS 48000000u, 96000000u, 120000000u, 48000000u
+#endif
+
+#ifndef CLK_SWEEP
+#define CLK_SWEEP 1
+#endif
+#ifndef CLK_UARTS                       /* MHz: the UART clocks tried at every step */
+#define CLK_UARTS 12, 24, 32, 40, 48, 60, 64, 80, 96, 120, 160, 192, 240
 #endif
 
 #ifndef CLK_RESET_END
@@ -88,12 +102,15 @@ char boot_info[64];
  * change, exit after it. Ours sets the cable UART from the new UART clock, as JieLi's
  * uart_dev.c does from its own handler. */
 static void cable_enter(void) {}
+static void cable_at(u32 uart, u32 lsb) {
+  if (lsb) UT_OTCNT = lsb / 1000000u * (30000000u / CABLE_BAUD);
+  UT_BAUD = (uart / CABLE_BAUD >> 2) - 1u;
+  UT_CON1 = (UT_CON1 & ~0x30u) | ((uart / CABLE_BAUD) << 4 & 0x30u);
+}
 static void cable_exit(void) {
   u32 uart = clock_get_uart_freq(), lsb = clock_get_lsb_freq();
   if (!uart || !lsb) return;
-  UT_OTCNT = lsb / 1000000u * (30000000u / CABLE_BAUD);
-  UT_BAUD = (uart / CABLE_BAUD >> 2) - 1u;
-  UT_CON1 = (UT_CON1 & ~0x30u) | ((uart / CABLE_BAUD) << 4 & 0x30u);
+  cable_at(uart, lsb);
   fixes++;
 }
 struct clock_critical_handler {
@@ -123,22 +140,25 @@ static u32 loops_per_ms(void) {
   return n / 100u;
 }
 
-static void say_regs(void) {
-  char t[128], *p = mm_put(t, "clk reg 1e0000:");
-  for (u32 a = 0x1E0000u; a < 0x1E0060u; a += 4) {
-    *p++ = ' ';
-    p = mm_hex(p, REG32(a), 8);
+/* the clock registers, eight words a line (the image's lines are cut past about 200) */
+static void say_regs(const char *tag) {
+  for (u32 a = 0x1E0000u; a < 0x1E0060u; a += 32) {
+    char t[128], *p = mm_put(t, tag);
+    p = mm_put(p, "reg ");
+    p = mm_hex(p, a, 6);
+    *p++ = ':';
+    for (u32 k = 0; k < 32; k += 4) {
+      *p++ = ' ';
+      p = mm_hex(p, REG32(a + k), 8);
+    }
+    *p = 0;
+    A->say(t);
   }
-  A->say(t);
 }
 
-static u32 step(const char *what, u32 hz) {
-  static char l1[11], l2[11];
-  const char *text[4] = {"CLOCK TEST", l1, l2, ""};
+static void say_step(const char *tag, const char *what, u32 hz, u32 lpm) {
   char t[160], *p;
-  u32 lpm = loops_per_ms();
-
-  p = mm_put(t, "clk ");
+  p = mm_put(t, tag);
   p = mm_put(p, what);
   p = mm_put(p, " ask=");
   p = dec(p, hz / 1000000u);
@@ -154,18 +174,36 @@ static u32 step(const char *what, u32 hz) {
   p = dec(p, clock_get_uart_freq() / 1000u);
   p = mm_put(p, " spi=");
   p = dec(p, clock_get_spi_freq() / 1000u);
-  p = mm_put(p, " baud=");
-  p = mm_hex(p, UT_BAUD, 4);
   p = mm_put(p, " fixes=");
   p = dec(p, fixes);
   p = mm_put(p, " loops=");
   dec(p, lpm);
   A->say(t);
-  say_regs();
+  say_regs(tag);
+}
+
+static u32 step(const char *what, u32 hz) {
+  static char l1[11], l2[11];
+  const char *text[4] = {"CLOCK TEST", l1, l2, ""};
+  u32 lpm = loops_per_ms();
+
+  say_step("clk ", what, hz, lpm);
   dec(mm_put(l1, "ASK "), hz / 1000000u);
   dec(mm_put(l2, "LOOP "), lpm);
   A->lines(text, 3);
   A->delay_us(400000);                  /* the lines out at 9600 baud before the next change */
+  if (CLK_SWEEP && hz) {
+    static const u32 uarts[] = {CLK_UARTS};
+    for (u32 k = 0; k < sizeof uarts / sizeof uarts[0]; k++) {
+      char tag[12];
+      mm_put(dec(mm_put(tag, "clk u"), uarts[k]), " ");
+      cable_at(uarts[k] * 1000000u, 0);
+      A->delay_us(20000);               /* the host's reader over a stretch of noise */
+      say_step(tag, what, hz, lpm);
+      A->delay_us(100000);
+    }
+    cable_exit();
+  }
   return lpm;
 }
 
