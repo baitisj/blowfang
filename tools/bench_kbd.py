@@ -3,7 +3,7 @@
 host (the UV-5R Mini's radios/uv5rmini/mod/bt/bt_kbd.c), for the bench runner's ble.kbd step: the
 keyboard test with no hands.
 
-  bench_kbd.py standin OUT.json --log FILE [--text "AG7EW 73"] [--seconds S]
+  bench_kbd.py standin OUT.json --log FILE [--text "AG7EW 73" | --keys "hi{ENTER}{WAIT5}{UP}"] [--seconds S]
                                 [--start-pattern REGEX] [--start-wait S] [--adapter hci0]
 
 It waits until the radio's module scans (--start-pattern in --log, the module's lines as the runner
@@ -15,6 +15,11 @@ the agent for the passkey, and the agent reads it from the radio's own line ("kb
 passkey 123456"), as a person reads it off the screen. Once the radio has notifications on, it types
 --text (each character pressed and released, Shift where needed), then Caps Lock twice, and waits
 for the radio's account ("kbd typed ...", said when its link has ended or the module ends).
+
+--keys takes the place of --text for an application module that wants keys a line has no character
+for: printable characters as in --text, and {NAME} for ENTER ESC BS TAB DEL HOME END PGUP PGDN UP DOWN
+LEFT RIGHT, {WAITn} for a pause of n seconds (1-60) between keys, {{ for a "{" itself. The radio's
+"kbd typed" line keeps printable characters only, so the check is on the printable part of --keys.
 
 It passes (exit 0) when the passkey was read and given, the text was typed, and the radio's "kbd
 typed" line ends with it. OUT.json has the steps with their times, the radio's light writes (Caps
@@ -90,12 +95,72 @@ def key_of(ch):
     return None
 
 
+NAMED_KEYS = {
+    "ENTER": 0x28,
+    "ESC": 0x29,
+    "BS": 0x2A,
+    "TAB": 0x2B,
+    "HOME": 0x4A,
+    "PGUP": 0x4B,
+    "DEL": 0x4C,
+    "END": 0x4D,
+    "PGDN": 0x4E,
+    "RIGHT": 0x4F,
+    "LEFT": 0x50,
+    "DOWN": 0x51,
+    "UP": 0x52,
+}
+WAIT_MAX, KEYS_MAX = 60, 96
+
+
+def parse_keys(spec):
+    """--keys to a list of items: (mods, usage) for a key, a float for a pause in seconds; None when
+    the spec has a character or a {NAME} no key types"""
+    out = []
+    i = 0
+    while i < len(spec):
+        if spec.startswith("{{", i):
+            out.append(key_of("{"))
+            i += 2
+            continue
+        m = re.match(r"\{([A-Z]+)(\d*)\}", spec[i:])
+        if m:
+            name, n = m.group(1), m.group(2)
+            if name == "WAIT" and n and 1 <= int(n) <= WAIT_MAX:
+                out.append(float(n))
+            elif name in NAMED_KEYS and not n:
+                out.append((0, NAMED_KEYS[name]))
+            else:
+                return None
+            i += m.end()
+            continue
+        k = key_of(spec[i])
+        if k is None or spec[i] == "\n":
+            return None
+        out.append(k)
+        i += 1
+    return out
+
+
+def printable_of(spec):
+    """what the radio's "kbd typed" line should end with after --keys"""
+    return re.sub(r"\{[A-Z]+\d*\}", "", spec.replace("{{", "\0")).replace("\0", "{")
+
+
 def reports(text, caps_twice=True):
     """the 8-byte boot reports that type text: each key down then all up; Caps Lock twice at the end
     (the radio lights it on the keyboard and then puts it out)"""
+    return items_reports([key_of(ch) for ch in text], caps_twice)
+
+
+def items_reports(items, caps_twice=True):
+    """parse_keys' items to reports (bytes) and pauses (floats), Caps Lock twice at the end"""
     out = []
-    for ch in text:
-        mods, usage = key_of(ch)
+    for it in items:
+        if isinstance(it, float):
+            out.append(it)
+            continue
+        mods, usage = it
         out.append(bytes([mods, 0, usage, 0, 0, 0, 0, 0]))
         out.append(bytes(8))
     if caps_twice:
@@ -193,6 +258,7 @@ def options(argv=None):
     s.add_argument("out")
     s.add_argument("--log", required=True, help="the radio module's lines as the runner writes them")
     s.add_argument("--text", default="AG7EW 73")
+    s.add_argument("--keys", help="keys with {ENTER} {UP} {DOWN} ... {WAITn}; takes the place of --text")
     s.add_argument("--seconds", type=float, default=240.0, help="the whole session at most, from the advertising")
     s.add_argument("--start-pattern", default=r"kbd st=1 ")
     s.add_argument("--start-wait", type=float, default=600.0)
@@ -200,6 +266,14 @@ def options(argv=None):
     sub.add_parser("selftest")
     o = ap.parse_args(argv)
     if o.cmd == "standin":
+        if o.keys is not None:
+            items = parse_keys(o.keys)
+            if not items or len(items) > KEYS_MAX or not 0 < len(printable_of(o.keys)) <= TEXT_MAX:
+                ap.error(f"--keys: up to {KEYS_MAX} keys, 1 to {TEXT_MAX} of them printable, names " +
+                         " ".join("{" + k + "}" for k in NAMED_KEYS) + " {WAITn}")
+            o.items, o.text = items, printable_of(o.keys)
+            return o
+        o.items = [key_of(c) for c in o.text] if o.text and all(key_of(c) for c in o.text) else None
         if not o.text or len(o.text) > TEXT_MAX or any(key_of(c) is None or c == "\n" for c in o.text):
             ap.error(f"--text: up to {TEXT_MAX} printable characters a US keyboard types")
         if not 0 < o.seconds <= SECONDS_MAX:
@@ -431,14 +505,17 @@ async def bluez(o, sess):
             sess.step("the radio never listened in time")
             return
         await asyncio.sleep(1.0)
-        for r in reports(o.text):
+        for r in items_reports(o.items):
+            if isinstance(r, float):
+                await asyncio.sleep(r)
+                continue
             if not boot_in.notifying:
                 sess.step("notifications off before the text was typed")
                 return
             boot_in.send(r)
             await asyncio.sleep(KEY_MS)
         sess.res["typed_at"] = round(sess.now() - sess.t0, 2)
-        sess.step(f"typed '{o.text}' and Caps Lock twice")
+        sess.step(f"typed '{o.keys if o.keys is not None else o.text}' and Caps Lock twice")
         while loop.time() < end:
             got = typed_in(read_text(o.log))
             if got is not None and got.endswith(o.text):
@@ -539,7 +616,15 @@ def selftest():
               not any("11:22" in s["what"] for s in res["steps"]), "its result, and no foreign address in it")
         o2 = options(["standin", out, "--log", os.path.join(d, "none.out"), "--start-wait", "0.2"])
         check(main_standin(o2) == 1 and "no /kbd st=1 /" in json.load(open(out))["why"], "no radio: fails at once")
-    for bad in (["--text", "é"], ["--text", "x" * 40], ["--seconds", "2000"], ["--adapter", "eth0"]):
+    it = parse_keys("hi{ENTER}{WAIT5}{UP}{{x")
+    check(it == [(0, 0x0B), (0, 0x0C), (0, 0x28), 5.0, (0, 0x52), (2, 0x2F), (0, 0x1B)], "keys: names, a pause, {{")
+    check(printable_of("hi{ENTER}{WAIT5}{UP}{{x") == "hi{x" and printable_of("{DOWN}") == "", "keys: printable part")
+    rr = items_reports(it, caps_twice=False)
+    check(len(rr) == 13 and rr[6] == 5.0 and rr[7] == bytes([0, 0, 0x52, 0, 0, 0, 0, 0]), "keys: reports and the pause")
+    ok_k = options(["standin", "o.json", "--log", "l", "--keys", "73{ENTER}{DOWN}"])
+    check(ok_k.text == "73" and len(ok_k.items) == 4, "--keys takes the place of --text")
+    for bad in (["--keys", "{NOPE}"], ["--keys", "{WAIT0}"], ["--keys", "{WAIT61}"], ["--keys", "{UP2}"],
+                ["--keys", "x" * 33], ["--keys", ""], ["--keys", "{DOWN}"], ["--text", "é"], ["--text", "x" * 40], ["--seconds", "2000"], ["--adapter", "eth0"]):
         with contextlib.redirect_stderr(open(os.devnull, "w")):
             try:
                 options(["standin", "o.json", "--log", "l"] + bad)

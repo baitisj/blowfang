@@ -203,8 +203,10 @@ Recommendation: route 1 inside the shared module; route 2's probe as a side test
 
 ## Steps
 
-- **A (no flash):** done 2026-12-08 up to the keyboard host on the PC and in the simulator;
-  next on the radio. Split `ble.c` into `mod/bt/` with no behaviour change (the simulator's
+- **A (no flash):** done 2026-12-08 up to the keyboard host on the PC and in the simulator,
+  and on the radio against hamlet's BlueZ as a stand-in keyboard (job mini-kbd-fix-1c1e979-a:
+  paired by passkey in 1.8 s, the line typed and read back, Caps Lock lit and put out); next,
+  Jeff's own keyboard. Split `ble.c` into `mod/bt/` with no behaviour change (the simulator's
   `--ble` and `--ble-link` cases and the host-side ATT test must still pass), fix bugs 1-5, add
   `bt_setup.c`; then the keyboard host, tested with no hands against hamlet's BlueZ acting as a
   boot keyboard, then Jeff's real keyboard.
@@ -215,5 +217,10 @@ Recommendation: route 1 inside the shared module; route 2's probe as a side test
   inquiry) with crypto_toolbox's P-192 for SSP, and export the classic `lmp_hci_*` and
   `lmp_private_*esco*` calls beside the LE ones; its measurement: 89.8 KB code + 7.4 KB statics
   plus ACL pools, which fits the 176 KB trial area (image 7 is 16 KB) and the 54 KB of RAM. Its
-  HFP host and the sotto encoder stay modules.
+  HFP host and the sotto encoder stay modules. Also in step B: raise the system clock. The
+  headset thread measured about 20-24 MIPS under image 7 (the bootloader's clock, likely
+  24 MHz), where headset CVSD plus the slim sotto encoder take 83% of real time; JieLi's own
+  apps run BR23 at 96 MHz or more. Check `tick.c`, the UART divisor and the display's waits
+  when the clock moves. `ble.c` already tells the controller `bt_pll_para(24 MHz, 96 MHz)`, so
+  its busy-waits run long at today's real clock.
 - **C:** audio route 1, the CIS probe, and whatever Jeff picks.
