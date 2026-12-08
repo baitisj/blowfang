@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-img8-fb05aca-flash",
-  "who": "mini",
-  "since": "2026-12-08T10:40:18Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-08T10:42:19Z",
+ "last_poll": "2026-12-08T10:44:14Z",
  "error": null,
  "update": null,
  "battery": {
@@ -39,14 +35,14 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-08T10:40:19Z",
+   "utc": "2026-12-08T10:44:14Z",
    "state": "OK",
-   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 741,
-   "n8": 185,
-   "mv": 8058,
-   "seen": "2026-12-08T10:40:19Z"
+   "why": "7949 mV (reading 731 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 731,
+   "n8": 182,
+   "mv": 7949,
+   "seen": "2026-12-08T10:44:14Z"
   }
  },
- "updated": "2026-12-08T10:42:19Z"
+ "updated": "2026-12-08T10:44:14Z"
 }
