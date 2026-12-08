@@ -1843,6 +1843,8 @@ def test_mini_steps_checked_and_flash_local_only(work):
                 {"do": "mini.system", "ask": "mod", "module": "/tmp/h.c", "sha256": "5" * 64},
                 {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "expect": "crash"},
                 {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "seconds": 300},
+                {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "seconds": 2401,
+                 "timeout": 2440},
                 {"do": "mini.system", "ask": "id", "module": "/tmp/h.m5u"},
                 {"do": "mini.system", "ask": "id", "background": True},
                 {"do": "mini.system", "ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "expect": "hung",
@@ -1863,7 +1865,9 @@ def test_mini_steps_checked_and_flash_local_only(work):
     late = br.check_job(job("m", bg, {"do": "mini.system", "ask": "id"}, freq_mhz="bench"))
     assert len(late) == 1 and "the Mini's cable is the background module's" in late[0]
     for ok in ({"ask": "tune", "hz": 440850000}, {"ask": "rx"}, {"ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64},
-               {"ask": "mod", "module": "/tmp/h.m5m", "sha256": "5" * 64, "expect": "hung", "seconds": 300, "timeout": 340}):
+               {"ask": "mod", "module": "/tmp/h.m5m", "sha256": "5" * 64, "expect": "hung", "seconds": 300, "timeout": 340},
+               # a module that waits for a person (the keyboard host, armed for a real keyboard): 40 min at most
+               {"ask": "mod", "module": "/tmp/h.m5u", "sha256": "5" * 64, "seconds": 2400, "timeout": 2430}):
         assert br.check_job(job("m", dict(ok, do="mini.system"), freq_mhz="bench")) == [], ok
     for ask in ("id", "update", "grab", "stop"):
         assert br.check_job(job("m", {"do": "mini.system", "ask": ask}, freq_mhz="bench")) == []
