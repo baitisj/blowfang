@@ -56,6 +56,9 @@ most a 138-byte frame (raw): four pieces, one over.
 The 128 x 128 glass, in the 6 x 10 font: a status line (gear, keyboard, battery volts, `TX`
 while keyed), eight lines of scrollback (others' lines white, own green, notes grey), a rule
 with the characters left of 120, and the line being typed on two lines with a block cursor.
+A gear change shows only in the status line, never as a scrollback note, and Up at the top
+gear or Down at the bottom flashes "top gear" / "bottom gear" there for 1.5 s: on the radio
+(2026-12-08, the K250 run) nine presses pushed a whole conversation off the screen as notes.
 One text row is drawn each pass of the loop. While an over comes in, the module draws nothing
 and holds what it heard (cable lines, scrollback) until the channel has been quiet 300 ms
 (`-D CHAT_QUIET_MS`): at 4800 baud the next packet's sync comes 113 ms after a packet ends and
