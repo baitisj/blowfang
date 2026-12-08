@@ -836,6 +836,8 @@ static void find(void) {                          /* page the bond, or look for 
   }
 }
 static void inq_one(const uint8_t *a, uint8_t psrm, uint32_t cod, uint16_t clk, int8_t rssi) {
+  /* each answer: its RSSI (top byte) and class of device, no address */
+  sayx("hag inq rssi.cod=", (uint32_t)(uint8_t)rssi << 24 | (cod & 0xFFFFFFu));
   if (((cod >> 8) & 0x1Fu) != 0x04) return;        /* audio/video devices only */
   if (S.have_best && rssi <= S.best_rssi) return;
   memcpy(S.best, a, 6);
