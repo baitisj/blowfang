@@ -34,9 +34,31 @@ typedef uint32_t u32;
 extern const mm_api_t mm_image_api;            /* arena.c: the image's own calls */
 static const mm_api_t *A = &mm_image_api;
 
+/* A breadcrumb that lives through the watchdog's restart (a run that hangs leaves no line): 16
+ * words just under the update hand-over record, in the second RAM bank that neither the core
+ * nor this image uses (core/core.ld). bt_run marks it, the shim's steps write where they are,
+ * a run that ends wipes it; the next start finds it and says "bt crumb" (bt_crumb_say). */
+#define CRUMB ((volatile u32 *)0x2FF40u)
+#define CRUMB_MAGIC 0x42464352u                    /* "BFCR" */
+enum { CR_MAGIC, CR_MS, CR_HIST, CR_LOOP, CR_ISR, CR_TIMER, CR_MSG, CR_EV, CR_EVLAST, CR_T0,
+       CR_HEAP, CR_ECDH, CR_N = 16 };
+static void crumb(u32 w);
+#define CR(w) crumb(w)
+
 #include "../mod/bt/bt_rt.c"
 #include "../mod/bt/bt_irq.c"
 #include "../mod/bt/bt_os.c"
+
+/* where the controller's task is: the step, its time, the last four steps (newest low) */
+static void crumb(u32 w) {
+  volatile u32 *c = CRUMB;
+  if (c[CR_MAGIC] != CRUMB_MAGIC) return;          /* (only inside a run) */
+  c[CR_HIST] = c[CR_HIST] << 8 | (w & 0xFFu);
+  c[CR_MS] = now_ms();
+  c[CR_EV] = ev_count;
+  c[CR_EVLAST] = ev_last;
+  c[CR_HEAP] = heap_now;
+}
 
 /* ---- what the classic part asks for besides (the headset thread's link probe, 2026-12-08) ---- */
 #define OS_NO_ERR 0
@@ -58,6 +80,7 @@ int os_sem_pend(void *sem, int timeout) {
     }
     irq_restore(o);
     if (timeout && now_ms() - t0 >= (u32)timeout * 10u) return OS_TIMEOUT;
+    CR(9);
     timers_run(now_ms());
     delay(100);
   }
@@ -123,6 +146,7 @@ static u32 saved_icfg, saved_ipmask, saved_ip[8], saved_isr[64];
 /* What the controller sent up, to the host: the ring, data that found it full, then the spare
  * slot. At most a ringful each time, so a busy link cannot hold the loop (Gemini's review). */
 static void bt_up(void) {
+  if (in_tail != in_head || ov_tail != ov_head || in_keep_full) CR(2);   /* to the host */
   for (u32 k = 0; k < IN_N && in_tail != in_head; k++) {
     u32 i = in_tail;
     if (in[i].type == 2 && in[i].p) H->in(2, in[i].p, in[i].n);
@@ -157,6 +181,8 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
   (void)fmt;
   for (;;) {
     u32 now = now_ms();
+    CRUMB[CR_LOOP] = now;
+    CR(1);
     if (A->ticks() - last_feed > 1000u) {          /* 100 ms: the watchdog, as delay() does */
       last_feed = A->ticks();
       A->delay_us(1);
@@ -169,9 +195,17 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
         end_posted = os_taskq_post_type("btctrler", 0x40000D, 1, m) == 0;
       }
     }
-    if (q_take(msg, n)) return OS_TASKQ;
+    if (q_take(msg, n)) {
+      CRUMB[CR_MSG] = (u32)msg[0];
+      CR(8);                                       /* the controller's task runs this message */
+      return OS_TASKQ;
+    }
     timers_run(now);
-    if (phase == 1 && H->poll) H->poll(now);
+    if (phase == 1 && H->poll) {
+      CR(4);
+      H->poll(now);
+      CR(5);
+    }
   }
 }
 
@@ -238,6 +272,9 @@ static int bt_run(const mm_bt_host_t *h) {
   clk_ms = clk_rem = 0;
   last_feed = A->ticks();
   t_up = now_ms();
+  for (int i = 0; i < CR_N; i++) CRUMB[i] = 0;
+  CRUMB[CR_T0] = A->ms();                          /* (the image's clock: from boot) */
+  CRUMB[CR_MAGIC] = CRUMB_MAGIC;
 
   /* every interrupt off but the ones the controller asks for, all put back at the end */
   saved_icfg = icfg_get();
@@ -275,8 +312,54 @@ static int bt_run(const mm_bt_host_t *h) {
   task_fn = 0;
   phase = 0;
   H = 0;
+  CRUMB[CR_MAGIC] = 0;                             /* it ended: nothing to tell at the next start */
   say_end(rc);
   return rc;
+}
+
+/* The P-256/P-192 steps (the linker's --wrap, Makefile): the controller runs Secure Simple
+ * Pairing's inline (config_bt_function 0), from LMP, with no watchdog feed inside. */
+int __real_uECC_compute_public_key(const u8 *priv, u8 *pub, const void *curve);
+int __real_uECC_shared_secret(const u8 *pub, const u8 *priv, u8 *secret, const void *curve);
+int __wrap_uECC_compute_public_key(const u8 *priv, u8 *pub, const void *curve) {
+  u32 t = now_ms();
+  CR(10);
+  int r = __real_uECC_compute_public_key(priv, pub, curve);
+  CRUMB[CR_ECDH] = 1u << 31 | (now_ms() - t);
+  CR(11);
+  return r;
+}
+int __wrap_uECC_shared_secret(const u8 *pub, const u8 *priv, u8 *secret, const void *curve) {
+  u32 t = now_ms();
+  CR(12);
+  int r = __real_uECC_shared_secret(pub, priv, secret, curve);
+  CRUMB[CR_ECDH] = 2u << 30 | (now_ms() - t);
+  CR(13);
+  return r;
+}
+
+/* At the image's start: a run the watchdog ended left its breadcrumb. One line, then wiped:
+ * "bt crumb h=<last four steps, newest last> ms=<bt clock> loop=<bt clock at the loop's last
+ * pass> isr=<interrupts> tm=<last timer callback> msg=<last message type> ev=<events> evl=<last
+ * event: type, three bytes> t0=<image clock at bt_run> heap=<bytes> ecdh=<kind<<30 | ms>". */
+void bt_crumb_say(void) {
+  volatile u32 *c = CRUMB;
+  char t[200], *p;
+  if (c[CR_MAGIC] != CRUMB_MAGIC) return;
+  p = mm_hex(mm_put(t, "bt crumb h="), c[CR_HIST], 8);
+  p = mm_int(mm_put(p, " ms="), (int32_t)c[CR_MS]);
+  p = mm_int(mm_put(p, " loop="), (int32_t)c[CR_LOOP]);
+  p = mm_int(mm_put(p, " isr="), (int32_t)c[CR_ISR]);
+  p = mm_hex(mm_put(p, " tm="), c[CR_TIMER], 8);
+  p = mm_int(mm_put(p, " msg="), (int32_t)c[CR_MSG]);
+  p = mm_int(mm_put(p, " ev="), (int32_t)c[CR_EV]);
+  p = mm_hex(mm_put(p, " evl="), c[CR_EVLAST], 8);
+  p = mm_int(mm_put(p, " t0="), (int32_t)c[CR_T0]);
+  p = mm_int(mm_put(p, " heap="), (int32_t)c[CR_HEAP]);
+  p = mm_hex(mm_put(p, " ecdh="), c[CR_ECDH], 8);
+  (void)p;
+  c[CR_MAGIC] = 0;
+  line(t);
 }
 
 /* ---- the controller's functions by name ---- */

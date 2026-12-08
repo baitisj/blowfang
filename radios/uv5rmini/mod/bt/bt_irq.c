@@ -169,6 +169,9 @@ void local_irq_disable(void) {
   if (irq_lock == 1 && (icfg_get() & 0xFFu)) {
     u32 pend = BLE_IRQ_ON & BLE_IRQ_PEND;
     isr_count++;
+#ifdef CRUMB
+    CRUMB[CR_ISR] = isr_count;
+#endif
     if (pend & 0xFF00u) isr_rx++;
     if (pend & 0xFFu) isr_event++;
     if (!lk_frozen) {

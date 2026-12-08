@@ -307,6 +307,10 @@ static void timers_run(u32 now) {
     if (fire) tm[i].due = now + tm[i].period;
     irq_restore(o);
     if (fire) {
+#ifdef CRUMB
+      CRUMB[CR_TIMER] = (u32)(uintptr_t)tm[i].f;
+      CR(6);
+#endif
       if (tm[i].period >= 100u) tl_add('F', i + 1, tm[i].period, tm[i].rr_t);
       if (tm[i].priv && tm[i].period >= 100u && tm[i].period != 1280u && !(cs_have & 2)) {
         memcpy(cs_b, tm[i].priv, sizeof cs_b);     /* (1280: advertising's own timer) */

@@ -679,6 +679,7 @@ int main(void)
             *put_hex(p, hung, 8) = 0;
             sys_say(t);
         }
+        bt_crumb_say();                      /* and where its Bluetooth run was, if it had one */
     }
 
     for (;;) {

@@ -145,8 +145,14 @@ JL_LINK := \
 	$(JL_LIBA)/crypto_toolbox_Osize.a \
 	$(RT_BUILTINS)
 
+# the controller's P-256/P-192 steps (Secure Simple Pairing, LE SC) pass through bt.c's
+# breadcrumb (__wrap_*), which then calls the library's own (__real_*)
+LD_WRAP := \
+	--wrap=uECC_compute_public_key \
+	--wrap=uECC_shared_secret
 $(B)/system.elf: $(OBJ) $(B)/jl/.done $(B)/sys.ld
 	@$(LD) -T $(B)/sys.ld --gc-sections --orphan-handling=warn --plugin-opt=-pi32v2-large-program -Map=$(B)/system.map \
+		$(LD_WRAP) \
 		$(OBJ) $(JL_LINK) -o $@ 2> $(B)/link.log; \
 		st=$$?; grep -v -E "\((\.debug_[a-z]+|\.symtab|\.shstrtab|\.strtab)\) is being placed" $(B)/link.log; \
 		exit $$st
