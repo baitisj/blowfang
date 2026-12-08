@@ -223,4 +223,36 @@ Recommendation: route 1 inside the shared module; route 2's probe as a side test
   apps run BR23 at 96 MHz or more. Check `tick.c`, the UART divisor and the display's waits
   when the clock moves. `ble.c` already tells the controller `bt_pll_para(24 MHz, 96 MHz)`, so
   its busy-waits run long at today's real clock.
+  **Built (2026-12-08, not yet flashed):** `system/bt.c` puts JieLi's dual-mode controller
+  (btctrler.a with crypto_toolbox_Osize.a and system.a's lbuf) and our shim (`mod/bt/bt_rt.c`,
+  `bt_irq.c`, `bt_os.c` under `BT_IMAGE`) into the image: 116 KB of code, 46 KB of RAM under the
+  arena (controller heap 24 KB, classic ACL pools 3 x 512 each way). Module level 5
+  (`mod/mini_mod.h`): `api->bt->run(host)` runs the controller with the module as host until
+  `api->bt->end(rc)`; `host->in` gets events (copied, up to 72 bytes) and ACL data in the
+  controller's own buffer, which the host frees (`ll_hci_private_free_dma_rx` for LE,
+  `lmp_hci_private_free_acl_packet` for classic); `api->bt->acl` sends LE ACL;
+  `api->bt->sym(name)` gives a controller function by name (42 of them, the headset host's and
+  the LE layer's). The image feeds the watchdog while the controller runs; the host calls
+  `api->poll` about every 100 ms. Old modules (levels 1-4) keep their own controller copy and
+  still run. `mod/btimg.c` is the first radio check (LE advertising, classic discoverable and
+  an inquiry, counts only); the simulator checks the call table (`system-btsym`) and cannot run
+  the controller (its classic code has three instruction forms with no model, listed as unrun).
+  The core's checksum of a 118 KB image takes about 6.7 million instructions at each start.
+  **Clock:** a module can raise it with JieLi's clock code (`mod/clk.c`, cpu.a clock.c.o):
+  measured on the radio (job mini-clk-7a20f12-a) loops 49 / 98 / 122 / 49 per ms at 48 / 96 /
+  120 / 48 MHz, so the bootloader leaves the CPU at 48 MHz; the cable UART's clock stays
+  48 MHz at every step (JieLi's `clock_get_uart_freq` is a fixed 48 MHz). `clk_early_init`
+  raises the core's voltage level, which outlives a watchdog reset: the battery reading drops
+  about 6 counts afterwards. The image itself stays at 48 MHz for now; a module that needs the
+  speed (the headset chain) raises it and puts it back.
+- **Jeff's K250 (2026-12-08, his hands, jobs mini-k250-*):** the keyboard connects, answers
+  the pairing request with IO KeyboardOnly and AuthReq 0x1D (bonding, MITM, Secure Connections,
+  keypress), opens its passkey entry only once it has our confirm, sends a keypress
+  notification for each digit and "completed" on Enter, and then never sends its own confirm,
+  even with ours sent a second time. Our request asks for legacy pairing (AuthReq 0x05), which
+  the stand-in completes in under 2 s. Reading: the K250 completes only LE Secure Connections.
+  Next: Secure Connections pairing (P-256 key exchange, f4/f5/f6) in `bt_kbd.c`, tested on the
+  stand-in, then the K250 again. Found on the way: the keyboard-only build ended at once with
+  `BLE_SECONDS=0` (fixed), and the host dropped the keyboard's L2CAP that came in pieces
+  without a word (now put together, `kbd frag`); every pairing packet is said (`kbd smp`).
 - **C:** audio route 1, the CIS probe, and whatever Jeff picks.
