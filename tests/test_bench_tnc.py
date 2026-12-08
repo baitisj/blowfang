@@ -21,9 +21,10 @@ def test_its_own_selftest_passes(capsys):
 
 
 def test_the_radios_state_frame_is_the_modules(tmp_path):
-    """the six bytes mod/ble.c writes (KISS command 6, 'M', keyed, free, last packet, overs, how
-    the last over ended) are what the modem's side reads: the same order in both files"""
-    src = open(os.path.join(ROOT, "radios", "uv5rmini", "mod", "ble.c")).read()
+    """the six bytes the Mini's Bluetooth serial module writes (mod/bt/bt_serial.c: KISS command
+    6, 'M', keyed, free, last packet, overs, how the last over ended) are what the modem's side
+    reads: the same order in both files"""
+    src = open(os.path.join(ROOT, "radios", "uv5rmini", "mod", "bt", "bt_serial.c")).read()
     body = src[src.index("static void link_status(void)"):]
     body = body[:body.index("\n}\n")]
     order = [body.index(k) for k in ("'M'", "m[1] = (u8)(X.st > LT_CLEAR)", "m[2] = ", "m[3] = (u8)link_seq",
