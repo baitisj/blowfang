@@ -1,0 +1,137 @@
+# UV-5R Mini: a Bluetooth headset's microphone into sotto
+
+Jeff's aim (2026-12-08, README plan step 7): his Bluetooth headset feeds **8 kHz microphone
+audio into the sotto encoder** on the Mini, and the Mini sends it as digital voice. He picked a
+classic HFP headset link (over sotto coded on a phone, and over an LE Audio probe), and asked
+for "whatever BT audio level is simplest and most likely to work". So: the Mini is the **HFP
+Audio Gateway** (the phone's side of a call), the link carries **CVSD**, which every HFP headset
+must support and which is 8 kHz by definition, and nothing here needs wideband speech.
+
+Serial and keyboard come first, in [uv5rmini-bluetooth.md](uv5rmini-bluetooth.md); this design
+builds on its shared Bluetooth layer (`radios/uv5rmini/mod/bt/`) and its step B (the controller
+in the base image).
+
+Sizes marked **measured** were linked with the pinned pi32v2-llvm 23.1.6-2 and
+fw-AC63_BT_SDK `fdc018d` `cpu/br23/liba` (CI's pins), LTO and `--gc-sections`, every symbol the
+libraries leave open stubbed. They are lower bounds: stubs returning 0 can switch code off.
+
+## Why not JieLi's HFP stack
+
+`btstack.a` has an HFP AG (`hfp_ag_buf_init`, `setup_hfp_ag_esco_link`), but it is built for
+JieLi's task layer: the probe of the Bluetooth thread left 195 symbols for `system.a` to give
+(tasks, semaphores, lbuf/cbuf, VM storage, event notify) and came to **142,960 B of code**
+(**measured**) before pools, codecs and crypto. Our own host for the LE side already works
+(`mod/bt/`), and the classic part the headset needs is small. So the controller stays JieLi's
+and the host is ours, as for LE.
+
+## What the controller gives
+
+The classic controller in `btctrler.a` has a private call interface (`include_lib/btctrler/
+classic/hci_lmp.h` in the SDK, signatures read from the bitcode's debug info):
+
+- connections: `lmp_hci_create_connection`, `lmp_hci_accept_connection_request`,
+  `lmp_hci_disconnect`, `lmp_hci_write_scan_enable`, `lmp_hci_inquiry`,
+  `lmp_hci_write_class_of_device`, `lmp_hci_write_local_name`;
+- pairing: **Secure Simple Pairing runs inside the controller** (`lmp_ecdh_publickey`,
+  `lmp_stage_auth_with_simple_pair_*`); the host only answers `lmp_hci_io_capability_request_reply`
+  and `lmp_hci_user_confirmation_request_reply` (Just Works for a headset, which has no display)
+  and keeps the link key (`lmp_hci_link_key_request_reply`);
+- synchronous links: `lmp_hci_setup_sync_connection(handle, tx_bw, rx_bw, max_latency,
+  voice_setting, retransmission, packet_type)` (JieLi's own HFP calls it with 8000, 8000, 7,
+  0x0060 for CVSD, 0xFF, 4) and `lmp_hci_accept_sco_connection_request`;
+- the audio itself bypasses HCI: `u8 *lmp_private_get_esco_packet(int *len, u32 *hash)`,
+  `lmp_private_free_esco_packet(p)`, `lmp_private_send_esco_packet(priv, p, len)`,
+  `lmp_private_get_esco_data_len()`.
+
+**CVSD is not in the controller.** It hands the host the air bytes; JieLi's `media.a` codes them
+in software (`cvsd_codec.c`). So the Mini needs its own CVSD decoder (and an encoder, to send
+anything to the earpiece), written from the Core specification (Vol 2 Part B, 9.2): step size
+from 10 to 1280 with syllabic companding (four equal bits in a row grow it), step decay
+1023/1024, accumulator leak 31/32, 64,000 bits a second, least significant bit of each byte
+first on the air. The decoder's output is 64 kHz and is filtered down to 8 kHz.
+
+**Measured** controller sizes (same probe, our host's calls only, no `btstack.a`):
+
+| Controller | Code | Statics |
+| --- | --- | --- |
+| LE only, as `mod/ble.c` today | 30,880 | 2,476 |
+| classic only, no pairing crypto | 64,688 | 6,400 |
+| classic only + `crypto_toolbox_Osize.a` (uECC P-192, f1/f2/f3/g for pairing) | **70,804** | 6,400 |
+| classic + LE (`config_btctler_modules = 3`) + the crypto | **89,816** | 7,446 |
+
+On top come the ACL pools (`acl_rx_pool`, `acl_tx_pool`: JieLi's apps use 3-4 KB and 2-3 KB) and
+the controller's heap.
+
+**Where it fits.** A RAM module's code may not pass 64 KB and the arena is 88 KB, so the classic
+controller cannot be a module. The base image can take it: image 7 is **16,032 B** of the
+176 KB behind the trial core (**measured**), and about 54 KB of RAM under the arena is unused.
+The Bluetooth thread's step B (image 8) moves the controller into the image anyway; built
+dual-mode, it serves serial, keyboard and headset from one copy (about 90 KB of code, about 100 KB
+with the shim, leaving some 60 KB of the trial area).
+
+## Our host for the headset (RAM module)
+
+Estimated 10-14 KB of code, all ours (MIT), in `mod/bt/` beside the LE host:
+
+| Part | What it does |
+| --- | --- |
+| classic HCI events | connection request/complete, IO capability, user confirmation, link key request and notification, encryption change, synchronous connection complete, disconnection |
+| L2CAP (basic mode) | signalling (connect, configure MTU, disconnect); channels for SDP (PSM 1) and RFCOMM (PSM 3) |
+| SDP | client: find the headset's HFP Hands-Free record (UUID 0x111E) and its RFCOMM channel; server: our Audio Gateway record (0x111F, 0x1203), which many headsets read before they connect |
+| RFCOMM | the multiplexer on DLCI 0, parameter negotiation with credit flow control, modem status, one data channel; the 8-bit FCS from a table |
+| HFP AG | the service level connection: `AT+BRSF`, `AT+CIND=?`, `AT+CIND?`, `AT+CMER`, then indicators, `AT+BVRA`, `AT+VGM`/`AT+VGS`, `AT+NREC`; no codec negotiation offered, so CVSD only |
+| audio | set up eSCO (EV3, CVSD), pull packets, decode to 8 kHz into a ring for the encoder |
+
+**Push to talk from the headset.** With no call up, a headset's button press sends `AT+BVRA=1`
+(voice recognition) when the AG offers that feature. The Mini answers by opening the audio link
+and keying up; `AT+BVRA=0` or the next press ends the over. The radio's own PTT does the same,
+and the image's time limit for a key-up stays the backstop.
+
+**Bonds.** The link key lives in RAM across module runs, as the keyboard's bond does; writing
+it to flash is Jeff's call. Pairing the real headset needs Jeff's hands once (headset in
+pairing mode), outside his working hours.
+
+## Sotto and the air
+
+- The slim sotto 1200 encoder (`c/fixed/sotto_fx_slim.c`, from the sotto submodule) codes
+  8 kHz input in 40 ms superframes of 6 bytes. On the K6's Cortex-M0 it needed 27 MHz,
+  3,148 B of state and 10.7 KB of code and tables, plus the 30 KB codebook. On the Mini the
+  codebook can sit in the module (the arena takes it) or later in the image's flash.
+- First air format: the coded frames in the Mini's proven link packets (plain FSK at 2400 baud,
+  `mod/link.h`), received by the Pluto and decoded on hamlet. sotto 1200 is 150 bytes a second,
+  half the link's raw rate, so packets go once each (no repeats) for a live over. FuSotto
+  (C4FM framing, 4800 symbols) is the second step, the way the K6 sends it.
+- The image caps a key-up at 10 s today. Live voice needs a longer cap for this one use (60 s
+  is the suggestion), which is an image change for the port's image owner.
+- Coexistence: a 70 cm key-up a few centimetres from the 2.4 GHz antenna may desense the
+  eSCO link. Measure at bias 0 first, then the low-power byte.
+
+## Steps
+
+1. **No Bluetooth, no flash (RAM module, now).** `c/common/cvsd.c` (encoder and decoder, host
+   tests) and `mod/hsenc.c`: a known speech-like test signal is CVSD-coded, decoded, and fed to
+   the slim encoder on the Mini; the frames go out on the cable. CI runs it in the pi32v2
+   simulator and compares the frames with the same code built for the PC (bit-exact, as the
+   K6's M0 bits equalled the PC's). On the radio it measures the time per superframe. Then
+   the same module sends the frames on 440.850 (pa 0, AG7EW in Morse) for the Pluto to decode.
+   **State 2026-12-08:** built (43,312 B of code with the codebook, 46 KB of the arena left,
+   3,336 B of encoder state); in the simulator its superframes equal the PC's bit for bit
+   (`system-hsenc`). CVSD on the PC: 300 Hz and 1 kHz tones at -10 dBFS come back at 41 and
+   36 dB SNR, 2.5 kHz at 15 dB (slope overload, as CVSD at 64 kbit/s does). The radio's timing
+   is the next run.
+2. **Image 8 (the Bluetooth thread's step B, a flash):** the dual-mode controller and the
+   crypto in the image, the classic entry points exported to modules.
+3. **Headset host (RAM module):** classic HCI, L2CAP, SDP, RFCOMM, HFP AG, eSCO + CVSD.
+   Tested first with no hands against hamlet's own adapter playing a headset (PipeWire's HFP
+   hands-free role, a known clip into the audio link), then Jeff's headset paired once.
+4. **Headset mic on the air:** steps 1 and 3 together, headset button as PTT, frames to the
+   Pluto, then FuSotto.
+
+## Open questions
+
+- Whether hamlet's adapter carries SCO audio over USB well enough for the no-hands test (some
+  adapters don't); a second Mini or a cheap HFP headset on the bench is the fallback.
+- Jeff's headset with two phones paired: multipoint headsets take a third AG only when a slot
+  is free; it may need one phone's Bluetooth off during tests.
+- The sign of JieLi's CVSD bits: its decoder steps up on a 0 bit. A flipped sign only inverts
+  the waveform, which neither the ear nor sotto hears; the host test checks both encoders agree.

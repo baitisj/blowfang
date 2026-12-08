@@ -699,6 +699,11 @@ def main():
     ap.add_argument("--cal", type=Path, help="mod/cal.c built: the settings flash's ID and the calibration block "
                     "0xF000 to 0xF27F, read twice through SPI1 and said sixteen bytes a line; needs --module-key "
                     "and sets --short")
+    ap.add_argument("--hsenc", type=Path, help="mod/hsenc.c built with -D HS_MS=200: the headset chain without "
+                    "Bluetooth (CVSD round trip, slim sotto 1200) after the first report; its frames must be "
+                    "the PC twin's (--hsenc-lines)")
+    ap.add_argument("--hsenc-lines", type=Path, help="what mod/host/hsenc_host.c --ms 200 printed: the module's "
+                    "'hs sf' and 'hs end' lines")
     ap.add_argument("--batt-raw", type=int, default=BATT_RAW, help="what the converter answers for the battery, "
                     "of 1023 (731, our radio on its charger; 580 is 6.307 V, a count under the gate's 6.31 V: "
                     "the image must refuse every over that asks the amplifier)")
@@ -729,11 +734,39 @@ def main():
     # packet's number and the packets of each over
     ble_overs = [(min(a + 5, o.ble_link_frames), min(5, o.ble_link_frames - a))
                  for a in range(0, o.ble_link_frames, 5)]
-    if (o.tx or o.link or o.sweep or o.ble_link or o.chat or o.batt or o.cal or o.tx_hang) and not o.module_key:
-        ap.error("--tx, --link, --sweep, --ble-link, --chat, --batt, --cal and --tx-hang need --module-key")
-    o.short = (o.short or bool(o.surf) or bool(o.stripes) or bool(o.scan) or bool(o.ble) or bool(o.tx)
-               or bool(o.link) or bool(o.sweep) or bool(o.ble_link) or bool(o.chat) or bool(o.batt) or bool(o.cal)
-               or bool(o.tx_hang))
+    # the module runs a keyed image must take (one a line: branches add to it)
+    needs_key = (
+        ("--tx", o.tx),
+        ("--link", o.link),
+        ("--sweep", o.sweep),
+        ("--ble-link", o.ble_link),
+        ("--chat", o.chat),
+        ("--batt", o.batt),
+        ("--cal", o.cal),
+        ("--tx-hang", o.tx_hang),
+        ("--hsenc", o.hsenc),
+    )
+    if any(on for _, on in needs_key) and not o.module_key:
+        names = [flag for flag, _ in needs_key]
+        ap.error(", ".join(names[:-1]) + " and " + names[-1] + " need --module-key")
+    if bool(o.hsenc) != bool(o.hsenc_lines):
+        ap.error("--hsenc and --hsenc-lines go together")
+    # the runs that go straight to their module after the first report (one a line)
+    o.short = o.short or any(bool(m) for m in (
+        o.surf,
+        o.stripes,
+        o.scan,
+        o.ble,
+        o.tx,
+        o.link,
+        o.sweep,
+        o.ble_link,
+        o.chat,
+        o.batt,
+        o.cal,
+        o.tx_hang,
+        o.hsenc,
+    ))
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
     import sim
@@ -1079,6 +1112,18 @@ def main():
                        f"cal end n={len(block)} same=1 sum={sum(block) & 0xFFFF:04x}",
                        "BFSY 7 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
+    if o.hsenc:
+        # the headset chain without Bluetooth (mod/hsenc.c): its superframes as the PC twin wrote
+        # them, bit for bit, then its times (the model's clock, not the radio's)
+        now["mod"] = 2
+        want = [ln.strip() for ln in o.hsenc_lines.read_text().splitlines() if ln.startswith("hs ")]
+        n_sf = int(re.search(r"sf=(\d+)", want[-1]).group(1))
+        script += load(mini_mod.sign(o.hsenc.read_bytes(), key, 590), "BFSY 7 mod run 0000024E",
+                       re.compile(r"hs start len=200 state=\d+ ram=\d+$"),
+                       *want,
+                       re.compile(r"hs time blocks=26 dec=\d+/\d+ slim=\d+/\d+ us load=\d+%$"),
+                       f"BFSY 7 mod end {n_sf:08X}")
+        script += [(None, report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
         script += refused(mini_mod.sign(hello, other_key, 100), -5)
@@ -1257,7 +1302,17 @@ def main():
     print(f"   entry: {seen.get('entry')}, core entries {[r.hex() for r in seen.get('core', [])]}")
     # (SURF's first screen, every pixel of the glass and all its text, is one stretch between
     # two feeds: the bound there is a second by the timer, of the four its watchdog gives it)
-    watchdog_gaps("the run", TICK_HZ * o.tick_instr if o.surf or o.stripes or o.scan or o.ble or o.ble_link or o.chat
+    # the module runs whose longest stretch between two watchdog feeds may be a second (one a line)
+    long_run = any((
+        o.surf,
+        o.stripes,
+        o.scan,
+        o.ble,
+        o.ble_link,
+        o.chat,
+        o.hsenc,
+    ))
+    watchdog_gaps("the run", TICK_HZ * o.tick_instr if long_run
                   else 250_000)
     if o.rf != "ok":
         print("   RF frames:", [f"{a:02x}:{v:04x}" for a, v in rf.frames])
@@ -1344,6 +1399,8 @@ def main():
             want_tunes = want_tunes + [START_HZ]       # the image's tune behind the battery module
         if o.cal:
             want_tunes = want_tunes + [START_HZ]       # and behind the calibration module
+        if o.hsenc:
+            want_tunes = want_tunes + [START_HZ]       # and behind the headset chain
         if o.ble_link:
             # the Bluetooth link the same: the link armed when the module is up, again after its
             # over and when the link is put away, and the image's tune behind the module
