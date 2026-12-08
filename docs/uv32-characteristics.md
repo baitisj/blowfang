@@ -4,7 +4,7 @@ What the Baofeng UV-32 can and can't do for this project, with no hardware mod.
 **M** = measured by us (date, run), **I** = inferred, **D** = from documentation or public
 projects. Keep this current: a new finding goes here as well as in its own doc.
 
-Status (2026-12-06): **the radio is not here yet. Nothing below is measured by us.** Every row is
+Status (2026-12-08): **the radio is not here yet. Nothing below is measured by us.** Every row is
 **D**, from the [WaveX](https://github.com/uv32-wavex/wavex-uv32) project's hardware notes (found
 by its authors on real radios) and from CHIRP, and is to be checked on our radio before it is
 relied on. **No flash without Jeff's OK:** no stock image is published, and the backup costs the
@@ -93,16 +93,32 @@ All **D** (WaveX's `docs/HARDWARE.md`); none checked on our radio.
 | SPI flash | SPI1 SCK PA5, MISO PA6, MOSI PA7, CS PA8 (low = selected), mode 3 |
 | PA15 | raised by the stock firmware while it talks to the SPI flash; purpose unknown (I: perhaps a power hold) |
 | LCD | D0-D7 PB8-PB15, CS PC10, D/C PC11, WR PC12, reset PF6, backlight PA4 (high = on) |
-| Keypad | columns PB2-PB5 (pull-ups, low = pressed); rows PB12-PB15 driven low one at a time (the screen's D4-D7); OK and Back ground a column directly (PB3, PB2) |
+| Keypad | columns PB2-PB5 (pull-ups, low = pressed); rows PB12-PB15 driven low one at a time (the screen's D4-D7); OK and Back ground a column directly (PB3, PB2). The key at each crossing is in the table below |
 | Side keys, knob | upper PD2, lower PF7; knob PC8 / PC9 |
 | RF chip | 3-wire bus: clock PC13, data PC14, select PC15 |
-| RF switching | receive paths PC0 / PC3; transmit paths PC1 (UHF) / PC2 (VHF) |
-| Audio | speaker amplifier PC4; PA13 selects the source (low = FM chip, high = RF chip) |
+| RF switching | receive paths: PC0 high = VHF (below 300 MHz), PC3 high = UHF, the other one low; transmit paths PC1 (UHF) / PC2 (VHF) |
+| Audio | speaker amplifier PC4 (high = on); PA13 selects the source (low = FM chip, high = RF chip) |
 | Lamps | red transmit PC6, receive PC7 |
 | FM broadcast chip | 2-wire bus, data PF4, clock PF5, device byte 0x60 |
 | GPS | power PB0 (low = on); USART2 PA2 / PA3, 9600 baud NMEA |
 | Bluetooth | BLE serial module: power PC5 (high = on), UART PB6 / PB7 at 9600, link PA14 (high = connected); service FFE0, data characteristic FFE1 |
 | Battery | ADC channel 1 (PA1) |
+
+### Key positions
+
+**D**: read from the key table in WaveX's source (its code for a key is row x 4 + column); none
+pressed on our radio yet. The bring-up image shows each crossing as it is pressed, which is the
+check.
+
+| Row driven low | PB2 | PB3 | PB4 | PB5 |
+| --- | --- | --- | --- | --- |
+| none (the key grounds the column itself) | Back | OK | | |
+| PB12 | 3 | 6 | 9 | # |
+| PB13 | 2 | 5 | 8 | 0 |
+| PB14 | 1 | 4 | 7 | * |
+| PB15 | Up | Down | P2 | P1 |
+
+Side keys: PD2 the upper, PF7 the lower (low = pressed).
 
 ## RF chip notes (stock firmware's use, per WaveX)
 

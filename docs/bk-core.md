@@ -15,7 +15,7 @@ emulator-only until Jeff gives a flash line.
 | --- | --- | --- | --- | --- |
 | UV-21 Pro | BK4829 | C base (Rust gone, #385) | MIT | `c/common/bk4829.c` bus and gate; `uv_api_t.fd_read/fd_write` for SURF |
 | UV-5R Mini | BK4829 | C (JieLi clang) | MIT in `system/`, `mod/`; `fw/` is GPL-3 (facts only) | `system/rf.c` (has the transmit gate); `mini_mod.h` for modules |
-| UV-32 | BK4819 or 4829, by batch | none yet (bring-up only) | MIT | 3-wire bit-bang, like the UV-21 |
+| UV-32 | BK4819 or 4829, by batch | C (`radios/uv32/base`, emulator only) | MIT | `c/common/bk4829.c` bus and gate; `uv_api_t.fd_read/fd_write` for SURF |
 | RT-950 Pro | 2 x BK4829 | C | GPL-3 (`port/`, `src/surf2.c`) | jm's driver, one bus, CS per chip |
 | UV-K6 | FD6818 (= BK4819) | Rust base, C modules | GPL-3 base, MIT modules | `fd6818.rs`; `radio_api.h` for modules |
 
@@ -175,8 +175,26 @@ that thread refills its hashes.
      receives with, so it waits for a radio check, with `rx-expected.py`'s register table as the
      gate.
    - Gates: `sim/rt950` and the board tests.
-4. **UV-32.** Its SURF is built on the core once the radio and its chip ID are confirmed.
-   - Adds the start-up tables, chosen by REG_00.
+4. **UV-32.** Built ahead of the radio, on the emulated board only: `radios/uv32/base` is a C
+   base whose main screen is `uv21_surf.c` (so `surf_rx1.inc`, `surf_core.inc` and `bk_rx.inc`)
+   on the 240x320 screen, with the chip reached through `c/common/bk4829.c`.
+   - `bk_start.inc`: the start-up words, chosen by REG_00. `bk_start(h, c, id)` writes the
+     BK4829's sequence (Baofeng's, as the UV-21's stock firmware sends it) and returns 1; for any
+     other ID it writes nothing and returns 0, and the caller says so. The BK4819's table is
+     added when a radio with that chip (or its stock firmware) is read: until then such a radio
+     runs on the chip's reset values, which the image reports as `start=none`.
+   - The UV-21's base still carries its own copy of the BK4829 words in `radios/uv21/base/bk.c`.
+     Moving it onto `bk_start.inc` is a later, byte-for-byte change with `test_uv21_base` as the
+     gate.
+   - `uv21_surf.c` learned a second screen size: the width (`SCR_W`, 128 unless the radio says),
+     the column layout (`SURF_COLS`) and the strip length (`HN`) can now be given by the
+     includer, and a history bin may be more than 2 rows tall. With nothing defined the UV-21's
+     object code is byte for byte what it was.
+   - Gates: `tests/test_uv32_base.py` (the image on the emulated board: what it writes to the
+     chip and to which pins, the screen, the keys, the cable, the wake), the UV-21's and the
+     Mini's SURF tests unchanged.
+   - Open until the radio is here: which chip it has, the pins and keys (the bring-up image
+     confirms them first), the level offset, and interrupts through the loader's RAM table.
 
 Not in scope: transmit, the Mini's link gears (the default gain 0x00E0 against the gears' 0x00C0
 is still open with Jeff), the Mini's `system/rf.c` (the Bluetooth threads' image 8 is in flight
