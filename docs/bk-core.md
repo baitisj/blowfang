@@ -99,21 +99,45 @@ These stay board facts, outside the driver:
 
 ## S1C: the one-receiver SURF
 
-`c/common/surf_rx1.inc` takes `uv21_surf.c`'s state machine:
+`c/common/surf_rx1.inc` holds `uv21_surf.c`'s state machine:
 
-- `watch`, `listen`, `park_step`, `sweep_step`, `fast_step`, `check_bar`;
-- the wake look, the modes and the key handling that is not layout.
+- `check_bar`, `sweep_step`, `park_step` and `listen`: listen first, sweep while the middle is
+  quiet, park and play on a signal, hush on every retune;
+- `watch` and `fast_step`: the fast passes;
+- `hold_step`: hold;
+- `wake_look`: the CW wake;
+- `hget` through `hist_col`: the history strip's ring of levels;
+- `moved`.
 
-Each radio keeps its own screen: the UV-21's 128x160, the Mini's colour stripes, and a tall
-240x320 layout shared later by the RT-950 and the UV-32. Each also keeps the glue that fills
-the ops.
+The RT-950's `surf2.c` held a GPL-3 copy of the same functions. Diffed, it differed in only five
+places, so both now include the one file, and those five places are hooks:
 
-What the ops must carry (from the Mini and UV-32 threads):
+| Hook | What it does |
+| --- | --- |
+| `SR_MOVED` | The RT-950 picks its receiving chip. |
+| `SR_WAKE_HZ` | Where the wake channel comes from. |
+| `SR_NO_WAKE` | The RT-950's PTT. |
+| `SR_OTHER` | The RT-950's wake look on the other chip. |
+| `SR_WOKE` | The UV-21 tells its firmware. |
+| `SR_NARROW` | The narrowest filter for a parked DSB or CW listen. |
+| `SR_COL_PUSHED` | The RT-950 counts columns. |
+
+The Mini gets it through `uv21_surf.c`.
+
+What stays per radio:
+
+- the screen: the UV-21's 128x160, the Mini's colour stripes, the RT-950's 240x320;
+- the keys;
+- the chip glue (`read_at`, `audio`, `hush`, ...);
+- the pacing constants;
+- the `sf_t` fields.
+
+Later, when the UV-32 port comes:
 
 - Two ways to move. `tune(hz, wide)` is the full set-up, about 30 ms on the Mini with the band
   switch. `hop(hz, settle_us)` moves only the frequency; the Mini's ultra scan lives on it. A hop
   must never cross a band switch or a chip boundary, such as 300 MHz on the UV-21 and RT-950:
-  the machine tunes there and paces for it. A radio without `hop` falls back to `tune`.
+  the machine tunes there and paces for it.
 - Per-radio pacing as data: `CHK_MS`, `WAKE_MS` and the settle time. The RT-950's sweep wait is
   still being chosen (3 ms now, stock 10 ms).
 - `poll()` called often, with every pixel block closed between calls. The Mini answers its cable
@@ -121,6 +145,7 @@ What the ops must carry (from the Mini and UV-32 threads):
 - No framebuffer: the UV-32 has about 16 KB RAM, so drawing goes in spans through the radio's
   hooks.
 - No interrupts of its own: the UV-32 is an M0 whose loader owns the vectors.
+- The tall 240x320 screen could be shared by the RT-950 and the UV-32.
 
 ## Stages and gates
 
@@ -135,13 +160,12 @@ that thread refills its hashes.
      `test_k6_surf`; `test_rt950_surf`; `test_bk_rx`.
    - Images need not stay byte-identical. The Mini's SURF module includes `uv21_surf.c`, so it
      changes too: same size by default, +8 B at level 2. Its CI builds it with JieLi's clang.
-2. **S1C.** `surf_rx1.inc` out of `uv21_surf.c`. The Mini's `mod/surf.c` comes with it, since
-   it includes that file.
-   - Gate: the UV-21 streams and pixels stay equal, plus the Mini's CI module and simulator steps.
-   - Check the state size against the UV-32's RAM.
-3. **RT-950, in two PRs.**
-   - 3a: its chip calls move to `bk_rx`, with the demod extras and the arm wait as RT-950 facts.
-   - 3b: `surf2.c` drops its copy of the machine for `surf_rx1.inc`.
+2. **S1C.** `surf_rx1.inc` out of `uv21_surf.c`, and the RT-950's `surf2.c` drops its copy for
+   it. The Mini's `mod/surf.c` comes along, since it includes `uv21_surf.c`.
+   - Gates: the UV-21 streams and pixels stay equal; `test_rt950_surf` and `test_rt950_board`;
+     the Mini's CI module and simulator steps.
+3. **RT-950 chip calls.** They move to `bk_rx`, with the demod extras and the arm wait kept as
+   RT-950 facts.
    - Gates: `sim/rt950`, the board tests, and `rx-expected.py`'s register table.
 4. **UV-32.** Its SURF is built on the core once the radio and its chip ID are confirmed.
    - Adds the start-up tables, chosen by REG_00.

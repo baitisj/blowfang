@@ -125,6 +125,8 @@ c/common/
 # the BK4819 family's receiver: only the BK radios' SURFs and bases include it
 !c/common/bk_rx.inc
 !c/common/bk_rx_host.c
+# one receiver's SURF state machine: only the UV-21, Mini and RT-950 SURFs include it
+!c/common/surf_rx1.inc
 sotto
 c/*
 modem/__init__.py
@@ -190,6 +192,8 @@ c/common/
 # the BK4819 family's receiver: only the BK radios' SURFs and bases include it
 !c/common/bk_rx.inc
 !c/common/bk_rx_host.c
+# one receiver's SURF state machine: only the UV-21, Mini and RT-950 SURFs include it
+!c/common/surf_rx1.inc
 sotto
 c/*
 modem/__init__.py
@@ -306,6 +310,8 @@ c/common/bk4829_host.c
 c/common/bk_rx.inc
 c/common/bk_rx_host.c
 tests/test_bk_rx.py
+# SURF's state machine (surf/uv21_surf.c), shared with the RT-950
+c/common/surf_rx1.inc
 tools/k6_fmrds.py
 # the FM chip probe's test runs the K6 probe's chip model and report tool (tests/test_uv21_fmprobe.py)
 tests/test_k6_fmprobe.py
@@ -378,6 +384,7 @@ c/common/bk_power_host.c
 radios/uv21/surf/
 c/common/surf_core.inc
 c/common/bk_rx.inc
+c/common/surf_rx1.inc
 radios/uv21/base/mono_glyphs.h
 radios/uv21/base/font55.h
 # the fast sweep as a RAM module (mod/scan.c) is the K6's module source, included as it is, and

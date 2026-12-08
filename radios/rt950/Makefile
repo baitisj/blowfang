@@ -11,7 +11,7 @@
 #   make -C radios/rt950 surf-image JM=DIR   that checkout with port/surf2-image.patch, port/rx-only.patch
 #                                      (no TX, no SPI flash erase or program: checked), port/ham-only.patch
 #                                      (no voice scrambler or PTT-ID) and SURF
-#                                      (src/, port/jm_glue.c, c/common/surf_core.inc and bk_rx.inc) linked in: the
+#                                      (src/, port/jm_glue.c, c/common/surf_core.inc, bk_rx.inc, surf_rx1.inc) linked in: the
 #                                      radio boots into dual-chip SURF (build/rt950-surf2.{elf,bin,
 #                                      BTF,syms}); run it on the emulated board with sim/rt950
 # The target build uses clang (as the K6 modules do) unless CROSS=arm-none-eabi-gcc.
@@ -31,6 +31,7 @@ DEPS = src/rt_api.h \
        src/digi_tx.h \
        $(COMMON)/surf_core.inc \
        $(COMMON)/bk_rx.inc \
+       $(COMMON)/surf_rx1.inc \
        $(COMMON)/tone_fsk.h
 JM ?= jm
 
@@ -96,8 +97,8 @@ surf-image: port/surf2-image.patch port/rx-only.patch port/ham-only.patch port/j
 	patch -d $(SK) -p1 --quiet < port/surf2-image.patch
 	patch -d $(SK) -p1 --quiet < port/rx-only.patch
 	patch -d $(SK) -p1 --quiet < port/ham-only.patch
-	cp src/surf2.c src/surf2.h src/rt_api.h port/jm_glue.c $(COMMON)/surf_core.inc $(COMMON)/bk_rx.inc $(SK)/src/app/
-	sed -i 's|#include "../../../c/common/surf_core.inc"|#include "surf_core.inc"|' $(SK)/src/app/surf2.c
+	cp src/surf2.c src/surf2.h src/rt_api.h port/jm_glue.c $(COMMON)/surf_core.inc $(COMMON)/bk_rx.inc $(COMMON)/surf_rx1.inc $(SK)/src/app/
+	sed -i 's#include "../../../c/common/#include "#' $(SK)/src/app/surf2.c
 	$(MAKE) -C $(SK) btf BLOWFANG_SURF2=1 TARGET=rt950-surf2
 	cp $(SK)/build/rt950-surf2.elf build/
 	cp $(SK)/build/rt950-surf2.bin build/

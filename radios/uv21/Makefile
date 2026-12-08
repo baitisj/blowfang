@@ -55,7 +55,7 @@ build/base/common_%.o: ../../c/common/%.c ../../c/common/%.h | build/base
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 # SURF (surf/, MIT, on c/common/surf_core.inc and bk_rx.inc)
-build/base/uv21_surf.o: surf/uv21_surf.c surf/uv21_surf.h ../../c/common/surf_core.inc ../../c/common/bk_rx.inc | build/base
+build/base/uv21_surf.o: surf/uv21_surf.c surf/uv21_surf.h ../../c/common/surf_core.inc ../../c/common/bk_rx.inc ../../c/common/surf_rx1.inc | build/base
 	$(CC) $(CFLAGS) -ffunction-sections -fdata-sections -c -o $@ $<
 
 # the sotto 1200 receiver and the module check (sotto/, MIT, with c/common/mod_core.c): the same
