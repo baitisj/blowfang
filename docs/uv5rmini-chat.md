@@ -90,6 +90,16 @@ python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chat.c --lev
   -D CHAT_TIME0=$(date +%s) -D CHAT_PA=0 -o chat.m5u
 ```
 
+With the Bluetooth keyboard, build `mod/chatkbd.c` instead (chat.c on the shared layer's
+keyboard host; 60,760 B of code, under the image's 64 KB limit for a module, CI warns 2 KB
+before it; past that the controller moves into the base image, step B of
+`docs/uv5rmini-bluetooth.md`):
+
+```
+python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chatkbd.c --level 4 \
+  -D CHAT_TIME0=$(date +%s) --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o chatkbd.m5u
+```
+
 - `-D CHAT_PA=n`: the image's power step for an over (0, the default: the chip's leak only;
   never above `tx_pa_max()`, the radio's own stock low power).
 - `-D CHAT_SECONDS=n`: end by itself after n seconds (0: run until the cable's stop).
@@ -105,4 +115,15 @@ module returns lines sent << 16 | lines heard.
 Tests: `mod/host/chat_host.c` (the editor, keyboard reports, keypad, pieces, and Ragtime
 records against Ragtime's own worked example) and `emu_system.py --chat` (the real module on
 the real image: its line as two pieces in one over, each twice, AG7EW in Morse, and the frame
-read back as a Hello and a table-0 Text from AG7EW-5 that decodes to the line).
+read back as a Hello and a table-0 Text from AG7EW-5 that decodes to the line; with
+`--chat-gear` after a shift to 4800 baud).
+
+## On the radio
+
+Job mini-chat-5b28392-a, 2026-12-08 01:55-02:08 UTC (chat.c of PR #399, power step 0x68, a
+Ragtime test copy as AG7EW-2 behind `pluto_bench.py tnc --baud auto`, both on 440.850 MHz):
+the Mini sent two typed lines (frames of 48 and 24 bytes, three packets) in one over; the Pluto
+read them at 2400 baud with no bad packet, the data's deviation 2.9 kHz (95 % under) and 99 %
+of its power in 7.7 kHz; Ragtime showed both lines exactly. Ragtime's reply (18 characters,
+13 bytes in table 0) came back in one over and the Mini showed it. Battery 740 raw before,
+738 keyed.
