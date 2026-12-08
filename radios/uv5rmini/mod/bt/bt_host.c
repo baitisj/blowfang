@@ -318,6 +318,11 @@ static void host_in(u8 type, const u8 *b, int n) {
     } else if (conn != 0xFFFFu) {
       tr_event(b, n);
     }
+#ifdef BT_KBD
+  } else if (type == HCI_ACL && n >= 4 && kbd_h != 0xFFFFu && (u16)(b[0] | (b[1] & 0x0F) << 8) == kbd_h &&
+             ((b[1] & 0x30) == 0x10 || n < 8 || (u16)(b[4] | b[5] << 8) + 8 > n)) {
+    kbd_frag(b, n);                                        /* the keyboard's, in pieces */
+#endif
   } else if (type == HCI_ACL && n >= 8) {
     u16 len = (u16)(b[4] | b[5] << 8), cid = (u16)(b[6] | b[7] << 8);
     u16 from = (u16)(b[0] | (b[1] & 0x0F) << 8);

@@ -48,6 +48,10 @@ static struct {
   u32 n_keys, n_rep_in, n_adv;
   char typed[33];
   u8 n_typed;
+  /* passkey entry with keypress notifications: our confirm waits for the keyboard's "entry
+     completed" (the K250 heard all six digits and never answered a confirm sent before them) */
+  u8 kp_wait, kp_seen, kp_n, kp_flag;
+  u32 kp_t;
 } K;
 static bt_key_t kq[KQ_N];
 static u32 kq_head, kq_tail;
@@ -257,6 +261,11 @@ static void kbd_adv(const u8 *b, int n) {
   }
 }
 
+/* the keyboard's L2CAP frames that come in pieces, put back together (kbd_frag) */
+static u8 kf_b[72];
+static u16 kf_n, kf_want;
+static u32 kf_frags, kf_whole, kf_lost;
+
 /* ---- pairing (LE legacy, the radio the initiator) ---- */
 static void smp_send(const u8 *d, int n) {
   K.t_smp = now_ms();
@@ -307,6 +316,17 @@ static void smp_keys_check(void) {
 static void smp_in(const u8 *d, int n) {
   u8 op = n > 0 ? d[0] : 0;
   K.t_smp = now_ms();
+  {                                                /* every pairing packet heard: its code (K250, 2026-12-08) */
+    char t[48], *p = mm_hex(mm_put(t, "kbd smp op="), op, 2);
+    p = mm_hex(mm_put(p, " b1="), n > 1 ? d[1] : 0, 2);
+    if (op == 0x02 && n >= 7) {                    /* the response whole: io oob auth key init resp */
+      p = mm_put(p, " rsp=");
+      for (int i = 1; i < 7; i++) p = mm_hex(p, d[i], 2);
+    }
+    p = mm_int(mm_put(p, " n="), n);
+    mm_int(mm_put(p, " sm="), (int32_t)K.sm);
+    line(t);
+  }
   switch (op) {
     case 0x02:                                     /* pairing response */
       if (K.sm != SM_RSP || n < 7) return;
@@ -330,7 +350,19 @@ static void smp_in(const u8 *d, int n) {
       }
       rnd_get(K.mrand);
       K.sm = SM_CONF;
+      /* our confirm at once: the K250 opens its passkey entry only once it has it (2026-12-08) */
+      K.kp_wait = 0;
+      K.kp_seen = K.kp_n = 0;
       smp_confirm_out();
+      return;
+    case 0x0E:                                     /* keypress notification */
+      if (n < 2) return;
+      K.kp_seen = 1;
+      K.kp_t = now_ms();
+      if (d[1] == 1) K.kp_n++;                     /* a digit */
+      else if (d[1] == 2 && K.kp_n) K.kp_n--;      /* erased */
+      else if (d[1] == 0 || d[1] == 3) K.kp_n = 0; /* started, cleared */
+      else if (d[1] == 4) K.kp_wait = 1;           /* completed: its confirm should follow, else ours again */
       return;
     case 0x03:                                     /* the keyboard's confirm */
       if (K.sm != SM_CONF || n < 17) return;
@@ -651,6 +683,7 @@ static int kbd_event(const u8 *b, int n) {
       return 1;
     }
     kbd_h = (u16)(b[4] | (b[5] & 0x0F) << 8);
+    kf_n = kf_want = 0;                            /* (no piece of an old link's frame) */
     K.peer_t = b[7] & 1u;
     K.why = 0;                                     /* (why: this link's failure, if it has one) */
     memcpy(K.peer, b + 8, 6);
@@ -723,6 +756,43 @@ static int kbd_event(const u8 *b, int n) {
   return 0;
 }
 
+/* the keyboard's L2CAP in pieces (start + continuations, or a start cut short): put together
+   and said, so a pairing packet that comes in two never goes missing unseen */
+static void kbd_acl(u16 cid, const u8 *d, int n);
+static void kbd_frag(const u8 *b, int n) {
+  char t[64], *p;
+  int pb, len;
+  if (n < 4) return;
+  pb = (b[1] >> 4) & 3;
+  len = n - 4;
+  kf_frags++;
+  p = mm_int(mm_put(t, "kbd frag pb="), pb);
+  p = mm_int(mm_put(p, " n="), n);
+  p = mm_int(mm_put(p, " have="), kf_n);
+  mm_int(mm_put(p, " want="), kf_want);
+  line(t);
+  if (pb != 1) {                                   /* a start: L2CAP length + 4 header bytes */
+    u32 want = len >= 2 ? (u32)(b[4] | b[5] << 8) + 4u : 0;   /* (in 32 bits: 0xFFFF + 4 wrapped) */
+    kf_n = 0;
+    kf_want = want <= sizeof kf_b ? (u16)want : 0xFFFFu;   /* too long: lost below */
+  } else if (!kf_want) {
+    kf_lost++;
+    return;
+  }
+  if (kf_n + len > (int)sizeof kf_b || kf_want > sizeof kf_b) {
+    kf_lost++;
+    kf_n = kf_want = 0;
+    return;
+  }
+  memcpy(kf_b + kf_n, b + 4, (unsigned)len);
+  kf_n = (u16)(kf_n + len);
+  if (kf_want && kf_n >= kf_want) {
+    kf_whole++;
+    kbd_acl((u16)(kf_b[2] | kf_b[3] << 8), kf_b + 4, kf_want - 4);
+    kf_n = kf_want = 0;
+  }
+}
+
 static void kbd_acl(u16 cid, const u8 *d, int n) {
   if (cid == 6) smp_in(d, n);
   else if (cid == 4) att_client_in(d, n);
@@ -754,6 +824,12 @@ static void kbd_run(u32 now) {
     K.why = 0x81;
     K.t_lost = now;
     kbd_say_state(BT_KBD_LOST);
+  }
+  /* the K250 trial: "completed" came and its confirm did not: ours once more, 3 s on */
+  if (K.kp_wait && K.sm == SM_CONF && kbd_past(now, K.kp_t, 3000u)) {
+    K.kp_wait = 0;
+    line("kbd smp confirm again");
+    smp_confirm_out();
   }
   if (K.sm != SM_IDLE && K.sm != SM_DONE && K.t_smp && kbd_past(now, K.t_smp, KBD_SMP_MS)) {
     K.t_smp = 0;
