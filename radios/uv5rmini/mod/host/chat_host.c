@@ -196,6 +196,40 @@ static void scrollback(void) {
   CHECK(chat_key(&c, CK_PGDN) == CA_DRAW && chat_key(&c, CK_PGDN) == CA_NONE);
 }
 
+static void hamtext(void) {
+  /* Ragtime's two goldens for table 0, both ways, and the code space filled exactly */
+  static const uint8_t g1[8] = {0x00, 0xc2, 0x1d, 0x32, 0x45, 0x04, 0x27, 0xc0};
+  static const uint8_t g2[7] = {0x05, 0x04, 0x8e, 0x02, 0x50, 0xf0, 0x88};
+  ht_table_t t;
+  uint8_t b[64];
+  char out[128];
+  double kraft = 0;
+  int n;
+  ht_init(&t);
+  for (int s = 0; s < HT_SYMBOLS; s++) kraft += 1.0 / (double)(1u << ht_bits[s]);
+  CHECK(kraft == 1.0 && t.max_bits == 14);
+  CHECK(t.code[HT_EMPTY] == 0 && t.code[0] == 7);    /* the longest all zeros; space, the shortest, all ones */
+  n = ht_encode(&t, "CQ CQ de AG7EW", 14, b, sizeof b);
+  CHECK(n == 8 && memcmp(b, g1, 8) == 0);
+  n = ht_encode(&t, "Thanks for the report, 73", 25, b, sizeof b);
+  CHECK(n == 7 && memcmp(b, g2, 7) == 0);
+  CHECK(ht_decode(&t, g1, 8, out, sizeof out) == 14 && strcmp(out, "CQ CQ de AG7EW") == 0);
+  CHECK(ht_decode(&t, g2, 7, out, sizeof out) == 25 && strcmp(out, "Thanks for the report, 73") == 0);
+  /* a byte outside printable ASCII rides behind ESC; every printable byte round trips */
+  n = ht_encode(&t, "a\tb", 3, b, sizeof b);
+  CHECK(n > 0 && ht_decode(&t, b, n, out, sizeof out) == 3 && strcmp(out, "a\tb") == 0);
+  {
+    char all[96];
+    uint8_t big[160];
+    for (int i = 0; i < 95; i++) all[i] = (char)(0x20 + i);
+    all[95] = 0;
+    n = ht_encode(&t, all, 95, big, sizeof big);
+    CHECK(n > 0 && ht_decode(&t, big, n, out, sizeof out) == 95 && strcmp(out, all) == 0);
+  }
+  CHECK(ht_encode(&t, "CQ CQ de AG7EW", 14, b, 7) == -1);        /* does not fit */
+  CHECK(ht_decode(&t, g2, 7, out, 10) == -1 && strlen(out) == 9);
+}
+
 static void ragtime(void) {
   /* the worked example: AG7EW, item 7, time 1792627200, Text, table 0, 8 bytes of coded text */
   static const uint8_t gold[23] = {0xa0, 0x10, 0x14, 0x07, 0x7a, 0x22, 0xd8, 0x00, 0x00, 0x07, 0x6a, 0xd9,
@@ -203,7 +237,9 @@ static void ragtime(void) {
   uint8_t f[RT_FRAME_MAX], pc[8];
   char call[RT_CALL_MAX + 1], words[160];
   rt_rec_t r;
+  ht_table_t ht;
   int n, at;
+  ht_init(&ht);
   CHECK(rt_put_call(pc, "AG7EW") == 4 && memcmp(pc, gold + 3, 4) == 0);
   CHECK(rt_put_call(pc, "ag7ew") == 4 && memcmp(pc, gold + 3, 4) == 0);
   CHECK(rt_put_call(pc, "AG7EW-5") == 6);
@@ -220,26 +256,29 @@ static void ragtime(void) {
   at = 1;
   CHECK(rt_next(gold, 23, &at, &r) == 1 && r.type == RT_TEXT && strcmp(r.call, "AG7EW") == 0);
   CHECK(r.seq == 7 && r.time == 1792627200u && r.body_len == 9 && at == 23);
-  CHECK(rt_text_words(&r, words, sizeof words) > 0 && strcmp(words, "[coded 8 B]") == 0);
+  CHECK(rt_text_words(&r, words, sizeof words, 0) > 0 && strcmp(words, "[coded 8 B]") == 0);
+  CHECK(rt_text_words(&r, words, sizeof words, &ht) == 14 && strcmp(words, "CQ CQ de AG7EW") == 0);
+  /* the whole worked example, built as CHAT builds a line: table 0 is the shorter */
+  CHECK(rt_text_frame(f, "AG7EW", 7, 1792627200u, "CQ CQ de AG7EW", 14, 0, &ht) == 23 && memcmp(f, gold, 23) == 0);
   CHECK(rt_next(gold, 23, &at, &r) == 0);
   /* a raw line with a Hello in front */
-  n = rt_text_frame(f, "AG7EW-5", 0x123456, 1792627201u, "hello from the Mini", 19, 1);
+  n = rt_text_frame(f, "AG7EW-5", 0x123456, 1792627201u, "hello from the Mini", 19, 1, 0);
   CHECK(n == 1 + (2 + 6 + 7 + 3) + (2 + 6 + 7 + 1 + 19));
   at = 1;
   CHECK(rt_next(f, n, &at, &r) == 1 && r.type == RT_HELLO && strcmp(r.call, "AG7EW-5") == 0 && r.seq == 0x123456);
   CHECK(r.body_len == 3 && r.body[2] == 0x01);
   CHECK(rt_next(f, n, &at, &r) == 1 && r.type == RT_TEXT && r.time == 1792627201u);
-  CHECK(rt_text_words(&r, words, sizeof words) == 19 && strcmp(words, "hello from the Mini") == 0);
+  CHECK(rt_text_words(&r, words, sizeof words, &ht) == 19 && strcmp(words, "hello from the Mini") == 0);
   CHECK(rt_next(f, n, &at, &r) == 0);
   /* a long line takes a two-byte length; one too long for a frame is refused */
   {
     char t[240];
     memset(t, 'x', sizeof t);
-    n = rt_text_frame(f, "AG7EW-5", 2, 0, t, CHAT_MAX, 0);
+    n = rt_text_frame(f, "AG7EW-5", 2, 0, t, CHAT_MAX, 0, 0);
     CHECK(n == 1 + 1 + 2 + 6 + 7 + 1 + CHAT_MAX && f[2] == (0x80 | ((6 + 7 + 1 + CHAT_MAX) & 0x7F)));
     at = 1;
-    CHECK(rt_next(f, n, &at, &r) == 1 && rt_text_words(&r, words, sizeof words) == CHAT_MAX);
-    CHECK(rt_text_frame(f, "AG7EW-5", 2, 0, t, 239, 0) == 0);
+    CHECK(rt_next(f, n, &at, &r) == 1 && rt_text_words(&r, words, sizeof words, &ht) == CHAT_MAX);
+    CHECK(rt_text_frame(f, "AG7EW-5", 2, 0, t, 239, 0, 0) == 0);
     /* the frame cut into link pieces and put back */
     uint8_t pcs[CHAT_PIECES_MAX][CHAT_PIECE_MAX], len[CHAT_PIECES_MAX], g[RT_FRAME_MAX];
     chat_rx_t rx;
@@ -267,7 +306,7 @@ static void ragtime(void) {
     n = rt_record(f + 1, RT_FRAME_MAX - 1, RT_TEXT, "AG7EW-2", 3, 0, body, 1 + tl + 2);
     f[0] = RT_FRAME_BYTE;
     at = 1;
-    CHECK(rt_next(f, n + 1, &at, &r) == 1 && rt_text_words(&r, words, sizeof words) > 0);
+    CHECK(rt_next(f, n + 1, &at, &r) == 1 && rt_text_words(&r, words, sizeof words, &ht) > 0);
     CHECK(strcmp(words, "@AG7EW hi") == 0);
   }
 }
@@ -279,6 +318,7 @@ int main(void) {
   pad();
   pieces();
   scrollback();
+  hamtext();
   ragtime();
   printf("chat_host: %d checks PASS\n", checks);
   return 0;

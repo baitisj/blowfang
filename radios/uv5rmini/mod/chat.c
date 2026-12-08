@@ -3,7 +3,7 @@
  *
  * A line typed on the radio's keypad (phone-style multi-tap) or, with -D CHAT_BT, on a BLE
  * keyboard (the shared Bluetooth layer's mod/bt/bt_kbd.h) is sent on Enter as a Ragtime Text
- * (mod/ragtime.h, raw coding, a Hello in front of the first) cut into plain-KISS pieces
+ * (mod/ragtime.h: table 0 or raw, whichever is shorter, a Hello in front of the first) cut into plain-KISS pieces
  * (mod/chat_core.h), one piece a link packet, over the link (mod/link.h: 440.850, plain FSK,
  * each packet twice, AG7EW in Morse at the end of every over, the image's 10 s and power caps).
  * Any unchanged Ragtime behind a KISS modem that hears the link (the Pluto's `pluto tnc`) shows
@@ -42,6 +42,7 @@
 #include "ragtime.h"
 #include "surf_fonts.h"
 #ifdef CHAT_BT
+#include "bt/bt.h"
 #include "bt/bt_kbd.h"
 #endif
 
@@ -91,6 +92,7 @@ static chat_t C;
 static link_t L;
 static link_tx_t X;
 static chat_rx_t R;
+static ht_table_t HT;                    /* Ragtime's text table 0, both ways */
 static uint8_t txq[TXQ][CHAT_PIECE_MAX], txl[TXQ];
 static int txq_head, txq_tail;
 static uint32_t link_seq, item_seq, frame_no, n_lines_tx, n_lines_rx, n_overs, t_start;
@@ -238,7 +240,7 @@ static void send_line(void) {
   int n = chat_take(&C, text), fl, k, room = (txq_tail - txq_head - 1 + TXQ) % TXQ;
   if (!n) return;
   if (++item_seq > RT_SEQ_MAX) item_seq = 1;
-  fl = rt_text_frame(f, CHAT_CALL, item_seq, now_unix(), text, n, CHAT_HELLO && !said_hello);
+  fl = rt_text_frame(f, CHAT_CALL, item_seq, now_unix(), text, n, CHAT_HELLO && !said_hello, &HT);
   k = fl ? chat_pieces(f, fl, (int)(frame_no & 0xFFu), CHAT_PIECE_DATA, pcs, len) : 0;
   if (!k || k > room) {
     note(k ? "busy: line kept" : "line too long");
@@ -320,7 +322,7 @@ static void got_frame(const uint8_t *f, int n) {
       for (int i = 0; same && (r.call[i] || CHAT_CALL[i]); i++) same = r.call[i] == CHAT_CALL[i];
       if (same) continue;
     }
-    if (rt_text_words(&r, words, sizeof words) < 0) continue;
+    if (rt_text_words(&r, words, sizeof words, &HT) < 0) continue;
     chat_sb_add(&C, CL_RX, r.call, words);
     n_lines_rx++;
     sb_dirty();
@@ -335,15 +337,46 @@ static void got_frame(const uint8_t *f, int n) {
   if (k < 0) A->say("chat rx frame not read");
 }
 
-static void link_listen(void) {
-  uint8_t f[RT_FRAME_MAX];
+/* Frames heard are read (cable line, scrollback) and the screen drawn only once the channel
+   has been quiet CHAT_QUIET_MS: at 4800 baud the next packet's sync comes 113 ms after a
+   packet ends and the chip holds 27 ms of it, so output between packets lost every second
+   packet (the Mini thread's rate trials, linkrx.c LINK_LATE). */
+#ifndef CHAT_QUIET_MS
+#define CHAT_QUIET_MS 300u
+#endif
+#define HELD_N 3
+static uint8_t held[HELD_N][RT_FRAME_MAX];
+static uint16_t held_len[HELD_N];
+static int helds;
+static uint32_t t_heard;
+
+static int channel_quiet(uint32_t now) {
+  if (L.rx.in_pkt) t_heard = now;
+  return now - t_heard >= CHAT_QUIET_MS;
+}
+
+static void link_listen(uint32_t now) {
   int n;
+  if (helds && channel_quiet(now)) {
+    for (int i = 0; i < helds; i++) got_frame(held[i], held_len[i]);
+    helds = 0;
+  }
   if (!link_tx_listening(&X)) return;
-  if (!link_poll(A, &L) || L.pkt[1] != ML_DATA) return;
+  if (!link_poll(A, &L)) return;
+  t_heard = now;
+  if (L.pkt[1] != ML_DATA) return;
   n = L.pkt[3];
   if (n > ML_MAX) return;
-  n = chat_rx_piece(&R, L.pkt + 4, n, A->ms(), f);
-  if (n) got_frame(f, n);
+  if (helds == HELD_N) {                 /* (three frames in one over: read the oldest now) */
+    got_frame(held[0], held_len[0]);
+    for (int i = 1; i < HELD_N; i++) {
+      for (int k = 0; k < held_len[i]; k++) held[i - 1][k] = held[i][k];
+      held_len[i - 1] = held_len[i];
+    }
+    helds--;
+  }
+  n = chat_rx_piece(&R, L.pkt + 4, n, now, held[helds]);
+  if (n) held_len[helds++] = (uint16_t)n;
 }
 
 /* ---- keys ---- */
@@ -450,15 +483,20 @@ static int self_keys(uint32_t now) {
 }
 #endif
 
-int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
-  char t[96], *p;
-  uint32_t last_bat;
-  int quit = 0;
-  (void)ram;
-  (void)ram_len;
+/* The module as three steps, so the shared Bluetooth layer can own the loop with -D CHAT_BT
+   (its controller runs as a task that never returns; it calls bt_app_start, then bt_app_poll
+   every pass, then bt_app_end, and does api->poll itself between passes). Without CHAT_BT
+   mm_main runs the same steps. */
+static char t_line[96];
+static uint32_t last_bat;
+static int quit;
+
+static void chat_start(const mm_api_t *api) {
+  char *p, *t = t_line;
   A = api;
   t_start = api->ms();
   chat_init(&C);
+  ht_init(&HT);
   /* the first item's number: rising from one run to the next with the build's time, so a
      listener that keeps (call, seq) does not take a new run's lines for old ones */
   item_seq = CHAT_TIME0 ? ((CHAT_TIME0 >> 3) & 0x7FFFFFu) : 0u;
@@ -482,35 +520,39 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_int(p, (int32_t)last_bat);
   api->say(t);
   last_bat = api->ms();
+}
 
-  while (!quit) {
-    uint32_t now = api->ms();
-    if (api->poll()) break;
-    if (CHAT_SECONDS && now - t_start >= CHAT_SECONDS * 1000u && X.st == LT_IDLE && txq_head == txq_tail) break;
-    quit |= radio_keys(now);
+/* one pass of the loop; nonzero = the module ends */
+static int chat_pass(uint32_t now) {
+  char *p, *t = t_line;
+  if (CHAT_SECONDS && now - t_start >= CHAT_SECONDS * 1000u && X.st == LT_IDLE && txq_head == txq_tail) return 1;
+  quit |= radio_keys(now);
 #ifdef CHAT_BT
-    quit |= keyboard();
+  quit |= keyboard();
 #endif
 #ifdef CHAT_SELF
-    quit |= self_keys(now);
+  quit |= self_keys(now);
 #endif
-    link_listen();
-    link_run();
-    if (now - last_bat >= CHAT_BAT_MS) {
-      uint32_t b = api->batt();
-      last_bat = now;
-      p = mm_put(t, "chat bat ");
-      p = mm_int(p, (int32_t)b);
-      *p++ = ' ';
-      mm_int(p, (int32_t)MM_BATT_MV(b));
-      api->say(t);
-      dirty |= D_STATUS;
-    }
-    if (!L.rx.in_pkt) draw_some();      /* nothing slow while a packet comes in (the FIFO holds 8 words) */
-    api->delay_us(1000);
+  link_listen(now);
+  link_run();
+  if (now - last_bat >= CHAT_BAT_MS) {
+    uint32_t b = A->batt();
+    last_bat = now;
+    p = mm_put(t, "chat bat ");
+    p = mm_int(p, (int32_t)b);
+    *p++ = ' ';
+    mm_int(p, (int32_t)MM_BATT_MV(b));
+    A->say(t);
+    dirty |= D_STATUS;
   }
-  if (X.st != LT_IDLE) link_tx_end(api, &L, &X, -4);
-  link_off(api, &L);
+  if (channel_quiet(now)) draw_some();   /* nothing slow while an over comes in (see link_listen) */
+  return quit;
+}
+
+static int chat_finish(void) {
+  char *p, *t = t_line;
+  if (X.st != LT_IDLE) link_tx_end(A, &L, &X, -4);
+  link_off(A, &L);
 #ifdef CHAT_BT
   bt_kbd_close();
 #endif
@@ -528,6 +570,37 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_int(p, (int32_t)R.n_frames);
   p = mm_put(p, " drop=");
   p = mm_int(p, (int32_t)R.n_dropped);
-  api->say(t);
+  A->say(t);
   return (int)(n_lines_tx << 16 | (n_lines_rx & 0xFFFFu));
 }
+
+#ifndef CHAT_BT
+int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
+  (void)ram;
+  (void)ram_len;
+  chat_start(api);
+  for (;;) {
+    if (api->poll()) break;
+    if (chat_pass(api->ms())) break;
+    api->delay_us(1000);
+  }
+  return chat_finish();
+}
+#endif
+
+#ifdef CHAT_BT
+/* the shared Bluetooth layer's hooks (mod/bt/bt.h): it owns the loop and calls api->poll */
+int bt_app_start(const mm_api_t *api) {
+  chat_start(api);
+  return 0;
+}
+
+int bt_app_poll(uint32_t now_ms) {
+  if (!chat_pass(now_ms)) return 0;
+  return 1 + (int)(n_lines_tx << 16 | (n_lines_rx & 0xFFFFu));   /* the module's code + 1 */
+}
+
+void bt_app_end(void) {
+  (void)chat_finish();
+}
+#endif
