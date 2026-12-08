@@ -3,7 +3,7 @@
 """Stage the trial of the Mini update core for the bench runner (run on hamlet, sends nothing).
 
     python3 stage_trial.py --core core.bin --commit SHA --battery "Jeff: full, on the charger"
-                           [--work ~/blowfang-work] [--checkout WORKTREE]
+                           [--now stock|n39|system] [--work ~/blowfang-work] [--checkout WORKTREE]
                            [--key-file ~/.config/sotto/k6-mod.key | --unkeyed]
 
 It puts under WORK/uv5rmini/images
@@ -56,6 +56,15 @@ restart, N39 starts instead and the armed wait is for the power-on with PTT-A an
 before. Either way no telemetry is asked between trial image 1 and trial image 2: N39 may not
 be the one running. Trial image 2 (an even stamp) starts N39 again.
 
+IDENTIFY BEFORE FLASH. The bench runner refuses a flash of a radio that has not said who it is
+earlier in the same job (docs/bench-runner.md). So the job with the armed N39 flash first asks
+what the radio runs now (--now: stock answers the CPS ident through kplug.read, N39 its
+telemetry, a system image its report) and only then waits for the update mode; the flashes after
+it are covered by the flash before them or by a telemetry read. 3-trial2.json alone meets a
+radio that trial image 1 left in our core, which answers pings and names no model: it starts
+with mini.identify as a recovery, which the runner writes down as one. If N39 is the one
+running instead, use 4-trials.json, which reads its telemetry first.
+
 The images carry Baofeng's bootloader and resources (as the public N39 image does): they stay
 on hamlet and are never committed or uploaded.
 """
@@ -85,6 +94,10 @@ def main():
     ap.add_argument("--core", required=True, help="the trial build's core.bin")
     ap.add_argument("--commit", required=True, help="the commit core.bin was built from (7+ hex)")
     ap.add_argument("--battery", required=True, help="Jeff's word on the battery, for the jobs")
+    ap.add_argument("--now", choices=("stock", "n39", "system"), default="stock",
+                    help="what the radio runs before the armed N39 flash, so that job can identify it first:"
+                         " Baofeng's firmware (the CPS ident), N39 (its telemetry) or a BLOWFANG system image"
+                         " (its report); default stock")
     ap.add_argument("--work", default=os.path.expanduser("~/blowfang-work"))
     ap.add_argument("--checkout", default=None, help="the jobs' checkout (default: WORK/worktrees/main)")
     ap.add_argument("--key-file", default="~/.config/sotto/k6-mod.key",
@@ -161,7 +174,16 @@ def main():
 
     settle = {"do": "wait", "seconds": 30}
     diag = {"do": "mini.diag"}
-    first = [{"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": N39_SHA256,
+    # identify before flash (the runner's gate): what the radio runs now says who it is, before
+    # the armed wait for its update mode begins
+    who = {
+        "stock": {"do": "kplug.read", "radio": "uv5rmini", "args": ["--ident", "color", "--model", "UV-5R Mini"]},
+        "n39": diag,
+        "system": {"do": "mini.system", "ask": "id"},
+    }[a.now]
+    in_core = {"do": "mini.identify",
+               "recovery": "trial image 1 left the radio in our update core, which answers only pings"}
+    first = [who, {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": N39_SHA256,
               "battery": a.battery, "wait_s": ARMED_S, "timeout": ARMED_S + 500}, settle, diag]
     second = [trial_step(1, via="n39"), settle]
     third = [trial_step(2, wait_s=ARMED_S, timeout=ARMED_S + 500), settle, diag]
@@ -184,7 +206,7 @@ def main():
             job("0-all", 140, *first, *second, *third),
             job("1-n39", 58, *first),
             job("2-trial1", 15, diag, *second),
-            job("3-trial2", 58, *third),
+            job("3-trial2", 58, in_core, *third),
             job("4-trials", 75, diag, *second, *third),
         ]
         print("jobs (each a local submit, on Jeff's go; 0-all is 1, 2 and 3 in one, 4-trials is 2 and 3):")

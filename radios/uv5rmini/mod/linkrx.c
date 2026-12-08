@@ -21,6 +21,12 @@
  *   try 1 59=10c8                       them, then every n seconds the next of six settings of
  *   try end 1 sync=0004 rx=04 bad=00    the receiver's control word (try_set below), each with
  *                                       what it heard (sync: in this setting; rx and bad: so far)
+ *   try 1 58=00e9 2b=0600               with -D LINK_TRY_RX=1 as well: ten settings of the
+ *                                       receiver's REG_58 (its bandwidth field) and of the
+ *                                       receive audio filters in REG_2B instead, for a rate
+ *                                       the chip's makers did not name (-D LINK_BAUD=4800);
+ *                                       the data lines are left out, the far end's packets
+ *                                       follow each other too closely there
  * Ends after LINK_SECONDS, on a key, or when the cable says so. Returns the packets heard.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -73,9 +79,17 @@
 #ifndef LINK_TRY
 #define LINK_TRY 0u
 #endif
+#ifndef LINK_TRY_RX
+#define LINK_TRY_RX 0
+#endif
 #if LINK_TRY
 static uint16_t try_ctrl = 0x00F8u;                 /* REG_59 without its command bits, as link.h's */
 #define SRX_CTRL_BASE try_ctrl
+#if LINK_TRY_RX
+static uint16_t try_58 = 0x00E9u, try_2b = 0x0400u; /* the receiver's REG_58 and REG_2B bits, as link.h's */
+#define LINK_REG58 try_58
+#define LINK_2B_OR try_2b
+#endif
 #endif
 #include "link.h"
 
@@ -99,7 +113,7 @@ static void tell(int way) {
   p = mm_int(mm_put(p, " r="), L.peak2 / 2);
   p = mm_int(mm_put(p, " w="), way);
   A->say(t);
-  for (int i = 0; i < n; i += 20) {
+  for (int i = 0; i < n && !LINK_TRY_RX; i += 20) {
     p = mm_put(t, "link d ");
     for (int k = i; k < n && k < i + 20; k++) p = mm_hex(p, L.pkt[4 + k], 2);
     A->say(t);
@@ -172,7 +186,11 @@ static void diag_end(void) {
  * packets a BK4829 finds (docs/uv21-sotto1200.md: at 15 never the first after silence when the
  * sender's preamble is 16 bytes, at 12 or 4 every time, at a price later in a burst), and bit
  * 10 turns the received bits over, should the chip's sync search mind the polarity after all. */
+#if LINK_TRY_RX
+#define TRY_N 10
+#else
 #define TRY_N 6
+#endif
 static void try_regs(const char *head, const uint8_t *r, int n) {
   char t[96], *p = mm_put(t, head);
   for (int i = 0; i < n; i++) {
@@ -181,6 +199,42 @@ static void try_regs(const char *head, const uint8_t *r, int n) {
   }
   A->say(t);
 }
+#if LINK_TRY_RX
+/* REG_58's receive bandwidth field (bits 3:1; the makers name 0 for FSK at 1200, 4 for 2400, 1
+ * and 2 for tone modes, the rest nothing), and before those the link's own setting with more
+ * of the receive audio's filters off: REG_2B bit 10 the 300 Hz high-pass (always off here), bit
+ * 9 the 3 kHz low-pass, bit 8 the de-emphasis. */
+static void try_set(int v) {
+  static const uint16_t r58[TRY_N] = {0x00E9,
+                                      0x00E9,
+                                      0x00E9,
+                                      0x00E1,
+                                      0x00E3,
+                                      0x00E5,
+                                      0x00E7,
+                                      0x00EB,
+                                      0x00ED,
+                                      0x00EF};
+  static const uint16_t r2b[TRY_N] = {0x0400,
+                                      0x0600,
+                                      0x0700,
+                                      0x0700,
+                                      0x0700,
+                                      0x0700,
+                                      0x0700,
+                                      0x0700,
+                                      0x0700,
+                                      0x0700};
+  static const uint8_t shown[2] = {0x58, 0x2B};
+  char t[16];
+  try_58 = r58[v];
+  try_2b = r2b[v];
+  if (L.armed) A->fd_write(0x2B, L.r2b);            /* the filter bits of the setting before are not kept */
+  link_arm(A, &L);
+  mm_hex(mm_put(t, "try "), (uint32_t)v, 1);
+  try_regs(t, shown, 2);
+}
+#else
 static void try_set(int v) {
   static const uint16_t ctrl[TRY_N] = {0x00F8, 0x00C8, 0x04F8, 0x04C8, 0x0048, 0x0448};
   static const uint8_t shown[1] = {0x59};
@@ -190,6 +244,7 @@ static void try_set(int v) {
   mm_hex(mm_put(t, "try "), (uint32_t)v, 1);
   try_regs(t, shown, 1);
 }
+#endif
 static void try_end(int v) {
   char t[64], *p = mm_hex(mm_put(t, "try end "), (uint32_t)v, 1);
   p = mm_hex(mm_put(p, " sync="), L.rx.syncs, 4);
@@ -219,6 +274,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_int(mm_put(t, "link start level="), api->level);
   p = mm_hex(mm_put(p, " ping="), LINK_PING, 2);
   p = mm_hex(mm_put(p, " pa="), LINK_PA, 2);
+  if (LINK_BAUD != ML_BAUD) mm_hex(mm_put(mm_int(mm_put(p, " baud="), (int32_t)LINK_BAUD), " 72="), SR_72, 4);
   api->say(t);
   link_arm(api, &L);
 #if LINK_DIAG

@@ -25,11 +25,29 @@
 #include "batt.h"
 #include "../../../c/k6/mod/minilink.h"
 
+/* For the bench's rate trials (docs/uv5rmini-characteristics.md, "Faster than 2400"): -D
+ * LINK_BAUD=4800 runs both directions at another rate (REG_72 is the rate x 10.32444 in 16
+ * bits, so 6347 baud is the register's end; -D LINK_REG72 gives the word itself), -D LINK_REG58
+ * another receiver setting than the link's and -D LINK_2B_OR other receive audio filter bits
+ * (0x0400 the 300 Hz high-pass off, 0x0200 the 3 kHz low-pass off, 0x0100 the de-emphasis off).
+ * mod/linkrx.c -D LINK_TRY_RX steps through those two while it listens. */
+#ifndef LINK_BAUD
+#define LINK_BAUD ML_BAUD
+#endif
+#ifndef LINK_REG72
+#define LINK_REG72 (LINK_BAUD == ML_BAUD ? ML_REG72 : (LINK_BAUD * 258111ul + 12500ul) / 25000ul)
+#endif
+#ifndef LINK_REG58
+#define LINK_REG58 ML_REG58
+#endif
+#ifndef LINK_2B_OR
+#define LINK_2B_OR 0x0400u              /* the receive audio's 300 Hz high-pass off, as for every plain FSK */
+#endif
 #define SR_LEN ML_LEN
-#define SR_58 ML_REG58
-#define SR_72 ML_REG72
-#define SR_BAUD ML_BAUD
-#define SR_2B_OR 0x0400u                /* the receive audio's 300 Hz high-pass off, as for every plain FSK */
+#define SR_58 LINK_REG58
+#define SR_72 ((uint16_t)(LINK_REG72))
+#define SR_BAUD LINK_BAUD
+#define SR_2B_OR LINK_2B_OR
 #define SRX_API_GIVEN
 #define um_api_t mm_api_t
 #include "../../uv21/mod/sottorx_core.h"
@@ -208,7 +226,7 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
     case LT_LEAD:                                     /* carrier alone, then the modem's settings */
       if (now - x->t < LINK_LEAD_MS) return 1;
       x->bat_tx = (uint16_t)batt_now(api);            /* and half a second into its carrier */
-      api->fd_write(0x58, SR_58);
+      api->fd_write(0x58, ML_REG58);
       api->fd_write(0x72, SR_72);
       api->fd_write(0x5A, 0x5555);                    /* the chip's own sync word: more preamble */
       api->fd_write(0x5B, 0x5555);

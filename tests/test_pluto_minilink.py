@@ -87,6 +87,38 @@ def test_an_over_comes_back_out_of_its_iq():
     assert [(p["seq"], p["data"]) for p in one] == [(7, frames[0])]
 
 
+def test_other_rates_and_what_is_measured_of_a_burst():
+    """the rate trials (--baud): the same over at 4800 and 9600 baud comes back out of its IQ,
+    and the burst's line says the rate found in it, its width and a damaged packet's wrong bits"""
+    frames = [b"MINI DEV  40", bytes(range(40))]
+    for baud, dev, wide in ((4800, 3000.0, (7e3, 13e3)), (9600, 4800.0, (15e3, 24e3))):
+        track = pm.over_track(frames, 9, dev=dev, baud=baud)
+        assert abs(len(track) / pm.FS_TRACK - (4 * 132 * 8 / baud + 0.45)) < 0.1
+        m = {}
+        pkts, line = pm.decode_burst(pm.track_iq(track, offset_hz=400.0, noise=0.01), baud=baud, detail=m)
+        assert [(p["seq"], p["data"]) for p in pkts] == [(9, frames[0]), (10, frames[1])], line
+        assert abs(m["rate_baud"] - baud) < 0.004 * baud and m["rate_from"] == "packets"
+        assert wide[0] < m["width99_hz"] < wide[1] and abs(m["deviation_p99_hz"] - dev) < 0.1 * dev
+        assert (m["syncs"], m["packets"], m["again"], m["bad"]) == (4, 2, 2, 0)
+        assert f"at {baud} baud: rate found" in line and "kHz" in line
+    # read at another rate than it was sent at: no packet, and the rate found says which it was
+    m = {}
+    pkts, line = pm.decode_burst(pm.track_iq(pm.over_track(frames, 9, baud=4800)), baud=6347, detail=m)
+    assert pkts == [] and m["syncs"] == 0 and abs(m["rate_baud"] - 4800) < 20 and m["rate_from"] == "burst"
+    # the link's own rate keeps its line, unless the measurements are asked for
+    pkts, line = pm.decode_burst(pm.track_iq(pm.over_track(frames, 9)))
+    assert len(pkts) == 2 and "rate found" not in line
+    # a packet whose check fails: how many of the bits every packet has alike are wrong
+    air = bytearray(pm.packet(pm.ML_DATA, 3, b"x" * 12))
+    assert pm.known_errors(air) == 0
+    air[50] ^= 0x81
+    air[5] ^= 0x01                                   # (in the data: not one of the known bits)
+    assert pm.open_packet(air) is None and pm.known_errors(air) == 2
+    swapped = bytes(air[i ^ 1] ^ 0xFF for i in range(64))
+    assert pm.known_errors(swapped) == 2             # whichever way round the receiver hands it over
+    assert pm.known_errors(bytes(range(64))) > 40    # nothing of the link's
+
+
 class Air:
     """the channel between two stand-in rigs: what one sends, the other's ear gets as a burst of
     IQ made from the sender's own track, when the over is out"""
@@ -154,14 +186,15 @@ class StandInRig:
                 r.ears[-1].q.append(iq)
 
 
-def two_modems(tmp_path, a_args, b_args, lose_a=(), seconds=40.0):
+def two_modems(tmp_path, a_args, b_args, lose_a=(), seconds=40.0, baud=pm.BAUD, beacon_a=0):
     """modem A and modem B, each a PlutoRadio on a stand-in rig behind bench_tnc's ports, and
     `plain` on each: -> (A's result, B's result, the two modems' counts, the air)"""
     air, ports, done = Air(), {}, {}
 
     def serve(name, lose):
         o = bt.options(["serve", "--kiss-port", "0", "--cmd-port", "0", "--seconds", str(seconds), "--leave-after", "0.5"])
-        radio = pm.PlutoRadio(StandInRig(air, name, lose=lose), lambda s: done.setdefault("log", []).append(f"{name} {s}"))
+        radio = pm.PlutoRadio(StandInRig(air, name, lose=lose), lambda s: done.setdefault("log", []).append(f"{name} {s}"),
+                              baud=baud, beacon=beacon_a if name == "A" else 0, beacon_after=1.0)
         done[name] = asyncio.run(bt.serve_run(
             o, lambda s: None, radios=[radio],
             ready=lambda hosts, radios: ports.update({name: (hosts[0].kiss_port, hosts[0].cmd_port)})))
@@ -206,6 +239,29 @@ def test_two_modems_carry_frames_both_ways(tmp_path, capsys):
     # an ear that starts again behind an over knows the quiet channel's level from the one before it
     assert air.rigs[0].floors[0] is None and air.rigs[0].floors[1:] == [1e-6] * 2
     assert not any(h in "".join(done["log"]) for h in ("AG7EW 0", "4147374557"))       # no frame's bytes in a log
+
+
+def test_two_modems_at_another_rate_keep_what_they_measured(tmp_path, capsys):
+    a, b, done, air, rc = two_modems(tmp_path, ["--send", "100", "--expect", "0"], ["--expect", "1"], baud=4800)
+    assert rc == {"A": 0, "B": 0}, (a["why"], b["why"], done.get("log"))
+    assert [h["says"] for h in b["heard"]] == ["AG7EW 01"] and b["heard"][0]["good"]
+    ra, rb = done["A"]["modems"][0]["radio"], done["B"]["modems"][0]["radio"]
+    assert ra["baud"] == 4800 and ra["burst_log"] == [] and ra["packets_sent"] == 3
+    (m,) = rb["burst_log"]
+    assert abs(m["rate_baud"] - 4800) < 20 and m["packets"] == 3 and m["again"] == 3 and m["bad"] == 0
+    assert m["seqs"] == [1, 2, 3] and 2500 < m["deviation_p99_hz"] < 3500 and 7000 < m["width99_hz"] < 13000
+    assert air.sends[0][2] < 2.0                    # three packets twice at 4800 baud: 1.3 s with lead and tail
+    assert any("at 4800 baud: rate found 4800 baud" in line for line in done["log"])
+
+
+def test_a_modem_sends_overs_of_its_own_for_a_receiver_under_test(tmp_path, capsys):
+    """--beacon: full overs with nobody's frames in them, numbered, one behind the other"""
+    a, b, done, air, rc = two_modems(tmp_path, ["--expect", "0"], ["--expect", "0"], seconds=16.0, beacon_a=2)
+    ra, rb = done["A"]["modems"][0]["radio"], done["B"]["modems"][0]["radio"]
+    assert (ra["overs"], ra["packets_sent"], rb["packets_heard"]) == (2, 10, 10), done.get("log")
+    assert [s[0] for s in air.sends] == ["A", "A"] and all("5 packet(s)" in s[1] for s in air.sends)
+    assert done["A"]["modems"][0]["to_radio"] == 0 and done["B"]["modems"][0]["from_radio"] == 10
+    assert pm.PlutoRadio(None, None, beacon=1).q[4] == b"AG7EW RATE 005"
 
 
 def test_a_lost_over_is_a_lost_frame_and_the_answering_end_says_so(tmp_path, capsys):

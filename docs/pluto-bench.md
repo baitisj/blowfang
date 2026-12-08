@@ -131,6 +131,12 @@ python3 tools/pluto_bench.py cue WAV --hz F --listen-hz F [--wait-s 900] [--dela
   amplifier on: on its stub the Pluto does not see a Mini at power step 0. The runner wants both
   ports given, in the bench's own ranges (8110-8199 and 8310-8399, never Ragtime's own 8100 and
   8300), `--minutes` at most 25, and lets it run in the background beside the radio's steps.
+  For the rate trials (`tools/bench_tnc.py rate`), `--baud N` (1200 to 9600) runs the modem at
+  another rate both ways; each burst's line then also gives the rate found in its data, the
+  width that holds 99 % of its power, and for a packet whose check failed how many of the 152
+  bits every link packet has alike were wrong, and `--out` keeps those per burst. `--beacon N`
+  sends N full overs of the modem's own ("AG7EW RATE nnn" a packet) one behind the other, from
+  `--beacon-after` seconds on, with no program on its ports: a signal for a receiver under test.
 
 Python can use it as a library: `pluto_bench.capture()`, `measure()`, `audio_track()` and
 `send()`, where `send()` takes a frequency track in Hz at 48 kHz.
