@@ -104,6 +104,8 @@ CAL = {0xF000: bytes(range(200, 213)) + bytes(3), 0xF010: bytes(range(180, 196))
        0xF080: bytes(range(100, 113)) + bytes(3), 0xF090: bytes(range(90, 106)),
        0xF200: bytes([140, 145, 155, 165, 183, 205]), 0xF210: bytes([0x10]), 0xF216: bytes([9])}
 TICK_HZ = 46875
+CORE_CRC_INSTR_PER_BYTE = 60       # the core's checksum of the system image before it starts it
+IMAGE_LEVEL = 5                     # the image's module level (mod/mini_mod.h MM_LEVEL): modules say it
 # forms only in the image's classic Bluetooth controller (system/bt.c, JieLi btctrler.a: SSP
 # authentication and the classic ACL handler); no run here starts the controller, and the
 # simulator stops with "has no model" if one ever runs (one a line)
@@ -924,7 +926,7 @@ def main():
         levels = (o.modules / "levels2.m5u").read_bytes()         # mod/levels.c built with -D LV_S=2
     module_glass = []                    # the panel as hello left it, at its last line
     hello_says = [
-        re.compile(r"hello from a RAM module: abi 1 level 5 ram 00010[0-9a-f]{3} \+88\d{3}$"),
+        re.compile(r"hello from a RAM module: abi 1 level %d ram" % IMAGE_LEVEL + r" 00010[0-9a-f]{3} \+88\d{3}$"),
         "rf 4829 hz 440850000 rssi2 -240 keys 0ff w30 -1 w30rx 0" if o.rf == "ok" else
         "rf ffff hz 0 rssi2 163 keys 0ff w30 -1 w30rx -1",
         "tuned 162550000 rssi2 -240" if o.rf == "ok" else "tuned 162550000 rssi2 163",
@@ -1052,7 +1054,7 @@ def main():
         # clear, it keys with the amplifier off, sends its packet twice, identifies and listens
         now["mod"] = 2
         script += load(mini_mod.sign(o.link.read_bytes(), key, 550), "BFSY 8 mod run 00000226",
-                       "link start level=4 ping=01 pa=00",
+                       f"link start level={IMAGE_LEVEL} ping=01 pa=00",
                        f"link tx D q=01 r=0 bat={BATT_RAW}/{BATT_RAW}",
                        "link end rx=00 tx=01 bad=00 sync=0000 spur=0000 idle=0000",
                        "BFSY 8 mod end 00000000")
@@ -1069,7 +1071,7 @@ def main():
         # and on its line, and no over behind the one that reached the image's most
         now["mod"] = 2
         script += load(mini_mod.sign(o.sweep.read_bytes(), key, 555), "BFSY 8 mod run 0000022B",
-                       "link start level=4 ping=28 pa=00",
+                       f"link start level={IMAGE_LEVEL} ping=28 pa=00",
                        *[f"link tx D q={q:02x} r=0 bat={BATT_RAW}/{BATT_RAW} pa={pa:02x}" for q, pa in sweep],
                        f"link end rx=00 tx={len(sweep):02x} bad=00 sync=0000 spur=0000 idle=0000",
                        "BFSY 8 mod end 00000000")
@@ -1676,7 +1678,7 @@ def main():
         said_scan = "\n".join(scan_lines)
         new = re.findall(r"^N (\d+\.\d+) (-?\d+) ", said_scan, re.M)
         z = re.search(r"^Z sw=(\d+) bins=(\d+) ms=(\d+) bps=(\d+) hot=(\d+)$", said_scan, re.M)
-        mv = re.search(r"^uscan fast=(\d+) slow=(\d+) level=4$", said_scan, re.M)
+        mv = re.search(r"^uscan fast=(\d+) slow=(\d+) level=%d$" % IMAGE_LEVEL, said_scan, re.M)
         print(f"   scan: {len(scan_lines)} lines, new {new}, {z.group(0) if z else None}, {mv.group(0) if mv else None}")
         if not re.search(r"^F0 -1[12]\d q-1[12]\d:( -?\d+){8}$", said_scan, re.M):
             bad.append("the scan did not say its floors")
@@ -1828,8 +1830,13 @@ def main():
             bad.append("after the watchdog the RF chip was not reset first")
         if not resets or mem.rtc[ec.R3_PR_OUT] & 1 or rf.pa_steps[-1][1] is None or resets[0] > rf.pa_steps[-1][1]:
             bad.append("after the watchdog PR0 was not driven low before the chip's reset")
-        # keyed 4 s at most before the watchdog, and the way back: under two seconds more
-        if before_ms is None or before_ms > 4200 or not 0 < back < 2 * TICK_HZ * o.tick_instr:
+        # keyed 4 s at most before the watchdog, and the way back: under two seconds more, plus
+        # the core's checksum of the system image before it starts it (core/core_main.c: about
+        # 57 instructions a byte; image 8's 118 KB are 6.7 million, some 0.3 s at the radio's
+        # ~24 MIPS). PR0 (checked above) is low before any of it.
+        crc_instr = CORE_CRC_INSTR_PER_BYTE * sum(
+            sec["size"] for sec in sys_exe["sections"] if sec["flags"] & 2 and sec["addr"] >= 0x01E00000)
+        if before_ms is None or before_ms > 4200 or not 0 < back < 2 * TICK_HZ * o.tick_instr + crc_instr:
             bad.append(f"the keyed hang lasted {before_ms} ms and {back} instructions after the restart")
         if rf.tunes[tunes_before:] != [START_HZ]:
             bad.append(f"after the watchdog the receiver was tuned to {rf.tunes[tunes_before:]}")
