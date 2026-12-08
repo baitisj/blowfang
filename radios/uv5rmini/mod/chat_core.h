@@ -134,14 +134,51 @@ static inline void chat_sb_add(chat_t *c, int kind, const char *call, const char
   chat_sbline_t *l = &c->sb[c->sb_head];
   int n = 0;
   l->kind = (uint8_t)kind;
-  if (call)
+  if (call) {
     while (*call && n < CHAT_SB_TEXT - 3) l->text[n++] = *call++;
-  if (call) l->text[n++] = ':', l->text[n++] = ' ';
+    l->text[n++] = ':', l->text[n++] = ' ';
+  } else if (kind == CL_TX) {
+    l->text[n++] = '>', l->text[n++] = ' ';   /* our own lines: no call in front */
+  }
   while (*text && n < CHAT_SB_TEXT - 1) l->text[n++] = *text++;
   l->text[n] = 0;
   c->sb_head = c->sb_head + 1 == CHAT_SB ? 0 : c->sb_head + 1;
   if (c->sb_n < CHAT_SB) c->sb_n++;
   c->scroll = 0;
+}
+
+/* Word wrap for a screen `cols` wide: the row that starts at text + at, as its length (0 at
+ * the end) and, in *next, where the row after it starts. A row breaks at its last space when
+ * the next word would not fit, and the space itself is not drawn; a word longer than the row
+ * is cut. */
+static inline int chat_wrap(const char *text, int len, int at, int cols, int *next) {
+  int n = len - at, brk = -1;
+  if (n <= 0) {
+    *next = len;
+    return 0;
+  }
+  if (n <= cols) {
+    *next = len;
+    return n;
+  }
+  for (int i = cols; i > 0; i--)
+    if (text[at + i] == ' ') {
+      brk = i;
+      break;
+    }
+  if (brk < 0) {
+    *next = at + cols;
+    return cols;
+  }
+  *next = at + brk + 1;
+  return brk;
+}
+
+/* the rows a scrollback line takes, wrapped as chat_wrap does (at least 1) */
+static inline int chat_wrap_rows(const char *text, int len, int cols) {
+  int at = 0, rows = 0, next;
+  while (chat_wrap(text, len, at, cols, &next)) rows++, at = next;
+  return rows ? rows : 1;
 }
 
 /* the k-th newest scrollback line (0 the newest), or 0 */
