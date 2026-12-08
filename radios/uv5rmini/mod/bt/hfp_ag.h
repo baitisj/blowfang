@@ -98,4 +98,11 @@ int hag_event(void);                               /* next event, HAG_EV_NONE wh
 int hag_pcm(int16_t *out, int n);                  /* decoded samples taken, up to n */
 int hag_bond(uint8_t *addr, uint8_t *key);         /* 1 with a link key */
 int hag_talk(int on);                              /* the module's own PTT: open/close audio */
+#ifdef HAG_PLAY                                    /* audio to the headset (hfp_ag.c, at the end) */
+#define HAG_OUT_N 2048u                            /* 8 kHz samples waiting to go out, a power of two */
+int hag_play(int on);                              /* open (1) or close (0) the voice link for it */
+int hag_out(const int16_t *x, int n);              /* samples queued, up to n */
+int hag_out_room(void);
+uint32_t hag_out_under(void);                      /* samples sent as silence: none waited */
+#endif
 #endif

@@ -48,3 +48,28 @@ def test_a_played_session_is_judged_on_the_radio_lines(tmp_path):
     o = bh.options(["headset", str(out), "--log", str(log), "--start-wait", "1"])
     assert bh.main_headset(o, run=played) == 0
     assert json.loads(out.read_text())["radio_rate"] == 8000
+
+
+def test_a_listened_play_is_judged_on_the_play_lines(tmp_path):
+    log = tmp_path / "mini-system.out"
+    lines = [
+        "hag st=00000001",
+        "hs ev ready",
+        "hs rx first=0 n=6 rssi=-120",
+        "hs play sf=40 got=40",
+        "hs play end sf=40 dec=1800/2900 us under=480 hash=0D746BB0",
+    ]
+    log.write_text("\n".join(lines) + "\n")
+    out = tmp_path / "hf.json"
+
+    async def listened(o, sess):
+        sess.res["at_ok"] = True
+        secs = [{"n": 8000, "rms": r, "tone1k": 0.0, "tone400": 0.0} for r in [1.0, 2500.0, 2200.0, 1.0]]
+        sess.res["sco"] = {"mtu": 48, "sent": 64000, "got": 64000, "got_rms": 1700.0, "heard_secs": secs}
+
+    args = ["headset", str(out), "--log", str(log), "--start-wait", "1", "--listen"]
+    assert bh.main_headset(bh.options(args + ["--play-hash", "0d746bb0"]), run=listened) == 0
+    res = json.loads(out.read_text())
+    assert res["play"]["sf"] == 40 and res["heard_loud_secs"] == 2
+    assert bh.main_headset(bh.options(args + ["--play-hash", "12345678"]), run=listened) == 1
+    assert "hash" in json.loads(out.read_text())["why"]

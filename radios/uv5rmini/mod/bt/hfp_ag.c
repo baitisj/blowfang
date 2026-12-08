@@ -78,6 +78,12 @@ static struct {
   cvsd_enc_t tone_enc;                             /* the test tone the radio sends back */
   uint8_t tone_ph;
 #endif
+#ifdef HAG_PLAY
+  cvsd_enc_t enc;                                  /* the module's audio to the headset (hag_play) */
+  int16_t out[HAG_OUT_N];
+  uint32_t out_h, out_t, out_under;
+  uint8_t playing, play_air[HAG_ESCO_LEN];
+#endif
 } S;
 
 /* ---- small helpers ---- */
@@ -794,6 +800,18 @@ static void esco_poll(void) {
         S.pcm[S.pcm_h++ & (HAG_PCM_N - 1)] = tmp[k];
       }
       S.esco_in += (uint32_t)n;
+#ifdef HAG_PLAY                                    /* the module's audio, as fast as the headset's comes in */
+      if (S.playing) {
+        for (k = 0; k < n; k++) {
+          if (S.out_t != S.out_h) tmp[k] = S.out[S.out_t++ & (HAG_OUT_N - 1)];
+          else tmp[k] = 0, S.out_under++;
+        }
+        cvsd_encode(&S.enc, tmp, S.play_air, (unsigned)n);
+        if (C->send_esco_packet) C->send_esco_packet(0, S.play_air, n);
+        C->free_esco_packet(p);
+        continue;
+      }
+#endif
 #ifdef HAG_TONE                                    /* 1 kHz back instead of silence, to test the way out */
       {
         static const int16_t sine8[8] = {0, 5657, 8000, 5657, 0, -5657, -8000, -5657};
@@ -822,6 +840,9 @@ static void link_reset(void) {
   S.at_n = 0;
   S.ob_n = S.pend_n = 0;                          /* nothing of the last link's AT goes to the next */
   S.talking = 0;
+#ifdef HAG_PLAY
+  S.playing = 0;
+#endif
   S.rx_n = S.rx_want = 0;
   S.t_grace = 0;
   S.t_bye = 0;
@@ -922,6 +943,9 @@ static void hci_event(const uint8_t *e, int n) {
         if (S.st == HAG_TALK) set_st(HAG_READY);
         say("hag voice down");
         if (S.talking) ev(HAG_EV_STOP);            /* the headset closed it: the talk ends too */
+#ifdef HAG_PLAY
+        S.playing = 0;
+#endif
         break;
       }
       if (h != S.h) break;
@@ -974,6 +998,10 @@ static void hci_event(const uint8_t *e, int n) {
       cvsd_enc_init(&S.tone_enc);
 #endif
       S.pcm_h = S.pcm_t = 0;
+#ifdef HAG_PLAY
+      cvsd_enc_init(&S.enc);
+      S.out_under = 0;
+#endif
       set_st(HAG_TALK);
       sayx("hag voice up air=", d[16]);
       break;
@@ -1134,3 +1162,27 @@ int hag_talk(int on) {
   audio(on);
   return 1;
 }
+
+#ifdef HAG_PLAY
+/* The module's audio to the headset: the voice link opened without +BVRA (the AG may open audio
+ * whenever the service level connection is up), and no talk event, so it is not taken for a talk.
+ * Samples queued with hag_out go out as fast as the headset's own packets come in (one of ours
+ * for each of theirs); when none wait, silence. hag_play(0) closes the voice link. */
+int hag_play(int on) {
+  if (S.st != HAG_READY && S.st != HAG_TALK) return 0;
+  if (on && !S.playing) {
+    S.out_h = S.out_t = 0;
+    S.out_under = 0;
+  }
+  S.playing = (uint8_t)(on != 0);
+  audio(on);
+  return 1;
+}
+int hag_out(const int16_t *x, int n) {
+  int k = 0;
+  while (k < n && S.out_h - S.out_t < HAG_OUT_N) S.out[S.out_h++ & (HAG_OUT_N - 1)] = x[k++];
+  return k;
+}
+int hag_out_room(void) { return (int)(HAG_OUT_N - (S.out_h - S.out_t)); }
+uint32_t hag_out_under(void) { return S.out_under; }
+#endif

@@ -232,6 +232,24 @@ pairing mode), outside his working hours.
    inquiry answer now prints `hag inq rssi.cod=` (RSSI and class of device, no address). An
    earlier 25-minute run heard nothing: the headset's pairing window and the run did not meet.
 
+7. **Sotto heard on the air, played into the headset (Jeff, 2026-12-08).** `mod/hsplay.c`: the
+   host (`hshost.c`) with `hfp_ag.c`'s `HAG_PLAY`, the link's receiver on 440.850, and the
+   fixed-point sotto 1200 decoder (as the K6's pager plays it, `-DFX_MP_ROWGEN`: the
+   minimum-phase rows from `fx_cos512`, 8 KB less, the same output). It gathers hssotto's packets
+   ('S', first, count, superframes) into a talk; once no new one has come for 8 s (2 s after a
+   short last packet) it opens the voice link without `+BVRA` (the gateway may open audio
+   whenever the service level connection is up) and decodes the talk in 20 ms halves into it,
+   behind 300 ms of silence; a superframe not heard is concealed. `hfp_ag.c` sends one packet of
+   the module's audio for each packet the headset sends (CVSD), silence when none waits. Lines:
+   `hs rx first= n= rssi=`, `hs play sf= got=`, `hs play end sf= dec=MEAN/MAX us under= hash=`
+   (FNV-1a of the samples; `mod/host/hsplay_host` gives the same hash for the same superframes,
+   pinned in CI, and the same samples as the codec's own v3.7 decoder, `sotto_dec_fx -1200half`).
+   Its own module, not hssotto's: the decoder's codebooks and tables are 28 KB, and with the
+   encoder beside them the code would be 82 KB, past a module's 64 KB. hsplay is 60,392 B of
+   code. Bench test with no hands: `bench_hs_play.py send` puts a talk's superframes on the
+   Pluto's KISS port (`pluto_bench.py tnc`), `bench_hfp.py headset --listen` is the headset,
+   `bench_hs_play.py compare` checks what hamlet heard against the PC's decode.
+
 ## Open questions
 
 - Whether hamlet's adapter carries SCO audio over USB well enough for the no-hands test (some

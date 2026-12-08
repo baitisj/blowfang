@@ -308,6 +308,23 @@ jobs:
             radios/uv5rmini/mod/slim_small.h \
             c/fixed/sotto_fx_slim.c \
             c/fixed/fx_tables.c
+          # step 7 (mod/hsplay.c): the host + 96 MHz + the link's receiver + the sotto 1200 decoder,
+          # sotto heard on the air played into the headset: its size under the 64 KB limit, no name twice
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsplay.c --level 5 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/hsplay.m5u" > "$RUNNER_TEMP/hsplay.txt"
+          cat "$RUNNER_TEMP/hsplay.txt"
+          code=$(sed -n 's/.*(code \([0-9]*\),.*/\1/p' "$RUNNER_TEMP/hsplay.txt")
+          echo "hsplay code $code B, $((65536 - code)) B under the 64 KB limit"
+          test "$code" -gt 0 && test "$code" -le 63488
+          python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/hshost.c -- \
+            radios/uv5rmini/mod/link.h \
+            radios/uv5rmini/mod/hs_clk.h \
+            radios/uv5rmini/mod/hsplay_core.h \
+            c/fixed/fx_tables.c \
+            c/fixed/fx_math.c \
+            c/fixed/sotto_fx_dec.c \
+            c/fixed/sotto_fx_lr.c
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"
@@ -423,6 +440,17 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror -D HAG_TRACE -D HAG_TONE -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/hfp_host.c -o "$RUNNER_TEMP/hfp_host_tone" -lm
           "$RUNNER_TEMP/hfp_host_tone"
+          # the play build (mod/hsplay.c): audio to the headset, paced by the headset's packets
+          cc -std=c11 -O2 -Wall -Wextra -Werror -D HAG_PLAY -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/hfp_host.c -o "$RUNNER_TEMP/hfp_host_play" -lm
+          "$RUNNER_TEMP/hfp_host_play"
+          # mod/hsplay.c's decoding on the PC: the talker's 4 s coded and decoded, its samples' hash
+          # pinned (the hash the radio's "hs play end" line carries for the same superframes)
+          cc -std=c11 -O2 -Wall -Wextra -Werror -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/hsplay_host.c -o "$RUNNER_TEMP/hsplay_host" -lm
+          "$RUNNER_TEMP/hsenc_host" --ms 4000 --bits "$RUNNER_TEMP/talk.bit" > /dev/null
+          "$RUNNER_TEMP/hsplay_host" "$RUNNER_TEMP/talk.bit" | tee "$RUNNER_TEMP/hsplay.txt"
+          grep -q "hs play end sf=99 hash=BC9227E8" "$RUNNER_TEMP/hsplay.txt"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
