@@ -49,6 +49,9 @@
 #ifndef SR_COL_PUSHED
 #define SR_COL_PUSHED(s)
 #endif
+#ifndef SR_NARROW
+#error "define SR_NARROW(s): the narrowest filter, for a parked DSB or CW listen"
+#endif
 
 static void moved(sf_t *s) {
   SR_MOVED(s);
