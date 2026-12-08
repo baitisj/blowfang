@@ -575,8 +575,67 @@ static void att_client_in(const u8 *d, int n) {
   }
 }
 
+#ifdef BT_KBD_DIAG
+/* -D BT_KBD_DIAG: the keyboard link traced as bt_host.c traces a service link (its record's
+ * taps, the packets heard by channel, the controller's timers and events), said when the link
+ * ends; and the controller's answers to the central's commands. For a link that does not get
+ * going (2026-12-08: every link to hamlet's stand-in ended with 08 within 0.2 s). */
+static u32 kd_t0, kd_n;
+static void kd_start(u16 h, const u8 *b, int n) {
+  char t[96], *p;
+  u16 to = n >= 20 ? (u16)(b[18] | b[19] << 8) : 0;
+  p = mm_hex(mm_put(t, "kbd conn st="), b[3], 2);
+  p = mm_int(mm_put(p, " role="), b[6]);
+  p = mm_int(mm_put(p, " at="), b[7]);
+  p = mm_int(mm_put(p, " int="), n >= 16 ? b[14] | b[15] << 8 : -1);
+  p = mm_int(mm_put(p, " lat="), n >= 18 ? b[16] | b[17] << 8 : -1);
+  p = mm_int(mm_put(p, " to="), to);
+  line(t);
+  if (b[3]) return;
+  kd_t0 = tr_t0 = now_ms();
+  c_to = to;
+  rp_n = ep_n = 0;
+  ll_n = 0;
+  hw_have = 0;
+  lk_ok = lk_bad = lk_run = lk_run_max = 0;
+  for (int i = 0; i < 40; i++) ch_ok[i] = ch_bad[i] = 0, ch_lv[i] = 0;
+  lk_frozen = 0;
+  for (int i = 0; i < TN; i++)
+    if (tm[i].f && tm[i].priv && tm[i].period == to * 10u) {
+      memcpy(cs_a, (u8 *)tm[i].priv, sizeof cs_a);
+      cs_have = 1;
+#if !defined(BLE_HOST) && !defined(BLE_DRY)
+      taps_on((u8 *)tm[i].priv, h);
+#endif
+    }
+}
+static void kd_end(const u8 *b) {
+  char t[96], *p;
+  lk_frozen = 1;
+  lk_ent = 0;
+  p = mm_hex(mm_put(t, "kbd disc why="), b[5], 2);
+  p = mm_int(mm_put(p, " after "), (int32_t)(now_ms() - kd_t0));
+  p = mm_int(mm_put(p, " rx="), (int32_t)lk_ok);
+  p = mm_int(mm_put(p, " bad="), (int32_t)lk_bad);
+  p = mm_int(mm_put(p, " run="), (int32_t)lk_run_max);
+  p = mm_int(mm_put(p, " sm="), K.sm);
+  p = mm_int(mm_put(p, " tx="), tx_k);
+  line(t);
+  if (kd_n++ < 3) log_say();                   /* (the first three: they are long) */
+}
+#endif
+
 /* ---- from the host (bt_host.c's host_in): 1 when it was the keyboard's ---- */
 static int kbd_event(const u8 *b, int n) {
+#ifdef BT_KBD_DIAG
+  if (b[0] == 0x0F && n >= 6 && b[2] != 0) {       /* a command refused: its status and opcode */
+    char t[48], *p = mm_hex(mm_put(t, "kbd cmd st="), b[2], 2);
+    mm_hex(mm_put(p, " op="), (u32)(b[4] | b[5] << 8), 4);
+    line(t);
+  }
+  if (b[0] == 0x3E && n >= 7 && b[2] == 0x01 && b[6] == 0x00) kd_start((u16)(b[4] | (b[5] & 0x0F) << 8), b, n);
+  if (b[0] == 0x05 && n >= 6 && kbd_h != 0xFFFFu && (u16)(b[3] | (b[4] & 0x0F) << 8) == kbd_h) kd_end(b);
+#endif
   if (b[0] == 0x3E && n >= 4 && b[2] == 0x02) {           /* advertising reports */
     if (K.open) kbd_adv(b, n);
     return 1;

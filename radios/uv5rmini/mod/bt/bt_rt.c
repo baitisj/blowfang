@@ -53,6 +53,9 @@ TAG(i_LL_M) TAG(e_LL_SCAN) TAG(i_LL_SCAN) TAG(i_HCI_LL) TAG(i_HCI_LL5) TAG(i_HCI
 TAG(i_LL_E) TAG(d_LL_E) TAG(i_LL_ADV) TAG(i_LL_PHY) TAG(i_LL_S) TAG(i_RF) TAG(i_Thread)
 #ifdef BT_KBD
 TAG(i_LL_INIT)                                     /* the central's connection set-up */
+#ifdef BT_KBD_AFH
+TAG(e_LL_AFH) TAG(i_LL_AFH)
+#endif
 #endif
 void log_print(int level, const char *tag, const char *fmt, ...) { (void)level; (void)tag; (void)fmt; }
 #ifndef BLE_HOST
@@ -89,7 +92,11 @@ const int config_btctler_le_acl_packet_length = 27;
 const int config_btctler_le_acl_total_nums = 7;
 const int config_btctler_le_master_multilink = 0;
 const int config_btctler_le_slave_multilink = 0;
+#if defined(BT_KBD) && defined(BT_KBD_AFH)
+const int config_btctler_le_afh_en = 1;            /* (JieLi's apps turn it on with any client role) */
+#else
 const int config_btctler_le_afh_en = 0;
+#endif
 const int config_btctler_le_slave_conn_update_winden = 500;
 const int config_btctler_single_carrier_en = 1;    /* LE only */
 const int config_force_bt_pwr_tab_using_normal_level = 0;
