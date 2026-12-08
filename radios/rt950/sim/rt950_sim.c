@@ -115,7 +115,7 @@ static void spi(int c) {
 }
 
 /* a fixed gain (REG_7E bit 15: REG_13) moves what a chip reads by its dB from the AGC's top
-   entry, 0x03BE (surf_core.inc's GAINS, egzumer's table of the steps); 0 under the AGC */
+   entry, 0x03BE (bk_rx.inc's GAINS, egzumer's table of the steps); 0 under the AGC */
 static double gain_db(int c) {
   static const uint16_t g[] = {0x03FF, 0x03BE, 0x037E, 0x035E, 0x033E, 0x031E, 0x031C, 0x031A};
   static const int db[] = {0, -7, -12, -17, -22, -27, -33, -45};

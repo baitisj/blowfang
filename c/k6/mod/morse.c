@@ -126,7 +126,7 @@ K6_MODULE_NAME(K6_NAME);
 #ifndef MR_RSSI_LAG
 #define MR_RSSI_LAG 2        /* BFO: ms the RSSI adds to a mark (bench 12-06: 60-64 ms dots at 20 wpm) */
 #endif
-#define BW_NARROWER 0x3658u  /* REG_43's narrowest filter (6.25 kHz; c/common/surf_core.inc's) */
+#define BW_NARROWER 0x3658u  /* REG_43's narrowest filter (6.25 kHz; c/common/bk_rx.inc's) */
 #define TX_LO 430000000u     /* 70 cm, north of Line A */
 #define TX_HI 450000000u
 #define GLITCH 8

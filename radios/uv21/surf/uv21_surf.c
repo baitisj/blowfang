@@ -133,6 +133,11 @@
 #define SF_CUSTOM               /* the core's TUNE and CUSTOM */
 #define SF_RANGE                /* and its typed range (VFO/MR) */
 #define SF_ED_CHANGED(s) if (!(s)->ed) (s)->sdirty = 1   /* (TUNE drew over the top: all again) */
+/* the chip, for the shared receiver (c/common/bk_rx.inc, through surf_core.inc): one BK4829,
+   through the firmware's register calls */
+#define BK_H const uv_api_t *
+#define BK_RD(h, c, reg) (h)->fd_read(reg)
+#define BK_WR(h, c, reg, v) (h)->fd_write(reg, v)
 #include "../../../c/common/surf_core.inc"
 /* (the core's span name: the K6 labels with it; the UV-21's labels are absolute) */
 static char *(*const keep_spanx)(char *, uint32_t) __attribute__((unused)) = spanx;
@@ -268,34 +273,17 @@ static void audio(sf_t *s, int on) {
 
 static void demod(sf_t *s) {
   int md = s->md;
-  const uv_api_t *api = s->api;
-  s->af = (uint16_t)(md == MD_AM ? AF_AM : MD_ZIF(md) ? AF_DSB : AF_FM);
-  if (MD_ZIF(md) || s->zif) {
-    s->zif = 1;
-    api->fd_write(0x3D, (uint16_t)(MD_ZIF(md) ? 0 : s->r3d));
-  }
-  api->fd_write(0x73, (uint16_t)((s->r73 & ~0x10u) | (md != MD_FM ? 0x10u : 0)));
-  if (s->audio && !s->hush) api->fd_write(0x47, s->af);
+  s->af = bk_rx_demod(s->api, 0, md == MD_AM, MD_ZIF(md), &s->zif, s->r3d, s->r73);
+  if (s->audio && !s->hush) s->api->fd_write(0x47, s->af);
 }
 
-static void squelch(sf_t *s, int on) {
-  const uv_api_t *api = s->api;
-  int k;
-  if (on)
-    for (k = 0; k < 4; k++) s->sq[k] = api->fd_read(SQ_REGS[k]);
-  api->fd_write(0x4D, on ? (uint16_t)((s->sq[0] & 0xFF00u) | 0xFFu) : s->sq[0]);
-  api->fd_write(0x4E, on ? (uint16_t)((s->sq[1] & 0xFF00u) | 0xFFu) : s->sq[1]);
-  api->fd_write(0x4F, on ? 0x7F7Fu : s->sq[2]);
-  api->fd_write(0x78, on ? 0x0000u : s->sq[3]);
-}
+static void squelch(sf_t *s, int on) { bk_rx_squelch(s->api, 0, on, s->sq); }
 
 /* the receiver's gain g: the firmware's AGC (0), or fixed at GAINS[g - 1] (REG_7E bit 15,
    index 3 = REG_13): the keys' (gx) or AM FIX's (ax) */
 static void am_gain(sf_t *s, int g) {
-  const uv_api_t *api = s->api;
   s->ax = (uint8_t)g;
-  api->fd_write(0x13, g ? GAINS[g - 1] : s->r13);
-  api->fd_write(0x7E, (uint16_t)(g ? (s->r7e & 0x0FFFu) | 0xB000u : s->r7e));
+  bk_rx_gain(s->api, 0, g, s->r13, s->r7e);
 }
 
 static void gain(sf_t *s) {

@@ -141,6 +141,7 @@ jobs:
           # runner's cores in parallel, 4 min -> 2 min; the base image is built above, so the
           # tests' own `make base` finds it up to date
           python -m pytest -q -n auto --dist loadfile --durations=8 \
+            tests/test_bk_rx.py \
             tests/test_uv21_base.py \
             tests/test_uv21_bringup.py \
             tests/test_uv21_dumper.py \
