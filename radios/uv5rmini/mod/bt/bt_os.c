@@ -178,6 +178,13 @@ static u32 q_full, q_posts, q_wakes;
 #define OS_TASKQ 13
 #define OS_Q_FULL 21
 #define MSG_WAKE 255                               /* a controller thread to run */
+/* Each of the controller's thread_resume calls counts one more pending run of that thread and
+ * posts one wake; its thread_schedule runs each thread with a count once per wake. So a wake
+ * folded into one already queued is a run owed: until 2026-12-08 it was dropped, and the last
+ * packet of a burst (the third piece of a 65-byte key) stayed in the controller until some
+ * other message made its task run, 25-40 s later on the radio. Owed wakes are counted here and
+ * put back in the queue each time a wake is taken (q_take), as a queue that held them all. */
+static u32 wake_owed, wake_folded;
 int os_taskq_post_type(const char *name, int type, int argc, int *argv) {
   (void)name;
   int rc = 0;
@@ -185,7 +192,11 @@ int os_taskq_post_type(const char *name, int type, int argc, int *argv) {
   if (type == MSG_WAKE) {
     q_wakes++;
     for (u32 i = q_tail; i != q_head; i = (i + 1) % QN)
-      if (q[i][0] == MSG_WAKE) goto out;           /* one wake runs every thread that is ready */
+      if (q[i][0] == MSG_WAKE) {                   /* one queued already: this one is owed */
+        wake_owed++;
+        wake_folded++;
+        goto out;
+      }
   }
   if ((q_head + 1) % QN == q_tail) {
     q_full++;
@@ -207,6 +218,27 @@ int os_taskq_post_type(const char *name, int type, int argc, int *argv) {
 out:
   local_irq_enable();
   return rc;
+}
+
+/* the next message for the controller's task, if any (1); a wake taken leaves the next owed
+ * one queued behind whatever else is waiting */
+static int q_take(int *msg, int n) {
+  int got = 0;
+  local_irq_disable();
+  if (q_tail != q_head) {
+    for (int i = 0; i < n && i < QW; i++) msg[i] = q[q_tail][i];
+    if (q[q_tail][0] == MSG_WAKE && wake_owed) {   /* the same slot goes to the back of the queue */
+      if (q_tail != (q_head + 1) % QN) {
+        for (int i = 0; i < QW; i++) q[q_head][i] = q[q_tail][i];
+        q_head = (q_head + 1) % QN;
+        wake_owed--;
+      }
+    }
+    q_tail = (q_tail + 1) % QN;
+    got = 1;
+  }
+  local_irq_enable();
+  return got;
 }
 
 /* timers: JieLi's sys_timer (periodic) and sys_timeout (once) share the ids */

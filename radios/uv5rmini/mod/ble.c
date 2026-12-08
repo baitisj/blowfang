@@ -112,13 +112,15 @@ static volatile u32 end_sem;
 static int end_rc;
 
 static void say_state(const char *what) {
-  char t[120], *p = mm_put(t, what);
+  char t[160], *p = mm_put(t, what);
   p = mm_put(p, " t=");
   p = mm_int(p, (int32_t)(now_ms() - t_start));
   p = mm_put(p, " posts=");
   p = mm_int(p, (int32_t)q_posts);
   p = mm_put(p, " wakes=");
   p = mm_int(p, (int32_t)q_wakes);
+  p = mm_put(p, " fold=");                         /* wakes folded into a queued one, each run later (q_take) */
+  p = mm_int(p, (int32_t)wake_folded);
   p = mm_put(p, " ev=");
   p = mm_int(p, (int32_t)ev_count);
   p = mm_put(p, " evt=");
@@ -303,13 +305,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
     if (loop_t && now - loop_t > 1000u) gaps++;
     loop_t = now;
     if (phase == 2 && (end_sem || now - t_end_asked > 1000u)) esc_out(end_rc);
-    if (q_tail != q_head) {
-      local_irq_disable();
-      for (int i = 0; i < n && i < QW; i++) msg[i] = q[q_tail][i];
-      q_tail = (q_tail + 1) % QN;
-      local_irq_enable();
-      return OS_TASKQ;
-    }
+    if (q_take(msg, n)) return OS_TASKQ;
     timers_run(now);
     host_poll();
 #ifdef BT_KBD

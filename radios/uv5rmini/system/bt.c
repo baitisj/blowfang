@@ -169,13 +169,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
         end_posted = os_taskq_post_type("btctrler", 0x40000D, 1, m) == 0;
       }
     }
-    if (q_tail != q_head) {
-      local_irq_disable();
-      for (int i = 0; i < n && i < QW; i++) msg[i] = q[q_tail][i];
-      q_tail = (q_tail + 1) % QN;
-      local_irq_enable();
-      return OS_TASKQ;
-    }
+    if (q_take(msg, n)) return OS_TASKQ;
     timers_run(now);
     if (phase == 1 && H->poll) H->poll(now);
   }
