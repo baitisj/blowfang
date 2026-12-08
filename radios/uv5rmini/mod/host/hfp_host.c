@@ -115,7 +115,9 @@ static int c_esco_send(void *priv, uint8_t *p, int n) {
 static uint32_t c_now(void) { return now; }
 static void c_say(const char *l) { if (verbose) printf("  hag: %s\n", l); }
 
+static void c_addr(const uint8_t *a) { logc("address %02X", a[0], 0); }
 static const hag_ctrl_t ctrl = {
+  c_addr,
   c_scan,
   c_cod,
   c_name,
@@ -458,7 +460,12 @@ int main(int argc, char **argv) {
   /* ---- A: no bond ---- */
   printf("-- A: no bond, the AG finds and pairs\n");
   now = 1000;
+  {
+    static const uint8_t own[6] = {0x02, 0x4E, 0x49, 0x4D, 0x46, 0xC2};
+    hag_address(own);
+  }
   hag_open(&ctrl, 0, 0);
+  check(called("address 02"), "our own classic address written first");
   check(called("ssp 1") && called("cod 400204") && called("scan 3"), "set up: SSP, phone class, scans on");
   check(called("inquiry 9E8B33 4") && hag_state() == HAG_FIND, "no bond: inquiry");
   clear();

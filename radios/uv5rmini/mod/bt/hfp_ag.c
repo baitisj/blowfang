@@ -19,6 +19,9 @@
 #define HAG_STEP_MS 20000u                        /* the most a step may take */
 #define HAG_PAGE_MS 12000u
 #define HAG_GRACE_MS 1500u                        /* a headset that called us may open HFP itself */
+#ifndef HAG_DIAL_BACK
+#define HAG_DIAL_BACK 1                           /* 0: never SDP/RFCOMM to a device that called us */
+#endif
 #define HAG_RETRY_MS 5000u
 #define HAG_ESCO_LEN 240                          /* the most air bytes taken at once */
 #define NONE 0xFFFFu
@@ -33,6 +36,7 @@ typedef struct {
 } hag_ch_t;
 
 static const hag_ctrl_t *C;
+static const uint8_t *own_addr;
 static struct {
   uint8_t st, have_key, bond[6], key[16];
   uint8_t peer[6], called, encrypted;            /* called: the headset made the link */
@@ -808,12 +812,14 @@ static void inq_one(const uint8_t *a, uint8_t psrm, uint32_t cod, uint16_t clk, 
 static void encrypted(void) {
   S.encrypted = 1;
   say("hag encrypted");
+  if (S.called && !HAG_DIAL_BACK) return;          /* (the bench: a computer playing a headset) */
   if (S.called) S.t_grace = C->now_ms() + HAG_GRACE_MS;   /* let it open HFP first */
   else { set_st(HAG_SDP); l2_open(L_SDP_OUT, 1); }
 }
 static void hci_event(const uint8_t *e, int n) {
   const uint8_t *d = e + 2;
-  if (n < 2 || e[1] + 2 > n) return;
+  if (n < 2 || (e[1] + 2 > n && e[0] != 0x2F)) return;   /* (an extended inquiry result may
+                                                   come cut to its first bytes: only those are read) */
   switch (e[0]) {
     case 0x01:                                     /* inquiry complete */
       if (S.st != HAG_FIND) break;
@@ -986,6 +992,7 @@ void hag_open(const hag_ctrl_t *c, const uint8_t *bond_addr, const uint8_t *bond
     memcpy(S.key, bond_key, 16);
     S.have_key = 1;
   }
+  if (own_addr && C->write_local_address) C->write_local_address(own_addr);
   C->write_simple_pairing_mode(1);
   C->write_class_of_device(HAG_COD);
   C->write_local_name(HAG_NAME);
@@ -993,6 +1000,7 @@ void hag_open(const hag_ctrl_t *c, const uint8_t *bond_addr, const uint8_t *bond
   C->write_scan_enable(3);                         /* a headset may call us */
   find();
 }
+void hag_address(const uint8_t *addr) { own_addr = addr; }
 void hag_close(void) {
   if (S.st == HAG_FIND) C->cancel_inquiry();
   if (S.sco != NONE) C->disconnect_sync_connection(S.sco, 0x13);
