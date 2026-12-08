@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-hssubh-c039e2f-a",
-  "who": "mini",
-  "since": "2026-12-08T21:33:38Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-08T21:43:43Z",
+ "last_poll": "2026-12-08T21:45:45Z",
  "error": null,
  "update": null,
  "battery": {
@@ -29,25 +25,25 @@
    "seen": "2026-12-06T17:33:15Z"
   },
   "rt950": {
-   "utc": "2026-12-08T21:26:53Z",
+   "utc": "2026-12-08T21:44:08Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-08T21:26:53Z"
+   "seen": "2026-12-08T21:44:08Z"
   },
   "uv380": {
-   "utc": "2026-12-08T21:26:53Z",
+   "utc": "2026-12-08T21:44:08Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-08T21:33:39Z",
+   "utc": "2026-12-08T21:45:44Z",
    "state": "OK",
-   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 741,
-   "n8": 185,
-   "mv": 8058,
-   "seen": "2026-12-08T21:33:39Z"
+   "why": "7906 mV (reading 727 of 1023, 181 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 727,
+   "n8": 181,
+   "mv": 7906,
+   "seen": "2026-12-08T21:45:44Z"
   }
  },
- "updated": "2026-12-08T21:43:43Z"
+ "updated": "2026-12-08T21:45:45Z"
 }
