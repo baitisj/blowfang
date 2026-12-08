@@ -1,12 +1,95 @@
 {
  "id": "k6tim-base-b",
- "status": "running",
- "since": "2026-12-08T23:38:22Z",
+ "who": "k6-slim-timing",
+ "started": "2026-12-08T23:38:32Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-08T23:38:32Z",
+   "ended": "2026-12-08T23:38:34Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-08T23:38:34Z",
+   "ended": "2026-12-08T23:38:56Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-08T23:38:56Z",
+   "ended": "2026-12-08T23:38:56Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "k6.upload",
+   "started": "2026-12-08T23:38:56Z",
+   "ended": "2026-12-08T23:41:02Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-08T23:41:02Z",
+   "ended": "2026-12-08T23:41:08Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-08T23:41:08Z",
+   "ended": "2026-12-08T23:41:20Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-08T23:41:20Z",
+   "ended": "2026-12-08T23:43:14Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-08T23:43:14Z",
+   "ended": "2026-12-08T23:43:57Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-08T23:43:57Z",
+   "ended": "2026-12-08T23:44:02Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "logger.stop",
+   "started": "2026-12-08T23:44:02Z",
+   "ended": "2026-12-08T23:44:03Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d53ea3731895",
+ "head": "d53ea37318955fc8bbfb72a9507a276e4fb61452",
+ "ended": "2026-12-08T23:44:03Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8540 mV: on the charger or just off it",
+   "mv": 8540
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6f322374aae4d85d02d4480d4f190a31593bdef8",
   "path": "jobs/k6tim-base-b"
  },
  "runner_commit": "d53ea37318955fc8bbfb72a9507a276e4fb61452",
- "updated": "2026-12-08T23:38:22Z"
+ "updated": "2026-12-08T23:44:04Z"
 }
