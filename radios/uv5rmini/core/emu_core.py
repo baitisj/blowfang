@@ -1269,7 +1269,10 @@ def main():
     t0 = time.time()
 
     def activity():
-        return (uart.sent, uart.received, len(chip.ops), mem.spi_use, len(host.frames))
+        # P33 work (the watchdog's feeds among it) counts too: the core's checksum of a large
+        # system image (image 8: 118 KB, about 6.7 million instructions) feeds the watchdog
+        # every 2 KB and touches nothing else
+        return (uart.sent, uart.received, len(chip.ops), mem.spi_use, len(host.frames), len(mem.p33_ops))
 
     seen, seen_at, told = activity(), 0, 0
     try:
