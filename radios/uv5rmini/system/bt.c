@@ -116,16 +116,59 @@ static u8 bt_heap[BT_HEAP] __attribute__((aligned(8)));
 /* ---- the run ---- */
 static const mm_bt_host_t *H;
 static volatile u32 end_sem;
-static int end_rc, phase;                          /* 0 not running, 1 up, 2 ending */
+static int end_rc, phase, end_posted;                          /* 0 not running, 1 up, 2 ending */
 static u32 t_end_asked, t_up;
 static u32 saved_icfg, saved_ipmask, saved_ip[8], saved_isr[64];
 
-/* the controller's task waits here; the host's work runs while its queue is empty */
+/* What the controller sent up, to the host: the ring, data that found it full, then the spare
+ * slot. At most a ringful each time, so a busy link cannot hold the loop (Gemini's review). */
+static void bt_up(void) {
+  for (u32 k = 0; k < IN_N && in_tail != in_head; k++) {
+    u32 i = in_tail;
+    if (in[i].type == 2 && in[i].p) H->in(2, in[i].p, in[i].n);
+    else H->in(in[i].type, in[i].b, in[i].len);
+    in_tail = (in_tail + 1) % IN_N;
+  }
+  for (u32 k = 0; k < ACL_OV && ov_tail != ov_head; k++) {
+    u32 i = ov_tail;
+    H->in(2, acl_ov[i].p, acl_ov[i].n);
+    ov_tail = (ov_tail + 1) % ACL_OV;
+  }
+  if (in_keep_full) {                             /* (taken whole: t_send may move it to the ring) */
+    u8 b[IN_SZ], type, len, got = 0;
+    local_irq_disable();
+    if (in_keep_full) {
+      type = in_keep.type;
+      len = in_keep.len;
+      memcpy(b, in_keep.b, len);
+      in_keep_full = 0;
+      got = 1;
+    }
+    local_irq_enable();
+    if (got) H->in(type, b, len);
+  }
+}
+
+/* The controller's task waits here; the host's work runs while its queue is empty. The
+ * watchdog and what came up go first, also while the queue keeps filling, and everything that
+ * came up reaches the host before the end: the host gives back the controller's data buffers
+ * (Gemini's review, 2026-12-08). */
 int os_taskq_pend(const char *fmt, int *msg, int n) {
   (void)fmt;
   for (;;) {
     u32 now = now_ms();
-    if (phase == 2 && (end_sem || now - t_end_asked > 1000u)) esc_out(end_rc);
+    if (A->ticks() - last_feed > 1000u) {          /* 100 ms: the watchdog, as delay() does */
+      last_feed = A->ticks();
+      A->delay_us(1);
+    }
+    bt_up();
+    if (phase == 2) {
+      if (end_sem || now - t_end_asked > 1000u) esc_out(end_rc);
+      if (!end_posted) {                           /* the queue was full when the end was asked */
+        int m[1] = {(int)(intptr_t)&end_sem};
+        end_posted = os_taskq_post_type("btctrler", 0x40000D, 1, m) == 0;
+      }
+    }
     if (q_tail != q_head) {
       local_irq_disable();
       for (int i = 0; i < n && i < QW; i++) msg[i] = q[q_tail][i];
@@ -134,20 +177,6 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       return OS_TASKQ;
     }
     timers_run(now);
-    if (A->ticks() - last_feed > 1000u) {          /* 100 ms: the watchdog, as delay() does */
-      last_feed = A->ticks();
-      A->delay_us(1);
-    }
-    while (in_tail != in_head) {                   /* what the controller sent up */
-      u32 i = in_tail;
-      if (in[i].type == 2 && in[i].p) H->in(2, in[i].p, in[i].n);
-      else H->in(in[i].type, in[i].b, in[i].len);
-      in_tail = (in_tail + 1) % IN_N;
-    }
-    if (in_keep_full) {
-      H->in(in_keep.type, in_keep.b, in_keep.len);
-      in_keep_full = 0;
-    }
     if (phase == 1 && H->poll) H->poll(now);
   }
 }
@@ -158,7 +187,7 @@ static void bt_end(int rc) {
   end_rc = rc;
   t_end_asked = now_ms();
   int msg[1] = {(int)(intptr_t)&end_sem};
-  os_taskq_post_type("btctrler", 0x40000D, 1, msg);   /* the controller's own shutdown */
+  end_posted = os_taskq_post_type("btctrler", 0x40000D, 1, msg) == 0;   /* the controller's own shutdown */
 }
 
 static void bt_acl(int type, const u8 *p, int n) {
@@ -173,6 +202,8 @@ static void say_end(int rc) {
   p = mm_int(mm_put(p, " ev="), (int32_t)ev_count);
   p = mm_int(mm_put(p, " drop="), (int32_t)in_drop);
   p = mm_int(mm_put(p, " kept="), (int32_t)in_kept);
+  p = mm_int(mm_put(p, " ov="), (int32_t)ov_used);
+  p = mm_int(mm_put(p, " lost="), (int32_t)acl_lost);
   p = mm_int(mm_put(p, " heap="), (int32_t)heap_peak);
   p = mm_int(mm_put(p, " irq="), (int32_t)isr_count);
   mm_int(mm_put(p, " fail="), fail);
@@ -194,6 +225,7 @@ static int bt_run(const mm_bt_host_t *h) {
   q_head = q_tail = q_full = q_posts = q_wakes = 0;
   in_head = in_tail = 0;
   in_keep_full = 0;
+  ov_head = ov_tail = ov_used = acl_lost = 0;
   end_sem = 0;
   memset(tm, 0, sizeof tm);
   clk_last = (u16)T2_CNT;
