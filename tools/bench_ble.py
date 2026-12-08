@@ -40,7 +40,10 @@ import subprocess
 import sys
 import time
 
-OURS = ("C2:46:4D:49:4E:01",)          # BLOWFANG MINI (radios/uv5rmini/mod/ble.c, an address of our making)
+OURS = (                               # addresses of our making only (never a chip's own)
+    "C2:46:4D:49:4E:01",                # BLOWFANG MINI over LE (radios/uv5rmini/mod/ble.c, system/bt.c)
+    "C2:46:4D:49:4E:02",                # BLOWFANG MINI over classic (radios/uv5rmini/mod/hshost.c)
+)
 SERVICE = "00000001-ba2a-46c9-ae49-01b0961f68bb"   # the BLE-KISS service, its write and its notify characteristic
 TX = "00000002-ba2a-46c9-ae49-01b0961f68bb"
 RX = "00000003-ba2a-46c9-ae49-01b0961f68bb"

@@ -28,6 +28,7 @@
 
 /* the controller's calls (signatures from the controller library's own definitions) */
 typedef struct {
+  void (*write_local_address)(const uint8_t *addr);   /* 0: the controller's own */
   void (*write_scan_enable)(uint8_t enable);
   void (*write_class_of_device)(uint32_t cod);
   void (*write_local_name)(const char *name);
@@ -88,6 +89,7 @@ enum {                                             /* events for the module (hag
 #define HAG_PCM_N 2048u                            /* decoded 8 kHz samples, a power of two */
 
 void hag_open(const hag_ctrl_t *c, const uint8_t *bond_addr, const uint8_t *bond_key);
+void hag_address(const uint8_t *addr);             /* our own address (6 bytes, low first), before hag_open */
 void hag_close(void);
 void hag_hci_in(int type, const uint8_t *p, int n);    /* 4 event, 2 ACL (standard HCI) */
 void hag_poll(void);                               /* every pass: timers, eSCO */

@@ -33,6 +33,7 @@ typedef struct {
 } hag_ch_t;
 
 static const hag_ctrl_t *C;
+static const uint8_t *own_addr;
 static struct {
   uint8_t st, have_key, bond[6], key[16];
   uint8_t peer[6], called, encrypted;            /* called: the headset made the link */
@@ -987,6 +988,7 @@ void hag_open(const hag_ctrl_t *c, const uint8_t *bond_addr, const uint8_t *bond
     memcpy(S.key, bond_key, 16);
     S.have_key = 1;
   }
+  if (own_addr && C->write_local_address) C->write_local_address(own_addr);
   C->write_simple_pairing_mode(1);
   C->write_class_of_device(HAG_COD);
   C->write_local_name(HAG_NAME);
@@ -994,6 +996,7 @@ void hag_open(const hag_ctrl_t *c, const uint8_t *bond_addr, const uint8_t *bond
   C->write_scan_enable(3);                         /* a headset may call us */
   find();
 }
+void hag_address(const uint8_t *addr) { own_addr = addr; }
 void hag_close(void) {
   if (S.st == HAG_FIND) C->cancel_inquiry();
   if (S.sco != NONE) C->disconnect_sync_connection(S.sco, 0x13);

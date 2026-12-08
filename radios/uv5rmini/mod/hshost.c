@@ -22,6 +22,10 @@
 #include "bt/cvsd.c"
 #include "bt/hfp_ag.c"
 
+/* the classic address, of our making as the LE one is (system/bt.c): C2:46:4D:49:4E:02, written
+ * low byte first; tools/bench_ble.py OURS has it */
+static const uint8_t hs_addr[6] = {0x02, 0x4E, 0x49, 0x4D, 0x46, 0xC2};
+
 #ifndef HS_SECONDS
 #define HS_SECONDS 600
 #endif
@@ -83,6 +87,7 @@ static void hs_poll(uint32_t ms) {
   uint32_t ptt;
   if (!opened) {                                   /* the controller is up: start */
     opened = 1;
+    hag_address(hs_addr);
     hag_open(&ctl, 0, 0);
   }
   hag_poll();
@@ -143,6 +148,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   hs_say(t);
   if (api->level < 5 || !api->bt) return -2;
   B = api->bt;
+  SYM(write_local_address, "lmp_hci_write_local_address");
   SYM(write_scan_enable, "lmp_hci_write_scan_enable");
   SYM(write_class_of_device, "lmp_hci_write_class_of_device");
   SYM(write_local_name, "lmp_hci_write_local_name");

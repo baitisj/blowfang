@@ -16,7 +16,8 @@ writes them: "hag st=00000001", it looks for a headset), then:
   4. the Hands-Free side of HFP 1.7's service level connection: AT+BRSF, AT+CIND=?, AT+CIND?,
      AT+CMER (each must end in OK);
   5. AT+BVRA=1 (the headset's talk button), the radio opens the voice link (eSCO, CVSD), which the
-     kernel's SCO socket takes; the tool writes TONE_PLAN as 8 kHz 16-bit samples (the adapter
+     kernel's SCO socket takes (bound to the adapter's own address, so it wins over a PipeWire
+     listener on any address; PipeWire's HFP profile is never asked: the RFCOMM is our own socket); the tool writes TONE_PLAN as 8 kHz 16-bit samples (the adapter
      codes CVSD on the air) and reads what the radio sends back (CVSD idle: near silence);
   6. AT+BVRA=0, the radio closes the voice link; RFCOMM closed; BlueZ forgets the radio.
 
@@ -162,7 +163,7 @@ class Session:
         log(what)
 
 
-def rfcomm_and_voice(addr, o, sess):
+def rfcomm_and_voice(addr, own, sess):
     """the blocking part (sockets): RFCOMM, the AT exchange, the voice link, the tones"""
     rf = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
     rf.setsockopt(SOL_BLUETOOTH, BT_SECURITY, struct.pack("BB", BT_SECURITY_MEDIUM, 0))
@@ -192,7 +193,9 @@ def rfcomm_and_voice(addr, o, sess):
         ok = all(at(c) for c in AT_SLC)
         sess.step("service level connection " + ("up" if ok else "FAILED"))
         sco = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_SEQPACKET, socket.BTPROTO_SCO)
-        sco.bind(socket.BDADDR_ANY)
+        sco.bind(own or socket.BDADDR_ANY)          # (the adapter's own address: the kernel gives a
+        #                                             voice link to the most exact listener, ahead of
+        #                                             PipeWire's on any address)
         sco.listen(1)
         sco.settimeout(15.0)
         ok = at("AT+BVRA=1") and ok
@@ -329,7 +332,8 @@ async def bluez(o, sess):
         done.pop()
         sess.res["radio"] = addr
         sess.step(f"found {RADIO_NAME}")
-        await loop.run_in_executor(None, rfcomm_and_voice, addr, o, sess)
+        own = str(await adapter.get_address()).upper()
+        await loop.run_in_executor(None, rfcomm_and_voice, addr, own, sess)
     finally:
         for undo in reversed(done):
             with contextlib.suppress(Exception):
