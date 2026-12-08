@@ -158,7 +158,12 @@ int os_mutex_create(void *m) { (void)m; return 0; }
 int os_mutex_del(void *m, int how) { (void)m; (void)how; return 0; }
 int os_mutex_pend(void *m, int timeout) { (void)m; (void)timeout; return 0; }
 int os_mutex_post(void *m) { (void)m; return 0; }
-int os_sem_post(void *sem) { ++*(volatile u32 *)sem; return 0; }
+int os_sem_post(void *sem) {                     /* (an interrupt can post too: one count each) */
+  local_irq_disable();
+  ++*(volatile u32 *)sem;
+  local_irq_enable();
+  return 0;
+}
 
 static void (*task_fn)(void *);
 static void *task_arg;
@@ -182,23 +187,27 @@ static u32 q_full, q_posts, q_wakes;
  * posts one wake; its thread_schedule runs each thread with a count once per wake. So a wake
  * folded into one already queued is a run owed: until 2026-12-08 it was dropped, and the last
  * packet of a burst (the third piece of a 65-byte key) stayed in the controller until some
- * other message made its task run, 25-40 s later on the radio. Owed wakes are counted here and
- * put back in the queue each time a wake is taken (q_take), as a queue that held them all. */
+ * other message made its task run, 25-40 s later on the radio. Owed wakes (also one met by a
+ * full queue) are counted here and handed out by q_take once the queue is empty. Every wake is
+ * bt_task_resume's (255, no words: image 8's disassembly), so an owed one is just the type. */
 static u32 wake_owed, wake_folded;
 int os_taskq_post_type(const char *name, int type, int argc, int *argv) {
   (void)name;
   int rc = 0;
   local_irq_disable();
+  int full = (q_head + 1) % QN == q_tail;
   if (type == MSG_WAKE) {
     q_wakes++;
-    for (u32 i = q_tail; i != q_head; i = (i + 1) % QN)
-      if (q[i][0] == MSG_WAKE) {                   /* one queued already: this one is owed */
-        wake_owed++;
-        wake_folded++;
-        goto out;
-      }
+    int queued = full;                             /* a full queue owes it too (Gemini 2026-12-08) */
+    for (u32 i = q_tail; !queued && i != q_head; i = (i + 1) % QN)
+      queued = q[i][0] == MSG_WAKE;                /* one queued already: this one is owed */
+    if (queued) {
+      if (wake_owed < 255) wake_owed++;            /* JieLi's own run count stops at 255 */
+      wake_folded++;
+      goto out;
+    }
   }
-  if ((q_head + 1) % QN == q_tail) {
+  if (full) {
     q_full++;
     rc = OS_Q_FULL;
     goto out;
@@ -220,23 +229,19 @@ out:
   return rc;
 }
 
-/* the next message for the controller's task, if any (1); a wake taken leaves the next owed
- * one queued behind whatever else is waiting */
+/* the next message for the controller's task, if any (1); the wakes owed come after whatever
+ * else is waiting, one per take, each a run the controller counted */
 static int q_take(int *msg, int n) {
-  int got = 0;
+  int got = 1;
   local_irq_disable();
   if (q_tail != q_head) {
     for (int i = 0; i < n && i < QW; i++) msg[i] = q[q_tail][i];
-    if (q[q_tail][0] == MSG_WAKE && wake_owed) {   /* the same slot goes to the back of the queue */
-      if (q_tail != (q_head + 1) % QN) {
-        for (int i = 0; i < QW; i++) q[q_head][i] = q[q_tail][i];
-        q_head = (q_head + 1) % QN;
-        wake_owed--;
-      }
-    }
     q_tail = (q_tail + 1) % QN;
-    got = 1;
-  }
+  } else if (wake_owed) {
+    msg[0] = MSG_WAKE;
+    wake_owed--;
+  } else
+    got = 0;
   local_irq_enable();
   return got;
 }

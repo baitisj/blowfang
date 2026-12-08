@@ -732,7 +732,7 @@ static void kbd_report(const u8 *r, int n) {
       }
       K.typed[K.n_typed++] = ch;
       K.typed[K.n_typed] = 0;
-      show_soon();
+      show_key();
     }
     K.rep_key = u;
     K.rep_t = now + 500u;                          /* the first repeat after half a second */

@@ -1017,7 +1017,7 @@ def main():
         # Its "ble irq" lines show icfg: the core left both gates (0x300) shut, the module runs
         # with both open, and the check at the end of this run finds them shut again
         now["mod"] = 2
-        state = r" t=\d+ posts=\d+ wakes=[01] ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
+        state = r" t=\d+ posts=\d+ wakes=[01] fold=0 ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
         gates = r"ble irq n=0 rx=0 evn=0 icfg=[0-9a-f]{5}%s[0-9a-f]{2} was=[0-9a-f]{5}[048c][0-9a-f]{2} ipm=0 lock=0 "
         gates += r"on=0000 pend=0000 fin=0 ck=0$"
         script += load(mini_mod.sign(o.ble.read_bytes(), key, 530), "BFSY 8 mod run 00000212",
@@ -1026,7 +1026,7 @@ def main():
                        *(["kbd st=1 why=00", "kbd st=0 why=00"] if o.ble_kbd else []),
                        # (the stand-in's advertising start is a message: none without the service)
                        re.compile(r"ble dry msgs [12] ticks 1$" if o.ble_kbd else r"ble dry msgs 2 ticks 1$"),
-                       re.compile(r"ble end t=2\d\d\d posts=\d+ wakes=%s ev=0 evt=00000000 last=00000000 heap=0 "
+                       re.compile(r"ble end t=2\d\d\d posts=\d+ wakes=%s fold=0 ev=0 evt=00000000 last=00000000 heap=0 "
                                   r"irq=00000000$" % ("[01]" if o.ble_kbd else "1")),
                        re.compile(gates % "[0-9a-f]"),
                        "ble rc 0 at 00000000 qfull 0 sem 1",
@@ -1082,7 +1082,7 @@ def main():
         # turns, so the watchdog's feed is the loop's to keep up; the model's four seconds end
         # the run if it does not (on the radio, 2026-12-07, they did)
         now["mod"] = 2
-        state = r" t=\d+ posts=\d+ wakes=[01] ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
+        state = r" t=\d+ posts=\d+ wakes=[01] fold=0 ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
         gates = r"ble irq n=0 rx=0 evn=0 icfg=[0-9a-f]{5}%s[0-9a-f]{2} was=[0-9a-f]{5}[048c][0-9a-f]{2} ipm=0 lock=0 "
         gates += r"on=0000 pend=0000 fin=0 ck=0$"
         script += load(mini_mod.sign(o.ble_link.read_bytes(), key, 560), "BFSY 8 mod run 00000230",

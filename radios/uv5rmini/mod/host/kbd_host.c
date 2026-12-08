@@ -363,6 +363,31 @@ static void sc_test(const u8 mac[6]) {
 }
 #endif
 
+/* the controller's queue: a wake met by a queued one, or by a full queue, is a run owed, handed
+ * out once the queue is empty (JieLi's thread_schedule runs each counted thread once per wake) */
+static void queue(void) {
+  int m[QW], a[2] = {7, 8}, n = 0;
+  check(!q_take(m, QW), "queue: empty, nothing to take");
+  os_taskq_post_type("btctrler", MSG_WAKE, 0, 0);
+  os_taskq_post_type("btctrler", 0x400002, 2, a);
+  os_taskq_post_type("btctrler", MSG_WAKE, 0, 0);
+  os_taskq_post_type("btctrler", MSG_WAKE, 0, 0);
+  check(wake_owed == 2, "queue: two wakes behind a queued one: owed, not lost");
+  check(q_take(m, QW) && m[0] == MSG_WAKE, "queue: the queued wake first");
+  check(q_take(m, QW) && m[0] == 0x400002 && m[1] == 7 && m[2] == 8, "queue: then the message behind it, whole");
+  check(q_take(m, QW) && m[0] == MSG_WAKE && q_take(m, QW) && m[0] == MSG_WAKE && !q_take(m, QW),
+        "queue: then the two owed wakes, and nothing more");
+  while (!os_taskq_post_type("btctrler", 0x400002, 2, a)) n++;
+  check(n == QN - 1, "queue: full after QN-1 messages, the next one refused");
+  check(!os_taskq_post_type("btctrler", MSG_WAKE, 0, 0) && wake_owed == 1, "queue: a wake at a full queue: owed");
+  for (int i = 0; i < 300; i++) os_taskq_post_type("btctrler", MSG_WAKE, 0, 0);
+  check(wake_owed == 255, "queue: the runs owed stop at 255, as JieLi's count does");
+  n = 0;
+  while (q_take(m, QW)) n += m[0] == MSG_WAKE;
+  check(n == 255 && !wake_owed, "queue: all owed given out once the rest was taken");
+  q_full = q_posts = q_wakes = wake_folded = 0;
+}
+
 int main(void) {
   static mm_api_t api;
   static const u8 mac[6] = {0x01, 0x4E, 0x49, 0x4D, 0x46, 0xC2};
@@ -385,6 +410,7 @@ int main(void) {
   memcpy(K.own, mac, 6);
 
   vectors();
+  queue();
 
   /* ---- scanning ---- */
   bt_kbd_open(0);

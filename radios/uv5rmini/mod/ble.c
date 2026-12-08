@@ -400,7 +400,7 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       loop_t = now_ms();
     }
 #endif
-    if (show_due && now - show_t >= 1000u) {
+    if (show_due && now - show_t >= (show_due == 2 ? 100u : 1000u)) {
       show_due = 0;
       show_t = now;
       show();
