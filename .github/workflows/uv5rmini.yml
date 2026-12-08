@@ -402,6 +402,12 @@ jobs:
           cc -std=c11 -O2 -Wall -Werror -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/hsenc_host.c -o "$RUNNER_TEMP/hsenc_host" -lm
           "$RUNNER_TEMP/hsenc_host" --ms 200 | tee "$RUNNER_TEMP/hsenc200.txt"
+          # mod/slim_small.h (codebook stages by name, DCT rows from magnitudes) must code the same bits
+          cc -std=c11 -O2 -Wall -Werror -I radios/uv5rmini/mod -include radios/uv5rmini/mod/slim_small.h \
+            radios/uv5rmini/mod/host/hsenc_host.c -o "$RUNNER_TEMP/hsenc_host_small" -lm
+          "$RUNNER_TEMP/hsenc_host" --ms 4000 > "$RUNNER_TEMP/hsenc4000.txt"
+          "$RUNNER_TEMP/hsenc_host_small" --ms 4000 > "$RUNNER_TEMP/hsenc4000_small.txt"
+          cmp "$RUNNER_TEMP/hsenc4000.txt" "$RUNNER_TEMP/hsenc4000_small.txt"
           # the headset host (mod/bt/hfp_ag.c, HFP Audio Gateway) against a scripted headset:
           # pairing, SDP both ways, RFCOMM as initiator and responder, the AT exchange, eSCO
           cc -std=c11 -O2 -Wall -Wextra -Werror -I radios/uv5rmini/mod \

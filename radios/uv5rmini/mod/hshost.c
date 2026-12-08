@@ -153,11 +153,40 @@ static void hs_poll(uint32_t bt_ms) {
   if (ms - t_start >= HS_SECONDS * 1000u) { hag_close(); B->end(0); }
 }
 
-#define SYM(field, name)                            \
-  do {                                              \
-    *(void **)&ctl.field = B->sym(name);            \
-    if (!ctl.field) { miss = name; goto need; }     \
-  } while (0)
+/* the controller's functions behind hag_ctrl_t, in its order: 'h' stands for "lmp_hci_",
+ * 'p' for "lmp_private_"; the last is the module's own free_acl */
+static const char hs_syms[] =
+    "hwrite_local_address\0"
+    "hwrite_scan_enable\0"
+    "hwrite_class_of_device\0"
+    "hwrite_local_name\0"
+    "hwrite_simple_pairing_mode\0"
+    "hwrite_page_timeout\0"
+    "hinquiry\0"
+    "hcancel_inquiry\0"
+    "hcreate_connection\0"
+    "haccept_connection_request\0"
+    "hreject_connection_request\0"
+    "hio_capability_request_reply\0"
+    "huser_confirmation_request_reply\0"
+    "hlink_key_request_reply\0"
+    "hlink_key_request_negative_reply\0"
+    "hpin_code_request_reply\0"
+    "hauthentication_requested\0"
+    "hset_connection_encryption\0"
+    "hsetup_sync_connection\0"
+    "haccept_sco_connection_request\0"
+    "hdisconnect\0"
+    "hdisconnect_sync_connection\0"
+    "pget_tx_packet_buffer\0"
+    "hsend_packet\0"
+    "pget_esco_packet\0"
+    "pfree_esco_packet\0"
+    "psend_esco_packet\0"
+    "hprivate_free_acl_packet\0";
+#define HS_NSYM 28
+_Static_assert(__builtin_offsetof(hag_ctrl_t, send_esco_packet) == (HS_NSYM - 2) * sizeof(void *),
+               "hag_ctrl_t's controller functions come first, in hs_syms' order");
 
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const mm_bt_host_t host = {0, 4, hs_in, hs_poll};
@@ -171,35 +200,18 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   hs_say(t);
   if (api->level < 5 || !api->bt) return -2;
   B = api->bt;
-  SYM(write_local_address, "lmp_hci_write_local_address");
-  SYM(write_scan_enable, "lmp_hci_write_scan_enable");
-  SYM(write_class_of_device, "lmp_hci_write_class_of_device");
-  SYM(write_local_name, "lmp_hci_write_local_name");
-  SYM(write_simple_pairing_mode, "lmp_hci_write_simple_pairing_mode");
-  SYM(write_page_timeout, "lmp_hci_write_page_timeout");
-  SYM(inquiry, "lmp_hci_inquiry");
-  SYM(cancel_inquiry, "lmp_hci_cancel_inquiry");
-  SYM(create_connection, "lmp_hci_create_connection");
-  SYM(accept_connection_request, "lmp_hci_accept_connection_request");
-  SYM(reject_connection_request, "lmp_hci_reject_connection_request");
-  SYM(io_capability_request_reply, "lmp_hci_io_capability_request_reply");
-  SYM(user_confirmation_request_reply, "lmp_hci_user_confirmation_request_reply");
-  SYM(link_key_request_reply, "lmp_hci_link_key_request_reply");
-  SYM(link_key_request_negative_reply, "lmp_hci_link_key_request_negative_reply");
-  SYM(pin_code_request_reply, "lmp_hci_pin_code_request_reply");
-  SYM(authentication_requested, "lmp_hci_authentication_requested");
-  SYM(set_connection_encryption, "lmp_hci_set_connection_encryption");
-  SYM(setup_sync_connection, "lmp_hci_setup_sync_connection");
-  SYM(accept_sco_connection_request, "lmp_hci_accept_sco_connection_request");
-  SYM(disconnect, "lmp_hci_disconnect");
-  SYM(disconnect_sync_connection, "lmp_hci_disconnect_sync_connection");
-  SYM(get_tx_packet_buffer, "lmp_private_get_tx_packet_buffer");
-  SYM(send_packet, "lmp_hci_send_packet");
-  SYM(get_esco_packet, "lmp_private_get_esco_packet");
-  SYM(free_esco_packet, "lmp_private_free_esco_packet");
-  SYM(send_esco_packet, "lmp_private_send_esco_packet");
-  *(void **)&free_acl = B->sym("lmp_hci_private_free_acl_packet");
-  if (!free_acl) { miss = "lmp_hci_private_free_acl_packet"; goto need; }
+  {
+    const char *q = hs_syms;
+    for (int i = 0; i < HS_NSYM; i++) {
+      void *f;
+      p = mm_put(t, *q == 'h' ? "lmp_hci_" : "lmp_private_");
+      mm_put(p, q + 1);
+      while (*q++) {}
+      if (!(f = B->sym(t))) { miss = t; goto need; }
+      if (i < HS_NSYM - 1) ((void **)&ctl)[i] = f;
+      else *(void **)&free_acl = f;
+    }
+  }
   ctl.now_ms = hs_now;
   ctl.say = hs_say;
 
@@ -216,8 +228,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   mm_int(mm_put(p, " samples="), (int32_t)n_samples);
   hs_say(t);
   return rc;
-need:
-  mm_put(mm_put(t, "hs host need "), miss);
-  hs_say(t);
+need: {
+  char w[96];
+  mm_put(mm_put(w, "hs host need "), miss);
+  hs_say(w);
+}
   return -3;
 }

@@ -31,6 +31,7 @@
 #include "hshost.c"
 #define LINK_TXGAIN 0x00C0u             /* 3 kHz at 2400 baud (the gears' gain; docs/uv5rmini-characteristics.md) */
 #include "link.h"
+#include "slim_small.h"
 #include "../../../c/fixed/sotto_fx_slim.c"
 #include "../../../c/fixed/fx_tables.c"
 

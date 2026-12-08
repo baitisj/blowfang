@@ -519,6 +519,25 @@ int main(int argc, char **argv) {
   check(hag_state() == HAG_READY && hag_event() == HAG_EV_READY, "service level connection up");
   check(S.hf_feat == 191, "the headset's features noted");
 
+  /* multiplexer messages from a careless or hostile headset: a 40-byte test command (the AG
+     sends its first 14 bytes back), then one whose length runs past its frame (no answer) */
+  {
+    uint8_t t[42];
+    int before;
+    t[0] = 0x08 << 2 | 2 | 1;
+    t[1] = 40 << 1 | 1;
+    for (int i = 0; i < 40; i++) t[2 + i] = (uint8_t)(0x30 + i);
+    hs_rf(0, 0xEF, 1, t, 42, -1);
+    pump();
+    check(HF.last_frame_n == 3 + 16 + 1 && HF.last_frame[3] == (0x08 << 2 | 1) &&
+              HF.last_frame[4] == (14 << 1 | 1) && !memcmp(HF.last_frame + 5, t + 2, 14),
+          "RFCOMM test command of 40 bytes: 14 come back");
+    before = HF.frames_all;
+    hs_rf(0, 0xEF, 1, t, 4, -1);
+    pump();
+    check(HF.frames_all == before, "RFCOMM message longer than its frame: no answer");
+  }
+
   /* the button: AT+BVRA=1 */
   clear();
   HF.got_n = 0;
