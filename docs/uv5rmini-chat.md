@@ -136,10 +136,14 @@ with no bad packet (deviation 2.9 and 3.0 kHz, 95 % under) and Ragtime showed bo
 reply came back and the Mini showed it. Pairing took four tries: on three the link came up and
 then sat 40 s before the passkey.
 
-Pairing and the chat's own work. The stand-in pairs on the first try with the keyboard-only
-build, and with chatkbd built with `-D CHAT_DIAG=7` (no RF link, no drawing, no radio key
-reads). With the key reads in every pass (`CHAT_DIAG=3`) it stalled on 5 of 6 tries, and with
-everything on and the keys read every 20 ms (`CHAT_KEY_MS`) on 3 of 4. So while the keyboard
-connects and pairs, up to its passkey, and nothing is on the air, the chat now does none of the
-three (`CHAT_HUSH`, on by default; `-D CHAT_HUSH=0` for comparison). `CHAT_DIAG` bits for
-bench bisection: 1 no RF link, 2 no drawing, 4 no radio key reads, 8 no keyboard autorepeat.
+Pairing stalls. On many tries that night the link came up and then sat 40 s before the
+passkey, in the chat build and, later, in the keyboard-only build too. The layer's send trace
+showed our pairing request leaving the radio, and hamlet's kernel log had "ACL packet for
+unknown connection handle" at every stalled try and at none of the good ones: the request can
+reach Linux before Linux has taken in the new connection, and it is dropped. So the stalls are
+the stand-in's, a coin toss per try, and the chat's work in the loop was not shown to matter.
+The fix is in the layer: it sends the request again when no answer comes (PR #415). The chat's switches from that hunt
+stay for bench use: `CHAT_KEY_MS` (radio keys read every 20 ms, as the layer does), `-D
+CHAT_HUSH=1` (no key reads, RF reads or drawing while the keyboard connects and pairs; off by
+default), and `CHAT_DIAG` bits 1 no RF link, 2 no drawing, 4 no radio key reads, 8 no keyboard
+autorepeat.
