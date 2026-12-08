@@ -65,6 +65,7 @@ uint32_t uptime_ticks(void) {
 
 void delay_us(uint32_t us) {
   uint32_t want = us * per_us, got = 0;     /* (under 44 s) */
+  frac += elapsed();                        /* the wait starts now, not at the last look */
   while (got < want) {
     uint32_t d = elapsed();
     got += d;

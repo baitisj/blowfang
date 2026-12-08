@@ -105,13 +105,14 @@ void con_banner(void) {
 
 static int getch(void) {                    /* a byte, -1 for none */
   uint32_t s = U_ISR;
-  if (s & 0xFu) {                           /* a framing, noise or overrun error; a break is PTT */
-    uint32_t d = U_RDR & 0xFFu, good = (s & (1u << 5)) && !(s & 7u);
-    U_ICR = 0xFu;
-    return good ? (int)d : -1;              /* (an overrun alone: the byte held is still good) */
+  int c = -1;
+  if (s & (1u << 5)) {                      /* a byte is held: only then is the data register read */
+    uint32_t d = U_RDR & 0xFFu;
+    if (!(s & 7u)) c = (int)d;              /* (an overrun alone: the byte held is still good) */
   }
-  if (s & (1u << 5)) return (int)(U_RDR & 0xFFu);
-  return -1;
+  if (s & 0xFu) U_ICR = s & 0xFu;           /* parity, framing (a break is PTT), noise, overrun:
+                                               the ones seen, not one that came since */
+  return c;
 }
 
 void con_service(void) {
@@ -121,7 +122,11 @@ void con_service(void) {
   for (;;) {
     int c = getch();
     if (c < 0) {
-      if (!watching || (int32_t)(uptime_ticks() - until) >= 0) return;
+      if (!watching) return;
+      if ((int32_t)(uptime_ticks() - until) >= 0) {
+        prev = 0;                           /* the frame is over: a 42 much later is not its command */
+        return;
+      }
       wdt_kick();
       continue;
     }

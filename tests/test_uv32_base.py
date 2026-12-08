@@ -286,8 +286,13 @@ def test_a_signal_shows_and_plays(image):
     r = Radio(image, signals={hz: -70, 441_000_000: -80}, seconds=8.0)
     r.run()
     assert not r.problems
-    assert r.speaker and r.speaker[-1][1] == 1, "the squelch opened: amplifier on"
-    assert r.out(C, 7) == 1                                         # and the receive lamp with it
+    # the squelch opens and the amplifier comes on. It stays on but for SURF's own looks away: the
+    # wake channel every 1.5 s (a few tens of ms) and the full sweep every 5 s (about a second)
+    spans = [(t0, t1) for (t0, on), (t1, _) in zip(r.speaker, r.speaker[1:] + [(r.now_us, 0)]) if on]
+    assert spans and max(t1 - t0 for t0, t1 in spans) >= 1_200_000, "the squelch opened: amplifier on"
+    first = min(t0 for t0, t1 in spans if t1 - t0 >= 1_200_000)
+    assert sum(t1 - t0 for t0, t1 in spans if t0 >= first) >= 0.7 * (r.now_us - first)
+    assert r.out(C, 7) == r.speaker[-1][1]                          # and the receive lamp with it
     assert (0x47, 0x6140) in r.rf_writes                            # FM audio on
     mid = 42 + 4 * 31                                               # the middle bin's rows
     bar = r.colours(37, mid, 60, 4) - {0}
@@ -303,8 +308,12 @@ def test_the_keys(image):
               (4.4, "press", "P1"), (4.6, "release", "P1"),        # the next band
               (5.2, "press", "DOWN"), (6.4, "release", "DOWN"),     # held: repeats
               (7.0, "press", "OK"), (7.2, "release", "OK"),
-              (7.6, "press", "5"), (7.6, "press", "6"), (7.9, "release", "5"), (7.9, "release", "6")]
-    r = Radio(image, script=script, seconds=8.5)
+              (7.6, "press", "5"), (7.6, "press", "6"), (7.9, "release", "5"), (7.9, "release", "6"),
+              # a second key brushed while one is held: the first is not taken twice
+              (8.4, "press", "*"), (8.7, "press", "5"), (8.9, "release", "5"), (9.2, "release", "*"),
+              # OK let go as * goes down, with no scan between that sees no key: both count
+              (9.8, "press", "OK"), (10.0, "release", "OK"), (10.0, "press", "*"), (10.2, "release", "*")]
+    r = Radio(image, script=script, seconds=10.8)
     r.run()
     assert not r.problems and r.reset is None
     sel = said(r, "sel ")
@@ -312,7 +321,8 @@ def test_the_keys(image):
     assert "mode SQL+W" in said(r, "mode ")
     gmrs = float(sel[2].split()[1])                                 # P1 went to the next band
     assert 465.1375 - 0.0125 * 12 <= gmrs <= 465.1375 - 0.0125 * 5  # one press, then repeats
-    assert len(sel) == 3                                            # two keys at once did nothing
+    assert len(sel) == 4                                            # two keys at once did nothing
+    assert said(r, "mode ") == ["mode SQL+W", "mode MON-W", "mode MON+W"]
 
 
 def test_the_cable_while_surf_runs(image):

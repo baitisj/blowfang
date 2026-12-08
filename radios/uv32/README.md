@@ -251,7 +251,7 @@ is a small C firmware of our own, MIT:
 3. SURF as the main screen, on the shared BK core in `c/common` with the UV-21's vertical layout
    on the RT-950-sized screen, receive only at first: the transmit paths (PC1, PC2) and the RF
    chip's transmit bits stay off in the image, as on the UV-21. **This is [base/](base/README.md)**
-   (`make base`, 19.5 KB): written from the public pin map ahead of the radio and run only on the
+   (`make base`, about 20 KB): written from the public pin map ahead of the radio and run only on the
    emulated board, so it is not flashed before the bring-up image has shown the pins and keys to
    be right;
 4. the module loader with signed modules over the cable (the keyed build), the CW wake on

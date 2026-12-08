@@ -74,19 +74,29 @@ static int has_long(int k) { return k == '#' || k == 'N' || k == 'M'; }
 
 int keys_next(void) {
   static uint32_t t_scan, t_down, t_rep;
-  static int last, down, fired;             /* the last scan; the key held; its code already given */
+  static int last, down, fired, lock;       /* the last scan; the key held; its code already given;
+                                               two keys were down, and not all are up yet */
   uint32_t now = uptime_ticks();
   if (panel_busy() || now - t_scan < SCAN_GAP) return 0;
   t_scan = now;
   int k = scan(), was = last;
   last = k;
   if (k != was) return 0;                   /* not the same twice yet */
+  if (k < 0) lock = 1;                      /* two keys: nothing, and nothing from either of them */
+  if (lock) {                               /* until every key is up */
+    if (k == 0) lock = down = fired = 0;
+    return 0;
+  }
   if (k != down) {                          /* a change of state */
     int up = down, short_press = up > 0 && has_long(up) && !fired;
     down = k;
     t_down = now;
     fired = 0;
-    if (short_press) return up;             /* a key with a long press gives its short one at release */
+    if (short_press) {                      /* a key with a long press gives its short one at release */
+      down = 0;                             /* (and if another key is down already, the next scan
+                                               takes it as a new press) */
+      return up;
+    }
     if (k > 0 && !has_long(k)) {
       fired = 1;
       t_rep = now + REPEAT_FIRST_T;
