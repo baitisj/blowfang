@@ -22,7 +22,8 @@
  *   hs over r=N pkts=N bat=IDLE/KEYED               each over (r 0 sent, -2 busy channel, -3 refused)
  *   hs sotto end overs=N pkts=N left=N
  * Builds: -D HS_PA=N the image's power step (default 0); -D HS_TALK_S (default 20);
- * -D HS_CLK_MHZ (default 96; 48 leaves the clock alone).
+ * -D HS_CLK_MHZ (default 96; 48 leaves the clock alone); -D HS_RESET_END=1 ends by the watchdog's
+ * reset, as mod/clk.c does, so the image comes back at the bootloader's clocks whatever happened.
  * Link: --level 5 --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o
  * SPDX-License-Identifier: MIT */
 #define HS_APP 1
@@ -40,6 +41,9 @@
 #endif
 #ifndef HS_CLK_MHZ
 #define HS_CLK_MHZ 96
+#endif
+#ifndef HS_RESET_END                    /* 1: end by the watchdog's reset (as mod/clk.c), so the image */
+#define HS_RESET_END 0                  /* always comes back at the bootloader's clocks: a sure way back */
 #endif
 #define HS_BUS_TRIES 300
 #define HS_Q_SF (HS_TALK_S * 25)        /* 25 superframes a second */
@@ -267,4 +271,9 @@ static void hs_app_end(void) {
   p = mm_int(mm_put(p, " pkts="), (int32_t)n_pkts);
   mm_int(mm_put(p, " left="), (int32_t)(q_n - q_sent));
   hs_say(t);
+  if (HS_RESET_END && clk_up) {
+    hs_say("hs end reset");
+    A->delay_us(300000);                           /* the lines out at 9600 baud first */
+    for (;;) {}                                    /* no more feeding: the watchdog resets (mod/hang.c) */
+  }
 }
