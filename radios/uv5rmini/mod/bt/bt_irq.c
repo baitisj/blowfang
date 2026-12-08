@@ -203,9 +203,25 @@ static u32 fail_at;
 #ifndef BLE_HOST
 static void fail_thunk(void) { esc_out(fail); }
 #endif
+#ifdef BT_IMAGE
+/* the image's code words on the stack where the controller gave up (2026-12-08: image 8 ended
+ * -202 0.1 s after a classic scan enable, and the caller of the reset was not kept): the first
+ * few, nearest first, for the end line; symbolize against system.elf */
+#define FAIL_W 6
+static u32 fail_w[FAIL_W];
+extern char __text_start[], __text_end[];
+#endif
 static void fail_out(int rc, u32 at) {
   fail = rc;
   fail_at = at;
+#ifdef BT_IMAGE
+  {
+    u32 *sp, n = 0;
+    __asm__ volatile("%0 = sp" : "=r"(sp));
+    for (int i = 0; i < 96 && n < FAIL_W; i++)
+      if (sp[i] >= (u32)(uintptr_t)__text_start && sp[i] < (u32)(uintptr_t)__text_end) fail_w[n++] = sp[i];
+  }
+#endif
 #ifndef BLE_HOST
   if (icfg_get() & 0xFFu) {
     /* inside a handler: end the interrupt first (JieLi's task switch leaves one the same way:
