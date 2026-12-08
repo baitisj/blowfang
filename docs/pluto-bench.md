@@ -133,8 +133,11 @@ python3 tools/pluto_bench.py cue WAV --hz F --listen-hz F [--wait-s 900] [--dela
   8300), `--minutes` at most 25, and lets it run in the background beside the radio's steps.
   For the rate trials (`tools/bench_tnc.py rate`), `--baud N` (1200 to 9600) runs the modem at
   another rate both ways; each burst's line then also gives the rate found in its data, the
-  width that holds 99 % of its power, and for a packet whose check failed how many of the 152
-  bits every link packet has alike were wrong, and `--out` keeps those per burst. `--beacon N`
+  width that holds 99 % of the data's power, and for a packet whose check failed how many of
+  the 152 bits every link packet has alike were wrong. At every rate the line gives the data's
+  own deviation where packets were found (half of the samples under, 95 in 100 under: the
+  burst's p99 takes in a radio's Morse ident, which has a deviation of its own; the Mini's is
+  about 4.3 kHz), and `--out` keeps what was measured of each burst. `--beacon N`
   sends N full overs of the modem's own ("AG7EW RATE nnn" a packet) one behind the other, from
   `--beacon-after` seconds on, with no program on its ports: a signal for a receiver under test.
 

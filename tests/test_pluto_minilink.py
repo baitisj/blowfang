@@ -100,6 +100,7 @@ def test_other_rates_and_what_is_measured_of_a_burst():
         assert abs(m["rate_baud"] - baud) < 0.004 * baud and m["rate_from"] == "packets"
         assert wide[0] < m["width99_hz"] < wide[1] and abs(m["deviation_p99_hz"] - dev) < 0.1 * dev
         assert (m["syncs"], m["packets"], m["again"], m["bad"]) == (4, 2, 2, 0)
+        assert abs(m["data_deviation_hz"][1] - dev) < 0.12 * dev and m["data_deviation_hz"][0] < dev
         assert f"at {baud} baud: rate found" in line and "kHz" in line
     # read at another rate than it was sent at: no packet, and the rate found says which it was
     m = {}
@@ -108,6 +109,12 @@ def test_other_rates_and_what_is_measured_of_a_burst():
     # the link's own rate keeps its line, unless the measurements are asked for
     pkts, line = pm.decode_burst(pm.track_iq(pm.over_track(frames, 9)))
     assert len(pkts) == 2 and "rate found" not in line
+    # a radio's ident in Morse behind the data (a tone at its own deviation) is in the burst's
+    # p99 and not in the data's deviation or width
+    tone = 4300.0 * np.sin(2 * np.pi * 800 * np.arange(2 * pm.FS_TRACK) / pm.FS_TRACK)
+    m = {}
+    pm.decode_burst(pm.track_iq(np.concatenate([pm.over_track(frames, 9, dev=1500.0), tone])), detail=m)
+    assert m["deviation_p99_hz"] > 4000 and 1300 < m["data_deviation_hz"][1] < 1750 and m["width99_hz"] < 7000
     # a packet whose check fails: how many of the bits every packet has alike are wrong
     air = bytearray(pm.packet(pm.ML_DATA, 3, b"x" * 12))
     assert pm.known_errors(air) == 0

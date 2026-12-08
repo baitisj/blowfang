@@ -24,7 +24,9 @@ at power step 0 (docs/uv5rmini-characteristics.md: from bias 88 up it does).
 trials (a radio module built with the same rate: radios/uv5rmini/mod/link.h -D LINK_BAUD). Each
 burst's line then also says what the Pluto measured of it: the rate it found in the data, the
 width that holds 99 % of its power, and for a packet whose check failed how many of the bits
-every link packet has in common were wrong; --out keeps those per burst. --beacon N sends N full
+every link packet has in common were wrong. At every rate a burst's line gives the data's own
+deviation where packets were found (the burst's p99 takes in a radio's Morse ident), and --out
+keeps what was measured of each burst. --beacon N sends N full
 overs of the modem's own making ("AG7EW RATE nnn" in each packet), one behind the other from
 --beacon-after seconds on, with no program on its ports: a signal for a receiver under test.
 
@@ -157,13 +159,14 @@ def symbol_rate(disc, fs=FS_TRACK, lo=1700.0, hi=12000.0):
     return float(f[m][int(np.argmax(spec[m]))])
 
 
-def width99(iq, fs=FS, span_hz=40000.0):
+def width99(iq, fs=FS, span_hz=40000.0, on=True):
     """the width (Hz) about the signal that holds 99 % of a burst's power: its spectrum where it is
-    up, the noise's level (the spectrum far from the carrier) taken off first"""
+    up (on: the IQ is a whole burst with noise alone around it), the noise's level (the spectrum
+    far from the carrier) taken off first"""
     from scipy import signal
     iq = np.asarray(iq, np.complex64)
     p = np.abs(iq) ** 2
-    seg = iq[p > np.percentile(p, 99) * 0.01]
+    seg = iq[p > np.percentile(p, 99) * 0.01] if on else iq
     if len(seg) < 8192:
         return None
     f, psd = signal.welch(seg, fs, nperseg=4096, return_onesided=False)
@@ -208,28 +211,41 @@ def decode_burst(iq, fs=FS, baud=BAUD, detail=None):
     p99 = float(np.percentile(dv, 99)) if len(dv) else 0.0
     line = (f"burst {len(iq) / fs:.1f} s, carrier {off:+.0f} Hz, deviation p99 {p99:.0f} Hz: {len(out)} packet(s), "
             f"{again} heard again, {bad} with a bad check")
+    # the data's own deviation: where packets were found (their preamble and themselves), half of
+    # the samples are under the first number and 95 in 100 under the second. The burst's p99
+    # takes in a radio's call sign in Morse, which has a deviation of its own
+    y = np.asarray(disc, float)
+    spans = [y[max(0, int(j - 8 * ML_PRE_AIR * sps)):int(j + 8 * (len(ML_SYNC) + ML_LEN) * sps)] for j in found]
+    data = None
+    if spans:
+        dd = np.abs(np.concatenate(spans))
+        data = (float(np.percentile(dd, 50)), float(np.percentile(dd, 95)))
+        line += f"; the data's deviation {data[0]:.0f} Hz (half under), {data[1]:.0f} Hz (95 in 100 under)"
     if baud == BAUD and detail is None:
         return out, line
-    # the rate, where packets were found (their preamble and themselves); with none found, in
-    # the burst's first six tenths (a radio's call sign in Morse comes last)
-    y = np.asarray(disc, float)
+    # the rate, where packets were found; with none found, in the burst's first six tenths (a
+    # radio's call sign in Morse comes last)
     if found:
-        rates = [symbol_rate(y[max(0, int(j - 8 * ML_PRE_AIR * sps)):int(j + 8 * (len(ML_SYNC) + ML_LEN) * sps)])
-                 for j in found]
-        rates = [r for r in rates if r]
+        rates = [r for r in (symbol_rate(x) for x in spans) if r]
         rate = float(np.median(rates)) if rates else None
     else:
         up = np.flatnonzero(pw > 0.5 * np.percentile(pw, 90))
         rate = symbol_rate(y[up[0]:up[0] + int(0.6 * (up[-1] - up[0]))]) if len(up) > 1 else None
-    w = width99(iq, fs)
+    # the width of the data alone where packets were found (not of the Morse ident behind them)
+    k = fs / fsk.FS
+    cut = [np.asarray(iq[max(0, int((j - 8 * ML_PRE_AIR * sps) * k)):int((j + 8 * (len(ML_SYNC) + ML_LEN) * sps) * k)])
+           for j in found]
+    w = width99(np.concatenate(cut), fs, on=False) if cut else width99(iq, fs)
     m = {"seconds": round(len(iq) / fs, 2), "carrier_hz": round(float(off)), "deviation_p99_hz": round(p99),
+         "data_deviation_hz": None if data is None else [round(data[0]), round(data[1])],
          "rate_baud": None if rate is None else round(rate, 1), "rate_from": "packets" if found else "burst",
          "width99_hz": None if w is None else round(w), "syncs": len(found), "packets": len(out), "again": again,
          "bad": bad, "bad_known_bits_wrong": wrong, "known_bits": 8 * len(KNOWN), "seqs": [p["seq"] for p in out]}
     if detail is not None:
         detail.update(m)
     line += (f"; at {baud} baud: rate found {'none' if rate is None else format(rate, '.0f')} baud"
-             f" ({'in the packets' if found else 'no sync: the burst first part'}), 99 % of the power in "
+             f" ({'in the packets' if found else 'no sync: the burst first part'}), 99 % of "
+             f"{'the data' if found else 'the burst'}'s power in "
              f"{'?' if w is None else format(w / 1000.0, '.1f')} kHz")
     if wrong:
         line += f", bad checks' known bits wrong of {8 * len(KNOWN)}: {','.join(str(n) for n in wrong)}"
@@ -264,8 +280,9 @@ class PlutoRadio:
         self.hold = now() + beacon_after
         self.last = (None, None, 0.0)
         self.stats = {"overs": 0, "packets_sent": 0, "bursts": 0, "packets_heard": 0, "echoes": 0, "errors": []}
-        if baud != BAUD:                # a rate trial: what was measured of each burst (decode_burst)
-            self.stats["baud"], self.stats["burst_log"] = baud, []
+        self.stats["burst_log"] = []    # what was measured of each burst (decode_burst)
+        if baud != BAUD:
+            self.stats["baud"] = baud
 
     def send(self, body):
         if len(self.q) >= QUEUE_MAX:
@@ -304,7 +321,7 @@ class PlutoRadio:
                 burst = ear.poll()
                 if burst is not None:
                     self.stats["bursts"] += 1
-                    detail = {} if "burst_log" in self.stats else None
+                    detail = {}
                     pkts, line = await asyncio.to_thread(decode_burst, burst, self.rig.fs, self.baud, detail)
                     self.log("pluto: heard " + line)
                     if detail and len(self.stats["burst_log"]) < BURST_LOG_MAX:
