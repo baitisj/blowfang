@@ -223,6 +223,12 @@ static void log_say(void) {
 }
 
 static void host_in(u8 type, const u8 *b, int n) {
+#ifdef BT_KBD
+  if (type == HCI_EVT && n >= 2 && kbd_event(b, n)) return;   /* the keyboard's link, scan, rand */
+#ifndef BT_SERIAL
+  if (type == HCI_EVT) return;     /* no service, no link of its own: its traces stay out of the build */
+#endif
+#endif
   if (type == HCI_EVT && n >= 2) {
     if (b[0] == 0x3E && n >= 12 && b[2] == 0x03) {         /* LE connection update complete */
       if (b[3] == 0) {
@@ -247,8 +253,12 @@ static void host_in(u8 type, const u8 *b, int n) {
           c_int = (u16)(b[14] | b[15] << 8);
           c_to = (u16)(b[18] | b[19] << 8);
         }
+#ifdef BT_KBD
+        tx_out = tx_k;                                     /* (the list is shared: tx_pump passes over the old link's) */
+#else
         oq_head = oq_tail = 0;
         tx_out = 0;
+#endif
         ll_n = 0;
         rp_n = ep_n = 0;
         hw_have = 0;
@@ -279,8 +289,12 @@ static void host_in(u8 type, const u8 *b, int n) {
       n_disc++;
       lk_frozen = 1;
       lk_ent = 0;                                          /* the block is the controller's again */
+#ifdef BT_KBD
+      tx_out = tx_k;
+#else
       oq_head = oq_tail = 0;                               /* what still waited has nowhere to go */
       tx_out = 0;
+#endif
       conn_told();
       say_state("ble disc");
       p = mm_hex(mm_put(t, "ble why "), b[5], 2);          /* 08 lost, 13 the other side ended it */
@@ -308,6 +322,15 @@ static void host_in(u8 type, const u8 *b, int n) {
     u16 len = (u16)(b[4] | b[5] << 8), cid = (u16)(b[6] | b[7] << 8);
     u16 from = (u16)(b[0] | (b[1] & 0x0F) << 8);
     if ((b[1] & 0x30) == 0x10 || len + 8 > n) return;      /* a continuation, or cut short */
+#ifdef BT_KBD
+    if (from == kbd_h) {
+      kbd_acl(cid, b + 8, len);
+      return;
+    }
+#ifndef BT_SERIAL
+    return;                                                /* (no service here: nobody else's) */
+#endif
+#endif
     if (from != conn) {                                    /* data on a link nobody announced */
       /* ...or on the link that has just ended: its last request came up 0.7 s after the end
        * (2026-12-07), was taken for a new link, and advertising never started again */
@@ -374,6 +397,10 @@ static void conn_told(void) {
 static void adv_watch(u32 now) {
   char t[48], *p;
   int again = 0;
+#ifndef BT_SERIAL
+  (void)now, (void)t, (void)p, (void)again;
+  return;                                          /* (no advertising without the service) */
+#endif
   if (phase != 1 || conn != 0xFFFFu) {
     adv_isr = isr_count;
     adv_t = now;

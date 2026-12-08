@@ -51,6 +51,9 @@ TAG(d_Analog) TAG(e_Analog) TAG(i_Analog) TAG(d_LE_BB) TAG(e_LE_BB) TAG(i_LE_BB)
 TAG(e_LL) TAG(i_LL) TAG(e_HCI_STD) TAG(i_HCI_STD) TAG(e_LL_ADV) TAG(e_LL_INIT) TAG(e_LL_M)
 TAG(i_LL_M) TAG(e_LL_SCAN) TAG(i_LL_SCAN) TAG(i_HCI_LL) TAG(i_HCI_LL5) TAG(i_HCI_LMP) TAG(i_LMP)
 TAG(i_LL_E) TAG(d_LL_E) TAG(i_LL_ADV) TAG(i_LL_PHY) TAG(i_LL_S) TAG(i_RF) TAG(i_Thread)
+#ifdef BT_KBD
+TAG(i_LL_INIT)                                     /* the central's connection set-up */
+#endif
 void log_print(int level, const char *tag, const char *fmt, ...) { (void)level; (void)tag; (void)fmt; }
 #ifndef BLE_HOST
 int printf(const char *fmt, ...) { (void)fmt; return 0; }
@@ -64,9 +67,23 @@ void printf_buf(const void *b, int n) { (void)b; (void)n; }
 const int config_btctler_modules = 2;              /* BT_MODULE_LE */
 const int config_btctler_mode = 1;                 /* BT_NORMAL */
 const int config_btctler_hci_standard = 0;
+#ifdef BT_KBD
+/* with the keyboard host: also LE_MASTER | LE_SCAN | LE_INIT (1, 8, 16), and LE encryption
+ * (feature bit 0) for the keyboard's link; a second link record when the BLE-KISS service
+ * advertises beside it */
+const unsigned long long config_btctler_le_features = 1;
+#ifdef BT_SERIAL
+const int config_btctler_le_roles = 1 | 2 | 4 | 8 | 16;
+const int config_btctler_le_hw_nums = 2;
+#else
+const int config_btctler_le_roles = 1 | 8 | 16;
+const int config_btctler_le_hw_nums = 1;
+#endif
+#else
 const unsigned long long config_btctler_le_features = 0;
 const int config_btctler_le_roles = 2 | 4;         /* LE_SLAVE | LE_ADV */
 const int config_btctler_le_hw_nums = 1;
+#endif
 const int config_btctler_le_rx_nums = 7;
 const int config_btctler_le_acl_packet_length = 27;
 const int config_btctler_le_acl_total_nums = 7;
@@ -109,6 +126,16 @@ int ll_hci_adv_enable(int enable);
 int ll_hci_disconnect(u16 handle, u8 reason);   /* HCI Disconnect, posted to the controller's task */
 void ll_hci_set_event_mask(const u8 *mask);        /* which LE events it reports */
 void dev_hci_set_event_mask(const u8 *mask);       /* and which events at all */
+#ifdef BT_KBD                                      /* the central's calls (bt_kbd.c) */
+void ll_hci_scan_set_params(u8 type, u16 interval, u16 window);
+int ll_hci_scan_enable(u8 enable, u8 filter_duplicates);
+int ll_hci_create_conn_ext(const u8 *param);       /* HCI LE Create Connection's 25 bytes */
+int ll_hci_create_conn_cancel(void);
+int ll_hci_start_encryption(u16 handle, u32 rand_lo, u32 rand_hi, u16 ediv, const u8 *ltk);
+int ll_hci_get_le_rand(void);                      /* answered by a command complete (0x2018) */
+int ll_hci_connection_update(u16 handle, u16 int_min, u16 int_max, u16 latency, u16 timeout,
+                             u16 ce_min, u16 ce_max);
+#endif
 
 /* ---- leaving: esc_run calls f(arg) with the registers it needs to come back saved on the
  * stack; esc_out(rc), from anywhere below, unwinds to there and makes esc_run return rc ---- */

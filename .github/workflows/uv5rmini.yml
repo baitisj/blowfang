@@ -209,6 +209,16 @@ jobs:
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/ble.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BLE_SECONDS=2 \
             --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bledry.m5u"
+          # the keyboard host (mod/bt/bt_kbd.c): alone, and beside the BLE-KISS service (the
+          # Bluetooth set-up module of docs/uv5rmini-bluetooth.md), for the radio and as stand-ins
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BT_KBD -D BLE_SECONDS=300 \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blekbd.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BT_KBD -D BT_SERIAL \
+            -D BLE_SECONDS=300 --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bleset.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
+            -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blekbddry.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
+            -D BT_SERIAL -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blesetdry.m5u"
           # the same stand-in with the K6 link in it (image 6's transmitter) and seven frames of
           # its own waiting in the pipe at once (a 255-byte Ragtime frame cut for 40-byte packets):
           # the simulator runs the overs from inside the Bluetooth loop
@@ -298,6 +308,15 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/chat_host.c -o "$RUNNER_TEMP/chat_host"
           "$RUNNER_TEMP/chat_host"
+          # and the keyboard host: the specification's sample values for AES, c1, s1 and ah, then a
+          # keyboard played on the PC (scan, passkey pairing, its keys, the HID service, reports,
+          # a lost link, back from a private address); alone, and with the service and a module
+          cc -std=c11 -Wall -Werror -D BLE_HOST -D BLE_DRY -D BT_KBD -D KBD_HOST -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/kbd_host.c -o "$RUNNER_TEMP/kbd_host"
+          "$RUNNER_TEMP/kbd_host"
+          cc -std=c11 -Wall -Werror -D BLE_HOST -D BLE_DRY -D BT_KBD -D KBD_HOST -D BT_SERIAL -D BT_APP \
+            -I radios/uv5rmini/mod radios/uv5rmini/mod/host/kbd_host.c -o "$RUNNER_TEMP/kbd_host_app"
+          "$RUNNER_TEMP/kbd_host_app"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
@@ -550,6 +569,12 @@ jobs:
           # interrupt register as it found them
           system system-ble tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --ble "$RUNNER_TEMP/mods/bledry.m5u"
+          # the same with the keyboard host: it opens (scanning), closes at the end, says its lines;
+          # alone (no advertising) and beside the service
+          system system-blekbd tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --ble "$RUNNER_TEMP/mods/blekbddry.m5u" --ble-kbd
+          system system-bleset tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --ble "$RUNNER_TEMP/mods/blesetdry.m5u" --ble-kbd
           # seven frames from the pipe out as two overs of the K6 link (five packets, then two),
           # stepped by the Bluetooth module's loop: each packet twice, AG7EW in Morse once an
           # over, inside the 10 s the image allows a key-up, and the watchdog fed all the way

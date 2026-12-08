@@ -15,6 +15,13 @@ static u32 par_due, n_par;                         /* when to ask for the longer
 static u32 gaps;                                   /* times the loop's clock moved a second at once */
 static u32 n_conn, n_disc, n_rx, n_tx, n_bytes;
 static void l2cap_send(u16 cid, const u8 *d, int n);
+#ifdef BT_KBD
+static u16 kbd_h = 0xFFFFu;                        /* the keyboard's link (bt_kbd.c), this side the central */
+static int tx_k;                                   /* of tx_out: the keyboard link's */
+#define KBD_UP (kbd_h != 0xFFFFu)
+#else
+#define KBD_UP 0
+#endif
 
 /* What goes to the other side waits here for the controller's leave. The controller holds a
  * few packets only, and one handed to it with no room left ends everything (le_hw_send_packet
@@ -106,6 +113,9 @@ static u32 show_t;
  * the loop while the other side sent a burst */
 static void show_soon(void) { show_due = 1; }
 
+#if defined(BT_APP) && !defined(BT_KBD)
+static void show(void) {}                          /* the screen is the module's (bt.h) */
+#elif !defined(BT_KBD)                             /* (with the keyboard: bt_kbd.c's) */
 static void show(void) {
   static char rx[11];
   static const char *text[4] = {"BLE SERIAL", 0, rx, "KEY ENDS"};
@@ -114,6 +124,7 @@ static void show(void) {
   text[1] = conn != 0xFFFFu ? "CONNECTED" : "ADVERTISE";
   A->lines(text, 4);
 }
+#endif
 
 static void l2cap_send(u16 cid, const u8 *d, int n) {
   u8 b[8 + 23];
@@ -140,6 +151,20 @@ static void l2cap_send(u16 cid, const u8 *d, int n) {
 }
 
 static void tx_pump(void) {
+#ifdef BT_KBD
+  /* two links share the list: each packet carries its handle, and one whose link has gone
+   * since is passed over */
+  while (oq_tail != oq_head && tx_out < TX_ROOM) {
+    u32 i = oq_tail;
+    u16 h = (u16)(oq[i].b[0] | (oq[i].b[1] & 0x0Fu) << 8);
+    oq_tail = (oq_tail + 1u) % OQ_N;
+    if (h != conn && h != kbd_h) continue;
+    tx_out++;
+    if (h == kbd_h) tx_k++;
+    n_tx++;
+    ble_to_controller(HCI_ACL, oq[i].b, oq[i].n);
+  }
+#else
   while (oq_tail != oq_head && conn != 0xFFFFu && tx_out < TX_ROOM) {
     u32 i = oq_tail;
     oq_tail = (oq_tail + 1u) % OQ_N;
@@ -147,6 +172,7 @@ static void tx_pump(void) {
     n_tx++;
     ble_to_controller(HCI_ACL, oq[i].b, oq[i].n);
   }
+#endif
 }
 
 #if !defined(BLE_HOST) && !defined(BLE_DRY)

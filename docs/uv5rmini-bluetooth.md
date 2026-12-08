@@ -79,41 +79,70 @@ controller moves into the image only after step A has shaken the shim out in mod
 
 ## The module and its API
 
-Source set `radios/uv5rmini/mod/bt/` (MIT, ours):
+Source set `radios/uv5rmini/mod/bt/` (MIT, ours), one translation unit: `mod/ble.c` includes
+the parts in this order, so builds that don't use a part are the same bytes as before it existed.
 
 | File | What |
 | --- | --- |
-| `bt_rt.c/.h` | the controller glue now in `ble.c` (step A); in step B a thin wrapper over the image's level-5 calls |
-| `bt_host.c/.h` | connections, HCI, L2CAP, ATT dispatch (server and client), sending queue |
-| `bt_smp.c/.h` | LE legacy pairing, bonds |
-| `bt_serial.c/.h` | BLE-KISS (and the link behind it) |
-| `bt_kbd.c/.h` | the keyboard host |
-| `bt_diag.c/.h` | traces, `-D BT_DIAG` only |
+| `bt_rt.c` | libc pieces, silent logs, the controller's build choices, its entry points, `esc_run`/`esc_out`; in step B a thin wrapper over the image's level-5 calls |
+| `bt_irq.c` | interrupt gates, vectors, `irq_save`/`irq_restore`, the module's own clock |
+| `bt_os.c` | the controller's RTOS calls: task queue, timers, heap, HCI transport, the event ring and its spare slot |
+| `bt_att.c` | link state, the sending list (shared by both links, each packet tagged with its handle), L2CAP, link-layer taps |
+| `bt_aes.c` | AES-128 and LE legacy pairing's c1, s1, ah (with `BT_KBD`) |
+| `bt_kbd.c`, `bt_kbd.h` | the keyboard host (with `BT_KBD`): scan, connect, pairing, bond in RAM, HID boot keyboard |
+| `bt_serial.c` | BLE-KISS and the 440 link behind it (`BLE_LINK`) |
+| `bt_host.c` | the ATT server, HCI events in (the keyboard's first), advertising watch, traces |
+| `bt.h` | the hooks a module of its own gives the layer (`BT_APP`) |
 
-A module picks what it carries when it is built: `-D BT_SERIAL`, `-D BT_KBD` (either or both).
-The keyboard chat module builds with `BT_KBD` alone, so it doesn't advertise as BLOWFANG MINI
-unless asked.
+A module picks what it carries when it is built: `-D BT_SERIAL` (the default when nothing is
+chosen), `-D BT_KBD`, or both. The keyboard chat module builds with `BT_KBD` alone, so it doesn't
+advertise as BLOWFANG MINI unless asked.
 
-**`mod/bt_setup.c`** is the separate module Jeff asked for: it brings Bluetooth up with any mix
-of serial and keyboard, shows on the screen what is connected and the pairing passkey, forgets
-the bond on a key, bridges serial to the 440 link (what `ble.c -D BLE_LINK` does now), passes
-keystrokes to the cable, and reports what audio route is available. `ble.c` stays as it is until
-`bt_setup` passes the same bench jobs, then becomes a thin wrapper or goes.
+**The set-up module, stage one** (Jeff 2026-12-08: serial and keyboard first, audio in its own
+thread) is `ble.c` itself built with `-D BT_KBD -D BT_SERIAL`: it advertises the BLE-KISS service
+as before and at the same time looks for a keyboard, pairs, and shows on the screen the
+keyboard's state, the passkey to type (`TYPE THIS` / `123456 ENT`), the serial link's state and
+the last ten characters typed. `-D BT_KBD` alone is the keyboard test without advertising.
+Sizes with JieLi's controller (pinned toolchain): keyboard alone 45,872 B, keyboard and serial
+60,760 B (the 64 KB cap is near: step B frees it), against 45,032 B for serial alone. The chat module
+with the keyboard (PR #395 composed this way, tried 2026-12-08) came to 60,432 B of code.
 
-**Keyboard API** (`bt_kbd.h`, agreed in outline with the keyboard chat thread; draft in
-`/mnt/project-files/uv5rmini/bt/bt_kbd-draft.h` until it lands):
+**A module of its own** (the chat module): JieLi's controller is a task that never returns and
+the module's work runs inside its wait, so the layer owns `mm_main` and the loop. The module's
+source file defines `BT_APP` (and `BT_KBD`), `#include "ble.c"`, and gives three hooks
+(`bt/bt.h`): `bt_app_start(api)` once the controller is up, `bt_app_poll(now_ms)` every pass of
+the loop (1 to 20 ms apart; nonzero ends the module with rc = value - 1), `bt_app_end()` once
+before the controller stops. The layer calls `api->poll` itself and leaves the keys and the
+screen to the module; `BLE_SECONDS` defaults to 0 (no time limit) there.
+
+**Keyboard API** (`bt/bt_kbd.h`, agreed with the keyboard chat thread):
 
 ```c
 typedef struct { uint8_t usage, mods, down; char ch; } bt_key_t;
 enum { BT_KBD_OFF, BT_KBD_SCAN, BT_KBD_CONNECT, BT_KBD_PAIR, BT_KBD_PASSKEY, BT_KBD_READY, BT_KBD_LOST };
-typedef struct { uint8_t state; uint32_t passkey; int8_t rssi; char name[17]; } bt_kbd_status_t;
+typedef struct { uint8_t state, bonded; int8_t rssi; uint8_t why; uint32_t passkey; char name[17]; } bt_kbd_status_t;
 int  bt_kbd_open(uint32_t repeat_ms);
-int  bt_kbd_poll(bt_key_t *k);          /* 1 = an event, 0 = none; safe before READY */
+int  bt_kbd_poll(bt_key_t *k);          /* 1 = an event, 0 = none; safe before READY and when closed */
 void bt_kbd_status(bt_kbd_status_t *s); /* the caller draws the passkey in BT_KBD_PASSKEY */
 void bt_kbd_leds(uint8_t leds);
 void bt_kbd_close(void);
-void bt_run(void);                      /* from the module's loop, at least every 50 ms */
 ```
+
+How it finds the keyboard: an advertiser that is connectable, discoverable (flags) and has the
+HID service 0x1812 or the keyboard look 0x03C1 in its advertisement or scan response, and not
+another look (a mouse has the service too, its look 0x03C2); once bonded, only the bonded
+keyboard, its private addresses resolved with its IRK. Pairing: LE legacy, the radio
+DisplayOnly, bonding and MITM asked, so a keyboard (IO KeyboardOnly) gets a passkey that the
+user types on it followed by Enter; the keyboard hands over LTK, EDIV, Rand and IRK. Then the
+HID service, Protocol Mode set to boot, notifications on Boot Keyboard Input (or on every
+notifying Report without one), 8-byte reports into key events, Caps Lock kept on the radio and
+sent to the keyboard's light. Reconnects by itself (encryption with the bond's LTK, no pairing).
+On the cable, short lines only at a state change: `kbd st=N why=XX` (`passkey NNNNNN` when it
+waits for one), and `kbd st= bonded= why= adv= reports= keys= ...` plus `kbd typed ...` when no
+link is up and at the end. `mod/host/kbd_host.c` checks it on the PC: the specification's
+sample values for AES, c1, s1 and ah, then a keyboard played with its own side of the pairing
+worked out (scan, passkey, keys, GATT, reports, rollover, a lost link, back from a private
+address). The simulator runs both builds round the stand-in controller (`--ble --ble-kbd`).
 
 The loop rule from the 2026-12-07 drop fix holds for every user: while a link is up, never block
 more than about 0.2 s (no long cable lines, no whole-screen redraw at once).
@@ -174,11 +203,17 @@ Recommendation: route 1 inside the shared module; route 2's probe as a side test
 
 ## Steps
 
-- **A (no flash):** split `ble.c` into `mod/bt/` with no behaviour change (the simulator's
+- **A (no flash):** done 2026-12-08 up to the keyboard host on the PC and in the simulator;
+  next on the radio. Split `ble.c` into `mod/bt/` with no behaviour change (the simulator's
   `--ble` and `--ble-link` cases and the host-side ATT test must still pass), fix bugs 1-5, add
   `bt_setup.c`; then the keyboard host, tested with no hands against hamlet's BlueZ acting as a
   boot keyboard, then Jeff's real keyboard.
 - **B (image 8, level 5, a flash):** the base-image rows above, the controller and shim moved
   in, controller RAM in the unused 54 KB, `bt_rt` becomes the wrapper. Module source stays the
-  same; modules lose 35-43 KB and about two minutes of upload.
+  same; modules lose 35-43 KB and about two minutes of upload. The headset thread's ask
+  (2026-12-08, agreed): build the image's controller dual-mode (classic + LE, master eSCO,
+  inquiry) with crypto_toolbox's P-192 for SSP, and export the classic `lmp_hci_*` and
+  `lmp_private_*esco*` calls beside the LE ones; its measurement: 89.8 KB code + 7.4 KB statics
+  plus ACL pools, which fits the 176 KB trial area (image 7 is 16 KB) and the 54 KB of RAM. Its
+  HFP host and the sotto encoder stay modules.
 - **C:** audio route 1, the CIS probe, and whatever Jeff picks.
