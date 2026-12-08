@@ -937,3 +937,10 @@ On the radio (2026-12-07, job mini-surf-1, no flash): 14.9 KB, 64 s to send, the
    one Bluetooth source set (`mod/bt/`) and set-up module for serial, keyboard and audio, and the
    parts that move into the base image (interrupts, the clock, the controller). It also corrects
    "BR23 has no LE Audio": the controller library has isochronous channels, untested.
+
+   **2026-12-08, the headset:** Jeff chose a classic HFP headset carrying CVSD (8 kHz, which
+   every HFP headset must support). [docs/uv5rmini-headset.md](../../docs/uv5rmini-headset.md):
+   JieLi's controller with our own small host (not `btstack.a`: measured 143 KB), the classic
+   controller measured at 71 KB of code with its pairing crypto (so it goes into the image, not a
+   module), our own CVSD (`mod/bt/cvsd.c`), and `mod/hsenc.c`, the chain from CVSD to slim sotto
+   1200 as a RAM module whose frames match the PC's bit for bit in the simulator.

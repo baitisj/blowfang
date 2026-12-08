@@ -95,7 +95,10 @@ jobs:
     if: needs.scope.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
+      # the sotto codec submodule: the headset chain module (mod/hsenc.c) takes in its slim encoder
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       # The simulator is pure Python and runs five times as fast under PyPy (measured on the
       # same cases, the same results). PyPy first, so that python3 stays CPython for the tools
       # and builds; the simulator steps use $SIM, which falls back to python3 without PyPy.
@@ -285,6 +288,12 @@ jobs:
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/chat.c --level 4 \
             -D CHAT_TIME0=1796700000 -D 'CHAT_SELF="hi Mini\n"' -D CHAT_SECONDS=4 -D CHAT_SELF_AT=300 \
             -D CHAT_SELF_MS=20 -o "$RUNNER_TEMP/mods/chatsim.m5u"
+          # the headset microphone's road into sotto without Bluetooth (mod/hsenc.c): as the bench
+          # runs it (four seconds) and as the simulator runs it (200 ms)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsenc.c \
+            -o "$RUNNER_TEMP/mods/hsenc.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsenc.c -D HS_MS=200 \
+            -o "$RUNNER_TEMP/mods/hsenc200.m5u"
           sha256sum "$RUNNER_TEMP"/mods/*.m5u
           python3 radios/uv5rmini/tools/mini_mod.py selftest
       # SURF's C on the PC (mod/host/mod_host.c stands in for the image): its screens to the
@@ -317,6 +326,14 @@ jobs:
           cc -std=c11 -Wall -Werror -D BLE_HOST -D BLE_DRY -D BT_KBD -D KBD_HOST -D BT_SERIAL -D BT_APP \
             -I radios/uv5rmini/mod radios/uv5rmini/mod/host/kbd_host.c -o "$RUNNER_TEMP/kbd_host_app"
           "$RUNNER_TEMP/kbd_host_app"
+          # the headset's CVSD (mod/bt/cvsd.c): tones and the test talker through a round trip;
+          # and the headset chain's PC twin, whose lines the simulator's module run must repeat
+          cc -std=c11 -O2 -Wall -Wextra -Wconversion -Wno-sign-conversion -Werror -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/cvsd_host.c -o "$RUNNER_TEMP/cvsd_host" -lm
+          "$RUNNER_TEMP/cvsd_host"
+          cc -std=c11 -O2 -Wall -Werror -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/hsenc_host.c -o "$RUNNER_TEMP/hsenc_host" -lm
+          "$RUNNER_TEMP/hsenc_host" --ms 200 | tee "$RUNNER_TEMP/hsenc200.txt"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
@@ -593,6 +610,10 @@ jobs:
           # display's select held off, and nothing but the ID and the read command sent to it
           system system-cal tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --cal "$RUNNER_TEMP/mods/cal.m5u"
+          # the headset chain (CVSD round trip, slim sotto 1200, codebook in the module): the
+          # superframes the pi32v2 writes must be the PC's, bit for bit
+          system system-hsenc tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --hsenc "$RUNNER_TEMP/mods/hsenc200.m5u" --hsenc-lines "$RUNNER_TEMP/hsenc200.txt"
           # the transmit gate: its edges walked by mod/txtest.c under the chip model's own rules
           # (image 7: the amplifier's most is the low-power bias in the settings flash's
           # calibration, and the deviation and sub-audio registers are put back after an over),
