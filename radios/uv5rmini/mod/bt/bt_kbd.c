@@ -31,6 +31,13 @@
 #ifndef KBD_REQ_AGAIN_MS
 #define KBD_REQ_AGAIN_MS 3000u
 #endif
+/* and the first request a moment after the link is up: hamlet's kernel (2026-12-08) logged
+ * "ACL packet for unknown connection handle" at every unanswered request (events and ACL data
+ * come up separate USB pipes, so a request sent at once can beat the connection's event and be
+ * dropped) and none at the links that paired */
+#ifndef KBD_REQ_DELAY_MS
+#define KBD_REQ_DELAY_MS 300u
+#endif
 #ifndef KBD_REQ_TRIES
 #define KBD_REQ_TRIES 3u                           /* sends in all, the first one counted */
 #endif
@@ -62,7 +69,7 @@ static struct {
      completed" (the K250 heard all six digits and never answered a confirm sent before them) */
   u8 kp_wait, kp_seen, kp_n, kp_flag;
   u32 kp_t;
-  u8 req_n;                                        /* pairing requests sent on this link */
+  u8 req_n, req_wait;                              /* pairing requests sent on this link; the first one due */
   u32 req_t;
 #ifdef BT_SC
   /* LE Secure Connections: our P-256 key (the controller's), the keyboard's, the DHKey, the
@@ -380,6 +387,7 @@ static void smp_start(void) {
   memcpy(K.preq, req, 7);
   K.got = 0;
   K.sm = SM_RSP;
+  K.req_wait = 0;
   K.req_n = 1;
   K.req_t = now_ms();
   kbd_say_state(BT_KBD_PAIR);
@@ -892,6 +900,7 @@ static int kbd_event(const u8 *b, int n) {
       return 1;
     }
     kbd_h = (u16)(b[4] | (b[5] & 0x0F) << 8);
+    K.req_wait = 0;
     kf_n = kf_want = 0;                            /* (no piece of an old link's frame) */
     K.peer_t = b[7] & 1u;
     K.why = 0;                                     /* (why: this link's failure, if it has one) */
@@ -911,7 +920,8 @@ static int kbd_event(const u8 *b, int n) {
       kbd_say_state(BT_KBD_PAIR);
       ll_hci_start_encryption(kbd_h, lo, hi, K.ediv, K.ltk);
     } else {
-      smp_start();
+      K.req_wait = 1;                              /* smp_start from kbd_run, KBD_REQ_DELAY_MS on */
+      K.req_t = now_ms();
     }
     return 1;
   }
@@ -1061,6 +1071,10 @@ static void kbd_run(u32 now) {
     K.kp_wait = 0;
     line("kbd smp confirm again");
     smp_confirm_out();
+  }
+  if (K.req_wait && kbd_h != 0xFFFFu && kbd_past(now, K.req_t, KBD_REQ_DELAY_MS)) {
+    K.req_wait = 0;
+    if (K.sm == SM_IDLE) smp_start();
   }
   if (K.sm == SM_RSP && K.req_n && K.req_n < KBD_REQ_TRIES && kbd_past(now, K.req_t, KBD_REQ_AGAIN_MS)) {
     K.req_n++;

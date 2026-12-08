@@ -126,6 +126,16 @@ static void conn_complete(u8 at, const u8 a[6]) {
   nsent = 0;
   evt(e, sizeof e);
 }
+/* the pairing request waits KBD_REQ_DELAY_MS after the link is up (a Linux host drops ACL that
+ * beats the connection's event): nothing before, then the loop sends it */
+static void req_after_delay(void) {
+  check(nsent == 0, "connected: no pairing request at once");
+  clk += 299;
+  kbd_run(clk);
+  check(nsent == 0, "  nor at 299 ms");
+  clk += 1;
+  kbd_run(clk);
+}
 static void enc_change(u8 status) {
   const u8 e[] = {0x08, 4, status, (u8)H, 0x00, 0x01};
   nsent = 0;
@@ -267,6 +277,7 @@ static void sc_test(const u8 mac[6]) {
     adv(0, 1, kb2, d, sizeof d);
   }
   conn_complete(1, kb2);
+  req_after_delay();
   memcpy(preq, (const u8[]){0x01, 0x00, 0x00, 0x0D, 16, 0x00, 0x03}, 7);
   want("SC: pairing request with SC", 6, preq, 7);
   from_kbd(6, pres, 7);
@@ -408,6 +419,7 @@ int main(void) {
     check(n_cancel == 0, "a connection stamped after the loop's now: not timed out");
   }
   conn_complete(1, kb);
+  req_after_delay();
 #ifdef BT_SC
   memcpy(preq, (const u8[]){0x01, 0x00, 0x00, 0x0D, 16, 0x00, 0x03}, 7);
   want("connected: pairing request (DisplayOnly, bonding + MITM + SC, 16, keys: its LTK and IRK)", 6, preq, 7);
