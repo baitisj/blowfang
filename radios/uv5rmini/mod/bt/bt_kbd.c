@@ -307,6 +307,13 @@ static void smp_keys_check(void) {
 static void smp_in(const u8 *d, int n) {
   u8 op = n > 0 ? d[0] : 0;
   K.t_smp = now_ms();
+  {                                                /* every pairing packet heard: its code (K250, 2026-12-08) */
+    char t[48], *p = mm_hex(mm_put(t, "kbd smp op="), op, 2);
+    p = mm_hex(mm_put(p, " b1="), n > 1 ? d[1] : 0, 2);
+    p = mm_int(mm_put(p, " n="), n);
+    mm_int(mm_put(p, " sm="), (int32_t)K.sm);
+    line(t);
+  }
   switch (op) {
     case 0x02:                                     /* pairing response */
       if (K.sm != SM_RSP || n < 7) return;
