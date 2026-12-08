@@ -307,7 +307,11 @@ static int t_can_send(u8 type) { (void)type; return 1; }
 #ifndef IN_N
 #define IN_N 8
 #endif
+#ifdef BT_DLE
+#define IN_SZ 80                                   /* (a whole SC public key: 4 + 4 + 65 bytes) */
+#else
 #define IN_SZ 72
+#endif
 #ifdef BT_IMAGE
 /* In the image, ACL data (type 2) is not copied: the ring keeps the controller's own buffer,
  * the host reads it there and gives it back itself (LE: ll_hci_private_free_dma_rx; classic:
