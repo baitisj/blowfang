@@ -14,7 +14,8 @@
  *   hs pcm sec=N n=N rms=N peak=N lost=N     each second of voice
  *   hs bond AABBCCDDEEFF          the headset's address once paired (the key stays in RAM)
  *   hs host end rc=N talk=N samples=N
- * Builds: -D HS_SECONDS=N (default 600) how long it runs; -D HAG_DIAL_BACK=0 for the bench (a
+ * Builds: -D HAG_TRACE: a line for each HCI event (code, length, first two bytes) and each ACL
+ * packet (length, channel) as it comes in, to find where a run stops; -D HS_SECONDS=N (default 600) how long it runs; -D HAG_DIAL_BACK=0 for the bench (a
  * device that calls the Mini is never called back over SDP/RFCOMM: hamlet's own HFP profile, which
  * PipeWire holds, is never reached, only the test's socket); -D HS_BOND_ADDR=... is not offered
  * (keys stay out of builds: a bond lives only as long as the module run, as the keyboard's).

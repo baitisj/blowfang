@@ -257,7 +257,11 @@ def rfcomm_and_voice(addr, own, sess, guard):
     rf.settimeout(40.0)
     sco = None
     try:
-        rf.connect((addr, AG_CHANNEL))
+        try:
+            rf.connect((addr, AG_CHANNEL))
+        except OSError as e:
+            sess.step(f"RFCOMM to channel {AG_CHANNEL} failed: {type(e).__name__} {e}")
+            raise
         sess.step(f"RFCOMM up to channel {AG_CHANNEL} (paired)")
         buf = ""
 
@@ -464,9 +468,14 @@ def main_headset(o, run=None):
             with contextlib.suppress(NotImplementedError, RuntimeError):
                 loop.add_signal_handler(s, task.cancel)
         try:
-            await asyncio.wait_for(task, timeout=o.seconds)
-        except asyncio.TimeoutError:
-            sess.res["errors"].append(f"not done in {o.seconds:g} s")
+            fin, _ = await asyncio.wait({task}, timeout=o.seconds)
+            if not fin:                             # (a socket's own timeout is an error of the task's)
+                task.cancel()
+                sess.res["errors"].append(f"not done in {o.seconds:g} s")
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
+            else:
+                task.result()
         except asyncio.CancelledError:
             sess.res["errors"].append("stopped")
         except Exception as e:                      # noqa: BLE001 (BlueZ's and the sockets' errors, written down)

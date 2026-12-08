@@ -1010,6 +1010,10 @@ void hag_close(void) {
 }
 void hag_hci_in(int type, const uint8_t *p, int n) {
   if (!C) return;
+#ifdef HAG_TRACE                                   /* each event and ACL packet in, before it is handled */
+  if (type == 4 && n >= 2) sayx("hag ev ", (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (n > 2 ? p[2] : 0u) << 8 | (n > 3 ? p[3] : 0u));
+  else if (type == 2 && n >= 8) sayx("hag acl ", (uint32_t)n << 16 | rd16(p + 6));
+#endif
   if (type == 4) hci_event(p, n);
   else if (type == 2 && n >= 4) acl_in(p, n);
 }
