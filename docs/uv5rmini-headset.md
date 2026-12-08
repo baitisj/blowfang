@@ -131,6 +131,20 @@ pairing mode), outside his working hours.
 3. **Headset host (RAM module):** classic HCI, L2CAP, SDP, RFCOMM, HFP AG, eSCO + CVSD.
    Tested first with no hands against hamlet's own adapter playing a headset (PipeWire's HFP
    hands-free role, a known clip into the audio link), then Jeff's headset paired once.
+   **State 2026-12-08:** written ahead of image 8 as `mod/bt/hfp_ag.c` (calls in `hfp_ag.h`):
+   9.0 KB of code with CVSD on pi32v2 (`-Os`), 6.1 KB of state (4 KB of it the decoded-sample
+   ring). It reaches the controller only through a table of its entry points, which the module
+   fills from the image (level 5's `bt_sym`) and the PC test fills with a scripted headset:
+   `mod/host/hfp_host.c` runs inquiry (the strongest audio device), paging, Just Works pairing,
+   encryption, SDP both ways (answers cut by continuation), RFCOMM as initiator and as
+   responder with credits, the AT exchange to the service level connection, `AT+BVRA` opening
+   and closing eSCO, and CVSD packets decoding to the same samples as `bt/cvsd.c` alone.
+   Controller facts it relies on, read from the library's own code: ACL goes out in a buffer
+   from `lmp_private_get_tx_packet_buffer(len + 4)` (the 4 HCI header bytes included) through
+   `lmp_hci_send_packet`; received ACL is handed back with `lmp_hci_private_free_acl_packet`;
+   JieLi's stack accepts a headset's voice link with `(addr, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF, 0,
+   2, 0x03C8)` and asks for one with voice setting 96 (CVSD) or 99 (mSBC);
+   `lmp_private_send_esco_packet` ignores its first argument.
 4. **Headset mic on the air:** steps 1 and 3 together, headset button as PTT, frames to the
    Pluto, then FuSotto.
 
