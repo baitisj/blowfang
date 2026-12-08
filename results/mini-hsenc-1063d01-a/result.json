@@ -1,12 +1,12 @@
 {
  "id": "mini-hsenc-1063d01-a",
- "status": "queued",
- "queued": "2026-12-08T01:45:07Z",
+ "status": "running",
+ "since": "2026-12-08T01:45:11Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "07b4cc2efedc1f1b2b71c66120af1778b50ffb16",
   "path": "jobs/mini-hsenc-1063d01-a"
  },
  "runner_commit": "bc748ef6b8033acfb50ef74509758fcfe35982b9",
- "updated": "2026-12-08T01:45:07Z"
+ "updated": "2026-12-08T01:45:11Z"
 }
