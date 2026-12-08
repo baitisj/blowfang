@@ -111,6 +111,7 @@ static uint32_t chat_link_seq, item_seq, frame_no, n_lines_tx, n_lines_rx, n_ove
 static int said_hello, keyed_shown;
 static uint8_t dirty;                    /* D_* */
 static int draw_row;                     /* the scrollback row to draw next */
+static uint32_t bat_raw;                 /* the battery's last reading (16 ADC conversions each) */
 #define D_STATUS 1u
 #define D_SB 2u
 #define D_EDIT 4u
@@ -147,7 +148,7 @@ static void text_row(int y, const char *s, int n, int cols, uint16_t fg, uint16_
 
 static void draw_status(void) {
   char t[COLS + 1], *p = t;
-  uint32_t b = CH_API->batt(), mv = MM_BATT_MV(b);
+  uint32_t b = bat_raw, mv = MM_BATT_MV(b);     /* (read at the start and every CHAT_BAT_MS) */
   p = mm_put(p, "G");
   p = mm_int(p, C.gear + 1);
   *p++ = ' ';
@@ -449,9 +450,20 @@ static int handle(int k) {
 static uint32_t key_was = MM_KEY_NONE, key_t0;
 static int key_long;
 
+#ifndef CHAT_KEY_MS
+#define CHAT_KEY_MS 20u                 /* the radio's keys read this often: a read is the image's
+                                           matrix scan (five settle waits), and with the Bluetooth
+                                           layer every pass hands the controller one message */
+#endif
+static uint32_t key_t_read;
+
 static int radio_keys(uint32_t now) {
-  uint32_t k = CH_API->keys(), code = k & 0xFFu;
+  uint32_t k, code;
   int ev[4], n = 0, quit = 0;
+  if (now - key_t_read < CHAT_KEY_MS) return 0;
+  key_t_read = now;
+  k = CH_API->keys();
+  code = k & 0xFFu;
   if ((k & MM_PTT_A) && !(key_was & MM_PTT_A)) quit |= handle(CK_ENTER);
   if (code != (key_was & 0xFFu)) {
     if (code != MM_KEY_NONE && code != MM_KEY_MANY) n = chat_pad(&C, (int)code, 0, now, ev, 4);
@@ -550,7 +562,7 @@ static void chat_start(const mm_api_t *api) {
   p = mm_put(p, " seq0=");
   p = mm_int(p, (int32_t)item_seq);
   p = mm_put(p, " bat=");
-  last_bat = api->batt();
+  last_bat = bat_raw = api->batt();
   p = mm_int(p, (int32_t)last_bat);
   api->say(t);
   last_bat = api->ms();
@@ -573,7 +585,7 @@ static int chat_pass(uint32_t now) {
     chat_link_run();
   }
   if (now - last_bat >= CHAT_BAT_MS) {
-    uint32_t b = CH_API->batt();
+    uint32_t b = bat_raw = CH_API->batt();
     last_bat = now;
     p = mm_put(t, "chat bat ");
     p = mm_int(p, (int32_t)b);
