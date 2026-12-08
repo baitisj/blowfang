@@ -305,6 +305,7 @@ jobs:
           test "$code" -gt 0 && test "$code" -le 63488
           python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/hshost.c -- \
             radios/uv5rmini/mod/link.h \
+            radios/uv5rmini/mod/slim_mini.h \
             radios/uv5rmini/mod/slim_small.h \
             c/fixed/sotto_fx_slim.c \
             c/fixed/fx_tables.c
