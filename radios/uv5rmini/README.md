@@ -918,3 +918,8 @@ On the radio (2026-12-07, job mini-surf-1, no flash): 14.9 KB, 64 s to send, the
    and the codecs (`media.a`). Gemini's estimate (not measured): 180-275 KB flash, 67-112 KB RAM,
    18-40 MHz, probably with JieLi's task layer (`system.a`). Watch: eSCO interrupts against the
    modem's symbol timing, RAM beside SURF, and a pairing menu.
+
+   **2026-12-08:** steps 5-7 now share one design, [docs/uv5rmini-bluetooth.md](../../docs/uv5rmini-bluetooth.md):
+   one Bluetooth source set (`mod/bt/`) and set-up module for serial, keyboard and audio, and the
+   parts that move into the base image (interrupts, the clock, the controller). It also corrects
+   "BR23 has no LE Audio": the controller library has isochronous channels, untested.
