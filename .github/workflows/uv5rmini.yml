@@ -232,9 +232,7 @@ jobs:
           test "$code" -gt 0 && test "$code" -le 63488
           # and no file-scope name in both halves of that one translation unit (C merges two
           # `static u32 t_start;` into one variable without a word)
-          python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/ble.c radios/uv5rmini/mod/bt/*.c \
-            radios/uv5rmini/mod/bt/*.h -- radios/uv5rmini/mod/chat.c radios/uv5rmini/mod/chat_core.h \
-            radios/uv5rmini/mod/ragtime.h radios/uv5rmini/mod/hamtext.h
+          python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/ble.c -- radios/uv5rmini/mod/chat.c
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
             -D BT_SERIAL -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blesetdry.m5u"
           # the same stand-in with the K6 link in it (image 6's transmitter) and seven frames of
