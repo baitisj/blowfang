@@ -65,19 +65,21 @@ typedef struct {
   uint8_t heard;                        /* 1: the Mini's receiver is known to work at this rate */
 } chat_gear_t;
 
-/* Rows as the rate trials stand on 2026-12-08 (mini-rate-trials): 2400 proven both ways with
- * Ragtime, 4800 sent and read by the Pluto (receive on trial), 6347 the rate register's top
- * (on trial). Gear 1 is the default. txgain 0x00E0 is the link's own (5.9 kHz at 2400); the
- * deviation sweep sets each gear's. pkts from link.h's timing: 1.22 s a packet pair at 2400,
- * the lead and the ident about 3.2 s, 9.9 s asked of tx_on. */
+/* Rows as the rate trials stand on 2026-12-08 (docs/uv5rmini-characteristics.md): 2400, 4800
+ * and 6347 proven both ways against the Pluto, 1200 on trial. Gear 1 is the default. txgain is
+ * REG_70 for the data: 0x00C0 (gain 0x40) is 3 kHz at 2400, where the link's old 0x00E0 was
+ * 5.7 kHz; at 6347 the Pluto read nothing under gain 0x30, so that gear sits at 0x50. pkts:
+ * what one over carries inside the image's 10 s with the lead and the call sign (link.h's
+ * link_many_now: a packet pair is 2.1 s at 1200, 1.22 s at 2400; five at most). The module
+ * takes these rows from mod/link.h's LINK_GEAR when it is built with LINK_GEARS. */
 #ifndef CHAT_GEARS
 #define CHAT_GEARS 4
 #endif
 static const chat_gear_t chat_gears[CHAT_GEARS] = {
-    {1200, 12389, 0x00E0, 3, 1},
-    {2400, 24779, 0x00E0, 5, 1},
-    {4800, 49557, 0x00E0, 11, 0},
-    {6347, 65531, 0x00E0, 13, 0},
+    {1200, 0x3065, 0x00C0, 3, 0},
+    {2400, 0x60CB, 0x00C0, 5, 1},
+    {4800, 0xC195, 0x00C0, 5, 1},
+    {6347, 0xFFFF, 0x00D0, 5, 1},
 };
 #ifndef CHAT_GEAR_DEFAULT
 #define CHAT_GEAR_DEFAULT 1

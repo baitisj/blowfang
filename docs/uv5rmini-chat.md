@@ -66,10 +66,22 @@ With `-D CHAT_BT` the shared Bluetooth layer owns the loop (its controller is a 
 returns): it calls the module's `bt_app_start`, `bt_app_poll` each pass and `bt_app_end`
 (`mod/bt/bt.h`), which are the same three steps `mm_main` runs without it.
 
-**Gears found so far** (the link's rate trials, 12-08): 2400 and 4800 baud work both ways;
-6347 sends (the receive job is still running) but needs a data deviation gain of 0x30 or more,
-so a gear will set the gain as well as the rate; 9600 two-level does not fit the chip's rate
-register. Gears stay held at 2400 until `link.h` takes its rate at run time.
+**Gears.** Up and Down step through `mod/link.h`'s `LINK_GEAR` (built with `LINK_GEARS`, on
+by default here; `-D LINK_GEARS=0` keeps the build's one rate):
+
+| Gear | Baud | REG_72 | Data gain (REG_70) | Packets an over | Proven (Pluto, 12-08) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1200 | 0x3065 | 0x00C0 | 3 | on trial |
+| 2 (start) | 2400 | 0x60CB | 0x00C0 (3 kHz) | 5 | both ways |
+| 3 | 4800 | 0xC195 | 0x00C0 | 5 | both ways |
+| 4 | 6347 | 0xFFFF | 0x00D0 | 5 | both ways |
+
+A new gear is put in between overs, once the channel has been quiet (`link_gear` then
+`link_arm`), so neither an over of ours nor one coming in changes rate halfway; lines typed
+meanwhile wait for it. The Mini starts in gear 2 at gain 0x40 (3 kHz deviation), narrower than
+the link's old 0x60 (5.7 kHz). A far end has to follow: `pluto_bench.py tnc --baud auto` tries
+every rate on each burst and answers at the one it heard. A real radio far end needs an
+announce (not yet). 9600 two-level does not fit the chip's rate register.
 
 ## Building and running
 

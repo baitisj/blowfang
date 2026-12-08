@@ -688,6 +688,9 @@ def main():
                     "-D CHAT_SECONDS=4 -D CHAT_SELF_AT=300 -D CHAT_SELF_MS=20: it types its line, sends it as a "
                     "Ragtime Text (table 0) with a Hello in front, two pieces in one over of the link, and ends; needs "
                     "--module-key and sets --short" % (CHAT_TIME0, CHAT_LINE))
+    ap.add_argument("--chat-gear", action="store_true", help="the --chat module was built with "
+                    "-D CHAT_SELF='\"\\x01%s\\n\"': it shifts up one gear (4800 baud, link.h LINK_GEAR) "
+                    "before it types, and its over goes out at that rate" % CHAT_LINE)
     ap.add_argument("--ble-link-frames", type=int, default=1, help="the frames the module was built to find in "
                     "its pipe (-D BLE_LINK_SELF=n, with -D BLE_SECONDS=20 for 7): they must go out five an over")
     ap.add_argument("--batt", type=Path, help="mod/batt.c built: the battery's divider read through the chip's "
@@ -1048,6 +1051,7 @@ def main():
         script += load(mini_mod.sign(o.chat.read_bytes(), key, 590), "BFSY 7 mod run 0000024E",
                        re.compile(r"chat start call=AG7EW-5 gear=2400 pa=00 time0=%d seq0=\d+ bat=%d$"
                                   % (CHAT_TIME0, BATT_RAW)),
+                       *(["chat gear 3 4800"] if o.chat_gear else []),
                        re.compile(r"chat tx n=1 len=%d frame=40 pcs=2 seq=\d+$" % len(CHAT_LINE)),
                        f"chat over r=0 pkts=2 pa=00 bat={BATT_RAW}/{BATT_RAW}",
                        "chat end tx=1 rx=0 overs=1 pkts=0 bad=0 frames=0 drop=0",
@@ -1341,7 +1345,7 @@ def main():
             # over and when the link is put away, and the image's tune behind the module
             want_tunes = want_tunes + [START_HZ] * (2 + 2 * len(ble_overs))
         if o.chat:
-            want_tunes = want_tunes + [START_HZ] * 4    # the chat module's one over, the same way
+            want_tunes = want_tunes + [START_HZ] * 5    # the chat module's one over, the same way, and its gear put in
         if o.scan and not err:
             # the sweep's moves: the sixteen bins, the floors' reads up to ten steps past them
             # and the refine's narrow steps round a signal; the image's tune back the last
@@ -1552,7 +1556,11 @@ def main():
                     bad.append(f"{what} did not carry the line as a Ragtime Hello + table-0 Text in two pieces: {got}")
             elif got != [(1, seq, data) for seq, data in pkts for _ in range(2)]:
                 bad.append(f"{what}'s over did not carry its data packet(s) twice each: {got}")
-            if any(r != {0x58: 0x00E9, 0x72: 0x60CB, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: 0x00E0}
+            # the K6's modem settings; the chat module's 2400 gear sends its data at gain 0x40
+            # (3 kHz) where the link's own is 0x60 (link.h LINK_GEAR)
+            gain = 0x00C0 if pkts is None else 0x00E0
+            rate = 0xC195 if pkts is None and o.chat_gear else 0x60CB      # (--chat-gear: 4800 baud)
+            if any(r != {0x58: 0x00E9, 0x72: rate, 0x5A: 0x5555, 0x5B: 0x5555, 0x5C: 0x5625, 0x5D: 0x6F00, 0x70: gain}
                    for r in sets):
                 bad.append(f"{what}'s modem settings are not the K6's: {sets[:1]}")
             if ident != "AG7EW" or {w for _, _, w in k["tone"]} != {8260}:
