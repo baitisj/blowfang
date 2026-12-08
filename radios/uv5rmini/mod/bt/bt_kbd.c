@@ -649,6 +649,7 @@ static int kbd_event(const u8 *b, int n) {
     }
     kbd_h = (u16)(b[4] | (b[5] & 0x0F) << 8);
     K.peer_t = b[7] & 1u;
+    K.why = 0;                                     /* (why: this link's failure, if it has one) */
     memcpy(K.peer, b + 8, 6);
     K.sm = SM_IDLE;
     K.at = AT_IDLE;
@@ -734,21 +735,28 @@ static void kbd_acl(u16 cid, const u8 *d, int n) {
   }
 }
 
-/* ---- the loop's turn: time-outs, autorepeat, scanning again ---- */
+/* ---- the loop's turn: time-outs, autorepeat, scanning again ----
+ * A stamp may be newer than the loop's own now (taken at the top of its pass, before the host
+ * steps that set the stamps): so the differences are signed. Unsigned, a stamp 2 ms in the
+ * future read as 49 days gone, and the radio (2026-12-08, trials cb74b5d and dac109f) gave up
+ * every pairing at once ("SMP timeout", Pairing Failed 08 and a Disconnect 0.1 s into each link)
+ * and cancelled every connection as it began. */
+static int kbd_past(u32 now, u32 t, u32 ms) { return (int32_t)(now - t) >= (int32_t)ms; }
+
 static void kbd_run(u32 now) {
   if (!K.open) return;
-  if (K.st == BT_KBD_LOST && now - K.t_lost >= 500u && kbd_h == 0xFFFFu) kbd_scan();
-  if (K.st == BT_KBD_CONNECT && now - K.t_st >= KBD_CONN_MS) {
+  if (K.st == BT_KBD_LOST && kbd_past(now, K.t_lost, 500u) && kbd_h == 0xFFFFu) kbd_scan();
+  if (K.st == BT_KBD_CONNECT && kbd_past(now, K.t_st, KBD_CONN_MS)) {
     ll_hci_create_conn_cancel();
     K.why = 0x81;
     K.t_lost = now;
     kbd_say_state(BT_KBD_LOST);
   }
-  if (K.sm != SM_IDLE && K.sm != SM_DONE && K.t_smp && now - K.t_smp >= KBD_SMP_MS) {
+  if (K.sm != SM_IDLE && K.sm != SM_DONE && K.t_smp && kbd_past(now, K.t_smp, KBD_SMP_MS)) {
     K.t_smp = 0;
     smp_fail(0x08);
   }
-  if (K.t_att && now - K.t_att >= KBD_ATT_MS) {
+  if (K.t_att && kbd_past(now, K.t_att, KBD_ATT_MS)) {
     K.t_att = 0;
     kbd_drop(0x7D);
   }

@@ -207,9 +207,22 @@ int main(void) {
   }
 
   /* ---- pairing ---- */
+  {                                                /* the loop's now, taken before the stamps of its pass */
+    uint32_t then = clk;
+    clk += 2;
+    kbd_run(then);
+    check(n_cancel == 0, "a connection stamped after the loop's now: not timed out");
+  }
   conn_complete(1, kb);
   memcpy(preq, (const u8[]){0x01, 0x00, 0x00, 0x05, 16, 0x00, 0x03}, 7);
   want("connected: pairing request (DisplayOnly, bonding + MITM, 16, keys: its LTK and IRK)", 6, preq, 7);
+  {
+    uint32_t then = clk - 1;
+    nsent = 0;
+    kbd_run(then);
+    none("a pairing stamped after the loop's now: not given up (no Pairing Failed)");
+    check(n_dis == 0, "  and no Disconnect");
+  }
   from_kbd(6, pres, 7);
   bt_kbd_status(&st);
   check(st.state == BT_KBD_PASSKEY && st.passkey < 1000000u, "keyboard can type: passkey shown");
