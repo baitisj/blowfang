@@ -50,6 +50,10 @@
 #include "bt/bt_kbd.h"
 #endif
 
+#ifndef CHAT_DIAG
+#define CHAT_DIAG 0                     /* bench bisection: 1 leaves the RF link out (no arm, no
+                                           polls, no overs), 2 draws nothing after the start */
+#endif
 #ifndef CHAT_CALL
 #define CHAT_CALL "AG7EW-5"
 #endif
@@ -73,7 +77,9 @@
 #endif
 #define CHAT_BAT_MS 600000u              /* the bench's battery watch: a line every 10 minutes */
 #define CHAT_LONG_MS 1000u               /* a radio key held this long is a long press */
+#ifndef TXQ
 #define TXQ 32                           /* pieces waiting to go out */
+#endif
 
 /* the screen */
 #define COLS 21
@@ -529,7 +535,7 @@ static void chat_start(const mm_api_t *api) {
   api->fill(0, 0, 128, 128, C_BG);
   note("CHAT " CHAT_CALL);
   dirty = D_STATUS | D_SB | D_RULE | D_EDIT;
-  link_arm(api, &CH_LINK);
+  if (!(CHAT_DIAG & 1)) link_arm(api, &CH_LINK);
 #ifdef CHAT_BT
   bt_kbd_open(120);
 #endif
@@ -559,9 +565,11 @@ static int chat_pass(uint32_t now) {
 #ifdef CHAT_SELF
   quit |= self_keys(now);
 #endif
-  chat_link_listen(now);
-  gear_follow(now);
-  chat_link_run();
+  if (!(CHAT_DIAG & 1)) {
+    chat_link_listen(now);
+    gear_follow(now);
+    chat_link_run();
+  }
   if (now - last_bat >= CHAT_BAT_MS) {
     uint32_t b = CH_API->batt();
     last_bat = now;
@@ -572,7 +580,7 @@ static int chat_pass(uint32_t now) {
     CH_API->say(t);
     dirty |= D_STATUS;
   }
-  if (channel_quiet(now)) draw_some();   /* nothing slow while an over comes in (see link_listen) */
+  if (!(CHAT_DIAG & 2) && channel_quiet(now)) draw_some();   /* nothing slow while an over comes in (see link_listen) */
   return quit;
 }
 
