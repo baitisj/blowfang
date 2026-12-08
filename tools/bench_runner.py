@@ -300,11 +300,13 @@ BLE_KISS_TEXT_MAX = 40                       # a link packet's data (c/k6/mod/mi
 BLE_KBD_OPTS = {             # option: (lowest, highest, whole) for a number, None for a text
     "--log": None,
     "--text": None,
+    "--keys": None,
     "--seconds": (1, 900, False),
     "--start-pattern": None,
     "--start-wait": (0, WAIT_MAX_S, False),
 }
 BLE_KBD_TEXT_MAX = 32
+BLE_KBD_KEYS_MAX = 200                        # --keys as written ({ENTER}, {WAITn}...); the tool checks the rest
 BLE_KBD_DEFAULT_S = (240, 600)               # the tool's own --seconds and --start-wait
 BLE_KISS_DEFAULT_S = (300, 600)              # the tool's own --seconds and --start-wait
 # tnc.serve and tnc.plain (2026-12-07, Jeff: "connecting the Ragtime application to the UV-5R
@@ -2606,6 +2608,11 @@ def check_ble_kbd(job, step, what, problems):
     t = got.get("--text", "AG7EW 73")
     if not t or len(t) > BLE_KBD_TEXT_MAX or not all(32 <= ord(c) < 127 for c in t):
         problems.append(f"{what}: --text: plain text of {BLE_KBD_TEXT_MAX} characters at most")
+    k = got.get("--keys")
+    if k is not None and ("--text" in got or not k or len(k) > BLE_KBD_KEYS_MAX or
+                          not all(32 <= ord(c) < 127 for c in k)):
+        problems.append(f"{what}: --keys (instead of --text): plain text of {BLE_KBD_KEYS_MAX} characters at most, "
+                        "keys named as {ENTER} {UP} {DOWN}, pauses as {WAITn}")
     pat = got.get("--start-pattern")
     if pat is not None:
         try:
@@ -4442,6 +4449,14 @@ def sample_jobs(tmp, co, key):
          J("ok-kbd", {"do": "ble.kbd", "args": ["standin", os.path.join(run_dir("ok-kbd"), "kbd.json"), "--log",
                                                 "mini-system.out", "--text", "AG7EW 73", "--seconds", "240"],
                       "background": True}, {"do": "wait", "seconds": 5}, freq_mhz="bench"), True),
+        ("Stand-in keyboard typing a chat line, Enter and a gear change",
+         J("ok-kbdkeys", {"do": "ble.kbd", "args": ["standin", os.path.join(run_dir("ok-kbdkeys"), "kbd.json"),
+                                                    "--log", "mini-system.out", "--keys", "AG7EW 73{ENTER}{WAIT5}{UP}",
+                                                    "--seconds", "300"], "background": True},
+           {"do": "wait", "seconds": 5}, freq_mhz="bench"), True),
+        ("Stand-in keyboard given both --text and --keys", J("bad-kbdboth", {"do": "ble.kbd", "args": [
+            "standin", os.path.join(run_dir("bad-kbdboth"), "kbd.json"), "--log", "mini-system.out", "--text", "x",
+            "--keys", "x{ENTER}"], "background": True}, freq_mhz="bench"), False),
         ("Stand-in keyboard reading a file outside the run folder", J("bad-kbdlog", {"do": "ble.kbd", "args": [
             "standin", os.path.join(run_dir("bad-kbdlog"), "kbd.json"), "--log", os.path.join(tmp, "x.out")],
             "background": True}, freq_mhz="bench"), False),
