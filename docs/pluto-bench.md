@@ -140,6 +140,9 @@ python3 tools/pluto_bench.py cue WAV --hz F --listen-hz F [--wait-s 900] [--dela
   about 4.3 kHz), and `--out` keeps what was measured of each burst. `--beacon N`
   sends N full overs of the modem's own ("AG7EW RATE nnn" a packet) one behind the other, from
   `--beacon-after` seconds on, with no program on its ports: a signal for a receiver under test.
+  `--baud auto` tries every burst at each of `--gears` (default 1200, 2400, 4800 and 6347, the
+  rates the BK chips' own modem reaches) and sends at the rate it last heard packets at, 2400
+  until then: the far end of a radio that changes its rate between overs.
 
 Python can use it as a library: `pluto_bench.capture()`, `measure()`, `audio_track()` and
 `send()`, where `send()` takes a frequency track in Hz at 48 kHz.

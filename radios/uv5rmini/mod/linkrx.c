@@ -27,6 +27,8 @@
  *                                       the chip's makers did not name (-D LINK_BAUD=4800);
  *                                       the data lines are left out, the far end's packets
  *                                       follow each other too closely there
+ * -D LINK_LATE=ms: a packet's lines and the screen wait until the channel has been that long
+ * without a sync or a packet (the lines of an over then come together, behind it).
  * Ends after LINK_SECONDS, on a key, or when the cable says so. Returns the packets heard.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -42,6 +44,13 @@
 #endif
 #ifndef LINK_PA
 #define LINK_PA 0u
+#endif
+#ifndef LINK_LATE
+#define LINK_LATE 0             /* ms. At 4800 baud the next packet's sync is 113 ms behind a
+                                   packet's end and the chip holds eight words (27 ms) of it:
+                                   with the line said and the screen drawn in between, every
+                                   second packet came with a bad check (job
+                                   mini-rate-rx4800-d3000-26e143b-a, all ten receiver settings) */
 #endif
 #ifndef LINK_PA_SWEEP
 #define LINK_PA_SWEEP 0         /* 1: ping n goes out at the nth power step of PA_SWEEP, its data
@@ -120,6 +129,36 @@ static void tell(int way) {
   }
   L.peak2 = -400;
 }
+
+#if LINK_LATE
+#define LATE_N 12               /* (an over carries ten) */
+static struct {
+  uint8_t pkt[ML_LEN];
+  int16_t peak2;
+  uint8_t way;
+} late[LATE_N];
+static int lates;
+
+/* the packets kept back, said now (between packets only: L.pkt is theirs for the while) */
+static void late_out(void) {
+  if (!lates) return;
+  for (int i = 0; i < lates; i++) {
+    for (int k = 0; k < ML_LEN; k++) L.pkt[k] = late[i].pkt[k];
+    L.peak2 = late[i].peak2;
+    tell(late[i].way);
+  }
+  lates = 0;
+  show();
+}
+
+static void late_keep(int way) {
+  if (lates == LATE_N) late_out();
+  for (int k = 0; k < ML_LEN; k++) late[lates].pkt[k] = L.pkt[k];
+  late[lates].peak2 = (int16_t)L.peak2;
+  late[lates++].way = (uint8_t)way;
+  L.peak2 = -400;
+}
+#endif
 
 #if LINK_DIAG
 #define DIAG_N 12
@@ -265,6 +304,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   uint32_t t_try;
   int v = 0;
 #endif
+#if LINK_LATE
+  uint32_t t_late = 0;
+#endif
 #if LINK_PING
   uint32_t t_ping, pings = 0;
 #endif
@@ -318,10 +360,16 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       diag_bads++;
     }
 #endif
+#if LINK_LATE
+    if (way) late_keep(way);
+    if (way || L.rx.in_pkt) t_late = now;
+    if (lates && now - t_late >= LINK_LATE) late_out();
+#else
     if (way) {
       tell(way);
       show();
     }
+#endif
 #if LINK_LEVELS
     if (now - t_lv >= 5u && !L.rx.in_pkt) {          /* a level every 5 ms, a short line of them */
       int lv = mm_rssi2(api);
@@ -341,6 +389,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #if LINK_TRY
     if (now - t_try >= LINK_TRY * 1000u && !L.rx.in_pkt && v < TRY_N - 1) {
       t_try = now;
+#if LINK_LATE
+      late_out();
+#endif
       try_end(v);
       try_set(++v);
     }
@@ -426,6 +477,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       api->delay_us(500);
   }
   link_off(api, &L);
+#if LINK_LATE
+  late_out();
+#endif
 #if LINK_TRY
   try_end(v);
 #endif

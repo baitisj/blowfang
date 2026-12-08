@@ -220,6 +220,10 @@ def test_the_rate_trial_jobs_are_ones_the_runner_takes(tmp_path, monkeypatch, ca
     assert "LINK_BAUD=4800" in bt.rate_mod_args("tx", 4800) and "LINK_DEV_SWEEP=1" in bt.rate_mod_args("tx", 4800)
     assert bt.rate_mod_args("rx", 6347, 0xFFFF)[2:6] == ["-D", "LINK_BAUD=6347", "-D", "LINK_REG72=0xFFFF"]
     assert "LINK_TRY_RX=1" in bt.rate_mod_args("rx", 4800) and "LINK_SECONDS=235" in bt.rate_mod_args("rx", 4800)
+    assert "LINK_LATE" not in " ".join(bt.rate_mod_args("rx", 4800))
+    assert "LINK_LATE=300" in bt.rate_mod_args("rx", 4800, late=300)
+    with pytest.raises(SystemExit):                 # (the sweep has nothing to hold back)
+        bt.main(["rate", "tx", str(out), "--baud", "4800", "--late", "300"])
     for bad in (["--baud", "9600"], ["--baud", "4800", "--dev", "9000"], ["--baud", "4800", "--batt", "x"]):
         with pytest.raises(SystemExit):
             bt.main(["rate", "rx", str(out), *bad])

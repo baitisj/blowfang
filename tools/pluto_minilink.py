@@ -5,7 +5,8 @@ packets, plain FSK at 2400 baud, 440.850), and as the KISS modem on TCP that Rag
 end of a Ragtime link through a Mini, with nobody's hands.
 
     python3 tools/pluto_bench.py tnc --kiss-port 8130 --cmd-port 8330 [--hz 440850000]
-        [--gain -30] [--rx-gain 20] [--dev 3000] [--baud 2400] [--minutes 10] [--leave-after S]
+        [--gain -30] [--rx-gain 20] [--dev 3000] [--baud 2400|auto] [--gears 1200,2400,4800,6347]
+        [--minutes 10] [--leave-after S]
         [--beacon OVERS [--beacon-after S]] [--out F.json]
 
 What a program writes to the KISS port (data frames of up to 40 bytes, as Ragtime cuts its own
@@ -26,7 +27,9 @@ burst's line then also says what the Pluto measured of it: the rate it found in 
 width that holds 99 % of its power, and for a packet whose check failed how many of the bits
 every link packet has in common were wrong. At every rate a burst's line gives the data's own
 deviation where packets were found (the burst's p99 takes in a radio's Morse ident), and --out
-keeps what was measured of each burst. --beacon N sends N full
+keeps what was measured of each burst. --baud auto tries every burst at each of --gears and
+sends at the rate packets were last heard at (2400 until then): the far end of a radio that
+changes its rate between overs. --beacon N sends N full
 overs of the modem's own making ("AG7EW RATE nnn" in each packet), one behind the other from
 --beacon-after seconds on, with no program on its ports: a signal for a receiver under test.
 
@@ -60,6 +63,7 @@ CLEAR_S = 0.5                # the channel quiet this long before an over
 QUEUE_MAX = 240
 AGAIN_S = 15.0               # the same packet number again within this: a copy, not a new packet
 BAUDS = (1200, 9600)         # --baud's range (the BK chips' own modem ends at 6347: REG_72 has 16 bits)
+GEARS = (1200, 2400, 4800, 6347)    # --baud auto: the rates a burst is tried at (--gears)
 BURST_LOG_MAX = 400
 
 
@@ -156,7 +160,13 @@ def symbol_rate(disc, fs=FS_TRACK, lo=1700.0, hi=12000.0):
     spec = np.abs(np.fft.rfft(e, n))
     f = np.fft.rfftfreq(n, 1.0 / fs)
     m = (f >= lo) & (f <= hi)
-    return float(f[m][int(np.argmax(spec[m]))])
+    # a train of short pulses has its harmonics as strong as its own line: the lowest of the
+    # lines that come near the strongest, at its top
+    fm, sm = f[m], spec[m]
+    k = int(np.flatnonzero(sm >= 0.6 * sm.max())[0])
+    while k + 1 < len(sm) and sm[k + 1] > sm[k]:
+        k += 1
+    return float(fm[k])
 
 
 def width99(iq, fs=FS, span_hz=40000.0, on=True):
@@ -180,24 +190,25 @@ def width99(iq, fs=FS, span_hz=40000.0, on=True):
     return float(f[m][min(hi, len(c) - 1)] - f[m][lo])
 
 
-def decode_burst(iq, fs=FS, baud=BAUD, detail=None):
+def decode_burst(iq, fs=FS, baud=BAUD, detail=None, gears=None):
     """a burst's IQ -> (the link's packets in it, each once: dicts with kind, seq, data, way;
-    a line for the log). detail: a dict that gets what was measured of the burst"""
+    a line for the log). detail: a dict that gets what was measured of the burst. gears: rates
+    to try the burst at (--baud auto): the packets of every one of them count, and the burst's
+    rate (detail's "gear") is the one most good packets came at; with none good, the gear the
+    burst's measured rate is within 3 % of, else baud"""
     from modem import c6phy, fsk
     off, _on, disc = c6phy.capture_disc(np.asarray(iq, np.complex64), fs, bw_hz=12000.0)
     if disc is None:
         return [], "no signal"
-    d = fsk.Demodulator("D", baud, fsk.FS, payload=ML_LEN)
-    out, bad, again, last, wrong, found = [], 0, 0, None, [], []
-    sps = fsk.FS / baud
-    for j, raw, _inv, _amp in d.demodulate(np.asarray(disc, float)):
-        found.append(j)
-        got = open_packet(raw)
-        if got is None:
-            bad += 1
-            wrong.append(known_errors(raw))
-            continue
-        way, kind, seq, data = got
+    y = np.asarray(disc, float)
+    per = {}
+    for b in (tuple(gears) if gears else (baud,)):
+        d = fsk.Demodulator("D", b, fsk.FS, payload=ML_LEN)
+        per[b] = [(j, raw, open_packet(raw)) for j, raw, _inv, _amp in d.demodulate(y)]
+    out, again, last = [], 0, None
+    lo = min(1700.0, 0.7 * min(per))    # (symbol_rate's lowest: under the slowest rate tried)
+    for _j, _b, (way, kind, seq, data) in sorted(((j, b, got) for b in per for j, _raw, got in per[b] if got),
+                                                 key=lambda h: h[:2]):
         if (kind, seq) == last:         # an over carries each packet twice
             again += 1
             continue
@@ -209,28 +220,40 @@ def decode_burst(iq, fs=FS, baud=BAUD, detail=None):
     pw = np.convolve(pw, np.ones(240) / 240.0, mode="same")[:len(disc)]
     dv = np.abs(np.asarray(disc, float)[:len(pw)][pw > 0.5 * np.percentile(pw, 90)])
     p99 = float(np.percentile(dv, 99)) if len(dv) else 0.0
+    if gears:
+        best = max(per, key=lambda b: sum(1 for h in per[b] if h[2]))
+        if any(h[2] for h in per[best]):
+            baud = best
+        else:
+            up = np.flatnonzero(pw > 0.5 * np.percentile(pw, 90))
+            r = symbol_rate(y[up[0]:up[0] + int(0.6 * (up[-1] - up[0]))], lo=lo) if len(up) > 1 else None
+            near = min(per, key=lambda b: abs(b - r)) if r else None
+            if near and abs(near - r) < 0.03 * near:
+                baud = near
+    found = [j for j, _raw, _got in per.get(baud, [])]
+    wrong = [known_errors(raw) for _j, raw, got in per.get(baud, []) if got is None]
+    bad, sps = len(wrong), fsk.FS / baud
     line = (f"burst {len(iq) / fs:.1f} s, carrier {off:+.0f} Hz, deviation p99 {p99:.0f} Hz: {len(out)} packet(s), "
             f"{again} heard again, {bad} with a bad check")
     # the data's own deviation: where packets were found (their preamble and themselves), half of
     # the samples are under the first number and 95 in 100 under the second. The burst's p99
     # takes in a radio's call sign in Morse, which has a deviation of its own
-    y = np.asarray(disc, float)
     spans = [y[max(0, int(j - 8 * ML_PRE_AIR * sps)):int(j + 8 * (len(ML_SYNC) + ML_LEN) * sps)] for j in found]
     data = None
     if spans:
         dd = np.abs(np.concatenate(spans))
         data = (float(np.percentile(dd, 50)), float(np.percentile(dd, 95)))
         line += f"; the data's deviation {data[0]:.0f} Hz (half under), {data[1]:.0f} Hz (95 in 100 under)"
-    if baud == BAUD and detail is None:
+    if baud == BAUD and detail is None and not gears:
         return out, line
     # the rate, where packets were found; with none found, in the burst's first six tenths (a
     # radio's call sign in Morse comes last)
     if found:
-        rates = [r for r in (symbol_rate(x) for x in spans) if r]
+        rates = [r for r in (symbol_rate(x, lo=lo) for x in spans) if r]
         rate = float(np.median(rates)) if rates else None
     else:
         up = np.flatnonzero(pw > 0.5 * np.percentile(pw, 90))
-        rate = symbol_rate(y[up[0]:up[0] + int(0.6 * (up[-1] - up[0]))]) if len(up) > 1 else None
+        rate = symbol_rate(y[up[0]:up[0] + int(0.6 * (up[-1] - up[0]))], lo=lo) if len(up) > 1 else None
     # the width of the data alone where packets were found (not of the Morse ident behind them)
     k = fs / fsk.FS
     cut = [np.asarray(iq[max(0, int((j - 8 * ML_PRE_AIR * sps) * k)):int((j + 8 * (len(ML_SYNC) + ML_LEN) * sps) * k)])
@@ -241,6 +264,8 @@ def decode_burst(iq, fs=FS, baud=BAUD, detail=None):
          "rate_baud": None if rate is None else round(rate, 1), "rate_from": "packets" if found else "burst",
          "width99_hz": None if w is None else round(w), "syncs": len(found), "packets": len(out), "again": again,
          "bad": bad, "bad_known_bits_wrong": wrong, "known_bits": 8 * len(KNOWN), "seqs": [p["seq"] for p in out]}
+    if gears:
+        m["gear"] = baud
     if detail is not None:
         detail.update(m)
     line += (f"; at {baud} baud: rate found {'none' if rate is None else format(rate, '.0f')} baud"
@@ -272,8 +297,11 @@ class PlutoRadio:
     cb = None                           # (as a stand-in radio's peer: nothing is notified here)
 
     def __init__(self, rig, log, dev=3000.0, sleep=asyncio.sleep, now=time.monotonic, baud=BAUD, beacon=0,
-                 beacon_after=0.0):
+                 beacon_after=0.0, gears=None):
         self.rig, self.log, self.dev, self.sleep, self.now, self.baud = rig, log, dev, sleep, now, baud
+        # --baud auto: every burst is tried at each of these, and the modem sends at the rate
+        # the far end was last heard at (baud until then)
+        self.gears = tuple(gears) if gears else None
         self.q, self.host, self.ptt, self.keyed, self.seq = collections.deque(), None, False, False, 0
         # --beacon: overs of its own making, full ones, for a receiver under test to count
         self.q.extend(b"AG7EW RATE %03d" % (i + 1) for i in range(beacon * OVER_PKTS))
@@ -283,6 +311,8 @@ class PlutoRadio:
         self.stats["burst_log"] = []    # what was measured of each burst (decode_burst)
         if baud != BAUD:
             self.stats["baud"] = baud
+        if self.gears:
+            self.stats["gears"], self.stats["gear"], self.stats["shifts"] = list(self.gears), baud, 0
 
     def send(self, body):
         if len(self.q) >= QUEUE_MAX:
@@ -322,8 +352,14 @@ class PlutoRadio:
                 if burst is not None:
                     self.stats["bursts"] += 1
                     detail = {}
-                    pkts, line = await asyncio.to_thread(decode_burst, burst, self.rig.fs, self.baud, detail)
+                    pkts, line = await asyncio.to_thread(decode_burst, burst, self.rig.fs, self.baud, detail,
+                                                         self.gears)
                     self.log("pluto: heard " + line)
+                    if self.gears and pkts and detail.get("gear", self.baud) != self.baud:
+                        self.log(f"pluto: the far end is at {detail['gear']} baud: sending at that from here "
+                                 f"(it was {self.baud})")
+                        self.baud = self.stats["gear"] = detail["gear"]
+                        self.stats["shifts"] += 1
                     if detail and len(self.stats["burst_log"]) < BURST_LOG_MAX:
                         self.stats["burst_log"].append(detail)
                     for p in pkts:
@@ -415,16 +451,26 @@ def run(a):
     o = types.SimpleNamespace(radio="pluto", kiss_port=a.kiss_port, cmd_port=a.cmd_port, bind="127.0.0.1",
                               seconds=a.minutes * 60.0, leave_after=a.leave_after)
     rig = Rig(a, time.time() + o.seconds + 30)
-    baud = getattr(a, "baud", BAUD)
-    if not BAUDS[0] <= baud <= BAUDS[1]:
-        raise SystemExit(f"--baud {baud}: {BAUDS[0]}..{BAUDS[1]}")
+    baud, gears = getattr(a, "baud", BAUD), None
+    if baud == "auto":
+        try:
+            gears = tuple(sorted({int(g) for g in str(getattr(a, "gears", None) or ",".join(map(str, GEARS))).split(",")}))
+        except ValueError:
+            raise SystemExit("--gears: rates with commas between them, as 1200,2400,4800")
+        if not 1 <= len(gears) <= 6 or not all(BAUDS[0] <= g <= BAUDS[1] for g in gears):
+            raise SystemExit(f"--gears: up to 6 rates of {BAUDS[0]}..{BAUDS[1]}")
+        baud = BAUD if BAUD in gears else gears[0]
+    if not isinstance(baud, int) or not BAUDS[0] <= baud <= BAUDS[1]:
+        raise SystemExit(f"--baud {baud}: {BAUDS[0]}..{BAUDS[1]}, or auto")
     beacon, after = getattr(a, "beacon", 0), getattr(a, "beacon_after", 0.0)
     if not 0 <= beacon <= QUEUE_MAX // OVER_PKTS or not 0 <= after <= 600:
         raise SystemExit(f"--beacon 0..{QUEUE_MAX // OVER_PKTS} overs, --beacon-after 0..600 s")
-    radio = PlutoRadio(rig, log, dev=a.dev, baud=baud, beacon=beacon, beacon_after=after)
+    radio = PlutoRadio(rig, log, dev=a.dev, baud=baud, beacon=beacon, beacon_after=after, gears=gears)
     out = {"radio": "pluto", "modems": []}
     print(f"link modem on {a.hz} Hz for {a.minutes:g} min: TX gain {a.gain:g} dB, +-{a.dev:g} Hz, RX gain {a.rx_gain} dB"
           + (f", {baud} baud" if baud != BAUD else "")
+          + (f", every burst tried at {', '.join(map(str, gears))} baud and answers at the rate last heard"
+             if gears else "")
           + (f", {beacon} over(s) of its own after {after:g} s" if beacon else ""), flush=True)
     try:
         stopped = bt.run_cancellable(bt.serve_run(o, log, radios=[radio], result=out)) is None

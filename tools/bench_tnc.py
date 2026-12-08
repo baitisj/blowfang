@@ -10,7 +10,7 @@ radios/uv5rmini/mod/ble.c -D BLE_LINK) as a KISS modem on TCP, the way Ragtime w
                      [--after-heard N] [--first N]
   bench_tnc.py job [OUTDIR] [--id ID] [--who WHO] [--send BYTES,BYTES...] [--checkout DIR]
                    [--far k6|pluto] [--answer BYTES,BYTES...] [--pa STEP] [--batt FILE --ble FILE]
-  bench_tnc.py rate tx|rx [OUTDIR] --baud B [--dev HZ] [--reg72 WORD] [--id ID] [--who WHO]
+  bench_tnc.py rate tx|rx [OUTDIR] --baud B [--dev HZ] [--reg72 WORD] [--late MS] [--id ID] [--who WHO]
                    [--checkout DIR] [--batt FILE --mod FILE]
   bench_tnc.py selftest
 
@@ -79,7 +79,9 @@ the width holding 99 % of its power and what could be read. `rate rx`: the Pluto
 of its own (tnc --beacon) one after the other at --dev while the Mini listens with ten settings of its
 receiver in turn, 22 s each (the lines `try N 58=.. 2b=..` and `try end N sync= rx= bad=`).
 --baud up to 6347, where the chip's rate register ends; --reg72 gives the register's word
-itself. Nothing passes or fails: the lines are the result.
+itself. --late MS (rx): the Mini says a packet's line and draws its screen MS behind the over,
+not between its packets (at 4800 baud every second packet was lost to that: the next one's
+words overflowed the chip's eight). Nothing passes or fails: the lines are the result.
 
 Only our own radios, and no Bluetooth address but theirs in any line (tools/bench_ble.py, whose
 Bluetooth side this uses). What a frame carries is never written to a log, only its size:
@@ -928,8 +930,9 @@ RATE_ID_S = 8.5                        # the Pluto's ident before and after an o
 RATE_BAUDS = (1200, 6347)              # REG_72 is the rate x 10.32444 in 16 bits
 
 
-def rate_mod_args(kind, baud, reg72=None):
-    """linkrx.c's build for a rate trial"""
+def rate_mod_args(kind, baud, reg72=None, late=0):
+    """linkrx.c's build for a rate trial. late (ms, rx): the lines and the screen behind the over
+    (-D LINK_LATE), not between its packets"""
     rate = ([] if baud == 2400 and reg72 is None else ["-D", f"LINK_BAUD={baud}"]) \
         + ([] if reg72 is None else ["-D", f"LINK_REG72=0x{reg72:04X}"])
     if kind == "tx":
@@ -944,6 +947,7 @@ def rate_mod_args(kind, baud, reg72=None):
             *rate,
             "-D", f"LINK_TRY={RATE_TRY_S}",
             "-D", "LINK_TRY_RX=1",
+            *(["-D", f"LINK_LATE={late}"] if late else []),
             "-D", f"LINK_SECONDS={rate_rx_s()}"]
 
 
@@ -1004,7 +1008,7 @@ def rate_write(o):
                                 timeout=30, check=True).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         commit = "nogit"
-    name = f"mini-rate-{o.kind}{o.baud}" + (f"-d{o.dev}" if o.kind == "rx" else "")
+    name = f"mini-rate-{o.kind}{o.baud}" + (f"-d{o.dev}" if o.kind == "rx" else "") + ("-late" if o.late else "")
     out = os.path.realpath(os.path.expanduser(o.out or os.path.join(job_work(), "runs", f"{name}-{commit}")))
     if not (out + os.sep).startswith(job_work() + os.sep):
         sys.exit(f"{out}: the job's files go under {job_work()} (the runner takes modules from there)")
@@ -1014,7 +1018,7 @@ def rate_write(o):
     else:
         mods = os.path.join(repo, "radios", "uv5rmini")
         batt, mod = os.path.join(out, "batt.m5u"), os.path.join(out, f"linkrx-{o.kind}{o.baud}.m5u")
-        for path, src, args in ((batt, "batt.c", []), (mod, "linkrx.c", rate_mod_args(o.kind, o.baud, o.reg72))):
+        for path, src, args in ((batt, "batt.c", []), (mod, "linkrx.c", rate_mod_args(o.kind, o.baud, o.reg72, o.late))):
             subprocess.run([sys.executable, os.path.join(mods, "tools", "mini_mod.py"), "build",
                             os.path.join(mods, "mod", src), *args, "-o", path], check=True)
     jid = o.id or f"{name}-{commit}"
@@ -1125,6 +1129,8 @@ def options(argv=None):
     rt.add_argument("--baud", type=int, required=True)
     rt.add_argument("--reg72", type=lambda x: int(x, 0), help="REG_72 itself, when it is not the rate x 10.32444")
     rt.add_argument("--dev", type=int, default=3000, help="rx: the Pluto's deviation, Hz")
+    rt.add_argument("--late", type=int, default=0, help="rx: the Mini says its lines and draws its screen this "
+                    "many ms behind an over, not between its packets (linkrx.c -D LINK_LATE)")
     rt.add_argument("--id")
     rt.add_argument("--who", default="mini")
     rt.add_argument("--checkout", help="the job's checkout (default: this one)")
@@ -1145,9 +1151,10 @@ def options(argv=None):
             ap.error(f"--seconds up to {SECONDS_MAX:g}, --over-s 4 to 60, --leave-after not negative")
     if o.cmd == "rate":
         if not RATE_BAUDS[0] <= o.baud <= RATE_BAUDS[1] or not 500 <= o.dev <= 6000 \
-                or (o.reg72 is not None and not 0 < o.reg72 <= 0xFFFF) or bool(o.batt) != bool(o.mod):
+                or (o.reg72 is not None and not 0 < o.reg72 <= 0xFFFF) or bool(o.batt) != bool(o.mod) \
+                or not (o.late == 0 or (o.kind == "rx" and 50 <= o.late <= 2000)):
             ap.error(f"--baud {RATE_BAUDS[0]}..{RATE_BAUDS[1]} (the chip's rate register ends there), --dev 500..6000, "
-                     "--reg72 a 16-bit word; --batt and --mod go together")
+                     "--reg72 a 16-bit word; --late 50..2000 with rx; --batt and --mod go together")
     if o.cmd == "job":
         if not re.fullmatch(r"\d+(,\d+)*", o.send) or bool(o.batt) != bool(o.ble):
             ap.error("--send: sizes in bytes with commas (30,255); --batt and --ble go together")
