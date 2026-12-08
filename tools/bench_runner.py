@@ -24,14 +24,65 @@ docs/bench-runner.md has the job format and the rules.
   bench_runner.py rollback             put back the runner the last self-update replaced
 
 A job is a JSON file: who (the thread, one word), a channel to claim, how long, a checkout, and
-steps. Every step is one of a fixed set (k6.install, k6.flash, k6.update, k6.upload, pluto,
-ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, uv380.flash, uv380.cmd,
-uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, pluto.fw, pluto.flash, pluto.ble,
-ble.kiss, tnc.serve, tnc.plain, kplug.read, kdh.identify, kdh.probe, kdh.dump, kdh.flash, kdh.console, uv21.mod, mod.run,
-mod.air, serial.list, serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, mini.identify,
-mini.diag, mini.flash, mini.stage, mini.system, decode), turned into one
-command of the bench's own tools. There is no step that runs a script: a script could do anything,
-and the point is that the runner checks everything before it keys. The checks, in code:
+steps. Every step is one of a fixed set (STEP_TIMEOUT's keys, one a line here so that two
+branches adding steps don't collide), turned into one command of the bench's own tools:
+  k6.install
+  k6.flash
+  k6.update
+  k6.upload
+  pluto
+  ic7100
+  ic7100.tune
+  ic7100.power0
+  ic7100.af
+  ic7100.tot
+  logger
+  logger.stop
+  wait
+  uv380.flash
+  uv380.cmd
+  uv380.send
+  uv380.m17
+  uv380.ysf
+  uv380.voice
+  uv380.sotto
+  uv380.air
+  uv380.rx
+  pluto.fw
+  pluto.flash
+  pluto.ble
+  ble.kiss
+  tnc.serve
+  tnc.plain
+  kplug.read
+  kdh.identify
+  kdh.probe
+  kdh.dump
+  kdh.flash
+  kdh.console
+  uv21.mod
+  uv21.sotto
+  mod.run
+  mod.air
+  sim.soapyfang
+  serial.list
+  serial.identify
+  rt950.info
+  rt950.read
+  rt950.compare
+  rt950.files
+  rt950.flash
+  rt950.listen
+  rt950.keys
+  mini.identify
+  mini.diag
+  mini.flash
+  mini.stage
+  mini.system
+  decode
+  radio.identify
+There is no step that runs a script: a script could do anything, and the point is that the
+runner checks everything before it keys. The checks, in code:
 
   - transmit only in 430.010-449.990 MHz, inside the job's claimed channel (100 kHz guard);
     receive (pluto rx) anywhere
@@ -106,6 +157,11 @@ and the point is that the runner checks everything before it keys. The checks, i
     "sha256" sends a RAM module built by radios/uv5rmini/tools/mini_mod.py, signed here with the
     module key, and passes when it returned ("expect": "hung": when the watchdog ended it and
     the image came back up); none writes anything to the radio's flash
+  - identify before flash (Jeff, 2026-12-07): a step that writes a radio's flash, or restarts the
+    Mini into its update core, runs only after a step of the same job heard that radio answer on
+    the same port within 30 minutes (radio.identify: tools/bench_identify.py for the K6, UV-21,
+    UV-380 and RT-950; kdh.identify for the UV-32 and UV-21; mini.system ask "id", mini.diag or
+    kplug.read for the Mini); a flash uses that up (identify_gate, docs/bench-runner.md)
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
     --assign uv5rmini=PORT or uv32=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
@@ -200,7 +256,8 @@ STEP_TIMEOUT = {"k6.install": 900, "k6.flash": 600, "k6.update": 600, "k6.upload
                 "rt950.files": 300, "rt950.flash": 900, "rt950.listen": RT950_LISTEN_MAX_S + 60,
                 "rt950.keys": RT950_LISTEN_MAX_S + 60,
                 "mini.identify": 120, "mini.diag": 60, "mini.flash": 600, "mini.stage": 180,
-                "mini.system": 60}
+                "mini.system": 60,
+                "radio.identify": 240}
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
 # pluto.ble (2026-12-07): the Pluto reads Bluetooth LE advertising on 2.4 GHz, receive only, and
 # measures one advertiser's carrier (tools/pluto_ble.py). Only our own radios' addresses: what it
@@ -959,7 +1016,8 @@ def check_step(job, i, step, rs, problems):
     if "radio" in step and do in KDH_STEPS:
         if step["radio"] not in KDH_RADIOS:
             problems.append(f"{what}: radio: one of {', '.join(KDH_RADIOS)} (the KDH bootloader's radios)")
-    elif "radio" in step and do not in ("mod.run", "mod.air") and (do not in CABLE_PICK or step["radio"] not in CABLE_ENV):
+    elif "radio" in step and do not in ("mod.run", "mod.air", "radio.identify") \
+            and (do not in CABLE_PICK or step["radio"] not in CABLE_ENV):
         problems.append(f"{what}: radio ({', '.join(CABLE_ENV)}) only on {' and '.join(CABLE_PICK)}")
     if do == "logger":
         s = step.get("seconds")
@@ -1144,6 +1202,8 @@ def check_step(job, i, step, rs, problems):
                 problems.append(f"{what}: timeout must cover wait_s plus {RT950_UPLOAD_S} s for the upload")
     elif do in ("mini.identify", "mini.diag", "mini.flash", "mini.system"):
         check_mini_step(step, what, problems)
+    elif do == "radio.identify":
+        check_identify(step, what, problems)
     elif do == "mini.stage":
         check_mini_stage(step, what, problems)
     elif do == "rt950.compare":
@@ -1293,7 +1353,12 @@ def check_mini_step(step, what, problems):
             problems.append(f"{what}: timeout must cover wait_s plus "
                             f"{MINI_FLASH_S if do == 'mini.flash' else 30} s")
     if do == "mini.identify":
+        rec = step.get("recovery")
+        if rec is not None and not (isinstance(rec, str) and 0 < len(rec.strip()) <= 200):
+            problems.append(f"{what}: recovery: why the Mini can only answer in its update core (1-200 characters)")
         return
+    if "recovery" in step:
+        problems.append(f"{what}: recovery only on mini.identify")
     kind, image, sha = step.get("kind"), str(step.get("image", "")), str(step.get("sha256", ""))
     if kind not in MINI_KINDS:
         problems.append(f"{what}: kind: one of {', '.join(MINI_KINDS)}")
@@ -1589,6 +1654,14 @@ def mini_n39_answers(ctx, port, env):
         return {}
 
 
+def n39_identity(d):
+    """N39's telemetry as an identification ("magic M build B rf_chip R"), or None when the answer
+    lacks them (an unparsed answer comes back as {}: something answered, but it did not say what)"""
+    if isinstance(d, dict) and all(d.get(k) not in (None, "", 0, "0x0") for k in ("magic", "build", "rf_chip")):
+        return f"magic {d['magic']} build {d['build']} rf_chip {d['rf_chip']}"
+    return None
+
+
 def mini_update_mode(ctx, port, env, wait_s=None):
     """None when a radio in update mode answers pings on the Mini's cable while N39's telemetry is
     silent, else why not. With wait_s it keeps trying (the armed wait: the go is Jeff's power-on
@@ -1649,10 +1722,21 @@ def mini_step(ctx, step, env, timeout):
     do = step["do"]
     if do == "mini.diag":
         d = mini_n39_answers(ctx, port, env)
-        return (0, None) if d is not None else (1, "no telemetry answer: N39 is not running on that cable")
+        if d is None:
+            return 1, "no telemetry answer: N39 is not running on that cable"
+        ev = n39_identity(d)
+        if not ev:
+            return 1, "N39's telemetry came back without its magic, build and RF chip: not an identification"
+        identified(ctx, "uv5rmini", "N39's telemetry", ev, port)
+        return 0, None
     if do == "mini.identify":
         why = mini_update_mode(ctx, port, env, step.get("wait_s"))
-        return (1, why) if why else (0, None)
+        if why:
+            return 1, why
+        if step.get("recovery"):          # the update core's pong names no model: a recovery only
+            identified(ctx, "uv5rmini", f"the update core's pong (recovery: {step['recovery'].strip()})",
+                       "PONG: application answered", port)
+        return 0, None
     if do == "mini.system":
         tool = os.path.join(job_checkout(ctx.job), "radios", "uv5rmini", "tools", "mini_system.py")
         argv = [py(), tool, port, step["ask"]]
@@ -1690,6 +1774,11 @@ def mini_step(ctx, step, env, timeout):
         marks = {"id": "REPORT", "update": "RESTART", "watch": "WATCHED", "grab": "GRABBED", "tune": "TUNED",
                  "rx": "LEVEL"}
         if rc == 0 and marks[step["ask"]] in text:
+            if step["ask"] == "id":
+                m = MINI_REPORT_RE.search(text)
+                if not m:
+                    return 1, "the report names no BK4819/BK4829 (rf=): not an identification"
+                identified(ctx, "uv5rmini", "the BLOWFANG system image's report", m.group(0), port)
             return 0, None
         if "NOT TUNED" in text:
             return 1, "the image did not tune there (its report is in mini-system.out)"
@@ -1716,8 +1805,8 @@ def mini_step(ctx, step, env, timeout):
     t0 = time.monotonic()
     if step.get("via", "update") == "n39":
         d = mini_n39_answers(ctx, port, env)
-        if d is None:
-            return 1, "N39's telemetry does not answer: its listener is not there to take the update"
+        if d is None or not n39_identity(d):
+            return 1, "N39's telemetry does not answer (with its magic, build and RF chip): its listener is not there"
         if d.get("tx_keyed"):
             return 1, "N39 reports the transmitter keyed: no update while it transmits"
     else:
@@ -2662,6 +2751,7 @@ def check_job(job):
     rs = roots(co)
     for i, s in enumerate(steps):
         check_step(job, i, s, rs, problems)
+    check_identified_first(steps, problems)
     # a Mini module in the background holds the Mini's cable until the job ends
     held = None
     for i, s in enumerate(steps):
@@ -2739,6 +2829,16 @@ def command(job, step, rd):
                 "--log", log], co, True
     if do == "logger.stop":
         return [py(), bench_bin(), "serial-release", who], co, False
+    if do == "radio.identify":       # the radio's own answer, before a flash (identify_gate)
+        r = step["radio"]
+        argv = [py(), tool("bench_identify.py"), r, "--port", identify_port(step), "--out", rd]
+        if "seconds" in step:
+            argv += ["--seconds", f"{step['seconds']:g}"]
+        if step.get("recovery"):
+            argv += ["--recovery", step["recovery"].strip()]
+            if "wait_boot_s" in step:
+                argv += ["--wait-boot-s", f"{step['wait_boot_s']:g}"]
+        return argv + (["--checkout", co] if r == "rt950" else []), co, False
     if do == "kplug.read":           # the codeplug (channel list) stays on hamlet, out of the run folder
         return [py(), tool("bench_kplug.py"), "read", "--port", step_cable(step), "--out", rd,
                 "--private", os.path.join(work(), "private", "kplug", job["id"])] + args, co, False
@@ -2853,7 +2953,7 @@ CABLE_PICK = ("logger", "kplug.read")
 
 
 def step_radio(step):
-    if step["do"] in ("mod.run", "mod.air"):
+    if step["do"] in ("mod.run", "mod.air", "radio.identify"):
         return step["radio"]
     if step["do"] in CABLE_PICK or step["do"] in KDH_STEPS:
         return step.get("radio", CABLE_STEPS[step["do"]])
@@ -2867,6 +2967,8 @@ def step_cable(step):
 def uses_cable(step):
     if step["do"] == "mod.run":                  # the K-plug radios' cables; the UV-380 is on USB
         return step.get("radio") in ("k6", "uv21")
+    if step["do"] == "radio.identify":           # a logger on the K6's cable lets go first (take_serial)
+        return step["radio"] == "k6"
     return step["do"] in CABLE_STEPS and step["do"] != "logger"
 
 
@@ -2881,6 +2983,7 @@ class Ctx:
         self.cancelled = cancelled
         self.af0 = None                 # the IC-7100's AF level before the job's first ic7100.af
         self.civ = None                 # tests: a fake rigctl w (arg -> output)
+        self.ids = {}                   # radio: its identity record from this job (identify_gate)
         os.makedirs(rd, exist_ok=True)
         self.log = open(os.path.join(rd, "runner.log"), "a", buffering=1)
 
@@ -3244,7 +3347,196 @@ def uv380_air_step(ctx, step, env, timeout):
 # the batteries (tools/bench_battery.py): which radio each step touches, and which steps flash one
 STEP_BATTERY = (("k6.", "k6"), ("logger", None), ("mod.run", None), ("kplug.read", None), ("kdh.", "uv21"),
                 ("uv21.", "uv21"), ("rt950.", "rt950"), ("uv380.", "uv380"), ("mini.", "uv5rmini"))
-FLASH_STEPS = ("k6.install", "k6.flash", "k6.update", "kdh.flash", "uv380.flash", "rt950.flash", "mini.flash")
+FLASH_STEPS = (
+    "k6.install",
+    "k6.flash",
+    "k6.update",
+    "kdh.flash",
+    "uv380.flash",
+    "rt950.flash",
+    "mini.flash",
+)
+
+# ---- identify before flash (Jeff, 2026-12-07: "we must confirm the presence of a given radio via
+# communication/handshake identification prior to flashing") ----
+# A step that writes a radio's flash (FLASH_STEPS) and the Mini's restart into its update core run
+# only after a step of the same job heard that radio's own answer
+# on the port the step uses: radio.identify (tools/bench_identify.py) for the K6, UV-21, UV-380 and
+# RT-950; kdh.identify (uv21_kdh.py identify) for the UV-32 and the UV-21; for the Mini, mini.diag
+# (N39's telemetry with its magic, build and RF chip),
+# mini.system ask "id" (the system image's BFSY report with its rf=) or kplug.read on the Mini's
+# cable (stock firmware's CPS ident); a Mini in our update core, which answers only pings, by a
+# passed mini.flash earlier in the job (the radio's loader ended it with RESULT 0x00) or by
+# mini.identify with "recovery": "why" (the core's pong, recorded as a recovery). check_job refuses a job without one; identify_gate refuses
+# the step at run time when the identification failed, is older than RADIO_ID_MAX_AGE_S, or was
+# heard on another port. A flash uses the identification up: a second flash identifies again. A
+# kdh.flash with "recovery" to a radio whose tool checks the identity itself (KDH_IDENTIFY: it
+# wants this run's identity file, or for a recovery the hub port the radio was last confirmed on)
+# is left to that check.
+IDENTIFY_RADIOS = (
+    "k6",
+    "uv21",
+    "uv380",
+    "rt950",
+)
+IDENTIFY_RECOVERY = (                               # the bootloader's own handshake can stand in
+    "uv21",
+    "uv380",
+)
+RADIO_ID_MAX_AGE_S = 1800
+MINI_REPORT_RE = re.compile(r"BFSY \d+ rf=48[12]9\b[^\r\n]*")
+
+
+def gated_radio(step):
+    """the radio a step writes (needs that radio identified in the job first), or None"""
+    do = step.get("do") if isinstance(step, dict) else None
+    if do in ("k6.install", "k6.flash", "k6.update"):
+        return "k6"
+    if do == "kdh.flash":
+        return step.get("radio", "uv21")
+    if do in ("uv380.flash", "rt950.flash"):
+        return do.split(".")[0]
+    if do == "mini.flash" or (do == "mini.system" and step.get("ask") == "update"):
+        return "uv5rmini"
+    return None
+
+
+def identifying_radio(step):
+    """the radio a step identifies when it passes, or None"""
+    do = step.get("do") if isinstance(step, dict) else None
+    if do == "radio.identify":
+        return step.get("radio")
+    if do == "kdh.identify":
+        return step.get("radio", "uv21")
+    if do == "mini.diag" or (do == "mini.system" and step.get("ask") == "id") \
+            or (do == "kplug.read" and step.get("radio") == "uv5rmini") \
+            or (do == "mini.identify" and step.get("recovery")) or do == "mini.flash":
+        return "uv5rmini"
+    return None
+
+
+def check_identify(step, what, problems):
+    r = step.get("radio")
+    if r not in IDENTIFY_RADIOS:
+        problems.append(f"{what}: radio: one of {', '.join(IDENTIFY_RADIOS)} (the UV-32 identifies by"
+                        " kdh.identify; the Mini by mini.diag, mini.system ask \"id\" or kplug.read)")
+    if step.get("args") or step.get("background"):
+        problems.append(f"{what}: takes no args, never in the background")
+    sec = step.get("seconds")
+    if sec is not None and (not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 2 <= sec <= 120):
+        problems.append(f"{what}: seconds 2..120 (how long to listen for its answer)")
+    rec = step.get("recovery")
+    if rec is not None:
+        if r not in IDENTIFY_RECOVERY:
+            problems.append(f"{what}: recovery only for {', '.join(IDENTIFY_RECOVERY)} (their bootloaders answer"
+                            " a handshake)")
+        elif not (isinstance(rec, str) and 0 < len(rec.strip()) <= 200):
+            problems.append(f"{what}: recovery: why the radio's image can't answer (1-200 characters)")
+    if "wait_boot_s" in step:
+        w = step["wait_boot_s"]
+        if rec is None or r not in ("uv21", "uv32"):
+            problems.append(f"{what}: wait_boot_s only with recovery on the uv21 or uv32")
+        elif not isinstance(w, (int, float)) or isinstance(w, bool) or not 5 <= w <= 120:
+            problems.append(f"{what}: wait_boot_s 5..120")
+    if "cable" in step and (r != "rt950" or not USB_IDS_RE.fullmatch(str(step["cable"]))):
+        problems.append(f"{what}: cable: the RT-950 programming cable's USB ids (rt950 only)")
+
+
+def tool_checks_identity(step):
+    """a kdh.flash recovery whose tool checks the radio's identity itself (KDH_IDENTIFY)"""
+    return step.get("do") == "kdh.flash" and bool(step.get("recovery")) \
+        and step.get("radio", "uv21") in KDH_IDENTIFY
+
+
+def check_identified_first(steps, problems):
+    """every step that writes a radio comes after a step that identifies it, with no flash of
+    that radio between them"""
+    known = set()
+    for i, s in enumerate(steps):
+        r = gated_radio(s)
+        if r and r not in known and not tool_checks_identity(s):
+            how = {"uv5rmini": "mini.diag, mini.system ask \"id\", kplug.read with radio uv5rmini, a passed"
+                               " mini.flash, or in the update core mini.identify with \"recovery\"",
+                   "uv32": "{\"do\": \"kdh.identify\", \"radio\": \"uv32\"}",
+                   "uv21": "{\"do\": \"radio.identify\", \"radio\": \"uv21\"} or kdh.identify"}.get(
+                       r, f"{{\"do\": \"radio.identify\", \"radio\": \"{r}\"}}")
+            problems.append(f"step {i + 1} ({s['do']}): writes the {r}, so an earlier step of the job must"
+                            f" identify it ({how}); a flash uses each identification up")
+        if r and s["do"] in FLASH_STEPS:
+            known.discard(r)
+        ir = identifying_radio(s)
+        if ir:
+            known.add(ir)
+
+
+def identify_port(step):
+    """the port a radio is identified on: the one its flash step will use"""
+    r = step["radio"] if step.get("do") == "radio.identify" else gated_radio(step)
+    if r is None:
+        raise ValueError(f"{step.get('do')}: no radio to identify")
+    if r == "uv380":
+        return uv380_port()
+    if r == "rt950":
+        return rt950_cable(step.get("cable", RT950_IDS))
+    return radio_cable(r)
+
+
+def identified(ctx, radio, how, evidence, port):
+    ctx.ids[radio] = {"how": how, "evidence": evidence, "port": os.path.realpath(port), "at": time.time()}
+    ctx.say(f"identified the {radio}: {how}: {evidence}")
+    with contextlib.suppress(OSError):          # every identification of the job, for its report
+        p = os.path.join(ctx.rd, "identity.json")
+        put_json(p, (get_json(p) or []) + [dict(ctx.ids[radio], radio=radio, at=utcnow())])
+
+
+def identify_after(ctx, step, rc):
+    """after a step: its identification, if it passed and gives one; a flash uses it up"""
+    r = gated_radio(step)
+    if r and step["do"] in FLASH_STEPS and ctx.ids.pop(r, None):
+        ctx.say(f"the {r}'s identification is used up by this flash")
+    if rc:
+        return
+    if step["do"] == "mini.flash":           # mini_step passed only on the loader's RESULT 0x00
+        identified(ctx, "uv5rmini", "this job's flash, ended by the radio's loader", "RESULT 0x00 in loader",
+                   radio_cable("uv5rmini"))
+    if step["do"] == "radio.identify":
+        rec = get_json(os.path.join(ctx.rd, f"identify-{step['radio']}.json")) or {}
+        if rec.get("ok") and rec.get("radio") == step["radio"] and rec.get("port"):
+            identified(ctx, step["radio"], rec.get("how", ""), rec.get("evidence", ""), rec["port"])
+        else:
+            ctx.say(f"radio.identify exited 0 but identify-{step['radio']}.json says no: not identified")
+    elif step["do"] == "kdh.identify":         # uv21_kdh.py identify's record (identity-RADIO.json)
+        r = step.get("radio", "uv21")
+        rec = get_json(os.path.join(ctx.rd, f"identity-{r}.json")) or {}
+        if rec.get("ok") is True and rec.get("radio") == r and rec.get("port"):
+            identified(ctx, r, f"kdh.identify ({rec.get('how')})", str(rec.get("said")), rec["port"])
+    elif step["do"] == "kplug.read" and step.get("radio") == "uv5rmini":
+        info = get_json(os.path.join(ctx.rd, "ident.json")) or {}
+        if info.get("ident"):
+            ev = f"ident {info['ident']}" + (f", F {info['F']['ascii']}" if isinstance(info.get("F"), dict) else "")
+            identified(ctx, "uv5rmini", "the CPS ident handshake", ev, radio_cable("uv5rmini"))
+
+
+def identify_gate(ctx, step):
+    """refuses a step that writes a radio not identified in this job, on this port, lately"""
+    r = gated_radio(step)
+    if not r:
+        return
+    if tool_checks_identity(step):
+        ctx.say(f"a {r} recovery ({step['recovery'].strip()}): uv21_kdh.py checks where the {r} was last confirmed")
+        return
+    rec = ctx.ids.get(r)
+    if not rec:
+        raise Refused(f"the {r} was not identified in this job (or a flash used its identification up):"
+                      " no write to a radio that has not answered")
+    age = time.time() - rec["at"]
+    if age > RADIO_ID_MAX_AGE_S:
+        raise Refused(f"the {r} was identified {age / 60:.0f} min ago (more than {RADIO_ID_MAX_AGE_S // 60}):"
+                      " identify it again")
+    port = os.path.realpath(identify_port(step))
+    if port != rec["port"]:
+        raise Refused(f"the {r} answered on {rec['port']}, but this step uses {port}")
+    ctx.say(f"the {r} answered {age:.0f} s ago on {port} ({rec['how']}): {rec['evidence']}")
 
 
 def step_battery_radio(step):
@@ -3447,6 +3739,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
             if left <= 0:
                 raise Refused(f"the job's {job['minutes']} min are used up")
             recheck(ctx, step)
+            identify_gate(ctx, step)
             battery_flash_ok(ctx, step)
             if uses_ic7100(step):
                 ic7100_ready(ctx, step)
@@ -3550,6 +3843,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
             rc, why = 1, f"{type(e).__name__}: {e}"
         if why and not rc:
             rc = 1                            # stopped (cancel, timeout) even if the tool exited 0
+        identify_after(ctx, step, rc)
         sr.update(ended=utcnow(), rc=rc, **({"why": why} if why else {}))
         ctx.say(f"step {i + 1} ({step['do']}) rc={rc}" + (f" ({why})" if why else ""))
         if rc and not step.get("continue_on_error"):
@@ -4003,8 +4297,8 @@ def sample_jobs(tmp, co, key):
     base = dict(who="selftest", freq_mhz=440.850, minutes=10, checkout=co)
     J = lambda jid, *steps, **kw: dict(base, id=jid, steps=list(steps), **kw)
     return [
-        ("OTA flash, keyed image", J("ok-update", {"do": "k6.update", "image": img_keyed, "sha256": h(img_keyed), "commit": "8a78fb5"}), True),
-        ("cable flash, unkeyed (k6_install keys it)", J("ok-flash", {"do": "k6.flash", "image": img_plain, "sha256": h(img_plain), "commit": "8a78fb5"}), True),
+        ("OTA flash, keyed image", J("ok-update", {"do": "radio.identify", "radio": "k6"}, {"do": "k6.update", "image": img_keyed, "sha256": h(img_keyed), "commit": "8a78fb5"}), True),
+        ("cable flash, unkeyed (k6_install keys it)", J("ok-flash", {"do": "radio.identify", "radio": "k6"}, {"do": "k6.flash", "image": img_plain, "sha256": h(img_plain), "commit": "8a78fb5"}), True),
         ("Pluto send at -60 on 440.850", J("ok-pluto", {"do": "pluto", "args": ["send", wav, "--gain", "-60"]}), True),
         ("Pluto keyed CW for the K6's BFO module, timed from its log",
          J("ok-pluto-cw", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "seconds": 150, "background": True},
@@ -4127,7 +4421,14 @@ def sample_jobs(tmp, co, key):
         ("Pluto flash with an extra option", J("bad-fwflash", {"do": "pluto.flash", "args": [wav, os.path.join(tmp, "bk"), "--force"]}), False),
         ("read-only clone of a Baofeng on the K6 cable, with probe blocks", J("ok-kplug", {"do": "kplug.read", "args": ["--ident", "normal", "--extra", "0xB000:0xB400"]}), True),
         ("Baofeng clone with an option it doesn't have", J("bad-kplug", {"do": "kplug.read", "args": ["--write"]}), False),
-        ("UV-21 Pro dumper capture, two passes", J("ok-kdhdump", {"do": "kdh.dump", "args": ["--passes", "2"]}), True),
+        ("UV-21 Pro dumper capture, two passes", J("ok-kdhdump", {"do": "radio.identify", "radio": "uv21"}, {"do": "kdh.dump", "args": ["--passes", "2"]}), True),
+        ("identify before flash: the UV-21 answers, then its flash", J("ok-identify", {"do": "radio.identify", "radio": "uv21"}, {"do": "kdh.probe", "args": ["--wait-boot-s", "60"]}, {"do": "kdh.flash", "image": img_plain, "sha256": h(img_plain), "commit": "8a78fb5"}), True),
+        ("identify before flash: a UV-21 flash nothing identified", J("bad-noident", {"do": "kdh.flash", "image": img_plain, "sha256": h(img_plain), "commit": "8a78fb5"}), False),
+        ("identify before flash: the UV-21 identified, the UV-32 flashed", J("bad-otherident", {"do": "radio.identify", "radio": "uv21"}, {"do": "kdh.flash", "radio": "uv32", "image": img_plain, "sha256": h(img_plain), "commit": "8a78fb5"}), False),
+        ("identify before flash: one identification, two flashes", J("bad-twoflash", {"do": "radio.identify", "radio": "uv21"}, {"do": "kdh.flash", "image": img_plain, "sha256": h(img_plain), "commit": "8a78fb5"}, {"do": "kdh.flash", "image": img_plain, "sha256": h(img_plain), "commit": "8a78fb5"}), False),
+        ("identify before flash: a recovery by the UV-21's bootloader", J("ok-identrec", {"do": "radio.identify", "radio": "uv21", "recovery": "the C image failed to boot", "wait_boot_s": 60}), True),
+        ("identify before flash: no recovery for the K6", J("bad-identrec", {"do": "radio.identify", "radio": "k6", "recovery": "no K6 lines"}), False),
+        ("identify before flash: the Mini by radio.identify", J("bad-identmini", {"do": "radio.identify", "radio": "uv5rmini"}), False),
         ("UV-21 Pro bootloader probe with a flash option", J("bad-kdhprobe", {"do": "kdh.probe", "args": ["--image", wav]}), False),
         ("UV-21 Pro bring-up console: report and RF registers", J("ok-kdhcon", {"do": "kdh.console", "args": ["--send", "ir", "--seconds", "20"]}), True),
         ("UV-21 Pro bring-up console asked to power off", J("bad-kdhcon", {"do": "kdh.console", "args": ["--send", "O"]}), False),
@@ -4159,9 +4460,9 @@ def sample_jobs(tmp, co, key):
         ("RT-950 stock read over its cable", J("ok-rt950", {"do": "rt950.info", "cable": "1a86:7523"}, {"do": "rt950.read", "cable": "1a86:7523", "args": ["--addr", "2", "--passes", "2"]}, freq_mhz="bench"), True),
         ("RT-950 cable read against Stage A", J("ok-rt950cmp", {"do": "rt950.compare", "backup": "rt950-read-1125b"}, freq_mhz="bench"), True),
         ("RT-950 stock and dump images listed", J("ok-rt950files", {"do": "rt950.files"}, freq_mhz="bench"), True),
-        ("Mini: armed wait for update mode, then the public N39 build", J("ok-minin39", {"do": "mini.identify", "wait_s": 2400, "timeout": 2460}, {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": MINI_N39_SHA256, "battery": "Jeff: full, on the charger"}, {"do": "wait", "seconds": 20}, {"do": "mini.diag"}, freq_mhz="bench", minutes=55), True),
+        ("Mini: armed wait for update mode, then the public N39 build", J("ok-minin39", {"do": "kplug.read", "radio": "uv5rmini", "args": ["--ident", "color"]}, {"do": "mini.identify", "wait_s": 2400, "timeout": 2460}, {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": MINI_N39_SHA256, "battery": "Jeff: full, on the charger"}, {"do": "wait", "seconds": 20}, {"do": "mini.diag"}, freq_mhz="bench", minutes=55), True),
         ("Mini: a trial image through N39's listener", J("ok-minitrial", {"do": "mini.diag"}, {"do": "mini.flash", "kind": "trial", "via": "n39", "image": "images/trial1.ufw", "sha256": "1" * 64, "commit": "ccfa9b7", "battery": "N39 shows 4 bars"}, freq_mhz="bench"), True),
-        ("Mini: an armed trial flash through the trial core", J("ok-miniarm", {"do": "mini.flash", "kind": "trial", "image": "images/trial2.ufw", "sha256": "2" * 64, "commit": "ccfa9b7", "battery": "N39 shows 4 bars", "wait_s": 2400, "timeout": 2900}, freq_mhz="bench", minutes=55), True),
+        ("Mini: an armed trial flash through the trial core", J("ok-miniarm", {"do": "mini.system", "ask": "id"}, {"do": "mini.flash", "kind": "trial", "image": "images/trial2.ufw", "sha256": "2" * 64, "commit": "ccfa9b7", "battery": "N39 shows 4 bars", "wait_s": 2400, "timeout": 2900}, freq_mhz="bench", minutes=55), True),
         ("Mini: an image called N39 with another hash", J("bad-minin39", {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": "0" * 64, "battery": "full"}, freq_mhz="bench"), False),
         ("Mini: a flash with nothing said about the battery", J("bad-minibat", {"do": "mini.flash", "kind": "n39", "image": "images/mini-native-n39.ufw", "sha256": MINI_N39_SHA256}, freq_mhz="bench"), False),
         ("Mini: a trial image without its commit", J("bad-minicommit", {"do": "mini.flash", "kind": "trial", "image": "images/trial1.ufw", "sha256": "1" * 64, "battery": "full"}, freq_mhz="bench"), False),
@@ -4189,13 +4490,13 @@ def sample_jobs(tmp, co, key):
         ("Mini: a module that is to stay, in the background", J("bad-ministaybg", {"do": "mini.system", "ask": "mod", "module": "/tmp/surf.m5u", "sha256": "7" * 64, "expect": "running", "background": True}, freq_mhz="bench"), False),
         ("Mini: a stop with a module file", J("bad-ministop", {"do": "mini.system", "ask": "stop", "module": "/tmp/surf.m5u", "sha256": "7" * 64}, freq_mhz="bench"), False),
         ("Mini: a module run longer than its step's timeout", J("bad-minimodt", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.m5u", "sha256": "5" * 64, "seconds": 300}, freq_mhz="bench"), False),
-        ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
+        ("RT-950 dump-only image upload, pinned", J("ok-rt950flash", {"do": "radio.identify", "radio": "rt950"}, {"do": "rt950.flash", "image": "ci-image/rt950-backup-only.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), True),
         ("RT-950 battery check: listen read-only to SURF for 30 s", J("ok-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 30}, freq_mhz="bench"), True),
         ("RT-950 band steps over the cable while listening", J("ok-rt950keys", {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["kN", "kN", "k1", "kS", "kR"], "gap_s": 6, "seconds": 60}, freq_mhz="bench"), True),
         ("RT-950 cable keys that spell something else", J("bad-rt950keys", {"do": "rt950.keys", "cable": "1a86:7523", "keys": ["PROGRAM"], "seconds": 30}, freq_mhz="bench"), False),
         ("RT-950 listen in the background while the Pluto's ladder goes out on 440.850", J("ok-rt950ladder", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 150, "background": True}, {"do": "pluto", "args": ["steps", wav, "--gains", "-70,-60,-50,-40"]}, freq_mhz=440.850), True),
         ("RT-950 listen for an hour", J("bad-rt950listen", {"do": "rt950.listen", "cable": "1a86:7523", "seconds": 3600}, freq_mhz="bench", minutes=65), False),
-        ("RT-950 armed upload: waits for the side-key bootloader", J("ok-rt950arm", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400, "timeout": 2700}, freq_mhz="bench", minutes=50), True),
+        ("RT-950 armed upload: waits for the side-key bootloader", J("ok-rt950arm", {"do": "radio.identify", "radio": "rt950"}, {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400, "timeout": 2700}, freq_mhz="bench", minutes=50), True),
         ("RT-950 armed upload whose timeout ends inside the wait", J("bad-rt950arm", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "args": ["--ptt"], "wait_s": 2400}, freq_mhz="bench", minutes=50), False),
         ("RT-950 armed upload without --ptt", J("bad-rt950armptt", {"do": "rt950.flash", "image": "ci-image/rt950-surf2.BTF", "sha256": "0" * 64, "cable": "1a86:7523", "wait_s": 600, "timeout": 1200}, freq_mhz="bench", minutes=25), False),
         ("RT-950 upload of a file outside rt950/", J("bad-rt950flash", {"do": "rt950.flash", "image": "../x.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), False),

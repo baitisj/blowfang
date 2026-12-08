@@ -113,6 +113,7 @@ Steps (`timeout` and `continue_on_error` on any of them):
 | `uv380.rx` | `uv380_i2sprobe.py mod DEV firmware/uv380-openrtx/mod/MODULE` (the checkout's own module, signed by the runner): a receive-only module (docs/uv380-m17-rx.md). `tap` = c6fmtap.c (the C6000's 8 kHz FM tap as audio lines, 0x34 stepped), `tap1c` = c6fmtap_1c.c (0x34 held at 0x1C, 150 s), `phy` = c6phyrx.c (the chip's own 4FSK demodulator's windows), `m17` = c6m17rx.c (M17 decoded on the radio from the tap: LSF callsigns, SMS, stream frames, BERT errors, 150 s), `m17tap` = c6m17rx_tap.c (the same plus the tap's audio lines), `scan` = atscan.c (an RSSI sweep: the AT1846S's receive frequency stepped across 400-480 MHz and put back; never sets its tx bit), `dmr` = c6dmrrx_long.c (the C6000 as a DMR receiver for 60 s: `b` lines with each burst's sync, data type and payload, for `tools/uv380_dmrburst.py rx`; the K6's DMR stream, docs/k6-c4fm.md); none keys. `"background": true` lets a Pluto `send` come while it listens; the job waits for it before it ends. Its lines go to the run folder's `uv380.log` | args: one plan, `tap`, `tap1c`, `phy`, `m17`, `m17tap`, `scan`, `ysf`, `ysftap`, `dmr`, `m17sotto` or `ysfsotto` |
 | `kplug.read` | `bench_kplug.py read --port CABLE --out RUNDIR --private ~/blowfang-work/private/kplug/ID ARGS`: a read-only clone of a stock Baofeng on the UV-21's cable (`"radio": "k6"`: the K6's) that speaks the UV-17 Pro family's programming protocol (UV-21 Pro, UV-17 Pro, UV-5RM, ...): the ident handshake, the F / M / SEND replies, the codeplug as CHIRP reads it, and any `--extra` 64-byte blocks. It sends only the handshake and `R` reads, never a write. It listens first and refuses if it hears the K6's report lines. The codeplug (`clone.img`, CHIRP opens it) holds the channel list, so it stays in the private folder on hamlet; the run folder gets `ident.json`, `summary.json` (channel counts per band, region hashes, strings) and the regions outside the channel memories | only `--ident normal\|color\|gmrs5rh\|f8hppro`, `--model` (CHIRP's tag), `--extra 0xADDR[:0xEND]` (0x40-aligned, ≤ 512 blocks), `--listen-s` ≤ 10; never in the background; the cable's serial-hold logger must let go first (`take_serial`) |
 | `kdh.identify` | `uv21_kdh.py identify --port CABLE --out RUNDIR --radio RADIO --state ~/blowfang-work/state/identity.json ARGS`: asks the radio on the cable who it is, before any flash (Jeff, 2026-12-07). It listens first and sends nothing to a line that is talking; on a quiet line it sends `?` and `T` (our images answer with a banner naming the radio, `blowfang uv32 …`), then the stock CPS ident and `M` (a stock radio answers with its model). Nothing is written to the radio's memory. `identity-RADIO.json` in the run folder says whether it was confirmed, how, and on which port; exit 0 only when it was (radios/uv32/README.md, "The radio says who it is before a flash") | only `--listen-s` ≤ 10; never in the background; the cable's logger must let go first |
+| `radio.identify` | `bench_identify.py RADIO --port PORT --out RUNDIR`: the radio named answers on the port its flash step uses, before any flash ("Identify before flash" below). `k6`: a `K6 ` line, the K6's cable opened read only (`O_RDONLY`: nothing reaches it); `uv21`: its banner or its answer to `um ?` (`um abi=2 room=3000 ...`), asked after 2 s of listening, so a K6 heard first is never written to; `uv380`: the probe image's `bootinfo` (`uv380_dfu.py info`, read only: an STM32F405 with 1 MB flash); `rt950`: SURF2's `diag ... chip 0\|1` line heard read only, else the stock firmware's CPS handshake naming the RT-950. A line naming another radio fails it at once. `identify-RADIO.json` in the run folder says how, with what it heard; exit 0 only when that radio answered | `"radio"`: `k6`, `uv21`, `uv380` or `rt950` (the UV-32 uses `kdh.identify`, the Mini its own steps); `"seconds"` 2..120 to listen; `"recovery": "why"` (uv21, uv380 only) for an image that no longer answers: the KDH bootloader's ACK (after command 42 for `"wait_boot_s"` 5..120) or TYT's DFU device stands in, and the record says recovery; `"cable"` (rt950 only) as for `rt950.listen`; no args; never in the background; on the K6's cable its logger must let go first (`take_serial`) |
 | `kdh.probe` | `uv21_kdh.py probe --port CABLE --out RUNDIR ARGS`: the UV-21 Pro's KDH bootloader handshake, nothing else (with `--wait-boot-s S` the tool sends command 42 every 50 ms until someone switches the radio off and on, which puts it in flash mode with no keys; proven on the UV-21 Pro). Nothing is erased or written. `probe.json` says whether it answered | only `--listen-s` ≤ 10, `--wait-boot-s` ≤ 200; never in the background; the cable's logger must let go first |
 | `kdh.dump` | `uv21_kdh.py dump --port CABLE --out RUNDIR --private ~/blowfang-work/private/uv21/ID ARGS`: captures what the one-page dumper (`radios/uv21/dumper`) sends: a taste of the SPI flash first (`T`: JEDEC ID and 256 bytes per SPI mode; no chip answering ends the step with exit 4), then passes asked for with `D` until enough complete ones agree. The MCU flash, unique ID and SPI flash stay in the private folder; the run folder gets `summary.json` (sizes, hashes, agreement, the JEDEC ID) | only `--passes 1\|2\|3`, `--timeout-s` 60..3000; never in the background |
 | `kdh.console` | `uv21_kdh.py console --port CABLE --out RUNDIR ARGS`: reads the UV-21's cable for `--seconds` into `console.txt`, after sending `--send` (the bring-up image's commands that change nothing; its default is `i`). With `--send ""` it sends nothing, and only then may it run in the background, so a later Pluto step can send while it reads what the image says (SURF's `wake 440.8500 ...` on a CW wake); the job keeps the cable until it ends | `--send` 0-8 of `?irlp`, `--seconds` up to its cap, `--listen-s`, `--baud`; `"background": true` only with `--send ""` |
@@ -139,6 +140,8 @@ builds, its argv), with a test, never a command the job sends.
   k6_update needs the keyed build); modules signed with it (`--key-file` comes from the runner).
 - Never flash acd06ba, a1a86f9 or 35e982f. Every staged file's sha256 is in the job and checked
   again right before its step, so a file restaged after the check is refused.
+- No flash to a radio that hasn't said who it is, in the same job, on the same port, in the last
+  30 minutes ("Identify before flash" below).
 - Modules and programming go over the cable by default, on every radio (Jeff 11-30): `mod.run`
   for a RAM module, the flash steps for images. Over the air (`k6.upload`, `mod.air` then a
   `pluto send`) only for a test that involves the speaker or microphone audio, which needs the
@@ -163,6 +166,49 @@ builds, its argv), with a test, never a command the job sends.
 
 `pause [WHY]` / `resume`: start no new job. `cancel ID`: a waiting job never starts; the running
 one gets SIGTERM at once.
+
+## Identify before flash
+
+Jeff, 2026-12-07: "we must confirm the presence of a given radio via communication/handshake
+identification prior to flashing". Every step that writes a radio's flash (`k6.install`,
+`k6.flash`, `k6.update`, `kdh.flash`, `uv380.flash`, `rt950.flash`, `mini.flash`) and the Mini's
+restart into its update core (`mini.system` `"ask": "update"`) needs an earlier step of the same
+job that heard that radio answer:
+
+| radio | identified by |
+| --- | --- |
+| K6 | `radio.identify` `k6` (its `K6 ` lines, read only) |
+| UV-21 Pro | `radio.identify` `uv21` (SURF answers `um ?`), or `kdh.identify` |
+| UV-32 | `kdh.identify` `"radio": "uv32"` (our images' banners, else the stock CPS ident and model) |
+| UV-380 | `radio.identify` `uv380` (the probe image's bootinfo) |
+| RT-950 Pro | `radio.identify` `rt950` (SURF2's diag line, else the stock CPS model) |
+| UV-5R Mini | `mini.system` `"ask": "id"` (the system image's `BFSY` report with `rf=`), `mini.diag` (N39's telemetry with its magic, build and RF chip), or `kplug.read` with `"radio": "uv5rmini"` (the stock firmware's CPS ident). In our update core, which answers only pings: a `mini.flash` of the same job that passed (its loader's `RESULT 0x00`) counts for the flash after it, and `mini.identify` with `"recovery": "why"` counts as a recovery (an interrupted flash, a system image whose check fails) |
+
+`check_job` refuses a job where such a step has no identification before it. At run time the
+step is refused unless that identification passed, is at most 30 minutes old when the step
+starts (before any armed wait inside it), and was heard on
+the port the step uses (the realpath; `identity.json` in the run folder lists them). A flash uses
+its identification up, so a job that flashes a radio twice identifies it again in between (the
+image just flashed answers: the UV-32 dumper answers `T`, the UV-21's base `um ?`). A radio is
+identified while its image runs, before it goes to its bootloader (`kdh.probe --wait-boot-s`,
+the RT-950's side keys, the Mini's keys-held update mode): the KDH bootloader's handshake can't
+tell a UV-21 from a UV-32, and the Mini's update mode answers pings without a model. For a radio
+whose image no longer answers, `radio.identify` takes `"recovery": "why"` on the UV-21 (the KDH
+bootloader's ACK) and the UV-380 (TYT's DFU device), `mini.identify` on the Mini (its update
+core's pong), and a UV-32 `kdh.flash` takes `"recovery"`,
+which its tool checks against the hub socket the UV-32 was last confirmed on. The K6 and the
+RT-950 have no recovery here; their recovery stays a hands-on job. The Pluto's own firmware
+(`pluto.fw`, `pluto.flash`) is pinned by sha256 in `pluto_fw.py` and is not a radio here.
+
+A UV-21 flash job, for example:
+
+```json
+{"steps": [
+  {"do": "radio.identify", "radio": "uv21"},
+  {"do": "kdh.probe", "args": ["--wait-boot-s", "60"]},
+  {"do": "kdh.flash", "image": "~/blowfang-work/images/uv21-c1/base.bin", "sha256": "...", "commit": "..."}
+]}
+```
 
 ## The radios' cables
 

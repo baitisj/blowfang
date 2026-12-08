@@ -48,8 +48,25 @@ def stage(work, name, data):
     return str(p), br.sha256(str(p))
 
 
-def job(jid="j1", *steps, **kw):
-    return dict(dict(id=jid, who="t1", freq_mhz=440.850, minutes=10, checkout=REPO, steps=list(steps)), **kw)
+def identified(steps):
+    """steps with each radio identified just before a step that writes it (the identify-before-flash
+    rule, Jeff 2026-12-07; its own tests below build jobs with identify=False)"""
+    out = []
+    for s in steps:
+        r = br.gated_radio(s)
+        if r == "uv5rmini":
+            out.append({"do": "mini.diag"})
+        elif r == "uv32":
+            out.append({"do": "kdh.identify", "radio": "uv32"})
+        elif r:
+            out.append({"do": "radio.identify", "radio": r})
+        out.append(s)
+    return out
+
+
+def job(jid="j1", *steps, identify=True, **kw):
+    steps = identified(steps) if identify else list(steps)
+    return dict(dict(id=jid, who="t1", freq_mhz=440.850, minutes=10, checkout=REPO, steps=steps), **kw)
 
 
 def problems(j):
@@ -557,7 +574,7 @@ def test_job_end_stops_its_background_logger(work, monkeypatch):
 
 def test_changed_file_refused_at_run_time(work):
     p, h = stage(work, "k.bin", KEY)
-    j = job("a", {"do": "k6.update", "image": p, "sha256": h, "commit": "8a78fb5"})
+    j = job("a", {"do": "k6.update", "image": p, "sha256": h, "commit": "8a78fb5"}, identify=False)
     open(p, "ab").write(b"x")
     res = br.run_job(j, str(work / "rd"), Rig())
     assert res["status"] == "failed" and "sha256 differs" in res["reason"]
@@ -1748,7 +1765,8 @@ class FakeMini:
         if tool == "mini_native_diag.py":
             if self.diag > 0:
                 self.diag -= 1
-                return 0, None, json.dumps({"build": 39, "tx_keyed": self.keyed})
+                return 0, None, json.dumps({"magic": "0x4e333921", "build": 39, "rf_chip": "0x4829",
+                                            "tx_keyed": self.keyed})
             return 1, None, "Traceback\nSystemExit: no answer"
         if tool == "mini_image.py":
             return (0 if self.trial_ok else 1), None, "trial image" if self.trial_ok else "NOT a trial image"
@@ -2060,3 +2078,13 @@ def test_identify_reassigns_the_uv21s_silent_cable_to_the_mini_but_never_the_k6s
     assert rc[0] == 1
     assert not br.identify_args_ok(["--reassign", "--save"]) and not br.identify_args_ok(["--reassign"])
     assert br.identify_args_ok(["--assign", "uv5rmini=p", "--reassign", "--save"])
+
+
+def test_the_docstring_lists_every_step_one_a_line():
+    """the module docstring's step list (one a line: two branches adding steps don't collide)
+    names exactly STEP_TIMEOUT's steps"""
+    doc = br.__doc__
+    block = doc[doc.index("turned into one command of the bench's own tools:\n"):doc.index("There is no step")]
+    listed = [ln.strip() for ln in block.splitlines()[1:] if ln.strip()]
+    assert all(" " not in x and "," not in x for x in listed)
+    assert sorted(listed) == sorted(br.STEP_TIMEOUT)
