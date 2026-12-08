@@ -124,6 +124,7 @@ c/common/
 !c/common/surf_core.inc
 # the BK4819 family's receiver: only the BK radios' SURFs and bases include it
 !c/common/bk_rx.inc
+!c/common/bk_start.inc
 !c/common/bk_rx_host.c
 # one receiver's SURF state machine: only the UV-21, Mini and RT-950 SURFs include it
 !c/common/surf_rx1.inc
@@ -191,6 +192,7 @@ c/common/
 !c/common/surf_core.inc
 # the BK4819 family's receiver: only the BK radios' SURFs and bases include it
 !c/common/bk_rx.inc
+!c/common/bk_start.inc
 !c/common/bk_rx_host.c
 # one receiver's SURF state machine: only the UV-21, Mini and RT-950 SURFs include it
 !c/common/surf_rx1.inc
@@ -357,6 +359,18 @@ tools/bench_kplug.py
 # the tool keys an image with the module key before it flashes (modem.picmod)
 modem/__init__.py
 modem/picmod.py
+# the base in C (radios/uv32/base): SURF on the shared receive core. It includes the UV-21's SURF
+# with its own layout, the UV-21 base's glyphs, the shared bus and gate, and the start-up words
+# chosen by the chip's ID (tests/test_uv32_base.py runs the image on the emulated board)
+radios/uv21/surf/uv21_surf.c
+radios/uv21/surf/uv21_surf.h
+radios/uv21/base/mono_glyphs.h
+c/common/bk4829.c
+c/common/bk4829.h
+c/common/bk_rx.inc
+c/common/bk_start.inc
+c/common/surf_core.inc
+c/common/surf_rx1.inc
 
 [uv5rmini]
 .github/workflows/uv5rmini.yml

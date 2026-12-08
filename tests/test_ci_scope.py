@@ -94,8 +94,9 @@ def test_the_map_is_complete():
     ("modem/dmrsotto.py", {"k6": True, "uv380": True, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": False, "bench": False}),   # c4dmr
     ("c/k6/mod/ft8.c", {"k6": True, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": False, "bench": False}),
     # (the Mini's SURF module, mod/surf.c, is the UV-21's SURF and this core)
-    ("c/common/surf_core.inc", {"k6": True, "uv380": False, "uv380-openrtx": False, "rt950": True, "uv21": True, "uv32": False, "uv5rmini": True, "bench": False}),
-    ("radios/uv21/surf/uv21_surf.c", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": True, "uv32": False, "uv5rmini": True, "bench": False}),
+    ("c/common/surf_core.inc", {"k6": True, "uv380": False, "uv380-openrtx": False, "rt950": True, "uv21": True, "uv32": True, "uv5rmini": True, "bench": False}),
+    ("radios/uv21/surf/uv21_surf.c", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": True, "uv32": True, "uv5rmini": True, "bench": False}),   # the UV-32's base includes it
+    ("radios/uv32/base/surf.c", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": True, "uv5rmini": False, "bench": False}),
     ("sotto", {"k6": True, "uv380": True, "uv380-openrtx": True, "rt950": False, "uv21": True, "uv32": False, "uv5rmini": False, "bench": False}),   # [S12] sotto 1200 decode
     ("docs/uv380-port.md", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": False, "bench": False}),
     # the Pluto and the bench runner run only the bench tools' Python tests, no radio's firmware

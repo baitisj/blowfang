@@ -109,7 +109,7 @@ back (worked once, on the UV-21 Pro; likely here, not yet proven), or keep the r
 | 3 | **Jeff's go.** One local job: the stock radio says who it is (the CPS ident and its model reply), then the bootloader handshake, flash the dumper (one package), capture two agreeing passes (about 4 minutes each: 128 KB of MCU flash, 2 MB of SPI flash), then the memory outside the flash. A radio that doesn't answer as a UV-32, or a failed handshake, ends the job with nothing written | `kdh.identify`, `kdh.probe --wait-boot-s 200`, `kdh.flash` (with `"battery"`: what the screen showed), `kdh.dump --passes 2 --extras`, all with `"radio": "uv32"` | one power cycle while the probe listens |
 | 4 | Read the dump on hamlet: the stock firmware's pins and register sequences against the public notes, the bootloader's command loop against the UV-21's, the calls into page 0 | none | none |
 | 5 | The bring-up image: screen, keys, chip IDs, a console. The dumper says who it is (its banner), and the probe's command 42 resets it into the bootloader; the bring-up image resets on command 42 too, so everything after it is hands-free | `kdh.identify`, `kdh.probe --wait-boot-s 20`, `kdh.flash`, `kdh.console` | none (one power cycle if the dumper stopped in step 3's extras) |
-| 6 | The port: SURF as the main screen, signed RAM modules over the cable, the CW wake on 440.850 MHz | `kdh.identify`, `kdh.probe --wait-boot-s 20`, `kdh.flash` (keyed) | none |
+| 6 | The port: SURF as the main screen with the CW wake on 440.850 MHz ([base/](base/README.md), built and run on the emulated board already), then signed RAM modules over the cable | `kdh.identify`, `kdh.probe --wait-boot-s 20`, `kdh.flash` (keyed) | none |
 
 The firmware, the unique ID and the SPI flash (which holds the owner's channels) go to
 `~/blowfang-work/private/uv32/<job id>/` on hamlet, never to the run folder: bench results are
@@ -234,7 +234,7 @@ report says so and the image carries on).
 |---|---|---|
 | [WaveX](https://github.com/uv32-wavex/wavex-uv32) (uv32-wavex/wavex-uv32) | GPL-3.0 | Facts: its `docs/HARDWARE.md` pin map, bootloader notes and squelch tables. No code is copied into this folder, which stays MIT. Its release binary is the fallback firmware |
 | [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry) | MIT (its `core/c4fm` is GPL-2.0-or-later) | Its BK4819 driver and 8-bit-bus display code may be reused; it does not support the UV-32 |
-| blowfang `c/common/surf_core.inc`, the UV-21's SURF and module loader | MIT | The port's base: SURF on a new board layer |
+| blowfang `c/common` (the shared BK core, [docs/bk-core.md](../../docs/bk-core.md)), the UV-21's SURF and module loader | MIT | The port's base: SURF on a new board layer |
 | Baofeng's stock firmware and bootloader | theirs | Read for facts; kept private on hamlet; never committed or redistributed |
 
 ## The port, in outline
@@ -248,9 +248,12 @@ is a small C firmware of our own, MIT:
    screen's data pins), the knob;
 2. the bring-up image on that layer, which reports what the board really is before anything
    bigger runs: chip IDs, every key, a screen test pattern;
-3. SURF as the main screen, from `c/common/surf_core.inc` with the UV-21's vertical layout on the
-   RT-950-sized screen, receive only at first: the transmit paths (PC1, PC2) and the RF chip's
-   transmit bits stay off in the image, as on the UV-21;
+3. SURF as the main screen, on the shared BK core in `c/common` with the UV-21's vertical layout
+   on the RT-950-sized screen, receive only at first: the transmit paths (PC1, PC2) and the RF
+   chip's transmit bits stay off in the image, as on the UV-21. **This is [base/](base/README.md)**
+   (`make base`, 19.5 KB): written from the public pin map ahead of the radio and run only on the
+   emulated board, so it is not flashed before the bring-up image has shown the pins and keys to
+   be right;
 4. the module loader with signed modules over the cable (the keyed build), the CW wake on
    440.850 MHz, then the things this radio has that the others don't: GPS, the BLE serial module
    and its link to a phone or keyboard, the FM broadcast chip.
