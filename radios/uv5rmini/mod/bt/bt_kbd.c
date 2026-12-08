@@ -261,6 +261,11 @@ static void kbd_adv(const u8 *b, int n) {
   }
 }
 
+/* the keyboard's L2CAP frames that come in pieces, put back together (kbd_frag) */
+static u8 kf_b[72];
+static u16 kf_n, kf_want;
+static u32 kf_frags, kf_whole, kf_lost;
+
 /* ---- pairing (LE legacy, the radio the initiator) ---- */
 static void smp_send(const u8 *d, int n) {
   K.t_smp = now_ms();
@@ -678,6 +683,7 @@ static int kbd_event(const u8 *b, int n) {
       return 1;
     }
     kbd_h = (u16)(b[4] | (b[5] & 0x0F) << 8);
+    kf_n = kf_want = 0;                            /* (no piece of an old link's frame) */
     K.peer_t = b[7] & 1u;
     K.why = 0;                                     /* (why: this link's failure, if it has one) */
     memcpy(K.peer, b + 8, 6);
@@ -752,23 +758,23 @@ static int kbd_event(const u8 *b, int n) {
 
 /* the keyboard's L2CAP in pieces (start + continuations, or a start cut short): put together
    and said, so a pairing packet that comes in two never goes missing unseen */
-static u8 kf_b[72];
-static u16 kf_n, kf_want;
-static u32 kf_frags, kf_whole, kf_lost;
 static void kbd_acl(u16 cid, const u8 *d, int n);
 static void kbd_frag(const u8 *b, int n) {
   char t[64], *p;
-  int pb = (b[1] >> 4) & 3, len = n - 4;
+  int pb, len;
+  if (n < 4) return;
+  pb = (b[1] >> 4) & 3;
+  len = n - 4;
   kf_frags++;
   p = mm_int(mm_put(t, "kbd frag pb="), pb);
   p = mm_int(mm_put(p, " n="), n);
   p = mm_int(mm_put(p, " have="), kf_n);
   mm_int(mm_put(p, " want="), kf_want);
   line(t);
-  if (len < 0) return;
   if (pb != 1) {                                   /* a start: L2CAP length + 4 header bytes */
+    u32 want = len >= 2 ? (u32)(b[4] | b[5] << 8) + 4u : 0;   /* (in 32 bits: 0xFFFF + 4 wrapped) */
     kf_n = 0;
-    kf_want = len >= 2 ? (u16)((b[4] | b[5] << 8) + 4u) : 0;
+    kf_want = want <= sizeof kf_b ? (u16)want : 0xFFFFu;   /* too long: lost below */
   } else if (!kf_want) {
     kf_lost++;
     return;
