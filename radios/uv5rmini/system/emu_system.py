@@ -637,6 +637,9 @@ def main():
     ap.add_argument("--ble", type=Path, help="mod/ble.c built with -D BLE_DRY -D BLE_SECONDS=2: after the first "
                     "report it runs its queue, timers and interrupts round a stand-in for JieLi's controller, "
                     "and returns 0 with every interrupt put back")
+    ap.add_argument("--ble-kbd", action="store_true", help="the --ble module was built with -D BT_KBD too (the "
+                    "keyboard host, with or without -D BT_SERIAL): it opens the keyboard (scanning, stand-in), "
+                    "closes it at the end, and says the keyboard's lines")
     ap.add_argument("--tx", type=Path, help="mod/txtest.c built --level 4 -D TXTEST_SIM: after the first report "
                     "it walks the transmit gate's edges (see the top of this file); needs --module-key and sets "
                     "--short")
@@ -684,6 +687,8 @@ def main():
         ap.error("--scan needs --module-key")
     if o.ble and not o.module_key:
         ap.error("--ble needs --module-key")
+    if o.ble_kbd and not o.ble:
+        ap.error("--ble-kbd goes with --ble")
     if not 1 <= o.ble_link_frames <= 9:
         ap.error("--ble-link-frames 1..9")
     # the Bluetooth link's frames go out five an over (mod/link.h LINK_MANY_PKTS): the last
@@ -933,12 +938,15 @@ def main():
         script += load(mini_mod.sign(o.ble.read_bytes(), key, 530), "BFSY 7 mod run 00000212",
                        re.compile("ble up" + state), re.compile("ble adv" + state),
                        re.compile(gates % "[37bf]"),
-                       re.compile(r"ble dry msgs 2 ticks 1$"),
-                       re.compile(r"ble end t=2\d\d\d posts=\d+ wakes=1 ev=0 evt=00000000 last=00000000 heap=0 "
-                                  r"irq=00000000$"),
+                       *(["kbd st=1 why=00", "kbd st=0 why=00"] if o.ble_kbd else []),
+                       # (the stand-in's advertising start is a message: none without the service)
+                       re.compile(r"ble dry msgs [12] ticks 1$" if o.ble_kbd else r"ble dry msgs 2 ticks 1$"),
+                       re.compile(r"ble end t=2\d\d\d posts=\d+ wakes=%s ev=0 evt=00000000 last=00000000 heap=0 "
+                                  r"irq=00000000$" % ("[01]" if o.ble_kbd else "1")),
                        re.compile(gates % "[0-9a-f]"),
                        "ble rc 0 at 00000000 qfull 0 sem 1",
                        "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0",
+                       *(["kbd st=0 bonded=0 why=00 adv=0 reports=0 keys=0 in=0 rep=0 rssi=0"] if o.ble_kbd else []),
                        "BFSY 7 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.tx:
