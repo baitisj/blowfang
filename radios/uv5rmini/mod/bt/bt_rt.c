@@ -118,7 +118,14 @@ const int config_btctler_hci_standard = 0;
 /* with the keyboard host: also LE_MASTER | LE_SCAN | LE_INIT (1, 8, 16), and LE encryption
  * (feature bit 0) for the keyboard's link; a second link record when the BLE-KISS service
  * advertises beside it */
+#ifdef BT_DLE
+/* -D BT_DLE: LE Data Length Extension (feature bit 5) and 251-byte packets, as JieLi's
+ * CONFIG_BLE_HIGH_SPEED: a peer may then send a frame longer than 27 bytes in one packet (the
+ * stand-in keyboard's 65-byte SC public key: hamlet held its later pieces, 2026-12-08) */
+const unsigned long long config_btctler_le_features = 1 | 1u << 5;
+#else
 const unsigned long long config_btctler_le_features = 1;
+#endif
 #ifdef BT_SERIAL
 const int config_btctler_le_roles = 1 | 2 | 4 | 8 | 16;
 const int config_btctler_le_hw_nums = 2;
@@ -132,7 +139,11 @@ const int config_btctler_le_roles = 2 | 4;         /* LE_SLAVE | LE_ADV */
 const int config_btctler_le_hw_nums = 1;
 #endif
 const int config_btctler_le_rx_nums = 7;
+#ifdef BT_DLE
+const int config_btctler_le_acl_packet_length = 251;
+#else
 const int config_btctler_le_acl_packet_length = 27;
+#endif
 const int config_btctler_le_acl_total_nums = 7;
 const int config_btctler_le_master_multilink = 0;
 const int config_btctler_le_slave_multilink = 0;
@@ -185,6 +196,7 @@ int ll_hci_create_conn_ext(const u8 *param);       /* HCI LE Create Connection's
 int ll_hci_create_conn_cancel(void);
 int ll_hci_start_encryption(u16 handle, u32 rand_lo, u32 rand_hi, u16 ediv, const u8 *ltk);
 int ll_hci_get_le_rand(void);                      /* answered by a command complete (0x2018) */
+void ll_hci_set_data_length(u16 handle, u16 tx_octets, u16 tx_time);
 int ll_hci_connection_update(u16 handle, u16 int_min, u16 int_max, u16 latency, u16 timeout,
                              u16 ce_min, u16 ce_max);
 #endif
