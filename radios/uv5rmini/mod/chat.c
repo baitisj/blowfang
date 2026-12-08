@@ -480,12 +480,11 @@ static int radio_keys(uint32_t now) {
 
 #ifdef CHAT_BT
 #ifndef CHAT_HUSH
-#define CHAT_HUSH 1                     /* while the keyboard connects and pairs (up to its
+#define CHAT_HUSH 0                     /* 1: while the keyboard connects and pairs (up to its
                                            passkey) and nothing is on the air, the chat does no
-                                           radio key reads, RF reads or drawing: with them the
-                                           stand-in stalled before the passkey on 3 of 4 tries
-                                           (bench 12-08, mini-chatkbd-b189017-a), without them
-                                           it paired first time (CHAT_DIAG=7 and 15) */
+                                           radio key reads, RF reads or drawing. Off: the stalls
+                                           that suggested it were the stand-in's kernel dropping
+                                           our first pairing packet (docs/uv5rmini-chat.md) */
 #endif
 static uint8_t kb_state;
 static int keyboard(void) {
