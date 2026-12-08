@@ -707,6 +707,9 @@ def main():
     ap.add_argument("--batt", type=Path, help="mod/batt.c built: the battery's divider read through the chip's "
                     "converter (the model answers 731 on PB3's channel and a rail on the others), said in one "
                     "line, and the converter's control register put back; needs --module-key and sets --short")
+    ap.add_argument("--btsym", type=Path, help="mod/btimg.c built --level 5 -D BTIMG_SYMS_ONLY: every controller "
+                    "function a host needs found by api->bt->sym in the image's code, and a name it lacks refused, "
+                    "said in one line; needs --module-key and sets --short")
     ap.add_argument("--cal", type=Path, help="mod/cal.c built: the settings flash's ID and the calibration block "
                     "0xF000 to 0xF27F, read twice through SPI1 and said sixteen bytes a line; needs --module-key "
                     "and sets --short")
@@ -753,6 +756,7 @@ def main():
         ("--ble-link", o.ble_link),
         ("--chat", o.chat),
         ("--batt", o.batt),
+        ("--btsym", o.btsym),
         ("--cal", o.cal),
         ("--tx-hang", o.tx_hang),
         ("--hsenc", o.hsenc),
@@ -774,6 +778,7 @@ def main():
         o.ble_link,
         o.chat,
         o.batt,
+        o.btsym,
         o.cal,
         o.tx_hang,
         o.hsenc,
@@ -1114,6 +1119,13 @@ def main():
                        f"batt raw={BATT_RAW} n8={BATT_RAW >> 2} mv={batt_mv(BATT_RAW)} min={BATT_RAW} max={BATT_RAW} n=16",
                        "BFSY 8 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
+    if o.btsym:
+        # module level 5 (image 8): the controller's call table (mod/btimg.c, the names only)
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.btsym.read_bytes(), key, 575), "BFSY 8 mod run 0000023F",
+                       "btimg syms n=42/42 none=0 flash=1",
+                       "BFSY 8 mod end 00000000")
+        script += [(None, report(0xFF, 0), None)]
     if o.cal:
         # the calibration (mod/cal.c): the settings flash's ID, the block twice, sixteen bytes a line
         now["mod"] = 2
@@ -1409,6 +1421,8 @@ def main():
             want_tunes = want_tunes + [START_HZ] * (2 + 2 * len(sweep))
         if o.batt:
             want_tunes = want_tunes + [START_HZ]       # the image's tune behind the battery module
+        if o.btsym:
+            want_tunes = want_tunes + [START_HZ]       # and behind the call table's module
         if o.cal:
             want_tunes = want_tunes + [START_HZ]       # and behind the calibration module
         if o.hsenc:

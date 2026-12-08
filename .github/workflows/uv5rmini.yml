@@ -136,11 +136,19 @@ jobs:
       # SDK commit and never committed here; radios/uv5rmini/core/Makefile checks their SHA-256
       # before linking. update.a is the cable-update library; from cpu.a the core takes only the
       # flash driver, the ENC cipher and the pin driver. btctrler.a is the Bluetooth controller
-      # the Bluetooth RAM module (mod/ble.c) links; tools/mini_mod.py checks its SHA-256.
-      - name: JieLi update.a, cpu.a and btctrler.a (fw-AC63_BT_SDK, pinned commit)
+      # the Bluetooth RAM module (mod/ble.c) links; tools/mini_mod.py checks its SHA-256. From
+      # image 8 the system image links btctrler.a too, with crypto_toolbox_Osize.a (SSP's P-192)
+      # and system.a's lbuf (radios/uv5rmini/system/Makefile checks all four).
+      - name: JieLi's archives (fw-AC63_BT_SDK, pinned commit)
         run: |
           mkdir -p "$HOME/jieli/liba"
-          for lib in update.a cpu.a btctrler.a; do
+          for lib in \
+            update.a \
+            cpu.a \
+            btctrler.a \
+            crypto_toolbox_Osize.a \
+            system.a \
+            ; do
             curl -fsSL -o "$HOME/jieli/liba/$lib" \
               "https://raw.githubusercontent.com/Jieli-Tech/fw-AC63_BT_SDK/$JL_SDK_COMMIT/cpu/br23/liba/$lib"
           done
@@ -249,6 +257,12 @@ jobs:
           # the battery's divider through the chip's converter (mod/batt.c): one line, nothing keyed
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/batt.c \
             -o "$RUNNER_TEMP/mods/batt.m5u"
+          # image 8's Bluetooth controller through module level 5 (mod/btimg.c): for the radio
+          # (LE advertising, classic inquiry, 30 s) and its call table alone, as the simulator runs it
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btimg.c --level 5 \
+            -o "$RUNNER_TEMP/mods/btimg.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btimg.c --level 5 \
+            -D BTIMG_SYMS_ONLY -o "$RUNNER_TEMP/mods/btsym.m5u"
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"
@@ -617,6 +631,9 @@ jobs:
             --chat "$RUNNER_TEMP/mods/chatsim.m5u" --chat-gear
           system system-batt tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --batt "$RUNNER_TEMP/mods/batt.m5u"
+          # module level 5: every controller function a host needs, found in the image's code
+          system system-btsym tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --btsym "$RUNNER_TEMP/mods/btsym.m5u"
           # the calibration module: the settings flash's ID and its block twice through SPI1, the
           # display's select held off, and nothing but the ID and the read command sent to it
           system system-cal tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \

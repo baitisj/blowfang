@@ -53,11 +53,14 @@
 /* Level 5 (image 8): JieLi's dual-mode Bluetooth controller lives in the image (system/bt.c).
  * A module is the host: it gives bt_run its two calls and runs inside it until it calls bt_end.
  *   in     what the controller sends up, in the module's loop (never from an interrupt): HCI
- *          events (type 4, copied, up to 72 bytes) and ACL data (type 2) IN THE CONTROLLER'S OWN
+ *          events (type 4, copied, up to 72 bytes: a longer one, such as an extended inquiry
+ *          result's 257, arrives cut to 72) and ACL data (type 2) IN THE CONTROLLER'S OWN
  *          BUFFER, which the host gives back when it is done with it: LE data with
  *          bt_sym("ll_hci_private_free_dma_rx"), classic with "lmp_hci_private_free_acl_packet"
  *   poll   the host's own work, between the controller's; keep it short (the headset's eSCO
- *          wants a pass every 5 ms or less), say nothing long on the cable while a link is up
+ *          wants a pass every 5 ms or less), say nothing long on the cable while a link is up;
+ *          call api->poll about every 100 ms and end on nonzero (the cable's stop). The image
+ *          feeds the watchdog itself every 100 ms while the controller runs.
  * bt_run returns bt_end's rc (or -1: already running / no host, -203: the controller did not
  * start); everything is put back (interrupts, the crystal's capacitors). bt_acl sends data to
  * the controller (HCI ACL, as JieLi's H4 download). bt_sym gives a controller function by its

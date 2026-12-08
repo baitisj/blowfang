@@ -134,6 +134,10 @@ int os_taskq_pend(const char *fmt, int *msg, int n) {
       return OS_TASKQ;
     }
     timers_run(now);
+    if (A->ticks() - last_feed > 1000u) {          /* 100 ms: the watchdog, as delay() does */
+      last_feed = A->ticks();
+      A->delay_us(1);
+    }
     while (in_tail != in_head) {                   /* what the controller sent up */
       u32 i = in_tail;
       if (in[i].type == 2 && in[i].p) H->in(2, in[i].p, in[i].n);
