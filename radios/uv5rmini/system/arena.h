@@ -15,6 +15,7 @@ char arena_state(void);                 /* for the report's mod=: 0 nothing yet,
                                            refused, 4 the watchdog ended it, 5 one is running */
 /* the serial of a module the watchdog ended before this start; 0 for none. Read once. */
 u32 arena_hung(void);
+void bt_crumb_say(void);                /* bt.c: where a Bluetooth run the watchdog ended was */
 
 /* main.c, for arena.c */
 void sys_say(const char *s);
