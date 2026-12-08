@@ -7,11 +7,6 @@
  "running": null,
  "waiting": [
   {
-   "id": "mini-hsjeff-8945e32-a-stop",
-   "who": "mini",
-   "not_before": null
-  },
-  {
    "id": "mini-hsjeff-8945e32-a-post",
    "who": "mini",
    "not_before": null
@@ -47,14 +42,14 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-08T20:32:41Z",
+   "utc": "2026-12-08T20:32:53Z",
    "state": "OK",
-   "why": "7927 mV (reading 729 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 729,
-   "n8": 182,
-   "mv": 7927,
-   "seen": "2026-12-08T20:32:41Z"
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058,
+   "seen": "2026-12-08T20:32:53Z"
   }
  },
- "updated": "2026-12-08T20:32:42Z"
+ "updated": "2026-12-08T20:32:53Z"
 }
