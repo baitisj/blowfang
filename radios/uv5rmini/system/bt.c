@@ -316,6 +316,14 @@ void lmp_private_get_esco_data_len(void);
 void lmp_private_get_esco_remain_buffer_size(void);
 void lmp_private_get_esco_conn_exist(void);
 void ll_hci_private_free_dma_rx(u8 *rx_head);
+void ll_hci_set_data_length(u16 h, u16 tx_octets, u16 tx_time);
+/* crypto_toolbox_Osize.a's micro-ecc: P-256 for LE Secure Connections, done by the host (the
+ * controller's own LE P-256 commands end in weak hooks that do nothing) */
+int uECC_make_key(u8 *pub, u8 *priv, const void *curve);
+int uECC_shared_secret(const u8 *pub, const u8 *priv, u8 *secret, const void *curve);
+int uECC_valid_public_key(const u8 *pub, const void *curve);
+const void *uECC_secp256r1(void);
+void uECC_set_rng(int (*rng)(u8 *dest, unsigned size));
 static const struct { const char *name; void *f; } syms[] = {
   S(lmp_hci_reset)
   S(lmp_hci_write_local_address)
@@ -373,6 +381,12 @@ static const struct { const char *name; void *f; } syms[] = {
   S(ll_hci_get_le_rand)
   S(ll_hci_connection_update)
   S(ll_hci_private_free_dma_rx)
+  S(ll_hci_set_data_length)
+  S(uECC_make_key)                          /* LE Secure Connections (the K250) */
+  S(uECC_shared_secret)
+  S(uECC_valid_public_key)
+  S(uECC_secp256r1)
+  S(uECC_set_rng)
 };
 
 int strcmp(const char *a, const char *b) {

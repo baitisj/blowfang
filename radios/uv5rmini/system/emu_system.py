@@ -1125,7 +1125,7 @@ def main():
         # module level 5 (image 8): the controller's call table (mod/btimg.c, the names only)
         now["mod"] = 2
         script += load(mini_mod.sign(o.btsym.read_bytes(), key, 575), "BFSY 8 mod run 0000023F",
-                       "btimg syms n=42/42 none=0 flash=1",
+                       "btimg syms n=48/48 none=0 flash=1",
                        "BFSY 8 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.cal:
