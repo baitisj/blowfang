@@ -117,8 +117,15 @@ pairing mode), outside his working hours.
    **State 2026-12-08:** built (43,312 B of code with the codebook, 46 KB of the arena left,
    3,336 B of encoder state); in the simulator its superframes equal the PC's bit for bit
    (`system-hsenc`). CVSD on the PC: 300 Hz and 1 kHz tones at -10 dBFS come back at 41 and
-   36 dB SNR, 2.5 kHz at 15 dB (slope overload, as CVSD at 64 kbit/s does). The radio's timing
-   is the next run.
+   36 dB SNR, 2.5 kHz at 15 dB (slope overload, as CVSD at 64 kbit/s does).
+   **On the radio (12-08):** the same 99 superframes as the PC, bit for bit. Per 10 ms block
+   CVSD decoding takes 3.3 ms and the encoder 5.0 ms on average (11.7 ms together in the busiest
+   block): too slow for live speech beside Bluetooth at the clock the image runs today, which
+   the instruction counts put near 24 MHz. Two levers: (a) the image raises the CPU clock (the
+   Bluetooth controller needs the PLL set anyway; JieLi's apps run this chip at 96 MHz and up),
+   4x or more; (b) the CVSD decoder's filter loses its folded-tap lookup and ring index (about
+   78,000 instructions a block now; a straight double-length history and a full tap table
+   should cut it by half or more). With (a) alone the chain is near 20 % of the CPU.
 2. **Image 8 (the Bluetooth thread's step B, a flash):** the dual-mode controller and the
    crypto in the image, the classic entry points exported to modules.
 3. **Headset host (RAM module):** classic HCI, L2CAP, SDP, RFCOMM, HFP AG, eSCO + CVSD.
