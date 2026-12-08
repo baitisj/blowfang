@@ -19,6 +19,7 @@
 #define HAG_STEP_MS 20000u                        /* the most a step may take */
 #define HAG_PAGE_MS 12000u
 #define HAG_GRACE_MS 1500u                        /* a headset that called us may open HFP itself */
+#define HAG_BYE_MS 2000u                          /* after the peer closes RFCOMM, it may end the link */
 #ifndef HAG_DIAL_BACK
 #define HAG_DIAL_BACK 1                           /* 0: never SDP/RFCOMM to a device that called us */
 #endif
@@ -41,7 +42,7 @@ static struct {
   uint8_t st, have_key, bond[6], key[16];
   uint8_t peer[6], called, encrypted;            /* called: the headset made the link */
   uint16_t h, sco;
-  uint32_t t_st, t_grace;
+  uint32_t t_st, t_grace, t_bye;                 /* t_bye: the peer hung up; drop the link then */
   /* inquiry: the strongest audio device heard */
   uint8_t best[6], best_psrm, have_best;
   int8_t best_rssi;
@@ -70,8 +71,12 @@ static struct {
   /* audio */
   cvsd_dec_t dec;
   int16_t pcm[HAG_PCM_N];
-  uint32_t pcm_h, pcm_t, esco_in, esco_lost;
+  uint32_t pcm_h, pcm_t, esco_in, esco_lost, n_esco;
   uint8_t idle[HAG_ESCO_LEN];
+#ifdef HAG_TONE
+  cvsd_enc_t tone_enc;                             /* the test tone the radio sends back */
+  uint8_t tone_ph;
+#endif
 } S;
 
 /* ---- small helpers ---- */
@@ -162,6 +167,7 @@ static void l2_close(int which) {
   c->st = CH_FREE;
 }
 static void ch_up(hag_ch_t *c);
+static void hung_up(void);
 static void sig_in(const uint8_t *p, int n) {
   while (n >= 4) {
     uint8_t code = p[0], id = p[1], r[16];
@@ -232,8 +238,8 @@ static void sig_in(const uint8_t *p, int n) {
         sig(0x07, id, r, 4);
         c = ch_lcid(rd16(d));
         if (c) {
-          if (c == &S.ch[L_RFCOMM]) S.rf = RF_OFF;
           c->st = CH_FREE;
+          if (c == &S.ch[L_RFCOMM]) hung_up();
         }
         break;
       case 0x08:                                   /* echo */
@@ -554,6 +560,20 @@ static void rf_open_now(void) {
   set_st(HAG_SLC);
   say("hag rfcomm open");
 }
+/* the peer closed RFCOMM (DISC, DM or the L2CAP channel): the service level connection is gone.
+ * The ACL is not dropped at once, so our UA and L2CAP answers get out and the peer can end the
+ * link itself; if it has not after HAG_BYE_MS, we do. */
+static void hung_up(void) {
+  S.rf = RF_OFF;
+  S.rf_msc_in = S.rf_msc_out = 0;
+  if (S.sco != NONE) C->disconnect_sync_connection(S.sco, 0x13);
+  S.slc = 0;
+  if (S.st >= HAG_RFCOMM && !S.t_bye) {
+    say("hag hung up");
+    S.t_bye = C->now_ms() + HAG_BYE_MS;
+    if (!S.t_bye) S.t_bye = 1;
+  }
+}
 static void at_line(const char *l);
 static void rf_in(const uint8_t *p, int n) {
   uint8_t dlci, ctl;
@@ -600,10 +620,7 @@ static void rf_in(const uint8_t *p, int n) {
     case 0x0F:                                     /* DM */
     case 0x43:                                     /* DISC */
       if (ctl == 0x43) rf_ua(dlci);
-      if (dlci == S.rf_dlci || dlci == 0) {
-        S.rf = RF_OFF;
-        if (S.st >= HAG_RFCOMM) C->disconnect(S.h, 0x13);
-      }
+      if (dlci == S.rf_dlci || dlci == 0) hung_up();   /* the UA leaves before the link goes */
       break;
     case 0xEF:                                     /* UIH */
       if (dlci == 0 && len >= 2) {                 /* multiplexer control */
@@ -758,6 +775,11 @@ static void esco_poll(void) {
   uint8_t *p;
   int16_t tmp[HAG_ESCO_LEN];
   while (C->get_esco_packet && (p = C->get_esco_packet(&n, &hash)) != 0) {
+#ifdef HAG_TRACE                                   /* the first packet, then one in 200: size, bytes 0-2 */
+    if (S.esco_in == 0 || S.n_esco % 200u == 0)
+      sayx("hag esco ", (uint32_t)n << 24 | (n > 0 ? p[0] : 0u) << 16 | (n > 1 ? p[1] : 0u) << 8 | (n > 2 ? p[2] : 0u));
+    S.n_esco++;
+#endif
     if (n > 0 && n <= HAG_ESCO_LEN) {
       cvsd_decode(&S.dec, p, tmp, (unsigned)n);    /* a byte is one 8 kHz sample */
       for (k = 0; k < n; k++) {
@@ -765,6 +787,13 @@ static void esco_poll(void) {
         S.pcm[S.pcm_h++ & (HAG_PCM_N - 1)] = tmp[k];
       }
       S.esco_in += (uint32_t)n;
+#ifdef HAG_TONE                                    /* 1 kHz back instead of silence, to test the way out */
+      {
+        static const int16_t sine8[8] = {0, 5657, 8000, 5657, 0, -5657, -8000, -5657};
+        for (k = 0; k < n; k++) tmp[k] = sine8[S.tone_ph++ & 7u];
+        cvsd_encode(&S.tone_enc, tmp, S.idle, (unsigned)n);
+      }
+#endif
       if (C->send_esco_packet) C->send_esco_packet(0, S.idle, n);   /* silence back */
     }
     C->free_esco_packet(p);
@@ -786,6 +815,7 @@ static void link_reset(void) {
   S.at_n = 0;
   S.rx_n = S.rx_want = 0;
   S.t_grace = 0;
+  S.t_bye = 0;
 }
 static void find(void) {                          /* page the bond, or look for a headset */
   link_reset();
@@ -928,6 +958,9 @@ static void hci_event(const uint8_t *e, int n) {
       if (d[0]) { sayx("hag voice fail=", d[0]); break; }
       S.sco = rd16(d + 1) & 0x0FFFu;
       cvsd_dec_init(&S.dec);
+#ifdef HAG_TONE
+      cvsd_enc_init(&S.tone_enc);
+#endif
       S.pcm_h = S.pcm_t = 0;
       set_st(HAG_TALK);
       sayx("hag voice up air=", d[16]);
@@ -1008,10 +1041,29 @@ void hag_close(void) {
   C->write_scan_enable(0);
   S.st = HAG_OFF;
 }
+#ifdef HAG_TRACE
+/* where an event's peer address starts in its parameters (0 or 1), 2 when it is not in bytes 0-1:
+ * no address of anyone's device reaches a log */
+static int trace_addr_at(uint8_t code) {
+  switch (code) {
+    case 0x04: case 0x16: case 0x17: case 0x18: case 0x31: case 0x32: case 0x33: case 0x34:
+    case 0x3B: case 0x3D:
+      return 0;
+    case 0x02: case 0x07: case 0x22: case 0x2F: case 0x36:
+      return 1;
+    default:
+      return 2;
+  }
+}
+#endif
 void hag_hci_in(int type, const uint8_t *p, int n) {
   if (!C) return;
 #ifdef HAG_TRACE                                   /* each event and ACL packet in, before it is handled */
-  if (type == 4 && n >= 2) sayx("hag ev ", (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (n > 2 ? p[2] : 0u) << 8 | (n > 3 ? p[3] : 0u));
+  if (type == 4 && n >= 2) {                        /* bytes that are part of an address show 00 */
+    int a = trace_addr_at(p[0]);
+    uint32_t b2 = n > 2 && a > 0 ? p[2] : 0u, b3 = n > 3 && a > 1 ? p[3] : 0u;
+    sayx("hag ev ", (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | b2 << 8 | b3);
+  }
   else if (type == 2 && n >= 8) sayx("hag acl ", (uint32_t)n << 16 | rd16(p + 6));
 #endif
   if (type == 4) hci_event(p, n);
@@ -1024,6 +1076,13 @@ void hag_poll(void) {
   if (S.t_grace && (int32_t)(now - S.t_grace) >= 0) {
     S.t_grace = 0;
     if (S.st == HAG_LINK && S.ch[L_RFCOMM].st == CH_FREE) { set_st(HAG_SDP); l2_open(L_SDP_OUT, 1); }
+  }
+  if (S.t_bye && (int32_t)(now - S.t_bye) >= 0) {
+    S.t_bye = 0;
+    say("hag bye");
+    if (S.h != NONE) C->disconnect(S.h, 0x13);
+    S.t_st = now;
+    if (S.st == HAG_READY || S.st == HAG_TALK) set_st(HAG_LINK);   /* "stuck" again if no answer */
   }
   if (S.st == HAG_TALK) esco_poll();
   if (S.st == HAG_READY || S.st == HAG_TALK) return;

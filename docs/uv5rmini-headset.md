@@ -156,6 +156,18 @@ pairing mode), outside his working hours.
    headset, pairs Just Works, brings up HFP, presses talk and writes two tones with a gap into
    the voice link; it passes on the module's own lines. Live sotto (step 4) wants the module to
    raise the CPU clock to 96 MHz first (`mod/clk.c` has JieLi's recipe).
+   **First runs on the radio (12-08):** the classic address of our making
+   (`C2:46:4D:49:4E:02`) works; the host and the controller use one clock (`api->ms`: the
+   poll's own argument counts from `bt_run`, mixing them ended the first run at once). With
+   `-D HAG_TRACE` the third run paired (Just Works, about 1.1 s), encrypted, opened SDP, RFCOMM
+   and the service level connection (every AT command OK), and `AT+BVRA=1` brought up eSCO:
+   the radio decoded 7,920-7,980 samples a second with none lost, but silence (rms 1), and
+   hamlet heard little back. The fault is somewhere between hamlet's USB voice path and the
+   radio's eSCO buffers; `-D HAG_TONE` sends a 1 kHz tone from the radio instead of silence,
+   and `bench_hfp.py` now reports what it heard each second (rms and the 1 kHz and 400 Hz
+   levels) and the packet sizes it got, writing in the same size. When the headset closes
+   RFCOMM the host answers first and leaves the link to it for 2 s (`HAG_BYE_MS`) before ending
+   it. The trace masks address bytes, and `hs bond` names no address.
 4. **Headset mic on the air:** steps 1 and 3 together, headset button as PTT, frames to the
    Pluto, then FuSotto.
 
