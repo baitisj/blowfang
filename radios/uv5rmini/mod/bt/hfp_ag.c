@@ -1046,13 +1046,13 @@ void hag_close(void) {
  * no address of anyone's device reaches a log */
 static int trace_addr_at(uint8_t code) {
   switch (code) {
-    case 0x04: case 0x16: case 0x17: case 0x18: case 0x31: case 0x32: case 0x33: case 0x34:
-    case 0x3B: case 0x3D:
+    case 0x04: case 0x16: case 0x17: case 0x18: case 0x20: case 0x31: case 0x32: case 0x33:
+    case 0x34: case 0x38: case 0x3B: case 0x3D:
       return 0;
-    case 0x02: case 0x07: case 0x22: case 0x2F: case 0x36:
+    case 0x02: case 0x07: case 0x12: case 0x22: case 0x2F: case 0x36:
       return 1;
     default:
-      return 2;
+      return code >= 0xF0 ? 0 : 2;                 /* vendor events: shown without their bytes */
   }
 }
 #endif
@@ -1079,14 +1079,13 @@ void hag_poll(void) {
   }
   if (S.t_bye && (int32_t)(now - S.t_bye) >= 0) {
     S.t_bye = 0;
-    say("hag bye");
-    if (S.h != NONE) C->disconnect(S.h, 0x13);
-    S.t_st = now;
     if (S.st == HAG_READY || S.st == HAG_TALK) set_st(HAG_LINK);   /* "stuck" again if no answer */
+    if (S.h != NONE) sayx("hag bye rc=", (uint32_t)C->disconnect(S.h, 0x13));
+    else say("hag bye");
   }
   if (S.st == HAG_TALK) esco_poll();
   if (S.st == HAG_READY || S.st == HAG_TALK) return;
-  if (now - S.t_st < (S.st == HAG_PAGE ? HAG_PAGE_MS : HAG_STEP_MS)) return;
+  if ((int32_t)(now - S.t_st) < (int32_t)(S.st == HAG_PAGE ? HAG_PAGE_MS : HAG_STEP_MS)) return;   /* t_st may be a hair after now */
   if (S.st == HAG_OFF || S.st == HAG_FIND || S.st == HAG_PAGE) {
     if (S.st == HAG_FIND) C->cancel_inquiry();
     find();

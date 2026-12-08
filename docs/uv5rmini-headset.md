@@ -168,6 +168,14 @@ pairing mode), outside his working hours.
    levels) and the packet sizes it got, writing in the same size. When the headset closes
    RFCOMM the host answers first and leaves the link to it for 2 s (`HAG_BYE_MS`) before ending
    it. The trace masks address bytes, and `hs bond` names no address.
+   **Audio both ways (12-08 10:50Z, image 8 from fb05aca, `-D HAG_TRACE -D HAG_TONE`):** the
+   cure was on hamlet's side: its adapter delivers SCO in 48-byte packets, and writing in that
+   size (not the 255-byte MTU) carries the voice. The radio heard hamlet's 1 kHz, the gap and
+   400 Hz (rms about 6,500 for a 0.3 full-scale tone, the gap 0); hamlet heard the radio's
+   1 kHz (rms about 5,300; the level dips in some seconds, likely slipped packets on hamlet's
+   way in). eSCO packets on the radio are 60 bytes. Still open: the link ends by time-out
+   (why=08) 8-12 s after the voice link closes, also when the module ends it; and in 1 run of 4
+   the Mini's watchdog fired during pairing (not seen again since image 8's breadcrumb build).
 4. **Headset mic on the air:** steps 1 and 3 together, headset button as PTT, frames to the
    Pluto, then FuSotto.
 
