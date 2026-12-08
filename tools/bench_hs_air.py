@@ -10,7 +10,8 @@ LOG holds the radio's cable lines: each packet the module handed to the link is 
 record: a JSON line for each data packet the Pluto read (utc, seq, data in hex), whose data is
 'S', F (2 bytes, low first), K, then the superframes.
 
-It counts the packets sent, heard, heard exactly as sent, and the superframes that made it
+It counts the packets sent, heard, heard exactly as sent (by sequence number, or by content when
+the numbers disagree: matched_by_content), and the superframes that made it
 over the air, and passes (exit 0) when every packet sent was heard exactly. With --bits it
 writes PREFIX.radio.bit (each talk's superframes as the radio coded them) and PREFIX.air.bit
 (the same from the air, a superframe missing on the air written as six zero bytes): sotto 1200
@@ -57,11 +58,15 @@ def check(text, heard_lines):
     res = {"packets_sent": len(sent), "packets_heard": 0, "packets_exact": 0, "packets_wrong": 0,
            "sf_sent": sum(n for _, _, n, _ in sent), "sf_heard": 0, "talks": [{"talk": t, "sf": s} for t, s in talks]}
     radio_bits, air_bits = [], []
+    by_data = set(heard.values())
     for seq, first, n, sfs in sent:
+        want = bytes([TAG, first & 0xFF, first >> 8, n]) + sfs
         d = heard.get(seq)
+        if d != want and want in by_data:         # (a sequence number off: the content decides)
+            d = want
+            res["matched_by_content"] = res.get("matched_by_content", 0) + 1
         radio_bits.append(sfs)
-        exact = d is not None and len(d) == 4 + n * SF and d[0] == TAG and d[1] | d[2] << 8 == first \
-            and d[3] == n and d[4:] == sfs
+        exact = d == want
         if d is not None:
             res["packets_heard"] += 1
             res["packets_exact"] += exact
@@ -108,6 +113,9 @@ def selftest():
     wrong = json.dumps({"utc": "x", "seq": 2, "data": (d2[:-1] + b"\x00").hex()})
     r, _, _ = check(text, [good[0], wrong])
     ok("a packet with a wrong byte counts as wrong", not r["pass"] and r["packets_wrong"] == 1)
+    shifted = [json.dumps({"utc": "x", "seq": 2, "data": d1.hex()}), json.dumps({"utc": "x", "seq": 3, "data": d2.hex()})]
+    r, _, _ = check(text, shifted)
+    ok("sequence numbers one off: matched by content", r["pass"] and r["matched_by_content"] == 2)
     r, _, _ = check("", [])
     ok("no packets: fail", not r["pass"])
     print("selftest ok" if not bad else "selftest FAIL")

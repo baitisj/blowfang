@@ -193,6 +193,19 @@ pairing mode), outside his working hours.
    `bench_hfp.py --clip` writes a speech clip into the voice link, `pluto_bench.py tnc --heard`
    records each packet the Pluto reads, and `tools/bench_hs_air.py check` compares those with
    the radio's own `hs air` lines and writes both as sotto 1200 bitstreams for the decoder.
+   **First run on the air (12-08 11:17Z, job mini-hssotto-a802a20-a, image 8 fb05aca):** the
+   whole chain works. 96 MHz set before Bluetooth (loops 97 a ms), the BK4829's bus clean at
+   it (ID 4829, 300 of 300 writes read back). Hamlet's adapter played 9 s of a demo voice (251_m)
+   into the voice link; the radio heard it at rms 900-2,800 a second and coded 213 superframes
+   (8.5 s), slim 2.5 ms a 10 ms block on average, 4.2 ms at most, at 96 MHz. After the stop,
+   8 overs (7 of 5 packets, 1 of 1) in 62 s at power step 104, battery 740-742 idle / 735-740
+   keyed. The Pluto read all 36 packets, every one identical to what the radio sent (carrier
+   -2 to +33 Hz, data deviation median 2.3 kHz, p95 2.8 kHz). Two fixes from it: the radio's
+   `hs air seq=` was one under the link's own number (fixed; the checker now also matches by
+   content), and a bench run ends after its talk is sent (`-D HS_TALKS=1`; `-D HS_RESET_END=1`
+   ends by the watchdog's reset, a sure way back after JieLi's clock set-up). Store and forward
+   for now: at 2400 baud with each packet twice an over carries 1.2 s of speech in about 8 s, so
+   sending while talking needs fewer copies, a faster gear or longer packets.
 
 ## Open questions
 

@@ -23,7 +23,8 @@
  *   hs sotto end overs=N pkts=N left=N
  * Builds: -D HS_PA=N the image's power step (default 0); -D HS_TALK_S (default 20);
  * -D HS_CLK_MHZ (default 96; 48 leaves the clock alone); -D HS_RESET_END=1 ends by the watchdog's
- * reset, as mod/clk.c does, so the image comes back at the bootloader's clocks whatever happened.
+ * reset, as mod/clk.c does, so the image comes back at the bootloader's clocks whatever happened;
+ * -D HS_TALKS=N ends the module once N talks have gone out (a bench run: 1).
  * Link: --level 5 --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o
  * SPDX-License-Identifier: MIT */
 #define HS_APP 1
@@ -41,6 +42,9 @@
 #endif
 #ifndef HS_CLK_MHZ
 #define HS_CLK_MHZ 96
+#endif
+#ifndef HS_TALKS                        /* N: the module ends once N talks have gone out (0: at HS_SECONDS) */
+#define HS_TALKS 0
 #endif
 #ifndef HS_RESET_END                    /* 1: end by the watchdog's reset (as mod/clk.c), so the image */
 #define HS_RESET_END 0                  /* always comes back at the bootloader's clocks: a sure way back */
@@ -208,8 +212,8 @@ static void talk_end(void) {
 
 static void hs_app_event(int e) { (void)e; }
 
-/* the next packet of what is waiting: its data in d, its length back (0: nothing) */
-static int next_packet(uint8_t *d) {
+/* the next packet of what is waiting, as link packet number pseq: its data in d, its length back */
+static int next_packet(uint8_t *d, uint32_t pseq) {
   uint32_t n = q_n - q_sent, k;
   char t[120], *p;
   if (!n) return 0;
@@ -219,7 +223,7 @@ static int next_packet(uint8_t *d) {
   d[2] = (uint8_t)(q_sent >> 8);
   d[3] = (uint8_t)n;
   memcpy(d + 4, q + q_sent * SLIM_BYTES, n * SLIM_BYTES);
-  p = mm_int(mm_put(t, "hs air seq="), (int32_t)(seq & 0xFFu));
+  p = mm_int(mm_put(t, "hs air seq="), (int32_t)(pseq & 0xFFu));
   p = mm_int(mm_put(p, " first="), (int32_t)q_sent);
   p = mm_put(mm_int(mm_put(p, " n="), (int32_t)n), " ");
   for (k = 0; k < n * SLIM_BYTES; k++) p = mm_hex(p, d[4 + k], 2);
@@ -236,8 +240,8 @@ static int hs_app_poll(uint32_t ms) {
   else if (!voice && talking) talk_end();          /* (a talk that opens during an over waits for it) */
   if (tx.st != LT_IDLE) {                          /* an over is on */
     if (q_sent < q_n && tx.st < LT_ID_LEAD && !tx.has_next && tx.pkts < tx.many) {
-      n = next_packet(d);                          /* the next packet behind the one going out */
-      link_tx_add(&tx, ML_DATA, (int)(++seq & 0xFFu), d, n);
+      n = next_packet(d, ++seq);                   /* the next packet behind the one going out */
+      link_tx_add(&tx, ML_DATA, (int)(seq & 0xFFu), d, n);
     }
     if (link_tx_step(A, &lk, &tx)) return 1;
     {
@@ -251,13 +255,18 @@ static int hs_app_poll(uint32_t ms) {
     n_pkts += (uint32_t)tx.pkts;
     if (!bus_ok && clk_up) hs_clk(HS_CLK_MHZ * 1000000u);
     if (tx.r < 0) q_sent = q_n;                    /* refused or a busy channel: the rest is dropped */
+    if (q_sent >= q_n && HS_TALKS && n_talks >= HS_TALKS) {
+      hs_say("hs sotto talks done");
+      hag_close();
+      B->end(0);
+    }
     return q_sent < q_n;
   }
   if (talking || q_sent >= q_n) return 0;
   if (!bus_ok && clk_up) hs_clk(48000000u);
   if (!armed) { link_arm(A, &lk); armed = 1; }     /* (the clear-channel check listens) */
-  n = next_packet(d);
-  link_tx_begin(A, &tx, ML_DATA, (int)(++seq & 0xFFu), d, n, HS_PA);
+  n = next_packet(d, ++seq);
+  link_tx_begin(A, &tx, ML_DATA, (int)(seq & 0xFFu), d, n, HS_PA);
   link_tx_many(&tx);
   return 1;
 }
