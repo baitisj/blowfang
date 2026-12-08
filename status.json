@@ -4,9 +4,13 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "mini-kbd-afh-dac109f-a",
+  "who": "mini",
+  "since": "2026-12-08T02:38:16Z"
+ },
  "waiting": [],
- "last_poll": "2026-12-08T02:36:51Z",
+ "last_poll": "2026-12-08T02:40:17Z",
  "error": null,
  "update": null,
  "battery": {
@@ -36,14 +40,14 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-08T02:36:58Z",
+   "utc": "2026-12-08T02:38:16Z",
    "state": "OK",
    "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 741,
    "n8": 185,
    "mv": 8058,
-   "seen": "2026-12-08T02:36:58Z"
+   "seen": "2026-12-08T02:38:16Z"
   }
  },
- "updated": "2026-12-08T02:36:58Z"
+ "updated": "2026-12-08T02:40:17Z"
 }
