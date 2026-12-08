@@ -245,6 +245,12 @@ jobs:
           code=$(sed -n 's/.*(code \([0-9]*\),.*/\1/p' "$RUNNER_TEMP/chatkbd.txt")
           echo "chatkbd code $code B, $((65536 - code)) B under the 64 KB limit"
           test "$code" -gt 0 && test "$code" -le 63488
+          # the keyboard on image 8's own controller (mod/kbdimg.c, level 5: the host only, the
+          # controller and P-256 are the image's), legacy and Secure Connections
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/kbdimg.c --level 5 \
+            -o "$RUNNER_TEMP/mods/kbdimg.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/kbdimg.c --level 5 -D BT_SC \
+            -o "$RUNNER_TEMP/mods/kbdimgsc.m5u"
           # and no file-scope name in both halves of that one translation unit (C merges two
           # `static u32 t_start;` into one variable without a word)
           python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/ble.c -- radios/uv5rmini/mod/chat.c
