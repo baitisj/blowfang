@@ -1090,8 +1090,10 @@ def word(mem, a):
     return struct.unpack("<I", mem.read(a, 4))[0]
 
 
-def coverage(cpu, sim, exe):
-    """Every instruction of every function, decoded once: which forms have no model here."""
+def coverage(cpu, sim, exe, unrun=frozenset()):
+    """Every instruction of every function, decoded once: which forms have no model here.
+    unrun: forms the caller knows its runs never reach; they are listed, not failed, and the
+    simulator still stops with "has no model" if one ever runs."""
     missing, undecoded, total = {}, 0, 0
     ram = bytes(cpu.mem.ram)
     for s in exe["sections"]:               # the RAM code is in flash until the start-up copies it
@@ -1119,8 +1121,9 @@ def coverage(cpu, sim, exe):
     print(f"coverage: {total} instructions in the functions, {undecoded} words not decoded (jump tables)")
     for i, where in sorted(missing.items()):
         pc, name = where[0]
-        print(f"  no model: {i} x{len(where)}, first at {pc:#x} in {name}")
-    return missing
+        what = "unrun, no model" if i in unrun else "no model"
+        print(f"  {what}: {i} x{len(where)}, first at {pc:#x} in {name}")
+    return {i: w for i, w in missing.items() if i not in unrun}
 
 
 def func_at(funcs, pc):
@@ -1266,7 +1269,10 @@ def main():
     t0 = time.time()
 
     def activity():
-        return (uart.sent, uart.received, len(chip.ops), mem.spi_use, len(host.frames))
+        # P33 work (the watchdog's feeds among it) counts too: the core's checksum of a large
+        # system image (image 8: 118 KB, about 6.7 million instructions) feeds the watchdog
+        # every 2 KB and touches nothing else
+        return (uart.sent, uart.received, len(chip.ops), mem.spi_use, len(host.frames), len(mem.p33_ops))
 
     seen, seen_at, told = activity(), 0, 0
     try:

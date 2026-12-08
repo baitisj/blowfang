@@ -67,6 +67,50 @@ void printf_buf(const void *b, int n) { (void)b; (void)n; }
 
 /* ---- the controller's build choices (JieLi's apps/spp_and_le lib_btctrler_config.c, for one
  * LE link as advertiser and slave, no encryption, 1M PHY, 27-byte packets) ---- */
+#ifdef BT_IMAGE
+/* The image's controller (image 8, level 5): classic and LE together, for the headset's HFP
+ * gateway (inquiry, paging as master, eSCO, SSP) beside the LE service and keyboard; values as
+ * JieLi's apps/spp_and_le lib_btctrler_config.c gives them with EDR on, the emitter's choices
+ * (inquiry, master) where the headset needs them. */
+const int config_btctler_modules = 1 | 2;          /* BT_MODULE_CLASSIC | BT_MODULE_LE */
+const int config_btctler_mode = 1;                 /* BT_NORMAL */
+const int config_btctler_hci_standard = 0;
+const unsigned long long config_btctler_le_features = 1;   /* LE encryption */
+const int config_btctler_le_roles = 1 | 2 | 4 | 8 | 16;
+const int config_btctler_le_hw_nums = 2;
+const int config_btctler_le_rx_nums = 7;
+const int config_btctler_le_acl_packet_length = 27;
+const int config_btctler_le_acl_total_nums = 7;
+const int config_btctler_le_master_multilink = 0;
+const int config_btctler_le_slave_multilink = 0;
+const int config_btctler_le_afh_en = 0;
+const int config_btctler_le_slave_conn_update_winden = 500;
+const int config_btctler_single_carrier_en = 0;    /* (1 is for LE alone) */
+const int config_force_bt_pwr_tab_using_normal_level = 0;
+const int config_bt_temperature_pll_trim = 0;
+const int CONFIG_WIFI_DETECT_ENABLE = 0;
+const int CONFIG_TEST_DUT_CODE = 0, CONFIG_TEST_FCC_CODE = 0, CONFIG_TEST_DUT_ONLY_BOX_CODE = 0;
+const int CONFIG_BREDR_INQUIRY = 1;                /* the gateway finds the headset */
+const int ble_disable_wait_enable = 1;
+const int config_asser = 0;
+u32 config_vendor_le_bb = 0;
+const int config_btctler_bredr_master = 1;         /* the gateway pages the headset */
+const int CONFIG_LMP_MASTER_ESCO_ENABLE = 1;
+const int CONFIG_LMP_NAME_REQ_ENABLE = 1;
+const int CONFIG_LMP_PASSKEY_ENABLE = 1;
+const int CONFIG_BTCTLER_TWS_ENABLE = 0;
+const int CONFIG_BTCTLER_FAST_CONNECT_ENABLE = 0;
+const int CONFIG_ESCO_MUX_RX_BULK_ENABLE = 0;
+const int CONFIG_INQUIRY_PAGE_OFFSET_ADJUST = 0;
+const int ESCO_FORWARD_ENABLE = 0;
+const int config_btctler_dual_a2dp = 0;
+const int config_bredr_afh_user = 0;
+const int config_bt_function = 0;
+const int config_bt_security_vulnerability = 0;
+const int config_btctler_eir_version_info_len = 0;
+const int config_update_mode = 0;
+const u8 rx_fre_offset_adjust_enable = 1;
+#else
 const int config_btctler_modules = 2;              /* BT_MODULE_LE */
 const int config_btctler_mode = 1;                 /* BT_NORMAL */
 const int config_btctler_hci_standard = 0;
@@ -107,6 +151,7 @@ const int CONFIG_BREDR_INQUIRY = 0;
 const int ble_disable_wait_enable = 1;
 const int config_asser = 0;
 u32 config_vendor_le_bb = 0;
+#endif
 
 /* ---- the controller's own entry points (hci_ll.h, btcontroller) ---- */
 typedef struct {

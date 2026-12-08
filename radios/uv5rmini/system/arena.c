@@ -364,7 +364,8 @@ static void api_px_end(void)
     win_open = 0;
 }
 
-static const mm_api_t api = {
+extern const mm_bt_api_t bt_api;            /* bt.c */
+const mm_api_t mm_image_api = {
     .abi = MM_ABI,
     .level = MM_LEVEL,
     .say = api_say,
@@ -389,6 +390,7 @@ static const mm_api_t api = {
     .tx_off = api_tx_off,
     .tx_pa_max = api_tx_pa_max,
     .batt = api_batt,
+    .bt = &bt_api,
 };
 
 /* ---- the lines it says ---- */
@@ -492,7 +494,7 @@ int arena_poll(void)
     sys_record(UPDATA_AGAIN, serial, WDT_KEPT | found);
     state = RUNNING;
     win_open = 0;
-    r = ((int (*)(const mm_api_t *))(ARENA + MC_HDR + entry))(&api);
+    r = ((int (*)(const mm_api_t *))(ARENA + MC_HDR + entry))(&mm_image_api);
     rf_tx_off();                                 /* keyed down, whatever the module left */
     state = IDLE;
     sys_record_wipe();
