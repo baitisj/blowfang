@@ -1,12 +1,12 @@
 {
- "runner_commit": "ab00c9df758c946ae4c38f2fbbf471a2dad60382",
+ "runner_commit": "c6936e6ac56987cb8ca5e67c075284752362de41",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-08T10:10:17Z",
+ "last_poll": "2026-12-08T10:15:22Z",
  "error": null,
  "update": null,
  "battery": {
@@ -45,5 +45,5 @@
    "seen": "2026-12-08T10:10:26Z"
   }
  },
- "updated": "2026-12-08T10:10:26Z"
+ "updated": "2026-12-08T10:15:37Z"
 }
