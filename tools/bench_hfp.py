@@ -51,6 +51,7 @@ import json
 import math
 import os
 import re
+import select
 import signal
 import socket
 import struct
@@ -83,6 +84,7 @@ AT_SLC = (
     "AT+CMER=3,0,0,1",
 )
 RE_PCM = re.compile(r"hs pcm sec=(\d+) n=(\d+) rms=(\d+) peak=(\d+) lost=(\d+)")
+SCO_SIZE = 48                                     # bytes written until the first packet comes in
 AUDIO_EVERY_S = 0.3                               # the audio guard's look at PipeWire's cards
 LOUD_RMS = 2000                                   # a tone at amplitude 0.3 is near 7000
 QUIET_PART = 0.1                                  # the gap's second: under a tenth of the loudest
@@ -98,6 +100,36 @@ def forget(addr):
         if addr in r.stdout.upper():
             subprocess.run(["bluetoothctl", "--timeout", "5", "remove", addr], capture_output=True, text=True,
                            timeout=15)
+
+
+def goertzel(x, freq, rate=RATE):
+    """Level of one frequency in samples x, as an rms amplitude."""
+    if not x:
+        return 0.0
+    w = 2 * math.pi * freq / rate
+    c = 2 * math.cos(w)
+    s1 = s2 = 0.0
+    for v in x:
+        s1, s2 = v + c * s1 - s2, s1
+    p = s1 * s1 + s2 * s2 - c * s1 * s2
+    return math.sqrt(max(0.0, p)) * math.sqrt(2) / len(x)
+
+
+def heard_summary(raw, rate=RATE):
+    """What hamlet heard from the radio over SCO (16-bit little-endian), as numbers only: rms, and
+    the 1 kHz and 400 Hz levels, each second (a -D HAG_TONE module sends 1 kHz)."""
+    x = struct.unpack(f"<{len(raw) // 2}h", raw[: len(raw) // 2 * 2])
+    secs = []
+    for i in range(0, len(x), rate):
+        part = x[i:i + rate]
+        secs.append({
+            "n": len(part),
+            "rms": round(math.sqrt(sum(v * v for v in part) / len(part)), 1),
+            "tone1k": round(goertzel(part, 1000, rate), 1),
+            "tone400": round(goertzel(part, 400, rate), 1),
+        })
+    rms = math.sqrt(sum(v * v for v in x) / len(x)) if x else 0.0
+    return {"got_rms": round(rms, 1), "heard_secs": secs}
 
 
 def tone_pcm(plan=TONE_PLAN, rate=RATE):
@@ -301,23 +333,38 @@ def rfcomm_and_voice(addr, own, sess, guard):
         mtu = struct.unpack("H", link.getsockopt(SOL_SCO, SCO_OPTIONS, 2))[0] or 48
         sess.step(f"voice link up (SCO, {mtu} bytes a packet)")
         pcm = tone_pcm()
-        sent = got = 0
-        sq = 0.0
-        link.settimeout(0.05)
+        sent = 0
+        heard = bytearray()
+        sizes = {}
+        size = SCO_SIZE                             # written as the adapter delivers: the size of what
+        link.setblocking(False)                     # came in last (PipeWire does the same), not the MTU
         t_next = time.monotonic()
         while sent < len(pcm) and not guard.tripped:
-            with contextlib.suppress(socket.timeout, BlockingIOError):
-                d = link.recv(mtu)
-                got += len(d)
-                sq += sum(v * v for v in struct.unpack(f"<{len(d) // 2}h", d[: len(d) // 2 * 2]))
-            now = time.monotonic()
-            if now < t_next:
-                time.sleep(t_next - now)
-            link.send(pcm[sent:sent + mtu])
-            sent += mtu
-            t_next += mtu / 2 / RATE
-        sess.res["sco"] = {"mtu": mtu, "sent": sent, "got": got,
-                           "got_rms": round(math.sqrt(sq / max(1, got // 2)), 1)}
+            wait = max(0.0, t_next - time.monotonic())
+            ready, _, _ = select.select([link], [], [], wait)
+            try:
+                if ready:                           # take everything the radio sent before writing
+                    d = link.recv(mtu)
+                    if not d:                       # the link closed (the radio reset or hung up)
+                        sess.step("the voice link closed under us")
+                        break
+                    heard += d
+                    sizes[len(d)] = sizes.get(len(d), 0) + 1
+                    size = max(2, min(len(d), mtu) & ~1)
+                    continue
+                if time.monotonic() < t_next:
+                    continue
+                link.send(pcm[sent:sent + size])
+                sent += size
+                t_next += size / 2 / RATE
+            except (BlockingIOError, InterruptedError):
+                continue
+            except OSError as e:
+                sess.step(f"the voice link failed: {e}")
+                break
+        got = len(heard)
+        sess.res["sco"] = {"mtu": mtu, "sent": sent, "got": got, "sizes_in": sizes}
+        sess.res["sco"].update(heard_summary(bytes(heard)))
         sess.step(f"tones sent ({sent // 2} samples); heard {got // 2} back")
         ok = at("AT+BVRA=0") and ok
         with contextlib.suppress(OSError):
@@ -542,6 +589,10 @@ def selftest():
     s = struct.unpack(f"<{len(pcm) // 2}h", pcm)
     check("tones at amplitude 0.3, the gap silent",
           9800 <= max(s[:3 * RATE]) <= 9831 and not any(s[3 * RATE:6 * RATE]))
+    h = heard_summary(pcm)
+    check("heard: 1 kHz found in the first second, 400 Hz in the last, the gap silent",
+          h["heard_secs"][0]["tone1k"] > 6000 > 100 > h["heard_secs"][0]["tone400"]
+          and h["heard_secs"][8]["tone400"] > 6000 and h["heard_secs"][4]["rms"] == 0)
     check("AT answers end in OK or ERROR", at_done("\r\n+BRSF: 4\r\n\r\nOK\r\n") and at_done("\r\nERROR\r\n")
           and not at_done("\r\n+BRSF: 4\r\n"))
     good = "\n".join([

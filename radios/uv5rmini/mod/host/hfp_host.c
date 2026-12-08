@@ -14,6 +14,7 @@
  * Known RFCOMM frames are checked byte for byte (SABM and UA on DLCI 0 from TS 07.10 traces).
  * Prints ok/FAIL lines; exits 1 on a failed check.
  * SPDX-License-Identifier: MIT */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -99,6 +100,7 @@ static int c_send(uint8_t *p, int n) {
 /* eSCO: packets the test offers, and what the host sends back */
 static uint8_t esco_in[64][60];
 static int esco_have, esco_next, esco_freed, esco_sent, esco_sent_idle;
+static uint8_t esco_out[64 * 60];                 /* what the AG sent back */
 static uint8_t *c_esco_get(int *len, uint32_t *hash) {
   *hash = 0;
   if (esco_next >= esco_have) return 0;
@@ -108,8 +110,11 @@ static uint8_t *c_esco_get(int *len, uint32_t *hash) {
 static void c_esco_free(uint8_t *p) { (void)p; esco_freed++; }
 static int c_esco_send(void *priv, uint8_t *p, int n) {
   (void)priv;
+  for (int i = 0; i < n; i++) {
+    esco_sent_idle += p[i] == 0x55;
+    if (esco_sent + i < (int)sizeof esco_out) esco_out[esco_sent + i] = p[i];
+  }
   esco_sent += n;
-  for (int i = 0; i < n; i++) esco_sent_idle += p[i] == 0x55;
   return 0;
 }
 static uint32_t c_now(void) { return now; }
@@ -187,6 +192,7 @@ static void ev_h(uint8_t code, uint8_t st, uint16_t h, int extra, uint8_t x) {
 static struct {
   uint16_t sdp_cid_ours, sdp_cid_ag, rf_cid_ours, rf_cid_ag, out_psm;
   int rf_init;                                     /* the headset started the RFCOMM session */
+  int bye;                                         /* the headset is hanging up RFCOMM */
   uint8_t dlci, rf_open, msc_rsp, credits_ag;      /* credits the AG gave us */
   uint8_t owe;                                     /* data frames taken since credits went back */
   uint8_t chan_ag;                                 /* what our SDP query of the AG found */
@@ -331,6 +337,7 @@ static void hs_rf_in(const uint8_t *p, int n) {
     return;
   }
   if (ctl == 0x63) {                               /* UA */
+    if (HF.bye) return;                            /* the answer to our DISC */
     if (dlci == 0 && HF.rf_init) {                 /* our session is up: PN for the AG's channel */
       uint8_t d[8] = {HF.dlci, 0xF0, 0, 0, 120, 0, 0, 4};
       hs_mcc(0x20, 1, d, 8);
@@ -547,7 +554,25 @@ int main(int argc, char **argv) {
     }
     check(n == 64 * 60 && !memcmp(got, y, sizeof y), "eSCO packets decode to bt/cvsd.c's samples");
     check(esco_freed == 64, "every eSCO packet handed back");
+#ifndef HAG_TONE
     check(esco_sent == 64 * 60 && esco_sent_idle == esco_sent, "idle CVSD sent back, as much as heard");
+#else
+    {                                              /* the test tone: 1 kHz after decoding */
+      static int16_t back[64 * 60];
+      double re = 0, im = 0, all = 0;
+      cvsd_dec_init(&dec);
+      cvsd_decode(&dec, esco_out, back, 64 * 60);
+      for (k = 800; k < 64 * 60; k++) {
+        re += back[k] * cos(k * 0.78539816339744831);
+        im += back[k] * sin(k * 0.78539816339744831);
+        all += (double)back[k] * back[k];
+      }
+      re /= 64 * 60 - 800; im /= 64 * 60 - 800; all /= 64 * 60 - 800;
+      if (verbose) printf("  tone 1k %.0f of rms %.0f\n", sqrt(2 * (re * re + im * im)), sqrt(all));
+      check(esco_sent == 64 * 60 && 2 * (re * re + im * im) > 0.8 * all && all > 3000.0 * 3000.0,
+            "HAG_TONE: 1 kHz sent back, as much as heard");
+    }
+#endif
     {
       int big = 0;
       for (k = 0; k < n; k++) big |= got[k] > 4000 || got[k] < -4000;
@@ -633,6 +658,20 @@ int main(int argc, char **argv) {
   now += 3000;
   hag_poll();
   check(S.ch[L_SDP_OUT].st == CH_FREE, "no SDP query of our own after the headset did it all");
+  /* the headset hangs up RFCOMM: answered, and the link is left to it for a while */
+  clear();
+  HF.bye = 1;
+  hs_rf(4, 0x53, 1, 0, 0, -1);                     /* DISC, P set */
+  pump();
+  check(HF.last_frame_n == 4 && HF.last_frame[0] >> 2 == 4 && HF.last_frame[1] == 0x73,
+        "DISC of the channel answered with UA");
+  hs_rf(0, 0x53, 1, 0, 0, -1);                     /* then the session */
+  pump();
+  check(HF.last_frame[0] >> 2 == 0 && HF.last_frame[1] == 0x73, "DISC of the session answered with UA");
+  check(S.rf == RF_OFF && !S.slc && !called("disconnect 11"), "the link is not dropped at once");
+  now += HAG_BYE_MS + 10;
+  hag_poll();
+  check(called("disconnect 11 why=13"), "the headset kept the link: we end it after HAG_BYE_MS");
   hag_close();
 
   printf("ok   %d packet checks\n", n_quiet);

@@ -12,10 +12,11 @@
  *   hag ...                       the host's own trace (state, pairing, SDP, RFCOMM, AT lines)
  *   hs ev ready|talk|stop|lost
  *   hs pcm sec=N n=N rms=N peak=N lost=N     each second of voice
- *   hs bond AABBCCDDEEFF          the headset's address once paired (the key stays in RAM)
+ *   hs bond                       the headset paired (its address and key stay in RAM, never on a line)
  *   hs host end rc=N talk=N samples=N
  * Builds: -D HAG_TRACE: a line for each HCI event (code, length, first two bytes) and each ACL
- * packet (length, channel) as it comes in, to find where a run stops; -D HS_SECONDS=N (default 600) how long it runs; -D HAG_DIAL_BACK=0 for the bench (a
+ * packet (length, channel) as it comes in, to find where a run stops (address bytes show 00); -D HAG_TONE: the
+ * radio sends a 1 kHz tone up the voice link instead of silence, to test the way out; -D HS_SECONDS=N (default 600) how long it runs; -D HAG_DIAL_BACK=0 for the bench (a
  * device that calls the Mini is never called back over SDP/RFCOMM: hamlet's own HFP profile, which
  * PipeWire holds, is never reached, only the test's socket); -D HS_BOND_ADDR=... is not offered
  * (keys stay out of builds: a bond lives only as long as the module run, as the keyboard's).
@@ -116,11 +117,7 @@ static void hs_poll(uint32_t bt_ms) {
     if (e == HAG_EV_TALK) { n_talk++; t_sec = ms; sec_n = 0; sec_sq = 0; sec_peak = 0; }
     if (e == HAG_EV_READY) {
       uint8_t a[6], key[16];
-      if (hag_bond(a, key)) {
-        char b[32], *p = mm_put(b, "hs bond ");
-        for (k = 5; k >= 0; k--) p = mm_hex(p, a[k], 2);
-        hs_say(b);
-      }
+      if (hag_bond(a, key)) hs_say("hs bond");
     }
   }
   st = hag_state();

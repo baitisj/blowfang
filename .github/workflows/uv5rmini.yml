@@ -396,6 +396,10 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/hfp_host.c -o "$RUNNER_TEMP/hfp_host" -lm
           "$RUNNER_TEMP/hfp_host"
+          # the bench build: the trace (address bytes masked) and the radio's 1 kHz test tone
+          cc -std=c11 -O2 -Wall -Wextra -Werror -D HAG_TRACE -D HAG_TONE -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/hfp_host.c -o "$RUNNER_TEMP/hfp_host_tone" -lm
+          "$RUNNER_TEMP/hfp_host_tone"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
