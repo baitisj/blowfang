@@ -25,6 +25,9 @@
 #endif
 #define HAG_RETRY_MS 5000u
 #define HAG_ESCO_LEN 240                          /* the most air bytes taken at once */
+#ifndef HAG_BEEP_MS                               /* a talk's voice link: a 1 kHz beep in the earpiece */
+#define HAG_BEEP_MS 120                           /* when the headset's first packet comes (0: none): */
+#endif                                            /* its microphone is on from then, about 0.8 s after */
 #define NONE 0xFFFFu
 
 enum { CH_FREE, CH_WAIT, CH_CONF, CH_OPEN };
@@ -77,6 +80,17 @@ static struct {
 #ifdef HAG_TONE
   cvsd_enc_t tone_enc;                             /* the test tone the radio sends back */
   uint8_t tone_ph;
+#endif
+#if HAG_BEEP_MS > 0
+  cvsd_enc_t beep_enc;
+  uint16_t beep_n;                                 /* samples of the beep still to go */
+  uint8_t beep_ph, beep_air[HAG_ESCO_LEN];
+#endif
+#ifdef HAG_PLAY
+  cvsd_enc_t enc;                                  /* the module's audio to the headset (hag_play) */
+  int16_t out[HAG_OUT_N];
+  uint32_t out_h, out_t, out_under;
+  uint8_t playing, play_air[HAG_ESCO_LEN];
 #endif
 } S;
 
@@ -782,8 +796,8 @@ static void esco_poll(void) {
   uint8_t *p;
   int16_t tmp[HAG_ESCO_LEN];
   while (C->get_esco_packet && (p = C->get_esco_packet(&n, &hash)) != 0) {
-#ifdef HAG_TRACE                                   /* the first packet, then one in 200: size, bytes 0-2 */
-    if (S.esco_in == 0 || S.n_esco % 200u == 0)
+#ifdef HAG_TRACE                                   /* each talk's first packet, then one in 200: size, bytes 0-2 */
+    if (S.n_esco % 200u == 0)
       sayx("hag esco ", (uint32_t)n << 24 | (n > 0 ? p[0] : 0u) << 16 | (n > 1 ? p[1] : 0u) << 8 | (n > 2 ? p[2] : 0u));
     S.n_esco++;
 #endif
@@ -794,6 +808,28 @@ static void esco_poll(void) {
         S.pcm[S.pcm_h++ & (HAG_PCM_N - 1)] = tmp[k];
       }
       S.esco_in += (uint32_t)n;
+#ifdef HAG_PLAY                                    /* the module's audio, as fast as the headset's comes in */
+      if (S.playing) {
+        for (k = 0; k < n; k++) {
+          if (S.out_t != S.out_h) tmp[k] = S.out[S.out_t++ & (HAG_OUT_N - 1)];
+          else tmp[k] = 0, S.out_under++;
+        }
+        cvsd_encode(&S.enc, tmp, S.play_air, (unsigned)n);
+        if (C->send_esco_packet) C->send_esco_packet(0, S.play_air, n);
+        C->free_esco_packet(p);
+        continue;
+      }
+#endif
+#if HAG_BEEP_MS > 0
+      if (S.beep_n) {                              /* talk now: the microphone is live */
+        static const int16_t beep8[8] = {0, 4243, 6000, 4243, 0, -4243, -6000, -4243};
+        for (k = 0; k < n; k++) tmp[k] = S.beep_n ? (S.beep_n--, beep8[S.beep_ph++ & 7u]) : 0;
+        cvsd_encode(&S.beep_enc, tmp, S.beep_air, (unsigned)n);
+        if (C->send_esco_packet) C->send_esco_packet(0, S.beep_air, n);
+        C->free_esco_packet(p);
+        continue;
+      }
+#endif
 #ifdef HAG_TONE                                    /* 1 kHz back instead of silence, to test the way out */
       {
         static const int16_t sine8[8] = {0, 5657, 8000, 5657, 0, -5657, -8000, -5657};
@@ -822,6 +858,9 @@ static void link_reset(void) {
   S.at_n = 0;
   S.ob_n = S.pend_n = 0;                          /* nothing of the last link's AT goes to the next */
   S.talking = 0;
+#ifdef HAG_PLAY
+  S.playing = 0;
+#endif
   S.rx_n = S.rx_want = 0;
   S.t_grace = 0;
   S.t_bye = 0;
@@ -922,6 +961,9 @@ static void hci_event(const uint8_t *e, int n) {
         if (S.st == HAG_TALK) set_st(HAG_READY);
         say("hag voice down");
         if (S.talking) ev(HAG_EV_STOP);            /* the headset closed it: the talk ends too */
+#ifdef HAG_PLAY
+        S.playing = 0;
+#endif
         break;
       }
       if (h != S.h) break;
@@ -974,6 +1016,17 @@ static void hci_event(const uint8_t *e, int n) {
       cvsd_enc_init(&S.tone_enc);
 #endif
       S.pcm_h = S.pcm_t = 0;
+#ifdef HAG_PLAY
+      cvsd_enc_init(&S.enc);
+      S.out_under = 0;
+#endif
+#ifdef HAG_TRACE
+      S.n_esco = 0;
+#endif
+#if HAG_BEEP_MS > 0
+      cvsd_enc_init(&S.beep_enc);
+      S.beep_n = S.talking ? (uint16_t)(HAG_BEEP_MS * 8u) : 0;   /* (not for a play) */
+#endif
       set_st(HAG_TALK);
       sayx("hag voice up air=", d[16]);
       break;
@@ -1134,3 +1187,27 @@ int hag_talk(int on) {
   audio(on);
   return 1;
 }
+
+#ifdef HAG_PLAY
+/* The module's audio to the headset: the voice link opened without +BVRA (the AG may open audio
+ * whenever the service level connection is up), and no talk event, so it is not taken for a talk.
+ * Samples queued with hag_out go out as fast as the headset's own packets come in (one of ours
+ * for each of theirs); when none wait, silence. hag_play(0) closes the voice link. */
+int hag_play(int on) {
+  if (S.st != HAG_READY && S.st != HAG_TALK) return 0;
+  if (on && !S.playing) {
+    S.out_h = S.out_t = 0;
+    S.out_under = 0;
+  }
+  S.playing = (uint8_t)(on != 0);
+  audio(on);
+  return 1;
+}
+int hag_out(const int16_t *x, int n) {
+  int k = 0;
+  while (k < n && S.out_h - S.out_t < HAG_OUT_N) S.out[S.out_h++ & (HAG_OUT_N - 1)] = x[k++];
+  return k;
+}
+int hag_out_room(void) { return (int)(HAG_OUT_N - (S.out_h - S.out_t)); }
+uint32_t hag_out_under(void) { return S.out_under; }
+#endif

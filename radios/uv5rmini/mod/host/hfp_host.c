@@ -574,7 +574,22 @@ int main(int argc, char **argv) {
     check(n == 64 * 60 && !memcmp(got, y, sizeof y), "eSCO packets decode to bt/cvsd.c's samples");
     check(esco_freed == 64, "every eSCO packet handed back");
 #ifndef HAG_TONE
-    check(esco_sent == 64 * 60 && esco_sent_idle == esco_sent, "idle CVSD sent back, as much as heard");
+    check(esco_sent == 64 * 60 && esco_sent_idle >= esco_sent - HAG_BEEP_MS * 8 - 60,
+          "idle CVSD sent back, as much as heard (after the beep)");
+    {                                              /* the beep: 1 kHz in the earpiece, HAG_BEEP_MS long */
+      static int16_t back[64 * 60];
+      cvsd_dec_t bd;
+      double re = 0, im = 0, all = 0;
+      cvsd_dec_init(&bd);
+      cvsd_decode(&bd, esco_out, back, 64 * 60);
+      for (k = 80; k < HAG_BEEP_MS * 8; k++) {
+        re += back[k] * cos(k * 0.78539816339744831);
+        im += back[k] * sin(k * 0.78539816339744831);
+        all += (double)back[k] * back[k];
+      }
+      check(HAG_BEEP_MS > 0 && 2 * (re * re + im * im) / (HAG_BEEP_MS * 8 - 80) > 0.8 * all && all > 2000.0 * 2000.0 * (HAG_BEEP_MS * 8 - 80),
+            "a talk's first packets carry the beep (1 kHz)");
+    }
 #else
     {                                              /* the test tone: 1 kHz after decoding */
       static int16_t back[64 * 60];
@@ -621,6 +636,56 @@ int main(int argc, char **argv) {
   clear();
   check(hag_talk(0) && hag_event() == HAG_EV_NONE && !called("disconnect_sync"),
         "the PTT let go after that: nothing more (no second stop)");
+#ifdef HAG_PLAY
+  {                                                /* audio to the headset: a received talk played */
+    static int16_t x[16 * 60], y[16 * 60];
+    hs_gen_t g;
+    cvsd_dec_t dec;
+    int k, q = 0;
+    double e = 0, all = 0;
+    clear();
+    HF.got_n = 0;
+    HF.got[0] = 0;
+    check(hag_play(1) && called("setup_sync 11") && hag_event() == HAG_EV_NONE, "play: voice link asked, no talk event");
+    pump();
+    check(strstr(HF.got, "+BVRA") == 0, "play: no +BVRA to the headset");
+    {
+      uint8_t d[17] = {0, 4, 0};                 /* voice link handle 4 */
+      memcpy(d + 3, HS, 6); d[9] = 2; d[12] = 60; d[14] = 60; d[16] = 2;
+      evt(0x2C, d, 17);
+    }
+    check(hag_state() == HAG_TALK && hag_event() == HAG_EV_NONE, "play: voice link up, still no talk event");
+    hs_gen_init(&g);
+    hs_gen(&g, x, 16 * 60);
+    q = hag_out(x, 16 * 60);
+    check(q == 16 * 60 && hag_out_room() == (int)HAG_OUT_N - 16 * 60, "play: samples queued");
+    esco_have = esco_next = esco_sent = 0;
+    for (k = 0; k < 4; k++) {                      /* the headset's packets pace ours */
+      esco_have += 5;
+      hag_poll();
+    }
+    check(esco_sent == 20 * 60 && hag_out_under() == 4 * 60, "play: one packet out per packet in, then silence");
+    {
+      static uint8_t want[16 * 60];
+      cvsd_enc_t enc;
+      cvsd_enc_init(&enc);
+      cvsd_encode(&enc, x, want, 16 * 60);
+      check(!memcmp(esco_out, want, sizeof want), "play: the air bytes are bt/cvsd.c's coding of what was queued");
+      cvsd_dec_init(&dec);
+      cvsd_decode(&dec, esco_out, y, 16 * 60);
+      for (k = 0; k < 16 * 60; k++) {
+        e += (double)y[k] * y[k];
+        all += (double)x[k] * x[k];
+      }
+      if (verbose) printf("  play rms %.0f of %.0f\n", sqrt(e / (16 * 60)), sqrt(all / (16 * 60)));
+      check(all > 0 && e > all * 0.25, "play: the headset hears it at about its level");
+    }
+    ev_h(0x05, 0, 4, 1, 0x13);                     /* the headset closes it */
+    check(hag_state() == HAG_READY && hag_event() == HAG_EV_NONE, "play: voice down, no stop event");
+    clear();
+    check(hag_play(0) && !called("disconnect_sync"), "play: closing after that does nothing more");
+  }
+#endif
 
   /* the link drops: the bond is paged */
   clear();

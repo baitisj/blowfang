@@ -24,6 +24,11 @@ With --radio-opens steps 5 and 6 come from the radio instead (its PTT; on the be
 with -D HS_AUTO_TALK=N holds it for a while once): the tool sends no AT+BVRA, waits up to 60 s for
 the radio's voice link, writes the tones (or the clip) into it and then silence until the radio
 closes it (RADIO_TAIL_S at most), and expects the radio's own "+BVRA: 1" line among the answers.
+With --listen the radio (mod/hsplay.c) opens the voice link itself to play a talk it heard on the
+air: the tool sends no AT+BVRA, waits up to --listen-wait s for it, writes silence (the radio sends
+one packet for each it gets), keeps what it hears (--heard-out), and passes on the radio's "hs play
+sf=" and "hs play end" lines (with --play-hash, the decoded samples' hash the PC gives) and two or
+more loud seconds heard.
 With --clip the tool writes a speech clip instead of the tones (for mod/hssotto.c, which codes the
 talk into sotto and sends it on the air after the stop: a Pluto's `tnc --heard` and hs_air.py check
 that side).
@@ -92,6 +97,7 @@ AT_SLC = (
 )
 RE_PCM = re.compile(r"hs pcm sec=(\d+) n=(\d+) rms=(\d+) peak=(\d+) lost=(\d+)")
 RADIO_TAIL_S = 30                                 # --radio-opens: silence after the plan, at most
+LISTEN_MAX_S = 60                                 # --listen: the longest play listened to
 SCO_SIZE = 48                                     # bytes written until the first packet comes in
 AUDIO_EVERY_S = 0.3                               # the audio guard's look at PipeWire's cards
 LOUD_RMS = 2000                                   # a tone at amplitude 0.3 is near 7000
@@ -268,6 +274,35 @@ def read_text(path):
         return ""
 
 
+RE_PLAY_END = re.compile(r"hs play end sf=(\d+) dec=(\d+)/(\d+) us under=(\d+) hash=([0-9A-F]{8})")
+
+
+def listen_verdict(res, text, want_hash=None):
+    """--listen: the radio played a talk it heard into the voice link; sets pass/why"""
+    why = []
+    m = RE_PLAY_END.search(text)
+    secs = (res.get("sco") or {}).get("heard_secs") or []
+    loud = [s for s in secs if s["rms"] >= LOUD_RMS / 8]
+    res["play"] = ({"sf": int(m[1]), "dec_mean_us": int(m[2]), "dec_max_us": int(m[3]), "under": int(m[4]),
+                    "hash": m[5]} if m else None)
+    res["heard_loud_secs"] = len(loud)
+    if not res.get("at_ok"):
+        why.append("an AT command did not end in OK, or the radio said +BVRA for a play")
+    if not res.get("sco"):
+        why.append("the voice link never came up on hamlet's side")
+    if "hs play sf=" not in text:
+        why.append("the radio never said 'hs play sf=' (no talk heard on the air)")
+    if not m:
+        why.append("the radio never said 'hs play end'")
+    elif want_hash and m[5] != want_hash.upper():
+        why.append(f"decoded samples hash {m[5]}, the PC's decoder gives {want_hash.upper()}")
+    if len(loud) < 2:
+        why.append(f"{len(loud)} loud seconds heard from the radio, not 2 or more")
+    res["pass"] = not why
+    res["why"] = "; ".join(why) if why else "paired, HFP up, the radio played the talk it heard"
+    return res
+
+
 def verdict(res, text, clip=False):
     """the radio's own lines against what the tool did; sets pass/why (with a clip: speech, so no
     quiet second is asked for, and a quarter of LOUD_RMS is loud enough)"""
@@ -359,18 +394,22 @@ def rfcomm_and_voice(addr, own, sess, guard):
         #                                             voice link to the most exact listener, ahead of
         #                                             PipeWire's on any address)
         sco.listen(1)
-        radio_opens = getattr(sess.o, "radio_opens", False)
-        pcm = clip_pcm(sess.o.clip) if getattr(sess.o, "clip", None) else tone_pcm()  # (before the
-        #                                             link: loading a clip took ~0.4 s of the talk)
+        listen = getattr(sess.o, "listen", False)
+        radio_opens = getattr(sess.o, "radio_opens", False) or listen
+        if listen:                                  # the radio plays what it heard: we only listen
+            pcm = b""
+        else:                                       # (before the link: loading a clip took ~0.4 s)
+            pcm = clip_pcm(sess.o.clip) if getattr(sess.o, "clip", None) else tone_pcm()
+        wait_s = sess.o.listen_wait if listen else 60.0
         if radio_opens:                             # the radio's PTT opens it: no button from us
-            sco.settimeout(60.0)
+            sco.settimeout(wait_s)
         else:
             sco.settimeout(15.0)
             ok = at("AT+BVRA=1") and ok
         try:
             link, peer = sco.accept()
         except socket.timeout:
-            sess.step("no voice link from the radio in " + ("60 s" if radio_opens else "15 s"))
+            sess.step("no voice link from the radio in " + (f"{wait_s:g} s" if radio_opens else "15 s"))
             sess.res["at_ok"] = ok and (radio_opens or at("AT+BVRA=0"))
             return
         guard.hold(link)
@@ -378,7 +417,7 @@ def rfcomm_and_voice(addr, own, sess, guard):
         sess.step(f"voice link up (SCO, {mtu} bytes a packet)")
         out = pcm                                   # with --radio-opens: then silence until the radio
         if radio_opens:                             # closes the link (its PTT let go), so the close is
-            out = pcm + bytes(2 * RATE * RADIO_TAIL_S)  # the radio's and not ours
+            out = pcm + bytes(2 * RATE * (LISTEN_MAX_S if listen else RADIO_TAIL_S))  # the radio's
         sent = 0
         heard = bytearray()
         sizes = {}
@@ -411,7 +450,10 @@ def rfcomm_and_voice(addr, own, sess, guard):
                           else f"the voice link failed: {e}")
                 break
         if radio_opens and sent >= len(out):
-            sess.step(f"the radio kept the voice link {RADIO_TAIL_S} s past the plan")
+            sess.step(f"the radio kept the voice link {(len(out) - len(pcm)) // (2 * RATE)} s past the plan")
+        if listen and getattr(sess.o, "heard_out", None):   # (hamlet's run folder only)
+            with open(sess.o.heard_out, "wb") as f:
+                f.write(bytes(heard))
         got = len(heard)
         sess.res["sco"] = {"mtu": mtu, "sent": sent, "got": got, "sizes_in": sizes}
         sess.res["sco"].update(heard_summary(bytes(heard)))
@@ -423,9 +465,10 @@ def rfcomm_and_voice(addr, own, sess, guard):
                 buf += rf.recv(256).decode(errors="replace")
             sess.res["radio_bvra"] = "+BVRA: 1" in buf
             sess.res["radio_bvra0"] = "+BVRA: 0" in buf
-            sess.res["at"].append({"cmd": "(radio)", "answer": buf.strip(), "ok": sess.res["radio_bvra"]})
+            want = ("+BVRA" not in buf) if listen else sess.res["radio_bvra"]   # (a play is not a talk)
+            sess.res["at"].append({"cmd": "(radio)", "answer": buf.strip(), "ok": want})
             buf = ""
-            ok = ok and sess.res["radio_bvra"]
+            ok = ok and want
         else:
             ok = at("AT+BVRA=0") and ok
         with contextlib.suppress(OSError):
@@ -605,9 +648,13 @@ def main_headset(o, run=None):
         time.sleep(2.0)
         res["audio_after"] = audio_state()
     end = time.monotonic() + 20.0                   # the radio's last seconds and its stop line
-    while time.monotonic() < end and "hs ev stop" not in read_text(o.log) and res.get("sco"):
+    done_line = "hs play end" if getattr(o, "listen", False) else "hs ev stop"
+    while time.monotonic() < end and done_line not in read_text(o.log) and res.get("sco"):
         time.sleep(1.0)
-    verdict(res, read_text(o.log), clip=bool(getattr(o, "clip", None)))
+    if getattr(o, "listen", False):
+        listen_verdict(res, read_text(o.log), o.play_hash)
+    else:
+        verdict(res, read_text(o.log), clip=bool(getattr(o, "clip", None)))
     if res.get("audio_guard"):
         res["pass"] = False
         res["why"] = "audio guard: " + res["audio_guard"] + "; " + res["why"]
@@ -632,6 +679,12 @@ def options(argv=None):
     h.add_argument("--radio-opens", action="store_true",
                    help="the radio opens and closes the voice link itself (its PTT; -D HS_AUTO_TALK on the "
                         "bench): send no AT+BVRA")
+    h.add_argument("--listen", action="store_true",
+                   help="the radio plays a talk it heard on the air into the voice link (mod/hsplay.c): send no "
+                        "AT+BVRA, wait --listen-wait s for its voice link, write silence, keep what is heard")
+    h.add_argument("--listen-wait", type=float, default=240.0)
+    h.add_argument("--heard-out", help="--listen: what was heard, raw 16-bit 8 kHz (keep it in the run folder)")
+    h.add_argument("--play-hash", help="--listen: the hash the radio's 'hs play end' line must carry (PC decoder)")
     sub.add_parser("selftest")
     o = ap.parse_args(argv)
     if o.cmd == "headset":
