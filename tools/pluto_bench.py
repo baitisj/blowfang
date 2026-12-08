@@ -1385,6 +1385,8 @@ def main(argv=None):
                          "auto: every burst is tried at each of --gears, and the modem sends at the rate it "
                          "last heard packets at (2400 until then)")
     tn.add_argument("--gears", help="with --baud auto: the rates, commas between them (default 1200,2400,4800,6347)")
+    tn.add_argument("--echo", action="store_true",
+                    help="answer every burst that brought new data with one packet (\"AG7EW ECHO qq\") at the rate it sends at")
     tn.add_argument("--beacon", type=int, default=0, help="send this many full overs of its own, for a receiver under test")
     tn.add_argument("--beacon-after", type=float, default=0.0, help="seconds before the first of them")
     tn.add_argument("--out", help="the counts as JSON, when it stops")

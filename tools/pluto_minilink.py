@@ -6,7 +6,7 @@ end of a Ragtime link through a Mini, with nobody's hands.
 
     python3 tools/pluto_bench.py tnc --kiss-port 8130 --cmd-port 8330 [--hz 440850000]
         [--gain -30] [--rx-gain 20] [--dev 3000] [--baud 2400|auto] [--gears 1200,2400,4800,6347]
-        [--minutes 10] [--leave-after S]
+        [--echo] [--minutes 10] [--leave-after S]
         [--beacon OVERS [--beacon-after S]] [--out F.json]
 
 What a program writes to the KISS port (data frames of up to 40 bytes, as Ragtime cuts its own
@@ -29,7 +29,9 @@ every link packet has in common were wrong. At every rate a burst's line gives t
 deviation where packets were found (the burst's p99 takes in a radio's Morse ident), and --out
 keeps what was measured of each burst. --baud auto tries every burst at each of --gears and
 sends at the rate packets were last heard at (2400 until then): the far end of a radio that
-changes its rate between overs. --beacon N sends N full
+changes its rate between overs. --echo answers every burst that brought new data with one
+packet of the modem's own ("AG7EW ECHO qq", the first packet's number), at the rate it sends
+at: with --baud auto a radio's proof that each of its rates works both ways. --beacon N sends N full
 overs of the modem's own making ("AG7EW RATE nnn" in each packet), one behind the other from
 --beacon-after seconds on, with no program on its ports: a signal for a receiver under test.
 
@@ -297,11 +299,15 @@ class PlutoRadio:
     cb = None                           # (as a stand-in radio's peer: nothing is notified here)
 
     def __init__(self, rig, log, dev=3000.0, sleep=asyncio.sleep, now=time.monotonic, baud=BAUD, beacon=0,
-                 beacon_after=0.0, gears=None):
+                 beacon_after=0.0, gears=None, echo=False):
         self.rig, self.log, self.dev, self.sleep, self.now, self.baud = rig, log, dev, sleep, now, baud
         # --baud auto: every burst is tried at each of these, and the modem sends at the rate
         # the far end was last heard at (baud until then)
         self.gears = tuple(gears) if gears else None
+        # --echo: every burst with new data in it is answered with one packet of the modem's own,
+        # "AG7EW ECHO qq" with the first packet's number, at the rate it sends at (with --baud
+        # auto: the burst's)
+        self.echo = echo
         self.q, self.host, self.ptt, self.keyed, self.seq = collections.deque(), None, False, False, 0
         # --beacon: overs of its own making, full ones, for a receiver under test to count
         self.q.extend(b"AG7EW RATE %03d" % (i + 1) for i in range(beacon * OVER_PKTS))
@@ -313,6 +319,8 @@ class PlutoRadio:
             self.stats["baud"] = baud
         if self.gears:
             self.stats["gears"], self.stats["gear"], self.stats["shifts"] = list(self.gears), baud, 0
+        if echo:
+            self.stats["answers"] = 0
 
     def send(self, body):
         if len(self.q) >= QUEUE_MAX:
@@ -362,6 +370,7 @@ class PlutoRadio:
                         self.stats["shifts"] += 1
                     if detail and len(self.stats["burst_log"]) < BURST_LOG_MAX:
                         self.stats["burst_log"].append(detail)
+                    new = []
                     for p in pkts:
                         # a packet's second copy in a burst of its own (the carrier fell between
                         # the two): still the one packet
@@ -371,9 +380,13 @@ class PlutoRadio:
                             continue
                         if p["kind"] == ML_DATA:
                             self.stats["packets_heard"] += 1
+                            new.append(p["seq"])
                             host.heard(p["data"])
                         else:           # a K6's echo of somebody's data: nobody's frame
                             self.stats["echoes"] += 1
+                    if self.echo and new and len(self.q) < QUEUE_MAX:
+                        self.q.append(b"AG7EW ECHO %02x" % new[0])
+                        self.stats["answers"] += 1
                     quiet = self.now()
                     continue
                 if ear.busy():
@@ -465,7 +478,8 @@ def run(a):
     beacon, after = getattr(a, "beacon", 0), getattr(a, "beacon_after", 0.0)
     if not 0 <= beacon <= QUEUE_MAX // OVER_PKTS or not 0 <= after <= 600:
         raise SystemExit(f"--beacon 0..{QUEUE_MAX // OVER_PKTS} overs, --beacon-after 0..600 s")
-    radio = PlutoRadio(rig, log, dev=a.dev, baud=baud, beacon=beacon, beacon_after=after, gears=gears)
+    radio = PlutoRadio(rig, log, dev=a.dev, baud=baud, beacon=beacon, beacon_after=after, gears=gears,
+                       echo=bool(getattr(a, "echo", False)))
     out = {"radio": "pluto", "modems": []}
     print(f"link modem on {a.hz} Hz for {a.minutes:g} min: TX gain {a.gain:g} dB, +-{a.dev:g} Hz, RX gain {a.rx_gain} dB"
           + (f", {baud} baud" if baud != BAUD else "")

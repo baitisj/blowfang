@@ -193,7 +193,8 @@ class StandInRig:
                 r.ears[-1].q.append(iq)
 
 
-def two_modems(tmp_path, a_args, b_args, lose_a=(), seconds=40.0, baud=pm.BAUD, beacon_a=0, gears_b=None):
+def two_modems(tmp_path, a_args, b_args, lose_a=(), seconds=40.0, baud=pm.BAUD, beacon_a=0, gears_b=None,
+               echo_b=False):
     """modem A and modem B, each a PlutoRadio on a stand-in rig behind bench_tnc's ports, and
     `plain` on each: -> (A's result, B's result, the two modems' counts, the air)"""
     air, ports, done = Air(), {}, {}
@@ -203,7 +204,7 @@ def two_modems(tmp_path, a_args, b_args, lose_a=(), seconds=40.0, baud=pm.BAUD, 
         radio = pm.PlutoRadio(StandInRig(air, name, lose=lose), lambda s: done.setdefault("log", []).append(f"{name} {s}"),
                               baud=pm.BAUD if gears_b and name == "B" else baud,
                               beacon=beacon_a if name == "A" else 0, beacon_after=1.0,
-                              gears=gears_b if name == "B" else None)
+                              gears=gears_b if name == "B" else None, echo=echo_b and name == "B")
         done[name] = asyncio.run(bt.serve_run(
             o, lambda s: None, radios=[radio],
             ready=lambda hosts, radios: ports.update({name: (hosts[0].kiss_port, hosts[0].cmd_port)})))
@@ -278,6 +279,19 @@ def test_a_modem_in_auto_follows_the_far_ends_gear(tmp_path, capsys):
     assert rb["burst_log"][0]["gear"] == 4800 and rb["burst_log"][0]["packets"] == 3
     assert any("the far end is at 4800 baud" in line for line in done["log"])
     assert [s[0] for s in air.sends] == ["A", "B"] and air.sends[1][2] < 1.5       # B's one packet twice, at 4800
+
+
+def test_a_modem_that_echoes_answers_each_over_at_its_rate(tmp_path, capsys):
+    """--baud auto --echo: A at 6347 baud sends one frame; B reads it and answers with a packet
+    of its own at 6347, which A's modem reads (a packet for a radio's log, no frame of a program's)"""
+    a, b, done, air, rc = two_modems(tmp_path, ["--send", "30", "--expect", "1"], ["--expect", "1"],
+                                     baud=6347, gears_b=pm.GEARS, echo_b=True, seconds=22.0)
+    assert rc["B"] == 0 and rc["A"] != 0, (b["why"], done.get("log"))     # (A waits for a frame, and none is one)
+    assert [h["says"] for h in b["heard"]] == ["AG7EW 01"]
+    rb, ra = done["B"]["modems"][0]["radio"], done["A"]["modems"][0]["radio"]
+    assert rb["answers"] == 1 and rb["gear"] == 6347 and rb["overs"] == 1 and rb["packets_sent"] == 1
+    assert ra["packets_heard"] == 1 and ra["burst_log"][0]["packets"] == 1 and "answers" not in ra
+    assert [s[0] for s in air.sends] == ["A", "B"] and a["heard"] == []
 
 
 def test_two_modems_at_another_rate_keep_what_they_measured(tmp_path, capsys):
