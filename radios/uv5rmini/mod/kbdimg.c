@@ -198,7 +198,12 @@ static void ask_end(int rc) {
   bt_kbd_close();                                  /* its Disconnect, if a link is up */
 }
 
-static void host_poll(u32 now) {
+static void host_poll(u32 bt_now) {
+  /* One clock: bt_kbd.c stamps with now_ms() (the image's tick, from boot), but the image hands
+   * poll its Bluetooth clock (from bt_run). Mixing them made every kbd_past() late by the time
+   * from boot to the run (bench 12-08: the DH key step 3 minutes late, BlueZ gave up at 30 s). */
+  u32 now = now_ms();
+  (void)bt_now;
   if (ending) return;
   if (!started) {
     started = 1;
