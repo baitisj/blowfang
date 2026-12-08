@@ -1,12 +1,41 @@
 {
  "id": "mini-hsenc-1063d01-a",
- "status": "running",
- "since": "2026-12-08T01:45:11Z",
+ "who": "mini-headset",
+ "started": "2026-12-08T01:45:13Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-08T01:45:13Z",
+   "ended": "2026-12-08T01:45:13Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-08T01:45:13Z",
+   "ended": "2026-12-08T01:48:09Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4630107d81ab",
+ "head": "4630107d81abf45ccd572f0af79dc6db2eed04bd",
+ "ended": "2026-12-08T01:48:09Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "07b4cc2efedc1f1b2b71c66120af1778b50ffb16",
   "path": "jobs/mini-hsenc-1063d01-a"
  },
  "runner_commit": "bc748ef6b8033acfb50ef74509758fcfe35982b9",
- "updated": "2026-12-08T01:45:11Z"
+ "updated": "2026-12-08T01:48:10Z"
 }
