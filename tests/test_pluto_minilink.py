@@ -194,7 +194,7 @@ class StandInRig:
 
 
 def two_modems(tmp_path, a_args, b_args, lose_a=(), seconds=40.0, baud=pm.BAUD, beacon_a=0, gears_b=None,
-               echo_b=False):
+               echo_b=False, heard_b=None):
     """modem A and modem B, each a PlutoRadio on a stand-in rig behind bench_tnc's ports, and
     `plain` on each: -> (A's result, B's result, the two modems' counts, the air)"""
     air, ports, done = Air(), {}, {}
@@ -204,7 +204,8 @@ def two_modems(tmp_path, a_args, b_args, lose_a=(), seconds=40.0, baud=pm.BAUD, 
         radio = pm.PlutoRadio(StandInRig(air, name, lose=lose), lambda s: done.setdefault("log", []).append(f"{name} {s}"),
                               baud=pm.BAUD if gears_b and name == "B" else baud,
                               beacon=beacon_a if name == "A" else 0, beacon_after=1.0,
-                              gears=gears_b if name == "B" else None, echo=echo_b and name == "B")
+                              gears=gears_b if name == "B" else None, echo=echo_b and name == "B",
+                              heard=heard_b if name == "B" else None)
         done[name] = asyncio.run(bt.serve_run(
             o, lambda s: None, radios=[radio],
             ready=lambda hosts, radios: ports.update({name: (hosts[0].kiss_port, hosts[0].cmd_port)})))
@@ -233,9 +234,15 @@ def two_modems(tmp_path, a_args, b_args, lose_a=(), seconds=40.0, baud=pm.BAUD, 
 
 
 def test_two_modems_carry_frames_both_ways(tmp_path, capsys):
+    heard = tmp_path / "heard.jsonl"
     a, b, done, air, rc = two_modems(tmp_path, ["--send", "30,255", "--expect", "1"],
-                                     ["--send", "200", "--first", "51", "--after-heard", "2", "--expect", "2"])
+                                     ["--send", "200", "--first", "51", "--after-heard", "2", "--expect", "2"],
+                                     heard_b=str(heard))
     assert rc == {"A": 0, "B": 0}, (a["why"], b["why"], done.get("log"))
+    # --heard: B's eight data packets, a JSON line each, in the order heard
+    lines = [json.loads(x) for x in heard.read_text().splitlines()]
+    assert len(lines) == 8 and all(len(bytes.fromhex(x["data"])) <= pm.ML_MAX for x in lines)
+    assert [x["seq"] for x in lines] == sorted(x["seq"] for x in lines) and lines[0]["utc"].endswith("+00:00")
     assert [h["says"] for h in b["heard"]] == ["AG7EW 01", "AG7EW 02"] and all(h["good"] for h in b["heard"])
     assert [h["says"] for h in a["heard"]] == ["AG7EW 51"] and a["heard"][0]["bytes"] == 200
     assert [s["says"] for s in b["sent"]] == ["AG7EW 51"]

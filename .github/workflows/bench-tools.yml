@@ -84,6 +84,8 @@ jobs:
           python -m pytest -q -n auto --durations=8 \
             tests/test_bench_battery.py \
             tests/test_bench_ble.py \
+            tests/test_bench_hfp.py \
+            tests/test_bench_hs_air.py \
             tests/test_bench_inbox.py \
             tests/test_bench_kbd.py \
             tests/test_bench_kdh.py \

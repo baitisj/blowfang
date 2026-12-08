@@ -4,7 +4,7 @@ Audio Gateway host (the UV-5R Mini's radios/uv5rmini/mod/hshost.c with mod/bt/hf
 bench runner's bt.hf step: the headset test with no hands.
 
   bench_hfp.py headset OUT.json --log FILE [--seconds S] [--start-pattern REGEX] [--start-wait S]
-                                 [--adapter hci0]
+                                 [--adapter hci0] [--clip WAV]
 
 It waits until the radio's module is up (--start-pattern in --log, the module's lines as the runner
 writes them: "hag st=00000001", it looks for a headset), then:
@@ -20,6 +20,9 @@ writes them: "hag st=00000001", it looks for a headset), then:
      listener on any address; PipeWire's HFP profile is never asked: the RFCOMM is our own socket); the tool writes TONE_PLAN as 8 kHz 16-bit samples (the adapter
      codes CVSD on the air) and reads what the radio sends back (CVSD idle: near silence);
   6. AT+BVRA=0, the radio closes the voice link; RFCOMM closed; BlueZ forgets the radio.
+With --clip the tool writes a speech clip instead of the tones (for mod/hssotto.c, which codes the
+talk into sotto and sends it on the air after the stop: a Pluto's `tnc --heard` and hs_air.py check
+that side).
 
 It passes (exit 0) when every AT command got OK, the voice link came up, and the radio's own lines
 show the service level connection ("hs ev ready"), the talk ("hs ev talk"), each second of voice
@@ -145,6 +148,33 @@ def tone_pcm(plan=TONE_PLAN, rate=RATE):
     return bytes(out)
 
 
+CLIP_MAX_S = 20.0                                 # the radio's sotto module keeps 20 s of a talk
+CLIP_PEAK = 0.5                                   # a clip is scaled to this of full scale
+
+
+def clip_pcm(path, rate=RATE):
+    """a speech clip (WAV, 16-bit mono, 8 or 16 kHz) as 8 kHz 16-bit little-endian samples, scaled
+    to CLIP_PEAK and cut at CLIP_MAX_S (16 kHz is low-passed under 3.6 kHz and halved)"""
+    import wave
+    with wave.open(path, "rb") as w:
+        if w.getnchannels() != 1 or w.getsampwidth() != 2 or w.getframerate() not in (rate, 2 * rate):
+            raise SystemExit(f"--clip {path}: 16-bit mono at {rate} or {2 * rate} Hz only")
+        fs = w.getframerate()
+        x = list(struct.unpack(f"<{w.getnframes()}h", w.readframes(w.getnframes())))
+    if fs == 2 * rate:                            # a windowed-sinc low-pass, then every second sample
+        taps = 31
+        h = []
+        for k in range(taps):
+            m = k - taps // 2
+            sinc = 1.0 if m == 0 else math.sin(math.pi * 0.45 * m) / (math.pi * 0.45 * m)
+            h.append(0.45 * sinc * (0.54 - 0.46 * math.cos(2 * math.pi * k / (taps - 1))))
+        x = [sum(h[k] * x[i - k] for k in range(taps) if 0 <= i - k < len(x)) for i in range(0, len(x), 2)]
+    x = x[:int(CLIP_MAX_S * rate)]
+    peak = max((abs(v) for v in x), default=0) or 1
+    g = CLIP_PEAK * 32767 / peak
+    return struct.pack(f"<{len(x)}h", *(int(round(v * g)) for v in x))
+
+
 def pactl(*args):
     """pactl's answer, or None when it cannot be asked"""
     try:
@@ -233,8 +263,9 @@ def read_text(path):
         return ""
 
 
-def verdict(res, text):
-    """the radio's own lines against what the tool did; sets pass/why"""
+def verdict(res, text, clip=False):
+    """the radio's own lines against what the tool did; sets pass/why (with a clip: speech, so no
+    quiet second is asked for, and a quarter of LOUD_RMS is loud enough)"""
     pcm = [tuple(int(x) for x in m) for m in RE_PCM.findall(text)]
     res["radio_pcm"] = [{"sec": p[0], "n": p[1], "rms": p[2], "peak": p[3], "lost": p[4]} for p in pcm]
     why = []
@@ -258,12 +289,14 @@ def verdict(res, text):
         res["radio_rate"], res["radio_loud"], res["radio_quiet"] = mid, loud, quiet
         if not 7000 <= mid <= 9000:
             why.append(f"{mid} samples a second from the radio, not about 8000")
-        if loud < LOUD_RMS:
-            why.append(f"the loudest second was rms {loud}, under {LOUD_RMS}")
-        if quiet > loud * QUIET_PART:
+        need = LOUD_RMS // 4 if clip else LOUD_RMS
+        if loud < need:
+            why.append(f"the loudest second was rms {loud}, under {need}")
+        if not clip and quiet > loud * QUIET_PART:
             why.append(f"no quiet second (least rms {quiet} of {loud}): the gap was not heard")
     res["pass"] = not why
-    res["why"] = "; ".join(why) if why else "paired, HFP up, the tones and the gap came through, talk and stop"
+    res["why"] = "; ".join(why) if why else ("paired, HFP up, the clip came through, talk and stop" if clip
+                                             else "paired, HFP up, the tones and the gap came through, talk and stop")
     return res
 
 
@@ -332,7 +365,7 @@ def rfcomm_and_voice(addr, own, sess, guard):
         guard.hold(link)
         mtu = struct.unpack("H", link.getsockopt(SOL_SCO, SCO_OPTIONS, 2))[0] or 48
         sess.step(f"voice link up (SCO, {mtu} bytes a packet)")
-        pcm = tone_pcm()
+        pcm = clip_pcm(sess.o.clip) if getattr(sess.o, "clip", None) else tone_pcm()
         sent = 0
         heard = bytearray()
         sizes = {}
@@ -546,7 +579,7 @@ def main_headset(o, run=None):
     end = time.monotonic() + 20.0                   # the radio's last seconds and its stop line
     while time.monotonic() < end and "hs ev stop" not in read_text(o.log) and res.get("sco"):
         time.sleep(1.0)
-    verdict(res, read_text(o.log))
+    verdict(res, read_text(o.log), clip=bool(getattr(o, "clip", None)))
     if res.get("audio_guard"):
         res["pass"] = False
         res["why"] = "audio guard: " + res["audio_guard"] + "; " + res["why"]
@@ -566,6 +599,8 @@ def options(argv=None):
     h.add_argument("--start-pattern", default=r"hag st=00000001")
     h.add_argument("--start-wait", type=float, default=600.0)
     h.add_argument("--adapter", default="hci0")
+    h.add_argument("--clip", help="a speech clip to write into the voice link instead of the tones (WAV, 16-bit mono, "
+                                  "8 or 16 kHz, up to 20 s)")
     sub.add_parser("selftest")
     o = ap.parse_args(argv)
     if o.cmd == "headset":
@@ -573,6 +608,8 @@ def options(argv=None):
             ap.error(f"--seconds: 1 to {SECONDS_MAX:g}")
         if not re.fullmatch(r"hci\d{1,2}", o.adapter):
             ap.error("--adapter: hciN")
+        if o.clip and not os.path.isfile(o.clip):
+            ap.error(f"--clip {o.clip}: no such file")
     return o
 
 
@@ -589,6 +626,22 @@ def selftest():
     s = struct.unpack(f"<{len(pcm) // 2}h", pcm)
     check("tones at amplitude 0.3, the gap silent",
           9800 <= max(s[:3 * RATE]) <= 9831 and not any(s[3 * RATE:6 * RATE]))
+    import tempfile
+    import wave
+    with tempfile.TemporaryDirectory() as d:
+        p16 = os.path.join(d, "c16.wav")
+        with wave.open(p16, "wb") as w:            # 1 s of 500 Hz + 6 kHz at 16 kHz
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(2 * RATE)
+            w.writeframes(struct.pack("<16000h", *(int(8000 * math.sin(2 * math.pi * 500 * i / 16000)
+                                                         + 8000 * math.sin(2 * math.pi * 6000 * i / 16000))
+                                                     for i in range(16000))))
+        c = clip_pcm(p16)
+        cx = struct.unpack(f"<{len(c) // 2}h", c)
+    check("a 16 kHz clip comes out at 8 kHz, its 6 kHz gone, scaled to half of full scale",
+          len(cx) == RATE and 16000 <= max(cx[100:-100]) <= 16400
+          and goertzel(cx[100:-100], 500) > 50 * goertzel(cx[100:-100], 2000))
     h = heard_summary(pcm)
     check("heard: 1 kHz found in the first second, 400 Hz in the last, the gap silent",
           h["heard_secs"][0]["tone1k"] > 6000 > 100 > h["heard_secs"][0]["tone400"]

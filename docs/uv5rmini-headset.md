@@ -178,6 +178,21 @@ pairing mode), outside his working hours.
    the Mini's watchdog fired during pairing (not seen again since image 8's breadcrumb build).
 4. **Headset mic on the air:** steps 1 and 3 together, headset button as PTT, frames to the
    Pluto, then FuSotto.
+   **First build (`mod/hssotto.c`, 12-08):** `mod/hshost.c` with `HS_APP` hooks, plus the CPU
+   at 96 MHz while Bluetooth runs (JieLi's clock code as `mod/clk.c`, set before `bt_run` and
+   put back to 48 MHz after it; the Bluetooth thread read the controller as indifferent to the
+   system clock: its baseband runs from the crystal and the BT PLL, and JieLi's own apps raise
+   the clock during eSCO). The BK4829's bus is timed by the image once at 48 MHz, so the module
+   checks it at 96 first (the ID, then register 0x38 written and read back 300 times and put
+   back); if that fails the clock drops to 48 MHz around each over. Each talk is coded live by
+   the slim sotto 1200 encoder (a superframe every 40 ms, up to 20 s), and when it ends the
+   superframes go out as link packets: six to a packet (`'S'`, the first superframe's number,
+   the count, then 36 bytes), up to five packets an over at 2400 baud, each twice, AG7EW in
+   Morse at the end, through the image's transmit gate; the data at 3 kHz deviation (gain
+   0x00C0). 60,208 B of code, 9,744 B of statics, about 20 KB of the arena left. The bench run:
+   `bench_hfp.py --clip` writes a speech clip into the voice link, `pluto_bench.py tnc --heard`
+   records each packet the Pluto reads, and `tools/bench_hs_air.py check` compares those with
+   the radio's own `hs air` lines and writes both as sotto 1200 bitstreams for the decoder.
 
 ## Open questions
 

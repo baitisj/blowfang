@@ -36,6 +36,15 @@ static const uint8_t hs_addr[6] = {0x02, 0x4E, 0x49, 0x4D, 0x46, 0xC2};
 
 static const mm_api_t *A;
 static const mm_bt_api_t *B;
+#ifdef HS_APP
+/* what a wrapper adds to the host (mod/hssotto.c: the voice into sotto, out on the link), defined
+ * after this file: */
+static int hs_app_start(uint8_t *ram, uint32_t ram_len);  /* before bt_run: nonzero ends with it */
+static void hs_app_pcm(const int16_t *x, int n);   /* each piece of decoded voice */
+static void hs_app_event(int e);                   /* HAG_EV_* */
+static int hs_app_poll(uint32_t ms);               /* each pass; nonzero: busy, the end waits */
+static void hs_app_end(void);                      /* after bt_run */
+#endif
 static hag_ctrl_t ctl;
 static void (*free_acl)(uint8_t *p);
 static uint32_t t_start, t_poll, t_sec, n_talk, n_samples, sec_n, sec_peak, sec_lost0, n_sec;
@@ -108,6 +117,9 @@ static void hs_poll(uint32_t bt_ms) {
     }
     sec_n += (uint32_t)n;
     n_samples += (uint32_t)n;
+#ifdef HS_APP
+    hs_app_pcm(buf, n);
+#endif
   }
   while ((e = hag_event()) != HAG_EV_NONE) {
     static const char *const ev_names[] = {"", "ready", "talk", "stop", "lost"};
@@ -115,6 +127,9 @@ static void hs_poll(uint32_t bt_ms) {
     mm_put(mm_put(t, "hs ev "), ev_names[e]);
     hs_say(t);
     if (e == HAG_EV_TALK) { n_talk++; t_sec = ms; sec_n = 0; sec_sq = 0; sec_peak = 0; }
+#ifdef HS_APP
+    hs_app_event(e);
+#endif
     if (e == HAG_EV_READY) {
       uint8_t a[6], key[16];
       if (hag_bond(a, key)) hs_say("hs bond");
@@ -132,6 +147,9 @@ static void hs_poll(uint32_t bt_ms) {
     t_poll = ms;
     if (A->poll()) { hag_close(); B->end(0); return; }
   }
+#ifdef HS_APP
+  if (hs_app_poll(ms)) return;                     /* (its over runs on: the end waits for it) */
+#endif
   if (ms - t_start >= HS_SECONDS * 1000u) { hag_close(); B->end(0); }
 }
 
@@ -185,8 +203,14 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   ctl.now_ms = hs_now;
   ctl.say = hs_say;
 
+#ifdef HS_APP
+  if ((rc = hs_app_start(ram, ram_len)) != 0) return rc;
+#endif
   t_start = t_poll = api->ms();
   rc = B->run(&host);                              /* hag_open on the first poll, inside it */
+#ifdef HS_APP
+  hs_app_end();
+#endif
   p = mm_int(mm_put(t, "hs host end rc="), rc);
   p = mm_int(mm_put(p, " talk="), (int32_t)n_talk);
   mm_int(mm_put(p, " samples="), (int32_t)n_samples);
