@@ -801,6 +801,14 @@ both ends, the radio hearing the Pluto at -79 to -83 dBm. Two things it showed: 
 data deviation is about 5.9 kHz (wide; `ML_TXGAIN` wants turning down), and with the amplifier
 on the eight pieces went out in three overs where they took two with it off.
 
+And Ragtime itself (job mini-ragtime-510e3dc-a, 2026-12-07 23:54Z): two copies of the
+application, each started with `--config` on a settings file of its own (calls AG7EW and
+AG7EW-2: a copy ignores records from its own call, and the comparison is of the whole string),
+frame bytes 40, one on this radio's modem and one on the Pluto's. Chat lines went both ways,
+short ones and lines of about 100 characters, in 6 to 18 seconds, each marked sent at its
+sender, with nothing in Ragtime changed. The same two copies on `serve --radio pair` do it with
+no radio in 4 to 5 seconds, which is the way to try a Ragtime setting before anything keys.
+
 `mod/stripes.c` asks the one thing no read-back can tell: which way the panel's colour stripes
 run. The UV-21 draws its small text on them (two stripes a font column, 32 characters across
 128 pixels), and the Mini's panel is driven turned, so its stripes may lie side by side or above
