@@ -1,0 +1,12 @@
+{
+ "id": "mini-sslit-a",
+ "status": "queued",
+ "queued": "2026-12-09T13:17:07Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "5c91c4df068a9caddf5f9ae054be0c575775e396",
+  "path": "jobs/mini-sslit-a"
+ },
+ "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
+ "updated": "2026-12-09T13:17:07Z"
+}
