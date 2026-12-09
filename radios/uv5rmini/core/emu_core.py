@@ -313,7 +313,10 @@ class Lcd:
     the data/command line's level, the memory window and the pixels written into it. Time is
     what the core asked lcd_wait for, in tenths of a millisecond (the harness shortens the
     waits themselves). The panel's rules checked here: a reset pulse, 120 ms from the reset to
-    the first command, sleep out first, 120 ms from sleep out to display on."""
+    the first command, sleep out first, 120 ms from sleep out to display on. A sleep in (0x10,
+    as a RAM module puts the panel to sleep, mod/saver.c) is timed by `clock` (ms, the image's
+    timer, when the harness gives one): 120 ms from sleep in to sleep out, 120 ms from that
+    sleep out to display on, and no pixels while it sleeps."""
     COLS, ROWS = (32, 160), (0, 128)            # the glass: what orientation 0xA8 shows of the memory
 
     def __init__(self):
@@ -326,6 +329,9 @@ class Lcd:
         self.pixels = self.pixels_at_on = 0
         self.on_step = self.first_on_step = None
         self.stray = 0
+        self.clock = None                       # ms, for the times round a sleep in
+        self.asleep_at = self.woke_at = None
+        self.sleeps = 0                         # sleep ins, each woken again or not
 
     def wait(self, tenths):
         self.t += tenths
@@ -338,6 +344,7 @@ class Lcd:
                 self.problems.append("reset pulse without a wait")
             self.released = self.t
             self.sleep_out = self.on = self.cmd = self.cur = None
+            self.asleep_at = self.woke_at = None
             self.cmds, self.fb = [], {}
 
     def byte(self, v, dc, step):
@@ -351,8 +358,20 @@ class Lcd:
                 self.problems.append(f"command {v:#04x} before sleep out")
             self.cmd, self.args = v, bytearray()
             self.cmds.append((v, self.args))
-            if v == 0x11:
+            now = self.clock() if self.clock else None
+            if v == 0x10:
+                self.asleep_at, self.woke_at = now if now is not None else -10**9, None
+                self.sleeps += 1
+            elif v == 0x11 and self.asleep_at is not None:
+                if now is not None and now - self.asleep_at < 120:
+                    self.problems.append("sleep out less than 120 ms after sleep in")
+                self.asleep_at, self.woke_at = None, now if now is not None else -10**9
+            elif v == 0x11:
                 self.sleep_out = self.t
+            elif v == 0x29 and self.woke_at is not None:
+                if now is not None and now - self.woke_at < 120:
+                    self.problems.append("display on less than 120 ms after the sleep out behind a sleep in")
+                self.woke_at = None
             elif v == 0x29:
                 if self.sleep_out is None or self.t - self.sleep_out < 1200:
                     self.problems.append("display on less than 120 ms after sleep out")
@@ -365,6 +384,9 @@ class Lcd:
         if self.cmd is None:
             self.problems.append("data before any command")
         elif self.cmd == 0x2C:
+            if self.asleep_at is not None:
+                self.problems.append("pixels while the panel sleeps")
+                self.asleep_at = None
             if self.half is None:
                 self.half = v
                 return

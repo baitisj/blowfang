@@ -49,7 +49,10 @@ five packets and one of two, each with the call sign once,
 --cal the factory's calibration read from the settings flash by mod/cal.c (the flash's model
 takes its ID and its read command and fails the run on any other), and
 --tx-hang a module that hangs keyed with the amplifier on: the watchdog ends it, and the image
-must put PR0 low and reset the chip before anything else when it is back.
+must put PR0 low and reset the chip before anything else when it is back, and
+--saver the screensaver (mod/saver.c built with -D SS_MHZ=48): the backlight off and the panel
+asleep while the cable is still answered, a key wakes it (the panel and the light back, the
+press not taken by the image), and a second run is woken by BFMX.
 
 The board models added to the core's harness (core/emu_core.py, which this file uses) are
 written from the same facts as the system image: the RF chip's three-wire bus (PC1, PA10,
@@ -728,6 +731,8 @@ def main():
     ap.add_argument("--tx-hang", type=Path, help="mod/hang.c built --level 3 -D HANG_KEYED_SIM: the last module of "
                     "the run hangs keyed, the watchdog ends it, and the image must come back with the chip reset "
                     "first; needs --module-key and sets --short")
+    ap.add_argument("--saver", type=Path, help="mod/saver.c built --level 4 -D SS_MHZ=48: dark until UP is "
+                    "pressed, then again until BFMX; needs --module-key")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
@@ -762,6 +767,7 @@ def main():
         ("--cal", o.cal),
         ("--tx-hang", o.tx_hang),
         ("--hsenc", o.hsenc),
+        ("--saver", o.saver),
     )
     if any(on for _, on in needs_key) and not o.module_key:
         names = [flag for flag, _ in needs_key]
@@ -784,6 +790,7 @@ def main():
         o.cal,
         o.tx_hang,
         o.hsenc,
+        o.saver,
     ))
     o.sfc_mode, o.cs_pa13, o.held, o.slow = 0, False, False, False
     sys.path.insert(0, str(o.isa / "tools" / "llvm"))
@@ -811,6 +818,7 @@ def main():
     panel = PanelRead(mem, o.panel)
     clock = Clock(cpu, mem, o.tick_instr)
     rf.clock = clock
+    mem.lcd.clock = clock.ms                # the panel's times round a module's sleep in
     mem.on_pin = lambda *a: (rf.pin(*a), panel.pin(*a))
     mem.spi1_read = panel.spi_read
     mem.read_hooks[T2_CNT] = clock.count
@@ -1150,6 +1158,31 @@ def main():
                        re.compile(r"hs time blocks=26 dec=\d+/\d+ slim=\d+/\d+ us load=\d+%$"),
                        f"BFSY 8 mod end {n_sf:08X}")
         script += [(None, report(0xFF, 0), None)]
+    saver_seen = []
+    if o.saver:
+        # the screensaver (mod/saver.c at 48 MHz): dark (the backlight's pin low, the panel's
+        # display off and sleep in) while the cable's report still comes; UP wakes it: the
+        # panel's sleep out and display on, the light, and only once the key is let go its line
+        # and its end (1), and the image did not step: the report still names 440.850. A
+        # second run is ended by BFMX (2).
+        now["mod"] = 2
+        lit = lambda: pins("B", 7)[-1:] == [1]  # noqa: E731
+        start = re.compile(r"ss start mhz=48 got=48000 loops=\d+ bus=ok id=4829 bat=%d sq=0 mon=0 bl=1$" % BATT_RAW)
+        wake = r"ss wake why=%s s=\d+ bat=%d opens=0 clk=48000 regs=0$"
+        dark = lambda: not lit() and mem.lcd.asleep_at is not None  # noqa: E731
+        script += load(mini_mod.sign(o.saver.read_bytes(), key, 600), "BFSY 8 mod run 00000258", start)
+        script += [(lambda: (saver_seen.append(("dark", dark())), uart.queue.extend(b"BFID\r\n")),
+                    re.sub(r"wd=.. mod=.", "wd=1C mod=5", report(0xFF, 0)), None),
+                   (lambda: (saver_seen.append(("dark2", dark())), mem.keys.add((0, 2))),
+                    lambda: lit() and mem.lcd.asleep_at is None, None),
+                   (lambda: mem.keys.clear(), re.compile(wake % ("key", BATT_RAW)), None),
+                   (None, "BFSY 8 mod end 00000001", None),
+                   (None, report(0xFF, 0), None)]
+        script += load(mini_mod.sign(o.saver.read_bytes(), key, 601), "BFSY 8 mod run 00000259", start)
+        script += [(lambda: saver_seen.append(("dark3", dark())), lambda: True, None),
+                   (send("BFMX"), re.compile(wake % ("stop", BATT_RAW)), None),
+                   (None, "BFSY 8 mod end 00000002", None),
+                   (lambda: saver_seen.append(("lit", lit())), report(0xFF, 0), None)]
     if hello and not key:
         # an image without a key takes the lines and refuses the module, whatever signed it
         script += refused(mini_mod.sign(hello, other_key, 100), -5)
@@ -1429,6 +1462,8 @@ def main():
             want_tunes = want_tunes + [START_HZ]       # and behind the calibration module
         if o.hsenc:
             want_tunes = want_tunes + [START_HZ]       # and behind the headset chain
+        if o.saver:
+            want_tunes = want_tunes + [START_HZ] * 2   # and behind each of the screensaver's two runs
         if o.ble_link:
             # the Bluetooth link the same: the link armed when the module is up, again after its
             # over and when the link is put away, and the image's tune behind the module
@@ -1564,6 +1599,8 @@ def main():
             bad.append("the module's last line was not seen once")
     if lcd.problems or lcd.stray:
         bad.append(f"display: {lcd.problems or 'bytes with the panel unselected'}")
+    if o.saver and (not saver_seen or not all(ok for _, ok in saver_seen) or lcd.sleeps != 2):
+        bad.append(f"screensaver: dark/lit as seen {saver_seen}, the panel put to sleep {lcd.sleeps} times (2 wanted)")
     if not lit or lcd.first_on_step is None or lit[0] < lcd.first_on_step:
         bad.append("the backlight came on before the display did")
     if hold() != ([1] if o.short else [1, 0, 1]):
