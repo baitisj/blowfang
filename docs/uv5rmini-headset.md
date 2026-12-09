@@ -263,11 +263,12 @@ pairing mode), outside his working hours.
    headset takes a low voice's first harmonics away, the first formant (350-450 Hz) wins the slim
    encoder's pitch search, and men are coded at three to five times their pitch (4.5 % of voiced
    frames, 0.3 % on clean input; CVSD itself adds almost nothing). `mod/slim_mini.h` builds the
-   encoder with sotto's `SLIM_SUBH` (sotto PR #209): a short lag with peaks between its
-   harmonics as strong as the harmonics pays for it. Those frames drop to 1.2 % and headset-path
-   PESQ goes 2.413 -> 2.535; clean input is unchanged. The PC twin's test talker hash is now
-   `e7e0caa0` (was `0d746bb0`). It costs about half the encoder's time again on the PC; the
-   radio's timing is still to be measured.
+   encoder with sotto's `SLIM_SUBH` (sotto PRs #209 and #210): a short lag with peaks between its
+   harmonics as strong as the harmonics pays for it. Those frames drop to 1.4 % and headset-path
+   PESQ goes 2.413 -> 2.541; clean 35-voice PESQ 2.714 -> 2.705. The PC twin's test talker hash
+   is now `7ff21b0d` (was `0d746bb0`), and hsplay's decode of it `B857FAC7` (was `BC9227E8`).
+   On the Mini (96 MHz) the first version timed 2.8 ms mean, 5.9 ms peak a 10 ms block (job
+   mini-hssubh-0656322-a, 4.9 ms peak without); #210's version is cheaper still.
 
 ## Open questions
 
