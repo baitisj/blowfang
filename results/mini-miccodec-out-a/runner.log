@@ -1,0 +1,64 @@
+2026-12-09T11:06:33Z job mini-miccodec-out-a by micprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae at 73947f7a64aea0b71dd5b65d98b823675123b6c7
+2026-12-09T11:06:33Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T11:06:34Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=078 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=8229308 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T11:06:34Z   {
+2026-12-09T11:06:34Z    "bat": "741",
+2026-12-09T11:06:34Z    "batt_mv": 8058,
+2026-12-09T11:06:34Z    "batt_n8": 185,
+2026-12-09T11:06:34Z    "batt_raw": 741,
+2026-12-09T11:06:34Z    "bop": "235",
+2026-12-09T11:06:34Z    "build": 8,
+2026-12-09T11:06:34Z    "bus": "09",
+2026-12-09T11:06:34Z    "cal": "1",
+2026-12-09T11:06:34Z    "dbm_est": -114,
+2026-12-09T11:06:34Z    "hz": "440850000",
+2026-12-09T11:06:34Z    "key": "FF",
+2026-12-09T11:06:34Z    "keys": "none",
+2026-12-09T11:06:34Z    "lcdfault": "0",
+2026-12-09T11:06:34Z    "lv": "078",
+2026-12-09T11:06:34Z    "mod": "2",
+2026-12-09T11:06:34Z    "mon": "0",
+2026-12-09T11:06:34Z    "ms": "8229308",
+2026-12-09T11:06:34Z    "mv": "8058",
+2026-12-09T11:06:34Z    "nor": "C46015",
+2026-12-09T11:06:34Z    "pa_most": 180,
+2026-12-09T11:06:34Z    "pam": "B4",
+2026-12-09T11:06:34Z    "ptt": "0",
+2026-12-09T11:06:34Z    "r30": "BFF1",
+2026-12-09T11:06:34Z    "rf": "4829",
+2026-12-09T11:06:34Z    "rf_chip_ok": true,
+2026-12-09T11:06:34Z    "spi": "41BB07FF",
+2026-12-09T11:06:34Z    "spi_id": "83760F",
+2026-12-09T11:06:34Z    "sq": "0",
+2026-12-09T11:06:34Z    "tkf": "0",
+2026-12-09T11:06:34Z    "tune": "1",
+2026-12-09T11:06:34Z    "tx_power_ok": 1,
+2026-12-09T11:06:34Z    "wd": "1C"
+2026-12-09T11:06:34Z   }
+2026-12-09T11:06:34Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=078 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=8229308 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T11:06:34Z step 1 (mini.system) rc=0
+2026-12-09T11:06:37Z IC-7100 F 445850000 M FM RFPOWER 0.00
+2026-12-09T11:06:37Z step 2 (ic7100.tune) rc=0
+2026-12-09T11:06:38Z IC-7100 RFPOWER 0.00
+2026-12-09T11:06:38Z step 3 (ic7100.power0) rc=0
+2026-12-09T11:06:40Z IC-7100 AF 0.129 (was 0.004 before the job)
+2026-12-09T11:06:40Z step 4 (ic7100.af) rc=0
+2026-12-09T11:06:40Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-miccodec-out-a/miccodec-out.m5u 1600
+2026-12-09T11:06:42Z step 5 (mini.system) rc=0
+2026-12-09T11:06:42Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/tools/pluto_bench.py --as micprobe cue /home/baitisj/blowfang-work/runs/inbox/mini-miccodec-out-a/tone1k-2on2off.wav --hz 445850000 --listen-hz 440850000 --dev 3000 --gain -46 --rx-gain 30 --min-s 1.8 --max-s 6 --wait-s 1500
+/home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/tools/pluto_bench.py:444: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.700 of full scale -> 2100 Hz before pre-emphasis
+cue: listening on 440850000 Hz up to 1500 s for a burst of 1.8-6 s, then cue tone1k-2on2off.wav on 445850000 Hz
+listening 11:06:43Z
+11:09:48Z cue: heard a burst of 4.0 s, ADC peak 13 of 2047
+cue tone1k-2on2off.wav: 39.4 s on 445850000 Hz (LO 445850000.0), gain -46.0 dB, rate 2400000, RF on
+start 11:09:49Z
+end 11:10:29Z: 39.4 s of signal in 39.3 s (kept up)
+2026-12-09T11:10:29Z step 6 (pluto) rc=0
+2026-12-09T11:10:44Z step 7 (wait) rc=0
+2026-12-09T11:10:46Z IC-7100 AF 0.004 (was 0.004 before the job)
+2026-12-09T11:10:46Z step 8 (ic7100.af) rc=0
+2026-12-09T11:11:46Z stopping a background mini.system still running at the job's end
+2026-12-09T11:11:47Z IC-7100 AF 0.004 (was 0.004 before the job)
+2026-12-09T11:11:47Z job mini-miccodec-out-a done
