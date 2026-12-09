@@ -26,6 +26,8 @@
  *
  * -D MC_CABLE_OUT=1: the screen says PULL CABLE / THEN MENU, MENU starts it (and the cue with
  * -D MC_CUE=1), PLUG CABLE / THEN MENU before anything is said. 0: it runs at once, cable in.
+ * -D TALK_AT_MS=n: the screen says TALK NOW n ms into the recording (with RAW_AT_MS there too,
+ * the raw part is the voice).
  * -D MC_CUE=1: AG7EW in Morse at pa 1 where the image listens before recording, for the bench's
  * `pluto cue` (as micprobe); needs --level 3.
  *
@@ -56,6 +58,9 @@
 #endif
 #ifndef RAW_AT_MS
 #define RAW_AT_MS 0u
+#endif
+#ifndef TALK_AT_MS
+#define TALK_AT_MS 0u                   /* > 0: the screen says TALK NOW this far into the recording */
 #endif
 #ifndef WAIT_MS
 #define WAIT_MS 1200000u                /* 20 minutes: inside the job's 1600 s */
@@ -299,10 +304,10 @@ static void on_samples(void *priv, s16 *d, int bytes) {
     if (x < w->lo) w->lo = (s16)x;
     if (x > w->hi) w->hi = (s16)x;
     w->mad += (u32)(x > last_mean ? x - last_mean : last_mean - x);
-    w->i1 += (x * SIN32[ph1]) >> 14;
-    w->q1 += (x * SIN32[(ph1 + 8u) & 31u]) >> 14;
-    w->ir += (x * SIN32[phr]) >> 14;
-    w->qr += (x * SIN32[(phr + 8u) & 31u]) >> 14;
+    w->i1 += (x * SIN32[ph1] + 8192) >> 14;   /* rounded: a floor would add -1000 a window */
+    w->q1 += (x * SIN32[(ph1 + 8u) & 31u] + 8192) >> 14;
+    w->ir += (x * SIN32[phr] + 8192) >> 14;
+    w->qr += (x * SIN32[(phr + 8u) & 31u] + 8192) >> 14;
     ph1 = (ph1 + 4u) & 31u;
     phr = (phr + 5u) & 31u;
     if (++w->n == WIN_N) {
@@ -451,7 +456,13 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   recording = 1;
   b0 = buffers;
   t0 = api->ticks();
-  rc = pump(REC_MS + 500u);
+  if (TALK_AT_MS && TALK_AT_MS < REC_MS) {
+    rc = pump(TALK_AT_MS + 500u);
+    show("TALK NOW", "");
+    if (!rc) rc = pump(REC_MS - TALK_AT_MS);
+  } else {
+    rc = pump(REC_MS + 500u);
+  }
   t1 = api->ticks();
   recording = 0;
   b0 = buffers - b0;
