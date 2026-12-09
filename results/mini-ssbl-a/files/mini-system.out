@@ -1,0 +1,123 @@
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07F sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=6692105 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -111,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "07F",
+ "mod": "2",
+ "mon": "0",
+ "ms": "6692105",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module saverbl.m5u: 1696 bytes, serial 6B195AD6, 20 lines
+   running, serial 6B195AD6
+   module 13:42:53.369: ss start mhz=48 got=48000 loops=49 bus=ok id=4829 bat=742 sq=0 mon=0 bl=1
+   module 13:43:53.436: ss bat s=60 bat=737
+   module 13:44:53.433: ss bat s=120 bat=735
+   module 13:45:53.420: ss bat s=180 bat=735
+   module 13:46:53.497: ss bat s=240 bat=733
+   module 13:47:53.488: ss bat s=300 bat=733
+   module 13:48:53.466: ss bat s=360 bat=732
+   module 13:49:53.545: ss bat s=420 bat=731
+   module 13:50:53.511: ss bat s=480 bat=731
+   module 13:51:53.591: ss bat s=540 bat=730
+   module 13:52:53.549: ss bat s=600 bat=730
+   module 13:53:53.634: ss bat s=660 bat=729
+   module 13:54:53.624: ss bat s=720 bat=729
+   module 13:55:53.685: ss bat s=780 bat=728
+   module 13:56:53.459: ss wake why=max s=840 bat=726 opens=0 clk=48000 regs=0 key=0ff
+MODULE END 00000003 (15 lines of its own, 847.0 s with the upload)
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06B sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=7539850 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=730 mv=7938 cal=1 nor=C46015 pam=B4
+{
+ "bat": "730",
+ "batt_mv": 7938,
+ "batt_n8": 182,
+ "batt_raw": 730,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -121,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06B",
+ "mod": "2",
+ "mon": "0",
+ "ms": "7539850",
+ "mv": "7938",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=083 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=7660255 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -109,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "083",
+ "mod": "2",
+ "mon": "0",
+ "ms": "7660255",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}

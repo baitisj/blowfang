@@ -1,12 +1,62 @@
 {
  "id": "mini-ssbl-a",
- "status": "running",
- "since": "2026-12-09T13:42:43Z",
+ "who": "saver",
+ "started": "2026-12-09T13:42:45Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T13:42:45Z",
+   "ended": "2026-12-09T13:42:46Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-09T13:42:46Z",
+   "ended": "2026-12-09T13:56:53Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-09T13:56:53Z",
+   "ended": "2026-12-09T13:56:53Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-09T13:56:53Z",
+   "ended": "2026-12-09T13:58:54Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-09T13:58:54Z",
+   "ended": "2026-12-09T13:58:54Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d2a2ed1fcb1e",
+ "head": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
+ "ended": "2026-12-09T13:58:54Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f883f360bd1d0febfb40d66fbf6931b5989e2658",
   "path": "jobs/mini-ssbl-a"
  },
  "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
- "updated": "2026-12-09T13:42:43Z"
+ "updated": "2026-12-09T13:58:55Z"
 }
