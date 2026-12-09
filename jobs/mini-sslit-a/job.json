@@ -1,0 +1,48 @@
+{
+ "id": "mini-sslit-a",
+ "who": "saver",
+ "freq_mhz": "bench",
+ "minutes": 30,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:sslit.m5u",
+   "sha256": "951a78aeb6a9330502c9b4fe1471ca2606864c32c5624799982fd39e78e3ed53",
+   "seconds": 900,
+   "timeout": 960
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 120
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 120
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 120
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
