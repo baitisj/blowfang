@@ -1,12 +1,41 @@
 {
  "id": "mini-fm2m-reset",
- "status": "running",
- "since": "2026-12-09T21:07:52Z",
+ "who": "fmprobe",
+ "started": "2026-12-09T21:07:54Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T21:07:54Z",
+   "ended": "2026-12-09T21:08:04Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-09T21:08:04Z",
+   "ended": "2026-12-09T21:08:04Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d9718c0775a1",
+ "head": "d9718c0775a173629ce87bca3ba385d9775b1275",
+ "ended": "2026-12-09T21:08:04Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "44697468e741a1b08612bf20ad15d1e48bfc4334",
   "path": "jobs/mini-fm2m-reset"
  },
  "runner_commit": "d9718c0775a173629ce87bca3ba385d9775b1275",
- "updated": "2026-12-09T21:07:52Z"
+ "updated": "2026-12-09T21:08:05Z"
 }
