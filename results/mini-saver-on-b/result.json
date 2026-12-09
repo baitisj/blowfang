@@ -1,12 +1,34 @@
 {
  "id": "mini-saver-on-b",
- "status": "running",
- "since": "2026-12-09T15:19:10Z",
+ "who": "saver",
+ "started": "2026-12-09T15:19:12Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.saver",
+   "started": "2026-12-09T15:19:12Z",
+   "ended": "2026-12-09T15:19:12Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-e49a506fe41c",
+ "head": "e49a506fe41c42c3b558b8b9ec75e69f333d8a80",
+ "ended": "2026-12-09T15:19:12Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "70a26353631b950b10d20f239705c4f90de849c4",
   "path": "jobs/mini-saver-on-b"
  },
  "runner_commit": "e49a506fe41c42c3b558b8b9ec75e69f333d8a80",
- "updated": "2026-12-09T15:19:10Z"
+ "updated": "2026-12-09T15:19:13Z"
 }
