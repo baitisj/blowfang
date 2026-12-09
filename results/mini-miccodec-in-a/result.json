@@ -1,12 +1,48 @@
 {
  "id": "mini-miccodec-in-a",
- "status": "running",
- "since": "2026-12-09T10:58:06Z",
+ "who": "micprobe",
+ "started": "2026-12-09T10:58:08Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T10:58:08Z",
+   "ended": "2026-12-09T10:58:09Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-09T10:58:09Z",
+   "ended": "2026-12-09T11:01:16Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-09T11:01:16Z",
+   "ended": "2026-12-09T11:01:16Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae",
+ "head": "73947f7a64aea0b71dd5b65d98b823675123b6c7",
+ "ended": "2026-12-09T11:01:16Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "7158a8f9b7f2231455d7061c424a1b6218fd2f8f",
   "path": "jobs/mini-miccodec-in-a"
  },
  "runner_commit": "73947f7a64aea0b71dd5b65d98b823675123b6c7",
- "updated": "2026-12-09T10:58:06Z"
+ "updated": "2026-12-09T11:01:17Z"
 }

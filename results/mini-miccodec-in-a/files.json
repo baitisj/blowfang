@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 670,
+  "sha256": "2b1026c8050cbcd519e05845bc28d812058467d53e38161298d25ff2f6b7b5b0",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-miccodec-in-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 162165,
+  "sha256": "1d909f452f35ebffb25eda90d1b108f2d522bb05891c876077e6c9dd9d7ba0cf",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-miccodec-in-a/mini-system.out"
+ }
+]

@@ -1,0 +1,120 @@
+2026-12-09T10:58:08Z job mini-miccodec-in-a by micprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae at 73947f7a64aea0b71dd5b65d98b823675123b6c7
+2026-12-09T10:58:08Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T10:58:09Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=079 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=7724293 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T10:58:09Z   {
+2026-12-09T10:58:09Z    "bat": "741",
+2026-12-09T10:58:09Z    "batt_mv": 8058,
+2026-12-09T10:58:09Z    "batt_n8": 185,
+2026-12-09T10:58:09Z    "batt_raw": 741,
+2026-12-09T10:58:09Z    "bop": "235",
+2026-12-09T10:58:09Z    "build": 8,
+2026-12-09T10:58:09Z    "bus": "09",
+2026-12-09T10:58:09Z    "cal": "1",
+2026-12-09T10:58:09Z    "dbm_est": -114,
+2026-12-09T10:58:09Z    "hz": "440850000",
+2026-12-09T10:58:09Z    "key": "FF",
+2026-12-09T10:58:09Z    "keys": "none",
+2026-12-09T10:58:09Z    "lcdfault": "0",
+2026-12-09T10:58:09Z    "lv": "079",
+2026-12-09T10:58:09Z    "mod": "2",
+2026-12-09T10:58:09Z    "mon": "0",
+2026-12-09T10:58:09Z    "ms": "7724293",
+2026-12-09T10:58:09Z    "mv": "8058",
+2026-12-09T10:58:09Z    "nor": "C46015",
+2026-12-09T10:58:09Z    "pa_most": 180,
+2026-12-09T10:58:09Z    "pam": "B4",
+2026-12-09T10:58:09Z    "ptt": "0",
+2026-12-09T10:58:09Z    "r30": "BFF1",
+2026-12-09T10:58:09Z    "rf": "4829",
+2026-12-09T10:58:09Z    "rf_chip_ok": true,
+2026-12-09T10:58:09Z    "spi": "41BB07FF",
+2026-12-09T10:58:09Z    "spi_id": "83760F",
+2026-12-09T10:58:09Z    "sq": "0",
+2026-12-09T10:58:09Z    "tkf": "0",
+2026-12-09T10:58:09Z    "tune": "1",
+2026-12-09T10:58:09Z    "tx_power_ok": 1,
+2026-12-09T10:58:09Z    "wd": "1C"
+2026-12-09T10:58:09Z   }
+2026-12-09T10:58:09Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=079 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=7724293 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T10:58:09Z step 1 (mini.system) rc=0
+2026-12-09T10:58:09Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-miccodec-in-a/miccodec-in.m5u 600
+2026-12-09T11:01:16Z      module 11:01:09.112: mk r 07710 fffffffdfffefffdfffcfffcfffdfffefffe0000fffe00010001fffdfffafffefffe00020001000000000000fffdfffffffafffcfffefffbfff9fffcfffbfff8fffbfffffffffffbfffbfffefff8fffd
+2026-12-09T11:01:16Z      module 11:01:09.313: mk r 07738 fffbfff8fff9fffafffbfff80000ffffffff000000030003fffffffefffe0000fffd0000fffffffffffcfffffffffffefffdfffdfffffffdffff0000fffe0000fffcfffdfffe0000ffff000200000000
+2026-12-09T11:01:16Z      module 11:01:09.513: mk r 07760 0002ffff0001fffe000200050002ffff0003ffff00030004000000060000fffefffdfffcfffcfffdfffefffdfffcfffcffff0003fffd000200010000ffff0001fffdfffefffffffbfffafffdfffc0001
+2026-12-09T11:01:16Z      module 11:01:09.714: mk r 07788 000300010001ffff00040001fffefffffffefffbfffffffffffefffbfff9fffefffdfffdfffcfffffffb0000000200010002fffd00000001fffffffdfffefffe00030002000300020006000300030003
+2026-12-09T11:01:16Z      module 11:01:09.814: mk r 077b0 00090007000700040002000600020002000100010005000300060004000500070002fffffffefffdffff00010001ffff00040001fffe0000ffff00010004000100000001000400000001000300030003
+2026-12-09T11:01:16Z      module 11:01:10.015: mk r 077d8 0000000400000003fffefffe0001ffff00000002000500000000fffffffffffb0000fffffff9ffffffffffff00030002ffff0001fffe00030003fffefffe0002000200030000000000040002fffe0000
+2026-12-09T11:01:16Z      module 11:01:10.216: mk r 07800 000300010001fffefffefff8fffbfffc0000ffff000000020001fffffffffffdffff0000ffff000500000000fffcffffffff00010001fffffffcfffdfffefffdfffdfffffff9fffefffdfffdfffffffd
+2026-12-09T11:01:16Z      module 11:01:10.416: mk r 07828 0000fffefffcfffcfffefffefffdfffcfffcfff7fffcfffefffefffefffd000300020004ffff0002fffbffff00020004000100040005000200030001000600040001fffe000100030006000100010004
+2026-12-09T11:01:16Z      module 11:01:10.617: mk r 07850 0000fffd00000000000000000002fffe0003fffe0002000400010004000300030005000300020001ffff00040002ffff000000000000000100040000fffcfffefffefffdfffdfffffffe000000030002
+2026-12-09T11:01:16Z      module 11:01:10.818: mk r 07878 ffff0001fffe00000000fffdfffc000100010001fffe0001fffe0000fffffffefffefffffffcfffe0002fffdfff9fffc0000ffff00000000fffe0000fffeffff0002ffff00030004000000000000ffff
+2026-12-09T11:01:16Z      module 11:01:11.019: mk r 078a0 00000001000100000000fffefffc000000010000ffff0000ffff0000fffdfffe0004000300010000fffe0003fffefffe00010000fffcfffcfffcfffdfffffffcfffdfffeffff00030001000100010001
+2026-12-09T11:01:16Z      module 11:01:11.119: mk r 078c8 0002fffefffe00020002fffefffffffd0003fffeffffffff000200040001fffe0000fffeffff0001fffffffffffe0002000300030000fffdfffdfffefffbfffffffd0000fffefffbfffefffffffdffff
+2026-12-09T11:01:16Z      module 11:01:11.320: mk r 078f0 fffffffd000000010002fffeffff000000030001ffff00000002000300010001000100040000fffefffcfffbfffcfffeffff0000000100010000fffffffefffe0000fffcfffdfffd0000fffdfff9fffc
+2026-12-09T11:01:16Z      module 11:01:11.520: mk r 07918 fffeffff00010003000400000004fffffffc00030001fffdfffdfffe00030001fffbfffd0000fffe0000ffffffffffff0000fffafffcfffffffcfffdfffffffe00040003fffefffffffdfffdfff9fffe
+2026-12-09T11:01:16Z      module 11:01:11.721: mk r 07940 fffd0001fffefffeffff000300010000fffc00010000fffefffefffc0000fffbfffd0000fffbfffd00010000fffffffefffdfffcfffefffbfffd0002fffbfff9fffbfffdfffcfffafffbfffefff9fffe
+2026-12-09T11:01:16Z      module 11:01:11.921: mk r 07968 fffefffcfffafffbfffafffcfffbfffefffbfff9fffafffbfff90001fffdfffefffffffffffdfffdfffcfffa0000fffbfffdfffcfffdfffbfffcfffefffafffbfff9fffdfffafffefffdfffffffefffe
+2026-12-09T11:01:16Z      module 11:01:12.122: mk r 07990 fff900000000fffd0000fffcffff000000000000fffd00000006000200040001fffc00010000000100020000fffefffe0001fffe00010001fffffffdfffe0001fffafffffffffffdfffcfffffffbfffe
+2026-12-09T11:01:16Z      module 11:01:12.323: mk r 079b8 0000fffefffe0002000200000002ffff00030000000400010000fffd00020001fffdfffefffdfffefffbfffffffd0000ffffffff000200000002fffffffe0001000300020003ffff00010001fffefffe
+2026-12-09T11:01:16Z      module 11:01:12.423: mk r 079e0 0000fffdfffd00030000fffffffefffafff9fffb0001fffafffbfffd0000fffcffff0001fffffffdfffefffcfffffffcfffdfffcfffbfffefffefffafffdfffe000200030001fffcfffcfffffffffffe
+2026-12-09T11:01:16Z      module 11:01:12.624: mk r 07a08 fffffffbfffe0002fffdfffd0002fffe0001fffefffbfffbfffa0000fffefffe0000fffefffafff7fffafffdfffbfffdfffcfff5fffcfff9fffcfff80000fffbfffdfffbfffefffdfffcfffefffcfffe
+2026-12-09T11:01:16Z      module 11:01:12.824: mk r 07a30 fffcfffdfffefffefff9fffcfffcfffefffefffd00040002fffe0000fffefffefffbfffdfffdfffefffefffc0001fffd0000ffff0000fffffffffffd00020003000000000003ffff0004000200000000
+2026-12-09T11:01:16Z      module 11:01:13.025: mk r 07a58 000200040002000300010001000300020004000600010003fffffffdfffe0002000100010002ffff00010002000000050004ffff000000020000fffe0001fffcfffe0000ffff00000001000500020004
+2026-12-09T11:01:16Z      module 11:01:13.225: mk r 07a80 00020003000300010000fffafffcfffdfffcfffefffe0001fffefffffffdfff8fff90001fffafffb0001fffcfffefffffffcfffffffdfffefffffffa000100000000fffdffff00010002fffffffe0004
+2026-12-09T11:01:16Z      module 11:01:13.326: mk r 07aa8 00020002fffcfffbfffe0000fffffffd0000000100030001ffff0000ffff00020001fffd000300010000fffe00030002fffefffcfffffffd0000fffdfffefffc00000003fffeffff00040003ffff0002
+2026-12-09T11:01:16Z      module 11:01:13.627: mk r 07ad0 00030002fffb0001000000000002fffefffcfffdfffdfffeffff00000000000200000001fffd0000fffefffefffffffdfffdfffefffbfff9fffcfffafffffffbfffafffefffafffbfffcfffdfffe0001
+2026-12-09T11:01:16Z      module 11:01:13.727: mk r 07af8 fff9fffdfffbfffdfffefffdfffe00010000fffefffdfffffffcfffffffd00000000fffa000100040001fffefffcfffe0001fffdfffcfffeffffffffffff0004fffffffd00020001fffeffff00020004
+2026-12-09T11:01:16Z      module 11:01:13.928: mk r 07b20 0001000000020000fffc0001fffdfffc00010000fffcfffffffd0002000100030004000000010001fffdfffe0001fffe00010000000200020002fffd0001000200050004000400020001000300030000
+2026-12-09T11:01:16Z      module 11:01:14.128: mk r 07b48 0002fffafffd0004000300000001ffff00020000fffe00000001fffeffff0001fffffffffffd0003ffff0002000100020002000100010002000000000000ffff00040001ffff000400040001ffff0003
+2026-12-09T11:01:16Z      module 11:01:14.329: mk r 07b70 fffffffdffffffff0003ffff0002000000020003000400030000000100060004000300020002ffff0002000200020001000400010002fffefffffffffffdfffdfffffffefffe000000000002ffff0004
+2026-12-09T11:01:16Z      module 11:01:14.530: mk r 07b98 ffffffff0002fffdfffe0002000300020001ffff0000fffffffdfffffffbfffcfffefffd00010001000100010004fffa0001fffcfffffffefffcffff0002fffcfffcfffcfffd0000fffffffcfffefffa
+2026-12-09T11:01:16Z      module 11:01:14.630: mk r 07bc0 fffefffffff9fffffffefffffffdfffe00010001fffeffff00020001fffdfffdfffcfffefffcfffafffeffff0002fffdfffdffffffff0000000200030002fffdfffe00000000fffdfffdfffefffefff7
+2026-12-09T11:01:16Z      module 11:01:14.830: mk r 07be8 ffff0001ffff000000010001fffdfffdfffcfffdfffbfffbfffe00000000fffe00000001fffd000000010000fffcfffb0001fffc0001000100020003fffffffdfffcfffdfffd00010000fffafff9fffc
+2026-12-09T11:01:16Z      module 11:01:15.031: mk r 07c10 fffbfffdfffe0002fffcfffefffcfffbfffd00000000fffdfffc00010001ffffffff0000fffbfffefffcfffdfffcfffe00000001ffff00020000fffd0001fffbfffc00000001fffafffafffdfffffffd
+2026-12-09T11:01:16Z      module 11:01:15.231: mk r 07c38 fffbfffcfffefffffffe000000010000fffefffefffeffff00010002fffffffd00020001fffefffffffdfffcfff9ffffffff00000000000100010000fffcfffe000100010001fffffffafffafffbfffe
+2026-12-09T11:01:16Z      module 11:01:15.432: mk r 07c60 00020000fffbfffb0001fffe0000fffe0002fffdfffbfffd0002fffeffff0003fffffffffffc000000010002fffefffefffefffffffefffffffefffefffefffcfffafffcfffffffbffff00000003ffff
+2026-12-09T11:01:16Z      module 11:01:15.633: mk r 07c88 000000070003fffeffff00010000fffeffffffffffff0001ffff00010001ffff0001fffdfffffffefffcfffcfffbfffdfffe0000fffe00010001fffbfffbfffdfffc00010001fffdfffd0001fffffffc
+2026-12-09T11:01:16Z      module 11:01:15.733: mk r 07cb0 fffefffcfffdffff0001fffafffeffff0003fffffffbffff0002000400030002000000020000fffefffffffbffff00020002fffffffffffe0002000200020001fffeffff000000030004000000040001
+2026-12-09T11:01:16Z      module 11:01:15.934: mk r 07cd8 000700050003000300010002fffeffff000300020000fffe00010001fff9fffe000000010000fffdfffcfffefffd0003fffffffdfffffffc000200010000fffffffdffff000300030000ffff00030000
+2026-12-09T11:01:16Z      module 11:01:15.934: mk done
+2026-12-09T11:01:16Z   MODULE END 0000F960 (853 lines of its own, 187.0 s with the upload)
+2026-12-09T11:01:16Z step 2 (mini.system) rc=0
+2026-12-09T11:01:16Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T11:01:16Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=077 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=7911887 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T11:01:16Z   {
+2026-12-09T11:01:16Z    "bat": "741",
+2026-12-09T11:01:16Z    "batt_mv": 8058,
+2026-12-09T11:01:16Z    "batt_n8": 185,
+2026-12-09T11:01:16Z    "batt_raw": 741,
+2026-12-09T11:01:16Z    "bop": "235",
+2026-12-09T11:01:16Z    "build": 8,
+2026-12-09T11:01:16Z    "bus": "09",
+2026-12-09T11:01:16Z    "cal": "1",
+2026-12-09T11:01:16Z    "dbm_est": -115,
+2026-12-09T11:01:16Z    "hz": "440850000",
+2026-12-09T11:01:16Z    "key": "FF",
+2026-12-09T11:01:16Z    "keys": "none",
+2026-12-09T11:01:16Z    "lcdfault": "0",
+2026-12-09T11:01:16Z    "lv": "077",
+2026-12-09T11:01:16Z    "mod": "2",
+2026-12-09T11:01:16Z    "mon": "0",
+2026-12-09T11:01:16Z    "ms": "7911887",
+2026-12-09T11:01:16Z    "mv": "8058",
+2026-12-09T11:01:16Z    "nor": "C46015",
+2026-12-09T11:01:16Z    "pa_most": 180,
+2026-12-09T11:01:16Z    "pam": "B4",
+2026-12-09T11:01:16Z    "ptt": "0",
+2026-12-09T11:01:16Z    "r30": "BFF1",
+2026-12-09T11:01:16Z    "rf": "4829",
+2026-12-09T11:01:16Z    "rf_chip_ok": true,
+2026-12-09T11:01:16Z    "spi": "41BB07FF",
+2026-12-09T11:01:16Z    "spi_id": "83760F",
+2026-12-09T11:01:16Z    "sq": "0",
+2026-12-09T11:01:16Z    "tkf": "0",
+2026-12-09T11:01:16Z    "tune": "1",
+2026-12-09T11:01:16Z    "tx_power_ok": 1,
+2026-12-09T11:01:16Z    "wd": "1C"
+2026-12-09T11:01:16Z   }
+2026-12-09T11:01:16Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=077 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=7911887 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T11:01:16Z step 3 (mini.system) rc=0
+2026-12-09T11:01:16Z job mini-miccodec-in-a done
