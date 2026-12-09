@@ -255,6 +255,7 @@ static int hs_app_poll(uint32_t ms) {
     }
     return q_sent < q_n;
   }
+  if (hs_stopped) return 0;                        /* (no new over once the cable said stop) */
   if (talking || (q_sent >= q_n && !(id_owed && !id_tried))) return 0;   /* (no new over while a talk is coded) */
   if (!bus_ok && clk_up) hs_clk(48000000u);
   if (!armed) { link_arm(A, &lk); armed = 1; }     /* (the clear-channel check listens) */
@@ -274,7 +275,9 @@ static int hs_app_poll(uint32_t ms) {
 static void hs_app_end(void) {
   char t[80], *p;
   if (tx.st != LT_IDLE) link_tx_end(A, &lk, &tx, -4);
-  if (armed && id_owed) {                          /* stopped with overs out and no ID after them */
+  if (armed && id_owed && !hs_stopped) {           /* ended with overs out and no ID after them (not on the
+                                                      cable's stop: the ID's 3.9 s don't fit its 2 s grace,
+                                                      job mini-hsjeff-33d251c-a; the end line says "id owed") */
     if (!bus_ok && clk_up) hs_clk(48000000u);
     hs_say("hs id only");
     link_tx_id(A, &tx, HS_PA);

@@ -62,6 +62,14 @@ static void (*free_acl)(uint8_t *p);
 static uint32_t t_start, t_poll, t_sec, n_talk, n_samples, sec_n, sec_peak, sec_lost0, n_sec;
 static uint64_t sec_sq;
 static int last_st = -1, ptt_was, opened;
+#ifdef HS_APP
+static int hs_stopped;                             /* the cable said stop: the image gives 2 s to end
+                                                      (system/arena.c STOP_GRACE_MS), then keys down
+                                                      and lets the watchdog reset */
+#define HS_STOPPED() (hs_stopped = 1)
+#else
+#define HS_STOPPED() ((void)0)
+#endif
 #ifdef HS_AUTO_TALK
 static uint32_t t_auto;                            /* the bench's talk: when it starts */
 static uint8_t auto_n;                             /* automatic talks done */
@@ -187,7 +195,7 @@ static void hs_poll(uint32_t bt_ms) {
   }
   if (ms - t_poll >= 100u) {                       /* the cable's stop, ten times a second */
     t_poll = ms;
-    if (A->poll()) { hag_close(); B->end(0); return; }
+    if (A->poll()) { HS_STOPPED(); hag_close(); B->end(0); return; }
   }
 #ifdef HS_APP
   if (hs_app_poll(ms)) return;                     /* (its over runs on: the end waits for it) */
