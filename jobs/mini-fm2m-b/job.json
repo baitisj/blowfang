@@ -1,0 +1,40 @@
+{
+ "id": "mini-fm2m-b",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fm2m.m5u",
+   "sha256": "08dd890e8b0b2d6de8ecf16b89945f46e3d95a203e5a33f5deb4e9af7d425cec",
+   "seconds": 140,
+   "timeout": 180,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "steps",
+    "job:tone1k-6s.wav",
+    "--gains",
+    "-50,-30",
+    "--hz",
+    "146520000",
+    "--pause",
+    "15",
+    "--out",
+    "run:steps.json"
+   ]
+  }
+ ]
+}
