@@ -1,0 +1,15 @@
+{
+ "id": "mini-fm2m-a",
+ "status": "refused",
+ "reason": "step 4 (pluto): 146520000 Hz is outside 430.010-449.990 MHz",
+ "problems": [
+  "step 4 (pluto): 146520000 Hz is outside 430.010-449.990 MHz"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "c75661d80d1834d226d4ab88b325da648183c2a2",
+  "path": "jobs/mini-fm2m-a"
+ },
+ "runner_commit": "b404314f42172eba56b6bff54cc4599b412fec01",
+ "updated": "2026-12-09T20:19:54Z"
+}
