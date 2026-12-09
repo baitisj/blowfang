@@ -20,6 +20,7 @@ compiler is needed where modules are built, and the key only where they are sent
 `tools/mini_system.py PORT mod FILE` signs (an unsigned file), sends and runs one.
 """
 import argparse
+import glob
 import hashlib
 import os
 import re
@@ -131,8 +132,11 @@ def build(src, defines=(), level=LEVEL, libs=()):
                  "-o", o])
             objs.append(o)
         elf, raw = os.path.join(d, "mod.elf"), os.path.join(d, "mod.bin")
+        # the compiler's own helpers last (64-bit division for sotto's full encoder, mod/hsfull.c):
+        # an archive, so a module that calls none of them links as before
+        rt = glob.glob(os.path.join(tc, "..", "lib", "clang", "*", "lib", "pi32v2", "libclang_rt.builtins.a"))
         run([os.path.join(tc, "ld.lld"), "-T", ld, "--gc-sections",
-             "--plugin-opt=-pi32v2-large-program", *objs, *jl_libs(libs, d), "-o", elf])
+             "--plugin-opt=-pi32v2-large-program", *objs, *jl_libs(libs, d), *rt[:1], "-o", elf])
         run([os.path.join(tc, "llvm-objcopy"), "-O", "binary", "-j", ".text", elf, raw])
         code = open(raw, "rb").read()
         syms = {}

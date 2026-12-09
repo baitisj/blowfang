@@ -334,6 +334,11 @@ jobs:
           # the headset's voice kept and sent up the cable (mod/hspcm.c, for the pitch work): no air
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hspcm.c --level 5 \
             -o "$RUNNER_TEMP/mods/hspcm.m5u"
+          # sotto's full encoder timed on the Mini (mod/hsfull.c, Jeff's 2026-12-09 question): under
+          # the 64 KB limit, and its RAM inside the arena (the tool refuses either)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsfull.c --level 5 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/hsfull.m5u"
           # step 7 (mod/hsplay.c): the host + 96 MHz + the link's receiver + the sotto 1200 decoder,
           # sotto heard on the air played into the headset: its size under the 64 KB limit, no name twice
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsplay.c --level 5 \
@@ -487,6 +492,26 @@ jobs:
             --bits "$RUNNER_TEMP/talk_pcm.bit"
           cmp "$RUNNER_TEMP/talk_enc.raw" "$RUNNER_TEMP/talk_pcm.raw"
           cmp -n "$(stat -c %s "$RUNNER_TEMP/talk_enc.bit")" "$RUNNER_TEMP/talk_enc.bit" "$RUNNER_TEMP/talk_pcm.bit"
+          # mod/hsfull.c's PC twin: its superframes are sotto's own full encoder's
+          # (sotto_enc_fx -1200, v3.7) on the same samples, bit for bit
+          cc -std=c11 -O2 -Wall -Wextra -Werror -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/hsfull_host.c -o "$RUNNER_TEMP/hsfull_host" -lm
+          "$RUNNER_TEMP/hsfull_host" --ms 4000 --pcm "$RUNNER_TEMP/full.raw" --bits "$RUNNER_TEMP/full.bit" \
+            | tee "$RUNNER_TEMP/hsfull.txt" | tail -1
+          cc -std=c99 -O2 -I sotto/c -D SOTTO_V36 -D SOTTO_PITCH_THIRD -o "$RUNNER_TEMP/sotto_enc_fx" \
+            sotto/c/sotto_enc.c \
+            sotto/c/fixed/sotto_fx_enc.c \
+            sotto/c/fixed/sotto_fx_lr_enc.c \
+            sotto/c/fixed/fx_math.c \
+            sotto/c/fixed/fx_tables.c \
+            -lm
+          "$RUNNER_TEMP/sotto_enc_fx" -1200 "$RUNNER_TEMP/full.raw" "$RUNNER_TEMP/full_ref.bit"
+          cmp "$RUNNER_TEMP/full.bit" "$RUNNER_TEMP/full_ref.bit"
+          grep -q "hf end sf=102 hash=d2b45c20" "$RUNNER_TEMP/hsfull.txt"
+          # the variant with the slim coder behind the full analysis builds and codes too
+          cc -std=c11 -O2 -Wall -Wextra -Werror -D HF_SLIMC=1 -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/hsfull_host.c -o "$RUNNER_TEMP/hsfull_host_slimc" -lm
+          "$RUNNER_TEMP/hsfull_host_slimc" --ms 4000 | grep -q "hf end sf=102 hash=1ce607b4"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"
