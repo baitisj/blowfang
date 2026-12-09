@@ -63,6 +63,19 @@
 #ifndef FP_RESET_END
 #define FP_RESET_END 1
 #endif
+#ifndef FP_MODE
+#define FP_MODE 0                       /* 0: the survey (steps 3-7); 1: the watch (fp_watch);
+                                           2: a reset only (the watchdog), after a watch that returned */
+#endif
+#ifndef FP_DWELL_KHZ
+#define FP_DWELL_KHZ 144390u            /* the watch's long listen: 2 m APRS */
+#endif
+#ifndef FP_DWELL_S
+#define FP_DWELL_S 120u
+#endif
+#ifndef FP_HARM_S
+#define FP_HARM_S 100u                  /* the watch's harmonic sweeps (a Pluto on 440.850 beside it) */
+#endif
 #define FP_IF_KHZ 2143u                 /* JieLi's IF for fs 1 (fm_set_freq), the receiver's (config IF 1) */
 
 typedef uint8_t u8;
@@ -448,11 +461,78 @@ static void fp_sweep(const char *tag, u32 lo_khz, u32 hi_khz, u32 step_khz, u32 
   ln_end();
 }
 
+
+/* ---- the watch (FP_MODE 1) ----
+ * a. FP_DWELL_S seconds on FP_DWELL_KHZ: "fp dw S" lines of 20 power reads 50 ms apart, so packet
+ *    bursts show against the floor if the tuner really locks there.
+ * b. FP_HARM_S seconds of sweeps where a carrier on 440.850 lands in the IF through the LO's 3rd
+ *    or 5th harmonic (LO = f - IF, IF 2143 kHz either side): "fp hN LO_KHZ STEP pw..." lines. */
+static void fp_hsweep(const char *tag, u32 lo_khz, u32 hi_khz) {
+  int n = 0;
+  for (u32 k = lo_khz; k <= hi_khz; k += 10u) {
+    u32 dy = fp_dy(k);
+    int pw = -128, nz;
+    if (dy) {
+      fp_tune(k, dy);
+      fp_level(&pw, &nz);
+    }
+    if (!n) {
+      ln_start(tag);
+      ln_int((int32_t)k);
+    }
+    ln_int(pw);
+    if (++n == 20) ln_end(), n = 0;
+    A->poll();
+  }
+  if (n) ln_end();
+}
+
+static void fp_watch(void) {
+  u32 dy = fp_dy(FP_DWELL_KHZ);
+  ln_start("fp dw tune");
+  ln_int((int32_t)FP_DWELL_KHZ);
+  ln_int((int32_t)dy);
+  ln_end();
+  if (dy) {
+    fp_tune(FP_DWELL_KHZ, dy);
+    for (u32 s = 0; s < FP_DWELL_S; s++) {
+      ln_start("fp dw");
+      ln_int((int32_t)s);
+      for (int i = 0; i < 20; i++) {
+        int pw, nz;
+        fp_level(&pw, &nz);
+        ln_int(pw);
+        A->delay_us(46000);
+        A->poll();
+      }
+      ln_end();
+    }
+  }
+  /* 440850 = 3 x LO +- 2143 -> LO 146236 / 147664 -> tuned 148379 / 149807;
+   * 5 x LO +- 2143 -> LO 87741 / 88599 -> tuned 89884 / 90742 */
+  u32 t0 = A->ms(), round = 0;
+  while (A->ms() - t0 < FP_HARM_S * 1000u) {
+    ln_start("fp hr");
+    ln_int((int32_t)round++);
+    ln_int((int32_t)((A->ms() - t0) / 100u));
+    ln_end();
+    fp_hsweep("fp h3a", 148199u, 148559u);
+    fp_hsweep("fp h3b", 149627u, 149987u);
+    fp_hsweep("fp h5a", 89784u, 89984u);
+    fp_hsweep("fp h5b", 90642u, 90842u);
+  }
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
   A = api;
   api->lines(text, 3);
+  if (FP_MODE == 2) {                             /* the clock tree back to the image's: a reset */
+    api->say("fp reset");
+    api->delay_us(300000);
+    for (;;) {}
+  }
   ln_start("fp start chip");
   ln_hex(get_chip_version(), 8);
   ln_end();
@@ -520,6 +600,11 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       lp = mm_int(lp, fm_cap[i + k]);
     }
     ln_end();
+  }
+
+  if (FP_MODE == 1) {
+    fp_watch();
+    goto done;
   }
 
   /* 3. dy 7: the VCO from FP_VCO_LO to FP_VCO_HI */
@@ -593,7 +678,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     if (m2_best) fp_iq("2m", m2_best, 0);
     if (nw_best) fp_iq("noaa", nw_best, 0);
   }
+done:
   fp_regs("end");
+  FM_CON &= ~1u;                                  /* the receiver off, should the module return */
   api->say("fp done");
   if (FP_RESET_END) {
     api->say("fp end reset");
