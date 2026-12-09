@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-sslong-a",
-   "who": "saver",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-sslong-a",
+  "who": "saver",
+  "since": "2026-12-09T12:41:41Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-09T12:41:34Z",
  "error": null,
  "update": null,
@@ -51,5 +49,5 @@
    "seen": "2026-12-09T12:40:05Z"
   }
  },
- "updated": "2026-12-09T12:41:34Z"
+ "updated": "2026-12-09T12:41:41Z"
 }

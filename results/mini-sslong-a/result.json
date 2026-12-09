@@ -1,12 +1,12 @@
 {
  "id": "mini-sslong-a",
- "status": "queued",
- "queued": "2026-12-09T12:41:34Z",
+ "status": "running",
+ "since": "2026-12-09T12:41:41Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3ee6742ed44ee32d1ad4b27235469f00ec6de15e",
   "path": "jobs/mini-sslong-a"
  },
  "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
- "updated": "2026-12-09T12:41:34Z"
+ "updated": "2026-12-09T12:41:41Z"
 }
