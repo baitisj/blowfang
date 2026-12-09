@@ -1,0 +1,20 @@
+{
+ "id": "mini-micrec-b",
+ "who": "micprobe",
+ "freq_mhz": "bench",
+ "minutes": 30,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:micrec.m5u",
+   "sha256": "6e19f6a81a5756bbe73b79ece519c71d30651d20cd64b9f73ce0ac79cb670164",
+   "seconds": 1600,
+   "timeout": 1690
+  }
+ ]
+}
