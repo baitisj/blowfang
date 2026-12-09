@@ -453,3 +453,11 @@ def test_wide_packets():
                                           offset_hz=-200.0, noise=0.01), baud=4800)
     assert [(p["kind"], bytes(p["data"])) for p in pkts] == [(pm.ML_WIDE, frames[0]), (pm.ML_WIDE, frames[1]),
                                                               (pm.ML_DATA, frames[2])]
+def test_fast_over_with_carrier_gaps():
+    # --gap-ms: bare carrier between copies, as the Mini's modem leaves it while it loads the next
+    frames = [b"GAP %02d AG7EW" % i for i in range(6)]
+    track = pm.over_track(frames, 1, copies=1, baud=4800, pre_next=0, gap_ms=150.0)
+    plain = pm.over_track(frames, 1, copies=1, baud=4800, pre_next=0)
+    assert abs((len(track) - len(plain)) / pm.FS_TRACK - 5 * (0.150 + 16 / 4800)) < 0.002   # (gaps + 2 pad bytes each)
+    pkts, _ = pm.decode_burst(pm.track_iq(track, offset_hz=200.0, noise=0.01), baud=4800)
+    assert [bytes(p["data"]) for p in pkts] == frames

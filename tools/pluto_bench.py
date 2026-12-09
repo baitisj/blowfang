@@ -1400,6 +1400,8 @@ def main(argv=None):
     tn.add_argument("--wide", action="store_true",
                     help="take frames of up to 58 bytes and send those over 40 as wide packets (no call sign in "
                          "the packet: minilink.h ML_WIDE, the Mini's LINK_WIDE)")
+    tn.add_argument("--gap-ms", type=float, default=0.0,
+                    help="bare carrier between one copy and the next (0..300 ms): a radio sender's modem gap (the Mini's ~150)")
     tx_args(tn)
     tn.set_defaults(gain=-40.0)
     cw = sub.add_parser("cw", help="a keyed carrier (real CW) for a BFO receiver: TEXT at each of --levels")

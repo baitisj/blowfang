@@ -129,14 +129,29 @@ def over_bytes(frames, seq, copies=COPIES, baud=BAUD, pre_next=None):
     return lead + b"".join(b"\x55" * (ML_PRE_AIR if j == 0 else nxt) + ML_SYNC + p for j, p in enumerate(sent)) + tail
 
 
-def over_track(frames, seq, dev=3000.0, copies=COPIES, baud=BAUD, pre_next=None):
+def over_track(frames, seq, dev=3000.0, copies=COPIES, baud=BAUD, pre_next=None, gap_ms=0.0):
     """an over's data as the transmitter's instantaneous frequency (Hz at FS_TRACK): for each
     frame a data packet, copies times, each behind 64 bytes of 0x55 and the sync; seq is the
-    first packet's number"""
+    first packet's number. gap_ms: the bare carrier (no deviation) between one copy and the next's
+    preamble, as a radio's modem leaves it while it loads the next (the Mini's ~150 ms)"""
     from modem import fsk
-    x = fsk.modulate(np.unpackbits(np.frombuffer(over_bytes(frames, seq, copies, baud, pre_next), np.uint8)), "D", baud,
-                     fs=FS_TRACK, level=1.0)
-    return np.clip(x, -1.0, 1.0) * dev
+
+    def mod(b):
+        return np.clip(fsk.modulate(np.unpackbits(np.frombuffer(b, np.uint8)), "D", baud, fs=FS_TRACK, level=1.0),
+                       -1.0, 1.0) * dev
+    if gap_ms <= 0:
+        return mod(over_bytes(frames, seq, copies, baud, pre_next))
+    sent = [packet(ML_WIDE if len(f) > ML_MAX else ML_DATA, seq + i, f) for i, f in enumerate(frames) for _ in range(copies)]
+    nxt = ML_PRE_AIR if pre_next is None else 20 + pre_next
+    lead, tail = (b"\x55" * -(-int(t * baud) // 8) for t in (LEAD_S, TAIL_S))
+    gap = np.zeros(int(FS_TRACK * gap_ms / 1000.0))
+    parts = []
+    for j, p in enumerate(sent):
+        if j:
+            parts.append(gap)
+        parts.append(mod((lead if j == 0 else b"") + b"\x55" * (ML_PRE_AIR if j == 0 else nxt) + ML_SYNC + p
+                         + (tail if j == len(sent) - 1 else b"\x55\x55")))   # (the modulator's filter: a packet's last bits whole)
+    return np.concatenate(parts)
 
 
 KNOWN = (0,) + tuple(range(44, 62))     # a packet's bytes that every link packet has alike: the magic, two
@@ -307,7 +322,7 @@ class PlutoRadio:
 
     def __init__(self, rig, log, dev=3000.0, sleep=asyncio.sleep, now=time.monotonic, baud=BAUD, beacon=0,
                  beacon_after=0.0, gears=None, echo=False, heard=None, copies=COPIES, pre_next=None,
-                 over_pkts=OVER_PKTS, wide=False):
+                 over_pkts=OVER_PKTS, wide=False, gap_ms=0.0):
         self.rig, self.log, self.dev, self.sleep, self.now, self.baud = rig, log, dev, sleep, now, baud
         # --copies, --pre-next, --over-pkts: the Mini's fast link (mod/link.h LINK_COPIES,
         # LINK_PRE_NEXT, LINK_MANY_PKTS): each packet once, a short preamble after an over's
@@ -315,6 +330,7 @@ class PlutoRadio:
         self.copies, self.pre_next, self.over_pkts = copies, pre_next, over_pkts
         # --wide: frames of up to ML_WIDE_MAX bytes taken; a frame over ML_MAX goes as a ML_WIDE packet
         self.frame_max = ML_WIDE_MAX if wide else ML_MAX
+        self.gap_ms = gap_ms            # --gap-ms: bare carrier between copies, as a radio sender leaves
         # --heard FILE: every new data packet heard, one JSON line each (utc, seq, data in hex), for
         # a tool that checks what came over the air against the sender's own record
         self.heard = heard
@@ -363,7 +379,7 @@ class PlutoRadio:
         self.keyed = True
         try:
             track = over_track(frames, self.seq + 1, self.dev, copies=self.copies, baud=self.baud,
-                               pre_next=self.pre_next)
+                               pre_next=self.pre_next, gap_ms=self.gap_ms)
             self.seq = (self.seq + len(frames)) & 0xFF
             await asyncio.to_thread(self.rig.send, track, f"link over, {len(frames)} packet(s)")
             self.stats["overs"] += 1
@@ -509,9 +525,12 @@ def run(a):
     copies, pre_next, over_pkts = getattr(a, "copies", COPIES), getattr(a, "pre_next", None), getattr(a, "over_pkts", OVER_PKTS)
     if copies not in (1, 2) or not (pre_next is None or 0 <= pre_next <= ML_PRE_AIR - 20) or not 1 <= over_pkts <= 24:
         raise SystemExit(f"--copies 1 or 2, --pre-next 0..{ML_PRE_AIR - 20}, --over-pkts 1..24")
+    if not 0.0 <= float(getattr(a, "gap_ms", 0.0) or 0.0) <= 300.0:
+        raise SystemExit("--gap-ms 0..300")
     radio = PlutoRadio(rig, log, dev=a.dev, baud=baud, beacon=beacon, beacon_after=after, gears=gears,
                        echo=bool(getattr(a, "echo", False)), heard=getattr(a, "heard", None),
-                       copies=copies, pre_next=pre_next, over_pkts=over_pkts, wide=bool(getattr(a, "wide", False)))
+                       copies=copies, pre_next=pre_next, over_pkts=over_pkts, wide=bool(getattr(a, "wide", False)),
+                       gap_ms=float(getattr(a, "gap_ms", 0.0) or 0.0))
     out = {"radio": "pluto", "modems": []}
     print(f"link modem on {a.hz} Hz for {a.minutes:g} min: TX gain {a.gain:g} dB, +-{a.dev:g} Hz, RX gain {a.rx_gain} dB"
           + (f", {baud} baud" if baud != BAUD else "")
