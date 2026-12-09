@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 335,
+  "sha256": "dc1e458bd96f2702202b7928cbe225e7268a7a43c804709d437795a17abb5d23",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-micprobe-out-d/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 43882,
+  "sha256": "429b2c7dc5082beb1f6d3a5f3299b27e2d039d59ca2b3b0235162e61b778c3f4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-micprobe-out-d/mini-system.out"
+ }
+]

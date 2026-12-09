@@ -1,12 +1,83 @@
 {
  "id": "mini-micprobe-out-d",
- "status": "running",
- "since": "2026-12-09T08:20:18Z",
+ "who": "micprobe",
+ "started": "2026-12-09T08:20:20Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T08:20:20Z",
+   "ended": "2026-12-09T08:20:21Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "ic7100.tune",
+   "started": "2026-12-09T08:20:21Z",
+   "ended": "2026-12-09T08:20:24Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "ic7100.power0",
+   "started": "2026-12-09T08:20:24Z",
+   "ended": "2026-12-09T08:20:25Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "ic7100.af",
+   "started": "2026-12-09T08:20:25Z",
+   "ended": "2026-12-09T08:20:27Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-09T08:20:27Z",
+   "ended": "2026-12-09T08:20:29Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-09T08:20:29Z",
+   "ended": "2026-12-09T08:29:00Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-09T08:29:00Z",
+   "ended": "2026-12-09T08:29:15Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "ic7100.af",
+   "started": "2026-12-09T08:29:15Z",
+   "ended": "2026-12-09T08:29:17Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae",
+ "head": "73947f7a64aea0b71dd5b65d98b823675123b6c7",
+ "ended": "2026-12-09T08:30:16Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "44f7a1bf32625111f61dd75f3d3eac739fa2baff",
   "path": "jobs/mini-micprobe-out-d"
  },
  "runner_commit": "73947f7a64aea0b71dd5b65d98b823675123b6c7",
- "updated": "2026-12-09T08:20:18Z"
+ "updated": "2026-12-09T08:30:17Z"
 }

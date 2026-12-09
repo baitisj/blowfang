@@ -1,0 +1,61 @@
+2026-12-09T08:20:20Z job mini-micprobe-out-d by micprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae at 73947f7a64aea0b71dd5b65d98b823675123b6c7
+2026-12-09T08:20:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T08:20:21Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=078 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=577190 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T08:20:21Z   {
+2026-12-09T08:20:21Z    "bat": "741",
+2026-12-09T08:20:21Z    "batt_mv": 8058,
+2026-12-09T08:20:21Z    "batt_n8": 185,
+2026-12-09T08:20:21Z    "batt_raw": 741,
+2026-12-09T08:20:21Z    "bop": "235",
+2026-12-09T08:20:21Z    "build": 8,
+2026-12-09T08:20:21Z    "bus": "09",
+2026-12-09T08:20:21Z    "cal": "1",
+2026-12-09T08:20:21Z    "dbm_est": -114,
+2026-12-09T08:20:21Z    "hz": "440850000",
+2026-12-09T08:20:21Z    "key": "FF",
+2026-12-09T08:20:21Z    "keys": "none",
+2026-12-09T08:20:21Z    "lcdfault": "0",
+2026-12-09T08:20:21Z    "lv": "078",
+2026-12-09T08:20:21Z    "mod": "2",
+2026-12-09T08:20:21Z    "mon": "0",
+2026-12-09T08:20:21Z    "ms": "577190",
+2026-12-09T08:20:21Z    "mv": "8058",
+2026-12-09T08:20:21Z    "nor": "C46015",
+2026-12-09T08:20:21Z    "pa_most": 180,
+2026-12-09T08:20:21Z    "pam": "B4",
+2026-12-09T08:20:21Z    "ptt": "0",
+2026-12-09T08:20:21Z    "r30": "BFF1",
+2026-12-09T08:20:21Z    "rf": "4829",
+2026-12-09T08:20:21Z    "rf_chip_ok": true,
+2026-12-09T08:20:21Z    "spi": "41BB07FF",
+2026-12-09T08:20:21Z    "spi_id": "83760F",
+2026-12-09T08:20:21Z    "sq": "0",
+2026-12-09T08:20:21Z    "tkf": "0",
+2026-12-09T08:20:21Z    "tune": "1",
+2026-12-09T08:20:21Z    "tx_power_ok": 1,
+2026-12-09T08:20:21Z    "wd": "1C"
+2026-12-09T08:20:21Z   }
+2026-12-09T08:20:21Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=078 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=577190 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T08:20:21Z step 1 (mini.system) rc=0
+2026-12-09T08:20:24Z IC-7100 F 445850000 M FM RFPOWER 0.00
+2026-12-09T08:20:24Z step 2 (ic7100.tune) rc=0
+2026-12-09T08:20:25Z IC-7100 RFPOWER 0.00
+2026-12-09T08:20:25Z step 3 (ic7100.power0) rc=0
+2026-12-09T08:20:27Z IC-7100 AF 0.129 (was 0.004 before the job)
+2026-12-09T08:20:27Z step 4 (ic7100.af) rc=0
+2026-12-09T08:20:27Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-micprobe-out-d/micprobe-out.m5u 1600
+2026-12-09T08:20:29Z step 5 (mini.system) rc=0
+2026-12-09T08:20:29Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/tools/pluto_bench.py --as micprobe cue /home/baitisj/blowfang-work/runs/inbox/mini-micprobe-out-d/tone1k-2on2off.wav --hz 445850000 --listen-hz 440850000 --dev 3000 --gain -46 --rx-gain 30 --min-s 1.8 --max-s 6 --wait-s 1500
+send: wav peak 0.700 of full scale -> 2100 Hz before pre-emphasis
+cue: listening on 440850000 Hz up to 1500 s for a burst of 1.8-6 s, then cue tone1k-2on2off.wav on 445850000 Hz
+listening 08:20:30Z
+08:28:19Z cue: heard a burst of 4.0 s, ADC peak 13 of 2047
+cue tone1k-2on2off.wav: 39.4 s on 445850000 Hz (LO 445850000.0), gain -46.0 dB, rate 2400000, RF on
+start 08:28:21Z
+end 08:29:00Z: 39.4 s of signal in 39.3 s (kept up)
+2026-12-09T08:29:00Z step 6 (pluto) rc=0
+2026-12-09T08:29:15Z step 7 (wait) rc=0
+2026-12-09T08:29:17Z IC-7100 AF 0.004 (was 0.004 before the job)
+2026-12-09T08:29:17Z step 8 (ic7100.af) rc=0
+2026-12-09T08:30:16Z IC-7100 AF 0.004 (was 0.004 before the job)
+2026-12-09T08:30:16Z job mini-micprobe-out-d done
