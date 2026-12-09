@@ -106,6 +106,18 @@ static int playing;
 static int16_t p_pcm[160];
 static int p_pcm_n, p_pcm_at;
 
+/* each packet's "hs rx" line waits until the channel has been quiet HS_RX_LATE_MS: a ~30 ms line
+ * on the 9600-baud cable between packets loses the next one at 4800 baud (the next sync comes
+ * ~110 ms after a packet, less with a short preamble: linkrx.c LINK_LATE, chat.c CHAT_QUIET_MS) */
+#ifndef HS_RX_LATE_MS
+#define HS_RX_LATE_MS 300u
+#endif
+#define HS_RX_HELD 48
+static uint16_t rl_first[HS_RX_HELD];
+static uint8_t rl_cnt[HS_RX_HELD];
+static int16_t rl_rssi[HS_RX_HELD];
+static uint32_t rl_n, rl_out, t_quiet;
+
 static int rx_step(uint32_t ms) {
   int way = link_poll(A, &lk);
   if (way && lk.pkt[1] == ML_DATA && lk.pkt[3] >= 4 && lk.pkt[4] == HS_AIR_TAG) {
@@ -124,16 +136,26 @@ static int rx_step(uint32_t ms) {
       if (i + 1 > r_n) r_n = i + 1;
     }
     if (fresh) {
-      char t[64], *p;
       r_new = 1;
       t_rx = ms;
       r_last_n = n;
-      p = mm_int(mm_put(t, "hs rx first="), (int32_t)first);
-      p = mm_int(mm_put(p, " n="), (int32_t)n);
-      mm_int(mm_put(p, " rssi="), lk.peak2);
-      hs_say(t);
+      if (rl_n - rl_out < HS_RX_HELD) {           /* its line once the channel is quiet */
+        uint32_t j = rl_n++ % HS_RX_HELD;
+        rl_first[j] = (uint16_t)first;
+        rl_cnt[j] = (uint8_t)n;
+        rl_rssi[j] = (int16_t)lk.peak2;
+      }
     }
     lk.peak2 = -400;
+  }
+  if (lk.rx.in_pkt) t_quiet = ms;
+  if (rl_out != rl_n && ms - t_quiet >= HS_RX_LATE_MS) {   /* one held line a pass */
+    char t[64], *p;
+    uint32_t j = rl_out++ % HS_RX_HELD;
+    p = mm_int(mm_put(t, "hs rx first="), (int32_t)rl_first[j]);
+    p = mm_int(mm_put(p, " n="), (int32_t)rl_cnt[j]);
+    mm_int(mm_put(p, " rssi="), rl_rssi[j]);
+    hs_say(t);
   }
   if (r_new && hag_state() == HAG_READY &&
       ms - t_rx >= (r_last_n < HS_PKT_SF ? HS_PLAY_QUIET_MS / 4u : HS_PLAY_QUIET_MS)) {

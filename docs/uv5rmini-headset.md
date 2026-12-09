@@ -270,6 +270,24 @@ pairing mode), outside his working hours.
    On the Mini (96 MHz) the first version timed 2.8 ms mean, 5.9 ms peak a 10 ms block (job
    mini-hssubh-0656322-a, 4.9 ms peak without); #210's version is cheaper still.
 
+10. **A faster link (2026-12-09).** Jeff's evening run sent a 7.4 s talk in 79 s: each packet
+    took 1.22 s of air for 0.24 s of speech (sent twice; 64 bytes of preamble, 4 of sync and 28 of
+    header, call sign and check around 36 of speech; 0.17 s of loading and gaps a copy; 2400
+    baud), and every over adds a second of clear-channel wait and lead and ~3 s of Morse on the
+    last. First three cuts, as build flags, defaults unchanged: 4800 baud (`LINK_BAUD`, measured
+    both ways 12-08), each packet once (`LINK_COPIES=1`, 0 bad packets of ~290 that evening; the
+    decoder conceals a miss), and a shorter preamble after an over's first packet
+    (`LINK_PRE_NEXT=24`: 24 bytes ahead of the chip's own 20, not 44). The Pluto's receiver takes
+    packets with no extra preamble, but the Mini's does not: with the gap a sender leaves while it
+    loads the next packet (150 ms of bare carrier), 0 extra bytes got 1 packet of 13 and 12 or 24
+    got 13 of 13 (jobs mini-hsplayfast-08ba765-c..g, one run each at about -77 dBm); 24 keeps a
+    margin until 12 passes weaker-signal runs. `link_many_now` then fits 18 packets in the image's 10 s
+    (`LINK_MANY_PKTS=24`), and hssotto holds its `hs air` lines through the over
+    (`HS_AIR_IN_OVER=0`, `HS_AIR_HELD=64`: a 100 ms line between packets would push the call sign
+    past the 10 s). hsplay holds its `hs rx` lines until the channel has been quiet 300 ms
+    (`HS_RX_LATE_MS`). The Pluto's modem matches (`pluto_bench.py tnc --copies 1 --pre-next 24
+    --gap-ms 150 --over-pkts 20`). Next: nine superframes a packet instead of six; longer key-ups (the image).
+
 ## Open questions
 
 - Whether hamlet's adapter carries SCO audio over USB well enough for the no-hands test (some

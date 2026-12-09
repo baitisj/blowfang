@@ -423,3 +423,27 @@ def test_the_rig_is_the_parrots_ear_and_the_benchs_send(monkeypatch):
         pm.Rig(types.SimpleNamespace(hz=146_520_000, offset_hz=0.0, gain=-30.0), 0)
     with pytest.raises(SystemExit):
         pm.Rig(types.SimpleNamespace(hz=440_850_000, offset_hz=0.0, gain=0.0), 0)
+
+
+def test_fast_link_over():
+    # the Mini's fast link (mod/link.h LINK_COPIES=1, LINK_PRE_NEXT=0, LINK_MANY_PKTS 20) at
+    # 4800: each packet once, the chip's own 20 bytes of preamble before every one after the first
+    frames = [b"FAST %02d AG7EW" % i for i in range(20)]
+    air = pm.over_bytes(frames, 1, copies=1, baud=4800, pre_next=0)
+    full = pm.over_bytes(frames, 1, copies=2, baud=4800)
+    assert len(full) - len(air) == 40 * (64 + 4 + 64) - (132 + 19 * (20 + 4 + 64))
+    for baud in (2400, 4800):
+        pkts, _ = pm.decode_burst(pm.track_iq(pm.over_track(frames, 1, copies=1, baud=baud, pre_next=0),
+                                              offset_hz=300.0, noise=0.01), baud=baud)
+        assert [p["seq"] for p in pkts] == list(range(1, 21)), baud
+        assert [bytes(p["data"]) for p in pkts] == frames
+
+
+def test_fast_over_with_carrier_gaps():
+    # --gap-ms: bare carrier between copies, as the Mini's modem leaves it while it loads the next
+    frames = [b"GAP %02d AG7EW" % i for i in range(6)]
+    track = pm.over_track(frames, 1, copies=1, baud=4800, pre_next=0, gap_ms=150.0)
+    plain = pm.over_track(frames, 1, copies=1, baud=4800, pre_next=0)
+    assert abs((len(track) - len(plain)) / pm.FS_TRACK - 5 * (0.150 + 16 / 4800)) < 0.002   # (gaps + 2 pad bytes each)
+    pkts, _ = pm.decode_burst(pm.track_iq(track, offset_hz=200.0, noise=0.01), baud=4800)
+    assert [bytes(p["data"]) for p in pkts] == frames
