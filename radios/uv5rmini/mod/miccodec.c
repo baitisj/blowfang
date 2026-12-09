@@ -26,8 +26,11 @@
  *
  * -D MC_CABLE_OUT=1: the screen says PULL CABLE / THEN MENU, MENU starts it (and the cue with
  * -D MC_CUE=1), PLUG CABLE / THEN MENU before anything is said. 0: it runs at once, cable in.
- * -D TALK_AT_MS=n: the screen says TALK NOW n ms into the recording (with RAW_AT_MS there too,
- * the raw part is the voice).
+ * -D MC_TALK_MS=n: after the first recording the backlight flashes and the screen says TALK LOUD
+ * / PRESS MENU; MENU starts a second recording of n ms (raw, TALK NOW with the seconds left).
+ * -D MC_R64=1 (default with the cable out): the BK4829's mic bits on over its bus during the
+ * recordings and its mic level (0x64) read every 5 ms into the windows (r64, r64max).
+ * Every step that waits for MENU flashes the backlight (PB7, left as found after).
  * -D MC_CUE=1: AG7EW in Morse at pa 1 where the image listens before recording, for the bench's
  * `pluto cue` (as micprobe); needs --level 3.
  *
@@ -59,8 +62,14 @@
 #ifndef RAW_AT_MS
 #define RAW_AT_MS 0u
 #endif
-#ifndef TALK_AT_MS
-#define TALK_AT_MS 0u                   /* > 0: the screen says TALK NOW this far into the recording */
+#ifndef MC_TALK_MS
+#define MC_TALK_MS 0u                   /* > 0: after the first recording, a second one of the voice */
+#endif
+#ifndef MC_R64
+#define MC_R64 MC_CABLE_OUT             /* 1: the BK4829's mic level (0x64) beside, mic bits on */
+#endif
+#ifndef MC_SELFTEST
+#define MC_SELFTEST 0                   /* 1: PC6's own pulls switched at 1 kHz in 2-4 s and 5-7 s */
 #endif
 #ifndef WAIT_MS
 #define WAIT_MS 1200000u                /* 20 minutes: inside the job's 1600 s */
@@ -240,15 +249,17 @@ static void audio_base(void) {
 /* ---- the recording ---- */
 #define WIN_N (MC_RATE / 4u)            /* 250 ms */
 #define PTS 256u                        /* samples a buffer: one pending each 32 ms */
-#define MAX_WIN (REC_MS / 250u + 2u)
+#define MAX_WIN ((REC_MS + MC_TALK_MS) / 250u + 4u)
 
 typedef struct {
   int32_t sum;
   s16 lo, hi;
   u32 mad;
   int32_t i1, q1, ir, qr;
+  u32 r64sum;
+  u16 r64max, r64n;
   u16 n;
-  u8 gain;
+  u8 gain, seg;
 } win_t;
 
 /* sin over 32 steps, scaled 2^14: 1000 Hz at 8000/s is 4 steps a sample, 1250 Hz 5 */
@@ -277,7 +288,8 @@ static win_t *wins;
 static s16 *raw;
 static u32 raw_cap, raw_n, raw_from, nwin, taken, settle, ph1, phr, buffers, maxbuf;
 static int32_t last_mean;
-static int recording;
+static int recording, raw_on;
+static u32 seg;
 
 static void on_samples(void *priv, s16 *d, int bytes) {
   u32 n = (u32)bytes / 2u;
@@ -292,13 +304,14 @@ static void on_samples(void *priv, s16 *d, int bytes) {
       settle--;
       continue;
     }
-    if (taken >= raw_from && raw_n < raw_cap) raw[raw_n++] = (s16)x;
+    if (raw_on && taken >= raw_from && raw_n < raw_cap) raw[raw_n++] = (s16)x;
     taken++;
     if (nwin >= MAX_WIN) continue;
     w = &wins[nwin];
     if (!w->n) {
       w->lo = w->hi = (s16)x;
       w->gain = mic.gain;
+      w->seg = (u8)seg;
     }
     w->sum += x;
     if (x < w->lo) w->lo = (s16)x;
@@ -366,6 +379,49 @@ static int cue(void) {
 }
 #endif
 
+/* ---- the BK4829's mic bits over its bus (micprobe.c, the K6's micadc.h rule: receive only,
+ * the amplifier idle, read back, cleared at the end) and its mic level 0x64 ---- */
+#define PA_BASE 0x1E5000u
+#define PB_BASE 0x1E5040u
+#define PC_BASE 0x1E5080u
+#if MC_R64
+static void bus_pin(u32 port, u32 pin, int level) {
+  u32 m = 1u << pin;
+  if (level) R32(port) |= m;
+  else R32(port) &= ~m;
+  R32(port + 8u) &= ~m;
+}
+
+static void bus_write(u32 reg, u32 v) {
+  u32 word = (reg & 0x7Fu) << 16 | (v & 0xFFFFu);
+  bus_pin(PC_BASE, 1, 0);
+  A->delay_us(3);
+  for (int i = 23; i >= 0; i--) {
+    bus_pin(PA_BASE, 10, 0);
+    bus_pin(PC_BASE, 0, (word >> i) & 1u);
+    A->delay_us(3);
+    bus_pin(PA_BASE, 10, 1);
+    A->delay_us(3);
+  }
+  bus_pin(PC_BASE, 1, 1);
+  A->delay_us(3);
+  bus_pin(PA_BASE, 10, 0);
+  bus_pin(PC_BASE, 0, 0);
+}
+
+static int mic_bits(int on) {
+  u32 now = A->fd_read(0x30), want = on ? now | 0x0006u : now & ~0x0006u;
+  if ((now & ~0x0006u) != 0xBFF1u || (A->fd_read(0x36) & 0x0080u)) return -1;
+  if (want == now) return 0;
+  bus_write(0x30, want);
+  return A->fd_read(0x30) == want ? 1 : -1;
+}
+#endif
+
+/* ---- the backlight (PB7) flashes while a step waits for MENU (Jeff 2026-12-09: "better
+ * warning such as flashing light and waiting for button presses") ---- */
+#define BL (1u << 7)
+
 static void show(const char *a, const char *b) {
   const char *l[4] = {"MIC CODEC", a, b, ""};
   A->lines(l, 3);
@@ -373,24 +429,76 @@ static void show(const char *a, const char *b) {
 
 #if MC_CABLE_OUT
 static int menu(void) {
-  u32 t0 = A->ms();
-  int down = 0;
+  u32 t0 = A->ms(), bl = R32(PB_BASE) & BL, n = 0;
+  int down = 0, rc = 0;
   while (A->ms() - t0 < WAIT_MS) {
     u32 k = A->keys() & 0xFFu;
     if (k == MM_KEY_MENU) down = 1;
-    else if (down && k == MM_KEY_NONE) return 1;
-    if (A->poll()) return 0;
+    else if (down && k == MM_KEY_NONE) {
+      rc = 1;
+      break;
+    }
+    if (A->poll()) break;
+    if (++n % 15u == 0) R32(PB_BASE) ^= BL;   /* 300 ms on, 300 ms off */
     A->delay_us(20000);
   }
-  return 0;
+  R32(PB_BASE) = (R32(PB_BASE) & ~BL) | bl;
+  return rc;
 }
 #endif
 
 /* polls the converter for ms: JieLi's handler for every pending buffer. -> 0, or -1 when no
  * buffer came for 200 ms */
-static int pump(u32 ms) {
-  u32 t0 = A->ms(), last = t0, spin = 0;
+/* -D MC_SELFTEST=1: a known signal on PC6 from the chip itself, cable in: its pull-up (2-4 s)
+ * and then pull-up against pull-down (5-7 s) switched every 0.5 ms, a 1 kHz square through
+ * the pin's pulls only (no output driver). Seen in the codec: PC6 is its input; not seen: the
+ * codec is not listening on PC6. */
+#if MC_SELFTEST
+static u32 st_t0, st_last, st_on;
+#endif
+static void selftest(void) {
+#if MC_SELFTEST
+  u32 now = A->ticks(), t = (now - st_t0) / 10u;  /* ms */
+  int phase = t >= 2500u && t < 4500u ? 1 : t >= 5500u && t < 7500u ? 2 : 0;
+  if (now - st_last < 5u) return;
+  st_last = now;
+  st_on ^= 1u;
+  if (!phase) {
+    R32(PC_PU) &= ~(1u << 6);
+    R32(PC_PD) &= ~(1u << 6);
+  } else if (st_on) {
+    R32(PC_PD) &= ~(1u << 6);
+    R32(PC_PU) |= 1u << 6;
+  } else {
+    R32(PC_PU) &= ~(1u << 6);
+    if (phase == 2) R32(PC_PD) |= 1u << 6;
+  }
+#endif
+}
+
+static int pump(u32 ms, int countdown) {
+  u32 t0 = A->ms(), last = t0, spin = 0, r64t = A->ticks(), shown = 0xFFFFu;
   while (A->ms() - t0 < ms) {
+    if (MC_SELFTEST) selftest();
+    if (countdown) {
+      u32 left = (ms - (A->ms() - t0) + 999u) / 1000u;
+      if (left != shown) {
+        char d[12], *q = mm_int(mm_put(d, "SECONDS "), (int32_t)left);
+        *q = 0;
+        shown = left;
+        show("TALK NOW", d);
+      }
+    }
+#if MC_R64
+    if (A->ticks() - r64t >= 50u && !settle && nwin < MAX_WIN) {   /* every 5 ms */
+      u32 v = A->fd_read(0x64);
+      win_t *w = &wins[nwin];
+      r64t = A->ticks();
+      w->r64sum += v;
+      w->r64n++;
+      if (v > w->r64max) w->r64max = (u16)v;
+    }
+#endif
     if (R32(AUD_ADC_CON) & ADC_PND) {
       audio_adc_irq_handler(&hdl);
       last = A->ms();
@@ -405,9 +513,54 @@ static int pump(u32 ms) {
   return 0;
 }
 
+/* one recording: the codec opened, ms of it pumped, closed, every register back as found */
+static u32 ticks_all, b_all, pc7_moved;
+static int mic_rc = 1;
+static int record(u32 ms, int with_raw, int countdown) {
+  u32 t0, b0, pc7 = R32(PC_DIR) & PC7;
+  int rc;
+  regs_read(was);
+  audio_base();
+  audio_adc_init(&hdl, &PD);
+  audio_adc_mic_open(&mic, 1, &hdl);
+  audio_adc_mic_set_sample_rate(&mic, MC_RATE);
+  audio_adc_mic_set_gain(&mic, MC_GAIN);
+  audio_adc_mic_set_buffs(&mic, dma, PTS * 2u, 2);
+  out.handler = on_samples;
+  out.priv = &hdl;
+  audio_adc_add_output_handler(&hdl, &out);
+  audio_adc_mic_start(&mic);
+  regs_read(run);
+#if MC_R64
+  mic_rc = mic_bits(1);
+#endif
+  if (MC_TALK_MS > 0u && with_raw) raw_from = taken;
+  raw_on = with_raw;
+  settle = MC_RATE / 2u;                /* 0.5 s for the preamp and its capacitor */
+  recording = 1;
+#if MC_SELFTEST
+  st_t0 = st_last = A->ticks();
+#endif
+  b0 = buffers;
+  t0 = A->ticks();
+  rc = pump(ms + 500u, countdown);
+  ticks_all += A->ticks() - t0;
+  b_all += buffers - b0;
+  recording = 0;
+  if (nwin < MAX_WIN && wins[nwin].n) nwin++;   /* a part window ends with the recording */
+#if MC_R64
+  mic_bits(0);
+#endif
+  audio_adc_del_output_handler(&hdl, &out);
+  audio_adc_mic_close(&mic);
+  regs_restore();
+  if ((R32(PC_DIR) & PC7) != pc7) pc7_moved = 1;
+  seg++;
+  return rc;
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   char t[200], *p;
-  u32 t0, t1, b0, pc7_before, pc7_after;
   int rc = 0, cue_rc = 1;
 
   A = api;
@@ -421,10 +574,12 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_int(mm_put(t, "mk start rate="), MC_RATE);
   p = mm_int(mm_put(p, " gain="), MC_GAIN);
   p = mm_int(mm_put(p, " rec="), REC_MS);
+  p = mm_int(mm_put(p, " talk="), MC_TALK_MS);
   p = mm_int(mm_put(p, " raw="), (int32_t)raw_cap);
   p = mm_int(mm_put(p, " raw_at="), RAW_AT_MS);
   p = mm_int(mm_put(p, " cable_out="), MC_CABLE_OUT);
   p = mm_int(mm_put(p, " cue="), MC_CUE);
+  p = mm_int(mm_put(p, " r64="), MC_R64);
   p = mm_int(mm_put(p, " bat="), (int32_t)(api->level >= 4 ? api->batt() : 0));
   api->say(t);
 #if MC_CABLE_OUT
@@ -433,43 +588,18 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   if (!menu()) return -3;
 #endif
 #if MC_CUE
-  show("CUE", "");
+  show("QUIET", "TONES SOON");
   cue_rc = cue();
 #endif
-  show(MC_CABLE_OUT ? "LISTENING" : "CABLE IN", "");
-
-  regs_read(was);
-  pc7_before = R32(PC_DIR) & PC7;
-  audio_base();
-  audio_adc_init(&hdl, &PD);
-  audio_adc_mic_open(&mic, 1, &hdl);
-  audio_adc_mic_set_sample_rate(&mic, MC_RATE);
-  audio_adc_mic_set_gain(&mic, MC_GAIN);
-  audio_adc_mic_set_buffs(&mic, dma, PTS * 2u, 2);
-  out.handler = on_samples;
-  out.priv = &hdl;
-  audio_adc_add_output_handler(&hdl, &out);
-  audio_adc_mic_start(&mic);
-  regs_read(run);
-
-  settle = MC_RATE / 2u;                /* 0.5 s for the preamp and its capacitor */
-  recording = 1;
-  b0 = buffers;
-  t0 = api->ticks();
-  if (TALK_AT_MS && TALK_AT_MS < REC_MS) {
-    rc = pump(TALK_AT_MS + 500u);
-    show("TALK NOW", "");
-    if (!rc) rc = pump(REC_MS - TALK_AT_MS);
-  } else {
-    rc = pump(REC_MS + 500u);
+  show(MC_CABLE_OUT ? "QUIET" : "CABLE IN", MC_CUE ? "TONES" : "");
+  rc = record(REC_MS, MC_TALK_MS ? 0 : 1, 0);
+#if MC_TALK_MS
+  if (!rc) {
+    show("TALK LOUD", "PRESS MENU");
+    if (menu()) rc = record(MC_TALK_MS, 1, 1);
+    else rc = -6;
   }
-  t1 = api->ticks();
-  recording = 0;
-  b0 = buffers - b0;
-  audio_adc_del_output_handler(&hdl, &out);
-  audio_adc_mic_close(&mic);
-  regs_restore();
-  pc7_after = R32(PC_DIR) & PC7;
+#endif
 
 #if MC_CABLE_OUT
   show("PLUG CABLE", "THEN MENU");
@@ -478,16 +608,15 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   show("SENDING", "");
   p = mm_int(mm_put(t, "mk sum rc="), rc);
   p = mm_int(mm_put(p, " cue="), cue_rc);
-  p = mm_int(mm_put(p, " buffers="), (int32_t)b0);
+  p = mm_int(mm_put(p, " mic="), mic_rc);
+  p = mm_int(mm_put(p, " buffers="), (int32_t)b_all);
   p = mm_int(mm_put(p, " pts="), (int32_t)maxbuf);
   p = mm_int(mm_put(p, " taken="), (int32_t)taken);
-  p = mm_int(mm_put(p, " ticks="), (int32_t)(t1 - t0));
-  p = mm_int(mm_put(p, " fs="), (int32_t)(t1 - t0 >= 10u ? (taken + MC_RATE / 2u) * 1000u / ((t1 - t0) / 10u) : 0));
+  p = mm_int(mm_put(p, " ticks="), (int32_t)ticks_all);
+  p = mm_int(mm_put(p, " fs="), (int32_t)(ticks_all >= 10u ? (taken + seg * MC_RATE / 2u) * 1000u / (ticks_all / 10u) : 0));
   p = mm_int(mm_put(p, " wins="), (int32_t)nwin);
   p = mm_int(mm_put(p, " raw="), (int32_t)raw_n);
-  p = mm_int(mm_put(p, " pc7="), (int32_t)(pc7_before != pc7_after));
-  p = mm_hex(mm_put(p, " hwp="), R32(AUD_ADC_HWP), 4);
-  p = mm_hex(mm_put(p, " srp="), R32(AUD_ADC_SRP), 4);
+  p = mm_int(mm_put(p, " pc7="), (int32_t)pc7_moved);
   api->say(t);
   for (u32 k = 0; k < NREG; k++) {
     p = mm_put(mm_put(t, "mk reg "), REGS[k].name);
@@ -500,14 +629,18 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     const win_t *w = &wins[k];
     p = mm_int(mm_put(t, "mk w "), (int32_t)(k * 250u));
     p = mm_int(mm_put(p, " "), w->gain);
-    p = mm_int(mm_put(p, " "), w->sum / (int32_t)WIN_N);
+    p = mm_int(mm_put(p, " "), w->n ? w->sum / (int32_t)w->n : 0);
     p = mm_int(mm_put(p, " "), w->lo);
     p = mm_int(mm_put(p, " "), w->hi);
-    p = mm_int(mm_put(p, " "), (int32_t)(w->mad / WIN_N));
+    p = mm_int(mm_put(p, " "), (int32_t)(w->n ? w->mad / w->n : 0));
     p = mm_int(mm_put(p, " "), w->i1);
     p = mm_int(mm_put(p, " "), w->q1);
     p = mm_int(mm_put(p, " "), w->ir);
     p = mm_int(mm_put(p, " "), w->qr);
+    p = mm_int(mm_put(p, " seg="), w->seg);
+    p = mm_int(mm_put(p, " n="), w->n);
+    p = mm_int(mm_put(p, " r64="), (int32_t)(w->r64n ? w->r64sum / w->r64n : 0));
+    p = mm_int(mm_put(p, " r64max="), w->r64max);
     api->say(t);
     if (api->poll()) return -5;
   }
