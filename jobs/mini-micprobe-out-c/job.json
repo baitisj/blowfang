@@ -1,0 +1,65 @@
+{
+ "id": "mini-micprobe-out-c",
+ "who": "micprobe",
+ "freq_mhz": "bench",
+ "minutes": 45,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "ic7100.tune",
+   "hz": 445850000,
+   "mode": "FM"
+  },
+  {
+   "do": "ic7100.power0"
+  },
+  {
+   "do": "ic7100.af",
+   "level": 0.13
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:micprobe-out.m5u",
+   "sha256": "f6b0e4b3157a446f1ff3ff643b7e21a360ef8daae062177183ade8f2c34042f8",
+   "seconds": 2400,
+   "timeout": 2490,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cue",
+    "job:tone1k-2on2off.wav",
+    "--hz",
+    "445850000",
+    "--listen-hz",
+    "440850000",
+    "--dev",
+    "3000",
+    "--gain",
+    "-46",
+    "--rx-gain",
+    "30",
+    "--min-s",
+    "1.8",
+    "--max-s",
+    "6",
+    "--wait-s",
+    "2300"
+   ],
+   "timeout": 2420
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "ic7100.af",
+   "level": "restore"
+  }
+ ]
+}
