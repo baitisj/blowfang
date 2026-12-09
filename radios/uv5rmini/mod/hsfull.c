@@ -29,6 +29,8 @@
  * coded by sotto's own `sotto_enc_fx -1200` gives the same superframes.
  * Nothing goes on the air, nothing is written to flash.
  *
+ * -D HF_PROF=1 adds, after each pass, the time of sotto's own FX_PROF sections per block:
+ *   hf prof clk=MHZ ID=US/CALLS10 ...   (us a 10 ms block, calls a block x 10; ids in sotto's c/fixed)
  * -D HS_MS=N: the talker's length (4000 by default). -D HF_CLKS=48,96,120 (the default).
  * Link: --level 5 --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o
  * SPDX-License-Identifier: MIT */
@@ -52,6 +54,32 @@ void *calloc(size_t n, size_t size) {
 }
 void free(void *p) { (void)p; }
 
+#ifndef HF_PROF
+#define HF_PROF 0
+#endif
+#if HF_PROF
+/* -D HF_PROF=1: sotto's FX_PROF sections timed on the image's timer 2 (system/tick.c: the 24 MHz
+   crystal / 512, 46,875 Hz, 16 bits, counting without interrupts), read here straight from its
+   counter; per section the time inside it (nested sections count in both) and the calls. A
+   section's sum of 21.3 us steps is right on average over many calls. */
+#define FX_PROFILE 1
+#include "../../../c/fixed/fx.h"        /* its fx_prof declared before the filter below */
+#define HF_NPROF 36
+#ifndef HF_PMASK                        /* the analysis's sections; the coder's own (28, 36, 37) and */
+#define HF_PMASK 0x86000A33Full        /* the many small calls (14, 31, 38) left out */
+#endif
+typedef struct {                        /* on mm_main's stack: the arena has no room to spare */
+  uint32_t t[HF_NPROF], n[HF_NPROF];
+  uint16_t t0[HF_NPROF];
+} hf_prof_t;
+static hf_prof_t *hf_pr;
+static void hf_prof(int id, int start) {
+  uint16_t now = (uint16_t)*(volatile uint32_t *)0x1E0604u;
+  if (start) hf_pr->t0[id] = now;
+  else hf_pr->t[id] += (uint16_t)(now - hf_pr->t0[id]), hf_pr->n[id]++;
+}
+#define fx_prof(id, start) ((HF_PMASK >> (id)) & 1u ? hf_prof(id, start) : (void)0)
+#endif
 #include "hsfull_core.h"
 
 #ifndef HS_MS
@@ -97,6 +125,9 @@ static int hf_pass(uint32_t mhz, int lines) {
   p = mm_int(mm_put(p, " state="), (int32_t)hf_bytes());
   mm_int(mm_put(p, " ram="), (int32_t)(hf_pool_end - hf_pool));
   A->say(t);
+#if HF_PROF
+  memset(hf_pr, 0, sizeof *hf_pr);
+#endif
   if (hf_open(&c, &h)) return -1;
   for (b = 0; b < blocks + HF_TAIL; b++) {
     uint32_t t0, t1, t2;
@@ -145,6 +176,24 @@ static int hf_pass(uint32_t mhz, int lines) {
   p = mm_int(mm_put(p, "% max="), (int32_t)(w_max * 100u / 400u));
   mm_put(p, "%");
   A->say(t);
+#if HF_PROF
+  /* hf prof clk=MHZ ID=US/CALLS ...: per 10 ms block, us and calls x 10 (a tenth of a call) */
+  p = mm_int(mm_put(t, "hf prof clk="), (int32_t)mhz);
+  for (k = 0; k < HF_NPROF; k++) {
+    if (!hf_pr->n[k]) continue;
+    if (p - t > 180) {
+      A->say(t);
+      p = mm_int(mm_put(t, "hf prof clk="), (int32_t)mhz);
+    }
+    *p++ = ' ';
+    p = mm_int(p, (int32_t)k);
+    *p++ = '=';
+    p = mm_int(p, (int32_t)(hf_pr->t[k] * 64u / 3u / (blocks + HF_TAIL)));
+    *p++ = '/';
+    p = mm_int(p, (int32_t)(hf_pr->n[k] * 10u / (blocks + HF_TAIL)));
+  }
+  A->say(t);
+#endif
   return 0;
 }
 
@@ -153,6 +202,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   uint32_t i;
   int rc = 0, set_up = 0;
   uint16_t id48;
+#if HF_PROF
+  hf_prof_t prof;
+  hf_pr = &prof;
+#endif
   A = api;
   id48 = A->fd_read(0x00);
   hf_pool = ram;
@@ -173,7 +226,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       mm_int(mm_put(p, " bad="), (int32_t)bus_bad);
       A->say(t);
     }
-    rc = hf_pass(clks[i], i == 0);
+    rc = hf_pass(clks[i], i == 0 && !HF_PROF);     /* profiled: the hash alone (room) */
   }
   if (clk_up) {
     hs_clk(48000000u);
