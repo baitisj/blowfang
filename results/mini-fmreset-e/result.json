@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmreset-e",
+ "status": "queued",
+ "queued": "2026-12-09T16:24:12Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "6cf25bc569a411e8d1b8de7458e19ea5ebd3ec62",
+  "path": "jobs/mini-fmreset-e"
+ },
+ "runner_commit": "e49a506fe41c42c3b558b8b9ec75e69f333d8a80",
+ "updated": "2026-12-09T16:24:12Z"
+}
