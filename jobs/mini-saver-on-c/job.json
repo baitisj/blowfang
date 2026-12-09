@@ -1,0 +1,15 @@
+{
+ "id": "mini-saver-on-c",
+ "who": "saver",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "mini.saver",
+   "set": "on",
+   "module": "job:saver.m5u",
+   "sha256": "007016aad6caa9f13fa4e370feed76d3ca57cc69c4f15ad2d609ce5f5b39944e",
+   "idle_min": 10
+  }
+ ]
+}
