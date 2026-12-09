@@ -1,12 +1,62 @@
 {
  "id": "mini-sstrace-a",
- "status": "running",
- "since": "2026-12-09T11:37:40Z",
+ "who": "saver",
+ "started": "2026-12-09T11:37:43Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T11:37:43Z",
+   "ended": "2026-12-09T11:37:43Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-09T11:37:43Z",
+   "ended": "2026-12-09T11:37:52Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-09T11:37:52Z",
+   "ended": "2026-12-09T11:37:53Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-09T11:37:53Z",
+   "ended": "2026-12-09T11:46:09Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-09T11:46:09Z",
+   "ended": "2026-12-09T11:46:10Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d2a2ed1fcb1e",
+ "head": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
+ "ended": "2026-12-09T11:46:10Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7949 mV (reading 731 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 731,
+   "n8": 182,
+   "mv": 7949
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f0837bcfc90dbbf0a779b6cefa2b63b3df32cb55",
   "path": "jobs/mini-sstrace-a"
  },
  "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
- "updated": "2026-12-09T11:37:40Z"
+ "updated": "2026-12-09T11:46:10Z"
 }
