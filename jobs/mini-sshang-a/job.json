@@ -1,0 +1,102 @@
+{
+ "id": "mini-sshang-a",
+ "who": "saver",
+ "freq_mhz": "bench",
+ "minutes": 35,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:saver.m5u",
+   "sha256": "007016aad6caa9f13fa4e370feed76d3ca57cc69c4f15ad2d609ce5f5b39944e",
+   "expect": "running",
+   "seconds": 20,
+   "timeout": 80
+  },
+  {
+   "do": "wait",
+   "seconds": 600
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:saver.m5u",
+   "sha256": "007016aad6caa9f13fa4e370feed76d3ca57cc69c4f15ad2d609ce5f5b39944e",
+   "expect": "running",
+   "seconds": 20,
+   "timeout": 80
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
