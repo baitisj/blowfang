@@ -178,6 +178,16 @@ jobs:
           make -C radios/uv5rmini/system trial \
             PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
             JL_LIBA="$HOME/jieli/liba"
+      # pi32v2-llvm 23.1.6-2 was caught making code that runs wrongly on the radio and rightly
+      # on a PC (README "Compiler faults": a 64-bit sum's carry lost, half of a saved 64-bit
+      # pair not brought back, a widened value saved without its zero). The core's and the
+      # system's Makefiles and tools/mini_mod.py look over every ELF they link and fail on any
+      # of them; this is the checker's own test, and the one ELF no rule of theirs covers.
+      - name: the checker for the compiler's known faults, and the bring-up image through it
+        run: |
+          python3 radios/uv5rmini/tools/pi32_lint.py --selftest
+          PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" python3 radios/uv5rmini/tools/pi32_lint.py \
+            radios/uv5rmini/build/platform/bringup.elf
       # RAM modules for the system image's arena (mod/, tools/mini_mod.py): built for the arena's
       # address, unsigned. The key is not here: a test key signs them for the simulator below,
       # and hamlet signs with the real one when a module is sent to a radio.
