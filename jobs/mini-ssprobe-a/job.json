@@ -1,0 +1,24 @@
+{
+ "id": "mini-ssprobe-a",
+ "who": "saver",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:ssprobe.m5u",
+   "sha256": "fdf31c6bd9f33d98c137e931ed0ee6144015c2605984de2e98ce068e2b812c36",
+   "seconds": 60,
+   "timeout": 120
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
