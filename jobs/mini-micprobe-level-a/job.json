@@ -1,0 +1,34 @@
+{
+ "id": "mini-micprobe-level-a",
+ "who": "micprobe",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "ic7100.tune",
+   "hz": 445850000,
+   "mode": "FM"
+  },
+  {
+   "do": "ic7100.power0"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-90s.wav",
+    "--hz",
+    "445850000",
+    "--dev",
+    "3000",
+    "--gain",
+    "-46"
+   ],
+   "timeout": 240
+  },
+  {
+   "do": "ic7100.af",
+   "level": "restore"
+  }
+ ]
+}
