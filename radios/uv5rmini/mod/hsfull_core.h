@@ -11,10 +11,18 @@
 #ifndef HSFULL_CORE_H
 #define HSFULL_CORE_H
 #include <stdint.h>
+/* the pi32v2 multiplies 32 x 32 -> 64 bits in one instruction: sotto's products taken whole, not
+   as 16-bit pieces (c/fixed/fx.h FX_WIDE_MUL: the same integers) */
+#ifndef FX_WIDE_MUL
+#define FX_WIDE_MUL
+#endif
 extern const int16_t *const hf_cb[];    /* below: codebook stages 0..2 */
 extern const int32_t *const hf_cb_e2[];
 #ifndef HF_SLIMC
 #define HF_SLIMC 0
+#endif
+#if HF_SLIMC                            /* the slim coder quantizes the shapes: no search in the */
+#define SOTTO_SHAPE_SEARCH 0            /* full encoder, nor its codebook energies */
 #endif
 #if HF_SLIMC                            /* first, and its own short names dropped after it */
 #include "slim_small.h"                 /* stages 0..2 by name here too (bit-exact) */
