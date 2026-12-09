@@ -1168,19 +1168,19 @@ def main():
         now["mod"] = 2
         lit = lambda: pins("B", 7)[-1:] == [1]  # noqa: E731
         start = re.compile(r"ss start mhz=48 got=48000 loops=\d+ bus=ok id=4829 bat=%d sq=0 mon=0 bl=1$" % BATT_RAW)
-        wake = r"ss wake why=%s s=\d+ bat=%d opens=0 clk=48000 regs=0$"
+        wake = r"ss wake why=%s s=\d+ bat=%d opens=0 clk=48000 regs=0 key=%s$"
         dark = lambda: not lit() and mem.lcd.asleep_at is not None  # noqa: E731
         script += load(mini_mod.sign(o.saver.read_bytes(), key, 600), "BFSY 8 mod run 00000258", start)
         script += [(lambda: (saver_seen.append(("dark", dark())), uart.queue.extend(b"BFID\r\n")),
                     re.sub(r"wd=.. mod=.", "wd=1C mod=5", report(0xFF, 0)), None),
                    (lambda: (saver_seen.append(("dark2", dark())), mem.keys.add((0, 2))),
                     lambda: lit() and mem.lcd.asleep_at is None, None),
-                   (lambda: mem.keys.clear(), re.compile(wake % ("key", BATT_RAW)), None),
+                   (lambda: mem.keys.clear(), re.compile(wake % ("key", BATT_RAW, "[0-9a-f]{3}")), None),
                    (None, "BFSY 8 mod end 00000001", None),
                    (None, report(0xFF, 0), None)]
         script += load(mini_mod.sign(o.saver.read_bytes(), key, 601), "BFSY 8 mod run 00000259", start)
         script += [(lambda: saver_seen.append(("dark3", dark())), lambda: True, None),
-                   (send("BFMX"), re.compile(wake % ("stop", BATT_RAW)), None),
+                   (send("BFMX"), re.compile(wake % ("stop", BATT_RAW, "0ff")), None),
                    (None, "BFSY 8 mod end 00000002", None),
                    (lambda: saver_seen.append(("lit", lit())), report(0xFF, 0), None)]
     if hello and not key:

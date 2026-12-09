@@ -23,7 +23,9 @@
  *
  * Lines:
  *   ss start mhz=M got=KHZ loops=N bus=ok|bad id=XXXX bat=N sq=0|1 mon=0|1 bl=0|1
- *   ss wake why=key|stop|max|rx s=SECONDS bat=N opens=N clk=KHZ regs=N
+ *   ss wake why=key|stop|max|rx s=SECONDS bat=N opens=N clk=KHZ regs=N key=KK
+ * (key: the keys word that woke it, MM_KEY_* low byte and the PTT bits; a key must read down on
+ * two ticks running, 50 ms apart, so one bad read does not wake it)
  *   ss regs OFF:WAS>NOW ...       (only when regs is not 0)
  * (regs: words of the clock registers 0x1E0000-0x1E005F that differ from before the module)
  * and returns 1 key, 2 stop, 3 SS_MAX_S passed, 4 the squelch opened (SS_WAKE_RX), 5 a key was
@@ -38,6 +40,7 @@
  *                 put unless a bench build asks (24, 12, 8, 6, 4, 2 all ran)
  *   SS_MAX_S=0    wake by itself after this many seconds (0: never)
  *   SS_WAKE_RX=0  1: wake when the squelch opens
+ *   SS_LOG_S=0    say "ss bat s=SECONDS bat=N" this often while dark (the bench's long runs)
  *   SS_MEASURE=1  no screensaver: the bench's measurement. The battery is read through the
  *                 chip's converter in four states, each held SS_HOLD_MS, in the order
  *                 0 1 2 3 3 2 1 0 (drift cancels), SS_CYCLES times: 0 as the image runs, 1 the
@@ -95,6 +98,9 @@
 #endif
 #ifndef SS_TRACE_SLOW_AT
 #define SS_TRACE_SLOW_AT 36
+#endif
+#ifndef SS_LOG_S
+#define SS_LOG_S 0
 #endif
 #ifndef SS_HOLD_MS
 #define SS_HOLD_MS 3000
@@ -432,14 +438,17 @@ out:
 }
 #endif
 
+static u32 key_word;                    /* the keys as they read when one was last down */
 static int any_key(void) {
   u32 k = A->keys();
-  return (k & 0xFFu) != MM_KEY_NONE || (k & (MM_PTT_A | MM_PTT_B));
+  if ((k & 0xFFu) == MM_KEY_NONE && !(k & (MM_PTT_A | MM_PTT_B))) return 0;
+  key_word = k;
+  return 1;
 }
 
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   char t[160], *p;
-  u32 id48, r38, ok = 1, mon, sq, on, opens = 0, why, t0, t_rx;
+  u32 id48, r38, ok = 1, mon, sq, on, opens = 0, why, t0, t_rx, downs = 0, t_log;
   (void)ram;
   (void)ram_len;
   A = api;
@@ -478,7 +487,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   kv(p, " bl=", (int32_t)bl_was);
   api->say(t);
 
-  t0 = t_rx = api->ms();
+  t0 = t_rx = t_log = api->ms();
   for (;;) {
     u32 now;
     api->delay_us(SS_TICK_US);
@@ -486,11 +495,18 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       why = 2;
       break;
     }
-    if (any_key()) {
+    downs = any_key() ? downs + 1u : 0u;
+    if (downs >= 2u) {
       why = 1;
       break;
     }
     now = api->ms();
+    if (SS_LOG_S && now - t_log >= SS_LOG_S * 1000u) {
+      t_log = now;
+      p = kv(mm_put(t, "ss bat"), " s=", (int32_t)((now - t0) / 1000u));
+      kv(p, " bat=", (int32_t)batt());
+      api->say(t);
+    }
     if (now - t_rx >= SS_RX_MS) {
       u32 s = (api->fd_read(0x0C) >> 1) & 1u;
       t_rx = now;
@@ -525,7 +541,8 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = kv(p, " bat=", (int32_t)batt());
   p = kv(p, " opens=", (int32_t)opens);
   p = kv(p, " clk=", (int32_t)clk_khz());
-  kv(p, " regs=", (int32_t)regs_changed());
+  p = kv(p, " regs=", (int32_t)regs_changed());
+  mm_hex(mm_put(p, " key="), why == 1 ? key_word & 0x3FFu : 0x0FFu, 3);
   api->say(t);
   if (regs_changed()) regs_say();
   return (int)why;
