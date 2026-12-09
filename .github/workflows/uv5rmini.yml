@@ -314,6 +314,9 @@ jobs:
             radios/uv5rmini/mod/slim_small.h \
             c/fixed/sotto_fx_slim.c \
             c/fixed/fx_tables.c
+          # the headset's voice kept and sent up the cable (mod/hspcm.c, for the pitch work): no air
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hspcm.c --level 5 \
+            -o "$RUNNER_TEMP/mods/hspcm.m5u"
           # step 7 (mod/hsplay.c): the host + 96 MHz + the link's receiver + the sotto 1200 decoder,
           # sotto heard on the air played into the headset: its size under the 64 KB limit, no name twice
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsplay.c --level 5 \
@@ -457,6 +460,16 @@ jobs:
           "$RUNNER_TEMP/hsenc_host" --ms 4000 --bits "$RUNNER_TEMP/talk.bit" > /dev/null
           "$RUNNER_TEMP/hsplay_host" "$RUNNER_TEMP/talk.bit" | tee "$RUNNER_TEMP/hsplay.txt"
           grep -q "hs play end sf=99 hash=B857FAC7" "$RUNNER_TEMP/hsplay.txt"
+          # mod/hspcm.c's PC twin: the talker's air bytes decode to hsenc_host's samples exactly,
+          # and code to its superframes (the twin also flushes the encoder, as a talk's end does)
+          cc -std=c11 -O2 -Wall -Wextra -Werror -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/hspcm_host.c -o "$RUNNER_TEMP/hspcm_host" -lm
+          "$RUNNER_TEMP/hsenc_host" --ms 4000 --air "$RUNNER_TEMP/talk.cvsd" \
+            --pcm "$RUNNER_TEMP/talk_enc.raw" --bits "$RUNNER_TEMP/talk_enc.bit" > /dev/null
+          "$RUNNER_TEMP/hspcm_host" "$RUNNER_TEMP/talk.cvsd" "$RUNNER_TEMP/talk_pcm.raw" \
+            --bits "$RUNNER_TEMP/talk_pcm.bit"
+          cmp "$RUNNER_TEMP/talk_enc.raw" "$RUNNER_TEMP/talk_pcm.raw"
+          cmp -n "$(stat -c %s "$RUNNER_TEMP/talk_enc.bit")" "$RUNNER_TEMP/talk_enc.bit" "$RUNNER_TEMP/talk_pcm.bit"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"

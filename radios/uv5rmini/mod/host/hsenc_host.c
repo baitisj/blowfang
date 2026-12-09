@@ -1,12 +1,12 @@
 /* hsenc_host.c: mod/hsenc.c's chain on the PC (mod/hsenc_core.h), for the frames the module
  * must write and for listening to what it codes.
  *
- *   hsenc_host [--ms N] [--mic FILE.raw] [--pcm FILE.raw] [--bits FILE.bit] [--snr]
+ *   hsenc_host [--ms N] [--mic FILE.raw] [--pcm FILE.raw] [--air FILE.cvsd] [--bits FILE.bit] [--snr]
  *
  * Prints the module's own lines (no times): "hs sf NNN" with eight superframes in hex, then
  * "hs end sf=N hash=XXXXXXXX". --mic: the test talker as 8 kHz 16-bit LE; --pcm: the same after
  * the CVSD round trip; --bits: the superframes, 6 bytes each (sotto 1200, decode with the codec's
- * own tools). --snr: the CVSD round trip's SNR on the talker, best delay of 0..20 samples.
+ * own tools); --air: the CVSD bytes the headset would send (mod/host/hspcm_host's input). --snr: the CVSD round trip's SNR on the talker, best delay of 0..20 samples.
  * SPDX-License-Identifier: MIT */
 #include <math.h>
 #include <stdio.h>
@@ -21,7 +21,7 @@ static int32_t state[8192];
 
 int main(int argc, char **argv) {
   uint32_t ms = 4000, b, blocks, k;
-  FILE *fm = 0, *fp = 0, *fb = 0;
+  FILE *fm = 0, *fp = 0, *fb = 0, *fa = 0;
   int snr = 0, i;
   static hs_chain_t c;
   static int16_t all_mic[8000 * 60], all_pcm[8000 * 60];
@@ -32,10 +32,11 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[i], "--ms") && i + 1 < argc) ms = (uint32_t)atoi(argv[++i]);
     else if (!strcmp(argv[i], "--mic") && i + 1 < argc) fm = fopen(argv[++i], "wb");
     else if (!strcmp(argv[i], "--pcm") && i + 1 < argc) fp = fopen(argv[++i], "wb");
+    else if (!strcmp(argv[i], "--air") && i + 1 < argc) fa = fopen(argv[++i], "wb");
     else if (!strcmp(argv[i], "--bits") && i + 1 < argc) fb = fopen(argv[++i], "wb");
     else if (!strcmp(argv[i], "--snr")) snr = 1;
     else {
-      fprintf(stderr, "usage: %s [--ms N] [--mic F.raw] [--pcm F.raw] [--bits F.bit] [--snr]\n", argv[0]);
+      fprintf(stderr, "usage: %s [--ms N] [--mic F.raw] [--pcm F.raw] [--air F.cvsd] [--bits F.bit] [--snr]\n", argv[0]);
       return 2;
     }
   }
@@ -50,6 +51,7 @@ int main(int argc, char **argv) {
     if (b < blocks) {
       memcpy(all_mic + b * HS_BLOCK, c.mic, sizeof c.mic);
       memcpy(all_pcm + b * HS_BLOCK, c.pcm, sizeof c.pcm);
+      if (fa) fwrite(c.air, 1, sizeof c.air, fa);
       for (k = 0; k < HS_BLOCK; k++) {
         uint32_t a = (uint32_t)abs(c.mic[k]);
         if (a > peak) peak = a;
@@ -74,6 +76,7 @@ int main(int argc, char **argv) {
   if (fm) fwrite(all_mic, 2, blocks * HS_BLOCK, fm), fclose(fm);
   if (fp) fwrite(all_pcm, 2, blocks * HS_BLOCK, fp), fclose(fp);
   if (fb) fclose(fb);
+  if (fa) fclose(fa);
   if (snr) {
     double best = -99;
     int bd = 0, d;

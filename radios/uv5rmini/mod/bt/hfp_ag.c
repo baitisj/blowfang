@@ -790,6 +790,9 @@ static void audio(int on) {
     C->disconnect_sync_connection(S.sco, 0x13);
   }
 }
+#ifdef HAG_RAW
+static void hag_raw(const uint8_t *p, int n);      /* each voice packet's CVSD bytes, as they came */
+#endif
 static void esco_poll(void) {
   int n, k;
   uint32_t hash;
@@ -803,6 +806,9 @@ static void esco_poll(void) {
 #endif
     if (n > 0 && n <= HAG_ESCO_LEN) {
       cvsd_decode(&S.dec, p, tmp, (unsigned)n);    /* a byte is one 8 kHz sample */
+#ifdef HAG_RAW
+      hag_raw(p, n);                               /* the module's copy of the air bits (mod/hspcm.c) */
+#endif
       for (k = 0; k < n; k++) {
         if (S.pcm_h - S.pcm_t >= HAG_PCM_N) { S.esco_lost++; S.pcm_t++; }
         S.pcm[S.pcm_h++ & (HAG_PCM_N - 1)] = tmp[k];
@@ -1015,6 +1021,9 @@ static void hci_event(const uint8_t *e, int n) {
       if (d[0]) { sayx("hag voice fail=", d[0]); break; }
       S.sco = rd16(d + 1) & 0x0FFFu;
       cvsd_dec_init(&S.dec);
+#ifdef HAG_RAW
+      hag_raw(0, 0);                               /* a new voice link: the decoder starts afresh */
+#endif
 #ifdef HAG_TONE
       cvsd_enc_init(&S.tone_enc);
 #endif

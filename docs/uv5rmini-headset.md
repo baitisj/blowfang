@@ -269,6 +269,18 @@ pairing mode), outside his working hours.
    is now `7ff21b0d` (was `0d746bb0`), and hsplay's decode of it `B857FAC7` (was `BC9227E8`).
    On the Mini (96 MHz) the first version timed 2.8 ms mean, 5.9 ms peak a 10 ms block (job
    mini-hssubh-0656322-a, 4.9 ms peak without); #210's version is cheaper still.
+9. **Capturing the headset's voice (2026-12-09).** Jeff's HS1 run that evening, with `SLIM_SUBH`
+   in, still had poor pitch by ear, and no raw input from a real headset existed to test
+   encoders on. `mod/hspcm.c` (hshost + `hfp_ag.c`'s `HAG_RAW`, 15 KB of code, nothing on the air)
+   keeps each voice link's CVSD bytes from its first packet, one byte a sample, in the module's
+   RAM (68 KB: about 8.5 s), and after the link closes sends them up the cable as base64 lines
+   (`hs raw K OFFSET ...`, about 2 minutes for 8 s at 9600 baud; screen `SEND NN` / `WAIT`; a
+   talk while lines are owed is not kept). `hfp_ag.c`'s CVSD decoder starts afresh on each voice
+   link, so `mod/host/hspcm_host` gives back exactly the samples the radio's encoder had, and
+   codes them as hssotto does (CI: the test talker's air bytes decode to `hsenc_host`'s samples
+   and superframes). On hamlet, `tools/bench_hs_pcm.py gather --log MODULE.log --out DIR --host
+   hspcm_host` writes `talkK.cvsd/.raw/.wav/.bit` and numbers only. The files are the operator's
+   voice: they stay on hamlet.
 
 10. **A faster link (2026-12-09).** Jeff's evening run sent a 7.4 s talk in 79 s: each packet
     took 1.22 s of air for 0.24 s of speech (sent twice; 64 bytes of preamble, 4 of sync and 28 of
