@@ -16,7 +16,7 @@
 #define REC_MS 6000u
 #endif
 #ifndef WAIT_MS
-#define WAIT_MS 1800000u
+#define WAIT_MS 1200000u                /* 20 minutes: inside the job's 1600 s */
 #endif
 #define CH 0xBu                         /* PC6 */
 #define REG32(a) (*(volatile uint32_t *)(a))
