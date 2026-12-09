@@ -10,44 +10,41 @@
   "since": "2026-12-09T05:21:11Z"
  },
  "waiting": [],
- "last_poll": "2026-12-09T05:33:18Z",
+ "last_poll": "2026-12-09T05:43:23Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-09T05:31:20Z",
+   "utc": "2026-12-09T05:41:46Z",
    "state": "CHARGER",
    "why": "8570 mV: on the charger or just off it",
    "mv": 8570,
    "bars": 4,
-   "seen": "2026-12-09T05:31:20Z"
+   "seen": "2026-12-09T05:41:46Z"
   },
   "uv21": {
-   "utc": "2026-12-09T05:31:20Z",
+   "utc": "2026-12-09T05:41:46Z",
    "state": "UNKNOWN",
    "why": "the UV-21 cable: not in /home/baitisj/blowfang-work/state/cables.json (a serial.identify job with --save maps it)",
    "seen": "2026-12-06T17:33:15Z"
   },
   "rt950": {
-   "utc": "2026-12-09T05:31:45Z",
+   "utc": "2026-12-09T05:42:11Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-09T05:31:45Z"
+   "seen": "2026-12-09T05:42:11Z"
   },
   "uv380": {
-   "utc": "2026-12-09T05:31:45Z",
+   "utc": "2026-12-09T05:42:11Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-09T05:31:45Z",
-   "state": "OK",
-   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160) (from the job's logs)",
-   "adc": 741,
-   "n8": 185,
-   "mv": 8058,
+   "utc": "2026-12-09T05:42:11Z",
+   "state": "UNKNOWN",
+   "why": "a job holds its cable, and no battery line reached the job's logs since the last look",
    "seen": "2026-12-09T05:31:45Z"
   }
  },
- "updated": "2026-12-09T05:33:18Z"
+ "updated": "2026-12-09T05:43:23Z"
 }
