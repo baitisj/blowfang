@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-ssrun-a",
-   "who": "saver",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-ssrun-a",
+  "who": "saver",
+  "since": "2026-12-09T11:51:03Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-09T11:50:56Z",
  "error": null,
  "update": null,
@@ -51,5 +49,5 @@
    "seen": "2026-12-09T11:46:10Z"
   }
  },
- "updated": "2026-12-09T11:50:56Z"
+ "updated": "2026-12-09T11:51:03Z"
 }
