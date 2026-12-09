@@ -5,45 +5,51 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-09T17:03:07Z",
+ "waiting": [
+  {
+   "id": "mini-hsfull-d7744bf-a",
+   "who": "mini",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-09T17:13:19Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-09T17:01:38Z",
+   "utc": "2026-12-09T17:13:41Z",
    "state": "CHARGER",
-   "why": "8570 mV: on the charger or just off it",
-   "mv": 8570,
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
    "bars": 4,
-   "seen": "2026-12-09T17:01:38Z"
+   "seen": "2026-12-09T17:13:41Z"
   },
   "uv21": {
-   "utc": "2026-12-09T17:01:38Z",
+   "utc": "2026-12-09T17:13:41Z",
    "state": "UNKNOWN",
    "why": "the UV-21 cable: not in /home/baitisj/blowfang-work/state/cables.json (a serial.identify job with --save maps it)",
    "seen": "2026-12-06T17:33:15Z"
   },
   "rt950": {
-   "utc": "2026-12-09T17:02:03Z",
+   "utc": "2026-12-09T17:14:06Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-09T17:02:03Z"
+   "seen": "2026-12-09T17:14:06Z"
   },
   "uv380": {
-   "utc": "2026-12-09T17:02:03Z",
+   "utc": "2026-12-09T17:14:06Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-09T17:03:32Z",
+   "utc": "2026-12-09T17:14:07Z",
    "state": "OK",
-   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 741,
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
    "n8": 185,
-   "mv": 8058,
-   "seen": "2026-12-09T17:03:32Z"
+   "mv": 8047,
+   "seen": "2026-12-09T17:14:07Z"
   }
  },
- "updated": "2026-12-09T17:03:32Z"
+ "updated": "2026-12-09T17:14:07Z"
 }
