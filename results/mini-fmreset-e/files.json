@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 333,
+  "sha256": "1a5c9d345d5f12a50a2fd40e8e8ca5d456a38e92dd74c3c60acb3526f929433b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmreset-e/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1106,
+  "sha256": "24c74143e8c2f59dcd061f4194d0076c9a1f7fcc2e78a1cd351a00d90c7ce4f3",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmreset-e/mini-system.out"
+ }
+]
