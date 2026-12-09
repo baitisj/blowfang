@@ -526,6 +526,10 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror -D HF_SLIMC=1 -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/hsfull_host.c -o "$RUNNER_TEMP/hsfull_host_slimc" -lm
           "$RUNNER_TEMP/hsfull_host_slimc" --ms 4000 | grep -q "hf end sf=102 hash=1ce607b4"
+          # and with sotto squish (SOTTO_SQUISH=3: its own bits, pinned here)
+          cc -std=c11 -O2 -Wall -Wextra -Werror -D HF_SLIMC=1 -D SOTTO_SQUISH=3 -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/hsfull_host.c -o "$RUNNER_TEMP/hsfull_host_squish" -lm
+          "$RUNNER_TEMP/hsfull_host_squish" --ms 4000 | grep -q "hf end sf=102 hash=d3072cf0"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"

@@ -11,6 +11,7 @@
  * encoder's coder instead (c/fixed/sotto_fx_slim.c, as sotto's `slim_enc -a full`): the full
  * encoder's pitch for less time. It builds without the full encoder's shape search
  * (SOTTO_SHAPE_SEARCH=0, the slim coder quantizes the shapes), so it fits: 59 KB of code.
+ * -D SOTTO_SQUISH=MASK: sotto squish, a cheaper analysis that changes the bits (c/fixed/sotto_fx_enc.c).
  *
  * It codes the talker once at every clock of HF_CLKS (MHz; 48 leaves the clock alone), the same
  * superframes every time, and says for each:
