@@ -1,12 +1,12 @@
 {
  "id": "mini-sshang-a",
- "status": "queued",
- "queued": "2026-12-09T15:54:43Z",
+ "status": "running",
+ "since": "2026-12-09T15:54:59Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "0d50d2a6b489f8168a3e0fa0601f609e5df1c6b0",
   "path": "jobs/mini-sshang-a"
  },
  "runner_commit": "e49a506fe41c42c3b558b8b9ec75e69f333d8a80",
- "updated": "2026-12-09T15:54:43Z"
+ "updated": "2026-12-09T15:54:59Z"
 }
