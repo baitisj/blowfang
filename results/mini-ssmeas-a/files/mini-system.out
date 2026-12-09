@@ -1,0 +1,122 @@
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07F sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=9598682 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -111,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "07F",
+ "mod": "2",
+ "mon": "0",
+ "ms": "9598682",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module ssmeas12.m5u: 3688 bytes, serial 6B193B93, 41 lines
+   running, serial 6B193B93
+   module 11:31:17.778: ss meas s=0 n=17648 mean100=73550 min=733 max=741 loops=49
+   module 11:31:17.778: ss meas s=1 n=17648 mean100=73757 min=736 max=740 loops=48
+   module 11:31:17.879: ss meas s=2 n=17648 mean100=73756 min=736 max=740 loops=48
+   module 11:31:17.979: ss meas s=3 n=8832 mean100=73761 min=736 max=740 loops=12
+   module 11:31:17.979: ss meas d1=207 d2=206 d3=211 regs=0
+MODULE END 00000000 (5 lines of its own, 114.6 s with the upload)
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=068 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=9713814 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=734 mv=7982 cal=1 nor=C46015 pam=B4
+{
+ "bat": "734",
+ "batt_mv": 7982,
+ "batt_n8": 183,
+ "batt_raw": 734,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -122,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "068",
+ "mod": "2",
+ "mon": "0",
+ "ms": "9713814",
+ "mv": "7982",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module ssprobe2.m5u: 3160 bytes, serial 6B193C06, 35 lines
+   running, serial 6B193C06
+   module 11:31:33.101: ss probe mhz=8 got=8000 loops=8 bus=ok bad=0 bat=732
+   module 11:31:35.609: ss probe mhz=6 got=6000 loops=6 bus=ok bad=0 bat=733
+   module 11:31:38.116: ss probe mhz=4 got=4000 loops=4 bus=ok bad=0 bat=732
+   module 11:31:40.423: ss probe mhz=3 got=48000 loops=49 bus=ok bad=0 bat=732
+   module 11:31:43.332: ss probe mhz=2 got=2000 loops=2 bus=ok bad=0 bat=732
+   module 11:31:45.640: ss probe back clk=48000 loops=49 regs=0
+MODULE END 00000000 (6 lines of its own, 27.1 s with the upload)
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=068 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=9741679 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=732 mv=7960 cal=1 nor=C46015 pam=B4
+{
+ "bat": "732",
+ "batt_mv": 7960,
+ "batt_n8": 183,
+ "batt_raw": 732,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -122,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "068",
+ "mod": "2",
+ "mon": "0",
+ "ms": "9741679",
+ "mv": "7960",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
