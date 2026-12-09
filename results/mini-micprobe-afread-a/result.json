@@ -1,12 +1,12 @@
 {
  "id": "mini-micprobe-afread-a",
- "status": "queued",
- "queued": "2026-12-09T08:15:00Z",
+ "status": "running",
+ "since": "2026-12-09T08:15:03Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "4472a5c275bb1b442c393f16cd757e686399f38d",
   "path": "jobs/mini-micprobe-afread-a"
  },
  "runner_commit": "73947f7a64aea0b71dd5b65d98b823675123b6c7",
- "updated": "2026-12-09T08:15:00Z"
+ "updated": "2026-12-09T08:15:03Z"
 }
