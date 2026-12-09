@@ -1,0 +1,44 @@
+[
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=083 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=794567 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T11:51:06Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=1580 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T11:51:16Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=067 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=369513 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=734 mv=7982 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T11:57:24Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=068 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=410434 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=733 mv=7971 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T11:58:05Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06A sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=438416 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=734 mv=7982 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T11:58:32Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=439160 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=732 mv=7960 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T11:58:33Z",
+  "radio": "uv5rmini"
+ }
+]

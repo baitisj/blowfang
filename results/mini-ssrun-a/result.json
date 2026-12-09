@@ -1,12 +1,104 @@
 {
  "id": "mini-ssrun-a",
- "status": "running",
- "since": "2026-12-09T11:51:03Z",
+ "who": "saver",
+ "started": "2026-12-09T11:51:05Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T11:51:05Z",
+   "ended": "2026-12-09T11:51:06Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-09T11:51:06Z",
+   "ended": "2026-12-09T11:51:15Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-09T11:51:15Z",
+   "ended": "2026-12-09T11:51:16Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-09T11:51:16Z",
+   "ended": "2026-12-09T11:57:23Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-09T11:57:23Z",
+   "ended": "2026-12-09T11:57:24Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-09T11:57:24Z",
+   "ended": "2026-12-09T11:58:04Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mini.system",
+   "started": "2026-12-09T11:58:04Z",
+   "ended": "2026-12-09T11:58:05Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mini.system",
+   "started": "2026-12-09T11:58:05Z",
+   "ended": "2026-12-09T11:58:32Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-09T11:58:32Z",
+   "ended": "2026-12-09T11:58:32Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "mini.system",
+   "started": "2026-12-09T11:58:32Z",
+   "ended": "2026-12-09T11:58:33Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "mini.system",
+   "started": "2026-12-09T11:58:33Z",
+   "ended": "2026-12-09T11:58:33Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d2a2ed1fcb1e",
+ "head": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
+ "ended": "2026-12-09T11:58:33Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7960 mV (reading 732 of 1023, 183 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 732,
+   "n8": 183,
+   "mv": 7960
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3213851030ea600d4defaaf4b6bb888f0b15791e",
   "path": "jobs/mini-ssrun-a"
  },
  "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
- "updated": "2026-12-09T11:51:03Z"
+ "updated": "2026-12-09T11:58:34Z"
 }
