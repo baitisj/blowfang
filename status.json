@@ -9,8 +9,19 @@
   "who": "saver",
   "since": "2026-12-09T15:54:59Z"
  },
- "waiting": [],
- "last_poll": "2026-12-09T15:54:52Z",
+ "waiting": [
+  {
+   "id": "mini-fmreset-c",
+   "who": "fmprobe",
+   "not_before": null
+  },
+  {
+   "id": "mini-fmwatch-b",
+   "who": "fmprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-09T15:57:03Z",
  "error": null,
  "update": null,
  "battery": {
@@ -40,14 +51,14 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-09T15:53:50Z",
+   "utc": "2026-12-09T15:55:02Z",
    "state": "OK",
    "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 740,
    "n8": 185,
    "mv": 8047,
-   "seen": "2026-12-09T15:53:50Z"
+   "seen": "2026-12-09T15:55:02Z"
   }
  },
- "updated": "2026-12-09T15:54:59Z"
+ "updated": "2026-12-09T15:57:03Z"
 }
