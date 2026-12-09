@@ -276,13 +276,17 @@ pairing mode), outside his working hours.
     baud), and every over adds a second of clear-channel wait and lead and ~3 s of Morse on the
     last. First three cuts, as build flags, defaults unchanged: 4800 baud (`LINK_BAUD`, measured
     both ways 12-08), each packet once (`LINK_COPIES=1`, 0 bad packets of ~290 that evening; the
-    decoder conceals a miss), and only the chip's own 20 bytes of preamble after an over's first
-    packet (`LINK_PRE_NEXT=0`); `link_many_now` then fits ~20 packets in the image's 10 s
+    decoder conceals a miss), and a shorter preamble after an over's first packet
+    (`LINK_PRE_NEXT=24`: 24 bytes ahead of the chip's own 20, not 44). The Pluto's receiver takes
+    packets with no extra preamble, but the Mini's does not: with the gap a sender leaves while it
+    loads the next packet (150 ms of bare carrier), 0 extra bytes got 1 packet of 13 and 12 or 24
+    got 13 of 13 (jobs mini-hsplayfast-08ba765-c..g, one run each at about -77 dBm); 24 keeps a
+    margin until 12 passes weaker-signal runs. `link_many_now` then fits 18 packets in the image's 10 s
     (`LINK_MANY_PKTS=24`), and hssotto holds its `hs air` lines through the over
     (`HS_AIR_IN_OVER=0`, `HS_AIR_HELD=64`: a 100 ms line between packets would push the call sign
     past the 10 s). hsplay holds its `hs rx` lines until the channel has been quiet 300 ms
-    (`HS_RX_LATE_MS`). The Pluto's modem matches (`pluto_bench.py tnc --copies 1 --pre-next 0
-    --over-pkts 20`). Next: nine superframes a packet instead of six; longer key-ups (the image).
+    (`HS_RX_LATE_MS`). The Pluto's modem matches (`pluto_bench.py tnc --copies 1 --pre-next 24
+    --gap-ms 150 --over-pkts 20`). Next: nine superframes a packet instead of six; longer key-ups (the image).
 
 ## Open questions
 
