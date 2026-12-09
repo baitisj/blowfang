@@ -529,6 +529,9 @@ class Inbox:
             for k in ("checkout", "sources", "sotto"):
                 if j.get(k):
                     used.add(os.path.realpath(j[k]))
+        saver = getattr(br, "saver_state", lambda: {})()       # the Mini's idle screensaver runs its tools
+        if saver.get("on") and saver.get("tools"):
+            used.add(os.path.realpath(saver["tools"]))
         for kinds, gd in (("inbox|src|tools", self.gd()), ("sotto", self.sotto_gd())):
             mine = []
             for n in os.listdir(base) if os.path.isdir(base) else []:

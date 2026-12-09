@@ -22,6 +22,8 @@ docs/bench-runner.md has the job format and the rules.
                                        tools/bench_inbox.py) and push their results back (on)
   bench_runner.py autoupdate on|off    while idle, install main once main's own selftest passes (on)
   bench_runner.py rollback             put back the runner the last self-update replaced
+  bench_runner.py saver [off]          the Mini's idle screensaver: what the last mini.saver step set,
+                                       and whether ours runs; "off" switches it off and wakes it
 
 A job is a JSON file: who (the thread, one word), a channel to claim, how long, a checkout, and
 steps. Every step is one of a fixed set (STEP_TIMEOUT's keys, one a line here so that two
@@ -81,6 +83,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   mini.flash
   mini.stage
   mini.system
+  mini.saver
   decode
   radio.identify
 There is no step that runs a script: a script could do anything, and the point is that the
@@ -158,7 +161,15 @@ runner checks everything before it keys. The checks, in code:
     tune the image's receiver and read the level there; "ask": "mod" with "module" and its
     "sha256" sends a RAM module built by radios/uv5rmini/tools/mini_mod.py, signed here with the
     module key, and passes when it returned ("expect": "hung": when the watchdog ended it and
-    the image came back up); none writes anything to the radio's flash
+    the image came back up); none writes anything to the radio's flash. mini.saver (Jeff,
+    2026-12-09: the screensaver "run when the mini is not busy") switches the idle screensaver
+    on ("set": "on", with its "module", radios/uv5rmini/mod/saver.c built, its "sha256" and
+    "idle_min", 2-240, default 10) or off ("set": "off", which also wakes one that runs): while
+    the runner has no job, it asks the Mini's report once a minute, and once nothing has changed
+    for idle_min (no key, no PTT, no new frequency or monitor, no job of the Mini's, the saver
+    not just woken by a key) it sends the module and leaves it running; a key on the radio wakes
+    it, and the runner sends "stop" (BFMX) before any job that touches the Mini. It never runs
+    while the runner is paused or a module of anyone else's runs
   - identify before flash (Jeff, 2026-12-07): a step that writes a radio's flash, or restarts the
     Mini into its update core, runs only after a step of the same job heard that radio answer on
     the same port within 30 minutes (radio.identify: tools/bench_identify.py for the K6, UV-21,
@@ -300,6 +311,7 @@ STEP_TIMEOUT = {
     "mini.flash": 600,
     "mini.stage": 180,
     "mini.system": 60,
+    "mini.saver": 120,
     "radio.identify": 240,
 }
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
@@ -1280,6 +1292,8 @@ def check_step(job, i, step, rs, problems):
                 problems.append(f"{what}: timeout must cover wait_s plus {RT950_UPLOAD_S} s for the upload")
     elif do in ("mini.identify", "mini.diag", "mini.flash", "mini.system"):
         check_mini_step(step, what, problems)
+    elif do == "mini.saver":
+        check_mini_saver(step, what, problems)
     elif do == "radio.identify":
         check_identify(step, what, problems)
     elif do == "mini.stage":
@@ -3966,6 +3980,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = (0, None) if r is None else (1, f"the background mini.system exited {r}")
             elif step["do"] in ("mini.identify", "mini.diag", "mini.flash", "mini.system"):
                 rc, why = mini_step(ctx, step, env, timeout)
+            elif step["do"] == "mini.saver":
+                rc, why = mini_saver_step(ctx, step, env)
             elif step["do"] == "mini.stage":
                 rc, why = mini_stage_step(ctx, step, env, timeout)
             elif step["do"] == "ic7100.power0":
@@ -4155,6 +4171,208 @@ def cancel_path(job_id):
     return os.path.join(qdir(), f"cancel-{job_id}")
 
 
+# ---- the Mini's idle screensaver (Jeff, 2026-12-09: "I'd like to have that module run when the
+# mini is not busy"): radios/uv5rmini/mod/saver.c sent by the runner itself while it has no job
+SAVER_IDLE_MIN = (
+    2,
+    240,
+)
+SAVER_POLL_S = 60.0                # the Mini's report asked this often while the runner is idle
+SAVER_FIELDS = (                   # a change in any is someone at the radio
+    "hz",
+    "mon",
+    "key",
+    "ptt",
+)
+SAVER_SETS = (
+    "on",
+    "off",
+)
+SAVER_ON_ONLY = (                  # what only "set": "on" takes
+    "module",
+    "sha256",
+    "idle_min",
+)
+SAVER_RUN = {}                     # this runner's own view: running, activity, last report, port
+
+
+def saver_path(name="mini-saver.json"):
+    return os.path.join(work(), "state", name)
+
+
+def saver_state():
+    """what the last mini.saver step set ({} : never set, off)"""
+    return get_json(saver_path()) or {}
+
+
+def saver_running(v=None):
+    """whether the module that runs on the Mini is the one this runner started; kept in state/ so a
+    runner that re-executes after a self-update still stops it before the next job"""
+    if v is not None:
+        SAVER_RUN["running"] = bool(v)
+        put_json(saver_path("mini-saver-run.json"), {"running": bool(v), "at": utcnow()})
+    elif "running" not in SAVER_RUN:
+        SAVER_RUN["running"] = bool((get_json(saver_path("mini-saver-run.json")) or {}).get("running"))
+    return SAVER_RUN["running"]
+
+
+def check_mini_saver(step, what, problems):
+    if step.get("set") not in SAVER_SETS:
+        problems.append(f"{what}: set: \"on\" (with module, sha256, idle_min) or \"off\"")
+        return
+    if step.get("args") or step.get("background"):
+        problems.append(f"{what}: takes no args, never in the background")
+    if step["set"] == "off":
+        if any(k in step for k in SAVER_ON_ONLY):
+            problems.append(f"{what}: module, sha256 and idle_min only with set \"on\"")
+        return
+    if not (isinstance(step.get("module"), str) and step["module"].strip().endswith(".m5u")):
+        problems.append(f"{what}: module: radios/uv5rmini/mod/saver.c as tools/mini_mod.py build wrote it (.m5u)")
+    if not HEX_RE.match(str(step.get("sha256", ""))):
+        problems.append(f"{what}: sha256: the module file's, 64 lower-case hex")
+    m = step.get("idle_min", 10)
+    if not isinstance(m, int) or isinstance(m, bool) or not SAVER_IDLE_MIN[0] <= m <= SAVER_IDLE_MIN[1]:
+        problems.append(f"{what}: idle_min: whole minutes {SAVER_IDLE_MIN[0]}..{SAVER_IDLE_MIN[1]} with nothing"
+                        " happening on the Mini before the screensaver starts")
+
+
+def saver_tools(st=None):
+    """a checkout with radios/uv5rmini/tools/mini_system.py: the one the "on" job ran from while it
+    is still there, else the inbox worktree of the installed runner (selftest_checkout)"""
+    st = saver_state() if st is None else st
+    for p in [
+        st.get("tools"),
+        selftest_checkout(),
+    ]:
+        if p and os.path.isfile(os.path.join(p, "radios", "uv5rmini", "tools", "mini_system.py")):
+            return p
+    return None
+
+
+def saver_tool(args, timeout, st=None):
+    """mini_system.py PORT ARGS...: (rc, text); rc None when it could not run"""
+    tools = saver_tools(st)
+    if not tools:
+        return None, "no checkout with radios/uv5rmini/tools/mini_system.py"
+    try:
+        port = radio_cable("uv5rmini")
+    except Refused as e:
+        return None, str(e)
+    if port_users(os.path.realpath(port)):
+        return None, f"{port} is open in another process"
+    argv = [py(), os.path.join(tools, "radios", "uv5rmini", "tools", "mini_system.py"), port, *args]
+    try:
+        p = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout,
+                           start_new_session=True)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, f"{type(e).__name__}: {e}"
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+def saver_stop(why):
+    """wake the screensaver this runner left running (BFMX); True when nothing of ours runs now"""
+    if not saver_running():
+        return True
+    rc, text = saver_tool(["stop"], 40)
+    saver_running(False)
+    SAVER_RUN["activity"] = time.monotonic()
+    got = re.findall(r"^(MODULE[^\n]*|NO MODULE[^\n]*)", text or "", re.M)
+    note(f"saver: stopped ({why}): {got[-1] if got else text.strip()[-200:] if text else rc}")
+    return rc == 0 or (text and "NO MODULE RUNNING" in text)
+
+
+def saver_report():
+    """the Mini's report as a dict (mini_system.parse's fields), or None"""
+    rc, text = saver_tool(["id"], 20)
+    if rc != 0 or not text:
+        return None
+    m = MINI_REPORT_RE.search(text)
+    if not m:
+        return None
+    return dict(re.findall(r"(\w+)=([0-9A-F]+)", m.group(0)))
+
+
+def saver_tick(now=time.monotonic):
+    """one look while the runner is idle: start the screensaver when the Mini has been left alone"""
+    st = saver_state()
+    if not st.get("on") or os.path.exists(qdir("PAUSE")) or STOPPING:
+        return None
+    t = now()
+    if t - SAVER_RUN.get("polled", -1e9) < SAVER_POLL_S:
+        return None
+    SAVER_RUN["polled"] = t
+    SAVER_RUN.setdefault("activity", t)
+    d = saver_report()
+    if d is None:                         # cable out, the radio off, not the system image: wait
+        if saver_running():
+            saver_running(False)
+        SAVER_RUN["activity"] = t
+        SAVER_RUN.pop("last", None)
+        return "no report"
+    seen = {k: d.get(k) for k in SAVER_FIELDS}
+    if seen != SAVER_RUN.get("last") or d.get("key", "FF") != "FF" or d.get("ptt", "0") != "0":
+        SAVER_RUN["activity"] = t
+    SAVER_RUN["last"] = seen
+    if d.get("mod") == "5":               # a module runs: ours (left alone), or someone else's
+        if not saver_running():
+            SAVER_RUN["activity"] = t
+        return "module running"
+    if saver_running():                   # ours ended by itself: a key on the radio woke it
+        saver_running(False)
+        SAVER_RUN["activity"] = t
+        note("saver: woken on the radio")
+        return "woken"
+    if t - SAVER_RUN["activity"] < 60 * st.get("idle_min", 10):
+        return "busy"
+    mod = saver_path("mini-saver.m5u")
+    if not os.path.isfile(mod) or sha256(mod) != st.get("sha256"):
+        note(f"saver: {mod} is missing or not the sha256 the mini.saver step saw; off until it is set again")
+        put_json(saver_path(), dict(st, on=False, why="module file changed"))
+        return "module changed"
+    rc, text = saver_tool(["mod", mod, "10", "stay"], 90, st)
+    if rc == 0 and "MODULE RUNNING" in (text or ""):
+        saver_running(True)
+        note(f"saver: started after {(t - SAVER_RUN['activity']) / 60:.0f} min with nothing happening on the Mini")
+        return "started"
+    SAVER_RUN["activity"] = t             # refused, ended at once (a key was down), or no answer
+    got = re.findall(r"^(MODULE[^\n]*|NO MODULE[^\n]*)", text or "", re.M)
+    note(f"saver: did not start: {got[-1] if got else (text or '').strip()[-200:]}")
+    return "not started"
+
+
+def cmd_saver(a):
+    st = saver_state()
+    if a.off:
+        saver_stop("bench_runner.py saver off")
+        put_json(saver_path(), dict(st, on=False, by="bench_runner.py saver off", at=utcnow()))
+        st = saver_state()
+    print(json.dumps(dict(st, running=saver_running()), indent=1, sort_keys=True))
+    return 0
+
+
+def mini_saver_step(ctx, step, env=None):
+    """mini.saver: the idle screensaver on (its module kept in state/) or off"""
+    st = saver_state()
+    if step["set"] == "off":
+        saver_stop(f"mini.saver off in {ctx.job['id']}")
+        put_json(saver_path(), dict(st, on=False, by=ctx.job["id"], at=utcnow()))
+        ctx.say("the Mini's idle screensaver is off")
+        return 0, None
+    mod = os.path.expanduser(step["module"])
+    if not os.path.isfile(mod):
+        raise Refused(f"no {mod}")
+    if sha256(mod) != step["sha256"]:
+        raise Refused(f"{step['module']}: sha256 {sha256(mod)}, not the job's {step['sha256']}")
+    os.makedirs(saver_path(""), exist_ok=True)
+    shutil.copyfile(mod, saver_path("mini-saver.m5u"))
+    put_json(saver_path(), {"on": True, "sha256": step["sha256"], "idle_min": step.get("idle_min", 10),
+                            "tools": job_checkout(ctx.job), "by": ctx.job["id"], "at": utcnow()})
+    SAVER_RUN["activity"] = time.monotonic()
+    ctx.say(f"the Mini's idle screensaver is on: it starts after {step.get('idle_min', 10)} min with nothing"
+            " happening on the Mini while the runner has no job")
+    return 0, None
+
+
 def serve_once(rig=None, now=time.time, claim=kb.claim, release=kb.release, on_start=None):
     """start the next job that may run now; True when one ran. on_start(job) once it has its claim"""
     ensure_dirs()
@@ -4192,6 +4410,8 @@ def serve_once(rig=None, now=time.time, claim=kb.claim, release=kb.release, on_s
                 note(f"on_start for {jid}: {type(e).__name__}: {e}")
         radios = job_radios(job)
         watch = None
+        if "uv5rmini" in radios and saver_running():
+            saver_stop(f"before {jid}")
         try:
             battery_check(radios, f"before {jid}")
             if bb:
@@ -4245,6 +4465,7 @@ def cmd_serve(a):
         ran = serve_once(on_start=inbox.started if inbox else None)
         if ran:
             t_battery = time.monotonic()        # its after-job reading (and the watch's) just came
+            SAVER_RUN["activity"] = time.monotonic()     # a job just ran: the idle time starts again
         elif bb and not STOPPING and time.monotonic() - t_battery >= bb.EVERY_S:
             t_battery = time.monotonic()
             battery_check(bb.RADIOS, "every 10 min")
@@ -4260,6 +4481,10 @@ def cmd_serve(a):
                 note("runner exiting so systemd restarts it on the new unit")
                 return 75
         if not ran:
+            try:
+                saver_tick()
+            except Exception as e:            # the screensaver must never stop the runner
+                note(f"saver: {type(e).__name__}: {e}")
             time.sleep(a.every)
     note("runner stopped (SIGTERM)")
     return 0
@@ -4863,6 +5088,9 @@ def main(argv=None):
         s.add_argument("onoff", choices=("on", "off"))
         s.set_defaults(fn=cmd_switch)
     sub.add_parser("rollback").set_defaults(fn=cmd_rollback)
+    s = sub.add_parser("saver", help="the Mini's idle screensaver: its state; off switches it off")
+    s.add_argument("off", nargs="?", choices=("off",))
+    s.set_defaults(fn=cmd_saver)
     s = sub.add_parser("rt950-listen", help="(the background rt950.listen's child)")
     s.add_argument("port")
     s.add_argument("seconds", type=float)
