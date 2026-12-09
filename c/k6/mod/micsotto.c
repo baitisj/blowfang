@@ -43,10 +43,10 @@
    on the bench frequency), -3 (tx_on refused), -4 (the bench frequency busy), -5 (the PA would not
    go off, or REG_30 did not take the bits), -6 (a key mid-run), -7 (no key), -8 (scratch), -9 (the
    vector copy isn't the bootloader's table), -10 (no cell deck), -11 (no samples: the interrupt
-   never ran), -12 (TIM17 in use), -13 (no sound within WAIT_MS). Level 13.
+   never ran), -12 (TIM17 in use), -13 (no sound within WAIT_MS). Level 16 (slim_k6.h).
    SPDX-License-Identifier: MIT */
 #ifndef K6_MODULE_LEVEL
-#define K6_MODULE_LEVEL 13
+#define K6_MODULE_LEVEL 16 /* the arena slim_k6.h's encoder needs */
 #endif
 #define K6_MODULE_OPT z
 #include "../k6_mod.h"
@@ -248,11 +248,7 @@ static int dct_at(int j, int i) {
 #define SOTTO_V36
 #define SOTTO_PITCH_THIRD
 #define FX_NARROW_MUL
-/* sotto's joint weighted A pick (sotto #204) is too slow for the K6 (fmsotto, bench run fmso2c,
-   2026-11-28) and in a blind round Jeff heard no clear difference: the first coder here too */
-#ifndef SLIM_JOINT
-#define SLIM_JOINT 0
-#endif
+#include "slim_k6.h"
 #include "../../fixed/sotto_fx_slim.c"
 #include "../../fixed/fx_tables.c"
 

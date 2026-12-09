@@ -39,7 +39,7 @@
    superframes out.
    SPDX-License-Identifier: MIT */
 #ifndef FMS_HOST
-#define K6_MODULE_LEVEL 13
+#define K6_MODULE_LEVEL 16 /* the arena slim_k6.h's encoder needs */
 #define K6_MODULE_OPT z
 #include "../k6_mod.h"
 #include "m0rt.h"
@@ -57,6 +57,12 @@ K6_MODULE_NAME("FM SOTTO");
 #endif
 #ifndef FMS_WIDE
 #define FMS_WIDE 1
+#endif
+/* -DFMS_LAG=1 (encoder timing runs, 2026-12-08): the second's line drops pk and miss and says
+   enc= (the encoder's share of the second, %, counted in whole ms a block) and lag= (the most
+   8 kHz samples waiting when a block was taken; over PCM_N - BLK / 2 = 280 a block is skipped) */
+#ifndef FMS_LAG
+#define FMS_LAG 0
 #endif
 #ifndef GAIN13
 #define GAIN13 0x03FFu /* REG_13 with the AGC frozen at its maximum (aprsclk.c) */
@@ -330,12 +336,7 @@ static int dct_at(int j, int i) {
 #define SOTTO_PITCH_THIRD
 #define FX_NARROW_MUL
 #endif
-/* sotto's joint weighted A pick (sotto #204) costs the K6 about 6 % of real time that fmsotto
-   doesn't have (bench run fmso2c, 2026-11-28: 5-6 of every 100 blocks skipped) and in a blind
-   round Jeff heard no clear difference, so the K6 keeps the first coder: -DSLIM_JOINT=1 for it */
-#ifndef SLIM_JOINT
-#define SLIM_JOINT 0
-#endif
+#include "slim_k6.h"
 #include "../../fixed/sotto_fx_slim.c"
 #ifndef FMS_HOST
 #include "../../fixed/fx_tables.c"
@@ -569,6 +570,9 @@ static uint32_t say_frames(fe_t *f, char *line, const unsigned char *fr, uint32_
 int k6_main(const k6_api_t *api) {
   uint32_t room = 0, i, apb2, ahb, cfgr1, acr, v25, v46, t0, now, tsec = 0, sec = 0;
   uint32_t pr = 0, ri = 0, lost = 0, n = 0, nf = 0, pw0 = 0, l0 = 0, r0 = 0, c0 = 0, tq = 0, tc = 0, ob;
+#if FMS_LAG
+  uint32_t lagmx = 0, encms = 0;
+#endif
   uint16_t r33, r34, r7e, r13;
   char line[64], *p;
   unsigned char fr[4 * SLIM_BYTES];
@@ -606,15 +610,33 @@ int k6_main(const k6_api_t *api) {
   }
   api->tune(api->rx_hz(), FMS_WIDE);
   api->delay_us(50000);
+#if FMS_LAG
+  ob = 0; /* timing runs keep no outbox (its erase takes a minute) */
+#else
   ob = api->level >= 15; /* the outbox: its sectors erased now, before the interrupt runs */
+#endif
   for (i = 0; ob && i < OB_SECTORS; i++)
     if (api->fl_erase(KM_OB_LO + 4096u * i)) ob = 0;
   apb2 = rd(RCC_APB2ENR), ahb = rd(RCC_AHBENR);
   wr(RCC_AHBENR, ahb | 1u);
+#if FMS_LAG
+  /* timing runs (2026-12-08, k6tim-*-a: -7 after EXPLORE handed over to VOICE MSG): say what was
+     left on, stop it and go on; the clock enables are put back as found at the end */
+  if ((apb2 & TIM17EN) || (rd(DMA_CCR1) & 1)) {
+    p = kv(line, "fms busy t17=", (apb2 & TIM17EN) ? 1u + (rd(TIM17) & 1u) : 0u);
+    p = kv(p, " dma=", rd(DMA_CCR1) & 1u);
+    *p = 0;
+    api->say(line);
+    wr(DMA_CCR1, 0);
+    if (apb2 & TIM17EN) wr(TIM17 + 0x00, 0), wr(TIM17 + 0x0C, 0);
+    apb2 &= ~TIM17EN;
+  }
+#else
   if ((apb2 & TIM17EN) || (rd(DMA_CCR1) & 1)) {
     wr(RCC_AHBENR, ahb);
     return -7;
   }
+#endif
   r33 = api->fd_read(0x33), r34 = api->fd_read(0x34);
   if ((r33 & 0x0100) && api->fd_write(0x33, (uint16_t)(r33 & ~0x0100)) != 0) {
     wr(RCC_AHBENR, ahb);
@@ -690,17 +712,41 @@ int k6_main(const k6_api_t *api) {
       f->pk = 0;
       p = dec(put(line, "fms "), ++sec);
       p = kv(p, " sps=", (pw - pw0) * 1000u / dt);
+#if FMS_LAG
+      (void)pk;
+      p = kv(p, " skip=", lost - l0);
+      p = kv(p, " isr=", (c - c0) / (dt * 960u));
+      p = kv(p, " rd=", (f->rdc - r0) / (dt * 960u));
+      p = kv(p, " enc=", encms * 100u / dt);
+      p = kv(p, " lag=", lagmx);
+      encms = lagmx = 0;
+#else
       p = kv(p, " pk=", pk);
       p = kv(p, " skip=", lost - l0);
       p = kv(p, " miss=", f->miss);
       p = kv(p, " isr=", (c - c0) / (dt * 960u));
       p = kv(p, " rd=", (f->rdc - r0) / (dt * 960u));
+#endif
       *p = 0;
       api->say(line);
       pw0 = pw, c0 = c, l0 = lost, r0 = f->rdc, tsec = now;
     }
+#if FMS_LAG
+    {
+      uint32_t b = f->pw - pr, t1;
+      if (b > lagmx) lagmx = b;
+      if (fe_take(f, &pr, &ri, &lost, x)) {
+        int r;
+        t1 = api->ms();
+        r = slim_encode10(e, x, fr + SLIM_BYTES * nf);
+        encms += api->ms() - t1;
+        if (r && ++nf == 4) n = say_frames(f, line, fr, &nf, n);
+      }
+    }
+#else
     if (fe_take(f, &pr, &ri, &lost, x) && slim_encode10(e, x, fr + SLIM_BYTES * nf) && ++nf == 4)
       n = say_frames(f, line, fr, &nf, n);
+#endif
   }
   /* everything back: the interrupt off first, then the DMA, the map, the vector */
   wr(NVIC_ICER, 1u << IRQ_DMA1);
