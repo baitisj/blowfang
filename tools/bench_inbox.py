@@ -757,7 +757,8 @@ class Inbox:
                 "waiting": [{"id": j["id"], "who": j["who"], "not_before": j.get("not_before")}
                             for j in br.waiting()],
                 "last_poll": self.last_poll, "error": self.error, "update": self.update_note,
-                "battery": br.bb.last() if getattr(br, "bb", None) else None}
+                "battery": br.bb.last() if getattr(br, "bb", None) else None,
+                "saver": br.saver_status() if hasattr(br, "saver_status") else None}
 
     def sync(self, force_status=False):
         """push results/ID for every inbox job whose status changed, and status.json when it changed

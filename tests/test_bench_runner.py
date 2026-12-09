@@ -2160,6 +2160,11 @@ def test_mini_saver_idle_start_wake_and_stop(work, monkeypatch, tmp_path):
     assert tick() == "started" and br.saver_running()
     clock[0] += 70
     assert tick() == "module running"
+    st = br.saver_status()                                  # what status.json shows
+    assert st["on"] and st["running"] and st["last"] == "module running" and st["idle_min"]
+    since = st["since"]
+    clock[0] += 70
+    assert tick() == "module running" and br.saver_status()["since"] == since   # unchanged: no push
     # a runner that re-executes (a self-update) still knows the module is its own
     br.SAVER_RUN.clear()
     assert br.saver_running()

@@ -4316,7 +4316,27 @@ def saver_report():
 
 
 def saver_tick(now=time.monotonic):
-    """one look while the runner is idle: start the screensaver when the Mini has been left alone"""
+    """one look while the runner is idle: start the screensaver when the Mini has been left alone.
+    What it found is kept for the inbox's status.json (saver_status), with the time it last
+    changed, so a status that has not changed is not pushed again"""
+    got = saver_look(now)
+    if got is not None and got != (SAVER_RUN.get("result") or [None])[0]:
+        SAVER_RUN["result"] = [got, utcnow()]
+    return got
+
+
+def saver_status():
+    """the screensaver for status.json: on, its idle minutes, whether ours runs, the last look"""
+    st = saver_state()
+    if not st:
+        return None
+    r = SAVER_RUN.get("result") or [None, None]
+    return {"on": bool(st.get("on")), "idle_min": st.get("idle_min"), "running": saver_running(),
+            "last": r[0], "since": r[1]}
+
+
+def saver_look(now=time.monotonic):
+    """saver_tick's look itself: None when it did not look (off, paused, or looked under a minute ago)"""
     st = saver_state()
     if not st.get("on") or os.path.exists(qdir("PAUSE")) or STOPPING:
         return None
