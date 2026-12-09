@@ -1,0 +1,9 @@
+[
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07A sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=143143 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T08:13:07Z",
+  "radio": "uv5rmini"
+ }
+]
