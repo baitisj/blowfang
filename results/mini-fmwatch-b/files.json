@@ -1,0 +1,23 @@
+[
+ {
+  "name": "steps.json",
+  "bytes": 332,
+  "sha256": "0da4b541cee3f2247c54e3df102583159b2d3dfadb27594379ac2774107f2748",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmwatch-b/steps.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 333,
+  "sha256": "95e6aae7307262b61d2195861b39e73428d516b73d000cd59127e232bcdeac06",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmwatch-b/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 100825,
+  "sha256": "5ce68849371397773a0baace250c0611a8f1f955316e34f27a7be17c4b2f827e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmwatch-b/mini-system.out"
+ }
+]
