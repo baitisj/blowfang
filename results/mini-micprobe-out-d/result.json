@@ -1,0 +1,12 @@
+{
+ "id": "mini-micprobe-out-d",
+ "status": "queued",
+ "queued": "2026-12-09T08:20:11Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "44f7a1bf32625111f61dd75f3d3eac739fa2baff",
+  "path": "jobs/mini-micprobe-out-d"
+ },
+ "runner_commit": "73947f7a64aea0b71dd5b65d98b823675123b6c7",
+ "updated": "2026-12-09T08:20:11Z"
+}
