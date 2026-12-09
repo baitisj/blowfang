@@ -1,12 +1,90 @@
 {
  "id": "mini-sslit-a",
- "status": "running",
- "since": "2026-12-09T13:17:14Z",
+ "who": "saver",
+ "started": "2026-12-09T13:17:16Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T13:17:16Z",
+   "ended": "2026-12-09T13:17:17Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-09T13:17:17Z",
+   "ended": "2026-12-09T13:31:26Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-09T13:31:26Z",
+   "ended": "2026-12-09T13:31:27Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-09T13:31:27Z",
+   "ended": "2026-12-09T13:33:27Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-09T13:33:27Z",
+   "ended": "2026-12-09T13:33:27Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-09T13:33:27Z",
+   "ended": "2026-12-09T13:35:27Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mini.system",
+   "started": "2026-12-09T13:35:27Z",
+   "ended": "2026-12-09T13:35:28Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-09T13:35:28Z",
+   "ended": "2026-12-09T13:37:28Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-09T13:37:28Z",
+   "ended": "2026-12-09T13:37:28Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d2a2ed1fcb1e",
+ "head": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
+ "ended": "2026-12-09T13:37:28Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5c91c4df068a9caddf5f9ae054be0c575775e396",
   "path": "jobs/mini-sslit-a"
  },
  "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
- "updated": "2026-12-09T13:17:14Z"
+ "updated": "2026-12-09T13:37:29Z"
 }

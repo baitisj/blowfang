@@ -1,0 +1,266 @@
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=080 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=5163072 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -110,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "080",
+ "mod": "2",
+ "mon": "0",
+ "ms": "5163072",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module sslit.m5u: 768 bytes, serial 6B1954DD, 10 lines
+   running, serial 6B1954DD
+   module 13:17:20.894: ss abs0 00 00000000 00000000 00000000 000001c3 80000000 00000ce0 00000000 00000000 00000000 00000000 00000000 00000000
+   module 13:17:20.995: ss abs0 30 00000000 00000000 00000000 00000000 3440002b 1fa030ee 00000000 00000000 00000000 00000000 00000000 00000000
+   module 13:17:31.128: ss trace w=0 n=3854 mean100=74041 clk=48000 dark=0 bus=1
+   module 13:17:41.158: ss trace w=1 n=3854 mean100=74008 clk=48000 dark=0 bus=1
+   module 13:17:51.186: ss trace w=2 n=3854 mean100=74011 clk=48000 dark=0 bus=1
+   module 13:18:01.315: ss trace w=3 n=3854 mean100=74015 clk=48000 dark=0 bus=1
+   module 13:18:11.346: ss trace w=4 n=3854 mean100=74023 clk=48000 dark=0 bus=1
+   module 13:18:21.380: ss trace w=5 n=3854 mean100=74048 clk=48000 dark=0 bus=1
+   module 13:18:31.507: ss trace w=6 n=3854 mean100=74069 clk=48000 dark=0 bus=1
+   module 13:18:41.539: ss trace w=7 n=3854 mean100=74053 clk=48000 dark=0 bus=1
+   module 13:18:51.570: ss trace w=8 n=3854 mean100=74069 clk=48000 dark=0 bus=1
+   module 13:19:01.698: ss trace w=9 n=3854 mean100=74083 clk=48000 dark=0 bus=1
+   module 13:19:11.726: ss trace w=10 n=3854 mean100=74082 clk=48000 dark=0 bus=1
+   module 13:19:21.755: ss trace w=11 n=3854 mean100=74049 clk=48000 dark=0 bus=1
+   module 13:19:31.885: ss trace w=12 n=3854 mean100=74059 clk=48000 dark=0 bus=1
+   module 13:19:41.911: ss trace w=13 n=3854 mean100=74025 clk=48000 dark=0 bus=1
+   module 13:19:51.941: ss trace w=14 n=3854 mean100=74030 clk=48000 dark=0 bus=1
+   module 13:20:02.069: ss trace w=15 n=3854 mean100=74026 clk=48000 dark=0 bus=1
+   module 13:20:12.099: ss trace w=16 n=3854 mean100=74016 clk=48000 dark=0 bus=1
+   module 13:20:22.130: ss trace w=17 n=3854 mean100=74014 clk=48000 dark=0 bus=1
+   module 13:20:32.260: ss trace w=18 n=3854 mean100=74001 clk=48000 dark=0 bus=1
+   module 13:20:42.292: ss trace w=19 n=3854 mean100=74035 clk=48000 dark=0 bus=1
+   module 13:20:52.320: ss trace w=20 n=3854 mean100=74027 clk=48000 dark=0 bus=1
+   module 13:21:02.452: ss trace w=21 n=3854 mean100=74008 clk=48000 dark=0 bus=1
+   module 13:21:12.482: ss trace w=22 n=3854 mean100=74001 clk=48000 dark=0 bus=1
+   module 13:21:22.510: ss trace w=23 n=3854 mean100=74002 clk=48000 dark=0 bus=1
+   module 13:21:32.642: ss trace w=24 n=3854 mean100=74004 clk=48000 dark=0 bus=1
+   module 13:21:42.674: ss trace w=25 n=3854 mean100=74002 clk=48000 dark=0 bus=1
+   module 13:21:52.705: ss trace w=26 n=3854 mean100=74003 clk=48000 dark=0 bus=1
+   module 13:22:02.839: ss trace w=27 n=3854 mean100=74006 clk=48000 dark=0 bus=1
+   module 13:22:12.870: ss trace w=28 n=3854 mean100=74001 clk=48000 dark=0 bus=1
+   module 13:22:22.899: ss trace w=29 n=3854 mean100=74000 clk=48000 dark=0 bus=1
+   module 13:22:33.030: ss trace w=30 n=3854 mean100=74001 clk=48000 dark=0 bus=1
+   module 13:22:43.060: ss trace w=31 n=3854 mean100=74004 clk=48000 dark=0 bus=1
+   module 13:22:53.095: ss trace w=32 n=3854 mean100=74002 clk=48000 dark=0 bus=1
+   module 13:23:03.230: ss trace w=33 n=3854 mean100=74002 clk=48000 dark=0 bus=1
+   module 13:23:13.264: ss trace w=34 n=3854 mean100=74001 clk=48000 dark=0 bus=1
+   module 13:23:23.293: ss trace w=35 n=3854 mean100=74004 clk=48000 dark=0 bus=1
+   module 13:23:33.327: ss trace w=36 n=3854 mean100=74007 clk=48000 dark=0 bus=1
+   module 13:23:43.462: ss trace w=37 n=3854 mean100=74014 clk=48000 dark=0 bus=1
+   module 13:23:53.495: ss trace w=38 n=3854 mean100=74011 clk=48000 dark=0 bus=1
+   module 13:24:03.528: ss trace w=39 n=3854 mean100=74029 clk=48000 dark=0 bus=1
+   module 13:24:13.658: ss trace w=40 n=3854 mean100=74018 clk=48000 dark=0 bus=1
+   module 13:24:23.685: ss trace w=41 n=3854 mean100=74050 clk=48000 dark=0 bus=1
+   module 13:24:33.712: ss trace w=42 n=3854 mean100=74026 clk=48000 dark=0 bus=1
+   module 13:24:43.843: ss trace w=43 n=3854 mean100=74021 clk=48000 dark=0 bus=1
+   module 13:24:53.875: ss trace w=44 n=3854 mean100=74023 clk=48000 dark=0 bus=1
+   module 13:25:03.908: ss trace w=45 n=3854 mean100=74028 clk=48000 dark=0 bus=1
+   module 13:25:14.040: ss trace w=46 n=3854 mean100=74046 clk=48000 dark=0 bus=1
+   module 13:25:24.070: ss trace w=47 n=3854 mean100=74042 clk=48000 dark=0 bus=1
+   module 13:25:34.096: ss trace w=48 n=3854 mean100=74055 clk=48000 dark=0 bus=1
+   module 13:25:44.229: ss trace w=49 n=3854 mean100=74029 clk=48000 dark=0 bus=1
+   module 13:25:54.263: ss trace w=50 n=3854 mean100=74039 clk=48000 dark=0 bus=1
+   module 13:26:04.295: ss trace w=51 n=3854 mean100=74044 clk=48000 dark=0 bus=1
+   module 13:26:14.424: ss trace w=52 n=3854 mean100=74037 clk=48000 dark=0 bus=1
+   module 13:26:24.457: ss trace w=53 n=3854 mean100=74042 clk=48000 dark=0 bus=1
+   module 13:26:34.488: ss trace w=54 n=3854 mean100=74029 clk=48000 dark=0 bus=1
+   module 13:26:44.617: ss trace w=55 n=3854 mean100=74021 clk=48000 dark=0 bus=1
+   module 13:26:54.643: ss trace w=56 n=3854 mean100=74021 clk=48000 dark=0 bus=1
+   module 13:27:04.670: ss trace w=57 n=3854 mean100=74045 clk=48000 dark=0 bus=1
+   module 13:27:14.797: ss trace w=58 n=3854 mean100=74073 clk=48000 dark=0 bus=1
+   module 13:27:24.826: ss trace w=59 n=3854 mean100=74092 clk=48000 dark=0 bus=1
+   module 13:27:34.856: ss trace w=60 n=3854 mean100=74087 clk=48000 dark=0 bus=1
+   module 13:27:44.991: ss trace w=61 n=3854 mean100=74076 clk=48000 dark=0 bus=1
+   module 13:27:55.023: ss trace w=62 n=3854 mean100=74059 clk=48000 dark=0 bus=1
+   module 13:28:05.052: ss trace w=63 n=3854 mean100=74011 clk=48000 dark=0 bus=1
+   module 13:28:15.179: ss trace w=64 n=3854 mean100=74017 clk=48000 dark=0 bus=1
+   module 13:28:25.204: ss trace w=65 n=3854 mean100=74007 clk=48000 dark=0 bus=1
+   module 13:28:35.331: ss trace w=66 n=3854 mean100=74028 clk=48000 dark=0 bus=1
+   module 13:28:45.360: ss trace w=67 n=3854 mean100=74048 clk=48000 dark=0 bus=1
+   module 13:28:55.390: ss trace w=68 n=3854 mean100=74027 clk=48000 dark=0 bus=1
+   module 13:29:05.425: ss trace w=69 n=3854 mean100=74013 clk=48000 dark=0 bus=1
+   module 13:29:15.561: ss trace w=70 n=3854 mean100=74028 clk=48000 dark=0 bus=1
+   module 13:29:25.594: ss trace w=71 n=3854 mean100=74037 clk=48000 dark=0 bus=1
+   module 13:29:35.624: ss trace w=72 n=3854 mean100=74038 clk=48000 dark=0 bus=1
+   module 13:29:45.760: ss trace w=73 n=3854 mean100=74029 clk=48000 dark=0 bus=1
+   module 13:29:55.793: ss trace w=74 n=3854 mean100=74031 clk=48000 dark=0 bus=1
+   module 13:30:05.827: ss trace w=75 n=3854 mean100=74056 clk=48000 dark=0 bus=1
+   module 13:30:15.959: ss trace w=76 n=3854 mean100=74043 clk=48000 dark=0 bus=1
+   module 13:30:25.992: ss trace w=77 n=3854 mean100=74050 clk=48000 dark=0 bus=1
+   module 13:30:36.025: ss trace w=78 n=3854 mean100=74045 clk=48000 dark=0 bus=1
+   module 13:30:46.152: ss trace w=79 n=3854 mean100=74018 clk=48000 dark=0 bus=1
+   module 13:30:56.178: ss trace w=80 n=3854 mean100=74041 clk=48000 dark=0 bus=1
+   module 13:31:06.215: ss trace w=81 n=3854 mean100=74061 clk=48000 dark=0 bus=1
+   module 13:31:16.346: ss trace w=82 n=3854 mean100=74037 clk=48000 dark=0 bus=1
+   module 13:31:26.373: ss trace w=83 n=3854 mean100=74052 clk=48000 dark=0 bus=1
+   module 13:31:26.474: ss abs2 00 00000000 00000000 00000000 000001c3 80000000 00000ce0 00000000 00000000 00000000 00000000 00000000 00000000
+   module 13:31:26.674: ss abs2 30 00000000 00000000 00000000 00000000 3440002b 1fa030ee 00000000 00000000 00000000 00000000 00000000 00000000
+MODULE END 00000000 (88 lines of its own, 849.2 s with the upload)
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=081 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=6012975 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -110,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "081",
+ "mod": "2",
+ "mon": "0",
+ "ms": "6012975",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=6133469 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -111,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "07E",
+ "mod": "2",
+ "mon": "0",
+ "ms": "6133469",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07F sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=6253959 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -111,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "07F",
+ "mod": "2",
+ "mon": "0",
+ "ms": "6253959",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07D sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=6374442 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -112,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "07D",
+ "mod": "2",
+ "mon": "0",
+ "ms": "6374442",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}

@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 1672,
+  "sha256": "ddef75d6aab7ad33b2500cf8c41d14ba9310b3fe676478adee1980c21a24c8fd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-sslit-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 11155,
+  "sha256": "07a314e98736c66a45602f42e4715baa4a6059fd81137e00da4145065e0b04bf",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-sslit-a/mini-system.out"
+ }
+]
