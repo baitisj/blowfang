@@ -549,7 +549,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   while (api->ms() - t0 < REC_MS) {
     uint32_t r64s = 0, r64m = 0, ms = api->ms() - t0;
     for (uint32_t k = 0; k < NPINS; k++) {
-      read_pin(&PINS[k], is_input(&PINS[k]), n, &b[k]);
+      read_pin(&PINS[k], !PINS[k].port || is_input(&PINS[k]), n, &b[k]);   /* DP released: the jack's line */
       if (k % 2u == 1u) {
         uint32_t r = api->fd_read(0x64) & 0x7FFFu;
         r64s += r;
