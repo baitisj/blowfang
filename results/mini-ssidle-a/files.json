@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 5008,
+  "sha256": "4b2b443dd9db9d902d8028183aea74cd6cd39af69da313a8a41cfa41746557e9",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-ssidle-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 10981,
+  "sha256": "edaeeaaf32927e3720f56579f85076a1c2d834c8158779f9f219177311be4880",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-ssidle-a/mini-system.out"
+ }
+]

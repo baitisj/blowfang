@@ -1,12 +1,246 @@
 {
  "id": "mini-ssidle-a",
- "status": "running",
- "since": "2026-12-09T12:00:45Z",
+ "who": "saver",
+ "started": "2026-12-09T12:00:48Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T12:00:48Z",
+   "ended": "2026-12-09T12:00:48Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-09T12:00:48Z",
+   "ended": "2026-12-09T12:02:48Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-09T12:02:48Z",
+   "ended": "2026-12-09T12:02:48Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-09T12:02:48Z",
+   "ended": "2026-12-09T12:04:49Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-09T12:04:49Z",
+   "ended": "2026-12-09T12:04:49Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-09T12:04:49Z",
+   "ended": "2026-12-09T12:06:49Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mini.system",
+   "started": "2026-12-09T12:06:49Z",
+   "ended": "2026-12-09T12:06:49Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-09T12:06:49Z",
+   "ended": "2026-12-09T12:08:49Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-09T12:08:49Z",
+   "ended": "2026-12-09T12:08:50Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-09T12:08:50Z",
+   "ended": "2026-12-09T12:10:50Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "mini.system",
+   "started": "2026-12-09T12:10:50Z",
+   "ended": "2026-12-09T12:10:50Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-09T12:10:50Z",
+   "ended": "2026-12-09T12:12:50Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "mini.system",
+   "started": "2026-12-09T12:12:50Z",
+   "ended": "2026-12-09T12:12:51Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "wait",
+   "started": "2026-12-09T12:12:51Z",
+   "ended": "2026-12-09T12:14:51Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "mini.system",
+   "started": "2026-12-09T12:14:51Z",
+   "ended": "2026-12-09T12:14:51Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "mini.system",
+   "started": "2026-12-09T12:14:51Z",
+   "ended": "2026-12-09T12:15:19Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "wait",
+   "started": "2026-12-09T12:15:19Z",
+   "ended": "2026-12-09T12:17:19Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "mini.system",
+   "started": "2026-12-09T12:17:19Z",
+   "ended": "2026-12-09T12:17:19Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "wait",
+   "started": "2026-12-09T12:17:19Z",
+   "ended": "2026-12-09T12:19:19Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "mini.system",
+   "started": "2026-12-09T12:19:19Z",
+   "ended": "2026-12-09T12:19:20Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "wait",
+   "started": "2026-12-09T12:19:20Z",
+   "ended": "2026-12-09T12:21:20Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "mini.system",
+   "started": "2026-12-09T12:21:20Z",
+   "ended": "2026-12-09T12:21:20Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "wait",
+   "started": "2026-12-09T12:21:20Z",
+   "ended": "2026-12-09T12:23:20Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "mini.system",
+   "started": "2026-12-09T12:23:20Z",
+   "ended": "2026-12-09T12:23:21Z",
+   "rc": 0
+  },
+  {
+   "n": 25,
+   "do": "wait",
+   "started": "2026-12-09T12:23:21Z",
+   "ended": "2026-12-09T12:25:21Z",
+   "rc": 0
+  },
+  {
+   "n": 26,
+   "do": "mini.system",
+   "started": "2026-12-09T12:25:21Z",
+   "ended": "2026-12-09T12:25:21Z",
+   "rc": 0
+  },
+  {
+   "n": 27,
+   "do": "wait",
+   "started": "2026-12-09T12:25:21Z",
+   "ended": "2026-12-09T12:27:21Z",
+   "rc": 0
+  },
+  {
+   "n": 28,
+   "do": "mini.system",
+   "started": "2026-12-09T12:27:21Z",
+   "ended": "2026-12-09T12:27:21Z",
+   "rc": 0
+  },
+  {
+   "n": 29,
+   "do": "wait",
+   "started": "2026-12-09T12:27:21Z",
+   "ended": "2026-12-09T12:29:22Z",
+   "rc": 0
+  },
+  {
+   "n": 30,
+   "do": "mini.system",
+   "started": "2026-12-09T12:29:22Z",
+   "ended": "2026-12-09T12:29:22Z",
+   "rc": 0
+  },
+  {
+   "n": 31,
+   "do": "mini.system",
+   "started": "2026-12-09T12:29:22Z",
+   "ended": "2026-12-09T12:29:34Z",
+   "rc": 1,
+   "why": "NO MODULE RUNNING: nothing answered the stop"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d2a2ed1fcb1e",
+ "head": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
+ "reason": "step 31 (mini.system): NO MODULE RUNNING: nothing answered the stop",
+ "ended": "2026-12-09T12:29:34Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "78ad767cf16c91cd40e2f9577947c51d0618592b",
   "path": "jobs/mini-ssidle-a"
  },
  "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
- "updated": "2026-12-09T12:00:45Z"
+ "updated": "2026-12-09T12:29:35Z"
 }
