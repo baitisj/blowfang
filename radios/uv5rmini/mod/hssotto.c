@@ -4,17 +4,22 @@
  *   - the CPU at 96 MHz while Bluetooth runs, its bus to the BK4829 checked (mod/hs_clk.h);
  *   - each talk (the headset's button, AT+BVRA, or the radio's PTT) coded by the slim sotto 1200
  *     encoder as it comes in: a superframe (6 bytes) every 40 ms, up to HS_TALK_S seconds;
+ *   - a talk spoken while earlier ones still go out is coded too and queued behind them (up to
+ *     HS_TQ talks and HS_TALK_S seconds in all; past that "hs sotto busy" and it is not coded);
+ *     no new over starts while a talk is being coded;
  *   - when the talk ends, the superframes go out as link packets (mod/link.h: plain FSK at
  *     2400 baud on 440.850, each packet twice, AG7EW in Morse at the end of every over, the
  *     image's transmit gate), six superframes a packet, up to five packets an over.
  *
  * A packet's data (ML_MAX = 40 bytes): 'S', the first superframe's number (2 bytes, low first,
- * counted from the talk's start), the count (1..6), then the superframes.
+ * counted from its own talk's start), the count (1..6), then the superframes; a packet never
+ * carries two talks.
  *
  * Lines on the cable, beside hshost's and hs_clk.h's:
  *   hs sotto talk=N sf=N slim=MEAN/MAX us full=N    when a talk ends (the encoder's time, 10 ms block)
  *   hs air seq=N first=N n=N HEX                    each packet as it is handed to the link
  *   hs over r=N pkts=N bat=IDLE/KEYED               each over (r 0 sent, -2 busy channel, -3 refused)
+ *   hs sotto busy                                   a talk not coded: the queue is full (once)
  *   hs sotto end overs=N pkts=N left=N
  * Builds: -D HS_PA=N the image's power step (default 0); -D HS_TALK_S (default 20);
  * -D HS_CLK_MHZ (default 96; 48 leaves the clock alone); -D HS_RESET_END=1 ends by the watchdog's
@@ -53,7 +58,9 @@ static slim_enc_t *enc;
 static link_t lk;
 static link_tx_t tx;
 static uint8_t q[HS_Q_SF * SLIM_BYTES];
-static uint32_t q_n, q_sent;            /* superframes of this talk; handed to the link */
+static uint32_t q_n, q_sent;            /* superframes queued (every talk waiting); handed to the link */
+#define HS_TQ 8                         /* talks waiting at once */
+static uint32_t t_at[HS_TQ], t_cnt, t_cur;   /* where each waiting talk starts in q; the one being coded */
 static int16_t blk[80];
 static uint32_t blk_n, talking, n_full, slim_sum, slim_max, slim_blocks, n_talks;
 static uint32_t n_overs, n_pkts, seq;
@@ -74,7 +81,7 @@ static void q_put(const uint8_t *sf) {
 
 static void hs_app_pcm(const int16_t *x, int n) {
   int k;
-  if (!talking) return;
+  if (talking != 1) return;
   for (k = 0; k < n; k++) {
     blk[blk_n++] = x[k];
     if (blk_n == 80) {
@@ -92,21 +99,33 @@ static void hs_app_pcm(const int16_t *x, int n) {
 
 /* a talk is the voice link's time up (whoever opened it: the headset's button, the radio's PTT,
  * the headset itself) */
+static uint32_t n_busy;
 static void talk_start(void) {
+  if (q_sent >= q_n) q_n = q_sent = t_cnt = 0;     /* nothing waiting: the queue from the start */
+  if (t_cnt >= HS_TQ || q_n + 25u > HS_Q_SF) {     /* no room for another talk while the others go out */
+    if (!n_busy++) hs_say("hs sotto busy");
+    talking = 2;                                   /* (this voice link is not coded) */
+    return;
+  }
   slim_enc_init(enc);
   talking = 1;
-  blk_n = q_n = q_sent = 0;
+  blk_n = 0;
+  t_cur = t_at[t_cnt++] = q_n;
   n_full = slim_sum = slim_max = slim_blocks = 0;
   n_talks++;
 }
 
+/* the superframes that may go out: not the talk still being coded */
+static uint32_t q_ready(void) { return talking == 1 ? t_cur : q_n; }
+
 static void talk_end(void) {
   char t[96], *p;
   uint8_t sf[SLIM_BYTES];
+  if (talking == 2) { talking = 0; return; }
   talking = 0;
   while (slim_flush(enc, sf)) q_put(sf);
   p = mm_int(mm_put(t, "hs sotto talk="), (int32_t)n_talks);
-  p = mm_int(mm_put(p, " sf="), (int32_t)q_n);
+  p = mm_int(mm_put(p, " sf="), (int32_t)(q_n - t_cur));
   p = mm_put(p, " slim=");
   p = mm_int(p, (int32_t)(slim_sum * 100u / (slim_blocks ? slim_blocks : 1u)));
   *p++ = '/';
@@ -117,22 +136,62 @@ static void talk_end(void) {
 
 static void hs_app_event(int e) { (void)e; }
 
+/* each packet's "hs air" line (for tools/bench_hs_air.py), held while a talk is coded: about
+ * 95 characters, 0.1 s of the cable at 9600 baud, and a voice packet comes every 7.5 ms (job
+ * mini-hssubh-0656322-a: talk 2 lost ~600 samples a second while an over handed packets over) */
+#define HS_AIR_HELD 32                  /* a talk's coding outlasts ~15 packets at most */
+static uint8_t a_pkt[HS_AIR_HELD][3 + HS_PKT_SF * SLIM_BYTES], a_seq[HS_AIR_HELD];
+static uint32_t a_n, a_out, a_lost, a_last;
+/* one held line, when no talk is coded and no call sign is keyed, one every half second while an
+ * over is on (as the lines went before), all at once when no over is */
+#define HS_LINES_HELD 4                 /* other lines held the same way ("hs over", ~45 characters) */
+static char l_held[HS_LINES_HELD][64];
+static uint32_t l_n, l_out;
+static void say_later(const char *t) {
+  if (talking != 1) { hs_say(t); return; }
+  if (l_n - l_out < HS_LINES_HELD) {
+    char *d = l_held[l_n++ % HS_LINES_HELD];
+    int i;
+    for (i = 0; i < 63 && t[i]; i++) d[i] = t[i];
+    d[i] = 0;
+  }
+}
+static void air_line(uint32_t ms) {
+  char t[120], *p;
+  const uint8_t *e = a_pkt[a_out % HS_AIR_HELD];
+  uint32_t k, first = e[0] | (uint32_t)e[1] << 8;
+  if (tx.st != LT_IDLE && (tx.st >= LT_ID_LEAD || ms - a_last < 500u)) return;
+  a_last = ms;
+  if (l_out != l_n) { hs_say(l_held[l_out++ % HS_LINES_HELD]); return; }
+  if (a_out == a_n) return;
+  p = mm_int(mm_put(t, "hs air seq="), (int32_t)a_seq[a_out % HS_AIR_HELD]);
+  p = mm_int(mm_put(p, " first="), (int32_t)first);
+  p = mm_put(mm_int(mm_put(p, " n="), (int32_t)e[2]), " ");
+  for (k = 0; k < e[2] * SLIM_BYTES; k++) p = mm_hex(p, e[3 + k], 2);
+  hs_say(t);
+  a_out++;
+}
+
 /* the next packet of what is waiting, as link packet number pseq: its data in d, its length back */
 static int next_packet(uint8_t *d, uint32_t pseq) {
-  uint32_t n = q_n - q_sent, k;
-  char t[120], *p;
+  uint32_t n = q_ready() - q_sent, k, base = 0, end = q_ready(), first;
   if (!n) return 0;
+  for (k = 0; k < t_cnt; k++) {                    /* the talk this packet is of: its numbers from 0 */
+    if (t_at[k] <= q_sent) base = t_at[k];
+    else if (t_at[k] < end) end = t_at[k];
+  }
+  n = end - q_sent;
   if (n > HS_PKT_SF) n = HS_PKT_SF;
+  first = q_sent - base;
   d[0] = HS_AIR_TAG;
-  d[1] = (uint8_t)q_sent;
-  d[2] = (uint8_t)(q_sent >> 8);
+  d[1] = (uint8_t)first;
+  d[2] = (uint8_t)(first >> 8);
   d[3] = (uint8_t)n;
   memcpy(d + 4, q + q_sent * SLIM_BYTES, n * SLIM_BYTES);
-  p = mm_int(mm_put(t, "hs air seq="), (int32_t)(pseq & 0xFFu));
-  p = mm_int(mm_put(p, " first="), (int32_t)q_sent);
-  p = mm_put(mm_int(mm_put(p, " n="), (int32_t)n), " ");
-  for (k = 0; k < n * SLIM_BYTES; k++) p = mm_hex(p, d[4 + k], 2);
-  hs_say(t);
+  if (a_n - a_out < HS_AIR_HELD) {                 /* its line later (air_line) */
+    memcpy(a_pkt[a_n % HS_AIR_HELD], d + 1, 3 + n * SLIM_BYTES);
+    a_seq[a_n++ % HS_AIR_HELD] = (uint8_t)pseq;
+  } else a_lost++;
   q_sent += n;
   return 4 + (int)(n * SLIM_BYTES);
 }
@@ -141,10 +200,11 @@ static int hs_app_poll(uint32_t ms) {
   uint8_t d[ML_MAX];
   int n, voice = hag_state() == HAG_TALK;
   (void)ms;
-  if (voice && !talking && tx.st == LT_IDLE && q_sent >= q_n) talk_start();
-  else if (!voice && talking) talk_end();          /* (a talk that opens during an over waits for it) */
+  if (voice && !talking) talk_start();             /* (also while an over of an earlier talk is on) */
+  else if (!voice && talking) talk_end();
+  if (!talking && (a_out != a_n || l_out != l_n)) air_line(A->ms());   /* (no voice to miss) */
   if (tx.st != LT_IDLE) {                          /* an over is on */
-    if (q_sent < q_n && tx.st < LT_ID_LEAD && !tx.has_next && tx.pkts < tx.many) {
+    if (q_sent < q_ready() && tx.st < LT_ID_LEAD && !tx.has_next && tx.pkts < tx.many) {
       n = next_packet(d, ++seq);                   /* the next packet behind the one going out */
       link_tx_add(&tx, ML_DATA, (int)(seq & 0xFFu), d, n);
     }
@@ -154,20 +214,20 @@ static int hs_app_poll(uint32_t ms) {
       p = mm_int(mm_put(t, "hs over r="), tx.r);
       p = mm_int(mm_put(p, " pkts="), tx.pkts);
       link_tx_bat(p, tx.bat_idle, tx.bat_tx);
-      hs_say(t);
+      say_later(t);
     }
     n_overs++;
     n_pkts += (uint32_t)tx.pkts;
     if (!bus_ok && clk_up) hs_clk(HS_CLK_MHZ * 1000000u);
-    if (tx.r < 0) q_sent = q_n;                    /* refused or a busy channel: the rest is dropped */
-    if (q_sent >= q_n && HS_TALKS > 0 && n_talks >= HS_TALKS) {
+    if (tx.r < 0) q_sent = q_ready();              /* refused or a busy channel: what was ready is dropped */
+    if (q_sent >= q_n && !talking && HS_TALKS > 0 && n_talks >= HS_TALKS) {
       hs_say("hs sotto talks done");
       hag_close();
       B->end(0);
     }
     return q_sent < q_n;
   }
-  if (talking || q_sent >= q_n) return 0;
+  if (talking || q_sent >= q_n) return 0;          /* (no new over while a talk is coded) */
   if (!bus_ok && clk_up) hs_clk(48000000u);
   if (!armed) { link_arm(A, &lk); armed = 1; }     /* (the clear-channel check listens) */
   n = next_packet(d, ++seq);
@@ -179,6 +239,8 @@ static int hs_app_poll(uint32_t ms) {
 static void hs_app_end(void) {
   char t[80], *p;
   if (tx.st != LT_IDLE) link_tx_end(A, &lk, &tx, -4);
+  while (a_out != a_n || l_out != l_n) air_line(a_last + 500u);
+  if (a_lost) { mm_int(mm_put(t, "hs air lines lost="), (int32_t)a_lost); hs_say(t); }
   if (armed) link_off(A, &lk);
   if (clk_up) clk_set("sys", 48000000);
   p = mm_int(mm_put(t, "hs sotto end overs="), (int32_t)n_overs);
