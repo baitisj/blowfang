@@ -2092,3 +2092,111 @@ def test_the_docstring_lists_every_step_one_a_line():
     listed = [ln.strip() for ln in block.splitlines()[1:] if ln.strip()]
     assert all(" " not in x and "," not in x for x in listed)
     assert sorted(listed) == sorted(br.STEP_TIMEOUT)
+
+
+def test_mini_saver_step_checked(work):
+    good = {"do": "mini.saver", "set": "on", "module": "/tmp/saver.m5u", "sha256": "5" * 64, "idle_min": 10}
+    assert br.check_job(job("s", steps=[good], freq_mhz="bench")) == []
+    assert br.check_job(job("s", steps=[{"do": "mini.saver", "set": "off"}], freq_mhz="bench")) == []
+    for bad in (
+        {"do": "mini.saver"},
+        {"do": "mini.saver", "set": "maybe"},
+        dict(good, idle_min=1),
+        dict(good, idle_min=241),
+        dict(good, idle_min="10"),
+        dict(good, module="/tmp/saver.c"),
+        dict(good, sha256="x"),
+        {"do": "mini.saver", "set": "off", "idle_min": 5},
+        dict(good, background=True),
+    ):
+        assert br.check_job(job("s", steps=[bad], freq_mhz="bench")), bad
+
+
+class SaverMini:
+    """stands in for saver_tool: the Mini's report (key, frequency, module state) and what was asked"""
+
+    def __init__(self):
+        self.key, self.hz, self.mod, self.answer = "FF", "440850000", "2", True
+        self.asked = []
+
+    def __call__(self, args, timeout, st=None):
+        self.asked.append(args[0])
+        if not self.answer:
+            return 1, "NO SYSTEM IMAGE ANSWERED: five requests, no BFSY line"
+        if args[0] == "id":
+            return 0, (f"REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 hz={self.hz} lv=07C sq=0 mon=0 tune=1 "
+                       f"mod={self.mod} key={self.key} ptt=0 lcdfault=0 bat=741")
+        if args[0] == "mod":
+            self.mod = "5"
+            return 0, "   ss start mhz=24\nMODULE RUNNING (1 lines of its own so far, 9.0 s with the upload)"
+        if args[0] == "stop":
+            was, self.mod = self.mod, "2"
+            return (0, "   ss wake why=stop\nMODULE END 00000002") if was == "5" else (1, "NO MODULE RUNNING")
+        return 1, "?"
+
+
+def test_mini_saver_idle_start_wake_and_stop(work, monkeypatch, tmp_path):
+    monkeypatch.setattr(br, "SAVER_RUN", {})
+    mini = SaverMini()
+    monkeypatch.setattr(br, "saver_tool", mini)
+    mod, sha = stage(work, "saver.m5u", b"M5M module")
+    ctx = br.Ctx(job("s", freq_mhz="bench"), str(work / "rd"), rig=lambda *a: "0")
+    clock = [1000.0]
+    tick = lambda: br.saver_tick(now=lambda: clock[0])  # noqa: E731
+    assert tick() is None                                   # off: nothing asked
+    assert br.mini_saver_step(ctx, {"do": "mini.saver", "set": "on", "module": mod, "sha256": sha,
+                                    "idle_min": 5}) == (0, None)
+    assert br.saver_state()["on"] and os.path.isfile(br.saver_path("mini-saver.m5u"))
+    br.SAVER_RUN["activity"] = clock[0]
+    assert tick() == "busy"
+    clock[0] += 30
+    assert tick() is None                                   # once a minute at most
+    clock[0] += 200
+    mini.hz = "440875000"                                   # someone stepped UP: the idle time starts again
+    assert tick() == "busy"
+    clock[0] += 240
+    assert tick() == "busy"                                 # 4 min since the step
+    clock[0] += 70
+    assert tick() == "started" and br.saver_running()
+    clock[0] += 70
+    assert tick() == "module running"
+    # a runner that re-executes (a self-update) still knows the module is its own
+    br.SAVER_RUN.clear()
+    assert br.saver_running()
+    mini.mod = "2"                                          # a key on the radio woke it
+    clock[0] += 70
+    assert tick() == "woken" and not br.saver_running()
+    clock[0] += 70
+    assert tick() == "busy"
+    clock[0] += 300
+    assert tick() == "started"
+    assert br.saver_stop("before a Mini job") and not br.saver_running() and mini.mod == "2"
+    # someone else's module (SURF left running): left alone, never counted as ours
+    mini.mod = "5"
+    clock[0] += 400
+    assert tick() == "module running" and not br.saver_running()
+    # the cable out: nothing to do, and the idle time starts again when the radio answers
+    mini.mod, mini.answer = "2", False
+    clock[0] += 400
+    assert tick() == "no report"
+    mini.answer = True
+    clock[0] += 70
+    assert tick() == "busy"
+    # the module file changed under it: off until a mini.saver step sets it again
+    open(br.saver_path("mini-saver.m5u"), "wb").write(b"other")
+    clock[0] += 400
+    assert tick() == "module changed" and not br.saver_state()["on"]
+    # off: stops ours first
+    br.mini_saver_step(ctx, {"do": "mini.saver", "set": "on", "module": mod, "sha256": sha})
+    br.SAVER_RUN["activity"] = clock[0] - 700
+    clock[0] += 70
+    assert tick() == "started"
+    assert br.mini_saver_step(ctx, {"do": "mini.saver", "set": "off"}) == (0, None)
+    assert not br.saver_state()["on"] and not br.saver_running() and mini.asked[-1] == "stop"
+    # paused: nothing asked
+    br.mini_saver_step(ctx, {"do": "mini.saver", "set": "on", "module": mod, "sha256": sha})
+    br.ensure_dirs()
+    open(br.qdir("PAUSE"), "w").write("tests")
+    n = len(mini.asked)
+    clock[0] += 400
+    assert tick() is None and len(mini.asked) == n

@@ -314,6 +314,23 @@ jobs:
             radios/uv5rmini/mod/slim_small.h \
             c/fixed/sotto_fx_slim.c \
             c/fixed/fx_tables.c
+          # the screensaver (mod/saver.c): as the radio runs it and the simulator tests it
+          # (backlight off, panel asleep, clock left at 48 MHz), its slow-clock build (JieLi's
+          # clock code) and its bench builds (the battery's sag in four states; the clock steps)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/saver.c --level 4 \
+            -o "$RUNNER_TEMP/mods/saver.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/saver.c --level 4 -D SS_MHZ=24 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/saver24.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/saver.c --level 4 -D SS_MEASURE=1 -D SS_MHZ=12 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/ssmeas.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/saver.c --level 4 -D SS_PROBE=1 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/ssprobe.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/saver.c --level 4 -D SS_TRACE=1 -D SS_MHZ=12 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/sstrace.m5u"
           # the headset's voice kept and sent up the cable (mod/hspcm.c, for the pitch work): no air
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hspcm.c --level 5 \
             -o "$RUNNER_TEMP/mods/hspcm.m5u"
@@ -746,6 +763,10 @@ jobs:
           # module level 5: every controller function a host needs, found in the image's code
           system system-btsym tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --btsym "$RUNNER_TEMP/mods/btsym.m5u"
+          # the screensaver: dark (backlight off, panel asleep) while the cable is still answered,
+          # woken by UP (the panel and light back, the press not taken by the image), then by BFMX
+          system system-saver tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --saver "$RUNNER_TEMP/mods/saver.m5u"
           # the calibration module: the settings flash's ID and its block twice through SPI1, the
           # display's select held off, and nothing but the ID and the read command sent to it
           system system-cal tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
