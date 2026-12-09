@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmprobe-a",
+ "status": "queued",
+ "queued": "2026-12-09T15:47:23Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "cba4860d0726a8528f0aa2d19189f9799f101c31",
+  "path": "jobs/mini-fmprobe-a"
+ },
+ "runner_commit": "e49a506fe41c42c3b558b8b9ec75e69f333d8a80",
+ "updated": "2026-12-09T15:47:23Z"
+}
