@@ -177,8 +177,12 @@ static void say_later(const char *t) {
     d[i] = 0;
   }
 }
+/* "hs air seq=255 first=65535 n=9 " is 31 characters, then two hex digits a byte (a wide
+ * packet's line is ~140: job mini-hswide-6a9bff2-a overran a 120-byte line and hung at the end) */
+#define HS_AIR_LINE (40 + HS_PKT_SF * SLIM_BYTES * 2 + 1)
+_Static_assert(HS_AIR_LINE <= 206, "the image's say() keeps 206 characters of a line");
 static void air_line(uint32_t ms) {
-  char t[120], *p;
+  char t[HS_AIR_LINE], *p;
   const uint8_t *e = a_pkt[a_out % HS_AIR_HELD];
   uint32_t k, first = e[0] | (uint32_t)e[1] << 8;
   if (tx.st != LT_IDLE && (!HS_AIR_IN_OVER || tx.st >= LT_ID_LEAD || ms - a_last < 500u)) return;
