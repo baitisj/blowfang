@@ -1,0 +1,32 @@
+{
+ "id": "mini-ssbl-a",
+ "who": "saver",
+ "freq_mhz": "bench",
+ "minutes": 25,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:saverbl.m5u",
+   "sha256": "c4128bddd98c817ca9e7f0dc3bdcab6850e28c5525ec29cc10395b2c8e7f63b9",
+   "seconds": 900,
+   "timeout": 960
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 120
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
