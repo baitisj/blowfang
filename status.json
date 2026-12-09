@@ -9,8 +9,14 @@
   "who": "mini",
   "since": "2026-12-09T08:44:33Z"
  },
- "waiting": [],
- "last_poll": "2026-12-09T08:46:33Z",
+ "waiting": [
+  {
+   "id": "mini-micrec-a",
+   "who": "micprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-09T08:48:36Z",
  "error": null,
  "update": null,
  "battery": {
@@ -49,5 +55,5 @@
    "seen": "2026-12-09T08:44:33Z"
   }
  },
- "updated": "2026-12-09T08:46:33Z"
+ "updated": "2026-12-09T08:48:36Z"
 }
