@@ -5,6 +5,8 @@
  * on 40 fixed pseudo-random inputs and compares each sum with one worked out on the PC
  * (the table below, from xorshift32 inputs, exact arithmetic). Prints "ct bad k got exp" for the
  * first few that differ, then "ct end n=40 bad=B". No RF, no screen work, well under a second.
+ * On the Mini (2026-12-09): bad=30, the simulator's count, so the chip really loses the carry.
+ * Build it with `mini_mod.py build ... --lint expect`: the checker (pi32_lint.py) refuses it otherwise.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 

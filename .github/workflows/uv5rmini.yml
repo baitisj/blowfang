@@ -363,6 +363,15 @@ jobs:
             -D HF_SLIMC=1 -D HF_PROF=1 -D HF_CLKS=96,120 \
             --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
             -o "$RUNNER_TEMP/mods/hsfullslimcprof.m5u"
+          # sotto squish (full analysis every other block + slim coder), the build timed at 78%
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsfull.c --level 5 \
+            -D HF_SLIMC=1 -D SOTTO_SQUISH=3 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/hssquish.m5u"
+          # the carry test (mod/carryt.c) carries the compiler's carry fault on purpose: it builds
+          # only while the checker still finds it, so this line also shows the checker works
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/carryt.c --lint expect \
+            -o "$RUNNER_TEMP/mods/carryt.m5u"
           # step 7 (mod/hsplay.c): the host + 96 MHz + the link's receiver + the sotto 1200 decoder,
           # sotto heard on the air played into the headset: its size under the 64 KB limit, no name twice
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsplay.c --level 5 \
