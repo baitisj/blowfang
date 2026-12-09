@@ -21,20 +21,20 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-09T15:57:03Z",
+ "last_poll": "2026-12-09T16:05:13Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-09T15:45:56Z",
+   "utc": "2026-12-09T16:05:10Z",
    "state": "CHARGER",
-   "why": "8570 mV: on the charger or just off it",
-   "mv": 8570,
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
    "bars": 4,
-   "seen": "2026-12-09T15:45:56Z"
+   "seen": "2026-12-09T16:05:10Z"
   },
   "uv21": {
-   "utc": "2026-12-09T15:45:56Z",
+   "utc": "2026-12-09T16:05:10Z",
    "state": "UNKNOWN",
    "why": "the UV-21 cable: not in /home/baitisj/blowfang-work/state/cables.json (a serial.identify job with --save maps it)",
    "seen": "2026-12-06T17:33:15Z"
@@ -60,5 +60,5 @@
    "seen": "2026-12-09T15:55:02Z"
   }
  },
- "updated": "2026-12-09T15:57:03Z"
+ "updated": "2026-12-09T16:05:13Z"
 }
