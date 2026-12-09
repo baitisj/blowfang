@@ -1,12 +1,12 @@
 {
  "id": "mini-ssbl-a",
- "status": "queued",
- "queued": "2026-12-09T13:42:36Z",
+ "status": "running",
+ "since": "2026-12-09T13:42:43Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f883f360bd1d0febfb40d66fbf6931b5989e2658",
   "path": "jobs/mini-ssbl-a"
  },
  "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
- "updated": "2026-12-09T13:42:36Z"
+ "updated": "2026-12-09T13:42:43Z"
 }
