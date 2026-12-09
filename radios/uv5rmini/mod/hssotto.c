@@ -13,7 +13,9 @@
  *
  * A packet's data (ML_MAX = 40 bytes): 'S', the first superframe's number (2 bytes, low first,
  * counted from its own talk's start), the count (1..6), then the superframes; a packet never
- * carries two talks. -D LINK_WIDE=1: ML_WIDE packets of 58 bytes, the count 1..9.
+ * carries two talks. -D LINK_WIDE=1: ML_WIDE packets of 58 bytes, the count 1..9, behind each over's
+ * first packet, which stays a plain one with the call sign in it (an over cut short, by a stop or
+ * the image's time, still carries an ident).
  *
  * Lines on the cable, beside hshost's and hs_clk.h's:
  *   hs sotto talk=N sf=N slim=MEAN/MAX us full=N    when a talk ends (the encoder's time, 10 ms block)
@@ -192,7 +194,7 @@ static void air_line(uint32_t ms) {
 }
 
 /* the next packet of what is waiting, as link packet number pseq: its data in d, its length back */
-static int next_packet(uint8_t *d, uint32_t pseq) {
+static int next_packet(uint8_t *d, uint32_t pseq, uint32_t max) {
   uint32_t n = q_ready() - q_sent, k, base = 0, end = q_ready(), first;
   if (!n) return 0;
   for (k = 0; k < t_cnt; k++) {                    /* the talk this packet is of: its numbers from 0 */
@@ -200,7 +202,7 @@ static int next_packet(uint8_t *d, uint32_t pseq) {
     else if (t_at[k] < end) end = t_at[k];
   }
   n = end - q_sent;
-  if (n > HS_PKT_SF) n = HS_PKT_SF;
+  if (n > max) n = max;
   first = q_sent - base;
   d[0] = HS_AIR_TAG;
   d[1] = (uint8_t)first;
@@ -225,7 +227,7 @@ static int hs_app_poll(uint32_t ms) {
   if (tx.st != LT_IDLE) {                          /* an over is on */
     tx.no_id = !tx.id_only && !((!talking && q_sent >= q_n) || A->ms() - id_from >= HS_ID_MS);
     if (q_sent < q_ready() && tx.st < LT_ID_LEAD && !tx.has_next && tx.pkts < tx.many) {
-      n = next_packet(d, ++seq);                   /* the next packet behind the one going out */
+      n = next_packet(d, ++seq, HS_PKT_SF);        /* the next packet behind the one going out */
       link_tx_add(&tx, HS_PKT_TYPE, (int)(seq & 0xFFu), d, n);
     }
     if (link_tx_step(A, &lk, &tx)) return 1;
@@ -258,9 +260,9 @@ static int hs_app_poll(uint32_t ms) {
     link_tx_id(A, &tx, HS_PA);
     return 1;
   }
-  n = next_packet(d, ++seq);
+  n = next_packet(d, ++seq, (ML_MAX - 4) / SLIM_BYTES);   /* an over's first: a plain packet, AG7EW in it */
   if (!id_owed) { id_owed = 1; id_tried = 0; id_from = A->ms(); }
-  link_tx_begin(A, &tx, HS_PKT_TYPE, (int)(seq & 0xFFu), d, n, HS_PA);
+  link_tx_begin(A, &tx, ML_DATA, (int)(seq & 0xFFu), d, n, HS_PA);
   link_tx_many(&tx);
   return 1;
 }
