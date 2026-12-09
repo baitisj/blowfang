@@ -21,3 +21,10 @@ analog-bus routines (p33.c.o from cpu.a), from Jieli-Tech/fw-AC63_BT_SDK at comm
 fdc018de81629e21e594d677cf05f87d288be0f0, copyright Zhuhai JieLi Technology Co., Ltd., licensed
 under the Apache License 2.0 (http://www.apache.org/licenses/LICENSE-2.0). The archives are
 fetched at build time and are not part of this repository.
+
+miccodec.m5u (built from miccodec.c with tools/mini_mod.py --jl-lib media.a:audio_adc.c.o)
+contains, besides blowfang's own code, JieLi's audio ADC driver (audio_adc.c.o from media.a),
+from Jieli-Tech/fw-AC63_BT_SDK at commit fdc018de81629e21e594d677cf05f87d288be0f0, copyright
+Zhuhai JieLi Technology Co., Ltd., licensed under the Apache License 2.0
+(http://www.apache.org/licenses/LICENSE-2.0). The archive is fetched at build time and is not
+part of this repository.
