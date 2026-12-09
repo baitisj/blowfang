@@ -40,6 +40,7 @@
  *                 put unless a bench build asks (24, 12, 8, 6, 4, 2 all ran)
  *   SS_MAX_S=0    wake by itself after this many seconds (0: never)
  *   SS_WAKE_RX=0  1: wake when the squelch opens
+ *   SS_PANEL=1    0: the backlight off only, the panel left awake
  *   SS_LOG_S=0    say "ss bat s=SECONDS bat=N" this often while dark (the bench's long runs)
  *   SS_MEASURE=1  no screensaver: the bench's measurement. The battery is read through the
  *                 chip's converter in four states, each held SS_HOLD_MS, in the order
@@ -98,6 +99,9 @@
 #endif
 #ifndef SS_TRACE_SLOW_AT
 #define SS_TRACE_SLOW_AT 36
+#endif
+#ifndef SS_PANEL
+#define SS_PANEL 1
 #endif
 #ifndef SS_LOG_S
 #define SS_LOG_S 0
@@ -470,7 +474,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #elif SS_MEASURE
   return measure(id48, r38);
 #endif
-  dark(1);
+  dark(SS_PANEL);
   if (SS_MHZ != 48) {
     clk_to(SS_MHZ * 1000000u);
     ok = bus_ok(id48, r38);
