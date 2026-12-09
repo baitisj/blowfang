@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-fm2m-b",
-   "who": "fmprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-fm2m-b",
+  "who": "fmprobe",
+  "since": "2026-12-09T21:04:34Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-09T21:04:26Z",
  "error": null,
  "update": null,
@@ -55,8 +53,8 @@
   "on": true,
   "idle_min": 10,
   "running": true,
-  "last": null,
-  "since": null
+  "last": "module running",
+  "since": "2026-12-09T21:04:29Z"
  },
- "updated": "2026-12-09T21:04:26Z"
+ "updated": "2026-12-09T21:04:34Z"
 }
