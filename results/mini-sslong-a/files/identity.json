@@ -1,0 +1,58 @@
+[
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07F sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=3029363 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T12:41:43Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07F sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=3149852 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T12:43:44Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07D sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=3270334 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T12:45:44Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=067 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=4119546 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=726 mv=7895 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T12:59:54Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=4240142 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T13:01:54Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07D sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=4360633 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T13:03:55Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07F sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=4481116 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T13:05:55Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07D sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=4601603 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-09T13:07:55Z",
+  "radio": "uv5rmini"
+ }
+]

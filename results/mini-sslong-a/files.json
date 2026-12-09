@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 2674,
+  "sha256": "7ce9bea9754b683c92ff2e392f4f2f41d3e04ff784159d14d5285cecb34156e0",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-sslong-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 6611,
+  "sha256": "e46aa5509f9fa40698e5cac05b9422e323c4f0e9d5bd0c3ffdeeb5e389a11b8b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-sslong-a/mini-system.out"
+ }
+]

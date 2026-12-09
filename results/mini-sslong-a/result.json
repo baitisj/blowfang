@@ -1,12 +1,132 @@
 {
  "id": "mini-sslong-a",
- "status": "running",
- "since": "2026-12-09T12:41:41Z",
+ "who": "saver",
+ "started": "2026-12-09T12:41:43Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T12:41:43Z",
+   "ended": "2026-12-09T12:41:43Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-09T12:41:43Z",
+   "ended": "2026-12-09T12:43:43Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-09T12:43:43Z",
+   "ended": "2026-12-09T12:43:44Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-09T12:43:44Z",
+   "ended": "2026-12-09T12:45:44Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-09T12:45:44Z",
+   "ended": "2026-12-09T12:45:44Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-09T12:45:44Z",
+   "ended": "2026-12-09T12:59:53Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mini.system",
+   "started": "2026-12-09T12:59:53Z",
+   "ended": "2026-12-09T12:59:54Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-09T12:59:54Z",
+   "ended": "2026-12-09T13:01:54Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-09T13:01:54Z",
+   "ended": "2026-12-09T13:01:54Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-09T13:01:54Z",
+   "ended": "2026-12-09T13:03:54Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "mini.system",
+   "started": "2026-12-09T13:03:54Z",
+   "ended": "2026-12-09T13:03:55Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-09T13:03:55Z",
+   "ended": "2026-12-09T13:05:55Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "mini.system",
+   "started": "2026-12-09T13:05:55Z",
+   "ended": "2026-12-09T13:05:55Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "wait",
+   "started": "2026-12-09T13:05:55Z",
+   "ended": "2026-12-09T13:07:55Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "mini.system",
+   "started": "2026-12-09T13:07:55Z",
+   "ended": "2026-12-09T13:07:55Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d2a2ed1fcb1e",
+ "head": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
+ "ended": "2026-12-09T13:07:55Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3ee6742ed44ee32d1ad4b27235469f00ec6de15e",
   "path": "jobs/mini-sslong-a"
  },
  "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
- "updated": "2026-12-09T12:41:41Z"
+ "updated": "2026-12-09T13:07:57Z"
 }
