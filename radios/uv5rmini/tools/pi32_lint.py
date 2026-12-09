@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Looks in linked pi32v2 code (the Mini's CPU) for two things the pinned compiler
-(pi32v2-llvm 23.1.6-2, -Os) was caught doing, both proven wrong on the radio on 2026-12-09
-(docs: radios/uv5rmini/README.md "Compiler faults"):
+"""Looks in linked pi32v2 code (the Mini's CPU) for the things the pinned compiler
+(pi32v2-llvm 23.1.6-2, -Os) was caught doing on 2026-12-09, the first two proven wrong on
+the radio (docs: radios/uv5rmini/README.md "Compiler faults"):
 
   carry  a 64-bit sum's carry lost. The low words are added, then something that changes the
          flags (seen: a 64-bit pair shift, "r7_r6 >>= 15") runs before the add-with-carry of
@@ -13,6 +13,10 @@
              r8 = [sp+80] | [sp+80] = r8 | [sp+84] = r9 | r9 = [sp+84]
   twice  the same pair stored twice in a few instructions with neither register written
          between: seen only next to `spill`, and never in sound code.
+  unset  a 64-bit pair stored to the stack whose high register nothing in the function has
+         written yet: a 32-bit value widened without its zero, the high half being whatever
+         the caller left in that register (and read back later as if it were 0):
+             r10 = [r1+0] | [sp+72] = r10 | [sp+76] = r11        (r11 never written before)
 
 Neither shows on a PC build of the same C, so a bit-exact PC twin does not prove a module's
 64-bit arithmetic: this look at the code the radio will run does (and a hash from the radio).
@@ -147,6 +151,26 @@ def lint(listing):
                     if not ({lo_reg, hi_reg} & between) and not any(insns[i][0] in labels for i in range(j + 2, k + 1)):
                         found.append(("twice", name, addr, show(j, k + 1)))
                     break
+    # unset: by whole functions (a local label, ".L...", does not start one)
+    whole = []
+    for name, _, insns in funcs:
+        if name.startswith(".L") and whole:
+            whole[-1][1].extend(insns)
+        else:
+            whole.append((name, list(insns)))
+    for name, insns in whole:
+        written = set()
+        for k, (addr, text) in enumerate(insns):
+            m = SP_STORE.match(text)
+            hi = SP_STORE.match(insns[k + 1][1]) if m and k + 1 < len(insns) else None
+            if m and hi and int(hi.group(1) or 0) == int(m.group(1) or 0) + 4:
+                lo_reg, hi_reg = m.group(2), hi.group(2)
+                # r4 and up: r0-r3 come in with the arguments, and a register saved for the
+                # caller goes out by the push at the function's start, not by a store like this
+                if int(hi_reg[1:]) == int(lo_reg[1:]) + 1 >= 5 and lo_reg in written and hi_reg not in written:
+                    found.append(("unset", name, addr, [f"{x:x}: {t}" for x, t in insns[max(k - 1, 0):k + 2]]))
+            written |= writes(text)
+    found.sort(key=lambda f: f[2])
     return found
 
 
@@ -201,6 +225,7 @@ T_SOUND = """
 """
 T_SPILL = """
 000125b0 <harm_fit>:
+   12664:      		r9 = 0  #
    127be:      		r7 = h[r10+0] (s)
    127c0:      		r8 = [sp+80]
    127c2:      		[sp+80] = r8
@@ -209,6 +234,23 @@ T_SPILL = """
    127c8:      		[sp+80] = r8
    127ca:      		[sp+84] = r9
    127cc:      		r3 = r9 * r7
+"""
+T_UNSET = """
+00010dea <decide_from>:
+   10dea:      		[--sp] = {rets, r15-r4}
+   10dec:      		sp += -3948
+   10df0:      		r9 = r1
+   10e8c:      		r10 = [r1+0]
+   10e90:      		r0 = 20128
+   10e94:      		[sp+32] = r8
+   10e96:      		r13 = r8 + r0
+   10e9a:      		[sp+72] = r10
+   10e9c:      		[sp+76] = r11
+   10e9e:      		[sp+20] = r9
+   10f40:      		r11 = 0
+   10f42:      		r10 = r6
+   10f44:      		[sp+64] = r10
+   10f46:      		[sp+68] = r11
 """
 T_BRANCH = """
 00010000 <f>:
@@ -229,6 +271,8 @@ def selftest():
     assert kinds(T_SPILL) == [("spill", 0x127c2), ("twice", 0x127c8)], kinds(T_SPILL)
     # a compare between the add and its carry, and a branch that lands between them
     assert kinds(T_BRANCH) == [("carry", 0x10006), ("carry", 0x1000e)], kinds(T_BRANCH)
+    # the high register is stored before anything wrote it; once it is written, the store is sound
+    assert kinds(T_UNSET) == [("unset", 0x10e9a)], kinds(T_UNSET)
     assert writes("r7_r6 >>= 15") == {"r7", "r6"} and writes("[sp+4] = r0") == set()
     print("pi32_lint selftest ok")
 
