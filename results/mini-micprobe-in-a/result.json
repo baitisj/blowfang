@@ -1,12 +1,57 @@
 {
  "id": "mini-micprobe-in-a",
- "status": "running",
- "since": "2026-12-09T08:12:51Z",
+ "who": "micprobe",
+ "started": "2026-12-09T08:12:53Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T08:12:53Z",
+   "ended": "2026-12-09T08:12:54Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "ic7100.tune",
+   "started": "2026-12-09T08:12:54Z",
+   "ended": "2026-12-09T08:12:58Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "ic7100.power0",
+   "started": "2026-12-09T08:12:58Z",
+   "ended": "2026-12-09T08:12:58Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "ic7100.af",
+   "started": "2026-12-09T08:12:58Z",
+   "ended": "2026-12-09T08:13:01Z",
+   "rc": 1,
+   "why": "AF reads 0.043, not 0.300"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae",
+ "head": "73947f7a64aea0b71dd5b65d98b823675123b6c7",
+ "reason": "step 4 (ic7100.af): AF reads 0.043, not 0.300",
+ "ended": "2026-12-09T08:13:02Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "4ba7bc6a61a9958599d1f9fe31df76c0282d08ec",
   "path": "jobs/mini-micprobe-in-a"
  },
  "runner_commit": "73947f7a64aea0b71dd5b65d98b823675123b6c7",
- "updated": "2026-12-09T08:12:51Z"
+ "updated": "2026-12-09T08:13:02Z"
 }

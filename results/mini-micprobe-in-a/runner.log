@@ -1,0 +1,48 @@
+2026-12-09T08:12:53Z job mini-micprobe-in-a by micprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae at 73947f7a64aea0b71dd5b65d98b823675123b6c7
+2026-12-09T08:12:53Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T08:12:54Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=078 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=130157 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T08:12:54Z   {
+2026-12-09T08:12:54Z    "bat": "741",
+2026-12-09T08:12:54Z    "batt_mv": 8058,
+2026-12-09T08:12:54Z    "batt_n8": 185,
+2026-12-09T08:12:54Z    "batt_raw": 741,
+2026-12-09T08:12:54Z    "bop": "235",
+2026-12-09T08:12:54Z    "build": 8,
+2026-12-09T08:12:54Z    "bus": "09",
+2026-12-09T08:12:54Z    "cal": "1",
+2026-12-09T08:12:54Z    "dbm_est": -114,
+2026-12-09T08:12:54Z    "hz": "440850000",
+2026-12-09T08:12:54Z    "key": "FF",
+2026-12-09T08:12:54Z    "keys": "none",
+2026-12-09T08:12:54Z    "lcdfault": "0",
+2026-12-09T08:12:54Z    "lv": "078",
+2026-12-09T08:12:54Z    "mod": "2",
+2026-12-09T08:12:54Z    "mon": "0",
+2026-12-09T08:12:54Z    "ms": "130157",
+2026-12-09T08:12:54Z    "mv": "8058",
+2026-12-09T08:12:54Z    "nor": "C46015",
+2026-12-09T08:12:54Z    "pa_most": 180,
+2026-12-09T08:12:54Z    "pam": "B4",
+2026-12-09T08:12:54Z    "ptt": "0",
+2026-12-09T08:12:54Z    "r30": "BFF1",
+2026-12-09T08:12:54Z    "rf": "4829",
+2026-12-09T08:12:54Z    "rf_chip_ok": true,
+2026-12-09T08:12:54Z    "spi": "41BB07FF",
+2026-12-09T08:12:54Z    "spi_id": "83760F",
+2026-12-09T08:12:54Z    "sq": "0",
+2026-12-09T08:12:54Z    "tkf": "0",
+2026-12-09T08:12:54Z    "tune": "1",
+2026-12-09T08:12:54Z    "tx_power_ok": 1,
+2026-12-09T08:12:54Z    "wd": "1C"
+2026-12-09T08:12:54Z   }
+2026-12-09T08:12:54Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=078 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=130157 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T08:12:54Z step 1 (mini.system) rc=0
+2026-12-09T08:12:54Z IC-7100 RF power 0.40 > 0.00: setting 0
+2026-12-09T08:12:58Z IC-7100 F 445850000 M FM RFPOWER 0.00
+2026-12-09T08:12:58Z step 2 (ic7100.tune) rc=0
+2026-12-09T08:12:58Z IC-7100 RFPOWER 0.00
+2026-12-09T08:12:58Z step 3 (ic7100.power0) rc=0
+2026-12-09T08:13:01Z IC-7100 AF 0.043 (was 0.039 before the job)
+2026-12-09T08:13:01Z step 4 (ic7100.af) rc=1 (AF reads 0.043, not 0.300)
+2026-12-09T08:13:02Z IC-7100 AF 0.012 (was 0.039 before the job)
+2026-12-09T08:13:02Z job mini-micprobe-in-a failed: step 4 (ic7100.af): AF reads 0.043, not 0.300
