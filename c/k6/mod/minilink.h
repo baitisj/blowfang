@@ -22,6 +22,9 @@
      4..43  data
      46..50 the call sign, AG7EW (every over also ends with it in Morse)
      62,63  CRC-16/CCITT-FALSE of bytes 0..61, high byte first
+   A ML_WIDE packet (the UV-5R Mini's headset sotto, radios/uv5rmini/mod/link.h) carries its data
+   in bytes 4..61 (n up to ML_WIDE_MAX) and no call sign there: its sender keys AG7EW in Morse at
+   the end of its transmissions and every 10 minutes (97.119), as every over here can.
 
    The two chips hand a FIFO word's bytes over in different orders (sottorx_core.h SR_SWAP), and
    plain FSK has a polarity which the chip's sync search does not mind (the pager learns its
@@ -38,6 +41,8 @@
 #define ML_DATA 1
 #define ML_ECHO 2
 #define ML_MAX 40
+#define ML_WIDE 3               /* data in bytes 4..61, no call sign in the packet */
+#define ML_WIDE_MAX 58
 #define ML_LEN 64
 #define ML_HZ 440850000u
 #define ML_CALL "AG7EW"
@@ -76,14 +81,16 @@ static inline uint32_t ml_crc16(const uint8_t *p) {
 /* pkt: the 64 bytes for the air (first byte on air first) of a packet of this type */
 static inline void ml_frame(uint8_t *pkt, int type, int seq, const uint8_t *data, int n) {
   uint32_t c;
-  if (n > ML_MAX) n = ML_MAX;
+  int max = type == ML_WIDE ? ML_WIDE_MAX : ML_MAX;
+  if (n > max) n = max;
   for (int i = 0; i < ML_LEN; i++) pkt[i] = 0;
   pkt[0] = (uint8_t)ML_MAGIC;
   pkt[1] = (uint8_t)type;
   pkt[2] = (uint8_t)seq;
   pkt[3] = (uint8_t)n;
   for (int i = 0; i < n; i++) pkt[4 + i] = data[i];
-  for (int i = 0; i < 5; i++) pkt[46 + i] = (uint8_t)ML_CALL[i];
+  if (type != ML_WIDE)
+    for (int i = 0; i < 5; i++) pkt[46 + i] = (uint8_t)ML_CALL[i];
   c = ml_crc16(pkt);
   pkt[62] = (uint8_t)(c >> 8);
   pkt[63] = (uint8_t)c;
@@ -96,7 +103,7 @@ static inline int ml_open(const uint8_t *air, uint8_t *out) {
   for (int way = 0; way < 4; way++) {
     for (int i = 0; i < ML_LEN; i++) out[i] = (uint8_t)(air[way & 1 ? i ^ 1 : i] ^ (way & 2 ? 0xFF : 0));
     ml_pn9(out);
-    if (out[0] == ML_MAGIC && out[3] <= ML_MAX &&
+    if (out[0] == ML_MAGIC && out[3] <= (out[1] == ML_WIDE ? ML_WIDE_MAX : ML_MAX) &&
         ml_crc16(out) == ((uint32_t)out[62] << 8 | out[63]))
       return 1 + way;
   }

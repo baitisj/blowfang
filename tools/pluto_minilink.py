@@ -52,6 +52,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 
 ML_MAGIC, ML_DATA, ML_ECHO, ML_MAX, ML_LEN = 0xAB, 1, 2, 40, 64      # c/k6/mod/minilink.h
+ML_WIDE, ML_WIDE_MAX = 3, 58    # a packet with its data in bytes 4..61 and no call sign (the Mini's fast link)
 ML_CALL = b"AG7EW"
 ML_PRE_AIR = 64              # 0x55 bytes on the air before a packet's sync (the radios: 20 of the chip's, 44 in the FIFO)
 ML_SYNC = bytes([0x07, 0x6B, 0x3E, 0x36])                           # ml_air
@@ -91,12 +92,14 @@ def crc16(data):
 
 
 def packet(kind, seq, data):
-    """the 64 bytes for the air (ml_frame): magic, type, sequence, n, data, the call, a CRC, whitened"""
-    data = bytes(data)[:ML_MAX]
+    """the 64 bytes for the air (ml_frame): magic, type, sequence, n, data, the call (not in a
+    ML_WIDE packet), a CRC, whitened"""
+    data = bytes(data)[:ML_WIDE_MAX if kind == ML_WIDE else ML_MAX]
     p = bytearray(ML_LEN)
     p[0], p[1], p[2], p[3] = ML_MAGIC, kind, seq & 0xFF, len(data)
     p[4:4 + len(data)] = data
-    p[46:51] = ML_CALL
+    if kind != ML_WIDE:
+        p[46:51] = ML_CALL
     p[62:64] = crc16(p[:62]).to_bytes(2, "big")
     return bytes(a ^ b for a, b in zip(p, PN9))
 
@@ -109,7 +112,8 @@ def open_packet(air):
         return None
     for way in range(4):
         p = bytes((air[i ^ 1 if way & 1 else i] ^ (0xFF if way & 2 else 0)) ^ PN9[i] for i in range(ML_LEN))
-        if p[0] == ML_MAGIC and p[3] <= ML_MAX and crc16(p[:62]) == int.from_bytes(p[62:], "big"):
+        if (p[0] == ML_MAGIC and p[3] <= (ML_WIDE_MAX if p[1] == ML_WIDE else ML_MAX)
+                and crc16(p[:62]) == int.from_bytes(p[62:], "big")):
             return way + 1, p[1], p[2], p[4:4 + p[3]]
     return None
 
@@ -119,7 +123,7 @@ def over_bytes(frames, seq, copies=COPIES, baud=BAUD, pre_next=None):
     and the sync, 0x55 for TAIL_S. pre_next: the preamble of every copy after the over's first is
     the chip's own 20 bytes and pre_next more (the Mini's mod/link.h LINK_PRE_NEXT); None: all
     get ML_PRE_AIR"""
-    sent = [packet(ML_DATA, seq + i, f) for i, f in enumerate(frames) for _ in range(copies)]
+    sent = [packet(ML_WIDE if len(f) > ML_MAX else ML_DATA, seq + i, f) for i, f in enumerate(frames) for _ in range(copies)]
     nxt = ML_PRE_AIR if pre_next is None else 20 + pre_next
     lead, tail = (b"\x55" * -(-int(t * baud) // 8) for t in (LEAD_S, TAIL_S))
     return lead + b"".join(b"\x55" * (ML_PRE_AIR if j == 0 else nxt) + ML_SYNC + p for j, p in enumerate(sent)) + tail
@@ -137,7 +141,7 @@ def over_track(frames, seq, dev=3000.0, copies=COPIES, baud=BAUD, pre_next=None,
                        -1.0, 1.0) * dev
     if gap_ms <= 0:
         return mod(over_bytes(frames, seq, copies, baud, pre_next))
-    sent = [packet(ML_DATA, seq + i, f) for i, f in enumerate(frames) for _ in range(copies)]
+    sent = [packet(ML_WIDE if len(f) > ML_MAX else ML_DATA, seq + i, f) for i, f in enumerate(frames) for _ in range(copies)]
     nxt = ML_PRE_AIR if pre_next is None else 20 + pre_next
     lead, tail = (b"\x55" * -(-int(t * baud) // 8) for t in (LEAD_S, TAIL_S))
     gap = np.zeros(int(FS_TRACK * gap_ms / 1000.0))
@@ -318,12 +322,14 @@ class PlutoRadio:
 
     def __init__(self, rig, log, dev=3000.0, sleep=asyncio.sleep, now=time.monotonic, baud=BAUD, beacon=0,
                  beacon_after=0.0, gears=None, echo=False, heard=None, copies=COPIES, pre_next=None,
-                 over_pkts=OVER_PKTS, gap_ms=0.0):
+                 over_pkts=OVER_PKTS, wide=False, gap_ms=0.0):
         self.rig, self.log, self.dev, self.sleep, self.now, self.baud = rig, log, dev, sleep, now, baud
         # --copies, --pre-next, --over-pkts: the Mini's fast link (mod/link.h LINK_COPIES,
         # LINK_PRE_NEXT, LINK_MANY_PKTS): each packet once, a short preamble after an over's
         # first, more packets an over
         self.copies, self.pre_next, self.over_pkts = copies, pre_next, over_pkts
+        # --wide: frames of up to ML_WIDE_MAX bytes taken; a frame over ML_MAX goes as a ML_WIDE packet
+        self.frame_max = ML_WIDE_MAX if wide else ML_MAX
         self.gap_ms = gap_ms            # --gap-ms: bare carrier between copies, as a radio sender leaves
         # --heard FILE: every new data packet heard, one JSON line each (utc, seq, data in hex), for
         # a tool that checks what came over the air against the sender's own record
@@ -414,7 +420,7 @@ class PlutoRadio:
                         self.last = (p["kind"], p["seq"], self.now())
                         if again:
                             continue
-                        if p["kind"] == ML_DATA:
+                        if p["kind"] in (ML_DATA, ML_WIDE):
                             self.stats["packets_heard"] += 1
                             new.append(p["seq"])
                             host.heard(p["data"])
@@ -523,7 +529,7 @@ def run(a):
         raise SystemExit("--gap-ms 0..300")
     radio = PlutoRadio(rig, log, dev=a.dev, baud=baud, beacon=beacon, beacon_after=after, gears=gears,
                        echo=bool(getattr(a, "echo", False)), heard=getattr(a, "heard", None),
-                       copies=copies, pre_next=pre_next, over_pkts=over_pkts,
+                       copies=copies, pre_next=pre_next, over_pkts=over_pkts, wide=bool(getattr(a, "wide", False)),
                        gap_ms=float(getattr(a, "gap_ms", 0.0) or 0.0))
     out = {"radio": "pluto", "modems": []}
     print(f"link modem on {a.hz} Hz for {a.minutes:g} min: TX gain {a.gain:g} dB, +-{a.dev:g} Hz, RX gain {a.rx_gain} dB"

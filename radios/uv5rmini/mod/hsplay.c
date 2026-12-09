@@ -42,7 +42,12 @@
 #define HS_PLAY_LEAD_MS 300u
 #endif
 #define HS_Q_SF (HS_TALK_S * 25)        /* 25 superframes a second */
+#if LINK_WIDE
+#define HS_PKT_SF 9                     /* a full packet from a LINK_WIDE hssotto */
+#else
 #define HS_PKT_SF 6
+#endif
+#define HS_PKT_MAX 9                    /* what either sends */
 #define HS_AIR_TAG 'S'
 #define SLIM_BYTES 6
 
@@ -120,9 +125,9 @@ static uint32_t rl_n, rl_out, t_quiet;
 
 static int rx_step(uint32_t ms) {
   int way = link_poll(A, &lk);
-  if (way && lk.pkt[1] == ML_DATA && lk.pkt[3] >= 4 && lk.pkt[4] == HS_AIR_TAG) {
+  if (way && (lk.pkt[1] == ML_DATA || lk.pkt[1] == ML_WIDE) && lk.pkt[3] >= 4 && lk.pkt[4] == HS_AIR_TAG) {
     uint32_t first = lk.pkt[5] | (uint32_t)lk.pkt[6] << 8, n = lk.pkt[7], k, fresh = 0;
-    if (n > HS_PKT_SF || 4 + n * SLIM_BYTES > lk.pkt[3]) n = 0;
+    if (n > HS_PKT_MAX || 4 + n * SLIM_BYTES > lk.pkt[3]) n = 0;
     if (first == 0 && n && r_n && (r_got[0] & 1u) && memcmp(r_sf, lk.pkt + 8, SLIM_BYTES)) {
       r_n = 0;                                     /* a new talk's first packet: the old one is dropped */
       memset(r_got, 0, sizeof r_got);
