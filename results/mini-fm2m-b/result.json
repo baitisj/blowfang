@@ -1,12 +1,52 @@
 {
  "id": "mini-fm2m-b",
- "status": "running",
- "since": "2026-12-09T21:04:34Z",
+ "who": "fmprobe",
+ "started": "2026-12-09T21:04:36Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-09T21:04:36Z",
+   "ended": "2026-12-09T21:04:37Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-09T21:04:37Z",
+   "ended": "2026-12-09T21:04:39Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-09T21:04:39Z",
+   "ended": "2026-12-09T21:05:09Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-09T21:05:09Z",
+   "ended": "2026-12-09T21:06:07Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d9718c0775a1",
+ "head": "d9718c0775a173629ce87bca3ba385d9775b1275",
+ "ended": "2026-12-09T21:07:02Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no bat= in its report: a system image before image 7"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "63b1d375c36725d26ecb1ba461dc902d4120009c",
   "path": "jobs/mini-fm2m-b"
  },
  "runner_commit": "d9718c0775a173629ce87bca3ba385d9775b1275",
- "updated": "2026-12-09T21:04:34Z"
+ "updated": "2026-12-09T21:07:27Z"
 }

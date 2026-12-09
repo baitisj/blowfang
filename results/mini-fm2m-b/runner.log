@@ -1,0 +1,58 @@
+2026-12-09T21:04:36Z job mini-fm2m-b by fmprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-d9718c0775a1 at d9718c0775a173629ce87bca3ba385d9775b1275
+2026-12-09T21:04:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-d9718c0775a1/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T21:04:37Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=12876075 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=729 mv=7927 cal=1 nor=C46015 pam=B4
+2026-12-09T21:04:37Z   {
+2026-12-09T21:04:37Z    "bat": "729",
+2026-12-09T21:04:37Z    "batt_mv": 7927,
+2026-12-09T21:04:37Z    "batt_n8": 182,
+2026-12-09T21:04:37Z    "batt_raw": 729,
+2026-12-09T21:04:37Z    "bop": "235",
+2026-12-09T21:04:37Z    "build": 8,
+2026-12-09T21:04:37Z    "bus": "09",
+2026-12-09T21:04:37Z    "cal": "1",
+2026-12-09T21:04:37Z    "dbm_est": -119,
+2026-12-09T21:04:37Z    "hz": "440850000",
+2026-12-09T21:04:37Z    "key": "FF",
+2026-12-09T21:04:37Z    "keys": "none",
+2026-12-09T21:04:37Z    "lcdfault": "0",
+2026-12-09T21:04:37Z    "lv": "06E",
+2026-12-09T21:04:37Z    "mod": "2",
+2026-12-09T21:04:37Z    "mon": "0",
+2026-12-09T21:04:37Z    "ms": "12876075",
+2026-12-09T21:04:37Z    "mv": "7927",
+2026-12-09T21:04:37Z    "nor": "C46015",
+2026-12-09T21:04:37Z    "pa_most": 180,
+2026-12-09T21:04:37Z    "pam": "B4",
+2026-12-09T21:04:37Z    "ptt": "0",
+2026-12-09T21:04:37Z    "r30": "BFF1",
+2026-12-09T21:04:37Z    "rf": "4829",
+2026-12-09T21:04:37Z    "rf_chip_ok": true,
+2026-12-09T21:04:37Z    "spi": "41BB07FF",
+2026-12-09T21:04:37Z    "spi_id": "83760F",
+2026-12-09T21:04:37Z    "sq": "0",
+2026-12-09T21:04:37Z    "tkf": "0",
+2026-12-09T21:04:37Z    "tune": "1",
+2026-12-09T21:04:37Z    "tx_power_ok": 1,
+2026-12-09T21:04:37Z    "wd": "1C"
+2026-12-09T21:04:37Z   }
+2026-12-09T21:04:37Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=12876075 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=729 mv=7927 cal=1 nor=C46015 pam=B4
+2026-12-09T21:04:37Z step 1 (mini.system) rc=0
+2026-12-09T21:04:37Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-d9718c0775a1/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-fm2m-b/fm2m.m5u 140
+2026-12-09T21:04:39Z step 2 (mini.system) rc=0
+2026-12-09T21:05:09Z step 3 (wait) rc=0
+2026-12-09T21:05:09Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-d9718c0775a1/tools/pluto_bench.py --as fmprobe --jeff-ok mini-fm2m-b steps /home/baitisj/blowfang-work/runs/inbox/mini-fm2m-b/tone1k-6s.wav --gains -50,-30 --hz 146520000 --pause 15 --out /home/baitisj/blowfang-work/runs/queue/mini-fm2m-b/steps.json
+outside 70 cm under Jeff's OK for job mini-fm2m-b: Jeff's OK 2026-12-09 18:15Z (decision card, thread on the Mini's JieLi chip): the Pluto on 146.520 at low power, ID first and last, while the Mini's own FM tuner listens
+outside 70 cm under Jeff's OK for job mini-fm2m-b: Jeff's OK 2026-12-09 18:15Z (decision card, thread on the Mini's JieLi chip): the Pluto on 146.520 at low power, ID first and last, while the Mini's own FM tuner listens
+/home/baitisj/blowfang-work/worktrees/inbox-d9718c0775a1/tools/pluto_bench.py:805: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+steps: 2 sends of tone1k-6s.wav (6.0 s), peak deviation 1500 Hz before pre-emphasis, 1501 Hz sent, gains -50,-30 dB
+outside 70 cm under Jeff's OK for job mini-fm2m-b: Jeff's OK 2026-12-09 18:15Z (decision card, thread on the Mini's JieLi chip): the Pluto on 146.520 at low power, ID first and last, while the Mini's own FM tuner listens
+steps gain -50: 13.4 s on 146520000 Hz (LO 146520000.0), gain -50.0 dB, rate 2400000, RF on
+start 21:05:10Z
+end 21:05:23Z: 13.4 s of signal in 13.3 s (kept up)
+outside 70 cm under Jeff's OK for job mini-fm2m-b: Jeff's OK 2026-12-09 18:15Z (decision card, thread on the Mini's JieLi chip): the Pluto on 146.520 at low power, ID first and last, while the Mini's own FM tuner listens
+steps gain -30: 13.4 s on 146520000 Hz (LO 146520000.0), gain -30.0 dB, rate 2400000, RF on
+start 21:05:38Z
+end 21:05:52Z: 13.4 s of signal in 13.3 s (kept up)
+2026-12-09T21:06:07Z step 4 (pluto) rc=0
+2026-12-09T21:07:02Z job mini-fm2m-b done
