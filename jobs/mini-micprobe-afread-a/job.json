@@ -1,0 +1,12 @@
+{
+ "id": "mini-micprobe-afread-a",
+ "who": "micprobe",
+ "freq_mhz": "bench",
+ "minutes": 2,
+ "steps": [
+  {
+   "do": "ic7100.af",
+   "level": "restore"
+  }
+ ]
+}
