@@ -87,7 +87,14 @@ REMOTE_NO_STEPS = ("k6.install", "k6.flash", "k6.update", "uv380.flash", "pluto.
 SOURCES_STEPS = ("uv380.send", "uv380.m17", "uv380.ysf", "uv380.voice", "uv380.sotto", "uv380.rx", "uv21.mod",
                  "mod.run", "mod.air")
 PATH_FIELDS = ("bundle", "image", "module", "radio_tool", "core")
-RUNNER_FILES = ("bench_runner.py", "bench_inbox.py", "bench_battery.py", "k6_bench.py", "k6-reset-trigger.sh")
+RUNNER_FILES = (
+    "bench_runner.py",
+    "bench_inbox.py",
+    "bench_battery.py",
+    "bench_jeff_ok.py",
+    "k6_bench.py",
+    "k6-reset-trigger.sh",
+)
 # What an inbox job's branch_tools_commit may bring from a claude/ branch (Jeff, 2026-12-07: "Make
 # it so. Let's make building and iterating on ram modules quick", and his card the same day): the
 # per-radio tools on the path of a RAM module run, and no more. A pattern's * stays inside one

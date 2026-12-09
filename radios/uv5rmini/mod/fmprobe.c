@@ -65,7 +65,11 @@
 #endif
 #ifndef FP_MODE
 #define FP_MODE 0                       /* 0: the survey (steps 3-7); 1: the watch (fp_watch);
-                                           2: a reset only (the watchdog), after a watch that returned */
+                                           2: a reset only (the watchdog), after a watch that returned;
+                                           3: the known-signal listen (fp_listen) */
+#endif
+#ifndef FP_LISTEN_KHZ
+#define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
 #endif
 #ifndef FP_DWELL_KHZ
 #define FP_DWELL_KHZ 144390u            /* the watch's long listen: 2 m APRS */
@@ -467,9 +471,10 @@ static void fp_sweep(const char *tag, u32 lo_khz, u32 hi_khz, u32 step_khz, u32 
  *    bursts show against the floor if the tuner really locks there.
  * b. FP_HARM_S seconds of sweeps where a carrier on 440.850 lands in the IF through the LO's 3rd
  *    or 5th harmonic (LO = f - IF, IF 2143 kHz either side): "fp hN LO_KHZ STEP pw..." lines. */
-static void fp_hsweep(const char *tag, u32 lo_khz, u32 hi_khz) {
+static int fp_stop;                               /* the cable asked the module to end */
+static void fp_hsweep_step(const char *tag, u32 lo_khz, u32 hi_khz, u32 step) {
   int n = 0;
-  for (u32 k = lo_khz; k <= hi_khz; k += 10u) {
+  for (u32 k = lo_khz; k <= hi_khz && !fp_stop; k += step) {
     u32 dy = fp_dy(k);
     int pw = -128, nz;
     if (dy) {
@@ -482,9 +487,26 @@ static void fp_hsweep(const char *tag, u32 lo_khz, u32 hi_khz) {
     }
     ln_int(pw);
     if (++n == 20) ln_end(), n = 0;
-    A->poll();
+    if (A->poll()) fp_stop = 1;
   }
   if (n) ln_end();
+}
+static void fp_hsweep(const char *tag, u32 lo_khz, u32 hi_khz) { fp_hsweep_step(tag, lo_khz, hi_khz, 10u); }
+
+/* ---- the known-signal listen (FP_MODE 3) ----
+ * FP_HARM_S seconds of rounds while the Pluto sends on FP_LISTEN_KHZ: "fp 2w" FP_LISTEN_KHZ +-5.5 MHz
+ * in 100 kHz steps (catches an IF on the other side: the image 2 x 2143 kHz away) and "fp 2f" +-200 kHz
+ * in 10 kHz steps; "fp r2 ROUND T100MS" before each. Ends early when the cable asks. */
+static void fp_listen(void) {
+  u32 t0 = A->ms(), round = 0;
+  while (!fp_stop && A->ms() - t0 < FP_HARM_S * 1000u) {
+    ln_start("fp r2");
+    ln_int((int32_t)round++);
+    ln_int((int32_t)((A->ms() - t0) / 100u));
+    ln_end();
+    fp_hsweep_step("fp 2w", FP_LISTEN_KHZ - 5500u, FP_LISTEN_KHZ + 5500u, 100u);
+    fp_hsweep_step("fp 2f", FP_LISTEN_KHZ - 200u, FP_LISTEN_KHZ + 200u, 10u);
+  }
 }
 
 static void fp_watch(void) {
@@ -604,6 +626,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 
   if (FP_MODE == 1) {
     fp_watch();
+    goto done;
+  }
+  if (FP_MODE == 3) {
+    fp_listen();
     goto done;
   }
 

@@ -16,7 +16,7 @@ docs/bench-runner.md has the job format and the rules.
   bench_runner.py serve                the runner itself (the blowfang-bench-runner user unit)
   bench_runner.py selftest             the rule checks against sample jobs, then this machine's
                                        setup (key, cable, rigctld, Pluto launcher, Aura)
-  bench_runner.py install [--unit]     copy this file, bench_inbox.py, bench_battery.py and k6_bench.py into
+  bench_runner.py install [--unit]     copy this file, bench_inbox.py, bench_battery.py, bench_jeff_ok.py and k6_bench.py into
                                        $BLOWFANG_WORK/bin; --unit also writes the user unit
   bench_runner.py inbox on|off         take jobs from cloud threads (the claude/bench-jobs branch,
                                        tools/bench_inbox.py) and push their results back (on)
@@ -214,6 +214,7 @@ import datetime
 import fnmatch
 import glob
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -820,8 +821,26 @@ def claim_hz(job):
     return None if f == "bench" else as_hz(f)
 
 
+def jeff_ok_table(job):
+    """tools/bench_jeff_ok.py (one job's OK'd frequency outside 70 cm): beside the runner, else from
+    the job's checkout (a runner that self-updated with an older file list has no copy); None: none"""
+    for d in (HERE, os.path.join(job_checkout(job), "tools")):
+        p = os.path.join(d, "bench_jeff_ok.py")
+        if os.path.isfile(p):
+            spec = importlib.util.spec_from_file_location("bench_jeff_ok", p)
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+            return m
+    return None
+
+
 def check_tx_hz(job, hz, what, problems):
     if not kb.in_band(hz):
+        jo = jeff_ok_table(job)
+        if jo and jo.allows(job.get("id"), hz):             # one job, one frequency, his OK (bench_jeff_ok.py)
+            if claim_hz(job) is not None:
+                problems.append(f"{what}: {kb.mhz(hz)} under Jeff's OK needs the whole bench (freq_mhz \"bench\")")
+            return
         problems.append(f"{what}: {hz} Hz is outside 430.010-449.990 MHz")
         return
     c = claim_hz(job)
@@ -1008,6 +1027,8 @@ def check_step(job, i, step, rs, problems):
             return
         if "--as" in args:
             problems.append(f"{what}: --as is the runner's to set")
+        if "--jeff-ok" in args:
+            problems.append(f"{what}: --jeff-ok is the runner's to set")
         if args[0] == "parrot":
             if "--save" in args:
                 problems.append(f"{what}: parrot --save is for a local run, not a job")
@@ -2959,7 +2980,9 @@ def command(job, step, rd):
     if do == "pluto":
         if args[0] == "tnc":        # its counts go into the run folder
             args = [os.path.join(rd, a) if i and args[i - 1] == "--out" else a for i, a in enumerate(args)]
-        return [py(), tool("pluto_bench.py"), "--as", who] + args, co, bool(step.get("background")) and \
+        jo = jeff_ok_table(job) if args[0] in PLUTO_TX else None
+        ok = ["--jeff-ok", job["id"]] if jo and jo.entry(job.get("id")) else []
+        return [py(), tool("pluto_bench.py"), "--as", who] + ok + args, co, bool(step.get("background")) and \
             args[0] in ("rx", "tnc")
     if do == "pluto.ble":           # receive only: it may run beside the next steps
         return [py(), tool("pluto_ble.py"), "--as", who, "rx", os.path.realpath(os.path.expanduser(args[1]))] \
@@ -4655,7 +4678,14 @@ WantedBy=default.target
 def cmd_install(a):
     b = kb.path("bin")
     os.makedirs(b, exist_ok=True)
-    for f in ("bench_runner.py", "bench_inbox.py", "bench_battery.py", "k6_bench.py", "k6-reset-trigger.sh"):
+    for f in (
+        "bench_runner.py",
+        "bench_inbox.py",
+        "bench_battery.py",
+        "bench_jeff_ok.py",
+        "k6_bench.py",
+        "k6-reset-trigger.sh",
+    ):
         src = os.path.join(HERE, f)
         if not os.path.exists(src):
             continue

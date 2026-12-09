@@ -165,7 +165,9 @@ xo_correction stay. v0.39 (2024-10-15, Linux 6.1), installed 11-16 with this scr
 ## Transmit rules (the tool enforces them)
 
 - Only 430.010-449.990 MHz (440.850, the K6 bench frequency, by default). Transmitting on 2 m or
-  anywhere outside 70 cm needs Jeff's OK and a change in the tool.
+  anywhere outside 70 cm needs Jeff's OK and a change in the tool: one entry in
+  tools/bench_jeff_ok.py per OK'd test (job id, frequency, last day, most power), added by a PR.
+  The runner passes --jeff-ok JOB only for that job, which must claim the whole bench.
 - Gain at most -30 dB. The default -60 is about -55 dBm into the antenna, plenty for an HT a
   metre or two away.
 - Only under the bench's PTT lock and owner check (`tools/k6_bench.py`, the same ones the
