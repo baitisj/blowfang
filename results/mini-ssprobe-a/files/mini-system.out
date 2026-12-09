@@ -1,0 +1,76 @@
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=9476613 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -109,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "082",
+ "mod": "2",
+ "mon": "0",
+ "ms": "9476613",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module ssprobe.m5u: 2816 bytes, serial 6B193B19, 32 lines
+   running, serial 6B193B19
+   module 11:27:32.696: ss probe mhz=24 got=24000 loops=24 bus=ok bad=0 bat=741
+   module 11:27:36.107: ss probe mhz=12 got=12000 loops=12 bus=ok bad=0 bat=741
+   module 11:27:39.417: ss probe back clk=48000 loops=49 regs=4
+MODULE END 00000000 (3 lines of its own, 18.1 s with the upload)
+REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=9495228 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "235",
+ "build": 8,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -112,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "07C",
+ "mod": "2",
+ "mon": "0",
+ "ms": "9495228",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}

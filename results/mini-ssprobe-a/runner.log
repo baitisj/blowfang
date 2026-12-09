@@ -1,0 +1,86 @@
+2026-12-09T11:27:20Z job mini-ssprobe-a by saver, checkout /home/baitisj/blowfang-work/worktrees/inbox-d2a2ed1fcb1e at d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5
+2026-12-09T11:27:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-d2a2ed1fcb1e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T11:27:21Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=9476613 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T11:27:21Z   {
+2026-12-09T11:27:21Z    "bat": "741",
+2026-12-09T11:27:21Z    "batt_mv": 8058,
+2026-12-09T11:27:21Z    "batt_n8": 185,
+2026-12-09T11:27:21Z    "batt_raw": 741,
+2026-12-09T11:27:21Z    "bop": "235",
+2026-12-09T11:27:21Z    "build": 8,
+2026-12-09T11:27:21Z    "bus": "09",
+2026-12-09T11:27:21Z    "cal": "1",
+2026-12-09T11:27:21Z    "dbm_est": -109,
+2026-12-09T11:27:21Z    "hz": "440850000",
+2026-12-09T11:27:21Z    "key": "FF",
+2026-12-09T11:27:21Z    "keys": "none",
+2026-12-09T11:27:21Z    "lcdfault": "0",
+2026-12-09T11:27:21Z    "lv": "082",
+2026-12-09T11:27:21Z    "mod": "2",
+2026-12-09T11:27:21Z    "mon": "0",
+2026-12-09T11:27:21Z    "ms": "9476613",
+2026-12-09T11:27:21Z    "mv": "8058",
+2026-12-09T11:27:21Z    "nor": "C46015",
+2026-12-09T11:27:21Z    "pa_most": 180,
+2026-12-09T11:27:21Z    "pam": "B4",
+2026-12-09T11:27:21Z    "ptt": "0",
+2026-12-09T11:27:21Z    "r30": "BFF1",
+2026-12-09T11:27:21Z    "rf": "4829",
+2026-12-09T11:27:21Z    "rf_chip_ok": true,
+2026-12-09T11:27:21Z    "spi": "41BB07FF",
+2026-12-09T11:27:21Z    "spi_id": "83760F",
+2026-12-09T11:27:21Z    "sq": "0",
+2026-12-09T11:27:21Z    "tkf": "0",
+2026-12-09T11:27:21Z    "tune": "1",
+2026-12-09T11:27:21Z    "tx_power_ok": 1,
+2026-12-09T11:27:21Z    "wd": "1C"
+2026-12-09T11:27:21Z   }
+2026-12-09T11:27:21Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=9476613 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T11:27:21Z step 1 (mini.system) rc=0
+2026-12-09T11:27:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-d2a2ed1fcb1e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-ssprobe-a/ssprobe.m5u 60
+2026-12-09T11:27:39Z   module ssprobe.m5u: 2816 bytes, serial 6B193B19, 32 lines
+2026-12-09T11:27:39Z      running, serial 6B193B19
+2026-12-09T11:27:39Z      module 11:27:32.696: ss probe mhz=24 got=24000 loops=24 bus=ok bad=0 bat=741
+2026-12-09T11:27:39Z      module 11:27:36.107: ss probe mhz=12 got=12000 loops=12 bus=ok bad=0 bat=741
+2026-12-09T11:27:39Z      module 11:27:39.417: ss probe back clk=48000 loops=49 regs=4
+2026-12-09T11:27:39Z   MODULE END 00000000 (3 lines of its own, 18.1 s with the upload)
+2026-12-09T11:27:39Z step 2 (mini.system) rc=0
+2026-12-09T11:27:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-d2a2ed1fcb1e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T11:27:39Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=9495228 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T11:27:39Z   {
+2026-12-09T11:27:39Z    "bat": "741",
+2026-12-09T11:27:39Z    "batt_mv": 8058,
+2026-12-09T11:27:39Z    "batt_n8": 185,
+2026-12-09T11:27:39Z    "batt_raw": 741,
+2026-12-09T11:27:39Z    "bop": "235",
+2026-12-09T11:27:39Z    "build": 8,
+2026-12-09T11:27:39Z    "bus": "09",
+2026-12-09T11:27:39Z    "cal": "1",
+2026-12-09T11:27:39Z    "dbm_est": -112,
+2026-12-09T11:27:39Z    "hz": "440850000",
+2026-12-09T11:27:39Z    "key": "FF",
+2026-12-09T11:27:39Z    "keys": "none",
+2026-12-09T11:27:39Z    "lcdfault": "0",
+2026-12-09T11:27:39Z    "lv": "07C",
+2026-12-09T11:27:39Z    "mod": "2",
+2026-12-09T11:27:39Z    "mon": "0",
+2026-12-09T11:27:39Z    "ms": "9495228",
+2026-12-09T11:27:39Z    "mv": "8058",
+2026-12-09T11:27:39Z    "nor": "C46015",
+2026-12-09T11:27:39Z    "pa_most": 180,
+2026-12-09T11:27:39Z    "pam": "B4",
+2026-12-09T11:27:39Z    "ptt": "0",
+2026-12-09T11:27:39Z    "r30": "BFF1",
+2026-12-09T11:27:39Z    "rf": "4829",
+2026-12-09T11:27:39Z    "rf_chip_ok": true,
+2026-12-09T11:27:39Z    "spi": "41BB07FF",
+2026-12-09T11:27:39Z    "spi_id": "83760F",
+2026-12-09T11:27:39Z    "sq": "0",
+2026-12-09T11:27:39Z    "tkf": "0",
+2026-12-09T11:27:39Z    "tune": "1",
+2026-12-09T11:27:39Z    "tx_power_ok": 1,
+2026-12-09T11:27:39Z    "wd": "1C"
+2026-12-09T11:27:39Z   }
+2026-12-09T11:27:39Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=9495228 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-09T11:27:39Z step 3 (mini.system) rc=0
+2026-12-09T11:27:39Z job mini-ssprobe-a done
