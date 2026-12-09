@@ -96,6 +96,7 @@ IF_MAX = 500_000            # the sweep's IF: the signal this far from the LO at
 SWEEP_IF = 250_000          # fsk24 --sweep: LO leak and image 250 and 500 kHz below the channel
 GAIN_MAX = -30.0
 GAIN_MIN = -89.75
+JEFF_OK = None              # --jeff-ok JOB: the runner's job whose entry in bench_jeff_ok.py may apply
 RATE = 2_400_000            # above 2.083 MS/s: no FIR needed in the AD9361
 FS_TRACK = 48_000
 IQ_FS_SAVE = 240_000
@@ -207,8 +208,12 @@ def check_tx(hz, offset, gain, if_hz=0):
     lo = hz - offset - if_hz
     image = lo - if_hz
     if not all(TX_LO_MIN <= f <= TX_LO_MAX for f in (hz, lo, image)):
-        raise SystemExit(f"refusing: transmit only in {TX_LO_MIN}..{TX_LO_MAX} Hz (asked {hz}, LO {lo},"
-                         f" image {image}); outside 70 cm needs Jeff's OK")
+        import bench_jeff_ok as jo       # one job's OK'd frequency outside 70 cm (--jeff-ok JOB)
+        if not (JEFF_OK and jo.allows(JEFF_OK, hz, gain)
+                and all(jo.allows(JEFF_OK, f, span_hz=jo.SPAN_HZ) for f in (lo, image))):
+            raise SystemExit(f"refusing: transmit only in {TX_LO_MIN}..{TX_LO_MAX} Hz (asked {hz}, LO {lo},"
+                             f" image {image}); outside 70 cm needs Jeff's OK (tools/bench_jeff_ok.py)")
+        print(f"outside 70 cm under Jeff's OK for job {JEFF_OK}: {jo.OK[JEFF_OK]['why']}", flush=True)
     if not (GAIN_MIN <= gain <= GAIN_MAX):
         raise SystemExit(f"refusing: gain {gain} dB outside {GAIN_MIN}..{GAIN_MAX}")
     return lo
@@ -1270,6 +1275,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="tools/pluto_bench.py", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--uri", default=None, help=f"libiio URI (default $PLUTO_URI or {URI})")
+    ap.add_argument("--jeff-ok", metavar="JOB", default=None,
+                    help="the bench job whose one-off OK outside 70 cm (tools/bench_jeff_ok.py) applies; the runner's to set")
     ap.add_argument("--as", dest="as_who", metavar="WHO",
                     help="act as bench holder WHO (sets $K6_BENCH_AS: no env prefix, so one allow rule fits)")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1442,6 +1449,8 @@ def main(argv=None):
     c.add_argument("--ref-hz", type=int, default=None, help="the carrier's true frequency (default: the capture's)")
     c.add_argument("--save", action="store_true")
     a = ap.parse_args(argv)
+    global JEFF_OK
+    JEFF_OK = a.jeff_ok
     if a.as_who:
         os.environ["K6_BENCH_AS"] = a.as_who
     {"info": cmd_info, "quiet": cmd_quiet, "send": cmd_send, "fsk24": cmd_fsk24, "rx": cmd_rx, "chan": cmd_chan, "steps": cmd_steps,

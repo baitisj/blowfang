@@ -29,6 +29,7 @@ SECTIONS {
     __mm_bss_start = .;
     *(.bss*)
     *(.*_bss)
+    *(.*_mem)
     *(COMMON)
     . = ALIGN(8);
     __mm_bss_end = .;
