@@ -1,0 +1,25 @@
+{
+ "id": "mini-fmprobe-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmprobe.m5u",
+   "sha256": "820004819ea2b6f99f4c39632a5cdcc1ade1d780bccddc9c792443b641b26a26",
+   "expect": "hung",
+   "seconds": 400,
+   "timeout": 480
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
