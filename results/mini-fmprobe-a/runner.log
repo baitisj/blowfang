@@ -1,0 +1,120 @@
+2026-12-09T15:47:34Z job mini-fmprobe-a by fmprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-e49a506fe41c at e49a506fe41c42c3b558b8b9ec75e69f333d8a80
+2026-12-09T15:47:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e49a506fe41c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T15:47:35Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06A sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=1219303 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=734 mv=7982 cal=1 nor=C46015 pam=B4
+2026-12-09T15:47:35Z   {
+2026-12-09T15:47:35Z    "bat": "734",
+2026-12-09T15:47:35Z    "batt_mv": 7982,
+2026-12-09T15:47:35Z    "batt_n8": 183,
+2026-12-09T15:47:35Z    "batt_raw": 734,
+2026-12-09T15:47:35Z    "bop": "235",
+2026-12-09T15:47:35Z    "build": 8,
+2026-12-09T15:47:35Z    "bus": "09",
+2026-12-09T15:47:35Z    "cal": "1",
+2026-12-09T15:47:35Z    "dbm_est": -121,
+2026-12-09T15:47:35Z    "hz": "440850000",
+2026-12-09T15:47:35Z    "key": "FF",
+2026-12-09T15:47:35Z    "keys": "none",
+2026-12-09T15:47:35Z    "lcdfault": "0",
+2026-12-09T15:47:35Z    "lv": "06A",
+2026-12-09T15:47:35Z    "mod": "2",
+2026-12-09T15:47:35Z    "mon": "0",
+2026-12-09T15:47:35Z    "ms": "1219303",
+2026-12-09T15:47:35Z    "mv": "7982",
+2026-12-09T15:47:35Z    "nor": "C46015",
+2026-12-09T15:47:35Z    "pa_most": 180,
+2026-12-09T15:47:35Z    "pam": "B4",
+2026-12-09T15:47:35Z    "ptt": "0",
+2026-12-09T15:47:35Z    "r30": "BFF1",
+2026-12-09T15:47:35Z    "rf": "4829",
+2026-12-09T15:47:35Z    "rf_chip_ok": true,
+2026-12-09T15:47:35Z    "spi": "41BB07FF",
+2026-12-09T15:47:35Z    "spi_id": "83760F",
+2026-12-09T15:47:35Z    "sq": "0",
+2026-12-09T15:47:35Z    "tkf": "0",
+2026-12-09T15:47:35Z    "tune": "1",
+2026-12-09T15:47:35Z    "tx_power_ok": 1,
+2026-12-09T15:47:35Z    "wd": "1C"
+2026-12-09T15:47:35Z   }
+2026-12-09T15:47:35Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06A sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=1219303 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=734 mv=7982 cal=1 nor=C46015 pam=B4
+2026-12-09T15:47:35Z step 1 (mini.system) rc=0
+2026-12-09T15:47:35Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e49a506fe41c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-fmprobe-a/fmprobe.m5u 400
+2026-12-09T15:49:29Z      module 15:49:15.802: fp w 1f0 000016e8 000022b9 00003d92 00006613 0000625b 0000445c 000036d5 00003292 000031f8 0000349d 00003b23 000044f7 00004c25 0000489d 00003a91 00002a58
+2026-12-09T15:49:29Z      module 15:49:16.003: fp iq noaa 162500 6 -64 -95 con1 000020a1 sw200ms 234
+2026-12-09T15:49:29Z      module 15:49:16.203: fp w 000 00004636 00000f34 fffff837 fffff78b fffff3a7 fffff05b ffffe571 ffffdf37 ffffeee9 00000db9 00001968 00001380 00000d12 000004bc 000002fc fffffd04
+2026-12-09T15:49:29Z      module 15:49:16.404: fp w 010 fffffbe0 fffffb00 fffffe7c 00000320 fffff79a ffff700a ffffe6bb 00004274 00001dc3 000008c5 0000024c fffffb7f fffff33e ffffe6d7 ffffea92 00004274
+2026-12-09T15:49:29Z      module 15:49:16.504: fp w 020 000051a8 000012e0 000002b9 0000035e 00000353 fffffcad ffffe829 ffffe97f 0000092c 00001bab 00001eef 0000158c 000000ee ffffdb81 ffffb84c ffffd6e2
+2026-12-09T15:49:29Z      module 15:49:16.705: fp w 030 fffff265 fffffd98 00000332 000009e1 00000ed5 00001185 ffffed69 ffffd00f ffffe9b3 000003e8 00000e69 000014e9 00001881 00001ef9 00001810 fffff859
+2026-12-09T15:49:29Z      module 15:49:16.805: fp w 040 ffffa3aa ffffb70e 000004be 00001f3b 00002e91 00002dc1 00001ff1 00000fcd fffff5de ffffcb9d ffffcc53 fffff56a 00000a08 000012f3 00001509 000013eb
+2026-12-09T15:49:29Z      module 15:49:17.006: fp w 050 00000cea ffff8bd5 ffff7561 00003523 00003a1f 00002ba1 00001af8 00000e07 00000bea 00000469 0000056a 00000000 fffffeb2 fffff949 fffff49c fffff20b
+2026-12-09T15:49:29Z      module 15:49:17.206: fp w 060 fffff1f7 fffffa8c 000001d8 00000ded 000015db 00000ef1 000000ee ffffe97f ffffd47d ffffca34 ffffd3c2 ffffe4ff fffff1a0 00004272 00006741 00000bd7
+2026-12-09T15:49:29Z      module 15:49:17.407: fp w 070 fffffb44 00000206 0000068e 00000996 000008c1 ffffffc4 ffffe6e1 ffffc62f ffffcc9f ffffed5c 000002b9 00000e7f 00001139 00000bc9 000004c8 0000006a
+2026-12-09T15:49:29Z      module 15:49:17.507: fp w 080 fffff87b fffffca2 ffffff7e 000003e0 00000000 fffffb16 fffff7f2 fffff77b fffff93a fffffce8 00001f5b 00009275 00001f96 ffffe0ba ffffe231 ffffe879
+2026-12-09T15:49:29Z      module 15:49:17.708: fp w 090 ffffefeb fffff1e1 fffff0cf fffff4d5 fffff291 fffff87b fffffa2c fffff908 fffff287 ffffeaff ffffd924 ffffe1af 00001705 00003c2b 00002409 00000cab
+2026-12-09T15:49:29Z      module 15:49:17.808: fp w 0a0 00000443 fffffe3c fffffc11 fffffa04 fffff303 fffff1af fffff135 ffffee2b ffffec1c ffffef8b fffff848 000001e4 000016d3 00002235 00000f53 ffffec8d
+2026-12-09T15:49:29Z      module 15:49:18.009: fp w 0b0 ffffc4a7 ffffd46c fffff0cf 0000084f 00001c73 00003ff8 00003700 00001233 fffff61d ffffedf4 ffffef39 fffff8ad 00000106 00000613 000007c8 00000400
+2026-12-09T15:49:29Z      module 15:49:18.210: fp w 0c0 fffffb82 ffffe14a ffffbc8b ffffccd9 fffffdde 000010d7 000018c3 00001655 000015da 00001980 0000292f 00003516 0000079c ffffc24a ffffe056 fffff8d9
+2026-12-09T15:49:29Z      module 15:49:18.310: fp w 0d0 000000f0 00000156 fffffc2c ffffee0a ffffe368 ffffe5a9 ffffffcc 00000cdb 00001389 00001533 00001742 00001b4d 00001787 ffffec23 ffffb664 ffffee2e
+2026-12-09T15:49:29Z      module 15:49:18.511: fp w 0e0 0000062b 000001e8 00000290 fffffed6 fffffa2f 00000000 00000886 000008d4 00000208 fffffc52 fffffd62 fffffe84 00000612 00000cc7 00001356 00000fe9
+2026-12-09T15:49:29Z      module 15:49:18.611: fp w 0f0 00000683 fffff58f ffffdb81 ffffc55f ffffe443 00000c65 00003c4e 00003993 000026aa 000009e2 fffff61e ffffda40 ffffd41c ffffe7c6 fffff8a0 000001a3
+2026-12-09T15:49:29Z      module 15:49:18.811: fp w 100 ffffff5b fffff950 ffffee11 fffffaf4 000004bc 00000d6d 00000954 0000090e 00000422 fffffe26 fffff929 ffffe8d4 ffffe4a6 fffff04e 000001dd 00000590
+2026-12-09T15:49:29Z      module 15:49:19.012: fp w 110 00000911 00000e55 000017ec 00002be2 0000340e ffffe8fb ffff9f59 ffffe464 00000693 00001509 000020e4 000023c6 0000162c ffffdb6f ffffb225 ffffe17c
+2026-12-09T15:49:29Z      module 15:49:19.213: fp w 120 0000050a 000012c5 00001e9b 00002305 00001939 fffffd38 ffffb4eb ffffc360 000000ec 00001378 0000130d 00000e90 00000315 fffff4fa 00000000 00000ce0
+2026-12-09T15:49:29Z      module 15:49:19.313: fp w 130 00000db9 00000076 fffff3e3 ffffea21 ffffe371 ffffe14a ffffe77e fffff6df 00001e45 000064b7 00003b6e 00000e38 fffffe0a fffff68e fffff109 ffffd762
+2026-12-09T15:49:29Z      module 15:49:19.513: fp w 140 ffffa5b0 ffffb4bc fffff86c 00001919 00002bcb 00002662 000018b4 00000d31 00000263 fffffb09 fffff5b9 fffff31d fffff090 fffff293 ffffe43e fffff465
+2026-12-09T15:49:29Z      module 15:49:19.614: fp w 150 00000414 00001864 00002344 00002003 000018a2 00000cbe 000003ba fffff206 ffffd263 ffff8e99 ffffb032 ffffe9c3 00000ba6 000037c7 0000474d 00001bd8
+2026-12-09T15:49:29Z      module 15:49:19.814: fp w 160 000006fb fffffd4c fffffcf9 0000031b 00000a60 00001067 00000b70 fffffc52 ffffe46f ffffd941 ffffe21f fffffb56 00000e1b 000023a7 00001de2 00000cd1
+2026-12-09T15:49:29Z      module 15:49:20.015: fp w 170 fffffcd3 fffff700 fffff84e 00000544 00001aaf 00001cd5 fffffeec ffff7612 ffffe951 000007e0 00001575 000016f2 0000171e 00000f67 000009bb 00000190
+2026-12-09T15:49:29Z      module 15:49:20.115: fp w 180 fffffafe fffff635 fffff0c0 ffffe21c ffff94a0 ffffcede 0000296a 00001e39 000015ca 00001945 00002000 000028d5 000027da 00001b42 00000609 ffffe043
+2026-12-09T15:49:29Z      module 15:49:20.316: fp w 190 ffffb0db ffffc9b3 fffff2a7 000006c1 0000170b 00001d2f 00001f6f 00000fe3 0000065f fffffb8f fffff509 ffffefff ffffed97 ffffeb87 fffff05d ffffffb8
+2026-12-09T15:49:29Z      module 15:49:20.516: fp w 1a0 000007d4 00000c22 00000b6f 00000b25 000009ff 00000b93 000006b2 fffffd74 ffffee1e ffffe5cb ffffeb2b fffff173 fffff996 fffffd1b fffffc38 fffffb0b
+2026-12-09T15:49:29Z      module 15:49:20.617: fp w 1b0 fffff7a6 fffff973 fffff937 fffffd14 0000029e 00000bd4 00001305 00001f00 00002084 000011fe 0000062c fffff7d1 fffff0fb ffffec8f ffffe9c9 fffff0f9
+2026-12-09T15:49:29Z      module 15:49:20.817: fp w 1c0 fffff70b 0000028b 00000d4e 00000b49 fffff74c ffffeb84 fffff19b fffffc10 00000070 0000064e 00000452 00000182 0000008c ffffff94 ffffff78 00000347
+2026-12-09T15:49:29Z      module 15:49:21.018: fp w 1d0 00000644 000000cd fffffc4d fffffad7 fffffa98 fffffe56 00000857 000018cc 00003777 00000a71 ffffe986 ffffeb79 fffff974 0000036d 00000c2b 00001750
+2026-12-09T15:49:29Z      module 15:49:21.118: fp w 1e0 00002551 00003ccc 000041d9 ffffe6bc 0000a6fb fffff82d 000001e5 fffffdaf fffffad4 fffff4bd fffff268 fffff17d fffffce6 000019cf 00001c8a 00000e4d
+2026-12-09T15:49:29Z      module 15:49:21.319: fp w 1f0 fffffd6a fffff5d3 ffffe73e ffffe673 ffffec19 0000097e 000020bc 000022d7 00001b3a 00000dab 000003da fffff8a2 ffffe918 ffffe1d1 ffffec6f fffffcb4
+2026-12-09T15:49:29Z      module 15:49:21.419: fp reg end con 00004319 base 00004e19 adc bfaa3f97 adc1 8007f9fe hf0 00000000 hf1 000020a1 lf 00000000 rx4 00000000 rx5 00000000
+2026-12-09T15:49:29Z      module 15:49:21.519: fp reg wla19 fe7fac00 22 dfdfd351 23 92225b37 24 01304626 26 0003050d 27 002db22d 30 00000008 clk1 80400000 pll1 1fb03026
+2026-12-09T15:49:29Z      module 15:49:21.519: fp done
+2026-12-09T15:49:29Z      module 15:49:21.620: fp end reset
+2026-12-09T15:49:29Z      module 15:49:29.239:  BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=068 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=1095 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=729 mv=7927 cal=1 nor=C46015 pam=B4
+2026-12-09T15:49:29Z   MODULE HUNG 6B197817: the watchdog ended it and the image came back up (114.0 s)
+2026-12-09T15:49:29Z step 2 (mini.system) rc=0
+2026-12-09T15:49:29Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e49a506fe41c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T15:49:29Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06B sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=1552 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=729 mv=7927 cal=1 nor=C46015 pam=B4
+2026-12-09T15:49:29Z   {
+2026-12-09T15:49:29Z    "bat": "729",
+2026-12-09T15:49:29Z    "batt_mv": 7927,
+2026-12-09T15:49:29Z    "batt_n8": 182,
+2026-12-09T15:49:29Z    "batt_raw": 729,
+2026-12-09T15:49:29Z    "bop": "235",
+2026-12-09T15:49:29Z    "build": 8,
+2026-12-09T15:49:29Z    "bus": "09",
+2026-12-09T15:49:29Z    "cal": "1",
+2026-12-09T15:49:29Z    "dbm_est": -121,
+2026-12-09T15:49:29Z    "hz": "440850000",
+2026-12-09T15:49:29Z    "key": "FF",
+2026-12-09T15:49:29Z    "keys": "none",
+2026-12-09T15:49:29Z    "lcdfault": "0",
+2026-12-09T15:49:29Z    "lv": "06B",
+2026-12-09T15:49:29Z    "mod": "4",
+2026-12-09T15:49:29Z    "mon": "0",
+2026-12-09T15:49:29Z    "ms": "1552",
+2026-12-09T15:49:29Z    "mv": "7927",
+2026-12-09T15:49:29Z    "nor": "C46015",
+2026-12-09T15:49:29Z    "pa_most": 180,
+2026-12-09T15:49:29Z    "pam": "B4",
+2026-12-09T15:49:29Z    "ptt": "0",
+2026-12-09T15:49:29Z    "r30": "BFF1",
+2026-12-09T15:49:29Z    "rf": "4829",
+2026-12-09T15:49:29Z    "rf_chip_ok": true,
+2026-12-09T15:49:29Z    "spi": "41BB07FF",
+2026-12-09T15:49:29Z    "spi_id": "83760F",
+2026-12-09T15:49:29Z    "sq": "0",
+2026-12-09T15:49:29Z    "tkf": "0",
+2026-12-09T15:49:29Z    "tune": "1",
+2026-12-09T15:49:29Z    "tx_power_ok": 1,
+2026-12-09T15:49:29Z    "wd": "1C"
+2026-12-09T15:49:29Z   }
+2026-12-09T15:49:29Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06B sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=1552 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=729 mv=7927 cal=1 nor=C46015 pam=B4
+2026-12-09T15:49:29Z step 3 (mini.system) rc=0
+2026-12-09T15:49:29Z job mini-fmprobe-a done
