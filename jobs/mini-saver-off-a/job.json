@@ -1,0 +1,12 @@
+{
+ "id": "mini-saver-off-a",
+ "who": "saver",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "mini.saver",
+   "set": "off"
+  }
+ ]
+}
