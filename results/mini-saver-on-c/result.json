@@ -1,0 +1,12 @@
+{
+ "id": "mini-saver-on-c",
+ "status": "queued",
+ "queued": "2026-12-09T18:29:27Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "173c5b2efa3f8b43c9e9b9b50b8af29885361d6a",
+  "path": "jobs/mini-saver-on-c"
+ },
+ "runner_commit": "b404314f42172eba56b6bff54cc4599b412fec01",
+ "updated": "2026-12-09T18:29:27Z"
+}
