@@ -73,3 +73,13 @@ def test_a_listened_play_is_judged_on_the_play_lines(tmp_path):
     assert res["play"]["sf"] == 40 and res["heard_loud_secs"] == 2
     assert bh.main_headset(bh.options(args + ["--play-hash", "12345678"]), run=listened) == 1
     assert "hash" in json.loads(out.read_text())["why"]
+
+
+def test_talks_option():
+    import argparse
+    import pytest
+    assert bh.o_talks(argparse.Namespace()) == 1                 # callers without --talks
+    o = bh.options(["headset", "out.json", "--log", "x.log", "--radio-opens", "--talks", "2"])
+    assert bh.o_talks(o) == 2
+    with pytest.raises(SystemExit):
+        bh.options(["headset", "out.json", "--log", "x.log", "--talks", "9"])
