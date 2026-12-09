@@ -5,45 +5,58 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-09T21:03:26Z",
+ "waiting": [
+  {
+   "id": "mini-fm2m-b",
+   "who": "fmprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-09T21:04:26Z",
  "error": null,
- "update": "2026-12-09T21:03:56Z installed main d9718c0775a1 (bench_runner.py, bench_inbox.py, bench_jeff_ok.py); selftest PASS",
+ "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-09T21:03:00Z",
+   "utc": "2026-12-09T21:04:00Z",
    "state": "CHARGER",
    "why": "8570 mV: on the charger or just off it",
    "mv": 8570,
    "bars": 4,
-   "seen": "2026-12-09T21:03:00Z"
+   "seen": "2026-12-09T21:04:00Z"
   },
   "uv21": {
-   "utc": "2026-12-09T21:03:00Z",
+   "utc": "2026-12-09T21:04:00Z",
    "state": "UNKNOWN",
    "why": "the UV-21 cable: not in /home/baitisj/blowfang-work/state/cables.json (a serial.identify job with --save maps it)",
    "seen": "2026-12-06T17:33:15Z"
   },
   "rt950": {
-   "utc": "2026-12-09T21:03:25Z",
+   "utc": "2026-12-09T21:04:25Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-09T21:03:25Z"
+   "seen": "2026-12-09T21:04:25Z"
   },
   "uv380": {
-   "utc": "2026-12-09T21:03:25Z",
+   "utc": "2026-12-09T21:04:25Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-09T21:03:25Z",
+   "utc": "2026-12-09T21:04:25Z",
    "state": "OK",
    "why": "8069 mV (reading 742 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 742,
    "n8": 185,
    "mv": 8069,
-   "seen": "2026-12-09T21:03:25Z"
+   "seen": "2026-12-09T21:04:25Z"
   }
  },
- "updated": "2026-12-09T21:03:56Z"
+ "saver": {
+  "on": true,
+  "idle_min": 10,
+  "running": true,
+  "last": null,
+  "since": null
+ },
+ "updated": "2026-12-09T21:04:26Z"
 }

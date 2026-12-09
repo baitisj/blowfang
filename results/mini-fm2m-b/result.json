@@ -1,0 +1,12 @@
+{
+ "id": "mini-fm2m-b",
+ "status": "queued",
+ "queued": "2026-12-09T21:04:26Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "63b1d375c36725d26ecb1ba461dc902d4120009c",
+  "path": "jobs/mini-fm2m-b"
+ },
+ "runner_commit": "d9718c0775a173629ce87bca3ba385d9775b1275",
+ "updated": "2026-12-09T21:04:26Z"
+}
