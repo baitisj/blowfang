@@ -1,12 +1,12 @@
 {
  "id": "mini-ssidle-a",
- "status": "queued",
- "queued": "2026-12-09T12:00:38Z",
+ "status": "running",
+ "since": "2026-12-09T12:00:45Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "78ad767cf16c91cd40e2f9577947c51d0618592b",
   "path": "jobs/mini-ssidle-a"
  },
  "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
- "updated": "2026-12-09T12:00:38Z"
+ "updated": "2026-12-09T12:00:45Z"
 }
