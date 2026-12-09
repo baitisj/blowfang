@@ -1,12 +1,12 @@
 {
  "id": "mini-saver-check-c",
- "status": "queued",
- "queued": "2026-12-09T18:57:35Z",
+ "status": "running",
+ "since": "2026-12-09T18:57:41Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d93b551b6777e670675606714aeb1883eaa6565a",
   "path": "jobs/mini-saver-check-c"
  },
  "runner_commit": "b404314f42172eba56b6bff54cc4599b412fec01",
- "updated": "2026-12-09T18:57:35Z"
+ "updated": "2026-12-09T18:57:41Z"
 }
