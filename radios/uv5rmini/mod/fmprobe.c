@@ -1,0 +1,604 @@
+/* fmprobe.c: how far the AC695N's own FM broadcast receiver tunes, receive only (Jeff, 2026-12-09:
+ * "let's see if we can hack that receiver").
+ *
+ * The chip's FM receiver (JieLi's fm_inside, cpu.a: fm_rf.c.o, fm_init.c.o, fm_scan.c.o, linked
+ * here; Apache-2.0, see NOTICE) is a low-IF receiver whose converter writes raw samples into a
+ * 1,024-word ping-pong buffer in RAM (fm_adc_dat); JieLi demodulates them in software. Its local
+ * oscillator is a VCO near 4 GHz divided by 4 x dy: JieLi's fm_set_freq only ever picks dy 9 to 15
+ * (dividers 36 to 60, the broadcast band), from edges that vco_trim_freq measures at start-up
+ * (vco_min, vco_max, DY_9 .. DY_15), and tunes the VCO's capacitor bank from a table its bank scan
+ * measures (bta_pll_bank_limit, fm_cap; 80 banks). The divider field (WLA_CON23 bits 7-10) holds
+ * dy 1 to 15, so dy 7 (28) would put 144-148 MHz at a VCO of about 4.1 GHz.
+ *
+ * What it does, in order, nothing transmitted and the BK4829 never touched:
+ *   1. the clock tree as the headset modules set it (JieLi's clk_early_init from the 24 MHz
+ *      crystal through the PLL, the system clock left at 48 MHz), then the FM receiver's clocks,
+ *      JieLi's fm_rf_init (LDO trim if the chip wants it, the VCO's bank scan: its own lines come
+ *      out as "fp lib ..."), JieLi's default configuration, fm_hw_init and fm_agc, as fm_init
+ *      does it, without the receiver's interrupt (never requested: the samples are read from the
+ *      buffer by polling) and without JieLi's demodulator
+ *   2. "fp vco": vco_min, vco_max, the dy edges, and the bank table, compactly
+ *   3. "fp vs": dy 7, the VCO stepped from FP_VCO_LO to FP_VCO_HI MHz: the bank chosen, the
+ *      PLL's window comparators (WLA_CON30 bits 5-6, the bits JieLi's bank scan reads: 0 = locked
+ *      inside the bank), the hardware's power and noise estimates
+ *   4. "fp fb": the broadcast band with JieLi's own fm_set_freq (the known-good path)
+ *   5. "fp ws": FP_WIDE_LO to FP_WIDE_HI MHz in 1 MHz steps by our own tuner (fp_tune below, the
+ *      same register writes as fm_set_freq, any dy 1-15), dy chosen to keep the VCO nearest the
+ *      middle of the bank table
+ *   6. "fp f2": 2 m in 25 kHz steps, and NOAA's 162.40-162.55
+ *   7. "fp iq": the buffer's rate (half-buffer switches in 200 ms) and 512 raw words, at the
+ *      strongest broadcast channel, a quiet one, the strongest 2 m and NOAA points
+ * Then it ends by the watchdog's reset (as mod/clk.c and the headset modules), so the image comes
+ * back at the bootloader's clocks with the Bluetooth/FM analog registers as the chip starts them.
+ *
+ * Power and noise: JieLi's own estimate (FM ADC_CON bits 31-24 and 23-16, signed, read 2 ms
+ * after bit 4 is set again, as fm_scan.c's get_fm_scan_data); bigger power = stronger.
+ * Link: --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o
+ *       --jl-lib cpu.a:fm_rf.c.o --jl-lib cpu.a:fm_init.c.o --jl-lib cpu.a:fm_scan.c.o
+ *       --jl-lib cpu.a:fm_inside_api.c.o
+ * Run: "expect": "hung" (the reset at the end), seconds 300.
+ * SPDX-License-Identifier: MIT */
+#include "mini_mod.h"
+#include "mm_libc.h"
+#include <stdarg.h>
+
+#ifndef FP_VCO_LO
+#define FP_VCO_LO 3000u                 /* MHz, the VCO sweep (step 3) */
+#endif
+#ifndef FP_VCO_HI
+#define FP_VCO_HI 5600u
+#endif
+#ifndef FP_VCO_STEP
+#define FP_VCO_STEP 20u
+#endif
+#ifndef FP_WIDE_LO
+#define FP_WIDE_LO 40u                  /* MHz, the wide sweep (step 5) */
+#endif
+#ifndef FP_WIDE_HI
+#define FP_WIDE_HI 600u
+#endif
+#ifndef FP_IQ
+#define FP_IQ 1                         /* 1: step 7 (the raw grabs) */
+#endif
+#ifndef FP_RESET_END
+#define FP_RESET_END 1
+#endif
+#define FP_IF_KHZ 2143u                 /* JieLi's IF for fs 1 (fm_set_freq), the receiver's (config IF 1) */
+
+typedef uint8_t u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+typedef int8_t s8;
+
+static const mm_api_t *A;
+
+/* ---- the registers (JieLi's br23.h; addresses as fm_rf.c.o and fm_init.c.o write them) ---- */
+#define R(a) (*(volatile u32 *)(a))
+#define CLK_CON1 R(0x1E0010u)
+#define PLL_CON1 R(0x1E0044u)
+#define WLA19 R(0x1E194Cu)
+#define WLA22 R(0x1E1958u)
+#define WLA23 R(0x1E195Cu)
+#define WLA24 R(0x1E1960u)
+#define WLA26 R(0x1E1968u)
+#define WLA27 R(0x1E196Cu)
+#define WLA30 R(0x1E1978u)
+#define FM_CON R(0x1F1700u)
+#define FM_BASE R(0x1F1704u)
+#define FM_ADC_CON R(0x1F1708u)
+#define FM_ADC_CON1 R(0x1F170Cu)
+#define FM_HF_CON0 R(0x1F1710u)
+#define FM_HF_CON1 R(0x1F1714u)
+#define FM_LF_CON R(0x1F1724u)
+#define FM_RX_CON4 R(0x1F172Cu)
+#define FM_RX_CON5 R(0x1F1730u)
+#define FM_TX_FREQ R(0x1F1750u)
+#define ADC_CON R(0x1E3100u)
+#define ADC_RES R(0x1E3104u)
+#define ANA_WLA_CON4 R(0x1E1910u)
+#define ANA_WLA_CON25 R(0x1E1964u)
+#define ANA_ADA_CON3 R(0x1E19C0u)
+
+/* ---- JieLi's code that this module calls ---- */
+void clk_init_osc_ldos(u8 sel);
+void clk_init_osc_cap(u8 sel_l, u8 sel_r);
+void clk_voltage_init(u8 mode, u8 sys_dvdd, u8 pwr_mode, u8 vdc13);
+int clk_early_init(u8 sys_in, u32 input_freq, u32 out_freq);
+int clk_get(const char *name);
+u32 get_chip_version(void);
+void fm_rf_init(u8 mode);
+u8 fm_set_freq(u32 khz, u8 fs, u8 pll_mode);
+u8 fm_bank_get(u32 vco_mhz);
+void fm_hw_init(void);
+void fm_agc(void);
+void fm_inside_default_config(void);
+extern int32_t fm_adc_dat[1024];
+extern int32_t *fm_adc_dat_t;
+extern void *fm_config_dat_t;
+extern void *fm_dem_buf_t;
+extern u16 vco_min, vco_max, DY_9, DY_10, DY_11, DY_12, DY_13, DY_14, DY_15;
+extern int32_t bta_pll_bank_limit[80];
+extern u8 fm_cap[80];
+
+/* ---- what that code calls back (the headset modules' set for clock.c.o, plus the FM files') ---- */
+void local_irq_disable(void) {}
+void local_irq_enable(void) {}
+void delay(unsigned n) {                /* as JieLi's: a loop of nops (uart.c.o) */
+  while (n--) __asm__ volatile("nop");
+}
+void delay_2ms(u32 n) { A->delay_us(2000u * n); }
+int printf(const char *fmt, ...) { (void)fmt; return 0; }
+int puts(const char *s) { (void)s; return 0; }
+void printf_buf(const void *p, int n) { (void)p; (void)n; }
+void cpu_assert_debug(void) {}
+const int config_asser = 0;
+int strcmp(const char *a, const char *b) {
+  while (*a && *a == *b) a++, b++;
+  return (u8)*a - (u8)*b;
+}
+const char log_tag_const_v_CLOCK = 0, log_tag_const_i_CLOCK = 0, log_tag_const_d_CLOCK = 0,
+           log_tag_const_w_CLOCK = 0, log_tag_const_e_CLOCK = 0;
+const char log_tag_const_i_FM = 1, log_tag_const_e_FM = 1;
+void P33_CON_SET(u16 addr, u8 start, u8 len, u8 data);
+void p33_soft_reset(void) { P33_CON_SET(0xA0, 4, 1, 1); }
+char boot_info[64];
+static void fp_nop(void) {}             /* the cable UART stays at 48 MHz (mod/clk.c run 2) */
+struct clock_critical_handler {
+  void (*enter)(void);
+  void (*exit)(void);
+};
+const struct clock_critical_handler clock_critical_handler_begin[1] = {{fp_nop, fp_nop}};
+__asm__(".global clock_critical_handler_end\n"
+        ".set clock_critical_handler_end, clock_critical_handler_begin + 8");
+/* the receiver's interrupt is never taken: nothing to register */
+void request_irq(u8 idx, u8 prio, void (*h)(void), u8 cpu) { (void)idx, (void)prio, (void)h, (void)cpu; }
+void unrequest_irq(u8 idx) { (void)idx; }
+u8 get_fm_scan_status(void) { return 0; }
+int fm_dem(void *a, void *b, void *c) {  /* JieLi's demodulator (fm_dem.S.o): never reached */
+  (void)a, (void)b, (void)c;
+  return 0;
+}
+void fm_sample_output_handler(void *p, int n) { (void)p, (void)n; }
+
+/* a small heap for what fm_scan.c.o might ask (it should not: none of its allocating calls run) */
+static u8 heap[256] __attribute__((aligned(8)));
+static u32 heap_at;
+void *malloc(u32 n) {
+  n = (n + 7u) & ~7u;
+  if (heap_at + n > sizeof heap) return 0;
+  heap_at += n;
+  return heap + heap_at - n;
+}
+void *zalloc(u32 n) {
+  u8 *p = malloc(n);
+  if (p) memset(p, 0, n);
+  return p;
+}
+void free(void *p) { (void)p; }
+
+/* the SARADC for the FM LDO trim (fm_rf.c.o get_fm_ldo_voltage): JieLi's adc_sample starts a
+ * conversion and gives back the one before (its interrupt stored it); here the one before is
+ * waited for and read the same way. Channels and the mux as cpu/br23/adc_api.c (facts only). */
+void adc_pmu_detect_en(u32 en);
+void adc_pmu_ch_select(u32 ch);
+u32 get_vbg_trim(void);
+static u32 adc_last;
+u32 adc_sample(u32 ch) {
+  u32 had = adc_last;
+  if (ADC_CON & (1u << 4)) {
+    for (int k = 0; k < 400 && !(ADC_CON & (1u << 7)); k++) A->delay_us(5);
+    had = adc_last = ADC_RES & 0x3FFu;
+  }
+  u32 con = 6u | 15u << 12 | (ch & 15u) << 8 | 1u << 3 | 1u << 6;
+  if ((ch & 0xFFFFu) == 0xFu) {
+    P33_CON_SET(4, 0, 1, 0);
+    ANA_ADA_CON3 = (ANA_ADA_CON3 & ~(0x7Fu << 24)) | 0x73u << 24;
+    PLL_CON1 &= ~(1u << 18);
+    ANA_WLA_CON25 &= ~(1u << 19);
+    ANA_WLA_CON4 &= ~(1u << 6);
+    switch ((ch >> 16) & 15u) {
+      case 0: adc_pmu_detect_en(1); adc_pmu_ch_select(ch >> 20); break;
+      case 3: ANA_WLA_CON25 = (ANA_WLA_CON25 | 1u << 19) & ~(7u << 21); ANA_WLA_CON25 |= ((ch >> 20) & 7u) << 21; break;
+      case 4: ANA_WLA_CON4 |= 1u << 6; break;
+      default: break;
+    }
+  }
+  ADC_CON = con;
+  ADC_CON |= 1u << 4;
+  ADC_CON |= 1u << 6;
+  return had;
+}
+u32 adc_value_to_voltage(u32 vbg, u32 val) {      /* as cpu/br23/adc_api.c: CENTER 1168, 3.2 mV a step */
+  u32 t = get_vbg_trim(), c = (t & 0x20u) ? 1168u * 10u - (t & 0x1Fu) * 32u : 1168u * 10u + (t & 0x1Fu) * 32u;
+  return vbg ? val * c / 10u / vbg : 0;
+}
+
+/* ---- the cable lines ---- */
+static char line[200];
+static char *lp;
+static void ln_start(const char *s) { lp = mm_put(line, s); }
+static void ln_int(int32_t v) { lp = mm_int(mm_put(lp, " "), v); }
+static void ln_hex(u32 v, int d) { lp = mm_hex(mm_put(lp, " "), v, d); }
+static void ln_raw(const char *s) { lp = mm_put(lp, s); }
+static void ln_end(void) {
+  A->say(line);
+  A->poll();
+}
+
+/* JieLi's own log lines (the bank scan, the trim): "fp lib" and the text, %d %x %s only */
+void log_print(int level, const char *tag, const char *fmt, ...) {
+  va_list ap;
+  (void)level, (void)tag;
+  va_start(ap, fmt);
+  ln_start("fp lib ");
+  for (const char *f = fmt; *f && lp < line + sizeof line - 16; f++) {
+    if (*f == '\r' || *f == '\n') continue;
+    if (*f != '%') {
+      *lp++ = *f;
+      *lp = 0;
+      continue;
+    }
+    f++;
+    if (*f == 'd') lp = mm_int(lp, va_arg(ap, int));
+    else if (*f == 'x') lp = mm_hex(lp, (u32)va_arg(ap, int), 8);
+    else if (*f == 's') lp = mm_put(lp, va_arg(ap, const char *));
+    else if (!*f) break;
+  }
+  va_end(ap);
+  ln_end();
+}
+
+/* ---- the receiver ---- */
+static u8 cfg[36] __attribute__((aligned(4)));   /* JieLi's FM_CONFIG_DAT (fm_inside_default_config) */
+
+/* power and noise, JieLi's estimate (get_fm_scan_data): two signed bytes */
+static void fp_level(int *pw, int *nz) {
+  FM_ADC_CON &= ~16u;
+  delay(10);
+  FM_ADC_CON |= 16u;
+  A->delay_us(2000);
+  u32 v = FM_ADC_CON;
+  *pw = (s8)(v >> 24);
+  *nz = (s8)(v >> 16);
+}
+
+/* the PLL's window comparators, as the bank scan reads them (three reads OR'd, bits 5-6) */
+static u32 fp_vt(void) {
+  u32 v = WLA30;
+  v |= WLA30;
+  v |= WLA30;
+  return (v >> 5) & 3u;
+}
+
+/* receive at khz with the divider 4 x dy (1..15): fm_set_freq's writes for fs 1, pll mode 2,
+ * with dy given instead of chosen from DY_9..DY_15. Returns the bank. */
+static u8 fp_tune(u32 khz, u32 dy) {
+  CLK_CON1 = (CLK_CON1 & ~0xC00000u) | 0x400000u;
+  FM_ADC_CON &= ~0xCu;
+  delay(10);
+  FM_ADC_CON |= 4u;
+  delay(10);
+  u32 f = khz - FP_IF_KHZ;
+  WLA23 &= ~0x780u;
+  WLA22 &= 0x03FFFFFFu;
+  WLA23 &= ~1u;
+  WLA23 &= ~0x38F00000u;
+  delay(1);
+  WLA23 |= 0x10200000u;
+  WLA24 &= ~0x103FB8u;
+  delay(1);
+  WLA24 |= 0x100620u;
+  WLA23 &= ~0x780u;
+  WLA22 &= 0x03FFFFFFu;
+  WLA23 &= ~1u;
+  WLA23 |= (dy & 15u) << 7;
+  u32 x = 4u * dy * f;                            /* the VCO in kHz */
+  u8 bank = fm_bank_get(x / 1000u);
+  WLA22 |= (u32)bank << 26;
+  WLA23 |= (bank >> 6) & 1u;
+  u32 n = x / 48000u, rem = x % 48000u;           /* the 48 MHz reference: integer and 24-bit fraction */
+  u32 q1 = (rem << 12) / 48000u, r1 = (rem << 12) % 48000u;
+  u32 frac = (q1 << 12) | ((r1 << 12) / 48000u);
+  WLA26 &= ~0xFFF0u;
+  WLA27 &= 0xFF000000u;
+  WLA26 |= (n << 4) & 0xFFF0u;
+  WLA27 |= frac & 0xFFFFFFu;
+  FM_TX_FREQ = n << 24 | (frac & 0xFFFFFFu);
+  WLA24 &= ~0x4000u;
+  delay(50);
+  WLA24 |= 0x4000u;
+  delay(1000);
+  return bank;
+}
+
+static u32 bank_lo, bank_hi;                      /* MHz: the table's lowest and highest limit */
+/* the dy (1..15) that keeps the VCO nearest the table's middle, 0 when none lands inside it */
+static u32 fp_dy(u32 khz) {
+  u32 mid = (bank_lo + bank_hi) / 2u, best = 0, bd = 0xFFFFFFFFu;
+  for (u32 dy = 1; dy <= 15; dy++) {
+    u32 v = 4u * dy * (khz - FP_IF_KHZ) / 1000u;
+    if (v < bank_lo || v > bank_hi) continue;
+    u32 d = v > mid ? v - mid : mid - v;
+    if (d < bd) bd = d, best = dy;
+  }
+  return best;
+}
+
+/* ---- step 7: the buffer ---- */
+static int32_t grab[512];
+static void fp_iq(const char *what, u32 khz, int jieli) {
+  u32 dy = jieli ? 0 : fp_dy(khz), t0, toggles = 0, b, was;
+  if (jieli) fm_set_freq(khz, 1, 2);
+  else if (dy) fp_tune(khz, dy);
+  else return;
+  int pw, nz;
+  fp_level(&pw, &nz);
+  was = FM_HF_CON1;
+  b = was & 0x20u;
+  t0 = A->ticks();
+  while (A->ticks() - t0 < 2000u) {               /* 200 ms */
+    u32 now = FM_HF_CON1 & 0x20u;
+    if (now != b) toggles++, b = now;
+  }
+  t0 = A->ticks();                                /* the next switch, then the half just filled */
+  while ((FM_HF_CON1 & 0x20u) == b && A->ticks() - t0 < 500u) {}
+  const int32_t *src = (FM_HF_CON1 & 0x20u) ? fm_adc_dat : fm_adc_dat + 512;
+  for (int i = 0; i < 512; i++) grab[i] = src[i];
+  ln_start("fp iq ");
+  ln_raw(what);
+  ln_int((int32_t)khz);
+  ln_int((int32_t)dy);
+  ln_int(pw);
+  ln_int(nz);
+  ln_raw(" con1");
+  ln_hex(was, 8);
+  ln_raw(" sw200ms");
+  ln_int((int32_t)toggles);
+  ln_end();
+  for (int i = 0; i < 512; i += 16) {
+    ln_start("fp w");
+    ln_hex((u32)i, 3);
+    for (int k = 0; k < 16; k++) ln_hex((u32)grab[i + k], 8);
+    ln_end();
+  }
+}
+
+static void fp_regs(const char *what) {
+  ln_start("fp reg ");
+  ln_raw(what);
+  ln_raw(" con");
+  ln_hex(FM_CON, 8);
+  ln_raw(" base");
+  ln_hex(FM_BASE, 8);
+  ln_raw(" adc");
+  ln_hex(FM_ADC_CON, 8);
+  ln_raw(" adc1");
+  ln_hex(FM_ADC_CON1, 8);
+  ln_raw(" hf0");
+  ln_hex(FM_HF_CON0, 8);
+  ln_raw(" hf1");
+  ln_hex(FM_HF_CON1, 8);
+  ln_raw(" lf");
+  ln_hex(FM_LF_CON, 8);
+  ln_raw(" rx4");
+  ln_hex(FM_RX_CON4, 8);
+  ln_raw(" rx5");
+  ln_hex(FM_RX_CON5, 8);
+  ln_end();
+  ln_start("fp reg wla19");
+  ln_hex(WLA19, 8);
+  ln_raw(" 22");
+  ln_hex(WLA22, 8);
+  ln_raw(" 23");
+  ln_hex(WLA23, 8);
+  ln_raw(" 24");
+  ln_hex(WLA24, 8);
+  ln_raw(" 26");
+  ln_hex(WLA26, 8);
+  ln_raw(" 27");
+  ln_hex(WLA27, 8);
+  ln_raw(" 30");
+  ln_hex(WLA30, 8);
+  ln_raw(" clk1");
+  ln_hex(CLK_CON1, 8);
+  ln_raw(" pll1");
+  ln_hex(PLL_CON1, 8);
+  ln_end();
+}
+
+/* a sweep by our tuner: one point "khz/dy/bank/vt/pw/nz", six to a line */
+static int best_pw;
+static u32 best_khz;
+static void fp_sweep(const char *tag, u32 lo_khz, u32 hi_khz, u32 step_khz, u32 fixed_dy) {
+  int n = 0;
+  best_pw = -128;
+  best_khz = 0;
+  for (u32 k = lo_khz; k <= hi_khz; k += step_khz) {
+    u32 dy = fixed_dy ? fixed_dy : fp_dy(k);
+    if (!n) ln_start(tag);
+    if (!dy) {
+      ln_raw(" ");
+      lp = mm_int(lp, (int32_t)k);
+      ln_raw("/-");
+    } else {
+      u32 bank = fp_tune(k, dy), vt = fp_vt();
+      int pw, nz;
+      fp_level(&pw, &nz);
+      if (vt == 0 && pw > best_pw) best_pw = pw, best_khz = k;
+      ln_raw(" ");
+      lp = mm_int(lp, (int32_t)k);
+      ln_raw("/");
+      lp = mm_int(lp, (int32_t)dy);
+      ln_raw("/");
+      lp = mm_int(lp, (int32_t)bank);
+      ln_raw("/");
+      lp = mm_int(lp, (int32_t)vt);
+      ln_raw("/");
+      lp = mm_int(lp, pw);
+      ln_raw("/");
+      lp = mm_int(lp, nz);
+    }
+    if (++n == 6) ln_end(), n = 0;
+  }
+  if (n) ln_end();
+  ln_start(tag);
+  ln_raw(" best");
+  ln_int((int32_t)best_khz);
+  ln_int(best_pw);
+  ln_end();
+}
+
+int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
+  static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
+  (void)ram, (void)ram_len;
+  A = api;
+  api->lines(text, 3);
+  ln_start("fp start chip");
+  ln_hex(get_chip_version(), 8);
+  ln_end();
+  fp_regs("before");
+
+  /* 1. the clock tree (hs_clk.h's steps, the system clock left at 48 MHz), then fm_init's order */
+  clk_init_osc_ldos(3);
+  clk_init_osc_cap(11, 11);
+  clk_voltage_init(0, 0, 2, 0);
+  clk_early_init(7, 24000000u, 48000000u);
+  ln_start("fp clk sys");
+  ln_int(clk_get("sys") / 1000);
+  ln_end();
+  fm_config_dat_t = cfg;
+  fm_inside_default_config();
+  fm_adc_dat_t = fm_adc_dat;
+  fm_dem_buf_t = 0;
+  PLL_CON1 |= 1u << 24;
+  CLK_CON1 = (CLK_CON1 & ~0xC00000u) | 0x400000u;
+  fm_rf_init(0);
+  A->poll();
+  fm_hw_init();
+  FM_CON |= 16u;
+  delay(10);
+  FM_CON |= 1u;
+  delay(10);
+  FM_ADC_CON |= 16u;
+  delay(10);
+  fm_agc();
+  A->poll();
+  fp_regs("after init");
+
+  /* 2. the VCO's range and the bank table */
+  bank_lo = 0xFFFFFFFFu;
+  bank_hi = 0;
+  for (int i = 0; i < 80; i++) {
+    u32 v = (u32)bta_pll_bank_limit[i];
+    if (!v) continue;
+    if (v < bank_lo) bank_lo = v;
+    if (v > bank_hi) bank_hi = v;
+  }
+  if (bank_hi == 0) bank_lo = vco_min, bank_hi = vco_max;
+  ln_start("fp vco min");
+  ln_int(vco_min);
+  ln_raw(" max");
+  ln_int(vco_max);
+  ln_raw(" banks");
+  ln_int((int32_t)bank_lo);
+  ln_int((int32_t)bank_hi);
+  ln_raw(" dy9-15");
+  ln_int(DY_9);
+  ln_int(DY_10);
+  ln_int(DY_11);
+  ln_int(DY_12);
+  ln_int(DY_13);
+  ln_int(DY_14);
+  ln_int(DY_15);
+  ln_end();
+  for (int i = 0; i < 80; i += 10) {
+    ln_start("fp bank");
+    ln_int(i);
+    for (int k = 0; k < 10; k++) {
+      ln_int(bta_pll_bank_limit[i + k]);
+      ln_raw("/");
+      lp = mm_int(lp, fm_cap[i + k]);
+    }
+    ln_end();
+  }
+
+  /* 3. dy 7: the VCO from FP_VCO_LO to FP_VCO_HI */
+  {
+    int n = 0;
+    for (u32 v = FP_VCO_LO; v <= FP_VCO_HI; v += FP_VCO_STEP) {
+      u32 khz = v * 1000u / 28u + FP_IF_KHZ;
+      u32 bank = fp_tune(khz, 7), vt = fp_vt();
+      int pw, nz;
+      fp_level(&pw, &nz);
+      if (!n) ln_start("fp vs");
+      ln_raw(" ");
+      lp = mm_int(lp, (int32_t)v);
+      ln_raw("/");
+      lp = mm_int(lp, (int32_t)bank);
+      ln_raw("/");
+      lp = mm_int(lp, (int32_t)vt);
+      ln_raw("/");
+      lp = mm_int(lp, pw);
+      if (++n == 10) ln_end(), n = 0;
+    }
+    if (n) ln_end();
+  }
+
+  /* 4. the broadcast band, JieLi's own tuner */
+  u32 fb_best, fb_quiet;
+  {
+    int n = 0, bp = -128, lp_ = 127;
+    u32 bk = 87500u, qk = 87500u;
+    for (u32 k = 87500u; k <= 108000u; k += 100u) {
+      int pw, nz;
+      fm_set_freq(k, 1, 2);
+      fp_level(&pw, &nz);
+      if (pw > bp) bp = pw, bk = k;
+      if (pw < lp_) lp_ = pw, qk = k;
+      if (!n) {
+        ln_start("fp fb");
+        ln_int((int32_t)k);
+      }
+      ln_raw(" ");
+      lp = mm_int(lp, pw);
+      ln_raw("/");
+      lp = mm_int(lp, nz);
+      if (++n == 12) ln_end(), n = 0;
+    }
+    if (n) ln_end();
+    ln_start("fp fb best");
+    ln_int((int32_t)bk);
+    ln_int(bp);
+    ln_raw(" quiet");
+    ln_int((int32_t)qk);
+    ln_int(lp_);
+    ln_end();
+    fb_best = bk;
+    fb_quiet = qk;
+  }
+
+  /* 5. the wide sweep, our own tuner */
+  fp_sweep("fp ws", FP_WIDE_LO * 1000u, FP_WIDE_HI * 1000u, 1000u, 0);
+  /* 6. 2 m and NOAA */
+  fp_sweep("fp f2", 143000u, 149000u, 25u, 0);
+  u32 m2_best = best_khz;
+  fp_sweep("fp nw", 162400u, 162550u, 25u, 0);
+  u32 nw_best = best_khz;
+
+  /* 7. the raw buffer */
+  if (FP_IQ) {
+    fp_iq("fbbest", fb_best, 1);
+    fp_iq("fbquiet", fb_quiet, 1);
+    fp_iq("fbbest-ours", fb_best, 0);
+    if (m2_best) fp_iq("2m", m2_best, 0);
+    if (nw_best) fp_iq("noaa", nw_best, 0);
+  }
+  fp_regs("end");
+  api->say("fp done");
+  if (FP_RESET_END) {
+    api->say("fp end reset");
+    api->delay_us(300000);
+    for (;;) {}                                   /* no more feeding: the watchdog resets */
+  }
+  return 0;
+}
