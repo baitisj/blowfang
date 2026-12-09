@@ -10,14 +10,19 @@ import datetime
 
 SPAN_HZ = 600_000           # the TX LO and the IQ image may sit this far from the entry's frequency
 
+FM2M = {
+    "hz": 146_520_000,
+    "until": "2026-12-16",
+    "gain_max": -30.0,
+    "why": "Jeff's OK 2026-12-09 18:15Z (decision card, thread on the Mini's JieLi chip): the Pluto "
+           "on 146.520 at low power, ID first and last, while the Mini's own FM tuner listens",
+}
+
+# An inbox id is used once (a refused job keeps its id), so an OK'd test lists a few ids for retries.
 OK = {
-    "mini-fm2m-a": {
-        "hz": 146_520_000,
-        "until": "2026-12-16",
-        "gain_max": -30.0,
-        "why": "Jeff's OK 2026-12-09 18:15Z (decision card, thread on the Mini's JieLi chip): the Pluto "
-               "on 146.520 at low power, ID first and last, while the Mini's own FM tuner listens",
-    },
+    "mini-fm2m-a": FM2M,
+    "mini-fm2m-b": FM2M,
+    "mini-fm2m-c": FM2M,
 }
 
 
