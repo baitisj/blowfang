@@ -1,0 +1,40 @@
+2026-12-09T18:57:44Z job mini-saver-check-c by saver, checkout /home/baitisj/blowfang-work/worktrees/inbox-b404314f4217 at b404314f42172eba56b6bff54cc4599b412fec01
+2026-12-09T18:57:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b404314f4217/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T18:57:44Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=5263252 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=739 mv=8036 cal=1 nor=C46015 pam=B4
+2026-12-09T18:57:44Z   {
+2026-12-09T18:57:44Z    "bat": "739",
+2026-12-09T18:57:44Z    "batt_mv": 8036,
+2026-12-09T18:57:44Z    "batt_n8": 184,
+2026-12-09T18:57:44Z    "batt_raw": 739,
+2026-12-09T18:57:44Z    "bop": "235",
+2026-12-09T18:57:44Z    "build": 8,
+2026-12-09T18:57:44Z    "bus": "09",
+2026-12-09T18:57:44Z    "cal": "1",
+2026-12-09T18:57:44Z    "dbm_est": -112,
+2026-12-09T18:57:44Z    "hz": "440850000",
+2026-12-09T18:57:44Z    "key": "FF",
+2026-12-09T18:57:44Z    "keys": "none",
+2026-12-09T18:57:44Z    "lcdfault": "0",
+2026-12-09T18:57:44Z    "lv": "07C",
+2026-12-09T18:57:44Z    "mod": "2",
+2026-12-09T18:57:44Z    "mon": "0",
+2026-12-09T18:57:44Z    "ms": "5263252",
+2026-12-09T18:57:44Z    "mv": "8036",
+2026-12-09T18:57:44Z    "nor": "C46015",
+2026-12-09T18:57:44Z    "pa_most": 180,
+2026-12-09T18:57:44Z    "pam": "B4",
+2026-12-09T18:57:44Z    "ptt": "0",
+2026-12-09T18:57:44Z    "r30": "BFF1",
+2026-12-09T18:57:44Z    "rf": "4829",
+2026-12-09T18:57:44Z    "rf_chip_ok": true,
+2026-12-09T18:57:44Z    "spi": "41BB07FF",
+2026-12-09T18:57:44Z    "spi_id": "83760F",
+2026-12-09T18:57:44Z    "sq": "0",
+2026-12-09T18:57:44Z    "tkf": "0",
+2026-12-09T18:57:44Z    "tune": "1",
+2026-12-09T18:57:44Z    "tx_power_ok": 1,
+2026-12-09T18:57:44Z    "wd": "1C"
+2026-12-09T18:57:44Z   }
+2026-12-09T18:57:44Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=5263252 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=739 mv=8036 cal=1 nor=C46015 pam=B4
+2026-12-09T18:57:44Z step 1 (mini.system) rc=0
+2026-12-09T18:57:44Z job mini-saver-check-c done
