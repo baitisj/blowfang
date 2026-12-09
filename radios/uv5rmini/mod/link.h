@@ -18,6 +18,14 @@
  * program that hands it a message in several frames): each twice as before, one behind the
  * other on the one carrier, and the call sign once at the end. Up to LINK_MANY_PKTS, which with
  * the lead and the call sign is 9.3 s of the 10 the image allows a key-up.
+ *
+ * The fast link (the headset's sotto, Jeff 2026-12-08: "speeding up the over the air data
+ * transfers"): -D LINK_COPIES=1 sends each packet once (a K6 and the default send it twice);
+ * -D LINK_PRE_NEXT=N puts N preamble bytes (0..ML_PRE, even) in the FIFO before every copy after
+ * the over's first, instead of ML_PRE: the carrier is up and the far end's receiver has its clock,
+ * so the chip's own 20 bytes are enough there; with either, link_many_now counts what fits in the
+ * image's time, up to -D LINK_MANY_PKTS (default 5). At 4800 baud with both, ~20 packets an over.
+ * Default builds are byte-identical.
  * SPDX-License-Identifier: MIT */
 #ifndef MINI_LINK_H
 #define MINI_LINK_H
@@ -105,7 +113,18 @@ static inline void link_off(const mm_api_t *api, link_t *l) {
 #define LINK_CLEAR_WAIT_MS 15000u
 #define LINK_OVER_MS 8000u              /* asked of tx_on: lead, 2 packets, the ID (about 4.6 s) */
 #define LINK_MANY_MS 9900u              /* asked of it for an over of several packets (each adds 1.22 s) */
+#ifndef LINK_MANY_PKTS
 #define LINK_MANY_PKTS 5
+#endif
+#ifndef LINK_COPIES                     /* each packet this many times on the air: 2 (a K6's), 1 for speed */
+#define LINK_COPIES 2
+#endif
+#ifndef LINK_PRE_NEXT                   /* FIFO preamble bytes ahead of a packet after the over's first */
+#define LINK_PRE_NEXT ML_PRE            /* copy (the carrier is up, the far end's receiver has its clock) */
+#endif
+_Static_assert(LINK_COPIES >= 1 && LINK_COPIES <= 2, "a packet once or twice");
+_Static_assert(LINK_PRE_NEXT >= 0 && LINK_PRE_NEXT <= ML_PRE && LINK_PRE_NEXT % 2 == 0,
+               "the next packets' preamble: whole FIFO words, no more than the first's");
 #define LINK_LEAD_MS 500u
 #ifndef LINK_LOAD_WORDS                 /* FIFO words a step: a packet's 56 in steps, so what runs */
 #define LINK_LOAD_WORDS 8               /* beside the link (eSCO voice every 7.5 ms) is not starved */
@@ -131,6 +150,9 @@ typedef struct {
   int id_only;                          /* 1: the call sign alone (link_tx_id) */
 #endif
   int ld;                               /* bytes of air[] in the modem's FIFO so far (LT_LOAD) */
+#if LINK_PRE_NEXT != ML_PRE
+  int sent;                             /* copies sent this over (the first gets the whole preamble) */
+#endif
   int r;                                /* how it ended: 0 sent, -2 the channel stayed busy, -3 the image refused */
   uint16_t bat_idle, bat_tx;            /* the battery's 10 bits (mod/batt.h) before the over and keyed; 0: not read */
 } link_tx_t;
@@ -176,6 +198,9 @@ static inline void link_tx_begin(const mm_api_t *api, link_tx_t *x, int type, in
   x->id_only = 0;
 #endif
   x->ld = 0;
+#if LINK_PRE_NEXT != ML_PRE
+  x->sent = 0;
+#endif
 }
 
 #ifdef LINK_ID_RULES
@@ -193,7 +218,14 @@ static inline void link_tx_id(const mm_api_t *api, link_tx_t *x, uint32_t pa) {
  * bytes on the air + 170 ms of loading and gap): 1.22 s at 2400 baud, 2.1 s at 1200, where
  * three fit */
 static inline int link_many_now(void) {
-#if LINK_GEARS
+#if LINK_COPIES != 2 || LINK_PRE_NEXT != ML_PRE
+  /* the first copy's 132 bytes (20 the chip's own), then LINK_COPIES copies a packet behind
+     LINK_PRE_NEXT: what fits in the time the image allows, the lead and the call sign taken off */
+  uint32_t first = 132u * 8000u / SR_BAUD + 170u;
+  uint32_t pair = LINK_COPIES * ((uint32_t)(20 + LINK_PRE_NEXT + 4 + ML_LEN) * 8000u / SR_BAUD + 170u);
+  uint32_t n = (LINK_MANY_MS - LINK_LEAD_MS - 2900u - first - (pair - pair / LINK_COPIES)) / pair + 1u;
+  return n > LINK_MANY_PKTS ? LINK_MANY_PKTS : (int)n;
+#elif LINK_GEARS
   uint32_t pair = 2u * (132u * 8000u / link_baud + 170u);
   uint32_t n = (LINK_MANY_MS - LINK_LEAD_MS - 2900u) / pair;
   return n < 1u ? 1 : n > LINK_MANY_PKTS ? LINK_MANY_PKTS : (int)n;
@@ -298,6 +330,11 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
       return 1;
     case LT_LOAD:                                     /* the packet into the modem, in steps */
       if (!x->ld) {
+#if LINK_PRE_NEXT != ML_PRE
+        int pre = x->sent ? LINK_PRE_NEXT : ML_PRE;   /* (the FIFO from byte ML_PRE - pre of ml_air) */
+        api->fd_write(0x5D, (uint16_t)((pre + 4 + ML_LEN - 1) << 8));
+        x->ld = ML_PRE - pre;
+#endif
         api->fd_write(0x3F, 0x8000);                  /* "sent" shows in the status register */
         api->fd_write(0x59, SRX_CTRL_BASE | 0xC000u); /* both FIFOs cleared */
         api->fd_write(0x59, SRX_CTRL_BASE);
@@ -319,12 +356,15 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
       if (!(api->fd_read(0x0C) & 1u) && now - x->t < 1000u) return 1;
       api->fd_write(0x02, 0);
       api->fd_write(0x59, SRX_CTRL_BASE);
+#if LINK_PRE_NEXT != ML_PRE
+      x->sent++;
+#endif
       x->t = now;
       x->st = LT_GAP;
       return 1;
     case LT_GAP:
       if (now - x->t < 60u) return 1;
-      if (++x->copy < 2) {
+      if (++x->copy < LINK_COPIES) {
         x->st = LT_LOAD;
         return 1;
       }

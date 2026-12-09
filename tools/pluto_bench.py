@@ -1391,6 +1391,12 @@ def main(argv=None):
     tn.add_argument("--beacon-after", type=float, default=0.0, help="seconds before the first of them")
     tn.add_argument("--out", help="the counts as JSON, when it stops")
     tn.add_argument("--heard", help="every new data packet heard, a JSON line each (utc, seq, data hex), appended")
+    tn.add_argument("--copies", type=int, default=2, choices=(1, 2),
+                    help="each packet sent this many times (the Mini's fast link: 1, mod/link.h LINK_COPIES)")
+    tn.add_argument("--pre-next", type=int, default=None,
+                    help="preamble bytes behind the chip's own 20 for every packet after an over's first "
+                         "(mod/link.h LINK_PRE_NEXT); default: the whole 64 before each")
+    tn.add_argument("--over-pkts", type=int, default=5, help="packets an over carries (1..24; the Mini's LINK_MANY_PKTS)")
     tx_args(tn)
     tn.set_defaults(gain=-40.0)
     cw = sub.add_parser("cw", help="a keyed carrier (real CW) for a BFO receiver: TEXT at each of --levels")

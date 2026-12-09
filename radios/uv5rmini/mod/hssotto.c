@@ -147,7 +147,12 @@ static void hs_app_event(int e) { (void)e; }
 /* each packet's "hs air" line (for tools/bench_hs_air.py), held while a talk is coded: about
  * 95 characters, 0.1 s of the cable at 9600 baud, and a voice packet comes every 7.5 ms (job
  * mini-hssubh-0656322-a: talk 2 lost ~600 samples a second while an over handed packets over) */
+#ifndef HS_AIR_HELD
 #define HS_AIR_HELD 32                  /* a talk's coding outlasts ~15 packets at most */
+#endif
+#ifndef HS_AIR_IN_OVER                  /* 0: no line while an over is keyed (the fast link's overs */
+#define HS_AIR_IN_OVER 1                /* carry ~20 packets in the image's 10 s: a 100 ms line between */
+#endif                                  /* them would push the call sign past it) */
 static uint8_t a_pkt[HS_AIR_HELD][3 + HS_PKT_SF * SLIM_BYTES], a_seq[HS_AIR_HELD];
 static uint32_t a_n, a_out, a_lost, a_last;
 /* one held line, when no talk is coded and no call sign is keyed, one every half second while an
@@ -168,7 +173,7 @@ static void air_line(uint32_t ms) {
   char t[120], *p;
   const uint8_t *e = a_pkt[a_out % HS_AIR_HELD];
   uint32_t k, first = e[0] | (uint32_t)e[1] << 8;
-  if (tx.st != LT_IDLE && (tx.st >= LT_ID_LEAD || ms - a_last < 500u)) return;
+  if (tx.st != LT_IDLE && (!HS_AIR_IN_OVER || tx.st >= LT_ID_LEAD || ms - a_last < 500u)) return;
   a_last = ms;
   if (l_out != l_n) { hs_say(l_held[l_out++ % HS_LINES_HELD]); return; }
   if (a_out == a_n) return;
