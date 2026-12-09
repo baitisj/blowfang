@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-fmwatch-b",
-   "who": "fmprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-fmwatch-b",
+  "who": "fmprobe",
+  "since": "2026-12-09T16:12:22Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-09T16:11:22Z",
  "error": null,
  "update": null,
@@ -51,5 +49,5 @@
    "seen": "2026-12-09T16:12:20Z"
   }
  },
- "updated": "2026-12-09T16:12:20Z"
+ "updated": "2026-12-09T16:12:22Z"
 }
