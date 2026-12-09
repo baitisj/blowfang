@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 3339,
+  "sha256": "2b4bec027b14c397a34cc9d307d65a02b94f3db30ba94db97c16444b0828b47d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-sshang-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 7952,
+  "sha256": "729f45337decfdf0e9d475df9e5e51f4b2a153cce80e56b8d155c6975f8b0e0c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-sshang-a/mini-system.out"
+ }
+]
