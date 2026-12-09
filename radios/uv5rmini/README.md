@@ -693,6 +693,35 @@ of the Bluetooth hardware, so it runs a build with `-D BLE_DRY`, where a stand-i
 the controller (`emu_system.py --ble`). That checks the queue, a timer, the shutdown and the way
 out, and that every interrupt register is put back.
 
+### Compiler faults (`tools/pi32_lint.py`)
+
+The pinned compiler (pi32v2-llvm 23.1.6-2, `-Os`) was caught twice on 2026-12-09 making code
+that is right on a PC and wrong on the radio. Both were proven on the radio itself, and neither
+shows in a PC twin of the same C, so a bit-exact twin does not prove a module's 64-bit
+arithmetic.
+
+| | what the compiler does | seen in | proof on the radio |
+| --- | --- | --- | --- |
+| carry | adds the low words of a 64-bit sum, then runs a 64-bit pair shift before the add-with-carry of the high words: `r2 = r0 + r2` / `r7_r6 >>= 15` / `r0 = r1 + r4 + c`. The shift changes the carry, so the sum is off by a multiple of 2^32 | a loop summing four squares, compiled without LTO | bench job `mini-carryt-d7744bf-a`: 30 of 40 sums wrong, low words right, high words off by 1 or 2 |
+| spill | keeps a 64-bit pair on the stack, brings back only its low half and stores both again: `r8 = [sp+80]` / `[sp+80] = r8` / `[sp+84] = r9`. The high half is whatever the register held | sotto's harmonic fit with its loop unrolled, under LTO | bench job `mini-hssquish-55f6329-a`: the coded speech hashed 0bfb9159, the PC's d3072cf0 |
+
+`tools/pi32_lint.py` reads the disassembly of linked code and finds both, and a pair stored
+twice with nothing written between (seen only beside a spill). Its rules are narrow on purpose:
+between an add and its add-with-carry only loads, stores, moves and constants may stand, and no
+branch may land there. It ran clean over image 8 and every module build of this workflow on the
+day the faults were found.
+
+| | |
+| --- | --- |
+| modules | `mini_mod.py build` looks over every module it links and writes no file when it finds a fault. `--lint expect` is for a test module that carries a fault on purpose: it builds only while the fault is still found, so a fixed compiler shows up as a failed build. `--lint off` is for looking at a bad build; `--elf FILE` keeps the linked ELF |
+| images | `core/Makefile` and `system/Makefile` run it on the ELF they link and take the ELF away when it fails, so no image is made from it |
+| by hand | `python3 tools/pi32_lint.py a.elf`, or `--listing a.lst` for the text of `llvm-objdump -d --no-show-raw-insn` |
+
+When it fails, change the shape of the C (the unrolled loop went back to one square a pass) and
+look again; do not switch the check off for a build that goes to a radio. A change to 64-bit
+arithmetic in a module also wants a hash from the radio against the PC's, because the checker
+knows only the two shapes seen so far.
+
 ### The data link with a K6 (`mod/link.h`, `mod/linkrx.c`)
 
 Jeff's goal of 2026-12-07: data between a K6 and a computer by way of this radio's Bluetooth

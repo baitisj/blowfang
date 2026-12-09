@@ -159,6 +159,9 @@ $(B)/system.elf: $(OBJ) $(B)/jl/.done $(B)/sys.ld
 	@# JieLi's object carries debug sections; any other section the script does not place is an error.
 	! grep -v -E "\((\.debug_[a-z]+|\.symtab|\.shstrtab|\.strtab)\) is being placed" $(B)/link.log | grep .
 	$(SIZE) $@
+	@# the linked code looked over for the compiler's known faults (README "Compiler faults");
+	@# an ELF that shows one is taken away, so that no image is made from it
+	PI32V2_BIN=$(PI32V2_BIN) $(PYTHON) ../tools/pi32_lint.py $@ || { rm -f $@; exit 1; }
 
 $(B)/system.bin: $(B)/system.elf
 	$(OBJCOPY) -O binary $< $@
