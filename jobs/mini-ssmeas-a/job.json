@@ -1,0 +1,36 @@
+{
+ "id": "mini-ssmeas-a",
+ "who": "saver",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:ssmeas12.m5u",
+   "sha256": "1cac936610a3587713454d25b8c937b48ab6aca3ffe6d46abd2f91e8a5f70f18",
+   "seconds": 300,
+   "timeout": 360
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:ssprobe2.m5u",
+   "sha256": "9db38b83626476b7ea6a257c43e3c2bbe4f49c5c15bffc86e13e9b2fed078162",
+   "seconds": 60,
+   "timeout": 120
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
