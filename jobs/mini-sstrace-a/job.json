@@ -1,0 +1,37 @@
+{
+ "id": "mini-sstrace-a",
+ "who": "saver",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:hang.m5u",
+   "sha256": "68f2316c4b5a9d66eee629ab15e06a3d4c3d00a52998698274873b384a074996",
+   "expect": "hung",
+   "seconds": 30,
+   "timeout": 90
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:sstrace.m5u",
+   "sha256": "1eb481350175dc6ec6dce4f0a874d5769696be2898231c15fde98030032b18b2",
+   "seconds": 540,
+   "timeout": 600
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
