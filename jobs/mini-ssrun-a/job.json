@@ -1,0 +1,70 @@
+{
+ "id": "mini-ssrun-a",
+ "who": "saver",
+ "freq_mhz": "bench",
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:hang.m5u",
+   "sha256": "68f2316c4b5a9d66eee629ab15e06a3d4c3d00a52998698274873b384a074996",
+   "expect": "hung",
+   "seconds": 30,
+   "timeout": 90
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:sstrace48.m5u",
+   "sha256": "6a7018f32d781f876a18c4093d11062a270ea8728c0bd78e5324377cec324281",
+   "seconds": 420,
+   "timeout": 480
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:saver30.m5u",
+   "sha256": "fd9080341459441353a1c080d60a87fd7cb386bf180f97277e17433fc4a22309",
+   "seconds": 60,
+   "timeout": 120
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:saver.m5u",
+   "sha256": "c0dd311c98f1d1ca5bc4ed6d5d98b5b07abe2984d622eabb8cac680427aeaeea",
+   "expect": "running",
+   "seconds": 20,
+   "timeout": 80
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
