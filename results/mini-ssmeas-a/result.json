@@ -1,0 +1,12 @@
+{
+ "id": "mini-ssmeas-a",
+ "status": "queued",
+ "queued": "2026-12-09T11:29:13Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "f24099bba6da9b5ac9e2bbbab69277d127ed5c38",
+  "path": "jobs/mini-ssmeas-a"
+ },
+ "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
+ "updated": "2026-12-09T11:29:13Z"
+}
