@@ -13,6 +13,7 @@
 #include <stdint.h>
 #include "bt/cvsd.h"
 #include "../../../c/fixed/sotto_slim.h"
+#include "slim_mini.h"
 
 #define HS_FS 8000u
 #define HS_BLOCK 80u                    /* 10 ms, slim_encode10's block */

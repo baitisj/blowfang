@@ -2,7 +2,7 @@
 
 Jeff, 2026-11-20: "Well, I guess the next solution is to receive FM audio and then encode." The
 K6 has no path from its mic to the MCU (docs/k6-mic-probe.md, measured), so the voice comes in
-by radio. `c/k6/mod/fmsotto.c` (MENU name FM SOTTO, API level 13) demodulates the FM channel the
+by radio. `c/k6/mod/fmsotto.c` (MENU name FM SOTTO, API level 13; 16 since 2026-12-08) demodulates the FM channel the
 K6 is tuned to from the FD6818's low IF and feeds the slim sotto 1200 encoder (sotto
 `c/fixed/sotto_fx_slim.c`, docs/sotto-slim.md there) live. It says the superframes over the
 serial cable; sending them on as FuSotto is the next step.
@@ -194,6 +194,30 @@ One job, hands-free: install the deck into slot 14 (`k6_upload.py out/fmsotto-ce
 --install 14 --via pluto`), upload fmsotto, wait for `fms start`, the Pluto sends a demo voice
 (3536_f, then 251_m) on 440.850 with 3 kHz deviation and pre-emphasis, the K6 codes it, then
 `tools/k6_fmsotto.py log` makes the WAV.
+
+## The headset pitch check (2026-12-08)
+
+Jeff, 2026-12-08: "enable this encoder variant on the K6". `c/k6/mod/slim_k6.h` builds the K6's
+slim encoders (fmsotto, micsotto, micspi) with sotto's `SLIM_SUBH` (a spectral check that keeps a
+low voice whose first harmonics are gone, as through a Bluetooth headset, from being coded at
+three to five times its pitch) and `SLIM_RFFT` (the envelope's 256-point FFT done as a 128-point
+complex one, which pays for most of it); docs/sotto-slim.md in sotto has the offline numbers.
+Together they add 760 B of code, so the three modules declare level 16 (16,688 B arena).
+
+Timed on the radio with `-DFMS_LAG=1`: the second's line drops pk and miss and says `enc=` (the
+encoder's share of the second, whole ms a block) and `lag=` (the most 8 kHz samples waiting when a
+block was taken; over 280 a block is skipped). That build keeps no outbox and, if EXPLORE left
+TIM17's clock on (`fms busy t17=`), turns it off and goes on rather than return -7. The Pluto sent
+105 s of FM voice on 440.850, the demo voices clean and then through a 300-3400 Hz band-pass:
+
+| bench job | clean: enc mean (worst s) | lag max | band-passed: enc mean (worst s) | lag max | skipped |
+| --- | --- | --- | --- | --- | --- |
+| k6tim-base-b, the first coder | 91 % (94) | 134 | 92 % (94) | 135 | 0 |
+| k6tim-subh-c, SUBH + RFFT | 90 % (95) | 154 | 92 % (97) | 184 | 0 |
+
+isr 31 % and rd 13 % in both (those are inside enc's wall time). Inbox jobs: the CW wake may take
+two minutes to land while EXPLORE dwells on another channel (wait 180 s for `VOICE MSG for`), and
+the upload needs `--rounds 3` in case the first chunks went by before it did.
 
 ## The outbox (API level 15)
 
