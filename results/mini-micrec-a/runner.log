@@ -1,0 +1,46 @@
+2026-12-09T08:49:37Z job mini-micrec-a by micprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae at 73947f7a64aea0b71dd5b65d98b823675123b6c7
+2026-12-09T08:49:37Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-09T08:49:37Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07A sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=12456 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+2026-12-09T08:49:37Z   {
+2026-12-09T08:49:37Z    "bat": "740",
+2026-12-09T08:49:37Z    "batt_mv": 8047,
+2026-12-09T08:49:37Z    "batt_n8": 185,
+2026-12-09T08:49:37Z    "batt_raw": 740,
+2026-12-09T08:49:37Z    "bop": "235",
+2026-12-09T08:49:37Z    "build": 8,
+2026-12-09T08:49:37Z    "bus": "09",
+2026-12-09T08:49:37Z    "cal": "1",
+2026-12-09T08:49:37Z    "dbm_est": -113,
+2026-12-09T08:49:37Z    "hz": "440850000",
+2026-12-09T08:49:37Z    "key": "FF",
+2026-12-09T08:49:37Z    "keys": "none",
+2026-12-09T08:49:37Z    "lcdfault": "0",
+2026-12-09T08:49:37Z    "lv": "07A",
+2026-12-09T08:49:37Z    "mod": "2",
+2026-12-09T08:49:37Z    "mon": "0",
+2026-12-09T08:49:37Z    "ms": "12456",
+2026-12-09T08:49:37Z    "mv": "8047",
+2026-12-09T08:49:37Z    "nor": "C46015",
+2026-12-09T08:49:37Z    "pa_most": 180,
+2026-12-09T08:49:37Z    "pam": "B4",
+2026-12-09T08:49:37Z    "ptt": "0",
+2026-12-09T08:49:37Z    "r30": "BFF1",
+2026-12-09T08:49:37Z    "rf": "4829",
+2026-12-09T08:49:37Z    "rf_chip_ok": true,
+2026-12-09T08:49:37Z    "spi": "41BB07FF",
+2026-12-09T08:49:37Z    "spi_id": "83760F",
+2026-12-09T08:49:37Z    "sq": "0",
+2026-12-09T08:49:37Z    "tkf": "0",
+2026-12-09T08:49:37Z    "tune": "1",
+2026-12-09T08:49:37Z    "tx_power_ok": 1,
+2026-12-09T08:49:37Z    "wd": "1C"
+2026-12-09T08:49:37Z   }
+2026-12-09T08:49:37Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07A sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=12456 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+2026-12-09T08:49:37Z step 1 (mini.system) rc=0
+2026-12-09T08:49:37Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73947f7a64ae/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-micrec-a/micrec.m5u 1600
+2026-12-09T09:16:33Z   module micrec.m5u: 1296 bytes, serial 6B191621, 16 lines
+2026-12-09T09:16:33Z      running, serial 6B191621
+2026-12-09T09:16:33Z      module 08:49:43.068: mc armed: pull the cable, then MENU
+2026-12-09T09:16:33Z   NO MODULE RUN: the module did not end and the image did not come back
+2026-12-09T09:16:33Z step 2 (mini.system) rc=1 (NO MODULE RUN: the module did not end and the image did not come back)
+2026-12-09T09:16:33Z job mini-micrec-a failed: step 2 (mini.system): NO MODULE RUN: the module did not end and the image did not come back
