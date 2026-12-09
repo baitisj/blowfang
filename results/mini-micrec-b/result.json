@@ -1,0 +1,12 @@
+{
+ "id": "mini-micrec-b",
+ "status": "queued",
+ "queued": "2026-12-09T10:38:32Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "28beff122ca819c6e25107fba03e2ef29ee9000c",
+  "path": "jobs/mini-micrec-b"
+ },
+ "runner_commit": "73947f7a64aea0b71dd5b65d98b823675123b6c7",
+ "updated": "2026-12-09T10:38:32Z"
+}
