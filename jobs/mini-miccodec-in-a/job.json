@@ -1,0 +1,24 @@
+{
+ "id": "mini-miccodec-in-a",
+ "who": "micprobe",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:miccodec-in.m5u",
+   "sha256": "157993b80784ffdb6bf02d692def7bf7cff18992160f00f42eac3bf799dc2e0d",
+   "seconds": 600,
+   "timeout": 690
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
