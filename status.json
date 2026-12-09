@@ -10,7 +10,7 @@
   "since": "2026-12-09T05:48:01Z"
  },
  "waiting": [],
- "last_poll": "2026-12-09T05:58:07Z",
+ "last_poll": "2026-12-09T06:00:10Z",
  "error": null,
  "update": null,
  "battery": {
@@ -29,25 +29,25 @@
    "seen": "2026-12-06T17:33:15Z"
   },
   "rt950": {
-   "utc": "2026-12-09T05:42:11Z",
+   "utc": "2026-12-09T05:58:30Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-09T05:42:11Z"
+   "seen": "2026-12-09T05:58:30Z"
   },
   "uv380": {
-   "utc": "2026-12-09T05:42:11Z",
+   "utc": "2026-12-09T05:58:30Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-09T05:48:02Z",
+   "utc": "2026-12-09T05:58:30Z",
    "state": "OK",
-   "why": "7949 mV (reading 731 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "why": "7949 mV (reading 731 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160) (from the job's logs)",
    "adc": 731,
    "n8": 182,
    "mv": 7949,
-   "seen": "2026-12-09T05:48:02Z"
+   "seen": "2026-12-09T05:58:30Z"
   }
  },
- "updated": "2026-12-09T05:58:07Z"
+ "updated": "2026-12-09T06:00:10Z"
 }
