@@ -1,0 +1,12 @@
+{
+ "id": "mini-saver-check-c",
+ "who": "saver",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
