@@ -1,0 +1,12 @@
+{
+ "id": "mini-ssprobe-a",
+ "status": "queued",
+ "queued": "2026-12-09T11:27:11Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "59f13567ee6738e73468e4d506d3ac20e6f66d45",
+  "path": "jobs/mini-ssprobe-a"
+ },
+ "runner_commit": "d2a2ed1fcb1e62cdf4fe7c992c332325f02a4ce5",
+ "updated": "2026-12-09T11:27:11Z"
+}
