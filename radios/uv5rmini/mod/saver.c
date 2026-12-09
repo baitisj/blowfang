@@ -3,8 +3,9 @@
  * save energy", run "when the mini is not busy").
  *
  * While it runs: the backlight is off (PB7), the panel is asleep (ST7735S display off 0x28,
- * sleep in 0x10: its memory keeps the picture), and the CPU runs at SS_MHZ instead of the
- * image's 48 MHz (JieLi's clock code, cpu.a clock.c.o, the way mod/hs_clk.h sets it up). The
+ * sleep in 0x10: its memory keeps the picture), and, only in a -D SS_MHZ build, the CPU runs
+ * at SS_MHZ instead of the image's 48 MHz (JieLi's clock code, cpu.a clock.c.o, the way
+ * mod/hs_clk.h sets it up). The
  * receiver goes on receiving where the image listened: the module reads the squelch ten times a
  * second and switches the speaker as the image does (on while the squelch is open, or always
  * when monitor was on). The cable is answered as during any module (BFID, BFRS, BFSG, BFMX).
@@ -29,7 +30,12 @@
  * down at the start.
  *
  * Build switches (-D):
- *   SS_MHZ=24     the clock while dark; 48 leaves the clock alone (the simulator's build)
+ *   SS_MHZ=48     the clock while dark; 48 (the default) leaves the clock alone. Measured on
+ *                 image 8 (12-09): 12 MHz saves nothing the battery shows (0.05 count beside the
+ *                 backlight's 2.07), and JieLi's set-up leaves the clock tree changed after it
+ *                 returns (0x1E0034 3440002B -> 15400003, 0x1E0038 1FA030EE -> 1FB03026, the image
+ *                 then loops 17% slower at "48 MHz" until the next reset), so the clock stays
+ *                 put unless a bench build asks (24, 12, 8, 6, 4, 2 all ran)
  *   SS_MAX_S=0    wake by itself after this many seconds (0: never)
  *   SS_WAKE_RX=0  1: wake when the squelch opens
  *   SS_MEASURE=1  no screensaver: the bench's measurement. The battery is read through the
@@ -52,12 +58,13 @@
  *                   ss probe mhz=M got=KHZ loops=N bus=ok|bad bad=N bat=N
  *                   ss probe back clk=KHZ loops=N regs=N
  *
- * Link: --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o (SS_MHZ != 48)
+ * Link: --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o (SS_MHZ != 48, SS_PROBE
+ * or SS_TRACE)
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 
 #ifndef SS_MHZ
-#define SS_MHZ 24
+#define SS_MHZ 48
 #endif
 #ifndef SS_MAX_S
 #define SS_MAX_S 0
@@ -418,7 +425,7 @@ static int trace(u32 id48, u32 r38) {
     A->say(t);
   }
 out:
-  clk_to(HOME_HZ);
+  if (clk_ready) clk_to(HOME_HZ);       /* never set up (SS_TRACE_INIT_AT past the end): untouched */
   light();
   regs_abs("abs2 ");
   return 0;
