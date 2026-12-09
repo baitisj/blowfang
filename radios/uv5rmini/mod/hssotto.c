@@ -238,6 +238,7 @@ static int hs_app_poll(uint32_t ms) {
     }
     return q_sent < q_n;
   }
+  if (hs_stopped) return 0;                        /* (no new over once the cable said stop) */
   if (talking || (q_sent >= q_n && !(id_owed && !id_tried))) return 0;   /* (no new over while a talk is coded) */
   if (!bus_ok && clk_up) hs_clk(48000000u);
   if (!armed) { link_arm(A, &lk); armed = 1; }     /* (the clear-channel check listens) */
