@@ -1,0 +1,40 @@
+{
+ "id": "mini-fmwatch-b",
+ "who": "fmprobe",
+ "freq_mhz": 440.85,
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmwatch.m5u",
+   "sha256": "86f22552e921ecc73b63619da9934a87225f73d36e2c5771f7426a62f48af4f0",
+   "seconds": 280,
+   "timeout": 330,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 140
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "steps",
+    "job:tone1k-6s.wav",
+    "--gains",
+    "-50,-30",
+    "--hz",
+    "440850000",
+    "--pause",
+    "15",
+    "--out",
+    "run:steps.json"
+   ]
+  }
+ ]
+}
