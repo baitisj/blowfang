@@ -1,0 +1,6 @@
+2026-12-09T16:16:50Z job mini-fmreset-d by fmprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-e49a506fe41c at e49a506fe41c42c3b558b8b9ec75e69f333d8a80
+2026-12-09T16:16:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e49a506fe41c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-fmreset-d/fmreset.m5u 30
+2026-12-09T16:16:56Z   module fmreset.m5u: 192 bytes, serial 6B197EF2, 4 lines
+2026-12-09T16:16:56Z   NO MODULE RUN: no answer to BFML 00C0 in 3 tries: no arena image on the cable?
+2026-12-09T16:16:56Z step 1 (mini.system) rc=1 (NO MODULE RUN: no answer to BFML 00C0 in 3 tries: no arena image on the cable?)
+2026-12-09T16:16:56Z job mini-fmreset-d failed: step 1 (mini.system): NO MODULE RUN: no answer to BFML 00C0 in 3 tries: no arena image on the cable?
