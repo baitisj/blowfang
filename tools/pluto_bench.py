@@ -1397,6 +1397,9 @@ def main(argv=None):
                     help="preamble bytes behind the chip's own 20 for every packet after an over's first "
                          "(mod/link.h LINK_PRE_NEXT); default: the whole 64 before each")
     tn.add_argument("--over-pkts", type=int, default=5, help="packets an over carries (1..24; the Mini's LINK_MANY_PKTS)")
+    tn.add_argument("--wide", action="store_true",
+                    help="take frames of up to 58 bytes and send those over 40 as wide packets (no call sign in "
+                         "the packet: minilink.h ML_WIDE, the Mini's LINK_WIDE)")
     tx_args(tn)
     tn.set_defaults(gain=-40.0)
     cw = sub.add_parser("cw", help="a keyed carrier (real CW) for a BFO receiver: TEXT at each of --levels")

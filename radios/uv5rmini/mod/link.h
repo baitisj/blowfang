@@ -25,6 +25,8 @@
  * the over's first, instead of ML_PRE: the carrier is up and the far end's receiver has its clock,
  * so the chip's own 20 bytes are enough there; with either, link_many_now counts what fits in the
  * image's time, up to -D LINK_MANY_PKTS (default 5). At 4800 baud with both, ~20 packets an over.
+ * -D LINK_WIDE=1: the sender's packets are minilink.h's ML_WIDE (data in bytes 4..61, no call
+ * sign in the packet: the Morse at the over's end IDs), so hssotto puts nine superframes in one.
  * Default builds are byte-identical.
  * SPDX-License-Identifier: MIT */
 #ifndef MINI_LINK_H
@@ -118,6 +120,9 @@ static inline void link_off(const mm_api_t *api, link_t *l) {
 #endif
 #ifndef LINK_COPIES                     /* each packet this many times on the air: 2 (a K6's), 1 for speed */
 #define LINK_COPIES 2
+#endif
+#ifndef LINK_WIDE                       /* 1: a module's packets as ML_WIDE (58 data bytes, no call sign in */
+#define LINK_WIDE 0                     /* them; the over's Morse IDs): mod/hssotto.c nine superframes a packet */
 #endif
 #ifndef LINK_PRE_NEXT                   /* FIFO preamble bytes ahead of a packet after the over's first */
 #define LINK_PRE_NEXT ML_PRE            /* copy (the carrier is up, the far end's receiver has its clock) */

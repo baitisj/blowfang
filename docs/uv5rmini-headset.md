@@ -282,7 +282,11 @@ pairing mode), outside his working hours.
     (`HS_AIR_IN_OVER=0`, `HS_AIR_HELD=64`: a 100 ms line between packets would push the call sign
     past the 10 s). hsplay holds its `hs rx` lines until the channel has been quiet 300 ms
     (`HS_RX_LATE_MS`). The Pluto's modem matches (`pluto_bench.py tnc --copies 1 --pre-next 0
-    --over-pkts 20`). Next: nine superframes a packet instead of six; longer key-ups (the image).
+    --over-pkts 20`). Fourth cut: `LINK_WIDE=1` sends minilink.h's `ML_WIDE` packets, the data in
+    bytes 4..61 and no call sign in the packet (the over's Morse IDs, at the end of what is sent and
+    every 9 minutes, 97.119), so hssotto puts nine superframes in each instead of six; hsplay takes
+    either, and the Pluto's tnc sends them with `--wide` (`bench_hs_play.py send --pkt-sf 9`).
+    Next: longer key-ups (the image's 10 s).
 
 ## Open questions
 

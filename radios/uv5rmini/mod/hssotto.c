@@ -13,7 +13,7 @@
  *
  * A packet's data (ML_MAX = 40 bytes): 'S', the first superframe's number (2 bytes, low first,
  * counted from its own talk's start), the count (1..6), then the superframes; a packet never
- * carries two talks.
+ * carries two talks. -D LINK_WIDE=1: ML_WIDE packets of 58 bytes, the count 1..9.
  *
  * Lines on the cable, beside hshost's and hs_clk.h's:
  *   hs sotto talk=N sf=N slim=MEAN/MAX us full=N    when a talk ends (the encoder's time, 10 ms block)
@@ -53,7 +53,13 @@
 #define HS_ID_MS 540000u                /* any over this long after the first one without it (9 min, */
 #endif                                  /* inside the 10 of 97.119); not on every over (Jeff, 12-08) */
 #define HS_Q_SF (HS_TALK_S * 25)        /* 25 superframes a second */
+#if LINK_WIDE
+#define HS_PKT_SF 9                     /* 9 x 6 + 4 = ML_WIDE_MAX */
+#define HS_PKT_TYPE ML_WIDE
+#else
 #define HS_PKT_SF 6                     /* 6 x 6 + 4 = ML_MAX */
+#define HS_PKT_TYPE ML_DATA
+#endif
 #define HS_AIR_TAG 'S'
 
 #include "hs_clk.h"
@@ -210,7 +216,7 @@ static int next_packet(uint8_t *d, uint32_t pseq) {
 }
 
 static int hs_app_poll(uint32_t ms) {
-  uint8_t d[ML_MAX];
+  uint8_t d[4 + HS_PKT_SF * SLIM_BYTES];
   int n, voice = hag_state() == HAG_TALK;
   (void)ms;
   if (voice && !talking) talk_start();             /* (also while an over of an earlier talk is on) */
@@ -220,7 +226,7 @@ static int hs_app_poll(uint32_t ms) {
     tx.no_id = !tx.id_only && !((!talking && q_sent >= q_n) || A->ms() - id_from >= HS_ID_MS);
     if (q_sent < q_ready() && tx.st < LT_ID_LEAD && !tx.has_next && tx.pkts < tx.many) {
       n = next_packet(d, ++seq);                   /* the next packet behind the one going out */
-      link_tx_add(&tx, ML_DATA, (int)(seq & 0xFFu), d, n);
+      link_tx_add(&tx, HS_PKT_TYPE, (int)(seq & 0xFFu), d, n);
     }
     if (link_tx_step(A, &lk, &tx)) return 1;
     {
@@ -254,7 +260,7 @@ static int hs_app_poll(uint32_t ms) {
   }
   n = next_packet(d, ++seq);
   if (!id_owed) { id_owed = 1; id_tried = 0; id_from = A->ms(); }
-  link_tx_begin(A, &tx, ML_DATA, (int)(seq & 0xFFu), d, n, HS_PA);
+  link_tx_begin(A, &tx, HS_PKT_TYPE, (int)(seq & 0xFFu), d, n, HS_PA);
   link_tx_many(&tx);
   return 1;
 }

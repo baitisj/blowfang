@@ -55,7 +55,8 @@ def test_the_packet_against_the_header_compiled(tmp_path):
     if cc is None:
         pytest.skip("no C compiler")
     cases = [(pm.ML_DATA, 0x2A, b"\x01\x17hello Ragtime \xc0\xdb\x00"), (pm.ML_ECHO, 255, b""),
-             (pm.ML_DATA, 0, bytes(range(40)))]
+             (pm.ML_DATA, 0, bytes(range(40))), (pm.ML_WIDE, 7, bytes(range(100, 158))),
+             (pm.ML_WIDE, 8, b"S\x00\x00\x01abcdef")]
     body = "".join(
         "  { static const uint8_t d[] = {%s}; ml_frame(o, %d, %d, d, %d); for (int i = 0; i < 64; i++) printf(\"%%02x\", o[i]); "
         "printf(\"\\n\"); }\n" % (",".join(str(b) for b in d) or "0", k, q, len(d)) for k, q, d in cases)
@@ -437,3 +438,18 @@ def test_fast_link_over():
                                               offset_hz=300.0, noise=0.01), baud=baud)
         assert [p["seq"] for p in pkts] == list(range(1, 21)), baud
         assert [bytes(p["data"]) for p in pkts] == frames
+
+
+def test_wide_packets():
+    # minilink.h ML_WIDE (the Mini's LINK_WIDE): 58 data bytes, no call sign in the packet
+    src = open(HEADER).read()
+    assert re.search(r"#define ML_WIDE +3\b", src) and re.search(r"#define ML_WIDE_MAX +58\b", src)
+    data = bytes([ord("S"), 9, 0, 9]) + bytes(range(54))
+    p = pm.packet(pm.ML_WIDE, 3, data)
+    assert pm.open_packet(p) == (1, pm.ML_WIDE, 3, data)
+    assert pm.open_packet(pm.packet(pm.ML_DATA, 3, data))[3] == data[:40]          # a plain one stops at 40
+    frames = [data, b"S" + bytes(57), b"plain AG7EW"]
+    pkts, _ = pm.decode_burst(pm.track_iq(pm.over_track(frames, 1, copies=1, baud=4800, pre_next=0),
+                                          offset_hz=-200.0, noise=0.01), baud=4800)
+    assert [(p["kind"], bytes(p["data"])) for p in pkts] == [(pm.ML_WIDE, frames[0]), (pm.ML_WIDE, frames[1]),
+                                                              (pm.ML_DATA, frames[2])]

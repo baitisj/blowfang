@@ -303,10 +303,10 @@ jobs:
           code=$(sed -n 's/.*(code \([0-9]*\),.*/\1/p' "$RUNNER_TEMP/hssotto.txt")
           echo "hssotto code $code B, $((65536 - code)) B under the 64 KB limit"
           test "$code" -gt 0 && test "$code" -le 63488
-          # its fast link build (mod/link.h LINK_COPIES, LINK_PRE_NEXT; 4800 baud): builds, fits
+          # its fast link build (mod/link.h LINK_COPIES, LINK_PRE_NEXT, LINK_WIDE; 4800 baud): builds, fits
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hssotto.c --level 5 \
             --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
-            -D LINK_BAUD=4800 -D LINK_COPIES=1 -D LINK_PRE_NEXT=0 -D LINK_MANY_PKTS=24 \
+            -D LINK_BAUD=4800 -D LINK_COPIES=1 -D LINK_PRE_NEXT=0 -D LINK_MANY_PKTS=24 -D LINK_WIDE=1 \
             -D HS_AIR_IN_OVER=0 -D HS_AIR_HELD=64 -o "$RUNNER_TEMP/mods/hssotto_fast.m5u"
           python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/hshost.c -- \
             radios/uv5rmini/mod/link.h \

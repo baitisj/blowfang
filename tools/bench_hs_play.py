@@ -2,7 +2,7 @@
 """bench_hs_play.py: sotto for the UV-5R Mini to play into its Bluetooth headset
 (radios/uv5rmini/mod/hsplay.c), sent by the Pluto, and what the headset heard checked.
 
-  bench_hs_play.py send --bits F.bit [--kiss-port 8130] [--max-sf N] [--hold S]
+  bench_hs_play.py send --bits F.bit [--kiss-port 8130] [--max-sf N] [--pkt-sf 6] [--hold S]
   bench_hs_play.py compare --heard HEARD.raw --pcm PC.raw [--out OUT.json]
   bench_hs_play.py selftest
 
@@ -39,14 +39,15 @@ FRAME = 80                              # 10 ms at 8 kHz
 R_PASS = 0.8
 
 
-def packets(bits, max_sf=None):
-    """the data of each link packet for a talk's superframes, as mod/hssotto.c cuts them"""
+def packets(bits, max_sf=None, pkt_sf=PKT_SF):
+    """the data of each link packet for a talk's superframes, as mod/hssotto.c cuts them (pkt_sf 9:
+    a LINK_WIDE hssotto's, 58 bytes, which the Pluto's tnc sends as wide packets with --wide)"""
     n = len(bits) // SF
     if max_sf is not None:
         n = min(n, max_sf)
     out = []
-    for first in range(0, n, PKT_SF):
-        k = min(PKT_SF, n - first)
+    for first in range(0, n, pkt_sf):
+        k = min(pkt_sf, n - first)
         out.append(bytes([TAG, first & 0xFF, first >> 8, k]) + bits[first * SF:(first + k) * SF])
     return out
 
@@ -109,7 +110,9 @@ def compare(heard, pc, span_s=3.0):
 
 def cmd_send(a):
     bits = open(a.bits, "rb").read()
-    pk = packets(bits, a.max_sf)
+    if not 1 <= a.pkt_sf <= 9:
+        raise SystemExit("--pkt-sf 1..9 (9: the tnc needs --wide)")
+    pk = packets(bits, a.max_sf, a.pkt_sf)
     s = socket.create_connection(("127.0.0.1", a.kiss_port), timeout=10)
     for d in pk:
         s.sendall(kiss(d))
@@ -151,6 +154,7 @@ def selftest():
     check("a packet: 'S', the first number low first, the count, the superframes",
           pk[1][:4] == bytes([TAG, 6, 0, 6]) and pk[1][4:] == bits[36:72] and all(len(d) <= 40 for d in pk))
     check("--max-sf cuts the talk", [d[3] for d in packets(bits, 7)] == [6, 1])
+    check("--pkt-sf 9: wide packets of 58 bytes", [len(d) for d in packets(bits, 10, 9)] == [58, 10])
     talk = [int(8000 * math.sin(i / 7.0) * (1 if (i // 2400) % 2 == 0 else 0.05)) for i in range(4 * RATE)]
     heard = [0] * 3000 + [v // 2 for v in talk] + [0] * 2000
     res = compare(heard, talk)
@@ -168,6 +172,7 @@ def main(argv=None):
     s.add_argument("--bits", required=True)
     s.add_argument("--kiss-port", type=int, default=8130)
     s.add_argument("--max-sf", type=int)
+    s.add_argument("--pkt-sf", type=int, default=PKT_SF, help="superframes a packet (9: LINK_WIDE; the tnc needs --wide)")
     s.add_argument("--hold", type=float, default=120.0)
     c = sub.add_parser("compare")
     c.add_argument("--heard", required=True)
