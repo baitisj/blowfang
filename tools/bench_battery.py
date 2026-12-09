@@ -86,6 +86,12 @@ MINI_TX_MIN_MV = 6310         # under it the Mini's image keys with the amplifie
 
 REPORT = {"k6": "K6 CFG", "uv21": "alive", "uv380": "tune "}   # the line that would carry it
 ASK = {"uv380": b"tune\r\n", "uv5rmini": b"BFID\r\n"}     # a radio that prints it only when asked
+# a radio whose cable's DTR and RTS must stay low when the port opens (as its own tools open it,
+# radios/uv5rmini/tools/mini_system.py): pyserial raises both by default, and on the Mini that
+# ended the idle screensaver module in a watchdog restart (12-09)
+LINES_LOW = (
+    "uv5rmini",
+)
 RE_MINI = re.compile(r"(^|\s)BFSY \d+ rf=")              # the Mini's report line (maybe log-prefixed), not its rx or module lines
 RE_MINI_BAT = re.compile(r"\bbat=(\d{1,4})\b")            # the converter's ten bits, decimal
 RE_BATT = re.compile(r"\bbatt=(\d{3,5})\b")              # mV: the K6's and the UV-380's batt=
@@ -188,11 +194,17 @@ def read_lines(lines, radio, seconds=READ_S, clock=time.monotonic):
     return None, seen
 
 
-def serial_lines(port, ask=None, baud=BAUD):
+def serial_lines(port, ask=None, baud=BAUD, low=False):
     """the port's lines, read only (as modem.k6_harness listen opens it), after writing `ask` once
-    when the radio needs asking; None while quiet"""
+    when the radio needs asking; None while quiet. `low`: DTR and RTS held low from the open"""
     import serial                           # pyserial
-    ser = serial.Serial(port, baud, timeout=0.2)
+    if low:
+        ser = serial.Serial()
+        ser.port, ser.baudrate, ser.timeout = port, baud, 0.2
+        ser.dtr = ser.rts = False
+        ser.open()
+    else:
+        ser = serial.Serial(port, baud, timeout=0.2)
     try:
         if ask:
             ser.write(ask)
@@ -367,7 +379,8 @@ def read_radio(radio, port, busy=lambda dev: False, seconds=READ_S, lines=None, 
         found = True
     else:
         kept = []
-        src = lines if lines is not None else serial_lines(port, ASK.get(radio), BAUDS.get(radio, BAUD))
+        src = lines if lines is not None else serial_lines(port, ASK.get(radio), BAUDS.get(radio, BAUD),
+                                   radio in LINES_LOW)
         try:
             r, seen = read_lines(watched(src, kept), radio, seconds)
             st, why = classify(radio, r, seen, past)
