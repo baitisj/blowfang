@@ -1,0 +1,49 @@
+{
+ "id": "mini-micprobe-dry-a",
+ "who": "micprobe",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:micprobe-in.m5u",
+   "sha256": "b6cde3c549d12ab280e820e090f6e28fafc5719373d6b39e0ea0ed207cf4a149",
+   "seconds": 240,
+   "timeout": 330,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cue",
+    "job:tone1k-2on2off.wav",
+    "--hz",
+    "445850000",
+    "--listen-hz",
+    "440850000",
+    "--dev",
+    "3000",
+    "--gain",
+    "-46",
+    "--rx-gain",
+    "30",
+    "--min-s",
+    "1.8",
+    "--max-s",
+    "6",
+    "--wait-s",
+    "200"
+   ],
+   "timeout": 320
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  }
+ ]
+}
