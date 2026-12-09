@@ -24,6 +24,7 @@ import glob
 import hashlib
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -34,6 +35,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, ROOT)
 from modem import picmod  # noqa: E402  (the shared signer: SipHash-2-4, mod_core's image)
+sys.path.insert(0, HERE)
+import pi32_lint  # noqa: E402  (the linked code looked over for the compiler's known faults)
 
 MAGIC = b"M5M"
 LEVEL = 1                  # the level a module needs when nothing is said: image 4 runs it
@@ -106,11 +109,13 @@ def jl_libs(names, tmp):
     return out
 
 
-def build(src, defines=(), level=LEVEL, libs=()):
+def build(src, defines=(), level=LEVEL, libs=(), keep_elf=None):
     """C source -> the unsigned image, and what the link says: (image, facts). `level`: the
     image level the module needs; it goes into the module's head (an older image refuses it)
     and to the source as MM_NEED_LEVEL. `libs`: JieLi archives linked behind it (jl_libs),
-    their bitcode optimised together with the module's own code."""
+    their bitcode optimised together with the module's own code. facts["lint"]: what
+    pi32_lint found in the linked code (the compiler's known faults; nothing, in a sound
+    module). `keep_elf`: a place for a copy of the linked ELF."""
     if not LEVEL <= level <= LEVEL_MAX:
         raise SystemExit(f"a module's level is {LEVEL} to {LEVEL_MAX}")
     defines = [*defines, f"MM_NEED_LEVEL={level}"]
@@ -139,6 +144,9 @@ def build(src, defines=(), level=LEVEL, libs=()):
              "--plugin-opt=-pi32v2-large-program", *objs, *jl_libs(libs, d), *rt[:1], "-o", elf])
         run([os.path.join(tc, "llvm-objcopy"), "-O", "binary", "-j", ".text", elf, raw])
         code = open(raw, "rb").read()
+        found = pi32_lint.lint(run([os.path.join(tc, "llvm-objdump"), "-d", "--no-show-raw-insn", elf]))
+        if keep_elf:
+            shutil.copyfile(elf, keep_elf)
         syms = {}
         for line in run([os.path.join(tc, "llvm-nm"), elf]).splitlines():
             parts = line.split()
@@ -155,6 +163,7 @@ def build(src, defines=(), level=LEVEL, libs=()):
     facts = {"code": len(code), "entry": entry, "statics": syms["__mm_bss_end"] - syms["__mm_bss_start"],
              "ram_left": base + size - syms["__mm_bss_end"]}
     facts["level"] = level
+    facts["lint"] = found
     return unsigned(code, entry, level), facts
 
 
@@ -424,6 +433,11 @@ def main():
     b.add_argument("--level", type=int, default=LEVEL,
                    help=f"the image level the module needs ({LEVEL}: image 4 on; 2: image 5 on, hop; "
                         f"3: image 6 on, tx_on; 4: image 7 on, tx_pa_max and batt; {LEVEL_MAX}: image 8 on, bt)")
+    b.add_argument("--lint", choices=["fail", "expect", "off"], default="fail",
+                   help="what to do when the linked code shows one of the compiler's known faults "
+                        "(pi32_lint.py): fail (no file is written), expect (a test module that "
+                        "carries one on purpose: the build fails if none is found), off")
+    b.add_argument("--elf", help="keep a copy of the linked ELF here")
     s = sub.add_parser("sign")
     s.add_argument("image")
     s.add_argument("-o", "--out", required=True)
@@ -436,10 +450,18 @@ def main():
     if a.cmd == "selftest":
         return selftest()
     if a.cmd == "build":
-        img, facts = build(a.src, a.defines, a.level, a.libs)
+        img, facts = build(a.src, a.defines, a.level, a.libs, a.elf)
+        found = facts["lint"]
+        if found and a.lint == "fail":
+            raise SystemExit(f"{a.src}: the linked code would run wrongly on the radio (pi32_lint; README "
+                             f"\"Compiler faults\"), nothing written:\n{pi32_lint.report(found)}")
+        if not found and a.lint == "expect":
+            raise SystemExit(f"{a.src}: --lint expect, but the linked code shows none of the compiler's faults")
         open(a.out, "wb").write(img)
         print(f"{a.out}: {len(img)} bytes unsigned, level {facts['level']} (code {facts['code']}, entry {facts['entry']:#x}, statics "
               f"{facts['statics']}, {facts['ram_left']} bytes of the arena left for it)")
+        if found and a.lint == "expect":
+            print(f"{a.out}: carries {len(found)} of the compiler's faults, as expected:\n{pi32_lint.report(found)}")
         return 0
     img = open(a.image, "rb").read()
     if a.cmd == "sign":

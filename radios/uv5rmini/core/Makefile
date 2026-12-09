@@ -92,6 +92,9 @@ $(B)/core.elf: $(OBJ) $(B)/jl/.done $(B)/core.ld
 	! grep -E "^ *1e[0-9a-f]{5} .*\(\.rodata" $(B)/core.map | grep -v "(\.rodata\.str"
 	$(SIZE) $@
 	! $(NM) $@ | grep -E ' [TtDdBb] (uart_isr|dual_bank_update_loop|norflash_update_loop)$$'
+	# the linked code looked over for the compiler's known faults (README "Compiler faults");
+	# an ELF that shows one is taken away, so that no core is made from it
+	PI32V2_BIN=$(PI32V2_BIN) python3 ../tools/pi32_lint.py $@ || { rm -f $@; exit 1; }
 ifdef TRIAL
 	# trial_after_update runs before crt0: it may name the record and the stamp, nothing else
 	! $(PI32V2_BIN)/llvm-objdump -r $(B)/trial_auto.o | grep -E '^[0-9a-f]+ ' | grep -v -E ' (UPDATA_BEG|trial_stamp)(\+0x[0-9a-f]+)?$$'

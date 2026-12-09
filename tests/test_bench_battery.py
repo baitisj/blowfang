@@ -362,3 +362,42 @@ def test_the_runner_says_why_the_uv380_has_no_port(monkeypatch):
     assert br.battery_read("uv380")[1:] == ("UNKNOWN", "the UV-380: 0 ports with USB ids 0483:5740")
     monkeypatch.setattr(br, "usb_present", lambda v, p: (v, p) == ("0483", "df11"))
     assert "DFU bootloader" in br.battery_read_free("uv380")[2]
+
+
+def test_the_minis_port_opens_with_dtr_and_rts_low(monkeypatch):
+    # pyserial raises DTR and RTS when it opens a port; the Mini's own tools hold them low, and a
+    # battery read that raised them ended the idle screensaver module in a watchdog restart
+    import types
+    seen = []
+
+    class Port:
+        def __init__(self, port=None, baudrate=9600, timeout=None):
+            self.port, self.baudrate, self.timeout = port, baudrate, timeout
+            self.dtr = self.rts = True
+            self.is_open = port is not None
+            if self.is_open:
+                seen.append(("open", self.dtr, self.rts))
+
+        def open(self):
+            self.is_open = True
+            seen.append(("open", self.dtr, self.rts))
+
+        def write(self, b):
+            pass
+
+        def read(self, n):
+            return b"BFSY 8 rf=4829 mod=2 bat=741 mv=8058\r\n"
+
+        def close(self):
+            pass
+
+    monkeypatch.setitem(sys.modules, "serial", types.SimpleNamespace(Serial=Port))
+    assert "uv5rmini" in bb.LINES_LOW
+    g = bb.serial_lines("/dev/null", b"BFID\r\n", 9600, low=True)
+    assert next(g).startswith("BFSY")
+    g.close()
+    assert seen == [("open", False, False)]
+    g = bb.serial_lines("/dev/null", None, 9600)
+    next(g)
+    g.close()
+    assert seen[-1] == ("open", True, True)
