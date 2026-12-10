@@ -226,7 +226,8 @@ static int api_poll(void)
         for (;;)                                 /* it would not stop: the watchdog's */
             ;
     }
-    sys_pump();
+    if (sys_q_live)
+        sys_pump();
     sys_house();
     sys_cable(!win_open);
     return stop_asked;
@@ -242,7 +243,8 @@ static void api_say(const char *s)
 static uint32_t api_ticks(void)
 {
     rf_tx_poll();
-    sys_pump();
+    if (sys_q_live)
+        sys_pump();
     return tick_100us();
 }
 
@@ -263,7 +265,8 @@ static uint32_t api_rx_hz(void) { return back_hz; }
 static uint32_t api_ms(void)
 {
     rf_tx_poll();
-    sys_pump();
+    if (sys_q_live)
+        sys_pump();
     return tick_ms();
 }
 
