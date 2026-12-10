@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 336,
+  "sha256": "8b460f010943d9bf0311141380354aeecd9ac66fa0b2a4659ee784926e40242a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmmeter-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 81679,
+  "sha256": "eaf4a8996495d789744c865cc201351f403f474071c260473ff634ae3bf74bda",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmmeter-a/mini-system.out"
+ }
+]
