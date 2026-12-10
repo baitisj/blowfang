@@ -11,6 +11,7 @@ MEMORY {
   ram (rwx)  : ORIGIN = 0x00001000, LENGTH = 0x2ADC0
 }
 UPDATA_BEG = 0x2FF80;
+sys_head = SYSTEM_BASE;      /* main.c reads the build's CRC from the head for its report */
 SECTIONS {
   .entry : { KEEP(*(.entry)) } > flash
   .text : {

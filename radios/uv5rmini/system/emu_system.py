@@ -849,6 +849,7 @@ def main():
 
     seen = {}
     sys_entry = ec.word(mem, core["trial_base"] + 0xC004)
+    sys_crc = ec.word(mem, core["trial_base"] + 0xC00C) & 0xFFFF     # the head's body CRC: the report's icrc
     if sys_entry != syssym["_start"]:
         print(f"FAILED: the image's entry {sys_entry:#x} is not the system ELF's _start: wrong --flash or --elf")
         return 1
@@ -907,7 +908,7 @@ def main():
 
     def report(key, ptt, hz=START_HZ, mon=0):
         tail = (f"wd={o.wdt_con:02X} mod={now['mod']} key={key:02X} ptt={ptt} lcdfault=0 bat={BATT_RAW} mv={batt_mv(BATT_RAW)} cal=1 "
-                f"nor={mem.nor.JEDEC.hex().upper()} pam={pa_most(hz if o.rf == 'ok' else 0):02X}")
+                f"nor={mem.nor.JEDEC.hex().upper()} pam={pa_most(hz if o.rf == 'ok' else 0):02X} icrc={sys_crc:04X}")
         if o.rf != "ok":
             return f"BFSY 9 rf=FFFF r30=FFFF spi={spi_id} hz=0 lv=000 sq=0 mon={mon} tune=0 tkf=0 bus=3C bop=0 ms=* " + tail
         on = hz == STATION_HZ
