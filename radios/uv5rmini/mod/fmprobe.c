@@ -1114,6 +1114,9 @@ static u32 fp_hold1(volatile u32 *reg) {
   *reg = was;
   return ones;
 }
+#ifndef FP_HUNT_FROM
+#define FP_HUNT_FROM 0                              /* register * 32 + bit to start at */
+#endif
 static void fp_bithunt(void) {
   u32 khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF), dy = fp_dy(khz);
   int pw, nz;
@@ -1152,6 +1155,8 @@ static void fp_bithunt(void) {
     for (int b = 0; b < 32 && !fp_stop; b++) {
       if (r == 0 && b == 0) continue;               /* the block's enable */
       if (r == 0 && b == 3) continue;               /* stops the stream (run mini-fmbits-a) */
+      if (r == 0 && b == 14) continue;              /* stops the stream, then hangs (mini-fmbits-b) */
+      if (r * 32 + b < FP_HUNT_FROM) continue;      /* resume a hunt part way */
       if (r >= 2 && !((r == 2 ? 0x13u : 0u) & (1u << b))) continue;   /* bits that hold only */
       u32 was = *regs[r];
       fp_canary();
@@ -1161,6 +1166,7 @@ static void fp_bithunt(void) {
       A->delay_us(20000);
       fp_level(&pw, &nz);
       fp_hunt_step(rn[r], b, pw);
+      if (r == 0 && b == 10) fp_dump(stepnm, snap, 512, khz, pw);   /* sd x7 in mini-fmbits-b */
       ln_start("fp hh");
       ln_raw(stepnm);
       ln_hex(h0, 8);
