@@ -1231,7 +1231,47 @@ static void fp_dram(const char *what) {
   for (int i = 0; i < 16; i++) ln_hex(FM_HF_DRAM, 8);
   ln_end();
 }
+/* run mini-fmadc-a: ADC_CON bit 2 cleared makes the halves come 293 / 235 times as often with
+ * the tone's offset reading 0.83 x (a higher output rate), bit 3 set breaks the tone into noise
+ * (sd x7). FP_ADC_DUMP 1: raw halves under each, the tuner 10 kHz below and then above the Pluto
+ * (the offset's sign flips: a complex stream would show it as a tone on the other side) */
+#ifndef FP_ADC_DUMP
+#define FP_ADC_DUMP 0
+#endif
+static void fp_adcdump(void) {
+  static const u32 mk[3] = {0u, 4u, 8u};
+  static const char *const nm[3] = {"adc.none", "adc.2", "adc.3"};
+  int pw, nz;
+  for (int side = 0; side < 2 && !fp_stop; side++) {
+    u32 khz = side ? FP_LISTEN_KHZ + FP_TAP_OFF : FP_LISTEN_KHZ - FP_TAP_OFF, dy = fp_dy(khz);
+    fp_tune(khz, dy);
+    A->delay_us(20000);
+    for (int i = 0; i < 3 && !fp_stop; i++) {
+      u32 was = FM_ADC_CON;
+      FM_ADC_CON = was ^ mk[i];
+      A->delay_us(20000);
+      fp_level(&pw, &nz);
+      fp_tapline(nm[i], pw);
+      fp_normal_half(snap);
+      fp_stats(nm[i], snap, 512, 1);
+      fp_dump(nm[i], snap, 512, khz, pw);
+      FM_ADC_CON = was;
+      A->delay_us(5000);
+      if (fp_switches(&FM_HF_CON1, 0x20u, 50u) == 0) fp_reinit(khz, dy);
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+}
 static void fp_adcsweep(void) {
+  if (FP_ADC_DUMP) {
+    int pw, nz;
+    fp_tune(FP_LISTEN_KHZ - FP_TAP_OFF, fp_dy(FP_LISTEN_KHZ));
+    FM_BASE = (u32)tap;
+    A->delay_us(20000);
+    fp_wait_level(1, 60000u, &pw, &nz);
+    fp_adcdump();
+    return;
+  }
   static const char *const lo[16] = {"adc.0", "adc.1", "adc.2", "adc.3", "adc.4", "adc.5",
                                      "adc.6", "adc.7", "adc.8", "adc.9", "adc.10", "adc.11",
                                      "adc.12", "adc.13", "adc.14", "adc.15"};
