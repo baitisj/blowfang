@@ -1,0 +1,40 @@
+{
+ "id": "mini-fmladder-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 9,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmladder2.m5u",
+   "sha256": "cb4e28c18b6329e833667086aa397689058b9580436f529af6417f38c0a36c45",
+   "seconds": 290,
+   "timeout": 340,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 50
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "steps",
+    "job:tone1k-6s.wav",
+    "--gains",
+    "-75,-70,-65,-60,-55,-50,-45,-40,-35,-30",
+    "--hz",
+    "145750000",
+    "--pause",
+    "5",
+    "--out",
+    "run:steps.json"
+   ]
+  }
+ ]
+}
