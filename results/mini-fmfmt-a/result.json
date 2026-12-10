@@ -1,12 +1,55 @@
 {
  "id": "mini-fmfmt-a",
- "status": "running",
- "since": "2026-12-10T06:48:51Z",
+ "who": "fmprobe",
+ "started": "2026-12-10T06:48:53Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-10T06:48:53Z",
+   "ended": "2026-12-10T06:48:54Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-10T06:48:54Z",
+   "ended": "2026-12-10T06:48:56Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-10T06:48:56Z",
+   "ended": "2026-12-10T06:49:36Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-10T06:49:36Z",
+   "ended": "2026-12-10T06:51:53Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5",
+ "head": "66fd351a1fa550afb9ea54d1061a7af1ba29d69f",
+ "ended": "2026-12-10T06:52:19Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "aa123d15a70aeeb2338daff0a85acddfe8e92580",
   "path": "jobs/mini-fmfmt-a"
  },
  "runner_commit": "4fc7dbb7453f3248e710adf81c00d03d3c0b2bc8",
- "updated": "2026-12-10T06:48:51Z"
+ "updated": "2026-12-10T06:52:20Z"
 }

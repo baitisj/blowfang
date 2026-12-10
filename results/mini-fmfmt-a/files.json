@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 336,
+  "sha256": "a4a2d6a81d963c590820332fd1d54f909ba1a5506e1adbe3f1e8c9d58e73ff8b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmfmt-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 147268,
+  "sha256": "642bc87dcab97fab51fcdbc91880a73ef34d7da6b34df6e6e3cf75efebab6528",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmfmt-a/mini-system.out"
+ }
+]
