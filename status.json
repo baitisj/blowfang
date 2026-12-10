@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-micprobe-af-a",
-   "who": "micprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-micprobe-af-a",
+  "who": "micprobe",
+  "since": "2026-12-10T02:34:36Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-10T02:34:29Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "busy",
   "since": "2026-12-10T02:32:24Z"
  },
- "updated": "2026-12-10T02:34:29Z"
+ "updated": "2026-12-10T02:34:36Z"
 }
