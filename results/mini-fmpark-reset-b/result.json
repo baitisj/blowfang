@@ -1,12 +1,36 @@
 {
  "id": "mini-fmpark-reset-b",
- "status": "running",
- "since": "2026-12-10T07:06:30Z",
+ "who": "fmprobe",
+ "started": "2026-12-10T07:06:32Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-10T07:06:32Z",
+   "ended": "2026-12-10T07:06:39Z",
+   "rc": 1,
+   "why": "NO MODULE RUN: no answer to BFML 00C0 in 3 tries: no arena image on the cable?"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5",
+ "head": "66fd351a1fa550afb9ea54d1061a7af1ba29d69f",
+ "reason": "step 1 (mini.system): NO MODULE RUN: no answer to BFML 00C0 in 3 tries: no arena image on the cable?",
+ "ended": "2026-12-10T07:06:39Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a5c076c09ded94e3f24beb7ac52d4b0587cf139c",
   "path": "jobs/mini-fmpark-reset-b"
  },
  "runner_commit": "66fd351a1fa550afb9ea54d1061a7af1ba29d69f",
- "updated": "2026-12-10T07:06:30Z"
+ "updated": "2026-12-10T07:06:39Z"
 }
