@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmaud223-a",
+ "status": "queued",
+ "queued": "2026-12-10T16:52:09Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "b553716e078db14bfbfdfdfdcca965f2900bbee9",
+  "path": "jobs/mini-fmaud223-a"
+ },
+ "runner_commit": "b419ece74e52759474259960e0b628e95462e40c",
+ "updated": "2026-12-10T16:52:09Z"
+}
