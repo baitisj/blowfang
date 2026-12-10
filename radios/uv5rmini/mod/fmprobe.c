@@ -1091,6 +1091,29 @@ static void fp_holds(const char *what, volatile u32 *reg) {
   ln_hex(zeros, 8);
   ln_end();
 }
+/* the receiver started again after a bit that stopped it (run mini-fmbits-a: CON bit 3 stopped
+ * the stream and restoring CON did not restart it): fm_init's order again, then the tune */
+static void fp_reinit(u32 khz, u32 dy) {
+  fm_hw_init();
+  FM_CON |= 16u;
+  delay(10);
+  FM_CON |= 1u;
+  delay(10);
+  FM_ADC_CON |= 16u;
+  delay(10);
+  fm_agc();
+  FM_BASE = (u32)tap;
+  fp_tune(khz, dy);
+  A->delay_us(20000);
+}
+static u32 fp_hold1(volatile u32 *reg) {
+  u32 was = *reg;
+  *reg = 0xFFFFFFFFu;
+  A->delay_us(200);
+  u32 ones = *reg;
+  *reg = was;
+  return ones;
+}
 static void fp_bithunt(void) {
   u32 khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF), dy = fp_dy(khz);
   int pw, nz;
@@ -1128,16 +1151,31 @@ static void fp_bithunt(void) {
   for (int r = 0; r < 4 && !fp_stop; r++) {
     for (int b = 0; b < 32 && !fp_stop; b++) {
       if (r == 0 && b == 0) continue;               /* the block's enable */
+      if (r == 0 && b == 3) continue;               /* stops the stream (run mini-fmbits-a) */
+      if (r >= 2 && !((r == 2 ? 0x13u : 0u) & (1u << b))) continue;   /* bits that hold only */
       u32 was = *regs[r];
       fp_canary();
       *regs[r] = was ^ (1u << b);
+      u32 h0 = fp_hold1(&FM_HF_CON0), hl = fp_hold1(&FM_LF_CON);
       FM_HF_CON0 = 0x2001u;
       A->delay_us(20000);
       fp_level(&pw, &nz);
       fp_hunt_step(rn[r], b, pw);
+      ln_start("fp hh");
+      ln_raw(stepnm);
+      ln_hex(h0, 8);
+      ln_hex(hl, 8);
+      ln_end();
       *regs[r] = was;
       FM_HF_CON0 = 0;
       A->delay_us(5000);
+      if (fp_switches(&FM_HF_CON1, 0x20u, 50u) == 0) {
+        fp_reinit(khz, dy);
+        ln_start("fp reinit");
+        ln_raw(stepnm);
+        ln_int((int32_t)fp_switches(&FM_HF_CON1, 0x20u, 100u));
+        ln_end();
+      }
       if (A->poll()) fp_stop = 1;
     }
   }
