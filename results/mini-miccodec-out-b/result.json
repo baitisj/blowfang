@@ -1,12 +1,12 @@
 {
  "id": "mini-miccodec-out-b",
- "status": "queued",
- "queued": "2026-12-10T02:03:35Z",
+ "status": "running",
+ "since": "2026-12-10T02:03:42Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "af37b5f41ca97de70664ccc6d175e5a9b64361eb",
   "path": "jobs/mini-miccodec-out-b"
  },
  "runner_commit": "a9274f3cefa7199f05ecc2d8f718bb5c68c99341",
- "updated": "2026-12-10T02:03:35Z"
+ "updated": "2026-12-10T02:03:42Z"
 }
