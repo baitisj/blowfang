@@ -588,7 +588,8 @@ static void fp_hunt(void) {
  * only) listens for its local oscillator and the LO's harmonics: the LO's real frequency, so the
  * formula (VCO = 4 dy (f - IF), LO = VCO / 4 dy) and the dy 0-7 aliases are seen directly, not
  * through the broadcast band. "fp pk I VCO_KHZ DY BANK T100MS" at each start, then each second
- * "fp pd I S pw.." (10 power reads 100 ms apart). Ends early when the cable asks.
+ * "fp pd I S pw.." (10 power reads 100 ms apart). Ends early when the cable asks. The first park
+ * starts ~42 s after the mod step (run mini-fmpark-a, 12-10).
  *   0: VCO 4,055,996 kHz, dy 7 (28): LO 144.857 MHz (tuned 147.000), 2 LO 289.714, 3 LO 434.571
  *   1: the same VCO, dy 5: LO 202.800 if the divider is 20, 144.857 if dy 5 acts as dy 7 (28)
  *   2: VCO 4,028,568 kHz, dy 6 (24): LO 167.857 MHz (tuned 170.000, by the "168 MHz spur"),
@@ -596,7 +597,7 @@ static void fp_hunt(void) {
 static void fp_park(void) {
   static const u32 vco[3] = {4055996u, 4055996u, 4028568u};
   static const u32 dys[3] = {7u, 5u, 6u};
-  static const u32 secs[3] = {180u, 120u, 120u};
+  static const u32 secs[3] = {150u, 90u, 120u};   /* run a: the third ended before its captures */
   u32 t0 = A->ms();
   for (int i = 0; i < 3 && !fp_stop; i++) {
     u8 bank = fp_tune_vco(vco[i], dys[i], 0, -1);
