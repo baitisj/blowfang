@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 666,
+  "sha256": "807ae09f522f3e9447788743d033392f5b842f32c03d359917894c22049fc613",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmlock-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 23093,
+  "sha256": "ee3b338d6bc5ab4dbf747eeae611510d314cf9daf438029d2147ef6d300af8c1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmlock-a/mini-system.out"
+ }
+]
