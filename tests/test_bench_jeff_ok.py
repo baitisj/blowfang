@@ -100,6 +100,12 @@ def test_standing_channel_any_job(monkeypatch, work):  # noqa: F811
     st = {"do": "pluto", "args": ["send", wav, "--gain", "-40", "--hz", "145750000"]}
     assert br.check_job(job("anyone", st, freq_mhz="bench")) == []
     assert [p for p in br.check_job(job("anyone", st, freq_mhz=440.850)) if "whole bench" in p]
+    st220 = dict(st, args=["send", wav, "--gain", "-40", "--hz", "223440000"])
+    assert br.check_job(job("anyone", st220, freq_mhz="bench")) == []
+    assert jo.channel(223_440_000)["gain_max"] == -30.0
+    assert pl.check_tx(223_440_000, 0, -40) == 223_440_000
+    with pytest.raises(SystemExit):
+        pl.check_tx(223_440_000, 0, -20)
     near = dict(st, args=["send", wav, "--gain", "-40", "--hz", "145760000"])
     assert [p for p in br.check_job(job("anyone", near, freq_mhz="bench")) if "Hz is outside" in p]
     assert "--jeff-ok" not in br.command(job("anyone", st, freq_mhz="bench"), st, br.run_dir("anyone"))[0]
