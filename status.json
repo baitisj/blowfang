@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-fmladder-a",
-   "who": "fmprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-fmladder-a",
+  "who": "fmprobe",
+  "since": "2026-12-10T01:37:48Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-10T01:37:08Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "busy",
   "since": "2026-12-10T01:33:54Z"
  },
- "updated": "2026-12-10T01:37:46Z"
+ "updated": "2026-12-10T01:37:48Z"
 }
