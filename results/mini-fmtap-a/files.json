@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 337,
+  "sha256": "eb1b9569c7799d233da5ad3fd70918cb15e2e45a701e192444e135b6a36535b5",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmtap-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 17779,
+  "sha256": "0a8283aa8a50a55ebe7496b56850caf05d2ad30090fc40601d38b6ca93147708",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fmtap-a/mini-system.out"
+ }
+]
