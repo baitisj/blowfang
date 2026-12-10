@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmharm-a",
+ "status": "queued",
+ "queued": "2026-12-10T16:46:03Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "17ca3171ef74c4f255de4b8745dea061043203b5",
+  "path": "jobs/mini-fmharm-a"
+ },
+ "runner_commit": "b419ece74e52759474259960e0b628e95462e40c",
+ "updated": "2026-12-10T16:46:03Z"
+}
