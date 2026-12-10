@@ -48,9 +48,9 @@
  "saver": {
   "on": true,
   "idle_min": 10,
-  "running": false,
-  "last": "busy",
-  "since": "2026-12-10T02:32:24Z"
+  "running": true,
+  "last": "started",
+  "since": "2026-12-10T02:47:41Z"
  },
- "updated": "2026-12-10T02:47:19Z"
+ "updated": "2026-12-10T02:47:46Z"
 }
