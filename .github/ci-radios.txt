@@ -378,6 +378,10 @@ c/common/surf_rx1.inc
 # (built with the pinned pi32v2-llvm, run in the pi32v2-isa simulator), and the vendored GPL-3
 # firmware in fw/ (its radio code is compiled as a toolchain check; the full build needs JieLi's SDK)
 radios/uv5rmini/
+# sotto's encoder and the slim coder (the submodule, through c/fixed) are built into the system
+# image (system/enc.c) and the headset modules (mod/hsfull.c, mod/hssotto.c): a pin move must
+# rebuild them, re-check their twins and run pi32_lint on them
+sotto
 # the system image says its screen in the shared screen-grab lines (system/main.c takes in
 # c/common/scrgrab.c and its LZ4 packer), and the cable tool checks a grab with the shared decoder
 c/common/lz4c.*
