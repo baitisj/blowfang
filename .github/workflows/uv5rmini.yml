@@ -563,6 +563,12 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror -D HF_SLIMC=1 -D SOTTO_SQUISH=3 -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/hsfull_host.c -o "$RUNNER_TEMP/hsfull_host_squish" -lm
           "$RUNNER_TEMP/hsfull_host_squish" --ms 4000 | grep -q "hf end sf=102 hash=d3072cf0"
+          # the system image's own squish encoder (system/enc.c, image 9) through its API: the same
+          # superframes as the module timed on the radio
+          cc -std=c11 -O2 -Wall -Wextra -Werror -I radios/uv5rmini/mod \
+            radios/uv5rmini/system/host/enc_host.c -o "$RUNNER_TEMP/enc_host" -lm
+          "$RUNNER_TEMP/enc_host" --ms 4000 | tee "$RUNNER_TEMP/enc_host.txt"
+          grep -q "enc end sf=102 hash=d3072cf0" "$RUNNER_TEMP/enc_host.txt"
       - name: a public Mini image as the base of the test images (pinned commit, checksum checked)
         run: |
           mkdir -p "$RUNNER_TEMP/base"

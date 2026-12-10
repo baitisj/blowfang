@@ -34,6 +34,7 @@ OBJ := \
 	$(B)/tick.o \
 	$(B)/arena.o \
 	$(B)/bt.o \
+	$(B)/enc.o \
 	$(B)/mod_core.o \
 	$(B)/uart_poll.o \
 	$(B)/p33.o \
@@ -104,6 +105,23 @@ BT_SHIM := \
 $(B)/bt.o: bt.c $(BT_SHIM) ../mod/mini_mod.h ../mod/mm_arena.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -flto -c $< -o $@
+
+# sotto squish for the headset modules (image 9, Jeff's choice 2026-12-09): sotto's full analysis
+# and the slim coder through the chain code the RAM module was timed with (mod/hsfull_core.h);
+# mod/libc gives the declarations sotto's C includes. Until a module API calls it, the link's
+# --gc-sections leaves it out.
+SOTTO := ../../../sotto/c
+ENC_DEPS := \
+	enc.h \
+	../mod/hsfull_core.h \
+	../mod/slim_small.h \
+	$(SOTTO)/fixed/sotto_fx_enc.c \
+	$(SOTTO)/fixed/sotto_fx_slim.c \
+	$(SOTTO)/fixed/fx_math.c \
+	$(SOTTO)/fixed/fx_tables.c
+$(B)/enc.o: enc.c $(ENC_DEPS)
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -I ../mod -isystem ../mod/libc -c $< -o $@
 
 $(B)/mod_core.o: $(COMMON)/mod_core.c $(COMMON)/mod_core.h
 	@mkdir -p $(B)
