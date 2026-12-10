@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-10T15:34:32Z",
+ "waiting": [
+  {
+   "id": "mini-fmadc-b",
+   "who": "fmprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-10T15:36:37Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "busy",
   "since": "2026-12-10T14:25:31Z"
  },
- "updated": "2026-12-10T15:34:32Z"
+ "updated": "2026-12-10T15:36:37Z"
 }
