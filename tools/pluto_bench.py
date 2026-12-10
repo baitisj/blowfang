@@ -1049,6 +1049,47 @@ def cmd_measure(a):
           f"signal on {m['share']:.0%} of the capture")
 
 
+def lines(iq, fs=IQ_FS_SAVE, span_hz=10000.0, bin_hz=10.0, top=5):
+    """-> (floor_dbfs, [(offset Hz, dB over the floor, level dBFS)]): the strongest narrow lines
+    within +-span_hz of the capture's centre, from power spectra of bin_hz resolution averaged over
+    the capture (Hann, half overlap). A steady carrier far under measure()'s 20 dB in 16 kHz still
+    stands up here: each 10 Hz bin holds 1/1600 of that noise. Peaks are local maxima at least
+    5 bins apart; the floor is the median bin within the span."""
+    n = int(round(fs / bin_hz))
+    if len(iq) < n:
+        n = len(iq)
+    w = np.hanning(n).astype(np.float32)
+    acc = np.zeros(n)
+    k = 0
+    for i in range(0, len(iq) - n + 1, n // 2):
+        acc += np.abs(np.fft.fft(iq[i:i + n] * w)) ** 2
+        k += 1
+    p = np.fft.fftshift(acc / max(k, 1)) / (np.sum(w) ** 2)
+    f = np.fft.fftshift(np.fft.fftfreq(n, 1.0 / fs))
+    sel = np.abs(f) <= span_hz
+    p, f = p[sel], f[sel]
+    db = 10 * np.log10(np.maximum(p, 1e-30))
+    floor = float(np.median(db))
+    out = []
+    for i in np.argsort(db)[::-1]:
+        if len(out) >= top:
+            break
+        if any(abs(i - j) < 5 for j, _, _ in out):
+            continue
+        out.append((int(i), float(db[i] - floor), float(db[i])))
+    return floor, [(float(f[i]), over, lv) for i, over, lv in out]
+
+
+def cmd_peaks(a):
+    iq, meta = read_cap(a.cap)
+    fs = meta.get("fs", IQ_FS_SAVE)
+    hz = meta.get("hz", HZ)
+    floor, pk = lines(iq, fs, a.span, a.bin)
+    txt = ", ".join(f"{o:+.0f} Hz {d:.1f} dB" for o, d, _ in pk)
+    print(f"{os.path.basename(a.cap)}: lines within +-{a.span:.0f} Hz of {hz} ({a.bin:g} Hz bins,"
+          f" floor {floor:.1f} dBFS): {txt}")
+
+
 def cmd_cal(a):
     iq, meta = read_cap(a.cap)
     m = measure(iq, meta.get("fs", IQ_FS_SAVE))
@@ -1452,6 +1493,10 @@ def main(argv=None):
     fp.set_defaults(gain=-48.0)            # modem.ft8sweep.BASE_GAIN
     m = sub.add_parser("measure")
     m.add_argument("cap")
+    pk = sub.add_parser("peaks", help="the strongest narrow lines in a capture (a weak steady carrier, an LO)")
+    pk.add_argument("cap")
+    pk.add_argument("--span", type=float, default=10000.0, help="Hz either side of the capture's centre")
+    pk.add_argument("--bin", type=float, default=10.0, help="the spectrum's resolution, Hz")
     c = sub.add_parser("cal")
     c.add_argument("cap")
     c.add_argument("--ref-hz", type=int, default=None, help="the carrier's true frequency (default: the capture's)")
@@ -1461,9 +1506,24 @@ def main(argv=None):
     JEFF_OK = a.jeff_ok
     if a.as_who:
         os.environ["K6_BENCH_AS"] = a.as_who
-    {"info": cmd_info, "quiet": cmd_quiet, "send": cmd_send, "fsk24": cmd_fsk24, "rx": cmd_rx, "chan": cmd_chan, "steps": cmd_steps,
-     "measure": cmd_measure, "cal": cmd_cal, "parrot": cmd_parrot, "tnc": cmd_tnc,
-     "cue": cmd_cue, "chirp": cmd_chirp, "ft8": cmd_ft8, "cw": cmd_cw}[a.cmd](a)
+    {
+        "info": cmd_info,
+        "quiet": cmd_quiet,
+        "send": cmd_send,
+        "fsk24": cmd_fsk24,
+        "rx": cmd_rx,
+        "peaks": cmd_peaks,
+        "chan": cmd_chan,
+        "steps": cmd_steps,
+        "measure": cmd_measure,
+        "cal": cmd_cal,
+        "parrot": cmd_parrot,
+        "tnc": cmd_tnc,
+        "cue": cmd_cue,
+        "chirp": cmd_chirp,
+        "ft8": cmd_ft8,
+        "cw": cmd_cw,
+    }[a.cmd](a)
 
 
 if __name__ == "__main__":
