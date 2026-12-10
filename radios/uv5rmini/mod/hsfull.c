@@ -33,6 +33,7 @@
  *
  * -D HF_PROF=1 adds, after each pass, the time of sotto's own FX_PROF sections per block:
  *   hf prof clk=MHZ ID=US/CALLS10 ...   (us a 10 ms block, calls a block x 10; ids in sotto's c/fixed)
+ * -D HF_IMAGE=1 (--level 6): the image's own squish (api->enc, image 9 on) timed instead.
  * -D HS_MS=N: the talker's length (4000 by default). -D HF_CLKS=48,96,120 (the default).
  * Link: --level 5 --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o
  * SPDX-License-Identifier: MIT */
@@ -82,7 +83,47 @@ static void hf_prof(int id, int start) {
 }
 #define fx_prof(id, start) ((HF_PMASK >> (id)) & 1u ? hf_prof(id, start) : (void)0)
 #endif
+#ifndef HF_IMAGE
+#define HF_IMAGE 0
+#endif
+#if HF_IMAGE
+/* -D HF_IMAGE=1 (--level 6, image 9 on): the image's own sotto squish (api->enc, system/enc.c,
+   run from flash) instead of a linked copy, the same chain and lines; its state in the arena.
+   The same superframes as -D HF_SLIMC=1 -D SOTTO_SQUISH=3 (hash d3072cf0). */
+#if HF_PROF
+#error "HF_PROF times the linked encoder's sections: not with HF_IMAGE"
+#endif
+#define HF_BYTES 6
+#define HF_SF_MAX 16
+#define HF_TAIL 8u
+typedef int hf_enc_t;
+static inline uint32_t hf_bytes(void) { return A->enc->state_bytes(); }
+static inline int hf_open(hs_chain_t *c, hf_enc_t *h) {
+  (void)h;
+  hs_gen_init(&c->g);
+  cvsd_enc_init(&c->ce);
+  cvsd_dec_init(&c->cd);
+  c->hash = 2166136261u;
+  c->n_sf = 0;
+  return A->enc->open(hf_pool, (uint32_t)(hf_pool_end - hf_pool));
+}
+/* one block in; last: then the flush. Every superframe popped into sf and hashed. */
+static inline int hf_block(hs_chain_t *c, hf_enc_t *h, int last, uint8_t sf[HF_SF_MAX][HF_BYTES]) {
+  int n = 0, k;
+  (void)h;
+  A->enc->block(c->pcm);
+  if (last) A->enc->flush();
+  while (n < HF_SF_MAX && A->enc->pop(sf[n])) n++;
+  for (k = 0; k < n; k++) {
+    uint32_t i;
+    for (i = 0; i < HF_BYTES; i++) c->hash = (c->hash ^ sf[k][i]) * 16777619u;
+    c->n_sf++;
+  }
+  return n;
+}
+#else
 #include "hsfull_core.h"
+#endif
 
 #ifndef HS_MS
 #define HS_MS 4000
