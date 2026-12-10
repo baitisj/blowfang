@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "mini-fmaud223-a",
+  "who": "fmprobe",
+  "since": "2026-12-10T16:52:16Z"
+ },
  "waiting": [
-  {
-   "id": "mini-fmaud223-a",
-   "who": "fmprobe",
-   "not_before": null
-  },
   {
    "id": "mini-fmharm-b",
    "who": "fmprobe",
@@ -63,5 +62,5 @@
   "last": "busy",
   "since": "2026-12-10T16:50:05Z"
  },
- "updated": "2026-12-10T16:52:09Z"
+ "updated": "2026-12-10T16:52:17Z"
 }
