@@ -517,7 +517,7 @@ static void fp_watch(void) {
   ln_end();
   if (dy) {
     fp_tune(FP_DWELL_KHZ, dy);
-    for (u32 s = 0; s < FP_DWELL_S; s++) {
+    for (u32 s = 0; s < FP_DWELL_S && !fp_stop; s++) {
       ln_start("fp dw");
       ln_int((int32_t)s);
       for (int i = 0; i < 20; i++) {
@@ -525,7 +525,7 @@ static void fp_watch(void) {
         fp_level(&pw, &nz);
         ln_int(pw);
         A->delay_us(46000);
-        A->poll();
+        if (A->poll()) fp_stop = 1;
       }
       ln_end();
     }

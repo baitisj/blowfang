@@ -168,6 +168,9 @@ xo_correction stay. v0.39 (2024-10-15, Linux 6.1), installed 11-16 with this scr
   anywhere outside 70 cm needs Jeff's OK and a change in the tool: one entry in
   tools/bench_jeff_ok.py per OK'd test (job id, frequency, last day, most power), added by a PR.
   The runner passes --jeff-ok JOB only for that job, which must claim the whole bench.
+- Standing channels outside 70 cm (CHANNELS in tools/bench_jeff_ok.py): 145.750 MHz, the 2 m
+  experimental/digital simplex channel (Jeff, 2026-12-09), for any job under a whole-bench claim,
+  gain at most -30 dB, the signal within 12.5 kHz of the channel.
 - Gain at most -30 dB. The default -60 is about -55 dBm into the antenna, plenty for an HT a
   metre or two away.
 - Only under the bench's PTT lock and owner check (`tools/k6_bench.py`, the same ones the

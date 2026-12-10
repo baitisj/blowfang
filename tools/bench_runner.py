@@ -837,7 +837,7 @@ def jeff_ok_table(job):
 def check_tx_hz(job, hz, what, problems):
     if not kb.in_band(hz):
         jo = jeff_ok_table(job)
-        if jo and jo.allows(job.get("id"), hz):             # one job, one frequency, his OK (bench_jeff_ok.py)
+        if jo and (jo.allows(job.get("id"), hz) or getattr(jo, "channel", lambda h, s=0: None)(hz)):             # one job, one frequency, his OK (bench_jeff_ok.py)
             if claim_hz(job) is not None:
                 problems.append(f"{what}: {kb.mhz(hz)} under Jeff's OK needs the whole bench (freq_mhz \"bench\")")
             return
