@@ -1,0 +1,21 @@
+{
+ "id": "mini-fmpark-reset-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmreset.m5u",
+   "sha256": "a6d7caca68b5d98240d6f49385a5b8773de9aadeb870013c25f07a1f546209b7",
+   "expect": "hung",
+   "seconds": 30,
+   "timeout": 60
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
