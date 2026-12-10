@@ -156,3 +156,33 @@ void uart_update_write(const u8 *data, u32 len)
     }
     tx_done = 0;
 }
+
+#ifdef UART_TX_START
+/* The system image's queued lines (image 9 on; the core is built without this, so core.bin is
+ * the same bytes): uart_tx_start begins a DMA send and returns at once, uart_tx_idle says when
+ * it is out. uart_update_write must not start while one is in flight (its caller drains first). */
+static u8 tx_busy;
+
+int uart_tx_start(const u8 *data, u32 len)
+{
+    if (((u32)data & 3u) || tx_busy)
+        return -1;
+    tx_done = 0;
+    tx_busy = 1;
+    UT_TXADR = (u32)data;
+    UT_TXCNT = len;
+    return 0;
+}
+
+int uart_tx_idle(void)
+{
+    if (tx_busy) {
+        uart_poll();
+        if (tx_done) {
+            tx_done = 0;
+            tx_busy = 0;
+        }
+    }
+    return !tx_busy;
+}
+#endif

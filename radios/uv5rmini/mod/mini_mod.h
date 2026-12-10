@@ -161,6 +161,12 @@ typedef struct mm_api {
      (nothing is done then). */
   const mm_enc_api_t *enc;
   uint32_t (*bus_retime)(void);
+  /* say_q: a line on the cable without the wait (say holds the caller about 1 ms a character at
+     9600 baud, too long beside a Bluetooth voice link). The line is copied (up to 206
+     characters) and sent by DMA while the module goes on; poll, delay_us, ticks and ms start the
+     next one. Eight wait at most: a ninth waits for the oldest. say sends what waits first, so
+     the order holds. Lines still waiting when the watchdog ends a module are lost. */
+  void (*say_q)(const char *s);
 } mm_api_t;
 #define MM_TX_PA_MAX 0x20u              /* tx_on's clamp at level 3, and without a calibration */
 /* The battery's 10-bit reading in millivolts, on the stock firmware's own scale: its voltage
