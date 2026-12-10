@@ -1,12 +1,12 @@
 {
  "id": "mini-fmmeter-a",
- "status": "queued",
- "queued": "2026-12-10T18:30:04Z",
+ "status": "running",
+ "since": "2026-12-10T18:30:12Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "e2a487c31360fc2dc1d7fa6f488d02b256c62e19",
   "path": "jobs/mini-fmmeter-a"
  },
  "runner_commit": "b419ece74e52759474259960e0b628e95462e40c",
- "updated": "2026-12-10T18:30:04Z"
+ "updated": "2026-12-10T18:30:12Z"
 }
