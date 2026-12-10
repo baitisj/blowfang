@@ -74,7 +74,8 @@
                                               sending a tone;
                                            8: the bank map (fp_bankmap), receive only;
                                            9: the lock check (fp_lockchk), receive only;
-                                           10: the bank calibration above the table (fp_bankcal) */
+                                           10: the bank calibration above the table (fp_bankcal);
+                                           11: the debug tap (fp_dbgtap), the Pluto keying CW */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -887,6 +888,166 @@ static void fp_bankcal(void) {
   }
 }
 
+/* ---- the debug tap (FP_MODE 11) ----
+ * JieLi's fm_digital_set.c.o has fmrx_state_debug(), called by nothing: it waits for HF_CON0 bit 7,
+ * clears it with bit 6, takes the half that HF_CON0 bit 5 names out of a buffer of 2 x 1,024 words
+ * at fm_adc_dat_t (twice the size of the normal path's 2 x 512, which HF_CON1 bits 5-7 flag the
+ * same way) and keeps every other word: a second DMA stream, wider, its enable not in the library.
+ * HF_CON1 is enabled by JieLi as 1 then | 0x2000, so HF_CON0 is tried the same way. The buffer is
+ * moved to our own 4,096 words, filled with a canary, so the stream's length shows and nothing of
+ * the module's is overwritten. The Pluto keys CW on FP_LISTEN_KHZ; the tuner sits FP_TAP_OFF kHz
+ * below it. Lines: "fp tp STEP hf0 hf1 sw0 sw1 ext pw" (switches of HF_CON0/1 bit 5 in 200 ms,
+ * ext = the last word the DMA wrote) and "fp ts WHAT mean sd r1 r2 zc" (r: lag correlations x1000,
+ * zc: zero crossings), raw dumps as "fp iq". Then single HF_CON0 bits, one at a time. */
+#ifndef FP_TAP_OFF
+#define FP_TAP_OFF 10
+#endif
+#define TAP_N 4096u
+static int32_t tap[TAP_N];
+static u32 fp_switches(volatile u32 *reg, u32 bit, u32 ms) {
+  u32 t0 = A->ms(), n = 0, b = *reg & bit;
+  while (A->ms() - t0 < ms) {
+    u32 now = *reg & bit;
+    if (now != b) n++, b = now;
+  }
+  return n;
+}
+static u32 fp_extent(void) {
+  u32 e = 0;
+  for (u32 i = 0; i < TAP_N; i++)
+    if ((u32)tap[i] != 0x5A5A5A5Au) e = i + 1;
+  return e;
+}
+static void fp_stats(const char *what, const int32_t *x, u32 n, u32 stride) {
+  int64_t s = 0, s2 = 0, c1 = 0, c2 = 0;
+  u32 m = n / stride, zc = 0;
+  for (u32 i = 0; i < m; i++) s += x[i * stride];
+  int32_t mean = (int32_t)(s / (int64_t)m);
+  for (u32 i = 0; i < m; i++) {
+    int64_t a = x[i * stride] - mean;
+    s2 += a * a;
+    if (i + 1 < m) {
+      int64_t b = x[(i + 1) * stride] - mean;
+      c1 += a * b;
+      if ((a < 0) != (b < 0)) zc++;
+    }
+    if (i + 2 < m) c2 += a * (int64_t)(x[(i + 2) * stride] - mean);
+  }
+  int64_t var = s2 / (int64_t)m;
+  u32 sd = 0;
+  while ((int64_t)(sd + 16u) * (sd + 16u) <= var) sd += 16u;
+  ln_start("fp ts ");
+  ln_raw(what);
+  ln_int(mean);
+  ln_int((int32_t)sd);
+  ln_int(s2 ? (int32_t)(c1 * 1000 / s2) : 0);
+  ln_int(s2 ? (int32_t)(c2 * 1000 / s2) : 0);
+  ln_int((int32_t)zc);
+  ln_end();
+}
+static void fp_tapline(const char *step, int pw) {
+  u32 s0 = fp_switches(&FM_HF_CON0, 0x20u, 200u);
+  u32 s1 = fp_switches(&FM_HF_CON1, 0x20u, 200u);
+  ln_start("fp tp ");
+  ln_raw(step);
+  ln_hex(FM_HF_CON0, 8);
+  ln_hex(FM_HF_CON1, 8);
+  ln_int((int32_t)s0);
+  ln_int((int32_t)s1);
+  ln_int((int32_t)fp_extent());
+  ln_int(pw);
+  ln_end();
+}
+static void fp_canary(void) {
+  for (u32 i = 0; i < TAP_N; i++) tap[i] = (int32_t)0x5A5A5A5Au;
+}
+/* one half of the debug stream, as fmrx_state_debug takes it (HF_CON0 bit 5 clear: the upper
+ * 1,024 words) */
+static int fp_dbg_half(int32_t *out) {
+  u32 spin = 0;
+  while (!(FM_HF_CON0 & 0x80u))
+    if (++spin > 4000000u) return 0;
+  FM_HF_CON0 |= 0x40u;
+  const int32_t *src = (FM_HF_CON0 & 0x20u) ? tap : tap + 1024;
+  for (int i = 0; i < 1024; i++) out[i] = src[i];
+  return 1;
+}
+static void fp_dump(const char *what, const int32_t *x, u32 n, u32 khz, int pw) {
+  ln_start("fp iq ");
+  ln_raw(what);
+  ln_int((int32_t)khz);
+  ln_int(0);
+  ln_int(pw);
+  ln_int(0);
+  ln_end();
+  for (u32 i = 0; i < n; i += 16) {
+    ln_start("fp w");
+    ln_hex(i, 3);
+    for (u32 k = 0; k < 16; k++) ln_hex((u32)x[i + k], 8);
+    ln_end();
+  }
+}
+static int32_t snap[1024];
+static void fp_dbgtap(void) {
+  u32 khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF), dy = fp_dy(khz);
+  int pw, nz;
+  fp_tune(khz, dy);
+  fp_regs("tap tuned");
+  fp_wait_level(1, 20000u, &pw, &nz);
+  fp_grab_n("base", khz, dy, pw, nz, 1);           /* the normal path, as before */
+  fp_canary();
+  FM_BASE = (u32)tap;
+  A->delay_us(20000);
+  fp_wait_level(1, 6000u, &pw, &nz);
+  fp_tapline("moved", pw);
+  fp_stats("normal", tap, 1024, 1);
+  u32 hf0 = FM_HF_CON0;
+  fp_canary();
+  FM_HF_CON0 = hf0 | 1u;
+  A->delay_us(20000);
+  fp_wait_level(1, 6000u, &pw, &nz);
+  fp_tapline("hf0+1", pw);
+  fp_canary();
+  FM_HF_CON0 |= 0x2000u;
+  A->delay_us(20000);
+  fp_wait_level(1, 6000u, &pw, &nz);
+  fp_tapline("hf0+2001", pw);
+  for (int g = 0; g < 3 && !fp_stop; g++) {
+    fp_wait_level(1, 6000u, &pw, &nz);
+    if (!fp_dbg_half(snap)) {
+      ln_start("fp tp nohalf");
+      ln_int(g);
+      ln_end();
+      break;
+    }
+    fp_stats("dbg.all", snap, 1024, 1);
+    fp_stats("dbg.even", snap, 1024, 2);
+    fp_stats("dbg.odd", snap + 1, 1023, 2);
+    if (g == 0) fp_dump("dbg", snap, 1024, khz, pw);
+  }
+  /* single bits of HF_CON0 on top of JieLi's style enable, then of HF_CON0 alone */
+  for (int b = 1; b < 32 && !fp_stop; b++) {
+    if (b == 5 || b == 6 || b == 7 || b == 13) continue;
+    static const char *const nm[32] = {
+        "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "b12", "b13", "b14", "b15",
+        "b16", "b17", "b18", "b19", "b20", "b21", "b22", "b23", "b24", "b25", "b26", "b27", "b28", "b29",
+        "b30", "b31"};
+    fp_canary();
+    FM_HF_CON0 = hf0 | 0x2001u | (1u << b);
+    A->delay_us(20000);
+    fp_wait_level(1, 3000u, &pw, &nz);
+    fp_tapline(nm[b], pw);
+    if (fp_dbg_half(snap)) {
+      fp_stats(nm[b], snap, 1024, 2);
+    }
+    if (A->poll()) fp_stop = 1;
+  }
+  FM_HF_CON0 = hf0;
+  fp_canary();
+  A->delay_us(20000);
+  fp_tapline("off", 0);
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -1000,6 +1161,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 10) {
     fp_bankcal();
+    goto done;
+  }
+  if (FP_MODE == 11) {
+    fp_dbgtap();
     goto done;
   }
 
