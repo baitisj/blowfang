@@ -1195,7 +1195,7 @@ static void fp_bithunt(void) {
  * cs_table_H75_LSEEK holds the same taps whole). At 601.6 kS/s its -3 dB edge is 78 kHz ("75"),
  * noise bandwidth ~69 kHz: broadcast FM. A 2 m FM signal (+-2.5 kHz deviation) needs ~+-8 kHz.
  * Two narrow sets (remez, 64 taps, same DC gain 35,300): n8 (pass 8, stop 30 kHz, noise bandwidth
- * 15 kHz) and m15 (pass 15, stop 45, 25 kHz). Each is loaded by fm_hw_init's own sequence with our
+ * 15 kHz), m15 (pass 15, stop 45, 25 kHz) and n5 (pass 5, stop 24, 10 kHz). Each is loaded by fm_hw_init's own sequence with our
  * table, then the tune. Lines:
  *  "fp rs FILT D pw": the Pluto fixed on FP_LISTEN_KHZ, the tuner D kHz off: the filter's shape
  *  "fp cf FILT pw ms tone mean": 2,048 audio samples (boxcar /64, 9.4 kS/s, 0.22 s): mean square
@@ -1203,6 +1203,9 @@ static void fp_bithunt(void) {
  *  filters in turn, over and over, while the Pluto steps its level: SNR pairs at each level. */
 #ifndef FP_CF_S
 #define FP_CF_S 200u
+#endif
+#ifndef FP_CF_SET
+#define FP_CF_SET 1                                 /* 0: stock, n8, m15 (mini-fmcf-a); 1: stock, n8, n5 */
 #endif
 static const u32 cs_stock[16] = {
     0xFFF4FFFAu,
@@ -1258,6 +1261,24 @@ static const u32 cs_m15[16] = {
     0x0BCD0A98u,
     0x0D190CA8u,
 };
+static const u32 cs_n5[16] = {
+    0xFFC1FF5Au,
+    0xFFB4FFB9u,
+    0xFFB3FFB1u,
+    0xFFC6FFB9u,
+    0xFFF4FFD9u,
+    0x00410016u,
+    0x00B10075u,
+    0x014400F6u,
+    0x01F30198u,
+    0x02B80254u,
+    0x0385031Eu,
+    0x044E03EBu,
+    0x050204ABu,
+    0x05940550u,
+    0x05F805CCu,
+    0x06240615u,
+};
 #define FM_HF_CRAM R(0x1F1718u)
 /* fm_hw_init's writes (fm_init.c.o) with our table, then fm_init's enables, then the tune */
 static void fp_load_cs(const u32 *w, u32 khz, u32 dy) {
@@ -1292,8 +1313,8 @@ static void fp_load_cs(const u32 *w, u32 khz, u32 dy) {
   A->delay_us(30000);
 }
 #define CF_N 2048u
-/* 2 cos(2 pi 1000 / 9400) in Q14 */
-#define CF_GC 25521
+/* 2 cos(2 pi 1000 / 9400) in Q14 (run mini-fmcf-a had 25521 = 1,014 Hz: the tone 3 bins off) */
+#define CF_GC 25716
 static int fp_cf_measure(int32_t *ms, int32_t *tone, int32_t *mean) {
   u32 got = 0, b = FM_HF_CON1 & 0x20u;
   while (got < CF_N) {
@@ -1326,8 +1347,15 @@ static int fp_cf_measure(int32_t *ms, int32_t *tone, int32_t *mean) {
   return 1;
 }
 static void fp_chanfilt(void) {
-  static const u32 *const tab[3] = {cs_stock, cs_n8, cs_m15};
-  static const char *const fn[3] = {"stock", "n8", "m15"};
+  static const u32 *const all[4] = {cs_stock, cs_n8, cs_m15, cs_n5};
+  static const char *const alln[4] = {"stock", "n8", "m15", "n5"};
+  const u32 *tab[3];
+  const char *fn[3];
+  for (int i = 0; i < 3; i++) {
+    int k = (FP_CF_SET == 1 && i == 2) ? 3 : i;
+    tab[i] = all[k];
+    fn[i] = alln[k];
+  }
   static const int16_t off[12] = {0, 4, 8, 12, 16, 20, 25, 30, 40, 60, 80, -16};
   u32 khz = FP_LISTEN_KHZ, dy = fp_dy(khz);
   int pw, nz;
