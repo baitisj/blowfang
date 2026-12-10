@@ -73,7 +73,8 @@
                                            7: audio (fp_audio), the buffer decimated, the Pluto
                                               sending a tone;
                                            8: the bank map (fp_bankmap), receive only;
-                                           9: the lock check (fp_lockchk), receive only */
+                                           9: the lock check (fp_lockchk), receive only;
+                                           10: the bank calibration above the table (fp_bankcal) */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -856,6 +857,36 @@ static void fp_lockchk(void) {
   }
 }
 
+/* ---- the bank calibration above the table (FP_MODE 10) ----
+ * The lock check (run mini-fmlock-a, 12-10) showed the VCO locking to about 4,495 MHz with banks
+ * 0-25, past JieLi's table (4,263). To pick a bank there, the broadcast band is the ruler: at
+ * divider 44 the 98.8-105.8 MHz channels, at 48 the 90.7-97.1 MHz channels put the VCO at
+ * 4,250-4,560 MHz. Each channel, banks 0-47 forced in turn: "fp cal R F H pw x24" (H 0: banks
+ * 0-23, 1: 24-47). A station heard at its channel through a bank = that bank reaches that VCO. */
+static void fp_bankcal(void) {
+  static const u32 rr[2][3] = {{44u, 98800u, 105800u}, {48u, 90700u, 97100u}};
+  for (int i = 0; i < 2 && !fp_stop; i++) {
+    u32 r = rr[i][0], dy = r / 4u;
+    for (u32 f = rr[i][1]; f <= rr[i][2] && !fp_stop; f += 100u) {
+      u32 v = r * (f - FP_IF_KHZ);
+      for (int h = 0; h < 2 && !fp_stop; h++) {
+        ln_start("fp cal");
+        ln_int((int32_t)r);
+        ln_int((int32_t)f);
+        ln_int(h);
+        for (int b = h * 24; b < h * 24 + 24; b++) {
+          int pw, nz;
+          fp_tune_vco(v, dy, 0, b);
+          fp_level(&pw, &nz);
+          ln_int(pw);
+        }
+        ln_end();
+        if (A->poll()) fp_stop = 1;
+      }
+    }
+  }
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -965,6 +996,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 9) {
     fp_lockchk();
+    goto done;
+  }
+  if (FP_MODE == 10) {
+    fp_bankcal();
     goto done;
   }
 
