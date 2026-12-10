@@ -1,12 +1,12 @@
 {
  "id": "mini-surffm-a",
- "status": "queued",
- "queued": "2026-12-10T21:51:12Z",
+ "status": "running",
+ "since": "2026-12-10T21:51:19Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9cdf2a9a3279b572740950922f195037f6e26f6e",
   "path": "jobs/mini-surffm-a"
  },
  "runner_commit": "7311f958e375bd716ecbe3e0bc03cad8a0036ce9",
- "updated": "2026-12-10T21:51:12Z"
+ "updated": "2026-12-10T21:51:19Z"
 }
