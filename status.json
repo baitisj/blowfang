@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-10T18:20:47Z",
+ "waiting": [
+  {
+   "id": "mini-fmmeter-a",
+   "who": "fmprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-10T18:30:04Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "module running",
   "since": "2026-12-10T17:12:23Z"
  },
- "updated": "2026-12-10T18:21:35Z"
+ "updated": "2026-12-10T18:30:04Z"
 }
