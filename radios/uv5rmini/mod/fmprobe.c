@@ -79,7 +79,8 @@
                                            12: the bit hunt (fp_bithunt), the Pluto keying CW;
                                           13: the channel filter (fp_chanfilt), a Pluto tone ladder;
                                           14: the ADC_CON sweep + HF_DRAM reads (fp_adcsweep);
-                                          15: 223.440 through the LO's harmonics (fp_harm223) */
+                                          15: 223.440 through the LO's harmonics (fp_harm223);
+                                          16: filter retune + fast signal meter (fp_meter) */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -1562,6 +1563,231 @@ static void fp_harm223(void) {
   }
 }
 
+/* ---- filter retuning and the fast signal meter (FP_MODE 16) ----
+ * Jeff 12-10 10:26 AM PT: retune with the channel filter alone and find the fastest signal meter.
+ * B. meter traces (Pluto keying CW at 20 wpm, n5 loaded, tuned on it): "fp mt KIND us/sample hex"
+ *    of the power byte ADC_CON[31:24]: KIND free = bit 4 left set, read every FP_MB_US; KIND trig =
+ *    bit 4 cleared/set before each read, FP_MB_D us apart.
+ * A. meter statistics (Pluto tone bursts, gaps): "fp ma D mean*10 sd*10 n" for the trigger-to-read
+ *    delay D, "fp mf reads changes" (does the byte move with bit 4 left set: reads in 20 ms) and
+ *    "fp mr V:N ..." (run lengths of the byte right after a trigger, 2,000 reads), "fp mv sd x4" (the
+ *    discriminator's spread per half: FM quieting as a meter, 1,175 a second).
+ * C. filter retune: the PLL parked FP_FR_OFF kHz below the Pluto. "fp fl WHAT us" (load times),
+ *    "fp fr OFF pw ms tone mean" (bandpass at OFF kHz: tone and offset through it),
+ *    "fp sc D us pw x41" (a sweep of all 41 bandpasses, 0-100 kHz in 2.5, by filter loads alone, D =
+ *    meter delay), "fp sp D us pw x41" (the same span by PLL steps with n5, for comparison). */
+#if FP_MODE == 16
+#include "fmprobe_bp.h"
+#ifndef FP_MB_US
+#define FP_MB_US 100u
+#endif
+#ifndef FP_MB_D
+#define FP_MB_D 200u
+#endif
+#ifndef FP_MA_S
+#define FP_MA_S 100u
+#endif
+#ifndef FP_FR_OFF
+#define FP_FR_OFF 50u
+#endif
+static u8 *const mbuf = (u8 *)tap;                  /* the tap buffer's 16 KB (FM_BASE is fm_adc_dat here) */
+static int fp_pw_now(void) { return (s8)(FM_ADC_CON >> 24); }
+static int fp_pw_trig(u32 d) {
+  FM_ADC_CON &= ~16u;
+  FM_ADC_CON |= 16u;
+  if (d) A->delay_us(d);
+  return fp_pw_now();
+}
+/* the filter alone: as fm_set_cs_coeff (converter off, HF_DRAM cleared), then the 16 words */
+static void fp_cram(const u32 *w) {
+  u32 adc = FM_ADC_CON;
+  FM_ADC_CON = 0;
+  delay(5);
+  for (int i = 0; i < 256; i++) {
+    FM_HF_DRAM = 0;
+    delay(2);
+  }
+  for (int i = 0; i < 16; i++) {
+    FM_HF_CRAM = w[i];
+    delay(2);
+  }
+  FM_ADC_CON = adc;
+}
+static void fp_mtrace(const char *kind, int trig, u32 n) {
+  u32 t0 = A->ms();
+  for (u32 i = 0; i < n; i++) {
+    mbuf[i] = (u8)(trig ? fp_pw_trig(FP_MB_D) : fp_pw_now());
+    if (!trig) A->delay_us(FP_MB_US);
+  }
+  u32 us = (A->ms() - t0) * 1000u / n;
+  for (u32 i = 0; i < n && !fp_stop; i += 90u) {
+    ln_start("fp mt ");
+    ln_raw(kind);
+    ln_int((int32_t)us);
+    ln_int((int32_t)i);
+    ln_raw(" ");
+    for (u32 k = i; k < i + 90u && k < n; k++) lp = mm_hex(lp, mbuf[k], 2);
+    ln_end();
+    if (A->poll()) fp_stop = 1;
+  }
+}
+static void fp_mstats(void) {
+  static const u16 ds[8] = {0, 20, 50, 100, 200, 500, 1000, 2000};
+  for (int j = 0; j < 8; j++) {
+    int32_t s = 0, s2 = 0;
+    for (int i = 0; i < 16; i++) {
+      int v = fp_pw_trig(ds[j]);
+      s += v;
+      s2 += v * v;
+    }
+    ln_start("fp ma");
+    ln_int(ds[j]);
+    ln_int(s * 10 / 16);
+    ln_int((int32_t)(s2 * 100 / 16 - (s * 10 / 16) * (s * 10 / 16)));   /* variance x100 */
+    ln_end();
+  }
+}
+static void fp_mfree(void) {
+  u32 t0 = A->ms(), reads = 0, ch = 0;
+  int last = fp_pw_now();
+  while (A->ms() - t0 < 20u) {
+    int v = fp_pw_now();
+    reads++;
+    if (v != last) ch++, last = v;
+  }
+  ln_start("fp mf");
+  ln_int((int32_t)reads);
+  ln_int((int32_t)ch);
+  ln_end();
+  FM_ADC_CON &= ~16u;
+  FM_ADC_CON |= 16u;
+  for (u32 i = 0; i < 2000u; i++) mbuf[i] = (u8)fp_pw_now();
+  ln_start("fp mr");
+  u32 i = 0;
+  while (i < 2000u && (u32)(lp - line) < 180u) {
+    u32 k = i;
+    while (k < 2000u && mbuf[k] == mbuf[i]) k++;
+    ln_int((s8)mbuf[i]);
+    ln_raw(":");
+    lp = mm_int(lp, (int32_t)(k - i));
+    i = k;
+  }
+  ln_end();
+}
+static u32 fp_isqrt(uint64_t v) {
+  uint64_t r = 0, bit = (uint64_t)1 << 62;
+  while (bit > v) bit >>= 2;
+  while (bit) {
+    if (v >= r + bit) v -= r + bit, r = (r >> 1) + bit;
+    else r >>= 1;
+    bit >>= 2;
+  }
+  return (u32)r;
+}
+static void fp_mvar(void) {
+  ln_start("fp mv");
+  for (int h = 0; h < 4; h++) {
+    u32 b = FM_HF_CON1 & 0x20u, spin = 0, now;
+    while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+    const int32_t *src = now ? fm_adc_dat : fm_adc_dat + 512;
+    int64_t s = 0, s2 = 0;
+    for (int i = 0; i < 512; i++) s += src[i], s2 += (int64_t)src[i] * src[i];
+    int64_t m = s / 512, v = s2 / 512 - m * m;
+    ln_int((int32_t)fp_isqrt(v > 0 ? (uint64_t)v : 0u));
+  }
+  ln_end();
+}
+static void fp_meter(void) {
+  u32 khz = FP_LISTEN_KHZ, dy = fp_dy(khz);
+  int pw, nz;
+  fp_load_cs(bp_tab[0], khz, dy);
+  /* B: traces while the Pluto keys CW */
+  fp_wait_level(1, 40000u, &pw, &nz);
+  fp_mtrace("free", 0, 9000u);
+  fp_mtrace("trig", 1, 9000u);
+  /* A: statistics over tone bursts and gaps */
+  u32 t0 = A->ms(), cyc = 0;
+  while (!fp_stop && A->ms() - t0 < FP_MA_S * 1000u) {
+    u32 c0 = A->ms();
+    ln_start("fp mc");
+    ln_int((int32_t)cyc);
+    ln_int((int32_t)((c0 - t0) / 100u));
+    ln_end();
+    fp_mstats();
+    fp_mfree();
+    fp_mvar();
+    cyc++;
+    while (A->ms() - c0 < 3000u) {}
+    if (A->poll()) fp_stop = 1;
+  }
+  /* C: filter retune, the PLL FP_FR_OFF below the Pluto */
+  u32 pk = khz - FP_FR_OFF;
+  fp_load_cs(cs_stock, pk, dy);
+  fp_wait_level(1, 60000u, &pw, &nz);
+  fp_level(&pw, &nz);
+  ln_start("fp fr stock");
+  ln_int(pw);
+  ln_end();
+  u32 t1 = A->ms();
+  for (int i = 0; i < 20; i++) fp_cram(bp_tab[0]);
+  ln_start("fp fl cram20");
+  ln_int((int32_t)((A->ms() - t1) * 50u));
+  ln_end();
+  t1 = A->ms();
+  for (int i = 0; i < 20; i++) fp_tune(pk + (i & 1), dy);
+  fp_tune(pk, dy);
+  ln_start("fp fl tune20");
+  ln_int((int32_t)((A->ms() - t1) * 50u));
+  ln_end();
+  static const u8 fi[8] = {0, 8, 16, 18, 20, 22, 24, 30};
+  for (int j = 0; j < 8 && !fp_stop; j++) {
+    int32_t ms = 0, tone = 0, mean = 0;
+    fp_cram(bp_tab[fi[j]]);
+    A->delay_us(5000);
+    fp_level(&pw, &nz);
+    int ok = fp_cf_measure(&ms, &tone, &mean);
+    ln_start("fp fr");
+    ln_int(fi[j] * 25);
+    ln_int(pw);
+    ln_int(ok ? ms : -1);
+    ln_int(tone);
+    ln_int(mean);
+    ln_end();
+  }
+  static const u16 sd[3] = {2000, FP_MB_D, 50};
+  for (int rep = 0; rep < 3 && !fp_stop; rep++) {
+    for (int m = 0; m < 3 && !fp_stop; m++) {
+      int v[41];
+      u32 t2 = A->ms();
+      for (int i = 0; i < 41; i++) {
+        fp_cram(bp_tab[i]);
+        v[i] = fp_pw_trig(sd[m]);
+      }
+      u32 us = (A->ms() - t2) * 1000u;
+      ln_start("fp sc");
+      ln_int(sd[m]);
+      ln_int((int32_t)us);
+      for (int i = 0; i < 41; i++) ln_int(v[i]);
+      ln_end();
+      fp_cram(bp_tab[0]);
+      t2 = A->ms();
+      for (int i = 0; i < 41; i++) {
+        fp_tune(pk + (u32)i * 5u / 2u, dy);
+        v[i] = fp_pw_trig(sd[m]);
+      }
+      us = (A->ms() - t2) * 1000u;
+      fp_tune(pk, dy);
+      ln_start("fp sp");
+      ln_int(sd[m]);
+      ln_int((int32_t)us);
+      for (int i = 0; i < 41; i++) ln_int(v[i]);
+      ln_end();
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+}
+#endif
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -1697,6 +1923,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     fp_harm223();
     goto done;
   }
+#if FP_MODE == 16
+  fp_meter();
+  goto done;
+#endif
 
   /* 3. dy 7: the VCO from FP_VCO_LO to FP_VCO_HI */
   {
