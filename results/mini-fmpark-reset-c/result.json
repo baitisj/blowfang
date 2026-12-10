@@ -1,12 +1,41 @@
 {
  "id": "mini-fmpark-reset-c",
- "status": "running",
- "since": "2026-12-10T07:14:31Z",
+ "who": "fmprobe",
+ "started": "2026-12-10T07:14:33Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-10T07:14:33Z",
+   "ended": "2026-12-10T07:14:42Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-10T07:14:42Z",
+   "ended": "2026-12-10T07:14:43Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-51773518d991",
+ "head": "51773518d991058a711fc276cd4bd14519e151d5",
+ "ended": "2026-12-10T07:14:43Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8014 mV (reading 737 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 737,
+   "n8": 184,
+   "mv": 8014
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2f42abd014823ec2bd71eba466866ba78ffd812e",
   "path": "jobs/mini-fmpark-reset-c"
  },
  "runner_commit": "51773518d991058a711fc276cd4bd14519e151d5",
- "updated": "2026-12-10T07:14:31Z"
+ "updated": "2026-12-10T07:14:43Z"
 }
