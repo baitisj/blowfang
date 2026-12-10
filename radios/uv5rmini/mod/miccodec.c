@@ -477,7 +477,10 @@ static void selftest(void) {
 }
 
 static int pump(u32 ms, int countdown) {
-  u32 t0 = A->ms(), last = t0, spin = 0, r64t = A->ticks(), shown = 0xFFFFu;
+  u32 t0 = A->ms(), last = t0, spin = 0, shown = 0xFFFFu;
+#if MC_R64
+  u32 r64t = A->ticks();
+#endif
   while (A->ms() - t0 < ms) {
     if (MC_SELFTEST) selftest();
     if (countdown) {
