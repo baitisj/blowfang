@@ -1,12 +1,12 @@
 {
  "id": "mini-fmbits-a",
- "status": "queued",
- "queued": "2026-12-10T14:31:30Z",
+ "status": "running",
+ "since": "2026-12-10T14:31:37Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9c1df92dc3f2358c89cfa5bf996c0733714c4635",
   "path": "jobs/mini-fmbits-a"
  },
  "runner_commit": "b419ece74e52759474259960e0b628e95462e40c",
- "updated": "2026-12-10T14:31:30Z"
+ "updated": "2026-12-10T14:31:37Z"
 }
