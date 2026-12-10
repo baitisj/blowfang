@@ -1,12 +1,104 @@
 {
  "id": "mini-fmcf-b",
- "status": "running",
- "since": "2026-12-10T15:18:05Z",
+ "who": "fmprobe",
+ "started": "2026-12-10T15:18:07Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-10T15:18:07Z",
+   "ended": "2026-12-10T15:18:08Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-10T15:18:08Z",
+   "ended": "2026-12-10T15:18:10Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-10T15:18:10Z",
+   "ended": "2026-12-10T15:18:35Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-10T15:18:35Z",
+   "ended": "2026-12-10T15:19:43Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-10T15:19:43Z",
+   "ended": "2026-12-10T15:20:17Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-10T15:20:17Z",
+   "ended": "2026-12-10T15:20:51Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-10T15:20:51Z",
+   "ended": "2026-12-10T15:21:24Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-10T15:21:24Z",
+   "ended": "2026-12-10T15:21:58Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-10T15:21:58Z",
+   "ended": "2026-12-10T15:22:31Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-10T15:22:31Z",
+   "ended": "2026-12-10T15:23:05Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-10T15:23:05Z",
+   "ended": "2026-12-10T15:24:20Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b419ece74e52",
+ "head": "b419ece74e52759474259960e0b628e95462e40c",
+ "ended": "2026-12-10T15:24:20Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7993 mV (reading 735 of 1023, 183 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 735,
+   "n8": 183,
+   "mv": 7993
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ddfe2bc6ef7135ef86d2d7343325e36f43b8de9b",
   "path": "jobs/mini-fmcf-b"
  },
  "runner_commit": "b419ece74e52759474259960e0b628e95462e40c",
- "updated": "2026-12-10T15:18:05Z"
+ "updated": "2026-12-10T15:24:20Z"
 }
