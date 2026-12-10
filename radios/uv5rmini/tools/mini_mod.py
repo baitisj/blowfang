@@ -51,6 +51,7 @@ JL_SHA256 = {
     "cpu.a": "ab64317f6f697a804b7c672f5215e5e92d37b9926c19e3714e989b8a02101c4c",
     "btctrler.a": "f63db0097b5d41096b3228ca038898f317694d6d293d1ba48beddfab85778869",
     "crypto_toolbox_Osize.a": "fd52fcc04f5d060fbcdf31dc26f83de4da6df1f7fcad860342312070e4636751",
+    "media.a": "dba153b525eb654fd055a4a0e130471f148f835319960bdf28188b7da228a4e9",
 }
 CHUNK = 96                 # bytes a "BFMD" line carries (the image takes up to 128)
 CFLAGS = [

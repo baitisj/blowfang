@@ -148,6 +148,7 @@ jobs:
             btctrler.a \
             crypto_toolbox_Osize.a \
             system.a \
+            media.a \
             ; do
             curl -fsSL -o "$HOME/jieli/liba/$lib" \
               "https://raw.githubusercontent.com/Jieli-Tech/fw-AC63_BT_SDK/$JL_SDK_COMMIT/cpu/br23/liba/$lib"
@@ -198,6 +199,19 @@ jobs:
           for m in hello hang levels regs hop surf stripes; do
             python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/$m.c -o "$RUNNER_TEMP/mods/$m.m5u"
           done
+          # the mic probes (mod/micprobe.c, micrec.c, miccodec.c: the last links JieLi's audio
+          # ADC driver from media.a) in the forms the bench ran
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/micprobe.c --level 4 \
+            -o "$RUNNER_TEMP/mods/micprobe.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/micprobe.c --level 4 -D MP_AF=1 \
+            -o "$RUNNER_TEMP/mods/micprobe-af.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/micrec.c \
+            -o "$RUNNER_TEMP/mods/micrec.m5u"
+          JL_LIBA="$HOME/jieli/liba" python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/miccodec.c \
+            --jl-lib media.a:audio_adc.c.o -D MC_SELFTEST=1 -o "$RUNNER_TEMP/mods/miccodec-st.m5u"
+          JL_LIBA="$HOME/jieli/liba" python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/miccodec.c \
+            --jl-lib media.a:audio_adc.c.o --level 3 -D MC_CABLE_OUT=1 -D MC_CUE=1 -D REC_MS=46000u \
+            -D MC_TALK_MS=6000u -D RAW_MS=4500u -o "$RUNNER_TEMP/mods/miccodec-out.m5u"
           # the level module as the simulator runs it: two seconds, not sixty
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/levels.c -D LV_S=2 \
             -o "$RUNNER_TEMP/mods/levels2.m5u"
