@@ -1,0 +1,56 @@
+{
+ "id": "mini-micprobe-af-a",
+ "who": "micprobe",
+ "freq_mhz": "440.850",
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:micprobe-af.m5u",
+   "sha256": "78f21eabdfef19aa167f3d1701569da2b39c902a51ed1ccb47b4b3ee44a64dea",
+   "seconds": 600,
+   "timeout": 690,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cue",
+    "job:tone1k-2on2off.wav",
+    "--hz",
+    "440850000",
+    "--listen-hz",
+    "440850000",
+    "--dev",
+    "3000",
+    "--gain",
+    "-46",
+    "--rx-gain",
+    "30",
+    "--min-s",
+    "1.8",
+    "--max-s",
+    "6",
+    "--wait-s",
+    "300"
+   ],
+   "timeout": 420
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "mp end windows",
+   "seconds": 400,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  }
+ ]
+}
