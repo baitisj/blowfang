@@ -1,0 +1,42 @@
+{
+ "id": "mini-fmaud223-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 9,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmaud223.m5u",
+   "sha256": "44bceb2c2951a4ec0d7574182093f7ed427a2a77024d1f75bacd2c652689fdd0",
+   "seconds": 360,
+   "timeout": 420,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 40
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-25s.wav",
+    "--hz",
+    "223440000",
+    "--gain",
+    "-30",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 200
+  }
+ ]
+}
