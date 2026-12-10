@@ -1,0 +1,53 @@
+2026-12-10T15:36:47Z job mini-fmadc-b by fmprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-b419ece74e52 at b419ece74e52759474259960e0b628e95462e40c
+2026-12-10T15:36:47Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b419ece74e52/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-10T15:36:47Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07B sq=0 mon=0 tune=1 tkf=0 bus=08 bop=225 ms=292975 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+2026-12-10T15:36:47Z   {
+2026-12-10T15:36:47Z    "bat": "740",
+2026-12-10T15:36:47Z    "batt_mv": 8047,
+2026-12-10T15:36:47Z    "batt_n8": 185,
+2026-12-10T15:36:47Z    "batt_raw": 740,
+2026-12-10T15:36:47Z    "bop": "225",
+2026-12-10T15:36:47Z    "build": 9,
+2026-12-10T15:36:47Z    "bus": "08",
+2026-12-10T15:36:47Z    "cal": "1",
+2026-12-10T15:36:47Z    "dbm_est": -113,
+2026-12-10T15:36:47Z    "hz": "440850000",
+2026-12-10T15:36:47Z    "key": "FF",
+2026-12-10T15:36:47Z    "keys": "none",
+2026-12-10T15:36:47Z    "lcdfault": "0",
+2026-12-10T15:36:47Z    "lv": "07B",
+2026-12-10T15:36:47Z    "mod": "4",
+2026-12-10T15:36:47Z    "mon": "0",
+2026-12-10T15:36:47Z    "ms": "292975",
+2026-12-10T15:36:47Z    "mv": "8047",
+2026-12-10T15:36:47Z    "nor": "C46015",
+2026-12-10T15:36:47Z    "pa_most": 180,
+2026-12-10T15:36:47Z    "pam": "B4",
+2026-12-10T15:36:47Z    "ptt": "0",
+2026-12-10T15:36:47Z    "r30": "BFF1",
+2026-12-10T15:36:47Z    "rf": "4829",
+2026-12-10T15:36:47Z    "rf_chip_ok": true,
+2026-12-10T15:36:47Z    "spi": "41BB07FF",
+2026-12-10T15:36:47Z    "spi_id": "83760F",
+2026-12-10T15:36:47Z    "sq": "0",
+2026-12-10T15:36:47Z    "tkf": "0",
+2026-12-10T15:36:47Z    "tune": "1",
+2026-12-10T15:36:47Z    "tx_power_ok": 1,
+2026-12-10T15:36:47Z    "wd": "1C"
+2026-12-10T15:36:47Z   }
+2026-12-10T15:36:47Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07B sq=0 mon=0 tune=1 tkf=0 bus=08 bop=225 ms=292975 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+2026-12-10T15:36:47Z step 1 (mini.system) rc=0
+2026-12-10T15:36:47Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b419ece74e52/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-fmadc-b/fmadc2.m5u 330
+2026-12-10T15:36:49Z step 2 (mini.system) rc=0
+2026-12-10T15:37:14Z step 3 (wait) rc=0
+2026-12-10T15:37:14Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b419ece74e52/tools/pluto_bench.py --as fmprobe send /home/baitisj/blowfang-work/runs/inbox/mini-fmadc-b/tone1k-140s.wav --hz 145750000 --gain -30 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-b419ece74e52/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-140s.wav: 147.4 s on 145750000 Hz (LO 145750000.0), gain -30.0 dB, rate 2400000, RF on
+start 15:37:15Z
+end 15:39:43Z: 147.4 s of signal in 147.3 s (kept up)
+2026-12-10T15:39:43Z step 4 (pluto) rc=0
+2026-12-10T15:40:43Z step 5 (wait) rc=0
+2026-12-10T15:40:43Z job mini-fmadc-b done
