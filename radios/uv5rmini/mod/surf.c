@@ -45,7 +45,7 @@
  *   LO's 3rd harmonic, a channel filter and a free-running power estimate we own), beside the
  *   BK4829 SURF sweeps with:
  *     - DUAL WATCH: it parks on a watch channel (FMW_KHZ, 145.750 by default) while SURF sweeps
- *       on; a signal there (FMW_DB over its floor for 30 ms) lights the mark right of the level
+ *       on; a signal there (FMW_DB over its floor for 50 ms) lights the mark right of the level
  *       (dark green: watching, red: active) and says "fmw on 145.7500 PW FLOOR" / "fmw off".
  *       Key 2 moves the watch to SURF's middle (when the FM receiver reaches it).
  *     - FM ZOOM (key 6, again or EXIT to leave; SURF waits meanwhile): a live view of 81 bins
@@ -458,7 +458,7 @@ static void hist_draw(sf_t *s) {
 #define FMW_KHZ 145750u         /* the watch channel at start: the bench's 2 m test channel */
 #endif
 #ifndef FMW_DB
-#define FMW_DB 10               /* a signal: this far over the watch's floor, 3 reads running */
+#define FMW_DB 13               /* a signal: this far over the watch's floor, 5 reads running (10 flickered on noise, run mini-surffm-a) */
 #endif
 #ifndef FZ_SETTLE_US
 #define FZ_SETTLE_US 300u       /* the power estimate after a tune (run mini-fmmeter-a) */
@@ -518,7 +518,7 @@ static void fmw_tick(void) {
   else if (!fmw_on && now - fmw_tfl >= 1000u) fmw_tfl = now, fmw_floor++;
   if (fmw_pw >= fmw_floor + FMW_DB) {
     fmw_toff = now;
-    if (++fmw_hits >= 3 && !fmw_on) {
+    if (++fmw_hits >= 5 && !fmw_on) {
       fmw_on = 1;
       fmw_say("on");
       fmw_mark();
