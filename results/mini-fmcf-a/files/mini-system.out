@@ -1,0 +1,1096 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07D sq=0 mon=0 tune=1 tkf=0 bus=08 bop=225 ms=695709 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "225",
+ "build": 9,
+ "bus": "08",
+ "cal": "1",
+ "dbm_est": -112,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "07D",
+ "mod": "4",
+ "mon": "0",
+ "ms": "695709",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module fmcf.m5u: 10608 bytes, serial 6B1AC040, 113 lines
+   running, serial 6B1AC040
+   module 15:08:26.656: fp start chip 00005e03
+   module 15:08:26.857: fp reg before con 00006b00 base 00000000 adc d8c34457 adc1 8007f9fe hf0 00000000 hf1 000020a1 lf 00000000 rx4 00000000 rx5 00000000
+   module 15:08:26.957: fp reg wla19 00000000 22 00000000 23 00000000 24 00000000 26 00000000 27 00000000 30 00000008 clk1 80000000 pll1 1fa030ee
+   module 15:08:26.957: fp clk sys 48000
+   module 15:08:27.058: fp lib [Info]: [FM]====================================================================================
+   module 15:08:27.158: fp lib [Info]: [FM]//                                                                                //
+   module 15:08:27.358: fp lib [Info]: [FM]//                              FM ldo trim start                                 //
+   module 15:08:27.459: fp lib [Info]: [FM]//                                                                                //
+   module 15:08:27.559: fp lib [Info]: [FM]====================================================================================
+   module 15:08:27.559: fp lib [Info]: [FM]fmpll_cp_lev: 0
+   module 15:08:27.660: fp lib [Info]: [FM]adc_vbg = 15
+   module 15:08:27.660: fp lib [Info]: [FM]adc_res = 146
+   module 15:08:27.760: fp lib [Info]: [FM]====== 11368
+   module 15:08:27.760: fp lib [Info]: [FM]FMPLL CP TRIM ABNORMAL
+   module 15:08:27.861: fp lib [Info]: [FM]>>>fm chargpump_trim finish : level is [0]<<<
+   module 15:08:27.961: fp lib [Info]: [FM]======================================================================================
+   module 15:08:27.961: fp lib [Info]: [FM]fmpll_div_lev: 0
+   module 15:08:28.061: fp lib [Info]: [FM]adc_vbg = 26
+   module 15:08:28.061: fp lib [Info]: [FM]adc_res = 147
+   module 15:08:28.062: fp lib [Info]: [FM]====== 6603
+   module 15:08:28.162: fp lib [Info]: [FM]FMPLL DIV TRIM ABNORMAL
+   module 15:08:28.262: fp lib [Info]: [FM]>>>fm divider_trim finish : level is [0]<<<
+   module 15:08:28.363: fp lib [Info]: [FM]======================================================================================
+   module 15:08:28.363: fp lib [Info]: [FM]fmpll_vco1_lev: 0
+   module 15:08:28.463: fp lib [Info]: [FM]adc_vbg = 26
+   module 15:08:28.463: fp lib [Info]: [FM]adc_res = 144
+   module 15:08:28.463: fp lib [Info]: [FM]====== 6468
+   module 15:08:28.564: fp lib [Info]: [FM]FMPLL VCO1 TRIM ABNORMAL
+   module 15:08:28.564: fp lib [Info]: [FM]>>>fm vco1_trim finish : level is [0]<<<
+   module 15:08:28.664: fp lib [Info]: [FM]======================================================================================
+   module 15:08:28.764: fp lib [Info]: [FM]fmrxadc_ref_lev: 0
+   module 15:08:28.865: fp lib [Info]: [FM]adc_vbg = 17
+   module 15:08:28.865: fp lib [Info]: [FM]adc_res = 13
+   module 15:08:28.865: fp lib [Info]: [FM]====== 893
+   module 15:08:28.966: fp lib [Info]: [FM]FM RXADC REF TRIM ABNORMAL
+   module 15:08:28.966: fp lib [Info]: [FM]>>>fm rxadc_ref_trim finish : level is [0]<<<
+   module 15:08:29.066: fp lib [Info]: [FM]======================================================================================
+   module 15:08:29.167: fp lib [Info]: [FM]zero_cnt = 4
+   module 15:08:29.267: fp lib [Info]: [FM]>>>>>>>>> LDO TRIM FAIL : ldo voltage from SARADC abnormal !!!
+   module 15:08:29.267: fp lib [Info]: [FM]chargpump level: [0]
+   module 15:08:29.367: fp lib [Info]: [FM]divider   level: [0]
+   module 15:08:29.368: fp lib [Info]: [FM]vco1      level: [0]
+   module 15:08:29.368: fp lib [Info]: [FM]rxadc ref level: [0]
+   module 15:08:29.468: fp lib [Info]: [FM][3765 : 3783] 3765 0000007f
+   module 15:08:29.468: fp lib [Info]: [FM][3773 : 3793] 3778 0000007e
+   module 15:08:29.568: fp lib [Info]: [FM][3783 : 3803] 3788 0000007d
+   module 15:08:29.568: fp lib [Info]: [FM][3793 : 3813] 3798 0000007c
+   module 15:08:29.669: fp lib [Info]: [FM][3803 : 3823] 3808 0000007b
+   module 15:08:29.769: fp lib [Info]: [FM][3813 : 3833] 3818 0000007a
+   module 15:08:29.769: fp lib [Info]: [FM][3823 : 3845] 3828 00000079
+   module 15:08:29.870: fp lib [Info]: [FM][3833 : 3855] 3839 00000078
+   module 15:08:29.870: fp lib [Info]: [FM][3843 : 3865] 3849 00000077
+   module 15:08:29.970: fp lib [Info]: [FM][3853 : 3875] 3859 00000076
+   module 15:08:29.970: fp lib [Info]: [FM][3865 : 3885] 3870 00000075
+   module 15:08:30.071: fp lib [Info]: [FM][3875 : 3897] 3880 00000074
+   module 15:08:30.071: fp lib [Info]: [FM][3885 : 3907] 3891 00000073
+   module 15:08:30.171: fp lib [Info]: [FM][3895 : 3917] 3901 00000072
+   module 15:08:30.171: fp lib [Info]: [FM][3907 : 3929] 3912 00000071
+   module 15:08:30.272: fp lib [Info]: [FM][3917 : 3939] 3923 00000070
+   module 15:08:30.272: fp lib [Info]: [FM][3917 : 3927] 0 0000005f
+   module 15:08:30.372: fp lib [Info]: [FM][3917 : 3937] 3928 0000005e
+   module 15:08:30.472: fp lib [Info]: [FM][3927 : 3949] 3932 0000005d
+   module 15:08:30.473: fp lib [Info]: [FM][3937 : 3961] 3943 0000005c
+   module 15:08:30.573: fp lib [Info]: [FM][3949 : 3971] 3955 0000005b
+   module 15:08:30.573: fp lib [Info]: [FM][3959 : 3983] 3965 0000005a
+   module 15:08:30.673: fp lib [Info]: [FM][3971 : 3995] 3977 00000059
+   module 15:08:30.673: fp lib [Info]: [FM][3983 : 4007] 3989 00000058
+   module 15:08:30.774: fp lib [Info]: [FM][3993 : 4017] 4000 00000057
+   module 15:08:30.774: fp lib [Info]: [FM][4005 : 4029] 4011 00000056
+   module 15:08:30.874: fp lib [Info]: [FM][4017 : 4041] 4023 00000055
+   module 15:08:30.874: fp lib [Info]: [FM][4029 : 4053] 4035 00000054
+   module 15:08:30.975: fp lib [Info]: [FM][4041 : 4065] 4047 00000053
+   module 15:08:31.075: fp lib [Info]: [FM][4053 : 4077] 4059 00000052
+   module 15:08:31.075: fp lib [Info]: [FM][4065 : 4089] 4071 00000051
+   module 15:08:31.175: fp lib [Info]: [FM][4077 : 4103] 4083 00000050
+   module 15:08:31.175: fp lib [Info]: [FM][4077 : 4085] 0 0000003f
+   module 15:08:31.275: fp lib [Info]: [FM][4077 : 4097] 4090 0000003e
+   module 15:08:31.275: fp lib [Info]: [FM][4085 : 4109] 4091 0000003d
+   module 15:08:31.376: fp lib [Info]: [FM][4097 : 4121] 4103 0000003c
+   module 15:08:31.376: fp lib [Info]: [FM][4109 : 4135] 4115 0000003b
+   module 15:08:31.476: fp lib [Info]: [FM][4121 : 4147] 4128 0000003a
+   module 15:08:31.476: fp lib [Info]: [FM][4135 : 4161] 4141 00000039
+   module 15:08:31.577: fp lib [Info]: [FM][4147 : 4175] 4154 00000038
+   module 15:08:31.577: fp lib [Info]: [FM][4161 : 4187] 4168 00000037
+   module 15:08:31.677: fp lib [Info]: [FM][4173 : 4201] 4180 00000036
+   module 15:08:31.777: fp lib [Info]: [FM][4187 : 4215] 4194 00000035
+   module 15:08:31.778: fp lib [Info]: [FM][4201 : 4227] 4208 00000034
+   module 15:08:31.878: fp lib [Info]: [FM][4213 : 4241] 4220 00000033
+   module 15:08:31.878: fp lib [Info]: [FM][4227 : 4255] 4234 00000032
+   module 15:08:31.978: fp lib [Info]: [FM][4241 : 4265] 4248 00000031
+   module 15:08:31.978: fp lib [Info]: [FM][4255 : 4265] 4260 00000030
+   module 15:08:32.179: fp reg after init con 00004319 base 0000825e adc ccc94337 adc1 8007f9fe hf0 00000000 hf1 000020a1 lf 00000000 rx4 00000000 rx5 00000000
+   module 15:08:32.379: fp reg wla19 fe7fac00 22 dbdfd351 23 92225d36 24 01304626 26 0003056d 27 00e17e80 30 00000008 clk1 80400000 pll1 1fb03026
+   module 15:08:32.379: fp vco min 3765 max 4265 banks 3765 4260 dy9-15 117 105 95 86 80 74 69
+   module 15:08:32.480: fp bank 0 3765/127 3778/126 3788/125 3798/124 3808/123 3818/122 3828/121 3839/120 3849/119 3859/118
+   module 15:08:32.580: fp bank 10 3870/117 3880/116 3891/115 3901/114 3912/113 3923/112 3928/94 3932/93 3943/92 3955/91
+   module 15:08:32.680: fp bank 20 3965/90 3977/89 3989/88 4000/87 4011/86 4023/85 4035/84 4047/83 4059/82 4071/81
+   module 15:08:32.881: fp bank 30 4083/80 4090/62 4091/61 4103/60 4115/59 4128/58 4141/57 4154/56 4168/55 4180/54
+   module 15:08:32.881: fp bank 40 4194/53 4208/52 4220/51 4234/50 4248/49 4260/48 0/0 0/0 0/0 0/0
+   module 15:08:32.981: fp bank 50 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 15:08:32.981: fp bank 60 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 15:08:33.082: fp bank 70 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 15:08:33.282: fp rs stock 0 -43
+   module 15:08:33.282: fp rs stock 4 -44
+   module 15:08:33.383: fp rs stock 8 -43
+   module 15:08:33.383: fp rs stock 12 -42
+   module 15:08:33.383: fp rs stock 16 -42
+   module 15:08:33.483: fp rs stock 20 -42
+   module 15:08:33.483: fp rs stock 25 -43
+   module 15:08:33.584: fp rs stock 30 -42
+   module 15:08:33.584: fp rs stock 40 -42
+   module 15:08:33.684: fp rs stock 60 -44
+   module 15:08:33.684: fp rs stock 80 -48
+   module 15:08:33.684: fp rs stock -16 -42
+   module 15:08:33.885: fp rs n8 0 -41
+   module 15:08:33.885: fp rs n8 4 -43
+   module 15:08:33.885: fp rs n8 8 -43
+   module 15:08:33.985: fp rs n8 12 -42
+   module 15:08:33.985: fp rs n8 16 -45
+   module 15:08:34.086: fp rs n8 20 -50
+   module 15:08:34.086: fp rs n8 25 -59
+   module 15:08:34.086: fp rs n8 30 -60
+   module 15:08:34.186: fp rs n8 40 -59
+   module 15:08:34.186: fp rs n8 60 -61
+   module 15:08:34.287: fp rs n8 80 -59
+   module 15:08:34.287: fp rs n8 -16 -47
+   module 15:08:34.387: fp rs m15 0 -45
+   module 15:08:34.487: fp rs m15 4 -44
+   module 15:08:34.487: fp rs m15 8 -43
+   module 15:08:34.487: fp rs m15 12 -42
+   module 15:08:34.588: fp rs m15 16 -41
+   module 15:08:34.588: fp rs m15 20 -43
+   module 15:08:34.688: fp rs m15 25 -45
+   module 15:08:34.688: fp rs m15 30 -48
+   module 15:08:34.689: fp rs m15 40 -59
+   module 15:08:34.789: fp rs m15 60 -58
+   module 15:08:34.789: fp rs m15 80 -57
+   module 15:08:34.889: fp rs m15 -16 -42
+   module 15:08:35.190: fp cf stock -45 376304 5923 1
+   module 15:08:35.491: fp cf n8 -40 360570 5439 1
+   module 15:08:35.792: fp cf m15 -41 363641 5615 0
+   module 15:08:36.193: fp cf stock -43 374048 5439 1
+   module 15:08:36.494: fp cf n8 -41 357899 5530 0
+   module 15:08:36.795: fp cf m15 -47 364223 5195 0
+   module 15:08:37.096: fp cf stock -43 377341 5739 0
+   module 15:08:37.497: fp cf n8 -41 357727 5508 0
+   module 15:08:37.798: fp cf m15 -41 362990 5552 0
+   module 15:08:38.098: fp cf stock -40 377879 5776 0
+   module 15:08:38.399: fp cf n8 -41 358539 5308 0
+   module 15:08:38.801: fp cf m15 -41 360811 5624 0
+   module 15:08:39.102: fp cf stock -43 375318 5354 1
+   module 15:08:39.403: fp cf n8 -42 358423 5550 0
+   module 15:08:39.704: fp cf m15 -40 364261 5534 1
+   module 15:08:40.105: fp cf stock -42 376318 5161 1
+   module 15:08:40.406: fp cf n8 -44 363707 5453 1
+   module 15:08:40.707: fp cf m15 -43 365678 5311 1
+   module 15:08:41.007: fp cf stock -42 374316 5409 1
+   module 15:08:41.409: fp cf n8 -44 359870 5508 1
+   module 15:08:41.710: fp cf m15 -44 362968 5605 0
+   module 15:08:42.010: fp cf stock -40 378680 5415 0
+   module 15:08:42.311: fp cf n8 -42 361277 5644 0
+   module 15:08:42.712: fp cf m15 -47 363779 5606 0
+   module 15:08:43.013: fp cf stock -40 377458 5650 0
+   module 15:08:43.314: fp cf n8 -45 361325 5589 0
+   module 15:08:43.615: fp cf m15 -42 364071 5425 0
+   module 15:08:44.016: fp cf stock -42 379310 5619 0
+   module 15:08:44.317: fp cf n8 -43 360998 5633 0
+   module 15:08:44.618: fp cf m15 -42 366513 5595 0
+   module 15:08:45.019: fp cf stock -39 379383 6019 0
+   module 15:08:45.320: fp cf n8 -44 358297 5448 0
+   module 15:08:45.620: fp cf m15 -42 360764 5591 1
+   module 15:08:45.921: fp cf stock -41 373887 5485 1
+   module 15:08:46.322: fp cf n8 -40 359118 5852 1
+   module 15:08:46.623: fp cf m15 -43 362186 5644 1
+   module 15:08:46.924: fp cf stock -43 375088 5404 0
+   module 15:08:47.225: fp cf n8 -42 359837 5650 1
+   module 15:08:47.626: fp cf m15 -44 364877 5682 0
+   module 15:08:47.927: fp cf stock -40 380239 5961 0
+   module 15:08:48.228: fp cf n8 -42 358434 5532 0
+   module 15:08:48.529: fp cf m15 -40 360802 5243 0
+   module 15:08:48.930: fp cf stock -43 376169 5386 0
+   module 15:08:49.231: fp cf n8 -42 358103 5173 0
+   module 15:08:49.532: fp cf m15 -43 361749 5278 0
+   module 15:08:49.833: fp cf stock -42 378945 5539 0
+   module 15:08:50.234: fp cf n8 -42 358778 5368 0
+   module 15:08:50.535: fp cf m15 -41 363957 5283 1
+   module 15:08:50.835: fp cf stock -44 379167 5717 1
+   module 15:08:51.136: fp cf n8 -43 356864 5375 1
+   module 15:08:51.537: fp cf m15 -48 363953 5568 2
+   module 15:08:51.838: fp cf stock -42 378183 5482 2
+   module 15:08:52.139: fp cf n8 -42 358265 5542 2
+   module 15:08:52.440: fp cf m15 -43 363195 5210 2
+   module 15:08:52.841: fp cf stock -41 374873 5730 1
+   module 15:08:53.142: fp cf n8 -45 359331 5571 2
+   module 15:08:53.443: fp cf m15 -43 359805 5674 0
+   module 15:08:53.743: fp cf stock -43 370709 5374 0
+   module 15:08:54.144: fp cf n8 -43 358138 5677 0
+   module 15:08:54.445: fp cf m15 -41 360459 5695 0
+   module 15:08:54.747: fp cf stock -40 378703 5237 0
+   module 15:08:55.048: fp cf n8 -41 359320 5514 0
+   module 15:08:55.449: fp cf m15 -42 364505 5258 0
+   module 15:08:55.750: fp cf stock -43 376204 5496 0
+   module 15:08:56.050: fp cf n8 -43 359371 5329 0
+   module 15:08:56.351: fp cf m15 -43 362051 5470 0
+   module 15:08:56.752: fp cf stock -43 377906 5306 1
+   module 15:08:57.053: fp cf n8 -40 359607 5588 0
+   module 15:08:57.354: fp cf m15 -41 363953 5411 1
+   module 15:08:57.655: fp cf stock -44 380733 5142 2
+   module 15:08:58.056: fp cf n8 -40 358696 5540 1
+   module 15:08:58.357: fp cf m15 -43 359366 5137 1
+   module 15:08:58.658: fp cf stock -41 378257 5514 1
+   module 15:08:58.959: fp cf n8 -43 360844 5597 1
+   module 15:08:59.360: fp cf m15 -41 360046 5535 0
+   module 15:08:59.661: fp cf stock -41 376051 5984 0
+   module 15:08:59.962: fp cf n8 -43 358281 5556 0
+   module 15:09:00.263: fp cf m15 -46 361560 5248 0
+   module 15:09:00.664: fp cf stock -41 376051 5798 0
+   module 15:09:00.965: fp cf n8 -40 360399 5530 0
+   module 15:09:01.265: fp cf m15 -40 361881 5536 0
+   module 15:09:01.566: fp cf stock -41 374411 5762 0
+   module 15:09:01.967: fp cf n8 -44 360916 5462 0
+   module 15:09:02.268: fp cf m15 -44 365969 5554 0
+   module 15:09:02.569: fp cf stock -41 378011 5560 1
+   module 15:09:02.870: fp cf n8 -42 361073 5471 0
+   module 15:09:03.272: fp cf m15 -40 362987 5367 1
+   module 15:09:03.573: fp cf stock -43 374304 5326 1
+   module 15:09:03.873: fp cf n8 -43 356485 5422 1
+   module 15:09:04.174: fp cf m15 -45 364456 5475 1
+   module 15:09:04.576: fp cf stock -45 377431 5901 0
+   module 15:09:04.877: fp cf n8 -43 357059 5574 0
+   module 15:09:05.178: fp cf m15 -39 365789 5864 0
+   module 15:09:05.478: fp cf stock -40 371575 5871 0
+   module 15:09:05.879: fp cf n8 -44 358098 5519 0
+   module 15:09:06.180: fp cf m15 -41 363546 5306 -1
+   module 15:09:06.481: fp cf stock -42 377747 5552 -1
+   module 15:09:06.882: fp cf n8 -40 358345 5505 0
+   module 15:09:07.183: fp cf m15 -44 360398 5594 -1
+   module 15:09:07.484: fp cf stock -41 381522 5018 -1
+   module 15:09:07.785: fp cf n8 -47 362225 5560 0
+   module 15:09:08.186: fp cf m15 -41 361113 5439 -1
+   module 15:09:08.487: fp cf stock -43 375539 5245 -1
+   module 15:09:08.788: fp cf n8 -42 359751 5326 -1
+   module 15:09:09.089: fp cf m15 -43 363987 5102 -1
+   module 15:09:09.490: fp cf stock -42 375238 5340 -1
+   module 15:09:09.791: fp cf n8 -40 357704 5519 0
+   module 15:09:10.092: fp cf m15 -41 363755 5532 -1
+   module 15:09:10.393: fp cf stock -43 372798 5379 -1
+   module 15:09:10.794: fp cf n8 -40 358522 5458 -1
+   module 15:09:11.095: fp cf m15 -40 361977 5080 -1
+   module 15:09:11.396: fp cf stock -42 373700 5694 -1
+   module 15:09:11.697: fp cf n8 -42 359639 5569 -1
+   module 15:09:12.098: fp cf m15 -40 363698 5276 -1
+   module 15:09:12.398: fp cf stock -40 376413 5733 -1
+   module 15:09:12.699: fp cf n8 -43 358295 5470 -1
+   module 15:09:13.000: fp cf m15 -45 360951 5528 -1
+   module 15:09:13.401: fp cf stock -40 374119 5605 -1
+   module 15:09:13.702: fp cf n8 -41 357860 5407 0
+   module 15:09:14.003: fp cf m15 -43 364769 5517 -1
+   module 15:09:14.404: fp cf stock -45 375894 5469 -1
+   module 15:09:14.705: fp cf n8 -41 358352 5574 -1
+   module 15:09:15.006: fp cf m15 -44 366532 5578 -1
+   module 15:09:15.307: fp cf stock -46 378106 5145 -1
+   module 15:09:15.708: fp cf n8 -40 358089 5479 -1
+   module 15:09:16.009: fp cf m15 -47 366617 5447 -1
+   module 15:09:16.310: fp cf stock -42 374025 5381 -1
+   module 15:09:16.611: fp cf n8 -41 358746 5594 0
+   module 15:09:17.012: fp cf m15 -41 95350 4777 -1
+   module 15:09:17.313: fp cf stock -44 119407 7 0
+   module 15:09:17.614: fp cf n8 -40 140446 3 0
+   module 15:09:17.915: fp cf m15 -45 267464 12 0
+   module 15:09:18.316: fp cf stock -47 178935 9 0
+   module 15:09:18.617: fp cf n8 -50 296194 6 0
+   module 15:09:18.918: fp cf m15 -43 264526 13 -1
+   module 15:09:19.219: fp cf stock -41 158320 9 0
+   module 15:09:19.520: fp cf n8 -39 100966 1 0
+   module 15:09:19.921: fp cf m15 -40 300204 16 0
+   module 15:09:20.222: fp cf stock -43 243592 4 -1
+   module 15:09:20.523: fp cf n8 -39 3556372 2566 -7
+   module 15:09:20.824: fp cf m15 -59 5905960 8084 -72
+   module 15:09:21.225: fp cf stock -55 13720530 8967 -681
+   module 15:09:21.525: fp cf n8 -63 3754134 2606 -71
+   module 15:09:21.826: fp cf m15 -56 6357821 15356 -121
+   module 15:09:22.227: fp cf stock -54 6895624 14417 -320
+   module 15:09:22.527: fp cf n8 -63 115686 2 0
+   module 15:09:22.828: fp cf m15 -47 250762 29 -1
+   module 15:09:23.129: fp cf stock -46 638492 182 -30
+   module 15:09:23.530: fp cf n8 -46 237842 21 0
+   module 15:09:23.831: fp cf m15 -50 293709 1 0
+   module 15:09:24.132: fp cf stock -45 500275 139 -14
+   module 15:09:24.433: fp cf n8 -47 209753 6 0
+   module 15:09:24.834: fp cf m15 -51 129774 5 0
+   module 15:09:25.135: fp cf stock -47 552272 190 -38
+   module 15:09:25.436: fp cf n8 -50 299771 13 0
+   module 15:09:25.737: fp cf m15 -47 38723 2 -1
+   module 15:09:26.138: fp cf stock -50 600704 6627 -19
+   module 15:09:26.438: fp cf n8 -47 373450 5209 0
+   module 15:09:26.739: fp cf m15 -52 387804 5065 2
+   module 15:09:27.040: fp cf stock -45 650399 2922 -32
+   module 15:09:27.441: fp cf n8 -48 369960 5578 0
+   module 15:09:27.742: fp cf m15 -49 380708 5233 0
+   module 15:09:28.043: fp cf stock -46 645022 4485 -25
+   module 15:09:28.344: fp cf n8 -47 371568 5520 0
+   module 15:09:28.745: fp cf m15 -45 382271 5518 0
+   module 15:09:29.045: fp cf stock -48 676235 4369 -37
+   module 15:09:29.346: fp cf n8 -44 366133 5622 0
+   module 15:09:29.647: fp cf m15 -47 383963 5391 0
+   module 15:09:30.048: fp cf stock -47 692289 5241 -42
+   module 15:09:30.349: fp cf n8 -44 376069 5772 0
+   module 15:09:30.651: fp cf m15 -47 383576 5688 0
+   module 15:09:30.952: fp cf stock -46 647020 2954 -12
+   module 15:09:31.353: fp cf n8 -52 371335 5450 0
+   module 15:09:31.654: fp cf m15 -49 380099 5613 0
+   module 15:09:31.955: fp cf stock -46 596004 7327 -19
+   module 15:09:32.255: fp cf n8 -46 367645 5475 0
+   module 15:09:32.657: fp cf m15 -47 382942 5376 0
+   module 15:09:32.957: fp cf stock -48 608794 6685 -13
+   module 15:09:33.258: fp cf n8 -44 366807 5383 0
+   module 15:09:33.659: fp cf m15 -46 386442 5203 0
+   module 15:09:33.960: fp cf stock -47 660777 5695 -28
+   module 15:09:34.261: fp cf n8 -45 373644 4840 0
+   module 15:09:34.562: fp cf m15 -45 389310 5584 0
+   module 15:09:34.963: fp cf stock -46 694953 5970 -30
+   module 15:09:35.264: fp cf n8 -46 372889 5363 0
+   module 15:09:35.565: fp cf m15 -48 387869 5477 0
+   module 15:09:35.866: fp cf stock -46 710456 5960 -32
+   module 15:09:36.267: fp cf n8 -49 369511 5353 0
+   module 15:09:36.568: fp cf m15 -50 391263 5617 0
+   module 15:09:36.869: fp cf stock -48 704395 4484 -34
+   module 15:09:37.170: fp cf n8 -48 369783 4937 0
+   module 15:09:37.571: fp cf m15 -48 382597 5590 0
+   module 15:09:37.872: fp cf stock -46 693847 8887 -68
+   module 15:09:38.173: fp cf n8 -50 373940 5412 0
+   module 15:09:38.474: fp cf m15 -47 389849 5259 0
+   module 15:09:38.875: fp cf stock -48 609440 5985 -20
+   module 15:09:39.176: fp cf n8 -46 376835 5541 0
+   module 15:09:39.477: fp cf m15 -49 389769 6059 1
+   module 15:09:39.778: fp cf stock -43 657779 4570 -25
+   module 15:09:40.179: fp cf n8 -47 372382 5441 0
+   module 15:09:40.480: fp cf m15 -51 382877 5562 -1
+   module 15:09:40.781: fp cf stock -44 626521 3886 -24
+   module 15:09:41.182: fp cf n8 -47 371675 5860 0
+   module 15:09:41.483: fp cf m15 -49 385144 5125 0
+   module 15:09:41.784: fp cf stock -47 687252 6127 -4
+   module 15:09:42.085: fp cf n8 -48 367686 5508 0
+   module 15:09:42.486: fp cf m15 -46 379986 5157 -1
+   module 15:09:42.787: fp cf stock -50 655121 4835 -22
+   module 15:09:43.087: fp cf n8 -47 370803 5513 0
+   module 15:09:43.388: fp cf m15 -44 385979 5449 -1
+   module 15:09:43.789: fp cf stock -45 631108 6655 -32
+   module 15:09:44.090: fp cf n8 -47 366869 4930 0
+   module 15:09:44.391: fp cf m15 -51 379275 5643 0
+   module 15:09:44.692: fp cf stock -50 620407 4784 -15
+   module 15:09:45.093: fp cf n8 -49 375325 5544 0
+   module 15:09:45.394: fp cf m15 -53 377831 5266 -1
+   module 15:09:45.695: fp cf stock -44 648298 5405 -38
+   module 15:09:45.996: fp cf n8 -48 373370 5394 0
+   module 15:09:46.397: fp cf m15 -52 382926 5588 -1
+   module 15:09:46.698: fp cf stock -44 631842 4419 -27
+   module 15:09:46.999: fp cf n8 -48 372670 5540 0
+   module 15:09:47.400: fp cf m15 -47 391804 4948 -1
+   module 15:09:47.701: fp cf stock -46 660169 8547 -34
+   module 15:09:48.001: fp cf n8 -45 373839 5345 0
+   module 15:09:48.302: fp cf m15 -48 384030 5481 0
+   module 15:09:48.704: fp cf stock -47 624294 3536 -23
+   module 15:09:49.005: fp cf n8 -46 371283 5612 0
+   module 15:09:49.305: fp cf m15 -46 383613 5101 -1
+   module 15:09:49.606: fp cf stock -44 639499 7677 -28
+   module 15:09:50.007: fp cf n8 -44 374393 5497 0
+   module 15:09:50.308: fp cf m15 -47 384586 5279 0
+   module 15:09:50.609: fp cf stock -47 673965 6346 -22
+   module 15:09:50.910: fp cf n8 -47 92038 5291 0
+   module 15:09:51.311: fp cf m15 -47 129612 7 0
+   module 15:09:51.612: fp cf stock -47 433797 917 -13
+   module 15:09:51.913: fp cf n8 -46 277273 23 -1
+   module 15:09:52.214: fp cf m15 -46 166671 9 0
+   module 15:09:52.615: fp cf stock -48 614113 28 -39
+   module 15:09:52.916: fp cf n8 -48 268467 1 0
+   module 15:09:53.217: fp cf m15 -44 151616 34 0
+   module 15:09:53.518: fp cf stock -49 377500 527 -32
+   module 15:09:53.919: fp cf n8 -58 312532 0 -1
+   module 15:09:54.220: fp cf m15 -48 227510 2 -1
+   module 15:09:54.520: fp cf stock -54 13264999 3124 -507
+   module 15:09:54.821: fp cf n8 -61 3518248 3970 -31
+   module 15:09:55.222: fp cf m15 -58 6022371 3034 64
+   module 15:09:55.522: fp cf stock -54 37201743 8788 384
+   module 15:09:55.823: fp cf n8 -48 88752 22 -4
+   module 15:09:56.124: fp cf m15 -55 570577 89 6
+   module 15:09:56.525: fp cf stock -54 3840394 4815 -179
+   module 15:09:56.826: fp cf n8 -55 372119 1 -4
+   module 15:09:57.127: fp cf m15 -49 503396 646 1
+   module 15:09:57.428: fp cf stock -51 4068331 1116 -242
+   module 15:09:57.829: fp cf n8 -53 272191 104 0
+   module 15:09:58.130: fp cf m15 -51 459584 63 -21
+   module 15:09:58.430: fp cf stock -49 3999063 5946 -225
+   module 15:09:58.731: fp cf n8 -51 359732 50 8
+   module 15:09:59.132: fp cf m15 -56 408825 108 13
+   module 15:09:59.433: fp cf stock -52 4031781 11120 -196
+   module 15:09:59.734: fp cf n8 -49 445653 5980 -5
+   module 15:10:00.135: fp cf m15 -51 641261 2770 0
+   module 15:10:00.436: fp cf stock -50 3836391 6659 -190
+   module 15:10:00.737: fp cf n8 -50 448700 4869 -10
+   module 15:10:01.037: fp cf m15 -53 715952 3975 -11
+   module 15:10:01.439: fp cf stock -53 3981671 3677 -258
+   module 15:10:01.740: fp cf n8 -52 450134 6724 1
+   module 15:10:02.040: fp cf m15 -53 677240 3504 -10
+   module 15:10:02.441: fp cf stock -51 4051827 17631 -180
+   module 15:10:02.742: fp cf n8 -52 434189 5671 -8
+   module 15:10:03.043: fp cf m15 -50 730186 5685 -7
+   module 15:10:03.344: fp cf stock -48 3928975 523 -203
+   module 15:10:03.745: fp cf n8 -53 457806 5704 -7
+   module 15:10:04.046: fp cf m15 -51 715420 4254 -21
+   module 15:10:04.347: fp cf stock -52 4171107 3774 -234
+   module 15:10:04.648: fp cf n8 -52 437330 5903 6
+   module 15:10:05.049: fp cf m15 -52 672850 6185 -4
+   module 15:10:05.350: fp cf stock -52 4530043 79 -220
+   module 15:10:05.651: fp cf n8 -53 437136 5557 0
+   module 15:10:06.052: fp cf m15 -49 711578 3737 4
+   module 15:10:06.353: fp cf stock -51 4038641 9237 -283
+   module 15:10:06.654: fp cf n8 -51 445192 5522 1
+   module 15:10:06.955: fp cf m15 -49 677725 4721 -9
+   module 15:10:07.356: fp cf stock -51 4389510 7810 -170
+   module 15:10:07.657: fp cf n8 -51 451078 5170 8
+   module 15:10:07.958: fp cf m15 -52 686306 6344 -10
+   module 15:10:08.259: fp cf stock -52 4160273 5756 -186
+   module 15:10:08.660: fp cf n8 -51 445543 5176 0
+   module 15:10:08.961: fp cf m15 -54 753962 10826 3
+   module 15:10:09.262: fp cf stock -49 4156207 4843 -196
+   module 15:10:09.562: fp cf n8 -51 477867 4728 1
+   module 15:10:09.963: fp cf m15 -52 793652 5779 -20
+   module 15:10:10.264: fp cf stock -49 3871364 6027 -150
+   module 15:10:10.565: fp cf n8 -53 457228 5613 -5
+   module 15:10:10.966: fp cf m15 -49 747896 4341 -4
+   module 15:10:11.267: fp cf stock -49 3902356 13378 -164
+   module 15:10:11.568: fp cf n8 -50 460075 5371 -9
+   module 15:10:11.869: fp cf m15 -51 704615 4703 1
+   module 15:10:12.270: fp cf stock -52 4534035 8664 -265
+   module 15:10:12.571: fp cf n8 -49 480111 3886 -11
+   module 15:10:12.872: fp cf m15 -55 753815 6564 0
+   module 15:10:13.273: fp cf stock -51 4327181 2426 -296
+   module 15:10:13.574: fp cf n8 -55 448047 4653 2
+   module 15:10:13.875: fp cf m15 -54 733380 4298 -9
+   module 15:10:14.176: fp cf stock -50 4274796 4870 -204
+   module 15:10:14.577: fp cf n8 -56 481478 7752 11
+   module 15:10:14.878: fp cf m15 -54 689003 3036 4
+   module 15:10:15.179: fp cf stock -52 4011771 1404 -271
+   module 15:10:15.480: fp cf n8 -53 482261 6872 0
+   module 15:10:15.881: fp cf m15 -54 706827 6919 -6
+   module 15:10:16.182: fp cf stock -48 4126018 229 -188
+   module 15:10:16.483: fp cf n8 -51 455433 6318 -1
+   module 15:10:16.884: fp cf m15 -51 699787 3264 -20
+   module 15:10:17.185: fp cf stock -51 3973229 1786 -244
+   module 15:10:17.486: fp cf n8 -54 433063 5051 3
+   module 15:10:17.786: fp cf m15 -52 777111 3885 -7
+   module 15:10:18.187: fp cf stock -49 4127033 4888 -199
+   module 15:10:18.488: fp cf n8 -54 455190 4685 1
+   module 15:10:18.789: fp cf m15 -52 699064 5868 -4
+   module 15:10:19.090: fp cf stock -51 3802335 436 -166
+   module 15:10:19.491: fp cf n8 -52 447159 5367 -10
+   module 15:10:19.792: fp cf m15 -52 691809 5939 -10
+   module 15:10:20.093: fp cf stock -52 3841667 2768 -215
+   module 15:10:20.494: fp cf n8 -53 460029 4948 0
+   module 15:10:20.795: fp cf m15 -59 776146 4381 -18
+   module 15:10:21.096: fp cf stock -50 4284286 6391 -156
+   module 15:10:21.397: fp cf n8 -49 478846 5293 -4
+   module 15:10:21.798: fp cf m15 -51 755893 2493 6
+   module 15:10:22.099: fp cf stock -53 4379186 2316 -111
+   module 15:10:22.400: fp cf n8 -53 460684 6083 -7
+   module 15:10:22.701: fp cf m15 -50 732059 3922 7
+   module 15:10:23.102: fp cf stock -50 4413283 1762 -102
+   module 15:10:23.403: fp cf n8 -54 443739 6055 -3
+   module 15:10:23.704: fp cf m15 -50 764571 8665 -7
+   module 15:10:24.105: fp cf stock -51 4077223 7103 -244
+   module 15:10:24.406: fp cf n8 -52 317896 5197 1
+   module 15:10:24.707: fp cf m15 -54 471699 396 -14
+   module 15:10:25.008: fp cf stock -51 3941320 2577 -115
+   module 15:10:25.409: fp cf n8 -57 387403 23 5
+   module 15:10:25.710: fp cf m15 -48 645222 1 -6
+   module 15:10:26.011: fp cf stock -48 3915137 678 -226
+   module 15:10:26.312: fp cf n8 -56 363552 16 0
+   module 15:10:26.713: fp cf m15 -56 586129 180 -3
+   module 15:10:27.014: fp cf stock -48 3919679 1100 -141
+   module 15:10:27.315: fp cf n8 -54 351531 16 0
+   module 15:10:27.616: fp cf m15 -59 709515 60 -21
+   module 15:10:28.017: fp cf stock -54 10784364 8634 -507
+   module 15:10:28.317: fp cf n8 -61 3686106 4948 -25
+   module 15:10:28.617: fp cf m15 -57 5939117 13893 -51
+   module 15:10:29.018: fp cf stock -55 14332738 12494 -467
+   module 15:10:29.319: fp cf n8 -58 1444724 885 -34
+   module 15:10:29.620: fp cf m15 -56 2153730 54 -50
+   module 15:10:29.921: fp cf stock -54 9288221 7374 -171
+   module 15:10:30.322: fp cf n8 -53 953056 739 -6
+   module 15:10:30.623: fp cf m15 -54 2145914 325 16
+   module 15:10:30.924: fp cf stock -52 9297897 13870 -355
+   module 15:10:31.325: fp cf n8 -55 1119424 313 -36
+   module 15:10:31.626: fp cf m15 -52 2291248 674 -95
+   module 15:10:31.927: fp cf stock -52 8904506 4559 -497
+   module 15:10:32.228: fp cf n8 -56 1100485 70 -19
+   module 15:10:32.629: fp cf m15 -56 2460635 1451 -35
+   module 15:10:32.930: fp cf stock -53 8739470 5775 -353
+   module 15:10:33.231: fp cf n8 -54 1124663 4906 0
+   module 15:10:33.531: fp cf m15 -54 2421874 3489 14
+   module 15:10:33.933: fp cf stock -52 9066159 5853 -296
+   module 15:10:34.234: fp cf n8 -53 1078748 1489 20
+   module 15:10:34.535: fp cf m15 -55 2387814 3205 -59
+   module 15:10:34.936: fp cf stock -54 9390135 59177 -218
+   module 15:10:35.237: fp cf n8 -60 1146817 170 -7
+   module 15:10:35.538: fp cf m15 -55 2658605 2322 -66
+   module 15:10:35.839: fp cf stock -52 8986221 943 -76
+   module 15:10:36.240: fp cf n8 -57 1138970 849 -4
+   module 15:10:36.541: fp cf m15 -54 2481306 1695 -41
+   module 15:10:36.841: fp cf stock -52 9193372 6643 -33
+   module 15:10:37.243: fp cf n8 -58 1027222 7980 -20
+   module 15:10:37.543: fp cf m15 -56 2282390 10802 3
+   module 15:10:37.844: fp cf stock -53 8932922 2421 -301
+   module 15:10:38.145: fp cf n8 -59 1255567 1380 -3
+   module 15:10:38.546: fp cf m15 -55 2324038 2405 13
+   module 15:10:38.847: fp cf stock -52 8963104 6192 -387
+   module 15:10:39.149: fp cf n8 -57 1101335 1999 -15
+   module 15:10:39.550: fp cf m15 -55 2541136 1339 -41
+   module 15:10:39.851: fp cf stock -53 9079334 3210 -332
+   module 15:10:40.152: fp cf n8 -55 1144232 1166 -31
+   module 15:10:40.453: fp cf m15 -58 2521669 477 -35
+   module 15:10:40.856: fp cf stock -51 9490941 10864 -111
+   module 15:10:41.157: fp cf n8 -58 1138407 13919 -1
+   module 15:10:41.457: fp cf m15 -56 2557912 18 -32
+   module 15:10:41.858: fp cf stock -51 9259258 1006 -352
+   module 15:10:42.159: fp cf n8 -59 1149293 4703 -10
+   module 15:10:42.460: fp cf m15 -57 2433348 31 -65
+   module 15:10:42.761: fp cf stock -52 8741041 9270 -310
+   module 15:10:43.162: fp cf n8 -59 1094530 1953 15
+   module 15:10:43.463: fp cf m15 -56 2462274 8139 35
+   module 15:10:43.764: fp cf stock -53 8945720 7754 -391
+   module 15:10:44.065: fp cf n8 -56 1210202 118 -7
+   module 15:10:44.466: fp cf m15 -56 2423585 6026 -29
+   module 15:10:44.767: fp cf stock -53 8512403 13989 -386
+   module 15:10:45.068: fp cf n8 -59 988627 1675 4
+   module 15:10:45.469: fp cf m15 -55 2560684 1899 -60
+   module 15:10:45.770: fp cf stock -52 9273419 996 -249
+   module 15:10:46.071: fp cf n8 -58 1112877 7487 -31
+   module 15:10:46.371: fp cf m15 -57 2294023 12490 -18
+   module 15:10:46.773: fp cf stock -53 8778947 6515 -242
+   module 15:10:47.073: fp cf n8 -55 1139278 10232 -19
+   module 15:10:47.374: fp cf m15 -54 2256971 1295 -10
+   module 15:10:47.775: fp cf stock -53 9219826 8702 -45
+   module 15:10:48.076: fp cf n8 -58 1157349 3782 -26
+   module 15:10:48.377: fp cf m15 -58 2499081 5775 -36
+   module 15:10:48.778: fp cf stock -53 9041457 1350 -153
+   module 15:10:49.079: fp cf n8 -55 1103296 1278 -18
+   module 15:10:49.380: fp cf m15 -55 2423544 4411 0
+   module 15:10:49.681: fp cf stock -52 9222415 28038 -121
+   module 15:10:50.082: fp cf n8 -56 997620 4069 -36
+   module 15:10:50.383: fp cf m15 -55 2316889 3001 8
+   module 15:10:50.683: fp cf stock -52 8724914 5847 -60
+   module 15:10:50.984: fp cf n8 -55 1104340 4432 -48
+   module 15:10:51.385: fp cf m15 -55 2330787 6337 -29
+   module 15:10:51.686: fp cf stock -52 9550874 7281 24
+   module 15:10:51.987: fp cf n8 -56 1071343 2033 8
+   module 15:10:52.389: fp cf m15 -53 2336744 7915 0
+   module 15:10:52.690: fp cf stock -54 9249248 18097 -162
+   module 15:10:52.990: fp cf n8 -56 1098284 2724 -19
+   module 15:10:53.291: fp cf m15 -54 2405383 3186 -20
+   module 15:10:53.692: fp cf stock -52 9284311 6490 -167
+   module 15:10:53.994: fp cf n8 -53 1143901 4181 -32
+   module 15:10:54.294: fp cf m15 -55 2318641 4562 60
+   module 15:10:54.695: fp cf stock -53 8752537 7450 -100
+   module 15:10:54.996: fp cf n8 -58 1143508 2762 -17
+   module 15:10:55.297: fp cf m15 -54 2421362 48 1
+   module 15:10:55.598: fp cf stock -52 8776312 2249 -181
+   module 15:10:55.999: fp cf n8 -58 1201578 4253 -6
+   module 15:10:56.300: fp cf m15 -55 2473938 191 -29
+   module 15:10:56.601: fp cf stock -52 9543153 29971 63
+   module 15:10:57.002: fp cf n8 -56 1134215 9481 -5
+   module 15:10:57.303: fp cf m15 -57 2668659 2539 -63
+   module 15:10:57.604: fp cf stock -53 9243227 6560 87
+   module 15:10:57.905: fp cf n8 -56 937140 3244 -18
+   module 15:10:58.306: fp cf m15 -57 2748825 369 -49
+   module 15:10:58.607: fp cf stock -54 9067391 16728 36
+   module 15:10:58.908: fp cf n8 -56 1034292 2244 8
+   module 15:10:59.208: fp cf m15 -57 2460674 1013 71
+   module 15:10:59.610: fp cf stock -53 9196844 18579 276
+   module 15:10:59.910: fp cf n8 -59 1045337 640 -9
+   module 15:11:00.211: fp cf m15 -55 2503224 1613 -58
+   module 15:11:00.613: fp cf stock -54 9533661 12961 -77
+   module 15:11:00.914: fp cf n8 -57 1057425 189 -6
+   module 15:11:01.214: fp cf m15 -55 2591595 555 -20
+   module 15:11:01.515: fp cf stock -52 13820717 15812 157
+   module 15:11:01.916: fp cf n8 -60 3718926 5640 137
+   module 15:11:02.216: fp cf m15 -57 6020061 8726 24
+   module 15:11:02.517: fp cf stock -53 35213316 12402 1029
+   module 15:11:02.918: fp cf n8 -58 2123008 1164 -35
+   module 15:11:03.219: fp cf m15 -59 4500234 3895 -2
+   module 15:11:03.520: fp cf stock -54 12307761 842 269
+   module 15:11:03.821: fp cf n8 -58 2382384 1847 10
+   module 15:11:04.222: fp cf m15 -55 4532342 3079 78
+   module 15:11:04.523: fp cf stock -53 12477674 17519 179
+   module 15:11:04.824: fp cf n8 -59 2331601 176 12
+   module 15:11:05.225: fp cf m15 -59 4639345 1367 133
+   module 15:11:05.526: fp cf stock -54 12218549 17935 71
+   module 15:11:05.827: fp cf n8 -56 2400790 2416 61
+   module 15:11:06.127: fp cf m15 -58 4319206 1788 -41
+   module 15:11:06.529: fp cf stock -53 12342133 16794 278
+   module 15:11:06.829: fp cf n8 -59 2403891 1216 -32
+   module 15:11:07.130: fp cf m15 -58 4597538 6195 98
+   module 15:11:07.532: fp cf stock -53 11733929 552 346
+   module 15:11:07.833: fp cf n8 -57 2439561 9342 -59
+   module 15:11:08.134: fp cf m15 -59 4525258 337 78
+   module 15:11:08.434: fp cf stock -52 12241560 20614 37
+   module 15:11:08.835: fp cf n8 -57 2319391 1699 33
+   module 15:11:09.136: fp cf m15 -58 4090519 1803 20
+   module 15:11:09.437: fp cf stock -54 12391155 10600 240
+   module 15:11:09.838: fp cf n8 -61 2419806 1451 25
+   module 15:11:10.139: fp cf m15 -57 4718046 1582 67
+   module 15:11:10.440: fp cf stock -53 11543639 3847 248
+   module 15:11:10.741: fp cf n8 -57 2390392 432 2
+   module 15:11:11.142: fp cf m15 -57 4411017 3645 143
+   module 15:11:11.443: fp cf stock -54 12252800 8409 179
+   module 15:11:11.744: fp cf n8 -62 2470084 3423 -23
+   module 15:11:12.145: fp cf m15 -56 4300664 4595 159
+   module 15:11:12.446: fp cf stock -53 11180159 5321 142
+   module 15:11:12.747: fp cf n8 -56 2397831 4694 58
+   module 15:11:13.048: fp cf m15 -56 4584454 385 159
+   module 15:11:13.449: fp cf stock -53 11882843 2986 -31
+   module 15:11:13.750: fp cf n8 -65 2345790 5179 -7
+   module 15:11:14.051: fp cf m15 -56 4682545 704 73
+   module 15:11:14.452: fp cf stock -54 12604638 27133 29
+   module 15:11:14.752: fp cf n8 -58 2447901 580 14
+   module 15:11:15.053: fp cf m15 -57 4380289 1753 24
+   module 15:11:15.354: fp cf stock -54 11957231 16457 147
+   module 15:11:15.755: fp cf n8 -59 2375801 2553 47
+   module 15:11:16.056: fp cf m15 -56 4371189 14738 69
+   module 15:11:16.357: fp cf stock -53 12480878 8168 83
+   module 15:11:16.658: fp cf n8 -60 2241102 11532 -12
+   module 15:11:17.059: fp cf m15 -57 4320205 2549 -14
+   module 15:11:17.360: fp cf stock -53 12037710 3762 103
+   module 15:11:17.661: fp cf n8 -59 2245731 651 4
+   module 15:11:18.062: fp cf m15 -56 4917206 12474 108
+   module 15:11:18.363: fp cf stock -54 11764042 22207 106
+   module 15:11:18.664: fp cf n8 -57 2661980 3543 58
+   module 15:11:18.965: fp cf m15 -56 4550860 3018 181
+   module 15:11:19.366: fp cf stock -54 11947795 5749 62
+   module 15:11:19.667: fp cf n8 -55 2657867 1987 28
+   module 15:11:19.968: fp cf m15 -58 4671351 400 90
+   module 15:11:20.369: fp cf stock -53 11669635 38953 15
+   module 15:11:20.670: fp cf n8 -58 2406941 497 15
+   module 15:11:20.971: fp cf m15 -59 4338444 8265 156
+   module 15:11:21.271: fp cf stock -53 11791540 6367 118
+   module 15:11:21.673: fp cf n8 -61 2481000 4002 60
+   module 15:11:21.974: fp cf m15 -56 4710383 23194 237
+   module 15:11:22.274: fp cf stock -51 11616322 15726 36
+   module 15:11:22.675: fp cf n8 -61 2459464 54 50
+   module 15:11:22.976: fp cf m15 -56 4304436 3623 84
+   module 15:11:23.277: fp cf stock -54 12092789 36402 279
+   module 15:11:23.578: fp cf n8 -58 2410519 635 53
+   module 15:11:23.979: fp cf m15 -55 4237015 5407 215
+   module 15:11:24.280: fp cf stock -53 12249703 4167 89
+   module 15:11:24.581: fp cf n8 -58 2398309 2800 102
+   module 15:11:24.982: fp cf m15 -58 4355302 101 102
+   module 15:11:25.283: fp cf stock -52 12657476 4869 44
+   module 15:11:25.584: fp cf n8 -58 2284449 1497 -43
+   module 15:11:25.885: fp cf m15 -55 4588154 561 119
+   module 15:11:26.286: fp cf stock -54 11754537 1233 57
+   module 15:11:26.587: fp cf n8 -59 2576641 1512 98
+   module 15:11:26.888: fp cf m15 -55 4716414 1077 216
+   module 15:11:27.289: fp cf stock -54 11936293 7465 221
+   module 15:11:27.589: fp cf n8 -61 2478281 509 68
+   module 15:11:27.890: fp cf m15 -56 4527174 561 78
+   module 15:11:28.191: fp cf stock -53 12264984 4316 363
+   module 15:11:28.592: fp cf n8 -56 2540319 4437 0
+   module 15:11:28.893: fp cf m15 -56 4469714 2694 121
+   module 15:11:29.194: fp cf stock -53 11698166 11760 224
+   module 15:11:29.596: fp cf n8 -59 2484706 2484 35
+   module 15:11:29.897: fp cf m15 -57 4481338 1785 127
+   module 15:11:30.198: fp cf stock -54 11185446 3730 -27
+   module 15:11:30.499: fp cf n8 -59 2390656 2882 -45
+   module 15:11:30.900: fp cf m15 -58 4573075 1388 131
+   module 15:11:31.201: fp cf stock -54 12085237 1125 86
+   module 15:11:31.502: fp cf n8 -58 2114362 2228 94
+   module 15:11:31.803: fp cf m15 -58 4913044 1157 185
+   module 15:11:32.204: fp cf stock -54 12143685 17206 98
+   module 15:11:32.504: fp cf n8 -59 2326240 1937 -3
+   module 15:11:32.805: fp cf m15 -58 4498435 6187 45
+   module 15:11:33.207: fp cf stock -53 12642936 7196 228
+   module 15:11:33.508: fp cf n8 -58 2374448 2666 33
+   module 15:11:33.809: fp cf m15 -57 4645132 5534 87
+   module 15:11:34.210: fp cf stock -54 11002889 39240 120
+   module 15:11:34.510: fp cf n8 -58 2373299 8356 107
+   module 15:11:34.811: fp cf m15 -58 4275922 1752 91
+   module 15:11:35.112: fp cf stock -55 13724342 17808 129
+   module 15:11:35.513: fp cf n8 -60 3763226 6837 20
+   module 15:11:35.813: fp cf m15 -57 5768150 5054 59
+   module 15:11:36.114: fp cf stock -53 35372352 26443 1175
+   module 15:11:36.515: fp cf n8 -59 3285401 1748 73
+   module 15:11:36.816: fp cf m15 -60 5468338 7368 246
+   module 15:11:37.117: fp cf stock -54 13141710 22249 172
+   module 15:11:37.418: fp cf n8 -61 3318898 715 55
+   module 15:11:37.819: fp cf m15 -58 5496887 9259 111
+   module 15:11:38.119: fp cf stock -53 12961820 2134 162
+   module 15:11:38.420: fp cf n8 -59 3131646 201 30
+   module 15:11:38.721: fp cf m15 -59 5826231 4308 235
+   module 15:11:39.122: fp cf stock -54 13000095 1030 21
+   module 15:11:39.423: fp cf n8 -59 3121007 2470 107
+   module 15:11:39.724: fp cf m15 -60 5556525 13293 139
+   module 15:11:40.125: fp cf stock -54 12917384 5550 142
+   module 15:11:40.426: fp cf n8 -57 3305112 12181 53
+   module 15:11:40.727: fp cf m15 -59 5583937 4972 223
+   module 15:11:41.128: fp cf stock -54 12248097 8749 70
+   module 15:11:41.429: fp cf n8 -59 3289935 2173 126
+   module 15:11:41.730: fp cf m15 -58 5633328 3961 246
+   module 15:11:42.031: fp cf stock -53 11150133 9480 -176
+   module 15:11:42.432: fp cf n8 -57 3376844 6869 107
+   module 15:11:42.733: fp cf m15 -59 5544310 7467 391
+   module 15:11:43.034: fp cf stock -54 12610584 11224 201
+   module 15:11:43.435: fp cf n8 -59 3106330 1306 129
+   module 15:11:43.736: fp cf m15 -57 5571634 1740 305
+   module 15:11:44.037: fp cf stock -53 13482225 9807 -26
+   module 15:11:44.338: fp cf n8 -60 3170632 841 154
+   module 15:11:44.739: fp cf m15 -59 5586091 6110 287
+   module 15:11:45.040: fp cf stock -53 12806638 15975 -103
+   module 15:11:45.341: fp cf n8 -58 3257121 382 52
+   module 15:11:45.742: fp cf m15 -58 5349254 3907 236
+   module 15:11:46.042: fp cf stock -54 12771498 20512 53
+   module 15:11:46.343: fp cf n8 -61 3376960 2145 120
+   module 15:11:46.644: fp cf m15 -58 5605959 2804 217
+   module 15:11:47.045: fp cf stock -53 12688544 10840 -299
+   module 15:11:47.346: fp cf n8 -56 3397884 15426 55
+   module 15:11:47.647: fp cf m15 -59 5346895 935 309
+   module 15:11:48.048: fp cf stock -52 11605409 4545 -585
+   module 15:11:48.349: fp cf n8 -60 3104124 3532 70
+   module 15:11:48.650: fp cf m15 -56 5347905 12700 169
+   module 15:11:49.051: fp cf stock -55 12338502 40033 26
+   module 15:11:49.352: fp cf n8 -61 3334919 12034 -35
+   module 15:11:49.652: fp cf m15 -56 5411202 5818 53
+   module 15:11:49.953: fp cf stock -53 12202931 29863 -328
+   module 15:11:50.354: fp cf n8 -60 3271101 2181 36
+   module 15:11:50.655: fp cf m15 -55 5377764 3920 104
+   module 15:11:50.956: fp cf stock -52 12598625 2524 -323
+   module 15:11:51.357: fp cf n8 -60 3197543 2149 18
+   module 15:11:51.658: fp cf m15 -56 5567727 4002 262
+   module 15:11:51.959: fp cf stock -52 12005061 9 -78
+   module 15:11:52.260: fp cf n8 -61 3420393 114 47
+   module 15:11:52.661: fp cf m15 -59 5616795 1085 95
+   module 15:11:52.962: fp cf stock -54 12167713 23814 49
+   module 15:11:53.263: fp cf n8 -59 3243875 2438 70
+   module 15:11:53.564: fp cf m15 -58 5717613 1242 71
+   module 15:11:53.965: fp cf stock -54 12205802 28012 -546
+   module 15:11:54.266: fp cf n8 -62 3350313 588 27
+   module 15:11:54.567: fp cf m15 -58 5392481 2481 244
+   module 15:11:54.968: fp cf stock -52 11670624 33376 -248
+   module 15:11:55.269: fp cf n8 -58 3393718 4405 34
+   module 15:11:55.570: fp cf m15 -59 5437069 9517 114
+   module 15:11:55.971: fp cf stock -53 11787798 13863 -218
+   module 15:11:56.271: fp cf n8 -59 3256324 2673 105
+   module 15:11:56.572: fp cf m15 -58 5667405 1842 269
+   module 15:11:56.873: fp cf stock -54 12585528 10988 -144
+   module 15:11:57.275: fp cf n8 -60 3320155 1887 58
+   module 15:11:57.576: fp cf m15 -58 5611511 337 203
+   module 15:11:57.877: fp cf stock -54 12420746 10854 -380
+   module 15:11:58.278: fp cf n8 -59 3316866 3765 80
+   module 15:11:58.579: fp cf m15 -58 5441411 17369 179
+   module 15:11:58.880: fp cf stock -53 12526856 23731 48
+   module 15:11:59.180: fp cf n8 -60 3046858 2115 150
+   module 15:11:59.582: fp cf m15 -59 5295804 7126 316
+   module 15:11:59.883: fp cf stock -54 13056235 4328 22
+   module 15:12:00.183: fp cf n8 -57 3343406 4879 112
+   module 15:12:00.585: fp cf m15 -59 5528533 2274 222
+   module 15:12:00.886: fp cf stock -55 12435769 15994 146
+   module 15:12:01.187: fp cf n8 -60 3166402 1683 4
+   module 15:12:01.487: fp cf m15 -58 5737834 10835 270
+   module 15:12:01.889: fp cf stock -53 12413536 2225 -238
+   module 15:12:02.189: fp cf n8 -58 3218348 1957 108
+   module 15:12:02.490: fp cf m15 -55 5268559 7969 199
+   module 15:12:02.891: fp cf stock -53 12154653 15243 -207
+   module 15:12:03.192: fp cf n8 -59 3253552 357 59
+   module 15:12:03.493: fp cf m15 -59 5534950 1520 48
+   module 15:12:03.794: fp cf stock -53 12483594 5441 -387
+   module 15:12:04.195: fp cf n8 -61 3345029 122 -6
+   module 15:12:04.496: fp cf m15 -58 5501964 846 37
+   module 15:12:04.797: fp cf stock -53 11956755 2846 -26
+   module 15:12:05.198: fp cf n8 -58 3354836 3679 79
+   module 15:12:05.499: fp cf m15 -58 5508495 6630 211
+   module 15:12:05.800: fp cf stock -54 12169669 865 -338
+   module 15:12:06.101: fp cf n8 -59 3295165 2496 58
+   module 15:12:06.502: fp cf m15 -56 5554922 66 -43
+   module 15:12:06.803: fp cf stock -54 12137522 30508 -847
+   module 15:12:07.104: fp cf n8 -61 3157124 156 -154
+   module 15:12:07.505: fp cf m15 -57 5682309 1343 -293
+   module 15:12:07.806: fp cf stock -52 11920346 12778 -361
+   module 15:12:08.107: fp cf n8 -61 3382738 3800 -92
+   module 15:12:08.408: fp cf m15 -56 5542394 6379 -130
+   module 15:12:08.809: fp cf stock -54 12864706 3768 -286
+   module 15:12:09.109: fp cf n8 -60 3584232 2834 -51
+   module 15:12:09.410: fp cf m15 -56 6050693 3712 -231
+   module 15:12:09.811: fp cf stock -55 12050111 9303 -517
+   module 15:12:10.112: fp cf n8 -61 3484517 3833 -66
+   module 15:12:10.413: fp cf m15 -56 5781581 6719 -86
+   module 15:12:10.814: fp cf stock -54 13228322 14774 -613
+   module 15:12:11.115: fp cf n8 -59 3422230 3260 -109
+   module 15:12:11.416: fp cf m15 -57 5924119 6222 -384
+   module 15:12:11.717: fp cf stock -53 11907860 26719 -587
+   module 15:12:12.118: fp cf n8 -58 3468249 3337 -121
+   module 15:12:12.419: fp cf m15 -57 5987261 11009 -129
+   module 15:12:12.719: fp cf stock -53 12320536 12303 -549
+   module 15:12:13.121: fp cf n8 -60 3310565 2910 -31
+   module 15:12:13.421: fp cf m15 -58 5866840 3244 -96
+   module 15:12:13.722: fp cf stock -54 12928055 2534 -413
+   module 15:12:14.123: fp cf n8 -58 3572496 9641 84
+   module 15:12:14.424: fp cf m15 -59 5688814 20252 89
+   module 15:12:14.725: fp cf stock -54 13288999 2905 -789
+   module 15:12:15.026: fp cf n8 -61 3599606 946 -51
+   module 15:12:15.427: fp cf m15 -54 5801296 23174 4
+   module 15:12:15.728: fp cf stock -55 12153520 8926 -650
+   module 15:12:16.029: fp cf n8 -60 3586215 2069 -198
+   module 15:12:16.430: fp cf m15 -56 5634522 1557 -195
+   module 15:12:16.731: fp cf stock -53 12338039 4506 -616
+   module 15:12:17.032: fp cf n8 -58 3631059 440 -192
+   module 15:12:17.333: fp cf m15 -58 5537055 2894 -202
+   module 15:12:17.734: fp cf stock -52 11671814 8095 -829
+   module 15:12:18.035: fp cf n8 -58 3480925 1387 -74
+   module 15:12:18.336: fp cf m15 -56 5837878 2921 -277
+   module 15:12:18.737: fp cf stock -55 13334007 20720 -841
+   module 15:12:19.038: fp cf n8 -61 3460959 12643 -104
+   module 15:12:19.339: fp cf m15 -55 5573070 1881 -464
+   module 15:12:19.740: fp cf stock -54 12742962 5229 -1005
+   module 15:12:20.041: fp cf n8 -58 3463275 73 -155
+   module 15:12:20.342: fp cf m15 -59 5783866 7112 -167
+   module 15:12:20.643: fp cf stock -53 12323044 11814 -884
+   module 15:12:21.044: fp cf n8 -59 3628567 558 8
+   module 15:12:21.345: fp cf m15 -58 5613469 455 -100
+   module 15:12:21.645: fp cf stock -53 12566797 550 -834
+   module 15:12:22.047: fp cf n8 -61 3576796 897 -28
+   module 15:12:22.348: fp cf m15 -57 5552774 14 -214
+   module 15:12:22.648: fp cf stock -54 12296814 10224 -604
+   module 15:12:22.949: fp cf n8 -61 3598562 3487 -10
+   module 15:12:23.350: fp cf m15 -57 5680274 6882 18
+   module 15:12:23.651: fp cf stock -54 12613769 9258 -243
+   module 15:12:23.952: fp cf n8 -60 3492528 4121 194
+   module 15:12:24.353: fp cf m15 -59 6060669 173 -16
+   module 15:12:24.655: fp cf stock -53 12762645 5021 -309
+   module 15:12:24.956: fp cf n8 -58 3516312 982 -40
+   module 15:12:25.256: fp cf m15 -55 5660899 2524 -62
+   module 15:12:25.657: fp cf stock -54 11787178 6458 -625
+   module 15:12:25.958: fp cf n8 -59 3316174 119 -66
+   module 15:12:26.259: fp cf m15 -55 5963093 15363 134
+   module 15:12:26.660: fp cf stock -54 13314369 1946 -546
+   module 15:12:26.961: fp cf n8 -62 3553174 17096 -37
+   module 15:12:27.262: fp cf m15 -57 5860298 2800 -237
+   module 15:12:27.663: fp cf stock -54 12723241 23101 -274
+   module 15:12:27.964: fp cf n8 -59 3723631 2207 -189
+   module 15:12:28.265: fp cf m15 -59 5869105 442 -231
+   module 15:12:28.566: fp cf stock -54 11892647 7351 -606
+   module 15:12:28.967: fp cf n8 -59 3609609 38 -25
+   module 15:12:29.268: fp cf m15 -58 5756190 9779 -164
+   module 15:12:29.569: fp cf stock -54 13697529 6603 -676
+   module 15:12:29.970: fp cf n8 -58 3549505 3946 -127
+   module 15:12:30.271: fp cf m15 -55 5815111 4409 -338
+   module 15:12:30.572: fp cf stock -54 12395658 6791 -600
+   module 15:12:30.973: fp cf n8 -58 3510996 2333 -56
+   module 15:12:31.274: fp cf m15 -58 5951208 20846 -317
+   module 15:12:31.575: fp cf stock -52 12483729 3092 -749
+   module 15:12:31.876: fp cf n8 -61 3676154 6717 -130
+   module 15:12:32.277: fp cf m15 -57 5928953 1310 -386
+   module 15:12:32.578: fp cf stock -53 13196954 19784 -874
+   module 15:12:32.878: fp cf n8 -58 3812973 5638 -180
+   module 15:12:33.279: fp cf m15 -55 5801263 2409 -189
+   module 15:12:33.580: fp cf stock -53 11833151 5748 -543
+   module 15:12:33.881: fp cf n8 -59 3533216 7120 6
+   module 15:12:34.182: fp cf m15 -56 5924584 1625 -207
+   module 15:12:34.583: fp cf stock -53 12161165 3712 -522
+   module 15:12:34.884: fp cf n8 -60 3466086 4250 4
+   module 15:12:35.185: fp cf m15 -58 5727749 5482 56
+   module 15:12:35.586: fp cf stock -53 12685725 45291 -549
+   module 15:12:35.887: fp cf n8 -56 3589315 4104 35
+   module 15:12:36.188: fp cf m15 -57 5736585 13040 148
+   module 15:12:36.589: fp cf stock -55 13005704 18188 -507
+   module 15:12:36.890: fp cf n8 -59 3662425 7201 -75
+   module 15:12:37.191: fp cf m15 -56 5575172 16389 -200
+   module 15:12:37.491: fp cf stock -54 11825716 12747 -756
+   module 15:12:37.893: fp cf n8 -59 3592567 6282 -97
+   module 15:12:38.194: fp cf m15 -58 5926552 2755 -105
+   module 15:12:38.494: fp cf stock -52 12178717 2256 -663
+   module 15:12:38.896: fp cf n8 -61 3275221 1283 -40
+   module 15:12:39.197: fp cf m15 -56 5750245 12417 -323
+   module 15:12:39.498: fp cf stock -56 12641066 20102 -621
+   module 15:12:39.899: fp cf n8 -61 3475126 6075 -173
+   module 15:12:40.200: fp cf m15 -59 5673038 3879 -258
+   module 15:12:40.501: fp cf stock -53 12723218 14441 -597
+   module 15:12:40.802: fp cf n8 -61 3370189 242 -97
+   module 15:12:41.203: fp cf m15 -55 5788728 8450 -246
+   module 15:12:41.504: fp cf stock -55 13594092 2919 -775
+   module 15:12:41.805: fp cf n8 -59 3486731 1312 -119
+   module 15:12:42.205: fp cf m15 -59 6253634 2312 -414
+   module 15:12:42.506: fp cf stock -53 13074122 3415 -944
+   module 15:12:42.806: fp cf n8 -59 3776182 1601 -170
+   module 15:12:43.207: fp cf m15 -59 5834714 17217 -145
+   module 15:12:43.508: fp cf stock -49 8531 0 -7
+   module 15:12:43.809: fp cf n8 -48 238996 1 -7
+   module 15:12:44.110: fp cf m15 -32 83853 2 -8
+   module 15:12:44.411: fp cf stock -39 264870 7 -8
+   module 15:12:44.812: fp cf n8 -35 97738 3 -7
+   module 15:12:45.113: fp cf m15 -35 260335 5 -8
+   module 15:12:45.414: fp cf stock -37 163880 7 -7
+   module 15:12:45.715: fp cf n8 -41 80263 4 -7
+   module 15:12:46.116: fp cf m15 -34 98277 1 -7
+   module 15:12:46.417: fp cf stock -38 265759 24 -6
+   module 15:12:46.718: fp cf n8 -36 61496 5 -7
+   module 15:12:47.018: fp cf m15 -50 202726 5102 -7
+   module 15:12:47.419: fp cf stock -39 359281 5476 -8
+   module 15:12:47.720: fp cf n8 -41 356716 5481 -8
+   module 15:12:48.021: fp cf m15 -36 356298 5486 -8
+   module 15:12:48.322: fp cf stock -37 360127 5323 -8
+   module 15:12:48.723: fp cf n8 -34 355936 5464 -8
+   module 15:12:49.024: fp cf m15 -38 356357 5407 -8
+   module 15:12:49.325: fp cf stock -39 360092 5510 -8
+   module 15:12:49.626: fp cf n8 -41 354527 5529 -8
+   module 15:12:50.027: fp cf m15 -39 355748 5364 -8
+   module 15:12:50.328: fp cf stock -37 357717 5529 -8
+   module 15:12:50.629: fp cf n8 -40 355620 5492 -7
+   module 15:12:50.929: fp cf m15 -41 357564 5633 -8
+   module 15:12:51.330: fp cf stock -38 359696 5236 -8
+   module 15:12:51.632: fp cf n8 -37 355753 5424 -7
+   module 15:12:51.932: fp cf m15 -36 355843 5523 -8
+   module 15:12:52.334: fp cf stock -34 359982 5465 -8
+   module 15:12:52.634: fp cf n8 -37 356444 5656 -7
+   module 15:12:52.935: fp cf m15 -36 357165 5586 -8
+   module 15:12:53.236: fp cf stock -36 359395 5496 -8
+   module 15:12:53.637: fp cf n8 -38 355301 5396 -7
+   module 15:12:53.938: fp cf m15 -40 356920 5554 -8
+   module 15:12:54.239: fp cf stock -35 360552 5311 -7
+   module 15:12:54.540: fp cf n8 -39 356163 5481 -7
+   module 15:12:54.941: fp cf m15 -39 358352 5470 -7
+   module 15:12:55.242: fp cf stock -36 360292 5392 -7
+   module 15:12:55.543: fp cf n8 -39 356466 5433 -6
+   module 15:12:55.844: fp cf m15 -38 357136 5763 -7
+   module 15:12:56.245: fp cf stock -37 360518 5466 -7
+   module 15:12:56.546: fp cf n8 -38 356331 5444 -6
+   module 15:12:56.847: fp cf m15 -39 357853 5572 -7
+   module 15:12:57.148: fp cf stock -38 360819 5557 -7
+   module 15:12:57.550: fp cf n8 -38 357260 5566 -6
+   module 15:12:57.851: fp cf m15 -37 356203 5393 -7
+   module 15:12:58.152: fp cf stock -38 359789 5142 -7
+   module 15:12:58.553: fp cf n8 -37 356242 5511 -6
+   module 15:12:58.854: fp cf m15 -35 357036 5411 -7
+   module 15:12:59.154: fp cf stock -40 361543 5332 -7
+   module 15:12:59.455: fp cf n8 -35 356763 5501 -6
+   module 15:12:59.856: fp cf m15 -36 356496 5454 -6
+   module 15:13:00.157: fp cf stock -36 360939 5293 -6
+   module 15:13:00.458: fp cf n8 -39 356606 5501 -6
+   module 15:13:00.759: fp cf m15 -37 357142 5486 -6
+   module 15:13:01.160: fp cf stock -37 360937 5382 -6
+   module 15:13:01.461: fp cf n8 -35 354697 5408 -6
+   module 15:13:01.762: fp cf m15 -35 356069 5570 -6
+   module 15:13:02.063: fp cf stock -38 358350 5412 -6
+   module 15:13:02.464: fp cf n8 -38 355994 5485 -7
+   module 15:13:02.764: fp cf m15 -41 357269 5502 -6
+   module 15:13:03.065: fp cf stock -35 361020 5543 -6
+   module 15:13:03.366: fp cf n8 -42 355584 5480 -7
+   module 15:13:03.767: fp cf m15 -38 357954 5540 -7
+   module 15:13:04.068: fp cf stock -34 360779 5742 -7
+   module 15:13:04.369: fp cf n8 -39 356030 5563 -7
+   module 15:13:04.770: fp cf m15 -44 356460 5515 -7
+   module 15:13:05.071: fp cf stock -42 359262 5464 -7
+   module 15:13:05.372: fp cf n8 -35 355856 5657 -7
+   module 15:13:05.673: fp cf m15 -36 356183 5462 -7
+   module 15:13:06.074: fp cf stock -35 360354 5649 -7
+   module 15:13:06.375: fp cf n8 -36 355422 5621 -8
+   module 15:13:06.676: fp cf m15 -42 356654 5542 -7
+   module 15:13:06.977: fp cf stock -43 362042 5785 -7
+   module 15:13:07.378: fp cf n8 -36 354913 5496 -8
+   module 15:13:07.678: fp cf m15 -35 355760 5519 -7
+   module 15:13:07.979: fp cf stock -37 360350 5354 -7
+   module 15:13:08.280: fp cf n8 -37 355685 5681 -8
+   module 15:13:08.681: fp cf m15 -39 356062 5598 -8
+   module 15:13:08.982: fp cf stock -39 361706 5660 -8
+   module 15:13:09.283: fp cf n8 -35 356723 5615 -8
+   module 15:13:09.584: fp cf m15 -37 355149 5518 -8
+   module 15:13:09.985: fp cf stock -36 361517 5638 -8
+   module 15:13:10.286: fp cf n8 -37 356465 5515 -9
+   module 15:13:10.587: fp cf m15 -36 356805 5450 -8
+   module 15:13:10.988: fp cf stock -38 360850 5763 -8
+   module 15:13:11.289: fp cf n8 -40 356372 5455 -9
+   module 15:13:11.590: fp cf m15 -36 356844 5582 -8
+   module 15:13:11.891: fp cf stock -38 359627 5218 -9
+   module 15:13:12.292: fp cf n8 -40 2204 1 -8
+   module 15:13:12.593: fp cf m15 -35 260000 8 -8
+   module 15:13:12.894: fp cf stock -43 194870 3 -7
+   module 15:13:13.194: fp cf n8 -40 294303 0 -8
+   module 15:13:13.495: fp cf m15 -34 72182 11 -8
+   module 15:13:13.896: fp cf stock -37 267363 3 -8
+   module 15:13:14.197: fp cf n8 -39 193238 0 -8
+   module 15:13:14.498: fp cf m15 -33 92256 12 -8
+   module 15:13:14.799: fp cf stock -35 134186 4 -8
+   module 15:13:15.200: fp cf n8 -39 258581 7 -9
+   module 15:13:15.501: fp cf m15 -39 1241908 358 -96
+   module 15:13:15.802: fp cf stock -52 13339143 35336 -1173
+   module 15:13:16.203: fp cf n8 -59 3827933 7322 -47
+   module 15:13:16.505: fp cf m15 -58 6390123 16556 -326
+   module 15:13:16.806: fp cf stock -52 13536099 4439 -1353
+   module 15:13:17.107: fp cf n8 -58 3661988 1145 -99
+   module 15:13:17.509: fp cf m15 -57 5937278 6480 -219
+   module 15:13:17.810: fp cf stock -52 14413259 15521 -1426
+   module 15:13:18.110: fp cf n8 -59 3594301 1866 -58
+   module 15:13:18.512: fp cf m15 -55 6130154 3558 -146
+   module 15:13:18.813: fp cf stock -53 13204104 9736 -1172
+   module 15:13:19.114: fp cf n8 -59 3576379 7936 -143
+   module 15:13:19.515: fp cf m15 -57 6497096 16793 -180
+   module 15:13:19.816: fp cf stock -55 14166955 5611 -1348
+   module 15:13:20.118: fp cf n8 -61 3587828 2139 -131
+   module 15:13:20.419: fp cf m15 -57 5902150 2014 -205
+   module 15:13:20.820: fp cf stock -54 13889879 7922 -1255
+   module 15:13:21.121: fp cf n8 -61 3881989 420 -50
+   module 15:13:21.422: fp cf m15 -59 6078374 8669 -143
+   module 15:13:21.823: fp cf stock -53 14205940 5879 -1178
+   module 15:13:22.124: fp cf n8 -62 3761367 5727 -78
+   module 15:13:22.425: fp cf m15 -56 6073928 11801 -27
+   module 15:13:22.826: fp cf stock -53 14088964 5545 -1309
+   module 15:13:23.127: fp cf n8 -59 3628911 10557 -81
+   module 15:13:23.428: fp cf m15 -60 6106993 4014 14
+   module 15:13:23.729: fp cf stock -55 14736293 10856 -1193
+   module 15:13:24.130: fp cf n8 -59 3560698 305 8
+   module 15:13:24.432: fp cf m15 -57 5969351 5126 -99
+   module 15:13:24.733: fp cf stock -54 13677800 38252 -1174
+   module 15:13:25.134: fp cf n8 -60 3630994 8990 -68
+   module 15:13:25.435: fp cf m15 -58 5722074 18688 -151
+   module 15:13:25.736: fp cf stock -53 13686738 15777 -1173
+   module 15:13:26.037: fp cf n8 -60 3776135 1657 -6
+   module 15:13:26.438: fp cf m15 -59 6021859 8688 -149
+   module 15:13:26.739: fp cf stock -53 13823061 32641 -1147
+   module 15:13:27.041: fp cf n8 -59 3469622 7003 13
+   module 15:13:27.442: fp cf m15 -59 6169073 8476 -53
+   module 15:13:27.743: fp cf stock -53 13289670 45389 -1196
+   module 15:13:28.044: fp cf n8 -61 3555149 6859 11
+   module 15:13:28.445: fp cf m15 -58 5917632 13646 -198
+   module 15:13:28.746: fp cf stock -54 12570790 36616 -1357
+   module 15:13:29.047: fp cf n8 -59 3754304 1726 -43
+   module 15:13:29.348: fp cf m15 -57 6179811 2897 -80
+   module 15:13:29.750: fp cf stock -52 13257906 4283 -972
+   module 15:13:30.051: fp cf n8 -57 3508034 7198 -80
+   module 15:13:30.352: fp cf m15 -57 5808352 9779 -100
+   module 15:13:30.753: fp cf stock -53 13498462 33987 -1320
+   module 15:13:31.055: fp cf n8 -60 3761166 3865 -55
+   module 15:13:31.356: fp cf m15 -56 5939691 2624 -51
+   module 15:13:31.757: fp cf stock -53 14908763 653 -1378
+   module 15:13:32.058: fp cf n8 -61 3632988 4843 -36
+   module 15:13:32.359: fp cf m15 -55 6073772 813 -164
+   module 15:13:32.660: fp cf stock -53 13833930 23068 -1378
+   module 15:13:33.062: fp cf n8 -61 3769901 5995 -54
+   module 15:13:33.363: fp cf m15 -57 6181334 18404 -70
+   module 15:13:33.665: fp cf stock -52 13942309 1194 -1282
+   module 15:13:34.066: fp cf n8 -59 3689877 3105 -25
+   module 15:13:34.367: fp cf m15 -59 6052851 1785 -143
+   module 15:13:34.669: fp cf stock -54 13783522 1642 -1432
+   module 15:13:34.970: fp cf n8 -63 3752000 2782 2
+   module 15:13:35.371: fp cf m15 -58 6151559 501 -112
+   module 15:13:35.572: fp reg end con 00004319 base 0000825e adc c9c14157 adc1 8007f9fe hf0 00000000 hf1 000020a1 lf 00000000 rx4 00000000 rx5 00000000
+   module 15:13:35.672: fp reg wla19 fe7fac00 22 57dfd351 23 92225bb7 24 01304626 26 0003053d 27 00c54fdf 30 00000008 clk1 80400000 pll1 1fb03026
+   module 15:13:35.673: fp done
+   module 15:13:35.673: fp end reset
+   module 15:13:43.500:  BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=070 sq=0 mon=0 tune=1 tkf=0 bus=08 bop=225 ms=1100 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+MODULE HUNG 6B1AC040: the watchdog ended it and the image came back up (358.6 s)
