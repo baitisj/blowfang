@@ -107,6 +107,26 @@ typedef struct {
   uint32_t pin;
 } pin_t;
 
+#ifndef MP_AF
+#define MP_AF 0                         /* 1: the receiver's audio, not the mic: see below */
+#endif
+#if MP_AF
+/* -D MP_AF=1: does the BK4829's receive audio reach a converter pin? The Pluto sends the tone
+ * on the channel the Mini listens to (440.850) after the cue; the chip's audio and amplifier
+ * are switched on (api->speaker), the mic bits stay off, and every converter pin that is not a
+ * clock, a display line or the chip's bus is read (inputs released as before, outputs as found) */
+static const pin_t PINS[] = {
+  {"pa1", 0x0u, PA, 1u},
+  {"pa5", 0x1u, PA, 5u},
+  {"pa6", 0x2u, PA, 6u},
+  {"pa12", 0x4u, PA, 12u},
+  {"pb8", 0x8u, PB, 8u},
+  {"pb10", 0x9u, PB, 10u},
+  {"pc4", 0xAu, PC, 4u},
+  {"pc5", 0xDu, PC, 5u},
+  {"pc6", 0xBu, PC, 6u},
+};
+#else
 static const pin_t PINS[] = {
   {"pa1", 0x0u, PA, 1u},
   {"pa5", 0x1u, PA, 5u},
@@ -115,6 +135,7 @@ static const pin_t PINS[] = {
   {"dp", 0xCu, 0u, 0u},
   {"pb3", 0x6u, PB, 3u},
 };
+#endif
 #define NPINS (sizeof PINS / sizeof PINS[0])
 
 /* sin, a quarter of 256 steps, Q14 */
@@ -183,7 +204,7 @@ static void out(const char *s, int keep) {
 }
 
 static void flush(void) {
-  char line[128];
+  char line[200];
   uint32_t i = 0, n = 0;
   while (i < txt_n) {
     char c = txt[i++];
@@ -348,6 +369,9 @@ static char *put_burst(char *p, const burst_t *b, int full) {
     p = mm_int(mm_put(p, " rms="), b->rms);
     p = mm_int(mm_put(p, " t="), b->tone);
     p = mm_int(mm_put(p, " r="), b->ref);
+  } else if (MP_AF) {                   /* shorter: nine pins on one line */
+    p = mm_int(mm_put(p, " "), b->rms);
+    p = mm_int(mm_put(p, ","), b->tone);
   } else {
     p = mm_int(mm_put(p, " "), b->mean);
     p = mm_int(mm_put(p, ","), b->rms);
@@ -495,7 +519,7 @@ static int menu(void) {
 }
 
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
-  char t[160], *p;
+  char t[200], *p;
   burst_t b[NPINS];
   uint32_t n, t0, windows = 0;
   int keep = MP_CABLE_OUT, rc, mic;
@@ -535,13 +559,14 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   rc = NO_CUE ? 1 : cue();
   p = mm_int(mm_put(t, "mp cue "), rc);
   out(t, keep);
-  mic = mic_bits(1);
+  mic = MP_AF ? 0 : mic_bits(1);
+  if (MP_AF) api->speaker(1);
   p = mm_int(mm_put(t, "mp mic bits "), mic);
   p = mm_hex(mm_put(p, " r30="), api->fd_read(0x30), 4);
   out(t, 1);
 
   n = fs * BURST_MS / 1000u;
-  out("mr ms r64avg r64max | per pin: mean,rms,tone,ref (x100 but mean)", 1);
+  out(MP_AF ? "mr ms r64avg r64max | per pin: rms,tone (x100)" : "mr ms r64avg r64max | per pin: mean,rms,tone,ref (x100 but mean)", 1);
   p = mm_put(t, "mr pins");
   for (uint32_t k = 0; k < NPINS; k++) p = mm_put(mm_put(p, " "), PINS[k].name);
   out(t, 1);
@@ -567,7 +592,8 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     windows++;
     if (api->poll()) break;
   }
-  mic = mic_bits(0);
+  if (MP_AF) api->speaker(0);
+  mic = MP_AF ? 0 : mic_bits(0);
   p = mm_int(mm_put(t, "mp end windows="), (int32_t)windows);
   p = mm_int(mm_put(p, " mic_off="), mic);
   p = mm_hex(mm_put(p, " r30="), api->fd_read(0x30), 4);
