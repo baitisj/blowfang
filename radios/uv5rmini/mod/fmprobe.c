@@ -71,7 +71,8 @@
                                            5: the parks (fp_park), a Pluto listening for the LO;
                                            6: the buffer's format (fp_fmt), the Pluto keying CW;
                                            7: audio (fp_audio), the buffer decimated, the Pluto
-                                              sending a tone */
+                                              sending a tone;
+                                           8: the bank map (fp_bankmap), receive only */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -760,6 +761,45 @@ static void fp_audio(void) {
   }
 }
 
+/* ---- the bank map (FP_MODE 8) ----
+ * Which of the VCO's 128 capacitor banks (JieLi's table measures 80) reach which frequency? The
+ * markers are signals that are always there: the strongest broadcast stations and the crystal's
+ * 5th and 7th harmonics (120 and 168 MHz). Each marker with each divider whose VCO falls in
+ * 3,300-4,720 MHz is a test point: the VCO set to R x (f - IF) with each bank forced in turn. A
+ * bank that reaches it puts the marker in the passband (power well over the floor); one that
+ * can't leaves the PLL railed elsewhere (the floor). "fp bm F DY V JLBANK Q pw x32" (Q: banks
+ * 32 Q .. 32 Q + 31; JLBANK: JieLi's own table's choice, 255 off the table). Two passes. */
+static void fp_bankmap(void) {
+  static const u32 mk[20][2] = {
+      {120000u, 7u}, {95800u, 9u}, {88100u, 10u}, {93700u, 10u}, {95800u, 10u}, {120000u, 8u},
+      {88100u, 11u}, {107700u, 9u}, {168000u, 6u}, {95800u, 11u}, {107700u, 10u}, {120000u, 9u},
+      {93700u, 12u}, {88100u, 13u}, {95800u, 12u}, {168000u, 7u}, {107700u, 11u}, {120000u, 10u},
+      {145750u, 6u}, {145750u, 7u}};
+  for (int pass = 0; pass < 2 && !fp_stop; pass++) {
+    for (int m = 0; m < 20 && !fp_stop; m++) {
+      u32 f = mk[m][0], dy = mk[m][1], r = dy == 6u ? 24u : dy == 7u ? 28u : 4u * dy;
+      u32 v = r * (f - FP_IF_KHZ);
+      u32 jl = (v >= bank_lo * 1000u && v <= bank_hi * 1000u) ? fm_bank_get(v / 1000u) : 255u;
+      for (int q = 0; q < 4 && !fp_stop; q++) {
+        ln_start("fp bm");
+        ln_int((int32_t)f);
+        ln_int((int32_t)dy);
+        ln_int((int32_t)(v / 1000u));
+        ln_int((int32_t)jl);
+        ln_int(q);
+        for (int b = q * 32; b < q * 32 + 32; b++) {
+          int pw, nz;
+          fp_tune_vco(v, dy, 0, b);
+          fp_level(&pw, &nz);
+          ln_int(pw);
+        }
+        ln_end();
+        if (A->poll()) fp_stop = 1;
+      }
+    }
+  }
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -861,6 +901,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 7) {
     fp_audio();
+    goto done;
+  }
+  if (FP_MODE == 8) {
+    fp_bankmap();
     goto done;
   }
 
