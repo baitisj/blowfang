@@ -19,9 +19,14 @@
    "id": "mini-fmhunt-a",
    "who": "fmprobe",
    "not_before": null
+  },
+  {
+   "id": "mini-hspcm-4f573b9-b",
+   "who": "mini",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-10T01:27:46Z",
+ "last_poll": "2026-12-10T01:29:48Z",
  "error": null,
  "update": null,
  "battery": {
@@ -64,5 +69,5 @@
   "last": "module running",
   "since": "2026-12-09T21:19:47Z"
  },
- "updated": "2026-12-10T01:27:46Z"
+ "updated": "2026-12-10T01:29:48Z"
 }
