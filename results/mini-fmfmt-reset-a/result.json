@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmfmt-reset-a",
+ "status": "queued",
+ "queued": "2026-12-10T06:58:06Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "b241da6efea6adea62d83f54705dd61fb6c54a57",
+  "path": "jobs/mini-fmfmt-reset-a"
+ },
+ "runner_commit": "66fd351a1fa550afb9ea54d1061a7af1ba29d69f",
+ "updated": "2026-12-10T06:58:06Z"
+}
