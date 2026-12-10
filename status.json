@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-fm2m-reset2",
-  "who": "fmprobe",
-  "since": "2026-12-10T01:52:17Z"
- },
+ "running": null,
  "waiting": [],
  "last_poll": "2026-12-10T01:52:10Z",
  "error": null,
@@ -40,13 +36,13 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-10T01:42:39Z",
+   "utc": "2026-12-10T01:52:29Z",
    "state": "OK",
-   "why": "8036 mV (reading 739 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 739,
+   "why": "8014 mV (reading 737 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 737,
    "n8": 184,
-   "mv": 8036,
-   "seen": "2026-12-10T01:42:39Z"
+   "mv": 8014,
+   "seen": "2026-12-10T01:52:29Z"
   }
  },
  "saver": {
@@ -56,5 +52,5 @@
   "last": "busy",
   "since": "2026-12-10T01:33:54Z"
  },
- "updated": "2026-12-10T01:52:17Z"
+ "updated": "2026-12-10T01:52:29Z"
 }
