@@ -40,6 +40,21 @@
  *   35 ms) and the audio is put back after a tune when SURF had it on. A quicker tune for
  *   modules is the image's to give, at its next flash.
  *
+ *   The second receiver (-D SURF_FM=1; Jeff 2026-12-10: "Could any of this add to SURF?" ...
+ *   "why not do it all?"): the AC695N's own FM receiver (mod/fm_rx.h: 65-189 MHz, 1.25 m on its
+ *   LO's 3rd harmonic, a channel filter and a free-running power estimate we own), beside the
+ *   BK4829 SURF sweeps with:
+ *     - DUAL WATCH: it parks on a watch channel (FMW_KHZ, 145.750 by default) while SURF sweeps
+ *       on; a signal there (FMW_DB over its floor for 30 ms) lights the mark right of the level
+ *       (dark green: watching, red: active) and says "fmw on 145.7500 PW FLOOR" / "fmw off".
+ *       Key 2 moves the watch to SURF's middle (when the FM receiver reaches it).
+ *     - FM ZOOM (key 6, again or EXIT to leave; SURF waits meanwhile): a live view of 81 bins
+ *       around SURF's middle (or the watch channel), bars on the left and a waterfall rolling
+ *       right of them, +-100 kHz (2.5 kHz bins), +-500 kHz or +-2 MHz (all of 2 m, 50 kHz bins)
+ *       with 1 / 3, UP / DOWN move it, 2 makes its middle the watch. ~20-25 sweeps a second.
+ *   The FM receiver's clocks stay changed until the radio resets, so this build ends by the
+ *   watchdog's reset (its run: "expect": "hung"). Its lines: "fm ok", "fmw ...", "fz ...".
+ *
  * It runs until the cable asks it to stop (BFMX) or the radio is switched off (built with
  * -D SURF_RUN_S=n, for n seconds), and returns the listening frequency in kHz. Lines on the cable are SURF's own ("surf 70cm 440.850 25k",
  * "sel ...", "wake ...", "end sw=N").
@@ -139,11 +154,21 @@ static void u_say(const char *line) { M->say(line); }
 
 /* -D SURF_RUN_S=n: it ends by itself after n seconds (a trial run through tools that wait for
    a module's end, and the simulator's) */
+#ifndef SURF_FM
+#define SURF_FM 0
+#endif
+#if SURF_FM
+static void fmw_tick(void);
+static uint8_t fz_quit;         /* the cable asked to stop while the FM zoom had the screen */
+#define FM_POLL() (fmw_tick(), fz_quit) ||
+#else
+#define FM_POLL()
+#endif
 #ifdef SURF_RUN_S
 static uint32_t t_start;
-static int u_poll(void) { return M->poll() || M->ms() - t_start >= 1000u * (SURF_RUN_S); }
+static int u_poll(void) { return FM_POLL() M->poll() || M->ms() - t_start >= 1000u * (SURF_RUN_S); }
 #else
-static int u_poll(void) { return M->poll(); }
+static int u_poll(void) { return FM_POLL() M->poll(); }
 #endif
 
 static void u_wake(uint32_t hz, int dbm, int floor) { (void)hz, (void)dbm, (void)floor; }
@@ -346,8 +371,14 @@ static int u_text(int x, int y, const char *s, uint16_t fg, uint16_t bg, int fon
 static int st_bin(int st) { return st < 2 * NV ? NV - 1 - st / 2 : -1; }
 
 /* the bars and their carets: a pixel row is drawn again, whole, when a bin on it changed */
+#if SURF_FM
+static sf_t *g_s;               /* SURF's state, for the FM zoom's return (a full redraw) */
+#endif
 static void rows_draw(sf_t *s, const uint8_t *top) {
   static const uint16_t CH[3] = {0x001Fu, 0x07E0u, 0xF800u};
+#if SURF_FM
+  g_s = s;
+#endif
   const uv_api_t *api = s->api;
   uint16_t ns[NV], px[BEND - BX];   /* each bin now: its bar's length | its caret's x << 6 */
   int i, r, k, x;
@@ -420,6 +451,232 @@ static void hist_draw(sf_t *s) {
   }
 }
 
+#if SURF_FM
+/* ---- the second receiver: the AC695N's FM receiver (mod/fm_rx.h) ---- */
+#include "fm_rx.h"
+#ifndef FMW_KHZ
+#define FMW_KHZ 145750u         /* the watch channel at start: the bench's 2 m test channel */
+#endif
+#ifndef FMW_DB
+#define FMW_DB 10               /* a signal: this far over the watch's floor, 3 reads running */
+#endif
+#ifndef FZ_SETTLE_US
+#define FZ_SETTLE_US 300u       /* the power estimate after a tune (run mini-fmmeter-a) */
+#endif
+static uint8_t fm_ok, fmw_on, fmw_hits;
+static int fmw_floor = 127, fmw_pw;
+static uint32_t fmw_khz = FMW_KHZ, fmw_t, fmw_tfl, fmw_toff, fmw_tdraw;
+
+static char *fm_mhz(char *p, uint32_t khz) {
+  uint32_t r = khz % 1000u;
+  p = mm_int(p, (int32_t)(khz / 1000u));
+  *p++ = '.';
+  *p++ = (char)('0' + r / 100u);
+  *p++ = (char)('0' + r / 10u % 10u);
+  *p++ = (char)('0' + r % 10u);
+  *p++ = '0';
+  *p = 0;
+  return p;
+}
+
+/* the watch's mark, right of the level: dark green watching, red a signal, grey nothing to watch */
+static void fmw_mark(void) {
+  uint16_t c = !fm_ok || !fmrx_reach(fmw_khz) ? 0x4208u : fmw_on ? 0xF800u : 0x0320u;
+  M->fill(SCR_W - 4, FREQ_Y, 4, FREQ_H, c);
+}
+
+static void fmw_say(const char *what) {
+  char t[48], *p = mm_put(t, "fmw ");
+  p = mm_put(p, what);
+  *p++ = ' ';
+  p = fm_mhz(p, fmw_khz);
+  p = mm_int(mm_put(p, " "), fmw_pw);
+  mm_int(mm_put(p, " "), fmw_floor);
+  M->say(t);
+}
+
+static void fmw_park(void) {
+  uint32_t t = fmrx_reach(fmw_khz);
+  if (t) fmrx_tune(t);
+  fmw_floor = 127;
+  fmw_hits = 0;
+  fmw_on = 0;
+  fmw_mark();
+}
+
+/* every 10 ms from SURF's poll: one read of the free-running estimate. The floor follows the
+   quietest read down at once and creeps up 1 a second while nothing plays */
+static void fmw_tick(void) {
+  uint32_t now;
+  if (!fm_ok || fz_quit) return;
+  now = M->ms();
+  if (now - fmw_t < 10u) return;
+  fmw_t = now;
+  if (!fmrx_reach(fmw_khz)) return;
+  fmw_pw = fmrx_pw();
+  if (fmw_pw < fmw_floor) fmw_floor = fmw_pw;
+  else if (!fmw_on && now - fmw_tfl >= 1000u) fmw_tfl = now, fmw_floor++;
+  if (fmw_pw >= fmw_floor + FMW_DB) {
+    fmw_toff = now;
+    if (++fmw_hits >= 3 && !fmw_on) {
+      fmw_on = 1;
+      fmw_say("on");
+      fmw_mark();
+    }
+  } else {
+    fmw_hits = 0;
+    if (fmw_on && now - fmw_toff >= 1000u) {
+      fmw_on = 0;
+      fmw_say("off");
+      fmw_mark();
+    }
+  }
+  if (now - fmw_tdraw >= 1000u) fmw_tdraw = now, fmw_mark();   /* (SURF's redraws cover it) */
+}
+
+/* ---- FM ZOOM: 81 bins, the highest frequency at the top, bars left, a waterfall rolling right ---- */
+#define FZ_N 81
+#define FZ_Y 33
+#define FZ_BW 40                /* the bars' width */
+#define FZ_WX 42                /* the waterfall's first column */
+#define FZ_WN (SCR_W - FZ_WX)
+static const uint16_t FZ_STEP10[3] = {25, 125, 500};   /* a bin, 0.1 kHz: +-100 kHz, +-500 kHz, +-2 MHz */
+static const char *const FZ_NAME[3] = {"+-100K", "+-500K", "+-2M"};
+
+static void fz_head(uint32_t ckhz, int z) {
+  char t[40], *p;
+  M->fill(0, 0, SCR_W, FZ_Y, 0);
+  p = mm_put(t, "FM ZOOM ");
+  p = mm_put(p, FZ_NAME[z]);
+  p = mm_put(p, " W ");
+  fm_mhz(p, fmw_khz);
+  u_text(2, 1, t, 0xFFFFu, 0, 0);
+  fm_mhz(t, ckhz);
+  u_text(2, FREQ_Y, t, 0xFFFFu, 0, 2);
+}
+
+#ifndef FZ_AUTO_S
+#define FZ_AUTO_S 0             /* bench runs without hands: the zoom by itself this many seconds in,
+                                   12 s at each width, then back to SURF */
+#endif
+static uint32_t fz_t_start;
+static void fz_run(uint32_t ckhz, int autoz) {
+  static uint8_t lev[FZ_N];
+  uint16_t px[FZ_BW > FZ_N ? FZ_BW : FZ_N];
+  int z = 0, wx = 0, i, k, quit = 0;
+  uint32_t sweeps = 0, sweeps_line = 0, t0 = M->ms(), tl = t0;
+  M->fill(0, 0, SCR_W, SCR_H, 0);
+  fz_head(ckhz, z);
+  M->fill(FZ_BW + 1, FZ_Y + FZ_N / 2, 1, 1, 0xFFFFu);   /* the middle's tick */
+  M->say("fz on");
+  while (!quit) {
+    int lo = 127, lo2 = 127, best = -1, bpw = -128;
+    uint32_t c10 = ckhz * 10u;
+    for (i = 0; i < FZ_N; i++) {               /* the sweep, bottom (lowest) bin first */
+      uint32_t khz = (c10 + (uint32_t)(i - FZ_N / 2) * FZ_STEP10[z] + 5u) / 10u, t = fmrx_reach(khz);
+      int pw = -128;
+      if (t) {
+        fmrx_tune(t);
+        M->delay_us(FZ_SETTLE_US);
+        pw = fmrx_pw();
+        if (pw < lo) lo2 = lo, lo = pw;
+        else if (pw < lo2) lo2 = pw;
+        if (pw > bpw) bpw = pw, best = i;
+      }
+      lev[i] = (uint8_t)(pw + 128);
+    }
+    sweeps++;
+    /* the bars: as long as each bin is over the floor (the second lowest read), 2 px a step */
+    M->px_begin(0, FZ_Y, FZ_BW, FZ_N);
+    for (k = FZ_N - 1; k >= 0; k--) {
+      int d = lev[k] ? (int)lev[k] - 128 - lo2 : 0, len = d * 2;
+      uint16_t c = d >= 20 ? 0xF800u : d >= 10 ? 0xFFE0u : 0x07E0u;
+      if (len < 0) len = 0;
+      if (len > FZ_BW) len = FZ_BW;
+      for (i = 0; i < FZ_BW; i++) px[i] = i < len ? c : 0;
+      M->px_put(px, FZ_BW);
+    }
+    M->px_end();
+    /* the waterfall's next column, grey as loud (3 dB a step of 31), and the cursor after it */
+    for (k = FZ_N - 1; k >= 0; k--) {
+      int d = lev[k] ? (int)lev[k] - 128 - lo2 : 0, g = d <= 0 ? 0 : d * 31 / 24;
+      if (g > 31) g = 31;
+      px[FZ_N - 1 - k] = (uint16_t)(g << 11 | g << 6 | g);
+    }
+    M->px_begin(FZ_WX + wx, FZ_Y, 1, FZ_N);
+    M->px_put(px, FZ_N);
+    M->px_end();
+    wx = (wx + 1) % FZ_WN;
+    M->fill(FZ_WX + wx, FZ_Y, 1, FZ_N, 0x001Fu);
+    /* the bottom line: the strongest bin, twice a second */
+    if (M->ms() - tl >= 500u && best >= 0) {
+      char t[40], *p = mm_put(t, "PK ");
+      uint32_t khz = (c10 + (uint32_t)(best - FZ_N / 2) * FZ_STEP10[z] + 5u) / 10u;
+      tl = M->ms();
+      p = fm_mhz(p, khz);
+      mm_int(mm_put(p, " +"), bpw - lo2);
+      M->fill(0, MSG_Y, SCR_W, MSG_H, 0);
+      u_text(2, MSG_Y + 1, t, 0xFFFFu, 0, 0);
+    }
+    if (M->ms() - t0 >= 1000u * (uint32_t)(sweeps_line + 1)) {   /* a line a second */
+      char t[60], *p = mm_put(t, "fz pk ");
+      uint32_t khz = (c10 + (uint32_t)(best - FZ_N / 2) * FZ_STEP10[z] + 5u) / 10u;
+      sweeps_line++;
+      p = fm_mhz(p, khz);
+      p = mm_int(mm_put(p, " +"), bpw - lo2);
+      p = mm_int(mm_put(p, " fl "), lo2);
+      p = mm_put(mm_put(p, " "), FZ_NAME[z]);
+      mm_int(mm_put(p, " sw "), (int32_t)sweeps);
+      M->say(t);
+    }
+    if (autoz) {
+      int want = (int)((M->ms() - t0) / 12000u);
+      if (want > 2) quit = 1;
+      else if (want != z) z = want, fz_head(ckhz, z);
+    }
+    if (M->poll()) fz_quit = 1, quit = 1;
+    while ((k = u_key()) != 0 && !quit) {
+      if (k == '6' || k == 'X') quit = 1;
+      else if (k == '1' && z > 0) z--;
+      else if (k == '3' && z < 2) z++;
+      else if (k == 'U') ckhz += FZ_STEP10[z] * 8u / 10u;
+      else if (k == 'D') ckhz -= FZ_STEP10[z] * 8u / 10u;
+      else if (k == '2') fmw_khz = ckhz;
+      else continue;
+      if (!quit) fz_head(ckhz, z), M->fill(FZ_BW + 1, FZ_Y + FZ_N / 2, 1, 1, 0xFFFFu);
+    }
+  }
+  {
+    char t[48], *p = mm_int(mm_put(t, "fz off sweeps "), (int32_t)sweeps);
+    mm_int(mm_put(p, " ms "), (int32_t)(M->ms() - t0));
+    M->say(t);
+  }
+  fmw_park();
+  if (g_s) g_s->sdirty = 1, g_s->hdirty = 1;   /* SURF's screen again, all of it */
+}
+
+/* SURF's keys, with the FM receiver's two: 6 the zoom, 2 the watch here */
+static int u_key_fm(void) {
+  static uint8_t auto_done;
+  int k = u_key();
+  uint32_t mid;
+  if (FZ_AUTO_S && fm_ok && !auto_done && M->ms() - fz_t_start >= 1000u * FZ_AUTO_S) {
+    auto_done = 1;
+    mid = g_s ? g_s->cen / 1000u : FMW_KHZ;
+    fz_run(fmrx_reach(mid) ? mid : fmw_khz, 1);
+    return 0;
+  }
+  if (!fm_ok || (k != '6' && k != '2')) return k;
+  mid = g_s ? g_s->cen / 1000u : FMW_KHZ;
+  if (k == '2') {
+    if (fmrx_reach(mid)) fmw_khz = mid, fmw_park(), fmw_say("watch");
+    return 0;
+  }
+  fz_run(fmrx_reach(mid) ? mid : fmw_khz, 0);
+  return 0;
+}
+#endif
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   uv_api_t u;
   uint32_t hz;
@@ -429,7 +686,11 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   u.tune = u_tune;
   u.delay_us = u_delay_us;
   u.ms = u_ms;
+#if SURF_FM
+  u.key = u_key_fm;
+#else
   u.key = u_key;
+#endif
   u.speaker = u_speaker;
   u.say = u_say;
   u.fill = u_fill;
@@ -445,6 +706,15 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #ifdef SURF_RUN_S
   t_start = api->ms();
 #endif
+#if SURF_FM
+  fm_ok = (uint8_t)fmrx_init(api);
+  fz_t_start = api->ms();
+  api->say(fm_ok ? "fm ok" : "fm none");
+  fmw_park();
+#endif
   hz = uv21_surf(&u, ram, ram_len);
+#if SURF_FM
+  fmrx_end();
+#endif
   return hz ? (int)(hz / 1000u) : -1;     /* (-1: no room for its state) */
 }
