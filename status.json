@@ -5,8 +5,19 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-10T07:22:44Z",
+ "waiting": [
+  {
+   "id": "mini-fmaud-reset-a",
+   "who": "fmprobe",
+   "not_before": null
+  },
+  {
+   "id": "mini-fmbank-a",
+   "who": "fmprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-10T07:29:58Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +63,5 @@
   "last": "busy",
   "since": "2026-12-10T07:12:22Z"
  },
- "updated": "2026-12-10T07:23:02Z"
+ "updated": "2026-12-10T07:29:58Z"
 }
