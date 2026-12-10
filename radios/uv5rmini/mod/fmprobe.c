@@ -72,7 +72,8 @@
                                            6: the buffer's format (fp_fmt), the Pluto keying CW;
                                            7: audio (fp_audio), the buffer decimated, the Pluto
                                               sending a tone;
-                                           8: the bank map (fp_bankmap), receive only */
+                                           8: the bank map (fp_bankmap), receive only;
+                                           9: the lock check (fp_lockchk), receive only */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -800,6 +801,61 @@ static void fp_bankmap(void) {
   }
 }
 
+/* ---- the lock check (FP_MODE 9) ----
+ * The bank map (run mini-fmbank-a) heard stations with banks 0-25 at VCO 4,394-4,495 MHz, above
+ * JieLi's table (to 4,263): locked there, or the VCO railed at a bank's edge that happens to land
+ * on a station? The discriminator tells: locked on a station, the buffer's mean over 64 halves
+ * (54 ms, the programme averages out) is near 0; railed, the station sits off-centre (mean =
+ * -337 x offset kHz) or is not there. "fp lk F DY V BANK pw MEAN STD" per bank. */
+static void fp_lockchk(void) {
+  static const u32 pt[8][4] = {        /* f kHz, dy, first bank, last bank */
+      {95800u, 11u, 40u, 75u},         /* VCO 4,120: inside the table (the reference) */
+      {95800u, 12u, 0u, 20u},          /* 4,495 */
+      {93700u, 12u, 0u, 30u},          /* 4,394 */
+      {88100u, 13u, 0u, 20u},          /* 4,469 */
+      {107700u, 11u, 50u, 75u},        /* 4,644: expected railed */
+      {120000u, 9u, 20u, 60u},         /* 4,243: the crystal's 5th, unmodulated, inside */
+      {120000u, 10u, 0u, 12u},         /* 4,714 */
+      {95800u, 10u, 110u, 127u}};      /* 3,746: under the table */
+  for (int i = 0; i < 8 && !fp_stop; i++) {
+    u32 f = pt[i][0], dy = pt[i][1], r = 4u * dy, v = r * (f - FP_IF_KHZ);
+    for (u32 b = pt[i][2]; b <= pt[i][3] && !fp_stop; b++) {
+      int pw, nz;
+      fp_tune_vco(v, dy, 0, (int)b);
+      fp_level(&pw, &nz);
+      int64_t sum = 0, sq = 0;
+      u32 bb = FM_HF_CON1 & 0x20u, n = 0;
+      for (int h = 0; h < 64; h++) {
+        u32 now, spin = 0;
+        while ((now = FM_HF_CON1 & 0x20u) == bb && ++spin < 4000000u) {}
+        if (now == bb) break;
+        bb = now;
+        const int32_t *src = now ? fm_adc_dat : fm_adc_dat + 512;
+        for (int k = 0; k < 512; k += 8) {
+          int32_t x = src[k];
+          sum += x;
+          sq += (int64_t)x * x;
+          n++;
+        }
+      }
+      int32_t mean = n ? (int32_t)(sum / (int64_t)n) : 0;
+      int64_t var = n ? sq / (int64_t)n - (int64_t)mean * mean : 0;
+      u32 sd = 0;
+      while ((int64_t)(sd + 64u) * (sd + 64u) <= var) sd += 64u;
+      ln_start("fp lk");
+      ln_int((int32_t)f);
+      ln_int((int32_t)dy);
+      ln_int((int32_t)(v / 1000u));
+      ln_int((int32_t)b);
+      ln_int(pw);
+      ln_int(mean);
+      ln_int((int32_t)sd);
+      ln_end();
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -905,6 +961,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 8) {
     fp_bankmap();
+    goto done;
+  }
+  if (FP_MODE == 9) {
+    fp_lockchk();
     goto done;
   }
 
