@@ -1,12 +1,167 @@
 {
  "id": "mini-surffm-a",
- "status": "running",
- "since": "2026-12-10T21:51:19Z",
+ "who": "fmprobe",
+ "started": "2026-12-10T21:51:22Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-10T21:51:22Z",
+   "ended": "2026-12-10T21:51:22Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-10T21:51:22Z",
+   "ended": "2026-12-10T21:51:24Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-10T21:51:24Z",
+   "ended": "2026-12-10T21:52:24Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-10T21:52:24Z",
+   "ended": "2026-12-10T21:52:58Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-10T21:52:58Z",
+   "ended": "2026-12-10T21:53:18Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-10T21:53:18Z",
+   "ended": "2026-12-10T21:53:51Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-10T21:53:51Z",
+   "ended": "2026-12-10T21:54:11Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-10T21:54:11Z",
+   "ended": "2026-12-10T21:54:45Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-10T21:54:45Z",
+   "ended": "2026-12-10T21:55:05Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-10T21:55:05Z",
+   "ended": "2026-12-10T21:55:38Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-10T21:55:38Z",
+   "ended": "2026-12-10T21:55:58Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "pluto",
+   "started": "2026-12-10T21:55:58Z",
+   "ended": "2026-12-10T21:56:32Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "wait",
+   "started": "2026-12-10T21:56:32Z",
+   "ended": "2026-12-10T21:56:52Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "pluto",
+   "started": "2026-12-10T21:56:52Z",
+   "ended": "2026-12-10T21:57:25Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "wait",
+   "started": "2026-12-10T21:57:25Z",
+   "ended": "2026-12-10T21:57:45Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "pluto",
+   "started": "2026-12-10T21:57:45Z",
+   "ended": "2026-12-10T21:58:19Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "wait",
+   "started": "2026-12-10T21:58:19Z",
+   "ended": "2026-12-10T21:58:39Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "pluto",
+   "started": "2026-12-10T21:58:39Z",
+   "ended": "2026-12-10T21:59:12Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "wait",
+   "started": "2026-12-10T21:59:12Z",
+   "ended": "2026-12-10T21:59:32Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "wait",
+   "started": "2026-12-10T21:59:32Z",
+   "ended": "2026-12-10T22:00:02Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-7311f958e375",
+ "head": "7311f958e375bd716ecbe3e0bc03cad8a0036ce9",
+ "ended": "2026-12-10T22:00:02Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9cdf2a9a3279b572740950922f195037f6e26f6e",
   "path": "jobs/mini-surffm-a"
  },
  "runner_commit": "7311f958e375bd716ecbe3e0bc03cad8a0036ce9",
- "updated": "2026-12-10T21:51:19Z"
+ "updated": "2026-12-10T22:00:03Z"
 }
