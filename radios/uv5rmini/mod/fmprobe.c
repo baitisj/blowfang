@@ -76,7 +76,8 @@
                                            9: the lock check (fp_lockchk), receive only;
                                            10: the bank calibration above the table (fp_bankcal);
                                            11: the debug tap (fp_dbgtap), the Pluto keying CW;
-                                           12: the bit hunt (fp_bithunt), the Pluto keying CW */
+                                           12: the bit hunt (fp_bithunt), the Pluto keying CW;
+                                          13: the channel filter (fp_chanfilt), a Pluto tone ladder */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -1187,6 +1188,185 @@ static void fp_bithunt(void) {
   }
 }
 
+/* ---- the channel filter (FP_MODE 13) ----
+ * Run mini-fmbits-a/-b/-c (12-10): no register bit gives I/Q or raw IF. But the channel filter is
+ * ours to write: fm_hw_init loads cs75_coeff, 16 words, into HF_CRAM: taps 0-31 of a symmetric
+ * 64-tap FIR, two s16 a word (tap 2k low half), the hardware mirrors the rest (JieLi's 64-word
+ * cs_table_H75_LSEEK holds the same taps whole). At 601.6 kS/s its -3 dB edge is 78 kHz ("75"),
+ * noise bandwidth ~69 kHz: broadcast FM. A 2 m FM signal (+-2.5 kHz deviation) needs ~+-8 kHz.
+ * Two narrow sets (remez, 64 taps, same DC gain 35,300): n8 (pass 8, stop 30 kHz, noise bandwidth
+ * 15 kHz) and m15 (pass 15, stop 45, 25 kHz). Each is loaded by fm_hw_init's own sequence with our
+ * table, then the tune. Lines:
+ *  "fp rs FILT D pw": the Pluto fixed on FP_LISTEN_KHZ, the tuner D kHz off: the filter's shape
+ *  "fp cf FILT pw ms tone mean": 2,048 audio samples (boxcar /64, 9.4 kS/s, 0.22 s): mean square
+ *  after the mean, the 1 kHz tone's part of it (Goertzel), the mean (carrier offset). The three
+ *  filters in turn, over and over, while the Pluto steps its level: SNR pairs at each level. */
+#ifndef FP_CF_S
+#define FP_CF_S 200u
+#endif
+static const u32 cs_stock[16] = {
+    0xFFF4FFFAu,
+    0x001EFFF9u,
+    0x00F30073u,
+    0x01A70171u,
+    0x00820158u,
+    0xFEC3FF78u,
+    0xFFCCFEDCu,
+    0x01C1010Cu,
+    0xFFBB0148u,
+    0xFD71FE07u,
+    0x0152FEB5u,
+    0x03B6039Fu,
+    0xFC3600D2u,
+    0xFA22F8E4u,
+    0x0D84017Eu,
+    0x21F81A06u,
+};
+static const u32 cs_n8[16] = {
+    0xFFCBFFC1u,
+    0xFFA1FFB7u,
+    0xFF72FF8Au,
+    0xFF4AFF5Cu,
+    0xFF36FF3Cu,
+    0xFF49FF3Au,
+    0xFF94FF67u,
+    0x0022FFD2u,
+    0x00F70084u,
+    0x020F017Cu,
+    0x035602AEu,
+    0x04B20404u,
+    0x0600055Du,
+    0x071A0695u,
+    0x07E00789u,
+    0x0839081Bu,
+};
+static const u32 cs_m15[16] = {
+    0x00170002u,
+    0x002F001Eu,
+    0x00500040u,
+    0x0060005Cu,
+    0x00400058u,
+    0xFFDB0017u,
+    0xFF39FF90u,
+    0xFE8DFEDFu,
+    0xFE31FE4Eu,
+    0xFE8FFE42u,
+    0xFFF9FF20u,
+    0x027A011Au,
+    0x05BD040Cu,
+    0x091E0777u,
+    0x0BCD0A98u,
+    0x0D190CA8u,
+};
+#define FM_HF_CRAM R(0x1F1718u)
+/* fm_hw_init's writes (fm_init.c.o) with our table, then fm_init's enables, then the tune */
+static void fp_load_cs(const u32 *w, u32 khz, u32 dy) {
+  FM_CON = 0x4001u;
+  delay(10);
+  FM_CON |= 9u;
+  delay(10);
+  FM_ADC_CON1 |= 0x80000000u;
+  for (int i = 0; i < 16; i++) {
+    FM_HF_CRAM = w[i];
+    delay(2);
+  }
+  FM_ADC_CON = 30u;
+  delay(10);
+  FM_ADC_CON1 = 0x8007F9FEu;
+  delay(10);
+  FM_BASE = (u32)fm_adc_dat_t;
+  delay(10);
+  FM_HF_CON1 = 1u;
+  delay(10);
+  FM_HF_CON1 |= 0x2000u;
+  delay(10);
+  FM_ADC_CON |= 1u;
+  FM_CON |= 16u;
+  delay(10);
+  FM_CON |= 1u;
+  delay(10);
+  FM_ADC_CON |= 16u;
+  delay(10);
+  fm_agc();
+  fp_tune(khz, dy);
+  A->delay_us(30000);
+}
+#define CF_N 2048u
+/* 2 cos(2 pi 1000 / 9400) in Q14 */
+#define CF_GC 25521
+static int fp_cf_measure(int32_t *ms, int32_t *tone, int32_t *mean) {
+  u32 got = 0, b = FM_HF_CON1 & 0x20u;
+  while (got < CF_N) {
+    u32 now, spin = 0;
+    while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+    if (now == b) return 0;
+    b = now;
+    const int32_t *src = now ? fm_adc_dat : fm_adc_dat + 512;
+    for (int k = 0; k < 8 && got < CF_N; k++) {
+      int32_t acc = 0;
+      for (int i = 0; i < 64; i++) acc += src[k * 64 + i];
+      aud[got++] = (int16_t)(acc / 64 > 32767 ? 32767 : acc / 64 < -32768 ? -32768 : acc / 64);
+    }
+  }
+  int64_t s = 0;
+  for (u32 i = 0; i < CF_N; i++) s += aud[i];
+  int32_t m = (int32_t)(s / (int64_t)CF_N);
+  int64_t e = 0, s1 = 0, s2 = 0;
+  for (u32 i = 0; i < CF_N; i++) {
+    int64_t x = aud[i] - m;
+    e += x * x;
+    int64_t s0 = x + ((CF_GC * s1) >> 14) - s2;
+    s2 = s1;
+    s1 = s0;
+  }
+  int64_t p = s1 * s1 + s2 * s2 - ((CF_GC * s1) >> 14) * s2;
+  *ms = (int32_t)(e / (int64_t)CF_N);
+  *tone = (int32_t)(2 * p / ((int64_t)CF_N * CF_N));
+  *mean = m;
+  return 1;
+}
+static void fp_chanfilt(void) {
+  static const u32 *const tab[3] = {cs_stock, cs_n8, cs_m15};
+  static const char *const fn[3] = {"stock", "n8", "m15"};
+  static const int16_t off[12] = {0, 4, 8, 12, 16, 20, 25, 30, 40, 60, 80, -16};
+  u32 khz = FP_LISTEN_KHZ, dy = fp_dy(khz);
+  int pw, nz;
+  fp_load_cs(cs_stock, khz, dy);
+  fp_wait_level(1, 60000u, &pw, &nz);
+  for (int f = 0; f < 3 && !fp_stop; f++) {
+    fp_load_cs(tab[f], khz, dy);
+    for (int i = 0; i < 12; i++) {
+      fp_tune((u32)((int32_t)khz + off[i]), dy);
+      A->delay_us(20000);
+      fp_level(&pw, &nz);
+      ln_start("fp rs ");
+      ln_raw(fn[f]);
+      ln_int(off[i]);
+      ln_int(pw);
+      ln_end();
+    }
+    if (A->poll()) fp_stop = 1;
+  }
+  u32 t0 = A->ms();
+  while (!fp_stop && A->ms() - t0 < FP_CF_S * 1000u) {
+    for (int f = 0; f < 3 && !fp_stop; f++) {
+      int32_t ms = 0, tone = 0, mean = 0;
+      fp_load_cs(tab[f], khz, dy);
+      fp_level(&pw, &nz);
+      int ok = fp_cf_measure(&ms, &tone, &mean);
+      ln_start("fp cf ");
+      ln_raw(fn[f]);
+      ln_int(pw);
+      ln_int(ok ? ms : -1);
+      ln_int(tone);
+      ln_int(mean);
+      ln_end();
+    }
+    if (A->poll()) fp_stop = 1;
+  }
+  fp_load_cs(cs_stock, khz, dy);
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -1308,6 +1488,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 12) {
     fp_bithunt();
+    goto done;
+  }
+  if (FP_MODE == 13) {
+    fp_chanfilt();
     goto done;
   }
 
