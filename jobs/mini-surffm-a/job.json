@@ -1,0 +1,165 @@
+{
+ "id": "mini-surffm-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 14,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:surffm.m5u",
+   "sha256": "eabe7bb2038870d4d93c7a4a9a09f95bfbdb0256d202a87ed1e0f382b8c316be",
+   "seconds": 480,
+   "timeout": 540,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-25s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-35",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-25s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-35",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-25s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-35",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-25s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-35",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-25s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-35",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-25s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-35",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-25s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-35",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-25s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-35",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  }
+ ]
+}
