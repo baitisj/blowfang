@@ -119,9 +119,24 @@ ENC_DEPS := \
 	$(SOTTO)/fixed/sotto_fx_slim.c \
 	$(SOTTO)/fixed/fx_math.c \
 	$(SOTTO)/fixed/fx_tables.c
-$(B)/enc.o: enc.c $(ENC_DEPS)
+# The encoder's hottest functions run from RAM, not through the flash cache (after image 9; the pitch
+# thread's profile at 120 MHz, 12-10: about 2.6 ms of a 6.2 ms block in the first four, frame_costs
+# about 0.95 ms more). Their sections are renamed .ram_text.* (sys.ld puts those in .data, which
+# crt0 copies to RAM), and enc.o is built with the far-call code model, since RAM and the flash
+# are 30 MB apart and a plain call reaches only 2 MB. pi32_lint runs over the linked ELF as before.
+ENC_RAM := \
+	harm_fit \
+	fx_fft \
+	fx_fft_bfly_grp \
+	fx_fft_bfly1 \
+	nlp_dft_pair \
+	fx_nlp_dft \
+	refine \
+	frame_costs
+$(B)/enc.o: enc.c $(ENC_DEPS) Makefile
 	@mkdir -p $(B)
-	$(CC) $(CFLAGS) -I ../mod -isystem ../mod/libc -c $< -o $@
+	$(CC) $(CFLAGS) -mllvm -pi32v2-large-program -I ../mod -isystem ../mod/libc -c $< -o $@
+	$(OBJCOPY) $(foreach f,$(ENC_RAM),--rename-section .text.$(f)=.ram_text.$(f)) $@
 
 $(B)/mod_core.o: $(COMMON)/mod_core.c $(COMMON)/mod_core.h
 	@mkdir -p $(B)

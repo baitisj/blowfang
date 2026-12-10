@@ -21,6 +21,7 @@ void bt_crumb_say(void);                /* bt.c: where a Bluetooth run the watch
 void sys_say(const char *s);
 void sys_say_q(const char *s);          /* image 9: queued, sent by DMA meanwhile (main.c) */
 void sys_pump(void);                    /* starts the next queued line when the last is out */
+extern u32 sys_q_live;                  /* nonzero while queued lines wait: the module calls pump only then */
 void sys_house(void);                   /* the watchdog, the knob, the cable, the clock */
 /* what the cable asked of the image while a module runs: the report, the measuring line and,
    when the panel is free (no block of pixels open), the screen */

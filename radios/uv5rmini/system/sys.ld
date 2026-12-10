@@ -39,7 +39,8 @@ SECTIONS {
     . = ALIGN(4);
     __text_end = .;
   } > flash
-  .data : ALIGN(4) { __data_start = .; *(.data*) *(.*_data) . = ALIGN(4); __data_end = .; } > ram AT> flash
+  /* .ram_text.*: code that runs from RAM (system/Makefile ENC_RAM, the encoder's hottest functions) */
+  .data : ALIGN(4) { __data_start = .; *(.data*) *(.*_data) *(.ram_text*) . = ALIGN(4); __data_end = .; } > ram AT> flash
   __data_load = LOADADDR(.data);
   .bss (NOLOAD) : ALIGN(4) {
     __bss_start = .;

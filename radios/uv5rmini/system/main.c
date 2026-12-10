@@ -323,6 +323,7 @@ static struct {
     u32 n;
 } sayq[SAYQ_N] __attribute__((aligned(4)));
 static u32 sayq_rd, sayq_wr, sayq_sending;        /* rd..wr waiting; sending: rd is on the wire */
+u32 sys_q_live;                                   /* nonzero while a line waits or is on the wire */
 
 void sys_pump(void)
 {
@@ -334,6 +335,7 @@ void sys_pump(void)
     }
     if (sayq_rd != sayq_wr && uart_tx_start(sayq[sayq_rd % SAYQ_N].b, sayq[sayq_rd % SAYQ_N].n) == 0)
         sayq_sending = 1;
+    sys_q_live = sayq_sending | (sayq_rd != sayq_wr);
 }
 
 static void sayq_drain(void)
@@ -345,6 +347,7 @@ static void sayq_drain(void)
     }
     sayq_rd = sayq_wr;                            /* (a transmitter that never finished) */
     sayq_sending = 0;
+    sys_q_live = 0;
 }
 
 void sys_say_q(const char *s)
