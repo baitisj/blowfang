@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmlock-a",
+ "status": "queued",
+ "queued": "2026-12-10T07:41:41Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "2ad7eda367e1563256b029dc5ba176db9b1f7eab",
+  "path": "jobs/mini-fmlock-a"
+ },
+ "runner_commit": "b419ece74e52759474259960e0b628e95462e40c",
+ "updated": "2026-12-10T07:41:41Z"
+}
