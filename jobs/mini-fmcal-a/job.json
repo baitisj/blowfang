@@ -1,0 +1,25 @@
+{
+ "id": "mini-fmcal-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmcal.m5u",
+   "sha256": "4ea62ab01a6b5813a3756cc1f522dac5bd2ab970f4b47a3f13833abc3893c60f",
+   "expect": "hung",
+   "seconds": 300,
+   "timeout": 360
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
