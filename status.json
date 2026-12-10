@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-fmpark-b",
-  "who": "fmprobe",
-  "since": "2026-12-10T06:59:15Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "mini-fmpark-reset-b",
@@ -16,7 +12,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-10T07:01:19Z",
+ "last_poll": "2026-12-10T07:06:28Z",
  "error": null,
  "update": null,
  "battery": {
@@ -46,13 +42,13 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-10T06:59:17Z",
+   "utc": "2026-12-10T07:06:28Z",
    "state": "OK",
    "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 740,
    "n8": 185,
    "mv": 8047,
-   "seen": "2026-12-10T06:59:17Z"
+   "seen": "2026-12-10T07:06:28Z"
   }
  },
  "saver": {
@@ -62,5 +58,5 @@
   "last": "busy",
   "since": "2026-12-10T06:52:57Z"
  },
- "updated": "2026-12-10T07:01:19Z"
+ "updated": "2026-12-10T07:06:28Z"
 }

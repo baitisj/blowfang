@@ -1,0 +1,130 @@
+2026-12-10T06:59:17Z job mini-fmpark-b by fmprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5 at 66fd351a1fa550afb9ea54d1061a7af1ba29d69f
+2026-12-10T06:59:17Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-10T06:59:18Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=54705 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-10T06:59:18Z   {
+2026-12-10T06:59:18Z    "bat": "741",
+2026-12-10T06:59:18Z    "batt_mv": 8058,
+2026-12-10T06:59:18Z    "batt_n8": 185,
+2026-12-10T06:59:18Z    "batt_raw": 741,
+2026-12-10T06:59:18Z    "bop": "235",
+2026-12-10T06:59:18Z    "build": 8,
+2026-12-10T06:59:18Z    "bus": "09",
+2026-12-10T06:59:18Z    "cal": "1",
+2026-12-10T06:59:18Z    "dbm_est": -112,
+2026-12-10T06:59:18Z    "hz": "440850000",
+2026-12-10T06:59:18Z    "key": "FF",
+2026-12-10T06:59:18Z    "keys": "none",
+2026-12-10T06:59:18Z    "lcdfault": "0",
+2026-12-10T06:59:18Z    "lv": "07C",
+2026-12-10T06:59:18Z    "mod": "4",
+2026-12-10T06:59:18Z    "mon": "0",
+2026-12-10T06:59:18Z    "ms": "54705",
+2026-12-10T06:59:18Z    "mv": "8058",
+2026-12-10T06:59:18Z    "nor": "C46015",
+2026-12-10T06:59:18Z    "pa_most": 180,
+2026-12-10T06:59:18Z    "pam": "B4",
+2026-12-10T06:59:18Z    "ptt": "0",
+2026-12-10T06:59:18Z    "r30": "BFF1",
+2026-12-10T06:59:18Z    "rf": "4829",
+2026-12-10T06:59:18Z    "rf_chip_ok": true,
+2026-12-10T06:59:18Z    "spi": "41BB07FF",
+2026-12-10T06:59:18Z    "spi_id": "83760F",
+2026-12-10T06:59:18Z    "sq": "0",
+2026-12-10T06:59:18Z    "tkf": "0",
+2026-12-10T06:59:18Z    "tune": "1",
+2026-12-10T06:59:18Z    "tx_power_ok": 1,
+2026-12-10T06:59:18Z    "wd": "1C"
+2026-12-10T06:59:18Z   }
+2026-12-10T06:59:18Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=54705 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-10T06:59:18Z step 1 (mini.system) rc=0
+2026-12-10T06:59:18Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-lo144857.cf32 --hz 144857000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-lo144857.cf32: 8.0 s on 144857000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-lo144857.cf32), floor -79.7 dBFS, signal on 1%
+2026-12-10T06:59:28Z step 2 (pluto) rc=0
+2026-12-10T06:59:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-3lo434571.cf32 --hz 434571000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-3lo434571.cf32: 8.0 s on 434571000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-3lo434571.cf32), floor -78.9 dBFS, signal on 2%
+2026-12-10T06:59:38Z step 3 (pluto) rc=0
+2026-12-10T06:59:38Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-lo167857.cf32 --hz 167857000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-lo167857.cf32: 8.0 s on 167857000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-lo167857.cf32), floor -78.7 dBFS, signal on 2%
+2026-12-10T06:59:48Z step 4 (pluto) rc=0
+2026-12-10T06:59:48Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-fmpark-b/fmpark2.m5u 480
+2026-12-10T06:59:50Z step 5 (mini.system) rc=0
+2026-12-10T07:00:40Z step 6 (wait) rc=0
+2026-12-10T07:00:40Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-lo144857.cf32 --hz 144857000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-lo144857.cf32: 8.0 s on 144857000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-lo144857.cf32), floor -79.7 dBFS, signal on 1%
+2026-12-10T07:00:50Z step 7 (pluto) rc=0
+2026-12-10T07:00:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-3lo434571.cf32 --hz 434571000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-3lo434571.cf32: 8.0 s on 434571000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-3lo434571.cf32), floor -78.9 dBFS, signal on 2%
+2026-12-10T07:01:00Z step 8 (pluto) rc=0
+2026-12-10T07:01:00Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-2lo289714.cf32 --hz 289714000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-2lo289714.cf32: 8.0 s on 289714000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-2lo289714.cf32), floor -77.9 dBFS, signal on 4%
+2026-12-10T07:01:10Z step 9 (pluto) rc=0
+2026-12-10T07:01:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-f147000.cf32 --hz 147000000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-f147000.cf32: 8.0 s on 147000000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-f147000.cf32), floor -77.8 dBFS, signal on 2%
+2026-12-10T07:01:20Z step 10 (pluto) rc=0
+2026-12-10T07:01:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-hi149143.cf32 --hz 149143000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-hi149143.cf32: 8.0 s on 149143000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-hi149143.cf32), floor -79.7 dBFS, signal on 1%
+2026-12-10T07:01:30Z step 11 (pluto) rc=0
+2026-12-10T07:01:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-lo144857b.cf32 --hz 144857000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-lo144857b.cf32: 8.0 s on 144857000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-lo144857b.cf32), floor -79.7 dBFS, signal on 1%
+2026-12-10T07:01:40Z step 12 (pluto) rc=0
+2026-12-10T07:03:20Z step 13 (wait) rc=0
+2026-12-10T07:03:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p1-lo144857.cf32 --hz 144857000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p1-lo144857.cf32: 8.0 s on 144857000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p1-lo144857.cf32), floor -79.6 dBFS, signal on 1%
+2026-12-10T07:03:30Z step 14 (pluto) rc=0
+2026-12-10T07:03:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p1-lo202800.cf32 --hz 202800000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p1-lo202800.cf32: 8.0 s on 202800000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p1-lo202800.cf32), floor -80.0 dBFS, signal on 1%
+2026-12-10T07:03:40Z step 15 (pluto) rc=0
+2026-12-10T07:04:50Z step 16 (wait) rc=0
+2026-12-10T07:04:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-lo167857.cf32 --hz 167857000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-lo167857.cf32: 8.0 s on 167857000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-lo167857.cf32), floor -78.6 dBFS, signal on 2%
+2026-12-10T07:05:00Z step 17 (pluto) rc=0
+2026-12-10T07:05:00Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-3lo503571.cf32 --hz 503571000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-3lo503571.cf32: 8.0 s on 503571000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-3lo503571.cf32), floor -79.1 dBFS, signal on 2%
+2026-12-10T07:05:10Z step 18 (pluto) rc=0
+2026-12-10T07:05:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe rx /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-f170000.cf32 --hz 170000000 --seconds 8 --gain 50
+/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-f170000.cf32: 8.0 s on 170000000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-f170000.cf32), floor -78.5 dBFS, signal on 2%
+2026-12-10T07:05:20Z step 19 (pluto) rc=0
+2026-12-10T07:05:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-lo144857.cf32 --span 20000
+base-lo144857.cf32: lines within +-20000 Hz of 144857000 (10 Hz bins, floor -101.4 dBFS): +0 Hz 16.3 dB, +50 Hz 12.9 dB, -50 Hz 12.4 dB, -100 Hz 10.0 dB, +100 Hz 9.9 dB
+2026-12-10T07:05:21Z step 20 (pluto) rc=0
+2026-12-10T07:05:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-3lo434571.cf32 --span 20000
+base-3lo434571.cf32: lines within +-20000 Hz of 434571000 (10 Hz bins, floor -99.1 dBFS): +0 Hz 15.1 dB, +50 Hz 11.2 dB, -50 Hz 11.0 dB, -100 Hz 8.9 dB, +120 Hz 8.5 dB
+2026-12-10T07:05:21Z step 21 (pluto) rc=0
+2026-12-10T07:05:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/base-lo167857.cf32 --span 20000
+base-lo167857.cf32: lines within +-20000 Hz of 167857000 (10 Hz bins, floor -98.2 dBFS): +0 Hz 13.4 dB, -50 Hz 9.8 dB, +50 Hz 8.9 dB, -120 Hz 7.5 dB, +130 Hz 7.1 dB
+2026-12-10T07:05:22Z step 22 (pluto) rc=0
+2026-12-10T07:05:22Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-lo144857.cf32 --span 20000
+p0-lo144857.cf32: lines within +-20000 Hz of 144857000 (10 Hz bins, floor -101.5 dBFS): +0 Hz 16.9 dB, +50 Hz 12.6 dB, -50 Hz 12.3 dB, -100 Hz 11.1 dB, +100 Hz 10.5 dB
+2026-12-10T07:05:22Z step 23 (pluto) rc=0
+2026-12-10T07:05:22Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-3lo434571.cf32 --span 20000
+p0-3lo434571.cf32: lines within +-20000 Hz of 434571000 (10 Hz bins, floor -99.1 dBFS): +0 Hz 14.6 dB, -50 Hz 10.6 dB, +50 Hz 10.4 dB, -100 Hz 9.0 dB, +100 Hz 8.8 dB
+2026-12-10T07:05:23Z step 24 (pluto) rc=0
+2026-12-10T07:05:23Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-2lo289714.cf32 --span 20000
+p0-2lo289714.cf32: lines within +-20000 Hz of 289714000 (10 Hz bins, floor -96.0 dBFS): +0 Hz 11.3 dB, -50 Hz 8.4 dB, +50 Hz 7.8 dB, -130 Hz 5.8 dB, +100 Hz 5.7 dB
+2026-12-10T07:05:23Z step 25 (pluto) rc=0
+2026-12-10T07:05:23Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-f147000.cf32 --span 20000
+p0-f147000.cf32: lines within +-20000 Hz of 147000000 (10 Hz bins, floor -98.5 dBFS): -18670 Hz 20.9 dB, -18770 Hz 20.5 dB, -18570 Hz 19.6 dB, -14770 Hz 19.4 dB, +19230 Hz 19.1 dB
+2026-12-10T07:05:24Z step 26 (pluto) rc=0
+2026-12-10T07:05:24Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-hi149143.cf32 --span 20000
+p0-hi149143.cf32: lines within +-20000 Hz of 149143000 (10 Hz bins, floor -101.5 dBFS): +0 Hz 17.0 dB, -50 Hz 12.2 dB, +50 Hz 12.1 dB, +100 Hz 10.0 dB, -100 Hz 9.6 dB
+2026-12-10T07:05:24Z step 27 (pluto) rc=0
+2026-12-10T07:05:24Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p0-lo144857b.cf32 --span 20000
+p0-lo144857b.cf32: lines within +-20000 Hz of 144857000 (10 Hz bins, floor -101.5 dBFS): +0 Hz 16.6 dB, -50 Hz 12.7 dB, +50 Hz 12.3 dB, +120 Hz 10.7 dB, -100 Hz 9.7 dB
+2026-12-10T07:05:25Z step 28 (pluto) rc=0
+2026-12-10T07:05:25Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p1-lo144857.cf32 --span 20000
+p1-lo144857.cf32: lines within +-20000 Hz of 144857000 (10 Hz bins, floor -101.1 dBFS): +0 Hz 16.2 dB, +50 Hz 12.3 dB, -50 Hz 11.8 dB, +100 Hz 10.1 dB, -100 Hz 10.0 dB
+2026-12-10T07:05:25Z step 29 (pluto) rc=0
+2026-12-10T07:05:25Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p1-lo202800.cf32 --span 20000
+p1-lo202800.cf32: lines within +-20000 Hz of 202800000 (10 Hz bins, floor -101.8 dBFS): +0 Hz 17.2 dB, -60 Hz 13.1 dB, +50 Hz 12.3 dB, +100 Hz 10.6 dB, +8470 Hz 10.4 dB
+2026-12-10T07:05:26Z step 30 (pluto) rc=0
+2026-12-10T07:05:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-lo167857.cf32 --span 20000
+p2-lo167857.cf32: lines within +-20000 Hz of 167857000 (10 Hz bins, floor -98.2 dBFS): +0 Hz 13.5 dB, -50 Hz 9.4 dB, +50 Hz 9.4 dB, -100 Hz 7.8 dB, +100 Hz 7.3 dB
+2026-12-10T07:05:26Z step 31 (pluto) rc=0
+2026-12-10T07:05:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-3lo503571.cf32 --span 20000
+p2-3lo503571.cf32: lines within +-20000 Hz of 503571000 (10 Hz bins, floor -99.8 dBFS): +0 Hz 15.9 dB, -50 Hz 11.9 dB, +60 Hz 11.7 dB, -100 Hz 9.5 dB, -150 Hz 9.3 dB
+2026-12-10T07:05:27Z step 32 (pluto) rc=0
+2026-12-10T07:05:27Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-66fd351a1fa5/tools/pluto_bench.py --as fmprobe peaks /home/baitisj/blowfang-work/runs/queue/mini-fmpark-b/p2-f170000.cf32 --span 20000
+p2-f170000.cf32: lines within +-20000 Hz of 170000000 (10 Hz bins, floor -98.2 dBFS): +0 Hz 13.3 dB, +50 Hz 9.7 dB, -50 Hz 9.0 dB, +100 Hz 7.7 dB, -100 Hz 7.6 dB
+2026-12-10T07:05:27Z step 33 (pluto) rc=0
+2026-12-10T07:06:27Z stopping a background mini.system still running at the job's end
+2026-12-10T07:06:27Z job mini-fmpark-b done
