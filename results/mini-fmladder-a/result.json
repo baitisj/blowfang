@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmladder-a",
+ "status": "queued",
+ "queued": "2026-12-10T01:34:57Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "02999d4e63d65647abbd222380b6143c06f74e0b",
+  "path": "jobs/mini-fmladder-a"
+ },
+ "runner_commit": "a9274f3cefa7199f05ecc2d8f718bb5c68c99341",
+ "updated": "2026-12-10T01:34:57Z"
+}
