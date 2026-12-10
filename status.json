@@ -9,8 +9,14 @@
   "who": "mini",
   "since": "2026-12-10T01:05:29Z"
  },
- "waiting": [],
- "last_poll": "2026-12-10T01:07:29Z",
+ "waiting": [
+  {
+   "id": "mini-fm2m-c",
+   "who": "fmprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-10T01:09:32Z",
  "error": null,
  "update": null,
  "battery": {
@@ -56,5 +62,5 @@
   "last": "module running",
   "since": "2026-12-09T21:19:47Z"
  },
- "updated": "2026-12-10T01:07:29Z"
+ "updated": "2026-12-10T01:09:32Z"
 }
