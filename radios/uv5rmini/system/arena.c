@@ -30,6 +30,7 @@
 #include "arena.h"
 #include "rf.h"
 #include "tick.h"
+#include "enc.h"
 #include "../mod/mini_mod.h"
 #include "../../../c/common/mod_core.h"
 
@@ -38,6 +39,9 @@
 #define LINE_MAX 300u              /* a BFMD line carries up to 128 bytes */
 #define DATA_MAX 128u
 #define STOP_GRACE_MS 2000u
+/* (image 9) while the module is keyed the grace waits for the over to end (an ID in Morse at a
+ * stop takes about 4 s), but never past one more transmit cap: the over is cut at RF_TX_MAX_MS */
+#define STOP_GRACE_MAX_MS (STOP_GRACE_MS + RF_TX_MAX_MS)
 
 enum { IDLE, LOADING, RUNNING };
 static u8 state, last = '0';       /* last: what the report's mod= says */
@@ -214,8 +218,10 @@ static u8 win_open;            /* a module's block of pixels is open on the pane
  * when it is up), so a keyed module that still calls the image cannot stay keyed. */
 static int api_poll(void)
 {
-    rf_tx_poll();
-    if (stop_asked && tick_ms() - stop_ms > STOP_GRACE_MS) {
+    int keyed = rf_tx_poll();
+    u32 since = tick_ms() - stop_ms;
+
+    if (stop_asked && (since > STOP_GRACE_MAX_MS || (!keyed && since > STOP_GRACE_MS))) {
         rf_tx_off();
         for (;;)                                 /* it would not stop: the watchdog's */
             ;
@@ -364,6 +370,23 @@ static void api_px_end(void)
     win_open = 0;
 }
 
+/* level 6 (image 9): sotto squish (enc.c), and the radio chip's bus timed again (rf.c) */
+static const mm_enc_api_t enc_api = {
+    .state_bytes = enc_state_bytes,
+    .open = enc_open,
+    .block = enc_block,
+    .flush = enc_flush,
+    .pop = enc_pop,
+    .close = enc_close,
+};
+
+static uint32_t api_bus_retime(void)
+{
+    if (rf_tx_poll())
+        return 0;
+    return rf_bus_retime();
+}
+
 extern const mm_bt_api_t bt_api;            /* bt.c */
 const mm_api_t mm_image_api = {
     .abi = MM_ABI,
@@ -391,6 +414,8 @@ const mm_api_t mm_image_api = {
     .tx_pa_max = api_tx_pa_max,
     .batt = api_batt,
     .bt = &bt_api,
+    .enc = &enc_api,
+    .bus_retime = api_bus_retime,
 };
 
 /* ---- the lines it says ---- */

@@ -25,10 +25,11 @@
 #include "mm_arena.h"                   /* MM_ARENA, MM_ARENA_SIZE */
 
 #define MM_ABI 1
-#define MM_LEVEL 5                      /* the newest image's level: 1 image 4, 2 image 5 (hop),
+#define MM_LEVEL 6                      /* the newest image's level: 1 image 4, 2 image 5 (hop),
                                            3 image 6 (the guarded transmitter), 4 image 7 (the
                                            radio's own power limit and its battery), 5 image 8
-                                           (Bluetooth in the image) */
+                                           (Bluetooth in the image), 6 image 9 (sotto squish in
+                                           the image, the radio chip's bus timed again) */
 /* The level a module needs is given when it is built (tools/mini_mod.py build --level N, 1
    when nothing is said): it goes into the module's head, where an older image refuses it, and
    into MM_NEED_LEVEL for the module's own code. */
@@ -77,6 +78,22 @@ typedef struct mm_bt_api {
   void (*acl)(int type, const uint8_t *packet, int len);
   void *(*sym)(const char *name);
 } mm_bt_api_t;
+
+/* Level 6 (image 9) on: sotto squish (system/enc.h), the full sotto analysis with the slim
+ * 1200 coder, as image code; its state (state_bytes(), about 27.7 KB) lives in the module's
+ * arena. One 10 ms block of 8 kHz audio in (block), 40 ms superframes of 6 bytes out (pop, after
+ * every block: up to 16 wait); flush at the end of a talk. It needs the CPU at 120 MHz while it
+ * codes (6.5 ms a block on average, the worst superframe 47 ms of 40) and about one block of
+ * input queue beyond a superframe: the clock is the module's to set and put back (mod/hs_clk.h),
+ * and after a clock change bus_retime (in mm_api_t) times the radio chip's bus again. */
+typedef struct mm_enc_api {
+  uint32_t (*state_bytes)(void);
+  int (*open)(void *state, uint32_t bytes);     /* 4-byte aligned; 0, or -1 too small or unaligned */
+  int (*block)(const int16_t pcm[80]);           /* superframes now waiting */
+  int (*flush)(void);                            /* the talk's end: superframes now waiting */
+  int (*pop)(uint8_t sf[6]);                     /* 1 and the next superframe, or 0 */
+  void (*close)(void);
+} mm_enc_api_t;
 
 typedef struct mm_api {
   /* The shared BK48xx prefix (c/common/radio_api.h):
@@ -136,6 +153,14 @@ typedef struct mm_api {
   uint32_t (*batt)(void);
   /* level 5 (image 8) on: Bluetooth (mm_bt_api_t above) */
   const mm_bt_api_t *bt;
+  /* level 6 (image 9) on. enc: sotto squish (mm_enc_api_t above). bus_retime: the image times
+     the BK4829's bus once at its start, by a CPU loop at the clock of that moment; a module
+     that changes the CPU clock calls this after each change (and after putting it back), so
+     fd_read and fd_write keep their margins: it times the bus again, checks it, and gives
+     rf_bus() as the id line shows it (wait << 16 | microseconds a read), or 0 while keyed
+     (nothing is done then). */
+  const mm_enc_api_t *enc;
+  uint32_t (*bus_retime)(void);
 } mm_api_t;
 #define MM_TX_PA_MAX 0x20u              /* tx_on's clamp at level 3, and without a calibration */
 /* The battery's 10-bit reading in millivolts, on the stock firmware's own scale: its voltage
