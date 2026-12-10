@@ -82,3 +82,24 @@ def test_runner_passes_the_job(table, work):  # noqa: F811
     assert argv[argv.index("--jeff-ok") + 1] == "t-2m"
     st2 = dict(st, args=["steps", "/tmp/t.wav", "--gains", "-50", "--hz", "440850000"])
     assert "--jeff-ok" not in br.command(job("other", st2, freq_mhz="bench"), st2, br.run_dir("other"))[0]
+
+
+def test_standing_channel_any_job(monkeypatch, work):  # noqa: F811
+    monkeypatch.setattr(br, "jeff_ok_table", lambda job: jo)
+    assert jo.channel(145_750_000)["gain_max"] == -30.0
+    assert jo.channel(145_760_000) is None
+    monkeypatch.setattr(pl, "JEFF_OK", None)
+    assert pl.check_tx(145_750_000, 0, -50) == 145_750_000
+    assert pl.check_tx(145_750_000, -5_000, -30) == 145_755_000
+    for hz, off, gain in [(145_750_000, 0, -20), (145_765_000, 0, -50), (145_800_000, 0, -50)]:
+        with pytest.raises(SystemExit):
+            pl.check_tx(hz, off, gain)
+    with pytest.raises(SystemExit):
+        pl.check_tx(145_750_000, 0, -50, 400_000)                 # the LO and image outside the span
+    wav = str(work / "t.wav")
+    st = {"do": "pluto", "args": ["send", wav, "--gain", "-40", "--hz", "145750000"]}
+    assert br.check_job(job("anyone", st, freq_mhz="bench")) == []
+    assert [p for p in br.check_job(job("anyone", st, freq_mhz=440.850)) if "whole bench" in p]
+    near = dict(st, args=["send", wav, "--gain", "-40", "--hz", "145760000"])
+    assert [p for p in br.check_job(job("anyone", near, freq_mhz="bench")) if "Hz is outside" in p]
+    assert "--jeff-ok" not in br.command(job("anyone", st, freq_mhz="bench"), st, br.run_dir("anyone"))[0]
