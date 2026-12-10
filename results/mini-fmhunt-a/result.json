@@ -1,12 +1,12 @@
 {
  "id": "mini-fmhunt-a",
- "status": "queued",
- "queued": "2026-12-10T01:13:36Z",
+ "status": "cancelled",
+ "reason": "cancelled before it ran",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "59b44a42c54ec286ea114b6f75609aac22eb6445",
   "path": "jobs/mini-fmhunt-a"
  },
  "runner_commit": "d9718c0775a173629ce87bca3ba385d9775b1275",
- "updated": "2026-12-10T01:13:36Z"
+ "updated": "2026-12-10T01:33:06Z"
 }
