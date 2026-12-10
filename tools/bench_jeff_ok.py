@@ -11,12 +11,17 @@ import datetime
 
 # Standing channels outside 70 cm (Jeff 2026-12-09 5:06 PM PT: "add an appropriate 2m experimental
 # digi channel to our permanent allowances at the bench"; in the project's bench authorization):
-# any job, under a whole-bench claim, ID as AG7EW first and last, low power first.
+# any job, under a whole-bench claim, ID as AG7EW first and last, low power first. Jeff 2026-12-09
+# 11:05 PM PT: "Let's add 223.44 as another automated testing frequency" (1.25 m simplex).
 CHANNELS = {
     145_750_000: {
         "gain_max": -30.0,
         "why": "standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz"
                " miscellaneous and experimental segment), Jeff 2026-12-09",
+    },
+    223_440_000: {
+        "gain_max": -30.0,
+        "why": "standing 1.25 m simplex test channel, Jeff 2026-12-09 11:05 PM PT",
     },
 }
 CHANNEL_SPAN_HZ = 12_500    # the signal (25 kHz wide at most) stays inside its channel
