@@ -68,7 +68,8 @@
                                            2: a reset only (the watchdog), after a watch that returned;
                                            3: the known-signal listen (fp_listen);
                                            4: the divider hunt (fp_hunt);
-                                           5: the parks (fp_park), a Pluto listening for the LO */
+                                           5: the parks (fp_park), a Pluto listening for the LO;
+                                           6: the buffer's format (fp_fmt), the Pluto keying CW */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -345,17 +346,25 @@ static u32 fp_dy(u32 khz) {
 
 /* ---- step 7: the buffer ---- */
 static int32_t grab[512];
+static void fp_grab(const char *what, u32 khz, u32 dy, int pw, int nz);
 static void fp_iq(const char *what, u32 khz, int jieli) {
-  u32 dy = jieli ? 0 : fp_dy(khz), t0, toggles = 0, b, was;
+  u32 dy = jieli ? 0 : fp_dy(khz);
   if (jieli) fm_set_freq(khz, 1, 2);
   else if (dy) fp_tune(khz, dy);
   else return;
   int pw, nz;
   fp_level(&pw, &nz);
+  fp_grab(what, khz, dy, pw, nz);
+}
+
+/* the buffer's rate (half-buffer switches in 200 ms, 0 to skip) and the 512 words of the half
+ * just filled, as "fp iq WHAT KHZ DY PW NZ con1 X sw200ms N" and 32 "fp w" lines */
+static void fp_grab_n(const char *what, u32 khz, u32 dy, int pw, int nz, int rate) {
+  u32 t0, toggles = 0, b, was;
   was = FM_HF_CON1;
   b = was & 0x20u;
   t0 = A->ticks();
-  while (A->ticks() - t0 < 2000u) {               /* 200 ms */
+  while (rate && A->ticks() - t0 < 2000u) {       /* 200 ms */
     u32 now = FM_HF_CON1 & 0x20u;
     if (now != b) toggles++, b = now;
   }
@@ -381,6 +390,7 @@ static void fp_iq(const char *what, u32 khz, int jieli) {
     ln_end();
   }
 }
+static void fp_grab(const char *what, u32 khz, u32 dy, int pw, int nz) { fp_grab_n(what, khz, dy, pw, nz, 1); }
 
 static void fp_regs(const char *what) {
   ln_start("fp reg ");
@@ -624,6 +634,55 @@ static void fp_park(void) {
   }
 }
 
+/* ---- the buffer's format (FP_MODE 6) ----
+ * What do fm_adc_dat's words hold: real samples of a low IF, real baseband, or interleaved I/Q?
+ * The Pluto keys a slow CW carrier (dashes) on FP_LISTEN_KHZ (the standing 145.750 channel); the
+ * tuner is set FP_FMT_OFF[i] kHz from it in turn, waits (up to 6 s) for the key-down (power at
+ * FP_FMT_THR or more) and grabs one half-buffer then ("fp iq on.OFF ...") and one at key-up
+ * ("fp iq off.OFF ...", power FP_FMT_THR - 6 or less). Where the carrier lands in each grab's
+ * spectrum, as the offset moves, gives the format and the IF. Rounds until FP_HARM_S; ends early
+ * when the cable asks. */
+#ifndef FP_FMT_THR
+#define FP_FMT_THR (-48)
+#endif
+static int fp_wait_level(int on, u32 ms, int *pw, int *nz) {
+  u32 t0 = A->ms();
+  while (A->ms() - t0 < ms) {
+    fp_level(pw, nz);
+    if (on ? *pw >= FP_FMT_THR : *pw <= FP_FMT_THR - 6) return 1;
+    if (A->poll()) {
+      fp_stop = 1;
+      return 0;
+    }
+  }
+  return 0;
+}
+static void fp_fmt(void) {
+  static const int off[7] = {0, 10, 30, -10, -30, 60, -60};
+  static const char *const on_tag[7] = {"on.0", "on.+10", "on.+30", "on.-10", "on.-30", "on.+60", "on.-60"};
+  static const char *const off_tag[7] = {"off.0", "off.+10", "off.+30", "off.-10", "off.-30", "off.+60", "off.-60"};
+  u32 t0 = A->ms(), round = 0;
+  while (!fp_stop && A->ms() - t0 < FP_HARM_S * 1000u) {
+    ln_start("fp fr");
+    ln_int((int32_t)round++);
+    ln_int((int32_t)((A->ms() - t0) / 100u));
+    ln_end();
+    for (int i = 0; i < 7 && !fp_stop; i++) {
+      u32 khz = (u32)((int32_t)FP_LISTEN_KHZ + off[i]), dy = fp_dy(khz);
+      int pw, nz;
+      fp_tune(khz, dy);
+      if (fp_wait_level(1, 6000u, &pw, &nz)) fp_grab_n(on_tag[i], khz, dy, pw, nz, 0);
+      else {
+        ln_start("fp fmiss on");
+        ln_int(off[i]);
+        ln_int(pw);
+        ln_end();
+      }
+      if (fp_wait_level(0, 3000u, &pw, &nz)) fp_grab_n(off_tag[i], khz, dy, pw, nz, 0);
+    }
+  }
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -717,6 +776,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 5) {
     fp_park();
+    goto done;
+  }
+  if (FP_MODE == 6) {
+    fp_fmt();
     goto done;
   }
 
