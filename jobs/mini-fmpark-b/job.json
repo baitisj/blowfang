@@ -1,0 +1,341 @@
+{
+ "id": "mini-fmpark-b",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 14,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:base-lo144857.cf32",
+    "--hz",
+    "144857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:base-3lo434571.cf32",
+    "--hz",
+    "434571000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:base-lo167857.cf32",
+    "--hz",
+    "167857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmpark2.m5u",
+   "sha256": "a252f49d703e76ca5cff0258728006913f815eb2a34d562f1683e0a907b194d2",
+   "seconds": 480,
+   "timeout": 540,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 50
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-lo144857.cf32",
+    "--hz",
+    "144857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-3lo434571.cf32",
+    "--hz",
+    "434571000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-2lo289714.cf32",
+    "--hz",
+    "289714000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-f147000.cf32",
+    "--hz",
+    "147000000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-hi149143.cf32",
+    "--hz",
+    "149143000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-lo144857b.cf32",
+    "--hz",
+    "144857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 100
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p1-lo144857.cf32",
+    "--hz",
+    "144857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p1-lo202800.cf32",
+    "--hz",
+    "202800000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 70
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p2-lo167857.cf32",
+    "--hz",
+    "167857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p2-3lo503571.cf32",
+    "--hz",
+    "503571000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p2-f170000.cf32",
+    "--hz",
+    "170000000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:base-lo144857.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:base-3lo434571.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:base-lo167857.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p0-lo144857.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p0-3lo434571.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p0-2lo289714.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p0-f147000.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p0-hi149143.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p0-lo144857b.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p1-lo144857.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p1-lo202800.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p2-lo167857.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p2-3lo503571.cf32",
+    "--span",
+    "20000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p2-f170000.cf32",
+    "--span",
+    "20000"
+   ]
+  }
+ ]
+}
