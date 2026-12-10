@@ -1,0 +1,98 @@
+2026-12-10T01:37:51Z job mini-fmladder-a by fmprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-a9274f3cefa7 at a9274f3cefa7199f05ecc2d8f718bb5c68c99341
+2026-12-10T01:37:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a9274f3cefa7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-10T01:37:51Z   REPORT (try 1): BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=7049 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=735 mv=7993 cal=1 nor=C46015 pam=B4
+2026-12-10T01:37:51Z   {
+2026-12-10T01:37:51Z    "bat": "735",
+2026-12-10T01:37:51Z    "batt_mv": 7993,
+2026-12-10T01:37:51Z    "batt_n8": 183,
+2026-12-10T01:37:51Z    "batt_raw": 735,
+2026-12-10T01:37:51Z    "bop": "235",
+2026-12-10T01:37:51Z    "build": 8,
+2026-12-10T01:37:51Z    "bus": "09",
+2026-12-10T01:37:51Z    "cal": "1",
+2026-12-10T01:37:51Z    "dbm_est": -119,
+2026-12-10T01:37:51Z    "hz": "440850000",
+2026-12-10T01:37:51Z    "key": "FF",
+2026-12-10T01:37:51Z    "keys": "none",
+2026-12-10T01:37:51Z    "lcdfault": "0",
+2026-12-10T01:37:51Z    "lv": "06E",
+2026-12-10T01:37:51Z    "mod": "4",
+2026-12-10T01:37:51Z    "mon": "0",
+2026-12-10T01:37:51Z    "ms": "7049",
+2026-12-10T01:37:51Z    "mv": "7993",
+2026-12-10T01:37:51Z    "nor": "C46015",
+2026-12-10T01:37:51Z    "pa_most": 180,
+2026-12-10T01:37:51Z    "pam": "B4",
+2026-12-10T01:37:51Z    "ptt": "0",
+2026-12-10T01:37:51Z    "r30": "BFF1",
+2026-12-10T01:37:51Z    "rf": "4829",
+2026-12-10T01:37:51Z    "rf_chip_ok": true,
+2026-12-10T01:37:51Z    "spi": "41BB07FF",
+2026-12-10T01:37:51Z    "spi_id": "83760F",
+2026-12-10T01:37:51Z    "sq": "0",
+2026-12-10T01:37:51Z    "tkf": "0",
+2026-12-10T01:37:51Z    "tune": "1",
+2026-12-10T01:37:51Z    "tx_power_ok": 1,
+2026-12-10T01:37:51Z    "wd": "1C"
+2026-12-10T01:37:51Z   }
+2026-12-10T01:37:51Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 8 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=235 ms=7049 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=735 mv=7993 cal=1 nor=C46015 pam=B4
+2026-12-10T01:37:51Z step 1 (mini.system) rc=0
+2026-12-10T01:37:51Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a9274f3cefa7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-fmladder-a/fmladder2.m5u 290
+2026-12-10T01:37:53Z step 2 (mini.system) rc=0
+2026-12-10T01:38:43Z step 3 (wait) rc=0
+2026-12-10T01:38:43Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-a9274f3cefa7/tools/pluto_bench.py --as fmprobe steps /home/baitisj/blowfang-work/runs/inbox/mini-fmladder-a/tone1k-6s.wav --gains -75,-70,-65,-60,-55,-50,-45,-40,-35,-30 --hz 145750000 --pause 5 --out /home/baitisj/blowfang-work/runs/queue/mini-fmladder-a/steps.json
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+/home/baitisj/blowfang-work/worktrees/inbox-a9274f3cefa7/tools/pluto_bench.py:813: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+steps: 10 sends of tone1k-6s.wav (6.0 s), peak deviation 1500 Hz before pre-emphasis, 1501 Hz sent, gains -75,-70,-65,-60,-55,-50,-45,-40,-35,-30 dB
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+steps gain -75: 13.4 s on 145750000 Hz (LO 145750000.0), gain -75.0 dB, rate 2400000, RF on
+start 01:38:44Z
+end 01:38:57Z: 13.4 s of signal in 13.3 s (kept up)
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+steps gain -70: 13.4 s on 145750000 Hz (LO 145750000.0), gain -70.0 dB, rate 2400000, RF on
+start 01:39:03Z
+end 01:39:16Z: 13.4 s of signal in 13.3 s (kept up)
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+steps gain -65: 13.4 s on 145750000 Hz (LO 145750000.0), gain -65.0 dB, rate 2400000, RF on
+start 01:39:21Z
+end 01:39:34Z: 13.4 s of signal in 13.3 s (kept up)
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+steps gain -60: 13.4 s on 145750000 Hz (LO 145750000.0), gain -60.0 dB, rate 2400000, RF on
+start 01:39:40Z
+end 01:39:53Z: 13.4 s of signal in 13.3 s (kept up)
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+steps gain -55: 13.4 s on 145750000 Hz (LO 145750000.0), gain -55.0 dB, rate 2400000, RF on
+start 01:39:58Z
+end 01:40:11Z: 13.4 s of signal in 13.3 s (kept up)
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+steps gain -50: 13.4 s on 145750000 Hz (LO 145750000.0), gain -50.0 dB, rate 2400000, RF on
+start 01:40:17Z
+end 01:40:30Z: 13.4 s of signal in 13.3 s (kept up)
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+steps gain -45: 13.4 s on 145750000 Hz (LO 145750000.0), gain -45.0 dB, rate 2400000, RF on
+start 01:40:35Z
+end 01:40:48Z: 13.4 s of signal in 13.3 s (kept up)
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+steps gain -40: 13.4 s on 145750000 Hz (LO 145750000.0), gain -40.0 dB, rate 2400000, RF on
+start 01:40:54Z
+end 01:41:07Z: 13.4 s of signal in 13.3 s (kept up)
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+steps gain -35: 13.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 01:41:12Z
+end 01:41:26Z: 13.4 s of signal in 13.3 s (kept up)
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+steps gain -30: 13.4 s on 145750000 Hz (LO 145750000.0), gain -30.0 dB, rate 2400000, RF on
+start 01:41:31Z
+end 01:41:44Z: 13.4 s of signal in 13.3 s (kept up)
+2026-12-10T01:41:50Z step 4 (pluto) rc=0
+2026-12-10T01:42:39Z job mini-fmladder-a done
