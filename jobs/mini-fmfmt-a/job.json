@@ -1,0 +1,38 @@
+{
+ "id": "mini-fmfmt-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmfmt.m5u",
+   "sha256": "58e11e68167ca4fb5bd7eb2bad6ebb899f33b438b214297215e0eff7ed9addf9",
+   "seconds": 240,
+   "timeout": 300,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 40
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW",
+    "--wpm",
+    "8",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30"
+   ]
+  }
+ ]
+}
