@@ -1,0 +1,25 @@
+{
+ "id": "mini-fmlock-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmlock.m5u",
+   "sha256": "b693bb9fc863261d3d037936c4f504a958e5ad52f90f5aac9dedd23c4df8664e",
+   "expect": "hung",
+   "seconds": 300,
+   "timeout": 360
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
