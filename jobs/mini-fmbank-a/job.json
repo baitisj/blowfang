@@ -1,0 +1,25 @@
+{
+ "id": "mini-fmbank-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmbank.m5u",
+   "sha256": "3d3a96aac7a365f7d41c9f9749e28fc3b8c0937a42a543bc1b1a19b30c4d5b0b",
+   "expect": "hung",
+   "seconds": 300,
+   "timeout": 360
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
