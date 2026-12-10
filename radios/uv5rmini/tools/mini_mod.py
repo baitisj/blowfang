@@ -40,9 +40,10 @@ import pi32_lint  # noqa: E402  (the linked code looked over for the compiler's 
 
 MAGIC = b"M5M"
 LEVEL = 1                  # the level a module needs when nothing is said: image 4 runs it
-LEVEL_MAX = 5              # the newest image's (mod/mini_mod.h MM_LEVEL): 2 = image 5, hop;
+LEVEL_MAX = 6              # the newest image's (mod/mini_mod.h MM_LEVEL): 2 = image 5, hop;
                            # 3 = image 6, the guarded transmitter; 4 = image 7, the radio's
-                           # own power limit and its battery; 5 = image 8, Bluetooth in the image
+                           # own power limit and its battery; 5 = image 8, Bluetooth in the image;
+                           # 6 = image 9, sotto squish in the image and bus_retime
 HDR, TAG = picmod.HDR, picmod.TAG
 MOD_DIR = os.path.join(HERE, "..", "mod")
 KEY_FILE = "~/.config/sotto/k6-mod.key"
@@ -433,7 +434,8 @@ def main():
                    help="a JieLi archive, or ARCHIVE:MEMBER, to link behind the module (btctrler.a, cpu.a:p33.c.o), from $JL_LIBA")
     b.add_argument("--level", type=int, default=LEVEL,
                    help=f"the image level the module needs ({LEVEL}: image 4 on; 2: image 5 on, hop; "
-                        f"3: image 6 on, tx_on; 4: image 7 on, tx_pa_max and batt; {LEVEL_MAX}: image 8 on, bt)")
+                        f"3: image 6 on, tx_on; 4: image 7 on, tx_pa_max and batt; 5: image 8 on, bt; "
+                        f"{LEVEL_MAX}: image 9 on, enc and bus_retime)")
     b.add_argument("--lint", choices=["fail", "expect", "off"], default="fail",
                    help="what to do when the linked code shows one of the compiler's known faults "
                         "(pi32_lint.py): fail (no file is written), expect (a test module that "

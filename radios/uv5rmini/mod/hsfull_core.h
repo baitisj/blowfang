@@ -158,13 +158,9 @@ static inline uint32_t hf_bytes(void) {
 #endif
 }
 
-/* the chain and the encoder from the start; 0, or -1 if calloc ran out */
-static inline int hf_open(hs_chain_t *c, hf_enc_t *h) {
-  hs_gen_init(&c->g);
-  cvsd_enc_init(&c->ce);
-  cvsd_dec_init(&c->cd);
-  c->hash = 2166136261u;
-  c->n_sf = 0;
+/* the encoder alone from the start (the image's system/enc.c uses it without the chain);
+   0, or -1 if calloc ran out */
+static inline int hf_enc_open(hf_enc_t *h) {
 #if HF_SLIMC
   h->core = sotto_enc_create();
   h->se = (slim_enc_t *)calloc(1, slim_enc_bytes());
@@ -178,44 +174,68 @@ static inline int hf_open(hs_chain_t *c, hf_enc_t *h) {
   return 0;
 }
 
-static inline void hf_hash(hs_chain_t *c, const uint8_t *sf) {
-  uint32_t i;
-  for (i = 0; i < HF_BYTES; i++) c->hash = (c->hash ^ sf[i]) * 16777619u;
-  c->n_sf++;
-}
-
 #if HF_SLIMC
-static inline int hf_frames(hs_chain_t *c, hf_enc_t *h, uint8_t sf[][HF_BYTES], int n) {
+static inline int hf_frames(hf_enc_t *h, uint8_t sf[][HF_BYTES], int n) {
   fx_fparams_t p;
   while (n < HF_SF_MAX && sotto_enc_pop_frame_p(h->core, 0, &p)) {
     slim_frame_t f;
     int i;
     f.code = p.code, f.wi = p.wi, f.ei = p.ei;
     for (i = 0; i < SLIM_NC; i++) f.c[i] = (int16_t)((p.c[i] + 128) >> 8);
-    if (slim_coder_push(h->se, &f, sf[n])) hf_hash(c, sf[n]), n++;
+    if (slim_coder_push(h->se, &f, sf[n])) n++;
   }
   return n;
 }
 #endif
 
-/* code c->pcm (one 10 ms block); last: then flush. Gives the number of superframes in sf. */
-static inline int hf_block(hs_chain_t *c, hf_enc_t *h, int last, uint8_t sf[HF_SF_MAX][HF_BYTES]) {
-  int n = 0;
+/* the end of the talk: what the analysis and the coder still hold. Gives the number of superframes. */
+static inline int hf_enc_flush(hf_enc_t *h, uint8_t sf[HF_SF_MAX][HF_BYTES], int n) {
 #if HF_SLIMC
-  sotto_enc_analyse_block(h->core, c->pcm);
-  n = hf_frames(c, h, sf, n);
-  if (last) {
-    sotto_enc_flush_core(h->core);
-    n = hf_frames(c, h, sf, n);
-    while (n < HF_SF_MAX && slim_coder_flush(h->se, sf[n])) hf_hash(c, sf[n]), n++;
-  }
+  sotto_enc_flush_core(h->core);
+  n = hf_frames(h, sf, n);
+  while (n < HF_SF_MAX && slim_coder_flush(h->se, sf[n])) n++;
 #else
-  sotto_lr_encode_part(h->e, c->pcm, 1);
-  while (n < HF_SF_MAX && sotto_lr_enc_pop(h->e, sf[n])) hf_hash(c, sf[n]), n++;
-  if (last)
-    while (n < HF_SF_MAX && sotto_lr_enc_flush(h->e, sf[n])) hf_hash(c, sf[n]), n++;
+  while (n < HF_SF_MAX && sotto_lr_enc_flush(h->e, sf[n])) n++;
 #endif
   return n;
 }
+
+/* code one 10 ms block (80 samples); last: then flush. Gives the number of superframes in sf. */
+static inline int hf_enc_block(hf_enc_t *h, const int16_t *pcm, int last, uint8_t sf[HF_SF_MAX][HF_BYTES]) {
+  int n = 0;
+#if HF_SLIMC
+  sotto_enc_analyse_block(h->core, pcm);
+  n = hf_frames(h, sf, n);
+#else
+  sotto_lr_encode_part(h->e, pcm, 1);
+  while (n < HF_SF_MAX && sotto_lr_enc_pop(h->e, sf[n])) n++;
+#endif
+  return last ? hf_enc_flush(h, sf, n) : n;
+}
+
+#ifdef HSENC_CORE_H                     /* the headset chain's test talker (mod/hsenc_core.h) */
+/* the chain and the encoder from the start; 0, or -1 if calloc ran out */
+static inline int hf_open(hs_chain_t *c, hf_enc_t *h) {
+  hs_gen_init(&c->g);
+  cvsd_enc_init(&c->ce);
+  cvsd_dec_init(&c->cd);
+  c->hash = 2166136261u;
+  c->n_sf = 0;
+  return hf_enc_open(h);
+}
+
+static inline void hf_hash(hs_chain_t *c, const uint8_t *sf) {
+  uint32_t i;
+  for (i = 0; i < HF_BYTES; i++) c->hash = (c->hash ^ sf[i]) * 16777619u;
+  c->n_sf++;
+}
+
+/* code c->pcm (one 10 ms block); last: then flush. Gives the number of superframes in sf. */
+static inline int hf_block(hs_chain_t *c, hf_enc_t *h, int last, uint8_t sf[HF_SF_MAX][HF_BYTES]) {
+  int k, n = hf_enc_block(h, c->pcm, last, sf);
+  for (k = 0; k < n; k++) hf_hash(c, sf[k]);
+  return n;
+}
+#endif
 
 #endif

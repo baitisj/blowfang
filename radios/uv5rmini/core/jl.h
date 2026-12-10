@@ -150,6 +150,8 @@ void uart_update_set_baud(u32 baud);
 void uart_update_write(const u8 *data, u32 len);
 void uart_set_dir(u8 mode);
 void uart_poll(void);
+int uart_tx_start(const u8 *data, u32 len);    /* system image only (UART_TX_START) */
+int uart_tx_idle(void);
 
 /* ---- core ---- */
 void boot_info_init(const struct jl_boot_arg *arg);

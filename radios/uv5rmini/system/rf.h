@@ -27,6 +27,7 @@ int rf_hop(uint32_t hz);
 /* The bus as rf_init left it: the half bit's wait in passes << 16 | one register read in
  * microseconds (image 4: 60 passes, 1,144 us). */
 uint32_t rf_bus(void);
+uint32_t rf_bus_retime(void);       /* image 9: the bus timed again at the clock of now */
 void rf_audio(int on);              /* the chip's receive audio and the speaker amplifier */
 uint32_t rf_hz(void);               /* where it listens, 0 before the first tune */
 uint32_t rf_level(void);            /* register 0x67's nine bits: the signal level, half a dB a step */

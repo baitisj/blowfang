@@ -311,6 +311,23 @@ static void bus_speed(void)
 
 uint32_t rf_bus(void) { return bus_wait << 16 | (bus_us & 0xFFFFu); }
 
+/* The bus timed again, at the CPU clock of now (image 9: a module that raised the clock calls
+ * it through bus_retime). bus_good writes test words through the frequency register 0x38; the
+ * chip takes a new frequency from it only when 0x30 is cycled, so putting the word back keeps
+ * the receiver where it was. Not while keyed (the caller checks). */
+uint32_t rf_bus_retime(void)
+{
+    u32 keep;
+
+    if (!present)
+        return rf_bus();
+    bus_wait = BUS_SLOW;
+    keep = rf_reg(0x38u);
+    bus_speed();
+    rf_write(0x38u, (u16)keep);
+    return rf_bus();
+}
+
 uint32_t rf_init(void)
 {
     u32 id;

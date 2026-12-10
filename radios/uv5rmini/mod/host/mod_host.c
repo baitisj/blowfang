@@ -227,7 +227,8 @@ int main(int argc, char **argv) {
   static uint8_t ram[MM_ARENA_SIZE] __attribute__((aligned(8)));
   mm_api_t api = {MM_ABI, MM_LEVEL, h_say, h_ticks, h_fd_read, h_fd_write, h_delay_us, h_tune, h_rx_hz, h_ms,
                   0, h_poll, h_keys, h_speaker, h_lines, h_fill, h_px_begin, h_px_put, h_px_end, h_hop,
-                  h_tx_on, h_tx_off, h_tx_pa_max, h_batt, 0};   /* bt: no Bluetooth on the PC */
+                  h_tx_on, h_tx_off, h_tx_pa_max, h_batt, 0,   /* bt: no Bluetooth on the PC */
+                  0, 0, h_say};               /* enc, bus_retime: not on the PC; say_q = say */
   int ret;
   for (int i = 1; i < argc; i++) {
     const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";
