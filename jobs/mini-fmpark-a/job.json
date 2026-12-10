@@ -1,0 +1,293 @@
+{
+ "id": "mini-fmpark-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 16,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:base-lo144857.cf32",
+    "--hz",
+    "144857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:base-3lo434571.cf32",
+    "--hz",
+    "434571000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmpark.m5u",
+   "sha256": "686ae4ee6a1c4d0b9f1b55b055b475e41b4060620178b249454edff324bf6d30",
+   "seconds": 720,
+   "timeout": 780,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 90
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-lo144857.cf32",
+    "--hz",
+    "144857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-3lo434571.cf32",
+    "--hz",
+    "434571000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-2lo289714.cf32",
+    "--hz",
+    "289714000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-f147000.cf32",
+    "--hz",
+    "147000000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-hi149143.cf32",
+    "--hz",
+    "149143000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p0-lo144857b.cf32",
+    "--hz",
+    "144857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 170
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p1-lo144857.cf32",
+    "--hz",
+    "144857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p1-lo202800.cf32",
+    "--hz",
+    "202800000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 150
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p2-lo167857.cf32",
+    "--hz",
+    "167857000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p2-3lo503571.cf32",
+    "--hz",
+    "503571000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p2-f170000.cf32",
+    "--hz",
+    "170000000",
+    "--seconds",
+    "8",
+    "--gain",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:base-lo144857.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:base-3lo434571.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p0-lo144857.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p0-3lo434571.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p0-2lo289714.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p0-f147000.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p0-hi149143.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p0-lo144857b.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p1-lo144857.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p1-lo202800.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p2-lo167857.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p2-3lo503571.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:p2-f170000.cf32"
+   ]
+  }
+ ]
+}
