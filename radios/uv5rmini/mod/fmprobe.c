@@ -69,7 +69,9 @@
                                            3: the known-signal listen (fp_listen);
                                            4: the divider hunt (fp_hunt);
                                            5: the parks (fp_park), a Pluto listening for the LO;
-                                           6: the buffer's format (fp_fmt), the Pluto keying CW */
+                                           6: the buffer's format (fp_fmt), the Pluto keying CW;
+                                           7: audio (fp_audio), the buffer decimated, the Pluto
+                                              sending a tone */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -683,6 +685,81 @@ static void fp_fmt(void) {
   }
 }
 
+/* ---- audio (FP_MODE 7) ----
+ * The buffer is the FM discriminator's output (run mini-fmfmt-a, 12-10: 601.6 kS/s, about 337
+ * counts a kHz, the carrier's offset as its mean), so narrow FM is a low-pass and a decimation.
+ * FP_AUD_N times: wait (up to FP_AUD_WAIT_S) for power at FP_AUD_THR or more, skip 300 ms, then
+ * FP_AUD_S seconds of each half-buffer's 512 words in 8 boxcar means of 64 (9.4 kS/s, s16) into
+ * RAM, never calling the cable while it runs; then "fp au N SAMPLES HALVES TICKS" and the samples
+ * as "fp a N IDX" lines of 46 four-digit hex words. Ends early when the cable asks. */
+#ifndef FP_AUD_S
+#define FP_AUD_S 3u
+#endif
+#ifndef FP_AUD_N
+#define FP_AUD_N 2
+#endif
+#ifndef FP_AUD_THR
+#define FP_AUD_THR (-50)
+#endif
+#ifndef FP_AUD_WAIT_S
+#define FP_AUD_WAIT_S 240u
+#endif
+#define FP_AUD_LEN (FP_AUD_S * 9400u)
+static int16_t aud[FP_AUD_LEN];
+static void fp_audio(void) {
+  u32 khz = FP_LISTEN_KHZ, dy = fp_dy(khz);
+  fp_tune(khz, dy);
+  for (int n = 0; n < FP_AUD_N && !fp_stop; n++) {
+    int pw = -128, nz = 0;
+    u32 t0 = A->ms();
+    while (!fp_stop && A->ms() - t0 < FP_AUD_WAIT_S * 1000u) {
+      fp_level(&pw, &nz);
+      if (pw >= FP_AUD_THR) break;
+      if (A->poll()) fp_stop = 1;
+    }
+    ln_start("fp aw");
+    ln_int(n);
+    ln_int(pw);
+    ln_int((int32_t)((A->ms() - t0) / 100u));
+    ln_end();
+    if (fp_stop || pw < FP_AUD_THR) break;
+    A->delay_us(300000);
+    u32 got = 0, halves = 0, b = FM_HF_CON1 & 0x20u, tk = A->ticks();
+    while (got + 8u <= FP_AUD_LEN) {
+      u32 now, spin = 0;
+      while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+      if (now == b) break;                        /* the buffer stopped switching */
+      b = now;
+      const int32_t *src = now ? fm_adc_dat : fm_adc_dat + 512;
+      for (int k = 0; k < 8; k++) {
+        int32_t acc = 0;
+        for (int i = 0; i < 64; i++) acc += src[k * 64 + i];
+        acc /= 64;
+        if (acc > 32767) acc = 32767;
+        if (acc < -32768) acc = -32768;
+        aud[got++] = (int16_t)acc;
+      }
+      halves++;
+    }
+    tk = A->ticks() - tk;
+    ln_start("fp au");
+    ln_int(n);
+    ln_int((int32_t)got);
+    ln_int((int32_t)halves);
+    ln_int((int32_t)tk);
+    ln_end();
+    for (u32 i = 0; i < got && !fp_stop; i += 46u) {
+      ln_start("fp a");
+      ln_int(n);
+      ln_int((int32_t)i);
+      ln_raw(" ");
+      for (u32 k = i; k < i + 46u && k < got; k++) lp = mm_hex(lp, (u16)aud[k], 4);
+      ln_end();
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -780,6 +857,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 6) {
     fp_fmt();
+    goto done;
+  }
+  if (FP_MODE == 7) {
+    fp_audio();
     goto done;
   }
 
