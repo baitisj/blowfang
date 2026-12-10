@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-10T02:32:24Z",
+ "waiting": [
+  {
+   "id": "mini-micprobe-af-a",
+   "who": "micprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-10T02:34:29Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "busy",
   "since": "2026-12-10T02:32:24Z"
  },
- "updated": "2026-12-10T02:32:29Z"
+ "updated": "2026-12-10T02:34:29Z"
 }
