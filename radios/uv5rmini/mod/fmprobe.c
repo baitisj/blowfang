@@ -78,7 +78,8 @@
                                            11: the debug tap (fp_dbgtap), the Pluto keying CW;
                                            12: the bit hunt (fp_bithunt), the Pluto keying CW;
                                           13: the channel filter (fp_chanfilt), a Pluto tone ladder;
-                                          14: the ADC_CON sweep + HF_DRAM reads (fp_adcsweep) */
+                                          14: the ADC_CON sweep + HF_DRAM reads (fp_adcsweep);
+                                          15: 223.440 through the LO's harmonics (fp_harm223) */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -1523,6 +1524,30 @@ static void fp_chanfilt(void) {
   fp_load_cs(cs_stock, khz, dy);
 }
 
+/* ---- 1.25 m through the LO's harmonics (FP_MODE 15) ----
+ * Gemini's idea (job 1b8fcb2f, 12-10): the divided LO is a square wave, so its 3rd harmonic mixes
+ * 3 LO +- IF to the IF (the sign may flip in a quadrature mixer). The Pluto sends on 223.440 MHz
+ * (Jeff's standing channel) in bursts with gaps; the n5 filter loaded; sweeps +-60 kHz in 5 kHz
+ * around each tuning whose LO harmonic lands 223.440 on the IF: 3rd (77.337, 75.909 MHz) and 2nd
+ * (114.935, 112.792 MHz). Lines "fp hm CENTER_KHZ round ms/100" then "fp hs KHZ pw x20".
+ * (440.850 through the 3rd and 5th: no change, run mini-fmwatch-b 12-09.) */
+static void fp_harm223(void) {
+  static const u32 ctr[4] = {77337u, 75909u, 114935u, 112792u};
+  fp_load_cs(cs_n5, ctr[0], fp_dy(ctr[0]));
+  u32 t0 = A->ms(), round = 0;
+  while (!fp_stop && A->ms() - t0 < FP_HARM_S * 1000u) {
+    for (int c = 0; c < 4 && !fp_stop; c++) {
+      ln_start("fp hm");
+      ln_int((int32_t)ctr[c]);
+      ln_int((int32_t)round);
+      ln_int((int32_t)((A->ms() - t0) / 100u));
+      ln_end();
+      fp_hsweep_step("fp hs", ctr[c] - 60u, ctr[c] + 60u, 5u);
+    }
+    round++;
+  }
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -1652,6 +1677,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 14) {
     fp_adcsweep();
+    goto done;
+  }
+  if (FP_MODE == 15) {
+    fp_harm223();
     goto done;
   }
 
