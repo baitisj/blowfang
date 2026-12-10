@@ -382,6 +382,11 @@ jobs:
             -D HF_SLIMC=1 -D SOTTO_SQUISH=3 \
             --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
             -o "$RUNNER_TEMP/mods/hssquish.m5u"
+          # the image's own squish (api->enc, image 9 on) timed by the same chain: level 6
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsfull.c --level 6 \
+            -D HF_IMAGE=1 -D HF_CLKS=96,120 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/hsimg.m5u"
           # the carry test (mod/carryt.c) carries the compiler's carry fault on purpose: it builds
           # only while the checker still finds it, so this line also shows the checker works
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/carryt.c --lint expect \
