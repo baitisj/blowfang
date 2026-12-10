@@ -77,7 +77,8 @@
                                            10: the bank calibration above the table (fp_bankcal);
                                            11: the debug tap (fp_dbgtap), the Pluto keying CW;
                                            12: the bit hunt (fp_bithunt), the Pluto keying CW;
-                                          13: the channel filter (fp_chanfilt), a Pluto tone ladder */
+                                          13: the channel filter (fp_chanfilt), a Pluto tone ladder;
+                                          14: the ADC_CON sweep + HF_DRAM reads (fp_adcsweep) */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -1188,6 +1189,93 @@ static void fp_bithunt(void) {
   }
 }
 
+/* ---- the ADC_CON sweep (FP_MODE 14) ----
+ * Jeff's list (12-10 7:28 AM PT): ADC_CON's low bits one at a time (bit 0, the converter's enable,
+ * left on), then pairs of matching bits in [31:24] and [23:16] (JieLi reads those two bytes as
+ * the power and noise estimates, get_fm_scan_data: if they hold a write, they are more than that),
+ * and whether HF_DRAM (the filter's data RAM, which fm_set_cs_coeff clears by 256 writes) reads
+ * back anything, with HF_CON1 bit 0 set and clear. The Pluto sends the 1 kHz tone FP_TAP_OFF kHz
+ * above the tuner. Lines: "fp ac NAME was wrote readback" then the bit hunt's "fp tp" / "fp ts"
+ * (the normal stream), "fp reinit NAME switches" where the stream stopped, "fp dr WHAT 16 words". */
+static void fp_adc_probe(const char *nm, u32 mask, u32 khz, u32 dy) {
+  int pw, nz;
+  u32 was = FM_ADC_CON;
+  fp_canary();
+  FM_ADC_CON = was ^ mask;
+  A->delay_us(20000);
+  u32 rb = FM_ADC_CON;
+  ln_start("fp ac ");
+  ln_raw(nm);
+  ln_hex(was, 8);
+  ln_hex(was ^ mask, 8);
+  ln_hex(rb, 8);
+  ln_end();
+  fp_level(&pw, &nz);
+  fp_tapline(nm, pw);
+  fp_normal_half(snap);
+  fp_stats(nm, snap, 512, 1);
+  FM_ADC_CON = was;
+  A->delay_us(5000);
+  if (fp_switches(&FM_HF_CON1, 0x20u, 50u) == 0) {
+    fp_reinit(khz, dy);
+    ln_start("fp reinit ");
+    ln_raw(nm);
+    ln_int((int32_t)fp_switches(&FM_HF_CON1, 0x20u, 100u));
+    ln_end();
+  }
+}
+#define FM_HF_DRAM R(0x1F1720u)
+static void fp_dram(const char *what) {
+  ln_start("fp dr ");
+  ln_raw(what);
+  for (int i = 0; i < 16; i++) ln_hex(FM_HF_DRAM, 8);
+  ln_end();
+}
+static void fp_adcsweep(void) {
+  static const char *const lo[16] = {"adc.0", "adc.1", "adc.2", "adc.3", "adc.4", "adc.5",
+                                     "adc.6", "adc.7", "adc.8", "adc.9", "adc.10", "adc.11",
+                                     "adc.12", "adc.13", "adc.14", "adc.15"};
+  static const char *const pr[8] = {"adc.p16+24", "adc.p17+25", "adc.p18+26", "adc.p19+27",
+                                    "adc.p20+28", "adc.p21+29", "adc.p22+30", "adc.p23+31"};
+  u32 khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF), dy = fp_dy(khz);
+  int pw, nz;
+  fp_tune(khz, dy);
+  fp_canary();
+  FM_BASE = (u32)tap;
+  A->delay_us(20000);
+  fp_wait_level(1, 60000u, &pw, &nz);
+  fp_tapline("start", pw);
+  fp_normal_half(snap);
+  fp_stats("start", snap, 512, 1);
+  /* HF_DRAM first, while nothing has been changed */
+  fp_dram("run");
+  u32 h1 = FM_HF_CON1;
+  FM_HF_CON1 = h1 & ~1u;
+  A->delay_us(2000);
+  fp_dram("hf1off");
+  FM_HF_CON1 = h1;
+  A->delay_us(5000);
+  fp_dram("back");
+  if (fp_switches(&FM_HF_CON1, 0x20u, 50u) == 0) {
+    fp_reinit(khz, dy);
+    ln_start("fp reinit dram");
+    ln_int((int32_t)fp_switches(&FM_HF_CON1, 0x20u, 100u));
+    ln_end();
+  }
+  /* the upper half: does it hold a write at all */
+  fp_adc_probe("adc.hi1", ~FM_ADC_CON & 0xFFFF0000u, khz, dy);
+  fp_adc_probe("adc.hi0", FM_ADC_CON & 0xFFFF0000u, khz, dy);
+  for (int b = 1; b < 16 && !fp_stop; b++) {
+    fp_adc_probe(lo[b], 1u << b, khz, dy);
+    if (A->poll()) fp_stop = 1;
+  }
+  for (int b = 0; b < 8 && !fp_stop; b++) {
+    fp_adc_probe(pr[b], 0x01010000u << b, khz, dy);
+    if (A->poll()) fp_stop = 1;
+  }
+  fp_tapline("end", 0);
+}
+
 /* ---- the channel filter (FP_MODE 13) ----
  * Run mini-fmbits-a/-b/-c (12-10): no register bit gives I/Q or raw IF. But the channel filter is
  * ours to write: fm_hw_init loads cs75_coeff, 16 words, into HF_CRAM: taps 0-31 of a symmetric
@@ -1520,6 +1608,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 13) {
     fp_chanfilt();
+    goto done;
+  }
+  if (FP_MODE == 14) {
+    fp_adcsweep();
     goto done;
   }
 
