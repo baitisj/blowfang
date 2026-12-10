@@ -129,7 +129,7 @@ $(B)/mod_core.o: $(COMMON)/mod_core.c $(COMMON)/mod_core.h
 
 $(B)/uart_poll.o: ../core/uart_poll.c ../core/jl.h ../platform/ac695n.h ../platform/platform.h
 	@mkdir -p $(B)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) -DUART_TX_START -c $< -o $@
 
 $(B)/%.o: ../platform/%.c ../platform/ac695n.h ../platform/platform.h
 	@mkdir -p $(B)

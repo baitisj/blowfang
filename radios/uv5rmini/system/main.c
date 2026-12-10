@@ -311,11 +311,68 @@ static void screen(void)
     lcd_text(lines, 4);
 }
 
+/* Queued lines (image 9, a module's say_q): SAYQ_N slots, each sent by DMA while the caller
+ * goes on; sys_pump starts the next when the last is out (called from say_q, and from the
+ * module calls poll, delay_us, ticks and ms). A full queue waits for its oldest line, so no
+ * line is lost; sys_say sends the queue out first, so lines keep their order. A module that
+ * ends by the watchdog loses what still waits: say its last line with say. */
+#define SAYQ_N 8u
+#define SAYQ_LINE 208u
+static struct {
+    u8 b[SAYQ_LINE];
+    u32 n;
+} sayq[SAYQ_N] __attribute__((aligned(4)));
+static u32 sayq_rd, sayq_wr, sayq_sending;        /* rd..wr waiting; sending: rd is on the wire */
+
+void sys_pump(void)
+{
+    if (sayq_sending) {
+        if (!uart_tx_idle())
+            return;
+        sayq_sending = 0;
+        sayq_rd++;
+    }
+    if (sayq_rd != sayq_wr && uart_tx_start(sayq[sayq_rd % SAYQ_N].b, sayq[sayq_rd % SAYQ_N].n) == 0)
+        sayq_sending = 1;
+}
+
+static void sayq_drain(void)
+{
+    for (u32 i = 0; i < 40000000u && (sayq_sending || sayq_rd != sayq_wr); i++) {
+        sys_pump();
+        if ((i & 0x3FFu) == 0)
+            wdt_clear();
+    }
+    sayq_rd = sayq_wr;                            /* (a transmitter that never finished) */
+    sayq_sending = 0;
+}
+
+void sys_say_q(const char *s)
+{
+    u32 n = 0, i;
+
+    while (sayq_wr - sayq_rd >= SAYQ_N) {         /* full: the oldest goes first */
+        sys_pump();
+        wdt_clear();
+    }
+    i = sayq_wr % SAYQ_N;
+    while (s[n] && n < SAYQ_LINE - 2u) {
+        sayq[i].b[n] = (u8)s[n];
+        n++;
+    }
+    sayq[i].b[n++] = '\r';
+    sayq[i].b[n++] = '\n';
+    sayq[i].n = n;
+    sayq_wr++;
+    sys_pump();
+}
+
 void sys_say(const char *s)
 {
     static u8 line[208] __attribute__((aligned(4)));
     u32 n = 0;
 
+    sayq_drain();
     while (s[n] && n < sizeof(line) - 2u) {
         line[n] = (u8)s[n];
         n++;
