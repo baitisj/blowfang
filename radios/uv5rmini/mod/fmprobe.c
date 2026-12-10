@@ -66,7 +66,9 @@
 #ifndef FP_MODE
 #define FP_MODE 0                       /* 0: the survey (steps 3-7); 1: the watch (fp_watch);
                                            2: a reset only (the watchdog), after a watch that returned;
-                                           3: the known-signal listen (fp_listen) */
+                                           3: the known-signal listen (fp_listen);
+                                           4: the divider hunt (fp_hunt);
+                                           5: the parks (fp_park), a Pluto listening for the LO */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -289,13 +291,12 @@ static u32 fp_vt(void) {
 
 /* receive at khz with the divider 4 x dy (1..15): fm_set_freq's writes for fs 1, pll mode 2,
  * with dy given instead of chosen from DY_9..DY_15. Returns the bank. */
-static u8 fp_tune(u32 khz, u32 dy) {
+static u8 fp_tune_vco(u32 x, u32 dy, u32 x23, int bank_force) {
   CLK_CON1 = (CLK_CON1 & ~0xC00000u) | 0x400000u;
   FM_ADC_CON &= ~0xCu;
   delay(10);
   FM_ADC_CON |= 4u;
   delay(10);
-  u32 f = khz - FP_IF_KHZ;
   WLA23 &= ~0x780u;
   WLA22 &= 0x03FFFFFFu;
   WLA23 &= ~1u;
@@ -309,8 +310,8 @@ static u8 fp_tune(u32 khz, u32 dy) {
   WLA22 &= 0x03FFFFFFu;
   WLA23 &= ~1u;
   WLA23 |= (dy & 15u) << 7;
-  u32 x = 4u * dy * f;                            /* the VCO in kHz */
-  u8 bank = fm_bank_get(x / 1000u);
+  WLA23 ^= x23;                                   /* the divider hunt's experiment (0: JieLi's bits) */
+  u8 bank = bank_force >= 0 ? (u8)bank_force : fm_bank_get(x / 1000u);
   WLA22 |= (u32)bank << 26;
   WLA23 |= (bank >> 6) & 1u;
   u32 n = x / 48000u, rem = x % 48000u;           /* the 48 MHz reference: integer and 24-bit fraction */
@@ -327,6 +328,7 @@ static u8 fp_tune(u32 khz, u32 dy) {
   delay(1000);
   return bank;
 }
+static u8 fp_tune(u32 khz, u32 dy) { return fp_tune_vco(4u * dy * (khz - FP_IF_KHZ), dy, 0, -1); }
 
 static u32 bank_lo, bank_hi;                      /* MHz: the table's lowest and highest limit */
 /* the dy (1..15) that keeps the VCO nearest the table's middle, 0 when none lands inside it */
@@ -545,6 +547,83 @@ static void fp_watch(void) {
   }
 }
 
+/* ---- the divider hunt (FP_MODE 4) ----
+ * Where does the broadcast band land when the divider field or JieLi's other PLL bits change? For
+ * each experiment (x23: bits XOR'd into WLA23 after JieLi's own: 0, then each of bits 20-23 and
+ * 27-29, which JieLi's two PLL modes set differently) and each divider field dy 0..15, the VCO is
+ * swept over the bank table in 5 MHz steps: "fp hv X23 DY pw..." (20 to a line). With JieLi's bits
+ * the 87.5-108 MHz stations sit at VCO = 4 dy (f - 2143 kHz), so a station cluster at another VCO
+ * gives the real ratio. Then "fp lo DY pw..": the VCO under the table (3300-3760 MHz, bank 127),
+ * where dy 9 and 10 put the band, to see whether the oscillator runs lower than JieLi's table. */
+static void fp_vsweep(const char *tag, u32 x23, u32 dy, u32 lo_mhz, u32 hi_mhz, int bank_force) {
+  int n = 0;
+  for (u32 v = lo_mhz; v <= hi_mhz && !fp_stop; v += 5u) {
+    int pw, nz;
+    fp_tune_vco(v * 1000u, dy, x23, bank_force);
+    fp_level(&pw, &nz);
+    if (!n) {
+      ln_start(tag);
+      ln_hex(x23, 8);
+      ln_int((int32_t)dy);
+      ln_int((int32_t)v);
+    }
+    ln_int(pw);
+    if (++n == 20) ln_end(), n = 0;
+    if (A->poll()) fp_stop = 1;
+  }
+  if (n) ln_end();
+}
+
+static void fp_hunt(void) {
+  static const u32 bits[8] = {0, 1u << 20, 1u << 21, 1u << 22, 1u << 23, 1u << 27, 1u << 28, 1u << 29};
+  for (int b = 0; b < 8 && !fp_stop; b++)
+    for (u32 dy = 0; dy <= 15 && !fp_stop; dy++)
+      fp_vsweep("fp hv", bits[b], dy, bank_lo, bank_hi, -1);
+  for (u32 dy = 9; dy <= 10 && !fp_stop; dy++)
+    fp_vsweep("fp lo", 0, dy, 3300u, 3760u, 127);
+}
+
+/* ---- the parks (FP_MODE 5) ----
+ * The tuner held still on a few settings, each FP_PARK_S[i] seconds, while the Pluto (receive
+ * only) listens for its local oscillator and the LO's harmonics: the LO's real frequency, so the
+ * formula (VCO = 4 dy (f - IF), LO = VCO / 4 dy) and the dy 0-7 aliases are seen directly, not
+ * through the broadcast band. "fp pk I VCO_KHZ DY BANK T100MS" at each start, then each second
+ * "fp pd I S pw.." (10 power reads 100 ms apart). Ends early when the cable asks. The first park
+ * starts ~42 s after the mod step (run mini-fmpark-a, 12-10).
+ *   0: VCO 4,055,996 kHz, dy 7 (28): LO 144.857 MHz (tuned 147.000), 2 LO 289.714, 3 LO 434.571
+ *   1: the same VCO, dy 5: LO 202.800 if the divider is 20, 144.857 if dy 5 acts as dy 7 (28)
+ *   2: VCO 4,028,568 kHz, dy 6 (24): LO 167.857 MHz (tuned 170.000, by the "168 MHz spur"),
+ *      3 LO 503.571 */
+static void fp_park(void) {
+  static const u32 vco[3] = {4055996u, 4055996u, 4028568u};
+  static const u32 dys[3] = {7u, 5u, 6u};
+  static const u32 secs[3] = {150u, 90u, 120u};   /* run a: the third ended before its captures */
+  u32 t0 = A->ms();
+  for (int i = 0; i < 3 && !fp_stop; i++) {
+    u8 bank = fp_tune_vco(vco[i], dys[i], 0, -1);
+    ln_start("fp pk");
+    ln_int(i);
+    ln_int((int32_t)vco[i]);
+    ln_int((int32_t)dys[i]);
+    ln_int(bank);
+    ln_int((int32_t)((A->ms() - t0) / 100u));
+    ln_end();
+    for (u32 s = 0; s < secs[i] && !fp_stop; s++) {
+      ln_start("fp pd");
+      ln_int(i);
+      ln_int((int32_t)s);
+      for (int k = 0; k < 10; k++) {
+        int pw, nz;
+        fp_level(&pw, &nz);
+        ln_int(pw);
+        A->delay_us(96000);
+        if (A->poll()) fp_stop = 1;
+      }
+      ln_end();
+    }
+  }
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -630,6 +709,14 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 3) {
     fp_listen();
+    goto done;
+  }
+  if (FP_MODE == 4) {
+    fp_hunt();
+    goto done;
+  }
+  if (FP_MODE == 5) {
+    fp_park();
     goto done;
   }
 

@@ -70,6 +70,22 @@ def test_measure_reads_a_carrier():
     assert pl.measure(_fm(0.0, 0.0) * 0)["offset"] is None
 
 
+def test_peaks_finds_a_carrier_far_under_the_noise():
+    """a steady line 15 dB under the noise in 16 kHz (measure() sees nothing) stands well up in 10 Hz bins"""
+    fs = pl.IQ_FS_SAVE
+    rng = np.random.default_rng(1)
+    t = np.arange(fs * 4) / fs
+    noise = (rng.standard_normal(len(t)) + 1j * rng.standard_normal(len(t))) / np.sqrt(2)
+    amp = np.sqrt(16000 / fs) * 10 ** (-15 / 20)          # 15 dB under the noise in 16 kHz
+    iq = (noise * 1e-3 + 1e-3 * amp * np.exp(2j * np.pi * -3210 * t)).astype(np.complex64)
+    assert pl.measure(iq)["offset"] is None
+    floor, pk = pl.lines(iq, fs, 10000.0, 10.0)
+    off, over, _ = pk[0]
+    assert abs(off + 3210) <= 10
+    assert over > 15
+    assert pk[1][1] < over - 10
+
+
 def test_cal_moves_the_crystal_the_right_way():
     """a true 440.850 carrier read 1,000 Hz high: the LO was 1,000 Hz low, so the crystal is slow
     by 2.27 ppm; with that xo the same LO setting lands on the carrier"""

@@ -414,8 +414,24 @@ TNC_PLAIN_OPTS = {
     "--first": (1, 80, True),
     "--seconds": (1, 1800, False),
 }
-PLUTO_SUBS = ("info", "quiet", "send", "steps", "rx", "measure", "cal", "fsk24", "parrot", "cue", "chan", "chirp", "ft8", "cw",
-              "tnc")
+PLUTO_SUBS = (
+    "info",
+    "quiet",
+    "send",
+    "steps",
+    "rx",
+    "measure",
+    "peaks",
+    "cal",
+    "fsk24",
+    "parrot",
+    "cue",
+    "chan",
+    "chirp",
+    "ft8",
+    "cw",
+    "tnc",
+)
 PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw", "tnc")
 # tools/pluto_fw.py: the Pluto's boot image and runtime PL (the earshot channelizer, Jeff 11-22). Every
 # image it puts on the Pluto is pinned by sha256 in pluto_fw.py on main; flash is its own step
