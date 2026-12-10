@@ -714,9 +714,14 @@ static void fp_fmt(void) {
 #endif
 #define FP_AUD_LEN (FP_AUD_S * 9400u)
 static int16_t aud[FP_AUD_LEN];
+#ifndef FP_AUD_N5
+#define FP_AUD_N5 0                                 /* 1: the n5 channel filter first (fp_load_cs) */
+#endif
+static void fp_load_n5(u32 khz, u32 dy);
 static void fp_audio(void) {
   u32 khz = FP_LISTEN_KHZ, dy = fp_dy(khz);
   fp_tune(khz, dy);
+  if (FP_AUD_N5) fp_load_n5(khz, dy);
   for (int n = 0; n < FP_AUD_N && !fp_stop; n++) {
     int pw = -128, nz = 0;
     u32 t0 = A->ms();
@@ -1524,6 +1529,8 @@ static void fp_chanfilt(void) {
   fp_load_cs(cs_stock, khz, dy);
 }
 
+static void fp_load_n5(u32 khz, u32 dy) { fp_load_cs(cs_n5, khz, dy); }
+
 /* ---- 1.25 m through the LO's harmonics (FP_MODE 15) ----
  * Gemini's idea (job 1b8fcb2f, 12-10): the divided LO is a square wave, so its 3rd harmonic mixes
  * 3 LO +- IF to the IF (the sign may flip in a quadrature mixer). The Pluto sends on 223.440 MHz
@@ -1531,8 +1538,15 @@ static void fp_chanfilt(void) {
  * around each tuning whose LO harmonic lands 223.440 on the IF: 3rd (77.337, 75.909 MHz) and 2nd
  * (114.935, 112.792 MHz). Lines "fp hm CENTER_KHZ round ms/100" then "fp hs KHZ pw x20".
  * (440.850 through the 3rd and 5th: no change, run mini-fmwatch-b 12-09.) */
+#ifndef FP_HARM_SET
+#define FP_HARM_SET 0
+#endif
 static void fp_harm223(void) {
+#if FP_HARM_SET == 1   /* 440.850: 3rd harmonic (3 LO - IF, 3 LO + IF), 5th (5 LO + IF, 5 LO - IF) */
+  static const u32 ctr[4] = {149807u, 148379u, 89884u, 90742u};
+#else
   static const u32 ctr[4] = {77337u, 75909u, 114935u, 112792u};
+#endif
   fp_load_cs(cs_n5, ctr[0], fp_dy(ctr[0]));
   u32 t0 = A->ms(), round = 0;
   while (!fp_stop && A->ms() - t0 < FP_HARM_S * 1000u) {
