@@ -75,7 +75,8 @@
                                            8: the bank map (fp_bankmap), receive only;
                                            9: the lock check (fp_lockchk), receive only;
                                            10: the bank calibration above the table (fp_bankcal);
-                                           11: the debug tap (fp_dbgtap), the Pluto keying CW */
+                                           11: the debug tap (fp_dbgtap), the Pluto keying CW;
+                                           12: the bit hunt (fp_bithunt), the Pluto keying CW */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -1048,6 +1049,100 @@ static void fp_dbgtap(void) {
   fp_tapline("off", 0);
 }
 
+/* ---- the bit hunt (FP_MODE 12) ----
+ * Run mini-fmtap-a (12-10): HF_CON0 reads back 0 whatever is written, so its stream needs
+ * something else first. Here: HF_CON0 written with the converter off (ADC_CON bit 0 clear, as
+ * fm_set_cs_coeff does), which bits of HF_CON0 / FMRX_CON4 / FMRX_CON5 / LF_CON hold at all, then
+ * each bit of CON, ADC_CON1, FMRX_CON4 and FMRX_CON5 set (or cleared, where set) one at a time
+ * with HF_CON0 = 0x2001 written after it. Each step: "fp tp" (HF_CON0 read back, HF_CON1, their
+ * bit-5 switches in 200 ms, the canary's extent, power) and "fp ts" (the normal stream's half:
+ * a raw IF or I/Q tap would show mean near 0, many zero crossings, r1 = cos(2 pi f / fs)). */
+static void fp_normal_half(int32_t *out) {
+  u32 b = FM_HF_CON1 & 0x20u, spin = 0, now;
+  while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+  const int32_t *src = now ? tap : tap + 512;
+  for (int i = 0; i < 512; i++) out[i] = src[i];
+}
+static const char *const bitnm[32] = {
+    "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
+    "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31"};
+static char stepnm[24];
+static void fp_hunt_step(const char *reg, int b, int pw) {
+  char *q = mm_put(stepnm, reg);
+  q = mm_put(q, ".");
+  mm_put(q, bitnm[b]);
+  fp_tapline(stepnm, pw);
+  fp_normal_half(snap);
+  fp_stats(stepnm, snap, 512, 1);
+}
+static void fp_holds(const char *what, volatile u32 *reg) {
+  u32 was = *reg;
+  *reg = 0xFFFFFFFFu;
+  A->delay_us(1000);
+  u32 ones = *reg;
+  *reg = 0;
+  A->delay_us(1000);
+  u32 zeros = *reg;
+  *reg = was;
+  ln_start("fp holds ");
+  ln_raw(what);
+  ln_hex(was, 8);
+  ln_hex(ones, 8);
+  ln_hex(zeros, 8);
+  ln_end();
+}
+static void fp_bithunt(void) {
+  u32 khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF), dy = fp_dy(khz);
+  int pw, nz;
+  fp_tune(khz, dy);
+  fp_canary();
+  FM_BASE = (u32)tap;
+  A->delay_us(20000);
+  fp_wait_level(1, 20000u, &pw, &nz);
+  fp_tapline("start", pw);
+  fp_normal_half(snap);
+  fp_stats("start", snap, 512, 1);
+  fp_dump("start", snap, 512, khz, pw);
+  /* HF_CON0 with the converter off */
+  u32 adc = FM_ADC_CON;
+  FM_ADC_CON = adc & ~1u;
+  A->delay_us(1000);
+  FM_HF_CON0 = 0x2001u;
+  A->delay_us(1000);
+  u32 rb = FM_HF_CON0;
+  FM_ADC_CON = adc;
+  A->delay_us(20000);
+  ln_start("fp hf0 off-write");
+  ln_hex(rb, 8);
+  ln_hex(FM_HF_CON0, 8);
+  ln_end();
+  fp_tapline("adcoff", 0);
+  FM_HF_CON0 = 0;
+  /* which bits hold (HF_CON0 and the registers JieLi never touches) */
+  fp_holds("hf0", &FM_HF_CON0);
+  fp_holds("lf", &FM_LF_CON);
+  fp_holds("rx4", &FM_RX_CON4);
+  fp_holds("rx5", &FM_RX_CON5);
+  static volatile u32 *const regs[4] = {&FM_CON, &FM_ADC_CON1, &FM_RX_CON4, &FM_RX_CON5};
+  static const char *const rn[4] = {"con", "adc1", "rx4", "rx5"};
+  for (int r = 0; r < 4 && !fp_stop; r++) {
+    for (int b = 0; b < 32 && !fp_stop; b++) {
+      if (r == 0 && b == 0) continue;               /* the block's enable */
+      u32 was = *regs[r];
+      fp_canary();
+      *regs[r] = was ^ (1u << b);
+      FM_HF_CON0 = 0x2001u;
+      A->delay_us(20000);
+      fp_level(&pw, &nz);
+      fp_hunt_step(rn[r], b, pw);
+      *regs[r] = was;
+      FM_HF_CON0 = 0;
+      A->delay_us(5000);
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -1165,6 +1260,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 11) {
     fp_dbgtap();
+    goto done;
+  }
+  if (FP_MODE == 12) {
+    fp_bithunt();
     goto done;
   }
 
