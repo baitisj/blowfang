@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-fmpark-a",
-   "who": "fmprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-fmpark-a",
+  "who": "fmprobe",
+  "since": "2026-12-10T04:44:02Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-10T04:43:54Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "module running",
   "since": "2026-12-10T02:48:24Z"
  },
- "updated": "2026-12-10T04:43:55Z"
+ "updated": "2026-12-10T04:44:02Z"
 }

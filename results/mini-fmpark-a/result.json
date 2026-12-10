@@ -1,12 +1,12 @@
 {
  "id": "mini-fmpark-a",
- "status": "queued",
- "queued": "2026-12-10T04:43:55Z",
+ "status": "running",
+ "since": "2026-12-10T04:44:02Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "20fa52379bef36af46e9c5e4e62f556e7e418473",
   "path": "jobs/mini-fmpark-a"
  },
  "runner_commit": "4fc7dbb7453f3248e710adf81c00d03d3c0b2bc8",
- "updated": "2026-12-10T04:43:55Z"
+ "updated": "2026-12-10T04:44:02Z"
 }
