@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-10T07:12:20Z",
+ "waiting": [
+  {
+   "id": "mini-fmpark-reset-c",
+   "who": "fmprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-10T07:14:24Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "busy",
   "since": "2026-12-10T07:12:22Z"
  },
- "updated": "2026-12-10T07:12:35Z"
+ "updated": "2026-12-10T07:14:24Z"
 }

@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmpark-reset-c",
+ "status": "queued",
+ "queued": "2026-12-10T07:14:24Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "2f42abd014823ec2bd71eba466866ba78ffd812e",
+  "path": "jobs/mini-fmpark-reset-c"
+ },
+ "runner_commit": "51773518d991058a711fc276cd4bd14519e151d5",
+ "updated": "2026-12-10T07:14:24Z"
+}
