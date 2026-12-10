@@ -67,7 +67,8 @@
 #define FP_MODE 0                       /* 0: the survey (steps 3-7); 1: the watch (fp_watch);
                                            2: a reset only (the watchdog), after a watch that returned;
                                            3: the known-signal listen (fp_listen);
-                                           4: the divider hunt (fp_hunt) */
+                                           4: the divider hunt (fp_hunt);
+                                           5: the parks (fp_park), a Pluto listening for the LO */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -582,6 +583,46 @@ static void fp_hunt(void) {
     fp_vsweep("fp lo", 0, dy, 3300u, 3760u, 127);
 }
 
+/* ---- the parks (FP_MODE 5) ----
+ * The tuner held still on a few settings, each FP_PARK_S[i] seconds, while the Pluto (receive
+ * only) listens for its local oscillator and the LO's harmonics: the LO's real frequency, so the
+ * formula (VCO = 4 dy (f - IF), LO = VCO / 4 dy) and the dy 0-7 aliases are seen directly, not
+ * through the broadcast band. "fp pk I VCO_KHZ DY BANK T100MS" at each start, then each second
+ * "fp pd I S pw.." (10 power reads 100 ms apart). Ends early when the cable asks.
+ *   0: VCO 4,055,996 kHz, dy 7 (28): LO 144.857 MHz (tuned 147.000), 2 LO 289.714, 3 LO 434.571
+ *   1: the same VCO, dy 5: LO 202.800 if the divider is 20, 144.857 if dy 5 acts as dy 7 (28)
+ *   2: VCO 4,028,568 kHz, dy 6 (24): LO 167.857 MHz (tuned 170.000, by the "168 MHz spur"),
+ *      3 LO 503.571 */
+static void fp_park(void) {
+  static const u32 vco[3] = {4055996u, 4055996u, 4028568u};
+  static const u32 dys[3] = {7u, 5u, 6u};
+  static const u32 secs[3] = {180u, 120u, 120u};
+  u32 t0 = A->ms();
+  for (int i = 0; i < 3 && !fp_stop; i++) {
+    u8 bank = fp_tune_vco(vco[i], dys[i], 0, -1);
+    ln_start("fp pk");
+    ln_int(i);
+    ln_int((int32_t)vco[i]);
+    ln_int((int32_t)dys[i]);
+    ln_int(bank);
+    ln_int((int32_t)((A->ms() - t0) / 100u));
+    ln_end();
+    for (u32 s = 0; s < secs[i] && !fp_stop; s++) {
+      ln_start("fp pd");
+      ln_int(i);
+      ln_int((int32_t)s);
+      for (int k = 0; k < 10; k++) {
+        int pw, nz;
+        fp_level(&pw, &nz);
+        ln_int(pw);
+        A->delay_us(96000);
+        if (A->poll()) fp_stop = 1;
+      }
+      ln_end();
+    }
+  }
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -671,6 +712,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   if (FP_MODE == 4) {
     fp_hunt();
+    goto done;
+  }
+  if (FP_MODE == 5) {
+    fp_park();
     goto done;
   }
 
