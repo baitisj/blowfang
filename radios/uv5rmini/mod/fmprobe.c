@@ -2000,6 +2000,88 @@ static void r1_iqonly(void) {
     r1_iqlayout(nm[k], 2u, len[k], len[k] * 96u);
   }
 }
+/* FP_R1_IQSWEEP: the I/Q stream's sums at each tuning from -FP_R1_IQSPAN to +FP_R1_IQSPAN kHz
+   around the Pluto's CW carrier, the DMA stopped right after a half switch as in r1_iqlayout:
+   "fp iqs OFF dmean pw zz w.r w.i j1.r j1.i b1.r b1.i b2.r b2.i" over the 128 blocks of 8 pairs
+   (2,048 words, each / 4): zz = mean |z|^2 / 16; w = sum z[n+1] conj z[n] inside blocks, j1 =
+   the junction (z[k+1][0] conj z[k][7]), b1 / b2 = block to block at the same place
+   (z[k+m][i] conj z[k][i]); products / 16. dmean = the discriminator's mean just before (the offset, ~337 a kHz). Run
+   mini-fmcorner-b: inside a block the phase steps as 601.6 kS/s baseband, but block to block it
+   turns by about -80 degrees more: these sums say how that turn depends on the tuning. */
+#ifndef FP_R1_IQSWEEP
+#define FP_R1_IQSWEEP 0
+#endif
+#ifndef FP_R1_IQSPAN
+#define FP_R1_IQSPAN 20
+#endif
+/* int32 sums of the words / 4 (the pi32v2 compiler's int64 spill fault, pi32_lint) */
+static int32_t r1q(int n) { return tap[n] >> 2; }
+__attribute__((noinline)) static void r1_iqs_line(int32_t off, int32_t dmean, int pw) {
+  int32_t zz = 0, w0 = 0, w1 = 0, j0 = 0, j1 = 0, b10 = 0, b11 = 0, b20 = 0, b21 = 0;
+  for (int k = 0; k < 128; k++) {
+    for (int i = 0; i < 8; i++) {
+      int n = (k * 8 + i) * 2;
+      int32_t ar = r1q(n), ai = r1q(n + 1);
+      zz += (ar * ar + ai * ai) >> 4;
+      if (i < 7) {
+        int32_t br = r1q(n + 2), bi = r1q(n + 3);
+        w0 += (br * ar + bi * ai) >> 4;
+        w1 += (bi * ar - br * ai) >> 4;
+      }
+      if (k < 127) {
+        int32_t br = r1q(n + 16), bi = r1q(n + 17);
+        b10 += (br * ar + bi * ai) >> 4;
+        b11 += (bi * ar - br * ai) >> 4;
+        if (i == 7) {
+          int32_t cr = r1q(n + 2), ci = r1q(n + 3);
+          j0 += (cr * ar + ci * ai) >> 4;
+          j1 += (ci * ar - cr * ai) >> 4;
+        }
+      }
+      if (k < 126) {
+        int32_t br = r1q(n + 32), bi = r1q(n + 33);
+        b20 += (br * ar + bi * ai) >> 4;
+        b21 += (bi * ar - br * ai) >> 4;
+      }
+    }
+  }
+  ln_start("fp iqs");
+  ln_int(off);
+  ln_int(dmean);
+  ln_int(pw);
+  ln_int(zz / 1024);
+  ln_int(w0);
+  ln_int(w1);
+  ln_int(j0);
+  ln_int(j1);
+  ln_int(b10);
+  ln_int(b11);
+  ln_int(b20);
+  ln_int(b21);
+  ln_end();
+}
+static void r1_iqsweep(void) {
+  for (int32_t off = -FP_R1_IQSPAN; off <= FP_R1_IQSPAN && !fp_stop; off++) {
+    int pw, nz;
+    r1_khz = (u32)((int32_t)FP_LISTEN_KHZ + off);
+    r1_dy = fp_dy(r1_khz);
+    fp_tune(r1_khz, r1_dy);
+    A->delay_us(5000);
+    fp_wait_level(1, 5000u, &pw, &nz);
+    fp_normal_half(snap);
+    int32_t sm = 0;
+    for (int i = 0; i < 512; i++) sm += snap[i] >> 4;
+    u32 h = FM_HF_CON1 & ~0x40u;
+    fp_canary();
+    FM_HF_CON1 = h | 2u;
+    A->delay_us(3000);
+    u32 b = FM_HF_CON1 & 0x20u, spin = 0;
+    while ((FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+    FM_HF_CON1 = (h | 2u) & ~1u;
+    r1_iqs_line(off, sm / 32, pw);
+    fp_reinit(r1_khz, r1_dy);
+  }
+}
 static void fp_regcorners(void) {
   int pw, nz;
   r1_khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF);
@@ -2022,6 +2104,10 @@ static void fp_regcorners(void) {
 
   if (FP_R1_ONLYIQ) {
     r1_iqonly();
+    return;
+  }
+  if (FP_R1_IQSWEEP) {
+    r1_iqsweep();
     return;
   }
   /* the I/Q stream (HF_CON1 bit 1, run mini-fmcorner-a): the DMA stopped right after a half
