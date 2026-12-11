@@ -725,8 +725,8 @@ static void fz_run(uint32_t ckhz, int autoz) {
  * highest frequency at the top, bars left (1 px a dB over the floor), a waterfall rolling right
  * (a colour every 6 dB: blue, cyan, green, yellow, red, white).
  *   Keys: 1 / 3 the span (+-50K, +-100K, +-300K, +-1M, +-2M), UP / DOWN move an eighth of it,
- *   5 the channel filter (W our wide one, flat to 240 kHz; S JieLi's 75 kHz; N our n5), 2 the
- *   watch here, * LISTEN / MON / off (the middle heard, below), 0 the DAC's way, 6 or EXIT back
+ *   4 the rate (601.6 or 752 kS/s, +-376 kHz), 5 the channel filter (W our wide one, flat to
+ *   240 kHz; S JieLi's 75 kHz; N our n5), 2 the watch here, * LISTEN / MON / off (the middle heard, below), 0 the DAC's way, 6 or EXIT back
  *   to SURF.
  * At start (lines "pan half", "pan fft", "pan dc"): which half the DMA has finished when HF_CON1
  * bit 5 flips, the FFT block against the software FFT (bin, level, speed; the software one is
@@ -760,6 +760,21 @@ static int16_t iq_db[IQ_N], pan_row[IQ_NR];
 static int32_t iq_acc[IQ_N];
 static int32_t iq_dci, iq_dcq, iq_dc8i, iq_dc8q;
 static uint8_t hw_ok, hw_flip, half_inv, pan_filt;
+#ifndef PAN_FAST
+#define PAN_FAST 0              /* 1: start at 752 kS/s (+-376 kHz); key 4 switches 601.6 / 752 */
+#endif
+static uint8_t pan_fast = PAN_FAST;
+/* a tuning, at the rate pan_fast says: fmrx_tune leaves fs 1 (ADC_CON bits 3-2 = 01, 601.6 kS/s);
+   00 is the same 2143 kHz IF at 752 kS/s (Jeff 2026-12-11, run mini-fmrange4-a, PR #467) */
+static int pan_tune(uint32_t khz) {
+  int r = fmrx_tune(khz);
+  if (pan_fast) {
+    FX_ADC_CON &= ~0xCu;
+    delay(10);
+  }
+  iq_set_fs(pan_fast ? IQ_FS_FAST_HZ : IQ_FS_HZ);
+  return r;
+}
 static int16_t hw_off8;         /* eighths of a dB the FFT block's levels are put up by */
 static const char FILT_CH[3] = {
     'W',
@@ -842,7 +857,7 @@ static void pan_load(int f, uint32_t tune_khz) {
   FX_ADC_CON |= 16u;
   delay(10);
   fm_agc();
-  if (tune_khz) fmrx_tune(tune_khz);
+  if (tune_khz) pan_tune(tune_khz);
   M->delay_us(20000);
   pan_filt = (uint8_t)f;
 }
@@ -904,7 +919,7 @@ static void au_half(const int32_t *src) {
     nz += (uint32_t)(d < 0 ? -d : d) >> 4;
     prev = x;
     au_acc += x >> 2;
-    if (++au_n >= (au_k == 4 ? 76 : 75)) {  /* 75, 75, 75, 75, 76: 75.2 words a point */
+    if (++au_n >= (pan_fast ? 94 : au_k == 4 ? 76 : 75)) {  /* 75, 75, 75, 75, 76: 75.2 words a point; 94 at 752 kS/s */
       int32_t m = (au_acc / au_n) * 4;
       if (m > 32767) m = 32767;
       if (m < -32768) m = -32768;
@@ -1188,7 +1203,8 @@ static void pan_head(uint32_t ckhz, int z) {
   p = mm_put(p, IQ_SPANS[z].name);
   *p++ = ' ';
   *p++ = FILT_CH[pan_filt];
-  p = mm_put(p, hw_ok ? " HW FFT" : " SW FFT");
+  p = mm_put(p, hw_ok ? " HW" : " SW");
+  p = mm_put(p, pan_fast ? " 752K" : " 602K");
   *p = 0;
   u_text(2, 1, t, 0xFFFFu, 0, 0);
   fm_mhz(t, ckhz);
@@ -1205,7 +1221,7 @@ static int pan_frame(uint32_t ckhz, int z, uint32_t *tuned) {
     uint32_t khz = (uint32_t)((int32_t)ckhz + iq_tune_off(sp, t) / 1000), tk = fmrx_reach(khz);
     if (!tk) continue;
     if (tk != *tuned) {
-      fmrx_tune(tk);
+      pan_tune(tk);
       *tuned = tk;
       iq_take(iq_w);              /* (two halves to settle: the filter's and the meter's) */
       iq_take(iq_w);
@@ -1279,11 +1295,11 @@ static void pan_resp(void) {
   M->say("pan resp");
   for (int fi = 0; fi < 3 && !fz_quit; fi++) {
     pan_load(FS[fi], 0);
-    for (int32_t off = -280; off <= 280 && !fz_quit; off += 20) {
+    for (int32_t off = pan_fast ? -360 : -280; off <= (pan_fast ? 360 : 280) && !fz_quit; off += pan_fast ? 40 : 20) {
       uint32_t tk = fmrx_reach((uint32_t)((int32_t)PAN_REF_KHZ - off)), t0;
       int best = 0, want = iq_bin(off * 1000);
       if (!tk) continue;
-      fmrx_tune(tk);
+      pan_tune(tk);
       iq_take(iq_w);
       iq_take(iq_w);
       for (int k = 0; k < IQ_N; k++) pan_hold[k] = -32768;
@@ -1384,6 +1400,7 @@ static void pan_run(uint32_t ckhz, int autoz) {
       *p++ = ' ';
       *p++ = FILT_CH[pan_filt];
       p = mm_int(mm_put(p, " hw "), hw_ok);
+      p = mm_int(mm_put(p, " ks "), pan_fast ? 752 : 602);
       p = mm_int(mm_put(p, " fps "), (int32_t)(frames * 1000u / (el ? el : 1u)));
       frames = 0;
       M->say(t);
@@ -1414,6 +1431,11 @@ static void pan_run(uint32_t ckhz, int autoz) {
       else if (k == 'D') ckhz -= (uint32_t)(IQ_SPANS[z].row_hz * IQ_NR / 8 / 1000);
       else if (k == '2') fmw_khz = ckhz;
       else if (k == '5') pan_load((pan_filt + 1) % 3, tuned);
+      else if (k == '4') {                        /* 601.6 / 752 kS/s: tuned again in the next frame */
+        pan_fast ^= 1u;
+        tuned = 0;
+        iq_set_fs(pan_fast ? IQ_FS_FAST_HZ : IQ_FS_HZ);
+      }
 #if SURF_LISTEN
       else if (k == '*') {                        /* off, LISTEN (squelched), MON, off */
 #if SURF_GO

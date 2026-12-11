@@ -30,6 +30,8 @@
 #ifndef IQ_FS_HZ
 #define IQ_FS_HZ 601600u        /* the stream's rate (the discriminator's, run mini-fmcf-a) */
 #endif
+#define IQ_FS_FAST_HZ 752000u   /* ADC_CON bits 3-2 = 00: the same IF, x1.25 (run mini-fmrange4-a) */
+static uint32_t iq_fs_hz = IQ_FS_HZ;   /* the rate now (iq_set_fs) */
 #define IQ_PEAK 16384           /* iq_prep scales a block's largest part to this or under */
 
 /* ---- sines: Q15, sin(2 pi k / 1024), built at start (a Taylor series, ~1 LSB) ---- */
@@ -225,7 +227,7 @@ typedef struct {
   uint8_t tunes;                /* 1: one tuning, +-300 kHz at most; else 400 kHz apart */
   const char *name;
 } iq_span_t;
-static const iq_span_t IQ_SPANS[] = {
+static iq_span_t IQ_SPANS[] = {   /* (the third follows the rate: iq_set_fs) */
     {1175, 1, "+-50K"},
     {2350, 1, "+-100K"},
     {7050, 1, "+-300K"},
@@ -235,20 +237,27 @@ static const iq_span_t IQ_SPANS[] = {
 #define IQ_NSPANS ((int)(sizeof IQ_SPANS / sizeof IQ_SPANS[0]))
 
 /* tuning t of a span, as an offset from the middle (Hz) */
+/* the stream's rate: 601.6 or 752 kS/s; the widest one-tuning span follows it (+-300K, +-370K) */
+static void iq_set_fs(uint32_t fs) {
+  iq_fs_hz = fs;
+  IQ_SPANS[2].row_hz = fs > IQ_FS_HZ ? 8700 : 7050;
+  IQ_SPANS[2].name = fs > IQ_FS_HZ ? "+-370K" : "+-300K";
+}
+
 static int32_t iq_tune_off(const iq_span_t *sp, int t) {
   return sp->tunes <= 1 ? 0 : (2 * t - (sp->tunes - 1)) * (IQ_CHUNK_HZ / 2);
 }
 
 /* the FFT's bin (0 .. N-1) of an offset from the tuning (Hz) */
 static int iq_bin(int32_t off_hz) {
-  int32_t b = (off_hz * 64 + (off_hz >= 0 ? 1 : -1) * (int32_t)(IQ_FS_HZ / 16u)) / (int32_t)(IQ_FS_HZ / 8u);  /* round(off / (fs / 512)) */
+  int32_t b = (off_hz * 64 + (off_hz >= 0 ? 1 : -1) * (int32_t)(iq_fs_hz / 16u)) / (int32_t)(iq_fs_hz / 8u);  /* round(off / (fs / 512)) */
   return (int)(b & (IQ_N - 1));
 }
 
 /* the rows tuning t of span sp fills from one spectrum db (N bins, eighths of a dB): each row
  * the strongest bin in it; rows outside this tuning's share are left as they are */
 static void iq_rows(const iq_span_t *sp, int t, const int16_t *db, int16_t *row) {
-  int32_t toff = iq_tune_off(sp, t), lim = sp->tunes <= 1 ? (int32_t)(IQ_FS_HZ / 2u) - 1175 : IQ_CHUNK_HZ / 2;
+  int32_t toff = iq_tune_off(sp, t), lim = sp->tunes <= 1 ? (int32_t)(iq_fs_hz / 2u) - 1175 : IQ_CHUNK_HZ / 2;
   for (int r = 0; r < IQ_NR; r++) {
     int32_t lo = (r - IQ_MID) * sp->row_hz - sp->row_hz / 2 - toff, hi = lo + sp->row_hz;
     int16_t best = -32768;
