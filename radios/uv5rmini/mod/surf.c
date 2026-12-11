@@ -55,6 +55,10 @@
  *     - I/Q PAN (-D SURF_IQ=1, in FM ZOOM's place on key 6; Jeff 2026-12-11: "a very useful pan
  *       adapter using hardware fft"): the receiver's complex I/Q, 512-point spectra by the chip's
  *       FFT block, +-50 kHz to +-2 MHz, bars and a coloured waterfall (below, mod/iqpan_core.h).
+ *     - SURF FROM THE FFT (-D SURF_FFT=1, with SURF_IQ; Jeff 2026-12-11, of the pan: "this port
+ *       is missing a lot of features"): SURF itself, every key, the strip and the carets its own,
+ *       with its levels off the middle read from the receiver's spectra wherever it tunes
+ *       directly (ff_level, below); the BK4829 stays on the middle and plays. No watch.
  *   The FM receiver's clocks stay changed until the radio resets, so this build ends by the
  *   watchdog's reset (its run: "expect": "hung"). Its lines: "fm ok", "fmw ...", "fz ...".
  *
@@ -791,7 +795,13 @@ static int pan_tune(uint32_t khz) {
   return r;
 }
 #if SURF_FFT
-static uint32_t ff_khz, ff_t, ff_caps, ff_tline, ff_bins;   /* SURF's spectrum: its chunk (kHz), when */
+static uint32_t ff_khz, ff_t;   /* SURF's spectrum: its chunk (kHz), when */
+#ifdef FF_TRACE
+static uint32_t ff_caps, ff_tline, ff_bins;
+#define FF_COUNT(x) ((x)++)
+#else
+#define FF_COUNT(x) ((void)0)
+#endif
 static int16_t ff_db[IQ_N];
 #endif
 static int16_t hw_off8;         /* eighths of a dB the FFT block's levels are put up by */
@@ -1536,7 +1546,7 @@ static int ff_level(uint32_t hz, int *d) {
     ff_db[0] = ff_db[1] < ff_db[IQ_N - 1] ? ff_db[1] : ff_db[IQ_N - 1];   /* the DC line out */
     ff_khz = khz;
     ff_t = M->ms();
-    ff_caps++;
+    FF_COUNT(ff_caps);
   }
   cen = g_s ? g_s->cen : c;
   w = (int32_t)(hz > cen ? hz - cen : cen - hz) / 24;
@@ -1558,7 +1568,7 @@ static int ff_level(uint32_t hz, int *d) {
     best = m2;
   }
   *d = best / 8 - FF_DBM_OFF;
-  ff_bins++;
+  FF_COUNT(ff_bins);
 #ifdef FF_TRACE
   if (g_s && M->ms() - ff_tline >= 2000u) {     /* a bench run's line: "ff CAPS BINS sfl bk fl top F DBM ca F F F" */
     char t[128], *p = mm_put(t, "ff ");
