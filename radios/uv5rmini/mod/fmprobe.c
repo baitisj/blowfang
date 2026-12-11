@@ -81,7 +81,8 @@
                                           14: the ADC_CON sweep + HF_DRAM reads (fp_adcsweep);
                                           15: 223.440 through the LO's harmonics (fp_harm223);
                                           16: filter retune + fast signal meter (fp_meter);
-                                          17: the register corners (fp_regcorners), PR 465's run 1 */
+                                          17: the register corners (fp_regcorners), PR 465's run 1;
+                                          18: the envelope (fp_envelope), PR 465's run 2 */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -915,8 +916,8 @@ static void fp_bankcal(void) {
 #endif
 #define TAP_N 4096u
 static int32_t tap[TAP_N];
-static int32_t st_mean, st_sd, st_r1;              /* the last fp_stats, the last fp_tapline */
-static u32 tp_sw1, tp_ext;
+static int32_t st_mean __attribute__((unused)), st_sd __attribute__((unused)), st_r1 __attribute__((unused));
+static u32 tp_sw1 __attribute__((unused)), tp_ext;   /* the last fp_stats, the last fp_tapline */
 static u32 fp_switches(volatile u32 *reg, u32 bit, u32 ms) {
   u32 t0 = A->ms(), n = 0, b = *reg & bit;
   while (A->ms() - t0 < ms) {
@@ -2103,6 +2104,166 @@ static void fp_regcorners(void) {
 }
 #endif
 
+/* ---- the envelope, run 2 of docs/uv5rmini-fm-iq-plan.md (FP_MODE 18) ----
+ * Trial 5a, receive only, n5 loaded. The clock here is the stream itself: HF_CON1 bit 5 switches
+ * 1,175 times a second (601.6 kS/s / 512), exactly, where A->ms runs slow in tight loops.
+ *  Passes 1 and 2 (the Pluto: ID 3.7 s, then 4 s each of an FM tone at 100, 300, 1000, 2000 and
+ *  3000 Hz, +-2.5 kHz, then 4 s of plain carrier, then ID): on the carrier, the middle of each
+ *  segment is caught as ENV_N reads of the whole ADC_CON, one every ~FP_ENV_US. Pass 1 tuned on
+ *  the carrier (constant envelope: what the estimator shows with no AM); pass 2 with the carrier
+ *  FP_ENV_OFF kHz up n5's skirt, where the deviation becomes amplitude (slope AM at each tone).
+ *  The ladder (the Pluto's 1 kHz tone at falling gains, ID before and after each): ADC_CON read as
+ *  fast as the loop goes, kept as 200 ms bins.
+ * Lines: "fp ep PASS K halves reads" (a capture: K, its time from the carrier in halves, the halves
+ * it spanned, so the read rate is reads * 1175 / halves a second), then its words as "fp iq" / "fp w"
+ * dumps, after the ladder; "fp el I pw nz b1 b75 sd ..." six bins a line: the means x8 of ADC_CON's
+ * [31:24] and [23:16] (signed), [15:8] (unsigned), [7:5] x64, and pw's spread x8. */
+#if FP_MODE == 18
+#ifndef FP_ENV_OFF
+#define FP_ENV_OFF 16
+#endif
+#ifndef FP_ENV_US
+#define FP_ENV_US 40u
+#endif
+#ifndef FP_ENV_SKIP
+#define FP_ENV_SKIP 6698u                            /* halves: ID 3.7 s + 2 s */
+#endif
+#ifndef FP_ENV_SEG
+#define FP_ENV_SEG 4700u                             /* halves: 4 s */
+#endif
+#ifndef FP_LAD_BINS
+#define FP_LAD_BINS 900u                             /* 180 s of 200 ms bins */
+#endif
+#define ENV_N 1024u
+#define ENV_K 6
+#define LAD_HALVES 235u
+static u32 envb[(2u * ENV_K - 4u) * ENV_N];          /* captures 4-11; 0-3 in tap */
+static u32 env_at[2 * ENV_K], env_h[2 * ENV_K];
+static u16 lad[FP_LAD_BINS][5];
+static u32 *env_ptr(int k) { return k < 4 ? (u32 *)tap + (u32)k * ENV_N : envb + (u32)(k - 4) * ENV_N; }
+static u32 env_hb;
+static int env_half(void) {
+  u32 now = FM_HF_CON1 & 0x20u;
+  if (now == env_hb) return 0;
+  env_hb = now;
+  return 1;
+}
+static u32 env_wait(u32 halves) {                   /* polls (the watchdog) every ~0.4 s */
+  u32 n = 0;
+  while (n < halves && !fp_stop) {
+    if (env_half() && (++n & 511u) == 0 && A->poll()) fp_stop = 1;
+  }
+  return n;
+}
+static void env_pass(int pass, u32 khz, u32 dy) {
+  int pw, nz;
+  fp_tune(khz, dy);
+  A->delay_us(20000);
+  if (!fp_wait_level(1, 180000u, &pw, &nz)) {
+    ln_start("fp ep nocarrier");
+    ln_int(pass);
+    ln_end();
+    return;
+  }
+  if (pass) {
+    u32 k2 = khz - FP_ENV_OFF;                       /* the tuner down = the carrier up the skirt */
+    fp_tune(k2, fp_dy(k2));
+  }
+  env_hb = FM_HF_CON1 & 0x20u;
+  u32 t = 0;
+  for (int k = 0; k < ENV_K && !fp_stop; k++) {
+    u32 to = FP_ENV_SKIP + (u32)k * FP_ENV_SEG;
+    if (to > t) t += env_wait(to - t);
+    u32 *p = env_ptr(pass * ENV_K + k), h = 0;
+    for (u32 i = 0; i < ENV_N; i++) {
+      p[i] = FM_ADC_CON;
+      h += (u32)env_half();
+      A->delay_us(FP_ENV_US);
+    }
+    env_at[pass * ENV_K + k] = t;
+    env_h[pass * ENV_K + k] = h;
+    t += h;
+  }
+  fp_tune(khz, dy);
+  A->delay_us(20000);
+  fp_wait_level(0, 30000u, &pw, &nz);
+}
+static void env_ladder(u32 khz, u32 dy) {
+  int pw, nz;
+  fp_tune(khz, dy);
+  A->delay_us(20000);
+  if (!fp_wait_level(1, 180000u, &pw, &nz)) {
+    ln_start("fp el nocarrier");
+    ln_end();
+    return;
+  }
+  env_hb = FM_HF_CON1 & 0x20u;
+  for (u32 b = 0; b < FP_LAD_BINS && !fp_stop; b++) {
+    int64_t s3 = 0, s2 = 0, s1 = 0, s0 = 0, n = 0, q3 = 0;
+    u32 h = 0;
+    while (h < LAD_HALVES) {
+      u32 v = FM_ADC_CON;
+      int32_t a = (s8)(v >> 24);
+      s3 += a;
+      q3 += (int64_t)a * a;
+      s2 += (s8)(v >> 16);
+      s1 += (int32_t)((v >> 8) & 0xFFu);
+      s0 += (int32_t)((v >> 5) & 7u);
+      n++;
+      h += (u32)env_half();
+    }
+    int32_t m3 = (int32_t)(s3 * 8 / n);
+    int64_t var = q3 * 64 / n - (int64_t)m3 * m3;
+    u32 sd = 0;
+    while ((int64_t)(sd + 1u) * (sd + 1u) <= var) sd++;
+    lad[b][0] = (u16)m3;
+    lad[b][1] = (u16)(s2 * 8 / n);
+    lad[b][2] = (u16)(s1 * 8 / n);
+    lad[b][3] = (u16)(s0 * 64 / n);
+    lad[b][4] = (u16)sd;
+    if ((b & 3u) == 3u && A->poll()) fp_stop = 1;     /* the watchdog: every 0.8 s */
+  }
+}
+static void fp_envelope(void) {
+  u32 khz = FP_LISTEN_KHZ, dy = fp_dy(khz);
+  fp_load_n5(khz, dy);
+  FM_BASE = (u32)fm_adc_dat_t;
+  env_pass(0, khz, dy);
+  if (!fp_stop) env_pass(1, khz, dy);
+  if (!fp_stop) env_ladder(khz, dy);
+  fp_stop = 0;                                       /* the lines go out whatever stopped it */
+  for (u32 b = 0; b < FP_LAD_BINS; b += 6u) {
+    ln_start("fp el");
+    ln_int((int32_t)b);
+    for (u32 k = b; k < b + 6u && k < FP_LAD_BINS; k++) {
+      ln_raw(" ");
+      lp = mm_int(lp, (int16_t)lad[k][0]);
+      ln_raw("/");
+      lp = mm_int(lp, (int16_t)lad[k][1]);
+      ln_raw("/");
+      lp = mm_int(lp, lad[k][2]);
+      ln_raw("/");
+      lp = mm_int(lp, lad[k][3]);
+      ln_raw("/");
+      lp = mm_int(lp, lad[k][4]);
+    }
+    ln_end();
+    A->poll();
+  }
+  for (int k = 0; k < 2 * ENV_K; k++) {
+    ln_start("fp ep");
+    ln_int(k / ENV_K);
+    ln_int(k % ENV_K);
+    ln_int((int32_t)env_at[k]);
+    ln_int((int32_t)env_h[k]);
+    ln_int((int32_t)ENV_N);
+    ln_end();
+    fp_dump(k < ENV_K ? "env0" : "env1", (const int32_t *)env_ptr(k), ENV_N, khz, k);
+    A->poll();
+  }
+}
+#endif
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -2244,6 +2405,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
 #if FP_MODE == 17
   fp_regcorners();
+  goto done;
+#endif
+#if FP_MODE == 18
+  fp_envelope();
   goto done;
 #endif
 
