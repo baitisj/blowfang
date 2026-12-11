@@ -1,12 +1,47 @@
 {
  "id": "mini-surffm-hands-a",
- "status": "running",
- "since": "2026-12-11T00:52:44Z",
+ "who": "fmprobe",
+ "started": "2026-12-11T00:52:47Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T00:52:47Z",
+   "ended": "2026-12-11T00:52:47Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T00:52:47Z",
+   "ended": "2026-12-11T00:52:49Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-11T00:52:49Z",
+   "ended": "2026-12-11T01:30:50Z",
+   "rc": 1,
+   "why": "no /fz on/ in /home/baitisj/blowfang-work/runs/queue/mini-surffm-hands-a/mini-system.out"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d5a75d648bc3",
+ "head": "d5a75d648bc3cef8dbb1d9af1c513a6a4783851f",
+ "reason": "step 3 (wait): no /fz on/ in /home/baitisj/blowfang-work/runs/queue/mini-surffm-hands-a/mini-system.out",
+ "ended": "2026-12-11T01:31:50Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no answer to BFID: off, in its update core, or not on a BLOWFANG system image"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "316df9d4b2ba6f10b8240b4f337c61add11a2d47",
   "path": "jobs/mini-surffm-hands-a"
  },
  "runner_commit": "d5a75d648bc3cef8dbb1d9af1c513a6a4783851f",
- "updated": "2026-12-11T00:52:44Z"
+ "updated": "2026-12-11T01:32:15Z"
 }

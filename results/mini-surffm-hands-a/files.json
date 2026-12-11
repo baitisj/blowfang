@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 336,
+  "sha256": "d1fe59161aae843cc3303fa9743009c7099a63b4b7511f8398545fec1981bedd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surffm-hands-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 881,
+  "sha256": "0a54853c15014e8bf2060dafd9466ec44637c33bc976fe6eea5b5b3bc0bb9ff1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surffm-hands-a/mini-system.out"
+ }
+]
