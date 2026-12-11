@@ -132,7 +132,7 @@ static void fh_irq_start(void) {
 }
 
 /* ---- the squelch: the noise each millisecond (smoothed, x16) against the loudest hiss seen
- * (it follows hiss up at once and decays 1.5 % a second): open when the noise falls under a
+ * (it follows hiss up at once and decays 1.5 % a second, never under FH_NZ_FLOOR): open when the noise falls under a
  * FH_NZ_OPEN-th of it for 5 ms, closed FH_HANG_MS after it rises over a FH_NZ_CLOSE-th. -D FH_SQ=0:
  * always open. */
 #ifndef FH_SQ
@@ -147,6 +147,12 @@ static void fh_irq_start(void) {
 #ifndef FH_NZ_MIN
 #define FH_NZ_MIN 320u                  /* (x16) a reference under this is not hiss yet: closed */
 #endif
+#ifndef FH_NZ_FLOOR
+#define FH_NZ_FLOOR 16000u              /* (x16) the reference never decays under this: hiss on this
+                                           radio measured 2,000-2,400 (runs mini-hsfm-b, -c), a carrier
+                                           ~95; run -c started with the Pluto on, never saw hiss, and
+                                           stayed closed until the first gap */
+#endif
 #ifndef FH_HANG_MS
 #define FH_HANG_MS 250u
 #endif
@@ -154,7 +160,7 @@ static void fh_irq_start(void) {
 #define FH_LINK_HANG_MS 2000u           /* FH_AUTO: the voice link closes this long after the squelch */
 #endif
 static int sq_open, sq_low_n;
-static uint32_t nz_s, nz_ref, t_sq_ms, t_decay, t_sq_noisy, t_sq_shut;
+static uint32_t nz_s, nz_ref = FH_NZ_FLOOR, t_sq_ms, t_decay, t_sq_noisy, t_sq_shut;
 
 static void sq_step(uint32_t ms) {
   uint32_t s, c;
@@ -164,7 +170,11 @@ static void sq_step(uint32_t ms) {
   nz_sum = 0, nz_cnt = 0;                          /* (a half between the two reads is lost: no matter) */
   if (c) nz_s += (int32_t)((s * 16u / c) - nz_s) >> 3;
   if (nz_s > nz_ref) nz_ref = nz_s;
-  if (ms - t_decay >= 1000u) { t_decay = ms; nz_ref -= nz_ref >> 6; }
+  if (ms - t_decay >= 1000u) {
+    t_decay = ms;
+    nz_ref -= nz_ref >> 6;
+    if (nz_ref < FH_NZ_FLOOR) nz_ref = FH_NZ_FLOOR;
+  }
   if (!FH_SQ) { sq_open = 1; return; }
   if (nz_ref >= FH_NZ_MIN && nz_s * FH_NZ_OPEN < nz_ref) {
     if (++sq_low_n >= 5) sq_open = 1;
