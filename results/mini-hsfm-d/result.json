@@ -1,0 +1,12 @@
+{
+ "id": "mini-hsfm-d",
+ "status": "queued",
+ "queued": "2026-12-11T03:38:47Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "532200df294753605951e31b9e76c38faa17e49f",
+  "path": "jobs/mini-hsfm-d"
+ },
+ "runner_commit": "d5a75d648bc3cef8dbb1d9af1c513a6a4783851f",
+ "updated": "2026-12-11T03:38:47Z"
+}
