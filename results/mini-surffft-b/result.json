@@ -1,12 +1,43 @@
 {
  "id": "mini-surffft-b",
- "status": "running",
- "since": "2026-12-11T09:07:05Z",
+ "who": "surfiq",
+ "started": "2026-12-11T09:07:07Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T09:07:07Z",
+   "ended": "2026-12-11T09:07:08Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T09:07:08Z",
+   "ended": "2026-12-11T09:07:16Z",
+   "rc": 1,
+   "why": "MODULE HUNG 6B1BB5DE: it would not stop, the watchdog ended it and the image came back up"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-25cc8f241dd7",
+ "head": "25cc8f241dd732f95624c289245ed9d72e53a591",
+ "reason": "step 2 (mini.system): MODULE HUNG 6B1BB5DE: it would not stop, the watchdog ended it and the image came back up",
+ "ended": "2026-12-11T09:07:16Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8014 mV (reading 737 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 737,
+   "n8": 184,
+   "mv": 8014
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a77c5ed78247d1fa7fd194cd595cb225c1014b4f",
   "path": "jobs/mini-surffft-b"
  },
  "runner_commit": "6ff0e52f082da080921fba9a0bff4f5f46373f68",
- "updated": "2026-12-11T09:07:05Z"
+ "updated": "2026-12-11T09:07:16Z"
 }
