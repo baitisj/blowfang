@@ -1,0 +1,54 @@
+{
+ "id": "mini-surfiq-jeff-a",
+ "who": "surfiq",
+ "freq_mhz": "bench",
+ "minutes": 45,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:surfiq-hands.m5u",
+   "sha256": "8c08e82edf3c6728b57a4cff506728d3ba85f4e88b51955b67775f73ca11f2a1",
+   "seconds": 2400,
+   "timeout": 2460,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "pan hands",
+   "seconds": 400
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cue",
+    "job:tone1k-25s.wav",
+    "--fsk",
+    "FM GO",
+    "--listen-hz",
+    "440850000",
+    "--wait-s",
+    "1100",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-35",
+    "--peak",
+    "2500",
+    "--repeat",
+    "8",
+    "--gap-s",
+    "15"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  }
+ ]
+}
