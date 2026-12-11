@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmiqmap-a",
+ "status": "queued",
+ "queued": "2026-12-11T05:30:05Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "33d322b27ce0712ee2e5283a9a8a5598022fc65d",
+  "path": "jobs/mini-fmiqmap-a"
+ },
+ "runner_commit": "e2ab90906cb6c8e07091d94a6980b245e11f16c2",
+ "updated": "2026-12-11T05:30:05Z"
+}
