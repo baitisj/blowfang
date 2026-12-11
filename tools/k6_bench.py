@@ -841,8 +841,13 @@ def jeff_ok_send(job_id, hz, rig):
     exactly this dial frequency and the mode the rig reads now"""
     if not job_id:
         return False
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import bench_jeff_ok as jo
+    jo = sys.modules.get("bench_jeff_ok")
+    if jo is None:                      # loaded by path, as the runner does: bench_jeff_ok.py beside this file
+        import importlib.util           # (a data table; its edits need not start the K6/RT-950 CI)
+        spec = importlib.util.spec_from_file_location(
+            "bench_jeff_ok", os.path.join(os.path.dirname(os.path.abspath(__file__)), "bench_jeff_ok.py"))
+        jo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(jo)
     e = jo.entry(job_id, rig="ic7100")
     if e is None or e["hz"] != hz:
         return False
