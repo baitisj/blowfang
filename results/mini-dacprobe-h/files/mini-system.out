@@ -1,0 +1,86 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=064 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=39190 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=710 mv=7721 cal=1 nor=C46015 pam=B4
+{
+ "bat": "710",
+ "batt_mv": 7721,
+ "batt_n8": 177,
+ "batt_raw": 710,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -124,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "064",
+ "mod": "4",
+ "mon": "0",
+ "ms": "39190",
+ "mv": "7721",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module dacprobe-q2.m5u: 3144 bytes, serial 6B1B5E34, 35 lines
+   running, serial 6B1B5E34
+   module 02:21:52.748: dk irq icfg 00000400 ip12 0 ipmask 00000000 isr12 4b7f504e
+   module 02:21:52.948: dk was 00000000 00011024 00000200 0000003c 00000000 00000000 000001ff 00000000 00000000 00000000 00000000 00000000 00000000
+   module 02:21:53.049: dk was ana 00000000 00000000 00000000 00000000 00000000 00000000 00000000 000000f0
+   module 02:21:53.149: dk run 0f03e99e 00010df0 00000200 0000003c 00000000 00000000 000001ff 00000000 40004000 00000000 00000000 00000000 00000000
+   module 02:21:53.250: dk run ana 04a41403 233a5294 33100000 00010000 00000000 00000000 00000000 000000f0
+   module 02:21:54.353: dk cable-in 1 s: points 8472 ms 1001 ptr 0000 -> 0140
+   module 02:21:54.453: dk now 0f03e19e 00010df0 00000200 0000003c 00000117 00000118 000001fe 00000000 40004000 00000000 00000000 00000000 00000000
+   module 02:21:54.554: dk now ana 04a41403 233a5294 33100000 00010000 00000000 00000000 00000000 000000f0
+   module 02:21:54.855: dk armed: pull the cable, then MENU
+   module 02:21:57.966: dk no MENU
+   module 02:21:58.066: dk end 00000080 00010df0 00000200 0000003c 00000130 00000130 000001ff 00000000 40004000 00000000 00000000 00000000 00000000
+   module 02:21:58.166: dk end ana 00000000 00000000 00000000 00000000 00000000 00000000 00000000 000000f0
+   module 02:22:01.275: dk done
+MODULE END 00000000 (13 lines of its own, 21.2 s with the upload)
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=063 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=61086 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=710 mv=7721 cal=1 nor=C46015 pam=B4
+{
+ "bat": "710",
+ "batt_mv": 7721,
+ "batt_n8": 177,
+ "batt_raw": 710,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -125,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "063",
+ "mod": "2",
+ "mon": "0",
+ "ms": "61086",
+ "mv": "7721",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}

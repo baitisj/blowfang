@@ -1,0 +1,16 @@
+[
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=064 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=39190 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=710 mv=7721 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-11T02:21:39Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=063 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=61086 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=710 mv=7721 cal=1 nor=C46015 pam=B4",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-11T02:22:01Z",
+  "radio": "uv5rmini"
+ }
+]
