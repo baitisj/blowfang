@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmiqsweep-a",
+ "status": "queued",
+ "queued": "2026-12-11T05:39:17Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "72f52643f209cfd888eba044ff3fe8fb66c7b420",
+  "path": "jobs/mini-fmiqsweep-a"
+ },
+ "runner_commit": "e2ab90906cb6c8e07091d94a6980b245e11f16c2",
+ "updated": "2026-12-11T05:39:17Z"
+}
