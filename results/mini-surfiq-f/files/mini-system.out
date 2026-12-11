@@ -1,0 +1,184 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=074 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=3739471 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -116,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "074",
+ "mod": "2",
+ "mon": "0",
+ "ms": "3739471",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module surfiq-auto.m5u: 34432 bytes, serial 6B1BB42A, 361 lines
+   running, serial 6B1BB42A
+   module 08:30:49.939: fm ok
+   module 08:30:49.940: pan half ok 8 inv 0 odd 0
+   module 08:30:50.040: pan fft a 8192 sw 132 96 hw 132 96 flip 0
+   module 08:30:50.040: pan fft a 256 sw 102 65 hw 102 65 flip 0
+   module 08:30:50.241: pan fft hw 1 run 0 off8 0 ms64 hw 22 sw 336
+   module 08:30:50.341: pan dc 1 1
+   module 08:30:50.441: surf 70cm 440.850 25k
+   module 08:31:14.902: pan resp
+   module 08:31:15.804: pan rsp W -360 -43 73 428 58
+   module 08:31:16.605: pan rsp W -320 -32 74 436 58
+   module 08:31:17.507: pan rsp W -280 11 73 471 57
+   module 08:31:18.308: pan rsp W -240 -164 89 687 57
+   module 08:31:19.211: pan rsp W -200 -136 91 731 57
+   module 08:31:20.013: pan rsp W -160 -109 94 758 57
+   module 08:31:20.815: pan rsp W -120 -82 96 772 56
+   module 08:31:21.717: pan rsp W -80 -55 96 765 56
+   module 08:31:22.519: pan rsp W -40 -27 97 781 56
+   module 08:31:23.321: pan rsp W 0 0 98 788 56
+   module 08:31:24.223: pan rsp W 40 27 97 777 56
+   module 08:31:25.025: pan rsp W 80 55 95 755 56
+   module 08:31:25.828: pan rsp W 120 82 95 760 56
+   module 08:31:26.730: pan rsp W 160 109 92 739 56
+   module 08:31:27.532: pan rsp W 200 137 88 702 57
+   module 08:31:28.334: pan rsp W 240 164 86 654 56
+   module 08:31:29.236: pan rsp W 280 191 81 653 58
+   module 08:31:30.038: pan rsp W 320 -64 74 594 57
+   module 08:31:30.940: pan rsp W 360 -38 73 186 56
+   module 08:31:31.843: pan rsp S -360 -20 73 140 17
+   module 08:31:32.645: pan rsp S -320 -41 73 134 17
+   module 08:31:33.447: pan rsp S -280 -19 72 144 17
+   module 08:31:34.349: pan rsp S -240 -22 72 151 17
+   module 08:31:35.151: pan rsp S -200 3 73 179 17
+   module 08:31:35.953: pan rsp S -160 18 72 153 17
+   module 08:31:36.855: pan rsp S -120 0 72 420 17
+   module 08:31:37.657: pan rsp S -80 -55 95 760 17
+   module 08:31:38.459: pan rsp S -40 -27 96 770 17
+   module 08:31:39.361: pan rsp S 0 0 98 787 17
+   module 08:31:40.163: pan rsp S 40 27 96 769 17
+   module 08:31:40.965: pan rsp S 80 55 95 750 17
+   module 08:31:41.868: pan rsp S 120 4 73 400 17
+   module 08:31:42.670: pan rsp S 160 -41 73 137 17
+   module 08:31:43.472: pan rsp S 200 -5 72 143 17
+   module 08:31:44.375: pan rsp S 240 -15 72 142 17
+   module 08:31:45.177: pan rsp S 280 -20 73 144 18
+   module 08:31:45.979: pan rsp S 320 -21 73 139 17
+   module 08:31:46.881: pan rsp S 360 -36 74 153 17
+   module 08:31:47.784: pan rsp N -360 0 72 230 19
+   module 08:31:48.586: pan rsp N -320 0 73 303 18
+   module 08:31:49.388: pan rsp N -280 2 72 173 18
+   module 08:31:50.290: pan rsp N -240 0 74 346 19
+   module 08:31:51.092: pan rsp N -200 3 71 359 18
+   module 08:31:51.895: pan rsp N -160 -5 72 361 18
+   module 08:31:52.797: pan rsp N -120 -4 73 434 18
+   module 08:31:53.599: pan rsp N -80 0 73 260 18
+   module 08:31:54.501: pan rsp N -40 0 72 435 18
+   module 08:31:55.303: pan rsp N 0 0 97 781 18
+   module 08:31:56.105: pan rsp N 40 15 79 430 18
+   module 08:31:56.907: pan rsp N 80 -2 72 259 18
+   module 08:31:57.810: pan rsp N 120 0 72 422 18
+   module 08:31:58.612: pan rsp N 160 2 74 339 18
+   module 08:31:59.514: pan rsp N 200 -1 72 338 18
+   module 08:32:00.316: pan rsp N 240 -2 71 314 18
+   module 08:32:01.119: pan rsp N 280 1 72 147 18
+   module 08:32:02.021: pan rsp N 320 3 72 264 18
+   module 08:32:02.823: pan rsp N 360 0 72 200 18
+   module 08:32:03.023: pan on
+   module 08:32:03.224: pan pk 145.7500 +41 fl 56 +-370K W hw 1 ks 752 fps 0
+   module 08:32:04.226: pan pk 145.7490 +15 fl 65 +-50K W hw 1 ks 752 fps 12
+   module 08:32:05.329: pan pk 145.7360 +4 fl 65 +-50K W hw 1 ks 752 fps 13
+   module 08:32:06.332: pan pk 145.7600 +3 fl 65 +-50K W hw 1 ks 752 fps 13
+   module 08:32:07.434: pan pk 145.7490 +31 fl 65 +-50K W hw 1 ks 752 fps 13
+   module 08:32:08.437: pan pk 145.7490 +31 fl 65 +-50K W hw 1 ks 752 fps 13
+   module 08:32:09.539: pan pk 145.7490 +31 fl 65 +-50K W hw 1 ks 752 fps 13
+   module 08:32:10.542: pan pk 145.7690 +4 fl 65 +-50K W hw 1 ks 752 fps 13
+   module 08:32:11.644: pan pk 145.7110 +3 fl 65 +-100K W hw 1 ks 752 fps 12
+   module 08:32:12.647: pan pk 145.7590 +5 fl 65 +-100K W hw 1 ks 752 fps 13
+   module 08:32:13.750: pan pk 145.7500 +32 fl 65 +-100K W hw 1 ks 752 fps 13
+   module 08:32:14.752: pan pk 145.7500 +32 fl 65 +-100K W hw 1 ks 752 fps 13
+   module 08:32:15.855: pan pk 145.7500 +32 fl 65 +-100K W hw 1 ks 752 fps 13
+   module 08:32:16.958: pan pk 145.6870 +4 fl 65 +-100K W hw 1 ks 752 fps 13
+   module 08:32:17.960: pan pk 145.7010 +3 fl 65 +-100K W hw 1 ks 752 fps 13
+   module 08:32:19.063: pan pk 145.7030 +3 fl 65 +-100K W hw 1 ks 752 fps 13
+   module 08:32:20.065: pan pk 145.7500 +42 fl 55 +-370K W hw 1 ks 752 fps 12
+   module 08:32:21.168: pan pk 145.7500 +42 fl 54 +-370K W hw 1 ks 752 fps 13
+   module 08:32:22.171: pan pk 145.7500 +42 fl 54 +-370K W hw 1 ks 752 fps 13
+   module 08:32:23.274: pan pk 145.5680 +32 fl 54 +-370K W hw 1 ks 752 fps 13
+   module 08:32:24.376: pan pk 145.5680 +31 fl 54 +-370K W hw 1 ks 752 fps 13
+   module 08:32:25.379: pan pk 145.7500 +42 fl 54 +-370K W hw 1 ks 752 fps 13
+   module 08:32:26.481: pan pk 145.7500 +42 fl 54 +-370K W hw 1 ks 752 fps 13
+   module 08:32:27.584: pan pk 145.7500 +35 fl 62 +-1M W hw 1 ks 752 fps 11
+   module 08:32:28.587: pan pk 145.5620 +19 fl 67 +-1M W hw 1 ks 752 fps 9
+   module 08:32:29.589: pan pk 145.5620 +18 fl 67 +-1M W hw 1 ks 752 fps 9
+   module 08:32:30.692: pan pk 145.5620 +18 fl 67 +-1M W hw 1 ks 752 fps 9
+   module 08:32:31.694: pan pk 145.5620 +18 fl 67 +-1M W hw 1 ks 752 fps 9
+   module 08:32:32.697: pan pk 145.7500 +30 fl 67 +-1M W hw 1 ks 752 fps 9
+   module 08:32:33.799: pan pk 145.7500 +29 fl 67 +-1M W hw 1 ks 752 fps 9
+   module 08:32:34.802: pan pk 145.7500 +29 fl 68 +-1M W hw 1 ks 752 fps 9
+   module 08:32:35.905: pan pk 144.0090 +34 fl 69 +-2M W hw 1 ks 752 fps 6
+   module 08:32:36.907: pan pk 144.0090 +34 fl 69 +-2M W hw 1 ks 752 fps 5
+   module 08:32:37.910: pan pk 144.0090 +33 fl 69 +-2M W hw 1 ks 752 fps 5
+   module 08:32:39.013: pan pk 144.0090 +34 fl 69 +-2M W hw 1 ks 752 fps 5
+   module 08:32:40.015: pan pk 144.0090 +34 fl 69 +-2M W hw 1 ks 752 fps 5
+   module 08:32:41.118: pan pk 144.0090 +34 fl 69 +-2M W hw 1 ks 752 fps 5
+   module 08:32:42.120: pan pk 144.0090 +35 fl 69 +-2M W hw 1 ks 752 fps 5
+   module 08:32:43.122: pan pk 144.0090 +34 fl 69 +-2M W hw 1 ks 752 fps 5
+   module 08:32:44.225: pan pk 145.5680 +31 fl 55 +-370K W hw 1 ks 752 fps 12
+   module 08:32:45.328: pan pk 145.7500 +42 fl 55 +-370K W hw 1 ks 752 fps 13
+   module 08:32:46.331: pan pk 145.7500 +42 fl 54 +-370K W hw 1 ks 752 fps 13
+   module 08:32:47.434: pan pk 145.7500 +37 fl 55 +-370K W hw 1 ks 752 fps 13
+   module 08:32:48.436: pan pk 145.5680 +31 fl 55 +-370K W hw 1 ks 752 fps 13
+   module 08:32:49.539: pan pk 145.8100 +38 fl 31 +-370K S hw 1 ks 752 fps 11
+   module 08:32:50.541: pan pk 145.7500 +74 fl 14 +-370K S hw 1 ks 752 fps 13
+   module 08:32:51.644: pan pk 145.7500 +82 fl 14 +-370K S hw 1 ks 752 fps 13
+   module 08:32:52.747: pan pk 145.7500 +82 fl 14 +-370K S hw 1 ks 752 fps 13
+   module 08:32:53.749: pan pk 145.7760 +55 fl 14 +-370K S hw 1 ks 752 fps 13
+   module 08:32:54.852: pan pk 145.6630 +55 fl 14 +-370K S hw 1 ks 752 fps 13
+   module 08:32:55.855: pan pk 145.7500 +52 fl 16 +-370K N hw 1 ks 752 fps 11
+   module 08:32:56.958: pan pk 145.7500 +80 fl 16 +-370K N hw 1 ks 752 fps 13
+   module 08:32:58.060: pan pk 145.7500 +80 fl 16 +-370K N hw 1 ks 752 fps 13
+   module 08:32:59.063: pan pk 145.7500 +80 fl 16 +-370K N hw 1 ks 752 fps 13
+   module 08:33:00.166: pan pk 145.7500 +52 fl 16 +-370K N hw 1 ks 752 fps 13
+   module 08:33:01.369: pan au sq hv 209 sq 5 pts 1394 short 0 nz 226 223-2043 ref 1758 ms2 0 pk 400
+   module 08:33:02.472: pan au sq hv 1462 sq 1159 pts 7963 short 0 nz 136 111-2339 ref 2092 ms2 142 pk 22960
+   module 08:33:03.574: pan au sq hv 1459 sq 1180 pts 7947 short 0 nz 131 109-2322 ref 2097 ms2 146 pk 24240
+   module 08:33:04.677: pan au sq hv 1462 sq 1283 pts 7963 short 0 nz 1342 110-2289 ref 2105 ms2 235 pk 20592
+   module 08:33:05.780: pan au sq hv 1463 sq 1006 pts 7969 short 0 nz 1327 112-2125 ref 2072 ms2 147 pk 26192
+   module 08:33:06.882: pan au sq hv 1459 sq 1146 pts 7947 short 0 nz 131 111-2137 ref 2047 ms2 142 pk 25632
+   module 08:33:07.985: pan au sq hv 1459 sq 1159 pts 7947 short 0 nz 125 111-2164 ref 2035 ms2 171 pk 24272
+   module 08:33:09.188: pan au sq hv 1459 sq 1186 pts 7947 short 0 nz 1354 110-2224 ref 2059 ms2 229 pk 24128
+   module 08:33:10.291: pan au sq hv 1462 sq 1034 pts 7963 short 0 nz 1273 109-2163 ref 2034 ms2 157 pk 20656
+   module 08:33:11.393: pan au sq hv 1459 sq 1140 pts 7947 short 0 nz 116 112-2169 ref 2028 ms2 170 pk 20864
+   module 08:33:12.496: pan au sq hv 1459 sq 1161 pts 7947 short 0 nz 117 110-2232 ref 2056 ms2 134 pk 25008
+   module 08:33:13.599: pan au sq hv 1459 sq 1174 pts 7947 short 0 nz 1493 110-2294 ref 2104 ms2 171 pk 20384
+   module 08:33:14.701: pan au sq hv 1462 sq 1113 pts 7963 short 0 nz 1486 109-2236 ref 2118 ms2 180 pk 20016
+   module 08:33:15.804: pan au sq hv 1459 sq 1060 pts 7947 short 0 nz 122 115-2467 ref 2168 ms2 134 pk 22480
+   module 08:33:16.907: pan au mon hv 1458 sq 1159 pts 7941 short 0 nz 121 110-2378 ref 2165 ms2 222 pk 22384
+   module 08:33:18.009: pan au mon hv 1463 sq 1164 pts 7969 short 0 nz 1470 108-2322 ref 2162 ms2 267 pk 24528
+   module 08:33:19.112: pan au mon hv 1462 sq 295 pts 7963 short 0 nz 117 116-2305 ref 2187 ms2 551 pk 29296
+   module 08:33:20.215: pan au mon hv 1459 sq 1214 pts 7947 short 0 nz 1588 119-2378 ref 2190 ms2 299 pk 20752
+   module 08:33:21.318: pan au mon hv 1462 sq 1448 pts 7963 short 0 nz 1356 110-2251 ref 2133 ms2 93 pk 29504
+   module 08:33:22.421: pan au mon hv 1463 sq 1162 pts 7969 short 0 nz 117 107-2265 ref 2120 ms2 264 pk 21104
+   module 08:33:23.524: pan au mon hv 1463 sq 1463 pts 7969 short 0 nz 1528 109-2399 ref 2163 ms2 220 pk 23744
+   module 08:33:24.125: pan off ms 81056
+   module 08:33:25.028: fmw on 145.7500 -40 -68
+   module 08:34:37.051: fmw off 145.7500 -65 -72
+   module 08:35:09.651: end sw=26
+   module 08:35:09.651: fm end reset

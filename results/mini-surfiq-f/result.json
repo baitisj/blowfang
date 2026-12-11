@@ -1,12 +1,59 @@
 {
  "id": "mini-surfiq-f",
- "status": "running",
- "since": "2026-12-11T08:28:23Z",
+ "who": "surfiq",
+ "started": "2026-12-11T08:28:25Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T08:28:25Z",
+   "ended": "2026-12-11T08:28:26Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T08:28:26Z",
+   "ended": "2026-12-11T08:28:28Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-11T08:28:28Z",
+   "ended": "2026-12-11T08:31:15Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-11T08:31:15Z",
+   "ended": "2026-12-11T08:33:32Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-11T08:33:32Z",
+   "ended": "2026-12-11T08:34:12Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3a4b7d19f62f",
+ "head": "3a4b7d19f62f703fabe6bcece65fd20a749f59e6",
+ "ended": "2026-12-11T08:35:12Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no bat= in its report: a system image before image 7"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8146bdfb9d987f735bf3c1d809357fdd2b47f03f",
   "path": "jobs/mini-surfiq-f"
  },
  "runner_commit": "3a4b7d19f62f703fabe6bcece65fd20a749f59e6",
- "updated": "2026-12-11T08:28:23Z"
+ "updated": "2026-12-11T08:35:38Z"
 }
