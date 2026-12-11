@@ -1,0 +1,276 @@
+{
+ "radio": "C2:46:4D:49:4E:02",
+ "steps": [
+  {
+   "t": 0.13,
+   "what": "looking for the radio (classic discovery)"
+  },
+  {
+   "t": 1.14,
+   "what": "found BLOWFANG MINI"
+  },
+  {
+   "t": 2.86,
+   "what": "RFCOMM up to channel 2 (paired)"
+  },
+  {
+   "t": 3.21,
+   "what": "service level connection up"
+  },
+  {
+   "t": 3.38,
+   "what": "voice link up (SCO, 255 bytes a packet)"
+  },
+  {
+   "t": 12.4,
+   "what": "tones sent (72000 samples, then 0 of silence); heard 71832 back"
+  }
+ ],
+ "at": [
+  {
+   "cmd": "AT+BRSF=8",
+   "answer": "+BRSF: 4\r\n\r\nOK",
+   "ok": true
+  },
+  {
+   "cmd": "AT+CIND=?",
+   "answer": "+CIND: (\"service\",(0,1)),(\"call\",(0,1)),(\"callsetup\",(0-3)),(\"callheld\",(0-2)),(\"signal\",(0-5)),(\"roam\",(0,1)),(\"battchg\",(0-5))\r\n\r\nOK",
+   "ok": true
+  },
+  {
+   "cmd": "AT+CIND?",
+   "answer": "+CIND: 1,0,0,0,5,0,5\r\n\r\nOK",
+   "ok": true
+  },
+  {
+   "cmd": "AT+CMER=3,0,0,1",
+   "answer": "OK",
+   "ok": true
+  },
+  {
+   "cmd": "AT+BVRA=1",
+   "answer": "OK",
+   "ok": true
+  },
+  {
+   "cmd": "AT+BVRA=0",
+   "answer": "OK",
+   "ok": true
+  }
+ ],
+ "at_ok": true,
+ "sco": {
+  "mtu": 255,
+  "sent": 144000,
+  "got": 143664,
+  "sizes_in": {
+   "48": 2993
+  },
+  "got_rms": 1379.9,
+  "heard_secs": [
+   {
+    "n": 8000,
+    "rms": 594.0,
+    "tone1k": 164.1,
+    "tone400": 0.1
+   },
+   {
+    "n": 8000,
+    "rms": 1461.2,
+    "tone1k": 370.5,
+    "tone400": 4.6
+   },
+   {
+    "n": 8000,
+    "rms": 1057.8,
+    "tone1k": 374.6,
+    "tone400": 2.6
+   },
+   {
+    "n": 8000,
+    "rms": 1832.3,
+    "tone1k": 310.9,
+    "tone400": 4.3
+   },
+   {
+    "n": 8000,
+    "rms": 1507.7,
+    "tone1k": 240.6,
+    "tone400": 3.5
+   },
+   {
+    "n": 8000,
+    "rms": 1065.3,
+    "tone1k": 68.7,
+    "tone400": 1.7
+   },
+   {
+    "n": 8000,
+    "rms": 1842.9,
+    "tone1k": 243.4,
+    "tone400": 2.2
+   },
+   {
+    "n": 8000,
+    "rms": 1508.2,
+    "tone1k": 309.3,
+    "tone400": 1.8
+   },
+   {
+    "n": 7832,
+    "rms": 1037.0,
+    "tone1k": 102.6,
+    "tone400": 1.0
+   }
+  ]
+ },
+ "pass": true,
+ "why": "paired, HFP up, the tones and the gap came through, talk and stop",
+ "errors": [],
+ "audio_before": {
+  "sink": "xrdp-sink",
+  "source": "xrdp-source",
+  "bluez": []
+ },
+ "audio_after": {
+  "sink": "xrdp-sink",
+  "source": "xrdp-source",
+  "bluez": []
+ },
+ "audio_guard": null,
+ "sco_talks": [
+  {
+   "mtu": 255,
+   "sent": 144000,
+   "got": 143664,
+   "sizes_in": {
+    "48": 2993
+   },
+   "got_rms": 1379.9,
+   "heard_secs": [
+    {
+     "n": 8000,
+     "rms": 594.0,
+     "tone1k": 164.1,
+     "tone400": 0.1
+    },
+    {
+     "n": 8000,
+     "rms": 1461.2,
+     "tone1k": 370.5,
+     "tone400": 4.6
+    },
+    {
+     "n": 8000,
+     "rms": 1057.8,
+     "tone1k": 374.6,
+     "tone400": 2.6
+    },
+    {
+     "n": 8000,
+     "rms": 1832.3,
+     "tone1k": 310.9,
+     "tone400": 4.3
+    },
+    {
+     "n": 8000,
+     "rms": 1507.7,
+     "tone1k": 240.6,
+     "tone400": 3.5
+    },
+    {
+     "n": 8000,
+     "rms": 1065.3,
+     "tone1k": 68.7,
+     "tone400": 1.7
+    },
+    {
+     "n": 8000,
+     "rms": 1842.9,
+     "tone1k": 243.4,
+     "tone400": 2.2
+    },
+    {
+     "n": 8000,
+     "rms": 1508.2,
+     "tone1k": 309.3,
+     "tone400": 1.8
+    },
+    {
+     "n": 7832,
+     "rms": 1037.0,
+     "tone1k": 102.6,
+     "tone400": 1.0
+    }
+   ]
+  }
+ ],
+ "radio_pcm": [
+  {
+   "sec": 24,
+   "n": 660,
+   "rms": 6064,
+   "peak": 9273,
+   "lost": 0
+  },
+  {
+   "sec": 25,
+   "n": 7680,
+   "rms": 6497,
+   "peak": 9259,
+   "lost": 0
+  },
+  {
+   "sec": 26,
+   "n": 7500,
+   "rms": 6497,
+   "peak": 9259,
+   "lost": 0
+  },
+  {
+   "sec": 27,
+   "n": 7560,
+   "rms": 1276,
+   "peak": 9320,
+   "lost": 0
+  },
+  {
+   "sec": 28,
+   "n": 7500,
+   "rms": 0,
+   "peak": 0,
+   "lost": 0
+  },
+  {
+   "sec": 29,
+   "n": 7560,
+   "rms": 0,
+   "peak": 0,
+   "lost": 0
+  },
+  {
+   "sec": 30,
+   "n": 7500,
+   "rms": 6551,
+   "peak": 9590,
+   "lost": 0
+  },
+  {
+   "sec": 31,
+   "n": 7560,
+   "rms": 6679,
+   "peak": 9713,
+   "lost": 0
+  },
+  {
+   "sec": 32,
+   "n": 7500,
+   "rms": 6677,
+   "peak": 9684,
+   "lost": 0
+  }
+ ],
+ "radio_rate": 7560,
+ "radio_loud": 6679,
+ "radio_quiet": 0
+}

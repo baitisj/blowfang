@@ -1,0 +1,30 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 335,
+  "sha256": "985202115dcb46bcc30af2585cbb1bb7e35e4be7d4c8c0718654b204667de27d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsfm-b/identity.json"
+ },
+ {
+  "name": "bt.hf.out",
+  "bytes": 389,
+  "sha256": "26bd3691080106bedc3cb5893f457202b06c2ae410b35e7f588992623f42f23b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsfm-b/bt.hf.out"
+ },
+ {
+  "name": "hf.json",
+  "bytes": 4106,
+  "sha256": "a3e0eb52589e091e9a185767e1be593b8b8f80d9e406c01a322120cbb0c37ba2",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsfm-b/hf.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 39355,
+  "sha256": "d17049c7f8c516dfdcbda07a2f928b62a529618d8f1ef2b223ba1dd4432f36d7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsfm-b/mini-system.out"
+ }
+]
