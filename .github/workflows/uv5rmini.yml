@@ -212,6 +212,9 @@ jobs:
           JL_LIBA="$HOME/jieli/liba" python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/miccodec.c \
             --jl-lib media.a:audio_adc.c.o --level 3 -D MC_CABLE_OUT=1 -D MC_CUE=1 -D REC_MS=46000u \
             -D MC_TALK_MS=6000u -D RAW_MS=4500u -o "$RUNNER_TEMP/mods/miccodec-out.m5u"
+          # the speaker check (mod/dacprobe.c: JieLi's audio DAC driver from media.a)
+          JL_LIBA="$HOME/jieli/liba" python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/dacprobe.c \
+            --level 2 --jl-lib media.a:audio_dac.c.o -o "$RUNNER_TEMP/mods/dacprobe.m5u"
           # the level module as the simulator runs it: two seconds, not sixty
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/levels.c -D LV_S=2 \
             -o "$RUNNER_TEMP/mods/levels2.m5u"
