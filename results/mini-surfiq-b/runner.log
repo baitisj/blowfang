@@ -1,0 +1,48 @@
+2026-12-11T06:27:11Z job mini-surfiq-b by surfiq, checkout /home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8 at 709d3b3a02c8e323df79fd1cde5f5138c2ab8126
+2026-12-11T06:27:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-11T06:27:12Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=074 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=552646 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=722 mv=7851 cal=1 nor=C46015 pam=B4
+2026-12-11T06:27:12Z   {
+2026-12-11T06:27:12Z    "bat": "722",
+2026-12-11T06:27:12Z    "batt_mv": 7851,
+2026-12-11T06:27:12Z    "batt_n8": 180,
+2026-12-11T06:27:12Z    "batt_raw": 722,
+2026-12-11T06:27:12Z    "bop": "250",
+2026-12-11T06:27:12Z    "build": 9,
+2026-12-11T06:27:12Z    "bus": "0A",
+2026-12-11T06:27:12Z    "cal": "1",
+2026-12-11T06:27:12Z    "dbm_est": -116,
+2026-12-11T06:27:12Z    "hz": "440850000",
+2026-12-11T06:27:12Z    "key": "FF",
+2026-12-11T06:27:12Z    "keys": "none",
+2026-12-11T06:27:12Z    "lcdfault": "0",
+2026-12-11T06:27:12Z    "lv": "074",
+2026-12-11T06:27:12Z    "mod": "4",
+2026-12-11T06:27:12Z    "mon": "0",
+2026-12-11T06:27:12Z    "ms": "552646",
+2026-12-11T06:27:12Z    "mv": "7851",
+2026-12-11T06:27:12Z    "nor": "C46015",
+2026-12-11T06:27:12Z    "pa_most": 180,
+2026-12-11T06:27:12Z    "pam": "B4",
+2026-12-11T06:27:12Z    "ptt": "0",
+2026-12-11T06:27:12Z    "r30": "BFF1",
+2026-12-11T06:27:12Z    "rf": "4829",
+2026-12-11T06:27:12Z    "rf_chip_ok": true,
+2026-12-11T06:27:12Z    "spi": "41BB07FF",
+2026-12-11T06:27:12Z    "spi_id": "83760F",
+2026-12-11T06:27:12Z    "sq": "0",
+2026-12-11T06:27:12Z    "tkf": "0",
+2026-12-11T06:27:12Z    "tune": "1",
+2026-12-11T06:27:12Z    "tx_power_ok": 1,
+2026-12-11T06:27:12Z    "wd": "1C"
+2026-12-11T06:27:12Z   }
+2026-12-11T06:27:12Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=074 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=552646 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=722 mv=7851 cal=1 nor=C46015 pam=B4
+2026-12-11T06:27:12Z step 1 (mini.system) rc=0
+2026-12-11T06:27:12Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-surfiq-b/surfiq-auto.m5u 480
+2026-12-11T06:27:14Z step 2 (mini.system) rc=0
+2026-12-11T06:29:57Z seen /pan resp/ in /home/baitisj/blowfang-work/runs/queue/mini-surfiq-b/mini-system.out
+2026-12-11T06:29:57Z step 3 (wait) rc=0
+2026-12-11T06:29:57Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8/tools/pluto_bench.py --as surfiq cw AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW --wpm 8 --hz 145750000 --gain -30
+cw: 199 s of keying is over 150 s
+2026-12-11T06:30:00Z step 4 (pluto) rc=1
+2026-12-11T06:31:00Z stopping a background mini.system still running at the job's end
+2026-12-11T06:31:00Z job mini-surfiq-b failed: step 4 (pluto): exit 1

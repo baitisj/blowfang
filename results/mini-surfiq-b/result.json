@@ -1,12 +1,56 @@
 {
  "id": "mini-surfiq-b",
- "status": "running",
- "since": "2026-12-11T06:27:09Z",
+ "who": "surfiq",
+ "started": "2026-12-11T06:27:11Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T06:27:11Z",
+   "ended": "2026-12-11T06:27:12Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T06:27:12Z",
+   "ended": "2026-12-11T06:27:14Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-11T06:27:14Z",
+   "ended": "2026-12-11T06:29:57Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-11T06:29:57Z",
+   "ended": "2026-12-11T06:30:00Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8",
+ "head": "709d3b3a02c8e323df79fd1cde5f5138c2ab8126",
+ "reason": "step 4 (pluto): exit 1",
+ "ended": "2026-12-11T06:31:00Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7862 mV (reading 723 of 1023, 180 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 723,
+   "n8": 180,
+   "mv": 7862
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "cb265b6bb7d2117416fc301897dbcb2999d86331",
   "path": "jobs/mini-surfiq-b"
  },
  "runner_commit": "709d3b3a02c8e323df79fd1cde5f5138c2ab8126",
- "updated": "2026-12-11T06:27:09Z"
+ "updated": "2026-12-11T06:31:01Z"
 }
