@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-11T02:20:26Z",
+ "waiting": [
+  {
+   "id": "mini-dacprobe-h",
+   "who": "fmprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-11T02:21:30Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "busy",
   "since": "2026-12-11T02:12:44Z"
  },
- "updated": "2026-12-11T02:21:02Z"
+ "updated": "2026-12-11T02:21:30Z"
 }
