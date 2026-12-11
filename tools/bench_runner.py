@@ -438,6 +438,9 @@ PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw", "tn
 # (pluto.flash), a local submit only (bench_inbox REMOTE_NO_STEPS)
 PLUTO_FW_SUBS = ("doctor", "info", "backup", "ramboot", "fpga", "psd", "riq", "reboot")
 CUE_MAX_S = 1700                            # a cue waits for its call this long at most (the step: 1800 s, with the send)
+CUE_REPEAT_MAX = 8                          # cue --repeat: the WAV this many times after the call, at most
+CUE_GAP_MAX_S = 60                          # cue --gap-s: between them, at most
+CUE_SEND_S = 60                             # what one send is counted as, its ID included (a WAV of up to ~50 s)
 PARROT_MAX_MIN = 25                         # a parrot holds the bench: 25 min at most (the step's 1800 s)
 IC7100_SUBS = ("send", "id", "stop")
 # sim.soapyfang: the UV-21 port image (or with --radio rt950 the RT-950 SURF image, sim/rt950) on its
@@ -1065,6 +1068,20 @@ def check_step(job, i, step, rs, problems):
             for ws in opts(args, "--wait-s") or ["900"]:
                 if float(ws) > CUE_MAX_S:
                     problems.append(f"{what}: cue --wait-s {ws} is over {CUE_MAX_S}")
+            # --repeat N --gap-s G: the WAV N times after the call (each up to CUE_SEND_S with its
+            # ID), all inside the step's time with the wait
+            try:
+                rep = int((opts(args, "--repeat") or ["1"])[-1])
+                gap = float((opts(args, "--gap-s") or ["20"])[-1])
+                ws = float((opts(args, "--wait-s") or ["900"])[-1])
+            except ValueError:
+                problems.append(f"{what}: cue --repeat is whole, --gap-s and --wait-s numbers")
+            else:
+                if not 1 <= rep <= CUE_REPEAT_MAX or not 0 <= gap <= CUE_GAP_MAX_S:
+                    problems.append(f"{what}: cue --repeat 1..{CUE_REPEAT_MAX}, --gap-s 0..{CUE_GAP_MAX_S}")
+                elif ws + rep * CUE_SEND_S + (rep - 1) * gap > STEP_TIMEOUT["pluto"] - 40:
+                    problems.append(f"{what}: cue --wait-s plus {rep} sends of up to {CUE_SEND_S} s and their gaps"
+                                    f" is over the step's {STEP_TIMEOUT['pluto']} s")
         if args[0] == "tnc":                 # the far end of a link through a Mini (tools/pluto_minilink.py)
             for k, lim in (("--kiss-port", TNC_KISS_PORTS), ("--cmd-port", TNC_CMD_PORTS)):
                 v = opts(args, k)

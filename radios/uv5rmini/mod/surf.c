@@ -157,6 +157,9 @@ static void u_say(const char *line) { M->say(line); }
 #ifndef SURF_FM
 #define SURF_FM 0
 #endif
+#ifndef SURF_GO
+#define SURF_GO 0               /* (FM ZOOM's go packet: below, with SURF_FM) */
+#endif
 #if SURF_FM
 static void fmw_tick(void);
 static uint8_t fz_quit;         /* the cable asked to stop while the FM zoom had the screen */
@@ -560,6 +563,38 @@ static void fz_head(uint32_t ckhz, int z) {
                                    12 s at each width, then back to SURF */
 #endif
 static uint32_t fz_t_start;
+
+#if SURF_GO
+/* -D SURF_GO=1 (built --level 3 on): the first FM ZOOM of a run sends one link packet, "FM GO",
+ * on 440.850 (mod/link.h: plain FSK 2400, the image's guarded transmitter, AG7EW in Morse after
+ * it) at power step SURF_GO_PA. It is the go key for a bench test with the cable out (Jeff
+ * 2026-12-10: "trigger via FSK"): the Pluto waits for it (pluto_bench.py cue --fsk "FM GO") and
+ * then sends. The receiver is set up again for SURF afterwards (tune, which hop follows). */
+#include "link.h"
+#ifndef SURF_GO_PA
+#define SURF_GO_PA 104u         /* the amplifier just on: the Pluto on its stub reads it */
+#endif
+static link_t go_l;
+static uint8_t go_sent;
+static void fz_go(void) {
+  static const uint8_t d[] = {'F', 'M', ' ', 'G', 'O'};
+  char t[24];
+  int r;
+  if (go_sent) return;
+  go_sent = 1;
+  M->fill(0, MSG_Y, SCR_W, MSG_H, 0);
+  u_text(2, MSG_Y + 1, "SENDING GO", 0xFFE0u, 0, 0);
+  link_arm(M, &go_l);
+  r = link_send(M, &go_l, ML_DATA, 1, d, (int)sizeof d, SURF_GO_PA);
+  link_off(M, &go_l);
+  M->tune(ML_HZ, 1);
+  mm_int(mm_put(t, "go sent "), r);
+  M->say(t);
+  M->fill(0, MSG_Y, SCR_W, MSG_H, 0);
+  u_text(2, MSG_Y + 1, r ? "GO NOT SENT" : "GO SENT", r ? 0xF800u : 0x07E0u, 0, 0);
+}
+#endif
+
 static void fz_run(uint32_t ckhz, int autoz) {
   static uint8_t lev[FZ_N];
   uint16_t px[FZ_BW > FZ_N ? FZ_BW : FZ_N];
@@ -569,6 +604,9 @@ static void fz_run(uint32_t ckhz, int autoz) {
   fz_head(ckhz, z);
   M->fill(FZ_BW + 1, FZ_Y + FZ_N / 2, 1, 1, 0xFFFFu);   /* the middle's tick */
   M->say("fz on");
+#if SURF_GO
+  fz_go();
+#endif
   while (!quit) {
     int lo = 127, lo2 = 127, best = -1, bpw = -128;
     uint32_t c10 = ckhz * 10u;
