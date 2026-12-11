@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-fmw26-a",
-   "who": "fmprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-fmw26-a",
+  "who": "fmprobe",
+  "since": "2026-12-11T14:59:06Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-11T14:58:59Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "module running",
   "since": "2026-12-11T14:45:50Z"
  },
- "updated": "2026-12-11T14:58:59Z"
+ "updated": "2026-12-11T14:59:06Z"
 }
