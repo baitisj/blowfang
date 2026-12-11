@@ -9,23 +9,24 @@
  * taken out, de-emphasised (750 us, -D FH_DEEMPH=0 for flat), scaled (FH_GAIN) and, while the
  * squelch is open, played into the headset's earpiece; closed, silence.
  *
- * Squelch: the FM block's power estimate (fm_rx.h fmrx_pw, ~1 dB a step) against a floor that
- * follows it down at once and up 1 dB a second while closed: open at FH_SQ_DB over it for 5 ms,
- * closed again FH_HANG_MS after it falls 3 dB under that. -D FH_SQ_DB=0: always open.
+ * The halves come by the FM block's interrupt while Bluetooth runs (FH_IRQ, below); the squelch is
+ * a noise squelch (hiss is wide, a carrier's audio is not), below.
  * The voice link: whenever it is up (the headset's talk button, AT+BVRA=1) the FM audio goes into
  * it; with FH_AUTO (default 1) the radio also opens it itself when the squelch opens, and closes it
- * FH_HANG_MS after the squelch closes, as a radio's speaker would. The bench builds -D FH_AUTO=0
+ * FH_LINK_HANG_MS after the squelch closes, as a radio's speaker would. The bench builds -D FH_AUTO=0
  * (hamlet's stand-in headset asks for the voice link itself, tools/bench_hfp.py).
  *
  * Lines (besides hshost.c's):
  *   fh fm on khz=N pw=N lo=MHZ hi=MHZ          the FM receiver tuned, before Bluetooth starts
  *   fh fm fail why                              (then the radio resets)
- *   fh sec=N pw=N fl=N sq=0|1 hv=N gap=N rms=N pk=N st=N   each FH_LINE_S seconds: power, floor,
- *       squelch, halves taken in the second (1,175 if the poll keeps up), the longest time between
+ *   fh irq on | fh irq gave up: the poll alone
+ *   fh sec=N pw=N nz=N ref=N sq=0|1 hv=N irq=0|1 ov=N gap=N rms=N pk=N st=N   each FH_LINE_S
+ *       seconds: power, noise and its hiss reference, squelch, halves taken in the second (1,175
+ *       when none is missed), the interrupt on, samples the ring dropped, the longest time between
  *       two polls (100 us ticks), the audio's rms and peak (after the gain), the headset's state
  *   fh play on|off st=N                         the module's audio into the voice link, or not
- *   fh end halves=N plays=N                     then the watchdog's reset (the FM clock tree)
- * Builds: -D FH_KHZ (145750), -D FH_AUTO, -D FH_SQ_DB (10), -D FH_HANG_MS (1500), -D FH_GAIN (16),
+ *   fh end halves=N isr=N spur=N ov=N plays=N   then the watchdog's reset (the FM clock tree)
+ * Builds: -D FH_KHZ (145750), -D FH_AUTO, -D FH_IRQ (1), -D FH_SQ (1), -D FH_HANG_MS (250), -D FH_GAIN (16),
  * -D FH_DEEMPH (1), -D FH_LINE_S (1), -D HS_SECONDS (hshost.c, default 600), -D HAG_DIAL_BACK=0
  * for the bench.
  * Link: --level 5 --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o
@@ -44,12 +45,6 @@
 #ifndef FH_AUTO
 #define FH_AUTO 1
 #endif
-#ifndef FH_SQ_DB
-#define FH_SQ_DB 10
-#endif
-#ifndef FH_HANG_MS
-#define FH_HANG_MS 1500u
-#endif
 #ifndef FH_GAIN
 #define FH_GAIN 16
 #endif
@@ -60,34 +55,127 @@
 #define FH_LINE_S 1u
 #endif
 
-/* ---- the squelch ---- */
-static int sq_open, sq_floor = 127, sq_over;
-static uint32_t t_sq_low, t_floor, t_sq_ms;
+/* ---- the discriminator's halves, taken by the FM block's interrupt (IRQ 43, JieLi's
+ * IRQ_FMRX_IDX) while Bluetooth runs (the image's controller loop has the CPU's interrupts on; a
+ * poll alone kept up with only half the halves while the voice link was up, run mini-hsfm-a):
+ * HF_CON1 bit 7 says a half is full, bit 6 clears it, bit 5 names the half being written (as
+ * JieLi's fmrx_state_debug treats HF_CON0). Each half becomes 6 or 7 samples at 8 kHz (means of
+ * 75 or 76 words) in a ring for the poll, and its noise (the mean step between neighbouring
+ * words: hiss is wide, a carrier's audio is not) for the squelch. The handler turns its own
+ * interrupt off if it runs 400 times with no poll between (a pending bit that does not clear). */
+#define FH_ISR_BASE ((volatile uint32_t *)0x2BF00u)
+#define FH_IP_REG ((volatile uint32_t *)0x10F100u)
+#define FH_IRQ_IDX 43u
+#ifndef FH_IRQ
+#define FH_IRQ 1                        /* 0: the poll alone (as run mini-hsfm-a) */
+#endif
+#ifndef FH_IRQ_PRIO
+#define FH_IRQ_PRIO 1u                  /* low: the controller's own come first */
+#endif
+#define FH_Q_N 1024u                    /* 128 ms of 8 kHz samples */
+static int32_t q[FH_Q_N];
+static volatile uint32_t q_h, q_t, q_ov, n_isr, isr_burst, isr_spur, nz_sum, nz_cnt;
+static volatile int irq_on, irq_gave_up;
+static uint32_t fh_halves, sec_hv;
+static int32_t acc;
+static int acc_n, dec_k;
+
+static void fh_half(const volatile int32_t *src) {
+  int32_t prev = src[0], d;
+  uint32_t nz = 0;
+  for (int i = 0; i < 512; i++) {
+    int32_t x = src[i];
+    d = x - prev;
+    nz += (uint32_t)(d < 0 ? -d : d);
+    prev = x;
+    acc += x;
+    if (++acc_n >= (dec_k == 4 ? 76 : 75)) {       /* 75, 75, 75, 75, 76: 75.2 words a sample */
+      if (q_h - q_t < FH_Q_N) q[q_h++ & (FH_Q_N - 1u)] = acc / acc_n;
+      else q_ov++;
+      acc = 0;
+      acc_n = 0;
+      dec_k = dec_k == 4 ? 0 : dec_k + 1;
+    }
+  }
+  nz_sum += nz >> 9;
+  nz_cnt++;
+  fh_halves++;
+  sec_hv++;
+}
+
+static void fh_irq_off(void) {
+  FH_IP_REG[FH_IRQ_IDX >> 3] &= ~(15u << ((FH_IRQ_IDX & 7u) * 4u));
+  irq_on = 0;
+  irq_gave_up = 1;
+}
+
+__attribute__((interrupt(""))) static void fh_isr(void) {
+  uint32_t c = FX_HF_CON1;
+  n_isr++;
+  if (++isr_burst > 400u) { fh_irq_off(); return; }
+  if (!(c & 0x80u)) { isr_spur++; return; }
+  FX_HF_CON1 = c | 0x40u;                         /* the pending bit cleared */
+  fh_half(c & 0x20u ? fm_adc_dat : fm_adc_dat + 512);
+}
+
+static void fh_irq_start(void) {
+  uint32_t sh = (FH_IRQ_IDX & 7u) * 4u;
+  FH_ISR_BASE[FH_IRQ_IDX] = (uint32_t)(uintptr_t)fh_isr;
+  FX_HF_CON1 |= 0x40u;                            /* a stale pending bit off first */
+  irq_on = 1;
+  FH_IP_REG[FH_IRQ_IDX >> 3] = (FH_IP_REG[FH_IRQ_IDX >> 3] & ~(15u << sh)) | ((FH_IRQ_PRIO & 7u) << 1 | 1u) << sh;
+  hs_say("fh irq on");
+}
+
+/* ---- the squelch: the noise each millisecond (smoothed, x16) against the loudest hiss seen
+ * (it follows hiss up at once and decays 1.5 % a second): open when the noise falls under a
+ * FH_NZ_OPEN-th of it for 5 ms, closed FH_HANG_MS after it rises over a FH_NZ_CLOSE-th. -D FH_SQ=0:
+ * always open. */
+#ifndef FH_SQ
+#define FH_SQ 1
+#endif
+#ifndef FH_NZ_OPEN
+#define FH_NZ_OPEN 4
+#endif
+#ifndef FH_NZ_CLOSE
+#define FH_NZ_CLOSE 2
+#endif
+#ifndef FH_NZ_MIN
+#define FH_NZ_MIN 320u                  /* (x16) a reference under this is not hiss yet: closed */
+#endif
+#ifndef FH_HANG_MS
+#define FH_HANG_MS 250u
+#endif
+#ifndef FH_LINK_HANG_MS
+#define FH_LINK_HANG_MS 2000u           /* FH_AUTO: the voice link closes this long after the squelch */
+#endif
+static int sq_open, sq_low_n;
+static uint32_t nz_s, nz_ref, t_sq_ms, t_decay, t_sq_noisy, t_sq_shut;
 
 static void sq_step(uint32_t ms) {
-  int pw = fmrx_pw();
+  uint32_t s, c;
   if (ms == t_sq_ms) return;                       /* (once a millisecond) */
   t_sq_ms = ms;
-  if (pw < sq_floor) sq_floor = pw;
-  if (!sq_open && ms - t_floor >= 1000u) {         /* up 1 dB a second while closed */
-    t_floor = ms;
-    if (sq_floor < 127) sq_floor++;
-  }
-  if (FH_SQ_DB <= 0) { sq_open = 1; return; }
-  if (pw >= sq_floor + FH_SQ_DB) {
-    if (++sq_over >= 5) sq_open = 1;
-    t_sq_low = ms;
+  s = nz_sum, c = nz_cnt;
+  nz_sum = 0, nz_cnt = 0;                          /* (a half between the two reads is lost: no matter) */
+  if (c) nz_s += (int32_t)((s * 16u / c) - nz_s) >> 3;
+  if (nz_s > nz_ref) nz_ref = nz_s;
+  if (ms - t_decay >= 1000u) { t_decay = ms; nz_ref -= nz_ref >> 6; }
+  if (!FH_SQ) { sq_open = 1; return; }
+  if (nz_ref >= FH_NZ_MIN && nz_s * FH_NZ_OPEN < nz_ref) {
+    if (++sq_low_n >= 5) sq_open = 1;
   } else {
-    sq_over = 0;
-    if (pw >= sq_floor + FH_SQ_DB - 3) t_sq_low = ms;
-    else if (sq_open && ms - t_sq_low >= FH_HANG_MS) sq_open = 0;
+    sq_low_n = 0;
+  }
+  if (!(nz_ref >= FH_NZ_MIN && nz_s * FH_NZ_CLOSE < nz_ref)) {
+    if (sq_open && ms - t_sq_noisy >= FH_HANG_MS) { sq_open = 0; t_sq_shut = ms; }
+  } else {
+    t_sq_noisy = ms;
   }
 }
 
-/* ---- the discriminator's halves into 8 kHz audio ---- */
-static uint32_t fh_b, fh_halves, sec_hv;
-static int32_t acc, dc8, de4;
-static int acc_n, dec_k;
+/* ---- the 8 kHz samples: DC (the carrier's offset) out, de-emphasis, gain, the squelch ---- */
+static int32_t dc8, de4;
 static uint64_t sec_sq2;
 static uint32_t sec_n2, sec_pk;
 static int playing, auto_open;
@@ -112,20 +200,6 @@ static void fh_sample(int32_t x) {
   if (playing && hag_out_room() > 0) hag_out(&s, 1);
 }
 
-static void fh_half(const int32_t *src) {
-  for (int i = 0; i < 512; i++) {
-    acc += src[i];
-    if (++acc_n >= (dec_k == 4 ? 76 : 75)) {       /* 75, 75, 75, 75, 76: 75.2 words a sample */
-      fh_sample(acc / acc_n);
-      acc = 0;
-      acc_n = 0;
-      dec_k = dec_k == 4 ? 0 : dec_k + 1;
-    }
-  }
-  fh_halves++;
-  sec_hv++;
-}
-
 /* ---- the voice link ---- */
 static void play(int on, uint32_t ms) {
   char t[32], *p;
@@ -146,25 +220,28 @@ static void play_step(uint32_t ms) {
   }
   if (!auto_open) {
     if (st != HAG_TALK) play(0, ms);                               /* its talk is over */
-  } else if (st < HAG_READY || (!sq_open && ms - t_sq_low >= FH_HANG_MS) ||
+  } else if (st < HAG_READY || (!sq_open && ms - t_sq_shut >= FH_LINK_HANG_MS) ||
              (st != HAG_TALK && ms - t_open >= 10000u)) {          /* quiet again, or no voice link */
     play(0, ms);
   }
 }
 
 /* ---- the app ---- */
-static uint32_t t_line, t_last_poll, gap_max, n_sec;
+static uint32_t t_line, t_last_poll, gap_max, n_sec, fh_b;
 
 static void line(void) {
-  char t[112], *p;
+  char t[160], *p;                                 /* (the longest line is ~120 characters) */
   uint32_t rms = 0, v = sec_n2 ? (uint32_t)(sec_sq2 / sec_n2) : 0u;
   for (uint32_t bit = 1u << 15; bit; bit >>= 1)    /* integer square root */
     if ((rms | bit) * (rms | bit) <= v) rms |= bit;
   p = mm_int(mm_put(t, "fh sec="), (int32_t)(n_sec += FH_LINE_S));
   p = mm_int(mm_put(p, " pw="), fmrx_pw());
-  p = mm_int(mm_put(p, " fl="), sq_floor);
+  p = mm_int(mm_put(p, " nz="), (int32_t)(nz_s >> 4));
+  p = mm_int(mm_put(p, " ref="), (int32_t)(nz_ref >> 4));
   p = mm_int(mm_put(p, " sq="), sq_open);
   p = mm_int(mm_put(p, " hv="), (int32_t)(sec_hv / FH_LINE_S));
+  p = mm_int(mm_put(p, " irq="), irq_on);
+  p = mm_int(mm_put(p, " ov="), (int32_t)q_ov);
   p = mm_int(mm_put(p, " gap="), (int32_t)gap_max);
   p = mm_int(mm_put(p, " rms="), (int32_t)rms);
   p = mm_int(mm_put(p, " pk="), (int32_t)sec_pk);
@@ -180,7 +257,7 @@ static int hs_app_start(uint8_t *ram, uint32_t ram_len) {
   (void)ram_len;
   hs_clk_start();                                  /* the clock tree and the CPU at 96 MHz */
   if (!fmrx_init(A)) { hs_say("fh fm fail bank table"); fmrx_end(); }
-  if (!fmrx_tune(fmrx_reach(FH_KHZ))) {          /* (1.25 m on the LO's 3rd harmonic) */ hs_say("fh fm fail out of reach"); fmrx_end(); }
+  if (!fmrx_tune(fmrx_reach(FH_KHZ))) { hs_say("fh fm fail out of reach"); fmrx_end(); }   /* (1.25 m: the LO's 3rd harmonic) */
   A->delay_us(5000);                               /* the power estimate settles in 1-2 ms */
   p = mm_int(mm_put(t, "fh fm on khz="), (int32_t)FH_KHZ);
   p = mm_int(mm_put(p, " pw="), fmrx_pw());
@@ -188,7 +265,7 @@ static int hs_app_start(uint8_t *ram, uint32_t ram_len) {
   mm_int(mm_put(p, " hi="), (int32_t)fx_bank_hi);
   hs_say(t);
   fh_b = FX_HF_CON1 & 0x20u;
-  t_line = t_floor = A->ms();
+  t_line = t_decay = A->ms();
   t_last_poll = A->ticks();
   return 0;
 }
@@ -197,14 +274,21 @@ static void hs_app_pcm(const int16_t *x, int n) { (void)x; (void)n; }   /* (the 
 static void hs_app_event(int e) { (void)e; }
 
 static int hs_app_poll(uint32_t ms) {
-  uint32_t now = FX_HF_CON1 & 0x20u, tk = A->ticks();
+  uint32_t tk = A->ticks();
   if (tk - t_last_poll > gap_max) gap_max = tk - t_last_poll;
   t_last_poll = tk;
-  if (now != fh_b) {                               /* a half just filled: the other one is being written */
-    fh_b = now;
-    fh_half(now ? fm_adc_dat : fm_adc_dat + 512);
+  if (FH_IRQ && !irq_on && !irq_gave_up) fh_irq_start();   /* (inside the run: interrupts are on) */
+  isr_burst = 0;
+  if (!irq_on) {                                   /* the poll alone: a half if one just filled */
+    uint32_t now = FX_HF_CON1 & 0x20u;
+    if (now != fh_b) {
+      fh_b = now;
+      fh_half(now ? fm_adc_dat : fm_adc_dat + 512);
+    }
   }
+  if (irq_gave_up == 1) { irq_gave_up = 2; hs_say("fh irq gave up: the poll alone"); }
   sq_step(ms);
+  while (q_t != q_h) fh_sample(q[q_t++ & (FH_Q_N - 1u)]);
   play_step(ms);
   if (ms - t_line >= FH_LINE_S * 1000u) {
     t_line = ms;
@@ -214,9 +298,13 @@ static int hs_app_poll(uint32_t ms) {
 }
 
 static void hs_app_end(void) {
-  char t[64], *p;
+  char t[96], *p;
+  if (irq_on) fh_irq_off();                        /* (the image puts its own table back too) */
   if (playing) hag_play(0);
   p = mm_int(mm_put(t, "fh end halves="), (int32_t)fh_halves);
+  p = mm_int(mm_put(p, " isr="), (int32_t)n_isr);
+  p = mm_int(mm_put(p, " spur="), (int32_t)isr_spur);
+  p = mm_int(mm_put(p, " ov="), (int32_t)q_ov);
   mm_int(mm_put(p, " plays="), (int32_t)n_plays);
   hs_say(t);
   if (clk_up) clk_set("sys", 48000000);
