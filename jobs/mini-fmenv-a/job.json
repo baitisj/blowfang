@@ -1,0 +1,78 @@
+{
+ "id": "mini-fmenv-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 14,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmenv.m5u",
+   "sha256": "1904d152b243b52526df6eb8f6d5f26efb1252e554389cacddbf0ea394767425",
+   "seconds": 660,
+   "timeout": 720,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 25
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:envseq-24s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:envseq-24s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--peak",
+    "2500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "steps",
+    "job:tone1k-2s.wav",
+    "--hz",
+    "145750000",
+    "--gains",
+    "-30,-35,-40,-45,-50,-55,-60,-65,-70,-75",
+    "--peak",
+    "2500",
+    "--pause",
+    "3"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 240
+  }
+ ]
+}
