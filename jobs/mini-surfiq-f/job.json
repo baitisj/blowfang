@@ -1,0 +1,44 @@
+{
+ "id": "mini-surfiq-f",
+ "who": "surfiq",
+ "freq_mhz": "bench",
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:surfiq-auto.m5u",
+   "sha256": "a4a7a1a1b1099eb644988b8efc6bdb7f26db9e80d5fad6c96f947c28331168ed",
+   "seconds": 380,
+   "timeout": 410,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "pan resp",
+   "seconds": 330
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW",
+    "--wpm",
+    "8",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 40
+  }
+ ]
+}
