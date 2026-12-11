@@ -90,3 +90,17 @@ Jobs and modules: project folder `uv5rmini/fmprobe/y/` (trial 1) and `z/` (the r
 
 Net gain: the gapless 65-194 MHz lock range and a 752 kS/s I/Q mode (+-376 kHz for the panadapter). 70 cm on the 3rd harmonic, a hidden divider and HF through the IF all came up empty.
 
+## Follow-up: 128-bank scan in `fm_rx.h` and Trial 5 (`FP_RNG_SUB=5`)
+
+Two open items fell out of the 2026-12-11 results:
+
+1. **Direct 65–194 MHz tuning in `radios/uv5rmini/mod/fm_rx.h`:** `fmrx_init()` now runs a fast binary-search scan (`fx_bank_scan()`) across all 128 VCO banks using the PLL window comparator (`WLA_CON24[25,19]` + `WLA_CON30[6:5]`, turned back off on exit), records each bank's locked window (`fx_blo[128]` / `fx_bspan[128]`), updates `fx_bank_lo` / `fx_bank_hi` across the full ~3.77–4.61 GHz lock range, and picks the bank with the largest margin inside its lock window (`fx_bank_get()`) in `fmrx_tune()`, with automatic fallback to JieLi's `fm_bank_get()`.
+2. **Trial 5 (`FP_MODE 19 -D FP_RNG_SUB=5`, `rg_wla26` in `radios/uv5rmini/mod/fmprobe.c`):** In `mini-fmrange2-b`, `WLA_CON26` held writes on all 16 upper bits (`0xFFFF000F`). Flipping bit 17 (`1 -> 0`) pushed the comparator to `vt = 2` (target below bank window) and flipping bit 18 (`0 -> 1`) pushed it to `vt = 1` (target above bank window) while leaving receiver noise alive (`pw = -58 / -56`, unlike signal-path kills `w23.1`, `w23.11`, `w22.9` at `-86..-95`), and bits `[31:20]` were never tested. Meanwhile, `mini-fmrange3-b` showed a +14 dB jump on 223.440 MHz when switching the BK4829 from `440.850` to `145.750` or `223.440 MHz`.
+   - **Source:** Pluto CW on `FP_LISTEN_KHZ` (`145.750 MHz`, gain -30 or lower, standing bench channel).
+   - **Procedure (~15 s):**
+     1. **Part A (`fp r26b`):** Across all four states of `WLA_CON26[18:17]` (`0..3`, default `1`), binary-search representative banks (`0, 1, 16, 48, 58, 112, 127`) over `800–9600 MHz` (`ref = 48 MHz`) to see whether bits `[18:17]` shift the VCO core frequency or scale the PFD reference / feedback prescaler.
+     2. **Part B (`fp r26c`):** For each `WLA_CON26[18:17]` state and candidate reference scaling (`12, 16, 24, 32, 36, 48, 64, 72, 96 MHz`), find a locked bank and probe I/Q for the `+10 kHz` Pluto carrier at `145.750 MHz`.
+     3. **Part C (`fp rd w26`):** Flip each untested upper bit `WLA_CON26[31:20]` individually on `145.740 MHz`.
+     4. **Part D (`fp r26bk`):** Measure 2 m (`145.740 MHz`) carrier SNR with the BK4829 tuned to `440.850`, `145.750`, and `223.440 MHz` to check whether the same PCB band-switch coupling helps on 2 m.
+
+
