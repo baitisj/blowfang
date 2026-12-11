@@ -1831,6 +1831,9 @@ static void fp_meter(void) {
 #define FP_R1_T1STEPS 0                              /* trial 1's single bits and pairs (done in
                                                         mini-fmcorner-a; bits 2 and 1+2 fill tap[]) */
 #endif
+#ifndef FP_R1_ONLYIQ
+#define FP_R1_ONLYIQ 0
+#endif
 #ifndef FP_R1_FLIP
 #define FP_R1_FLIP 1
 #endif
@@ -1962,8 +1965,40 @@ static void r1_iqlayout(const char *nm, u32 bits, u32 len, u32 n) {
   ln_int((int32_t)fp_extent());
   ln_end();
   fp_dump(nm, tap, n, r1_khz, 0);
-  FM_HF_CON1 = h;
+  (void)h;
+  fp_reinit(r1_khz, r1_dy);                         /* mini-fmcorner-b hung on HF_CON1 = h here */
   r1_check(nm);
+}
+/* FP_R1_ONLYIQ: still pictures only, the Pluto keying CW --offset-hz a few hundred Hz off the
+   channel: tuned on the channel the carrier turns slowly (a period longer than a half), so each
+   8-pair block's phase gives its time; then 10 kHz below, and a half length of 0x10 */
+static void r1_iqonly(void) {
+  static const int32_t off[3] = {
+      0,
+      0,
+      -10,
+  };
+  static const u32 len[3] = {
+      0x20u,
+      0x10u,
+      0x20u,
+  };
+  static const char *const nm[3] = {
+      "iqc.20",
+      "iqc.10",
+      "iqm10.20",
+  };
+  for (int k = 0; k < 3 && !fp_stop; k++) {
+    int pw, nz;
+    r1_khz = (u32)((int32_t)FP_LISTEN_KHZ + off[k]);
+    r1_dy = fp_dy(r1_khz);
+    fp_tune(r1_khz, r1_dy);
+    A->delay_us(20000);
+    fp_wait_level(1, 60000u, &pw, &nz);
+    fp_normal_half(snap);
+    fp_stats(nm[k], snap, 512, 1);                  /* the discriminator's mean: the offset */
+    r1_iqlayout(nm[k], 2u, len[k], len[k] * 96u);
+  }
 }
 static void fp_regcorners(void) {
   int pw, nz;
@@ -1985,6 +2020,10 @@ static void fp_regcorners(void) {
   ln_int((int32_t)b_ext);
   ln_end();
 
+  if (FP_R1_ONLYIQ) {
+    r1_iqonly();
+    return;
+  }
   /* the I/Q stream (HF_CON1 bit 1, run mini-fmcorner-a): the DMA stopped right after a half
      switch, so the buffer holds a still picture; "fp iql NAME hf1 half ext" then its words */
   r1_iqlayout("iq.b1", 2u, 0x20u, TAP_N);           /* 3,072 words in mini-fmcorner-a */
