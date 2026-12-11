@@ -1,0 +1,66 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=074 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=118690 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -116,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "074",
+ "mod": "4",
+ "mon": "0",
+ "ms": "118690",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module surfiq-auto.m5u: 33136 bytes, serial 6B1BA27D, 348 lines
+   running, serial 6B1BA27D
+   module 07:15:15.556: fm ok
+   module 07:15:15.556: pan half ok 8 inv 0 odd 0
+   module 07:15:15.656: pan fft a 8192 sw 132 96 hw 132 96 flip 0
+   module 07:15:15.656: pan fft a 256 sw 102 65 hw 102 65 flip 0
+   module 07:15:15.857: pan fft hw 1 run 0 off8 0 ms64 hw 21 sw 340
+   module 07:15:15.957: pan dc -1 -1
+   module 07:15:16.058: surf 70cm 440.850 25k
+   module 07:15:40.830: pan on
+   module 07:15:41.632: pan pk 145.7130 +5 fl 64 +-50K W hw 1 fps 10
+   module 07:15:42.736: pan pk 145.7080 +5 fl 65 +-50K W hw 1 fps 14
+   module 07:15:43.840: pan pk 145.7110 +5 fl 65 +-50K W hw 1 fps 13
+   module 07:15:44.843: pan pk 145.7770 +4 fl 65 +-50K W hw 1 fps 13
+   module 07:15:45.947: pan pk 145.7210 +4 fl 65 +-50K W hw 1 fps 13
+   module 07:15:47.050: pan pk 145.7550 +5 fl 65 +-50K W hw 1 fps 14
+   module 07:15:48.053: pan pk 145.7110 +4 fl 65 +-50K W hw 1 fps 13
+   module 07:15:49.157: pan pk 145.7410 +4 fl 66 +-100K W hw 1 fps 13
+   module 07:15:50.260: pan pk 145.7130 +4 fl 66 +-100K W hw 1 fps 13
+   module 07:15:51.263: pan pk 145.7520 +4 fl 66 +-100K W hw 1 fps 13
+   module 07:15:52.367: pan pk 145.7920 +4 fl 66 +-100K W hw 1 fps 13
+   module 07:15:53.471: pan pk 145.7520 +4 fl 66 +-100K W hw 1 fps 13
+   module 07:15:54.474: pan pk 145.6940 +4 fl 66 +-100K W hw 1 fps 13
+   module 07:15:55.577: pan pk 145.7200 +3 fl 66 +-100K W hw 1 fps 13
+   module 07:15:56.681: pan pk 145.7200 +5 fl 66 +-100K W hw 1 fps 13
+   module 07:15:57.685: pan pk 145.5740 +31 fl 55 +-300K W hw 1 fps 13
+   module 07:15:58.788: pan pk 145.5740 +31 fl 55 +-300K W hw 1 fps 13
+   module 07:15:59.791: pan pk 145.5740 +31 fl 55 +-300K W hw 1 fps 14
+   module 07:16:00.894: pan pk 145.5740 +31 fl 55 +-300K W hw 1 fps 14
+   module 07:16:01.896: pan pk 145.5740 +31 fl 55 +-300K W hw 1 fps 14
+   module 07:16:03.000: pan pk 145.5740 +31 fl 55 +-300K W hw 1 fps 14
