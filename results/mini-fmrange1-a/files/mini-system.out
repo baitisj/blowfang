@@ -1,0 +1,332 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=073 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=2157261 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=722 mv=7851 cal=1 nor=C46015 pam=B4
+{
+ "bat": "722",
+ "batt_mv": 7851,
+ "batt_n8": 180,
+ "batt_raw": 722,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -117,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "073",
+ "mod": "2",
+ "mon": "0",
+ "ms": "2157261",
+ "mv": "7851",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module fmrange1.m5u: 9888 bytes, serial 6B1B9553, 105 lines
+   running, serial 6B1B9553
+   module 06:17:34.104: fp start chip 00005e03
+   module 06:17:34.305: fp reg before con 00006b00 base 00000000 adc c5bd40d7 adc1 8007f9fe hf0 00000000 hf1 00002081 lf 00000000 rx4 00000000 rx5 00000000
+   module 06:17:34.405: fp reg wla19 00000000 22 00000000 23 00000000 24 00000000 26 00000000 27 00000000 30 00000008 clk1 80000000 pll1 1fa030ee
+   module 06:17:34.405: fp clk sys 48000
+   module 06:17:34.506: fp lib [Info]: [FM]====================================================================================
+   module 06:17:34.606: fp lib [Info]: [FM]//                                                                                //
+   module 06:17:34.807: fp lib [Info]: [FM]//                              FM ldo trim start                                 //
+   module 06:17:34.908: fp lib [Info]: [FM]//                                                                                //
+   module 06:17:35.008: fp lib [Info]: [FM]====================================================================================
+   module 06:17:35.008: fp lib [Info]: [FM]fmpll_cp_lev: 0
+   module 06:17:35.109: fp lib [Info]: [FM]adc_vbg = 15
+   module 06:17:35.109: fp lib [Info]: [FM]adc_res = 146
+   module 06:17:35.209: fp lib [Info]: [FM]====== 11368
+   module 06:17:35.209: fp lib [Info]: [FM]FMPLL CP TRIM ABNORMAL
+   module 06:17:35.310: fp lib [Info]: [FM]>>>fm chargpump_trim finish : level is [0]<<<
+   module 06:17:35.410: fp lib [Info]: [FM]======================================================================================
+   module 06:17:35.410: fp lib [Info]: [FM]fmpll_div_lev: 0
+   module 06:17:35.511: fp lib [Info]: [FM]adc_vbg = 26
+   module 06:17:35.511: fp lib [Info]: [FM]adc_res = 147
+   module 06:17:35.511: fp lib [Info]: [FM]====== 6603
+   module 06:17:35.611: fp lib [Info]: [FM]FMPLL DIV TRIM ABNORMAL
+   module 06:17:35.612: fp lib [Info]: [FM]>>>fm divider_trim finish : level is [0]<<<
+   module 06:17:35.712: fp lib [Info]: [FM]======================================================================================
+   module 06:17:35.812: fp lib [Info]: [FM]fmpll_vco1_lev: 0
+   module 06:17:35.913: fp lib [Info]: [FM]adc_vbg = 26
+   module 06:17:35.913: fp lib [Info]: [FM]adc_res = 144
+   module 06:17:35.913: fp lib [Info]: [FM]====== 6468
+   module 06:17:36.013: fp lib [Info]: [FM]FMPLL VCO1 TRIM ABNORMAL
+   module 06:17:36.014: fp lib [Info]: [FM]>>>fm vco1_trim finish : level is [0]<<<
+   module 06:17:36.114: fp lib [Info]: [FM]======================================================================================
+   module 06:17:36.214: fp lib [Info]: [FM]fmrxadc_ref_lev: 0
+   module 06:17:36.214: fp lib [Info]: [FM]adc_vbg = 17
+   module 06:17:36.315: fp lib [Info]: [FM]adc_res = 13
+   module 06:17:36.315: fp lib [Info]: [FM]====== 893
+   module 06:17:36.315: fp lib [Info]: [FM]FM RXADC REF TRIM ABNORMAL
+   module 06:17:36.415: fp lib [Info]: [FM]>>>fm rxadc_ref_trim finish : level is [0]<<<
+   module 06:17:36.516: fp lib [Info]: [FM]======================================================================================
+   module 06:17:36.616: fp lib [Info]: [FM]zero_cnt = 4
+   module 06:17:36.717: fp lib [Info]: [FM]>>>>>>>>> LDO TRIM FAIL : ldo voltage from SARADC abnormal !!!
+   module 06:17:36.717: fp lib [Info]: [FM]chargpump level: [0]
+   module 06:17:36.818: fp lib [Info]: [FM]divider   level: [0]
+   module 06:17:36.818: fp lib [Info]: [FM]vco1      level: [0]
+   module 06:17:36.818: fp lib [Info]: [FM]rxadc ref level: [0]
+   module 06:17:36.918: fp lib [Info]: [FM][3770 : 3784] 3770 0000007f
+   module 06:17:36.918: fp lib [Info]: [FM][3774 : 3794] 3779 0000007e
+   module 06:17:37.019: fp lib [Info]: [FM][3784 : 3804] 3789 0000007d
+   module 06:17:37.019: fp lib [Info]: [FM][3794 : 3814] 3799 0000007c
+   module 06:17:37.120: fp lib [Info]: [FM][3804 : 3824] 3809 0000007b
+   module 06:17:37.120: fp lib [Info]: [FM][3814 : 3834] 3819 0000007a
+   module 06:17:37.220: fp lib [Info]: [FM][3824 : 3844] 3829 00000079
+   module 06:17:37.321: fp lib [Info]: [FM][3834 : 3856] 3839 00000078
+   module 06:17:37.321: fp lib [Info]: [FM][3844 : 3866] 3850 00000077
+   module 06:17:37.421: fp lib [Info]: [FM][3854 : 3876] 3860 00000076
+   module 06:17:37.421: fp lib [Info]: [FM][3864 : 3886] 3870 00000075
+   module 06:17:37.521: fp lib [Info]: [FM][3876 : 3898] 3881 00000074
+   module 06:17:37.522: fp lib [Info]: [FM][3886 : 3908] 3892 00000073
+   module 06:17:37.622: fp lib [Info]: [FM][3896 : 3918] 3902 00000072
+   module 06:17:37.622: fp lib [Info]: [FM][3908 : 3930] 3913 00000071
+   module 06:17:37.722: fp lib [Info]: [FM][3918 : 3940] 3924 00000070
+   module 06:17:37.723: fp lib [Info]: [FM][3918 : 3928] 0 0000005f
+   module 06:17:37.823: fp lib [Info]: [FM][3918 : 3938] 3929 0000005e
+   module 06:17:37.823: fp lib [Info]: [FM][3926 : 3950] 3932 0000005d
+   module 06:17:37.923: fp lib [Info]: [FM][3938 : 3960] 3944 0000005c
+   module 06:17:38.024: fp lib [Info]: [FM][3950 : 3972] 3955 0000005b
+   module 06:17:38.024: fp lib [Info]: [FM][3960 : 3984] 3966 0000005a
+   module 06:17:38.124: fp lib [Info]: [FM][3972 : 3996] 3978 00000059
+   module 06:17:38.124: fp lib [Info]: [FM][3984 : 4006] 3990 00000058
+   module 06:17:38.225: fp lib [Info]: [FM][3994 : 4018] 4000 00000057
+   module 06:17:38.225: fp lib [Info]: [FM][4006 : 4030] 4012 00000056
+   module 06:17:38.325: fp lib [Info]: [FM][4018 : 4042] 4024 00000055
+   module 06:17:38.325: fp lib [Info]: [FM][4030 : 4054] 4036 00000054
+   module 06:17:38.426: fp lib [Info]: [FM][4042 : 4066] 4048 00000053
+   module 06:17:38.426: fp lib [Info]: [FM][4054 : 4078] 4060 00000052
+   module 06:17:38.526: fp lib [Info]: [FM][4066 : 4090] 4072 00000051
+   module 06:17:38.526: fp lib [Info]: [FM][4078 : 4102] 4084 00000050
+   module 06:17:38.626: fp lib [Info]: [FM][4078 : 4086] 0 0000003f
+   module 06:17:38.727: fp lib [Info]: [FM][4078 : 4098] 4090 0000003e
+   module 06:17:38.727: fp lib [Info]: [FM][4084 : 4110] 4091 0000003d
+   module 06:17:38.827: fp lib [Info]: [FM][4098 : 4122] 4104 0000003c
+   module 06:17:38.827: fp lib [Info]: [FM][4110 : 4136] 4116 0000003b
+   module 06:17:38.928: fp lib [Info]: [FM][4122 : 4148] 4129 0000003a
+   module 06:17:38.928: fp lib [Info]: [FM][4136 : 4162] 4142 00000039
+   module 06:17:39.028: fp lib [Info]: [FM][4148 : 4174] 4155 00000038
+   module 06:17:39.028: fp lib [Info]: [FM][4162 : 4188] 4168 00000037
+   module 06:17:39.128: fp lib [Info]: [FM][4174 : 4202] 4181 00000036
+   module 06:17:39.129: fp lib [Info]: [FM][4188 : 4214] 4195 00000035
+   module 06:17:39.229: fp lib [Info]: [FM][4202 : 4228] 4208 00000034
+   module 06:17:39.329: fp lib [Info]: [FM][4214 : 4242] 4221 00000033
+   module 06:17:39.329: fp lib [Info]: [FM][4228 : 4256] 4235 00000032
+   module 06:17:39.430: fp lib [Info]: [FM][4242 : 4270] 4249 00000031
+   module 06:17:39.430: fp lib [Info]: [FM][4256 : 4270] 4263 00000030
+   module 06:17:39.630: fp reg after init con 00004319 base 00004a94 adc c9c54797 adc1 8007f9fe hf0 00000000 hf1 000020a1 lf 00000000 rx4 00000000 rx5 00000000
+   module 06:17:39.831: fp reg wla19 fe7fac00 22 dbdfd351 23 92225d36 24 01304626 26 0003056d 27 00e17e80 30 00000008 clk1 80400000 pll1 1fb03026
+   module 06:17:39.831: fp vco min 3770 max 4270 banks 3770 4263 dy9-15 117 105 95 86 80 74 69
+   module 06:17:39.931: fp bank 0 3770/127 3779/126 3789/125 3799/124 3809/123 3819/122 3829/121 3839/120 3850/119 3860/118
+   module 06:17:40.032: fp bank 10 3870/117 3881/116 3892/115 3902/114 3913/113 3924/112 3929/94 3932/93 3944/92 3955/91
+   module 06:17:40.132: fp bank 20 3966/90 3978/89 3990/88 4000/87 4012/86 4024/85 4036/84 4048/83 4060/82 4072/81
+   module 06:17:40.232: fp bank 30 4084/80 4090/62 4091/61 4104/60 4116/59 4129/58 4142/57 4155/56 4168/55 4181/54
+   module 06:17:40.333: fp bank 40 4195/53 4208/52 4221/51 4235/50 4249/49 4263/48 0/0 0/0 0/0 0/0
+   module 06:17:40.433: fp bank 50 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 06:17:40.433: fp bank 60 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 06:17:40.533: fp bank 70 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 06:17:40.534: fp rng sub 1
+   module 06:17:40.534: fp vc off 3000:0 4000:0 5000:0
+   module 06:17:40.534: fp vc on 3000:2 4000:2 5000:1
+   module 06:17:40.634: fp vb 0 4580 4610 4 2 1
+   module 06:17:40.734: fp vb 1 4570 4590 3 2 1
+   module 06:17:40.734: fp vb 2 4550 4570 3 2 1
+   module 06:17:40.835: fp vb 3 4530 4550 3 2 1
+   module 06:17:40.935: fp vb 4 4520 4540 3 2 1
+   module 06:17:40.935: fp vb 5 4500 4520 3 2 1
+   module 06:17:41.036: fp vb 6 4480 4500 3 2 1
+   module 06:17:41.136: fp vb 7 4470 4490 3 2 1
+   module 06:17:41.136: fp vb 8 4450 4470 3 2 1
+   module 06:17:41.236: fp vb 9 4430 4450 3 2 1
+   module 06:17:41.237: fp vb 10 4420 4440 3 2 1
+   module 06:17:41.337: fp vb 11 4400 4420 3 2 1
+   module 06:17:41.437: fp vb 12 4390 4410 3 2 1
+   module 06:17:41.437: fp vb 13 4370 4390 3 2 1
+   module 06:17:41.538: fp vb 14 4360 4380 3 2 1
+   module 06:17:41.638: fp vb 15 4340 4360 3 2 1
+   module 06:17:41.638: fp vb 16 4470 4490 3 2 1
+   module 06:17:41.739: fp vb 17 4450 4470 3 2 1
+   module 06:17:41.839: fp vb 18 4440 4460 3 2 1
+   module 06:17:41.839: fp vb 19 4420 4440 3 2 1
+   module 06:17:41.939: fp vb 20 4410 4420 2 2 1
+   module 06:17:42.040: fp vb 21 4390 4410 3 2 1
+   module 06:17:42.040: fp vb 22 4370 4390 3 2 1
+   module 06:17:42.140: fp vb 23 4360 4380 3 2 1
+   module 06:17:42.240: fp vb 24 4340 4360 3 2 1
+   module 06:17:42.240: fp vb 25 4330 4350 3 2 1
+   module 06:17:42.341: fp vb 26 4320 4330 2 2 1
+   module 06:17:42.341: fp vb 27 4300 4320 3 2 1
+   module 06:17:42.441: fp vb 28 4290 4300 2 2 1
+   module 06:17:42.541: fp vb 29 4270 4290 3 2 1
+   module 06:17:42.542: fp vb 30 4260 4270 2 2 1
+   module 06:17:42.642: fp vb 31 4240 4260 3 2 1
+   module 06:17:42.742: fp vb 32 4360 4380 3 2 1
+   module 06:17:42.742: fp vb 33 4350 4360 2 2 1
+   module 06:17:42.843: fp vb 34 4330 4350 3 2 1
+   module 06:17:42.943: fp vb 35 4320 4330 2 2 1
+   module 06:17:42.943: fp vb 36 4300 4320 3 2 1
+   module 06:17:43.044: fp vb 37 4290 4310 3 2 1
+   module 06:17:43.144: fp vb 38 4270 4290 3 2 1
+   module 06:17:43.144: fp vb 39 4260 4280 3 2 1
+   module 06:17:43.244: fp vb 40 4250 4260 2 2 1
+   module 06:17:43.245: fp vb 41 4230 4250 3 2 1
+   module 06:17:43.345: fp vb 42 4220 4230 2 2 1
+   module 06:17:43.445: fp vb 43 4210 4220 2 2 1
+   module 06:17:43.445: fp vb 44 4190 4210 3 2 1
+   module 06:17:43.546: fp vb 45 4180 4190 2 2 1
+   module 06:17:43.646: fp vb 46 4170 4180 2 2 1
+   module 06:17:43.646: fp vb 47 4150 4170 3 2 1
+   module 06:17:43.746: fp vb 48 4260 4280 3 2 1
+   module 06:17:43.847: fp vb 49 4250 4260 2 2 1
+   module 06:17:43.847: fp vb 50 4230 4250 3 2 1
+   module 06:17:43.947: fp vb 51 4220 4240 3 2 1
+   module 06:17:44.048: fp vb 52 4210 4220 2 2 1
+   module 06:17:44.048: fp vb 53 4190 4210 3 2 1
+   module 06:17:44.148: fp vb 54 4180 4200 3 2 1
+   module 06:17:44.148: fp vb 55 4170 4180 2 2 1
+   module 06:17:44.248: fp vb 56 4150 4170 3 2 1
+   module 06:17:44.349: fp vb 57 4140 4160 3 2 1
+   module 06:17:44.349: fp vb 58 4130 4140 2 2 1
+   module 06:17:44.449: fp vb 59 4120 4130 2 2 1
+   module 06:17:44.550: fp vb 60 4100 4120 3 2 1
+   module 06:17:44.550: fp vb 61 4090 4100 2 2 1
+   module 06:17:44.650: fp vb 62 4080 4090 2 2 1
+   module 06:17:44.751: fp vb 63 4070 4080 2 2 1
+   module 06:17:44.751: fp vb 64 4170 4190 3 2 1
+   module 06:17:44.851: fp vb 65 4160 4170 2 2 1
+   module 06:17:44.952: fp vb 66 4150 4160 2 2 1
+   module 06:17:44.952: fp vb 67 4130 4150 3 2 1
+   module 06:17:45.052: fp vb 68 4120 4130 2 2 1
+   module 06:17:45.153: fp vb 69 4110 4120 2 2 1
+   module 06:17:45.153: fp vb 70 4100 4110 2 2 1
+   module 06:17:45.253: fp vb 71 4080 4100 3 2 1
+   module 06:17:45.253: fp vb 72 4070 4080 2 2 1
+   module 06:17:45.354: fp vb 73 4060 4070 2 2 1
+   module 06:17:45.454: fp vb 74 4050 4060 2 2 1
+   module 06:17:45.454: fp vb 75 4030 4050 3 2 1
+   module 06:17:45.554: fp vb 76 4020 4030 2 2 1
+   module 06:17:45.655: fp vb 77 4010 4020 2 2 1
+   module 06:17:45.655: fp vb 78 4000 4010 2 2 1
+   module 06:17:45.755: fp vb 79 3990 4000 2 2 1
+   module 06:17:45.856: fp vb 80 4080 4100 3 2 1
+   module 06:17:45.856: fp vb 81 4070 4080 2 2 1
+   module 06:17:45.956: fp vb 82 4060 4070 2 2 1
+   module 06:17:46.056: fp vb 83 4050 4060 2 2 1
+   module 06:17:46.057: fp vb 84 4040 4050 2 2 1
+   module 06:17:46.157: fp vb 85 4020 4040 3 2 1
+   module 06:17:46.157: fp vb 86 4010 4020 2 2 1
+   module 06:17:46.257: fp vb 87 4000 4010 2 2 1
+   module 06:17:46.358: fp vb 88 3990 4000 2 2 1
+   module 06:17:46.358: fp vb 89 3980 3990 2 2 1
+   module 06:17:46.458: fp vb 90 3970 3980 2 2 1
+   module 06:17:46.558: fp vb 91 3950 3970 3 2 1
+   module 06:17:46.558: fp vb 92 3940 3950 2 2 1
+   module 06:17:46.659: fp vb 93 3930 3940 2 2 1
+   module 06:17:46.759: fp vb 94 3920 3930 2 2 1
+   module 06:17:46.759: fp vb 95 3910 3920 2 2 1
+   module 06:17:46.860: fp vb 96 4000 4010 2 2 1
+   module 06:17:46.960: fp vb 97 3990 4000 2 2 1
+   module 06:17:46.960: fp vb 98 3980 3990 2 2 1
+   module 06:17:47.060: fp vb 99 3970 3980 2 2 1
+   module 06:17:47.060: fp vb 100 3960 3970 2 2 1
+   module 06:17:47.161: fp vb 101 3950 3960 2 2 1
+   module 06:17:47.261: fp vb 102 3930 3940 2 2 1
+   module 06:17:47.261: fp vb 103 3920 3930 2 2 1
+   module 06:17:47.361: fp vb 104 3910 3920 2 2 1
+   module 06:17:47.462: fp vb 105 3900 3910 2 2 1
+   module 06:17:47.462: fp vb 106 3890 3900 2 2 1
+   module 06:17:47.562: fp vb 107 3880 3890 2 2 1
+   module 06:17:47.663: fp vb 108 3870 3880 2 2 1
+   module 06:17:47.663: fp vb 109 3860 3870 2 2 1
+   module 06:17:47.763: fp vb 110 3850 3860 2 2 1
+   module 06:17:47.863: fp vb 111 3840 3850 2 2 1
+   module 06:17:47.864: fp vb 112 3920 3930 2 2 1
+   module 06:17:47.964: fp vb 113 3910 3920 2 2 1
+   module 06:17:48.064: fp vb 114 3900 3910 2 2 1
+   module 06:17:48.064: fp vb 115 3890 3900 2 2 1
+   module 06:17:48.165: fp vb 116 3880 3890 2 2 1
+   module 06:17:48.265: fp vb 117 3870 3880 2 2 1
+   module 06:17:48.265: fp vb 118 3860 3870 2 2 1
+   module 06:17:48.366: fp vb 119 3850 3860 2 2 1
+   module 06:17:48.466: fp vb 120 3840 3850 2 2 1
+   module 06:17:48.466: fp vb 121 3830 3840 2 2 1
+   module 06:17:48.566: fp vb 122 3820 3830 2 2 1
+   module 06:17:48.667: fp vb 123 3810 3820 2 2 1
+   module 06:17:48.667: fp vb 124 3800 3810 2 2 1
+   module 06:17:48.767: fp vb 125 3790 3800 2 2 1
+   module 06:17:48.868: fp vb 126 3780 3790 2 2 1
+   module 06:17:48.868: fp vb 127 3770 3780 2 2 1
+   module 06:17:48.968: fp vl 0 1 1 0 4590 4610
+   module 06:17:48.968: fp vl 0 1 1 1 4570 4590
+   module 06:17:49.069: fp vl 0 1 1 15 4340 4360
+   module 06:17:49.169: fp vl 0 1 1 16 4470 4490
+   module 06:17:49.169: fp vl 0 1 1 31 4250 4260
+   module 06:17:49.270: fp vl 0 1 1 48 4260 4280
+   module 06:17:49.370: fp vl 0 1 1 127 3770 3780
+   module 06:17:49.370: fp vl 0 3 1 0 4580 4610
+   module 06:17:49.470: fp vl 0 3 1 1 4570 4590
+   module 06:17:49.571: fp vl 0 3 1 15 4340 4360
+   module 06:17:49.571: fp vl 0 3 1 16 4470 4490
+   module 06:17:49.671: fp vl 0 3 1 31 4250 4260
+   module 06:17:49.772: fp vl 0 3 1 48 4260 4280
+   module 06:17:49.772: fp vl 0 3 1 127 3770 3780
+   module 06:17:49.872: fp vl 3 1 1 0 4590 4620
+   module 06:17:49.872: fp vl 3 1 1 1 4570 4600
+   module 06:17:49.972: fp vl 3 1 1 15 4350 4370
+   module 06:17:50.073: fp vl 3 1 1 16 4480 4500
+   module 06:17:50.073: fp vl 3 1 1 31 4250 4270
+   module 06:17:50.173: fp vl 3 1 1 48 4270 4280
+   module 06:17:50.274: fp vl 3 1 1 127 3770 3780
+   module 06:17:50.274: fp vl 3 3 1 0 4590 4620
+   module 06:17:50.374: fp vl 3 3 1 1 4570 4600
+   module 06:17:50.474: fp vl 3 3 1 15 4350 4370
+   module 06:17:50.475: fp vl 3 3 1 16 4470 4500
+   module 06:17:50.575: fp vl 3 3 1 31 4250 4270
+   module 06:17:50.675: fp vl 3 3 1 48 4270 4280
+   module 06:17:50.676: fp vl 3 3 1 127 3770 3780
+   module 06:17:50.776: fp vl 0 1 2 0 4590 4610
+   module 06:17:50.776: fp vl 0 1 2 1 4570 4590
+   module 06:17:50.876: fp vl 0 1 2 15 4340 4360
+   module 06:17:50.977: fp vl 0 1 2 16 4470 4490
+   module 06:17:50.977: fp vl 0 1 2 31 4250 4260
+   module 06:17:51.077: fp vl 0 1 2 48 4260 4280
+   module 06:17:51.177: fp vl 0 1 2 127 3770 3780
+   module 06:17:51.177: fp vl 0 3 2 0 4580 4610
+   module 06:17:51.278: fp vl 0 3 2 1 4570 4590
+   module 06:17:51.378: fp vl 0 3 2 15 4340 4360
+   module 06:17:51.378: fp vl 0 3 2 16 4470 4490
+   module 06:17:51.479: fp vl 0 3 2 31 4250 4260
+   module 06:17:51.579: fp vl 0 3 2 48 4260 4280
+   module 06:17:51.579: fp vl 0 3 2 127 3770 3780
+   module 06:17:51.679: fp vl 3 1 2 0 4590 4620
+   module 06:17:51.679: fp vl 3 1 2 1 4570 4600
+   module 06:17:51.780: fp vl 3 1 2 15 4350 4370
+   module 06:17:51.880: fp vl 3 1 2 16 4480 4500
+   module 06:17:51.880: fp vl 3 1 2 31 4250 4270
+   module 06:17:51.981: fp vl 3 1 2 48 4270 4280
+   module 06:17:52.081: fp vl 3 1 2 127 3770 3780
+   module 06:17:52.081: fp vl 3 3 2 0 4590 4620
+   module 06:17:52.182: fp vl 3 3 2 1 4570 4600
+   module 06:17:52.282: fp vl 3 3 2 15 4350 4370
+   module 06:17:52.282: fp vl 3 3 2 16 4470 4500
+   module 06:17:52.383: fp vl 3 3 2 31 4250 4270
+   module 06:17:52.483: fp vl 3 3 2 48 4270 4280
+   module 06:17:52.483: fp vl 3 3 2 127 3770 3780
+   module 06:17:52.684: fp reg end con 00004319 base 00004a94 adc c7be3dd7 adc1 8007f9fe hf0 00000000 hf1 00002081 lf 00000000 rx4 00000000 rx5 00000000
+   module 06:17:52.784: fp reg wla19 fe7fac00 22 ffdfd351 23 92225bb7 24 01304626 26 000306cd 27 00555555 30 00000008 clk1 80400000 pll1 1fb03026
+   module 06:17:52.785: fp done
+   module 06:17:52.785: fp end reset
+   module 06:18:00.407:  BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=073 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=967 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=722 mv=7851 cal=1 nor=C46015 pam=B4
+MODULE HUNG 6B1B9553: the watchdog ended it and the image came back up (69.3 s)

@@ -1,0 +1,15 @@
+{
+ "id": "mini-surfiq-a",
+ "status": "refused",
+ "reason": "step 2 (mini.system): never in the background (only a mini.system module that is expected to end)",
+ "problems": [
+  "step 2 (mini.system): never in the background (only a mini.system module that is expected to end)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "6ed9459ac3c00f4f4c288bc9c25ed5fac018cdda",
+  "path": "jobs/mini-surfiq-a"
+ },
+ "runner_commit": "709d3b3a02c8e323df79fd1cde5f5138c2ab8126",
+ "updated": "2026-12-11T06:22:54Z"
+}
