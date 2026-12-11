@@ -425,7 +425,8 @@ jobs:
             radios/uv5rmini/mod/fm_rx.h \
             radios/uv5rmini/mod/hsfm.c
           # SURF with the FM receiver (mod/surf.c -D SURF_FM=1, mod/fm_rx.h), and with the I/Q
-          # panadapter in FM ZOOM's place (-D SURF_IQ=1: mod/iqpan_core.h, mod/hw_fft.h)
+          # panadapter in FM ZOOM's place (-D SURF_IQ=1: mod/iqpan_core.h, mod/hw_fft.h; its
+          # listen key plays through the audio DAC, mod/dac_play.h with JieLi's audio_dac.c.o)
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c --level 3 \
             -D SURF_FM=1 \
             --jl-lib cpu.a:clock.c.o \
@@ -446,6 +447,7 @@ jobs:
             --jl-lib cpu.a:fm_init.c.o \
             --jl-lib cpu.a:fm_scan.c.o \
             --jl-lib cpu.a:fm_inside_api.c.o \
+            --jl-lib media.a:audio_dac.c.o \
             -o "$RUNNER_TEMP/mods/surfiq.m5u"
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \

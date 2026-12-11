@@ -166,6 +166,9 @@ static void u_say(const char *line) { M->say(line); }
 #ifndef SURF_IQ
 #define SURF_IQ 0               /* (the I/Q panadapter in FM ZOOM's place: below, with SURF_FM) */
 #endif
+#ifndef SURF_LISTEN
+#define SURF_LISTEN SURF_IQ     /* (its key *: the middle heard through the audio DAC; links media.a:audio_dac.c.o) */
+#endif
 #if SURF_FM
 static void fmw_tick(void);
 static uint8_t fz_quit;         /* the cable asked to stop while the FM zoom had the screen */
@@ -715,7 +718,8 @@ static void fz_run(uint32_t ckhz, int autoz) {
  * (a colour every 6 dB: blue, cyan, green, yellow, red, white).
  *   Keys: 1 / 3 the span (+-50K, +-100K, +-300K, +-1M, +-2M), UP / DOWN move an eighth of it,
  *   5 the channel filter (W our wide one, flat to 240 kHz; S JieLi's 75 kHz; N our n5), 2 the
- *   watch here, 6 or EXIT back to SURF.
+ *   watch here, * LISTEN / MON / off (the middle heard, below), 0 the DAC's way, 6 or EXIT back
+ *   to SURF.
  * At start (lines "pan half", "pan fft", "pan dc"): which half the DMA has finished when HF_CON1
  * bit 5 flips, the FFT block against the software FFT (bin, level, speed; the software one is
  * used if the block disagrees or never answers), and the stream's own mean with nothing tuned in.
@@ -827,11 +831,153 @@ static void pan_load(int f, uint32_t tune_khz) {
   pan_filt = (uint8_t)f;
 }
 
+#if SURF_LISTEN
+/* ---- LISTEN (key * in I/Q PAN; Jeff 2026-12-10: "KEY * = listen", "or you could do squelch") ----
+ * The receiver stays on the middle (a span of one tuning); its discriminator (the words after the
+ * I/Q in our buffer) becomes 8 kHz audio as mod/hsfm.c makes it (means of 75.2 words, the
+ * carrier's offset out, 750 us de-emphasis, gain), gated by hsfm's noise squelch (the mean step
+ * between words: hiss is wide, a voice's audio is not), and goes to the audio DAC (mod/dac_play.h)
+ * and the speaker, the BK4829's own audio muted. The halves are taken by polling (no interrupt
+ * outside a Bluetooth run): every wait for a half, and every row the screen draws, looks once.
+ * * again: MON (the squelch open), again: off. 0: the DAC's way to the speaker (1 left, 2 right,
+ * 3 both, 4 opposite: dacprobe's question, not answered yet). The speaker needs the cable out.
+ * Lines: "pan au ..." each second while it plays in a bench run (FZ_AUTO_S), and one at the end. */
+#include "dac_play.h"
+#ifndef LISTEN_GAIN
+#define LISTEN_GAIN 16
+#endif
+#ifndef LISTEN_WAY
+#define LISTEN_WAY 4            /* opposite phase: heard on a left, a right or a two-wire speaker feed */
+#endif
+#ifndef LISTEN_FILT
+#define LISTEN_FILT 2           /* n5 while listening: ~8-9 dB more on narrow FM (run mini-fmcf-b) */
+#endif
+#define SQ_FLOOR 16000u         /* (x16) hsfm's FH_NZ_FLOOR: the hiss reference never decays under this */
+static uint8_t au_mode, au_way = LISTEN_WAY, au_b = 0xFFu, sq_open, sq_low;
+static int32_t au_acc, au_dc8, au_de4;
+static int au_n, au_k;
+static uint32_t nz_s, nz_ref = SQ_FLOOR, au_halves, au_t_noisy, au_t_decay, au_sq_halves;
+static uint32_t au_sum2, au_cnt2, au_pk;    /* this second: the sum of squares / 256, points, peak */
+
+static void au_sample(int32_t x, int16_t *out, int *no) {
+  int32_t y;
+  au_dc8 += ((x << 8) - au_dc8) >> 10;      /* the carrier's offset, ~128 ms */
+  y = x - (au_dc8 >> 8);
+  au_de4 += (((y << 4) - au_de4) * 5) >> 5; /* one pole: 750 us at 8 kHz */
+  y = (au_de4 >> 4) * LISTEN_GAIN;
+  if (y > 32767) y = 32767;
+  if (y < -32768) y = -32768;
+  if (!sq_open && au_mode != 2) y = 0;
+  au_sum2 += (uint32_t)((y >> 4) * (y >> 4)) >> 8;
+  au_cnt2++;
+  if ((uint32_t)(y < 0 ? -y : y) > au_pk) au_pk = (uint32_t)(y < 0 ? -y : y);
+  out[(*no)++] = (int16_t)y;
+}
+
+/* one finished half of the discriminator: the squelch's step, ~7 points to the DAC */
+static void au_half(const int32_t *src) {
+  int16_t out[8];
+  int no = 0;
+  int32_t prev = src[0];
+  uint32_t nz = 0, ms;
+  for (int i = 0; i < 512; i++) {
+    int32_t x = src[i], d = x - prev;
+    nz += (uint32_t)(d < 0 ? -d : d) >> 4;
+    prev = x;
+    au_acc += x >> 2;
+    if (++au_n >= (au_k == 4 ? 76 : 75)) {  /* 75, 75, 75, 75, 76: 75.2 words a point */
+      int32_t m = (au_acc / au_n) * 4;
+      if (m > 32767) m = 32767;
+      if (m < -32768) m = -32768;
+      if (no < 8) au_sample(m, out, &no);
+      au_acc = 0;
+      au_n = 0;
+      au_k = au_k == 4 ? 0 : au_k + 1;
+    }
+  }
+  au_halves++;
+  /* the squelch (hsfm's, a step a half): x16 the mean step; the hiss reference follows it up at
+     once and decays 1.5 % a second; open under a quarter of it for 6 halves, shut 250 ms after
+     it rises over half of it */
+  nz = (nz >> 5) * 16u;                     /* (the sum was of steps / 16: / 512 words, x 16) */
+  nz_s = (uint32_t)((int32_t)nz_s + (((int32_t)nz - (int32_t)nz_s) >> 3));
+  if (nz_s > nz_ref) nz_ref = nz_s;
+  ms = M->ms();
+  if (ms - au_t_decay >= 1000u) {
+    au_t_decay = ms;
+    nz_ref -= nz_ref >> 6;
+    if (nz_ref < SQ_FLOOR) nz_ref = SQ_FLOOR;
+  }
+  if (nz_s * 4u < nz_ref) {
+    if (++sq_low >= 6) sq_open = 1;
+  } else {
+    sq_low = 0;
+  }
+  if (nz_s * 2u < nz_ref) au_t_noisy = ms;
+  else if (sq_open && ms - au_t_noisy >= 250u) sq_open = 0;
+  if (sq_open) au_sq_halves++;
+  dp_push(out, (uint32_t)no, au_way);
+}
+
+/* a look at the half flag: a new finished half's audio (each wait and each drawn row call it) */
+static void au_service(void) {
+  uint32_t now;
+  if (!au_mode) return;
+  now = FX_HF_CON1 & 0x20u;
+  if (now == au_b) return;
+  au_b = (uint8_t)now;
+  au_half(iq_dma + 2048u + 512u * (((now ? 0u : 1u) ^ half_inv) ? 1u : 0u));
+}
+
+static uint16_t af47_was;
+static uint8_t au_filt_was;
+static void au_set(int mode, uint32_t tuned) {
+  if (mode && !au_mode) {
+    dp_start(M);
+    dp_push(0, 256, 0);                     /* 32 ms of silence ahead */
+    au_filt_was = pan_filt;
+    if (pan_filt != LISTEN_FILT) pan_load(LISTEN_FILT, tuned);
+    af47_was = af47;
+    M->speaker(1);
+    M->fd_write(0x47, 0x6042);              /* the BK4829's own audio off, the amplifier on (dacprobe) */
+    au_b = 0xFFu;
+    sq_open = 0;
+    nz_s = 0;
+  } else if (!mode && au_mode) {
+    dp_push(0, 64, 0);
+    M->fd_write(0x47, af47_was);
+    M->speaker(0);
+    if (au_filt_was != pan_filt) pan_load(au_filt_was, tuned);
+  }
+  au_mode = (uint8_t)mode;
+}
+
+static void au_line(const char *what) {
+  char t[96], *p = mm_put(mm_put(t, "pan au "), what);
+  p = mm_int(mm_put(p, " hv "), (int32_t)au_halves);
+  p = mm_int(mm_put(p, " sq "), (int32_t)au_sq_halves);
+  p = mm_int(mm_put(p, " pts "), (int32_t)dp_points);
+  p = mm_int(mm_put(p, " short "), (int32_t)dp_short);
+  p = mm_int(mm_put(p, " nz "), (int32_t)(nz_s / 16u));
+  p = mm_int(mm_put(p, " ref "), (int32_t)(nz_ref / 16u));
+  p = mm_int(mm_put(p, " ms2 "), (int32_t)(au_cnt2 ? au_sum2 / au_cnt2 : 0u));
+  mm_int(mm_put(p, " pk "), (int32_t)au_pk);
+  M->say(t);
+  au_halves = au_sq_halves = dp_points = dp_short = 0;
+  au_sum2 = au_cnt2 = au_pk = 0;
+}
+static int au_on(void) { return au_mode != 0; }
+#else
+#define au_service() ((void)0)
+#define au_on() 0
+#endif
+
 /* the next half switch; the finished half's I/Q copied to dst. 0: no switch for ~30 ms */
 static int iq_take(int32_t *dst) {
   uint32_t b = FX_HF_CON1 & 0x20u, now, spin = 0;
-  while ((now = FX_HF_CON1 & 0x20u) == b && ++spin < 400000u) {}
+  while ((now = FX_HF_CON1 & 0x20u) == b && ++spin < 400000u) au_service();
   if (now == b) return 0;
+  au_service();
   memcpy(dst, iq_dma + (((now ? 0u : 1u) ^ half_inv) ? 1024u : 0u), 4u * 2u * IQ_N);
   return 1;
 }
@@ -1049,6 +1195,7 @@ static void pan_draw(int16_t fl8, int wx) {
     if (len > PAN_BW) len = PAN_BW;
     for (i = 0; i < PAN_BW; i++) px[i] = i < len ? c : 0;
     M->px_put(px, PAN_BW);
+    au_service();
   }
   M->px_end();
   for (k = IQ_NR - 1; k >= 0; k--)
@@ -1147,12 +1294,29 @@ static void pan_run(uint32_t ckhz, int autoz) {
     pk = pan_peak(ckhz, z, fl8, &pkhz);
     if (M->ms() - tl >= 500u && pk > -99) {
       char t[40], *p = mm_put(t, "PK ");
+      uint16_t col = 0xFFFFu;
       tl = M->ms();
-      p = fm_mhz(p, pkhz);
-      mm_int(mm_put(p, " +"), pk);
+#if SURF_LISTEN
+      if (au_mode) {                              /* LISTEN or MON, the squelch, the DAC's way */
+        p = mm_put(t, au_mode == 2 ? "MON " : sq_open ? "LISTEN OPEN " : "LISTEN SQ ");
+        p = mm_int(mm_put(p, "WAY "), au_way);
+        col = sq_open || au_mode == 2 ? 0x07E0u : 0xFFE0u;
+      } else
+#endif
+      {
+        p = fm_mhz(p, pkhz);
+        mm_int(mm_put(p, " +"), pk);
+      }
       M->fill(0, MSG_Y, SCR_W, MSG_H, 0);
-      u_text(2, MSG_Y + 1, t, 0xFFFFu, 0, 0);
+      u_text(2, MSG_Y + 1, t, col, 0, 0);
     }
+#if SURF_LISTEN
+    if (au_mode && M->ms() - tline >= 1000u) {   /* while it plays: no lines but a bench run's */
+      if (autoz) au_line(au_mode == 2 ? "mon" : "sq");
+      tline = M->ms();
+      frames = 0;
+    }
+#endif
     if (M->ms() - tline >= 1000u) {               /* a line a second */
       char t[80], *p = mm_put(t, "pan pk ");
       uint32_t el = M->ms() - tline;
@@ -1171,6 +1335,13 @@ static void pan_run(uint32_t ckhz, int autoz) {
     if (autoz) {                                  /* every span 8 s, then each filter 6 s on +-300K */
       uint32_t s = (M->ms() - t0) / 1000u;
       int wz = s < 40u ? (int)(s / 8u) : 2, wf = s < 40u ? 0 : (int)((s - 40u) / 6u);
+#if SURF_LISTEN
+      if (s >= 58u) {                             /* then LISTEN 15 s, MON 8 s */
+        int wm = s < 73u ? 1 : s < 81u ? 2 : 0;
+        if (wm != au_mode) au_set(wm, tuned);
+        if (!wm) quit = 1;
+      } else
+#endif
       if (wf > 2) quit = 1;
       else if (wz != z || wf != pan_filt) {
         if (wf != pan_filt) pan_load(wf, tuned);
@@ -1182,16 +1353,25 @@ static void pan_run(uint32_t ckhz, int autoz) {
     while ((k = u_key()) != 0 && !quit) {
       if (k == '6' || k == 'X') quit = 1;
       else if (k == '1' && z > 0) z--;
-      else if (k == '3' && z < IQ_NSPANS - 1) z++;
+      else if (k == '3' && z < IQ_NSPANS - 1 && !(SURF_LISTEN && z >= 2 && au_on())) z++;
       else if (k == 'U') ckhz += (uint32_t)(IQ_SPANS[z].row_hz * IQ_NR / 8 / 1000);
       else if (k == 'D') ckhz -= (uint32_t)(IQ_SPANS[z].row_hz * IQ_NR / 8 / 1000);
       else if (k == '2') fmw_khz = ckhz;
       else if (k == '5') pan_load((pan_filt + 1) % 3, tuned);
+#if SURF_LISTEN
+      else if (k == '*') {                        /* off, LISTEN (squelched), MON, off */
+        if (z > 2) z = 2;
+        au_set((au_mode + 1) % 3, tuned);
+      } else if (k == '0') au_way = (uint8_t)(au_way % 4 + 1);
+#endif
       else continue;
       frames = 0;
       if (!quit) pan_head(ckhz, z);
     }
   }
+#if SURF_LISTEN
+  if (au_mode) au_set(0, tuned), au_line("end");
+#endif
   {
     char t[48], *p = mm_int(mm_put(t, "pan off ms "), (int32_t)(M->ms() - t0));
     (void)p;
