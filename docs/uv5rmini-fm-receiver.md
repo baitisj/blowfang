@@ -3,7 +3,9 @@
 The Mini's MCU, a JieLi AC695N, has its own FM broadcast receiver. The stock firmware uses it for
 the FM radio function. From 2026-12-09 to 12-10 we drove it from RAM modules (no flash) to see
 how far it could go past broadcast FM. It turned out to be a useful second receiver for 2 m, and
-for 1.25 m through a harmonic. It runs beside the BK4829 (SURF keeps scanning 70 cm while it listens)
+for 1.25 m through a harmonic. On 12-11 a register sweep from Gemini's plan
+([uv5rmini-fm-iq-plan.md](uv5rmini-fm-iq-plan.md), PR #465) found that it also gives **complex
+baseband I/Q at about 600 kS/s**, so it is a small SDR, not only an FM receiver. It runs beside the BK4829 (SURF keeps scanning 70 cm while it listens)
 and beside Bluetooth (its audio plays in a headset). This page sums up what works, how to use
 it, and what we tried that did not work.
 
@@ -20,7 +22,7 @@ for 1.25 m. Bench job ids are given so the runs can be found on the `claude/benc
   - `fmrx_reach(khz)` tells where a frequency can be heard: direct, or 1.25 m by the 3rd harmonic.
   - `fmrx_end()` resets the radio by its watchdog. The FM clock tree stays changed until a reset, so a module that uses the receiver ends this way.
 - The library links JieLi's Apache-2.0 objects from `cpu.a`: `clock`, `efuse`, `p33`, `fm_rf`, `fm_init`, `fm_scan` and `fm_inside_api` (see `mod/NOTICE`).
-- `mod/fmprobe.c` is the probe that found all of this. Its modes 1 to 16 are documented in the file.
+- `mod/fmprobe.c` is the probe that found all of this. Its modes 1 to 18 are documented in the file (17: the register corners and the I/Q stream, with `FP_R1_ONLYIQ` / `FP_R1_IQSWEEP`; 18: the envelope, built, not yet run).
 - `mod/surf.c -D SURF_FM=1` puts the second receiver in SURF:
   - FM ZOOM (key 6) is an 81-bin fast sweep. Keys 1 and 3 change the span between +-100 kHz, +-500 kHz and +-2 MHz, at about 12 sweeps a second.
   - A dual watch on 145.750.
@@ -38,13 +40,15 @@ for 1.25 m. Bench job ids are given so the runs can be found on the `claude/benc
 | VCO | runs from about 3.765 GHz to about 4.50 GHz. Forced capacitor banks lock above JieLi's own table (to ~4.49 GHz), and banks run high number = low frequency, in families that are not monotonic. Nothing runs below ~3.765 GHz. | mini-fmbank-a, mini-fmlock-a, mini-fmcal-a |
 | Coverage | **about 65 to 189 MHz** directly. 4.263 to 4.390 GHz is unproven: no marker was strong enough there. | as above |
 | 1.25 m | **heard on the LO's 3rd harmonic.** Tune 77.337 MHz: the LO is 75.194 and 3 LO - IF = 223.440. The Pluto at gain -30 gives +13.3 dB on/off at centre and +7.5 dB at +-5 kHz. RF tuning steps are 3 times the tuning steps. | mini-fmharm-a |
-| Output | **an FM discriminator, not I/Q.** 601.6 kS/s real, about -337 counts a kHz; the mean is the carrier's offset, with a range of about +-97 kHz. Two halves of 512 32-bit words at BASE, and HF_CON1 bit 5 names the half being written (about 1,175 halves a second). No AM or SSB is possible from it. | mini-fmfmt-a (Pluto CW at offsets) |
+| Output | **an FM discriminator by default.** 601.6 kS/s real, about 337 counts a kHz; the mean is the carrier's offset, with a range of about +-97 kHz. Two halves of 512 32-bit words at BASE, and HF_CON1 bit 5 names the half being written (about 1,175 halves a second). | mini-fmfmt-a (Pluto CW at offsets) |
+| I/Q output | **HF_CON1 bit 1 adds complex baseband I/Q.** Interleaved I, Q as signed 32-bit words, 512 pairs a half: the buffer then holds the I/Q of both halves (2,048 words) followed by the discriminator's (1,024 words), and the halves still switch 1,175 times a second. A carrier above the tuning turns positive; the turn per sample matches the offset at ~601.6 kS/s within 2-3 % from -20 to +20 kHz (the tuning slope says ~614 kS/s, not yet explained). Pluto CW at gain -30 reads a magnitude of ~150-200. Coherence across samples, 8-pair blocks and halves 0.98-1.00. Bit 2 gives a noisier I/Q; bit 3 stops the stream; bit 4 does nothing seen. | mini-fmcorner-a, mini-fmcorner-b, mini-fmiqsweep-a |
+| DMA length | HF_CON1 bits 15-8 are the length of a half in 16-word units: JieLi's `0x2000` is length 0x20 = 512 words, not an interrupt enable. 0x21-0x30 gave 528-768 words a half, with the half rate falling to match. 0x00 means 4,096 a half and ran past our buffer, as did 0xA0, and the module hung. **Clearing HF_CON1 bit 0 does not stop the DMA**, so read a picture of the buffer within a half, not over a slow cable dump. | mini-fmcorner-a, mini-fmcorner-b |
 | Audio | means of 64 words give 9.4 kS/s. The Pluto's 800 Hz MCW ID read 802 Hz at 48 dB tone/noise, and "AG7EW" was readable. 223.440 through the harmonic gave a 1 kHz tone at 35.7 dB. | mini-fmaud-a, mini-fmaud-b, mini-fmaud223-a |
 | Sensitivity, stock filter | the power estimate rises about 1 dB per dB from Pluto gain -50 up (floor -58.1, sd 0.8): -60 +0.6, -45 +6.5, -30 +21 | mini-fmladder-a |
 | Channel filter | HF_CRAM takes 16 words, which are taps 0 to 31 two to a word; the hardware mirrors them into a 64-tap symmetric FIR. JieLi's `cs75` has its -3 dB point at 78 kHz. **Our n5** (remez, pass 5 kHz / stop 24 kHz) gives about **8-9 dB more sensitivity** on narrow FM: the 1 kHz tone at Pluto -51 reads -30.3 dB on the stock filter, -15.6 on n8 and -12.1 on n5. The n5 filter's -3 dB is about 14 kHz. | mini-fmcf-a, mini-fmcf-b |
 | Filter-only retune | a bandpass (cos-shifted n5 taps, `mod/fmprobe_bp.h`, 41 of them from 0 to 100 kHz) loaded in 150 us moves the passband without touching the PLL. 40-55 kHz off works, 60 is weaker, and 75 is lost (the discriminator's limit). A 41-point sweep takes 15 ms this way, against 18 ms by retuning the PLL (250 us a step). | mini-fmmeter-a |
 | Power meter | ADC_CON bits 31-24 **run freely** while bit 4 stays set. A read takes ~5 us, the value changes every 40-65 us, and it settles 1-2 ms after a tune; it is roughly 1 dB a step. The spread of the discriminator is a quieting meter: CW ~200, a tone ~600, noise 4,000-5,800. | mini-fmmeter-a |
-| ADC_CON bits | 1 clear: signal lost. 2 clear: output rate x1.25 (~752 kS/s), still a discriminator. 3 set: a scrambled, noisy discriminator. 4: the estimator runs. Bits 31-16 (estimates) and 15-8 (live status) ignore writes. | mini-fmadc-a, mini-fmadc-b |
+| ADC_CON bits | 1 clear: signal lost. Bits 3-2 select the digital IF to go with the LO (JieLi's `fm_set_freq`: fs 1 = 01, 2143 kHz, the default; fs 2 = 11, 1875 kHz; fs 0 = 10, 1500 kHz, with CLK_CON1 bits 23-22). 00 made the output rate x1.25 (~752 kS/s), still a discriminator; setting bit 3 alone moved the IF 268 kHz off the tuned LO, which threw the carrier out of the channel (the "scrambled" stream of run mini-fmadc-b). 4: the estimator runs. Bits 31-16 (estimates) and 15-8 (live status) ignore writes. | mini-fmadc-a, mini-fmadc-b; `fm_rf.c.o` (PR #465) |
 | Interrupt | IRQ 43 (JieLi's `IRQ_FMRX_IDX`). HF_CON1 bit 7 = a half is full, bit 6 clears it. Each interrupt took exactly one half, with no spurious ones in 350,268. | mini-hsfm-b, mini-hsfm-c, mini-hsfm-d |
 | The radio's own spurs | the 24 MHz crystal's harmonics: 120 (5th) and 168 (7th) MHz, and 144.000 MHz (6th) in FM ZOOM's +-2 MHz span at +24-29 | mini-fmprobe-a, mini-surffm-a |
 | Broadcast markers <!-- SITE-SPECIFIC --> | local stations 88.1, 93.7, 95.8 (strongest, pw -20 against a floor of about -60) and 107.7 MHz served as markers for the bank map | mini-fmprobe-a, mini-fmbank-a |
@@ -87,8 +91,9 @@ meter's 1 Hz bins. The heard level matched the radio's own.
 
 | Idea | What we did | Result | Run |
 | --- | --- | --- | --- |
-| Raw I/Q from the receiver | looked for an I/Q tap: `fmrx_state_debug`'s second DMA stream on HF_CON0, every bit of HF_CON0, LF_CON, FMRX_CON5, FMRX_CON4 and ADC_CON1, and the CON bits | **no I/Q anywhere.** HF_CON0, LF_CON and FMRX_CON5 hold no bits; FMRX_CON4 holds 0x13 to no effect; ADC_CON1 changes nothing. CON bit 3 stops the stream, bit 14 stops it and hangs the module, bit 10 cuts the RF input, bits 6-7 lower the level ~5 dB. The data is a discriminator, so AM, SSB and a software demodulator of our own are out. | mini-fmtap-a, mini-fmbits-a/-b/-c |
-| ADC_CON bit 3 as packed I/Q (Gemini's idea) | dumped and FFT'd as interleaved I/Q | scrambled, noisy discriminator values (~17-bit signed), with no tone line | mini-fmadc-b |
+| Raw I/Q, first search (12-10) | `fmrx_state_debug`'s second DMA stream on HF_CON0, every bit of HF_CON0, LF_CON, FMRX_CON5, FMRX_CON4 and ADC_CON1, and the CON bits | **missed it.** HF_CON0, LF_CON and FMRX_CON5 hold no bits (JieLi's older FM block, dead on this chip); FMRX_CON4 holds 0x13 to no effect; ADC_CON1 changes nothing. CON bit 3 stops the stream, bit 14 (RX/TX select: `fmtx_init` clears it) stops it and hangs the module, bit 10 cuts the RF input, bits 6-7 lower the level ~5 dB. The live register, HF_CON1, was never swept; its bit 1 is the I/Q (found 12-11, above). | mini-fmtap-a, mini-fmbits-a/-b/-c |
+| ADC_CON bit 3 as packed I/Q (Gemini's idea) | dumped and FFT'd as interleaved I/Q | not I/Q: bits 3-2 select the IF, and bit 3 alone moved it off the LO (see ADC_CON bits above) | mini-fmadc-b |
+| I/Q pictures over the cable | stopped the DMA (HF_CON1 bit 0 clear) and dumped the buffer, 16 words a line | phase jumped every 16 words, which looked like a scrambled block order. The DMA never stopped: each line was read ~0.2 s after the last. Sums taken within a half showed a clean stream. Restoring HF_CON1 after that hung the module once; `fm_hw_init`'s order again does not. | mini-fmcorner-b, mini-fmiqmap-a |
 | A slower VCO or another x4 | WLA23 bits 20-23 and 27-29 (PLL mode bits), dy 0 to 7 | no effect from the mode bits; dy below 6 aliases to 6 or 7; the VCO won't run below ~3.765 GHz. The survey's "islands" from 191 to 534 MHz (12-09) were these aliases, not real coverage | mini-fmhunt-b |
 | 70 cm (or 6 m) | 440.850 through the LO's 3rd and 5th harmonics, both signs | nothing at the 3rd; at the 5th (5 LO + IF, 89.884) a broad +2 dB over 60 kHz, not a harmonic peak, so inconclusive. 2nd harmonic and 3 LO + IF for 1.25 m: nothing either. Only 3 LO - IF works. | mini-fmwatch-b, mini-fmharm-a, mini-fmharm-b |
 | See the receiver's LO from outside ("wacky product mixing") | parked the VCO and looked with the Pluto's 10 Hz-bin `peaks` at LO, 2 LO, 3 LO, f and f + IF | no line anywhere 20 dB over the floor. Blind spot: with the tuner within 30 Hz the LO would sit on the Pluto's own DC spike, so offset the Pluto ~5 kHz next time. | mini-fmpark-a, mini-fmpark-b |
@@ -105,9 +110,13 @@ meter's 1 Hz bins. The heard level matched the radio's own.
 - `A->ticks` reads unreliably inside tight loops; time by halves or by `A->ms` instead.
 - Size line buffers for the longest line: hangs in the speaker check were a 124-character line in a 120-byte buffer.
 - On this receiver, the Pluto's tones come out ~0.25 % high, relative to the Mini's clock.
+- Sweep the register the hardware actually uses first (HF_CON1 here), and never sweep a length or address field past the buffer behind it.
+- The pi32v2 compiler's int64 spill fault (`pi32_lint.py`) shows up in long-accumulator loops: sum in int32 on scaled words.
 
 ## Next
 
+- I/Q: a narrow-FM demodulator of our own, AM and SSB, and a +-300 kHz panorama from the I/Q with the chip's FFT; capture I/Q by the FM interrupt into a ring (the stream never stops); pin the rate (601.6 or ~614 kS/s); the I/Q's dynamic range and how the AGC sets it.
+- Gemini's trials 2-3 (FMRX_CON4 values, CON bits 1+2, ADC_CON1 extremes, HF_CRAM2 loads, the page's tail read only) were built (`FP_MODE 17`) but the run hung on the length field before reaching them; with the I/Q found they matter less.
 - FM ZOOM audio on key * with this squelch, through the speaker (the audio DAC path, `mod/dacprobe.c`) or the headset (`hsfm`).
 - The dual watch reworked to open the zoom and its audio when 145.750 is busy.
 - Data from the discriminator: 1200 AFSK APRS, 9600 FSK, POCSAG.
