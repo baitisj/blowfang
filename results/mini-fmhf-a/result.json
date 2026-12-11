@@ -1,12 +1,12 @@
 {
  "id": "mini-fmhf-a",
- "status": "queued",
- "queued": "2026-12-11T07:01:09Z",
+ "status": "running",
+ "since": "2026-12-11T07:05:11Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "efaf4df49ab8d9a06a9dbc13982ab2dd54669563",
   "path": "jobs/mini-fmhf-a"
  },
  "runner_commit": "b99b15d754888927a2b240b2a9a56efb4d0b9855",
- "updated": "2026-12-11T07:01:09Z"
+ "updated": "2026-12-11T07:05:11Z"
 }
