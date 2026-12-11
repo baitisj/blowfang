@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 335,
+  "sha256": "0aa5e7c5d72171009bc1fc805a1e21f0baf96a6e068f59acc7b3854ebe871038",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-dacprobe-e/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1421,
+  "sha256": "f15ecee6077fa75064bb8b713c881d7341e9c2f709a9268ac30c93e3b646824f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-dacprobe-e/mini-system.out"
+ }
+]
