@@ -724,7 +724,14 @@ static void fz_run(uint32_t ckhz, int autoz) {
  * bit 5 flips, the FFT block against the software FFT (bin, level, speed; the software one is
  * used if the block disagrees or never answers), and the stream's own mean with nothing tuned in.
  * The I/Q stays on from the start to the module's end (the watchdog's reset): FM_BASE is our
- * 3,072-word buffer (both halves' I/Q, then the discriminator's), never JieLi's 1,024. */
+ * 3,072-word buffer (both halves' I/Q, then the discriminator's), never JieLi's 1,024.
+ * The layout (run mini-surfiq-c, words written each 150 us after a flip): bit 5 set = the DMA
+ * on half 1 (I/Q words 1024-2047 with discriminator 2560-3071), half 0 (0-1023, 2048-2559)
+ * finished; a half's I/Q and its discriminator are written together. */
+#if SURF_LISTEN
+static void au_service(void);
+#define IQ_POLL() au_service()  /* (the audio's halves are polled: the spectrum's loops look too) */
+#endif
 #include "iqpan_core.h"
 #include "hw_fft.h"
 #define PAN_Y 33
@@ -861,6 +868,7 @@ static int32_t au_acc, au_dc8, au_de4;
 static int au_n, au_k;
 static uint32_t nz_s, nz_ref = SQ_FLOOR, au_halves, au_t_noisy, au_t_decay, au_sq_halves;
 static uint32_t au_sum2, au_cnt2, au_pk;    /* this second: the sum of squares / 256, points, peak */
+static uint32_t au_nzhi, au_nzlo = 0xFFFFFFFFu;  /* this second: the squelch step's range */
 
 static void au_sample(int32_t x, int16_t *out, int *no) {
   int32_t y;
@@ -899,12 +907,17 @@ static void au_half(const int32_t *src) {
     }
   }
   au_halves++;
-  /* the squelch (hsfm's, a step a half): x16 the mean step; the hiss reference follows it up at
-     once and decays 1.5 % a second; open under a quarter of it for 6 halves, shut 250 ms after
-     it rises over half of it */
+  /* the squelch (hsfm's, a step a half): x16 the mean step; the hiss reference follows it up
+     slowly (~55 ms) to at most 4 x its floor, and decays 1.5 % a second; open under a quarter of
+     it for 6 halves, shut 250 ms after it rises over a third of it. (Run mini-surfiq-c: with n5
+     hiss ~860-930 /16, a carrier 60-75; the reference followed a keying click up to 6,700 at
+     once, and hiss at 0.55 of it kept dipping under the old half-way mark: never shut) */
   nz = (nz >> 5) * 16u;                     /* (the sum was of steps / 16: / 512 words, x 16) */
   nz_s = (uint32_t)((int32_t)nz_s + (((int32_t)nz - (int32_t)nz_s) >> 3));
-  if (nz_s > nz_ref) nz_ref = nz_s;
+  if (nz_s > nz_ref) nz_ref += (nz_s - nz_ref) >> 6;
+  if (nz_ref > 4u * SQ_FLOOR) nz_ref = 4u * SQ_FLOOR;
+  if (nz_s > au_nzhi) au_nzhi = nz_s;
+  if (nz_s < au_nzlo) au_nzlo = nz_s;
   ms = M->ms();
   if (ms - au_t_decay >= 1000u) {
     au_t_decay = ms;
@@ -916,7 +929,7 @@ static void au_half(const int32_t *src) {
   } else {
     sq_low = 0;
   }
-  if (nz_s * 2u < nz_ref) au_t_noisy = ms;
+  if (nz_s * 3u < nz_ref) au_t_noisy = ms;  /* (the last time it was quiet) */
   else if (sq_open && ms - au_t_noisy >= 250u) sq_open = 0;
   if (sq_open) au_sq_halves++;
   dp_push(out, (uint32_t)no, au_way);
@@ -956,18 +969,21 @@ static void au_set(int mode, uint32_t tuned) {
 }
 
 static void au_line(const char *what) {
-  char t[96], *p = mm_put(mm_put(t, "pan au "), what);
+  char t[128], *p = mm_put(mm_put(t, "pan au "), what);
   p = mm_int(mm_put(p, " hv "), (int32_t)au_halves);
   p = mm_int(mm_put(p, " sq "), (int32_t)au_sq_halves);
   p = mm_int(mm_put(p, " pts "), (int32_t)dp_points);
   p = mm_int(mm_put(p, " short "), (int32_t)dp_short);
   p = mm_int(mm_put(p, " nz "), (int32_t)(nz_s / 16u));
+  p = mm_int(mm_put(p, " "), (int32_t)(au_nzlo == 0xFFFFFFFFu ? 0u : au_nzlo / 16u));
+  p = mm_int(mm_put(p, "-"), (int32_t)(au_nzhi / 16u));
   p = mm_int(mm_put(p, " ref "), (int32_t)(nz_ref / 16u));
   p = mm_int(mm_put(p, " ms2 "), (int32_t)(au_cnt2 ? au_sum2 / au_cnt2 : 0u));
   mm_int(mm_put(p, " pk "), (int32_t)au_pk);
   M->say(t);
   au_halves = au_sq_halves = dp_points = dp_short = 0;
-  au_sum2 = au_cnt2 = au_pk = 0;
+  au_sum2 = au_cnt2 = au_pk = au_nzhi = 0;
+  au_nzlo = 0xFFFFFFFFu;
 }
 static int au_on(void) { return au_mode != 0; }
 #else
@@ -983,37 +999,6 @@ static int iq_take(int32_t *dst) {
   au_service();
   memcpy(dst, iq_dma + (((now ? 0u : 1u) ^ half_inv) ? 1024u : 0u), 4u * 2u * IQ_N);
   return 1;
-}
-
-/* where the DMA writes, and when (run mini-surfiq-b's half check said "odd 8": neither half
-   alone held still for 300 us). Right after a flip of bit 5, every 8th word of each 512-word
-   sixth of the buffer is summed, then again every 150 us: "pan lay B5 M1 M2 M3 M4 M5 M6" with
-   Mn the sixths (bit 0 = words 0-511 .. bit 5 = 2560-3071) that changed in the nth 150 us. Twice
-   for each state of bit 5 */
-static uint32_t lay_sum(int r) {
-  uint32_t s = 0;
-  for (int i = 0; i < 512; i += 8) s = s * 31u + (uint32_t)iq_dma[512 * r + i];
-  return s;
-}
-static void pan_layout(void) {
-  for (int k = 0; k < 4; k++) {
-    uint32_t b = FX_HF_CON1 & 0x20u, now, spin = 0, was[6], m[6];
-    char t[64], *p;
-    while ((now = FX_HF_CON1 & 0x20u) == b && ++spin < 400000u) {}
-    for (int r = 0; r < 6; r++) was[r] = lay_sum(r);
-    for (int j = 0; j < 6; j++) {
-      M->delay_us(150);
-      m[j] = 0;
-      for (int r = 0; r < 6; r++) {
-        uint32_t v = lay_sum(r);
-        if (v != was[r]) m[j] |= 1u << r;
-        was[r] = v;
-      }
-    }
-    p = mm_int(mm_put(t, "pan lay "), (int32_t)(now >> 5));
-    for (int j = 0; j < 6; j++) p = mm_hex(mm_put(p, " "), m[j], 2);
-    M->say(t);
-  }
 }
 
 /* which half is finished when bit 5 flips: right after a flip, a sum over each half now and
@@ -1146,6 +1131,7 @@ static int iq_spectrum(int mirror) {
   fl = (hw_ok ? hw_flip : 0) ^ (mirror != 0);
   for (int k = 0; k < IQ_N; k++) {
     int j = fl ? (IQ_N - k) & (IQ_N - 1) : k;
+    if ((k & 31) == 31) au_service();
     iq_db[k] = (int16_t)(iq_db8(iq_w[2 * j], iq_w[2 * j + 1], sh) + (hw_ok ? hw_off8 : 0));
   }
   return 1;
@@ -1158,6 +1144,7 @@ static int iq_average(int k, int mirror) {
   for (int n = 0; n < k; n++) {
     if (!iq_spectrum(mirror)) break;
     for (int i = 0; i < IQ_N; i++) iq_acc[i] += iq_db[i];
+    au_service();
     got++;
   }
   if (!got) return 0;
@@ -1234,14 +1221,19 @@ static void pan_draw(int16_t fl8, int wx) {
     if (len < 0) len = 0;
     if (len > PAN_BW) len = PAN_BW;
     for (i = 0; i < PAN_BW; i++) px[i] = i < len ? c : 0;
-    M->px_put(px, PAN_BW);
+    M->px_put(px, PAN_BW / 2);  /* (a row's pixels take about a half's time: a look between) */
+    au_service();
+    M->px_put(px + PAN_BW / 2, PAN_BW - PAN_BW / 2);
     au_service();
   }
   M->px_end();
   for (k = IQ_NR - 1; k >= 0; k--)
     px[IQ_NR - 1 - k] = pan_row[k] == -32768 ? 0x2104u : iq_heat((pan_row[k] - fl8) / 8);
   M->px_begin(PAN_WX + wx, PAN_Y, 1, IQ_NR);
-  M->px_put(px, IQ_NR);
+  for (k = 0; k < IQ_NR; k += 17) {
+    M->px_put(px + k, IQ_NR - k < 17 ? IQ_NR - k : 17);
+    au_service();
+  }
   M->px_end();
   M->fill(PAN_WX + (wx + 1) % PAN_WN, PAN_Y, 1, IQ_NR, 0x001Fu);
 }
@@ -1256,6 +1248,9 @@ static int pan_peak(uint32_t ckhz, int z, int16_t fl8, uint32_t *khz) {
   return (pan_row[b] - fl8) / 8;
 }
 
+#ifndef PAN_RESP
+#define PAN_RESP 1              /* -D PAN_RESP=0: a bench run (FZ_AUTO_S) without the response sweep */
+#endif
 #ifndef PAN_REF_KHZ
 #define PAN_REF_KHZ 145750u     /* the response run's carrier (the Pluto, receive only here) */
 #endif
@@ -1309,8 +1304,8 @@ static void pan_resp(void) {
 static void pan_run(uint32_t ckhz, int autoz) {
   int z = 2, wx = 0, quit = 0, k, pk = -99;
   int16_t fl8 = 0;
-  uint32_t frames = 0, t0 = M->ms(), tl = t0, tline = t0, tuned = 0, pkhz = 0;
-  if (autoz) pan_resp();
+  uint32_t frames = 0, t0 = M->ms(), tl = t0, tline = t0, tuned = 0, pkhz = 0, msg_was = 0;
+  if (autoz && PAN_RESP) pan_resp();
   if (pan_filt != 0) pan_load(0, 0);
   M->fill(0, 0, SCR_W, SCR_H, 0);
   pan_head(ckhz, z);
@@ -1347,8 +1342,15 @@ static void pan_run(uint32_t ckhz, int autoz) {
         p = fm_mhz(p, pkhz);
         mm_int(mm_put(p, " +"), pk);
       }
-      M->fill(0, MSG_Y, SCR_W, MSG_H, 0);
-      u_text(2, MSG_Y + 1, t, col, 0, 0);
+      {                                           /* (drawn only when it changes: text is slow) */
+        uint32_t h = col;
+        for (const char *q = t; *q; q++) h = h * 31u + (uint8_t)*q;
+        if (h != msg_was) {
+          msg_was = h;
+          M->fill(0, MSG_Y, SCR_W, MSG_H, 0);
+          u_text(2, MSG_Y + 1, t, col, 0, 0);
+        }
+      }
     }
 #if SURF_LISTEN
     if (au_mode && M->ms() - tline >= 1000u) {   /* while it plays: no lines but a bench run's */
@@ -1430,7 +1432,6 @@ static void pan_start(void) {
   delay(10);
   FX_HF_CON1 |= 2u;
   M->delay_us(20000);
-  pan_layout();
   pan_halfcheck();
   pan_fftcheck();
   pan_dcline();

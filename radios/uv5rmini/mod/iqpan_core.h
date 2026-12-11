@@ -22,6 +22,9 @@
 #define IQPAN_CORE_H
 #include <stdint.h>
 
+#ifndef IQ_POLL
+#define IQ_POLL() ((void)0)     /* (a caller's look at something time-critical, every 32 points: audio) */
+#endif
 #define IQ_N 512                /* complex points a half, and so the FFT's size */
 #define IQ_LOG2 9
 #ifndef IQ_FS_HZ
@@ -83,6 +86,7 @@ __attribute__((noinline)) static int iq_prep(const int32_t *src, int32_t *dst, i
   int32_t si = 0, sq = 0, m;
   int sh = 0;
   for (int n = 0; n < IQ_N; n++) {   /* (the sums of words clipped to 2^21: 512 x 2^21 = 2^30) */
+    if ((n & 31) == 31) IQ_POLL();
     int32_t a = iq_clip(src[2 * n]), b = iq_clip(src[2 * n + 1]);
     int32_t ca = a > 0x1FFFFF ? 0x1FFFFF : a < -0x1FFFFF ? -0x1FFFFF : a;
     int32_t cb = b > 0x1FFFFF ? 0x1FFFFF : b < -0x1FFFFF ? -0x1FFFFF : b;
@@ -100,6 +104,7 @@ __attribute__((noinline)) static int iq_prep(const int32_t *src, int32_t *dst, i
   for (int n = 0; n < IQ_N; n++) {
     /* the Hann window sin^2(pi n / N) = sin(2 pi n / 1024)^2 for N = 512 */
     int32_t s = iq_sin((uint32_t)n), w = (s * s) >> 15;
+    if ((n & 31) == 31) IQ_POLL();
     for (int c = 0; c < 2; c++) {
       int32_t v = dst[2 * n + c];
       v = sh >= 0 ? v * (1 << sh) : v >> -sh;
@@ -248,6 +253,7 @@ static void iq_rows(const iq_span_t *sp, int t, const int16_t *db, int16_t *row)
     int32_t lo = (r - IQ_MID) * sp->row_hz - sp->row_hz / 2 - toff, hi = lo + sp->row_hz;
     int16_t best = -32768;
     int kb, ke;
+    if ((r & 7) == 7) IQ_POLL();
     if (sp->tunes > 1 && (lo + sp->row_hz / 2 < -lim || lo + sp->row_hz / 2 >= lim)) continue;
     if (lo < -lim) lo = -lim;
     if (hi > lim) hi = lim;
