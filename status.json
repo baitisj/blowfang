@@ -9,8 +9,14 @@
   "who": "surfiq",
   "since": "2026-12-11T08:28:23Z"
  },
- "waiting": [],
- "last_poll": "2026-12-11T08:30:26Z",
+ "waiting": [
+  {
+   "id": "mini-surfiq-jeff-a",
+   "who": "surfiq",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-11T08:34:30Z",
  "error": null,
  "update": null,
  "battery": {
@@ -56,5 +62,5 @@
   "last": "module running",
   "since": "2026-12-11T07:38:03Z"
  },
- "updated": "2026-12-11T08:30:26Z"
+ "updated": "2026-12-11T08:34:31Z"
 }
