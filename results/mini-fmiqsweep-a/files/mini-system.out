@@ -1,0 +1,257 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=062 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=433899 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=700 mv=7612 cal=1 nor=C46015 pam=B4
+{
+ "bat": "700",
+ "batt_mv": 7612,
+ "batt_n8": 175,
+ "batt_raw": 700,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -125,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "062",
+ "mod": "4",
+ "mon": "0",
+ "ms": "433899",
+ "mv": "7612",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module iqsweep.m5u: 11800 bytes, serial 6B1B8C8F, 125 lines
+   running, serial 6B1B8C8F
+   module 05:40:16.288: fp start chip 00005e03
+   module 05:40:16.488: fp reg before con 00006b00 base 00000000 adc c5bc3df7 adc1 8007f9fe hf0 00000000 hf1 000020a1 lf 00000000 rx4 00000000 rx5 00000000
+   module 05:40:16.588: fp reg wla19 00000000 22 00000000 23 00000000 24 00000000 26 00000000 27 00000000 30 00000008 clk1 80000000 pll1 1fa030ee
+   module 05:40:16.588: fp clk sys 48000
+   module 05:40:16.689: fp lib [Info]: [FM]====================================================================================
+   module 05:40:16.789: fp lib [Info]: [FM]//                                                                                //
+   module 05:40:16.990: fp lib [Info]: [FM]//                              FM ldo trim start                                 //
+   module 05:40:17.090: fp lib [Info]: [FM]//                                                                                //
+   module 05:40:17.190: fp lib [Info]: [FM]====================================================================================
+   module 05:40:17.190: fp lib [Info]: [FM]fmpll_cp_lev: 0
+   module 05:40:17.290: fp lib [Info]: [FM]adc_vbg = 15
+   module 05:40:17.291: fp lib [Info]: [FM]adc_res = 146
+   module 05:40:17.391: fp lib [Info]: [FM]====== 11368
+   module 05:40:17.391: fp lib [Info]: [FM]FMPLL CP TRIM ABNORMAL
+   module 05:40:17.491: fp lib [Info]: [FM]>>>fm chargpump_trim finish : level is [0]<<<
+   module 05:40:17.592: fp lib [Info]: [FM]======================================================================================
+   module 05:40:17.592: fp lib [Info]: [FM]fmpll_div_lev: 0
+   module 05:40:17.692: fp lib [Info]: [FM]adc_vbg = 26
+   module 05:40:17.692: fp lib [Info]: [FM]adc_res = 147
+   module 05:40:17.692: fp lib [Info]: [FM]====== 6603
+   module 05:40:17.792: fp lib [Info]: [FM]FMPLL DIV TRIM ABNORMAL
+   module 05:40:17.793: fp lib [Info]: [FM]>>>fm divider_trim finish : level is [0]<<<
+   module 05:40:17.893: fp lib [Info]: [FM]======================================================================================
+   module 05:40:17.993: fp lib [Info]: [FM]fmpll_vco1_lev: 0
+   module 05:40:18.094: fp lib [Info]: [FM]adc_vbg = 26
+   module 05:40:18.094: fp lib [Info]: [FM]adc_res = 144
+   module 05:40:18.094: fp lib [Info]: [FM]====== 6468
+   module 05:40:18.194: fp lib [Info]: [FM]FMPLL VCO1 TRIM ABNORMAL
+   module 05:40:18.194: fp lib [Info]: [FM]>>>fm vco1_trim finish : level is [0]<<<
+   module 05:40:18.295: fp lib [Info]: [FM]======================================================================================
+   module 05:40:18.395: fp lib [Info]: [FM]fmrxadc_ref_lev: 0
+   module 05:40:18.495: fp lib [Info]: [FM]adc_vbg = 17
+   module 05:40:18.496: fp lib [Info]: [FM]adc_res = 13
+   module 05:40:18.496: fp lib [Info]: [FM]====== 893
+   module 05:40:18.596: fp lib [Info]: [FM]FM RXADC REF TRIM ABNORMAL
+   module 05:40:18.596: fp lib [Info]: [FM]>>>fm rxadc_ref_trim finish : level is [0]<<<
+   module 05:40:18.696: fp lib [Info]: [FM]======================================================================================
+   module 05:40:18.797: fp lib [Info]: [FM]zero_cnt = 4
+   module 05:40:18.898: fp lib [Info]: [FM]>>>>>>>>> LDO TRIM FAIL : ldo voltage from SARADC abnormal !!!
+   module 05:40:18.898: fp lib [Info]: [FM]chargpump level: [0]
+   module 05:40:18.998: fp lib [Info]: [FM]divider   level: [0]
+   module 05:40:18.998: fp lib [Info]: [FM]vco1      level: [0]
+   module 05:40:18.998: fp lib [Info]: [FM]rxadc ref level: [0]
+   module 05:40:19.099: fp lib [Info]: [FM][3770 : 3784] 3770 0000007f
+   module 05:40:19.099: fp lib [Info]: [FM][3774 : 3794] 3779 0000007e
+   module 05:40:19.199: fp lib [Info]: [FM][3784 : 3804] 3789 0000007d
+   module 05:40:19.199: fp lib [Info]: [FM][3794 : 3814] 3799 0000007c
+   module 05:40:19.299: fp lib [Info]: [FM][3804 : 3824] 3809 0000007b
+   module 05:40:19.299: fp lib [Info]: [FM][3814 : 3834] 3819 0000007a
+   module 05:40:19.400: fp lib [Info]: [FM][3824 : 3846] 3829 00000079
+   module 05:40:19.500: fp lib [Info]: [FM][3834 : 3856] 3840 00000078
+   module 05:40:19.500: fp lib [Info]: [FM][3844 : 3866] 3850 00000077
+   module 05:40:19.601: fp lib [Info]: [FM][3854 : 3876] 3860 00000076
+   module 05:40:19.601: fp lib [Info]: [FM][3864 : 3886] 3870 00000075
+   module 05:40:19.701: fp lib [Info]: [FM][3876 : 3898] 3881 00000074
+   module 05:40:19.701: fp lib [Info]: [FM][3886 : 3908] 3892 00000073
+   module 05:40:19.801: fp lib [Info]: [FM][3896 : 3920] 3902 00000072
+   module 05:40:19.801: fp lib [Info]: [FM][3908 : 3930] 3914 00000071
+   module 05:40:19.902: fp lib [Info]: [FM][3918 : 3940] 3924 00000070
+   module 05:40:19.902: fp lib [Info]: [FM][3918 : 3928] 0 0000005f
+   module 05:40:20.002: fp lib [Info]: [FM][3918 : 3938] 3929 0000005e
+   module 05:40:20.002: fp lib [Info]: [FM][3926 : 3950] 3932 0000005d
+   module 05:40:20.103: fp lib [Info]: [FM][3938 : 3962] 3944 0000005c
+   module 05:40:20.203: fp lib [Info]: [FM][3950 : 3972] 3956 0000005b
+   module 05:40:20.203: fp lib [Info]: [FM][3960 : 3984] 3966 0000005a
+   module 05:40:20.303: fp lib [Info]: [FM][3972 : 3996] 3978 00000059
+   module 05:40:20.303: fp lib [Info]: [FM][3984 : 4006] 3990 00000058
+   module 05:40:20.403: fp lib [Info]: [FM][3994 : 4018] 4000 00000057
+   module 05:40:20.404: fp lib [Info]: [FM][4006 : 4030] 4012 00000056
+   module 05:40:20.504: fp lib [Info]: [FM][4018 : 4042] 4024 00000055
+   module 05:40:20.504: fp lib [Info]: [FM][4030 : 4054] 4036 00000054
+   module 05:40:20.604: fp lib [Info]: [FM][4042 : 4066] 4048 00000053
+   module 05:40:20.604: fp lib [Info]: [FM][4054 : 4078] 4060 00000052
+   module 05:40:20.705: fp lib [Info]: [FM][4066 : 4090] 4072 00000051
+   module 05:40:20.805: fp lib [Info]: [FM][4078 : 4104] 4084 00000050
+   module 05:40:20.805: fp lib [Info]: [FM][4078 : 4086] 0 0000003f
+   module 05:40:20.905: fp lib [Info]: [FM][4078 : 4098] 4091 0000003e
+   module 05:40:20.905: fp lib [Info]: [FM][4086 : 4110] 4092 0000003d
+   module 05:40:21.005: fp lib [Info]: [FM][4098 : 4124] 4104 0000003c
+   module 05:40:21.006: fp lib [Info]: [FM][4110 : 4136] 4117 0000003b
+   module 05:40:21.106: fp lib [Info]: [FM][4122 : 4148] 4129 0000003a
+   module 05:40:21.106: fp lib [Info]: [FM][4136 : 4162] 4142 00000039
+   module 05:40:21.206: fp lib [Info]: [FM][4148 : 4176] 4155 00000038
+   module 05:40:21.207: fp lib [Info]: [FM][4162 : 4188] 4169 00000037
+   module 05:40:21.307: fp lib [Info]: [FM][4174 : 4202] 4181 00000036
+   module 05:40:21.407: fp lib [Info]: [FM][4188 : 4216] 4195 00000035
+   module 05:40:21.407: fp lib [Info]: [FM][4202 : 4228] 4209 00000034
+   module 05:40:21.507: fp lib [Info]: [FM][4214 : 4242] 4221 00000033
+   module 05:40:21.507: fp lib [Info]: [FM][4228 : 4256] 4235 00000032
+   module 05:40:21.608: fp lib [Info]: [FM][4242 : 4270] 4249 00000031
+   module 05:40:21.608: fp lib [Info]: [FM][4256 : 4270] 4263 00000030
+   module 05:40:21.808: fp reg after init con 00004319 base 00006081 adc c9c75157 adc1 8007f9fe hf0 00000000 hf1 000020a1 lf 00000000 rx4 00000000 rx5 00000000
+   module 05:40:22.009: fp reg wla19 fe7fac00 22 dbdfd351 23 92225d36 24 01304626 26 0003056d 27 00e17e80 30 00000008 clk1 80400000 pll1 1fb03026
+   module 05:40:22.009: fp vco min 3770 max 4270 banks 3770 4263 dy9-15 117 105 95 86 80 74 69
+   module 05:40:22.109: fp bank 0 3770/127 3779/126 3789/125 3799/124 3809/123 3819/122 3829/121 3840/120 3850/119 3860/118
+   module 05:40:22.209: fp bank 10 3870/117 3881/116 3892/115 3902/114 3914/113 3924/112 3929/94 3932/93 3944/92 3956/91
+   module 05:40:22.309: fp bank 20 3966/90 3978/89 3990/88 4000/87 4012/86 4024/85 4036/84 4048/83 4060/82 4072/81
+   module 05:40:22.510: fp bank 30 4084/80 4091/62 4092/61 4104/60 4117/59 4129/58 4142/57 4155/56 4169/55 4181/54
+   module 05:40:22.510: fp bank 40 4195/53 4209/52 4221/51 4235/50 4249/49 4263/48 0/0 0/0 0/0 0/0
+   module 05:40:22.611: fp bank 50 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 05:40:22.611: fp bank 60 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 05:40:22.711: fp bank 70 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 05:40:23.614: fp tp base 00000000 00002081 0 234 1024 -37
+   module 05:40:23.714: fp ts base -96 17168 431 239 115
+   module 05:40:23.714: fp r1 base -37 -67 0
+   module 05:40:23.714: fp iq base 145740 0 -37 0
+   module 05:40:23.915: fp w 000 0000376f 00003299 0000146d fffff49d ffffca28 ffffb51b ffffda37 fffffb46 000024e5 0000763c 00004e9b 000004d3 ffff6277 ffff6c77 ffffef57 fffffbac
+   module 05:40:24.015: fp w 010 fffff587 0000014c fffffd16 fffffc63 fffff9cf ffffee60 000042c5 ffffdae5 fffff629 fffff63c ffffe15e 000061a2 ffffed77 00001d3b 00006287 00007714
+   module 05:40:24.216: fp w 020 000047b3 000046b6 00004687 000033fa 000025ad 00002892 00004bd1 00008471 00004a92 00001f3e 00000c0b ffffdd89 ffff56d7 ffffed80 00002836 00004ed1
+   module 05:40:24.316: fp w 030 00007226 00005cd2 00003928 00002545 00002052 000058e1 ffff7826 00001788 fffffb91 ffffe12d ffffa648 ffff9aa9 ffffc44d ffff7def ffff5eb1 ffffe42b
+   module 05:40:24.517: fp w 040 00000217 ffff9d60 00003ba4 00000ce7 00000b14 00000f01 00001d64 000058f8 0000837c 00002aaa 0000052e fffff1f9 ffffdc05 ffffaf32 ffff7af6 ffffa8aa
+   module 05:40:24.717: fp w 050 ffffc3c3 ffffbed4 ffffae8d ffffa62f ffffafa4 ffffb8e3 ffffc012 ffffce99 ffffe147 fffff768 00001020 00002c3f 00002e12 00001cf2 00001bfd ffffd28c
+   module 05:40:24.818: fp w 060 fffff008 ffffd5a5 ffffcc0b ffffda38 fffff0f5 000009f9 00006e2b ffff3e95 000029ea 00001c2e 0000174d 00000e62 fffffd82 ffffcfc3 ffff7efc ffffc1a2
+   module 05:40:25.018: fp w 070 ffffec38 fffffb32 ffff7cee 00005d82 fffffcce fffffcde 00000576 000017b1 00002c00 00002a1e 00001a72 00001dab 00007392 0000a9b5 000018aa fffffeb6
+   module 05:40:25.218: fp w 080 ffffeda0 ffffc72d ffffa61b fffff05c 000029a2 00002ea8 00001697 000001c3 ffffec70 ffffd148 ffffc4db ffffdaea fffff1d0 fffffdaf fffff64c ffffaea6
+   module 05:40:25.319: fp w 090 ffffa6a2 00002163 00002e6a 00002195 0000137e 00000490 ffffe51e ffff44fd ffff9f2c ffffe641 ffffe8ba ffffdbed ffffc451 ffffbc21 ffffd0f5 ffffe114
+   module 05:40:25.519: fp w 0a0 ffffe416 00001d64 ffffd9cb fffff11d fffff277 fffff33e ffffee25 ffffe39f ffffd0ad ffffcccc ffffe05c fffffc7b 0000056b 000000d8 fffff87d fffff154
+   module 05:40:25.720: fp w 0b0 fffff27f fffff7c8 0000006c 00000e41 00003289 00006587 00003ca6 00000b52 ffffcdd4 ffff8f50 ffffce4c fffff65c 00000000 000006e8 00000a8e 000024ab
+   module 05:40:25.820: fp w 0c0 ffff514c 000038a8 ffffe7bc ffff5d1f ffffa6d2 fffff2d3 000002b2 000010d6 000028d0 00003b13 00003968 000022e0 ffff40c3 00005f92 ffffdcd3 ffffdb98
+   module 05:40:26.021: fp w 0d0 ffffe1a2 ffffe8fa ffffeb3c ffffe415 ffffccac ffffc44a ffffeffa 0000119a 00001ae6 000018d9 000018d4 00004725 ffff39d0 00002b8e 000003f6 fffff9c8
+   module 05:40:26.121: fp w 0e0 fffff9c2 00001a87 0000a946 0000246d ffffea2a ffffd4c2 ffff9979 ffff4ffe ffffbb8c ffffe082 fffff259 00000e17 0000932f 0000621b 00000ac1 fffffc6a
+   module 05:40:26.322: fp w 0f0 fffff363 00009cab ffff6de3 ffffeca4 ffffda95 ffff665a ffff7fcd ffffe549 00000a3b ffff8c06 00001a8c fffff343 ffffceb4 ffff43c7 ffff9f8d ffffe1c5
+   module 05:40:26.522: fp w 100 ffffebf7 ffffec02 ffffd3d0 00003777 ffffebdc fffffe7e 00001e69 00006cc5 00005004 00000b87 ffffd8f6 ffff4cfe ffffaed5 ffffee38 00000310 00004134
+   module 05:40:26.723: fp w 110 ffff782a 00002053 00002221 00004e03 00005982 00000eb9 ffffcbe5 ffffb71b ffffdc3e fffff9c2 0000123f 00004831 00009372 00003f83 00001c23 0000148d
+   module 05:40:26.823: fp w 120 00001ecf ffff43fd 0000915f 000021cb 000036ec 00008421 0000514a 00000e72 ffffed5c ffffd304 ffffd49b fffff767 0000419e 00006cdf 00002b7d 00000eca
+   module 05:40:27.024: fp w 130 fffff880 ffff6c2c ffff73a8 000008d1 000026ef 000040f0 00004dd1 00005682 00008256 00005bca 00001a78 fffffd54 ffffec78 fffff045 000008c0 00003305
+   module 05:40:27.124: fp w 140 0000454c 000030eb 00001f50 00001c9b 00002308 00003d05 00005617 00003640 fffffd40 ffffc277 ffffc393 ffffeb32 0000041b 000014f5 000035d9 00006df4
+   module 05:40:27.324: fp w 150 000048eb 0000170c 000002d0 fffffbf1 fffffc3c 00000457 000012e7 00001adb 00000bdc fffff4ce ffffeb98 fffff319 000000a6 00000da7 0000252d 00006946
+   module 05:40:27.525: fp w 160 0000950b 00004ef1 000030ab 00002cef 00002dc5 00003f49 000085b9 00007cf0 00002c6d 0000162e 00000eed 00000f59 000016f7 00001ab0 00000d8f fffffb77
+   module 05:40:27.625: fp w 170 fffff84a fffff8ad fffffaf4 00000866 ffffb526 00000c27 ffffed00 ffffcb80 ffff88c7 ffffae29 ffffe115 fffff01a ffffc432 00008ef2 000006a3 00002c25
+   module 05:40:27.826: fp w 180 00003885 00002d4a 00002405 00003a81 0000c6c0 00005b93 00002141 000021fd 00002b15 00003401 00003adf 000059c7 000093fb 00004d65 000022ff 000015ec
+   module 05:40:27.926: fp w 190 000015ce 000017ef 00001f90 ffffda0b 00009387 00002c69 00001f19 000015d3 00000d7d 000011fb ffffe6bc 00000000 ffffe507 ffff945d ffff934b ffffe3ae
+   module 05:40:28.127: fp w 1a0 00000d0f ffffc091 000013da 000008b8 00000485 ffffff42 ffffedcc ffffc09a ffffc65b fffff464 00000e41 00001928 00001b94 00001061 ffffeed5 ffffcb07
+   module 05:40:28.327: fp w 1b0 ffffcbc4 ffffd8c0 ffffd15e ffffaa5c ffffa1db ffffd145 ffffec19 fffffdad 00001f67 0000949f 0000440c ffffe1c8 ffff80e6 ffffbc62 fffff5d5 00006177
+   module 05:40:28.528: fp w 1c0 0000b2ba 00000e93 fffffb96 ffffee3a ffffe1e9 ffffe56e fffff363 00000456 00001020 00001fbf 00008f79 ffff4d54 00002b0a 000033e6 00004188 000035c2
+   module 05:40:28.628: fp w 1d0 00001fd0 0000025c ffff8c5b ffff59c6 ffffec82 fffffeb0 00000338 0000052b 00000684 00000545 000000ac 00000012 00000f47 00005820 0000703c 00000c21
+   module 05:40:28.829: fp w 1e0 fffff369 ffffed7c ffffed87 ffffefa9 ffffee88 ffffe1e9 00001478 ffffea4c ffffdf85 ffff964d ffff50bc ffffc855 ffffdb2a ffffc863 ffffacfe ffffb210
+   module 05:40:28.929: fp w 1f0 ffffd4bc ffffe5ee ffffee9b ffffefd2 ffffed55 ffffec73 ffffef6b fffffc18 0000096e 00001e7a 000051f6 00006a93 00002d6f 00000873 ffffe553 ffff69d3
+   module 05:40:29.029: fp ts base+ -2932 14080 457 206 102
+   module 05:40:29.029: fp iq base+ 145760 0 -55 0
+   module 05:40:29.230: fp w 000 ffffdb0c ffffcfa8 ffffd999 ffffe850 fffff13d fffff53f fffff824 fffff96e fffff933 fffff253 ffffec6c ffffe8a2 ffffe555 ffffe5f7 ffffe9e0 fffff440
+   module 05:40:29.430: fp w 010 000006c9 00001f17 00001503 fffff215 ffffd417 ffffcf0b ffffde49 ffffee5a fffffdc4 000011f0 00002af9 00002a67 00000b5f ffffe76b ffffc789 ffffbe87
+   module 05:40:29.531: fp w 020 ffffcee1 ffffdb25 ffffdb2a ffffcf3a ffffbc96 ffffbaaf ffffc814 00004c2d ffffbaf2 ffffecd6 ffffeb15 ffffdda2 ffffc379 ffffc946 ffffe826 fffffe36
+   module 05:40:29.731: fp w 030 0000092d 00001127 00000b7c ffffe641 ffff6aec ffffdfd0 00000c0b 00001357 000011fb 00000b38 0000002a ffffef80 ffffdcbc ffffd4d4 ffffe0a3 fffff099
+   module 05:40:29.932: fp w 040 fffff9bf fffffc1a fffff8c6 ffffecd6 ffffd579 ffffbb3a ffffc953 ffffe4ae fffff756 0000052e 00000b5f 00000743 fffffe40 fffffbff fffffa06 fffffc73
+   module 05:40:30.032: fp w 050 0000026a 00001f79 00006c8d fffffa62 ffffb304 ffffccfd ffffdde5 ffffe0be ffffd755 ffffc92c ffffc91f ffffe031 00000408 0000221f 00002653 000014d1
+   module 05:40:30.233: fp w 060 000006e6 000000a3 fffffbf3 ffffe5b3 00006e5b 000006bb 0000337a 000036ad 000021b4 00000af7 fffff1c7 ffffb49c ffffa37b ffffe348 000001d2 00000d91
+   module 05:40:30.333: fp w 070 00000fbd 00000ccf 00000172 ffffebef ffffccc8 ffffbbaf ffffd035 ffffe87a fffff9e2 00000ea9 00001c4b 00001809 0000043a ffffeae8 ffffce99 ffffc9aa
+   module 05:40:30.534: fp w 080 ffffe9f2 00000be1 000024fd 00002489 000015a5 0000060e fffff7f6 ffffea35 ffffd4f4 ffffb90c ffffad5e ffffcefa 00000cdb 000034df 000015cc 000003d0
+   module 05:40:30.734: fp w 090 ffffffc4 fffffec2 fffffcbd ffffef6c ffff516e ffffb0f4 00002231 000029e6 00001aaf 00000997 fffffcd6 fffff374 ffffecc7 ffffed82 fffff9ce 000006f8
+   module 05:40:30.835: fp w 0a0 0000039c ffffeda7 ffffd3cd ffffca00 ffffd9c1 ffffee56 0000046e 00001d72 00002e25 00002235 ffffff92 ffff8d72 ffff6bbb ffffeea6 0000072a 000014d3
+   module 05:40:31.035: fp w 0b0 000018c7 00000b94 ffffee0a ffffce3d ffffc529 ffffcbf0 ffffcd75 ffffb7ce ffffa665 ffffc764 00002c62 ffff4d26 00000dd8 00000094 00000143 000007ee
+   module 05:40:31.236: fp w 0c0 000018b3 00004ca0 00008cd9 00006d64 00009fe0 00003e78 00000b3b fffffd50 fffffe68 00000764 0000109f 00001749 0000157a 000008db ffffd865 ffff4316
+   module 05:40:31.336: fp w 0d0 ffffd8fa 00000164 00000925 00000a5a 00000f27 00002189 0000bbc7 000063a0 000005c5 fffff089 ffffdcb2 ffff9917 ffff5dec ffffbe84 ffffe367 fffff1bb
+   module 05:40:31.536: fp w 0e0 fffffe5e 0000088b 0000117d 000013bc 00000957 fffff6ad ffffe151 ffffd69a ffffe138 ffffeba6 fffff2a3 fffff3a3 ffffeffc ffffeb44 ffffef23 ffffff86
+   module 05:40:31.737: fp w 0f0 00001288 0000199c 000022bd 00005146 ffff94a8 00005f07 0000458f 00003491 00001f21 00000f53 fffffb22 ffff9616 ffff5a6e ffffed6c 00000336 00001fcd
+   module 05:40:31.837: fp w 100 ffffcece 000018d1 0000166f 0000242d 000048a3 00006f44 00004e03 00003396 000036fb 00004dc8 000051ae 0000322b 00001224 00001da6 0000033a fffff9e6
+   module 05:40:32.038: fp w 110 ffffe1c5 ffffa3ce ffff9a31 ffffdd21 fffff75f 00000a21 0000a278 000093fa fffffecc ffffe2c0 ffffd5cd ffffe864 000000b6 00000b4d 00000cfd 000007af
+   module 05:40:32.239: fp w 120 000000a8 ffffda1b 00005bb8 ffffe8bb fffff16d ffffeef7 ffffe9ee ffffe412 ffffe1e2 ffffdaf5 ffffccd5 ffffd887 fffffac0 00000f09 00000e53 000009d1
+   module 05:40:32.339: fp w 130 000004b6 fffffbe0 ffffeb55 ffff9e13 ffff50ff ffffced0 ffffe182 ffffd9a4 ffffbec9 ffffaac0 ffffc457 ffffe339 fffff59f fffffdd2 fffffb36 fffff1db
+   module 05:40:32.540: fp w 140 ffffe4f2 ffffd7f9 ffffd1b0 ffffd933 ffffe65f fffff1d9 fffff6d6 fffff47b ffffe50d ffffd2dc ffffd38e ffffe0c9 ffffe73a ffffe7a2 ffffe3b5 ffffe616
+   module 05:40:32.640: fp w 150 fffff052 fffffa4c ffffff8c fffffa28 ffffe7dd ffffc33f ffffc33c ffffec78 00000c9a 00001e8c 00001ee9 00000cb6 fffff440 ffffdab0 ffffd741 fffff1ab
+   module 05:40:32.841: fp w 160 000011e1 00002bb9 0000276f 000008bb ffffd552 ffff9c14 ffffc21e ffffec5c fffffc2d 00000819 0000138a 0000176e 00000542 ffffe976 ffffda3b ffffddf7
+   module 05:40:33.041: fp w 170 ffffe62b ffffef3b 00000324 00003316 00004c66 00001125 fffff517 ffffeeab ffffeaa6 ffffe4a0 ffffae8e 00008156 ffffbe27 ffffbfa1 ffffad7b ffffbb74
+   module 05:40:33.142: fp w 180 ffffd828 ffffe8ca ffffe9d7 ffffaf32 ffffcfc1 00004c5c 000011c9 000007b3 00000996 00001e48 ffff8e22 000030d0 00000ea7 00001001 000020dc 000057c4
+   module 05:40:33.342: fp w 190 0000697e 00002123 fffff527 ffffbf9a ffff8960 ffffc31e ffffde6e ffffd6f5 ffff4e61 ffff7ebe ffffde8a ffffe415 ffffb4cf 000073b8 ffffb27d ffff8d4e
+   module 05:40:33.442: fp w 1a0 ffff7e62 ffffbb1e ffffcc60 ffffc10c ffff99db ffff80fb ffffa409 ffffc098 ffffcf0a ffffd7b9 ffffd5ec ffff8935 0000aeba ffffd61a ffffe890 ffffee11
+   module 05:40:33.643: fp w 1b0 ffffdda6 ffffe5b4 ffffa832 ffff9730 ffffcdfc ffffeba5 fffff4d5 fffff508 ffffee51 ffffe348 ffffddeb ffffe5fd ffffec56 ffffe8e0 ffffc669 ffff9286
+   module 05:40:33.844: fp w 1c0 fffff261 00002495 00001ebd 00000d92 ffffff6e ffffefea ffffd4b8 ffffb9bc 00001932 000099bb 00001279 fffffb46 fffff24f ffffdca5 ffff7f59 ffff8b4c
+   module 05:40:34.044: fp w 1d0 ffffe9f7 0000663b ffff68a5 00000ecb 00000b4e 00001155 00002181 00005bb3 0000981f 00003c1f 00001268 fffff88d ffffd272 ffffad1c ffffc60f ffffe0bc
+   module 05:40:34.145: fp w 1e0 ffffec57 fffff297 fffff804 0000ad34 0000abbf fffffa50 fffff243 ffffea29 ffffdb8f ffffcb75 ffffd563 fffffd10 0000304f 00004034 00002527 00000ba2
+   module 05:40:34.345: fp w 1f0 ffffe72b ffff7f31 ffffb5b3 fffffc96 00001435 000032f2 00006ed5 00005ebf 000023b6 ffff938d 0000b07e 00000248 0000052c 0000035d fffffdd6 ffffe847
+   module 05:40:34.345: fp r1 base -96 17168 431 234 1024
+   module 05:40:34.947: fp iqs -20 409 -47 1542 1330817 227078 190518 31809 -90054 1449925 -1369370 -337416
+   module 05:40:35.047: fp iqs -19 6507 -38 2241 1948926 371435 277200 53428 -14760 2136380 -2036765 -71874
+   module 05:40:35.248: fp iqs -18 6203 -39 2236 1965277 366531 278762 52031 140675 2238112 -2217396 273658
+   module 05:40:35.849: fp iqs -17 5809 -46 1614 1421579 250620 201143 35629 234662 1597024 -1529564 458603
+   module 05:40:35.949: fp iqs -16 5504 -39 1899 1671907 281616 241888 39018 433917 1860853 -1703310 837971
+   module 05:40:36.150: fp iqs -15 5163 -40 1950 1723995 269944 245014 38231 603545 1862386 -1576789 1140479
+   module 05:40:36.752: fp iqs -14 4795 -43 2018 1789696 257610 250962 37284 787299 1867415 -1407307 1437130
+   module 05:40:36.852: fp iqs -13 4449 -40 1405 1246658 160718 174781 24249 671314 1205528 -717784 1157101
+   module 05:40:37.052: fp iqs -12 4100 -40 1402 1244352 155135 176842 21894 748928 1179374 -593684 1261705
+   module 05:40:37.654: fp iqs -11 3770 -44 1963 1746979 199000 245162 28415 1190698 1568206 -527161 1885480
+   module 05:40:37.754: fp iqs -10 3439 -41 1577 1402370 144358 199270 20273 1052394 1168421 -161482 1554340
+   module 05:40:37.955: fp iqs -9 3086 -38 1404 1253887 115073 174322 16871 1023978 962882 82226 1392199
+   module 05:40:38.557: fp iqs -8 2745 -47 1552 1381154 114959 198666 15597 1219292 963838 352540 1497775
+   module 05:40:38.657: fp iqs -7 2395 -37 1273 1135687 81557 160362 11188 1057336 704674 484004 1161908
+   module 05:40:38.857: fp iqs -6 2052 -38 1670 1493518 91884 209208 12557 1466676 808064 889721 1405695
+   module 05:40:39.459: fp iqs -5 1744 -43 2245 2008259 103006 283062 15967 2064546 914464 1501906 1665371
+   module 05:40:39.559: fp iqs -4 1359 -37 2494 2231575 92094 315115 13164 2372961 824979 1953620 1551566
+   module 05:40:39.760: fp iqs -3 1033 -38 1741 1558585 48567 218786 6948 1690270 433014 1517418 830733
+   module 05:40:40.361: fp iqs -2 676 -47 2218 1974443 40946 284285 5420 2140254 350104 1987076 660511
+   module 05:40:40.462: fp iqs -1 338 -37 1965 1762716 17195 245468 1913 1966585 166748 1932007 328738
+   module 05:40:40.662: fp iqs 0 -6 -42 1902 1701122 -907 242458 -671 1924215 -1962 1917955 -3016
+   module 05:40:41.264: fp iqs 1 -322 -41 2821 2526252 -26772 356994 -2854 2833642 -235006 2782545 -465160
+   module 05:40:41.364: fp iqs 2 -683 -38 2370 2122327 -42526 299761 -7845 2354508 -397381 2242866 -776825
+   module 05:40:41.565: fp iqs 3 -1019 -38 2178 1945775 -57027 275874 -9018 2110318 -509991 1890019 -975450
+   module 05:40:42.166: fp iqs 4 -1155 -46 1763 1574498 -65675 225354 -9395 1670841 -579593 1373433 -1088572
+   module 05:40:42.267: fp iqs 5 -1702 -38 2532 2267393 -116783 317663 -16354 2333498 -1034799 1701993 -1882644
+   module 05:40:42.467: fp iqs 6 -2065 -37 1256 1121780 -69555 158486 -10004 1096253 -601477 668259 -1046187
+   module 05:40:43.069: fp iqs 7 -2423 -46 2216 1978070 -145918 281556 -20988 1847434 -1237169 834138 -2041071
+   module 05:40:43.169: fp iqs 8 -2759 -39 1703 1520330 -125538 214125 -17471 1341510 -1059249 389141 -1650352
+   module 05:40:43.370: fp iqs 9 -3093 -38 1461 1300887 -121209 184601 -17923 1065292 -1000791 92899 -1445646
+   module 05:40:43.971: fp iqs 10 -3225 -47 1932 1721161 -176386 242775 -25553 1302009 -1420452 -164250 -1898010
+   module 05:40:44.072: fp iqs 11 -3785 -38 1118 994926 -112267 138677 -16609 673130 -886152 -295786 -1064631
+   module 05:40:44.272: fp iqs 12 -4100 -39 2157 1916313 -238454 271160 -34185 1160129 -1828151 -915123 -1945411
+   module 05:40:44.873: fp iqs 13 -4437 -43 1956 1733032 -234680 248027 -32929 914058 -1739929 -1112566 -1609681
+   module 05:40:44.974: fp iqs 14 -4798 -39 1985 1751745 -260206 252934 -35519 755366 -1837832 -1399439 -1378133
+   module 05:40:45.174: fp iqs 15 -5154 -37 1177 1037932 -161100 149515 -22244 368154 -1115208 -935307 -692835
+   module 05:40:45.776: fp iqs 16 -5487 -42 1904 1672982 -274644 239528 -39392 458915 -1791567 -1548373 -857326
+   module 05:40:45.876: fp iqs 17 -5850 -37 1203 1060159 -187082 149052 -26802 175619 -1186649 -1135298 -342300
+   module 05:40:46.076: fp iqs 18 -6177 -39 1492 1303111 -250020 188238 -34652 61934 -1446275 -1374298 -103206
+   module 05:40:46.578: fp iqs 19 -6546 -47 2207 1933096 -383488 272574 -55663 -30039 -2159846 -2074923 54203
+   module 05:40:46.779: fp iqs 20 -6861 -39 2275 1992808 -420326 282013 -59526 -238441 -2273243 -2218307 473787
+   module 05:40:46.979: fp reg end con 00004319 base 00004c6c adc dabb3777 adc1 8007f9fe hf0 00000000 hf1 000020a1 lf 00000000 rx4 00000000 rx5 00000000
+   module 05:40:47.080: fp reg wla19 fe7fac00 22 57dfd351 23 92225bb7 24 01304626 26 0003053d 27 00c84c75 30 00000008 clk1 80400000 pll1 1fb03026
+   module 05:40:47.180: fp done
+   module 05:40:47.180: fp end reset
+   module 05:40:54.699:  BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=062 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=967 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=700 mv=7612 cal=1 nor=C46015 pam=B4
+MODULE HUNG 6B1B8C8F: the watchdog ended it and the image came back up (87.1 s)
