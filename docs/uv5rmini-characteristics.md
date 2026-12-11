@@ -99,6 +99,12 @@ for the way back.
 | Battery reading, by our own module | `mod/batt.c` on image 6: the divider on PB3 through the chip's converter, channel 6, read 731 to 733 of 1023 on the charger, 182 to 183 on the stock firmware's 8-bit scale (between the thresholds 165 and 183/205: three bars). Every other port channel read a rail, so channel 6 is the divider. No volts: the divider's ratio is not known. A module's calls into JieLi's port code (to set PB3 analog) hung on the radio; none are needed, the image leaves PB3 an input | M, 12-07 17:39Z, a bench probe |
 | Battery, in volts | the stock firmware's own scale: its voltage screen shows the 8-bit number x 0.0435 V, so the converter's ten bits x 87/8 mV; a two-cell pack. The six thresholds 140 145 155 165 183 205 are then 6.09, 6.31, 6.74, 7.18, 7.96 and 8.92 V, and the stock icon blinks at or under 145 (6.31 V). Our 731 on the charger is 7.95 V (a full pack, 8.40 V, would read 772): either not full, or a drop of about 0.4 V before the divider | D: public reverse-engineering notes on stock V0.27 (the Open-UV5R-Mini project, facts only) and the GPL firmware's comments on stock V0.04, which reads the same pin the same way; our V0.05 holds the same threshold table. Not read from the V0.05 image, and not yet checked with a meter on our radio |
 | Low battery, our image | image 7 refuses every key-up that asks the amplifier (`pa` 1 and up) when the battery reads under 6,310 mV at that moment; `pa` 0 keys as ever (Jeff's rule, 2026-12-07). The simulator: refused at a reading of 580 (6,307 mV), keyed at 581 (6,318 mV). On the radio the rule has only been seen letting overs through (battery 8.05 V); a refusal needs a battery that low | I, 12-07: the refusal in the simulator only (`emu_system.py --tx --batt-raw 580` and `581`) |
+| The MCU's FM receiver, coverage | **about 65 to 189 MHz** (VCO ~3.765-4.50 GHz over 24, 28, 32 ... 60), plus **223.440 MHz (1.25 m) on the LO's 3rd harmonic** (tune 77.337). No 70 cm, no 6 m. Details and every try: [uv5rmini-fm-receiver.md](uv5rmini-fm-receiver.md) | M, 12-09/12-10 mini-fmhunt-b, mini-fmbank-a, mini-fmharm-a |
+| The MCU's FM receiver, output | an FM discriminator at 601.6 kS/s (about -337 counts a kHz, the mean = the carrier's offset), never I/Q: no AM or SSB. 2 m audio readable (the Pluto's 800 Hz ID at 48 dB tone/noise) | M, 12-10 mini-fmfmt-a, mini-fmaud-b, mini-fmbits-a..c |
+| The MCU's FM receiver, narrow filter | our n5 lowpass in its 64-tap channel filter (HF_CRAM): about 8-9 dB more sensitive on 2 m narrow FM than JieLi's 75 kHz filter; a bandpass load retunes the passband in 150 us without the PLL | M, 12-10 mini-fmcf-b, mini-fmmeter-a |
+| The MCU's FM receiver beside the BK4829 | SURF kept sweeping 70 cm on 440.850 while the FM receiver watched 145.750 and caught every Pluto burst (`mod/surf.c -D SURF_FM=1`) | M, 12-10 mini-surffm-a |
+| The MCU's FM receiver into a Bluetooth headset | **works.** `mod/hsfm.c`: the FM block's interrupt (IRQ 43) takes every half (1,170-1,176 a second during the voice link), a noise squelch (hiss ~2,200, a carrier ~95), 8 kHz audio into the HFP voice link; hamlet's adapter as the headset heard the radio's level | M, 12-11 mini-hsfm-a..d |
+| A cable line and interrupts | a line on the cable holds the CPU's interrupts off for as long as it takes to send (~90 ms for ~85 characters at 9600 baud): no lines while a module must take interrupts in time | M, 12-11 mini-hsfm-b |
 
 ## Power
 
@@ -129,4 +135,5 @@ for the way back.
 
 ## Not yet known
 
+- Whether the MCU's FM receiver's VCO covers 4.263-4.390 GHz (no marker strong enough there yet).
 - Whether the factory bootloader equals the SDK's (the update through it worked; a byte compare against the stock image is still open).
