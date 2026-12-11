@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-fmiqmap-a",
-   "who": "fmprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-fmiqmap-a",
+  "who": "fmprobe",
+  "since": "2026-12-11T05:30:12Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-11T05:30:05Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "busy",
   "since": "2026-12-11T05:16:11Z"
  },
- "updated": "2026-12-11T05:30:05Z"
+ "updated": "2026-12-11T05:30:12Z"
 }
