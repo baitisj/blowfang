@@ -80,7 +80,9 @@
                                           13: the channel filter (fp_chanfilt), a Pluto tone ladder;
                                           14: the ADC_CON sweep + HF_DRAM reads (fp_adcsweep);
                                           15: 223.440 through the LO's harmonics (fp_harm223);
-                                          16: filter retune + fast signal meter (fp_meter) */
+                                          16: filter retune + fast signal meter (fp_meter);
+                                          17: the register corners (fp_regcorners), PR 465's run 1;
+                                          18: the envelope (fp_envelope), PR 465's run 2 */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -914,6 +916,8 @@ static void fp_bankcal(void) {
 #endif
 #define TAP_N 4096u
 static int32_t tap[TAP_N];
+static int32_t st_mean __attribute__((unused)), st_sd __attribute__((unused)), st_r1 __attribute__((unused));
+static u32 tp_sw1 __attribute__((unused)), tp_ext;   /* the last fp_stats, the last fp_tapline */
 static u32 fp_switches(volatile u32 *reg, u32 bit, u32 ms) {
   u32 t0 = A->ms(), n = 0, b = *reg & bit;
   while (A->ms() - t0 < ms) {
@@ -946,6 +950,9 @@ static void fp_stats(const char *what, const int32_t *x, u32 n, u32 stride) {
   int64_t var = s2 / (int64_t)m;
   u32 sd = 0;
   while ((int64_t)(sd + 16u) * (sd + 16u) <= var) sd += 16u;
+  st_mean = mean;
+  st_sd = (int32_t)sd;
+  st_r1 = s2 ? (int32_t)(c1 * 1000 / s2) : 0;
   ln_start("fp ts ");
   ln_raw(what);
   ln_int(mean);
@@ -958,13 +965,15 @@ static void fp_stats(const char *what, const int32_t *x, u32 n, u32 stride) {
 static void fp_tapline(const char *step, int pw) {
   u32 s0 = fp_switches(&FM_HF_CON0, 0x20u, 200u);
   u32 s1 = fp_switches(&FM_HF_CON1, 0x20u, 200u);
+  tp_sw1 = s1;
+  tp_ext = fp_extent();
   ln_start("fp tp ");
   ln_raw(step);
   ln_hex(FM_HF_CON0, 8);
   ln_hex(FM_HF_CON1, 8);
   ln_int((int32_t)s0);
   ln_int((int32_t)s1);
-  ln_int((int32_t)fp_extent());
+  ln_int((int32_t)tp_ext);
   ln_int(pw);
   ln_end();
 }
@@ -1788,6 +1797,634 @@ static void fp_meter(void) {
 }
 #endif
 
+/* ---- the register corners, run 1 of docs/uv5rmini-fm-iq-plan.md (FP_MODE 17) ----
+ * Trials 1-3 of the plan (PR 465), receive only, the Pluto's 1 kHz tone on FP_LISTEN_KHZ and the
+ * tuner FP_TAP_OFF kHz below it (as runs mini-fmbits-* and mini-fmadc-*). Safety: CON bit 14 (RX/TX
+ * select: fmtx_init clears it) keeps its value in every write here (read-modify-write; fm_hw_init's
+ * own 0x4001 sets it); the words past FMRX_CON5 (the FM transmitter's TX_CON0 .. TX_BASE_ADR and the
+ * undocumented tail to 0x1F17FC) are read, never written. Each step: the canary, the write, 20 ms, then
+ *   "fp tp NAME hf0 hf1 sw0 sw1 ext pw" and "fp ts NAME mean sd r1 r2 zc" (the bit hunt's lines),
+ *   "fp r1 NAME pw nz odd" (odd: 1 extent, 2 rate, 4 mean, 8 spread, 16 r1 differ from the base;
+ *   32 = every word 0), a raw half ("fp iq NAME" / "fp w") at the first FP_R1_DUMPS odd steps, and
+ *   the same half with the tuner FP_TAP_OFF kHz above the Pluto ("NAME+"): an I/Q or IF stream
+ *   shows the tone's line on the other side there, a discriminator only flips its mean.
+ * First (after mini-fmcorner-a found HF_CON1 bit 1 = interleaved I/Q): "fp iql" still pictures of
+ *   the buffer in I/Q mode (bits 1, 2, 1+2), the DMA stopped right after a half switch.
+ * Trial 1: HF_CON1 (the live DMA control) "fp hm WHAT was ones zeros" hold masks, running, with
+ *   HF_CON1 bit 0 clear and with ADC_CON bit 0 clear; then every bit that held (not 0, 5, 6, 7)
+ *   toggled alone ("hf1.bN") and every neighbouring pair of them ("hf1.pN" = N and N+1).
+ * Trial 2: FMRX_CON4 = 1, 2, 3, 0x10, 0x11, 0x12, 0x13 while running ("rx4.V", with HF_CON0,
+ *   FMRX_CON5 and LF_CON hold masks and HF_DRAM read after each), then written before fm_hw_init
+ *   and the enables ("rx4e.V", "fp rx4e V readback").
+ * Trial 3: CON bits 1 and 2 together ("con.12"); CON's hold mask a bit at a time ("fp hb con
+ *   was followed", bits 0, 3 and 14 left out); ADC_CON1, LF_RES and HF_CRAM2 hold masks, running
+ *   and with ADC_CON bit 0 clear (then "cram2.held" and the stock filter again); ADC_CON1 = 0, 0x80000000, 0xFFFFFFFF running ("adc1.V") and
+ *   written with the converter off ("adc1o.V"); HF_CRAM2 loaded with 16 zeros, then with JieLi's
+ *   noise_coeff (fm_init.c.o), ADC_CON1 bit 31 set and the converter off ("cram2.zero",
+ *   "cram2.noise"); then the stock filter again. Last, "fp rd ADDR x8": every word of the block's
+ *   page read (not the three RAM ports HF_CRAM, HF_CRAM2, HF_DRAM), in case one faults. */
+#if FP_MODE == 17
+#ifndef FP_R1_DUMPS
+#define FP_R1_DUMPS 8
+#endif
+#ifndef FP_R1_T1STEPS
+#define FP_R1_T1STEPS 0                              /* trial 1's single bits and pairs (done in
+                                                        mini-fmcorner-a; bits 2 and 1+2 fill tap[]) */
+#endif
+#ifndef FP_R1_ONLYIQ
+#define FP_R1_ONLYIQ 0
+#endif
+#ifndef FP_R1_FLIP
+#define FP_R1_FLIP 1
+#endif
+#define FM_HF_CRAM2 R(0x1F171Cu)
+#define FM_LF_RES R(0x1F1728u)
+extern const u32 noise_coeff[16];
+static int32_t b_mean, b_sd, b_r1;
+static u32 b_sw, b_ext, r1_khz, r1_dy;
+static int r1_dumps;
+static char r1nm[24];
+static const char *r1_name(const char *head, u32 v, int hex) {
+  char *q = mm_put(r1nm, head);
+  if (hex) mm_hex(q, v, hex);
+  else mm_int(q, (int32_t)v);
+  return r1nm;
+}
+static int32_t r1_abs(int32_t v) { return v < 0 ? -v : v; }
+/* the stream after a step's write: the lines, then a raw half (and the flipped side) if odd */
+static void r1_measure(const char *nm, int base) {
+  int pw, nz;
+  A->delay_us(20000);
+  fp_level(&pw, &nz);
+  fp_tapline(nm, pw);
+  fp_normal_half(snap);
+  fp_stats(nm, snap, 512, 1);
+  int odd = 0;
+  if (!base) {
+    if (tp_ext != b_ext) odd |= 1;
+    if (r1_abs((int32_t)tp_sw1 - (int32_t)b_sw) * 10 > (int32_t)b_sw) odd |= 2;
+    if (r1_abs(st_mean - b_mean) > 1500) odd |= 4;
+    if (st_sd > 2 * b_sd || st_sd * 3 < b_sd) odd |= 8;
+    if (r1_abs(st_r1 - b_r1) > 200) odd |= 16;
+    if (st_sd == 0 && st_mean == 0) odd |= 32;
+  }
+  ln_start("fp r1 ");
+  ln_raw(nm);
+  ln_int(pw);
+  ln_int(nz);
+  ln_int(odd);
+  ln_end();
+  if (!(base || ((odd & 31) && !(odd & 32) && r1_dumps < FP_R1_DUMPS))) return;
+  if (!base) r1_dumps++;
+  fp_dump(nm, snap, 512, r1_khz, pw);
+  if (!FP_R1_FLIP) return;
+  int32_t m0 = st_mean, s0 = st_sd, c0 = st_r1;      /* the tuned side's, for the caller */
+  u32 up = FP_LISTEN_KHZ + FP_TAP_OFF;
+  fp_tune(up, fp_dy(up));
+  A->delay_us(20000);
+  fp_level(&pw, &nz);
+  fp_normal_half(snap);
+  char *q = mm_put(stepnm, nm);
+  mm_put(q, "+");
+  fp_stats(stepnm, snap, 512, 1);
+  fp_dump(stepnm, snap, 512, up, pw);
+  fp_tune(r1_khz, r1_dy);
+  A->delay_us(20000);
+  st_mean = m0, st_sd = s0, st_r1 = c0;
+}
+/* after a step's register is back: the stream still running, or fm_init's order again */
+static void r1_check(const char *nm) {
+  A->delay_us(5000);
+  if (fp_switches(&FM_HF_CON1, 0x20u, 50u)) return;
+  fp_reinit(r1_khz, r1_dy);
+  ln_start("fp reinit ");
+  ln_raw(nm);
+  ln_int((int32_t)fp_switches(&FM_HF_CON1, 0x20u, 100u));
+  ln_end();
+}
+/* all ones, then all zeros under MASK, back; the bits that followed both writes */
+static u32 r1_holds(const char *what, volatile u32 *reg, u32 mask) {
+  u32 was = *reg;
+  *reg = was | mask;
+  A->delay_us(1000);
+  u32 ones = *reg;
+  *reg = was & ~mask;
+  A->delay_us(1000);
+  u32 zeros = *reg;
+  *reg = was;
+  ln_start("fp hm ");
+  ln_raw(what);
+  ln_hex(was, 8);
+  ln_hex(ones, 8);
+  ln_hex(zeros, 8);
+  ln_end();
+  return (ones & ~zeros) & mask;
+}
+/* the trial's three states for a hold mask: running, REG2's bit 0 clear (if given), ADC_CON's */
+static u32 r1_holds3(const char *nm, volatile u32 *reg, u32 mask, volatile u32 *reg2) {
+  u32 w = r1_holds(r1_name(nm, 0, 0), reg, mask);
+  r1_check(nm);
+  if (reg2) {
+    u32 was2 = *reg2;
+    *reg2 = was2 & ~1u;
+    A->delay_us(1000);
+    w |= r1_holds(r1_name(nm, 1, 0), reg, reg2 == reg ? mask & ~1u : mask);
+    *reg2 = was2;
+    r1_check(nm);
+  }
+  u32 adc = FM_ADC_CON;
+  FM_ADC_CON = adc & ~1u;
+  A->delay_us(1000);
+  w |= r1_holds(r1_name(nm, 2, 0), reg, mask);
+  FM_ADC_CON = adc;
+  r1_check(nm);
+  return w;
+}
+/* one written value of REG for a step, then back */
+static void r1_try(const char *nm, volatile u32 *reg, u32 v) {
+  u32 was = *reg;
+  fp_canary();
+  *reg = v;
+  r1_measure(nm, 0);
+  *reg = was;
+  r1_check(nm);
+}
+static void r1_iqlayout(const char *nm, u32 bits, u32 len, u32 n) {
+  u32 h = FM_HF_CON1 & ~0x40u;
+  fp_canary();
+  FM_HF_CON1 = (h & ~0xFF00u) | (len << 8) | bits;
+  A->delay_us(20000);
+  u32 b = FM_HF_CON1 & 0x20u, spin = 0, now;
+  while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+  FM_HF_CON1 = ((h & ~0xFF00u) | (len << 8) | bits) & ~1u;   /* the DMA stopped: a still picture */
+  u32 hf = FM_HF_CON1;
+  ln_start("fp iql ");
+  ln_raw(nm);
+  ln_hex(hf, 8);
+  ln_int((int32_t)(now >> 5));
+  ln_int((int32_t)fp_extent());
+  ln_end();
+  fp_dump(nm, tap, n, r1_khz, 0);
+  (void)h;
+  fp_reinit(r1_khz, r1_dy);                         /* mini-fmcorner-b hung on HF_CON1 = h here */
+  r1_check(nm);
+}
+/* FP_R1_ONLYIQ: still pictures only, the Pluto keying CW --offset-hz a few hundred Hz off the
+   channel: tuned on the channel the carrier turns slowly (a period longer than a half), so each
+   8-pair block's phase gives its time; then 10 kHz below, and a half length of 0x10 */
+static void r1_iqonly(void) {
+  static const int32_t off[3] = {
+      0,
+      0,
+      -10,
+  };
+  static const u32 len[3] = {
+      0x20u,
+      0x10u,
+      0x20u,
+  };
+  static const char *const nm[3] = {
+      "iqc.20",
+      "iqc.10",
+      "iqm10.20",
+  };
+  for (int k = 0; k < 3 && !fp_stop; k++) {
+    int pw, nz;
+    r1_khz = (u32)((int32_t)FP_LISTEN_KHZ + off[k]);
+    r1_dy = fp_dy(r1_khz);
+    fp_tune(r1_khz, r1_dy);
+    A->delay_us(20000);
+    fp_wait_level(1, 60000u, &pw, &nz);
+    fp_normal_half(snap);
+    fp_stats(nm[k], snap, 512, 1);                  /* the discriminator's mean: the offset */
+    r1_iqlayout(nm[k], 2u, len[k], len[k] * 96u);
+  }
+}
+/* FP_R1_IQSWEEP: the I/Q stream's sums at each tuning from -FP_R1_IQSPAN to +FP_R1_IQSPAN kHz
+   around the Pluto's CW carrier, the DMA stopped right after a half switch as in r1_iqlayout:
+   "fp iqs OFF dmean pw zz w.r w.i j1.r j1.i b1.r b1.i b2.r b2.i" over the 128 blocks of 8 pairs
+   (2,048 words, each / 4): zz = mean |z|^2 / 16; w = sum z[n+1] conj z[n] inside blocks, j1 =
+   the junction (z[k+1][0] conj z[k][7]), b1 / b2 = block to block at the same place
+   (z[k+m][i] conj z[k][i]); products / 16. dmean = the discriminator's mean just before (the offset, ~337 a kHz). Run
+   mini-fmcorner-b: inside a block the phase steps as 601.6 kS/s baseband, but block to block it
+   turns by about -80 degrees more: these sums say how that turn depends on the tuning. */
+#ifndef FP_R1_IQSWEEP
+#define FP_R1_IQSWEEP 0
+#endif
+#ifndef FP_R1_IQSPAN
+#define FP_R1_IQSPAN 20
+#endif
+/* int32 sums of the words / 4 (the pi32v2 compiler's int64 spill fault, pi32_lint) */
+static int32_t r1q(int n) { return tap[n] >> 2; }
+__attribute__((noinline)) static void r1_iqs_line(int32_t off, int32_t dmean, int pw) {
+  int32_t zz = 0, w0 = 0, w1 = 0, j0 = 0, j1 = 0, b10 = 0, b11 = 0, b20 = 0, b21 = 0;
+  for (int k = 0; k < 128; k++) {
+    for (int i = 0; i < 8; i++) {
+      int n = (k * 8 + i) * 2;
+      int32_t ar = r1q(n), ai = r1q(n + 1);
+      zz += (ar * ar + ai * ai) >> 4;
+      if (i < 7) {
+        int32_t br = r1q(n + 2), bi = r1q(n + 3);
+        w0 += (br * ar + bi * ai) >> 4;
+        w1 += (bi * ar - br * ai) >> 4;
+      }
+      if (k < 127) {
+        int32_t br = r1q(n + 16), bi = r1q(n + 17);
+        b10 += (br * ar + bi * ai) >> 4;
+        b11 += (bi * ar - br * ai) >> 4;
+        if (i == 7) {
+          int32_t cr = r1q(n + 2), ci = r1q(n + 3);
+          j0 += (cr * ar + ci * ai) >> 4;
+          j1 += (ci * ar - cr * ai) >> 4;
+        }
+      }
+      if (k < 126) {
+        int32_t br = r1q(n + 32), bi = r1q(n + 33);
+        b20 += (br * ar + bi * ai) >> 4;
+        b21 += (bi * ar - br * ai) >> 4;
+      }
+    }
+  }
+  ln_start("fp iqs");
+  ln_int(off);
+  ln_int(dmean);
+  ln_int(pw);
+  ln_int(zz / 1024);
+  ln_int(w0);
+  ln_int(w1);
+  ln_int(j0);
+  ln_int(j1);
+  ln_int(b10);
+  ln_int(b11);
+  ln_int(b20);
+  ln_int(b21);
+  ln_end();
+}
+static void r1_iqsweep(void) {
+  for (int32_t off = -FP_R1_IQSPAN; off <= FP_R1_IQSPAN && !fp_stop; off++) {
+    int pw, nz;
+    r1_khz = (u32)((int32_t)FP_LISTEN_KHZ + off);
+    r1_dy = fp_dy(r1_khz);
+    fp_tune(r1_khz, r1_dy);
+    A->delay_us(5000);
+    fp_wait_level(1, 5000u, &pw, &nz);
+    fp_normal_half(snap);
+    int32_t sm = 0;
+    for (int i = 0; i < 512; i++) sm += snap[i] >> 4;
+    u32 h = FM_HF_CON1 & ~0x40u;
+    fp_canary();
+    FM_HF_CON1 = h | 2u;
+    A->delay_us(3000);
+    u32 b = FM_HF_CON1 & 0x20u, spin = 0;
+    while ((FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+    FM_HF_CON1 = (h | 2u) & ~1u;
+    r1_iqs_line(off, sm / 32, pw);
+    fp_reinit(r1_khz, r1_dy);
+  }
+}
+static void fp_regcorners(void) {
+  int pw, nz;
+  r1_khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF);
+  r1_dy = fp_dy(r1_khz);
+  fp_tune(r1_khz, r1_dy);
+  fp_canary();
+  FM_BASE = (u32)tap;
+  A->delay_us(20000);
+  fp_wait_level(1, 60000u, &pw, &nz);
+  fp_canary();
+  r1_measure("base", 1);
+  b_mean = st_mean, b_sd = st_sd, b_r1 = st_r1, b_sw = tp_sw1, b_ext = tp_ext;
+  ln_start("fp r1 base");
+  ln_int(b_mean);
+  ln_int(b_sd);
+  ln_int(b_r1);
+  ln_int((int32_t)b_sw);
+  ln_int((int32_t)b_ext);
+  ln_end();
+
+  if (FP_R1_ONLYIQ) {
+    r1_iqonly();
+    return;
+  }
+  if (FP_R1_IQSWEEP) {
+    r1_iqsweep();
+    return;
+  }
+  /* the I/Q stream (HF_CON1 bit 1, run mini-fmcorner-a): the DMA stopped right after a half
+     switch, so the buffer holds a still picture; "fp iql NAME hf1 half ext" then its words */
+  r1_iqlayout("iq.b1", 2u, 0x20u, TAP_N);           /* 3,072 words in mini-fmcorner-a */
+  r1_iqlayout("iq.b2", 4u, 0x10u, 2048u);           /* half length: bit 2 and 1+2 reached */
+  r1_iqlayout("iq.b12", 6u, 0x10u, 2048u);          /* tap's end at 0x20 */
+
+  /* trial 1: HF_CON1 */
+  u32 w = r1_holds3("hf1.", &FM_HF_CON1, 0xFFFFFFFFu, &FM_HF_CON1);
+  w &= ~0xFFE1u;                                     /* enable, half, clear, pending, and [15:8]:
+                                                        the DMA length (mini-fmcorner-a: 0x00 and
+                                                        0xA0 ran past tap[] and hung the module) */
+  ln_start("fp r1 hf1 held");
+  ln_hex(w, 8);
+  ln_end();
+  if (!FP_R1_T1STEPS) w = 0;
+  for (int b = 1; b < 32 && !fp_stop; b++) {
+    if (!(w & (1u << b))) continue;
+    u32 h = FM_HF_CON1 & ~0x40u;
+    r1_try(r1_name("hf1.b", (u32)b, 0), &FM_HF_CON1, h ^ (1u << b));
+    if (A->poll()) fp_stop = 1;
+  }
+  for (int b = 1; b < 31 && !fp_stop; b++) {
+    if ((w & (3u << b)) != (3u << b)) continue;
+    u32 h = FM_HF_CON1 & ~0x40u;
+    r1_try(r1_name("hf1.p", (u32)b, 0), &FM_HF_CON1, h ^ (3u << b));
+    if (A->poll()) fp_stop = 1;
+  }
+
+  /* trial 2: FMRX_CON4, running, then before fm_hw_init */
+  static const u32 rx4v[7] = {
+      0x01u,
+      0x02u,
+      0x03u,
+      0x10u,
+      0x11u,
+      0x12u,
+      0x13u,
+  };
+  u32 was4 = FM_RX_CON4;
+  for (int i = 0; i < 7 && !fp_stop; i++) {
+    const char *nm = r1_name("rx4.", rx4v[i], 2);
+    fp_canary();
+    FM_RX_CON4 = rx4v[i];
+    r1_measure(nm, 0);
+    fp_holds("hf0", &FM_HF_CON0);
+    fp_holds("rx5", &FM_RX_CON5);
+    fp_holds("lf", &FM_LF_CON);
+    fp_dram(nm);
+    FM_RX_CON4 = was4;
+    r1_check(nm);
+    if (A->poll()) fp_stop = 1;
+  }
+  for (int i = 0; i < 7 && !fp_stop; i++) {
+    const char *nm = r1_name("rx4e.", rx4v[i], 2);
+    FM_ADC_CON &= ~1u;
+    FM_HF_CON1 &= ~1u;
+    FM_CON &= ~1u;                                   /* the block's enable only */
+    delay(10);
+    FM_RX_CON4 = rx4v[i];
+    fp_reinit(r1_khz, r1_dy);
+    ln_start("fp rx4e");
+    ln_hex(rx4v[i], 2);
+    ln_hex(FM_RX_CON4, 8);
+    ln_end();
+    fp_canary();
+    r1_measure(nm, 0);
+    FM_RX_CON4 = was4;
+    r1_check(nm);
+    if (A->poll()) fp_stop = 1;
+  }
+
+  /* trial 3: CON bits 1 + 2; CON's hold mask a bit at a time */
+  if (!fp_stop) r1_try("con.12", &FM_CON, FM_CON | 6u);
+  {
+    u32 was = FM_CON, fol = 0;
+    for (int b = 0; b < 32; b++) {
+      if (b == 0 || b == 3 || b == 14) continue;
+      FM_CON = was ^ (1u << b);
+      A->delay_us(200);
+      if ((FM_CON ^ was) & (1u << b)) fol |= 1u << b;
+      FM_CON = was;
+      A->delay_us(200);
+    }
+    ln_start("fp hb con");
+    ln_hex(was, 8);
+    ln_hex(fol, 8);
+    ln_end();
+    r1_check("con.hb");
+  }
+  /* hold masks: ADC_CON1, LF_RES, HF_CRAM2 (a write port: the stream after it, then the stock
+     filter again in case it shares HF_CRAM's pointer) */
+  if (!fp_stop) r1_holds3("adc1.", &FM_ADC_CON1, 0xFFFFFFFFu, 0);
+  if (!fp_stop) r1_holds3("lfres.", &FM_LF_RES, 0xFFFFFFFFu, 0);
+  if (!fp_stop) {
+    r1_holds3("cram2.", &FM_HF_CRAM2, 0xFFFFFFFFu, 0);
+    fp_canary();
+    r1_measure("cram2.held", 0);
+    fp_reinit(r1_khz, r1_dy);
+  }
+  /* ADC_CON1 extremes, running, then with the converter off */
+  static const u32 a1v[3] = {
+      0x00000000u,
+      0x80000000u,
+      0xFFFFFFFFu,
+  };
+  for (int i = 0; i < 3 && !fp_stop; i++) r1_try(r1_name("adc1.", a1v[i], 8), &FM_ADC_CON1, a1v[i]);
+  for (int i = 0; i < 3 && !fp_stop; i++) {
+    const char *nm = r1_name("adc1o.", a1v[i], 8);
+    u32 was1 = FM_ADC_CON1, adc = FM_ADC_CON;
+    fp_canary();
+    FM_ADC_CON = adc & ~1u;
+    A->delay_us(1000);
+    FM_ADC_CON1 = a1v[i];
+    A->delay_us(1000);
+    FM_ADC_CON = adc;
+    r1_measure(nm, 0);
+    FM_ADC_CON1 = was1;
+    r1_check(nm);
+    if (A->poll()) fp_stop = 1;
+  }
+  /* HF_CRAM2 loads */
+  for (int k = 0; k < 2 && !fp_stop; k++) {
+    const char *nm = k ? "cram2.noise" : "cram2.zero";
+    u32 was1 = FM_ADC_CON1, adc = FM_ADC_CON;
+    fp_canary();
+    FM_ADC_CON = adc & ~1u;
+    FM_ADC_CON1 = was1 | 0x80000000u;
+    A->delay_us(1000);
+    for (int i = 0; i < 16; i++) {
+      FM_HF_CRAM2 = k ? noise_coeff[i] : 0u;
+      delay(2);
+    }
+    FM_ADC_CON1 = was1;
+    FM_ADC_CON = adc;
+    r1_measure(nm, 0);
+    r1_check(nm);
+  }
+  fp_reinit(r1_khz, r1_dy);                          /* the stock filter (fm_hw_init's cs75) again */
+  fp_canary();
+  r1_measure("end", 0);
+
+  /* the block's page, read only, last (a read that faults hangs: the watchdog ends the run) */
+  for (u32 a = 0x1F1700u; a < 0x1F1800u; a += 32u) {
+    ln_start("fp rd");
+    ln_hex(a, 6);
+    for (u32 k = 0; k < 32u; k += 4u) {
+      u32 x = a + k;
+      if (x == 0x1F1718u || x == 0x1F171Cu || x == 0x1F1720u) ln_raw(" -");
+      else ln_hex(R(x), 8);
+    }
+    ln_end();
+  }
+}
+#endif
+
+/* ---- the envelope, run 2 of docs/uv5rmini-fm-iq-plan.md (FP_MODE 18) ----
+ * Trial 5a, receive only, n5 loaded. The clock here is the stream itself: HF_CON1 bit 5 switches
+ * 1,175 times a second (601.6 kS/s / 512), exactly, where A->ms runs slow in tight loops.
+ *  Passes 1 and 2 (the Pluto: ID 3.7 s, then 4 s each of an FM tone at 100, 300, 1000, 2000 and
+ *  3000 Hz, +-2.5 kHz, then 4 s of plain carrier, then ID): on the carrier, the middle of each
+ *  segment is caught as ENV_N reads of the whole ADC_CON, one every ~FP_ENV_US. Pass 1 tuned on
+ *  the carrier (constant envelope: what the estimator shows with no AM); pass 2 with the carrier
+ *  FP_ENV_OFF kHz up n5's skirt, where the deviation becomes amplitude (slope AM at each tone).
+ *  The ladder (the Pluto's 1 kHz tone at falling gains, ID before and after each): ADC_CON read as
+ *  fast as the loop goes, kept as 200 ms bins.
+ * Lines: "fp ep PASS K halves reads" (a capture: K, its time from the carrier in halves, the halves
+ * it spanned, so the read rate is reads * 1175 / halves a second), then its words as "fp iq" / "fp w"
+ * dumps, after the ladder; "fp el I pw nz b1 b75 sd ..." six bins a line: the means x8 of ADC_CON's
+ * [31:24] and [23:16] (signed), [15:8] (unsigned), [7:5] x64, and pw's spread x8. */
+#if FP_MODE == 18
+#ifndef FP_ENV_OFF
+#define FP_ENV_OFF 16
+#endif
+#ifndef FP_ENV_US
+#define FP_ENV_US 40u
+#endif
+#ifndef FP_ENV_SKIP
+#define FP_ENV_SKIP 6698u                            /* halves: ID 3.7 s + 2 s */
+#endif
+#ifndef FP_ENV_SEG
+#define FP_ENV_SEG 4700u                             /* halves: 4 s */
+#endif
+#ifndef FP_LAD_BINS
+#define FP_LAD_BINS 900u                             /* 180 s of 200 ms bins */
+#endif
+#define ENV_N 1024u
+#define ENV_K 6
+#define LAD_HALVES 235u
+static u32 envb[(2u * ENV_K - 4u) * ENV_N];          /* captures 4-11; 0-3 in tap */
+static u32 env_at[2 * ENV_K], env_h[2 * ENV_K];
+static u16 lad[FP_LAD_BINS][5];
+static u32 *env_ptr(int k) { return k < 4 ? (u32 *)tap + (u32)k * ENV_N : envb + (u32)(k - 4) * ENV_N; }
+static u32 env_hb;
+static int env_half(void) {
+  u32 now = FM_HF_CON1 & 0x20u;
+  if (now == env_hb) return 0;
+  env_hb = now;
+  return 1;
+}
+static u32 env_wait(u32 halves) {                   /* polls (the watchdog) every ~0.4 s */
+  u32 n = 0;
+  while (n < halves && !fp_stop) {
+    if (env_half() && (++n & 511u) == 0 && A->poll()) fp_stop = 1;
+  }
+  return n;
+}
+static void env_pass(int pass, u32 khz, u32 dy) {
+  int pw, nz;
+  fp_tune(khz, dy);
+  A->delay_us(20000);
+  if (!fp_wait_level(1, 180000u, &pw, &nz)) {
+    ln_start("fp ep nocarrier");
+    ln_int(pass);
+    ln_end();
+    return;
+  }
+  if (pass) {
+    u32 k2 = khz - FP_ENV_OFF;                       /* the tuner down = the carrier up the skirt */
+    fp_tune(k2, fp_dy(k2));
+  }
+  env_hb = FM_HF_CON1 & 0x20u;
+  u32 t = 0;
+  for (int k = 0; k < ENV_K && !fp_stop; k++) {
+    u32 to = FP_ENV_SKIP + (u32)k * FP_ENV_SEG;
+    if (to > t) t += env_wait(to - t);
+    u32 *p = env_ptr(pass * ENV_K + k), h = 0;
+    for (u32 i = 0; i < ENV_N; i++) {
+      p[i] = FM_ADC_CON;
+      h += (u32)env_half();
+      A->delay_us(FP_ENV_US);
+    }
+    env_at[pass * ENV_K + k] = t;
+    env_h[pass * ENV_K + k] = h;
+    t += h;
+  }
+  fp_tune(khz, dy);
+  A->delay_us(20000);
+  fp_wait_level(0, 30000u, &pw, &nz);
+}
+static void env_ladder(u32 khz, u32 dy) {
+  int pw, nz;
+  fp_tune(khz, dy);
+  A->delay_us(20000);
+  if (!fp_wait_level(1, 180000u, &pw, &nz)) {
+    ln_start("fp el nocarrier");
+    ln_end();
+    return;
+  }
+  env_hb = FM_HF_CON1 & 0x20u;
+  for (u32 b = 0; b < FP_LAD_BINS && !fp_stop; b++) {
+    int64_t s3 = 0, s2 = 0, s1 = 0, s0 = 0, n = 0, q3 = 0;
+    u32 h = 0;
+    while (h < LAD_HALVES) {
+      u32 v = FM_ADC_CON;
+      int32_t a = (s8)(v >> 24);
+      s3 += a;
+      q3 += (int64_t)a * a;
+      s2 += (s8)(v >> 16);
+      s1 += (int32_t)((v >> 8) & 0xFFu);
+      s0 += (int32_t)((v >> 5) & 7u);
+      n++;
+      h += (u32)env_half();
+    }
+    int32_t m3 = (int32_t)(s3 * 8 / n);
+    int64_t var = q3 * 64 / n - (int64_t)m3 * m3;
+    u32 sd = 0;
+    while ((int64_t)(sd + 1u) * (sd + 1u) <= var) sd++;
+    lad[b][0] = (u16)m3;
+    lad[b][1] = (u16)(s2 * 8 / n);
+    lad[b][2] = (u16)(s1 * 8 / n);
+    lad[b][3] = (u16)(s0 * 64 / n);
+    lad[b][4] = (u16)sd;
+    if ((b & 3u) == 3u && A->poll()) fp_stop = 1;     /* the watchdog: every 0.8 s */
+  }
+}
+static void fp_envelope(void) {
+  u32 khz = FP_LISTEN_KHZ, dy = fp_dy(khz);
+  fp_load_n5(khz, dy);
+  FM_BASE = (u32)fm_adc_dat_t;
+  env_pass(0, khz, dy);
+  if (!fp_stop) env_pass(1, khz, dy);
+  if (!fp_stop) env_ladder(khz, dy);
+  fp_stop = 0;                                       /* the lines go out whatever stopped it */
+  for (u32 b = 0; b < FP_LAD_BINS; b += 6u) {
+    ln_start("fp el");
+    ln_int((int32_t)b);
+    for (u32 k = b; k < b + 6u && k < FP_LAD_BINS; k++) {
+      ln_raw(" ");
+      lp = mm_int(lp, (int16_t)lad[k][0]);
+      ln_raw("/");
+      lp = mm_int(lp, (int16_t)lad[k][1]);
+      ln_raw("/");
+      lp = mm_int(lp, lad[k][2]);
+      ln_raw("/");
+      lp = mm_int(lp, lad[k][3]);
+      ln_raw("/");
+      lp = mm_int(lp, lad[k][4]);
+    }
+    ln_end();
+    A->poll();
+  }
+  for (int k = 0; k < 2 * ENV_K; k++) {
+    ln_start("fp ep");
+    ln_int(k / ENV_K);
+    ln_int(k % ENV_K);
+    ln_int((int32_t)env_at[k]);
+    ln_int((int32_t)env_h[k]);
+    ln_int((int32_t)ENV_N);
+    ln_end();
+    fp_dump(k < ENV_K ? "env0" : "env1", (const int32_t *)env_ptr(k), ENV_N, khz, k);
+    A->poll();
+  }
+}
+#endif
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -1925,6 +2562,14 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
 #if FP_MODE == 16
   fp_meter();
+  goto done;
+#endif
+#if FP_MODE == 17
+  fp_regcorners();
+  goto done;
+#endif
+#if FP_MODE == 18
+  fp_envelope();
   goto done;
 #endif
 
