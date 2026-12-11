@@ -570,6 +570,14 @@ static void fz_head(uint32_t ckhz, int z) {
 
 #endif
 
+#ifndef PAN_HANDS
+#define PAN_HANDS 0             /* -D PAN_HANDS=1 (with SURF_IQ, SURF_GO): Jeff's cable-out listen. I/Q PAN
+                                   by itself 3 s in, the bottom line "PULL CABLE, * = GO"; his * sends
+                                   the go packet (the Pluto then sends) and starts LISTEN. No timeout */
+#endif
+#if PAN_HANDS && !(SURF_IQ && SURF_GO && SURF_LISTEN)
+#error "PAN_HANDS needs SURF_IQ, SURF_GO and SURF_LISTEN"
+#endif
 #ifndef FZ_AUTO_S
 #define FZ_AUTO_S 0             /* bench runs without hands: the zoom by itself this many seconds in,
                                    12 s at each width, then back to SURF */
@@ -1301,18 +1309,20 @@ static void pan_resp(void) {
   pan_load(0, 0);
 }
 
+/* autoz: 0 by hand (key 6), 1 a bench run's schedule (FZ_AUTO_S), 2 Jeff's go (PAN_HANDS) */
 static void pan_run(uint32_t ckhz, int autoz) {
-  int z = 2, wx = 0, quit = 0, k, pk = -99;
+  int z = 2, wx = 0, quit = 0, k, pk = -99, go_wait = autoz == 2;
   int16_t fl8 = 0;
   uint32_t frames = 0, t0 = M->ms(), tl = t0, tline = t0, tuned = 0, pkhz = 0, msg_was = 0;
-  if (autoz && PAN_RESP) pan_resp();
+  if (autoz == 1 && PAN_RESP) pan_resp();
   if (pan_filt != 0) pan_load(0, 0);
   M->fill(0, 0, SCR_W, SCR_H, 0);
   pan_head(ckhz, z);
   M->say("pan on");
 #if SURF_GO
-  fz_go();
+  if (!go_wait) fz_go();
 #endif
+  if (go_wait) M->say("pan hands: * = go");
   t0 = M->ms();
   while (!quit && !fz_quit) {
     if (!pan_frame(ckhz, z, &tuned)) {
@@ -1327,10 +1337,14 @@ static void pan_run(uint32_t ckhz, int autoz) {
     pan_draw(fl8, wx);
     wx = (wx + 1) % PAN_WN;
     pk = pan_peak(ckhz, z, fl8, &pkhz);
-    if (M->ms() - tl >= 500u && pk > -99) {
+    if (M->ms() - tl >= 500u && (pk > -99 || go_wait)) {
       char t[40], *p = mm_put(t, "PK ");
       uint16_t col = 0xFFFFu;
       tl = M->ms();
+      if (go_wait) {                              /* (Jeff's run: what to do, until his key) */
+        mm_put(t, "PULL CABLE, * = GO");
+        col = 0xFFE0u;
+      } else
 #if SURF_LISTEN
       if (au_mode) {                              /* LISTEN or MON, the squelch, the DAC's way */
         p = mm_put(t, au_mode == 2 ? "MON " : sq_open ? "LISTEN OPEN " : "LISTEN SQ ");
@@ -1354,7 +1368,7 @@ static void pan_run(uint32_t ckhz, int autoz) {
     }
 #if SURF_LISTEN
     if (au_mode && M->ms() - tline >= 1000u) {   /* while it plays: no lines but a bench run's */
-      if (autoz) au_line(au_mode == 2 ? "mon" : "sq");
+      if (autoz == 1) au_line(au_mode == 2 ? "mon" : "sq");
       tline = M->ms();
       frames = 0;
     }
@@ -1374,7 +1388,7 @@ static void pan_run(uint32_t ckhz, int autoz) {
       frames = 0;
       M->say(t);
     }
-    if (autoz) {                                  /* every span 8 s, then each filter 6 s on +-300K */
+    if (autoz == 1) {                             /* every span 8 s, then each filter 6 s on +-300K */
       uint32_t s = (M->ms() - t0) / 1000u;
       int wz = s < 40u ? (int)(s / 8u) : 2, wf = s < 40u ? 0 : (int)((s - 40u) / 6u);
 #if SURF_LISTEN
@@ -1402,6 +1416,9 @@ static void pan_run(uint32_t ckhz, int autoz) {
       else if (k == '5') pan_load((pan_filt + 1) % 3, tuned);
 #if SURF_LISTEN
       else if (k == '*') {                        /* off, LISTEN (squelched), MON, off */
+#if SURF_GO
+        if (go_wait) go_wait = 0, fz_go();        /* (Jeff's go: the packet, then LISTEN) */
+#endif
         if (z > 2) z = 2;
         au_set((au_mode + 1) % 3, tuned);
       } else if (k == '0') au_way = (uint8_t)(au_way % 4 + 1);
@@ -1449,10 +1466,11 @@ static int u_key_fm(void) {
   static uint8_t auto_done;
   int k = u_key();
   uint32_t mid;
-  if (FZ_AUTO_S && fm_ok && !auto_done && M->ms() - fz_t_start >= 1000u * FZ_AUTO_S) {
+  if ((FZ_AUTO_S || PAN_HANDS) && fm_ok && !auto_done &&
+      M->ms() - fz_t_start >= 1000u * (FZ_AUTO_S ? FZ_AUTO_S : 3u)) {
     auto_done = 1;
     mid = g_s ? g_s->cen / 1000u : FMW_KHZ;
-    FZ_RUN(fmrx_reach(mid) ? mid : fmw_khz, 1);
+    FZ_RUN(fmrx_reach(mid) ? mid : fmw_khz, PAN_HANDS && !FZ_AUTO_S ? 2 : 1);
     return 0;
   }
   if (!fm_ok || (k != '6' && k != '2')) return k;
