@@ -449,6 +449,20 @@ jobs:
             --jl-lib cpu.a:fm_inside_api.c.o \
             --jl-lib media.a:audio_dac.c.o \
             -o "$RUNNER_TEMP/mods/surfiq.m5u"
+          # SURF from the FM receiver's FFT (SURF_FFT: uv21_surf.c's level hook)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c --level 3 \
+            -D SURF_FM=1 \
+            -D SURF_IQ=1 \
+            -D SURF_FFT=1 \
+            --jl-lib cpu.a:clock.c.o \
+            --jl-lib cpu.a:efuse.c.o \
+            --jl-lib cpu.a:p33.c.o \
+            --jl-lib cpu.a:fm_rf.c.o \
+            --jl-lib cpu.a:fm_init.c.o \
+            --jl-lib cpu.a:fm_scan.c.o \
+            --jl-lib cpu.a:fm_inside_api.c.o \
+            --jl-lib media.a:audio_dac.c.o \
+            -o "$RUNNER_TEMP/mods/surffft.m5u"
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"
