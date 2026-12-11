@@ -1,0 +1,40 @@
+{
+ "id": "mini-fmrange3-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:r3a.m5u",
+   "sha256": "941e147058e5ee8f6c5b2d09c084a190942887a51dccc5190a1fafc5a1a18134",
+   "seconds": 200,
+   "timeout": 260,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 25
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  }
+ ]
+}
