@@ -82,15 +82,17 @@ __attribute__((noinline)) static int iq_prep(const int32_t *src, int32_t *dst, i
                                              int32_t *mi, int32_t *mq) {
   int32_t si = 0, sq = 0, m;
   int sh = 0;
-  for (int n = 0; n < IQ_N; n++) {   /* (words / 4 summed: 512 x 2^20 stays inside int32) */
+  for (int n = 0; n < IQ_N; n++) {   /* (the sums of words clipped to 2^21: 512 x 2^21 = 2^30) */
     int32_t a = iq_clip(src[2 * n]), b = iq_clip(src[2 * n + 1]);
-    si += a >> 2;
-    sq += b >> 2;
+    int32_t ca = a > 0x1FFFFF ? 0x1FFFFF : a < -0x1FFFFF ? -0x1FFFFF : a;
+    int32_t cb = b > 0x1FFFFF ? 0x1FFFFF : b < -0x1FFFFF ? -0x1FFFFF : b;
+    si += ca;
+    sq += cb;
     dst[2 * n] = iq_clip(a - dci);
     dst[2 * n + 1] = iq_clip(b - dcq);
   }
-  *mi = (si / IQ_N) * 4;
-  *mq = (sq / IQ_N) * 4;
+  *mi = si / IQ_N;
+  *mq = sq / IQ_N;
   m = iq_absmax(dst, 2 * IQ_N);
   if (m == 0) return 0;
   while (m >= IQ_PEAK) m >>= 1, sh--;

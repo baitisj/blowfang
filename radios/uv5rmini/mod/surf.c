@@ -736,13 +736,14 @@ static void fz_run(uint32_t ckhz, int autoz) {
 #define PAN_K 8                 /* spectra averaged a frame on one tuning (dB averaged) */
 #endif
 #ifndef PAN_DC
-#define PAN_DC 0                /* 1: take out a slowly learnt DC (if the bench finds the stream has one) */
+#define PAN_DC 1                /* the stream's own DC, learnt slowly and taken out: run mini-surfiq-b saw
+                                   -3, -4 counts, 17 dB over the floor in bin 0; 0: kept */
 #endif
 static int32_t iq_dma[IQ_WORDS + 64] __attribute__((aligned(16)));   /* (+64: a margin past the length) */
 static int32_t iq_w[2 * IQ_N] __attribute__((aligned(16)));
 static int16_t iq_db[IQ_N], pan_row[IQ_NR];
 static int32_t iq_acc[IQ_N];
-static int32_t iq_dci, iq_dcq;
+static int32_t iq_dci, iq_dcq, iq_dc8i, iq_dc8q;
 static uint8_t hw_ok, hw_flip, half_inv, pan_filt;
 static int16_t hw_off8;         /* eighths of a dB the FFT block's levels are put up by */
 static const char FILT_CH[3] = {
@@ -850,7 +851,9 @@ static void pan_load(int f, uint32_t tune_khz) {
 #define LISTEN_WAY 4            /* opposite phase: heard on a left, a right or a two-wire speaker feed */
 #endif
 #ifndef LISTEN_FILT
-#define LISTEN_FILT 2           /* n5 while listening: ~8-9 dB more on narrow FM (run mini-fmcf-b) */
+#define LISTEN_FILT 2           /* n5 while listening: ~8-9 dB more on narrow FM (run mini-fmcf-b). The I/Q
+                                   comes after the channel filter (run mini-surfiq-b: each filter's
+                                   shape in the noise), so the panadapter shows n5's +-15 kHz meanwhile */
 #endif
 #define SQ_FLOOR 16000u         /* (x16) hsfm's FH_NZ_FLOOR: the hiss reference never decays under this */
 static uint8_t au_mode, au_way = LISTEN_WAY, au_b = 0xFFu, sq_open, sq_low;
@@ -982,6 +985,37 @@ static int iq_take(int32_t *dst) {
   return 1;
 }
 
+/* where the DMA writes, and when (run mini-surfiq-b's half check said "odd 8": neither half
+   alone held still for 300 us). Right after a flip of bit 5, every 8th word of each 512-word
+   sixth of the buffer is summed, then again every 150 us: "pan lay B5 M1 M2 M3 M4 M5 M6" with
+   Mn the sixths (bit 0 = words 0-511 .. bit 5 = 2560-3071) that changed in the nth 150 us. Twice
+   for each state of bit 5 */
+static uint32_t lay_sum(int r) {
+  uint32_t s = 0;
+  for (int i = 0; i < 512; i += 8) s = s * 31u + (uint32_t)iq_dma[512 * r + i];
+  return s;
+}
+static void pan_layout(void) {
+  for (int k = 0; k < 4; k++) {
+    uint32_t b = FX_HF_CON1 & 0x20u, now, spin = 0, was[6], m[6];
+    char t[64], *p;
+    while ((now = FX_HF_CON1 & 0x20u) == b && ++spin < 400000u) {}
+    for (int r = 0; r < 6; r++) was[r] = lay_sum(r);
+    for (int j = 0; j < 6; j++) {
+      M->delay_us(150);
+      m[j] = 0;
+      for (int r = 0; r < 6; r++) {
+        uint32_t v = lay_sum(r);
+        if (v != was[r]) m[j] |= 1u << r;
+        was[r] = v;
+      }
+    }
+    p = mm_int(mm_put(t, "pan lay "), (int32_t)(now >> 5));
+    for (int j = 0; j < 6; j++) p = mm_hex(mm_put(p, " "), m[j], 2);
+    M->say(t);
+  }
+}
+
 /* which half is finished when bit 5 flips: right after a flip, a sum over each half now and
    again 300 us later; the finished half has not changed. 8 tries, the majority wins */
 static uint32_t half_sum(const int32_t *p) {
@@ -1095,8 +1129,10 @@ static int iq_spectrum(int mirror) {
   if (!iq_take(iq_w)) return 0;
   sh = iq_prep(iq_w, iq_w, iq_dci, iq_dcq, &mi, &mq);
 #if PAN_DC
-  iq_dci += (mi - iq_dci) / 256;
-  iq_dcq += (mq - iq_dcq) / 256;
+  iq_dc8i += mi - iq_dc8i / 256;                  /* (x256: a 256-spectrum average) */
+  iq_dc8q += mq - iq_dc8q / 256;
+  iq_dci = iq_dc8i / 256;
+  iq_dcq = iq_dc8q / 256;
 #else
   (void)mi, (void)mq;
 #endif
@@ -1144,6 +1180,10 @@ static void pan_dcline(void) {
   p = mm_int(mm_put(t, "pan dc "), si);
   mm_int(mm_put(p, " "), sq);
   M->say(t);
+  iq_dci = si;                                     /* (the slow DC's start) */
+  iq_dcq = sq;
+  iq_dc8i = si * 256;
+  iq_dc8q = sq * 256;
 }
 
 static void pan_head(uint32_t ckhz, int z) {
@@ -1390,6 +1430,7 @@ static void pan_start(void) {
   delay(10);
   FX_HF_CON1 |= 2u;
   M->delay_us(20000);
+  pan_layout();
   pan_halfcheck();
   pan_fftcheck();
   pan_dcline();
