@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-surffft-b",
-   "who": "surfiq",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-surffft-b",
+  "who": "surfiq",
+  "since": "2026-12-11T09:07:05Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-11T09:06:58Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "module running",
   "since": "2026-12-11T07:38:03Z"
  },
- "updated": "2026-12-11T09:06:58Z"
+ "updated": "2026-12-11T09:07:05Z"
 }
