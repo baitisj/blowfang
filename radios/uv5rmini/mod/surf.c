@@ -52,6 +52,9 @@
  *       around SURF's middle (or the watch channel), bars on the left and a waterfall rolling
  *       right of them, +-100 kHz (2.5 kHz bins), +-500 kHz or +-2 MHz (all of 2 m, 50 kHz bins)
  *       with 1 / 3, UP / DOWN move it, 2 makes its middle the watch. ~20-25 sweeps a second.
+ *     - I/Q PAN (-D SURF_IQ=1, in FM ZOOM's place on key 6; Jeff 2026-12-11: "a very useful pan
+ *       adapter using hardware fft"): the receiver's complex I/Q, 512-point spectra by the chip's
+ *       FFT block, +-50 kHz to +-2 MHz, bars and a coloured waterfall (below, mod/iqpan_core.h).
  *   The FM receiver's clocks stay changed until the radio resets, so this build ends by the
  *   watchdog's reset (its run: "expect": "hung"). Its lines: "fm ok", "fmw ...", "fz ...".
  *
@@ -159,6 +162,9 @@ static void u_say(const char *line) { M->say(line); }
 #endif
 #ifndef SURF_GO
 #define SURF_GO 0               /* (FM ZOOM's go packet: below, with SURF_FM) */
+#endif
+#ifndef SURF_IQ
+#define SURF_IQ 0               /* (the I/Q panadapter in FM ZOOM's place: below, with SURF_FM) */
 #endif
 #if SURF_FM
 static void fmw_tick(void);
@@ -537,6 +543,7 @@ static void fmw_tick(void) {
   if (now - fmw_tdraw >= 1000u) fmw_tdraw = now, fmw_mark();   /* (SURF's redraws cover it) */
 }
 
+#if !SURF_IQ
 /* ---- FM ZOOM: 81 bins, the highest frequency at the top, bars left, a waterfall rolling right ---- */
 #define FZ_N 81
 #define FZ_Y 33
@@ -557,6 +564,8 @@ static void fz_head(uint32_t ckhz, int z) {
   fm_mhz(t, ckhz);
   u_text(2, FREQ_Y, t, 0xFFFFu, 0, 2);
 }
+
+#endif
 
 #ifndef FZ_AUTO_S
 #define FZ_AUTO_S 0             /* bench runs without hands: the zoom by itself this many seconds in,
@@ -595,6 +604,7 @@ static void fz_go(void) {
 }
 #endif
 
+#if !SURF_IQ
 static void fz_run(uint32_t ckhz, int autoz) {
   static uint8_t lev[FZ_N];
   uint16_t px[FZ_BW > FZ_N ? FZ_BW : FZ_N];
@@ -692,8 +702,527 @@ static void fz_run(uint32_t ckhz, int autoz) {
   fmw_park();
   if (g_s) g_s->sdirty = 1, g_s->hdirty = 1;   /* SURF's screen again, all of it */
 }
+#endif
 
-/* SURF's keys, with the FM receiver's two: 6 the zoom, 2 the watch here */
+#if SURF_IQ
+/* ---- I/Q PAN (-D SURF_IQ=1, key 6): a panadapter on the FM receiver's complex output ----
+ * Jeff 2026-12-11: "I assume we can now build a very useful pan adapter using hardware fft."
+ * The FM receiver gives complex baseband I/Q (HF_CON1 bit 1, run mini-fmcorner-a): halves of 512
+ * interleaved I, Q words at ~601.6 kS/s, 1,175 a second, and the chip has an FFT block
+ * (mod/hw_fft.h). A half is a 512-point spectrum, 1,175 Hz a bin, +-300 kHz around the tuning;
+ * wider spans are several tunings 400 kHz apart (mod/iqpan_core.h). The screen is FM ZOOM's: the
+ * highest frequency at the top, bars left (1 px a dB over the floor), a waterfall rolling right
+ * (a colour every 6 dB: blue, cyan, green, yellow, red, white).
+ *   Keys: 1 / 3 the span (+-50K, +-100K, +-300K, +-1M, +-2M), UP / DOWN move an eighth of it,
+ *   5 the channel filter (W our wide one, flat to 240 kHz; S JieLi's 75 kHz; N our n5), 2 the
+ *   watch here, 6 or EXIT back to SURF.
+ * At start (lines "pan half", "pan fft", "pan dc"): which half the DMA has finished when HF_CON1
+ * bit 5 flips, the FFT block against the software FFT (bin, level, speed; the software one is
+ * used if the block disagrees or never answers), and the stream's own mean with nothing tuned in.
+ * The I/Q stays on from the start to the module's end (the watchdog's reset): FM_BASE is our
+ * 3,072-word buffer (both halves' I/Q, then the discriminator's), never JieLi's 1,024. */
+#include "iqpan_core.h"
+#include "hw_fft.h"
+#define PAN_Y 33
+#define PAN_BW 40
+#define PAN_WX 42
+#define PAN_WN (SCR_W - PAN_WX)
+#define IQ_WORDS 3072u          /* HF_CON1 length 0x20 with bit 1: 2 x 1,024 I/Q + 2 x 512 discriminator */
+#ifndef PAN_K
+#define PAN_K 8                 /* spectra averaged a frame on one tuning (dB averaged) */
+#endif
+#ifndef PAN_DC
+#define PAN_DC 0                /* 1: take out a slowly learnt DC (if the bench finds the stream has one) */
+#endif
+static int32_t iq_dma[IQ_WORDS + 64] __attribute__((aligned(16)));   /* (+64: a margin past the length) */
+static int32_t iq_w[2 * IQ_N] __attribute__((aligned(16)));
+static int16_t iq_db[IQ_N], pan_row[IQ_NR];
+static int32_t iq_acc[IQ_N];
+static int32_t iq_dci, iq_dcq;
+static uint8_t hw_ok, hw_flip, half_inv, pan_filt;
+static int16_t hw_off8;         /* eighths of a dB the FFT block's levels are put up by */
+static const char FILT_CH[3] = {
+    'W',
+    'S',
+    'N',
+};
+
+/* the channel filters, taps 0-31 two a word (the hardware mirrors them: 64 symmetric taps) */
+static const uint32_t pan_cs_w[16] = {      /* W: remez 64, pass 240 / stop 295 kHz at 601.6 kS/s, DC gain as JieLi's */
+    0xFFFE0001u,
+    0xFFF90004u,
+    0xFFF1000Bu,
+    0xFFF00011u,
+    0x00070008u,
+    0x0042FFE0u,
+    0x0090FF97u,
+    0x00B5FF53u,
+    0x005AFF63u,
+    0xFF41001Bu,
+    0xFD9A018Au,
+    0xFC360334u,
+    0xFC7603F9u,
+    0x00300240u,
+    0x0B2AFBBBu,
+    0x5666E6C8u,
+};
+static const uint32_t pan_cs_s[16] = {      /* S: JieLi's cs75_coeff (fm_init.c.o), -3 dB at 78 kHz */
+    0xFFF4FFFAu,
+    0x001EFFF9u,
+    0x00F30073u,
+    0x01A70171u,
+    0x00820158u,
+    0xFEC3FF78u,
+    0xFFCCFEDCu,
+    0x01C1010Cu,
+    0xFFBB0148u,
+    0xFD71FE07u,
+    0x0152FEB5u,
+    0x03B6039Fu,
+    0xFC3600D2u,
+    0xFA22F8E4u,
+    0x0D84017Eu,
+    0x21F81A06u,
+};
+static const uint32_t *const pan_cs[3] = {
+    pan_cs_w,
+    pan_cs_s,
+    fx_cs_n5,                   /* N: fm_rx.h's n5 */
+};
+
+/* fm_hw_init's order with filter f and our buffer, then the I/Q on (bit 1 after JieLi's 0x2000,
+   which a re-init clears), then the tune again */
+static void pan_load(int f, uint32_t tune_khz) {
+  FX_CON = 0x4001u;
+  delay(10);
+  FX_CON |= 9u;
+  delay(10);
+  FX_ADC_CON1 |= 0x80000000u;
+  for (int i = 0; i < 16; i++) {
+    FX_HF_CRAM = pan_cs[f][i];
+    delay(2);
+  }
+  FX_ADC_CON = 30u;
+  delay(10);
+  FX_ADC_CON1 = 0x8007F9FEu;
+  delay(10);
+  FX_BASE = (uint32_t)iq_dma;
+  delay(10);
+  FX_HF_CON1 = 1u;
+  delay(10);
+  FX_HF_CON1 |= 0x2000u;
+  delay(10);
+  FX_HF_CON1 |= 2u;
+  delay(10);
+  FX_ADC_CON |= 1u;
+  FX_CON |= 16u;
+  delay(10);
+  FX_CON |= 1u;
+  delay(10);
+  FX_ADC_CON |= 16u;
+  delay(10);
+  fm_agc();
+  if (tune_khz) fmrx_tune(tune_khz);
+  M->delay_us(20000);
+  pan_filt = (uint8_t)f;
+}
+
+/* the next half switch; the finished half's I/Q copied to dst. 0: no switch for ~30 ms */
+static int iq_take(int32_t *dst) {
+  uint32_t b = FX_HF_CON1 & 0x20u, now, spin = 0;
+  while ((now = FX_HF_CON1 & 0x20u) == b && ++spin < 400000u) {}
+  if (now == b) return 0;
+  memcpy(dst, iq_dma + (((now ? 0u : 1u) ^ half_inv) ? 1024u : 0u), 4u * 2u * IQ_N);
+  return 1;
+}
+
+/* which half is finished when bit 5 flips: right after a flip, a sum over each half now and
+   again 300 us later; the finished half has not changed. 8 tries, the majority wins */
+static uint32_t half_sum(const int32_t *p) {
+  uint32_t s = 0;
+  for (int i = 0; i < 1024; i++) s = s * 31u + (uint32_t)p[i];
+  return s;
+}
+static void pan_halfcheck(void) {
+  int ok = 0, inv = 0, odd = 0;
+  char t[64], *p;
+  for (int k = 0; k < 8; k++) {
+    uint32_t b = FX_HF_CON1 & 0x20u, now, spin = 0, a0, a1;
+    while ((now = FX_HF_CON1 & 0x20u) == b && ++spin < 400000u) {}
+    a0 = half_sum(iq_dma);
+    a1 = half_sum(iq_dma + 1024);
+    M->delay_us(300);
+    int s0 = half_sum(iq_dma) == a0, s1 = half_sum(iq_dma + 1024) == a1;
+    int done = now ? 0 : 1;   /* (the guess: bit 5 set = the DMA on half 1, half 0 finished) */
+    if (s0 != s1 && (done == 0 ? s0 : s1)) ok++;
+    else if (s0 != s1) inv++;
+    else odd++;
+  }
+  half_inv = (uint8_t)(inv > ok);
+  p = mm_int(mm_put(t, "pan half ok "), ok);
+  p = mm_int(mm_put(p, " inv "), inv);
+  mm_int(mm_put(p, " odd "), odd);
+  M->say(t);
+}
+
+/* a test block: tone A at bin 37, a second 1/64 as strong at bin 300 */
+static void fft_test_block(int32_t a) {
+  for (int n = 0; n < IQ_N; n++) {
+    uint32_t k1 = (uint32_t)(37 * n * 2), k2 = (uint32_t)(300 * n * 2);   /* (the table is 1024 a turn) */
+    iq_w[2 * n] = iq_mulq15(a, iq_cos(k1)) + iq_mulq15(a / 64, iq_cos(k2));
+    iq_w[2 * n + 1] = iq_mulq15(a, iq_sin(k1)) + iq_mulq15(a / 64, iq_sin(k2));
+  }
+}
+static int db_at(int k, int flip) {
+  int j = flip ? (IQ_N - k) & (IQ_N - 1) : k;
+  return iq_db8(iq_w[2 * j], iq_w[2 * j + 1], 0);
+}
+
+/* the FFT block against the software FFT: the same block through both; the block is used when
+   its strongest bin is 37 (or 512 - 37: its sign the other way) and the second tone stands as
+   far under it (within 2 dB). Then the speed of each, 64 runs */
+static void pan_fftcheck(void) {
+  static const int32_t AMP[2] = {
+      8192,
+      256,
+  };
+  int sw37[2], sw300[2], hw37[2] = {0, 0}, hw300[2] = {0, 0}, agree = 1, flip = 0, r = 0;
+  uint32_t cfg = hwfft_config(IQ_N, IQ_LOG2, 1, 0, 0), t0, ms_hw = 0, ms_sw;
+  char t[96], *p;
+  for (int i = 0; i < 2; i++) {
+    fft_test_block(AMP[i]);
+    iq_fft_sw(iq_w);
+    sw37[i] = db_at(37, 0);
+    sw300[i] = db_at(300, 0);
+    fft_test_block(AMP[i]);
+    r = hwfft_run(cfg, iq_w, iq_w);
+    if (r) {
+      agree = 0;
+      break;
+    }
+    {
+      int best = 0;
+      for (int k = 1; k < IQ_N; k++)
+        if (db_at(k, 0) > db_at(best, 0)) best = k;
+      if (best == IQ_N - 37) flip = 1;
+      else if (best != 37) agree = 0;
+    }
+    hw37[i] = db_at(37, flip);
+    hw300[i] = db_at(300, flip);
+    {
+      int d = (hw37[i] - hw300[i]) - (sw37[i] - sw300[i]);
+      if (d > 16 || d < -16) agree = 0;
+    }
+    p = mm_int(mm_put(t, "pan fft a "), AMP[i]);
+    p = mm_int(mm_put(p, " sw "), sw37[i] / 8);
+    p = mm_int(mm_put(p, " "), sw300[i] / 8);
+    p = mm_int(mm_put(p, " hw "), hw37[i] / 8);
+    p = mm_int(mm_put(p, " "), hw300[i] / 8);
+    mm_int(mm_put(p, " flip "), flip);
+    M->say(t);
+    M->poll();
+  }
+  if (!r) {
+    t0 = M->ms();
+    for (int i = 0; i < 64 && !r; i++) r = hwfft_run(cfg, iq_w, iq_w);
+    ms_hw = M->ms() - t0;
+  }
+  t0 = M->ms();
+  for (int i = 0; i < 16; i++) iq_fft_sw(iq_w);
+  ms_sw = (M->ms() - t0) * 4u;
+  hw_ok = (uint8_t)(agree && !r);
+  hw_flip = (uint8_t)flip;
+  hw_off8 = (int16_t)(hw_ok ? sw37[0] - hw37[0] : 0);
+  p = mm_int(mm_put(t, "pan fft hw "), hw_ok);
+  p = mm_int(mm_put(p, " run "), r);
+  p = mm_int(mm_put(p, " off8 "), hw_off8);
+  p = mm_int(mm_put(p, " ms64 hw "), (int32_t)ms_hw);
+  mm_int(mm_put(p, " sw "), (int32_t)ms_sw);
+  M->say(t);
+}
+
+/* one spectrum of the finished half into iq_db (eighths of a dB, the software FFT's scale);
+   mirrored for 1.25 m (the LO's 3rd harmonic sits above the signal: its offsets run backwards) */
+static int iq_spectrum(int mirror) {
+  int32_t mi, mq;
+  int sh, fl;
+  if (!iq_take(iq_w)) return 0;
+  sh = iq_prep(iq_w, iq_w, iq_dci, iq_dcq, &mi, &mq);
+#if PAN_DC
+  iq_dci += (mi - iq_dci) / 256;
+  iq_dcq += (mq - iq_dcq) / 256;
+#else
+  (void)mi, (void)mq;
+#endif
+  if (hw_ok && hwfft_run(hwfft_config(IQ_N, IQ_LOG2, 1, 0, 0), iq_w, iq_w)) {
+    hw_ok = 0;                  /* (the block stopped answering: this half is lost, the next one by software) */
+    M->say("pan fft hw lost");
+    if (!iq_take(iq_w)) return 0;
+    sh = iq_prep(iq_w, iq_w, iq_dci, iq_dcq, &mi, &mq);
+  }
+  if (!hw_ok) iq_fft_sw(iq_w);
+  fl = (hw_ok ? hw_flip : 0) ^ (mirror != 0);
+  for (int k = 0; k < IQ_N; k++) {
+    int j = fl ? (IQ_N - k) & (IQ_N - 1) : k;
+    iq_db[k] = (int16_t)(iq_db8(iq_w[2 * j], iq_w[2 * j + 1], sh) + (hw_ok ? hw_off8 : 0));
+  }
+  return 1;
+}
+
+/* K spectra averaged into iq_db; 0 if the stream stopped */
+static int iq_average(int k, int mirror) {
+  int got = 0;
+  for (int i = 0; i < IQ_N; i++) iq_acc[i] = 0;
+  for (int n = 0; n < k; n++) {
+    if (!iq_spectrum(mirror)) break;
+    for (int i = 0; i < IQ_N; i++) iq_acc[i] += iq_db[i];
+    got++;
+  }
+  if (!got) return 0;
+  for (int i = 0; i < IQ_N; i++) iq_db[i] = (int16_t)(iq_acc[i] / got);
+  return 1;
+}
+
+static int pan_mirror(uint32_t khz) { return khz >= 220000u && khz <= 226000u; }
+
+/* the stream's own mean with the tuning on a quiet place (the line "pan dc") */
+static void pan_dcline(void) {
+  int32_t si = 0, sq = 0, mi, mq;
+  char t[48], *p;
+  for (int n = 0; n < 16; n++) {
+    if (!iq_take(iq_w)) break;
+    iq_prep(iq_w, iq_w, 0, 0, &mi, &mq);
+    si += mi / 16;
+    sq += mq / 16;
+  }
+  p = mm_int(mm_put(t, "pan dc "), si);
+  mm_int(mm_put(p, " "), sq);
+  M->say(t);
+}
+
+static void pan_head(uint32_t ckhz, int z) {
+  char t[40], *p;
+  M->fill(0, 0, SCR_W, PAN_Y, 0);
+  p = mm_put(t, "IQ PAN ");
+  p = mm_put(p, IQ_SPANS[z].name);
+  *p++ = ' ';
+  *p++ = FILT_CH[pan_filt];
+  p = mm_put(p, hw_ok ? " HW FFT" : " SW FFT");
+  *p = 0;
+  u_text(2, 1, t, 0xFFFFu, 0, 0);
+  fm_mhz(t, ckhz);
+  u_text(2, FREQ_Y, t, 0xFFFFu, 0, 2);
+  M->fill(PAN_BW + 1, PAN_Y + (IQ_NR - 1 - IQ_MID), 1, 1, 0xFFFFu);   /* the middle's tick */
+}
+
+/* one frame of span z around ckhz into pan_row; the receiver ends tuned where *tuned says */
+static int pan_frame(uint32_t ckhz, int z, uint32_t *tuned) {
+  const iq_span_t *sp = &IQ_SPANS[z];
+  int any = 0;
+  for (int r = 0; r < IQ_NR; r++) pan_row[r] = -32768;
+  for (int t = 0; t < sp->tunes; t++) {
+    uint32_t khz = (uint32_t)((int32_t)ckhz + iq_tune_off(sp, t) / 1000), tk = fmrx_reach(khz);
+    if (!tk) continue;
+    if (tk != *tuned) {
+      fmrx_tune(tk);
+      *tuned = tk;
+      iq_take(iq_w);              /* (two halves to settle: the filter's and the meter's) */
+      iq_take(iq_w);
+    }
+    if (!iq_average(sp->tunes > 1 ? 2 : PAN_K, pan_mirror(khz))) return 0;
+    iq_rows(sp, t, iq_db, pan_row);
+    any = 1;
+    if (sp->tunes > 1) M->poll();
+  }
+  return any;
+}
+
+static void pan_draw(int16_t fl8, int wx) {
+  uint16_t px[PAN_BW > IQ_NR ? PAN_BW : IQ_NR];
+  int k, i;
+  M->px_begin(0, PAN_Y, PAN_BW, IQ_NR);
+  for (k = IQ_NR - 1; k >= 0; k--) {
+    int d = pan_row[k] == -32768 ? -1 : (pan_row[k] - fl8) / 8, len = d;
+    uint16_t c = pan_row[k] == -32768 ? 0x4208u : d >= 30 ? 0xF800u : d >= 15 ? 0xFFE0u : 0x07E0u;
+    if (pan_row[k] == -32768) len = 2;
+    if (len < 0) len = 0;
+    if (len > PAN_BW) len = PAN_BW;
+    for (i = 0; i < PAN_BW; i++) px[i] = i < len ? c : 0;
+    M->px_put(px, PAN_BW);
+  }
+  M->px_end();
+  for (k = IQ_NR - 1; k >= 0; k--)
+    px[IQ_NR - 1 - k] = pan_row[k] == -32768 ? 0x2104u : iq_heat((pan_row[k] - fl8) / 8);
+  M->px_begin(PAN_WX + wx, PAN_Y, 1, IQ_NR);
+  M->px_put(px, IQ_NR);
+  M->px_end();
+  M->fill(PAN_WX + (wx + 1) % PAN_WN, PAN_Y, 1, IQ_NR, 0x001Fu);
+}
+
+/* the strongest row: its frequency (kHz) and dB over the floor */
+static int pan_peak(uint32_t ckhz, int z, int16_t fl8, uint32_t *khz) {
+  int b = -1;
+  for (int r = 0; r < IQ_NR; r++)
+    if (pan_row[r] != -32768 && (b < 0 || pan_row[r] > pan_row[b])) b = r;
+  if (b < 0) return -99;
+  *khz = (uint32_t)((int32_t)ckhz + (b - IQ_MID) * IQ_SPANS[z].row_hz / 1000);
+  return (pan_row[b] - fl8) / 8;
+}
+
+#ifndef PAN_REF_KHZ
+#define PAN_REF_KHZ 145750u     /* the response run's carrier (the Pluto, receive only here) */
+#endif
+
+/* the response run: the carrier at PAN_REF_KHZ seen from tunings OFF kHz below it (so at +OFF),
+   each filter, -280 to +280 kHz in 20 kHz steps, 800 ms each (the Pluto keys T's: on half the
+   time), the strongest spectrum at each bin kept: "pan rsp F OFF BIN DB AT8 FLOOR" = the
+   strongest bin and its level (dB, the software FFT's scale), the level at the bin OFF names
+   (eighths), the floor (the quarter-way bin of the kept spectrum) */
+static int16_t pan_hold[IQ_N];
+static void pan_resp(void) {
+  static const uint8_t FS[3] = {
+      0,
+      1,
+      2,
+  };
+  char t[80], *p;
+  M->say("pan resp");
+  for (int fi = 0; fi < 3 && !fz_quit; fi++) {
+    pan_load(FS[fi], 0);
+    for (int32_t off = -280; off <= 280 && !fz_quit; off += 20) {
+      uint32_t tk = fmrx_reach((uint32_t)((int32_t)PAN_REF_KHZ - off)), t0;
+      int best = 0, want = iq_bin(off * 1000);
+      if (!tk) continue;
+      fmrx_tune(tk);
+      iq_take(iq_w);
+      iq_take(iq_w);
+      for (int k = 0; k < IQ_N; k++) pan_hold[k] = -32768;
+      t0 = M->ms();
+      while (M->ms() - t0 < 800u) {
+        if (!iq_average(4, 0)) break;
+        for (int k = 0; k < IQ_N; k++)
+          if (iq_db[k] > pan_hold[k]) pan_hold[k] = iq_db[k];
+      }
+      for (int k = 1; k < IQ_N; k++)
+        if (pan_hold[k] > pan_hold[best]) best = k;
+      p = mm_put(t, "pan rsp ");
+      *p++ = FILT_CH[FS[fi]];
+      p = mm_int(mm_put(p, " "), off);
+      p = mm_int(mm_put(p, " "), best >= IQ_N / 2 ? best - IQ_N : best);
+      p = mm_int(mm_put(p, " "), pan_hold[best] / 8);
+      p = mm_int(mm_put(p, " "), pan_hold[want]);
+      mm_int(mm_put(p, " "), iq_floor(pan_hold, IQ_N) / 8);
+      M->say(t);
+      if (M->poll()) fz_quit = 1;
+    }
+  }
+  pan_load(0, 0);
+}
+
+static void pan_run(uint32_t ckhz, int autoz) {
+  int z = 2, wx = 0, quit = 0, k, pk = -99;
+  int16_t fl8 = 0;
+  uint32_t frames = 0, t0 = M->ms(), tl = t0, tline = t0, tuned = 0, pkhz = 0;
+  if (autoz) pan_resp();
+  if (pan_filt != 0) pan_load(0, 0);
+  M->fill(0, 0, SCR_W, SCR_H, 0);
+  pan_head(ckhz, z);
+  M->say("pan on");
+#if SURF_GO
+  fz_go();
+#endif
+  t0 = M->ms();
+  while (!quit && !fz_quit) {
+    if (!pan_frame(ckhz, z, &tuned)) {
+      M->say("pan stream stopped");
+      break;
+    }
+    frames++;
+    {
+      int16_t f = iq_floor(pan_row, IQ_NR);
+      fl8 = frames == 1 ? f : (int16_t)((fl8 * 3 + f) / 4);
+    }
+    pan_draw(fl8, wx);
+    wx = (wx + 1) % PAN_WN;
+    pk = pan_peak(ckhz, z, fl8, &pkhz);
+    if (M->ms() - tl >= 500u && pk > -99) {
+      char t[40], *p = mm_put(t, "PK ");
+      tl = M->ms();
+      p = fm_mhz(p, pkhz);
+      mm_int(mm_put(p, " +"), pk);
+      M->fill(0, MSG_Y, SCR_W, MSG_H, 0);
+      u_text(2, MSG_Y + 1, t, 0xFFFFu, 0, 0);
+    }
+    if (M->ms() - tline >= 1000u) {               /* a line a second */
+      char t[80], *p = mm_put(t, "pan pk ");
+      uint32_t el = M->ms() - tline;
+      tline = M->ms();
+      p = fm_mhz(p, pkhz);
+      p = mm_int(mm_put(p, " +"), pk);
+      p = mm_int(mm_put(p, " fl "), fl8 / 8);
+      p = mm_put(mm_put(p, " "), IQ_SPANS[z].name);
+      *p++ = ' ';
+      *p++ = FILT_CH[pan_filt];
+      p = mm_int(mm_put(p, " hw "), hw_ok);
+      p = mm_int(mm_put(p, " fps "), (int32_t)(frames * 1000u / (el ? el : 1u)));
+      frames = 0;
+      M->say(t);
+    }
+    if (autoz) {                                  /* every span 8 s, then each filter 6 s on +-300K */
+      uint32_t s = (M->ms() - t0) / 1000u;
+      int wz = s < 40u ? (int)(s / 8u) : 2, wf = s < 40u ? 0 : (int)((s - 40u) / 6u);
+      if (wf > 2) quit = 1;
+      else if (wz != z || wf != pan_filt) {
+        if (wf != pan_filt) pan_load(wf, tuned);
+        z = wz;
+        pan_head(ckhz, z);
+      }
+    }
+    if (M->poll()) fz_quit = 1, quit = 1;
+    while ((k = u_key()) != 0 && !quit) {
+      if (k == '6' || k == 'X') quit = 1;
+      else if (k == '1' && z > 0) z--;
+      else if (k == '3' && z < IQ_NSPANS - 1) z++;
+      else if (k == 'U') ckhz += (uint32_t)(IQ_SPANS[z].row_hz * IQ_NR / 8 / 1000);
+      else if (k == 'D') ckhz -= (uint32_t)(IQ_SPANS[z].row_hz * IQ_NR / 8 / 1000);
+      else if (k == '2') fmw_khz = ckhz;
+      else if (k == '5') pan_load((pan_filt + 1) % 3, tuned);
+      else continue;
+      frames = 0;
+      if (!quit) pan_head(ckhz, z);
+    }
+  }
+  {
+    char t[48], *p = mm_int(mm_put(t, "pan off ms "), (int32_t)(M->ms() - t0));
+    (void)p;
+    M->say(t);
+  }
+  pan_load(2, 0);                                 /* n5 again for the watch */
+  fmw_park();
+  if (g_s) g_s->sdirty = 1, g_s->hdirty = 1;
+}
+
+/* at start, with the FM receiver up: the I/Q on into our buffer, then the checks */
+static void pan_start(void) {
+  iq_tables();
+  pan_filt = 2;                 /* (fmrx_init loaded n5) */
+  FX_BASE = (uint32_t)iq_dma;
+  delay(10);
+  FX_HF_CON1 |= 2u;
+  M->delay_us(20000);
+  pan_halfcheck();
+  pan_fftcheck();
+  pan_dcline();
+}
+#endif
+
+#if SURF_IQ
+#define FZ_RUN pan_run
+#else
+#define FZ_RUN fz_run
+#endif
+
+/* SURF's keys, with the FM receiver's two: 6 the zoom (I/Q PAN with SURF_IQ), 2 the watch here */
 static int u_key_fm(void) {
   static uint8_t auto_done;
   int k = u_key();
@@ -701,7 +1230,7 @@ static int u_key_fm(void) {
   if (FZ_AUTO_S && fm_ok && !auto_done && M->ms() - fz_t_start >= 1000u * FZ_AUTO_S) {
     auto_done = 1;
     mid = g_s ? g_s->cen / 1000u : FMW_KHZ;
-    fz_run(fmrx_reach(mid) ? mid : fmw_khz, 1);
+    FZ_RUN(fmrx_reach(mid) ? mid : fmw_khz, 1);
     return 0;
   }
   if (!fm_ok || (k != '6' && k != '2')) return k;
@@ -710,7 +1239,7 @@ static int u_key_fm(void) {
     if (fmrx_reach(mid)) fmw_khz = mid, fmw_park(), fmw_say("watch");
     return 0;
   }
-  fz_run(fmrx_reach(mid) ? mid : fmw_khz, 0);
+  FZ_RUN(fmrx_reach(mid) ? mid : fmw_khz, 0);
   return 0;
 }
 #endif
@@ -748,6 +1277,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   fm_ok = (uint8_t)fmrx_init(api);
   fz_t_start = api->ms();
   api->say(fm_ok ? "fm ok" : "fm none");
+#if SURF_IQ
+  if (fm_ok) pan_start();
+#endif
   fmw_park();
 #endif
   hz = uv21_surf(&u, ram, ram_len);
