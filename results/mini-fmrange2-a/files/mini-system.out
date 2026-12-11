@@ -1,0 +1,37 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=074 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=787351 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=723 mv=7862 cal=1 nor=C46015 pam=B4
+{
+ "bat": "723",
+ "batt_mv": 7862,
+ "batt_n8": 180,
+ "batt_raw": 723,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -116,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "074",
+ "mod": "5",
+ "mon": "0",
+ "ms": "787351",
+ "mv": "7862",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module r2.m5u: 11456 bytes, serial 6B1B98AA, 122 lines
+NO MODULE RUN: no answer to BFML 2CC0 in 3 tries: no arena image on the cable?
