@@ -1,0 +1,50 @@
+{
+ "id": "mini-fmhf-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "ic7100.tune",
+   "hz": 1874000,
+   "mode": "PKTUSB"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:rhf.m5u",
+   "sha256": "0595aa9d8fd6ffcd4898a4ea53b4b505ffababc7fe48ab2715a948ae702d2172",
+   "seconds": 200,
+   "timeout": 260,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "ic7100",
+   "args": [
+    "send",
+    "job:tone2k-150s.wav",
+    "--freq",
+    "1874000",
+    "--force-id",
+    "--max-s",
+    "170"
+   ]
+  },
+  {
+   "do": "ic7100.tune",
+   "hz": 440850000
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  }
+ ]
+}
