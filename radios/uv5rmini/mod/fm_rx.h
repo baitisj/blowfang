@@ -1,17 +1,19 @@
 /* fm_rx.h: the AC695N's own FM receiver as a second receiver for a module (receive only).
  *
- * What mod/fmprobe.c found (12-09/12-10, thread "Hack the Mini's FM receiver for SDR"), as a
- * small library: the chip's FM broadcast receiver tunes about 65-189 MHz (2 m on the VCO / 28),
- * and 1.25 m on its local oscillator's 3rd harmonic (3 LO - IF: 223.440 at a tuning of 77.337);
- * its output is an FM discriminator at 601.6 kS/s; its channel filter is a symmetric 64-tap FIR
- * we load ourselves (the n5 lowpass: ~8-9 dB more sensitive on narrow FM than JieLi's 75 kHz
- * broadcast filter); its power estimate (FM ADC_CON bits 31-24) runs freely while bit 4 stays set,
- * refreshed every 40-65 us and settled 1-2 ms after a tune.
+ * What mod/fmprobe.c found (12-09/12-11, thread "Hack the Mini's FM receiver for SDR"), as a
+ * small library: the chip's FM broadcast receiver tunes about 65-194 MHz (2 m on the VCO / 28,
+ * with a fast comparator-driven 128-bank VCO scan across ~3.77-4.61 GHz), and 1.25 m on its
+ * local oscillator's 3rd harmonic (3 LO - IF: 223.440 at a tuning of 77.337); its output is an
+ * FM discriminator at 601.6 kS/s (or complex I/Q via HF_CON1 bit 1, up to 752 kS/s); its channel
+ * filter is a symmetric 64-tap FIR we load ourselves (the n5 lowpass: ~8-9 dB more sensitive on
+ * narrow FM than JieLi's 75 kHz broadcast filter); its power estimate (FM ADC_CON bits 31-24)
+ * runs freely while bit 4 stays set, refreshed every 40-65 us and settled 1-2 ms after a tune.
  *
- * Use: fmrx_init(api) once (the clock tree as the headset modules set it, then JieLi's fm_init
- * order: ~3 s, the VCO's bank scan), fmrx_tune(khz), fmrx_pw() (bigger = stronger, ~1 dB a step,
- * not dBm). The clock change stays until the radio resets: a module using this ends by the
- * watchdog's reset (fmrx_end). JieLi's code linked (cpu.a, Apache-2.0, see NOTICE):
+ * Use: fmrx_init(api) once (the clock tree as the headset modules set it, JieLi's fm_rf_init,
+ * then our 128-bank window-comparator scan: ~3.5 s total), fmrx_tune(khz), fmrx_pw() (bigger =
+ * stronger, ~1 dB a step, not dBm). The clock change stays until the radio resets: a module
+ * using this ends by the watchdog's reset (fmrx_end). JieLi's code linked (cpu.a, Apache-2.0,
+ * see NOTICE):
  *   --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o
  *   --jl-lib cpu.a:fm_rf.c.o --jl-lib cpu.a:fm_init.c.o --jl-lib cpu.a:fm_scan.c.o
  *   --jl-lib cpu.a:fm_inside_api.c.o
@@ -29,6 +31,7 @@
 #define FX_WLA24 FX_R(0x1E1960u)
 #define FX_WLA26 FX_R(0x1E1968u)
 #define FX_WLA27 FX_R(0x1E196Cu)
+#define FX_WLA30 FX_R(0x1E1978u)
 #define FX_CON FX_R(0x1F1700u)
 #define FX_BASE FX_R(0x1F1704u)
 #define FX_ADC_CON FX_R(0x1F1708u)
@@ -157,6 +160,9 @@ uint32_t adc_value_to_voltage(uint32_t vbg, uint32_t val) {
 /* ---- the receiver ---- */
 static uint8_t fx_cfg[36] __attribute__((aligned(4)));
 static uint32_t fx_bank_lo, fx_bank_hi;   /* MHz: the VCO bank table's edges */
+static uint16_t fx_blo[128];              /* MHz: measured lock-window floor per VCO bank */
+static uint8_t fx_bspan[128];             /* MHz: measured lock-window width per VCO bank */
+static uint8_t fx_bscan_ok;               /* 1 when fx_bank_scan() populated fx_blo[] */
 
 /* the n5 channel filter (remez, 64 taps, pass 5 / stop 24 kHz at 601.6 kS/s): taps 0-31, two a
    word, the hardware mirrors the rest (mod/fmprobe.c FP_MODE 13, run mini-fmcf-b) */
@@ -178,6 +184,121 @@ static const uint32_t fx_cs_n5[16] = {
     0x05F805CCu,
     0x06240615u,
 };
+
+/* PLL window comparator (WLA_CON30[6:5], active while WLA_CON24[25,19] are set):
+   0 = locked inside the bank's window, 2 = target below window, 1 = target above window */
+static uint32_t fx_vt(void) {
+  uint32_t v = FX_WLA30;
+  v |= FX_WLA30;
+  v |= FX_WLA30;
+  return (v >> 5) & 3u;
+}
+
+static uint32_t fx_vco_probe(uint8_t bank, uint32_t vco_mhz) {
+  uint32_t x = vco_mhz * 1000u;
+  uint32_t n = x / 48000u, rem = x % 48000u;
+  uint32_t q1 = (rem << 12) / 48000u, r1 = (rem << 12) % 48000u;
+  uint32_t frac = (q1 << 12) | ((r1 << 12) / 48000u);
+  FX_WLA22 = (FX_WLA22 & 0x03FFFFFFu) | ((uint32_t)bank << 26);
+  FX_WLA23 = (FX_WLA23 & ~1u) | ((bank >> 6) & 1u);
+  FX_WLA26 = (FX_WLA26 & ~0xFFF0u) | ((n << 4) & 0xFFF0u);
+  FX_WLA27 = (FX_WLA27 & 0xFF000000u) | (frac & 0xFFFFFFu);
+  FX_TX_FREQ = (n << 24) | (frac & 0xFFFFFFu);
+  FX_WLA24 &= ~0x4000u;
+  delay(50);
+  FX_WLA24 |= 0x4000u;
+  delay(2000);
+  return fx_vt();
+}
+
+/* binary-search all 128 VCO banks using the PLL window comparator (JieLi's vco_trim_freq caps
+   its scan at vco_min + 500 ~ 4.265 GHz; all 128 banks lock gaplessly across ~3.77-4.61 GHz,
+   mod/fmprobe.c FP_MODE 19 run mini-fmrange1-a). Falls back cleanly to fm_bank_get() on error. */
+static int fx_bank_scan(void) {
+  FX_WLA23 = (FX_WLA23 & ~(0x780u | 0x38F00000u)) | (7u << 7) | 0x10200000u;
+  FX_WLA24 = (FX_WLA24 & ~0x103FB8u) | 0x100620u | (1u << 25) | (1u << 19);
+  delay(100);
+  if (fx_vco_probe(64u, 3000u) != 2u || fx_vco_probe(64u, 5000u) != 1u) {
+    FX_WLA24 &= ~((1u << 25) | (1u << 19));
+    fx_bscan_ok = 0;
+    return 0;
+  }
+  uint32_t slo = 0xFFFFFFFFu, shi = 0, found = 0;
+  for (uint32_t b = 0; b < 128u; b++) {
+    fx_blo[b] = 0;
+    fx_bspan[b] = 0;
+    uint32_t a = 3300u, c = 5100u, hit = 0;
+    for (int it = 0; it < 16 && a <= c; it++) {
+      uint32_t mid = (a + c) >> 1;
+      uint32_t vt = fx_vco_probe((uint8_t)b, mid);
+      if (vt == 3u) {
+        delay(500);
+        vt = fx_vt();
+      }
+      if (vt == 0u) {
+        hit = mid;
+        break;
+      }
+      if (vt == 2u) a = mid + 1u;
+      else if (vt == 1u) {
+        if (!mid) break;
+        c = mid - 1u;
+      } else {
+        break;
+      }
+    }
+    if (hit) {
+      uint32_t wlo = hit, whi = hit;
+      for (int k = 0; k < 24 && wlo >= 3302u; k++) {
+        if (fx_vco_probe((uint8_t)b, wlo - 2u) != 0u) break;
+        wlo -= 2u;
+      }
+      for (int k = 0; k < 24 && whi <= 5098u; k++) {
+        if (fx_vco_probe((uint8_t)b, whi + 2u) != 0u) break;
+        whi += 2u;
+      }
+      uint32_t span = whi - wlo;
+      fx_blo[b] = (uint16_t)wlo;
+      fx_bspan[b] = (uint8_t)(span > 255u ? 255u : span);
+      if (wlo < slo) slo = wlo;
+      if (whi > shi) shi = whi;
+      found++;
+    }
+    if ((b & 7u) == 7u) FX->poll();
+  }
+  FX_WLA24 &= ~((1u << 25) | (1u << 19));
+  delay(100);
+  if (found >= 32u && shi > slo + 300u) {
+    fx_bank_lo = slo;
+    fx_bank_hi = shi;
+    fx_bscan_ok = 1;
+    return 1;
+  }
+  fx_bscan_ok = 0;
+  return 0;
+}
+
+static uint8_t fx_bank_get(uint32_t vco_mhz) {
+  if (!fx_bscan_ok) return fm_bank_get(vco_mhz);
+  uint8_t best = 0;
+  int32_t best_m = -1;
+  uint32_t best_d = 0xFFFFFFFFu;
+  for (uint32_t b = 0; b < 128u; b++) {
+    uint32_t lo = fx_blo[b];
+    if (!lo) continue;
+    uint32_t hi = lo + fx_bspan[b];
+    if (vco_mhz >= lo && vco_mhz <= hi) {
+      uint32_t dl = vco_mhz - lo, dh = hi - vco_mhz;
+      int32_t m = (int32_t)(dl < dh ? dl : dh);
+      if (m > best_m) best_m = m, best = (uint8_t)b;
+    } else if (best_m < 0) {
+      uint32_t mid = (lo + hi) >> 1;
+      uint32_t d = mid > vco_mhz ? mid - vco_mhz : vco_mhz - mid;
+      if (d < best_d) best_d = d, best = (uint8_t)b;
+    }
+  }
+  return best;
+}
 
 /* the divider 4 x dy that keeps the VCO nearest the table's middle (dy 6 = 24 and up: below 6
    the field aliases to 24 / 28), 0 when none fits */
@@ -217,7 +338,7 @@ static int fmrx_tune(uint32_t khz) {
   FX_WLA22 &= 0x03FFFFFFu;
   FX_WLA23 &= ~1u;
   FX_WLA23 |= (dy & 15u) << 7;
-  bank = fm_bank_get(x / 1000u);
+  bank = fx_bank_get((x + 500u) / 1000u);
   FX_WLA22 |= (uint32_t)bank << 26;
   FX_WLA23 |= (bank >> 6) & 1u;
   n = x / 48000u;
@@ -272,7 +393,8 @@ static void fx_hw_init_n5(void) {
 }
 
 /* the clock tree (the headset modules' steps, the system clock left at 48 MHz), JieLi's
-   configuration and VCO trim, the receiver with the n5 filter; 0 if the bank table is empty */
+   configuration and VCO trim, our 128-bank comparator scan, and the receiver with the n5 filter;
+   0 if the bank table is empty */
 static int fmrx_init(const mm_api_t *api) {
   FX = api;
 #ifdef HS_CLK_H
@@ -292,8 +414,6 @@ static int fmrx_init(const mm_api_t *api) {
   FX_CLK_CON1 = (FX_CLK_CON1 & ~0xC00000u) | 0x400000u;
   fm_rf_init(0);
   api->poll();
-  fx_hw_init_n5();
-  api->poll();
   fx_bank_lo = 0xFFFFFFFFu;
   fx_bank_hi = 0;
   for (int i = 0; i < 80; i++) {
@@ -303,6 +423,10 @@ static int fmrx_init(const mm_api_t *api) {
     if (v > fx_bank_hi) fx_bank_hi = v;
   }
   if (!fx_bank_hi) fx_bank_lo = vco_min, fx_bank_hi = vco_max;
+  fx_bank_scan();
+  api->poll();
+  fx_hw_init_n5();
+  api->poll();
   return fx_bank_hi > fx_bank_lo;
 }
 
@@ -314,7 +438,7 @@ static void fmrx_end(void) {
   for (;;) {}
 }
 
-/* where a frequency can be heard: the fundamental (65-189 MHz), or 1.25 m on the LO's 3rd
+/* where a frequency can be heard: the fundamental (~65-194 MHz), or 1.25 m on the LO's 3rd
    harmonic (3 LO - IF); returns the tuning in kHz, 0 if neither */
 static uint32_t fmrx_reach(uint32_t khz) {
   if (khz >= 220000u && khz <= 226000u) {

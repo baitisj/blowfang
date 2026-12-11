@@ -83,7 +83,7 @@
                                           16: filter retune + fast signal meter (fp_meter);
                                           17: the register corners (fp_regcorners), PR 465's run 1;
                                           18: the envelope (fp_envelope), PR 465's run 2;
-                                          19: frequency-range expansion (fp_range), FP_RNG_SUB 1-4 */
+                                          19: frequency-range expansion (fp_range), FP_RNG_SUB 1-5 */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -2443,7 +2443,10 @@ static void fp_envelope(void) {
  *                    tank bit sweep (FP_RG_LNA_SWEEP=1).
  *   4 (rg_direct_if): test all four (CLK_CON1[23:22], ADC_CON[3:2]) IF modes in I/Q mode
  *                    (2143 / 1875 / 1500 kHz and ~752 kS/s), locate the exact IF of ADC_CON[3:2]=00
- *                    on FP_LISTEN_KHZ, and probe direct-IF HF feedthrough (LO parked + LO bits off). */
+ *                    on FP_LISTEN_KHZ, and probe direct-IF HF feedthrough (LO parked + LO bits off).
+ *   5 (rg_wla26):    characterize WLA_CON26 bits 17-18 (VCO bank lock sweep across 800-9600 MHz
+ *                    and carrier re-lock across candidate ref scalings), test WLA_CON26[31:20],
+ *                    and check the BK4829 band switch on 2 m (FP_LISTEN_KHZ). */
 #if FP_MODE == 19
 #ifndef FP_RNG_SUB
 #define FP_RNG_SUB 1
@@ -3137,6 +3140,237 @@ static void rg_direct_if(void) {
   }
 }
 
+/* ---- Trial 5 (FP_RNG_SUB 5): WLA_CON26[18:17] & [31:20] + 2 m BK4829 band-switch check ---- */
+static u32 rg_tune_vco_ref(u32 vco_khz, u32 dy, int bank, u32 ref_khz, int comp_on) {
+  WLA23 &= ~0x780u;
+  WLA22 &= 0x03FFFFFFu;
+  WLA23 &= ~1u;
+  WLA23 &= ~0x38F00000u;
+  delay(1);
+  WLA23 |= 0x10200000u;
+  WLA24 &= ~0x103FB8u;
+  delay(1);
+  WLA24 |= 0x100620u;
+  if (comp_on) WLA24 |= (1u << 25) | (1u << 19);
+  else WLA24 &= ~((1u << 25) | (1u << 19));
+  WLA23 &= ~0x780u;
+  WLA22 &= 0x03FFFFFFu;
+  WLA23 &= ~1u;
+  WLA23 |= (dy & 15u) << 7;
+  u8 b = bank >= 0 ? (u8)bank : fm_bank_get(vco_khz / 1000u);
+  WLA22 |= (u32)b << 26;
+  WLA23 |= (b >> 6) & 1u;
+  u32 n = vco_khz / ref_khz, rem = vco_khz % ref_khz;
+  u32 q1 = (rem << 12) / ref_khz, r1 = (rem << 12) % ref_khz;
+  u32 frac = (q1 << 12) | ((r1 << 12) / ref_khz);
+  WLA26 &= ~0xFFF0u;
+  WLA27 &= 0xFF000000u;
+  WLA26 |= (n << 4) & 0xFFF0u;
+  WLA27 |= frac & 0xFFFFFFu;
+  FM_TX_FREQ = (n << 24) | (frac & 0xFFFFFFu);
+  WLA24 &= ~0x4000u;
+  delay(50);
+  WLA24 |= 0x4000u;
+  delay(1000);
+  return fp_vt();
+}
+
+static int rg_find_lock_bank(u32 vco_khz, u32 dy, u32 ref_khz) {
+  for (int seg = 0; seg < 128; seg += 16) {
+    int lo = 0, hi = 15;
+    while (lo <= hi) {
+      int mid = (lo + hi) >> 1;
+      u32 vt = rg_tune_vco_ref(vco_khz, dy, seg + mid, ref_khz, 1);
+      if (vt == 0) return seg + mid;
+      /* within each 16-bank family, frequency decreases as sub increases (0 = highest, 15 = lowest):
+         vt == 2 (target below bank) -> try higher sub; vt == 1 (target above bank) -> lower sub */
+      if (vt == 2) lo = mid + 1;
+      else if (vt == 1) hi = mid - 1;
+      else break;
+    }
+  }
+  return -1;
+}
+
+static void rg_wla26(void) {
+  u32 khz = (FP_LISTEN_KHZ > 65000u && FP_LISTEN_KHZ < 188000u) ? FP_LISTEN_KHZ - 10u : 145740u;
+  if (FP_RG_DIV_KHZ) khz = FP_RG_DIV_KHZ;
+  u32 dy = fp_dy(khz);
+  if (!dy) khz = 145740u, dy = fp_dy(khz);
+  if (FP_RG_DY) dy = FP_RG_DY;
+  fp_tune(khz, dy);
+  rg_comp_en(1);
+  rg_iq_enable();
+
+  u32 w26_base = WLA26;
+  int pw, nz;
+  fp_level(&pw, &nz);
+  rg_iq_res_t base;
+  rg_iq_probe(&base);
+  ln_start("fp r26 base");
+  ln_int((int32_t)khz);
+  ln_int((int32_t)dy);
+  ln_hex(w26_base, 8);
+  ln_int((int32_t)fp_vt());
+  ln_int(pw);
+  ln_int(base.pk_hz);
+  ln_int(base.snr10);
+  ln_end();
+
+  /* Part A: map locked VCO span across 800-9600 MHz for all 4 states of WLA_CON26[18:17] */
+  static const int bk_list[7] = {
+      0,
+      1,
+      16,
+      48,
+      58,
+      112,
+      127,
+  };
+  for (int m = 0; m < 4 && !fp_stop; m++) {
+    WLA26 = (w26_base & ~(3u << 17)) | ((u32)m << 17);
+    delay(200);
+    for (int i = 0; i < 7 && !fp_stop; i++) {
+      int b = bk_list[i];
+      u32 vt_lo = rg_tune_vco_ref(800000u, dy, b, 48000u, 1);
+      u32 vt_hi = rg_tune_vco_ref(9600000u, dy, b, 48000u, 1);
+      u32 lo = 0, hi = 0, hit = 0;
+      if (vt_lo == 2 && vt_hi == 1) {
+        u32 a = 800u, c = 9600u;
+        for (int it = 0; it < 18 && a <= c; it++) {
+          u32 mid = (a + c) >> 1;
+          u32 vt = rg_tune_vco_ref(mid * 1000u, dy, b, 48000u, 1);
+          if (vt == 3) {
+            delay(500);
+            vt = fp_vt();
+          }
+          if (vt == 0) {
+            hit = mid;
+            break;
+          }
+          if (vt == 2) a = mid + 1u;
+          else if (vt == 1) {
+            if (!mid) break;
+            c = mid - 1u;
+          } else {
+            break;
+          }
+        }
+        if (hit) {
+          lo = hi = hit;
+          for (int k = 0; k < 40 && lo >= 805u; k++) {
+            if (rg_tune_vco_ref((lo - 5u) * 1000u, dy, b, 48000u, 1) != 0) break;
+            lo -= 5u;
+          }
+          for (int k = 0; k < 40 && hi <= 9595u; k++) {
+            if (rg_tune_vco_ref((hi + 5u) * 1000u, dy, b, 48000u, 1) != 0) break;
+            hi += 5u;
+          }
+        }
+      } else {
+        for (u32 v = 800u; v <= 9600u; v += 100u) {
+          if (rg_tune_vco_ref(v * 1000u, dy, b, 48000u, 1) == 0) {
+            if (!lo) lo = v;
+            hi = v;
+          }
+        }
+      }
+      ln_start("fp r26b");
+      ln_int(m);
+      ln_int(b);
+      ln_int((int32_t)lo);
+      ln_int((int32_t)hi);
+      ln_int((int32_t)vt_lo);
+      ln_int((int32_t)vt_hi);
+      ln_end();
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+  WLA26 = w26_base;
+
+  /* Part B: carrier re-lock check on khz across WLA_CON26[18:17] and candidate ref scalings */
+  static const u32 refs[9] = {
+      12000u,
+      16000u,
+      24000u,
+      32000u,
+      36000u,
+      48000u,
+      64000u,
+      72000u,
+      96000u,
+  };
+  u32 vco_nom = 4u * dy * (khz - FP_IF_KHZ);
+  for (int m = 0; m < 4 && !fp_stop; m++) {
+    WLA26 = (w26_base & ~(3u << 17)) | ((u32)m << 17);
+    delay(200);
+    for (int ri = 0; ri < 9 && !fp_stop; ri++) {
+      u32 n_est = vco_nom / refs[ri];
+      if (n_est < 16u || n_est > 250u) continue;
+      int bl = rg_find_lock_bank(vco_nom, dy, refs[ri]);
+      if (bl < 0) continue;
+      u32 vt = rg_tune_vco_ref(vco_nom, dy, bl, refs[ri], 1);
+      A->delay_us(10000);
+      fp_level(&pw, &nz);
+      rg_iq_res_t res;
+      rg_iq_probe(&res);
+      ln_start("fp r26c");
+      ln_int(m);
+      ln_int((int32_t)(refs[ri] / 1000u));
+      ln_int(bl);
+      ln_int((int32_t)vt);
+      ln_int(pw);
+      ln_int(res.dmean);
+      ln_int(res.pk_hz);
+      ln_int(res.snr10);
+      ln_int((int32_t)res.pk_p);
+      ln_int((int32_t)res.flr_p);
+      ln_end();
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+  WLA26 = w26_base;
+  fp_tune(khz, dy);
+  rg_comp_en(1);
+  rg_iq_enable();
+
+  /* Part C: untested upper bits WLA_CON26[31:20] */
+  rg_div_test_reg("w26", &WLA26, 0xFFF00000u, khz, dy);
+
+  /* Part D: 2 m BK4829 band-switch coupling check on khz */
+  static const u32 bk_hz[3] = {
+      440850000u,
+      145750000u,
+      223440000u,
+  };
+  WLA26 = w26_base;
+  fp_tune(khz, dy);
+  rg_comp_en(1);
+  rg_iq_enable();
+  for (int bk = 0; bk < 3 && !fp_stop; bk++) {
+    A->tune(bk_hz[bk], 1);
+    A->delay_us(20000);
+    u32 vt = fp_vt();
+    fp_level(&pw, &nz);
+    rg_iq_res_t res;
+    rg_iq_probe(&res);
+    ln_start("fp r26bk");
+    ln_int(bk);
+    ln_int((int32_t)khz);
+    ln_int((int32_t)vt);
+    ln_int(pw);
+    ln_int(res.dmean);
+    ln_int(res.pk_hz);
+    ln_int(res.snr10);
+    ln_int((int32_t)res.pk_p);
+    ln_int((int32_t)res.flr_p);
+    ln_int((int32_t)res.missed);
+    ln_end();
+    if (A->poll()) fp_stop = 1;
+  }
+  rg_comp_en(0);
+}
+
 static void fp_range(void) {
   ln_start("fp rng sub");
   ln_int(FP_RNG_SUB);
@@ -3149,6 +3383,7 @@ static void fp_range(void) {
   else if (FP_RNG_SUB == 2) rg_divhunt();
   else if (FP_RNG_SUB == 3) rg_harm_iq();
   else if (FP_RNG_SUB == 4) rg_direct_if();
+  else if (FP_RNG_SUB == 5) rg_wla26();
 }
 #endif
 
