@@ -2485,7 +2485,7 @@ static void fp_envelope(void) {
 #define FP_RG_DIV_KHZ 0u                /* trial 2 tuning when nonzero (a /2 LO bit hunt: 2(f-IF)+IF) */
 #endif
 #ifndef FP_RG_DY
-#define FP_RG_DY 0u                     /* trial 2 divider when nonzero (WLA23 bit 11 = dy bit 4 test) */
+#define FP_RG_DY 0u                     /* trial 2/3 divider when nonzero (trial 3: a high VCO on purpose) */
 #endif
 #ifndef FP_RG_HF_ONLY
 #define FP_RG_HF_ONLY 0                 /* trial 4: Part B only (an HF source, no 2 m one) */
@@ -2936,7 +2936,7 @@ static void rg_harm_iq(void) {
   if (FP_RG_HARM == 3u) t_khz = (FP_RG_RF_KHZ + FP_IF_KHZ + 1u) / 3u + FP_IF_KHZ;
   else if (FP_RG_HARM == 5u) t_khz = (FP_RG_RF_KHZ - FP_IF_KHZ + 2u) / 5u + FP_IF_KHZ;
   else t_khz = FP_RG_RF_KHZ;
-  u32 dy = fp_dy(t_khz);
+  u32 dy = FP_RG_DY ? FP_RG_DY : fp_dy(t_khz);
   if (!dy) dy = 6u;
   fp_load_n5(t_khz, dy);
   rg_comp_en(1);
@@ -2959,7 +2959,7 @@ static void rg_harm_iq(void) {
     A->delay_us(20000);
     for (int oi = 0; oi < 3 && !fp_stop; oi++) {
       u32 k = (u32)((int32_t)t_khz + offs[oi]);
-      u32 d = fp_dy(k);
+      u32 d = FP_RG_DY ? FP_RG_DY : fp_dy(k);
       if (!d) d = dy;
       u32 vco = 4u * d * (k - FP_IF_KHZ);
       u32 vt = rg_tune_vco_pm(vco, d, FP_RG_BANK, 2, 1);
