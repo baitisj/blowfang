@@ -1,0 +1,155 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=069 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=131055 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=729 mv=7927 cal=1 nor=C46015 pam=B4
+{
+ "bat": "729",
+ "batt_mv": 7927,
+ "batt_n8": 182,
+ "batt_raw": 729,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -122,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "069",
+ "mod": "4",
+ "mon": "0",
+ "ms": "131055",
+ "mv": "7927",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module hv1.m5u: 11096 bytes, serial 6B1C077C, 118 lines
+   running, serial 6B1C077C
+   module 14:24:41.308: fp start chip 00005e03
+   module 14:24:41.509: fp reg before con 00006b00 base 00000000 adc e0c94377 adc1 8007f9fe hf0 00000000 hf1 00002083 lf 00000000 rx4 00000000 rx5 00000000
+   module 14:24:41.610: fp reg wla19 00000000 22 00000000 23 00000000 24 00000000 26 00000000 27 00000000 30 00000008 clk1 80000000 pll1 1fa030ee
+   module 14:24:41.710: fp clk sys 48000
+   module 14:24:41.810: fp lib [Info]: [FM]====================================================================================
+   module 14:24:41.911: fp lib [Info]: [FM]//                                                                                //
+   module 14:24:42.011: fp lib [Info]: [FM]//                              FM ldo trim start                                 //
+   module 14:24:42.111: fp lib [Info]: [FM]//                                                                                //
+   module 14:24:42.212: fp lib [Info]: [FM]====================================================================================
+   module 14:24:42.212: fp lib [Info]: [FM]fmpll_cp_lev: 0
+   module 14:24:42.312: fp lib [Info]: [FM]adc_vbg = 15
+   module 14:24:42.312: fp lib [Info]: [FM]adc_res = 146
+   module 14:24:42.413: fp lib [Info]: [FM]====== 11368
+   module 14:24:42.413: fp lib [Info]: [FM]FMPLL CP TRIM ABNORMAL
+   module 14:24:42.513: fp lib [Info]: [FM]>>>fm chargpump_trim finish : level is [0]<<<
+   module 14:24:42.613: fp lib [Info]: [FM]======================================================================================
+   module 14:24:42.613: fp lib [Info]: [FM]fmpll_div_lev: 0
+   module 14:24:42.713: fp lib [Info]: [FM]adc_vbg = 27
+   module 14:24:42.714: fp lib [Info]: [FM]adc_res = 147
+   module 14:24:42.814: fp lib [Info]: [FM]====== 6359
+   module 14:24:42.814: fp lib [Info]: [FM]FMPLL DIV TRIM ABNORMAL
+   module 14:24:42.914: fp lib [Info]: [FM]>>>fm divider_trim finish : level is [0]<<<
+   module 14:24:43.015: fp lib [Info]: [FM]======================================================================================
+   module 14:24:43.015: fp lib [Info]: [FM]fmpll_vco1_lev: 0
+   module 14:24:43.115: fp lib [Info]: [FM]adc_vbg = 26
+   module 14:24:43.115: fp lib [Info]: [FM]adc_res = 145
+   module 14:24:43.115: fp lib [Info]: [FM]====== 6513
+   module 14:24:43.215: fp lib [Info]: [FM]FMPLL VCO1 TRIM ABNORMAL
+   module 14:24:43.316: fp lib [Info]: [FM]>>>fm vco1_trim finish : level is [0]<<<
+   module 14:24:43.416: fp lib [Info]: [FM]======================================================================================
+   module 14:24:43.416: fp lib [Info]: [FM]fmrxadc_ref_lev: 0
+   module 14:24:43.516: fp lib [Info]: [FM]adc_vbg = 17
+   module 14:24:43.517: fp lib [Info]: [FM]adc_res = 14
+   module 14:24:43.517: fp lib [Info]: [FM]====== 961
+   module 14:24:43.617: fp lib [Info]: [FM]FM RXADC REF TRIM ABNORMAL
+   module 14:24:43.617: fp lib [Info]: [FM]>>>fm rxadc_ref_trim finish : level is [0]<<<
+   module 14:24:43.717: fp lib [Info]: [FM]======================================================================================
+   module 14:24:43.817: fp lib [Info]: [FM]zero_cnt = 4
+   module 14:24:43.918: fp lib [Info]: [FM]>>>>>>>>> LDO TRIM FAIL : ldo voltage from SARADC abnormal !!!
+   module 14:24:43.918: fp lib [Info]: [FM]chargpump level: [0]
+   module 14:24:44.018: fp lib [Info]: [FM]divider   level: [0]
+   module 14:24:44.018: fp lib [Info]: [FM]vco1      level: [0]
+   module 14:24:44.018: fp lib [Info]: [FM]rxadc ref level: [0]
+   module 14:24:44.118: fp lib [Info]: [FM][3770 : 3784] 3770 0000007f
+   module 14:24:44.219: fp lib [Info]: [FM][3774 : 3794] 3779 0000007e
+   module 14:24:44.219: fp lib [Info]: [FM][3784 : 3804] 3789 0000007d
+   module 14:24:44.319: fp lib [Info]: [FM][3794 : 3814] 3799 0000007c
+   module 14:24:44.319: fp lib [Info]: [FM][3804 : 3824] 3809 0000007b
+   module 14:24:44.419: fp lib [Info]: [FM][3814 : 3834] 3819 0000007a
+   module 14:24:44.419: fp lib [Info]: [FM][3824 : 3846] 3829 00000079
+   module 14:24:44.520: fp lib [Info]: [FM][3834 : 3856] 3840 00000078
+   module 14:24:44.520: fp lib [Info]: [FM][3844 : 3866] 3850 00000077
+   module 14:24:44.620: fp lib [Info]: [FM][3854 : 3876] 3860 00000076
+   module 14:24:44.620: fp lib [Info]: [FM][3864 : 3886] 3870 00000075
+   module 14:24:44.721: fp lib [Info]: [FM][3876 : 3898] 3881 00000074
+   module 14:24:44.721: fp lib [Info]: [FM][3886 : 3908] 3892 00000073
+   module 14:24:44.821: fp lib [Info]: [FM][3896 : 3920] 3902 00000072
+   module 14:24:44.921: fp lib [Info]: [FM][3908 : 3930] 3914 00000071
+   module 14:24:44.921: fp lib [Info]: [FM][3918 : 3940] 3924 00000070
+   module 14:24:45.022: fp lib [Info]: [FM][3918 : 3928] 0 0000005f
+   module 14:24:45.022: fp lib [Info]: [FM][3918 : 3938] 3929 0000005e
+   module 14:24:45.122: fp lib [Info]: [FM][3928 : 3950] 3933 0000005d
+   module 14:24:45.122: fp lib [Info]: [FM][3938 : 3962] 3944 0000005c
+   module 14:24:45.222: fp lib [Info]: [FM][3950 : 3972] 3956 0000005b
+   module 14:24:45.223: fp lib [Info]: [FM][3960 : 3984] 3966 0000005a
+   module 14:24:45.323: fp lib [Info]: [FM][3972 : 3996] 3978 00000059
+   module 14:24:45.323: fp lib [Info]: [FM][3984 : 4006] 3990 00000058
+   module 14:24:45.423: fp lib [Info]: [FM][3994 : 4018] 4000 00000057
+   module 14:24:45.423: fp lib [Info]: [FM][4006 : 4030] 4012 00000056
+   module 14:24:45.524: fp lib [Info]: [FM][4018 : 4042] 4024 00000055
+   module 14:24:45.624: fp lib [Info]: [FM][4030 : 4054] 4036 00000054
+   module 14:24:45.624: fp lib [Info]: [FM][4042 : 4066] 4048 00000053
+   module 14:24:45.724: fp lib [Info]: [FM][4054 : 4078] 4060 00000052
+   module 14:24:45.724: fp lib [Info]: [FM][4066 : 4090] 4072 00000051
+   module 14:24:45.825: fp lib [Info]: [FM][4078 : 4104] 4084 00000050
+   module 14:24:45.825: fp lib [Info]: [FM][4078 : 4086] 0 0000003f
+   module 14:24:45.925: fp lib [Info]: [FM][4078 : 4098] 4091 0000003e
+   module 14:24:45.925: fp lib [Info]: [FM][4086 : 4110] 4092 0000003d
+   module 14:24:46.026: fp lib [Info]: [FM][4098 : 4124] 4104 0000003c
+   module 14:24:46.026: fp lib [Info]: [FM][4110 : 4136] 4117 0000003b
+   module 14:24:46.126: fp lib [Info]: [FM][4122 : 4148] 4129 0000003a
+   module 14:24:46.227: fp lib [Info]: [FM][4136 : 4162] 4142 00000039
+   module 14:24:46.227: fp lib [Info]: [FM][4148 : 4176] 4155 00000038
+   module 14:24:46.327: fp lib [Info]: [FM][4162 : 4188] 4169 00000037
+   module 14:24:46.327: fp lib [Info]: [FM][4174 : 4202] 4181 00000036
+   module 14:24:46.427: fp lib [Info]: [FM][4188 : 4216] 4195 00000035
+   module 14:24:46.428: fp lib [Info]: [FM][4202 : 4228] 4209 00000034
+   module 14:24:46.528: fp lib [Info]: [FM][4214 : 4242] 4221 00000033
+   module 14:24:46.528: fp lib [Info]: [FM][4228 : 4256] 4235 00000032
+   module 14:24:46.628: fp lib [Info]: [FM][4242 : 4270] 4249 00000031
+   module 14:24:46.629: fp lib [Info]: [FM][4256 : 4270] 4263 00000030
+   module 14:24:46.929: fp reg after init con 00004319 base 00005fc2 adc cac551f7 adc1 8007f9fe hf0 00000000 hf1 000020a1 lf 00000000 rx4 00000000 rx5 00000000
+   module 14:24:47.030: fp reg wla19 fe7fac00 22 dbdfd351 23 92225d36 24 01304626 26 0003056d 27 00e17e80 30 00000008 clk1 80400000 pll1 1fb03026
+   module 14:24:47.130: fp vco min 3770 max 4270 banks 3770 4263 dy9-15 117 105 95 86 80 74 69
+   module 14:24:47.230: fp bank 0 3770/127 3779/126 3789/125 3799/124 3809/123 3819/122 3829/121 3840/120 3850/119 3860/118
+   module 14:24:47.331: fp bank 10 3870/117 3881/116 3892/115 3902/114 3914/113 3924/112 3929/94 3933/93 3944/92 3956/91
+   module 14:24:47.431: fp bank 20 3966/90 3978/89 3990/88 4000/87 4012/86 4024/85 4036/84 4048/83 4060/82 4072/81
+   module 14:24:47.532: fp bank 30 4084/80 4091/62 4092/61 4104/60 4117/59 4129/58 4142/57 4155/56 4169/55 4181/54
+   module 14:24:47.532: fp bank 40 4195/53 4209/52 4221/51 4235/50 4249/49 4263/48 0/0 0/0 0/0 0/0
+   module 14:24:47.632: fp bank 50 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 14:24:47.632: fp bank 60 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 14:24:47.733: fp bank 70 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0
+   module 14:24:47.733: fp rng sub 3
+   module 14:25:18.211: fp rh 0 -2 145738 8 1 -40 12117 13571458 81 518 0
+   module 14:25:18.612: fp rh 0 0 145740 8 1 -41 10134 8880098 128 481 0
+   module 14:25:18.913: fp rh 0 2 145742 8 1 -37 8078 25012394 246 496 0
+   module 14:25:19.314: fp rh 1 -2 145738 8 1 -36 12117 37606049 203 522 0
+   module 14:25:19.715: fp rh 1 0 145740 8 1 -36 10134 6617354 98 480 0
+   module 14:25:20.016: fp rh 1 2 145742 8 1 -34 8078 17963728 49 551 0
+   module 14:25:20.417: fp rh 2 -2 145738 8 1 -38 12117 37625284 142 540 0
+   module 14:25:20.818: fp rh 2 0 145740 8 1 -34 10134 6629050 89 484 0
+   module 14:25:21.119: fp rh 2 2 145742 8 1 -33 8078 17137825 72 534 0
+   module 14:25:21.219: fp reg end con 00004319 base 00004bbb adc ddc94377 adc1 8007f9fe hf0 00000000 hf1 00002083 lf 00000000 rx4 00000000 rx5 00000000
+   module 14:25:21.420: fp reg wla19 fe7fac00 22 07dfd351 23 92225c36 24 01304626 26 000305fd 27 00bb900a 30 00000008 clk1 80400000 pll1 1fb03026
+   module 14:25:21.420: fp done
+   module 14:25:21.420: fp end reset
+   module 14:25:29.039:  BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07C sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=967 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=738 mv=8025 cal=1 nor=C46015 pam=B4
+MODULE HUNG 6B1C077C: the watchdog ended it and the image came back up (92.0 s)
