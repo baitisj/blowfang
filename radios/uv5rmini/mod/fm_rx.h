@@ -61,15 +61,21 @@ extern void *fm_dem_buf_t;
 extern uint16_t vco_min, vco_max;
 extern int32_t bta_pll_bank_limit[80];
 
-/* ---- what that code calls back (as mod/fmprobe.c) ---- */
+/* ---- what that code calls back (as mod/fmprobe.c); a headset module has the clock's own
+   already (mod/hs_clk.h, included first) ---- */
+#ifndef HS_CLK_H
 void local_irq_disable(void) {}
 void local_irq_enable(void) {}
 void delay(unsigned n) {
   while (n--) __asm__ volatile("nop");
 }
+#endif
 void delay_2ms(uint32_t n) { FX->delay_us(2000u * n); }
+#ifndef HS_CLK_H
 int printf(const char *fmt, ...) { (void)fmt; return 0; }
+#endif
 int puts(const char *s) { (void)s; return 0; }
+#ifndef HS_CLK_H
 void printf_buf(const void *p, int n) { (void)p, (void)n; }
 void cpu_assert_debug(void) {}
 const int config_asser = 0;
@@ -79,7 +85,9 @@ int strcmp(const char *a, const char *b) {
 }
 const char log_tag_const_v_CLOCK = 0, log_tag_const_i_CLOCK = 0, log_tag_const_d_CLOCK = 0,
            log_tag_const_w_CLOCK = 0, log_tag_const_e_CLOCK = 0;
+#endif
 const char log_tag_const_i_FM = 0, log_tag_const_e_FM = 0;
+#ifndef HS_CLK_H
 void log_print(int level, const char *tag, const char *fmt, ...) { (void)level, (void)tag, (void)fmt; }
 void P33_CON_SET(uint16_t addr, uint8_t start, uint8_t len, uint8_t data);
 void p33_soft_reset(void) { P33_CON_SET(0xA0, 4, 1, 1); }
@@ -92,6 +100,7 @@ struct clock_critical_handler {
 const struct clock_critical_handler clock_critical_handler_begin[1] = {{fx_nop, fx_nop}};
 __asm__(".global clock_critical_handler_end\n"
         ".set clock_critical_handler_end, clock_critical_handler_begin + 8");
+#endif
 void request_irq(uint8_t idx, uint8_t prio, void (*h)(void), uint8_t cpu) { (void)idx, (void)prio, (void)h, (void)cpu; }
 void unrequest_irq(uint8_t idx) { (void)idx; }
 uint8_t get_fm_scan_status(void) { return 0; }
@@ -266,10 +275,15 @@ static void fx_hw_init_n5(void) {
    configuration and VCO trim, the receiver with the n5 filter; 0 if the bank table is empty */
 static int fmrx_init(const mm_api_t *api) {
   FX = api;
-  clk_init_osc_ldos(3);
-  clk_init_osc_cap(11, 11);
-  clk_voltage_init(0, 0, 2, 0);
-  clk_early_init(7, 24000000u, 48000000u);
+#ifdef HS_CLK_H
+  if (!clk_up)                          /* (hs_clk_start has set the same tree, the CPU at 96 MHz) */
+#endif
+  {
+    clk_init_osc_ldos(3);
+    clk_init_osc_cap(11, 11);
+    clk_voltage_init(0, 0, 2, 0);
+    clk_early_init(7, 24000000u, 48000000u);
+  }
   fm_config_dat_t = fx_cfg;
   fm_inside_default_config();
   fm_adc_dat_t = fm_adc_dat;

@@ -259,8 +259,12 @@ def cue(a, track, rate=None):
     got = None
     lo, hi = getattr(a, "min_s", None) or CUE_MIN_S, getattr(a, "max_s", None) or CUE_MAX_S
     floor = getattr(a, "min_peak", None) or 0
+    fsk = getattr(a, "fsk", None)
+    if fsk:             # a link packet is the call: its own length, whatever a radio's Morse adds
+        lo, hi = getattr(a, "min_s", None) or 0.2, getattr(a, "max_s", None) or 30.0
     print(f"cue: listening on {a.listen_hz} Hz up to {a.wait_s:.0f} s for a burst of {lo:g}-{hi:g} s"
-          f"{f', peak {floor:g} or more' if floor else ''}, then {a.what} on {a.hz} Hz", flush=True)
+          f"{f', peak {floor:g} or more' if floor else ''}{f', a link packet with {fsk!r}' if fsk else ''},"
+          f" then {a.what} on {a.hz} Hz", flush=True)
     while got is None and time.time() < t_end:
         rx = Listener(la, rate, q, t_end)
         try:
@@ -273,8 +277,11 @@ def cue(a, track, rate=None):
                     continue
                 secs = len(burst) / FS
                 ok = lo <= secs <= hi and peak >= floor
+                said = ""
+                if ok and fsk:
+                    ok, said = fsk_cue(burst, fsk)
                 print(f"{time.strftime('%H:%M:%S', time.gmtime())}Z cue: heard a burst of {secs:.1f} s, ADC peak "
-                      f"{peak:.0f} of 2047{'' if ok else ' (not a cue: ignored)'}", flush=True)
+                      f"{peak:.0f} of 2047{said}{'' if ok else ' (not a cue: ignored)'}", flush=True)
                 if ok:
                     got = secs
                     break
@@ -284,6 +291,22 @@ def cue(a, track, rate=None):
             raise SystemExit(f"cue: receive stopped: {rx.err}")
     if got is None:
         raise SystemExit(f"cue: no burst on {a.listen_hz} Hz in {a.wait_s:.0f} s")
-    time.sleep(a.delay_s)
-    pb.send(track, a.hz, a.offset_hz, a.gain, rate, a.uri, not getattr(a, "rf_off", False), a.what)
+    n = max(1, int(getattr(a, "repeat", 1) or 1))
+    for i in range(n):
+        time.sleep(a.delay_s if i == 0 else float(getattr(a, "gap_s", 20.0)))
+        if n > 1:
+            print(f"cue: send {i + 1} of {n}", flush=True)
+        pb.send(track, a.hz, a.offset_hz, a.gain, rate, a.uri, not getattr(a, "rf_off", False), a.what)
     return got
+
+
+def fsk_cue(burst, text):
+    """whether a burst holds a link packet (tools/pluto_minilink.py: the K6 and Mini's 64-byte
+    packets, plain FSK 2400) whose data has `text` in it: (ok, what to add to the burst's line).
+    A radio's go key under a test with its cable out (Jeff 2026-12-10: "trigger via FSK")."""
+    import pluto_minilink as ml
+    pkts, line = ml.decode_burst(burst, FS)
+    datas = [bytes(p["data"]) for p in pkts]
+    ok = any(text.encode() in d for d in datas)
+    shown = ", ".join(repr(d.decode("ascii", "replace")) for d in datas) or line
+    return ok, f", packets: {shown}"

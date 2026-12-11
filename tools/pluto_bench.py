@@ -1361,6 +1361,10 @@ def main(argv=None):
     cu.add_argument("--dev", type=float, default=3000.0, help="peak deviation at full scale, Hz")
     cu.add_argument("--peak", type=float, default=None, metavar="HZ", help="as send --peak")
     cu.add_argument("--preemph", action="store_true", help="750 us pre-emphasis (voice)")
+    cu.add_argument("--fsk", default=None, metavar="TEXT",
+                    help="the call is a link packet (tools/pluto_minilink.py) whose data has TEXT: a radio's go key")
+    cu.add_argument("--repeat", type=int, default=1, help="send the WAV this many times after the call")
+    cu.add_argument("--gap-s", type=float, default=20.0, help="between repeats, s")
     tx_args(cu)
     f = sub.add_parser("fsk24")
     f.add_argument("--rounds", type=int, default=20)

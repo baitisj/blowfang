@@ -301,3 +301,20 @@ def test_runner_takes_a_cue_on_the_bench_channels():
 def test_runner_refuses_a_bad_cue(args, why):
     probs = runner_problems(args, freq="bench")
     assert probs and any(why in p for p in probs), probs
+
+
+def test_cue_fsk_packet_is_the_call():
+    """cue --fsk: a burst counts only when a link packet in it carries the text (a radio's go key)"""
+    import pluto_minilink as ml
+    iq = ml.track_iq(ml.over_track([b"FM GO"], 1), offset_hz=1500.0)
+    ok, said = pp.fsk_cue(iq, "FM GO")
+    assert ok and "FM GO" in said
+    assert not pp.fsk_cue(iq, "OTHER")[0]
+
+
+def test_runner_bounds_cue_repeats():
+    base = ["cue", "job:a.wav", "--hz", "145750000", "--listen-hz", "440850000", "--gain", "-35"]
+    assert runner_problems(base + ["--fsk", "FM GO", "--repeat", "4", "--gap-s", "20", "--wait-s", "1400"],
+                           freq="bench") == []
+    assert runner_problems(base + ["--repeat", "9"], freq="bench")
+    assert runner_problems(base + ["--repeat", "8", "--gap-s", "60", "--wait-s", "1700"], freq="bench")

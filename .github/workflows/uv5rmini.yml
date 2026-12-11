@@ -212,6 +212,9 @@ jobs:
           JL_LIBA="$HOME/jieli/liba" python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/miccodec.c \
             --jl-lib media.a:audio_adc.c.o --level 3 -D MC_CABLE_OUT=1 -D MC_CUE=1 -D REC_MS=46000u \
             -D MC_TALK_MS=6000u -D RAW_MS=4500u -o "$RUNNER_TEMP/mods/miccodec-out.m5u"
+          # the speaker check (mod/dacprobe.c: JieLi's audio DAC driver from media.a)
+          JL_LIBA="$HOME/jieli/liba" python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/dacprobe.c \
+            --level 2 --jl-lib media.a:audio_dac.c.o -o "$RUNNER_TEMP/mods/dacprobe.m5u"
           # the level module as the simulator runs it: two seconds, not sixty
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/levels.c -D LV_S=2 \
             -o "$RUNNER_TEMP/mods/levels2.m5u"
@@ -408,6 +411,19 @@ jobs:
             c/fixed/fx_math.c \
             c/fixed/sotto_fx_dec.c \
             c/fixed/sotto_fx_lr.c
+          # the FM receiver heard in the headset (mod/hsfm.c): the host + 96 MHz + mod/fm_rx.h
+          # (JieLi's FM objects from cpu.a), in the bench's form; no name twice
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsfm.c --level 5 \
+            -D HAG_DIAL_BACK=0 \
+            -D FH_AUTO=0 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            --jl-lib cpu.a:fm_rf.c.o --jl-lib cpu.a:fm_init.c.o --jl-lib cpu.a:fm_scan.c.o \
+            --jl-lib cpu.a:fm_inside_api.c.o \
+            -o "$RUNNER_TEMP/mods/hsfm.m5u"
+          python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/hshost.c -- \
+            radios/uv5rmini/mod/hs_clk.h \
+            radios/uv5rmini/mod/fm_rx.h \
+            radios/uv5rmini/mod/hsfm.c
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"
