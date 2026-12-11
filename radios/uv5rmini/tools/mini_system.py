@@ -100,6 +100,9 @@ cal, nor  (image 7 on) 1 when the image read the factory's amplifier tables from
 pam       (image 7 on) the most a module's transmission may ask of the amplifier where the
           radio listens, hex: the factory's low-power bias there (B4 on 70 cm on our radio),
           20 without the calibration
+icrc      (images after 7311f95) the CRC-16 of the running image's body, read from its own head
+          in the flash: bytes 12 and 13 of the system.img that was flashed, little-endian, so
+          the line proves which build runs when the image's number stayed the same
 key       FF none, FE more than one, D0..D3 a direct key, column and row of a matrix key
 ptt       1 PTT-A, 2 the second PTT, 3 both
 
@@ -467,6 +470,8 @@ def selftest():
           and d["batt_mv"] == 7949 == int(d["mv"]) and d["tx_power_ok"] == 1
           and parse(line7.replace("bat=731 mv=7949", "bat=580 mv=6307"))["tx_power_ok"] == 0
           and d["nor"] == "C46015" and d["pa_most"] == 180 and d["dbm_est"] == -92 and d["keys"] == "none")
+    d = parse(line7.replace("BFSY 7", "BFSY 9") + " icrc=3A5C")
+    check("a report with the image's own checksum at the end", d is not None and d["icrc"] == "3A5C")
     r = parse_rx("BFSY 4 rx hz=162550000 lv=06C no=45 gl=60 sq=0 ms=11931")
     check("the measuring line, and a report is not one",
           r is not None and r["hz"] == "162550000" and r["dbm_est"] == -120 and r["no"] == "45" and parse_rx(four) is None

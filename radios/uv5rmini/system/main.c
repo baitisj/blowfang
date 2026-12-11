@@ -19,7 +19,7 @@
  *   cable    9600 baud on the K-plug. One line at the start, one for every change of the keys,
  *            and one in answer to "BFID": BFSY 7 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000
  *            lv=... sq=. mon=. tune=. tkf=. ms=...... wd=.. mod=. key=.. ptt=. lcdfault=.
- *            bat=... mv=.... cal=. nor=...... pam=..
+ *            bat=... mv=.... cal=. nor=...... pam=.. icrc=....
  *            (hz and ms in decimal: where it listens, and the image's clock; lv register
  *            0x67's nine bits, half a dB a step; sq the chip's squelch bit; tune 1 when the
  *            chip read the frequency back and says it receives; tkf 1 when the timer did not
@@ -31,7 +31,9 @@
  *            or the last one read while a module runs; cal 1 when the factory's bias tables
  *            were read from the settings flash and can be believed, nor that flash's ID; pam
  *            the most a module's transmission may ask of the amplifier where the receiver is
- *            tuned, hex: the factory's low-power bias there, 20 without the calibration)
+ *            tuned, hex: the factory's low-power bias there, 20 without the calibration;
+ *            icrc the CRC-16 of this image's body from its own head in the flash, bytes 12
+ *            and 13 of system.img, so the line tells which build runs when the number does not)
  *            "BFRS" is answered with a short line for measuring: BFSY 7 rx hz=... lv=...
  *            no=.. gl=.. sq=. ms=...... (no and gl: the chip's noise and glitch readings)
  *            "BFTU", the frequency in Hz and a line end ("BFTU162550000") tunes, then the BFID line
@@ -444,6 +446,8 @@ static char *put_rx(char *p)
 
 static u32 batt_last;                   /* the battery as the last report read it */
 
+extern const u8 sys_head[16];           /* sys.ld: the head the core checked, in the flash */
+
 static void report(void)
 {
     char t[240], *p = t;
@@ -474,6 +478,7 @@ static void report(void)
     p = put_hex(put_str(p, " cal="), (u32)cal_ok(), 1);
     p = put_hex(put_str(p, " nor="), cal_id(), 6);
     p = put_hex(put_str(p, " pam="), rf_tx_pa_max(), 2);
+    p = put_hex(put_str(p, " icrc="), sys_head[12] | (u32)sys_head[13] << 8, 4);
     *p = 0;
     sys_say(t);
 }
