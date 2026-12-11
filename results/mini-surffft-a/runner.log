@@ -1,0 +1,43 @@
+2026-12-11T08:54:14Z job mini-surffft-a by surfiq, checkout /home/baitisj/blowfang-work/worktrees/inbox-6ff0e52f082d at 6ff0e52f082da080921fba9a0bff4f5f46373f68
+2026-12-11T08:54:14Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6ff0e52f082d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-11T08:54:14Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=078 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=1138416 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=729 mv=7927 cal=1 nor=C46015 pam=B4
+2026-12-11T08:54:14Z   {
+2026-12-11T08:54:14Z    "bat": "729",
+2026-12-11T08:54:14Z    "batt_mv": 7927,
+2026-12-11T08:54:14Z    "batt_n8": 182,
+2026-12-11T08:54:14Z    "batt_raw": 729,
+2026-12-11T08:54:14Z    "bop": "250",
+2026-12-11T08:54:14Z    "build": 9,
+2026-12-11T08:54:14Z    "bus": "0A",
+2026-12-11T08:54:14Z    "cal": "1",
+2026-12-11T08:54:14Z    "dbm_est": -114,
+2026-12-11T08:54:14Z    "hz": "440850000",
+2026-12-11T08:54:14Z    "key": "FF",
+2026-12-11T08:54:14Z    "keys": "none",
+2026-12-11T08:54:14Z    "lcdfault": "0",
+2026-12-11T08:54:14Z    "lv": "078",
+2026-12-11T08:54:14Z    "mod": "5",
+2026-12-11T08:54:14Z    "mon": "0",
+2026-12-11T08:54:14Z    "ms": "1138416",
+2026-12-11T08:54:14Z    "mv": "7927",
+2026-12-11T08:54:14Z    "nor": "C46015",
+2026-12-11T08:54:14Z    "pa_most": 180,
+2026-12-11T08:54:14Z    "pam": "B4",
+2026-12-11T08:54:14Z    "ptt": "0",
+2026-12-11T08:54:14Z    "r30": "BFF1",
+2026-12-11T08:54:14Z    "rf": "4829",
+2026-12-11T08:54:14Z    "rf_chip_ok": true,
+2026-12-11T08:54:14Z    "spi": "41BB07FF",
+2026-12-11T08:54:14Z    "spi_id": "83760F",
+2026-12-11T08:54:14Z    "sq": "0",
+2026-12-11T08:54:14Z    "tkf": "0",
+2026-12-11T08:54:14Z    "tune": "1",
+2026-12-11T08:54:14Z    "tx_power_ok": 1,
+2026-12-11T08:54:14Z    "wd": "1C"
+2026-12-11T08:54:14Z   }
+2026-12-11T08:54:14Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=078 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=1138416 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=729 mv=7927 cal=1 nor=C46015 pam=B4
+2026-12-11T08:54:14Z step 1 (mini.system) rc=0
+2026-12-11T08:54:14Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6ff0e52f082d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-surffft-a/surffft.m5u 320
+2026-12-11T08:54:16Z step 2 (mini.system) rc=0
+2026-12-11T08:59:47Z step 3 (wait) rc=1 (no /surf 2m/ in /home/baitisj/blowfang-work/runs/queue/mini-surffft-a/mini-system.out)
+2026-12-11T08:59:47Z job mini-surffft-a failed: step 3 (wait): no /surf 2m/ in /home/baitisj/blowfang-work/runs/queue/mini-surffft-a/mini-system.out
