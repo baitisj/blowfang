@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-surffm-hands-a",
-   "who": "fmprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-surffm-hands-a",
+  "who": "fmprobe",
+  "since": "2026-12-11T00:52:44Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-11T00:52:37Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "module running",
   "since": "2026-12-10T22:22:54Z"
  },
- "updated": "2026-12-11T00:52:37Z"
+ "updated": "2026-12-11T00:52:44Z"
 }
