@@ -1808,6 +1808,8 @@ static void fp_meter(void) {
  *   32 = every word 0), a raw half ("fp iq NAME" / "fp w") at the first FP_R1_DUMPS odd steps, and
  *   the same half with the tuner FP_TAP_OFF kHz above the Pluto ("NAME+"): an I/Q or IF stream
  *   shows the tone's line on the other side there, a discriminator only flips its mean.
+ * First (after mini-fmcorner-a found HF_CON1 bit 1 = interleaved I/Q): "fp iql" still pictures of
+ *   the buffer in I/Q mode (bits 1, 2, 1+2), the DMA stopped right after a half switch.
  * Trial 1: HF_CON1 (the live DMA control) "fp hm WHAT was ones zeros" hold masks, running, with
  *   HF_CON1 bit 0 clear and with ADC_CON bit 0 clear; then every bit that held (not 0, 5, 6, 7)
  *   toggled alone ("hf1.bN") and every neighbouring pair of them ("hf1.pN" = N and N+1).
@@ -1824,6 +1826,10 @@ static void fp_meter(void) {
 #if FP_MODE == 17
 #ifndef FP_R1_DUMPS
 #define FP_R1_DUMPS 8
+#endif
+#ifndef FP_R1_T1STEPS
+#define FP_R1_T1STEPS 0                              /* trial 1's single bits and pairs (done in
+                                                        mini-fmcorner-a; bits 2 and 1+2 fill tap[]) */
 #endif
 #ifndef FP_R1_FLIP
 #define FP_R1_FLIP 1
@@ -1869,6 +1875,7 @@ static void r1_measure(const char *nm, int base) {
   if (!base) r1_dumps++;
   fp_dump(nm, snap, 512, r1_khz, pw);
   if (!FP_R1_FLIP) return;
+  int32_t m0 = st_mean, s0 = st_sd, c0 = st_r1;      /* the tuned side's, for the caller */
   u32 up = FP_LISTEN_KHZ + FP_TAP_OFF;
   fp_tune(up, fp_dy(up));
   A->delay_us(20000);
@@ -1880,6 +1887,7 @@ static void r1_measure(const char *nm, int base) {
   fp_dump(stepnm, snap, 512, up, pw);
   fp_tune(r1_khz, r1_dy);
   A->delay_us(20000);
+  st_mean = m0, st_sd = s0, st_r1 = c0;
 }
 /* after a step's register is back: the stream still running, or fm_init's order again */
 static void r1_check(const char *nm) {
@@ -1938,6 +1946,25 @@ static void r1_try(const char *nm, volatile u32 *reg, u32 v) {
   *reg = was;
   r1_check(nm);
 }
+static void r1_iqlayout(const char *nm, u32 bits, u32 len, u32 n) {
+  u32 h = FM_HF_CON1 & ~0x40u;
+  fp_canary();
+  FM_HF_CON1 = (h & ~0xFF00u) | (len << 8) | bits;
+  A->delay_us(20000);
+  u32 b = FM_HF_CON1 & 0x20u, spin = 0, now;
+  while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+  FM_HF_CON1 = ((h & ~0xFF00u) | (len << 8) | bits) & ~1u;   /* the DMA stopped: a still picture */
+  u32 hf = FM_HF_CON1;
+  ln_start("fp iql ");
+  ln_raw(nm);
+  ln_hex(hf, 8);
+  ln_int((int32_t)(now >> 5));
+  ln_int((int32_t)fp_extent());
+  ln_end();
+  fp_dump(nm, tap, n, r1_khz, 0);
+  FM_HF_CON1 = h;
+  r1_check(nm);
+}
 static void fp_regcorners(void) {
   int pw, nz;
   r1_khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF);
@@ -1958,12 +1985,21 @@ static void fp_regcorners(void) {
   ln_int((int32_t)b_ext);
   ln_end();
 
+  /* the I/Q stream (HF_CON1 bit 1, run mini-fmcorner-a): the DMA stopped right after a half
+     switch, so the buffer holds a still picture; "fp iql NAME hf1 half ext" then its words */
+  r1_iqlayout("iq.b1", 2u, 0x20u, TAP_N);           /* 3,072 words in mini-fmcorner-a */
+  r1_iqlayout("iq.b2", 4u, 0x10u, 2048u);           /* half length: bit 2 and 1+2 reached */
+  r1_iqlayout("iq.b12", 6u, 0x10u, 2048u);          /* tap's end at 0x20 */
+
   /* trial 1: HF_CON1 */
   u32 w = r1_holds3("hf1.", &FM_HF_CON1, 0xFFFFFFFFu, &FM_HF_CON1);
-  w &= ~0xE1u;                                       /* enable, half, clear, pending */
+  w &= ~0xFFE1u;                                     /* enable, half, clear, pending, and [15:8]:
+                                                        the DMA length (mini-fmcorner-a: 0x00 and
+                                                        0xA0 ran past tap[] and hung the module) */
   ln_start("fp r1 hf1 held");
   ln_hex(w, 8);
   ln_end();
+  if (!FP_R1_T1STEPS) w = 0;
   for (int b = 1; b < 32 && !fp_stop; b++) {
     if (!(w & (1u << b))) continue;
     u32 h = FM_HF_CON1 & ~0x40u;
