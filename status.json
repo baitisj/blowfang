@@ -6,43 +6,43 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-11T06:11:58Z",
+ "last_poll": "2026-12-11T06:13:34Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-11T06:03:05Z",
+   "utc": "2026-12-11T06:13:08Z",
    "state": "CHARGER",
-   "why": "8560 mV: on the charger or just off it",
-   "mv": 8560,
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
    "bars": 4,
-   "seen": "2026-12-11T06:03:05Z"
+   "seen": "2026-12-11T06:13:08Z"
   },
   "uv21": {
-   "utc": "2026-12-11T06:03:05Z",
+   "utc": "2026-12-11T06:13:08Z",
    "state": "UNKNOWN",
    "why": "the UV-21 cable: not in /home/baitisj/blowfang-work/state/cables.json (a serial.identify job with --save maps it)",
    "seen": "2026-12-06T17:33:15Z"
   },
   "rt950": {
-   "utc": "2026-12-11T06:03:30Z",
+   "utc": "2026-12-11T06:13:33Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-11T06:03:30Z"
+   "seen": "2026-12-11T06:13:33Z"
   },
   "uv380": {
-   "utc": "2026-12-11T06:03:30Z",
+   "utc": "2026-12-11T06:13:33Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-11T06:03:31Z",
+   "utc": "2026-12-11T06:13:33Z",
    "state": "OK",
-   "why": "7830 mV (reading 720 of 1023, 180 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 720,
+   "why": "7862 mV (reading 723 of 1023, 180 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 723,
    "n8": 180,
-   "mv": 7830,
-   "seen": "2026-12-11T06:03:31Z"
+   "mv": 7862,
+   "seen": "2026-12-11T06:13:33Z"
   }
  },
  "saver": {
@@ -52,5 +52,5 @@
   "last": "started",
   "since": "2026-12-11T06:12:16Z"
  },
- "updated": "2026-12-11T06:12:21Z"
+ "updated": "2026-12-11T06:13:34Z"
 }
