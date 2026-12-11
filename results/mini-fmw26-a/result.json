@@ -1,12 +1,62 @@
 {
  "id": "mini-fmw26-a",
- "status": "running",
- "since": "2026-12-11T14:59:06Z",
+ "who": "fmprobe",
+ "started": "2026-12-11T14:59:08Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T14:59:08Z",
+   "ended": "2026-12-11T14:59:08Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T14:59:08Z",
+   "ended": "2026-12-11T14:59:10Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-11T14:59:10Z",
+   "ended": "2026-12-11T14:59:36Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-11T14:59:36Z",
+   "ended": "2026-12-11T15:03:45Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-11T15:03:45Z",
+   "ended": "2026-12-11T15:05:15Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-110aa3e88a2b",
+ "head": "110aa3e88a2b7092ebdb6e1c32a311517bc0b653",
+ "ended": "2026-12-11T15:05:15Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f5701005494c8a2bbb4514632a3ee85385a62d45",
   "path": "jobs/mini-fmw26-a"
  },
  "runner_commit": "110aa3e88a2b7092ebdb6e1c32a311517bc0b653",
- "updated": "2026-12-11T14:59:06Z"
+ "updated": "2026-12-11T15:05:15Z"
 }
