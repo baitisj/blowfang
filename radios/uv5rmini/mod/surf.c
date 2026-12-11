@@ -1364,6 +1364,9 @@ static void pan_run(uint32_t ckhz, int autoz) {
   M->fill(0, 0, SCR_W, SCR_H, 0);
   pan_head(ckhz, z);
   M->say("pan on");
+  u_tune(ckhz * 1000u, 1);      /* the BK4829 on VHF too: the FM receiver hears ~7 dB more on 2 m
+                                   with it there than on 70 cm (run mini-fmw26-a); SURF tunes it
+                                   back to its middle after */
 #if SURF_GO
   if (!go_wait) fz_go();
 #endif
@@ -1494,7 +1497,7 @@ static void pan_run(uint32_t ckhz, int autoz) {
   pan_load(2, 0);                                 /* n5 again for the watch */
   fmw_park();
 #endif
-  if (g_s) g_s->sdirty = 1, g_s->hdirty = 1;
+  if (g_s) g_s->sdirty = 1, g_s->hdirty = 1, g_s->tuned = 0;
 }
 
 #if SURF_FFT
