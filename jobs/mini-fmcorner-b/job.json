@@ -1,0 +1,42 @@
+{
+ "id": "mini-fmcorner-b",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmcorner2.m5u",
+   "sha256": "228a87f3e8f65e6327679840a5110184e683a7b8e10bf7bd97ec8e27a1ff1f27",
+   "seconds": 420,
+   "timeout": 480,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 25
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:tone1k-300s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--peak",
+    "500"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  }
+ ]
+}
