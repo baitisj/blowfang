@@ -1,12 +1,62 @@
 {
  "id": "mini-fmrange4-a",
- "status": "running",
- "since": "2026-12-11T06:42:06Z",
+ "who": "fmprobe",
+ "started": "2026-12-11T06:42:08Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T06:42:08Z",
+   "ended": "2026-12-11T06:42:09Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T06:42:09Z",
+   "ended": "2026-12-11T06:42:11Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-11T06:42:11Z",
+   "ended": "2026-12-11T06:42:36Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-11T06:42:36Z",
+   "ended": "2026-12-11T06:44:45Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-11T06:44:45Z",
+   "ended": "2026-12-11T06:45:45Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8",
+ "head": "709d3b3a02c8e323df79fd1cde5f5138c2ab8126",
+ "ended": "2026-12-11T06:45:45Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7906 mV (reading 727 of 1023, 181 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 727,
+   "n8": 181,
+   "mv": 7906
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "39490ae10da62359eddb8aba5b23cd0868a151bd",
   "path": "jobs/mini-fmrange4-a"
  },
  "runner_commit": "709d3b3a02c8e323df79fd1cde5f5138c2ab8126",
- "updated": "2026-12-11T06:42:06Z"
+ "updated": "2026-12-11T06:45:46Z"
 }
