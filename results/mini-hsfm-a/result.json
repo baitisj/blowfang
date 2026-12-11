@@ -1,12 +1,97 @@
 {
  "id": "mini-hsfm-a",
- "status": "running",
- "since": "2026-12-11T02:48:03Z",
+ "who": "fmprobe",
+ "started": "2026-12-11T02:48:05Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T02:48:05Z",
+   "ended": "2026-12-11T02:48:06Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T02:48:06Z",
+   "ended": "2026-12-11T02:48:08Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "bt.hf",
+   "started": "2026-12-11T02:48:08Z",
+   "ended": "2026-12-11T02:48:10Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-11T02:48:10Z",
+   "ended": "2026-12-11T02:48:30Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-11T02:48:30Z",
+   "ended": "2026-12-11T02:49:39Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-11T02:49:39Z",
+   "ended": "2026-12-11T02:49:42Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-11T02:49:42Z",
+   "ended": "2026-12-11T02:50:50Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-11T02:50:50Z",
+   "ended": "2026-12-11T02:50:53Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-11T02:50:53Z",
+   "ended": "2026-12-11T02:52:02Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-11T02:52:02Z",
+   "ended": "2026-12-11T02:54:32Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d5a75d648bc3",
+ "head": "d5a75d648bc3cef8dbb1d9af1c513a6a4783851f",
+ "ended": "2026-12-11T02:54:40Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7688 mV (reading 707 of 1023, 176 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 707,
+   "n8": 176,
+   "mv": 7688
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "dca96f0f4f4c241a3698c2ffc17382cd956611b5",
   "path": "jobs/mini-hsfm-a"
  },
  "runner_commit": "d5a75d648bc3cef8dbb1d9af1c513a6a4783851f",
- "updated": "2026-12-11T02:48:03Z"
+ "updated": "2026-12-11T02:54:41Z"
 }
