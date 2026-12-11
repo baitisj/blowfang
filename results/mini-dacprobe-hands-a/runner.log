@@ -1,0 +1,96 @@
+2026-12-11T02:22:44Z job mini-dacprobe-hands-a by fmprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-d5a75d648bc3 at d5a75d648bc3cef8dbb1d9af1c513a6a4783851f
+2026-12-11T02:22:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-d5a75d648bc3/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-11T02:22:45Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=065 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=104280 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=710 mv=7721 cal=1 nor=C46015 pam=B4
+2026-12-11T02:22:45Z   {
+2026-12-11T02:22:45Z    "bat": "710",
+2026-12-11T02:22:45Z    "batt_mv": 7721,
+2026-12-11T02:22:45Z    "batt_n8": 177,
+2026-12-11T02:22:45Z    "batt_raw": 710,
+2026-12-11T02:22:45Z    "bop": "250",
+2026-12-11T02:22:45Z    "build": 9,
+2026-12-11T02:22:45Z    "bus": "0A",
+2026-12-11T02:22:45Z    "cal": "1",
+2026-12-11T02:22:45Z    "dbm_est": -124,
+2026-12-11T02:22:45Z    "hz": "440850000",
+2026-12-11T02:22:45Z    "key": "FF",
+2026-12-11T02:22:45Z    "keys": "none",
+2026-12-11T02:22:45Z    "lcdfault": "0",
+2026-12-11T02:22:45Z    "lv": "065",
+2026-12-11T02:22:45Z    "mod": "2",
+2026-12-11T02:22:45Z    "mon": "0",
+2026-12-11T02:22:45Z    "ms": "104280",
+2026-12-11T02:22:45Z    "mv": "7721",
+2026-12-11T02:22:45Z    "nor": "C46015",
+2026-12-11T02:22:45Z    "pa_most": 180,
+2026-12-11T02:22:45Z    "pam": "B4",
+2026-12-11T02:22:45Z    "ptt": "0",
+2026-12-11T02:22:45Z    "r30": "BFF1",
+2026-12-11T02:22:45Z    "rf": "4829",
+2026-12-11T02:22:45Z    "rf_chip_ok": true,
+2026-12-11T02:22:45Z    "spi": "41BB07FF",
+2026-12-11T02:22:45Z    "spi_id": "83760F",
+2026-12-11T02:22:45Z    "sq": "0",
+2026-12-11T02:22:45Z    "tkf": "0",
+2026-12-11T02:22:45Z    "tune": "1",
+2026-12-11T02:22:45Z    "tx_power_ok": 1,
+2026-12-11T02:22:45Z    "wd": "1C"
+2026-12-11T02:22:45Z   }
+2026-12-11T02:22:45Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=065 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=104280 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=710 mv=7721 cal=1 nor=C46015 pam=B4
+2026-12-11T02:22:45Z step 1 (mini.system) rc=0
+2026-12-11T02:22:45Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-d5a75d648bc3/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-dacprobe-hands-a/dacprobe-hands.m5u 2100
+2026-12-11T02:48:00Z   module dacprobe-hands.m5u: 3152 bytes, serial 6B1B5E75, 35 lines
+2026-12-11T02:48:00Z      running, serial 6B1B5E75
+2026-12-11T02:48:00Z      module 02:22:58.432: dk irq icfg 00000400 ip12 0 ipmask 00000000 isr12 4b7f504e
+2026-12-11T02:48:00Z      module 02:22:58.532: dk was 00000080 00010df0 00000200 0000003c 00000130 00000130 000001ff 00000000 40004000 00000000 00000000 00000000 00000000
+2026-12-11T02:48:00Z      module 02:22:58.633: dk was ana 00000000 00000000 00000000 00000000 00000000 00000000 00000000 000000f0
+2026-12-11T02:48:00Z      module 02:22:58.834: dk run 0f03e19e 00010df8 00000200 0000003c 00000000 00000000 000001ff 00000000 40004000 00000000 00000000 00000000 00000000
+2026-12-11T02:48:00Z      module 02:22:58.934: dk run ana 04a41403 233a5294 33100000 00010000 00000000 00000000 00000000 000000f0
+2026-12-11T02:48:00Z      module 02:22:59.938: dk cable-in 1 s: points 8472 ms 1000 ptr 0000 -> 0141
+2026-12-11T02:48:00Z      module 02:23:00.139: dk now 0f03e19e 00010df8 00000200 0000003c 00000117 00000118 000001fe 00000000 40004000 00000000 00000000 00000000 00000000
+2026-12-11T02:48:00Z      module 02:23:00.139: dk now ana 04a41403 233a5294 33100000 00010000 00000000 00000000 00000000 000000f0
+2026-12-11T02:48:00Z      module 02:23:00.540: dk armed: pull the cable, then MENU
+2026-12-11T02:48:00Z      module 02:43:00.465: dk no MENU
+2026-12-11T02:48:00Z      module 02:43:00.665: dk end 00000080 00010df8 00000200 0000003c 00000130 00000130 000001ff 00000000 40004000 00000000 00000000 00000000 00000000
+2026-12-11T02:48:00Z      module 02:43:00.665: dk end ana 00000000 00000000 00000000 00000000 00000000 00000000 00000000 000000f0
+2026-12-11T02:48:00Z      module 02:48:00.867: dk done
+2026-12-11T02:48:00Z   MODULE END 00000000 (13 lines of its own, 1515.7 s with the upload)
+2026-12-11T02:48:00Z step 2 (mini.system) rc=0
+2026-12-11T02:48:00Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-d5a75d648bc3/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-11T02:48:01Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=063 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=1620708 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=708 mv=7699 cal=1 nor=C46015 pam=B4
+2026-12-11T02:48:01Z   {
+2026-12-11T02:48:01Z    "bat": "708",
+2026-12-11T02:48:01Z    "batt_mv": 7699,
+2026-12-11T02:48:01Z    "batt_n8": 177,
+2026-12-11T02:48:01Z    "batt_raw": 708,
+2026-12-11T02:48:01Z    "bop": "250",
+2026-12-11T02:48:01Z    "build": 9,
+2026-12-11T02:48:01Z    "bus": "0A",
+2026-12-11T02:48:01Z    "cal": "1",
+2026-12-11T02:48:01Z    "dbm_est": -125,
+2026-12-11T02:48:01Z    "hz": "440850000",
+2026-12-11T02:48:01Z    "key": "FF",
+2026-12-11T02:48:01Z    "keys": "none",
+2026-12-11T02:48:01Z    "lcdfault": "0",
+2026-12-11T02:48:01Z    "lv": "063",
+2026-12-11T02:48:01Z    "mod": "2",
+2026-12-11T02:48:01Z    "mon": "0",
+2026-12-11T02:48:01Z    "ms": "1620708",
+2026-12-11T02:48:01Z    "mv": "7699",
+2026-12-11T02:48:01Z    "nor": "C46015",
+2026-12-11T02:48:01Z    "pa_most": 180,
+2026-12-11T02:48:01Z    "pam": "B4",
+2026-12-11T02:48:01Z    "ptt": "0",
+2026-12-11T02:48:01Z    "r30": "BFF1",
+2026-12-11T02:48:01Z    "rf": "4829",
+2026-12-11T02:48:01Z    "rf_chip_ok": true,
+2026-12-11T02:48:01Z    "spi": "41BB07FF",
+2026-12-11T02:48:01Z    "spi_id": "83760F",
+2026-12-11T02:48:01Z    "sq": "0",
+2026-12-11T02:48:01Z    "tkf": "0",
+2026-12-11T02:48:01Z    "tune": "1",
+2026-12-11T02:48:01Z    "tx_power_ok": 1,
+2026-12-11T02:48:01Z    "wd": "1C"
+2026-12-11T02:48:01Z   }
+2026-12-11T02:48:01Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=063 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=1620708 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=708 mv=7699 cal=1 nor=C46015 pam=B4
+2026-12-11T02:48:01Z step 3 (mini.system) rc=0
+2026-12-11T02:48:01Z job mini-dacprobe-hands-a done
