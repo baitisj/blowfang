@@ -21,7 +21,7 @@
  *   fh fm fail why                              (then the radio resets)
  *   fh irq on | fh irq gave up: the poll alone
  *   fh sec=N pw=N nz=N ref=N sq=0|1 hv=N irq=0|1 ov=N gap=N rms=N pk=N st=N   each FH_LINE_S
- *       seconds: power, noise and its hiss reference, squelch, halves taken in the second (1,175
+ *       seconds while not playing (fh ps lines after a play: the seconds while it played): power, noise and its hiss reference, squelch, halves taken in the second (1,175
  *       when none is missed), the interrupt on, samples the ring dropped, the longest time between
  *       two polls (100 us ticks), the audio's rms and peak (after the gain), the headset's state
  *   fh play on|off st=N                         the module's audio into the voice link, or not
@@ -72,8 +72,9 @@
 #ifndef FH_IRQ_PRIO
 #define FH_IRQ_PRIO 1u                  /* low: the controller's own come first */
 #endif
-#define FH_Q_N 1024u                    /* 128 ms of 8 kHz samples */
-static int32_t q[FH_Q_N];
+#define FH_Q_N 4096u                    /* 512 ms of 8 kHz samples: the poll stalled up to 262 ms
+                                           while the headset connected (run mini-hsfm-b) */
+static int16_t q[FH_Q_N];
 static volatile uint32_t q_h, q_t, q_ov, n_isr, isr_burst, isr_spur, nz_sum, nz_cnt;
 static volatile int irq_on, irq_gave_up;
 static uint32_t fh_halves, sec_hv;
@@ -90,7 +91,10 @@ static void fh_half(const volatile int32_t *src) {
     prev = x;
     acc += x;
     if (++acc_n >= (dec_k == 4 ? 76 : 75)) {       /* 75, 75, 75, 75, 76: 75.2 words a sample */
-      if (q_h - q_t < FH_Q_N) q[q_h++ & (FH_Q_N - 1u)] = acc / acc_n;
+      int32_t m = acc / acc_n;
+      if (m > 32767) m = 32767;                    /* (+-97 kHz is +-32,700) */
+      if (m < -32768) m = -32768;
+      if (q_h - q_t < FH_Q_N) q[q_h++ & (FH_Q_N - 1u)] = (int16_t)m;
       else q_ov++;
       acc = 0;
       acc_n = 0;
@@ -226,14 +230,61 @@ static void play_step(uint32_t ms) {
   }
 }
 
-/* ---- the app ---- */
+/* ---- the app ----
+ * A line on the cable holds the CPU's interrupts off while it goes out (~90 ms each: run
+ * mini-hsfm-b lost ~106 halves a second to them), so none goes while the module plays: each
+ * second's numbers are kept (FH_KEEP_S of them) and said after the voice link as
+ *   fh ps N hv=N ov=N gap=N rms=N pk=N sq=0|1 */
+#ifndef FH_KEEP_S
+#define FH_KEEP_S 40
+#endif
 static uint32_t t_line, t_last_poll, gap_max, n_sec, fh_b;
+static struct { uint16_t hv, gap, rms, pk; uint32_t ov; uint8_t sq; } fps[FH_KEEP_S];
+static uint32_t fps_n, fps_said;
 
-static void line(void) {
-  char t[160], *p;                                 /* (the longest line is ~120 characters) */
+static uint32_t sec_rms(void) {
   uint32_t rms = 0, v = sec_n2 ? (uint32_t)(sec_sq2 / sec_n2) : 0u;
   for (uint32_t bit = 1u << 15; bit; bit >>= 1)    /* integer square root */
     if ((rms | bit) * (rms | bit) <= v) rms |= bit;
+  return rms;
+}
+
+static void sec_reset(void) {
+  sec_hv = sec_n2 = sec_pk = gap_max = 0;
+  sec_sq2 = 0;
+}
+
+static void ps_keep(void) {                        /* a second while playing: kept, not said */
+  n_sec += FH_LINE_S;
+  if (fps_n < FH_KEEP_S) {
+    fps[fps_n].hv = (uint16_t)(sec_hv / FH_LINE_S);
+    fps[fps_n].gap = (uint16_t)(gap_max > 65535u ? 65535u : gap_max);
+    fps[fps_n].rms = (uint16_t)sec_rms();
+    fps[fps_n].pk = (uint16_t)sec_pk;
+    fps[fps_n].ov = q_ov;
+    fps[fps_n].sq = (uint8_t)sq_open;
+    fps_n++;
+  }
+  sec_reset();
+}
+
+static void ps_say(void) {                         /* one kept second a pass, once not playing */
+  char t[120], *p;
+  uint32_t k = fps_said++;
+  p = mm_int(mm_put(t, "fh ps "), (int32_t)k);
+  p = mm_int(mm_put(p, " hv="), fps[k].hv);
+  p = mm_int(mm_put(p, " ov="), (int32_t)fps[k].ov);
+  p = mm_int(mm_put(p, " gap="), fps[k].gap);
+  p = mm_int(mm_put(p, " rms="), fps[k].rms);
+  p = mm_int(mm_put(p, " pk="), fps[k].pk);
+  mm_int(mm_put(p, " sq="), fps[k].sq);
+  hs_say(t);
+  if (fps_said >= fps_n) fps_said = fps_n = 0;
+}
+
+static void line(void) {
+  char t[160], *p;                                 /* (the longest line is ~120 characters) */
+  uint32_t rms = sec_rms();
   p = mm_int(mm_put(t, "fh sec="), (int32_t)(n_sec += FH_LINE_S));
   p = mm_int(mm_put(p, " pw="), fmrx_pw());
   p = mm_int(mm_put(p, " nz="), (int32_t)(nz_s >> 4));
@@ -247,8 +298,7 @@ static void line(void) {
   p = mm_int(mm_put(p, " pk="), (int32_t)sec_pk);
   mm_int(mm_put(p, " st="), hag_state());
   hs_say(t);
-  sec_hv = sec_n2 = sec_pk = gap_max = 0;
-  sec_sq2 = 0;
+  sec_reset();
 }
 
 static int hs_app_start(uint8_t *ram, uint32_t ram_len) {
@@ -292,7 +342,10 @@ static int hs_app_poll(uint32_t ms) {
   play_step(ms);
   if (ms - t_line >= FH_LINE_S * 1000u) {
     t_line = ms;
-    line();
+    if (playing) ps_keep();
+    else line();
+  } else if (!playing && fps_said < fps_n) {
+    ps_say();
   }
   return 0;
 }
