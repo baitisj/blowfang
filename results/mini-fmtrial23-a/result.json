@@ -1,12 +1,12 @@
 {
  "id": "mini-fmtrial23-a",
- "status": "queued",
- "queued": "2026-12-11T14:08:28Z",
+ "status": "running",
+ "since": "2026-12-11T14:27:36Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "dc2edd209a24ae939484622e6bea8c4f6ee7ee68",
   "path": "jobs/mini-fmtrial23-a"
  },
  "runner_commit": "25cc8f241dd732f95624c289245ed9d72e53a591",
- "updated": "2026-12-11T14:08:29Z"
+ "updated": "2026-12-11T14:27:36Z"
 }
