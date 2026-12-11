@@ -836,6 +836,23 @@ def cmd_serial_release(a):
     return 1
 
 
+def jeff_ok_send(job_id, hz, rig):
+    """True when the runner's job `job_id` holds Jeff's OK (bench_jeff_ok.py, an IC-7100 entry) for
+    exactly this dial frequency and the mode the rig reads now"""
+    if not job_id:
+        return False
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import bench_jeff_ok as jo
+    e = jo.entry(job_id, rig="ic7100")
+    if e is None or e["hz"] != hz:
+        return False
+    mode = (rig("m").splitlines() or [""])[0]
+    if mode != e["mode"]:
+        raise SystemExit(f"refusing: IC-7100 in {mode}, Jeff's OK for {job_id} is {e['mode']} only")
+    print(f"outside 70 cm under Jeff's OK, job {job_id}: {e['why']}", flush=True)
+    return True
+
+
 def cmd_send(a):
     if not os.path.isfile(a.wav):
         raise SystemExit(f"no such file: {a.wav}")
@@ -848,7 +865,7 @@ def cmd_send(a):
         os.environ["K6_BENCH_AS"] = a.who     # for keyed() below
     with ptt_lock():
         hz = rig_hz(rig)
-        if not in_band(hz):
+        if not in_band(hz) and not jeff_ok_send(a.jeff_ok, hz, rig):
             raise SystemExit(f"refusing: IC-7100 on {hz} Hz, outside 430.010-449.990 MHz")
         if a.k6log:
             k6hz = k6_cfg_hz(a.k6log)
@@ -1013,6 +1030,9 @@ def main(argv=None):
     s.add_argument("--no-id", action="store_true", help="no CW ID first even when one is due")
     s.add_argument("--force-id", action="store_true", help="a CW ID first in any case")
     s.add_argument("--as", dest="who", help="send as this bench holder (default $K6_BENCH_AS)")
+    s.add_argument("--jeff-ok", metavar="JOB", default=None,
+                   help="the bench job whose IC-7100 OK outside 70 cm (tools/bench_jeff_ok.py) applies;"
+                        " the runner's to set")
     s.set_defaults(fn=cmd_send)
     i = sub.add_parser("id", help="a CW ID now")
     i.add_argument("why", nargs="?", default="by hand")

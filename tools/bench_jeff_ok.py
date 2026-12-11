@@ -36,18 +36,47 @@ FM2M = {
            "on 146.520 at low power, ID first and last, while the Mini's own FM tuner listens",
 }
 
+# The IC-7100 below 70 MHz (Jeff 2026-12-10 10:37 PM PT, thread hacking the Mini's FM receiver: "You
+# can use the ic7100 to transmit on 1.875 and 52 MHz at low power levels"; 10:38 PM PT: "5 watts
+# should be more than enough"). One steady tone in PKTUSB, so the carrier sits 1 kHz above the dial
+# (hz below); the runner's ic7100.tune leaves RF power at 0 (about 2 W on HF and 6 m), and the
+# send's CW ID goes out in the same mode. Entries with "rig" are for that rig only, never the Pluto.
+HF160 = {
+    "hz": 1_874_000,
+    "rig": "ic7100",
+    "mode": "PKTUSB",
+    "until": "2026-12-17",
+    "why": "Jeff's OK 2026-12-10 10:37 PM PT: the IC-7100 at low power (5 W at most) on 1.875 MHz"
+           " (160 m) for the Mini's FM-chip direct-IF test (its 1.875 MHz IF mode)",
+}
+SIX = {
+    "hz": 51_999_000,
+    "rig": "ic7100",
+    "mode": "PKTUSB",
+    "until": "2026-12-17",
+    "why": "Jeff's OK 2026-12-10 10:37 PM PT: the IC-7100 at low power (5 W at most) on 52 MHz"
+           " (6 m) for the Mini's FM-chip divider hunt below its 65 MHz floor",
+}
+
 # An inbox id is used once (a refused job keeps its id), so an OK'd test lists a few ids for retries.
 OK = {
     "mini-fm2m-a": FM2M,
     "mini-fm2m-b": FM2M,
     "mini-fm2m-c": FM2M,
+    "mini-fmhf-a": HF160,
+    "mini-fmhf-b": HF160,
+    "mini-fmhf-c": HF160,
+    "mini-fm6m-a": SIX,
+    "mini-fm6m-b": SIX,
+    "mini-fm6m-c": SIX,
 }
 
 
-def entry(job_id, today=None):
-    """the job's entry while its day has not passed, else None"""
+def entry(job_id, today=None, rig="pluto"):
+    """the job's entry for `rig` (an entry without "rig" is the Pluto's) while its day has not
+    passed, else None"""
     e = OK.get(str(job_id or ""))
-    if e is None:
+    if e is None or e.get("rig", "pluto") != rig:
         return None
     today = today or datetime.date.today()
     return e if today <= datetime.date.fromisoformat(e["until"]) else None
@@ -61,10 +90,11 @@ def channel(hz, span_hz=0):
     return None
 
 
-def allows(job_id, hz, gain=None, today=None, span_hz=0):
-    """may job_id send on hz (within span_hz of its entry or a standing channel) at TX gain `gain`
-    (None: not checked)?"""
-    for e in (entry(job_id, today), channel(hz, span_hz)):
+def allows(job_id, hz, gain=None, today=None, span_hz=0, rig="pluto"):
+    """may job_id send on hz with `rig` (within span_hz of its entry or, for the Pluto, a standing
+    channel) at TX gain `gain` (the Pluto's; None: not checked)?"""
+    chans = (channel(hz, span_hz),) if rig == "pluto" else ()
+    for e in (entry(job_id, today, rig),) + chans:
         if e is not None and abs(hz - e["hz"]) <= span_hz and (gain is None or gain <= e["gain_max"]):
             return True
     return False

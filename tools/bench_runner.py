@@ -853,10 +853,12 @@ def jeff_ok_table(job):
     return None
 
 
-def check_tx_hz(job, hz, what, problems):
+def check_tx_hz(job, hz, what, problems, rig="pluto"):
     if not kb.in_band(hz):
         jo = jeff_ok_table(job)
-        if jo and (jo.allows(job.get("id"), hz) or getattr(jo, "channel", lambda h, s=0: None)(hz)):             # one job, one frequency, his OK (bench_jeff_ok.py)
+        ok = jo and (jo.allows(job.get("id"), hz, rig=rig) or               # one job, one frequency, his OK (bench_jeff_ok.py)
+                     (rig == "pluto" and getattr(jo, "channel", lambda h, s=0: None)(hz)))
+        if ok:
             if claim_hz(job) is not None:
                 problems.append(f"{what}: {kb.mhz(hz)} under Jeff's OK needs the whole bench (freq_mhz \"bench\")")
             return
@@ -1121,8 +1123,8 @@ def check_step(job, i, step, rs, problems):
         if not args or args[0] not in IC7100_SUBS:
             problems.append(f"{what}: args[0] must be one of {', '.join(IC7100_SUBS)}")
             return
-        if "--no-id" in args or "--as" in args:
-            problems.append(f"{what}: no --no-id or --as")
+        if "--no-id" in args or "--as" in args or "--jeff-ok" in args:
+            problems.append(f"{what}: no --no-id, --as or --jeff-ok")
         if args[0] == "send":
             if len(args) < 2 or not under(args[1], rs) or not os.path.isfile(os.path.expanduser(args[1])):
                 problems.append(f"{what}: send needs a staged WAV under ~/blowfang-work")
@@ -1135,16 +1137,16 @@ def check_step(job, i, step, rs, problems):
         else:
             fs = opts(args, "--freq") or ([str(kb.PAGER_HZ)] if args[0] == "stop" else [])
         for f in fs:
-            check_tx_hz(job, as_hz(f), what, problems)
+            check_tx_hz(job, as_hz(f), what, problems, rig="ic7100")
         ic7100_limits(job, what, problems)
     elif do == "ic7100.tune":
         hz = step.get("hz")
         if not isinstance(hz, int):
             problems.append(f"{what}: needs hz (int)")
         else:
-            check_tx_hz(job, hz, what, problems)
-        if step.get("mode", "PKTFM") not in ("PKTFM", "FM"):
-            problems.append(f"{what}: mode PKTFM or FM only")
+            check_tx_hz(job, hz, what, problems, rig="ic7100")
+        if step.get("mode", "PKTFM") not in ("PKTFM", "FM") + ic7100_ok_modes(job, hz):
+            problems.append(f"{what}: mode PKTFM or FM only (or the mode of Jeff's OK for this job and hz)")
         ic7100_limits(job, what, problems, keys=False)
     elif do == "ic7100.power0":
         pass
@@ -2889,6 +2891,22 @@ def check_soapyfang(args, what, problems):
             problems.append(f"{what}: --drive waits longer than --minutes")
 
 
+def ic7100_ok_mode(job):
+    """the IC-7100 entry of Jeff's OK for this job (bench_jeff_ok.py): (hz, mode), else None"""
+    jo = jeff_ok_table(job)
+    try:
+        e = jo.entry(job.get("id"), rig="ic7100") if jo else None
+    except TypeError:                                   # a copy from before rig entries
+        e = None
+    return (e["hz"], e["mode"]) if e else None
+
+
+def ic7100_ok_modes(job, hz):
+    """the extra modes ic7100.tune may set on hz: the OK'd entry's, on its own frequency"""
+    ok = ic7100_ok_mode(job)
+    return (ok[1],) if ok and ok[0] == hz else ()
+
+
 def ic7100_limits(job, what, problems, keys=True):
     p = job.get("ic7100_power_max", 0.0)
     if not isinstance(p, (int, float)) or not 0 <= p <= IC7100_POWER_CAP:
@@ -3052,7 +3070,8 @@ def command(job, step, rd):
     if do == "pluto.flash":
         return [py(), tool("pluto_fw.py"), "--as", who, "flash"] + args, co, False
     if do == "ic7100":
-        return [py(), bench_bin(), "--as", who] + args, co, False
+        ok = ["--jeff-ok", job["id"]] if args[0] == "send" and ic7100_ok_mode(job) else []
+        return [py(), bench_bin(), "--as", who] + args[:1] + ok + args[1:], co, False
     if do == "logger":
         log = os.path.join(rd, step.get("file", "k6.log"))
         return [py(), bench_bin(), "serial-hold", who, "--", "timeout", "-s", "INT", "--kill-after=10",
@@ -3250,7 +3269,7 @@ def ic7100_ready(ctx, step):
         return
     hz = kb.rig_hz(ctx.rig)
     probs = []
-    check_tx_hz(ctx.job, hz, "the IC-7100's frequency", probs)
+    check_tx_hz(ctx.job, hz, "the IC-7100's frequency", probs, rig="ic7100")
     if probs:
         raise Refused(probs[0])
 
@@ -3981,7 +4000,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = wait_step(ctx, step)
             elif step["do"] == "ic7100.tune":
                 ctx.rig("F", step["hz"])
-                ctx.rig("M", step.get("mode", "PKTFM"), 12000)
+                mode = step.get("mode", "PKTFM")
+                ctx.rig("M", mode, 12000 if mode in ("PKTFM", "FM") else 0)
                 ctx.rig("L", "RFPOWER", "0")
                 got = kb.rig_hz(ctx.rig)
                 ctx.say(f"IC-7100 F {got} M {ctx.rig('m')} RFPOWER {rig_power(ctx.rig):.2f}")
