@@ -1506,8 +1506,12 @@ static void pan_run(uint32_t ckhz, int autoz) {
 #define FF_MAX_MS 200u          /* a spectrum serves this long */
 #endif
 #ifndef FF_K
-#define FF_K 2                  /* spectra averaged a chunk */
+#define FF_K 4                  /* spectra averaged a chunk (2 left noise carets, mini-surffft-c) */
 #endif
+#define FF_GRID_OFF 4000u       /* the chunks' middles this far off the 200 kHz grid (whole kHz:
+                                   the receiver's), 1 kHz or more off any 2.5, 5, 6.25 or 12.5 kHz
+                                   channel, so the middle's own DC line (blanked: it made carets
+                                   at 145.207 and 145.409 in run c) is never a station's bin */
 #ifndef FF_DBM_OFF
 #define FF_DBM_OFF 175
 #endif
@@ -1517,7 +1521,7 @@ static int ff_level(uint32_t hz, int *d) {
   int32_t off, w;
   int b, e, best = -32768;
   if (!fm_ok || hz < 64000000u || hz > 190000000u) return 0;
-  c = (hz + FF_CHUNK_HZ / 2u) / FF_CHUNK_HZ * FF_CHUNK_HZ;
+  c = (hz - FF_GRID_OFF + FF_CHUNK_HZ / 2u) / FF_CHUNK_HZ * FF_CHUNK_HZ + FF_GRID_OFF;
   khz = c / 1000u;
   if (fmrx_reach(khz) != khz) return 0;
   if (khz != ff_khz || M->ms() - ff_t > FF_MAX_MS) {
@@ -1529,6 +1533,7 @@ static int ff_level(uint32_t hz, int *d) {
       return 0;
     }
     memcpy(ff_db, iq_db, sizeof ff_db);
+    ff_db[0] = ff_db[1] < ff_db[IQ_N - 1] ? ff_db[1] : ff_db[IQ_N - 1];   /* the DC line out */
     ff_khz = khz;
     ff_t = M->ms();
     ff_caps++;
@@ -1540,9 +1545,17 @@ static int ff_level(uint32_t hz, int *d) {
   off = (int32_t)(hz - c);
   b = iq_bin(off - w);
   e = iq_bin(off + w);
-  for (;; b = (b + 1) & (IQ_N - 1)) {
-    if (ff_db[b] > best) best = ff_db[b];
-    if (b == e) break;
+  {                               /* the second strongest bin in the window: a station fills two
+                                     or more (the window's main lobe), a noise spike one */
+    int16_t m1 = -32768, m2 = -32768;
+    if (b == e) e = (e + 1) & (IQ_N - 1);
+    for (;; b = (b + 1) & (IQ_N - 1)) {
+      int16_t v = ff_db[b];
+      if (v > m1) m2 = m1, m1 = v;
+      else if (v > m2) m2 = v;
+      if (b == e) break;
+    }
+    best = m2;
   }
   *d = best / 8 - FF_DBM_OFF;
   ff_bins++;
