@@ -109,3 +109,60 @@ def test_standing_channel_any_job(monkeypatch, work):  # noqa: F811
     near = dict(st, args=["send", wav, "--gain", "-40", "--hz", "145760000"])
     assert [p for p in br.check_job(job("anyone", near, freq_mhz="bench")) if "Hz is outside" in p]
     assert "--jeff-ok" not in br.command(job("anyone", st, freq_mhz="bench"), st, br.run_dir("anyone"))[0]
+
+
+HF = {"hz": 1_874_000, "rig": "ic7100", "mode": "PKTUSB", "until": "2026-12-16", "why": "test"}
+
+
+@pytest.fixture
+def hf_table(table, monkeypatch):
+    monkeypatch.setattr(jo, "OK", {"t-2m": dict(ENTRY), "t-hf": dict(HF)})
+
+
+def test_rig_entries_stay_with_their_rig(hf_table):
+    assert jo.entry("t-hf") is None                                   # not the Pluto's
+    assert jo.entry("t-hf", rig="ic7100")["mode"] == "PKTUSB"
+    assert jo.entry("t-2m", rig="ic7100") is None
+    assert jo.allows("t-hf", 1_874_000, rig="ic7100")
+    assert not jo.allows("t-hf", 1_874_000)
+    assert not jo.allows("t-hf", 1_875_000, rig="ic7100")
+    assert not jo.allows("t-hf", 145_750_000, rig="ic7100")           # standing channels: the Pluto's
+    for hz in (1_874_000, 52_000_000):
+        with pytest.raises(SystemExit):
+            pl.check_tx(hz, 0, -50)
+
+
+def test_runner_ic7100_under_the_ok(hf_table, work):  # noqa: F811
+    wav = str(work / "t.wav")
+    open(wav, "wb").close()
+    tune = {"do": "ic7100.tune", "hz": 1_874_000, "mode": "PKTUSB"}
+    send = {"do": "ic7100", "args": ["send", wav, "--freq", "1874000", "--force-id"]}
+    back = {"do": "ic7100.tune", "hz": 440_850_000}
+    assert br.check_job(job("t-hf", tune, send, back, freq_mhz="bench")) == []
+    assert [p for p in br.check_job(job("other", tune, send, freq_mhz="bench")) if "Hz is outside" in p]
+    usb70 = dict(tune, hz=440_850_000)
+    assert [p for p in br.check_job(job("t-hf", usb70, freq_mhz="bench")) if "mode PKTFM" in p]
+    am = dict(tune, mode="AM")
+    assert [p for p in br.check_job(job("t-hf", am, freq_mhz="bench")) if "mode PKTFM" in p]
+    sneak = dict(send, args=send["args"] + ["--jeff-ok", "t-hf"])
+    assert [p for p in br.check_job(job("t-hf", sneak, freq_mhz="bench")) if "--jeff-ok" in p]
+    pluto = {"do": "pluto", "args": ["send", wav, "--gain", "-40", "--hz", "1874000"]}
+    assert [p for p in br.check_job(job("t-hf", pluto, freq_mhz="bench")) if "Hz is outside" in p]
+    argv = br.command(job("t-hf", send, freq_mhz="bench"), send, br.run_dir("t-hf"))[0]
+    assert argv[argv.index("send") + 1:argv.index("send") + 3] == ["--jeff-ok", "t-hf"]
+    argv = br.command(job("other", send, freq_mhz="bench"), send, br.run_dir("other"))[0]
+    assert "--jeff-ok" not in argv
+
+
+def test_k6_bench_send_gate(hf_table, monkeypatch):
+    import k6_bench as kb
+    monkeypatch.setitem(sys.modules, "bench_jeff_ok", jo)
+
+    def rig(mode):
+        return lambda *a: mode if a == ("m",) else ""
+    assert kb.jeff_ok_send("t-hf", 1_874_000, rig("PKTUSB\n0"))
+    assert not kb.jeff_ok_send("t-hf", 1_875_000, rig("PKTUSB\n0"))
+    assert not kb.jeff_ok_send(None, 1_874_000, rig("PKTUSB\n0"))
+    assert not kb.jeff_ok_send("t-2m", 146_520_000, rig("PKTFM\n0"))     # a Pluto entry: not the IC-7100's
+    with pytest.raises(SystemExit):
+        kb.jeff_ok_send("t-hf", 1_874_000, rig("AM\n0"))
