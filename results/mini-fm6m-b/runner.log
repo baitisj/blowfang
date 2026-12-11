@@ -1,0 +1,52 @@
+2026-12-11T07:09:07Z job mini-fm6m-b by fmprobe, checkout /home/baitisj/blowfang-work/worktrees/inbox-b99b15d75488 at b99b15d754888927a2b240b2a9a56efb4d0b9855
+2026-12-11T07:09:10Z IC-7100 F 51999000 M PKTUSB RFPOWER 0.00
+2026-12-11T07:09:10Z step 1 (ic7100.tune) rc=0
+2026-12-11T07:09:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b99b15d75488/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-11T07:09:11Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=076 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=136459 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-11T07:09:11Z   {
+2026-12-11T07:09:11Z    "bat": "741",
+2026-12-11T07:09:11Z    "batt_mv": 8058,
+2026-12-11T07:09:11Z    "batt_n8": 185,
+2026-12-11T07:09:11Z    "batt_raw": 741,
+2026-12-11T07:09:11Z    "bop": "250",
+2026-12-11T07:09:11Z    "build": 9,
+2026-12-11T07:09:11Z    "bus": "0A",
+2026-12-11T07:09:11Z    "cal": "1",
+2026-12-11T07:09:11Z    "dbm_est": -115,
+2026-12-11T07:09:11Z    "hz": "440850000",
+2026-12-11T07:09:11Z    "key": "FF",
+2026-12-11T07:09:11Z    "keys": "none",
+2026-12-11T07:09:11Z    "lcdfault": "0",
+2026-12-11T07:09:11Z    "lv": "076",
+2026-12-11T07:09:11Z    "mod": "4",
+2026-12-11T07:09:11Z    "mon": "0",
+2026-12-11T07:09:11Z    "ms": "136459",
+2026-12-11T07:09:11Z    "mv": "8058",
+2026-12-11T07:09:11Z    "nor": "C46015",
+2026-12-11T07:09:11Z    "pa_most": 180,
+2026-12-11T07:09:11Z    "pam": "B4",
+2026-12-11T07:09:11Z    "ptt": "0",
+2026-12-11T07:09:11Z    "r30": "BFF1",
+2026-12-11T07:09:11Z    "rf": "4829",
+2026-12-11T07:09:11Z    "rf_chip_ok": true,
+2026-12-11T07:09:11Z    "spi": "41BB07FF",
+2026-12-11T07:09:11Z    "spi_id": "83760F",
+2026-12-11T07:09:11Z    "sq": "0",
+2026-12-11T07:09:11Z    "tkf": "0",
+2026-12-11T07:09:11Z    "tune": "1",
+2026-12-11T07:09:11Z    "tx_power_ok": 1,
+2026-12-11T07:09:11Z    "wd": "1C"
+2026-12-11T07:09:11Z   }
+2026-12-11T07:09:11Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=076 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=136459 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-11T07:09:11Z step 2 (mini.system) rc=0
+2026-12-11T07:09:11Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b99b15d75488/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-fm6m-b/r6m2.m5u 200
+2026-12-11T07:09:13Z step 3 (mini.system) rc=0
+2026-12-11T07:09:33Z step 4 (wait) rc=0
+2026-12-11T07:09:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py --as fmprobe send --jeff-ok mini-fm6m-b /home/baitisj/blowfang-work/runs/inbox/mini-fm6m-b/tone2k-150s.wav --freq 51999000 --force-id --max-s 170
+outside 70 cm under Jeff's OK, job mini-fm6m-b: Jeff's OK 2026-12-10 10:37 PM PT: the IC-7100 at low power (5 W at most) on 52 MHz (6 m) for the Mini's FM-chip divider hunt below its 65 MHz floor
+sent /home/baitisj/blowfang-work/runs/inbox/mini-fm6m-b/tone2k-150s.wav (150.0 s) on 51999000 Hz from 2026-12-11 07:09:48 UTC; t0=1796972988.585; PTT now 0
+2026-12-11T07:12:23Z step 5 (ic7100) rc=0
+2026-12-11T07:12:26Z IC-7100 F 440850000 M FM-D RFPOWER 0.00
+2026-12-11T07:12:26Z step 6 (ic7100.tune) rc=0
+2026-12-11T07:12:56Z step 7 (wait) rc=0
+2026-12-11T07:12:56Z job mini-fm6m-b done
