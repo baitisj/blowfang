@@ -71,7 +71,16 @@
                                            5: the parks (fp_park), a Pluto listening for the LO;
                                            6: the buffer's format (fp_fmt), the Pluto keying CW;
                                            7: audio (fp_audio), the buffer decimated, the Pluto
-                                              sending a tone */
+                                              sending a tone;
+                                           8: the bank map (fp_bankmap), receive only;
+                                           9: the lock check (fp_lockchk), receive only;
+                                           10: the bank calibration above the table (fp_bankcal);
+                                           11: the debug tap (fp_dbgtap), the Pluto keying CW;
+                                           12: the bit hunt (fp_bithunt), the Pluto keying CW;
+                                          13: the channel filter (fp_chanfilt), a Pluto tone ladder;
+                                          14: the ADC_CON sweep + HF_DRAM reads (fp_adcsweep);
+                                          15: 223.440 through the LO's harmonics (fp_harm223);
+                                          16: filter retune + fast signal meter (fp_meter) */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -706,9 +715,14 @@ static void fp_fmt(void) {
 #endif
 #define FP_AUD_LEN (FP_AUD_S * 9400u)
 static int16_t aud[FP_AUD_LEN];
+#ifndef FP_AUD_N5
+#define FP_AUD_N5 0                                 /* 1: the n5 channel filter first (fp_load_cs) */
+#endif
+static void fp_load_n5(u32 khz, u32 dy);
 static void fp_audio(void) {
   u32 khz = FP_LISTEN_KHZ, dy = fp_dy(khz);
   fp_tune(khz, dy);
+  if (FP_AUD_N5) fp_load_n5(khz, dy);
   for (int n = 0; n < FP_AUD_N && !fp_stop; n++) {
     int pw = -128, nz = 0;
     u32 t0 = A->ms();
@@ -759,6 +773,1020 @@ static void fp_audio(void) {
     }
   }
 }
+
+/* ---- the bank map (FP_MODE 8) ----
+ * Which of the VCO's 128 capacitor banks (JieLi's table measures 80) reach which frequency? The
+ * markers are signals that are always there: the strongest broadcast stations and the crystal's
+ * 5th and 7th harmonics (120 and 168 MHz). Each marker with each divider whose VCO falls in
+ * 3,300-4,720 MHz is a test point: the VCO set to R x (f - IF) with each bank forced in turn. A
+ * bank that reaches it puts the marker in the passband (power well over the floor); one that
+ * can't leaves the PLL railed elsewhere (the floor). "fp bm F DY V JLBANK Q pw x32" (Q: banks
+ * 32 Q .. 32 Q + 31; JLBANK: JieLi's own table's choice, 255 off the table). Two passes. */
+static void fp_bankmap(void) {
+  static const u32 mk[20][2] = {
+      {120000u, 7u}, {95800u, 9u}, {88100u, 10u}, {93700u, 10u}, {95800u, 10u}, {120000u, 8u},
+      {88100u, 11u}, {107700u, 9u}, {168000u, 6u}, {95800u, 11u}, {107700u, 10u}, {120000u, 9u},
+      {93700u, 12u}, {88100u, 13u}, {95800u, 12u}, {168000u, 7u}, {107700u, 11u}, {120000u, 10u},
+      {145750u, 6u}, {145750u, 7u}};
+  for (int pass = 0; pass < 2 && !fp_stop; pass++) {
+    for (int m = 0; m < 20 && !fp_stop; m++) {
+      u32 f = mk[m][0], dy = mk[m][1], r = dy == 6u ? 24u : dy == 7u ? 28u : 4u * dy;
+      u32 v = r * (f - FP_IF_KHZ);
+      u32 jl = (v >= bank_lo * 1000u && v <= bank_hi * 1000u) ? fm_bank_get(v / 1000u) : 255u;
+      for (int q = 0; q < 4 && !fp_stop; q++) {
+        ln_start("fp bm");
+        ln_int((int32_t)f);
+        ln_int((int32_t)dy);
+        ln_int((int32_t)(v / 1000u));
+        ln_int((int32_t)jl);
+        ln_int(q);
+        for (int b = q * 32; b < q * 32 + 32; b++) {
+          int pw, nz;
+          fp_tune_vco(v, dy, 0, b);
+          fp_level(&pw, &nz);
+          ln_int(pw);
+        }
+        ln_end();
+        if (A->poll()) fp_stop = 1;
+      }
+    }
+  }
+}
+
+/* ---- the lock check (FP_MODE 9) ----
+ * The bank map (run mini-fmbank-a) heard stations with banks 0-25 at VCO 4,394-4,495 MHz, above
+ * JieLi's table (to 4,263): locked there, or the VCO railed at a bank's edge that happens to land
+ * on a station? The discriminator tells: locked on a station, the buffer's mean over 64 halves
+ * (54 ms, the programme averages out) is near 0; railed, the station sits off-centre (mean =
+ * -337 x offset kHz) or is not there. "fp lk F DY V BANK pw MEAN STD" per bank. */
+static void fp_lockchk(void) {
+  static const u32 pt[8][4] = {        /* f kHz, dy, first bank, last bank */
+      {95800u, 11u, 40u, 75u},         /* VCO 4,120: inside the table (the reference) */
+      {95800u, 12u, 0u, 20u},          /* 4,495 */
+      {93700u, 12u, 0u, 30u},          /* 4,394 */
+      {88100u, 13u, 0u, 20u},          /* 4,469 */
+      {107700u, 11u, 50u, 75u},        /* 4,644: expected railed */
+      {120000u, 9u, 20u, 60u},         /* 4,243: the crystal's 5th, unmodulated, inside */
+      {120000u, 10u, 0u, 12u},         /* 4,714 */
+      {95800u, 10u, 110u, 127u}};      /* 3,746: under the table */
+  for (int i = 0; i < 8 && !fp_stop; i++) {
+    u32 f = pt[i][0], dy = pt[i][1], r = 4u * dy, v = r * (f - FP_IF_KHZ);
+    for (u32 b = pt[i][2]; b <= pt[i][3] && !fp_stop; b++) {
+      int pw, nz;
+      fp_tune_vco(v, dy, 0, (int)b);
+      fp_level(&pw, &nz);
+      int64_t sum = 0, sq = 0;
+      u32 bb = FM_HF_CON1 & 0x20u, n = 0;
+      for (int h = 0; h < 64; h++) {
+        u32 now, spin = 0;
+        while ((now = FM_HF_CON1 & 0x20u) == bb && ++spin < 4000000u) {}
+        if (now == bb) break;
+        bb = now;
+        const int32_t *src = now ? fm_adc_dat : fm_adc_dat + 512;
+        for (int k = 0; k < 512; k += 8) {
+          int32_t x = src[k];
+          sum += x;
+          sq += (int64_t)x * x;
+          n++;
+        }
+      }
+      int32_t mean = n ? (int32_t)(sum / (int64_t)n) : 0;
+      int64_t var = n ? sq / (int64_t)n - (int64_t)mean * mean : 0;
+      u32 sd = 0;
+      while ((int64_t)(sd + 64u) * (sd + 64u) <= var) sd += 64u;
+      ln_start("fp lk");
+      ln_int((int32_t)f);
+      ln_int((int32_t)dy);
+      ln_int((int32_t)(v / 1000u));
+      ln_int((int32_t)b);
+      ln_int(pw);
+      ln_int(mean);
+      ln_int((int32_t)sd);
+      ln_end();
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+}
+
+/* ---- the bank calibration above the table (FP_MODE 10) ----
+ * The lock check (run mini-fmlock-a, 12-10) showed the VCO locking to about 4,495 MHz with banks
+ * 0-25, past JieLi's table (4,263). To pick a bank there, the broadcast band is the ruler: at
+ * divider 44 the 98.8-105.8 MHz channels, at 48 the 90.7-97.1 MHz channels put the VCO at
+ * 4,250-4,560 MHz. Each channel, banks 0-47 forced in turn: "fp cal R F H pw x24" (H 0: banks
+ * 0-23, 1: 24-47). A station heard at its channel through a bank = that bank reaches that VCO. */
+static void fp_bankcal(void) {
+  static const u32 rr[2][3] = {{44u, 98800u, 105800u}, {48u, 90700u, 97100u}};
+  for (int i = 0; i < 2 && !fp_stop; i++) {
+    u32 r = rr[i][0], dy = r / 4u;
+    for (u32 f = rr[i][1]; f <= rr[i][2] && !fp_stop; f += 100u) {
+      u32 v = r * (f - FP_IF_KHZ);
+      for (int h = 0; h < 2 && !fp_stop; h++) {
+        ln_start("fp cal");
+        ln_int((int32_t)r);
+        ln_int((int32_t)f);
+        ln_int(h);
+        for (int b = h * 24; b < h * 24 + 24; b++) {
+          int pw, nz;
+          fp_tune_vco(v, dy, 0, b);
+          fp_level(&pw, &nz);
+          ln_int(pw);
+        }
+        ln_end();
+        if (A->poll()) fp_stop = 1;
+      }
+    }
+  }
+}
+
+/* ---- the debug tap (FP_MODE 11) ----
+ * JieLi's fm_digital_set.c.o has fmrx_state_debug(), called by nothing: it waits for HF_CON0 bit 7,
+ * clears it with bit 6, takes the half that HF_CON0 bit 5 names out of a buffer of 2 x 1,024 words
+ * at fm_adc_dat_t (twice the size of the normal path's 2 x 512, which HF_CON1 bits 5-7 flag the
+ * same way) and keeps every other word: a second DMA stream, wider, its enable not in the library.
+ * HF_CON1 is enabled by JieLi as 1 then | 0x2000, so HF_CON0 is tried the same way. The buffer is
+ * moved to our own 4,096 words, filled with a canary, so the stream's length shows and nothing of
+ * the module's is overwritten. The Pluto keys CW on FP_LISTEN_KHZ; the tuner sits FP_TAP_OFF kHz
+ * below it. Lines: "fp tp STEP hf0 hf1 sw0 sw1 ext pw" (switches of HF_CON0/1 bit 5 in 200 ms,
+ * ext = the last word the DMA wrote) and "fp ts WHAT mean sd r1 r2 zc" (r: lag correlations x1000,
+ * zc: zero crossings), raw dumps as "fp iq". Then single HF_CON0 bits, one at a time. */
+#ifndef FP_TAP_OFF
+#define FP_TAP_OFF 10
+#endif
+#define TAP_N 4096u
+static int32_t tap[TAP_N];
+static u32 fp_switches(volatile u32 *reg, u32 bit, u32 ms) {
+  u32 t0 = A->ms(), n = 0, b = *reg & bit;
+  while (A->ms() - t0 < ms) {
+    u32 now = *reg & bit;
+    if (now != b) n++, b = now;
+  }
+  return n;
+}
+static u32 fp_extent(void) {
+  u32 e = 0;
+  for (u32 i = 0; i < TAP_N; i++)
+    if ((u32)tap[i] != 0x5A5A5A5Au) e = i + 1;
+  return e;
+}
+static void fp_stats(const char *what, const int32_t *x, u32 n, u32 stride) {
+  int64_t s = 0, s2 = 0, c1 = 0, c2 = 0;
+  u32 m = n / stride, zc = 0;
+  for (u32 i = 0; i < m; i++) s += x[i * stride];
+  int32_t mean = (int32_t)(s / (int64_t)m);
+  for (u32 i = 0; i < m; i++) {
+    int64_t a = x[i * stride] - mean;
+    s2 += a * a;
+    if (i + 1 < m) {
+      int64_t b = x[(i + 1) * stride] - mean;
+      c1 += a * b;
+      if ((a < 0) != (b < 0)) zc++;
+    }
+    if (i + 2 < m) c2 += a * (int64_t)(x[(i + 2) * stride] - mean);
+  }
+  int64_t var = s2 / (int64_t)m;
+  u32 sd = 0;
+  while ((int64_t)(sd + 16u) * (sd + 16u) <= var) sd += 16u;
+  ln_start("fp ts ");
+  ln_raw(what);
+  ln_int(mean);
+  ln_int((int32_t)sd);
+  ln_int(s2 ? (int32_t)(c1 * 1000 / s2) : 0);
+  ln_int(s2 ? (int32_t)(c2 * 1000 / s2) : 0);
+  ln_int((int32_t)zc);
+  ln_end();
+}
+static void fp_tapline(const char *step, int pw) {
+  u32 s0 = fp_switches(&FM_HF_CON0, 0x20u, 200u);
+  u32 s1 = fp_switches(&FM_HF_CON1, 0x20u, 200u);
+  ln_start("fp tp ");
+  ln_raw(step);
+  ln_hex(FM_HF_CON0, 8);
+  ln_hex(FM_HF_CON1, 8);
+  ln_int((int32_t)s0);
+  ln_int((int32_t)s1);
+  ln_int((int32_t)fp_extent());
+  ln_int(pw);
+  ln_end();
+}
+static void fp_canary(void) {
+  for (u32 i = 0; i < TAP_N; i++) tap[i] = (int32_t)0x5A5A5A5Au;
+}
+/* one half of the debug stream, as fmrx_state_debug takes it (HF_CON0 bit 5 clear: the upper
+ * 1,024 words) */
+static int fp_dbg_half(int32_t *out) {
+  u32 spin = 0;
+  while (!(FM_HF_CON0 & 0x80u))
+    if (++spin > 4000000u) return 0;
+  FM_HF_CON0 |= 0x40u;
+  const int32_t *src = (FM_HF_CON0 & 0x20u) ? tap : tap + 1024;
+  for (int i = 0; i < 1024; i++) out[i] = src[i];
+  return 1;
+}
+static void fp_dump(const char *what, const int32_t *x, u32 n, u32 khz, int pw) {
+  ln_start("fp iq ");
+  ln_raw(what);
+  ln_int((int32_t)khz);
+  ln_int(0);
+  ln_int(pw);
+  ln_int(0);
+  ln_end();
+  for (u32 i = 0; i < n; i += 16) {
+    ln_start("fp w");
+    ln_hex(i, 3);
+    for (u32 k = 0; k < 16; k++) ln_hex((u32)x[i + k], 8);
+    ln_end();
+  }
+}
+static int32_t snap[1024];
+static void fp_dbgtap(void) {
+  u32 khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF), dy = fp_dy(khz);
+  int pw, nz;
+  fp_tune(khz, dy);
+  fp_regs("tap tuned");
+  fp_wait_level(1, 20000u, &pw, &nz);
+  fp_grab_n("base", khz, dy, pw, nz, 1);           /* the normal path, as before */
+  fp_canary();
+  FM_BASE = (u32)tap;
+  A->delay_us(20000);
+  fp_wait_level(1, 6000u, &pw, &nz);
+  fp_tapline("moved", pw);
+  fp_stats("normal", tap, 1024, 1);
+  u32 hf0 = FM_HF_CON0;
+  fp_canary();
+  FM_HF_CON0 = hf0 | 1u;
+  A->delay_us(20000);
+  fp_wait_level(1, 6000u, &pw, &nz);
+  fp_tapline("hf0+1", pw);
+  fp_canary();
+  FM_HF_CON0 |= 0x2000u;
+  A->delay_us(20000);
+  fp_wait_level(1, 6000u, &pw, &nz);
+  fp_tapline("hf0+2001", pw);
+  for (int g = 0; g < 3 && !fp_stop; g++) {
+    fp_wait_level(1, 6000u, &pw, &nz);
+    if (!fp_dbg_half(snap)) {
+      ln_start("fp tp nohalf");
+      ln_int(g);
+      ln_end();
+      break;
+    }
+    fp_stats("dbg.all", snap, 1024, 1);
+    fp_stats("dbg.even", snap, 1024, 2);
+    fp_stats("dbg.odd", snap + 1, 1023, 2);
+    if (g == 0) fp_dump("dbg", snap, 1024, khz, pw);
+  }
+  /* single bits of HF_CON0 on top of JieLi's style enable, then of HF_CON0 alone */
+  for (int b = 1; b < 32 && !fp_stop; b++) {
+    if (b == 5 || b == 6 || b == 7 || b == 13) continue;
+    static const char *const nm[32] = {
+        "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "b12", "b13", "b14", "b15",
+        "b16", "b17", "b18", "b19", "b20", "b21", "b22", "b23", "b24", "b25", "b26", "b27", "b28", "b29",
+        "b30", "b31"};
+    fp_canary();
+    FM_HF_CON0 = hf0 | 0x2001u | (1u << b);
+    A->delay_us(20000);
+    fp_wait_level(1, 3000u, &pw, &nz);
+    fp_tapline(nm[b], pw);
+    if (fp_dbg_half(snap)) {
+      fp_stats(nm[b], snap, 1024, 2);
+    }
+    if (A->poll()) fp_stop = 1;
+  }
+  FM_HF_CON0 = hf0;
+  fp_canary();
+  A->delay_us(20000);
+  fp_tapline("off", 0);
+}
+
+/* ---- the bit hunt (FP_MODE 12) ----
+ * Run mini-fmtap-a (12-10): HF_CON0 reads back 0 whatever is written, so its stream needs
+ * something else first. Here: HF_CON0 written with the converter off (ADC_CON bit 0 clear, as
+ * fm_set_cs_coeff does), which bits of HF_CON0 / FMRX_CON4 / FMRX_CON5 / LF_CON hold at all, then
+ * each bit of CON, ADC_CON1, FMRX_CON4 and FMRX_CON5 set (or cleared, where set) one at a time
+ * with HF_CON0 = 0x2001 written after it. Each step: "fp tp" (HF_CON0 read back, HF_CON1, their
+ * bit-5 switches in 200 ms, the canary's extent, power) and "fp ts" (the normal stream's half:
+ * a raw IF or I/Q tap would show mean near 0, many zero crossings, r1 = cos(2 pi f / fs)). */
+static void fp_normal_half(int32_t *out) {
+  u32 b = FM_HF_CON1 & 0x20u, spin = 0, now;
+  while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+  const int32_t *src = now ? tap : tap + 512;
+  for (int i = 0; i < 512; i++) out[i] = src[i];
+}
+static const char *const bitnm[32] = {
+    "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
+    "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31"};
+static char stepnm[24];
+static void fp_hunt_step(const char *reg, int b, int pw) {
+  char *q = mm_put(stepnm, reg);
+  q = mm_put(q, ".");
+  mm_put(q, bitnm[b]);
+  fp_tapline(stepnm, pw);
+  fp_normal_half(snap);
+  fp_stats(stepnm, snap, 512, 1);
+}
+static void fp_holds(const char *what, volatile u32 *reg) {
+  u32 was = *reg;
+  *reg = 0xFFFFFFFFu;
+  A->delay_us(1000);
+  u32 ones = *reg;
+  *reg = 0;
+  A->delay_us(1000);
+  u32 zeros = *reg;
+  *reg = was;
+  ln_start("fp holds ");
+  ln_raw(what);
+  ln_hex(was, 8);
+  ln_hex(ones, 8);
+  ln_hex(zeros, 8);
+  ln_end();
+}
+/* the receiver started again after a bit that stopped it (run mini-fmbits-a: CON bit 3 stopped
+ * the stream and restoring CON did not restart it): fm_init's order again, then the tune */
+static void fp_reinit(u32 khz, u32 dy) {
+  fm_hw_init();
+  FM_CON |= 16u;
+  delay(10);
+  FM_CON |= 1u;
+  delay(10);
+  FM_ADC_CON |= 16u;
+  delay(10);
+  fm_agc();
+  FM_BASE = (u32)tap;
+  fp_tune(khz, dy);
+  A->delay_us(20000);
+}
+static u32 fp_hold1(volatile u32 *reg) {
+  u32 was = *reg;
+  *reg = 0xFFFFFFFFu;
+  A->delay_us(200);
+  u32 ones = *reg;
+  *reg = was;
+  return ones;
+}
+#ifndef FP_HUNT_FROM
+#define FP_HUNT_FROM 0                              /* register * 32 + bit to start at */
+#endif
+static void fp_bithunt(void) {
+  u32 khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF), dy = fp_dy(khz);
+  int pw, nz;
+  fp_tune(khz, dy);
+  fp_canary();
+  FM_BASE = (u32)tap;
+  A->delay_us(20000);
+  fp_wait_level(1, 20000u, &pw, &nz);
+  fp_tapline("start", pw);
+  fp_normal_half(snap);
+  fp_stats("start", snap, 512, 1);
+  fp_dump("start", snap, 512, khz, pw);
+  /* HF_CON0 with the converter off */
+  u32 adc = FM_ADC_CON;
+  FM_ADC_CON = adc & ~1u;
+  A->delay_us(1000);
+  FM_HF_CON0 = 0x2001u;
+  A->delay_us(1000);
+  u32 rb = FM_HF_CON0;
+  FM_ADC_CON = adc;
+  A->delay_us(20000);
+  ln_start("fp hf0 off-write");
+  ln_hex(rb, 8);
+  ln_hex(FM_HF_CON0, 8);
+  ln_end();
+  fp_tapline("adcoff", 0);
+  FM_HF_CON0 = 0;
+  /* which bits hold (HF_CON0 and the registers JieLi never touches) */
+  fp_holds("hf0", &FM_HF_CON0);
+  fp_holds("lf", &FM_LF_CON);
+  fp_holds("rx4", &FM_RX_CON4);
+  fp_holds("rx5", &FM_RX_CON5);
+  static volatile u32 *const regs[4] = {&FM_CON, &FM_ADC_CON1, &FM_RX_CON4, &FM_RX_CON5};
+  static const char *const rn[4] = {"con", "adc1", "rx4", "rx5"};
+  for (int r = 0; r < 4 && !fp_stop; r++) {
+    for (int b = 0; b < 32 && !fp_stop; b++) {
+      if (r == 0 && b == 0) continue;               /* the block's enable */
+      if (r == 0 && b == 3) continue;               /* stops the stream (run mini-fmbits-a) */
+      if (r == 0 && b == 14) continue;              /* stops the stream, then hangs (mini-fmbits-b) */
+      if (r * 32 + b < FP_HUNT_FROM) continue;      /* resume a hunt part way */
+      if (r >= 2 && !((r == 2 ? 0x13u : 0u) & (1u << b))) continue;   /* bits that hold only */
+      u32 was = *regs[r];
+      fp_canary();
+      *regs[r] = was ^ (1u << b);
+      u32 h0 = fp_hold1(&FM_HF_CON0), hl = fp_hold1(&FM_LF_CON);
+      FM_HF_CON0 = 0x2001u;
+      A->delay_us(20000);
+      fp_level(&pw, &nz);
+      fp_hunt_step(rn[r], b, pw);
+      if (r == 0 && b == 10) fp_dump(stepnm, snap, 512, khz, pw);   /* sd x7 in mini-fmbits-b */
+      ln_start("fp hh");
+      ln_raw(stepnm);
+      ln_hex(h0, 8);
+      ln_hex(hl, 8);
+      ln_end();
+      *regs[r] = was;
+      FM_HF_CON0 = 0;
+      A->delay_us(5000);
+      if (fp_switches(&FM_HF_CON1, 0x20u, 50u) == 0) {
+        fp_reinit(khz, dy);
+        ln_start("fp reinit");
+        ln_raw(stepnm);
+        ln_int((int32_t)fp_switches(&FM_HF_CON1, 0x20u, 100u));
+        ln_end();
+      }
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+}
+
+/* ---- the ADC_CON sweep (FP_MODE 14) ----
+ * Jeff's list (12-10 7:28 AM PT): ADC_CON's low bits one at a time (bit 0, the converter's enable,
+ * left on), then pairs of matching bits in [31:24] and [23:16] (JieLi reads those two bytes as
+ * the power and noise estimates, get_fm_scan_data: if they hold a write, they are more than that),
+ * and whether HF_DRAM (the filter's data RAM, which fm_set_cs_coeff clears by 256 writes) reads
+ * back anything, with HF_CON1 bit 0 set and clear. The Pluto sends the 1 kHz tone FP_TAP_OFF kHz
+ * above the tuner. Lines: "fp ac NAME was wrote readback" then the bit hunt's "fp tp" / "fp ts"
+ * (the normal stream), "fp reinit NAME switches" where the stream stopped, "fp dr WHAT 16 words". */
+static void fp_adc_probe(const char *nm, u32 mask, u32 khz, u32 dy) {
+  int pw, nz;
+  u32 was = FM_ADC_CON;
+  fp_canary();
+  FM_ADC_CON = was ^ mask;
+  A->delay_us(20000);
+  u32 rb = FM_ADC_CON;
+  ln_start("fp ac ");
+  ln_raw(nm);
+  ln_hex(was, 8);
+  ln_hex(was ^ mask, 8);
+  ln_hex(rb, 8);
+  ln_end();
+  fp_level(&pw, &nz);
+  fp_tapline(nm, pw);
+  fp_normal_half(snap);
+  fp_stats(nm, snap, 512, 1);
+  FM_ADC_CON = was;
+  A->delay_us(5000);
+  if (fp_switches(&FM_HF_CON1, 0x20u, 50u) == 0) {
+    fp_reinit(khz, dy);
+    ln_start("fp reinit ");
+    ln_raw(nm);
+    ln_int((int32_t)fp_switches(&FM_HF_CON1, 0x20u, 100u));
+    ln_end();
+  }
+}
+#define FM_HF_DRAM R(0x1F1720u)
+static void fp_dram(const char *what) {
+  ln_start("fp dr ");
+  ln_raw(what);
+  for (int i = 0; i < 16; i++) ln_hex(FM_HF_DRAM, 8);
+  ln_end();
+}
+/* run mini-fmadc-a: ADC_CON bit 2 cleared makes the halves come 293 / 235 times as often with
+ * the tone's offset reading 0.83 x (a higher output rate), bit 3 set breaks the tone into noise
+ * (sd x7). FP_ADC_DUMP 1: raw halves under each, the tuner 10 kHz below and then above the Pluto
+ * (the offset's sign flips: a complex stream would show it as a tone on the other side) */
+#ifndef FP_ADC_DUMP
+#define FP_ADC_DUMP 0
+#endif
+static void fp_adcdump(void) {
+  static const u32 mk[3] = {0u, 4u, 8u};
+  static const char *const nm[3] = {"adc.none", "adc.2", "adc.3"};
+  int pw, nz;
+  for (int side = 0; side < 2 && !fp_stop; side++) {
+    u32 khz = side ? FP_LISTEN_KHZ + FP_TAP_OFF : FP_LISTEN_KHZ - FP_TAP_OFF, dy = fp_dy(khz);
+    fp_tune(khz, dy);
+    A->delay_us(20000);
+    for (int i = 0; i < 3 && !fp_stop; i++) {
+      u32 was = FM_ADC_CON;
+      FM_ADC_CON = was ^ mk[i];
+      A->delay_us(20000);
+      fp_level(&pw, &nz);
+      fp_tapline(nm[i], pw);
+      fp_normal_half(snap);
+      fp_stats(nm[i], snap, 512, 1);
+      fp_dump(nm[i], snap, 512, khz, pw);
+      FM_ADC_CON = was;
+      A->delay_us(5000);
+      if (fp_switches(&FM_HF_CON1, 0x20u, 50u) == 0) fp_reinit(khz, dy);
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+}
+static void fp_adcsweep(void) {
+  if (FP_ADC_DUMP) {
+    int pw, nz;
+    fp_tune(FP_LISTEN_KHZ - FP_TAP_OFF, fp_dy(FP_LISTEN_KHZ));
+    FM_BASE = (u32)tap;
+    A->delay_us(20000);
+    fp_wait_level(1, 60000u, &pw, &nz);
+    fp_adcdump();
+    return;
+  }
+  static const char *const lo[16] = {"adc.0", "adc.1", "adc.2", "adc.3", "adc.4", "adc.5",
+                                     "adc.6", "adc.7", "adc.8", "adc.9", "adc.10", "adc.11",
+                                     "adc.12", "adc.13", "adc.14", "adc.15"};
+  static const char *const pr[8] = {"adc.p16+24", "adc.p17+25", "adc.p18+26", "adc.p19+27",
+                                    "adc.p20+28", "adc.p21+29", "adc.p22+30", "adc.p23+31"};
+  u32 khz = (u32)((int32_t)FP_LISTEN_KHZ - FP_TAP_OFF), dy = fp_dy(khz);
+  int pw, nz;
+  fp_tune(khz, dy);
+  fp_canary();
+  FM_BASE = (u32)tap;
+  A->delay_us(20000);
+  fp_wait_level(1, 60000u, &pw, &nz);
+  fp_tapline("start", pw);
+  fp_normal_half(snap);
+  fp_stats("start", snap, 512, 1);
+  /* HF_DRAM first, while nothing has been changed */
+  fp_dram("run");
+  u32 h1 = FM_HF_CON1;
+  FM_HF_CON1 = h1 & ~1u;
+  A->delay_us(2000);
+  fp_dram("hf1off");
+  FM_HF_CON1 = h1;
+  A->delay_us(5000);
+  fp_dram("back");
+  if (fp_switches(&FM_HF_CON1, 0x20u, 50u) == 0) {
+    fp_reinit(khz, dy);
+    ln_start("fp reinit dram");
+    ln_int((int32_t)fp_switches(&FM_HF_CON1, 0x20u, 100u));
+    ln_end();
+  }
+  /* the upper half: does it hold a write at all */
+  fp_adc_probe("adc.hi1", ~FM_ADC_CON & 0xFFFF0000u, khz, dy);
+  fp_adc_probe("adc.hi0", FM_ADC_CON & 0xFFFF0000u, khz, dy);
+  for (int b = 1; b < 16 && !fp_stop; b++) {
+    fp_adc_probe(lo[b], 1u << b, khz, dy);
+    if (A->poll()) fp_stop = 1;
+  }
+  for (int b = 0; b < 8 && !fp_stop; b++) {
+    fp_adc_probe(pr[b], 0x01010000u << b, khz, dy);
+    if (A->poll()) fp_stop = 1;
+  }
+  fp_tapline("end", 0);
+}
+
+/* ---- the channel filter (FP_MODE 13) ----
+ * Run mini-fmbits-a/-b/-c (12-10): no register bit gives I/Q or raw IF. But the channel filter is
+ * ours to write: fm_hw_init loads cs75_coeff, 16 words, into HF_CRAM: taps 0-31 of a symmetric
+ * 64-tap FIR, two s16 a word (tap 2k low half), the hardware mirrors the rest (JieLi's 64-word
+ * cs_table_H75_LSEEK holds the same taps whole). At 601.6 kS/s its -3 dB edge is 78 kHz ("75"),
+ * noise bandwidth ~69 kHz: broadcast FM. A 2 m FM signal (+-2.5 kHz deviation) needs ~+-8 kHz.
+ * Two narrow sets (remez, 64 taps, same DC gain 35,300): n8 (pass 8, stop 30 kHz, noise bandwidth
+ * 15 kHz), m15 (pass 15, stop 45, 25 kHz) and n5 (pass 5, stop 24, 10 kHz). Each is loaded by fm_hw_init's own sequence with our
+ * table, then the tune. Lines:
+ *  "fp rs FILT D pw": the Pluto fixed on FP_LISTEN_KHZ, the tuner D kHz off: the filter's shape
+ *  "fp cf FILT pw ms tone mean": 2,048 audio samples (boxcar /64, 9.4 kS/s, 0.22 s): mean square
+ *  after the mean, the 1 kHz tone's part of it (Goertzel), the mean (carrier offset). The three
+ *  filters in turn, over and over, while the Pluto steps its level: SNR pairs at each level. */
+#ifndef FP_CF_S
+#define FP_CF_S 200u
+#endif
+#ifndef FP_CF_SET
+#define FP_CF_SET 1                                 /* 0: stock, n8, m15 (mini-fmcf-a); 1: stock, n8, n5 */
+#endif
+static const u32 cs_stock[16] = {
+    0xFFF4FFFAu,
+    0x001EFFF9u,
+    0x00F30073u,
+    0x01A70171u,
+    0x00820158u,
+    0xFEC3FF78u,
+    0xFFCCFEDCu,
+    0x01C1010Cu,
+    0xFFBB0148u,
+    0xFD71FE07u,
+    0x0152FEB5u,
+    0x03B6039Fu,
+    0xFC3600D2u,
+    0xFA22F8E4u,
+    0x0D84017Eu,
+    0x21F81A06u,
+};
+static const u32 cs_n8[16] = {
+    0xFFCBFFC1u,
+    0xFFA1FFB7u,
+    0xFF72FF8Au,
+    0xFF4AFF5Cu,
+    0xFF36FF3Cu,
+    0xFF49FF3Au,
+    0xFF94FF67u,
+    0x0022FFD2u,
+    0x00F70084u,
+    0x020F017Cu,
+    0x035602AEu,
+    0x04B20404u,
+    0x0600055Du,
+    0x071A0695u,
+    0x07E00789u,
+    0x0839081Bu,
+};
+static const u32 cs_m15[16] = {
+    0x00170002u,
+    0x002F001Eu,
+    0x00500040u,
+    0x0060005Cu,
+    0x00400058u,
+    0xFFDB0017u,
+    0xFF39FF90u,
+    0xFE8DFEDFu,
+    0xFE31FE4Eu,
+    0xFE8FFE42u,
+    0xFFF9FF20u,
+    0x027A011Au,
+    0x05BD040Cu,
+    0x091E0777u,
+    0x0BCD0A98u,
+    0x0D190CA8u,
+};
+static const u32 cs_n5[16] = {
+    0xFFC1FF5Au,
+    0xFFB4FFB9u,
+    0xFFB3FFB1u,
+    0xFFC6FFB9u,
+    0xFFF4FFD9u,
+    0x00410016u,
+    0x00B10075u,
+    0x014400F6u,
+    0x01F30198u,
+    0x02B80254u,
+    0x0385031Eu,
+    0x044E03EBu,
+    0x050204ABu,
+    0x05940550u,
+    0x05F805CCu,
+    0x06240615u,
+};
+#define FM_HF_CRAM R(0x1F1718u)
+/* fm_hw_init's writes (fm_init.c.o) with our table, then fm_init's enables, then the tune */
+static void fp_load_cs(const u32 *w, u32 khz, u32 dy) {
+  FM_CON = 0x4001u;
+  delay(10);
+  FM_CON |= 9u;
+  delay(10);
+  FM_ADC_CON1 |= 0x80000000u;
+  for (int i = 0; i < 16; i++) {
+    FM_HF_CRAM = w[i];
+    delay(2);
+  }
+  FM_ADC_CON = 30u;
+  delay(10);
+  FM_ADC_CON1 = 0x8007F9FEu;
+  delay(10);
+  FM_BASE = (u32)fm_adc_dat_t;
+  delay(10);
+  FM_HF_CON1 = 1u;
+  delay(10);
+  FM_HF_CON1 |= 0x2000u;
+  delay(10);
+  FM_ADC_CON |= 1u;
+  FM_CON |= 16u;
+  delay(10);
+  FM_CON |= 1u;
+  delay(10);
+  FM_ADC_CON |= 16u;
+  delay(10);
+  fm_agc();
+  fp_tune(khz, dy);
+  A->delay_us(30000);
+}
+#define CF_N 2048u
+/* 2 cos(2 pi 1000 / 9400) in Q14 (run mini-fmcf-a had 25521 = 1,014 Hz: the tone 3 bins off) */
+#define CF_GC 25716
+static int fp_cf_measure(int32_t *ms, int32_t *tone, int32_t *mean) {
+  u32 got = 0, b = FM_HF_CON1 & 0x20u;
+  while (got < CF_N) {
+    u32 now, spin = 0;
+    while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+    if (now == b) return 0;
+    b = now;
+    const int32_t *src = now ? fm_adc_dat : fm_adc_dat + 512;
+    for (int k = 0; k < 8 && got < CF_N; k++) {
+      int32_t acc = 0;
+      for (int i = 0; i < 64; i++) acc += src[k * 64 + i];
+      aud[got++] = (int16_t)(acc / 64 > 32767 ? 32767 : acc / 64 < -32768 ? -32768 : acc / 64);
+    }
+  }
+  int64_t s = 0;
+  for (u32 i = 0; i < CF_N; i++) s += aud[i];
+  int32_t m = (int32_t)(s / (int64_t)CF_N);
+  int64_t e = 0, s1 = 0, s2 = 0;
+  for (u32 i = 0; i < CF_N; i++) {
+    int64_t x = aud[i] - m;
+    e += x * x;
+    int64_t s0 = x + ((CF_GC * s1) >> 14) - s2;
+    s2 = s1;
+    s1 = s0;
+  }
+  int64_t p = s1 * s1 + s2 * s2 - ((CF_GC * s1) >> 14) * s2;
+  *ms = (int32_t)(e / (int64_t)CF_N);
+  *tone = (int32_t)(2 * p / ((int64_t)CF_N * CF_N));
+  *mean = m;
+  return 1;
+}
+static void fp_chanfilt(void) {
+  static const u32 *const all[4] = {cs_stock, cs_n8, cs_m15, cs_n5};
+  static const char *const alln[4] = {"stock", "n8", "m15", "n5"};
+  const u32 *tab[3];
+  const char *fn[3];
+  for (int i = 0; i < 3; i++) {
+    int k = (FP_CF_SET == 1 && i == 2) ? 3 : i;
+    tab[i] = all[k];
+    fn[i] = alln[k];
+  }
+  static const int16_t off[12] = {0, 4, 8, 12, 16, 20, 25, 30, 40, 60, 80, -16};
+  u32 khz = FP_LISTEN_KHZ, dy = fp_dy(khz);
+  int pw, nz;
+  fp_load_cs(cs_stock, khz, dy);
+  fp_wait_level(1, 60000u, &pw, &nz);
+  for (int f = 0; f < 3 && !fp_stop; f++) {
+    fp_load_cs(tab[f], khz, dy);
+    for (int i = 0; i < 12; i++) {
+      fp_tune((u32)((int32_t)khz + off[i]), dy);
+      A->delay_us(20000);
+      fp_level(&pw, &nz);
+      ln_start("fp rs ");
+      ln_raw(fn[f]);
+      ln_int(off[i]);
+      ln_int(pw);
+      ln_end();
+    }
+    if (A->poll()) fp_stop = 1;
+  }
+  u32 t0 = A->ms();
+  while (!fp_stop && A->ms() - t0 < FP_CF_S * 1000u) {
+    for (int f = 0; f < 3 && !fp_stop; f++) {
+      int32_t ms = 0, tone = 0, mean = 0;
+      fp_load_cs(tab[f], khz, dy);
+      fp_level(&pw, &nz);
+      int ok = fp_cf_measure(&ms, &tone, &mean);
+      ln_start("fp cf ");
+      ln_raw(fn[f]);
+      ln_int(pw);
+      ln_int(ok ? ms : -1);
+      ln_int(tone);
+      ln_int(mean);
+      ln_end();
+    }
+    if (A->poll()) fp_stop = 1;
+  }
+  fp_load_cs(cs_stock, khz, dy);
+}
+
+static void fp_load_n5(u32 khz, u32 dy) { fp_load_cs(cs_n5, khz, dy); }
+
+/* ---- 1.25 m through the LO's harmonics (FP_MODE 15) ----
+ * Gemini's idea (job 1b8fcb2f, 12-10): the divided LO is a square wave, so its 3rd harmonic mixes
+ * 3 LO +- IF to the IF (the sign may flip in a quadrature mixer). The Pluto sends on 223.440 MHz
+ * (Jeff's standing channel) in bursts with gaps; the n5 filter loaded; sweeps +-60 kHz in 5 kHz
+ * around each tuning whose LO harmonic lands 223.440 on the IF: 3rd (77.337, 75.909 MHz) and 2nd
+ * (114.935, 112.792 MHz). Lines "fp hm CENTER_KHZ round ms/100" then "fp hs KHZ pw x20".
+ * (440.850 through the 3rd and 5th: no change, run mini-fmwatch-b 12-09.) */
+#ifndef FP_HARM_SET
+#define FP_HARM_SET 0
+#endif
+static void fp_harm223(void) {
+#if FP_HARM_SET == 1   /* 440.850: 3rd harmonic (3 LO - IF, 3 LO + IF), 5th (5 LO + IF, 5 LO - IF) */
+  static const u32 ctr[4] = {149807u, 148379u, 89884u, 90742u};
+#else
+  static const u32 ctr[4] = {77337u, 75909u, 114935u, 112792u};
+#endif
+  fp_load_cs(cs_n5, ctr[0], fp_dy(ctr[0]));
+  u32 t0 = A->ms(), round = 0;
+  while (!fp_stop && A->ms() - t0 < FP_HARM_S * 1000u) {
+    for (int c = 0; c < 4 && !fp_stop; c++) {
+      ln_start("fp hm");
+      ln_int((int32_t)ctr[c]);
+      ln_int((int32_t)round);
+      ln_int((int32_t)((A->ms() - t0) / 100u));
+      ln_end();
+      fp_hsweep_step("fp hs", ctr[c] - 60u, ctr[c] + 60u, 5u);
+    }
+    round++;
+  }
+}
+
+/* ---- filter retuning and the fast signal meter (FP_MODE 16) ----
+ * Jeff 12-10 10:26 AM PT: retune with the channel filter alone and find the fastest signal meter.
+ * B. meter traces (Pluto keying CW at 20 wpm, n5 loaded, tuned on it): "fp mt KIND us/sample hex"
+ *    of the power byte ADC_CON[31:24]: KIND free = bit 4 left set, read every FP_MB_US; KIND trig =
+ *    bit 4 cleared/set before each read, FP_MB_D us apart.
+ * A. meter statistics (Pluto tone bursts, gaps): "fp ma D mean*10 sd*10 n" for the trigger-to-read
+ *    delay D, "fp mf reads changes" (does the byte move with bit 4 left set: reads in 20 ms) and
+ *    "fp mr V:N ..." (run lengths of the byte right after a trigger, 2,000 reads), "fp mv sd x4" (the
+ *    discriminator's spread per half: FM quieting as a meter, 1,175 a second).
+ * C. filter retune: the PLL parked FP_FR_OFF kHz below the Pluto. "fp fl WHAT us" (load times),
+ *    "fp fr OFF pw ms tone mean" (bandpass at OFF kHz: tone and offset through it),
+ *    "fp sc D us pw x41" (a sweep of all 41 bandpasses, 0-100 kHz in 2.5, by filter loads alone, D =
+ *    meter delay), "fp sp D us pw x41" (the same span by PLL steps with n5, for comparison). */
+#if FP_MODE == 16
+#include "fmprobe_bp.h"
+#ifndef FP_MB_US
+#define FP_MB_US 100u
+#endif
+#ifndef FP_MB_D
+#define FP_MB_D 200u
+#endif
+#ifndef FP_MA_S
+#define FP_MA_S 100u
+#endif
+#ifndef FP_FR_OFF
+#define FP_FR_OFF 50u
+#endif
+static u8 *const mbuf = (u8 *)tap;                  /* the tap buffer's 16 KB (FM_BASE is fm_adc_dat here) */
+static int fp_pw_now(void) { return (s8)(FM_ADC_CON >> 24); }
+static int fp_pw_trig(u32 d) {
+  FM_ADC_CON &= ~16u;
+  FM_ADC_CON |= 16u;
+  if (d) A->delay_us(d);
+  return fp_pw_now();
+}
+/* the filter alone: as fm_set_cs_coeff (converter off, HF_DRAM cleared), then the 16 words */
+static void fp_cram(const u32 *w) {
+  u32 adc = FM_ADC_CON;
+  FM_ADC_CON = 0;
+  delay(5);
+  for (int i = 0; i < 256; i++) {
+    FM_HF_DRAM = 0;
+    delay(2);
+  }
+  for (int i = 0; i < 16; i++) {
+    FM_HF_CRAM = w[i];
+    delay(2);
+  }
+  FM_ADC_CON = adc;
+}
+static void fp_mtrace(const char *kind, int trig, u32 n) {
+  u32 t0 = A->ms();
+  for (u32 i = 0; i < n; i++) {
+    mbuf[i] = (u8)(trig ? fp_pw_trig(FP_MB_D) : fp_pw_now());
+    if (!trig) A->delay_us(FP_MB_US);
+  }
+  u32 us = (A->ms() - t0) * 1000u / n;
+  for (u32 i = 0; i < n && !fp_stop; i += 90u) {
+    ln_start("fp mt ");
+    ln_raw(kind);
+    ln_int((int32_t)us);
+    ln_int((int32_t)i);
+    ln_raw(" ");
+    for (u32 k = i; k < i + 90u && k < n; k++) lp = mm_hex(lp, mbuf[k], 2);
+    ln_end();
+    if (A->poll()) fp_stop = 1;
+  }
+}
+static void fp_mstats(void) {
+  static const u16 ds[8] = {0, 20, 50, 100, 200, 500, 1000, 2000};
+  for (int j = 0; j < 8; j++) {
+    int32_t s = 0, s2 = 0;
+    for (int i = 0; i < 16; i++) {
+      int v = fp_pw_trig(ds[j]);
+      s += v;
+      s2 += v * v;
+    }
+    ln_start("fp ma");
+    ln_int(ds[j]);
+    ln_int(s * 10 / 16);
+    ln_int((int32_t)(s2 * 100 / 16 - (s * 10 / 16) * (s * 10 / 16)));   /* variance x100 */
+    ln_end();
+  }
+}
+static void fp_mfree(void) {
+  u32 t0 = A->ms(), reads = 0, ch = 0;
+  int last = fp_pw_now();
+  while (A->ms() - t0 < 20u) {
+    int v = fp_pw_now();
+    reads++;
+    if (v != last) ch++, last = v;
+  }
+  ln_start("fp mf");
+  ln_int((int32_t)reads);
+  ln_int((int32_t)ch);
+  ln_end();
+  FM_ADC_CON &= ~16u;
+  FM_ADC_CON |= 16u;
+  for (u32 i = 0; i < 2000u; i++) mbuf[i] = (u8)fp_pw_now();
+  ln_start("fp mr");
+  u32 i = 0;
+  while (i < 2000u && (u32)(lp - line) < 180u) {
+    u32 k = i;
+    while (k < 2000u && mbuf[k] == mbuf[i]) k++;
+    ln_int((s8)mbuf[i]);
+    ln_raw(":");
+    lp = mm_int(lp, (int32_t)(k - i));
+    i = k;
+  }
+  ln_end();
+}
+static u32 fp_isqrt(uint64_t v) {
+  uint64_t r = 0, bit = (uint64_t)1 << 62;
+  while (bit > v) bit >>= 2;
+  while (bit) {
+    if (v >= r + bit) v -= r + bit, r = (r >> 1) + bit;
+    else r >>= 1;
+    bit >>= 2;
+  }
+  return (u32)r;
+}
+static void fp_mvar(void) {
+  ln_start("fp mv");
+  for (int h = 0; h < 4; h++) {
+    u32 b = FM_HF_CON1 & 0x20u, spin = 0, now;
+    while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+    const int32_t *src = now ? fm_adc_dat : fm_adc_dat + 512;
+    int64_t s = 0, s2 = 0;
+    for (int i = 0; i < 512; i++) s += src[i], s2 += (int64_t)src[i] * src[i];
+    int64_t m = s / 512, v = s2 / 512 - m * m;
+    ln_int((int32_t)fp_isqrt(v > 0 ? (uint64_t)v : 0u));
+  }
+  ln_end();
+}
+static void fp_meter(void) {
+  u32 khz = FP_LISTEN_KHZ, dy = fp_dy(khz);
+  int pw, nz;
+  fp_load_cs(bp_tab[0], khz, dy);
+  /* B: traces while the Pluto keys CW */
+  fp_wait_level(1, 40000u, &pw, &nz);
+  fp_mtrace("free", 0, 9000u);
+  fp_mtrace("trig", 1, 9000u);
+  /* A: statistics over tone bursts and gaps */
+  u32 t0 = A->ms(), cyc = 0;
+  while (!fp_stop && A->ms() - t0 < FP_MA_S * 1000u) {
+    u32 c0 = A->ms();
+    ln_start("fp mc");
+    ln_int((int32_t)cyc);
+    ln_int((int32_t)((c0 - t0) / 100u));
+    ln_end();
+    fp_mstats();
+    fp_mfree();
+    fp_mvar();
+    cyc++;
+    while (A->ms() - c0 < 3000u) {}
+    if (A->poll()) fp_stop = 1;
+  }
+  /* C: filter retune, the PLL FP_FR_OFF below the Pluto */
+  u32 pk = khz - FP_FR_OFF;
+  fp_load_cs(cs_stock, pk, dy);
+  fp_wait_level(1, 60000u, &pw, &nz);
+  fp_level(&pw, &nz);
+  ln_start("fp fr stock");
+  ln_int(pw);
+  ln_end();
+  u32 t1 = A->ms();
+  for (int i = 0; i < 20; i++) fp_cram(bp_tab[0]);
+  ln_start("fp fl cram20");
+  ln_int((int32_t)((A->ms() - t1) * 50u));
+  ln_end();
+  t1 = A->ms();
+  for (int i = 0; i < 20; i++) fp_tune(pk + (i & 1), dy);
+  fp_tune(pk, dy);
+  ln_start("fp fl tune20");
+  ln_int((int32_t)((A->ms() - t1) * 50u));
+  ln_end();
+  static const u8 fi[8] = {0, 8, 16, 18, 20, 22, 24, 30};
+  for (int j = 0; j < 8 && !fp_stop; j++) {
+    int32_t ms = 0, tone = 0, mean = 0;
+    fp_cram(bp_tab[fi[j]]);
+    A->delay_us(5000);
+    fp_level(&pw, &nz);
+    int ok = fp_cf_measure(&ms, &tone, &mean);
+    ln_start("fp fr");
+    ln_int(fi[j] * 25);
+    ln_int(pw);
+    ln_int(ok ? ms : -1);
+    ln_int(tone);
+    ln_int(mean);
+    ln_end();
+  }
+  static const u16 sd[3] = {2000, FP_MB_D, 50};
+  for (int rep = 0; rep < 3 && !fp_stop; rep++) {
+    for (int m = 0; m < 3 && !fp_stop; m++) {
+      int v[41];
+      u32 t2 = A->ms();
+      for (int i = 0; i < 41; i++) {
+        fp_cram(bp_tab[i]);
+        v[i] = fp_pw_trig(sd[m]);
+      }
+      u32 us = (A->ms() - t2) * 1000u;
+      ln_start("fp sc");
+      ln_int(sd[m]);
+      ln_int((int32_t)us);
+      for (int i = 0; i < 41; i++) ln_int(v[i]);
+      ln_end();
+      fp_cram(bp_tab[0]);
+      t2 = A->ms();
+      for (int i = 0; i < 41; i++) {
+        fp_tune(pk + (u32)i * 5u / 2u, dy);
+        v[i] = fp_pw_trig(sd[m]);
+      }
+      us = (A->ms() - t2) * 1000u;
+      fp_tune(pk, dy);
+      ln_start("fp sp");
+      ln_int(sd[m]);
+      ln_int((int32_t)us);
+      for (int i = 0; i < 41; i++) ln_int(v[i]);
+      ln_end();
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+}
+#endif
 
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
@@ -863,6 +1891,42 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     fp_audio();
     goto done;
   }
+  if (FP_MODE == 8) {
+    fp_bankmap();
+    goto done;
+  }
+  if (FP_MODE == 9) {
+    fp_lockchk();
+    goto done;
+  }
+  if (FP_MODE == 10) {
+    fp_bankcal();
+    goto done;
+  }
+  if (FP_MODE == 11) {
+    fp_dbgtap();
+    goto done;
+  }
+  if (FP_MODE == 12) {
+    fp_bithunt();
+    goto done;
+  }
+  if (FP_MODE == 13) {
+    fp_chanfilt();
+    goto done;
+  }
+  if (FP_MODE == 14) {
+    fp_adcsweep();
+    goto done;
+  }
+  if (FP_MODE == 15) {
+    fp_harm223();
+    goto done;
+  }
+#if FP_MODE == 16
+  fp_meter();
+  goto done;
+#endif
 
   /* 3. dy 7: the VCO from FP_VCO_LO to FP_VCO_HI */
   {
