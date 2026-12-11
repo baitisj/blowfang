@@ -244,7 +244,18 @@ static const band_t BANDS[] = {
     {118000000u, 137000000u, 127500000u, ST_25K, 3, 1, "AIR"}};
 #define NBANDS 6
 
+/* SURF_LEVEL_HOOK(hz, &d) (a radio's, defined with surf_hk and surf_hk_dbm before this file is
+   included; the UV-5R Mini's FFT, radios/uv5rmini/mod/surf.c -D SURF_FFT=1): a level for hz
+   from another receiver, nonzero when it gave one. Every read but the middle's asks it first;
+   the chip is then left where it was (on the middle, playing), and dbm() gives that level until
+   the next read */
+#ifdef SURF_LEVEL_HOOK
+static int dbm(sf_t *s) {
+  return surf_hk ? surf_hk_dbm : ((int)((s->api->fd_read(0x67) & 0x1FF) >> 1)) - 174;
+}
+#else
 static int dbm(sf_t *s) { return ((int)((s->api->fd_read(0x67) & 0x1FF) >> 1)) - 174; }
+#endif
 
 static void hush(sf_t *s, int on) {
   if (!s->audio || on == s->hush) return;
@@ -265,6 +276,14 @@ static void am_gain(sf_t *s, int g);
 
 /* the level at hz, us after its tune (the wide filter, the AGC; CW tunes CW_HZ under) */
 static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
+#ifdef SURF_LEVEL_HOOK
+  surf_hk = 0;
+  if (hz != s->cen && SURF_LEVEL_HOOK(hz, &surf_hk_dbm)) {
+    surf_hk = 1;
+    kp_peek(s);
+    return surf_hk_dbm;
+  }
+#endif
   hush(s, 1);
   if (s->ax) am_gain(s, 0);
   s->api->tune(LO_HZ(s, hz), WIDE);

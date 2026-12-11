@@ -106,6 +106,18 @@ static const uint16_t LG[] = {62591, 11597, 6668, 4334, 2742, 2050, 1601, 982};
 #define CHK_MS 400
 #define WAKE_MS 2000
 
+/* -D SURF_FFT=1 (with SURF_IQ): SURF's bins from the FM receiver's I/Q spectra (ff_level,
+   below) wherever it reaches directly (65-189 MHz), the BK4829 kept on the middle, playing */
+#ifndef SURF_FFT
+#define SURF_FFT 0
+#endif
+#if SURF_FFT
+static uint8_t surf_hk;         /* the last read was ff_level's: dbm() gives surf_hk_dbm */
+static int surf_hk_dbm;
+static int ff_level(uint32_t hz, int *d);
+#define SURF_LEVEL_HOOK(hz, d) ff_level(hz, d)
+#endif
+
 #include "../../uv21/surf/uv21_surf.c"
 
 #define WAKE_HZ 440850000u      /* the bench's wake channel, as on the UV-21 and the K6 */
@@ -520,7 +532,7 @@ static void fmw_park(void) {
    quietest read down at once and creeps up 1 a second while nothing plays */
 static void fmw_tick(void) {
   uint32_t now;
-  if (!fm_ok || fz_quit) return;
+  if (!fm_ok || fz_quit || SURF_FFT) return;   /* (SURF_FFT: the receiver is SURF's, no watch) */
   now = M->ms();
   if (now - fmw_t < 10u) return;
   fmw_t = now;
@@ -574,6 +586,9 @@ static void fz_head(uint32_t ckhz, int z) {
 #define PAN_HANDS 0             /* -D PAN_HANDS=1 (with SURF_IQ, SURF_GO): Jeff's cable-out listen. I/Q PAN
                                    by itself 3 s in, the bottom line "PULL CABLE, * = GO"; his * sends
                                    the go packet (the Pluto then sends) and starts LISTEN. No timeout */
+#endif
+#if SURF_FFT && !SURF_IQ
+#error "SURF_FFT needs SURF_IQ (and SURF_FM)"
 #endif
 #if PAN_HANDS && !(SURF_IQ && SURF_GO && SURF_LISTEN)
 #error "PAN_HANDS needs SURF_IQ, SURF_GO and SURF_LISTEN"
@@ -775,6 +790,10 @@ static int pan_tune(uint32_t khz) {
   iq_set_fs(pan_fast ? IQ_FS_FAST_HZ : IQ_FS_HZ);
   return r;
 }
+#if SURF_FFT
+static uint32_t ff_khz, ff_t, ff_caps, ff_tline, ff_bins;   /* SURF's spectrum: its chunk (kHz), when */
+static int16_t ff_db[IQ_N];
+#endif
 static int16_t hw_off8;         /* eighths of a dB the FFT block's levels are put up by */
 static const char FILT_CH[3] = {
     'W',
@@ -1458,10 +1477,102 @@ static void pan_run(uint32_t ckhz, int autoz) {
     (void)p;
     M->say(t);
   }
+#if SURF_FFT
+  pan_load(0, 0);                                 /* W again for SURF's spectra */
+  ff_khz = 0;
+#else
   pan_load(2, 0);                                 /* n5 again for the watch */
   fmw_park();
+#endif
   if (g_s) g_s->sdirty = 1, g_s->hdirty = 1;
 }
+
+#if SURF_FFT
+/* ---- SURF from the FFT (Jeff 2026-12-11: the pan "is missing a lot of features": SURF's
+ * scrolling strip, steps, keys and peak carets) ----
+ * Every read SURF makes off its middle comes here first (uv21_surf.c's SURF_LEVEL_HOOK). A
+ * frequency the FM receiver tunes directly is read from a spectrum of the chunk around it
+ * (FF_CHUNK_HZ apart, +-100 kHz each: within ~4 dB of the middle's response, run
+ * mini-surfiq-c), taken once and kept FF_MAX_MS, so a whole sweep costs a few spectra, not a
+ * 30 ms tune a bin; the BK4829 stays on SURF's middle and plays. The level is the strongest
+ * FFT bin within a window that widens with the distance from the middle (SURF's bins do),
+ * in dBm by FF_DBM_OFF: the W filter's floor ~55 dB and a Pluto at -30 ~100 dB (run
+ * mini-surfiq-c) against the BK4829's -119.5 floor and ~-73 for the same Pluto (UHF,
+ * mini-levels-1). Elsewhere (70 cm, 1.25 m) SURF hops the BK4829 as before. */
+#ifndef FF_CHUNK_HZ
+#define FF_CHUNK_HZ 200000u
+#endif
+#ifndef FF_MAX_MS
+#define FF_MAX_MS 200u          /* a spectrum serves this long */
+#endif
+#ifndef FF_K
+#define FF_K 2                  /* spectra averaged a chunk */
+#endif
+#ifndef FF_DBM_OFF
+#define FF_DBM_OFF 175
+#endif
+
+static int ff_level(uint32_t hz, int *d) {
+  uint32_t c, khz, cen;
+  int32_t off, w;
+  int b, e, best = -32768;
+  if (!fm_ok || hz < 64000000u || hz > 190000000u) return 0;
+  c = (hz + FF_CHUNK_HZ / 2u) / FF_CHUNK_HZ * FF_CHUNK_HZ;
+  khz = c / 1000u;
+  if (fmrx_reach(khz) != khz) return 0;
+  if (khz != ff_khz || M->ms() - ff_t > FF_MAX_MS) {
+    pan_tune(khz);
+    iq_take(iq_w);                /* (two halves to settle) */
+    iq_take(iq_w);
+    if (!iq_average(FF_K, 0)) {
+      ff_khz = 0;
+      return 0;
+    }
+    memcpy(ff_db, iq_db, sizeof ff_db);
+    ff_khz = khz;
+    ff_t = M->ms();
+    ff_caps++;
+  }
+  cen = g_s ? g_s->cen : c;
+  w = (int32_t)(hz > cen ? hz - cen : cen - hz) / 24;
+  if (w < 600) w = 600;
+  if (w > 10000) w = 10000;
+  off = (int32_t)(hz - c);
+  b = iq_bin(off - w);
+  e = iq_bin(off + w);
+  for (;; b = (b + 1) & (IQ_N - 1)) {
+    if (ff_db[b] > best) best = ff_db[b];
+    if (b == e) break;
+  }
+  *d = best / 8 - FF_DBM_OFF;
+  ff_bins++;
+#ifdef FF_TRACE
+  if (g_s && M->ms() - ff_tline >= 2000u) {     /* a bench run's line: "ff CAPS BINS sfl bk fl top F DBM ca F F F" */
+    char t[128], *p = mm_put(t, "ff ");
+    ff_tline = M->ms();
+    p = mm_int(p, (int32_t)ff_caps);
+    p = mm_int(mm_put(p, " "), (int32_t)ff_bins);
+    p = mm_int(mm_put(p, " sfl "), g_s->sfl);
+    p = mm_int(mm_put(p, " bk "), g_s->sel_dbm);
+    p = mm_int(mm_put(p, " fl "), iq_floor(ff_db, IQ_N) / 8);
+    {                                           /* the loudest bar off the middle, the carets */
+      int i, bi = -1, k, n = 0;
+      for (i = 0; i < NV; i++)
+        if (i != C && bin_hz(g_s, i) && (bi < 0 || g_s->lvl[i] > g_s->lvl[bi])) bi = i;
+      if (bi >= 0) {
+        p = mm_int(mm_put(p, " top "), (int32_t)(bin_hz(g_s, bi) / 1000u));
+        p = mm_int(mm_put(p, " "), (int32_t)g_s->lvl[bi] - 174);
+      }
+      for (k = 0; k < g_s->npm && n < 3; k++)
+        if (g_s->pm[k].h) p = mm_int(mm_put(p, n++ ? " " : " ca "), (int32_t)(g_s->pm[k].f / 1000u));
+    }
+    M->say(t);
+    ff_caps = ff_bins = 0;
+  }
+#endif
+  return 1;
+}
+#endif
 
 /* at start, with the FM receiver up: the I/Q on into our buffer, then the checks */
 static void pan_start(void) {
@@ -1532,6 +1643,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   u.px_end = u_px_end;
   u.wake_hz = WAKE_HZ;
   u.start_hz = api->rx_hz();
+#ifdef SURF_START_HZ
+  u.start_hz = SURF_START_HZ;   /* (a bench run: SURF starts here, e.g. 2 m) */
+#endif
 #ifdef SURF_RUN_S
   t_start = api->ms();
 #endif
@@ -1542,7 +1656,11 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #if SURF_IQ
   if (fm_ok) pan_start();
 #endif
+#if SURF_FFT
+  if (fm_ok) pan_load(0, 0);    /* W: flat to +-240 kHz, SURF's spectra */
+#else
   fmw_park();
+#endif
 #endif
   hz = uv21_surf(&u, ram, ram_len);
 #if SURF_FM
