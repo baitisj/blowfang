@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-hsfm-a",
-   "who": "fmprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-hsfm-a",
+  "who": "fmprobe",
+  "since": "2026-12-11T02:48:03Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-11T02:47:08Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "busy",
   "since": "2026-12-11T02:12:44Z"
  },
- "updated": "2026-12-11T02:48:01Z"
+ "updated": "2026-12-11T02:48:03Z"
 }
