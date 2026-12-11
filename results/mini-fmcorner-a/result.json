@@ -1,0 +1,12 @@
+{
+ "id": "mini-fmcorner-a",
+ "status": "queued",
+ "queued": "2026-12-11T05:09:22Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "f698cd78cca312b005a85b16b4cc87251251f3ae",
+  "path": "jobs/mini-fmcorner-a"
+ },
+ "runner_commit": "e2ab90906cb6c8e07091d94a6980b245e11f16c2",
+ "updated": "2026-12-11T05:09:22Z"
+}
