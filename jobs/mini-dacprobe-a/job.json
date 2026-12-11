@@ -1,0 +1,24 @@
+{
+ "id": "mini-dacprobe-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:dacprobe-q.m5u",
+   "sha256": "e8710318080e28acaa19fb23843d7975a34caaabe7515819c6d63dc82d3aca90",
+   "seconds": 120,
+   "timeout": 180
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
