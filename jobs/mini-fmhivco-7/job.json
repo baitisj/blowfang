@@ -1,0 +1,40 @@
+{
+ "id": "mini-fmhivco-7",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:hv7.m5u",
+   "sha256": "01ff859f823ffde332f0bc74552bf122bedf8b318c87d52b6bd50a3ef440b6d4",
+   "seconds": 200,
+   "timeout": 260,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 25
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  }
+ ]
+}
