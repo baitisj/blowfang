@@ -1,12 +1,12 @@
 {
  "id": "mini-fmrange3-c",
- "status": "queued",
- "queued": "2026-12-11T06:44:10Z",
+ "status": "running",
+ "since": "2026-12-11T06:56:56Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "0798c111d943b3298a9a2a3e38ef93a70932178c",
   "path": "jobs/mini-fmrange3-c"
  },
  "runner_commit": "709d3b3a02c8e323df79fd1cde5f5138c2ab8126",
- "updated": "2026-12-11T06:44:10Z"
+ "updated": "2026-12-11T06:56:56Z"
 }
