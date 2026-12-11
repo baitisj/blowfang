@@ -1,0 +1,12 @@
+{
+ "id": "mini-dacprobe-e",
+ "status": "queued",
+ "queued": "2026-12-11T02:16:14Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "11cec16c26e793ed455c366da7fdd5af26c43456",
+  "path": "jobs/mini-dacprobe-e"
+ },
+ "runner_commit": "d5a75d648bc3cef8dbb1d9af1c513a6a4783851f",
+ "updated": "2026-12-11T02:16:14Z"
+}
