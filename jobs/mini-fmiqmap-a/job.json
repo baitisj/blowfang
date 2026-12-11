@@ -1,0 +1,44 @@
+{
+ "id": "mini-fmiqmap-a",
+ "who": "fmprobe",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:iqmap.m5u",
+   "sha256": "948c6dbc32e662c6075536cb5e6b9fb978876e5b9de4af9d11d8a3d9fa62ac0a",
+   "seconds": 300,
+   "timeout": 360,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 25
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW",
+    "--wpm",
+    "8",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--offset-hz",
+    "400"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  }
+ ]
+}
