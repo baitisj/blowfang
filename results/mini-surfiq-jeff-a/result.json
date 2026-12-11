@@ -1,12 +1,62 @@
 {
  "id": "mini-surfiq-jeff-a",
- "status": "running",
- "since": "2026-12-11T08:35:39Z",
+ "who": "surfiq",
+ "started": "2026-12-11T08:35:41Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T08:35:41Z",
+   "ended": "2026-12-11T08:35:42Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T08:35:42Z",
+   "ended": "2026-12-11T08:35:44Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-11T08:35:44Z",
+   "ended": "2026-12-11T08:38:09Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-11T08:38:09Z",
+   "ended": "2026-12-11T08:47:24Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-11T08:47:24Z",
+   "ended": "2026-12-11T08:47:54Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6ff0e52f082d",
+ "head": "6ff0e52f082da080921fba9a0bff4f5f46373f68",
+ "ended": "2026-12-11T08:48:54Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7927 mV (reading 729 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 729,
+   "n8": 182,
+   "mv": 7927
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "bc6a0fe0e61078005d551651cf7d445c52f7dae5",
   "path": "jobs/mini-surfiq-jeff-a"
  },
  "runner_commit": "3a4b7d19f62f703fabe6bcece65fd20a749f59e6",
- "updated": "2026-12-11T08:35:39Z"
+ "updated": "2026-12-11T08:48:55Z"
 }
