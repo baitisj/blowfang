@@ -34,7 +34,7 @@ static double dr[IQ_N], di[IQ_N];
 /* a tone of amplitude a at frequency f Hz (from the tuning), phase p, added to x */
 static void tone(double a, double f, double p) {
   for (int n = 0; n < IQ_N; n++) {
-    double ph = 2 * M_PI * f * n / IQ_FS_HZ + p;
+    double ph = 2 * M_PI * f * n / iq_fs_hz + p;
     x[2 * n] += (int32_t)lrint(a * cos(ph));
     x[2 * n + 1] += (int32_t)lrint(a * sin(ph));
   }
@@ -165,9 +165,11 @@ int main(void) {
     check(db[412] - iq_floor(row, IQ_NR) > 8 * 30, t);
   }
 
-  /* every span puts a tone in its row */
-  for (int s = 0; s < IQ_NSPANS; s++) {
-    const iq_span_t *sp = &IQ_SPANS[s];
+  /* every span puts a tone in its row, at both rates (752 kS/s: the third span +-370K) */
+  for (int s = 0; s < 2 * IQ_NSPANS; s++) {
+    iq_set_fs(s < IQ_NSPANS ? IQ_FS_HZ : IQ_FS_FAST_HZ);
+    if (s >= IQ_NSPANS && s % IQ_NSPANS != 2) continue;   /* (the others do not change) */
+    const iq_span_t *sp = &IQ_SPANS[s % IQ_NSPANS];
     int okrows = 1;
     for (int rr = 3; rr < IQ_NR; rr += 9) {
       int32_t f = (rr - IQ_MID) * sp->row_hz;
@@ -175,7 +177,7 @@ int main(void) {
       for (int tu = 0; tu < sp->tunes; tu++) {
         int32_t off = f - iq_tune_off(sp, tu);
         for (int n = 0; n < 2 * IQ_N; n++) x[n] = rand() % 21 - 10;
-        if (off > -(int32_t)(IQ_FS_HZ / 2) + 2000 && off < (int32_t)(IQ_FS_HZ / 2) - 2000) tone(800, off, 0);
+        if (off > -(int32_t)(iq_fs_hz / 2) + 2000 && off < (int32_t)(iq_fs_hz / 2) - 2000) tone(800, off, 0);
         spectrum(db);
         iq_rows(sp, tu, db, row);
       }
@@ -194,6 +196,10 @@ int main(void) {
     snprintf(t, sizeof t, "span %s: tones in their rows, every row filled", sp->name);
     check(okrows, t);
   }
+  iq_set_fs(IQ_FS_HZ);
+  check(iq_bin(300000) == 255 && (iq_set_fs(IQ_FS_FAST_HZ), iq_bin(300000)) == 204 && iq_bin(-360000) == 512 - 245,
+        "bins at 601.6 and 752 kS/s");
+  iq_set_fs(IQ_FS_HZ);
 
   /* JieLi's hw_fft_config (media.a hw_fft.c.o): the values its code gives */
   check(hwfft_config(512, 9, 1, 0, 0) == (512u << 16 | 0x870u | 1u), "FFT config, 512 complex forward in place");
