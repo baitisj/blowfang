@@ -1,0 +1,164 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06F sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=409463 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -119,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06F",
+ "mod": "4",
+ "mon": "0",
+ "ms": "409463",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module surffft-f.m5u: 35920 bytes, serial 6B1C63B0, 377 lines
+   running, serial 6B1C63B0
+   module 20:59:40.730: fm ok
+   module 20:59:40.730: pan half ok 8 inv 0 odd 0
+   module 20:59:40.830: pan fft a 8192 sw 132 96 hw 132 96 flip 0
+   module 20:59:40.931: pan fft a 256 sw 102 65 hw 102 65 flip 0
+   module 20:59:41.031: pan fft hw 1 run 0 off8 0 ms64 hw 22 sw 340
+   module 20:59:41.132: pan dc 0 0
+   module 20:59:41.433: surf 2m 145.700 10k
+   module 20:59:41.934: ff 9 9 sfl -113 bk -113 fl 59 bt 1 sq -103 x 0 top 145200 -174
+   module 20:59:46.949: ff 14 148 sfl -112 bk -112 fl 59 bt 0 sq -102 x 0 top 145351 -98
+   module 20:59:51.965: ff 6 140 sfl -112 bk -110 fl 58 bt 0 sq -102 x 0 top 145571 -98
+   module 20:59:56.980: ff 6 140 sfl -112 bk -111 fl 58 bt 0 sq -102 x 0 top 145391 -98
+   module 20:59:58.986: ff 13 2387 sfl -112 bk -110 fl 59 bt 0 sq -102 x 0 top 145200 -98 ca 145372
+   module 21:00:00.993: ff 9 2572 sfl -112 bk -112 fl 58 bt 0 sq -102 x 0 top 145200 -98 ca 145372
+   module 21:00:03.097: ff 14 2430 sfl -112 bk -111 fl 59 bt 0 sq -102 x 0 top 145200 -99 ca 145372
+   module 21:00:05.101: ff 9 2517 sfl -112 bk -112 fl 59 bt 0 sq -102 x 0 top 145372 -98 ca 145372
+   module 21:00:07.106: ff 12 2457 sfl -112 bk -110 fl 58 bt 0 sq -102 x 0 top 145330 -97 ca 145372
+   module 21:00:09.211: ff 56 119 sfl -112 bk -111 fl 58 bt 0 sq -102 x 0 top 145750 -79 ca 145372 145757
+   module 21:00:11.215: ff 58 58 sfl -112 bk -111 fl 58 bt 0 sq -102 x 0 top 145750 -79 ca 145372 145757
+   module 21:00:13.220: ff 53 187 sfl -112 bk -110 fl 58 bt 0 sq -102 x 0 top 145746 -79 ca 145372 145753
+   module 21:00:15.225: ff 58 58 sfl -112 bk -111 fl 57 bt 0 sq -102 x 0 top 145746 -79 ca 145372 145753
+   module 21:00:17.230: ff 56 190 sfl -112 bk -111 fl 58 bt 0 sq -102 x 0 top 145746 -79 ca 145372 145753
+   module 21:00:19.235: ff 54 54 sfl -111 bk -110 fl 57 bt 0 sq -101 x 1 top 145746 -79 ca 145372 145753
+   module 21:00:21.239: ff 56 56 sfl -113 bk -110 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145372 145753
+   module 21:00:23.244: ff 53 187 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145753
+   module 21:00:25.249: ff 58 58 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145753
+   module 21:00:27.254: ff 58 185 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145746 -82 ca 145753
+   module 21:00:29.259: ff 9 3992 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145746 -82 ca 145753
+   module 21:00:31.264: ff 8 4036 sfl -113 bk -112 fl 57 bt 0 sq -103 x 0 top 145746 -82 ca 145753
+   module 21:00:33.269: ff 38 1518 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:00:35.274: ff 58 87 sfl -113 bk -113 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:00:37.280: ff 57 217 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145746 -82 ca 145335 145753
+   module 21:00:39.284: ff 54 135 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145750 -79 ca 145335 145753
+   module 21:00:41.289: ff 56 140 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145750 -79 ca 145335 145753
+   module 21:00:43.295: ff 55 248 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753 145372
+   module 21:00:45.400: ff 57 113 sfl -113 bk -111 fl 59 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753 145372
+   module 21:00:47.405: ff 54 177 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753 145372
+   module 21:00:49.410: ff 53 158 sfl -112 bk -111 fl 58 bt 0 sq -102 x 0 top 145746 -79 ca 145335 145753 145372
+   module 21:00:51.414: ff 57 113 sfl -112 bk -111 fl 59 bt 0 sq -102 x 0 top 145746 -79 ca 145335 145753 145372
+   module 21:00:53.420: ff 56 241 sfl -112 bk -112 fl 58 bt 0 sq -102 x 0 top 145746 -82 ca 145335 145753 145372
+   module 21:00:55.424: ff 55 110 sfl -112 bk -111 fl 57 bt 0 sq -102 x 0 top 145746 -82 ca 145335 145753 145372
+   module 21:00:57.430: ff 57 182 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145746 -82 ca 145335 145753 145372
+   module 21:00:59.435: ff 56 171 sfl -113 bk -110 fl 57 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753 145372
+   module 21:01:01.440: ff 55 111 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753 145372
+   module 21:01:03.445: ff 56 266 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145746 -82 ca 145335 145753 145372
+   module 21:01:05.449: ff 56 168 sfl -113 bk -110 fl 58 bt 0 sq -103 x 0 top 145750 -79 ca 145335 145753 145372
+   module 21:01:07.454: ff 54 179 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145750 -79 ca 145335 145753 145372
+   module 21:01:09.459: ff 57 222 sfl -113 bk -110 fl 58 bt 0 sq -103 x 0 top 145750 -82 ca 145335 145753
+   module 21:01:11.564: ff 58 116 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145750 -82 ca 145335 145753
+   module 21:01:13.569: ff 54 224 sfl -113 bk -111 fl 59 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:01:15.574: ff 58 87 sfl -113 bk -111 fl 59 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:01:17.580: ff 58 157 sfl -113 bk -110 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:01:19.585: ff 52 135 sfl -112 bk -110 fl 57 bt 0 sq -102 x 0 top 145746 -82 ca 145335 145753
+   module 21:01:21.590: ff 58 87 sfl -112 bk -111 fl 59 bt 0 sq -102 x 0 top 145753 -79 ca 145335 145753
+   module 21:01:23.595: ff 56 215 sfl -113 bk -111 fl 59 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:01:25.600: ff 55 83 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:01:27.606: ff 57 155 sfl -113 bk -111 fl 56 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:01:29.611: ff 56 199 sfl -113 bk -110 fl 58 bt 0 sq -103 x 0 top 145746 -82 ca 145335 145753
+   module 21:01:31.616: ff 54 135 sfl -113 bk -111 fl 59 bt 0 sq -103 x 0 top 145750 -79 ca 145335 145753
+   module 21:01:33.721: ff 56 239 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:01:35.726: ff 55 83 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:01:37.731: ff 57 155 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145746 -79 ca 145335 145753
+   module 21:01:39.736: ff 56 199 sfl -113 bk -112 fl 59 bt 0 sq -103 x 0 top 145750 -79 ca 145335 145753
+   module 21:01:41.741: ff 54 135 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145750 -79 ca 145335 145753
+   module 21:01:43.746: ff 57 241 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145750 -82 ca 145335 145753
+   module 21:01:45.752: ff 57 86 sfl -114 bk -110 fl 58 bt 0 sq -104 x 0 top 145750 -82 ca 145335 145753
+   module 21:01:47.756: ff 54 171 sfl -114 bk -109 fl 58 bt 0 sq -104 x 0 top 145750 -82 ca 145335 145753
+   module 21:01:49.762: ff 56 133 sfl -114 bk -112 fl 59 bt 0 sq -104 x 0 top 145746 -79 ca 145753 146164
+   module 21:01:51.867: ff 57 95 sfl -114 bk -111 fl 58 bt 0 sq -104 x 0 top 145746 -79 ca 145753 146164
+   module 21:01:53.872: ff 53 210 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145746 -82 ca 145753 146164
+   module 21:01:55.877: ff 58 87 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145753 -79 ca 145753 146164
+   module 21:01:57.882: ff 57 198 sfl -113 bk -112 fl 57 bt 0 sq -103 x 0 top 145746 -79 ca 145753 146164
+   module 21:01:59.887: ff 55 101 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145746 -79 ca 145753 146164
+   module 21:02:01.891: ff 58 87 sfl -113 bk -111 fl 56 bt 0 sq -103 x 0 top 145746 -79 ca 145753 146164
+   module 21:02:03.897: ff 57 245 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145750 -79 ca 145753 146164
+   module 21:02:05.903: ff 54 135 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145750 -79 ca 145753 146164
+   module 21:02:07.907: ff 56 185 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145750 -79 ca 145753 146164
+   module 21:02:09.912: ff 57 169 sfl -113 bk -112 fl 57 bt 0 sq -103 x 0 top 145753 -79 ca 145753 146164
+   module 21:02:11.917: ff 55 83 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145753 -79 ca 145753 146164
+   module 21:02:13.922: ff 57 229 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145746 -88 ca 145753
+   module 21:02:15.927: ff 57 114 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145750 -79 ca 145753
+   module 21:02:17.932: ff 55 178 sfl -113 bk -110 fl 57 bt 0 sq -103 x 0 top 145750 -80 ca 145753
+   module 21:02:19.939: ff 10 2420 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145746 -80 ca 145753
+   module 21:02:21.945: ff 9 2512 sfl -113 bk -110 fl 58 bt 0 sq -103 x 0 top 145746 -80 ca 145753
+   module 21:02:23.952: ff 21 2404 sfl -112 bk -112 fl 58 bt 0 sq -102 x 0 top 145746 -83 ca 145753
+   module 21:02:25.957: ff 9 5035 sfl -112 bk -111 fl 58 bt 0 sq -102 x 0 top 145746 -83 ca 145753
+   module 21:02:27.964: ff 13 4706 sfl -112 bk -112 fl 57 bt 0 sq -102 x 0 top 145746 -86 ca 145753
+   module 21:02:30.071: ff 10 4040 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145743 -93 ca 145753
+   module 21:02:32.076: ff 8 4069 sfl -113 bk -113 fl 59 bt 0 sq -103 x 0 top 145743 -93 ca 145753
+   module 21:02:34.081: ff 15 3700 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145200 -99 ca 145753
+   module 21:02:36.086: ff 8 4115 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145200 -99 ca 145753
+   module 21:02:38.092: ff 13 3793 sfl -113 bk -110 fl 57 bt 0 sq -103 x 0 top 145330 -98 ca 145753
+   module 21:02:40.198: ff 10 2517 sfl -113 bk -113 fl 58 bt 0 sq -103 x 0 top 145330 -98 ca 145753
+   module 21:02:42.205: ff 8 2540 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145330 -98 ca 145753
+   module 21:02:44.210: ff 14 2406 sfl -113 bk -110 fl 58 bt 0 sq -103 x 0 top 145229 -98 ca 145753
+   module 21:02:46.217: ff 9 2531 sfl -113 bk -110 fl 58 bt 0 sq -103 x 0 top 145229 -98 ca 145753
+   module 21:02:48.224: ff 14 2383 sfl -113 bk -110 fl 58 bt 0 sq -103 x 0 top 145330 -99 ca 145753
+   module 21:02:50.330: ff 9 2578 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145330 -99 ca 145753
+   module 21:02:52.336: ff 8 2571 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145330 -99 ca 145753
+   module 21:02:54.341: ff 15 2351 sfl -113 bk -110 fl 57 bt 0 sq -103 x 0 top 145200 -98 ca 145753
+   module 21:02:56.347: ff 8 2568 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145200 -98 ca 145753
+   module 21:02:58.452: ff 22 2078 sfl -111 bk -111 fl 57 bt 0 sq -101 x 1 top 145200 -99 ca 145753
+   module 21:03:00.359: ff 8 2435 sfl -111 bk -111 fl 58 bt 0 sq -101 x 1 top 145200 -99 ca 145753
+   module 21:03:02.467: ff 9 2418 sfl -113 bk -113 fl 58 bt 0 sq -103 x 0 top 145200 -99 ca 145753
+   module 21:03:04.373: ff 14 2326 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145776 -98 ca 145753
+   module 21:03:06.480: ff 9 2608 sfl -113 bk -111 fl 59 bt 0 sq -103 x 0 top 145776 -98 ca 145753
+   module 21:03:08.486: ff 14 2417 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145351 -99 ca 145753
+   module 21:03:10.493: ff 9 2521 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145351 -99 ca 145753
+   module 21:03:12.600: ff 9 2612 sfl -113 bk -110 fl 57 bt 0 sq -103 x 0 top 145351 -99 ca 145753
+   module 21:03:14.606: ff 14 2326 sfl -113 bk -110 fl 57 bt 0 sq -103 x 0 top 145330 -98 ca 145753
+   module 21:03:16.613: ff 9 2531 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145330 -98 ca 145753
+   module 21:03:18.619: ff 27 1796 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145200 -98 ca 145427 145753
+   module 21:03:20.625: ff 55 55 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145200 -98 ca 145427
+   module 21:03:22.630: ff 58 58 sfl -113 bk -111 fl 57 bt 0 sq -103 x 0 top 145200 -98 ca 145427
+   module 21:03:24.636: ff 19 2079 sfl -113 bk -111 fl 58 bt 0 sq -103 x 0 top 145200 -99 ca 145427
+   module 21:03:26.641: ff 9 2549 sfl -113 bk -112 fl 59 bt 0 sq -103 x 0 top 145200 -99 ca 145427
+   module 21:03:28.648: ff 15 2334 sfl -113 bk -112 fl 57 bt 0 sq -103 x 0 top 145372 -98 ca 145427
+   module 21:03:30.653: ff 8 2527 sfl -113 bk -112 fl 59 bt 0 sq -103 x 0 top 145372 -98 ca 145427
+   module 21:03:32.659: ff 9 2507 sfl -113 bk -112 fl 58 bt 0 sq -103 x 0 top 145372 -98 ca 145427
+   module 21:03:34.665: ff 21 1908 sfl -112 bk -111 fl 59 bt 0 sq -102 x 0 top 145351 -98 ca 145427
+   module 21:03:36.671: ff 9 2502 sfl -112 bk -110 fl 59 bt 0 sq -102 x 0 top 145351 -98 ca 145427
+   module 21:03:38.677: ff 13 2358 sfl -112 bk -111 fl 57 bt 0 sq -102 x 0 top 145200 -98 ca 145427
+   module 21:03:40.683: ff 9 2505 sfl -112 bk -111 fl 59 bt 0 sq -102 x 0 top 145200 -98 ca 145427
+   module 21:03:42.790: ff 9 2581 sfl -112 bk -111 fl 58 bt 0 sq -102 x 0 top 145200 -98 ca 145427
+   module 21:03:44.796: ff 14 2333 sfl -112 bk -110 fl 58 bt 0 sq -102 x 0 top 145781 -98
+   module 21:03:46.804: ff 9 2560 sfl -112 bk -111 fl 59 bt 0 sq -102 x 0 top 145781 -98
+   module 21:03:53.024: ff 12 1607 sfl -112 bk -110 fl 59 bt 0 sq -102 x 0 top 145586 -98
+   module 21:03:58.041: ff 6 140 sfl -112 bk -110 fl 58 bt 0 sq -102 x 0 top 145229 -98
