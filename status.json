@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-11T20:29:48Z",
+ "waiting": [
+  {
+   "id": "mini-surffft-jeff-a",
+   "who": "surfiq",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-11T20:32:53Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "module running",
   "since": "2026-12-11T16:19:46Z"
  },
- "updated": "2026-12-11T20:29:48Z"
+ "updated": "2026-12-11T20:32:53Z"
 }
