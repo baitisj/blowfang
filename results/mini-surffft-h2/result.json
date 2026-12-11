@@ -1,12 +1,12 @@
 {
  "id": "mini-surffft-h2",
- "status": "queued",
- "queued": "2026-12-11T21:20:58Z",
+ "status": "running",
+ "since": "2026-12-11T21:22:09Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "44c458a6632fef6b68d82e6e7f13a7f13d38ee3d",
   "path": "jobs/mini-surffft-h2"
  },
  "runner_commit": "5a47233023a20494d27633d4bb0201e0a5399337",
- "updated": "2026-12-11T21:20:58Z"
+ "updated": "2026-12-11T21:22:09Z"
 }
