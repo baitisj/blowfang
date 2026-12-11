@@ -82,7 +82,8 @@
                                           15: 223.440 through the LO's harmonics (fp_harm223);
                                           16: filter retune + fast signal meter (fp_meter);
                                           17: the register corners (fp_regcorners), PR 465's run 1;
-                                          18: the envelope (fp_envelope), PR 465's run 2 */
+                                          18: the envelope (fp_envelope), PR 465's run 2;
+                                          19: frequency-range expansion (fp_range), FP_RNG_SUB 1-4 */
 #endif
 #ifndef FP_LISTEN_KHZ
 #define FP_LISTEN_KHZ 146520u           /* mode 3: where the Pluto sends (Jeff's OK, bench_jeff_ok.py) */
@@ -110,6 +111,7 @@ static const mm_api_t *A;
 #define CLK_CON1 R(0x1E0010u)
 #define PLL_CON1 R(0x1E0044u)
 #define WLA19 R(0x1E194Cu)
+#define WLA21 R(0x1E1954u)
 #define WLA22 R(0x1E1958u)
 #define WLA23 R(0x1E195Cu)
 #define WLA24 R(0x1E1960u)
@@ -2425,6 +2427,731 @@ static void fp_envelope(void) {
 }
 #endif
 
+/* ---- frequency-range expansion probes, docs/uv5rmini-fm-range-plan.md (FP_MODE 19) ----
+ * Receive only, selected by FP_RNG_SUB (default 1):
+ *   1 (rg_vcomap):   re-enable the hardware VCO window comparator (WLA_CON24 bits 25 & 19, which
+ *                    fm_pll_bank_scan clears at exit), map all 128 banks across FP_RNG_VLO..VHI
+ *                    MHz, and sweep VCO1/DIV LDO trims (WLA_CON25[11:8]) and pll_mode 1 vs 2 on
+ *                    the extreme banks. No external signal needed.
+ *   2 (rg_divhunt):  hold masks on WLA_CON21..26, then toggle every untested bit of WLA_CON23,
+ *                    WLA_CON26, WLA_CON22 and WLA_CON21 while reading WLA_CON30[6:5] and the
+ *                    coherent 16-half I/Q detector (HF_CON1 bit 1). Optional FP_RG_WLA_SWEEP=1
+ *                    sweeps VCO 3770-4490 MHz when a bit stays locked but loses the carrier.
+ *   3 (rg_harm_iq):  coherent I/Q harmonic check at FP_RG_RF_KHZ (default 440850) via FP_RG_HARM
+ *                    (3 = 3 LO - IF, 5 = 5 LO + IF, 1 = fundamental) across three BK4829 band
+ *                    states (UHF / VHF / 1.25 m) and -5/0/+5 kHz offsets, plus WLA_CON19 LNA
+ *                    tank bit sweep (FP_RG_LNA_SWEEP=1).
+ *   4 (rg_direct_if): test all four (CLK_CON1[23:22], ADC_CON[3:2]) IF modes in I/Q mode
+ *                    (2143 / 1875 / 1500 kHz and ~752 kS/s), locate the exact IF of ADC_CON[3:2]=00
+ *                    on FP_LISTEN_KHZ, and probe direct-IF HF feedthrough (LO parked + LO bits off). */
+#if FP_MODE == 19
+#ifndef FP_RNG_SUB
+#define FP_RNG_SUB 1
+#endif
+#ifndef FP_RNG_VLO
+#define FP_RNG_VLO 3400u
+#endif
+#ifndef FP_RNG_VHI
+#define FP_RNG_VHI 5200u
+#endif
+#ifndef FP_RNG_VSTEP
+#define FP_RNG_VSTEP 10u
+#endif
+#ifndef FP_RG_WLA_SWEEP
+#define FP_RG_WLA_SWEEP 0
+#endif
+#ifndef FP_RG_RF_KHZ
+#define FP_RG_RF_KHZ 440850u
+#endif
+#ifndef FP_RG_HARM
+#define FP_RG_HARM 3u
+#endif
+#ifndef FP_RG_LNA_SWEEP
+#define FP_RG_LNA_SWEEP 1
+#endif
+#ifndef FP_RG_BANK
+#define FP_RG_BANK (-1)
+#endif
+#ifndef FP_RG_OFF_KHZ
+#define FP_RG_OFF_KHZ 2                 /* trial 3 tuner offsets (x3 in RF on the 3rd harmonic) */
+#endif
+#ifndef FP_RG_START_S
+#define FP_RG_START_S 0                 /* wait this long first (a Pluto send started by the job) */
+#endif
+#ifndef FP_RG_DIV_KHZ
+#define FP_RG_DIV_KHZ 0u                /* trial 2 tuning when nonzero (a /2 LO bit hunt: 2(f-IF)+IF) */
+#endif
+#ifndef FP_RG_DY
+#define FP_RG_DY 0u                     /* trial 2 divider when nonzero (WLA23 bit 11 = dy bit 4 test) */
+#endif
+#ifndef FP_RG_HF_ONLY
+#define FP_RG_HF_ONLY 0                 /* trial 4: Part B only (an HF source, no 2 m one) */
+#endif
+#ifndef FP_RG_W21
+#define FP_RG_W21 0                     /* WLA21 is shared with the BT analog: off unless asked */
+#endif
+#ifndef FP_RG_HF_TEST
+#define FP_RG_HF_TEST 1
+#endif
+
+/* Q10 quarter-wave sine table (16 steps = pi/2), used by the int32 coherent I/Q detector */
+static const int16_t rg_qsin[17] = {
+    0,
+    100,
+    200,
+    297,
+    392,
+    483,
+    569,
+    650,
+    724,
+    792,
+    851,
+    903,
+    946,
+    980,
+    1004,
+    1019,
+    1024,
+};
+static int32_t rg_sin64(int idx) {
+  idx &= 63;
+  if (idx <= 16) return rg_qsin[idx];
+  if (idx <= 32) return rg_qsin[32 - idx];
+  if (idx <= 48) return -rg_qsin[idx - 32];
+  return -rg_qsin[64 - idx];
+}
+static int32_t rg_sin1024(int ph) {
+  ph &= 1023;
+  int idx = ph >> 4, f = ph & 15;
+  int32_t a = rg_sin64(idx), b = rg_sin64(idx + 1);
+  return a + (((b - a) * f) >> 4);
+}
+static int32_t rg_db10(u32 num, u32 den) {
+  if (!num) return -999;
+  if (!den) den = 1u;
+  int32_t oct = 0;
+  while (num >= (den << 1) && oct < 30) den <<= 1, oct++;
+  while (num < den && oct > -30) num <<= 1, oct--;
+  /* num/den in [1, 2): linear interp of 10*log10(1 + x) ~ 3.01 * x (accurate ~0.2 dB) */
+  u32 frac = den ? ((num - den) * 30u) / den : 0u;
+  return oct * 30 + (int32_t)frac;
+}
+
+/* VCO tune with selectable pll_mode (1 = 24 MHz ref, 2 = 48 MHz ref) and comparator kept on */
+static u32 rg_tune_vco_pm(u32 vco_khz, u32 dy, int bank, int pll_mode, int comp_on) {
+  u32 ref = (pll_mode == 1) ? 24000u : 48000u;
+  WLA23 &= ~0x780u;
+  WLA22 &= 0x03FFFFFFu;
+  WLA23 &= ~1u;
+  WLA23 &= ~0x38F00000u;
+  delay(1);
+  WLA23 |= (pll_mode == 1) ? 0x28300000u : 0x10200000u;
+  WLA24 &= ~0x103FB8u;
+  delay(1);
+  WLA24 |= (pll_mode == 1) ? 0x1006A0u : 0x100620u;
+  if (comp_on) WLA24 |= (1u << 25) | (1u << 19);
+  else WLA24 &= ~((1u << 25) | (1u << 19));
+  WLA23 &= ~0x780u;
+  WLA22 &= 0x03FFFFFFu;
+  WLA23 &= ~1u;
+  WLA23 |= (dy & 15u) << 7;
+  u8 b = bank >= 0 ? (u8)bank : fm_bank_get(vco_khz / 1000u);
+  WLA22 |= (u32)b << 26;
+  WLA23 |= (b >> 6) & 1u;
+  u32 n = vco_khz / ref, rem = vco_khz % ref;
+  u32 q1 = (rem << 12) / ref, r1 = (rem << 12) % ref;
+  u32 frac = (q1 << 12) | ((r1 << 12) / ref);
+  WLA26 &= ~0xFFF0u;
+  WLA27 &= 0xFF000000u;
+  WLA26 |= (n << 4) & 0xFFF0u;
+  WLA27 |= frac & 0xFFFFFFu;
+  FM_TX_FREQ = (n << 24) | (frac & 0xFFFFFFu);
+  WLA24 &= ~0x4000u;
+  delay(50);
+  WLA24 |= 0x4000u;
+  delay(1000);
+  return fp_vt();
+}
+
+static void rg_comp_en(int on) {
+  if (on) WLA24 |= (1u << 25) | (1u << 19);
+  else WLA24 &= ~((1u << 25) | (1u << 19));
+  delay(100);
+}
+
+/* 16 halves x 64 decimated I/Q pairs (8x boxcar -> ~75.2 kS/s, 13.6 ms, ~73 Hz bin); pure int32 */
+static int16_t rg_iq[2048];
+typedef struct {
+  int32_t dmean;
+  int32_t pk_hz;
+  int32_t snr10;
+  u32 pk_p;
+  u32 flr_p;
+  u32 missed;
+} rg_iq_res_t;
+
+static u32 rg_dft1024(int kf) {
+  int32_t re = 0, im = 0;
+  for (int n = 0; n < 1024; n++) {
+    int ph = (kf * n) & 1023;
+    int32_t c = rg_sin1024(ph + 256), s = rg_sin1024(ph);
+    int32_t ar = rg_iq[2 * n], ai = rg_iq[2 * n + 1];
+    re += (ar * c + ai * s) >> 10;
+    im += (ai * c - ar * s) >> 10;
+  }
+  re >>= 8;
+  im >>= 8;
+  return (u32)(re * re + im * im);
+}
+
+static void rg_iq_enable(void) {
+  FM_BASE = (u32)tap;
+  if (!(FM_HF_CON1 & 2u)) FM_HF_CON1 = (FM_HF_CON1 & ~0x40u) | 2u;
+  A->delay_us(5000);
+}
+
+__attribute__((noinline)) static void rg_iq_probe(rg_iq_res_t *out) {
+  out->dmean = 0;
+  out->pk_hz = 0;
+  out->snr10 = -999;
+  out->pk_p = 0;
+  out->flr_p = 0;
+  out->missed = 0;
+  rg_iq_enable();
+  u32 b = FM_HF_CON1 & 0x20u, spin = 0, now;
+  while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+  if (now == b) {
+    out->missed = 99u;
+    return;
+  }
+  b = now;
+  for (int h = 0; h < 16; h++) {
+    spin = 0;
+    while ((now = FM_HF_CON1 & 0x20u) == b && ++spin < 4000000u) {}
+    if (now == b) {
+      out->missed = 99u;
+      return;
+    }
+    b = now;
+    const int32_t *src = now ? tap : tap + 1024;
+    if (h == 0) {
+      const int32_t *ds = now ? tap + 2048 : tap + 2560;
+      int32_t dm = 0;
+      for (int i = 0; i < 512; i++) dm += ds[i] >> 4;
+      out->dmean = dm / 32;
+    }
+    int16_t *dst = rg_iq + h * 128;
+    for (int k = 0; k < 64; k++) {
+      int32_t si = 0, sq = 0;
+      const int32_t *p = src + k * 16;
+      for (int j = 0; j < 8; j++) {
+        si += p[2 * j];
+        sq += p[2 * j + 1];
+      }
+      si >>= 1;
+      sq >>= 1;
+      if (si > 32767) si = 32767;
+      if (si < -32767) si = -32767;
+      if (sq > 32767) sq = 32767;
+      if (sq < -32767) sq = -32767;
+      dst[2 * k] = (int16_t)si;
+      dst[2 * k + 1] = (int16_t)sq;
+    }
+    if ((FM_HF_CON1 & 0x20u) != b) out->missed++;
+  }
+  /* DC removal + amplitude normalization to |v| <= 2047 (int32 overflow-free DFT) */
+  int32_t mi = 0, mq = 0;
+  for (int n = 0; n < 1024; n++) mi += rg_iq[2 * n], mq += rg_iq[2 * n + 1];
+  mi /= 1024;
+  mq /= 1024;
+  int32_t peak = 0;
+  for (int n = 0; n < 1024; n++) {
+    int32_t ar = rg_iq[2 * n] - mi, ai = rg_iq[2 * n + 1] - mq;
+    rg_iq[2 * n] = (int16_t)ar;
+    rg_iq[2 * n + 1] = (int16_t)ai;
+    int32_t aa = ar < 0 ? -ar : ar, ab = ai < 0 ? -ai : ai;
+    if (aa > peak) peak = aa;
+    if (ab > peak) peak = ab;
+  }
+  if (!peak) return;
+  int shl = 0, shr = 0;
+  while (peak > 2047) peak >>= 1, shr++;
+  while (peak < 1024 && shl < 8) peak <<= 1, shl++;
+  if (shr) {
+    for (int n = 0; n < 2048; n++) rg_iq[n] = (int16_t)(rg_iq[n] >> shr);
+  } else if (shl) {
+    for (int n = 0; n < 2048; n++) rg_iq[n] = (int16_t)(rg_iq[n] << shl);
+  }
+  /* stage 1: 64-bin non-coherent coarse search over all 16 halves (+-37.6 kHz) */
+  u32 best_c = 0;
+  int k0 = 0;
+  for (int k = 0; k < 64; k++) {
+    u32 acc = 0;
+    for (int h = 0; h < 16; h++) {
+      const int16_t *p = rg_iq + h * 128;
+      int32_t re = 0, im = 0;
+      for (int n = 0; n < 64; n++) {
+        int idx = (k * n) & 63;
+        int32_t c = rg_sin64(idx + 16), s = rg_sin64(idx);
+        int32_t ar = p[2 * n], ai = p[2 * n + 1];
+        re += (ar * c + ai * s) >> 10;
+        im += (ai * c - ar * s) >> 10;
+      }
+      re >>= 4;
+      im >>= 4;
+      acc += (u32)(re * re + im * im) >> 4;
+    }
+    if (acc > best_c) best_c = acc, k0 = k;
+  }
+  /* stage 2: 17-bin coherent 1024-pt fine search (~73 Hz bin) around k0, plus 8 floor bins */
+  u32 best_f = 0;
+  int kf_best = k0 * 16;
+  for (int d = -8; d <= 8; d++) {
+    int kf = (k0 * 16 + d) & 1023;
+    u32 p = rg_dft1024(kf);
+    if (p > best_f) best_f = p, kf_best = kf;
+  }
+  static const int16_t foff[8] = {
+      160,
+      240,
+      320,
+      400,
+      -160,
+      -240,
+      -320,
+      -400,
+  };
+  u32 fsum = 0;
+  for (int i = 0; i < 8; i++) fsum += rg_dft1024((kf_best + foff[i]) & 1023);
+  u32 flr = fsum >> 3;
+  if (!flr) flr = 1u;
+  int ks = kf_best < 512 ? kf_best : kf_best - 1024;
+  out->pk_hz = (ks * 75200) / 1024;
+  out->pk_p = best_f;
+  out->flr_p = flr;
+  out->snr10 = rg_db10(best_f, flr);
+}
+
+/* ---- Trial 1 (FP_RNG_SUB 1): window comparator + 128-bank VCO map + LDO trims ---- */
+static void rg_vcomap(void) {
+  static const u32 chk[3] = {
+      3000u,
+      4000u,
+      5000u,
+  };
+  for (int c = 0; c < 2; c++) {
+    ln_start("fp vc ");
+    ln_raw(c ? "on" : "off");
+    for (int i = 0; i < 3; i++) {
+      u32 vt = rg_tune_vco_pm(chk[i] * 1000u, 7u, 64, 2, c);
+      ln_int((int32_t)chk[i]);
+      ln_raw(":");
+      lp = mm_int(lp, (int32_t)vt);
+    }
+    ln_end();
+  }
+  for (int b = 0; b < 128 && !fp_stop; b++) {
+    u32 lo = 0, hi = 0, cnt = 0, vt_lo = 9, vt_hi = 9;
+    for (u32 v = FP_RNG_VLO; v <= FP_RNG_VHI; v += FP_RNG_VSTEP) {
+      u32 vt = rg_tune_vco_pm(v * 1000u, 7u, b, 2, 1);
+      if (v == FP_RNG_VLO) vt_lo = vt;
+      vt_hi = vt;
+      if (vt == 0) {
+        if (!lo) lo = v;
+        hi = v;
+        cnt++;
+      }
+    }
+    ln_start("fp vb");
+    ln_int(b);
+    ln_int((int32_t)lo);
+    ln_int((int32_t)hi);
+    ln_int((int32_t)cnt);
+    ln_int((int32_t)vt_lo);
+    ln_int((int32_t)vt_hi);
+    ln_end();
+    if (A->poll()) fp_stop = 1;
+  }
+  /* extreme banks across VCO1 LDO [11:10], DIV LDO [9:8] and pll_mode 1 vs 2 */
+  static const int eb[7] = {
+      0,
+      1,
+      15,
+      16,
+      31,
+      48,
+      127,
+  };
+  u32 w25_was = ANA_WLA_CON25;
+  for (int pm = 1; pm <= 2 && !fp_stop; pm++) {
+    for (int tv = 0; tv <= 3 && !fp_stop; tv += 3) {
+      for (int td = 1; td <= 3 && !fp_stop; td += 2) {
+        ANA_WLA_CON25 = (w25_was & ~(0xFu << 8)) | ((u32)td << 8) | ((u32)tv << 10);
+        delay(500);
+        for (int i = 0; i < 7 && !fp_stop; i++) {
+          u32 lo = 0, hi = 0;
+          for (u32 v = FP_RNG_VLO; v <= FP_RNG_VHI; v += FP_RNG_VSTEP) {
+            if (rg_tune_vco_pm(v * 1000u, 7u, eb[i], pm, 1) == 0) {
+              if (!lo) lo = v;
+              hi = v;
+            }
+          }
+          ln_start("fp vl");
+          ln_int(tv);
+          ln_int(td);
+          ln_int(pm);
+          ln_int(eb[i]);
+          ln_int((int32_t)lo);
+          ln_int((int32_t)hi);
+          ln_end();
+        }
+        if (A->poll()) fp_stop = 1;
+      }
+    }
+  }
+  ANA_WLA_CON25 = w25_was;
+  rg_comp_en(0);
+}
+
+/* ---- Trial 2 (FP_RNG_SUB 2): untested divider / prescaler / BT-PLL bit hunt ---- */
+static void rg_wla_holds(const char *nm, volatile u32 *reg, u32 skip) {
+  u32 was = *reg, held = 0;
+  for (int b = 0; b < 32; b++) {
+    if (skip & (1u << b)) continue;
+    *reg = was ^ (1u << b);
+    A->delay_us(100);
+    if ((*reg ^ was) & (1u << b)) held |= 1u << b;
+    *reg = was;
+    A->delay_us(100);
+  }
+  ln_start("fp rhm ");
+  ln_raw(nm);
+  ln_hex(was, 8);
+  ln_hex(held, 8);
+  ln_end();
+}
+
+static void rg_div_test_reg(const char *nm, volatile u32 *reg, u32 mask, u32 khz, u32 dy) {
+  u32 was = *reg;
+  for (int b = 0; b < 32 && !fp_stop; b++) {
+    if (!(mask & (1u << b))) continue;
+    *reg = was ^ (1u << b);
+    rg_comp_en(1);
+    A->delay_us(10000);
+    u32 vt = fp_vt();
+    int pw, nz;
+    fp_level(&pw, &nz);
+    rg_iq_res_t res;
+    rg_iq_probe(&res);
+    ln_start("fp rd ");
+    ln_raw(nm);
+    ln_int(b);
+    ln_int((int32_t)vt);
+    ln_int(pw);
+    ln_int(res.dmean);
+    ln_int(res.pk_hz);
+    ln_int(res.snr10);
+    ln_int((int32_t)res.pk_p);
+    ln_int((int32_t)res.flr_p);
+    ln_int((int32_t)res.missed);
+    ln_end();
+    if (FP_RG_WLA_SWEEP && vt == 0 && res.snr10 < 100) {
+      int best_snr = -999;
+      u32 best_v = 0;
+      for (u32 v = 3770u; v <= 4490u && !fp_stop; v += 20u) {
+        u32 w23_cur = WLA23;
+        fp_tune_vco(v * 1000u, dy, 0, -1);
+        if (reg == &WLA23) WLA23 = (WLA23 & ~(1u << b)) | (w23_cur & (1u << b));
+        else *reg = was ^ (1u << b);
+        A->delay_us(5000);
+        rg_iq_res_t r2;
+        rg_iq_probe(&r2);
+        if (r2.snr10 > best_snr) best_snr = r2.snr10, best_v = v;
+        if (A->poll()) fp_stop = 1;
+      }
+      ln_start("fp rds ");
+      ln_raw(nm);
+      ln_int(b);
+      ln_int((int32_t)best_v);
+      ln_int(best_snr);
+      ln_end();
+      fp_tune(khz, dy);
+    }
+    *reg = was;
+    A->delay_us(5000);
+    if (fp_switches(&FM_HF_CON1, 0x20u, 30u) == 0) {
+      fp_reinit(khz, dy);
+      rg_iq_enable();
+    }
+    if (A->poll()) fp_stop = 1;
+  }
+}
+
+static void rg_divhunt(void) {
+  u32 khz = (FP_LISTEN_KHZ > 65000u && FP_LISTEN_KHZ < 188000u) ? FP_LISTEN_KHZ - 10u : 147000u;
+  if (FP_RG_DIV_KHZ) khz = FP_RG_DIV_KHZ;
+  u32 dy = fp_dy(khz);
+  if (!dy) khz = 147000u, dy = fp_dy(khz);
+  if (FP_RG_DY) dy = FP_RG_DY;
+  fp_tune(khz, dy);
+  rg_comp_en(1);
+  rg_iq_enable();
+  int pw, nz;
+  fp_level(&pw, &nz);
+  rg_iq_res_t base;
+  rg_iq_probe(&base);
+  ln_start("fp rd base");
+  ln_int((int32_t)khz);
+  ln_int((int32_t)dy);
+  ln_int((int32_t)fp_vt());
+  ln_int(pw);
+  ln_int(base.dmean);
+  ln_int(base.pk_hz);
+  ln_int(base.snr10);
+  ln_int((int32_t)base.missed);
+  ln_end();
+
+  if (FP_RG_W21) rg_wla_holds("wla21", &WLA21, 0u);
+  rg_wla_holds("wla22", &WLA22, 0xFC00201Fu);
+  rg_wla_holds("wla23", &WLA23, 0x38F00781u);
+  rg_wla_holds("wla24", &WLA24, 0x02084000u);
+  rg_wla_holds("wla25", &ANA_WLA_CON25, 0u);
+  rg_wla_holds("wla26", &WLA26, 0x0000FFF0u);
+
+  /* untested bits around dy, N, LNA/mixer and BT-PLL cross-connect */
+  rg_div_test_reg("w23", &WLA23, 0xC70FF87Eu, khz, dy);
+  rg_div_test_reg("w26", &WLA26, 0x000F000Fu, khz, dy);
+  rg_div_test_reg("w22", &WLA22, 0x03FFDFE0u, khz, dy);
+  if (FP_RG_W21) rg_div_test_reg("w21", &WLA21, 0x0000FFFFu, khz, dy);
+  rg_comp_en(0);
+}
+
+/* ---- Trial 3 (FP_RNG_SUB 3): coherent I/Q harmonic rolloff + WLA_CON19 LNA + BK4829 ---- */
+static void rg_harm_iq(void) {
+  u32 t_khz;
+  if (FP_RG_HARM == 3u) t_khz = (FP_RG_RF_KHZ + FP_IF_KHZ + 1u) / 3u + FP_IF_KHZ;
+  else if (FP_RG_HARM == 5u) t_khz = (FP_RG_RF_KHZ - FP_IF_KHZ + 2u) / 5u + FP_IF_KHZ;
+  else t_khz = FP_RG_RF_KHZ;
+  u32 dy = fp_dy(t_khz);
+  if (!dy) dy = 6u;
+  fp_load_n5(t_khz, dy);
+  rg_comp_en(1);
+  rg_iq_enable();
+
+  static const u32 bk_hz[3] = {
+      440850000u,
+      145750000u,
+      223440000u,
+  };
+  static const int16_t offs[3] = {
+      -FP_RG_OFF_KHZ,
+      0,
+      FP_RG_OFF_KHZ,
+  };
+  int best_bk = 0, best_snr = -999;
+
+  for (int bk = 0; bk < 3 && !fp_stop; bk++) {
+    A->tune(bk_hz[bk], 1);
+    A->delay_us(20000);
+    for (int oi = 0; oi < 3 && !fp_stop; oi++) {
+      u32 k = (u32)((int32_t)t_khz + offs[oi]);
+      u32 d = fp_dy(k);
+      if (!d) d = dy;
+      u32 vco = 4u * d * (k - FP_IF_KHZ);
+      u32 vt = rg_tune_vco_pm(vco, d, FP_RG_BANK, 2, 1);
+      A->delay_us(15000);
+      int pw, nz;
+      fp_level(&pw, &nz);
+      rg_iq_res_t res;
+      rg_iq_probe(&res);
+      if (oi == 1 && res.snr10 > best_snr) best_snr = res.snr10, best_bk = bk;
+      ln_start("fp rh");
+      ln_int(bk);
+      ln_int(offs[oi]);
+      ln_int((int32_t)k);
+      ln_int((int32_t)d);
+      ln_int((int32_t)vt);
+      ln_int(pw);
+      ln_int(res.pk_hz);
+      ln_int((int32_t)res.pk_p);
+      ln_int((int32_t)res.flr_p);
+      ln_int(res.snr10);
+      ln_int((int32_t)res.missed);
+      ln_end();
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+
+  if (FP_RG_LNA_SWEEP && !fp_stop) {
+    A->tune(bk_hz[best_bk], 1);
+    u32 vco = 4u * dy * (t_khz - FP_IF_KHZ);
+    rg_tune_vco_pm(vco, dy, FP_RG_BANK, 2, 1);
+    A->delay_us(15000);
+    u32 w19_was = WLA19;
+    ln_start("fp rl base");
+    ln_hex(w19_was, 8);
+    ln_int(best_bk);
+    ln_end();
+    for (int b = 0; b < 32 && !fp_stop; b++) {
+      if (b >= 16 && b <= 18) continue;              /* lna_atten / lna_en (fm_agc_set) */
+      WLA19 = w19_was ^ (1u << b);
+      A->delay_us(10000);
+      int pw, nz;
+      fp_level(&pw, &nz);
+      rg_iq_res_t res;
+      rg_iq_probe(&res);
+      ln_start("fp rl");
+      ln_int(b);
+      ln_int(pw);
+      ln_int(res.pk_hz);
+      ln_int(res.snr10);
+      ln_int((int32_t)res.pk_p);
+      ln_int((int32_t)res.flr_p);
+      ln_end();
+      WLA19 = w19_was;
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+  rg_comp_en(0);
+}
+
+/* ---- Trial 4 (FP_RNG_SUB 4): direct-IF HF feedthrough + 752 kS/s I/Q check ---- */
+static void rg_set_ifmode(int m) {
+  /* m=0: fs1 2143k; m=1: fs2 1875k; m=2: fs0 1500k; m=3: ADC[3:2]=00 (~752 kS/s) */
+  static const u32 clk_v[4] = {
+      0x400000u,
+      0x400000u,
+      0x000000u,
+      0x400000u,
+  };
+  static const u32 adc_v[4] = {
+      0x4u,
+      0xCu,
+      0x8u,
+      0x0u,
+  };
+  CLK_CON1 = (CLK_CON1 & ~0xC00000u) | clk_v[m];
+  FM_ADC_CON = (FM_ADC_CON & ~0xCu) | adc_v[m];
+  delay(20);
+}
+
+static void rg_direct_if(void) {
+  static const u32 ifs[4] = {
+      2143u,
+      1875u,
+      1500u,
+      2500u,
+  };
+  u32 rf = FP_LISTEN_KHZ;
+  rg_iq_enable();
+
+  /* Part A: verify I/Q in all three JieLi IF modes at +-10 kHz around FP_LISTEN_KHZ */
+  for (int m = 0; m < 3 && !fp_stop && !FP_RG_HF_ONLY; m++) {
+    for (int side = -1; side <= 1 && !fp_stop; side += 2) {
+      u32 lo = (u32)((int32_t)rf + side * 10 - (int32_t)ifs[m]);
+      u32 dy = fp_dy(lo + FP_IF_KHZ);
+      if (!dy) dy = 7u;
+      fp_tune_vco(4u * dy * lo, dy, 0, -1);
+      rg_set_ifmode(m);
+      A->delay_us(15000);
+      u32 sw = fp_switches(&FM_HF_CON1, 0x20u, 200u);
+      int pw, nz;
+      fp_level(&pw, &nz);
+      rg_iq_res_t res;
+      rg_iq_probe(&res);
+      ln_start("fp rifm");
+      ln_int(m);
+      ln_int(side * 10);
+      ln_int((int32_t)sw);
+      ln_int(pw);
+      ln_int(res.dmean);
+      ln_int(res.pk_hz);
+      ln_int(res.snr10);
+      ln_int((int32_t)res.missed);
+      ln_end();
+      if (A->poll()) fp_stop = 1;
+    }
+  }
+
+  /* Sweep assumed IF 1200..3200 kHz in 25 kHz steps for ADC_CON[3:2]=00 (~752 kS/s) */
+  for (u32 ifk = 1200u; ifk <= 3200u && !fp_stop && !FP_RG_HF_ONLY; ifk += 25u) {
+    u32 lo = rf - ifk;
+    u32 dy = fp_dy(lo + FP_IF_KHZ);
+    if (!dy) dy = 7u;
+    fp_tune_vco(4u * dy * lo, dy, 0, -1);
+    rg_set_ifmode(3);
+    A->delay_us(8000);
+    int pw, nz;
+    fp_level(&pw, &nz);
+    rg_iq_res_t res;
+    rg_iq_probe(&res);
+    if (res.snr10 >= 80 || pw > -50) {
+      ln_start("fp rif00");
+      ln_int((int32_t)ifk);
+      ln_int(pw);
+      ln_int(res.dmean);
+      ln_int(res.pk_hz);
+      ln_int(res.snr10);
+      ln_int((int32_t)res.pk_p);
+      ln_end();
+    }
+    if (A->poll()) fp_stop = 1;
+  }
+
+  /* Part B: direct-IF HF feedthrough (LO parked at 100 MHz, then WLA LO/PLL bits off) */
+  if (FP_RG_HF_TEST && !fp_stop) {
+    u32 park_dy = fp_dy(100000u);
+    fp_tune(100000u, park_dy);
+    u32 w23_was = WLA23, w24_was = WLA24;
+    for (int m = 0; m < 4 && !fp_stop; m++) {
+      rg_set_ifmode(m);
+      for (int st = 0; st < 4 && !fp_stop; st++) {
+        WLA23 = w23_was;
+        WLA24 = w24_was;
+        if (st == 1) WLA23 = w23_was & ~(1u << 11);
+        else if (st == 2) WLA23 = w23_was & ~(1u << 14);
+        else if (st == 3) WLA24 = w24_was & ~(1u << 14);
+        A->delay_us(15000);
+        u32 sw = fp_switches(&FM_HF_CON1, 0x20u, 200u);
+        int pw, nz;
+        fp_level(&pw, &nz);
+        rg_iq_res_t res;
+        rg_iq_probe(&res);
+        ln_start("fp rif");
+        ln_int(m);
+        ln_int(st);
+        ln_int((int32_t)sw);
+        ln_int(pw);
+        ln_int(res.pk_hz);
+        ln_int(res.snr10);
+        ln_int((int32_t)res.pk_p);
+        ln_int((int32_t)res.flr_p);
+        ln_end();
+        if (A->poll()) fp_stop = 1;
+      }
+    }
+    WLA23 = w23_was;
+    WLA24 = w24_was;
+    rg_set_ifmode(0);
+  }
+}
+
+static void fp_range(void) {
+  ln_start("fp rng sub");
+  ln_int(FP_RNG_SUB);
+  ln_end();
+  for (u32 i = 0; i < FP_RG_START_S * 20u && !fp_stop; i++) {
+    A->delay_us(50000);
+    if (A->poll()) fp_stop = 1;
+  }
+  if (FP_RNG_SUB == 1) rg_vcomap();
+  else if (FP_RNG_SUB == 2) rg_divhunt();
+  else if (FP_RNG_SUB == 3) rg_harm_iq();
+  else if (FP_RNG_SUB == 4) rg_direct_if();
+}
+#endif
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {"FM PROBE", "RECEIVE", "ONLY"};
   (void)ram, (void)ram_len;
@@ -2570,6 +3297,10 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
 #if FP_MODE == 18
   fp_envelope();
+  goto done;
+#endif
+#if FP_MODE == 19
+  fp_range();
   goto done;
 #endif
 
