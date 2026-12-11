@@ -1,0 +1,54 @@
+2026-12-11T16:01:26Z job mini-surffft-e by surfiq, checkout /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2 at 5a47233023a20494d27633d4bb0201e0a5399337
+2026-12-11T16:01:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-11T16:01:26Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=076 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=3630537 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-11T16:01:26Z   {
+2026-12-11T16:01:26Z    "bat": "741",
+2026-12-11T16:01:26Z    "batt_mv": 8058,
+2026-12-11T16:01:26Z    "batt_n8": 185,
+2026-12-11T16:01:26Z    "batt_raw": 741,
+2026-12-11T16:01:26Z    "bop": "250",
+2026-12-11T16:01:26Z    "build": 9,
+2026-12-11T16:01:26Z    "bus": "0A",
+2026-12-11T16:01:26Z    "cal": "1",
+2026-12-11T16:01:26Z    "dbm_est": -115,
+2026-12-11T16:01:26Z    "hz": "440850000",
+2026-12-11T16:01:26Z    "key": "FF",
+2026-12-11T16:01:26Z    "keys": "none",
+2026-12-11T16:01:26Z    "lcdfault": "0",
+2026-12-11T16:01:26Z    "lv": "076",
+2026-12-11T16:01:26Z    "mod": "2",
+2026-12-11T16:01:26Z    "mon": "0",
+2026-12-11T16:01:26Z    "ms": "3630537",
+2026-12-11T16:01:26Z    "mv": "8058",
+2026-12-11T16:01:26Z    "nor": "C46015",
+2026-12-11T16:01:26Z    "pa_most": 180,
+2026-12-11T16:01:26Z    "pam": "B4",
+2026-12-11T16:01:26Z    "ptt": "0",
+2026-12-11T16:01:26Z    "r30": "BFF1",
+2026-12-11T16:01:26Z    "rf": "4829",
+2026-12-11T16:01:26Z    "rf_chip_ok": true,
+2026-12-11T16:01:26Z    "spi": "41BB07FF",
+2026-12-11T16:01:26Z    "spi_id": "83760F",
+2026-12-11T16:01:26Z    "sq": "0",
+2026-12-11T16:01:26Z    "tkf": "0",
+2026-12-11T16:01:26Z    "tune": "1",
+2026-12-11T16:01:26Z    "tx_power_ok": 1,
+2026-12-11T16:01:26Z    "wd": "1C"
+2026-12-11T16:01:26Z   }
+2026-12-11T16:01:26Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=076 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=3630537 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4
+2026-12-11T16:01:26Z step 1 (mini.system) rc=0
+2026-12-11T16:01:26Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-surffft-e/surffft-e.m5u 320
+2026-12-11T16:01:28Z step 2 (mini.system) rc=0
+2026-12-11T16:03:58Z seen /surf 2m/ in /home/baitisj/blowfang-work/runs/queue/mini-surffft-e/mini-system.out
+2026-12-11T16:03:58Z step 3 (wait) rc=0
+2026-12-11T16:04:18Z step 4 (wait) rc=0
+2026-12-11T16:04:18Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq cw AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW --wpm 8 --hz 145750000 --gain -30
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+cw: 'AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW' at 8 wpm, levels 0 dB under gain -30.0 dB, 134.7 s on 145750000 Hz (LO 145500000.0, IF +250000 Hz), RF on
+start 16:04:21Z
+cw level 0 dB: 16:04:24Z to 16:06:30Z
+end 16:06:35Z: 134.7 s of signal in 134.6 s (kept up)
+2026-12-11T16:06:35Z step 5 (pluto) rc=0
+2026-12-11T16:07:15Z step 6 (wait) rc=0
+2026-12-11T16:08:16Z stopping a background mini.system still running at the job's end
+2026-12-11T16:08:16Z job mini-surffft-e done
