@@ -424,6 +424,31 @@ jobs:
             radios/uv5rmini/mod/hs_clk.h \
             radios/uv5rmini/mod/fm_rx.h \
             radios/uv5rmini/mod/hsfm.c
+          # SURF with the FM receiver (mod/surf.c -D SURF_FM=1, mod/fm_rx.h), and with the I/Q
+          # panadapter in FM ZOOM's place (-D SURF_IQ=1: mod/iqpan_core.h, mod/hw_fft.h; its
+          # listen key plays through the audio DAC, mod/dac_play.h with JieLi's audio_dac.c.o)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c --level 3 \
+            -D SURF_FM=1 \
+            --jl-lib cpu.a:clock.c.o \
+            --jl-lib cpu.a:efuse.c.o \
+            --jl-lib cpu.a:p33.c.o \
+            --jl-lib cpu.a:fm_rf.c.o \
+            --jl-lib cpu.a:fm_init.c.o \
+            --jl-lib cpu.a:fm_scan.c.o \
+            --jl-lib cpu.a:fm_inside_api.c.o \
+            -o "$RUNNER_TEMP/mods/surffm.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c --level 3 \
+            -D SURF_FM=1 \
+            -D SURF_IQ=1 \
+            --jl-lib cpu.a:clock.c.o \
+            --jl-lib cpu.a:efuse.c.o \
+            --jl-lib cpu.a:p33.c.o \
+            --jl-lib cpu.a:fm_rf.c.o \
+            --jl-lib cpu.a:fm_init.c.o \
+            --jl-lib cpu.a:fm_scan.c.o \
+            --jl-lib cpu.a:fm_inside_api.c.o \
+            --jl-lib media.a:audio_dac.c.o \
+            -o "$RUNNER_TEMP/mods/surfiq.m5u"
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"
@@ -502,6 +527,11 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/chat_host.c -o "$RUNNER_TEMP/chat_host"
           "$RUNNER_TEMP/chat_host"
+          # and the I/Q panadapter's arithmetic (mod/iqpan_core.h): the FFT against a DFT, tones to
+          # their bins and rows in every span, levels, and the FFT block's config words
+          cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/iqpan_host.c -lm -o "$RUNNER_TEMP/iqpan_host"
+          "$RUNNER_TEMP/iqpan_host"
           # and the keyboard host: the specification's sample values for AES, c1, s1 and ah, then a
           # keyboard played on the PC (scan, passkey pairing, its keys, the HID service, reports,
           # a lost link, back from a private address); alone, and with the service and a module
