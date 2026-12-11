@@ -1,0 +1,60 @@
+{
+ "id": "mini-surffft-b",
+ "who": "surfiq",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:surffft.m5u",
+   "sha256": "477843a333f6964d6e105df3e5db1b1520476056b4512c507cc7bcebc592c1ea",
+   "seconds": 320,
+   "timeout": 350,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "surf 2m",
+   "seconds": 330
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW",
+    "--wpm",
+    "8",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 40
+  }
+ ]
+}
