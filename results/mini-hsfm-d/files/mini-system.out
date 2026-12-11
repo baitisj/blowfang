@@ -1,0 +1,447 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=063 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=524437 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=703 mv=7645 cal=1 nor=C46015 pam=B4
+{
+ "bat": "703",
+ "batt_mv": 7645,
+ "batt_n8": 175,
+ "batt_raw": 703,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -125,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "063",
+ "mod": "4",
+ "mon": "0",
+ "ms": "524437",
+ "mv": "7645",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module hsfm-bench-d.m5u: 23440 bytes, serial 6B1B7050, 247 lines
+   running, serial 6B1B7050
+   module 03:40:27.615: hs host start level=6
+   module 03:40:27.816: hs clk sys=96000 loops=97 bus=ok id=4829 tries=300 bad=0
+   module 03:40:28.016: fh fm on khz=145750 pw=-40 lo=3770 hi=4263
+   module 03:40:29.219: hag st=00000001
+   module 03:40:29.320: fh irq on
+   module 03:40:29.420: fh sec=1 pw=-71 nz=234 ref=1000 sq=0 hv=14 irq=1 ov=0 gap=13056 rms=0 pk=0 st=1
+   module 03:40:30.323: fh sec=2 pw=-68 nz=2021 ref=2374 sq=0 hv=924 irq=1 ov=0 gap=993 rms=0 pk=0 st=1
+   module 03:40:31.326: fh sec=3 pw=-71 nz=2088 ref=2468 sq=0 hv=1070 irq=1 ov=0 gap=868 rms=0 pk=0 st=1
+   module 03:40:32.329: fh sec=4 pw=-67 nz=2095 ref=2430 sq=0 hv=1069 irq=1 ov=0 gap=879 rms=0 pk=0 st=1
+   module 03:40:33.331: fh sec=5 pw=-70 nz=2112 ref=2410 sq=0 hv=1069 irq=1 ov=0 gap=879 rms=0 pk=0 st=1
+   module 03:40:34.333: fh sec=6 pw=-53 nz=90 ref=2372 sq=1 hv=1069 irq=1 ov=0 gap=880 rms=1243 pk=3920 st=1
+   module 03:40:35.336: fh sec=7 pw=-48 nz=95 ref=2335 sq=1 hv=1064 irq=1 ov=0 gap=922 rms=1988 pk=4048 st=1
+   module 03:40:36.338: fh sec=8 pw=-48 nz=90 ref=2298 sq=1 hv=1064 irq=1 ov=0 gap=922 rms=1672 pk=3936 st=1
+   module 03:40:37.343: fh sec=9 pw=-50 nz=92 ref=2263 sq=1 hv=1064 irq=1 ov=0 gap=924 rms=1700 pk=4352 st=1
+   module 03:40:38.345: fh sec=10 pw=-46 nz=92 ref=2227 sq=1 hv=1064 irq=1 ov=0 gap=922 rms=2039 pk=3264 st=1
+   module 03:40:39.350: fh sec=11 pw=-49 nz=91 ref=2193 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=1881 pk=3168 st=1
+   module 03:40:40.353: fh sec=12 pw=-49 nz=94 ref=2158 sq=1 hv=1063 irq=1 ov=0 gap=932 rms=799 pk=4320 st=1
+   module 03:40:40.654: hag st=00000002
+   module 03:40:40.854: hag st=00000003
+   module 03:40:40.855: hag link up
+   module 03:40:41.456: fh sec=13 pw=-47 nz=101 ref=2125 sq=1 hv=1219 irq=1 ov=0 gap=1638 rms=2041 pk=3520 st=3
+   module 03:40:42.058: hag bonded
+   module 03:40:42.058: hag encrypted
+   module 03:40:42.158: hag l2 open psm=00000003
+   module 03:40:42.158: hag st=00000005
+   module 03:40:42.259: hag st=00000006
+   module 03:40:42.259: hag rfcomm open
+   module 03:40:42.259: AT+BRSF=8
+   module 03:40:42.459: AT+CIND=?
+   module 03:40:42.560: fh sec=14 pw=-44 nz=106 ref=2091 sq=1 hv=1168 irq=1 ov=0 gap=1685 rms=1658 pk=3248 st=6
+   module 03:40:42.560: AT+CIND?
+   module 03:40:42.560: AT+CMER=3,0,0,1
+   module 03:40:42.660: hag st=00000007
+   module 03:40:42.660: hag slc up
+   module 03:40:42.660: hs ev ready
+   module 03:40:42.660: hs bond
+   module 03:40:42.760: AT+BVRA=1
+   module 03:40:42.761: hs ev talk
+   module 03:40:42.761: hag st=00000008
+   module 03:40:42.861: hag voice up air=00000002
+   module 03:40:42.961: fh play on st=8
+   module 03:40:43.162: hag l2 open psm=00000001
+   module 03:40:51.781: AT+BVRA=0
+   module 03:40:51.881: hs ev stop
+   module 03:40:51.881: hag st=00000007
+   module 03:40:51.881: hag voice down
+   module 03:40:51.882: hs pcm sec=24 n=660 rms=5949 peak=9023 lost=0
+   module 03:40:52.082: fh play off st=7
+   module 03:40:52.182: fh ps 0 hv=1060 ov=0 gap=1933 rms=1256 pk=4192 sq=1
+   module 03:40:52.183: hs pcm sec=25 n=7980 rms=6373 peak=9023 lost=0
+   module 03:40:52.284: fh ps 1 hv=1175 ov=0 gap=41 rms=2040 pk=3424 sq=1
+   module 03:40:52.284: hs pcm sec=26 n=8040 rms=6370 peak=11150 lost=0
+   module 03:40:52.384: fh ps 2 hv=1172 ov=0 gap=41 rms=1613 pk=3312 sq=1
+   module 03:40:52.384: hs pcm sec=27 n=7980 rms=1244 peak=9023 lost=0
+   module 03:40:52.484: fh ps 3 hv=1175 ov=0 gap=41 rms=1259 pk=4336 sq=1
+   module 03:40:52.485: hs pcm sec=28 n=8040 rms=0 peak=0 lost=0
+   module 03:40:52.585: fh ps 4 hv=1170 ov=0 gap=41 rms=2040 pk=3312 sq=1
+   module 03:40:52.585: hs pcm sec=29 n=7980 rms=0 peak=0 lost=0
+   module 03:40:52.685: fh sec=30 pw=-43 nz=93 ref=1787 sq=1 hv=1337 irq=1 ov=0 gap=2081 rms=1386 pk=4400 st=7
+   module 03:40:52.685: hs pcm sec=31 n=8040 rms=6540 peak=9590 lost=0
+   module 03:40:52.786: fh ps 5 hv=1176 ov=0 gap=41 rms=1609 pk=3248 sq=1
+   module 03:40:52.886: hs pcm sec=32 n=7980 rms=6675 peak=9546 lost=0
+   module 03:40:52.886: fh ps 6 hv=1172 ov=0 gap=41 rms=1263 pk=4416 sq=1
+   module 03:40:52.987: hs pcm sec=33 n=8040 rms=6675 peak=9546 lost=0
+   module 03:40:52.987: fh ps 7 hv=1175 ov=0 gap=41 rms=2040 pk=3280 sq=1
+   module 03:40:53.087: fh ps 8 hv=1171 ov=0 gap=42 rms=1604 pk=3280 sq=1
+   module 03:40:53.588: fh sec=34 pw=-47 nz=95 ref=1759 sq=1 hv=1008 irq=1 ov=0 gap=1466 rms=2039 pk=3280 st=7
+   module 03:40:53.789: hag hung up
+   module 03:40:54.591: fh sec=35 pw=-45 nz=93 ref=1732 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=1475 pk=3296 st=7
+   module 03:40:55.594: fh sec=36 pw=-46 nz=97 ref=1705 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=1414 pk=4224 st=7
+   module 03:40:55.895: hag st=00000003
+   module 03:40:55.895: hag bye rc=00000000
+   module 03:40:56.596: fh sec=37 pw=-48 nz=92 ref=1678 sq=1 hv=1063 irq=1 ov=0 gap=2624 rms=2040 pk=3296 st=3
+   module 03:40:57.599: fh sec=38 pw=-49 nz=95 ref=1652 sq=1 hv=1062 irq=1 ov=0 gap=944 rms=1475 pk=3216 st=3
+   module 03:40:58.601: fh sec=39 pw=-46 nz=96 ref=1626 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=1416 pk=4272 st=3
+   module 03:40:59.604: fh sec=40 pw=-43 nz=95 ref=1601 sq=1 hv=1062 irq=1 ov=0 gap=934 rms=2040 pk=3248 st=3
+   module 03:41:00.606: fh sec=41 pw=-42 nz=92 ref=1576 sq=1 hv=1063 irq=1 ov=0 gap=935 rms=1476 pk=3296 st=3
+   module 03:41:01.609: fh sec=42 pw=-46 nz=93 ref=1551 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=1415 pk=4464 st=3
+   module 03:41:02.612: fh sec=43 pw=-46 nz=97 ref=1527 sq=1 hv=1063 irq=1 ov=0 gap=935 rms=2039 pk=3280 st=3
+   module 03:41:03.614: fh sec=44 pw=-62 nz=97 ref=1503 sq=1 hv=1063 irq=1 ov=0 gap=932 rms=1475 pk=3216 st=3
+   module 03:41:04.116: hag link down why=00000008
+   module 03:41:04.116: hag st=00000000
+   module 03:41:04.116: hs ev lost
+   module 03:41:04.617: fh sec=45 pw=-46 nz=92 ref=1480 sq=1 hv=1063 irq=1 ov=0 gap=2157 rms=1415 pk=4432 st=0
+   module 03:41:05.620: fh sec=46 pw=-45 nz=89 ref=1456 sq=1 hv=1061 irq=1 ov=0 gap=943 rms=2041 pk=3344 st=0
+   module 03:41:06.623: fh sec=47 pw=-56 nz=85 ref=1434 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=1476 pk=3312 st=0
+   module 03:41:07.625: fh sec=48 pw=-45 nz=90 ref=1411 sq=1 hv=1063 irq=1 ov=0 gap=932 rms=1414 pk=4432 st=0
+   module 03:41:08.628: fh sec=49 pw=-47 nz=89 ref=1389 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=2039 pk=3232 st=0
+   module 03:41:09.129: hag st=00000002
+   module 03:41:09.630: fh sec=50 pw=-64 nz=94 ref=1368 sq=1 hv=1063 irq=1 ov=0 gap=1327 rms=1477 pk=3328 st=2
+   module 03:41:10.633: fh sec=51 pw=-46 nz=93 ref=1346 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=1413 pk=4256 st=2
+   module 03:41:11.635: fh sec=52 pw=-47 nz=95 ref=1325 sq=1 hv=1063 irq=1 ov=0 gap=932 rms=2040 pk=3344 st=2
+   module 03:41:12.638: fh sec=53 pw=-51 nz=93 ref=1305 sq=1 hv=1063 irq=1 ov=0 gap=932 rms=1476 pk=3168 st=2
+   module 03:41:13.640: fh sec=54 pw=-50 nz=94 ref=1284 sq=1 hv=1062 irq=1 ov=0 gap=933 rms=1414 pk=4112 st=2
+   module 03:41:14.643: fh sec=55 pw=-50 nz=98 ref=1264 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=2041 pk=3328 st=2
+   module 03:41:15.645: fh sec=56 pw=-50 nz=92 ref=1244 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=1475 pk=3232 st=2
+   module 03:41:16.648: fh sec=57 pw=-45 nz=95 ref=1225 sq=1 hv=1063 irq=1 ov=0 gap=935 rms=1415 pk=4384 st=2
+   module 03:41:17.450: hag conn fail=00000004
+   module 03:41:17.450: hag st=00000000
+   module 03:41:17.650: fh sec=58 pw=-49 nz=96 ref=1206 sq=1 hv=1135 irq=1 ov=0 gap=1579 rms=2042 pk=3568 st=0
+   module 03:41:18.653: fh sec=59 pw=-66 nz=89 ref=1187 sq=1 hv=1060 irq=1 ov=0 gap=944 rms=1386 pk=3200 st=0
+   module 03:41:19.656: fh sec=60 pw=-45 nz=88 ref=1168 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=1501 pk=4608 st=0
+   module 03:41:20.658: fh sec=61 pw=-52 nz=93 ref=1150 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=2039 pk=3312 st=0
+   module 03:41:21.661: fh sec=62 pw=-51 nz=88 ref=1132 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=1387 pk=3264 st=0
+   module 03:41:22.463: hag st=00000002
+   module 03:41:22.764: fh sec=63 pw=-51 nz=97 ref=1115 sq=1 hv=1085 irq=1 ov=0 gap=1326 rms=1515 pk=4432 st=2
+   module 03:41:23.667: fh sec=64 pw=-49 nz=95 ref=1097 sq=1 hv=1062 irq=1 ov=0 gap=947 rms=2039 pk=3200 st=2
+   module 03:41:24.669: fh sec=65 pw=-43 nz=93 ref=1080 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=1357 pk=3264 st=2
+   module 03:41:25.672: fh sec=66 pw=-45 nz=92 ref=1063 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=1527 pk=4176 st=2
+   module 03:41:26.675: fh sec=67 pw=-47 nz=96 ref=1047 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=2040 pk=3328 st=2
+   module 03:41:27.677: fh sec=68 pw=-43 nz=97 ref=1030 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=1359 pk=3296 st=2
+   module 03:41:28.680: fh sec=69 pw=-48 nz=98 ref=1014 sq=1 hv=1062 irq=1 ov=0 gap=935 rms=1526 pk=4000 st=2
+   module 03:41:29.682: fh sec=70 pw=-44 nz=97 ref=1000 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=2040 pk=3200 st=2
+   module 03:41:30.685: fh sec=71 pw=-50 nz=92 ref=1000 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=1359 pk=3200 st=2
+   module 03:41:30.986: hag conn fail=00000004
+   module 03:41:30.986: hag st=00000000
+   module 03:41:31.688: fh sec=72 pw=-47 nz=94 ref=1000 sq=1 hv=1063 irq=1 ov=0 gap=1581 rms=1529 pk=4416 st=0
+   module 03:41:32.690: fh sec=73 pw=-46 nz=88 ref=1000 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=2041 pk=3296 st=0
+   module 03:41:33.693: fh sec=74 pw=-45 nz=90 ref=1000 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=1357 pk=3232 st=0
+   module 03:41:34.696: fh sec=75 pw=-44 nz=90 ref=1000 sq=1 hv=1063 irq=1 ov=0 gap=932 rms=1528 pk=4256 st=0
+   module 03:41:35.699: fh sec=76 pw=-49 nz=89 ref=1000 sq=1 hv=1062 irq=1 ov=0 gap=933 rms=2041 pk=3328 st=0
+   module 03:41:36.000: hag st=00000002
+   module 03:41:36.701: fh sec=77 pw=-46 nz=94 ref=1000 sq=1 hv=1063 irq=1 ov=0 gap=1327 rms=1360 pk=3664 st=2
+   module 03:41:37.704: fh sec=78 pw=-45 nz=95 ref=1000 sq=1 hv=1062 irq=1 ov=0 gap=946 rms=864 pk=3888 st=2
+   module 03:41:38.707: fh sec=79 pw=-58 nz=94 ref=1000 sq=1 hv=1064 irq=1 ov=0 gap=923 rms=1845 pk=3904 st=2
+   module 03:41:39.710: fh sec=80 pw=-46 nz=95 ref=1000 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=1869 pk=3920 st=2
+   module 03:41:40.712: fh sec=81 pw=-76 nz=2209 ref=2206 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=2018 pk=19072 st=2
+   module 03:41:41.716: fh sec=82 pw=-69 nz=2157 ref=2297 sq=0 hv=1059 irq=1 ov=0 gap=966 rms=3421 pk=27904 st=2
+   module 03:41:42.719: fh sec=83 pw=-69 nz=2249 ref=2420 sq=0 hv=1059 irq=1 ov=0 gap=965 rms=0 pk=0 st=2
+   module 03:41:43.722: fh sec=84 pw=-70 nz=2200 ref=2462 sq=0 hv=1067 irq=1 ov=0 gap=890 rms=0 pk=0 st=2
+   module 03:41:44.323: hag conn fail=00000004
+   module 03:41:44.323: hag st=00000000
+   module 03:41:44.724: fh sec=85 pw=-71 nz=2190 ref=2423 sq=0 hv=1068 irq=1 ov=0 gap=1581 rms=0 pk=0 st=0
+   module 03:41:45.726: fh sec=86 pw=-47 nz=90 ref=4677 sq=1 hv=1066 irq=1 ov=0 gap=903 rms=1260 pk=3888 st=0
+   module 03:41:46.729: fh sec=87 pw=-47 nz=94 ref=4604 sq=1 hv=1063 irq=1 ov=0 gap=935 rms=1883 pk=3920 st=0
+   module 03:41:47.731: fh sec=88 pw=-44 nz=91 ref=4532 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=1681 pk=3904 st=0
+   module 03:41:48.734: fh sec=89 pw=-47 nz=96 ref=4462 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=1657 pk=4432 st=0
+   module 03:41:49.336: hag st=00000002
+   module 03:41:49.737: fh sec=90 pw=-50 nz=92 ref=4392 sq=1 hv=1063 irq=1 ov=0 gap=1328 rms=2042 pk=3584 st=2
+   module 03:41:50.740: fh sec=91 pw=-63 nz=94 ref=4323 sq=1 hv=1062 irq=1 ov=0 gap=946 rms=2012 pk=3232 st=2
+   module 03:41:51.742: fh sec=92 pw=-49 nz=93 ref=4256 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=350 pk=4304 st=2
+   module 03:41:52.745: fh sec=93 pw=-48 nz=96 ref=4189 sq=1 hv=1063 irq=1 ov=0 gap=924 rms=2039 pk=3248 st=2
+   module 03:41:53.747: fh sec=94 pw=-45 nz=94 ref=4124 sq=1 hv=1063 irq=1 ov=0 gap=935 rms=2013 pk=3264 st=2
+   module 03:41:54.750: fh sec=95 pw=-46 nz=97 ref=4059 sq=1 hv=1063 irq=1 ov=0 gap=935 rms=345 pk=4032 st=2
+   module 03:41:55.753: fh sec=96 pw=-46 nz=101 ref=3996 sq=1 hv=1064 irq=1 ov=0 gap=922 rms=2039 pk=3280 st=2
+   module 03:41:56.756: fh sec=97 pw=-58 nz=92 ref=3934 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=2015 pk=3264 st=2
+   module 03:41:57.758: fh sec=98 pw=-46 nz=97 ref=3872 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=348 pk=4080 st=2
+   module 03:41:57.758: hag conn fail=00000004
+   module 03:41:57.758: hag st=00000000
+   module 03:41:58.761: fh sec=99 pw=-43 nz=91 ref=3812 sq=1 hv=1064 irq=1 ov=0 gap=1591 rms=2043 pk=3664 st=0
+   module 03:41:59.764: fh sec=100 pw=-56 nz=90 ref=3752 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=2013 pk=3264 st=0
+   module 03:42:00.666: fh sec=101 pw=-44 nz=90 ref=3694 sq=1 hv=1061 irq=1 ov=0 gap=944 rms=344 pk=4400 st=0
+   module 03:42:01.669: fh sec=102 pw=-48 nz=91 ref=3636 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=2039 pk=3200 st=0
+   module 03:42:02.671: fh sec=103 pw=-47 nz=89 ref=3579 sq=1 hv=1062 irq=1 ov=0 gap=944 rms=2014 pk=3344 st=0
+   module 03:42:02.772: hag st=00000002
+   module 03:42:03.674: fh sec=104 pw=-47 nz=97 ref=3523 sq=1 hv=1062 irq=1 ov=0 gap=1326 rms=357 pk=4224 st=2
+   module 03:42:04.677: fh sec=105 pw=-46 nz=95 ref=3468 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=2039 pk=3360 st=2
+   module 03:42:05.679: fh sec=106 pw=-44 nz=95 ref=3414 sq=1 hv=1062 irq=1 ov=0 gap=944 rms=2014 pk=3392 st=2
+   module 03:42:06.682: fh sec=107 pw=-46 nz=94 ref=3361 sq=1 hv=1062 irq=1 ov=0 gap=943 rms=350 pk=4128 st=2
+   module 03:42:07.684: fh sec=108 pw=-45 nz=92 ref=3308 sq=1 hv=1062 irq=1 ov=0 gap=933 rms=2039 pk=3264 st=2
+   module 03:42:08.687: fh sec=109 pw=-45 nz=90 ref=3256 sq=1 hv=1061 irq=1 ov=0 gap=945 rms=2015 pk=3248 st=2
+   module 03:42:09.690: fh sec=110 pw=-46 nz=92 ref=3206 sq=1 hv=1061 irq=1 ov=0 gap=945 rms=347 pk=4192 st=2
+   module 03:42:10.692: fh sec=111 pw=-47 nz=93 ref=3156 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=2041 pk=3248 st=2
+   module 03:42:11.194: hag conn fail=00000004
+   module 03:42:11.194: hag st=00000000
+   module 03:42:11.695: fh sec=112 pw=-50 nz=90 ref=3106 sq=1 hv=1062 irq=1 ov=0 gap=1581 rms=2015 pk=3648 st=0
+   module 03:42:12.698: fh sec=113 pw=-50 nz=93 ref=3058 sq=1 hv=1060 irq=1 ov=0 gap=955 rms=349 pk=4560 st=0
+   module 03:42:13.701: fh sec=114 pw=-49 nz=92 ref=3010 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=2041 pk=3232 st=0
+   module 03:42:14.703: fh sec=115 pw=-45 nz=91 ref=2963 sq=1 hv=1061 irq=1 ov=0 gap=943 rms=2015 pk=3296 st=0
+   module 03:42:15.706: fh sec=116 pw=-47 nz=93 ref=2917 sq=1 hv=1061 irq=1 ov=0 gap=944 rms=346 pk=4368 st=0
+   module 03:42:16.207: hag st=00000002
+   module 03:42:16.709: fh sec=117 pw=-48 nz=97 ref=2871 sq=1 hv=1064 irq=1 ov=0 gap=1326 rms=2044 pk=3616 st=2
+   module 03:42:17.712: fh sec=118 pw=-57 nz=94 ref=2826 sq=1 hv=1060 irq=1 ov=0 gap=956 rms=2016 pk=3248 st=2
+   module 03:42:18.714: fh sec=119 pw=-50 nz=95 ref=2782 sq=1 hv=1062 irq=1 ov=0 gap=944 rms=349 pk=4432 st=2
+   module 03:42:19.717: fh sec=120 pw=-49 nz=94 ref=2739 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=2040 pk=3248 st=2
+   module 03:42:20.720: fh sec=121 pw=-58 nz=96 ref=2696 sq=1 hv=1062 irq=1 ov=0 gap=946 rms=2013 pk=3200 st=2
+   module 03:42:21.722: fh sec=122 pw=-48 nz=99 ref=2654 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=348 pk=4256 st=2
+   module 03:42:22.725: fh sec=123 pw=-45 nz=99 ref=2612 sq=1 hv=1063 irq=1 ov=0 gap=932 rms=2040 pk=3232 st=2
+   module 03:42:23.728: fh sec=124 pw=-69 nz=99 ref=2572 sq=1 hv=1061 irq=1 ov=0 gap=943 rms=2014 pk=3200 st=2
+   module 03:42:24.530: hag conn fail=00000004
+   module 03:42:24.530: hag st=00000000
+   module 03:42:24.730: fh sec=125 pw=-44 nz=96 ref=2531 sq=1 hv=1122 irq=1 ov=0 gap=1581 rms=570 pk=4512 st=0
+   module 03:42:25.733: fh sec=126 pw=-46 nz=88 ref=2492 sq=1 hv=1061 irq=1 ov=0 gap=945 rms=2040 pk=3264 st=0
+   module 03:42:26.736: fh sec=127 pw=-47 nz=87 ref=2453 sq=1 hv=1061 irq=1 ov=0 gap=945 rms=1959 pk=3248 st=0
+   module 03:42:27.739: fh sec=128 pw=-48 nz=93 ref=2415 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=576 pk=4256 st=0
+   module 03:42:28.741: fh sec=129 pw=-49 nz=89 ref=2377 sq=1 hv=1062 irq=1 ov=0 gap=933 rms=2039 pk=3280 st=0
+   module 03:42:29.543: hag st=00000002
+   module 03:42:29.744: fh sec=130 pw=-44 nz=93 ref=2340 sq=1 hv=1082 irq=1 ov=0 gap=1326 rms=1945 pk=3248 st=2
+   module 03:42:30.746: fh sec=131 pw=-47 nz=94 ref=2303 sq=1 hv=1059 irq=1 ov=0 gap=956 rms=634 pk=4224 st=2
+   module 03:42:31.749: fh sec=132 pw=-47 nz=97 ref=2267 sq=1 hv=1063 irq=1 ov=0 gap=935 rms=2039 pk=3280 st=2
+   module 03:42:32.752: fh sec=133 pw=-45 nz=89 ref=2232 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=1942 pk=3376 st=2
+   module 03:42:33.755: fh sec=134 pw=-50 nz=91 ref=2197 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=635 pk=4304 st=2
+   module 03:42:34.758: fh sec=135 pw=-50 nz=94 ref=2163 sq=1 hv=1063 irq=1 ov=0 gap=934 rms=2038 pk=3248 st=2
+   module 03:42:35.760: fh sec=136 pw=-46 nz=92 ref=2129 sq=1 hv=1062 irq=1 ov=0 gap=943 rms=1942 pk=3280 st=2
+   module 03:42:36.763: fh sec=137 pw=-48 nz=94 ref=2096 sq=1 hv=1062 irq=1 ov=0 gap=944 rms=634 pk=4240 st=2
+   module 03:42:37.766: fh sec=138 pw=-53 nz=97 ref=2063 sq=1 hv=1062 irq=1 ov=0 gap=935 rms=2039 pk=3280 st=2
+   module 03:42:38.067: hag conn fail=00000004
+   module 03:42:38.067: hag st=00000000
+   module 03:42:38.769: fh sec=139 pw=-49 nz=93 ref=2031 sq=1 hv=1062 irq=1 ov=0 gap=1582 rms=1944 pk=3728 st=0
+   module 03:42:39.771: fh sec=140 pw=-51 nz=97 ref=1999 sq=1 hv=1060 irq=1 ov=0 gap=955 rms=633 pk=4432 st=0
+   module 03:42:40.774: fh sec=141 pw=-49 nz=95 ref=1968 sq=1 hv=1063 irq=1 ov=0 gap=933 rms=2040 pk=3312 st=0
+   module 03:42:41.776: fh sec=142 pw=-43 nz=96 ref=1937 sq=1 hv=1062 irq=1 ov=0 gap=944 rms=1943 pk=3232 st=0
+   module 03:42:42.779: fh sec=143 pw=-45 nz=90 ref=1907 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=634 pk=4288 st=0
+   module 03:42:43.080: hag st=00000002
+   module 03:42:43.782: fh sec=144 pw=-44 nz=96 ref=1877 sq=1 hv=1063 irq=1 ov=0 gap=1327 rms=2042 pk=3488 st=2
+   module 03:42:44.784: fh sec=145 pw=-53 nz=94 ref=1848 sq=1 hv=1061 irq=1 ov=0 gap=956 rms=1943 pk=3264 st=2
+   module 03:42:45.787: fh sec=146 pw=-44 nz=92 ref=1819 sq=1 hv=1062 irq=1 ov=0 gap=943 rms=636 pk=4304 st=2
+   module 03:42:46.790: fh sec=147 pw=-49 nz=96 ref=1791 sq=1 hv=1062 irq=1 ov=0 gap=934 rms=2039 pk=3264 st=2
+   module 03:42:47.792: fh sec=148 pw=-45 nz=93 ref=1763 sq=1 hv=1062 irq=1 ov=0 gap=945 rms=1941 pk=3280 st=2
+   module 03:42:48.795: fh sec=149 pw=-43 nz=95 ref=1735 sq=1 hv=1061 irq=1 ov=0 gap=945 rms=106 pk=480 st=2
+   module 03:42:49.797: fh sec=150 pw=-42 nz=90 ref=1708 sq=1 hv=1064 irq=1 ov=0 gap=922 rms=1619 pk=3936 st=2
+   module 03:42:50.799: fh sec=151 pw=-48 nz=96 ref=1682 sq=1 hv=1062 irq=1 ov=0 gap=946 rms=1988 pk=3904 st=2
+   module 03:42:51.401: hag conn fail=00000004
+   module 03:42:51.401: hag st=00000000
+   module 03:42:51.802: fh sec=152 pw=-44 nz=89 ref=1655 sq=1 hv=1062 irq=1 ov=0 gap=1581 rms=1664 pk=4272 st=0
+   module 03:42:52.805: fh sec=153 pw=-73 nz=2199 ref=2362 sq=0 hv=1061 irq=1 ov=0 gap=956 rms=3846 pk=21264 st=0
+   module 03:42:53.808: fh sec=154 pw=-71 nz=2227 ref=2517 sq=0 hv=1057 irq=1 ov=0 gap=976 rms=0 pk=0 st=0
+   module 03:42:54.811: fh sec=155 pw=-71 nz=2130 ref=2478 sq=0 hv=1066 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:42:55.814: fh sec=156 pw=-70 nz=2234 ref=2439 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:42:56.417: hag st=00000002
+   module 03:42:56.818: fh sec=157 pw=-79 nz=2192 ref=2401 sq=0 hv=1067 irq=1 ov=0 gap=1327 rms=0 pk=0 st=2
+   module 03:42:57.822: fh sec=158 pw=-71 nz=2038 ref=2449 sq=0 hv=1065 irq=1 ov=0 gap=912 rms=0 pk=0 st=2
+   module 03:42:58.825: fh sec=159 pw=-71 nz=2085 ref=2410 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:42:59.829: fh sec=160 pw=-75 nz=2298 ref=2494 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:43:00.731: fh sec=161 pw=-72 nz=2237 ref=2529 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:01.734: fh sec=162 pw=-79 nz=2214 ref=2567 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:43:02.738: fh sec=163 pw=-73 nz=2314 ref=2552 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:03.741: fh sec=164 pw=-71 nz=2099 ref=2556 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:04.744: fh sec=165 pw=-69 nz=2302 ref=2558 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:04.845: hag conn fail=00000004
+   module 03:43:04.845: hag st=00000000
+   module 03:43:05.748: fh sec=166 pw=-71 nz=2356 ref=2587 sq=0 hv=1067 irq=1 ov=0 gap=1582 rms=0 pk=0 st=0
+   module 03:43:06.752: fh sec=167 pw=-72 nz=2051 ref=2547 sq=0 hv=1066 irq=1 ov=0 gap=913 rms=0 pk=0 st=0
+   module 03:43:07.756: fh sec=168 pw=-73 nz=2182 ref=2507 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:43:08.759: fh sec=169 pw=-67 nz=2301 ref=2468 sq=0 hv=1067 irq=1 ov=0 gap=900 rms=0 pk=0 st=0
+   module 03:43:09.763: fh sec=170 pw=-69 nz=2156 ref=2432 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:43:09.864: hag st=00000002
+   module 03:43:10.767: fh sec=171 pw=-70 nz=2142 ref=2394 sq=0 hv=1068 irq=1 ov=0 gap=1326 rms=0 pk=0 st=2
+   module 03:43:11.770: fh sec=172 pw=-76 nz=2197 ref=2442 sq=0 hv=1065 irq=1 ov=0 gap=914 rms=0 pk=0 st=2
+   module 03:43:12.774: fh sec=173 pw=-73 nz=2672 ref=2712 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:13.777: fh sec=174 pw=-71 nz=2171 ref=2669 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:14.780: fh sec=175 pw=-76 nz=2394 ref=2628 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:43:15.783: fh sec=176 pw=-72 nz=1980 ref=2586 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:16.786: fh sec=177 pw=-73 nz=2246 ref=2658 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:17.789: fh sec=178 pw=-70 nz=2092 ref=2616 sq=0 hv=1066 irq=1 ov=0 gap=900 rms=0 pk=0 st=2
+   module 03:43:18.191: hag conn fail=00000004
+   module 03:43:18.191: hag st=00000000
+   module 03:43:18.793: fh sec=179 pw=-73 nz=2205 ref=2576 sq=0 hv=1066 irq=1 ov=0 gap=1581 rms=0 pk=0 st=0
+   module 03:43:19.795: fh sec=180 pw=-72 nz=2132 ref=2642 sq=0 hv=1065 irq=1 ov=0 gap=912 rms=0 pk=0 st=0
+   module 03:43:20.798: fh sec=181 pw=-75 nz=2286 ref=2601 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:43:21.801: fh sec=182 pw=-71 nz=2170 ref=2560 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:43:22.804: fh sec=183 pw=-73 nz=2069 ref=2593 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:43:23.205: hag st=00000002
+   module 03:43:23.807: fh sec=184 pw=-69 nz=2142 ref=2555 sq=0 hv=1067 irq=1 ov=0 gap=1326 rms=0 pk=0 st=2
+   module 03:43:24.810: fh sec=185 pw=-69 nz=2001 ref=2516 sq=0 hv=1066 irq=1 ov=0 gap=913 rms=0 pk=0 st=2
+   module 03:43:25.814: fh sec=186 pw=-76 nz=2304 ref=2476 sq=0 hv=1067 irq=1 ov=0 gap=900 rms=0 pk=0 st=2
+   module 03:43:26.817: fh sec=187 pw=-70 nz=2105 ref=2493 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:43:27.821: fh sec=188 pw=-70 nz=2366 ref=2641 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:28.824: fh sec=189 pw=-72 nz=2156 ref=2599 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:29.827: fh sec=190 pw=-73 nz=2249 ref=2559 sq=0 hv=1066 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:30.830: fh sec=191 pw=-69 nz=2177 ref=2603 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:31.633: hag conn fail=00000004
+   module 03:43:31.634: hag st=00000000
+   module 03:43:31.834: fh sec=192 pw=-69 nz=2010 ref=2562 sq=0 hv=1128 irq=1 ov=0 gap=1582 rms=0 pk=0 st=0
+   module 03:43:32.838: fh sec=193 pw=-72 nz=2154 ref=2522 sq=0 hv=1065 irq=1 ov=0 gap=913 rms=0 pk=0 st=0
+   module 03:43:33.841: fh sec=194 pw=-67 nz=1986 ref=2483 sq=0 hv=1066 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:43:34.844: fh sec=195 pw=-73 nz=2266 ref=2491 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:43:35.848: fh sec=196 pw=-72 nz=2164 ref=2757 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:43:36.650: hag st=00000002
+   module 03:43:36.851: fh sec=197 pw=-73 nz=2016 ref=2714 sq=0 hv=1088 irq=1 ov=0 gap=1327 rms=0 pk=0 st=2
+   module 03:43:37.855: fh sec=198 pw=-67 nz=2158 ref=2671 sq=0 hv=1066 irq=1 ov=0 gap=915 rms=0 pk=0 st=2
+   module 03:43:38.858: fh sec=199 pw=-72 nz=2467 ref=2630 sq=0 hv=1067 irq=1 ov=0 gap=903 rms=0 pk=0 st=2
+   module 03:43:39.861: fh sec=200 pw=-70 nz=2233 ref=2589 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:43:40.864: fh sec=201 pw=-69 nz=2277 ref=2576 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:43:41.866: fh sec=202 pw=-75 nz=2325 ref=2619 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:43:42.869: fh sec=203 pw=-73 nz=2237 ref=2682 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:43:43.872: fh sec=204 pw=-72 nz=2263 ref=2640 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:44.875: fh sec=205 pw=-75 nz=2277 ref=2599 sq=0 hv=1067 irq=1 ov=0 gap=903 rms=0 pk=0 st=2
+   module 03:43:45.076: hag conn fail=00000004
+   module 03:43:45.076: hag st=00000000
+   module 03:43:45.878: fh sec=206 pw=-73 nz=2131 ref=2636 sq=0 hv=1067 irq=1 ov=0 gap=1583 rms=0 pk=0 st=0
+   module 03:43:46.882: fh sec=207 pw=-69 nz=2223 ref=2619 sq=0 hv=1065 irq=1 ov=0 gap=911 rms=0 pk=0 st=0
+   module 03:43:47.885: fh sec=208 pw=-71 nz=2174 ref=2578 sq=0 hv=1067 irq=1 ov=0 gap=900 rms=0 pk=0 st=0
+   module 03:43:48.888: fh sec=209 pw=-71 nz=2134 ref=2538 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:43:49.891: fh sec=210 pw=-67 nz=2174 ref=2498 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:43:50.092: hag st=00000002
+   module 03:43:50.894: fh sec=211 pw=-69 nz=2173 ref=2462 sq=0 hv=1066 irq=1 ov=0 gap=1327 rms=0 pk=0 st=2
+   module 03:43:51.897: fh sec=212 pw=-75 nz=2324 ref=2516 sq=0 hv=1065 irq=1 ov=0 gap=911 rms=0 pk=0 st=2
+   module 03:43:52.801: fh sec=213 pw=-82 nz=2122 ref=2528 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:53.804: fh sec=214 pw=-72 nz=2217 ref=2527 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:54.807: fh sec=215 pw=-70 nz=2236 ref=2554 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:43:55.810: fh sec=216 pw=-71 nz=2432 ref=2647 sq=0 hv=1067 irq=1 ov=0 gap=903 rms=0 pk=0 st=2
+   module 03:43:56.813: fh sec=217 pw=-72 nz=2215 ref=2606 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:43:57.816: fh sec=218 pw=-73 nz=2198 ref=2600 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:43:58.519: hag conn fail=00000004
+   module 03:43:58.519: hag st=00000000
+   module 03:43:58.820: fh sec=219 pw=-66 nz=1891 ref=2596 sq=0 hv=1067 irq=1 ov=0 gap=1580 rms=0 pk=0 st=0
+   module 03:43:59.823: fh sec=220 pw=-70 nz=2063 ref=2555 sq=0 hv=1065 irq=1 ov=0 gap=913 rms=0 pk=0 st=0
+   module 03:44:00.827: fh sec=221 pw=-69 nz=2255 ref=2530 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:44:01.830: fh sec=222 pw=-79 nz=2276 ref=2518 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:44:02.833: fh sec=223 pw=-72 nz=2222 ref=2479 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:44:03.535: hag st=00000002
+   module 03:44:03.836: fh sec=224 pw=-72 nz=2136 ref=2524 sq=0 hv=1067 irq=1 ov=0 gap=1328 rms=0 pk=0 st=2
+   module 03:44:04.839: fh sec=225 pw=-72 nz=2299 ref=2522 sq=0 hv=1066 irq=1 ov=0 gap=913 rms=0 pk=0 st=2
+   module 03:44:05.842: fh sec=226 pw=-73 nz=2205 ref=2594 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:44:06.845: fh sec=227 pw=-72 nz=2417 ref=2554 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:44:07.848: fh sec=228 pw=-72 nz=2439 ref=2577 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:08.850: fh sec=229 pw=-73 nz=2379 ref=2559 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:09.853: fh sec=230 pw=-71 nz=2213 ref=2559 sq=0 hv=1067 irq=1 ov=0 gap=903 rms=0 pk=0 st=2
+   module 03:44:10.856: fh sec=231 pw=-75 nz=2100 ref=2534 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:11.860: fh sec=232 pw=-69 nz=2555 ref=2533 sq=0 hv=1067 irq=1 ov=0 gap=900 rms=0 pk=0 st=2
+   module 03:44:11.860: hag conn fail=00000004
+   module 03:44:11.860: hag st=00000000
+   module 03:44:12.863: fh sec=233 pw=-72 nz=2217 ref=2493 sq=0 hv=1066 irq=1 ov=0 gap=2478 rms=0 pk=0 st=0
+   module 03:44:13.866: fh sec=234 pw=-69 nz=2138 ref=2454 sq=0 hv=1065 irq=1 ov=0 gap=912 rms=0 pk=0 st=0
+   module 03:44:14.870: fh sec=235 pw=-73 nz=2243 ref=2416 sq=0 hv=1066 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:44:15.873: fh sec=236 pw=-75 nz=2060 ref=2446 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:44:16.876: fh sec=237 pw=-70 nz=2043 ref=2408 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:44:16.876: hag st=00000002
+   module 03:44:17.880: fh sec=238 pw=-71 nz=2266 ref=2427 sq=0 hv=1067 irq=1 ov=0 gap=1326 rms=0 pk=0 st=2
+   module 03:44:18.883: fh sec=239 pw=-73 nz=2201 ref=2418 sq=0 hv=1065 irq=1 ov=0 gap=912 rms=0 pk=0 st=2
+   module 03:44:19.887: fh sec=240 pw=-70 nz=2303 ref=2434 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:20.890: fh sec=241 pw=-72 nz=2212 ref=2484 sq=0 hv=1067 irq=1 ov=0 gap=900 rms=0 pk=0 st=2
+   module 03:44:21.894: fh sec=242 pw=-73 nz=2251 ref=2445 sq=0 hv=1066 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:22.897: fh sec=243 pw=-72 nz=2272 ref=2524 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:44:23.899: fh sec=244 pw=-68 nz=2289 ref=2485 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:44:24.802: fh sec=245 pw=-76 nz=2086 ref=2541 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:25.303: hag conn fail=00000004
+   module 03:44:25.304: hag st=00000000
+   module 03:44:25.805: fh sec=246 pw=-71 nz=2185 ref=2567 sq=0 hv=1067 irq=1 ov=0 gap=1582 rms=0 pk=0 st=0
+   module 03:44:26.808: fh sec=247 pw=-70 nz=2092 ref=2527 sq=0 hv=1065 irq=1 ov=0 gap=912 rms=0 pk=0 st=0
+   module 03:44:27.811: fh sec=248 pw=-69 nz=2275 ref=2555 sq=0 hv=1067 irq=1 ov=0 gap=900 rms=0 pk=0 st=0
+   module 03:44:28.814: fh sec=249 pw=-70 nz=2185 ref=2587 sq=0 hv=1066 irq=1 ov=0 gap=900 rms=0 pk=0 st=0
+   module 03:44:29.816: fh sec=250 pw=-75 nz=2315 ref=2547 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:44:30.318: hag st=00000002
+   module 03:44:30.819: fh sec=251 pw=-72 nz=2207 ref=2528 sq=0 hv=1066 irq=1 ov=0 gap=1327 rms=0 pk=0 st=2
+   module 03:44:31.823: fh sec=252 pw=-69 nz=2338 ref=2489 sq=0 hv=1065 irq=1 ov=0 gap=912 rms=0 pk=0 st=2
+   module 03:44:32.826: fh sec=253 pw=-72 nz=2173 ref=2451 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:33.829: fh sec=254 pw=-72 nz=1993 ref=2497 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:34.832: fh sec=255 pw=-71 nz=2230 ref=2498 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:35.835: fh sec=256 pw=-71 nz=2264 ref=2569 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:36.837: fh sec=257 pw=-72 nz=2207 ref=2580 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:44:37.840: fh sec=258 pw=-79 nz=2329 ref=2540 sq=0 hv=1066 irq=1 ov=0 gap=900 rms=0 pk=0 st=2
+   module 03:44:38.643: hag conn fail=00000004
+   module 03:44:38.643: hag st=00000000
+   module 03:44:38.944: fh sec=259 pw=-75 nz=2105 ref=2546 sq=0 hv=1123 irq=1 ov=0 gap=1581 rms=0 pk=0 st=0
+   module 03:44:39.947: fh sec=260 pw=-75 nz=2294 ref=2524 sq=0 hv=1066 irq=1 ov=0 gap=911 rms=0 pk=0 st=0
+   module 03:44:40.849: fh sec=261 pw=-69 nz=2258 ref=2531 sq=0 hv=1066 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:44:41.852: fh sec=262 pw=-72 nz=2222 ref=2568 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:44:42.855: fh sec=263 pw=-68 nz=2310 ref=2553 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:44:43.758: hag st=00000002
+   module 03:44:43.959: fh sec=264 pw=-67 nz=1954 ref=2642 sq=0 hv=1088 irq=1 ov=0 gap=1326 rms=0 pk=0 st=2
+   module 03:44:44.961: fh sec=265 pw=-68 nz=2276 ref=2601 sq=0 hv=1065 irq=1 ov=0 gap=914 rms=0 pk=0 st=2
+   module 03:44:45.965: fh sec=266 pw=-70 nz=2049 ref=2561 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:46.867: fh sec=267 pw=-72 nz=2207 ref=2521 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:47.870: fh sec=268 pw=-70 nz=2369 ref=2483 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:44:48.873: fh sec=269 pw=-70 nz=2231 ref=2476 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:44:49.876: fh sec=270 pw=-70 nz=2154 ref=2459 sq=0 hv=1067 irq=1 ov=0 gap=903 rms=0 pk=0 st=2
+   module 03:44:50.879: fh sec=271 pw=-71 nz=2030 ref=2463 sq=0 hv=1067 irq=1 ov=0 gap=903 rms=0 pk=0 st=2
+   module 03:44:51.882: fh sec=272 pw=-71 nz=2376 ref=2438 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:44:52.183: hag conn fail=00000004
+   module 03:44:52.183: hag st=00000000
+   module 03:44:52.885: fh sec=273 pw=-70 nz=2401 ref=2495 sq=0 hv=1066 irq=1 ov=0 gap=1582 rms=0 pk=0 st=0
+   module 03:44:53.889: fh sec=274 pw=-72 nz=2524 ref=2538 sq=0 hv=1066 irq=1 ov=0 gap=913 rms=0 pk=0 st=0
+   module 03:44:54.892: fh sec=275 pw=-73 nz=2342 ref=2513 sq=0 hv=1067 irq=1 ov=0 gap=900 rms=0 pk=0 st=0
+   module 03:44:55.895: fh sec=276 pw=-70 nz=2251 ref=2495 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:44:56.898: fh sec=277 pw=-72 nz=2206 ref=2521 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:44:57.200: hag st=00000002
+   module 03:44:57.902: fh sec=278 pw=-72 nz=1925 ref=2496 sq=0 hv=1066 irq=1 ov=0 gap=1327 rms=0 pk=0 st=2
+   module 03:44:58.906: fh sec=279 pw=-75 nz=2331 ref=2597 sq=0 hv=1065 irq=1 ov=0 gap=912 rms=0 pk=0 st=2
+   module 03:44:59.909: fh sec=280 pw=-69 nz=2361 ref=2600 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:45:00.913: fh sec=281 pw=-73 nz=2357 ref=2632 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:45:01.915: fh sec=282 pw=-69 nz=2249 ref=2590 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:45:02.918: fh sec=283 pw=-72 nz=2350 ref=2550 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:45:03.921: fh sec=284 pw=-70 nz=2268 ref=2510 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:45:04.925: fh sec=285 pw=-69 nz=2284 ref=2641 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:45:05.527: hag conn fail=00000004
+   module 03:45:05.527: hag st=00000000
+   module 03:45:05.928: fh sec=286 pw=-69 nz=1958 ref=2600 sq=0 hv=1067 irq=1 ov=0 gap=1582 rms=0 pk=0 st=0
+   module 03:45:06.932: fh sec=287 pw=-73 nz=2403 ref=2559 sq=0 hv=1065 irq=1 ov=0 gap=911 rms=0 pk=0 st=0
+   module 03:45:07.936: fh sec=288 pw=-73 nz=2246 ref=2519 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:45:08.940: fh sec=289 pw=-73 nz=2250 ref=2541 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:45:09.943: fh sec=290 pw=-71 nz=2156 ref=2501 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=0
+   module 03:45:10.546: hag st=00000002
+   module 03:45:10.947: fh sec=291 pw=-73 nz=2197 ref=2526 sq=0 hv=1067 irq=1 ov=0 gap=1326 rms=0 pk=0 st=2
+   module 03:45:11.951: fh sec=292 pw=-70 nz=2215 ref=2522 sq=0 hv=1066 irq=1 ov=0 gap=913 rms=0 pk=0 st=2
+   module 03:45:12.954: fh sec=293 pw=-72 nz=2263 ref=2487 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:45:13.956: fh sec=294 pw=-73 nz=2049 ref=2506 sq=0 hv=1066 irq=1 ov=0 gap=900 rms=0 pk=0 st=2
+   module 03:45:14.960: fh sec=295 pw=-75 nz=2092 ref=2501 sq=0 hv=1066 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:45:15.963: fh sec=296 pw=-73 nz=2135 ref=2491 sq=0 hv=1067 irq=1 ov=0 gap=903 rms=0 pk=0 st=2
+   module 03:45:16.966: fh sec=297 pw=-79 nz=2152 ref=2467 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:45:17.869: fh sec=298 pw=-75 nz=2332 ref=2463 sq=0 hv=1067 irq=1 ov=0 gap=902 rms=0 pk=0 st=2
+   module 03:45:18.973: fh sec=299 pw=-70 nz=2236 ref=2557 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:45:18.973: hag conn fail=00000004
+   module 03:45:18.973: hag st=00000000
+   module 03:45:19.875: fh sec=300 pw=-75 nz=2184 ref=2517 sq=0 hv=1066 irq=1 ov=0 gap=2480 rms=0 pk=0 st=0
+   module 03:45:20.878: fh sec=301 pw=-75 nz=2230 ref=2487 sq=0 hv=1066 irq=1 ov=0 gap=912 rms=0 pk=0 st=0
+   module 03:45:21.880: fh sec=302 pw=-71 nz=2165 ref=2531 sq=0 hv=1066 irq=1 ov=0 gap=900 rms=0 pk=0 st=0
+   module 03:45:22.884: fh sec=303 pw=-75 nz=2279 ref=2533 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:45:23.887: fh sec=304 pw=-72 nz=2192 ref=2590 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=0
+   module 03:45:23.988: hag st=00000002
+   module 03:45:24.891: fh sec=305 pw=-73 nz=2121 ref=2549 sq=0 hv=1067 irq=1 ov=0 gap=1326 rms=0 pk=0 st=2
+   module 03:45:25.895: fh sec=306 pw=-71 nz=2266 ref=2515 sq=0 hv=1065 irq=1 ov=0 gap=913 rms=0 pk=0 st=2
+   module 03:45:26.898: fh sec=307 pw=-71 nz=2189 ref=2649 sq=0 hv=1067 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:45:27.902: fh sec=308 pw=-70 nz=2422 ref=2608 sq=0 hv=1066 irq=1 ov=0 gap=901 rms=0 pk=0 st=2
+   module 03:45:28.404: bt end rc=0 t=300200 posts=129 full=0 ev=90 drop=0 kept=0 ov=0 lost=0 heap=6552 irq=40524 fail=0
+   module 03:45:28.404: fh end halves=350268 isr=350268 spur=0 ov=0 plays=1
+   module 03:45:28.404: fm end reset
+   module 03:45:36.031:  BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=065 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=967 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=702 mv=7634 cal=1 nor=C46015 pam=B4
+MODULE HUNG 6B1B7050: the watchdog ended it and the image came back up (399.4 s)

@@ -1,0 +1,7 @@
+03:40:39.458 looking for the radio (classic discovery)
+03:40:40.467 found BLOWFANG MINI
+03:40:42.202 RFCOMM up to channel 2 (paired)
+03:40:42.552 service level connection up
+03:40:42.721 voice link up (SCO, 255 bytes a packet)
+03:40:51.743 tones sent (72000 samples, then 0 of silence); heard 71808 back
+03:41:10.853 PASS: paired, HFP up, the tones and the gap came through, talk and stop
