@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-dacprobe-c",
-   "who": "fmprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-dacprobe-c",
+  "who": "fmprobe",
+  "since": "2026-12-11T02:12:12Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-11T02:12:05Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "module running",
   "since": "2026-12-11T02:10:38Z"
  },
- "updated": "2026-12-11T02:12:05Z"
+ "updated": "2026-12-11T02:12:12Z"
 }
