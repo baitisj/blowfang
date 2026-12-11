@@ -123,3 +123,4 @@ meter's 1 Hz bins. The heard level matched the radio's own.
 - The LO-sniff rerun with the Pluto offset.
 - The 4.263-4.390 GHz VCO gap.
 - Remaining I/Q tap and envelope/AM trials: [uv5rmini-fm-iq-plan.md](uv5rmini-fm-iq-plan.md).
+- Frequency-range expansion trials (`FP_MODE 19`): [uv5rmini-fm-range-plan.md](uv5rmini-fm-range-plan.md).
