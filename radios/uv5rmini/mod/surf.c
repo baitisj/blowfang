@@ -437,12 +437,21 @@ static int st_bin(int st) { return st < 2 * NV ? NV - 1 - st / 2 : -1; }
 #define SQ_MIN (-135)
 #define SQ_MAX (-30)
 static sf_t *sq_s;              /* SURF's state, for the keys */
-/* the squelch's column: where a bar as loud as the level it opens at ends (bar_len's scale) */
+/* a bar's length for a level v (dBm + 174): 5/4 px a dB over the settled floor, the floor the
+   squelch is set from (bar_len's is the bars' lower quartile, which the Mini's own spurs on 2 m
+   hold ~9 dB higher: the line sat on the axis, run mini-surffft-g) */
+static int sq_ref;              /* that floor as the bars are drawn on: it follows the settled
+                                   floor once that is 2 dB away (+-1 dB wobble moved every bar) */
+static int sq_bar(sf_t *s, int v) {
+  int h;
+  if (s->sfl - sq_ref >= 2 || sq_ref - s->sfl >= 2) sq_ref = s->sfl;
+  h = (v - (sq_ref + 174) + 2) * 5 * BW / 400;
+  return h < 1 ? 1 : h > BW ? BW : h;
+}
+/* the squelch's column: where a bar as loud as the level it opens at ends */
 static int sq_line_x(sf_t *s) {
-  int v = SR_SQ(s) + 174, x = s->qfl && v > s->qfl ? ((v - s->qfl) * 5 * BW) / 400 : 0;
-  if (x < 0) x = 0;
-  if (x > BW - SQ_LINE_W) x = BW - SQ_LINE_W;
-  return x;
+  int x = sq_bar(s, SR_SQ(s) + 174);
+  return x > BW - SQ_LINE_W ? BW - SQ_LINE_W : x;
 }
 /* the bottom line while the arrows move the squelch: "ARROWS SQL -105 SET" / "... AUTO" */
 static void sq_say(sf_t *s) {
@@ -496,6 +505,9 @@ static void rows_draw(sf_t *s, const uint8_t *top) {
 #endif
   for (i = 0; i < NV; i++) {
     int len = heat_q(s, i) != HUNK ? bar_len(s, i) : 0, cx = 0;   /* (not read yet: no bar) */
+#if SURF_SQL
+    if (len) len = sq_bar(s, s->lvl[i]);
+#endif
     if (top[i]) {
       cx = 1 + (int)((uint32_t)top[i] * (BW - CW - 2) / HMAX);
       if (cx < len + 2) cx = len + 2;         /* (it rides on its bar, never inside it) */
@@ -1675,7 +1687,10 @@ static int ff_level(uint32_t hz, uint32_t us, int *d) {
       return 0;
     }
     memcpy(ff_db, iq_db, sizeof ff_db);
-    ff_db[0] = ff_db[1] < ff_db[IQ_N - 1] ? ff_db[1] : ff_db[IQ_N - 1];   /* the DC line out */
+    {                             /* the DC line and its window's lobes (+-2 bins) out */
+      int16_t lo = ff_db[3] < ff_db[IQ_N - 3] ? ff_db[3] : ff_db[IQ_N - 3];
+      ff_db[0] = ff_db[1] = ff_db[2] = ff_db[IQ_N - 1] = ff_db[IQ_N - 2] = lo;
+    }
     ff_khz = khz;
     ff_t = M->ms();
     FF_COUNT(ff_caps);
@@ -1690,7 +1705,7 @@ static int ff_level(uint32_t hz, uint32_t us, int *d) {
   *d = best / 8 - FF_DBM_OFF;
   FF_COUNT(ff_bins);
 #ifdef FF_TRACE
-  if (g_s && M->ms() - ff_tline >= 2000u) {     /* a bench run's line: "ff CAPS BINS sfl bk fl bt sq x top F DBM ca F F F" */
+  if (g_s && M->ms() - ff_tline >= 2000u) {     /* a bench run's line: "ff CAPS BINS sfl bk fl bt qf mid sq x top F DBM ca F F F" */
     char t[128], *p = mm_put(t, "ff ");
     ff_tline = M->ms();
     p = mm_int(p, (int32_t)ff_caps);
@@ -1699,6 +1714,8 @@ static int ff_level(uint32_t hz, uint32_t us, int *d) {
     p = mm_int(mm_put(p, " bk "), g_s->sel_dbm);
     p = mm_int(mm_put(p, " fl "), iq_floor(ff_db, IQ_N) / 8);
     p = mm_int(mm_put(p, " bt "), (int32_t)ff_tunes);
+    p = mm_int(mm_put(p, " qf "), (int32_t)g_s->qfl - 174);
+    p = mm_int(mm_put(p, " mid "), (int32_t)g_s->lvl[C] - 174);
 #if SURF_SQL
     p = mm_int(mm_put(p, " sq "), SR_SQ(g_s));
     p = mm_int(mm_put(p, " x "), sq_line_x(g_s));

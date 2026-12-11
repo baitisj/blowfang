@@ -248,12 +248,16 @@ static const band_t BANDS[] = {
    before this file is included; the UV-5R Mini's FFT, radios/uv5rmini/mod/surf.c -D
    SURF_FFT=1): a level for hz from another receiver, nonzero when it gave one (us: the read's
    settle time, a settled read CHECK_US). Every read but the middle's asks it first; the chip is
-   then left where it was (on the middle, playing), and dbm() gives that level until the next
-   read. A read of the middle with the chip already there is its level now, with no retune and
+   then left where it was (on the middle, playing), and dbm() reads there again, settled, until
+   the next read. A read of the middle with the chip already there is its level now, with no retune and
    no hush (Jeff, 2026-12-11: the sweeps should "not interfere with reception") */
 #ifdef SURF_LEVEL_HOOK
+static uint32_t surf_hk_hz;     /* the last hooked read's frequency */
+/* after a hooked read, a settled one there: the hook again, as a settled read (a peak's confirm
+   is then a read of its own, not the quick read once more) */
 static int dbm(sf_t *s) {
-  return surf_hk ? surf_hk_dbm : ((int)((s->api->fd_read(0x67) & 0x1FF) >> 1)) - 174;
+  if (surf_hk && SURF_LEVEL_HOOK(surf_hk_hz, CHECK_US, &surf_hk_dbm)) return surf_hk_dbm;
+  return ((int)((s->api->fd_read(0x67) & 0x1FF) >> 1)) - 174;
 }
 #else
 static int dbm(sf_t *s) { return ((int)((s->api->fd_read(0x67) & 0x1FF) >> 1)) - 174; }
@@ -282,6 +286,7 @@ static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
   surf_hk = 0;
   if (hz != s->cen && SURF_LEVEL_HOOK(hz, us, &surf_hk_dbm)) {
     surf_hk = 1;
+    surf_hk_hz = hz;
     kp_peek(s);
     return surf_hk_dbm;
   }
