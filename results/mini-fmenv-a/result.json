@@ -1,12 +1,90 @@
 {
  "id": "mini-fmenv-a",
- "status": "running",
- "since": "2026-12-11T14:08:36Z",
+ "who": "fmprobe",
+ "started": "2026-12-11T14:08:38Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T14:08:38Z",
+   "ended": "2026-12-11T14:08:38Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T14:08:38Z",
+   "ended": "2026-12-11T14:08:40Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-11T14:08:40Z",
+   "ended": "2026-12-11T14:09:05Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-11T14:09:05Z",
+   "ended": "2026-12-11T14:09:38Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-11T14:09:38Z",
+   "ended": "2026-12-11T14:09:43Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-11T14:09:43Z",
+   "ended": "2026-12-11T14:10:16Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-11T14:10:16Z",
+   "ended": "2026-12-11T14:10:21Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-11T14:10:21Z",
+   "ended": "2026-12-11T14:12:27Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-11T14:12:27Z",
+   "ended": "2026-12-11T14:16:27Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-923f531976c5",
+ "head": "923f531976c5214dca531ca58310c5c606817135",
+ "ended": "2026-12-11T14:16:27Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "dc2edd209a24ae939484622e6bea8c4f6ee7ee68",
   "path": "jobs/mini-fmenv-a"
  },
  "runner_commit": "25cc8f241dd732f95624c289245ed9d72e53a591",
- "updated": "2026-12-11T14:08:36Z"
+ "updated": "2026-12-11T14:16:28Z"
 }
