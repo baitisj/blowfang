@@ -1,0 +1,12 @@
+{
+ "id": "mini-surfiq-e",
+ "status": "queued",
+ "queued": "2026-12-11T07:20:15Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "1656f722918630a29f9dd797ca6bc2331566ce1a",
+  "path": "jobs/mini-surfiq-e"
+ },
+ "runner_commit": "b99b15d754888927a2b240b2a9a56efb4d0b9855",
+ "updated": "2026-12-11T07:20:15Z"
+}
