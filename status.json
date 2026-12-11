@@ -1,12 +1,18 @@
 {
- "runner_commit": "4a3592965928509ab23c08910184a3cd48c279bc",
+ "runner_commit": "5a47233023a20494d27633d4bb0201e0a5399337",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-11T15:56:08Z",
+ "waiting": [
+  {
+   "id": "mini-surffft-e",
+   "who": "surfiq",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-11T16:01:16Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "module running",
   "since": "2026-12-11T15:16:49Z"
  },
- "updated": "2026-12-11T15:56:08Z"
+ "updated": "2026-12-11T16:01:16Z"
 }
