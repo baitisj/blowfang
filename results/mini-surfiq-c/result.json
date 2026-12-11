@@ -1,12 +1,69 @@
 {
  "id": "mini-surfiq-c",
- "status": "running",
- "since": "2026-12-11T06:45:48Z",
+ "who": "surfiq",
+ "started": "2026-12-11T06:45:50Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T06:45:50Z",
+   "ended": "2026-12-11T06:45:50Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T06:45:50Z",
+   "ended": "2026-12-11T06:45:52Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-11T06:45:52Z",
+   "ended": "2026-12-11T06:48:30Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-11T06:48:30Z",
+   "ended": "2026-12-11T06:50:47Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-11T06:50:47Z",
+   "ended": "2026-12-11T06:52:10Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-11T06:52:10Z",
+   "ended": "2026-12-11T06:52:50Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8",
+ "head": "709d3b3a02c8e323df79fd1cde5f5138c2ab8126",
+ "ended": "2026-12-11T06:53:12Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7938 mV (reading 730 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 730,
+   "n8": 182,
+   "mv": 7938
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f7f220c35b555bf8f82676f40069aca6343e9470",
   "path": "jobs/mini-surfiq-c"
  },
  "runner_commit": "709d3b3a02c8e323df79fd1cde5f5138c2ab8126",
- "updated": "2026-12-11T06:45:48Z"
+ "updated": "2026-12-11T06:53:13Z"
 }

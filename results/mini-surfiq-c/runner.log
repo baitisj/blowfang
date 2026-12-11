@@ -1,0 +1,59 @@
+2026-12-11T06:45:50Z job mini-surfiq-c by surfiq, checkout /home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8 at 709d3b3a02c8e323df79fd1cde5f5138c2ab8126
+2026-12-11T06:45:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-11T06:45:50Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=076 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=106359 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=727 mv=7906 cal=1 nor=C46015 pam=B4
+2026-12-11T06:45:50Z   {
+2026-12-11T06:45:50Z    "bat": "727",
+2026-12-11T06:45:50Z    "batt_mv": 7906,
+2026-12-11T06:45:50Z    "batt_n8": 181,
+2026-12-11T06:45:50Z    "batt_raw": 727,
+2026-12-11T06:45:50Z    "bop": "250",
+2026-12-11T06:45:50Z    "build": 9,
+2026-12-11T06:45:50Z    "bus": "0A",
+2026-12-11T06:45:50Z    "cal": "1",
+2026-12-11T06:45:50Z    "dbm_est": -115,
+2026-12-11T06:45:50Z    "hz": "440850000",
+2026-12-11T06:45:50Z    "key": "FF",
+2026-12-11T06:45:50Z    "keys": "none",
+2026-12-11T06:45:50Z    "lcdfault": "0",
+2026-12-11T06:45:50Z    "lv": "076",
+2026-12-11T06:45:50Z    "mod": "4",
+2026-12-11T06:45:50Z    "mon": "0",
+2026-12-11T06:45:50Z    "ms": "106359",
+2026-12-11T06:45:50Z    "mv": "7906",
+2026-12-11T06:45:50Z    "nor": "C46015",
+2026-12-11T06:45:50Z    "pa_most": 180,
+2026-12-11T06:45:50Z    "pam": "B4",
+2026-12-11T06:45:50Z    "ptt": "0",
+2026-12-11T06:45:50Z    "r30": "BFF1",
+2026-12-11T06:45:50Z    "rf": "4829",
+2026-12-11T06:45:50Z    "rf_chip_ok": true,
+2026-12-11T06:45:50Z    "spi": "41BB07FF",
+2026-12-11T06:45:50Z    "spi_id": "83760F",
+2026-12-11T06:45:50Z    "sq": "0",
+2026-12-11T06:45:50Z    "tkf": "0",
+2026-12-11T06:45:50Z    "tune": "1",
+2026-12-11T06:45:50Z    "tx_power_ok": 1,
+2026-12-11T06:45:50Z    "wd": "1C"
+2026-12-11T06:45:50Z   }
+2026-12-11T06:45:50Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=076 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=106359 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=727 mv=7906 cal=1 nor=C46015 pam=B4
+2026-12-11T06:45:50Z step 1 (mini.system) rc=0
+2026-12-11T06:45:50Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-surfiq-c/surfiq-auto.m5u 480
+2026-12-11T06:45:52Z step 2 (mini.system) rc=0
+2026-12-11T06:48:30Z seen /pan resp/ in /home/baitisj/blowfang-work/runs/queue/mini-surfiq-c/mini-system.out
+2026-12-11T06:48:30Z step 3 (wait) rc=0
+2026-12-11T06:48:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8/tools/pluto_bench.py --as surfiq cw AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW --wpm 8 --hz 145750000 --gain -30
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+cw: 'AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW' at 8 wpm, levels 0 dB under gain -30.0 dB, 134.7 s on 145750000 Hz (LO 145500000.0, IF +250000 Hz), RF on
+start 06:48:32Z
+cw level 0 dB: 06:48:36Z to 06:50:41Z
+end 06:50:47Z: 134.7 s of signal in 134.6 s (kept up)
+2026-12-11T06:50:47Z step 4 (pluto) rc=0
+2026-12-11T06:50:47Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-709d3b3a02c8/tools/pluto_bench.py --as surfiq cw AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW --wpm 8 --hz 145750000 --gain -30
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+cw: 'AG7EW TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT AG7EW' at 8 wpm, levels 0 dB under gain -30.0 dB, 80.7 s on 145750000 Hz (LO 145500000.0, IF +250000 Hz), RF on
+start 06:50:49Z
+cw level 0 dB: 06:50:53Z to 06:52:04Z
+end 06:52:10Z: 80.7 s of signal in 80.5 s (kept up)
+2026-12-11T06:52:10Z step 5 (pluto) rc=0
+2026-12-11T06:52:50Z step 6 (wait) rc=0
+2026-12-11T06:53:12Z job mini-surfiq-c done

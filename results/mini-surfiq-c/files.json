@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 335,
+  "sha256": "eb63170a8eafc3a6e7f9a0821a727ff8ee39739046392882bd82164dab92c245",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surfiq-c/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 12354,
+  "sha256": "196c80cd02707b4ed76f3b7f955f065fc03e35a649bf64efb122bbbda44cc0aa",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surfiq-c/mini-system.out"
+ }
+]
