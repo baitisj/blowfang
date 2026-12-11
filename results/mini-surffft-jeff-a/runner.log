@@ -1,0 +1,166 @@
+2026-12-11T20:33:02Z job mini-surffft-jeff-a by surfiq, checkout /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2 at 5a47233023a20494d27633d4bb0201e0a5399337
+2026-12-11T20:33:02Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-11T20:33:02Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07C sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=15880176 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=739 mv=8036 cal=1 nor=C46015 pam=B4
+2026-12-11T20:33:02Z   {
+2026-12-11T20:33:02Z    "bat": "739",
+2026-12-11T20:33:02Z    "batt_mv": 8036,
+2026-12-11T20:33:02Z    "batt_n8": 184,
+2026-12-11T20:33:02Z    "batt_raw": 739,
+2026-12-11T20:33:02Z    "bop": "250",
+2026-12-11T20:33:02Z    "build": 9,
+2026-12-11T20:33:02Z    "bus": "0A",
+2026-12-11T20:33:02Z    "cal": "1",
+2026-12-11T20:33:02Z    "dbm_est": -112,
+2026-12-11T20:33:02Z    "hz": "440850000",
+2026-12-11T20:33:02Z    "key": "FF",
+2026-12-11T20:33:02Z    "keys": "none",
+2026-12-11T20:33:02Z    "lcdfault": "0",
+2026-12-11T20:33:02Z    "lv": "07C",
+2026-12-11T20:33:02Z    "mod": "2",
+2026-12-11T20:33:02Z    "mon": "0",
+2026-12-11T20:33:02Z    "ms": "15880176",
+2026-12-11T20:33:02Z    "mv": "8036",
+2026-12-11T20:33:02Z    "nor": "C46015",
+2026-12-11T20:33:02Z    "pa_most": 180,
+2026-12-11T20:33:02Z    "pam": "B4",
+2026-12-11T20:33:02Z    "ptt": "0",
+2026-12-11T20:33:02Z    "r30": "BFF1",
+2026-12-11T20:33:02Z    "rf": "4829",
+2026-12-11T20:33:02Z    "rf_chip_ok": true,
+2026-12-11T20:33:02Z    "spi": "41BB07FF",
+2026-12-11T20:33:02Z    "spi_id": "83760F",
+2026-12-11T20:33:02Z    "sq": "0",
+2026-12-11T20:33:02Z    "tkf": "0",
+2026-12-11T20:33:02Z    "tune": "1",
+2026-12-11T20:33:02Z    "tx_power_ok": 1,
+2026-12-11T20:33:02Z    "wd": "1C"
+2026-12-11T20:33:02Z   }
+2026-12-11T20:33:02Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07C sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=15880176 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=739 mv=8036 cal=1 nor=C46015 pam=B4
+2026-12-11T20:33:02Z step 1 (mini.system) rc=0
+2026-12-11T20:33:02Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/surffft-jeff.m5u 1000
+2026-12-11T20:33:04Z step 2 (mini.system) rc=0
+2026-12-11T20:35:25Z seen /surf 2m/ in /home/baitisj/blowfang-work/runs/queue/mini-surffft-jeff-a/mini-system.out
+2026-12-11T20:35:25Z step 3 (wait) rc=0
+2026-12-11T20:35:55Z step 4 (wait) rc=0
+2026-12-11T20:35:55Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:35:56Z
+end 20:36:29Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:36:29Z step 5 (pluto) rc=0
+2026-12-11T20:37:04Z step 6 (wait) rc=0
+2026-12-11T20:37:04Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:37:05Z
+end 20:37:37Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:37:37Z step 7 (pluto) rc=0
+2026-12-11T20:38:12Z step 8 (wait) rc=0
+2026-12-11T20:38:12Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:38:13Z
+end 20:38:46Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:38:46Z step 9 (pluto) rc=0
+2026-12-11T20:39:21Z step 10 (wait) rc=0
+2026-12-11T20:39:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:39:22Z
+end 20:39:54Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:39:54Z step 11 (pluto) rc=0
+2026-12-11T20:40:29Z step 12 (wait) rc=0
+2026-12-11T20:40:29Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:40:30Z
+end 20:41:03Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:41:03Z step 13 (pluto) rc=0
+2026-12-11T20:41:38Z step 14 (wait) rc=0
+2026-12-11T20:41:38Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:41:39Z
+end 20:42:11Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:42:11Z step 15 (pluto) rc=0
+2026-12-11T20:42:46Z step 16 (wait) rc=0
+2026-12-11T20:42:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:42:47Z
+end 20:43:20Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:43:20Z step 17 (pluto) rc=0
+2026-12-11T20:43:55Z step 18 (wait) rc=0
+2026-12-11T20:43:55Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:43:56Z
+end 20:44:28Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:44:29Z step 19 (pluto) rc=0
+2026-12-11T20:45:04Z step 20 (wait) rc=0
+2026-12-11T20:45:04Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:45:05Z
+end 20:45:37Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:45:37Z step 21 (pluto) rc=0
+2026-12-11T20:46:12Z step 22 (wait) rc=0
+2026-12-11T20:46:12Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:46:13Z
+end 20:46:45Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:46:46Z step 23 (pluto) rc=0
+2026-12-11T20:47:21Z step 24 (wait) rc=0
+2026-12-11T20:47:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:47:22Z
+end 20:47:54Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:47:54Z step 25 (pluto) rc=0
+2026-12-11T20:48:29Z step 26 (wait) rc=0
+2026-12-11T20:48:29Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py --as surfiq send /home/baitisj/blowfang-work/runs/inbox/mini-surffft-jeff-a/tone1k-25s.wav --hz 145750000 --gain -35 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2/tools/pluto_bench.py:457: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.500 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send tone1k-25s.wav: 32.4 s on 145750000 Hz (LO 145750000.0), gain -35.0 dB, rate 2400000, RF on
+start 20:48:30Z
+end 20:49:03Z: 32.4 s of signal in 32.3 s (kept up)
+2026-12-11T20:49:03Z step 27 (pluto) rc=0
+2026-12-11T20:49:38Z step 28 (wait) rc=0
+2026-12-11T20:50:38Z stopping a background mini.system still running at the job's end
+2026-12-11T20:50:38Z job mini-surffft-jeff-a done

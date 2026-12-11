@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 337,
+  "sha256": "572d7857d137485eb622aa3032754b004a6bbde0fda782027fc1ad844c20515b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surffft-jeff-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1166,
+  "sha256": "a96c539b0e99b011f9157941b58234ab3381cbaf3ea2739a1e10a363d0d8f50b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-surffft-jeff-a/mini-system.out"
+ }
+]

@@ -1,12 +1,220 @@
 {
  "id": "mini-surffft-jeff-a",
- "status": "running",
- "since": "2026-12-11T20:33:00Z",
+ "who": "surfiq",
+ "started": "2026-12-11T20:33:02Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-11T20:33:02Z",
+   "ended": "2026-12-11T20:33:02Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-11T20:33:02Z",
+   "ended": "2026-12-11T20:33:04Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-11T20:33:04Z",
+   "ended": "2026-12-11T20:35:25Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-11T20:35:25Z",
+   "ended": "2026-12-11T20:35:55Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-11T20:35:55Z",
+   "ended": "2026-12-11T20:36:29Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-11T20:36:29Z",
+   "ended": "2026-12-11T20:37:04Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-11T20:37:04Z",
+   "ended": "2026-12-11T20:37:37Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-11T20:37:37Z",
+   "ended": "2026-12-11T20:38:12Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-11T20:38:12Z",
+   "ended": "2026-12-11T20:38:46Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-11T20:38:46Z",
+   "ended": "2026-12-11T20:39:21Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "pluto",
+   "started": "2026-12-11T20:39:21Z",
+   "ended": "2026-12-11T20:39:54Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-11T20:39:54Z",
+   "ended": "2026-12-11T20:40:29Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "pluto",
+   "started": "2026-12-11T20:40:29Z",
+   "ended": "2026-12-11T20:41:03Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "wait",
+   "started": "2026-12-11T20:41:03Z",
+   "ended": "2026-12-11T20:41:38Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "pluto",
+   "started": "2026-12-11T20:41:38Z",
+   "ended": "2026-12-11T20:42:11Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "wait",
+   "started": "2026-12-11T20:42:11Z",
+   "ended": "2026-12-11T20:42:46Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "pluto",
+   "started": "2026-12-11T20:42:46Z",
+   "ended": "2026-12-11T20:43:20Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "wait",
+   "started": "2026-12-11T20:43:20Z",
+   "ended": "2026-12-11T20:43:55Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "pluto",
+   "started": "2026-12-11T20:43:55Z",
+   "ended": "2026-12-11T20:44:29Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "wait",
+   "started": "2026-12-11T20:44:29Z",
+   "ended": "2026-12-11T20:45:04Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "pluto",
+   "started": "2026-12-11T20:45:04Z",
+   "ended": "2026-12-11T20:45:37Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "wait",
+   "started": "2026-12-11T20:45:37Z",
+   "ended": "2026-12-11T20:46:12Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "pluto",
+   "started": "2026-12-11T20:46:12Z",
+   "ended": "2026-12-11T20:46:46Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "wait",
+   "started": "2026-12-11T20:46:46Z",
+   "ended": "2026-12-11T20:47:21Z",
+   "rc": 0
+  },
+  {
+   "n": 25,
+   "do": "pluto",
+   "started": "2026-12-11T20:47:21Z",
+   "ended": "2026-12-11T20:47:54Z",
+   "rc": 0
+  },
+  {
+   "n": 26,
+   "do": "wait",
+   "started": "2026-12-11T20:47:54Z",
+   "ended": "2026-12-11T20:48:29Z",
+   "rc": 0
+  },
+  {
+   "n": 27,
+   "do": "pluto",
+   "started": "2026-12-11T20:48:29Z",
+   "ended": "2026-12-11T20:49:03Z",
+   "rc": 0
+  },
+  {
+   "n": 28,
+   "do": "wait",
+   "started": "2026-12-11T20:49:03Z",
+   "ended": "2026-12-11T20:49:38Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-5a47233023a2",
+ "head": "5a47233023a20494d27633d4bb0201e0a5399337",
+ "ended": "2026-12-11T20:50:38Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no answer to BFID: off, in its update core, or not on a BLOWFANG system image"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "cb778a500d0356a50556005f67d2ccfce32b2990",
   "path": "jobs/mini-surffft-jeff-a"
  },
  "runner_commit": "5a47233023a20494d27633d4bb0201e0a5399337",
- "updated": "2026-12-11T20:33:00Z"
+ "updated": "2026-12-11T20:51:03Z"
 }
