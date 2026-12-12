@@ -1,0 +1,76 @@
+[
+ {
+  "name": "car2405.cf32.json",
+  "bytes": 133,
+  "sha256": "0a0b54d3cb11371b027c7f662b95488d0b142ac24a43f4883fd079051d84ab29",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-e/car2405.cf32.json"
+ },
+ {
+  "name": "car2404.cf32.json",
+  "bytes": 134,
+  "sha256": "00b6ffdb380305df7d627f9e8343bbe2d086148a0b6a741add920eebf1a93cf7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-e/car2404.cf32.json"
+ },
+ {
+  "name": "id2405.cf32.json",
+  "bytes": 134,
+  "sha256": "96b696595238e2fd6bad1dddd2220e8c3508b671220bc40502cd850c20e3e60b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-e/id2405.cf32.json"
+ },
+ {
+  "name": "quiet2405.cf32.json",
+  "bytes": 134,
+  "sha256": "cfdba8af7b0efe658bf4da1bfd11cf6895c216fb544e2d097f1ec271b13cc9ed",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-e/quiet2405.cf32.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 335,
+  "sha256": "f6d723eed5ef362bf55426d69b3395a04cb2907a35c481f24b13e34b39b3ffd4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-e/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 3222,
+  "sha256": "55f3b0c64fc54036d694ad04789b05cd1942aa341fc1ff203172749bea51fe87",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-e/mini-system.out"
+ },
+ {
+  "name": "id2405.cf32",
+  "bytes": 3840000,
+  "sha256": "7c48b07b88ef6bd58c435c69dfae3620d71156ee67538c5dbd725316588f90d0",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-e/id2405.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "quiet2405.cf32",
+  "bytes": 3840000,
+  "sha256": "7918a47a10faf17d06831d06301361cfed4162ef2cba764dc569ada9215d52ae",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-e/quiet2405.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "car2404.cf32",
+  "bytes": 5760000,
+  "sha256": "947442f69b5540c47f0063d04278f8a4d7d4b01dc7bd6c9cbd19a34827e7be50",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-e/car2404.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "car2405.cf32",
+  "bytes": 5760000,
+  "sha256": "d205ce4129b44d15b797ede499abc0991f6abedf31e9822fde144c1086a95d7b",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-e/car2405.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
