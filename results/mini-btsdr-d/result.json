@@ -1,0 +1,12 @@
+{
+ "id": "mini-btsdr-d",
+ "status": "queued",
+ "queued": "2026-12-12T13:57:52Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "8eb7372c809b5aea7d0b55b9ad171898572993d5",
+  "path": "jobs/mini-btsdr-d"
+ },
+ "runner_commit": "d84a5d8fb6f06da38f5667bd01f661475af47d18",
+ "updated": "2026-12-12T13:57:52Z"
+}
