@@ -1,0 +1,12 @@
+{
+ "id": "mini-bt2405-b",
+ "status": "queued",
+ "queued": "2026-12-12T14:07:13Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "7957f5b2f6e041c87f325d9048353e1167b66c51",
+  "path": "jobs/mini-bt2405-b"
+ },
+ "runner_commit": "5e880a5c02c0b66c686c831ca28028660059e2ea",
+ "updated": "2026-12-12T14:07:13Z"
+}
