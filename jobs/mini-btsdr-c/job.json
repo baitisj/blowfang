@@ -1,0 +1,60 @@
+{
+ "id": "mini-btsdr-c",
+ "who": "btsdrprobe",
+ "freq_mhz": "bench",
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:c1w1.m5u",
+   "sha256": "f65819113f7d9c0a40e8e00bbc3f22deb17e81aaea4acbf46f5d3724af5b3f74",
+   "seconds": 120,
+   "timeout": 180
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:c1i.m5u",
+   "sha256": "017c523fb3024dd1be3d4270563bb3544367e1ad84ab45d39dd5c10c3346d7c7",
+   "seconds": 120,
+   "timeout": 180
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:c4w1.m5u",
+   "sha256": "944c4aaaed42db8a2d74901f5803394daa8349ce24742edca20bd859eb97b84c",
+   "seconds": 120,
+   "timeout": 180
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:c4w0.m5u",
+   "sha256": "a0e48a8264ff55f8cf6a75246bd41acdba23301878e99fc10efd508d508c15de",
+   "seconds": 120,
+   "timeout": 180
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
