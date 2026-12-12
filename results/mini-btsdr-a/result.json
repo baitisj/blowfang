@@ -1,0 +1,17 @@
+{
+ "id": "mini-btsdr-a",
+ "status": "refused",
+ "reason": "step 4 (mini.system): the Mini's cable is the background module's (step 2) until the job ends; step 5 (mini.system): the Mini's cable is the background module's (step 2) until the job ends; step 7 (mini.system): the Mini's cable is the background module's (step 2) until the job ends",
+ "problems": [
+  "step 4 (mini.system): the Mini's cable is the background module's (step 2) until the job ends",
+  "step 5 (mini.system): the Mini's cable is the background module's (step 2) until the job ends",
+  "step 7 (mini.system): the Mini's cable is the background module's (step 2) until the job ends"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "fd32ae72f66f98a720262cdd3fe72ead07b907af",
+  "path": "jobs/mini-btsdr-a"
+ },
+ "runner_commit": "d84a5d8fb6f06da38f5667bd01f661475af47d18",
+ "updated": "2026-12-12T08:06:50Z"
+}
