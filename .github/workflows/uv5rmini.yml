@@ -290,6 +290,12 @@ jobs:
           # and no file-scope name in both halves of that one translation unit (C merges two
           # `static u32 t_start;` into one variable without a word)
           python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/ble.c -- radios/uv5rmini/mod/chat.c
+          # the 13 cm CW transmitter on the same layer (mod/bttx.c, BT_APP): the link layer's carrier
+          # slot as run on the radio, and the LE direct test way (-D BX_LL=0, controller mode 5)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/bttx.c \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bttx.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/bttx.c -D BX_LL=0 -D BT_CTLR_MODE=5 \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bttxdut.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
             -D BT_SERIAL -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blesetdry.m5u"
           # the same stand-in with the K6 link in it (image 6's transmitter) and seven frames of

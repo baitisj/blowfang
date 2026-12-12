@@ -86,6 +86,12 @@ OK = {
     "mini-bt2405-d": BT13,
     "mini-bt2405-e": BT13,
     "mini-bt2405-f": BT13,
+    "mini-bt2405-g": BT13,
+    "mini-bt2405-h": BT13,
+    "mini-bt2405-i": BT13,
+    "mini-bt2405-j": BT13,
+    "mini-bt2405-k": BT13,
+    "mini-bt2405-l": BT13,
 }
 
 
