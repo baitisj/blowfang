@@ -402,7 +402,7 @@ static void conn_told(void) {
 static void adv_watch(u32 now) {
   char t[48], *p;
   int again = 0;
-#ifndef BT_SERIAL
+#if !defined(BT_SERIAL) || defined(BT_NO_ADV)
   (void)now, (void)t, (void)p, (void)again;
   return;                                          /* (no advertising without the service) */
 #endif

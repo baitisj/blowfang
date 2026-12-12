@@ -215,7 +215,7 @@ static void adv_start(void) {
 
 static void host_start(void) {
   ll_hci_init();
-#ifdef BT_SERIAL
+#if defined(BT_SERIAL) && !defined(BT_NO_ADV)        /* BT_NO_ADV: the radio is the module's (mod/bttx.c) */
   adv_start();
 #endif
 }

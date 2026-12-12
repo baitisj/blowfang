@@ -112,7 +112,12 @@ const int config_update_mode = 0;
 const u8 rx_fre_offset_adjust_enable = 1;
 #else
 const int config_btctler_modules = 2;              /* BT_MODULE_LE */
-const int config_btctler_mode = 1;                 /* BT_NORMAL */
+/* BT_NORMAL; -D BT_CTLR_MODE=5 adds the LE direct test mode (bit 2: the HCI LE test commands
+ * and the test's hardware, dut_le_hw_open at the controller's start; mod/bttx.c) */
+#ifndef BT_CTLR_MODE
+#define BT_CTLR_MODE 1
+#endif
+const int config_btctler_mode = BT_CTLR_MODE;
 const int config_btctler_hci_standard = 0;
 #ifdef BT_KBD
 /* with the keyboard host: also LE_MASTER | LE_SCAN | LE_INIT (1, 8, 16), and LE encryption

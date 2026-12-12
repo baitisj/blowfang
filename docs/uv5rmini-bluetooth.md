@@ -273,3 +273,27 @@ host test where one could catch it):
   `BLE_SECONDS=0` (fixed), and the host dropped the keyboard's L2CAP that came in pieces
   without a word (now put together, `kbd frag`); every pairing packet is said (`kbd smp`).
 - **C:** audio route 1, the CIS probe, and whatever Jeff picks.
+
+## 13 cm CW transmitter (mod/bttx.c)
+
+The Bluetooth radio keyed as an amateur CW transmitter on 2405.000 MHz (Jeff 2026-12-12: 2405.000
+only, the lowest power step, the Pluto receiving to check it, AG7EW in Morse first and last on
+the same carrier, a short cap on every transmission). A `BT_APP` module on `ble.c`'s layer.
+
+- **Carrier:** the link layer's own single-carrier sender, `ble_enter_dut_tx_mode` (ll_vendor.c.o,
+  then RF_ble.c.o `le_hw_send_single_carrier`). Its parameter is {channel 0-39, payload 0xF0 =
+  carrier, length, flag}. It calls `bt_set_single_carrier`, which sets the modem's carrier bits
+  and puts one PLL word a MHz from 2400 to 2480 in the `rf` record's table. It then opens a
+  hardware slot and starts it sending. Key-up is the layer's close, `__ble_ops[3]`.
+- **Frequency:** LE channels sit on even MHz, so the module copies the table entry for 2405 MHz
+  over the test channel's (channel 1 = 2404 MHz). On the radio the carrier came out at 2405 MHz
+  -0.8 kHz (-0.33 ppm). Nothing was left on 2404.
+- **Power:** step 0 from `bt_max_pwr_set`, JieLi's lowest, about -15.7 dBm. The Pluto (gain 40,
+  same room) saw it 24 dB over its floor.
+- **Burst carrier:** with flag 0 the slot sends 37-byte packets every 625 us. Flag 1 (FORMAT
+  bit 13, as the direct test sets it) never lets the slot go idle. The layer's close then waits
+  for idle forever (`ble_disable_wait_enable`), and run mini-bttx-d ended by the watchdog.
+- **Tried and failed:** the LE direct test mode (HCI 0x201E with payload 0xF0, controller mode 5).
+  It set the modem's carrier bits and sent nothing. Its hardware block is set up after the link
+  layer's, and the two share interrupts 38/39 and the base registers 0x1CFC84/0x1CFCBC. The
+  module keeps it as `-D BX_LL=0`.
