@@ -1,0 +1,32 @@
+{
+ "id": "mini-btsdr-e",
+ "who": "btsdrprobe",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:e2.m5u",
+   "sha256": "0d1239558febf03a00544559555c9c6ddbdc70deb881f7391174e159e4cafd9b",
+   "seconds": 150,
+   "timeout": 210
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:e4.m5u",
+   "sha256": "1e8ecc1e7d26fccd21e24102b2aa8c93ab9cb5eab50983ce3824b069262edff9",
+   "seconds": 150,
+   "timeout": 210
+  }
+ ]
+}
