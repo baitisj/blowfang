@@ -1,0 +1,40 @@
+{
+ "id": "mini-bt2405-a",
+ "who": "btsdrprobe",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:d2.m5u",
+   "sha256": "0af1b70b946dff390942577ef19c481e6c60d4da603544ac9b4da55cff9a34fb",
+   "seconds": 150,
+   "timeout": 210,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 25
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "2405000000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  }
+ ]
+}
