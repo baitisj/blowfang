@@ -47,6 +47,9 @@ int ll_hci_scan_enable(u8 enable, u8 filter_duplicates);
 #define BR_SPAN 3u                     /* entries copied each side of the channel's (a low-IF receiver's LO
                                         * reads a neighbour: mini-btpkt-a heard the real channels with 0) */
 #endif
+#ifndef BR_STEPS
+#define BR_STEPS 0                     /* 1: map the receiver's tuning on the real channels (no BR_PATCH) */
+#endif
 #ifndef BR_UNPATCH_S
 #define BR_UNPATCH_S 0                 /* this second on, the table as found (the real channels): 0 never */
 #endif
@@ -130,7 +133,7 @@ __attribute__((unused)) static void br_tab_say(const char *what, uint32_t e) {
 
 static uint32_t br_orig[243];          /* the table as found: the copies' source, and the way back */
 static int br_saved, br_unpatched;
-static void br_patch(int say) {
+__attribute__((unused)) static void br_patch(int say) {
 #if BR_PATCH
   static const uint8_t ch[] = {
       2,
@@ -157,6 +160,76 @@ static void br_patch(int say) {
   (void)say;
 #endif
 }
+
+#if BR_STEPS
+/* The receiver's tuning, mapped with nothing sent (Jeff's 13 cm receive test, no OK needed): the
+ * scan stays on the real channels and the table is changed step by step, BR_STEP_S each, while the
+ * module counts the neighbours' adverts. kind 0: the table as found; 1: the entries BR_SPAN each
+ * side of each advertising channel moved by khz (word 1, 2^20 a 24 MHz: the integer field is
+ * above bit 20); 2: only the entry at offset o moved by khz (which entry does the receiver use?);
+ * 3: BR_MHZ's entries copied over (as BR_PATCH). An advertiser that stays heard says the receiver
+ * still sits within LE's +-150 kHz of the real channel. */
+#ifndef BR_STEP_S
+#define BR_STEP_S 30u
+#endif
+static const struct { int8_t kind, o; int16_t khz; } br_steps[] = {
+    {0, 0, 0},
+    {1, 0, 0},
+    {1, 0, 150},
+    {1, 0, 300},
+    {1, 0, -300},
+    {1, 0, 700},
+    {2, -3, 2000},
+    {2, -2, 2000},
+    {2, -1, 2000},
+    {2, 0, 2000},
+    {2, 1, 2000},
+    {2, 2, 2000},
+    {2, 3, 2000},
+    {3, 0, 0},
+    {0, 0, 0},
+};
+static int br_step = -1;
+static void br_step_apply(void) {
+  static const uint8_t ch[] = {
+      2,
+      26,
+      80,
+  };
+  if (!br_saved) {
+    for (uint32_t i = 0; i < 243u; i++) br_orig[i] = BR_TAB[i];
+    br_saved = 1;
+  }
+  int kind = br_steps[br_step].kind;
+  int32_t dw = (int32_t)br_steps[br_step].khz * 1048576 / 24000;
+  for (uint32_t k = 0; k < sizeof ch; k++) {
+    int c = ch[k];
+    for (int o = -(int)BR_SPAN; o <= (int)BR_SPAN; o++) {
+      int d = c + o, f = kind == 3 ? (int)BR_MHZ - 2400 + o : d;
+      if (d < 0 || d > 80 || f < 0 || f > 80) continue;
+      uint32_t w1 = br_orig[3u * (uint32_t)f + 1];
+      if (kind == 1 || (kind == 2 && o == br_steps[br_step].o)) w1 += (uint32_t)dw;
+      BR_TAB[3u * (uint32_t)d] = br_orig[3u * (uint32_t)f];
+      BR_TAB[3u * (uint32_t)d + 1] = kind == 0 ? br_orig[3u * (uint32_t)d + 1] : w1;
+      BR_TAB[3u * (uint32_t)d + 2] = br_orig[3u * (uint32_t)f + 2];
+    }
+  }
+}
+static void br_step_poll(void) {
+  int s = br_sec / (int)BR_STEP_S;
+  if (s >= (int)(sizeof br_steps / sizeof br_steps[0])) s = (int)(sizeof br_steps / sizeof br_steps[0]) - 1;
+  if (s != br_step) {
+    char t[64], *p;
+    br_step = s;
+    p = mm_int(mm_put(t, "br step "), s);
+    p = mm_int(mm_put(p, " kind "), br_steps[s].kind);
+    p = mm_int(mm_put(p, " o "), br_steps[s].o);
+    mm_int(mm_put(p, " khz "), br_steps[s].khz);
+    line(t);
+  }
+  br_step_apply();
+}
+#endif
 
 static void br_unpatch(void) {
   if (!br_saved || br_unpatched) return;
@@ -317,7 +390,11 @@ int bt_app_poll(uint32_t now) {
     static const u8 le_events[8] = {0x02, 0, 0, 0, 0, 0, 0, 0};   /* advertising reports */
     dev_hci_set_event_mask(events);      /* (both start at zero, and BT_NO_ADV skips adv_start's) */
     ll_hci_set_event_mask(le_events);
+#if BR_STEPS
+    br_step_poll();
+#else
     br_patch(1);
+#endif
     ll_hci_scan_set_params(0, 160, 160);  /* passive, 100 ms windows back to back */
     int r = ll_hci_scan_enable(1, 0);
     br_frame = (volatile uint8_t *)(uintptr_t)(*(volatile uint32_t *)0x1CFC84u + 36u +
@@ -335,7 +412,11 @@ int bt_app_poll(uint32_t now) {
     return 0;
   }
   if (now - br_t0 >= BR_MS) return 1;
+#if BR_STEPS
+  br_step_poll();
+#else
   br_patch(0);                           /* again, in case the layer rebuilt the table */
+#endif
   for (int i = 0; i < 16; i++) {
     int32_t d = ble_analog_get_rssi((void *)br_frame);
     br_r2 = *(volatile uint16_t *)(br_frame + 316);

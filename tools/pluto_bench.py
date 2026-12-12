@@ -228,8 +228,12 @@ def check_tx(hz, offset, gain, if_hz=0):
             raise SystemExit(f"refusing: transmit only in {TX_LO_MIN}..{TX_LO_MAX} Hz (asked {hz}, LO {lo},"
                              f" image {image}); outside 70 cm needs Jeff's OK (tools/bench_jeff_ok.py)")
         print(f"outside 70 cm under Jeff's OK, {why}", flush=True)
-    if not (GAIN_MIN <= gain <= GAIN_MAX):
-        raise SystemExit(f"refusing: gain {gain} dB outside {GAIN_MIN}..{GAIN_MAX}")
+    top = GAIN_MAX
+    if JEFF_OK and not all(TX_LO_MIN <= f <= TX_LO_MAX for f in (hz, lo, image)):
+        import bench_jeff_ok as jo       # an OK outside 70 cm may name a higher gain for its job
+        top = jo.gain_cap(JEFF_OK, GAIN_MAX)
+    if not (GAIN_MIN <= gain <= top):
+        raise SystemExit(f"refusing: gain {gain} dB outside {GAIN_MIN}..{top}")
     return lo
 
 

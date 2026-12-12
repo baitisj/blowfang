@@ -79,6 +79,20 @@ BT13PKT = dict(
         " (13 cm) at gain -30 or lower, named AG7EW, ID first and last, for the Mini's Bluetooth receiver",
 )
 
+# The packets again with more of the Pluto's power (Jeff 2026-12-12 19:22Z, decision card in the same
+# thread: "Yes, -10 or lower, to 12-19"): at -30 the Mini decoded none of them (runs mini-btpkt-a..c)
+# though its receiver was shown tuned to 2405 (run mini-btmap-a). Packets only, 2405.000 MHz only.
+BT13PKT_HI = dict(
+    BT13PKT,
+    gain_max=-10.0,
+    why="Jeff's OK 2026-12-12 19:22Z (decision card): BLE-style packets from the Pluto on 2405.000 MHz"
+        " (13 cm) at gain -10 or lower, named AG7EW, ID first and last, for the Mini's Bluetooth receiver",
+)
+
+# No OK takes the Pluto above this, whatever its gain_max says (the tools' own cap is -30 dB; an
+# entry may raise it for its job only, to here at most).
+GAIN_CEILING = -10.0
+
 # An inbox id is used once (a refused job keeps its id), so an OK'd test lists a few ids for retries.
 OK = {
     "mini-fm2m-a": FM2M,
@@ -108,6 +122,12 @@ OK = {
     "mini-btpkt-d": BT13PKT,
     "mini-btpkt-e": BT13PKT,
     "mini-btpkt-f": BT13PKT,
+    "mini-btpkthi-a": BT13PKT_HI,
+    "mini-btpkthi-b": BT13PKT_HI,
+    "mini-btpkthi-c": BT13PKT_HI,
+    "mini-btpkthi-d": BT13PKT_HI,
+    "mini-btpkthi-e": BT13PKT_HI,
+    "mini-btpkthi-f": BT13PKT_HI,
 }
 
 
@@ -119,6 +139,15 @@ def entry(job_id, today=None, rig="pluto"):
         return None
     today = today or datetime.date.today()
     return e if today <= datetime.date.fromisoformat(e["until"]) else None
+
+
+def gain_cap(job_id, default, today=None):
+    """the most TX gain the job may use on the Pluto: `default` (the tools' own cap), or its OK's
+    gain_max where that is higher, never above GAIN_CEILING"""
+    e = entry(job_id, today)
+    if e is None or e.get("gain_max", default) <= default:
+        return default
+    return min(float(e["gain_max"]), GAIN_CEILING)
 
 
 def channel(hz, span_hz=0):

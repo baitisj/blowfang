@@ -310,6 +310,13 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   entry: with only that one copied (run mini-btpkt-a) it still heard a nearby advertiser on the
   real channels about 5 times a second. With the neighbours copied too that advertiser went quiet
   and came back the moment `BR_UNPATCH_S` put the table back (run mini-btpkt-b): the receiver moved.
+- **Tuning map** (run mini-btmap-a, `-D BR_STEPS=1`, receive only, nearby advertisers on the real
+  channels, 30 s a step, about 145 adverts each): copying a channel's own entries back changes
+  nothing; moving word 1 by +150 kHz keeps every advert, by +300, -300 or +700 kHz loses them all
+  (word 1 = integer << 20 | fraction, 2^20 per 24 MHz: entry "2402" holds 100 x 24 + 2.5 MHz).
+  Moving one entry by 2 MHz loses them only for the entry **2 MHz below** the channel: the
+  receiver's LO comes from entry f - 2 (a 2 MHz low IF), and copying 2405's neighbourhood
+  over a channel puts entry 2403 there, as a real 2405 channel would read.
   Scanning needs the LE scan role: `-D BT_LE_ROLES` in `bt/bt_rt.c` (default `2 | 4`, the module
   `2 | 4 | 8`).
 - **Level:** the layer's own reading, `ble_analog_get_rssi(frame)` (analog_ble.c.o): 21 - gain -

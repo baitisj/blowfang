@@ -179,7 +179,8 @@ runner checks everything before it keys. The checks, in code:
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
     --assign uv5rmini=PORT or uv32=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
     (with --reassign also the UV-21's port heard silent: its image is never silent that long)
-  - Pluto gain at most -30 dB, from a checkout with the keeper fix (note_self_ided)
+  - Pluto gain at most -30 dB (a job's OK in bench_jeff_ok.py may raise it for that job, to -10 at
+    most), from a checkout with the keeper fix (note_self_ided)
   - UV-380: only the bench commands (power 0, zero, listen, phy, trim, gain, emph, freq on its two
     channels), each read back; a send only at power 0 (read back first) on 441.850 or 440.850 inside
     the claim, through the checkout's own txreq.c module (the image sends ident first), or one of
@@ -1134,9 +1135,14 @@ def check_step(job, i, step, rs, problems):
             gains = [float(g) for g in opts(args, "--gain")]
             for gs in opts(args, "--gains"):
                 gains += [float(g) for g in gs.split(",") if g.strip()]
+            top = PLUTO_GAIN_MAX
+            hzs = [as_hz(f) for f in opts(args, "--hz")]
+            jo = jeff_ok_table(job) if hzs and not any(kb.in_band(h) for h in hzs) else None
+            if jo is not None and hasattr(jo, "gain_cap"):   # an OK outside 70 cm may raise it for its job
+                top = jo.gain_cap(job.get("id"), PLUTO_GAIN_MAX)
             for g in gains:
-                if g > PLUTO_GAIN_MAX:
-                    problems.append(f"{what}: gain {g:g} dB is above {PLUTO_GAIN_MAX:g} dB")
+                if g > top:
+                    problems.append(f"{what}: gain {g:g} dB is above {top:g} dB")
         check_pluto_checkout(job, what, problems)
     elif do == "sim.soapyfang":
         check_soapyfang(args, what, problems)
