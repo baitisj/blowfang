@@ -89,6 +89,17 @@ BT13PKT_HI = dict(
         " (13 cm) at gain -10 or lower, named AG7EW, ID first and last, for the Mini's Bluetooth receiver",
 )
 
+# The same packets on 2402.000 MHz, BLE advertising channel 37 (inside 13 cm), where the Mini
+# listens with its table untouched (Jeff 2026-12-12 21:14Z, decision card: "Yes, 2402.000 at -30,
+# 90 s"): a check of the Pluto's packets against a real receiver after none were decoded on 2405.
+BT13PKT_2402 = dict(
+    BT13PKT,
+    hz=2_402_000_000,
+    why="Jeff's OK 2026-12-12 21:14Z (decision card): BLE-style packets from the Pluto on 2402.000 MHz"
+        " (13 cm, BLE channel 37) at gain -30 or lower, named AG7EW, ID first and last, 90 s runs, to"
+        " check them against the Mini's untouched Bluetooth receiver",
+)
+
 # No OK takes the Pluto above this, whatever its gain_max says (the tools' own cap is -30 dB; an
 # entry may raise it for its job only, to here at most).
 GAIN_CEILING = -10.0
@@ -128,6 +139,10 @@ OK = {
     "mini-btpkthi-d": BT13PKT_HI,
     "mini-btpkthi-e": BT13PKT_HI,
     "mini-btpkthi-f": BT13PKT_HI,
+    "mini-btpkt37-a": BT13PKT_2402,
+    "mini-btpkt37-b": BT13PKT_2402,
+    "mini-btpkt37-c": BT13PKT_2402,
+    "mini-btpkt37-d": BT13PKT_2402,
 }
 
 

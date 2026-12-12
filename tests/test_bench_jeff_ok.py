@@ -243,3 +243,14 @@ def test_runner_gain_cap_follows_the_job_ok(work):  # noqa: F811
     assert gain_problems("mini-btpkthi-a", "-5")
     assert gain_problems("mini-btpkt-a", "-20")
     assert gain_problems("mini-btpkt-a", "-30") == []
+
+
+def test_2402_packets_entry():
+    """Jeff 2026-12-12 21:14Z: packets on 2402.000 MHz at -30 or lower, these ids only"""
+    day = datetime.date(2026, 12, 12)
+    assert jo.OK["mini-btpkt37-a"]["packets"] is True
+    assert jo.allows("mini-btpkt37-a", 2_402_000_000, -30, today=day)
+    assert not jo.allows("mini-btpkt37-a", 2_402_000_000, -20, today=day)
+    assert not jo.allows("mini-btpkt37-a", 2_405_000_000, -30, today=day)
+    assert not jo.allows("mini-btpkt-a", 2_402_000_000, -30, today=day)
+    assert jo.gain_cap("mini-btpkt37-a", -30.0, today=day) == -30.0
