@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 337,
+  "sha256": "3625340b54bcd41bc33e167a2112ec36841ee1542bcaa28e4701f6c2cb0666e2",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bt2405-b/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 7167,
+  "sha256": "013ca98f8c42fe61bf69702817bd2a498fb9f719d16a24402ebb06d4a76317ea",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bt2405-b/mini-system.out"
+ }
+]
