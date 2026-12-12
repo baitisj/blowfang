@@ -1,0 +1,97 @@
+{
+ "id": "mini-bttx-c",
+ "who": "bttx",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:bttx-c.m5u",
+   "sha256": "033a1af882b074add21f58e5765bd6a003b76bbb37ae2ffbf6413f58114089ee",
+   "seconds": 360,
+   "timeout": 420,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "bx armed",
+   "file": "mini-system.out",
+   "seconds": 400
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:tx2405000.cf32",
+    "--hz",
+    "2405000000",
+    "--seconds",
+    "6",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:tx2404500.cf32",
+    "--hz",
+    "2404500000",
+    "--seconds",
+    "6",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:tx2405500.cf32",
+    "--hz",
+    "2405500000",
+    "--seconds",
+    "6",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:tx2405000.cf32",
+    "--span",
+    "120000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:tx2404500.cf32",
+    "--span",
+    "120000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:tx2405500.cf32",
+    "--span",
+    "120000"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  }
+ ]
+}
