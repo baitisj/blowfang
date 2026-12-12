@@ -505,3 +505,30 @@ def test_adv_refuses_what_it_should():
     with pytest.raises(SystemExit) as e:
         pl.main(["--jeff-ok", "mini-btpkt-a", "adv", "--hz", "2405000000", "--gain", "-20"])
     assert "packets" not in str(e.value) and "refusing" in str(e.value)
+
+
+def test_adv_invert_mirrors_only_the_packets():
+    import pluto_ble as pb
+    cycle = pl.adv_cycle("AG7EW", (37,))
+    ident = np.zeros(480)
+    plain = b"".join(pl.adv_chunks(ident, cycle, 1, invert=False))
+    mirror = b"".join(pl.adv_chunks(ident, cycle, 1, invert=True))
+    assert len(plain) == len(mirror) and plain != mirror
+    iq = np.frombuffer(mirror, np.int16).astype(np.float32)
+    z = iq[0::2] + 1j * iq[1::2]
+    n0 = len(b"".join(pl.iq_chunks(ident, rate=pl.ADV_RATE))) // 4
+    pk = z[n0:n0 + len(cycle)]
+    assert np.allclose(pk / pl.AMP, np.conj(cycle), atol=2 / pl.AMP)
+    assert len(pb.packets(np.conj(pk).astype(np.complex64), pl.ADV_RATE, 37)) == 1   # mirrored back: decodes
+
+
+def test_adv_opens_the_tx_filter(monkeypatch):
+    """the packets are about a MHz wide: adv sets the TX analog filter wider than setup's 200 kHz"""
+    import contextlib
+    import k6_bench as kb
+    seen = {}
+    monkeypatch.setattr(pl, "setup", lambda *a, **k: seen.update(k))
+    monkeypatch.setattr(pl, "stream", lambda *a, **k: (1.0, 1.0))
+    monkeypatch.setattr(kb, "ptt_lock", contextlib.nullcontext)
+    pl.main(["adv", "--hz", "440850000", "--seconds", "1", "--gain", "-60", "--rf-off"])
+    assert seen["tx_bw"] >= 1_500_000
