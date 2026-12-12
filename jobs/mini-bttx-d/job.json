@@ -1,0 +1,164 @@
+{
+ "id": "mini-bttx-d",
+ "who": "bttx",
+ "freq_mhz": "bench",
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:bttx-d.m5u",
+   "sha256": "8e1350f1c8a05a900dc2ac989046f46c80f737fac560813f7096d1ea907f54af",
+   "seconds": 360,
+   "timeout": 420,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "bx ref adv",
+   "file": "mini-system.out",
+   "seconds": 400
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:ref2402a.cf32",
+    "--hz",
+    "2402000000",
+    "--seconds",
+    "0.25",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:ref2402b.cf32",
+    "--hz",
+    "2402000000",
+    "--seconds",
+    "0.25",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "wait",
+   "pattern": "bx regs mid",
+   "file": "mini-system.out",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:car2405a.cf32",
+    "--hz",
+    "2405000000",
+    "--seconds",
+    "0.25",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:car2404.cf32",
+    "--hz",
+    "2404000000",
+    "--seconds",
+    "0.25",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:car2405b.cf32",
+    "--hz",
+    "2405000000",
+    "--seconds",
+    "4",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:ref2402a.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:ref2402b.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:car2405a.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:car2404.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:car2405b.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:car2405a.cf32",
+    "--span",
+    "120000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:car2404.cf32",
+    "--span",
+    "120000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:car2405b.cf32",
+    "--span",
+    "120000"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  }
+ ]
+}
