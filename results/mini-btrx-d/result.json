@@ -1,12 +1,41 @@
 {
  "id": "mini-btrx-d",
- "status": "running",
- "since": "2026-12-12T16:00:28Z",
+ "who": "btrx",
+ "started": "2026-12-12T16:00:30Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-12T16:00:30Z",
+   "ended": "2026-12-12T16:00:31Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-12T16:00:31Z",
+   "ended": "2026-12-12T16:05:28Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0",
+ "head": "5e880a5c02c0b66c686c831ca28028660059e2ea",
+ "ended": "2026-12-12T16:05:28Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "57fec0b553ac48ec108217af6dc761f9885bc648",
   "path": "jobs/mini-btrx-d"
  },
  "runner_commit": "5e880a5c02c0b66c686c831ca28028660059e2ea",
- "updated": "2026-12-12T16:00:28Z"
+ "updated": "2026-12-12T16:05:28Z"
 }
