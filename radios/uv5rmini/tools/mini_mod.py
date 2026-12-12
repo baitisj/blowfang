@@ -7,6 +7,8 @@
                                                                 PI32V2_BIN, as the Makefiles)
     python3 mini_mod.py sign hello.m5u -o hello.m5m [--key-file F] [--serial N]
     python3 mini_mod.py lines hello.m5m                        the cable lines, for a look
+    python3 mini_mod.py data table.bin -o table.m5d [--key-file F] [--serial N]
+                                                               data an app keeps beside it (image 10)
     python3 mini_mod.py selftest                               no compiler, no radio
 
 A module is built for the arena's address in RAM (module.ld), so, unlike the other radios'
@@ -18,6 +20,11 @@ image was keyed with when it was staged for the flash (tools/mini_image.py key).
 compiler is needed where modules are built, and the key only where they are sent.
 
 `tools/mini_system.py PORT mod FILE` signs (an unsigned file), sends and runs one.
+
+Image 10 keeps apps in the settings flash (system/store.c): a module sent with `send` (BFML,
+BFMD, no BFMR) and kept with "BFMS n NAME", and data for it (`data`: magic M5D, its length, a
+serial, the bytes, the SipHash-2-4 tag under the same key) sent the same way and kept with
+"BFMS n" behind the module; `tools/mini_system.py PORT store N NAME FILE [DATA]` does both.
 """
 import argparse
 import glob
@@ -40,10 +47,11 @@ import pi32_lint  # noqa: E402  (the linked code looked over for the compiler's 
 
 MAGIC = b"M5M"
 LEVEL = 1                  # the level a module needs when nothing is said: image 4 runs it
-LEVEL_MAX = 6              # the newest image's (mod/mini_mod.h MM_LEVEL): 2 = image 5, hop;
+LEVEL_MAX = 7              # the newest image's (mod/mini_mod.h MM_LEVEL): 2 = image 5, hop;
                            # 3 = image 6, the guarded transmitter; 4 = image 7, the radio's
                            # own power limit and its battery; 5 = image 8, Bluetooth in the image;
-                           # 6 = image 9, sotto squish in the image and bus_retime
+                           # 6 = image 9, sotto squish in the image and bus_retime;
+                           # 7 = image 10, apps in the settings flash and their data (app_data)
 HDR, TAG = picmod.HDR, picmod.TAG
 MOD_DIR = os.path.join(HERE, "..", "mod")
 KEY_FILE = "~/.config/sotto/k6-mod.key"
@@ -206,6 +214,25 @@ def crc16(data):
     return crc
 
 
+DATA_MAGIC = b"M5D"
+
+
+def data_blob(data, key, serial=None):
+    """data an app keeps beside it in the settings flash (image 10, system/store.c): 16 bytes of
+    head (M5D, ABI, its length, a serial), the data, the SipHash-2-4 tag of both under the key"""
+    if serial is None:
+        serial = int(time.time())
+    if not 0 < serial <= 0xFFFFFFFF:
+        raise ValueError("the serial is 1 to 0xFFFFFFFF")
+    head = DATA_MAGIC + bytes([picmod.ABI]) + struct.pack("<III", len(data), serial, 0)
+    signed = head + bytes(data)
+    return signed + struct.pack("<Q", picmod.siphash24(key, signed))
+
+
+def is_data(img):
+    return img[:3] == DATA_MAGIC
+
+
 def lines(img):
     """the upload as the image's loader reads it: each line wants its answer before the next"""
     out = [f"BFML {len(img):04X}"]
@@ -277,14 +304,35 @@ def upload(port, img, out=print, run_s=120.0, line_s=2.0, tries=3, stay=False):
     when the radio does not answer or will not take a line. port: an open pyserial port at 9600
     (or a stand-in)."""
     buf = bytearray()
+    said = _said(port, buf)
+    send(port, img, buf, said, line_s, tries)
+    port.write(b"BFMR\r\n")
+    port.flush()
+    how, value, own, running = _follow(port, buf, time.monotonic() + run_s, out, False)
+    if how:
+        return how, value, own
+    if running and stay:
+        return "running", 0, own
+    raise Failed("the module did not end and the image did not come back" if running
+                 else "no answer to BFMR")
 
+
+def _said(port, buf):
     def said(pattern, end):
         for ln in _answers(port, buf, end):
             m = re.match(r"BFSY \d+ " + pattern + "$", ln)
             if m:
                 return m
         return None
+    return said
 
+
+def send(port, img, buf=None, said=None, line_s=2.0, tries=3):
+    """Sends `img` into the arena line by line (BFML, BFMD), each line again until it is taken,
+    and asks for nothing more: BFMR runs it, "BFMS n" keeps it (image 10). Failed when the radio
+    does not answer or will not take a line."""
+    buf = bytearray() if buf is None else buf
+    said = said or _said(port, buf)
     ups = lines(img)
     sent = 0
     for ln in ups[:-1]:
@@ -303,17 +351,59 @@ def upload(port, img, out=print, run_s=120.0, line_s=2.0, tries=3, stay=False):
                 raise Failed(f"the radio will not take {ln[:10]}: {m.group(0)}")
         else:
             raise Failed(f"no answer to {ln[:10]} in {tries} tries: no arena image on the cable?")
-    port.write(b"BFMR\r\n")
+
+
+def store(port, img, slot, name="", line_s=2.0, tries=3, keep_s=20.0):
+    """Sends a module or data (`data_blob`) and keeps it as app `slot` (1..7) in the settings
+    flash (image 10): the length kept, or Failed with the image's refusal"""
+    buf = bytearray()
+    said = _said(port, buf)
+    send(port, img, buf, said, line_s, tries)
+    port.write(f"BFMS {slot}{' ' + name if name else ''}\r\n".encode())
     port.flush()
+    m = said(rf"ms {slot} (ok ([0-9A-F]{{6}})|no (-\d+))", time.monotonic() + keep_s)
+    if not m:
+        raise Failed(f"no answer to BFMS {slot}: an image before 10?")
+    if m.group(3):
+        raise Failed(f"app {slot} not kept: {m.group(3)} ({STORE_REFUSALS.get(int(m.group(3)), 'a code this tool does not know')})")
+    return int(m.group(2), 16)
+
+
+def apps(port, wait_s=3.0):
+    """the apps kept (image 10): {slot: name}, "-" for none; None when nothing answered"""
+    buf = bytearray()
+    port.write(b"BFMQ\r\n")
+    port.flush()
+    m = _said(port, buf)(r"apps((?: \d=\S+)+)", time.monotonic() + wait_s)
+    if not m:
+        return None
+    return {int(k): v for k, v in (x.split("=", 1) for x in m.group(1).split())}
+
+
+def launch(port, slot, out=print, run_s=120.0, stay=False):
+    """runs app `slot` as the launcher does ("BFMA n"): as `upload` returns, or ("no", code, [])"""
+    buf = bytearray()
+    port.write(f"BFMA {slot}\r\n".encode())
+    port.flush()
+    m = _said(port, buf)(rf"app {slot} (no (-\d+)|\S+)", time.monotonic() + 5.0)
+    if not m:
+        raise Failed(f"no answer to BFMA {slot}: an image before 10?")
+    if m.group(2):
+        return "no", int(m.group(2)), []
     how, value, own, running = _follow(port, buf, time.monotonic() + run_s, out, False)
     if how:
         return how, value, own
     if running and stay:
         return "running", 0, own
-    raise Failed("the module did not end and the image did not come back" if running
-                 else "no answer to BFMR")
+    raise Failed("the app did not end and the image did not come back")
 
 
+STORE_REFUSALS = {-1: "nothing whole was loaded first", -3: "its head is wrong for this image", -4: "the tag is "
+                  "wrong: not signed with this radio's key", -5: "this image has no module key", -7: "the upper "
+                  "megabyte of the settings flash was not blank the first time: never written", -8: "the flash "
+                  "did not take an erase or a write", -9: "the flash read back wrong", -10: "no app in that place "
+                  "(data goes behind an app)", -11: "too large for its place", -12: "not a place 1 to 7, or data "
+                  "there already (keep the module again first)"}
 REFUSALS = {-1: "not all of it arrived", -3: "its head is wrong for this image", -4: "the tag is wrong: not signed "
             "with this radio's key", -5: "this image has no module key (it was not keyed when it was staged)",
             -6: "its serial is not newer than the last module this radio ran"}
@@ -356,6 +446,7 @@ def selftest():
         def __init__(self, how="end", deaf=0, lose=()):
             self.how, self.deaf, self.lose = how, deaf, set(lose)
             self.pending, self.got, self.want, self.n = b"", bytearray(), 0, 0
+            self.apps = {}
 
         def write(self, data):
             self.pending += data
@@ -376,6 +467,24 @@ def selftest():
                     self.say(f"md {len(self.got):05X} ok")
                 else:
                     self.say(f"md {len(self.got):05X} no")
+            elif ln.startswith("BFMS "):
+                slot = int(ln.split()[1])
+                if not self.got or (is_data(self.got) and slot not in self.apps):
+                    self.say(f"ms {slot} no -10")
+                    return
+                if not is_data(self.got):
+                    self.apps[slot] = (ln.split() + ["-"])[2].upper()
+                self.say(f"ms {slot} ok {len(self.got):06X}")
+            elif ln == "BFMQ":
+                self.say("apps" + "".join(f" {i}={self.apps.get(i, '-')}" for i in range(1, 8)))
+            elif ln.startswith("BFMA "):
+                slot = int(ln.split()[1])
+                if slot not in self.apps:
+                    self.say(f"app {slot} no -10")
+                    return
+                self.say(f"app {slot} {self.apps[slot]}")
+                self.say("mod run 0000004D")
+                self.say("mod end 00005AFE")
             elif ln == "BFMR":
                 if self.how == "no":
                     self.say("mod no -4")
@@ -419,6 +528,21 @@ def selftest():
         except Failed:
             pass
     check("the arena's place is read from the header", arena() == (0x10000, 0x16000))
+    blob = data_blob(bytes(range(100)), key, 9)
+    check("data: M5D, its length, the serial, the bytes, the tag of all that",
+          blob[:4] == b"M5D\x01" and struct.unpack_from("<III", blob, 4) == (100, 9, 0) and blob[16:-8] == bytes(range(100))
+          and struct.unpack("<Q", blob[-8:])[0] == picmod.siphash24(key, blob[:-8]) and is_data(blob) and not is_data(s))
+    r = Radio()
+    check("an app kept: the module, then its data, and the list says so",
+          store(r, s, 3, "hello", 0.1) == len(s) and store(r, blob, 3, line_s=0.1) == len(blob)
+          and apps(r, 0.3) == {1: "-", 2: "-", 3: "HELLO", 4: "-", 5: "-", 6: "-", 7: "-"})
+    try:
+        store(Radio(), blob, 4, line_s=0.1)
+        check("data for a place with no app is refused", False)
+    except Failed as e:
+        check("data for a place with no app is refused", "-10" in str(e))
+    check("an app run as the launcher runs it", launch(r, 3, quiet, 0.5) == ("end", 0x5AFE, [])
+          and launch(r, 5, quiet, 0.5) == ("no", -10, []))
     print("PASS" if not bad else "FAILED")
     return 1 if bad else 0
 
@@ -435,7 +559,7 @@ def main():
     b.add_argument("--level", type=int, default=LEVEL,
                    help=f"the image level the module needs ({LEVEL}: image 4 on; 2: image 5 on, hop; "
                         f"3: image 6 on, tx_on; 4: image 7 on, tx_pa_max and batt; 5: image 8 on, bt; "
-                        f"{LEVEL_MAX}: image 9 on, enc and bus_retime)")
+                        f"6: image 9 on, enc and bus_retime; {LEVEL_MAX}: image 10 on, app_data)")
     b.add_argument("--lint", choices=["fail", "expect", "off"], default="fail",
                    help="what to do when the linked code shows one of the compiler's known faults "
                         "(pi32_lint.py): fail (no file is written), expect (a test module that "
@@ -446,6 +570,11 @@ def main():
     s.add_argument("-o", "--out", required=True)
     s.add_argument("--key-file", default=KEY_FILE)
     s.add_argument("--serial", type=lambda x: int(x, 0))
+    d = sub.add_parser("data")
+    d.add_argument("data")
+    d.add_argument("-o", "--out", required=True)
+    d.add_argument("--key-file", default=KEY_FILE)
+    d.add_argument("--serial", type=lambda x: int(x, 0))
     ln = sub.add_parser("lines")
     ln.add_argument("image")
     sub.add_parser("selftest")
@@ -465,6 +594,11 @@ def main():
               f"{facts['statics']}, {facts['ram_left']} bytes of the arena left for it)")
         if found and a.lint == "expect":
             print(f"{a.out}: carries {len(found)} of the compiler's faults, as expected:\n{pi32_lint.report(found)}")
+        return 0
+    if a.cmd == "data":
+        out = data_blob(open(a.data, "rb").read(), picmod.read_key(a.key_file), a.serial)
+        open(a.out, "wb").write(out)
+        print(f"{a.out}: {len(out)} bytes, {len(out) - 24} of data, signed")
         return 0
     img = open(a.image, "rb").read()
     if a.cmd == "sign":

@@ -161,7 +161,12 @@ runner checks everything before it keys. The checks, in code:
     tune the image's receiver and read the level there; "ask": "mod" with "module" and its
     "sha256" sends a RAM module built by radios/uv5rmini/tools/mini_mod.py, signed here with the
     module key, and passes when it returned ("expect": "hung": when the watchdog ended it and
-    the image came back up); none writes anything to the radio's flash. mini.saver (Jeff,
+    the image came back up); none of those writes anything to the radio's flashes. Image 10 on:
+    "ask": "store" with "slot" (1-7), "name" (what the launcher shows), "module" and its "sha256"
+    (and "data", a file of bytes signed here, with its "data_sha256") keeps an app in the upper
+    megabyte of the Mini's settings flash, which the image itself checks blank before it first
+    writes there and never writes outside; "ask": "apps" lists them; "ask": "app" with "slot"
+    runs one as the launcher does (as "mod", with "seconds" and "expect"). mini.saver (Jeff,
     2026-12-09: the screensaver "run when the mini is not busy") switches the idle screensaver
     on ("set": "on", with its "module", radios/uv5rmini/mod/saver.c built, its "sha256" and
     "idle_min", 2-240, default 10) or off ("set": "off", which also wakes one that runs): while
@@ -1461,7 +1466,20 @@ def mini_image_path(image):
     return mini_dir(*image.split("/"))
 
 
-MINI_ASKS = ("id", "update", "watch", "grab", "tune", "rx", "mod", "stop")
+MINI_ASKS = (
+    "id",
+    "update",
+    "watch",
+    "grab",
+    "tune",
+    "rx",
+    "mod",
+    "stop",
+    "store",
+    "apps",
+    "app",
+)
+MINI_APP_NAME_RE = re.compile(r"[A-Za-z0-9]{1,10}")
 MINI_WATCH_MAX_S = 2400            # as the armed waits: the person may be a while getting to the radio
 MINI_MOD_MAX_S = 2400              # a RAM module's run, at most: as the armed waits (a module that waits for a
 #                                   person, as the keyboard host does for a keyboard, is read for its whole run)
@@ -1487,7 +1505,37 @@ def check_mini_step(step, what, problems):
             problems.append(f"{what}: ask: \"id\" (the image's report line), \"update\" (restart into the"
                             " update core), \"watch\" (the key changes for \"seconds\"), \"grab\" (the screen),"
                             " \"tune\" (receive on \"hz\"), \"rx\" (the level there), \"mod\" (run a RAM"
-                            " \"module\") or \"stop\" (end the module that runs)")
+                            " \"module\"), \"stop\" (end the module that runs), \"store\" (keep a \"module\" as app"
+                            " \"slot\" under \"name\", image 10), \"apps\" (list them) or \"app\" (run app \"slot\")")
+        elif step["ask"] in ("store", "app"):
+            slot = step.get("slot")
+            if not isinstance(slot, int) or isinstance(slot, bool) or not 1 <= slot <= 7:
+                problems.append(f"{what}: slot: the app's place, 1..7")
+            if step["ask"] == "store":
+                if not MINI_APP_NAME_RE.fullmatch(str(step.get("name", ""))):
+                    problems.append(f"{what}: name: what the launcher shows, A-Z 0-9, 1..10 characters")
+                if not (isinstance(step.get("module"), str) and step["module"].strip().endswith((".m5u", ".m5m"))):
+                    problems.append(f"{what}: module: what radios/uv5rmini/tools/mini_mod.py build wrote (.m5u), or a"
+                                    " signed .m5m")
+                if not HEX_RE.match(str(step.get("sha256", ""))):
+                    problems.append(f"{what}: sha256: the module file's, 64 lower-case hex")
+                if ("data" in step) != ("data_sha256" in step) or ("data" in step and (
+                        not isinstance(step["data"], str) or not HEX_RE.match(str(step["data_sha256"])))):
+                    problems.append(f"{what}: data (a file of bytes, signed here) goes with its data_sha256")
+                for k in ("seconds", "expect", "hz"):
+                    if k in step:
+                        problems.append(f"{what}: {k} not with ask \"store\"")
+            else:
+                w = step.get("seconds", 30)
+                if step.get("expect", "end") not in MINI_MOD_ENDS:
+                    problems.append(f"{what}: expect: \"end\", \"hung\" or \"running\"")
+                if not isinstance(w, int) or isinstance(w, bool) or not 5 <= w <= MINI_MOD_MAX_S:
+                    problems.append(f"{what}: seconds: whole seconds 5..{MINI_MOD_MAX_S} for the app's run")
+                elif step.get("timeout", STEP_TIMEOUT[do]) < w + 30:
+                    problems.append(f"{what}: timeout must cover seconds plus 30 s")
+                for k in ("module", "name", "data", "hz"):
+                    if k in step:
+                        problems.append(f"{what}: {k} not with ask \"app\"")
         elif step["ask"] == "mod":
             w = step.get("seconds", 30)
             if not (isinstance(step.get("module"), str) and step["module"].strip().endswith((".m5u", ".m5m"))):
@@ -1502,8 +1550,8 @@ def check_mini_step(step, what, problems):
                 problems.append(f"{what}: seconds: whole seconds 5..{MINI_MOD_MAX_S} for the module's run")
             elif step.get("timeout", STEP_TIMEOUT[do]) < w + 30:
                 problems.append(f"{what}: timeout must cover seconds plus 30 s")
-        elif "module" in step or "expect" in step:
-            problems.append(f"{what}: module and expect only with ask \"mod\"")
+        elif "module" in step or "expect" in step or "slot" in step:
+            problems.append(f"{what}: module, expect and slot only with ask \"mod\", \"store\" or \"app\"")
         elif step["ask"] == "tune":
             hz = step.get("hz")
             if not isinstance(hz, int) or isinstance(hz, bool) or not MINI_HZ[0] <= hz <= MINI_HZ[1]:
@@ -1569,6 +1617,8 @@ def check_mini_stage(step, what, problems):
     check_commit(step, what, problems)
     if not (isinstance(step.get("battery"), str) and 0 < len(step["battery"].strip()) <= 200):
         problems.append(f"{what}: battery: Jeff's word on the battery, 1-200 characters (it goes into the flash jobs)")
+    if "boot" in step and not isinstance(step["boot"], bool):
+        problems.append(f"{what}: boot: true or false (true: trial image 3, the system image at every power-on)")
 
 
 USB_IDS_RE = re.compile(r"[0-9a-f]{4}:[0-9a-f]{4}")
@@ -1933,6 +1983,37 @@ def mini_step(ctx, step, env, timeout):
                 return 0, None
             got = re.findall(r"^(MODULE (?:END|HUNG|RUNNING|REFUSED)[^\n]*|NO MODULE[^\n]*)", text, re.M)
             return 1, (got[-1] if got else "no BLOWFANG system image answered on that cable")
+        if step["ask"] == "store":
+            # (image 10) the module, and its data signed as M5D, kept in the settings flash's upper
+            # megabyte as app "slot": the only step that writes there, and only there
+            files = [(step["module"], step["sha256"])] + ([(step["data"], step["data_sha256"])] if "data" in step else [])
+            for f, want in files:
+                f = os.path.expanduser(f)
+                if not os.path.isfile(f):
+                    raise Refused(f"no {f}")
+                if sha256(f) != want:
+                    raise Refused(f"{f}: sha256 {sha256(f)}, not the job's {want}")
+            argv += [str(step["slot"]), step["name"]] + [os.path.expanduser(f) for f, _ in files]
+            up = sum(os.path.getsize(os.path.expanduser(f)) for f, _ in files) // 96 * 0.5
+            rc, why, text = mini_run(ctx, argv, 60 + up, env, "mini-system.out")
+            if why:
+                return 1, why
+            if rc == 0 and "APP KEPT" in text:
+                return 0, None
+            got = re.findall(r"^(APP NOT KEPT[^\n]*|NO APP[^\n]*)", text, re.M)
+            return 1, (got[-1] if got else "no image 10 answered on that cable")
+        if step["ask"] == "app":
+            argv += [str(step["slot"]), str(step.get("seconds", 30))]
+            if step.get("expect") == "running":
+                argv.append("stay")
+            want = {"end": "MODULE END", "hung": "MODULE HUNG", "running": "MODULE RUNNING"}[step.get("expect", "end")]
+            rc, why, text = mini_run(ctx, argv, step.get("seconds", 30) + 20, env, "mini-system.out")
+            if why:
+                return 1, why
+            if want in text:
+                return 0, None
+            got = re.findall(r"^(MODULE (?:END|HUNG|RUNNING)[^\n]*|APP NOT RUN[^\n]*)", text, re.M)
+            return 1, (got[-1] if got else "no image 10 answered on that cable")
         if step["ask"] == "stop":
             # BFMX: the module that runs gets the word at its next poll and returns; the image is back
             rc, why, text = mini_run(ctx, argv, 40, env, "mini-system.out")
@@ -1950,7 +2031,7 @@ def mini_step(ctx, step, env, timeout):
         if why:
             return 1, why
         marks = {"id": "REPORT", "update": "RESTART", "watch": "WATCHED", "grab": "GRABBED", "tune": "TUNED",
-                 "rx": "LEVEL"}
+                 "rx": "LEVEL", "apps": "APPS"}
         if rc == 0 and marks[step["ask"]] in text:
             if step["ask"] == "id":
                 m = MINI_REPORT_RE.search(text)
@@ -2008,7 +2089,8 @@ def mini_stage_step(ctx, step, env, timeout):
     """mini.stage: radios/uv5rmini/tools/stage_trial.py from the job's checkout. It fetches the
     pinned N39 image if hamlet has none, builds the two trial images under
     ~/blowfang-work/uv5rmini/images and writes the flash jobs under
-    ~/blowfang-work/runs/mini-trial-COMMIT (each a local submit, on Jeff's go)"""
+    ~/blowfang-work/runs/mini-trial-COMMIT (each a local submit, on Jeff's go); "boot": true
+    stamps the odd image 3 (image 10 on: the system image at every power-on)"""
     core = os.path.expanduser(step["core"])
     if not os.path.isfile(core):
         raise Refused(f"no {core}")
@@ -2017,7 +2099,8 @@ def mini_stage_step(ctx, step, env, timeout):
     co = job_checkout(ctx.job)
     tool = os.path.join(co, "radios", "uv5rmini", "tools", "stage_trial.py")
     rc, why, text = mini_run(ctx, [py(), tool, "--core", core, "--commit", step["commit"],
-                                   "--battery", step["battery"].strip(), "--work", work(), "--checkout", co],
+                                   "--battery", step["battery"].strip(), "--work", work(), "--checkout", co]
+                             + (["--boot"] if step.get("boot") else []),
                              timeout, env, "mini-stage.out")
     if why:
         return 1, why
@@ -5029,6 +5112,8 @@ def sample_jobs(tmp, co, key):
         ("Mini: an image outside its folder", J("bad-minipath", {"do": "mini.flash", "kind": "trial", "image": "../x.ufw", "sha256": "1" * 64, "commit": "ccfa9b7", "battery": "full"}, freq_mhz="bench"), False),
         ("Mini: an armed wait whose timeout ends inside it", J("bad-miniwait", {"do": "mini.identify", "wait_s": 2400}, freq_mhz="bench", minutes=55), False),
         ("Mini: staging the trial from a built core", J("ok-ministage", {"do": "mini.stage", "core": "/tmp/core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full"}, freq_mhz="bench"), True),
+        ("Mini: staging image 10's trial (stamp 3)", J("ok-ministageboot", {"do": "mini.stage", "core": "/tmp/core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full", "boot": True}, freq_mhz="bench"), True),
+        ("Mini: staging with boot not a yes or no", J("bad-ministageboot", {"do": "mini.stage", "core": "/tmp/core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full", "boot": "yes"}, freq_mhz="bench"), False),
         ("Mini: staging without the core's sha256", J("bad-ministage", {"do": "mini.stage", "core": "/tmp/core.bin", "commit": "ccfa9b7", "battery": "Jeff: full"}, freq_mhz="bench"), False),
         ("Mini: telemetry with an option", J("bad-minidiag", {"do": "mini.diag", "args": ["--raw"]}, freq_mhz="bench"), False),
         ("Mini: the system image's report, then back to the update core", J("ok-minisys", {"do": "mini.system", "ask": "id"}, {"do": "mini.system", "ask": "update"}, {"do": "mini.identify"}, freq_mhz="bench"), True),
@@ -5039,6 +5124,9 @@ def sample_jobs(tmp, co, key):
         ("Mini: a screen grab with seconds", J("bad-minigrab", {"do": "mini.system", "ask": "grab", "seconds": 30}, freq_mhz="bench"), False),
         ("Mini: tune, read the level, run a RAM module", J("ok-minimod", {"do": "mini.system", "ask": "tune", "hz": 440850000}, {"do": "mini.system", "ask": "rx"}, {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.m5u", "sha256": "5" * 64}, {"do": "mini.system", "ask": "mod", "module": "/tmp/hang.m5u", "sha256": "6" * 64, "expect": "hung"}, freq_mhz="bench"), True),
         ("Mini: a module without its sha256", J("bad-minimod", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.m5u"}, freq_mhz="bench"), False),
+        ("Mini: keep SURF and RAGTIME as apps with data, list them, run one", J("ok-miniapps", {"do": "mini.system", "ask": "store", "slot": 1, "name": "SURF", "module": "/tmp/surf.m5u", "sha256": "5" * 64}, {"do": "mini.system", "ask": "store", "slot": 2, "name": "RAGTIME", "module": "/tmp/chat.m5u", "sha256": "6" * 64, "data": "/tmp/tts.bin", "data_sha256": "7" * 64}, {"do": "mini.system", "ask": "apps"}, {"do": "mini.system", "ask": "app", "slot": 1, "seconds": 60, "timeout": 100, "expect": "running"}, freq_mhz="bench"), True),
+        ("Mini: an app in place 8, with a name too long", J("bad-miniapp8", {"do": "mini.system", "ask": "store", "slot": 8, "name": "ABCDEFGHIJK", "module": "/tmp/surf.m5u", "sha256": "5" * 64}, freq_mhz="bench"), False),
+        ("Mini: data without its sha256", J("bad-miniappd", {"do": "mini.system", "ask": "store", "slot": 1, "name": "X", "module": "/tmp/surf.m5u", "sha256": "5" * 64, "data": "/tmp/tts.bin"}, freq_mhz="bench"), False),
         ("Mini: a module as C source", J("bad-minimodc", {"do": "mini.system", "ask": "mod", "module": "/tmp/hello.c", "sha256": "5" * 64}, freq_mhz="bench"), False),
         ("Mini: a tune outside the receiver", J("bad-minitune", {"do": "mini.system", "ask": "tune", "hz": 900000000}, freq_mhz="bench"), False),
         ("Mini: the level module in the background while the Pluto's ladder goes out on 440.850", J("ok-minilevels", {"do": "mini.system", "ask": "tune", "hz": 440850000}, {"do": "mini.system", "ask": "mod", "module": "/tmp/levels.m5u", "sha256": "5" * 64, "seconds": 150, "timeout": 180, "background": True}, {"do": "wait", "seconds": 10}, {"do": "pluto", "args": ["steps", wav, "--gains", "-70,-60,-50,-40"]}, freq_mhz=440.850), True),

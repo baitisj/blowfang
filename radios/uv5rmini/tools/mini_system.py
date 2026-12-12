@@ -41,10 +41,22 @@
                                           MODULE END and what it returned (exit 0), MODULE HUNG
                                           when it would not stop and the watchdog ended it (3),
                                           or NO MODULE RUNNING (1)
+    python3 mini_system.py PORT store N NAME FILE [DATA] [KEYFILE]
+                                          (image 10 on) keep a module as app N (1..7) in the
+                                          settings flash's upper megabyte, shown on the
+                                          launcher as NAME (A-Z 0-9, up to 10), and DATA (a
+                                          file of bytes, signed here as M5D) behind it. FILE
+                                          is signed as for mod. APP KEPT (exit 0) or APP NOT
+                                          KEPT and why (1)
+    python3 mini_system.py PORT apps      (image 10 on) the apps kept: APPS 1=SURF 2=- ...
+    python3 mini_system.py PORT app N [SECONDS] [stay]
+                                          (image 10 on) run app N as the launcher does; then as
+                                          mod (MODULE END ...), or APP NOT RUN and why (1)
     python3 mini_system.py selftest       this tool against a stand-in for the port, no radio
 
-Only those words are sent (`watch` sends "BFID" once, then only listens). None writes anything
-to the radio's flash: "BFID" is answered with one line, "BFSG" with the screen, "BFUP" with
+Only those words are sent (`watch` sends "BFID" once, then only listens). None but store writes
+anything to the radio's flashes (store writes the settings flash's upper megabyte only,
+radios/uv5rmini/system/store.c): "BFID" is answered with one line, "BFSG" with the screen, "BFUP" with
 "BFSY n restart" and a restart after which the update core answers the flasher's pings without
 a key being held (radios/uv5rmini/system/main.c). A module lives in RAM and is gone at the next
 restart (radios/uv5rmini/system/arena.c).
@@ -593,9 +605,66 @@ def run_module(port, path, key_file, out=print, run_s=120.0, stay=False):
     return 3
 
 
+def store_app(port, slot, name, path, data_path, key_file, out=print):
+    """keep the module in `path` (and the bytes in `data_path`, signed as data) as app `slot`:
+    the exit code, after the lines `out` got"""
+    try:
+        img = open(path, "rb").read()
+        key = mini_mod.picmod.read_key(key_file)
+        if not mini_mod.is_signed(img):
+            img = mini_mod.sign(img, key)
+        mini_mod.parts(img)
+        blob = mini_mod.data_blob(open(data_path, "rb").read(), key) if data_path else None
+    except (OSError, ValueError) as e:
+        out(f"NO APP: {e}")
+        return 2
+    try:
+        n = mini_mod.store(port, img, slot, name)
+        out(f"module kept as app {slot} {name.upper()}: {n} bytes")
+        if blob:
+            n = mini_mod.store(port, blob, slot)
+            out(f"data kept behind it: {n} bytes")
+    except mini_mod.Failed as e:
+        out(f"APP NOT KEPT: {e}")
+        return 1
+    got = mini_mod.apps(port)
+    out(f"APP KEPT {slot} {name.upper()}" + (f"; apps: {got}" if got else ""))
+    return 0
+
+
+def run_app(port, slot, out=print, run_s=120.0, stay=False):
+    """run app `slot` as the launcher does: the exit code, after the lines `out` got"""
+    t0 = time.monotonic()
+    try:
+        how, value, own = mini_mod.launch(port, slot, out, run_s, stay)
+    except mini_mod.Failed as e:
+        out(f"APP NOT RUN: {e}")
+        return 1
+    took = time.monotonic() - t0
+    if how == "no":
+        out(f"APP NOT RUN {value}: {mini_mod.STORE_REFUSALS.get(value, mini_mod.REFUSALS.get(value, 'a code this tool does not know'))}")
+        return 1
+    if how == "end":
+        out(f"MODULE END {value:08X} ({len(own)} lines of its own, {took:.1f} s)")
+        return 0
+    if how == "running":
+        out(f"MODULE RUNNING ({len(own)} lines of its own so far, {took:.1f} s): left running, \"stop\" ends it")
+        return 0
+    out(f"MODULE HUNG {value:08X}: the watchdog ended it and the image came back up ({took:.1f} s)")
+    return 3
+
+
 def main(argv):
     if argv[1:] == ["selftest"]:
         return selftest()
+    storing = len(argv) in (6, 7, 8) and argv[2] == "store" and argv[3] in "1234567" and len(argv[3]) == 1 \
+        and re.fullmatch(r"[A-Za-z0-9]{1,10}", argv[4]) is not None
+    launching = len(argv) in (4, 5, 6) and argv[2] == "app" and argv[3] in "1234567" and len(argv[3]) == 1
+    app_stay = launching and argv[-1] == "stay"
+    if app_stay:
+        argv = argv[:-1]
+    app_s = int(argv[4]) if launching and len(argv) == 5 and argv[4].isdigit() else 120
+    launching = launching and (len(argv) == 4 or argv[4].isdigit()) and 5 <= app_s <= 2400
     watching = len(argv) == 4 and argv[2] == "watch" and argv[3].isdigit() and 1 <= int(argv[3]) <= 2400
     grabbing = len(argv) in (3, 4) and argv[2] == "grab" and (len(argv) == 3 or argv[3].endswith(".png"))
     tuning = len(argv) == 4 and argv[2] == "tune" and argv[3].isdigit() and 8 <= len(argv[3]) <= 9
@@ -607,8 +676,8 @@ def main(argv):
     if module and len(argv) > 4 and argv[4].isdigit():      # SECONDS: how long the module's run may take
         mod_s = int(argv.pop(4))
     module = module and len(argv) in (4, 5) and 5 <= mod_s <= 2400
-    if not (watching or grabbing or tuning or module) and (len(argv) != 3
-                                                           or argv[2] not in ("id", "update", "rx", "stop")):
+    if not (watching or grabbing or tuning or module or storing or launching) and (
+            len(argv) != 3 or argv[2] not in ("id", "update", "rx", "stop", "apps")):
         print(__doc__)
         return 2
     import serial
@@ -648,6 +717,19 @@ def main(argv):
                               run_s=mod_s + (0.0 if stay else 10.0), stay=stay)
         if argv[2] == "stop":
             return stop_module(s)
+        if storing:
+            data = argv[6] if len(argv) >= 7 and not argv[6].endswith(".key") else None
+            keyf = argv[-1] if argv[-1].endswith(".key") else mini_mod.KEY_FILE
+            return store_app(s, int(argv[3]), argv[4], argv[5], data, keyf)
+        if launching:
+            return run_app(s, int(argv[3]), run_s=app_s + (0.0 if app_stay else 10.0), stay=app_stay)
+        if argv[2] == "apps":
+            got = mini_mod.apps(s)
+            if got is None:
+                print("NO SYSTEM IMAGE ANSWERED: no apps line (image 10 on answers BFMQ)")
+                return 1
+            print("APPS " + " ".join(f"{k}={v}" for k, v in sorted(got.items())))
+            return 0
         if tuning:
             got = ask_tune(s, argv[3])
             if not got:

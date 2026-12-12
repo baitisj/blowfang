@@ -270,16 +270,22 @@ class FlashChip:
 class SettingsFlash:
     """The external settings flash on SPI1 (select PA3), for a harness that lets the image or a
     module read it. It answers the ID (9F) and a read (03, three address bytes) and fails the
-    run on any other command: nothing of ours writes this chip."""
+    run on any other command: nothing of ours writes this chip, but for the app store of image 10
+    (system/store.c). With `writable` (start, end) it also takes write enable (06), the status
+    (05), a 4 KB sector erase (20) and a page program (02) as the chip does them, inside that
+    range only: anything else written, or a change without write enable, fails the run."""
     JEDEC = bytes([0xC4, 0x60, 0x15])
     SIZE = 0x200000
+    WRITES = (0x05, 0x06, 0x20, 0x02)
 
-    def __init__(self, parts=None):
+    def __init__(self, parts=None, writable=None):
         self.data = bytearray(b"\xff" * self.SIZE)
         for at, b in (parts or {}).items():
             self.data[at:at + len(b)] = b
         self.sent, self.given, self.selected = [], 0, False
         self.reads = []                         # (command, address, bytes given) for each select
+        self.writable, self.wel = writable, False
+        self.changes = []                       # (command, address, bytes) for each erase or program
 
     def select(self, level):
         if level == 0 and not self.selected:
@@ -287,24 +293,60 @@ class SettingsFlash:
         elif level != 0 and self.selected:
             self.selected = False
             if self.sent:
-                addr = int.from_bytes(bytes(self.sent[1:4]), "big") if self.sent[0] == 0x03 else None
+                addr = int.from_bytes(bytes(self.sent[1:4]), "big") if self.sent[0] in (0x03, 0x20, 0x02) else None
                 self.reads.append((self.sent[0], addr, self.given))
+                self.done(self.sent[0], addr)
+
+    def done(self, cmd, addr):
+        """a write enable, an erase or a program at the end of its select"""
+        if cmd == 0x06:
+            self.wel = True
+            return
+        if cmd not in (0x20, 0x02):
+            return
+        lo, hi = self.writable
+        if not self.wel:
+            raise Fail(f"settings flash: command {cmd:#04x} at {addr:#x} without write enable")
+        self.wel = False
+        if cmd == 0x20:
+            if len(self.sent) != 4:
+                raise Fail(f"settings flash: an erase with {len(self.sent)} bytes")
+            at = addr & ~0xFFF
+            if not lo <= at < hi:
+                raise Fail(f"settings flash: erase at {addr:#x}, outside {lo:#x}..{hi:#x}")
+            self.data[at:at + 0x1000] = b"\xff" * 0x1000
+            self.changes.append((cmd, at, 0x1000))
+            return
+        body = self.sent[4:]
+        if not body or len(body) > 256:
+            raise Fail(f"settings flash: a page program of {len(body)} bytes")
+        for i, v in enumerate(body):
+            at = (addr & ~0xFF) | ((addr + i) & 0xFF)
+            if not lo <= at < hi:
+                raise Fail(f"settings flash: program at {at:#x}, outside {lo:#x}..{hi:#x}")
+            self.data[at] &= v
+        self.changes.append((cmd, addr, len(body)))
 
     def put(self, v):
         if self.given:
             raise Fail("settings flash: a byte sent behind the bytes it gave")
         self.sent.append(v)
-        if self.sent[0] not in (0x9F, 0x03):
-            raise Fail(f"settings flash: command {self.sent[0]:#04x}; only the ID (9F) and a read (03) are ours")
-        if len(self.sent) > (4 if self.sent[0] == 0x03 else 1):
+        ours = (0x9F, 0x03) + (self.WRITES if self.writable else ())
+        if self.sent[0] not in ours:
+            raise Fail(f"settings flash: command {self.sent[0]:#04x}; only the ID (9F) and a read (03) are ours"
+                       + (", and the store's 05 06 20 02" if self.writable else ""))
+        most = {0x03: 4, 0x20: 4, 0x02: 4 + 256}.get(self.sent[0], 1)
+        if len(self.sent) > most:
             raise Fail(f"settings flash: {len(self.sent)} bytes sent behind command {self.sent[0]:#04x}")
 
     def get(self):
-        if not self.sent or (self.sent[0] == 0x03 and len(self.sent) != 4):
+        if not self.sent or (self.sent[0] == 0x03 and len(self.sent) != 4) or self.sent[0] in (0x06, 0x20, 0x02):
             raise Fail("settings flash: asked for a byte before a whole command")
         k, self.given = self.given, self.given + 1
         if self.sent[0] == 0x9F:
             return self.JEDEC[k % 3]
+        if self.sent[0] == 0x05:
+            return 2 if self.wel else 0
         return self.data[(int.from_bytes(bytes(self.sent[1:4]), "big") + k) % self.SIZE]
 
 
@@ -1165,11 +1207,15 @@ def main():
     ap.add_argument("--trial", action="store_true",
                     help="a trial image (trial.S): start at the other firmware's entry, 0x01E00100; "
                          "ping then means the keys are held")
-    ap.add_argument("--after-update", choices=["succ", "fail", "badcrc", "request", "again"],
+    ap.add_argument("--after-update", choices=["succ", "fail", "badcrc", "request", "again", "booting"],
                     help="started with the keys up and a result record in RAM: the cable loader's (succ, "
                          "fail, badcrc; a trial image with an odd stamp enters its core once after a "
                          "success and starts the system image behind it) or a system image's request "
-                         "for update mode (request; any image)")
+                         "for update mode (request; any image); or the record the trial core leaves while "
+                         "it starts the system image at power-on (booting): the other firmware, once (pass)")
+    ap.add_argument("--exit-held", action="store_true",
+                    help="EXIT held at power-on: a trial image whose stamp starts the system image at "
+                         "power-on starts the other firmware instead (pass)")
     ap.add_argument("--knob", action="store_true",
                     help="with ping: before the ping the power knob is turned off (PB10 must be let go) "
                          "and on again (PB10 held again), and the core must then answer")
@@ -1218,6 +1264,8 @@ def main():
                      continuous={6: 0xBB, 7: 0xEB}.get(o.sfc_mode))
     cpu = make_machine(sim, chip, o)
     mem = cpu.mem
+    if o.exit_held:
+        mem.keys.add((0, 0))                    # EXIT: column PA6, row PC2
     elf = o.elf.read_bytes()
     exe = read_exec(elf)
     mem.loading = True
@@ -1243,7 +1291,8 @@ def main():
         # what the loader's last act leaves (uart_user.bin: record cleared, result at +4, the
         # kind of update at +6, CRC16 of the 78 bytes after the checksum)
         rec = bytearray(80)
-        struct.pack_into("<HH", rec, 4, {"fail": 0x5A04, "request": 0x5AB1, "again": 0x5AB2}.get(o.after_update, 0x5A02), 0x5A04)
+        struct.pack_into("<HH", rec, 4, {"fail": 0x5A04, "request": 0x5AB1, "again": 0x5AB2,
+                                         "booting": 0x5AB3}.get(o.after_update, 0x5A02), 0x5A04)
         struct.pack_into("<H", rec, 0, mi.crc16(bytes(rec[2:])) ^ (1 if o.after_update == "badcrc" else 0))
         left = bytes(rec)
         mem.write(UPDATA_PARM_AT, left)
@@ -1412,8 +1461,9 @@ def main():
     bad = []
     if err:
         bad.append(err)
-    # a trial image first reads the keys (about 6,000 instructions) on the bootloader's stack
-    first = (20_000 if o.after_update else 12_000) if o.trial else 200
+    # a trial image first reads the keys (about 6,000 instructions) on the bootloader's stack,
+    # then the record's checksum (and, at a power-on that starts the system image, EXIT)
+    first = (20_000 if o.after_update or o.scenario == "system" else 12_000) if o.trial else 200
     if left is not None and o.scenario != "pass":
         # entered with no key held: only through the record, and the record must be spoiled
         # before the core's first instruction, so that it acts once
@@ -1425,7 +1475,13 @@ def main():
                           got[6:8] != {"request": b"\x02\xbf", "again": b"\x03\xbf"}.get(o.after_update, b"\x01\xbf")):
             bad.append("after an update: the record was not spoiled, with the reason, before the core was entered")
     if o.scenario == "pass":
-        if left is not None and mem.read(UPDATA_PARM_AT, 80) != left:
+        if o.after_update == "booting":
+            # a restart while the system image was starting: the record spoiled (its checksum
+            # zeroed, nothing else), so that the next power-on starts the system again
+            got = mem.read(UPDATA_PARM_AT, 80)
+            if got[0:2] != b"\0\0" or got[2:] != left[2:]:
+                bad.append("after a restart during the system's start: the record was not spoiled, and only that")
+        elif left is not None and mem.read(UPDATA_PARM_AT, 80) != left:
             bad.append("keys up: the result record was changed although the core was not entered")
         if ended != "system" or passed.get("call") != (BOOT_ARG, BOOT_SP):
             bad.append(f"keys up: the other firmware was not entered as the bootloader would ({ended}, {passed})")
@@ -1465,6 +1521,17 @@ def main():
         bad.append("status registers written without a write-protect record")
 
     if o.scenario == "system":
+        if o.trial and not o.after_update:
+            # power-on, a stamp that starts the system image: the record the core leaves for
+            # the trial's entry to find if a restart comes before the system takes it away
+            got = mem.read(UPDATA_PARM_AT, 80)
+            want = bytearray(80)
+            struct.pack_into("<HH", want, 4, 0x5AB3, 0x5A04)
+            struct.pack_into("<H", want, 0, mi.crc16(bytes(want[2:])))
+            if got != bytes(want):
+                bad.append(f"power-on: the record at the system's entry is {got[:8].hex()}, not 'booting' with its checksum")
+            if word(mem, syms["core_entry_reason"]) != 4:
+                bad.append("core_entry_reason is not 4 (power-on)")
         if ended != "system":
             bad.append("the core did not reach the system image's entry")
         elif cpu.R[0] != syms["boot_info"]:

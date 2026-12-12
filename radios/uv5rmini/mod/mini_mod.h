@@ -25,11 +25,12 @@
 #include "mm_arena.h"                   /* MM_ARENA, MM_ARENA_SIZE */
 
 #define MM_ABI 1
-#define MM_LEVEL 6                      /* the newest image's level: 1 image 4, 2 image 5 (hop),
+#define MM_LEVEL 7                      /* the newest image's level: 1 image 4, 2 image 5 (hop),
                                            3 image 6 (the guarded transmitter), 4 image 7 (the
                                            radio's own power limit and its battery), 5 image 8
                                            (Bluetooth in the image), 6 image 9 (sotto squish in
-                                           the image, the radio chip's bus timed again) */
+                                           the image, the radio chip's bus timed again), 7 image
+                                           10 (apps in the settings flash, their data) */
 /* The level a module needs is given when it is built (tools/mini_mod.py build --level N, 1
    when nothing is said): it goes into the module's head, where an older image refuses it, and
    into MM_NEED_LEVEL for the module's own code. */
@@ -167,6 +168,14 @@ typedef struct mm_api {
      next one. Eight wait at most: a ninth waits for the oldest. say sends what waits first, so
      the order holds. Lines still waiting when the watchdog ends a module are lost. */
   void (*say_q)(const char *s);
+  /* level 7 (image 10) on. An app the launcher runs from the settings flash may keep data beside
+     it there (tools/mini_mod.py data: an M5D block signed as modules are, checked right through
+     before the app starts), read here without taking RAM: n bytes from off into buf, the bytes
+     given (fewer at the end, 0 past it, for a module that came over the cable, or while a block of
+     pixels is open: the flash shares SPI1 with the panel); n 0 gives the data's length. About
+     1 us a byte. MENU held a second stops a module (poll says so) and opens the launcher; MENU
+     pressed for less reaches keys() when it is let go. */
+  uint32_t (*app_data)(uint32_t off, void *buf, uint32_t n);
 } mm_api_t;
 #define MM_TX_PA_MAX 0x20u              /* tx_on's clamp at level 3, and without a calibration */
 /* The battery's 10-bit reading in millivolts, on the stock firmware's own scale: its voltage

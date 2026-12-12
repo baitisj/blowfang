@@ -344,20 +344,41 @@ int __wrap_uECC_shared_secret(const u8 *pub, const u8 *priv, u8 *secret, const v
  * event: type, three bytes> t0=<image clock at bt_run> heap=<bytes> ecdh=<kind<<30 | ms>". */
 void bt_crumb_say(void) {
   volatile u32 *c = CRUMB;
-  char t[200], *p;
+  /* the words in the order said, their names, and which are said in hex (a table: image 10
+   * needed the flash this saves) */
+  static const char *const name[] = {
+    "bt crumb h=",
+    " ms=",
+    " loop=",
+    " isr=",
+    " tm=",
+    " msg=",
+    " ev=",
+    " evl=",
+    " t0=",
+    " heap=",
+    " ecdh=",
+  };
+  static const u8 word[] = {
+    CR_HIST,
+    CR_MS,
+    CR_LOOP,
+    CR_ISR,
+    CR_TIMER,
+    CR_MSG,
+    CR_EV,
+    CR_EVLAST,
+    CR_T0,
+    CR_HEAP,
+    CR_ECDH,
+  };
+  const u32 in_hex = 1u << 0 | 1u << 4 | 1u << 7 | 1u << 10;
+  char t[200], *p = t;
   if (c[CR_MAGIC] != CRUMB_MAGIC) return;
-  p = mm_hex(mm_put(t, "bt crumb h="), c[CR_HIST], 8);
-  p = mm_int(mm_put(p, " ms="), (int32_t)c[CR_MS]);
-  p = mm_int(mm_put(p, " loop="), (int32_t)c[CR_LOOP]);
-  p = mm_int(mm_put(p, " isr="), (int32_t)c[CR_ISR]);
-  p = mm_hex(mm_put(p, " tm="), c[CR_TIMER], 8);
-  p = mm_int(mm_put(p, " msg="), (int32_t)c[CR_MSG]);
-  p = mm_int(mm_put(p, " ev="), (int32_t)c[CR_EV]);
-  p = mm_hex(mm_put(p, " evl="), c[CR_EVLAST], 8);
-  p = mm_int(mm_put(p, " t0="), (int32_t)c[CR_T0]);
-  p = mm_int(mm_put(p, " heap="), (int32_t)c[CR_HEAP]);
-  p = mm_hex(mm_put(p, " ecdh="), c[CR_ECDH], 8);
-  (void)p;
+  for (u32 i = 0; i < sizeof(word); i++) {
+    p = mm_put(p, name[i]);
+    p = (in_hex >> i) & 1u ? mm_hex(p, c[word[i]], 8) : mm_int(p, (int32_t)c[word[i]]);
+  }
   c[CR_MAGIC] = 0;
   line(t);
 }

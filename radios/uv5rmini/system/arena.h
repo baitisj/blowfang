@@ -10,6 +10,10 @@ void arena_rx(const u8 *b, u32 len);    /* what arrived on the cable, from the r
  * that was loaded. 1 when a module ran: the receiver and the screen are the caller's to put
  * back. */
 int arena_poll(void);
+/* image 10: app n (1..7) from the settings flash, run as a module (1), or store.h's error */
+int arena_launch(u32 n);
+void arena_app_name(u32 n, char *out);  /* its name (up to 10 characters), "-" for none */
+extern u8 arena_menu;                   /* the launcher is wanted: MENU held while a module ran */
 char arena_state(void);                 /* for the report's mod=: 0 nothing yet, 1 one is being
                                            loaded, 2 the last one ran and returned, 3 it was
                                            refused, 4 the watchdog ended it, 5 one is running */

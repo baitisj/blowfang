@@ -4,7 +4,7 @@
 
     python3 stage_trial.py --core core.bin --commit SHA --battery "Jeff: full, on the charger"
                            [--now stock|n39|system] [--work ~/blowfang-work] [--checkout WORKTREE]
-                           [--key-file ~/.config/sotto/k6-mod.key | --unkeyed]
+                           [--key-file ~/.config/sotto/k6-mod.key | --unkeyed] [--boot]
 
 It puts under WORK/uv5rmini/images
   mini-native-n39.ufw   the public N39 build (UV-5R_MINI_RADIO_MOD, pinned commit), fetched if
@@ -104,6 +104,8 @@ def main():
                     help="the module key for a system image that takes RAM modules (32 hex digits)")
     ap.add_argument("--unkeyed", action="store_true",
                     help="stage such an image without a key: it will refuse every module")
+    ap.add_argument("--boot", action="store_true",
+                    help="the odd image's stamp 3: the system image starts at every power-on (image 10 on)")
     a = ap.parse_args()
     short = a.commit[:7]
     images = os.path.join(a.work, "uv5rmini", "images")
@@ -146,11 +148,12 @@ def main():
 
     made = {}
     for stamp in (1, 2):
-        ufw, _, facts = mi.trial(base, core, stamp)
+        real = 3 if stamp == 1 and a.boot else stamp     # TRIAL_BOOT_SYSTEM with the odd stamp
+        ufw, _, facts = mi.trial(base, core, real)
         ok, text = mi.check_trial(base, ufw)
         if not ok:
-            raise SystemExit(f"trial image {stamp} fails its own check: {text}")
-        name = f"trial{stamp}-{short}.ufw"
+            raise SystemExit(f"trial image {real} fails its own check: {text}")
+        name = f"trial{real}-{short}.ufw"
         with open(os.path.join(images, name), "wb") as f:
             f.write(ufw)
         made[stamp] = (name, sha(ufw))

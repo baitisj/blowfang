@@ -120,11 +120,21 @@ typedef struct { u32 control_io_tx; u32 control_io_rx; u32 control_baud; u32 con
  * the system image again, once; the record, checksum zeroed, is left for the system to read
  * what it had been doing (parm_priv is the system's). */
 #define UPDATA_AGAIN       0x5AB2u
+/* ours (image 10 on): the trial core leaves this, with its checksum, when it starts the system
+ * image at power-on (a trial image whose stamp has TRIAL_BOOT_SYSTEM); the system image takes it
+ * away once it has run a few seconds. A restart that finds it was one during the system image's
+ * start, so the trial's entry starts the other firmware instead, once: a system image that
+ * cannot start leaves the radio in a firmware that takes a cable update. */
+#define UPDATA_BOOTING     0x5AB3u
 /* ours, where the kind of update was, once the trial's entry check has acted on a record (the
  * checksum is zeroed with it, so the record cannot act twice): why the core was entered */
 #define TRIAL_WHY_UPDATED  0xBF01u
 #define TRIAL_WHY_REQUEST  0xBF02u
 #define TRIAL_WHY_AGAIN    0xBF03u
+#define TRIAL_WHY_BOOT     0xBF04u
+/* a trial stamp with this bit starts the system image at power-on, not the other firmware
+ * (EXIT held at power-on still gives the other firmware) */
+#define TRIAL_BOOT_SYSTEM  2u
 #define UPDATE_PARAM_MAGIC 0x5441u
 extern u32 UPDATA_BEG;                       /* linker symbol: 0x2FF80 */
 #define UPDATA_FLAG_ADDR ((UPDATA_PARM *)((u32)&UPDATA_BEG + 8u))
