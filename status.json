@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-btsdr-d",
-   "who": "btsdrprobe",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-btsdr-d",
+  "who": "btsdrprobe",
+  "since": "2026-12-12T13:57:59Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-12T13:57:52Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "module running",
   "since": "2026-12-12T08:43:19Z"
  },
- "updated": "2026-12-12T13:57:52Z"
+ "updated": "2026-12-12T13:57:59Z"
 }
