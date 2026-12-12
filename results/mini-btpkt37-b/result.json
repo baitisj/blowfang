@@ -1,12 +1,76 @@
 {
  "id": "mini-btpkt37-b",
- "status": "running",
- "since": "2026-12-12T23:11:08Z",
+ "who": "btrx",
+ "started": "2026-12-12T23:11:11Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-12T23:11:11Z",
+   "ended": "2026-12-12T23:11:11Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-12T23:11:11Z",
+   "ended": "2026-12-12T23:11:13Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-12T23:11:13Z",
+   "ended": "2026-12-12T23:14:32Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-12T23:14:32Z",
+   "ended": "2026-12-12T23:14:52Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-12T23:14:52Z",
+   "ended": "2026-12-12T23:16:32Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-12T23:16:32Z",
+   "ended": "2026-12-12T23:17:48Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-12T23:17:48Z",
+   "ended": "2026-12-12T23:18:03Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f73ff5cb1349",
+ "head": "f73ff5cb134958475933c6983bbc651791150eb2",
+ "ended": "2026-12-12T23:18:03Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c92a6e5e18fe3583b8a4e4df1a00756d92f8444c",
   "path": "jobs/mini-btpkt37-b"
  },
  "runner_commit": "f73ff5cb134958475933c6983bbc651791150eb2",
- "updated": "2026-12-12T23:11:08Z"
+ "updated": "2026-12-12T23:18:04Z"
 }
