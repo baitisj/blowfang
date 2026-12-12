@@ -118,8 +118,26 @@ static const uint16_t LG[] = {62591, 11597, 6668, 4334, 2742, 2050, 1601, 982};
 #if SURF_FFT
 static uint8_t surf_hk;         /* the last read was ff_level's: dbm() gives surf_hk_dbm */
 static int surf_hk_dbm;
-static int ff_level(uint32_t hz, int *d);
-#define SURF_LEVEL_HOOK(hz, d) ff_level(hz, d)
+static uint32_t surf_bk_lo;     /* where read_hz left the BK4829 (0: not known): the middle's
+                                   reads with it there neither retune it nor hush the speaker */
+static int ff_level(uint32_t hz, uint32_t us, int *d);
+#define SURF_LEVEL_HOOK(hz, us, d) ff_level(hz, us, d)
+/* no CW wake looks: each one took the BK4829 to 440.850 and back, a gap in the audio every
+   1.5 s (Jeff 2026-12-11: "short periods of silence"); this module's wake did nothing anyway */
+#define SR_NO_WAKE(s) 1
+#endif
+/* -D SURF_SQL=1 (default with SURF_FFT; Jeff 2026-12-11): a blue line across the bars where the
+   squelch opens, and the minus key to move it: minus turns the arrows over to the squelch (each
+   press 1 dB, the squelch then set, no longer automatic) and back to the frequency; minus held
+   is the automatic squelch again (SQ_DB over the settled floor) */
+#ifndef SURF_SQL
+#define SURF_SQL SURF_FFT
+#endif
+#if SURF_SQL
+static int sq_man;              /* the squelch as set, dBm (0: automatic) */
+static uint8_t sq_keys;         /* 1: the arrows move the squelch */
+#define SR_SQ(s) (sq_man ? sq_man : (s)->sfl + SQ_DB)
+#define SR_SQ16(s, h) (sq_man ? (sq_man - (h)) * 16 : (s)->hnf + (SQ_DB - (h)) * 16)
 #endif
 
 #include "../../uv21/surf/uv21_surf.c"
@@ -157,7 +175,13 @@ static void u_speaker(int on) {
 /* Built for image 5 (--level 2): a hop, which writes the frequency alone and leaves the audio
    as it is; SURF waits for the level itself. On image 4 the image's tune, which takes its
    30 ms and leaves the audio off: on again if SURF has it on. */
+#ifdef FF_TRACE
+static uint32_t ff_tunes;       /* the BK4829's tunes (the trace's "bt") */
+#endif
 static void u_tune(uint32_t hz, int wide) {
+#ifdef FF_TRACE
+  ff_tunes++;
+#endif
 #if MM_NEED_LEVEL >= 2
   (void)wide;
   M->hop(hz, 0);
@@ -217,7 +241,11 @@ static int key_now(void) {
       {0x23, '4'}, {0x22, '5'}, {0x21, '6'}, {0x20, '0'},
       {0x13, '7'}, {0x12, '8'}, {0x11, '9'}, {0x10, '#'},
       {0xD3, 'V'}, {0xD1, 'W'},
+#if SURF_SQL
+      {0xD2, 'Q'},                       /* minus: the arrows to the squelch and back; held: auto */
+#else
       {0xD2, 'N'},                       /* minus: the next band, as the lower PTT (Jeff's guess) */
+#endif
       {0xD0, 'B'},                       /* the side key: the next peak down */
   };
   uint32_t k = M->keys(), code = k & 0xFFu, ptt = k & (MM_PTT_A | MM_PTT_B);
@@ -231,7 +259,11 @@ static int key_now(void) {
   return 0;
 }
 
+#if SURF_SQL
+static int has_long(int k) { return k == '#' || k == 'M' || k == 'N' || k == 'Q'; }
+#else
 static int has_long(int k) { return k == '#' || k == 'M' || k == 'N'; }
+#endif
 
 /* the next key event: UP and DOWN on the press and while held; a key with a long press on its
    release, or once it has been down LONG_MS (its code | UV_LONG); the others on the press */
@@ -398,6 +430,58 @@ static int u_text(int x, int y, const char *s, uint16_t fg, uint16_t bg, int fon
 /* the bin on stripe st (-1: the last row's spare stripe) */
 static int st_bin(int st) { return st < 2 * NV ? NV - 1 - st / 2 : -1; }
 
+#if SURF_SQL
+#define SQ_LINE_W 2             /* the squelch's line: this many columns, */
+#define SQ_BLUE 0x041Fu         /* ... this blue (full blue, a little green: it reads as a line
+                                   over the stripes, not as a bar's blue stripe) */
+#define SQ_MIN (-135)
+#define SQ_MAX (-30)
+static sf_t *sq_s;              /* SURF's state, for the keys */
+/* a bar's length for a level v (dBm + 174): 5/4 px a dB over the settled floor, the floor the
+   squelch is set from (bar_len's is the bars' lower quartile, which the Mini's own spurs on 2 m
+   hold ~9 dB higher: the line sat on the axis, run mini-surffft-g) */
+static int sq_ref;              /* that floor as the bars are drawn on: it follows the settled
+                                   floor once that is 2 dB away (+-1 dB wobble moved every bar) */
+static int sq_bar(sf_t *s, int v) {
+  int h;
+  if (s->sfl - sq_ref >= 2 || sq_ref - s->sfl >= 2) sq_ref = s->sfl;
+  h = (v - (sq_ref + 174) + 2) * 5 * BW / 400;
+  return h < 1 ? 1 : h > BW ? BW : h;
+}
+/* the squelch's column: where a bar as loud as the level it opens at ends */
+static int sq_line_x(sf_t *s) {
+  int x = sq_bar(s, SR_SQ(s) + 174);
+  return x > BW - SQ_LINE_W ? BW - SQ_LINE_W : x;
+}
+/* the bottom line while the arrows move the squelch: "ARROWS SQL -105 SET" / "... AUTO" */
+static void sq_say(sf_t *s) {
+  char *p = sint(put(s->msg, "ARROWS SQL "), SR_SQ(s));
+  put(p, sq_man ? " SET" : " AUTO")[0] = 0;
+  s->t_msg = s->now + MSG_MS;
+}
+/* the minus key and, while it has them, the arrows; 1 when the key was the squelch's */
+static int sq_key(int k) {
+  sf_t *s = sq_s;
+  if (!s || s->ed) return 0;
+  if (k == 'Q') {
+    sq_keys ^= 1;
+    if (sq_keys) sq_say(s);
+    else note(s, "ARROWS TUNE");
+  } else if (k == ('Q' | UV_LONG)) {
+    sq_man = 0;
+    sq_keys = 0;
+    note(s, "SQL AUTO");
+  } else if (sq_keys && (k == 'U' || k == 'D')) {
+    int v = SR_SQ(s) + (k == 'U' ? 1 : -1);
+    sq_man = v < SQ_MIN ? SQ_MIN : v > SQ_MAX ? SQ_MAX : v;
+    sq_say(s);
+  } else {
+    return 0;
+  }
+  return 1;
+}
+#endif
+
 /* the bars and their carets: a pixel row is drawn again, whole, when a bin on it changed */
 #if SURF_FM
 static sf_t *g_s;               /* SURF's state, for the FM zoom's return (a full redraw) */
@@ -410,17 +494,37 @@ static void rows_draw(sf_t *s, const uint8_t *top) {
   const uv_api_t *api = s->api;
   uint16_t ns[NV], px[BEND - BX];   /* each bin now: its bar's length | its caret's x << 6 */
   int i, r, k, x;
+#if SURF_SQL
+  static int sq_x_was = -1;
+  int sq_x = sq_line_x(s), all = sq_x != sq_x_was;   /* (the line moved: every row again) */
+  sq_s = s;
+  sq_x_was = sq_x;
+  if (sq_keys) sq_say(s);                 /* (the bottom line says it while the arrows have it) */
+#else
+  enum { all = 0 };
+#endif
   for (i = 0; i < NV; i++) {
     int len = heat_q(s, i) != HUNK ? bar_len(s, i) : 0, cx = 0;   /* (not read yet: no bar) */
+#if SURF_SQL
+    if (len) len = sq_bar(s, s->lvl[i]);
+#endif
     if (top[i]) {
       cx = 1 + (int)((uint32_t)top[i] * (BW - CW - 2) / HMAX);
       if (cx < len + 2) cx = len + 2;         /* (it rides on its bar, never inside it) */
       if (cx > BW - CW) cx = BW - CW;
     }
+#if SURF_SQL
+    {                                         /* a bar 1 px off what's drawn, its caret where it
+                                                 was: left as drawn (Jeff 2026-12-11: parts of the
+                                                 screen redrawn when they needn't be) */
+      int ol = s->srow[i] & 63, ocx = s->srow[i] >> 6;
+      if (ocx == cx && len && ol && len - ol <= 1 && ol - len <= 1) len = ol;
+    }
+#endif
     ns[i] = (uint16_t)((unsigned)len | (unsigned)cx << 6);
   }
   for (r = 0; r < BINS_H; r++) {
-    int b[3], same = !s->sdirty;
+    int b[3], same = !s->sdirty && !all;
     for (k = 0; k < 3; k++) {
       b[k] = st_bin(3 * r + k);
       if (b[k] >= 0 && ns[b[k]] != s->srow[b[k]]) same = 0;
@@ -435,6 +539,9 @@ static void rows_draw(sf_t *s, const uint8_t *top) {
         cx = ns[b[k]] >> 6;
         if (x < len || (cx && x >= cx && x < cx + CW)) c |= CH[k];
       }
+#if SURF_SQL
+      if (x >= sq_x && x < sq_x + SQ_LINE_W) c = SQ_BLUE;   /* the squelch's line over the bars */
+#endif
       px[x] = (uint16_t)c;
     }
     api->px_begin(BX, BY + r, BEND - BX, 1);
@@ -593,6 +700,9 @@ static void fz_head(uint32_t ckhz, int z) {
 #endif
 #if SURF_FFT && !SURF_IQ
 #error "SURF_FFT needs SURF_IQ (and SURF_FM)"
+#endif
+#if SURF_SQL && !SURF_FM
+#error "SURF_SQL needs SURF_FM (its keys go through u_key_fm)"
 #endif
 #if PAN_HANDS && !(SURF_IQ && SURF_GO && SURF_LISTEN)
 #error "PAN_HANDS needs SURF_IQ, SURF_GO and SURF_LISTEN"
@@ -1493,6 +1603,7 @@ static void pan_run(uint32_t ckhz, int autoz) {
 #if SURF_FFT
   pan_load(0, 0);                                 /* W again for SURF's spectra */
   ff_khz = 0;
+  surf_bk_lo = 0;                                 /* (the pan tuned the BK4829: SURF tunes it again) */
 #else
   pan_load(2, 0);                                 /* n5 again for the watch */
   fmw_park();
@@ -1526,54 +1637,75 @@ static void pan_run(uint32_t ckhz, int autoz) {
                                    channel, so the middle's own DC line (blanked: it made carets
                                    at 145.207 and 145.409 in run c) is never a station's bin */
 #ifndef FF_DBM_OFF
-#define FF_DBM_OFF 175
+#define FF_DBM_OFF 184          /* (channel power: ~9 dB over the old window's second bin; run mini-surffft-f) */
+#endif
+#ifndef FF_CH_HZ
+#define FF_CH_HZ 6000           /* a read: the channel's power, this far each side */
 #endif
 
-static int ff_level(uint32_t hz, int *d) {
-  uint32_t c, khz, cen;
-  int32_t off, w;
-  int b, e, best = -32768;
+/* the power of n FFT bins (eighths of a dB each) summed, in eighths of a dB: each bin over
+   the loudest's power by a table of 10^(-k/80) (k eighths of a dB under it), 30 dB at most */
+static int ff_sum8(const int16_t *db, int b, int n) {
+  static uint16_t pw[80];       /* 10^(-k/80) x 65535 */
+  uint32_t sum = 0;
+  int16_t top = -32768;
+  int i, k;
+  if (!pw[0]) {
+    uint32_t v = 65535u;
+    for (k = 0; k < 80; k++, v = (v * 63676u) >> 16) pw[k] = (uint16_t)v;   /* (x 10^(-1/80)) */
+  }
+  for (i = 0; i < n; i++)
+    if (db[(b + i) & (IQ_N - 1)] > top) top = db[(b + i) & (IQ_N - 1)];
+  for (i = 0; i < n; i++) {
+    k = top - db[(b + i) & (IQ_N - 1)];
+    if (k < 80) sum += pw[k];
+    else if (k < 160) sum += pw[k - 80] / 10u;
+    else if (k < 240) sum += pw[k - 160] / 100u;
+  }
+  /* 10 log10(sum / 65535) in eighths: log2 Q8 x 80 log10(2) / 256 = x 6165 / 65536 */
+  return top + (int)(((iq_log2q8(sum) - iq_log2q8(65535u)) * 6165) >> 16);
+}
+
+static int ff_level(uint32_t hz, uint32_t us, int *d) {
+  uint32_t c, khz;
+  int32_t off;
+  int b, e, best;
   if (!fm_ok || hz < 64000000u || hz > 190000000u) return 0;
   c = (hz - FF_GRID_OFF + FF_CHUNK_HZ / 2u) / FF_CHUNK_HZ * FF_CHUNK_HZ + FF_GRID_OFF;
   khz = c / 1000u;
   if (fmrx_reach(khz) != khz) return 0;
-  if (khz != ff_khz || M->ms() - ff_t > FF_MAX_MS) {
-    pan_tune(khz);
-    iq_take(iq_w);                /* (two halves to settle) */
-    iq_take(iq_w);
+  /* a spectrum serves FF_MAX_MS; a settled read (a peak's confirm, the floor) takes a fresh one,
+     so a noise bump in one spectrum isn't confirmed by itself */
+  if (khz != ff_khz || M->ms() - ff_t > FF_MAX_MS || us >= CHECK_US) {
+    if (khz != ff_khz) {
+      pan_tune(khz);
+      iq_take(iq_w);              /* (two halves to settle) */
+      iq_take(iq_w);
+    }
     if (!iq_average(FF_K, 0)) {
       ff_khz = 0;
       return 0;
     }
     memcpy(ff_db, iq_db, sizeof ff_db);
-    ff_db[0] = ff_db[1] < ff_db[IQ_N - 1] ? ff_db[1] : ff_db[IQ_N - 1];   /* the DC line out */
+    {                             /* the DC line and its window's lobes (+-2 bins) out */
+      int16_t lo = ff_db[3] < ff_db[IQ_N - 3] ? ff_db[3] : ff_db[IQ_N - 3];
+      ff_db[0] = ff_db[1] = ff_db[2] = ff_db[IQ_N - 1] = ff_db[IQ_N - 2] = lo;
+    }
     ff_khz = khz;
     ff_t = M->ms();
     FF_COUNT(ff_caps);
   }
-  cen = g_s ? g_s->cen : c;
-  w = (int32_t)(hz > cen ? hz - cen : cen - hz) / 24;
-  if (w < 600) w = 600;
-  if (w > 10000) w = 10000;
+  /* the channel's power, +-FF_CH_HZ: what the BK4829's own level reads (its wide filter), so a
+     noise bin can't make a peak on its own (the strongest bin in a window did: carets on noise,
+     bumped every sweep, Jeff 2026-12-11) */
   off = (int32_t)(hz - c);
-  b = iq_bin(off - w);
-  e = iq_bin(off + w);
-  {                               /* the second strongest bin in the window: a station fills two
-                                     or more (the window's main lobe), a noise spike one */
-    int16_t m1 = -32768, m2 = -32768;
-    if (b == e) e = (e + 1) & (IQ_N - 1);
-    for (;; b = (b + 1) & (IQ_N - 1)) {
-      int16_t v = ff_db[b];
-      if (v > m1) m2 = m1, m1 = v;
-      else if (v > m2) m2 = v;
-      if (b == e) break;
-    }
-    best = m2;
-  }
+  b = iq_bin(off - FF_CH_HZ);
+  e = iq_bin(off + FF_CH_HZ);
+  best = ff_sum8(ff_db, b, ((e - b) & (IQ_N - 1)) + 1);
   *d = best / 8 - FF_DBM_OFF;
   FF_COUNT(ff_bins);
 #ifdef FF_TRACE
-  if (g_s && M->ms() - ff_tline >= 2000u) {     /* a bench run's line: "ff CAPS BINS sfl bk fl top F DBM ca F F F" */
+  if (g_s && M->ms() - ff_tline >= 2000u) {     /* a bench run's line: "ff CAPS BINS sfl bk fl bt qf mid sq x top F DBM ca F F F" */
     char t[128], *p = mm_put(t, "ff ");
     ff_tline = M->ms();
     p = mm_int(p, (int32_t)ff_caps);
@@ -1581,6 +1713,13 @@ static int ff_level(uint32_t hz, int *d) {
     p = mm_int(mm_put(p, " sfl "), g_s->sfl);
     p = mm_int(mm_put(p, " bk "), g_s->sel_dbm);
     p = mm_int(mm_put(p, " fl "), iq_floor(ff_db, IQ_N) / 8);
+    p = mm_int(mm_put(p, " bt "), (int32_t)ff_tunes);
+    p = mm_int(mm_put(p, " qf "), (int32_t)g_s->qfl - 174);
+    p = mm_int(mm_put(p, " mid "), (int32_t)g_s->lvl[C] - 174);
+#if SURF_SQL
+    p = mm_int(mm_put(p, " sq "), SR_SQ(g_s));
+    p = mm_int(mm_put(p, " x "), sq_line_x(g_s));
+#endif
     {                                           /* the loudest bar off the middle, the carets */
       int i, bi = -1, k, n = 0;
       for (i = 0; i < NV; i++)
@@ -1593,7 +1732,7 @@ static int ff_level(uint32_t hz, int *d) {
         if (g_s->pm[k].h) p = mm_int(mm_put(p, n++ ? " " : " ca "), (int32_t)(g_s->pm[k].f / 1000u));
     }
     M->say(t);
-    ff_caps = ff_bins = 0;
+    ff_caps = ff_bins = ff_tunes = 0;
   }
 #endif
   return 1;
@@ -1625,6 +1764,9 @@ static int u_key_fm(void) {
   static uint8_t auto_done;
   int k = u_key();
   uint32_t mid;
+#if SURF_SQL
+  if (k && sq_key(k)) return 0;
+#endif
   if ((FZ_AUTO_S || PAN_HANDS) && fm_ok && !auto_done &&
       M->ms() - fz_t_start >= 1000u * (FZ_AUTO_S ? FZ_AUTO_S : 3u)) {
     auto_done = 1;

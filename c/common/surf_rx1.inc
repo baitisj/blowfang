@@ -22,6 +22,8 @@
      SR_OTHER(s, hz)        1 when another chip than the receiving one hears hz
      SR_WOKE(s, hz, d)      the wake heard, d dBm (the UV-21: s->api->wake)
      SR_NARROW(s)           the narrowest filter for a parked DSB or CW listen
+     SR_SQ(s), SR_SQ16(s, h) where the squelch opens: dBm (default SQ_DB over the settled floor),
+                            and in hold h dB under it, 1/16 dB (default SQ_DB over the middle's own floor)
      SR_COL_PUSHED(s)       after a column joins the history strip
    Moved here as it was (2026-12-08): the UV-21's register streams and pixels, and the RT-950's
    tests, are unchanged. */
@@ -39,6 +41,12 @@
 #endif
 #ifndef SR_NO_WAKE
 #define SR_NO_WAKE(s) 0
+#endif
+#ifndef SR_SQ
+#define SR_SQ(s) ((s)->sfl + SQ_DB)              /* the squelch opens at this dBm */
+#endif
+#ifndef SR_SQ16
+#define SR_SQ16(s, h) ((s)->hnf + (SQ_DB - (h)) * 16)   /* ... in hold, h dB under (1/16 dB, over the middle's floor) */
 #endif
 #ifndef SR_OTHER
 #define SR_OTHER(s, hz) 0
@@ -110,14 +118,14 @@ static void check_bar(sf_t *s) {
   d = s->sel_dbm = read_at(s, C, CHECK_US);
   s->tuned = 1;
   if (d < s->sfl) s->sfl = d;
-  if (s->stale && (d >= s->sfl + SQ_DB || s->refine)) {
+  if (s->stale && (d >= SR_SQ(s) || s->refine)) {
     for (i = C - KI; i <= C + KI && !s->qk; i++)
       if (bin_hz(s, i)) sweep_bin(s, i);
     if (s->qk) return;
     if (s->refine && refine_lens(s)) return;
     s->tuned = 0;
   }
-  if (d >= s->sfl + SQ_DB) {
+  if (d >= SR_SQ(s)) {
     s->stale = 0;
     s->parked = 1;
     s->t_open = s->t_full = s->api->ms();
@@ -228,8 +236,8 @@ static void park_step(sf_t *s) {
   int d = listen(s);
   if (s->mon && !s->audio) audio(s, 1);
   s->sel_dbm = d;
-  if (d >= s->sfl + SQ_DB) pm_heard(s);
-  if (d >= s->sfl + SQ_DB - HYST_DB) s->t_open = s->now;
+  if (d >= SR_SQ(s)) pm_heard(s);
+  if (d >= SR_SQ(s) - HYST_DB) s->t_open = s->now;
   if (!s->mon && s->now - s->t_open > HANG_MS) {
     audio(s, 0);
     s->parked = 0;
@@ -262,7 +270,7 @@ static void hold_step(sf_t *s) {
   s->sel_dbm = d;
   s->hr[s->hi++ & 3] = (int16_t)d;
   a = (s->hr[0] + s->hr[1] + s->hr[2] + s->hr[3]) * 4;   /* (the mean, 1/16 dB) */
-  if (a >= s->hnf + (SQ_DB - (s->audio ? HYST_DB : 0)) * 16) s->t_open = s->now;
+  if (a >= SR_SQ16(s, (s->audio ? HYST_DB : 0))) s->t_open = s->now;
   else if (!s->audio) s->hnf += (d * 16 - s->hnf) / 16;
   s->parked = s->mon || s->now - s->t_open <= HANG_MS;
   if (s->parked != s->audio) audio(s, s->parked);
