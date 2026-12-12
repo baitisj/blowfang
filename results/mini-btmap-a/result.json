@@ -1,0 +1,12 @@
+{
+ "id": "mini-btmap-a",
+ "status": "queued",
+ "queued": "2026-12-12T19:06:28Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "a981d989d490abc8d4e80babd633d0b436b5a204",
+  "path": "jobs/mini-btmap-a"
+ },
+ "runner_commit": "3bcd312240d0c722fcc596d78c2b3cd9a926b847",
+ "updated": "2026-12-12T19:06:28Z"
+}
