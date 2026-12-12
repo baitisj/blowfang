@@ -1,0 +1,434 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06D sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=13617800 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=733 mv=7971 cal=1 nor=C46015 pam=B4
+{
+ "bat": "733",
+ "batt_mv": 7971,
+ "batt_n8": 183,
+ "batt_raw": 733,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -120,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06D",
+ "mod": "2",
+ "mon": "0",
+ "ms": "13617800",
+ "mv": "7971",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module btrx-h.m5u: 50048 bytes, serial 6B1D9692, 524 lines
+   running, serial 6B1D9692
+   module 18:50:13.085: ble up t=1304 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=4880 irq=000000c0
+   module 18:50:13.186: ble adv t=1405 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9760 irq=000000c0
+   module 18:50:13.286: ble irq n=0 rx=0 evn=0 icfg=02260700 was=02260400 ipm=0 lock=0 on=0000 pend=0000 fin=0 ck=0
+   module 18:50:13.286: ble cfg n=3 110:6r 93:29r 93:29w
+   module 18:50:13.387: ble osc was=33199ccb l=3 r=3 now=331ddccb cap=11
+   module 18:50:13.387: br armed 2405 patch 1 tab@ 0001bfa8
+   module 18:50:15.392: br tab 2 000002f0 0641aaaa 00000096
+   module 18:50:15.392: br tab 2 000002f0 0643aaaa 00000096
+   module 18:50:15.492: br scan rc 0 frame 00020710
+   module 18:50:16.395: br s=1 n=250032 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:17.397: br s=2 n=266080 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:18.400: br s=3 n=266096 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:19.403: br s=4 n=266096 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:20.405: br s=5 n=266096 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:21.407: br s=6 n=266112 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:21.708: ble t=10000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:50:22.410: br s=7 n=238768 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:23.413: br s=8 n=266112 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:24.416: br s=9 n=266096 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:25.419: br s=10 n=266096 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:26.421: br s=11 n=265792 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:27.424: br s=12 n=265792 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:28.427: br s=13 n=265792 dbm=300/30/30 r2=0000 adv=0 ag=0
+   module 18:50:29.430: br s=14 n=265792 dbm=-238/-39/30 r2=521c adv=0 ag=0
+   module 18:50:30.433: br s=15 n=265216 dbm=-391/-40/-39 r2=531b adv=0 ag=0
+   module 18:50:31.435: br s=16 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:31.736: ble t=20000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:50:32.438: br s=17 n=237552 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:33.441: br s=18 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:34.444: br s=19 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:35.447: br s=20 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:35.447: br dev more 0
+   module 18:50:36.350: br s=21 n=260400 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:37.352: br s=22 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:38.355: br s=23 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:39.358: br s=24 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:40.360: br s=25 n=264880 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:41.362: br s=26 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:41.763: ble t=30000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:50:42.365: br s=27 n=237568 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:43.367: br s=28 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:44.370: br s=29 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:45.372: br s=30 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:46.374: br s=31 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:47.377: br s=32 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:48.380: br s=33 n=264880 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:49.382: br s=34 n=264896 dbm=-390/-40/-39 r2=521c adv=0 ag=0
+   module 18:50:50.384: br s=35 n=264928 dbm=-398/-40/-39 r2=531b adv=0 ag=0
+   module 18:50:51.387: br s=36 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:51.788: ble t=40000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:50:52.390: br s=37 n=237552 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:53.392: br s=38 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:54.395: br s=39 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:55.398: br s=40 n=264880 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:55.399: br dev more 0
+   module 18:50:56.402: br s=41 n=260400 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:57.405: br s=42 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:58.408: br s=43 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:50:59.411: br s=44 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:00.413: br s=45 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:01.416: br s=46 n=264880 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:01.717: ble t=50000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:51:02.420: br s=47 n=237568 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:03.422: br s=48 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:04.425: br s=49 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:05.427: br s=50 n=264880 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:06.430: br s=51 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:07.433: br s=52 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:08.437: br s=53 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:09.439: br s=54 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:10.442: br s=55 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:11.445: br s=56 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:11.746: ble t=60000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:51:12.448: br s=57 n=237552 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:13.350: br s=58 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:14.353: br s=59 n=264880 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:15.456: br s=60 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:15.456: br dev more 0
+   module 18:51:16.358: br s=61 n=260400 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:17.361: br s=62 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:18.363: br s=63 n=264880 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:19.366: br s=64 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:20.369: br s=65 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:21.371: br s=66 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:21.772: ble t=70000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:51:22.375: br s=67 n=237552 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:23.378: br s=68 n=264896 dbm=-391/-40/-39 r2=521c adv=0 ag=0
+   module 18:51:24.382: br s=69 n=264912 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 18:51:25.385: br s=70 n=264896 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 18:51:26.388: br s=71 n=264912 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 18:51:27.390: br s=72 n=264896 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 18:51:28.393: br s=73 n=264880 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 18:51:29.396: br s=74 n=264896 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 18:51:30.399: br s=75 n=264896 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 18:51:31.402: br s=76 n=264912 dbm=-398/-40/-39 r2=531b adv=0 ag=0
+   module 18:51:31.703: ble t=80000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:51:32.405: br s=77 n=237568 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:33.408: br s=78 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:34.412: br s=79 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:35.414: br s=80 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:35.415: br dev more 0
+   module 18:51:36.417: br s=81 n=260368 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:37.420: br s=82 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:38.423: br s=83 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:39.426: br s=84 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:40.428: br s=85 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:41.431: br s=86 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:41.732: ble t=90000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:51:42.434: br s=87 n=237552 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:43.436: br s=88 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:44.439: br s=89 n=264880 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:45.442: br s=90 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:46.444: br s=91 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:47.447: br s=92 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:48.349: br s=93 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:49.352: br s=94 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:50.355: br s=95 n=264896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:51.357: br s=96 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:51.759: ble t=100000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:51:52.360: br s=97 n=237264 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:53.364: br s=98 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:54.367: br s=99 n=264912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:55.370: br s=100 n=264880 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:55.370: br dev more 0
+   module 18:51:56.373: br s=101 n=260080 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:57.376: br s=102 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:58.379: br s=103 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:51:59.381: br s=104 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:00.384: br s=105 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:01.387: br s=106 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:01.788: ble t=110000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:52:02.390: br s=107 n=236944 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:03.393: br s=108 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:04.396: br s=109 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:05.400: br s=110 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:06.403: br s=111 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:07.406: br s=112 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:08.409: br s=113 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:09.412: br s=114 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:10.414: br s=115 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:11.417: br s=116 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:11.718: ble t=120000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:52:12.420: br s=117 n=236976 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:13.423: br s=118 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:14.426: br s=119 n=264592 dbm=-398/-40/-39 r2=521c adv=0 ag=0
+   module 18:52:15.429: br s=120 n=264592 dbm=-403/-41/-39 r2=531c adv=0 ag=0
+   module 18:52:15.429: br dev more 0
+   module 18:52:16.432: br s=121 n=260096 dbm=-401/-41/-40 r2=531b adv=0 ag=0
+   module 18:52:17.435: br s=122 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:18.437: br s=123 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:19.439: br s=124 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:20.442: br s=125 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:21.444: br s=126 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:21.745: ble t=130000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:52:22.446: br s=127 n=236960 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:23.449: br s=128 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:24.351: br s=129 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:25.354: br s=130 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:26.357: br s=131 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:27.360: br s=132 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:28.362: br s=133 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:29.365: br s=134 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:30.367: br s=135 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:31.370: br s=136 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:31.771: ble t=140000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:52:32.373: br s=137 n=236960 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:33.375: br s=138 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:34.377: br s=139 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:35.379: br s=140 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:35.380: br dev more 0
+   module 18:52:36.382: br s=141 n=260096 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:37.384: br s=142 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:38.386: br s=143 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:39.388: br s=144 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:40.390: br s=145 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:41.393: br s=146 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:41.694: ble t=150000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:52:42.396: br s=147 n=236944 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:43.398: br s=148 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:44.401: br s=149 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:45.403: br s=150 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:46.406: br s=151 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:47.409: br s=152 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:48.411: br s=153 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:49.414: br s=154 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:50.417: br s=155 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:51.419: br s=156 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:51.720: ble t=160000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:52:52.423: br s=157 n=236976 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:53.426: br s=158 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:54.428: br s=159 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:55.431: br s=160 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:55.431: br dev more 0
+   module 18:52:56.434: br s=161 n=260080 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:57.436: br s=162 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:58.439: br s=163 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:52:59.442: br s=164 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:00.445: br s=165 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:01.447: br s=166 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:01.748: ble t=170000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:53:02.350: br s=167 n=236960 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:03.353: br s=168 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:04.356: br s=169 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:05.359: br s=170 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:06.362: br s=171 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:07.365: br s=172 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:08.367: br s=173 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:09.371: br s=174 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:10.373: br s=175 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:11.376: br s=176 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:11.778: ble t=180000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:53:12.379: br s=177 n=236960 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:13.382: br s=178 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:14.384: br s=179 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:15.387: br s=180 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:15.387: br dev more 0
+   module 18:53:16.390: br s=181 n=260096 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:17.393: br s=182 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:18.396: br s=183 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:19.399: br s=184 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:20.401: br s=185 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:21.404: br s=186 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:21.705: ble t=190000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:53:22.408: br s=187 n=236960 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:23.411: br s=188 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:24.415: br s=189 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:25.417: br s=190 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:26.420: br s=191 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:27.423: br s=192 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:28.425: br s=193 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:29.428: br s=194 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:30.431: br s=195 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:31.434: br s=196 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:31.735: ble t=200000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:53:32.437: br s=197 n=236960 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:33.440: br s=198 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:34.442: br s=199 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:35.445: br s=200 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:35.445: br dev more 0
+   module 18:53:36.448: br s=201 n=260096 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:37.350: br s=202 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:38.353: br s=203 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:39.357: br s=204 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:40.360: br s=205 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:41.363: br s=206 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:41.764: ble t=210000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:53:42.366: br s=207 n=236960 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:43.369: br s=208 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:44.372: br s=209 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:45.374: br s=210 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:46.377: br s=211 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:47.379: br s=212 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:48.382: br s=213 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:49.384: br s=214 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:50.387: br s=215 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:51.390: br s=216 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:51.791: ble t=220000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:53:52.392: br s=217 n=236976 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:53.396: br s=218 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:54.399: br s=219 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:55.401: br s=220 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:55.402: br dev more 0
+   module 18:53:56.404: br s=221 n=260080 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:57.407: br s=222 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:58.410: br s=223 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:53:59.413: br s=224 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:00.416: br s=225 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:01.419: br s=226 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:01.720: ble t=230000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:54:02.422: br s=227 n=236960 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:03.424: br s=228 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:04.427: br s=229 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:05.430: br s=230 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:06.433: br s=231 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:07.436: br s=232 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:08.439: br s=233 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:09.441: br s=234 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:10.444: br s=235 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:11.447: br s=236 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:11.748: ble t=240000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:54:12.349: br s=237 n=236960 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:13.352: br s=238 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:14.354: br s=239 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:15.357: br s=240 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:15.457: br dev more 0
+   module 18:54:16.359: br s=241 n=260096 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:17.361: br s=242 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:18.364: br s=243 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:19.367: br s=244 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:20.369: br s=245 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:21.372: br s=246 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:21.773: ble t=250000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:54:22.375: br s=247 n=236944 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:23.378: br s=248 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:24.380: br s=249 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:25.383: br s=250 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:26.385: br s=251 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:27.388: br s=252 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:28.391: br s=253 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:29.394: br s=254 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:30.396: br s=255 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:31.398: br s=256 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:31.699: ble t=260000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:54:32.401: br s=257 n=236976 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:33.404: br s=258 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:34.406: br s=259 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:35.409: br s=260 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:35.409: br dev more 0
+   module 18:54:36.412: br s=261 n=260080 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:37.415: br s=262 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:38.418: br s=263 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:39.421: br s=264 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:40.423: br s=265 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:41.426: br s=266 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:41.726: ble t=270000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:54:42.428: br s=267 n=236976 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:43.431: br s=268 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:44.433: br s=269 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:45.436: br s=270 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:46.439: br s=271 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:47.442: br s=272 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:48.445: br s=273 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:49.448: br s=274 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:50.350: br s=275 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:51.353: br s=276 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:51.754: ble t=280000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:54:52.357: br s=277 n=236960 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:53.359: br s=278 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:54.362: br s=279 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:55.365: br s=280 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:55.365: br dev more 0
+   module 18:54:56.368: br s=281 n=260096 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:57.371: br s=282 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:58.373: br s=283 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:54:59.376: br s=284 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:00.379: br s=285 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:01.382: br s=286 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:01.783: ble t=290000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:55:02.384: br s=287 n=236944 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:03.387: br s=288 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:04.390: br s=289 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:05.392: br s=290 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:06.395: br s=291 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:07.397: br s=292 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:08.400: br s=293 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:09.403: br s=294 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:10.406: br s=295 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:11.408: br s=296 n=264608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:11.709: ble t=300000 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 18:55:12.411: br s=297 n=236976 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:13.414: br s=298 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:14.417: br s=299 n=264576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:15.420: br s=300 n=264592 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:55:15.420: br unpatch
+   module 18:55:15.420: br dev more 0
+   module 18:55:16.422: br s=301 n=376096 dbm=-402/-41/-39 r2=531b adv=5 advdbm=-40 ag=0
+   module 18:55:17.425: br s=302 n=383264 dbm=-400/-40/-40 r2=531b adv=4 advdbm=-40 ag=0
+   module 18:55:18.427: br s=303 n=383120 dbm=-400/-40/-40 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:55:19.429: br s=304 n=383008 dbm=-401/-41/-40 r2=531b adv=7 advdbm=-40 ag=0
+   module 18:55:20.432: br s=305 n=383136 dbm=-400/-41/-39 r2=521c adv=5 advdbm=-39 ag=0
+   module 18:55:21.435: br s=306 n=383056 dbm=-399/-41/-39 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:55:21.736: ble t=310000 posts=69 wakes=70 fold=2 ev=35 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:55:22.438: br s=307 n=341136 dbm=-402/-41/-40 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:55:23.440: br s=308 n=383152 dbm=-401/-41/-39 r2=531b adv=5 advdbm=-40 ag=0
+   module 18:55:24.443: br s=309 n=382944 dbm=-402/-41/-40 r2=531b adv=7 advdbm=-40 ag=0
+   module 18:55:25.446: br s=310 n=383120 dbm=-401/-41/-40 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:55:26.448: br s=311 n=382992 dbm=-402/-41/-40 r2=531c adv=7 advdbm=-40 ag=0
+   module 18:55:27.450: br s=312 n=383168 dbm=-403/-41/-39 r2=531b adv=5 advdbm=-40 ag=0
+   module 18:55:28.453: br s=313 n=383232 dbm=-402/-41/-39 r2=531c adv=4 advdbm=-40 ag=0
+   module 18:55:29.456: br s=314 n=383088 dbm=-402/-41/-40 r2=531c adv=6 advdbm=-40 ag=0
+   module 18:55:30.459: br s=315 n=383072 dbm=-403/-41/-40 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:55:31.361: br s=316 n=383120 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0
+   module 18:55:31.762: ble t=320000 posts=181 wakes=182 fold=2 ev=91 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:55:32.363: br s=317 n=340400 dbm=-400/-41/-39 r2=531c adv=5 advdbm=-40 ag=0
+   module 18:55:33.366: br s=318 n=383040 dbm=-404/-41/-40 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:55:34.368: br s=319 n=383056 dbm=-400/-41/-39 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:55:35.471: br s=320 n=383056 dbm=-401/-41/-39 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:55:35.471: br dev 0 id=f18f t=0 len=31 n=94 rssi=-40 name=
+   module 18:55:35.571: br dev 1 id=edcc t=0 len=28 n=19 rssi=-40 name=
+   module 18:55:35.572: br dev more 0
+   module 18:55:36.373: br s=321 n=333104 dbm=-398/-41/-39 r2=531c adv=7 advdbm=-39 ag=0
+   module 18:55:37.376: br s=322 n=383040 dbm=-404/-41/-40 r2=531c adv=6 advdbm=-40 ag=0
+   module 18:55:38.379: br s=323 n=383184 dbm=-398/-41/-39 r2=531c adv=5 advdbm=-39 ag=0
+   module 18:55:39.381: br s=324 n=383008 dbm=-403/-41/-40 r2=531b adv=7 advdbm=-40 ag=0
+   module 18:55:40.383: br s=325 n=383024 dbm=-403/-41/-40 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:55:41.386: br s=326 n=383088 dbm=-403/-41/-40 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:55:41.787: ble t=330000 posts=303 wakes=304 fold=2 ev=152 evt=00000010 last=043e2802 heap=9880 irq=000000c0
+   module 18:55:42.388: br s=327 n=339904 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0
+   module 18:55:43.391: br dev 0 id=f18f t=0 len=31 n=133 rssi=-40 name=
+   module 18:55:43.491: br dev 1 id=edcc t=0 len=28 n=28 rssi=-40 name=
+   module 18:55:43.492: br dev more 0
+   module 18:55:43.492: br end adv=161 ag=0 drop=0
+   module 18:55:43.892: ble end t=332087 posts=324 wakes=323 fold=2 ev=161 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:55:43.993: ble irq n=6724 rx=3541 evn=6366 icfg=02260500 was=02260400 ipm=0 lock=0 on=0000 pend=0000 fin=0 ck=0
+   module 18:55:43.993: ble rc 0 at 00000000 qfull 0 sem 1
+   module 18:55:44.093: ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0
+MODULE END 00000000 (396 lines of its own, 542.0 s with the upload)

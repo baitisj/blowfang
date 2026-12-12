@@ -1,0 +1,61 @@
+2026-12-12T18:46:41Z job mini-btpkt-c by btrx, checkout /home/baitisj/blowfang-work/worktrees/inbox-3bcd312240d0 at 3bcd312240d0c722fcc596d78c2b3cd9a926b847
+2026-12-12T18:46:41Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3bcd312240d0/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-12T18:46:41Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06D sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=13617800 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=733 mv=7971 cal=1 nor=C46015 pam=B4
+2026-12-12T18:46:41Z   {
+2026-12-12T18:46:41Z    "bat": "733",
+2026-12-12T18:46:41Z    "batt_mv": 7971,
+2026-12-12T18:46:41Z    "batt_n8": 183,
+2026-12-12T18:46:41Z    "batt_raw": 733,
+2026-12-12T18:46:41Z    "bop": "250",
+2026-12-12T18:46:41Z    "build": 9,
+2026-12-12T18:46:41Z    "bus": "0A",
+2026-12-12T18:46:41Z    "cal": "1",
+2026-12-12T18:46:41Z    "dbm_est": -120,
+2026-12-12T18:46:41Z    "hz": "440850000",
+2026-12-12T18:46:41Z    "key": "FF",
+2026-12-12T18:46:41Z    "keys": "none",
+2026-12-12T18:46:41Z    "lcdfault": "0",
+2026-12-12T18:46:41Z    "lv": "06D",
+2026-12-12T18:46:41Z    "mod": "2",
+2026-12-12T18:46:41Z    "mon": "0",
+2026-12-12T18:46:41Z    "ms": "13617800",
+2026-12-12T18:46:41Z    "mv": "7971",
+2026-12-12T18:46:41Z    "nor": "C46015",
+2026-12-12T18:46:41Z    "pa_most": 180,
+2026-12-12T18:46:41Z    "pam": "B4",
+2026-12-12T18:46:41Z    "ptt": "0",
+2026-12-12T18:46:41Z    "r30": "BFF1",
+2026-12-12T18:46:41Z    "rf": "4829",
+2026-12-12T18:46:41Z    "rf_chip_ok": true,
+2026-12-12T18:46:41Z    "spi": "41BB07FF",
+2026-12-12T18:46:41Z    "spi_id": "83760F",
+2026-12-12T18:46:41Z    "sq": "0",
+2026-12-12T18:46:41Z    "tkf": "0",
+2026-12-12T18:46:41Z    "tune": "1",
+2026-12-12T18:46:41Z    "tx_power_ok": 1,
+2026-12-12T18:46:41Z    "wd": "1C"
+2026-12-12T18:46:41Z   }
+2026-12-12T18:46:41Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06D sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=13617800 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=733 mv=7971 cal=1 nor=C46015 pam=B4
+2026-12-12T18:46:42Z step 1 (mini.system) rc=0
+2026-12-12T18:46:42Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3bcd312240d0/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-btpkt-c/btrx-h.m5u 570
+2026-12-12T18:46:44Z step 2 (mini.system) rc=0
+2026-12-12T18:50:18Z seen /br s=3 / in /home/baitisj/blowfang-work/runs/queue/mini-btpkt-c/mini-system.out
+2026-12-12T18:50:18Z step 3 (wait) rc=0
+2026-12-12T18:50:38Z step 4 (wait) rc=0
+2026-12-12T18:50:38Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3bcd312240d0/tools/pluto_bench.py --as btrx --jeff-ok mini-btpkt-c adv --hz 2405000000 --gain -30 --seconds 90
+outside 70 cm under Jeff's OK, job mini-btpkt-c: Jeff's OK 2026-12-12 16:39Z (decision card): BLE-style packets from the Pluto on 2405.000 MHz (13 cm) at gain -30 or lower, named AG7EW, ID first and last, for the Mini's Bluetooth receiver
+adv: 'AG7EW' from C2:41:47:37:45:57, channels 37,38,39 whitening, 2945 rounds of 30.6 ms, 97.4 s on 2405000000 Hz (LO 2405000000.0), gain -30.0 dB, RF on
+start 18:50:39Z
+end 18:52:22Z: 97.4 s of signal in 103.0 s (SLOW: the link did not keep up, gaps on air)
+2026-12-12T18:52:23Z step 5 (pluto) rc=0
+2026-12-12T18:52:33Z step 6 (wait) rc=0
+2026-12-12T18:52:33Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3bcd312240d0/tools/pluto_bench.py --as btrx --jeff-ok mini-btpkt-c adv --hz 2405000000 --gain -30 --seconds 90 --invert
+outside 70 cm under Jeff's OK, job mini-btpkt-c: Jeff's OK 2026-12-12 16:39Z (decision card): BLE-style packets from the Pluto on 2405.000 MHz (13 cm) at gain -30 or lower, named AG7EW, ID first and last, for the Mini's Bluetooth receiver
+adv: 'AG7EW' from C2:41:47:37:45:57, channels 37,38,39 whitening, 2945 rounds of 30.6 ms, 97.4 s on 2405000000 Hz (LO 2405000000.0), gain -30.0 dB, RF on, spectrum MIRRORED
+start 18:52:34Z
+end 18:54:17Z: 97.4 s of signal in 103.6 s (SLOW: the link did not keep up, gaps on air)
+2026-12-12T18:54:18Z step 7 (pluto) rc=0
+2026-12-12T18:55:44Z seen /MODULE END/ in /home/baitisj/blowfang-work/runs/queue/mini-btpkt-c/mini-system.out
+2026-12-12T18:55:44Z step 8 (wait) rc=0
+2026-12-12T18:55:59Z step 9 (wait) rc=0
+2026-12-12T18:55:59Z job mini-btpkt-c done
