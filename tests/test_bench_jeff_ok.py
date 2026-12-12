@@ -201,3 +201,45 @@ def test_13cm_packets_entry():
     assert not jo.allows("mini-btpkt-a", 2_405_000_000, -20, today=day)
     assert jo.entry("mini-btpkt-a", today=datetime.date(2026, 12, 20)) is None
     assert jo.entry("mini-btpkt-g", today=day) is None
+
+
+def test_13cm_packets_higher_gain_entry(monkeypatch):
+    """Jeff 2026-12-12 19:22Z: packets at -10 or lower, only for these ids, never past the ceiling"""
+    day = datetime.date(2026, 12, 12)
+    assert jo.OK["mini-btpkthi-a"]["packets"] is True
+    assert jo.allows("mini-btpkthi-a", 2_405_000_000, -10, today=day)
+    assert not jo.allows("mini-btpkthi-a", 2_405_000_000, -5, today=day)
+    assert jo.gain_cap("mini-btpkthi-a", -30.0, today=day) == -10.0
+    assert jo.gain_cap("mini-btpkt-a", -30.0, today=day) == -30.0          # the -30 packet OK keeps -30
+    assert jo.gain_cap("mini-bt2405-h", -30.0, today=day) == -30.0
+    assert jo.gain_cap(None, -30.0, today=day) == -30.0
+    assert jo.gain_cap("mini-btpkthi-a", -30.0, today=datetime.date(2026, 12, 20)) == -30.0
+    monkeypatch.setitem(jo.OK, "t-loud", dict(jo.BT13PKT_HI, gain_max=0.0))
+    assert jo.gain_cap("t-loud", -30.0, today=day) == jo.GAIN_CEILING
+
+    class Day(datetime.date):
+        @classmethod
+        def today(cls):
+            return day
+    monkeypatch.setattr(jo.datetime, "date", Day)
+    monkeypatch.setattr(pl, "JEFF_OK", "mini-btpkthi-a")
+    assert pl.check_tx(2_405_000_000, 0, -10) == 2_405_000_000
+    for hz, gain in [(2_405_000_000, -5), (2_420_000_000, -20)]:
+        with pytest.raises(SystemExit):
+            pl.check_tx(hz, 0, gain)
+    monkeypatch.setattr(pl, "JEFF_OK", "mini-btpkt-a")
+    with pytest.raises(SystemExit):
+        pl.check_tx(2_405_000_000, 0, -20)
+
+
+def test_runner_gain_cap_follows_the_job_ok(work):  # noqa: F811
+    """the runner lets mini-btpkthi-* send at -10 on 2405, no other job above -30"""
+    def gain_problems(jid, g):
+        st = {"do": "pluto", "args": ["adv", "--hz", "2405000000", "--seconds", "60", "--gain", g]}
+        return [p for p in br.check_job(job(jid, st, freq_mhz="bench")) if "gain" in p]
+    if br.jeff_ok_table(job("mini-btpkthi-a")).entry("mini-btpkthi-a") is None:
+        pytest.skip("past the OK's day")
+    assert gain_problems("mini-btpkthi-a", "-10") == []
+    assert gain_problems("mini-btpkthi-a", "-5")
+    assert gain_problems("mini-btpkt-a", "-20")
+    assert gain_problems("mini-btpkt-a", "-30") == []
