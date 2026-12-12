@@ -1,12 +1,12 @@
 {
  "id": "mini-bttx-b",
- "status": "queued",
- "queued": "2026-12-12T14:36:27Z",
+ "status": "running",
+ "since": "2026-12-12T14:36:34Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "824cfa8ba2641a790fc690c10c16cb2ada9a2990",
   "path": "jobs/mini-bttx-b"
  },
  "runner_commit": "5e880a5c02c0b66c686c831ca28028660059e2ea",
- "updated": "2026-12-12T14:36:27Z"
+ "updated": "2026-12-12T14:36:34Z"
 }
