@@ -1,0 +1,60 @@
+REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08C sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=41924035 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=739 mv=8036 cal=1 nor=C46015 pam=B4
+{
+ "bat": "739",
+ "batt_mv": 8036,
+ "batt_n8": 184,
+ "batt_raw": 739,
+ "bop": "250",
+ "build": 9,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -104,
+ "hz": "440850000",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "08C",
+ "mod": "2",
+ "mon": "0",
+ "ms": "41924035",
+ "mv": "8036",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module d2.m5u: 3376 bytes, serial 6B1D53DA, 38 lines
+   running, serial 6B1D53DA
+   module 14:02:18.770: bt start mode 2 33199ccb 80000000
+   module 14:02:59.571: bt rx base 2404750 69 0
+   module 14:02:59.772: bt rx 0 1 32 28 17 73 18 64 1841531b
+   module 14:03:00.073: bt rx 1 1 0 0 5 10 5 13 1841531b
+   module 14:03:00.374: bt rx 2 1 0 4 19 10 1 17 1841531b
+   module 14:03:00.575: bt rx 3 1 0 0 24 8 21 17 1841531b
+   module 14:03:00.876: bt rx 4 1 28 32 25 64 25 47 1841531b
+   module 14:03:01.177: bt rx 5 1 0 0 1 17 3 16 1841531b
+   module 14:03:01.478: bt rx 6 1 0 4 1 9 1 26 1841531b
+   module 14:03:01.678: bt rx 7 1 0 0 2 9 1 20 1841531b
+   module 14:03:01.979: bt rx 8 1 28 24 25 73 18 59 1841531b
+   module 14:03:02.280: bt rx 9 1 0 0 22 9 2 13 1841531b
+   module 14:03:02.481: bt rx 10 1 0 4 1 10 16 11 1841531b
+   module 14:03:02.782: bt rx 11 1 0 0 3 6 1 23 1841531b
+   module 14:03:03.083: bt rx 12 1 36 28 25 58 25 71 1841531b
+   module 14:03:03.383: bt rx 13 1 0 0 3 9 1 31 1841531b
+   module 14:03:03.584: bt rx 14 1 0 0 1 9 1 22 1841531b
+   module 14:03:03.885: bt rx 15 1 0 0 4 12 6 17 1841531b
+   module 14:03:04.186: bt off 0 -250 0 28 25 69 28 26 70 1841531b
+   module 14:03:04.487: bt off 0 250 0 28 28 86 28 15 47 1841531b
+   module 14:03:04.788: bt off 0 500 0 28 29 58 24 29 63 1841531b
+   module 14:03:04.788: bt done 0
+MODULE END 00000000 (22 lines of its own, 62.2 s with the upload)
