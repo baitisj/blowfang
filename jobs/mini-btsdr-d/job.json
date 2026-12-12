@@ -1,0 +1,20 @@
+{
+ "id": "mini-btsdr-d",
+ "who": "btsdrprobe",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:d4.m5u",
+   "sha256": "359aaa749d7e4255b5210881cf0a470cb4eaee6f28b2881a876e40f990dec7d1",
+   "seconds": 150,
+   "timeout": 210
+  }
+ ]
+}
