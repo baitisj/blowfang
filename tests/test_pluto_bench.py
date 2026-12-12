@@ -532,3 +532,68 @@ def test_adv_opens_the_tx_filter(monkeypatch):
     monkeypatch.setattr(kb, "ptt_lock", contextlib.nullcontext)
     pl.main(["adv", "--hz", "440850000", "--seconds", "1", "--gain", "-60", "--rf-off"])
     assert seen["tx_bw"] >= 1_500_000
+
+
+def test_adv_soft_edges_ramp_and_still_decode():
+    """soft_burst: extra alternating bits each side, the amplitude ramped inside them, and the
+    packet still decodes (the longer preamble is the same 0101); hard edges keep the old length"""
+    import pluto_ble as pb
+    pdu = pb.adv_pdu(pl.ADV_ADDR, b"\x06\x09AG7EW", kind=2)
+    bits = pb.packet_bits(pdu, 37)
+    sps = pl.ADV_RATE // 1_000_000
+    z = pl.soft_burst(bits)
+    assert len(z) == (len(bits) + 2 * pl.ADV_EDGE_BITS) * sps
+    nr = int(pl.ADV_RAMP_US * sps)
+    assert abs(z[0]) < 0.05 and abs(z[-1]) < 0.05                # starts and ends near nothing
+    assert np.allclose(np.abs(z[nr:-nr]), 1.0, atol=1e-5)        # full level once ramped
+    assert nr <= pl.ADV_EDGE_BITS * sps                          # the ramp stays in the extra bits
+    lead = np.zeros(400, np.complex64)
+    got = pb.packets(np.concatenate([lead, z, lead]), pl.ADV_RATE, 37)
+    assert len(got) == 1 and got[0]["pdu"] == pdu
+    hard = pl.adv_cycle("AG7EW", (37,), gap_ms=0.0, soft=False)
+    soft = pl.adv_cycle("AG7EW", (37,), gap_ms=0.0)
+    assert len(soft) - len(hard) == 2 * pl.ADV_EDGE_BITS * sps
+
+
+def test_adv_check_reads_plain_and_mirrored():
+    """the own-RX check counts our packets as sent and as mirrored, and only our address"""
+    cyc = pl.adv_cycle("AG7EW", (37,), gap_ms=1.0)
+    z = np.tile(cyc, 4) * 0.3
+    raw = pl.iq_bytes(z)
+    c = pl.adv_check_read(raw, 37)
+    assert c["plain"]["packets"] == 4 and c["mirrored"]["packets"] == 0
+    assert abs(c["plain"]["dev_hz"] - 250_000) < 30_000
+    m = pl.adv_check_read(pl.iq_bytes(np.conj(z)), 37)
+    assert m["plain"]["packets"] == 0 and m["mirrored"]["packets"] == 4
+    assert "4 packets right as sent" in pl.adv_check_line(c)
+    other = pl.adv_cycle("AG7EW", (37,), gap_ms=1.0, addr="C2:00:00:00:00:01")
+    assert pl.adv_check_read(pl.iq_bytes(other * 0.3), 37)["plain"]["packets"] == 0
+
+
+def test_adv_check_sets_the_rx_and_refuses_too_long(monkeypatch):
+    import contextlib
+
+    import k6_bench as kb
+    seen = {}
+    monkeypatch.setattr(pl, "setup", lambda *a, **k: seen.update(k))
+    monkeypatch.setattr(pl, "stream", lambda *a, **k: (1.0, 1.0))
+    monkeypatch.setattr(pl, "park_rx", lambda *a, **k: seen.update(parked=True))
+    monkeypatch.setattr(kb, "ptt_lock", contextlib.nullcontext)
+
+    class Fake:
+        def __init__(self, *a, **k):
+            seen["check"] = a
+
+        def start(self):
+            pass
+
+        def result(self, ch):
+            return None, f"adv check: fake {ch}"
+    monkeypatch.setattr(pl, "AdvCheck", Fake)
+    pl.main(["adv", "--hz", "440850000", "--seconds", "1", "--gain", "-60", "--rf-off", "--check", "0.5",
+             "--channels", "38"])
+    assert seen["rx_hz"] == 440850000 and seen["rx_gain"] == pl.ADV_CHECK_GAIN and seen["parked"]
+    assert seen["check"][0] == 0.5
+    with pytest.raises(SystemExit) as e:
+        pl.main(["adv", "--hz", "440850000", "--seconds", "1", "--gain", "-60", "--rf-off", "--check", "5"])
+    assert "refusing" in str(e.value)

@@ -820,6 +820,10 @@ ADV_ADDR = "C2:41:47:37:45:57"  # random static: C2 then "AG7EW" in ASCII
 ADV_MAX_S = 150.0             # the bench's keying cap for one transmission
 ADV_TX_BW = 2_000_000         # the TX analog filter for adv (setup's 200 kHz cut the packets: mini-btpkt-a/b)
 ADV_GAP_MS = 10.0
+ADV_EDGE_BITS = 4             # soft edges: the preamble's alternation this many bits earlier, as many after the CRC
+ADV_RAMP_US = 2.0             # and the amplitude's raised-cosine rise and fall, inside those extra bits
+ADV_CHECK_MAX_S = 2.0         # --check: the Pluto's own RX hears this much of its packets at most
+ADV_CHECK_GAIN = 20           # --check: RX gain, dB (the TX next door is strong)
 ADV_CHANNELS = (
     37,
     38,
@@ -827,10 +831,29 @@ ADV_CHANNELS = (
 )
 
 
-def adv_cycle(name, channels=ADV_CHANNELS, gap_ms=ADV_GAP_MS, rate=ADV_RATE, addr=ADV_ADDR):
+def soft_burst(bits, rate=ADV_RATE, edge_bits=ADV_EDGE_BITS, ramp_us=ADV_RAMP_US):
+    """a packet's bits -> GFSK IQ with soft edges (Gemini's review, 12-12): the preamble's 0101
+    runs edge_bits further back and edge_bits more alternate after the CRC, so the Gaussian filter
+    never meets silence inside the packet itself, and the amplitude rises and falls over ramp_us
+    within those extra bits (not a hard on/off on the first preamble bit)"""
+    import pluto_ble as pb
+    b = np.asarray(bits, np.uint8)
+    lead = np.array([(int(b[0]) + edge_bits - i) % 2 for i in range(edge_bits)], np.uint8)
+    tail = np.array([(int(b[-1]) + 1 + j) % 2 for j in range(edge_bits)], np.uint8)
+    z = pb.modulate(np.concatenate([lead, b, tail]), fs=rate)
+    nr = min(round(ramp_us * rate / 1e6), edge_bits * (rate // 1_000_000))
+    if nr > 0:
+        up = (0.5 - 0.5 * np.cos(np.pi * (np.arange(nr) + 0.5) / nr)).astype(np.float32)
+        z[:nr] *= up
+        z[-nr:] *= up[::-1]
+    return z
+
+
+def adv_cycle(name, channels=ADV_CHANNELS, gap_ms=ADV_GAP_MS, rate=ADV_RATE, addr=ADV_ADDR, soft=True):
     """one ADV_NONCONN_IND named NAME, whitened for each of channels in turn, each followed by
     gap_ms of nothing: complex IQ at rate, unit amplitude. All of them on the one frequency: a
-    receiver that listens there on any advertising channel can take one of them."""
+    receiver that listens there on any advertising channel can take one of them. soft: the
+    packets' edges ramped (soft_burst); False: switched hard on the first and last bit"""
     import pluto_ble as pb
     raw = name.encode("ascii")
     data = bytes([1 + len(raw), 0x09]) + raw                  # Complete Local Name
@@ -838,9 +861,69 @@ def adv_cycle(name, channels=ADV_CHANNELS, gap_ms=ADV_GAP_MS, rate=ADV_RATE, add
     gap = np.zeros(int(round(rate * gap_ms / 1000.0)), np.complex64)
     parts = []
     for ch in channels:
-        parts.append(pb.modulate(pb.packet_bits(pdu, ch), fs=rate))
+        bits = pb.packet_bits(pdu, ch)
+        parts.append(soft_burst(bits, rate) if soft else pb.modulate(bits, fs=rate))
         parts.append(gap)
     return np.concatenate(parts)
+
+
+def adv_check_read(raw, channel, rate=ADV_RATE, addr=ADV_ADDR):
+    """the Pluto's own RX capture (int16 IQ) of its packets -> what it heard: packets whose CRC is
+    right as sent and as mirrored (a TX that swaps I and Q), their carrier offset, deviation and
+    level. Only our own address is counted: the RX hears the neighbours' adverts too"""
+    import pluto_ble as pb
+    iq = pb.from_cs16(raw)
+    out = {"seconds": len(iq) / rate}
+    for key, z in (("plain", iq), ("mirrored", np.conj(iq))):
+        s = pb.read(z, rate, channel, addr)
+        out[key] = {"packets": s["packets"], "offset_hz": s["offset_hz"], "dev_hz": s["dev_hz"],
+                    "level_dbfs": s["level_dbfs"]}
+    out["floor_dbfs"] = s.get("floor_dbfs")
+    return out
+
+
+def adv_check_line(c):
+    def f(v, fmt):
+        return "-" if v is None else format(v, fmt)
+    p, m = c["plain"], c["mirrored"]
+    return (f"adv check: {c['seconds']:.2f} s heard by the Pluto's own RX: {p['packets']} packets right as sent"
+            f" (offset {f(p['offset_hz'], '.0f')} Hz, dev {f(p['dev_hz'], '.0f')} Hz,"
+            f" level {f(p['level_dbfs'], '.1f')} dBFS), {m['packets']} right mirrored,"
+            f" floor {f(c['floor_dbfs'], '.1f')} dBFS")
+
+
+class AdvCheck:
+    """--check: while the packets go out, the Pluto's own RX (LO on the same frequency) takes
+    seconds of them, after the ID, and reads them back: proves what is on air is a packet a
+    Bluetooth receiver takes, before blaming the radio under test"""
+
+    def __init__(self, seconds, delay_s, uri=None, rate=ADV_RATE):
+        import threading
+        self.n, self.delay_s, self.uri, self.rate = int(seconds * rate), delay_s, uri, rate
+        self.raw, self.err = b"", None
+        self.t = threading.Thread(target=self._run, daemon=True)
+
+    def start(self):
+        self.t.start()
+
+    def _run(self):
+        time.sleep(self.delay_s)
+        cmd = ["iio_readdev", "-u", self.uri or URI, "-b", str(CHUNK), "-s", str(self.n), RX_DEV,
+               "voltage0", "voltage1"]
+        try:
+            p = subprocess.run(cmd, capture_output=True, timeout=60, check=False)
+            self.raw = p.stdout[: len(p.stdout) // 4 * 4]
+            if p.returncode:
+                self.err = p.stderr.decode(errors="replace").strip() or f"rc {p.returncode}"
+        except (OSError, subprocess.SubprocessError) as e:
+            self.err = str(e)
+
+    def result(self, channel):
+        self.t.join(timeout=90)
+        if self.err or not self.raw:
+            return None, f"adv check: no capture ({self.err or 'nothing read'})"
+        c = adv_check_read(self.raw, channel, self.rate)
+        return c, adv_check_line(c)
 
 
 def iq_bytes(z):
@@ -879,22 +962,38 @@ def cmd_adv(a):
         if not (JEFF_OK and jo.OK.get(JEFF_OK, {}).get("packets")):
             raise SystemExit(f"refusing: packets on {a.hz} Hz need an OK that names them"
                              " (bench_jeff_ok.py \"packets\": True)")
+    if not (0 <= a.check <= ADV_CHECK_MAX_S):
+        raise SystemExit(f"refusing: --check 0..{ADV_CHECK_MAX_S:g} s")
     lo = check_tx(a.hz, a.offset_hz, a.gain)
-    cycle = adv_cycle(a.name, chans, a.gap_ms)
+    cycle = adv_cycle(a.name, chans, a.gap_ms, soft=not a.hard_edges)
     n = max(1, int(a.seconds * ADV_RATE / len(cycle)))
     ident = id_track()
     secs = 2 * len(ident) / FS_TRACK + n * len(cycle) / ADV_RATE
     print(f"adv: {a.name!r} from {ADV_ADDR}, channels {','.join(map(str, chans))} whitening, {n} rounds of "
           f"{len(cycle) / ADV_RATE * 1000:.1f} ms, {secs:.1f} s on {a.hz} Hz (LO {lo}), gain {a.gain} dB, "
-          f"{'RF OFF (rehearsal)' if a.rf_off else 'RF on'}{', spectrum MIRRORED' if a.invert else ''}", flush=True)
+          f"{'RF OFF (rehearsal)' if a.rf_off else 'RF on'}{', spectrum MIRRORED' if a.invert else ''}"
+          f"{', hard edges' if a.hard_edges else ', soft edges'}"
+          f"{f', own RX check {a.check:g} s' if a.check else ''}", flush=True)
     import k6_bench as kb
+    chk = None
     with kb.ptt_lock():
-        setup(ADV_RATE, tx_hz=lo, gain=a.gain, uri=a.uri, tx_bw=ADV_TX_BW)
+        rx = {"rx_hz": a.hz, "rx_gain": a.check_gain, "rx_bw": ADV_TX_BW} if a.check else {}
+        setup(ADV_RATE, tx_hz=lo, gain=a.gain, uri=a.uri, tx_bw=ADV_TX_BW, **rx)
+        if a.check:      # after the ID (its length) and a second of packets
+            chk = AdvCheck(a.check, len(ident) / FS_TRACK + 1.0, a.uri)
+            chk.start()
         print(f"start {time.strftime('%H:%M:%S', time.gmtime())}Z", flush=True)
-        secs, took = stream(None, ADV_RATE, a.uri, rf=not a.rf_off, what="adv", hz=a.hz,
-                            chunks=adv_chunks(ident, cycle, n, invert=a.invert), secs=secs)
+        try:
+            secs, took = stream(None, ADV_RATE, a.uri, rf=not a.rf_off, what="adv", hz=a.hz,
+                                chunks=adv_chunks(ident, cycle, n, invert=a.invert), secs=secs)
+        finally:
+            if a.check:
+                park_rx(a.uri)
     print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
           f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, gaps on air'})")
+    if chk is not None:
+        _, line = chk.result(chans[0])
+        print(line, flush=True)
 
 
 def cmd_steps(a):
@@ -1579,6 +1678,11 @@ def main(argv=None):
     av.add_argument("--rf-off", action="store_true", help="stream with the TX LO powered down (rehearsal)")
     av.add_argument("--invert", action="store_true",
                     help="the packets' spectrum mirrored (a 1 sent low): which way round the receiver takes it")
+    av.add_argument("--hard-edges", action="store_true",
+                    help="switch each packet on and off on its first and last bit (before 12-12: no ramp, no extra bits)")
+    av.add_argument("--check", type=float, default=0.0, metavar="S",
+                    help=f"the Pluto's own RX reads S s of the packets back (0..{ADV_CHECK_MAX_S:g}; RX LO on --hz)")
+    av.add_argument("--check-gain", type=int, default=ADV_CHECK_GAIN, help="--check: RX gain, dB")
     cp = sub.add_parser("chirp", help="chirp1: chirp packets for c/k6/mod/chirpcap.c (docs/k6-chirp.md)")
     cp.add_argument("--lin", action="store_true", help="the linear pass (chirpcap_lin: fmo and rf packets)")
     cp.add_argument("--rounds", type=int, default=None, help="rounds of the ladder (default modem.chirp's)")
