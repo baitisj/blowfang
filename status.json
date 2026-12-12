@@ -49,8 +49,8 @@
   "on": true,
   "idle_min": 10,
   "running": true,
-  "last": null,
-  "since": null
+  "last": "module running",
+  "since": "2026-12-12T19:44:41Z"
  },
- "updated": "2026-12-12T19:44:39Z"
+ "updated": "2026-12-12T19:44:46Z"
 }
