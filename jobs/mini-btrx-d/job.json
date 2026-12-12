@@ -1,0 +1,20 @@
+{
+ "id": "mini-btrx-d",
+ "who": "btrx",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:btrx-d.m5u",
+   "sha256": "c89b5e1f31c78be6d439403a2a590f129eb63d5b6e8da5dcbaff06af724a0b4d",
+   "seconds": 360,
+   "timeout": 420
+  }
+ ]
+}
