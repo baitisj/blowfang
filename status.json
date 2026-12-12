@@ -6,7 +6,7 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-12T20:08:35Z",
+ "last_poll": "2026-12-12T20:09:37Z",
  "error": null,
  "update": null,
  "battery": {
@@ -49,8 +49,8 @@
   "on": true,
   "idle_min": 10,
   "running": true,
-  "last": "started",
-  "since": "2026-12-12T20:08:55Z"
+  "last": "module running",
+  "since": "2026-12-12T20:09:42Z"
  },
- "updated": "2026-12-12T20:09:00Z"
+ "updated": "2026-12-12T20:09:47Z"
 }
