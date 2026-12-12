@@ -1,0 +1,63 @@
+2026-12-12T14:36:36Z job mini-bttx-b by bttx, checkout /home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0 at 5e880a5c02c0b66c686c831ca28028660059e2ea
+2026-12-12T14:36:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-12T14:36:36Z   REPORT (try 1): BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08A sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=43998354 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+2026-12-12T14:36:36Z   {
+2026-12-12T14:36:36Z    "bat": "740",
+2026-12-12T14:36:36Z    "batt_mv": 8047,
+2026-12-12T14:36:36Z    "batt_n8": 185,
+2026-12-12T14:36:36Z    "batt_raw": 740,
+2026-12-12T14:36:36Z    "bop": "250",
+2026-12-12T14:36:36Z    "build": 9,
+2026-12-12T14:36:36Z    "bus": "0A",
+2026-12-12T14:36:36Z    "cal": "1",
+2026-12-12T14:36:36Z    "dbm_est": -105,
+2026-12-12T14:36:36Z    "hz": "440850000",
+2026-12-12T14:36:36Z    "key": "FF",
+2026-12-12T14:36:36Z    "keys": "none",
+2026-12-12T14:36:36Z    "lcdfault": "0",
+2026-12-12T14:36:36Z    "lv": "08A",
+2026-12-12T14:36:36Z    "mod": "2",
+2026-12-12T14:36:36Z    "mon": "0",
+2026-12-12T14:36:36Z    "ms": "43998354",
+2026-12-12T14:36:36Z    "mv": "8047",
+2026-12-12T14:36:36Z    "nor": "C46015",
+2026-12-12T14:36:36Z    "pa_most": 180,
+2026-12-12T14:36:36Z    "pam": "B4",
+2026-12-12T14:36:36Z    "ptt": "0",
+2026-12-12T14:36:36Z    "r30": "BFF1",
+2026-12-12T14:36:36Z    "rf": "4829",
+2026-12-12T14:36:36Z    "rf_chip_ok": true,
+2026-12-12T14:36:36Z    "spi": "41BB07FF",
+2026-12-12T14:36:36Z    "spi_id": "83760F",
+2026-12-12T14:36:36Z    "sq": "0",
+2026-12-12T14:36:36Z    "tkf": "0",
+2026-12-12T14:36:36Z    "tune": "1",
+2026-12-12T14:36:36Z    "tx_power_ok": 1,
+2026-12-12T14:36:36Z    "wd": "1C"
+2026-12-12T14:36:36Z   }
+2026-12-12T14:36:36Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 9 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08A sq=0 mon=0 tune=1 tkf=0 bus=0A bop=250 ms=43998354 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4
+2026-12-12T14:36:36Z step 1 (mini.system) rc=0
+2026-12-12T14:36:36Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-bttx-b/bttx-b.m5u 360
+2026-12-12T14:36:38Z step 2 (mini.system) rc=0
+2026-12-12T14:39:51Z seen /bx armed/ in /home/baitisj/blowfang-work/runs/queue/mini-bttx-b/mini-system.out
+2026-12-12T14:39:51Z step 3 (wait) rc=0
+2026-12-12T14:39:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0/tools/pluto_bench.py --as bttx rx /home/baitisj/blowfang-work/runs/queue/mini-bttx-b/tx2405.cf32 --hz 2405000000 --seconds 8 --gain 40
+/home/baitisj/blowfang-work/runs/queue/mini-bttx-b/tx2405.cf32: 8.0 s on 2405000000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-bttx-b/tx2405.cf32), floor -83.8 dBFS, signal on 2%
+2026-12-12T14:40:01Z step 4 (pluto) rc=0
+2026-12-12T14:40:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0/tools/pluto_bench.py --as bttx rx /home/baitisj/blowfang-work/runs/queue/mini-bttx-b/tx2404.cf32 --hz 2404000000 --seconds 8 --gain 40
+/home/baitisj/blowfang-work/runs/queue/mini-bttx-b/tx2404.cf32: 8.0 s on 2404000000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-bttx-b/tx2404.cf32), floor -83.8 dBFS, signal on 2%
+2026-12-12T14:40:11Z step 5 (pluto) rc=0
+2026-12-12T14:40:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0/tools/pluto_bench.py --as bttx peaks /home/baitisj/blowfang-work/runs/queue/mini-bttx-b/tx2405.cf32 --span 120000
+tx2405.cf32: lines within +-120000 Hz of 2405000000 (10 Hz bins, floor -98.7 dBFS): +0 Hz 13.0 dB, -50 Hz 7.5 dB, +50 Hz 7.1 dB, +82120 Hz 7.0 dB, +100 Hz 5.9 dB
+2026-12-12T14:40:11Z step 6 (pluto) rc=0
+2026-12-12T14:40:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0/tools/pluto_bench.py --as bttx measure /home/baitisj/blowfang-work/runs/queue/mini-bttx-b/tx2405.cf32
+no signal 20 dB over the floor (-83.8 dBFS; on 2.1% of the capture)
+2026-12-12T14:40:13Z step 7 (pluto) rc=0
+2026-12-12T14:40:13Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0/tools/pluto_bench.py --as bttx peaks /home/baitisj/blowfang-work/runs/queue/mini-bttx-b/tx2404.cf32 --span 120000
+tx2404.cf32: lines within +-120000 Hz of 2404000000 (10 Hz bins, floor -100.1 dBFS): +0 Hz 14.5 dB, -89800 Hz 10.3 dB, -50 Hz 8.8 dB, +50 Hz 8.0 dB, +100 Hz 7.0 dB
+2026-12-12T14:40:14Z step 8 (pluto) rc=0
+2026-12-12T14:40:14Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0/tools/pluto_bench.py --as bttx measure /home/baitisj/blowfang-work/runs/queue/mini-bttx-b/tx2404.cf32
+no signal 20 dB over the floor (-83.8 dBFS; on 1.5% of the capture)
+2026-12-12T14:40:16Z step 9 (pluto) rc=0
+2026-12-12T14:40:36Z step 10 (wait) rc=0
+2026-12-12T14:40:36Z job mini-bttx-b done
