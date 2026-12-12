@@ -185,7 +185,8 @@ static void bx_key(int on, uint32_t now) {
 #if BX_LL
     if (!bx_up_told) {                   /* the hardware's busy word the close waits on (bit 1) */
       char t[48];
-      line(mm_hex(mm_put(t, "bx up busy "), *(volatile uint32_t *)0x1C8038u, 8));
+      mm_hex(mm_put(t, "bx up busy "), *(volatile uint32_t *)0x1C8038u, 8);
+      line(t);
     }
     if (bx_hw) ((void (*)(void *))__ble_ops[3])(bx_hw);
     if (!bx_up_told) line("bx up closed");

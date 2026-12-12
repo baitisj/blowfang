@@ -43,6 +43,13 @@ int ll_hci_scan_enable(u8 enable, u8 filter_duplicates);
 #ifndef BR_PATCH
 #define BR_PATCH 1                     /* 0: listen on the real advertising channels */
 #endif
+#ifndef BR_SPAN
+#define BR_SPAN 3u                     /* entries copied each side of the channel's (a low-IF receiver's LO
+                                        * reads a neighbour: mini-btpkt-a heard the real channels with 0) */
+#endif
+#ifndef BR_UNPATCH_S
+#define BR_UNPATCH_S 0                 /* this second on, the table as found (the real channels): 0 never */
+#endif
 #ifndef BR_GRAB_MS
 #define BR_GRAB_MS 15000u              /* a raw grab of the modem's RX ADC DMA this often (0: none) */
 #endif
@@ -121,6 +128,8 @@ __attribute__((unused)) static void br_tab_say(const char *what, uint32_t e) {
   line(t);
 }
 
+static uint32_t br_orig[243];          /* the table as found: the copies' source, and the way back */
+static int br_saved, br_unpatched;
 static void br_patch(int say) {
 #if BR_PATCH
   static const uint8_t ch[] = {
@@ -128,16 +137,32 @@ static void br_patch(int say) {
       26,
       80,
   };
-  uint32_t e = BR_MHZ - 2400u;
+  if (br_unpatched) return;
+  if (!br_saved) {
+    for (uint32_t i = 0; i < 243u; i++) br_orig[i] = BR_TAB[i];
+    br_saved = 1;
+  }
+  int e = (int)BR_MHZ - 2400;
   for (uint32_t k = 0; k < sizeof ch; k++) {
-    uint32_t c = ch[k];
-    if (say && k == 0) br_tab_say("br tab", c);
-    for (uint32_t i = 0; i < 3u; i++) BR_TAB[3u * c + i] = BR_TAB[3u * e + i];
-    if (say && k == 0) br_tab_say("br tab", c);
+    int c = ch[k];
+    if (say && k == 0) br_tab_say("br tab", (uint32_t)c);
+    for (int o = -(int)BR_SPAN; o <= (int)BR_SPAN; o++) {
+      int d = c + o, f = e + o;
+      if (d < 0 || d > 80 || f < 0 || f > 80) continue;
+      for (uint32_t i = 0; i < 3u; i++) BR_TAB[3u * (uint32_t)d + i] = br_orig[3u * (uint32_t)f + i];
+    }
+    if (say && k == 0) br_tab_say("br tab", (uint32_t)c);
   }
 #else
   (void)say;
 #endif
+}
+
+static void br_unpatch(void) {
+  if (!br_saved || br_unpatched) return;
+  for (uint32_t i = 0; i < 243u; i++) BR_TAB[i] = br_orig[i];
+  br_unpatched = 1;
+  line("br unpatch");
 }
 
 /* The layer's advertising reports (HCI LE meta 0x3E, sub-event 0x02): each report is
@@ -160,6 +185,68 @@ static int br_has_name(const unsigned char *d, int len) {
   }
   return 0;
 }
+/* The advertisers heard: the first BR_DEVS addresses, each with its count, RSSI and length (and
+ * the name only when it is ours). */
+#ifndef BR_DEVS
+#define BR_DEVS 6
+#endif
+static struct {
+  uint8_t a[6], type, len;
+  uint32_t n;
+  int32_t sum;
+  char name[13];
+} br_dev[BR_DEVS];
+static int br_devs;
+static uint32_t br_dev_more;
+static int32_t br_adv_sum;
+static void br_dev_note(const unsigned char *r, int len, int32_t rssi) {
+  int k;
+  for (k = 0; k < br_devs; k++)
+    if (!memcmp(br_dev[k].a, r + 2, 6)) break;
+  if (k == br_devs) {
+    if (br_devs == BR_DEVS) {
+      br_dev_more++;
+      return;
+    }
+    br_devs++;
+    memcpy(br_dev[k].a, r + 2, 6);
+    br_dev[k].type = r[0];
+    br_dev[k].len = (uint8_t)len;
+    const unsigned char *d = r + 9;
+    for (int i = 0; i + 1 < len && d[i]; i += d[i] + 1) {
+      if (i + 1 + d[i] > len) break;
+      if (d[i + 1] != 0x09 && d[i + 1] != 0x08) continue;
+      int l = d[i] - 1, m = 0;
+      for (; m < l && m < 12; m++) {
+        char c = (char)d[i + 2 + m];
+        br_dev[k].name[m] = (c >= 32 && c < 127) ? c : '.';
+      }
+      br_dev[k].name[m] = 0;
+      if (!br_has_name(d, len)) br_dev[k].name[0] = 0;   /* (only ours is said) */
+      break;
+    }
+  }
+  br_dev[k].n++;
+  br_dev[k].sum += rssi;
+}
+static void br_dev_say(void) {
+  for (int k = 0; k < br_devs; k++) {
+    char t[96], *p = mm_int(mm_put(t, "br dev "), k);
+    /* others' devices by a 16-bit fold of the address only, never their address or name */
+    uint32_t f = 0;
+    for (int i = 0; i < 6; i++) f = (f * 31u + br_dev[k].a[i]) & 0xFFFFu;
+    p = mm_hex(mm_put(p, " id="), f, 4);
+    p = mm_int(mm_put(p, " t="), br_dev[k].type);
+    p = mm_int(mm_put(p, " len="), br_dev[k].len);
+    p = mm_int(mm_put(p, " n="), (int32_t)br_dev[k].n);
+    p = mm_int(mm_put(p, " rssi="), br_dev[k].sum / (int32_t)(br_dev[k].n ? br_dev[k].n : 1));
+    mm_put(mm_put(p, " name="), br_dev[k].name);
+    line(t);
+  }
+  char t[40];
+  mm_int(mm_put(t, "br dev more "), (int32_t)br_dev_more);
+  line(t);
+}
 static int br_event(const unsigned char *b, int n) {
   if (b[0] != 0x3E || n < 4 || b[2] != 0x02) return 0;
   int i = 4;
@@ -168,6 +255,8 @@ static int br_event(const unsigned char *b, int n) {
     if (i + 9 + len + 1 > n) break;
     int32_t rssi = (int32_t)(signed char)b[i + 9 + len];
     br_adv++;
+    br_adv_sum += rssi;
+    br_dev_note(b + i, len, rssi);
     if (br_has_name(b + i + 9, len)) {
       br_ag++;
       br_ag_sum += rssi;
@@ -199,6 +288,7 @@ static void br_say(void) {
   p = mm_int(mm_put(p, "/"), br_max);
   p = mm_hex(mm_put(p, " r2="), br_r2, 4);
   p = mm_int(mm_put(p, " adv="), (int32_t)br_adv);
+  if (br_adv) p = mm_int(mm_put(p, " advdbm="), br_adv_sum / (int32_t)br_adv);
   p = mm_int(mm_put(p, " ag="), (int32_t)br_ag);
   if (br_ag) {
     p = mm_int(mm_put(p, " agdbm="), br_ag_sum * 10 / (int32_t)br_ag);
@@ -209,6 +299,7 @@ static void br_say(void) {
   br_adv_all += br_adv;
   br_ag_all += br_ag;
   br_adv = br_ag = 0;
+  br_adv_sum = 0;
   br_ag_sum = 0;
   br_ag_min = 127;
   br_ag_max = -128;
@@ -232,7 +323,8 @@ int bt_app_poll(uint32_t now) {
     br_frame = (volatile uint8_t *)(uintptr_t)(*(volatile uint32_t *)0x1CFC84u + 36u +
                                                28u * (uint32_t)config_btctler_le_hw_nums);
     char *p = mm_int(mm_put(t, "br scan rc "), r);
-    line(mm_hex(mm_put(p, " frame "), (uint32_t)(uintptr_t)br_frame, 8));
+    mm_hex(mm_put(p, " frame "), (uint32_t)(uintptr_t)br_frame, 8);
+    line(t);
     br_min = 127;
     br_max = -128;
     br_on = 1;
@@ -262,6 +354,8 @@ int bt_app_poll(uint32_t now) {
     br_sec_t = now;
     br_sec++;
     br_say();
+    if (BR_UNPATCH_S && br_sec == (int)BR_UNPATCH_S) br_unpatch();
+    if (br_sec % 20 == 0) br_dev_say();
   }
   return 0;
 }
@@ -269,7 +363,9 @@ int bt_app_poll(uint32_t now) {
 void bt_app_end(void) {
   char t[64], *p;
   if (br_on) ll_hci_scan_enable(0, 0);
+  br_dev_say();
   p = mm_int(mm_put(t, "br end adv="), (int32_t)(br_adv_all + br_adv));
   p = mm_int(mm_put(p, " ag="), (int32_t)(br_ag_all + br_ag));
-  line(mm_int(mm_put(p, " drop="), (int32_t)in_drop));
+  mm_int(mm_put(p, " drop="), (int32_t)in_drop);
+  line(t);
 }

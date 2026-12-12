@@ -304,8 +304,12 @@ The same link layer listening on 2405.000 MHz (PR 477's receive plan; Jeff's OK 
 for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that sends nothing.
 
 - **Tuning:** the layer scans (passive, window = interval) on the three advertising channels. The
-  module copies the PLL table entry for `BR_MHZ` over the entries for 2402, 2426 and 2480 MHz (and
-  again every pass, in case the layer rebuilds the table), so every channel listens on 2405.
+  module copies the PLL table entries around `BR_MHZ` over those around 2402, 2426 and 2480 MHz
+  (`BR_SPAN` = 3 each side, from a copy of the table as found, again every pass in case the layer
+  rebuilds it), so every channel listens on 2405. The receiver does not take its channel's own
+  entry: with only that one copied (run mini-btpkt-a) it still heard a nearby advertiser on the
+  real channels about 5 times a second. With the neighbours copied too that advertiser went quiet
+  and came back the moment `BR_UNPATCH_S` put the table back (run mini-btpkt-b): the receiver moved.
   Scanning needs the LE scan role: `-D BT_LE_ROLES` in `bt/bt_rt.c` (default `2 | 4`, the module
   `2 | 4 | 8`).
 - **Level:** the layer's own reading, `ble_analog_get_rssi(frame)` (analog_ble.c.o): 21 - gain -
@@ -316,7 +320,12 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
 - **Packets:** the HCI advertising reports (`BT_APP_EVENT` in `bt/bt_host.c`), counted each second,
   the ones named `BR_NAME` (AG7EW) apart with their RSSI. The Pluto sends them with
   `pluto_bench.py adv` (non-connectable adverts, 1 Mb/s GFSK, each channel's whitening, MCW ID
-  first and last); outside 70 cm it needs an OK that names packets (`"packets": True`).
+  first and last); outside 70 cm it needs an OK that names packets (`"packets": True`). The
+  Pluto's TX analog filter must be open for them (`ADV_TX_BW`, 2 MHz): at the bench's usual 200 kHz
+  none of the Pluto's packets were decoded (runs mini-btpkt-a/b). `--invert` mirrors the
+  packets' spectrum, to check which way round a receiver takes them.
+- Others' devices: btrx says them by a 16-bit fold of the address, with a count, RSSI and
+  length, never their address or name (only ours is named).
 - **Tried and failed:** the modem's RSSI word 0x1CFD8C stays frozen under the layer (run
   mini-bt2405-e). The RX DMA tap (0x1CFCB4/B8, btsdrprobe's) returns the same numbers with the
   Pluto's 2405 MHz CW marker on and off while the layer scans (runs mini-btrx-d, mini-bt2405-g), and

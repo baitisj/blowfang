@@ -184,15 +184,16 @@ def quiet(uri=None):
         put("out", TX_DEV, ch, "raw", 0, uri=uri, check=False)   # the DDS test tones off
 
 
-def setup(rate=RATE, tx_hz=None, rx_hz=None, gain=None, rx_gain=None, uri=None, rx_bw=200000):
+def setup(rate=RATE, tx_hz=None, rx_hz=None, gain=None, rx_gain=None, uri=None, rx_bw=200000, tx_bw=200000):
     """rx_bw: the RX analog filter, Hz (200 kHz for one channel; rx --channels and chan open it to
-    WIDE_BW so channels 750 kHz off the LO are not cut)"""
+    WIDE_BW so channels 750 kHz off the LO are not cut); tx_bw: the TX's (adv opens it: its
+    packets are +-250 kHz at 1 Mb/s, about a MHz wide)"""
     quiet(uri)
     c = load_cal()
     if c:
         put("dev", PHY, "xo_correction", int(c["xo"]), uri=uri)
     put("out", PHY, "voltage0", "sampling_frequency", int(rate), uri=uri)
-    put("out", PHY, "voltage0", "rf_bandwidth", 200000, uri=uri)
+    put("out", PHY, "voltage0", "rf_bandwidth", int(tx_bw), uri=uri)
     put("in", PHY, "voltage0", "rf_bandwidth", int(rx_bw), uri=uri)
     if tx_hz is not None:
         put("out", PHY, "altvoltage1", "frequency", int(tx_hz), uri=uri)
@@ -813,6 +814,7 @@ def cmd_cw(a):
 ADV_RATE = 4_000_000          # 4 samples a bit (pluto_ble's modulator wants whole MHz)
 ADV_ADDR = "C2:41:47:37:45:57"  # random static: C2 then "AG7EW" in ASCII
 ADV_MAX_S = 150.0             # the bench's keying cap for one transmission
+ADV_TX_BW = 2_000_000         # the TX analog filter for adv (setup's 200 kHz cut the packets: mini-btpkt-a/b)
 ADV_GAP_MS = 10.0
 ADV_CHANNELS = (
     37,
@@ -844,8 +846,11 @@ def iq_bytes(z):
     return iq.tobytes()
 
 
-def adv_chunks(ident, cycle, n, rate=ADV_RATE):
-    """the MCW ID, the cycle n times, the ID again: int16 IQ bytes"""
+def adv_chunks(ident, cycle, n, rate=ADV_RATE, invert=False):
+    """the MCW ID, the cycle n times, the ID again: int16 IQ bytes. invert: the packets' spectrum
+    mirrored (each bit's frequency the other way), to test which way round a receiver takes it"""
+    if invert:
+        cycle = np.conj(cycle)
     yield from iq_chunks(ident, rate=rate)
     buf = iq_bytes(cycle)
     for _ in range(n):
@@ -877,13 +882,13 @@ def cmd_adv(a):
     secs = 2 * len(ident) / FS_TRACK + n * len(cycle) / ADV_RATE
     print(f"adv: {a.name!r} from {ADV_ADDR}, channels {','.join(map(str, chans))} whitening, {n} rounds of "
           f"{len(cycle) / ADV_RATE * 1000:.1f} ms, {secs:.1f} s on {a.hz} Hz (LO {lo}), gain {a.gain} dB, "
-          f"{'RF OFF (rehearsal)' if a.rf_off else 'RF on'}", flush=True)
+          f"{'RF OFF (rehearsal)' if a.rf_off else 'RF on'}{', spectrum MIRRORED' if a.invert else ''}", flush=True)
     import k6_bench as kb
     with kb.ptt_lock():
-        setup(ADV_RATE, tx_hz=lo, gain=a.gain, uri=a.uri)
+        setup(ADV_RATE, tx_hz=lo, gain=a.gain, uri=a.uri, tx_bw=ADV_TX_BW)
         print(f"start {time.strftime('%H:%M:%S', time.gmtime())}Z", flush=True)
         secs, took = stream(None, ADV_RATE, a.uri, rf=not a.rf_off, what="adv", hz=a.hz,
-                            chunks=adv_chunks(ident, cycle, n), secs=secs)
+                            chunks=adv_chunks(ident, cycle, n, invert=a.invert), secs=secs)
     print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
           f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, gaps on air'})")
 
@@ -1568,6 +1573,8 @@ def main(argv=None):
     av.add_argument("--offset-hz", type=float, default=0.0)
     av.add_argument("--gain", type=float, default=-60.0, help=f"TX attenuation, dB ({GAIN_MIN}..{GAIN_MAX})")
     av.add_argument("--rf-off", action="store_true", help="stream with the TX LO powered down (rehearsal)")
+    av.add_argument("--invert", action="store_true",
+                    help="the packets' spectrum mirrored (a 1 sent low): which way round the receiver takes it")
     cp = sub.add_parser("chirp", help="chirp1: chirp packets for c/k6/mod/chirpcap.c (docs/k6-chirp.md)")
     cp.add_argument("--lin", action="store_true", help="the linear pass (chirpcap_lin: fmo and rf packets)")
     cp.add_argument("--rounds", type=int, default=None, help="rounds of the ladder (default modem.chirp's)")
