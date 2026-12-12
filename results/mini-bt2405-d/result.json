@@ -1,12 +1,62 @@
 {
  "id": "mini-bt2405-d",
- "status": "running",
- "since": "2026-12-12T14:16:53Z",
+ "who": "btsdrprobe",
+ "started": "2026-12-12T14:16:55Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-12T14:16:55Z",
+   "ended": "2026-12-12T14:16:55Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-12T14:16:55Z",
+   "ended": "2026-12-12T14:16:57Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-12T14:16:57Z",
+   "ended": "2026-12-12T14:17:22Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-12T14:17:22Z",
+   "ended": "2026-12-12T14:19:31Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-12T14:19:31Z",
+   "ended": "2026-12-12T14:20:01Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-5e880a5c02c0",
+ "head": "5e880a5c02c0b66c686c831ca28028660059e2ea",
+ "ended": "2026-12-12T14:20:01Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8036 mV (reading 739 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 739,
+   "n8": 184,
+   "mv": 8036
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d2067a1fb42834c7ca9c2e9f1db12f79072a82ce",
   "path": "jobs/mini-bt2405-d"
  },
  "runner_commit": "5e880a5c02c0b66c686c831ca28028660059e2ea",
- "updated": "2026-12-12T14:16:53Z"
+ "updated": "2026-12-12T14:20:02Z"
 }
