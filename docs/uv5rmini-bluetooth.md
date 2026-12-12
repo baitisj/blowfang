@@ -333,8 +333,8 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   packets' spectrum, to check which way round a receiver takes them.
 - **The Pluto's packets are not yet proven on air:** with the 2 MHz filter, the Mini heard none of
   them on 2405 at gains -30, -20 and -10, as sent or mirrored (runs mini-btpkt-c, mini-btpkthi-a),
-  and none on the real channel 37 (2402.000 MHz, table untouched, run mini-btpkt37-a) while it took
-  a nearby advertiser's 951 adverts in the same 200 s. So the fault is on the Pluto's side first.
+  and none on the real channel 37 (2402.000 MHz, table untouched, runs mini-btpkt37-a as sent and
+  -b mirrored) while it took a nearby advertiser's ~950 adverts in the same 200 s. So the fault is on the Pluto's side first.
   `adv` now ramps each packet's edges (4 extra preamble-pattern bits each side, a 2 us raised
   cosine; `--hard-edges` for the old bursts, Gemini's review 12-12), and `--check S` has the
   Pluto's own RX (LO on `--hz`) read S seconds of its packets back with `pluto_ble.py`'s decoder,
