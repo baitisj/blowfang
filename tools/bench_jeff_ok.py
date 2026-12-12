@@ -58,6 +58,17 @@ SIX = {
            " (6 m) for the Mini's FM-chip divider hunt below its 65 MHz floor",
 }
 
+# The Pluto on 13 cm (Jeff 2026-12-12 13:54Z, decision card in the thread hacking the Mini's FM
+# receiver: "Yes, 2405 MHz at -30 or lower"): a CW marker for the Mini's Bluetooth receiver
+# (btsdrprobe modes 2 and 3, PR 477). 2405.000 MHz is inside the US 13 cm amateur band.
+BT13 = {
+    "hz": 2_405_000_000,
+    "until": "2026-12-19",
+    "gain_max": -30.0,
+    "why": "Jeff's OK 2026-12-12 13:54Z (decision card): the Pluto on 2405.000 MHz (13 cm) at gain"
+           " -30 or lower, ID first and last, as a marker for the Mini's Bluetooth receiver",
+}
+
 # An inbox id is used once (a refused job keeps its id), so an OK'd test lists a few ids for retries.
 OK = {
     "mini-fm2m-a": FM2M,
@@ -69,6 +80,12 @@ OK = {
     "mini-fm6m-a": SIX,
     "mini-fm6m-b": SIX,
     "mini-fm6m-c": SIX,
+    "mini-bt2405-a": BT13,
+    "mini-bt2405-b": BT13,
+    "mini-bt2405-c": BT13,
+    "mini-bt2405-d": BT13,
+    "mini-bt2405-e": BT13,
+    "mini-bt2405-f": BT13,
 }
 
 

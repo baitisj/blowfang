@@ -166,3 +166,25 @@ def test_k6_bench_send_gate(hf_table, monkeypatch):
     assert not kb.jeff_ok_send("t-2m", 146_520_000, rig("PKTFM\n0"))     # a Pluto entry: not the IC-7100's
     with pytest.raises(SystemExit):
         kb.jeff_ok_send("t-hf", 1_874_000, rig("AM\n0"))
+
+
+def test_13cm_marker_entry(monkeypatch):
+    """the real table: the 13 cm marker on 2405.000 MHz only, gain -30 or lower, until 12-19"""
+    day = datetime.date(2026, 12, 12)
+    assert jo.entry("mini-bt2405-a", today=day)["hz"] == 2_405_000_000
+    assert jo.entry("mini-bt2405-a", today=datetime.date(2026, 12, 20)) is None
+    assert jo.allows("mini-bt2405-a", 2_405_000_000, -30, today=day)
+    assert not jo.allows("mini-bt2405-a", 2_405_000_000, -20, today=day)
+    assert not jo.allows("mini-bt2405-a", 2_450_000_000, -40, today=day, span_hz=jo.SPAN_HZ)
+    assert jo.entry("mini-bt2405-a", today=day, rig="ic7100") is None
+
+    class Day(datetime.date):
+        @classmethod
+        def today(cls):
+            return day
+    monkeypatch.setattr(jo.datetime, "date", Day)
+    monkeypatch.setattr(pl, "JEFF_OK", "mini-bt2405-b")
+    assert pl.check_tx(2_405_000_000, 0, -30) == 2_405_000_000
+    for hz, gain in [(2_405_000_000, -20), (2_420_000_000, -40), (2_450_000_000, -40)]:
+        with pytest.raises(SystemExit):
+            pl.check_tx(hz, 0, gain)
