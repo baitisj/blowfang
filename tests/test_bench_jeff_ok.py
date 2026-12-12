@@ -177,6 +177,8 @@ def test_13cm_marker_entry(monkeypatch):
     assert not jo.allows("mini-bt2405-a", 2_405_000_000, -20, today=day)
     assert not jo.allows("mini-bt2405-a", 2_450_000_000, -40, today=day, span_hz=jo.SPAN_HZ)
     assert jo.entry("mini-bt2405-a", today=day, rig="ic7100") is None
+    assert jo.allows("mini-bt2405-l", 2_405_000_000, -30, today=day)   # Jeff 2026-12-12 15:52Z: six more runs
+    assert jo.entry("mini-bt2405-m", today=day) is None
 
     class Day(datetime.date):
         @classmethod
