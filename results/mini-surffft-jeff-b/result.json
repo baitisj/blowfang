@@ -1,12 +1,223 @@
 {
  "id": "mini-surffft-jeff-b",
- "status": "running",
- "since": "2026-12-12T02:05:44Z",
+ "who": "surfiq",
+ "started": "2026-12-12T02:05:46Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-12T02:05:46Z",
+   "ended": "2026-12-12T02:05:47Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-12T02:05:47Z",
+   "ended": "2026-12-12T02:05:49Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-12T02:05:49Z",
+   "ended": "2026-12-12T02:08:16Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-12T02:08:16Z",
+   "ended": "2026-12-12T02:08:46Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-12T02:08:46Z",
+   "ended": "2026-12-12T02:09:19Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-12T02:09:19Z",
+   "ended": "2026-12-12T02:09:54Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-12T02:09:54Z",
+   "ended": "2026-12-12T02:10:28Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-12T02:10:28Z",
+   "ended": "2026-12-12T02:11:03Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-12T02:11:03Z",
+   "ended": "2026-12-12T02:11:36Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-12T02:11:36Z",
+   "ended": "2026-12-12T02:12:11Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "pluto",
+   "started": "2026-12-12T02:12:11Z",
+   "ended": "2026-12-12T02:12:45Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-12T02:12:45Z",
+   "ended": "2026-12-12T02:13:20Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "pluto",
+   "started": "2026-12-12T02:13:20Z",
+   "ended": "2026-12-12T02:13:53Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "wait",
+   "started": "2026-12-12T02:13:53Z",
+   "ended": "2026-12-12T02:14:28Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "pluto",
+   "started": "2026-12-12T02:14:28Z",
+   "ended": "2026-12-12T02:15:02Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "wait",
+   "started": "2026-12-12T02:15:02Z",
+   "ended": "2026-12-12T02:15:37Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "pluto",
+   "started": "2026-12-12T02:15:37Z",
+   "ended": "2026-12-12T02:16:10Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "wait",
+   "started": "2026-12-12T02:16:10Z",
+   "ended": "2026-12-12T02:16:45Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "pluto",
+   "started": "2026-12-12T02:16:45Z",
+   "ended": "2026-12-12T02:17:19Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "wait",
+   "started": "2026-12-12T02:17:19Z",
+   "ended": "2026-12-12T02:17:54Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "pluto",
+   "started": "2026-12-12T02:17:54Z",
+   "ended": "2026-12-12T02:18:27Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "wait",
+   "started": "2026-12-12T02:18:27Z",
+   "ended": "2026-12-12T02:19:02Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "pluto",
+   "started": "2026-12-12T02:19:02Z",
+   "ended": "2026-12-12T02:19:36Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "wait",
+   "started": "2026-12-12T02:19:36Z",
+   "ended": "2026-12-12T02:20:11Z",
+   "rc": 0
+  },
+  {
+   "n": 25,
+   "do": "pluto",
+   "started": "2026-12-12T02:20:11Z",
+   "ended": "2026-12-12T02:20:45Z",
+   "rc": 0
+  },
+  {
+   "n": 26,
+   "do": "wait",
+   "started": "2026-12-12T02:20:45Z",
+   "ended": "2026-12-12T02:21:20Z",
+   "rc": 0
+  },
+  {
+   "n": 27,
+   "do": "pluto",
+   "started": "2026-12-12T02:21:20Z",
+   "ended": "2026-12-12T02:21:53Z",
+   "rc": 0
+  },
+  {
+   "n": 28,
+   "do": "wait",
+   "started": "2026-12-12T02:21:53Z",
+   "ended": "2026-12-12T02:22:28Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d84a5d8fb6f0",
+ "head": "d84a5d8fb6f06da38f5667bd01f661475af47d18",
+ "ended": "2026-12-12T02:23:21Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c3c9b0ab5639917d98df958376861d6935ad00d0",
   "path": "jobs/mini-surffft-jeff-b"
  },
  "runner_commit": "d84a5d8fb6f06da38f5667bd01f661475af47d18",
- "updated": "2026-12-12T02:05:44Z"
+ "updated": "2026-12-12T02:23:22Z"
 }
