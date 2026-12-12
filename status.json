@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-12T16:59:35Z",
+ "waiting": [
+  {
+   "id": "mini-btpkt-a",
+   "who": "btrx",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-12T17:02:42Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "module running",
   "since": "2026-12-12T16:59:37Z"
  },
- "updated": "2026-12-12T16:59:42Z"
+ "updated": "2026-12-12T17:02:42Z"
 }

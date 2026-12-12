@@ -1,0 +1,12 @@
+{
+ "id": "mini-btpkt-a",
+ "status": "queued",
+ "queued": "2026-12-12T17:02:42Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "e0d6750009066dcf566408d5278b6ebd847aa855",
+  "path": "jobs/mini-btpkt-a"
+ },
+ "runner_commit": "3d2bd824b31a710b9f2ae1324a25b35716647395",
+ "updated": "2026-12-12T17:02:42Z"
+}
