@@ -1,0 +1,61 @@
+[
+ {
+  "name": "tx2405000.cf32.json",
+  "bytes": 132,
+  "sha256": "41866cf608c5773e6a4b5f36002cff6778bcbdee15378f445fef67d371415f50",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-c/tx2405000.cf32.json"
+ },
+ {
+  "name": "tx2405500.cf32.json",
+  "bytes": 133,
+  "sha256": "9a3c7f01ca4209b2257e79960a9fae0a9245416f7732ecdf88454dea2813943e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-c/tx2405500.cf32.json"
+ },
+ {
+  "name": "tx2404500.cf32.json",
+  "bytes": 134,
+  "sha256": "04496b7947d7fa071167c6b8177c4eb56101376fbf751631d01258915a31007a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-c/tx2404500.cf32.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 337,
+  "sha256": "24cd48d51e8978ad9d78a80ab9b2b0306691243c219e70c26851f326782b6cee",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-c/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 2871,
+  "sha256": "27d6b6c512e0b5ca81fea8eba0b6a4b8c7568d6cc1115f1994100d9dc7632aef",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-c/mini-system.out"
+ },
+ {
+  "name": "tx2404500.cf32",
+  "bytes": 11520000,
+  "sha256": "162739032bba0d196d8ff53286c01df867a3ae71055a64a8d4f047b950e6dd27",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-c/tx2404500.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "tx2405000.cf32",
+  "bytes": 11520000,
+  "sha256": "9eb6af7b1e71c4371dbe6b72804e60f41888368c0e0e3c4ba878258365e9ce3b",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-c/tx2405000.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "tx2405500.cf32",
+  "bytes": 11520000,
+  "sha256": "df650f6ca243e58eb9c70ad6d38b4b27d7d0e2be75048db809b81e217ca7714b",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-c/tx2405500.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
