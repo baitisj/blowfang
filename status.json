@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-12T08:24:41Z",
+ "waiting": [
+  {
+   "id": "mini-btsdr-b",
+   "who": "btsdrprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-12T08:25:42Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "module running",
   "since": "2026-12-12T02:35:00Z"
  },
- "updated": "2026-12-12T08:25:32Z"
+ "updated": "2026-12-12T08:25:42Z"
 }
