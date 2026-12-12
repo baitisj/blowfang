@@ -297,3 +297,29 @@ the same carrier, a short cap on every transmission). A `BT_APP` module on `ble.
   It set the modem's carrier bits and sent nothing. Its hardware block is set up after the link
   layer's, and the two share interrupts 38/39 and the base registers 0x1CFC84/0x1CFCBC. The
   module keeps it as `-D BX_LL=0`.
+
+## 13 cm receiver (mod/btrx.c)
+
+The same link layer listening on 2405.000 MHz (PR 477's receive plan; Jeff's OK 2026-12-12 13:54Z
+for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that sends nothing.
+
+- **Tuning:** the layer scans (passive, window = interval) on the three advertising channels. The
+  module copies the PLL table entry for `BR_MHZ` over the entries for 2402, 2426 and 2480 MHz (and
+  again every pass, in case the layer rebuilds the table), so every channel listens on 2405.
+  Scanning needs the LE scan role: `-D BT_LE_ROLES` in `bt/bt_rt.c` (default `2 | 4`, the module
+  `2 | 4 | 8`).
+- **Level:** the layer's own reading, `ble_analog_get_rssi(frame)` (analog_ble.c.o): 21 - gain -
+  `agc_dbm_tlb[agc]`, from the slot's RSSI2 word at frame + 316. The frame is the block base
+  (0x1CFC84) + 36 + 28 x the slot count (RF_ble.c.o `le_hw_init`); + 308 is the LE direct test's
+  layout and reads constant. The level latches only on a packet the layer synchronised to: with no
+  packets it stood at -40/-41 dBm on the real channels and on 2405 alike (run mini-btrx-c).
+- **Packets:** the HCI advertising reports (`BT_APP_EVENT` in `bt/bt_host.c`), counted each second,
+  the ones named `BR_NAME` (AG7EW) apart with their RSSI. The Pluto sends them with
+  `pluto_bench.py adv` (non-connectable adverts, 1 Mb/s GFSK, each channel's whitening, MCW ID
+  first and last); outside 70 cm it needs an OK that names packets (`"packets": True`).
+- **Tried and failed:** the modem's RSSI word 0x1CFD8C stays frozen under the layer (run
+  mini-bt2405-e). The RX DMA tap (0x1CFCB4/B8, btsdrprobe's) returns the same numbers with the
+  Pluto's 2405 MHz CW marker on and off while the layer scans (runs mini-btrx-d, mini-bt2405-g), and
+  btsdrprobe's manual receive path (WLA20 = 0) never saw the marker either: the tap is not the
+  antenna's signal in either set-up. A CW carrier carries no access address, so the layer never
+  syncs to it and its level reading does not move.

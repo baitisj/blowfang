@@ -223,6 +223,9 @@ static void log_say(void) {
 }
 
 static void host_in(u8 type, const u8 *b, int n) {
+#ifdef BT_APP_EVENT
+  if (type == HCI_EVT && n >= 2 && BT_APP_EVENT(b, n)) return;   /* the module's own (mod/btrx.c) */
+#endif
 #ifdef BT_KBD
   if (type == HCI_EVT && n >= 2 && kbd_event(b, n)) return;   /* the keyboard's link, scan, rand */
 #ifndef BT_SERIAL

@@ -461,3 +461,47 @@ def test_cw_refuses_what_it_should():
             pl.cw_plan(text, 20, levels)
     with pytest.raises(SystemExit):
         pl.main(["cw", "VVV DE AG7EW", "--gain", "-20", "--rf-off"])
+
+
+def test_adv_packets_decode_on_each_channel():
+    """each packet of the cycle decodes, CRC right, with its own channel's whitening"""
+    import pluto_ble as pb
+    cyc = pl.adv_cycle("AG7EW TEST")
+    assert cyc.dtype == np.complex64
+    seen = {}
+    for ch in pl.ADV_CHANNELS:
+        for p in pb.packets(cyc, pl.ADV_RATE, ch):
+            seen.setdefault(ch, []).append(p["pdu"])
+    assert sorted(seen) == list(pl.ADV_CHANNELS)
+    for ch, pdus in seen.items():
+        assert len(pdus) == 1, ch                     # only its own packet passes the CRC
+        pdu = pdus[0]
+        assert pdu[0] & 0x0F == 2                     # ADV_NONCONN_IND
+        assert pdu[8:].endswith(b"AG7EW TEST")
+        assert pdu[2:8] == bytes.fromhex(pl.ADV_ADDR.replace(":", ""))[::-1]
+
+
+def test_adv_chunks_are_id_cycles_id():
+    cyc = pl.adv_cycle("AG7EW", channels=(37,), gap_ms=1.0)
+    ident = np.zeros(480)
+    got = b"".join(pl.adv_chunks(ident, cyc, 3))
+    n_id = 2 * 2 * int(len(ident) * pl.ADV_RATE / pl.FS_TRACK)
+    assert len(got) == 2 * n_id + 3 * 4 * len(cyc)
+
+
+def test_adv_refuses_what_it_should():
+    for argv in (["adv", "--name", "HELLO"],
+                 ["adv", "--seconds", "200"],
+                 ["adv", "--channels", "12"],
+                 ["adv", "--name", "AG7EW" + "X" * 20],
+                 ["adv", "--gain", "-20"],
+                 ["adv", "--hz", "2405000000"],        # 13 cm needs a job's OK
+                 ["--jeff-ok", "mini-bt2405-h", "adv",   # and the CW marker's OK is not one
+                  "--hz", "2405000000", "--gain", "-30"]):  # for packets
+        with pytest.raises(SystemExit) as e:
+            pl.main(argv)
+        assert "refusing" in str(e.value)
+    # under the packets OK the packet gate passes: what stops a too-loud send is the gain check
+    with pytest.raises(SystemExit) as e:
+        pl.main(["--jeff-ok", "mini-btpkt-a", "adv", "--hz", "2405000000", "--gain", "-20"])
+    assert "packets" not in str(e.value) and "refusing" in str(e.value)

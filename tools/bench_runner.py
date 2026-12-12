@@ -431,8 +431,21 @@ PLUTO_SUBS = (
     "ft8",
     "cw",
     "tnc",
+    "adv",
 )
-PLUTO_TX = ("send", "steps", "fsk24", "parrot", "cue", "chirp", "ft8", "cw", "tnc")
+PLUTO_TX = (
+    "send",
+    "steps",
+    "fsk24",
+    "parrot",
+    "cue",
+    "chirp",
+    "ft8",
+    "cw",
+    "tnc",
+    "adv",
+)
+ADV_MAX_S = 150                             # pluto_bench adv: one transmission at most this long
 # tools/pluto_fw.py: the Pluto's boot image and runtime PL (the earshot channelizer, Jeff 11-22). Every
 # image it puts on the Pluto is pinned by sha256 in pluto_fw.py on main; flash is its own step
 # (pluto.flash), a local submit only (bench_inbox REMOTE_NO_STEPS)
@@ -1058,6 +1071,16 @@ def check_step(job, i, step, rs, problems):
                     problems.append(f"{what}: parrot --minutes {m} is over {PARROT_MAX_MIN}")
             if "--hz" not in args:
                 problems.append(f"{what}: parrot needs --hz (its channel, inside the job's claim)")
+        if args[0] == "adv":                 # Bluetooth LE style packets (pluto_bench checks the name)
+            if "--hz" not in args:
+                problems.append(f"{what}: adv needs --hz (its frequency, inside the job's claim or OK)")
+            for sec in opts(args, "--seconds") or ["60"]:
+                if not 0 < float(sec) <= ADV_MAX_S:
+                    problems.append(f"{what}: adv --seconds {sec} is over {ADV_MAX_S}")
+            if "--rf-off" in args:
+                problems.append(f"{what}: adv takes no --rf-off in a job")
+            if not os.path.isfile(os.path.join(job_checkout(job), "tools", "pluto_ble.py")):
+                problems.append(f"{what}: the checkout has no tools/pluto_ble.py")
         if args[0] == "chan":                # receive only; the binary's hash is checked by pluto_bench
             for sec in opts(args, "--seconds") or ["60"]:
                 if float(sec) > CHAN_MAX_S:
@@ -4803,6 +4826,8 @@ def sample_jobs(tmp, co, key):
          J("ok-pluto-cw", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "seconds": 150, "background": True},
            {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--levels", "0,-20,-40", "--gain", "-60", "--follow", os.path.join(tmp, "k6mod.log")]}), True),
         ("Pluto keyed CW above -30 dB", J("bad-pluto-cw", {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--gain", "-20"]}), False),
+        ("Pluto BLE-style packets on 70 cm at -40", J("ok-pluto-adv", {"do": "pluto", "args": ["adv", "--hz", "440850000", "--seconds", "30", "--gain", "-40"]}, freq_mhz=440.850), True),
+        ("Pluto BLE-style packets for too long", J("bad-pluto-adv", {"do": "pluto", "args": ["adv", "--hz", "440850000", "--seconds", "400", "--gain", "-40"]}, freq_mhz=440.850), False),
         ("module over the Pluto", J("ok-upload", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--via", "pluto", "--pluto-gain", "-52", "--rounds", "1"]}), True),
         ("chirp1: module over the Pluto with the IC-7100 left alone, then the chirp packets",
          J("ok-chirp", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--via", "pluto", "--listen", "log", "--log", os.path.join(tmp, "k6.log"), "--rounds", "3"]},

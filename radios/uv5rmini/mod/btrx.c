@@ -1,0 +1,275 @@
+/* btrx.c: the UV-5R Mini's Bluetooth receiver moved to 2405 MHz, as a RAM module: does it hear
+ * the Pluto's marker there? (Jeff 2026-12-12 12:02 AM PT, PR 477's 13 cm receiver plan; the
+ * Pluto's marker on 2405.000 MHz at gain -30 is his OK of 13:54Z.) Receive only: nothing is sent.
+ *
+ * The link layer scans (passive, window = interval: it listens all the time) on the three
+ * advertising channels. Their PLL words come from the rf record's table (JieLi analog.c.o
+ * bta_pll_config_init: one entry a MHz from 2400 to 2480, 3 words, the table's address in
+ * 0x1CFC88), so this module copies the entry for BR_MHZ over the entries for 2402, 2426 and 2480:
+ * the scan then listens on BR_MHZ whichever channel it is on. Every pass of the loop it asks the
+ * layer's own level reading (analog_ble.c.o ble_analog_get_rssi: 21 - gain - agc_dbm_tlb[agc],
+ * from the slot's hardware words RSSI2/RSSI3) and says, each second, its mean, least and most.
+ * (Run mini-bt2405-e: the modem's word 0x1CFD8C stood still while the scan ran.) The slot's words
+ * sit in the layer's block (RF_ble.c.o le_hw_init): its base in 0x1CFC84, then 36 bytes, then
+ * 28 a slot record (the slot base is that +64 with one slot: bttx saw it there).
+ *
+ * Says: "br tab ENTRY w0 w1 w2" (before and after the copy), "br scan rc", "br s=SEC n=READS
+ * dbm=MEAN/MIN/MAX (tenths for the mean) r2=LAST adv=REPORTS ag=BR_NAME'S [agdbm=MEAN/MIN/MAX]",
+ * "br end adv= ag= drop=". The reports' RSSI is the layer's own reading on a packet it decoded:
+ * the Pluto's BLE-style packets on BR_MHZ (pluto_bench.py adv) show the receiver there.
+ *
+ *   python3 tools/mini_mod.py build mod/btrx.c --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o \
+ *     -o btrx.m5u
+ * SPDX-License-Identifier: MIT */
+#define BT_APP
+#define BT_NO_ADV                      /* no advertising: the radio listens only */
+#define BT_LE_ROLES (2 | 4 | 8)        /* + LE_SCAN */
+#define BT_APP_EVENT br_event          /* the scan's advertising reports come here (bt/bt_host.c) */
+static int br_event(const unsigned char *b, int n);
+#include "ble.c"
+
+void ll_hci_scan_set_params(u8 type, u16 interval, u16 window);
+int ll_hci_scan_enable(u8 enable, u8 filter_duplicates);
+
+#ifndef BR_MHZ
+#define BR_MHZ 2405u
+#endif
+#ifndef BR_MS
+#define BR_MS 200000u                  /* how long it listens */
+#endif
+#ifndef BR_START_MS
+#define BR_START_MS 2000u
+#endif
+#ifndef BR_PATCH
+#define BR_PATCH 1                     /* 0: listen on the real advertising channels */
+#endif
+#ifndef BR_GRAB_MS
+#define BR_GRAB_MS 15000u              /* a raw grab of the modem's RX ADC DMA this often (0: none) */
+#endif
+#ifndef BR_GRAB_WORDS
+#define BR_GRAB_WORDS 512u
+#endif
+#ifndef BR_PREP
+#define BR_PREP 1                      /* the probe's DMA set-up bits (btsdrprobe), put back after */
+#endif
+#if BR_MHZ < 2400u || BR_MHZ > 2480u
+#error "BR_MHZ: the table holds 2400-2480"
+#endif
+
+extern uint8_t rf[];                   /* JieLi's common_rf_param (RF.c.o) */
+#define BR_TAB ((volatile uint32_t *)(rf + 56))   /* [243 x i32] after 56 bytes of fields */
+signed char ble_analog_get_rssi(void *frame);    /* analog_ble.c.o */
+extern const int config_btctler_le_hw_nums;
+
+static uint32_t br_t0, br_sec_t;
+static int br_on, br_sec;
+static uint32_t br_n;
+static int32_t br_sum, br_min, br_max;
+static uint16_t br_r2;
+static volatile uint8_t *br_frame;
+#if BR_GRAB_MS
+/* The modem's RX ADC DMA (PR 477's btsdrprobe: 0x1CFCB4 = words << 16 | tap mode, 0x1CFCB8 the
+ * destination; done when the count clears): a burst of raw words while the scan listens, said in
+ * hex for an offline look (32 a line). Modes 0 and 1 in turn. */
+#define BR_B4 (*(volatile uint32_t *)0x1CFCB4u)
+#define BR_B8 (*(volatile uint32_t *)0x1CFCB8u)
+static uint32_t br_buf[BR_GRAB_WORDS];
+static uint32_t br_grab_t;
+static int br_grabs;
+static void br_grab(void) {
+  char t[300], *p;
+  uint32_t mode = (uint32_t)br_grabs & 1u, spin = 0;
+#if BR_PREP
+  volatile uint32_t *m00 = (volatile uint32_t *)0x1CFC00u, *m7c = (volatile uint32_t *)0x1CFC7Cu,
+                    *ma0 = (volatile uint32_t *)0x1CFCA0u;
+  uint32_t s00 = *m00, s7c = *m7c, sa0 = *ma0;
+  *m7c = s7c | 0x12u;
+  *ma0 = sa0 | 0x10000u;
+  *m00 = s00 & ~0x0C000000u;
+#endif
+  for (uint32_t i = 0; i < BR_GRAB_WORDS; i++) br_buf[i] = 0;
+  uint32_t t0 = now_ms();
+  BR_B8 = (uint32_t)(uintptr_t)br_buf;
+  BR_B4 = BR_GRAB_WORDS << 16 | mode;
+  while (BR_B4 > 0xFFFFu && ++spin < 2000000u) {
+  }
+  uint32_t dt = now_ms() - t0, left = BR_B4;
+#if BR_PREP
+  *m00 = s00;
+  *m7c = s7c;
+  *ma0 = sa0;
+#endif
+  p = mm_int(mm_put(t, "br grab "), br_grabs);
+  p = mm_int(mm_put(p, " s="), br_sec);
+  p = mm_int(mm_put(p, " mode "), (int32_t)mode);
+  p = mm_int(mm_put(p, " ms "), (int32_t)dt);
+  p = mm_hex(mm_put(p, " b4 "), left, 8);
+  line(t);
+  for (uint32_t i = 0; i < BR_GRAB_WORDS; i += 32u) {
+    p = mm_hex(mm_put(t, "brw "), i, 3);
+    for (uint32_t k = 0; k < 32u; k++) p = mm_hex(mm_put(p, " "), br_buf[i + k], 8);
+    line(t);
+  }
+  br_grabs++;
+}
+#endif
+
+__attribute__((unused)) static void br_tab_say(const char *what, uint32_t e) {
+  char t[96], *p = mm_put(t, what);
+  p = mm_int(mm_put(p, " "), (int32_t)e);
+  for (int i = 0; i < 3; i++) p = mm_hex(mm_put(p, " "), BR_TAB[3u * e + (uint32_t)i], 8);
+  line(t);
+}
+
+static void br_patch(int say) {
+#if BR_PATCH
+  static const uint8_t ch[] = {
+      2,
+      26,
+      80,
+  };
+  uint32_t e = BR_MHZ - 2400u;
+  for (uint32_t k = 0; k < sizeof ch; k++) {
+    uint32_t c = ch[k];
+    if (say && k == 0) br_tab_say("br tab", c);
+    for (uint32_t i = 0; i < 3u; i++) BR_TAB[3u * c + i] = BR_TAB[3u * e + i];
+    if (say && k == 0) br_tab_say("br tab", c);
+  }
+#else
+  (void)say;
+#endif
+}
+
+/* The layer's advertising reports (HCI LE meta 0x3E, sub-event 0x02): each report is
+ * {type, address type, address[6], length, data[length], RSSI (i8 dBm)}. Counted each second;
+ * the ones whose Complete Local Name holds BR_NAME (the Pluto's packets, pluto_bench.py adv)
+ * apart, with the RSSI the layer measured on each. */
+#ifndef BR_NAME
+#define BR_NAME "AG7EW"
+#endif
+static uint32_t br_adv, br_ag, br_adv_all, br_ag_all;
+static int32_t br_ag_sum, br_ag_min = 127, br_ag_max = -128;
+static int br_has_name(const unsigned char *d, int len) {
+  static const char want[] = BR_NAME;
+  for (int i = 0; i + 1 < len && d[i]; i += d[i] + 1) {
+    int l = d[i] - 1;
+    if (i + 1 + d[i] > len) break;
+    if (d[i + 1] != 0x09 && d[i + 1] != 0x08) continue;
+    for (int k = 0; k + (int)sizeof want - 1 <= l; k++)
+      if (!memcmp(d + i + 2 + k, want, sizeof want - 1)) return 1;
+  }
+  return 0;
+}
+static int br_event(const unsigned char *b, int n) {
+  if (b[0] != 0x3E || n < 4 || b[2] != 0x02) return 0;
+  int i = 4;
+  for (int r = 0; r < b[3] && i + 9 <= n; r++) {
+    int len = b[i + 8];
+    if (i + 9 + len + 1 > n) break;
+    int32_t rssi = (int32_t)(signed char)b[i + 9 + len];
+    br_adv++;
+    if (br_has_name(b + i + 9, len)) {
+      br_ag++;
+      br_ag_sum += rssi;
+      if (rssi < br_ag_min) br_ag_min = rssi;
+      if (rssi > br_ag_max) br_ag_max = rssi;
+    }
+    i += 9 + len + 1;
+  }
+  return 1;
+}
+
+int bt_app_start(const mm_api_t *api) {
+  char t[64], *p;
+  (void)api;
+  br_t0 = now_ms();
+  p = mm_int(mm_put(t, "br armed "), (int32_t)BR_MHZ);
+  p = mm_int(mm_put(p, " patch "), BR_PATCH);
+  p = mm_hex(mm_put(p, " tab@ "), *(volatile uint32_t *)0x1CFC88u, 8);
+  line(t);
+  return 0;
+}
+
+static void br_say(void) {
+  char t[128], *p = mm_int(mm_put(t, "br s="), br_sec);
+  int32_t n = br_n ? (int32_t)br_n : 1;
+  p = mm_int(mm_put(p, " n="), (int32_t)br_n);
+  p = mm_int(mm_put(p, " dbm="), br_sum * 10 / n);
+  p = mm_int(mm_put(p, "/"), br_min);
+  p = mm_int(mm_put(p, "/"), br_max);
+  p = mm_hex(mm_put(p, " r2="), br_r2, 4);
+  p = mm_int(mm_put(p, " adv="), (int32_t)br_adv);
+  p = mm_int(mm_put(p, " ag="), (int32_t)br_ag);
+  if (br_ag) {
+    p = mm_int(mm_put(p, " agdbm="), br_ag_sum * 10 / (int32_t)br_ag);
+    p = mm_int(mm_put(p, "/"), br_ag_min);
+    p = mm_int(mm_put(p, "/"), br_ag_max);
+  }
+  line(t);
+  br_adv_all += br_adv;
+  br_ag_all += br_ag;
+  br_adv = br_ag = 0;
+  br_ag_sum = 0;
+  br_ag_min = 127;
+  br_ag_max = -128;
+  br_n = 0;
+  br_sum = 0;
+  br_min = 127;
+  br_max = -128;
+}
+
+int bt_app_poll(uint32_t now) {
+  if (!br_on) {
+    if (now - br_t0 < BR_START_MS) return 0;
+    char t[48];
+    static const u8 events[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x3F};
+    static const u8 le_events[8] = {0x02, 0, 0, 0, 0, 0, 0, 0};   /* advertising reports */
+    dev_hci_set_event_mask(events);      /* (both start at zero, and BT_NO_ADV skips adv_start's) */
+    ll_hci_set_event_mask(le_events);
+    br_patch(1);
+    ll_hci_scan_set_params(0, 160, 160);  /* passive, 100 ms windows back to back */
+    int r = ll_hci_scan_enable(1, 0);
+    br_frame = (volatile uint8_t *)(uintptr_t)(*(volatile uint32_t *)0x1CFC84u + 36u +
+                                               28u * (uint32_t)config_btctler_le_hw_nums);
+    char *p = mm_int(mm_put(t, "br scan rc "), r);
+    line(mm_hex(mm_put(p, " frame "), (uint32_t)(uintptr_t)br_frame, 8));
+    br_min = 127;
+    br_max = -128;
+    br_on = 1;
+    br_sec_t = now;
+#if BR_GRAB_MS
+    br_grab_t = now;
+#endif
+    return 0;
+  }
+  if (now - br_t0 >= BR_MS) return 1;
+  br_patch(0);                           /* again, in case the layer rebuilt the table */
+  for (int i = 0; i < 16; i++) {
+    int32_t d = ble_analog_get_rssi((void *)br_frame);
+    br_r2 = *(volatile uint16_t *)(br_frame + 316);
+    br_n++;
+    br_sum += d;
+    if (d < br_min) br_min = d;
+    if (d > br_max) br_max = d;
+  }
+#if BR_GRAB_MS
+  if (now - br_grab_t >= BR_GRAB_MS) {
+    br_grab();
+    br_grab_t = now_ms();
+  }
+#endif
+  if (now - br_sec_t >= 1000u) {
+    br_sec_t = now;
+    br_sec++;
+    br_say();
+  }
+  return 0;
+}
+
+void bt_app_end(void) {
+  char t[64], *p;
+  if (br_on) ll_hci_scan_enable(0, 0);
+  p = mm_int(mm_put(t, "br end adv="), (int32_t)(br_adv_all + br_adv));
+  p = mm_int(mm_put(p, " ag="), (int32_t)(br_ag_all + br_ag));
+  line(mm_int(mm_put(p, " drop="), (int32_t)in_drop));
+}

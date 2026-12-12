@@ -46,6 +46,11 @@ docs/pluto-bench.md has the bench notes.
                                                     carry AG7EW; the signal 250 kHz above the LO, so
                                                     the LO's leak is no carrier between the marks;
                                                     --follow: once LOG says "say morse"
+  python3 tools/pluto_bench.py adv [--name AG7EW]  Bluetooth LE style advertising packets (1 Mb/s GFSK)
+         [--hz F] [--seconds 60] [--gain -60]       named NAME (it must carry AG7EW), whitened for
+         [--channels 37,38,39] [--gap-ms 10]        each of --channels in turn, all on --hz: for a
+                                                    Bluetooth receiver moved off its channels
+                                                    (radios/uv5rmini/mod/btrx.c); MCW ID first and last
   python3 tools/pluto_bench.py chirp [--lin]        chirp1 for c/k6/mod/chirpcap.c: once the K6
          --follow LOG [--gain -70] [--out P]        logger's file says "chirp ready", the cue ID,
                                                     then chirp packets 0 to -40 dB below --gain
@@ -284,13 +289,15 @@ def iq_chunks(track, fs_track=FS_TRACK, rate=RATE, chunk=CHUNK, level=None, if_h
         yield iq.tobytes()
 
 
-def stream(track, rate=RATE, uri=None, rf=True, what="pluto", level=None, if_hz=0.0, hz=None):
+def stream(track, rate=RATE, uri=None, rf=True, what="pluto", level=None, if_hz=0.0, hz=None, chunks=None, secs=None):
     """the track through iio_writedev, under the bench's PTT lock and owner check; the TX LO up
     only while it plays. The caller has put the ID in the track; hz is the signal's frequency for
-    the owner check (None: unknown, refused while anyone else holds any claim).
+    the owner check (None: unknown, refused while anyone else holds any claim). chunks: the IQ
+    bytes ready made (int16 interleaved at rate, the ID in them), secs their length in seconds.
     -> (seconds of signal, took)"""
     import k6_bench as kb
-    secs = len(track) / FS_TRACK
+    if chunks is None:
+        secs = len(track) / FS_TRACK
     if (uri or URI).startswith("usb:"):
         raise SystemExit("refusing to stream over usb: (iio_writedev holds the interface, so the TX LO"
                          " could not be powered down from here): use ip:192.168.2.1")
@@ -300,7 +307,7 @@ def stream(track, rate=RATE, uri=None, rf=True, what="pluto", level=None, if_hz=
         p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         t0 = time.time()
         try:
-            gen = iq_chunks(track, rate=rate, level=level, if_hz=if_hz)
+            gen = chunks if chunks is not None else iq_chunks(track, rate=rate, level=level, if_hz=if_hz)
             p.stdin.write(next(gen))          # first buffer queued before RF comes up
             if rf:
                 tx_power(True, uri)
@@ -799,6 +806,84 @@ def cmd_cw(a):
     for db, s0, s1 in segs:
         print(f"cw level {db:g} dB: {time.strftime('%H:%M:%S', time.gmtime(t0 + id_s + s0))}Z to "
               f"{time.strftime('%H:%M:%S', time.gmtime(t0 + id_s + s1))}Z", flush=True)
+    print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
+          f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, gaps on air'})")
+
+
+ADV_RATE = 4_000_000          # 4 samples a bit (pluto_ble's modulator wants whole MHz)
+ADV_ADDR = "C2:41:47:37:45:57"  # random static: C2 then "AG7EW" in ASCII
+ADV_MAX_S = 150.0             # the bench's keying cap for one transmission
+ADV_GAP_MS = 10.0
+ADV_CHANNELS = (
+    37,
+    38,
+    39,
+)
+
+
+def adv_cycle(name, channels=ADV_CHANNELS, gap_ms=ADV_GAP_MS, rate=ADV_RATE, addr=ADV_ADDR):
+    """one ADV_NONCONN_IND named NAME, whitened for each of channels in turn, each followed by
+    gap_ms of nothing: complex IQ at rate, unit amplitude. All of them on the one frequency: a
+    receiver that listens there on any advertising channel can take one of them."""
+    import pluto_ble as pb
+    raw = name.encode("ascii")
+    data = bytes([1 + len(raw), 0x09]) + raw                  # Complete Local Name
+    pdu = pb.adv_pdu(addr, data, kind=2)                      # ADV_NONCONN_IND, random address
+    gap = np.zeros(int(round(rate * gap_ms / 1000.0)), np.complex64)
+    parts = []
+    for ch in channels:
+        parts.append(pb.modulate(pb.packet_bits(pdu, ch), fs=rate))
+        parts.append(gap)
+    return np.concatenate(parts)
+
+
+def iq_bytes(z):
+    iq = np.empty(2 * len(z), np.int16)
+    iq[0::2] = np.round(AMP * z.real)
+    iq[1::2] = np.round(AMP * z.imag)
+    return iq.tobytes()
+
+
+def adv_chunks(ident, cycle, n, rate=ADV_RATE):
+    """the MCW ID, the cycle n times, the ID again: int16 IQ bytes"""
+    yield from iq_chunks(ident, rate=rate)
+    buf = iq_bytes(cycle)
+    for _ in range(n):
+        yield buf
+    yield from iq_chunks(ident, rate=rate)
+
+
+def cmd_adv(a):
+    """Bluetooth LE style advertising packets (1 Mb/s GFSK, +-250 kHz) carrying the name, for a
+    Bluetooth receiver's test (mod/btrx.c): the MCW ID first and last, as every send"""
+    if ID_TEXT not in a.name:
+        raise SystemExit(f"refusing: the name must carry {ID_TEXT}")
+    if not (1 <= len(a.name) <= 20) or not a.name.isascii():
+        raise SystemExit("refusing: the name is 1..20 ASCII characters")
+    if not (0 < a.seconds <= ADV_MAX_S):
+        raise SystemExit(f"refusing: --seconds 0..{ADV_MAX_S:g}")
+    chans = [int(c) for c in a.channels.split(",") if c.strip()]
+    if not chans or any(c not in ADV_CHANNELS for c in chans):
+        raise SystemExit("refusing: --channels from 37,38,39")
+    if not (TX_LO_MIN <= a.hz <= TX_LO_MAX):
+        import bench_jeff_ok as jo       # outside 70 cm: the OK must name packets, not only a marker
+        if not (JEFF_OK and jo.OK.get(JEFF_OK, {}).get("packets")):
+            raise SystemExit(f"refusing: packets on {a.hz} Hz need an OK that names them"
+                             " (bench_jeff_ok.py \"packets\": True)")
+    lo = check_tx(a.hz, a.offset_hz, a.gain)
+    cycle = adv_cycle(a.name, chans, a.gap_ms)
+    n = max(1, int(a.seconds * ADV_RATE / len(cycle)))
+    ident = id_track()
+    secs = 2 * len(ident) / FS_TRACK + n * len(cycle) / ADV_RATE
+    print(f"adv: {a.name!r} from {ADV_ADDR}, channels {','.join(map(str, chans))} whitening, {n} rounds of "
+          f"{len(cycle) / ADV_RATE * 1000:.1f} ms, {secs:.1f} s on {a.hz} Hz (LO {lo}), gain {a.gain} dB, "
+          f"{'RF OFF (rehearsal)' if a.rf_off else 'RF on'}", flush=True)
+    import k6_bench as kb
+    with kb.ptt_lock():
+        setup(ADV_RATE, tx_hz=lo, gain=a.gain, uri=a.uri)
+        print(f"start {time.strftime('%H:%M:%S', time.gmtime())}Z", flush=True)
+        secs, took = stream(None, ADV_RATE, a.uri, rf=not a.rf_off, what="adv", hz=a.hz,
+                            chunks=adv_chunks(ident, cycle, n), secs=secs)
     print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
           f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, gaps on air'})")
 
@@ -1474,6 +1559,15 @@ def main(argv=None):
     cw.add_argument("--wait-s", type=float, default=300.0, help="--follow: how long to wait for the line")
     cw.add_argument("--delay-s", type=float, default=2.0, help="--follow: after the line, before keying")
     tx_args(cw)
+    av = sub.add_parser("adv", help="Bluetooth LE style advertising packets named NAME (with AG7EW), for mod/btrx.c")
+    av.add_argument("--name", default=ID_TEXT, help="the Complete Local Name; must carry AG7EW")
+    av.add_argument("--hz", type=int, default=HZ)
+    av.add_argument("--seconds", type=float, default=60.0, help=f"at most {ADV_MAX_S:g}")
+    av.add_argument("--channels", default="37,38,39", help="whitening for these advertising channels, in turn")
+    av.add_argument("--gap-ms", type=float, default=ADV_GAP_MS, help="nothing sent between packets this long")
+    av.add_argument("--offset-hz", type=float, default=0.0)
+    av.add_argument("--gain", type=float, default=-60.0, help=f"TX attenuation, dB ({GAIN_MIN}..{GAIN_MAX})")
+    av.add_argument("--rf-off", action="store_true", help="stream with the TX LO powered down (rehearsal)")
     cp = sub.add_parser("chirp", help="chirp1: chirp packets for c/k6/mod/chirpcap.c (docs/k6-chirp.md)")
     cp.add_argument("--lin", action="store_true", help="the linear pass (chirpcap_lin: fmo and rf packets)")
     cp.add_argument("--rounds", type=int, default=None, help="rounds of the ladder (default modem.chirp's)")
@@ -1527,6 +1621,7 @@ def main(argv=None):
         "chirp": cmd_chirp,
         "ft8": cmd_ft8,
         "cw": cmd_cw,
+        "adv": cmd_adv,
     }[a.cmd](a)
 
 

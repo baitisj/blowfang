@@ -140,7 +140,10 @@ const int config_btctler_le_hw_nums = 1;
 #endif
 #else
 const unsigned long long config_btctler_le_features = 0;
-const int config_btctler_le_roles = 2 | 4;         /* LE_SLAVE | LE_ADV */
+#ifndef BT_LE_ROLES
+#define BT_LE_ROLES (2 | 4)                        /* LE_SLAVE | LE_ADV; mod/btrx.c adds LE_SCAN (8) */
+#endif
+const int config_btctler_le_roles = BT_LE_ROLES;
 const int config_btctler_le_hw_nums = 1;
 #endif
 const int config_btctler_le_rx_nums = 7;
