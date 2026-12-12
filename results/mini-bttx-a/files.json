@@ -1,0 +1,31 @@
+[
+ {
+  "name": "tx2405.cf32.json",
+  "bytes": 134,
+  "sha256": "e6f69bb574b5977406a1e3540911bdd51516e05fb77799ce0260215b485be547",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-a/tx2405.cf32.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 337,
+  "sha256": "c22f116ab718836def33dc39e54ff105e53d47ee8d2ed2dee134486ce0fd8f86",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 3210,
+  "sha256": "40c28d0e5ee710993250ed8d032f02f9c52018ed1a86bb67e57ec98c96da053f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-a/mini-system.out"
+ },
+ {
+  "name": "tx2405.cf32",
+  "bytes": 34560000,
+  "sha256": "3bfec2e7baa5b2c877eecb306a4be5b22b4173e3ed9f171eaafca2394d4c4759",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-bttx-a/tx2405.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
