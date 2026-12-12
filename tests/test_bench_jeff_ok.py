@@ -190,3 +190,14 @@ def test_13cm_marker_entry(monkeypatch):
     for hz, gain in [(2_405_000_000, -20), (2_420_000_000, -40), (2_450_000_000, -40)]:
         with pytest.raises(SystemExit):
             pl.check_tx(hz, 0, gain)
+
+
+def test_13cm_packets_entry():
+    """packets on 2405 only under the packets OK (Jeff 2026-12-12 16:39Z), not the CW marker's"""
+    day = datetime.date(2026, 12, 12)
+    assert jo.OK["mini-btpkt-a"]["packets"] is True
+    assert not jo.OK["mini-bt2405-h"].get("packets")
+    assert jo.allows("mini-btpkt-f", 2_405_000_000, -30, today=day)
+    assert not jo.allows("mini-btpkt-a", 2_405_000_000, -20, today=day)
+    assert jo.entry("mini-btpkt-a", today=datetime.date(2026, 12, 20)) is None
+    assert jo.entry("mini-btpkt-g", today=day) is None

@@ -69,6 +69,16 @@ BT13 = {
            " -30 or lower, ID first and last, as a marker for the Mini's Bluetooth receiver",
 }
 
+# The same channel with BLE-style data packets (Jeff 2026-12-12 16:39Z, decision card in the same
+# thread: "Yes, BLE packets at -30, ID'd"): pluto_bench.py adv, adverts named AG7EW with the MCW ID
+# first and last, so the Mini's Bluetooth receiver (mod/btrx.c) can show it decodes 2405 MHz.
+BT13PKT = dict(
+    BT13,
+    packets=True,
+    why="Jeff's OK 2026-12-12 16:39Z (decision card): BLE-style packets from the Pluto on 2405.000 MHz"
+        " (13 cm) at gain -30 or lower, named AG7EW, ID first and last, for the Mini's Bluetooth receiver",
+)
+
 # An inbox id is used once (a refused job keeps its id), so an OK'd test lists a few ids for retries.
 OK = {
     "mini-fm2m-a": FM2M,
@@ -92,6 +102,12 @@ OK = {
     "mini-bt2405-j": BT13,
     "mini-bt2405-k": BT13,
     "mini-bt2405-l": BT13,
+    "mini-btpkt-a": BT13PKT,
+    "mini-btpkt-b": BT13PKT,
+    "mini-btpkt-c": BT13PKT,
+    "mini-btpkt-d": BT13PKT,
+    "mini-btpkt-e": BT13PKT,
+    "mini-btpkt-f": BT13PKT,
 }
 
 

@@ -501,3 +501,7 @@ def test_adv_refuses_what_it_should():
         with pytest.raises(SystemExit) as e:
             pl.main(argv)
         assert "refusing" in str(e.value)
+    # under the packets OK the packet gate passes: what stops a too-loud send is the gain check
+    with pytest.raises(SystemExit) as e:
+        pl.main(["--jeff-ok", "mini-btpkt-a", "adv", "--hz", "2405000000", "--gain", "-20"])
+    assert "packets" not in str(e.value) and "refusing" in str(e.value)
