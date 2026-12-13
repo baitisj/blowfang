@@ -331,7 +331,18 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   Pluto's TX analog filter must be open for them (`ADV_TX_BW`, 2 MHz): at the bench's usual 200 kHz
   none of the Pluto's packets were decoded (runs mini-btpkt-a/b). `--invert` mirrors the
   packets' spectrum, to check which way round a receiver takes them.
-- **The Pluto's packets are not yet proven on air:** with the 2 MHz filter, the Mini heard none of
+- **Receive works (12-13):** the Pluto's packets need gain -10 to reach the Mini on this bench (0
+  at -15 and -20, run mini-btpkt37hi-a/b). On the real channel 37 (2402 MHz, table untouched,
+  `--channels 37`) the Mini took 6,311 and 6,405 of them in 98 s (about 65 a second), with soft
+  and with hard edges alike. On **2405 MHz with the table retuned** it took 264 in 98 s (run
+  mini-btpkthi-b, whitening for 37/38/39 in turn, so a third of them match the channel it scans)
+  and heard no other device until the table went back; mirrored packets gave none.
+- **Tuning sweep** (`-D BR_SWEEP=1`, run mini-btpkthi-c, Pluto on 2405.000 at -10): the copies'
+  word 1 stepped -1000..+1000 kHz in 125 kHz steps, 5 s each ("br shift" lines). Adverts a
+  second: -125 kHz 6, 0 kHz 8, +125 kHz 3, +250 kHz 0.4, none elsewhere. The copied entries
+  tune the receiver right to within about 100 kHz: the table's +0.5 MHz in word 1 ("2402" holds
+  2402.5 MHz) is in every entry and is not an error to correct.
+- **Earlier, before the level was found:** with the 2 MHz filter, the Mini heard none of
   them on 2405 at gains -30, -20 and -10, as sent or mirrored (runs mini-btpkt-c, mini-btpkthi-a),
   and none on the real channel 37 (2402.000 MHz, table untouched, runs mini-btpkt37-a as sent and
   -b mirrored) while it took a nearby advertiser's ~950 adverts in the same 200 s. So the fault is on the Pluto's side first.
