@@ -410,3 +410,13 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   LE layer: its receiver runs at one gain and steps only briefly on a packet. A level-per-MHz band
   scope has nothing to read here; what the receiver does give is a count of packets it
   synchronises to (and 0x1CFC18, likely each packet's frequency offset).
+- **Raw tap, set-up step by step** (`-D BR_PREPV=1 -D BR_GRAB_STATS=1`, run mini-btpkt37hi-f, 2402
+  untouched, Pluto on channel 37 at -10 for 60 s, grabs every 250 ms): of `btrx_dctrim`'s four
+  set-up steps the DMA writes **only with 0x1CFC7C bit 4**; the other three change nothing quiet.
+  With bit 1 of the same word as well (variants 3/7/11/15), grabs during the Pluto's packets spread
+  to -65..145 against -44..104 quiet (mean absolute deviation 3.7 against 3.1): the first sign of
+  the antenna in the tap, small. Without bit 1, fewer words are written while packets come in.
+  `-D BR_PREPV_FIX=3 -D BR_GRAB_TRIG=45` keeps that variant and says in hex only the grabs that move.
+- **I/Q estimator** (`-D BR_EST=1`, run mini-btpkthi-f): the block at 0x1CFDC0 already holds
+  `btrx_iqtrim`'s set-up (0x23230120) after JieLi's calibration, and once started it stays busy
+  (0x1CFDD8 bit 26) while the layer receives: it needs the trim's own loop-back, not a level here.
