@@ -1,0 +1,12 @@
+{
+ "id": "mini-apps-4bd2263-a",
+ "status": "queued",
+ "queued": "2026-12-13T01:12:29Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "b86b5d04bf98fae731e9b1b03832ddcb07a2242d",
+  "path": "jobs/mini-apps-4bd2263-a"
+ },
+ "runner_commit": "4bd2263a848c34d1e67f743fb7b2bb506c0d680b",
+ "updated": "2026-12-13T01:12:29Z"
+}
