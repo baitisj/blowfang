@@ -1,12 +1,12 @@
 {
  "id": "mini-13cm-join-a",
- "status": "queued",
- "queued": "2026-12-13T20:26:54Z",
+ "status": "running",
+ "since": "2026-12-13T20:32:13Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6b6eb4d98d9bd5d61b439c5b897a164316cbbc16",
   "path": "jobs/mini-13cm-join-a"
  },
  "runner_commit": "51fc548026243d99362a648bbeadf9ce13833481",
- "updated": "2026-12-13T20:26:54Z"
+ "updated": "2026-12-13T20:32:13Z"
 }

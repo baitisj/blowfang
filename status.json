@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "mini-13cm-join-a",
+  "who": "btsdrprobe",
+  "since": "2026-12-13T20:32:13Z"
+ },
  "waiting": [
-  {
-   "id": "mini-13cm-join-a",
-   "who": "btsdrprobe",
-   "not_before": null
-  },
   {
    "id": "mini-13cm-surf-a",
    "who": "surf13",
@@ -63,5 +62,5 @@
   "last": "busy",
   "since": "2026-12-13T20:06:28Z"
  },
- "updated": "2026-12-13T20:32:11Z"
+ "updated": "2026-12-13T20:32:13Z"
 }
