@@ -1,0 +1,154 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=086 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=6004389 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -107,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "086",
+ "mod": "2",
+ "mon": "0",
+ "ms": "6004389",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module surfssb-a.m5u: 38520 bytes, serial 6B1EFAD9, 404 lines
+   running, serial 6B1EFAD9
+   module 20:09:51.160: fm ok
+   module 20:09:51.261: pan half ok 8 inv 0 odd 0
+   module 20:09:51.261: pan fft a 8192 sw 132 96 hw 132 96 flip 0
+   module 20:09:51.362: pan fft a 256 sw 102 65 hw 102 65 flip 0
+   module 20:09:51.462: pan fft hw 1 run 0 off8 0 ms64 hw 22 sw 340
+   module 20:09:51.563: pan dc -2 -1
+   module 20:09:51.864: surf 2m 145.749 10k
+   module 20:09:52.367: ssb USB 1457500 chunk 145804 hv 1 pts 6 pk 768 g16 4096
+   module 20:09:53.069: ff 9 9 sfl -110 bk -107 fl 79 bt 1 qf -174 mid -174 sq -100 x 7 top 145250 -140
+   module 20:09:54.374: ssb USB 1457500 chunk 145804 hv 550 pts 3745 pk 31317 g16 366
+   module 20:09:56.382: ssb USB 1457500 chunk 145804 hv 749 pts 5100 pk 14036 g16 365
+   module 20:09:58.390: ssb USB 1457500 chunk 145804 hv 769 pts 5235 pk 15921 g16 350
+   module 20:09:58.992: ff 9 76 sfl -140 bk -110 fl 77 bt 0 qf -140 mid -107 sq -130 x 7 top 145760 -83 ca 145739 145781 145831
+   module 20:10:00.499: ssb USB 1457500 chunk 145804 hv 710 pts 4834 pk 15416 g16 347
+   module 20:10:02.507: ssb USB 1457500 chunk 145804 hv 746 pts 5080 pk 15329 g16 347
+   module 20:10:04.515: ssb USB 1457500 chunk 145804 hv 745 pts 5072 pk 14355 g16 342
+   module 20:10:04.917: ff 9 76 sfl -140 bk -110 fl 89 bt 1 qf -140 mid -110 sq -130 x 7 top 145716 -71 ca 145739 145776 145831
+   module 20:10:06.523: ssb USB 1457500 chunk 145804 hv 694 pts 4725 pk 15048 g16 377
+   module 20:10:08.532: ssb USB 1457500 chunk 145804 hv 746 pts 5079 pk 15927 g16 354
+   module 20:10:10.339: ff 3 70 sfl -140 bk -110 fl 89 bt 1 qf -140 mid -111 sq -130 x 7 top 145716 -74 ca 145739 145776 145831
+   module 20:10:10.540: ssb USB 1457500 chunk 145804 hv 700 pts 4766 pk 14991 g16 375
+   module 20:10:12.848: ssb LSB 1457500 chunk 145804 hv 771 pts 5249 pk 28160 g16 376
+   module 20:10:14.853: ssb LSB 1457500 chunk 145804 hv 748 pts 5093 pk 24048 g16 21
+   module 20:10:15.655: ff 2 69 sfl -140 bk -87 fl 71 bt 1 qf -140 mid -113 sq -130 x 7 top 145710 -76 ca 145739 145776 145831
+   module 20:10:16.859: ssb LSB 1457500 chunk 145804 hv 666 pts 4534 pk 14686 g16 32
+   module 20:10:18.965: ssb LSB 1457500 chunk 145804 hv 748 pts 5093 pk 14892 g16 32
+   module 20:10:20.971: ssb LSB 1457500 chunk 145804 hv 750 pts 5106 pk 15175 g16 37
+   module 20:10:21.472: ff 9 76 sfl -140 bk -85 fl 62 bt 1 qf -140 mid -86 sq -130 x 7 top 145745 -75 ca 145739 145776 145843
+   module 20:10:22.977: ssb LSB 1457500 chunk 145804 hv 695 pts 4732 pk 14427 g16 34
+   module 20:10:24.982: ssb LSB 1457500 chunk 145804 hv 751 pts 5113 pk 15433 g16 36
+   module 20:10:26.687: ff 1 68 sfl -140 bk -85 fl 81 bt 1 qf -140 mid -86 sq -130 x 7 top 145743 -76 ca 145739 145776 145843
+   module 20:10:27.389: ssb LSB 1457500 chunk 145804 hv 810 pts 5515 pk 15050 g16 30
+   module 20:10:29.396: ssb LSB 1457500 chunk 145804 hv 748 pts 5093 pk 15932 g16 35
+   module 20:10:31.402: ssb LSB 1457500 chunk 145804 hv 746 pts 5079 pk 16590 g16 36
+   module 20:10:32.405: ff 8 75 sfl -140 bk -85 fl 72 bt 1 qf -140 mid -87 sq -130 x 7 top 145774 -74 ca 145739 145776 145723
+   module 20:10:33.408: ssb USB 1457500 chunk 145804 hv 636 pts 4330 pk 32193 g16 65
+   module 20:10:35.514: ssb USB 1457500 chunk 145804 hv 745 pts 5072 pk 18402 g16 80
+   module 20:10:37.520: ssb USB 1457500 chunk 145804 hv 751 pts 5113 pk 16891 g16 106
+   module 20:10:37.821: ff 1 68 sfl -140 bk -87 fl 59 bt 1 qf -140 mid -87 sq -130 x 7 top 145745 -74 ca 145739 145776 145723
+   module 20:10:39.525: ssb USB 1457500 chunk 145804 hv 688 pts 4684 pk 16798 g16 82
+   module 20:10:41.532: ssb USB 1457500 chunk 145804 hv 750 pts 5107 pk 17098 g16 100
+   module 20:10:43.036: ff 1 68 sfl -140 bk -85 fl 60 bt 1 qf -140 mid -87 sq -130 x 7 top 145745 -76 ca 145739 145776 145723
+   module 20:10:43.638: ssb USB 1457500 chunk 145804 hv 698 pts 4752 pk 17721 g16 75
+   module 20:10:45.644: ssb USB 1457500 chunk 145804 hv 744 pts 5066 pk 19687 g16 86
+   module 20:10:47.650: ssb USB 1457500 chunk 145804 hv 747 pts 5086 pk 18042 g16 93
+   module 20:10:48.352: ff 1 68 sfl -140 bk -87 fl 80 bt 1 qf -140 mid -86 sq -130 x 7 top 145745 -75 ca 145739 145776 145723
+   module 20:10:49.656: ssb USB 1457500 chunk 145804 hv 701 pts 4772 pk 18205 g16 94
+   module 20:10:51.663: ssb USB 1457500 chunk 145804 hv 748 pts 5093 pk 14838 g16 122
+   module 20:10:53.668: ff 2 69 sfl -140 bk -85 fl 85 bt 1 qf -140 mid -85 sq -130 x 7 top 145743 -76 ca 145739 145776 145707
+   module 20:10:54.370: ssb LSB 1457500 chunk 145804 hv 859 pts 5848 pk 32768 g16 29
+   module 20:10:56.375: ssb LSB 1457500 chunk 145804 hv 742 pts 5052 pk 15027 g16 36
+   module 20:10:58.381: ssb LSB 1457500 chunk 145804 hv 743 pts 5059 pk 14788 g16 39
+   module 20:10:59.484: ff 9 76 sfl -140 bk -87 fl 62 bt 1 qf -140 mid -86 sq -130 x 7 top 145745 -69 ca 145781 145716 145707
+   module 20:11:00.386: ssb LSB 1457500 chunk 145804 hv 679 pts 4623 pk 14714 g16 36
+   module 20:11:02.392: ssb LSB 1457500 chunk 145804 hv 744 pts 5066 pk 15085 g16 36
+   module 20:11:04.398: ssb LSB 1457500 chunk 145804 hv 764 pts 5201 pk 14751 g16 37
+   module 20:11:05.100: ff 5 72 sfl -140 bk -87 fl 60 bt 1 qf -140 mid -86 sq -130 x 7 top 145745 -69 ca 145728 145781 145716
+   module 20:11:06.504: ssb LSB 1457500 chunk 145804 hv 691 pts 4705 pk 15817 g16 38
+   module 20:11:08.511: ssb LSB 1457500 chunk 145804 hv 743 pts 5059 pk 14835 g16 38
+   module 20:11:10.416: ff 1 68 sfl -140 bk -87 fl 77 bt 1 qf -140 mid -85 sq -130 x 7 top 145745 -72 ca 145728 145781 145716
+   module 20:11:10.717: ssb LSB 1457500 chunk 145804 hv 773 pts 5263 pk 15681 g16 32
+   module 20:11:12.924: ssb USB 1457500 chunk 145804 hv 771 pts 5248 pk 32768 g16 66
+   module 20:11:15.030: ssb USB 1457500 chunk 145804 hv 767 pts 5222 pk 17962 g16 95
+   module 20:11:15.732: ff 3 70 sfl -140 bk -85 fl 71 bt 1 qf -140 mid -86 sq -130 x 7 top 145745 -75 ca 145732 145781 145716
+   module 20:11:17.036: ssb USB 1457500 chunk 145804 hv 677 pts 4610 pk 15654 g16 78
+   module 20:11:19.041: ssb USB 1457500 chunk 145804 hv 757 pts 5154 pk 17922 g16 75
+   module 20:11:21.148: ff 3 70 sfl -140 bk -86 fl 72 bt 1 qf -140 mid -87 sq -130 x 7 top 145739 -74 ca 145732 145781 145710
+   module 20:11:21.449: ssb USB 1457500 chunk 145804 hv 862 pts 5869 pk 20500 g16 54
+   module 20:11:23.555: ssb USB 1457500 chunk 145804 hv 750 pts 5106 pk 14421 g16 126
+   module 20:11:25.561: ssb USB 1457500 chunk 145804 hv 770 pts 5242 pk 20347 g16 135
+   module 20:11:26.564: ff 3 70 sfl -140 bk -86 fl 60 bt 1 qf -140 mid -86 sq -130 x 7 top 145745 -75 ca 145732 145781 145710
+   module 20:11:27.667: ssb USB 1457500 chunk 145804 hv 693 pts 4719 pk 20166 g16 68
+   module 20:11:29.673: ssb USB 1457500 chunk 145804 hv 745 pts 5072 pk 16086 g16 116
+   module 20:11:31.679: ssb USB 1457500 chunk 145804 hv 763 pts 5195 pk 17651 g16 125
+   module 20:11:32.380: ff 9 76 sfl -140 bk -85 fl 71 bt 1 qf -140 mid -87 sq -130 x 7 top 145766 -74 ca 145732 145784 145766
+   module 20:11:33.785: ssb LSB 1457500 chunk 145804 hv 649 pts 4418 pk 32767 g16 36
+   module 20:11:35.791: ssb LSB 1457500 chunk 145804 hv 745 pts 5073 pk 14853 g16 40
+   module 20:11:37.796: ff 2 69 sfl -140 bk -87 fl 68 bt 1 qf -140 mid -86 sq -130 x 7 top 145745 -76 ca 145732 145784 145766
+   module 20:11:38.298: ssb LSB 1457500 chunk 145804 hv 867 pts 5903 pk 15686 g16 31
+   module 20:11:40.303: ssb LSB 1457500 chunk 145804 hv 753 pts 5126 pk 15342 g16 41
+   module 20:11:42.409: ssb LSB 1457500 chunk 145804 hv 757 pts 5154 pk 15695 g16 38
+   module 20:11:43.412: ff 6 73 sfl -140 bk -86 fl 60 bt 1 qf -140 mid -86 sq -130 x 7 top 145743 -76 ca 145732 145784 145766
+   module 20:11:44.416: ssb LSB 1457500 chunk 145804 hv 693 pts 4719 pk 15892 g16 39
+   module 20:11:46.422: ssb LSB 1457500 chunk 145804 hv 751 pts 5113 pk 16599 g16 35
+   module 20:11:48.427: ssb LSB 1457500 chunk 145804 hv 745 pts 5072 pk 15159 g16 37
+   module 20:11:48.728: ff 2 69 sfl -140 bk -85 fl 61 bt 1 qf -140 mid -86 sq -130 x 7 top 145745 -76 ca 145732 145784 145766
+   module 20:11:50.434: ssb LSB 1457500 chunk 145804 hv 674 pts 4589 pk 15969 g16 39
+   module 20:11:52.941: ssb USB 1457500 chunk 145804 hv 854 pts 5814 pk 24409 g16 58
+   module 20:11:54.546: ff 8 75 sfl -140 bk -85 fl 59 bt 1 qf -140 mid -87 sq -130 x 7 top 145743 -70 ca 145732 145784 145766
+   module 20:11:54.947: ssb USB 1457500 chunk 145804 hv 695 pts 4732 pk 17835 g16 63
+   module 20:11:56.953: ssb USB 1457500 chunk 145804 hv 749 pts 5099 pk 18067 g16 102
+   module 20:11:58.959: ssb USB 1457500 chunk 145804 hv 741 pts 5045 pk 18019 g16 94
+   module 20:11:59.962: ff 3 70 sfl -140 bk -85 fl 72 bt 1 qf -140 mid -86 sq -130 x 7 top 145743 -73 ca 145732 145784 145766
+   module 20:12:01.066: ssb USB 1457500 chunk 145804 hv 700 pts 4766 pk 18390 g16 85
+   module 20:12:03.072: ssb USB 1457500 chunk 145804 hv 747 pts 5086 pk 17330 g16 110
+   module 20:12:05.077: ssb USB 1457500 chunk 145804 hv 745 pts 5072 pk 18171 g16 123
+   module 20:12:05.378: ff 3 70 sfl -140 bk -87 fl 70 bt 1 qf -140 mid -87 sq -130 x 7 top 145743 -76 ca 145732 145784 145766
+   module 20:12:07.083: ssb USB 1457500 chunk 145804 hv 691 pts 4705 pk 18520 g16 81
+   module 20:12:09.089: ssb USB 1457500 chunk 145804 hv 745 pts 5073 pk 18096 g16 127
+   module 20:12:10.794: ff 3 70 sfl -140 bk -86 fl 60 bt 1 qf -140 mid -85 sq -130 x 7 top 145745 -75 ca 145732 145784 145766
+   module 20:12:11.095: ssb USB 1457500 chunk 145804 hv 692 pts 4711 pk 19662 g16 73
+   module 20:12:16.009: ff 1 68 sfl -140 bk -92 fl 60 bt 1 qf -140 mid -86 sq -130 x 7 top 145745 -76 ca 145784 145766 145718
+   module 20:12:21.426: ff 10 144 sfl -140 bk -115 fl 61 bt 0 qf -99 mid -89 sq -130 x 7 top 145745 -76 ca 145784 145718 145746
+   module 20:12:26.747: ff 6 140 sfl -140 bk -114 fl 60 bt 0 qf -99 mid -92 sq -130 x 7 top 145745 -79 ca 145784 145718 145746
+   module 20:12:32.069: ff 6 140 sfl -140 bk -115 fl 61 bt 0 qf -100 mid -95 sq -130 x 7 top 145745 -82 ca 145784 145718 145746
+   module 20:12:37.390: ff 6 140 sfl -140 bk -114 fl 61 bt 0 qf -100 mid -98 sq -130 x 7 top 145745 -85 ca 145784 145718 145746
+   module 20:12:42.713: ff 6 140 sfl -140 bk -114 fl 61 bt 0 qf -100 mid -101 sq -130 x 7 top 145745 -88 ca 145784 145746 145843
+   module 20:12:47.934: ff 6 140 sfl -140 bk -114 fl 62 bt 0 qf -100 mid -104 sq -130 x 7 top 145745 -91 ca 145746 145753
+   module 20:12:53.256: ff 6 140 sfl -140 bk -115 fl 61 bt 0 qf -100 mid -107 sq -130 x 7 top 145745 -94 ca 145746 145753
+   module 20:12:58.577: ff 6 140 sfl -140 bk -115 fl 61 bt 0 qf -100 mid -110 sq -130 x 7 top 145629 -96 ca 145746 145753
+   module 20:13:03.898: ff 6 140 sfl -140 bk -115 fl 61 bt 0 qf -100 mid -113 sq -130 x 7 top 145332 -97 ca 145746 145753
+   module 20:13:09.219: ff 6 140 sfl -140 bk -115 fl 61 bt 0 qf -100 mid -115 sq -130 x 7 top 145357 -96 ca 145746 145753
+   module 20:13:10.023: end sw=37
+   module 20:13:10.023: fm end reset
+   module 20:13:17.755:  BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=070 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1097 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=736 mv=8004 cal=1 nor=C46015 pam=B4 icrc=5607
+MODULE HUNG 6B1EFAD9: the watchdog ended it and the image came back up (387.8 s)
