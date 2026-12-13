@@ -1,0 +1,12 @@
+{
+ "id": "mini-surfssb-e",
+ "status": "queued",
+ "queued": "2026-12-13T21:31:02Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "2bce30da8ccac3fbee544bf8cc2b9d9c79fa1021",
+  "path": "jobs/mini-surfssb-e"
+ },
+ "runner_commit": "51fc548026243d99362a648bbeadf9ce13833481",
+ "updated": "2026-12-13T21:31:02Z"
+}
