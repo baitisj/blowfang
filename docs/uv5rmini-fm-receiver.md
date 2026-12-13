@@ -63,6 +63,28 @@ for 1.25 m. Bench job ids are given so the runs can be found on the `claude/benc
 - **Dual watch.** 145.750 is polled every 10 ms while SURF sweeps 70 cm. It flags activity at 13 dB over a tracking floor for 5 reads. In run mini-surffm-a every Pluto burst on 145.750 was marked, peak +20 dB, while SURF kept going on 440.850. Jeff found the bar on its own "not particularly useful", so it should open FM ZOOM and its audio instead.
 - **FM ZOOM** (key 6). It centres on SURF's middle if that is reachable, otherwise on the watch channel. Key 2 sets the watch channel. Its bar scale (2 px a dB) differs from SURF's, which uses another receiver, so the two strips' brightness doesn't compare.
 
+## USB and LSB in SURF (`-D SURF_SSB=1`, with SURF_FFT)
+
+Jeff, 2026-12-13: "Right now we have DSB -- so let's remove that and instead add LSB and USB". Key 4
+goes FM, USB, LSB, AM, CW on the Mini (`c/common/surf_core.inc`; the other radios keep DSB). The
+sideband comes from this receiver's I/Q (`mod/ssb_core.h`, Weaver: host test `mod/host/ssb_host.c`
+puts the other sideband ~60 dB down), out through the audio DAC; the BK4829 stays on the middle
+for its level, its own audio off.
+
+- **Tuning.** The receiver sits so the sideband's middle (the listening frequency + or - 1.5 kHz)
+  is near fs/4 (150.4 kHz): turning the samples by a quarter cycle each is then swaps and signs,
+  and the group of 4 summed is a first decimation; a second-order CIC at fs/4 to 8 kHz, then the
+  rest of the turn (under 1 kHz) at 8 kHz. SURF's reads within 200 kHz of that tuning come from
+  its spectrum, the rest from the BK4829 (its audio is off, so its sweeping is silent).
+- **The interrupt.** A poll took about a third of the halves inside SURF (run mini-surfssb-a).
+  IRQ 43 does not fire in a plain module, as the CPU's two interrupt gates are shut (run
+  mini-surfssb-b: none at all); the module opens them as `mod/ble.c` does (every other interrupt
+  switched off, all put back after). One product per input sample in the handler starved SURF's
+  loop until the watchdog (runs c, d); the quarter-turn front end takes every half the handler
+  sees, ~1,130 a second, with SURF's lines on time (run mini-surfssb-e).
+- **Run mini-surfssb-e** (Pluto CW 145.750 -30, the sideband 1 kHz under): USB heard the 1 kHz
+  tone (AGC gain x3.5), LSB only noise (gain x25-47).
+
 ## FM into a Bluetooth headset (`mod/hsfm.c`)
 
 This is the headset host (`mod/hshost.c`, HFP Audio Gateway) together with `fm_rx.h`:

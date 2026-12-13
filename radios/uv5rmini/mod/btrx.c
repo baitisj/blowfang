@@ -128,6 +128,7 @@ static int br_grabs;
 static int32_t br_fx[2u * IQ_N];
 static int32_t br_acc[IQ_N];
 static int br_acc_n, br_spec_tab, br_spec_no;
+static uint32_t br_spec_mode = BR_SPEC_MODE;
 static uint32_t br_spec_hold;          /* no grabs taken until then (a sweep step settling) */
 static void br_spec_reset(uint32_t hold_ms) {
   for (uint32_t k = 0; k < IQ_N; k++) br_acc[k] = 0;
@@ -181,11 +182,142 @@ static void br_spec_say(int32_t khz) {
   br_spec_no++;
   br_spec_reset(0);
 }
+#ifndef BR_GAIN
+#define BR_GAIN 0                      /* 1: gain tests, the tap's 16 modes then the AGC table's gain field */
+#endif
+#if BR_GAIN
+/* Where is more gain? From BR_GAIN_T0 s: the tap's modes 0-15, BR_GAIN_MS_S s each (btsdrprobe saw
+ * modes 8-12 scaled by 2 a step); then the AGC table (btagc.c.o's agc_tlb, written from its last
+ * entry down through 0x1CFD98/9C, as btagc_ram_init) with the gain field [19:16] of its last 30
+ * entries (AGC indices 0-29: 0x0..0xB, 0xB from index 11 on; the LE receiver sits at index 19) raised
+ * to 0xB..0xF, BR_GAIN_TB_S s each; then JieLi's own table again (btagc_ram_init). Each change says
+ * "br gain"; a spectrum's khz= is 1000 + mode, 2000 + field, 3000 back. */
+#ifndef BR_GAIN_T0
+#define BR_GAIN_T0 24
+#endif
+#ifndef BR_GAIN_MS_S
+#define BR_GAIN_MS_S 4
+#endif
+#ifndef BR_GAIN_TB_S
+#define BR_GAIN_TB_S 8
+#endif
+#if BR_GAIN_T0 % BR_SPEC_S || BR_GAIN_MS_S % BR_SPEC_S || BR_GAIN_TB_S % BR_SPEC_S
+#error "BR_GAIN: its times multiples of BR_SPEC_S"
+#endif
+void btagc_ram_init(void);             /* btagc.c.o */
+static const uint32_t br_agc_tlb[64][2] = {   /* agc_tlb (btagc.c.o), {low word, high word} */
+    {0x0000001fu, 0x00000000u},
+    {0x000007e0u, 0x00000000u},
+    {0xfffff800u, 0x0000ffffu},
+    {0x89248207u, 0x00002ca2u},
+    {0x85144103u, 0x00001c61u},
+    {0x82041040u, 0x00000c20u},
+    {0x0003ffbeu, 0x00000000u},
+    {0x3befaeb9u, 0x0000f7cfu},
+    {0x37df6db5u, 0x0000e78eu},
+    {0x33cf2cb1u, 0x0000d74du},
+    {0x08208208u, 0x00002082u},
+    {0x08208208u, 0x00002082u},
+    {0x08208208u, 0x00002082u},
+    {0x08208208u, 0x00002082u},
+    {0x08208208u, 0x00002082u},
+    {0x86186184u, 0x00002061u},
+    {0x04082082u, 0x00001041u},
+    {0x82082041u, 0x00000820u},
+    {0xc71c71c7u, 0x00001c71u},
+    {0xc71c71c7u, 0x00001c71u},
+    {0xc71c71c7u, 0x00001c71u},
+    {0xc71c71c7u, 0x00001c71u},
+    {0xc71c6144u, 0x00001c71u},
+    {0x85103087u, 0x00000c71u},
+    {0x031c6144u, 0x00001851u},
+    {0x40000000u, 0x00000c20u},
+    {0xc71c71c7u, 0x00001c71u},
+    {0xc71c71c7u, 0x00001c71u},
+    {0xc71c71c7u, 0x00001c71u},
+    {0xc71c71c7u, 0x00001c71u},
+    {0xc71c71c7u, 0x00001c71u},
+    {0x45145144u, 0x00001c51u},
+    {0x04082082u, 0x00001041u},
+    {0x82040000u, 0x00000820u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2b4fa0u, 0x00000000u},
+    {0x1c2a4fa0u, 0x00000000u},
+    {0x1c294fa0u, 0x00000000u},
+    {0x1c284fa0u, 0x00000000u},
+    {0x1c274fa3u, 0x00000000u},
+    {0x1c264ea5u, 0x00000000u},
+    {0x1c254da7u, 0x00000000u},
+    {0x1c244ca9u, 0x00000000u},
+    {0x1c234babu, 0x00000000u},
+    {0x1c224aadu, 0x00000000u},
+    {0x1c2149afu, 0x00000000u},
+    {0x1c2048b1u, 0x00000000u},
+};
+#define BR_D50 (*(volatile uint32_t *)0x1CFD50u)
+#define BR_D98 (*(volatile uint32_t *)0x1CFD98u)
+#define BR_D9C (*(volatile uint32_t *)0x1CFD9Cu)
+static void br_agc_write(uint32_t field) {
+  BR_D50 = BR_D50 | 64u;               /* (as btagc_init around the table) */
+  BR_D98 = 0;
+  for (int e = 63; e >= 0; e--) {
+    uint32_t lo = br_agc_tlb[e][0];
+    if (e >= 34 && ((lo >> 16) & 15u) == 11u) lo = (lo & ~0xF0000u) | (field & 15u) << 16;
+    BR_D9C = lo;
+    BR_D9C = br_agc_tlb[e][1];
+  }
+  BR_D50 = BR_D50 & ~64u;
+}
+static int br_gain_code = 0;
+static int br_gain_poll(void) {        /* each second: the step for this second, said when it changes */
+  int c = 0, s = br_sec - BR_GAIN_T0;
+  if (s >= 0 && s < 16 * BR_GAIN_MS_S)
+    c = 1000 + s / BR_GAIN_MS_S;
+  else if (s >= 16 * BR_GAIN_MS_S && s < 16 * BR_GAIN_MS_S + 5 * BR_GAIN_TB_S)
+    c = 2011 + (s - 16 * BR_GAIN_MS_S) / BR_GAIN_TB_S;
+  else if (s >= 0)
+    c = 3000;
+  if (c != br_gain_code) {
+    char t[48], *p;
+    br_gain_code = c;
+    if (c >= 1000 && c < 2000) br_spec_mode = (uint32_t)(c - 1000);
+    else br_spec_mode = BR_SPEC_MODE;
+    if (c >= 2000 && c < 3000) br_agc_write((uint32_t)(c - 2000));
+    if (c == 3000) {
+      BR_D50 = BR_D50 | 64u;
+      btagc_ram_init();
+      BR_D50 = BR_D50 & ~64u;
+    }
+    p = mm_int(mm_put(t, "br gain "), c);
+    mm_hex(mm_put(p, " d8c "), *(volatile uint32_t *)0x1CFD8Cu, 8);
+    line(t);
+    br_spec_reset(300u);
+  }
+  return c;
+}
+#endif
 #endif
 static void br_grab(void) {
   char t[300], *p;
 #if BR_SPEC
-  uint32_t mode = BR_SPEC_MODE, spin = 0;
+  uint32_t mode = br_spec_mode, spin = 0;
 #else
   uint32_t mode = (uint32_t)br_grabs & 1u, spin = 0;
 #endif
@@ -976,7 +1108,12 @@ int bt_app_poll(uint32_t now) {
 #elif BR_SCOPE
     if (br_sec % (int)BR_SPEC_S == 0) br_spec_say((BR_SCOPE_LO + br_scope_i * BR_SCOPE_STEP) * 1000);
 #else
+#if BR_GAIN
+    if (br_sec % (int)BR_SPEC_S == 0) br_spec_say(br_gain_code);
+    br_gain_poll();
+#else
     if (br_sec % (int)BR_SPEC_S == 0) br_spec_say(0);
+#endif
 #endif
 #endif
     if (BR_UNPATCH_S && br_sec == (int)BR_UNPATCH_S) br_unpatch();

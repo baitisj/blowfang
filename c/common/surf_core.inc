@@ -217,6 +217,19 @@ static const char FALL[4][4] = {
     "5m",
     "20m"};
 #define NFALL 4
+#if defined(SURF_SSB) && SURF_SSB
+/* The UV-5R Mini (radios/uv5rmini/mod/surf.c -D SURF_SSB=1; Jeff, 2026-12-13: "remove [DSB] and
+   instead add LSB and USB"): USB and LSB come from the AC695N's FM receiver's I/Q, not the
+   BK4819, which reads levels as on FM meanwhile */
+#define MD_FM 0
+#define MD_USB 1
+#define MD_LSB 2
+#define MD_AM 3
+#define MD_CW 4
+#define NMD 5
+#define MD_ZIF(md) ((md) == MD_CW)
+#define MD_SSB(md) ((md) == MD_USB || (md) == MD_LSB)
+#else
 #define MD_FM 0
 #define MD_DSB 1
 #define MD_AM 2
@@ -224,13 +237,24 @@ static const char FALL[4][4] = {
                                    middle plays as a CW_HZ tone (Jeff, 2026-12-06), squelch open */
 #define NMD 4
 #define MD_ZIF(md) ((md) & 1)   /* DSB and CW: the zero IF (REG_3D 0), narrow while parked */
+#define MD_SSB(md) 0
+#endif
 #define CW_HZ 700u              /* CW's pitch: the Morse module's tone, in the tone bank's middle */
 #define LO_HZ(s, hz) ((hz) - ((s)->md == MD_CW ? CW_HZ : 0u))   /* where a read tunes for hz */
+#if defined(SURF_SSB) && SURF_SSB
+static const char MD_NAME[NMD][4] = {
+    "FM",
+    "USB",
+    "LSB",
+    "AM",
+    "CW"};
+#else
 static const char MD_NAME[NMD][4] = {
     "FM",
     "DSB",
     "AM",
     "CW"};
+#endif
 /* AM FIX (RSSI-driven gain, Jeff 2026-12-06): off FM with the AGC chosen (gx 0) the parked
    receiver's gain is fixed from GAINS[1..] (-7 dB, the AGC's own top, down to -45 dB) so the
    level after it stays at or under AMF_DBM: the BK4819's AM and zero-IF paths clip on strong

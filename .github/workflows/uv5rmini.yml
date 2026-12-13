@@ -318,6 +318,26 @@ jobs:
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/btrxspec.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btrx.c -D BR_SCOPE=1 -D BR_SPEC=1 -D BR_SPEC_S=3 -D BR_GRAB_MS=1000 \
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/btrxscope.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btrx.c -D BR_GAIN=1 -D BR_SPEC=1 -D BR_GRAB_MS=1000 \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/btrxgain.m5u"
+          # the 2.4 GHz radio by hand, no Bluetooth stack (mod/btsdrprobe.c): the direct path's
+          # spectra (mode 5) and back-to-back grabs (mode 6)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btsdrprobe.c -D BT_MODE=5 \
+            -o "$RUNNER_TEMP/mods/btman.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btsdrprobe.c -D BT_MODE=6 \
+            -o "$RUNNER_TEMP/mods/btjoin.m5u"
+          # which step of the FM receiver's start deafens the 13 cm receiver (mod/b13fmdiag.c)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/b13fmdiag.c --level 3 \
+            -D FD_NO_EARLY=1 \
+            -D FD_FM_S=280 \
+            --jl-lib cpu.a:clock.c.o \
+            --jl-lib cpu.a:efuse.c.o \
+            --jl-lib cpu.a:p33.c.o \
+            --jl-lib cpu.a:fm_rf.c.o \
+            --jl-lib cpu.a:fm_init.c.o \
+            --jl-lib cpu.a:fm_scan.c.o \
+            --jl-lib cpu.a:fm_inside_api.c.o \
+            -o "$RUNNER_TEMP/mods/b13fmdiag.m5u"
           python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/ble.c -- radios/uv5rmini/mod/btrx.c
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
             -D BT_SERIAL -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blesetdry.m5u"
@@ -492,6 +512,38 @@ jobs:
             --jl-lib cpu.a:fm_inside_api.c.o \
             --jl-lib media.a:audio_dac.c.o \
             -o "$RUNNER_TEMP/mods/surffft.m5u"
+          # with USB and LSB in DSB's place (SURF_SSB: mod/ssb_core.h's Weaver demodulator on the FM
+          # receiver's I/Q, out through the DAC)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c --level 3 \
+            -D SURF_FM=1 \
+            -D SURF_IQ=1 \
+            -D SURF_FFT=1 \
+            -D SURF_SSB=1 \
+            --jl-lib cpu.a:clock.c.o \
+            --jl-lib cpu.a:efuse.c.o \
+            --jl-lib cpu.a:p33.c.o \
+            --jl-lib cpu.a:fm_rf.c.o \
+            --jl-lib cpu.a:fm_init.c.o \
+            --jl-lib cpu.a:fm_scan.c.o \
+            --jl-lib cpu.a:fm_inside_api.c.o \
+            --jl-lib media.a:audio_dac.c.o \
+            -o "$RUNNER_TEMP/mods/surfssb.m5u"
+          # and a 13 cm band read from the 2.4 GHz radio's own receiver (SURF_13CM: mod/bt13_rx.h)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c --level 3 \
+            -D SURF_FM=1 \
+            -D SURF_IQ=1 \
+            -D SURF_FFT=1 \
+            -D SURF_SSB=1 \
+            -D SURF_13CM=1 \
+            --jl-lib cpu.a:clock.c.o \
+            --jl-lib cpu.a:efuse.c.o \
+            --jl-lib cpu.a:p33.c.o \
+            --jl-lib cpu.a:fm_rf.c.o \
+            --jl-lib cpu.a:fm_init.c.o \
+            --jl-lib cpu.a:fm_scan.c.o \
+            --jl-lib cpu.a:fm_inside_api.c.o \
+            --jl-lib media.a:audio_dac.c.o \
+            -o "$RUNNER_TEMP/mods/surf13.m5u"
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"
@@ -590,6 +642,11 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/iqpan_host.c -lm -o "$RUNNER_TEMP/iqpan_host"
           "$RUNNER_TEMP/iqpan_host"
+          # and the SSB demodulator (mod/ssb_core.h): USB and LSB at both FM receiver rates, the
+          # other sideband 40 dB or more down, the AGC, a retune
+          cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/ssb_host.c -lm -o "$RUNNER_TEMP/ssb_host"
+          "$RUNNER_TEMP/ssb_host"
           # and the keyboard host: the specification's sample values for AES, c1, s1 and ah, then a
           # keyboard played on the PC (scan, passkey pairing, its keys, the HID service, reports,
           # a lost link, back from a private address); alone, and with the service and a module

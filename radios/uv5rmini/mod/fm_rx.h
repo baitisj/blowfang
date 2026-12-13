@@ -48,6 +48,15 @@
 
 static const mm_api_t *FX;
 
+#ifndef FX_EARLY
+#define FX_EARLY 1      /* 0: fmrx_init leaves out JieLi's clk_early_init. Runs mini-13cm-fmdiag-a..d
+                           (mod/b13fmdiag.c): that call (the PLL's reference 24/12 MHz instead of the
+                           boot's 24/2, LSB halved, the crystal's words) makes the 2.4 GHz receiver
+                           (mod/bt13_rx.h) deaf for good, and no register put back cures it; without
+                           it the FM receiver works the same (every half, power estimate up 15 dB on a
+                           145.750 carrier) and the 2.4 GHz receiver keeps hearing */
+#endif
+
 /* ---- JieLi's code ---- */
 void clk_init_osc_ldos(uint8_t sel);
 void clk_init_osc_cap(uint8_t sel_l, uint8_t sel_r);
@@ -404,7 +413,9 @@ static int fmrx_init(const mm_api_t *api) {
     clk_init_osc_ldos(3);
     clk_init_osc_cap(11, 11);
     clk_voltage_init(0, 0, 2, 0);
+#if FX_EARLY
     clk_early_init(7, 24000000u, 48000000u);
+#endif
   }
   fm_config_dat_t = fx_cfg;
   fm_inside_default_config();
