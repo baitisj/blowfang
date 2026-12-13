@@ -489,6 +489,13 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   carrier at -30). `fm_rx.h` has `FX_EARLY` (default 1); SURF_13CM builds set it 0. Stopping the
   FM receiver and clearing CLK_CON1 bits 23-22 while 13 cm is up deafens it again, so SURF leaves
   the FM receiver running.
+- **13 cm in SURF** (`mod/surf.c -D SURF_13CM=1`, run mini-13cm-surf-g, Pluto CW 2405 -10, the
+  FM receiver running): SURF's "13cm" band (2400-2450 MHz) read through `mod/bt13_rx.h`, each
+  2.225 MHz chunk as two looks with the LO 2.625 MHz apart (their mirrors land on different
+  bins), each bin the quieter of the two, the level the loudest bin in the window. With the
+  carrier on, SURF's top read 2404.983-2404.992 MHz at -82 to -91 (SURF's dBm guess,
+  `B13_DBM_OFF` 150) over a floor of -119, every sweep for the two minutes; with it off the top
+  went back to a steady spur at 2400.224 (-94 to -100).
 - **I/Q estimator** (`-D BR_EST=1`, run mini-btpkthi-f): the block at 0x1CFDC0 already holds
   `btrx_iqtrim`'s set-up (0x23230120) after JieLi's calibration, and once started it stays busy
   (0x1CFDD8 bit 26) while the layer receives: it needs the trim's own loop-back, not a level here.
