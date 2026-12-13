@@ -71,8 +71,24 @@ int ll_hci_scan_enable(u8 enable, u8 filter_duplicates);
 #ifndef BR_GRAB_TRIG
 #define BR_GRAB_TRIG 0                 /* with BR_GRAB_STATS: a grab whose max - min passes this also in hex */
 #endif
+#ifndef BR_HEX_PER
+#define BR_HEX_PER 16u                 /* words a "brw" line (a cable line holds 206 characters: 32 lost 10) */
+#endif
+#ifndef BR_SPEC
+#define BR_SPEC 0                      /* 1: each grab an FFT on the radio, the mean dB a bin said ("brf");
+                                          keep BR_GRAB_MS >= 1000: grabs every 100 ms stopped the scan */
+#endif
+#ifndef BR_SPEC_S
+#define BR_SPEC_S 4u                   /* a spectrum said every this many seconds (and at a sweep step) */
+#endif
+#ifndef BR_SPEC_MODE
+#define BR_SPEC_MODE 1u                /* the tap mode BR_SPEC grabs (1: the quieter of the two) */
+#endif
 #ifndef BR_PREP
 #define BR_PREP 1                      /* the probe's DMA set-up bits (btsdrprobe), put back after */
+#endif
+#if BR_SPEC && (BR_GRAB_WORDS != 512u || BR_GRAB_STATS)
+#error "BR_SPEC: 512-word grabs (one FFT), no BR_GRAB_STATS"
 #endif
 #if BR_MHZ < 2400u || BR_MHZ > 2480u
 #error "BR_MHZ: the table holds 2400-2480"
@@ -92,15 +108,87 @@ static volatile uint8_t *br_frame;
 #if BR_GRAB_MS
 /* The modem's RX ADC DMA (PR 477's btsdrprobe: 0x1CFCB4 = words << 16 | tap mode, 0x1CFCB8 the
  * destination; done when the count clears): a burst of raw words while the scan listens, said in
- * hex for an offline look (32 a line). Modes 0 and 1 in turn. */
+ * hex for an offline look (BR_HEX_PER a line). Modes 0 and 1 in turn.
+ * Each word is one complex sample at 6.000 MS/s: I in bits 15-0, Q in bits 31-16, both signed
+ * (run mini-btcw-a: a CW carrier sat at +1.5 MHz with the table's 2402 entry and moved 1 kHz a kHz
+ * of retune; modes 0 and 1 both carry it, mode 1 with less noise). */
 #define BR_B4 (*(volatile uint32_t *)0x1CFCB4u)
 #define BR_B8 (*(volatile uint32_t *)0x1CFCB8u)
 static uint32_t br_buf[BR_GRAB_WORDS];
 static uint32_t br_grab_t;
 static int br_grabs;
+#if BR_SPEC
+/* The spectrum on the radio (the 13 cm band scope's first step): a grab's mean taken out, Hann
+ * window and scale (iqpan_core.h, as SURF's I/Q pan), a 512-point FFT (11.7 kHz a bin), each
+ * bin's level in eighths of a dB summed until said. */
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-function"   /* (the pan's screen parts, not used here) */
+#include "iqpan_core.h"
+#pragma clang diagnostic pop
+static int32_t br_fx[2u * IQ_N];
+static int32_t br_acc[IQ_N];
+static int br_acc_n, br_spec_tab, br_spec_no;
+static uint32_t br_spec_hold;          /* no grabs taken until then (a sweep step settling) */
+static void br_spec_reset(uint32_t hold_ms) {
+  for (uint32_t k = 0; k < IQ_N; k++) br_acc[k] = 0;
+  br_acc_n = 0;
+  br_spec_hold = now_ms() + hold_ms;
+}
+static void br_spec_take(void) {
+  int32_t si = 0, sq = 0, mi, mq;
+  if ((int32_t)(now_ms() - br_spec_hold) < 0) return;
+  if (!br_spec_tab) {
+    iq_tables();
+    br_spec_tab = 1;
+  }
+  for (uint32_t n = 0; n < IQ_N; n++) {
+    int32_t i = (int16_t)(br_buf[n] & 0xFFFFu), q = (int16_t)(br_buf[n] >> 16);
+    br_fx[2u * n] = i;
+    br_fx[2u * n + 1u] = q;
+    si += i;
+    sq += q;
+  }
+  int sh = iq_prep(br_fx, br_fx, si / (int32_t)IQ_N, sq / (int32_t)IQ_N, &mi, &mq);
+  iq_fft_sw(br_fx);
+  for (uint32_t k = 0; k < IQ_N; k++) br_acc[k] += iq_db8(br_fx[2u * k], br_fx[2u * k + 1u], sh);
+  br_acc_n++;
+}
+/* "brf N s= khz= n= base=" then 8 lines "brf N L" of 64 bins in hex bytes, half a dB each over
+ * base (eighths of a dB, the lowest bin): lowest frequency first, -3 MHz .. +3 MHz - 1 bin */
+static void br_spec_say(int32_t khz) {
+  char t[200], *p;
+  int32_t n = br_acc_n ? br_acc_n : 1, base = 0x7FFFFFFF;
+  for (uint32_t k = 0; k < IQ_N; k++)
+    if (br_acc[k] / n < base) base = br_acc[k] / n;
+  p = mm_int(mm_put(t, "brf "), br_spec_no);
+  p = mm_int(mm_put(p, " s="), br_sec);
+  p = mm_int(mm_put(p, " khz="), khz);
+  p = mm_int(mm_put(p, " n="), br_acc_n);
+  mm_int(mm_put(p, " base="), base);
+  line(t);
+  for (uint32_t l = 0; l < IQ_N / 64u; l++) {
+    p = mm_int(mm_put(mm_int(mm_put(t, "brf "), br_spec_no), " "), (int32_t)l);
+    *p++ = ' ';
+    for (uint32_t j = 0; j < 64u; j++) {
+      uint32_t k = (l * 64u + j + IQ_N / 2u) % IQ_N;
+      int32_t v = (br_acc[k] / n - base) / 4;
+      if (v > 255) v = 255;
+      p = mm_hex(p, (uint32_t)v, 2);
+    }
+    *p = 0;
+    line(t);
+  }
+  br_spec_no++;
+  br_spec_reset(0);
+}
+#endif
 static void br_grab(void) {
   char t[300], *p;
+#if BR_SPEC
+  uint32_t mode = BR_SPEC_MODE, spin = 0;
+#else
   uint32_t mode = (uint32_t)br_grabs & 1u, spin = 0;
+#endif
 #if BR_PREP
   volatile uint32_t *m00 = (volatile uint32_t *)0x1CFC00u, *m7c = (volatile uint32_t *)0x1CFC7Cu,
                     *ma0 = (volatile uint32_t *)0x1CFCA0u;
@@ -133,6 +221,15 @@ static void br_grab(void) {
   *m00 = s00;
   *m7c = s7c;
   *ma0 = sa0;
+#endif
+#if BR_SPEC
+  (void)t;
+  (void)p;
+  (void)dt;
+  (void)left;
+  br_spec_take();
+  br_grabs++;
+  return;
 #endif
   p = mm_int(mm_put(t, "br grab "), br_grabs);
   p = mm_int(mm_put(p, " s="), br_sec);
@@ -180,9 +277,9 @@ static void br_grab(void) {
     line(t);
 #if BR_GRAB_TRIG
     if (mx - mn > BR_GRAB_TRIG) {
-      for (uint32_t i = 0; i < BR_GRAB_WORDS; i += 32u) {
+      for (uint32_t i = 0; i < BR_GRAB_WORDS; i += BR_HEX_PER) {
         p = mm_hex(mm_put(t, "brw "), i, 3);
-        for (uint32_t k = 0; k < 32u; k++) p = mm_hex(mm_put(p, " "), br_buf[i + k], 8);
+        for (uint32_t k = 0; k < BR_HEX_PER; k++) p = mm_hex(mm_put(p, " "), br_buf[i + k], 8);
         line(t);
       }
     }
@@ -190,9 +287,9 @@ static void br_grab(void) {
   }
 #else
   line(t);
-  for (uint32_t i = 0; i < BR_GRAB_WORDS; i += 32u) {
+  for (uint32_t i = 0; i < BR_GRAB_WORDS; i += BR_HEX_PER) {
     p = mm_hex(mm_put(t, "brw "), i, 3);
-    for (uint32_t k = 0; k < 32u; k++) p = mm_hex(mm_put(p, " "), br_buf[i + k], 8);
+    for (uint32_t k = 0; k < BR_HEX_PER; k++) p = mm_hex(mm_put(p, " "), br_buf[i + k], 8);
     line(t);
   }
 #endif
@@ -387,8 +484,38 @@ static int br_saved, br_unpatched;
 #ifndef BR_SWEEP_S
 #define BR_SWEEP_S 5u
 #endif
+#ifndef BR_SWEEP_LIST
+#define BR_SWEEP_LIST 1                /* 2: -1500 .. +4500 kHz in 250s (a carrier on BR_MHZ across the 6 MHz) */
+#endif
 static const int16_t br_sweep_khz[] = {
     0,
+#if BR_SWEEP_LIST == 2
+    -1500,
+    -1250,
+    -1000,
+    -750,
+    -500,
+    -250,
+    0,
+    250,
+    500,
+    750,
+    1000,
+    1250,
+    1500,
+    1750,
+    2000,
+    2250,
+    2500,
+    2750,
+    3000,
+    3250,
+    3500,
+    3750,
+    4000,
+    4250,
+    4500,
+#else
     -1000,
     -875,
     -750,
@@ -406,6 +533,7 @@ static const int16_t br_sweep_khz[] = {
     750,
     875,
     1000,
+#endif
     0,
 };
 static int br_sweep_i = -1;
@@ -419,8 +547,11 @@ static int32_t br_sweep_dw(void) {
     p = mm_int(mm_put(t, "br shift "), i);
     mm_int(mm_put(p, " khz "), br_sweep_khz[i]);
     line(t);
+#if BR_SPEC
+    br_spec_reset(300u);               /* (the step's first 300 ms left out) */
+#endif
   }
-  return (int32_t)br_sweep_khz[i] * 1048576 / 24000;
+  return (int32_t)br_sweep_khz[i] * 131072 / 3000;   /* 2^20 / 24000, no overflow past 2 MHz */
 }
 #endif
 __attribute__((unused)) static void br_patch(int say) {
@@ -786,6 +917,13 @@ int bt_app_poll(uint32_t now) {
     br_sec_t = now;
     br_sec++;
     br_say();
+#if BR_SPEC
+#if BR_SWEEP && BR_PATCH
+    if (br_sec % (int)BR_SPEC_S == 0) br_spec_say(br_sweep_i < 0 ? 0 : br_sweep_khz[br_sweep_i]);
+#else
+    if (br_sec % (int)BR_SPEC_S == 0) br_spec_say(0);
+#endif
+#endif
     if (BR_UNPATCH_S && br_sec == (int)BR_UNPATCH_S) br_unpatch();
     if (br_sec % 20 == 0) br_dev_say();
   }
