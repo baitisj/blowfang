@@ -554,6 +554,55 @@ static int32_t br_sweep_dw(void) {
   return (int32_t)br_sweep_khz[i] * 131072 / 3000;   /* 2^20 / 24000, no overflow past 2 MHz */
 }
 #endif
+#ifndef BR_SCOPE
+#define BR_SCOPE 0                     /* 1: the band scope: the table's entries stepped through the band */
+#endif
+#if BR_SCOPE
+#if !BR_SPEC || !BR_PATCH || BR_SWEEP
+#error "BR_SCOPE needs BR_SPEC and BR_PATCH, not BR_SWEEP"
+#endif
+/* Nothing sent: the entry copied over the advertising channels steps from BR_SCOPE_LO by
+ * BR_SCOPE_STEP MHz to BR_SCOPE_HI and round again, BR_SCOPE_S seconds each from BR_SCOPE_T0 s,
+ * with a spectrum said at the end of each step. The receiver's LO sits 1.5 MHz under the entry
+ * (run mini-btcw-a), so a step sees entry - 4.5 .. entry + 1.5 MHz; steps 2 MHz apart see each
+ * MHz from three tunings (an image shows in one, a signal in all). */
+#ifndef BR_SCOPE_LO
+#define BR_SCOPE_LO 2402
+#endif
+#ifndef BR_SCOPE_HI
+#define BR_SCOPE_HI 2480
+#endif
+#ifndef BR_SCOPE_STEP
+#define BR_SCOPE_STEP 2
+#endif
+#ifndef BR_SCOPE_S
+#define BR_SCOPE_S 3
+#endif
+#ifndef BR_SCOPE_T0
+#define BR_SCOPE_T0 9
+#endif
+#if BR_SCOPE_LO < 2400 || BR_SCOPE_HI > 2480 || BR_SCOPE_LO > BR_SCOPE_HI || BR_SCOPE_STEP < 1
+#error "BR_SCOPE_LO/HI: within the table's 2400-2480"
+#endif
+#if BR_SCOPE_T0 % BR_SCOPE_S || BR_SPEC_S != BR_SCOPE_S
+#error "BR_SCOPE: T0 a multiple of BR_SCOPE_S, and BR_SPEC_S = BR_SCOPE_S"
+#endif
+static int br_scope_i = -1;
+static int br_scope_mhz(void) {
+  int n = (BR_SCOPE_HI - BR_SCOPE_LO) / BR_SCOPE_STEP + 1;
+  int i = br_sec < BR_SCOPE_T0 ? 0 : ((br_sec - BR_SCOPE_T0) / BR_SCOPE_S) % n;
+  int f = BR_SCOPE_LO + i * BR_SCOPE_STEP;
+  if (i != br_scope_i) {
+    char t[48], *p;
+    br_scope_i = i;
+    p = mm_int(mm_put(t, "br scope "), i);
+    mm_int(mm_put(p, " mhz "), f);
+    line(t);
+    br_spec_reset(300u);
+  }
+  return f;
+}
+#endif
 __attribute__((unused)) static void br_patch(int say) {
 #if BR_PATCH
   static const uint8_t ch[] = {
@@ -566,7 +615,11 @@ __attribute__((unused)) static void br_patch(int say) {
     for (uint32_t i = 0; i < 243u; i++) br_orig[i] = BR_TAB[i];
     br_saved = 1;
   }
+#if BR_SCOPE
+  int e = br_scope_mhz() - 2400;
+#else
   int e = (int)BR_MHZ - 2400;
+#endif
 #if BR_SWEEP
   int32_t dw = br_sweep_dw();
 #endif
@@ -920,6 +973,8 @@ int bt_app_poll(uint32_t now) {
 #if BR_SPEC
 #if BR_SWEEP && BR_PATCH
     if (br_sec % (int)BR_SPEC_S == 0) br_spec_say(br_sweep_i < 0 ? 0 : br_sweep_khz[br_sweep_i]);
+#elif BR_SCOPE
+    if (br_sec % (int)BR_SPEC_S == 0) br_spec_say((BR_SCOPE_LO + br_scope_i * BR_SCOPE_STEP) * 1000);
 #else
     if (br_sec % (int)BR_SPEC_S == 0) br_spec_say(0);
 #endif

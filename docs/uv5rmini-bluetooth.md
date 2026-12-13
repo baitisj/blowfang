@@ -449,6 +449,16 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   about +-1.5 MHz of the middle and 10-20 dB weaker out at +-2 to +-2.75 MHz. The quiet floor
   rises about 5 dB from -0.75 to +1.5 MHz. A band scope has to tell images apart, for example
   by keeping, for each frequency, the lower reading from two tunings 1-2 MHz apart.
+- **First band scope** (`-D BR_SCOPE=1 -D BR_SPEC=1 -D BR_SPEC_S=3 -D BR_GRAB_MS=1000`): nothing
+  sent by the Mini; the entry copied over the advertising channels steps 2402-2480 MHz by 2 MHz,
+  3 s each ("br scope i mhz F"), one spectrum a step, so each MHz is seen by about three tunings
+  (one sweep ~2 minutes). Run mini-btcw-d (Pluto CW on 2402.000 at -10 for part of it): the
+  lowest of each 100 kHz cell's looks is the reading. It drops a spur at a fixed IF that shows in
+  every tuning (a spike every 2 MHz at x.5 MHz in the highest look) and most images. The marker
+  showed where it was on; the rest of the band read within about 5 dB of the floor (no Wi-Fi hump
+  in 2-3 grabs of 85 us a step). The scan stayed alive: adverts came back each time the sweep
+  passed 2402. Sensitivity is low: the Pluto at -10, close by, reads about 25 dB over the floor
+  at the LE layer's fixed gain.
 - **I/Q estimator** (`-D BR_EST=1`, run mini-btpkthi-f): the block at 0x1CFDC0 already holds
   `btrx_iqtrim`'s set-up (0x23230120) after JieLi's calibration, and once started it stays busy
   (0x1CFDD8 bit 26) while the layer receives: it needs the trim's own loop-back, not a level here.
