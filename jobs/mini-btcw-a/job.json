@@ -1,0 +1,52 @@
+{
+ "id": "mini-btcw-a",
+ "who": "btrx",
+ "freq_mhz": "bench",
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:btrx-z.m5u",
+   "sha256": "3bf22aa53f84fb88f4650ead28f0e6a79e49423b2a1651542f399d6cccdd7d06",
+   "seconds": 560,
+   "timeout": 620,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "br s=3 ",
+   "file": "mini-system.out",
+   "seconds": 420
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "2402000000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "wait",
+   "pattern": "MODULE (END|HUNG)",
+   "file": "mini-system.out",
+   "seconds": 420
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  }
+ ]
+}
