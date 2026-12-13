@@ -459,6 +459,22 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   in 2-3 grabs of 85 us a step). The scan stayed alive: adverts came back each time the sweep
   passed 2402. Sensitivity is low: the Pluto at -10, close by, reads about 25 dB over the floor
   at the LE layer's fixed gain.
+- **No more gain** (`-D BR_GAIN=1`, run mini-13cm-gain-a, Pluto CW 2402 -10): tap modes 0 and 1
+  carry the same I/Q; modes 8-12 are the same samples scaled down about 5 dB a step (the same
+  ~25 dB SNR); 2-7 and 13-15 are zeros. The AGC table (`btagc_ram_init`: 0 to 0x1CFD98, then its
+  128 words to 0x1CFD9C from the last entry down) already has AGC indices 11-29 at its top gain
+  (field [19:16] 0xB, [11:8] 0xF), and the LE receiver sits at index 19. Rewriting the field
+  0xB/0xC lost the carrier, 0xD/0xE read the same, 0xF 3 dB worse; `btagc_ram_init` put it back.
+  The low sensitivity is the receiver's own.
+- **The direct receive path** (`mod/btsdrprobe.c -D BT_MODE=5`, run mini-13cm-man-b, Pluto CW
+  2405 -10): with no Bluetooth stack at all, the RF block brought up by hand (the probe's lib
+  constants), the LO tuned by fractional-N straight to the frequency wanted, and the receiver in
+  RX preset 0, the same tap gives the same 6 MS/s I/Q at **zero IF**: the carrier showed at exactly
+  +250 and +750 kHz for the LO 250 and 750 kHz under it, 15-18 dB over the median bin, its mirror
+  ~3 dB weaker. Presets 0/4/8/12 read alike; 16 (`rxtrim`'s) 25 dB lower. This is what 13 cm SURF
+  reads with (`mod/bt13_rx.h`). Back-to-back grabs (mode 6, the next one started as the last
+  ends) hung the radio before the first burst was said, even 2000 nops apart (runs
+  mini-13cm-join-a/b/c): not understood yet.
 - **I/Q estimator** (`-D BR_EST=1`, run mini-btpkthi-f): the block at 0x1CFDC0 already holds
   `btrx_iqtrim`'s set-up (0x23230120) after JieLi's calibration, and once started it stays busy
   (0x1CFDD8 bit 26) while the layer receives: it needs the trim's own loop-back, not a level here.

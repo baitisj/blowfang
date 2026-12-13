@@ -50,6 +50,12 @@
 #ifndef BT_SWEEP_STEP
 #define BT_SWEEP_STEP 1u                /* MHz: passive sweep step (Mode 4) */
 #endif
+#ifndef BT_W0_18
+#define BT_W0_18 1                      /* 1: WLA_CON0 bit 18 on in the RX presets */
+#endif
+#ifndef BT_FRAC_SCAN
+#define BT_FRAC_SCAN 1                  /* 1: bank table from the fractional-N comparator */
+#endif
 #ifndef BT_RESET_END
 #define BT_RESET_END 0                  /* 0: clean teardown and return 0; 1: watchdog reset */
 #endif
@@ -174,10 +180,12 @@ static int32_t bt_db10(u32 num, u32 den) {
 }
 
 /* ---- BT RF bring-up and clean teardown (receive-only, manual mode WLA20 = 0) ---- */
-static u32 saved_osc, saved_clk1;
+static u32 saved_osc, saved_clk1, saved_w20, saved_w21;
 
 static void bt_hw_init(void) {
   saved_osc = WLA8;
+  saved_w20 = WLA20;
+  saved_w21 = WLA21;
   saved_clk1 = CLK_CON1;
   WLA8 = (saved_osc & ~OSC_CAP_MASK) | OSC_CAP_11;
 
@@ -203,16 +211,16 @@ static void bt_hw_init(void) {
   MDM_A0 &= ~0xFFFFu;
   MDM_48 = 185u;
   MDM_00 = 0x04FFD144u;
-  MDM_04 = 0x6E00425Eu;
+  MDM_04 = 0x6E003CDEu;
   MDM_08 = 0x00100000u;
-  MDM_0C = 0x80800000u;
-  MDM_10 = 0x80007678u;
+  MDM_0C = 0x80808080u;
+  MDM_10 = 0x80007878u;
   MDM_14 = 0x10640080u;
   MDM_18 = 0u;
   MDM_1C = 0u;
   MDM_20 = 0x36000000u;
-  MDM_24 = 0x7C6E0040u;
-  MDM_28 = 0x0205C720u;
+  MDM_24 = 0x7C6DA040u;
+  MDM_28 = 0x0205C820u;
 
   /* analog.c.o:RF_analog_init(0) + bt_analog_part_init (manual control, TX off) */
   WLA20 = 0u;
@@ -242,6 +250,8 @@ static void bt_hw_close(void) {
   CLK_CON1 = saved_clk1;
   bt_delay(1000);
   WLA8 = (WLA8 & ~OSC_CAP_MASK) | (saved_osc & OSC_CAP_MASK);
+  WLA20 = saved_w20;
+  WLA21 = saved_w21;
 }
 
 /* ---- BT VCO2 comparator and PLL tuning ---- */
@@ -264,7 +274,7 @@ static void bt_comp_en(int on) {
 
 /* Integer-N scan mode (analog.c.o:bta_pll_bank_scan): f_mhz = 2321 + d, d in 0..255 */
 static u32 bt_probe_int(u8 bank, u32 d, int comp_on) {
-  WLA11 = (0x0DD547FDu & ~(0x7Fu << 22)) | ((u32)(bank & 0x7Fu) << 22);
+  WLA11 = (0x0DD527FDu & ~(0x7Fu << 22)) | ((u32)(bank & 0x7Fu) << 22);
   WLA12 = 0x0000D100u | (d & 0xFFu);
   bt_comp_en(comp_on);
   WLA9 &= ~0x80u;
@@ -298,7 +308,57 @@ static u16 bt_blo[128];
 static u8 bt_bspan[128];
 static u32 bt_vlo, bt_vhi, bt_bfound;
 
-static void bt_scan_banks(int verbose) {
+/* Fractional-N bank table: the comparator answers 2 below the window, 1 above (run mini-btsdr-b:
+   the integer-N scan found no bank). Coarse binary search 2000-3000 MHz, then 1 MHz edges. */
+static void bt_scan_banks_frac(int verbose) {
+  bt_vlo = 0xFFFFFFFFu;
+  bt_vhi = 0u;
+  bt_bfound = 0u;
+  for (u32 b = 0; b < 128u && !bt_stop; b++) {
+    bt_blo[b] = 0u;
+    bt_bspan[b] = 0u;
+    u32 a = 2000u, c = 3000u, hit = 0u;
+    for (int it = 0; it < 14 && a <= c; it++) {
+      u32 mid = (a + c) >> 1;
+      u32 vt = bt_tune_frac(mid * 1000u, (u8)b, 1);
+      if (vt == 0u) {
+        hit = mid;
+        break;
+      }
+      if (vt == 2u) a = mid + 1u;
+      else if (vt == 1u) c = mid - 1u;
+      else break;
+    }
+    u32 lo = 0u, hi = 0u;
+    if (hit) {
+      lo = hi = hit;
+      for (int k = 0; k < 60 && lo > 2000u; k++) {
+        if (bt_tune_frac((lo - 1u) * 1000u, (u8)b, 1) != 0u) break;
+        lo--;
+      }
+      for (int k = 0; k < 60 && hi < 3000u; k++) {
+        if (bt_tune_frac((hi + 1u) * 1000u, (u8)b, 1) != 0u) break;
+        hi++;
+      }
+      bt_blo[b] = (u16)lo;
+      bt_bspan[b] = (u8)(hi - lo > 255u ? 255u : hi - lo);
+      if (lo < bt_vlo) bt_vlo = lo;
+      if (hi > bt_vhi) bt_vhi = hi;
+      bt_bfound++;
+    }
+    if (verbose) {
+      ln_start("bt vfb");
+      ln_int((int32_t)b);
+      ln_int((int32_t)lo);
+      ln_int((int32_t)hi);
+      ln_end();
+    }
+    if ((b & 7u) == 7u && A->poll()) bt_stop = 1;
+  }
+  bt_comp_en(0);
+}
+
+static void bt_scan_banks_int(int verbose) {
   bt_vlo = 0xFFFFFFFFu;
   bt_vhi = 0u;
   bt_bfound = 0u;
@@ -367,6 +427,11 @@ static void bt_scan_banks(int verbose) {
     if ((b & 7u) == 7u && A->poll()) bt_stop = 1;
   }
   bt_comp_en(0);
+}
+
+static void bt_scan_banks(int verbose) {
+  if (BT_FRAC_SCAN) bt_scan_banks_frac(verbose);
+  else bt_scan_banks_int(verbose);
 }
 
 static u8 bt_pick_bank(u32 mhz) {
@@ -459,6 +524,27 @@ static void bt_buf_stats(u32 words, bt_stat_t *s) {
   s->corr = (agree * 100) / (int32_t)words;
 }
 
+/* Scale samples so the largest sits near 2047 (left shift for weak noise, right for strong):
+   the DFT sums then fit int32 and their squares u32 (run mini-btsdr-c: fixed >>3/>>6 shifts left
+   noise at 0 and snr10 at -999). */
+static int32_t bt_scale(int32_t v, int sh) { return sh >= 0 ? v << sh : v >> -sh; }
+
+static int bt_norm_shift(u32 n_words, int32_t m0, int32_t m1) {
+  int32_t mx = 1;
+  for (u32 i = 0; i < n_words; i++) {
+    int32_t a = (int16_t)(bt_buf[i] & 0xFFFF) - m0;
+    int32_t b = (int16_t)(bt_buf[i] >> 16) - m1;
+    if (a < 0) a = -a;
+    if (b < 0) b = -b;
+    if (a > mx) mx = a;
+    if (b > mx) mx = b;
+  }
+  int sh = 0;
+  while ((mx << 1) <= 2047 && sh < 8) mx <<= 1, sh++;
+  while (mx > 2047) mx >>= 1, sh--;
+  return sh;
+}
+
 /* 64-bin non-coherent real DFT over 2*words sequential int16 samples (low16 then high16).
    Returns peak bin (1..31), peak power, median/mean floor, and snr10 (dB x 10). */
 typedef struct {
@@ -480,6 +566,7 @@ static void bt_real_dft64(u32 words, bt_spec_t *out) {
   }
   mean /= (int32_t)(n_tot * 2u);
 
+  int sh = bt_norm_shift(n_tot, mean, mean);
   u32 bins[32];
   u32 best_p = 0u, sum_p = 0u;
   int32_t best_k = 1;
@@ -490,16 +577,16 @@ static void bt_real_dft64(u32 words, bt_spec_t *out) {
       const int32_t *wp = bt_buf + bl * 32u;
       for (int n = 0; n < 32; n++) {
         int32_t w = wp[n];
-        int32_t s0 = ((int16_t)(w & 0xFFFF) - mean) >> 3;
-        int32_t s1 = ((int16_t)(w >> 16) - mean) >> 3;
+        int32_t s0 = bt_scale((int16_t)(w & 0xFFFF) - mean, sh);
+        int32_t s1 = bt_scale((int16_t)(w >> 16) - mean, sh);
         int p0 = (k * (2 * n)) & 63;
         int p1 = (k * (2 * n + 1)) & 63;
         re += (s0 * bt_sin64(p0 + 16) + s1 * bt_sin64(p1 + 16)) >> 10;
         im -= (s0 * bt_sin64(p0) + s1 * bt_sin64(p1)) >> 10;
       }
-      re >>= 6;
-      im >>= 6;
-      acc += (u32)(re * re + im * im) >> 4;
+      re >>= 2;
+      im >>= 2;
+      acc += ((u32)(re * re) >> 5) + ((u32)(im * im) >> 5);
     }
     bins[k] = acc;
     sum_p += acc;
@@ -538,6 +625,7 @@ static void bt_cplx_dft64(u32 words, bt_cspec_t *out) {
   mi /= (int32_t)n_tot;
   mq /= (int32_t)n_tot;
 
+  int sh = bt_norm_shift(n_tot, mi, mq);
   u32 pwr[64];
   u32 best_p = 0u, sum_p = 0u;
   int best_k = 1;
@@ -549,16 +637,16 @@ static void bt_cplx_dft64(u32 words, bt_cspec_t *out) {
       const int32_t *wp = bt_buf + bl * 64u;
       for (int n = 0; n < 64; n++) {
         int32_t w = wp[n];
-        int32_t ar = ((int16_t)(w & 0xFFFF) - mi) >> 3;
-        int32_t ai = ((int16_t)(w >> 16) - mq) >> 3;
+        int32_t ar = bt_scale((int16_t)(w & 0xFFFF) - mi, sh);
+        int32_t ai = bt_scale((int16_t)(w >> 16) - mq, sh);
         int ph = (k * n) & 63;
         int32_t c = bt_sin64(ph + 16), s = bt_sin64(ph);
         re += (ar * c + ai * s) >> 10;
         im += (ai * c - ar * s) >> 10;
       }
-      re >>= 7;
-      im >>= 7;
-      acc += (u32)(re * re + im * im) >> 4;
+      re >>= 3;
+      im >>= 3;
+      acc += ((u32)(re * re) >> 5) + ((u32)(im * im) >> 5);
     }
     pwr[k] = acc;
     if (k != 32) {
@@ -578,17 +666,59 @@ static void bt_cplx_dft64(u32 words, bt_cspec_t *out) {
 }
 
 /* ---- Live-RX analog/modem preset selector (16 candidates for Trial 2) ---- */
+/* JieLi's rxtrim_analog_init after bt_analog_part_init (analog.c.o; chip version = 0x1E0200 & 15,
+   as mod/bt/bt_os.c reads it). Preset 16 = this alone, 17 = this + btrx_dctrim's PGA gain. */
+static void bt_rxtrim_init(void) {
+  u32 cv = R(0x1E0200u) & 15u;
+  WLA6 = (WLA6 & ~0x01FFC000u) | 0x4000u;
+  WLA2 &= ~0x7000u;
+  WLA1 &= ~0x03C00000u;
+  WLA3 &= ~0xF7Cu;
+  WLA2 |= cv ? 0x5000u : 0x6000u;
+  WLA1 |= cv ? 0x01000000u : 0x00C00000u;
+  WLA3 |= cv ? 0x424u : 0xB24u;
+  WLA1 &= ~0x40000u;
+  WLA1 |= 0x80000u;
+  WLA2 |= 0x80u;
+  WLA0 |= 0x40000u;
+  WLA5 |= 7u;
+  WLA5 |= 0x840u;
+  if (cv) WLA6 |= 0x2000u;
+  else WLA6 &= ~0x2000u;
+}
+
 static void bt_apply_rx_cfg(int cfg) {
+  if (cfg >= 16) {
+    WLA0 = 0x00448725u;
+    WLA1 = 0x0C1C0000u;
+    WLA2 = 0x0F718000u;
+    WLA3 = 0x3A3A0E25u;
+    WLA4 = 0x00000219u;
+    WLA5 = 0x08B60DCEu;
+    WLA6 = 0x1FFFF520u;
+    bt_rxtrim_init();
+    if (cfg == 17) {
+      WLA2 = (WLA2 & ~(7u << 12)) | (7u << 12) | 0x80u;
+      WLA3 = (WLA3 & ~(0xFu << 8)) | 0xA01u;
+    }
+    MDM_50 |= 0x40u;
+    MDM_24 = 0x7C6DA040u | 0x80000000u;
+    MDM_50 &= ~0x40u;
+    bt_dma_prep();
+    A->delay_us(2000);
+    return;
+  }
   /* Restore bt_analog_part_init RX defaults first */
   WLA0 = 0x00448725u;
   WLA1 = 0x0C1C0000u;
   WLA2 = 0x0F718000u;
   WLA3 = 0x3A3A0E25u;
-  MDM_24 = 0x7C6E0040u;
+  MDM_24 = 0x7C6DA040u;
   MDM_50 &= ~0x40u;
   /* Max PGA gain as btrx_dctrim sets WLA2[14:12]=7, bit 7=1, WLA3[11:8]=0xA, bit 0=1 */
   WLA2 = (WLA2 & ~(7u << 12)) | (7u << 12) | 0x80u;
   WLA3 = (WLA3 & ~(0xFu << 8)) | 0xA01u;
+  if (BT_W0_18) WLA0 |= 1u << 18;       /* rxtrim/txtrim_analog_init both set it */
 
   /* cfg bit 0: WLA2 bit 24 (0 = keep LNA/mixer on [part_init], 1 = clear [btrx_dctrim]) */
   if (cfg & 1) WLA2 &= ~(1u << 24);
@@ -791,7 +921,7 @@ static void bt_rx_hunt(void) {
 
   int best_cfg = 0;
   int32_t best_snr = -999;
-  for (int cfg = 0; cfg < 16 && !bt_stop; cfg++) {
+  for (int cfg = 0; cfg < 18 && !bt_stop; cfg++) {
     bt_apply_rx_cfg(cfg);
     int okI = bt_dma_grab(1024u, 0u, 0);
     bt_stat_t sI;
@@ -928,23 +1058,249 @@ static void bt_passive_sweep(void) {
     u32 vt = bt_tune_frac(mhz * 1000u, bk, 1);
     bt_comp_en(0);
     A->delay_us(500);
-    bt_dma_grab(256u, 0u, 0);
+    bt_dma_grab(1024u, 0u, 0);
     bt_stat_t sI;
-    bt_buf_stats(256u, &sI);
-    bt_dma_grab(256u, 1u, 0);
+    bt_spec_t pI;
+    bt_buf_stats(1024u, &sI);
+    bt_real_dft64(1024u, &pI);
+    bt_dma_grab(1024u, 1u, 0);
     bt_stat_t sQ;
-    bt_buf_stats(256u, &sQ);
+    bt_buf_stats(1024u, &sQ);
     ln_start("bt sw");
     ln_int((int32_t)mhz);
     ln_int(bk);
     ln_int((int32_t)vt);
     ln_int(sI.rmsL);
     ln_int(sQ.rmsL);
+    ln_int(sI.maxL - sI.minL);
+    ln_int(pI.pk_bin);
+    ln_int(pI.snr10);
     ln_hex(MDM_RSSI, 8);
     ln_end();
     if (A->poll()) bt_stop = 1;
   }
 }
+
+/* ---- Mode 5: the direct receive path's spectra (the tap read as I/Q at 6 MS/s, as btrx found) ----
+ * The tap's word is complex: I in the low 16 bits, Q in the high (btrx, 12-13). Each step holds
+ * one config (BT_M5_CFGS) and one tap mode for BT_M5_STEP_MS, the LO at BT_LISTEN_KHZ less the
+ * offset (BT_OFF_KHZ, then 3x it every other round, so a real signal moves and a spur does not),
+ * takes 512-word grabs, a 512-point FFT each (iqpan_core.h, 11.7 kHz a bin), and says the mean
+ * dB a bin as btrx's "brf" lines (khz= cfg*1000000 + mode*100000 + offset kHz). "bt man s=N"
+ * every second; runs BT_M5_S seconds. */
+#ifndef BT_M5_S
+#define BT_M5_S 200u
+#endif
+#ifndef BT_M5_STEP_MS
+#define BT_M5_STEP_MS 1500u
+#endif
+#if BT_MODE == 5
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-function"
+#include "iqpan_core.h"
+#pragma clang diagnostic pop
+static int32_t m5_fx[2u * IQ_N];
+static int32_t m5_acc[IQ_N];
+static int m5_n, m5_no;
+static void m5_take(void) {
+  int32_t si = 0, sq = 0, mi, mq;
+  for (uint32_t n = 0; n < IQ_N; n++) {
+    u32 w = (u32)bt_buf[n];
+    int32_t i = (int16_t)(w & 0xFFFFu), q = (int16_t)(w >> 16);
+    m5_fx[2u * n] = i;
+    m5_fx[2u * n + 1u] = q;
+    si += i;
+    sq += q;
+  }
+  int sh = iq_prep(m5_fx, m5_fx, si / (int32_t)IQ_N, sq / (int32_t)IQ_N, &mi, &mq);
+  iq_fft_sw(m5_fx);
+  for (uint32_t k = 0; k < IQ_N; k++) m5_acc[k] += iq_db8(m5_fx[2u * k], m5_fx[2u * k + 1u], sh);
+  m5_n++;
+}
+static void m5_say(int32_t sec, int32_t khz) {
+  int32_t n = m5_n ? m5_n : 1, base = 0x7FFFFFFF;
+  for (uint32_t k = 0; k < IQ_N; k++)
+    if (m5_acc[k] / n < base) base = m5_acc[k] / n;
+  ln_start("brf");
+  ln_int(m5_no);
+  ln_raw(" s=");
+  lp = mm_int(lp, sec);
+  ln_raw(" khz=");
+  lp = mm_int(lp, khz);
+  ln_raw(" n=");
+  lp = mm_int(lp, m5_n);
+  ln_raw(" base=");
+  lp = mm_int(lp, base);
+  ln_end();
+  for (uint32_t l = 0; l < IQ_N / 64u; l++) {
+    ln_start("brf");
+    ln_int(m5_no);
+    ln_int((int32_t)l);
+    *lp++ = ' ';
+    for (uint32_t j = 0; j < 64u; j++) {
+      uint32_t k = (l * 64u + j + IQ_N / 2u) % IQ_N;
+      int32_t v = (m5_acc[k] / n - base) / 4;
+      if (v > 255) v = 255;
+      lp = mm_hex(lp, (u32)v, 2);
+    }
+    ln_end();
+  }
+  for (uint32_t k = 0; k < IQ_N; k++) m5_acc[k] = 0;
+  m5_n = 0;
+  m5_no++;
+}
+static void bt_man_scope(void) {
+  static const u8 cfgs[] = {
+      0,
+      4,
+      8,
+      12,
+      16,
+  };
+  const u32 ncfg = sizeof cfgs / sizeof cfgs[0];
+  iq_tables();
+  bt_scan_banks(0);
+  u32 t0 = A->ms(), last_s = 0xFFFFFFFFu, step = 0;
+  while (!bt_stop) {
+    u32 s = (A->ms() - t0) / 1000u;
+    if (s >= BT_M5_S) break;
+    u32 round = step / (2u * ncfg);
+    int cfg = cfgs[(step >> 1) % ncfg];
+    u32 mode = step & 1u;
+    int32_t off = (round & 1u) ? 3 * BT_OFF_KHZ : BT_OFF_KHZ;
+    u32 lo = (u32)((int32_t)BT_LISTEN_KHZ - off);
+    bt_apply_rx_cfg(cfg);
+    u8 b = bt_pick_bank(lo / 1000u);
+    u32 vt = bt_tune_frac(lo, b, 1);
+    bt_comp_en(0);
+    A->delay_us(2000);
+    u32 te = A->ms() + BT_M5_STEP_MS;
+    u32 ok = 0, tries = 0;
+    while ((int32_t)(A->ms() - te) < 0 && !bt_stop) {
+      tries++;
+      if (bt_dma_grab(IQ_N, mode, 0)) {
+        ok++;
+        m5_take();
+      }
+      A->delay_us(20000);
+      u32 s2 = (A->ms() - t0) / 1000u;
+      if (s2 != last_s) {
+        last_s = s2;
+        ln_start("bt man s=");
+        lp = mm_int(lp, (int32_t)s2);
+        ln_end();
+      }
+      if (A->poll()) bt_stop = 1;
+    }
+    ln_start("bt m5");
+    ln_int((int32_t)step);
+    ln_int(cfg);
+    ln_int((int32_t)mode);
+    ln_int(off);
+    ln_int(b);
+    ln_int((int32_t)vt);
+    ln_int((int32_t)ok);
+    ln_int((int32_t)tries);
+    ln_end();
+    m5_say((int32_t)((A->ms() - t0) / 1000u), cfg * 1000000 + (int32_t)mode * 100000 + off);
+    step++;
+  }
+}
+#endif
+
+/* ---- Mode 6: back-to-back grabs (is the tap a stream? for 13 cm SSB) ----
+ * The LO BT_M6_OFF_KHZ under BT_LISTEN_KHZ (a carrier there turns BT_M6_OFF_KHZ a sample-time),
+ * then at each of BT_M6_AT seconds BT_M6_K grabs of BT_M6_W words straight after each other into
+ * one buffer (the next started the moment the last ends), each one's spin count, then the words
+ * as "bw6 D I w w ..." lines (D the dump, I the word index) for the host to check the carrier's
+ * phase across the joins. "bt man s=N" every second as mode 5. */
+#ifndef BT_M6_OFF_KHZ
+#define BT_M6_OFF_KHZ 1000
+#endif
+#ifndef BT_M6_W
+#define BT_M6_W 512u
+#endif
+#ifndef BT_M6_K
+#define BT_M6_K 8u
+#endif
+#ifndef BT_M6_S
+#define BT_M6_S 150u
+#endif
+#if BT_MODE == 6
+static uint32_t m6_buf[BT_M6_W * BT_M6_K];
+/* burst d: BT_M6_K grabs, gap[d % 4] nops between the end of one and the start of the next
+   (none at all hung the radio twice, runs mini-13cm-join-a/b: the longest gap first) */
+static void bt_m6_burst(int d) {
+  static const u16 gaps[4] = {
+      2000,
+      200,
+      20,
+      0,
+  };
+  u32 spins[BT_M6_K], left[BT_M6_K];
+  for (u32 i = 0; i < BT_M6_W * BT_M6_K; i++) m6_buf[i] = 0;
+  for (u32 k = 0; k < BT_M6_K; k++) {
+    u32 spin = 0;
+    MDM_B8 = (u32)(m6_buf + k * BT_M6_W);
+    MDM_B4 = (BT_M6_W << 16) | 1u;
+    while (MDM_B4 > 0xFFFFu && ++spin < 30000u) {}
+    spins[k] = spin;
+    left[k] = MDM_B4 >> 16;
+    bt_delay(gaps[d & 3]);
+  }
+  A->delay_us(100);
+  ln_start("bw6 spins");
+  ln_int(d);
+  ln_int(gaps[d & 3]);
+  for (u32 k = 0; k < BT_M6_K; k++) ln_int((int32_t)spins[k]), ln_int((int32_t)left[k]);
+  ln_end();
+  ln_start("bw6 zeros");
+  ln_int(d);
+  for (u32 k = 0; k < BT_M6_K; k++) {
+    u32 z = 0;
+    for (u32 i = 0; i < BT_M6_W; i++) z += m6_buf[k * BT_M6_W + i] == 0u;
+    ln_int((int32_t)z);
+  }
+  ln_end();
+  if (d < 4 || d > 7) return;           /* the words around the first three joins (Pluto on) */
+  for (u32 j = 1; j < 4u; j++)
+    for (u32 i = j * BT_M6_W - 64u; i < j * BT_M6_W + 64u; i += 16u) {
+      ln_start("bw6");
+      ln_int(d);
+      ln_int((int32_t)i);
+      for (u32 k = 0; k < 16u; k++) ln_hex(m6_buf[i + k], 8);
+      ln_end();
+      A->delay_us(2000);
+    }
+}
+static void bt_m6_join(void) {
+  u32 lo = (u32)((int32_t)BT_LISTEN_KHZ - BT_M6_OFF_KHZ), d = 0;
+  bt_scan_banks(0);
+  bt_apply_rx_cfg(0);
+  u8 b = bt_pick_bank(lo / 1000u);
+  u32 vt = bt_tune_frac(lo, b, 1);
+  bt_comp_en(0);
+  ln_start("bt m6 lo");
+  ln_int((int32_t)lo);
+  ln_int(b);
+  ln_int((int32_t)vt);
+  ln_end();
+  u32 t0 = A->ms(), last_s = 0xFFFFFFFFu;
+  while (!bt_stop) {
+    u32 s = (A->ms() - t0) / 1000u;
+    if (s >= BT_M6_S) break;
+    if (s != last_s) {
+      last_s = s;
+      ln_start("bt man s=");
+      lp = mm_int(lp, (int32_t)s);
+      ln_end();
+      if (s >= 6u && (s % 6u) == 0u && d < 16u) bt_m6_burst((int)d++);   /* 0-3 quiet, 4-15 Pluto on */
+    }
+    A->delay_us(20000);
+    if (A->poll()) bt_stop = 1;
+  }
+}
+#endif
 
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char *const text[3] = {
@@ -974,6 +1330,12 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     else if (BT_MODE == 2) bt_rx_hunt();
     else if (BT_MODE == 3) bt_iq_hunt();
     else if (BT_MODE == 4) bt_passive_sweep();
+#if BT_MODE == 5
+    else if (BT_MODE == 5) bt_man_scope();
+#endif
+#if BT_MODE == 6
+    else if (BT_MODE == 6) bt_m6_join();
+#endif
     bt_hw_close();
   }
 

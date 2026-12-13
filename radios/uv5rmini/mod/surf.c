@@ -140,6 +140,45 @@ static uint8_t sq_keys;         /* 1: the arrows move the squelch */
 #define SR_SQ16(s, h) (sq_man ? (sq_man - (h)) * 16 : (s)->hnf + (SQ_DB - (h)) * 16)
 #endif
 
+/* -D SURF_SSB=1 (with SURF_FFT; Jeff 2026-12-13: "Right now we have DSB -- so let's remove that
+   and instead add LSB and USB for 2m ... where we can actually receive SSB"): key 4 is FM, USB,
+   LSB, AM, CW. USB and LSB play from the FM receiver's I/Q through the audio DAC (mod/ssb_core.h,
+   ssb_tick below) wherever it reaches the middle directly (65-189 MHz); the BK4829 stays on the
+   middle for its level and the squelch, its own audio off. Meanwhile the FM receiver stays tuned
+   ~fs/4 under the sideband (ssb_tuning): its spectrum gives the reads within 200 kHz, and the BK4829, its audio off,
+   reads the rest as SURF did before SURF_FFT. Each half is taken by the FM block's interrupt
+   (IRQ 43, as mod/hsfm.c): a poll alone took about a third of them in SURF (run mini-surfssb-a) */
+#ifndef SURF_SSB
+#define SURF_SSB 0
+#endif
+#if SURF_SSB
+static uint8_t ssb_on;          /* the DAC plays the FM receiver's sideband */
+static uint32_t ssb_khz;        /* the FM receiver's tuning meanwhile (kHz) */
+static void ssb_service(void);
+static void ssb_tick(void);
+#define SSB_SERVICE() ssb_service()
+#else
+#define SSB_SERVICE() ((void)0)
+#endif
+
+/* -D SURF_13CM=1 (with SURF_FFT; Jeff 2026-12-13: "let's add 13 cm to SURF"): a 13 cm band
+   (2400-2450 MHz, +-25 MHz at once), every read of it, the middle's too, from the 2.4 GHz radio's
+   own receiver with no Bluetooth stack (mod/bt13_rx.h, b13_level below; run mini-13cm-man-b).
+   No audio there yet: the BK4829 is left where it was, its audio off */
+#ifndef SURF_13CM
+#define SURF_13CM 0
+#endif
+#if SURF_13CM
+#if !SURF_FFT
+#error "SURF_13CM needs SURF_FFT (its level hook)"
+#endif
+#define B13_LO_HZ 2000000000u   /* reads from here up are the 2.4 GHz radio's */
+#define SURF_MORE_BANDS {2400000000u, 2450000000u, 2425000000u, ST_25K, 7, 0, "13cm"},
+#define SURF_N_MORE 1
+#define SURF_HOOK_MID(hz) ((hz) >= B13_LO_HZ)
+#endif
+static int bk_quiet(void);      /* the BK4829's audio kept off (USB, LSB, 13 cm) */
+
 #include "../../uv21/surf/uv21_surf.c"
 
 #define WAKE_HZ 440850000u      /* the bench's wake channel, as on the UV-21 and the K6 */
@@ -156,10 +195,14 @@ static uint8_t spk;             /* the speaker as SURF last asked (image 4's tun
 #endif
 
 /* ---- the chip ---- */
-static uint16_t u_fd_read(uint8_t reg) { return M->fd_read(reg); }
+static uint16_t u_fd_read(uint8_t reg) {
+  SSB_SERVICE();
+  return M->fd_read(reg);
+}
 
 static void u_fd_write(uint8_t reg, uint16_t v) {
   if (reg == 0x47u) af47 = v;
+  if (reg == 0x47u && bk_quiet()) v = 0x6042u;   /* (the BK4829's audio off, the amplifier as asked) */
   M->fd_write(reg, v);
 }
 
@@ -169,7 +212,11 @@ static void u_speaker(int on) {
   spk = (uint8_t)(on != 0);
 #endif
   M->speaker(on);
+#if SURF_SSB || SURF_13CM
+  if (on) M->fd_write(0x47u, bk_quiet() ? 0x6042u : af47);
+#else
   if (on) M->fd_write(0x47u, af47);
+#endif
 }
 
 /* Built for image 5 (--level 2): a hop, which writes the frequency alone and leaves the audio
@@ -179,6 +226,9 @@ static void u_speaker(int on) {
 static uint32_t ff_tunes;       /* the BK4829's tunes (the trace's "bt") */
 #endif
 static void u_tune(uint32_t hz, int wide) {
+#if SURF_13CM
+  if (hz >= B13_LO_HZ) return;  /* (13 cm: the BK4829 stays where it was) */
+#endif
 #ifdef FF_TRACE
   ff_tunes++;
 #endif
@@ -191,7 +241,19 @@ static void u_tune(uint32_t hz, int wide) {
 #endif
 }
 
+#if SURF_SSB
+static void u_delay_us(uint32_t us) {   /* (in short steps, the sideband's halves taken meanwhile) */
+  while (us > 300u) {
+    M->delay_us(300u);
+    us -= 300u;
+    SSB_SERVICE();
+  }
+  M->delay_us(us);
+  SSB_SERVICE();
+}
+#else
 static void u_delay_us(uint32_t us) { M->delay_us(us); }
+#endif
 static uint32_t u_ms(void) { return M->ms(); }
 static void u_say(const char *line) { M->say(line); }
 
@@ -212,22 +274,38 @@ static void u_say(const char *line) { M->say(line); }
 #if SURF_FM
 static void fmw_tick(void);
 static uint8_t fz_quit;         /* the cable asked to stop while the FM zoom had the screen */
+#if SURF_SSB
+#define FM_POLL() (fmw_tick(), ssb_tick(), fz_quit) ||
+#else
 #define FM_POLL() (fmw_tick(), fz_quit) ||
+#endif
 #else
 #define FM_POLL()
 #endif
+#if SURF_13CM
+static void b13_tick(void);
+#define B13_POLL() b13_tick(),
+#else
+#define B13_POLL()
+#endif
 #ifdef SURF_RUN_S
 static uint32_t t_start;
-static int u_poll(void) { return FM_POLL() M->poll() || M->ms() - t_start >= 1000u * (SURF_RUN_S); }
+static int u_poll(void) { return B13_POLL() FM_POLL() M->poll() || M->ms() - t_start >= 1000u * (SURF_RUN_S); }
 #else
-static int u_poll(void) { return FM_POLL() M->poll(); }
+static int u_poll(void) { return B13_POLL() FM_POLL() M->poll(); }
 #endif
 
 static void u_wake(uint32_t hz, int dbm, int floor) { (void)hz, (void)dbm, (void)floor; }
 static int u_front_end(int step) { (void)step; return 0; }
-static void u_fill(int x, int y, int w, int h, uint16_t c) { M->fill(x, y, w, h, c); }
+static void u_fill(int x, int y, int w, int h, uint16_t c) {
+  SSB_SERVICE();
+  M->fill(x, y, w, h, c);
+}
 static void u_px_begin(int x, int y, int w, int h) { M->px_begin(x, y, w, h); }
-static void u_px_put(const uint16_t *px, int n) { M->px_put(px, n); }
+static void u_px_put(const uint16_t *px, int n) {
+  SSB_SERVICE();
+  M->px_put(px, n);
+}
 static void u_px_end(void) { M->px_end(); }
 
 /* ---- the keys ---- */
@@ -698,6 +776,9 @@ static void fz_head(uint32_t ckhz, int z) {
                                    by itself 3 s in, the bottom line "PULL CABLE, * = GO"; his * sends
                                    the go packet (the Pluto then sends) and starts LISTEN. No timeout */
 #endif
+#if SURF_SSB && (!SURF_FFT || !SURF_LISTEN)
+#error "SURF_SSB needs SURF_FFT and SURF_LISTEN (the audio DAC)"
+#endif
 #if SURF_FFT && !SURF_IQ
 #error "SURF_FFT needs SURF_IQ (and SURF_FM)"
 #endif
@@ -1156,9 +1237,13 @@ static int au_on(void) { return au_mode != 0; }
 /* the next half switch; the finished half's I/Q copied to dst. 0: no switch for ~30 ms */
 static int iq_take(int32_t *dst) {
   uint32_t b = FX_HF_CON1 & 0x20u, now, spin = 0;
-  while ((now = FX_HF_CON1 & 0x20u) == b && ++spin < 400000u) au_service();
+  while ((now = FX_HF_CON1 & 0x20u) == b && ++spin < 400000u) {
+    au_service();
+    SSB_SERVICE();
+  }
   if (now == b) return 0;
   au_service();
+  SSB_SERVICE();
   memcpy(dst, iq_dma + (((now ? 0u : 1u) ^ half_inv) ? 1024u : 0u), 4u * 2u * IQ_N);
   return 1;
 }
@@ -1666,12 +1751,24 @@ static int ff_sum8(const int16_t *db, int b, int n) {
   return top + (int)(((iq_log2q8(sum) - iq_log2q8(65535u)) * 6165) >> 16);
 }
 
+#if SURF_13CM
+static int b13_level(uint32_t hz, uint32_t us, int *d);
+#endif
 static int ff_level(uint32_t hz, uint32_t us, int *d) {
   uint32_t c, khz;
   int32_t off;
   int b, e, best;
+#if SURF_13CM
+  if (hz >= B13_LO_HZ) return b13_level(hz, us, d);
+#endif
   if (!fm_ok || hz < 64000000u || hz > 190000000u) return 0;
   c = (hz - FF_GRID_OFF + FF_CHUNK_HZ / 2u) / FF_CHUNK_HZ * FF_CHUNK_HZ + FF_GRID_OFF;
+#if SURF_SSB
+  if (ssb_on) {                 /* the receiver stays on the sideband's tuning: its spectrum near it, the BK4829 further */
+    c = ssb_khz * 1000u;
+    if ((hz > c ? hz - c : c - hz) > FF_CHUNK_HZ) return 0;
+  }
+#endif
   khz = c / 1000u;
   if (fmrx_reach(khz) != khz) return 0;
   /* a spectrum serves FF_MAX_MS; a settled read (a peak's confirm, the floor) takes a fresh one,
@@ -1739,6 +1836,194 @@ static int ff_level(uint32_t hz, uint32_t us, int *d) {
 }
 #endif
 
+#if SURF_SSB
+/* ---- USB and LSB (SURF_SSB): the middle's sideband out of the FM receiver's I/Q ---- */
+#include "ssb_core.h"
+static ssb_t ssb;
+static volatile uint8_t ssb_b = 0xFFu;
+static uint8_t ssb_md;
+static uint32_t ssb_hz, ssb_isr_t, ssb_isr_n;
+#ifdef FF_TRACE
+static uint32_t ssb_t_line;
+#endif
+static volatile uint32_t ssb_pk, ssb_halves, ssb_pts, ssb_isrs, ssb_same;
+static volatile uint8_t ssb_irq;          /* 1: the interrupt takes the halves; 0: the polls */
+static uint8_t ssb_irq_gave_up;
+/* a finished half (bit 5: the one being written now): its 512 points through the sideband filter,
+   ~7 audio points to the DAC */
+static void ssb_half(uint32_t now) {
+  int16_t out[8];
+  int no = ssb_block(&ssb, iq_dma + (((now ? 0u : 1u) ^ half_inv) ? 1024u : 0u), IQ_N, out, 8);
+  for (int i = 0; i < no; i++) {
+    uint32_t a = (uint32_t)(out[i] < 0 ? -out[i] : out[i]);
+    if (a > ssb_pk) ssb_pk = a;
+  }
+  ssb_halves++;
+  ssb_pts += (uint32_t)no;
+  dp_push(out, (uint32_t)no, au_way);
+}
+#define SSB_ISR_BASE ((volatile uint32_t *)0x2BF00u)
+#define SSB_IP_REG ((volatile uint32_t *)0x10F100u)
+#define SSB_IRQ_IDX 43u                   /* JieLi's IRQ_FMRX_IDX */
+#define SSB_IRQ_SH ((SSB_IRQ_IDX & 7u) * 4u)
+static void ssb_irq_mask(int on) {        /* the FM block's interrupt on (priority 1) or off */
+  volatile uint32_t *ip = &SSB_IP_REG[SSB_IRQ_IDX >> 3];
+  *ip = (*ip & ~(15u << SSB_IRQ_SH)) | (on ? (1u << 1 | 1u) << SSB_IRQ_SH : 0u);
+}
+/* HF_CON1 bit 7: a half is full, bit 6 clears it. Off for good after 400 in a row on the same
+   half (a pending bit that does not clear) */
+__attribute__((interrupt(""))) static void ssb_isr(void) {
+  uint32_t c = FX_HF_CON1;
+  ssb_isrs++;
+  if (!(c & 0x80u)) return;
+  FX_HF_CON1 = c | 0x40u;
+  if ((uint8_t)(c & 0x20u) == ssb_b) {
+    if (++ssb_same > 400u) ssb_irq_mask(0), ssb_irq = 0, ssb_irq_gave_up = 1;
+    return;
+  }
+  ssb_same = 0;
+  ssb_b = (uint8_t)(c & 0x20u);
+  ssb_half(c & 0x20u);
+}
+/* The CPU's interrupt gates (icfg bit 9, moved by cli/sti, and bit 8, by a write to icfg alone)
+   are shut while a module runs (mod/bt/bt_irq.c): run mini-surfssb-b took no interrupt at all.
+   As mod/ble.c does, every other interrupt is switched off and both gates opened while the
+   sideband plays, and all of it put back after */
+#define SSB_IPMASK (*(volatile uint32_t *)0x10F1A8u)
+static uint32_t ssb_sv_ip[8], ssb_sv_isr, ssb_sv_icfg, ssb_sv_ipmask;
+static uint8_t ssb_gates;
+static inline uint32_t ssb_icfg(void) {
+  uint32_t v;
+  __asm__ volatile("%0 = icfg" : "=r"(v));
+  return v;
+}
+static inline void ssb_icfg_set(uint32_t v) { __asm__ volatile("csync\n\ticfg = %0\n\tcsync" ::"r"(v) : "memory"); }
+static void ssb_irq_start(void) {
+  if (!ssb_gates) {
+    ssb_sv_icfg = ssb_icfg();
+    __asm__ volatile("cli" ::: "memory");
+    ssb_sv_ipmask = SSB_IPMASK;
+    for (int i = 0; i < 8; i++) ssb_sv_ip[i] = SSB_IP_REG[i], SSB_IP_REG[i] = 0;
+    ssb_sv_isr = SSB_ISR_BASE[SSB_IRQ_IDX];
+    SSB_IPMASK = 0;
+    ssb_gates = 1;
+  }
+  SSB_ISR_BASE[SSB_IRQ_IDX] = (uint32_t)(uintptr_t)ssb_isr;
+  FX_HF_CON1 |= 0x40u;                    /* a stale pending bit off first */
+  ssb_b = (uint8_t)(FX_HF_CON1 & 0x20u);
+  ssb_same = 0;
+  ssb_irq = 1;
+  ssb_irq_mask(1);
+  ssb_icfg_set(ssb_icfg() | 0x100u);
+  __asm__ volatile("sti" ::: "memory");
+}
+/* the gates, the other interrupts and the table as they were */
+static void ssb_irq_stop(void) {
+  ssb_irq = 0;
+  if (!ssb_gates) return;
+  __asm__ volatile("cli" ::: "memory");
+  ssb_icfg_set((ssb_icfg() & ~0x300u) | (ssb_sv_icfg & 0x300u));
+  for (int i = 0; i < 8; i++) SSB_IP_REG[i] = ssb_sv_ip[i];
+  SSB_ISR_BASE[SSB_IRQ_IDX] = ssb_sv_isr;
+  SSB_IPMASK = ssb_sv_ipmask;
+  ssb_gates = 0;
+}
+static void ssb_service(void) {
+  uint32_t now;
+  if (!ssb_on || ssb_irq) return;
+  now = FX_HF_CON1 & 0x20u;
+  if (now == ssb_b) return;
+  ssb_b = (uint8_t)now;
+  ssb_half(now);
+}
+/* each poll: on, off, retuned as SURF's demodulator and middle go */
+static void ssb_tick(void) {
+  uint32_t hz, khz;
+  int want;
+  if (!g_s || !fm_ok) return;
+#ifdef SSB_TEST_S
+  {                                         /* a bench run: USB, LSB in turn SSB_TEST_S s each, FM after 7 */
+    static uint32_t t0;
+    static int k = -1;
+    int j;
+    if (!t0) t0 = M->ms();
+    j = (int)((M->ms() - t0) / (1000u * (SSB_TEST_S)));
+    if (j != k) {
+      k = j;
+      g_s->md = (uint8_t)(j >= 7 ? MD_FM : (j & 1) ? MD_LSB : MD_USB);
+      g_s->sdirty = 1;
+    }
+  }
+#endif
+  hz = g_s->cen;
+#ifdef SSB_TEST_OFF_HZ
+  hz += SSB_TEST_OFF_HZ;                    /* (a bench run: the sideband this far off SURF's middle) */
+#endif
+  khz = ssb_tuning(hz, g_s->md == MD_USB, iq_fs_hz);   /* (the sideband's middle near fs/4) */
+  want = MD_SSB(g_s->md) && hz >= 64000000u && hz <= 190000000u && fmrx_reach(khz) == khz;
+  if (ssb_irq && (want ? khz != ssb_khz || g_s->md != ssb_md || hz != ssb_hz : 1))
+    ssb_irq_mask(0);                         /* (the filter and the tuning not changed under it) */
+  if (want && (!ssb_on || khz != ssb_khz)) {
+    if (!ssb_on) {
+      dp_start(M);
+      dp_push(0, 256, 0);                    /* 32 ms of silence ahead */
+      M->fd_write(0x47, 0x6042);             /* the BK4829's own audio off (u_fd_write keeps it so) */
+    }
+    if (khz != ssb_khz || !ssb_on) {
+      pan_tune(khz);
+      ff_khz = 0;                            /* (SURF's spectra: the new tuning's) */
+    }
+    ssb_khz = khz;
+    ssb_on = 1;
+    ssb_md = 0xFFu;                          /* (the filter set up afresh below) */
+  } else if (!want && ssb_on) {
+    ssb_irq_stop();
+    dp_push(0, 64, 0);
+    ssb_on = 0;
+    M->fd_write(0x47, af47);
+    return;
+  }
+  if (!ssb_on) return;
+  if (g_s->md != ssb_md) {
+    ssb_init(&ssb, (int32_t)(hz - ssb_khz * 1000u), g_s->md == MD_USB, iq_fs_hz);
+    ssb_md = g_s->md;
+    ssb_hz = hz;
+  } else if (hz != ssb_hz) {
+    ssb_retune(&ssb, (int32_t)(hz - ssb_khz * 1000u));
+    ssb_hz = hz;
+  }
+  if (!ssb_irq && !ssb_irq_gave_up) {
+    ssb_irq_start();
+    ssb_isr_t = M->ms();
+    ssb_isr_n = ssb_isrs;
+  } else if (ssb_irq) {
+    ssb_irq_mask(1);
+    if (ssb_isrs != ssb_isr_n) ssb_isr_t = M->ms(), ssb_isr_n = ssb_isrs;
+    else if (M->ms() - ssb_isr_t > 200u)     /* none in 200 ms: the polls */
+      ssb_irq_mask(0), ssb_irq_stop(), ssb_irq_gave_up = 1;
+  }
+  ssb_service();
+#ifdef FF_TRACE
+  if (M->ms() - ssb_t_line >= 2000u) {      /* a bench run's line: "ssb USB F chunk K hv pts pk gain" */
+    char t[96], *p = mm_put(mm_put(t, "ssb "), MD_NAME[g_s->md]);
+    ssb_t_line = M->ms();
+    p = mm_int(mm_put(p, " "), (int32_t)(hz / 100u));
+    p = mm_int(mm_put(p, " chunk "), (int32_t)ssb_khz);
+    p = mm_int(mm_put(p, " hv "), (int32_t)ssb_halves);
+    p = mm_int(mm_put(p, " pts "), (int32_t)ssb_pts);
+    p = mm_int(mm_put(p, " pk "), (int32_t)ssb_pk);
+    p = mm_int(mm_put(p, " g16 "), ssb.gain);
+    p = mm_int(mm_put(p, " irq "), ssb_irq + 2 * ssb_irq_gave_up);
+    mm_int(mm_put(p, " isr "), (int32_t)ssb_isrs);
+    M->say(t);
+    ssb_halves = ssb_pts = ssb_pk = 0;
+    ssb_isrs = 0;
+    ssb_isr_n = 0;
+  }
+#endif
+}
+#endif
+
 /* at start, with the FM receiver up: the I/Q on into our buffer, then the checks */
 static void pan_start(void) {
   iq_tables();
@@ -1785,6 +2070,200 @@ static int u_key_fm(void) {
 }
 #endif
 
+#if SURF_13CM
+/* ---- 13 cm (SURF_13CM): the 2.4 GHz radio's I/Q, 6 MS/s, read as SURF asks ----
+ * The band in B13_CHUNK chunks, each looked at twice, the LO B13_SEP apart: zero IF, and the
+ * tap's image only 0-3 dB down (runs mini-13cm-man-b, mini-13cm-surf-e), so a signal shows at its
+ * own frequency in both looks, but at the LO's mirror (folded at +-3 MHz) in each, and those
+ * mirrors differ unless 2 x B13_SEP is a whole number of 6 MHz (looks 3 MHz apart let a carrier's
+ * folded mirror land on the same bin in both, run mini-13cm-surf-e). The chunk sits B13_GAP and
+ * more off each LO, so the DC line is outside both. A bin's level is the quieter look's; a read
+ * is the loudest bin within a window of hz that widens away from SURF's middle. The FM receiver
+ * is stopped while SURF is on 13 cm: with it running the tap heard nothing of the antenna (run
+ * mini-13cm-surf-c, the same with it never started heard the Pluto, run mini-13cm-surf-e). */
+#define B13_API M
+#include "bt13_rx.h"
+#define B13_BASE 2398000000u    /* the first chunk's first look */
+#ifndef B13_SEP
+#define B13_SEP 2625000u        /* the looks' LOs apart: 224 bins, a whole number of kHz */
+#endif
+#ifndef B13_GAP
+#define B13_GAP 200000u         /* the chunk this far from either LO at least */
+#endif
+#define B13_CHUNK (B13_SEP - 2u * B13_GAP)
+#ifndef B13_K
+#define B13_K 2                 /* grabs (spectra) averaged a look */
+#endif
+#ifndef B13_DBM_OFF
+#define B13_DBM_OFF 150         /* (a guess, near SURF's floor on 2 m) */
+#endif
+#define B13_BIN_HZ (B13_FS / IQ_N)   /* 11,718 Hz (11,718.75) */
+#define B13_SHIFT ((int)(B13_SEP * IQ_N / B13_FS))
+#if B13_SEP * IQ_N % B13_FS || B13_SEP % 1000u || (2u * B13_SEP) % B13_FS == 0u
+#error "B13_SEP: a whole number of FFT bins and of kHz, and twice it not a multiple of 6 MHz"
+#endif
+static uint32_t b13_raw[IQ_N];
+static int16_t b13_db[2][IQ_N];
+static uint32_t b13_c, b13_t;
+#ifdef FF_TRACE
+static uint32_t b13_caps, b13_bad, b13_tline;
+#define B13_COUNT(x) ((x)++)
+#else
+#define B13_COUNT(x) ((void)0)
+#endif
+/* one look: the LO to lo_hz, B13_K grabs, their spectra averaged into db; 0 if the tap failed */
+static int b13_look(uint32_t lo_hz, int16_t *db) {
+  int got = 0;
+  if (b13_tune(lo_hz / 1000u)) B13_COUNT(b13_bad);   /* (not locked: still read, counted) */
+  for (int i = 0; i < IQ_N; i++) iq_acc[i] = 0;
+  for (int k = 0; k < B13_K; k++) {
+    int32_t si = 0, sq = 0, mi, mq, sh, fl;
+    if (!b13_grab(b13_raw, IQ_N)) continue;
+    for (int n = 0; n < IQ_N; n++) {
+      int32_t i = (int16_t)(b13_raw[n] & 0xFFFFu), q = (int16_t)(b13_raw[n] >> 16);
+      iq_w[2 * n] = i;
+      iq_w[2 * n + 1] = q;
+      si += i;
+      sq += q;
+    }
+    sh = iq_prep(iq_w, iq_w, si / IQ_N, sq / IQ_N, &mi, &mq);
+    if (!hw_ok || hwfft_run(hwfft_config(IQ_N, IQ_LOG2, 1, 0, 0), iq_w, iq_w)) iq_fft_sw(iq_w);
+    fl = hw_ok ? hw_flip : 0;
+    for (int b = 0; b < IQ_N; b++) {
+      int j = fl ? (IQ_N - b) & (IQ_N - 1) : b;
+      iq_acc[b] += iq_db8(iq_w[2 * j], iq_w[2 * j + 1], sh) + (hw_ok ? hw_off8 : 0);
+    }
+    got++;
+    SSB_SERVICE();
+  }
+  if (!got) return 0;
+  for (int b = 0; b < IQ_N; b++) db[b] = (int16_t)(iq_acc[b] / got);
+#ifdef B13_TRACE_HZ
+  {                             /* a bench run's line for the chunk with B13_TRACE_HZ: "b13 look LO mad z pk BIN DB med DB" */
+    static uint32_t tl;
+    uint32_t t = M->ms(), lo = lo_hz / 1000u, mad = 0, z = 0;
+    int pk = 0;
+    int32_t sum = 0;
+    if ((B13_TRACE_HZ) + 2750000u > lo_hz && (B13_TRACE_HZ) < lo_hz + 2750000u && t - tl >= 1000u) {
+      char tx[120], *p;
+      tl = t;
+      for (int n = 0; n < IQ_N; n++) {
+        int32_t i = (int16_t)(b13_raw[n] & 0xFFFFu), q = (int16_t)(b13_raw[n] >> 16);
+        mad += (uint32_t)(i < 0 ? -i : i) + (uint32_t)(q < 0 ? -q : q);
+        z += b13_raw[n] == 0u;
+      }
+      for (int b = 1; b < IQ_N; b++)
+        if (db[b] > db[pk]) pk = b;
+      for (int b = 0; b < IQ_N; b++) sum += db[b];
+      p = mm_int(mm_put(tx, "b13 look "), (int32_t)lo);
+      p = mm_int(mm_put(p, " mad "), (int32_t)(mad / (2u * IQ_N)));
+      p = mm_int(mm_put(p, " z "), (int32_t)z);
+      p = mm_int(mm_put(p, " pk "), pk < IQ_N / 2 ? pk : pk - IQ_N);
+      p = mm_int(mm_put(p, " "), db[pk] / 8);
+      mm_int(mm_put(p, " mean "), sum / IQ_N / 8);
+      M->say(tx);
+    }
+  }
+#endif
+  return 1;
+}
+/* the chunk's bins by look A's bin j (offset from its LO), the quieter of A's and B's there */
+#define B13_J0 ((int)(B13_GAP * IQ_N / B13_FS))
+#define B13_J1 (B13_SHIFT - B13_J0)
+static int16_t b13_m[B13_J1 + 2];
+static void b13_combine(void) {
+  for (int j = B13_J0; j <= B13_J1 + 1; j++) {
+    int16_t a = b13_db[0][j & (IQ_N - 1)], b = b13_db[1][(j - B13_SHIFT) & (IQ_N - 1)];
+    b13_m[j] = a < b ? a : b;
+  }
+}
+static int b13_j(int32_t off_hz) {         /* look A's bin for off_hz from its LO, in the chunk */
+  int32_t j = (off_hz + (int32_t)B13_BIN_HZ / 2) / (int32_t)B13_BIN_HZ;
+  return (int)(j < B13_J0 ? B13_J0 : j > B13_J1 + 1 ? B13_J1 + 1 : j);
+}
+/* the FM receiver stopped for 13 cm, and its clock word's bits 23-22 (its IF's) as the 2.4 GHz
+   radio had them before the FM receiver started (00): back for 2 m */
+static uint32_t b13_fm_clk;
+static void b13_enter(void) {
+  iq_tables();                  /* (the window and sine tables: pan_start's, which an FM-less start skips) */
+  if (fm_ok) {
+    FX_ADC_CON = 0u;
+    FX_CON = 0u;
+  }
+  b13_fm_clk = B13_CLK_CON1 & 0xC00000u;
+  B13_CLK_CON1 &= ~0xC00000u;
+  b13_open();
+}
+static void b13_leave(void) {
+  b13_close();
+  B13_CLK_CON1 = (B13_CLK_CON1 & ~0xC00000u) | b13_fm_clk;
+  if (fm_ok) {
+    pan_load(0, 0);
+    ff_khz = 0;
+  }
+}
+/* a read: the loudest bin within w of hz (a carrier is one or two bins wide, 11.7 kHz each, and
+   a channel's power over SURF's wide outer windows buried it: run mini-13cm-surf-a) */
+static int b13_level(uint32_t hz, uint32_t us, int *d) {
+  uint32_t lo = B13_BASE + (hz - B13_BASE - B13_GAP) / B13_CHUNK * B13_CHUNK, w;
+  int b, e, top = -32768;
+  if (!b13_up) b13_enter();
+  if (lo != b13_c || M->ms() - b13_t > FF_MAX_MS || us >= CHECK_US) {
+    if (!b13_look(lo, b13_db[0]) || !b13_look(lo + B13_SEP, b13_db[1])) {
+      b13_c = 0;
+      *d = -140;
+      return 1;
+    }
+    b13_combine();
+    b13_c = lo;
+    b13_t = M->ms();
+    B13_COUNT(b13_caps);
+  }
+  /* the window: +-FF_CH_HZ near the middle, wider out where SURF's bins are far apart */
+  w = g_s ? (hz > g_s->cen ? hz - g_s->cen : g_s->cen - hz) / 48u : 0u;
+  if (w < FF_CH_HZ) w = FF_CH_HZ;
+  if (w > 150000u) w = 150000u;
+  b = b13_j((int32_t)(hz - lo) - (int32_t)w);
+  e = b13_j((int32_t)(hz - lo) + (int32_t)w);
+  for (int i = b; i <= e; i++)
+    if (b13_m[i] > top) top = b13_m[i];
+  *d = top / 8 - B13_DBM_OFF;
+#ifdef FF_TRACE
+  if (g_s && M->ms() - b13_tline >= 2000u) {     /* a bench run's line: "b13 caps bad sfl mid top F DBM" */
+    char t[96], *p = mm_put(t, "b13 ");
+    int i, bi = -1;
+    b13_tline = M->ms();
+    p = mm_int(p, (int32_t)b13_caps);
+    p = mm_int(mm_put(p, " "), (int32_t)b13_bad);
+    p = mm_int(mm_put(p, " sfl "), g_s->sfl);
+    p = mm_int(mm_put(p, " mid "), (int32_t)g_s->lvl[C] - 174);
+    for (i = 0; i < NV; i++)
+      if (bin_hz(g_s, i) && (bi < 0 || g_s->lvl[i] > g_s->lvl[bi])) bi = i;
+    if (bi >= 0) {
+      p = mm_int(mm_put(p, " top "), (int32_t)(bin_hz(g_s, bi) / 1000u));
+      p = mm_int(mm_put(p, " "), (int32_t)g_s->lvl[bi] - 174);
+    }
+    M->say(t);
+    b13_caps = b13_bad = 0;
+  }
+#endif
+  return 1;
+}
+/* off 13 cm: the 2.4 GHz radio down again (its clocks back for the FM receiver) */
+static void b13_tick(void) {
+  if (b13_up && g_s && g_s->cen < B13_LO_HZ) b13_leave();
+}
+#endif
+static int bk_quiet(void) {
+#if SURF_SSB
+  if (ssb_on) return 1;
+#endif
+#if SURF_13CM
+  if (g_s && g_s->cen >= B13_LO_HZ) return 1;
+#endif
+  return 0;
+}
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   uv_api_t u;
   uint32_t hz;
@@ -1818,7 +2297,12 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   t_start = api->ms();
 #endif
 #if SURF_FM
+#ifdef B13_NO_FM
+  fm_ok = 0;                    /* (a bench run: 13 cm with the FM receiver never started) */
+  (void)fmrx_init;
+#else
   fm_ok = (uint8_t)fmrx_init(api);
+#endif
   fz_t_start = api->ms();
   api->say(fm_ok ? "fm ok" : "fm none");
 #if SURF_IQ
@@ -1831,6 +2315,13 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
 #endif
   hz = uv21_surf(&u, ram, ram_len);
+#if SURF_SSB
+  ssb_irq_mask(0);
+  ssb_irq_stop();
+#endif
+#if SURF_13CM
+  b13_close();
+#endif
 #if SURF_FM
   fmrx_end();
 #endif
