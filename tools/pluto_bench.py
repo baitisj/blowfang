@@ -51,6 +51,12 @@ docs/pluto-bench.md has the bench notes.
          [--channels 37,38,39] [--gap-ms 10]        each of --channels in turn, all on --hz: for a
                                                     Bluetooth receiver moved off its channels
                                                     (radios/uv5rmini/mod/btrx.c); MCW ID first and last
+  python3 tools/pluto_bench.py fstv --hz F         fast-scan TV (tools/pluto_fstv.py): the test card (or
+         [--mode am|vsb|nbfm] [--seconds 60]        --motion, or a clip's frames --video CLIP.npz with
+         [--gain G] [--motion] [--video CLIP.npz]   AG7EW burnt in), 262-line fields at 4 MS/s, +-1.25 MHz;
+         [--check S] [--out PREFIX]                 13 cm only, under an OK (bench_jeff_ok.py); MCW ID
+                                                    first and last; --check: the Pluto's own RX reads
+                                                    S s back (tools/pluto_pluto_fstv_rx.py), PREFIX.png/.json
   python3 tools/pluto_bench.py chirp [--lin]        chirp1 for c/k6/mod/chirpcap.c: once the K6
          --follow LOG [--gain -70] [--out P]        logger's file says "chirp ready", the cue ID,
                                                     then chirp packets 0 to -40 dB below --gain
@@ -996,6 +1002,102 @@ def cmd_adv(a):
         print(line, flush=True)
 
 
+FSTV_RATE = 4_000_000          # 254 samples a 63.5 us line (tools/pluto_fstv.py)
+FSTV_TX_BW = 3_000_000         # the TX analog filter: the picture is +-1.25 MHz
+FSTV_HALF_BW = {               # what must stay inside the OK's band either side of the carrier
+    "am": 1_300_000,
+    "vsb": 1_300_000,
+    "nbfm": 2_000_000,          # +-1.25 MHz deviation by 1.25 MHz video: the Pluto's whole +-2 MHz
+}
+FSTV_MAX_S = 140.0             # the picture; with the two IDs a send stays under the bench's 150 s
+FSTV_CHECK_MAX_S = 2.0
+FSTV_CHECK_GAIN = 10           # --check: RX gain, dB (the TX is next door)
+
+
+def fstv_chunks(ident, fields, n):
+    """the MCW ID, n fields, the ID again: int16 IQ bytes (each distinct field packed once)"""
+    yield from iq_chunks(ident, rate=FSTV_RATE)
+    packed = {}
+    for k in range(n):
+        i = fields.picture(k)
+        if i not in packed:
+            if len(packed) > 64:
+                packed.clear()
+            packed[i] = iq_bytes(fields.field(k))
+        yield packed[i]
+    yield from iq_chunks(ident, rate=FSTV_RATE)
+
+
+def cmd_fstv(a):
+    """fast-scan amateur TV from tools/pluto_fstv.py (docs/uv5rmini-fstv-plan.md): the test card,
+    the moving card or a clip, for the Mini's 2.4 GHz receiver; 13 cm only, under an OK that names
+    the band (bench_jeff_ok.py), the MCW ID first and last, AG7EW in every picture too"""
+    import pluto_fstv as fc
+    import bench_jeff_ok as jo
+    if not (0 < a.seconds <= FSTV_MAX_S):
+        raise SystemExit(f"refusing: --seconds 0..{FSTV_MAX_S:g}")
+    if not (0 <= a.check <= FSTV_CHECK_MAX_S):
+        raise SystemExit(f"refusing: --check 0..{FSTV_CHECK_MAX_S:g} s")
+    if a.video and a.motion:
+        raise SystemExit("refusing: --video or --motion, not both")
+    if TX_LO_MIN <= a.hz <= TX_LO_MAX:
+        raise SystemExit("refusing: fstv is for 13 cm (a 2.5 MHz picture stays off 70 cm's repeaters)")
+    half = FSTV_HALF_BW[a.mode]
+    if not (JEFF_OK and all(jo.allows(JEFF_OK, f) for f in (a.hz - half, a.hz + half))):
+        raise SystemExit(f"refusing: the picture ({a.hz} Hz +-{half}) must lie inside the job's OK"
+                         " (bench_jeff_ok.py, e.g. a mini-13cm-* job id)")
+    lo = check_tx(a.hz, a.offset_hz, a.gain)
+    frames = fps = None
+    if a.video:
+        frames, fps = fc.load_clip(a.video)
+    fields = fc.Fields(FSTV_RATE, a.mode, frames=frames, fps=fps, motion=a.motion)
+    n = fields.count(a.seconds)
+    ident = id_track()
+    secs = 2 * len(ident) / FS_TRACK + n * fields.field_s
+    what = "clip" if a.video else ("moving card" if a.motion else "test card")
+    print(f"fstv: {what}, {a.mode}, {n} fields of {fields.field_s * 1e3:.3f} ms, {secs:.1f} s on {a.hz} Hz"
+          f" (LO {lo}), gain {a.gain} dB, {'RF OFF (rehearsal)' if a.rf_off else 'RF on'}"
+          f"{f', own RX check {a.check:g} s' if a.check else ''}", flush=True)
+    import k6_bench as kb
+    chk = None
+    with kb.ptt_lock():
+        rx = {"rx_hz": a.hz, "rx_gain": a.check_gain, "rx_bw": FSTV_TX_BW} if a.check else {}
+        setup(FSTV_RATE, tx_hz=lo, gain=a.gain, uri=a.uri, tx_bw=FSTV_TX_BW, **rx)
+        if a.check:      # after the ID and a second of picture
+            chk = AdvCheck(a.check, len(ident) / FS_TRACK + 1.0, a.uri, rate=FSTV_RATE)
+            chk.start()
+        print(f"start {time.strftime('%H:%M:%S', time.gmtime())}Z", flush=True)
+        try:
+            secs, took = stream(None, FSTV_RATE, a.uri, rf=not a.rf_off, what="fstv", hz=a.hz,
+                                chunks=fstv_chunks(ident, fields, n), secs=secs)
+        finally:
+            if a.check:
+                park_rx(a.uri)
+    print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
+          f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, gaps on air'})", flush=True)
+    if chk is not None:
+        fstv_check(chk, a.mode, a.out)
+
+
+def fstv_check(chk, mode, out=None):
+    """the Pluto's own capture of its picture through the reference receiver: a line, and with
+    out PREFIX.png (twice size) and PREFIX.json"""
+    import pluto_fstv_rx as fr
+    chk.t.join(timeout=90)
+    if chk.err or not chk.raw:
+        print(f"fstv check: no capture ({chk.err or 'nothing read'})", flush=True)
+        return None
+    x = np.frombuffer(chk.raw, np.int16).astype(np.float32)
+    r = fr.receive(x[0::2] + 1j * x[1::2], FSTV_RATE, mode)
+    print("fstv check: " + fr.summary(r), flush=True)
+    if out:
+        if r["picture"] is not None:
+            fr.write_png(out + ".png", r["picture"], 2)
+        with open(out + ".json", "w") as f:
+            json.dump({k: v for k, v in r.items() if k != "picture"}, f, indent=1)
+    return r
+
+
 def cmd_steps(a):
     """the same audio at each TX gain in turn, each its own transmission (ID first and last), a
     pause between; the times go to --out (json) for a report against the receiver's log"""
@@ -1683,6 +1785,19 @@ def main(argv=None):
     av.add_argument("--check", type=float, default=0.0, metavar="S",
                     help=f"the Pluto's own RX reads S s of the packets back (0..{ADV_CHECK_MAX_S:g}; RX LO on --hz)")
     av.add_argument("--check-gain", type=int, default=ADV_CHECK_GAIN, help="--check: RX gain, dB")
+    tv = sub.add_parser("fstv", help="fast-scan TV: the test card, the moving card or a clip (13 cm, under an OK)")
+    tv.add_argument("--hz", type=int, required=True, help="the picture's carrier")
+    tv.add_argument("--mode", choices=("am", "vsb", "nbfm"), default="am")
+    tv.add_argument("--seconds", type=float, default=60.0, help=f"of picture, at most {FSTV_MAX_S:g}")
+    tv.add_argument("--motion", action="store_true", help="a square that moves across the card (16 steps)")
+    tv.add_argument("--video", metavar="CLIP.npz", help="frames (n x 120 x 128 uint8) and fps; AG7EW burnt in")
+    tv.add_argument("--offset-hz", type=float, default=0.0)
+    tv.add_argument("--gain", type=float, default=-60.0, help=f"TX attenuation, dB ({GAIN_MIN}..the OK's cap)")
+    tv.add_argument("--rf-off", action="store_true", help="stream with the TX LO powered down (rehearsal)")
+    tv.add_argument("--check", type=float, default=0.0, metavar="S",
+                    help=f"the Pluto's own RX reads S s back through tools/pluto_pluto_fstv_rx.py (0..{FSTV_CHECK_MAX_S:g})")
+    tv.add_argument("--check-gain", type=int, default=FSTV_CHECK_GAIN, help="--check: RX gain, dB")
+    tv.add_argument("--out", metavar="PREFIX", help="--check: PREFIX.png and PREFIX.json")
     cp = sub.add_parser("chirp", help="chirp1: chirp packets for c/k6/mod/chirpcap.c (docs/k6-chirp.md)")
     cp.add_argument("--lin", action="store_true", help="the linear pass (chirpcap_lin: fmo and rf packets)")
     cp.add_argument("--rounds", type=int, default=None, help="rounds of the ladder (default modem.chirp's)")
@@ -1737,6 +1852,7 @@ def main(argv=None):
         "ft8": cmd_ft8,
         "cw": cmd_cw,
         "adv": cmd_adv,
+        "fstv": cmd_fstv,
     }[a.cmd](a)
 
 

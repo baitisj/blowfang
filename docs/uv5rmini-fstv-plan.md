@@ -1,0 +1,191 @@
+# UV-5R Mini: 13 cm (2.4 GHz) FSTV Receive & Display Prototype Plan
+
+*2026-12-13. Branch `dev/mini-vid`. Prototype implementation plan for receiving and rendering monochrome analog Fast-Scan Amateur Television (FSTV / ATV) on the Baofeng UV-5R Mini's AC695N (BR23) Bluetooth transceiver and 128×128 ST7735S LCD. Builds on the 6.000 MS/s 13 cm I/Q tap ([uv5rmini-bluetooth.md](uv5rmini-bluetooth.md), [uv5rmini-bt-sdr-plan.md](uv5rmini-bt-sdr-plan.md), `radios/uv5rmini/mod/btrx.c`) and the AC695N hardware FFT block (`radios/uv5rmini/mod/hw_fft.h`).*
+
+> **Prerequisite from active 13 cm thread:** Jeff noted (2026-12-13) that the 13 cm low-SNR / sensitivity issue is being solved by **stopping the FM receiver while on 13 cm**. Before running bench jobs on this branch, rebase/merge that fix from `main` and ensure all `fstv` module builds keep the FM receiver / BK4829 quiet while receiving on 13 cm.
+
+---
+
+## 1. Feasibility Summary & Hardware Budgets
+
+| Stage | Measured / Spec Hardware Fact | FSTV Implication |
+| --- | --- | --- |
+| **13 cm RF & ADC DMA** | `0x1CFCB4` (`words << 16 \| mode`) / `0x1CFCB8` (RAM addr): **6.000 MS/s complex I/Q** (`I` in `[15:0]`, `Q` in `[31:16]`), **~5.5 MHz usable passband** (`-2.75` to `+2.75 MHz`), VCO2 spans 13 cm (`2390–2450 MHz`). | Fits **AM-DSB / AM-VSB NTSC-M** (128-px horizontal Nyquist only needs **1.22 MHz** luma BW!) and **NB-FM-ATV** (`±1.0–1.5 MHz` dev). Standard wideband FM-ATV (`±4 MHz` dev, 12–18 MHz BW) aliases across `±3 MHz`. |
+| **Hardware FFT (`JL_FFT`)** | Single general multi-bin HW FFT at `0x102000` (`mod/hw_fft.h`, verified in `mini-surfiq-b`): **0.34 ms** per 512-pt complex FFT at 48 MHz (**~0.14 ms** at 120 MHz); supports forward & inverse, complex & real, `N >= 64`. (`0x1CFDC0–E0` `BR_EST` is only a single-frequency trim correlator, not a second multi-bin FFT.) | Enables **512→256 frequency-domain shift + VSB Nyquist filter + 2× decimation** in **~0.21 ms/line** at 120 MHz → clean **3.0 MS/s** baseband (`158` samples per 52.6 µs active NTSC line). |
+| **CPU & Clock** | pi32v2, default 48 MHz, rampable to **96–120 MHz** via `mod/hs_clk.h` (`clk_set("sys", 120000000)`). | At 120 MHz, 20 cycles/sample @ 6 MS/s (or 40 cycles/sample @ 3 MS/s) — easily supports fast AM envelope, H/V sync, and `JL_FFT` strip processing. |
+| **RAM** | **192 KB** total SRAM; **88 KB** module arena (`MM_ARENA = 0x10000`). 1 NTSC line (`63.555 µs`) = **381.3 words ≈ 1.53 KB**; 1 full field (`262.5 lines`, `16.68 ms`) = **400.4 KB** (> 2× total SRAM). | **Full-field capture does not fit in RAM.** Use **rolling-strip capture** (`8K–12K` words = 32–48 KB = 21–32 NTSC lines/burst, assembled across 4–6 fields → **10–15 fps**), or **line-skipping capture** (1 line burst every 2–4 lines → **15–30 fps** in 2 KB). |
+| **Display (`ST7735S`)** | `128×128` RGB565 (32 KB/frame; or 24 KB in 12-bit RGB444 `0x3A=0x03`) on `SPI1` (`0x1E1D00`), which supports hardware DMA (`spi_dma_send` in `fw/src/mini_app.c`). | **Not the bottleneck.** Even at safe `6 MHz` SPI1 DMA: **~22 fps**; at ST7735S rated `15 MHz`: **~57 fps**. Using `128×120` video + 8 px status bar matches NTSC's **240 active lines/field** at an exact **2:1** vertical ratio. |
+
+---
+
+## 2. Part 97 Legal & Bench Constraints
+
+- **Standing 13 cm authorization is already in place** in `tools/bench_jeff_ok.py`:
+  - `PREFIX_OK["mini-13cm-"] = BAND13`: any bench job whose ID starts with `mini-13cm-` (e.g., `mini-13cm-vid-*`) may transmit with the Pluto anywhere in **`2400–2450 MHz`** at gain **`<= -10.0 dB`**, any test signal, `AG7EW` ID first and last, 150 s cap per send, valid through `2027-01-31`.
+- **Recommended test frequency:** **`2410.000 MHz`** (center of test signal; ±2 MHz occupies `2408–2412 MHz`, staying inside US 13 cm Primary Amateur `2390–2417 MHz` and `BAND13` `2400–2450 MHz`, and clear of BLE advertising channels `2402`, `2426`, `2480 MHz`). `2405.000 MHz` is an acceptable alternative.
+- **Station identification:** Every Pluto FSTV transmission must send `AG7EW` MCW ID first and last via `pluto_bench.py`'s `id_track()`, **and** render `AG7EW` visually inside the transmitted test card.
+- **Mini modules are strictly receive-only:** Never enable the BT TX PA or TX DAC. Always save/restore `WLA_CON8` (11/11 crystal caps), `SPI1_CON`/`SPI1_BAUD`, and CPU clock (or exit cleanly via watchdog reset if analog clocks cannot be restored). Never hold `LCD_CS` (`PB5`) low across `api->poll()` (which may service `BFSG` screen grabs or SPI NOR flash).
+
+---
+
+## 3. Phased Prototype Path
+
+### Phase 0: Standalone 2.4 GHz RX, Long-Burst DMA, & I/Q Quality (`mod/fstv.c`, `-D VID_MODE=0`)
+
+**Goal:** Capture long (`8K–12K`-word), repeatable `6.000 MS/s` complex I/Q bursts **without** `btctrler.a` running (reclaiming ~45 KB of code/RAM and avoiding the BLE scan stall seen in `mini-btcw-b`), verify high SNR with the FM receiver stopped on 13 cm, and characterize I/Q image rejection and burst re-arm timing.
+
+- **Step 0a — Live-RX register diff:**
+  1. Merge/rebase the incoming 13 cm SNR fix ("FM receiver stopped while on 13 cm") from `main`.
+  2. In `btrx.c` (or a one-shot diagnostic build), dump `0x1E1900..0x1E19FC` (`WLA_CON0..63`) and `0x1CFC00..0x1CFDFC` (`MDM`) *during* an active 6 MS/s capture where the Pluto CW marker is clearly visible.
+  3. Diff that snapshot against `btsdrprobe.c`'s standalone `bt_hw_init()` (`WLA20 = 0`) to identify the exact LNA / mixer / RX-enable / AGC register bits that `btsdrprobe.c` missed.
+- **Step 0b — Standalone RX bring-up (`VID_MODE=0`, no `--jl-lib btctrler.a`):**
+  1. Stop the FM receiver (per the 13 cm SNR fix), initialize the BT RF front end directly using the Step 0a register set, and tune `2410.000 MHz` via VCO2 fractional-N (`WLA_CON11/12/13` + `WLA_CON30[2:1]` bank lock check from `btsdrprobe.c`).
+  2. Run against a Pluto CW marker on `2410.000 MHz` (`mini-13cm-vid-p0a`, gain `-10` down to `-30 dB`). Confirm the tone tracks `-500 / 0 / +500 kHz` LO steps and matches or beats `btrx`'s SNR.
+- **Step 0c — Long-burst DMA & re-arm characterization:**
+  1. Test `0x1CFCB4` burst lengths: `512, 2048, 4096, 8192, 12288, 16384` words (`85 µs` to `2.73 ms`, i.e., `1.3` to `43` NTSC lines).
+  2. Time 20 back-to-back `4096`-word and `420`-word (1-line) bursts at `120 MHz` (`mod/hs_clk.h`) using a hardware timer to measure:
+     - Exact sample rate (confirm `6.000 MS/s` continuously across long bursts);
+     - Minimum inter-burst re-arm gap in µs (determines whether single-line-skip mode is viable in Phase 3);
+     - Whether any bit in `0x1CFCB4[15:0]` or `0x1CFC7C` enables circular/continuous DMA or alternate decimation rates.
+- **Step 0d — Image rejection & carrier IF selection:**
+  1. Measure tone vs. mirror (`-f_IF`) across `-2.5..+2.5 MHz` in `250 kHz` steps with default low-IF vs. `close_zeroif()` (`0x1CFC24` bit 31, `0x1CFC50` bit 6) and tap modes `0` and `1`.
+  2. Check whether manual LNA/IF gain (`WLA` / `0x1CFD80..9C`) gives usable headroom without clipping a strong carrier.
+- **Pass criteria:**
+  - Standalone receive-only RAM module (no `btctrler.a`) reliably captures `>= 8,192`-word (`>= 21` NTSC lines) contiguous `6.000 MS/s` I/Q bursts with zero timeouts or watchdog resets;
+  - Clean CW marker `>= 30 dB` above noise floor (at Pluto `-10` to `-20 dB`) tracking LO steps 1:1;
+  - Documented max burst size, re-arm latency, best tap mode, and image-rejection profile (deciding `0 Hz` zero-IF vs. `+1.5 MHz` low-IF + `JL_FFT` shift).
+
+---
+
+### Phase 1: Bench Pluto Part 97 FSTV Test-Card Generator (`tools/pluto_bench.py fstv`)
+
+**Goal:** Transmit a clean, self-verified 13 cm analog FSTV test card from the bench Pluto so we prove the on-air waveform before debugging the Mini's demodulator.
+
+- **Video timing spec (262-line progressive NTSC-compatible field):**
+  - Horizontal rate: `15,734.26 Hz` (`63.555 µs/line`); field rate: `60.05 Hz` (`16.651 ms/field`).
+  - Line structure: `1.5 µs` front porch (blanking), `4.7 µs` H-sync (`0%` IRE), `4.7 µs` back porch (blanking = `28.6%` IRE), `52.6 µs` active video (`33%` black to `100%` peak white).
+  - Vertical sync (lines 1–9): standard pre-equalizing, broad V-sync (`27.1 µs` low per half-line on lines 4–6), and post-equalizing pulses so a real NTSC sync separator locks cleanly; active image on lines `20..259` (`240` active lines = exact `2:1` mapping to `120` display rows).
+- **Test card graphic (`128×120` monochrome):**
+  - Rows `0..29`: 8 vertical grayscale bars (`0..255` step ramp) for black-level clamp and contrast verification.
+  - Rows `30..79`: bold high-contrast **`AG7EW`** + `13CM FSTV` block letters beside 1/2/4-pixel vertical resolution bars (verifies horizontal bandwidth and H-sync jitter).
+  - Rows `80..119`: checkerboard + 45° diagonal wedge (immediately exposes H-sync drift or line tearing) + optional moving bright square across 16 precomputed fields (`--motion`, for Phase 3 live-FPS confirmation).
+- **Modulation modes (`--mode`):**
+  1. `am` *(default — Phase 2 first target)*: Negative-modulated **AM-DSB** (`sync tip = 1.00`, `blanking = 0.75`, `black = 0.70`, `white = 0.15`), baseband luminance LPF at `1.5 MHz` → **3.0 MHz** RF bandwidth at `4.000 MS/s` Pluto TX rate (`tx_bw = 4_000_000`, proven streaming rate from `cmd_adv`).
+  2. `vsb` *(Phase 4)*: Standard NTSC-M **AM-VSB** (`-0.75 MHz` vestigial LSB, `+2.2 MHz` USB, carrier at `-0.75 MHz` inside Pluto's 4 MS/s span).
+  3. `nbfm` *(Phase 4)*: **Narrowband FM-ATV** (`±1.25 MHz` peak deviation, baseband LPF `1.2 MHz`: `sync tip = -1.25 MHz`, `blanking = -0.50 MHz`, `white = +1.25 MHz`).
+- **Pluto TX & bench integration:**
+  - Precompute 1 full field (`66,606` samples at `4.000 MS/s` ≈ 266 KB; or 4–8 fields so line phase wraps with `< 0.1 µs` error), wrap with `id_track()` MCW `AG7EW` ID first and last, stream via `stream()` under `mini-13cm-*` standing OK (gain `<= -10 dB`, `<= 150 s` cap).
+  - Add `--check S` (same pattern as `AdvCheck` in `pluto_bench.py`) + a Python reference demodulator (`tools/fstv_rx.py`) that captures `S` seconds on the Pluto's own RX, verifies H-sync period (`63.555 µs ± 0.2 µs`), V-sync lock, and grayscale bar monotonicity, and writes `fstv_ref.png` into the run folder.
+  - Wire `pluto.fstv` into `tools/bench_runner.py` (with the same `mini-13cm-*` / gain / duration guards as `pluto.adv`) and add unit tests in `tests/test_pluto_fstv.py`.
+- **Pass criteria:**
+  - `pytest tests/test_pluto_fstv.py` passes (waveform timing, spectrum containment, ID framing, round-trip Python demod);
+  - Bench rehearsal `mini-13cm-vid-txcheck-a` (`pluto.fstv --mode am --hz 2410000000 --gain -10 --seconds 15 --check 0.2`) produces a crisp, readable `fstv_ref.png` with locked H/V sync and monotonic bars.
+
+---
+
+### Phase 2: Demodulator Core & Single-Strip Reception (`mod/fstv_core.h`, `mod/host/fstv_host.c`, `VID_MODE=1`)
+
+**Goal:** Demodulate real over-the-air 13 cm FSTV strips on the Mini and verify them bit-exact against host simulation before adding live LCD streaming.
+
+- **Portable demodulator (`radios/uv5rmini/mod/fstv_core.h`, pure `int32` / `pi32_lint`-clean):**
+  - **Front-end Path A (Fast zero-IF AM envelope):**
+    - Remove DC offset (slow IIR or burst mean) + optional 2-parameter I/Q imbalance fix (`Q' = (a*Q + b*I) >> 10`).
+    - Alpha-max-beta-min magnitude: `mag = max(|I|,|Q|) + (3 * min(|I|,|Q|) >> 3)` (~1% accuracy, zero multiplies).
+    - Decimate `6.000 MS/s` by 2× (boxcar pair → `3.000 MS/s`, `190.67` samples/line, `158` samples/active line).
+  - **Front-end Path B (`JL_FFT` 512→256 hardware-accelerated filter + shift + 2× decimate):**
+    - Uses `mod/hw_fft.h` (`0x102000`) at `120 MHz`:
+      1. 512-pt forward complex HW FFT on 512 raw 6 MS/s samples (~0.14 ms, overlap-save hop = `384` samples ≈ 1 full NTSC line).
+      2. Extract `256` frequency bins centered on the visual carrier (shifting any low-IF carrier, e.g. `+1.5 MHz`, cleanly to DC; optionally applying VSB Nyquist taper on the vestige and zeroing out-of-band noise).
+      3. 256-pt inverse complex HW FFT (~0.07 ms) → `192` valid **3.000 MS/s** complex baseband samples per block (~0.21 ms/line).
+    - Output feeds either AM envelope (`mag`) or NB-FM discriminator (`(I_prev * Q - Q_prev * I) / (I² + Q²)`).
+  - **Sync separator & automatic black-level clamp:**
+    - Estimate `sync_tip` (98th percentile / peak envelope in burst) and `blank_lvl` (back-porch average `6–9 µs` after falling sync edge); set sync slicer halfway between `sync_tip` and `blank_lvl`.
+    - Flywheel H-sync locked to `190.67` samples/line (`@ 3.0 MS/s`), searching a narrow `±6`-sample window around the predicted next sync edge for noise immunity.
+    - Broad-pulse V-sync detector (`sync_width > 15 µs` vs. `4.7 µs` H-sync) resets `line_idx = 0`.
+    - Resample the `52.6 µs` (`158` samples @ `3.0 MS/s`) active window to **128 pixels** (`0..255` grayscale, inverted for negative-modulated AM, clamped to `[blank_lvl .. white_lvl]`).
+- **Host test (`radios/uv5rmini/mod/host/fstv_host.c`):**
+  - Feeds synthetic noisy AM-DSB, AM-VSB, and NB-FM-ATV I/Q (and Pluto `--check` captures) through `fstv_core.h` and checks H/V sync accuracy, bar monotonicity, and `hwfft_config` words (run in CI alongside `iqpan_host.c`).
+- **Bench run (`mini-13cm-vid-strip-a`):**
+  - Pluto sends 30 s of `am` test card on `2410.000 MHz` (`-10 dB`).
+  - Mini (`VID_MODE=1`, 120 MHz) captures 2–3 bursts of `12,288` words (`~32` lines each), demodulates on-radio with Path A (and Path B `JL_FFT` if carrier is at low-IF), prints sync metrics (`vid sync lines= h_ok= v_pos= tip= blk= ms=`), and dumps 16 demodulated 128-pixel rows in hex over the cable (plus 1 raw burst optional) to reconstruct a PNG on the host.
+- **Pass criteria:**
+  - `> 95%` H-sync lock across the burst, horizontal jitter `< ±2 px`, V-sync detected cleanly;
+  - Host-reconstructed strip from the Mini's demodulated output clearly displays the grayscale bars and `AG7EW` lettering.
+
+---
+
+### Phase 3: Live Rolling-Strip Video on the Mini's 128×128 ST7735S Screen (`VID_MODE=2`)
+
+**Goal:** Render live **~10–15 fps** monochrome FSTV directly to the Mini's ST7735S screen with SPI1 DMA, verified by remote `BFSG` screen grab and Jeff's eye.
+
+- **SPI1 DMA LCD blitter (`radios/uv5rmini/mod/lcd_dma.h`):**
+  - Implement fast row/strip blitting using `JL_SPI1` DMA registers (`0x1E1D00` + `ADR`/`CNT` from `br23.h` / `cpu/br23/spi.c`, referencing `spi_dma_send(SPI1, ...)` in `fw/src/mini_app.c`).
+  - Precompute a 256-entry big-endian RGB565 grayscale LUT (`gray565[256]`) so packing 128 luma bytes into 256 SPI bytes is a single LUT loop (~2 µs/row at 120 MHz).
+  - Start with safe `SPI1_BAUD` (`6–8 MHz`), then test `12–15 MHz` (within ST7735S's 66 ns write spec).
+  - Always save/restore `SPI1_CON` and `SPI1_BAUD` and deassert `LCD_CS` (`PB5 = 1`) before any `api->poll()` call.
+- **Field-locked rolling-strip scheduler (128×120 video + 8 px status bar):**
+  - **Arena RAM layout (~60 KB of 88 KB used):**
+    - `48 KB` (`12,288` complex words = `32.2` NTSC lines) DMA capture buffer;
+    - `4 KB` `JL_FFT` scratch (`512` complex `int32` pairs);
+    - `4 KB` RGB565 strip staging buffer (`16 rows × 128 px × 2 B` — zero full framebuffer needed since ST7735S GRAM holds the image!).
+  - **Loop:**
+    1. Acquire V-sync timestamp `t_vsync` using a `1 µs` hardware timer (or `100 µs` `api->ticks()` with software flywheel); re-sync whenever a burst includes V-sync.
+    2. Across 8 consecutive fields (`k = 0..7`), wait until `t_vsync + (20 + 30*k) * 63.555 µs`, grab a `~32`-line (`2.05 ms`) burst covering 30 source lines, demodulate every 2nd line into **15 display rows** (or 16 rows across 7.5 strips = `120` rows), and fire SPI1 DMA to `(0, 15*k, 128, 15)`.
+    3. Total time per complete `128×120` frame = `8 fields × 16.65 ms = 133 ms` (**7.5 fps**) — or with `16K`-word bursts (43 lines → 20 display rows/field, 6 fields/frame): **10.0 fps**!
+    4. *(Stretch — Phase 3b, if Phase 0 shows `< 10 µs` re-arm latency):* Single-line skip mode — capture 1 line (`420` words = `70 µs`), skip 1–3 lines while demodulating & DMA-pushing that row → **15–30 fps** in a 2 KB capture buffer.
+  - **Bottom 8-pixel status bar (`y = 120..127`, `surf_fonts.h` 4×6 stripe font):**
+    - Displays frequency (`2410.0`), mode (`AM`/`VSB`/`FM`), sync state (`LOCK`/`SCAN`), FPS, and SNR.
+- **Keypad controls:**
+  - `UP` / `DOWN`: tune LO ±100 kHz (`*` toggles ±25 kHz fine step).
+  - `1` / `3`: step preset 13 cm ATV channels (`2405.0`, `2410.0`, `2411.5`, `2417.0`, `2427.5`, `2441.5 MHz`).
+  - `2`: cycle demod mode (`AM-ENV` → `AM-FFT` → `VSB-FFT` → `NB-FM`).
+  - `4` / `6`: adjust contrast / gain offset (`0` = auto clamp).
+  - `5`: freeze/unfreeze frame (ideal for `BFSG` inspection).
+  - `EXIT` (or `BFMX` on cable): cleanly tear down, restore `SPI1` / clock / `WLA_CON8`, and return `0`.
+- **Bench verification (`mini-13cm-vid-live-a`):**
+  - Pluto runs `pluto.fstv --mode am --hz 2410000000 --gain -10 --seconds 45` (with `--motion` optional).
+  - Mini (`VID_MODE=2`, `-D VID_FREEZE_S=20 -D VID_RUN_S=40`) locks, renders live frames, freezes at `t = 20 s` so the runner can take a `BFSG` screen grab (`screen.png`), and logs `vid fps= lock= tip= blk=`.
+- **Pass criteria:**
+  - `BFSG` screen grab (`screen.png`) directly from the Mini's ST7735S GRAM shows recognizable grayscale bars, `AG7EW` test card text, straight vertical edges (low jitter), and intact bottom status bar;
+  - Sustained `>= 7.5 fps` with zero watchdog resets and clean return to the base image.
+
+---
+
+### Phase 4: AM-VSB (`JL_FFT`) & Narrowband FM-ATV (`±1.25 MHz`)
+
+**Goal:** Extend the verified Phase 3 display pipeline to standard vestigial-sideband AM-ATV and narrowband FM-ATV.
+
+1. **AM-VSB (`--mode vsb`, `mini-13cm-vid-vsb-a`):**
+   - Tune carrier to `+1.5 MHz` (or `-0.75 MHz` depending on Phase 0 image rejection).
+   - Enable `JL_FFT` 512→256 VSB Nyquist filter (linear rolloff from `0.0` at `-0.75 MHz` through `0.5` at `0 Hz` to `1.0` at `+0.75..+2.0 MHz`).
+   - Verify crisp edges without VSB low-frequency smear in `BFSG` grab.
+2. **Narrowband FM-ATV (`--mode nbfm`, `mini-13cm-vid-fm-a`):**
+   - Use `JL_FFT` 512→256 (`±1.5 MHz` passband) followed by fixed-point FM discriminator (`(I_prev * Q - Q_prev * I) / (I² + Q²)`).
+   - Verify grayscale linearity and sync lock at `±1.25 MHz` deviation, then test how much wider deviation (`±1.5`, `±2.0 MHz`) stays watchable before Nyquist folding degrades the image.
+
+---
+
+## 4. Planned File Map
+
+| File | Role |
+| --- | --- |
+| `radios/uv5rmini/mod/fstv_core.h` | Pure `int32` demodulator (AM envelope, `JL_FFT` 512→256 shift/VSB/decimate, NB-FM discriminator, H/V sync separator, black-level clamp). |
+| `radios/uv5rmini/mod/host/fstv_host.c` | Host unit & synthetic-waveform tests for `fstv_core.h` (run in CI). |
+| `radios/uv5rmini/mod/lcd_dma.h` | Self-contained `SPI1` DMA blitter for ST7735S with full register save/restore. |
+| `radios/uv5rmini/mod/fstv.c` | Standalone receive-only RAM module (`VID_MODE=0` probe, `1` strip dump, `2` live display). |
+| `tools/fstv_rx.py` | Reference Python FSTV demodulator for Pluto `--check` and Mini raw/strip verification. |
+| `tools/pluto_bench.py` | Add `cmd_fstv` (`am` / `vsb` / `nbfm` test card, `AG7EW` MCW ID first & last, `--check`). |
+| `tools/bench_runner.py` | Allow `pluto.fstv` step under `mini-13cm-*` standing OK with standard TX caps. |
+| `tests/test_pluto_fstv.py` | Unit tests for Pluto test-card generation, timing, ID framing, and round-trip demod. |
+| `.github/workflows/uv5rmini.yml` | CI build of `fstv` variants, `pi32_lint.py`, `fstv_host`, and `test_pluto_fstv.py`. |
+
+---
+
+## 5. Risks & Concrete Fallbacks
+
+| Risk | Fallback |
+| --- | --- |
+| Standalone `WLA20=0` RX takes multiple iterations to match `btctrler.a`'s RX state. | **Fallback:** Let `btctrler.a` initialize RX once, then mask BT baseband IRQs during DMA bursts. Costs ~30 KB of arena RAM (limits bursts to ~4K–6K words = 10–16 lines → ~5–7 fps), still enough to prove Phases 2–3 end to end while standalone init is refined. |
+| `0x1CFCB4` max contiguous burst is `< 8K` words (e.g., 2K or 4K words). | **Fallback:** Use `4K`-word bursts (`10.7` lines = 5 display rows/field → ~4–6 fps) or switch directly to Phase 3b single-line `420`-word bursts with line-skipping. |
+| Image rejection stays `0–3 dB` within `±1.5 MHz` even after `close_zeroif()`. | **Fallback:** Place visual carrier at `+1.5` to `+2.0 MHz` (where rejection is already `10–20 dB`) and shift to DC with `JL_FFT`, or apply a 2-parameter software I/Q balance calibration measured on a CW tone. |
+| `SPI1` DMA has quirks at 120 MHz CPU clock. | **Fallback:** Polled `SPI1_BUF` at `SPI1_BAUD = 3` (~12–15 MHz) between strips still transfers a 16-row strip (4 KB) in ~3 ms with zero DMA risk. |
