@@ -1,0 +1,81 @@
+{
+ "id": "mini-btpkt37hi-d",
+ "who": "btrx",
+ "freq_mhz": "bench",
+ "minutes": 11,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:btrx-t.m5u",
+   "sha256": "d760f75edf3e0f5d0acb9b667e2fbb14733b664091eeafef30d782fd89020401",
+   "seconds": 540,
+   "timeout": 600,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "br s=3 ",
+   "file": "mini-system.out",
+   "seconds": 420
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "adv",
+    "--hz",
+    "2402000000",
+    "--gain",
+    "-10",
+    "--seconds",
+    "40",
+    "--channels",
+    "37",
+    "--gap-ms",
+    "0.5",
+    "--check",
+    "1"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "adv",
+    "--hz",
+    "2402000000",
+    "--gain",
+    "-20",
+    "--seconds",
+    "40",
+    "--channels",
+    "37",
+    "--gap-ms",
+    "0.5",
+    "--check",
+    "1"
+   ]
+  },
+  {
+   "do": "wait",
+   "pattern": "MODULE END",
+   "file": "mini-system.out",
+   "seconds": 360
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  }
+ ]
+}
