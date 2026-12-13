@@ -1,0 +1,12 @@
+{
+ "id": "mini-btpkthi-c",
+ "status": "queued",
+ "queued": "2026-12-13T04:17:20Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "8962e942dc1e0c715abc2aa76ed93ff3ec3db374",
+  "path": "jobs/mini-btpkthi-c"
+ },
+ "runner_commit": "a91a0f0cc75868376ac8e9822df9ceee73563224",
+ "updated": "2026-12-13T04:17:20Z"
+}
