@@ -475,6 +475,20 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   reads with (`mod/bt13_rx.h`). Back-to-back grabs (mode 6, the next one started as the last
   ends) hung the radio before the first burst was said, even 2000 nops apart (runs
   mini-13cm-join-a/b/c): not understood yet.
+- **JieLi's clock start deafens it** (`mod/b13fmdiag.c`, runs mini-13cm-fmdiag-a to -d, Pluto CW
+  2405 -10): the FM receiver's start (`mod/fm_rx.h` `fmrx_init`) run one step at a time, the
+  carrier measured after each (two looks with the LO 1.5 MHz either side, 512-point FFT, 4 grabs).
+  The carrier stood ~25 dB over the median bin through the LDO, crystal-capacitor and voltage
+  steps and was gone for good after `clk_early_init(7, 24 MHz, 48 MHz)`. That call keeps the PLL at
+  480 MHz and the system clock where it was; it changes the PLL's reference divider (24/12 instead
+  of the boot's 24/2), halves LSB, and rewrites some crystal-oscillator bits in WLA8/WLA9. Writing
+  any of those back (alone or together) did not bring the carrier back. Without that call the rest
+  of the FM start (`fm_inside_default_config`, PLL_CON1 bit 24, CLK_CON1 bits 23-22, `fm_rf_init`,
+  the bank scan, the receiver with n5, a tune) leaves the 2.4 GHz receiver hearing as before, and
+  the FM receiver works the same (every half buffer, its power estimate 15 dB up on a 145.750
+  carrier at -30). `fm_rx.h` has `FX_EARLY` (default 1); SURF_13CM builds set it 0. Stopping the
+  FM receiver and clearing CLK_CON1 bits 23-22 while 13 cm is up deafens it again, so SURF leaves
+  the FM receiver running.
 - **I/Q estimator** (`-D BR_EST=1`, run mini-btpkthi-f): the block at 0x1CFDC0 already holds
   `btrx_iqtrim`'s set-up (0x23230120) after JieLi's calibration, and once started it stays busy
   (0x1CFDD8 bit 26) while the layer receives: it needs the trim's own loop-back, not a level here.

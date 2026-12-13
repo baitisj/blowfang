@@ -666,6 +666,9 @@ static void hist_draw(sf_t *s) {
 
 #if SURF_FM
 /* ---- the second receiver: the AC695N's FM receiver (mod/fm_rx.h) ---- */
+#if SURF_13CM && !defined(FX_EARLY)
+#define FX_EARLY 0              /* (JieLi's clk_early_init deafens the 2.4 GHz receiver: run mini-13cm-fmdiag-a) */
+#endif
 #include "fm_rx.h"
 #ifndef FMW_KHZ
 #define FMW_KHZ 145750u         /* the watch channel at start: the bench's 2 m test channel */
@@ -2181,22 +2184,15 @@ static int b13_j(int32_t off_hz) {         /* look A's bin for off_hz from its L
   int32_t j = (off_hz + (int32_t)B13_BIN_HZ / 2) / (int32_t)B13_BIN_HZ;
   return (int)(j < B13_J0 ? B13_J0 : j > B13_J1 + 1 ? B13_J1 + 1 : j);
 }
-/* the FM receiver stopped for 13 cm, and its clock word's bits 23-22 (its IF's) as the 2.4 GHz
-   radio had them before the FM receiver started (00): back for 2 m */
-static uint32_t b13_fm_clk;
+/* the FM receiver left running (run mini-13cm-fmdiag-d: stopping it and clearing CLK_CON1 bits
+   23-22 deafens the 2.4 GHz receiver; with FX_EARLY 0 the two run side by side). The VCO is
+   shared, so the FM receiver is loaded and tuned again on the way back to 2 m */
 static void b13_enter(void) {
   iq_tables();                  /* (the window and sine tables: pan_start's, which an FM-less start skips) */
-  if (fm_ok) {
-    FX_ADC_CON = 0u;
-    FX_CON = 0u;
-  }
-  b13_fm_clk = B13_CLK_CON1 & 0xC00000u;
-  B13_CLK_CON1 &= ~0xC00000u;
   b13_open();
 }
 static void b13_leave(void) {
   b13_close();
-  B13_CLK_CON1 = (B13_CLK_CON1 & ~0xC00000u) | b13_fm_clk;
   if (fm_ok) {
     pan_load(0, 0);
     ff_khz = 0;
