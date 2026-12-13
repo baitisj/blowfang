@@ -7,15 +7,19 @@
  * 752 kS/s, mod/iqpan_core.h), and from complex samples one sideband can be kept alone.
  *
  * The Weaver way, all in int32 (no 64-bit arithmetic: the pi32v2 compiler's faults):
- *   1. the sideband's middle (the listening frequency + 1.5 kHz for USB, - 1.5 kHz for LSB) is
- *      moved to 0 Hz by a phase accumulator and the quarter-wave sine table of iqpan_core.h;
- *   2. two cascaded integrate-and-dump stages (a second-order CIC) take the rate down to about
- *      8 kHz (D input samples a point, D = 75 or 76 at 601.6 kS/s, 94 at 752 kS/s);
- *   3. a 33-tap low-pass at 8 kHz (Hamming window: -6 dB at 1.35 kHz, -14 dB at 1.5, -35 dB
- *      from 1.7 kHz) keeps +-1.35 kHz on I and Q, so 150-2850 Hz of audio;
- *   4. back up by 1.5 kHz (a 16-step table: 1500 / 8000 = 3 / 16), and the real part is the
- *      audio: the other sideband has been filtered away in step 3;
- *   5. an AGC: a peak follower (fast up, ~2 s down) sets the gain so speech peaks near
+ *   1. the caller tunes the I/Q so that the sideband's middle (the listening frequency + 1.5 kHz
+ *      for USB, - 1.5 kHz for LSB) sits near fs / 4 (ssb_tuning), and turning the samples by
+ *      -1/4 of a cycle each (j^-n: swaps and signs, no products) brings it near 0 Hz;
+ *   2. two cascaded integrate-and-dump stages (a second-order CIC) take the rate down to 8 kHz
+ *      (D input samples a point, D = 75 or 76 at 601.6 kS/s, 94 at 752 kS/s);
+ *   3. at 8 kHz, a phase accumulator turns the point by what is left (under +-1 kHz), so the
+ *      middle is at 0 Hz exactly; the products are 8,000 a second instead of 601,600 (run
+ *      mini-surfssb-c: one product per input sample took most of the CPU in the interrupt);
+ *   4. a 33-tap low-pass (Hamming window: -6 dB at 1.35 kHz, -14 dB at 1.5, -35 dB from
+ *      1.7 kHz) keeps +-1.35 kHz on I and Q, so 150-2850 Hz of audio;
+ *   5. back up by 1.5 kHz (a 16-step table: 1500 / 8000 = 3 / 16), and the real part is the
+ *      audio: the other sideband has been filtered away in step 4;
+ *   6. an AGC: a peak follower (fast up, ~0.5 s down) sets the gain so speech peaks near
  *      SSB_TARGET, at most SSB_GMAX.
  * The sign: a carrier above the I/Q's tuning is at a positive frequency (iqpan_core.h).
  * SPDX-License-Identifier: MIT */
@@ -65,7 +69,8 @@ static const int16_t SSB_LP[SSB_TAPS] = {
 };
 
 typedef struct {
-  uint32_t ph, step;            /* step 1: the phase (a turn = 2^32) and its step a sample */
+  uint32_t ph, step;            /* step 3: the phase (a turn = 2^32) and its step at 8 kHz */
+  uint32_t q4;                  /* step 1: the input sample's place in the quarter turns */
   uint32_t i1, q1, i2, q2;      /* step 2: the integrators (they wrap: unsigned) */
   uint32_t ci, cq;              /* (the second integrator at the last dump, for the first comb) */
   int32_t di1, dq1;             /* (the first comb's last output, for the second) */
@@ -107,10 +112,23 @@ static uint32_t ssb_step(int32_t f_hz, uint32_t fs) {
   return f_hz < 0 ? 0u - s : s;
 }
 
-/* off_hz: the listening frequency less the I/Q's tuning; usb 1 / 0; fs 601600 or 752000 */
+#define SSB_RATE 8000u         /* the points' rate */
+/* the kHz to tune the I/Q to for listening at hz (USB or LSB): the sideband's middle near fs/4 */
+static uint32_t ssb_tuning(uint32_t hz, int usb, uint32_t fs) {
+  uint32_t mid = usb ? hz + 1500u : hz - 1500u;
+  return (mid - fs / 4u + 500u) / 1000u;
+}
+/* what step 3 turns by: the sideband's middle less fs/4, off_hz being the listening frequency
+   less the I/Q's tuning */
+static int32_t ssb_rest(int32_t off_hz, int usb, uint32_t fs) {
+  return off_hz + (usb ? 1500 : -1500) - (int32_t)(fs / 4u);
+}
+/* off_hz: the listening frequency less the I/Q's tuning (fs/4 -+ 1.5 kHz, within +-1 kHz: from
+   ssb_tuning); usb 1 / 0; fs 601600 or 752000 */
 static void ssb_init(ssb_t *s, int32_t off_hz, int usb, uint32_t fs) {
   for (int k = 0; k < SSB_TAPS; k++) s->hi[k] = s->hq[k] = 0;
   s->ph = 0;
+  s->q4 = 0;
   s->i1 = s->q1 = s->i2 = s->q2 = s->ci = s->cq = s->di1 = s->dq1 = 0;
   s->n = 0;
   s->dk = 0;
@@ -121,11 +139,11 @@ static void ssb_init(ssb_t *s, int32_t off_hz, int usb, uint32_t fs) {
   s->usb = usb;
   s->pk = 0;
   s->gain = 256;
-  s->step = ssb_step(-(off_hz + (usb ? 1500 : -1500)), fs);
+  s->step = ssb_step(-ssb_rest(off_hz, usb, fs), SSB_RATE);
 }
 /* the listening frequency moved (the filter's state kept) */
 static void ssb_retune(ssb_t *s, int32_t off_hz) {
-  s->step = ssb_step(-(off_hz + (s->usb ? 1500 : -1500)), s->fs);
+  s->step = ssb_step(-ssb_rest(off_hz, s->usb, s->fs), SSB_RATE);
 }
 
 /* sin of a phase (a turn = 2^32), Q15: iqpan_core.h's table, 1024 a turn */
@@ -174,26 +192,36 @@ static int16_t ssb_point(ssb_t *s, int32_t pi, int32_t pq) {
  * Returns the points made. */
 static int ssb_block(ssb_t *s, const int32_t *iq, int n, int16_t *out, int max) {
   int no = 0;
+  uint32_t q4 = s->q4, i1 = s->i1, q1 = s->q1, i2 = s->i2, q2 = s->q2;
   for (int i = 0; i < n; i++) {
-    int32_t a = iq[2 * i], b = iq[2 * i + 1];
-    int32_t c, sn, mi, mq;
+    int32_t a = iq[2 * i], b = iq[2 * i + 1], mi, mq;
     a = a > 32767 ? 32767 : a < -32768 ? -32768 : a;
     b = b > 32767 ? 32767 : b < -32768 ? -32768 : b;
-    c = SSB_COS(s->ph);
-    sn = SSB_SIN(s->ph);
-    s->ph += s->step;
-    mi = (a * c - b * sn) >> 15;            /* (a + jb)(c + j sn) */
-    mq = (a * sn + b * c) >> 15;
-    s->i1 += (uint32_t)mi;
-    s->q1 += (uint32_t)mq;
-    s->i2 += s->i1;
-    s->q2 += s->q1;
+    switch (q4) {                           /* (a + jb) j^-n */
+    case 0:
+      mi = a, mq = b;
+      break;
+    case 1:
+      mi = b, mq = -a;
+      break;
+    case 2:
+      mi = -a, mq = -b;
+      break;
+    default:
+      mi = -b, mq = a;
+      break;
+    }
+    q4 = (q4 + 1u) & 3u;
+    i1 += (uint32_t)mi;
+    q1 += (uint32_t)mq;
+    i2 += i1;
+    q2 += q1;
     if (++s->n >= s->d) {
       /* the combs: the first stage's sum over the point, then the second's */
-      int32_t o1 = (int32_t)(s->i2 - s->ci), o2 = (int32_t)(s->q2 - s->cq);
-      int32_t pi, pq;
-      s->ci = s->i2;
-      s->cq = s->q2;
+      int32_t o1 = (int32_t)(i2 - s->ci), o2 = (int32_t)(q2 - s->cq);
+      int32_t pi, pq, c, sn, ri, rq;
+      s->ci = i2;
+      s->cq = q2;
       pi = o1 - s->di1;
       pq = o2 - s->dq1;
       s->di1 = o1;
@@ -201,7 +229,14 @@ static int ssb_block(ssb_t *s, const int32_t *iq, int n, int16_t *out, int max) 
       /* the CIC's gain D^2 out (under 2^31: |input| <= 2^15, D^2 < 2^14), then x 8 */
       pi = (pi / s->d) / s->d * 8;
       pq = (pq / s->d) / s->d * 8;
-      if (no < max) out[no++] = ssb_point(s, pi, pq);
+      pi = pi > 32767 ? 32767 : pi < -32768 ? -32768 : pi;
+      pq = pq > 32767 ? 32767 : pq < -32768 ? -32768 : pq;
+      c = SSB_COS(s->ph);                   /* step 3: the rest of the turn */
+      sn = SSB_SIN(s->ph);
+      s->ph += s->step;
+      ri = (pi * c - pq * sn) >> 15;
+      rq = (pi * sn + pq * c) >> 15;
+      if (no < max) out[no++] = ssb_point(s, ri, rq);
       s->n = 0;
       if (s->fs < 700000u) {                /* 75, 75, 75, 75, 76: 75.2 a point */
         s->dk = s->dk == 4 ? 0 : s->dk + 1;
@@ -209,6 +244,11 @@ static int ssb_block(ssb_t *s, const int32_t *iq, int n, int16_t *out, int max) 
       }
     }
   }
+  s->q4 = q4;
+  s->i1 = i1;
+  s->q1 = q1;
+  s->i2 = i2;
+  s->q2 = q2;
   return no;
 }
 #endif

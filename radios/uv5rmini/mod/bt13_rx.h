@@ -6,7 +6,7 @@
  * mini-13cm-man-b; docs/uv5rmini-bluetooth.md): the RF block's clocks and modem defaults as
  * JieLi's RF_mdm_init and bt_analog_part_init leave them, the receiver as its RX preset 0 (WLA2
  * bit 24 on, WLA1[19:18] = 10, zero IF, the PGA at btrx_dctrim's top). The transmitter is never
- * switched on. bt13_close puts the crystal's capacitors, the clocks and WLA20/21 back.
+ * switched on. b13_close puts the crystal's capacitors, the clocks, WL_CON and WLA20/21 back.
  *
  * The caller gives B13_API (an mm_api_t pointer) and includes mini_mod.h first.
  * SPDX-License-Identifier: MIT */
@@ -26,7 +26,7 @@
 #define B13_OSC_11 ((11u << 11) | (11u << 15))
 #define B13_FS 6000000u                     /* the tap's rate (run mini-btcw-a) */
 
-static uint32_t b13_osc, b13_clk1, b13_w20, b13_w21;
+static uint32_t b13_osc, b13_clk1, b13_w20, b13_w21, b13_wl;
 static uint16_t b13_blo[128];               /* each VCO bank's lowest locked MHz (0: none) */
 static uint8_t b13_bspan[128];
 static uint8_t b13_up;
@@ -140,6 +140,7 @@ static void b13_open(void) {
   b13_w20 = B13_WLA(20);
   b13_w21 = B13_WLA(21);
   b13_clk1 = B13_CLK_CON1;
+  b13_wl = B13_WL_CON;
   B13_WLA(8) = (b13_osc & ~B13_OSC_MASK) | B13_OSC_11;
   B13_CLK_CON1 &= ~(0xC000u | 0xC0000u | 0x300000u);
   b13_nop(500);
@@ -206,7 +207,7 @@ static void b13_close(void) {
   B13_MDM(0xA0u) &= ~0x10000u;
   B13_WL_CON &= ~0x20u;
   b13_nop(1000);
-  B13_WL_CON = 0u;
+  B13_WL_CON = b13_wl;                      /* (as found: the FM receiver shares the block) */
   b13_nop(1000);
   B13_CLK_CON1 = b13_clk1;
   b13_nop(1000);

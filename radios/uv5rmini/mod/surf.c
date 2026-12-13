@@ -144,8 +144,8 @@ static uint8_t sq_keys;         /* 1: the arrows move the squelch */
    and instead add LSB and USB for 2m ... where we can actually receive SSB"): key 4 is FM, USB,
    LSB, AM, CW. USB and LSB play from the FM receiver's I/Q through the audio DAC (mod/ssb_core.h,
    ssb_tick below) wherever it reaches the middle directly (65-189 MHz); the BK4829 stays on the
-   middle for its level and the squelch, its own audio off. Meanwhile the FM receiver stays on the
-   middle's chunk: its spectrum gives that chunk's reads (+-~100 kHz), and the BK4829, its audio off,
+   middle for its level and the squelch, its own audio off. Meanwhile the FM receiver stays tuned
+   ~fs/4 under the sideband (ssb_tuning): its spectrum gives the reads within 200 kHz, and the BK4829, its audio off,
    reads the rest as SURF did before SURF_FFT. Each half is taken by the FM block's interrupt
    (IRQ 43, as mod/hsfm.c): a poll alone took about a third of them in SURF (run mini-surfssb-a) */
 #ifndef SURF_SSB
@@ -1763,11 +1763,14 @@ static int ff_level(uint32_t hz, uint32_t us, int *d) {
 #endif
   if (!fm_ok || hz < 64000000u || hz > 190000000u) return 0;
   c = (hz - FF_GRID_OFF + FF_CHUNK_HZ / 2u) / FF_CHUNK_HZ * FF_CHUNK_HZ + FF_GRID_OFF;
+#if SURF_SSB
+  if (ssb_on) {                 /* the receiver stays on the sideband's tuning: its spectrum near it, the BK4829 further */
+    c = ssb_khz * 1000u;
+    if ((hz > c ? hz - c : c - hz) > FF_CHUNK_HZ) return 0;
+  }
+#endif
   khz = c / 1000u;
   if (fmrx_reach(khz) != khz) return 0;
-#if SURF_SSB
-  if (ssb_on && khz != ssb_khz) return 0;   /* (the receiver stays on the middle's chunk: the BK4829 reads) */
-#endif
   /* a spectrum serves FF_MAX_MS; a settled read (a peak's confirm, the floor) takes a fresh one,
      so a noise bump in one spectrum isn't confirmed by itself */
   if (khz != ff_khz || M->ms() - ff_t > FF_MAX_MS || us >= CHECK_US) {
@@ -1843,9 +1846,6 @@ static uint32_t ssb_hz, ssb_isr_t, ssb_isr_n;
 #ifdef FF_TRACE
 static uint32_t ssb_t_line;
 #endif
-static uint32_t ssb_chunk(uint32_t hz) {   /* ff_level's chunk middle for hz, in kHz */
-  return ((hz - FF_GRID_OFF + FF_CHUNK_HZ / 2u) / FF_CHUNK_HZ * FF_CHUNK_HZ + FF_GRID_OFF) / 1000u;
-}
 static volatile uint32_t ssb_pk, ssb_halves, ssb_pts, ssb_isrs, ssb_same;
 static volatile uint8_t ssb_irq;          /* 1: the interrupt takes the halves; 0: the polls */
 static uint8_t ssb_irq_gave_up;
@@ -1959,7 +1959,7 @@ static void ssb_tick(void) {
 #ifdef SSB_TEST_OFF_HZ
   hz += SSB_TEST_OFF_HZ;                    /* (a bench run: the sideband this far off SURF's middle) */
 #endif
-  khz = ssb_chunk(hz);
+  khz = ssb_tuning(hz, g_s->md == MD_USB, iq_fs_hz);   /* (the sideband's middle near fs/4) */
   want = MD_SSB(g_s->md) && hz >= 64000000u && hz <= 190000000u && fmrx_reach(khz) == khz;
   if (ssb_irq && (want ? khz != ssb_khz || g_s->md != ssb_md || hz != ssb_hz : 1))
     ssb_irq_mask(0);                         /* (the filter and the tuning not changed under it) */
@@ -2129,6 +2129,33 @@ static int b13_look(uint32_t lo_hz, int16_t *db) {
   }
   if (!got) return 0;
   for (int b = 0; b < IQ_N; b++) db[b] = (int16_t)(iq_acc[b] / got);
+#ifdef B13_TRACE_HZ
+  {                             /* a bench run's line for the chunk with B13_TRACE_HZ: "b13 look LO mad z pk BIN DB med DB" */
+    static uint32_t tl;
+    uint32_t t = M->ms(), lo = lo_hz / 1000u, mad = 0, z = 0;
+    int pk = 0;
+    int32_t sum = 0;
+    if ((B13_TRACE_HZ) + 2750000u > lo_hz && (B13_TRACE_HZ) < lo_hz + 2750000u && t - tl >= 1000u) {
+      char tx[120], *p;
+      tl = t;
+      for (int n = 0; n < IQ_N; n++) {
+        int32_t i = (int16_t)(b13_raw[n] & 0xFFFFu), q = (int16_t)(b13_raw[n] >> 16);
+        mad += (uint32_t)(i < 0 ? -i : i) + (uint32_t)(q < 0 ? -q : q);
+        z += b13_raw[n] == 0u;
+      }
+      for (int b = 1; b < IQ_N; b++)
+        if (db[b] > db[pk]) pk = b;
+      for (int b = 0; b < IQ_N; b++) sum += db[b];
+      p = mm_int(mm_put(tx, "b13 look "), (int32_t)lo);
+      p = mm_int(mm_put(p, " mad "), (int32_t)(mad / (2u * IQ_N)));
+      p = mm_int(mm_put(p, " z "), (int32_t)z);
+      p = mm_int(mm_put(p, " pk "), pk < IQ_N / 2 ? pk : pk - IQ_N);
+      p = mm_int(mm_put(p, " "), db[pk] / 8);
+      mm_int(mm_put(p, " mean "), sum / IQ_N / 8);
+      M->say(tx);
+    }
+  }
+#endif
   return 1;
 }
 /* the chunk's bins (B13_LOOK apart in the two looks: a whole number of bins) as the quieter look

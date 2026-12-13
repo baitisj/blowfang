@@ -57,7 +57,9 @@ int main(void) {
     double fo = fs >= 700000u ? fs / 94.0 : fs / 75.2;   /* the audio rate */
     for (int usb = 0; usb < 2; usb++) {
       for (int side = -1; side <= 1; side += 2) {
-        int32_t off = 12345;                             /* the listening frequency, above the tuning */
+        /* the listening frequency from the I/Q's tuning: as ssb_tuning leaves it (the sideband's
+           middle at fs/4), 345 Hz to spare for step 3 */
+        int32_t off = (int32_t)(fs / 4u) - (usb ? 1500 : -1500) + 345;
         ssb_init(&s, off, usb, fs);
         int n = run(&s, fs, off + side * 1000.0, 600, out, NOUT);
         double l1 = level(out, n, 1000.0 * 8000.0 / fo, 8000.0) - 20 * log10(s.gain / 16.0);
@@ -73,19 +75,27 @@ int main(void) {
     {
       double a[2];
       for (int k = 0; k < 2; k++) {
-        ssb_init(&s, 0, 1, fs);
-        int n = run(&s, fs, 700.0, k ? 2000 : 20, out, NOUT);
+        int32_t off = (int32_t)(fs / 4u) - 1500;
+        ssb_init(&s, off, 1, fs);
+        int n = run(&s, fs, off + 700.0, k ? 2000 : 20, out, NOUT);
         a[k] = level(out, n, 700.0 * 8000.0 / fo, 8000.0);
       }
       printf("fs %u AGC: weak %.1f dB, strong %.1f dB\n", fs, a[0], a[1]);
       if (fabs(a[0] - a[1]) > 3) bad++, printf("  FAIL: the AGC\n");
     }
     /* a retune by 500 Hz moves the tone from 1000 to 500 Hz */
+    /* and ssb_tuning: the sideband's middle within 500 Hz of fs/4 */
+    for (int usb = 0; usb < 2; usb++) {
+      uint32_t hz = 145749000u, k = ssb_tuning(hz, usb, fs);
+      int32_t rest = ssb_rest((int32_t)(hz - k * 1000u), usb, fs);
+      if (rest < -500 || rest > 500) bad++, printf("  FAIL: ssb_tuning %u -> %u kHz, rest %d\n", hz, k, rest);
+    }
     {
-      ssb_init(&s, 0, 1, fs);
-      run(&s, fs, 1000.0, 600, out, NOUT);
-      ssb_retune(&s, 500);
-      int n = run(&s, fs, 1000.0, 600, out, NOUT);
+      int32_t off = (int32_t)(fs / 4u) - 1500;
+      ssb_init(&s, off, 1, fs);
+      run(&s, fs, off + 1000.0, 600, out, NOUT);
+      ssb_retune(&s, off + 500);
+      int n = run(&s, fs, off + 1000.0, 600, out, NOUT);
       double l5 = level(out, n, 500.0 * 8000.0 / fo, 8000.0), l10 = level(out, n, 1000.0 * 8000.0 / fo, 8000.0);
       printf("fs %u retune +500: 500 Hz %.1f dB, 1 kHz %.1f dB\n", fs, l5, l10);
       if (l5 < l10 + 20) bad++, printf("  FAIL: the retune\n");
