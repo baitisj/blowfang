@@ -1,0 +1,468 @@
+/* fstv.c: fast-scan amateur TV on 13 cm, received by the Mini's own 2.4 GHz radio and drawn on
+ * its glass (docs/uv5rmini-fstv-plan.md). Receive only: the radio's front end comes up with no
+ * Bluetooth stack (mod/bt13_rx.h, the transmitter never switched on), its LO FV_IF (1.5 MHz)
+ * under the picture's carrier, and the raw tap's 6 MS/s I/Q go through mod/fstv_core.h.
+ *
+ *   -D VID_MODE=0   the probe: single grabs of growing size, each timed, its I/Q levels and
+ *                   the demodulator's sync said; -D VID_REARM=1 then re-arms after shorter and
+ *                   shorter gaps, a line before each, so a hang shows the last gap that worked
+ *   -D VID_MODE=1   strips: bursts of VID_WORDS until VID_DUMPS of them held a V-sync, each of
+ *                   those said with its picture rows in hex (the host makes a PNG of them)
+ *   -D VID_MODE=2   live: the picture on the glass, 128 x 120 and a status line, strips timed
+ *                   from the V-sync (the image's 46.875 kHz timer), rows integrated over
+ *                   2^VID_INTEG fields; after VID_FREEZE_S the picture holds and is said in hex
+ *                   (4 bits a pixel), then the module waits to VID_RUN_S. Keys: EXIT ends, UP and
+ *                   DOWN move 100 kHz, the upper PTT holds the picture, 2 AM/FM, 4/6 integration
+ *
+ *   -D VID_KHZ=2410000   the carrier         -D VID_FM=1   narrowband FM (default AM)
+ *   -D VID_WORDS=12288   a burst (32 lines)  -D VID_RUN_S=60
+ *   -D VID_WAIT_S=15     after the ready line, a noise grab said, then this wait (the Pluto's ID)
+ *
+ * Lines (all start "vid"):
+ *   vid ready khz=K lo=K words=N ram=N mode=am|fm
+ *   vid grab n=N ok=0|1 tk=T mi= mq= ri= rq=        (probe: T timer ticks of 21.33 us waiting)
+ *   vid sync b=B ok= z= snr= tip= blk= nz= lines= vl= edge= fr= sy=   (fr/sy: ms in the
+ *                                                    front end and in the sync)
+ *   vid row LN HEX                                   (a field line's 128 pixels, 2 hex a pixel)
+ *   vid fps=F10 lock= z= bursts= anchors= per=       (live, every ~2 s; F10 frames a s x 10)
+ *   vid pic R HEX                                    (the held picture's row R, 1 hex a pixel)
+ *   vid end rc=N
+ * Build: tools/mini_mod.py build mod/fstv.c -D VID_MODE=1 -o fstv1.m5u (no JieLi libraries)
+ * SPDX-License-Identifier: MIT */
+#include "mini_mod.h"
+
+#ifndef VID_MODE
+#define VID_MODE 1
+#endif
+#ifndef VID_KHZ
+#define VID_KHZ 2410000u
+#endif
+#ifndef VID_FM
+#define VID_FM 0
+#endif
+#ifndef VID_WORDS
+#define VID_WORDS 12288u
+#endif
+#ifndef VID_RUN_S
+#define VID_RUN_S 60u
+#endif
+#ifndef VID_DUMPS
+#define VID_DUMPS 3
+#endif
+#ifndef VID_FREEZE_S
+#define VID_FREEZE_S 0u                  /* 0: never */
+#endif
+#ifndef VID_INTEG
+#define VID_INTEG 1
+#endif
+#ifndef VID_REARM
+#define VID_REARM 0
+#endif
+#ifndef VID_WAIT_S
+#define VID_WAIT_S 0u                    /* after "vid ready" (one noise grab said), before the work:
+                                            the time a bench job's Pluto needs for its ID */
+#endif
+
+static const mm_api_t *A;
+#define B13_API A
+#include "bt13_rx.h"
+#include "fstv_core.h"
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-const-variable"
+#include "surf_fonts.h"
+#pragma clang diagnostic pop
+
+/* ---- time: the image's timer 2 (24 MHz / 512, 21.33 us a tick, 16 bits), read only ---- */
+#define T2_CNT (*(volatile uint32_t *)0x1E0604u)
+static uint32_t t2_hi, t2_last;
+static uint32_t t2_now(void) {           /* 32 bits of ticks (call more often than every 1.4 s) */
+  uint32_t c = T2_CNT & 0xFFFFu;
+  if (c < t2_last) t2_hi += 0x10000u;
+  t2_last = c;
+  return t2_hi | c;
+}
+/* a field line is exactly 762/256 ticks (63.5 us x 24 MHz / 512); a field 262 of them */
+#define TQ_LINE 762
+#define TQ_FIELD (TQ_LINE * FV_LINES)
+
+/* ---- the cable ---- */
+static char ln_buf[300], *lp;
+static void ln_start(const char *s) { lp = mm_put(ln_buf, s); }
+static void ln_kv(const char *k, int32_t v) {
+  *lp++ = ' ';
+  lp = mm_put(lp, k);
+  *lp++ = '=';
+  lp = mm_int(lp, v);
+}
+static void ln_end(void) { A->say(ln_buf); }
+
+static uint32_t *cap;                    /* the burst, in the arena's free RAM */
+static uint32_t cap_words;
+static uint32_t prof[FV_PROF];
+__attribute__((unused)) static uint8_t px[FV_W];
+static fv_sync_t sy;
+static int vid_fm = VID_FM;
+
+/* one burst; ticks waited (or -1: the tap never finished) */
+static int32_t grab(uint32_t words, uint32_t *t_start) {
+  uint32_t t0 = t2_now();
+  if (t_start) *t_start = t0;
+  if (!b13_grab(cap, words)) return -1;
+  return (int32_t)(t2_now() - t0);
+}
+
+__attribute__((unused)) static void say_levels(uint32_t words, int32_t tk) {
+  int32_t si = 0, sq = 0, ri = 0, rq = 0;
+  for (uint32_t n = 0; n < words; n++) si += fv_i(cap[n]), sq += fv_q(cap[n]);
+  si /= (int32_t)words;
+  sq /= (int32_t)words;
+  for (uint32_t n = 0; n < words; n++) ri += fv_abs(fv_i(cap[n]) - si), rq += fv_abs(fv_q(cap[n]) - sq);
+  ln_start("vid grab");
+  ln_kv("n", (int32_t)words);
+  ln_kv("ok", tk >= 0);
+  ln_kv("tk", tk);
+  ln_kv("mi", si);
+  ln_kv("mq", sq);
+  ln_kv("ri", ri / (int32_t)words);
+  ln_kv("rq", rq / (int32_t)words);
+  ln_end();
+}
+
+/* the burst through the front end and the sync; samples made */
+__attribute__((unused)) static int demod(uint32_t words, int32_t *ms_fr, int32_t *ms_sy) {
+  uint32_t t0 = A->ms(), t1;
+  int n = fv_front(cap, (int)words, vid_fm ? FV_FM : FV_AM);
+  t1 = A->ms();
+  fv_sync((const uint16_t *)cap, n, &sy, prof);
+  if (ms_fr) *ms_fr = (int32_t)(t1 - t0);
+  if (ms_sy) *ms_sy = (int32_t)(A->ms() - t1);
+  return n;
+}
+
+__attribute__((unused)) static void say_sync(int32_t b, int32_t fr, int32_t sm) {
+  ln_start("vid sync");
+  ln_kv("b", b);
+  ln_kv("ok", sy.ok);
+  ln_kv("z", sy.z10);
+  ln_kv("snr", sy.snr10);
+  ln_kv("tip", sy.tip);
+  ln_kv("blk", sy.blank);
+  ln_kv("nz", sy.noise);
+  ln_kv("lines", sy.lines);
+  ln_kv("vl", sy.vline);
+  ln_kv("edge", sy.edge_q);
+  ln_kv("fr", fr);
+  ln_kv("sy", sm);
+  ln_end();
+}
+
+__attribute__((unused)) static void say_row(const char *what, int32_t num, const uint8_t *p, int nibbles) {
+  ln_start(what);
+  *lp++ = ' ';
+  lp = mm_int(lp, num);
+  *lp++ = ' ';
+  for (int i = 0; i < FV_W; i++) lp = nibbles ? mm_hex(lp, p[i] >> 4, 1) : mm_hex(lp, p[i], 2);
+  ln_end();
+}
+
+__attribute__((unused)) static int stop_asked(void) { return A->poll() != 0 || (A->keys() & 0xFFu) == MM_KEY_EXIT; }
+
+/* ---- 0: the probe ---- */
+#if VID_MODE == 0
+static int run_probe(void) {
+  static const uint32_t sizes[] = {
+      512,
+      2048,
+      4096,
+      8192,
+      12288,
+      16384,
+  };
+  for (unsigned k = 0; k < sizeof sizes / sizeof sizes[0]; k++) {
+    uint32_t w = sizes[k];
+    int32_t fr = 0, sm = 0, tk;
+    if (w > cap_words) break;
+    for (int rep = 0; rep < 3; rep++) {
+      tk = grab(w, 0);
+      say_levels(w, tk);
+      if (tk < 0) return -2;
+      if (w >= 2048) {
+        demod(w, &fr, &sm);
+        say_sync((int32_t)w, fr, sm);
+      }
+      A->delay_us(200000);
+      if (stop_asked()) return 1;
+    }
+  }
+#if VID_REARM
+  {
+    static const uint32_t gaps_us[] = {
+        100000,
+        20000,
+        5000,
+        1000,
+        200,
+        50,
+        0,
+    };
+    for (unsigned g = 0; g < sizeof gaps_us / sizeof gaps_us[0]; g++) {
+      int32_t a, b;
+      uint32_t ta, tb;
+      ln_start("vid rearm try");
+      ln_kv("gap", (int32_t)gaps_us[g]);
+      ln_end();
+      A->delay_us(100000);
+      a = grab(4096, &ta);
+      if (gaps_us[g]) A->delay_us(gaps_us[g]);
+      b = grab(4096, &tb);
+      ln_start("vid rearm");
+      ln_kv("gap", (int32_t)gaps_us[g]);
+      ln_kv("a", a);
+      ln_kv("b", b);
+      ln_kv("dt", (int32_t)(tb - ta));
+      ln_end();
+      if (a < 0 || b < 0 || stop_asked()) break;
+    }
+  }
+#endif
+  return 0;
+}
+#endif
+
+/* ---- 1: strips with their rows ---- */
+#if VID_MODE == 1
+static int run_strips(void) {
+  int dumps = 0;
+  uint32_t t_end = A->ms() + VID_RUN_S * 1000u;
+  for (int32_t b = 0; dumps < VID_DUMPS && (int32_t)(A->ms() - t_end) < 0; b++) {
+    int32_t fr, sm;
+    if (grab(cap_words, 0) < 0) return -2;
+    int n = demod(cap_words, &fr, &sm);
+    say_sync(b, fr, sm);
+    if (sy.ok && sy.vline >= 0) {
+      for (int32_t i = 0; i < sy.lines; i++) {
+        int32_t lnum = fv_field_line(&sy, i, 1);
+        fv_pixels((const uint16_t *)cap, n, &sy, i, px);
+        say_row("vid row", lnum, px, 0);
+        if (stop_asked()) return 1;
+      }
+      dumps++;
+    }
+    if (stop_asked()) return 1;
+    A->delay_us(20000 + 7000u * (uint32_t)(b % 5));   /* land elsewhere in the field next time */
+  }
+  return dumps ? 0 : 3;
+}
+#endif
+
+/* ---- 2: live on the glass ---- */
+#if VID_MODE == 2
+static uint8_t pic[FV_H][FV_W];
+static uint16_t rgb[FV_W];
+
+static void draw_rows(int r0, int r1) {
+  if (r1 < r0) return;
+  A->px_begin(0, r0, FV_W, r1 - r0 + 1);
+  for (int r = r0; r <= r1; r++) {
+    for (int x = 0; x < FV_W; x++) {
+      uint32_t g = pic[r][x];
+      rgb[x] = (uint16_t)((g >> 3) << 11 | (g >> 2) << 5 | (g >> 3));
+    }
+    A->px_put(rgb, FV_W);
+  }
+  A->px_end();
+}
+
+/* the status line under the picture: 5 x 5 capitals 6 px apart, yellow on near black */
+static void status(const char *s) {
+  static uint16_t row[FV_W];
+  int len = 0;
+  while (s[len] && len < FV_W / 6) len++;
+  A->px_begin(0, FV_H, FV_W, 8);
+  for (int y = 0; y < 8; y++) {
+    for (int x = 0; x < FV_W; x++) {
+      int c = x / 6, dx = x % 6, gy = y - 2, on = 0;
+      if (c < len && dx < 5 && gy >= 0 && gy < 5 && s[c] >= ' ' && s[c] <= '_')
+        on = SF_55[s[c] - ' '][gy] >> (4 - dx) & 1;
+      row[x] = on ? 0xFFE0u : 0x0841u;
+    }
+    A->px_put(row, FV_W);
+  }
+  A->px_end();
+}
+
+static char *put_khz(char *p, uint32_t khz) {      /* 2410000 -> "2410.0" */
+  p = mm_int(p, (int32_t)(khz / 1000u));
+  *p++ = '.';
+  p = mm_int(p, (int32_t)(khz % 1000u / 100u));
+  *p = 0;
+  return p;
+}
+
+static int run_live(void) {
+  uint32_t khz = VID_KHZ, t_end = A->ms() + VID_RUN_S * 1000u, t_say = A->ms() + 2000u;
+  uint32_t phi = 0, per = TQ_FIELD, last_anchor = 0;
+  int have_phi = 0, strip = 0, frames = 0, bursts = 0, anchors = 0, locked = 0, integ = VID_INTEG;
+  int hold = 0, frozen = 0, k_prev = 0;
+  int32_t zlast = 0;
+  char st[32], *p;
+  for (int r = 0; r < FV_H; r++)
+    for (int x = 0; x < FV_W; x++) pic[r][x] = 0;
+  draw_rows(0, FV_H - 1);
+  while ((int32_t)(A->ms() - t_end) < 0) {
+    uint32_t ts, key;
+    int32_t first = 1;
+    if (A->poll()) return 1;
+    key = A->keys();
+    {
+      int k = (int)(key & 0xFFu);
+      if (k != k_prev && k != (int)MM_KEY_NONE) {
+        if (k == (int)MM_KEY_EXIT) return 0;
+        if (k == (int)MM_KEY_UP || k == (int)MM_KEY_DOWN) {
+          khz += k == (int)MM_KEY_UP ? 100u : (uint32_t)-100;
+          b13_tune(khz - FV_IF / 1000u);
+          have_phi = 0;
+        }
+        if (k == 0x32) vid_fm = !vid_fm;               /* 2 */
+        if (k == 0x23 && integ > 0) integ--;           /* 4 */
+        if (k == 0x21 && integ < 4) integ++;           /* 6 */
+      }
+      k_prev = k;
+      hold = (key & MM_PTT_A) != 0;
+    }
+    if (VID_FREEZE_S && !frozen && (int32_t)(A->ms() - (t_end - VID_RUN_S * 1000u + VID_FREEZE_S * 1000u)) >= 0) {
+      frozen = 1;                         /* the picture held, and said */
+      ln_start("vid frozen");
+      ln_kv("frames", frames);
+      ln_end();
+      for (int r = 0; r < FV_H; r++) {
+        say_row("vid pic", r, pic[r], 1);
+        if (A->poll()) return 1;
+      }
+    }
+    if (frozen || hold) continue;
+    /* where the next burst goes: line 1 (to see the V-sync) every ninth, else a strip */
+    if (have_phi) {
+      uint32_t start_line = strip == 0 ? 1u : 18u + 30u * (uint32_t)(strip - 1);
+      uint32_t now = t2_now() << 8, target = phi + (start_line - 2u) * TQ_LINE;
+      int32_t ahead = (int32_t)(target - now);
+      while (ahead < 3 * 256) ahead += (int32_t)per, target += per;
+      while ((int32_t)((t2_now() << 8) - target) < 0) {}
+      first = (int32_t)start_line - 1;
+    }
+    if (grab(cap_words, &ts) < 0) return -2;
+    bursts++;
+    {
+      int n = demod(cap_words, 0, 0);
+      int r0 = FV_H, r1 = -1;
+      zlast = sy.z10;
+      if (!sy.ok) {
+        locked = 0;
+        if (have_phi && (int32_t)((ts << 8) - last_anchor) > 64 * TQ_FIELD) have_phi = 0;
+        continue;
+      }
+      /* each line's start in Q8 ticks: the burst's start, then 1/128 tick a word */
+      uint32_t t0q = (ts << 8) + 30u;
+      if (sy.vline >= 0) {                 /* an anchor: line 1's time, and the field's length */
+        uint32_t ph = t0q + (uint32_t)((sy.edge_q + sy.vline * FV_LINE_Q) / 64) - 3u * TQ_LINE;
+        if (have_phi) {
+          int32_t d = (int32_t)(ph - phi), nf = (d + (int32_t)per / 2) / (int32_t)per;
+          if (nf > 0 && nf < 64) {
+            int32_t pn = d / nf;
+            if (pn > TQ_FIELD - TQ_FIELD / 2000 && pn < TQ_FIELD + TQ_FIELD / 2000)
+              per = (uint32_t)((int32_t)per + (pn - (int32_t)per) / 4);
+          }
+        }
+        phi = ph;
+        last_anchor = ph;
+        have_phi = 1;
+        anchors++;
+      }
+      locked = have_phi;
+      for (int32_t i = 0; i < sy.lines; i++) {
+        int32_t lnum;
+        if (have_phi) {                   /* the line's number from its time since line 1 */
+          uint32_t tl = t0q + (uint32_t)((sy.edge_q + i * FV_LINE_Q) / 64);
+          int32_t d = (int32_t)(tl - phi) % (int32_t)per;
+          if (d < 0) d += (int32_t)per;
+          lnum = (d + TQ_LINE / 2) / TQ_LINE % FV_LINES + 1;
+        } else {
+          lnum = fv_field_line(&sy, i, first);
+        }
+        if (lnum < FV_FIRST || lnum > FV_LAST) continue;
+        int r = (lnum - FV_FIRST) / 2;
+        fv_pixels((const uint16_t *)cap, n, &sy, i, px);
+        fv_blend(pic[r], px, integ < 1 ? 1 : integ);
+        if (r < r0) r0 = r;
+        if (r > r1) r1 = r;
+      }
+      if (have_phi) draw_rows(r0, r1);
+      if (have_phi && ++strip > 8) strip = 0, frames++;
+    }
+    if ((int32_t)(A->ms() - t_say) >= 0) {
+      static int frames_said;
+      int32_t f10 = (frames - frames_said) * 10000 / 2000;
+      frames_said = frames;
+      t_say += 2000u;
+      ln_start("vid");
+      ln_kv("fps", f10);
+      ln_kv("lock", locked);
+      ln_kv("z", zlast);
+      ln_kv("bursts", bursts);
+      ln_kv("anchors", anchors);
+      ln_kv("per", (int32_t)per);
+      ln_end();
+      p = put_khz(st, khz);
+      p = mm_put(p, vid_fm ? " FM " : " AM ");
+      p = mm_put(p, locked ? "LOCK " : "SCAN ");
+      p = mm_int(p, f10 / 10);
+      *p++ = '.';
+      p = mm_int(p, f10 % 10);
+      p = mm_put(p, " Z");
+      mm_int(p, zlast / 10);
+      status(st);
+    }
+  }
+  return 0;
+}
+#endif
+
+int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
+  int rc;
+  A = api;
+  cap = (uint32_t *)(((uintptr_t)ram + 7u) & ~(uintptr_t)7u);
+  cap_words = (ram_len - 8u) / 4u;
+  if (cap_words > VID_WORDS) cap_words = VID_WORDS;
+  t2_last = T2_CNT & 0xFFFFu;
+  b13_open();
+  b13_tune(VID_KHZ - FV_IF / 1000u);
+  ln_start("vid ready");
+  ln_kv("khz", (int32_t)VID_KHZ);
+  ln_kv("lo", (int32_t)(VID_KHZ - FV_IF / 1000u));
+  ln_kv("words", (int32_t)cap_words);
+  ln_kv("ram", (int32_t)ram_len);
+  lp = mm_put(lp, vid_fm ? " mode=fm" : " mode=am");
+  ln_end();
+  {                                       /* the floor before any picture: one grab through it all */
+    int32_t tk = grab(cap_words, 0), fr = 0, sm = 0;
+    say_levels(cap_words, tk);
+    if (tk >= 0) {
+      demod(cap_words, &fr, &sm);
+      say_sync(-1, fr, sm);
+    }
+  }
+  for (uint32_t t = A->ms(); A->ms() - t < VID_WAIT_S * 1000u;)
+    if (stop_asked()) break;
+#if VID_MODE == 0
+  rc = run_probe();
+#elif VID_MODE == 1
+  rc = run_strips();
+#else
+  rc = run_live();
+#endif
+  b13_close();
+  ln_start("vid end");
+  ln_kv("rc", rc);
+  ln_end();
+  return rc;
+}

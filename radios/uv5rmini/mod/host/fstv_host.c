@@ -1,0 +1,250 @@
+/* fstv_host.c: the Mini's FSTV demodulator (mod/fstv_core.h) on the host, against fields made
+ * here the way tools/fstv_card.py makes them (the same timing and levels; a simpler picture:
+ * eight grey bars, 8-pixel stripes, a checkerboard), as the Mini's tap would give them: 6 MS/s
+ * I/Q, the carrier FV_IF above the LO and a few kHz off, the mirror 3 dB down, a DC offset,
+ * noise, small integers. Bursts start anywhere in the field; the checks: the sync found, the
+ * V-sync numbering the lines rightly, the bars in order, the stripes and the checkerboard there.
+ *
+ *   cc -O2 -std=c11 -I radios/uv5rmini/mod radios/uv5rmini/mod/host/fstv_host.c -lm -o fstv_host
+ *   ./fstv_host [--pgm OUT.pgm]           (the decoded test picture, for a look)
+ *   ./fstv_host --words FILE [--fm] [--first N]   (a burst of raw tap words: decode it, print the
+ *                                         sync and its rows; N the field line its first line is, when
+ *                                         it holds no V-sync)
+ * SPDX-License-Identifier: MIT */
+#include <math.h>
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "fstv_core.h"
+
+#define SPL 381                          /* samples a line at 6 MS/s */
+#define FIELD (SPL * FV_LINES)
+#define BURST 12288
+
+static int fails;
+#define CHECK(c, ...) do { if (!(c)) { printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); fails++; } } while (0)
+
+static uint8_t card(int r, int c) {
+  if (r < 30) return (uint8_t)(255 * (c / 16) / 7);
+  if (r < 80) return (c / 4) % 2 ? 255 : 0;           /* 8-pixel stripes */
+  return ((r - 80) / 8 + c / 8) % 2 ? 255 : 0;
+}
+
+/* the field's level (sync tip 1.0 .. white 0.15) at sample n (6 MS/s), sharp edged */
+static double level(long n) {
+  long ln = (n / SPL) % FV_LINES + 1, k = n % SPL;
+  double t = k / 6.0, hl = 63.5 / 2;
+  if (ln <= 3 || (ln >= 7 && ln <= 9)) return fmod(t, hl) < 2.3 ? 1.0 : 0.75;
+  if (ln >= 4 && ln <= 6) return fmod(t, hl) < 27.05 ? 1.0 : 0.75;
+  if (t < 4.7) return 1.0;
+  if (ln < FV_FIRST || ln > FV_LAST || t < 9.4 || t >= 62.0) return 0.75;
+  {
+    int r = (int)(ln - FV_FIRST) / 2, c = (int)((t - 9.4) / 52.6 * 128);
+    if (c > 127) c = 127;
+    return 0.70 - 0.55 * card(r, c) / 255.0;
+  }
+}
+
+static uint32_t rng = 12345;
+static double gauss(void) {
+  double u, v;
+  rng = rng * 1664525u + 1013904223u;
+  u = ((rng >> 8) + 1.0) / 16777217.0;
+  rng = rng * 1664525u + 1013904223u;
+  v = (rng >> 8) / 16777216.0;
+  return sqrt(-2 * log(u)) * cos(2 * M_PI * v);
+}
+
+/* a burst of tap words from sample `start` of the repeating field */
+static void tap(uint32_t *w, int nw, long start, double amp, double noise, int fm, double off_hz) {
+  static double v[BURST + 16];
+  for (int i = 0; i < nw + 16; i++) {    /* the video, a 7-tap average (~0.9 MHz first null) */
+    double s = 0;
+    for (int k = -3; k <= 3; k++) s += level(start + i - 8 + k);
+    v[i] = s / 7;
+  }
+  double ph = 0;
+  for (int i = 0; i < nw; i++) {
+    double a, re, im, n = (double)(start + i);
+    double lev = v[i + 8];
+    if (fm) {
+      double dev = 1.25e6 * (1.0 - 2.0 * (lev - 0.15) / 0.85);
+      ph += 2 * M_PI * (dev + FV_IF + off_hz) / FV_FS;
+      a = amp;
+    } else {
+      ph = 2 * M_PI * (FV_IF + off_hz) * n / FV_FS;
+      a = amp * lev;
+    }
+    re = a * cos(ph);
+    im = a * sin(ph);
+    /* the mirror 3 dB down, a DC offset, the noise */
+    double mr = 0.7 * re, mi = -0.7 * im;
+    int32_t I = (int32_t)lround(re + mr + 180 + noise * gauss());
+    int32_t Q = (int32_t)lround(im + mi - 120 + noise * gauss());
+    w[i] = fv_pack(I, Q);
+  }
+}
+
+static uint32_t buf[BURST];
+static uint32_t prof[FV_PROF];
+
+typedef struct {
+  int ok, vline, lines, rows, right;
+  int32_t snr10, z10;
+} result_t;
+
+/* decode one burst into pic (rows found are blended in with weight 2^-k); first_line: the field
+   line the burst starts in (to check the numbering) */
+static result_t decode(uint8_t pic[FV_H][FV_W], long start, double amp, double noise, int fm, int k) {
+  result_t r = {0};
+  fv_sync_t s;
+  uint8_t px[FV_W];
+  tap(buf, BURST, start, amp, noise, fm, 23e3);
+  int n = fv_front(buf, BURST, fm ? FV_FM : FV_AM);
+  fv_sync((const uint16_t *)buf, n, &s, prof);
+  r.ok = s.ok;
+  r.vline = s.vline;
+  r.lines = s.lines;
+  r.snr10 = s.snr10;
+  r.z10 = s.z10;
+  if (!s.ok) return r;
+  /* the true field line of burst line i: its sync edge's time, from the burst's first word */
+  for (int i = 0; i < s.lines; i++) {
+    long t = start + FV_HALF + (long)(((int64_t)(s.edge_q + i * FV_LINE_Q) * 2) / FV_Q);
+    long truth = ((t + SPL / 2) / SPL) % FV_LINES + 1;
+    int32_t ln = fv_field_line(&s, i, (int32_t)(((start + FV_HALF) / SPL) % FV_LINES) + 1);
+    if (s.vline >= 0) r.right += ln == truth;
+    if (ln < FV_FIRST || ln > FV_LAST) continue;
+    fv_pixels((const uint16_t *)buf, n, &s, i, px);
+    fv_blend(pic[(ln - FV_FIRST) / 2], px, k);
+    r.rows++;
+  }
+  return r;
+}
+
+/* span: the least white-bar minus black-bar a picture must show (a weak AM picture is greyer: the
+   noise lifts the envelope's mean most where the carrier is weakest, at white) */
+static void check_picture(uint8_t pic[FV_H][FV_W], int r0, int r1, const char *what, int tol, int span) {
+  int bars[8];
+  for (int b = 0; b < 8; b++) {
+    int s = 0, c = 0;
+    for (int r = 4; r < 26; r++)
+      if (r >= r0 && r < r1)
+        for (int x = 16 * b + 5; x < 16 * b + 11; x++) s += pic[r][x], c++;
+    bars[b] = c ? s / c : -1;
+  }
+  if (r0 < 26 && r1 > 4) {
+    int mono = 1;
+    for (int b = 1; b < 8; b++) mono &= bars[b] > bars[b - 1] - tol;
+    CHECK(mono && bars[7] - bars[0] > span, "%s: bars %d %d %d %d %d %d %d %d", what, bars[0], bars[1], bars[2],
+          bars[3], bars[4], bars[5], bars[6], bars[7]);
+  }
+  if (r0 < 70 && r1 > 40) {              /* stripes: dark and light columns apart */
+    int on = 0, offc = 0, c = 0;
+    for (int r = 40; r < 70; r++)
+      if (r >= r0 && r < r1)
+        for (int x = 8; x < 120; x += 8) on += pic[r][x + 5], offc += pic[r][x + 1], c++;
+    CHECK(c && (on - offc) / c > 60, "%s: stripes %d vs %d", what, c ? on / c : 0, c ? offc / c : 0);
+  }
+}
+
+static void write_pgm(const char *path, uint8_t pic[FV_H][FV_W]) {
+  FILE *f = fopen(path, "wb");
+  if (!f) return;
+  fprintf(f, "P5\n%d %d\n255\n", FV_W, FV_H);
+  fwrite(pic, 1, FV_W * FV_H, f);
+  fclose(f);
+}
+
+static int words_file(const char *path, int fm, int first) {
+  FILE *f = fopen(path, "rb");
+  static uint32_t w[65536];
+  static uint8_t px[FV_W];
+  fv_sync_t s;
+  int nw;
+  if (!f) return 2;
+  nw = (int)fread(w, 4, 65536, f);
+  fclose(f);
+  int n = fv_front(w, nw, fm ? FV_FM : FV_AM);
+  fv_sync((const uint16_t *)w, n, &s, prof);
+  printf("words %d env %d ok %d edge_q %d tip %d blank %d noise %d snr10 %d lines %d vline %d\n", nw, n, s.ok,
+         s.edge_q, s.tip, s.blank, s.noise, s.snr10, s.lines, s.vline);
+  for (int i = 0; i < s.lines; i++) {
+    fv_pixels((const uint16_t *)w, n, &s, i, px);
+    printf("row %d line %d:", i, fv_field_line(&s, i, first));
+    for (int p = 0; p < FV_W; p++) printf("%02x", px[p]);
+    printf("\n");
+  }
+  return 0;
+}
+
+int main(int argc, char **argv) {
+  static uint8_t pic[FV_H][FV_W];
+  const char *pgm = 0;
+  for (int a = 1; a < argc; a++) {
+    if (!strcmp(argv[a], "--pgm") && a + 1 < argc) pgm = argv[++a];
+    else if (!strcmp(argv[a], "--words") && a + 1 < argc) {
+      int fm = 0, first = 1;
+      for (int b = a + 2; b < argc; b++) {
+        if (!strcmp(argv[b], "--fm")) fm = 1;
+        else if (!strcmp(argv[b], "--first") && b + 1 < argc) first = atoi(argv[++b]);
+      }
+      return words_file(argv[a + 1], fm, first);
+    }
+  }
+  /* 1. strong AM, a burst from the field's start: V-sync seen, lines numbered, rows 0-6 */
+  {
+    result_t r = decode(pic, 0, 60, 2, 0, 0);
+    CHECK(r.ok && r.vline >= 0 && r.right == r.lines, "am line 1: ok %d vline %d right %d of %d", r.ok, r.vline,
+          r.right, r.lines);
+    printf("am burst at line 1: snr %d.%d, vline %d, %d lines numbered right of %d, %d picture rows\n",
+           r.snr10 / 10, r.snr10 % 10, r.vline, r.right, r.lines, r.rows);
+  }
+  /* 2. strong AM, the whole picture in 32-line strips, numbered from the true start line */
+  memset(pic, 0, sizeof pic);
+  for (int st = 18; st < 240; st += 30) {
+    result_t r = decode(pic, (long)st * SPL + 77, 60, 2, 0, 0);
+    CHECK(r.ok && r.rows > 20, "am strip %d: ok %d rows %d", st, r.ok, r.rows);
+  }
+  check_picture(pic, 0, FV_H, "am strong", 4, 200);
+  if (pgm) write_pgm(pgm, pic);
+  /* 3. weak AM: one strip of bars, eight bursts blended (the card is still) */
+  {
+    memset(pic, 0, sizeof pic);
+    int ok = 0;
+    result_t r = {0};
+    for (int k = 0; k < 8; k++) {
+      r = decode(pic, (long)18 * SPL + 1000 * k, 12, 10, 0, k ? 2 : 0);
+      ok += r.ok;
+    }
+    printf("am weak (amp 12, noise 10 a sample): %d of 8 bursts synced, snr %d.%d, z %d.%d\n", ok, r.snr10 / 10,
+           r.snr10 % 10, r.z10 / 10, r.z10 % 10);
+    CHECK(ok >= 7, "am weak: %d of 8 synced", ok);
+    check_picture(pic, 0, 30, "am weak, 8 blended", 12, 40);
+  }
+  /* 4. narrowband FM (+-1.25 MHz), moderate noise */
+  {
+    memset(pic, 0, sizeof pic);
+    result_t r = decode(pic, 0, 40, 8, 1, 0);
+    CHECK(r.ok && r.vline >= 0 && r.right == r.lines, "fm line 1: ok %d vline %d right %d of %d", r.ok, r.vline,
+          r.right, r.lines);
+    for (int st = 18; st < 240; st += 30) decode(pic, (long)st * SPL + 5, 40, 8, 1, 0);
+    check_picture(pic, 0, FV_H, "fm", 6, 200);
+    printf("fm: snr %d.%d, vline %d\n", r.snr10 / 10, r.snr10 % 10, r.vline);
+  }
+  /* 5. nothing but noise: no sync */
+  {
+    for (int i = 0; i < BURST; i++) buf[i] = fv_pack((int32_t)lround(10 * gauss()), (int32_t)lround(10 * gauss()));
+    fv_sync_t s;
+    int n = fv_front(buf, BURST, FV_AM);
+    fv_sync((const uint16_t *)buf, n, &s, prof);
+    CHECK(!s.ok, "noise synced (z10 %d)", s.z10);
+    printf("noise only: z %d.%d, ok %d\n", s.z10 / 10, s.z10 % 10, s.ok);
+  }
+  printf(fails ? "fstv_host: %d FAILED\n" : "fstv_host: all passed\n", fails);
+  return fails != 0;
+}
