@@ -172,6 +172,11 @@ xo_correction stay. v0.39 (2024-10-15, Linux 6.1), installed 11-16 with this scr
   experimental/digital simplex channel, and 223.440 MHz, 1.25 m simplex (Jeff, 2026-12-09), for
   any job under a whole-bench claim,
   gain at most -30 dB, the signal within 12.5 kHz of the channel.
+- Standing 13 cm band (BAND13 / PREFIX_OK in tools/bench_jeff_ok.py, Jeff's standing OK
+  2026-12-13 17:51Z, until 2027-01-31): any job whose id begins `mini-13cm-` may send any test
+  signal (CW, packets, other modes) anywhere in 2400-2450 MHz at gain -10 or lower, under a
+  whole-bench claim, the TX LO and image within 600 kHz of the band. The same OK covers the Mini's
+  Bluetooth transmitter at its lowest step in that band, AG7EW ID first and last.
 - Gain at most -30 dB. The default -60 is about -55 dBm into the antenna, plenty for an HT a
   metre or two away.
 - Only under the bench's PTT lock and owner check (`tools/k6_bench.py`, the same ones the

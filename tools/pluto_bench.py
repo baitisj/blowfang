@@ -223,7 +223,7 @@ def check_tx(hz, offset, gain, if_hz=0):
         else:
             ok = bool(JEFF_OK) and jo.allows(JEFF_OK, hz, gain) and \
                 all(jo.allows(JEFF_OK, f, span_hz=jo.SPAN_HZ) for f in (lo, image))
-            why = f"job {JEFF_OK}: {jo.OK[JEFF_OK]['why']}" if ok else ""
+            why = f"job {JEFF_OK}: {jo.entry(JEFF_OK)['why']}" if ok else ""
         if not ok:
             raise SystemExit(f"refusing: transmit only in {TX_LO_MIN}..{TX_LO_MAX} Hz (asked {hz}, LO {lo},"
                              f" image {image}); outside 70 cm needs Jeff's OK (tools/bench_jeff_ok.py)")
@@ -959,7 +959,7 @@ def cmd_adv(a):
         raise SystemExit("refusing: --channels from 37,38,39")
     if not (TX_LO_MIN <= a.hz <= TX_LO_MAX):
         import bench_jeff_ok as jo       # outside 70 cm: the OK must name packets, not only a marker
-        if not (JEFF_OK and jo.OK.get(JEFF_OK, {}).get("packets")):
+        if not (JEFF_OK and (jo.entry(JEFF_OK) or {}).get("packets")):
             raise SystemExit(f"refusing: packets on {a.hz} Hz need an OK that names them"
                              " (bench_jeff_ok.py \"packets\": True)")
     if not (0 <= a.check <= ADV_CHECK_MAX_S):
