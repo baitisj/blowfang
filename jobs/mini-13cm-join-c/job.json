@@ -1,0 +1,52 @@
+{
+ "id": "mini-13cm-join-c",
+ "who": "btsdrprobe",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:btjoin-c.m5u",
+   "sha256": "7b580905eb72ce7d41e9447e01ca912d9d676755b0f9db225eafce40c3b2a20f",
+   "seconds": 230,
+   "timeout": 300,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "bt man s=3\\b",
+   "file": "mini-system.out",
+   "seconds": 300
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "2405000000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "wait",
+   "pattern": "MODULE (END|HUNG)",
+   "file": "mini-system.out",
+   "seconds": 300
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  }
+ ]
+}
