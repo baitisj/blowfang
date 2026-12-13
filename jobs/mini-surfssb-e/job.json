@@ -1,0 +1,46 @@
+{
+ "id": "mini-surfssb-e",
+ "who": "surfssb",
+ "freq_mhz": "bench",
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:surfssb-e.m5u",
+   "sha256": "e287242834e5dbaf6a62617c6a04bd794c7ff3ad469f7fdf843b257dcfa8f3b1",
+   "seconds": 520,
+   "timeout": 560,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "surf 2m",
+   "seconds": 330
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 75
+  }
+ ]
+}
