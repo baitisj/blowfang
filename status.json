@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-btpkthi-d",
-   "who": "btrx",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-btpkthi-d",
+  "who": "btrx",
+  "since": "2026-12-13T06:57:57Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-13T06:57:50Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "module running",
   "since": "2026-12-13T04:38:29Z"
  },
- "updated": "2026-12-13T06:57:50Z"
+ "updated": "2026-12-13T06:57:57Z"
 }
