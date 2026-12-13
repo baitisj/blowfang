@@ -1,12 +1,69 @@
 {
  "id": "mini-surfssb-c",
- "status": "running",
- "since": "2026-12-13T20:45:32Z",
+ "who": "surfssb",
+ "started": "2026-12-13T20:45:34Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-13T20:45:34Z",
+   "ended": "2026-12-13T20:45:34Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-13T20:45:34Z",
+   "ended": "2026-12-13T20:45:36Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-13T20:45:36Z",
+   "ended": "2026-12-13T20:48:27Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-13T20:48:27Z",
+   "ended": "2026-12-13T20:48:47Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-13T20:48:47Z",
+   "ended": "2026-12-13T20:50:56Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-13T20:50:56Z",
+   "ended": "2026-12-13T20:52:11Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-51fc54802624",
+ "head": "51fc548026243d99362a648bbeadf9ce13833481",
+ "ended": "2026-12-13T20:53:11Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c3fc729c852f1b565a9473c868b673b8582569ab",
   "path": "jobs/mini-surfssb-c"
  },
  "runner_commit": "51fc548026243d99362a648bbeadf9ce13833481",
- "updated": "2026-12-13T20:45:32Z"
+ "updated": "2026-12-13T20:53:12Z"
 }
