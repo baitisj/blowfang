@@ -1,0 +1,64 @@
+2026-12-13T07:36:51Z job mini-btpkt37hi-c by btrx, checkout /home/baitisj/blowfang-work/worktrees/inbox-1c910bcbf2d0 at 1c910bcbf2d05eff5d072916f7b8544711aafd89
+2026-12-13T07:36:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c910bcbf2d0/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-13T07:36:51Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=088 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=17602627 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-13T07:36:51Z   {
+2026-12-13T07:36:51Z    "bat": "741",
+2026-12-13T07:36:51Z    "batt_mv": 8058,
+2026-12-13T07:36:51Z    "batt_n8": 185,
+2026-12-13T07:36:51Z    "batt_raw": 741,
+2026-12-13T07:36:51Z    "bop": "225",
+2026-12-13T07:36:51Z    "build": 10,
+2026-12-13T07:36:51Z    "bus": "09",
+2026-12-13T07:36:51Z    "cal": "1",
+2026-12-13T07:36:51Z    "dbm_est": -106,
+2026-12-13T07:36:51Z    "hz": "440850000",
+2026-12-13T07:36:51Z    "icrc": "5607",
+2026-12-13T07:36:51Z    "key": "FF",
+2026-12-13T07:36:51Z    "keys": "none",
+2026-12-13T07:36:51Z    "lcdfault": "0",
+2026-12-13T07:36:51Z    "lv": "088",
+2026-12-13T07:36:51Z    "mod": "2",
+2026-12-13T07:36:51Z    "mon": "0",
+2026-12-13T07:36:51Z    "ms": "17602627",
+2026-12-13T07:36:51Z    "mv": "8058",
+2026-12-13T07:36:51Z    "nor": "C46015",
+2026-12-13T07:36:51Z    "pa_most": 180,
+2026-12-13T07:36:51Z    "pam": "B4",
+2026-12-13T07:36:51Z    "ptt": "0",
+2026-12-13T07:36:51Z    "r30": "BFF1",
+2026-12-13T07:36:51Z    "rf": "4829",
+2026-12-13T07:36:51Z    "rf_chip_ok": true,
+2026-12-13T07:36:51Z    "spi": "41BB07FF",
+2026-12-13T07:36:51Z    "spi_id": "83760F",
+2026-12-13T07:36:51Z    "sq": "0",
+2026-12-13T07:36:51Z    "tkf": "0",
+2026-12-13T07:36:51Z    "tune": "1",
+2026-12-13T07:36:51Z    "tx_power_ok": 1,
+2026-12-13T07:36:51Z    "wd": "1C"
+2026-12-13T07:36:51Z   }
+2026-12-13T07:36:51Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=088 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=17602627 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-13T07:36:51Z step 1 (mini.system) rc=0
+2026-12-13T07:36:51Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c910bcbf2d0/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-btpkt37hi-c/btrx-u.m5u 540
+2026-12-13T07:36:53Z step 2 (mini.system) rc=0
+2026-12-13T07:40:40Z seen /br s=3 / in /home/baitisj/blowfang-work/runs/queue/mini-btpkt37hi-c/mini-system.out
+2026-12-13T07:40:40Z step 3 (wait) rc=0
+2026-12-13T07:41:10Z step 4 (wait) rc=0
+2026-12-13T07:41:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c910bcbf2d0/tools/pluto_bench.py --as btrx --jeff-ok mini-btpkt37hi-c adv --hz 2402000000 --gain -10 --seconds 40 --channels 37 --gap-ms 0.5 --check 1
+outside 70 cm under Jeff's OK, job mini-btpkt37hi-c: Jeff's OK 2026-12-13 00:55Z (decision card): BLE-style packets from the Pluto on 2402.000 MHz (13 cm, BLE channel 37) at gain -10 or lower, named AG7EW, ID first and last, to 12-19, for the Mini's untouched Bluetooth receiver
+adv: 'AG7EW' from C2:41:47:37:45:57, channels 37 whitening, 57803 rounds of 0.7 ms, 47.4 s on 2402000000 Hz (LO 2402000000.0), gain -10.0 dB, RF on, soft edges, own RX check 1 s
+start 07:41:11Z
+end 07:41:59Z: 47.4 s of signal in 48.7 s (kept up)
+adv check: 1.00 s heard by the Pluto's own RX: 1131 packets right as sent (offset 531 Hz, dev 239549 Hz, level -16.3 dBFS), 0 right mirrored, floor -50.2 dBFS
+2026-12-13T07:42:02Z step 5 (pluto) rc=0
+2026-12-13T07:42:22Z step 6 (wait) rc=0
+2026-12-13T07:42:22Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c910bcbf2d0/tools/pluto_bench.py --as btrx --jeff-ok mini-btpkt37hi-c adv --hz 2402000000 --gain -20 --seconds 40 --channels 37 --gap-ms 0.5 --check 1
+outside 70 cm under Jeff's OK, job mini-btpkt37hi-c: Jeff's OK 2026-12-13 00:55Z (decision card): BLE-style packets from the Pluto on 2402.000 MHz (13 cm, BLE channel 37) at gain -10 or lower, named AG7EW, ID first and last, to 12-19, for the Mini's untouched Bluetooth receiver
+adv: 'AG7EW' from C2:41:47:37:45:57, channels 37 whitening, 57803 rounds of 0.7 ms, 47.4 s on 2402000000 Hz (LO 2402000000.0), gain -20.0 dB, RF on, soft edges, own RX check 1 s
+start 07:42:23Z
+end 07:43:12Z: 47.4 s of signal in 48.8 s (kept up)
+adv check: 1.00 s heard by the Pluto's own RX: 1202 packets right as sent (offset 549 Hz, dev 241035 Hz, level -25.9 dBFS), 0 right mirrored, floor -58.9 dBFS
+2026-12-13T07:43:15Z step 7 (pluto) rc=0
+2026-12-13T07:44:35Z seen /MODULE END/ in /home/baitisj/blowfang-work/runs/queue/mini-btpkt37hi-c/mini-system.out
+2026-12-13T07:44:35Z step 8 (wait) rc=0
+2026-12-13T07:44:50Z step 9 (wait) rc=0
+2026-12-13T07:44:50Z job mini-btpkt37hi-c done
