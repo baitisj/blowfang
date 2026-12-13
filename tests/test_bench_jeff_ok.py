@@ -283,3 +283,16 @@ def test_bt13_level_hunt_runs():
     assert "mini-btlvl-k" not in jo.OK
     assert jo.entry("mini-btlvl5-j", today=datetime.date(2026, 12, 19)) is not None
     assert jo.entry("mini-btlvl5-j", today=datetime.date(2026, 12, 20)) is None
+
+
+def test_bt13_cw_marker_2402():
+    """Jeff 2026-12-13 17:49Z: a CW marker on 2402.000 MHz at -10 or lower, to 12-19, these ids only"""
+    day = datetime.date(2026, 12, 13)
+    for c in "abcdefghij":
+        assert jo.allows(f"mini-btcw-{c}", 2_402_000_000, -10, today=day)
+        assert not jo.allows(f"mini-btcw-{c}", 2_405_000_000, -10, today=day)
+        assert not jo.OK[f"mini-btcw-{c}"].get("packets")
+    assert not jo.allows("mini-btcw-a", 2_402_000_000, -9, today=day)
+    assert "mini-btcw-k" not in jo.OK
+    assert jo.entry("mini-btcw-j", today=datetime.date(2026, 12, 19)) is not None
+    assert jo.entry("mini-btcw-j", today=datetime.date(2026, 12, 20)) is None
