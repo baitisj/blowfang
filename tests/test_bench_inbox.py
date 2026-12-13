@@ -152,6 +152,16 @@ def test_materialize_rewrites_names():
     assert "tools_commit" not in m and m["inbox"] == {"commit": "c"} and "sources" not in m
 
 
+def test_app_data_travels_with_its_module():
+    # mini.system store: the app's data is a job: file like its module (job mini-apps-4bd2263-a
+    # was refused "no job:sotto.ovl" when only the module went up)
+    j = J("a", {"do": "mini.system", "ask": "store", "slot": 3, "name": "SOTTO", "module": "job:s.m5u",
+                "sha256": "0" * 64, "data": "job:s.ovl", "data_sha256": "1" * 64})
+    assert ("job:", "s.ovl") in bi.job_refs(j)
+    m = bi.materialize(j, "/w/runs/inbox/a", "/w/runs/queue/a", "/w/worktrees/inbox-x", None, {"commit": "c"})
+    assert m["steps"][0]["data"] == "/w/runs/inbox/a/s.ovl"
+
+
 # ---- a job's round trip ----
 
 def test_job_round_trip(env, monkeypatch):
