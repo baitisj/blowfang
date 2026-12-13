@@ -241,8 +241,16 @@ static const band_t BANDS[] = {
     {430000000u, 450000000u, 440000000u, ST_25K, 3, 0, "70cm"},
     {462550000u, 467725000u, 465137500u, ST_12K5, 4, 0, "GMRS"},
     {156000000u, 162550000u, 162475000u, ST_25K, 3, 0, "MAR/WX"},
-    {118000000u, 137000000u, 127500000u, ST_25K, 3, 1, "AIR"}};
+    {118000000u, 137000000u, 127500000u, ST_25K, 3, 1, "AIR"},
+#ifdef SURF_MORE_BANDS
+    SURF_MORE_BANDS             /* (a radio's own: the UV-5R Mini's 13 cm, SURF_13CM) */
+#endif
+};
+#ifdef SURF_MORE_BANDS
+#define NBANDS (6 + SURF_N_MORE)
+#else
 #define NBANDS 6
+#endif
 
 /* SURF_LEVEL_HOOK(hz, us, &d) (a radio's, defined with surf_hk, surf_hk_dbm and surf_bk_lo
    before this file is included; the UV-5R Mini's FFT, radios/uv5rmini/mod/surf.c -D
@@ -252,6 +260,9 @@ static const band_t BANDS[] = {
    the next read. A read of the middle with the chip already there is its level now, with no retune and
    no hush (Jeff, 2026-12-11: the sweeps should "not interfere with reception") */
 #ifdef SURF_LEVEL_HOOK
+#ifndef SURF_HOOK_MID
+#define SURF_HOOK_MID(hz) 0     /* nonzero: the middle's reads asked too (a band the chip can't reach) */
+#endif
 static uint32_t surf_hk_hz;     /* the last hooked read's frequency */
 /* after a hooked read, a settled one there: the hook again, as a settled read (a peak's confirm
    is then a read of its own, not the quick read once more) */
@@ -284,7 +295,7 @@ static void am_gain(sf_t *s, int g);
 static int read_hz(sf_t *s, uint32_t hz, uint32_t us) {
 #ifdef SURF_LEVEL_HOOK
   surf_hk = 0;
-  if (hz != s->cen && SURF_LEVEL_HOOK(hz, us, &surf_hk_dbm)) {
+  if ((hz != s->cen || SURF_HOOK_MID(hz)) && SURF_LEVEL_HOOK(hz, us, &surf_hk_dbm)) {
     surf_hk = 1;
     surf_hk_hz = hz;
     kp_peek(s);
