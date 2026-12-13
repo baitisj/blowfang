@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "mini-btpkt37hi-c",
+  "who": "btrx",
+  "since": "2026-12-13T07:36:49Z"
+ },
  "waiting": [
-  {
-   "id": "mini-btpkt37hi-c",
-   "who": "btrx",
-   "not_before": null
-  },
   {
    "id": "mini-btpkt37hi-d",
    "who": "btrx",
@@ -63,5 +62,5 @@
   "last": "busy",
   "since": "2026-12-13T07:29:32Z"
  },
- "updated": "2026-12-13T07:36:42Z"
+ "updated": "2026-12-13T07:36:49Z"
 }
