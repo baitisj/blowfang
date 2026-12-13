@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 346,
+  "sha256": "1b56ef13f1a6dd4a175660513a8b47a80ef101c6f2e2d30a84af487f401f6207",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-fmdiag-b/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 8393,
+  "sha256": "1eb43dac20826e285f6b48425137e8eef88bf45ff6a1febb176f4ea60c347059",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-fmdiag-b/mini-system.out"
+ }
+]
