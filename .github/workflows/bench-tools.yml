@@ -94,6 +94,7 @@ jobs:
             tests/test_bench_runner.py \
             tests/test_bench_tnc.py \
             tests/test_pluto_bench.py \
+            tests/test_pluto_fstv.py \
             tests/test_pluto_fw.py \
             tests/test_pluto_minilink.py \
             tests/test_pluto_parrot.py \
