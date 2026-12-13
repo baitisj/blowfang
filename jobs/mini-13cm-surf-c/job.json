@@ -1,0 +1,46 @@
+{
+ "id": "mini-13cm-surf-c",
+ "who": "surf13",
+ "freq_mhz": "bench",
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:surf13-c.m5u",
+   "sha256": "b17860a5ef2cb6b79e5f95886997d1f78920337b16bf857102143b9107d49100",
+   "seconds": 520,
+   "timeout": 560,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "surf 13cm|b13 ",
+   "seconds": 330
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "2405000000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 75
+  }
+ ]
+}
