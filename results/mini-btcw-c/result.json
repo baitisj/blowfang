@@ -1,12 +1,73 @@
 {
  "id": "mini-btcw-c",
- "status": "running",
- "since": "2026-12-13T18:33:20Z",
+ "who": "btrx",
+ "started": "2026-12-13T18:33:22Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-13T18:33:22Z",
+   "ended": "2026-12-13T18:33:22Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-13T18:33:22Z",
+   "ended": "2026-12-13T18:33:24Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-13T18:33:24Z",
+   "ended": "2026-12-13T18:37:06Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-13T18:37:06Z",
+   "ended": "2026-12-13T18:37:21Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-13T18:37:21Z",
+   "ended": "2026-12-13T18:39:30Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-13T18:39:30Z",
+   "ended": "2026-12-13T18:39:53Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-13T18:39:53Z",
+   "ended": "2026-12-13T18:40:08Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b4f97ba866a6",
+ "head": "b4f97ba866a6afcbec989e7af369e27bd219a99c",
+ "ended": "2026-12-13T18:40:08Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no bat= in its report: a system image before image 7"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3c1b76d02540b15c22a26740d6666d0a7e12a75f",
   "path": "jobs/mini-btcw-c"
  },
  "runner_commit": "b4f97ba866a6afcbec989e7af369e27bd219a99c",
- "updated": "2026-12-13T18:33:20Z"
+ "updated": "2026-12-13T18:40:34Z"
 }
