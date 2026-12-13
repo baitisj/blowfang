@@ -14,9 +14,14 @@
    "id": "mini-13cm-join-a",
    "who": "btsdrprobe",
    "not_before": null
+  },
+  {
+   "id": "mini-13cm-surf-a",
+   "who": "surf13",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-13T20:26:54Z",
+ "last_poll": "2026-12-13T20:30:59Z",
  "error": null,
  "update": null,
  "battery": {
@@ -62,5 +67,5 @@
   "last": "busy",
   "since": "2026-12-13T20:06:28Z"
  },
- "updated": "2026-12-13T20:26:54Z"
+ "updated": "2026-12-13T20:30:59Z"
 }
