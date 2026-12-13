@@ -126,6 +126,17 @@ BT13PKT_LVL_2405 = dict(
         " Mini's receive-level hunt",
 )
 
+# A plain CW marker (FM carrier, no audio, MCW ID first and last) on 2402.000 MHz (Jeff 2026-12-13
+# 17:49Z, decision card: "Yes, CW at -10 to 12-19"): with the Pluto's packets the Mini's raw RX tap
+# only shifted its DC (run mini-btlvl-a); a steady tone shows whether it is a narrow zero-IF path.
+BT13CW = dict(
+    BT13,
+    hz=2_402_000_000,
+    gain_max=-10.0,
+    why="Jeff's OK 2026-12-13 17:49Z (decision card): a CW marker from the Pluto on 2402.000 MHz (13 cm)"
+        " at gain -10 or lower, ID first and last, to 12-19, for the Mini's raw receive tap",
+)
+
 # No OK takes the Pluto above this, whatever its gain_max says (the tools' own cap is -30 dB; an
 # entry may raise it for its job only, to here at most).
 GAIN_CEILING = -10.0
@@ -195,6 +206,16 @@ OK = {
     "mini-btlvl5-h": BT13PKT_LVL_2405,
     "mini-btlvl5-i": BT13PKT_LVL_2405,
     "mini-btlvl5-j": BT13PKT_LVL_2405,
+    "mini-btcw-a": BT13CW,
+    "mini-btcw-b": BT13CW,
+    "mini-btcw-c": BT13CW,
+    "mini-btcw-d": BT13CW,
+    "mini-btcw-e": BT13CW,
+    "mini-btcw-f": BT13CW,
+    "mini-btcw-g": BT13CW,
+    "mini-btcw-h": BT13CW,
+    "mini-btcw-i": BT13CW,
+    "mini-btcw-j": BT13CW,
 }
 
 
