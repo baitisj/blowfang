@@ -1012,6 +1012,15 @@ FSTV_HALF_BW = {               # what must stay inside the OK's band either side
 FSTV_MAX_S = 140.0             # the picture; with the two IDs a send stays under the bench's 150 s
 FSTV_CHECK_MAX_S = 2.0
 FSTV_CHECK_GAIN = 10           # --check: RX gain, dB (the TX is next door)
+# --check's RX LO sits this far under the carrier: the AD9363's RX DC tracking takes out whatever
+# lands on 0 Hz, and for AM/VSB that is the carrier (the envelope comes out as garbage, run
+# mini-13cm-vid-c: lock 5%). NBFM's carrier carries nothing at DC, and its +-2 MHz would not fit
+# 4 MS/s off centre, so it stays on the carrier
+FSTV_CHECK_IF = {
+    "am": 500_000,
+    "vsb": 500_000,
+    "nbfm": 0,
+}
 
 
 def fstv_chunks(ident, fields, n):
@@ -1061,7 +1070,7 @@ def cmd_fstv(a):
     import k6_bench as kb
     chk = None
     with kb.ptt_lock():
-        rx = {"rx_hz": a.hz, "rx_gain": a.check_gain, "rx_bw": FSTV_TX_BW} if a.check else {}
+        rx = {"rx_hz": a.hz - FSTV_CHECK_IF[a.mode], "rx_gain": a.check_gain, "rx_bw": FSTV_TX_BW} if a.check else {}
         setup(FSTV_RATE, tx_hz=lo, gain=a.gain, uri=a.uri, tx_bw=FSTV_TX_BW, **rx)
         if a.check:      # after the ID and a second of picture
             chk = AdvCheck(a.check, len(ident) / FS_TRACK + 1.0, a.uri, rate=FSTV_RATE)
@@ -1088,7 +1097,7 @@ def fstv_check(chk, mode, out=None):
         print(f"fstv check: no capture ({chk.err or 'nothing read'})", flush=True)
         return None
     x = np.frombuffer(chk.raw, np.int16).astype(np.float32)
-    r = fr.receive(x[0::2] + 1j * x[1::2], FSTV_RATE, mode)
+    r = fr.receive(x[0::2] + 1j * x[1::2], FSTV_RATE, mode, FSTV_CHECK_IF[mode])
     print("fstv check: " + fr.summary(r), flush=True)
     if out:
         if r["picture"] is not None:
