@@ -141,6 +141,8 @@ builds, its argv), with a test, never a command the job sends.
   The one exception: a job named in tools/bench_jeff_ok.py (Jeff's one-off OK, by PR) may send its
   entry's frequency with a Pluto step, under a whole-bench claim, until the entry's last day.
   Standing channels (CHANNELS there, now 145.750 MHz on 2 m and 223.440 MHz on 1.25 m) are open to any job the same way.
+  A standing band (PREFIX_OK there, now 2400-2450 MHz at -10 to 2027-01-31) is open the same way to
+  any job whose id begins with its prefix (`mini-13cm-`).
 - K6 images keyed with `~/.config/sotto/k6-mod.key` (k6_install writes it over the placeholder;
   k6_update needs the keyed build); modules signed with it (`--key-file` comes from the runner).
 - Never flash acd06ba, a1a86f9 or 35e982f. Every staged file's sha256 is in the job and checked

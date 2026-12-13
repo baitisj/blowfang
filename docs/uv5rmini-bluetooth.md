@@ -423,6 +423,42 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   every grab). The tap shows that a signal is there and nothing of its shape: a narrow path near
   zero frequency, or a level. (Every grab tripped the trigger on its one zero sample, and the hex
   load slowed the module until the watchdog ended it after "br end".)
+- **The raw tap is complex I/Q at 6 MS/s** (run mini-btcw-a, 12-13: the Pluto's CW carrier on
+  2402.000 MHz at -10, the table's 2402 entry copied over the advertising channels, its word 1
+  stepped -1000..+1000 kHz with `-D BR_SWEEP=1`, 256-word grabs in hex every second, set-up variant
+  3): each word is one complex sample, **I in bits 15-0 and Q in bits 31-16** (both signed, equal
+  means), at **6.000 MS/s** (fitted from the carrier's move). The carrier sat at +1.5 MHz (fs/4)
+  with the table untouched and moved exactly 1 kHz down for each 1 kHz the entry moved up, about
+  19 dB over the median bin of a 256-point FFT; with the Pluto off it was gone. Modes 0 and 1 both
+  carry it (mode 1 with less noise). The rows above that found "no waveform" read each word's two
+  halves as one real stream, and every "brw" line had lost 10 of its 32 words (a cable line holds
+  206 characters): `BR_HEX_PER` (16) now fits a line.
+- **Spectra on the radio** (`-D BR_SPEC=1`): each 512-word grab (mode `BR_SPEC_MODE`, 1) goes
+  through SURF's I/Q pan arithmetic (`iqpan_core.h`: mean out, Hann, scale, 512-point FFT, 11.7 kHz a
+  bin); each bin's dB is averaged and said every `BR_SPEC_S` seconds (4) and at each sweep step:
+  "brf N s= khz= n= base=" then 8 lines of 64 hex bytes, half a dB each over base (eighths of a dB),
+  -3 MHz first. `-D BR_SWEEP_LIST=2` steps the entry -1500..+4500 kHz in 250s, so a carrier on
+  BR_MHZ crosses the whole 6 MHz.
+  Run mini-btcw-b (grabs every 100 ms): the spectra came out (carrier 25 dB over the floor), but
+  the layer's scan **stopped for good when the Pluto came on** (no more adverts or controller
+  posts), so the table steps never reached the radio and the carrier stayed at +1.5 MHz. Grabs
+  that often break the scan.
+  Run mini-btcw-c (grabs every second, 2-3 a spectrum): the scan carried on and the carrier
+  followed every step from IF -2.75 to +2.75 MHz at 20-26 dB over the floor: **about 5.5 MHz is
+  usable per tuning**. Its mirror (the image, at minus the IF) is only 0-3 dB weaker within
+  about +-1.5 MHz of the middle and 10-20 dB weaker out at +-2 to +-2.75 MHz. The quiet floor
+  rises about 5 dB from -0.75 to +1.5 MHz. A band scope has to tell images apart, for example
+  by keeping, for each frequency, the lower reading from two tunings 1-2 MHz apart.
+- **First band scope** (`-D BR_SCOPE=1 -D BR_SPEC=1 -D BR_SPEC_S=3 -D BR_GRAB_MS=1000`): nothing
+  sent by the Mini; the entry copied over the advertising channels steps 2402-2480 MHz by 2 MHz,
+  3 s each ("br scope i mhz F"), one spectrum a step, so each MHz is seen by about three tunings
+  (one sweep ~2 minutes). Run mini-btcw-d (Pluto CW on 2402.000 at -10 for part of it): the
+  lowest of each 100 kHz cell's looks is the reading. It drops a spur at a fixed IF that shows in
+  every tuning (a spike every 2 MHz at x.5 MHz in the highest look) and most images. The marker
+  showed where it was on; the rest of the band read within about 5 dB of the floor (no Wi-Fi hump
+  in 2-3 grabs of 85 us a step). The scan stayed alive: adverts came back each time the sweep
+  passed 2402. Sensitivity is low: the Pluto at -10, close by, reads about 25 dB over the floor
+  at the LE layer's fixed gain.
 - **I/Q estimator** (`-D BR_EST=1`, run mini-btpkthi-f): the block at 0x1CFDC0 already holds
   `btrx_iqtrim`'s set-up (0x23230120) after JieLi's calibration, and once started it stays busy
   (0x1CFDD8 bit 26) while the layer receives: it needs the trim's own loop-back, not a level here.

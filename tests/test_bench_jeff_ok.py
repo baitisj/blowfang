@@ -296,3 +296,23 @@ def test_bt13_cw_marker_2402():
     assert "mini-btcw-k" not in jo.OK
     assert jo.entry("mini-btcw-j", today=datetime.date(2026, 12, 19)) is not None
     assert jo.entry("mini-btcw-j", today=datetime.date(2026, 12, 20)) is None
+
+
+def test_standing_13cm_band():
+    """Jeff 2026-12-13 17:51Z: any job id "mini-13cm-*" may use the Pluto in 2400-2450 MHz at -10 or
+    lower, packets included, to 2027-01-31"""
+    day = datetime.date(2026, 12, 13)
+    for hz in (2_400_000_000, 2_402_000_000, 2_425_000_000, 2_450_000_000):
+        assert jo.allows("mini-13cm-scope-a", hz, -10, today=day)
+    assert not jo.allows("mini-13cm-scope-a", 2_399_999_000, -10, today=day)
+    assert not jo.allows("mini-13cm-scope-a", 2_450_001_000, -10, today=day)
+    assert jo.allows("mini-13cm-x", 2_450_300_000, span_hz=jo.SPAN_HZ, today=day)  # an LO or image near the edge
+    assert not jo.allows("mini-13cm-scope-a", 2_405_000_000, -9, today=day)
+    assert jo.gain_cap("mini-13cm-scope-a", -30.0, today=day) == -10.0
+    assert jo.entry("mini-13cm-scope-a", today=day)["packets"] is True
+    assert jo.entry("mini-13cm-", today=day) is None                # the prefix alone is no id
+    assert jo.entry("mini-13c-a", today=day) is None
+    assert not jo.allows("mini-13cm-a", 2_480_000_000, -10, today=day)          # BLE ch 39: outside
+    assert jo.entry("mini-13cm-a", today=datetime.date(2027, 1, 31)) is not None
+    assert jo.entry("mini-13cm-a", today=datetime.date(2027, 2, 1)) is None
+    assert jo.entry("mini-13cm-a", rig="ic7100", today=day) is None

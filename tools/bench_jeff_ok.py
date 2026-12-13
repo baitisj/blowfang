@@ -137,6 +137,26 @@ BT13CW = dict(
         " at gain -10 or lower, ID first and last, to 12-19, for the Mini's raw receive tap",
 )
 
+# STANDING 13 cm OK (Jeff 2026-12-13 17:51Z, decision card "Yes, 2400-2450 MHz standing OK", after "Can we work to reduce these prompts and
+# increase automation?"): any job whose id begins with a PREFIX_OK key may use the Pluto anywhere in
+# the entry's lo..hi (any test signal, packets included) at its gain_max or lower, ID first and last
+# (the tools' own MCW ID), each send under the tools' own cap, until the day given. An entry with
+# "lo"/"hi" is a band; its "hz" is only its middle.
+BAND13 = {
+    "lo": 2_400_000_000,
+    "hi": 2_450_000_000,
+    "hz": 2_425_000_000,
+    "until": "2027-01-31",
+    "gain_max": -10.0,
+    "packets": True,
+    "why": "Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto (gain -10 or lower) and"
+           " the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm),"
+           " AG7EW ID first and last, 150 s cap a send, to 2027-01-31",
+}
+PREFIX_OK = {
+    "mini-13cm-": BAND13,
+}
+
 # No OK takes the Pluto above this, whatever its gain_max says (the tools' own cap is -30 dB; an
 # entry may raise it for its job only, to here at most).
 GAIN_CEILING = -10.0
@@ -221,8 +241,11 @@ OK = {
 
 def entry(job_id, today=None, rig="pluto"):
     """the job's entry for `rig` (an entry without "rig" is the Pluto's) while its day has not
-    passed, else None"""
-    e = OK.get(str(job_id or ""))
+    passed, else None: its own id's, or a standing band's whose prefix the id begins with"""
+    jid = str(job_id or "")
+    e = OK.get(jid)
+    if e is None and jid:
+        e = next((b for p, b in PREFIX_OK.items() if jid.startswith(p) and len(jid) > len(p)), None)
     if e is None or e.get("rig", "pluto") != rig:
         return None
     today = today or datetime.date.today()
@@ -251,6 +274,11 @@ def allows(job_id, hz, gain=None, today=None, span_hz=0, rig="pluto"):
     channel) at TX gain `gain` (the Pluto's; None: not checked)?"""
     chans = (channel(hz, span_hz),) if rig == "pluto" else ()
     for e in (entry(job_id, today, rig),) + chans:
-        if e is not None and abs(hz - e["hz"]) <= span_hz and (gain is None or gain <= e["gain_max"]):
+        if e is None or not (gain is None or gain <= e["gain_max"]):
+            continue
+        if "lo" in e:                    # a standing band: hz inside it (LO and image within span_hz)
+            if e["lo"] - span_hz <= hz <= e["hi"] + span_hz:
+                return True
+        elif abs(hz - e["hz"]) <= span_hz:
             return True
     return False
