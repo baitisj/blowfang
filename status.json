@@ -9,8 +9,19 @@
   "who": "surfssb",
   "since": "2026-12-13T20:06:47Z"
  },
- "waiting": [],
- "last_poll": "2026-12-13T20:08:50Z",
+ "waiting": [
+  {
+   "id": "mini-13cm-man-a",
+   "who": "btsdrprobe",
+   "not_before": null
+  },
+  {
+   "id": "mini-13cm-man-b",
+   "who": "btsdrprobe",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-13T20:10:53Z",
  "error": null,
  "update": null,
  "battery": {
@@ -56,5 +67,5 @@
   "last": "busy",
   "since": "2026-12-13T20:06:28Z"
  },
- "updated": "2026-12-13T20:08:50Z"
+ "updated": "2026-12-13T20:10:53Z"
 }
