@@ -296,6 +296,8 @@ jobs:
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bttx.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/bttx.c -D BX_LL=0 -D BT_CTLR_MODE=5 \
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bttxdut.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/bttx.c -D BX_ADV_MS=10000 \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bttxadv.m5u"
           # its receiver (mod/btrx.c): the link layer's scan moved to 2405 MHz, counting the
           # Pluto's BLE-style packets; with and without the raw DMA grabs
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btrx.c \
