@@ -1,0 +1,69 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=089 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=15717115 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "225",
+ "build": 10,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -106,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "089",
+ "mod": "2",
+ "mon": "0",
+ "ms": "15717115",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module bttx-iq.m5u: 47744 bytes, serial 6B1E43B6, 500 lines
+   running, serial 6B1E43B6
+   module 07:08:58.831: ble up t=1352 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=4880 irq=000000c0
+   module 07:08:58.932: ble adv t=1453 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9760 irq=000000c0
+   module 07:08:59.033: ble irq n=0 rx=0 evn=0 icfg=02270700 was=02270400 ipm=0 lock=0 on=0000 pend=0000 fin=0 ck=0
+   module 07:08:59.033: ble cfg n=3 110:6r 93:29r 93:29w
+   module 07:08:59.133: ble osc was=331dda4d l=11 r=11 now=331dda4d cap=11
+   module 07:08:59.334: bx regs idle isr 0 00006001 0000f046 00000046 00003e3e 0000001e 00001414 00000000 00000000 00000000 00000000 321023f6 80808080 00000001 0001f950 00000000 000c0081
+   module 07:08:59.334: bx armed 2405 ch 1 step 0
+   module 07:09:07.157: bx tab 4 000000f0 0642aaaa 00000096
+   module 07:09:07.258: bx tab 4 000000f0 06435555 00000096
+   module 07:09:07.358: bx regs on isr 124 00006001 0000f046 00000046 00003e3e 0000001e 00001414 00000000 00008000 00000101 00000000 321c0300 00000000 00000001 0001f950 00000000 000c0081
+   module 07:09:07.459: bx hw 0001f974 b4 0001f990 0000 0000 d388 0c00 0228 bed6 8e89 0005 0000 0b14 0b14 0000 0000 2500 2500 0000
+   module 07:09:07.559: bx up busy 00000002
+   module 07:09:07.560: bx up closed
+   module 07:09:07.660: ble t=10154 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9808 irq=000000c0
+   module 07:09:12.279: bx iq 0 c08 321c0300
+   module 07:09:13.482: bx regs mid isr 5924 00006001 0000f046 00000046 00003e3e 0000001e 00001414 00000000 00008000 00000101 00000000 321c0300 00000000 00000001 0001f950 00000000 000c0081
+   module 07:09:16.288: bx iq 1 c08 321c0300
+   module 07:09:17.591: ble t=20115 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9808 irq=000000c0
+   module 07:09:20.297: bx iq 2 c08 32100000
+   module 07:09:24.407: bx iq rate 128575 in 3980 ms spin 80
+   module 07:09:24.407: bx iq 3 c08 321d2cb5
+   module 07:09:27.613: ble t=30138 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9808 irq=000000c0
+   module 07:09:28.316: bx iq rate 123432 in 3840 ms spin 80
+   module 07:09:28.316: bx iq 4 c08 321d2f4b
+   module 07:09:32.325: bx iq end
+   module 07:09:37.143: bx end keys 29 on_ms 25090 rc 1 1
+   module 07:09:37.444: ble end t=39970 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9808 irq=000000c0
+   module 07:09:37.544: ble irq n=40171 rx=0 evn=40171 icfg=02270500 was=02270400 ipm=0 lock=0 on=0000 pend=0000 fin=0 ck=0
+   module 07:09:37.644: ble rc 0 at 00000000 qfull 0 sem 1
+   module 07:09:37.645: ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0
+MODULE END 00000000 (30 lines of its own, 251.2 s with the upload)
