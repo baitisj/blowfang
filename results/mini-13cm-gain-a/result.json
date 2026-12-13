@@ -1,0 +1,12 @@
+{
+ "id": "mini-13cm-gain-a",
+ "status": "queued",
+ "queued": "2026-12-13T19:59:23Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "ae8cd33c45943e3283da0ca1e66904b1ab809425",
+  "path": "jobs/mini-13cm-gain-a"
+ },
+ "runner_commit": "51fc548026243d99362a648bbeadf9ce13833481",
+ "updated": "2026-12-13T19:59:23Z"
+}
