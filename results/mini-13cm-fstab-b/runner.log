@@ -1,0 +1,86 @@
+2026-12-13T23:23:11Z job mini-13cm-fstab-b by fstab, checkout /home/baitisj/blowfang-work/worktrees/inbox-243397061b08 at 243397061b088ce095923ce06cf04985f92fd71c
+2026-12-13T23:23:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-243397061b08/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-13T23:23:11Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=088 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1191380 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-13T23:23:11Z   {
+2026-12-13T23:23:11Z    "bat": "740",
+2026-12-13T23:23:11Z    "batt_mv": 8047,
+2026-12-13T23:23:11Z    "batt_n8": 185,
+2026-12-13T23:23:11Z    "batt_raw": 740,
+2026-12-13T23:23:11Z    "bop": "245",
+2026-12-13T23:23:11Z    "build": 10,
+2026-12-13T23:23:11Z    "bus": "0A",
+2026-12-13T23:23:11Z    "cal": "1",
+2026-12-13T23:23:11Z    "dbm_est": -106,
+2026-12-13T23:23:11Z    "hz": "440850000",
+2026-12-13T23:23:11Z    "icrc": "5607",
+2026-12-13T23:23:11Z    "key": "FF",
+2026-12-13T23:23:11Z    "keys": "none",
+2026-12-13T23:23:11Z    "lcdfault": "0",
+2026-12-13T23:23:11Z    "lv": "088",
+2026-12-13T23:23:11Z    "mod": "2",
+2026-12-13T23:23:11Z    "mon": "0",
+2026-12-13T23:23:11Z    "ms": "1191380",
+2026-12-13T23:23:11Z    "mv": "8047",
+2026-12-13T23:23:11Z    "nor": "C46015",
+2026-12-13T23:23:11Z    "pa_most": 180,
+2026-12-13T23:23:11Z    "pam": "B4",
+2026-12-13T23:23:11Z    "ptt": "0",
+2026-12-13T23:23:11Z    "r30": "BFF1",
+2026-12-13T23:23:11Z    "rf": "4829",
+2026-12-13T23:23:11Z    "rf_chip_ok": true,
+2026-12-13T23:23:11Z    "spi": "41BB07FF",
+2026-12-13T23:23:11Z    "spi_id": "83760F",
+2026-12-13T23:23:11Z    "sq": "0",
+2026-12-13T23:23:11Z    "tkf": "0",
+2026-12-13T23:23:11Z    "tune": "1",
+2026-12-13T23:23:11Z    "tx_power_ok": 1,
+2026-12-13T23:23:11Z    "wd": "1C"
+2026-12-13T23:23:11Z   }
+2026-12-13T23:23:11Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=088 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1191380 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-13T23:23:11Z step 1 (mini.system) rc=0
+2026-12-13T23:23:11Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-243397061b08/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-fstab-b/fstab-b.m5u 700
+2026-12-13T23:23:13Z step 2 (mini.system) rc=0
+2026-12-13T23:24:10Z seen /fs ready 2m/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-fstab-b/mini-system.out
+2026-12-13T23:24:10Z step 3 (wait) rc=0
+2026-12-13T23:24:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-243397061b08/tools/pluto_bench.py --as fstab --jeff-ok mini-13cm-fstab-b send /home/baitisj/blowfang-work/runs/inbox/mini-13cm-fstab-b/carrier-120s.wav --hz 145750000 --gain -30
+/home/baitisj/blowfang-work/worktrees/inbox-243397061b08/tools/pluto_bench.py:475: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.000 of full scale -> 0 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send carrier-120s.wav: 127.4 s on 145750000 Hz (LO 145750000.0), gain -30.0 dB, rate 2400000, RF on
+start 23:24:12Z
+end 23:26:20Z: 127.4 s of signal in 127.3 s (kept up)
+2026-12-13T23:26:20Z step 4 (pluto) rc=0
+2026-12-13T23:26:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-243397061b08/tools/pluto_bench.py --as fstab --jeff-ok mini-13cm-fstab-b send /home/baitisj/blowfang-work/runs/inbox/mini-13cm-fstab-b/carrier-120s.wav --hz 145750000 --gain -30
+/home/baitisj/blowfang-work/worktrees/inbox-243397061b08/tools/pluto_bench.py:475: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.000 of full scale -> 0 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send carrier-120s.wav: 127.4 s on 145750000 Hz (LO 145750000.0), gain -30.0 dB, rate 2400000, RF on
+start 23:26:21Z
+end 23:28:28Z: 127.4 s of signal in 127.3 s (kept up)
+2026-12-13T23:28:28Z step 5 (pluto) rc=0
+2026-12-13T23:28:28Z seen /fs ready 13/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-fstab-b/mini-system.out
+2026-12-13T23:28:28Z step 6 (wait) rc=0
+2026-12-13T23:28:29Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-243397061b08/tools/pluto_bench.py --as fstab --jeff-ok mini-13cm-fstab-b send /home/baitisj/blowfang-work/runs/inbox/mini-13cm-fstab-b/carrier-120s.wav --hz 2405000000 --gain -10
+/home/baitisj/blowfang-work/worktrees/inbox-243397061b08/tools/pluto_bench.py:475: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.000 of full scale -> 0 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, job mini-13cm-fstab-b: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto (gain -10 or lower) and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31
+send carrier-120s.wav: 127.4 s on 2405000000 Hz (LO 2405000000.0), gain -10.0 dB, rate 2400000, RF on
+start 23:28:30Z
+end 23:30:37Z: 127.4 s of signal in 127.3 s (kept up)
+2026-12-13T23:30:37Z step 7 (pluto) rc=0
+2026-12-13T23:30:37Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-243397061b08/tools/pluto_bench.py --as fstab --jeff-ok mini-13cm-fstab-b send /home/baitisj/blowfang-work/runs/inbox/mini-13cm-fstab-b/carrier-120s.wav --hz 2405000000 --gain -10
+/home/baitisj/blowfang-work/worktrees/inbox-243397061b08/tools/pluto_bench.py:475: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.000 of full scale -> 0 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, job mini-13cm-fstab-b: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto (gain -10 or lower) and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31
+send carrier-120s.wav: 127.4 s on 2405000000 Hz (LO 2405000000.0), gain -10.0 dB, rate 2400000, RF on
+start 23:30:38Z
+end 23:32:45Z: 127.4 s of signal in 127.3 s (kept up)
+2026-12-13T23:32:46Z step 8 (pluto) rc=0
+2026-12-13T23:32:58Z seen /fs end reset/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-fstab-b/mini-system.out
+2026-12-13T23:32:58Z step 9 (wait) rc=0
+2026-12-13T23:33:08Z step 10 (wait) rc=0
+2026-12-13T23:33:08Z job mini-13cm-fstab-b done
