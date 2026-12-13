@@ -1,0 +1,223 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08B sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=380349 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -105,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "08B",
+ "mod": "4",
+ "mon": "0",
+ "ms": "380349",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module surf13-f.m5u: 43056 bytes, serial 6B1F129E, 451 lines
+   running, serial 6B1F129E
+   module 21:51:21.140: fm ok
+   module 21:51:21.240: pan half ok 0 inv 0 odd 8
+   module 21:51:21.241: pan fft a 8192 sw 132 96 hw 132 96 flip 0
+   module 21:51:21.341: pan fft a 256 sw 102 65 hw 102 65 flip 0
+   module 21:51:21.442: pan fft hw 1 run 0 off8 0 ms64 hw 22 sw 336
+   module 21:51:21.542: pan dc 0 1
+   module 21:51:22.145: b13 look 2406900 mad 116 z 0 pk -153 40 mean 31
+   module 21:51:22.346: surf 13cm 2410.000 25k
+   module 21:51:22.848: b13 9 0 sfl -121 mid -174 top 2401280 -174
+   module 21:51:23.652: b13 look 2406900 mad 117 z 0 pk -183 39 mean 30
+   module 21:51:24.757: b13 look 2402850 mad 118 z 0 pk -189 43 mean 33
+   module 21:51:24.857: b13 55 0 sfl -125 mid -123 top 2418720 -105
+   module 21:51:25.761: b13 look 2402850 mad 119 z 0 pk -51 39 mean 31
+   module 21:51:26.965: b13 65 0 sfl -125 mid -117 top 2417501 -109
+   module 21:51:27.066: b13 look 2402850 mad 118 z 0 pk -192 37 mean 29
+   module 21:51:28.773: b13 look 2406900 mad 118 z 0 pk -214 39 mean 30
+   module 21:51:28.974: b13 57 0 sfl -125 mid -120 top 2418720 -104
+   module 21:51:29.777: b13 look 2406900 mad 112 z 0 pk -231 41 mean 30
+   module 21:51:30.782: b13 look 2406900 mad 115 z 0 pk 236 39 mean 29
+   module 21:51:30.983: b13 63 0 sfl -125 mid -121 top 2418720 -105
+   module 21:51:31.886: b13 look 2406900 mad 114 z 0 pk -70 37 mean 29
+   module 21:51:32.991: b13 look 2406900 mad 117 z 0 pk -78 37 mean 29
+   module 21:51:32.991: b13 66 0 sfl -125 mid -121 top 2418720 -105
+   module 21:51:34.297: b13 look 2402450 mad 118 z 0 pk -222 41 mean 33
+   module 21:51:35.000: b13 62 0 sfl -125 mid -121 top 2417501 -107
+   module 21:51:37.108: b13 46 0 sfl -125 mid -123 top 2417501 -107
+   module 21:51:39.116: b13 46 0 sfl -125 mid -123 top 2417501 -107
+   module 21:51:40.322: b13 look 2402850 mad 116 z 0 pk -61 41 mean 32
+   module 21:51:41.125: b13 52 0 sfl -125 mid -124 top 2417501 -108
+   module 21:51:43.133: b13 46 0 sfl -125 mid -124 top 2417501 -108
+   module 21:51:45.040: b13 46 0 sfl -125 mid -124 top 2417501 -108
+   module 21:51:45.844: b13 look 2402850 mad 120 z 0 pk -159 42 mean 33
+   module 21:51:47.149: b13 53 0 sfl -125 mid -116 top 2418720 -109
+   module 21:51:49.158: b13 46 0 sfl -125 mid -116 top 2418720 -109
+   module 21:51:51.166: b13 46 0 sfl -125 mid -116 top 2418720 -109
+   module 21:51:51.467: b13 look 2402850 mad 121 z 0 pk -227 40 mean 31
+   module 21:51:53.173: b13 54 0 sfl -125 mid -118 top 2418720 -106
+   module 21:51:55.178: b13 46 0 sfl -125 mid -118 top 2418720 -106
+   module 21:51:57.083: b13 look 2402850 mad 120 z 0 pk -170 36 mean 28
+   module 21:51:57.183: b13 46 0 sfl -125 mid -118 top 2418720 -106
+   module 21:51:59.189: b13 54 0 sfl -125 mid -121 top 2417501 -105
+   module 21:52:01.196: b13 46 0 sfl -125 mid -121 top 2417501 -105
+   module 21:52:02.801: b13 look 2402850 mad 116 z 0 pk -211 45 mean 36
+   module 21:52:03.202: b13 53 0 sfl -125 mid -117 top 2417501 -108
+   module 21:52:05.208: b13 46 0 sfl -125 mid -117 top 2417501 -108
+   module 21:52:07.214: b13 46 0 sfl -125 mid -117 top 2417501 -108
+   module 21:52:08.417: b13 look 2402850 mad 117 z 0 pk -70 41 mean 31
+   module 21:52:09.420: b13 57 0 sfl -126 mid -120 top 2417501 -104
+   module 21:52:09.520: b13 look 2402450 mad 114 z 0 pk 33 40 mean 31
+   module 21:52:11.126: b13 look 2402450 mad 116 z 0 pk -187 40 mean 31
+   module 21:52:11.326: b13 58 0 sfl -124 mid -117 top 2417501 -106
+   module 21:52:12.229: b13 look 2402450 mad 120 z 0 pk -95 38 mean 29
+   module 21:52:13.332: b13 look 2402450 mad 122 z 0 pk 253 36 mean 27
+   module 21:52:13.433: b13 66 0 sfl -124 mid -121 top 2417501 -107
+   module 21:52:14.436: b13 look 2402450 mad 116 z 0 pk -118 38 mean 30
+   module 21:52:15.439: b13 69 0 sfl -124 mid -115 top 2417501 -105
+   module 21:52:17.446: b13 73 0 sfl -124 mid -122 top 2418720 -104
+   module 21:52:19.451: b13 75 0 sfl -124 mid -126 top 2418720 -104
+   module 21:52:20.053: b13 look 2402850 mad 112 z 0 pk -208 41 mean 32
+   module 21:52:21.457: b13 65 0 sfl -124 mid -118 top 2418720 -108
+   module 21:52:23.463: b13 72 0 sfl -126 mid -119 top 2417501 -105
+   module 21:52:25.168: b13 look 2402850 mad 115 z 0 pk -51 40 mean 31
+   module 21:52:25.469: b13 70 0 sfl -126 mid -118 top 2435000 -104
+   module 21:52:26.271: b13 look 2402850 mad 120 z 0 pk -231 38 mean 29
+   module 21:52:27.376: b13 look 2402850 mad 115 z 0 pk -111 42 mean 33
+   module 21:52:27.576: b13 64 0 sfl -126 mid -123 top 2417501 -105
+   module 21:52:29.582: b13 44 0 sfl -126 mid -123 top 2417501 -105
+   module 21:52:31.589: b13 46 0 sfl -126 mid -123 top 2417501 -105
+   module 21:52:32.692: b13 look 2402850 mad 115 z 0 pk 187 39 mean 30
+   module 21:52:33.595: b13 52 0 sfl -126 mid -122 top 2417501 -108
+   module 21:52:35.600: b13 46 0 sfl -126 mid -122 top 2417501 -108
+   module 21:52:37.606: b13 46 0 sfl -126 mid -122 top 2417501 -108
+   module 21:52:38.208: b13 look 2402850 mad 117 z 0 pk -158 42 mean 33
+   module 21:52:39.612: b13 53 0 sfl -126 mid -121 top 2411935 -109
+   module 21:52:41.719: b13 46 0 sfl -126 mid -121 top 2411935 -109
+   module 21:52:43.725: b13 46 0 sfl -126 mid -121 top 2411935 -109
+   module 21:52:43.926: b13 look 2402850 mad 117 z 0 pk -234 40 mean 31
+   module 21:52:45.732: b13 53 0 sfl -126 mid -124 top 2417501 -103
+   module 21:52:47.737: b13 46 0 sfl -126 mid -124 top 2417501 -103
+   module 21:52:49.543: b13 look 2402850 mad 116 z 0 pk -212 42 mean 33
+   module 21:52:49.743: b13 47 0 sfl -126 mid -124 top 2417501 -103
+   module 21:52:51.750: b13 52 0 sfl -126 mid -123 top 2417501 -106
+   module 21:52:53.755: b13 46 0 sfl -126 mid -123 top 2417501 -106
+   module 21:52:55.260: b13 look 2402850 mad 121 z 0 pk -166 39 mean 30
+   module 21:52:55.862: b13 55 0 sfl -126 mid -124 top 2417501 -104
+   module 21:52:57.868: b13 46 0 sfl -126 mid -124 top 2417501 -104
+   module 21:52:59.874: b13 46 0 sfl -126 mid -124 top 2417501 -104
+   module 21:53:00.877: b13 look 2402850 mad 119 z 0 pk -79 39 mean 30
+   module 21:53:01.880: b13 53 0 sfl -126 mid -118 top 2417501 -107
+   module 21:53:03.886: b13 46 0 sfl -126 mid -118 top 2417501 -107
+   module 21:53:05.892: b13 46 0 sfl -126 mid -118 top 2417501 -107
+   module 21:53:06.494: b13 look 2402850 mad 118 z 0 pk -159 42 mean 33
+   module 21:53:07.898: b13 53 0 sfl -126 mid -121 top 2417501 -106
+   module 21:53:09.904: b13 46 0 sfl -126 mid -121 top 2417501 -106
+   module 21:53:11.910: b13 46 0 sfl -126 mid -121 top 2417501 -106
+   module 21:53:12.211: b13 look 2402850 mad 117 z 0 pk -169 39 mean 30
+   module 21:53:14.016: b13 53 0 sfl -126 mid -120 top 2417501 -105
+   module 21:53:16.022: b13 46 0 sfl -126 mid -120 top 2417501 -105
+   module 21:53:17.827: b13 look 2402850 mad 121 z 0 pk -231 42 mean 32
+   module 21:53:18.028: b13 46 0 sfl -126 mid -120 top 2417501 -105
+   module 21:53:20.034: b13 53 0 sfl -126 mid -119 top 2417501 -105
+   module 21:53:22.039: b13 46 0 sfl -126 mid -119 top 2417501 -105
+   module 21:53:23.544: b13 look 2402850 mad 120 z 0 pk -182 39 mean 30
+   module 21:53:24.045: b13 54 0 sfl -126 mid -121 top 2417501 -108
+   module 21:53:26.051: b13 46 0 sfl -126 mid -121 top 2417501 -108
+   module 21:53:28.057: b13 46 0 sfl -126 mid -121 top 2417501 -108
+   module 21:53:29.261: b13 look 2402850 mad 116 z 0 pk -245 40 mean 31
+   module 21:53:30.163: b13 53 0 sfl -126 mid -122 top 2417501 -107
+   module 21:53:32.169: b13 46 0 sfl -126 mid -122 top 2417501 -107
+   module 21:53:34.174: b13 46 0 sfl -126 mid -122 top 2417501 -107
+   module 21:53:34.877: b13 look 2402850 mad 119 z 0 pk -188 37 mean 29
+   module 21:53:36.180: b13 53 0 sfl -126 mid -118 top 2418720 -107
+   module 21:53:38.186: b13 46 0 sfl -126 mid -118 top 2418720 -107
+   module 21:53:40.192: b13 46 0 sfl -126 mid -118 top 2418720 -107
+   module 21:53:40.593: b13 look 2402850 mad 118 z 0 pk 180 41 mean 33
+   module 21:53:42.198: b13 53 0 sfl -126 mid -120 top 2417501 -104
+   module 21:53:44.204: b13 46 0 sfl -126 mid -120 top 2417501 -104
+   module 21:53:46.210: b13 look 2402850 mad 115 z 0 pk -192 40 mean 32
+   module 21:53:46.310: b13 46 0 sfl -126 mid -120 top 2417501 -104
+   module 21:53:48.316: b13 54 0 sfl -126 mid -123 top 2417501 -106
+   module 21:53:50.321: b13 46 0 sfl -126 mid -123 top 2417501 -106
+   module 21:53:51.926: b13 look 2402850 mad 116 z 0 pk -1 45 mean 35
+   module 21:53:52.328: b13 52 0 sfl -126 mid -114 top 2417501 -106
+   module 21:53:54.333: b13 48 0 sfl -126 mid -114 top 2428503 -102
+   module 21:53:56.339: b13 46 0 sfl -126 mid -114 top 2428503 -102
+   module 21:53:57.642: b13 look 2402850 mad 120 z 0 pk -124 40 mean 30
+   module 21:53:58.344: b13 53 0 sfl -126 mid -117 top 2417501 -105
+   module 21:54:00.350: b13 46 0 sfl -126 mid -117 top 2417501 -105
+   module 21:54:02.357: b13 46 0 sfl -126 mid -117 top 2417501 -105
+   module 21:54:03.161: b13 look 2402850 mad 119 z 0 pk -172 39 mean 30
+   module 21:54:04.465: b13 55 0 sfl -126 mid -116 top 2417501 -108
+   module 21:54:06.473: b13 46 0 sfl -126 mid -116 top 2417501 -108
+   module 21:54:08.482: b13 46 0 sfl -126 mid -116 top 2417501 -108
+   module 21:54:08.683: b13 look 2402850 mad 116 z 0 pk -183 41 mean 32
+   module 21:54:10.490: b13 54 0 sfl -126 mid -119 top 2417501 -105
+   module 21:54:12.498: b13 46 0 sfl -126 mid -119 top 2417501 -105
+   module 21:54:14.305: b13 look 2402850 mad 117 z 0 pk -161 41 mean 31
+   module 21:54:14.506: b13 47 0 sfl -126 mid -119 top 2417501 -105
+   module 21:54:16.514: b13 52 0 sfl -126 mid -122 top 2417501 -107
+   module 21:54:18.522: b13 46 0 sfl -126 mid -122 top 2417501 -107
+   module 21:54:20.028: b13 look 2402850 mad 114 z 0 pk -17 41 mean 31
+   module 21:54:20.530: b13 54 0 sfl -126 mid -125 top 2417501 -105
+   module 21:54:22.538: b13 45 0 sfl -126 mid -125 top 2417501 -105
+   module 21:54:24.547: b13 46 0 sfl -126 mid -125 top 2417501 -105
+   module 21:54:25.751: b13 look 2402850 mad 113 z 0 pk -123 41 mean 31
+   module 21:54:26.555: b13 53 0 sfl -126 mid -122 top 2417501 -106
+   module 21:54:28.563: b13 46 0 sfl -126 mid -122 top 2417501 -106
+   module 21:54:30.571: b13 46 0 sfl -126 mid -122 top 2417501 -106
+   module 21:54:31.374: b13 look 2402850 mad 115 z 0 pk -111 39 mean 31
+   module 21:54:32.579: b13 53 0 sfl -126 mid -120 top 2417501 -105
+   module 21:54:34.587: b13 46 0 sfl -126 mid -120 top 2417501 -105
+   module 21:54:36.595: b13 46 0 sfl -126 mid -120 top 2417501 -105
+   module 21:54:36.997: b13 look 2402850 mad 119 z 0 pk -222 38 mean 29
+   module 21:54:38.603: b13 54 0 sfl -126 mid -123 top 2417501 -107
+   module 21:54:40.611: b13 46 0 sfl -126 mid -123 top 2417501 -107
+   module 21:54:42.619: b13 look 2402850 mad 119 z 0 pk -113 41 mean 32
+   module 21:54:42.720: b13 46 0 sfl -126 mid -123 top 2417501 -107
+   module 21:54:44.728: b13 54 0 sfl -126 mid -120 top 2417501 -104
+   module 21:54:46.736: b13 46 0 sfl -126 mid -120 top 2417501 -104
+   module 21:54:48.342: b13 look 2402850 mad 115 z 0 pk -121 41 mean 31
+   module 21:54:48.744: b13 51 0 sfl -126 mid -117 top 2417501 -106
+   module 21:54:50.752: b13 48 0 sfl -126 mid -117 top 2417501 -106
+   module 21:54:52.761: b13 46 0 sfl -126 mid -117 top 2417501 -106
+   module 21:54:54.066: b13 look 2402850 mad 114 z 0 pk -109 41 mean 32
+   module 21:54:54.769: b13 54 0 sfl -126 mid -118 top 2417501 -104
+   module 21:54:56.878: b13 46 0 sfl -126 mid -118 top 2417501 -104
+   module 21:54:58.886: b13 46 0 sfl -126 mid -118 top 2417501 -104
+   module 21:54:59.690: b13 look 2402850 mad 115 z 0 pk -164 40 mean 30
+   module 21:55:00.895: b13 53 0 sfl -126 mid -121 top 2417501 -106
+   module 21:55:02.903: b13 46 0 sfl -126 mid -121 top 2417501 -106
+   module 21:55:04.911: b13 46 0 sfl -126 mid -121 top 2417501 -106
+   module 21:55:05.313: b13 look 2402850 mad 115 z 0 pk -143 39 mean 30
+   module 21:55:06.920: b13 54 0 sfl -126 mid -121 top 2417501 -106
+   module 21:55:08.928: b13 46 0 sfl -126 mid -121 top 2417501 -106
+   module 21:55:10.936: b13 46 0 sfl -126 mid -121 top 2417501 -106
+   module 21:55:11.037: b13 look 2402850 mad 115 z 0 pk -31 39 mean 31
+   module 21:55:12.944: b13 54 0 sfl -126 mid -116 top 2417501 -105
+   module 21:55:14.951: b13 46 0 sfl -126 mid -116 top 2417501 -105
+   module 21:55:16.658: b13 look 2402850 mad 119 z 0 pk -187 42 mean 31
+   module 21:55:16.960: b13 52 0 sfl -126 mid -119 top 2417501 -107
+   module 21:55:18.968: b13 47 0 sfl -126 mid -119 top 2417501 -107
+   module 21:55:19.972: end sw=43
+   module 21:55:19.972: fm end reset
+   module 21:55:27.804:  BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1097 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=737 mv=8014 cal=1 nor=C46015 pam=B4 icrc=5607
+MODULE HUNG 6B1F129E: the watchdog ended it and the image came back up (433.0 s)
