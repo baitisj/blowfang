@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 346,
+  "sha256": "a69ebadd15a9b19dbe942b1d8d21d6884d0d8d7f645f616615415dc2a172a72f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-surf-b/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 9582,
+  "sha256": "1b452bf4f2f08bccb6dad673f2ac171593046faa9c663264b5261cd16c886d0d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-surf-b/mini-system.out"
+ }
+]
