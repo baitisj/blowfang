@@ -254,3 +254,16 @@ def test_2402_packets_entry():
     assert not jo.allows("mini-btpkt37-a", 2_405_000_000, -30, today=day)
     assert not jo.allows("mini-btpkt-a", 2_402_000_000, -30, today=day)
     assert jo.gain_cap("mini-btpkt37-a", -30.0, today=day) == -30.0
+
+
+def test_2402_packets_hi_entry():
+    """Jeff 2026-12-13 00:55Z: packets on 2402.000 MHz at -10 or lower, to 12-19, these ids only"""
+    day = datetime.date(2026, 12, 13)
+    e = jo.OK["mini-btpkt37hi-a"]
+    assert e["packets"] is True and e["hz"] == 2_402_000_000
+    assert jo.allows("mini-btpkt37hi-a", 2_402_000_000, -10, today=day)
+    assert jo.gain_cap("mini-btpkt37hi-a", -30.0, today=day) == -10.0
+    assert not jo.allows("mini-btpkt37hi-a", 2_405_000_000, -10, today=day)
+    assert jo.gain_cap("mini-btpkt37-a", -30.0, today=day) == -30.0        # the -30 ids stay at -30
+    assert jo.entry("mini-btpkt37hi-f", today=datetime.date(2026, 12, 19)) is not None
+    assert jo.entry("mini-btpkt37hi-f", today=datetime.date(2026, 12, 20)) is None
