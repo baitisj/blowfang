@@ -19,6 +19,10 @@
  *                   I in the low half), for the host's own receiver (tools/fstv_lines.py);
  *                   -D VID_RAWV=1 varies the tap's set-up burst by burst ("vid rawv" lines)
  *
+ *   -D VID_MODE=4   the line's mean envelope from the sync edge, the modem word MDM_24
+ *                   (0x1CFC24) varied ("vid sweep" + "vid prof V K" lines), to find what makes
+ *                   the tap's envelope ramp after each sync (run mini-13cm-vid-i)
+ *
  *   -D VID_KHZ=2410000   the carrier         -D VID_FM=1   narrowband FM (default AM)
  *   -D VID_WORDS=12288   a burst (32 lines)  -D VID_RUN_S=60
  *   -D VID_WAIT_S=15     after the ready line, a noise grab said, then this wait (the Pluto's ID)
@@ -69,6 +73,9 @@
 #endif
 #ifndef VID_RAWV
 #define VID_RAWV 0                       /* mode 3: vary the tap's set-up burst by burst */
+#endif
+#ifndef VID_SWEEP_N
+#define VID_SWEEP_N 40                   /* mode 4: bursts a variant */
 #endif
 #ifndef VID_WAIT_S
 #define VID_WAIT_S 0u                    /* after "vid ready" (one noise grab said), before the work:
@@ -335,6 +342,82 @@ static int run_raw(void) {
 }
 #endif
 
+/* ---- 4: the line's step response, the modem's set-up varied ---- */
+#if VID_MODE == 4
+/* for each variant: the modem word written, then VID_SWEEP_N bursts of 3072 words, each one's
+   envelope folded from its sync edge (from 10 samples before it) and summed; said as 191
+   averages (3 MS/s samples) in 6 lines. The word put back after each. Variant 0 and the last
+   are the set-up as it is (a check that nothing stuck); the one before the last is tap mode 0 */
+#define SW_N 11
+static uint32_t sw_sum[FV_PROF];
+static int run_sweep(void) {
+  volatile uint32_t *m24 = &B13_MDM(0x24u);
+  uint32_t c24 = *m24, words = 3072;
+  const uint32_t val[SW_N] = {
+      c24,
+      0x006B4040u,
+      c24 & ~0x80000000u,
+      c24 & ~0x0000FF00u,
+      (c24 & ~0x0000FF00u) | 0x00004000u,
+      (c24 & ~0x00FF0000u) | 0x006B0000u,
+      c24 & ~0x00FF0000u,
+      c24 & ~0x000000FFu,
+      c24 & ~0x7F000000u,
+      c24,
+      c24,
+  };
+  for (int v = 0; v < SW_N; v++) {
+    int got = 0;
+    int32_t zs = 0;
+    for (int j = 0; j < FV_PROF; j++) sw_sum[j] = 0;
+    *m24 = val[v];
+    A->delay_us(2000);
+    for (int b = 0; b < VID_SWEEP_N; b++) {
+      B13_DST = (uint32_t)(uintptr_t)cap;
+      B13_TAP = (words << 16) | (v == SW_N - 2 ? 0u : 1u);
+      for (uint32_t spin = 0; B13_TAP > 0xFFFFu; spin++)
+        if (spin > 2000000u) {
+          *m24 = c24;
+          return -2;
+        }
+      int n = fv_front(cap, (int)words, FV_AM);
+      fv_sync((const uint16_t *)cap, n, &sy, prof);
+      zs += sy.z10;
+      if (sy.z10 < 30) continue;
+      for (int32_t i = 0; i < sy.lines; i++) {
+        int32_t q0 = sy.edge_q + i * FV_LINE_Q - 10 * FV_Q;
+        if (q0 < 0 || q0 + FV_PROF * FV_Q >= n * FV_Q) continue;
+        for (int j = 0; j < FV_PROF; j++) sw_sum[j] += (uint32_t)fv_at((const uint16_t *)cap, n, q0 + j * FV_Q);
+        got++;
+      }
+      if (stop_asked()) {
+        *m24 = c24;
+        return 1;
+      }
+    }
+    *m24 = c24;
+    ln_start("vid sweep");
+    ln_kv("v", v);
+    lp = mm_put(lp, " m24=");
+    lp = mm_hex(lp, val[v], 8);
+    ln_kv("mode", v == SW_N - 2 ? 0 : 1);
+    ln_kv("lines", got);
+    ln_kv("z", zs / VID_SWEEP_N);
+    ln_end();
+    for (int k = 0; k < FV_PROF; k += 32) {
+      ln_start("vid prof ");
+      lp = mm_int(lp, v);
+      *lp++ = ' ';
+      lp = mm_int(lp, k);
+      *lp++ = ' ';
+      for (int j = k; j < k + 32 && j < FV_PROF; j++) lp = mm_hex(lp, got ? sw_sum[j] / (uint32_t)got : 0u, 4);
+      ln_end();
+    }
+  }
+  return 0;
+}
+#endif
+
 /* ---- 2: live on the glass ---- */
 #if VID_MODE == 2
 static int16_t acc[FV_H][FV_W];          /* fv_raw pixels integrated (fv_acc); row unseen: [0] -32768 */
@@ -561,6 +644,8 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   rc = run_strips();
 #elif VID_MODE == 3
   rc = run_raw();
+#elif VID_MODE == 4
+  rc = run_sweep();
 #else
   rc = run_live();
 #endif
