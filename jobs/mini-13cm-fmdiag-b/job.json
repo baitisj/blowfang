@@ -1,0 +1,46 @@
+{
+ "id": "mini-13cm-fmdiag-b",
+ "who": "b13fmdiag",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmdiag-b.m5u",
+   "sha256": "c562f37949a5c5e690c5d17a414541a5004d44a1ccc994ecbc1cc940943053ab",
+   "seconds": 300,
+   "timeout": 340,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "fd ready",
+   "seconds": 240
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "2405000000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  }
+ ]
+}
