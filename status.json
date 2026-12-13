@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-13T21:23:38Z",
+ "waiting": [
+  {
+   "id": "mini-13cm-surf-d",
+   "who": "surf13",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-13T21:27:46Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "busy",
   "since": "2026-12-13T20:06:28Z"
  },
- "updated": "2026-12-13T21:24:10Z"
+ "updated": "2026-12-13T21:27:46Z"
 }
