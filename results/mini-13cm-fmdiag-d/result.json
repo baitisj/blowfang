@@ -1,12 +1,12 @@
 {
  "id": "mini-13cm-fmdiag-d",
- "status": "queued",
- "queued": "2026-12-13T22:36:47Z",
+ "status": "running",
+ "since": "2026-12-13T22:36:54Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "aeb2a469eb0b81ec4944d703eeaa02ffc339c837",
   "path": "jobs/mini-13cm-fmdiag-d"
  },
  "runner_commit": "51fc548026243d99362a648bbeadf9ce13833481",
- "updated": "2026-12-13T22:36:47Z"
+ "updated": "2026-12-13T22:36:54Z"
 }
