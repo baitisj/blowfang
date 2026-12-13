@@ -513,6 +513,15 @@ the store's, -8 a flash error, -9 a read-back that differs, -10 no app there, -1
 -12 data there already. Bench: `mini_system.py PORT store N NAME FILE [DATA]`, `PORT apps`,
 `PORT app N [SECONDS] [stay]`, and the runner's `mini.system` asks `store`, `apps`, `app`.
 
+The apps (Jeff's list): 1 SURF (`mod/surf.c`, the SURF_FFT build), 2 RAGTIME (`mod/chatimg.c`, the
+keyboard chat on 440.850), 3 SOTTO (`mod/hsduplex.c`: the headset both ways, half duplex, with
+the image's own squish encoder). SOTTO would not fit the arena as one module with the decoder's
+constants in it (~36 KB of codebooks); it keeps them out of its image instead (`#pragma clang
+section rodata=".mm_ovl"`, linked behind the statics by `mod/module.ld`; `mini_mod.py build --ovl
+FILE` writes them out) and they go to the radio as its data, read into place before each heard
+talk is decoded; while a talk of ours is coded the same place holds the encoder's state. Its
+image is 30 KB, its statics 16.5 KB, the shared place 35.7 KB, and 7.7 KB of the arena are left.
+
 The simulator (`--apps`) keeps two apps and a data blob, walks every refusal, runs the apps
 by `BFMA` and from the launcher, stops one with MENU held, and wipes one; `--nor-dirty` gives a
 megabyte that is neither blank nor the store's. The core's harness runs stamp 3 at power-on,

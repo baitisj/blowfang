@@ -536,6 +536,18 @@ jobs:
           # image 10's apps in the settings flash: a module that reads the data kept behind it
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/appdata.c --level 7 \
             -o "$RUNNER_TEMP/mods/appdata.m5u"
+          # SOTTO, the launcher's headset app (mod/hsduplex.c): both ways in one module, the
+          # decoder's constants kept out of its image (.mm_ovl) as the app's data; the decoder's
+          # own state needs about 1.2 KB behind them
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsduplex.c --level 7 \
+            --jl-lib cpu.a:clock.c.o \
+            --jl-lib cpu.a:efuse.c.o \
+            --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/hsduplex.m5u" --ovl "$RUNNER_TEMP/hsduplex.ovl" > "$RUNNER_TEMP/hsduplex.txt"
+          cat "$RUNNER_TEMP/hsduplex.txt"
+          left=$(sed -n 's/.*, \([0-9]*\) bytes of the arena left.*/\1/p' "$RUNNER_TEMP/hsduplex.txt")
+          test "$left" -ge 4096
+          test -s "$RUNNER_TEMP/hsduplex.ovl"
           sha256sum "$RUNNER_TEMP"/mods/*.m5u
           python3 radios/uv5rmini/tools/mini_mod.py selftest
       # SURF's C on the PC (mod/host/mod_host.c stands in for the image): its screens to the

@@ -125,7 +125,9 @@ def build(src, defines=(), level=LEVEL, libs=(), keep_elf=None):
     and to the source as MM_NEED_LEVEL. `libs`: JieLi archives linked behind it (jl_libs),
     their bitcode optimised together with the module's own code. facts["lint"]: what
     pi32_lint found in the linked code (the compiler's known faults; nothing, in a sound
-    module). `keep_elf`: a place for a copy of the linked ELF."""
+    module). `keep_elf`: a place for a copy of the linked ELF. facts["ovl"]: the constants the
+    module keeps out of its image (section .mm_ovl, mod/module.ld), b"" for most modules: they
+    go to the radio as the app's data (`data`), and the module loads them with api->app_data."""
     if not LEVEL <= level <= LEVEL_MAX:
         raise SystemExit(f"a module's level is {LEVEL} to {LEVEL_MAX}")
     defines = [*defines, f"MM_NEED_LEVEL={level}"]
@@ -154,6 +156,9 @@ def build(src, defines=(), level=LEVEL, libs=(), keep_elf=None):
              "--plugin-opt=-pi32v2-large-program", *objs, *jl_libs(libs, d), *rt[:1], "-o", elf])
         run([os.path.join(tc, "llvm-objcopy"), "-O", "binary", "-j", ".text", elf, raw])
         code = open(raw, "rb").read()
+        ovl_raw = os.path.join(d, "ovl.bin")
+        run([os.path.join(tc, "llvm-objcopy"), "-O", "binary", "-j", ".mm_ovl", elf, ovl_raw])
+        ovl = open(ovl_raw, "rb").read() if os.path.exists(ovl_raw) else b""
         found = pi32_lint.lint(run([os.path.join(tc, "llvm-objdump"), "-d", "--no-show-raw-insn", elf]))
         if keep_elf:
             shutil.copyfile(elf, keep_elf)
@@ -170,8 +175,13 @@ def build(src, defines=(), level=LEVEL, libs=(), keep_elf=None):
         raise SystemExit(f"entry {entry:#x} or code length {len(code)} cannot go into the image's head")
     if syms["__mm_bss_end"] > base + size:
         raise SystemExit(f"the module's statics end at {syms['__mm_bss_end']:#x}, past the arena")
+    top = max(syms["__mm_bss_end"], syms.get("__mm_ovl_end", 0))
+    if top > base + size:
+        raise SystemExit(f"the module's kept-out constants end at {top:#x}, past the arena")
+    if len(ovl) != syms.get("__mm_ovl_end", 0) - syms.get("__mm_ovl_start", 0):
+        raise SystemExit("the kept-out constants (.mm_ovl) are not one piece behind the statics")
     facts = {"code": len(code), "entry": entry, "statics": syms["__mm_bss_end"] - syms["__mm_bss_start"],
-             "ram_left": base + size - syms["__mm_bss_end"]}
+             "ram_left": base + size - top, "ovl": ovl}
     facts["level"] = level
     facts["lint"] = found
     return unsigned(code, entry, level), facts
@@ -565,6 +575,8 @@ def main():
                         "(pi32_lint.py): fail (no file is written), expect (a test module that "
                         "carries one on purpose: the build fails if none is found), off")
     b.add_argument("--elf", help="keep a copy of the linked ELF here")
+    b.add_argument("--ovl", help="the constants kept out of the image (.mm_ovl), raw, here: the app's data"
+                                 " (sign it with `data`); a module that has some needs this")
     s = sub.add_parser("sign")
     s.add_argument("image")
     s.add_argument("-o", "--out", required=True)
@@ -589,6 +601,11 @@ def main():
                              f"\"Compiler faults\"), nothing written:\n{pi32_lint.report(found)}")
         if not found and a.lint == "expect":
             raise SystemExit(f"{a.src}: --lint expect, but the linked code shows none of the compiler's faults")
+        if facts["ovl"] and not a.ovl:
+            raise SystemExit(f"{a.src}: keeps {len(facts['ovl'])} bytes of constants out of its image: --ovl FILE")
+        if a.ovl:
+            open(a.ovl, "wb").write(facts["ovl"])
+            print(f"{a.ovl}: {len(facts['ovl'])} bytes kept out of the image (the app's data)")
         open(a.out, "wb").write(img)
         print(f"{a.out}: {len(img)} bytes unsigned, level {facts['level']} (code {facts['code']}, entry {facts['entry']:#x}, statics "
               f"{facts['statics']}, {facts['ram_left']} bytes of the arena left for it)")
