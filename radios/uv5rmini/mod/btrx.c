@@ -124,6 +124,53 @@ static void br_grab(void) {
 }
 #endif
 
+#ifndef BR_REGS_MS
+#define BR_REGS_MS 0u                  /* a look at the modem and RF registers this often (0: none) */
+#endif
+#if BR_REGS_MS
+/* Hunting a level that follows the antenna: the modem block (0x1CFC00-0x1CFDFC) and the RF
+ * analog words (0x1E1900-0x1E19FC) read on a timer, each word said when it changes ("brr"),
+ * at most BR_REGS_MAX a look. Reads only. */
+#ifndef BR_REGS_MAX
+#define BR_REGS_MAX 24
+#endif
+static const uint32_t br_reg_base[2] = {
+    0x1CFC00u,
+    0x1E1900u,
+};
+static const uint32_t br_reg_n[2] = {
+    128u,
+    64u,
+};
+static uint32_t br_reg_old[192];
+static uint32_t br_regs_t;
+static int br_regs_k;
+static void br_regs(void) {
+  char t[64], *p;
+  int said = 0, ch = 0;
+  uint32_t j = 0;
+  for (int b = 0; b < 2; b++) {
+    for (uint32_t i = 0; i < br_reg_n[b]; i++, j++) {
+      uint32_t a = br_reg_base[b] + 4u * i, v = *(volatile uint32_t *)a;
+      if (br_regs_k && v == br_reg_old[j]) continue;
+      br_reg_old[j] = v;
+      ch++;
+      if (said >= BR_REGS_MAX || (!br_regs_k && v == 0u)) continue;
+      p = mm_int(mm_put(t, "brr "), br_regs_k);
+      p = mm_hex(mm_put(p, " "), a, 6);
+      mm_hex(mm_put(p, " "), v, 8);
+      line(t);
+      said++;
+    }
+  }
+  p = mm_int(mm_put(t, "brr "), br_regs_k);
+  p = mm_int(mm_put(p, " s="), br_sec);
+  mm_int(mm_put(p, " changed "), ch);
+  line(t);
+  br_regs_k++;
+}
+#endif
+
 __attribute__((unused)) static void br_tab_say(const char *what, uint32_t e) {
   char t[96], *p = mm_put(t, what);
   p = mm_int(mm_put(p, " "), (int32_t)e);
@@ -465,6 +512,10 @@ int bt_app_poll(uint32_t now) {
 #if BR_GRAB_MS
     br_grab_t = now;
 #endif
+#if BR_REGS_MS
+    br_regs_t = now;
+    br_regs();
+#endif
     return 0;
   }
   if (now - br_t0 >= BR_MS) return 1;
@@ -485,6 +536,12 @@ int bt_app_poll(uint32_t now) {
   if (now - br_grab_t >= BR_GRAB_MS) {
     br_grab();
     br_grab_t = now_ms();
+  }
+#endif
+#if BR_REGS_MS
+  if (now - br_regs_t >= BR_REGS_MS) {
+    br_regs_t = now;
+    br_regs();
   }
 #endif
   if (now - br_sec_t >= 1000u) {
