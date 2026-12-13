@@ -257,6 +257,55 @@ __attribute__((unused)) static void fv_pixels(const uint16_t *env, int n, const 
   }
 }
 
+/* a field line's 128 pixels unclipped, for a weak picture: blanking minus the envelope, x4
+   (larger = whiter), so noise averages out over fields instead of piling up at black. Clipping
+   each field to 0..255 first (fv_pixels) buried a picture at ~0 dB CNR (bench run mini-13cm-vid-e:
+   two thirds of the pixels at 0) */
+__attribute__((unused)) static void fv_raw(const uint16_t *env, int n, const fv_sync_t *s, int32_t i, int16_t *x) {
+  int32_t base = s->edge_q + i * FV_LINE_Q + FV_ACT_Q;
+  for (int p = 0; p < FV_W; p++) {
+    int32_t q = base + (int32_t)(((int64_t)(2 * p + 1) * FV_ACT_LEN_Q) / (2 * FV_W));
+    int32_t v = (fv_at(env, n, q - 80) + fv_at(env, n, q + 80)) >> 1;
+    int32_t g = (s->blank - v) * 4;
+    x[p] = (int16_t)(g < -32767 ? -32767 : g > 32767 ? 32767 : g);
+  }
+}
+
+/* acc = acc + (x - acc) / 2^k, a row of fv_raw pixels integrated over fields */
+__attribute__((unused)) static void fv_acc(int16_t *acc, const int16_t *x, int k) {
+  for (int p = 0; p < FV_W; p++) {
+    int32_t a = acc[p];
+    a += (x[p] - a + ((1 << k) >> 1)) >> k;
+    acc[p] = (int16_t)a;
+  }
+}
+
+/* the display's grey for integrated pixels: mean - 2 sd .. mean + 2 sd of what the rows hold
+   (rows with nothing yet left out: their first pixel is -32768) */
+__attribute__((unused)) static void fv_levels(const int16_t *acc, int n, int32_t *lo, int32_t *hi) {
+  int64_t s1 = 0, s2 = 0;
+  int32_t c = 0;
+  for (int i = 0; i < n; i += FV_W) {
+    if (acc[i] == -32768) continue;
+    for (int p = 0; p < FV_W; p++) s1 += acc[i + p], s2 += (int64_t)acc[i + p] * acc[i + p], c++;
+  }
+  if (!c) {
+    *lo = 0, *hi = 1;
+    return;
+  }
+  int32_t m = (int32_t)(s1 / c);
+  int64_t var = s2 / c - (int64_t)m * m;
+  int32_t sd = 1;
+  while ((int64_t)sd * sd < var) sd++;
+  *lo = m - 2 * sd;
+  *hi = m + 2 * sd;
+}
+
+__attribute__((unused)) static uint8_t fv_grey(int32_t x, int32_t lo, int32_t hi) {
+  int32_t g = (x - lo) * 255 / (hi > lo ? hi - lo : 1);
+  return (uint8_t)(g < 0 ? 0 : g > 255 ? 255 : g);
+}
+
 /* a picture row integrated over fields: row = (row x (2^k - 1) + px) / 2^k (k 0: replaced) */
 __attribute__((unused)) static void fv_blend(uint8_t *row, const uint8_t *px, int k) {
   for (int p = 0; p < FV_W; p++) {

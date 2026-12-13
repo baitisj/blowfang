@@ -182,11 +182,76 @@ static int words_file(const char *path, int fm, int first) {
   return 0;
 }
 
+/* --sim AMP NOISE BURSTS K [PGM]: BURSTS bursts from random places, integrated with weight 2^-K
+   both ways: clipped pixels (fv_pixels + fv_blend) and unclipped (fv_raw + fv_acc + fv_levels),
+   as the live module would: how weak a picture comes out (the bars, the stripes' contrast) */
+static void measure(uint8_t pic[FV_H][FV_W], int bars[8], int *on, int *offc) {
+  int c = 0;
+  *on = *offc = 0;
+  for (int b = 0; b < 8; b++) {
+    int s2 = 0, n2 = 0;
+    for (int r = 4; r < 26; r++)
+      for (int x = 16 * b + 5; x < 16 * b + 11; x++) s2 += pic[r][x], n2++;
+    bars[b] = s2 / n2;
+  }
+  for (int r = 40; r < 70; r++)
+    for (int x = 8; x < 120; x += 8) *on += pic[r][x + 5], *offc += pic[r][x + 1], c++;
+  *on /= c;
+  *offc /= c;
+}
+
+static int sim_bars[8], sim_on, sim_off;
+static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
+  static uint8_t pic[FV_H][FV_W], pic2[FV_H][FV_W];
+  static int16_t acc[FV_H][FV_W], x[FV_W];
+  int ok = 0, bars[8], on, offc;
+  memset(pic, 128, sizeof pic);
+  for (int r = 0; r < FV_H; r++) acc[r][0] = -32768;
+  for (int b = 0; b < bursts; b++) {
+    fv_sync_t sy;
+    uint8_t px[FV_W];
+    rng = rng * 1664525u + 1013904223u;
+    long start = (long)((rng >> 4) % FIELD);
+    tap(buf, BURST, start, amp, noise, 0, 23e3);
+    int n = fv_front(buf, BURST, FV_AM);
+    fv_sync((const uint16_t *)buf, n, &sy, prof);
+    if (!sy.ok) continue;
+    ok++;
+    for (int i = 0; i < sy.lines; i++) {   /* the lines' true numbers: this checks the pixels only */
+      long t = start + FV_HALF + (long)(((int64_t)(sy.edge_q + i * FV_LINE_Q) * 2) / FV_Q);
+      long ln = ((t + SPL / 2) / SPL) % FV_LINES + 1;
+      if (ln < FV_FIRST || ln > FV_LAST) continue;
+      int r = (int)(ln - FV_FIRST) / 2;
+      fv_pixels((const uint16_t *)buf, n, &sy, i, px);
+      fv_blend(pic[r], px, k);
+      fv_raw((const uint16_t *)buf, n, &sy, i, x);
+      if (acc[r][0] == -32768) memcpy(acc[r], x, sizeof x);
+      else fv_acc(acc[r], x, k);
+    }
+  }
+  int32_t lo, hi;
+  fv_levels(&acc[0][0], FV_H * FV_W, &lo, &hi);
+  for (int r = 0; r < FV_H; r++)
+    for (int p = 0; p < FV_W; p++) pic2[r][p] = acc[r][0] == -32768 ? 0 : fv_grey(acc[r][p], lo, hi);
+  measure(pic, bars, &on, &offc);
+  printf("sim amp %.0f noise %.0f k %d: %d of %d bursts synced\n  clipped:   bars %d %d %d %d %d %d %d %d; stripes %d vs %d\n",
+         amp, noise, k, ok, bursts, bars[0], bars[1], bars[2], bars[3], bars[4], bars[5], bars[6], bars[7], on, offc);
+  measure(pic2, bars, &on, &offc);
+  memcpy(sim_bars, bars, sizeof bars);
+  sim_on = on, sim_off = offc;
+  printf("  unclipped: bars %d %d %d %d %d %d %d %d; stripes %d vs %d (levels %d..%d)\n", bars[0], bars[1], bars[2],
+         bars[3], bars[4], bars[5], bars[6], bars[7], on, offc, lo, hi);
+  if (pgm) write_pgm(pgm, pic2);
+  return 0;
+}
+
 int main(int argc, char **argv) {
   static uint8_t pic[FV_H][FV_W];
   const char *pgm = 0;
   for (int a = 1; a < argc; a++) {
     if (!strcmp(argv[a], "--pgm") && a + 1 < argc) pgm = argv[++a];
+    else if (!strcmp(argv[a], "--sim") && a + 4 < argc)
+      return sim(atof(argv[a + 1]), atof(argv[a + 2]), atoi(argv[a + 3]), atoi(argv[a + 4]), a + 5 < argc ? argv[a + 5] : 0);
     else if (!strcmp(argv[a], "--words") && a + 1 < argc) {
       int fm = 0, first = 1;
       for (int b = a + 2; b < argc; b++) {
@@ -244,6 +309,14 @@ int main(int argc, char **argv) {
     fv_sync((const uint16_t *)buf, n, &s, prof);
     CHECK(!s.ok, "noise synced (z10 %d)", s.z10);
     printf("noise only: z %d.%d, ok %d\n", s.z10 / 10, s.z10 % 10, s.ok);
+  }
+  {                                       /* the bench's level (mini-13cm-vid-e: carrier ~13 of noise
+                                             ~20 a component), integrated unclipped over 600 bursts */
+    sim(22, 20, 600, 4, 0);
+    int mono = 1;
+    for (int b = 1; b < 8; b++) mono &= sim_bars[b] > sim_bars[b - 1] - 12;
+    CHECK(mono && sim_bars[7] - sim_bars[0] > 100, "weak unclipped bars %d .. %d", sim_bars[0], sim_bars[7]);
+    CHECK(sim_on - sim_off > 50, "weak unclipped stripes %d vs %d", sim_on, sim_off);
   }
   printf(fails ? "fstv_host: %d FAILED\n" : "fstv_host: all passed\n", fails);
   return fails != 0;

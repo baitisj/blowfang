@@ -10,9 +10,13 @@
  *                   those said with its picture rows in hex (the host makes a PNG of them)
  *   -D VID_MODE=2   live: the picture on the glass, 128 x 120 and a status line, strips timed
  *                   from the V-sync (the image's 46.875 kHz timer), rows integrated over
- *                   2^VID_INTEG fields; after VID_FREEZE_S the picture holds and is said in hex
- *                   (4 bits a pixel), then the module waits to VID_RUN_S. Keys: EXIT ends, UP and
+ *                   2^VID_INTEG fields unclipped, the grey from the picture's own spread;
+ *                   after VID_FREEZE_S the picture holds and is said in hex (8 bits a pixel, a row
+ *                   in two lines), then the module waits to VID_RUN_S. Keys: EXIT ends, UP and
  *                   DOWN move 100 kHz, the upper PTT holds the picture, 2 AM/FM, 4/6 integration
+ *
+ *   -D VID_MODE=3   raw: VID_RAW bursts said word by word ("vid raw B I" + 16 words of 8 hex,
+ *                   I in the low half), for the host's own receiver (tools/fstv_lines.py --raw)
  *
  *   -D VID_KHZ=2410000   the carrier         -D VID_FM=1   narrowband FM (default AM)
  *   -D VID_WORDS=12288   a burst (32 lines)  -D VID_RUN_S=60
@@ -25,7 +29,8 @@
  *                                                    front end and in the sync)
  *   vid row LN HEX                                   (a field line's 128 pixels, 2 hex a pixel)
  *   vid fps=F10 lock= z= bursts= anchors= per=       (live, every ~2 s; F10 frames a s x 10)
- *   vid pic R HEX                                    (the held picture's row R, 1 hex a pixel)
+ *   vid levels lo= hi=                               (the held picture's grey: lo black, hi white)
+ *   vid pic R H HEX                                  (its row R, half H: 64 pixels, 2 hex each)
  *   vid end rc=N
  * Build: tools/mini_mod.py build mod/fstv.c -D VID_MODE=1 -o fstv1.m5u (no JieLi libraries)
  * SPDX-License-Identifier: MIT */
@@ -53,10 +58,13 @@
 #define VID_FREEZE_S 0u                  /* 0: never */
 #endif
 #ifndef VID_INTEG
-#define VID_INTEG 1
+#define VID_INTEG 4
 #endif
 #ifndef VID_REARM
 #define VID_REARM 0
+#endif
+#ifndef VID_RAW
+#define VID_RAW 2                        /* mode 3: bursts said raw */
 #endif
 #ifndef VID_WAIT_S
 #define VID_WAIT_S 0u                    /* after "vid ready" (one noise grab said), before the work:
@@ -255,17 +263,55 @@ static int run_strips(void) {
 }
 #endif
 
+/* ---- 3: raw bursts for the host ---- */
+#if VID_MODE == 3
+/* the bursts all go into RAM first (while the Pluto sends), then out over the cable, which is
+ * slow (~0.15 s a line) */
+static int run_raw(void) {
+  uint32_t per = cap_words / VID_RAW & ~15u, t0[VID_RAW];
+  int32_t tk[VID_RAW];
+  for (int32_t b = 0; b < VID_RAW; b++) {
+    t0[b] = t2_now();
+    if (!b13_grab(cap + (uint32_t)b * per, per)) return -2;
+    tk[b] = (int32_t)(t2_now() - t0[b]);
+    A->delay_us(30000);
+  }
+  for (int32_t b = 0; b < VID_RAW; b++) {
+    uint32_t *w = cap + (uint32_t)b * per;
+    ln_start("vid rawat");
+    ln_kv("b", b);
+    ln_kv("n", (int32_t)per);
+    ln_kv("tk", tk[b]);
+    ln_kv("t2", (int32_t)t0[b]);
+    ln_end();
+    for (uint32_t i = 0; i < per; i += 16) {
+      ln_start("vid raw ");
+      lp = mm_int(lp, b);
+      *lp++ = ' ';
+      lp = mm_int(lp, (int32_t)i);
+      *lp++ = ' ';
+      for (uint32_t k = i; k < i + 16 && k < per; k++) lp = mm_hex(lp, w[k], 8);
+      ln_end();
+      if (stop_asked()) return 1;
+    }
+  }
+  return 0;
+}
+#endif
+
 /* ---- 2: live on the glass ---- */
 #if VID_MODE == 2
-static uint8_t pic[FV_H][FV_W];
+static int16_t acc[FV_H][FV_W];          /* fv_raw pixels integrated (fv_acc); row unseen: [0] -32768 */
+static int16_t xr[FV_W];
 static uint16_t rgb[FV_W];
+static int32_t g_lo, g_hi = 1;
 
 static void draw_rows(int r0, int r1) {
   if (r1 < r0) return;
   A->px_begin(0, r0, FV_W, r1 - r0 + 1);
   for (int r = r0; r <= r1; r++) {
     for (int x = 0; x < FV_W; x++) {
-      uint32_t g = pic[r][x];
+      uint32_t g = acc[r][0] == -32768 ? 0u : fv_grey(acc[r][x], g_lo, g_hi);
       rgb[x] = (uint16_t)((g >> 3) << 11 | (g >> 2) << 5 | (g >> 3));
     }
     A->px_put(rgb, FV_W);
@@ -306,8 +352,7 @@ static int run_live(void) {
   int hold = 0, frozen = 0, k_prev = 0;
   int32_t zlast = 0;
   char st[32], *p;
-  for (int r = 0; r < FV_H; r++)
-    for (int x = 0; x < FV_W; x++) pic[r][x] = 0;
+  for (int r = 0; r < FV_H; r++) acc[r][0] = -32768;
   draw_rows(0, FV_H - 1);
   while ((int32_t)(A->ms() - t_end) < 0) {
     uint32_t ts, key;
@@ -325,7 +370,7 @@ static int run_live(void) {
         }
         if (k == 0x32) vid_fm = !vid_fm;               /* 2 */
         if (k == 0x23 && integ > 0) integ--;           /* 4 */
-        if (k == 0x21 && integ < 4) integ++;           /* 6 */
+        if (k == 0x21 && integ < 7) integ++;           /* 6 */
       }
       k_prev = k;
       hold = (key & MM_PTT_A) != 0;
@@ -335,8 +380,22 @@ static int run_live(void) {
       ln_start("vid frozen");
       ln_kv("frames", frames);
       ln_end();
-      for (int r = 0; r < FV_H; r++) {
-        say_row("vid pic", r, pic[r], 1);
+      fv_levels(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
+      ln_start("vid levels");
+      ln_kv("lo", g_lo);
+      ln_kv("hi", g_hi);
+      ln_end();
+      for (int r = 0; r < FV_H; r++) {   /* 8 bits a pixel, a row in two halves */
+        for (int h = 0; h < 2; h++) {
+          ln_start("vid pic ");
+          lp = mm_int(lp, r);
+          *lp++ = ' ';
+          lp = mm_int(lp, h);
+          *lp++ = ' ';
+          for (int x = h * 64; x < h * 64 + 64; x++)
+            lp = mm_hex(lp, acc[r][0] == -32768 ? 0u : fv_grey(acc[r][x], g_lo, g_hi), 2);
+          ln_end();
+        }
         if (A->poll()) return 1;
       }
     }
@@ -391,13 +450,20 @@ static int run_live(void) {
         }
         if (lnum < FV_FIRST || lnum > FV_LAST) continue;
         int r = (lnum - FV_FIRST) / 2;
-        fv_pixels((const uint16_t *)cap, n, &sy, i, px);
-        fv_blend(pic[r], px, integ < 1 ? 1 : integ);
+        fv_raw((const uint16_t *)cap, n, &sy, i, xr);
+        if (acc[r][0] == -32768) {
+          for (int x = 0; x < FV_W; x++) acc[r][x] = xr[x];
+        } else {
+          fv_acc(acc[r], xr, integ);
+        }
         if (r < r0) r0 = r;
         if (r > r1) r1 = r;
       }
       if (have_phi) draw_rows(r0, r1);
-      if (have_phi && ++strip > 8) strip = 0, frames++;
+      if (have_phi && ++strip > 8) {
+        strip = 0, frames++;
+        fv_levels(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
+      }
     }
     if ((int32_t)(A->ms() - t_say) >= 0) {
       static int frames_said;
@@ -457,6 +523,8 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   rc = run_probe();
 #elif VID_MODE == 1
   rc = run_strips();
+#elif VID_MODE == 3
+  rc = run_raw();
 #else
   rc = run_live();
 #endif
