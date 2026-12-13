@@ -133,6 +133,56 @@ __attribute__((unused)) static void br_tab_say(const char *what, uint32_t e) {
 
 static uint32_t br_orig[243];          /* the table as found: the copies' source, and the way back */
 static int br_saved, br_unpatched;
+
+#ifndef BR_SWEEP
+#define BR_SWEEP 0                     /* 1: the copied entries' word 1 stepped through br_sweep_khz[] */
+#endif
+#if BR_SWEEP && BR_PATCH
+/* Where does the moved receiver hear best? With the Pluto's packets on BR_MHZ exactly, the copies'
+ * word 1 (2^20 a 24 MHz) steps from BR_SWEEP_T0 s on, BR_SWEEP_S each, through these kHz (the
+ * first entry before T0, the last after the list ends); each step says "br shift". */
+#ifndef BR_SWEEP_T0
+#define BR_SWEEP_T0 30u
+#endif
+#ifndef BR_SWEEP_S
+#define BR_SWEEP_S 5u
+#endif
+static const int16_t br_sweep_khz[] = {
+    0,
+    -1000,
+    -875,
+    -750,
+    -625,
+    -500,
+    -375,
+    -250,
+    -125,
+    0,
+    125,
+    250,
+    375,
+    500,
+    625,
+    750,
+    875,
+    1000,
+    0,
+};
+static int br_sweep_i = -1;
+static int32_t br_sweep_dw(void) {
+  int n = (int)(sizeof br_sweep_khz / sizeof br_sweep_khz[0]);
+  int i = br_sec < (int)BR_SWEEP_T0 ? 0 : 1 + (br_sec - (int)BR_SWEEP_T0) / (int)BR_SWEEP_S;
+  if (i > n - 1) i = n - 1;
+  if (i != br_sweep_i) {
+    char t[48], *p;
+    br_sweep_i = i;
+    p = mm_int(mm_put(t, "br shift "), i);
+    mm_int(mm_put(p, " khz "), br_sweep_khz[i]);
+    line(t);
+  }
+  return (int32_t)br_sweep_khz[i] * 1048576 / 24000;
+}
+#endif
 __attribute__((unused)) static void br_patch(int say) {
 #if BR_PATCH
   static const uint8_t ch[] = {
@@ -146,6 +196,9 @@ __attribute__((unused)) static void br_patch(int say) {
     br_saved = 1;
   }
   int e = (int)BR_MHZ - 2400;
+#if BR_SWEEP
+  int32_t dw = br_sweep_dw();
+#endif
   for (uint32_t k = 0; k < sizeof ch; k++) {
     int c = ch[k];
     if (say && k == 0) br_tab_say("br tab", (uint32_t)c);
@@ -153,6 +206,9 @@ __attribute__((unused)) static void br_patch(int say) {
       int d = c + o, f = e + o;
       if (d < 0 || d > 80 || f < 0 || f > 80) continue;
       for (uint32_t i = 0; i < 3u; i++) BR_TAB[3u * (uint32_t)d + i] = br_orig[3u * (uint32_t)f + i];
+#if BR_SWEEP
+      BR_TAB[3u * (uint32_t)d + 1] += (uint32_t)dw;
+#endif
     }
     if (say && k == 0) br_tab_say("br tab", (uint32_t)c);
   }
