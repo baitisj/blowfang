@@ -298,6 +298,8 @@ jobs:
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bttxdut.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/bttx.c -D BX_ADV_MS=10000 \
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bttxadv.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/bttx.c -D BX_IQ=1 \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/bttxiq.m5u"
           # its receiver (mod/btrx.c): the link layer's scan moved to 2405 MHz, counting the
           # Pluto's BLE-style packets; with and without the raw DMA grabs
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btrx.c \
@@ -308,6 +310,10 @@ jobs:
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/btrxmap.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btrx.c -D BR_SWEEP=1 -D BR_GRAB_MS=0 \
             --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/btrxsweep.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btrx.c -D BR_REGS_MS=500 -D BR_GRAB_MS=0 \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/btrxregs.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/btrx.c -D BR_AGC=1 -D BR_PATCH=0 -D BR_GRAB_MS=0 \
+            --jl-lib btctrler.a --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/btrxagc.m5u"
           python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/ble.c -- radios/uv5rmini/mod/btrx.c
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
             -D BT_SERIAL -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blesetdry.m5u"

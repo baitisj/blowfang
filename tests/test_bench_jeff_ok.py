@@ -267,3 +267,19 @@ def test_2402_packets_hi_entry():
     assert jo.gain_cap("mini-btpkt37-a", -30.0, today=day) == -30.0        # the -30 ids stay at -30
     assert jo.entry("mini-btpkt37hi-f", today=datetime.date(2026, 12, 19)) is not None
     assert jo.entry("mini-btpkt37hi-f", today=datetime.date(2026, 12, 20)) is None
+
+
+def test_bt13_level_hunt_runs():
+    """Jeff 2026-12-13 16:32Z: 20 more packet runs at -10 or lower, ten on 2402 and ten on 2405, to 12-19"""
+    day = datetime.date(2026, 12, 13)
+    for c in "abcdefghij":
+        assert jo.allows(f"mini-btlvl-{c}", 2_402_000_000, -10, today=day)
+        assert not jo.allows(f"mini-btlvl-{c}", 2_405_000_000, -10, today=day)
+        assert jo.allows(f"mini-btlvl5-{c}", 2_405_000_000, -10, today=day)
+        assert not jo.allows(f"mini-btlvl5-{c}", 2_402_000_000, -10, today=day)
+        assert jo.OK[f"mini-btlvl-{c}"]["packets"] is True
+    assert jo.gain_cap("mini-btlvl-a", -30.0, today=day) == -10.0
+    assert not jo.allows("mini-btlvl-a", 2_402_000_000, -9, today=day)
+    assert "mini-btlvl-k" not in jo.OK
+    assert jo.entry("mini-btlvl5-j", today=datetime.date(2026, 12, 19)) is not None
+    assert jo.entry("mini-btlvl5-j", today=datetime.date(2026, 12, 20)) is None

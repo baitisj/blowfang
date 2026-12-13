@@ -83,6 +83,13 @@
 #ifndef BX_ADV_SPAN
 #define BX_ADV_SPAN 3u                 /* entries copied each side of a channel's (as mod/btrx.c) */
 #endif
+#ifndef BX_IQ
+#define BX_IQ 0                        /* 1: the carrier's time spent on the TX baseband's I/Q words
+                                          (Jeff 12-12 10:55 PM PT: "I/Q receive, and transmit") */
+#endif
+#ifndef BX_IQ_SEG_MS
+#define BX_IQ_SEG_MS 4000u
+#endif
 #ifndef BX_PATCH
 #define BX_PATCH 1                     /* 0: leave the test channel's own entry (2402 + 2 BX_CH) */
 #endif
@@ -91,6 +98,15 @@
 #endif
 #if BLE_TX_STEP != 0
 #error "bttx sends at the lowest step only (-D BLE_TX_STEP=0)"
+#endif
+#if BX_IQ && BX_ADV_MS
+#error "BX_IQ and BX_ADV_MS both take the carrier's place"
+#endif
+#if BX_IQ
+#undef BX_CARRIER_MS
+#define BX_CARRIER_MS (5u * BX_IQ_SEG_MS)
+#undef BX_MAX_MS
+#define BX_MAX_MS 50000u
 #endif
 #if BX_ADV_MS && BX_REF_MS
 #error "BX_ADV_MS: the adverts go on BX_MHZ only; BX_REF_MS's are on the real channels"
@@ -173,6 +189,63 @@ static void bx_adv(int on) {
     line("bx adv off");
   }
   bx_adv_on = on;
+}
+#endif
+
+#if BX_IQ
+/* The TX baseband's I/Q words. JieLi's single carrier (analog.c.o bt_set_single_carrier) is a
+ * constant on them: modem word 0x1CFC08 [9:0] = I, [19:10] = Q (10-bit two's complement, both
+ * 0x300), 0x1CFC0C = 0; its TX DC trim (bttx_dctrim) sweeps the same fields -100..100. So the
+ * carrier's amplitude and phase are the CPU's to write. Five segments of BX_IQ_SEG_MS while keyed,
+ * each said "bx iq SEG": 0 JieLi's value; 1 I = Q = 0 (the carrier should go); 2 the pair turned
+ * +16 steps a cycle (a line above the carrier at the write rate / 16); 3 turned the other way (a
+ * line below: the sign proves an I/Q path, not just amplitude); 4 I = 256, Q = 0. The writes run in
+ * 20 ms bursts from the poll, aiming at 32 a ms; "bx iq rate" says what they reached. */
+#define BX_C08 (*(volatile uint32_t *)0x1CFC08u)
+static const int16_t bx_sin16[16] = {0, 98, 181, 237, 256, 237, 181, 98, 0, -98, -181, -237, -256, -237, -181, -98};
+static int bx_iq_seg = -1;
+static uint32_t bx_iq_t, bx_iq_hi, bx_iq_lib, bx_iq_writes, bx_iq_ms, bx_iq_spin = 50u, bx_iq_k;
+static void bx_iq_put(int32_t i, int32_t q) {
+  BX_C08 = bx_iq_hi | ((uint32_t)i & 0x3FFu) | (((uint32_t)q & 0x3FFu) << 10);
+}
+static void bx_iq_rate_say(void) {
+  char t[64], *p = mm_int(mm_put(t, "bx iq rate "), (int32_t)bx_iq_writes);
+  p = mm_int(mm_put(p, " in "), (int32_t)bx_iq_ms);
+  mm_int(mm_put(p, " ms spin "), (int32_t)bx_iq_spin);
+  line(t);
+}
+static void bx_iq_poll(uint32_t now) {
+  int seg = (int)((now - bx_iq_t) / BX_IQ_SEG_MS);
+  if (seg > 4) seg = 4;
+  if (seg != bx_iq_seg) {
+    if (bx_iq_seg == 2 || bx_iq_seg == 3) bx_iq_rate_say();
+    if (bx_iq_seg < 0) {
+      bx_iq_lib = BX_C08;
+      bx_iq_hi = bx_iq_lib & ~0xFFFFFu;
+    }
+    bx_iq_seg = seg;
+    bx_iq_writes = bx_iq_ms = 0;
+    char t[64], *p = mm_int(mm_put(t, "bx iq "), seg);
+    mm_hex(mm_put(p, " c08 "), BX_C08, 8);
+    line(t);
+    if (seg == 0) BX_C08 = bx_iq_lib;
+    if (seg == 1) bx_iq_put(0, 0);
+    if (seg == 4) bx_iq_put(256, 0);
+  }
+  if (seg != 2 && seg != 3) return;
+  uint32_t t0 = now_ms(), n = 0;
+  while (now_ms() - t0 < 20u) {
+    uint32_t k = bx_iq_k++ & 15u;
+    int32_t c = bx_sin16[(k + 4u) & 15u], sn = bx_sin16[k];
+    bx_iq_put(c, seg == 2 ? sn : -sn);
+    n++;
+    for (volatile uint32_t w = 0; w < bx_iq_spin; w++) {
+    }
+  }
+  bx_iq_writes += n;
+  bx_iq_ms += 20u;
+  if (n > 32u * 20u + 20u) bx_iq_spin += bx_iq_spin / 8u + 1u;   /* toward 32 writes a ms */
+  else if (n < 32u * 20u - 20u && bx_iq_spin > 1u) bx_iq_spin -= bx_iq_spin / 8u + 1u;
 }
 #endif
 
@@ -347,6 +420,10 @@ int bt_app_poll(uint32_t now) {
       }
       return 0;
     case BX_CAR:
+#if BX_IQ
+      if (bx_iq_seg < 0) bx_iq_t = now;
+      bx_iq_poll(now);
+#endif
 #if BX_ADV_MS
       if (now - bx_t >= BX_ADV_MS) {
         bx_adv(0);
@@ -360,6 +437,10 @@ int bt_app_poll(uint32_t now) {
         bx_regs("bx regs mid");
       }
       if (now - bx_t >= BX_CARRIER_MS) {
+#if BX_IQ
+        BX_C08 = bx_iq_lib;              /* JieLi's own value back before the slot closes */
+        line("bx iq end");
+#endif
         bx_key(0, now);
         bx_t = now;
         bx_st = BX_GAP2;

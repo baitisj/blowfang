@@ -111,6 +111,21 @@ BT13PKT_2402_HI = dict(
         " the Mini's untouched Bluetooth receiver",
 )
 
+# Twenty more runs of the -10 packets for the hunt for a receive level (Jeff 2026-12-13 16:32Z,
+# decision card: "Yes, 20 more at -10 or lower"), ten on each frequency, to 12-19.
+BT13PKT_LVL_2402 = dict(
+    BT13PKT_2402_HI,
+    why="Jeff's OK 2026-12-13 16:32Z (decision card): 20 more Pluto packet runs on 2402/2405 MHz at"
+        " gain -10 or lower, to 12-19, named AG7EW, ID first and last; this entry 2402.000 MHz, for the"
+        " Mini's receive-level hunt",
+)
+BT13PKT_LVL_2405 = dict(
+    BT13PKT_HI,
+    why="Jeff's OK 2026-12-13 16:32Z (decision card): 20 more Pluto packet runs on 2402/2405 MHz at"
+        " gain -10 or lower, to 12-19, named AG7EW, ID first and last; this entry 2405.000 MHz, for the"
+        " Mini's receive-level hunt",
+)
+
 # No OK takes the Pluto above this, whatever its gain_max says (the tools' own cap is -30 dB; an
 # entry may raise it for its job only, to here at most).
 GAIN_CEILING = -10.0
@@ -160,6 +175,26 @@ OK = {
     "mini-btpkt37hi-d": BT13PKT_2402_HI,
     "mini-btpkt37hi-e": BT13PKT_2402_HI,
     "mini-btpkt37hi-f": BT13PKT_2402_HI,
+    "mini-btlvl-a": BT13PKT_LVL_2402,
+    "mini-btlvl-b": BT13PKT_LVL_2402,
+    "mini-btlvl-c": BT13PKT_LVL_2402,
+    "mini-btlvl-d": BT13PKT_LVL_2402,
+    "mini-btlvl-e": BT13PKT_LVL_2402,
+    "mini-btlvl-f": BT13PKT_LVL_2402,
+    "mini-btlvl-g": BT13PKT_LVL_2402,
+    "mini-btlvl-h": BT13PKT_LVL_2402,
+    "mini-btlvl-i": BT13PKT_LVL_2402,
+    "mini-btlvl-j": BT13PKT_LVL_2402,
+    "mini-btlvl5-a": BT13PKT_LVL_2405,
+    "mini-btlvl5-b": BT13PKT_LVL_2405,
+    "mini-btlvl5-c": BT13PKT_LVL_2405,
+    "mini-btlvl5-d": BT13PKT_LVL_2405,
+    "mini-btlvl5-e": BT13PKT_LVL_2405,
+    "mini-btlvl5-f": BT13PKT_LVL_2405,
+    "mini-btlvl5-g": BT13PKT_LVL_2405,
+    "mini-btlvl5-h": BT13PKT_LVL_2405,
+    "mini-btlvl5-i": BT13PKT_LVL_2405,
+    "mini-btlvl5-j": BT13PKT_LVL_2405,
 }
 
 

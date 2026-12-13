@@ -303,6 +303,22 @@ the same carrier, a short cap on every transmission). A `BT_APP` module on `ble.
   moved to 2405's (as btrx moves its receiver), and the table as found put back after. The
   Pluto reads them with `pluto_ble.py rx --hz 2405000000 --channel 37` (runner step `pluto.ble`,
   `--hz` anywhere in 2400-2483.5 MHz, receive only); a channel's whitening matches a third of them.
+- **I/Q from the CPU** (`-D BX_IQ=1`, run mini-bttxiq-a, Jeff 12-12 10:55 PM PT "I/Q ... transmit"):
+  JieLi's `bt_set_single_carrier` (analog.c.o) makes the carrier by writing a DC value into the
+  TX baseband's I/Q word, 0x1CFC08 bits 9:0 = I and 19:10 = Q (10-bit two's complement, 0x300
+  each). The module writes that word itself during carrier time, 4 s a segment ("bx iq N"), and
+  the Pluto read each one (2405 MHz, gain 40, 2 s, measure + peaks):
+  - 0, JieLi's value: carrier +2.3 kHz, -54 dBFS.
+  - 1, I = Q = 0: **no carrier** (floor, as with the Mini silent).
+  - 2, (I, Q) turned through a 16-step circle at about 32,000 writes a second ("bx iq rate 128575
+    in 3980 ms"), +1 step each write: the line moves to **2.1 kHz below** the carrier (+0.2 kHz).
+  - 3, the same turned the other way: the line moves to **2.1 kHz above** (+4.45 kHz).
+  - 4, I = 256, Q = 0: carrier back (-55 dBFS; the level barely follows the size, so the
+    PA or a limiter sits after the word).
+
+  The transmitter takes complex baseband from the CPU: a single sideband from a turning vector,
+  so AM, SSB and narrow FM are within reach at a few tens of kS/s, written by the CPU. The
+  carrier is still the slot's 625 us packet bursts (flag 0); a continuous carrier is open.
 
 ## 13 cm receiver (mod/btrx.c)
 
@@ -365,3 +381,42 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   btsdrprobe's manual receive path (WLA20 = 0) never saw the marker either: the tap is not the
   antenna's signal in either set-up. A CW carrier carries no access address, so the layer never
   syncs to it and its level reading does not move.
+- **Raw tap with a decodable signal** (run mini-btpkthi-d, `-D BR_GRAB_MS=1000`, Pluto packets
+  on 2405 at -10 while the Mini decoded about 110 a second): 512-word grabs in modes 0 and 1
+  stayed flat DC (mode 0 about +93, mode 1 about -33, sd 3-6 counts) with a whole-grab shift of a
+  few to 23 counts in three of thirteen grabs inside the Pluto's minute. No waveform: the tap is
+  not the antenna's I/Q while the layer receives.
+- **Register hunt** (`-D BR_REGS_MS=500`): the modem block 0x1CFC00-0x1CFDFC and the RF analog
+  words 0x1E1900-0x1E19FC read on a timer, each word said when it changes ("brr"), to find any
+  level that follows the antenna (for a level-per-MHz band scope).
+  Run mini-btpkthi-e (Pluto packets on 2405 at -10 for 60 s, ~80 decoded a second): nothing
+  follows the Pluto's level. 0x1CFC18 changes with each synchronised packet (a signed value near
+  0 for the Pluto's, about -120 for other devices': likely the frequency-offset estimate);
+  0x1CFC30/38 (~0x53, dips to 0x4B) and 0x1CFD8C/90 (0x531B, dips to 0x521C) move together a few
+  times a minute with no Pluto pattern; 0x1CFD98/9C step through a table. The LE receiver runs at
+  a fixed gain.
+- **Live RSSI** (`-D BR_RT=1`; `-D BR_AGC=1` also runs JieLi's classic `btagc_init` as the scan
+  starts): 0x1CFD8C is the word `bredr_analog_get_realtime_rssi` reads ([5:0] gain, [13:8] AGC
+  index); each second's "br s=" line adds its spread (" rt=gmin-gmax/amin-amax word kN"). With
+  Runs mini-btpkt37hi-c/-d (2402 MHz table untouched, Pluto on channel 37 at -10 then -20, ~440
+  of its packets decoded a second): the word is **live**, not frozen: read ~230,000 times a second
+  its gain spans 20-55 and its AGC index 19-27 every second, quiet or not (the one read a second
+  of earlier runs always met 0x531B). `btagc_init` changed nothing (0x1CFD80-94 already held its
+  values). The spread alone does not follow the Pluto; each second's mean (" g10= a10=") and the
+  AGC index's share per step 18-29 (" h=" per mille).
+  Run mini-btpkt37hi-e: the word sits at AGC index 19 and gain ~27 for 99.9% of reads with no
+  Pluto, and 98.8% with it; the other 1.1% (indices 20-23 and 27, during packets) are the same at
+  -10 and -20 (10 dB apart at the Pluto's own receiver). **No level follows the antenna** under the
+  LE layer: its receiver runs at one gain and steps only briefly on a packet. A level-per-MHz band
+  scope has nothing to read here; what the receiver does give is a count of packets it
+  synchronises to (and 0x1CFC18, likely each packet's frequency offset).
+- **Raw tap, set-up step by step** (`-D BR_PREPV=1 -D BR_GRAB_STATS=1`, run mini-btpkt37hi-f, 2402
+  untouched, Pluto on channel 37 at -10 for 60 s, grabs every 250 ms): of `btrx_dctrim`'s four
+  set-up steps the DMA writes **only with 0x1CFC7C bit 4**; the other three change nothing quiet.
+  With bit 1 of the same word as well (variants 3/7/11/15), grabs during the Pluto's packets spread
+  to -65..145 against -44..104 quiet (mean absolute deviation 3.7 against 3.1): the first sign of
+  the antenna in the tap, small. Without bit 1, fewer words are written while packets come in.
+  `-D BR_PREPV_FIX=3 -D BR_GRAB_TRIG=45` keeps that variant and says in hex only the grabs that move.
+- **I/Q estimator** (`-D BR_EST=1`, run mini-btpkthi-f): the block at 0x1CFDC0 already holds
+  `btrx_iqtrim`'s set-up (0x23230120) after JieLi's calibration, and once started it stays busy
+  (0x1CFDD8 bit 26) while the layer receives: it needs the trim's own loop-back, not a level here.

@@ -59,6 +59,18 @@ int ll_hci_scan_enable(u8 enable, u8 filter_duplicates);
 #ifndef BR_GRAB_WORDS
 #define BR_GRAB_WORDS 512u
 #endif
+#ifndef BR_GRAB_STATS
+#define BR_GRAB_STATS 0                /* 1: each grab said as one line of statistics, not in hex */
+#endif
+#ifndef BR_PREPV
+#define BR_PREPV 0                     /* 1: the set-up bits one by one, 16 variants (btrx_dctrim's steps) */
+#endif
+#ifndef BR_PREPV_FIX
+#define BR_PREPV_FIX -1                /* 0-15: BR_PREPV's one variant every time */
+#endif
+#ifndef BR_GRAB_TRIG
+#define BR_GRAB_TRIG 0                 /* with BR_GRAB_STATS: a grab whose max - min passes this also in hex */
+#endif
 #ifndef BR_PREP
 #define BR_PREP 1                      /* the probe's DMA set-up bits (btsdrprobe), put back after */
 #endif
@@ -93,9 +105,22 @@ static void br_grab(void) {
   volatile uint32_t *m00 = (volatile uint32_t *)0x1CFC00u, *m7c = (volatile uint32_t *)0x1CFC7Cu,
                     *ma0 = (volatile uint32_t *)0x1CFCA0u;
   uint32_t s00 = *m00, s7c = *m7c, sa0 = *ma0;
+#if BR_PREPV
+  /* each of btrx_dctrim's set-up steps on or off in turn (two grabs, I then Q, a variant) */
+#if BR_PREPV_FIX >= 0
+  uint32_t v = (uint32_t)BR_PREPV_FIX;
+#else
+  uint32_t v = ((uint32_t)br_grabs >> 1) & 15u;
+#endif
+  if (v & 1u) *m7c = *m7c | 0x02u;
+  if (v & 2u) *m7c = *m7c | 0x10u;
+  if (v & 4u) *ma0 = sa0 | 0x10000u;
+  if (v & 8u) *m00 = s00 & ~0x0C000000u;
+#else
   *m7c = s7c | 0x12u;
   *ma0 = sa0 | 0x10000u;
   *m00 = s00 & ~0x0C000000u;
+#endif
 #endif
   for (uint32_t i = 0; i < BR_GRAB_WORDS; i++) br_buf[i] = 0;
   uint32_t t0 = now_ms();
@@ -114,13 +139,228 @@ static void br_grab(void) {
   p = mm_int(mm_put(p, " mode "), (int32_t)mode);
   p = mm_int(mm_put(p, " ms "), (int32_t)dt);
   p = mm_hex(mm_put(p, " b4 "), left, 8);
+#if BR_GRAB_STATS
+  {
+    /* the words' 16-bit halves as samples: mean, mean absolute deviation, min, max */
+    int32_t sum = 0, mn = 32767, mx = -32768, z = 0;
+    for (uint32_t i = 0; i < BR_GRAB_WORDS; i++) {
+      int32_t a = (int16_t)(br_buf[i] & 0xFFFFu), b = (int16_t)(br_buf[i] >> 16);
+      if (BR_GRAB_TRIG && br_buf[i] == 0u) {   /* a word the DMA never wrote */
+        z++;
+        continue;
+      }
+      sum += a + b;
+      if (a < mn) mn = a;
+      if (b < mn) mn = b;
+      if (a > mx) mx = a;
+      if (b > mx) mx = b;
+    }
+    int32_t used = (int32_t)BR_GRAB_WORDS - z;
+    if (used < 1) used = 1;
+    int32_t mean = sum / (2 * used), dev = 0;
+    for (uint32_t i = 0; i < BR_GRAB_WORDS; i++) {
+      if (BR_GRAB_TRIG && br_buf[i] == 0u) continue;
+      int32_t a = (int16_t)(br_buf[i] & 0xFFFFu) - mean, b = (int16_t)(br_buf[i] >> 16) - mean;
+      dev += (a < 0 ? -a : a) + (b < 0 ? -b : b);
+    }
+#if BR_PREPV
+#if BR_PREPV_FIX >= 0
+    p = mm_int(mm_put(p, " v"), BR_PREPV_FIX);
+#else
+    p = mm_int(mm_put(p, " v"), (int32_t)(((uint32_t)br_grabs >> 1) & 15u));
+#endif
+#endif
+    p = mm_int(mm_put(p, " mean "), mean);
+    p = mm_int(mm_put(p, " mad10 "), dev * 10 / (2 * used));
+#if BR_GRAB_TRIG
+    p = mm_int(mm_put(p, " z "), z);
+#endif
+    p = mm_int(mm_put(p, " min "), mn);
+    p = mm_int(mm_put(p, " max "), mx);
+    line(t);
+#if BR_GRAB_TRIG
+    if (mx - mn > BR_GRAB_TRIG) {
+      for (uint32_t i = 0; i < BR_GRAB_WORDS; i += 32u) {
+        p = mm_hex(mm_put(t, "brw "), i, 3);
+        for (uint32_t k = 0; k < 32u; k++) p = mm_hex(mm_put(p, " "), br_buf[i + k], 8);
+        line(t);
+      }
+    }
+#endif
+  }
+#else
   line(t);
   for (uint32_t i = 0; i < BR_GRAB_WORDS; i += 32u) {
     p = mm_hex(mm_put(t, "brw "), i, 3);
     for (uint32_t k = 0; k < 32u; k++) p = mm_hex(mm_put(p, " "), br_buf[i + k], 8);
     line(t);
   }
+#endif
   br_grabs++;
+}
+#endif
+
+#ifndef BR_REGS_MS
+#define BR_REGS_MS 0u                  /* a look at the modem and RF registers this often (0: none) */
+#endif
+#if BR_REGS_MS
+/* Hunting a level that follows the antenna: the modem block (0x1CFC00-0x1CFDFC) and the RF
+ * analog words (0x1E1900-0x1E19FC) read on a timer, each word said when it changes ("brr"),
+ * at most BR_REGS_MAX a look. Reads only. */
+#ifndef BR_REGS_MAX
+#define BR_REGS_MAX 24
+#endif
+static const uint32_t br_reg_base[2] = {
+    0x1CFC00u,
+    0x1E1900u,
+};
+static const uint32_t br_reg_n[2] = {
+    128u,
+    64u,
+};
+static uint32_t br_reg_old[192];
+static uint32_t br_regs_t;
+static int br_regs_k;
+static void br_regs(void) {
+  char t[64], *p;
+  int said = 0, ch = 0;
+  uint32_t j = 0;
+  for (int b = 0; b < 2; b++) {
+    for (uint32_t i = 0; i < br_reg_n[b]; i++, j++) {
+      uint32_t a = br_reg_base[b] + 4u * i, v = *(volatile uint32_t *)a;
+      if (br_regs_k && v == br_reg_old[j]) continue;
+      br_reg_old[j] = v;
+      ch++;
+      if (said >= BR_REGS_MAX || (!br_regs_k && v == 0u)) continue;
+      p = mm_int(mm_put(t, "brr "), br_regs_k);
+      p = mm_hex(mm_put(p, " "), a, 6);
+      mm_hex(mm_put(p, " "), v, 8);
+      line(t);
+      said++;
+    }
+  }
+  p = mm_int(mm_put(t, "brr "), br_regs_k);
+  p = mm_int(mm_put(p, " s="), br_sec);
+  mm_int(mm_put(p, " changed "), ch);
+  line(t);
+  br_regs_k++;
+}
+#endif
+
+#ifndef BR_AGC
+#define BR_AGC 0                       /* 1: JieLi's classic hardware AGC set up (btagc_init) as the scan starts */
+#endif
+#ifndef BR_RT
+#define BR_RT BR_AGC                   /* 1: the modem's live RSSI word 0x1CFD8C, its spread each second */
+#endif
+#if BR_RT
+/* bredr_analog_get_realtime_rssi (bredr_frame.c.o) reads 0x1CFD8C: [5:0] gain, [13:8] AGC
+ * index. Under the LE layer it sat still (runs mini-bt2405-e, mini-btpkthi-e); JieLi's classic
+ * AGC (btagc.c.o btagc_init: 0x1CFD80-94, its gain table through 0x1CFD98/9C) may make it live. */
+#define BR_RTW (*(volatile uint32_t *)0x1CFD8Cu)
+static uint32_t br_rt_n;
+static int br_rt_gmin, br_rt_gmax, br_rt_amin, br_rt_amax;
+static uint32_t br_rt_gsum, br_rt_asum;
+static uint32_t br_rt_h[12];           /* AGC index 18..29 */
+static void br_rt_reset(void) {
+  br_rt_n = 0;
+  br_rt_gsum = br_rt_asum = 0;
+  for (int i = 0; i < 12; i++) br_rt_h[i] = 0;
+  br_rt_gmin = br_rt_amin = 99;
+  br_rt_gmax = br_rt_amax = -1;
+}
+static void br_rt_take(void) {
+  uint32_t v = BR_RTW;
+  int g = (int)(v & 63u), a = (int)((v >> 8) & 63u);
+  br_rt_n++;
+  br_rt_gsum += (uint32_t)g;
+  br_rt_asum += (uint32_t)a;
+  if (a >= 18 && a < 30) br_rt_h[a - 18]++;
+  if (g < br_rt_gmin) br_rt_gmin = g;
+  if (g > br_rt_gmax) br_rt_gmax = g;
+  if (a < br_rt_amin) br_rt_amin = a;
+  if (a > br_rt_amax) br_rt_amax = a;
+}
+#endif
+#if BR_AGC
+void btagc_init(void);                 /* btagc.c.o */
+static void br_agc_regs(const char *what) {
+  char t[128], *p = mm_put(t, what);
+  for (uint32_t a = 0x1CFD80u; a <= 0x1CFD94u; a += 4u)
+    p = mm_hex(mm_put(p, " "), *(volatile uint32_t *)a, 8);
+  line(t);
+}
+#endif
+
+#ifndef BR_EST
+#define BR_EST 0                       /* 1: the modem's I/Q estimator (btrx_iqtrim's) read as a level */
+#endif
+#if BR_EST
+/* btrx_iqtrim (analog.c.o) measures with a block at 0x1CFDC0-C8: set up, start (DC0 bit 25 off
+ * then on), wait while DD8 bit 26 is set, then DDC and DE0 hold a complex value in [23:8]. The
+ * trim minimises its |z|^2 over a loop-back tone. Here only the block runs (none of the analog
+ * or modem set-up), while the layer receives: |z|^2 each read, its mean and peak a second. */
+#define BR_DC0 (*(volatile uint32_t *)0x1CFDC0u)
+#define BR_DC4 (*(volatile uint32_t *)0x1CFDC4u)
+#define BR_DC8 (*(volatile uint32_t *)0x1CFDC8u)
+#define BR_DD8 (*(volatile uint32_t *)0x1CFDD8u)
+#define BR_DDC (*(volatile uint32_t *)0x1CFDDCu)
+#define BR_DE0 (*(volatile uint32_t *)0x1CFDE0u)
+static uint32_t br_est_s0, br_est_s4, br_est_s8, br_est_n, br_est_to, br_est_max;
+static uint32_t br_est_sum;            /* |z|^2 >> 8 summed */
+static int br_est_on;
+static void br_est_start(void) {
+  char t[96], *p;
+  br_est_s0 = BR_DC0;
+  br_est_s4 = BR_DC4;
+  br_est_s8 = BR_DC8;
+  BR_DC8 = 0;
+  BR_DC4 = 0;
+  BR_DC0 = 0;
+  BR_DC8 |= 32u;
+  BR_DC8 |= 1u << 25;
+  BR_DC8 |= 1u << 16;
+  BR_DC8 |= 1u << 20;
+  BR_DC0 |= 32u;
+  BR_DC0 |= 256u;
+  BR_DC0 &= ~512u;
+  BR_DC0 |= 1u << 16;
+  BR_DC0 |= 1u << 17;
+  BR_DC0 |= 1u << 21;
+  BR_DC0 |= 1u << 24;
+  BR_DC0 |= 1u << 25;
+  BR_DC0 |= 1u << 29;
+  BR_DC4 |= 128u;
+  BR_DC4 |= 64u;
+  br_est_on = 1;
+  p = mm_hex(mm_put(t, "br est was "), br_est_s0, 8);
+  p = mm_hex(mm_put(p, " "), br_est_s4, 8);
+  p = mm_hex(mm_put(p, " "), br_est_s8, 8);
+  p = mm_hex(mm_put(p, " now "), BR_DC0, 8);
+  line(t);
+}
+static void br_est_stop(void) {
+  if (!br_est_on) return;
+  BR_DC0 = br_est_s0;
+  BR_DC4 = br_est_s4;
+  BR_DC8 = br_est_s8;
+  br_est_on = 0;
+}
+static void br_est_take(void) {
+  uint32_t spin = 0;
+  BR_DC0 &= ~(1u << 25);
+  BR_DC0 |= 1u << 25;
+  while ((BR_DD8 & (1u << 26)) && ++spin < 20000u) {
+  }
+  if (spin >= 20000u) {
+    br_est_to++;
+    return;
+  }
+  int32_t i = (int32_t)(BR_DDC << 8) >> 16, q = (int32_t)(BR_DE0 << 8) >> 16;
+  uint32_t m = (uint32_t)(i * i) + (uint32_t)(q * q);
+  br_est_n++;
+  br_est_sum += m >> 8;
+  if (m > br_est_max) br_est_max = m;
 }
 #endif
 
@@ -409,7 +649,11 @@ int bt_app_start(const mm_api_t *api) {
 }
 
 static void br_say(void) {
+#if BR_RT || BR_EST
+  char t[300], *p = mm_int(mm_put(t, "br s="), br_sec);
+#else
   char t[128], *p = mm_int(mm_put(t, "br s="), br_sec);
+#endif
   int32_t n = br_n ? (int32_t)br_n : 1;
   p = mm_int(mm_put(p, " n="), (int32_t)br_n);
   p = mm_int(mm_put(p, " dbm="), br_sum * 10 / n);
@@ -424,6 +668,30 @@ static void br_say(void) {
     p = mm_int(mm_put(p, "/"), br_ag_min);
     p = mm_int(mm_put(p, "/"), br_ag_max);
   }
+#if BR_EST
+  p = mm_int(mm_put(p, " est="), br_est_n ? (int32_t)(br_est_sum / br_est_n) : -1);
+  p = mm_int(mm_put(p, "/"), (int32_t)(br_est_max >> 8));
+  p = mm_int(mm_put(p, " en"), (int32_t)br_est_n);
+  p = mm_int(mm_put(p, " to"), (int32_t)br_est_to);
+  p = mm_hex(mm_put(p, " "), BR_DDC, 8);
+  p = mm_hex(mm_put(p, " "), BR_DE0, 8);
+  br_est_n = br_est_to = br_est_max = br_est_sum = 0;
+#endif
+#if BR_RT
+  p = mm_int(mm_put(p, " rt="), br_rt_gmin);
+  p = mm_int(mm_put(p, "-"), br_rt_gmax);
+  p = mm_int(mm_put(p, "/"), br_rt_amin);
+  p = mm_int(mm_put(p, "-"), br_rt_amax);
+  p = mm_hex(mm_put(p, " "), BR_RTW, 8);
+  p = mm_int(mm_put(p, " k"), (int32_t)br_rt_n);
+  if (br_rt_n) {
+    p = mm_int(mm_put(p, " g10="), (int32_t)(br_rt_gsum * 10u / br_rt_n));
+    p = mm_int(mm_put(p, " a10="), (int32_t)(br_rt_asum * 10u / br_rt_n));
+    p = mm_put(p, " h");
+    for (int i = 0; i < 12; i++) p = mm_int(mm_put(p, i ? "," : "="), (int32_t)(br_rt_h[i] * 1000u / br_rt_n));
+  }
+  br_rt_reset();
+#endif
   line(t);
   br_adv_all += br_adv;
   br_ag_all += br_ag;
@@ -458,12 +726,27 @@ int bt_app_poll(uint32_t now) {
     char *p = mm_int(mm_put(t, "br scan rc "), r);
     mm_hex(mm_put(p, " frame "), (uint32_t)(uintptr_t)br_frame, 8);
     line(t);
+#if BR_AGC
+    br_agc_regs("br agc was");
+    btagc_init();
+    br_agc_regs("br agc now");
+#endif
+#if BR_EST
+    br_est_start();
+#endif
+#if BR_RT
+    br_rt_reset();
+#endif
     br_min = 127;
     br_max = -128;
     br_on = 1;
     br_sec_t = now;
 #if BR_GRAB_MS
     br_grab_t = now;
+#endif
+#if BR_REGS_MS
+    br_regs_t = now;
+    br_regs();
 #endif
     return 0;
   }
@@ -476,15 +759,27 @@ int bt_app_poll(uint32_t now) {
   for (int i = 0; i < 16; i++) {
     int32_t d = ble_analog_get_rssi((void *)br_frame);
     br_r2 = *(volatile uint16_t *)(br_frame + 316);
+#if BR_RT
+    br_rt_take();
+#endif
     br_n++;
     br_sum += d;
     if (d < br_min) br_min = d;
     if (d > br_max) br_max = d;
   }
+#if BR_EST
+  br_est_take();
+#endif
 #if BR_GRAB_MS
   if (now - br_grab_t >= BR_GRAB_MS) {
     br_grab();
     br_grab_t = now_ms();
+  }
+#endif
+#if BR_REGS_MS
+  if (now - br_regs_t >= BR_REGS_MS) {
+    br_regs_t = now;
+    br_regs();
   }
 #endif
   if (now - br_sec_t >= 1000u) {
@@ -500,6 +795,9 @@ int bt_app_poll(uint32_t now) {
 void bt_app_end(void) {
   char t[64], *p;
   if (br_on) ll_hci_scan_enable(0, 0);
+#if BR_EST
+  br_est_stop();
+#endif
   br_dev_say();
   p = mm_int(mm_put(t, "br end adv="), (int32_t)(br_adv_all + br_adv));
   p = mm_int(mm_put(p, " ag="), (int32_t)(br_ag_all + br_ag));
