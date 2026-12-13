@@ -1,12 +1,12 @@
 {
  "id": "mini-13cm-surf-a",
- "status": "queued",
- "queued": "2026-12-13T20:30:59Z",
+ "status": "running",
+ "since": "2026-12-13T20:35:14Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "b87961cc508d0f0470604b66b4e798675dc3fea0",
   "path": "jobs/mini-13cm-surf-a"
  },
  "runner_commit": "51fc548026243d99362a648bbeadf9ce13833481",
- "updated": "2026-12-13T20:30:59Z"
+ "updated": "2026-12-13T20:35:14Z"
 }
