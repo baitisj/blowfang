@@ -1,0 +1,2289 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06B sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=16718471 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=734 mv=7982 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "734",
+ "batt_mv": 7982,
+ "batt_n8": 183,
+ "batt_raw": 734,
+ "bop": "225",
+ "build": 10,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -121,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06B",
+ "mod": "2",
+ "mon": "0",
+ "ms": "16718471",
+ "mv": "7982",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module btrx-s.m5u: 50704 bytes, serial 6B1E479F, 531 lines
+   running, serial 6B1E479F
+   module 07:25:53.535: ble up t=1353 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=4880 irq=000000c0
+   module 07:25:53.636: ble adv t=1454 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9760 irq=000000c0
+   module 07:25:53.736: ble irq n=0 rx=0 evn=0 icfg=02270700 was=02270400 ipm=0 lock=0 on=0000 pend=0000 fin=0 ck=0
+   module 07:25:53.837: ble cfg n=3 110:6r 93:29r 93:29w
+   module 07:25:53.837: ble osc was=331dda4d l=11 r=11 now=331dda4d cap=11
+   module 07:25:53.938: br armed 2405 patch 1 tab@ 0001c23c
+   module 07:25:55.946: br tab 2 000002f0 0641aaaa 00000096
+   module 07:25:55.946: br tab 2 000002f0 0643aaaa 00000096
+   module 07:25:55.946: br scan rc 0 frame 00020ca8
+   module 07:25:55.946: brr 0 1cfc00 00ffd144
+   module 07:25:56.047: brr 0 1cfc04 6e003cde
+   module 07:25:56.047: brr 0 1cfc08 321023f6
+   module 07:25:56.147: brr 0 1cfc0c 80808080
+   module 07:25:56.148: brr 0 1cfc10 80ff7878
+   module 07:25:56.148: brr 0 1cfc14 10640185
+   module 07:25:56.148: brr 0 1cfc18 0000ffec
+   module 07:25:56.148: brr 0 1cfc20 b6555537
+   module 07:25:56.248: brr 0 1cfc24 7c6da040
+   module 07:25:56.248: brr 0 1cfc28 0205c820
+   module 07:25:56.248: brr 0 1cfc30 000000c3
+   module 07:25:56.248: brr 0 1cfc38 000000ca
+   module 07:25:56.349: brr 0 1cfc40 0001e43d
+   module 07:25:56.349: brr 0 1cfc44 00002798
+   module 07:25:56.349: brr 0 1cfc48 000000b9
+   module 07:25:56.349: brr 0 1cfc4c 44000800
+   module 07:25:56.450: brr 0 1cfc6c 00000002
+   module 07:25:56.450: brr 0 1cfc78 000001ff
+   module 07:25:56.450: brr 0 1cfc7c 00000001
+   module 07:25:56.450: brr 0 1cfc80 00000001
+   module 07:25:56.550: brr 0 1cfc84 00020c68
+   module 07:25:56.551: brr 0 1cfc88 0001c23c
+   module 07:25:56.551: brr 0 1cfc98 02360236
+   module 07:25:56.551: brr 0 1cfc9c 36360008
+   module 07:25:56.551: brr 0 s=0 changed 192
+   module 07:25:56.651: brr 1 1cfd98 00000001
+   module 07:25:56.651: brr 1 1cfd9c 00000000
+   module 07:25:56.651: brr 1 s=0 changed 2
+   module 07:25:56.953: br s=1 n=54992 dbm=-399/-40/30 r2=531b adv=0 ag=0
+   module 07:25:57.154: brr 2 1cfc18 0000ff88
+   module 07:25:57.154: brr 2 1cfc30 00000054
+   module 07:25:57.154: brr 2 1cfc38 00000053
+   module 07:25:57.154: brr 2 1cfd90 1c254ca5
+   module 07:25:57.254: brr 2 1cfd98 00000002
+   module 07:25:57.255: brr 2 1cfd9c 1c2149af
+   module 07:25:57.255: brr 2 s=1 changed 6
+   module 07:25:57.656: brr 3 1cfc30 0000004d
+   module 07:25:57.656: brr 3 1cfc38 0000004b
+   module 07:25:57.656: brr 3 1cfd8c 1831521c
+   module 07:25:57.656: brr 3 1cfd90 1c254ba5
+   module 07:25:57.757: brr 3 1cfd98 00000003
+   module 07:25:57.757: brr 3 1cfd9c 00000000
+   module 07:25:57.757: brr 3 s=1 changed 6
+   module 07:25:57.958: br s=2 n=164672 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:25:58.159: brr 4 1cfc30 00000054
+   module 07:25:58.159: brr 4 1cfc38 00000053
+   module 07:25:58.159: brr 4 1cfd8c 1841531b
+   module 07:25:58.159: brr 4 1cfd90 1c254ca5
+   module 07:25:58.260: brr 4 1cfd98 00000004
+   module 07:25:58.260: brr 4 1cfd9c 1c224aad
+   module 07:25:58.260: brr 4 s=2 changed 6
+   module 07:25:58.662: brr 5 1cfd98 00000005
+   module 07:25:58.662: brr 5 1cfd9c 00000000
+   module 07:25:58.662: brr 5 s=2 changed 2
+   module 07:25:58.963: br s=3 n=190832 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:25:59.164: brr 6 1cfc30 0000004c
+   module 07:25:59.165: brr 6 1cfc38 0000004d
+   module 07:25:59.165: brr 6 1cfd98 00000006
+   module 07:25:59.165: brr 6 1cfd9c 1c234bab
+   module 07:25:59.165: brr 6 s=3 changed 4
+   module 07:25:59.667: brr 7 1cfc30 00000054
+   module 07:25:59.667: brr 7 1cfc38 00000054
+   module 07:25:59.667: brr 7 1cfd8c 1831521c
+   module 07:25:59.667: brr 7 1cfd90 1c254ba5
+   module 07:25:59.768: brr 7 1cfd98 00000007
+   module 07:25:59.768: brr 7 1cfd9c 00000000
+   module 07:25:59.768: brr 7 s=3 changed 6
+   module 07:25:59.868: br s=4 n=177376 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:00.069: brr 8 1cfc30 00000053
+   module 07:26:00.169: brr 8 1cfc38 00000053
+   module 07:26:00.170: brr 8 1cfd8c 1841531b
+   module 07:26:00.170: brr 8 1cfd90 1c254ca5
+   module 07:26:00.270: brr 8 1cfd98 00000008
+   module 07:26:00.270: brr 8 1cfd9c 1c244ca9
+   module 07:26:00.270: brr 8 s=4 changed 6
+   module 07:26:00.572: brr 9 1cfc30 00000054
+   module 07:26:00.672: brr 9 1cfd98 00000009
+   module 07:26:00.673: brr 9 1cfd9c 00000000
+   module 07:26:00.673: brr 9 s=4 changed 3
+   module 07:26:00.874: br s=5 n=184112 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:01.074: brr 10 1cfc30 0000004e
+   module 07:26:01.175: brr 10 1cfc38 0000004c
+   module 07:26:01.175: brr 10 1cfd8c 1831521c
+   module 07:26:01.175: brr 10 1cfd90 1c254ba5
+   module 07:26:01.175: brr 10 1cfd98 0000000a
+   module 07:26:01.276: brr 10 1cfd9c 1c254da7
+   module 07:26:01.276: brr 10 s=5 changed 6
+   module 07:26:01.577: brr 11 1cfc30 00000053
+   module 07:26:01.678: brr 11 1cfc38 00000053
+   module 07:26:01.678: brr 11 1cfd8c 1841531b
+   module 07:26:01.678: brr 11 1cfd90 1c254ca5
+   module 07:26:01.678: brr 11 1cfd98 0000000b
+   module 07:26:01.779: brr 11 1cfd9c 00000000
+   module 07:26:01.779: brr 11 s=5 changed 6
+   module 07:26:01.879: br s=6 n=160000 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:02.080: brr 12 1cfd98 0000000c
+   module 07:26:02.181: brr 12 1cfd9c 1c264ea5
+   module 07:26:02.181: brr 12 s=6 changed 2
+   module 07:26:02.281: ble t=10046 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 07:26:02.583: brr 13 1cfd98 0000000d
+   module 07:26:02.683: brr 13 1cfd9c 00000000
+   module 07:26:02.684: brr 13 s=6 changed 2
+   module 07:26:02.885: br s=7 n=189200 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:03.086: brr 14 1cfd98 0000000e
+   module 07:26:03.186: brr 14 1cfd9c 1c274fa3
+   module 07:26:03.186: brr 14 s=7 changed 2
+   module 07:26:03.588: brr 15 1cfc18 0000ffc3
+   module 07:26:03.689: brr 15 1cfc30 00000054
+   module 07:26:03.689: brr 15 1cfd98 0000000f
+   module 07:26:03.689: brr 15 1cfd9c 00000000
+   module 07:26:03.689: brr 15 s=7 changed 4
+   module 07:26:03.890: br s=8 n=201760 dbm=-397/-40/-39 r2=521c adv=0 ag=0
+   module 07:26:04.091: brr 16 1cfc38 00000054
+   module 07:26:04.191: brr 16 1cfd98 00000010
+   module 07:26:04.192: brr 16 1cfd9c 1c284fa0
+   module 07:26:04.192: brr 16 s=8 changed 3
+   module 07:26:04.593: brr 17 1cfc38 00000053
+   module 07:26:04.694: brr 17 1cfd98 00000011
+   module 07:26:04.694: brr 17 1cfd9c 00000000
+   module 07:26:04.694: brr 17 s=8 changed 3
+   module 07:26:04.895: br s=9 n=201792 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 07:26:05.096: brr 18 1cfc30 00000053
+   module 07:26:05.196: brr 18 1cfd98 00000012
+   module 07:26:05.197: brr 18 1cfd9c 1c294fa0
+   module 07:26:05.197: brr 18 s=9 changed 3
+   module 07:26:05.598: brr 19 1cfd98 00000013
+   module 07:26:05.699: brr 19 1cfd9c 00000000
+   module 07:26:05.699: brr 19 s=9 changed 2
+   module 07:26:05.900: br s=10 n=208800 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 07:26:06.101: brr 20 1cfd98 00000014
+   module 07:26:06.201: brr 20 1cfd9c 1c2a4fa0
+   module 07:26:06.201: brr 20 s=10 changed 2
+   module 07:26:06.603: brr 21 1cfc30 0000004c
+   module 07:26:06.603: brr 21 1cfc38 0000004c
+   module 07:26:06.703: brr 21 1cfd8c 1831521c
+   module 07:26:06.704: brr 21 1cfd90 1c254ba5
+   module 07:26:06.704: brr 21 1cfd98 00000015
+   module 07:26:06.804: brr 21 1cfd9c 00000000
+   module 07:26:06.804: brr 21 s=10 changed 6
+   module 07:26:06.905: br s=11 n=187040 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 07:26:07.106: brr 22 1cfc30 00000054
+   module 07:26:07.106: brr 22 1cfc38 00000053
+   module 07:26:07.206: brr 22 1cfd8c 1841531b
+   module 07:26:07.206: brr 22 1cfd90 1c254ca5
+   module 07:26:07.206: brr 22 1cfd98 00000016
+   module 07:26:07.206: brr 22 1cfd9c 1c2b4fa0
+   module 07:26:07.307: brr 22 s=11 changed 6
+   module 07:26:07.608: brr 23 1cfd98 00000017
+   module 07:26:07.608: brr 23 1cfd9c 00000000
+   module 07:26:07.709: brr 23 s=11 changed 2
+   module 07:26:07.910: br s=12 n=187024 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 07:26:08.111: brr 24 1cfc38 00000054
+   module 07:26:08.111: brr 24 1cfd98 00000018
+   module 07:26:08.211: brr 24 1cfd9c 1c2b4fa0
+   module 07:26:08.211: brr 24 s=12 changed 3
+   module 07:26:08.613: brr 25 1cfd98 00000019
+   module 07:26:08.613: brr 25 1cfd9c 00000000
+   module 07:26:08.613: brr 25 s=12 changed 2
+   module 07:26:08.914: br s=13 n=207936 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 07:26:09.115: brr 26 1cfc30 00000052
+   module 07:26:09.115: brr 26 1cfc38 00000053
+   module 07:26:09.216: brr 26 1cfd98 0000001a
+   module 07:26:09.216: brr 26 1cfd9c 1c2b4fa0
+   module 07:26:09.216: brr 26 s=13 changed 4
+   module 07:26:09.618: brr 27 1cfc30 00000054
+   module 07:26:09.618: brr 27 1cfd98 0000001b
+   module 07:26:09.719: brr 27 1cfd9c 00000000
+   module 07:26:09.719: brr 27 s=13 changed 3
+   module 07:26:09.920: br s=14 n=193888 dbm=-391/-41/-39 r2=531c adv=0 ag=0
+   module 07:26:10.121: brr 28 1cfc18 0000ff87
+   module 07:26:10.121: brr 28 1cfd98 0000001c
+   module 07:26:10.221: brr 28 1cfd9c 1c2b4fa0
+   module 07:26:10.221: brr 28 s=14 changed 3
+   module 07:26:10.622: brr 29 1cfd98 0000001d
+   module 07:26:10.622: brr 29 1cfd9c 00000000
+   module 07:26:10.622: brr 29 s=14 changed 2
+   module 07:26:10.924: br s=15 n=207952 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:11.125: brr 30 1cfd98 0000001e
+   module 07:26:11.125: brr 30 1cfd9c 1c2b4fa0
+   module 07:26:11.125: brr 30 s=15 changed 2
+   module 07:26:11.627: brr 31 1cfc30 0000004c
+   module 07:26:11.627: brr 31 1cfc38 0000004c
+   module 07:26:11.727: brr 31 1cfd8c 1831521c
+   module 07:26:11.727: brr 31 1cfd90 1c254ba5
+   module 07:26:11.727: brr 31 1cfd98 0000001f
+   module 07:26:11.727: brr 31 1cfd9c 00000000
+   module 07:26:11.727: brr 31 s=15 changed 6
+   module 07:26:11.928: br s=16 n=187040 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:12.129: brr 32 1cfc30 00000054
+   module 07:26:12.130: brr 32 1cfc38 00000054
+   module 07:26:12.230: brr 32 1cfd8c 1841531b
+   module 07:26:12.230: brr 32 1cfd90 1c254ca5
+   module 07:26:12.230: brr 32 1cfd98 00000020
+   module 07:26:12.230: brr 32 1cfd9c 1c2b4fa0
+   module 07:26:12.331: brr 32 s=16 changed 6
+   module 07:26:12.331: ble t=20150 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 07:26:12.632: brr 33 1cfc38 00000053
+   module 07:26:12.633: brr 33 1cfd98 00000021
+   module 07:26:12.733: brr 33 1cfd9c 00000000
+   module 07:26:12.733: brr 33 s=16 changed 3
+   module 07:26:12.934: br s=17 n=153392 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:13.135: brr 34 1cfc30 00000053
+   module 07:26:13.135: brr 34 1cfc38 00000054
+   module 07:26:13.235: brr 34 1cfd98 00000022
+   module 07:26:13.235: brr 34 1cfd9c 1c2b4fa0
+   module 07:26:13.236: brr 34 s=17 changed 4
+   module 07:26:13.637: brr 35 1cfc30 0000004c
+   module 07:26:13.637: brr 35 1cfc38 0000004c
+   module 07:26:13.637: brr 35 1cfd8c 1831521c
+   module 07:26:13.637: brr 35 1cfd90 1c254ba5
+   module 07:26:13.738: brr 35 1cfd98 00000023
+   module 07:26:13.738: brr 35 1cfd9c 00000000
+   module 07:26:13.738: brr 35 s=17 changed 6
+   module 07:26:13.939: br s=18 n=172992 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:14.140: brr 36 1cfc30 00000054
+   module 07:26:14.140: brr 36 1cfc38 00000052
+   module 07:26:14.140: brr 36 1cfd8c 1841531c
+   module 07:26:14.140: brr 36 1cfd90 1c254ca5
+   module 07:26:14.240: brr 36 1cfd98 00000024
+   module 07:26:14.241: brr 36 1cfd9c 1c2b4fa0
+   module 07:26:14.241: brr 36 s=18 changed 6
+   module 07:26:14.642: brr 37 1cfc30 00000053
+   module 07:26:14.642: brr 37 1cfc38 00000054
+   module 07:26:14.642: brr 37 1cfd8c 1841531b
+   module 07:26:14.642: brr 37 1cfd98 00000025
+   module 07:26:14.743: brr 37 1cfd9c 00000000
+   module 07:26:14.743: brr 37 s=18 changed 5
+   module 07:26:14.944: br s=19 n=165952 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:15.145: brr 38 1cfc38 00000052
+   module 07:26:15.145: brr 38 1cfd98 00000026
+   module 07:26:15.145: brr 38 1cfd9c 1c2b4fa0
+   module 07:26:15.145: brr 38 s=19 changed 3
+   module 07:26:15.647: brr 39 1cfc38 00000053
+   module 07:26:15.647: brr 39 1cfd98 00000027
+   module 07:26:15.647: brr 39 1cfd9c 00000000
+   module 07:26:15.647: brr 39 s=19 changed 3
+   module 07:26:15.949: br s=20 n=201072 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:15.949: br dev more 0
+   module 07:26:16.150: brr 40 1cfc30 00000054
+   module 07:26:16.150: brr 40 1cfc38 00000052
+   module 07:26:16.150: brr 40 1cfd98 00000028
+   module 07:26:16.150: brr 40 1cfd9c 1c2b4fa0
+   module 07:26:16.250: brr 40 s=20 changed 4
+   module 07:26:16.652: brr 41 1cfc30 00000053
+   module 07:26:16.652: brr 41 1cfd98 00000029
+   module 07:26:16.652: brr 41 1cfd9c 00000000
+   module 07:26:16.652: brr 41 s=20 changed 3
+   module 07:26:16.954: br s=21 n=189488 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:17.155: brr 42 1cfd8c 1841531c
+   module 07:26:17.155: brr 42 1cfd98 0000002a
+   module 07:26:17.155: brr 42 1cfd9c 1c2b4fa0
+   module 07:26:17.155: brr 42 s=21 changed 3
+   module 07:26:17.657: brr 43 1cfc38 00000053
+   module 07:26:17.657: brr 43 1cfd8c 1841531b
+   module 07:26:17.658: brr 43 1cfd98 0000002b
+   module 07:26:17.658: brr 43 1cfd9c 00000000
+   module 07:26:17.758: brr 43 s=21 changed 4
+   module 07:26:17.959: br s=22 n=193888 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:18.160: brr 44 1cfc30 0000004b
+   module 07:26:18.160: brr 44 1cfc38 0000004c
+   module 07:26:18.160: brr 44 1cfd8c 1831521c
+   module 07:26:18.160: brr 44 1cfd90 1c254ba5
+   module 07:26:18.261: brr 44 1cfd98 0000002c
+   module 07:26:18.261: brr 44 1cfd9c 1c2b4fa0
+   module 07:26:18.261: brr 44 s=22 changed 6
+   module 07:26:18.663: brr 45 1cfc30 00000053
+   module 07:26:18.663: brr 45 1cfc38 00000053
+   module 07:26:18.663: brr 45 1cfd8c 1841531c
+   module 07:26:18.663: brr 45 1cfd90 1c254ca5
+   module 07:26:18.764: brr 45 1cfd98 0000002d
+   module 07:26:18.764: brr 45 1cfd9c 00000000
+   module 07:26:18.764: brr 45 s=22 changed 6
+   module 07:26:18.964: br s=23 n=159136 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:19.166: brr 46 1cfc30 00000054
+   module 07:26:19.166: brr 46 1cfd8c 1841531b
+   module 07:26:19.166: brr 46 1cfd98 0000002e
+   module 07:26:19.166: brr 46 1cfd9c 1c2b4fa0
+   module 07:26:19.166: brr 46 s=23 changed 4
+   module 07:26:19.668: brr 47 1cfc30 0000004c
+   module 07:26:19.668: brr 47 1cfc38 00000052
+   module 07:26:19.668: brr 47 1cfd98 0000002f
+   module 07:26:19.668: brr 47 1cfd9c 00000000
+   module 07:26:19.668: brr 47 s=23 changed 4
+   module 07:26:19.869: br s=24 n=186896 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:20.069: brr 48 1cfc30 00000053
+   module 07:26:20.170: brr 48 1cfc38 00000053
+   module 07:26:20.170: brr 48 1cfd98 00000030
+   module 07:26:20.170: brr 48 1cfd9c 1c2b4fa0
+   module 07:26:20.170: brr 48 s=24 changed 4
+   module 07:26:20.572: brr 49 1cfc38 00000052
+   module 07:26:20.672: brr 49 1cfd98 00000031
+   module 07:26:20.672: brr 49 1cfd9c 00000000
+   module 07:26:20.673: brr 49 s=24 changed 3
+   module 07:26:20.873: br s=25 n=193888 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:21.074: brr 50 1cfd98 00000032
+   module 07:26:21.175: brr 50 1cfd9c 1c2b4fa0
+   module 07:26:21.175: brr 50 s=25 changed 2
+   module 07:26:21.577: brr 51 1cfc30 00000054
+   module 07:26:21.677: brr 51 1cfd98 00000033
+   module 07:26:21.678: brr 51 1cfd9c 00000000
+   module 07:26:21.678: brr 51 s=25 changed 3
+   module 07:26:21.879: br s=26 n=207920 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:22.080: brr 52 1cfc38 00000053
+   module 07:26:22.180: brr 52 1cfd98 00000034
+   module 07:26:22.180: brr 52 1cfd9c 1c2b4fa0
+   module 07:26:22.180: brr 52 s=26 changed 3
+   module 07:26:22.381: ble t=30149 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 07:26:22.582: brr 53 1cfc30 0000004c
+   module 07:26:22.682: brr 53 1cfc38 0000004b
+   module 07:26:22.683: brr 53 1cfd8c 1831521c
+   module 07:26:22.683: brr 53 1cfd98 00000035
+   module 07:26:22.683: brr 53 1cfd9c 00000000
+   module 07:26:22.783: brr 53 s=26 changed 5
+   module 07:26:22.884: br s=27 n=160400 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:23.085: brr 54 1cfc30 00000053
+   module 07:26:23.185: brr 54 1cfc38 00000053
+   module 07:26:23.186: brr 54 1cfd8c 1841531b
+   module 07:26:23.186: brr 54 1cfd90 1c254ba5
+   module 07:26:23.186: brr 54 1cfd98 00000036
+   module 07:26:23.286: brr 54 1cfd9c 1c2b4fa0
+   module 07:26:23.286: brr 54 s=27 changed 6
+   module 07:26:23.588: brr 55 1cfd90 1c254ca5
+   module 07:26:23.688: brr 55 1cfd98 00000037
+   module 07:26:23.688: brr 55 1cfd9c 00000000
+   module 07:26:23.688: brr 55 s=27 changed 3
+   module 07:26:23.889: br s=28 n=180160 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:24.090: brr 56 1cfc30 00000052
+   module 07:26:24.191: brr 56 1cfd98 00000038
+   module 07:26:24.191: brr 56 1cfd9c 1c2b4fa0
+   module 07:26:24.191: brr 56 s=28 changed 3
+   module 07:26:24.593: brr 57 1cfc30 00000053
+   module 07:26:24.693: brr 57 1cfc38 00000052
+   module 07:26:24.694: brr 57 1cfd98 00000039
+   module 07:26:24.694: brr 57 1cfd9c 00000000
+   module 07:26:24.694: brr 57 s=28 changed 4
+   module 07:26:24.894: br s=29 n=193872 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:25.095: brr 58 1cfc30 00000054
+   module 07:26:25.196: brr 58 1cfd98 0000003a
+   module 07:26:25.196: brr 58 1cfd9c 1c2b4fa0
+   module 07:26:25.196: brr 58 s=29 changed 3
+   module 07:26:25.598: brr 59 1cfc30 00000053
+   module 07:26:25.698: brr 59 1cfd98 0000003b
+   module 07:26:25.698: brr 59 1cfd9c 00001c51
+   module 07:26:25.698: brr 59 s=29 changed 3
+   module 07:26:25.899: br s=30 n=200912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:26.100: brr 60 1cfc38 00000053
+   module 07:26:26.201: brr 60 1cfd98 0000003c
+   module 07:26:26.201: brr 60 1cfd9c 82040000
+   module 07:26:26.201: brr 60 s=30 changed 3
+   module 07:26:26.602: brr 61 1cfc38 00000052
+   module 07:26:26.603: brr 61 1cfd98 0000003d
+   module 07:26:26.703: brr 61 1cfd9c 00000820
+   module 07:26:26.703: brr 61 s=30 changed 3
+   module 07:26:26.904: br s=31 n=200928 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:27.105: brr 62 1cfc30 0000004c
+   module 07:26:27.105: brr 62 1cfc38 00000053
+   module 07:26:27.206: brr 62 1cfd98 0000003e
+   module 07:26:27.206: brr 62 1cfd9c 04082082
+   module 07:26:27.206: brr 62 s=31 changed 4
+   module 07:26:27.608: brr 63 1cfc30 00000053
+   module 07:26:27.608: brr 63 1cfc38 0000004c
+   module 07:26:27.708: brr 63 1cfd8c 1831521c
+   module 07:26:27.709: brr 63 1cfd90 1c254ba5
+   module 07:26:27.709: brr 63 1cfd98 0000003f
+   module 07:26:27.709: brr 63 1cfd9c 00001041
+   module 07:26:27.809: brr 63 s=31 changed 6
+   module 07:26:27.910: br s=32 n=173008 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:28.110: brr 64 1cfc38 00000052
+   module 07:26:28.111: brr 64 1cfd8c 1841531b
+   module 07:26:28.211: brr 64 1cfd90 1c254ca5
+   module 07:26:28.211: brr 64 1cfd98 00000040
+   module 07:26:28.211: brr 64 1cfd9c 45145144
+   module 07:26:28.211: brr 64 s=32 changed 5
+   module 07:26:28.613: brr 65 1cfc38 00000053
+   module 07:26:28.613: brr 65 1cfd98 00000041
+   module 07:26:28.714: brr 65 1cfd9c 00001c51
+   module 07:26:28.714: brr 65 s=32 changed 3
+   module 07:26:28.915: br s=33 n=187040 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:29.116: brr 66 1cfc30 0000004c
+   module 07:26:29.116: brr 66 1cfc38 0000004b
+   module 07:26:29.216: brr 66 1cfd8c 1831521c
+   module 07:26:29.216: brr 66 1cfd90 1c254ba5
+   module 07:26:29.216: brr 66 1cfd98 00000042
+   module 07:26:29.216: brr 66 1cfd9c c71c71c7
+   module 07:26:29.216: brr 66 s=33 changed 6
+   module 07:26:29.617: brr 67 1cfc30 00000053
+   module 07:26:29.617: brr 67 1cfc38 00000053
+   module 07:26:29.717: brr 67 1cfd8c 1841531b
+   module 07:26:29.717: brr 67 1cfd90 1c254ca5
+   module 07:26:29.717: brr 67 1cfd98 00000043
+   module 07:26:29.717: brr 67 1cfd9c 00002061
+   module 07:26:29.717: brr 67 s=33 changed 6
+   module 07:26:29.917: br s=34 n=159088 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:30.118: brr 68 1cfc30 00000054
+   module 07:26:30.118: brr 68 1cfd98 00000044
+   module 07:26:30.218: brr 68 1cfd9c c71c71c7
+   module 07:26:30.218: brr 68 s=34 changed 3
+   module 07:26:30.620: brr 69 1cfc18 00000080
+   module 07:26:30.620: brr 69 1cfc30 00000053
+   module 07:26:30.720: brr 69 1cfc38 00000051
+   module 07:26:30.720: brr 69 1cfd98 00000045
+   module 07:26:30.720: brr 69 1cfd9c 00001c71
+   module 07:26:30.720: brr 69 s=34 changed 5
+   module 07:26:30.921: br s=35 n=186848 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:31.122: brr 70 1cfc38 00000052
+   module 07:26:31.122: brr 70 1cfd98 00000046
+   module 07:26:31.222: brr 70 1cfd9c c71c71c7
+   module 07:26:31.222: brr 70 s=35 changed 3
+   module 07:26:31.623: brr 71 1cfd98 00000047
+   module 07:26:31.623: brr 71 1cfd9c 00001c71
+   module 07:26:31.623: brr 71 s=35 changed 2
+   module 07:26:31.924: br s=36 n=208096 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:32.124: brr 72 1cfc30 0000004b
+   module 07:26:32.124: brr 72 1cfc38 0000004c
+   module 07:26:32.225: brr 72 1cfd8c 1831521c
+   module 07:26:32.225: brr 72 1cfd90 1c254ba5
+   module 07:26:32.225: brr 72 1cfd98 00000048
+   module 07:26:32.225: brr 72 1cfd9c c71c71c7
+   module 07:26:32.325: brr 72 s=36 changed 6
+   module 07:26:32.325: ble t=40150 posts=1 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9880 irq=000000c0
+   module 07:26:32.626: brr 73 1cfc30 00000052
+   module 07:26:32.626: brr 73 1cfc38 00000052
+   module 07:26:32.726: brr 73 1cfd8c 1841531b
+   module 07:26:32.726: brr 73 1cfd90 1c254ca5
+   module 07:26:32.726: brr 73 1cfd98 00000049
+   module 07:26:32.726: brr 73 1cfd9c 00001c71
+   module 07:26:32.726: brr 73 s=36 changed 6
+   module 07:26:32.927: br s=37 n=132496 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:33.127: brr 74 1cfc30 00000053
+   module 07:26:33.127: brr 74 1cfd98 0000004a
+   module 07:26:33.228: brr 74 1cfd9c c71c71c7
+   module 07:26:33.228: brr 74 s=37 changed 3
+   module 07:26:33.628: brr 75 1cfc30 0000004c
+   module 07:26:33.628: brr 75 1cfc38 0000004b
+   module 07:26:33.729: brr 75 1cfd98 0000004b
+   module 07:26:33.729: brr 75 1cfd9c 00001c71
+   module 07:26:33.729: brr 75 s=37 changed 4
+   module 07:26:33.929: br s=38 n=193888 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:26:34.130: brr 76 1cfc18 00000001
+   module 07:26:34.130: brr 76 1cfc30 00000054
+   module 07:26:34.230: brr 76 1cfc38 00000052
+   module 07:26:34.231: brr 76 1cfd98 0000004c
+   module 07:26:34.231: brr 76 1cfd9c fffff800
+   module 07:26:34.231: brr 76 s=38 changed 5
+   module 07:26:34.632: brr 77 1cfc18 0000fffc
+   module 07:26:34.632: brr 77 1cfc38 00000053
+   module 07:26:34.732: brr 77 1cfd98 0000004d
+   module 07:26:34.732: brr 77 1cfd9c 0000ffff
+   module 07:26:34.732: brr 77 s=38 changed 4
+   module 07:26:34.933: br s=39 n=174176 dbm=-400/-41/-40 r2=531b adv=67 advdbm=-40 ag=67 agdbm=-400/-41/-40
+   module 07:26:35.134: brr 78 1cfc18 0000ffff
+   module 07:26:35.134: brr 78 1cfc38 00000052
+   module 07:26:35.234: brr 78 1cfd98 0000004e
+   module 07:26:35.234: brr 78 1cfd9c fffff800
+   module 07:26:35.234: brr 78 s=39 changed 4
+   module 07:26:35.635: brr 79 1cfc18 0000fff8
+   module 07:26:35.635: brr 79 1cfc30 00000053
+   module 07:26:35.736: brr 79 1cfc38 00000053
+   module 07:26:35.736: brr 79 1cfd98 0000004f
+   module 07:26:35.736: brr 79 1cfd9c 0000ffff
+   module 07:26:35.736: brr 79 s=39 changed 5
+   module 07:26:35.936: br s=40 n=164608 dbm=-400/-41/-40 r2=531b adv=74 advdbm=-40 ag=74 agdbm=-400/-41/-40
+   module 07:26:36.037: br dev 0 id=075f t=3 len=7 n=141 rssi=-40 name=AG7EW
+   module 07:26:36.037: br dev more 0
+   module 07:26:36.137: brr 80 1cfc18 0000001e
+   module 07:26:36.137: brr 80 1cfc30 00000054
+   module 07:26:36.137: brr 80 1cfd98 00000050
+   module 07:26:36.137: brr 80 1cfd9c 85103087
+   module 07:26:36.237: brr 80 s=40 changed 4
+   module 07:26:36.639: brr 81 1cfc18 0000fff6
+   module 07:26:36.639: brr 81 1cfd98 00000051
+   module 07:26:36.639: brr 81 1cfd9c 0000ffff
+   module 07:26:36.639: brr 81 s=40 changed 3
+   module 07:26:36.940: br s=41 n=158384 dbm=-400/-41/-40 r2=531b adv=79 advdbm=-40 ag=79 agdbm=-400/-40/-40
+   module 07:26:37.140: brr 82 1cfc18 00000009
+   module 07:26:37.140: brr 82 1cfc38 00000054
+   module 07:26:37.141: brr 82 1cfd98 00000052
+   module 07:26:37.141: brr 82 1cfd9c c71c6144
+   module 07:26:37.241: brr 82 s=41 changed 4
+   module 07:26:37.642: brr 83 1cfc18 0000fffc
+   module 07:26:37.642: brr 83 1cfc30 00000053
+   module 07:26:37.642: brr 83 1cfc38 00000053
+   module 07:26:37.642: brr 83 1cfd98 00000053
+   module 07:26:37.743: brr 83 1cfd9c 0000ffff
+   module 07:26:37.743: brr 83 s=41 changed 5
+   module 07:26:37.943: br s=42 n=164192 dbm=-400/-41/-40 r2=531c adv=74 advdbm=-40 ag=74 agdbm=-400/-41/-40
+   module 07:26:38.144: brr 84 1cfc18 00000004
+   module 07:26:38.144: brr 84 1cfc30 00000055
+   module 07:26:38.144: brr 84 1cfd98 00000054
+   module 07:26:38.145: brr 84 1cfd9c fffff800
+   module 07:26:38.245: brr 84 s=42 changed 4
+   module 07:26:38.646: brr 85 1cfc18 00000000
+   module 07:26:38.647: brr 85 1cfc38 00000054
+   module 07:26:38.647: brr 85 1cfd98 00000055
+   module 07:26:38.647: brr 85 1cfd9c 0000ffff
+   module 07:26:38.747: brr 85 s=42 changed 4
+   module 07:26:38.948: br s=43 n=170864 dbm=-400/-41/-40 r2=531b adv=83 advdbm=-40 ag=83 agdbm=-400/-40/-40
+   module 07:26:39.148: brr 86 1cfc18 0000001a
+   module 07:26:39.149: brr 86 1cfc30 00000053
+   module 07:26:39.149: brr 86 1cfc38 00000052
+   module 07:26:39.149: brr 86 1cfd98 00000056
+   module 07:26:39.249: brr 86 1cfd9c fffff800
+   module 07:26:39.250: brr 86 s=43 changed 5
+   module 07:26:39.651: brr 87 1cfc18 0000000f
+   module 07:26:39.651: brr 87 1cfc30 00000054
+   module 07:26:39.651: brr 87 1cfc38 00000054
+   module 07:26:39.651: brr 87 1cfd98 00000057
+   module 07:26:39.751: brr 87 1cfd9c 0000ffff
+   module 07:26:39.752: brr 87 s=43 changed 5
+   module 07:26:39.952: br s=44 n=157040 dbm=-400/-41/-40 r2=531b adv=84 advdbm=-40 ag=84 agdbm=-400/-41/-40
+   module 07:26:40.153: brr 88 1cfc18 0000001a
+   module 07:26:40.153: brr 88 1cfd98 00000058
+   module 07:26:40.153: brr 88 1cfd9c fffff800
+   module 07:26:40.153: brr 88 s=44 changed 3
+   module 07:26:40.655: brr 89 1cfc18 0000fff3
+   module 07:26:40.655: brr 89 1cfc38 00000053
+   module 07:26:40.655: brr 89 1cfd98 00000059
+   module 07:26:40.655: brr 89 1cfd9c 0000ffff
+   module 07:26:40.755: brr 89 s=44 changed 4
+   module 07:26:40.956: br s=45 n=177616 dbm=-400/-41/-40 r2=531b adv=86 advdbm=-40 ag=86 agdbm=-400/-40/-40
+   module 07:26:41.156: brr 90 1cfc18 0000001a
+   module 07:26:41.157: brr 90 1cfc38 00000054
+   module 07:26:41.157: brr 90 1cfd98 0000005a
+   module 07:26:41.157: brr 90 1cfd9c fffff800
+   module 07:26:41.257: brr 90 s=45 changed 4
+   module 07:26:41.658: brr 91 1cfc18 0000fff6
+   module 07:26:41.658: brr 91 1cfd98 0000005b
+   module 07:26:41.658: brr 91 1cfd9c 0000ffff
+   module 07:26:41.658: brr 91 s=45 changed 3
+   module 07:26:41.959: br s=46 n=177680 dbm=-400/-41/-40 r2=531b adv=81 advdbm=-40 ag=81 agdbm=-400/-40/-40
+   module 07:26:42.160: brr 92 1cfc18 0000000f
+   module 07:26:42.160: brr 92 1cfc38 00000053
+   module 07:26:42.160: brr 92 1cfd98 0000005c
+   module 07:26:42.160: brr 92 1cfd9c fffff800
+   module 07:26:42.260: brr 92 s=46 changed 4
+   module 07:26:42.361: ble t=50149 posts=1256 wakes=1306 fold=51 ev=653 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:26:42.662: brr 93 1cfc18 00000009
+   module 07:26:42.662: brr 93 1cfc38 00000054
+   module 07:26:42.662: brr 93 1cfd98 0000005d
+   module 07:26:42.662: brr 93 1cfd9c 0000ffff
+   module 07:26:42.762: brr 93 s=46 changed 4
+   module 07:26:42.963: br s=47 n=142384 dbm=-400/-41/-40 r2=531b adv=78 advdbm=-40 ag=78 agdbm=-400/-40/-40
+   module 07:26:43.164: brr 94 1cfc18 0000000c
+   module 07:26:43.164: brr 94 1cfc38 00000053
+   module 07:26:43.164: brr 94 1cfd98 0000005e
+   module 07:26:43.164: brr 94 1cfd9c fffff800
+   module 07:26:43.164: brr 94 s=47 changed 4
+   module 07:26:43.665: brr 95 1cfc18 00000003
+   module 07:26:43.666: brr 95 1cfd98 0000005f
+   module 07:26:43.666: brr 95 1cfd9c 0000ffff
+   module 07:26:43.666: brr 95 s=47 changed 3
+   module 07:26:43.967: br s=48 n=177248 dbm=-400/-41/-40 r2=531b adv=90 advdbm=-40 ag=90 agdbm=-400/-41/-40
+   module 07:26:44.167: brr 96 1cfc18 0000fff4
+   module 07:26:44.167: brr 96 1cfc38 00000054
+   module 07:26:44.168: brr 96 1cfd98 00000060
+   module 07:26:44.168: brr 96 1cfd9c fffff800
+   module 07:26:44.168: brr 96 s=48 changed 4
+   module 07:26:44.569: brr 97 1cfc18 0000fff9
+   module 07:26:44.669: brr 97 1cfc38 00000053
+   module 07:26:44.669: brr 97 1cfd98 00000061
+   module 07:26:44.669: brr 97 1cfd9c 0000ffff
+   module 07:26:44.669: brr 97 s=48 changed 4
+   module 07:26:44.970: br s=49 n=171312 dbm=-400/-41/-40 r2=531b adv=67 advdbm=-40 ag=67 agdbm=-400/-40/-40
+   module 07:26:45.070: brr 98 1cfc18 0000ffff
+   module 07:26:45.171: brr 98 1cfc38 00000054
+   module 07:26:45.171: brr 98 1cfd98 00000062
+   module 07:26:45.171: brr 98 1cfd9c fffff800
+   module 07:26:45.171: brr 98 s=49 changed 4
+   module 07:26:45.572: brr 99 1cfc18 00000000
+   module 07:26:45.672: brr 99 1cfc38 00000053
+   module 07:26:45.673: brr 99 1cfd98 00000063
+   module 07:26:45.673: brr 99 1cfd9c 0000ffff
+   module 07:26:45.673: brr 99 s=49 changed 4
+   module 07:26:45.973: br s=50 n=170688 dbm=-400/-41/-40 r2=531b adv=83 advdbm=-40 ag=83 agdbm=-400/-40/-40
+   module 07:26:46.074: brr 100 1cfc18 00000001
+   module 07:26:46.174: brr 100 1cfc30 00000055
+   module 07:26:46.174: brr 100 1cfd98 00000064
+   module 07:26:46.174: brr 100 1cfd9c 08208208
+   module 07:26:46.174: brr 100 s=50 changed 4
+   module 07:26:46.576: brr 101 1cfc18 00000006
+   module 07:26:46.676: brr 101 1cfc30 00000054
+   module 07:26:46.676: brr 101 1cfc38 00000054
+   module 07:26:46.676: brr 101 1cfd98 00000065
+   module 07:26:46.676: brr 101 1cfd9c 0000ffff
+   module 07:26:46.777: brr 101 s=50 changed 5
+   module 07:26:46.977: br s=51 n=160848 dbm=-400/-41/-40 r2=531b adv=82 advdbm=-40 ag=82 agdbm=-400/-40/-40
+   module 07:26:47.078: brr 102 1cfc18 0000000d
+   module 07:26:47.178: brr 102 1cfc38 00000053
+   module 07:26:47.178: brr 102 1cfd98 00000066
+   module 07:26:47.178: brr 102 1cfd9c 08208208
+   module 07:26:47.178: brr 102 s=51 changed 4
+   module 07:26:47.579: brr 103 1cfc18 0000000a
+   module 07:26:47.680: brr 103 1cfc30 00000053
+   module 07:26:47.680: brr 103 1cfc38 00000054
+   module 07:26:47.680: brr 103 1cfd98 00000067
+   module 07:26:47.680: brr 103 1cfd9c 0000ffff
+   module 07:26:47.780: brr 103 s=51 changed 5
+   module 07:26:47.981: br s=52 n=160640 dbm=-400/-41/-40 r2=531b adv=86 advdbm=-40 ag=86 agdbm=-400/-41/-40
+   module 07:26:48.081: brr 104 1cfc30 00000054
+   module 07:26:48.182: brr 104 1cfc38 00000053
+   module 07:26:48.182: brr 104 1cfd98 00000068
+   module 07:26:48.182: brr 104 1cfd9c 08208208
+   module 07:26:48.182: brr 104 s=52 changed 4
+   module 07:26:48.583: brr 105 1cfc18 0000fff4
+   module 07:26:48.683: brr 105 1cfc30 00000053
+   module 07:26:48.684: brr 105 1cfd98 00000069
+   module 07:26:48.684: brr 105 1cfd9c 00002082
+   module 07:26:48.684: brr 105 s=52 changed 4
+   module 07:26:48.984: br s=53 n=168256 dbm=-400/-41/-40 r2=531b adv=72 advdbm=-40 ag=72 agdbm=-400/-41/-40
+   module 07:26:49.085: brr 106 1cfc18 0000fff8
+   module 07:26:49.185: brr 106 1cfc38 00000052
+   module 07:26:49.185: brr 106 1cfd98 0000006a
+   module 07:26:49.185: brr 106 1cfd9c 1c2048b1
+   module 07:26:49.185: brr 106 s=53 changed 4
+   module 07:26:49.586: brr 107 1cfc18 00000002
+   module 07:26:49.687: brr 107 1cfc38 00000053
+   module 07:26:49.687: brr 107 1cfd98 0000006b
+   module 07:26:49.687: brr 107 1cfd9c 0000ffff
+   module 07:26:49.687: brr 107 s=53 changed 4
+   module 07:26:49.988: br s=54 n=167584 dbm=-400/-41/-40 r2=531b adv=89 advdbm=-40 ag=89 agdbm=-400/-41/-40
+   module 07:26:50.088: brr 108 1cfc18 0000000a
+   module 07:26:50.189: brr 108 1cfd98 0000006c
+   module 07:26:50.189: brr 108 1cfd9c fffff800
+   module 07:26:50.189: brr 108 s=54 changed 3
+   module 07:26:50.590: brr 109 1cfc18 0000fffe
+   module 07:26:50.691: brr 109 1cfc30 00000054
+   module 07:26:50.691: brr 109 1cfd98 0000006d
+   module 07:26:50.691: brr 109 1cfd9c 0000ffff
+   module 07:26:50.691: brr 109 s=54 changed 4
+   module 07:26:50.992: br s=55 n=174672 dbm=-400/-41/-40 r2=531b adv=91 advdbm=-40 ag=91 agdbm=-400/-41/-40
+   module 07:26:51.092: brr 110 1cfc18 0000000b
+   module 07:26:51.192: brr 110 1cfc38 00000054
+   module 07:26:51.193: brr 110 1cfd98 0000006e
+   module 07:26:51.193: brr 110 1cfd9c fffff800
+   module 07:26:51.193: brr 110 s=55 changed 4
+   module 07:26:51.594: brr 111 1cfc18 00000007
+   module 07:26:51.694: brr 111 1cfd98 0000006f
+   module 07:26:51.694: brr 111 1cfd9c 0000ffff
+   module 07:26:51.694: brr 111 s=55 changed 3
+   module 07:26:51.995: br s=56 n=175424 dbm=-400/-41/-40 r2=531b adv=72 advdbm=-40 ag=72 agdbm=-400/-41/-40
+   module 07:26:52.096: brr 112 1cfc18 0000fff9
+   module 07:26:52.196: brr 112 1cfd98 00000070
+   module 07:26:52.196: brr 112 1cfd9c fffff800
+   module 07:26:52.196: brr 112 s=56 changed 3
+   module 07:26:52.397: ble t=60149 posts=2821 wakes=2934 fold=114 ev=1467 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:26:52.598: brr 113 1cfc18 0000fffc
+   module 07:26:52.698: brr 113 1cfc38 00000053
+   module 07:26:52.698: brr 113 1cfd98 00000071
+   module 07:26:52.698: brr 113 1cfd9c 0000f7cf
+   module 07:26:52.698: brr 113 s=56 changed 4
+   module 07:26:52.999: br s=57 n=146176 dbm=-400/-41/-40 r2=531b adv=77 advdbm=-40 ag=77 agdbm=-400/-41/-40
+   module 07:26:53.099: brr 114 1cfc18 00000003
+   module 07:26:53.200: brr 114 1cfc30 00000053
+   module 07:26:53.200: brr 114 1cfc38 00000052
+   module 07:26:53.200: brr 114 1cfd98 00000072
+   module 07:26:53.200: brr 114 1cfd9c fffff800
+   module 07:26:53.200: brr 114 s=57 changed 5
+   module 07:26:53.601: brr 115 1cfc18 0000000e
+   module 07:26:53.701: brr 115 1cfc38 00000053
+   module 07:26:53.702: brr 115 1cfd98 00000073
+   module 07:26:53.702: brr 115 1cfd9c 0000ffff
+   module 07:26:53.702: brr 115 s=57 changed 4
+   module 07:26:53.903: br s=58 n=161008 dbm=-400/-41/-40 r2=531b adv=77 advdbm=-40 ag=77 agdbm=-400/-41/-40
+   module 07:26:54.104: brr 116 1cfc18 0000ffff
+   module 07:26:54.104: brr 116 1cfc30 00000054
+   module 07:26:54.204: brr 116 1cfd98 00000074
+   module 07:26:54.205: brr 116 1cfd9c fffff800
+   module 07:26:54.205: brr 116 s=58 changed 4
+   module 07:26:54.606: brr 117 1cfc18 00000019
+   module 07:26:54.606: brr 117 1cfd98 00000075
+   module 07:26:54.706: brr 117 1cfd9c 0000ffff
+   module 07:26:54.706: brr 117 s=58 changed 3
+   module 07:26:54.907: br s=59 n=174976 dbm=-400/-41/-40 r2=531b adv=83 advdbm=-40 ag=83 agdbm=-400/-41/-40
+   module 07:26:55.108: brr 118 1cfc18 00000004
+   module 07:26:55.108: brr 118 1cfd98 00000076
+   module 07:26:55.208: brr 118 1cfd9c fffff800
+   module 07:26:55.208: brr 118 s=59 changed 3
+   module 07:26:55.609: brr 119 1cfc18 00000000
+   module 07:26:55.610: brr 119 1cfd98 00000077
+   module 07:26:55.710: brr 119 1cfd9c 0000ffff
+   module 07:26:55.710: brr 119 s=59 changed 3
+   module 07:26:56.011: br s=60 n=181760 dbm=-400/-41/-40 r2=531b adv=91 advdbm=-40 ag=91 agdbm=-400/-41/-40
+   module 07:26:56.011: br dev 0 id=075f t=3 len=7 n=1766 rssi=-40 name=AG7EW
+   module 07:26:56.011: br dev more 0
+   module 07:26:56.112: brr 120 1cfd98 00000078
+   module 07:26:56.112: brr 120 1cfd9c 89248207
+   module 07:26:56.212: brr 120 s=60 changed 2
+   module 07:26:56.614: brr 121 1cfc18 0000fff8
+   module 07:26:56.614: brr 121 1cfd98 00000079
+   module 07:26:56.714: brr 121 1cfd9c 0000ffff
+   module 07:26:56.714: brr 121 s=60 changed 3
+   module 07:26:56.915: br s=61 n=169760 dbm=-400/-41/-40 r2=531b adv=75 advdbm=-40 ag=75 agdbm=-400/-41/-40
+   module 07:26:57.116: brr 122 1cfc18 00000009
+   module 07:26:57.116: brr 122 1cfc30 00000055
+   module 07:26:57.216: brr 122 1cfc38 00000054
+   module 07:26:57.216: brr 122 1cfd98 0000007a
+   module 07:26:57.217: brr 122 1cfd9c fffff800
+   module 07:26:57.217: brr 122 s=61 changed 5
+   module 07:26:57.618: brr 123 1cfc18 0000000e
+   module 07:26:57.618: brr 123 1cfc30 00000054
+   module 07:26:57.718: brr 123 1cfc38 00000053
+   module 07:26:57.718: brr 123 1cfd98 0000007b
+   module 07:26:57.718: brr 123 1cfd9c 0000ffff
+   module 07:26:57.718: brr 123 s=61 changed 5
+   module 07:26:57.919: br s=62 n=154224 dbm=-400/-41/-40 r2=531b adv=72 advdbm=-40 ag=72 agdbm=-400/-41/-40
+   module 07:26:58.120: brr 124 1cfc18 00000001
+   module 07:26:58.120: brr 124 1cfc38 00000054
+   module 07:26:58.220: brr 124 1cfd98 0000007c
+   module 07:26:58.220: brr 124 1cfd9c 000007e0
+   module 07:26:58.220: brr 124 s=62 changed 4
+   module 07:26:58.621: brr 125 1cfc18 00000006
+   module 07:26:58.622: brr 125 1cfc30 00000055
+   module 07:26:58.722: brr 125 1cfc38 00000053
+   module 07:26:58.722: brr 125 1cfd8c 18715614
+   module 07:26:58.722: brr 125 1cfd98 0000007d
+   module 07:26:58.722: brr 125 1cfd9c 0000ffff
+   module 07:26:58.722: brr 125 s=62 changed 6
+   module 07:26:58.923: br s=63 n=153952 dbm=-400/-41/-40 r2=531b adv=75 advdbm=-40 ag=75 agdbm=-400/-40/-40
+   module 07:26:59.123: brr 126 1cfc18 0000ffff
+   module 07:26:59.124: brr 126 1cfc38 00000054
+   module 07:26:59.224: brr 126 1cfd8c 1841531b
+   module 07:26:59.224: brr 126 1cfd90 1c254fa5
+   module 07:26:59.224: brr 126 1cfd98 0000007e
+   module 07:26:59.224: brr 126 1cfd9c fffff800
+   module 07:26:59.225: brr 126 s=63 changed 6
+   module 07:26:59.626: brr 127 1cfc18 0000fffe
+   module 07:26:59.626: brr 127 1cfc30 00000056
+   module 07:26:59.726: brr 127 1cfd90 1c254ca5
+   module 07:26:59.726: brr 127 1cfd98 0000007f
+   module 07:26:59.726: brr 127 1cfd9c 0000ffff
+   module 07:26:59.726: brr 127 s=63 changed 5
+   module 07:26:59.927: br s=64 n=147104 dbm=-400/-40/-40 r2=531b adv=71 advdbm=-40 ag=71 agdbm=-400/-40/-40
+   module 07:27:00.127: brr 128 1cfc18 00000006
+   module 07:27:00.128: brr 128 1cfc30 00000055
+   module 07:27:00.228: brr 128 1cfc38 00000053
+   module 07:27:00.228: brr 128 1cfd98 00000000
+   module 07:27:00.228: brr 128 1cfd9c fffff800
+   module 07:27:00.229: brr 128 s=64 changed 5
+   module 07:27:00.630: brr 129 1cfc18 0000ffe3
+   module 07:27:00.630: brr 129 1cfc30 00000054
+   module 07:27:00.730: brr 129 1cfd98 00000001
+   module 07:27:00.731: brr 129 1cfd9c 0000ffff
+   module 07:27:00.731: brr 129 s=64 changed 4
+   module 07:27:00.931: br s=65 n=161472 dbm=-400/-41/-40 r2=531b adv=67 advdbm=-40 ag=67 agdbm=-400/-40/-40
+   module 07:27:01.132: brr 130 1cfc18 0000ffed
+   module 07:27:01.132: brr 130 1cfd98 00000002
+   module 07:27:01.233: brr 130 1cfd9c fffff800
+   module 07:27:01.233: brr 130 s=65 changed 3
+   module 07:27:01.634: brr 131 1cfc18 00000005
+   module 07:27:01.634: brr 131 1cfc30 00000053
+   module 07:27:01.735: brr 131 1cfd98 00000003
+   module 07:27:01.735: brr 131 1cfd9c 0000ffff
+   module 07:27:01.735: brr 131 s=65 changed 4
+   module 07:27:01.936: br s=66 n=175200 dbm=-400/-41/-40 r2=531b adv=77 advdbm=-40 ag=77 agdbm=-400/-40/-40
+   module 07:27:02.137: brr 132 1cfc18 00000003
+   module 07:27:02.137: brr 132 1cfc30 00000054
+   module 07:27:02.137: brr 132 1cfd98 00000004
+   module 07:27:02.238: brr 132 1cfd9c fffff800
+   module 07:27:02.238: brr 132 s=66 changed 4
+   module 07:27:02.338: ble t=70149 posts=4276 wakes=4452 fold=177 ev=2226 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:27:02.639: brr 133 1cfc18 0000000c
+   module 07:27:02.640: brr 133 1cfc30 00000055
+   module 07:27:02.640: brr 133 1cfd98 00000005
+   module 07:27:02.740: brr 133 1cfd9c 00000000
+   module 07:27:02.740: brr 133 s=66 changed 4
+   module 07:27:02.941: br s=67 n=139664 dbm=-400/-40/-40 r2=531b adv=60 advdbm=-40 ag=60 agdbm=-400/-40/-40
+   module 07:27:03.141: brr 134 1cfc18 0000ffed
+   module 07:27:03.141: brr 134 1cfc30 00000054
+   module 07:27:03.141: brr 134 1cfd98 00000006
+   module 07:27:03.242: brr 134 1cfd9c fffff800
+   module 07:27:03.242: brr 134 s=67 changed 4
+   module 07:27:03.643: brr 135 1cfc18 0000fffe
+   module 07:27:03.643: brr 135 1cfd98 00000007
+   module 07:27:03.643: brr 135 1cfd9c 0000ffff
+   module 07:27:03.643: brr 135 s=67 changed 3
+   module 07:27:03.944: br s=68 n=174832 dbm=-400/-41/-40 r2=531b adv=87 advdbm=-40 ag=87 agdbm=-400/-40/-40
+   module 07:27:04.145: brr 136 1cfd98 00000008
+   module 07:27:04.145: brr 136 1cfd9c fffff800
+   module 07:27:04.145: brr 136 s=68 changed 2
+   module 07:27:04.646: brr 137 1cfc18 0000fffb
+   module 07:27:04.647: brr 137 1cfc30 00000053
+   module 07:27:04.647: brr 137 1cfd98 00000009
+   module 07:27:04.747: brr 137 1cfd9c 0000ffff
+   module 07:27:04.747: brr 137 s=68 changed 4
+   module 07:27:04.948: br s=69 n=182176 dbm=-400/-41/-40 r2=531b adv=83 advdbm=-40 ag=83 agdbm=-400/-41/-40
+   module 07:27:05.149: brr 138 1cfc18 00000005
+   module 07:27:05.149: brr 138 1cfc38 00000052
+   module 07:27:05.149: brr 138 1cfd98 0000000a
+   module 07:27:05.249: brr 138 1cfd9c fffff800
+   module 07:27:05.250: brr 138 s=69 changed 4
+   module 07:27:05.651: brr 139 1cfc18 0000fffe
+   module 07:27:05.651: brr 139 1cfc38 00000053
+   module 07:27:05.651: brr 139 1cfd98 0000000b
+   module 07:27:05.751: brr 139 1cfd9c 0000ffff
+   module 07:27:05.752: brr 139 s=69 changed 4
+   module 07:27:05.952: br s=70 n=167616 dbm=-400/-41/-40 r2=531b adv=89 advdbm=-40 ag=89 agdbm=-400/-41/-40
+   module 07:27:06.153: brr 140 1cfc18 00000019
+   module 07:27:06.153: brr 140 1cfc30 00000054
+   module 07:27:06.153: brr 140 1cfd98 0000000c
+   module 07:27:06.253: brr 140 1cfd9c fffff800
+   module 07:27:06.253: brr 140 s=70 changed 4
+   module 07:27:06.654: brr 141 1cfc18 0000000c
+   module 07:27:06.655: brr 141 1cfc30 00000053
+   module 07:27:06.655: brr 141 1cfd98 0000000d
+   module 07:27:06.755: brr 141 1cfd9c 0000ffff
+   module 07:27:06.755: brr 141 s=70 changed 4
+   module 07:27:06.956: br s=71 n=167552 dbm=-400/-41/-40 r2=531b adv=90 advdbm=-40 ag=90 agdbm=-400/-41/-40
+   module 07:27:07.156: brr 142 1cfc18 0000fff4
+   module 07:27:07.157: brr 142 1cfc30 00000052
+   module 07:27:07.157: brr 142 1cfc38 00000054
+   module 07:27:07.257: brr 142 1cfd98 0000000e
+   module 07:27:07.257: brr 142 1cfd9c fffff800
+   module 07:27:07.257: brr 142 s=71 changed 5
+   module 07:27:07.658: brr 143 1cfc18 00000002
+   module 07:27:07.658: brr 143 1cfc30 00000054
+   module 07:27:07.659: brr 143 1cfd98 0000000f
+   module 07:27:07.759: brr 143 1cfd9c 0000ffff
+   module 07:27:07.759: brr 143 s=71 changed 4
+   module 07:27:07.960: br s=72 n=160800 dbm=-400/-41/-40 r2=531b adv=83 advdbm=-40 ag=83 agdbm=-400/-41/-40
+   module 07:27:08.160: brr 144 1cfc18 0000001d
+   module 07:27:08.161: brr 144 1cfc38 00000053
+   module 07:27:08.161: brr 144 1cfd98 00000010
+   module 07:27:08.261: brr 144 1cfd9c fffff800
+   module 07:27:08.261: brr 144 s=72 changed 4
+   module 07:27:08.662: brr 145 1cfc18 0000fffe
+   module 07:27:08.662: brr 145 1cfd98 00000011
+   module 07:27:08.662: brr 145 1cfd9c 0000ffff
+   module 07:27:08.662: brr 145 s=72 changed 3
+   module 07:27:08.963: br s=73 n=175232 dbm=-400/-41/-40 r2=531b adv=76 advdbm=-40 ag=76 agdbm=-400/-40/-40
+   module 07:27:09.164: brr 146 1cfc18 0000000f
+   module 07:27:09.164: brr 146 1cfc38 00000054
+   module 07:27:09.164: brr 146 1cfd98 00000012
+   module 07:27:09.265: brr 146 1cfd9c 1c294fa0
+   module 07:27:09.265: brr 146 s=73 changed 4
+   module 07:27:09.666: brr 147 1cfc18 0000fff4
+   module 07:27:09.666: brr 147 1cfc38 00000053
+   module 07:27:09.666: brr 147 1cfd98 00000013
+   module 07:27:09.766: brr 147 1cfd9c 0000ffff
+   module 07:27:09.767: brr 147 s=73 changed 4
+   module 07:27:09.967: br s=74 n=167504 dbm=-400/-41/-40 r2=531b adv=90 advdbm=-40 ag=90 agdbm=-400/-41/-40
+   module 07:27:10.068: brr 148 1cfc18 00000009
+   module 07:27:10.168: brr 148 1cfc30 00000053
+   module 07:27:10.168: brr 148 1cfd98 00000014
+   module 07:27:10.168: brr 148 1cfd9c fffff800
+   module 07:27:10.168: brr 148 s=74 changed 4
+   module 07:27:10.570: brr 149 1cfc18 0000ffff
+   module 07:27:10.670: brr 149 1cfc30 00000055
+   module 07:27:10.670: brr 149 1cfd8c 1841531c
+   module 07:27:10.771: brr 149 1cfd98 00000015
+   module 07:27:10.771: brr 149 1cfd9c 0000ffff
+   module 07:27:10.771: brr 149 s=74 changed 5
+   module 07:27:10.971: br s=75 n=160816 dbm=-400/-41/-40 r2=531b adv=83 advdbm=-40 ag=83 agdbm=-400/-41/-40
+   module 07:27:11.072: brr 150 1cfc18 00000007
+   module 07:27:11.172: brr 150 1cfc30 00000054
+   module 07:27:11.172: brr 150 1cfd8c 1841531b
+   module 07:27:11.172: brr 150 1cfd98 00000016
+   module 07:27:11.172: brr 150 1cfd9c 1c2b4fa0
+   module 07:27:11.273: brr 150 s=75 changed 5
+   module 07:27:11.574: brr 151 1cfc18 0000000d
+   module 07:27:11.674: brr 151 1cfc38 00000054
+   module 07:27:11.675: brr 151 1cfd98 00000017
+   module 07:27:11.675: brr 151 1cfd9c 0000ffff
+   module 07:27:11.675: brr 151 s=75 changed 4
+   module 07:27:11.976: br s=76 n=161232 dbm=-400/-40/-40 r2=531b adv=72 advdbm=-40 ag=72 agdbm=-400/-40/-40
+   module 07:27:12.076: brr 152 1cfc18 00000033
+   module 07:27:12.177: brr 152 1cfc38 00000053
+   module 07:27:12.177: brr 152 1cfd98 00000018
+   module 07:27:12.177: brr 152 1cfd9c 1c2b4fa0
+   module 07:27:12.177: brr 152 s=76 changed 4
+   module 07:27:12.378: ble t=80149 posts=5851 wakes=6090 fold=240 ev=3045 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:27:12.579: brr 153 1cfc18 00000008
+   module 07:27:12.680: brr 153 1cfc30 00000055
+   module 07:27:12.680: brr 153 1cfc38 00000054
+   module 07:27:12.680: brr 153 1cfd98 00000019
+   module 07:27:12.680: brr 153 1cfd9c 0000ffff
+   module 07:27:12.780: brr 153 s=76 changed 5
+   module 07:27:12.981: br s=77 n=132032 dbm=-400/-41/-40 r2=531b adv=75 advdbm=-40 ag=75 agdbm=-400/-41/-40
+   module 07:27:13.082: brr 154 1cfc18 0000fff8
+   module 07:27:13.182: brr 154 1cfc30 00000054
+   module 07:27:13.183: brr 154 1cfd98 0000001a
+   module 07:27:13.183: brr 154 1cfd9c 1c234bab
+   module 07:27:13.183: brr 154 s=77 changed 4
+   module 07:27:13.584: brr 155 1cfc18 00000003
+   module 07:27:13.684: brr 155 1cfc30 00000055
+   module 07:27:13.685: brr 155 1cfc38 00000053
+   module 07:27:13.685: brr 155 1cfd98 0000001b
+   module 07:27:13.685: brr 155 1cfd9c 0000ffff
+   module 07:27:13.785: brr 155 s=77 changed 5
+   module 07:27:13.986: br s=78 n=161184 dbm=-400/-41/-40 r2=531b adv=74 advdbm=-40 ag=74 agdbm=-400/-40/-40
+   module 07:27:14.086: brr 156 1cfc18 0000fff9
+   module 07:27:14.187: brr 156 1cfc30 00000053
+   module 07:27:14.187: brr 156 1cfc38 00000052
+   module 07:27:14.187: brr 156 1cfd98 0000001c
+   module 07:27:14.188: brr 156 1cfd9c 1c2b4fa0
+   module 07:27:14.288: brr 156 s=78 changed 5
+   module 07:27:14.589: brr 157 1cfc18 0000fffd
+   module 07:27:14.689: brr 157 1cfc30 00000054
+   module 07:27:14.690: brr 157 1cfc38 00000053
+   module 07:27:14.690: brr 157 1cfd8c 18415319
+   module 07:27:14.690: brr 157 1cfd98 0000001d
+   module 07:27:14.790: brr 157 1cfd9c 0000ffff
+   module 07:27:14.790: brr 157 s=78 changed 6
+   module 07:27:14.991: br s=79 n=146928 dbm=-400/-41/-40 r2=531b adv=75 advdbm=-40 ag=75 agdbm=-400/-40/-40
+   module 07:27:15.091: brr 158 1cfd8c 1841531b
+   module 07:27:15.192: brr 158 1cfd98 0000001e
+   module 07:27:15.192: brr 158 1cfd9c fffff800
+   module 07:27:15.192: brr 158 s=79 changed 3
+   module 07:27:15.593: brr 159 1cfc18 00000038
+   module 07:27:15.694: brr 159 1cfc30 00000053
+   module 07:27:15.694: brr 159 1cfd98 0000001f
+   module 07:27:15.694: brr 159 1cfd9c 00000000
+   module 07:27:15.694: brr 159 s=79 changed 4
+   module 07:27:15.995: br s=80 n=175024 dbm=-400/-41/-40 r2=531b adv=81 advdbm=-40 ag=81 agdbm=-400/-40/-40
+   module 07:27:15.995: br dev 0 id=075f t=3 len=7 n=3321 rssi=-40 name=AG7EW
+   module 07:27:15.995: br dev more 0
+   module 07:27:16.095: brr 160 1cfc18 00000008
+   module 07:27:16.196: brr 160 1cfc30 00000054
+   module 07:27:16.196: brr 160 1cfd98 00000020
+   module 07:27:16.196: brr 160 1cfd9c fffff800
+   module 07:27:16.196: brr 160 s=80 changed 4
+   module 07:27:16.597: brr 161 1cfc18 0000fffc
+   module 07:27:16.697: brr 161 1cfd98 00000021
+   module 07:27:16.698: brr 161 1cfd9c 0000ffff
+   module 07:27:16.698: brr 161 s=80 changed 3
+   module 07:27:16.998: br s=81 n=156128 dbm=-400/-41/-40 r2=531b adv=58 advdbm=-40 ag=58 agdbm=-400/-40/-40
+   module 07:27:17.099: brr 162 1cfc18 0000ffef
+   module 07:27:17.199: brr 162 1cfc30 00000053
+   module 07:27:17.199: brr 162 1cfd98 00000022
+   module 07:27:17.200: brr 162 1cfd9c 86186184
+   module 07:27:17.200: brr 162 s=81 changed 4
+   module 07:27:17.601: brr 163 1cfc18 00000003
+   module 07:27:17.701: brr 163 1cfc30 00000054
+   module 07:27:17.701: brr 163 1cfd98 00000023
+   module 07:27:17.701: brr 163 1cfd9c 00000000
+   module 07:27:17.701: brr 163 s=81 changed 4
+   module 07:27:18.002: br s=82 n=167632 dbm=-400/-41/-40 r2=531b adv=86 advdbm=-40 ag=86 agdbm=-400/-40/-40
+   module 07:27:18.103: brr 164 1cfc18 00000039
+   module 07:27:18.103: brr 164 1cfd98 00000024
+   module 07:27:18.203: brr 164 1cfd9c fffff800
+   module 07:27:18.203: brr 164 s=82 changed 3
+   module 07:27:18.604: brr 165 1cfc18 0000000a
+   module 07:27:18.605: brr 165 1cfc30 00000053
+   module 07:27:18.705: brr 165 1cfd98 00000025
+   module 07:27:18.705: brr 165 1cfd9c 00000000
+   module 07:27:18.705: brr 165 s=82 changed 4
+   module 07:27:18.906: br s=83 n=175056 dbm=-400/-41/-40 r2=531b adv=81 advdbm=-40 ag=81 agdbm=-400/-40/-40
+   module 07:27:19.106: brr 166 1cfc18 00000000
+   module 07:27:19.107: brr 166 1cfc38 00000052
+   module 07:27:19.207: brr 166 1cfd98 00000026
+   module 07:27:19.208: brr 166 1cfd9c fffff800
+   module 07:27:19.208: brr 166 s=83 changed 4
+   module 07:27:19.609: brr 167 1cfc18 00000007
+   module 07:27:19.609: brr 167 1cfd98 00000027
+   module 07:27:19.710: brr 167 1cfd9c 0000ffff
+   module 07:27:19.710: brr 167 s=83 changed 3
+   module 07:27:19.910: br s=84 n=175232 dbm=-400/-41/-40 r2=531b adv=76 advdbm=-40 ag=76 agdbm=-400/-41/-40
+   module 07:27:20.111: brr 168 1cfc18 0000000b
+   module 07:27:20.112: brr 168 1cfc38 00000053
+   module 07:27:20.212: brr 168 1cfd98 00000028
+   module 07:27:20.212: brr 168 1cfd9c fffff800
+   module 07:27:20.212: brr 168 s=84 changed 4
+   module 07:27:20.614: brr 169 1cfc18 0000fffe
+   module 07:27:20.614: brr 169 1cfc30 00000054
+   module 07:27:20.715: brr 169 1cfd98 00000029
+   module 07:27:20.715: brr 169 1cfd9c 0000ffff
+   module 07:27:20.715: brr 169 s=84 changed 4
+   module 07:27:20.916: br s=85 n=168048 dbm=-400/-41/-40 r2=531b adv=77 advdbm=-40 ag=77 agdbm=-400/-40/-40
+   module 07:27:21.117: brr 170 1cfc18 0000fffc
+   module 07:27:21.117: brr 170 1cfc30 00000053
+   module 07:27:21.217: brr 170 1cfc38 00000054
+   module 07:27:21.217: brr 170 1cfd98 0000002a
+   module 07:27:21.218: brr 170 1cfd9c 86186184
+   module 07:27:21.218: brr 170 s=85 changed 5
+   module 07:27:21.619: brr 171 1cfc18 00000001
+   module 07:27:21.619: brr 171 1cfc30 00000054
+   module 07:27:21.719: brr 171 1cfd98 0000002b
+   module 07:27:21.719: brr 171 1cfd9c 0000ffff
+   module 07:27:21.719: brr 171 s=85 changed 4
+   module 07:27:21.921: br s=86 n=161040 dbm=-400/-41/-40 r2=531b adv=76 advdbm=-40 ag=76 agdbm=-400/-40/-40
+   module 07:27:22.121: brr 172 1cfc18 0000fff1
+   module 07:27:22.121: brr 172 1cfc38 00000053
+   module 07:27:22.222: brr 172 1cfd98 0000002c
+   module 07:27:22.223: brr 172 1cfd9c 1c2b4fa0
+   module 07:27:22.223: brr 172 s=86 changed 4
+   module 07:27:22.323: ble t=90149 posts=7294 wakes=7598 fold=305 ev=3799 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:27:22.624: brr 173 1cfc18 0000fffc
+   module 07:27:22.624: brr 173 1cfc38 00000054
+   module 07:27:22.725: brr 173 1cfd98 0000002d
+   module 07:27:22.725: brr 173 1cfd9c 0000ffff
+   module 07:27:22.725: brr 173 s=86 changed 4
+   module 07:27:22.925: br s=87 n=139360 dbm=-400/-41/-40 r2=531b adv=68 advdbm=-40 ag=68 agdbm=-400/-41/-40
+   module 07:27:23.126: brr 174 1cfc18 00000005
+   module 07:27:23.126: brr 174 1cfc30 00000055
+   module 07:27:23.227: brr 174 1cfd98 0000002e
+   module 07:27:23.227: brr 174 1cfd9c fffff800
+   module 07:27:23.227: brr 174 s=87 changed 4
+   module 07:27:23.628: brr 175 1cfc18 00000015
+   module 07:27:23.628: brr 175 1cfd98 0000002f
+   module 07:27:23.729: brr 175 1cfd9c 0000ffff
+   module 07:27:23.729: brr 175 s=87 changed 3
+   module 07:27:23.930: br s=88 n=175648 dbm=-400/-40/-40 r2=531b adv=66 advdbm=-40 ag=66 agdbm=-400/-40/-40
+   module 07:27:24.130: brr 176 1cfc18 00000007
+   module 07:27:24.131: brr 176 1cfc30 00000054
+   module 07:27:24.231: brr 176 1cfc38 00000053
+   module 07:27:24.231: brr 176 1cfd98 00000030
+   module 07:27:24.231: brr 176 1cfd9c 1c2b4fa0
+   module 07:27:24.231: brr 176 s=88 changed 5
+   module 07:27:24.633: brr 177 1cfc18 00000002
+   module 07:27:24.633: brr 177 1cfd98 00000031
+   module 07:27:24.733: brr 177 1cfd9c 0000ffff
+   module 07:27:24.733: brr 177 s=88 changed 3
+   module 07:27:24.934: br s=89 n=168416 dbm=-400/-40/-40 r2=531b adv=72 advdbm=-40 ag=72 agdbm=-400/-41/-40
+   module 07:27:25.135: brr 178 1cfc18 00000001
+   module 07:27:25.135: brr 178 1cfd98 00000032
+   module 07:27:25.235: brr 178 1cfd9c fffff800
+   module 07:27:25.235: brr 178 s=89 changed 3
+   module 07:27:25.636: brr 179 1cfc18 00000002
+   module 07:27:25.636: brr 179 1cfd98 00000033
+   module 07:27:25.737: brr 179 1cfd9c 0000ffff
+   module 07:27:25.737: brr 179 s=89 changed 3
+   module 07:27:25.937: br s=90 n=181744 dbm=-400/-41/-40 r2=531b adv=93 advdbm=-40 ag=93 agdbm=-400/-40/-40
+   module 07:27:26.138: brr 180 1cfc18 0000000a
+   module 07:27:26.138: brr 180 1cfc30 00000055
+   module 07:27:26.138: brr 180 1cfd98 00000034
+   module 07:27:26.239: brr 180 1cfd9c fffff800
+   module 07:27:26.239: brr 180 s=90 changed 4
+   module 07:27:26.640: brr 181 1cfc18 00000000
+   module 07:27:26.640: brr 181 1cfc30 00000053
+   module 07:27:26.640: brr 181 1cfd98 00000035
+   module 07:27:26.740: brr 181 1cfd9c 0000ffff
+   module 07:27:26.740: brr 181 s=90 changed 4
+   module 07:27:26.941: br s=91 n=167536 dbm=-400/-41/-40 r2=531b adv=91 advdbm=-40 ag=91 agdbm=-400/-40/-40
+   module 07:27:27.142: brr 182 1cfc18 0000fff9
+   module 07:27:27.142: brr 182 1cfc30 00000054
+   module 07:27:27.142: brr 182 1cfc38 00000052
+   module 07:27:27.243: brr 182 1cfd98 00000036
+   module 07:27:27.243: brr 182 1cfd9c fffff800
+   module 07:27:27.243: brr 182 s=91 changed 5
+   module 07:27:27.644: brr 183 1cfc18 0000fff1
+   module 07:27:27.644: brr 183 1cfd98 00000037
+   module 07:27:27.644: brr 183 1cfd9c 0000ffff
+   module 07:27:27.644: brr 183 s=91 changed 3
+   module 07:27:27.945: br s=92 n=168128 dbm=-400/-41/-40 r2=531b adv=78 advdbm=-40 ag=78 agdbm=-400/-41/-40
+   module 07:27:28.146: brr 184 1cfc18 0000fffa
+   module 07:27:28.146: brr 184 1cfc38 00000053
+   module 07:27:28.146: brr 184 1cfd98 00000038
+   module 07:27:28.246: brr 184 1cfd9c fffff800
+   module 07:27:28.246: brr 184 s=92 changed 4
+   module 07:27:28.647: brr 185 1cfc18 00000010
+   module 07:27:28.648: brr 185 1cfc30 00000053
+   module 07:27:28.648: brr 185 1cfd98 00000039
+   module 07:27:28.748: brr 185 1cfd9c 0000ffff
+   module 07:27:28.748: brr 185 s=92 changed 4
+   module 07:27:28.949: br s=93 n=168048 dbm=-400/-40/-40 r2=531b adv=78 advdbm=-40 ag=78 agdbm=-400/-40/-40
+   module 07:27:29.149: brr 186 1cfc18 0000000c
+   module 07:27:29.150: brr 186 1cfc30 00000054
+   module 07:27:29.150: brr 186 1cfc38 00000054
+   module 07:27:29.250: brr 186 1cfd98 0000003a
+   module 07:27:29.251: brr 186 1cfd9c fffff800
+   module 07:27:29.251: brr 186 s=93 changed 5
+   module 07:27:29.652: brr 187 1cfc18 00000009
+   module 07:27:29.653: brr 187 1cfc38 00000053
+   module 07:27:29.653: brr 187 1cfd98 0000003b
+   module 07:27:29.753: brr 187 1cfd9c 00000000
+   module 07:27:29.753: brr 187 s=93 changed 4
+   module 07:27:29.954: br s=94 n=161344 dbm=-400/-41/-40 r2=531b adv=70 advdbm=-40 ag=70 agdbm=-400/-41/-40
+   module 07:27:30.155: brr 188 1cfc18 0000000a
+   module 07:27:30.155: brr 188 1cfd98 0000003c
+   module 07:27:30.155: brr 188 1cfd9c fffff800
+   module 07:27:30.155: brr 188 s=94 changed 3
+   module 07:27:30.656: brr 189 1cfc18 00000007
+   module 07:27:30.657: brr 189 1cfd98 0000003d
+   module 07:27:30.657: brr 189 1cfd9c 0000ffff
+   module 07:27:30.657: brr 189 s=94 changed 3
+   module 07:27:30.958: br s=95 n=181776 dbm=-400/-41/-40 r2=531b adv=92 advdbm=-40 ag=92 agdbm=-400/-41/-40
+   module 07:27:31.158: brr 190 1cfc18 0000fffc
+   module 07:27:31.158: brr 190 1cfc38 00000054
+   module 07:27:31.158: brr 190 1cfd98 0000003e
+   module 07:27:31.259: brr 190 1cfd9c 04082082
+   module 07:27:31.259: brr 190 s=95 changed 4
+   module 07:27:31.660: brr 191 1cfc18 0000fff7
+   module 07:27:31.660: brr 191 1cfc38 00000053
+   module 07:27:31.660: brr 191 1cfd98 0000003f
+   module 07:27:31.760: brr 191 1cfd9c 00001041
+   module 07:27:31.761: brr 191 s=95 changed 4
+   module 07:27:31.961: br s=96 n=167584 dbm=-400/-41/-40 r2=531b adv=89 advdbm=-40 ag=89 agdbm=-400/-41/-40
+   module 07:27:32.162: brr 192 1cfc18 00000019
+   module 07:27:32.162: brr 192 1cfc30 00000053
+   module 07:27:32.162: brr 192 1cfd98 00000040
+   module 07:27:32.262: brr 192 1cfd9c 45145144
+   module 07:27:32.262: brr 192 s=96 changed 4
+   module 07:27:32.363: ble t=100149 posts=8817 wakes=9184 fold=368 ev=4592 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:27:32.664: brr 193 1cfc18 0000000e
+   module 07:27:32.664: brr 193 1cfd98 00000041
+   module 07:27:32.664: brr 193 1cfd9c 0000ffff
+   module 07:27:32.664: brr 193 s=96 changed 3
+   module 07:27:32.965: br s=97 n=146352 dbm=-400/-41/-40 r2=531b adv=66 advdbm=-40 ag=66 agdbm=-400/-41/-40
+   module 07:27:33.165: brr 194 1cfc18 0000fff2
+   module 07:27:33.165: brr 194 1cfc30 00000054
+   module 07:27:33.165: brr 194 1cfd98 00000042
+   module 07:27:33.266: brr 194 1cfd9c 86186184
+   module 07:27:33.266: brr 194 s=97 changed 4
+   module 07:27:33.667: brr 195 1cfc18 0000ffff
+   module 07:27:33.667: brr 195 1cfd98 00000043
+   module 07:27:33.667: brr 195 1cfd9c 0000ffff
+   module 07:27:33.667: brr 195 s=97 changed 3
+   module 07:27:33.968: br s=98 n=175008 dbm=-400/-41/-40 r2=531b adv=82 advdbm=-40 ag=82 agdbm=-400/-41/-40
+   module 07:27:34.068: brr 196 1cfc18 00000002
+   module 07:27:34.169: brr 196 1cfc38 00000054
+   module 07:27:34.169: brr 196 1cfd98 00000044
+   module 07:27:34.169: brr 196 1cfd9c c71c71c7
+   module 07:27:34.169: brr 196 s=98 changed 4
+   module 07:27:34.570: brr 197 1cfc18 00000008
+   module 07:27:34.670: brr 197 1cfd98 00000045
+   module 07:27:34.670: brr 197 1cfd9c 00001c71
+   module 07:27:34.670: brr 197 s=98 changed 3
+   module 07:27:34.971: br s=99 n=180160 dbm=-400/-41/-40 r2=531b adv=23 advdbm=-40 ag=23 agdbm=-400/-41/-40
+   module 07:27:35.072: brr 198 1cfc30 00000053
+   module 07:27:35.172: brr 198 1cfd98 00000046
+   module 07:27:35.172: brr 198 1cfd9c c71c71c7
+   module 07:27:35.172: brr 198 s=99 changed 3
+   module 07:27:35.573: brr 199 1cfc38 00000053
+   module 07:27:35.674: brr 199 1cfd98 00000047
+   module 07:27:35.674: brr 199 1cfd9c 00001c71
+   module 07:27:35.674: brr 199 s=99 changed 3
+   module 07:27:35.975: br s=100 n=189216 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:35.975: br dev 0 id=075f t=3 len=7 n=4743 rssi=-40 name=AG7EW
+   module 07:27:35.975: br dev more 0
+   module 07:27:36.075: brr 200 1cfc38 00000052
+   module 07:27:36.176: brr 200 1cfd98 00000048
+   module 07:27:36.176: brr 200 1cfd9c c71c71c7
+   module 07:27:36.176: brr 200 s=100 changed 3
+   module 07:27:36.577: brr 201 1cfc18 00000080
+   module 07:27:36.677: brr 201 1cfc30 0000004c
+   module 07:27:36.677: brr 201 1cfc38 0000004c
+   module 07:27:36.677: brr 201 1cfd8c 1831521c
+   module 07:27:36.677: brr 201 1cfd90 1c254ba5
+   module 07:27:36.778: brr 201 1cfd98 00000049
+   module 07:27:36.778: brr 201 1cfd9c 00001c71
+   module 07:27:36.778: brr 201 s=100 changed 7
+   module 07:27:36.878: br s=101 n=148272 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:37.079: brr 202 1cfc30 00000054
+   module 07:27:37.179: brr 202 1cfc38 00000053
+   module 07:27:37.179: brr 202 1cfd8c 1841531b
+   module 07:27:37.179: brr 202 1cfd90 1c254ca5
+   module 07:27:37.179: brr 202 1cfd98 0000004a
+   module 07:27:37.279: brr 202 1cfd9c c71c71c7
+   module 07:27:37.280: brr 202 s=101 changed 6
+   module 07:27:37.580: brr 203 1cfc30 00000055
+   module 07:27:37.681: brr 203 1cfc38 00000054
+   module 07:27:37.681: brr 203 1cfd98 0000004b
+   module 07:27:37.681: brr 203 1cfd9c 00001c51
+   module 07:27:37.681: brr 203 s=101 changed 4
+   module 07:27:37.881: br s=102 n=168624 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:38.082: brr 204 1cfc30 0000004d
+   module 07:27:38.182: brr 204 1cfc38 00000053
+   module 07:27:38.182: brr 204 1cfd98 0000004c
+   module 07:27:38.182: brr 204 1cfd9c 40000000
+   module 07:27:38.182: brr 204 s=102 changed 4
+   module 07:27:38.583: brr 205 1cfc30 00000054
+   module 07:27:38.683: brr 205 1cfc38 0000004c
+   module 07:27:38.683: brr 205 1cfd8c 1831521c
+   module 07:27:38.683: brr 205 1cfd90 1c254ba5
+   module 07:27:38.683: brr 205 1cfd98 0000004d
+   module 07:27:38.784: brr 205 1cfd9c 00000c20
+   module 07:27:38.784: brr 205 s=102 changed 6
+   module 07:27:38.884: br s=103 n=168608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:39.084: brr 206 1cfc30 00000053
+   module 07:27:39.185: brr 206 1cfc38 00000052
+   module 07:27:39.185: brr 206 1cfd8c 1841531b
+   module 07:27:39.185: brr 206 1cfd90 1c254ca5
+   module 07:27:39.185: brr 206 1cfd98 0000004e
+   module 07:27:39.285: brr 206 1cfd9c 031c6144
+   module 07:27:39.285: brr 206 s=103 changed 6
+   module 07:27:39.585: brr 207 1cfc30 00000054
+   module 07:27:39.685: brr 207 1cfd98 0000004f
+   module 07:27:39.685: brr 207 1cfd9c 00001851
+   module 07:27:39.685: brr 207 s=103 changed 3
+   module 07:27:39.886: br s=104 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:40.086: brr 208 1cfc38 00000053
+   module 07:27:40.186: brr 208 1cfd98 00000050
+   module 07:27:40.187: brr 208 1cfd9c 1c2048b1
+   module 07:27:40.187: brr 208 s=104 changed 3
+   module 07:27:40.587: brr 209 1cfc18 00000001
+   module 07:27:40.687: brr 209 1cfc38 00000054
+   module 07:27:40.687: brr 209 1cfd98 00000051
+   module 07:27:40.687: brr 209 1cfd9c 00000c71
+   module 07:27:40.687: brr 209 s=104 changed 4
+   module 07:27:40.888: br s=105 n=190368 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:41.088: brr 210 1cfd98 00000052
+   module 07:27:41.188: brr 210 1cfd9c c71c6144
+   module 07:27:41.189: brr 210 s=105 changed 2
+   module 07:27:41.590: brr 211 1cfc38 00000053
+   module 07:27:41.690: brr 211 1cfd98 00000053
+   module 07:27:41.690: brr 211 1cfd9c 00000000
+   module 07:27:41.691: brr 211 s=105 changed 3
+   module 07:27:41.891: br s=106 n=204992 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:42.092: brr 212 1cfc38 00000054
+   module 07:27:42.193: brr 212 1cfd98 00000054
+   module 07:27:42.193: brr 212 1cfd9c c71c71c7
+   module 07:27:42.193: brr 212 s=106 changed 3
+   module 07:27:42.394: ble t=110149 posts=9105 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:27:42.595: brr 213 1cfc30 0000004d
+   module 07:27:42.695: brr 213 1cfc38 0000004c
+   module 07:27:42.696: brr 213 1cfd8c 1831521c
+   module 07:27:42.696: brr 213 1cfd90 1c254ba5
+   module 07:27:42.696: brr 213 1cfd98 00000055
+   module 07:27:42.796: brr 213 1cfd9c 00001c71
+   module 07:27:42.796: brr 213 s=106 changed 6
+   module 07:27:42.897: br s=107 n=145936 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:43.098: brr 214 1cfc30 00000053
+   module 07:27:43.198: brr 214 1cfc38 00000053
+   module 07:27:43.199: brr 214 1cfd8c 1841531c
+   module 07:27:43.199: brr 214 1cfd90 1c254ca5
+   module 07:27:43.199: brr 214 1cfd98 00000056
+   module 07:27:43.299: brr 214 1cfd9c c71c71c7
+   module 07:27:43.299: brr 214 s=107 changed 6
+   module 07:27:43.601: brr 215 1cfd8c 1841531b
+   module 07:27:43.701: brr 215 1cfd98 00000057
+   module 07:27:43.701: brr 215 1cfd9c 00001c71
+   module 07:27:43.701: brr 215 s=107 changed 3
+   module 07:27:43.902: br s=108 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:44.103: brr 216 1cfc30 0000004c
+   module 07:27:44.103: brr 216 1cfc38 0000004c
+   module 07:27:44.204: brr 216 1cfd8c 1831521c
+   module 07:27:44.204: brr 216 1cfd98 00000058
+   module 07:27:44.204: brr 216 1cfd9c c71c71c7
+   module 07:27:44.204: brr 216 s=108 changed 5
+   module 07:27:44.605: brr 217 1cfc30 00000053
+   module 07:27:44.606: brr 217 1cfc38 00000052
+   module 07:27:44.706: brr 217 1cfd8c 1841531b
+   module 07:27:44.706: brr 217 1cfd98 00000059
+   module 07:27:44.706: brr 217 1cfd9c 00001c51
+   module 07:27:44.706: brr 217 s=108 changed 5
+   module 07:27:44.907: br s=109 n=168752 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:45.108: brr 218 1cfc30 00000054
+   module 07:27:45.108: brr 218 1cfc38 00000053
+   module 07:27:45.209: brr 218 1cfd98 0000005a
+   module 07:27:45.209: brr 218 1cfd9c c71c71c7
+   module 07:27:45.209: brr 218 s=109 changed 4
+   module 07:27:45.611: brr 219 1cfd98 0000005b
+   module 07:27:45.611: brr 219 1cfd9c 00001c71
+   module 07:27:45.711: brr 219 s=109 changed 2
+   module 07:27:45.912: br s=110 n=197696 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:46.113: brr 220 1cfc30 00000053
+   module 07:27:46.113: brr 220 1cfd98 0000005c
+   module 07:27:46.214: brr 220 1cfd9c 82082041
+   module 07:27:46.214: brr 220 s=110 changed 3
+   module 07:27:46.616: brr 221 1cfc30 00000054
+   module 07:27:46.616: brr 221 1cfc38 00000054
+   module 07:27:46.716: brr 221 1cfd98 0000005d
+   module 07:27:46.717: brr 221 1cfd9c 00000000
+   module 07:27:46.717: brr 221 s=110 changed 4
+   module 07:27:46.917: br s=111 n=190384 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:47.119: brr 222 1cfc30 0000004d
+   module 07:27:47.119: brr 222 1cfc38 0000004c
+   module 07:27:47.219: brr 222 1cfd8c 1831521c
+   module 07:27:47.219: brr 222 1cfd90 1c254ba5
+   module 07:27:47.219: brr 222 1cfd98 0000005e
+   module 07:27:47.219: brr 222 1cfd9c 04082082
+   module 07:27:47.320: brr 222 s=111 changed 6
+   module 07:27:47.621: brr 223 1cfc30 00000054
+   module 07:27:47.622: brr 223 1cfc38 00000054
+   module 07:27:47.722: brr 223 1cfd8c 1841531b
+   module 07:27:47.722: brr 223 1cfd90 1c254ca5
+   module 07:27:47.722: brr 223 1cfd98 0000005f
+   module 07:27:47.722: brr 223 1cfd9c 00001041
+   module 07:27:47.823: brr 223 s=111 changed 6
+   module 07:27:47.923: br s=112 n=154144 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:48.124: brr 224 1cfc38 00000053
+   module 07:27:48.124: brr 224 1cfd98 00000060
+   module 07:27:48.225: brr 224 1cfd9c 86186184
+   module 07:27:48.225: brr 224 s=112 changed 3
+   module 07:27:48.627: brr 225 1cfc30 00000053
+   module 07:27:48.627: brr 225 1cfd98 00000061
+   module 07:27:48.727: brr 225 1cfd9c 00002061
+   module 07:27:48.728: brr 225 s=112 changed 3
+   module 07:27:48.928: br s=113 n=197712 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:49.129: brr 226 1cfc30 0000004d
+   module 07:27:49.129: brr 226 1cfc38 0000004b
+   module 07:27:49.230: brr 226 1cfd8c 1831521c
+   module 07:27:49.230: brr 226 1cfd90 1c254ba5
+   module 07:27:49.230: brr 226 1cfd98 00000062
+   module 07:27:49.230: brr 226 1cfd9c 08208208
+   module 07:27:49.230: brr 226 s=113 changed 6
+   module 07:27:49.632: brr 227 1cfc30 00000054
+   module 07:27:49.632: brr 227 1cfc38 00000053
+   module 07:27:49.733: brr 227 1cfd8c 1841531b
+   module 07:27:49.733: brr 227 1cfd90 1c254ca5
+   module 07:27:49.733: brr 227 1cfd98 00000063
+   module 07:27:49.733: brr 227 1cfd9c 00002082
+   module 07:27:49.733: brr 227 s=113 changed 6
+   module 07:27:49.934: br s=114 n=154128 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:50.135: brr 228 1cfc30 00000053
+   module 07:27:50.135: brr 228 1cfd98 00000064
+   module 07:27:50.236: brr 228 1cfd9c 08208208
+   module 07:27:50.236: brr 228 s=114 changed 3
+   module 07:27:50.637: brr 229 1cfc18 00000032
+   module 07:27:50.637: brr 229 1cfc38 00000052
+   module 07:27:50.637: brr 229 1cfd98 00000065
+   module 07:27:50.738: brr 229 1cfd9c 00002082
+   module 07:27:50.738: brr 229 s=114 changed 4
+   module 07:27:50.939: br s=115 n=190368 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:51.140: brr 230 1cfd98 00000066
+   module 07:27:51.140: brr 230 1cfd9c 08208208
+   module 07:27:51.140: brr 230 s=115 changed 2
+   module 07:27:51.642: brr 231 1cfd98 00000067
+   module 07:27:51.642: brr 231 1cfd9c 00002082
+   module 07:27:51.642: brr 231 s=115 changed 2
+   module 07:27:51.943: br s=116 n=212320 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:52.144: brr 232 1cfc30 0000004c
+   module 07:27:52.145: brr 232 1cfc38 0000004c
+   module 07:27:52.145: brr 232 1cfd98 00000068
+   module 07:27:52.245: brr 232 1cfd9c 08208208
+   module 07:27:52.245: brr 232 s=116 changed 4
+   module 07:27:52.346: ble t=120149 posts=9105 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:27:52.647: brr 233 1cfc18 0000ff88
+   module 07:27:52.647: brr 233 1cfc30 00000053
+   module 07:27:52.647: brr 233 1cfc38 00000053
+   module 07:27:52.748: brr 233 1cfd98 00000069
+   module 07:27:52.748: brr 233 1cfd9c 00002082
+   module 07:27:52.748: brr 233 s=116 changed 5
+   module 07:27:52.949: br s=117 n=145936 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:53.150: brr 234 1cfc30 00000054
+   module 07:27:53.150: brr 234 1cfd98 0000006a
+   module 07:27:53.150: brr 234 1cfd9c 08208208
+   module 07:27:53.150: brr 234 s=117 changed 3
+   module 07:27:53.652: brr 235 1cfd98 0000006b
+   module 07:27:53.652: brr 235 1cfd9c 00002082
+   module 07:27:53.652: brr 235 s=117 changed 2
+   module 07:27:53.953: br s=118 n=204992 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:54.154: brr 236 1cfc30 00000053
+   module 07:27:54.154: brr 236 1cfd98 0000006c
+   module 07:27:54.155: brr 236 1cfd9c 33cf2cb1
+   module 07:27:54.155: brr 236 s=118 changed 3
+   module 07:27:54.657: brr 237 1cfc30 0000004c
+   module 07:27:54.657: brr 237 1cfc38 0000004b
+   module 07:27:54.657: brr 237 1cfd8c 1831521c
+   module 07:27:54.757: brr 237 1cfd98 0000006d
+   module 07:27:54.758: brr 237 1cfd9c 0000d74d
+   module 07:27:54.758: brr 237 s=118 changed 5
+   module 07:27:54.958: br s=119 n=183216 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:55.159: brr 238 1cfc30 00000054
+   module 07:27:55.159: brr 238 1cfc38 00000052
+   module 07:27:55.160: brr 238 1cfd8c 1841531b
+   module 07:27:55.260: brr 238 1cfd90 1c254ba5
+   module 07:27:55.260: brr 238 1cfd98 0000006e
+   module 07:27:55.260: brr 238 1cfd9c 37df6db5
+   module 07:27:55.260: brr 238 s=119 changed 6
+   module 07:27:55.662: brr 239 1cfc30 00000053
+   module 07:27:55.662: brr 239 1cfc38 00000053
+   module 07:27:55.662: brr 239 1cfd90 1c254ca5
+   module 07:27:55.763: brr 239 1cfd98 0000006f
+   module 07:27:55.763: brr 239 1cfd9c 0000e78e
+   module 07:27:55.763: brr 239 s=119 changed 5
+   module 07:27:55.964: br s=120 n=161440 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:55.964: br dev 0 id=075f t=3 len=7 n=4743 rssi=-40 name=AG7EW
+   module 07:27:55.964: br dev more 0
+   module 07:27:56.165: brr 240 1cfc38 00000052
+   module 07:27:56.165: brr 240 1cfd98 00000070
+   module 07:27:56.165: brr 240 1cfd9c 3befaeb9
+   module 07:27:56.165: brr 240 s=120 changed 3
+   module 07:27:56.667: brr 241 1cfd98 00000071
+   module 07:27:56.667: brr 241 1cfd9c 0000f7cf
+   module 07:27:56.667: brr 241 s=120 changed 2
+   module 07:27:56.968: br s=121 n=184704 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:57.069: brr 242 1cfc38 00000053
+   module 07:27:57.169: brr 242 1cfd98 00000072
+   module 07:27:57.170: brr 242 1cfd9c 0003ffbe
+   module 07:27:57.170: brr 242 s=121 changed 3
+   module 07:27:57.571: brr 243 1cfc30 00000054
+   module 07:27:57.672: brr 243 1cfd98 00000073
+   module 07:27:57.672: brr 243 1cfd9c 00000000
+   module 07:27:57.672: brr 243 s=121 changed 3
+   module 07:27:57.873: br s=122 n=197680 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:58.074: brr 244 1cfc30 00000053
+   module 07:27:58.175: brr 244 1cfd98 00000074
+   module 07:27:58.175: brr 244 1cfd9c 45145144
+   module 07:27:58.175: brr 244 s=122 changed 3
+   module 07:27:58.577: brr 245 1cfd98 00000075
+   module 07:27:58.677: brr 245 1cfd9c 00000000
+   module 07:27:58.678: brr 245 s=122 changed 2
+   module 07:27:58.879: br s=123 n=205008 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:27:59.080: brr 246 1cfc30 0000004c
+   module 07:27:59.180: brr 246 1cfd8c 1841531c
+   module 07:27:59.180: brr 246 1cfd98 00000076
+   module 07:27:59.180: brr 246 1cfd9c 85144103
+   module 07:27:59.180: brr 246 s=123 changed 4
+   module 07:27:59.582: brr 247 1cfc30 00000053
+   module 07:27:59.682: brr 247 1cfc38 0000004c
+   module 07:27:59.683: brr 247 1cfd8c 1831521c
+   module 07:27:59.683: brr 247 1cfd90 1c254ba5
+   module 07:27:59.683: brr 247 1cfd98 00000077
+   module 07:27:59.783: brr 247 1cfd9c 00001c61
+   module 07:27:59.783: brr 247 s=123 changed 6
+   module 07:27:59.884: br s=124 n=168624 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:00.085: brr 248 1cfc30 00000054
+   module 07:28:00.186: brr 248 1cfc38 00000053
+   module 07:28:00.186: brr 248 1cfd8c 1841531b
+   module 07:28:00.186: brr 248 1cfd90 1c254ca5
+   module 07:28:00.186: brr 248 1cfd98 00000078
+   module 07:28:00.286: brr 248 1cfd9c 89248207
+   module 07:28:00.287: brr 248 s=124 changed 6
+   module 07:28:00.588: brr 249 1cfc30 00000053
+   module 07:28:00.688: brr 249 1cfd98 00000079
+   module 07:28:00.688: brr 249 1cfd9c 00002ca2
+   module 07:28:00.689: brr 249 s=124 changed 3
+   module 07:28:00.889: br s=125 n=175920 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:01.090: brr 250 1cfc18 0000ffa7
+   module 07:28:01.191: brr 250 1cfc30 00000054
+   module 07:28:01.191: brr 250 1cfd98 0000007a
+   module 07:28:01.191: brr 250 1cfd9c fffff800
+   module 07:28:01.191: brr 250 s=125 changed 4
+   module 07:28:01.593: brr 251 1cfc30 00000052
+   module 07:28:01.693: brr 251 1cfc38 00000052
+   module 07:28:01.694: brr 251 1cfd98 0000007b
+   module 07:28:01.694: brr 251 1cfd9c 0000ffff
+   module 07:28:01.694: brr 251 s=125 changed 4
+   module 07:28:01.894: br s=126 n=183056 dbm=-392/-40/-39 r2=521c adv=0 ag=0
+   module 07:28:02.095: brr 252 1cfc30 0000004d
+   module 07:28:02.196: brr 252 1cfc38 0000004b
+   module 07:28:02.196: brr 252 1cfd8c 1831521c
+   module 07:28:02.196: brr 252 1cfd98 0000007c
+   module 07:28:02.196: brr 252 1cfd9c 000007e0
+   module 07:28:02.197: brr 252 s=126 changed 5
+   module 07:28:02.397: ble t=130149 posts=9105 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:28:02.598: brr 253 1cfc18 00000033
+   module 07:28:02.699: brr 253 1cfc30 00000054
+   module 07:28:02.699: brr 253 1cfc38 00000053
+   module 07:28:02.699: brr 253 1cfd8c 1841531b
+   module 07:28:02.699: brr 253 1cfd98 0000007d
+   module 07:28:02.800: brr 253 1cfd9c 00000000
+   module 07:28:02.800: brr 253 s=126 changed 6
+   module 07:28:02.900: br s=127 n=131296 dbm=-395/-40/-39 r2=531b adv=0 ag=0
+   module 07:28:03.101: brr 254 1cfc30 00000053
+   module 07:28:03.202: brr 254 1cfd98 0000007e
+   module 07:28:03.202: brr 254 1cfd9c 0000001f
+   module 07:28:03.202: brr 254 s=127 changed 3
+   module 07:28:03.604: brr 255 1cfc30 00000052
+   module 07:28:03.604: brr 255 1cfd98 0000007f
+   module 07:28:03.704: brr 255 1cfd9c 00000000
+   module 07:28:03.704: brr 255 s=127 changed 3
+   module 07:28:03.905: br s=128 n=197696 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:04.106: brr 256 1cfc30 0000004c
+   module 07:28:04.106: brr 256 1cfc38 0000004c
+   module 07:28:04.207: brr 256 1cfd8c 1831521c
+   module 07:28:04.207: brr 256 1cfd90 1c254ba5
+   module 07:28:04.207: brr 256 1cfd98 00000000
+   module 07:28:04.207: brr 256 1cfd9c 1c2048b1
+   module 07:28:04.307: brr 256 s=128 changed 6
+   module 07:28:04.609: brr 257 1cfc30 00000053
+   module 07:28:04.609: brr 257 1cfc38 00000054
+   module 07:28:04.709: brr 257 1cfd8c 1841531b
+   module 07:28:04.710: brr 257 1cfd90 1c254ca5
+   module 07:28:04.710: brr 257 1cfd98 00000001
+   module 07:28:04.710: brr 257 1cfd9c 00000000
+   module 07:28:04.810: brr 257 s=128 changed 6
+   module 07:28:04.911: br s=129 n=154144 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:05.112: brr 258 1cfc18 0000ff8d
+   module 07:28:05.112: brr 258 1cfc30 00000052
+   module 07:28:05.212: brr 258 1cfc38 00000053
+   module 07:28:05.213: brr 258 1cfd98 00000002
+   module 07:28:05.213: brr 258 1cfd9c 1c2149af
+   module 07:28:05.213: brr 258 s=129 changed 5
+   module 07:28:05.614: brr 259 1cfc30 0000004c
+   module 07:28:05.615: brr 259 1cfc38 0000004c
+   module 07:28:05.715: brr 259 1cfd8c 1831521c
+   module 07:28:05.715: brr 259 1cfd90 1c254ba5
+   module 07:28:05.715: brr 259 1cfd98 00000003
+   module 07:28:05.715: brr 259 1cfd9c 00000000
+   module 07:28:05.816: brr 259 s=129 changed 6
+   module 07:28:05.916: br s=130 n=161440 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:06.117: brr 260 1cfc30 00000053
+   module 07:28:06.118: brr 260 1cfc38 00000052
+   module 07:28:06.218: brr 260 1cfd8c 1841531b
+   module 07:28:06.218: brr 260 1cfd90 1c254ca5
+   module 07:28:06.218: brr 260 1cfd98 00000004
+   module 07:28:06.218: brr 260 1cfd9c 1c224aad
+   module 07:28:06.319: brr 260 s=130 changed 6
+   module 07:28:06.620: brr 261 1cfc30 00000052
+   module 07:28:06.620: brr 261 1cfd98 00000005
+   module 07:28:06.721: brr 261 1cfd9c 00000000
+   module 07:28:06.721: brr 261 s=130 changed 3
+   module 07:28:06.922: br s=131 n=175920 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:07.122: brr 262 1cfc30 00000053
+   module 07:28:07.123: brr 262 1cfd98 00000006
+   module 07:28:07.223: brr 262 1cfd9c 86186184
+   module 07:28:07.223: brr 262 s=131 changed 3
+   module 07:28:07.624: brr 263 1cfc30 0000004c
+   module 07:28:07.625: brr 263 1cfc38 0000004c
+   module 07:28:07.725: brr 263 1cfd8c 1831521c
+   module 07:28:07.725: brr 263 1cfd90 1c254ba5
+   module 07:28:07.725: brr 263 1cfd98 00000007
+   module 07:28:07.725: brr 263 1cfd9c 00000000
+   module 07:28:07.725: brr 263 s=131 changed 6
+   module 07:28:07.926: br s=132 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:08.127: brr 264 1cfc30 00000053
+   module 07:28:08.127: brr 264 1cfc38 00000052
+   module 07:28:08.227: brr 264 1cfd8c 1841531b
+   module 07:28:08.227: brr 264 1cfd90 1c254ca5
+   module 07:28:08.228: brr 264 1cfd98 00000008
+   module 07:28:08.228: brr 264 1cfd9c 1c244ca9
+   module 07:28:08.228: brr 264 s=132 changed 6
+   module 07:28:08.629: brr 265 1cfc30 00000052
+   module 07:28:08.630: brr 265 1cfc38 00000053
+   module 07:28:08.730: brr 265 1cfd98 00000009
+   module 07:28:08.730: brr 265 1cfd9c 00000000
+   module 07:28:08.730: brr 265 s=132 changed 4
+   module 07:28:08.931: br s=133 n=168576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:09.132: brr 266 1cfc30 0000004c
+   module 07:28:09.132: brr 266 1cfc38 0000004b
+   module 07:28:09.233: brr 266 1cfd98 0000000a
+   module 07:28:09.233: brr 266 1cfd9c 1c254da7
+   module 07:28:09.233: brr 266 s=133 changed 4
+   module 07:28:09.635: brr 267 1cfc30 00000054
+   module 07:28:09.635: brr 267 1cfc38 00000053
+   module 07:28:09.735: brr 267 1cfd98 0000000b
+   module 07:28:09.735: brr 267 1cfd9c 00000000
+   module 07:28:09.735: brr 267 s=133 changed 4
+   module 07:28:09.936: br s=134 n=183056 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:10.137: brr 268 1cfc30 00000053
+   module 07:28:10.137: brr 268 1cfc38 00000052
+   module 07:28:10.137: brr 268 1cfd98 0000000c
+   module 07:28:10.238: brr 268 1cfd9c 1c264ea5
+   module 07:28:10.238: brr 268 s=134 changed 4
+   module 07:28:10.640: brr 269 1cfc38 00000053
+   module 07:28:10.640: brr 269 1cfd98 0000000d
+   module 07:28:10.640: brr 269 1cfd9c 00000000
+   module 07:28:10.740: brr 269 s=134 changed 3
+   module 07:28:10.941: br s=135 n=190352 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:11.142: brr 270 1cfc18 0000ffe2
+   module 07:28:11.142: brr 270 1cfc30 00000054
+   module 07:28:11.143: brr 270 1cfc38 00000054
+   module 07:28:11.243: brr 270 1cfd98 0000000e
+   module 07:28:11.243: brr 270 1cfd9c 1c274fa3
+   module 07:28:11.243: brr 270 s=135 changed 5
+   module 07:28:11.645: brr 271 1cfc30 00000053
+   module 07:28:11.645: brr 271 1cfc38 00000053
+   module 07:28:11.645: brr 271 1cfd98 0000000f
+   module 07:28:11.745: brr 271 1cfd9c 00000000
+   module 07:28:11.745: brr 271 s=135 changed 4
+   module 07:28:11.946: br s=136 n=175920 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:12.147: brr 272 1cfc38 00000052
+   module 07:28:12.147: brr 272 1cfd98 00000010
+   module 07:28:12.147: brr 272 1cfd9c 1c284fa0
+   module 07:28:12.147: brr 272 s=136 changed 3
+   module 07:28:12.347: ble t=140149 posts=9105 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:28:12.649: brr 273 1cfc30 0000004d
+   module 07:28:12.649: brr 273 1cfd98 00000011
+   module 07:28:12.649: brr 273 1cfd9c 00000000
+   module 07:28:12.649: brr 273 s=136 changed 3
+   module 07:28:12.950: br s=137 n=167744 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:13.151: brr 274 1cfc30 00000054
+   module 07:28:13.152: brr 274 1cfc38 0000004c
+   module 07:28:13.152: brr 274 1cfd8c 1831521c
+   module 07:28:13.252: brr 274 1cfd90 1c254ba5
+   module 07:28:13.252: brr 274 1cfd98 00000012
+   module 07:28:13.252: brr 274 1cfd9c 1c294fa0
+   module 07:28:13.252: brr 274 s=137 changed 6
+   module 07:28:13.654: brr 275 1cfc38 00000053
+   module 07:28:13.654: brr 275 1cfd8c 1841531b
+   module 07:28:13.654: brr 275 1cfd90 1c254ca5
+   module 07:28:13.755: brr 275 1cfd98 00000013
+   module 07:28:13.755: brr 275 1cfd9c 00000000
+   module 07:28:13.755: brr 275 s=137 changed 5
+   module 07:28:13.956: br s=138 n=161456 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:14.157: brr 276 1cfc30 00000052
+   module 07:28:14.157: brr 276 1cfd98 00000014
+   module 07:28:14.157: brr 276 1cfd9c 1c2048b1
+   module 07:28:14.157: brr 276 s=138 changed 3
+   module 07:28:14.659: brr 277 1cfc30 0000004d
+   module 07:28:14.659: brr 277 1cfc38 0000004d
+   module 07:28:14.659: brr 277 1cfd8c 1831521c
+   module 07:28:14.760: brr 277 1cfd90 1c254ba5
+   module 07:28:14.760: brr 277 1cfd98 00000015
+   module 07:28:14.760: brr 277 1cfd9c 00000000
+   module 07:28:14.760: brr 277 s=138 changed 6
+   module 07:28:14.961: br s=139 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:15.162: brr 278 1cfc30 00000054
+   module 07:28:15.162: brr 278 1cfc38 00000053
+   module 07:28:15.162: brr 278 1cfd8c 1841531b
+   module 07:28:15.262: brr 278 1cfd98 00000016
+   module 07:28:15.263: brr 278 1cfd9c 1c2b4fa0
+   module 07:28:15.263: brr 278 s=139 changed 5
+   module 07:28:15.664: brr 279 1cfc30 00000053
+   module 07:28:15.664: brr 279 1cfd90 1c254ca5
+   module 07:28:15.664: brr 279 1cfd98 00000017
+   module 07:28:15.765: brr 279 1cfd9c 00000000
+   module 07:28:15.765: brr 279 s=139 changed 4
+   module 07:28:15.966: br s=140 n=175872 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:15.966: br dev 0 id=075f t=3 len=7 n=4743 rssi=-40 name=AG7EW
+   module 07:28:15.966: br dev more 0
+   module 07:28:16.167: brr 280 1cfc30 00000054
+   module 07:28:16.167: brr 280 1cfd98 00000018
+   module 07:28:16.167: brr 280 1cfd9c 1c2b4fa0
+   module 07:28:16.167: brr 280 s=140 changed 3
+   module 07:28:16.569: brr 281 1cfc30 00000053
+   module 07:28:16.669: brr 281 1cfc38 00000052
+   module 07:28:16.669: brr 281 1cfd98 00000019
+   module 07:28:16.670: brr 281 1cfd9c 00000000
+   module 07:28:16.670: brr 281 s=140 changed 4
+   module 07:28:16.870: br s=141 n=170064 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:17.071: brr 282 1cfc38 00000053
+   module 07:28:17.172: brr 282 1cfd98 0000001a
+   module 07:28:17.172: brr 282 1cfd9c 1c2b4fa0
+   module 07:28:17.172: brr 282 s=141 changed 3
+   module 07:28:17.574: brr 283 1cfc30 0000004d
+   module 07:28:17.674: brr 283 1cfc38 0000004c
+   module 07:28:17.674: brr 283 1cfd8c 1831521c
+   module 07:28:17.674: brr 283 1cfd90 1c254ba5
+   module 07:28:17.674: brr 283 1cfd98 0000001b
+   module 07:28:17.775: brr 283 1cfd9c 00000000
+   module 07:28:17.775: brr 283 s=141 changed 6
+   module 07:28:17.876: br s=142 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:18.076: brr 284 1cfc30 00000053
+   module 07:28:18.177: brr 284 1cfc38 00000053
+   module 07:28:18.177: brr 284 1cfd8c 1841531b
+   module 07:28:18.177: brr 284 1cfd90 1c254ca5
+   module 07:28:18.177: brr 284 1cfd98 0000001c
+   module 07:28:18.278: brr 284 1cfd9c 1c2b4fa0
+   module 07:28:18.278: brr 284 s=142 changed 6
+   module 07:28:18.579: brr 285 1cfc30 00000054
+   module 07:28:18.680: brr 285 1cfd98 0000001d
+   module 07:28:18.680: brr 285 1cfd9c 00000000
+   module 07:28:18.680: brr 285 s=142 changed 3
+   module 07:28:18.881: br s=143 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:19.082: brr 286 1cfc30 0000004d
+   module 07:28:19.182: brr 286 1cfd98 0000001e
+   module 07:28:19.182: brr 286 1cfd9c 1c2b4fa0
+   module 07:28:19.183: brr 286 s=143 changed 3
+   module 07:28:19.584: brr 287 1cfc30 00000053
+   module 07:28:19.685: brr 287 1cfc38 0000004c
+   module 07:28:19.685: brr 287 1cfd8c 1831521c
+   module 07:28:19.685: brr 287 1cfd90 1c254ba5
+   module 07:28:19.685: brr 287 1cfd98 0000001f
+   module 07:28:19.786: brr 287 1cfd9c 00000000
+   module 07:28:19.786: brr 287 s=143 changed 6
+   module 07:28:19.886: br s=144 n=175920 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:20.087: brr 288 1cfc38 00000052
+   module 07:28:20.188: brr 288 1cfd8c 1841531b
+   module 07:28:20.188: brr 288 1cfd90 1c254ca5
+   module 07:28:20.188: brr 288 1cfd98 00000020
+   module 07:28:20.188: brr 288 1cfd9c 1c2b4fa0
+   module 07:28:20.288: brr 288 s=144 changed 5
+   module 07:28:20.590: brr 289 1cfc18 0000fffc
+   module 07:28:20.690: brr 289 1cfc30 00000054
+   module 07:28:20.690: brr 289 1cfc38 00000053
+   module 07:28:20.690: brr 289 1cfd98 00000021
+   module 07:28:20.690: brr 289 1cfd9c 00000000
+   module 07:28:20.791: brr 289 s=144 changed 5
+   module 07:28:20.891: br s=145 n=168768 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:21.093: brr 290 1cfd98 00000022
+   module 07:28:21.193: brr 290 1cfd9c 1c2b4fa0
+   module 07:28:21.193: brr 290 s=145 changed 2
+   module 07:28:21.595: brr 291 1cfc30 0000004c
+   module 07:28:21.696: brr 291 1cfc38 0000004c
+   module 07:28:21.696: brr 291 1cfd8c 1831521c
+   module 07:28:21.696: brr 291 1cfd90 1c254ba5
+   module 07:28:21.696: brr 291 1cfd98 00000023
+   module 07:28:21.796: brr 291 1cfd9c 00000000
+   module 07:28:21.796: brr 291 s=145 changed 6
+   module 07:28:21.897: br s=146 n=183216 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:22.098: brr 292 1cfc30 00000053
+   module 07:28:22.198: brr 292 1cfc38 00000054
+   module 07:28:22.199: brr 292 1cfd8c 1841531b
+   module 07:28:22.199: brr 292 1cfd90 1c254ca5
+   module 07:28:22.199: brr 292 1cfd98 00000024
+   module 07:28:22.299: brr 292 1cfd9c 1c2b4fa0
+   module 07:28:22.299: brr 292 s=146 changed 6
+   module 07:28:22.400: ble t=150158 posts=9105 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:28:22.601: brr 293 1cfc18 0000ffbc
+   module 07:28:22.701: brr 293 1cfc38 00000052
+   module 07:28:22.702: brr 293 1cfd98 00000025
+   module 07:28:22.702: brr 293 1cfd9c 00000000
+   module 07:28:22.702: brr 293 s=146 changed 4
+   module 07:28:22.903: br s=147 n=138464 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:23.103: brr 294 1cfc30 00000054
+   module 07:28:23.104: brr 294 1cfd98 00000026
+   module 07:28:23.204: brr 294 1cfd9c 1c2b4fa0
+   module 07:28:23.204: brr 294 s=147 changed 3
+   module 07:28:23.606: brr 295 1cfc30 00000053
+   module 07:28:23.606: brr 295 1cfc38 00000053
+   module 07:28:23.707: brr 295 1cfd98 00000027
+   module 07:28:23.707: brr 295 1cfd9c 00000000
+   module 07:28:23.707: brr 295 s=147 changed 4
+   module 07:28:23.908: br s=148 n=190400 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:24.109: brr 296 1cfc30 00000054
+   module 07:28:24.109: brr 296 1cfd98 00000028
+   module 07:28:24.209: brr 296 1cfd9c 1c2b4fa0
+   module 07:28:24.210: brr 296 s=148 changed 3
+   module 07:28:24.611: brr 297 1cfc30 0000004c
+   module 07:28:24.611: brr 297 1cfc38 00000052
+   module 07:28:24.712: brr 297 1cfd8c 1841531c
+   module 07:28:24.712: brr 297 1cfd98 00000029
+   module 07:28:24.712: brr 297 1cfd9c 0000ffff
+   module 07:28:24.712: brr 297 s=148 changed 5
+   module 07:28:24.913: br s=149 n=183232 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:25.114: brr 298 1cfc30 00000053
+   module 07:28:25.114: brr 298 1cfc38 0000004c
+   module 07:28:25.214: brr 298 1cfd8c 1831521c
+   module 07:28:25.215: brr 298 1cfd90 1c254ba5
+   module 07:28:25.215: brr 298 1cfd98 0000002a
+   module 07:28:25.215: brr 298 1cfd9c 1c2b4fa0
+   module 07:28:25.315: brr 298 s=149 changed 6
+   module 07:28:25.616: brr 299 1cfc30 00000054
+   module 07:28:25.617: brr 299 1cfc38 00000053
+   module 07:28:25.717: brr 299 1cfd8c 1841531b
+   module 07:28:25.717: brr 299 1cfd90 1c254ca5
+   module 07:28:25.717: brr 299 1cfd98 0000002b
+   module 07:28:25.717: brr 299 1cfd9c 00000000
+   module 07:28:25.818: brr 299 s=149 changed 6
+   module 07:28:25.919: br s=150 n=154128 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:26.119: brr 300 1cfd98 0000002c
+   module 07:28:26.120: brr 300 1cfd9c 1c2b4fa0
+   module 07:28:26.120: brr 300 s=150 changed 2
+   module 07:28:26.622: brr 301 1cfc30 00000053
+   module 07:28:26.622: brr 301 1cfd98 0000002d
+   module 07:28:26.722: brr 301 1cfd9c 00000000
+   module 07:28:26.723: brr 301 s=150 changed 3
+   module 07:28:26.923: br s=151 n=204992 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:27.124: brr 302 1cfc30 00000054
+   module 07:28:27.125: brr 302 1cfd98 0000002e
+   module 07:28:27.225: brr 302 1cfd9c 1c2b4fa0
+   module 07:28:27.225: brr 302 s=151 changed 3
+   module 07:28:27.627: brr 303 1cfd98 0000002f
+   module 07:28:27.627: brr 303 1cfd9c 00000000
+   module 07:28:27.627: brr 303 s=151 changed 2
+   module 07:28:27.928: br s=152 n=205008 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:28.129: brr 304 1cfd98 00000030
+   module 07:28:28.130: brr 304 1cfd9c 1c244ca9
+   module 07:28:28.130: brr 304 s=152 changed 2
+   module 07:28:28.632: brr 305 1cfd98 00000031
+   module 07:28:28.632: brr 305 1cfd9c 00000000
+   module 07:28:28.632: brr 305 s=152 changed 2
+   module 07:28:28.933: br s=153 n=212320 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:29.134: brr 306 1cfc38 00000052
+   module 07:28:29.135: brr 306 1cfd98 00000032
+   module 07:28:29.235: brr 306 1cfd9c 45145144
+   module 07:28:29.235: brr 306 s=153 changed 3
+   module 07:28:29.637: brr 307 1cfc30 0000004c
+   module 07:28:29.637: brr 307 1cfc38 0000004b
+   module 07:28:29.637: brr 307 1cfd8c 1831521c
+   module 07:28:29.737: brr 307 1cfd90 1c254ba5
+   module 07:28:29.737: brr 307 1cfd98 00000033
+   module 07:28:29.737: brr 307 1cfd9c 00000000
+   module 07:28:29.737: brr 307 s=153 changed 6
+   module 07:28:29.938: br s=154 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:30.139: brr 308 1cfc30 00000053
+   module 07:28:30.139: brr 308 1cfc38 00000052
+   module 07:28:30.139: brr 308 1cfd8c 1841531b
+   module 07:28:30.240: brr 308 1cfd90 1c254ca5
+   module 07:28:30.240: brr 308 1cfd98 00000034
+   module 07:28:30.240: brr 308 1cfd9c 1c2b4fa0
+   module 07:28:30.240: brr 308 s=154 changed 6
+   module 07:28:30.642: brr 309 1cfc30 00000052
+   module 07:28:30.642: brr 309 1cfd98 00000035
+   module 07:28:30.642: brr 309 1cfd9c 00000000
+   module 07:28:30.742: brr 309 s=154 changed 3
+   module 07:28:30.943: br s=155 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:31.144: brr 310 1cfc30 0000004d
+   module 07:28:31.145: brr 310 1cfc38 00000053
+   module 07:28:31.145: brr 310 1cfd98 00000036
+   module 07:28:31.245: brr 310 1cfd9c 1c2b4fa0
+   module 07:28:31.245: brr 310 s=155 changed 4
+   module 07:28:31.647: brr 311 1cfc30 00000054
+   module 07:28:31.647: brr 311 1cfd98 00000037
+   module 07:28:31.647: brr 311 1cfd9c 00000000
+   module 07:28:31.647: brr 311 s=155 changed 3
+   module 07:28:31.949: br s=156 n=190384 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:32.150: brr 312 1cfc30 00000053
+   module 07:28:32.150: brr 312 1cfd98 00000038
+   module 07:28:32.150: brr 312 1cfd9c 1c2b4fa0
+   module 07:28:32.150: brr 312 s=156 changed 3
+   module 07:28:32.351: ble t=160158 posts=9105 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:28:32.652: brr 313 1cfc38 00000052
+   module 07:28:32.652: brr 313 1cfd98 00000039
+   module 07:28:32.652: brr 313 1cfd9c 00000000
+   module 07:28:32.652: brr 313 s=156 changed 3
+   module 07:28:32.954: br s=157 n=167744 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:33.154: brr 314 1cfd8c 1841531c
+   module 07:28:33.155: brr 314 1cfd98 0000003a
+   module 07:28:33.155: brr 314 1cfd9c 1c2b4fa0
+   module 07:28:33.155: brr 314 s=157 changed 3
+   module 07:28:33.657: brr 315 1cfd8c 1841531b
+   module 07:28:33.657: brr 315 1cfd98 0000003b
+   module 07:28:33.657: brr 315 1cfd9c 00000000
+   module 07:28:33.657: brr 315 s=157 changed 3
+   module 07:28:33.958: br s=158 n=197712 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:34.159: brr 316 1cfc30 0000004d
+   module 07:28:34.160: brr 316 1cfc38 0000004b
+   module 07:28:34.160: brr 316 1cfd8c 1831521c
+   module 07:28:34.260: brr 316 1cfd90 1c254ba5
+   module 07:28:34.260: brr 316 1cfd98 0000003c
+   module 07:28:34.260: brr 316 1cfd9c 82040000
+   module 07:28:34.260: brr 316 s=158 changed 6
+   module 07:28:34.662: brr 317 1cfc30 00000053
+   module 07:28:34.662: brr 317 1cfc38 00000053
+   module 07:28:34.662: brr 317 1cfd8c 1841531b
+   module 07:28:34.763: brr 317 1cfd90 1c254ca5
+   module 07:28:34.763: brr 317 1cfd98 0000003d
+   module 07:28:34.763: brr 317 1cfd9c 00000820
+   module 07:28:34.763: brr 317 s=158 changed 6
+   module 07:28:34.964: br s=159 n=154144 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:35.165: brr 318 1cfc38 00000052
+   module 07:28:35.165: brr 318 1cfd98 0000003e
+   module 07:28:35.165: brr 318 1cfd9c 04082082
+   module 07:28:35.165: brr 318 s=159 changed 3
+   module 07:28:35.667: brr 319 1cfc38 00000053
+   module 07:28:35.667: brr 319 1cfd98 0000003f
+   module 07:28:35.667: brr 319 1cfd9c 00001041
+   module 07:28:35.667: brr 319 s=159 changed 3
+   module 07:28:35.968: br s=160 n=197680 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:35.969: br dev 0 id=075f t=3 len=7 n=4743 rssi=-40 name=AG7EW
+   module 07:28:35.969: br dev more 0
+   module 07:28:36.069: brr 320 1cfc30 0000004c
+   module 07:28:36.169: brr 320 1cfc38 0000004b
+   module 07:28:36.169: brr 320 1cfd8c 1831521c
+   module 07:28:36.270: brr 320 1cfd90 1c254ba5
+   module 07:28:36.270: brr 320 1cfd98 00000040
+   module 07:28:36.270: brr 320 1cfd9c 45145144
+   module 07:28:36.270: brr 320 s=160 changed 6
+   module 07:28:36.571: brr 321 1cfc30 00000052
+   module 07:28:36.672: brr 321 1cfc38 00000053
+   module 07:28:36.672: brr 321 1cfd8c 1841531b
+   module 07:28:36.672: brr 321 1cfd90 1c254ca5
+   module 07:28:36.672: brr 321 1cfd98 00000041
+   module 07:28:36.773: brr 321 1cfd9c 00001c51
+   module 07:28:36.773: brr 321 s=160 changed 6
+   module 07:28:36.873: br s=161 n=133824 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:37.074: brr 322 1cfc18 0000ffe6
+   module 07:28:37.175: brr 322 1cfc30 00000053
+   module 07:28:37.175: brr 322 1cfd98 00000042
+   module 07:28:37.175: brr 322 1cfd9c c71c71c7
+   module 07:28:37.175: brr 322 s=161 changed 4
+   module 07:28:37.577: brr 323 1cfc30 00000054
+   module 07:28:37.677: brr 323 1cfd98 00000043
+   module 07:28:37.677: brr 323 1cfd9c 00001c71
+   module 07:28:37.677: brr 323 s=161 changed 3
+   module 07:28:37.878: br s=162 n=190368 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:38.079: brr 324 1cfc18 00000008
+   module 07:28:38.179: brr 324 1cfd98 00000044
+   module 07:28:38.180: brr 324 1cfd9c c71c71c7
+   module 07:28:38.180: brr 324 s=162 changed 3
+   module 07:28:38.581: brr 325 1cfd98 00000045
+   module 07:28:38.682: brr 325 1cfd9c 00001c71
+   module 07:28:38.682: brr 325 s=162 changed 2
+   module 07:28:38.883: br s=163 n=205008 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:39.084: brr 326 1cfc38 00000054
+   module 07:28:39.184: brr 326 1cfd98 00000046
+   module 07:28:39.184: brr 326 1cfd9c 86186184
+   module 07:28:39.184: brr 326 s=163 changed 3
+   module 07:28:39.586: brr 327 1cfd98 00000047
+   module 07:28:39.687: brr 327 1cfd9c 00001c71
+   module 07:28:39.687: brr 327 s=163 changed 2
+   module 07:28:39.888: br s=164 n=204992 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:40.089: brr 328 1cfc30 0000004d
+   module 07:28:40.189: brr 328 1cfc38 0000004c
+   module 07:28:40.189: brr 328 1cfd8c 1831521c
+   module 07:28:40.190: brr 328 1cfd90 1c254ba5
+   module 07:28:40.190: brr 328 1cfd98 00000048
+   module 07:28:40.290: brr 328 1cfd9c c71c71c7
+   module 07:28:40.290: brr 328 s=164 changed 6
+   module 07:28:40.591: brr 329 1cfc30 00000054
+   module 07:28:40.692: brr 329 1cfc38 00000054
+   module 07:28:40.692: brr 329 1cfd8c 1841531b
+   module 07:28:40.692: brr 329 1cfd90 1c254ca5
+   module 07:28:40.692: brr 329 1cfd98 00000049
+   module 07:28:40.793: brr 329 1cfd9c 00001c71
+   module 07:28:40.793: brr 329 s=164 changed 6
+   module 07:28:40.893: br s=165 n=154128 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:41.094: brr 330 1cfc18 00000080
+   module 07:28:41.195: brr 330 1cfc38 00000053
+   module 07:28:41.195: brr 330 1cfd98 0000004a
+   module 07:28:41.195: brr 330 1cfd9c c71c71c7
+   module 07:28:41.195: brr 330 s=165 changed 4
+   module 07:28:41.597: brr 331 1cfc18 0000003d
+   module 07:28:41.697: brr 331 1cfc30 00000053
+   module 07:28:41.697: brr 331 1cfd98 0000004b
+   module 07:28:41.697: brr 331 1cfd9c 00001c71
+   module 07:28:41.697: brr 331 s=165 changed 4
+   module 07:28:41.898: br s=166 n=183072 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:42.099: brr 332 1cfd98 0000004c
+   module 07:28:42.200: brr 332 1cfd9c fffff800
+   module 07:28:42.200: brr 332 s=166 changed 2
+   module 07:28:42.401: ble t=170158 posts=9105 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:28:42.602: brr 333 1cfd98 0000004d
+   module 07:28:42.602: brr 333 1cfd9c 00000c20
+   module 07:28:42.703: brr 333 s=166 changed 2
+   module 07:28:42.904: br s=167 n=182368 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:43.105: brr 334 1cfc30 0000004c
+   module 07:28:43.105: brr 334 1cfd98 0000004e
+   module 07:28:43.205: brr 334 1cfd9c 031c6144
+   module 07:28:43.205: brr 334 s=167 changed 3
+   module 07:28:43.607: brr 335 1cfc30 00000052
+   module 07:28:43.607: brr 335 1cfc38 0000004b
+   module 07:28:43.708: brr 335 1cfd8c 1831521c
+   module 07:28:43.708: brr 335 1cfd90 1c254ba5
+   module 07:28:43.708: brr 335 1cfd98 0000004f
+   module 07:28:43.708: brr 335 1cfd9c 00001851
+   module 07:28:43.808: brr 335 s=167 changed 6
+   module 07:28:43.909: br s=168 n=175920 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:44.110: brr 336 1cfc38 00000052
+   module 07:28:44.110: brr 336 1cfd8c 1841531b
+   module 07:28:44.210: brr 336 1cfd90 1c254ca5
+   module 07:28:44.211: brr 336 1cfd98 00000050
+   module 07:28:44.211: brr 336 1cfd9c 86186184
+   module 07:28:44.211: brr 336 s=168 changed 5
+   module 07:28:44.612: brr 337 1cfc30 00000053
+   module 07:28:44.613: brr 337 1cfd98 00000051
+   module 07:28:44.713: brr 337 1cfd9c 00000c71
+   module 07:28:44.713: brr 337 s=168 changed 3
+   module 07:28:44.914: br s=169 n=183232 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:45.115: brr 338 1cfc30 0000004d
+   module 07:28:45.115: brr 338 1cfc38 0000004c
+   module 07:28:45.216: brr 338 1cfd8c 1831521c
+   module 07:28:45.216: brr 338 1cfd90 1c254ba5
+   module 07:28:45.216: brr 338 1cfd98 00000052
+   module 07:28:45.216: brr 338 1cfd9c c71c6144
+   module 07:28:45.316: brr 338 s=169 changed 6
+   module 07:28:45.618: brr 339 1cfc30 00000053
+   module 07:28:45.618: brr 339 1cfc38 00000053
+   module 07:28:45.718: brr 339 1cfd8c 1841531b
+   module 07:28:45.719: brr 339 1cfd90 1c254ca5
+   module 07:28:45.719: brr 339 1cfd98 00000053
+   module 07:28:45.719: brr 339 1cfd9c 00001c71
+   module 07:28:45.819: brr 339 s=169 changed 6
+   module 07:28:45.920: br s=170 n=154144 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:46.121: brr 340 1cfd98 00000054
+   module 07:28:46.121: brr 340 1cfd9c c71c71c7
+   module 07:28:46.121: brr 340 s=170 changed 2
+   module 07:28:46.623: brr 341 1cfc38 00000052
+   module 07:28:46.623: brr 341 1cfd98 00000055
+   module 07:28:46.724: brr 341 1cfd9c 00001c71
+   module 07:28:46.724: brr 341 s=170 changed 3
+   module 07:28:46.925: br s=171 n=204992 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:47.126: brr 342 1cfd98 00000056
+   module 07:28:47.126: brr 342 1cfd9c c71c71c7
+   module 07:28:47.126: brr 342 s=171 changed 2
+   module 07:28:47.628: brr 343 1cfc30 00000054
+   module 07:28:47.628: brr 343 1cfc38 00000053
+   module 07:28:47.728: brr 343 1cfd98 00000057
+   module 07:28:47.729: brr 343 1cfd9c 00001c71
+   module 07:28:47.729: brr 343 s=171 changed 4
+   module 07:28:47.930: br s=172 n=197680 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:48.131: brr 344 1cfc30 0000004c
+   module 07:28:48.131: brr 344 1cfc38 0000004c
+   module 07:28:48.231: brr 344 1cfd8c 1831521c
+   module 07:28:48.232: brr 344 1cfd90 1c254ba5
+   module 07:28:48.232: brr 344 1cfd98 00000058
+   module 07:28:48.232: brr 344 1cfd9c c71c71c7
+   module 07:28:48.232: brr 344 s=172 changed 6
+   module 07:28:48.633: brr 345 1cfc30 00000053
+   module 07:28:48.633: brr 345 1cfc38 00000052
+   module 07:28:48.734: brr 345 1cfd8c 1841531b
+   module 07:28:48.734: brr 345 1cfd90 1c254ca5
+   module 07:28:48.734: brr 345 1cfd98 00000059
+   module 07:28:48.734: brr 345 1cfd9c 00001c71
+   module 07:28:48.734: brr 345 s=172 changed 6
+   module 07:28:48.935: br s=173 n=154128 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:49.136: brr 346 1cfc30 00000054
+   module 07:28:49.137: brr 346 1cfc38 00000053
+   module 07:28:49.137: brr 346 1cfd98 0000005a
+   module 07:28:49.237: brr 346 1cfd9c c71c71c7
+   module 07:28:49.237: brr 346 s=173 changed 4
+   module 07:28:49.639: brr 347 1cfc30 0000004c
+   module 07:28:49.639: brr 347 1cfc38 0000004b
+   module 07:28:49.639: brr 347 1cfd98 0000005b
+   module 07:28:49.740: brr 347 1cfd9c 00001c71
+   module 07:28:49.740: brr 347 s=173 changed 4
+   module 07:28:49.941: br s=174 n=183056 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:50.142: brr 348 1cfc30 00000054
+   module 07:28:50.142: brr 348 1cfc38 0000004c
+   module 07:28:50.142: brr 348 1cfd8c 1831521c
+   module 07:28:50.242: brr 348 1cfd90 1c254ba5
+   module 07:28:50.243: brr 348 1cfd98 0000005c
+   module 07:28:50.243: brr 348 1cfd9c 82082041
+   module 07:28:50.243: brr 348 s=174 changed 6
+   module 07:28:50.644: brr 349 1cfc38 00000053
+   module 07:28:50.644: brr 349 1cfd8c 1841531b
+   module 07:28:50.644: brr 349 1cfd90 1c254ca5
+   module 07:28:50.745: brr 349 1cfd98 0000005d
+   module 07:28:50.745: brr 349 1cfd9c 00000820
+   module 07:28:50.745: brr 349 s=174 changed 5
+   module 07:28:50.946: br s=175 n=161456 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:51.147: brr 350 1cfc30 00000053
+   module 07:28:51.147: brr 350 1cfd98 0000005e
+   module 07:28:51.147: brr 350 1cfd9c 04082082
+   module 07:28:51.147: brr 350 s=175 changed 3
+   module 07:28:51.649: brr 351 1cfc30 00000054
+   module 07:28:51.649: brr 351 1cfc38 00000052
+   module 07:28:51.649: brr 351 1cfd98 0000005f
+   module 07:28:51.749: brr 351 1cfd9c 00001041
+   module 07:28:51.749: brr 351 s=175 changed 4
+   module 07:28:51.950: br s=176 n=190384 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:52.151: brr 352 1cfc18 0000ffcc
+   module 07:28:52.152: brr 352 1cfc30 00000053
+   module 07:28:52.152: brr 352 1cfd98 00000060
+   module 07:28:52.252: brr 352 1cfd9c 86186184
+   module 07:28:52.252: brr 352 s=176 changed 4
+   module 07:28:52.353: ble t=180158 posts=9105 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:28:52.654: brr 353 1cfd98 00000061
+   module 07:28:52.655: brr 353 1cfd9c 00002061
+   module 07:28:52.655: brr 353 s=176 changed 2
+   module 07:28:52.956: br s=177 n=167712 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:53.157: brr 354 1cfd98 00000062
+   module 07:28:53.157: brr 354 1cfd9c 08208208
+   module 07:28:53.157: brr 354 s=177 changed 2
+   module 07:28:53.659: brr 355 1cfc30 00000054
+   module 07:28:53.659: brr 355 1cfd98 00000063
+   module 07:28:53.659: brr 355 1cfd9c 00002082
+   module 07:28:53.660: brr 355 s=177 changed 3
+   module 07:28:53.961: br s=178 n=205008 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:54.162: brr 356 1cfc30 0000004c
+   module 07:28:54.162: brr 356 1cfd98 00000064
+   module 07:28:54.162: brr 356 1cfd9c 08208208
+   module 07:28:54.162: brr 356 s=178 changed 3
+   module 07:28:54.664: brr 357 1cfc30 00000053
+   module 07:28:54.664: brr 357 1cfc38 0000004c
+   module 07:28:54.664: brr 357 1cfd8c 1831521c
+   module 07:28:54.765: brr 357 1cfd90 1c254ba5
+   module 07:28:54.765: brr 357 1cfd98 00000065
+   module 07:28:54.765: brr 357 1cfd9c 00002082
+   module 07:28:54.765: brr 357 s=178 changed 6
+   module 07:28:54.966: br s=179 n=175920 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:55.167: brr 358 1cfc38 00000052
+   module 07:28:55.167: brr 358 1cfd8c 1841531b
+   module 07:28:55.167: brr 358 1cfd90 1c254ca5
+   module 07:28:55.268: brr 358 1cfd98 00000066
+   module 07:28:55.268: brr 358 1cfd9c 08208208
+   module 07:28:55.268: brr 358 s=179 changed 5
+   module 07:28:55.569: brr 359 1cfd98 00000067
+   module 07:28:55.669: brr 359 1cfd9c 00002082
+   module 07:28:55.670: brr 359 s=179 changed 2
+   module 07:28:55.971: br s=180 n=190528 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:55.971: br dev 0 id=075f t=3 len=7 n=4743 rssi=-40 name=AG7EW
+   module 07:28:55.971: br dev more 0
+   module 07:28:56.072: brr 360 1cfc30 00000054
+   module 07:28:56.172: brr 360 1cfd98 00000068
+   module 07:28:56.172: brr 360 1cfd9c 08208208
+   module 07:28:56.173: brr 360 s=180 changed 3
+   module 07:28:56.574: brr 361 1cfc38 00000053
+   module 07:28:56.675: brr 361 1cfd98 00000069
+   module 07:28:56.675: brr 361 1cfd9c 00002082
+   module 07:28:56.675: brr 361 s=180 changed 3
+   module 07:28:56.876: br s=181 n=177376 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:57.077: brr 362 1cfc30 00000053
+   module 07:28:57.177: brr 362 1cfd8c 1841531c
+   module 07:28:57.177: brr 362 1cfd98 0000006a
+   module 07:28:57.177: brr 362 1cfd9c 08208208
+   module 07:28:57.178: brr 362 s=181 changed 4
+   module 07:28:57.579: brr 363 1cfc30 00000054
+   module 07:28:57.680: brr 363 1cfd8c 1841531b
+   module 07:28:57.680: brr 363 1cfd98 0000006b
+   module 07:28:57.680: brr 363 1cfd9c 00002082
+   module 07:28:57.680: brr 363 s=181 changed 4
+   module 07:28:57.881: br s=182 n=183056 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:58.082: brr 364 1cfc30 00000053
+   module 07:28:58.183: brr 364 1cfd98 0000006c
+   module 07:28:58.183: brr 364 1cfd9c 33cf2cb1
+   module 07:28:58.183: brr 364 s=182 changed 3
+   module 07:28:58.585: brr 365 1cfd98 0000006d
+   module 07:28:58.685: brr 365 1cfd9c 0000d74d
+   module 07:28:58.685: brr 365 s=182 changed 2
+   module 07:28:58.886: br s=183 n=204992 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:28:59.087: brr 366 1cfc30 0000004c
+   module 07:28:59.188: brr 366 1cfc38 0000004c
+   module 07:28:59.188: brr 366 1cfd8c 1831521c
+   module 07:28:59.188: brr 366 1cfd90 1c254ba5
+   module 07:28:59.188: brr 366 1cfd98 0000006e
+   module 07:28:59.288: brr 366 1cfd9c 37df6db5
+   module 07:28:59.289: brr 366 s=183 changed 6
+   module 07:28:59.590: brr 367 1cfc30 00000053
+   module 07:28:59.690: brr 367 1cfc38 00000052
+   module 07:28:59.691: brr 367 1cfd8c 1841531b
+   module 07:28:59.691: brr 367 1cfd90 1c254ca5
+   module 07:28:59.691: brr 367 1cfd98 0000006f
+   module 07:28:59.791: brr 367 1cfd9c 0000e78e
+   module 07:28:59.791: brr 367 s=183 changed 6
+   module 07:28:59.892: br s=184 n=154128 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:00.093: brr 368 1cfd98 00000070
+   module 07:29:00.193: brr 368 1cfd9c 3befaeb9
+   module 07:29:00.194: brr 368 s=184 changed 2
+   module 07:29:00.595: brr 369 1cfc30 0000004b
+   module 07:29:00.696: brr 369 1cfc38 0000004b
+   module 07:29:00.696: brr 369 1cfd98 00000071
+   module 07:29:00.696: brr 369 1cfd9c 0000f7cf
+   module 07:29:00.696: brr 369 s=184 changed 4
+   module 07:29:00.897: br s=185 n=197696 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:01.098: brr 370 1cfc30 00000053
+   module 07:29:01.199: brr 370 1cfd8c 1831521c
+   module 07:29:01.199: brr 370 1cfd90 1c254ba5
+   module 07:29:01.199: brr 370 1cfd98 00000072
+   module 07:29:01.199: brr 370 1cfd9c 0003ffbe
+   module 07:29:01.199: brr 370 s=185 changed 5
+   module 07:29:01.601: brr 371 1cfc38 00000053
+   module 07:29:01.701: brr 371 1cfd8c 1841531b
+   module 07:29:01.702: brr 371 1cfd90 1c254ca5
+   module 07:29:01.702: brr 371 1cfd98 00000073
+   module 07:29:01.702: brr 371 1cfd9c 00000000
+   module 07:29:01.702: brr 371 s=185 changed 5
+   module 07:29:01.902: br s=186 n=168768 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:02.103: brr 372 1cfc30 00000054
+   module 07:29:02.103: brr 372 1cfd98 00000074
+   module 07:29:02.204: brr 372 1cfd9c 82041040
+   module 07:29:02.204: brr 372 s=186 changed 3
+   module 07:29:02.405: ble t=190158 posts=9105 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:29:02.606: brr 373 1cfc30 00000053
+   module 07:29:02.606: brr 373 1cfc38 00000052
+   module 07:29:02.707: brr 373 1cfd98 00000075
+   module 07:29:02.707: brr 373 1cfd9c 00000c20
+   module 07:29:02.707: brr 373 s=186 changed 4
+   module 07:29:02.908: br s=187 n=160432 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:03.109: brr 374 1cfc38 00000053
+   module 07:29:03.109: brr 374 1cfd98 00000076
+   module 07:29:03.209: brr 374 1cfd9c 85144103
+   module 07:29:03.210: brr 374 s=187 changed 3
+   module 07:29:03.611: brr 375 1cfc30 0000004c
+   module 07:29:03.611: brr 375 1cfc38 0000004b
+   module 07:29:03.712: brr 375 1cfd8c 1831521c
+   module 07:29:03.712: brr 375 1cfd90 1c254ba5
+   module 07:29:03.712: brr 375 1cfd98 00000077
+   module 07:29:03.712: brr 375 1cfd9c 00001c61
+   module 07:29:03.812: brr 375 s=187 changed 6
+   module 07:29:03.913: br s=188 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:04.114: brr 376 1cfc30 00000054
+   module 07:29:04.114: brr 376 1cfc38 00000053
+   module 07:29:04.215: brr 376 1cfd8c 1841531b
+   module 07:29:04.215: brr 376 1cfd90 1c254ca5
+   module 07:29:04.215: brr 376 1cfd98 00000078
+   module 07:29:04.215: brr 376 1cfd9c 1c2048b1
+   module 07:29:04.315: brr 376 s=188 changed 6
+   module 07:29:04.617: brr 377 1cfc30 00000053
+   module 07:29:04.617: brr 377 1cfd98 00000079
+   module 07:29:04.718: brr 377 1cfd9c 00002ca2
+   module 07:29:04.718: brr 377 s=188 changed 3
+   module 07:29:04.919: br s=189 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:05.120: brr 378 1cfc38 00000052
+   module 07:29:05.120: brr 378 1cfd98 0000007a
+   module 07:29:05.220: brr 378 1cfd9c fffff800
+   module 07:29:05.221: brr 378 s=189 changed 3
+   module 07:29:05.622: brr 379 1cfc30 0000004c
+   module 07:29:05.622: brr 379 1cfc38 0000004c
+   module 07:29:05.723: brr 379 1cfd8c 1831521c
+   module 07:29:05.723: brr 379 1cfd90 1c254ba5
+   module 07:29:05.723: brr 379 1cfd98 0000007b
+   module 07:29:05.723: brr 379 1cfd9c 0000ffff
+   module 07:29:05.723: brr 379 s=189 changed 6
+   module 07:29:05.924: br s=190 n=175904 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:06.125: brr 380 1cfc30 00000053
+   module 07:29:06.125: brr 380 1cfc38 00000052
+   module 07:29:06.225: brr 380 1cfd8c 1841531b
+   module 07:29:06.226: brr 380 1cfd90 1c254ca5
+   module 07:29:06.226: brr 380 1cfd98 0000007c
+   module 07:29:06.226: brr 380 1cfd9c 000007e0
+   module 07:29:06.226: brr 380 s=190 changed 6
+   module 07:29:06.628: brr 381 1cfd98 0000007d
+   module 07:29:06.628: brr 381 1cfd9c 00000000
+   module 07:29:06.628: brr 381 s=190 changed 2
+   module 07:29:06.929: br s=191 n=183216 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:07.130: brr 382 1cfc30 00000052
+   module 07:29:07.130: brr 382 1cfc38 00000053
+   module 07:29:07.231: brr 382 1cfd98 0000007e
+   module 07:29:07.231: brr 382 1cfd9c 0000001f
+   module 07:29:07.231: brr 382 s=191 changed 4
+   module 07:29:07.633: brr 383 1cfc30 00000054
+   module 07:29:07.633: brr 383 1cfd98 0000007f
+   module 07:29:07.733: brr 383 1cfd9c 00000000
+   module 07:29:07.733: brr 383 s=191 changed 3
+   module 07:29:07.934: br s=192 n=190368 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:08.135: brr 384 1cfc30 0000004d
+   module 07:29:08.135: brr 384 1cfc38 0000004c
+   module 07:29:08.236: brr 384 1cfd98 00000000
+   module 07:29:08.236: brr 384 1cfd9c 1c2048b1
+   module 07:29:08.236: brr 384 s=192 changed 4
+   module 07:29:08.637: brr 385 1cfc30 00000053
+   module 07:29:08.638: brr 385 1cfc38 00000052
+   module 07:29:08.638: brr 385 1cfd8c 1831521c
+   module 07:29:08.738: brr 385 1cfd90 1c254ba5
+   module 07:29:08.738: brr 385 1cfd98 00000001
+   module 07:29:08.738: brr 385 1cfd9c 00000000
+   module 07:29:08.738: brr 385 s=192 changed 6
+   module 07:29:08.939: br s=193 n=168608 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:09.140: brr 386 1cfd8c 1841531b
+   module 07:29:09.140: brr 386 1cfd90 1c254ca5
+   module 07:29:09.140: brr 386 1cfd98 00000002
+   module 07:29:09.241: brr 386 1cfd9c 1c2149af
+   module 07:29:09.241: brr 386 s=193 changed 4
+   module 07:29:09.643: brr 387 1cfd98 00000003
+   module 07:29:09.643: brr 387 1cfd9c 00000000
+   module 07:29:09.643: brr 387 s=193 changed 2
+   module 07:29:09.944: br s=194 n=197712 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:10.145: brr 388 1cfc30 0000004b
+   module 07:29:10.145: brr 388 1cfc38 0000004b
+   module 07:29:10.145: brr 388 1cfd8c 1831521c
+   module 07:29:10.246: brr 388 1cfd90 1c254ba5
+   module 07:29:10.246: brr 388 1cfd98 00000004
+   module 07:29:10.246: brr 388 1cfd9c 1c224aad
+   module 07:29:10.246: brr 388 s=194 changed 6
+   module 07:29:10.647: brr 389 1cfc30 00000053
+   module 07:29:10.648: brr 389 1cfc38 00000053
+   module 07:29:10.648: brr 389 1cfd8c 1841531b
+   module 07:29:10.748: brr 389 1cfd90 1c254ca5
+   module 07:29:10.748: brr 389 1cfd98 00000005
+   module 07:29:10.748: brr 389 1cfd9c 00000000
+   module 07:29:10.748: brr 389 s=194 changed 6
+   module 07:29:10.949: br s=195 n=154144 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:11.150: brr 390 1cfc38 00000052
+   module 07:29:11.150: brr 390 1cfd98 00000006
+   module 07:29:11.150: brr 390 1cfd9c 1c234bab
+   module 07:29:11.150: brr 390 s=195 changed 3
+   module 07:29:11.653: brr 391 1cfc18 0000fffa
+   module 07:29:11.653: brr 391 1cfd98 00000007
+   module 07:29:11.653: brr 391 1cfd9c 00000000
+   module 07:29:11.653: brr 391 s=195 changed 3
+   module 07:29:11.954: br s=196 n=197680 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:12.155: brr 392 1cfc30 00000052
+   module 07:29:12.155: brr 392 1cfd98 00000008
+   module 07:29:12.155: brr 392 1cfd9c 1c244ca9
+   module 07:29:12.155: brr 392 s=196 changed 3
+   module 07:29:12.356: ble t=200158 posts=9105 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:29:12.657: brr 393 1cfc30 00000053
+   module 07:29:12.657: brr 393 1cfc38 00000053
+   module 07:29:12.657: brr 393 1cfd98 00000009
+   module 07:29:12.758: brr 393 1cfd9c 00000000
+   module 07:29:12.758: brr 393 s=196 changed 4
+   module 07:29:12.959: br s=197 n=160416 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 07:29:13.160: brr 394 1cfd8c 1841531c
+   module 07:29:13.160: brr 394 1cfd98 0000000a
+   module 07:29:13.160: brr 394 1cfd9c 1c254da7
+   module 07:29:13.160: brr 394 s=197 changed 3
+   module 07:29:13.662: brr 395 1cfc38 00000052
+   module 07:29:13.663: brr 395 1cfd98 0000000b
+   module 07:29:13.663: brr 395 1cfd9c 00000000
+   module 07:29:13.663: brr 395 s=197 changed 3
+   module 07:29:13.964: br dev 0 id=075f t=3 len=7 n=4743 rssi=-40 name=AG7EW
+   module 07:29:13.964: br dev more 0
+   module 07:29:13.964: br end adv=4743 ag=4743 drop=0
+   module 07:29:14.366: ble end t=202141 posts=9107 wakes=9486 fold=382 ev=4743 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 07:29:14.467: ble irq n=40089 rx=38710 evn=2758 icfg=02270500 was=02270400 ipm=0 lock=0 on=0000 pend=0000 fin=0 ck=0
+   module 07:29:14.567: ble rc 0 at 00000000 qfull 0 sem 1
+   module 07:29:14.567: ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0
+MODULE END 00000000 (2250 lines of its own, 426.8 s with the upload)
