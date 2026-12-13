@@ -1228,37 +1228,53 @@ static void bt_man_scope(void) {
 #endif
 #if BT_MODE == 6
 static uint32_t m6_buf[BT_M6_W * BT_M6_K];
+/* burst d: BT_M6_K grabs, gap[d % 4] nops between the end of one and the start of the next
+   (none at all hung the radio twice, runs mini-13cm-join-a/b: the longest gap first) */
 static void bt_m6_burst(int d) {
-  u32 spins[BT_M6_K];
+  static const u16 gaps[4] = {
+      2000,
+      200,
+      20,
+      0,
+  };
+  u32 spins[BT_M6_K], left[BT_M6_K];
   for (u32 i = 0; i < BT_M6_W * BT_M6_K; i++) m6_buf[i] = 0;
   for (u32 k = 0; k < BT_M6_K; k++) {
     u32 spin = 0;
     MDM_B8 = (u32)(m6_buf + k * BT_M6_W);
     MDM_B4 = (BT_M6_W << 16) | 1u;
-    while (MDM_B4 > 0xFFFFu && ++spin < 2000000u) {}
+    while (MDM_B4 > 0xFFFFu && ++spin < 30000u) {}
     spins[k] = spin;
+    left[k] = MDM_B4 >> 16;
+    bt_delay(gaps[d & 3]);
   }
+  A->delay_us(100);
   ln_start("bw6 spins");
   ln_int(d);
-  for (u32 k = 0; k < BT_M6_K; k++) ln_int((int32_t)spins[k]);
+  ln_int(gaps[d & 3]);
+  for (u32 k = 0; k < BT_M6_K; k++) ln_int((int32_t)spins[k]), ln_int((int32_t)left[k]);
   ln_end();
-  for (u32 i = 0; i < BT_M6_W * BT_M6_K; i += 16u) {
-    ln_start("bw6");
-    ln_int(d);
-    ln_int((int32_t)i);
-    for (u32 k = 0; k < 16u; k++) ln_hex(m6_buf[i + k], 8);
-    ln_end();
-    if (A->poll()) bt_stop = 1;
+  ln_start("bw6 zeros");
+  ln_int(d);
+  for (u32 k = 0; k < BT_M6_K; k++) {
+    u32 z = 0;
+    for (u32 i = 0; i < BT_M6_W; i++) z += m6_buf[k * BT_M6_W + i] == 0u;
+    ln_int((int32_t)z);
   }
+  ln_end();
+  if (d < 4 || d > 7) return;           /* the words around the first three joins (Pluto on) */
+  for (u32 j = 1; j < 4u; j++)
+    for (u32 i = j * BT_M6_W - 64u; i < j * BT_M6_W + 64u; i += 16u) {
+      ln_start("bw6");
+      ln_int(d);
+      ln_int((int32_t)i);
+      for (u32 k = 0; k < 16u; k++) ln_hex(m6_buf[i + k], 8);
+      ln_end();
+      A->delay_us(2000);
+    }
 }
 static void bt_m6_join(void) {
-  static const u16 at[] = {
-      8,
-      40,
-      70,
-      100,
-  };
-  u32 lo = (u32)((int32_t)BT_LISTEN_KHZ - BT_M6_OFF_KHZ), next = 0;
+  u32 lo = (u32)((int32_t)BT_LISTEN_KHZ - BT_M6_OFF_KHZ), d = 0;
   bt_scan_banks(0);
   bt_apply_rx_cfg(0);
   u8 b = bt_pick_bank(lo / 1000u);
@@ -1278,8 +1294,8 @@ static void bt_m6_join(void) {
       ln_start("bt man s=");
       lp = mm_int(lp, (int32_t)s);
       ln_end();
+      if (s >= 6u && (s % 6u) == 0u && d < 16u) bt_m6_burst((int)d++);   /* 0-3 quiet, 4-15 Pluto on */
     }
-    if (next < sizeof at / sizeof at[0] && s >= at[next]) bt_m6_burst((int)next++);
     A->delay_us(20000);
     if (A->poll()) bt_stop = 1;
   }

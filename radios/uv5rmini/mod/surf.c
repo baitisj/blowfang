@@ -1885,13 +1885,48 @@ __attribute__((interrupt(""))) static void ssb_isr(void) {
   ssb_b = (uint8_t)(c & 0x20u);
   ssb_half(c & 0x20u);
 }
+/* The CPU's interrupt gates (icfg bit 9, moved by cli/sti, and bit 8, by a write to icfg alone)
+   are shut while a module runs (mod/bt/bt_irq.c): run mini-surfssb-b took no interrupt at all.
+   As mod/ble.c does, every other interrupt is switched off and both gates opened while the
+   sideband plays, and all of it put back after */
+#define SSB_IPMASK (*(volatile uint32_t *)0x10F1A8u)
+static uint32_t ssb_sv_ip[8], ssb_sv_isr, ssb_sv_icfg, ssb_sv_ipmask;
+static uint8_t ssb_gates;
+static inline uint32_t ssb_icfg(void) {
+  uint32_t v;
+  __asm__ volatile("%0 = icfg" : "=r"(v));
+  return v;
+}
+static inline void ssb_icfg_set(uint32_t v) { __asm__ volatile("csync\n\ticfg = %0\n\tcsync" ::"r"(v) : "memory"); }
 static void ssb_irq_start(void) {
+  if (!ssb_gates) {
+    ssb_sv_icfg = ssb_icfg();
+    __asm__ volatile("cli" ::: "memory");
+    ssb_sv_ipmask = SSB_IPMASK;
+    for (int i = 0; i < 8; i++) ssb_sv_ip[i] = SSB_IP_REG[i], SSB_IP_REG[i] = 0;
+    ssb_sv_isr = SSB_ISR_BASE[SSB_IRQ_IDX];
+    SSB_IPMASK = 0;
+    ssb_gates = 1;
+  }
   SSB_ISR_BASE[SSB_IRQ_IDX] = (uint32_t)(uintptr_t)ssb_isr;
   FX_HF_CON1 |= 0x40u;                    /* a stale pending bit off first */
   ssb_b = (uint8_t)(FX_HF_CON1 & 0x20u);
   ssb_same = 0;
   ssb_irq = 1;
   ssb_irq_mask(1);
+  ssb_icfg_set(ssb_icfg() | 0x100u);
+  __asm__ volatile("sti" ::: "memory");
+}
+/* the gates, the other interrupts and the table as they were */
+static void ssb_irq_stop(void) {
+  ssb_irq = 0;
+  if (!ssb_gates) return;
+  __asm__ volatile("cli" ::: "memory");
+  ssb_icfg_set((ssb_icfg() & ~0x300u) | (ssb_sv_icfg & 0x300u));
+  for (int i = 0; i < 8; i++) SSB_IP_REG[i] = ssb_sv_ip[i];
+  SSB_ISR_BASE[SSB_IRQ_IDX] = ssb_sv_isr;
+  SSB_IPMASK = ssb_sv_ipmask;
+  ssb_gates = 0;
 }
 static void ssb_service(void) {
   uint32_t now;
@@ -1921,6 +1956,9 @@ static void ssb_tick(void) {
   }
 #endif
   hz = g_s->cen;
+#ifdef SSB_TEST_OFF_HZ
+  hz += SSB_TEST_OFF_HZ;                    /* (a bench run: the sideband this far off SURF's middle) */
+#endif
   khz = ssb_chunk(hz);
   want = MD_SSB(g_s->md) && hz >= 64000000u && hz <= 190000000u && fmrx_reach(khz) == khz;
   if (ssb_irq && (want ? khz != ssb_khz || g_s->md != ssb_md || hz != ssb_hz : 1))
@@ -1939,7 +1977,7 @@ static void ssb_tick(void) {
     ssb_on = 1;
     ssb_md = 0xFFu;                          /* (the filter set up afresh below) */
   } else if (!want && ssb_on) {
-    ssb_irq = 0;
+    ssb_irq_stop();
     dp_push(0, 64, 0);
     ssb_on = 0;
     M->fd_write(0x47, af47);
@@ -1961,8 +1999,8 @@ static void ssb_tick(void) {
   } else if (ssb_irq) {
     ssb_irq_mask(1);
     if (ssb_isrs != ssb_isr_n) ssb_isr_t = M->ms(), ssb_isr_n = ssb_isrs;
-    else if (M->ms() - ssb_isr_t > 200u)     /* none in 200 ms (the CPU's interrupts off?): the polls */
-      ssb_irq_mask(0), ssb_irq = 0, ssb_irq_gave_up = 1;
+    else if (M->ms() - ssb_isr_t > 200u)     /* none in 200 ms: the polls */
+      ssb_irq_mask(0), ssb_irq_stop(), ssb_irq_gave_up = 1;
   }
   ssb_service();
 #ifdef FF_TRACE
@@ -2093,14 +2131,32 @@ static int b13_look(uint32_t lo_hz, int16_t *db) {
   for (int b = 0; b < IQ_N; b++) db[b] = (int16_t)(iq_acc[b] / got);
   return 1;
 }
-static int b13_bin(int32_t off_hz) {   /* the FFT bin of off_hz from the LO (rounded) */
+/* the chunk's bins (B13_LOOK apart in the two looks: a whole number of bins) as the quieter look
+   says them, by offset from the chunk's middle: b13_m[B13_HALF + i] for i = -B13_HALF .. B13_HALF */
+#define B13_SHIFT ((int)(B13_LOOK * IQ_N / B13_FS))
+#define B13_HALF ((int)(B13_CHUNK / 2u / B13_BIN_HZ) + 1)
+#if B13_LOOK * IQ_N % B13_FS
+#error "B13_LOOK: a whole number of FFT bins (11,718.75 Hz: 1.5 MHz is 128)"
+#endif
+static int16_t b13_m[2 * B13_HALF + 1];
+static void b13_combine(void) {
+  for (int i = -B13_HALF; i <= B13_HALF; i++) {
+    int16_t a = b13_db[0][(i + B13_SHIFT) & (IQ_N - 1)], b = b13_db[1][(i - B13_SHIFT) & (IQ_N - 1)];
+    b13_m[B13_HALF + i] = a < b ? a : b;
+  }
+}
+static int b13_off(int32_t off_hz) {      /* off_hz from the middle as an index into b13_m */
   int32_t b = off_hz >= 0 ? (off_hz + (int32_t)B13_BIN_HZ / 2) / (int32_t)B13_BIN_HZ
                           : -((-off_hz + (int32_t)B13_BIN_HZ / 2) / (int32_t)B13_BIN_HZ);
-  return (int)(b & (IQ_N - 1));
+  if (b < -B13_HALF) b = -B13_HALF;
+  if (b > B13_HALF) b = B13_HALF;
+  return (int)b + B13_HALF;
 }
+/* a read: the loudest bin within w of hz (a carrier is one or two bins wide, 11.7 kHz each, and
+   a channel's power over SURF's wide outer windows buried it: run mini-13cm-surf-a) */
 static int b13_level(uint32_t hz, uint32_t us, int *d) {
   uint32_t c = (hz + B13_CHUNK / 2u) / B13_CHUNK * B13_CHUNK, w;
-  int lv[2];
+  int b, e, top = -32768;
   if (!b13_up) b13_open();
   if (c != b13_c || M->ms() - b13_t > FF_MAX_MS || us >= CHECK_US) {
     if (!b13_look(c - B13_LOOK, b13_db[0]) || !b13_look(c + B13_LOOK, b13_db[1])) {
@@ -2108,6 +2164,7 @@ static int b13_level(uint32_t hz, uint32_t us, int *d) {
       *d = -140;
       return 1;
     }
+    b13_combine();
     b13_c = c;
     b13_t = M->ms();
     B13_COUNT(b13_caps);
@@ -2116,12 +2173,11 @@ static int b13_level(uint32_t hz, uint32_t us, int *d) {
   w = g_s ? (hz > g_s->cen ? hz - g_s->cen : g_s->cen - hz) / 48u : 0u;
   if (w < FF_CH_HZ) w = FF_CH_HZ;
   if (w > 150000u) w = 150000u;
-  for (int k = 0; k < 2; k++) {
-    int32_t off = (int32_t)(hz - (k ? c + B13_LOOK : c - B13_LOOK));
-    int b = b13_bin(off - (int32_t)w), e = b13_bin(off + (int32_t)w);
-    lv[k] = ff_sum8(b13_db[k], b, ((e - b) & (IQ_N - 1)) + 1);
-  }
-  *d = (lv[0] < lv[1] ? lv[0] : lv[1]) / 8 - B13_DBM_OFF;
+  b = b13_off((int32_t)(hz - c) - (int32_t)w);
+  e = b13_off((int32_t)(hz - c) + (int32_t)w);
+  for (int i = b; i <= e; i++)
+    if (b13_m[i] > top) top = b13_m[i];
+  *d = top / 8 - B13_DBM_OFF;
 #ifdef FF_TRACE
   if (g_s && M->ms() - b13_tline >= 2000u) {     /* a bench run's line: "b13 caps bad sfl mid top F DBM" */
     char t[96], *p = mm_put(t, "b13 ");
@@ -2205,8 +2261,8 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
   hz = uv21_surf(&u, ram, ram_len);
 #if SURF_SSB
-  ssb_irq_mask(0);              /* (the image's own table comes back after a module) */
-  ssb_irq = 0;
+  ssb_irq_mask(0);
+  ssb_irq_stop();
 #endif
 #if SURF_13CM
   b13_close();
