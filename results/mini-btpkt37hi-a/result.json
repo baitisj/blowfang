@@ -1,12 +1,90 @@
 {
  "id": "mini-btpkt37hi-a",
- "status": "running",
- "since": "2026-12-13T03:26:40Z",
+ "who": "btrx",
+ "started": "2026-12-13T03:26:42Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-13T03:26:42Z",
+   "ended": "2026-12-13T03:26:43Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-13T03:26:43Z",
+   "ended": "2026-12-13T03:26:45Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-13T03:26:45Z",
+   "ended": "2026-12-13T03:30:29Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-13T03:30:29Z",
+   "ended": "2026-12-13T03:30:49Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-13T03:30:49Z",
+   "ended": "2026-12-13T03:32:31Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-13T03:32:31Z",
+   "ended": "2026-12-13T03:32:41Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-13T03:32:41Z",
+   "ended": "2026-12-13T03:34:24Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-13T03:34:24Z",
+   "ended": "2026-12-13T03:35:55Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-13T03:35:55Z",
+   "ended": "2026-12-13T03:36:10Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-a91a0f0cc758",
+ "head": "a91a0f0cc75868376ac8e9822df9ceee73563224",
+ "ended": "2026-12-13T03:36:10Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3de8b5e1b0b66b899afe5aff82107890a7d97450",
   "path": "jobs/mini-btpkt37hi-a"
  },
  "runner_commit": "a91a0f0cc75868376ac8e9822df9ceee73563224",
- "updated": "2026-12-13T03:26:40Z"
+ "updated": "2026-12-13T03:36:11Z"
 }
