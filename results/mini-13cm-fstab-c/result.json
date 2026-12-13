@@ -1,12 +1,12 @@
 {
  "id": "mini-13cm-fstab-c",
- "status": "queued",
- "queued": "2026-12-13T23:36:24Z",
+ "status": "cancelled",
+ "reason": "cancelled before it ran",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5f8eeacb303d557235b54cdd9420af9d0dd7bd92",
   "path": "jobs/mini-13cm-fstab-c"
  },
  "runner_commit": "5a6b057bdbf3bc503e3ae4166d07b25f2fd23f46",
- "updated": "2026-12-13T23:36:24Z"
+ "updated": "2026-12-13T23:37:46Z"
 }
