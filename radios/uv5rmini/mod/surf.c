@@ -2072,27 +2072,36 @@ static int u_key_fm(void) {
 
 #if SURF_13CM
 /* ---- 13 cm (SURF_13CM): the 2.4 GHz radio's I/Q, 6 MS/s, read as SURF asks ----
- * The band in B13_CHUNK chunks. Each chunk is looked at twice, the LO B13_LOOK under its middle
- * and B13_LOOK over: zero IF, a signal shows in both looks at its own frequency, but its image
- * (only 0-3 dB down near the LO, run mini-13cm-man-b) at the LO's mirror, which differs between
- * the two, and the DC line at the LO is outside both windows. A read is the quieter look's channel
- * power around hz (as ff_level's), a window widening with the distance from the middle. */
+ * The band in B13_CHUNK chunks, each looked at twice, the LO B13_SEP apart: zero IF, and the
+ * tap's image only 0-3 dB down (runs mini-13cm-man-b, mini-13cm-surf-e), so a signal shows at its
+ * own frequency in both looks, but at the LO's mirror (folded at +-3 MHz) in each, and those
+ * mirrors differ unless 2 x B13_SEP is a whole number of 6 MHz (looks 3 MHz apart let a carrier's
+ * folded mirror land on the same bin in both, run mini-13cm-surf-e). The chunk sits B13_GAP and
+ * more off each LO, so the DC line is outside both. A bin's level is the quieter look's; a read
+ * is the loudest bin within a window of hz that widens away from SURF's middle. The FM receiver
+ * is stopped while SURF is on 13 cm: with it running the tap heard nothing of the antenna (run
+ * mini-13cm-surf-c, the same with it never started heard the Pluto, run mini-13cm-surf-e). */
 #define B13_API M
 #include "bt13_rx.h"
-#ifndef B13_CHUNK
-#define B13_CHUNK 2500000u      /* +-1.25 MHz a chunk */
+#define B13_BASE 2398000000u    /* the first chunk's first look */
+#ifndef B13_SEP
+#define B13_SEP 2625000u        /* the looks' LOs apart: 224 bins, a whole number of kHz */
 #endif
-#ifndef B13_LOOK
-#define B13_LOOK 1500000u       /* each look's LO this far from the chunk's middle (the chunk
-                                   then 0.25-2.75 MHz off it: the tap's flat part, mini-btcw-c) */
+#ifndef B13_GAP
+#define B13_GAP 200000u         /* the chunk this far from either LO at least */
 #endif
+#define B13_CHUNK (B13_SEP - 2u * B13_GAP)
 #ifndef B13_K
 #define B13_K 2                 /* grabs (spectra) averaged a look */
 #endif
 #ifndef B13_DBM_OFF
-#define B13_DBM_OFF 150         /* (a guess: the bars' floor near SURF's on 2 m) */
+#define B13_DBM_OFF 150         /* (a guess, near SURF's floor on 2 m) */
 #endif
-#define B13_BIN_HZ (B13_FS / IQ_N)   /* 11,718 Hz */
+#define B13_BIN_HZ (B13_FS / IQ_N)   /* 11,718 Hz (11,718.75) */
+#define B13_SHIFT ((int)(B13_SEP * IQ_N / B13_FS))
+#if B13_SEP * IQ_N % B13_FS || B13_SEP % 1000u || (2u * B13_SEP) % B13_FS == 0u
+#error "B13_SEP: a whole number of FFT bins and of kHz, and twice it not a multiple of 6 MHz"
+#endif
 static uint32_t b13_raw[IQ_N];
 static int16_t b13_db[2][IQ_N];
 static uint32_t b13_c, b13_t;
@@ -2158,44 +2167,55 @@ static int b13_look(uint32_t lo_hz, int16_t *db) {
 #endif
   return 1;
 }
-/* the chunk's bins (B13_LOOK apart in the two looks: a whole number of bins) as the quieter look
-   says them, by offset from the chunk's middle: b13_m[B13_HALF + i] for i = -B13_HALF .. B13_HALF */
-#define B13_SHIFT ((int)(B13_LOOK * IQ_N / B13_FS))
-#define B13_HALF ((int)(B13_CHUNK / 2u / B13_BIN_HZ) + 1)
-#if B13_LOOK * IQ_N % B13_FS
-#error "B13_LOOK: a whole number of FFT bins (11,718.75 Hz: 1.5 MHz is 128)"
-#endif
-static int16_t b13_m[2 * B13_HALF + 1];
+/* the chunk's bins by look A's bin j (offset from its LO), the quieter of A's and B's there */
+#define B13_J0 ((int)(B13_GAP * IQ_N / B13_FS))
+#define B13_J1 (B13_SHIFT - B13_J0)
+static int16_t b13_m[B13_J1 + 2];
 static void b13_combine(void) {
-  for (int i = -B13_HALF; i <= B13_HALF; i++) {
-    int16_t a = b13_db[0][(i + B13_SHIFT) & (IQ_N - 1)], b = b13_db[1][(i - B13_SHIFT) & (IQ_N - 1)];
-    b13_m[B13_HALF + i] = a < b ? a : b;
+  for (int j = B13_J0; j <= B13_J1 + 1; j++) {
+    int16_t a = b13_db[0][j & (IQ_N - 1)], b = b13_db[1][(j - B13_SHIFT) & (IQ_N - 1)];
+    b13_m[j] = a < b ? a : b;
   }
 }
-static int b13_off(int32_t off_hz) {      /* off_hz from the middle as an index into b13_m */
-  int32_t b = off_hz >= 0 ? (off_hz + (int32_t)B13_BIN_HZ / 2) / (int32_t)B13_BIN_HZ
-                          : -((-off_hz + (int32_t)B13_BIN_HZ / 2) / (int32_t)B13_BIN_HZ);
-  if (b < -B13_HALF) b = -B13_HALF;
-  if (b > B13_HALF) b = B13_HALF;
-  return (int)b + B13_HALF;
+static int b13_j(int32_t off_hz) {         /* look A's bin for off_hz from its LO, in the chunk */
+  int32_t j = (off_hz + (int32_t)B13_BIN_HZ / 2) / (int32_t)B13_BIN_HZ;
+  return (int)(j < B13_J0 ? B13_J0 : j > B13_J1 + 1 ? B13_J1 + 1 : j);
+}
+/* the FM receiver stopped for 13 cm, and its clock word's bits 23-22 (its IF's) as the 2.4 GHz
+   radio had them before the FM receiver started (00): back for 2 m */
+static uint32_t b13_fm_clk;
+static void b13_enter(void) {
+  iq_tables();                  /* (the window and sine tables: pan_start's, which an FM-less start skips) */
+  if (fm_ok) {
+    FX_ADC_CON = 0u;
+    FX_CON = 0u;
+  }
+  b13_fm_clk = B13_CLK_CON1 & 0xC00000u;
+  B13_CLK_CON1 &= ~0xC00000u;
+  b13_open();
+}
+static void b13_leave(void) {
+  b13_close();
+  B13_CLK_CON1 = (B13_CLK_CON1 & ~0xC00000u) | b13_fm_clk;
+  if (fm_ok) {
+    pan_load(0, 0);
+    ff_khz = 0;
+  }
 }
 /* a read: the loudest bin within w of hz (a carrier is one or two bins wide, 11.7 kHz each, and
    a channel's power over SURF's wide outer windows buried it: run mini-13cm-surf-a) */
 static int b13_level(uint32_t hz, uint32_t us, int *d) {
-  uint32_t c = (hz + B13_CHUNK / 2u) / B13_CHUNK * B13_CHUNK, w;
+  uint32_t lo = B13_BASE + (hz - B13_BASE - B13_GAP) / B13_CHUNK * B13_CHUNK, w;
   int b, e, top = -32768;
-  if (!b13_up) {
-    iq_tables();                /* (the window and sine tables: pan_start's, which an FM-less start skips) */
-    b13_open();
-  }
-  if (c != b13_c || M->ms() - b13_t > FF_MAX_MS || us >= CHECK_US) {
-    if (!b13_look(c - B13_LOOK, b13_db[0]) || !b13_look(c + B13_LOOK, b13_db[1])) {
+  if (!b13_up) b13_enter();
+  if (lo != b13_c || M->ms() - b13_t > FF_MAX_MS || us >= CHECK_US) {
+    if (!b13_look(lo, b13_db[0]) || !b13_look(lo + B13_SEP, b13_db[1])) {
       b13_c = 0;
       *d = -140;
       return 1;
     }
     b13_combine();
-    b13_c = c;
+    b13_c = lo;
     b13_t = M->ms();
     B13_COUNT(b13_caps);
   }
@@ -2203,8 +2223,8 @@ static int b13_level(uint32_t hz, uint32_t us, int *d) {
   w = g_s ? (hz > g_s->cen ? hz - g_s->cen : g_s->cen - hz) / 48u : 0u;
   if (w < FF_CH_HZ) w = FF_CH_HZ;
   if (w > 150000u) w = 150000u;
-  b = b13_off((int32_t)(hz - c) - (int32_t)w);
-  e = b13_off((int32_t)(hz - c) + (int32_t)w);
+  b = b13_j((int32_t)(hz - lo) - (int32_t)w);
+  e = b13_j((int32_t)(hz - lo) + (int32_t)w);
   for (int i = b; i <= e; i++)
     if (b13_m[i] > top) top = b13_m[i];
   *d = top / 8 - B13_DBM_OFF;
@@ -2231,7 +2251,7 @@ static int b13_level(uint32_t hz, uint32_t us, int *d) {
 }
 /* off 13 cm: the 2.4 GHz radio down again (its clocks back for the FM receiver) */
 static void b13_tick(void) {
-  if (b13_up && g_s && g_s->cen < B13_LO_HZ) b13_close();
+  if (b13_up && g_s && g_s->cen < B13_LO_HZ) b13_leave();
 }
 #endif
 static int bk_quiet(void) {
