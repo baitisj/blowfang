@@ -11,7 +11,7 @@
  *      for USB, - 1.5 kHz for LSB) sits near fs / 4 (ssb_tuning), and turning the samples by
  *      -1/4 of a cycle each (j^-n: swaps and signs, no products) brings it near 0 Hz;
  *   2. two cascaded integrate-and-dump stages (a second-order CIC) take the rate down to 8 kHz
- *      (D input samples a point, D = 75 or 76 at 601.6 kS/s, 94 at 752 kS/s);
+ *      (75.2 input samples a point at 601.6 kS/s, 94 at 752 kS/s; see ssb_block);
  *   3. at 8 kHz, a phase accumulator turns the point by what is left (under +-1 kHz), so the
  *      middle is at 0 Hz exactly; the products are 8,000 a second instead of 601,600 (run
  *      mini-surfssb-c: one product per input sample took most of the CPU in the interrupt);
@@ -70,11 +70,10 @@ static const int16_t SSB_LP[SSB_TAPS] = {
 
 typedef struct {
   uint32_t ph, step;            /* step 3: the phase (a turn = 2^32) and its step at 8 kHz */
-  uint32_t q4;                  /* step 1: the input sample's place in the quarter turns */
   uint32_t i1, q1, i2, q2;      /* step 2: the integrators (they wrap: unsigned) */
   uint32_t ci, cq;              /* (the second integrator at the last dump, for the first comb) */
   int32_t di1, dq1;             /* (the first comb's last output, for the second) */
-  int n, d, dk;                 /* samples in this point, D now, the 75/76 pattern's place */
+  int n, d, dk;                 /* groups of 4 in this point, D now, the 19/18 (24/23) pattern's place */
   uint32_t fs;                  /* the input rate */
   int16_t hi[SSB_TAPS], hq[SSB_TAPS];
   int hp;                       /* the FIR's ring */
@@ -128,12 +127,11 @@ static int32_t ssb_rest(int32_t off_hz, int usb, uint32_t fs) {
 static void ssb_init(ssb_t *s, int32_t off_hz, int usb, uint32_t fs) {
   for (int k = 0; k < SSB_TAPS; k++) s->hi[k] = s->hq[k] = 0;
   s->ph = 0;
-  s->q4 = 0;
   s->i1 = s->q1 = s->i2 = s->q2 = s->ci = s->cq = s->di1 = s->dq1 = 0;
   s->n = 0;
   s->dk = 0;
   s->fs = fs;
-  s->d = fs >= 700000u ? 94 : 75;
+  s->d = fs >= 700000u ? 24 : 19;
   s->hp = 0;
   s->wk = 0;
   s->usb = usb;
@@ -188,30 +186,19 @@ static int16_t ssb_point(ssb_t *s, int32_t pi, int32_t pq) {
   return (int16_t)y;
 }
 
-/* n complex input samples (interleaved int32 I, Q); the audio into out (at most max points).
- * Returns the points made. */
+/* n complex input samples (interleaved int32 I, Q; n a multiple of 4); the audio into out (at
+ * most max points). Returns the points made. Each group of 4 samples turned by j^-n and summed
+ * (a 4-sample boxcar, its nulls at +-fs/4 and fs/2, so the products-free step 1 is also a first
+ * decimation by 4); the CIC then runs at fs/4 with D/4 (18.8 at 601.6 kS/s: 19, 19, 19, 19, 18;
+ * 23.5 at 752: 24, 23). In the interrupt for every half (run mini-surfssb-d: a sample at a time
+ * the main loop still starved). The input is taken as |I|, |Q| < 2^17 (the FM receiver's are
+ * hundreds), so the sums fit: 4 x 2^17 x 24^2 < 2^31. */
 static int ssb_block(ssb_t *s, const int32_t *iq, int n, int16_t *out, int max) {
   int no = 0;
-  uint32_t q4 = s->q4, i1 = s->i1, q1 = s->q1, i2 = s->i2, q2 = s->q2;
-  for (int i = 0; i < n; i++) {
-    int32_t a = iq[2 * i], b = iq[2 * i + 1], mi, mq;
-    a = a > 32767 ? 32767 : a < -32768 ? -32768 : a;
-    b = b > 32767 ? 32767 : b < -32768 ? -32768 : b;
-    switch (q4) {                           /* (a + jb) j^-n */
-    case 0:
-      mi = a, mq = b;
-      break;
-    case 1:
-      mi = b, mq = -a;
-      break;
-    case 2:
-      mi = -a, mq = -b;
-      break;
-    default:
-      mi = -b, mq = a;
-      break;
-    }
-    q4 = (q4 + 1u) & 3u;
+  uint32_t i1 = s->i1, q1 = s->q1, i2 = s->i2, q2 = s->q2;
+  for (int i = 0; i + 4 <= n; i += 4, iq += 8) {
+    int32_t mi = iq[0] + iq[3] - iq[4] - iq[7];   /* a0 + b1 - a2 - b3 */
+    int32_t mq = iq[1] - iq[2] - iq[5] + iq[6];   /* b0 - a1 - b2 + a3 */
     i1 += (uint32_t)mi;
     q1 += (uint32_t)mq;
     i2 += i1;
@@ -226,9 +213,9 @@ static int ssb_block(ssb_t *s, const int32_t *iq, int n, int16_t *out, int max) 
       pq = o2 - s->dq1;
       s->di1 = o1;
       s->dq1 = o2;
-      /* the CIC's gain D^2 out (under 2^31: |input| <= 2^15, D^2 < 2^14), then x 8 */
-      pi = (pi / s->d) / s->d * 8;
-      pq = (pq / s->d) / s->d * 8;
+      /* the gain 4 D^2 out, then x 8 */
+      pi = (pi / s->d) / s->d * 2;
+      pq = (pq / s->d) / s->d * 2;
       pi = pi > 32767 ? 32767 : pi < -32768 ? -32768 : pi;
       pq = pq > 32767 ? 32767 : pq < -32768 ? -32768 : pq;
       c = SSB_COS(s->ph);                   /* step 3: the rest of the turn */
@@ -238,13 +225,10 @@ static int ssb_block(ssb_t *s, const int32_t *iq, int n, int16_t *out, int max) 
       rq = (pi * sn + pq * c) >> 15;
       if (no < max) out[no++] = ssb_point(s, ri, rq);
       s->n = 0;
-      if (s->fs < 700000u) {                /* 75, 75, 75, 75, 76: 75.2 a point */
-        s->dk = s->dk == 4 ? 0 : s->dk + 1;
-        s->d = s->dk == 4 ? 76 : 75;
-      }
+      s->dk = s->fs < 700000u ? (s->dk == 4 ? 0 : s->dk + 1) : (s->dk ^ 1);
+      s->d = s->fs < 700000u ? (s->dk == 4 ? 18 : 19) : (s->dk ? 23 : 24);
     }
   }
-  s->q4 = q4;
   s->i1 = i1;
   s->q1 = q1;
   s->i2 = i2;

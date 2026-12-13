@@ -2184,7 +2184,10 @@ static int b13_off(int32_t off_hz) {      /* off_hz from the middle as an index 
 static int b13_level(uint32_t hz, uint32_t us, int *d) {
   uint32_t c = (hz + B13_CHUNK / 2u) / B13_CHUNK * B13_CHUNK, w;
   int b, e, top = -32768;
-  if (!b13_up) b13_open();
+  if (!b13_up) {
+    iq_tables();                /* (the window and sine tables: pan_start's, which an FM-less start skips) */
+    b13_open();
+  }
   if (c != b13_c || M->ms() - b13_t > FF_MAX_MS || us >= CHECK_US) {
     if (!b13_look(c - B13_LOOK, b13_db[0]) || !b13_look(c + B13_LOOK, b13_db[1])) {
       b13_c = 0;
@@ -2274,7 +2277,12 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   t_start = api->ms();
 #endif
 #if SURF_FM
+#ifdef B13_NO_FM
+  fm_ok = 0;                    /* (a bench run: 13 cm with the FM receiver never started) */
+  (void)fmrx_init;
+#else
   fm_ok = (uint8_t)fmrx_init(api);
+#endif
   fz_t_start = api->ms();
   api->say(fm_ok ? "fm ok" : "fm none");
 #if SURF_IQ
