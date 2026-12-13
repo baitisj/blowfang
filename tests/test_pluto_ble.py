@@ -145,3 +145,23 @@ def test_reader_takes_the_capture_in_pieces_of_any_size():
         r.feed(iq[k: k + 7001])
     out = r.end(MINI)
     assert out["packets"] == 6 and abs(out["offset_hz"] - 30e3) < 3e3
+
+
+def test_rx_hz_listens_off_the_channel_with_its_whitening(monkeypatch, tmp_path):
+    """rx --hz: the capture on another frequency (the Mini's adverts on 2405 MHz), read with
+    --channel's whitening; outside the 2.4 GHz band refused"""
+    import pluto_bench
+    seen = {}
+
+    def cap(seconds, hz, gain, uri, rate, sink, raw, rx_bw):
+        seen["hz"] = hz
+        return np.zeros(0, np.complex64), {"xo": None, "utc": "x"}
+    monkeypatch.setattr(pluto_bench, "capture", cap)
+    out = tmp_path / "x.json"
+    pl.main(["rx", str(out), "--addr", "C2:46:4D:49:4E:01", "--hz", "2405000000", "--seconds", "1"])
+    assert seen["hz"] == 2_405_000_000
+    pl.main(["rx", str(out), "--addr", "C2:46:4D:49:4E:01", "--channel", "38", "--seconds", "1"])
+    assert seen["hz"] == pl.ADV_HZ[38]
+    with pytest.raises(SystemExit):
+        pl.main(["rx", str(out), "--addr", "C2:46:4D:49:4E:01", "--hz", "2500000000"])
+

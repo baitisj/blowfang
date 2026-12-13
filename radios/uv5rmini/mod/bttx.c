@@ -74,6 +74,15 @@
 #ifndef BX_REF_MS
 #define BX_REF_MS 0u                   /* first: this long of plain BLE advertising (not connectable) */
 #endif
+#ifndef BX_ADV_MS
+#define BX_ADV_MS 0u                   /* >0: in the carrier's place, this long of the layer's own
+                                          non-connectable adverts with the three advertising
+                                          channels' table entries moved to BX_MHZ (Jeff 12-12
+                                          8:50 PM PT "Go for it": the Mini's packets to the Pluto) */
+#endif
+#ifndef BX_ADV_SPAN
+#define BX_ADV_SPAN 3u                 /* entries copied each side of a channel's (as mod/btrx.c) */
+#endif
 #ifndef BX_PATCH
 #define BX_PATCH 1                     /* 0: leave the test channel's own entry (2402 + 2 BX_CH) */
 #endif
@@ -82,6 +91,12 @@
 #endif
 #if BLE_TX_STEP != 0
 #error "bttx sends at the lowest step only (-D BLE_TX_STEP=0)"
+#endif
+#if BX_ADV_MS && BX_REF_MS
+#error "BX_ADV_MS: the adverts go on BX_MHZ only; BX_REF_MS's are on the real channels"
+#endif
+#if BX_ADV_MS > 15000u
+#error "BX_ADV_MS: 15 s at most (the bench's short cap)"
 #endif
 
 int hci_le_controller_cmd_handler(uint16_t opcode, uint8_t *data, int len);
@@ -118,6 +133,48 @@ static void bx_tab_say(const char *what, uint32_t e) {
   for (int i = 0; i < 3; i++) p = mm_hex(mm_put(p, " "), BX_TAB[3u * e + (uint32_t)i], 8);
   line(t);
 }
+
+#if BX_ADV_MS
+/* The adverts on BX_MHZ: the entries around the three advertising channels' (2402, 2426, 2480)
+ * take BX_MHZ's neighbourhood, as mod/btrx.c moves its receiver (the receiver reads entry f - 2,
+ * the sender its own: BX_ADV_SPAN each side covers both); the table as found goes back after. */
+static uint32_t bx_orig[243];
+static int bx_adv_on, bx_adv_rc;
+static void bx_adv_patch(void) {
+  static const uint8_t ch[] = {
+      2,
+      26,
+      80,
+  };
+  int e = (int)BX_MHZ - 2400;
+  for (uint32_t k = 0; k < sizeof ch; k++)
+    for (int o = -(int)BX_ADV_SPAN; o <= (int)BX_ADV_SPAN; o++) {
+      int d = (int)ch[k] + o, f = e + o;
+      if (d < 0 || d > 80 || f < 0 || f > 80) continue;
+      for (uint32_t i = 0; i < 3u; i++) BX_TAB[3u * (uint32_t)d + i] = bx_orig[3u * (uint32_t)f + i];
+    }
+}
+static void bx_adv(int on) {
+  if (on == bx_adv_on) return;
+  if (on) {
+    for (uint32_t i = 0; i < 243u; i++) bx_orig[i] = BX_TAB[i];
+    bx_adv_patch();
+    bx_tab_say("bx adv tab", 2u);
+    adv_start();                         /* ble.c's adverts: name, address, 100 ms */
+    ll_hci_adv_enable(0);
+    ll_hci_adv_set_params(160, 160, 3, 0, 0, 7, 0);   /* not connectable: nobody links on 13 cm */
+    bx_adv_rc = ll_hci_adv_enable(1);
+    char t[48];
+    mm_int(mm_put(t, "bx adv on rc "), bx_adv_rc);
+    line(t);
+  } else {
+    ll_hci_adv_enable(0);
+    for (uint32_t i = 0; i < 243u; i++) BX_TAB[i] = bx_orig[i];
+    line("bx adv off");
+  }
+  bx_adv_on = on;
+}
+#endif
 
 /* what the hardware holds while keyed: the LE baseband's test registers (__set_fixed_channel_index
    0x1C8020 = channel | 0x2000, 0x1C801C; le_test_frame_init 0x1C8008-0x1C8018; 0x1C8028/2C),
@@ -252,6 +309,9 @@ int bt_app_start(const mm_api_t *api) {
 int bt_app_poll(uint32_t now) {
   if (now - bx_t0 > BX_MAX_MS) {         /* the cap, whatever the schedule */
     bx_key(0, now);
+#if BX_ADV_MS
+    bx_adv(0);
+#endif
     bx_st = BX_DONE;
   }
   switch (bx_st) {
@@ -277,12 +337,24 @@ int bt_app_poll(uint32_t now) {
       return 0;
     case BX_GAP1:
       if (now - bx_t >= 500u) {
+#if BX_ADV_MS
+        bx_adv(1);
+#else
         bx_key(1, now);
+#endif
         bx_t = now;
         bx_st = BX_CAR;
       }
       return 0;
     case BX_CAR:
+#if BX_ADV_MS
+      if (now - bx_t >= BX_ADV_MS) {
+        bx_adv(0);
+        bx_t = now;
+        bx_st = BX_GAP2;
+      }
+      return 0;
+#endif
       if (!bx_mid && now - bx_t >= 1000u) {
         bx_mid = 1;
         bx_regs("bx regs mid");
@@ -310,6 +382,9 @@ int bt_app_poll(uint32_t now) {
 void bt_app_end(void) {
   char t[96], *p;
   bx_key(0, now_ms());
+#if BX_ADV_MS
+  bx_adv(0);
+#endif
   p = mm_int(mm_put(t, "bx end keys "), bx_keys);
   p = mm_int(mm_put(p, " on_ms "), (int32_t)bx_on_ms);
   p = mm_int(mm_put(p, " rc "), bx_rc_on);

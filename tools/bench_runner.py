@@ -329,7 +329,14 @@ CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
 # holds their advertising.
 PLUTO_BLE_ADDRS = ("C2:46:4D:49:4E:01",)     # BLOWFANG MINI (radios/uv5rmini/mod/ble.c, an address of our making)
 PLUTO_BLE_MAX_S = 300
-PLUTO_BLE_OPTS = {"--addr": 1, "--channel": 1, "--seconds": 1, "--gain": 1, "--by-data": 0}
+PLUTO_BLE_OPTS = {
+    "--addr": 1,
+    "--channel": 1,
+    "--seconds": 1,
+    "--gain": 1,
+    "--by-data": 0,
+    "--hz": 1,
+}
 # ble.kiss (2026-12-07): hamlet's own Bluetooth adapter as the central of one of our BLE-KISS
 # radios (tools/bench_ble.py): it writes a few numbered KISS frames and writes down what comes
 # back, so a link test through the Mini's Bluetooth module is a job like any other. The radio
@@ -2630,7 +2637,7 @@ def check_pluto_ble(job, step, what, problems):
     args = step.get("args") or []
     if len(args) < 2 or args[0] != "rx":
         problems.append(f"{what}: args are rx OUT.json --addr ADDRESS [--channel 37|38|39] [--seconds S]"
-                        " [--gain DB] [--by-data]")
+                        " [--gain DB] [--by-data] [--hz F]")
         return
     out = os.path.realpath(os.path.expanduser(args[1]))
     if os.path.dirname(out) != os.path.realpath(run_dir(job["id"])) or not out.endswith(".json"):
@@ -2665,6 +2672,7 @@ def check_pluto_ble(job, step, what, problems):
             problems.append(f"{what}: --channel {v}: 37, 38 or 39 (the advertising channels)")
     num("--seconds", 1, PLUTO_BLE_MAX_S)
     num("--gain", 0, 73, whole=True)
+    num("--hz", 2_400_000_000, 2_483_500_000, whole=True)   # receive only: anywhere in the 2.4 GHz band
     if not os.path.isfile(os.path.join(job_checkout(job), "tools", "pluto_ble.py")):
         problems.append(f"{what}: the checkout has no tools/pluto_ble.py (main from 2026-12-07)")
 
@@ -4974,6 +4982,13 @@ def sample_jobs(tmp, co, key):
             "--keep", os.path.join(run_dir("bad-blekeep"), "x.cs16")]}, freq_mhz="bench"), False),
         ("Pluto Bluetooth read written outside the run folder", J("bad-bleout", {"do": "pluto.ble", "args": [
             "rx", os.path.join(tmp, "x.json"), "--addr", "C2:46:4D:49:4E:01"]}, freq_mhz="bench"), False),
+        ("Pluto Bluetooth read on 2405 MHz (the Mini's adverts moved there)", J("ok-ble2405", {"do": "pluto.ble", "args": [
+            "rx", os.path.join(run_dir("ok-ble2405"), "x.json"), "--addr", "C2:46:4D:49:4E:01",
+            "--hz", "2405000000", "--seconds", "60"], "background": True}, {"do": "wait", "seconds": 5},
+            freq_mhz="bench"), True),
+        ("Pluto Bluetooth read outside the 2.4 GHz band", J("bad-blehz", {"do": "pluto.ble", "args": [
+            "rx", os.path.join(run_dir("bad-blehz"), "x.json"), "--addr", "C2:46:4D:49:4E:01",
+            "--hz", "2500000000"]}, freq_mhz="bench"), False),
         ("Pluto Bluetooth read of five minutes and more", J("bad-blelong", {"do": "pluto.ble", "args": [
             "rx", os.path.join(run_dir("bad-blelong"), "x.json"), "--addr", "C2:46:4D:49:4E:01",
             "--seconds", "301"]}, freq_mhz="bench"), False),

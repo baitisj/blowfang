@@ -163,6 +163,9 @@ def test_pluto_ble_reads_only_our_own_radios_into_the_run_folder(work):
     assert "--seconds 0" in chk("rx", out, "--addr", mini, "--seconds", "0")
     assert "--channel 12" in chk("rx", out, "--addr", mini, "--channel", "12")
     assert "--gain 90" in chk("rx", out, "--addr", mini, "--gain", "90")
+    assert chk("rx", out, "--addr", mini, "--hz", "2405000000") == ""         # the Mini's adverts on 2405
+    assert "--hz 2500000000" in chk("rx", out, "--addr", mini, "--hz", "2500000000")
+    assert "--hz 2405000000.5" in chk("rx", out, "--addr", mini, "--hz", "2405000000.5")
     assert "args are rx" in chk("read", out, "--addr", mini)
     assert "args are rx" in chk()
     st = {"do": "pluto.ble", "args": ["rx", out, "--addr", mini, "--by-data"], "background": True}

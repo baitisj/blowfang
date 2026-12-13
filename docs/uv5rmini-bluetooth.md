@@ -297,6 +297,12 @@ the same carrier, a short cap on every transmission). A `BT_APP` module on `ble.
   It set the modem's carrier bits and sent nothing. Its hardware block is set up after the link
   layer's, and the two share interrupts 38/39 and the base registers 0x1CFC84/0x1CFCBC. The
   module keeps it as `-D BX_LL=0`.
+- **Adverts on 2405 MHz** (`-D BX_ADV_MS=10000`, Jeff 12-12 8:50 PM PT): in the carrier's
+  place, the layer's own non-connectable adverts ("BLOWFANG MINI", 100 ms, step 0) for that
+  long, between the two Morse IDs, with the entries around the three advertising channels'
+  moved to 2405's (as btrx moves its receiver), and the table as found put back after. The
+  Pluto reads them with `pluto_ble.py rx --hz 2405000000 --channel 37` (runner step `pluto.ble`,
+  `--hz` anywhere in 2400-2483.5 MHz, receive only); a channel's whitening matches a third of them.
 
 ## 13 cm receiver (mod/btrx.c)
 

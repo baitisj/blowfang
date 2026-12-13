@@ -3,6 +3,7 @@
 how far its carrier is off the channel, its deviation and its level at the Pluto.
 
     pluto_ble.py rx OUT.json --addr C2:46:4D:49:4E:01 [--channel 37] [--seconds 5] [--gain 50]
+                    [--hz F]        listen on F (2.4 GHz band) with --channel's whitening
                     [--by-data]     the same for each advertising data the address sent
     pluto_ble.py read CAP.cs16 --addr ... [--rate 4000000] [--channel 37]
 
@@ -28,6 +29,8 @@ RATE = 4_000_000             # 4 samples a symbol
 BW = 2_000_000
 DEV = 250_000.0              # nominal deviation, Hz
 MAX_PDU = 2 + 37             # header + the longest legacy advertising payload
+ISM_LO_HZ = 2_400_000_000     # rx --hz: anywhere in the 2.4 GHz band (a radio moved off the
+ISM_HI_HZ = 2_483_500_000     # advertising channels, e.g. the Mini's on 2405 MHz); receive only
 
 
 # ---- bits ----
@@ -293,7 +296,9 @@ def read(iq, fs, channel, addr, block_s=1.0, by_data=False):
 
 def cmd_rx(a):
     import pluto_bench as pb
-    hz = ADV_HZ[a.channel]
+    hz = a.hz or ADV_HZ[a.channel]
+    if not (ISM_LO_HZ <= hz <= ISM_HI_HZ):
+        raise SystemExit(f"--hz {hz}: the 2.4 GHz band ({ISM_LO_HZ}..{ISM_HI_HZ})")
     r = Reader(a.rate, a.channel)
     keep = open(a.keep, "wb") if a.keep else None
 
@@ -335,6 +340,8 @@ def main(argv=None):
     r.add_argument("out", help="OUT.json")
     r.add_argument("--seconds", type=float, default=5.0)
     r.add_argument("--gain", type=int, default=50, help="RX gain, dB (manual)")
+    r.add_argument("--hz", type=int, default=None,
+                   help="listen here instead of --channel's own frequency (--channel still names the whitening)")
     r.add_argument("--keep", metavar="CAP.cs16",
                    help="keep the raw capture (it holds other people's advertising: never to a public place)")
     r.set_defaults(fn=cmd_rx)
