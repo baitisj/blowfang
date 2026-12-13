@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 347,
+  "sha256": "65f4dc235dd83d98b0cffbd288e25f7cdce15cf646e2e41df53c80f6d0f90147",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-gain-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 66843,
+  "sha256": "b998c5a22c7cdf727b1d84b0eb1e9a8c9f9fa13a7f405beca89b24812c3d2898",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-gain-a/mini-system.out"
+ }
+]
