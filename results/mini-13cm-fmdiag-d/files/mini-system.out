@@ -1,0 +1,265 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=085 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=525771 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -108,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "085",
+ "mod": "4",
+ "mon": "0",
+ "ms": "525771",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module fmdiag-d.m5u: 9672 bytes, serial 6B1F1E08, 103 lines
+   running, serial 6B1F1E08
+   module 22:37:38.835: fd m quiet s 0 2403500 pk 148 61 med 53 top -209 65
+   module 22:37:38.936: fd m quiet s 1 2406500 pk -107 59 med 50 top -107 59
+   module 22:37:38.936: fd ready
+   module 22:38:04.212: fd d nofm 1e1900 00000000 00448725
+   module 22:38:04.213: fd d nofm 1e1904 00000000 0c180000
+   module 22:38:04.213: fd d nofm 1e1908 00000000 0f71f080
+   module 22:38:04.313: fd d nofm 1e190c 00000000 3a3a0a25
+   module 22:38:04.313: fd d nofm 1e1910 00000000 00000219
+   module 22:38:04.313: fd d nofm 1e1914 00000000 08b60dce
+   module 22:38:04.413: fd d nofm 1e1918 00000000 1ffff520
+   module 22:38:04.414: fd d nofm 1e1924 00000706 0a1b9fe6
+   module 22:38:04.514: fd d nofm 1e1928 00000000 24fc4e0a
+   module 22:38:04.514: fd d nofm 1e192c 00000000 0ec06526
+   module 22:38:04.514: fd d nofm 1e1930 00000000 01900377
+   module 22:38:04.615: fd d nofm 1e1934 00000000 00455555
+   module 22:38:04.615: fd n nofm 12
+   module 22:38:05.216: fd m nofm s 0 2403500 pk 128 79 med 52 top 128 79
+   module 22:38:05.317: fd m nofm s 1 2406500 pk -128 69 med 50 top 128 78
+   module 22:38:05.317: fd n ldos 0
+   module 22:38:05.919: fd m ldos s 0 2403500 pk 128 78 med 53 top 128 78
+   module 22:38:06.019: fd m ldos s 1 2406500 pk -128 69 med 50 top 128 78
+   module 22:38:06.019: fd n cap 0
+   module 22:38:06.621: fd m cap s 0 2403500 pk 128 78 med 52 top 128 78
+   module 22:38:06.721: fd m cap s 1 2406500 pk -128 70 med 50 top 128 77
+   module 22:38:06.721: fd n volt 0
+   module 22:38:07.323: fd m volt s 0 2403500 pk 128 78 med 53 top 128 78
+   module 22:38:07.423: fd m volt s 1 2406500 pk -128 70 med 50 top 128 78
+   module 22:38:07.524: fd n defcfg 0
+   module 22:38:08.125: fd m defcfg s 0 2403500 pk 128 78 med 53 top 128 78
+   module 22:38:08.226: fd m defcfg s 1 2406500 pk -128 69 med 50 top 128 78
+   module 22:38:08.226: fd n pll24 0
+   module 22:38:08.828: fd m pll24 s 0 2403500 pk 128 78 med 53 top 128 78
+   module 22:38:08.928: fd m pll24 s 1 2406500 pk -128 70 med 55 top 128 78
+   module 22:38:08.929: fd d clk22 1e0010 80000000 80400000
+   module 22:38:08.929: fd n clk22 1
+   module 22:38:09.530: fd m clk22 s 0 2403500 pk 128 78 med 53 top 128 78
+   module 22:38:09.731: fd m clk22 s 1 2406500 pk -128 69 med 50 top 128 77
+   module 22:38:09.932: fd d rfinit 1e1920 33199ccb 371ddccb
+   module 22:38:09.932: fd d rfinit 1e1948 00000000 001953cc
+   module 22:38:10.032: fd d rfinit 1e194c 00000000 fe7fac00
+   module 22:38:10.032: fd d rfinit 1e1954 00000000 00000080
+   module 22:38:10.032: fd d rfinit 1e1958 00000000 ebdfd34d
+   module 22:38:10.133: fd d rfinit 1e195c 00000000 92225d36
+   module 22:38:10.133: fd d rfinit 1e1960 00000000 0130560e
+   module 22:38:10.233: fd d rfinit 1e1964 00000000 31210746
+   module 22:38:10.234: fd d rfinit 1e1968 00000000 0003056d
+   module 22:38:10.234: fd d rfinit 1e19c0 00000000 73000000
+   module 22:38:10.334: fd n rfinit 10
+   module 22:38:10.935: fd m rfinit s 0 2403500 pk 128 78 med 51 top 128 78
+   module 22:38:11.036: fd m rfinit s 1 2406500 pk -128 69 med 49 top 128 78
+   module 22:38:12.039: fd d bscan 1e1958 ebdfd34d ffdfd34d
+   module 22:38:12.039: fd d bscan 1e195c 92225d36 92225bb7
+   module 22:38:12.039: fd d bscan 1e1960 0130560e 01304626
+   module 22:38:12.139: fd d bscan 1e1968 0003056d 000304ed
+   module 22:38:12.140: fd d bscan 1e196c 00000000 00daaaaa
+   module 22:38:12.140: fd n bscan 5
+   module 22:38:12.741: fd m bscan s 0 2403500 pk 128 78 med 52 top 128 78
+   module 22:38:12.842: fd m bscan s 1 2406500 pk -128 70 med 49 top 128 77
+   module 22:38:12.942: fd d hwinit 1e1958 ffdfd34d dbdfd351
+   module 22:38:13.043: fd d hwinit 1e195c 92225bb7 92225d36
+   module 22:38:13.043: fd d hwinit 1e1968 000304ed 0003056d
+   module 22:38:13.043: fd d hwinit 1e196c 00daaaaa 00e17e80
+   module 22:38:13.143: fd d hwinit 1f1700 00006b00 00004319
+   module 22:38:13.143: fd d hwinit 1f1704 00000000 000056d4
+   module 22:38:13.244: fd d hwinit 1f1708 bec23f57 b9bb3ff7
+   module 22:38:13.244: fd d hwinit 1f1714 000020a1 00002081
+   module 22:38:13.244: fd n hwinit 8
+   module 22:38:13.846: fd m hwinit s 0 2403500 pk 128 78 med 51 top 128 78
+   module 22:38:13.946: fd m hwinit s 1 2406500 pk -128 69 med 50 top 128 77
+   module 22:38:14.047: fd d tune 1e1958 dbdfd351 5bdfd351
+   module 22:38:14.047: fd d tune 1e195c 92225d36 92225bb7
+   module 22:38:14.047: fd d tune 1e1968 0003056d 0003053d
+   module 22:38:14.147: fd d tune 1e196c 00e17e80 00c54fdf
+   module 22:38:14.147: fd d tune 1f1708 b9bb3ff7 d6c93fd7
+   module 22:38:14.147: fd n tune 5
+   module 22:38:14.749: fd m tune s 0 2403500 pk 128 78 med 51 top 128 78
+   module 22:38:14.849: fd m tune s 1 2406500 pk -128 70 med 48 top 128 77
+   module 22:38:16.955: fd fm pw -79 -64 halves 2344
+   module 22:38:18.961: fd fm pw -82 -64 halves 2344
+   module 22:38:20.967: fd fm pw -82 -63 halves 2344
+   module 22:38:23.073: fd fm pw -79 -65 halves 2345
+   module 22:38:25.079: fd fm pw -79 -64 halves 2345
+   module 22:38:27.084: fd fm pw -82 -64 halves 2344
+   module 22:38:29.090: fd fm pw -79 -64 halves 2344
+   module 22:38:31.196: fd fm pw -75 -64 halves 2344
+   module 22:38:33.202: fd fm pw -76 -65 halves 2345
+   module 22:38:35.208: fd fm pw -82 -64 halves 2344
+   module 22:38:37.213: fd fm pw -76 -62 halves 2344
+   module 22:38:39.319: fd fm pw -76 -64 halves 2345
+   module 22:38:41.325: fd fm pw -79 -64 halves 2344
+   module 22:38:43.332: fd fm pw -76 -64 halves 2344
+   module 22:38:45.437: fd fm pw -79 -64 halves 2344
+   module 22:38:47.444: fd fm pw -76 -64 halves 2345
+   module 22:38:49.449: fd fm pw -76 -64 halves 2345
+   module 22:38:51.455: fd fm pw -76 -63 halves 2344
+   module 22:38:53.561: fd fm pw -76 -65 halves 2344
+   module 22:38:55.567: fd fm pw -76 -64 halves 2345
+   module 22:38:57.572: fd fm pw -76 -65 halves 2345
+   module 22:38:59.578: fd fm pw -79 -63 halves 2344
+   module 22:39:01.684: fd fm pw -76 -63 halves 2344
+   module 22:39:03.690: fd fm pw -79 -65 halves 2345
+   module 22:39:05.696: fd fm pw -76 -62 halves 2345
+   module 22:39:07.703: fd fm pw -76 -64 halves 2344
+   module 22:39:09.809: fd fm pw -76 -65 halves 2344
+   module 22:39:11.814: fd fm pw -76 -64 halves 2344
+   module 22:39:13.820: fd fm pw -76 -65 halves 2345
+   module 22:39:15.826: fd fm pw -82 -64 halves 2344
+   module 22:39:17.932: fd fm pw -79 -64 halves 2344
+   module 22:39:19.938: fd fm pw -82 -65 halves 2345
+   module 22:39:21.944: fd fm pw -76 -64 halves 2344
+   module 22:39:23.950: fd fm pw -76 -65 halves 2344
+   module 22:39:26.056: fd fm pw -76 -64 halves 2344
+   module 22:39:28.062: fd fm pw -79 -64 halves 2345
+   module 22:39:30.068: fd fm pw -82 -65 halves 2345
+   module 22:39:32.174: fd fm pw -76 -64 halves 2344
+   module 22:39:34.180: fd fm pw -76 -66 halves 2344
+   module 22:39:36.186: fd fm pw -76 -63 halves 2345
+   module 22:39:38.191: fd fm pw -75 -64 halves 2345
+   module 22:39:40.297: fd fm pw -76 -66 halves 2344
+   module 22:39:42.304: fd fm pw -79 -64 halves 2344
+   module 22:39:44.309: fd fm pw -76 -65 halves 2345
+   module 22:39:46.315: fd fm pw -76 -65 halves 2345
+   module 22:39:48.422: fd fm pw -76 -65 halves 2344
+   module 22:39:50.428: fd fm pw -79 -64 halves 2344
+   module 22:39:52.434: fd fm pw -76 -64 halves 2344
+   module 22:39:54.442: fd fm pw -76 -63 halves 2345
+   module 22:39:56.549: fd fm pw -76 -64 halves 2344
+   module 22:39:58.554: fd fm pw -75 -42 halves 2344
+   module 22:40:00.560: fd fm pw -70 -50 halves 2345
+   module 22:40:02.566: fd fm pw -73 -50 halves 2344
+   module 22:40:04.672: fd fm pw -73 -49 halves 2344
+   module 22:40:06.678: fd fm pw -71 -49 halves 2344
+   module 22:40:08.684: fd fm pw -75 -50 halves 2345
+   module 22:40:10.690: fd fm pw -69 -49 halves 2345
+   module 22:40:12.796: fd fm pw -73 -50 halves 2344
+   module 22:40:14.802: fd fm pw -71 -50 halves 2344
+   module 22:40:16.808: fd fm pw -72 -49 halves 2345
+   module 22:40:18.813: fd fm pw -73 -50 halves 2345
+   module 22:40:20.919: fd fm pw -72 -49 halves 2344
+   module 22:40:22.925: fd fm pw -73 -49 halves 2344
+   module 22:40:24.931: fd fm pw -73 -49 halves 2345
+   module 22:40:27.037: fd fm pw -71 -50 halves 2345
+   module 22:40:29.043: fd fm pw -71 -49 halves 2344
+   module 22:40:31.049: fd fm pw -73 -49 halves 2344
+   module 22:40:33.055: fd fm pw -72 -50 halves 2344
+   module 22:40:35.162: fd fm pw -72 -49 halves 2345
+   module 22:40:37.167: fd fm pw -71 -50 halves 2344
+   module 22:40:39.173: fd fm pw -72 -49 halves 2344
+   module 22:40:41.179: fd fm pw -72 -50 halves 2345
+   module 22:40:43.285: fd fm pw -69 -50 halves 2344
+   module 22:40:45.291: fd fm pw -75 -50 halves 2344
+   module 22:40:47.297: fd fm pw -69 -50 halves 2344
+   module 22:40:49.303: fd fm pw -73 -49 halves 2345
+   module 22:40:51.409: fd fm pw -73 -50 halves 2345
+   module 22:40:53.415: fd fm pw -73 -50 halves 2344
+   module 22:40:55.421: fd fm pw -72 -50 halves 2344
+   module 22:40:57.427: fd fm pw -71 -49 halves 2345
+   module 22:40:59.534: fd fm pw -75 -50 halves 2345
+   module 22:41:01.540: fd fm pw -72 -49 halves 2344
+   module 22:41:03.545: fd fm pw -70 -50 halves 2344
+   module 22:41:05.550: fd fm pw -73 -50 halves 2345
+   module 22:41:07.657: fd fm pw -75 -50 halves 2345
+   module 22:41:09.662: fd fm pw -70 -50 halves 2344
+   module 22:41:11.668: fd fm pw -71 -49 halves 2344
+   module 22:41:13.674: fd fm pw -73 -50 halves 2344
+   module 22:41:15.781: fd fm pw -70 -50 halves 2345
+   module 22:41:17.787: fd fm pw -71 -49 halves 2344
+   module 22:41:19.793: fd fm pw -70 -50 halves 2344
+   module 22:41:21.899: fd fm pw -69 -50 halves 2345
+   module 22:41:23.906: fd fm pw -72 -50 halves 2344
+   module 22:41:25.912: fd fm pw -73 -49 halves 2344
+   module 22:41:27.918: fd fm pw -71 -50 halves 2344
+   module 22:41:30.023: fd fm pw -71 -49 halves 2345
+   module 22:41:32.030: fd fm pw -71 -50 halves 2345
+   module 22:41:34.035: fd fm pw -71 -49 halves 2344
+   module 22:41:36.041: fd fm pw -71 -50 halves 2344
+   module 22:41:38.147: fd fm pw -70 -50 halves 2345
+   module 22:41:40.153: fd fm pw -70 -50 halves 2345
+   module 22:41:42.159: fd fm pw -70 -50 halves 2344
+   module 22:41:44.164: fd fm pw -73 -49 halves 2344
+   module 22:41:46.271: fd fm pw -71 -49 halves 2345
+   module 22:41:48.277: fd fm pw -71 -49 halves 2345
+   module 22:41:50.283: fd fm pw -69 -50 halves 2344
+   module 22:41:52.289: fd fm pw -72 -49 halves 2344
+   module 22:41:54.395: fd fm pw -71 -49 halves 2344
+   module 22:41:56.401: fd fm pw -72 -49 halves 2345
+   module 22:41:58.407: fd fm pw -70 -50 halves 2344
+   module 22:42:00.413: fd fm pw -72 -50 halves 2344
+   module 22:42:02.519: fd fm pw -73 -49 halves 2345
+   module 22:42:04.525: fd fm pw -82 -50 halves 2344
+   module 22:42:06.533: fd fm pw -79 -64 halves 2344
+   module 22:42:08.541: fd fm pw -82 -65 halves 2344
+   module 22:42:10.650: fd fm pw -79 -65 halves 2345
+   module 22:42:12.658: fd fm pw -76 -64 halves 2345
+   module 22:42:14.666: fd fm pw -79 -65 halves 2344
+   module 22:42:16.674: fd fm pw -76 -65 halves 2344
+   module 22:42:18.783: fd fm pw -79 -65 halves 2345
+   module 22:42:20.791: fd fm pw -76 -64 halves 2345
+   module 22:42:22.800: fd fm pw -82 -64 halves 2344
+   module 22:42:24.807: fd fm pw -79 -61 halves 2344
+   module 22:42:26.915: fd fm pw -76 -65 halves 2345
+   module 22:42:28.922: fd fm pw -79 -65 halves 2345
+   module 22:42:30.931: fd fm pw -79 -64 halves 2344
+   module 22:42:32.939: fd fm pw -79 -64 halves 2344
+   module 22:42:35.047: fd fm pw -79 -64 halves 2344
+   module 22:42:37.056: fd fm pw -79 -63 halves 2345
+   module 22:42:39.064: fd fm pw -76 -63 halves 2344
+   module 22:42:41.072: fd fm pw -79 -65 halves 2344
+   module 22:42:43.180: fd fm pw -79 -65 halves 2345
+   module 22:42:45.188: fd fm pw -79 -64 halves 2344
+   module 22:42:47.197: fd fm pw -76 -65 halves 2344
+   module 22:42:49.205: fd fm pw -76 -65 halves 2344
+   module 22:42:51.213: fd fm pw -79 -63 halves 2345
+   module 22:42:53.322: fd fm pw -82 -63 halves 2345
+   module 22:42:55.329: fd fm pw -75 -63 halves 2344
+   module 22:42:55.430: fd d fmoff 1e0010 80400000 80000000
+   module 22:42:55.430: fd d fmoff 1f1700 00004319 00000000
+   module 22:42:55.430: fd d fmoff 1f1704 000056d4 00000000
+   module 22:42:55.531: fd d fmoff 1f1708 d6c93fd7 00000000
+   module 22:42:55.531: fd d fmoff 1f170c 8007f9fe 00000000
+   module 22:42:55.531: fd d fmoff 1f1714 00002081 00000000
+   module 22:42:55.531: fd n fmoff 6
+   module 22:42:56.134: fd m fmoff s 0 2403500 pk 144 58 med 52 top -213 66
+   module 22:42:56.334: fd m fmoff s 1 2406500 pk -130 58 med 49 top 47 59
+   module 22:42:56.335: fd end reset
+   module 22:43:04.064:  BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=069 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1097 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=737 mv=8014 cal=1 nor=C46015 pam=B4 icrc=5607
+MODULE HUNG 6B1F1E08: the watchdog ended it and the image came back up (367.5 s)
