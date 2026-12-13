@@ -533,6 +533,21 @@ jobs:
             -o "$RUNNER_TEMP/mods/hsenc.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsenc.c -D HS_MS=200 \
             -o "$RUNNER_TEMP/mods/hsenc200.m5u"
+          # image 10's apps in the settings flash: a module that reads the data kept behind it
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/appdata.c --level 7 \
+            -o "$RUNNER_TEMP/mods/appdata.m5u"
+          # SOTTO, the launcher's headset app (mod/hsduplex.c): both ways in one module, the
+          # decoder's constants kept out of its image (.mm_ovl) as the app's data; the decoder's
+          # own state needs about 1.2 KB behind them
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsduplex.c --level 7 \
+            --jl-lib cpu.a:clock.c.o \
+            --jl-lib cpu.a:efuse.c.o \
+            --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/hsduplex.m5u" --ovl "$RUNNER_TEMP/hsduplex.ovl" > "$RUNNER_TEMP/hsduplex.txt"
+          cat "$RUNNER_TEMP/hsduplex.txt"
+          left=$(sed -n 's/.*, \([0-9]*\) bytes of the arena left.*/\1/p' "$RUNNER_TEMP/hsduplex.txt")
+          test "$left" -ge 4096
+          test -s "$RUNNER_TEMP/hsduplex.ovl"
           sha256sum "$RUNNER_TEMP"/mods/*.m5u
           python3 radios/uv5rmini/tools/mini_mod.py selftest
       # SURF's C on the PC (mod/host/mod_host.c stands in for the image): its screens to the
@@ -679,16 +694,20 @@ jobs:
           R=radios/uv5rmini/build/core-trial/core.bin
           python3 $T trial "$RUNNER_TEMP/base/base.ufw" $R "$O/trial1.ufw" "$O/trial1.flash" --stamp 1
           python3 $T trial "$RUNNER_TEMP/base/base.ufw" $R "$O/trial2.ufw" "$O/trial2.flash" --stamp 2
+          # stamp 5: odd, and the system image started at every power-on (image 10 on)
+          python3 $T trial "$RUNNER_TEMP/base/base.ufw" $R "$O/trial5.ufw" "$O/trial5.flash" --stamp 5
           # the same with the real system image behind the trial core
           python3 $T join --trial $R radios/uv5rmini/build/system-trial/system.img "$O/trial-system.bin"
           python3 $T trial "$RUNNER_TEMP/base/base.ufw" "$O/trial-system.bin" "$O/tsys1.ufw" "$O/tsys1.flash" --stamp 1
           python3 $T trial "$RUNNER_TEMP/base/base.ufw" "$O/trial-system.bin" "$O/tsys2.ufw" "$O/tsys2.flash" --stamp 2
+          python3 $T trial "$RUNNER_TEMP/base/base.ufw" "$O/trial-system.bin" "$O/tsys5.ufw" "$O/tsys5.flash" --stamp 5
           # and with a module key written into the system image (a test key: the real one is
           # written in on hamlet when the image is staged, tools/stage_trial.py)
           printf '000102030405060708090a0b0c0d0e0f\n' > "$RUNNER_TEMP/test.key"
           python3 $T key "$O/trial-system.bin" "$RUNNER_TEMP/test.key" "$O/trial-system-keyed.bin"
           python3 $T trial "$RUNNER_TEMP/base/base.ufw" "$O/trial-system-keyed.bin" "$O/tsysk1.ufw" "$O/tsysk1.flash" --stamp 1
           python3 $T trial "$RUNNER_TEMP/base/base.ufw" "$O/trial-system-keyed.bin" "$O/tsysk2.ufw" "$O/tsysk2.flash" --stamp 2
+          python3 $T trial "$RUNNER_TEMP/base/base.ufw" "$O/trial-system-keyed.bin" "$O/tsysk5.ufw" "$O/tsysk5.flash" --stamp 5
           # a keyed image is keyed once
           ! python3 $T key "$O/trial-system-keyed.bin" "$RUNNER_TEMP/test.key" "$O/twice.bin"
       # The staging script (run on hamlet before a flash) must make the very images tested
@@ -704,7 +723,7 @@ jobs:
             python3 radios/uv5rmini/tools/stage_trial.py \
               --core "$2" --commit "$HEAD_SHA" \
               --battery "CI: no radio" --work "$W" --checkout "$GITHUB_WORKSPACE" "${@:5}"
-            cmp "$W/uv5rmini/images/trial1-$S.ufw" "$RUNNER_TEMP/img/$3.ufw"
+            cmp "$W/uv5rmini/images/trial${3: -1}-$S.ufw" "$RUNNER_TEMP/img/$3.ufw"
             cmp "$W/uv5rmini/images/trial2-$S.ufw" "$RUNNER_TEMP/img/$4.ufw"
             BLOWFANG_WORK="$W" BLOWFANG_REPO="$GITHUB_WORKSPACE" python3 - "$W/runs/mini-trial-$S" <<'PY'
           import glob, json, sys
@@ -730,6 +749,8 @@ jobs:
             --commit "$HEAD_SHA" --battery "CI: no radio" --work "$RUNNER_TEMP/stage-nokey" \
             --checkout "$GITHUB_WORKSPACE" --key-file "$RUNNER_TEMP/no-such.key"
           stage stage-unkeyed "$RUNNER_TEMP/img/trial-system.bin" tsys1 tsys2 --unkeyed
+          # --boot: the odd image with stamp 5, the system image at every power-on
+          stage stage-boot "$RUNNER_TEMP/img/trial-system.bin" tsysk5 tsysk2 --key-file "$RUNNER_TEMP/test.key" --boot
       - name: the cable tool for a system image, against a stand-in for the port
         run: python3 radios/uv5rmini/tools/mini_system.py selftest
       - name: the link test as one bench job, against the runner's own checks
@@ -798,6 +819,25 @@ jobs:
           $T --flash "$RUNNER_TEMP/img/tsys2.flash" --scenario system --after-update again
           $E --elf radios/uv5rmini/build/core/core.elf --flash "$RUNNER_TEMP/img/sys.flash" \
             --scenario system --after-update again
+      # Stamp 5 (image 10 on, core/trial_auto.c TRIAL_BOOT_SYSTEM): the system image at every
+      # power-on, leaving the BOOTING record; that record found at the next start (the system
+      # did not live its three seconds) starts the other firmware once, as does EXIT held at
+      # power-on; stamp 1 takes no notice of a BOOTING record
+      - name: trial image 5, the system image at power-on, and the ways back
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: |
+          E="$SIM -u radios/uv5rmini/core/emu_core.py --isa $RUNNER_TEMP/isa"
+          T="$E --elf radios/uv5rmini/build/core-trial/core.elf --trial"
+          $T --flash "$RUNNER_TEMP/img/tsys5.flash" --scenario system
+          $T --flash "$RUNNER_TEMP/img/tsys5.flash" --scenario pass --after-update booting
+          $T --flash "$RUNNER_TEMP/img/tsys5.flash" --scenario pass --exit-held
+          $T --flash "$RUNNER_TEMP/img/tsys1.flash" --scenario pass --after-update booting
+          # and stamps 1 and 2 (the trial pair) start the other firmware at power-on, as ever
+          $T --flash "$RUNNER_TEMP/img/tsys1.flash" --scenario pass
+          $T --flash "$RUNNER_TEMP/img/tsys2.flash" --scenario pass
+          $T --flash "$RUNNER_TEMP/img/tsys5.flash" --scenario system --after-update again
+          $T --flash "$RUNNER_TEMP/img/tsys5.flash" --scenario system --after-update succ
       # The long scenarios run side by side, as many at once as the runner has cores (the
       # simulator is single-threaded Python; all 23 at once on four cores took 40 minutes);
       # each one's log is printed in its own group, with its seconds, and one summary line.
@@ -960,6 +1000,14 @@ jobs:
           # the power sweep: an over a step, the last one at the image's most, none behind it
           system system-sweep tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --sweep "$RUNNER_TEMP/mods/sweepsim.m5u"
+          # image 10's app store in the settings flash's upper megabyte: apps kept from the cable
+          # (a module, then its data behind it; refusals), listed, run again and again, run from
+          # the launcher (MENU held) and stopped by MENU held, taken away; and a store that
+          # finds the megabyte not blank and not its own, which writes nothing
+          system system-apps tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --modules "$RUNNER_TEMP/mods" --apps "$RUNNER_TEMP/mods/appdata.m5u"
+          system system-apps-dirty tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --modules "$RUNNER_TEMP/mods" --apps "$RUNNER_TEMP/mods/appdata.m5u" --nor-dirty
           # no RF chip and a panel that does not answer; a panel on both pins and an echoing cable
           system system-none tsys1 --short --panel none --rf absent
           system system-both-echo tsys1 --short --panel both --echo

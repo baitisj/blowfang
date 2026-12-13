@@ -34,5 +34,15 @@ SECTIONS {
     . = ALIGN(8);
     __mm_bss_end = .;
   } > arena
+  /* constants a module keeps out of its image (`#pragma clang section rodata=".mm_ovl"` round
+   * them): linked behind the statics, where the module loads them itself when it needs them
+   * (image 10's app data, api->app_data: tools/mini_mod.py build --ovl writes them out), and
+   * where it may keep something else the rest of the time (mod/hsduplex.c: the encoder's state) */
+  .mm_ovl : {
+    __mm_ovl_start = .;
+    *(.mm_ovl*)
+    . = ALIGN(8);
+    __mm_ovl_end = .;
+  } > arena
   /DISCARD/ : { *(.comment) *(.note*) }
 }

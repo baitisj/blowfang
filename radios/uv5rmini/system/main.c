@@ -58,6 +58,7 @@
 #include "cal.h"
 #include "tick.h"
 #include "arena.h"
+#include "store.h"
 
 #define START_HZ 440850000u            /* the bench channel */
 #define STEP_HZ 25000u
@@ -272,13 +273,64 @@ static const char *key_name(u32 k)
  * reads a BK4829; not yet checked against a signal generator on this radio) */
 static int level_dbm(u32 lv) { return (int)(lv >> 1) - 174; }
 
+/* ---- the launcher (image 10): MENU held a second, here or in a module, brings it up. It lists
+ * 0 ARENA (this screen: modules over the cable) and the apps kept in the settings flash
+ * (store.c), four at a time, the chosen one marked by a green bar. UP and DOWN choose, MENU
+ * let go runs the chosen one, a digit let go runs that one, EXIT or 0 goes back to ARENA. An
+ * app that returns comes back here. ---- */
+#define APP_ROWS 4u
+#define APP_LINE 10u
+static u8 launcher;                            /* the launcher is on the screen */
+static u8 app_n, app_sel, app_num[1u + STORE_APPS];
+static char app_line[1u + STORE_APPS][APP_LINE + 1u];
+
+static void launcher_open(void)
+{
+    char name[STORE_NAME + 1u];
+
+    app_n = 0;
+    for (u32 i = 0; i <= STORE_APPS; i++) {
+        char *p = app_line[app_n];
+
+        if (i)
+            arena_app_name(i, name);
+        else
+            put_str(name, "ARENA")[0] = 0;
+        if (name[0] == '-')
+            continue;
+        name[APP_LINE - 2u] = 0;
+        *p++ = (char)('0' + i);
+        *p++ = ' ';
+        *put_str(p, name) = 0;
+        app_num[app_n++] = (u8)i;
+    }
+    app_sel = app_n > 1u ? 1u : 0u;              /* the first app, when there is one */
+    launcher = 1;
+}
+
+static void launcher_draw(void)
+{
+    const char *lines[APP_ROWS];
+    u32 top = app_sel >= APP_ROWS ? app_sel + 1u - APP_ROWS : 0u, n = 0;
+
+    while (n < APP_ROWS && top + n < app_n) {
+        lines[n] = app_line[top + n];
+        n++;
+    }
+    lcd_text(lines, n);
+    lcd_fill(2, 14u + 30u * (app_sel - top), 6, 14, 0xFFFFu);   /* the pick: a white bar */
+}
+
 static void screen(void)
 {
-    static char l0[] = "BLOWFANG 0", l1[11], l2[11], l3[11];
-    const char *lines[4] = {l0, l1, l2, l3};
+    static char l1[11], l2[11], l3[11];
+    const char *lines[4] = {"0 ARENA", l1, l2, l3};
     char *p;
 
-    l0[9] = SYS_BUILD;
+    if (launcher) {
+        launcher_draw();
+        return;
+    }
     if (rf_id != RF_ID) {
         *put_hex(put_str(l1, "RF "), rf_id, 4) = 0;
         l2[0] = 0;
@@ -305,7 +357,7 @@ static void screen(void)
         p = put_str(p, ptt == 3u ? "PTT AB" : ptt == 1u ? "PTT A" : "PTT B");
     } else if (key == KEY_NONE) {
         /* nothing down: say what the keys do (a test that waits for a person shows it) */
-        p = put_str(p, rf_id == RF_ID ? "UP DN MENU" : "PRESS KEYS");
+        p = put_str(p, rf_id == RF_ID ? "HOLD MENU" : "PRESS KEYS");
     } else {
         p = put_str(put_str(p, "KEY "), key_name(key));
     }
@@ -454,8 +506,7 @@ static void report(void)
 
     if (arena_state() != '5')                /* (a module's converter is its own while it runs) */
         batt_last = batt_read();
-    p = put_str(p, "BFSY 0 rf=");
-    t[5] = SYS_BUILD;
+    p = put_str(p, SYS_PFX "rf=");
     p = put_hex(p, rf_id, 4);
     p = put_hex(put_str(p, " r30="), rf_reg(0x30u), 4);
     p = put_hex(put_str(p, " spi="), lcd_spi, 8);
@@ -533,8 +584,7 @@ static void rx_say(void)
         rx_read();                           /* a module runs: the audio is its own */
     else
         rx_poll();
-    p = put_str(p, "BFSY 0 rx");
-    t[5] = SYS_BUILD;
+    p = put_str(p, SYS_PFX "rx");
     p = put_rx(p);
     p = put_hex(put_str(p, " no="), rf_reg(0x65u) & 0x7Fu, 2);
     p = put_hex(put_str(p, " gl="), rf_reg(0x63u) & 0xFFu, 2);
@@ -679,9 +729,28 @@ void sys_cable(int panel_free)
     }
 }
 
+/* MENU (image 10): held MENU_LONG_MS it opens the launcher (or closes it); let go sooner it
+ * acts then: monitor here, run the chosen app in the launcher */
+#define MENU_LONG_MS 1000u
+static u8 menu_st;                 /* 0 up, 1 down and timed, 2 acted on (or not seen coming down) */
+static u32 menu_t;
+static u8 want_app;                /* 1 + the app to run, for the main loop */
+
 /* a key that came down: what it does */
-static void key_down(u32 k)
+static void key_down(u32 k, u32 now)
 {
+    if (k == 0x03u) {                        /* MENU: when it is let go, or held */
+        menu_st = 1;
+        menu_t = now;
+        return;
+    }
+    if (launcher) {
+        if (k == 0x02u && app_sel)               /* UP */
+            app_sel--;
+        else if (k == 0x01u && app_sel + 1u < app_n)
+            app_sel++;
+        return;
+    }
     if (rf_id != RF_ID)
         return;
     if (k == 0x02u || k == 0x01u) {          /* UP, DOWN */
@@ -689,12 +758,49 @@ static void key_down(u32 k)
 
         if (hz >= RF_MIN_HZ && hz <= RF_MAX_HZ)
             rx_tune(hz);
-    } else if (k == 0x03u) {                 /* MENU */
-        monitor = !monitor;
-        rx_poll();
     } else if (k == 0x00u) {                 /* EXIT */
         rx_tune(START_HZ);
     }
+}
+
+/* a key that was let go: MENU's short press, the launcher's digits and EXIT */
+static void key_up(u32 k)
+{
+    if (k == 0x03u) {
+        if (menu_st == 1) {
+            if (launcher) {
+                want_app = (u8)(1u + app_num[app_sel]);
+                if (want_app == 1u)
+                    launcher = 0;            /* 0 ARENA: this screen, drawn before the report */
+            } else if (rf_id == RF_ID) {
+                monitor = !monitor;
+                rx_poll();
+            }
+        }
+        menu_st = 0;
+        return;
+    }
+    if (!launcher)
+        return;
+    if (k == 0x00u || k == 0x20u)            /* EXIT, 0: this screen */
+        launcher = 0;
+    else if (k == 0x33u || k == 0x32u || k == 0x31u)   /* 1 2 3 */
+        want_app = (u8)(1u + 1u + (0x33u - k));
+    else if (k == 0x23u || k == 0x22u || k == 0x21u)   /* 4 5 6 */
+        want_app = (u8)(1u + 4u + (0x23u - k));
+    else if (k == 0x13u)                     /* 7 */
+        want_app = 1u + 7u;
+}
+
+/* the BOOTING record (core/jl.h) the trial core left when it started this image at power-on:
+ * the image has run BOOT_OK_MS, so a restart from now on starts it again */
+#define BOOT_OK_MS 3000u
+static void boot_ok(void)
+{
+    const UPDATA_PARM *r = UPDATA_FLAG_ADDR;
+
+    if (r->parm_result == UPDATA_BOOTING)
+        sys_record_wipe();
 }
 
 #define HOUSE_MS 5u                /* the watchdog and the knob */
@@ -704,14 +810,27 @@ static void key_down(u32 k)
 #define REPEAT_FIRST_MS 400u       /* UP or DOWN held: the first repeat, then one every */
 #define REPEAT_MS 100u
 
+/* a module ran (from the cable or the launcher): the receiver as it was before it, the
+ * launcher when MENU held stopped it (the caller reads the keys, then draws and reports) */
+static void after_module(void)
+{
+    if (rf_id == RF_ID)
+        rf_audio(0);
+    rx_tune(listen_hz);
+    if (arena_menu) {
+        arena_menu = 0;
+        menu_st = 2;                         /* MENU is still down: its letting go does nothing */
+        launcher_open();
+    }
+}
+
 int main(void)
 {
     static const uart_update_cfg cable = { 62, 61, 0, 0x11 };   /* DM in, DP out, as the core */
-    static char restart[] = "BFSY 0 restart";
+    static const char restart[] = SYS_PFX "restart";
     u32 last_key = KEY_NONE, last_ptt = 0;
     u32 t_house = 0, t_keys = 0, t_rx = 0, t_draw = 0, t_repeat = 0;
-
-    restart[5] = SYS_BUILD;
+    u8 booted = 0;
 
     wdt_clear();
     pin_out(PORTB_BASE, PIN_PWRHOLD, 1);
@@ -724,6 +843,10 @@ int main(void)
     uart_hw_init(&cable, cable_rx);
     wdt_clear();
     rx_tune(START_HZ);
+    if (arena_menu) {                        /* the watchdog ended a module MENU had stopped */
+        arena_menu = 0;
+        launcher_open();
+    }
     screen();
     pin_out(PORTB_BASE, PIN_BL, 1);
     panel_id();
@@ -738,9 +861,8 @@ int main(void)
         u32 hung = arena_hung();
 
         if (hung) {                          /* the watchdog ended a module: say which */
-            char t[40], *p = put_str(t, "BFSY 0 mod hung ");
+            char t[40], *p = put_str(t, SYS_PFX "mod hung ");
 
-            t[5] = SYS_BUILD;
             *put_hex(p, hung, 8) = 0;
             sys_say(t);
         }
@@ -757,35 +879,70 @@ int main(void)
             wdt_clear();
             knob_poll();
         }
+        if (!booted && now >= BOOT_OK_MS) {
+            booted = 1;
+            boot_ok();
+        }
         if (now - t_keys >= KEYS_MS) {
             u32 k = key_scan(), t = ptt_read();
 
             t_keys = now;
             if ((k != key || t != ptt) && k == last_key && t == last_ptt) {
+                if (k != key && key != KEY_NONE && key != KEY_MANY)
+                    key_up(key);
+                if (k != key && k != KEY_NONE && k != KEY_MANY && !t)
+                    key_down(k, now);
                 key = k;
                 ptt = t;
-                if (k != KEY_NONE && k != KEY_MANY && !t)
-                    key_down(k);
                 t_repeat = now + REPEAT_FIRST_MS;
                 screen();
                 t_draw = now;
                 wdt_clear();
                 report();
             } else if ((key == 0x02u || key == 0x01u) && !ptt && k == key && (int)(now - t_repeat) >= 0) {
-                key_down(key);
+                key_down(key, now);
                 t_repeat = now + REPEAT_MS;
                 screen();
                 t_draw = now;
             }
             last_key = k;
             last_ptt = t;
+            if (key == 0x03u && menu_st == 1 && now - menu_t >= MENU_LONG_MS) {
+                menu_st = 2;                 /* MENU held: the launcher, or out of it */
+                if (launcher)
+                    launcher = 0;
+                else
+                    launcher_open();
+                screen();
+                t_draw = now;
+                report();                    /* drawn: a line to say so */
+            }
+        }
+        if (want_app) {
+            u32 n = want_app - 1u, ran = 0;
+
+            want_app = 0;
+            if (n == 0) {
+                launcher = 0;                /* 0 ARENA: this screen */
+            } else if (arena_launch(n) == 1) {
+                after_module();
+                now = tick_ms();
+                key = last_key = key_scan();
+                ptt = last_ptt = ptt_read();
+                t_keys = t_rx = t_house = now;
+                ran = 1;
+            }
+            screen();
+            t_draw = now;
+            if (ran)
+                report();
         }
         if (now - t_rx >= RX_MS) {
             u32 was_open = sq_open;
 
             t_rx = now;
             rx_poll();
-            if (rf_tuned && (sq_open != was_open || ((level >> 1) != (shown_level >> 1) && now - t_draw >= DRAW_MS))) {
+            if (!launcher && rf_tuned && (sq_open != was_open || ((level >> 1) != (shown_level >> 1) && now - t_draw >= DRAW_MS))) {
                 screen();
                 t_draw = now;
             }
@@ -812,11 +969,8 @@ int main(void)
             rx_say();
         }
         if (arena_poll()) {
-            /* a module ran: the receiver and the screen as they were before it */
+            after_module();
             now = tick_ms();
-            if (rf_id == RF_ID)
-                rf_audio(0);
-            rx_tune(listen_hz);
             key = last_key = key_scan();
             ptt = last_ptt = ptt_read();
             screen();

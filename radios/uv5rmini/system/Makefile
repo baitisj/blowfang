@@ -35,7 +35,7 @@ OBJ := \
 	$(B)/arena.o \
 	$(B)/bt.o \
 	$(B)/enc.o \
-	$(B)/mod_core.o \
+	$(B)/store.o \
 	$(B)/uart_poll.o \
 	$(B)/p33.o \
 	$(B)/gpio.o \
@@ -57,7 +57,7 @@ HEADERS := \
 	../core/jl.h \
 	../platform/ac695n.h \
 	../platform/platform.h
-$(B)/main.o: main.c $(HEADERS) \
+$(B)/main.o: main.c $(HEADERS) store.h \
 	$(COMMON)/scrgrab.c \
 	$(COMMON)/scrgrab.h \
 	$(COMMON)/lz4c.c \
@@ -87,7 +87,7 @@ $(B)/tick.o: tick.c $(HEADERS)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # the RAM arena: the loader, and the shared check of a signed module (c/common/mod_core.c)
-$(B)/arena.o: arena.c $(HEADERS) \
+$(B)/arena.o: arena.c $(HEADERS) store.h \
 	../mod/mini_mod.h \
 	../mod/mm_arena.h \
 	$(COMMON)/radio_api.h \
@@ -138,7 +138,13 @@ $(B)/enc.o: enc.c $(ENC_DEPS) Makefile
 	$(CC) $(CFLAGS) -mllvm -pi32v2-large-program -I ../mod -isystem ../mod/libc -c $< -o $@
 	$(OBJCOPY) $(foreach f,$(ENC_RAM),--rename-section .text.$(f)=.ram_text.$(f)) $@
 
-$(B)/mod_core.o: $(COMMON)/mod_core.c $(COMMON)/mod_core.h
+# the apps kept in the settings flash (image 10), and the shared check of a signed module
+# (c/common/mod_core.c, taken in whole: one copy of the key)
+$(B)/store.o: store.c store.h $(HEADERS) \
+	../mod/mini_mod.h \
+	../platform/setflash.h \
+	$(COMMON)/mod_core.c \
+	$(COMMON)/mod_core.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 

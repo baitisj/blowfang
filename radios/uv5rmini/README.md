@@ -479,6 +479,54 @@ map; the radio is lit and says `PRESS KEYS`, and both PTTs held together end the
 `8-next.json` goes from one system image to the next without the public firmware in between:
 report, `BFUP`, trial image 1 of the new build through our core, the new image's report.
 
+### Image 10: straight to the arena, a launcher, apps in the settings flash
+
+Asked by Jeff on 2026-12-12: the radio starts in `0 ARENA` (the receiver, taking RAM modules over
+the cable as before), and MENU held a second, from anywhere, opens a launcher of apps kept in the
+radio's own 2 MB SPI flash.
+
+**Every power-on.** A trial image stamped 5 (odd, plus `TRIAL_BOOT_SYSTEM`, `core/jl.h`) starts
+the system image at every power-on, not only after an update (`core/trial_auto.c`). The ways
+back need no tools: EXIT held at power-on starts N39, and the trial entry leaves a `BOOTING`
+record (0x5AB3) in RAM that the system image wipes once it has run three seconds, so an image
+that dies or hangs into the watchdog before that leaves the record, and the restart after it
+starts N39 once. Stamp 1 takes no notice of that record. Staging: `stage_trial.py --boot` makes
+`trial5-SHA.ufw` in trial image 1's place.
+
+**The launcher.** MENU held a second opens it, on the image's own screen or inside a running
+module (the image keeps MENU from the module, asks it to stop, and opens the launcher when it
+has ended); held again it closes. `0 ARENA` and every kept app are listed with a white bar on
+the pick; UP and DOWN move it, a short MENU runs the pick, a digit runs that app, EXIT or `0`
+goes back to `0 ARENA`. A short MENU on the arena screen is the monitor, as before.
+
+**The store** (`system/store.c`): the upper megabyte of the settings flash (0x100000 on; N39
+keeps below it), seven places of 128 KB. Before its first write the store checks that the
+megabyte is blank (or already carries its mark) and writes nothing to a flash that is neither.
+A place holds a 32-byte head (`BFAP`, the module's length, a name of up to 10 letters, a CRC),
+the module as it came over the cable (signed: the key is checked when it is kept and again
+every time it runs; the replay rule's serial is not, so a kept app runs again and again), and
+optionally a data blob behind it (`mini_mod.py data`: `M5D`, length, serial, data, SipHash tag
+with the same key), which the app reads with `api->app_data` (module level 7). Cable words:
+`BFMS n NAME` keeps the module just loaded (or a data blob for app n), `BFMZ n` wipes a place,
+`BFMQ` lists the places, `BFMA n` runs app n. Refusals: -4 a bad tag, -7 a flash that is not
+the store's, -8 a flash error, -9 a read-back that differs, -10 no app there, -11 too big,
+-12 data there already. Bench: `mini_system.py PORT store N NAME FILE [DATA]`, `PORT apps`,
+`PORT app N [SECONDS] [stay]`, and the runner's `mini.system` asks `store`, `apps`, `app`.
+
+The apps (Jeff's list): 1 SURF (`mod/surf.c`, the SURF_FFT build), 2 RAGTIME (`mod/chatimg.c`, the
+keyboard chat on 440.850), 3 SOTTO (`mod/hsduplex.c`: the headset both ways, half duplex, with
+the image's own squish encoder). SOTTO would not fit the arena as one module with the decoder's
+constants in it (~36 KB of codebooks); it keeps them out of its image instead (`#pragma clang
+section rodata=".mm_ovl"`, linked behind the statics by `mod/module.ld`; `mini_mod.py build --ovl
+FILE` writes them out) and they go to the radio as its data, read into place before each heard
+talk is decoded; while a talk of ours is coded the same place holds the encoder's state. Its
+image is 30 KB, its statics 16.5 KB, the shared place 35.7 KB, and 7.7 KB of the arena are left.
+
+The simulator (`--apps`) keeps two apps and a data blob, walks every refusal, runs the apps
+by `BFMA` and from the launcher, stops one with MENU held, and wipes one; `--nor-dirty` gives a
+megabyte that is neither blank nor the store's. The core's harness runs stamp 5 at power-on,
+after a `BOOTING` record, and with EXIT held.
+
 ## mod/: RAM modules (MIT)
 
 A module is a small C program for the running system image: `mm_main(api, ram, ram_len)` with

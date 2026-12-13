@@ -112,7 +112,7 @@ static void power_switch_poll(void)
  * for update mode; 3 = the system image was running something that could hang and a restart
  * came (UPDATA_AGAIN): it is started again. The record is read once and wiped, but for reason
  * 3: then it is left with its checksum zeroed and TRIAL_WHY_AGAIN in it, for the system image
- * to read and wipe. */
+ * to read and wipe; 4 = power-on, a trial stamp with TRIAL_BOOT_SYSTEM (trial_auto.c). */
 static u32 entry_reason(void)
 {
     UPDATA_PARM *p = UPDATA_FLAG_ADDR;
@@ -126,6 +126,8 @@ static u32 entry_reason(void)
             why = 2;
         else if (p->magic == TRIAL_WHY_AGAIN && p->parm_result == UPDATA_AGAIN)
             return 3;
+        else if (p->magic == TRIAL_WHY_BOOT && p->parm_result == UPDATA_BOOTING)
+            why = 4;
     }
 #else
     /* at the entry nothing has looked at the record yet */
@@ -141,6 +143,20 @@ static u32 entry_reason(void)
         why = 2;
     return why;
 }
+
+#ifdef CORE_TRIAL
+/* power-on (reason 4): UPDATA_BOOTING with its checksum, as a loader writes its result, for
+ * the trial's entry to find if a restart comes before the system image takes it away */
+static void booting_record(void)
+{
+    UPDATA_PARM *p = UPDATA_FLAG_ADDR;
+
+    memset(p, 0, sizeof(UPDATA_PARM));
+    p->parm_result = UPDATA_BOOTING;
+    p->magic = UART_UPDATA;
+    p->parm_crc = CRC16((u8 *)p + 2, sizeof(UPDATA_PARM) - 2);
+}
+#endif
 
 static const struct system_head *system_valid(void)
 {
@@ -190,13 +206,17 @@ int main(void)
 #else
     /* trial.S has read the keys already: entered by itself after an update, the system image
      * behind the core gets its one run; the chord or a request means update mode */
-    if (why == 1 || why == 3) {
+    if (why == 1 || why == 3 || why == 4) {
 #endif
         wdt_clear();
         sys = system_valid();
         if (sys) {
             core_state = 2;
             wdt_clear();
+#ifdef CORE_TRIAL
+            if (why == 4)
+                booting_record();
+#endif
             core_jump(sys->entry, &boot_info);
         }
     }
