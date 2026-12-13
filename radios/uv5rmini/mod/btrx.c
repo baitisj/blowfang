@@ -184,8 +184,12 @@ static void br_regs(void) {
 #define BR_RTW (*(volatile uint32_t *)0x1CFD8Cu)
 static uint32_t br_rt_n;
 static int br_rt_gmin, br_rt_gmax, br_rt_amin, br_rt_amax;
+static uint32_t br_rt_gsum, br_rt_asum;
+static uint32_t br_rt_h[12];           /* AGC index 18..29 */
 static void br_rt_reset(void) {
   br_rt_n = 0;
+  br_rt_gsum = br_rt_asum = 0;
+  for (int i = 0; i < 12; i++) br_rt_h[i] = 0;
   br_rt_gmin = br_rt_amin = 99;
   br_rt_gmax = br_rt_amax = -1;
 }
@@ -193,6 +197,9 @@ static void br_rt_take(void) {
   uint32_t v = BR_RTW;
   int g = (int)(v & 63u), a = (int)((v >> 8) & 63u);
   br_rt_n++;
+  br_rt_gsum += (uint32_t)g;
+  br_rt_asum += (uint32_t)a;
+  if (a >= 18 && a < 30) br_rt_h[a - 18]++;
   if (g < br_rt_gmin) br_rt_gmin = g;
   if (g > br_rt_gmax) br_rt_gmax = g;
   if (a < br_rt_amin) br_rt_amin = a;
@@ -495,7 +502,7 @@ int bt_app_start(const mm_api_t *api) {
 
 static void br_say(void) {
 #if BR_RT
-  char t[176], *p = mm_int(mm_put(t, "br s="), br_sec);
+  char t[240], *p = mm_int(mm_put(t, "br s="), br_sec);
 #else
   char t[128], *p = mm_int(mm_put(t, "br s="), br_sec);
 #endif
@@ -520,6 +527,12 @@ static void br_say(void) {
   p = mm_int(mm_put(p, "-"), br_rt_amax);
   p = mm_hex(mm_put(p, " "), BR_RTW, 8);
   p = mm_int(mm_put(p, " k"), (int32_t)br_rt_n);
+  if (br_rt_n) {
+    p = mm_int(mm_put(p, " g10="), (int32_t)(br_rt_gsum * 10u / br_rt_n));
+    p = mm_int(mm_put(p, " a10="), (int32_t)(br_rt_asum * 10u / br_rt_n));
+    p = mm_put(p, " h");
+    for (int i = 0; i < 12; i++) p = mm_int(mm_put(p, i ? "," : "="), (int32_t)(br_rt_h[i] * 1000u / br_rt_n));
+  }
   br_rt_reset();
 #endif
   line(t);

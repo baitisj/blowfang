@@ -398,4 +398,9 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
 - **Live RSSI** (`-D BR_RT=1`; `-D BR_AGC=1` also runs JieLi's classic `btagc_init` as the scan
   starts): 0x1CFD8C is the word `bredr_analog_get_realtime_rssi` reads ([5:0] gain, [13:8] AGC
   index); each second's "br s=" line adds its spread (" rt=gmin-gmax/amin-amax word kN"). With
-  the classic AGC running it may follow the antenna: that would give the band scope its level.
+  Runs mini-btpkt37hi-c/-d (2402 MHz table untouched, Pluto on channel 37 at -10 then -20, ~440
+  of its packets decoded a second): the word is **live**, not frozen: read ~230,000 times a second
+  its gain spans 20-55 and its AGC index 19-27 every second, quiet or not (the one read a second
+  of earlier runs always met 0x531B). `btagc_init` changed nothing (0x1CFD80-94 already held its
+  values). The spread alone does not follow the Pluto; each second's mean (" g10= a10=") and the
+  AGC index's share per step 18-29 (" h=" per mille) come next, to see whether the distribution does.
