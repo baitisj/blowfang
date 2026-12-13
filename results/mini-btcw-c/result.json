@@ -1,0 +1,12 @@
+{
+ "id": "mini-btcw-c",
+ "status": "queued",
+ "queued": "2026-12-13T18:33:13Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "3c1b76d02540b15c22a26740d6666d0a7e12a75f",
+  "path": "jobs/mini-btcw-c"
+ },
+ "runner_commit": "b4f97ba866a6afcbec989e7af369e27bd219a99c",
+ "updated": "2026-12-13T18:33:13Z"
+}
