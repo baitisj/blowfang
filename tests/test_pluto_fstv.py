@@ -83,6 +83,27 @@ def test_round_trip(mode, fs, snr_db):
     assert np.corrcoef(card[34:76, 2:90].ravel(), pic[34:76, 2:90].ravel())[0, 1] > 0.8
 
 
+@pytest.mark.parametrize("mode", [
+    "am",
+    "vsb",
+    "nbfm",
+])
+def test_check_survives_rx_dc_tracking(mode):
+    """the Pluto's RX takes out DC; --check's LO offset keeps the AM/VSB carrier off 0 Hz"""
+    fs = pl.FSTV_RATE
+    off = pl.FSTV_CHECK_IF[mode]
+    z = np.tile(fc.field_iq(fc.test_card(), fs, mode), 3)
+    z = z * np.exp(2j * np.pi * off * np.arange(len(z)) / fs)
+    dc = np.zeros_like(z)
+    acc = 0j
+    for i in range(0, len(z), 256):                   # a slow running mean, as the tracking loop
+        dc[i:i + 256] = acc
+        acc += 0.25 * (z[i:i + 256].mean() - acc)
+    r = fr.receive(z - dc, fs, mode, off)
+    assert r["fields"] >= 2 and r["lock"] > 0.9
+    assert np.all(np.diff(r["bars"]) > 0), r["bars"]
+
+
 def test_receiver_finds_nothing_in_noise():
     rng = np.random.default_rng(1)
     r = fr.receive(rng.standard_normal(200_000) + 1j * rng.standard_normal(200_000), 4e6)
