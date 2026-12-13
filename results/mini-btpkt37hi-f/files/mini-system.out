@@ -1,0 +1,1060 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=083 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=21111374 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "225",
+ "build": 10,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -109,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "083",
+ "mod": "2",
+ "mon": "0",
+ "ms": "21111374",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module btrx-w.m5u: 52032 bytes, serial 6B1E58C8, 544 lines
+   running, serial 6B1E58C8
+   module 08:39:12.447: ble up t=1350 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=4880 irq=000000c0
+   module 08:39:12.548: ble adv t=1451 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9760 irq=000000c0
+   module 08:39:12.648: ble irq n=0 rx=0 evn=0 icfg=02270700 was=02270400 ipm=0 lock=0 on=0000 pend=0000 fin=0 ck=0
+   module 08:39:12.649: ble cfg n=3 110:6r 93:29r 93:29w
+   module 08:39:12.749: ble osc was=331dda4d l=11 r=11 now=331dda4d cap=11
+   module 08:39:12.749: br armed 2405 patch 0 tab@ 0001c768
+   module 08:39:14.757: br scan rc 0 frame 00021350
+   module 08:39:15.059: br grab 0 s=0 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:39:15.360: br grab 1 s=0 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:39:15.762: br grab 2 s=0 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:39:15.863: br s=1 n=192224 dbm=-322/-41/30 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k192224 g10=271 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:16.064: br grab 3 s=1 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:39:16.365: br grab 4 s=1 mode 0 ms 0 b4 00000000 v2 mean 92 mad10 30 min 0 max 101
+   module 08:39:16.667: br grab 5 s=1 mode 1 ms 0 b4 00000001 v2 mean -33 mad10 29 min -42 max 0
+   module 08:39:16.868: br s=2 n=159456 dbm=-403/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k159456 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:17.069: br grab 6 s=2 mode 0 ms 0 b4 00000000 v3 mean 92 mad10 32 min 0 max 102
+   module 08:39:17.370: br grab 7 s=2 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 28 min -41 max 0
+   module 08:39:17.671: br grab 8 s=2 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:39:17.872: br s=3 n=159136 dbm=-400/-40/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k159136 g10=271 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:17.973: br grab 9 s=3 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:39:18.375: br grab 10 s=3 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:39:18.676: br grab 11 s=3 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:39:18.877: br s=4 n=161136 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k161136 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:18.977: br grab 12 s=4 mode 0 ms 0 b4 00000000 v6 mean 92 mad10 29 min 0 max 101
+   module 08:39:19.279: br grab 13 s=4 mode 1 ms 0 b4 00000001 v6 mean -33 mad10 29 min -41 max 0
+   module 08:39:19.681: br grab 14 s=4 mode 0 ms 0 b4 00000000 v7 mean 93 mad10 32 min 0 max 102
+   module 08:39:19.882: br s=5 n=157184 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157184 g10=271 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:19.982: br grab 15 s=5 mode 1 ms 0 b4 00000001 v7 mean -34 mad10 26 min -42 max 0
+   module 08:39:20.284: br grab 16 s=5 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:39:20.585: br grab 17 s=5 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:39:20.886: br s=6 n=159472 dbm=-400/-40/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k159472 g10=271 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:20.987: br grab 18 s=6 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:39:21.088: ble t=10000 posts=61 wakes=60 fold=0 ev=30 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:39:21.289: br grab 19 s=6 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:39:21.590: br grab 20 s=6 mode 0 ms 0 b4 00000000 v10 mean 92 mad10 32 min 0 max 102
+   module 08:39:21.892: br s=7 n=133488 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k133488 g10=271 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:21.992: br grab 21 s=7 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 29 min -42 max 0
+   module 08:39:22.293: br grab 22 s=7 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 29 min 0 max 102
+   module 08:39:22.594: br grab 23 s=7 mode 1 ms 0 b4 00000001 v11 mean -33 mad10 28 min -42 max 0
+   module 08:39:22.895: br s=8 n=156128 dbm=-400/-40/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156128 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:22.996: br grab 24 s=8 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:39:23.297: br grab 25 s=8 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:39:23.598: br grab 26 s=8 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:39:23.899: br s=9 n=160032 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k160032 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:24.000: br grab 27 s=9 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:39:24.301: br grab 28 s=9 mode 0 ms 0 b4 00000000 v14 mean 91 mad10 32 min 0 max 101
+   module 08:39:24.602: br grab 29 s=9 mode 1 ms 0 b4 00000001 v14 mean -34 mad10 28 min -42 max 0
+   module 08:39:24.903: br s=10 n=157472 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k157472 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:25.004: br grab 30 s=10 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 32 min 0 max 102
+   module 08:39:25.305: br grab 31 s=10 mode 1 ms 0 b4 00000001 v15 mean -35 mad10 27 min -43 max 0
+   module 08:39:25.607: br grab 32 s=10 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:39:25.908: br s=11 n=156656 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k156656 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:26.008: br grab 33 s=11 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:39:26.310: br grab 34 s=11 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:39:26.611: br grab 35 s=11 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:39:26.912: br s=12 n=159760 dbm=-404/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k159760 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:27.013: br grab 36 s=12 mode 0 ms 0 b4 00000000 v2 mean 92 mad10 29 min 0 max 101
+   module 08:39:27.314: br grab 37 s=12 mode 1 ms 0 b4 00000001 v2 mean -33 mad10 29 min -43 max 0
+   module 08:39:27.615: br grab 38 s=12 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 29 min 0 max 101
+   module 08:39:27.917: br s=13 n=156064 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156064 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:28.017: br grab 39 s=13 mode 1 ms 0 b4 00000001 v3 mean -33 mad10 27 min -42 max 0
+   module 08:39:28.319: br grab 40 s=13 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:39:28.620: br grab 41 s=13 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:39:28.922: br s=14 n=158352 dbm=-407/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531c k158352 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:28.922: br grab 42 s=14 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:39:29.323: br grab 43 s=14 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:39:29.624: br grab 44 s=14 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 30 min 0 max 100
+   module 08:39:29.926: br s=15 n=158608 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k158608 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:30.026: br grab 45 s=15 mode 1 ms 0 b4 00000001 v6 mean -33 mad10 27 min -41 max 0
+   module 08:39:30.328: br grab 46 s=15 mode 0 ms 0 b4 00000000 v7 mean 91 mad10 31 min 0 max 101
+   module 08:39:30.629: br grab 47 s=15 mode 1 ms 0 b4 00000001 v7 mean -34 mad10 29 min -43 max 0
+   module 08:39:30.930: br s=16 n=155824 dbm=-400/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155824 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:30.931: br grab 48 s=16 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:39:31.131: ble t=20000 posts=157 wakes=156 fold=0 ev=78 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:39:31.332: br grab 49 s=16 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:39:31.634: br grab 50 s=16 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:39:31.935: br s=17 n=133296 dbm=-400/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k133296 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:31.935: br grab 51 s=17 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:39:32.337: br grab 52 s=17 mode 0 ms 0 b4 00000000 v10 mean 92 mad10 32 min 0 max 101
+   module 08:39:32.638: br grab 53 s=17 mode 1 ms 0 b4 00000001 v10 mean -33 mad10 26 min -42 max 0
+   module 08:39:32.939: br s=18 n=156640 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156640 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:32.940: br grab 54 s=18 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 29 min 0 max 102
+   module 08:39:33.341: br grab 55 s=18 mode 1 ms 0 b4 00000001 v11 mean -33 mad10 30 min -41 max 0
+   module 08:39:33.643: br grab 56 s=18 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:39:33.944: br s=19 n=156432 dbm=-400/-40/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156432 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:33.944: br grab 57 s=19 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:39:34.345: br grab 58 s=19 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:39:34.647: br grab 59 s=19 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:39:34.948: br s=20 n=158912 dbm=-401/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k158912 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:34.948: br dev 0 id=f18f t=0 len=31 n=95 rssi=-40 name=
+   module 08:39:34.948: br dev more 0
+   module 08:39:35.049: br grab 60 s=20 mode 0 ms 0 b4 00000000 v14 mean 91 mad10 30 min 0 max 100
+   module 08:39:35.350: br grab 61 s=20 mode 1 ms 0 b4 00000001 v14 mean -33 mad10 29 min -43 max 0
+   module 08:39:35.752: br grab 62 s=20 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 29 min 0 max 101
+   module 08:39:35.852: br s=21 n=137488 dbm=-400/-40/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k137488 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:36.053: br grab 63 s=21 mode 1 ms 0 b4 00000001 v15 mean -32 mad10 29 min -41 max 0
+   module 08:39:36.354: br grab 64 s=21 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:39:36.656: br grab 65 s=21 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:39:36.857: br s=22 n=158048 dbm=-405/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k158048 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:37.058: br grab 66 s=22 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:39:37.359: br grab 67 s=22 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:39:37.660: br grab 68 s=22 mode 0 ms 0 b4 00000000 v2 mean 91 mad10 32 min 0 max 101
+   module 08:39:37.861: br s=23 n=158640 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k158640 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:37.961: br grab 69 s=23 mode 1 ms 0 b4 00000001 v2 mean -33 mad10 29 min -42 max 0
+   module 08:39:38.363: br grab 70 s=23 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 33 min 0 max 102
+   module 08:39:38.664: br grab 71 s=23 mode 1 ms 0 b4 00000001 v3 mean -33 mad10 30 min -42 max 0
+   module 08:39:38.865: br s=24 n=155776 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k155776 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:38.966: br grab 72 s=24 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:39:39.368: br grab 73 s=24 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:39:39.669: br grab 74 s=24 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:39:39.870: br s=25 n=159808 dbm=-402/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k159808 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:39.970: br grab 75 s=25 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:39:40.272: br grab 76 s=25 mode 0 ms 0 b4 00000000 v6 mean 92 mad10 31 min 0 max 102
+   module 08:39:40.674: br grab 77 s=25 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 30 min -41 max 0
+   module 08:39:40.875: br s=26 n=157216 dbm=-403/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531c k157216 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:40.975: br grab 78 s=26 mode 0 ms 0 b4 00000000 v7 mean 91 mad10 31 min 0 max 100
+   module 08:39:41.076: ble t=30000 posts=253 wakes=252 fold=0 ev=126 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:39:41.277: br grab 79 s=26 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 27 min -41 max 0
+   module 08:39:41.679: br grab 80 s=26 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:39:41.879: br s=27 n=130256 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k130256 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:41.980: br grab 81 s=27 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:39:42.281: br grab 82 s=27 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:39:42.583: br grab 83 s=27 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:39:42.884: br s=28 n=159744 dbm=-406/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k159744 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:42.984: br grab 84 s=28 mode 0 ms 0 b4 00000000 v10 mean 0 mad10 0 min 0 max 0
+   module 08:39:43.286: br grab 85 s=28 mode 1 ms 0 b4 00000001 v10 mean -33 mad10 29 min -42 max 0
+   module 08:39:43.587: br grab 86 s=28 mode 0 ms 0 b4 00000000 v11 mean 91 mad10 30 min 0 max 100
+   module 08:39:43.888: br s=29 n=156352 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156352 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:43.989: br grab 87 s=29 mode 1 ms 0 b4 00000001 v11 mean -33 mad10 29 min -41 max 0
+   module 08:39:44.290: br grab 88 s=29 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:39:44.591: br grab 89 s=29 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:39:44.893: br s=30 n=157520 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k157520 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:44.993: br grab 90 s=30 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:39:45.295: br grab 91 s=30 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:39:45.596: br grab 92 s=30 mode 0 ms 0 b4 00000000 v14 mean 92 mad10 31 min 0 max 101
+   module 08:39:45.898: br s=31 n=157776 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k157776 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:45.998: br grab 93 s=31 mode 1 ms 0 b4 00000001 v14 mean -33 mad10 27 min -43 max 0
+   module 08:39:46.300: br grab 94 s=31 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 31 min 0 max 101
+   module 08:39:46.601: br grab 95 s=31 mode 1 ms 0 b4 00000001 v15 mean -33 mad10 28 min -42 max 0
+   module 08:39:46.903: br s=32 n=154976 dbm=-400/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154976 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:47.003: br grab 96 s=32 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:39:47.304: br grab 97 s=32 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:39:47.606: br grab 98 s=32 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:39:47.907: br s=33 n=159760 dbm=-400/-40/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k159760 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:48.007: br grab 99 s=33 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:39:48.308: br grab 100 s=33 mode 0 ms 0 b4 00000000 v2 mean 91 mad10 32 min 0 max 102
+   module 08:39:48.608: br grab 101 s=33 mode 1 ms 0 b4 00000001 v2 mean -34 mad10 28 min -44 max 0
+   module 08:39:48.909: br s=34 n=156640 dbm=-401/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k156640 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:49.009: br grab 102 s=34 mode 0 ms 0 b4 00000000 v3 mean 92 mad10 31 min 0 max 101
+   module 08:39:49.310: br grab 103 s=34 mode 1 ms 0 b4 00000001 v3 mean -33 mad10 36 min -44 max 0
+   module 08:39:49.611: br grab 104 s=34 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:39:49.912: br s=35 n=156496 dbm=-402/-41/-40 r2=531b adv=3 advdbm=-40 ag=0 rt=21-55/19-27 1841531c k156496 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:50.012: br grab 105 s=35 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:39:50.312: br grab 106 s=35 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:39:50.613: br grab 107 s=35 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:39:50.914: br s=36 n=159184 dbm=-404/-41/-40 r2=531c adv=0 ag=0 rt=21-55/19-27 1841531b k159184 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:51.014: br grab 108 s=36 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 38 min 0 max 103
+   module 08:39:51.115: ble t=40000 posts=333 wakes=332 fold=0 ev=166 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:39:51.315: br grab 109 s=36 mode 1 ms 0 b4 00000001 v6 mean -33 mad10 34 min -44 max 0
+   module 08:39:51.616: br grab 110 s=36 mode 0 ms 0 b4 00000000 v7 mean 92 mad10 37 min 0 max 104
+   module 08:39:51.916: br s=37 n=131664 dbm=-404/-41/-40 r2=531c adv=0 ag=0 rt=21-55/19-27 1841531b k131664 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:51.916: br grab 111 s=37 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 36 min -45 max 0
+   module 08:39:52.317: br grab 112 s=37 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:39:52.618: br grab 113 s=37 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:39:52.919: br s=38 n=160592 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=5 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k160592 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:39:53.019: br grab 114 s=38 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:39:53.320: br grab 115 s=38 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:39:53.621: br grab 116 s=38 mode 0 ms 0 b4 00000000 v10 mean 0 mad10 0 min 0 max 0
+   module 08:39:53.922: br s=39 n=138416 dbm=-402/-41/-40 r2=531b adv=344 advdbm=-40 ag=344 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k138416 g10=273 a10=190 h=0,988,3,0,2,1,0,0,0,3,0,0
+   module 08:39:54.022: br grab 117 s=39 mode 1 ms 0 b4 00000001 v10 mean 0 mad10 0 min 0 max 0
+   module 08:39:54.323: br grab 118 s=39 mode 0 ms 0 b4 00000000 v11 mean 91 mad10 38 min 0 max 105
+   module 08:39:54.624: br grab 119 s=39 mode 1 ms 0 b4 00000001 v11 mean -51 mad10 41 min -63 max 0
+   module 08:39:54.925: br s=40 n=139616 dbm=-402/-41/-40 r2=531b adv=218 advdbm=-40 ag=216 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k139616 g10=272 a10=191 h=0,964,1,0,29,1,0,0,0,2,0,0
+   module 08:39:55.025: br dev 0 id=f18f t=0 len=31 n=168 rssi=-40 name=
+   module 08:39:55.025: br dev 1 id=075f t=3 len=7 n=565 rssi=-40 name=AG7EW
+   module 08:39:55.025: br dev more 0
+   module 08:39:55.125: br grab 120 s=40 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:39:55.426: br grab 121 s=40 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:39:55.828: br grab 122 s=40 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:39:55.928: br s=41 n=117040 dbm=-403/-41/-40 r2=531b adv=273 advdbm=-40 ag=273 agdbm=-403/-41/-40 rt=20-55/19-27 1841531b k117040 g10=273 a10=190 h=0,988,2,0,2,1,0,0,0,3,0,0
+   module 08:39:56.128: br grab 123 s=41 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:39:56.429: br grab 124 s=41 mode 0 ms 0 b4 00000000 v14 mean 0 mad10 0 min 0 max 0
+   module 08:39:56.730: br grab 125 s=41 mode 1 ms 0 b4 00000001 v14 mean -34 mad10 36 min -44 max 0
+   module 08:39:56.931: br s=42 n=135728 dbm=-402/-41/-40 r2=531b adv=329 advdbm=-40 ag=329 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k135728 g10=272 a10=190 h=0,989,2,0,2,1,0,0,0,2,0,0
+   module 08:39:57.131: br grab 126 s=42 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 31 min 0 max 101
+   module 08:39:57.432: br grab 127 s=42 mode 1 ms 0 b4 00000001 v15 mean -39 mad10 33 min -50 max 0
+   module 08:39:57.733: br grab 128 s=42 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:39:57.934: br s=43 n=135040 dbm=-402/-41/-40 r2=531c adv=331 advdbm=-40 ag=331 agdbm=-402/-41/-40 rt=20-55/19-27 1841531c k135040 g10=272 a10=190 h=0,989,2,0,2,1,0,0,0,2,0,0
+   module 08:39:58.134: br grab 129 s=43 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:39:58.435: br grab 130 s=43 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:39:58.736: br grab 131 s=43 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:39:58.937: br s=44 n=138096 dbm=-403/-41/-40 r2=531b adv=331 advdbm=-40 ag=331 agdbm=-403/-41/-40 rt=20-55/19-27 1841531c k138096 g10=273 a10=190 h=0,988,3,0,2,2,0,0,0,3,0,0
+   module 08:39:59.037: br grab 132 s=44 mode 0 ms 0 b4 00000000 v2 mean 91 mad10 32 min 0 max 101
+   module 08:39:59.438: br grab 133 s=44 mode 1 ms 0 b4 00000001 v2 mean 0 mad10 0 min 0 max 0
+   module 08:39:59.739: br grab 134 s=44 mode 0 ms 0 b4 00000000 v3 mean 115 mad10 49 min 0 max 131
+   module 08:39:59.940: br s=45 n=136016 dbm=-403/-41/-40 r2=531c adv=321 advdbm=-40 ag=321 agdbm=-403/-41/-40 rt=20-55/19-27 1841531c k136016 g10=272 a10=191 h=0,959,3,30,2,1,0,0,0,3,0,0
+   module 08:40:00.040: br grab 135 s=45 mode 1 ms 0 b4 00000001 v3 mean -38 mad10 68 min -60 max 0
+   module 08:40:00.441: br grab 136 s=45 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:00.742: br grab 137 s=45 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:00.943: br s=46 n=136784 dbm=-403/-41/-40 r2=531c adv=322 advdbm=-40 ag=322 agdbm=-403/-41/-40 rt=20-55/19-27 1841531c k136784 g10=273 a10=190 h=0,988,2,0,2,2,0,0,0,3,0,0
+   module 08:40:01.043: br grab 138 s=46 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:01.144: ble t=50050 posts=5244 wakes=5311 fold=68 ev=2655 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 08:40:01.345: br grab 139 s=46 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:01.746: br grab 140 s=46 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 35 min 0 max 103
+   module 08:40:01.946: br s=47 n=111792 dbm=-403/-41/-40 r2=531b adv=270 advdbm=-40 ag=270 agdbm=-403/-41/-40 rt=20-55/19-27 1841531b k111792 g10=273 a10=190 h=0,988,2,0,2,2,0,0,0,3,0,0
+   module 08:40:02.047: br grab 141 s=47 mode 1 ms 0 b4 00000001 v6 mean -32 mad10 30 min -43 max 0
+   module 08:40:02.348: br grab 142 s=47 mode 0 ms 0 b4 00000000 v7 mean 91 mad10 35 min 0 max 103
+   module 08:40:02.749: br grab 143 s=47 mode 1 ms 0 b4 00000001 v7 mean -34 mad10 27 min -43 max 0
+   module 08:40:02.949: br s=48 n=134240 dbm=-402/-41/-40 r2=531b adv=330 advdbm=-40 ag=330 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k134240 g10=273 a10=190 h=0,988,2,0,2,2,0,0,0,3,0,0
+   module 08:40:03.050: br grab 144 s=48 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:03.351: br grab 145 s=48 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:03.652: br grab 146 s=48 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:03.953: br s=49 n=138304 dbm=-402/-41/-40 r2=531c adv=326 advdbm=-40 ag=326 agdbm=-402/-41/-40 rt=20-55/19-27 1841531c k138304 g10=272 a10=190 h=0,989,2,0,2,2,0,0,0,3,0,0
+   module 08:40:04.053: br grab 147 s=49 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:04.354: br grab 148 s=49 mode 0 ms 0 b4 00000000 v10 mean 0 mad10 0 min 0 max 0
+   module 08:40:04.655: br grab 149 s=49 mode 1 ms 0 b4 00000001 v10 mean 0 mad10 0 min 0 max 0
+   module 08:40:04.956: br s=50 n=137008 dbm=-402/-41/-40 r2=531b adv=344 advdbm=-40 ag=344 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k137008 g10=273 a10=190 h=0,988,2,0,2,2,0,0,0,3,0,0
+   module 08:40:05.056: br grab 150 s=50 mode 0 ms 0 b4 00000000 v11 mean 91 mad10 31 min 0 max 100
+   module 08:40:05.357: br grab 151 s=50 mode 1 ms 0 b4 00000001 v11 mean -33 mad10 34 min -44 max 0
+   module 08:40:05.658: br grab 152 s=50 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:05.959: br s=51 n=134640 dbm=-402/-41/-40 r2=531b adv=334 advdbm=-40 ag=334 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k134640 g10=272 a10=190 h=0,988,2,0,2,2,0,0,0,3,0,0
+   module 08:40:06.060: br grab 153 s=51 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:06.361: br grab 154 s=51 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:40:06.662: br grab 155 s=51 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:40:06.962: br s=52 n=137376 dbm=-401/-41/-40 r2=531b adv=328 advdbm=-40 ag=328 agdbm=-401/-41/-40 rt=20-55/19-27 1841531c k137376 g10=272 a10=190 h=0,989,2,1,2,1,0,0,0,3,0,0
+   module 08:40:07.063: br grab 156 s=52 mode 0 ms 0 b4 00000000 v14 mean 0 mad10 0 min 0 max 0
+   module 08:40:07.364: br grab 157 s=52 mode 1 ms 0 b4 00000001 v14 mean 0 mad10 0 min 0 max 0
+   module 08:40:07.665: br grab 158 s=52 mode 0 ms 0 b4 00000000 v15 mean 93 mad10 37 min 0 max 105
+   module 08:40:07.966: br s=53 n=136880 dbm=-401/-41/-40 r2=531b adv=312 advdbm=-40 ag=311 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k136880 g10=272 a10=190 h=0,989,2,1,1,2,0,0,0,2,0,0
+   module 08:40:08.066: br grab 159 s=53 mode 1 ms 0 b4 00000001 v15 mean -33 mad10 30 min -42 max 0
+   module 08:40:08.367: br grab 160 s=53 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:40:08.668: br grab 161 s=53 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:40:08.969: br s=54 n=136848 dbm=-401/-41/-40 r2=531b adv=319 advdbm=-40 ag=318 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k136848 g10=272 a10=190 h=0,989,2,1,2,1,0,0,0,3,0,0
+   module 08:40:09.069: br grab 162 s=54 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:40:09.370: br grab 163 s=54 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:40:09.671: br grab 164 s=54 mode 0 ms 0 b4 00000000 v2 mean 92 mad10 30 min 0 max 101
+   module 08:40:09.972: br s=55 n=137568 dbm=-401/-41/-40 r2=531b adv=314 advdbm=-40 ag=312 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k137568 g10=272 a10=190 h=0,989,2,1,1,1,0,0,0,3,0,0
+   module 08:40:10.072: br grab 165 s=55 mode 1 ms 0 b4 00000001 v2 mean 0 mad10 0 min 0 max 0
+   module 08:40:10.373: br grab 166 s=55 mode 0 ms 0 b4 00000000 v3 mean 92 mad10 30 min 0 max 102
+   module 08:40:10.674: br grab 167 s=55 mode 1 ms 0 b4 00000001 v3 mean -51 mad10 40 min -65 max 0
+   module 08:40:10.975: br s=56 n=135824 dbm=-401/-41/-40 r2=531b adv=325 advdbm=-40 ag=325 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k135824 g10=272 a10=190 h=0,989,2,0,2,1,0,0,0,3,0,0
+   module 08:40:11.075: br grab 168 s=56 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:11.176: ble t=60049 posts=11553 wakes=11710 fold=158 ev=5855 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 08:40:11.376: br grab 169 s=56 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:11.677: br grab 170 s=56 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:11.978: br s=57 n=111680 dbm=-401/-41/-40 r2=531b adv=281 advdbm=-40 ag=281 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k111680 g10=272 a10=190 h=0,989,2,0,2,1,0,0,0,3,0,0
+   module 08:40:12.078: br grab 171 s=57 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:12.379: br grab 172 s=57 mode 0 ms 0 b4 00000000 v6 mean 0 mad10 0 min 0 max 0
+   module 08:40:12.680: br grab 173 s=57 mode 1 ms 0 b4 00000001 v6 mean 0 mad10 0 min 0 max 0
+   module 08:40:12.981: br s=58 n=138256 dbm=-402/-41/-40 r2=531b adv=327 advdbm=-40 ag=326 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k138256 g10=272 a10=190 h=0,989,2,1,1,2,0,0,0,3,0,0
+   module 08:40:13.081: br grab 174 s=58 mode 0 ms 0 b4 00000000 v7 mean 92 mad10 33 min 0 max 103
+   module 08:40:13.382: br grab 175 s=58 mode 1 ms 0 b4 00000001 v7 mean -39 mad10 34 min -49 max 0
+   module 08:40:13.683: br grab 176 s=58 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:13.984: br s=59 n=135936 dbm=-401/-41/-40 r2=531b adv=321 advdbm=-40 ag=321 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k135936 g10=272 a10=190 h=0,989,2,1,2,2,0,0,0,3,0,0
+   module 08:40:14.084: br grab 177 s=59 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:14.385: br grab 178 s=59 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:14.686: br grab 179 s=59 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:14.987: br s=60 n=138704 dbm=-402/-41/-40 r2=531b adv=314 advdbm=-40 ag=314 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k138704 g10=272 a10=190 h=0,989,2,1,2,2,0,0,0,2,0,0
+   module 08:40:14.987: br dev 0 id=f18f t=0 len=31 n=173 rssi=-40 name=
+   module 08:40:15.087: br dev 1 id=075f t=3 len=7 n=6912 rssi=-40 name=AG7EW
+   module 08:40:15.088: br dev more 0
+   module 08:40:15.188: br grab 180 s=60 mode 0 ms 1 b4 00000000 v10 mean 93 mad10 34 min 0 max 105
+   module 08:40:15.489: br grab 181 s=60 mode 1 ms 0 b4 00000001 v10 mean 0 mad10 0 min 0 max 0
+   module 08:40:15.890: br grab 182 s=60 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 34 min 0 max 104
+   module 08:40:15.990: br s=61 n=117024 dbm=-401/-41/-40 r2=531b adv=266 advdbm=-40 ag=265 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k117024 g10=272 a10=190 h=0,989,2,0,2,1,0,0,0,3,0,0
+   module 08:40:16.191: br grab 183 s=61 mode 1 ms 0 b4 00000001 v11 mean -38 mad10 32 min -48 max 0
+   module 08:40:16.492: br grab 184 s=61 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:16.793: br grab 185 s=61 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:16.994: br s=62 n=136576 dbm=-401/-41/-40 r2=531b adv=311 advdbm=-40 ag=311 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k136576 g10=271 a10=190 h=0,962,29,0,2,1,0,0,0,3,0,0
+   module 08:40:17.194: br grab 186 s=62 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:40:17.495: br grab 187 s=62 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:40:17.796: br grab 188 s=62 mode 0 ms 0 b4 00000000 v14 mean 0 mad10 0 min 0 max 0
+   module 08:40:17.997: br s=63 n=136656 dbm=-401/-41/-40 r2=531b adv=340 advdbm=-40 ag=340 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k136656 g10=272 a10=190 h=0,989,2,1,2,1,0,0,0,3,0,0
+   module 08:40:18.097: br grab 189 s=63 mode 1 ms 0 b4 00000001 v14 mean 0 mad10 0 min 0 max 0
+   module 08:40:18.499: br grab 190 s=63 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 30 min 0 max 102
+   module 08:40:18.800: br grab 191 s=63 mode 1 ms 0 b4 00000001 v15 mean -33 mad10 35 min -44 max 0
+   module 08:40:19.000: br s=64 n=135728 dbm=-402/-41/-40 r2=531b adv=306 advdbm=-40 ag=306 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k135728 g10=273 a10=190 h=0,989,2,0,2,1,0,0,0,3,0,0
+   module 08:40:19.101: br grab 192 s=64 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:40:19.502: br grab 193 s=64 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:40:19.803: br grab 194 s=64 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:40:20.003: br s=65 n=137760 dbm=-402/-41/-40 r2=531b adv=340 advdbm=-40 ag=340 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k137760 g10=272 a10=190 h=0,989,2,0,2,1,0,0,0,3,0,0
+   module 08:40:20.104: br grab 195 s=65 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:40:20.405: br grab 196 s=65 mode 0 ms 0 b4 00000000 v2 mean 0 mad10 0 min 0 max 0
+   module 08:40:20.806: br grab 197 s=65 mode 1 ms 0 b4 00000001 v2 mean 0 mad10 0 min 0 max 0
+   module 08:40:21.007: br s=66 n=138448 dbm=-401/-41/-40 r2=531b adv=321 advdbm=-40 ag=321 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k138448 g10=272 a10=190 h=0,989,2,1,2,2,0,0,0,3,0,0
+   module 08:40:21.107: br grab 198 s=66 mode 0 ms 0 b4 00000000 v3 mean 93 mad10 38 min 0 max 106
+   module 08:40:21.207: ble t=70091 posts=17716 wakes=17956 fold=241 ev=8978 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 08:40:21.408: br grab 199 s=66 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 30 min -43 max 0
+   module 08:40:21.709: br grab 200 s=66 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:22.010: br s=67 n=109360 dbm=-401/-41/-40 r2=531b adv=272 advdbm=-40 ag=272 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k109360 g10=271 a10=190 h=0,990,2,1,2,1,0,0,0,2,0,0
+   module 08:40:22.110: br grab 201 s=67 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:22.411: br grab 202 s=67 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:22.712: br grab 203 s=67 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:23.013: br s=68 n=137760 dbm=-401/-41/-40 r2=531c adv=341 advdbm=-40 ag=341 agdbm=-401/-41/-40 rt=20-55/19-27 1841531c k137760 g10=272 a10=190 h=0,989,2,1,1,2,0,0,0,2,0,0
+   module 08:40:23.113: br grab 204 s=68 mode 0 ms 0 b4 00000000 v6 mean 93 mad10 30 min 0 max 102
+   module 08:40:23.414: br grab 205 s=68 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 27 min -42 max 0
+   module 08:40:23.715: br grab 206 s=68 mode 0 ms 0 b4 00000000 v7 mean 92 mad10 38 min 0 max 108
+   module 08:40:24.016: br s=69 n=135008 dbm=-402/-41/-40 r2=531c adv=316 advdbm=-40 ag=316 agdbm=-402/-41/-40 rt=20-55/19-27 1841531c k135008 g10=272 a10=190 h=0,988,2,0,2,2,0,0,0,3,0,0
+   module 08:40:24.117: br grab 207 s=69 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 30 min -41 max 0
+   module 08:40:24.418: br grab 208 s=69 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:24.719: br grab 209 s=69 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:25.020: br s=70 n=137056 dbm=-402/-41/-40 r2=531b adv=322 advdbm=-40 ag=322 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k137056 g10=272 a10=190 h=0,989,2,1,2,1,0,0,0,3,0,0
+   module 08:40:25.120: br grab 210 s=70 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:25.421: br grab 211 s=70 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:25.722: br grab 212 s=70 mode 0 ms 0 b4 00000000 v10 mean 0 mad10 0 min 0 max 0
+   module 08:40:26.023: br s=71 n=137936 dbm=-402/-41/-40 r2=531b adv=328 advdbm=-40 ag=328 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k137936 g10=272 a10=190 h=0,988,2,0,2,2,0,0,0,3,0,0
+   module 08:40:26.123: br grab 213 s=71 mode 1 ms 0 b4 00000001 v10 mean 0 mad10 0 min 0 max 0
+   module 08:40:26.424: br grab 214 s=71 mode 0 ms 0 b4 00000000 v11 mean 102 mad10 35 min 0 max 112
+   module 08:40:26.725: br grab 215 s=71 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 31 min -45 max 0
+   module 08:40:27.026: br s=72 n=134800 dbm=-401/-41/-40 r2=531b adv=322 advdbm=-40 ag=322 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k134800 g10=272 a10=190 h=0,989,2,1,2,1,0,0,0,3,0,0
+   module 08:40:27.126: br grab 216 s=72 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:27.427: br grab 217 s=72 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:27.728: br grab 218 s=72 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:40:28.029: br s=73 n=137760 dbm=-401/-41/-40 r2=531b adv=318 advdbm=-40 ag=318 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k137760 g10=272 a10=190 h=0,989,2,1,2,1,0,0,0,3,0,0
+   module 08:40:28.129: br grab 219 s=73 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:40:28.430: br grab 220 s=73 mode 0 ms 0 b4 00000000 v14 mean 0 mad10 0 min 0 max 0
+   module 08:40:28.731: br grab 221 s=73 mode 1 ms 0 b4 00000001 v14 mean -33 mad10 28 min -42 max 0
+   module 08:40:29.032: br s=74 n=136016 dbm=-401/-41/-40 r2=531b adv=327 advdbm=-40 ag=327 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k136016 g10=272 a10=190 h=0,988,2,1,2,2,0,0,0,3,0,0
+   module 08:40:29.133: br grab 222 s=74 mode 0 ms 0 b4 00000000 v15 mean 93 mad10 35 min 0 max 104
+   module 08:40:29.433: br grab 223 s=74 mode 1 ms 0 b4 00000001 v15 mean -33 mad10 28 min -42 max 0
+   module 08:40:29.734: br grab 224 s=74 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:40:30.035: br s=75 n=135632 dbm=-401/-41/-40 r2=531b adv=316 advdbm=-40 ag=316 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k135632 g10=271 a10=190 h=0,989,2,1,2,2,0,0,0,2,0,0
+   module 08:40:30.035: br grab 225 s=75 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:40:30.436: br grab 226 s=75 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:40:30.737: br grab 227 s=75 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:40:31.038: br s=76 n=138688 dbm=-402/-41/-40 r2=531b adv=315 advdbm=-40 ag=314 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k138688 g10=272 a10=190 h=0,989,2,0,2,2,0,0,0,3,0,0
+   module 08:40:31.038: br grab 228 s=76 mode 0 ms 0 b4 00000000 v2 mean 0 mad10 0 min 0 max 0
+   module 08:40:31.239: ble t=80091 posts=23990 wakes=24313 fold=324 ev=12156 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 08:40:31.439: br grab 229 s=76 mode 1 ms 0 b4 00000001 v2 mean -34 mad10 36 min -45 max 0
+   module 08:40:31.740: br grab 230 s=76 mode 0 ms 0 b4 00000000 v3 mean 92 mad10 34 min 0 max 103
+   module 08:40:32.041: br s=77 n=109680 dbm=-402/-41/-40 r2=531b adv=260 advdbm=-40 ag=260 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k109680 g10=272 a10=190 h=0,989,2,0,2,1,0,0,0,3,0,0
+   module 08:40:32.041: br grab 231 s=77 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 31 min -46 max 0
+   module 08:40:32.443: br grab 232 s=77 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:32.744: br grab 233 s=77 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:33.044: br s=78 n=137264 dbm=-401/-41/-40 r2=531b adv=316 advdbm=-40 ag=316 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k137264 g10=272 a10=190 h=0,989,2,1,2,2,0,0,0,3,0,0
+   module 08:40:33.045: br grab 234 s=78 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:33.446: br grab 235 s=78 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:33.747: br grab 236 s=78 mode 0 ms 0 b4 00000000 v6 mean 0 mad10 0 min 0 max 0
+   module 08:40:34.047: br s=79 n=138128 dbm=-401/-41/-40 r2=531b adv=329 advdbm=-40 ag=327 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k138128 g10=271 a10=190 h=0,989,2,1,2,2,0,0,0,3,0,0
+   module 08:40:34.047: br grab 237 s=79 mode 1 ms 0 b4 00000001 v6 mean 0 mad10 0 min 0 max 0
+   module 08:40:34.449: br grab 238 s=79 mode 0 ms 0 b4 00000000 v7 mean 130 mad10 44 min 0 max 145
+   module 08:40:34.750: br grab 239 s=79 mode 1 ms 0 b4 00000001 v7 mean -39 mad10 43 min -53 max 0
+   module 08:40:35.050: br s=80 n=135264 dbm=-402/-41/-40 r2=531b adv=333 advdbm=-40 ag=333 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k135264 g10=272 a10=190 h=0,989,2,1,2,2,0,0,0,3,0,0
+   module 08:40:35.050: br dev 0 id=f18f t=0 len=31 n=177 rssi=-40 name=
+   module 08:40:35.151: br dev 1 id=075f t=3 len=7 n=13207 rssi=-40 name=AG7EW
+   module 08:40:35.151: br dev more 0
+   module 08:40:35.251: br grab 240 s=80 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:35.552: br grab 241 s=80 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:35.853: br grab 242 s=80 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:36.053: br s=81 n=116960 dbm=-401/-41/-40 r2=531c adv=274 advdbm=-40 ag=273 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k116960 g10=272 a10=190 h=0,990,2,1,2,1,0,0,0,3,0,0
+   module 08:40:36.154: br grab 243 s=81 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:36.555: br grab 244 s=81 mode 0 ms 0 b4 00000000 v10 mean 0 mad10 0 min 0 max 0
+   module 08:40:36.856: br grab 245 s=81 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 30 min -44 max 0
+   module 08:40:37.057: br s=82 n=136288 dbm=-402/-41/-40 r2=531c adv=321 advdbm=-40 ag=321 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k136288 g10=272 a10=190 h=0,988,2,1,2,1,0,0,0,3,0,0
+   module 08:40:37.157: br grab 246 s=82 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 32 min 0 max 101
+   module 08:40:37.558: br grab 247 s=82 mode 1 ms 0 b4 00000001 v11 mean -52 mad10 47 min -64 max 0
+   module 08:40:37.859: br grab 248 s=82 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:38.060: br s=83 n=134880 dbm=-402/-41/-40 r2=531b adv=328 advdbm=-40 ag=328 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k134880 g10=272 a10=190 h=0,988,2,0,2,2,0,0,0,2,0,0
+   module 08:40:38.160: br grab 249 s=83 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:38.461: br grab 250 s=83 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:40:38.862: br grab 251 s=83 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:40:39.063: br s=84 n=137536 dbm=-402/-41/-40 r2=531c adv=320 advdbm=-40 ag=320 agdbm=-402/-41/-40 rt=20-55/19-27 1841531c k137536 g10=273 a10=190 h=0,989,2,0,2,1,0,0,0,3,0,0
+   module 08:40:39.163: br grab 252 s=84 mode 0 ms 0 b4 00000000 v14 mean 0 mad10 0 min 0 max 0
+   module 08:40:39.464: br grab 253 s=84 mode 1 ms 0 b4 00000001 v14 mean 0 mad10 0 min 0 max 0
+   module 08:40:39.865: br grab 254 s=84 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 32 min 0 max 102
+   module 08:40:40.066: br s=85 n=136112 dbm=-401/-41/-40 r2=531b adv=328 advdbm=-40 ag=328 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k136112 g10=272 a10=190 h=0,989,2,1,2,1,0,0,0,2,0,0
+   module 08:40:40.166: br grab 255 s=85 mode 1 ms 0 b4 00000001 v15 mean -38 mad10 35 min -48 max 0
+   module 08:40:40.467: br grab 256 s=85 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:40:40.769: br grab 257 s=85 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:40:41.069: br s=86 n=136688 dbm=-402/-41/-40 r2=531b adv=325 advdbm=-40 ag=325 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k136688 g10=272 a10=190 h=0,990,2,1,2,1,0,0,0,2,0,0
+   module 08:40:41.170: br grab 258 s=86 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:40:41.270: ble t=90140 posts=30182 wakes=30594 fold=413 ev=15297 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 08:40:41.471: br grab 259 s=86 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:40:41.772: br grab 260 s=86 mode 0 ms 0 b4 00000000 v2 mean 0 mad10 0 min 0 max 0
+   module 08:40:42.073: br s=87 n=111888 dbm=-401/-41/-40 r2=531b adv=263 advdbm=-40 ag=263 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k111888 g10=272 a10=190 h=0,989,1,1,2,2,0,0,0,3,0,0
+   module 08:40:42.073: br grab 261 s=87 mode 1 ms 0 b4 00000001 v2 mean 0 mad10 0 min 0 max 0
+   module 08:40:42.475: br grab 262 s=87 mode 0 ms 0 b4 00000000 v3 mean 103 mad10 36 min 0 max 114
+   module 08:40:42.776: br grab 263 s=87 mode 1 ms 0 b4 00000001 v3 mean -33 mad10 30 min -42 max 0
+   module 08:40:43.076: br s=88 n=137296 dbm=-402/-41/-40 r2=531b adv=285 advdbm=-40 ag=285 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k137296 g10=273 a10=190 h=0,990,2,0,1,1,0,0,0,2,0,0
+   module 08:40:43.076: br grab 264 s=88 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:43.478: br grab 265 s=88 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:43.779: br grab 266 s=88 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:44.079: br s=89 n=138208 dbm=-401/-41/-40 r2=531b adv=328 advdbm=-40 ag=328 agdbm=-401/-41/-40 rt=20-55/19-27 1841531c k138208 g10=272 a10=190 h=0,989,2,1,1,1,0,0,0,2,0,0
+   module 08:40:44.080: br grab 267 s=89 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:44.481: br grab 268 s=89 mode 0 ms 0 b4 00000000 v6 mean 0 mad10 0 min 0 max 0
+   module 08:40:44.782: br grab 269 s=89 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 32 min -46 max 0
+   module 08:40:45.082: br s=90 n=137712 dbm=-402/-41/-40 r2=531b adv=304 advdbm=-40 ag=304 agdbm=-402/-41/-40 rt=20-55/19-27 1841531c k137712 g10=272 a10=190 h=0,989,2,0,2,2,0,0,0,3,0,0
+   module 08:40:45.083: br grab 270 s=90 mode 0 ms 0 b4 00000000 v7 mean 91 mad10 30 min 0 max 101
+   module 08:40:45.484: br grab 271 s=90 mode 1 ms 0 b4 00000001 v7 mean -38 mad10 43 min -52 max 0
+   module 08:40:45.785: br grab 272 s=90 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:46.086: br s=91 n=135728 dbm=-402/-41/-40 r2=531c adv=327 advdbm=-40 ag=327 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k135728 g10=272 a10=190 h=0,988,2,0,2,2,0,0,0,3,0,0
+   module 08:40:46.086: br grab 273 s=91 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:46.487: br grab 274 s=91 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:46.788: br grab 275 s=91 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:47.089: br s=92 n=138080 dbm=-401/-41/-40 r2=531b adv=331 advdbm=-40 ag=331 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k138080 g10=272 a10=190 h=0,989,2,0,2,1,0,0,0,2,0,0
+   module 08:40:47.090: br grab 276 s=92 mode 0 ms 0 b4 00000000 v10 mean 0 mad10 0 min 0 max 0
+   module 08:40:47.491: br grab 277 s=92 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 25 min -42 max 0
+   module 08:40:47.792: br grab 278 s=92 mode 0 ms 0 b4 00000000 v11 mean 101 mad10 35 min 0 max 113
+   module 08:40:47.993: br s=93 n=135264 dbm=-402/-41/-40 r2=531c adv=311 advdbm=-40 ag=311 agdbm=-401/-41/-40 rt=20-55/19-27 1841531b k135264 g10=272 a10=190 h=0,989,2,0,2,1,0,0,0,3,0,0
+   module 08:40:48.093: br grab 279 s=93 mode 1 ms 0 b4 00000001 v11 mean -33 mad10 37 min -44 max 0
+   module 08:40:48.494: br grab 280 s=93 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:48.795: br grab 281 s=93 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:48.996: br s=94 n=136096 dbm=-402/-41/-40 r2=531b adv=325 advdbm=-40 ag=325 agdbm=-402/-41/-40 rt=20-55/19-27 1841531b k136096 g10=272 a10=190 h=0,989,2,0,2,2,0,0,0,3,0,0
+   module 08:40:49.097: br grab 282 s=94 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:40:49.498: br grab 283 s=94 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:40:49.799: br grab 284 s=94 mode 0 ms 0 b4 00000000 v14 mean 0 mad10 0 min 0 max 0
+   module 08:40:50.000: br s=95 n=137728 dbm=-402/-41/-40 r2=531c adv=319 advdbm=-40 ag=319 agdbm=-402/-41/-40 rt=20-55/19-27 1841531c k137728 g10=272 a10=190 h=0,988,2,0,2,2,0,0,0,3,0,0
+   module 08:40:50.100: br grab 285 s=95 mode 1 ms 0 b4 00000001 v14 mean -33 mad10 30 min -44 max 0
+   module 08:40:50.502: br grab 286 s=95 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 29 min 0 max 101
+   module 08:40:50.803: br grab 287 s=95 mode 1 ms 0 b4 00000001 v15 mean -38 mad10 36 min -47 max 0
+   module 08:40:51.004: br s=96 n=133760 dbm=-402/-41/-40 r2=531c adv=321 advdbm=-40 ag=321 agdbm=-402/-41/-40 rt=20-55/19-27 1841531c k133760 g10=272 a10=190 h=0,988,2,0,2,2,0,0,0,3,0,0
+   module 08:40:51.104: br grab 288 s=96 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:40:51.204: ble t=100140 posts=36322 wakes=36822 fold=501 ev=18411 evt=00000010 last=043e1302 heap=9880 irq=000000c0
+   module 08:40:51.405: br grab 289 s=96 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:40:51.806: br grab 290 s=96 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:40:52.007: br s=97 n=111968 dbm=-402/-41/-40 r2=531c adv=259 advdbm=-40 ag=259 agdbm=-402/-41/-40 rt=20-55/19-27 1841531c k111968 g10=273 a10=190 h=0,988,3,0,2,1,0,0,0,3,0,0
+   module 08:40:52.108: br grab 291 s=97 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:40:52.408: br grab 292 s=97 mode 0 ms 0 b4 00000000 v2 mean 0 mad10 0 min 0 max 0
+   module 08:40:52.810: br grab 293 s=97 mode 1 ms 0 b4 00000001 v2 mean -35 mad10 28 min -46 max 0
+   module 08:40:53.011: br s=98 n=136976 dbm=-402/-41/-40 r2=531c adv=323 advdbm=-40 ag=323 agdbm=-402/-41/-40 rt=20-55/19-27 1841531c k136976 g10=272 a10=190 h=0,989,2,1,2,2,0,0,0,3,0,0
+   module 08:40:53.111: br grab 294 s=98 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 37 min 0 max 106
+   module 08:40:53.412: br grab 295 s=98 mode 1 ms 0 b4 00000001 v3 mean -33 mad10 35 min -43 max 0
+   module 08:40:53.813: br grab 296 s=98 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:54.014: br s=99 n=150048 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=3 agdbm=-403/-41/-40 rt=20-55/19-27 1841531c k150048 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:40:54.114: br grab 297 s=99 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:40:54.415: br grab 298 s=99 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:54.816: br grab 299 s=99 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:40:55.017: br s=100 n=153856 dbm=-401/-41/-40 r2=531b adv=1 advdbm=-41 ag=0 rt=20-55/19-27 1841531b k153856 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:40:55.117: br dev 0 id=f18f t=0 len=31 n=181 rssi=-40 name=
+   module 08:40:55.117: br dev 1 id=075f t=3 len=7 n=18801 rssi=-40 name=AG7EW
+   module 08:40:55.117: br dev more 0
+   module 08:40:55.217: br grab 300 s=100 mode 0 ms 1 b4 00000000 v6 mean 92 mad10 37 min 0 max 105
+   module 08:40:55.518: br grab 301 s=100 mode 1 ms 0 b4 00000001 v6 mean -33 mad10 28 min -42 max 0
+   module 08:40:55.919: br grab 302 s=100 mode 0 ms 0 b4 00000000 v7 mean 92 mad10 31 min 0 max 101
+   module 08:40:56.020: br s=101 n=128944 dbm=-400/-40/-40 r2=531b adv=1 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k128944 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:40:56.220: br grab 303 s=101 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 34 min -42 max 0
+   module 08:40:56.521: br grab 304 s=101 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:56.922: br grab 305 s=101 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:40:57.022: br s=102 n=156352 dbm=-400/-40/-40 r2=531b adv=1 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156352 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:40:57.222: br grab 306 s=102 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:57.523: br grab 307 s=102 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:40:57.924: br grab 308 s=102 mode 0 ms 0 b4 00000000 v10 mean 91 mad10 33 min 0 max 100
+   module 08:40:58.025: br s=103 n=156624 dbm=-400/-40/-40 r2=531b adv=1 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156624 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:40:58.225: br grab 309 s=103 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 28 min -42 max 0
+   module 08:40:58.526: br grab 310 s=103 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 33 min 0 max 100
+   module 08:40:58.926: br grab 311 s=103 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 28 min -43 max 0
+   module 08:40:59.027: br s=104 n=153008 dbm=-400/-40/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153008 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:40:59.227: br grab 312 s=104 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:59.527: br grab 313 s=104 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:40:59.828: br grab 314 s=104 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:00.028: br s=105 n=156976 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156976 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:00.229: br grab 315 s=105 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:00.531: br grab 316 s=105 mode 0 ms 0 b4 00000000 v14 mean 92 mad10 30 min 0 max 101
+   module 08:41:00.832: br grab 317 s=105 mode 1 ms 0 b4 00000001 v14 mean -33 mad10 28 min -42 max 0
+   module 08:41:01.033: br s=106 n=154464 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k154464 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:01.234: br grab 318 s=106 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 30 min 0 max 102
+   module 08:41:01.335: ble t=110200 posts=37485 wakes=38002 fold=518 ev=19001 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:41:01.535: br grab 319 s=106 mode 1 ms 0 b4 00000001 v15 mean -34 mad10 27 min -43 max 0
+   module 08:41:01.836: br grab 320 s=106 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:02.037: br s=107 n=125120 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k125120 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:02.238: br grab 321 s=107 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:02.540: br grab 322 s=107 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:02.841: br grab 323 s=107 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:03.042: br s=108 n=157808 dbm=-403/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157808 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:03.143: br grab 324 s=108 mode 0 ms 0 b4 00000000 v2 mean 92 mad10 30 min 0 max 101
+   module 08:41:03.544: br grab 325 s=108 mode 1 ms 0 b4 00000001 v2 mean -34 mad10 28 min -41 max 0
+   module 08:41:03.846: br grab 326 s=108 mode 0 ms 0 b4 00000000 v3 mean 92 mad10 29 min 0 max 102
+   module 08:41:04.047: br s=109 n=154112 dbm=-400/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k154112 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:04.147: br grab 327 s=109 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 27 min -43 max 0
+   module 08:41:04.549: br grab 328 s=109 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:04.850: br grab 329 s=109 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:05.051: br s=110 n=156464 dbm=-402/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156464 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:05.151: br grab 330 s=110 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:05.453: br grab 331 s=110 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:05.854: br grab 332 s=110 mode 0 ms 0 b4 00000000 v6 mean 92 mad10 31 min 0 max 102
+   module 08:41:06.055: br s=111 n=156672 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156672 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:06.156: br grab 333 s=111 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 28 min -42 max 0
+   module 08:41:06.457: br grab 334 s=111 mode 0 ms 0 b4 00000000 v7 mean 92 mad10 29 min 0 max 101
+   module 08:41:06.859: br grab 335 s=111 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 31 min -42 max 0
+   module 08:41:07.060: br s=112 n=153824 dbm=-401/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153824 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:07.161: br grab 336 s=112 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:41:07.462: br grab 337 s=112 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:41:07.763: br grab 338 s=112 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:41:08.065: br s=113 n=157824 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157824 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:08.165: br grab 339 s=113 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:41:08.467: br grab 340 s=113 mode 0 ms 0 b4 00000000 v10 mean 91 mad10 31 min 0 max 101
+   module 08:41:08.768: br grab 341 s=113 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 26 min -42 max 0
+   module 08:41:09.069: br s=114 n=154672 dbm=-405/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k154672 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:09.170: br grab 342 s=114 mode 0 ms 0 b4 00000000 v11 mean 90 mad10 30 min 0 max 98
+   module 08:41:09.471: br grab 343 s=114 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 27 min -41 max 0
+   module 08:41:09.772: br grab 344 s=114 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:41:10.073: br s=115 n=154704 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k154704 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:10.174: br grab 345 s=115 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:41:10.476: br grab 346 s=115 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:10.777: br grab 347 s=115 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:11.078: br s=116 n=156960 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156960 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:11.179: br grab 348 s=116 mode 0 ms 0 b4 00000000 v14 mean 91 mad10 31 min 0 max 100
+   module 08:41:11.280: ble t=120200 posts=37583 wakes=38100 fold=518 ev=19050 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:41:11.481: br grab 349 s=116 mode 1 ms 0 b4 00000001 v14 mean -34 mad10 27 min -43 max 0
+   module 08:41:11.782: br grab 350 s=116 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 31 min 0 max 101
+   module 08:41:12.083: br s=117 n=123872 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k123872 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:12.184: br grab 351 s=117 mode 1 ms 0 b4 00000001 v15 mean -33 mad10 29 min -42 max 0
+   module 08:41:12.485: br grab 352 s=117 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:12.786: br grab 353 s=117 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:13.088: br s=118 n=156160 dbm=-404/-41/-40 r2=531c adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156160 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:13.088: br grab 354 s=118 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:13.489: br grab 355 s=118 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:13.790: br grab 356 s=118 mode 0 ms 0 b4 00000000 v2 mean 92 mad10 31 min 0 max 102
+   module 08:41:14.091: br s=119 n=156688 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156688 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:14.091: br grab 357 s=119 mode 1 ms 0 b4 00000001 v2 mean -33 mad10 26 min -41 max 0
+   module 08:41:14.493: br grab 358 s=119 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 30 min 0 max 99
+   module 08:41:14.794: br grab 359 s=119 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 27 min -41 max 0
+   module 08:41:15.095: br s=120 n=154144 dbm=-400/-41/-40 r2=531c adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154144 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:15.096: br dev 0 id=f18f t=0 len=31 n=266 rssi=-40 name=
+   module 08:41:15.196: br dev 1 id=075f t=3 len=7 n=18801 rssi=-40 name=AG7EW
+   module 08:41:15.196: br dev more 0
+   module 08:41:15.297: br grab 360 s=120 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:15.598: br grab 361 s=120 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:15.899: br grab 362 s=120 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:16.100: br s=121 n=128656 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k128656 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:16.201: br grab 363 s=121 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:16.603: br grab 364 s=121 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 31 min 0 max 100
+   module 08:41:16.904: br grab 365 s=121 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 29 min -42 max 0
+   module 08:41:17.105: br s=122 n=155120 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155120 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:17.206: br grab 366 s=122 mode 0 ms 0 b4 00000000 v7 mean 90 mad10 30 min 0 max 100
+   module 08:41:17.607: br grab 367 s=122 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 28 min -41 max 0
+   module 08:41:17.909: br grab 368 s=122 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:41:18.110: br s=123 n=155248 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k155248 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:18.210: br grab 369 s=123 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:41:18.512: br grab 370 s=123 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:41:18.913: br grab 371 s=123 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:41:19.114: br s=124 n=157808 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157808 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:19.215: br grab 372 s=124 mode 0 ms 0 b4 00000000 v10 mean 91 mad10 29 min 0 max 99
+   module 08:41:19.516: br grab 373 s=124 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 28 min -42 max 0
+   module 08:41:19.918: br grab 374 s=124 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 31 min 0 max 103
+   module 08:41:20.018: br s=125 n=153584 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k153584 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:20.219: br grab 375 s=125 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 27 min -43 max 0
+   module 08:41:20.520: br grab 376 s=125 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:41:20.922: br grab 377 s=125 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:41:21.022: br s=126 n=155568 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155568 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:21.223: br grab 378 s=126 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:21.324: ble t=130209 posts=37678 wakes=38196 fold=519 ev=19098 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:41:21.525: br grab 379 s=126 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:21.826: br grab 380 s=126 mode 0 ms 0 b4 00000000 v14 mean 91 mad10 30 min 0 max 101
+   module 08:41:22.027: br s=127 n=126416 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k126416 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:22.228: br grab 381 s=127 mode 1 ms 0 b4 00000001 v14 mean -34 mad10 27 min -41 max 0
+   module 08:41:22.529: br grab 382 s=127 mode 0 ms 0 b4 00000000 v15 mean 91 mad10 32 min 0 max 100
+   module 08:41:22.831: br grab 383 s=127 mode 1 ms 0 b4 00000001 v15 mean -33 mad10 28 min -41 max 0
+   module 08:41:23.031: br s=128 n=153008 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153008 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:23.232: br grab 384 s=128 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:23.533: br grab 385 s=128 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:23.835: br grab 386 s=128 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:24.036: br s=129 n=157840 dbm=-403/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157840 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:24.237: br grab 387 s=129 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:24.538: br grab 388 s=129 mode 0 ms 0 b4 00000000 v2 mean 91 mad10 34 min 0 max 101
+   module 08:41:24.840: br grab 389 s=129 mode 1 ms 0 b4 00000001 v2 mean -33 mad10 29 min -41 max 0
+   module 08:41:25.040: br s=130 n=155248 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k155248 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:25.141: br grab 390 s=130 mode 0 ms 0 b4 00000000 v3 mean 92 mad10 30 min 0 max 101
+   module 08:41:25.542: br grab 391 s=130 mode 1 ms 0 b4 00000001 v3 mean -33 mad10 28 min -42 max 0
+   module 08:41:25.843: br grab 392 s=130 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:26.044: br s=131 n=155264 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k155264 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:26.145: br grab 393 s=131 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:26.547: br grab 394 s=131 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:26.848: br grab 395 s=131 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:27.049: br s=132 n=157808 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k157808 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:27.149: br grab 396 s=132 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 31 min 0 max 101
+   module 08:41:27.451: br grab 397 s=132 mode 1 ms 0 b4 00000001 v6 mean -33 mad10 26 min -41 max 0
+   module 08:41:27.853: br grab 398 s=132 mode 0 ms 0 b4 00000000 v7 mean 91 mad10 30 min 0 max 100
+   module 08:41:28.054: br s=133 n=154160 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154160 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:28.154: br grab 399 s=133 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 28 min -42 max 0
+   module 08:41:28.455: br grab 400 s=133 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:41:28.857: br grab 401 s=133 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:41:29.058: br s=134 n=156400 dbm=-403/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156400 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:29.159: br grab 402 s=134 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:41:29.460: br grab 403 s=134 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:41:29.762: br grab 404 s=134 mode 0 ms 0 b4 00000000 v10 mean 92 mad10 32 min 0 max 101
+   module 08:41:30.063: br s=135 n=156384 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156384 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:30.164: br grab 405 s=135 mode 1 ms 0 b4 00000001 v10 mean -33 mad10 28 min -42 max 0
+   module 08:41:30.465: br grab 406 s=135 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 31 min 0 max 102
+   module 08:41:30.867: br grab 407 s=135 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 27 min -43 max 0
+   module 08:41:31.068: br s=136 n=153008 dbm=-405/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k153008 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:31.168: br grab 408 s=136 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:41:31.369: ble t=140208 posts=37776 wakes=38294 fold=519 ev=19147 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:41:31.470: br grab 409 s=136 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:41:31.771: br grab 410 s=136 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:32.072: br s=137 n=127600 dbm=-401/-41/-40 r2=531c adv=4 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k127600 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:32.173: br grab 411 s=137 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:32.474: br grab 412 s=137 mode 0 ms 0 b4 00000000 v14 mean 92 mad10 31 min 0 max 102
+   module 08:41:32.776: br grab 413 s=137 mode 1 ms 0 b4 00000001 v14 mean -33 mad10 28 min -41 max 0
+   module 08:41:33.077: br s=138 n=154432 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k154432 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:33.178: br grab 414 s=138 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 30 min 0 max 101
+   module 08:41:33.479: br grab 415 s=138 mode 1 ms 0 b4 00000001 v15 mean -33 mad10 27 min -41 max 0
+   module 08:41:33.780: br grab 416 s=138 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:34.081: br s=139 n=154704 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k154704 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:34.182: br grab 417 s=139 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:34.483: br grab 418 s=139 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:34.785: br grab 419 s=139 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:35.086: br s=140 n=157792 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157792 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:35.086: br dev 0 id=f18f t=0 len=31 n=364 rssi=-40 name=
+   module 08:41:35.187: br dev 1 id=075f t=3 len=7 n=18801 rssi=-40 name=AG7EW
+   module 08:41:35.187: br dev more 0
+   module 08:41:35.288: br grab 420 s=140 mode 0 ms 0 b4 00000000 v2 mean 92 mad10 30 min 0 max 101
+   module 08:41:35.589: br grab 421 s=140 mode 1 ms 0 b4 00000001 v2 mean -34 mad10 27 min -42 max 0
+   module 08:41:35.991: br grab 422 s=140 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 32 min 0 max 101
+   module 08:41:36.091: br s=141 n=128720 dbm=-400/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k128720 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:36.292: br grab 423 s=141 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 28 min -42 max 0
+   module 08:41:36.594: br grab 424 s=141 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:36.895: br grab 425 s=141 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:37.096: br s=142 n=156144 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156144 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:37.297: br grab 426 s=142 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:37.598: br grab 427 s=142 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:37.899: br grab 428 s=142 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 33 min 0 max 100
+   module 08:41:38.100: br s=143 n=156688 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156688 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:38.301: br grab 429 s=143 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 28 min -43 max 0
+   module 08:41:38.603: br grab 430 s=143 mode 0 ms 0 b4 00000000 v7 mean 92 mad10 31 min 0 max 101
+   module 08:41:38.904: br grab 431 s=143 mode 1 ms 0 b4 00000001 v7 mean -34 mad10 29 min -42 max 0
+   module 08:41:39.105: br s=144 n=153856 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153856 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:39.206: br grab 432 s=144 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:41:39.607: br grab 433 s=144 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:41:39.909: br grab 434 s=144 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:41:40.110: br s=145 n=157856 dbm=-403/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157856 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:40.210: br grab 435 s=145 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:41:40.612: br grab 436 s=145 mode 0 ms 0 b4 00000000 v10 mean 92 mad10 29 min 0 max 102
+   module 08:41:40.913: br grab 437 s=145 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 28 min -43 max 0
+   module 08:41:41.114: br s=146 n=154672 dbm=-401/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154672 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:41.215: br grab 438 s=146 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 31 min 0 max 102
+   module 08:41:41.315: ble t=150234 posts=37872 wakes=38390 fold=519 ev=19195 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:41:41.617: br grab 439 s=146 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 28 min -42 max 0
+   module 08:41:41.918: br grab 440 s=146 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:41:42.119: br s=147 n=124848 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k124848 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:42.220: br grab 441 s=147 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:41:42.521: br grab 442 s=147 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:42.923: br grab 443 s=147 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:43.124: br s=148 n=157024 dbm=-402/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157024 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:43.224: br grab 444 s=148 mode 0 ms 0 b4 00000000 v14 mean 92 mad10 30 min 0 max 101
+   module 08:41:43.526: br grab 445 s=148 mode 1 ms 0 b4 00000001 v14 mean -33 mad10 29 min -42 max 0
+   module 08:41:43.927: br grab 446 s=148 mode 0 ms 0 b4 00000000 v15 mean 93 mad10 32 min 0 max 104
+   module 08:41:44.128: br s=149 n=153280 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153280 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:44.229: br grab 447 s=149 mode 1 ms 0 b4 00000001 v15 mean -34 mad10 27 min -42 max 0
+   module 08:41:44.530: br grab 448 s=149 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:44.831: br grab 449 s=149 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:45.133: br s=150 n=156096 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156096 g10=271 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:45.233: br grab 450 s=150 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:45.535: br grab 451 s=150 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:45.836: br grab 452 s=150 mode 0 ms 0 b4 00000000 v2 mean 91 mad10 31 min 0 max 100
+   module 08:41:46.138: br s=151 n=156672 dbm=-404/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156672 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:46.238: br grab 453 s=151 mode 1 ms 0 b4 00000001 v2 mean -34 mad10 29 min -43 max 0
+   module 08:41:46.539: br grab 454 s=151 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 31 min 0 max 100
+   module 08:41:46.841: br grab 455 s=151 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 28 min -42 max 0
+   module 08:41:47.142: br s=152 n=153872 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153872 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:47.243: br grab 456 s=152 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:47.544: br grab 457 s=152 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:47.846: br grab 458 s=152 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:48.046: br s=153 n=157824 dbm=-405/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k157824 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:48.147: br grab 459 s=153 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:48.549: br grab 460 s=153 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 31 min 0 max 101
+   module 08:41:48.850: br grab 461 s=153 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 28 min -41 max 0
+   module 08:41:49.051: br s=154 n=155312 dbm=-404/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155312 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:49.152: br grab 462 s=154 mode 0 ms 0 b4 00000000 v7 mean 91 mad10 30 min 0 max 101
+   module 08:41:49.554: br grab 463 s=154 mode 1 ms 0 b4 00000001 v7 mean -34 mad10 27 min -43 max 0
+   module 08:41:49.855: br grab 464 s=154 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:41:50.056: br s=155 n=155248 dbm=-404/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155248 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:50.156: br grab 465 s=155 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:41:50.458: br grab 466 s=155 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:41:50.860: br grab 467 s=155 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:41:51.060: br s=156 n=157872 dbm=-403/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157872 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:51.161: br grab 468 s=156 mode 0 ms 0 b4 00000000 v10 mean 91 mad10 31 min 0 max 100
+   module 08:41:51.362: ble t=160234 posts=37968 wakes=38486 fold=519 ev=19243 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:41:51.563: br grab 469 s=156 mode 1 ms 0 b4 00000001 v10 mean -33 mad10 28 min -42 max 0
+   module 08:41:51.864: br grab 470 s=156 mode 0 ms 0 b4 00000000 v11 mean 91 mad10 29 min 0 max 101
+   module 08:41:52.065: br s=157 n=123872 dbm=-403/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k123872 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:52.166: br grab 471 s=157 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 29 min -43 max 0
+   module 08:41:52.467: br grab 472 s=157 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:41:52.868: br grab 473 s=157 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:41:53.069: br s=158 n=155536 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155536 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:53.170: br grab 474 s=158 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:53.471: br grab 475 s=158 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:41:53.872: br grab 476 s=158 mode 0 ms 0 b4 00000000 v14 mean 90 mad10 32 min 0 max 101
+   module 08:41:54.072: br s=159 n=155824 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k155824 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:54.173: br grab 477 s=159 mode 1 ms 0 b4 00000001 v14 mean -34 mad10 27 min -44 max 0
+   module 08:41:54.475: br grab 478 s=159 mode 0 ms 0 b4 00000000 v15 mean 90 mad10 32 min 0 max 99
+   module 08:41:54.876: br grab 479 s=159 mode 1 ms 0 b4 00000001 v15 mean -33 mad10 27 min -41 max 0
+   module 08:41:55.077: br s=160 n=153296 dbm=-405/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153296 g10=274 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:55.178: br dev 0 id=f18f t=0 len=31 n=460 rssi=-40 name=
+   module 08:41:55.178: br dev 1 id=075f t=3 len=7 n=18801 rssi=-40 name=AG7EW
+   module 08:41:55.178: br dev more 0
+   module 08:41:55.278: br grab 480 s=160 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:55.680: br grab 481 s=160 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:41:55.981: br grab 482 s=160 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:56.082: br s=161 n=128720 dbm=-400/-40/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k128720 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:56.283: br grab 483 s=161 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:41:56.584: br grab 484 s=161 mode 0 ms 0 b4 00000000 v2 mean 91 mad10 30 min 0 max 101
+   module 08:41:56.986: br grab 485 s=161 mode 1 ms 0 b4 00000001 v2 mean -33 mad10 28 min -41 max 0
+   module 08:41:57.087: br s=162 n=155072 dbm=-407/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k155072 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:57.287: br grab 486 s=162 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 32 min 0 max 101
+   module 08:41:57.589: br grab 487 s=162 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 28 min -42 max 0
+   module 08:41:57.990: br grab 488 s=162 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:58.091: br s=163 n=155280 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155280 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:58.292: br grab 489 s=163 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:41:58.593: br grab 490 s=163 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:58.894: br grab 491 s=163 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:41:59.095: br s=164 n=157776 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157776 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:41:59.296: br grab 492 s=164 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 29 min 0 max 100
+   module 08:41:59.598: br grab 493 s=164 mode 1 ms 0 b4 00000001 v6 mean -33 mad10 29 min -41 max 0
+   module 08:41:59.899: br grab 494 s=164 mode 0 ms 0 b4 00000000 v7 mean 91 mad10 32 min 0 max 102
+   module 08:42:00.100: br s=165 n=154176 dbm=-407/-41/-40 r2=531c adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k154176 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:00.301: br grab 495 s=165 mode 1 ms 0 b4 00000001 v7 mean -34 mad10 26 min -42 max 0
+   module 08:42:00.602: br grab 496 s=165 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:00.904: br grab 497 s=165 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:01.104: br s=166 n=156400 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156400 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:01.306: br grab 498 s=166 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:01.406: ble t=170249 posts=38066 wakes=38584 fold=519 ev=19292 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:42:01.607: br grab 499 s=166 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:01.909: br grab 500 s=166 mode 0 ms 0 b4 00000000 v10 mean 90 mad10 47 min 0 max 104
+   module 08:42:02.109: br s=167 n=126944 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k126944 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:02.210: br grab 501 s=167 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 27 min -43 max 0
+   module 08:42:02.612: br grab 502 s=167 mode 0 ms 0 b4 00000000 v11 mean 91 mad10 31 min 0 max 100
+   module 08:42:02.913: br grab 503 s=167 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 28 min -42 max 0
+   module 08:42:03.114: br s=168 n=153008 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153008 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:03.214: br grab 504 s=168 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:03.616: br grab 505 s=168 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:03.918: br grab 506 s=168 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:04.119: br s=169 n=156944 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156944 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:04.219: br grab 507 s=169 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:04.520: br grab 508 s=169 mode 0 ms 0 b4 00000000 v14 mean 91 mad10 31 min 0 max 103
+   module 08:42:04.922: br grab 509 s=169 mode 1 ms 0 b4 00000001 v14 mean -33 mad10 28 min -41 max 0
+   module 08:42:05.123: br s=170 n=154432 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154432 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:05.224: br grab 510 s=170 mode 0 ms 0 b4 00000000 v15 mean 91 mad10 29 min 0 max 101
+   module 08:42:05.525: br grab 511 s=170 mode 1 ms 0 b4 00000001 v15 mean -34 mad10 28 min -43 max 0
+   module 08:42:05.927: br grab 512 s=170 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:06.128: br s=171 n=154704 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154704 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:06.228: br grab 513 s=171 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:06.530: br grab 514 s=171 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:42:06.831: br grab 515 s=171 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:42:07.132: br s=172 n=157808 dbm=-400/-40/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k157808 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:07.233: br grab 516 s=172 mode 0 ms 0 b4 00000000 v2 mean 91 mad10 31 min 0 max 102
+   module 08:42:07.534: br grab 517 s=172 mode 1 ms 0 b4 00000001 v2 mean -33 mad10 27 min -42 max 0
+   module 08:42:07.835: br grab 518 s=172 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 30 min 0 max 101
+   module 08:42:08.137: br s=173 n=154160 dbm=-400/-41/-40 r2=531c adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k154160 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:08.237: br grab 519 s=173 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 29 min -43 max 0
+   module 08:42:08.539: br grab 520 s=173 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:42:08.840: br grab 521 s=173 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:42:09.141: br s=174 n=156416 dbm=-408/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156416 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:09.242: br grab 522 s=174 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:42:09.543: br grab 523 s=174 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:42:09.845: br grab 524 s=174 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 32 min 0 max 101
+   module 08:42:10.146: br s=175 n=156656 dbm=-406/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156656 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:10.146: br grab 525 s=175 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 28 min -43 max 0
+   module 08:42:10.548: br grab 526 s=175 mode 0 ms 0 b4 00000000 v7 mean 91 mad10 32 min 0 max 100
+   module 08:42:10.849: br grab 527 s=175 mode 1 ms 0 b4 00000001 v7 mean -34 mad10 28 min -42 max 0
+   module 08:42:11.150: br s=176 n=153856 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k153856 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:11.151: br grab 528 s=176 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:11.351: ble t=180248 posts=38162 wakes=38680 fold=519 ev=19340 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:42:11.552: br grab 529 s=176 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:11.854: br grab 530 s=176 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:12.155: br s=177 n=128416 dbm=-403/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k128416 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:12.155: br grab 531 s=177 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:12.557: br grab 532 s=177 mode 0 ms 0 b4 00000000 v10 mean 92 mad10 32 min 0 max 102
+   module 08:42:12.858: br grab 533 s=177 mode 1 ms 0 b4 00000001 v10 mean -33 mad10 28 min -42 max 0
+   module 08:42:13.159: br s=178 n=154720 dbm=-405/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154720 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:13.159: br grab 534 s=178 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 32 min 0 max 102
+   module 08:42:13.561: br grab 535 s=178 mode 1 ms 0 b4 00000001 v11 mean -33 mad10 29 min -41 max 0
+   module 08:42:13.862: br grab 536 s=178 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:14.063: br s=179 n=154416 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154416 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:14.164: br grab 537 s=179 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:14.566: br grab 538 s=179 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:14.867: br grab 539 s=179 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:15.168: br s=180 n=156960 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156960 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:15.169: br dev 0 id=f18f t=0 len=31 n=557 rssi=-40 name=
+   module 08:42:15.269: br dev 1 id=075f t=3 len=7 n=18801 rssi=-40 name=AG7EW
+   module 08:42:15.269: br dev more 0
+   module 08:42:15.369: br grab 540 s=180 mode 0 ms 0 b4 00000000 v14 mean 91 mad10 31 min 0 max 101
+   module 08:42:15.671: br grab 541 s=180 mode 1 ms 0 b4 00000001 v14 mean -33 mad10 29 min -42 max 0
+   module 08:42:15.972: br grab 542 s=180 mode 0 ms 0 b4 00000000 v15 mean 91 mad10 31 min 0 max 100
+   module 08:42:16.173: br s=181 n=129008 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k129008 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:16.374: br grab 543 s=181 mode 1 ms 0 b4 00000001 v15 mean -34 mad10 28 min -43 max 0
+   module 08:42:16.675: br grab 544 s=181 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:16.977: br grab 545 s=181 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:17.178: br s=182 n=156064 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156064 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:17.278: br grab 546 s=182 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:42:17.680: br grab 547 s=182 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:42:17.981: br grab 548 s=182 mode 0 ms 0 b4 00000000 v2 mean 92 mad10 32 min 0 max 103
+   module 08:42:18.182: br s=183 n=156656 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156656 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:18.283: br grab 549 s=183 mode 1 ms 0 b4 00000001 v2 mean -33 mad10 29 min -41 max 0
+   module 08:42:18.685: br grab 550 s=183 mode 0 ms 0 b4 00000000 v3 mean 92 mad10 29 min 0 max 100
+   module 08:42:18.986: br grab 551 s=183 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 27 min -43 max 0
+   module 08:42:19.187: br s=184 n=153920 dbm=-401/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k153920 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:19.288: br grab 552 s=184 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:42:19.589: br grab 553 s=184 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:42:19.991: br grab 554 s=184 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:42:20.192: br s=185 n=157792 dbm=-406/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157792 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:20.293: br grab 555 s=185 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:42:20.594: br grab 556 s=185 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 31 min 0 max 100
+   module 08:42:20.995: br grab 557 s=185 mode 1 ms 0 b4 00000001 v6 mean -33 mad10 27 min -41 max 0
+   module 08:42:21.196: br s=186 n=155232 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155232 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:21.297: br grab 558 s=186 mode 0 ms 0 b4 00000000 v7 mean 91 mad10 32 min 0 max 102
+   module 08:42:21.397: ble t=190284 posts=38260 wakes=38778 fold=519 ev=19389 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:42:21.598: br grab 559 s=186 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 28 min -41 max 0
+   module 08:42:21.900: br grab 560 s=186 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:22.100: br s=187 n=125824 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k125824 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:22.301: br grab 561 s=187 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:22.602: br grab 562 s=187 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:22.904: br grab 563 s=187 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:23.105: br s=188 n=157808 dbm=-400/-40/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157808 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:23.306: br grab 564 s=188 mode 0 ms 0 b4 00000000 v10 mean 91 mad10 30 min 0 max 101
+   module 08:42:23.607: br grab 565 s=188 mode 1 ms 0 b4 00000001 v10 mean -32 mad10 30 min -40 max 0
+   module 08:42:23.909: br grab 566 s=188 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 30 min 0 max 100
+   module 08:42:24.109: br s=189 n=153312 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153312 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:24.310: br grab 567 s=189 mode 1 ms 0 b4 00000001 v11 mean -33 mad10 29 min -44 max 0
+   module 08:42:24.611: br grab 568 s=189 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:24.912: br grab 569 s=189 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:25.113: br s=190 n=155568 dbm=-404/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155568 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:25.214: br grab 570 s=190 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:25.616: br grab 571 s=190 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:25.917: br grab 572 s=190 mode 0 ms 0 b4 00000000 v14 mean 92 mad10 33 min 0 max 102
+   module 08:42:26.118: br s=191 n=155840 dbm=-400/-40/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155840 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:26.218: br grab 573 s=191 mode 1 ms 0 b4 00000001 v14 mean -33 mad10 28 min -41 max 0
+   module 08:42:26.620: br grab 574 s=191 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 31 min 0 max 101
+   module 08:42:26.921: br grab 575 s=191 mode 1 ms 0 b4 00000001 v15 mean -34 mad10 26 min -42 max 0
+   module 08:42:27.122: br s=192 n=153072 dbm=-400/-40/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153072 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:27.223: br grab 576 s=192 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:27.624: br grab 577 s=192 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:27.926: br grab 578 s=192 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:42:28.126: br s=193 n=157808 dbm=-400/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157808 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:28.227: br grab 579 s=193 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:42:28.529: br grab 580 s=193 mode 0 ms 0 b4 00000000 v2 mean 92 mad10 31 min 0 max 102
+   module 08:42:28.930: br grab 581 s=193 mode 1 ms 0 b4 00000001 v2 mean -34 mad10 29 min -41 max 0
+   module 08:42:29.131: br s=194 n=155312 dbm=-400/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155312 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:29.232: br grab 582 s=194 mode 0 ms 0 b4 00000000 v3 mean 92 mad10 30 min 0 max 101
+   module 08:42:29.533: br grab 583 s=194 mode 1 ms 0 b4 00000001 v3 mean -33 mad10 28 min -42 max 0
+   module 08:42:29.935: br grab 584 s=194 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:42:30.135: br s=195 n=155232 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k155232 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:30.236: br grab 585 s=195 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:42:30.537: br grab 586 s=195 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:42:30.839: br grab 587 s=195 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:42:31.140: br s=196 n=157872 dbm=-404/-41/-40 r2=531c adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157872 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:31.241: br grab 588 s=196 mode 0 ms 0 b4 00000000 v6 mean 92 mad10 31 min 0 max 101
+   module 08:42:31.442: ble t=200284 posts=38354 wakes=38872 fold=519 ev=19436 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:42:31.542: br grab 589 s=196 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 26 min -42 max 0
+   module 08:42:31.944: br grab 590 s=196 mode 0 ms 0 b4 00000000 v7 mean 92 mad10 32 min 0 max 101
+   module 08:42:32.145: br s=197 n=124704 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k124704 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:32.246: br grab 591 s=197 mode 1 ms 0 b4 00000001 v7 mean -34 mad10 27 min -42 max 0
+   module 08:42:32.547: br grab 592 s=197 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:32.848: br grab 593 s=197 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:33.150: br s=198 n=156384 dbm=-401/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156384 g10=271 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:33.250: br grab 594 s=198 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:33.552: br grab 595 s=198 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:33.853: br grab 596 s=198 mode 0 ms 0 b4 00000000 v10 mean 92 mad10 30 min 0 max 100
+   module 08:42:34.154: br s=199 n=156368 dbm=-403/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156368 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:34.255: br grab 597 s=199 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 28 min -41 max 0
+   module 08:42:34.556: br grab 598 s=199 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 30 min 0 max 101
+   module 08:42:34.857: br grab 599 s=199 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 27 min -42 max 0
+   module 08:42:35.159: br s=200 n=153024 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153024 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:35.159: br dev 0 id=f18f t=0 len=31 n=653 rssi=-40 name=
+   module 08:42:35.259: br dev 1 id=075f t=3 len=7 n=18801 rssi=-40 name=AG7EW
+   module 08:42:35.259: br dev more 0
+   module 08:42:35.360: br grab 600 s=200 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:35.661: br grab 601 s=200 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:36.062: br grab 602 s=200 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:36.163: br s=201 n=128720 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k128720 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:36.364: br grab 603 s=201 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:36.665: br grab 604 s=201 mode 0 ms 0 b4 00000000 v14 mean 92 mad10 30 min 0 max 101
+   module 08:42:36.967: br grab 605 s=201 mode 1 ms 0 b4 00000001 v14 mean -34 mad10 27 min -43 max 0
+   module 08:42:37.167: br s=202 n=154192 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154192 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:37.368: br grab 606 s=202 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 32 min 0 max 101
+   module 08:42:37.670: br grab 607 s=202 mode 1 ms 0 b4 00000001 v15 mean -34 mad10 27 min -42 max 0
+   module 08:42:37.971: br grab 608 s=202 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:38.172: br s=203 n=154704 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154704 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:38.373: br grab 609 s=203 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:38.675: br grab 610 s=203 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:42:38.976: br grab 611 s=203 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:42:39.177: br s=204 n=157840 dbm=-402/-41/-40 r2=531c adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157840 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:39.277: br grab 612 s=204 mode 0 ms 0 b4 00000000 v2 mean 91 mad10 29 min 0 max 99
+   module 08:42:39.679: br grab 613 s=204 mode 1 ms 0 b4 00000001 v2 mean -34 mad10 28 min -42 max 0
+   module 08:42:39.981: br grab 614 s=204 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 33 min 0 max 102
+   module 08:42:40.181: br s=205 n=154400 dbm=-403/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154400 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:40.282: br grab 615 s=205 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 26 min -43 max 0
+   module 08:42:40.684: br grab 616 s=205 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:42:40.985: br grab 617 s=205 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:42:41.186: br s=206 n=156400 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156400 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:41.286: br grab 618 s=206 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:42:41.387: ble t=210307 posts=38452 wakes=38970 fold=519 ev=19485 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:42:41.588: br grab 619 s=206 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:42:41.990: br grab 620 s=206 mode 0 ms 0 b4 00000000 v6 mean 91 mad10 32 min 0 max 102
+   module 08:42:42.191: br s=207 n=127200 dbm=-402/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k127200 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:42.291: br grab 621 s=207 mode 1 ms 0 b4 00000001 v6 mean -33 mad10 28 min -41 max 0
+   module 08:42:42.593: br grab 622 s=207 mode 0 ms 0 b4 00000000 v7 mean 92 mad10 31 min 0 max 101
+   module 08:42:42.994: br grab 623 s=207 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 29 min -41 max 0
+   module 08:42:43.195: br s=208 n=153840 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153840 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:43.296: br grab 624 s=208 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:43.597: br grab 625 s=208 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:43.999: br grab 626 s=208 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:44.200: br s=209 n=157776 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157776 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:44.301: br grab 627 s=209 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:44.602: br grab 628 s=209 mode 0 ms 0 b4 00000000 v10 mean 92 mad10 30 min 0 max 102
+   module 08:42:44.903: br grab 629 s=209 mode 1 ms 0 b4 00000001 v10 mean -33 mad10 27 min -42 max 0
+   module 08:42:45.205: br s=210 n=154704 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154704 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:45.305: br grab 630 s=210 mode 0 ms 0 b4 00000000 v11 mean 92 mad10 31 min 0 max 101
+   module 08:42:45.606: br grab 631 s=210 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 28 min -44 max 0
+   module 08:42:45.908: br grab 632 s=210 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:46.209: br s=211 n=154432 dbm=-407/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k154432 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:46.310: br grab 633 s=211 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:46.611: br grab 634 s=211 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:46.912: br grab 635 s=211 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:47.213: br s=212 n=157024 dbm=-400/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=21-55/19-27 1841531c k157024 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:47.314: br grab 636 s=212 mode 0 ms 0 b4 00000000 v14 mean 92 mad10 31 min 0 max 101
+   module 08:42:47.615: br grab 637 s=212 mode 1 ms 0 b4 00000001 v14 mean -34 mad10 26 min -42 max 0
+   module 08:42:47.917: br grab 638 s=212 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 29 min 0 max 102
+   module 08:42:48.118: br s=213 n=153296 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153296 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:48.319: br grab 639 s=213 mode 1 ms 0 b4 00000001 v15 mean -33 mad10 30 min -46 max 0
+   module 08:42:48.620: br grab 640 s=213 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:48.922: br grab 641 s=213 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:49.123: br s=214 n=156128 dbm=-406/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156128 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:49.223: br grab 642 s=214 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:42:49.625: br grab 643 s=214 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:42:49.926: br grab 644 s=214 mode 0 ms 0 b4 00000000 v2 mean 91 mad10 31 min 0 max 101
+   module 08:42:50.127: br s=215 n=156640 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156640 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:50.228: br grab 645 s=215 mode 1 ms 0 b4 00000001 v2 mean -34 mad10 30 min -43 max 0
+   module 08:42:50.629: br grab 646 s=215 mode 0 ms 0 b4 00000000 v3 mean 92 mad10 30 min 0 max 101
+   module 08:42:50.931: br grab 647 s=215 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 29 min -43 max 0
+   module 08:42:51.132: br s=216 n=153856 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k153856 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:51.232: br grab 648 s=216 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:42:51.433: ble t=220306 posts=38548 wakes=39066 fold=519 ev=19533 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:42:51.534: br grab 649 s=216 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:42:51.935: br grab 650 s=216 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:42:52.136: br s=217 n=128384 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k128384 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:52.237: br grab 651 s=217 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:42:52.538: br grab 652 s=217 mode 0 ms 0 b4 00000000 v6 mean 92 mad10 32 min 0 max 100
+   module 08:42:52.940: br grab 653 s=217 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 28 min -44 max 0
+   module 08:42:53.141: br s=218 n=155248 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155248 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:53.241: br grab 654 s=218 mode 0 ms 0 b4 00000000 v7 mean 92 mad10 31 min 0 max 100
+   module 08:42:53.543: br grab 655 s=218 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 27 min -41 max 0
+   module 08:42:53.945: br grab 656 s=218 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:54.146: br s=219 n=155264 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155264 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:54.246: br grab 657 s=219 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:42:54.547: br grab 658 s=219 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:54.949: br grab 659 s=219 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:42:55.150: br s=220 n=157872 dbm=-400/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157872 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:55.251: br dev 0 id=f18f t=0 len=31 n=750 rssi=-40 name=
+   module 08:42:55.251: br dev 1 id=075f t=3 len=7 n=18801 rssi=-40 name=AG7EW
+   module 08:42:55.251: br dev more 0
+   module 08:42:55.352: br grab 660 s=220 mode 0 ms 0 b4 00000000 v10 mean 92 mad10 33 min 0 max 101
+   module 08:42:55.754: br grab 661 s=220 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 27 min -42 max 0
+   module 08:42:56.055: br grab 662 s=220 mode 0 ms 0 b4 00000000 v11 mean 91 mad10 33 min 0 max 101
+   module 08:42:56.155: br s=221 n=128928 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k128928 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:56.356: br grab 663 s=221 mode 1 ms 0 b4 00000001 v11 mean -33 mad10 30 min -42 max 0
+   module 08:42:56.758: br grab 664 s=221 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:57.060: br grab 665 s=221 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:42:57.160: br s=222 n=155568 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155568 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:57.361: br grab 666 s=222 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:57.662: br grab 667 s=222 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:42:58.064: br grab 668 s=222 mode 0 ms 0 b4 00000000 v14 mean 0 mad10 0 min 0 max 0
+   module 08:42:58.165: br s=223 n=156976 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156976 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:58.366: br grab 669 s=223 mode 1 ms 0 b4 00000001 v14 mean -34 mad10 28 min -42 max 0
+   module 08:42:58.667: br grab 670 s=223 mode 0 ms 0 b4 00000000 v15 mean 92 mad10 30 min 0 max 101
+   module 08:42:59.069: br grab 671 s=223 mode 1 ms 0 b4 00000001 v15 mean -34 mad10 28 min -42 max 0
+   module 08:42:59.169: br s=224 n=153008 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k153008 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:42:59.370: br grab 672 s=224 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:59.672: br grab 673 s=224 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:42:59.973: br grab 674 s=224 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:43:00.174: br s=225 n=157792 dbm=-407/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k157792 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:00.375: br grab 675 s=225 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:43:00.676: br grab 676 s=225 mode 0 ms 0 b4 00000000 v2 mean 92 mad10 32 min 0 max 102
+   module 08:43:00.978: br grab 677 s=225 mode 1 ms 0 b4 00000001 v2 mean -33 mad10 27 min -40 max 0
+   module 08:43:01.179: br s=226 n=155264 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k155264 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:01.380: br grab 678 s=226 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 29 min 0 max 99
+   module 08:43:01.480: ble t=230342 posts=38645 wakes=39164 fold=520 ev=19582 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:43:01.681: br grab 679 s=226 mode 1 ms 0 b4 00000001 v3 mean -34 mad10 26 min -41 max 0
+   module 08:43:01.983: br grab 680 s=226 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:43:02.184: br s=227 n=126096 dbm=-401/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k126096 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:02.284: br grab 681 s=227 mode 1 ms 0 b4 00000001 v4 mean 0 mad10 0 min 0 max 0
+   module 08:43:02.686: br grab 682 s=227 mode 0 ms 0 b4 00000000 v5 mean 0 mad10 0 min 0 max 0
+   module 08:43:02.988: br grab 683 s=227 mode 1 ms 0 b4 00000001 v5 mean 0 mad10 0 min 0 max 0
+   module 08:43:03.188: br s=228 n=157808 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=21-55/19-27 1841531b k157808 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:03.289: br grab 684 s=228 mode 0 ms 0 b4 00000000 v6 mean 93 mad10 29 min 0 max 102
+   module 08:43:03.691: br grab 685 s=228 mode 1 ms 0 b4 00000001 v6 mean -34 mad10 26 min -42 max 0
+   module 08:43:03.992: br grab 686 s=228 mode 0 ms 0 b4 00000000 v7 mean 92 mad10 31 min 0 max 103
+   module 08:43:04.193: br s=229 n=154112 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154112 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:04.293: br grab 687 s=229 mode 1 ms 0 b4 00000001 v7 mean -33 mad10 26 min -41 max 0
+   module 08:43:04.695: br grab 688 s=229 mode 0 ms 0 b4 00000000 v8 mean 0 mad10 0 min 0 max 0
+   module 08:43:04.996: br grab 689 s=229 mode 1 ms 0 b4 00000001 v8 mean 0 mad10 0 min 0 max 0
+   module 08:43:05.197: br s=230 n=156400 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k156400 g10=272 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:05.297: br grab 690 s=230 mode 0 ms 0 b4 00000000 v9 mean 0 mad10 0 min 0 max 0
+   module 08:43:05.599: br grab 691 s=230 mode 1 ms 0 b4 00000001 v9 mean 0 mad10 0 min 0 max 0
+   module 08:43:06.000: br grab 692 s=230 mode 0 ms 0 b4 00000000 v10 mean 92 mad10 32 min 0 max 101
+   module 08:43:06.201: br s=231 n=156336 dbm=-402/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156336 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:06.302: br grab 693 s=231 mode 1 ms 0 b4 00000001 v10 mean -34 mad10 28 min -42 max 0
+   module 08:43:06.603: br grab 694 s=231 mode 0 ms 0 b4 00000000 v11 mean 91 mad10 30 min 0 max 101
+   module 08:43:07.005: br grab 695 s=231 mode 1 ms 0 b4 00000001 v11 mean -34 mad10 26 min -42 max 0
+   module 08:43:07.206: br s=232 n=153072 dbm=-401/-41/-40 r2=531b adv=4 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k153072 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:07.306: br grab 696 s=232 mode 0 ms 0 b4 00000000 v12 mean 0 mad10 0 min 0 max 0
+   module 08:43:07.608: br grab 697 s=232 mode 1 ms 0 b4 00000001 v12 mean 0 mad10 0 min 0 max 0
+   module 08:43:07.909: br grab 698 s=232 mode 0 ms 0 b4 00000000 v13 mean 0 mad10 0 min 0 max 0
+   module 08:43:08.210: br s=233 n=156976 dbm=-405/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k156976 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:08.311: br grab 699 s=233 mode 1 ms 0 b4 00000001 v13 mean 0 mad10 0 min 0 max 0
+   module 08:43:08.612: br grab 700 s=233 mode 0 ms 0 b4 00000000 v14 mean 91 mad10 33 min 0 max 100
+   module 08:43:08.914: br grab 701 s=233 mode 1 ms 0 b4 00000001 v14 mean -34 mad10 28 min -44 max 0
+   module 08:43:09.215: br s=234 n=154448 dbm=-403/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531c k154448 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:09.316: br grab 702 s=234 mode 0 ms 0 b4 00000000 v15 mean 91 mad10 31 min 0 max 100
+   module 08:43:09.617: br grab 703 s=234 mode 1 ms 0 b4 00000001 v15 mean -34 mad10 27 min -43 max 0
+   module 08:43:09.918: br grab 704 s=234 mode 0 ms 0 b4 00000000 v0 mean 0 mad10 0 min 0 max 0
+   module 08:43:10.219: br s=235 n=154704 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k154704 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:10.320: br grab 705 s=235 mode 1 ms 0 b4 00000001 v0 mean 0 mad10 0 min 0 max 0
+   module 08:43:10.621: br grab 706 s=235 mode 0 ms 0 b4 00000000 v1 mean 0 mad10 0 min 0 max 0
+   module 08:43:10.922: br grab 707 s=235 mode 1 ms 0 b4 00000001 v1 mean 0 mad10 0 min 0 max 0
+   module 08:43:11.223: br s=236 n=157808 dbm=-404/-41/-40 r2=531b adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k157808 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:11.324: br grab 708 s=236 mode 0 ms 0 b4 00000000 v2 mean 90 mad10 30 min 0 max 99
+   module 08:43:11.424: ble t=240341 posts=38743 wakes=39262 fold=520 ev=19631 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:43:11.625: br grab 709 s=236 mode 1 ms 0 b4 00000001 v2 mean -33 mad10 27 min -43 max 0
+   module 08:43:11.927: br grab 710 s=236 mode 0 ms 0 b4 00000000 v3 mean 91 mad10 31 min 0 max 101
+   module 08:43:12.228: br s=237 n=124976 dbm=-407/-41/-40 r2=531c adv=5 advdbm=-40 ag=0 rt=20-55/19-27 1841531b k124976 g10=273 a10=190 h=0,999,0,0,0,0,0,0,0,0,0,0
+   module 08:43:12.329: br grab 711 s=237 mode 1 ms 0 b4 00000001 v3 mean -33 mad10 28 min -43 max 0
+   module 08:43:12.630: br grab 712 s=237 mode 0 ms 0 b4 00000000 v4 mean 0 mad10 0 min 0 max 0
+   module 08:43:12.831: br dev 0 id=f18f t=0 len=31 n=836 rssi=-40 name=
+   module 08:43:12.831: br dev 1 id=075f t=3 len=7 n=18801 rssi=-40 name=AG7EW
+   module 08:43:12.831: br dev more 0
+   module 08:43:12.932: br end adv=19637 ag=18801 drop=0
+   module 08:43:13.233: ble end t=242143 posts=38758 wakes=39275 fold=520 ev=19637 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 08:43:13.334: ble irq n=41634 rx=40467 evn=2334 icfg=02270500 was=02270400 ipm=0 lock=0 on=0000 pend=0000 fin=0 ck=0
+   module 08:43:13.434: ble rc 0 at 00000000 qfull 0 sem 1
+   module 08:43:13.535: ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0
+MODULE END 00000000 (1021 lines of its own, 472.8 s with the upload)
