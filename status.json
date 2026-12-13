@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-apps-4bd2263-c",
-   "who": "mini",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-apps-4bd2263-c",
+  "who": "mini",
+  "since": "2026-12-13T03:21:06Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-13T03:21:00Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "busy",
   "since": "2026-12-13T03:19:57Z"
  },
- "updated": "2026-12-13T03:21:00Z"
+ "updated": "2026-12-13T03:21:06Z"
 }
