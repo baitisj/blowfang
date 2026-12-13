@@ -1,0 +1,841 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06F sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=4245567 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=726 mv=7895 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "726",
+ "batt_mv": 7895,
+ "batt_n8": 181,
+ "batt_raw": 726,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -119,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06F",
+ "mod": "2",
+ "mon": "0",
+ "ms": "4245567",
+ "mv": "7895",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module btrx-z.m5u: 51072 bytes, serial 6B1EDCC9, 534 lines
+   running, serial 6B1EDCC9
+   module 18:02:26.721: ble up t=1314 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=4880 irq=000000c0
+   module 18:02:26.821: ble adv t=1415 posts=0 wakes=0 fold=0 ev=0 evt=00000000 last=00000000 heap=9760 irq=000000c0
+   module 18:02:26.922: ble irq n=0 rx=0 evn=0 icfg=00000700 was=00000400 ipm=0 lock=0 on=0000 pend=0000 fin=0 ck=0
+   module 18:02:27.022: ble cfg n=3 110:6r 93:29r 93:29w
+   module 18:02:27.022: ble osc was=33199ccb l=3 r=3 now=331ddccb cap=11
+   module 18:02:27.123: br armed 2402 patch 1 tab@ 0001c3ac
+   module 18:02:29.130: br shift 0 khz 0
+   module 18:02:29.131: br tab 2 000002f0 0641aaaa 00000096
+   module 18:02:29.131: br tab 2 000002f0 0641aaaa 00000096
+   module 18:02:29.131: br scan rc 0 frame 00020f18
+   module 18:02:30.135: br grab 0 s=0 mode 0 ms 0 b4 00000000
+   module 18:02:30.336: brw 000 0000005b 005b005f 00620060 00650065 00620062 005e0060 005e005e 005c005e 0064005b 005c005a 005a005d 005c005a 00580060 00630066 00630061 00640062 005c005b 005c005c 005c005b 005e005a 005c005b 00590059
+   module 18:02:30.537: brw 020 005a005e 005b005b 005e005b 005d0059 005f005e 005a005b 00630063 00630064 0060005e 00610063 005a005b 005a005b 0059005e 005d0059 005c005a 005a005a 005c005b 005d005d 005d0059 005f0060 005c0061 00630064
+   module 18:02:30.738: brw 040 005d005c 005b005f 005a005d 0062005d 0059005c 005b005c 005d005f 005a0058 005f0062 00630061 005b005f 00630065 0060005c 005c0061 0063005d 005c0059 005c0060 00600061 00580057 005a0057 0059005a 00590062
+   module 18:02:31.039: brw 060 0061005c 005e005b 0058005b 005b005c 0058005b 0061005e 005f0064 0063005c 00620061 005c005d 005b0059 005e0059 005f005d 0061005e 0061005d 005d0063 00630061 00630062 00620065 005f005a 005b005c 0059005d
+   module 18:02:31.240: brw 080 005b005c 005a005d 00640064 00610062 0066005d 005c0065 00630063 005e0060 00620061 005f0063 005d005d 005d005c 0060005e 005b0059 005f0063 0062005f 00600060 005d005d 005e0060 005e0064 005b0058 005a005d
+   module 18:02:31.440: brw 0a0 00650064 00640065 0064005e 0059005b 005c005c 0059005c 005f0056 0057005b 005a005d 005d005b 00630062 00630065 005f0060 00630064 005c005c 005b005b 005a0063 0061005b 005c005c 005d0059 005b005c 00620062
+   module 18:02:31.641: brw 0c0 005c005a 00590057 005b005d 005e005c 00610061 00620063 00660061 00620061 005e005f 005a0059 0059005f 0062005c 00610061 00640063 005b005e 00650063 00620063 0063005e 00600064 00600062 0061005f 005f0063
+   module 18:02:31.942: brw 0e0 005c005c 00620064 00640066 00660062 00620064 00620061 00620062 00620062 00640064 00620060 005c005e 005e0065 005e005e 005a0059 0057005b 005d005c 00620064 00640064 00650060 00640063 005c005a 005d005e
+   module 18:02:31.943: br s=1 n=229104 dbm=-401/-41/30 r2=531b adv=5 advdbm=-40 ag=0
+   module 18:02:32.043: br s=2 n=16 dbm=-400/-40/-40 r2=531b adv=3 advdbm=-39 ag=0
+   module 18:02:32.947: br grab 1 s=2 mode 1 ms 0 b4 00000001
+   module 18:02:33.148: brw 000 0000ffe0 ffddffdb ffddffda ffddffdb ffddffdc ffe3ffe5 ffe4ffe4 ffe3ffe4 ffe2ffdf ffdeffe0 ffdbffdc ffd8ffdf ffe2ffdb ffdcffdb ffddffdc ffdcffdb ffe0ffe1 ffe1ffdd ffddffdd ffdcffe1 ffe4ffe2 ffe1ffdd
+   module 18:02:33.349: brw 020 ffdeffe0 ffe1ffdf ffdfffe3 ffdaffda ffdaffd8 ffdbffe0 ffdeffde ffe1ffdc ffe1ffe1 ffdbffe1 ffe2ffdf ffe2ffe4 ffe2ffde ffdcffe0 ffe4ffe4 ffe3ffe2 ffe2ffdf ffe1ffe2 ffddffdd ffe2ffe3 ffe4ffdc ffd9ffd8
+   module 18:02:33.550: brw 040 ffddffd9 ffddffe0 ffe3ffdb ffdfffe4 ffe3ffe1 ffe2ffe1 ffe0ffe3 ffddffd9 ffd9ffda ffd7ffdb ffdeffdd ffdaffd8 ffddffde ffdcffdd ffdeffdb ffdbffdb ffd9ffd9 ffdbffe0 ffe0ffdf ffdfffe0 ffdfffe2 ffe5ffdf
+   module 18:02:33.851: brw 060 ffe2ffe4 ffdaffda ffddffd9 ffdbffdc ffdfffdf ffe3ffe4 ffe4ffe1 ffe6ffe4 ffdbffdb ffddffdb ffd9ffdb ffe1ffd9 ffddffdd ffdbffd9 ffd9ffdc ffddffdc ffdbffde ffdfffdb ffddffda ffdfffe3 ffe3ffe3 ffe4ffe2
+   module 18:02:34.052: brw 080 ffe1ffe3 ffe4ffe0 ffddffda ffdbffdc ffdcffdf ffdfffdc ffdfffe0 ffe3ffde ffdfffdd ffe2ffe5 ffe2ffe4 ffe3ffe0 ffe4ffe4 ffdcffe2 ffddffde ffe0ffdf ffe3ffe1 ffdcffd8 ffdaffda ffdcffdf ffe2ffe1 ffe4ffe0
+   module 18:02:34.253: brw 0a0 ffdcffda ffdcffdc ffddffdc ffe1ffe3 ffe5ffe5 ffe5ffe0 ffe3ffe3 ffe0ffe3 ffe4ffe3 ffe3ffe5 ffdeffdb ffdcffdd ffdcffde ffe0ffdd ffdcffd8 ffddffe0 ffe1ffdf ffdcffde ffe3ffe7 ffe7ffe2 ffe3ffde ffdfffdd
+   module 18:02:34.454: brw 0c0 ffdeffe4 ffe0ffde ffdcffdc ffe3ffe0 ffdbffdd ffe4ffe4 ffe1ffdd ffdfffe8 ffe3ffe2 ffe7ffe3 ffe1ffe4 ffddffdc ffd9ffdb ffdbffdb ffdfffd8 ffddffdb ffdfffe0 ffe1ffde ffdbffe4 ffe1ffdc ffdaffd7 ffddffe3
+   module 18:02:34.655: brw 0e0 ffe2ffdb ffe4ffe6 ffe1ffe0 ffdfffdf ffe8ffe1 ffdcffdf ffd9ffd9 ffdaffdc ffdcffdf ffdfffdc ffdbffdb ffdbffd7 ffe3ffe1 ffe3ffe4 ffe0ffe1 ffe4ffdd ffdbffdb ffdbffdc ffdcffdd ffddffdd ffe4ffe4 ffe5ffe5
+   module 18:02:34.755: br s=3 n=228496 dbm=-400/-41/-39 r2=531b adv=7 advdbm=-39 ag=0
+   module 18:02:35.458: ble t=10000 posts=35 wakes=38 fold=4 ev=19 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:02:35.759: br grab 2 s=3 mode 0 ms 0 b4 00000000
+   module 18:02:35.960: brw 000 0000005c 005c005d 00650063 005f0061 0061005d 00610064 00620061 005d005d 0064005d 005e005e 005d005b 0058005f 0064005c 005b005f 0060005c 005e005e 00610064 00640067 00650061 00610061 005d0061 005f005c
+   module 18:02:36.161: brw 020 005c005c 005e0060 0062005c 005e0060 005f0063 00630061 00640064 00660064 005e005f 00620060 005d005b 00590056 0056005a 0061005c 005a0060 005e005d 005f005c 00610062 00620066 00640065 0064005c 005a0060
+   module 18:02:36.362: brw 040 00610060 005e0060 00620063 0062005d 005a005a 005a005a 0058005e 005c005a 005a005e 00600062 00590061 00660060 00600064 0063005d 005c0063 00640064 00630065 00630062 0064005f 00610060 00620064 0064005b
+   module 18:02:36.663: brw 060 00620059 005d0060 0062005e 0060005d 005d0063 00610062 00640062 00610061 0058005b 005e005b 005c0059 0056005a 00670064 00660062 00620061 005e0063 005f005f 005f0064 0061005d 00630062 00600062 00640061
+   module 18:02:36.864: brw 080 005d005c 005d0064 00650064 00650064 00660067 0067005f 005a005c 005d005b 005d0061 005f0060 005f0062 00640063 0060005f 00640069 00680066 00650068 00660063 0061005e 005e0062 00640068 00600060 00630065
+   module 18:02:37.065: brw 0a0 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060
+   module 18:02:37.266: brw 0c0 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060
+   module 18:02:37.567: brw 0e0 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060 00600060
+   module 18:02:37.567: br s=4 n=218512 dbm=-404/-41/-39 r2=531b adv=5 advdbm=-40 ag=0
+   module 18:02:37.667: br s=5 n=16 dbm=-400/-40/-40 r2=531b adv=3 advdbm=-40 ag=0
+   module 18:02:38.571: br grab 3 s=5 mode 1 ms 0 b4 00000001
+   module 18:02:38.772: brw 000 0000ffe3 ffe1ffe3 ffdeffe3 ffe1ffdb ffdeffe4 ffdfffe0 ffddffda ffdaffdb ffdfffd9 ffddffdc ffdeffdd ffdfffdc ffdbffe1 ffe2ffe3 ffe5ffe2 ffe2ffe3 ffdcffda ffd9ffd9 ffdbffdb ffdcffdf ffe4ffe1 ffe2ffe1
+   module 18:02:38.973: brw 020 ffe2ffe4 ffddffe0 ffe2ffde ffdaffd9 ffd8ffd8 ffd9ffdb ffddffda ffdbffdc ffdcffdc ffdaffdd ffe1ffdf ffe4ffe1 ffe5ffe1 ffe2ffe2 ffddffdc ffddffdf ffdbffdd ffe3ffe1 ffe1ffdd ffdeffe1 ffdaffe0 ffe3ffe3
+   module 18:02:39.274: brw 040 ffdbffdc ffdeffdc ffdeffde ffdcffd9 ffddffdd ffdbffdc ffdbffdc ffdcffdc ffe0ffde ffdfffde ffdcffde ffe1ffe6 ffe0ffe0 ffdeffe2 ffe2ffdc ffdbffd7 ffdbffdf ffdcffdd ffdaffdc ffdfffe0 ffe1ffe3 ffe0ffe2
+   module 18:02:39.475: brw 060 ffddffe2 ffe4ffe4 ffe3ffe5 ffe5ffe2 ffe4ffdf ffdbffdf ffddffda ffdbffda ffe1ffdf ffe1ffe5 ffe4ffe2 ffe3ffe4 ffdeffde ffdcffdd ffddffe3 ffe1ffdb ffddffdc ffdcffda ffdaffda ffe3ffe0 ffdeffdc ffe0ffdf
+   module 18:02:39.676: brw 080 ffe2ffde ffdcffe1 ffe4ffe5 ffe2ffe1 ffdeffdf ffe3ffdd ffdcffde ffdcffd9 ffd9ffdc ffdfffde ffe2ffe0 ffdfffdf ffdbffde ffe5ffe1 ffe4ffe2 ffe6ffe1 ffe0ffe5 ffe0ffdc ffdaffdf ffdaffde ffdfffdc ffdbffda
+   module 18:02:39.877: brw 0a0 ffd9ffdb ffdcffe1 ffe2ffd9 ffdbffdd ffdaffdc ffdfffdb ffd8ffdf ffe5ffe4 ffe2ffe3 ffe3ffe3 ffdcffdc ffdaffd8 ffdbffdc ffdcffde ffe4ffe5 ffe2ffe2 ffe0ffe2 ffe1ffdb ffdaffda ffdbffdb ffdcffdb ffe1ffe4
+   module 18:02:40.078: brw 0c0 ffdcffda ffdbffdf ffdcffe2 ffe5ffde ffdaffd9 ffdaffdd ffd8ffe0 ffe0ffdc ffdfffdb ffd8ffda ffdaffd9 ffdbffdb ffdbffdb ffe1ffdf ffdbffdc ffe0ffe0 ffe1ffe2 ffe4ffdf ffddffe2 ffddffdd ffd7ffdb ffdcffdf
+   module 18:02:40.379: brw 0e0 ffe0ffe2 ffddffdb ffddffde ffdbffd9 ffdcffe3 ffe5ffe4 ffe4ffe6 ffdeffdd ffdbffd9 ffdfffdf ffe7ffe7 ffe3ffe2 ffe0ffe2 ffe0ffe0 ffe0ffe0 ffe3ffdd ffd9ffda ffdaffd8 ffd9ffde ffdcffd9 ffdfffdb ffddffdd
+   module 18:02:40.379: br s=6 n=228160 dbm=-401/-41/-40 r2=531b adv=8 advdbm=-40 ag=0
+   module 18:02:41.383: br grab 4 s=6 mode 0 ms 0 b4 00000000
+   module 18:02:41.584: brw 000 00000059 00590060 00630060 005e005e 00600062 005a005a 005d0061 00610060 005f0061 005f005f 005f005c 005a005e 0060005b 005a0058 0058005b 005b005b 00610061 005f0063 00650064 005f0061 0063005f 005f0061
+   module 18:02:41.885: brw 020 005c005e 005f005b 005a005d 00620063 00610063 00600058 005e0062 00620064 0060005f 00630060 005b005b 0058005a 005a005b 005b005e 005c005a 005c0062 005e005c 00620063 00630066 00640063 00620063 0061005e
+   module 18:02:42.086: brw 040 00640060 00610062 00640063 0064005f 0060005f 005c005b 005d0060 005a0056 0059005a 005a005b 005f005c 0059005a 005b0057 00580059 0059005d 005c005c 005b005c 005b005b 005b0057 00590059 005a005d 005d005d
+   module 18:02:42.286: brw 060 005c0063 00630063 0061005f 005c005e 005e005c 005b005f 005f0062 00610059 00620064 00620062 00600064 005e005f 00620061 00600062 00620063 00610063 00600063 00640061 00620061 005e005c 005a0057 0059005a
+   module 18:02:42.487: brw 080 0058005a 005b005b 005f005c 005e0061 00620060 005c0062 00610061 00610062 00630064 005f005b 005a005d 0059005f 0062005a 00580059 00580059 005b005a 00590059 005c005f 005c0061 0061005f 00600060 0061005d
+   module 18:02:42.688: brw 0a0 005a005b 005d005b 00610059 00570055 00560059 005f005b 0058005a 005c005e 00610061 0062005b 005f0061 00660065 00670061 005e0060 005c005d 0059005c 005e005b 005b0059 0060005b 0057005c 0061005e 0061005d
+   module 18:02:42.889: brw 0c0 005d0062 00610061 0060005e 0060005d 005b005c 005e005c 0058005d 0060005a 00550059 005d0058 0058005c 005e0060 00630062 0062005f 005a0061 0060005e 0060005f 005e0061 005d0059 005e005d 005b005f 005c005b
+   module 18:02:43.190: brw 0e0 0060005f 00630060 005d005e 005d005c 005f005b 00590058 005b005c 00590059 005a005c 0060005f 00630061 0060005d 00610065 00630062 00620062 005c0060 00610063 00610063 00660064 00630061 005a005b 005f005c
+   module 18:02:43.191: br s=7 n=245136 dbm=-400/-41/-40 r2=531b adv=5 advdbm=-40 ag=0
+   module 18:02:43.291: br s=8 n=16 dbm=-400/-40/-40 r2=531b adv=3 advdbm=-40 ag=0
+   module 18:02:44.195: br grab 5 s=8 mode 1 ms 0 b4 00000001
+   module 18:02:44.396: brw 000 0000ffe2 ffe6ffdf ffdbffda ffdaffde ffddffdc ffdfffe2 ffe5ffe4 ffe4ffe3 ffdfffe6 ffe1ffe1 ffe0ffde ffddffe1 ffe2ffdd ffdbffdb ffdaffdc ffddffe0 ffe3ffe3 ffe4ffe4 ffe5ffe2 ffe1ffe3 ffe4ffdf ffdcffde
+   module 18:02:44.697: brw 020 ffe0ffdd ffdbffde ffe3ffdf ffdcffda ffd9ffda ffdbffdb ffd8ffde ffdfffe0 ffe1ffdf ffdcffe1 ffe2ffe3 ffe2ffe3 ffe2ffe2 ffe2ffde ffdaffd8 ffdaffdc ffdaffdb ffe1ffdf ffddffe1 ffe5ffe3 ffe0ffe2 ffe0ffde
+   module 18:02:44.898: brw 040 ffe3ffe5 ffe7ffe4 ffe0ffe4 ffe5ffdf ffdbffdb ffd9ffde ffddffdf ffe0ffe3 ffe3ffe4 ffe5ffe2 ffdcffe1 ffe5ffe5 ffe3ffe4 ffe1ffe5 ffe7ffe0 ffdbffda ffd9ffdb ffdbffdf ffdfffde ffdfffe5 ffe7ffe4 ffe0ffe2
+   module 18:02:45.099: brw 060 ffd9ffdd ffdfffde ffddffdd ffe1ffdc ffdaffe2 ffe1ffe4 ffe5ffe4 ffe2ffe1 ffe2ffde ffdbffda ffdaffde ffe0ffde ffe2ffe1 ffe2ffe2 ffe4ffe2 ffe1ffe2 ffe0ffe2 ffe6ffe0 ffe0ffe0 ffdeffdf ffe1ffe1 ffe0ffe0
+   module 18:02:45.300: brw 080 ffe2ffe1 ffe1ffdb ffdbffdd ffdcffdc ffdcffdc ffdcffde ffe1ffe7 ffe5ffe5 ffe2ffe1 ffe4ffe4 ffe4ffe3 ffe1ffe4 ffe1ffe3 ffddffdc ffdeffe4 ffe3ffe4 ffe4ffde ffdbffdc ffddffda ffddffe1 ffdbffd9 ffdaffda
+   module 18:02:45.500: brw 0a0 ffdeffdd ffdaffdc ffdfffe2 ffe1ffe4 ffe5ffe2 ffddffe1 ffe1ffdb ffdbffdb ffddffdb ffdbffda ffe1ffe4 ffe5ffe6 ffe5ffe3 ffe1ffe0 ffddffe0 ffdcffde ffe2ffe2 ffe3ffdf ffdcffda ffdcffde ffdbffd9 ffe2ffe1
+   module 18:02:45.802: brw 0c0 ffe2ffe0 ffe1ffe2 ffe0ffe0 ffdeffe1 ffe3ffe1 ffe1ffe2 ffe2ffdd ffddffe3 ffe6ffe4 ffe1ffe2 ffe0ffe1 ffe1ffdf ffddffdc ffdbffe1 ffe2ffdd ffd9ffdd ffdfffe0 ffe2ffe1 ffe1ffe1 ffdeffdd ffdcffdc ffdbffe2
+   module 18:02:46.003: brw 0e0 ffdaffdb ffe2ffe1 ffe4ffe2 ffe1ffe1 ffdcffe2 ffe4ffe5 ffe4ffe3 ffe2ffe6 ffe4ffde ffdeffd9 ffdaffdb ffdbffdb ffd9ffde ffe2ffdf ffe0ffe1 ffdbffe2 ffe4ffe2 ffe5ffde ffdbffdc ffdaffe1 ffe5ffe5 ffe4ffe4
+   module 18:02:46.003: br s=9 n=228160 dbm=-400/-40/-40 r2=531b adv=8 advdbm=-40 ag=0
+   module 18:02:46.103: ble t=20693 posts=84 wakes=95 fold=12 ev=47 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:02:47.007: br grab 6 s=9 mode 0 ms 0 b4 00000000
+   module 18:02:47.208: brw 000 00000061 00660063 00600063 005c005b 005c005f 005d005d 005b005a 005d005f 005a005e 00600061 005c005c 005a005b 005b0061 00650063 00650066 00640060 005c0061 00640066 00610061 0065005a 00590059 005d005e
+   module 18:02:47.510: brw 020 005c0058 005f005f 005c0063 00630064 00640066 00640065 005f0061 005c005d 005f005f 00660062 005d005d 005d005d 005f0061 00630058 005a005c 0057005a 005b005c 005c005d 005d005b 0060005c 0056005d 0060005e
+   module 18:02:47.710: brw 040 0060005f 00600061 00620065 0063005e 005d005b 005b005a 005c005c 005e005c 0060005f 005e005d 0058005b 0062005f 00650063 0064005a 005e0064 00610065 00620060 0065005f 005f0061 00630062 00610062 00620060
+   module 18:02:47.911: brw 060 0062005c 0058005a 005c005e 005f005d 005b0062 00620062 00650066 00650063 005f0062 005e005c 005c005c 0060005a 0061005e 00640060 0064005b 005b0064 005d005f 00600064 00610064 005e005b 0059005b 005e005c
+   module 18:02:48.112: brw 080 00610062 00620060 005b005c 005b005f 005c005d 005f005a 005e005c 005f0060 005e0058 00630060 00650067 00620063 00640060 005a005a 005d005e 005e005b 005b005b 005e0061 0060005a 005a005a 00610060 005e005a
+   module 18:02:48.413: brw 0a0 005d005b 005d005d 00610066 00610060 005f0061 005d0060 00610059 005c005a 005d005c 005e005b 00620062 00640065 00620063 00620063 00610061 00600061 00600063 00640061 005b0058 005c005d 0058005c 0061005e
+   module 18:02:48.614: brw 0c0 00600061 005f005f 005f0064 0064005c 00620061 0063005f 00620060 005d0062 00630065 0062005f 005b0065 0060005b 005c005d 00630060 005d0064 00630064 00600062 00600061 00620061 0059005b 005d005b 005c0061
+   module 18:02:48.815: brw 0e0 00630065 005c005b 005b005b 005d005c 005c0060 00640063 00640063 00660064 00620061 00610061 005f005d 00620065 005d005d 0058005a 005a0059 005a005d 00630063 00650063 0063005f 005c0067 00650064 00650063
+   module 18:02:48.815: br s=10 n=218160 dbm=-399/-41/-39 r2=521c adv=6 advdbm=-40 ag=0
+   module 18:02:48.915: br s=11 n=16 dbm=-400/-40/-40 r2=531b adv=3 advdbm=-40 ag=0
+   module 18:02:49.819: br grab 7 s=11 mode 1 ms 0 b4 00000001
+   module 18:02:50.019: brw 000 0000ffe2 ffdeffe3 ffe3ffe3 ffe1ffe0 ffdeffe2 ffdcffdd ffdaffdc ffddffde ffe2ffe1 ffdcffdb ffd8ffdc ffe0ffe2 ffe2ffdd ffddffdc ffdfffe4 ffe2ffe2 ffdcffdf ffdeffe1 ffdcffdd ffe1ffd9 ffdbffda ffdbffdd
+   module 18:02:50.320: brw 020 ffdeffdc ffdfffdd ffdbffe2 ffe4ffe1 ffdbffdd ffdcffde ffd9ffd9 ffd9ffd8 ffdaffdb ffdbffda ffdcffdb ffdcffdc ffe1ffdc ffd9ffde ffe1ffe6 ffe4ffe3 ffe3ffe1 ffdcffdf ffdbffe2 ffdbffde ffe3ffda ffdaffdd
+   module 18:02:50.520: brw 040 ffe1ffd9 ffdcffdd ffe1ffe0 ffddffe2 ffe3ffe2 ffdeffdd ffdcffde ffdaffdb ffdfffdc ffe2ffe1 ffdcffe0 ffe1ffe1 ffddffdc ffdbffe0 ffe0ffdb ffd8ffd9 ffd9ffde ffdcffe2 ffdbffd7 ffd9ffdc ffdaffdc ffdeffd9
+   module 18:02:50.720: brw 060 ffdcffe0 ffe4ffe5 ffdfffe3 ffdeffe0 ffe5ffdb ffd8ffd9 ffd8ffda ffd8ffdf ffdcffd8 ffd9ffdc ffdcffda ffd8ffdc ffe3ffe2 ffe6ffe2 ffe3ffdf ffddffe2 ffddffe5 ffe3ffe2 ffe1ffdf ffe2ffe2 ffe4ffe4 ffe3ffe1
+   module 18:02:50.921: brw 080 ffd9ffde ffddffd9 ffddffd9 ffd7ffd9 ffddffdb ffd9ffe2 ffe6ffe0 ffdfffdc ffe0ffe5 ffdbffdb ffdaffdb ffdfffdf ffdaffde ffe5ffe0 ffe3ffe3 ffe4ffdd ffdfffe4 ffdcffda ffdcffda ffdaffdc ffdeffde ffe0ffda
+   module 18:02:51.222: brw 0a0 ffd8ffda ffdbffda ffdcffde ffe2ffe0 ffe1ffe2 ffe5ffdf ffe0ffe0 ffddffdf ffdaffd9 ffdeffe1 ffdbffda ffdbffdc ffdeffdc ffdbffda ffe3ffe2 ffe1ffde ffdeffdb ffd9ffe0 ffe3ffe4 ffe6ffe4 ffe2ffe0 ffdeffe1
+   module 18:02:51.423: brw 0c0 ffddffdd ffd9ffd9 ffdaffe1 ffe2ffd8 ffdaffd8 ffdaffdc ffdaffdd ffddffdd ffe0ffdb ffe2ffdf ffe3ffdf ffe2ffe2 ffdeffe0 ffdbffdb ffe3ffdf ffdaffdb ffdeffd6 ffd9ffdd ffdcffde ffe4ffe1 ffe0ffe0 ffe4ffe1
+   module 18:02:51.623: brw 0e0 ffe4ffe1 ffdeffe0 ffe1ffe1 ffdfffe2 ffe4ffdb ffd9ffda ffdaffd9 ffdbffda ffdcffd9 ffddffda ffdbffdb ffdcffd7 ffddffde ffe2ffe2 ffe2ffe2 ffe1ffe4 ffdfffdc ffdcffdb ffddffe1 ffe3ffdc ffd9ffd8 ffdaffdd
+   module 18:02:51.724: br s=12 n=227536 dbm=-399/-41/-39 r2=531b adv=9 advdbm=-40 ag=0
+   module 18:02:52.726: br grab 8 s=12 mode 0 ms 0 b4 00000000
+   module 18:02:52.927: brw 000 0000005f 00600056 0056005e 00620065 0061005c 005b005e 00620066 00670066 00640060 00590056 0054005a 005c005e 005c005e 005d005a 005a005e 005e005e 00630066 0062005f 00610064 00660064 00650061 00590059
+   module 18:02:53.128: brw 020 00630062 005e0054 0055005b 005d005e 005e005d 005c005b 0058005d 00640066 00690063 0057005e 005e0061 00650067 006b0066 00610059 0054005c 005a0060 0061005a 005b005b 005a0060 00670067 00600063 0062005d
+   module 18:02:53.328: brw 040 005d005b 0058005b 0061005f 0061006a 00690064 005d0059 005d0065 0062005e 005b0058 00530055 005e005c 005f005f 0061005d 00560053 0057005f 00670068 00650063 0061005b 005f0062 00620061 005f005f 005e005a
+   module 18:02:53.529: brw 060 00650060 005b0059 005b005c 005c005e 00650060 005b0058 0058005d 00600060 00610061 0063005f 0060005f 005c0065 00680067 005d0061 00610060 0066005f 005c005b 00560052 0057005c 005d005f 005f005f 005c0058
+   module 18:02:53.729: brw 080 005d005c 005b0056 0059005c 005d0065 00690062 005e0061 005f0062 005f0060 0061005f 005a0059 005d005d 00630063 005e0064 005f0059 0059005d 00600061 0066005c 00580058 0059005a 005e0063 005e005c 00590055
+   module 18:02:54.030: brw 0a0 00680068 0062005d 005e0060 005f0066 0061005b 00570054 0058005b 00630066 00680065 0061005a 00600061 005e0063 005e0061 00640057 00520057 005c005d 005e005b 0058005c 00620063 00660065 00630063 00550058
+   module 18:02:54.230: brw 0c0 0061005c 005a0058 0054005a 0060005e 0060005e 005a0058 00590058 005c0062 00620063 00620060 005c0059 00640066 006a0067 0063005e 005c005e 005d0064 005e005b 00580057 005a0059 00600061 005c005c 005a0059
+   module 18:02:54.431: brw 0e0 0061005d 005a005a 005e005c 005e0061 00600065 0063005e 00630064 00630068 00680067 0064005e 005d005e 00610066 0061005a 00590059 005a005b 005e0061 00670065 0066005d 00620061 00620065 00660065 0062005e
+   module 18:02:54.532: br s=13 n=244992 dbm=-397/-40/-39 r2=531b adv=2 advdbm=-39 ag=0
+   module 18:02:54.532: br s=14 n=16 dbm=-410/-41/-41 r2=531c adv=2 advdbm=-40 ag=0
+   module 18:02:55.535: br grab 9 s=14 mode 1 ms 0 b4 00000001
+   module 18:02:55.735: brw 000 0000ffe4 ffe4ffdd ffd7ffd5 ffdbffdc ffe0ffe0 ffdfffdd ffdeffdb ffe0ffe5 ffe4ffe4 ffdeffdf ffdcffd9 ffd8ffdc ffdeffdf ffdfffde ffddffde ffdfffe0 ffe5ffe9 ffe3ffde ffdbffdf ffdeffe0 ffe0ffe1 ffdaffdb
+   module 18:02:55.936: brw 020 ffdcffde ffd8ffda ffdbffd8 ffddffe0 ffe7ffe4 ffdeffdc ffe1ffe3 ffe3ffe5 ffe6ffe7 ffe3ffe0 ffdcffe2 ffe3ffe4 ffdeffe6 ffe4ffe0 ffdbffd8 ffd7ffda ffdeffdf ffdaffdb ffdaffda ffdbffda ffe0ffe3 ffe3ffe1
+   module 18:02:56.137: brw 040 ffe1ffe4 ffe4ffe2 ffe4ffe0 ffdcffe3 ffe4ffdd ffddffdf ffddffdb ffd7ffdd ffe2ffe6 ffe2ffdb ffd5ffdc ffdfffdf ffe0ffe1 ffe5ffe0 ffdaffe1 ffe4ffe3 ffe5ffe4 ffe2ffe3 ffdfffd9 ffd9ffdc ffdcffdf ffe6ffdd
+   module 18:02:56.338: brw 060 ffe5ffe1 ffdcffdb ffd8ffd7 ffdeffdc ffdbffe4 ffe7ffe1 ffdcffdf ffe2ffe3 ffe1ffdf ffdeffdb ffd9ffd6 ffd9ffde ffe5ffe7 ffe4ffdf ffe1ffe3 ffe2ffda ffdeffe2 ffdeffdc ffdaffda ffd9ffda ffdfffe2 ffe3ffe0
+   module 18:02:56.638: brw 080 ffe2ffe8 ffe5ffe1 ffdfffd9 ffd8ffde ffdeffe7 ffe7ffdb ffd5ffd4 ffdaffdd ffdeffde ffe1ffde ffdaffd7 ffdbffe1 ffe1ffe7 ffe4ffe2 ffdeffda ffd9ffdf ffe4ffe2 ffdbffdc ffdfffdd ffdeffdd ffe4ffe7 ffe4ffe0
+   module 18:02:56.839: brw 0a0 ffe4ffe4 ffe1ffde ffe3ffdd ffdeffe3 ffe4ffe5 ffe5ffe5 ffe0ffdd ffdaffd9 ffdbffe1 ffdeffde ffdeffdd ffe1ffe5 ffe6ffe7 ffe4ffe4 ffdbffdd ffdfffdf ffe1ffe8 ffe5ffe0 ffdcffd7 ffd8ffdc ffe0ffe4 ffe0ffda
+   module 18:02:57.040: brw 0c0 ffdfffe3 ffe5ffdf ffd7ffd9 ffe2ffe0 ffe2ffe2 ffdcffda ffdaffd8 ffd6ffe4 ffe4ffe3 ffdfffdf ffe3ffe3 ffd9ffdb ffe0ffde ffddffdd ffd7ffdc ffe1ffe5 ffe3ffe8 ffe9ffe2 ffddffde ffdeffe3 ffe2ffe3 ffe2ffe5
+   module 18:02:57.240: brw 0e0 ffe8ffe3 ffe5ffe4 ffdeffda ffd9ffda ffe2ffdf ffdeffdb ffddffdd ffdcffdc ffdeffe7 ffe8ffe3 ffe2ffde ffe4ffe3 ffe2ffe1 ffddffdd ffd9ffd7 ffd9ffe0 ffe6ffea ffe8ffe4 ffe0ffde ffdfffe3 ffe2ffe0 ffddffdb
+   module 18:02:57.340: br s=15 n=227920 dbm=-400/-41/-40 r2=531c adv=3 advdbm=-39 ag=0
+   module 18:02:57.441: ble t=31977 posts=126 wakes=144 fold=19 ev=72 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:02:58.343: br grab 10 s=15 mode 0 ms 0 b4 00000000
+   module 18:02:58.544: brw 000 00000060 00640061 005f0063 005f005c 005c0060 005b0060 005c005c 005b005a 00560056 00600064 00650062 00600058 00560060 00600064 00640066 00640061 005b0059 005c0062 00610061 0063005d 0058005d 0059005d
+   module 18:02:58.745: brw 020 005f005f 005a0062 0064005e 005c0059 00570059 0059005c 00640063 00630060 005e005c 005c0066 00630062 005e0060 005a005e 0061005f 0060005d 005d0058 0056005a 00610064 0067005f 0061005a 0058005e 00610068
+   module 18:02:58.945: brw 040 005f0060 00620064 00650067 00670061 0059005a 005c005d 005d0061 005f0057 00560056 005a005d 005a005d 00640060 005d0060 00620061 00640061 005b0055 00520056 0059005d 00670066 0061005c 005b005c 005b0064
+   module 18:02:59.246: brw 060 0061005e 0058005c 005e0060 00570058 00580057 00610061 00650066 0064005f 005f0060 005e0062 00630060 00650061 005a0057 00590061 00610065 0065005a 00560056 005a005e 005e0062 005f0057 00560056 005f005e
+   module 18:02:59.447: brw 080 005f005f 005f0061 005e0060 005d005a 00570053 0057005f 00670065 00640061 0060005e 005f0063 00600061 005f005b 005e005e 005d0060 005c0060 005c005e 005e0057 005b005f 0061005e 005d0057 005f0060 00640062
+   module 18:02:59.648: brw 0a0 005e005d 005d0062 00670060 005c0058 0055005a 0056005c 005f0060 0060005a 0059005b 005d005d 00620064 0064005f 005d005c 005a0064 00620065 005f005d 0056005d 005d005b 005d0062 005b0058 005a0053 005e0065
+   module 18:02:59.848: brw 0c0 005c005f 00620066 00680067 0064005f 005b005d 005d0063 00640064 0065005d 00540058 00580059 005d005d 005c005b 00610060 00610061 005d0065 00620063 005f005e 005f005f 00610067 00640060 005e0060 00640064
+   module 18:03:00.049: brw 0e0 005d0058 005e0064 00640062 00610061 005d0057 0058005c 005f005f 005c0058 0056005d 00620062 00670069 00660061 005b005c 005a005a 005c005e 005f005a 005e0060 00610064 00650064 00630060 00560054 0058005b
+   module 18:03:00.149: br s=16 n=217584 dbm=-397/-41/-39 r2=531b adv=1 advdbm=-41 ag=0
+   module 18:03:00.250: br s=17 n=16 dbm=-410/-41/-41 r2=531c adv=3 advdbm=-40 ag=0
+   module 18:03:01.153: br grab 11 s=17 mode 1 ms 0 b4 00000001
+   module 18:03:01.354: brw 000 0000ffdf ffd8ffdb ffe1ffdf ffe5ffe7 ffe2ffd9 ffdeffdf ffddffdb ffdcffe5 ffe5ffde ffd9ffd7 ffd5ffd9 ffe2ffdf ffdfffe4 ffdfffdb ffdfffe2 ffe5ffe3 ffe6ffe6 ffddffd4 ffd6ffd7 ffdcffe1 ffe4ffe1 ffe0ffdd
+   module 18:03:01.554: brw 020 ffdeffdc ffdeffd9 ffd8ffdd ffe5ffe8 ffe8ffe6 ffdeffdb ffddffdf ffdeffe1 ffe1ffe4 ffe2ffd8 ffd6ffda ffd9ffdd ffe0ffde ffd9ffd9 ffdeffe0 ffe3ffe7 ffe8ffe5 ffdcffdc ffdcffe0 ffddffe4 ffeaffde ffdbffd8
+   module 18:03:01.755: brw 040 ffe2ffdb ffdbffd9 ffddffdb ffdbffde ffe3ffe0 ffdcffdd ffdaffd7 ffe3ffe6 ffe5ffe6 ffe1ffe0 ffdfffdd ffddffde ffdfffdf ffd8ffd9 ffddffda ffdeffdc ffe0ffe1 ffdbffd7 ffdcffe1 ffe4ffe5 ffe5ffe3 ffdeffe0
+   module 18:03:02.056: brw 060 ffe4ffe1 ffdaffdc ffdaffdb ffdaffe3 ffeaffe7 ffdbffd9 ffd9ffda ffe2ffe6 ffe0ffdc ffddffdc ffd7ffdb ffe0ffdd ffddffdc ffdaffd5 ffd8ffd8 ffdbffe6 ffe7ffe1 ffe4ffdf ffdaffe0 ffddffdf ffdeffde ffddffda
+   module 18:03:02.257: brw 080 ffe1ffe0 ffdaffda ffddffdc ffe4ffe9 ffebffe3 ffdfffe1 ffd8ffda ffdaffdb ffdeffe1 ffddffda ffdaffde ffe2ffde ffdfffe6 ffe2ffdf ffddffdc ffdcffe4 ffe7ffde ffddffda ffd4ffd9 ffe4ffe6 ffddffe1 ffdaffd6
+   module 18:03:02.457: brw 0a0 ffe5ffe5 ffe0ffdd ffe0ffdd ffdcffe2 ffdfffda ffdbffda ffd7ffd6 ffe1ffe5 ffe5ffe3 ffdfffdb ffe0ffe3 ffe1ffe3 ffe2ffe4 ffe0ffd6 ffd7ffd8 ffd9ffdd ffdeffde ffdbffd9 ffdcffdb ffe0ffe6 ffe6ffdf ffe2ffde
+   module 18:03:02.658: brw 0c0 ffe0ffdd ffdaffd8 ffddffde ffdeffe6 ffe8ffe6 ffe1ffe0 ffd6ffdb ffe0ffdd ffe2ffe0 ffe0ffe0 ffddffd8 ffe0ffe6 ffe7ffe3 ffe4ffdd ffdeffe3 ffe4ffe5 ffe5ffe8 ffdfffdc ffdfffda ffddffde ffe0ffdf ffdbffd8
+   module 18:03:02.959: brw 0e0 ffdeffdd ffe2ffdd ffdfffdd ffe1ffea ffe5ffe3 ffddffdc ffd5ffd9 ffdaffdc ffe2ffdf ffdbffd7 ffd7ffdc ffdeffdd ffe4ffe6 ffdfffe1 ffddffdc ffe4ffdd ffe0ffdb ffdeffd8 ffd9ffd7 ffdbffde ffe1ffdd ffdbffd8
+   module 18:03:02.959: br s=18 n=227776 dbm=-397/-40/-39 r2=531b adv=2 advdbm=-40 ag=0
+   module 18:03:03.962: br grab 12 s=18 mode 0 ms 0 b4 00000000
+   module 18:03:04.163: brw 000 0000005c 005e005d 005e0059 00590059 005a005e 00670066 0063005b 005c0060 00610067 00680060 00600061 00590063 00660059 005e0059 005e0052 0057005f 005e0060 00680063 005d0056 0057005f 00630067 00640065
+   module 18:03:04.363: brw 020 00600062 00630063 00600059 0057005b 005c005e 005f0060 00580054 00540057 005d005c 005e005f 005f005a 0061005f 00610066 005d0064 00600060 005e005a 00660063 005f005f 005b0053 0057005e 0061005e 005b0058
+   module 18:03:04.564: brw 040 00640064 00690061 0061005b 005b005e 005c005c 005d005f 0056005c 00590058 0065005b 00660061 005b0059 005b0060 00630061 0061005d 00640055 00560058 0056005d 005e0060 005c0058 0052005a 005a005f 00600059
+   module 18:03:04.865: brw 060 0064005a 005d005d 00590053 0058005c 005a005c 005e005e 005a0059 00570055 00630063 00620064 005d005c 0056005e 00650064 00630060 005f0059 00600061 005c0060 0059005e 0056005d 005c0057 00640062 00610059
+   module 18:03:05.065: brw 080 0059005d 005d0059 005f005d 00630060 0064005c 00680064 005a005a 0058005b 005c0062 005d005f 005a0055 005d0059 00650064 00630063 005d0059 0055005c 0060005b 005d005f 005b005e 005f0055 00620068 00640064
+   module 18:03:05.266: brw 0a0 005b0060 0062005d 00580053 005e005f 00610064 00670066 0060005d 00540059 005b0060 00610064 00590057 0051005a 0059005c 0061005c 00580056 0052005d 005c005c 0060005c 0062005f 005f005d 00620064 0061005f
+   module 18:03:05.467: brw 0c0 0059005e 0061005d 00610058 0053005a 00630066 00620065 00610051 00540059 005e005f 0062005a 005b0052 005b005e 0064005f 00650064 00610061 005a005c 005d0057 0061005b 005a0055 005d005c 00630066 0065005a
+   module 18:03:05.767: brw 0e0 00600067 00630060 00580055 00580059 005e005f 00640064 0060005b 005a005b 005b0067 00660068 005f0063 005c005e 005f0062 005e0067 005e005c 005e0059 005c005e 0058005b 00560053 00580054 005f0060 00640068
+   module 18:03:05.767: br s=19 n=244992 dbm=-402/-41/-39 r2=531c adv=4 advdbm=-40 ag=0
+   module 18:03:05.868: br s=20 n=16 dbm=-400/-40/-40 r2=531b adv=2 advdbm=-39 ag=0
+   module 18:03:05.968: br dev 0 id=f18f t=0 len=31 n=80 rssi=-40 name=
+   module 18:03:05.968: br dev 1 id=edcc t=0 len=28 n=4 rssi=-40 name=
+   module 18:03:05.968: br dev more 0
+   module 18:03:06.771: br grab 13 s=20 mode 1 ms 0 b4 00000001
+   module 18:03:06.972: brw 000 0000ffdd ffddffda ffd9ffda ffdfffe5 ffe8ffe3 ffe2ffe2 ffdfffdc ffe0ffe1 ffe7ffdf ffdaffd7 ffd7ffd5 ffddffdf ffddffe1 ffe2ffe1 ffe0ffe3 ffe2ffe4 ffe8ffe5 ffe5ffe0 ffdeffe2 ffe0ffe4 ffe3ffe4 ffe2ffdc
+   module 18:03:07.273: brw 020 ffe5ffe5 ffe4ffe3 ffe0ffdc ffdbffe1 ffe3ffdd ffddffdf ffdaffd8 ffddffe0 ffe2ffdf ffd7ffda ffdcffe0 ffe6ffea ffe9ffe3 ffd8ffdd ffe1ffe3 ffe2ffe6 ffe6ffe3 ffdcffd9 ffd7ffd8 ffdbffde ffe2ffde ffddffd8
+   module 18:03:07.473: brw 040 ffe0ffe2 ffdeffd7 ffd9ffd9 ffd9ffe4 ffe8ffe5 ffe1ffde ffddffd9 ffe4ffe3 ffe4ffe4 ffe5ffde ffdaffe3 ffe5ffe3 ffdcffdf ffdcffda ffdcffdc ffe4ffe7 ffe6ffe4 ffe5ffe0 ffdaffd9 ffdaffdb ffe1ffdf ffd9ffda
+   module 18:03:07.674: brw 060 ffe2ffe8 ffe4ffe1 ffdfffe2 ffe3ffe1 ffe7ffe4 ffdcffd9 ffdcffda ffe1ffe5 ffdeffdc ffd9ffd8 ffd6ffd7 ffdeffe0 ffe1ffe5 ffe4ffdd ffe2ffe1 ffdeffe2 ffe5ffe6 ffe2ffe3 ffdfffde ffe5ffe7 ffe5ffe6 ffe3ffe2
+   module 18:03:07.875: brw 080 ffe0ffdf ffe0ffdd ffdcffdf ffe0ffe2 ffe4ffdd ffdcffdf ffdbffdf ffe5ffe4 ffe6ffe7 ffdbffd9 ffd9ffd7 ffdeffe4 ffe2ffe3 ffe2ffe1 ffdfffdc ffdbffe3 ffe6ffe0 ffdaffdb ffdaffd7 ffd9ffdc ffe6ffe7 ffe4ffe1
+   module 18:03:08.076: brw 0a0 ffe9ffe6 ffe6ffde ffd6ffdf ffe3ffe7 ffe8ffe8 ffe2ffde ffdcffe0 ffe2ffe3 ffe7ffe0 ffdcffe1 ffd7ffd5 ffdeffde ffe0ffe4 ffe2ffd8 ffd5ffd7 ffd9ffdd ffe2ffde ffddffdd ffdfffe1 ffe4ffe8 ffe9ffe4 ffdeffde
+   module 18:03:08.276: brw 0c0 ffe3ffe1 ffdeffd9 ffd8ffda ffe1ffdd ffe0ffe1 ffdeffd8 ffd6ffd8 ffdbffe4 ffe7ffe7 ffe5ffdc ffdaffe1 ffdaffdc ffdfffde ffdeffda ffd7ffde ffe4ffe8 ffeaffe5 ffe4ffda ffd8ffdd ffe2ffe4 ffe3ffe2 ffdbffda
+   module 18:03:08.577: brw 0e0 ffe4ffe1 ffe0ffde ffd9ffda ffdcffe1 ffe8ffde ffdcffd9 ffd7ffd6 ffd9ffdf ffdeffe0 ffe1ffdb ffd8ffde ffdeffde ffe9ffe8 ffe2ffe2 ffdeffe0 ffe2ffdf ffe2ffe1 ffdcffdc ffd9ffde ffe4ffdc ffe0ffdf ffdfffdd
+   module 18:03:08.678: br s=21 n=196176 dbm=-398/-40/-39 r2=531b adv=5 advdbm=-40 ag=0
+   module 18:03:08.678: ble t=43265 posts=156 wakes=179 fold=24 ev=89 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:03:09.580: br grab 14 s=21 mode 0 ms 0 b4 00000000
+   module 18:03:09.781: brw 000 0000005e 005e0059 005c0062 0061005c 00570054 005b0062 00660064 00660063 005d005b 005b0060 005f0061 005f005e 005e005a 0058005b 005c005c 005c0063 00590058 005c005d 005d005f 005d0064 005f005c 005b0060
+   module 18:03:10.082: brw 020 005d005b 005d005e 00630062 005e005c 005a005a 0058005f 005f005f 0060005b 00570055 0053005e 00660061 00630060 0060005f 005f005f 005d005d 005c0059 0058005b 00560057 005e005e 005e005a 0059005c 005f0061
+   module 18:03:10.283: brw 040 005a0056 00570054 005c005f 005c0061 0060005d 005d0063 00660067 005f0058 00560055 005a005c 005b0064 005f005c 00560057 00540058 005f005b 0060005e 00590057 0058005b 00620061 0061005e 00590056 0058005c
+   module 18:03:10.483: brw 060 00620054 00570059 00610061 0062005f 0059005e 005e0065 00650068 00680064 005e005c 005a005e 005f0060 0065005a 00540059 00570056 00580060 00660062 00580055 00550059 005c0063 0061005c 005c005c 005a0059
+   module 18:03:10.684: brw 080 005f005b 0053005a 00660067 00640062 005c005f 0060005d 005d005d 005c005c 00550055 005d005f 00620065 00670063 005e0057 00550058 00600060 00650060 005a005c 00610060 00620066 00650060 005a0052 00550059
+   module 18:03:10.985: brw 0a0 00590054 0056005b 005b005c 00630064 0060005e 005d0061 00620060 005d0059 00570053 0056005c 00640069 006a0066 005c005e 005d0060 00600067 005f005d 005c0059 005c005f 005d005e 005e005c 005a005f 00580058
+   module 18:03:11.185: brw 0c0 005e005a 00590058 005d005b 005e005c 005f005f 00610061 00670063 00620064 005b0055 00560058 005b005e 00650064 0063005c 0060005f 005f0069 00660061 0061005d 0059005f 00670062 005c005d 00570056 0058005e
+   module 18:03:11.386: brw 0e0 005d005c 00560057 005b005d 005c005c 005b0054 00570058 00610063 0063005b 0054005d 00630063 00670067 00640062 005f005e 005a005e 00600062 0063005a 00560056 00580057 005c005f 0062005b 005e005f 005a0060
+   module 18:03:11.386: br s=22 n=217504 dbm=-397/-40/-39 r2=531b adv=2 advdbm=-39 ag=0
+   module 18:03:11.486: br s=23 n=16 dbm=-390/-39/-39 r2=521c adv=2 advdbm=-39 ag=0
+   module 18:03:12.389: br grab 15 s=23 mode 1 ms 0 b4 00000001
+   module 18:03:12.590: brw 000 0000ffe1 ffe4ffe2 ffdcffda ffd8ffd7 ffd7ffdc ffdeffdf ffdbffdd ffdcffd9 ffd7ffdc ffdfffe4 ffe6ffe4 ffe2ffdd ffd8ffe1 ffe4ffe6 ffe7ffe6 ffe1ffdd ffddffdc ffddffde ffe1ffe1 ffddffd7 ffd8ffda ffdaffdb
+   module 18:03:12.890: brw 020 ffe1ffe4 ffe7ffe5 ffe5ffe3 ffdbffd6 ffd5ffdb ffe0ffe1 ffe6ffe5 ffe0ffdb ffd8ffd9 ffe0ffdd ffdeffdc ffdfffd8 ffdaffda ffdaffe6 ffe5ffe5 ffe1ffde ffddffdd ffe6ffe7 ffe5ffe5 ffe2ffdc ffdeffdb ffdcffde
+   module 18:03:13.091: brw 040 ffd7ffde ffe1ffe0 ffe1ffdd ffd8ffdc ffdeffe1 ffe3ffe6 ffe2ffdc ffe2ffe1 ffddffdf ffe2ffe3 ffe8ffdf ffdaffd5 ffd5ffd9 ffdbffe2 ffe7ffdd ffd8ffd7 ffd8ffd9 ffdcffdf ffe7ffe6 ffe1ffde ffe1ffdf ffe0ffe5
+   module 18:03:13.292: brw 060 ffdaffe2 ffe3ffe5 ffe1ffe3 ffdfffde ffdfffdb ffdcffde ffe2ffdf ffdcffd9 ffdaffd8 ffddffdf ffe0ffda ffd7ffda ffddffde ffe1ffe6 ffe7ffdf ffdbffdd ffdaffdb ffdeffdf ffe4ffe4 ffddffd6 ffd5ffd7 ffdcffdd
+   module 18:03:13.492: brw 080 ffd6ffd7 ffdcffe4 ffe8ffe4 ffe4ffe2 ffe1ffe2 ffe3ffe2 ffdfffdd ffdbffd4 ffd7ffde ffdaffdd ffe0ffde ffdbffd6 ffd5ffdf ffe3ffe7 ffe8ffe4 ffdfffe0 ffddffd9 ffdbffde ffdfffde ffdaffd8 ffddffe4 ffe5ffe3
+   module 18:03:13.793: brw 0a0 ffd7ffda ffdbffe2 ffe6ffdd ffdbffd9 ffdeffdd ffe3ffe8 ffe4ffe3 ffe1ffe1 ffdfffe0 ffe2ffe7 ffe3ffe4 ffe2ffdf ffd9ffdd ffe6ffe0 ffdcffdb ffdaffd7 ffd7ffda ffdeffe2 ffe6ffe4 ffe1ffe0 ffdeffe0 ffdfffdf
+   module 18:03:13.994: brw 0c0 ffdeffe3 ffe2ffe2 ffe0ffe2 ffe2ffd8 ffd5ffd7 ffdaffdb ffddffdc ffdaffe0 ffdfffde ffddffe4 ffe4ffdd ffe1ffe0 ffe0ffe1 ffe4ffe4 ffdeffe3 ffe0ffde ffdeffe2 ffe3ffe5 ffe1ffe2 ffdaffd7 ffd5ffd8 ffdeffe4
+   module 18:03:14.194: brw 0e0 ffd8ffdd ffd9ffdc ffddffdf ffdfffd9 ffd7ffde ffe3ffe7 ffe5ffe7 ffe4ffdf ffddffdd ffddffe1 ffe8ffe3 ffe0ffe0 ffd9ffdc ffdeffde ffe0ffde ffe2ffd8 ffd9ffd9 ffd7ffda ffe0ffde ffdaffdb ffdfffdf ffe4ffe7
+   module 18:03:14.295: br s=24 n=227888 dbm=-394/-40/-39 r2=521c adv=3 advdbm=-39 ag=0
+   module 18:03:15.298: br grab 16 s=24 mode 0 ms 0 b4 00000000
+   module 18:03:15.498: brw 000 0000005e 005c0058 00570056 005d0064 0064005d 005f005d 005f0062 00620066 00650066 00640063 005b005a 005f0066 00680061 005a0056 00570058 0058005d 00630064 005e0058 00540058 005a005d 00640060 0062005d
+   module 18:03:15.699: brw 020 005c005e 005c0058 00580059 005e005e 00680067 0061005b 005b0060 005e0061 005e005f 0061005a 00540058 005c005e 005e0061 005c0056 005b005e 005e005f 0063005e 00620060 005e0057 0059005f 005d005e 0061005c
+   module 18:03:15.900: brw 040 00610061 0061005d 0060005f 00610061 005f0061 005b0054 00570059 0059005d 0063005d 005d005d 0056005d 00620067 00690068 0062005d 005f005f 005d005e 00620063 0061005f 00560058 005a005e 00610060 005b0059
+   module 18:03:16.100: brw 060 0064005c 00570056 00560054 005b005d 005b0062 00640061 00600060 00630061 00600063 005f005b 005e005c 00620065 00600061 005d005c 005d005e 00600063 005e005f 005a0056 00580054 005d0063 00630062 0063005d
+   module 18:03:16.301: brw 080 00600061 0061005b 00550055 0059005b 005e005e 005c0057 00570056 0059005f 0064005d 0061005d 005e0060 00620065 00650066 005d005b 00590058 005a0065 0064005e 005a0055 0058005a 005a0061 0060005c 005b0058
+   module 18:03:16.602: brw 0a0 005f0062 0062005d 0056005e 00600063 00650064 0064005f 005c0058 0059005d 005c005c 005a0058 005c005b 00600064 00630065 0060005f 005d005d 005b005e 005d0063 0062005a 00560056 0055005a 005b005e 0063005d
+   module 18:03:16.802: brw 0c0 0063005f 005b0058 0055005c 005f005b 00610062 0062005d 005c005e 0062005e 005c005f 005b0058 0058005b 005c005c 005c005e 00590058 00560056 005f0064 00660066 0065005a 0057005a 005a005f 0061005f 005c005e
+   module 18:03:17.003: brw 0e0 00630060 005e005c 00590055 005c0062 00640060 00580054 00550055 005d005e 00600067 0062005f 005e005a 005c0064 0061005e 005c0059 005b005d 0059005e 00650069 0062005f 005c005e 0060005e 005e005f 0060005f
+   module 18:03:17.103: br s=25 n=244992 dbm=-399/-40/-39 r2=531b adv=2 advdbm=-40 ag=0
+   module 18:03:17.103: br s=26 n=16 dbm=-390/-39/-39 r2=521c adv=2 advdbm=-40 ag=0
+   module 18:03:18.106: br grab 17 s=26 mode 1 ms 0 b4 00000001
+   module 18:03:18.307: brw 000 0000ffda ffdbffe3 ffe3ffe4 ffe2ffdf ffdeffe0 ffe2ffe2 ffdfffda ffd9ffd8 ffdcffd7 ffdcffe0 ffe1ffde ffdbffd9 ffdaffdf ffe5ffe5 ffeaffe7 ffe3ffdd ffdcffe1 ffe2ffe3 ffe0ffe2 ffdeffd7 ffd8ffd9 ffe2ffe0
+   module 18:03:18.507: brw 020 ffd8ffd7 ffdaffdc ffdeffde ffdbffdc ffddffdd ffdeffdd ffe0ffe1 ffe1ffde ffe0ffdd ffdaffe5 ffe3ffe5 ffdeffdc ffdaffdd ffe0ffdc ffe0ffdd ffdbffd8 ffd7ffd9 ffddffde ffe0ffe1 ffe4ffde ffd8ffe0 ffe5ffe8
+   module 18:03:18.708: brw 040 ffdcffdc ffe1ffe7 ffe6ffe5 ffe4ffdc ffd6ffd8 ffdaffdc ffe0ffdf ffddffdf ffe0ffe0 ffe2ffe4 ffe5ffe1 ffd9ffd8 ffd5ffd5 ffdaffdf ffe1ffe4 ffddffde ffe0ffde ffe3ffe5 ffe1ffdc ffdbffd7 ffd4ffd6 ffddffdd
+   module 18:03:19.009: brw 060 ffddffd9 ffd9ffde ffdfffde ffdcffd8 ffd9ffd7 ffd9ffdf ffe2ffe3 ffe2ffda ffddffdd ffddffde ffdeffdf ffe1ffd8 ffd4ffd5 ffd7ffdb ffddffde ffdbffd7 ffddffdc ffdbffe1 ffe1ffdc ffe0ffe2 ffe0ffdc ffdeffe1
+   module 18:03:19.210: brw 080 ffd5ffd7 ffdaffe5 ffe7ffe5 ffe3ffe1 ffe1ffdf ffe1ffe4 ffe5ffe2 ffddffd8 ffd6ffdd ffdbffdf ffdeffde ffdfffdc ffddffda ffdcffdd ffddffde ffdaffd6 ffd5ffdb ffe1ffe2 ffe0ffe2 ffdfffd7 ffdaffda ffdbffe0
+   module 18:03:19.410: brw 0a0 ffd9ffda ffdaffe1 ffe5ffdd ffdaffd4 ffd6ffd8 ffd9ffdf ffe0ffe0 ffdfffdf ffddffde ffe0ffe2 ffe5ffe7 ffe3ffe1 ffdeffe2 ffddffe1 ffdeffdd ffdbffd9 ffd9ffd8 ffddffdf ffe7ffe4 ffe1ffdd ffe0ffde ffddffdd
+   module 18:03:19.611: brw 0c0 ffd8ffdb ffdaffdf ffe0ffe0 ffdfffd6 ffd5ffd6 ffd8ffdc ffddffdd ffddffd7 ffd2ffd7 ffd9ffdf ffddffe0 ffdbffd8 ffdaffdc ffddffdc ffe0ffdf ffe3ffe1 ffdeffe0 ffe6ffe6 ffe8ffe5 ffdbffd7 ffd4ffd6 ffdaffde
+   module 18:03:19.812: brw 0e0 ffdbffdc ffd8ffdd ffe4ffdf ffdeffdc ffd8ffe0 ffddffe1 ffe4ffe4 ffddffde ffdfffd6 ffd8ffdc ffddffdc ffdaffd8 ffd8ffd7 ffdaffe1 ffe6ffdf ffdbffdf ffdfffde ffdbffe3 ffe6ffe3 ffe2ffda ffd5ffd9 ffdfffdf
+   module 18:03:19.912: br s=27 n=227632 dbm=-401/-41/-39 r2=531b adv=6 advdbm=-40 ag=0
+   module 18:03:20.013: ble t=54553 posts=184 wakes=212 fold=29 ev=106 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:03:20.915: br grab 18 s=27 mode 0 ms 0 b4 00000000
+   module 18:03:21.116: brw 000 00000058 00550054 005e005c 005c005c 005a0057 005c0061 00660066 00630064 0061005e 0058005d 005a005f 005f005f 0062005a 00520058 005c005d 005f005f 005e005b 005d005e 00610063 00620061 0059005a 005a005a
+   module 18:03:21.316: brw 020 005b0058 0057005b 005e005c 005f005c 005a0059 00560054 00630066 00660065 0061005d 0058005f 00620062 005f005e 005a005d 005e0059 005b005b 005e005d 005b005a 0057005a 00610062 00620068 0060005c 005c005b
+   module 18:03:21.517: brw 040 00650062 00610062 00630064 0066005e 0058005a 005d005b 005c0061 005e0061 0061005c 005e005b 005e0067 00680067 00640062 005d005d 005b0062 0061005f 005e005a 005b005d 005c005d 005d005d 00580054 0053005d
+   module 18:03:21.818: brw 060 005b0059 005d005b 0061005f 00610060 005d0062 005f005e 00620061 00620067 005d0059 005a0055 0058005b 0063005c 00560056 0058005a 00630060 005e0064 005e005c 00560058 005b0061 005e005c 005c0057 00560056
+   module 18:03:22.019: brw 080 005c005e 005c005a 005b005d 005b005a 005a0056 00530055 005e0060 005c0060 005b0056 005c005d 005e0065 00650065 005f005e 0060005f 0059005d 005c0060 0064005a 00540058 005c005b 005d005d 005f0060 0060005d
+   module 18:03:22.219: brw 0a0 005a0055 00510055 0060005b 005b005a 00580055 00550058 0059005b 005f005a 00580057 00560058 0058005a 005e0062 0064005f 005b0060 00600065 0063005d 0058005b 005d0057 00580060 00630061 005c0058 005e0060
+   module 18:03:22.420: brw 0c0 0061005f 005a0059 0056005e 0064005e 00590055 00570056 0057005b 005d005e 0062005d 0058005e 005f0059 00650065 0062005e 005d005b 00580061 00650064 0061005d 005e005b 00590060 00650065 0063005e 005c005e
+   module 18:03:22.721: brw 0e0 005f005e 005e005e 005a005c 005b005d 005e0059 005b005b 005f0065 00640062 005d005e 005c0062 00620064 00670066 005e0056 00530054 00570059 005c005f 00610061 005f0061 00610063 00630060 005c0058 00550059
+   module 18:03:22.721: br s=28 n=217344 dbm=-402/-41/-40 r2=531c adv=1 advdbm=-40 ag=0
+   module 18:03:22.821: br s=29 n=16 dbm=-400/-40/-40 r2=531b adv=2 advdbm=-40 ag=0
+   module 18:03:23.724: br grab 19 s=29 mode 1 ms 0 b4 00000001
+   module 18:03:23.925: brw 000 0000ffda ffd8ffda ffdeffe2 ffe6ffe6 ffe0ffdb ffdeffdd ffe3ffdf ffdfffe2 ffddffd7 ffd5ffd3 ffdbffdd ffdbffdc ffd8ffe0 ffdfffdf ffe3ffe2 ffe2ffe2 ffdbffd3 ffd4ffd6 ffdcffde ffddffe0 ffddffde ffdfffde
+   module 18:03:24.125: brw 020 ffd8ffd7 ffdaffd8 ffdaffe1 ffe6ffe6 ffe5ffe2 ffdeffe1 ffe3ffdf ffdcffda ffd8ffd7 ffdaffd9 ffe1ffe3 ffe8ffe4 ffe1ffd9 ffddffdf ffdcffdf ffe5ffe2 ffe1ffe0 ffdaffd9 ffdcffdf ffdbffe2 ffe5ffda ffd7ffd9
+   module 18:03:24.326: brw 040 ffe1ffda ffd5ffda ffdeffde ffdeffe2 ffe4ffdd ffd9ffd8 ffdcffe5 ffddffde ffe2ffde ffdfffde ffdeffe2 ffdfffdd ffdbffda ffd8ffd9 ffdcffda ffe0ffe0 ffdaffd9 ffd9ffd6 ffddffe3 ffe2ffe2 ffe3ffdf ffd6ffdf
+   module 18:03:24.627: brw 060 ffddffdb ffdfffe1 ffe0ffe1 ffe1ffe1 ffe2ffd6 ffd4ffda ffdfffe3 ffe6ffde ffdfffe2 ffe0ffe2 ffe1ffe4 ffe4ffe0 ffd9ffd6 ffd8ffd7 ffd6ffd8 ffdfffdf ffe1ffde ffd9ffdd ffe2ffe0 ffe5ffe5 ffe0ffdb ffd7ffd7
+   module 18:03:24.827: brw 080 ffdcffda ffd7ffdb ffe2ffe2 ffe4ffe6 ffe5ffe2 ffdcffde ffe2ffe4 ffe6ffe5 ffe1ffdd ffdfffde ffdbffe1 ffe2ffe1 ffe5ffdb ffd3ffd5 ffd8ffd9 ffe0ffde ffdcffe0 ffe2ffde ffe0ffe7 ffe6ffe5 ffdfffda ffd6ffd5
+   module 18:03:25.028: brw 0a0 ffe4ffe0 ffe2ffe3 ffe3ffdd ffdcffdf ffdbffd7 ffd5ffd8 ffddffdd ffddffde ffe0ffde ffdcffd8 ffe1ffe7 ffe8ffe9 ffe4ffde ffdbffdc ffdbffdf ffe2ffe3 ffe0ffde ffdeffd9 ffdcffdd ffdeffde ffddffd9 ffdaffda
+   module 18:03:25.229: brw 0c0 ffe3ffe3 ffe1ffe2 ffe4ffe5 ffe6ffe2 ffdcffdc ffd9ffd3 ffd6ffdc ffdcffdc ffdaffdb ffddffdf ffdeffdd ffe7ffe6 ffe0ffdb ffd5ffda ffe4ffdd ffdbffdf ffdeffd8 ffd5ffd4 ffd9ffe3 ffe6ffe6 ffe3ffe0 ffdfffda
+   module 18:03:25.529: brw 0e0 ffdcffdd ffd7ffd7 ffd9ffde ffdcffe0 ffddffe0 ffe0ffe1 ffe4ffe5 ffe5ffe5 ffe3ffde ffd9ffd9 ffd9ffda ffddffe2 ffdbffdc ffd9ffd9 ffe2ffe0 ffdfffe0 ffe3ffdf ffe0ffe1 ffdfffe5 ffe7ffe2 ffdbffd9 ffd9ffdc
+   module 18:03:25.529: br s=30 n=227824 dbm=-400/-40/-40 r2=531b adv=1 advdbm=-40 ag=0
+   module 18:03:25.529: br shift 1 khz -1000
+   module 18:03:26.532: br grab 20 s=30 mode 0 ms 0 b4 00000000
+   module 18:03:26.733: brw 000 00000059 005b005a 005d005b 00570059 00640068 0060005f 00630064 0064005b 00560059 005f005e 00560057 005d0065 0063005a 00550060 00650064 005d0058 00660064 005e0057 005a0061 00600056 0056005c 005f005d
+   module 18:03:26.934: brw 020 005c005a 0060005b 00570058 005b005f 005d0056 00590064 005e005f 0058005e 00660066 00610060 005c0060 005f005f 005f005d 005f0064 005f0059 005e005c 005a0058 005a005b 005b005a 0054005b 0062005c 005a0060
+   module 18:03:27.235: brw 040 005d0065 0062005f 00640066 00660060 005c0064 00670065 005c0055 00600064 00620059 0058005c 005f005b 00580059 00570060 005e0060 00620062 00600064 005d005f 0065005e 005f005a 005a005c 005a005a 005a005a
+   module 18:03:27.435: brw 060 00630057 0054005a 00600062 0055005c 00670064 005c005c 00600063 0061005c 005e005c 0062005e 0059005b 00610064 005d005c 005f0063 0064005b 005a0061 0066006a 0061005b 005a005c 00640060 00580059 00610060
+   module 18:03:27.636: brw 080 005f005f 00630068 00610063 0064005f 005e0059 0057005a 005f005c 00570054 005d0068 005f005e 00610066 006a0063 0059005b 00630062 005e0058 005b005d 00600058 0056005b 00600061 005a0061 005f005d 005e005b
+   module 18:03:27.836: brw 0a0 005a005f 005c005d 005f0063 00650061 005c005c 0061005c 00570054 005e005c 005c005b 005c0064 00620063 00610061 00640062 00590053 0059005d 005d0056 0056005f 0063005e 00590058 005c0065 00640061 0056005a
+   module 18:03:28.037: brw 0c0 0062005b 0058005c 005e005e 005a0058 005e005c 0058005a 005b0060 0065005d 005a0060 00670064 005d0059 00640062 005f0058 0055005d 0063005e 00560057 005a005d 005d005d 00630066 00630062 00610060 0064005e
+   module 18:03:28.338: brw 0e0 005e005a 00670066 005f005b 005e005f 005d0055 00550058 005f0063 005d005f 00650067 00650061 00610066 0064005b 005d0060 00650064 005c005a 005f005e 005a0057 0054005a 005f0063 0060005b 005e0065 00600060
+   module 18:03:28.338: br s=31 n=237504 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:28.438: br s=32 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:29.341: br grab 21 s=32 mode 1 ms 0 b4 00000001
+   module 18:03:29.542: brw 000 0000ffdd ffd8ffd8 ffdeffdd ffdaffd5 ffd9ffe5 ffe3ffe1 ffdeffe3 ffe8ffe7 ffdaffd5 ffddffe1 ffdeffd7 ffd4ffe1 ffe8ffe4 ffd8ffd9 ffe0ffe3 ffe2ffdc ffe1ffe4 ffe3ffdc ffd8ffd9 ffdcffde ffdaffd3 ffd7ffdb
+   module 18:03:29.842: brw 020 ffddffde ffe1ffe5 ffe3ffe2 ffdfffe2 ffe8ffe6 ffdeffd6 ffe0ffde ffddffdb ffdfffe1 ffdeffdd ffd9ffd8 ffddffe2 ffdeffdc ffe2ffe3 ffe0ffe0 ffdeffde ffe6ffdb ffe1ffe0 ffe2ffde ffdaffda ffdaffdd ffe3ffde
+   module 18:03:30.043: brw 040 ffd8ffd9 ffdfffdf ffd7ffe0 ffe6ffe6 ffddffdf ffe0ffe3 ffe5ffe0 ffdfffe3 ffe6ffe4 ffe3ffda ffdeffe6 ffe5ffdb ffdbffde ffe1ffdd ffd7ffd9 ffe5ffe2 ffdaffd5 ffd8ffde ffdfffdd ffdeffdf ffe4ffdf ffd6ffda
+   module 18:03:30.244: brw 060 ffe4ffde ffd8ffda ffddffe8 ffe4ffdd ffd9ffe2 ffe6ffdd ffdcffd9 ffdaffde ffdaffd8 ffdaffdf ffdbffdb ffdeffe0 ffddffe1 ffe0ffe1 ffe2ffdd ffdaffd8 ffdbffe0 ffe1ffdb ffd7ffdc ffdcffdd ffd9ffd9 ffd8ffdf
+   module 18:03:30.444: brw 080 ffd9ffde ffe2ffe7 ffe5ffe0 ffdaffd9 ffdfffdd ffd7ffd8 ffdfffdf ffdbffd6 ffd6ffe6 ffe0ffde ffd8ffda ffdfffe2 ffe0ffdc ffdcffe7 ffe7ffe2 ffdfffda ffdcffdf ffe0ffde ffe2ffe2 ffdfffd5 ffdcffe0 ffe1ffdc
+   module 18:03:30.645: brw 0a0 ffd9ffe0 ffe3ffe3 ffdfffe0 ffe6ffe7 ffe2ffd7 ffdbffde ffe0ffda ffd7ffdc ffe0ffde ffddffe0 ffe1ffe7 ffe5ffdc ffddffe0 ffe3ffde ffdcffdb ffddffe0 ffdaffde ffe3ffe3 ffdfffdd ffdeffe3 ffe3ffe1 ffdeffda
+   module 18:03:30.946: brw 0c0 ffe4ffe3 ffe0ffe0 ffe1ffdf ffdcffdc ffdeffe3 ffe4ffdc ffdcffdb ffddffdf ffdeffd6 ffd6ffd9 ffdeffde ffd6ffdb ffddffde ffdaffda ffe4ffe8 ffe2ffe0 ffdfffe6 ffe9ffe0 ffd7ffdd ffe3ffde ffdbffd7 ffd7ffe4
+   module 18:03:31.146: brw 0e0 ffdeffdb ffdaffdc ffddffdc ffdaffe0 ffe5ffe5 ffdbffd8 ffe0ffe5 ffe7ffdd ffd9ffe1 ffe1ffdd ffdcffd7 ffdbffe0 ffdcffd7 ffd7ffdd ffddffda ffdfffe0 ffdeffe0 ffdaffdb ffddffe7 ffe5ffdc ffdbffde ffe4ffe5
+   module 18:03:31.147: br s=33 n=232720 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:31.247: ble t=65829 posts=191 wakes=220 fold=30 ev=110 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:03:32.150: br grab 22 s=33 mode 0 ms 0 b4 00000000
+   module 18:03:32.350: brw 000 0000005e 005c0064 005e0057 0059005b 0060005e 00570057 005f0065 0063005c 00590066 00630056 0053005b 005f005d 005d005a 0059005e 005a0056 005a0065 0062005b 005a005c 005c0062 00630060 00600065 00670060
+   module 18:03:32.651: brw 020 005d0066 0065005d 00550064 006a0065 0060005f 005e005f 00610059 0059005c 005e005c 00610062 00670067 005d0059 005a005d 005e0057 0053005a 005e0057 0056005a 005a0060 005c0058 0058005d 0065005e 00570059
+   module 18:03:32.852: brw 040 005c0058 0056005b 005e0066 0063005f 00630068 00630061 00560059 00640063 005f0058 005b005f 00600059 005a005d 00640062 005c0064 00640064 00650063 00630067 00620058 005c0061 00670063 005a0057 005f005e
+   module 18:03:33.052: brw 060 005b005f 00610062 00600057 0057005b 0062005f 00560058 005e0066 0061005d 005f0065 00640061 00600064 00660062 005d005d 005d005e 005f0057 005c005b 005c005a 00570057 005e0069 005d0056 005a0062 0064005e
+   module 18:03:33.253: brw 080 005c0066 00680060 005e0063 00650063 0062005f 005c0065 00620056 0059005e 0060005e 00570058 005b0060 005f005c 00630064 00610062 00600064 00670065 005f0060 00610067 0063005c 0059005d 005e005b 0054005a
+   module 18:03:33.554: brw 0a0 005f005b 0056005a 00610061 005c005b 005d0065 0061005f 00600064 00660067 0061005e 005f005b 005e0057 0058005f 00650064 0061005c 00620068 00640060 0061005d 005d005a 0054005b 005d005b 00580060 0060005f
+   module 18:03:33.755: brw 0c0 005e0058 005a005f 005c0058 005c0060 00620062 005c005e 00610065 005f005d 005f0064 00620063 005b005d 00660063 0060005b 005d005e 005a0055 0058005d 00630060 00580060 00650067 0063005d 00600066 00650062
+   module 18:03:33.955: brw 0e0 005e0065 0061005e 005f0065 00670060 0054005a 005e0062 00600059 0056005f 00630059 0056005a 005d005d 00600060 005d0065 0069005f 005b005c 005c005f 005d0057 005b005e 005e0059 005b005a 005c0057 00570055
+   module 18:03:33.955: br s=34 n=219200 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:34.056: br s=35 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:34.056: br shift 2 khz -875
+   module 18:03:34.959: br grab 23 s=35 mode 1 ms 0 b4 00000001
+   module 18:03:35.259: brw 000 0000ffe6 ffdeffda ffdfffe6 ffe7ffde ffdbffda ffdaffdd ffd9ffd7 ffdaffe3 ffe6ffe0 ffdfffe2 ffe3ffe6 ffe2ffda ffd9ffe0 ffe6ffdd ffd6ffd8 ffdfffe2 ffdcffdb ffdcffe0 ffe6ffe5 ffdeffe1 ffe2ffe5 ffe4ffd9
+   module 18:03:35.460: brw 020 ffdcffdf ffe1ffe6 ffe3ffdb ffdfffe1 ffe1ffdf ffdcffe4 ffe4ffe4 ffddffdc ffe2ffe8 ffe1ffe2 ffe0ffe0 ffe5ffe2 ffdaffd7 ffdaffe0 ffe0ffdd ffdaffd9 ffdfffe6 ffddffda ffdeffe1 ffe2ffe0 ffe0ffdf ffe2ffe5
+   module 18:03:35.661: brw 040 ffdfffdf ffe1ffe3 ffe6ffe8 ffe0ffe1 ffe5ffe7 ffe5ffe2 ffdeffdc ffe0ffe1 ffdaffd6 ffdbffe4 ffe6ffe4 ffddffe1 ffe5ffe8 ffe4ffe0 ffdfffe6 ffe6ffe2 ffdfffe4 ffe6ffdd ffe3ffe1 ffe0ffe7 ffe6ffdc ffdaffe1
+   module 18:03:35.861: brw 060 ffe1ffe0 ffdbffd6 ffddffe0 ffe3ffe4 ffe2ffe1 ffe7ffeb ffe4ffdf ffdfffde ffe4ffe1 ffdeffdc ffe1ffe4 ffdfffdf ffe0ffe1 ffe2ffdc ffd7ffd7 ffdaffe0 ffdcffd7 ffd6ffde ffe2ffe5 ffd9ffdb ffe5ffe7 ffe6ffe1
+   module 18:03:36.062: brw 080 ffd7ffdc ffe3ffde ffd9ffd8 ffddffe0 ffe0ffe3 ffe2ffe1 ffe3ffe5 ffe3ffe1 ffe2ffe3 ffe7ffe2 ffe3ffe0 ffe5ffe5 ffdaffdd ffddffde ffe0ffdd ffd6ffdf ffe7ffe3 ffdcffdb ffe0ffe4 ffe4ffe0 ffe1ffe1 ffe5ffe8
+   module 18:03:36.363: brw 0a0 ffddffdf ffe3ffe4 ffe3ffe5 ffe0ffe3 ffe4ffe5 ffe5ffda ffd8ffdb ffe0ffdf ffdbffd6 ffd9ffe0 ffdeffda ffd4ffd9 ffe1ffe4 ffe0ffdd ffddffe2 ffe5ffe3 ffdfffe5 ffe5ffe6 ffe1ffde ffe3ffe8 ffe6ffdb ffe1ffe0
+   module 18:03:36.563: brw 0c0 ffdeffe1 ffdfffd7 ffd7ffde ffe4ffde ffdaffdd ffe9ffe8 ffe4ffdd ffd7ffe2 ffe3ffe2 ffddffdd ffe0ffdf ffddffda ffd8ffdd ffe0ffde ffdfffd8 ffdbffdc ffdcffdc ffddffe2 ffeaffe4 ffddffd9 ffdeffe2 ffe3ffe3
+   module 18:03:36.764: brw 0e0 ffdeffe3 ffe3ffe4 ffdeffdd ffe3ffe5 ffe4ffe5 ffe3ffe1 ffe4ffe3 ffe3ffdd ffd9ffe1 ffe5ffe5 ffe1ffe3 ffe3ffdf ffe0ffdb ffdaffde ffdcffdd ffe0ffd7 ffdaffda ffdcffde ffe1ffe5 ffe5ffe2 ffdfffe3 ffe4ffe6
+   module 18:03:36.865: br s=36 n=226800 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:37.867: br grab 24 s=36 mode 0 ms 0 b4 00000000
+   module 18:03:38.068: brw 000 0000005c 00550054 005d005c 005c0055 0056005b 005e005b 00560053 0055005b 00610059 00530059 005d005e 0058005d 00600063 0061005e 005c0061 0062005f 0063005d 005f005c 005e005b 00580058 005e005f 00550057
+   module 18:03:38.269: brw 020 0060005d 0064005c 00550058 005c005b 005b0055 0056005e 005e005a 00550057 0059005d 005e005c 00580059 0059005d 0058005f 00630060 005a0055 0055005c 00610063 00580057 00590062 005e005e 005c005b 005d0061
+   module 18:03:38.469: brw 040 0062005a 0059005e 0059005b 005d0059 00610066 00610060 005c005e 0062005b 005a0058 005b005e 005c0058 00570060 005f005e 005d0058 005c0063 005e005f 005b005b 005d005b 00580055 005a0062 005d005c 00610063
+   module 18:03:38.670: brw 060 0062005b 005a0056 0058005f 005c0059 00570059 005e005e 00590055 005c0064 005e005a 0058005a 005e005f 0060005e 005d0066 00660061 005f005d 005e0065 0064005f 005c005e 00620057 005e005e 00600061 005f0057
+   module 18:03:38.971: brw 080 00600060 005f005e 005d005e 00620067 0065005d 005a0067 00660063 005e005a 005b005b 00610057 0056005b 005a005d 0062005e 005c005c 005e005e 005d0061 00620064 005c005e 00640066 00670061 005d0061 00650064
+   module 18:03:39.172: brw 0a0 00580058 005a005f 0064005f 00580059 00600067 0062005d 005a0065 00650062 005b005d 0060005d 0060005a 005b005c 005a005b 005f005e 005c0064 0064005d 005c005b 005c005d 005c0058 005c0063 00600060 0058005a
+   module 18:03:39.372: brw 0c0 005f0061 005b005b 00610062 005f005f 005f0062 00600060 0062005a 0059005d 00610058 00530055 005d0061 00570058 0057005d 005d005c 005c0059 0059005e 005d005d 005d005e 00600060 005e005b 005e005b 005a0059
+   module 18:03:39.573: brw 0e0 005a005a 00670067 005f005d 00630062 005d0061 005d005f 0061005e 00570054 005a005d 005c005b 0057005b 00630068 005d005d 005f0064 0065005c 0056005e 00650063 005f0057 0059005d 005d0059 00590058 005a005b
+   module 18:03:39.673: br s=37 n=246784 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:39.673: br s=38 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:40.676: br grab 25 s=38 mode 1 ms 0 b4 00000001
+   module 18:03:40.877: brw 000 0000ffdf ffd9ffe2 ffe4ffe4 ffddffdd ffdfffdc ffe2ffdd ffdbffdd ffdcffde ffdbffd4 ffdcffe0 ffe0ffe2 ffddffdb ffdcffdd ffe0ffdb ffdbffdd ffddffdf ffd8ffd5 ffddffde ffdbffd6 ffd9ffdd ffddffda ffd6ffd3
+   module 18:03:41.078: brw 020 ffe1ffdf ffdaffd7 ffd3ffdd ffe4ffe0 ffd6ffdc ffe1ffe0 ffe5ffde ffddffe3 ffe5ffe4 ffdcffdc ffdeffe0 ffe1ffdf ffe0ffde ffdaffde ffddffdc ffddffde ffdfffdd ffd9ffd9 ffddffe0 ffe1ffe0 ffe3ffe3 ffe2ffe0
+   module 18:03:41.278: brw 040 ffdeffdc ffdfffdd ffddffdc ffdfffdd ffe0ffda ffd8ffd8 ffdfffe5 ffddffda ffdeffe3 ffe5ffe2 ffe0ffdf ffe3ffe5 ffe6ffe1 ffe1ffe2 ffe1ffe4 ffe3ffde ffe1ffe7 ffe3ffd8 ffe1ffe3 ffe6ffde ffd6ffd7 ffd7ffdd
+   module 18:03:41.579: brw 060 ffdcffe1 ffdeffe0 ffe6ffe2 ffddffda ffd9ffe3 ffe8ffe2 ffdcffda ffdfffe0 ffddffd7 ffd7ffdb ffddffd9 ffddffdd ffddffe1 ffdcffdc ffe0ffe4 ffe2ffe1 ffe0ffe3 ffe5ffe7 ffddffd7 ffdeffe5 ffe8ffe2 ffdbffdc
+   module 18:03:41.780: brw 080 ffe0ffe1 ffe1ffd8 ffdaffd9 ffddffdc ffd8ffd4 ffd7ffdc ffdfffd9 ffd5ffd8 ffdfffdf ffd9ffd7 ffdbffe3 ffe3ffe0 ffdeffe1 ffe9ffe7 ffe2ffe0 ffe1ffe1 ffdeffdf ffe1ffe3 ffe5ffe5 ffddffd5 ffdfffe2 ffdeffd9
+   module 18:03:41.980: brw 0a0 ffdcffdd ffe2ffe2 ffdeffd9 ffdcffdb ffdbffda ffd6ffd8 ffe1ffde ffdbffd5 ffd6ffd9 ffddffe4 ffdbffd5 ffdaffdd ffdcffd9 ffe0ffde ffdfffe0 ffd9ffdd ffe1ffe5 ffdfffde ffddffe2 ffe5ffe4 ffdeffd6 ffdeffe5
+   module 18:03:42.181: brw 0c0 ffe1ffdb ffdaffdc ffe0ffde ffddffdc ffddffe6 ffe9ffe2 ffdaffd9 ffdbffe1 ffdeffd8 ffd6ffd9 ffdfffe2 ffd8ffd5 ffdbffdf ffdeffdc ffdeffe1 ffe4ffe7 ffe3ffe0 ffe3ffe0 ffdeffd6 ffdbffdd ffddffdc ffd7ffd9
+   module 18:03:42.382: brw 0e0 ffddffe6 ffe4ffdd ffdfffe4 ffe6ffe2 ffd9ffdc ffe1ffe6 ffe4ffda ffd8ffd8 ffddffe0 ffddffda ffd8ffdd ffdeffe0 ffd6ffdc ffe7ffe8 ffe3ffdd ffd9ffde ffe3ffe1 ffdeffda ffdeffe0 ffdeffdc ffddffe1 ffe2ffd9
+   module 18:03:42.482: br s=39 n=232736 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:42.582: ble t=77117 posts=191 wakes=220 fold=30 ev=110 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:03:43.485: br grab 26 s=39 mode 0 ms 0 b4 00000000
+   module 18:03:43.686: brw 000 00000062 00610056 0057005e 00650064 005e0056 0060005e 0060005a 0056005a 0064005e 00550055 0055005f 00620060 0060005f 0059005a 005b005a 005e0065 005f0059 005b005d 00610065 00610060 00600063 00680064
+   module 18:03:43.886: brw 020 00560056 0054005d 00600056 0054005d 0060005d 005a005e 005c0061 005f005d 005e0060 00640066 005f005e 00610067 00640057 00540059 00650064 00570054 005c0061 005d0059 0057005b 005d005d 005f005a 00590065
+   module 18:03:44.087: brw 040 0062005f 005c005f 00650063 005b0058 0057005b 005a0058 00560058 005d005f 00590058 0053005e 006b0066 005c005f 00610066 0064005a 00580063 00620063 005f005f 00650060 00640060 005c005d 00650061 0058005b
+   module 18:03:44.388: brw 060 00640063 005f005e 005e0063 00660064 005d0060 00620063 00670063 005f005e 00620066 0060005d 00610065 005f0060 005b0058 0061005e 005c0055 0056005c 0060005a 00540057 005f0067 005c005a 005d0067 00670063
+   module 18:03:44.589: brw 080 005d005d 00610064 00600060 00600063 00680065 0061005f 005e0068 0063005f 005c0061 00600062 005f005d 005f0064 00600061 00610063 00670062 005e0056 0057005f 0065005c 00590055 005c005d 005d0058 0058005e
+   module 18:03:44.789: brw 0a0 005d0058 0057005f 00650063 005e005d 005d0065 00660062 005f005d 00600066 0065005e 0058005b 0061005c 00520055 005b005f 00620060 005e0063 00660062 005c0057 005a0061 0066005a 0057005b 005d005f 00590056
+   module 18:03:44.990: brw 0c0 00600061 0065005c 00560057 005c005e 005f0054 00570060 005f005a 00580058 005e005f 00570051 0057005e 005e0060 0057005a 005f0062 00660060 00590062 00630062 0060005b 00600065 005f005e 005d0063 00640062
+   module 18:03:45.291: brw 0e0 005e0055 005f0066 0066005e 00550056 005f005c 005b0057 0059005e 005d005a 005b0059 005d0061 005b005e 00610060 0063005a 005a005f 005f0060 005c0056 00580058 005d005a 0052005c 0065005f 00580058 00610064
+   module 18:03:45.291: br s=40 n=219200 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:45.391: br dev 0 id=f18f t=0 len=31 n=106 rssi=-40 name=
+   module 18:03:45.392: br dev 1 id=edcc t=0 len=28 n=4 rssi=-40 name=
+   module 18:03:45.392: br dev more 0
+   module 18:03:45.492: br shift 3 khz -750
+   module 18:03:45.492: br s=41 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:46.294: br grab 27 s=41 mode 1 ms 0 b4 00000001
+   module 18:03:46.495: brw 000 0000ffdd ffdcffd9 ffdfffdc ffddffdb ffdfffe2 ffddffdf ffdaffd8 ffdbffdd ffe5ffdf ffd8ffdc ffe3ffe7 ffe2ffe0 ffdfffe1 ffe5ffe4 ffdeffdc ffdfffe7 ffe6ffe6 ffdcffdd ffe6ffe5 ffdfffe0 ffe4ffe4 ffeaffe7
+   module 18:03:46.696: brw 020 ffe7ffe3 ffe0ffdd ffdbffe4 ffe7ffe1 ffddffdb ffe0ffe2 ffdcffd8 ffdfffe0 ffe0ffdc ffd8ffdd ffe4ffe2 ffe1ffdf ffddffdd ffe0ffdd ffd9ffdc ffdfffe3 ffe1ffd9 ffdaffde ffe4ffe1 ffddffda ffdfffd9 ffdcffdb
+   module 18:03:46.896: brw 040 ffe3ffe1 ffdfffda ffdeffdf ffe0ffd9 ffd8ffd9 ffdbffdf ffdcffdb ffddffdb ffddffda ffd6ffd7 ffdfffdc ffdbffda ffdbffde ffe0ffe6 ffe4ffe1 ffe1ffe3 ffe5ffe3 ffdaffdb ffe4ffe8 ffe7ffe0 ffe0ffe4 ffe2ffe6
+   module 18:03:47.197: brw 060 ffe6ffe1 ffdcffdc ffe0ffe6 ffe0ffdf ffddffe0 ffe4ffe2 ffe0ffe1 ffe0ffe0 ffe5ffe4 ffe2ffde ffdeffe1 ffddffdc ffe1ffe4 ffe4ffe6 ffe4ffe0 ffe1ffe5 ffe9ffe3 ffddffdd ffe1ffe5 ffe3ffe0 ffdbffe1 ffe7ffe5
+   module 18:03:47.397: brw 080 ffdcffdd ffdaffd8 ffd9ffdf ffe0ffdd ffdaffdf ffe4ffe4 ffe0ffdb ffdeffe5 ffe6ffe0 ffddffdd ffe4ffe2 ffe0ffdc ffd7ffdb ffe1ffdd ffdbffd6 ffd7ffdb ffe0ffdc ffd6ffd6 ffd9ffdf ffe2ffe3 ffddffdd ffdeffe5
+   module 18:03:47.598: brw 0a0 ffe0ffdd ffd7ffd8 ffdcffdf ffdfffdb ffd8ffd8 ffe0ffde ffdfffd6 ffd7ffd9 ffdcffdc ffdcffe0 ffdbffdd ffdbffd9 ffddffe1 ffe8ffe2 ffdcffdf ffe1ffe3 ffe2ffe5 ffe2ffe0 ffe3ffe5 ffe2ffe3 ffe0ffdd ffe2ffe4
+   module 18:03:47.798: brw 0c0 ffdeffdd ffd9ffd9 ffdbffe2 ffe5ffde ffd8ffdc ffdfffe2 ffdeffdd ffd9ffe3 ffe1ffe0 ffdfffe0 ffe2ffe1 ffe2ffdf ffdbffe1 ffe5ffdf ffe2ffd7 ffd7ffdd ffe0ffdf ffd8ffde ffe7ffe3 ffe2ffdb ffd8ffe1 ffe5ffe3
+   module 18:03:48.099: brw 0e0 ffe2ffe3 ffd9ffda ffe0ffe5 ffe1ffe3 ffe2ffdd ffe0ffe0 ffd9ffd9 ffd8ffe0 ffe6ffdd ffd6ffd9 ffdaffe5 ffe3ffe0 ffdeffe2 ffe5ffe3 ffdeffd6 ffd5ffdc ffe1ffdb ffd7ffd7 ffddffe8 ffe7ffdd ffdeffde ffe2ffe2
+   module 18:03:48.100: br s=42 n=195136 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:49.103: br grab 28 s=42 mode 0 ms 0 b4 00000000
+   module 18:03:49.303: brw 000 00000053 00550059 005b0055 00530053 00580054 00560054 00540057 00560053 004f0057 005b0059 00570056 00550053 0055005b 00580057 005b005c 00570051 00560058 005c0058 00580052 00530057 005d005a 00590056
+   module 18:03:49.604: brw 020 00510054 0055005a 005c0054 004f0055 0055005a 005a0054 0059005f 005d0055 004f0052 00520057 00590052 004d0050 00540058 005a0056 0057005b 005d005b 00560057 005e005d 005c0057 0059005a 0058005a 00590055
+   module 18:03:49.805: brw 040 00540055 00590058 00540053 00570053 00540055 00520050 0059005d 00570052 004c004f 00570058 00590052 004f0054 00580057 00510057 00590059 005c0059 0056005a 005b005b 005a0058 0055005a 0061005b 00550054
+   module 18:03:50.005: brw 060 004e004e 00510055 00530050 00520058 005a005d 005a0058 0058005c 00580051 00550054 0059005a 00530052 00500056 005b0059 0051004f 00510056 005a0056 004e004f 00520055 00570057 00530058 00580058 00570054
+   module 18:03:50.206: brw 080 00580056 005a005d 005b0056 00570058 005b0057 00520053 00540058 00560050 00510055 00530054 00520051 00540054 005e0059 00530053 00580059 005c005b 00570057 005c0059 00580056 00540053 005a005c 00580054
+   module 18:03:50.407: brw 0a0 00510050 00570057 0055004e 00510053 00580058 00530052 00560054 00580054 00530050 00580058 00560050 004f0056 0059005a 00580056 0054005b 0061005b 00590057 00540059 00590056 0055005a 005b0054 00550057
+   module 18:03:50.607: brw 0c0 00540052 00550057 00550055 00590059 005b005b 005a0053 0054005b 00590058 00530057 005d005e 005b0056 0059005b 005e005b 00580058 0055005b 005f0058 00550053 00550057 00540053 00510054 00590059 0056004d
+   module 18:03:50.908: brw 0e0 00520055 00540056 00510051 00500053 005a0058 00550055 00510059 005d005a 00520055 00580060 005d0055 00510054 00570056 00510051 00550058 00600058 00540059 005a005d 005d0057 00530057 005c005c 00580058
+   module 18:03:50.909: br s=43 n=246784 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:51.009: br s=44 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:51.912: br grab 29 s=44 mode 1 ms 0 b4 00000001
+   module 18:03:52.112: brw 000 0000ffe2 ffdeffe0 ffe0ffe5 ffe7ffe1 ffdcffdf ffe8ffe3 ffe3ffdf ffe1ffe0 ffdeffdd ffd7ffd7 ffd8ffdb ffdaffda ffd9ffd7 ffdfffdf ffdaffd7 ffd9ffdb ffe2ffdd ffd7ffd4 ffd9ffdc ffe0ffd7 ffd8ffd9 ffdaffdd
+   module 18:03:52.413: brw 020 ffe3ffde ffddffda ffd8ffdf ffe1ffdb ffd8ffd8 ffddffe1 ffdaffd5 ffd6ffdc ffdfffe0 ffe0ffdc ffdbffdf ffdeffdd ffdeffdd ffe3ffe5 ffdeffda ffdcffe4 ffe7ffe5 ffddffdf ffe7ffe8 ffe8ffdf ffd7ffde ffe4ffe0
+   module 18:03:52.614: brw 040 ffddffd9 ffd7ffdd ffdeffe5 ffe5ffe3 ffddffe0 ffe6ffe8 ffe0ffd6 ffddffdf ffe5ffdf ffdbffd9 ffd8ffdc ffe3ffe0 ffddffe1 ffe7ffe3 ffddffdc ffd8ffe0 ffe5ffe6 ffdfffda ffe1ffe6 ffe7ffdf ffdeffdf ffdeffe4
+   module 18:03:52.815: brw 060 ffe3ffdc ffd7ffd7 ffd8ffdd ffdcffd8 ffdaffd9 ffdbffdf ffddffd7 ffdaffe5 ffe1ffe3 ffdaffdb ffe1ffe1 ffe2ffe3 ffe2ffe1 ffe9ffe5 ffe2ffd9 ffd6ffde ffe4ffdf ffd6ffd4 ffdbffe4 ffdfffd9 ffd9ffe0 ffe0ffe4
+   module 18:03:53.015: brw 080 ffe9ffdf ffdaffdb ffe1ffe2 ffe2ffdb ffdeffdb ffddffdf ffdcffd8 ffd5ffd9 ffdfffe3 ffdaffda ffd9ffe0 ffdfffda ffdfffdf ffdeffe2 ffdcffdf ffe3ffe1 ffe1ffe6 ffdfffdc ffdfffe8 ffe8ffdf ffddffe1 ffe5ffe6
+   module 18:03:53.316: brw 0a0 ffe7ffe4 ffddffdf ffe0ffe2 ffe0ffda ffd5ffdf ffe0ffe3 ffe3ffdf ffdeffe3 ffe7ffe4 ffddffd5 ffdfffe2 ffe3ffe1 ffd8ffda ffdbffdd ffddffd6 ffdcffde ffddffdf ffddffd7 ffd5ffdb ffdeffdc ffd7ffdb ffdeffdf
+   module 18:03:53.517: brw 0c0 ffe1ffdf ffd7ffd3 ffd4ffdd ffe1ffdd ffd8ffde ffe5ffe6 ffe4ffdc ffd8ffde ffe3ffde ffdaffdb ffdbffdf ffddffd8 ffd8ffdb ffdeffe2 ffdbffd5 ffd8ffda ffddffdc ffd8ffda ffe0ffe1 ffe3ffe1 ffdeffdd ffe2ffe2
+   module 18:03:53.717: brw 0e0 ffdeffde ffdeffd9 ffdbffde ffddffdc ffdaffd8 ffdcffe0 ffe1ffdf ffdeffdf ffdeffe1 ffdfffd9 ffdeffe0 ffddffd7 ffd9ffd9 ffdcffdd ffdcffd9 ffd4ffd9 ffe3ffe2 ffe1ffdf ffddffde ffdfffe0 ffdfffe0 ffe3ffe4
+   module 18:03:53.717: br s=45 n=232736 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:53.918: ble t=88405 posts=191 wakes=220 fold=30 ev=110 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:03:53.918: br shift 4 khz -625
+   module 18:03:54.720: br grab 30 s=45 mode 0 ms 0 b4 00000000
+   module 18:03:54.921: brw 000 00000060 00620064 005e005b 00600067 00660062 005e005e 00610065 00660062 005e0061 00650064 00640062 0060005d 005d0063 0064005c 00570057 005e0062 00580051 0053005c 00600063 0061005b 005a0060 00650062
+   module 18:03:55.221: brw 020 00650061 005f0059 005b0062 00630061 005c005e 00620061 005f005c 0059005d 005b0061 0066005a 005a005e 00610065 0062005e 005d0062 00640063 0060005c 005a0062 00630061 005c005a 005d0064 00640064 00610061
+   module 18:03:55.422: brw 040 005f0061 005f0063 00660060 005f005f 005b0061 00600061 0061005f 00600066 00660062 00610061 00630067 0065005f 00610060 00670066 005d005d 005f0062 00650068 005e0055 005e0068 006b0066 005f005c 005c0064
+   module 18:03:55.622: brw 060 00550058 0062005f 005a0057 0058005d 0062005d 00560057 005a0062 00620064 00560058 005c0061 005c005a 005e005a 0059005d 00590056 0057005d 00670066 005b0057 005b005e 00650067 005c0058 0059005d 005d0061
+   module 18:03:55.823: brw 080 00600060 005b0057 0055005a 005d005d 005c005d 005e005c 005d005c 0059005b 005c0064 005d0059 00580058 005b005f 005f0055 005b005f 00650067 00630059 0056005b 00640062 005e0057 00590064 005d005b 00590058
+   module 18:03:56.124: brw 0a0 00580054 0057005e 00660061 00590058 005a005f 005e0063 0062005a 005c0064 00640063 005e005a 00620065 00670060 00620061 005e0062 005f0056 005b005d 00610060 005b0058 0059005c 0060005c 005b005a 005c0062
+   module 18:03:56.324: brw 0c0 005e0060 00670067 00610058 0056005a 0062005d 00570057 005a005e 005f005b 00550056 005b005d 005f0062 00590057 005e0063 005e005d 005e005b 005e0063 005b005b 005c0062 00630066 0062005c 005c0060 00650062
+   module 18:03:56.525: brw 0e0 0063005f 0062005d 00600063 00650060 0059005e 00630065 00660061 005f0056 00590060 00640060 005a0056 005f0060 0062005d 00580059 005f0061 005e0056 0055005c 005d005c 0059005a 005a005b 00620065 005f0060
+   module 18:03:56.525: br s=46 n=213280 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:56.626: br s=47 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:03:57.628: br grab 31 s=47 mode 1 ms 0 b4 00000001
+   module 18:03:57.829: brw 000 0000ffdc ffe3ffe3 ffe5ffe6 ffdfffde ffe4ffe8 ffe2ffe3 ffdeffe0 ffe2ffe5 ffe7ffe1 ffdcffe1 ffe2ffe0 ffdfffe1 ffe4ffe3 ffe5ffe7 ffe3ffe0 ffe2ffe2 ffe8ffe8 ffe6ffde ffe7ffe6 ffe5ffe5 ffdeffe1 ffe3ffe3
+   module 18:03:58.030: brw 020 ffe1ffe1 ffe4ffe3 ffdfffdb ffe1ffe6 ffe5ffe2 ffe1ffe3 ffe5ffe9 ffe4ffe4 ffe5ffe4 ffe3ffe7 ffe5ffe0 ffe1ffe5 ffe9ffe2 ffddffdf ffe4ffe7 ffe6ffe1 ffdcffdc ffe3ffe6 ffe4ffdf ffe0ffdd ffe0ffe6 ffe6ffde
+   module 18:03:58.231: brw 040 ffdfffdd ffdbffde ffe1ffe4 ffe8ffe2 ffe0ffe4 ffe5ffe6 ffe7ffe2 ffe4ffe5 ffe8ffea ffe3ffe0 ffe1ffe3 ffe8ffe4 ffe3ffe2 ffdfffe0 ffe6ffe6 ffe1ffe0 ffe0ffe7 ffeaffe4 ffe1ffe2 ffe5ffe9 ffeaffe2 ffdcffe2
+   module 18:03:58.431: brw 060 ffddffde ffe2ffe4 ffe4ffdd ffdcffe0 ffe4ffe3 ffe0ffdc ffd8ffdc ffe2ffe4 ffe0ffdc ffdeffe0 ffe2ffe2 ffdfffdd ffdfffe3 ffe7ffe5 ffe0ffde ffddffe0 ffe6ffe3 ffdbffdc ffe0ffe5 ffe5ffdc ffd9ffde ffe1ffe2
+   module 18:03:58.632: brw 080 ffe4ffe3 ffe2ffe2 ffe3ffe0 ffe1ffe5 ffe6ffdf ffdbffe1 ffe6ffe5 ffe5ffdf ffdfffdf ffe3ffe2 ffdcffdc ffdeffe1 ffe6ffe5 ffdfffdb ffdcffdf ffe5ffe8 ffe2ffdf ffddffe2 ffe5ffe5 ffe4ffe4 ffe1ffe2 ffe3ffe3
+   module 18:03:58.933: brw 0a0 ffe4ffe2 ffe2ffe1 ffe2ffe9 ffe2ffde ffddffdd ffdeffe3 ffe2ffde ffdeffde ffe0ffe2 ffe1ffdd ffddffdf ffe1ffe1 ffdcffdd ffe5ffe3 ffe4ffe7 ffe1ffe1 ffe1ffe7 ffe8ffe4 ffdeffe3 ffe7ffe8 ffe8ffe2 ffe4ffe4
+   module 18:03:59.133: brw 0c0 ffe3ffe0 ffe5ffe6 ffe5ffe1 ffddffe0 ffe6ffe5 ffe1ffdd ffdbffdf ffe1ffe2 ffe2ffdf ffdcffdc ffe2ffe8 ffe1ffe1 ffdbffe0 ffe4ffe3 ffe3ffdd ffdaffdf ffe1ffdf ffdaffe1 ffe2ffe4 ffe1ffdf ffdfffe3 ffe7ffe7
+   module 18:03:59.334: brw 0e0 ffdfffe6 ffe6ffe5 ffdeffdc ffdeffe3 ffe4ffe4 ffe3ffe1 ffe1ffe6 ffe9ffe0 ffdfffe3 ffe8ffe7 ffe7ffe4 ffe2ffe1 ffe7ffe7 ffe4ffe0 ffe1ffe5 ffe4ffdf ffdfffdc ffdcffde ffe2ffe5 ffdfffdb ffddffdf ffe1ffe1
+   module 18:03:59.434: br s=48 n=232720 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:00.437: br grab 32 s=48 mode 0 ms 0 b4 00000000
+   module 18:04:00.638: brw 000 00000058 0054004f 004e004f 00530056 00550055 0056005e 005f005a 00570055 00510059 005f005b 00550057 0056005a 00580057 00550058 005c005f 00590051 00570057 00560059 0054004f 004e0052 00540054 0054004f
+   module 18:04:00.838: brw 020 005c0057 00540053 00560054 0050004d 004f0053 00530057 0054004f 00530056 00590059 00580055 00550056 00570057 00550057 005a005a 00560058 00570057 005d005e 0053004d 004d004e 00520056 0055004e 004f0053
+   module 18:04:01.039: brw 040 00500052 00540055 00530050 004e0053 00560056 0052004e 004e0054 00550052 004e0050 00510058 005c005b 00560056 0058005c 005b0057 00520056 0059005d 005a0053 0051004e 00540056 004e0050 004f0054 005e005a
+   module 18:04:01.340: brw 060 005a0056 0053004e 004c0051 00530055 0055004d 004e0053 00530053 00500057 00530055 00580056 00500053 0054005c 005a0059 00510057 005a005d 00560056 00570059 0058005a 00570050 00530053 00580057 00540051
+   module 18:04:01.540: brw 080 00550051 004c0050 00540053 00540050 004d0053 005a0057 0052004e 00530058 005a005d 00580052 00520058 00580056 00540053 0053005a 005a005a 00590056 0056005a 00590054 00500052 00540056 00560050 004c0050
+   module 18:04:01.741: brw 0a0 00560053 0058005d 00550057 0057005b 005b005d 00570054 00550057 00580056 0052004f 0057005b 005c005a 00510054 00590059 00560059 00550057 0059005b 00580051 004d0050 00540052 0054004f 004f0056 00550057
+   module 18:04:01.941: brw 0c0 005a005d 00580056 00550057 005a0059 00540053 00520059 00550059 0059004f 004d0052 00560055 00510052 00500053 00540051 004b0050 005b0055 00540052 004e0055 005b005e 00590056 00550056 005c005d 00590051
+   module 18:04:02.142: brw 0e0 00590052 004e004f 00510054 00560051 00540052 00540054 00530050 00500054 005b0057 0050004d 00510053 00570059 0051004d 00500056 00550054 00560055 00540057 0054004f 004e0054 005d0058 00530051 00540055
+   module 18:04:02.243: br s=49 n=246784 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:02.243: br s=50 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:02.243: br shift 5 khz -500
+   module 18:04:03.246: br grab 33 s=50 mode 1 ms 0 b4 00000001
+   module 18:04:03.447: brw 000 0000ffde ffd9ffe2 ffe8ffe4 ffe4ffde ffd6ffd9 ffe2ffe0 ffddffd8 ffd6ffda ffe1ffde ffd9ffd3 ffd6ffdb ffdbffe1 ffe2ffdb ffdbffdb ffe3ffe4 ffe0ffe0 ffddffdd ffe2ffe0 ffddffdf ffdfffde ffdbffdb ffd6ffd4
+   module 18:04:03.647: brw 020 ffdcffdc ffd8ffd9 ffe0ffde ffdcffdb ffd8ffd6 ffd9ffdf ffdfffdf ffe1ffd9 ffd8ffdc ffddffe0 ffe3ffe3 ffdeffe4 ffe7ffe6 ffdfffdf ffe1ffe3 ffe6ffe6 ffe0ffd7 ffe0ffe7 ffe5ffe7 ffe6ffdb ffd7ffe3 ffe8ffe7
+   module 18:04:03.848: brw 040 ffd9ffdf ffe1ffde ffddffd9 ffdcffdb ffddffdf ffe0ffd7 ffd7ffdd ffddffdd ffdaffd7 ffd5ffd9 ffe3ffda ffdbffd7 ffd7ffdc ffdfffde ffddffd9 ffd7ffd8 ffdfffdf ffdeffe1 ffdaffde ffe1ffe4 ffe1ffe0 ffdeffe2
+   module 18:04:04.149: brw 060 ffdbffdc ffdbffe1 ffe5ffe2 ffe1ffd9 ffd5ffdf ffe6ffdf ffdbffd8 ffd9ffdc ffe0ffdf ffdfffd8 ffd8ffd9 ffd8ffdf ffe2ffd7 ffd6ffdc ffdeffdc ffdcffd9 ffd8ffda ffdeffdd ffdeffe1 ffd8ffdb ffdeffe0 ffdbffd8
+   module 18:04:04.350: brw 080 ffe1ffe2 ffd9ffda ffdaffe2 ffe7ffe3 ffe4ffdd ffdbffdf ffe2ffe5 ffe2ffdf ffd9ffdc ffe4ffe6 ffe3ffdb ffddffdd ffdbffe2 ffe2ffdb ffdbffdb ffdeffdc ffdeffdb ffd6ffd9 ffdcffdc ffdbffd9 ffd8ffd9 ffdcffdd
+   module 18:04:04.550: brw 0a0 ffd6ffdb ffdcffda ffe0ffd9 ffd4ffd7 ffdeffde ffdaffda ffdeffdb ffdeffdc ffdbffd5 ffd6ffde ffdcffdc ffd8ffd7 ffd5ffdc ffe1ffdc ffd8ffd7 ffd7ffda ffdcffde ffdbffd5 ffd9ffdc ffe2ffe2 ffdfffd5 ffd5ffda
+   module 18:04:04.751: brw 0c0 ffe5ffe2 ffdcffe3 ffe7ffe2 ffd8ffdc ffddffe3 ffe7ffe5 ffe2ffd8 ffd8ffe2 ffe9ffe4 ffe3ffdd ffd7ffd9 ffe3ffe6 ffe4ffd9 ffd6ffd9 ffdbffdf ffdfffdb ffd6ffdb ffe2ffde ffdbffdb ffd9ffdd ffe0ffdd ffddffda
+   module 18:04:05.052: brw 0e0 ffe2ffe3 ffdcffd8 ffdaffd9 ffdeffdd ffdaffd9 ffd8ffd8 ffddffdd ffddffd6 ffd8ffdb ffdfffdf ffdcffd9 ffd8ffd9 ffe1ffe4 ffe5ffda ffd9ffe0 ffe1ffe6 ffdfffdd ffdcffe3 ffe7ffe6 ffe2ffe0 ffe1ffe6 ffe5ffe7
+   module 18:04:05.052: br s=51 n=226800 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:05.153: ble t=99693 posts=191 wakes=220 fold=30 ev=110 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:04:06.055: br grab 34 s=51 mode 0 ms 0 b4 00000000
+   module 18:04:06.256: brw 000 0000005e 0061005a 005b0058 005a005b 005f005e 00530057 005c005c 005f005e 005d0058 00590060 0061005b 0056005c 00630062 0061005e 0059005b 00600067 0065005c 00560059 005d0065 00640060 0057005b 005b0061
+   module 18:04:06.456: brw 020 005a005a 005e0066 00640061 00570058 0059005f 00650061 00550054 005b005c 005c005c 005b0056 005b005b 005a005a 00550055 005e005d 005c005c 00570058 005c0063 005e005b 00590056 005a005c 0063005a 00540058
+   module 18:04:06.657: brw 040 005c005c 00540051 005c005d 005e005c 005d005b 005f0060 0061005d 00580055 0059005d 0060005e 005b0054 00590060 0061005b 00580058 0062005f 005d005d 005c005c 00610063 00660062 005d0060 00650064 005f0062
+   module 18:04:06.958: brw 060 00620061 0064005c 00570058 00590061 0065005d 00560056 005a005d 00620062 00560056 005b005e 00600060 005f0054 0059005e 005e005d 005a0061 00630067 00670061 005d005f 00620061 00640067 005f005e 005e0062
+   module 18:04:07.158: brw 080 00570055 005e005e 005f005a 00540054 0057005d 0061005e 005e0062 00640066 0065005c 005f0061 00630064 0062005e 0059005f 00640063 0060005f 005d005a 00570066 00650064 0060005e 0060005e 0061005b 00580059
+   module 18:04:07.359: brw 0a0 005d005e 00550059 00640062 0060005c 0058005b 005e0065 00680061 00590058 005c0061 00660062 005d0059 005d0063 00650060 005e0060 005c0066 00650060 005b005f 00600065 0066005e 005a005a 005f0066 0062005b
+   module 18:04:07.560: brw 0c0 00600066 00690065 0061005d 005d0065 00670063 005e005e 00620063 00610063 00600060 00630065 00630063 005e005e 005c0063 00660062 00600060 00600066 00670064 005e005a 005e0063 00680061 005f005b 005f0062
+   module 18:04:07.861: brw 0e0 005d005f 005a0060 0062005c 00590059 00610060 005d005b 00530054 005a0061 00670060 00580056 005a0064 00640060 005e005c 005c0064 0061005e 005e0054 0055005c 00620058 0054005d 0060005e 005f005b 00570056
+   module 18:04:07.861: br s=52 n=219200 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:07.961: br s=53 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:08.864: br grab 35 s=53 mode 1 ms 0 b4 00000001
+   module 18:04:09.064: brw 000 0000ffe1 ffe5ffe3 ffe0ffe8 ffe2ffe3 ffe5ffe5 ffe5ffe7 ffe3ffde ffe0ffe4 ffe6ffe9 ffe6ffe5 ffe3ffe4 ffe7ffe1 ffdeffe1 ffe2ffe9 ffe8ffe5 ffdfffdc ffe1ffe6 ffe9ffe8 ffe6ffe2 ffdcffe5 ffeaffe7 ffe6ffe2
+   module 18:04:09.265: brw 020 ffe8ffe8 ffe7ffe0 ffe0ffe6 ffe9ffe6 ffe3ffe3 ffe3ffe1 ffe7ffe6 ffe4ffe0 ffe1ffe2 ffe1ffe2 ffe2ffe2 ffe1ffe5 ffe6ffe1 ffdcffdb ffe0ffe1 ffe4ffe1 ffdcffdd ffdeffe3 ffe7ffe6 ffe4ffde ffddffe5 ffe8ffe6
+   module 18:04:09.566: brw 040 ffddffdf ffe1ffe2 ffdeffdd ffdeffdf ffe0ffdf ffdeffda ffdcffe2 ffe3ffe2 ffdeffdc ffdbffe0 ffe4ffe0 ffe3ffe4 ffe1ffe5 ffeaffe5 ffdfffe1 ffe1ffe8 ffe7ffe3 ffe1ffd9 ffe0ffe0 ffe1ffe0 ffdcffdc ffe0ffe0
+   module 18:04:09.766: brw 060 ffe4ffe3 ffe1ffe3 ffe9ffe8 ffe7ffe3 ffe4ffe7 ffe6ffeb ffe6ffe4 ffe4ffe2 ffe7ffe8 ffe8ffe3 ffe1ffe3 ffe1ffe3 ffe4ffe1 ffe2ffe4 ffe8ffe7 ffe5ffe2 ffdfffe2 ffe4ffe5 ffe6ffe3 ffdeffe2 ffe3ffe6 ffe4ffe1
+   module 18:04:09.967: brw 080 ffe7ffe8 ffe1ffe2 ffe2ffe3 ffe7ffe5 ffe6ffdf ffdeffe8 ffebffe5 ffe4ffe3 ffe1ffdd ffe5ffe2 ffe1ffdf ffdfffe0 ffdfffe0 ffe1ffde ffe1ffe4 ffe6ffe1 ffdfffe2 ffe2ffe6 ffe8ffe6 ffe8ffe1 ffdfffe6 ffe9ffe9
+   module 18:04:10.168: brw 0a0 ffdeffe3 ffe4ffe8 ffe8ffe1 ffdeffe4 ffe8ffe9 ffe6ffe0 ffe2ffe6 ffe6ffe7 ffe7ffe3 ffe3ffe2 ffe4ffeb ffe2ffdf ffdfffe2 ffe8ffe7 ffdcffdb ffddffe1 ffe1ffe5 ffe3ffdf ffddffe2 ffe6ffe8 ffe7ffe3 ffdcffe2
+   module 18:04:10.369: brw 0c0 ffddffdc ffdbffde ffe1ffe3 ffe3ffdc ffdeffe0 ffe1ffe2 ffdeffdf ffe3ffe0 ffe2ffe8 ffe4ffe2 ffe4ffe4 ffe6ffe9 ffe5ffe2 ffe4ffe5 ffe4ffe7 ffe6ffe4 ffe3ffe8 ffeaffe2 ffe1ffde ffe1ffe5 ffe4ffe0 ffdfffdf
+   module 18:04:10.669: brw 0e0 ffe4ffe9 ffe0ffdd ffdeffdd ffe1ffe6 ffe6ffdf ffddffdf ffe2ffe3 ffdeffdd ffdcffdd ffe2ffe5 ffe0ffdc ffddffe4 ffe2ffe3 ffe0ffde ffdbffdf ffe8ffe5 ffdeffdd ffddffdf ffe2ffe8 ffe3ffda ffdaffdf ffe0ffe7
+   module 18:04:10.670: br s=54 n=232720 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:11.673: br grab 36 s=54 mode 0 ms 0 b4 00000000
+   module 18:04:11.873: brw 000 00000057 00590067 0065005e 0059005a 005a005b 00620062 005a0058 005f0060 005d0061 0060005f 00640066 00650061 0058005f 00640067 0068005f 00580055 00600065 00660063 005d0058 005e0066 00620061 005f005d
+   module 18:04:12.174: brw 020 00620064 0060005d 005d0062 00640065 005f005d 00640064 00630061 005d005e 005d0063 00660060 005d0059 0059005e 005d0062 005e0059 00590059 005a005b 005c005d 005c005f 0061005d 005c005e 00620060 00610063
+   module 18:04:12.375: brw 040 00600060 0060005b 00550054 0059005d 0061005b 00550056 0059005f 005c005b 00550052 005b005e 005c005e 005a005d 00660065 0065005b 00540058 005e0064 00680062 005d005a 00600065 00650064 005d005b 005b0063
+   module 18:04:12.575: brw 060 0058005b 00620064 0063005f 00580056 00560062 0066005d 0058005a 005b005b 00620061 005a005c 005f0060 005e0060 005e005d 005c0065 0066005f 00540059 00610061 005f005e 00560055 00600064 00630060 005b0059
+   module 18:04:12.776: brw 080 0062005f 00590055 005d005d 005f0059 00560052 0055005f 00640060 00560056 005a005b 0060005b 00560057 0055005b 0061005c 00590058 0058005c 005d0062 005e0059 00580058 005c005e 005c005b 00580059 005a005c
+   module 18:04:12.976: brw 0a0 005a0061 0063005b 0057005a 005f0063 00650064 0062005e 005e0063 00630061 005e0059 005d0065 005c005d 00580055 0057005e 0063005a 00550056 0058005d 005e005e 005e0055 0054005b 005c0058 00550059 00540059
+   module 18:04:13.277: brw 0c0 00580055 0056005a 005b005d 00640055 00580059 00570059 0058005c 0060005f 005f005d 005b005b 005d0060 00620062 0060005f 005f0060 005b005d 00570056 005f0062 0061005a 00560056 005c0062 00650060 00580052
+   module 18:04:13.477: brw 0e0 00640058 00580059 0059005d 005c005d 005b0055 00540059 005f0058 00570059 0057005d 0060005f 00580051 0057005e 005d0059 00540053 0056005a 005d005d 00550056 0057005a 005c0058 00580055 005a0060 0063005c
+   module 18:04:13.478: br s=55 n=246784 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:13.578: br shift 6 khz -375
+   module 18:04:13.578: br s=56 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:14.481: br grab 37 s=56 mode 1 ms 0 b4 00000001
+   module 18:04:14.681: brw 000 0000ffe1 ffe6ffdd ffd9ffd6 ffd4ffd7 ffdbffdc ffddffd7 ffd6ffd8 ffd9ffde ffe0ffda ffd8ffd6 ffd7ffdb ffdbffde ffddffd4 ffd5ffd8 ffdbffd9 ffd9ffd5 ffdaffe4 ffe8ffe3 ffdfffdc ffd8ffe1 ffe1ffe9 ffe6ffe2
+   module 18:04:14.982: brw 020 ffe0ffe2 ffe7ffe6 ffe3ffdc ffdaffdc ffe1ffe5 ffe6ffe1 ffdcffde ffe3ffe8 ffe6ffe4 ffe1ffe0 ffe3ffe4 ffe4ffe1 ffdeffde ffe0ffe3 ffe0ffe1 ffddffdb ffe0ffe4 ffe0ffe2 ffddffd9 ffdbffde ffe5ffe4 ffddffdd
+   module 18:04:15.183: brw 040 ffd8ffdb ffddffe3 ffe0ffdc ffe0ffdb ffd9ffde ffdfffda ffd7ffd9 ffd9ffda ffddffdb ffd8ffd5 ffd9ffdc ffdfffdc ffd8ffd8 ffd7ffda ffe7ffe2 ffdaffd4 ffd7ffda ffdcffdf ffe0ffdb ffdbffd8 ffdaffe1 ffe1ffda
+   module 18:04:15.383: brw 060 ffdbffe3 ffe3ffe2 ffe0ffe2 ffdeffe0 ffe5ffe3 ffdfffdf ffe2ffdd ffe1ffe6 ffe2ffdf ffdeffe1 ffe1ffe4 ffe6ffe5 ffe2ffdd ffd9ffe5 ffe7ffe3 ffdbffdf ffdcffdb ffddffe2 ffe5ffe3 ffd9ffd6 ffdaffdc ffd9ffd9
+   module 18:04:15.584: brw 080 ffdcffe1 ffe6ffe2 ffdaffd8 ffd7ffd8 ffdcffdc ffdcffda ffdaffd6 ffdaffdc ffddffe1 ffd5ffd0 ffd7ffda ffdfffe1 ffe2ffd5 ffdbffdc ffdeffe4 ffddffdd ffdeffde ffddffdd ffdbffde ffdfffe0 ffe1ffe4 ffe2ffe2
+   module 18:04:15.885: brw 0a0 ffd9ffdb ffddffe4 ffe5ffde ffd6ffd7 ffd9ffde ffddffdb ffd9ffd9 ffd9ffd9 ffdeffde ffd9ffdc ffdaffdc ffdeffdd ffd9ffd9 ffd8ffe0 ffe2ffe2 ffe5ffe2 ffe2ffe2 ffe3ffe6 ffe2ffde ffdfffe1 ffe0ffe4 ffe1ffe0
+   module 18:04:16.086: brw 0c0 ffdeffe3 ffe0ffe1 ffdcffdd ffdcffdb ffdaffdd ffe0ffe0 ffe0ffdf ffe0ffe3 ffdfffdf ffdaffd6 ffdbffe4 ffdfffde ffdbffd5 ffd7ffd9 ffe1ffdd ffd9ffd6 ffd7ffdb ffdbffde ffe0ffd8 ffd8ffd9 ffe0ffe2 ffdeffdb
+   module 18:04:16.286: brw 0e0 ffd8ffdc ffdcffe0 ffe1ffdc ffe0ffdd ffdeffe5 ffe4ffe2 ffdfffe0 ffe3ffe6 ffe4ffe1 ffdbffdb ffe1ffe0 ffe2ffe4 ffddffd7 ffdaffdc ffddffe0 ffdfffd8 ffd7ffd9 ffdcffe1 ffe3ffdb ffd8ffdb ffe1ffe3 ffe2ffdc
+   module 18:04:16.286: br s=57 n=226816 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:16.387: ble t=110981 posts=191 wakes=220 fold=30 ev=110 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:04:17.289: br grab 38 s=57 mode 0 ms 0 b4 00000000
+   module 18:04:17.490: brw 000 00000057 005b005e 005b005e 005a005c 005e005b 005e005f 005f005d 00630065 005d005d 005f0061 00620065 00650063 005a005e 00640065 00630061 005b0052 005c005e 00600065 00620059 00570061 00670066 00620060
+   module 18:04:17.791: brw 020 005f0067 00620064 0065005a 0058005b 005c005d 005e0061 005b0058 00570060 005a0058 005e0057 005d005f 005e005a 00570055 00560061 00670062 005d005b 005c0058 00620060 005d005d 005c005d 005c0067 0067005d
+   module 18:04:17.992: brw 040 005f0063 00630066 0062005b 0056005f 00620067 0064005e 005d005e 00630067 005d005e 005b0058 0063005f 005c005a 00580055 00550059 005f005b 00560053 0058005c 005f0060 005c0057 00580058 00590060 00640058
+   module 18:04:18.192: brw 060 00590059 005c005e 005a0059 00560058 00630061 00600058 00530055 005a0061 005f005c 005a0054 0059005e 0061005c 00570056 005a0059 0059005d 00580054 005f005d 005a005f 005e0058 005a005a 005a005d 005e0059
+   module 18:04:18.393: brw 080 005e0061 0063005d 00590055 0055005a 005f005d 005a005d 005d0060 00650066 0062005e 005e005d 005e0063 00630062 0061005b 0059005e 005e0065 0062005c 005a0060 00630067 005e0059 005a005d 00630065 00640061
+   module 18:04:18.694: brw 0a0 005b0061 00670068 0063005e 005d005e 00640064 00630063 005c005f 00620061 0064005f 005f005d 00630063 00630065 005e005b 005e005e 005e0064 0061005f 005f0061 00650067 0061005f 00610062 00650061 00660063
+   module 18:04:18.894: brw 0c0 00590059 005c005c 005b0055 00580059 00610060 005e0059 005b0059 005a005f 00630061 0060005f 005e0061 00650064 005d005d 005e005f 005b0064 00630060 00600061 00650067 0064005c 00540055 005c005e 005e005b
+   module 18:04:19.095: brw 0e0 005c0062 005d005f 005f005f 005d005e 00620063 005d005d 005b005d 005c0061 0066005e 005a0055 0057005c 00600065 005b0053 0055005b 0059005e 0060005a 00550058 005d0062 0062005e 005f005e 00600065 00680060
+   module 18:04:19.195: br s=58 n=218912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:19.195: br s=59 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:20.198: br grab 39 s=59 mode 1 ms 0 b4 00000001
+   module 18:04:20.399: brw 000 0000ffe2 ffeaffe7 ffe0ffdf ffe1ffe6 ffe6ffe4 ffe1ffe1 ffdcffe1 ffe4ffe4 ffe6ffe0 ffd9ffdc ffe0ffe5 ffe2ffe3 ffe2ffdf ffe0ffe3 ffe6ffe5 ffe0ffe0 ffe5ffe9 ffebffe9 ffe5ffe0 ffdbffe1 ffe8ffe7 ffe5ffe3
+   module 18:04:20.599: brw 020 ffe2ffe6 ffe3ffe5 ffe4ffe0 ffddffdc ffe0ffdf ffe0ffe2 ffdeffe0 ffdfffe3 ffe0ffe3 ffe2ffdc ffe1ffe2 ffe3ffdf ffdbffde ffe2ffe1 ffe1ffe0 ffddffdc ffddffe2 ffe6ffe1 ffe2ffdc ffdfffe0 ffe1ffe3 ffe4ffe1
+   module 18:04:20.800: brw 040 ffe4ffe7 ffeaffe8 ffe6ffe3 ffe5ffe5 ffe4ffe3 ffe2ffde ffe0ffe4 ffe4ffe5 ffdfffdc ffddffe1 ffe6ffe5 ffe0ffe0 ffdeffe1 ffdeffe4 ffe4ffe0 ffdcffdb ffdeffde ffe1ffe2 ffe0ffdd ffe0ffe1 ffe6ffe4 ffdcffdd
+   module 18:04:21.000: brw 060 ffdfffe7 ffebffe4 ffe3ffe1 ffe2ffe4 ffe4ffe6 ffe6ffe5 ffe6ffe8 ffe5ffe5 ffe7ffe6 ffe6ffe3 ffe7ffe5 ffe1ffe5 ffe4ffe3 ffe5ffe5 ffe9ffe7 ffe2ffe5 ffe1ffe3 ffe1ffde ffe1ffe0 ffe0ffe1 ffe4ffe3 ffdfffdd
+   module 18:04:21.301: brw 080 ffe4ffe8 ffe8ffea ffe4ffe1 ffe3ffea ffebffea ffe2ffe2 ffe4ffe7 ffe8ffe8 ffe6ffdf ffe1ffe5 ffe9ffea ffe9ffe1 ffe0ffe3 ffe7ffe9 ffeaffe3 ffe4ffe0 ffdfffe3 ffe4ffe1 ffdeffdb ffdeffe0 ffe3ffe3 ffe0ffdd
+   module 18:04:21.502: brw 0a0 ffdfffe1 ffe6ffe5 ffddffe0 ffe6ffe4 ffe6ffe9 ffe7ffe1 ffe0ffe6 ffe6ffe8 ffe5ffe2 ffe3ffdf ffe6ffe9 ffe7ffe3 ffe0ffe4 ffe6ffe5 ffe4ffe3 ffdeffe1 ffdfffe5 ffe8ffe4 ffdeffde ffdbffde ffe3ffe7 ffe0ffde
+   module 18:04:21.702: brw 0c0 ffdfffe1 ffe1ffe0 ffdeffdf ffe3ffe1 ffe1ffe5 ffdfffdc ffd9ffde ffe7ffe5 ffdfffde ffe0ffe0 ffe1ffe7 ffe4ffe1 ffe1ffe0 ffe0ffe2 ffe2ffe5 ffe5ffe5 ffe6ffe7 ffe9ffe6 ffe3ffe5 ffe5ffe5 ffe7ffeb ffe6ffe0
+   module 18:04:21.903: brw 0e0 ffe5ffe6 ffe6ffe4 ffe2ffe1 ffdfffe1 ffe9ffe5 ffe0ffde ffdaffdd ffe1ffe3 ffe3ffdd ffddffe1 ffe4ffe8 ffe3ffe3 ffe2ffde ffe1ffe4 ffe4ffe2 ffdfffdb ffdfffe0 ffe3ffe4 ffddffdc ffdfffde ffe0ffe1 ffdfffdd
+   module 18:04:22.003: br s=60 n=232736 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:22.003: br dev 0 id=f18f t=0 len=31 n=106 rssi=-40 name=
+   module 18:04:22.104: br dev 1 id=edcc t=0 len=28 n=4 rssi=-40 name=
+   module 18:04:22.104: br dev more 0
+   module 18:04:22.104: br shift 7 khz -250
+   module 18:04:23.007: br grab 40 s=60 mode 0 ms 0 b4 00000000
+   module 18:04:23.207: brw 000 0000005b 005c0062 0064005f 005c005f 00610061 00640064 0062005a 005f0065 00650065 0063005d 0057005a 005e0064 0067005c 00550054 0055005e 00640064 005a0054 0054005a 005d005d 005b005a 00590058 005d0060
+   module 18:04:23.407: brw 020 00610062 005e005f 005f005a 005b005c 005b0057 00580058 005c005f 00600063 00600054 0053005d 00640065 0064005e 005e005b 00590062 00660064 005e005b 00560056 00630062 0064005a 005a0060 005c0065 00620062
+   module 18:04:23.608: brw 040 00540056 00540056 005b005d 005d005b 005c005f 005d0060 00610058 005e005a 0057005f 0060005d 005a0058 00580059 005f0061 0062005e 005b005e 00610063 00670063 0060005c 0057005d 00600061 00630061 00610058
+   module 18:04:23.909: brw 060 0057005d 00630062 005f005a 00540054 00580062 00680062 005a0059 005c005b 00650064 00610061 005d0060 00600064 00650061 00590059 00590063 0065005e 00560055 00550059 005e0064 005c0057 00530054 005a005d
+   module 18:04:24.110: brw 080 00670064 005f005e 00590059 005e0064 0064005f 005a005b 005a005c 0060005d 005b005a 00560055 0059005f 00590057 00560056 00580062 00680061 005f0059 0055005e 00630064 0063005e 00570057 00610062 0063005e
+   module 18:04:24.310: brw 0a0 005b005b 0059005d 00620061 005b0055 00540056 0059005f 005f005e 005d0059 0058005e 005f005b 00610061 005f005f 00630065 0067005f 005e0059 005a0060 00600065 0061005b 00560059 005d0060 00640062 0058005c
+   module 18:04:24.511: brw 0c0 00560057 005a005a 005a0057 0059005a 005e005d 00620059 00550056 00560060 00660064 00630060 005b0059 00630066 00650063 005f005f 0061005f 00650063 005e005d 005a005f 00630061 00590055 00550054 005a0060
+   module 18:04:24.712: brw 0e0 00620065 005f005a 00560058 005a005f 0066005c 00560057 00590061 00620060 00620059 00520055 005b005d 005c005e 00590055 005a005e 005e005d 00600059 00590058 005a005e 005d005d 005f0058 005a005e 005c005b
+   module 18:04:24.812: br s=61 n=209056 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:24.812: br s=62 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:25.815: br grab 41 s=62 mode 1 ms 0 b4 00000001
+   module 18:04:26.016: brw 000 0000ffe1 ffddffe1 ffe3ffe3 ffe2ffe2 ffe2ffe0 ffe1ffdf ffdaffda ffddffe3 ffe5ffe1 ffdaffdc ffddffd8 ffe1ffe2 ffdfffe3 ffe0ffdf ffe0ffe5 ffe8ffe4 ffdeffda ffd6ffd9 ffddffde ffdeffd9 ffdcffdd ffe1ffe1
+   module 18:04:26.216: brw 020 ffe9ffe8 ffe4ffe1 ffdfffe0 ffdaffdf ffdeffda ffddffdf ffddffe2 ffe5ffe3 ffdfffde ffe1ffe1 ffe1ffe5 ffe3ffe3 ffddffdf ffe3ffe4 ffe1ffdf ffd7ffd8 ffd8ffdc ffddffe0 ffdcffda ffd7ffd8 ffdfffe0 ffe2ffe2
+   module 18:04:26.417: brw 040 ffdeffda ffdeffe1 ffe5ffe2 ffdbffda ffdfffe0 ffe4ffe5 ffe4ffe1 ffdbffda ffdaffdf ffe1ffe5 ffe3ffd9 ffd9ffd6 ffdcffe4 ffddffdf ffddffd6 ffd9ffdb ffdfffe1 ffe0ffdb ffe0ffe3 ffe7ffe9 ffeaffe3 ffdfffe2
+   module 18:04:26.718: brw 060 ffdcffe5 ffe6ffe5 ffe4ffdf ffdaffdf ffe6ffe7 ffe5ffe3 ffddffdc ffe0ffe3 ffe5ffe5 ffdfffda ffd7ffe0 ffe2ffdf ffe1ffdf ffdeffda ffdfffe0 ffe2ffe5 ffe3ffe1 ffdbffdb ffdfffe5 ffdcffdc ffd7ffd9 ffd8ffe1
+   module 18:04:26.919: brw 080 ffe6ffe5 ffdcffde ffe1ffd9 ffe2ffe2 ffe3ffe2 ffdcffdb ffe3ffe8 ffe7ffe8 ffe6ffdc ffddffdf ffdfffde ffdeffe0 ffdfffd7 ffdaffdf ffe1ffe3 ffdbffda ffddffdd ffddffe4 ffddffd8 ffd8ffdd ffdbffde ffe0ffdc
+   module 18:04:27.119: brw 0a0 ffe4ffdd ffddffdf ffdfffe7 ffe8ffde ffe1ffdf ffe2ffe2 ffdfffe0 ffe3ffe1 ffe4ffe5 ffe1ffe0 ffe5ffe1 ffe0ffe2 ffe3ffe7 ffe7ffdf ffdaffd9 ffd8ffdb ffdfffde ffddffdf ffe1ffe1 ffe4ffe7 ffe8ffe1 ffe1ffe0
+   module 18:04:27.320: brw 0c0 ffdbffd9 ffdeffde ffddffdc ffddffd5 ffdbffdd ffddffdd ffdbffdb ffdcffdb ffdeffde ffddffda ffd8ffdd ffe0ffe1 ffe3ffdd ffd8ffd8 ffd9ffdd ffe2ffe2 ffe1ffda ffe1ffdf ffe2ffea ffe8ffe6 ffe1ffe4 ffe4ffe5
+   module 18:04:27.620: brw 0e0 ffddffe3 ffdcffda ffd6ffda ffdeffe0 ffddffe2 ffe2ffe0 ffe1ffe6 ffe7ffe6 ffe5ffe0 ffdaffdb ffe0ffe1 ffe3ffe5 ffdcffda ffddffe3 ffe5ffe5 ffe3ffe1 ffdeffe2 ffe3ffe8 ffe1ffe1 ffe2ffd9 ffdbffdd ffdfffdb
+   module 18:04:27.621: br s=63 n=232720 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:27.721: ble t=122269 posts=191 wakes=220 fold=30 ev=110 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:04:28.624: br grab 42 s=63 mode 0 ms 0 b4 00000000
+   module 18:04:28.824: brw 000 00000066 0066005e 0056005a 0058005d 00620066 005c005b 0058005c 00620062 005f0060 005e005f 00630066 00670064 005f0059 00550058 00600063 0062005d 00540056 0058005d 005d005d 005f0058 00570058 005f005d
+   module 18:04:29.025: brw 020 0062005a 005d0059 00570061 0063005f 0060005e 005b0057 00610063 00650063 005e005d 005f0067 0064005f 005e0060 00610060 00620065 0061005d 005c005e 00600064 005f005e 005b005e 005c005f 00650060 005b005c
+   module 18:04:29.226: brw 040 005d005c 005d005f 0063005c 005b005b 005c005d 00640068 0060005a 005e005f 00640065 00660063 005d005f 005c0063 00690067 00630060 005e005e 005b005c 005e005f 00550059 0058005a 005b005c 00590058 00550055
+   module 18:04:29.527: brw 060 005a005e 00670063 005b0056 005f0062 00630068 00650063 005f005f 00640065 00600062 00580057 005b005c 0060005e 00580058 00590058 005e005d 005e0060 005f0062 00640066 0066005e 005c005e 005c0066 00630063
+   module 18:04:29.728: brw 080 005c0059 005b0056 005b005b 005f005c 00610059 0055005e 00660066 00660061 0061005a 005c0064 00630067 0060005d 005d0061 00610063 005e005c 005b005c 005f0064 0060005c 005a005b 005d0064 005f0062 0062005f
+   module 18:04:29.928: brw 0a0 00590059 005a005b 005f005c 0060005a 005a0062 00690066 00630061 005a005d 005f0064 00650061 005a0060 005e0062 00640065 0063005f 005b005c 005c005e 005f0060 005c005c 0055005a 005d0060 005c0060 00580056
+   module 18:04:30.129: brw 0c0 005f0064 00650065 00600058 005b0062 00600060 00600062 005b0060 00620061 0060005c 00550053 0059005e 005e005d 005a005b 005d005b 0057005f 00650061 0062005a 005e005c 005f0065 005f005d 005d005f 0066005f
+   module 18:04:30.430: brw 0e0 00610063 00590056 005d005e 005e005e 005b005d 00600060 00620065 00660063 005f005c 0059005c 005d005e 005e0060 005a005d 00610067 0063005f 005d005e 00610063 00640065 005e005d 005c005c 005d005b 005a005b
+   module 18:04:30.430: br s=64 n=218928 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:30.531: br s=65 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:30.531: br shift 8 khz -125
+   module 18:04:31.433: br grab 43 s=65 mode 1 ms 0 b4 00000001
+   module 18:04:31.634: brw 000 0000ffdc ffe0ffdb ffe2ffde ffdbffda ffd6ffda ffdfffdd ffdeffdd ffdaffd5 ffd7ffd7 ffdeffdf ffdeffda ffd8ffd9 ffdbffe1 ffe6ffe7 ffe3ffdf ffddffdd ffdbffdc ffdbffdc ffd8ffd9 ffdaffda ffe1ffe0 ffdfffd9
+   module 18:04:31.935: brw 020 ffe7ffe4 ffe0ffdb ffdeffe5 ffe2ffe2 ffdfffdf ffdcffdf ffdbffdc ffdfffe1 ffdbffd9 ffdaffd7 ffdcffde ffe0ffdd ffd8ffd7 ffd9ffdb ffe2ffe5 ffe4ffe5 ffddffd8 ffe0ffe3 ffdfffe1 ffe0ffdd ffe0ffd8 ffdeffe0
+   module 18:04:32.136: brw 040 ffdcffdf ffdeffdb ffd9ffd9 ffd9ffd9 ffe2ffe3 ffe7ffdc ffdaffd8 ffdfffe5 ffe7ffe7 ffe2ffdd ffdeffde ffddffe5 ffe6ffe7 ffe4ffde ffdcffe2 ffe4ffe6 ffe5ffe4 ffe3ffd9 ffdfffe3 ffe5ffe5 ffe3ffe4 ffdeffda
+   module 18:04:32.336: brw 060 ffdbffda ffe2ffe7 ffe6ffe8 ffe5ffdf ffdeffdf ffdcffe2 ffe3ffe6 ffe5ffe2 ffd6ffd7 ffddffdc ffdeffdb ffd9ffd6 ffdbffdc ffe4ffe6 ffe6ffe0 ffdbffe1 ffe0ffe1 ffe1ffe1 ffe1ffe0 ffd9ffd8 ffdfffe1 ffdfffdb
+   module 18:04:32.537: brw 080 ffe1ffe1 ffe0ffdd ffd9ffdb ffddffdd ffdcffdc ffdbffd8 ffdeffe4 ffe7ffe3 ffe2ffdc ffdfffe4 ffe6ffe6 ffe7ffe3 ffe1ffd8 ffd7ffdc ffdcffdf ffdbffdc ffd9ffd5 ffd9ffdc ffdfffdd ffdbffde ffd6ffdc ffdfffe3
+   module 18:04:32.738: brw 0a0 ffd8ffde ffe3ffe1 ffd7ffdb ffe1ffe1 ffe3ffe8 ffe2ffdf ffd7ffd7 ffe0ffd9 ffddffdf ffdbffdd ffd9ffd6 ffd7ffdb ffdcffdd ffdeffda ffd8ffd9 ffdbffdc ffddffdb ffdaffd8 ffdeffdf ffe4ffe8 ffe5ffda ffdeffe0
+   module 18:04:32.938: brw 0c0 ffd7ffda ffdaffdc ffdbffdd ffe0ffda ffdbffd8 ffdeffde ffdfffe0 ffdbffda ffdfffe3 ffe6ffe4 ffe3ffdc ffe1ffdf ffe1ffe4 ffe7ffe6 ffe2ffe3 ffdcffe0 ffe0ffe0 ffe1ffe5 ffe4ffdc ffd7ffdb ffddffdc ffdcffdd
+   module 18:04:33.239: brw 0e0 ffe4ffe5 ffdfffdb ffd5ffd9 ffdeffdf ffddffdb ffddffdb ffe0ffdf ffe6ffe0 ffd8ffdf ffdeffdf ffe4ffe7 ffe8ffe6 ffdeffd7 ffd8ffdc ffddffe1 ffe1ffdb ffdaffd9 ffd6ffd7 ffdbffe0 ffe1ffd7 ffddffdd ffddffdf
+   module 18:04:33.239: br s=66 n=226784 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:04:34.242: br grab 44 s=66 mode 0 ms 0 b4 00000000
+   module 18:04:34.443: brw 000 0000005e 005f0063 005f005c 005b0057 0059005e 005b005d 005e005a 00540057 005a005a 005f0060 005f0059 005c0059 005d0066 00620064 005c0059 005a005d 005a005c 005e005e 005c0056 0054005b 00630064 00650063
+   module 18:04:34.744: brw 020 005b0057 005a0055 0054005d 00680067 0065005f 005a0058 005d0060 00630064 00630063 005c005f 00610066 00670064 005f005d 0060005e 005d0066 005f005b 005b0060 005c005e 005e005d 005a005a 00590054 005f0066
+   module 18:04:34.944: brw 040 005d0064 00660065 0060005b 005f0062 00610061 0060005d 005d005c 005a005b 005d005c 005b0056 0056005e 00640062 00660062 00620060 0059005e 00620060 00670066 00600059 005c005f 00640066 0064005f 005c0060
+   module 18:04:35.145: brw 060 005c005e 00590060 005f005d 005b005c 005c0057 005e0062 0063005f 00590057 005a005c 00630063 0063005d 0059005e 005e0065 00650068 00620061 0062005e 005a0060 005b005c 005a005a 0057005a 00620066 00630061
+   module 18:04:35.345: brw 080 005d005e 00590054 00570058 005e005d 005b0059 00580058 005b005b 005d005e 005d005d 0059005a 005f0065 0063005c 005c005f 005b0059 005d0061 005a005a 00590056 00590056 005f0060 005b0059 00550055 005e0061
+   module 18:04:35.646: brw 0a0 00630067 00660063 00640060 0059005d 0060005f 005f0061 005e005b 0057005a 005d005f 005c005b 005e0062 00610067 00640064 0063005d 00580058 005b0062 005f0060 005f0059 00550059 005b0060 005d0059 00570053
+   module 18:04:35.847: brw 0c0 00580054 00570059 005c0060 00610057 00550056 005b005d 005c005e 0061005d 00550057 0058005c 005e0061 005b0058 0059005d 00600060 005d0060 005c005c 005f0065 005e005e 00620059 00560056 005d005e 005d005b
+   module 18:04:36.047: brw 0e0 00600061 005b0056 005a0059 00610061 005b005d 005b0058 005f0062 00630060 005d005a 005c005e 00610060 005d005e 005d005a 005f005d 00610061 005f0064 005e0059 0059005b 005c005f 005c005a 005a0056 00600060
+   module 18:04:36.048: br s=67 n=246784 dbm=-402/-41/-40 r2=531b adv=0 ag=0
+   module 18:04:36.148: br s=68 n=16 dbm=-390/-39/-39 r2=521c adv=0 ag=0
+   module 18:04:37.051: br grab 45 s=68 mode 1 ms 0 b4 00000001
+   module 18:04:37.251: brw 000 0000ffdd ffe4ffdf ffddffda ffd6ffd6 ffdaffe0 ffe2ffe1 ffe3ffdd ffddffe2 ffdeffe3 ffeaffe7 ffdfffde ffe0ffe0 ffe2ffe5 ffe4ffe1 ffddffda ffdfffe5 ffe2ffde ffdbffd9 ffd7ffd9 ffdcffe3 ffe6ffe3 ffe2ffdc
+   module 18:04:37.552: brw 020 ffd8ffd8 ffdaffdc ffdfffe3 ffe6ffe5 ffdfffdf ffddffe1 ffe8ffe7 ffe4ffe4 ffe3ffe0 ffe3ffe3 ffe0ffe1 ffddffd7 ffd2ffda ffdeffdf ffdeffdc ffd9ffd9 ffd8ffdc ffdfffe1 ffe3ffdd ffdeffdc ffd9ffe4 ffe4ffe4
+   module 18:04:37.753: brw 040 ffe8ffe5 ffe3ffe3 ffe2ffdd ffdeffe7 ffe7ffe8 ffe2ffdf ffdbffdd ffe7ffe8 ffe3ffde ffdbffdd ffe0ffdd ffdcffdf ffe1ffde ffdaffe0 ffe3ffe3 ffdeffdd ffdcffd8 ffd8ffdc ffddffdc ffdcffdb ffd7ffd5 ffd8ffda
+   module 18:04:37.953: brw 060 ffd6ffe0 ffe4ffe4 ffe3ffe1 ffe0ffdb ffd8ffe0 ffe8ffe4 ffe3ffdc ffd5ffd9 ffe3ffe8 ffe8ffe6 ffe5ffdf ffdaffe2 ffe6ffe5 ffe4ffe4 ffdcffe0 ffe3ffe0 ffdfffde ffdaffd6 ffd5ffd9 ffddffe3 ffe5ffe3 ffe0ffda
+   module 18:04:38.154: brw 080 ffe2ffe0 ffdfffe3 ffe5ffe7 ffe5ffe2 ffe1ffe1 ffdfffdf ffddffde ffdeffdb ffd8ffd7 ffdeffe1 ffe6ffe2 ffe1ffdc ffd9ffe3 ffe4ffe9 ffe8ffe5 ffe0ffdf ffdeffdf ffe4ffe3 ffdfffdf ffdcffe0 ffdcffdd ffe0ffdf
+   module 18:04:38.455: brw 0a0 ffdeffdf ffdcffda ffddffd9 ffdbffdf ffdfffde ffdfffd8 ffd8ffdc ffe5ffe9 ffe6ffe4 ffdcffdb ffdfffdd ffdeffe0 ffdeffdc ffdcffd7 ffdcffde ffdfffdc ffdfffda ffd8ffdc ffe3ffe7 ffe2ffe1 ffdbffd6 ffdcffe2
+   module 18:04:38.656: brw 0c0 ffd8ffda ffdfffe0 ffdcffde ffe1ffd8 ffd7ffda ffe2ffe2 ffe5ffdb ffd5ffdc ffe3ffe5 ffe3ffe3 ffdaffd8 ffe0ffe4 ffe5ffe8 ffe6ffe2 ffdaffdf ffddffe2 ffdfffdd ffd9ffdc ffe1ffd9 ffdbffdc ffe0ffe0 ffdbffd7
+   module 18:04:38.856: brw 0e0 ffdeffd9 ffe0ffe2 ffe5ffe5 ffe7ffe4 ffd8ffda ffdfffe2 ffe6ffe9 ffe3ffdf ffdeffe0 ffdcffdc ffddffdf ffe0ffdc ffd5ffda ffddffdd ffddffda ffd9ffd8 ffd9ffd9 ffddffde ffdcffdb ffd7ffd9 ffdaffdf ffe2ffe3
+   module 18:04:38.957: br s=69 n=232640 dbm=-398/-40/-39 r2=521c adv=1 advdbm=-40 ag=0
+   module 18:04:39.057: ble t=133569 posts=193 wakes=222 fold=30 ev=111 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:04:39.960: br grab 46 s=69 mode 0 ms 0 b4 00000000
+   module 18:04:40.161: brw 000 0000005d 0060005a 0060005d 00570057 00570056 00610063 00630061 0060005c 00580061 00670067 00650061 005b005e 005c0060 005d005c 005a0058 005c005d 0059005a 005e005a 00550057 0055005c 00620060 00620062
+   module 18:04:40.361: brw 020 00670063 0060005e 005e005e 00610063 0063005b 005c005e 0056005b 005c005b 00550057 00590057 005a005d 0061005f 005f0055 0054005d 00640063 005e005e 0060005e 0057005d 005d0062 0063005e 005c0059 005a0061
+   module 18:04:40.562: brw 040 0059005a 005d005a 00560054 0055005e 00620061 0060005d 00580058 005f0064 00650066 0060005b 005d0059 005a0059 005a005c 00590057 005c0058 005c005e 005f0057 005a005a 0058005b 005c005d 00580054 00540059
+   module 18:04:40.763: brw 060 0053005a 00610060 00620067 00630060 005d005a 005c0064 00670063 0062005b 005e005f 00630065 005e005d 005c0055 00530057 005a005b 005b005b 0056005b 00650064 00630065 0063005d 005b005c 00600065 0066005f
+   module 18:04:40.963: brw 080 00600060 005f005c 0057005b 005a005b 005a0058 00570056 005b005b 005a005d 005b0055 005c0058 0056005a 005d005d 005b0052 00520058 005a005a 005a0057 005b0054 0059005b 00640062 005b0059 005f0061 00640066
+   module 18:04:41.264: brw 0a0 00600062 00640066 005d005c 0058005b 005d0064 0065005e 005c0053 00510059 005b0063 0063005b 005c005c 005d005b 005c005d 005b0054 00540055 0059005d 005c0059 00560057 005f0061 00620067 00630061 00590059
+   module 18:04:41.465: brw 0c0 00560052 00550058 005a005d 005e0058 00560054 005b0059 005a0059 00570059 005d0060 00630062 00630061 00540056 0059005a 005d0064 0062005a 00570057 00580059 005e005d 005b005b 005e005f 00650065 00640060
+   module 18:04:41.665: brw 0e0 00640065 005f0059 0056005a 005d005f 0062005a 00540056 0059005e 00650066 0062005e 005c005d 00600061 0063005d 005f005d 005c0060 00630067 0064005f 00570051 0055005a 005c005f 005e005c 005e005c 00620063
+   module 18:04:41.765: br s=70 n=215792 dbm=-403/-41/-40 r2=531b adv=0 ag=0
+   module 18:04:41.766: br shift 9 khz 0
+   module 18:04:41.766: br s=71 n=16 dbm=-400/-40/-40 r2=531b adv=1 advdbm=-39 ag=0
+   module 18:04:42.768: br grab 47 s=71 mode 1 ms 0 b4 00000001
+   module 18:04:42.969: brw 000 0000ffe0 ffdeffde ffe1ffe0 ffe2ffe4 ffe2ffe2 ffe4ffe3 ffe2ffdf ffddffe2 ffe5ffe3 ffddffdd ffd9ffda ffd8ffdb ffe0ffdf ffe0ffe1 ffe0ffdf ffdbffd9 ffe4ffe5 ffe5ffe0 ffe2ffdd ffd8ffe1 ffdfffe5 ffdfffde
+   module 18:04:43.170: brw 020 ffdaffe0 ffddffdb ffdaffd8 ffdeffe2 ffe5ffe7 ffe0ffde ffdfffdd ffddffe1 ffe2ffe3 ffe4ffde ffd8ffd7 ffd8ffd9 ffdeffe0 ffe1ffd8 ffd6ffd7 ffd8ffdc ffdeffe0 ffe1ffdb ffdaffd7 ffd8ffda ffe0ffe1 ffe4ffe1
+   module 18:04:43.370: brw 040 ffdbffe0 ffe1ffde ffdbffda ffdbffe0 ffe7ffe8 ffe8ffe4 ffddffdd ffddffdc ffdaffdd ffdcffdc ffd9ffd9 ffdcffdd ffe1ffe4 ffe7ffe1 ffdbffe0 ffe3ffe4 ffe7ffe7 ffe3ffe3 ffdfffda ffd8ffd9 ffdcffe0 ffe3ffdd
+   module 18:04:43.671: brw 060 ffe4ffe8 ffe4ffdf ffd9ffdb ffdbffe0 ffe4ffe3 ffdfffd9 ffdaffd9 ffd9ffda ffe5ffe6 ffe7ffe5 ffe1ffe1 ffe2ffdf ffdeffe1 ffdeffd8 ffddffda ffd9ffe2 ffe6ffe6 ffe2ffe3 ffddffe2 ffdaffd8 ffdbffdd ffdbffd9
+   module 18:04:43.872: brw 080 ffdeffe1 ffdfffde ffdbffdb ffe0ffe3 ffe5ffe5 ffe2ffe6 ffe0ffdb ffdaffe1 ffe6ffe6 ffe1ffe0 ffdcffdb ffe0ffe2 ffe6ffe5 ffe0ffe7 ffe4ffe0 ffe2ffe4 ffe4ffe7 ffe6ffe2 ffdbffdb ffdbffe3 ffdeffdf ffe3ffe2
+   module 18:04:44.072: brw 0a0 ffddffde ffe0ffdc ffddffd7 ffd7ffd7 ffdcffe1 ffe3ffde ffdcffda ffdfffe2 ffe4ffe7 ffe7ffe4 ffdcffdd ffdcffde ffe6ffe6 ffe9ffe1 ffd9ffda ffd7ffd8 ffddffe3 ffe5ffdf ffd9ffd5 ffd6ffd9 ffdcffe4 ffdeffda
+   module 18:04:44.273: brw 0c0 ffe6ffe9 ffe8ffe5 ffdfffdc ffe2ffdc ffdeffdf ffe1ffde ffddffd9 ffd5ffe1 ffe7ffe5 ffe2ffdc ffdbffdb ffd9ffdf ffdfffde ffdcffdc ffdaffd8 ffdbffdc ffddffe1 ffe7ffe3 ffdeffe1 ffe0ffde ffe0ffe4 ffe3ffe5
+   module 18:04:44.474: brw 0e0 ffe0ffe4 ffdcffdb ffdbffd9 ffdaffda ffdfffe0 ffdfffdc ffe0ffe0 ffe1ffe3 ffe0ffe8 ffe7ffe1 ffddffdc ffdeffe3 ffddffda ffdcffda ffd8ffd8 ffdbffd9 ffddffdc ffdfffdf ffdcffd6 ffd8ffdf ffe7ffeb ffe6ffe5
+   module 18:04:44.574: br s=72 n=225072 dbm=-400/-41/-39 r2=521c adv=2 advdbm=-40 ag=0
+   module 18:04:45.577: br grab 48 s=72 mode 0 ms 0 b4 00000000
+   module 18:04:45.778: brw 000 00000064 0066005d 005b005a 00590058 00590059 00620067 00650062 005e005c 005e0063 0060005d 005a005a 00570059 005d005c 005d0060 005e0058 00550056 005e0061 00640065 0063005e 0057005b 005f0061 00640067
+   module 18:04:45.978: brw 020 0058005a 005f005e 005c005b 005c005d 005d005f 0066006a 0066005c 005a005a 0056005c 00620060 00630060 0060005a 005c0061 00610066 005d005a 00600059 00570061 005e005c 005c0057 00580058 00570061 00620063
+   module 18:04:46.179: brw 040 00570058 005b005c 00600055 00520057 005d0061 00650069 0065005e 005d005c 005d0063 00610064 00610060 0059005a 0058005e 00670068 0063005d 00540057 005a005a 005b005f 00640060 0060005d 005a005c 0067005f
+   module 18:04:46.480: brw 060 005d005a 005b005c 005b0057 00530055 00590058 005b0061 00600062 005b0056 005f0063 00660069 00660064 005b005d 005d005d 00610065 00650062 0061005d 0059005a 005c005b 005d0060 00590055 0056005a 005d005e
+   module 18:04:46.680: brw 080 0059005a 005e005f 0064005e 005c005d 005f0064 00620065 00620059 00550053 0056005b 005f0062 00630060 0060005b 0055005f 00660068 00670065 0062005a 005d0060 005f0061 0061005c 00580058 00550059 005d0061
+   module 18:04:46.881: brw 0a0 00540057 005e005e 005f005c 005a0058 0057005c 00620064 0060005f 005d0059 0059005c 005e0065 0061005b 00590055 0054005b 00620060 005f005c 005b005b 005b005f 00600063 00630062 005d005e 005e0060 00600064
+   module 18:04:47.081: brw 0c0 0060005f 00650068 00660062 00600059 00550059 005a0058 005d0059 0056005b 005f0061 0063005d 00600062 00590052 00530057 005a005b 005b005f 0061005c 005f0062 00650064 0064005f 00580055 005b005e 005f0061
+   module 18:04:47.382: brw 0e0 005f0061 005e0060 0060005f 005d005b 005f0057 005a005b 005d0058 005d0057 0056005c 00620064 00640066 005e005a 005d0061 00670064 00620060 005b005a 0061005f 00620066 00650062 005e0057 00550057 005b005d
+   module 18:04:47.382: br s=73 n=244416 dbm=-392/-40/-39 r2=521c adv=0 ag=0
+   module 18:04:47.483: br s=74 n=16 dbm=-400/-40/-40 r2=531b adv=3 advdbm=-40 ag=0
+   module 18:04:48.385: br grab 49 s=74 mode 1 ms 0 b4 00000001
+   module 18:04:48.586: brw 000 0000ffdd ffdcffe1 ffe5ffe7 ffe5ffe3 ffe0ffdf ffdaffdf ffe0ffe2 ffddffe2 ffddffd8 ffddffdd ffe5ffe3 ffe8ffe3 ffdfffe0 ffdfffe2 ffe1ffe2 ffddffdd ffdaffd9 ffddffdd ffe4ffdf ffdcffdd ffdeffe0 ffe1ffe8
+   module 18:04:48.787: brw 020 ffdeffdd ffe3ffde ffddffe0 ffe4ffe1 ffdbffda ffdcffdf ffe4ffe7 ffe8ffe4 ffe0ffe1 ffe2ffe5 ffe0ffe3 ffdfffdd ffd8ffdd ffe2ffdf ffdfffe2 ffe0ffdb ffd7ffdd ffdeffdd ffdfffe1 ffe0ffdd ffd9ffd9 ffe2ffe3
+   module 18:04:48.987: brw 040 ffdfffdc ffe1ffe6 ffeaffe9 ffe3ffe0 ffd9ffd8 ffd7ffdd ffe1ffe4 ffe3ffdc ffdcffdc ffe1ffe0 ffddffe6 ffe6ffe5 ffdfffe1 ffe2ffe5 ffe7ffe7 ffe0ffde ffd9ffd7 ffd8ffdc ffe0ffdf ffe1ffde ffddffdb ffdaffe1
+   module 18:04:49.288: brw 060 ffd7ffda ffe1ffe1 ffe8ffea ffe7ffe0 ffdfffdd ffd8ffda ffdfffdd ffdeffe1 ffdcffd8 ffddffe2 ffe1ffe2 ffdeffda ffdcffdc ffdeffdb ffdeffe0 ffddffdd ffdeffdc ffe4ffe4 ffe7ffde ffe5ffe4 ffe1ffe3 ffe0ffe2
+   module 18:04:49.489: brw 080 ffdfffdd ffe0ffdf ffdeffdf ffe0ffdc ffdbffdb ffdaffe1 ffe9ffe9 ffe5ffe3 ffe2ffe0 ffdbffdc ffe0ffdf ffdeffda ffd9ffdd ffdfffe5 ffe8ffe8 ffe8ffdf ffdbffe1 ffe3ffe7 ffebffea ffe6ffe3 ffdbffdf ffdbffdf
+   module 18:04:49.689: brw 0a0 ffdaffd8 ffdeffdf ffdfffe1 ffe3ffde ffe0ffe3 ffe3ffe0 ffe1ffe6 ffe4ffe3 ffddffe3 ffe2ffe4 ffe2ffe2 ffdeffdc ffdbffdd ffe2ffda ffe0ffe0 ffdcffd9 ffd9ffd9 ffdbffe1 ffe6ffe4 ffe2ffe3 ffddffd7 ffddffe0
+   module 18:04:49.890: brw 0c0 ffd9ffd8 ffdaffda ffe4ffe2 ffdcffe6 ffdfffe0 ffddffdf ffe0ffe3 ffe4ffe0 ffdcffd9 ffdcffd9 ffdcffe6 ffdeffdc ffdcffda ffdbffdd ffe1ffe9 ffe9ffe7 ffe3ffe0 ffe0ffe1 ffe6ffea ffe4ffe2 ffdeffde ffdfffe2
+   module 18:04:50.091: brw 0e0 ffdfffe0 ffdbffda ffdeffdd ffe0ffdf ffdaffd8 ffdeffdf ffe6ffea ffe9ffe3 ffdfffe0 ffddffde ffe3ffe5 ffe5ffe0 ffdbffdb ffdaffdc ffe1ffe7 ffe6ffdf ffdaffd7 ffd7ffd9 ffdeffe0 ffe0ffe1 ffe2ffe2 ffe3ffe4
+   module 18:04:50.191: br s=75 n=230112 dbm=-400/-40/-40 r2=531b adv=4 advdbm=-40 ag=0
+   module 18:04:50.291: ble t=144857 posts=209 wakes=242 fold=34 ev=121 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:04:50.291: br shift 10 khz 125
+   module 18:04:51.194: br grab 50 s=75 mode 0 ms 0 b4 00000000
+   module 18:04:51.395: brw 000 00000064 00630059 00550052 0056005a 005e005f 005c005e 005e005c 005e005d 005d0060 00640062 0063005e 005d005e 005e0066 00660066 0063005d 005a005a 00570059 005c0061 00660061 005c005e 00600060 005e0060
+   module 18:04:51.595: brw 020 0061005e 0058005f 0062005f 005d005e 005c0057 00560056 005d0064 00650064 00660061 005a005e 005a005b 005c005c 005e005d 005a005b 0060005f 00630064 00650064 0060005f 005c0057 0057005d 0065005d 00590059
+   module 18:04:51.896: brw 040 0059005b 005b005f 0064005d 0057005d 005e005c 005f0061 00620067 005e0054 00540055 00580058 005e0065 0063005f 005f005d 005f0062 00650066 005f0060 005d0053 0057005c 0057005a 005c005f 0062005c 00580060
+   module 18:04:52.097: brw 060 005b0063 0062005f 005e005d 00610064 00670062 005d0058 00560054 00580058 005d0066 00660061 005c005a 005d005d 0059005a 005d0062 005b0058 00590054 0058005c 00600063 005e005a 005f005b 005c0063 00640065
+   module 18:04:52.298: brw 080 0060005d 005d005a 005a005d 00620060 005b005c 005e0055 0056005c 005f0065 0061005e 0061005d 00580059 0058005f 0064005c 00560055 005d005a 005f0061 00600065 0060005b 005e0059 005c0063 005f0064 0065005f
+   module 18:04:52.498: brw 0a0 005a005c 005a005e 005d0060 005f005c 0058005c 0064005d 005a0061 00600060 0060005f 005f0062 00620060 005c005b 00580056 005b0058 00610062 00610060 005e005c 005c005f 005c0063 00660063 005f0060 00560052
+   module 18:04:52.699: brw 0c0 00660068 00660062 005f005a 005e005a 005c0060 0060005f 0061005c 005c005f 005e0061 005f005c 005c005b 00560057 0059005b 005d005f 005c0062 005f005f 00600061 00620066 00660065 005d005b 005d005a 005e0062
+   module 18:04:53.000: brw 0e0 00610060 00580058 0059005f 00600060 00630058 00550054 00540058 0064005f 005b0061 00620061 005f0060 00620065 005f005f 005c0055 00530055 005a0060 00650064 005d005f 005a005a 005b005a 005c005b 005c005b
+   module 18:04:53.000: br s=76 n=209648 dbm=-402/-41/-39 r2=531b adv=1 advdbm=-41 ag=0
+   module 18:04:53.100: br s=77 n=16 dbm=-410/-41/-41 r2=531c adv=1 advdbm=-40 ag=0
+   module 18:04:54.003: br grab 51 s=77 mode 1 ms 0 b4 00000001
+   module 18:04:54.204: brw 000 0000ffe3 ffe2ffdd ffddffd8 ffdcffdd ffddffde ffe4ffe7 ffe1ffde ffd8ffd9 ffe3ffe3 ffe0ffe0 ffddffdc ffd9ffdd ffdaffdc ffe8ffe6 ffe4ffe2 ffe0ffdb ffddffe0 ffe6ffe4 ffe5ffe7 ffe2ffe0 ffdeffdf ffdcffdf
+   module 18:04:54.505: brw 020 ffe2ffe2 ffd9ffdc ffdeffda ffe0ffe1 ffe4ffe3 ffe0ffdd ffdaffda ffdbffe0 ffe2ffe0 ffdbffd9 ffddffe1 ffe2ffe4 ffe4ffe4 ffe2ffe2 ffe0ffdc ffdeffe1 ffe2ffe8 ffdeffdb ffd8ffd9 ffdaffd9 ffdbffdf ffe4ffe0
+   module 18:04:54.705: brw 040 ffd9ffda ffddffe2 ffe0ffe2 ffe0ffda ffdbffdd ffdfffe3 ffe5ffe4 ffe5ffe4 ffddffdb ffd8ffdc ffdeffdf ffe4ffe4 ffe5ffe1 ffdfffde ffe0ffe6 ffe3ffe2 ffe0ffe0 ffddffe0 ffdaffdd ffddffe2 ffe3ffe2 ffe1ffda
+   module 18:04:54.906: brw 060 ffe1ffe3 ffe5ffe4 ffe3ffe3 ffdfffe1 ffe5ffe4 ffe4ffe4 ffe3ffe0 ffddffe1 ffdeffe3 ffe3ffe1 ffdeffdd ffe4ffdb ffd6ffdc ffdeffe0 ffe5ffde ffddffe0 ffdbffd8 ffddffdf ffe1ffe3 ffdfffdb ffdaffd9 ffdeffe2
+   module 18:04:55.107: brw 080 ffe3ffdf ffd9ffde ffe2ffe4 ffe4ffe8 ffe6ffe4 ffe3ffdc ffd7ffdc ffdeffde ffdcffe2 ffe0ffd9 ffdeffe1 ffe2ffe4 ffe7ffe6 ffdcffdb ffd8ffd8 ffdbffd8 ffdfffe9 ffe3ffe4 ffe4ffe2 ffddffdd ffe1ffde ffe2ffe0
+   module 18:04:55.307: brw 0a0 ffe3ffe2 ffe3ffe5 ffe8ffe7 ffdfffde ffddffdf ffddffe0 ffe3ffe1 ffdfffdd ffddffd8 ffd8ffdc ffdeffdd ffe3ffe2 ffe3ffe0 ffd9ffda ffe1ffe7 ffe8ffe6 ffe6ffde ffdeffe0 ffddffde ffdeffe3 ffe1ffe1 ffdcffd8
+   module 18:04:55.608: brw 0c0 ffe4ffe7 ffe4ffe4 ffdeffdf ffe2ffda ffdcffda ffdeffdf ffdfffdc ffd7ffda ffe1ffe5 ffe7ffe9 ffe7ffe3 ffe1ffe1 ffddffdd ffdcffe1 ffeaffe3 ffdcffd9 ffd9ffd8 ffd8ffe3 ffe3ffde ffdcffdd ffe1ffdd ffdeffe0
+   module 18:04:55.809: brw 0e0 ffe8ffe1 ffdeffd9 ffd9ffdc ffdcffe7 ffe4ffdd ffdaffd7 ffd9ffd7 ffe1ffe0 ffe0ffe4 ffe3ffdd ffdcffe1 ffe0ffdd ffe3ffe3 ffe6ffe7 ffe2ffe0 ffddffe0 ffe1ffe4 ffe2ffdf ffdaffd7 ffd9ffdd ffe2ffe6 ffe5ffe7
+   module 18:04:55.809: br s=78 n=226464 dbm=-400/-41/-40 r2=531c adv=1 advdbm=-39 ag=0
+   module 18:04:56.812: br grab 52 s=78 mode 0 ms 0 b4 00000000
+   module 18:04:57.012: brw 000 00000057 00580064 00670067 00670064 00610060 005d005b 005d005f 005b005f 00630058 0054005a 005c005d 005d005b 005d005e 005d005c 005f0062 00640063 00630061 005b005c 0059005b 00640061 005d005d 005b005a
+   module 18:04:57.313: brw 020 005b0061 0063005c 005b0060 005e005f 00610067 00660067 0064005c 0058005a 005b005f 00670060 0060005b 005a0056 0058005e 005c0066 00670065 0063005e 005b0061 005b005c 005e005e 005e0059 0058005c 00610062
+   module 18:04:57.513: brw 040 00650064 0060005d 00620066 00670062 005d005a 0057005a 00580058 00600065 00680067 00650060 005a005c 005c0061 005e005f 005d005a 00580059 005d005b 005e0066 00660060 00620062 005d005d 005e0060 00670062
+   module 18:04:57.714: brw 060 005d005a 005d005f 005d005c 005c0058 0056005c 00620066 0066006b 0062005f 00620060 005e005e 00600062 00670061 005a0058 005b005a 005f0064 00680064 005f0057 00570057 0059005d 00620064 00640064 0061005d
+   module 18:04:57.914: brw 080 00680068 0067005a 00550057 00540055 005c0060 005d0060 00630061 005f0062 00620060 00690069 00660062 0060005d 005e005d 005c005e 005e005d 005a005b 005f005a 0059005d 0062005e 00600061 00580059 005c005c
+   module 18:04:58.215: brw 0a0 0063005d 005b005e 005f0061 005e0064 0064005b 00540058 0059005b 00620067 00680062 005c005c 00550055 005e0061 00670064 005e0063 005f005f 00610061 00650064 0065005f 005a0056 00570059 005d005d 00640065
+   module 18:04:58.416: brw 0c0 00570058 005b0060 0060005f 0060005b 005a005a 005f0061 00660064 00620064 0061005b 005d005a 005e0062 005d005e 005a005d 005d005a 00590065 00680068 00650061 005e0060 0062005e 005a005d 005e0059 005c0060
+   module 18:04:58.616: brw 0e0 0060005f 00630062 0061005b 0057005c 005f0063 00610060 005b0056 00570055 0059005d 00610067 00660062 005c0058 00620061 00630063 00620062 00610059 00540056 0058005e 005f005f 005c0061 00630064 00620064
+   module 18:04:58.717: br s=79 n=243552 dbm=-399/-41/-39 r2=531c adv=1 advdbm=-39 ag=0
+   module 18:04:58.717: br s=80 n=16 dbm=-400/-40/-40 r2=531b adv=1 advdbm=-39 ag=0
+   module 18:04:58.817: br dev 0 id=f18f t=0 len=31 n=122 rssi=-40 name=
+   module 18:04:58.817: br dev 1 id=edcc t=0 len=28 n=4 rssi=-40 name=
+   module 18:04:58.817: br dev more 0
+   module 18:04:58.918: br shift 11 khz 250
+   module 18:04:59.620: br grab 53 s=80 mode 1 ms 0 b4 00000001
+   module 18:04:59.821: brw 000 0000ffd8 ffdaffdd ffdfffde ffdfffe4 ffe0ffe1 ffe4ffe3 ffe6ffe1 ffdcffdb ffdaffdb ffdeffdc ffe1ffe4 ffe1ffde ffdfffde ffdaffd7 ffdaffda ffd8ffdd ffe2ffe5 ffe1ffde ffddffdd ffddffdc ffdeffda ffddffe0
+   module 18:05:00.122: brw 020 ffdcffdb ffd9ffda ffddffdb ffdfffdc ffd9ffdf ffdeffdc ffe4ffe4 ffe3ffe0 ffdaffda ffe2ffda ffd9ffdc ffdaffd9 ffd8ffde ffe1ffdb ffd9ffdb ffdaffd9 ffdbffdc ffdcffde ffdcffd9 ffd9ffd8 ffdbffdf ffe4ffe1
+   module 18:05:00.323: brw 040 ffdfffdd ffddffdb ffd9ffd9 ffdcffe1 ffe4ffe3 ffe1ffe4 ffe2ffe2 ffe1ffe4 ffe3ffe3 ffe0ffe1 ffe4ffdf ffd9ffdb ffddffdb ffe1ffde ffdbffe1 ffdfffdc ffdeffdd ffdcffde ffdbffda ffdfffdd ffdeffe0 ffdfffe3
+   module 18:05:00.524: brw 060 ffe2ffdd ffdcffdf ffe5ffe3 ffe1ffe1 ffe3ffdd ffdaffda ffdbffd8 ffd8ffdd ffe3ffe1 ffe0ffe3 ffe3ffe3 ffe6ffdd ffdaffdb ffdaffdd ffe0ffda ffd9ffe0 ffe2ffe3 ffe1ffe1 ffe3ffe0 ffdbffda ffdcffd9 ffdcffdb
+   module 18:05:00.724: brw 080 ffe2ffe1 ffdfffe3 ffe0ffdd ffdaffdc ffdcffde ffdaffdc ffe1ffe2 ffe2ffe2 ffdeffdf ffe0ffdf ffe4ffdd ffdbffde ffdfffdb ffd9ffdd ffdaffdc ffdbffdc ffddffdf ffe3ffe5 ffe4ffe2 ffdfffdf ffe0ffe3 ffdeffde
+   module 18:05:01.026: brw 0a0 ffdcffdd ffddffdd ffddffde ffe6ffe5 ffe4ffe3 ffe4ffe4 ffe3ffde ffdbffdb ffdeffdb ffdaffda ffdfffde ffdcffe0 ffe6ffe0 ffe0ffe1 ffe0ffdd ffdbffdb ffd9ffdc ffe0ffdc ffe0ffe4 ffe5ffe3 ffe0ffdd ffe0ffe0
+   module 18:05:01.226: brw 0c0 ffdcffda ffddffdd ffe1ffde ffdcffe3 ffe0ffe1 ffdeffdd ffdaffd8 ffdbffdf ffe3ffe6 ffe5ffe3 ffe3ffe5 ffdfffdb ffddffdc ffddffdf ffdfffe4 ffe6ffe2 ffe0ffe1 ffdbffde ffe4ffdb ffddffdf ffdfffe2 ffe1ffe1
+   module 18:05:01.427: brw 0e0 ffdfffe1 ffdfffdc ffdcffda ffd9ffda ffdeffdb ffdfffe0 ffe1ffe3 ffe2ffe3 ffe5ffe0 ffdeffe3 ffe2ffe1 ffe1ffe1 ffd9ffd8 ffdbffdd ffdbffdc ffddffda ffd9ffd9 ffdeffdd ffe1ffdf ffddffe2 ffdeffdd ffdcffd9
+   module 18:05:01.527: br s=81 n=188880 dbm=-399/-40/-39 r2=531b adv=0 ag=0
+   module 18:05:01.628: ble t=156133 posts=219 wakes=252 fold=34 ev=126 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:05:02.532: br grab 54 s=81 mode 0 ms 0 b4 00000000
+   module 18:05:02.733: brw 000 0000005f 0060005c 005e005e 00600063 0062005d 00650062 0060005f 005d005d 0062005c 0058005c 005f0060 0063005f 005e0063 005e0061 00610061 00620061 00590056 005b005c 005a005b 005d0063 005f005f 005c005b
+   module 18:05:02.934: brw 020 005f0063 005e005d 005b005d 00600062 00640060 00610066 0060005f 005c0058 005b0058 005d005c 005d005f 00610064 00650061 00600060 005c005b 00580056 005b0061 005a005a 0059005a 0059005b 0058005e 00620062
+   module 18:05:03.135: brw 040 0062005f 005b0060 00630060 005e005b 005f005f 005f0064 0061005c 00640066 0061005c 0058005d 005e005b 005e0061 00630067 00650065 0062005f 00580058 0059005a 005c005f 005d005e 0063005e 005e005f 005f0062
+   module 18:05:03.336: brw 060 0064005d 005b005d 0064005d 00600060 005f0062 00610061 00610060 00600062 005b005c 005a005a 005b005a 005a005f 00600060 00630066 0064005e 00600060 005a0056 00570058 005b005d 00600061 00640065 00610064
+   module 18:05:03.537: brw 080 005d005f 0062005e 00590058 0059005a 005e0059 005b0063 00620062 00640061 00610064 005a0058 005b0059 005c005b 00590061 00640064 00620062 005a0062 0064005b 005f005b 005e005b 005c005d 00640064 00630065
+   module 18:05:03.838: brw 0a0 005a005c 00590059 005a005d 00660065 00670063 00660063 00600061 005f005f 0061005d 005b0061 0058005b 005b0059 005e005c 0058005e 00640062 00610063 005c0060 00610058 005b005b 005c005c 005b005c 00640064
+   module 18:05:04.039: brw 0c0 005e005d 0059005b 005b005b 0061005c 0059005a 0058005b 005b0059 0058005d 00620064 00640063 00620060 005a0058 005b0058 005a005c 00590063 0064005d 005b005c 00560058 005e005d 00630064 00640065 00640063
+   module 18:05:04.240: brw 0e0 005b005d 005d005c 005f005d 00620062 005b0063 00640064 005e0062 00640061 0060005b 00560058 005a005a 005c005e 00640064 00650066 00600060 0063005d 00590059 005d005b 0060005d 00590063 00620063 00650064
+   module 18:05:04.340: br s=82 n=218912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:04.340: br s=83 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:05.345: br grab 55 s=83 mode 1 ms 0 b4 00000001
+   module 18:05:05.546: brw 000 0000ffdf ffdfffe3 ffe8ffe4 ffe3ffe1 ffe1ffe0 ffdeffe2 ffe7ffe7 ffe5ffe6 ffe4ffe4 ffdeffe1 ffdfffdf ffdfffe1 ffe3ffe3 ffe4ffe4 ffe3ffe3 ffe3ffe5 ffe3ffde ffddffe0 ffe3ffe3 ffe0ffe5 ffe8ffe7 ffe6ffe5
+   module 18:05:05.746: brw 020 ffdfffe0 ffe3ffe0 ffe1ffe4 ffe3ffe7 ffe7ffe4 ffe3ffe3 ffe2ffdd ffdcffde ffe2ffe1 ffdfffe1 ffe8ffe8 ffe6ffe5 ffe5ffe6 ffe7ffe5 ffe5ffe6 ffe8ffe4 ffe1ffe6 ffe2ffe4 ffe5ffe7 ffe4ffe6 ffe7ffe2 ffe2ffdf
+   module 18:05:05.947: brw 040 ffe5ffe6 ffe6ffe4 ffe2ffe3 ffe3ffe0 ffe2ffe7 ffe7ffe6 ffe5ffe4 ffe7ffe5 ffe4ffe5 ffe2ffe6 ffe6ffe5 ffe1ffe1 ffdfffdf ffe3ffe2 ffe4ffe1 ffdeffdd ffe0ffe1 ffe0ffe1 ffe7ffe7 ffe4ffe5 ffe3ffe4 ffe5ffdf
+   module 18:05:06.148: brw 060 ffe3ffe3 ffe0ffdf ffe0ffe1 ffe0ffe0 ffe2ffe1 ffe4ffe9 ffe8ffe5 ffe3ffe4 ffe5ffe2 ffdfffdf ffdeffdc ffe3ffe4 ffe3ffe3 ffe4ffe4 ffe6ffe5 ffe3ffe3 ffe0ffe0 ffe1ffe0 ffe0ffe3 ffe4ffe4 ffe4ffe6 ffe3ffe5
+   module 18:05:06.450: brw 080 ffdfffdd ffdfffe2 ffe5ffe4 ffe4ffe4 ffe7ffe8 ffe6ffe1 ffe1ffde ffdeffde ffe0ffe5 ffe0ffe0 ffe4ffe7 ffe2ffe2 ffe0ffe6 ffe7ffe8 ffe5ffe6 ffe8ffe8 ffe7ffe2 ffdeffdd ffdeffdf ffdfffe4 ffe4ffe1 ffdeffe2
+   module 18:05:06.650: brw 0a0 ffe2ffe4 ffe4ffe5 ffe5ffe1 ffe0ffe1 ffdeffe1 ffe3ffe0 ffdcffe1 ffe3ffe6 ffe7ffe7 ffe3ffe6 ffe5ffe3 ffdfffdf ffddffe2 ffe4ffe3 ffe5ffe5 ffe5ffe3 ffe7ffe5 ffe6ffe4 ffe0ffde ffe0ffe0 ffdeffe1 ffe4ffe4
+   module 18:05:06.851: brw 0c0 ffe2ffe4 ffe4ffe1 ffe1ffe1 ffe5ffe0 ffdfffde ffe0ffe1 ffe4ffe1 ffe1ffe8 ffe8ffe5 ffe8ffe5 ffe5ffe6 ffe4ffe0 ffdfffdf ffdfffe3 ffe5ffe0 ffe0ffe2 ffe5ffe2 ffe0ffe0 ffe4ffe6 ffe6ffe4 ffe4ffe3 ffe2ffe6
+   module 18:05:07.052: brw 0e0 ffe6ffe4 ffe1ffdf ffdeffe0 ffe0ffe0 ffdfffe5 ffe7ffe7 ffe8ffe9 ffe3ffe5 ffe8ffe3 ffe3ffde ffdeffe0 ffe1ffe0 ffe1ffe5 ffe6ffe4 ffe6ffe7 ffe5ffe2 ffe1ffe3 ffdfffe0 ffe1ffe4 ffe1ffe0 ffe6ffe6 ffe7ffe4
+   module 18:05:07.153: br s=84 n=232704 dbm=-398/-41/-39 r2=531b adv=0 ag=0
+   module 18:05:08.157: br grab 56 s=84 mode 0 ms 0 b4 00000000
+   module 18:05:08.358: brw 000 0000005b 005c005c 00630063 00620063 00600060 00600063 00600062 00640061 0061005e 005d0062 00640063 00600061 00610058 005a005d 00600063 0061005d 00600058 005b005b 0057005b 00620059 00590058 005b005c
+   module 18:05:08.559: brw 020 00630060 005c005f 0063005d 0059005a 005b005a 00590059 00600061 0062005f 00620062 005c005d 005c005c 00590054 0059005a 005a0057 0058005c 005e0062 0064005f 00640061 005b005b 005c005c 005d005d 00610062
+   module 18:05:08.759: brw 040 0061005f 0059005a 0058005e 0062005b 00560058 005a0058 005a005b 005b005e 0060005d 005f0061 0060005f 00600061 005e005c 00570057 00570061 00630061 005e005d 005a005e 0059005c 005b005d 0062005e 00570061
+   module 18:05:09.061: brw 060 005c0060 00630061 00630060 00610063 0060005d 00560059 0059005a 005a005c 005e0062 00630063 00630062 0063005c 00550054 0059005b 005f0061 0060005f 005b005a 00590057 005a005d 0058005c 005f005e 0061005f
+   module 18:05:09.262: brw 080 00630064 0062005c 005b0059 00570057 005b005c 005a005e 00600061 005f0061 00620061 00590058 005c005a 005d0060 005e0063 005f005f 005d005a 0059005c 005b005b 005e0064 00620061 0062005c 00630060 0059005b
+   module 18:05:09.462: brw 0a0 005a0057 0058005d 005c0061 00650065 00660066 00610063 00620061 005d005d 005c0063 00640062 005b005b 005b0059 005b0058 0059005d 005d0060 005e0060 00610062 00600061 0061005f 005d005d 005e0064 005d0059
+   module 18:05:09.663: brw 0c0 00640066 0062005f 005b005b 0060005b 005a005e 005e005d 0060005d 005b0061 0060005e 005f005f 00600060 005a005c 005a0056 00560059 005a0063 00630060 00600060 00650065 00610061 00630060 0061005f 00600065
+   module 18:05:09.864: brw 0e0 00640063 005c005a 005a005c 005e0060 005f0061 0060005c 0058005a 005a0058 005a005e 00640064 00630060 00630062 005b0059 00590059 00580056 0058005a 005f005d 005e0062 00670060 005b0063 00650065 00640064
+   module 18:05:09.965: br s=85 n=246768 dbm=-401/-41/-39 r2=531b adv=0 ag=0
+   module 18:05:09.965: br shift 12 khz 375
+   module 18:05:10.066: br s=86 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:10.969: br grab 57 s=86 mode 1 ms 0 b4 00000001
+   module 18:05:11.170: brw 000 0000ffe4 ffe7ffe1 ffddffdf ffe0ffe0 ffe1ffe0 ffe5ffe9 ffe8ffe6 ffe5ffe5 ffe7ffe1 ffe0ffdf ffe1ffe3 ffe7ffe6 ffe4ffe6 ffe6ffe3 ffe2ffe1 ffe2ffe6 ffe2ffe0 ffe5ffe4 ffe5ffe7 ffe6ffe5 ffe0ffdf ffe0ffe1
+   module 18:05:11.371: brw 020 ffe5ffe4 ffe4ffe4 ffe7ffde ffdfffe0 ffe5ffe2 ffe4ffe4 ffe2ffe0 ffe0ffe0 ffe0ffe2 ffe4ffe1 ffe1ffde ffe2ffe5 ffe8ffe6 ffe1ffe6 ffe5ffe4 ffe3ffe3 ffe3ffe3 ffdeffdc ffdfffe0 ffe0ffe0 ffdeffe1 ffe5ffe4
+   module 18:05:11.572: brw 040 ffe1ffe0 ffe0ffdf ffdeffe2 ffe1ffe7 ffe3ffe5 ffe5ffe8 ffe4ffe7 ffe2ffe0 ffe0ffe0 ffe0ffe2 ffe1ffe6 ffe8ffe7 ffe5ffe6 ffe2ffe5 ffe7ffe6 ffe0ffdf ffe1ffde ffdfffe4 ffe5ffe6 ffe5ffe6 ffe7ffe7 ffe7ffe1
+   module 18:05:11.874: brw 060 ffe8ffe6 ffdfffdd ffe1ffde ffdfffe1 ffe0ffdf ffe5ffe8 ffe8ffe6 ffe6ffe6 ffe6ffe5 ffe3ffe4 ffe2ffe0 ffe5ffe1 ffe0ffe0 ffe0ffe0 ffe2ffe1 ffe1ffe6 ffe5ffe5 ffe3ffe1 ffe1ffe4 ffe5ffe4 ffe4ffe8 ffe6ffe5
+   module 18:05:12.074: brw 080 ffe7ffe5 ffe3ffe3 ffe3ffe3 ffe1ffde ffdeffdf ffdfffe0 ffe6ffe4 ffe6ffe7 ffe4ffe7 ffe3ffdd ffdfffdd ffdfffe0 ffe0ffe2 ffe4ffe5 ffe8ffe3 ffe1ffe4 ffddffdc ffe5ffe8 ffe7ffe8 ffe5ffe5 ffe3ffe2 ffdfffe0
+   module 18:05:12.275: brw 0a0 ffe4ffe3 ffe4ffe2 ffe1ffe1 ffe2ffe4 ffe3ffe4 ffdfffe6 ffe8ffdf ffe0ffde ffdeffdd ffe0ffe0 ffe5ffe7 ffe6ffe6 ffe5ffe4 ffe4ffe3 ffe1ffe0 ffddffde ffddffe0 ffe1ffe0 ffe4ffe6 ffe6ffe8 ffe7ffe2 ffe2ffe1
+   module 18:05:12.476: brw 0c0 ffe4ffe2 ffe8ffe7 ffe4ffe5 ffe5ffe6 ffe1ffe2 ffe4ffe4 ffe5ffe2 ffe1ffe4 ffdfffde ffdfffe1 ffddffe0 ffe6ffe6 ffe6ffe5 ffe7ffe6 ffe5ffe6 ffe5ffe6 ffe0ffe2 ffe1ffe2 ffe2ffdf ffe6ffe8 ffe6ffe3 ffe5ffe4
+   module 18:05:12.777: brw 0e0 ffe9ffe3 ffe4ffe7 ffe2ffde ffe1ffe1 ffe1ffe4 ffe8ffe6 ffe5ffe3 ffe2ffe7 ffe7ffdd ffdfffe0 ffe0ffe1 ffe1ffe4 ffe6ffe3 ffe0ffe6 ffdeffdf ffe5ffe0 ffe2ffdf ffe3ffe7 ffe9ffe6 ffe4ffe6 ffe1ffe4 ffe1ffdf
+   module 18:05:12.777: br s=87 n=226816 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:12.878: ble t=167421 posts=219 wakes=252 fold=34 ev=126 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:05:13.782: br grab 58 s=87 mode 0 ms 0 b4 00000000
+   module 18:05:13.983: brw 000 0000005d 005f0061 005d0061 00630061 005f0061 0059005a 00590059 0059005a 00590062 0060005e 00640062 005d0061 0065005e 00570059 005c005b 005c0059 00610061 005d005c 00590058 0058005f 00620061 00610062
+   module 18:05:14.184: brw 020 00630064 00630060 0062005f 005c0058 0058005a 005a0059 005e005e 0061005d 00610062 005f0060 005c005e 005a0058 005e005b 00590060 00670063 005f0061 00620062 005b005a 005a0059 005a005d 005d005f 00640065
+   module 18:05:14.385: brw 040 00590057 00560059 0055005b 005d005e 00650065 0060005f 00620061 005b0058 00580058 005a005b 00590060 00600064 005e0057 0059005a 00590059 00630063 00610062 00600062 005c0058 0059005a 0059005b 00570059
+   module 18:05:14.686: brw 060 0056005a 005f005f 005f005c 0056005a 005a005d 00610065 00600061 0064005e 00570058 0059005a 005e005e 005c0062 00610062 0060005f 005a005a 005c0059 00570053 00560058 005a005c 005a005a 005f005f 00610059
+   module 18:05:14.887: brw 080 005f005e 00570060 005e0060 005c005d 00580059 005b0059 005e0060 00610064 00620062 005e0059 00580059 005d005c 005b0064 00630063 00600062 005d0062 0062005c 00570059 005b005b 005a005a 00600065 00600062
+   module 18:05:15.088: brw 0a0 0060005f 0061005d 0058005c 00670065 005c005e 00610063 00600058 005b005e 005f0062 00630062 00590058 00590057 00590059 00590060 00630060 005e005a 0059005b 005e005a 005e0061 00600063 0062005f 005c0054
+   module 18:05:15.289: brw 0c0 005b005d 005a0058 0059005c 005a0058 005f0064 00650065 0064005e 00610062 005d005d 005d005d 005a0059 005e0062 005f005f 00630062 00610062 00600061 005c005d 0059005d 0064005d 00580058 005b0063 005f0059
+   module 18:05:15.590: brw 0e0 00580057 005f005c 00620064 00610060 00620062 00610060 005b005c 005b0060 00610059 005a0058 0058005b 0060005b 005e005f 005c005d 005b005b 0059005c 00620061 00640064 005f0062 00670061 005a0059 0059005a
+   module 18:05:15.590: br s=88 n=218928 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:15.691: br s=89 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:16.595: br grab 59 s=89 mode 1 ms 0 b4 00000001
+   module 18:05:16.796: brw 000 0000ffdf ffdfffe5 ffe6ffe2 ffe1ffe4 ffe3ffe3 ffdfffe0 ffdbffdc ffd8ffdb ffdbffdd ffe3ffe2 ffe2ffe4 ffe4ffe4 ffe4ffdd ffd9ffdb ffdeffdd ffdfffdb ffe2ffe4 ffe2ffe4 ffe2ffe2 ffe2ffde ffdcffdb ffd9ffd9
+   module 18:05:16.996: brw 020 ffe5ffe5 ffdfffe1 ffe3ffde ffdbffdd ffdeffde ffe0ffde ffe2ffe4 ffe3ffe3 ffe2ffe2 ffe6ffdc ffdcffd9 ffdcffdd ffe2ffe2 ffe0ffe4 ffe2ffdd ffd8ffdb ffdbffdf ffdbffdd ffdfffdf ffe2ffdf ffddffe4 ffe5ffe5
+   module 18:05:17.197: brw 040 ffe0ffdd ffdbffdb ffdcffda ffdcffe1 ffe0ffdf ffdeffdd ffe0ffe0 ffddffdb ffdcffdb ffdeffdf ffe0ffdf ffdaffda ffd9ffda ffdfffdf ffddffe2 ffe0ffdf ffddffdb ffe0ffe2 ffddffd9 ffdbffd9 ffddffdc ffddffe2
+   module 18:05:17.498: brw 060 ffddffdd ffddffe2 ffe6ffe4 ffe2ffe2 ffe5ffdc ffdaffdd ffdeffdc ffdaffdc ffe4ffe5 ffe4ffe4 ffe4ffe3 ffe2ffe1 ffdfffe3 ffe1ffe0 ffdaffdc ffdeffdb ffdbffde ffe1ffe3 ffe2ffe1 ffe4ffde ffd9ffd8 ffdaffdb
+   module 18:05:17.699: brw 080 ffe3ffdf ffddffe4 ffe5ffe3 ffe0ffdc ffd9ffe1 ffe4ffdb ffdaffde ffdeffe0 ffdbffdb ffe3ffe2 ffe2ffe4 ffe4ffe3 ffe1ffdb ffe1ffe2 ffe1ffe3 ffe4ffe3 ffe3ffe0 ffddffdc ffdaffdd ffdcffdc ffe2ffe6 ffe5ffe0
+   module 18:05:17.900: brw 0a0 ffdbffd9 ffdfffe0 ffdfffdf ffddffdd ffdfffe1 ffe4ffe0 ffddffe1 ffdfffdc ffd8ffdb ffd9ffdb ffdfffe3 ffe5ffe4 ffe4ffe1 ffe3ffdc ffd9ffd9 ffdaffdb ffd8ffd9 ffddffdb ffdbffdf ffdcffdf ffe1ffdd ffe4ffe0
+   module 18:05:18.101: brw 0c0 ffdbffdf ffdfffe2 ffe2ffe3 ffe1ffe4 ffe2ffe2 ffddffe4 ffdfffe0 ffe3ffdc ffd9ffdd ffddffdd ffdcffda ffe2ffe2 ffe5ffe4 ffe6ffe6 ffe4ffdb ffdaffda ffd8ffdd ffddffdd ffdcffe0 ffe0ffe4 ffe2ffe1 ffdcffe2
+   module 18:05:18.403: brw 0e0 ffe3ffe1 ffddffdb ffdbffd9 ffd7ffda ffdbffe1 ffe2ffe1 ffe4ffe4 ffe5ffe4 ffe2ffdf ffdaffd8 ffd8ffd9 ffd8ffda ffe2ffe4 ffe5ffe4 ffe4ffe4 ffe3ffdf ffdbffdc ffdbffe0 ffe4ffe5 ffe6ffde ffdaffd9 ffddffdf
+   module 18:05:18.403: br s=90 n=232704 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:18.403: br shift 13 khz 500
+   module 18:05:19.407: br grab 60 s=90 mode 0 ms 0 b4 00000000
+   module 18:05:19.608: brw 000 00000059 00590062 005f005d 005c005f 005e0061 005b005a 005a0057 0061005f 00600064 005a005b 00580056 0056005b 005a0058 00610064 00650065 0061005d 005e005d 00580055 00590059 0058005a 00610060 0061005f
+   module 18:05:19.909: brw 020 005f005d 005f005a 005c0060 005e005c 005a0059 0059005a 005d005f 00600060 005f0061 005f005d 005c005e 005a0059 00580059 005a0059 00610062 00620064 0062005e 005a005a 00590059 0060005f 005d005e 005c005a
+   module 18:05:20.110: brw 040 00630062 005f005b 0058005f 005e0057 005c005d 005b0058 005b005c 005f0062 005e005e 005a0059 005b005c 005e005d 00600061 005d0060 0062005a 0059005d 005d005c 005e0059 005d0064 005e005e 005d005f 005d0059
+   module 18:05:20.311: brw 060 0058005f 0060005e 005a0057 00560059 005c005f 00610062 00620062 0060005f 0060005c 005e005e 00620063 0060005c 00590058 0058005a 005b005a 005d0062 005f005e 005d005c 005b005e 005b005d 005f0063 0061005c
+   module 18:05:20.512: brw 080 0060005d 005d0061 005e005d 00590056 00570056 00580061 00660063 00610062 00610062 005b005b 005b005f 00590055 0058005c 005f005c 00630062 00600060 00620061 00570057 005a0058 005c005c 00600065 00620062
+   module 18:05:20.713: brw 0a0 0059005e 00610062 0062005f 00580055 005c005e 0060005f 005f0060 005e005c 005e005b 0058005a 005e0063 00620065 005d005e 005e0056 00580059 005d005c 00600060 005f0060 005f0061 005f005b 005c0060 00550056
+   module 18:05:20.913: brw 0c0 005a005c 00590059 00580059 005c005d 00600063 00610062 00600063 00610059 005a005e 005c005e 0060005d 005c005a 005a005b 00580059 0059005f 00620062 0060005f 005a005d 005e0058 005c005d 005b005d 005d0059
+   module 18:05:21.215: brw 0e0 005a0058 005c005e 005e0061 00650063 00620062 005b0057 005b005b 005e0059 005b0063 0061005e 005c0060 00600060 005a0059 005a0059 0060005e 005a0063 00640064 005e0059 0057005a 00580059 00610064 00620061
+   module 18:05:21.215: br s=91 n=240880 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:21.315: br s=92 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:22.219: br grab 61 s=92 mode 1 ms 0 b4 00000001
+   module 18:05:22.420: brw 000 0000ffe1 ffe2ffdc ffddffda ffe1ffe3 ffe3ffdf ffddffdd ffd8ffd9 ffdcffda ffd9ffdc ffdeffe2 ffe2ffe1 ffe3ffdf ffe1ffe2 ffdbffd9 ffd9ffdd ffe1ffdf ffe1ffdb ffdaffdb ffdbffdc ffdcffe0 ffe5ffe4 ffe0ffdf
+   module 18:05:22.721: brw 020 ffe3ffe1 ffe3ffe4 ffe3ffde ffdbffdf ffdaffdc ffdcffdb ffddffdc ffe2ffe5 ffe3ffe3 ffe3ffe1 ffdbffda ffddffdc ffdeffda ffddffe3 ffe2ffe0 ffddffdf ffddffe3 ffdeffd9 ffdcffdf ffe2ffe2 ffdfffe2 ffddffda
+   module 18:05:22.922: brw 040 ffd7ffda ffd8ffda ffdaffda ffdfffe2 ffe1ffe2 ffdfffdc ffdaffdd ffdcffdc ffe1ffe1 ffe2ffe3 ffe6ffe3 ffdcffdb ffdaffd7 ffdbffdd ffdbffdf ffe4ffe6 ffe2ffe2 ffe1ffe3 ffdeffdc ffd9ffdd ffdaffdc ffdeffdb
+   module 18:05:23.123: brw 060 ffe0ffdd ffdfffe1 ffe2ffe2 ffe2ffe0 ffe2ffdb ffd9ffda ffd8ffdb ffe0ffda ffe1ffe1 ffe1ffe0 ffddffdf ffe1ffdb ffdbffdb ffe4ffdf ffe3ffe1 ffddffdf ffdeffdd ffdeffe0 ffdcffdc ffe1ffe0 ffe3ffe4 ffe2ffe3
+   module 18:05:23.324: brw 080 ffe3ffe3 ffe0ffda ffdbffdc ffe2ffde ffe3ffe5 ffe1ffe3 ffdbffde ffdaffda ffd9ffdc ffddffdb ffe2ffdf ffe3ffdf ffdeffe2 ffddffdc ffd9ffdc ffdaffde ffddffd9 ffe0ffe4 ffe5ffe4 ffe4ffe3 ffdcffd8 ffdbffdb
+   module 18:05:23.525: brw 0a0 ffe1ffe1 ffe0ffdd ffe0ffdc ffddffdd ffdcffdc ffe4ffe4 ffe2ffe2 ffdcffdb ffdbffda ffdaffdb ffe1ffe2 ffe1ffe4 ffe1ffe0 ffe6ffe2 ffdaffdc ffdeffe2 ffe3ffdd ffddffe3 ffe0ffe2 ffe1ffdc ffd9ffdd ffdbffe0
+   module 18:05:23.826: brw 0c0 ffdcffd9 ffdbffdc ffdeffdb ffdbffe2 ffdeffdd ffdaffdd ffdcffda ffdcffe1 ffe3ffe1 ffe1ffe4 ffe3ffe4 ffdfffdd ffdaffd8 ffdcffdb ffdaffda ffe0ffe5 ffdfffde ffddffe1 ffdcffd9 ffe0ffdf ffdfffde ffe3ffe2
+   module 18:05:24.027: brw 0e0 ffdbffdd ffe3ffe4 ffe1ffdf ffdcffdf ffdeffdc ffe2ffe4 ffe1ffe3 ffdfffe0 ffe1ffdc ffdaffd9 ffe0ffdf ffdfffdd ffe0ffe2 ffe1ffe1 ffe2ffdf ffe2ffe3 ffdeffd9 ffddffde ffe1ffdc ffdeffe2 ffddffde ffddffdc
+   module 18:05:24.027: br s=93 n=232720 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:24.128: ble t=178709 posts=219 wakes=252 fold=34 ev=126 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:05:25.031: br grab 62 s=93 mode 0 ms 0 b4 00000000
+   module 18:05:25.232: brw 000 0000005c 005d0058 005f0065 00640063 0061005e 005a005d 005a005a 005a005d 005e0059 005e0058 005c005b 00610064 00610060 005c0063 005a0058 005b005a 005e005e 00630065 005f005d 005f005d 00610064 00620061
+   module 18:05:25.534: brw 020 005c005b 0057005b 00610059 005d005e 005c005b 005c005b 00620064 00630061 005d0061 0062005e 005c005c 005b005e 0059005a 005c005d 005f005e 00610062 0063005d 00600062 005c005a 005a005c 005f005a 00620062
+   module 18:05:25.734: brw 040 00640062 005e005f 0059005b 005b0057 005f0062 00640064 0062005b 005e005e 005b005b 005d005c 005e005a 005e005e 0062005f 00610062 00600061 005f005a 005a005a 00580059 005d005b 00630063 00600060 0060005e
+   module 18:05:25.935: brw 060 005d005a 0061005c 00630064 00600060 00650061 005a0059 005a005c 005c005a 00630065 0062005e 005c005c 005a005c 00640064 00610064 005f0060 0065005b 0059005a 0061005f 0064005c 00610065 005e005d 005c005d
+   module 18:05:26.136: brw 080 0061005f 005d0061 00640066 00610060 005b005d 005f005a 005b005b 00610066 00620059 005c005d 005a005b 0058005b 005c005c 00630065 00640061 00600061 0061005a 005a005a 005d0060 0060005d 00640063 00610062
+   module 18:05:26.437: brw 0a0 0059005c 005a005a 005b005f 00640062 00630060 00620064 00640063 00590058 005a0059 005a005e 0061005d 00600062 005f005c 00600060 0058005d 005b005c 00590059 00570060 0060005d 00640065 00630060 005f005e
+   module 18:05:26.638: brw 0c0 00590059 005b0058 005d005d 005c0063 005f0061 005b005a 005a005c 005b005a 005b0060 00620061 00650060 005b005e 005a0057 005b005a 005a0066 00620060 005e005f 005a0059 005d005f 00650063 0063005d 005c0062
+   module 18:05:26.838: brw 0e0 00640062 005f005d 005d005d 005c005c 005e0059 005c005a 005f0061 0062005d 005d0063 00650063 0061005d 00600062 005e005b 005a005c 005a005e 005d0060 00630065 00660064 005e005d 00610059 0058005a 00620066
+   module 18:05:26.839: br s=94 n=218912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:26.939: br s=95 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:26.939: br shift 14 khz 625
+   module 18:05:27.843: br grab 63 s=95 mode 1 ms 0 b4 00000001
+   module 18:05:28.044: brw 000 0000ffdf ffe1ffdb ffdeffe0 ffe4ffe2 ffe3ffe2 ffdfffe0 ffdbffd9 ffdbffd9 ffd8ffdc ffe4ffe3 ffe5ffe3 ffe0ffe0 ffe4ffe2 ffdaffdb ffddffdf ffd9ffdd ffe2ffe4 ffe5ffe3 ffdeffdf ffe1ffdb ffe1ffdf ffe1ffe2
+   module 18:05:28.346: brw 020 ffe1ffe5 ffdfffdc ffe2ffda ffdbffdd ffdfffe4 ffe3ffe1 ffdeffde ffdcffdc ffe0ffdc ffdfffe5 ffdfffda ffddffdc ffdcffd9 ffdcffe3 ffe1ffe4 ffe3ffe5 ffe4ffe7 ffddffdd ffe1ffdc ffe1ffe1 ffdeffe0 ffe2ffe4
+   module 18:05:28.546: brw 040 ffddffdc ffdbffdc ffdcffdc ffdbffe4 ffe5ffe1 ffe1ffdd ffdaffde ffdcffdc ffdfffe1 ffe3ffe1 ffe0ffe2 ffddffdd ffdbffda ffddffdc ffdfffe6 ffe0ffdd ffddffdc ffdbffdc ffe1ffe4 ffe5ffe5 ffdfffdf ffe3ffda
+   module 18:05:28.747: brw 060 ffdfffdd ffe3ffe3 ffe2ffe1 ffe4ffe4 ffe2ffe3 ffdaffde ffdbffd8 ffdaffdd ffdeffdd ffdeffe1 ffe0ffe1 ffe2ffe0 ffdbffdb ffdfffe0 ffe1ffe1 ffe3ffdc ffdbffde ffe0ffe0 ffe2ffe1 ffdbffda ffd8ffd9 ffdcffdb
+   module 18:05:28.948: brw 080 ffdeffe4 ffe0ffd9 ffdaffdd ffe3ffe3 ffdfffe0 ffe0ffdc ffe0ffdf ffe2ffe3 ffe4ffe0 ffddffdc ffdaffda ffdeffdf ffddffe2 ffdfffdf ffddffdc ffd8ffdd ffdbffdd ffe3ffe4 ffe2ffe3 ffe2ffe6 ffdbffd9 ffddffda
+   module 18:05:29.249: brw 0a0 ffe4ffe2 ffddffdf ffddffdb ffdeffdf ffe4ffe4 ffe5ffe4 ffe0ffe0 ffddffde ffdbffde ffdeffdc ffe1ffe2 ffdcffda ffdbffdc ffdbffdb ffe3ffe6 ffe7ffe4 ffe1ffe2 ffe3ffde ffdcffdd ffdfffe0 ffe0ffe0 ffdfffdb
+   module 18:05:29.450: brw 0c0 ffdbffd9 ffdaffd7 ffd8ffdd ffdaffdc ffe6ffe5 ffe3ffe4 ffdfffe1 ffdfffda ffdaffdd ffdbffda ffdbffdb ffe0ffe4 ffe4ffde ffdaffda ffdcffdc ffe3ffe7 ffe1ffde ffddffe4 ffe0ffdc ffe1ffe4 ffe1ffe1 ffe2ffe2
+   module 18:05:29.651: brw 0e0 ffe0ffde ffddffd8 ffdaffdd ffddffdb ffe0ffe2 ffdcffdb ffdcffdb ffe0ffe1 ffe1ffe5 ffe0ffe0 ffddffdd ffdbffdf ffdcffdb ffddffdb ffdfffdf ffdbffe2 ffe3ffde ffd8ffd9 ffdcffd9 ffdcffe2 ffdeffdc ffdcffdc
+   module 18:05:29.651: br s=96 n=226816 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:30.756: br grab 64 s=96 mode 0 ms 0 b4 00000000
+   module 18:05:30.956: brw 000 0000005c 005e005a 005f0064 00620063 00620062 005d005c 00570057 005c005a 005b0062 005e005f 005d005f 0059005a 005b0062 00600060 00570058 005c005c 00630065 0060005c 0057005a 005c005b 00620062 00640065
+   module 18:05:31.157: brw 020 005e005d 005d005c 0061005f 005b0057 0058005c 00560059 005d0061 00610063 00640061 0063005d 005b005a 005a005b 00630063 00630062 005a005d 005d005c 0055005b 005d005b 005d005f 005f0060 005e0061 0060005a
+   module 18:05:31.358: brw 040 005a0057 005e005e 0060005f 005c0060 00630061 005d005b 00610063 00590058 005c005c 005f005d 005e0061 005a005a 005b005a 00610060 005e0062 005d005d 005c005a 005c0059 0060005f 00620064 00650063 00650065
+   module 18:05:31.559: brw 060 00630063 005e005b 0058005c 00620061 00610063 005f005c 005c005b 005b0060 00620061 00640065 0060005f 0061005f 0059005a 0061005d 00620063 005f0061 005e005f 005c005d 005a005a 005f005d 00610065 00620062
+   module 18:05:31.760: brw 080 005a0058 005a005f 0061005c 00650064 00600063 00650062 005a0058 0059005c 005e005e 0060005d 005b005a 005c005a 005b0061 00650063 00620062 00650063 0063005d 005b005a 005c0062 00640061 005c005f 005b005c
+   module 18:05:32.061: brw 0a0 0062005e 00620061 00610064 00600062 005a0057 0059005c 005f0059 005f0066 00640062 0063005d 0060005c 005a0059 005d005a 005b0064 00610060 005d0060 005c005c 005d005d 00630064 0061005d 005c005f 005d0059
+   module 18:05:32.262: brw 0c0 005c0059 005c005a 0061005b 005a0065 00640061 005e005f 005e005e 00600059 00600061 00630064 0062005a 00600062 005f005d 005a0059 005b005f 00610060 005b005c 005a0058 005a005d 00630060 0060005f 005e0061
+   module 18:05:32.463: brw 0e0 00640064 005d005b 005b005a 0060005d 005d0067 00610060 005a0058 005c005d 005e0067 005d005b 005c0059 005a005e 005e005f 00640066 00630064 0063005d 005c005d 0061005f 00650063 00620061 005d005f 00590059
+   module 18:05:32.563: br s=97 n=246800 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:32.563: br s=98 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:33.567: br grab 65 s=98 mode 1 ms 0 b4 00000001
+   module 18:05:33.768: brw 000 0000ffe2 ffe1ffe2 ffe3ffdd ffdaffda ffdaffda ffdcffe0 ffe6ffe4 ffe2ffe0 ffe2ffdc ffdaffda ffe2ffe0 ffe2ffe6 ffe1ffda ffdcffdf ffe1ffe1 ffe2ffe1 ffdbffda ffdbffdd ffe1ffe3 ffe4ffe2 ffdfffdc ffdaffdc
+   module 18:05:33.969: brw 020 ffe4ffdf ffdcffe1 ffe2ffdb ffd9ffe1 ffe3ffe2 ffe2ffe5 ffe3ffde ffdcffda ffd9ffdb ffdfffde ffe3ffe3 ffe5ffe2 ffe2ffe1 ffe2ffdb ffdfffdd ffdfffe0 ffe2ffe1 ffdcffd8 ffdbffda ffddffdc ffdbffe1 ffdeffd9
+   module 18:05:34.170: brw 040 ffe5ffe3 ffe5ffe5 ffdbffe1 ffe4ffde ffdaffdd ffdeffde ffddffdc ffdfffe1 ffdeffdc ffd9ffd8 ffdcffe4 ffe0ffdb ffdbffde ffdcffde ffddffde ffe0ffdf ffe0ffe1 ffe0ffde ffe1ffe2 ffdfffdc ffdcffdb ffdcffde
+   module 18:05:34.371: brw 060 ffdbffe2 ffdfffe1 ffe0ffdd ffdaffd8 ffdaffe0 ffe2ffe4 ffddffdb ffe0ffe1 ffd8ffde ffe2ffe3 ffe6ffe3 ffe1ffda ffd9ffda ffdcffdb ffdeffe1 ffe3ffe2 ffdcffdb ffdaffde ffdcffd9 ffe2ffe0 ffdeffd9 ffd9ffda
+   module 18:05:34.672: brw 080 ffe1ffe0 ffe5ffdd ffdbffdb ffdbffd9 ffd8ffd9 ffddffe1 ffe1ffe2 ffe2ffdd ffdfffe3 ffdeffdc ffdcffd9 ffdeffdd ffdcffe2 ffe2ffe0 ffddffd8 ffdaffdb ffdeffde ffe1ffe5 ffe4ffe3 ffe2ffe1 ffdcffde ffe0ffe3
+   module 18:05:34.873: brw 0a0 ffd9ffda ffdbffd9 ffdaffde ffe6ffe2 ffe5ffe1 ffdcffdd ffddffdc ffdeffe2 ffe1ffe3 ffe0ffe0 ffe4ffdc ffdaffd9 ffdaffdd ffdeffdd ffe3ffe4 ffe4ffe4 ffe0ffe2 ffdfffdd ffe0ffe0 ffe4ffe3 ffe2ffe1 ffddffdc
+   module 18:05:35.074: brw 0c0 ffe3ffe4 ffe5ffe3 ffe2ffe1 ffe3ffda ffdbffdd ffdbffdf ffe3ffe3 ffe4ffdf ffdaffdd ffdbffde ffddffdb ffe3ffe5 ffe1ffe1 ffe0ffe1 ffe2ffdc ffddffe1 ffe4ffe4 ffe2ffe6 ffe1ffdb ffddffde ffddffe2 ffdeffdc
+   module 18:05:35.275: brw 0e0 ffdcffdc ffe1ffe4 ffe1ffe4 ffe5ffe5 ffe3ffdc ffd6ffda ffd9ffde ffe1ffe2 ffe6ffde ffdbffde ffe0ffe3 ffe3ffe2 ffdaffd8 ffe0ffe2 ffe6ffe3 ffe1ffdd ffd9ffd8 ffd9ffd9 ffdbffd9 ffdaffe1 ffe5ffe4 ffe3ffe1
+   module 18:05:35.375: br s=99 n=232720 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:35.476: ble t=189997 posts=219 wakes=252 fold=34 ev=126 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:05:36.380: br grab 66 s=99 mode 0 ms 0 b4 00000000
+   module 18:05:36.581: brw 000 00000060 005f0061 005b005b 005f005b 0059005d 005c0059 005c005e 00620062 005d0061 00630061 005d005e 005c005e 0061005a 005a005b 005d005d 005b0059 005f0060 005b005e 005c005a 005b0062 00620060 005e005b
+   module 18:05:36.781: brw 020 00610061 00620061 00600060 00590057 00560060 005e005b 00610064 0062005f 005b005a 005b005b 005d0060 00610060 005b0060 0061005a 005b005d 005f005c 005b005a 0060005f 005b0059 005a005b 005a005d 00640061
+   module 18:05:36.982: brw 040 005a005d 00630060 0061005e 00610063 005d005d 005c005b 0058005b 005e0060 00620062 00620064 00620060 005a0058 0058005b 005e005c 005c0063 0063005e 005d005c 0059005c 0062005e 00630064 005f0063 0062005c
+   module 18:05:37.284: brw 060 005d005e 00580058 005a005c 005d0061 005f005d 005b005b 0058005a 005e005c 00600064 005e005b 0057005b 005a005c 005e0063 00630060 005d005f 0061005f 00620062 0061005e 00650065 005a0059 0059005d 005f0060
+   module 18:05:37.485: brw 080 00630061 005d0061 005d005a 00590058 0058005b 00570060 00640066 00640061 00630061 005d005d 005d005b 00570057 0059005c 005a0062 00650060 005c005f 0062005b 005f0064 00660062 00640062 005c0059 00550059
+   module 18:05:37.685: brw 0a0 00640062 00620062 0061005f 005c005d 00630061 00630064 0060005f 005e0061 0062005d 00610064 00580058 005c005a 00580059 00580060 00620060 005d005c 0058005c 0060005a 005c005f 00610063 0061005c 005c005c
+   module 18:05:37.886: brw 0c0 0060005f 00590054 00590057 005b0062 0062005f 005d005c 0060005f 00610058 005d0060 00610063 00640062 005d005a 005b005a 005f005e 005b0061 0060005a 0056005a 00600059 00580062 00610060 0061005e 00610061
+   module 18:05:38.087: brw 0e0 00600065 005f0058 0058005d 00640060 005b0062 005d005a 00580055 0058005c 005b0064 00640066 00640063 0061005f 00580059 005c0063 0061005f 005e005d 00600063 005f005c 0058005c 005e0061 00630065 00640062
+   module 18:05:38.187: br s=100 n=218912 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:38.187: br dev 0 id=f18f t=0 len=31 n=122 rssi=-40 name=
+   module 18:05:38.287: br dev 1 id=edcc t=0 len=28 n=4 rssi=-40 name=
+   module 18:05:38.288: br dev more 0
+   module 18:05:38.288: br shift 15 khz 750
+   module 18:05:38.388: br s=101 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:39.192: br grab 67 s=101 mode 1 ms 0 b4 00000001
+   module 18:05:39.392: brw 000 0000ffe1 ffdfffdd ffddffe0 ffe1ffdd ffe1ffde ffe1ffdf ffddffde ffddffdb ffdeffe3 ffe0ffe4 ffdcffd9 ffe0ffde ffddffe3 ffe0ffdf ffdcffd8 ffdaffdb ffe1ffe3 ffe4ffe2 ffddffe3 ffe2ffd9 ffdcffdd ffdeffdc
+   module 18:05:39.593: brw 020 ffe3ffe4 ffe1ffe3 ffe3ffd9 ffddffdd ffdfffdf ffe3ffe3 ffdcffd8 ffdbffdb ffdfffe2 ffdeffe2 ffdfffe0 ffdaffda ffddffdd ffddffde ffe3ffe7 ffe5ffde ffdbffe1 ffdeffdb ffe0ffe5 ffe5ffe4 ffe3ffe3 ffd9ffdb
+   module 18:05:39.794: brw 040 ffdaffda ffddffde ffe2ffe0 ffe4ffdd ffdbffdc ffdcffda ffdcffe2 ffe2ffe3 ffe0ffe1 ffdcffdb ffe1ffdc ffe0ffdd ffe2ffe3 ffe0ffe2 ffe5ffe3 ffd9ffd8 ffdcffde ffe0ffdd ffdfffe6 ffddffdc ffdaffdd ffddffe1
+   module 18:05:40.095: brw 060 ffe2ffe2 ffdcffda ffddffdb ffe0ffde ffdfffe1 ffdcffd8 ffdbffdd ffdaffd9 ffe1ffe4 ffe4ffe5 ffdeffe0 ffe0ffdb ffddffdc ffe1ffe5 ffe2ffe1 ffe3ffdb ffd9ffde ffe1ffe1 ffe1ffdd ffe0ffde ffdaffda ffdbffd8
+   module 18:05:40.296: brw 080 ffe5ffe4 ffe3ffe3 ffdfffd9 ffdaffd8 ffdbffd7 ffdaffe1 ffe4ffe0 ffddffdf ffddffde ffe0ffdf ffe2ffe2 ffe0ffe1 ffe2ffda ffddffdc ffe3ffe4 ffdfffe0 ffe3ffdd ffddffdf ffe1ffe1 ffdeffdb ffdfffe0 ffdcffdd
+   module 18:05:40.497: brw 0a0 ffdcffdd ffdeffde ffd8ffde ffe4ffe6 ffdeffde ffddffe1 ffe1ffd8 ffe3ffe5 ffe3ffe2 ffe6ffe1 ffddffda ffd9ffd9 ffdbffdd ffdaffe3 ffe4ffe3 ffdcffdc ffdaffda ffddffde ffe3ffe4 ffdeffda ffdeffe0 ffdeffe3
+   module 18:05:40.698: brw 0c0 ffdeffe0 ffe2ffe2 ffdbffdb ffe1ffde ffddffdc ffdeffde ffe1ffd9 ffdcffdf ffdcffdd ffe2ffe3 ffe4ffe2 ffdcffda ffdeffdc ffe1ffe2 ffe1ffd9 ffdcffda ffe0ffe2 ffe2ffe1 ffdeffe4 ffdcffda ffdbffdc ffdcffdd
+   module 18:05:40.999: brw 0e0 ffe4ffe1 ffdfffdb ffe3ffe6 ffe2ffe1 ffe4ffdd ffe0ffe1 ffe3ffe6 ffe4ffe4 ffe4ffdb ffe0ffe5 ffe4ffe5 ffe2ffe2 ffe0ffe0 ffe0ffe2 ffe4ffe3 ffe3ffdc ffdaffd9 ffe1ffe5 ffe4ffe5 ffe4ffdc ffdcffe0 ffe1ffe1
+   module 18:05:40.999: br s=102 n=194576 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:42.003: br grab 68 s=102 mode 0 ms 0 b4 00000000
+   module 18:05:42.204: brw 000 0000005b 005a005e 005c005c 005c0056 005a005c 00620061 005d005e 005c0058 0058005e 00630064 0062005f 005a0058 0059005e 00640063 005d005b 005e005e 005a005e 005f0061 0062005d 005b0061 00570055 00580055
+   module 18:05:42.405: brw 020 005f0061 0061005e 0060005c 00560055 005e005d 005a005a 00620062 00600061 0062005f 005f005d 005d005a 005d0060 00610064 00610059 005b005f 00610064 005d005e 0061005d 00590054 005a005b 005a005f 00620063
+   module 18:05:42.606: brw 040 0062005c 00560058 005d005c 005a0061 00610060 005b005c 005f005f 0060005d 00610062 00640066 0062005a 0059005b 005b005e 00610062 005f005c 005f005d 005a0059 00590058 005c0061 00620062 005c005c 0060005a
+   module 18:05:42.907: brw 060 005a0062 0063005f 005a005a 00580058 005f005c 00650065 00650063 00610062 005d0057 005a005b 005c0060 005d0062 005e005a 00560059 005f0060 00600062 005d005a 00590059 005b005a 005f0064 005e005c 00550058
+   module 18:05:43.108: brw 080 005d005b 005a0060 00640062 005b0059 00550054 0058005d 00640063 005f005f 00620061 0058005a 005a005b 005c005c 00600062 00600061 005e005c 0057005e 005f0058 0055005f 00630061 00620062 0060005b 005b005d
+   module 18:05:43.309: brw 0a0 00620061 005b005a 005e0057 00590061 00620061 00610064 0061005c 00540058 005d005f 005d0059 005b005b 00590056 005a0059 0059005f 005b005f 005e005a 00560058 005c005e 00620062 0061005d 005c005d 005c0063
+   module 18:05:43.510: brw 0c0 005f005d 005d0057 005b005c 00590060 0060005e 005c0058 0056005b 005c0062 00620061 0060005f 005f005d 005b005b 00600062 00610063 00650060 005c005c 005b005d 00640062 0060005d 005b005b 0058005a 005b005a
+   module 18:05:43.811: brw 0e0 0058005b 00590059 00590060 00620062 005f005d 005d005b 005b005e 0060005c 005c0060 00590057 00580058 00570058 00630064 00620061 0060005f 005f005e 00630062 00620064 00600060 005e0059 005a005d 00620062
+   module 18:05:43.812: br s=103 n=246480 dbm=-398/-40/-39 r2=531b adv=0 ag=0
+   module 18:05:43.912: br s=104 n=16 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:44.816: br grab 69 s=104 mode 1 ms 0 b4 00000001
+   module 18:05:45.017: brw 000 0000ffd8 ffdcffe2 ffe1ffdc ffddffe0 ffd9ffdc ffe0ffe0 ffe0ffdf ffe0ffe3 ffe0ffdc ffdbffdc ffe1ffe4 ffe0ffe3 ffe0ffdb ffdaffda ffdaffdd ffddffdc ffdfffde ffddffd9 ffdaffde ffdfffdc ffdfffe0 ffe3ffe5
+   module 18:05:45.218: brw 020 ffd8ffd8 ffddffd9 ffdaffdf ffdeffdd ffdcffde ffdbffda ffdeffe3 ffe1ffe5 ffddffdf ffe2ffda ffdbffda ffdcffdc ffe0ffe0 ffdaffe2 ffe0ffdc ffdaffdb ffdbffdf ffe1ffe0 ffe0ffe3 ffe3ffe0 ffe0ffdc ffd8ffd8
+   module 18:05:45.419: brw 040 ffdeffdc ffd8ffd9 ffddffd8 ffd9ffdd ffe1ffdd ffdbffdb ffd7ffda ffe0ffe2 ffdfffe0 ffdeffdc ffddffda ffddffdf ffe5ffe2 ffd9ffdd ffe0ffda ffdeffe1 ffe2ffe2 ffe0ffdf ffe1ffdd ffdcffdc ffdcffde ffddffda
+   module 18:05:45.720: brw 060 ffe0ffd9 ffddffe0 ffe1ffe1 ffe1ffe1 ffe1ffdd ffd9ffd8 ffdaffda ffdbffdb ffdcffdb ffd9ffdb ffdbffd7 ffdaffdd ffdfffde ffdfffe1 ffdaffde ffe0ffda ffdfffdd ffe2ffde ffe0ffdd ffdfffdc ffdaffda ffdaffdb
+   module 18:05:45.921: brw 080 ffd8ffd9 ffdbffdb ffe4ffe1 ffdcffde ffdcffdf ffdeffdc ffe0ffe1 ffe2ffe3 ffe4ffe0 ffdaffd8 ffdcffdc ffe0ffde ffdfffe1 ffddffdf ffd8ffdc ffddffde ffdfffe3 ffdcffdb ffdaffda ffdcffdb ffdeffde ffdbffd8
+   module 18:05:46.122: brw 0a0 ffdaffd8 ffdcffdb ffd9ffdd ffe0ffe0 ffdbffda ffd9ffde ffddffdd ffe3ffe0 ffdfffe3 ffe2ffe2 ffdfffda ffdeffdb ffe0ffe1 ffe0ffe0 ffdcffdc ffdbffd8 ffdaffdb ffdcffdc ffe4ffe5 ffe2ffe0 ffdfffdf ffdaffd7
+   module 18:05:46.323: brw 0c0 ffe1ffe4 ffddffde ffdcffd8 ffd9ffdb ffe1ffe1 ffdbffdb ffd8ffda ffddffe3 ffe5ffe0 ffe3ffe3 ffe0ffe0 ffdbffdb ffdfffdd ffdfffe1 ffdfffdb ffd8ffd8 ffddffe1 ffe1ffe2 ffe3ffe0 ffd8ffdb ffe0ffe2 ffe1ffdc
+   module 18:05:46.624: brw 0e0 ffd7ffd9 ffddffdf ffe4ffdf ffdeffe0 ffe2ffdc ffdaffdf ffdfffe1 ffe1ffdf ffe3ffdb ffd9ffdd ffdeffdf ffe1ffdf ffd7ffd8 ffdaffdd ffdcffdd ffdaffdc ffe2ffe0 ffdcffdb ffd7ffdb ffdbffd8 ffe1ffe2 ffe3ffe0
+   module 18:05:46.625: br s=105 n=232144 dbm=-400/-40/-40 r2=531b adv=0 ag=0
+   module 18:05:46.725: ble t=201289 posts=219 wakes=252 fold=34 ev=126 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:05:46.725: br shift 16 khz 875
+   module 18:05:47.127: br dev 0 id=f18f t=0 len=31 n=122 rssi=-40 name=
+   module 18:05:47.227: br dev 1 id=edcc t=0 len=28 n=4 rssi=-40 name=
+   module 18:05:47.228: br dev more 0
+   module 18:05:47.228: br end adv=126 ag=0 drop=0
+   module 18:05:47.529: ble end t=202098 posts=221 wakes=252 fold=34 ev=126 evt=00000010 last=043e2b02 heap=9880 irq=000000c0
+   module 18:05:47.729: ble irq n=4319 rx=2426 evn=3786 icfg=02270500 was=00000400 ipm=0 lock=0 on=0000 pend=0000 fin=0 ck=0
+   module 18:05:47.730: ble rc 0 at 00000000 qfull 0 sem 1
+   module 18:05:47.830: ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0
+MODULE END 00000000 (802 lines of its own, 434.3 s with the upload)
