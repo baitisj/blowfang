@@ -1,0 +1,166 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=088 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=381376 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=737 mv=8014 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "737",
+ "batt_mv": 8014,
+ "batt_n8": 184,
+ "batt_raw": 737,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -106,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "088",
+ "mod": "4",
+ "mon": "0",
+ "ms": "381376",
+ "mv": "8014",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module fmdiag-a.m5u: 10600 bytes, serial 6B1F15CC, 113 lines
+   running, serial 6B1F15CC
+   module 22:02:37.442: fd m quiet s 0 2403500 pk 149 60 med 52 top -213 69
+   module 22:02:37.542: fd m quiet s 1 2406500 pk -105 56 med 49 top 24 59
+   module 22:02:37.543: fd ready
+   module 22:03:02.820: fd d nofm 1e1900 00000000 00448725
+   module 22:03:02.820: fd d nofm 1e1904 00000000 0c180000
+   module 22:03:02.820: fd d nofm 1e1908 00000000 0f71f080
+   module 22:03:02.920: fd d nofm 1e190c 00000000 3a3a0a25
+   module 22:03:02.920: fd d nofm 1e1910 00000000 00000219
+   module 22:03:02.920: fd d nofm 1e1914 00000000 08b60dce
+   module 22:03:03.021: fd d nofm 1e1918 00000000 1ffff520
+   module 22:03:03.021: fd d nofm 1e1924 00000706 0a1b9fe6
+   module 22:03:03.121: fd d nofm 1e1928 00000000 24fc4e0a
+   module 22:03:03.121: fd d nofm 1e192c 00000000 0ec06526
+   module 22:03:03.122: fd d nofm 1e1930 00000000 01900377
+   module 22:03:03.222: fd d nofm 1e1934 00000000 00455555
+   module 22:03:03.222: fd n nofm 12
+   module 22:03:03.824: fd m nofm s 0 2403500 pk 128 76 med 52 top 128 76
+   module 22:03:03.924: fd m nofm s 1 2406500 pk -128 68 med 50 top 128 76
+   module 22:03:03.924: fd n ldos 0
+   module 22:03:04.526: fd m ldos s 0 2403500 pk 128 76 med 52 top 128 76
+   module 22:03:04.627: fd m ldos s 1 2406500 pk -128 68 med 49 top 128 76
+   module 22:03:04.627: fd n cap 0
+   module 22:03:05.228: fd m cap s 0 2403500 pk 128 76 med 52 top 128 76
+   module 22:03:05.329: fd m cap s 1 2406500 pk -128 68 med 50 top 128 75
+   module 22:03:05.329: fd n volt 0
+   module 22:03:05.930: fd m volt s 0 2403500 pk 128 77 med 53 top 128 77
+   module 22:03:06.031: fd m volt s 1 2406500 pk -128 68 med 49 top 128 75
+   module 22:03:06.131: fd d early 1e0008 00000000 00000100
+   module 22:03:06.131: fd d early 1e0014 00000ce0 00000c60
+   module 22:03:06.232: fd d early 1e0040 3440002b 15400003
+   module 22:03:06.232: fd d early 1e0044 1fa030ee 1fb03026
+   module 22:03:06.232: fd d early 1e1920 33199ccb 331dda4d
+   module 22:03:06.332: fd d early 1e1924 0a1b9fe6 00001102
+   module 22:03:06.333: fd n early 6
+   module 22:03:06.934: fd m early s 0 2403500 pk 142 59 med 52 top 169 61
+   module 22:03:07.035: fd m early s 1 2406500 pk -144 52 med 47 top -97 62
+   module 22:03:07.035: fd d defcfg 1e1924 00001102 0a1b9fe2
+   module 22:03:07.035: fd n defcfg 1
+   module 22:03:07.636: fd m defcfg s 0 2403500 pk 152 60 med 52 top -215 65
+   module 22:03:07.837: fd m defcfg s 1 2406500 pk -144 57 med 47 top 43 62
+   module 22:03:07.837: fd n pll24 0
+   module 22:03:08.439: fd m pll24 s 0 2403500 pk 111 57 med 51 top 170 58
+   module 22:03:08.539: fd m pll24 s 1 2406500 pk -144 55 med 48 top 43 64
+   module 22:03:08.539: fd d clk22 1e0010 80000000 80400000
+   module 22:03:08.539: fd n clk22 1
+   module 22:03:09.141: fd m clk22 s 0 2403500 pk 109 57 med 52 top 72 58
+   module 22:03:09.241: fd m clk22 s 1 2406500 pk -136 55 med 48 top 42 63
+   module 22:03:09.542: fd d rfinit 1e1920 331dda4d 371dda4d
+   module 22:03:09.542: fd d rfinit 1e1948 00000000 001953cc
+   module 22:03:09.643: fd d rfinit 1e194c 00000000 fe7fac00
+   module 22:03:09.643: fd d rfinit 1e1954 00000000 00000080
+   module 22:03:09.743: fd d rfinit 1e1958 00000000 ebdfd34d
+   module 22:03:09.743: fd d rfinit 1e195c 00000000 92225d36
+   module 22:03:09.844: fd d rfinit 1e1960 00000000 0130560e
+   module 22:03:09.844: fd d rfinit 1e1964 00000000 31210746
+   module 22:03:09.844: fd d rfinit 1e1968 00000000 0003056d
+   module 22:03:09.945: fd d rfinit 1e19c0 00000000 73000000
+   module 22:03:09.945: fd n rfinit 10
+   module 22:03:10.546: fd m rfinit s 0 2403500 pk 124 55 med 49 top 224 56
+   module 22:03:10.647: fd m rfinit s 1 2406500 pk -133 51 med 48 top 191 55
+   module 22:03:11.650: fd d bscan 1e1958 ebdfd34d ffdfd34d
+   module 22:03:11.650: fd d bscan 1e195c 92225d36 92225bb7
+   module 22:03:11.650: fd d bscan 1e1960 0130560e 01304626
+   module 22:03:11.750: fd d bscan 1e1968 0003056d 000304ed
+   module 22:03:11.751: fd d bscan 1e196c 00000000 00d00000
+   module 22:03:11.751: fd n bscan 5
+   module 22:03:12.353: fd m bscan s 0 2403500 pk 128 59 med 52 top -232 59
+   module 22:03:12.453: fd m bscan s 1 2406500 pk -112 52 med 47 top 159 53
+   module 22:03:12.553: fd d hwinit 1e1958 ffdfd34d dbdfd351
+   module 22:03:12.654: fd d hwinit 1e195c 92225bb7 92225d36
+   module 22:03:12.654: fd d hwinit 1e1968 000304ed 0003056d
+   module 22:03:12.654: fd d hwinit 1e196c 00d00000 00e17e80
+   module 22:03:12.754: fd d hwinit 1f1700 00006b00 00004319
+   module 22:03:12.754: fd d hwinit 1f1704 00000000 000057be
+   module 22:03:12.855: fd d hwinit 1f1708 cec24df7 c6c94077
+   module 22:03:12.855: fd d hwinit 1f1714 000020a3 000020a1
+   module 22:03:12.855: fd n hwinit 8
+   module 22:03:13.457: fd m hwinit s 0 2403500 pk 113 53 med 47 top 226 55
+   module 22:03:13.557: fd m hwinit s 1 2406500 pk -120 51 med 48 top 49 54
+   module 22:03:13.657: fd d tune 1e1958 dbdfd351 5bdfd351
+   module 22:03:13.658: fd d tune 1e195c 92225d36 92225bb7
+   module 22:03:13.758: fd d tune 1e1968 0003056d 0003053d
+   module 22:03:13.758: fd d tune 1e196c 00e17e80 00c54fdf
+   module 22:03:13.758: fd d tune 1f1708 c6c94077 cdcb4017
+   module 22:03:13.859: fd d tune 1f1714 000020a1 00002081
+   module 22:03:13.859: fd n tune 6
+   module 22:03:14.461: fd m tune s 0 2403500 pk 130 53 med 47 top -167 54
+   module 22:03:14.561: fd m tune s 1 2406500 pk -151 51 med 48 top 13 54
+   module 22:03:14.661: fd d fmoff 1e0010 80400000 80000000
+   module 22:03:14.661: fd d fmoff 1f1700 00004319 00000000
+   module 22:03:14.661: fd d fmoff 1f1704 000057be 00000000
+   module 22:03:14.762: fd d fmoff 1f1708 cdcb4017 00000000
+   module 22:03:14.762: fd d fmoff 1f170c 8007f9fe 00000000
+   module 22:03:14.762: fd d fmoff 1f1714 00002081 00000000
+   module 22:03:14.762: fd n fmoff 6
+   module 22:03:15.364: fd m fmoff s 0 2403500 pk 130 52 med 45 top 130 52
+   module 22:03:15.464: fd m fmoff s 1 2406500 pk -129 47 med 45 top 242 51
+   module 22:03:15.565: fd d rwla 1e192c 0ec06526 00000000
+   module 22:03:15.565: fd d rwla 1e1930 01900377 00000000
+   module 22:03:15.665: fd d rwla 1e1934 00455555 00000000
+   module 22:03:15.666: fd d rwla 1e1948 001953cc 00000000
+   module 22:03:15.766: fd d rwla 1e194c fe7fac00 00000000
+   module 22:03:15.766: fd d rwla 1e1958 5bdfd351 00000000
+   module 22:03:15.766: fd d rwla 1e195c 92225bb7 00000000
+   module 22:03:15.866: fd d rwla 1e1960 01304626 00000000
+   module 22:03:15.866: fd d rwla 1e1964 31210746 00000000
+   module 22:03:15.967: fd d rwla 1e1968 0003053d 00000000
+   module 22:03:15.967: fd d rwla 1e196c 00c54fdf 00000000
+   module 22:03:15.967: fd d rwla 1e19c0 73000000 00000000
+   module 22:03:15.967: fd n rwla 12
+   module 22:03:16.569: fd m rwla s 0 2403500 pk 150 59 med 52 top 161 62
+   module 22:03:16.669: fd m rwla s 1 2406500 pk -136 54 med 51 top 42 65
+   module 22:03:16.770: fd d rpll 1e0040 15400003 3440002b
+   module 22:03:16.770: fd d rpll 1e0044 1fb03026 1fa030ee
+   module 22:03:16.870: fd d rpll 1e192c 00000000 0ec06526
+   module 22:03:16.870: fd d rpll 1e1930 00000000 01900377
+   module 22:03:16.870: fd d rpll 1e1934 00000000 00455555
+   module 22:03:16.870: fd n rpll 5
+   module 22:03:17.472: fd m rpll s 0 2403500 pk 146 60 med 53 top -228 61
+   module 22:03:17.673: fd m rpll s 1 2406500 pk -107 56 med 50 top 42 57
+   module 22:03:17.673: fd d rclk 1e0008 00000100 00000000
+   module 22:03:17.673: fd d rclk 1e0014 00000c60 00000ce0
+   module 22:03:17.673: fd n rclk 2
+   module 22:03:18.275: fd m rclk s 0 2403500 pk 144 59 med 53 top -219 61
+   module 22:03:18.375: fd m rclk s 1 2406500 pk -143 53 med 50 top 52 57
+   module 22:03:18.476: fd end reset
+   module 22:03:26.198:  BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=080 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1097 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+MODULE HUNG 6B1F15CC: the watchdog ended it and the image came back up (98.0 s)
