@@ -1,0 +1,253 @@
+{
+ "id": "mini-bttxiq-a",
+ "who": "bttx",
+ "freq_mhz": "bench",
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:bttx-iq.m5u",
+   "sha256": "3cd88f357331fd1a61dd88ec2e58557b2cee50d9b79469c195fb854f9e98f91e",
+   "seconds": 360,
+   "timeout": 420,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "bx armed",
+   "file": "mini-system.out",
+   "seconds": 400
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:quiet.cf32",
+    "--hz",
+    "2405000000",
+    "--seconds",
+    "2",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "wait",
+   "pattern": "bx iq 0 ",
+   "file": "mini-system.out",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:seg0.cf32",
+    "--hz",
+    "2405000000",
+    "--seconds",
+    "2",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "wait",
+   "pattern": "bx iq 1 ",
+   "file": "mini-system.out",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:seg1.cf32",
+    "--hz",
+    "2405000000",
+    "--seconds",
+    "2",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "wait",
+   "pattern": "bx iq 2 ",
+   "file": "mini-system.out",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:seg2.cf32",
+    "--hz",
+    "2405000000",
+    "--seconds",
+    "2",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "wait",
+   "pattern": "bx iq 3 ",
+   "file": "mini-system.out",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:seg3.cf32",
+    "--hz",
+    "2405000000",
+    "--seconds",
+    "2",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "wait",
+   "pattern": "bx iq 4 ",
+   "file": "mini-system.out",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:seg4.cf32",
+    "--hz",
+    "2405000000",
+    "--seconds",
+    "2",
+    "--gain",
+    "40"
+   ]
+  },
+  {
+   "do": "wait",
+   "pattern": "bx end",
+   "file": "mini-system.out",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:quiet.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:quiet.cf32",
+    "--span",
+    "60000",
+    "--bin",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:seg0.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:seg0.cf32",
+    "--span",
+    "60000",
+    "--bin",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:seg1.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:seg1.cf32",
+    "--span",
+    "60000",
+    "--bin",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:seg2.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:seg2.cf32",
+    "--span",
+    "60000",
+    "--bin",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:seg3.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:seg3.cf32",
+    "--span",
+    "60000",
+    "--bin",
+    "50"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:seg4.cf32"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:seg4.cf32",
+    "--span",
+    "60000",
+    "--bin",
+    "50"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  }
+ ]
+}
