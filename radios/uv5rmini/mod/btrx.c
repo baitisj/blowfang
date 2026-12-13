@@ -171,6 +171,44 @@ static void br_regs(void) {
 }
 #endif
 
+#ifndef BR_AGC
+#define BR_AGC 0                       /* 1: JieLi's classic hardware AGC set up (btagc_init) as the scan starts */
+#endif
+#ifndef BR_RT
+#define BR_RT BR_AGC                   /* 1: the modem's live RSSI word 0x1CFD8C, its spread each second */
+#endif
+#if BR_RT
+/* bredr_analog_get_realtime_rssi (bredr_frame.c.o) reads 0x1CFD8C: [5:0] gain, [13:8] AGC
+ * index. Under the LE layer it sat still (runs mini-bt2405-e, mini-btpkthi-e); JieLi's classic
+ * AGC (btagc.c.o btagc_init: 0x1CFD80-94, its gain table through 0x1CFD98/9C) may make it live. */
+#define BR_RTW (*(volatile uint32_t *)0x1CFD8Cu)
+static uint32_t br_rt_n;
+static int br_rt_gmin, br_rt_gmax, br_rt_amin, br_rt_amax;
+static void br_rt_reset(void) {
+  br_rt_n = 0;
+  br_rt_gmin = br_rt_amin = 99;
+  br_rt_gmax = br_rt_amax = -1;
+}
+static void br_rt_take(void) {
+  uint32_t v = BR_RTW;
+  int g = (int)(v & 63u), a = (int)((v >> 8) & 63u);
+  br_rt_n++;
+  if (g < br_rt_gmin) br_rt_gmin = g;
+  if (g > br_rt_gmax) br_rt_gmax = g;
+  if (a < br_rt_amin) br_rt_amin = a;
+  if (a > br_rt_amax) br_rt_amax = a;
+}
+#endif
+#if BR_AGC
+void btagc_init(void);                 /* btagc.c.o */
+static void br_agc_regs(const char *what) {
+  char t[128], *p = mm_put(t, what);
+  for (uint32_t a = 0x1CFD80u; a <= 0x1CFD94u; a += 4u)
+    p = mm_hex(mm_put(p, " "), *(volatile uint32_t *)a, 8);
+  line(t);
+}
+#endif
+
 __attribute__((unused)) static void br_tab_say(const char *what, uint32_t e) {
   char t[96], *p = mm_put(t, what);
   p = mm_int(mm_put(p, " "), (int32_t)e);
@@ -456,7 +494,11 @@ int bt_app_start(const mm_api_t *api) {
 }
 
 static void br_say(void) {
+#if BR_RT
+  char t[176], *p = mm_int(mm_put(t, "br s="), br_sec);
+#else
   char t[128], *p = mm_int(mm_put(t, "br s="), br_sec);
+#endif
   int32_t n = br_n ? (int32_t)br_n : 1;
   p = mm_int(mm_put(p, " n="), (int32_t)br_n);
   p = mm_int(mm_put(p, " dbm="), br_sum * 10 / n);
@@ -471,6 +513,15 @@ static void br_say(void) {
     p = mm_int(mm_put(p, "/"), br_ag_min);
     p = mm_int(mm_put(p, "/"), br_ag_max);
   }
+#if BR_RT
+  p = mm_int(mm_put(p, " rt="), br_rt_gmin);
+  p = mm_int(mm_put(p, "-"), br_rt_gmax);
+  p = mm_int(mm_put(p, "/"), br_rt_amin);
+  p = mm_int(mm_put(p, "-"), br_rt_amax);
+  p = mm_hex(mm_put(p, " "), BR_RTW, 8);
+  p = mm_int(mm_put(p, " k"), (int32_t)br_rt_n);
+  br_rt_reset();
+#endif
   line(t);
   br_adv_all += br_adv;
   br_ag_all += br_ag;
@@ -505,6 +556,14 @@ int bt_app_poll(uint32_t now) {
     char *p = mm_int(mm_put(t, "br scan rc "), r);
     mm_hex(mm_put(p, " frame "), (uint32_t)(uintptr_t)br_frame, 8);
     line(t);
+#if BR_AGC
+    br_agc_regs("br agc was");
+    btagc_init();
+    br_agc_regs("br agc now");
+#endif
+#if BR_RT
+    br_rt_reset();
+#endif
     br_min = 127;
     br_max = -128;
     br_on = 1;
@@ -527,6 +586,9 @@ int bt_app_poll(uint32_t now) {
   for (int i = 0; i < 16; i++) {
     int32_t d = ble_analog_get_rssi((void *)br_frame);
     br_r2 = *(volatile uint16_t *)(br_frame + 316);
+#if BR_RT
+    br_rt_take();
+#endif
     br_n++;
     br_sum += d;
     if (d < br_min) br_min = d;

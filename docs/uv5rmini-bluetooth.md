@@ -389,3 +389,13 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
 - **Register hunt** (`-D BR_REGS_MS=500`): the modem block 0x1CFC00-0x1CFDFC and the RF analog
   words 0x1E1900-0x1E19FC read on a timer, each word said when it changes ("brr"), to find any
   level that follows the antenna (for a level-per-MHz band scope).
+  Run mini-btpkthi-e (Pluto packets on 2405 at -10 for 60 s, ~80 decoded a second): nothing
+  follows the Pluto's level. 0x1CFC18 changes with each synchronised packet (a signed value near
+  0 for the Pluto's, about -120 for other devices': likely the frequency-offset estimate);
+  0x1CFC30/38 (~0x53, dips to 0x4B) and 0x1CFD8C/90 (0x531B, dips to 0x521C) move together a few
+  times a minute with no Pluto pattern; 0x1CFD98/9C step through a table. The LE receiver runs at
+  a fixed gain.
+- **Live RSSI** (`-D BR_RT=1`; `-D BR_AGC=1` also runs JieLi's classic `btagc_init` as the scan
+  starts): 0x1CFD8C is the word `bredr_analog_get_realtime_rssi` reads ([5:0] gain, [13:8] AGC
+  index); each second's "br s=" line adds its spread (" rt=gmin-gmax/amin-amax word kN"). With
+  the classic AGC running it may follow the antenna: that would give the band scope its level.
