@@ -1,0 +1,825 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=087 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=465489 wd=1C mod=1 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -107,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "087",
+ "mod": "1",
+ "mon": "0",
+ "ms": "465489",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module surf13-e.m5u: 20336 bytes, serial 6B1F0E1C, 214 lines
+   running, serial 6B1F0E1C
+   module 21:30:30.699: fm none
+   module 21:30:31.302: b13 look 2406000 mad 74 z 0 pk -7 63 mean 52
+   module 21:30:31.604: surf 13cm 2410.000 25k
+   module 21:30:32.005: b13 9 0 sfl -107 mid -174 top 2401280 -174
+   module 21:30:32.106: b13 look 2404000 mad 75 z 0 pk -164 69 mean 51
+   module 21:30:32.307: b13 look 2404000 mad 76 z 0 pk -176 68 mean 52
+   module 21:30:32.407: b13 look 2403500 mad 78 z 0 pk -218 67 mean 52
+   module 21:30:32.408: b13 look 2406500 mad 78 z 0 pk 27 63 mean 49
+   module 21:30:32.609: b13 look 2403500 mad 81 z 0 pk -222 69 mean 52
+   module 21:30:32.709: b13 look 2406500 mad 77 z 0 pk -104 60 mean 50
+   module 21:30:32.810: b13 look 2406000 mad 78 z 0 pk -159 61 mean 50
+   module 21:30:33.813: b13 look 2406000 mad 76 z 0 pk -165 60 mean 50
+   module 21:30:34.014: b13 26 0 sfl -107 mid -101 top 2401280 -83
+   module 21:30:34.416: b13 look 2404000 mad 76 z 0 pk -159 67 mean 52
+   module 21:30:34.517: b13 look 2404000 mad 73 z 0 pk -171 67 mean 51
+   module 21:30:34.617: b13 look 2403500 mad 76 z 0 pk -214 69 mean 52
+   module 21:30:34.718: b13 look 2406500 mad 80 z 0 pk 43 63 mean 49
+   module 21:30:34.819: b13 look 2403500 mad 76 z 0 pk -219 68 mean 53
+   module 21:30:34.819: b13 look 2406500 mad 80 z 0 pk 26 60 mean 49
+   module 21:30:35.020: b13 look 2403500 mad 77 z 0 pk -195 66 mean 52
+   module 21:30:35.120: b13 look 2406500 mad 77 z 0 pk 43 60 mean 49
+   module 21:30:35.220: b13 look 2406000 mad 75 z 0 pk -146 62 mean 50
+   module 21:30:35.622: b13 look 2404000 mad 75 z 0 pk -156 66 mean 53
+   module 21:30:35.723: b13 look 2404000 mad 75 z 0 pk -188 67 mean 52
+   module 21:30:35.924: b13 look 2403500 mad 77 z 0 pk -222 71 mean 52
+   module 21:30:36.025: b13 look 2406500 mad 78 z 0 pk 43 63 mean 49
+   module 21:30:36.025: b13 21 0 sfl -105 mid -103 top 2401280 -83
+   module 21:30:36.125: b13 look 2403500 mad 78 z 0 pk -212 68 mean 54
+   module 21:30:36.226: b13 look 2406500 mad 77 z 0 pk -104 61 mean 49
+   module 21:30:36.327: b13 look 2403500 mad 78 z 0 pk -219 67 mean 52
+   module 21:30:36.427: b13 look 2406500 mad 78 z 0 pk 119 59 mean 49
+   module 21:30:36.528: b13 look 2406000 mad 78 z 0 pk -146 61 mean 50
+   module 21:30:37.030: b13 look 2404000 mad 75 z 0 pk -171 69 mean 52
+   module 21:30:37.130: b13 look 2403500 mad 74 z 0 pk -207 71 mean 52
+   module 21:30:37.231: b13 look 2406500 mad 78 z 0 pk 32 61 mean 50
+   module 21:30:37.231: b13 look 2406000 mad 79 z 0 pk -150 63 mean 51
+   module 21:30:37.633: b13 look 2404000 mad 75 z 0 pk -170 70 mean 51
+   module 21:30:37.834: b13 look 2404000 mad 76 z 0 pk -171 69 mean 52
+   module 21:30:37.934: b13 look 2403500 mad 75 z 0 pk -213 72 mean 52
+   module 21:30:38.035: b13 look 2406500 mad 77 z 0 pk 48 63 mean 50
+   module 21:30:38.035: b13 23 0 sfl -105 mid -99 top 2401280 -84
+   module 21:30:38.236: b13 look 2406000 mad 79 z 0 pk -146 63 mean 50
+   module 21:30:38.436: b13 look 2406000 mad 73 z 0 pk -9 62 mean 50
+   module 21:30:39.340: b13 look 2404000 mad 76 z 0 pk -171 68 mean 51
+   module 21:30:39.440: b13 look 2404000 mad 76 z 0 pk -172 68 mean 52
+   module 21:30:39.541: b13 look 2403500 mad 79 z 0 pk -222 69 mean 52
+   module 21:30:39.541: b13 look 2406500 mad 78 z 0 pk 43 61 mean 49
+   module 21:30:39.641: b13 look 2403500 mad 78 z 0 pk -213 71 mean 52
+   module 21:30:39.742: b13 look 2406500 mad 80 z 0 pk -104 62 mean 49
+   module 21:30:39.942: b13 look 2404000 mad 76 z 0 pk -171 68 mean 52
+   module 21:30:39.943: b13 look 2403500 mad 78 z 0 pk -226 70 mean 52
+   module 21:30:40.043: b13 look 2406500 mad 79 z 0 pk 49 62 mean 50
+   module 21:30:40.144: b13 25 0 sfl -105 mid -102 top 2401280 -84
+   module 21:30:40.344: b13 look 2404000 mad 78 z 0 pk -171 68 mean 52
+   module 21:30:40.445: b13 look 2404000 mad 77 z 0 pk -185 67 mean 52
+   module 21:30:40.546: b13 look 2403500 mad 75 z 0 pk -220 69 mean 52
+   module 21:30:40.646: b13 look 2406500 mad 80 z 0 pk 40 59 mean 49
+   module 21:30:40.847: b13 look 2404000 mad 78 z 0 pk -175 69 mean 52
+   module 21:30:40.948: b13 look 2404000 mad 76 z 0 pk -170 67 mean 52
+   module 21:30:41.048: b13 look 2403500 mad 78 z 0 pk -213 70 mean 52
+   module 21:30:41.049: b13 look 2406500 mad 78 z 0 pk 28 60 mean 50
+   module 21:30:41.350: b13 look 2404000 mad 79 z 0 pk -176 68 mean 52
+   module 21:30:41.350: b13 look 2403500 mad 77 z 0 pk -214 68 mean 53
+   module 21:30:41.451: b13 look 2406500 mad 77 z 0 pk 30 60 mean 49
+   module 21:30:41.652: b13 look 2404000 mad 76 z 0 pk -171 70 mean 51
+   module 21:30:41.853: b13 look 2403500 mad 78 z 0 pk -208 69 mean 52
+   module 21:30:41.853: b13 look 2406500 mad 81 z 0 pk 241 65 mean 54
+   module 21:30:42.053: b13 look 2404000 mad 78 z 0 pk -179 69 mean 52
+   module 21:30:42.154: b13 look 2403500 mad 81 z 0 pk -204 69 mean 52
+   module 21:30:42.255: b13 look 2406500 mad 80 z 0 pk 35 60 mean 49
+   module 21:30:42.255: b13 21 0 sfl -105 mid -101 top 2401280 -84
+   module 21:30:42.456: b13 look 2404000 mad 78 z 0 pk -171 71 mean 51
+   module 21:30:42.556: b13 look 2403500 mad 79 z 0 pk -213 71 mean 52
+   module 21:30:42.657: b13 look 2406500 mad 78 z 0 pk -104 59 mean 49
+   module 21:30:42.858: b13 look 2404000 mad 79 z 0 pk -177 68 mean 52
+   module 21:30:43.059: b13 look 2404000 mad 76 z 0 pk -171 71 mean 51
+   module 21:30:43.059: b13 look 2403500 mad 78 z 0 pk -213 68 mean 52
+   module 21:30:43.159: b13 look 2406500 mad 76 z 0 pk 43 62 mean 50
+   module 21:30:43.260: b13 look 2406000 mad 78 z 0 pk 10 61 mean 50
+   module 21:30:43.461: b13 look 2406000 mad 77 z 0 pk 73 60 mean 50
+   module 21:30:44.264: b13 26 0 sfl -105 mid -99 top 2402498 -83
+   module 21:30:44.465: b13 look 2404000 mad 77 z 0 pk -180 69 mean 52
+   module 21:30:44.566: b13 look 2404000 mad 81 z 0 pk -171 68 mean 52
+   module 21:30:44.666: b13 look 2403500 mad 76 z 0 pk -213 69 mean 52
+   module 21:30:44.767: b13 look 2406500 mad 76 z 0 pk 46 59 mean 49
+   module 21:30:44.868: b13 look 2403500 mad 77 z 0 pk -211 66 mean 52
+   module 21:30:44.868: b13 look 2406500 mad 79 z 0 pk 36 59 mean 49
+   module 21:30:44.968: b13 look 2406000 mad 77 z 0 pk -147 62 mean 52
+   module 21:30:45.169: b13 look 2404000 mad 78 z 0 pk -171 68 mean 54
+   module 21:30:45.270: b13 look 2404000 mad 80 z 0 pk -171 69 mean 53
+   module 21:30:45.471: b13 look 2403500 mad 82 z 0 pk -229 67 mean 52
+   module 21:30:45.571: b13 look 2406500 mad 80 z 0 pk 39 61 mean 49
+   module 21:30:45.572: b13 look 2403500 mad 74 z 0 pk -214 72 mean 51
+   module 21:30:45.672: b13 look 2406500 mad 80 z 0 pk 50 60 mean 49
+   module 21:30:45.772: b13 look 2406000 mad 80 z 0 pk -2 62 mean 50
+   module 21:30:45.973: b13 look 2404000 mad 78 z 0 pk -169 67 mean 52
+   module 21:30:46.074: b13 look 2403500 mad 75 z 0 pk -221 68 mean 52
+   module 21:30:46.175: b13 look 2406500 mad 78 z 0 pk 33 61 mean 50
+   module 21:30:46.275: b13 look 2403500 mad 80 z 0 pk -227 68 mean 52
+   module 21:30:46.275: b13 look 2406500 mad 81 z 0 pk 42 62 mean 49
+   module 21:30:46.376: b13 19 0 sfl -105 mid -99 top 2402498 -84
+   module 21:30:46.476: b13 look 2403500 mad 79 z 0 pk -205 68 mean 53
+   module 21:30:46.577: b13 look 2406500 mad 80 z 0 pk 41 60 mean 50
+   module 21:30:46.678: b13 look 2406000 mad 80 z 0 pk 4 61 mean 50
+   module 21:30:46.879: b13 look 2404000 mad 73 z 0 pk -169 66 mean 52
+   module 21:30:46.979: b13 look 2403500 mad 79 z 0 pk -219 67 mean 52
+   module 21:30:47.080: b13 look 2406500 mad 78 z 0 pk -43 60 mean 49
+   module 21:30:47.180: b13 look 2406000 mad 75 z 0 pk 7 60 mean 50
+   module 21:30:47.381: b13 look 2404000 mad 76 z 0 pk -177 67 mean 52
+   module 21:30:47.482: b13 look 2403500 mad 79 z 0 pk -213 69 mean 52
+   module 21:30:47.482: b13 look 2406500 mad 76 z 0 pk 37 63 mean 49
+   module 21:30:47.583: b13 look 2406000 mad 76 z 0 pk -144 62 mean 50
+   module 21:30:47.784: b13 look 2404000 mad 77 z 0 pk -170 68 mean 52
+   module 21:30:47.985: b13 look 2403500 mad 79 z 0 pk -219 71 mean 52
+   module 21:30:47.985: b13 look 2406500 mad 77 z 0 pk -98 59 mean 49
+   module 21:30:48.085: b13 look 2406000 mad 76 z 0 pk -7 61 mean 49
+   module 21:30:48.386: b13 look 2404000 mad 75 z 0 pk -167 66 mean 52
+   module 21:30:48.387: b13 21 0 sfl -105 mid -99 top 2402498 -83
+   module 21:30:48.487: b13 look 2403500 mad 79 z 0 pk -207 69 mean 52
+   module 21:30:48.487: b13 look 2406500 mad 77 z 0 pk -246 59 mean 49
+   module 21:30:48.588: b13 look 2406000 mad 80 z 0 pk -16 61 mean 50
+   module 21:30:48.789: b13 look 2406000 mad 72 z 0 pk -12 63 mean 50
+   module 21:30:49.692: b13 look 2404000 mad 80 z 0 pk -171 69 mean 52
+   module 21:30:49.793: b13 look 2404000 mad 78 z 0 pk -161 67 mean 52
+   module 21:30:49.894: b13 look 2403500 mad 74 z 0 pk -209 67 mean 52
+   module 21:30:49.994: b13 look 2406500 mad 76 z 0 pk 33 59 mean 49
+   module 21:30:50.095: b13 look 2403500 mad 76 z 0 pk -213 71 mean 52
+   module 21:30:50.095: b13 look 2406500 mad 75 z 0 pk -111 59 mean 49
+   module 21:30:50.296: b13 look 2406000 mad 78 z 0 pk -147 62 mean 49
+   module 21:30:50.396: b13 look 2406000 mad 79 z 0 pk -176 60 mean 50
+   module 21:30:50.396: b13 26 0 sfl -108 mid -102 top 2402498 -83
+   module 21:30:50.597: b13 look 2404000 mad 78 z 0 pk -183 67 mean 51
+   module 21:30:50.698: b13 look 2404000 mad 76 z 0 pk -171 70 mean 52
+   module 21:30:50.899: b13 look 2403500 mad 76 z 0 pk -218 69 mean 52
+   module 21:30:50.999: b13 look 2406500 mad 78 z 0 pk 23 60 mean 49
+   module 21:30:51.100: b13 look 2406000 mad 81 z 0 pk -9 62 mean 50
+   module 21:30:51.201: b13 look 2404000 mad 75 z 0 pk -170 67 mean 52
+   module 21:30:51.402: b13 look 2403500 mad 74 z 0 pk -213 72 mean 52
+   module 21:30:51.402: b13 look 2406500 mad 76 z 0 pk -39 59 mean 49
+   module 21:30:51.502: b13 look 2406000 mad 75 z 0 pk -6 64 mean 52
+   module 21:30:51.703: b13 look 2404000 mad 76 z 0 pk -171 69 mean 51
+   module 21:30:51.804: b13 look 2403500 mad 75 z 0 pk -213 71 mean 52
+   module 21:30:51.904: b13 look 2406500 mad 78 z 0 pk 33 61 mean 49
+   module 21:30:52.005: b13 look 2406000 mad 73 z 0 pk -8 62 mean 50
+   module 21:30:52.206: b13 look 2404000 mad 79 z 0 pk -171 70 mean 52
+   module 21:30:52.307: b13 look 2403500 mad 78 z 0 pk -205 67 mean 52
+   module 21:30:52.407: b13 look 2406500 mad 78 z 0 pk 38 63 mean 49
+   module 21:30:52.407: b13 20 0 sfl -108 mid -102 top 2402498 -82
+   module 21:30:54.516: b13 32 0 sfl -108 mid -102 top 2402498 -82
+   module 21:30:56.524: b13 33 0 sfl -108 mid -102 top 2402498 -82
+   module 21:30:57.629: b13 look 2404000 mad 73 z 0 pk -171 71 mean 52
+   module 21:30:57.730: b13 look 2403500 mad 78 z 0 pk -213 69 mean 52
+   module 21:30:57.830: b13 look 2406500 mad 77 z 0 pk -111 60 mean 49
+   module 21:30:57.830: b13 look 2406000 mad 74 z 0 pk -7 62 mean 52
+   module 21:30:58.533: b13 34 0 sfl -108 mid -105 top 2401280 -81
+   module 21:31:00.541: b13 33 0 sfl -108 mid -105 top 2401280 -81
+   module 21:31:02.547: b13 33 0 sfl -108 mid -105 top 2401280 -81
+   module 21:31:03.650: b13 look 2404000 mad 79 z 0 pk 85 75 mean 52
+   module 21:31:03.751: b13 look 2404000 mad 79 z 0 pk 86 74 mean 52
+   module 21:31:03.851: b13 look 2404000 mad 80 z 0 pk 85 74 mean 52
+   module 21:31:03.851: b13 look 2403500 mad 83 z 0 pk 128 77 mean 52
+   module 21:31:03.951: b13 look 2406500 mad 79 z 0 pk 128 75 mean 50
+   module 21:31:04.051: b13 look 2403500 mad 79 z 0 pk 128 75 mean 53
+   module 21:31:04.152: b13 look 2406500 mad 80 z 0 pk 128 75 mean 50
+   module 21:31:04.152: b13 look 2403500 mad 81 z 0 pk 128 76 mean 53
+   module 21:31:04.253: b13 look 2406500 mad 81 z 0 pk 128 76 mean 50
+   module 21:31:04.353: b13 look 2406000 mad 81 z 0 pk 85 74 mean 50
+   module 21:31:04.554: b13 28 0 sfl -108 mid -103 top 2406959 -78
+   module 21:31:06.559: b13 34 0 sfl -108 mid -103 top 2406959 -78
+   module 21:31:08.666: b13 33 0 sfl -108 mid -103 top 2406959 -78
+   module 21:31:10.170: b13 look 2404000 mad 82 z 0 pk 85 75 mean 52
+   module 21:31:10.270: b13 look 2404000 mad 78 z 0 pk 85 75 mean 53
+   module 21:31:10.270: b13 look 2403500 mad 79 z 0 pk 128 76 mean 52
+   module 21:31:10.371: b13 look 2406500 mad 79 z 0 pk 128 76 mean 50
+   module 21:31:10.471: b13 look 2403500 mad 79 z 0 pk 128 77 mean 53
+   module 21:31:10.572: b13 look 2406500 mad 79 z 0 pk 128 76 mean 50
+   module 21:31:10.572: b13 look 2403500 mad 78 z 0 pk 128 76 mean 52
+   module 21:31:10.672: b13 look 2406500 mad 79 z 0 pk 128 75 mean 50
+   module 21:31:10.772: b13 29 0 sfl -108 mid -103 top 2406959 -78
+   module 21:31:10.772: b13 look 2403500 mad 75 z 0 pk 128 76 mean 53
+   module 21:31:10.873: b13 look 2406500 mad 76 z 0 pk 128 75 mean 50
+   module 21:31:10.973: b13 look 2406000 mad 77 z 0 pk 85 75 mean 51
+   module 21:31:11.575: b13 look 2406000 mad 77 z 0 pk 85 75 mean 50
+   module 21:31:11.675: b13 look 2406000 mad 77 z 0 pk 85 74 mean 50
+   module 21:31:11.976: b13 look 2404000 mad 78 z 0 pk 85 74 mean 53
+   module 21:31:12.077: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:31:12.177: b13 look 2404000 mad 79 z 0 pk 85 74 mean 52
+   module 21:31:12.278: b13 look 2403500 mad 75 z 0 pk 128 76 mean 52
+   module 21:31:12.378: b13 look 2406500 mad 78 z 0 pk 128 76 mean 49
+   module 21:31:12.478: b13 look 2403500 mad 78 z 0 pk 128 76 mean 52
+   module 21:31:12.579: b13 look 2406500 mad 79 z 0 pk 128 76 mean 49
+   module 21:31:12.679: b13 look 2403500 mad 79 z 0 pk 128 76 mean 52
+   module 21:31:12.780: b13 look 2406500 mad 79 z 0 pk 128 76 mean 49
+   module 21:31:12.780: b13 26 0 sfl -108 mid -101 top 2406959 -78
+   module 21:31:12.880: b13 look 2403500 mad 77 z 0 pk 128 75 mean 52
+   module 21:31:12.980: b13 look 2406500 mad 82 z 0 pk 128 75 mean 50
+   module 21:31:13.081: b13 look 2406000 mad 80 z 0 pk 85 74 mean 50
+   module 21:31:13.984: b13 look 2406000 mad 73 z 0 pk 85 75 mean 50
+   module 21:31:14.385: b13 look 2406000 mad 77 z 0 pk 85 75 mean 50
+   module 21:31:14.485: b13 look 2406000 mad 78 z 0 pk 85 75 mean 49
+   module 21:31:14.586: b13 look 2403500 mad 76 z 0 pk 128 76 mean 53
+   module 21:31:14.687: b13 look 2406500 mad 77 z 0 pk 128 75 mean 50
+   module 21:31:14.787: b13 31 0 sfl -102 mid -101 top 2406959 -77
+   module 21:31:14.888: b13 look 2404000 mad 78 z 0 pk 85 75 mean 52
+   module 21:31:14.988: b13 look 2406000 mad 77 z 0 pk 85 75 mean 50
+   module 21:31:15.088: b13 look 2406000 mad 75 z 0 pk 85 74 mean 50
+   module 21:31:15.289: b13 look 2403500 mad 78 z 0 pk 128 76 mean 52
+   module 21:31:15.389: b13 look 2406500 mad 78 z 0 pk 128 76 mean 49
+   module 21:31:15.490: b13 look 2404000 mad 75 z 0 pk 85 75 mean 52
+   module 21:31:15.590: b13 look 2406000 mad 75 z 0 pk 85 75 mean 50
+   module 21:31:15.691: b13 look 2406000 mad 77 z 0 pk 85 75 mean 50
+   module 21:31:15.891: b13 look 2403500 mad 75 z 0 pk 128 76 mean 53
+   module 21:31:15.992: b13 look 2406500 mad 76 z 0 pk 128 75 mean 50
+   module 21:31:16.092: b13 look 2404000 mad 81 z 0 pk 85 75 mean 52
+   module 21:31:16.393: b13 look 2406000 mad 78 z 0 pk 85 75 mean 50
+   module 21:31:16.494: b13 look 2403500 mad 77 z 0 pk 128 77 mean 52
+   module 21:31:16.494: b13 look 2406500 mad 77 z 0 pk 128 76 mean 50
+   module 21:31:16.694: b13 look 2404000 mad 77 z 0 pk 85 74 mean 52
+   module 21:31:16.795: b13 look 2406000 mad 77 z 0 pk 85 74 mean 50
+   module 21:31:16.895: b13 21 0 sfl -104 mid -102 top 2406959 -77
+   module 21:31:16.995: b13 look 2403500 mad 74 z 0 pk 128 75 mean 52
+   module 21:31:16.995: b13 look 2406500 mad 81 z 0 pk 128 75 mean 49
+   module 21:31:17.096: b13 look 2404000 mad 79 z 0 pk 85 74 mean 52
+   module 21:31:17.297: b13 look 2404000 mad 77 z 0 pk 85 74 mean 52
+   module 21:31:17.397: b13 look 2403500 mad 78 z 0 pk 128 76 mean 52
+   module 21:31:17.497: b13 look 2406500 mad 79 z 0 pk 128 75 mean 50
+   module 21:31:17.598: b13 look 2406000 mad 80 z 0 pk 85 74 mean 49
+   module 21:31:17.698: b13 look 2406000 mad 80 z 0 pk 85 76 mean 50
+   module 21:31:18.601: b13 look 2406000 mad 78 z 0 pk 85 75 mean 51
+   module 21:31:18.702: b13 look 2406000 mad 82 z 0 pk 85 75 mean 50
+   module 21:31:18.902: b13 look 2403500 mad 77 z 0 pk 128 77 mean 53
+   module 21:31:18.902: b13 look 2406500 mad 80 z 0 pk 128 75 mean 50
+   module 21:31:19.003: b13 27 0 sfl -104 mid -98 top 2406959 -77
+   module 21:31:19.204: b13 look 2404000 mad 77 z 0 pk 85 74 mean 52
+   module 21:31:19.204: b13 look 2403500 mad 77 z 0 pk 128 76 mean 52
+   module 21:31:19.304: b13 look 2406500 mad 81 z 0 pk 128 76 mean 50
+   module 21:31:19.605: b13 look 2406000 mad 76 z 0 pk 85 75 mean 50
+   module 21:31:19.705: b13 look 2406000 mad 77 z 0 pk 85 75 mean 51
+   module 21:31:19.806: b13 look 2403500 mad 79 z 0 pk 128 77 mean 52
+   module 21:31:19.906: b13 look 2406500 mad 77 z 0 pk 128 75 mean 49
+   module 21:31:20.006: b13 look 2404000 mad 79 z 0 pk 85 75 mean 52
+   module 21:31:20.107: b13 look 2404000 mad 77 z 0 pk 85 74 mean 52
+   module 21:31:20.207: b13 look 2403500 mad 76 z 0 pk 128 76 mean 52
+   module 21:31:20.207: b13 look 2406500 mad 77 z 0 pk 128 76 mean 50
+   module 21:31:20.608: b13 look 2406000 mad 78 z 0 pk 85 75 mean 50
+   module 21:31:20.709: b13 look 2403500 mad 81 z 0 pk 128 77 mean 53
+   module 21:31:20.809: b13 look 2406500 mad 79 z 0 pk 128 75 mean 50
+   module 21:31:21.010: b13 look 2404000 mad 78 z 0 pk 85 74 mean 52
+   module 21:31:21.010: b13 24 0 sfl -104 mid -101 top 2406959 -77
+   module 21:31:21.110: b13 look 2403500 mad 80 z 0 pk 128 76 mean 52
+   module 21:31:21.211: b13 look 2406500 mad 79 z 0 pk 128 75 mean 49
+   module 21:31:21.512: b13 look 2406000 mad 79 z 0 pk 85 75 mean 51
+   module 21:31:21.612: b13 look 2403500 mad 76 z 0 pk 128 77 mean 52
+   module 21:31:21.713: b13 look 2406500 mad 78 z 0 pk 128 76 mean 49
+   module 21:31:21.913: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:31:21.914: b13 look 2403500 mad 75 z 0 pk 128 76 mean 52
+   module 21:31:22.014: b13 look 2406500 mad 76 z 0 pk 128 75 mean 49
+   module 21:31:22.315: b13 look 2406000 mad 77 z 0 pk 85 74 mean 50
+   module 21:31:22.416: b13 look 2403500 mad 79 z 0 pk 128 77 mean 52
+   module 21:31:22.516: b13 look 2406500 mad 78 z 0 pk 128 75 mean 49
+   module 21:31:22.616: b13 look 2404000 mad 77 z 0 pk 85 74 mean 52
+   module 21:31:22.617: b13 look 2403500 mad 77 z 0 pk 128 77 mean 53
+   module 21:31:22.717: b13 look 2406500 mad 78 z 0 pk 128 75 mean 50
+   module 21:31:23.018: b13 25 0 sfl -104 mid -100 top 2406959 -77
+   module 21:31:23.118: b13 look 2404000 mad 79 z 0 pk 85 75 mean 53
+   module 21:31:23.219: b13 look 2403500 mad 76 z 0 pk 128 76 mean 52
+   module 21:31:23.319: b13 look 2406500 mad 75 z 0 pk 128 76 mean 49
+   module 21:31:23.420: b13 look 2403500 mad 78 z 0 pk 128 75 mean 52
+   module 21:31:23.420: b13 look 2406500 mad 77 z 0 pk 128 75 mean 49
+   module 21:31:23.620: b13 look 2406000 mad 79 z 0 pk 85 74 mean 50
+   module 21:31:24.523: b13 look 2406000 mad 76 z 0 pk 85 74 mean 51
+   module 21:31:24.623: b13 look 2406000 mad 79 z 0 pk 85 74 mean 50
+   module 21:31:24.724: b13 look 2404000 mad 75 z 0 pk 85 74 mean 52
+   module 21:31:24.824: b13 look 2403500 mad 78 z 0 pk 128 76 mean 53
+   module 21:31:24.924: b13 look 2406500 mad 79 z 0 pk 128 76 mean 50
+   module 21:31:25.025: b13 27 0 sfl -104 mid -99 top 2406959 -77
+   module 21:31:25.125: b13 look 2406000 mad 74 z 0 pk 85 75 mean 50
+   module 21:31:25.226: b13 look 2406000 mad 80 z 0 pk 85 74 mean 50
+   module 21:31:25.426: b13 look 2406000 mad 79 z 0 pk 85 75 mean 50
+   module 21:31:25.527: b13 look 2406000 mad 77 z 0 pk 85 74 mean 50
+   module 21:31:25.627: b13 look 2404000 mad 76 z 0 pk 85 74 mean 52
+   module 21:31:25.728: b13 look 2403500 mad 80 z 0 pk 128 77 mean 52
+   module 21:31:25.828: b13 look 2406500 mad 77 z 0 pk 128 75 mean 49
+   module 21:31:26.029: b13 look 2406000 mad 82 z 0 pk 85 74 mean 50
+   module 21:31:26.229: b13 look 2406000 mad 85 z 0 pk 85 75 mean 51
+   module 21:31:26.330: b13 look 2404000 mad 80 z 0 pk 85 74 mean 52
+   module 21:31:26.430: b13 look 2403500 mad 79 z 0 pk 128 76 mean 53
+   module 21:31:26.531: b13 look 2406500 mad 79 z 0 pk 128 76 mean 49
+   module 21:31:26.631: b13 look 2406000 mad 83 z 0 pk 85 75 mean 50
+   module 21:31:26.832: b13 look 2406000 mad 78 z 0 pk 85 74 mean 51
+   module 21:31:27.032: b13 look 2404000 mad 80 z 0 pk 85 75 mean 52
+   module 21:31:27.033: b13 look 2403500 mad 82 z 0 pk 128 77 mean 52
+   module 21:31:27.133: b13 look 2406500 mad 76 z 0 pk 128 76 mean 50
+   module 21:31:27.233: b13 22 0 sfl -104 mid -99 top 2406959 -77
+   module 21:31:27.334: b13 look 2406000 mad 79 z 0 pk 85 75 mean 50
+   module 21:31:27.434: b13 look 2406000 mad 75 z 0 pk 85 74 mean 51
+   module 21:31:27.635: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:31:27.735: b13 look 2403500 mad 80 z 0 pk 128 77 mean 53
+   module 21:31:27.735: b13 look 2406500 mad 81 z 0 pk 128 75 mean 50
+   module 21:31:27.936: b13 look 2406000 mad 77 z 0 pk 85 75 mean 51
+   module 21:31:28.136: b13 look 2406000 mad 81 z 0 pk 85 75 mean 50
+   module 21:31:28.237: b13 look 2404000 mad 80 z 0 pk 85 75 mean 52
+   module 21:31:28.337: b13 look 2403500 mad 77 z 0 pk 128 78 mean 53
+   module 21:31:28.438: b13 look 2406500 mad 79 z 0 pk 128 76 mean 50
+   module 21:31:28.538: b13 look 2406000 mad 78 z 0 pk 85 75 mean 51
+   module 21:31:28.739: b13 look 2404000 mad 80 z 0 pk 85 75 mean 52
+   module 21:31:28.840: b13 look 2403500 mad 76 z 0 pk 128 75 mean 52
+   module 21:31:28.940: b13 look 2406500 mad 79 z 0 pk 128 76 mean 49
+   module 21:31:29.040: b13 look 2403500 mad 81 z 0 pk 128 76 mean 53
+   module 21:31:29.041: b13 look 2406500 mad 83 z 0 pk 128 76 mean 49
+   module 21:31:29.241: b13 look 2406000 mad 82 z 0 pk 85 75 mean 50
+   module 21:31:29.241: b13 21 0 sfl -104 mid -101 top 2406959 -77
+   module 21:31:30.144: b13 look 2406000 mad 81 z 0 pk 85 74 mean 50
+   module 21:31:30.245: b13 look 2406000 mad 81 z 0 pk 85 75 mean 50
+   module 21:31:30.345: b13 look 2403500 mad 81 z 0 pk 128 76 mean 53
+   module 21:31:30.446: b13 look 2406500 mad 81 z 0 pk 128 75 mean 49
+   module 21:31:30.546: b13 look 2404000 mad 81 z 0 pk 85 75 mean 52
+   module 21:31:30.747: b13 look 2406000 mad 84 z 0 pk 85 75 mean 51
+   module 21:31:30.847: b13 look 2406000 mad 83 z 0 pk 85 76 mean 51
+   module 21:31:31.048: b13 look 2403500 mad 79 z 0 pk 128 77 mean 53
+   module 21:31:31.049: b13 look 2406500 mad 82 z 0 pk 128 75 mean 50
+   module 21:31:31.149: b13 look 2404000 mad 81 z 0 pk 85 75 mean 52
+   module 21:31:31.350: b13 28 0 sfl -104 mid -100 top 2406959 -77
+   module 21:31:31.450: b13 look 2406000 mad 83 z 0 pk 85 74 mean 50
+   module 21:31:31.550: b13 look 2406000 mad 77 z 0 pk 85 75 mean 51
+   module 21:31:31.651: b13 look 2403500 mad 75 z 0 pk 128 76 mean 52
+   module 21:31:31.751: b13 look 2406500 mad 82 z 0 pk 128 76 mean 49
+   module 21:31:31.952: b13 look 2404000 mad 77 z 0 pk 85 74 mean 52
+   module 21:31:32.052: b13 look 2406000 mad 81 z 0 pk 85 74 mean 51
+   module 21:31:32.153: b13 look 2403500 mad 81 z 0 pk 128 75 mean 52
+   module 21:31:32.253: b13 look 2406500 mad 79 z 0 pk 128 76 mean 50
+   module 21:31:32.354: b13 look 2404000 mad 80 z 0 pk 85 75 mean 52
+   module 21:31:32.554: b13 look 2406000 mad 76 z 0 pk 85 75 mean 50
+   module 21:31:32.555: b13 look 2403500 mad 79 z 0 pk 128 76 mean 52
+   module 21:31:32.655: b13 look 2406500 mad 79 z 0 pk 128 75 mean 50
+   module 21:31:32.756: b13 look 2404000 mad 81 z 0 pk 85 75 mean 53
+   module 21:31:32.956: b13 look 2406000 mad 79 z 0 pk 85 74 mean 50
+   module 21:31:33.056: b13 look 2403500 mad 83 z 0 pk 128 76 mean 53
+   module 21:31:33.157: b13 look 2406500 mad 72 z 0 pk 128 76 mean 52
+   module 21:31:33.358: b13 look 2404000 mad 82 z 0 pk 85 74 mean 52
+   module 21:31:33.358: b13 21 0 sfl -104 mid -99 top 2406959 -77
+   module 21:31:33.458: b13 look 2406000 mad 81 z 0 pk 85 75 mean 51
+   module 21:31:33.559: b13 look 2403500 mad 77 z 0 pk 128 76 mean 52
+   module 21:31:33.659: b13 look 2406500 mad 81 z 0 pk 128 75 mean 49
+   module 21:31:33.860: b13 look 2404000 mad 78 z 0 pk 85 75 mean 52
+   module 21:31:34.060: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:31:34.161: b13 look 2403500 mad 77 z 0 pk 128 77 mean 53
+   module 21:31:34.161: b13 look 2406500 mad 80 z 0 pk 128 76 mean 49
+   module 21:31:34.361: b13 look 2403500 mad 81 z 0 pk 128 77 mean 52
+   module 21:31:34.462: b13 look 2406500 mad 80 z 0 pk 128 76 mean 50
+   module 21:31:34.462: b13 look 2406000 mad 78 z 0 pk 85 75 mean 51
+   module 21:31:35.364: b13 28 0 sfl -104 mid -102 top 2406959 -76
+   module 21:31:35.465: b13 look 2406000 mad 80 z 0 pk 85 75 mean 50
+   module 21:31:35.565: b13 look 2406000 mad 79 z 0 pk 85 74 mean 50
+   module 21:31:35.766: b13 look 2403500 mad 78 z 0 pk 128 76 mean 52
+   module 21:31:35.866: b13 look 2406500 mad 78 z 0 pk 128 76 mean 50
+   module 21:31:35.866: b13 look 2404000 mad 78 z 0 pk 85 74 mean 53
+   module 21:31:35.966: b13 look 2404000 mad 80 z 0 pk 85 75 mean 52
+   module 21:31:36.368: b13 look 2406000 mad 78 z 0 pk 85 75 mean 50
+   module 21:31:36.468: b13 look 2406000 mad 77 z 0 pk 85 74 mean 50
+   module 21:31:36.669: b13 look 2403500 mad 82 z 0 pk 128 76 mean 53
+   module 21:31:36.669: b13 look 2406500 mad 80 z 0 pk 128 75 mean 49
+   module 21:31:36.870: b13 look 2404000 mad 78 z 0 pk 85 75 mean 52
+   module 21:31:37.171: b13 look 2406000 mad 76 z 0 pk 85 74 mean 50
+   module 21:31:37.171: b13 look 2403500 mad 76 z 0 pk 128 75 mean 52
+   module 21:31:37.271: b13 look 2406500 mad 82 z 0 pk 128 75 mean 50
+   module 21:31:37.472: b13 look 2404000 mad 77 z 0 pk 85 76 mean 52
+   module 21:31:37.472: b13 23 0 sfl -104 mid -103 top 2406959 -77
+   module 21:31:37.773: b13 look 2406000 mad 78 z 0 pk 85 76 mean 50
+   module 21:31:37.873: b13 look 2403500 mad 77 z 0 pk 128 76 mean 53
+   module 21:31:37.874: b13 look 2406500 mad 76 z 0 pk 128 76 mean 52
+   module 21:31:38.074: b13 look 2404000 mad 76 z 0 pk 85 76 mean 52
+   module 21:31:38.375: b13 look 2406000 mad 76 z 0 pk 85 75 mean 50
+   module 21:31:38.475: b13 look 2403500 mad 75 z 0 pk 128 76 mean 53
+   module 21:31:38.575: b13 look 2406500 mad 75 z 0 pk 128 75 mean 49
+   module 21:31:38.676: b13 look 2404000 mad 75 z 0 pk 85 75 mean 53
+   module 21:31:38.977: b13 look 2406000 mad 76 z 0 pk 85 75 mean 50
+   module 21:31:39.077: b13 look 2403500 mad 72 z 0 pk 128 76 mean 53
+   module 21:31:39.078: b13 look 2406500 mad 75 z 0 pk 128 75 mean 49
+   module 21:31:39.278: b13 look 2404000 mad 75 z 0 pk 85 75 mean 53
+   module 21:31:39.579: b13 27 0 sfl -105 mid -101 top 2406959 -77
+   module 21:31:39.680: b13 look 2404000 mad 75 z 0 pk 85 75 mean 52
+   module 21:31:39.880: b13 look 2404000 mad 74 z 0 pk 85 75 mean 53
+   module 21:31:39.880: b13 look 2403500 mad 78 z 0 pk 128 76 mean 53
+   module 21:31:39.980: b13 look 2406500 mad 78 z 0 pk 128 76 mean 50
+   module 21:31:40.081: b13 look 2406000 mad 75 z 0 pk 85 74 mean 50
+   module 21:31:40.282: b13 look 2406000 mad 79 z 0 pk 85 75 mean 51
+   module 21:31:41.586: b13 28 0 sfl -105 mid -100 top 2406959 -77
+   module 21:31:43.592: b13 33 0 sfl -105 mid -100 top 2406959 -77
+   module 21:31:45.698: b13 33 0 sfl -105 mid -100 top 2406959 -77
+   module 21:31:45.899: b13 look 2404000 mad 75 z 0 pk 85 75 mean 53
+   module 21:31:45.899: b13 look 2403500 mad 77 z 0 pk 128 76 mean 53
+   module 21:31:45.999: b13 look 2406500 mad 77 z 0 pk 128 76 mean 50
+   module 21:31:46.100: b13 look 2406000 mad 82 z 0 pk 85 75 mean 51
+   module 21:31:47.705: b13 34 0 sfl -105 mid -99 top 2406959 -77
+   module 21:31:49.710: b13 33 0 sfl -105 mid -99 top 2406959 -77
+   module 21:31:51.716: b13 33 0 sfl -105 mid -99 top 2406959 -77
+   module 21:31:51.917: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:31:52.017: b13 look 2404000 mad 75 z 0 pk 85 75 mean 52
+   module 21:31:52.117: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:31:52.117: b13 look 2403500 mad 77 z 0 pk 128 76 mean 53
+   module 21:31:52.218: b13 look 2406500 mad 78 z 0 pk 128 75 mean 50
+   module 21:31:52.318: b13 look 2403500 mad 78 z 0 pk 128 76 mean 53
+   module 21:31:52.319: b13 look 2406500 mad 79 z 0 pk 128 75 mean 49
+   module 21:31:52.419: b13 look 2403500 mad 77 z 0 pk 128 76 mean 52
+   module 21:31:52.519: b13 look 2406500 mad 77 z 0 pk 128 76 mean 50
+   module 21:31:52.620: b13 look 2406000 mad 76 z 0 pk 85 75 mean 52
+   module 21:31:53.823: b13 31 0 sfl -105 mid -102 top 2406959 -77
+   module 21:31:55.829: b13 33 0 sfl -105 mid -102 top 2406959 -77
+   module 21:31:57.835: b13 33 0 sfl -105 mid -102 top 2406959 -77
+   module 21:31:58.336: b13 look 2404000 mad 77 z 0 pk 85 75 mean 52
+   module 21:31:58.437: b13 look 2404000 mad 78 z 0 pk 85 75 mean 52
+   module 21:31:58.537: b13 look 2404000 mad 75 z 0 pk 85 74 mean 52
+   module 21:31:58.537: b13 look 2403500 mad 75 z 0 pk 128 75 mean 52
+   module 21:31:58.638: b13 look 2406500 mad 76 z 0 pk 128 75 mean 49
+   module 21:31:58.738: b13 look 2403500 mad 78 z 0 pk 128 76 mean 53
+   module 21:31:58.838: b13 look 2406500 mad 77 z 0 pk 128 76 mean 50
+   module 21:31:58.838: b13 look 2403500 mad 74 z 0 pk 128 76 mean 52
+   module 21:31:58.939: b13 look 2406500 mad 75 z 0 pk 128 76 mean 50
+   module 21:31:59.039: b13 look 2406000 mad 73 z 0 pk 85 75 mean 50
+   module 21:31:59.942: b13 32 0 sfl -105 mid -100 top 2406959 -77
+   module 21:32:00.143: b13 look 2406000 mad 78 z 0 pk 85 74 mean 50
+   module 21:32:00.644: b13 look 2406000 mad 72 z 0 pk 85 74 mean 50
+   module 21:32:00.745: b13 look 2406000 mad 79 z 0 pk 85 74 mean 50
+   module 21:32:00.845: b13 look 2403500 mad 75 z 0 pk 128 76 mean 53
+   module 21:32:00.946: b13 look 2406500 mad 73 z 0 pk 128 75 mean 49
+   module 21:32:01.046: b13 look 2404000 mad 77 z 0 pk 85 75 mean 52
+   module 21:32:01.547: b13 look 2404000 mad 77 z 0 pk 85 74 mean 52
+   module 21:32:01.648: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:32:01.748: b13 look 2404000 mad 78 z 0 pk 85 75 mean 52
+   module 21:32:01.849: b13 look 2403500 mad 77 z 0 pk 128 76 mean 53
+   module 21:32:01.949: b13 look 2406500 mad 76 z 0 pk 128 75 mean 49
+   module 21:32:01.949: b13 29 0 sfl -104 mid -100 top 2406959 -77
+   module 21:32:02.150: b13 look 2403500 mad 78 z 0 pk 128 76 mean 53
+   module 21:32:02.150: b13 look 2406500 mad 77 z 0 pk 128 75 mean 50
+   module 21:32:02.251: b13 look 2406000 mad 79 z 0 pk 85 75 mean 51
+   module 21:32:03.253: b13 look 2406000 mad 75 z 0 pk 85 75 mean 51
+   module 21:32:03.354: b13 look 2406000 mad 74 z 0 pk 85 75 mean 50
+   module 21:32:03.555: b13 look 2404000 mad 77 z 0 pk 85 75 mean 52
+   module 21:32:03.555: b13 look 2403500 mad 79 z 0 pk 128 77 mean 53
+   module 21:32:03.655: b13 look 2406500 mad 74 z 0 pk 128 76 mean 50
+   module 21:32:03.856: b13 look 2406000 mad 74 z 0 pk 85 75 mean 50
+   module 21:32:03.956: b13 28 0 sfl -104 mid -101 top 2406959 -77
+   module 21:32:04.257: b13 look 2406000 mad 76 z 0 pk 85 75 mean 50
+   module 21:32:04.358: b13 look 2406000 mad 76 z 0 pk 85 75 mean 50
+   module 21:32:04.558: b13 look 2404000 mad 77 z 0 pk 85 75 mean 52
+   module 21:32:04.659: b13 look 2404000 mad 76 z 0 pk 85 74 mean 53
+   module 21:32:04.759: b13 look 2403500 mad 77 z 0 pk 128 76 mean 53
+   module 21:32:04.860: b13 look 2406500 mad 76 z 0 pk 128 76 mean 50
+   module 21:32:04.960: b13 look 2406000 mad 76 z 0 pk 85 74 mean 50
+   module 21:32:05.261: b13 look 2406000 mad 75 z 0 pk 85 75 mean 51
+   module 21:32:05.462: b13 look 2404000 mad 75 z 0 pk 85 75 mean 52
+   module 21:32:05.562: b13 look 2403500 mad 76 z 0 pk 128 76 mean 53
+   module 21:32:05.562: b13 look 2406500 mad 77 z 0 pk 128 75 mean 49
+   module 21:32:05.663: b13 look 2406000 mad 75 z 0 pk 85 74 mean 51
+   module 21:32:05.964: b13 26 0 sfl -106 mid -100 top 2406959 -77
+   module 21:32:06.164: b13 look 2406000 mad 76 z 0 pk 85 74 mean 50
+   module 21:32:06.265: b13 look 2404000 mad 81 z 0 pk 85 75 mean 52
+   module 21:32:06.465: b13 look 2403500 mad 78 z 0 pk 128 75 mean 53
+   module 21:32:06.466: b13 look 2406500 mad 78 z 0 pk 128 76 mean 49
+   module 21:32:06.666: b13 look 2406000 mad 72 z 0 pk 85 75 mean 50
+   module 21:32:06.967: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:32:07.068: b13 look 2403500 mad 76 z 0 pk 128 76 mean 53
+   module 21:32:07.168: b13 look 2406500 mad 77 z 0 pk 128 75 mean 49
+   module 21:32:07.369: b13 look 2403500 mad 71 z 0 pk 128 76 mean 52
+   module 21:32:07.369: b13 look 2406500 mad 75 z 0 pk 128 76 mean 50
+   module 21:32:07.469: b13 look 2406000 mad 75 z 0 pk 85 74 mean 50
+   module 21:32:08.071: b13 27 0 sfl -106 mid -100 top 2406959 -77
+   module 21:32:08.372: b13 look 2406000 mad 68 z 0 pk 85 75 mean 50
+   module 21:32:08.473: b13 look 2406000 mad 73 z 0 pk 85 75 mean 51
+   module 21:32:08.673: b13 look 2404000 mad 75 z 0 pk 85 75 mean 52
+   module 21:32:08.774: b13 look 2403500 mad 76 z 0 pk 128 77 mean 52
+   module 21:32:08.774: b13 look 2406500 mad 75 z 0 pk 128 75 mean 51
+   module 21:32:09.075: b13 look 2406000 mad 76 z 0 pk 85 75 mean 50
+   module 21:32:09.175: b13 look 2406000 mad 78 z 0 pk 85 74 mean 50
+   module 21:32:09.275: b13 look 2404000 mad 75 z 0 pk 85 75 mean 52
+   module 21:32:09.376: b13 look 2403500 mad 77 z 0 pk 128 77 mean 53
+   module 21:32:09.476: b13 look 2406500 mad 76 z 0 pk 128 76 mean 49
+   module 21:32:09.577: b13 look 2406000 mad 74 z 0 pk 85 74 mean 50
+   module 21:32:09.677: b13 look 2406000 mad 77 z 0 pk 85 75 mean 50
+   module 21:32:09.878: b13 look 2404000 mad 74 z 0 pk 85 75 mean 52
+   module 21:32:09.978: b13 look 2403500 mad 76 z 0 pk 128 77 mean 52
+   module 21:32:09.978: b13 look 2406500 mad 76 z 0 pk 128 75 mean 50
+   module 21:32:10.078: b13 23 0 sfl -106 mid -103 top 2406959 -77
+   module 21:32:10.179: b13 look 2406000 mad 71 z 0 pk 85 75 mean 50
+   module 21:32:10.279: b13 look 2404000 mad 76 z 0 pk 85 76 mean 54
+   module 21:32:10.480: b13 look 2403500 mad 76 z 0 pk 128 75 mean 53
+   module 21:32:10.480: b13 look 2406500 mad 76 z 0 pk 128 76 mean 50
+   module 21:32:10.680: b13 look 2406000 mad 77 z 0 pk 85 75 mean 50
+   module 21:32:10.781: b13 look 2404000 mad 78 z 0 pk 85 75 mean 52
+   module 21:32:10.981: b13 look 2403500 mad 75 z 0 pk 128 76 mean 53
+   module 21:32:10.982: b13 look 2406500 mad 77 z 0 pk 128 75 mean 50
+   module 21:32:11.182: b13 look 2406000 mad 76 z 0 pk 85 74 mean 50
+   module 21:32:11.282: b13 look 2404000 mad 75 z 0 pk 85 75 mean 52
+   module 21:32:11.383: b13 look 2403500 mad 75 z 0 pk 128 76 mean 53
+   module 21:32:11.383: b13 look 2406500 mad 72 z 0 pk 128 75 mean 49
+   module 21:32:11.483: b13 look 2406000 mad 69 z 0 pk 85 75 mean 50
+   module 21:32:11.684: b13 look 2404000 mad 74 z 0 pk 85 75 mean 52
+   module 21:32:11.784: b13 look 2403500 mad 72 z 0 pk 128 76 mean 52
+   module 21:32:11.784: b13 look 2406500 mad 75 z 0 pk 128 75 mean 49
+   module 21:32:12.085: b13 look 2404000 mad 72 z 0 pk 85 75 mean 53
+   module 21:32:12.085: b13 19 0 sfl -107 mid -105 top 2406959 -77
+   module 21:32:12.186: b13 look 2403500 mad 74 z 0 pk 128 76 mean 53
+   module 21:32:12.286: b13 look 2406500 mad 74 z 0 pk 128 76 mean 50
+   module 21:32:12.386: b13 look 2403500 mad 77 z 0 pk 128 76 mean 53
+   module 21:32:12.487: b13 look 2406500 mad 77 z 0 pk 128 75 mean 49
+   module 21:32:12.587: b13 look 2406000 mad 75 z 0 pk 85 75 mean 51
+   module 21:32:13.490: b13 look 2406000 mad 72 z 0 pk 85 75 mean 50
+   module 21:32:13.590: b13 look 2406000 mad 72 z 0 pk 85 75 mean 50
+   module 21:32:13.791: b13 look 2403500 mad 71 z 0 pk 128 77 mean 53
+   module 21:32:13.791: b13 look 2406500 mad 75 z 0 pk 128 76 mean 50
+   module 21:32:13.992: b13 look 2404000 mad 73 z 0 pk 85 75 mean 52
+   module 21:32:14.093: b13 26 0 sfl -107 mid -103 top 2406959 -77
+   module 21:32:14.293: b13 look 2406000 mad 73 z 0 pk 85 75 mean 50
+   module 21:32:14.394: b13 look 2406000 mad 77 z 0 pk 85 75 mean 50
+   module 21:32:14.595: b13 look 2406000 mad 72 z 0 pk 85 75 mean 50
+   module 21:32:14.695: b13 look 2406000 mad 73 z 0 pk 85 75 mean 51
+   module 21:32:16.100: b13 30 0 sfl -107 mid -98 top 2406959 -77
+   module 21:32:18.206: b13 33 0 sfl -107 mid -98 top 2406959 -77
+   module 21:32:20.011: b13 look 2404000 mad 78 z 0 pk 85 75 mean 52
+   module 21:32:20.111: b13 look 2403500 mad 76 z 0 pk 128 75 mean 53
+   module 21:32:20.212: b13 look 2406500 mad 76 z 0 pk 128 75 mean 50
+   module 21:32:20.212: b13 32 0 sfl -107 mid -98 top 2406959 -77
+   module 21:32:20.312: b13 look 2406000 mad 77 z 0 pk 85 75 mean 50
+   module 21:32:22.318: b13 37 0 sfl -107 mid -100 top 2406959 -78
+   module 21:32:24.323: b13 33 0 sfl -107 mid -100 top 2406959 -78
+   module 21:32:26.028: b13 look 2404000 mad 74 z 0 pk 85 75 mean 52
+   module 21:32:26.128: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:32:26.229: b13 look 2404000 mad 73 z 0 pk 85 75 mean 52
+   module 21:32:26.229: b13 look 2403500 mad 76 z 0 pk 128 76 mean 53
+   module 21:32:26.329: b13 look 2406500 mad 76 z 0 pk 128 76 mean 49
+   module 21:32:26.430: b13 31 0 sfl -107 mid -100 top 2406959 -78
+   module 21:32:26.430: b13 look 2403500 mad 78 z 0 pk 128 75 mean 53
+   module 21:32:26.530: b13 look 2406500 mad 76 z 0 pk 128 75 mean 52
+   module 21:32:26.630: b13 look 2403500 mad 75 z 0 pk 128 76 mean 53
+   module 21:32:26.731: b13 look 2406500 mad 76 z 0 pk 128 76 mean 49
+   module 21:32:26.731: b13 look 2406000 mad 73 z 0 pk 85 74 mean 50
+   module 21:32:27.433: b13 look 2403500 mad 81 z 0 pk 128 76 mean 52
+   module 21:32:27.534: b13 look 2406500 mad 75 z 0 pk 128 75 mean 49
+   module 21:32:27.735: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:32:27.935: b13 look 2406000 mad 76 z 0 pk 85 74 mean 50
+   module 21:32:28.136: b13 look 2404000 mad 76 z 0 pk 85 75 mean 53
+   module 21:32:28.236: b13 look 2404000 mad 73 z 0 pk 85 75 mean 53
+   module 21:32:28.336: b13 29 0 sfl -107 mid -101 top 2406959 -77
+   module 21:32:28.437: b13 look 2404000 mad 79 z 0 pk 85 74 mean 52
+   module 21:32:28.537: b13 look 2403500 mad 74 z 0 pk 128 76 mean 53
+   module 21:32:28.638: b13 look 2406500 mad 77 z 0 pk 128 75 mean 50
+   module 21:32:30.343: b13 29 0 sfl -107 mid -101 top 2406959 -77
+   module 21:32:32.449: b13 33 0 sfl -107 mid -101 top 2406959 -77
+   module 21:32:33.954: b13 look 2404000 mad 74 z 0 pk 85 76 mean 53
+   module 21:32:34.054: b13 look 2404000 mad 74 z 0 pk 85 75 mean 53
+   module 21:32:34.054: b13 look 2403500 mad 72 z 0 pk 128 76 mean 52
+   module 21:32:34.155: b13 look 2406500 mad 78 z 0 pk 128 76 mean 49
+   module 21:32:34.255: b13 look 2406000 mad 75 z 0 pk 85 74 mean 50
+   module 21:32:34.456: b13 31 0 sfl -107 mid -102 top 2406959 -77
+   module 21:32:36.462: b13 36 0 sfl -107 mid -102 top 2406959 -77
+   module 21:32:38.468: b13 33 0 sfl -107 mid -102 top 2406959 -77
+   module 21:32:39.973: b13 look 2404000 mad 71 z 0 pk 85 75 mean 52
+   module 21:32:40.074: b13 look 2404000 mad 71 z 0 pk 85 75 mean 53
+   module 21:32:40.174: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:32:40.275: b13 look 2404000 mad 75 z 0 pk 85 74 mean 52
+   module 21:32:40.375: b13 look 2403500 mad 77 z 0 pk 128 77 mean 53
+   module 21:32:40.476: b13 look 2406500 mad 79 z 0 pk 128 76 mean 50
+   module 21:32:40.576: b13 look 2403500 mad 75 z 0 pk 128 77 mean 52
+   module 21:32:40.576: b13 look 2406500 mad 78 z 0 pk 128 75 mean 49
+   module 21:32:40.677: b13 30 0 sfl -107 mid -102 top 2406959 -77
+   module 21:32:40.677: b13 look 2406000 mad 77 z 0 pk 85 74 mean 50
+   module 21:32:42.683: b13 37 0 sfl -107 mid -101 top 2406959 -78
+   module 21:32:44.689: b13 33 0 sfl -107 mid -101 top 2406959 -78
+   module 21:32:46.394: b13 look 2404000 mad 75 z 0 pk 85 76 mean 52
+   module 21:32:46.495: b13 look 2404000 mad 75 z 0 pk 85 75 mean 53
+   module 21:32:46.595: b13 look 2404000 mad 74 z 0 pk 85 75 mean 53
+   module 21:32:46.695: b13 look 2403500 mad 74 z 0 pk 128 77 mean 53
+   module 21:32:46.796: b13 look 2406500 mad 76 z 0 pk 128 75 mean 50
+   module 21:32:46.796: b13 31 0 sfl -107 mid -101 top 2406959 -78
+   module 21:32:46.896: b13 look 2403500 mad 76 z 0 pk 128 76 mean 53
+   module 21:32:46.896: b13 look 2406500 mad 76 z 0 pk 128 75 mean 50
+   module 21:32:46.997: b13 look 2403500 mad 74 z 0 pk 128 76 mean 53
+   module 21:32:47.097: b13 look 2406500 mad 74 z 0 pk 128 76 mean 50
+   module 21:32:47.198: b13 look 2406000 mad 77 z 0 pk 85 74 mean 50
+   module 21:32:48.803: b13 33 0 sfl -107 mid -95 top 2406959 -77
+   module 21:32:50.809: b13 33 0 sfl -107 mid -95 top 2406959 -77
+   module 21:32:52.814: b13 33 0 sfl -107 mid -95 top 2406959 -77
+   module 21:32:52.915: b13 look 2404000 mad 74 z 0 pk 85 75 mean 52
+   module 21:32:53.015: b13 look 2404000 mad 74 z 0 pk 85 75 mean 52
+   module 21:32:53.116: b13 look 2403500 mad 78 z 0 pk 128 75 mean 52
+   module 21:32:53.216: b13 look 2406500 mad 75 z 0 pk 128 76 mean 49
+   module 21:32:53.216: b13 look 2406000 mad 76 z 0 pk 85 75 mean 51
+   module 21:32:53.317: b13 look 2406000 mad 79 z 0 pk 85 74 mean 50
+   module 21:32:54.821: b13 34 0 sfl -107 mid -98 top 2406959 -76
+   module 21:32:56.928: b13 33 0 sfl -107 mid -98 top 2406959 -76
+   module 21:32:58.934: b13 33 0 sfl -107 mid -98 top 2406959 -76
+   module 21:32:59.134: b13 look 2404000 mad 76 z 0 pk 85 75 mean 52
+   module 21:32:59.234: b13 look 2404000 mad 77 z 0 pk 85 74 mean 52
+   module 21:32:59.335: b13 look 2404000 mad 77 z 0 pk 85 75 mean 52
+   module 21:32:59.435: b13 look 2404000 mad 76 z 0 pk 85 76 mean 52
+   module 21:32:59.435: b13 look 2403500 mad 76 z 0 pk 128 76 mean 53
+   module 21:32:59.536: b13 look 2406500 mad 77 z 0 pk 128 76 mean 50
+   module 21:32:59.636: b13 look 2403500 mad 74 z 0 pk 128 77 mean 52
+   module 21:32:59.737: b13 look 2406500 mad 75 z 0 pk 128 75 mean 49
+   module 21:32:59.737: b13 look 2406000 mad 77 z 0 pk 85 75 mean 50
+   module 21:33:00.940: b13 31 0 sfl -107 mid -97 top 2406959 -77
+   module 21:33:02.946: b13 33 0 sfl -107 mid -97 top 2406959 -77
+   module 21:33:05.053: b13 33 0 sfl -107 mid -97 top 2406959 -77
+   module 21:33:05.454: b13 look 2404000 mad 81 z 0 pk 85 75 mean 52
+   module 21:33:05.554: b13 look 2404000 mad 75 z 0 pk 85 75 mean 52
+   module 21:33:05.654: b13 look 2404000 mad 75 z 0 pk 85 76 mean 53
+   module 21:33:05.755: b13 look 2403500 mad 77 z 0 pk 128 77 mean 52
+   module 21:33:05.855: b13 look 2406500 mad 76 z 0 pk 128 76 mean 49
+   module 21:33:05.955: b13 look 2403500 mad 78 z 0 pk 128 77 mean 53
+   module 21:33:05.956: b13 look 2406500 mad 77 z 0 pk 128 76 mean 49
+   module 21:33:06.056: b13 look 2406000 mad 77 z 0 pk 85 74 mean 50
+   module 21:33:06.156: b13 look 2406000 mad 78 z 0 pk 85 75 mean 50
+   module 21:33:07.059: b13 32 0 sfl -107 mid -99 top 2406959 -77
+   module 21:33:09.064: b13 33 0 sfl -107 mid -99 top 2406959 -77
+   module 21:33:11.071: b13 33 0 sfl -107 mid -99 top 2406959 -77
+   module 21:33:11.875: b13 look 2404000 mad 76 z 0 pk -162 67 mean 52
+   module 21:33:11.975: b13 look 2404000 mad 74 z 0 pk -165 67 mean 52
+   module 21:33:11.976: b13 look 2403500 mad 74 z 0 pk -209 66 mean 52
+   module 21:33:12.076: b13 look 2406500 mad 76 z 0 pk 43 62 mean 49
+   module 21:33:12.177: b13 look 2406000 mad 79 z 0 pk -160 64 mean 51
+   module 21:33:13.181: b13 35 0 sfl -107 mid -98 top 2406959 -80
+   module 21:33:15.189: b13 33 0 sfl -107 mid -98 top 2406959 -80
+   module 21:33:17.198: b13 33 0 sfl -107 mid -98 top 2406959 -80
+   module 21:33:17.800: b13 look 2404000 mad 78 z 0 pk -180 70 mean 52
+   module 21:33:17.900: b13 look 2404000 mad 78 z 0 pk -168 67 mean 54
+   module 21:33:18.001: b13 look 2403500 mad 76 z 0 pk -218 68 mean 52
+   module 21:33:18.101: b13 look 2406500 mad 79 z 0 pk 43 62 mean 49
+   module 21:33:18.202: b13 look 2403500 mad 79 z 0 pk -213 72 mean 54
+   module 21:33:18.202: b13 look 2406500 mad 77 z 0 pk 22 60 mean 49
+   module 21:33:18.302: b13 look 2406000 mad 80 z 0 pk -146 60 mean 50
+   module 21:33:19.307: b13 33 0 sfl -107 mid -101 top 2406959 -83
+   module 21:33:21.314: b13 33 0 sfl -107 mid -101 top 2406959 -83
+   module 21:33:23.322: b13 33 0 sfl -107 mid -101 top 2406959 -83
+   module 21:33:24.025: b13 look 2404000 mad 79 z 0 pk -179 65 mean 52
+   module 21:33:24.125: b13 look 2404000 mad 76 z 0 pk -171 68 mean 52
+   module 21:33:24.226: b13 look 2403500 mad 74 z 0 pk -213 69 mean 52
+   module 21:33:24.326: b13 look 2406500 mad 78 z 0 pk 42 61 mean 50
+   module 21:33:24.327: b13 look 2406000 mad 80 z 0 pk 5 62 mean 50
+   module 21:33:24.427: b13 look 2406000 mad 79 z 0 pk -146 63 mean 49
+   module 21:33:25.331: b13 34 0 sfl -107 mid -100 top 2401280 -82
+   module 21:33:27.339: b13 33 0 sfl -107 mid -100 top 2401280 -82
+   module 21:33:29.448: b13 33 0 sfl -107 mid -100 top 2401280 -82
+   module 21:33:30.151: b13 look 2404000 mad 77 z 0 pk -177 69 mean 52
+   module 21:33:30.352: b13 look 2404000 mad 75 z 0 pk -170 69 mean 52
+   module 21:33:30.352: b13 look 2403500 mad 76 z 0 pk -204 67 mean 52
+   module 21:33:30.452: b13 look 2406500 mad 74 z 0 pk 36 64 mean 49
+   module 21:33:30.553: b13 look 2403500 mad 77 z 0 pk -213 69 mean 52
+   module 21:33:30.553: b13 look 2406500 mad 79 z 0 pk 43 62 mean 49
+   module 21:33:30.654: b13 look 2403500 mad 77 z 0 pk -210 68 mean 52
+   module 21:33:30.754: b13 look 2406500 mad 75 z 0 pk -131 59 mean 49
+   module 21:33:30.855: b13 look 2406000 mad 76 z 0 pk -6 60 mean 50
+   module 21:33:30.955: b13 look 2406000 mad 80 z 0 pk -147 60 mean 50
+   module 21:33:31.458: b13 31 0 sfl -107 mid -103 top 2401280 -85
+   module 21:33:33.466: b13 33 0 sfl -107 mid -103 top 2401280 -85
+   module 21:33:35.474: b13 33 0 sfl -107 mid -103 top 2401280 -85
+   module 21:33:36.680: b13 look 2404000 mad 77 z 0 pk -170 69 mean 51
+   module 21:33:36.780: b13 look 2404000 mad 75 z 0 pk -175 67 mean 52
+   module 21:33:36.881: b13 look 2404000 mad 78 z 0 pk -183 67 mean 52
+   module 21:33:36.981: b13 look 2403500 mad 77 z 0 pk -208 69 mean 52
+   module 21:33:36.981: b13 look 2406500 mad 73 z 0 pk 32 61 mean 49
+   module 21:33:37.082: b13 look 2403500 mad 77 z 0 pk -214 70 mean 52
+   module 21:33:37.182: b13 look 2406500 mad 76 z 0 pk 58 59 mean 49
+   module 21:33:37.283: b13 look 2403500 mad 77 z 0 pk -214 69 mean 52
+   module 21:33:37.283: b13 look 2406500 mad 78 z 0 pk 29 62 mean 49
+   module 21:33:37.384: b13 look 2406000 mad 77 z 0 pk -160 61 mean 50
+   module 21:33:37.484: b13 27 0 sfl -107 mid -104 top 2401280 -85
+   module 21:33:39.593: b13 36 0 sfl -107 mid -104 top 2401280 -85
+   module 21:33:41.600: b13 33 0 sfl -107 mid -104 top 2401280 -85
+   module 21:33:43.206: b13 look 2404000 mad 75 z 0 pk -171 68 mean 52
+   module 21:33:43.307: b13 look 2404000 mad 77 z 0 pk -156 67 mean 52
+   module 21:33:43.408: b13 look 2404000 mad 78 z 0 pk -171 68 mean 52
+   module 21:33:43.408: b13 look 2403500 mad 78 z 0 pk -213 70 mean 52
+   module 21:33:43.508: b13 look 2406500 mad 77 z 0 pk 38 62 mean 49
+   module 21:33:43.609: b13 look 2403500 mad 76 z 0 pk -213 70 mean 52
+   module 21:33:43.709: b13 look 2406500 mad 78 z 0 pk -42 62 mean 52
+   module 21:33:43.710: b13 30 0 sfl -107 mid -104 top 2402498 -84
+   module 21:33:43.810: b13 look 2403500 mad 78 z 0 pk -221 70 mean 52
+   module 21:33:43.910: b13 look 2406500 mad 79 z 0 pk 43 64 mean 49
+   module 21:33:43.911: b13 look 2406000 mad 76 z 0 pk -147 61 mean 50
+   module 21:33:45.718: b13 35 0 sfl -107 mid -101 top 2402498 -84
+   module 21:33:47.726: b13 33 0 sfl -107 mid -101 top 2402498 -84
+   module 21:33:49.634: b13 look 2404000 mad 76 z 0 pk -167 65 mean 52
+   module 21:33:49.734: b13 look 2404000 mad 75 z 0 pk -178 68 mean 52
+   module 21:33:49.835: b13 32 0 sfl -107 mid -101 top 2402498 -84
+   module 21:33:49.935: b13 look 2404000 mad 74 z 0 pk -175 68 mean 52
+   module 21:33:49.936: b13 look 2403500 mad 76 z 0 pk -213 68 mean 53
+   module 21:33:50.036: b13 look 2406500 mad 76 z 0 pk 54 59 mean 49
+   module 21:33:50.136: b13 look 2403500 mad 75 z 0 pk -213 69 mean 52
+   module 21:33:50.137: b13 look 2406500 mad 79 z 0 pk 36 58 mean 49
+   module 21:33:50.237: b13 look 2403500 mad 76 z 0 pk -205 67 mean 52
+   module 21:33:50.338: b13 look 2406500 mad 78 z 0 pk 43 64 mean 49
+   module 21:33:50.438: b13 look 2406000 mad 78 z 0 pk -8 60 mean 50
+   module 21:33:51.041: b13 look 2403500 mad 75 z 0 pk -213 66 mean 52
+   module 21:33:51.142: b13 look 2406500 mad 78 z 0 pk -98 59 mean 49
+   module 21:33:51.242: b13 look 2403500 mad 76 z 0 pk -213 71 mean 52
+   module 21:33:51.242: b13 look 2406500 mad 78 z 0 pk 53 64 mean 51
+   module 21:33:51.443: b13 look 2403500 mad 79 z 0 pk -217 68 mean 52
+   module 21:33:51.543: b13 look 2406500 mad 81 z 0 pk 38 58 mean 49
+   module 21:33:51.544: b13 look 2403500 mad 76 z 0 pk -204 67 mean 52
+   module 21:33:51.644: b13 look 2406500 mad 78 z 0 pk 37 61 mean 49
+   module 21:33:51.745: b13 look 2403500 mad 78 z 0 pk -205 68 mean 52
+   module 21:33:51.845: b13 look 2406500 mad 78 z 0 pk 42 61 mean 49
+   module 21:33:51.946: b13 24 0 sfl -107 mid -104 top 2401280 -83
+   module 21:33:52.046: b13 look 2403500 mad 79 z 0 pk -213 71 mean 52
+   module 21:33:52.147: b13 look 2406500 mad 77 z 0 pk -114 58 mean 49
+   module 21:33:52.247: b13 look 2403500 mad 77 z 0 pk -213 70 mean 52
+   module 21:33:52.248: b13 look 2406500 mad 79 z 0 pk 47 61 mean 50
+   module 21:33:52.348: b13 look 2406000 mad 78 z 0 pk -147 62 mean 49
+   module 21:33:53.955: b13 28 0 sfl -107 mid -104 top 2401280 -83
+   module 21:33:55.963: b13 33 0 sfl -107 mid -104 top 2401280 -83
+   module 21:33:57.670: b13 look 2404000 mad 76 z 0 pk -171 68 mean 53
+   module 21:33:57.770: b13 look 2403500 mad 75 z 0 pk -220 66 mean 53
+   module 21:33:57.871: b13 look 2406500 mad 78 z 0 pk 42 59 mean 49
+   module 21:33:57.871: b13 look 2406000 mad 77 z 0 pk 4 64 mean 52
+   module 21:33:57.971: b13 31 0 sfl -107 mid -104 top 2401280 -84
+   module 21:33:59.980: b13 37 0 sfl -107 mid -102 top 2401280 -84
+   module 21:34:02.089: b13 33 0 sfl -107 mid -102 top 2401280 -84
+   module 21:34:03.695: b13 look 2404000 mad 76 z 0 pk -179 66 mean 52
+   module 21:34:03.796: b13 look 2404000 mad 77 z 0 pk -171 67 mean 52
+   module 21:34:03.896: b13 look 2404000 mad 78 z 0 pk -171 67 mean 52
+   module 21:34:03.997: b13 look 2403500 mad 78 z 0 pk -214 69 mean 53
+   module 21:34:04.097: b13 look 2406500 mad 77 z 0 pk 52 61 mean 49
+   module 21:34:04.098: b13 30 0 sfl -107 mid -102 top 2401280 -83
+   module 21:34:04.198: b13 look 2403500 mad 75 z 0 pk -203 67 mean 52
+   module 21:34:04.198: b13 look 2406500 mad 76 z 0 pk 43 63 mean 49
+   module 21:34:04.299: b13 look 2403500 mad 76 z 0 pk -213 67 mean 52
+   module 21:34:04.399: b13 look 2406500 mad 78 z 0 pk -104 60 mean 49
+   module 21:34:04.500: b13 look 2406000 mad 76 z 0 pk -5 60 mean 50
+   module 21:34:05.103: b13 look 2406000 mad 76 z 0 pk -9 62 mean 50
+   module 21:34:05.203: b13 look 2406000 mad 80 z 0 pk -10 61 mean 50
+   module 21:34:06.107: b13 31 0 sfl -107 mid -99 top 2401280 -83
+   module 21:34:08.114: b13 33 0 sfl -107 mid -99 top 2401280 -83
+   module 21:34:10.223: b13 33 0 sfl -107 mid -99 top 2401280 -83
+   module 21:34:10.524: b13 look 2404000 mad 80 z 0 pk -176 67 mean 52
+   module 21:34:10.625: b13 look 2404000 mad 78 z 0 pk -171 68 mean 52
+   module 21:34:10.725: b13 look 2404000 mad 80 z 0 pk -171 68 mean 52
+   module 21:34:10.826: b13 look 2403500 mad 78 z 0 pk -224 67 mean 52
+   module 21:34:10.927: b13 look 2406500 mad 77 z 0 pk 43 63 mean 50
+   module 21:34:11.027: b13 look 2403500 mad 78 z 0 pk -213 68 mean 53
+   module 21:34:11.027: b13 look 2406500 mad 79 z 0 pk 38 61 mean 49
+   module 21:34:11.128: b13 look 2406000 mad 82 z 0 pk 3 64 mean 50
+   module 21:34:11.730: b13 look 2406000 mad 76 z 0 pk 73 62 mean 52
+   module 21:34:11.931: b13 look 2406000 mad 76 z 0 pk -3 64 mean 50
+   module 21:34:12.032: b13 look 2406000 mad 79 z 0 pk -142 61 mean 50
+   module 21:34:12.233: b13 29 0 sfl -107 mid -102 top 2401280 -82
+   module 21:34:14.241: b13 32 0 sfl -107 mid -102 top 2401280 -82
+   module 21:34:16.249: b13 33 0 sfl -107 mid -102 top 2401280 -82
+   module 21:34:17.454: b13 look 2404000 mad 74 z 0 pk -170 68 mean 52
+   module 21:34:17.554: b13 look 2404000 mad 76 z 0 pk -171 69 mean 52
+   module 21:34:17.655: b13 look 2404000 mad 77 z 0 pk -180 66 mean 52
+   module 21:34:17.756: b13 look 2403500 mad 79 z 0 pk -219 67 mean 53
+   module 21:34:17.856: b13 look 2406500 mad 76 z 0 pk -103 60 mean 49
+   module 21:34:17.856: b13 look 2403500 mad 74 z 0 pk -213 69 mean 52
+   module 21:34:17.957: b13 look 2406500 mad 72 z 0 pk 41 58 mean 49
+   module 21:34:18.057: b13 look 2406000 mad 76 z 0 pk 4 64 mean 50
+   module 21:34:18.258: b13 29 0 sfl -107 mid -99 top 2401280 -82
+   module 21:34:20.266: b13 36 0 sfl -107 mid -99 top 2401280 -82
+   module 21:34:22.375: b13 33 0 sfl -107 mid -99 top 2401280 -82
+   module 21:34:23.781: b13 look 2404000 mad 78 z 0 pk -187 66 mean 52
+   module 21:34:23.881: b13 look 2404000 mad 78 z 0 pk -171 71 mean 52
+   module 21:34:23.982: b13 look 2404000 mad 78 z 0 pk -171 67 mean 52
+   module 21:34:24.083: b13 look 2403500 mad 79 z 0 pk -213 67 mean 52
+   module 21:34:24.183: b13 look 2406500 mad 78 z 0 pk -250 61 mean 49
+   module 21:34:24.183: b13 look 2403500 mad 79 z 0 pk -208 69 mean 52
+   module 21:34:24.284: b13 look 2406500 mad 78 z 0 pk 43 64 mean 50
+   module 21:34:24.384: b13 look 2403500 mad 77 z 0 pk -213 71 mean 52
+   module 21:34:24.485: b13 look 2406500 mad 77 z 0 pk 42 64 mean 49
+   module 21:34:24.485: b13 29 0 sfl -107 mid -99 top 2401280 -79
+   module 21:34:24.586: b13 look 2406000 mad 79 z 0 pk -147 61 mean 50
+   module 21:34:26.493: b13 36 0 sfl -107 mid -100 top 2401280 -79
+   module 21:34:28.602: b13 33 0 sfl -107 mid -100 top 2401280 -79
+   module 21:34:30.308: b13 look 2404000 mad 83 z 0 pk -175 67 mean 52
+   module 21:34:30.409: b13 look 2404000 mad 77 z 0 pk -170 69 mean 52
+   module 21:34:30.510: b13 look 2403500 mad 80 z 0 pk -213 69 mean 52
+   module 21:34:30.610: b13 look 2406500 mad 79 z 0 pk 43 64 mean 50
+   module 21:34:30.610: b13 31 0 sfl -107 mid -100 top 2401280 -82
+   module 21:34:30.711: b13 look 2403500 mad 81 z 0 pk -213 68 mean 52
+   module 21:34:30.811: b13 look 2406500 mad 78 z 0 pk -250 60 mean 49
+   module 21:34:30.811: b13 look 2403500 mad 80 z 0 pk -225 68 mean 52
+   module 21:34:30.912: b13 look 2406500 mad 79 z 0 pk -104 61 mean 50
+   module 21:34:31.013: b13 look 2403500 mad 78 z 0 pk -219 67 mean 53
+   module 21:34:31.113: b13 look 2406500 mad 79 z 0 pk 54 62 mean 50
+   module 21:34:31.113: b13 look 2406000 mad 76 z 0 pk -8 60 mean 50
+   module 21:34:31.716: end sw=40
+   module 21:34:35.129:  BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06A sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1097 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=737 mv=8014 cal=1 nor=C46015 pam=B4 icrc=5607
+MODULE HUNG 6B1F0E1C: the watchdog ended it and the image came back up (334.5 s)
