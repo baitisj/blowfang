@@ -1,0 +1,90 @@
+{
+ "id": "mini-apps-4bd2263-a",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 25,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  },
+  {
+   "do": "mini.system",
+   "ask": "store",
+   "slot": 1,
+   "name": "SURF",
+   "module": "job:surf.m5u",
+   "sha256": "97c4635abadbc0fa3809d359a0c38a54e7d4e562951709e7f1647326b96980df"
+  },
+  {
+   "do": "mini.system",
+   "ask": "store",
+   "slot": 2,
+   "name": "RAGTIME",
+   "module": "job:ragtime.m5u",
+   "sha256": "2acafe4c185a387bf60d7b2cd151d1f61b732d0e5fbc958f6808673668cfd84f"
+  },
+  {
+   "do": "mini.system",
+   "ask": "store",
+   "slot": 3,
+   "name": "SOTTO",
+   "module": "job:sotto.m5u",
+   "sha256": "63e2872c79e2a098dc32dc3260dc3e9d43ca2403c85ed402d282387f83856a76",
+   "data": "job:sotto.ovl",
+   "data_sha256": "8e3f4ba639c55c7cad6c858bd41675a90821625e682bd08d0132d823400a2b09"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 1,
+   "seconds": 20,
+   "timeout": 50,
+   "expect": "running"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 2,
+   "seconds": 20,
+   "timeout": 50,
+   "expect": "running"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 3,
+   "seconds": 30,
+   "timeout": 60,
+   "expect": "running"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
