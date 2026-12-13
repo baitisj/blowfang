@@ -16,7 +16,8 @@
  *                   DOWN move 100 kHz, the upper PTT holds the picture, 2 AM/FM, 4/6 integration
  *
  *   -D VID_MODE=3   raw: VID_RAW bursts said word by word ("vid raw B I" + 16 words of 8 hex,
- *                   I in the low half), for the host's own receiver (tools/fstv_lines.py --raw)
+ *                   I in the low half), for the host's own receiver (tools/fstv_lines.py);
+ *                   -D VID_RAWV=1 varies the tap's set-up burst by burst ("vid rawv" lines)
  *
  *   -D VID_KHZ=2410000   the carrier         -D VID_FM=1   narrowband FM (default AM)
  *   -D VID_WORDS=12288   a burst (32 lines)  -D VID_RUN_S=60
@@ -65,6 +66,9 @@
 #endif
 #ifndef VID_RAW
 #define VID_RAW 2                        /* mode 3: bursts said raw */
+#endif
+#ifndef VID_RAWV
+#define VID_RAWV 0                       /* mode 3: vary the tap's set-up burst by burst */
 #endif
 #ifndef VID_WAIT_S
 #define VID_WAIT_S 0u                    /* after "vid ready" (one noise grab said), before the work:
@@ -270,12 +274,44 @@ static int run_strips(void) {
 static int run_raw(void) {
   uint32_t per = cap_words / VID_RAW & ~15u, t0[VID_RAW];
   int32_t tk[VID_RAW];
+#if VID_RAWV
+  /* the tap's set-up varied, burst by burst: b & 1 clears 0x1CFC7C bit 1 (btrx_dctrim's DC trim,
+     bit 4 alone makes the DMA write), b & 2 takes tap mode 0 instead of 1; the AGC readout
+     0x1CFD8C said before and after */
+  uint32_t c7c = B13_MDM(0x7Cu), d8c[VID_RAW][2];
+#endif
   for (int32_t b = 0; b < VID_RAW; b++) {
+#if VID_RAWV
+    B13_MDM(0x7Cu) = b & 1 ? (c7c & ~0x2u) | 0x10u : c7c;
+    A->delay_us(2000);
+    d8c[b][0] = B13_MDM(0x18Cu);
+    t0[b] = t2_now();
+    B13_DST = (uint32_t)(uintptr_t)(cap + (uint32_t)b * per);
+    B13_TAP = (per << 16) | (b & 2 ? 0u : 1u);
+    for (uint32_t spin = 0; B13_TAP > 0xFFFFu; spin++)
+      if (spin > 2000000u) return -2;
+    d8c[b][1] = B13_MDM(0x18Cu);
+#else
     t0[b] = t2_now();
     if (!b13_grab(cap + (uint32_t)b * per, per)) return -2;
+#endif
     tk[b] = (int32_t)(t2_now() - t0[b]);
     A->delay_us(30000);
   }
+#if VID_RAWV
+  B13_MDM(0x7Cu) = c7c;
+  for (int32_t b = 0; b < VID_RAW; b++) {
+    ln_start("vid rawv");
+    ln_kv("b", b);
+    ln_kv("c7c", (int32_t)(b & 1 ? (c7c & ~0x2u) | 0x10u : c7c));
+    ln_kv("mode", b & 2 ? 0 : 1);
+    lp = mm_put(lp, " d8c=");
+    lp = mm_hex(lp, d8c[b][0], 8);
+    *lp++ = '/';
+    lp = mm_hex(lp, d8c[b][1], 8);
+    ln_end();
+  }
+#endif
   for (int32_t b = 0; b < VID_RAW; b++) {
     uint32_t *w = cap + (uint32_t)b * per;
     ln_start("vid rawat");
