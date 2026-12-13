@@ -65,6 +65,12 @@ int ll_hci_scan_enable(u8 enable, u8 filter_duplicates);
 #ifndef BR_PREPV
 #define BR_PREPV 0                     /* 1: the set-up bits one by one, 16 variants (btrx_dctrim's steps) */
 #endif
+#ifndef BR_PREPV_FIX
+#define BR_PREPV_FIX -1                /* 0-15: BR_PREPV's one variant every time */
+#endif
+#ifndef BR_GRAB_TRIG
+#define BR_GRAB_TRIG 0                 /* with BR_GRAB_STATS: a grab whose max - min passes this also in hex */
+#endif
 #ifndef BR_PREP
 #define BR_PREP 1                      /* the probe's DMA set-up bits (btsdrprobe), put back after */
 #endif
@@ -101,7 +107,11 @@ static void br_grab(void) {
   uint32_t s00 = *m00, s7c = *m7c, sa0 = *ma0;
 #if BR_PREPV
   /* each of btrx_dctrim's set-up steps on or off in turn (two grabs, I then Q, a variant) */
+#if BR_PREPV_FIX >= 0
+  uint32_t v = (uint32_t)BR_PREPV_FIX;
+#else
   uint32_t v = ((uint32_t)br_grabs >> 1) & 15u;
+#endif
   if (v & 1u) *m7c = *m7c | 0x02u;
   if (v & 2u) *m7c = *m7c | 0x10u;
   if (v & 4u) *ma0 = sa0 | 0x10000u;
@@ -132,28 +142,51 @@ static void br_grab(void) {
 #if BR_GRAB_STATS
   {
     /* the words' 16-bit halves as samples: mean, mean absolute deviation, min, max */
-    int32_t sum = 0, mn = 32767, mx = -32768;
+    int32_t sum = 0, mn = 32767, mx = -32768, z = 0;
     for (uint32_t i = 0; i < BR_GRAB_WORDS; i++) {
       int32_t a = (int16_t)(br_buf[i] & 0xFFFFu), b = (int16_t)(br_buf[i] >> 16);
+      if (BR_GRAB_TRIG && br_buf[i] == 0u) {   /* a word the DMA never wrote */
+        z++;
+        continue;
+      }
       sum += a + b;
       if (a < mn) mn = a;
       if (b < mn) mn = b;
       if (a > mx) mx = a;
       if (b > mx) mx = b;
     }
-    int32_t mean = sum / (int32_t)(2u * BR_GRAB_WORDS), dev = 0;
+    int32_t used = (int32_t)BR_GRAB_WORDS - z;
+    if (used < 1) used = 1;
+    int32_t mean = sum / (2 * used), dev = 0;
     for (uint32_t i = 0; i < BR_GRAB_WORDS; i++) {
+      if (BR_GRAB_TRIG && br_buf[i] == 0u) continue;
       int32_t a = (int16_t)(br_buf[i] & 0xFFFFu) - mean, b = (int16_t)(br_buf[i] >> 16) - mean;
       dev += (a < 0 ? -a : a) + (b < 0 ? -b : b);
     }
 #if BR_PREPV
+#if BR_PREPV_FIX >= 0
+    p = mm_int(mm_put(p, " v"), BR_PREPV_FIX);
+#else
     p = mm_int(mm_put(p, " v"), (int32_t)(((uint32_t)br_grabs >> 1) & 15u));
 #endif
+#endif
     p = mm_int(mm_put(p, " mean "), mean);
-    p = mm_int(mm_put(p, " mad10 "), dev * 10 / (int32_t)(2u * BR_GRAB_WORDS));
+    p = mm_int(mm_put(p, " mad10 "), dev * 10 / (2 * used));
+#if BR_GRAB_TRIG
+    p = mm_int(mm_put(p, " z "), z);
+#endif
     p = mm_int(mm_put(p, " min "), mn);
     p = mm_int(mm_put(p, " max "), mx);
     line(t);
+#if BR_GRAB_TRIG
+    if (mx - mn > BR_GRAB_TRIG) {
+      for (uint32_t i = 0; i < BR_GRAB_WORDS; i += 32u) {
+        p = mm_hex(mm_put(t, "brw "), i, 3);
+        for (uint32_t k = 0; k < 32u; k++) p = mm_hex(mm_put(p, " "), br_buf[i + k], 8);
+        line(t);
+      }
+    }
+#endif
   }
 #else
   line(t);
