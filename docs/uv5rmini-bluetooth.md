@@ -403,4 +403,10 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   its gain spans 20-55 and its AGC index 19-27 every second, quiet or not (the one read a second
   of earlier runs always met 0x531B). `btagc_init` changed nothing (0x1CFD80-94 already held its
   values). The spread alone does not follow the Pluto; each second's mean (" g10= a10=") and the
-  AGC index's share per step 18-29 (" h=" per mille) come next, to see whether the distribution does.
+  AGC index's share per step 18-29 (" h=" per mille).
+  Run mini-btpkt37hi-e: the word sits at AGC index 19 and gain ~27 for 99.9% of reads with no
+  Pluto, and 98.8% with it; the other 1.1% (indices 20-23 and 27, during packets) are the same at
+  -10 and -20 (10 dB apart at the Pluto's own receiver). **No level follows the antenna** under the
+  LE layer: its receiver runs at one gain and steps only briefly on a packet. A level-per-MHz band
+  scope has nothing to read here; what the receiver does give is a count of packets it
+  synchronises to (and 0x1CFC18, likely each packet's frequency offset).
