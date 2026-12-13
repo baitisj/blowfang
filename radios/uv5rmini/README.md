@@ -485,13 +485,13 @@ Asked by Jeff on 2026-12-12: the radio starts in `0 ARENA` (the receiver, taking
 the cable as before), and MENU held a second, from anywhere, opens a launcher of apps kept in the
 radio's own 2 MB SPI flash.
 
-**Every power-on.** A trial image stamped 3 (odd, plus `TRIAL_BOOT_SYSTEM`, `core/jl.h`) starts
+**Every power-on.** A trial image stamped 5 (odd, plus `TRIAL_BOOT_SYSTEM`, `core/jl.h`) starts
 the system image at every power-on, not only after an update (`core/trial_auto.c`). The ways
 back need no tools: EXIT held at power-on starts N39, and the trial entry leaves a `BOOTING`
 record (0x5AB3) in RAM that the system image wipes once it has run three seconds, so an image
 that dies or hangs into the watchdog before that leaves the record, and the restart after it
 starts N39 once. Stamp 1 takes no notice of that record. Staging: `stage_trial.py --boot` makes
-`trial3-SHA.ufw` in trial image 1's place.
+`trial5-SHA.ufw` in trial image 1's place.
 
 **The launcher.** MENU held a second opens it, on the image's own screen or inside a running
 module (the image keeps MENU from the module, asks it to stop, and opens the launcher when it
@@ -524,7 +524,7 @@ image is 30 KB, its statics 16.5 KB, the shared place 35.7 KB, and 7.7 KB of the
 
 The simulator (`--apps`) keeps two apps and a data blob, walks every refusal, runs the apps
 by `BFMA` and from the launcher, stops one with MENU held, and wipes one; `--nor-dirty` gives a
-megabyte that is neither blank nor the store's. The core's harness runs stamp 3 at power-on,
+megabyte that is neither blank nor the store's. The core's harness runs stamp 5 at power-on,
 after a `BOOTING` record, and with EXIT held.
 
 ## mod/: RAM modules (MIT)

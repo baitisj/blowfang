@@ -134,7 +134,7 @@ typedef struct { u32 control_io_tx; u32 control_io_rx; u32 control_baud; u32 con
 #define TRIAL_WHY_BOOT     0xBF04u
 /* a trial stamp with this bit starts the system image at power-on, not the other firmware
  * (EXIT held at power-on still gives the other firmware) */
-#define TRIAL_BOOT_SYSTEM  2u
+#define TRIAL_BOOT_SYSTEM  4u   /* (not 2: trial image 2 has stamp 2) */
 #define UPDATE_PARAM_MAGIC 0x5441u
 extern u32 UPDATA_BEG;                       /* linker symbol: 0x2FF80 */
 #define UPDATA_FLAG_ADDR ((UPDATA_PARM *)((u32)&UPDATA_BEG + 8u))

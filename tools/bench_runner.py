@@ -1618,7 +1618,7 @@ def check_mini_stage(step, what, problems):
     if not (isinstance(step.get("battery"), str) and 0 < len(step["battery"].strip()) <= 200):
         problems.append(f"{what}: battery: Jeff's word on the battery, 1-200 characters (it goes into the flash jobs)")
     if "boot" in step and not isinstance(step["boot"], bool):
-        problems.append(f"{what}: boot: true or false (true: trial image 3, the system image at every power-on)")
+        problems.append(f"{what}: boot: true or false (true: trial image 5, the system image at every power-on)")
 
 
 USB_IDS_RE = re.compile(r"[0-9a-f]{4}:[0-9a-f]{4}")
@@ -2090,7 +2090,7 @@ def mini_stage_step(ctx, step, env, timeout):
     pinned N39 image if hamlet has none, builds the two trial images under
     ~/blowfang-work/uv5rmini/images and writes the flash jobs under
     ~/blowfang-work/runs/mini-trial-COMMIT (each a local submit, on Jeff's go); "boot": true
-    stamps the odd image 3 (image 10 on: the system image at every power-on)"""
+    stamps the odd image 5 (image 10 on: the system image at every power-on)"""
     core = os.path.expanduser(step["core"])
     if not os.path.isfile(core):
         raise Refused(f"no {core}")
@@ -5112,7 +5112,7 @@ def sample_jobs(tmp, co, key):
         ("Mini: an image outside its folder", J("bad-minipath", {"do": "mini.flash", "kind": "trial", "image": "../x.ufw", "sha256": "1" * 64, "commit": "ccfa9b7", "battery": "full"}, freq_mhz="bench"), False),
         ("Mini: an armed wait whose timeout ends inside it", J("bad-miniwait", {"do": "mini.identify", "wait_s": 2400}, freq_mhz="bench", minutes=55), False),
         ("Mini: staging the trial from a built core", J("ok-ministage", {"do": "mini.stage", "core": "/tmp/core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full"}, freq_mhz="bench"), True),
-        ("Mini: staging image 10's trial (stamp 3)", J("ok-ministageboot", {"do": "mini.stage", "core": "/tmp/core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full", "boot": True}, freq_mhz="bench"), True),
+        ("Mini: staging image 10's trial (stamp 5)", J("ok-ministageboot", {"do": "mini.stage", "core": "/tmp/core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full", "boot": True}, freq_mhz="bench"), True),
         ("Mini: staging with boot not a yes or no", J("bad-ministageboot", {"do": "mini.stage", "core": "/tmp/core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full", "boot": "yes"}, freq_mhz="bench"), False),
         ("Mini: staging without the core's sha256", J("bad-ministage", {"do": "mini.stage", "core": "/tmp/core.bin", "commit": "ccfa9b7", "battery": "Jeff: full"}, freq_mhz="bench"), False),
         ("Mini: telemetry with an option", J("bad-minidiag", {"do": "mini.diag", "args": ["--raw"]}, freq_mhz="bench"), False),

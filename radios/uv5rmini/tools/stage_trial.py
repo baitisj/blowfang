@@ -105,7 +105,7 @@ def main():
     ap.add_argument("--unkeyed", action="store_true",
                     help="stage such an image without a key: it will refuse every module")
     ap.add_argument("--boot", action="store_true",
-                    help="the odd image's stamp 3: the system image starts at every power-on (image 10 on)")
+                    help="the odd image's stamp 5: the system image starts at every power-on (image 10 on)")
     a = ap.parse_args()
     short = a.commit[:7]
     images = os.path.join(a.work, "uv5rmini", "images")
@@ -148,7 +148,7 @@ def main():
 
     made = {}
     for stamp in (1, 2):
-        real = 3 if stamp == 1 and a.boot else stamp     # TRIAL_BOOT_SYSTEM with the odd stamp
+        real = 5 if stamp == 1 and a.boot else stamp     # TRIAL_BOOT_SYSTEM with the odd stamp
         ufw, _, facts = mi.trial(base, core, real)
         ok, text = mi.check_trial(base, ufw)
         if not ok:
