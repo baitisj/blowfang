@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 344,
+  "sha256": "1a71652cf2b42fc8310da6752c3c21fa8e0f646b7084a6d74af8f71b81239fe1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-cpu-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 842,
+  "sha256": "d7b4ca54481819ea8e7ecd81c5223428a4148891023cdc6d8831b5da81929680",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-cpu-a/mini-system.out"
+ }
+]
