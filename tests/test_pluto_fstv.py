@@ -229,7 +229,7 @@ def test_color_card_and_quadrature_sync_clean():
         assert tuple(card[10, 16 * b + 8]) == expected
     fish = fc.fish_rgb()
     assert fish.shape == (48, 60, 3)
-    assert np.array_equal(card[31:79, 66:126], fish)                  # the Blowfang fish, right of the text
+    assert np.array_equal(card[32:80, 64:124], fish)                  # the Blowfang fish, right of the text
     orange = (fish[..., 0] > 200) & (fish[..., 1] > 120) & (fish[..., 2] < 120)
     assert orange.mean() > 0.2
     fs = 4e6

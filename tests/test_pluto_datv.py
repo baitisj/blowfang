@@ -105,3 +105,17 @@ def test_datv_transmit_checks(monkeypatch):
     monkeypatch.setattr(pl, "JEFF_OK", None)
     with pytest.raises(SystemExit):
         pl.cmd_datv(a)
+
+
+def test_dxt1_encoder_quality():
+    """the encoder fits each block's two colours to what the Mini draws: the card comes back near
+    32 dB PSNR (luminance ends alone gave 24.6 dB), and a decode of its own strips is exact"""
+    card = fc.test_card_color()
+    strips = dv.dxt1_encode_frame(card)
+    assert strips.shape == (dv.STRIPS_PER_FRAME, dv.PKT_PAYLOAD_BYTES)
+    pic = np.concatenate([dv.dxt1_decode_strip(bytes(s)) for s in strips]).astype(float)
+    mse = np.mean((card.astype(float) - pic) ** 2)
+    assert 10 * np.log10(255 ** 2 / mse) > 31.0
+    grey = np.repeat(np.linspace(0, 255, fc.W, dtype=np.uint8)[None, :], fc.H, 0)
+    g = np.concatenate([dv.dxt1_decode_strip(bytes(s)) for s in dv.dxt1_encode_frame(grey)])
+    assert np.abs(g.astype(int) - grey[..., None]).max() <= 8          # a smooth ramp stays smooth
