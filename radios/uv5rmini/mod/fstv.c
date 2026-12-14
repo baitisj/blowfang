@@ -535,7 +535,6 @@ static int run_sweep(void) {
 /* ---- 2: live on the glass ---- */
 #if VID_MODE == 2
 static int16_t acc[FV_H][FV_W];          /* fv_raw pixels integrated (fv_acc); row unseen: [0] -32768 */
-static int16_t xr[FV_W];
 static int32_t g_lo, g_hi = 1;
 
 #if VID_LCD
@@ -776,12 +775,7 @@ static int run_live(void) {
         }
         if (lnum < FV_FIRST || lnum > FV_LAST) continue;
         int r = (lnum - FV_FIRST) / 2;
-        fv_raw((const uint16_t *)cap, n, &sy, i, xr);
-        if (acc[r][0] == -32768) {
-          for (int x = 0; x < FV_W; x++) acc[r][x] = xr[x];
-        } else {
-          fv_acc(acc[r], xr, integ);
-        }
+        fv_raw_acc((const uint16_t *)cap, n, &sy, i, acc[r], integ, acc[r][0] == -32768);
         if (r < r0) r0 = r;
         if (r > r1) r1 = r;
       }

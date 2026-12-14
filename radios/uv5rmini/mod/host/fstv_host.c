@@ -237,8 +237,17 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
         CHECK(x[p] == g, "fv_raw line %d px %d: %d vs %d", i, p, x[p], g);
         if (x[p] != g) break;
       }
-      if (acc[r][0] == -32768) memcpy(acc[r], x, sizeof x);
-      else fv_acc(acc[r], x, k);
+      {                                  /* fv_raw_acc (the radio's one pass) = fv_raw then fv_acc */
+        int16_t ref[FV_W], one[FV_W];
+        int first = acc[r][0] == -32768;
+        memcpy(ref, acc[r], sizeof ref);
+        if (first) memcpy(ref, x, sizeof x);
+        else fv_acc(ref, x, k);
+        memcpy(one, acc[r], sizeof one);
+        fv_raw_acc((const uint16_t *)buf, n, &sy, i, one, k, first);
+        CHECK(FV_PX_SMOOTH == 0 || !memcmp(one, ref, sizeof ref), "fv_raw_acc differs from fv_raw + fv_acc, line %d", i);
+        memcpy(acc[r], FV_PX_SMOOTH ? ref : one, sizeof ref);
+      }
     }
   }
   int32_t lo, hi;

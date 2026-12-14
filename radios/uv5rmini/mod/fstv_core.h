@@ -637,6 +637,51 @@ __attribute__((unused)) static void fv_acc(int16_t *acc, const int16_t *x, int k
   }
 }
 
+/* fv_raw then fv_acc in one pass, straight into the integrated row (no row in between): the
+   same numbers when the line sits inside the burst (else the two steps). first: the row takes
+   the line as it is */
+#ifndef FV_PX_SMOOTH
+#define FV_PX_SMOOTH 1                   /* 1: a pixel is the mean of two points 0.6 sample apart (as fv_raw); 0: one */
+#endif
+__attribute__((unused)) static void fv_raw_acc(const uint16_t *env, int n, const fv_sync_t *s, int32_t i,
+                                               int16_t *acc, int k, int first) {
+  static uint16_t pq[FV_W];
+  int32_t base = s->edge_q + i * FV_LINE_Q + FV_ACT_Q;
+  if (!pq[FV_W - 1])
+    for (int p = 0; p < FV_W; p++) pq[p] = (uint16_t)(((int64_t)(2 * p + 1) * FV_ACT_LEN_Q) / (2 * FV_W));
+  if (base - 80 < 0 || base + pq[FV_W - 1] + 80 >= ((int32_t)(n - 1) << 8)) {
+    int16_t x[FV_W];
+    fv_raw(env, n, s, i, x);
+    if (first)
+      for (int p = 0; p < FV_W; p++) acc[p] = x[p];
+    else
+      fv_acc(acc, x, k);
+    return;
+  }
+  int32_t blank4 = s->blank * 4, half = (1 << k) >> 1;
+  for (int p = 0; p < FV_W; p++) {
+#if FV_PX_SMOOTH
+    int32_t q0 = base + pq[p] - 80, q1 = q0 + 160;
+    const uint16_t *e0 = env + (q0 >> 8), *e1 = env + (q1 >> 8);
+    int32_t f0 = q0 & 255, f1 = q1 & 255;
+    int32_t v = (((e0[0] * (256 - f0) + e0[1] * f0) >> 8) + ((e1[0] * (256 - f1) + e1[1] * f1) >> 8)) >> 1;
+#else
+    int32_t q = base + pq[p];
+    const uint16_t *e = env + (q >> 8);
+    int32_t v = e[0] + (((e[1] - e[0]) * (q & 255)) >> 8);
+#endif
+    int32_t g = blank4 - v * 4;
+    g = g < -32767 ? -32767 : g > 32767 ? 32767 : g;
+    if (first) {
+      acc[p] = (int16_t)g;
+    } else {
+      int32_t a = acc[p];
+      acc[p] = (int16_t)(a + ((g - a + half) >> k));
+    }
+  }
+}
+
+
 /* the display's grey for integrated pixels: mean - 2 sd .. mean + 2 sd of what the rows hold
    (rows with nothing yet left out: their first pixel is -32768) */
 __attribute__((unused)) static void fv_levels(const int16_t *acc, int n, int32_t *lo, int32_t *hi) {
