@@ -1,0 +1,63 @@
+2026-12-14T16:25:46Z job mini-13cm-vid-w6a by fstv, checkout /home/baitisj/blowfang-work/worktrees/inbox-ee9b8bfa0c28 at ee9b8bfa0c287af5fdf406e4a636d97570948c24
+2026-12-14T16:25:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ee9b8bfa0c28/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-14T16:25:46Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=6024 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T16:25:46Z   {
+2026-12-14T16:25:46Z    "bat": "740",
+2026-12-14T16:25:46Z    "batt_mv": 8047,
+2026-12-14T16:25:46Z    "batt_n8": 185,
+2026-12-14T16:25:46Z    "batt_raw": 740,
+2026-12-14T16:25:46Z    "bop": "245",
+2026-12-14T16:25:46Z    "build": 10,
+2026-12-14T16:25:46Z    "bus": "0A",
+2026-12-14T16:25:46Z    "cal": "1",
+2026-12-14T16:25:46Z    "dbm_est": -120,
+2026-12-14T16:25:46Z    "hz": "440850000",
+2026-12-14T16:25:46Z    "icrc": "5607",
+2026-12-14T16:25:46Z    "key": "FF",
+2026-12-14T16:25:46Z    "keys": "none",
+2026-12-14T16:25:46Z    "lcdfault": "0",
+2026-12-14T16:25:46Z    "lv": "06C",
+2026-12-14T16:25:46Z    "mod": "4",
+2026-12-14T16:25:46Z    "mon": "0",
+2026-12-14T16:25:46Z    "ms": "6024",
+2026-12-14T16:25:46Z    "mv": "8047",
+2026-12-14T16:25:46Z    "nor": "C46015",
+2026-12-14T16:25:46Z    "pa_most": 180,
+2026-12-14T16:25:46Z    "pam": "B4",
+2026-12-14T16:25:46Z    "ptt": "0",
+2026-12-14T16:25:46Z    "r30": "BFF1",
+2026-12-14T16:25:46Z    "rf": "4829",
+2026-12-14T16:25:46Z    "rf_chip_ok": true,
+2026-12-14T16:25:46Z    "spi": "41BB07FF",
+2026-12-14T16:25:46Z    "spi_id": "83760F",
+2026-12-14T16:25:46Z    "sq": "0",
+2026-12-14T16:25:46Z    "tkf": "0",
+2026-12-14T16:25:46Z    "tune": "1",
+2026-12-14T16:25:46Z    "tx_power_ok": 1,
+2026-12-14T16:25:46Z    "wd": "1C"
+2026-12-14T16:25:46Z   }
+2026-12-14T16:25:46Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=6024 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T16:25:46Z step 1 (mini.system) rc=0
+2026-12-14T16:25:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ee9b8bfa0c28/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-14T16:25:59Z   NO MODULE RUNNING: nothing answered the stop
+2026-12-14T16:25:59Z step 2 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
+2026-12-14T16:25:59Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ee9b8bfa0c28/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-w6a/fstv2_color5m.m5u 400
+2026-12-14T16:26:01Z step 3 (mini.system) rc=0
+2026-12-14T16:27:03Z seen /vid ready/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-w6a/mini-system.out
+2026-12-14T16:27:03Z step 4 (wait) rc=0
+2026-12-14T16:27:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ee9b8bfa0c28/tools/pluto_bench.py --as fstv --jeff-ok mini-13cm-vid-w6a fstv --hz 2410000000 --mode color --gain 0 --amp 0.9 --seconds 110.5 --video /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-w6a/wacky-wabbit-3-565.npz --check 0.5 --out /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-w6a/ref3
+outside 70 cm under Jeff's OK, job mini-13cm-vid-w6a: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB) since Jeff 2026-12-14 08:48Z ("Let's change the rules": the FSTV picture only reached a few inches at -10)
+fstv: clip, color, 6642 fields of 16.637 ms, 117.9 s on 2410000000 Hz (LO 2410000000.0), gain 0.0 dB, amp 0.9 (+5.1 dB), RF on, own RX check 0.5 s
+start 16:27:05Z
+end 16:29:04Z: 117.9 s of signal in 119.2 s (kept up)
+fstv check: fstv rx: 500.0 ms, 6550 H-syncs, line 63.500 us, jitter 3.062 us, 27 V-syncs, 26 fields, lock 65%, bars [4, 1, 1, 4, 7, 6, 20, 53]
+2026-12-14T16:29:06Z step 5 (pluto) rc=0
+2026-12-14T16:29:06Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ee9b8bfa0c28/tools/pluto_bench.py --as fstv --jeff-ok mini-13cm-vid-w6a fstv --hz 2410000000 --mode color --gain 0 --amp 0.9 --seconds 110.5 --video /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-w6a/wacky-wabbit-4-565.npz
+outside 70 cm under Jeff's OK, job mini-13cm-vid-w6a: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB) since Jeff 2026-12-14 08:48Z ("Let's change the rules": the FSTV picture only reached a few inches at -10)
+fstv: clip, color, 6642 fields of 16.637 ms, 117.9 s on 2410000000 Hz (LO 2410000000.0), gain 0.0 dB, amp 0.9 (+5.1 dB), RF on
+start 16:29:08Z
+end 16:31:07Z: 117.9 s of signal in 119.0 s (kept up)
+2026-12-14T16:31:07Z step 6 (pluto) rc=0
+2026-12-14T16:32:33Z seen /vid end/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-w6a/mini-system.out
+2026-12-14T16:32:33Z step 7 (wait) rc=0
+2026-12-14T16:32:33Z job mini-13cm-vid-w6a done
