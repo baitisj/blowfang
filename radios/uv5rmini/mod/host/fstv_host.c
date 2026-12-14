@@ -201,6 +201,7 @@ static void measure(uint8_t pic[FV_H][FV_W], int bars[8], int *on, int *offc) {
 }
 
 static int sim_bars[8], sim_on, sim_off;
+static int sim_mode = FV_AM;
 static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
   static uint8_t pic[FV_H][FV_W], pic2[FV_H][FV_W];
   static int16_t acc[FV_H][FV_W], x[FV_W];
@@ -213,7 +214,7 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
     rng = rng * 1664525u + 1013904223u;
     long start = (long)((rng >> 4) % FIELD);
     tap(buf, BURST, start, amp, noise, 0, 23e3);
-    int n = fv_front(buf, BURST, FV_AM);
+    int n = fv_front(buf, BURST, sim_mode);
     fv_sync((const uint16_t *)buf, n, &sy, prof);
     if (!sy.ok) continue;
     ok++;
@@ -250,6 +251,7 @@ int main(int argc, char **argv) {
   const char *pgm = 0;
   for (int a = 1; a < argc; a++) {
     if (!strcmp(argv[a], "--pgm") && a + 1 < argc) pgm = argv[++a];
+    else if (!strcmp(argv[a], "--coh")) sim_mode = FV_AMC;
     else if (!strcmp(argv[a], "--sim") && a + 4 < argc)
       return sim(atof(argv[a + 1]), atof(argv[a + 2]), atoi(argv[a + 3]), atoi(argv[a + 4]), a + 5 < argc ? argv[a + 5] : 0);
     else if (!strcmp(argv[a], "--words") && a + 1 < argc) {

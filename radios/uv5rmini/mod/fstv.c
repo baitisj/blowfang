@@ -75,7 +75,8 @@
 #define VID_RAWV 0                       /* mode 3: vary the tap's set-up burst by burst */
 #endif
 #ifndef VID_SWEEP
-#define VID_SWEEP 0                      /* mode 4: 0 MDM_24, 1 WLA2/WLA3 RX preset and PGA bits */
+#define VID_SWEEP 0                      /* mode 4: 0 MDM_24, 1 WLA2/WLA3 RX preset and PGA bits,
+                                            2 the carrier's offset from the LO, then WLA20 */
 #endif
 #ifndef VID_SWEEP_N
 #define VID_SWEEP_N 40                   /* mode 4: bursts a variant */
@@ -384,6 +385,29 @@ static int run_sweep(void) {
       w2,
       w2,
   };
+#elif VID_SWEEP == 2
+  /* the carrier's offset from the LO (k x 250 kHz: does the ramp follow the LO, i.e. a DC servo
+     in the analog chain?), then WLA20 (the AGC/sequencer word b13_open zeroes) as JieLi writes it */
+  static const int8_t ifk[SW_N] = {
+      6,
+      3,
+      9,
+      2,
+      -6,
+      4,
+      6,
+      6,
+      6,
+      6,
+      6,
+  };
+  volatile uint32_t *reg[SW_N];
+  const uint32_t w20 = B13_WLA(20);
+  uint32_t val[SW_N];
+  for (int v = 0; v < SW_N; v++) reg[v] = &B13_WLA(20), val[v] = w20;
+  val[6] = 0xFF4FFFFEu;
+  val[7] = 0xFFFFFFFEu;
+  val[8] = 0x00B00000u;
 #else
   volatile uint32_t *reg[SW_N];
   uint32_t c24 = B13_MDM(0x24u);
@@ -408,6 +432,9 @@ static int run_sweep(void) {
     for (int j = 0; j < FV_PROF; j++) sw_sum[j] = 0;
     uint32_t keep = *reg[v];
     *reg[v] = val[v];
+#if VID_SWEEP == 2
+    b13_tune(VID_KHZ - 250u * (uint32_t)(int32_t)ifk[v]);
+#endif
     A->delay_us(2000);
     for (int b = 0; b < VID_SWEEP_N; b++) {
       B13_DST = (uint32_t)(uintptr_t)cap;
@@ -417,6 +444,9 @@ static int run_sweep(void) {
           *reg[v] = keep;
           return -2;
         }
+#if VID_SWEEP == 2
+      if (ifk[v] != 6) fv_retune(cap, (int)words, ifk[v]);
+#endif
       int n = fv_front(cap, (int)words, FV_AM);
       fv_sync((const uint16_t *)cap, n, &sy, prof);
       zs += sy.z10;
@@ -433,6 +463,9 @@ static int run_sweep(void) {
       }
     }
     *reg[v] = keep;
+#if VID_SWEEP == 2
+    b13_tune(VID_KHZ - FV_IF / 1000u);
+#endif
     A->delay_us(2000);
     ln_start("vid sweep");
     ln_kv("v", v);
@@ -441,6 +474,9 @@ static int run_sweep(void) {
     lp = mm_put(lp, " val=");
     lp = mm_hex(lp, val[v], 8);
     ln_kv("mode", v == SW_N - 2 ? 0 : 1);
+#if VID_SWEEP == 2
+    ln_kv("ifk", ifk[v]);
+#endif
     ln_kv("lines", got);
     ln_kv("z", zs / VID_SWEEP_N);
     ln_end();

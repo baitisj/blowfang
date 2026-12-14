@@ -45,11 +45,15 @@
 #define FV_ACT_Q 7219                    /* 9.4 us x 3 MS/s x 256: sync edge to the first pixel */
 #define FV_ACT_LEN_Q 40397               /* 52.6 us x 3 MS/s x 256: the 128 pixels */
 #define FV_MAX_LINES 64                  /* lines a burst may hold, for the per-line table */
-#define FV_Z10_MIN 60                    /* a sync this many deviations (x10) over the noise is real */
+#define FV_Z10_MIN 60
+#ifndef FV_COH_SH
+#define FV_COH_SH 3                      /* FV_AMC's phase smoothing: 2^3 samples (2.7 us) */
+#endif                    /* a sync this many deviations (x10) over the noise is real */
 
 enum {
   FV_AM = 0,
   FV_FM = 1,
+  FV_AMC = 2,                            /* AM detected coherently: on the carrier's own phase */
 };
 
 /* the half-band's taps (Kaiser beta 4, Q15, sum 32768): the centre, then offsets 1, 3, .. 15 */
@@ -112,6 +116,7 @@ __attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
     w[n] = fv_pack(a, b);
   }
   n_out = (nw - FV_TAPS) / 2 + 1;
+  int32_t ci = 0, cq = 0, ui = 1 << 14, uq = 0;   /* the carrier's phasor (x 2^5) and its unit (Q14) */
   for (int m = 0; m < n_out; m++) {
     const uint32_t *c = w + 2 * m + FV_HALF;
     int32_t oi = fv_c0 * fv_i(c[0]), oq = fv_c0 * fv_q(c[0]);
@@ -130,6 +135,23 @@ __attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
       env[m] = (uint16_t)(v < 0 ? 0 : v > 65535 ? 65535 : v);
       pi = oi;
       pq = oq;
+    } else if (mode == FV_AMC) {
+      /* the carrier is a clean line: its phase from the output itself, smoothed over ~32 samples
+         (11 us), and the output projected on it. Linear in the carrier's amplitude with half the
+         noise, where the envelope at ~0 dB CNR is mostly the noise's own (noise bias, small-
+         signal suppression): averaging over fields then works as it should */
+      ci += oi - (ci >> FV_COH_SH);
+      cq += oq - (cq >> FV_COH_SH);
+      if (!(m & 3)) {
+        int32_t ai = fv_abs(ci), aq = fv_abs(cq);
+        int32_t mag = ai > aq ? ai + ((3 * aq) >> 3) : aq + ((3 * ai) >> 3);
+        if (mag > 0) {
+          ui = (int32_t)(((int64_t)ci << 14) / mag);
+          uq = (int32_t)(((int64_t)cq << 14) / mag);
+        }
+      }
+      int32_t v = (int32_t)((((int64_t)oi * ui + (int64_t)oq * uq) >> 14)) + 16384;
+      env[m] = (uint16_t)(v < 0 ? 0 : v > 65535 ? 65535 : v);
     } else {
       int32_t ai = fv_abs(oi), aq = fv_abs(oq);
       int32_t v = ai > aq ? ai + ((3 * aq) >> 3) : aq + ((3 * ai) >> 3);
@@ -137,6 +159,45 @@ __attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
     }
   }
   return n_out;
+}
+
+/* the carrier at k x 250 kHz (k -11..11) instead of fs/4: the samples turned back by a table
+   (24 steps a turn), then fv_front's filter as if at fs/4. For trying other offsets from the LO */
+static const int16_t fv_cos24[24] = {
+    16384,
+    15826,
+    14189,
+    11585,
+    8192,
+    4240,
+    0,
+    -4240,
+    -8192,
+    -11585,
+    -14189,
+    -15826,
+    -16384,
+    -15826,
+    -14189,
+    -11585,
+    -8192,
+    -4240,
+    0,
+    4240,
+    8192,
+    11585,
+    14189,
+    15826,
+};
+__attribute__((unused)) static void fv_retune(uint32_t *w, int nw, int k) {
+  /* turn back by k x 250 kHz, then forward by 1.5 MHz (6 steps): the carrier lands at fs/4 */
+  int step = (6 - k) % 24;
+  if (step < 0) step += 24;
+  for (int n = 0, ph = 0; n < nw; n++, ph = (ph + step) % 24) {
+    int32_t i = fv_i(w[n]), q = fv_q(w[n]);
+    int32_t c = fv_cos24[ph], sn = fv_cos24[(ph + 18) % 24];   /* sin = cos(x - 90 deg) */
+    w[n] = fv_pack((i * c - q * sn) >> 14, (i * sn + q * c) >> 14);
+  }
 }
 
 typedef struct {
