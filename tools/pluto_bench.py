@@ -1023,17 +1023,61 @@ FSTV_CHECK_IF = {
 }
 
 
-def fstv_chunks(ident, fields, n):
-    """the MCW ID, n fields, the ID again: int16 IQ bytes (each distinct field packed once)"""
-    yield from iq_chunks(ident, rate=FSTV_RATE)
-    packed = {}
-    for k in range(n):
-        i = fields.picture(k)
-        if i not in packed:
-            if len(packed) > 64:
-                packed.clear()
-            packed[i] = iq_bytes(fields.field(k))
-        yield packed[i]
+# fields packed ahead of the stream by fstv_chunks' worker (about 0.5 s of picture): a clip's new
+# picture takes ~25 ms to make, and made in line with the writes it left that much dead air on
+# every one (runs mini-13cm-vid-r4f, r5l: 137 s of signal took 173 s, and the Mini lost its
+# line timing at each gap)
+FSTV_AHEAD = 32
+
+
+def fstv_chunks(ident, fields, n, ahead=FSTV_AHEAD):
+    """the MCW ID, n fields, the ID again: int16 IQ bytes (each distinct field packed once). The
+    fields are made and packed by a worker thread up to `ahead` fields before they are sent, so
+    a clip's new pictures cost no air time (numpy's FFTs let the writer run meanwhile). The worker
+    starts before the ID, so the queue is full when the picture starts"""
+    import queue
+    import threading
+    q = queue.Queue(maxsize=max(1, ahead))
+    stop = threading.Event()
+
+    def put(x):
+        while not stop.is_set():
+            try:
+                q.put(x, timeout=0.2)
+                return True
+            except queue.Full:
+                pass
+        return False
+
+    def work():
+        packed = {}
+        try:
+            for k in range(n):
+                i = fields.picture(k)
+                if i not in packed:
+                    if len(packed) > 64:
+                        packed.clear()
+                    packed[i] = iq_bytes(fields.field(k))
+                if not put(packed[i]):
+                    return
+            put(None)
+        except BaseException as e:      # handed to the writer, raised there
+            put(e)
+
+    t = threading.Thread(target=work, name="fstv-fields", daemon=True)
+    t.start()                           # the queue fills while the ID goes out
+    try:
+        yield from iq_chunks(ident, rate=FSTV_RATE)
+        while True:
+            x = q.get()
+            if x is None:
+                break
+            if isinstance(x, BaseException):
+                raise x
+            yield x
+    finally:
+        stop.set()
+        t.join(timeout=5)
     yield from iq_chunks(ident, rate=FSTV_RATE)
 
 

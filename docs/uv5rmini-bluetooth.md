@@ -507,6 +507,24 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   receive drift is under what this bench can see (~0.01 ppm in 2.5 min); a 13 cm WSPR test needs
   a steadier source than a cold Pluto. The tap writes each burst time-reversed (FSTV thread, run
   mini-13cm-vid-n); this estimator works inside one burst and reads the same either way.
+- **13 cm USB and LSB** (`mod/b13ssb.c` probe, runs mini-13cm-ssb-a..j; SURF `b13_listen`,
+  runs mini-13cm-ssb-h2..h11; Pluto carrier 2405 -10): back-to-back 375-word grabs (every 5th
+  word summed) give an unbroken 16 kHz stream. Near the LO it is rank-1 (a carrier 600 Hz off
+  and its mirror equal to 0.1 dB, run c; image 0 dB to 46 kHz, 7.5 dB at 1.5 MHz, run d), and a
+  1.5 MHz low IF fails on the re-arm jitter (~1 us, run e), so the LO is tuned 4 kHz under the
+  sideband's middle for USB (over it for LSB): (-j)^n or j^n, 1 3 3 1 and every other point
+  make 8 kHz, then `ssb_point`. The receiver's image then falls 5-8 kHz beyond the dial on the
+  far side, not on the other sideband (run g2: carrier 1 kHz over the dial heard on USB only,
+  1 kHz under on LSB only, 10 kHz off on neither). Any break in the stream turns the carrier's
+  phase (a click, and the other sideband back): the image's key scan (0.54 ms) and `M->poll`
+  (which scans the keys too when the module hasn't for 100 ms) each made a late grab. SURF
+  reads the key matrix by hand, clears the watchdog itself and polls every 5 s, and does each
+  chore after a grab that makes no 8 kHz point; a symmetric FIR and an unrolled sum left 30% of
+  a grab's time spare (lates 45 -> 0 every 2 s, runs h5-h9). With the Mini right beside the
+  Pluto at -10, the other sideband still sits ~10 dB under the wanted one, where a host model
+  of the same arithmetic gives 57 dB even with a full image; at -20 and -30 it is down at the
+  noise floor (run h11), so it looks like the receiver overloading on a carrier 1.5 kHz from
+  its zero IF. The grabs come at ~15.63 kHz, not 16: the dial reads ~2% of its offset off.
 - **I/Q estimator** (`-D BR_EST=1`, run mini-btpkthi-f): the block at 0x1CFDC0 already holds
   `btrx_iqtrim`'s set-up (0x23230120) after JieLi's calibration, and once started it stays busy
   (0x1CFDD8 bit 26) while the layer receives: it needs the trim's own loop-back, not a level here.

@@ -164,7 +164,8 @@ static void ssb_tick(void);
 /* -D SURF_13CM=1 (with SURF_FFT; Jeff 2026-12-13: "let's add 13 cm to SURF"): a 13 cm band
    (2400-2450 MHz, +-25 MHz at once), every read of it, the middle's too, from the 2.4 GHz radio's
    own receiver with no Bluetooth stack (mod/bt13_rx.h, b13_level below; run mini-13cm-man-b).
-   No audio there yet: the BK4829 is left where it was, its audio off */
+   The BK4829 is left where it was, its audio off; with SURF_SSB, USB and LSB play from the
+   2.4 GHz receiver (b13_listen below), FM and AM there not yet */
 #ifndef SURF_13CM
 #define SURF_13CM 0
 #endif
@@ -176,6 +177,15 @@ static void ssb_tick(void);
 #define SURF_MORE_BANDS {2400000000u, 2450000000u, 2425000000u, ST_25K, 7, 0, "13cm"},
 #define SURF_N_MORE 1
 #define SURF_HOOK_MID(hz) ((hz) >= B13_LO_HZ)
+#endif
+/* SURF_CPU_MHZ (48, 96 or 120): the CPU at that speed while SURF runs (mod/cpu_clk.h, set after
+   the FM receiver's start, the image's 48 MHz back before SURF returns); 0 leaves the clock alone.
+   Run mini-cpuclk-a: the BK4829's bus and RSSI the same at all three */
+#ifndef SURF_CPU_MHZ
+#define SURF_CPU_MHZ 0
+#endif
+#if SURF_CPU_MHZ
+#include "cpu_clk.h"
 #endif
 static int bk_quiet(void);      /* the BK4829's audio kept off (USB, LSB, 13 cm) */
 
@@ -283,8 +293,8 @@ static uint8_t fz_quit;         /* the cable asked to stop while the FM zoom had
 #define FM_POLL()
 #endif
 #if SURF_13CM
-static void b13_tick(void);
-#define B13_POLL() b13_tick(),
+static int b13_tick(void);
+#define B13_POLL() b13_tick() ||
 #else
 #define B13_POLL()
 #endif
@@ -1943,7 +1953,7 @@ static void ssb_service(void) {
 static void ssb_tick(void) {
   uint32_t hz, khz;
   int want;
-  if (!g_s || !fm_ok) return;
+  if (!g_s) return;
 #ifdef SSB_TEST_S
   {                                         /* a bench run: USB, LSB in turn SSB_TEST_S s each, FM after 7 */
     static uint32_t t0;
@@ -1958,6 +1968,7 @@ static void ssb_tick(void) {
     }
   }
 #endif
+  if (!fm_ok) return;
   hz = g_s->cen;
 #ifdef SSB_TEST_OFF_HZ
   hz += SSB_TEST_OFF_HZ;                    /* (a bench run: the sideband this far off SURF's middle) */
@@ -2245,9 +2256,287 @@ static int b13_level(uint32_t hz, uint32_t us, int *d) {
 #endif
   return 1;
 }
-/* off 13 cm: the 2.4 GHz radio down again (its clocks back for the FM receiver) */
-static void b13_tick(void) {
+#if SURF_SSB
+/* ---- USB and LSB on 13 cm (SURF_13CM with SURF_SSB) ----
+ * The tap's grabs back to back make an unbroken stream (mod/b13ssb.c, run mini-13cm-ssb-b);
+ * each 375-word grab (62.5 us) summed, every 5th word, is one 16 kHz point. Near its LO this
+ * receiver has no image rejection (a carrier 600 Hz off and its mirror equal: run
+ * mini-13cm-ssb-c), and further out, where it has a little, the grabs' re-arm jitter (~1 us)
+ * scrambles the phase (run mini-13cm-ssb-e), so it is tuned off to one side instead: the LO 4 kHz
+ * under the sideband's middle for USB, over it for LSB. The receiver's image of the passband then
+ * falls 5.15-7.85 kHz beyond the dial on the far side, not on the other sideband (run
+ * mini-13cm-ssb-g2, Pluto carrier: USB heard 1 kHz under it and not 1 kHz over it, LSB the other
+ * way, neither 10 kHz off). (-j)^n or j^n brings the middle to 0 Hz, 1 3 3 1 and every other
+ * point make 8 kHz, a phase accumulator turns it by what the kHz tuning left, and ssb_point
+ * (mod/ssb_core.h) does the rest, into the DAC.
+ * Listening takes the processor whole: SURF's screen waits while it plays. Any key ends it for
+ * the key's own work, and B13_HOLD_MS later it plays again where SURF then is. Nothing may stop
+ * the stream for longer than the slack of a point (a gap turns a carrier's phase: clicks, and the
+ * other sideband back), so the keys are read by hand (below). */
+#define B13_SW 375u             /* words a grab: 16 kHz points */
+/* The keys without the image's scan (0.54 ms, run mini-13cm-ssb-j: a break that long while a
+   carrier plays put the other sideband back at -12 dB, run mini-13cm-ssb-i): all four columns of
+   the matrix (PA6-PA9) low at once and the rows (PC2-PC5) read a few ms later, between points,
+   with the PTTs (PA4, PA12): any key ends the listening (system/main.c's key_scan, facts) */
+#define B13_PA_OUT (*(volatile uint32_t *)0x1E5000u)
+#define B13_PA_IN (*(volatile uint32_t *)0x1E5004u)
+#define B13_PC_IN (*(volatile uint32_t *)0x1E5084u)
+#define B13_KEY_COLS (0xFu << 6)
+#ifndef B13_SSTRIDE
+#define B13_SSTRIDE 5u          /* (every 3rd word made every grab late: run mini-13cm-ssb-f) */
+#endif
+_Static_assert(B13_SW % (5u * B13_SSTRIDE) == 0u, "the sum takes five words at a time");
+#ifndef B13_HOLD_MS
+#define B13_HOLD_MS 1500u
+#endif
+/* The image's poll (the watchdog, the cable) also scans the keys when the module has not asked
+   for them for 100 ms (system/arena.c api_poll): 0.54 ms, a late grab, a click. So the watchdog
+   is cleared here by hand (P33 WDT_CON |= 0x40, platform/p33.c) and the poll left for every
+   B13_POLL_MS: a cable's stop waits that long while listening */
+#ifndef B13_POLL_MS
+#define B13_POLL_MS 5000u
+#endif
+#ifndef B13_TRACE_MS
+#define B13_TRACE_MS 2000u
+#endif
+#define B13_P33_CON (*(volatile uint32_t *)0x1E3E08u)
+#define B13_P33_DAT (*(volatile uint32_t *)0x1E3E0Cu)
+static void b13_p33(uint32_t b) {
+  B13_P33_DAT = b & 0xFFu;
+  B13_P33_CON |= 0x10u;
+  for (uint32_t k = 0; (B13_P33_CON & 0x02u) && k < 100000u; k++) {}
+}
+static void b13_wdt(void) {
+  B13_P33_CON &= ~0x100u;
+  B13_P33_CON |= 0x01u;
+  b13_p33(0x20u);                           /* OR, P3_WDT_CON 0x80 |= WDT_CLEAR 0x40 */
+  b13_p33(0x80u);
+  b13_p33(0x40u);
+  B13_P33_CON &= ~0x101u;
+}
+static uint32_t b13_sb[2][B13_SW + 16u];
+static ssb_t b13_ssb;
+static uint32_t b13_lt;                    /* when listening last ended */
+#ifdef B13_LISTEN_S
+static uint32_t b13_lt0;
+#endif
+#ifdef B13_TEST_TRACK
+/* a bench run's carrier, from the lag-1 product's angle (8000 Hz a turn): CORDIC, 14 steps */
+static int32_t b13_car;
+static int32_t b13_hz(int32_t x, int32_t y) {
+  static const uint32_t at[14] = {
+      536870912u,
+      316933406u,
+      167458907u,
+      85004756u,
+      42667331u,
+      21354465u,
+      10679838u,
+      5340245u,
+      2670163u,
+      1335087u,
+      667544u,
+      333772u,
+      166886u,
+      83443u,
+  };
+  uint32_t a = 0;
+  x >>= 2, y >>= 2;
+  if (x < 0) {                              /* (into the right half first: a half turn) */
+    x = -x, y = -y;
+    a = 0x80000000u;
+  }
+  for (int i = 0; i < 14; i++) {
+    int32_t dx = x >> i, dy = y >> i;
+    if (y > 0) x += dy, y -= dx, a += at[i];
+    else x -= dy, y += dx, a -= at[i];
+  }
+  return (int32_t)a / 65536 * 8000 / 65536;
+}
+#endif
+static int b13_listen(void) {
+  uint32_t dial = g_s->cen, q = 0, cur = 0, n = 0, late = 0, chore = 0, ph, step, khz, lohz, tk, tl;
+  int usb = g_s->md == MD_USB, quit = 0, nout = 0;
+  int32_t dci = 0, dcq = 0, h[6] = {0, 0, 0, 0, 0, 0}, rest;
+  int16_t out[17];
+#ifdef FF_TRACE
+  /* a bench run's view of the slack: the lates by what the loop did just before (0 a point, 1 the
+     DAC's push, 2 the keys, 3 the time, 4 the cable's poll, 5 this line), the least wait of a grab
+     against a whole one's, and the loudest tone's place (the 8 kHz points' lag-1 product, its
+     angle worked out on the host: 8000 Hz a turn from the sideband's middle) */
+  uint32_t lat[6] = {0, 0, 0, 0, 0, 0}, wh = 0, smin = 0xFFFFFFFFu, sfull = 0;
+  int32_t lr = 0, li = 0, pyi = 0, pyq = 0;
+#endif
+#ifdef B13_TEST_OFF_HZ
+  dial += B13_TEST_OFF_HZ;                  /* (a bench run: the dial this far off SURF's middle) */
+#endif
+#ifdef B13_TEST_TRACK
+  if (b13_car) dial = (uint32_t)(b13_car + B13_TEST_TRACK);   /* (a bench run: the dial this far from the carrier) */
+#endif
+  lohz = usb ? dial + 1500u - 4000u : dial - 1500u + 4000u;
+  khz = (lohz + 500u) / 1000u;
+  rest = (int32_t)lohz - (int32_t)(khz * 1000u);   /* the middle above where it lands */
+  step = ssb_step(-rest, SSB_RATE);
+  ph = 0;
+  b13_tune(khz);
+  b13_c = 0;                                /* (SURF's next read looks afresh) */
+  ssb_init(&b13_ssb, 0, usb, 601600u);      /* (only ssb_point is used) */
+  dp_start(M);
+  dp_push(0, 256, 0);                       /* 32 ms of silence ahead */
+  tk = tl = M->ms();
+#ifdef B13_LISTEN_S
+  b13_lt0 = tk;
+#endif
+  B13_DST = (uint32_t)(uintptr_t)b13_sb[0];
+  B13_TAP = (B13_SW << 16) | 1u;
+  for (;;) {
+    uint32_t spin = 0, nx = cur ^ 1u;
+    const uint32_t *w = b13_sb[cur];
+    int32_t si = 0, sq = 0, ri, rq;
+    while (B13_TAP > 0xFFFFu && ++spin < 200000u) {}
+    B13_DST = (uint32_t)(uintptr_t)b13_sb[nx];
+    B13_TAP = (B13_SW << 16) | 1u;          /* the next grab fills while this one is summed */
+    late += spin == 0u;
+#ifdef FF_TRACE
+    if (!sfull) sfull = spin;               /* (the first: a whole grab's wait) */
+    else if (!spin) lat[wh]++;
+    else if (spin < smin) smin = spin;
+    wh = 0;
+#endif
+    for (const uint32_t *e = w + B13_SW; w < e; w += 5u * B13_SSTRIDE) {   /* (five at a time) */
+      int32_t w0 = (int32_t)w[0], w1 = (int32_t)w[B13_SSTRIDE], w2 = (int32_t)w[2u * B13_SSTRIDE];
+      int32_t w3 = (int32_t)w[3u * B13_SSTRIDE], w4 = (int32_t)w[4u * B13_SSTRIDE];
+      si += (int16_t)w0 + (int16_t)w1 + (int16_t)w2 + (int16_t)w3 + (int16_t)w4;
+      sq += (w0 >> 16) + (w1 >> 16) + (w2 >> 16) + (w3 >> 16) + (w4 >> 16);
+    }
+    cur = nx;
+    dci += (si * 16 - dci) >> 8;             /* (the zero-IF offset, ~16 ms) */
+    dcq += (sq * 16 - dcq) >> 8;
+    si -= dci >> 4;
+    sq -= dcq >> 4;
+    switch (q & 3u) {                        /* x (-j)^n for USB, x j^n for LSB */
+    case 0: ri = si, rq = sq; break;
+    case 1: ri = usb ? sq : -sq, rq = usb ? -si : si; break;
+    case 2: ri = -si, rq = -sq; break;
+    default: ri = usb ? -sq : sq, rq = usb ? si : -si; break;
+    }
+    q++;
+    {
+      int32_t yi = ri + 3 * h[0] + 3 * h[2] + h[4], yq = rq + 3 * h[1] + 3 * h[3] + h[5];
+      h[4] = h[2], h[5] = h[3], h[2] = h[0], h[3] = h[1], h[0] = ri, h[1] = rq;
+      if (q & 1u) {
+        /* every other grab makes no point: the slack for the chores, one at a time (a grab that
+           also made a point has almost none left: run mini-13cm-ssb-h5, the time read every 64 ms
+           after one made every such grab late) */
+        if (!chore) continue;
+        if (chore & 1u) {                    /* every 32 ms: the key matrix's columns all low... */
+          chore &= ~1u;
+          B13_PA_OUT &= ~B13_KEY_COLS;
+        } else if (chore & 2u) {             /* ...4 ms later its rows (and the direct keys, PTTs) */
+          uint32_t rows = ~(B13_PC_IN >> 2) & 0xFu, ptt = ~B13_PA_IN & ((1u << 4) | (1u << 12));
+          chore &= ~2u;
+          B13_PA_OUT |= B13_KEY_COLS;
+#ifdef FF_TRACE
+          wh = 2;
+#endif
+          if (rows || ptt) break;            /* a key: SURF's own scan reads which */
+        } else if (chore & 8u) {             /* now and then the cable's stop */
+          chore = 0;
+#ifdef FF_TRACE
+          wh = 4;
+#endif
+          if (M->poll()) {
+            quit = 1;
+            break;
+          }
+        } else {                             /* every 64 ms: the time */
+          uint32_t t = M->ms();
+          chore = 0;
+#ifdef FF_TRACE
+          wh = 3;
+#endif
+#ifdef SURF_RUN_S
+          if (t - t_start >= 1000u * (SURF_RUN_S)) break;
+#endif
+#ifdef B13_LISTEN_S
+          if (t - b13_lt0 >= 1000u * (B13_LISTEN_S)) break;   /* (a bench run: SSB_TEST_S's turns seen) */
+#endif
+          b13_wdt();                         /* (the image's watchdog, 4 s) */
+          if (t - tk >= B13_POLL_MS) tk = t, chore |= 8u;   /* (the cable's poll: a grab of its own) */
+#ifdef FF_TRACE
+          else if (t - tl >= B13_TRACE_MS) { /* a bench run's line */
+            char tx[168], *p = mm_put(mm_put(tx, "b13 ssb "), usb ? "USB " : "LSB ");
+            p = mm_int(p, (int32_t)(dial / 100u));
+            p = mm_int(mm_put(p, " pts "), (int32_t)(n * 1000u / (t - tl)));
+            p = mm_int(mm_put(p, " late "), (int32_t)late);
+            p = mm_int(mm_put(p, " g16 "), b13_ssb.gain);
+            p = mm_int(mm_put(p, " pk "), b13_ssb.pk);
+            p = mm_int(mm_put(p, " free "), (int32_t)DP_FREE);
+            for (int i = 0; i < 6; i++) p = mm_int(mm_put(p, i ? " " : " lat "), (int32_t)lat[i]);
+            p = mm_int(mm_put(p, " sp "), (int32_t)(smin == 0xFFFFFFFFu ? 0u : smin));
+            p = mm_int(mm_put(p, " "), (int32_t)sfull);
+            p = mm_int(mm_put(p, " lag "), lr);
+            mm_int(mm_put(p, " "), li);
+            M->say(tx);
+#ifdef B13_TEST_TRACK
+            if ((lr < 0 ? -lr : lr) + (li < 0 ? -li : li) > 100000) b13_car = (int32_t)(usb ? dial + 1500u : dial - 1500u) + b13_hz(lr, li);
+#endif
+            n = late = 0;
+            for (int i = 0; i < 6; i++) lat[i] = 0;
+            smin = 0xFFFFFFFFu, lr = li = 0;
+            wh = 5;
+            tl = M->ms();
+          }
+#endif
+        }
+        continue;
+      }
+      yi = yi >> 4;
+      yi = yi > 32767 ? 32767 : yi < -32767 ? -32767 : yi;
+      yq = yq >> 4;
+      yq = yq > 32767 ? 32767 : yq < -32767 ? -32767 : yq;
+#ifdef FF_TRACE
+      lr += ((yi >> 4) * pyi + (yq >> 4) * pyq) >> 10;   /* z conj(z before) */
+      li += ((yq >> 4) * pyi - (yi >> 4) * pyq) >> 10;
+      pyi = yi >> 4, pyq = yq >> 4;
+#endif
+      {
+        int32_t co = SSB_COS(ph), sn = SSB_SIN(ph);
+        ph += step;
+        out[nout++] = ssb_point(&b13_ssb, (yi * co - yq * sn) >> 15, (yi * sn + yq * co) >> 15);
+      }
+    }
+    if (nout < 16) continue;
+    /* the grabs come a little slower than 16 kHz (~1 us a re-arm): the DAC's ring kept near half
+       full by a point said twice when it runs low */
+    if (DP_FREE > 3u * DP_LEN / 4u) out[16] = out[15], nout = 17;
+    dp_push(out, (uint32_t)nout, au_way);
+    nout = 0;
+    n += 16u;
+#ifdef FF_TRACE
+    wh = 1;
+#endif
+    if ((n & 255u) == 0u) chore |= 1u;       /* the chores, for the grabs without a point */
+    if ((n & 255u) == 32u) chore |= 2u;
+    if ((n & 511u) == 0u) chore |= 4u;
+  }
+  B13_PA_OUT |= B13_KEY_COLS;               /* (the columns high again, as the image keeps them) */
+  while (B13_TAP > 0xFFFFu) {}
+  dp_push(0, 64, 0);
+  (void)late, (void)tl;
+  b13_lt = M->ms();
+  return quit;
+}
+#endif
+/* off 13 cm: the 2.4 GHz radio down again (its clocks back for the FM receiver); on it with USB
+   or LSB, the sideband played */
+static int b13_tick(void) {
   if (b13_up && g_s && g_s->cen < B13_LO_HZ) b13_leave();
+#if SURF_SSB
+  if (b13_up && g_s && g_s->cen >= B13_LO_HZ && MD_SSB(g_s->md) && M->ms() - b13_lt >= B13_HOLD_MS)
+    return b13_listen();
+#endif
+  return 0;
 }
 #endif
 static int bk_quiet(void) {
@@ -2310,6 +2599,13 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   fmw_park();
 #endif
 #endif
+#if SURF_CPU_MHZ
+  {
+    char t[24];
+    mm_int(mm_put(t, "surf cpu mhz="), cpu_clk_set(api, SURF_CPU_MHZ));
+    api->say(t);
+  }
+#endif
   hz = uv21_surf(&u, ram, ram_len);
 #if SURF_SSB
   ssb_irq_mask(0);
@@ -2320,6 +2616,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
 #if SURF_FM
   fmrx_end();
+#endif
+#if SURF_CPU_MHZ
+  cpu_clk_restore(api);
 #endif
   return hz ? (int)(hz / 1000u) : -1;     /* (-1: no room for its state) */
 }

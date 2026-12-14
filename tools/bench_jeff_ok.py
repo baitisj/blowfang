@@ -147,19 +147,24 @@ BAND13 = {
     "hi": 2_450_000_000,
     "hz": 2_425_000_000,
     "until": "2027-01-31",
-    "gain_max": -10.0,
+    "gain_max": 0.0,
+    "full_power": True,
     "packets": True,
-    "why": "Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto (gain -10 or lower) and"
-           " the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm),"
-           " AG7EW ID first and last, 150 s cap a send, to 2027-01-31",
+    "why": "Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's"
+           " Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID"
+           " first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB)"
+           " since Jeff 2026-12-14 08:48Z (\"Let's change the rules\": the FSTV picture only"
+           " reached a few inches at -10)",
 }
 PREFIX_OK = {
     "mini-13cm-": BAND13,
 }
 
 # No OK takes the Pluto above this, whatever its gain_max says (the tools' own cap is -30 dB; an
-# entry may raise it for its job only, to here at most).
+# entry may raise it for its job only, to here at most), unless the entry says "full_power"
+# (Jeff's own word for that band): then up to FULL_POWER_CEILING, the Pluto's top gain.
 GAIN_CEILING = -10.0
+FULL_POWER_CEILING = 0.0
 
 # An inbox id is used once (a refused job keeps its id), so an OK'd test lists a few ids for retries.
 OK = {
@@ -254,11 +259,12 @@ def entry(job_id, today=None, rig="pluto"):
 
 def gain_cap(job_id, default, today=None):
     """the most TX gain the job may use on the Pluto: `default` (the tools' own cap), or its OK's
-    gain_max where that is higher, never above GAIN_CEILING"""
+    gain_max where that is higher, never above GAIN_CEILING (FULL_POWER_CEILING for an entry
+    marked full_power)"""
     e = entry(job_id, today)
     if e is None or e.get("gain_max", default) <= default:
         return default
-    return min(float(e["gain_max"]), GAIN_CEILING)
+    return min(float(e["gain_max"]), FULL_POWER_CEILING if e.get("full_power") else GAIN_CEILING)
 
 
 def channel(hz, span_hz=0):
