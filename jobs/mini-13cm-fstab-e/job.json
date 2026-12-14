@@ -1,0 +1,91 @@
+{
+ "id": "mini-13cm-fstab-e",
+ "who": "fstab",
+ "freq_mhz": "bench",
+ "minutes": 18,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fstab-e.m5u",
+   "sha256": "32ea3b297334bc27e7d6a90cceec2c5b4d36277eb8a24610f06e764b5589821f",
+   "seconds": 860,
+   "timeout": 900,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "fs ready 2m",
+   "seconds": 300
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "fs ready 13",
+   "seconds": 120
+  },
+  {
+   "do": "wait",
+   "seconds": 150
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "2405000000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "2405000000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "fs end reset",
+   "seconds": 200
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  }
+ ]
+}
