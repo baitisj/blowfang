@@ -66,7 +66,15 @@
                                             radio's reference and the low-speed bus left as they were */
 #endif
 #ifndef VID_DRAW_EVERY
-#define VID_DRAW_EVERY 2                 /* live: the glass drawn every this many bursts (11 ms a strip) */
+#define VID_DRAW_EVERY 1                 /* live: the glass drawn every this many bursts (11 ms a strip) */
+#endif
+#ifndef VID_LCD
+#define VID_LCD 1                        /* live: 1 the strip goes to the panel by SPI1's own DMA (the image sends
+                                            byte by byte, 0.73 ms a row), 0 through px_put */
+#endif
+#ifndef VID_LCD_BAUD
+#define VID_LCD_BAUD 3                   /* SPI1 divider while the DMA sends: clock / (n + 1); the image keeps 7
+                                            (48 MHz / 8 = 6 MHz); the panel (ST7735S) is rated to 15 MHz */
 #endif
 #ifndef VID_RECENT
 #define VID_RECENT 5                     /* live: a strip is not taken again within this many bursts */
@@ -528,20 +536,70 @@ static int run_sweep(void) {
 #if VID_MODE == 2
 static int16_t acc[FV_H][FV_W];          /* fv_raw pixels integrated (fv_acc); row unseen: [0] -32768 */
 static int16_t xr[FV_W];
-static uint16_t rgb[FV_W];
 static int32_t g_lo, g_hi = 1;
+
+#if VID_LCD
+/* SPI1 (the panel's bus, br23.h JL_SPI_TypeDef order): CON, BAUD, BUF, ADR, CNT; writing CNT starts
+   the DMA from ADR, PND comes up when the last byte is out (as the GPL firmware's strip_send does) */
+#define LS_CON  (*(volatile uint32_t *)0x1E1D00u)
+#define LS_BAUD (*(volatile uint32_t *)0x1E1D04u)
+#define LS_ADR  (*(volatile uint32_t *)0x1E1D0Cu)
+#define LS_CNT  (*(volatile uint32_t *)0x1E1D10u)
+#define LS_IN     0x1000u
+#define LS_CLRPND 0x4000u
+#define LS_PND    0x8000u
+static int lcd_dma_bad;                  /* the DMA never finished once: px_put from then on */
+static uint32_t lcd_dma_n, lcd_dma_spin;
+
+/* n bytes from out (already in the panel's byte order) in the open window; 0 if it never finished */
+static int lcd_dma(const void *out, uint32_t n) {
+  uint32_t baud = LS_BAUD, k = 0;
+  LS_CON |= LS_CLRPND;
+  LS_CON &= ~LS_IN;
+  LS_BAUD = VID_LCD_BAUD;
+  LS_ADR = (uint32_t)out;
+  LS_CNT = n;
+  while (!(LS_CON & LS_PND))
+    if (++k > 2000000u) break;           /* ~0.5 s: far past 30 KB at 6 MHz */
+  LS_CON |= LS_CLRPND;
+  LS_BAUD = baud;
+  lcd_dma_n++, lcd_dma_spin += k;
+  return k <= 2000000u;
+}
+#endif
 
 static void draw_rows(int r0, int r1) {
   if (r1 < r0) return;
   int32_t gk = fv_grey_k(g_lo, g_hi);
-  A->px_begin(0, r0, FV_W, r1 - r0 + 1);
+  /* the whole run built in the burst's buffer (free between the pixels and the next grab) and sent
+     in one go */
+  uint16_t *out = (uint16_t *)cap, *o = out;
+  if ((uint32_t)(r1 - r0 + 1) * FV_W > cap_words * 2u) r1 = r0 + (int)(cap_words * 2u / FV_W) - 1;
+#if VID_LCD
+  int dma = !lcd_dma_bad;
+#else
+  int dma = 0;
+#endif
   for (int r = r0; r <= r1; r++) {
-    for (int x = 0; x < FV_W; x++) {
-      uint32_t g = acc[r][0] == -32768 ? 0u : fv_grey_q(acc[r][x], g_lo, g_hi, gk);
-      rgb[x] = (uint16_t)((g >> 3) << 11 | (g >> 2) << 5 | (g >> 3));
+    if (acc[r][0] == -32768) {
+      for (int x = 0; x < FV_W; x++) *o++ = 0;
+      continue;
     }
-    A->px_put(rgb, FV_W);
+    for (int x = 0; x < FV_W; x++) {
+      uint32_t g = fv_grey_q(acc[r][x], g_lo, g_hi, gk);
+      uint32_t c = (g >> 3) << 11 | (g >> 2) << 5 | (g >> 3);
+      *o++ = (uint16_t)(dma ? (c >> 8 | (c & 0xFFu) << 8) : c);   /* the DMA sends low byte first */
+    }
   }
+  A->px_begin(0, r0, FV_W, r1 - r0 + 1);
+#if VID_LCD
+  if (dma && !lcd_dma(out, (uint32_t)(o - out) * 2u)) {
+    lcd_dma_bad = 1;
+    A->say("vid lcd dma never finished: px_put from now on");
+  }
+  if (!dma)
+#endif
+    A->px_put(out, (int)(o - out));
   A->px_end();
 }
 
@@ -940,6 +998,13 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
 #if VID_CLKD
   if (fc_on) slow_clk();
+#endif
+#if VID_MODE == 2 && VID_LCD
+  ln_start("vid lcd");
+  ln_kv("dma", (int32_t)lcd_dma_n);
+  ln_kv("spin", lcd_dma_n ? (int32_t)(lcd_dma_spin / lcd_dma_n) : 0);
+  ln_kv("bad", lcd_dma_bad);
+  ln_end();
 #endif
   ln_start("vid end");
   ln_kv("rc", rc);
