@@ -1,0 +1,79 @@
+{
+ "id": "mini-13cm-vid-w4a",
+ "who": "fstv",
+ "freq_mhz": "bench",
+ "minutes": 9,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop",
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fstv2_color5m.m5u",
+   "sha256": "f3ec8cd882c14e517f89d1a6774eb077bb8d1924d96d4737386e5a772ee16707",
+   "seconds": 400,
+   "timeout": 440,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "vid ready",
+   "seconds": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "fstv",
+    "--hz",
+    "2410000000",
+    "--mode",
+    "color",
+    "--gain",
+    "0",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "110.5",
+    "--video",
+    "job:wacky-wabbit-3-565.npz",
+    "--check",
+    "0.5",
+    "--out",
+    "ref3"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "fstv",
+    "--hz",
+    "2410000000",
+    "--mode",
+    "color",
+    "--gain",
+    "0",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "110.5",
+    "--video",
+    "job:wacky-wabbit-4-565.npz"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "vid end",
+   "seconds": 200,
+   "continue_on_error": true
+  }
+ ]
+}
