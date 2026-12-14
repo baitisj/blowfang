@@ -1,0 +1,12 @@
+{
+ "id": "mini-cpuclk-a",
+ "status": "queued",
+ "queued": "2026-12-14T08:25:28Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "7c252cc51847c8673b305116c583bbb666cbfab5",
+  "path": "jobs/mini-cpuclk-a"
+ },
+ "runner_commit": "248e4328849c3f5d80877c928bf6502435c9d792",
+ "updated": "2026-12-14T08:25:28Z"
+}
