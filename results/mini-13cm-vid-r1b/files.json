@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 347,
+  "sha256": "f81a130870ba8b791aeb0ba83124641cb78f73a7fea3e33e655fd1548f8a09f6",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r1b/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1191,
+  "sha256": "d55309141c6eceb81b3fa0573402f63cb164f8d7252194619a2cf362c7a6f32b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r1b/mini-system.out"
+ }
+]
