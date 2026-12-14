@@ -17,6 +17,21 @@
 #define DATV_CORE_H
 #include <stdint.h>
 
+/* Optional stage profile: define DV_PROF_NOW() (a free-running tick counter) before including;
+   dv_prof[] then sums ticks in STF search, symbol FFTs (incl. derotation), CFO/channel/equalize,
+   and de-interleave + Golay + CRC */
+#ifdef DV_PROF_NOW
+#ifndef DV_PROF_MASK
+#define DV_PROF_MASK 0xFFFFFFFFu                /* a 16-bit counter: 0xFFFFu */
+#endif
+static uint32_t dv_prof[4];
+#define DV_PROF_MARK(v) uint32_t v = DV_PROF_NOW()
+#define DV_PROF_ADD(k, v) (dv_prof[k] += (DV_PROF_NOW() - (v)) & DV_PROF_MASK)
+#else
+#define DV_PROF_MARK(v) (void)0
+#define DV_PROF_ADD(k, v) (void)0
+#endif
+
 #ifndef DV_SMALL
 #define DV_SMALL
 #endif
@@ -329,7 +344,7 @@ typedef struct {
 
 #if DV_CHASE
 /* 8-bit soft reliability per coded QPSK bit (4,224 B static, keeps stack tiny on pi32v2) */
-static uint8_t dv_sym_rel[DV_N_DATA_SYMS][DV_BITS_PER_SYM];
+static uint8_t dv_crel[DV_CODED_BITS];      /* each coded bit's reliability, in coded-bit order */
 #endif
 
 /* 4-tap baseband boxcar at backwards tap pointer q = wp - t (exact DC=0, mirror=0) */
@@ -452,9 +467,26 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
 
 /* Load 512 forward-time tap samples at t0, de-rotate by fractional CFO (4-sample block phasor:
    < 1 deg max error even at +-1.0 bin CFO, 4x fewer trig lookups), and run 512-pt JL_FFT. */
+/* A fractional CFO under this (2^16 = 1 bin = 11,719 Hz) is left in: the symbols are copied, not
+   de-rotated (the phase each symbol starts at is common to its subcarriers, and the pilots' CPE
+   takes it out). 0: always de-rotate. A receiver that steers its LO onto the carrier (datv.c
+   DATV_AFC) sets it: 2,048 = 366 Hz leaks at most (pi x 0.031)^2 / 3 = -25 dB between carriers */
+#ifndef DV_DEROT_MIN
+#define DV_DEROT_MIN 0
+#endif
+
 static void dv_sym_fft(const uint32_t *wp, int t0, uint32_t ph_start, int32_t dph_frac,
                        int32_t *fft_buf, dv_fft512_fn fft512) {
   const uint32_t *q = wp - t0;
+  if (dph_frac > -DV_DEROT_MIN && dph_frac < DV_DEROT_MIN) {
+    for (int n = 0; n < DV_N_RX; n++) {
+      uint32_t wv = q[-n];
+      fft_buf[2 * n] = dv_i(wv);
+      fft_buf[2 * n + 1] = -dv_q(wv);   /* forward time: Q negated from backwards tap */
+    }
+    fft512(fft_buf);
+    return;
+  }
   uint32_t step = (uint32_t)dph_frac;
   uint32_t ph = ph_start + step + ((uint32_t)(dph_frac >> 1));
   uint32_t step4 = step << 2;
@@ -498,14 +530,20 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
   if (t_end > 0 && t_end < t_limit) t_limit = t_end;
   if (t_limit <= t_search) return 0;
   if (t_limit > t_search + DV_PKT_WORDS) t_limit = t_search + DV_PKT_WORDS;
-  if (!dv_find_stf(w, nw, t_search, t_limit, &rx->stf_pos, &rx->dph_frac, &rx->stf_m100)) return 0;
+  DV_PROF_MARK(p_stf);
+  int got_stf = dv_find_stf(w, nw, t_search, t_limit, &rx->stf_pos, &rx->dph_frac, &rx->stf_m100);
+  DV_PROF_ADD(0, p_stf);
+  if (!got_stf) return 0;
   rx->stf_found = 1;
   int t_ltf = rx->stf_pos + DV_SYM_RX;   /* dead center of LTF's CP (+-32 tap samples margin) */
   if (t_ltf + (1 + DV_N_DATA_SYMS) * DV_SYM_RX - DV_CP_RX > nw) return 0;
 
   const uint32_t *wp = w + nw - 1;
   /* 1. LTF 512-pt FFT + integer CFO search (-6..+6 bins, or kc +- 1 when locked) */
+  DV_PROF_MARK(p_f0);
   dv_sym_fft(wp, t_ltf, 0u, rx->dph_frac, fft_buf, fft512);
+  DV_PROF_ADD(1, p_f0);
+  DV_PROF_MARK(p_eq);
   int32_t ltf_max = 1;
   for (int k = 20; k < 240; k++) {
     int32_t ar = dv_abs(fft_buf[2 * k]), ai = dv_abs(fft_buf[2 * k + 1]);
@@ -586,12 +624,22 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
     hi[i] = (int16_t)((sr * sn + si * co) >> 15);
   }
 
-  /* 3. Demodulate 12 QPSK data symbols using JL_FFT + 16-pilot CPE tracking */
-  uint8_t sym_bits[DV_N_DATA_SYMS][DV_BYTES_PER_SYM];
+  /* 3. Demodulate 12 QPSK data symbols using JL_FFT + 16-pilot CPE tracking. Hard bits (and
+     their reliabilities) go straight to their place in the coded (Golay) bit stream: bit p of
+     symbol s sits in slot 12 p + s, which coded bit k = slot * 97^-1 mod 4,224 (97^-1 = 3,745)
+     was sent in, so k starts at s * 3,745 and steps 12 * 3,745 mod 4,224 = 2,700 a bit */
+  uint32_t cbits[(DV_CODED_BITS + 31) / 32];
+  for (int i = 0; i < (DV_CODED_BITS + 31) / 32; i++) cbits[i] = 0;
+  uint32_t k_sym = 0;
   for (int s = 0; s < DV_N_DATA_SYMS; s++) {
     int t_sym = t_ltf + (1 + s) * DV_SYM_RX;
     uint32_t ph_s = (uint32_t)((1 + s) * DV_SYM_RX) * (uint32_t)rx->dph_frac;
+    DV_PROF_MARK(p_f1);
     dv_sym_fft(wp, t_sym, ph_s, rx->dph_frac, fft_buf, fft512);
+    DV_PROF_ADD(1, p_f1);
+#ifdef DV_PROF_NOW
+    p_eq += (DV_PROF_NOW() - p_f1) & DV_PROF_MASK;       /* the FFT's time is not equalizer time */
+#endif
     int32_t psum_r = 0, psum_i = 0;
     int pidx = 0;
     for (int i = 0; i < DV_N_ACTIVE; i++) {
@@ -612,12 +660,7 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
       cpe_r = (psum_r * 1024) / mag;
       cpe_i = -(psum_i * 1024) / mag;
     }
-    uint8_t *sb = sym_bits[s];
-    for (int b = 0; b < DV_BYTES_PER_SYM; b++) sb[b] = 0;
-#if DV_CHASE
-    uint8_t *sr_row = dv_sym_rel[s];
-#endif
-    int bit_pos = 0;
+    uint32_t k = k_sym;
     for (int i = 0; i < DV_N_ACTIVE; i++) {
       if (dv_is_pilot[i]) continue;
       int bin = (DV_CENTER_BIN + best_kc + dv_active_sc[i]) & (DV_N_RX - 1);
@@ -626,77 +669,87 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
       int32_t eqi = (yi * hr[i] - yr * hi[i]) >> 10;
       int32_t xr = eqr * cpe_r - eqi * cpe_i;
       int32_t xi = eqr * cpe_i + eqi * cpe_r;
-      if (xr < 0) sb[bit_pos >> 3] |= (uint8_t)(1u << (bit_pos & 7));
+      if (xr < 0) cbits[k >> 5] |= 1u << (k & 31u);
 #if DV_CHASE
       {
         int32_t r = dv_abs(xr) >> 13;
-        sr_row[bit_pos] = (uint8_t)(r > 255 ? 255 : r);
+        dv_crel[k] = (uint8_t)(r > 255 ? 255 : r);
       }
 #endif
-      bit_pos++;
-      if (xi < 0) sb[bit_pos >> 3] |= (uint8_t)(1u << (bit_pos & 7));
+      k += 2700u;
+      if (k >= DV_CODED_BITS) k -= DV_CODED_BITS;
+      if (xi < 0) cbits[k >> 5] |= 1u << (k & 31u);
 #if DV_CHASE
       {
         int32_t r = dv_abs(xi) >> 13;
-        sr_row[bit_pos] = (uint8_t)(r > 255 ? 255 : r);
+        dv_crel[k] = (uint8_t)(r > 255 ? 255 : r);
       }
 #endif
-      bit_pos++;
+      k += 2700u;
+      if (k >= DV_CODED_BITS) k -= DV_CODED_BITS;
     }
+    k_sym += 3745u;
+    if (k_sym >= DV_CODED_BITS) k_sym -= DV_CODED_BITS;
   }
 
-  /* 4. Zero-divide de-interleave (DV_IL_MUL = 97 = 8*12 + 1) + LUT Golay + Chase-2 soft rescue */
-  for (int i = 0; i < DV_PKT_BYTES; i++) rx->pkt[i] = 0;
-  int out_bit = 0, sym = 0, pos = 0;
+  DV_PROF_ADD(2, p_eq);
+  DV_PROF_MARK(p_fec);
+  /* 4. Golay (24,12) on 24 consecutive coded bits (LUT parity, Chase-2 soft rescue) -> 262 bytes,
+     LSB first. A zero syndrome (the usual case) costs one parity lookup */
+  int out = 0, nacc = 0;
+  uint32_t acc = 0;
   for (int cw = 0; cw < DV_GOLAY_WORDS; cw++) {
-    uint32_t w24 = 0;
+    uint32_t b0 = (uint32_t)cw * 24u, wi = b0 >> 5, sh = b0 & 31u;
+    uint32_t w24 = cbits[wi] >> sh;
+    if (sh > 8u) w24 |= cbits[wi + 1] << (32u - sh);
+    w24 &= 0xFFFFFFu;
+    int dec = (int)(w24 & 0xFFFu);
+    if ((w24 >> 12) != dv_golay_parity(w24 & 0xFFFu)) {
+      dec = dv_golay_decode12(w24 & 0xFFFu, w24 >> 12);
 #if DV_CHASE
-    uint8_t rel24[24];
-#endif
-    for (int b = 0; b < 24; b++) {
-      if ((sym_bits[sym][pos >> 3] >> (pos & 7)) & 1u) w24 |= 1u << b;
-#if DV_CHASE
-      rel24[b] = dv_sym_rel[sym][pos];
-#endif
-      sym++;
-      pos += 8;
-      if (sym >= DV_N_DATA_SYMS) sym = 0, pos++;
-      if (pos >= DV_BITS_PER_SYM) pos -= DV_BITS_PER_SYM;
-    }
-    int dec = dv_golay_decode12(w24 & 0xFFFu, w24 >> 12);
-#if DV_CHASE
-    if (dec < 0) {
-      dec = dv_golay_chase2(w24, rel24);
-      if (dec >= 0) rx->chase_ok++;
-      else {
+      const uint8_t *rel24 = dv_crel + b0;
+      if (dec < 0) {
+        dec = dv_golay_chase2(w24, rel24);
+        if (dec >= 0) rx->chase_ok++;
+        else {
+          rx->golay_bad++;
+          dec = (int)(w24 & 0xFFFu);
+        }
+      } else {
+        uint32_t diff = ((uint32_t)dec | (dv_golay_parity((uint32_t)dec) << 12)) ^ w24;
+        if (dv_popcnt12(diff & 0xFFFu) + dv_popcnt12(diff >> 12) >= 3) {
+          int cdec = dv_golay_chase2(w24, rel24);
+          if (cdec >= 0 && cdec != dec) {
+            dec = cdec;
+            rx->chase_ok++;
+          }
+        }
+      }
+#else
+      if (dec < 0) {
         rx->golay_bad++;
         dec = (int)(w24 & 0xFFFu);
       }
-    } else {
-      uint32_t diff = ((uint32_t)dec | (dv_golay_parity((uint32_t)dec) << 12)) ^ w24;
-      if (dv_popcnt12(diff & 0xFFFu) + dv_popcnt12(diff >> 12) >= 3) {
-        int cdec = dv_golay_chase2(w24, rel24);
-        if (cdec >= 0 && cdec != dec) {
-          dec = cdec;
-          rx->chase_ok++;
-        }
-      }
-    }
-#else
-    if (dec < 0) {
-      rx->golay_bad++;
-      dec = (int)(w24 & 0xFFFu);
-    }
 #endif
-    for (int b = 0; b < 12 && out_bit < DV_PKT_BYTES * 8; b++, out_bit++) {
-      if ((dec >> b) & 1) rx->pkt[out_bit >> 3] |= (uint8_t)(1u << (out_bit & 7));
+    }
+    acc |= (uint32_t)dec << nacc;
+    nacc += 12;
+    while (nacc >= 8 && out < DV_PKT_BYTES) {
+      rx->pkt[out++] = (uint8_t)acc;
+      acc >>= 8;
+      nacc -= 8;
     }
   }
 
   /* 5. Validate magic, strip index, and CRC-16/CCITT */
-  if (rx->pkt[0] != DV_MAGIC0 || rx->pkt[1] != DV_MAGIC1 || rx->pkt[2] >= DV_STRIPS) return 0;
+  if (rx->pkt[0] != DV_MAGIC0 || rx->pkt[1] != DV_MAGIC1 || rx->pkt[2] >= DV_STRIPS) {
+    DV_PROF_ADD(3, p_fec);
+    return 0;
+  }
   uint16_t got_crc = (uint16_t)(((uint32_t)rx->pkt[DV_PKT_BYTES - 2] << 8) | rx->pkt[DV_PKT_BYTES - 1]);
-  if (dv_crc16(rx->pkt, DV_PKT_BYTES - 2) != got_crc) return 0;
+  int crc_bad = dv_crc16(rx->pkt, DV_PKT_BYTES - 2) != got_crc;
+  DV_PROF_ADD(3, p_fec);
+  if (crc_bad) return 0;
   rx->strip_y = rx->pkt[2];
   rx->frame_id = rx->pkt[3];
   rx->ok = 1;

@@ -480,6 +480,15 @@ If Step 8.1 or 8.2 finds `>= +1 dB` gain or shows `btctrler.a` beating `bt13_rx.
   3. Have the Pluto repeat each strip so a slow receiver still fills the frame evenly.
   4. Interpolate between frames on the Mini (keep the last good strip and fade).
 - **Picture dump (`-D DATV_DUMP=1`).** Each strip's last clean DXT1 payload is said at the end as `datv dx S Q HEX`. `DATV_DUMP_FRESH_S` limits the dump to the strips of the last N seconds. `fstv_lines.py` makes `PREFIX-datv.png` from them. The default build is byte-identical.
+- **First DATV picture (run `r1a`, 2026-12-14 17:41Z, gain 0, amp 0.9, `DATV_DUMP`).** All 30 strips matched the sent DXT1 bit for bit. 94% of detected packets passed CRC, and each 2 s covered all 30 strips: about 49 strips a second, or 1.6 frames a second. What remained soft came from the DXT1 encoding, not the link.
+- **Better DXT1 encoder (Pluto side, the Mini unchanged).** Each block tries the luminance ends and the ends of its principal colour axis, refits them twice by least squares on the RGB565 colours the Mini draws, and keeps the best. On the card that is 24.6 -> 28.8 dB PSNR, and Wacky Wabbit frames go from about 30.2 to 32.7 dB, at about 25 ms a frame. The card's fish now sits on the 4×4 block grid (x 64, row 32), which brings the card to 32.4 dB.
+- **Faster demodulator (runs `p1a` -> `p2a`, 2026-12-14, gain 0, amp 0.9, `-D DATV_PROF=1`).** A Timer 2 profile (`datv prof stf= fft= eq= fec=`, ms per 2 s) put each packet at about 15 ms: preamble search 5.4, symbol FFTs with CFO de-rotation 5.0, channel and equalizer 3.1, de-interleave + Golay + CRC 1.8. Changes in `datv_core.h`:
+  - the STF search computes the exact Schmidl-Cox metric (with its divide) only where |P| >= 0.4375 R, stops 40 samples past a strong plateau, and refines the plateau with sliding sums;
+  - one de-rotation table per packet replaces a sine lookup per sample per symbol (each symbol's start phase is common and the pilots' CPE removes it);
+  - the integer CFO search tries the last good bin +-1 first;
+  - hard bits go straight to their coded-bit place (k steps 2,700 mod 4,224), so Golay reads 24 consecutive bits; Golay parity and CRC-16 use small tables.
+
+  Per packet: STF 5.4 -> 0.9 ms, FFT 5.0 -> 3.7 (the JL_FFT alone is 147 us x 13 = 1.9 ms), eq 3.1 -> 2.3, FEC 1.8 -> 0.2. **Frame rate 1.5-1.6 -> 2.6-2.7 fps** (about 82 clean strips a second), with 96% of detected packets passing CRC. On the host, a sweep of random packets, CFOs, timings and noise levels decodes the same as before. What's left in each 2 s: demod about 1,190 ms, grab 455 ms (real time: 16,384 words are 2.7 ms), draw 157 ms. Next levers: retune the Mini's LO to cancel the CFO so de-rotation can be skipped, and overlap the JL_FFT with equalization.
 - **Range** has not been measured yet (DATV has only run at gain 0). Analog color holds lock down to gain -20 at amp 0.9.
 
 ---
@@ -495,6 +504,25 @@ If Step 8.1 or 8.2 finds `>= +1 dB` gain or shows `btctrler.a` beating `bt13_rx.
 4. **Full Soft-Decision Chase-2 Golay `(24, 12)` (`DV_CHASE=1`, default `1`):** Stores 8-bit matched-filter bit reliabilities (`dv_sym_rel[12][352]`, `4.2 KB`) during QPSK slicing. Whenever hard Golay fails (`dec < 0`, 4-bit errors) **or** flips 3 bits (catching silent 5-bit miscorrections), `dv_golay_chase2()` tests all 16 flip patterns of the 4 least-reliable bits and picks the minimum-penalty codeword (`~0.15 ms/pkt` at threshold). Verified in `mod/host/datv_host.c` at the `run d3a` noise cliff (`noise=34`, `~1.35` hard failures/pkt): **`DV_CHASE=0`: `4/20` (20%) → `DV_CHASE=1`: `20/20` (100% bit-exact CRC-ok, 32 codewords rescued)**.
 5. **Overlapped SPI1 DMA LCD draw (`DATV_LCD_OVERLAP=1`, default `DATV_LCD`):** Overlaps each `1,024`-byte strip DMA transfer with the next burst's demod (strictly finished before `A->poll()`, `status()`, and `b13_grab()`), dropping `draw` from `65 ms` toward `~0 ms`.
 6. **3-band `|H|` tilt diagnostic (`hb=lo/mid/hi`):** Logs mean LTF magnitude across lower (`-96..-33`), middle (`-32..+32`), and upper (`+33..+96`) subcarriers to expose any Mini analog IF rolloff at `+2.2..+2.6 MHz`.
+
+#### Results on the Mini (2026-12-14, gain 0, amp 0.9, `-D DATV_PROF=1`)
+
+Merged with `main` after PR #513, which had made its own demodulator speedups (1.6 -> 2.7 fps: STF metric prefilter, per-packet de-rotation table, linear coded-bit placement, small Golay/CRC tables).
+
+| Run | Build | fps | per packet: STF / FFT / eq / FEC (ms) | wait / grab / dsp per 2 s (ms) |
+|---|---|---|---|---|
+| `p2a` | `main` after #513 | 2.6-2.7 | 0.9 / 3.7 / 2.3 / 0.2 | 0 / 455 / 1,190 |
+| `g1a` | this branch as written | 2.7 | 0.3 / 3.3 / 2.5 / 1.9 | 166 / 237 / 1,331 |
+| `g2a` | combined (below) | **3.4-3.5** | 0.3 / 2.6 / 2.5 / 0.26 | 220 / 300 / 1,220 |
+
+- The flywheel works as designed: after lock, every grab is a flywheel grab (`fb=0`), grab time halves and the STF search nearly vanishes. Nearly 100% of found packets pass CRC.
+- Chase-2 is worth about 2 dB. A host sweep (random packets, CFOs and timings, 40 bursts a level) decodes 42/42 where hard Golay gets 19/42, and 20/41 where hard gets 1/41. But reading 24 reliabilities through the de-interleaver cost 1.9 ms a packet.
+- **Combined build:**
+  - the equalizer writes each hard bit and its reliability straight to its coded-bit place (k steps 2,700 mod 4,224), so Golay and Chase-2 read 24 consecutive bits (FEC 1.9 -> 0.26 ms; the host sweep decodes identically);
+  - `DATV_AFC=1` steers the LO onto the carrier with Hz-resolution retunes (`datv_tune`, `afc=` in the log, about -3.4 kHz here), and `DV_DEROT_MIN` 2,048 copies rather than de-rotates symbols with under 366 Hz of residual CFO (FFT 3.3 -> 2.6 ms);
+  - the 0.54 ms key scan runs every 4th burst.
+- Tried and dropped: running the JL_FFT beside the CPU (equalizing one symbol while the next transforms). It gave no gain; the FFT block appears to stall the CPU's memory access.
+- What's left per 2 s: demod about 1,220 ms (FFT 2.6 + eq 2.5 ms a packet), grab 300, flywheel wait 220.
 
 #### Bench test sequence (zero Pluto TX change — same `pluto_bench.py datv --amp 0.9 --gain 0`)
 

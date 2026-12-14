@@ -4,7 +4,8 @@
  * bit-for-bit, and verifies:
  *   1. dv_fft512_sw matches a direct DFT and hwfft_config(512,9,1,0,0) matches JieLi's value;
  *   2. dv_golay_decode12 corrects every 0/1/2/3-bit error pattern (2,601 cases);
- *   3. Full OFDM packet round-trip at +28 kHz (+2.4 bins) and -35 kHz (-3.0 bins) with noise
+ *   3. Full OFDM packet round-trip at +28 kHz (+2.4 bins), -35 kHz (-3.0 bins) and +200 Hz (copied,
+ *      not de-rotated, under DV_DEROT_MIN) with noise
  *      recovers 100% bit-exact 262-byte DXT1 packets, exact CFO, and all 8 SMPTE color bars;
  *   4. Multi-packet 16,384-word burst decodes 2 back-to-back strips chronologically;
  *   5. Noise-only bursts reject cleanly (ok == 0).
@@ -21,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define DV_DEROT_MIN 2048 /* as datv.c with its AFC: small CFOs are copied, not de-rotated */
 #include "datv_core.h"
 #include "hw_fft.h"
 
@@ -225,9 +227,10 @@ int main(void) {
   synth_packet(pkt0, p0r, p0i);
   synth_packet(pkt1, p1r, p1i);
 
-  const double cfos[2] = {28000.0, -35000.0};
-  const double noises[2] = {18.0, 24.0}; /* amp=220 (RMS ~68) -> ~8-11 dB SNR in 6 MHz */
-  for (int tc = 0; tc < 2; tc++) {
+  /* +200 Hz: under DV_DEROT_MIN, the symbols are copied without de-rotation (an AFC'd LO) */
+  const double cfos[3] = {28000.0, -35000.0, 200.0};
+  const double noises[3] = {18.0, 24.0, 24.0}; /* amp=220 (RMS ~68) -> ~8-11 dB SNR in 6 MHz */
+  for (int tc = 0; tc < 3; tc++) {
     int lead = 123;
     for (int n = 0; n < 16384; n++) {
       double sr = 0, si = 0;

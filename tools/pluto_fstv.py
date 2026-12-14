@@ -187,7 +187,7 @@ def test_card_color(motion=None):
     text(img, "13CM", 2, 50, scale=2, value=(0, 255, 255))            # cyan
     text(img, "COLOR", 2, 66, scale=2, value=(0, 255, 255))
     fish = fish_rgb()
-    fy, fx = 31, W - 2 - fish.shape[1]                                # 60 x 48: x 66..125, rows 31..78
+    fy, fx = 32, 64                    # 60 x 48: x 64..123, rows 32..79, on DATV's 4x4 DXT1 block grid
     img[fy:fy + fish.shape[0], fx:fx + fish.shape[1]] = fish
     # 4-color 8x8 checkerboard on bottom-left (checks 4:2:0 chroma registration)
     cb_pal = np.array([(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)], np.uint8)

@@ -19,8 +19,12 @@
  *   -D DATV_FLYWHEEL=1     1: T2 packet+strip flywheel (30-bit todo mask, 8,576-word grabs,
  *                          narrow 448-word STF search, kc +- 1 CFO hint); 0: async full grabs
  *   -D DV_CHASE=1          1: soft-decision Chase-2 Golay rescue (+2..2.5 dB); 0: hard Golay
+ *   -D DATV_AFC=1          1: steer the LO onto the carrier (mean CFO of 8 clean packets, Hz
+ *                          steps, +-40 kHz at most) and copy, not de-rotate, symbols under 366 Hz
+ *                          of CFO (DV_DEROT_MIN 2048); 0: LO fixed, every symbol de-rotated
  *   -D DATV_LCD=1          1: SPI1 DMA strip draw; 0: A->px_put fallback
  *   -D DATV_LCD_OVERLAP=1  1: overlap 1 KB SPI1 DMA strip draw with next burst demod (0 ms draw)
+ *   -D DATV_PROF=1         add "datv prof stf= fft= eq= fec=" (ms of demod per 2 s, Timer 2) lines
  *   -D DATV_DUMP=1         keep each strip's last clean DXT1 payload (+7.7 KB statics) and say them
  *                          at the end as "datv dx S Q HEX" (strip S, quarter Q: 64 bytes, 128 hex);
  *                          radios/uv5rmini/tools/fstv_lines.py makes PREFIX-datv.png of them
@@ -51,6 +55,12 @@
 #ifndef DATV_FLYWHEEL
 #define DATV_FLYWHEEL 1
 #endif
+#ifndef DATV_AFC
+#define DATV_AFC 1
+#endif
+#if DATV_AFC && !defined(DV_DEROT_MIN)
+#define DV_DEROT_MIN 2048
+#endif
 #ifndef DATV_LCD
 #define DATV_LCD 1
 #endif
@@ -70,11 +80,42 @@
 static const mm_api_t *A;
 #define B13_API A
 #include "bt13_rx.h"
+
+#if DATV_AFC
+/* b13_tune to lo_khz + off_hz with the fraction to the hertz (f = (N + frac / 2^24) x 24 MHz,
+   frac = rem_hz x 2^24 / 24e6 = rem_hz x 32,768 / 46,875); the same steps as b13_tune_in */
+static void datv_tune(uint32_t lo_khz, int32_t off_hz) {
+  int32_t k = off_hz / 1000, h = off_hz % 1000;
+  if (h < 0) h += 1000, k--;
+  uint32_t khz = lo_khz + (uint32_t)k;
+  uint32_t n = khz / 24000u, rem = (khz % 24000u) * 1000u + (uint32_t)h;
+  uint32_t frac = (rem / 46875u) * 32768u + ((rem % 46875u) * 32768u) / 46875u;
+  uint32_t b = b13_bank(khz / 1000u);
+  B13_WLA(11) = ((b & 0x7Fu) << 22) | 0x6526u;
+  B13_WLA(12) = ((n & 0xFFu) << 18) | 0x0377u;
+  B13_WLA(13) = frac & 0xFFFFFFu;
+  b13_comp(1);
+  B13_WLA(9) |= 0x20u;
+  B13_WLA(9) &= ~0x80u;
+  A->delay_us(15);
+  B13_WLA(9) |= 0x80u;
+  A->delay_us(150);
+  b13_comp(0);
+  A->delay_us(2000);
+}
+#endif
 #if DATV_CPU_MHZ
 #include "cpu_clk.h"
 #endif
 #if DATV_HW_FFT
 #include "hw_fft.h"
+#endif
+#ifndef DATV_PROF
+#define DATV_PROF 0
+#endif
+#if DATV_PROF
+#define DV_PROF_NOW() (*(volatile uint32_t *)0x1E0604u & 0xFFFFu)
+#define DV_PROF_MASK 0xFFFFu
 #endif
 #include "datv_core.h"
 #pragma clang diagnostic push
@@ -364,6 +405,10 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   int32_t last_cfo = 0, last_m = 0;
   int32_t last_hb[3] = {0, 0, 0};
   int k_prev = 0, hold = 0;
+  uint32_t loops = 0;
+#if DATV_AFC
+  int32_t afc_hz = 0, afc_sum = 0, afc_n = 0;   /* LO offset now; CFO sum of clean packets */
+#endif
   uint32_t strip_mask = 0;
   /* T2 packet & 30-strip flywheel state */
   uint32_t phi_frame = 0, per_pkt = DV_TQ_PKT, last_pkt_t = 0;
@@ -375,19 +420,26 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 
   while ((int32_t)(A->ms() - t_end) < 0) {
     if (A->poll()) { rc = 1; break; }
-    uint32_t key = A->keys();
-    int k = (int)(key & 0xFFu);
-    if (k != k_prev && k != (int)MM_KEY_NONE) {
-      if (k == (int)MM_KEY_EXIT) break;
-      if (k == (int)MM_KEY_UP || k == (int)MM_KEY_DOWN) {
-        khz += k == (int)MM_KEY_UP ? 100u : (uint32_t)-100;
-        b13_tune(khz - DV_IF_HZ / 1000u);
-        have_phi = 0;
-        cfo_hint.have_kc = 0;
+    /* A key scan costs about 0.54 ms (a tenth of a packet's demod): every 4th burst (well under
+       the image's own 100 ms scan) is often enough for EXIT, UP/DOWN and PTT */
+    if ((loops++ & 3u) == 0u) {
+      uint32_t key = A->keys();
+      int k = (int)(key & 0xFFu);
+      if (k != k_prev && k != (int)MM_KEY_NONE) {
+        if (k == (int)MM_KEY_EXIT) break;
+        if (k == (int)MM_KEY_UP || k == (int)MM_KEY_DOWN) {
+          khz += k == (int)MM_KEY_UP ? 100u : (uint32_t)-100;
+          b13_tune(khz - DV_IF_HZ / 1000u);
+#if DATV_AFC
+          afc_hz = afc_sum = afc_n = 0;
+#endif
+          have_phi = 0;
+          cfo_hint.have_kc = 0;
+        }
       }
+      k_prev = k;
+      hold = (key & MM_PTT_A) != 0;
     }
-    k_prev = k;
-    hold = (key & MM_PTT_A) != 0;
     if (hold) continue;
 
     uint32_t bw = cap_words;
@@ -459,6 +511,10 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       if (ok) {
         crc_ok++;
         last_cfo = dv_rx.cfo_hz;
+#if DATV_AFC
+        afc_sum += dv_rx.cfo_hz;
+        afc_n++;
+#endif
         cfo_hint.kc = dv_rx.k_cfo;
         cfo_hint.have_kc = 1;
         strip_mask |= 1u << dv_rx.strip_y;
@@ -525,6 +581,21 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
         fw_miss = 0;
       }
     }
+#if DATV_AFC
+    /* The carrier sits cfo_hz above where the LO puts it: move the LO up as much (the tap's
+       timing, and so the flywheel, does not care; a step of a bin or more drops the kc hint) */
+    if (afc_n >= 8) {
+      int32_t step = afc_sum / afc_n;
+      afc_sum = afc_n = 0;
+      if (step > 150 || step < -150) {
+        afc_hz += step;
+        if (afc_hz > 40000) afc_hz = 40000;
+        if (afc_hz < -40000) afc_hz = -40000;
+        datv_tune(khz - DV_IF_HZ / 1000u, afc_hz);
+        if (step > 8000 || step < -8000) cfo_hint.have_kc = 0;
+      }
+    }
+#endif
 
     /* Strictly finish overlapped SPI1 DMA before A->poll(), status(), or next grab */
 #if DATV_LCD && DATV_LCD_OVERLAP
@@ -551,6 +622,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       ln_kv("cov", cov);
       ln_kv("m", last_m);
       ln_kv("cfo", last_cfo);
+#if DATV_AFC
+      ln_kv("afc", afc_hz);
+#endif
       ln_kv("gbad", (int32_t)gbad_tot);
       ln_kv("ch", (int32_t)ch_tot);
       ln_kv("fw", (int32_t)fw_hits);
@@ -567,6 +641,15 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       ln_kv("draw", (int32_t)(t_draw * 2133u / 100000u));
       t_wait = t_grab = t_dsp = t_draw = 0;
       ln_end();
+#if DATV_PROF
+      ln_start("datv prof");
+      ln_kv("stf", (int32_t)(dv_prof[0] * 2133u / 100000u));
+      ln_kv("fft", (int32_t)(dv_prof[1] * 2133u / 100000u));
+      ln_kv("eq", (int32_t)(dv_prof[2] * 2133u / 100000u));
+      ln_kv("fec", (int32_t)(dv_prof[3] * 2133u / 100000u));
+      for (int i = 0; i < 4; i++) dv_prof[i] = 0;
+      ln_end();
+#endif
       char st[32], *p = put_khz(st, khz);
       p = mm_put(p, " DV ");
       p = mm_int(p, f10 / 10);
