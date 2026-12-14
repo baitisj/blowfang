@@ -80,7 +80,8 @@
                                             (48 MHz / 8 = 6 MHz); the panel (ST7735S) is rated to 15 MHz */
 #endif
 #ifndef VID_RECENT
-#define VID_RECENT 5                     /* live: a strip is not taken again within this many bursts */
+#define VID_RECENT 4                     /* live: a strip is not taken again within this many bursts (of 8: run ii
+                                            waited 6.6 ms a burst with 5) */
 #endif
 #ifndef VID_SPEED
 #define VID_SPEED 0                      /* 1: time the CPU before and after the radio comes up ("vid speed") */
