@@ -616,35 +616,59 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #if DATV_PROF
     uint32_t tp0 = t2_now();
 #endif
-    if (A->poll()) { rc = 1; break; }
-    /* A key scan costs about 0.54 ms (a tenth of a packet's demod): every 4th burst (well under
-       the image's own 100 ms scan) is often enough for EXIT, UP/DOWN and PTT */
-    if ((loops++ & 3u) == 0u) {
-      uint32_t key = A->keys();
-      int k = (int)(key & 0xFFu);
-      if (k != k_prev && k != (int)MM_KEY_NONE) {
-        if (k == (int)MM_KEY_EXIT) break;
-        if (k == (int)MM_KEY_UP || k == (int)MM_KEY_DOWN) {
-          khz += k == (int)MM_KEY_UP ? 100u : (uint32_t)-100;
-          b13_tune(khz - DV_IF_HZ / 1000u);
-#if DATV_AFC
-          afc_hz = afc_sum = afc_n = 0;
+    /* With DATV_STREAM the cable poll and key scan run in the tap's first wait (the STF window's
+       samples), and what they ask for is done once the tap is over; else here */
+#if DATV_STREAM
+    /* the key scan stays out of the tap: inside it, every scanned burst was ruined (run h4a) */
+    int pk_stop = 0, pk_scan = hold || (loops++ & 3u) == 0u;
+    uint32_t pk_key = pk_scan ? A->keys() : 0u;
+    if (hold) pk_stop = A->poll();
+#else
+    int pk_stop = A->poll();
+    int pk_scan = (loops++ & 3u) == 0u;
+    uint32_t pk_key = pk_scan ? A->keys() : 0u;
 #endif
-#if DV_CHASE && DATV_CHASE_ADAPT
-          clean_streak = 0;
-          cfo_hint.skip_rel = 0;
-#endif
-          have_phi = 0;
-          cfo_hint.have_kc = 0;
-        }
-      }
-      k_prev = k;
-      hold = (key & MM_PTT_A) != 0;
-    }
 #if DATV_PROF
     t_poll += t2_now() - tp0;
 #endif
+    /* A key scan costs about 0.54 ms (a tenth of a packet's demod): every 4th burst (well under
+       the image's own 100 ms scan) is often enough for EXIT, UP/DOWN and PTT */
+#define DV_KEYS_APPLY()                                                                          \
+    if (pk_stop) { rc = 1; break; }                                                              \
+    if (pk_scan) {                                                                               \
+      uint32_t key = pk_key;                                                                     \
+      int k = (int)(key & 0xFFu);                                                                \
+      if (k != k_prev && k != (int)MM_KEY_NONE) {                                                \
+        if (k == (int)MM_KEY_EXIT) break;                                                        \
+        if (k == (int)MM_KEY_UP || k == (int)MM_KEY_DOWN) {                                      \
+          khz += k == (int)MM_KEY_UP ? 100u : (uint32_t)-100;                                    \
+          b13_tune(khz - DV_IF_HZ / 1000u);                                                      \
+          DV_KEYS_RETUNE_RESET();                                                                \
+          have_phi = 0;                                                                          \
+          cfo_hint.have_kc = 0;                                                                  \
+        }                                                                                        \
+      }                                                                                          \
+      k_prev = k;                                                                                \
+      hold = (key & MM_PTT_A) != 0;                                                              \
+    }
+#if DATV_AFC && DV_CHASE && DATV_CHASE_ADAPT
+#define DV_KEYS_RETUNE_RESET() (afc_hz = afc_sum = afc_n = 0, clean_streak = 0, cfo_hint.skip_rel = 0)
+#elif DATV_AFC
+#define DV_KEYS_RETUNE_RESET() (afc_hz = afc_sum = afc_n = 0)
+#elif DV_CHASE && DATV_CHASE_ADAPT
+#define DV_KEYS_RETUNE_RESET() (clean_streak = 0, cfo_hint.skip_rel = 0)
+#else
+#define DV_KEYS_RETUNE_RESET() ((void)0)
+#endif
+#if DATV_STREAM
+    if (hold) {
+      DV_KEYS_APPLY()
+      continue;
+    }
+#else
+    DV_KEYS_APPLY()
     if (hold) continue;
+#endif
 
     uint32_t bw = cap_words;
     int use_fw = 0;
@@ -652,7 +676,7 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     if (have_phi && cap_words >= DV_FW_WORDS) {
       uint32_t now = t2_now() << 8;
       uint32_t per_frame = (uint32_t)DV_STRIPS * per_pkt;
-      int32_t min_lead = 3 * 256;
+      int32_t min_lead = 2 * 256;
       int32_t best_a = 0x7FFFFFFF;
       uint32_t target = now + (uint32_t)min_lead;
       if (!todo) todo = (1u << DV_STRIPS) - 1u;
@@ -686,6 +710,15 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     B13_TAP = (bw << 16) | 1u;
     dv_tap_q8 = (ts << 8) + 256u + 30u;
     dv_tap_nw = (int)bw;
+    {
+#if DATV_PROF
+      uint32_t tq0 = t2_now();
+#endif
+      pk_stop = A->poll();
+#if DATV_PROF
+      t_poll += t2_now() - tq0;
+#endif
+    }
 #if DATV_SPITEST
     /* the test's SPI traffic during the tap, then the tap's whole length (T2 ticks, a floor) */
     sp_mode = (int)(bursts % 3u);
@@ -915,6 +948,7 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       t_grab += t2_now() - tg0;
       if (B13_TAP > 0xFFFFu) { rc = -2; break; }
     }
+    DV_KEYS_APPLY()
 #endif
     if (use_fw && !got_any_stf) {
 #if DV_CHASE && DATV_CHASE_ADAPT
