@@ -9,21 +9,27 @@
   "who": "fstv",
   "since": "2026-12-14T04:23:41Z"
  },
- "waiting": [],
- "last_poll": "2026-12-14T04:25:44Z",
+ "waiting": [
+  {
+   "id": "mini-13cm-ssb-g",
+   "who": "b13ssb",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-14T04:33:53Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-14T04:19:59Z",
+   "utc": "2026-12-14T04:33:52Z",
    "state": "CHARGER",
    "why": "8570 mV: on the charger or just off it",
    "mv": 8570,
    "bars": 4,
-   "seen": "2026-12-14T04:19:59Z"
+   "seen": "2026-12-14T04:33:52Z"
   },
   "uv21": {
-   "utc": "2026-12-14T04:19:59Z",
+   "utc": "2026-12-14T04:33:52Z",
    "state": "UNKNOWN",
    "why": "the UV-21 cable: not in /home/baitisj/blowfang-work/state/cables.json (a serial.identify job with --save maps it)",
    "seen": "2026-12-06T17:33:15Z"
@@ -56,5 +62,5 @@
   "last": "started",
   "since": "2026-12-14T04:20:50Z"
  },
- "updated": "2026-12-14T04:25:44Z"
+ "updated": "2026-12-14T04:33:53Z"
 }
