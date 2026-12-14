@@ -1,12 +1,43 @@
 {
  "id": "mini-13cm-vid-r5e",
- "status": "running",
- "since": "2026-12-14T07:11:47Z",
+ "who": "fstv",
+ "started": "2026-12-14T07:11:49Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T07:11:49Z",
+   "ended": "2026-12-14T07:11:50Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T07:11:50Z",
+   "ended": "2026-12-14T07:11:59Z",
+   "rc": 1,
+   "why": "MODULE HUNG 6B1F96B6: the watchdog ended it and the image came back up (9.2 s)"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-248e4328849c",
+ "head": "248e4328849c3f5d80877c928bf6502435c9d792",
+ "reason": "step 2 (mini.system): MODULE HUNG 6B1F96B6: the watchdog ended it and the image came back up (9.2 s)",
+ "ended": "2026-12-14T07:11:59Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7927 mV (reading 729 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 729,
+   "n8": 182,
+   "mv": 7927
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "11507abbbb00e46bb09e10734ab092ad7e83fd6b",
   "path": "jobs/mini-13cm-vid-r5e"
  },
  "runner_commit": "248e4328849c3f5d80877c928bf6502435c9d792",
- "updated": "2026-12-14T07:11:47Z"
+ "updated": "2026-12-14T07:11:59Z"
 }
