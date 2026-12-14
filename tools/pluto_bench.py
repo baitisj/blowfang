@@ -1165,7 +1165,7 @@ def fstv_check(chk, mode, out=None):
     return r
 
 
-def datv_chunks(ident, stream_obj, n, ahead=8):
+def datv_chunks(ident, stream_obj, n, ahead=8, amp=AMP):
     """the MCW ID, n DATV-OFDM frames (30 strips each, 40.32 ms), the ID again: int16 IQ bytes at
     3.0 MS/s, pre-packed by a worker thread so video frames keep up with zero air gaps"""
     import queue
@@ -1191,7 +1191,7 @@ def datv_chunks(ident, stream_obj, n, ahead=8):
                 if i not in packed:
                     if len(packed) > 32:
                         packed.clear()
-                    packed[i] = iq_bytes(stream_obj.frame_iq(k))
+                    packed[i] = iq_bytes(stream_obj.frame_iq(k), amp)
                 if not put(packed[i]):
                     return
             put(None)
@@ -1230,10 +1230,14 @@ def cmd_datv(a):
         raise SystemExit("refusing: --video or --motion, not both")
     if TX_LO_MIN <= a.hz <= TX_LO_MAX:
         raise SystemExit("refusing: datv is for 13 cm")
+    if not (0.05 <= a.amp <= FSTV_AMP_MAX):
+        raise SystemExit(f"refusing: --amp 0.05..{FSTV_AMP_MAX:g} of the DAC's full scale")
     half = dv.HALF_BW
     if not (JEFF_OK and all(jo.allows(JEFF_OK, f) for f in (a.hz - half, a.hz + half))):
         raise SystemExit(f"refusing: the DATV signal ({a.hz} Hz +-{half}) must lie inside the job's OK"
                          " (bench_jeff_ok.py, e.g. a mini-13cm-* job id)")
+    if a.amp > FSTV_AMP + 1e-9 and not (jo.entry(JEFF_OK) or {}).get("full_power"):
+        raise SystemExit(f"refusing: --amp over {FSTV_AMP:g} needs an OK marked full_power (bench_jeff_ok.py)")
     lo = check_tx(a.hz, a.offset_hz, a.gain)
     frames = fps = None
     if a.video:
@@ -1244,7 +1248,8 @@ def cmd_datv(a):
     secs = 2 * len(ident) / FS_TRACK + n * st.frame_s
     what = "clip" if a.video else ("moving color card" if a.motion else "color card")
     print(f"datv: {what}, OFDM+Golay+DXT1, {n} frames of {st.frame_s * 1e3:.2f} ms, {secs:.1f} s on {a.hz} Hz"
-          f" (LO {lo}), gain {a.gain} dB, {'RF OFF (rehearsal)' if a.rf_off else 'RF on'}"
+          f" (LO {lo}), gain {a.gain} dB, amp {a.amp:g} ({20 * np.log10(a.amp / FSTV_AMP):+.1f} dB),"
+          f" clip {dv.CLIP_RMS:g} x RMS, {'RF OFF (rehearsal)' if a.rf_off else 'RF on'}"
           f"{f', own RX check {a.check:g} s' if a.check else ''}", flush=True)
     import k6_bench as kb
     chk = None
@@ -1257,7 +1262,7 @@ def cmd_datv(a):
         print(f"start {time.strftime('%H:%M:%S', time.gmtime())}Z", flush=True)
         try:
             secs, took = stream(None, dv.FS_TX, a.uri, rf=not a.rf_off, what="datv", hz=a.hz,
-                                chunks=datv_chunks(ident, st, n), secs=secs)
+                                chunks=datv_chunks(ident, st, n, amp=a.amp * 32767), secs=secs)
         finally:
             if a.check:
                 park_rx(a.uri)
@@ -1995,6 +2000,9 @@ def main(argv=None):
     dv.add_argument("--video", metavar="CLIP.npz", help="frames (n x 120 x 128 [x 3 RGB] uint8) and fps; AG7EW burnt in")
     dv.add_argument("--offset-hz", type=float, default=0.0)
     dv.add_argument("--gain", type=float, default=-60.0, help=f"TX attenuation, dB ({GAIN_MIN}..the OK's cap)")
+    dv.add_argument("--amp", type=float, default=FSTV_AMP,
+                    help=f"the signal's peak, a fraction of the DAC's full scale (default {FSTV_AMP:g}; up to"
+                         f" {FSTV_AMP_MAX:g} only under an OK marked full_power)")
     dv.add_argument("--rf-off", action="store_true", help="stream with the TX LO powered down (rehearsal)")
     dv.add_argument("--check", type=float, default=0.0, metavar="S",
                     help=f"the Pluto's own RX reads S s back through tools/pluto_datv.py (0..{FSTV_CHECK_MAX_S:g})")

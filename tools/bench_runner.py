@@ -1131,6 +1131,13 @@ def check_step(job, i, step, rs, problems):
                     problems.append(f"{what}: datv --seconds {sec} is over {FSTV_MAX_S}")
             if "--rf-off" in args:
                 problems.append(f"{what}: datv takes no --rf-off in a job")
+            for amp in opts(args, "--amp"):
+                try:
+                    bad = not 0 < float(amp) <= FSTV_AMP_MAX
+                except ValueError:
+                    bad = True
+                if bad:
+                    problems.append(f"{what}: datv --amp {amp} is not 0..{FSTV_AMP_MAX}")
             for o in opts(args, "--out"):
                 if "/" in o or o.startswith("."):
                     problems.append(f"{what}: datv --out is a plain PREFIX in the job's run folder")

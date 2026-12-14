@@ -43,7 +43,7 @@ def test_dxt1_color_card_round_trip():
 
 def test_ofdm_spectrum_and_round_trip_with_cfo_and_noise():
     card = fc.test_card_color()
-    iq = dv.modulate_frame(card, frame_id=7)
+    iq = dv.modulate_frame(card, frame_id=7, clip_rms=3.2)   # receive chain at 10 dB RMS SNR, light clip
     assert np.max(np.abs(iq)) <= 1.0 + 1e-6
     p = np.abs(np.fft.fft(iq)) ** 2
     f = np.fft.fftfreq(len(iq), 1 / dv.FS_TX)
@@ -62,6 +62,27 @@ def test_ofdm_spectrum_and_round_trip_with_cfo_and_noise():
     assert r["picture"].shape == (fc.H, fc.W, 3)
 
 
+def test_clip_buys_power_at_the_same_peak():
+    card = fc.test_card_color()
+    loose = dv.modulate_frame(card, 7, clip_rms=3.2)
+    tight = dv.modulate_frame(card, 7)
+    rms = lambda x: np.sqrt(np.mean(np.abs(x) ** 2))
+    assert np.max(np.abs(tight)) <= 1.0 + 1e-6
+    assert 20 * np.log10(rms(tight) / rms(loose)) > 3.5            # CLIP_RMS 2.0: +3.9 dB
+    z = np.concatenate([np.zeros(51, np.complex64), tight, tight[:8192]])
+    r = dv.receive(z, dv.FS_TX)
+    assert r["crc_ok"] >= dv.STRIPS_PER_FRAME - 1, r                 # clean when quiet
+    # Same DAC peak, same noise: the tight clip decodes where the loose one fails
+    rng = np.random.default_rng(3)
+    got = {}
+    for name, x in (("loose", loose), ("tight", tight)):
+        z = np.concatenate([np.zeros(51, np.complex64), x, x[:8192]])
+        n_std = 10 ** (-16.0 / 20.0) / np.sqrt(2.0)                  # 16 dB under the unit peak
+        z = z + n_std * (rng.standard_normal(len(z)) + 1j * rng.standard_normal(len(z)))
+        got[name] = dv.receive(z, dv.FS_TX)["crc_ok"]
+    assert got["tight"] >= 24 and got["tight"] >= got["loose"] + 10, got
+
+
 def test_datv_transmit_checks(monkeypatch):
     calls = []
     monkeypatch.setattr(pl, "JEFF_OK", "mini-13cm-vid-a")
@@ -72,9 +93,15 @@ def test_datv_transmit_checks(monkeypatch):
     monkeypatch.setattr(kb, "ptt_lock", contextlib.nullcontext)
     a = pl.argparse.Namespace(hz=2_410_000_000, seconds=5.0, motion=False, video=None,
                               offset_hz=0.0, gain=-10.0, rf_off=False, check=0.0,
-                              check_gain=10, out=None, uri=None)
+                              check_gain=10, out=None, uri=None, amp=pl.FSTV_AMP)
     pl.cmd_datv(a)
     assert calls[0][0] == "setup" and calls[0][1][0] == dv.FS_TX
+    a.amp = 0.9                                     # BAND13 is marked full_power
+    pl.cmd_datv(a)
+    a.amp = 0.95
+    with pytest.raises(SystemExit, match="--amp"):
+        pl.cmd_datv(a)
+    a.amp = pl.FSTV_AMP
     monkeypatch.setattr(pl, "JEFF_OK", None)
     with pytest.raises(SystemExit):
         pl.cmd_datv(a)
