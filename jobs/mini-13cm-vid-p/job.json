@@ -1,0 +1,53 @@
+{
+ "id": "mini-13cm-vid-p",
+ "who": "fstv",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fstv2r3.m5u",
+   "sha256": "8a13ad551c598f7efecd03a4aa16e12e382d28372a4429b4354560d738102895",
+   "seconds": 180,
+   "timeout": 220,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "vid ready",
+   "seconds": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "fstv",
+    "--hz",
+    "2410000000",
+    "--mode",
+    "am",
+    "--gain",
+    "-10",
+    "--seconds",
+    "120",
+    "--check",
+    "0.5",
+    "--out",
+    "ref",
+    "--video",
+    "job:steamboat-willie-a.npz"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "vid end",
+   "seconds": 180
+  }
+ ]
+}
