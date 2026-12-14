@@ -5,18 +5,7 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [
-  {
-   "id": "mini-13cm-vid-w2a",
-   "who": "fstv",
-   "not_before": null
-  },
-  {
-   "id": "mini-13cm-vid-w2b",
-   "who": "fstv",
-   "not_before": null
-  }
- ],
+ "waiting": [],
  "last_poll": "2026-12-14T15:59:01Z",
  "error": null,
  "update": null,
@@ -63,5 +52,5 @@
   "last": "busy",
   "since": "2026-12-14T15:41:20Z"
  },
- "updated": "2026-12-14T15:59:56Z"
+ "updated": "2026-12-14T15:59:58Z"
 }
