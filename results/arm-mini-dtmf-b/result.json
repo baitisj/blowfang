@@ -1,0 +1,12 @@
+{
+ "id": "arm-mini-dtmf-b",
+ "status": "queued",
+ "queued": "2026-12-14T17:31:35Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "574b864e4c7c672e1fc983f7ee0950449da77e16",
+  "path": "jobs/arm-mini-dtmf-b"
+ },
+ "runner_commit": "11f98bb24d9fe5c36431e55a2ffa1ba40722ed50",
+ "updated": "2026-12-14T17:31:35Z"
+}
