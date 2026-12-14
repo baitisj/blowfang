@@ -592,6 +592,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   int32_t last_hb[3] = {0, 0, 0};
   int k_prev = 0, hold = 0;
   uint32_t loops = 0;
+#if DATV_STREAM
+  uint32_t key_due = 0;
+#endif
 #if DATV_AFC
   int32_t afc_hz = 0, afc_sum = 0, afc_n = 0;   /* LO offset now; CFO sum of clean packets */
 #endif
@@ -619,9 +622,17 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     /* With DATV_STREAM the cable poll and key scan run in the tap's first wait (the STF window's
        samples), and what they ask for is done once the tap is over; else here */
 #if DATV_STREAM
-    /* the key scan stays out of the tap: inside it, every scanned burst was ruined (run h4a) */
-    int pk_stop = 0, pk_scan = hold || (loops++ & 3u) == 0u;
-    uint32_t pk_key = pk_scan ? A->keys() : 0u;
+    /* The key scan stays out of the tap: inside it, every scanned burst was ruined (run h4a). One
+       is due every 4th burst; the flywheel does it in its wait for the next packet when that wait
+       is long enough, so it costs the loop nothing; else here, at the latest 4 bursts late */
+    if ((loops++ & 3u) == 0u) key_due++;
+    int pk_stop = 0, pk_scan = 0;
+    uint32_t pk_key = 0;
+    if (hold || key_due > 4u || (key_due && !(have_phi && cap_words >= DV_FW_WORDS))) {
+      pk_scan = 1;
+      pk_key = A->keys();
+      key_due = 0;
+    }
     if (hold) pk_stop = A->poll();
 #else
     int pk_stop = A->poll();
@@ -695,6 +706,19 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
         while (a < min_lead) a += (int32_t)per_pkt;
         target = now + (uint32_t)a;
       }
+#if DATV_STREAM
+      if (key_due && (int32_t)(target - (t2_now() << 8)) >= 32 * 256) {
+#if DATV_PROF
+        uint32_t tk0 = t2_now();
+#endif
+        pk_scan = 1;
+        pk_key = A->keys();
+        key_due = 0;
+#if DATV_PROF
+        t_poll += t2_now() - tk0;
+#endif
+      }
+#endif
       uint32_t tw0 = t2_now();
       while ((int32_t)((t2_now() << 8) - target) < 0) {}
       t_wait += t2_now() - tw0;
