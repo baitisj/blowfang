@@ -519,6 +519,7 @@ Merged with `main` after PR #513, which had made its own demodulator speedups (1
 | `e5a` | + STF prefilter (max + 3/8 min) | 4.1-4.2 | 0.3 / 2.2 / 2.2 / 0.26 | 332 / 361 / 1,260 |
 | `e6a` | + `DATV_STREAM` (demod while the tap fills) | **4.7-4.8** | 0.5 / 2.2 / 2.1 / 0.18 | 245 / 55 / 1,395 |
 | `e8a` | + LCD DMA kicked once the tap ends | **4.8-4.9** | 0.5 / 2.3 / 2.1 / 0.18 | 461 / 56 / 1,444 |
+| `e9a` | + `DV_DEC2` (half-band, 3 MS/s, 256-point FFT) | **6.1** | 0.5 / 1.9 / 2.2 / 0.18 | 204 / 70 / 1,683 |
 
 - The flywheel works as designed: after lock, every grab is a flywheel grab (`fb=0`), grab time halves and the STF search nearly vanishes. Nearly 100% of found packets pass CRC.
 - Chase-2 is worth about 2 dB. A host sweep (random packets, CFOs and timings, 40 bursts a level) decodes 42/42 where hard Golay gets 19/42, and 20/41 where hard gets 1/41. But reading 24 reliabilities through the de-interleaver cost 1.9 ms a packet.
@@ -537,6 +538,8 @@ Merged with `main` after PR #513, which had made its own demodulator speedups (1
   - Two DMAs at once corrupt the tap: kicking the LCD strip beside the tap (`e7a`) dropped CRC to 81% of found packets and fps to 2.1. `dv_need` now kicks the strip as soon as the tap says done, so the strip still draws beside the demod (`draw=0`).
   - The `fps` field counts CRC-clean strips / 30, so a grab of an already-seen strip also counts. The todo wait threshold (6 packets) stays: lowering it would raise `fps` without refreshing the picture any faster.
   - A flywheel loop of L packet periods gives about 4.0 fps at L = 6, 4.8 at L = 5 and 6.1 at L = 4 (a host model of the todo mask). `e8a` is busy about 5.15 ms a burst, just short of the 5.3 ms that 4 periods allow, so per-burst jitter keeps it at 5.
+- **Run `e9a`:** `DV_DEC2=1` (default in `datv.c`) mixes each symbol down 1.5 MHz, half-band filters it ([-1 0 9 16 9 0 -1] / 32), keeps every second sample and mixes it up fs/2, all as `w[m] = (16 x[2m] + j (9 (x[2m-1] - x[2m+1]) + x[2m-3] - x[2m+3])) / 4`. A 256-point FFT then puts subcarrier sc in the same bin 128 + sc as before. The JL_FFT takes 42 us instead of about 126. The host sweep decodes the same as the 512-point path (42/42 at noise 40, 21 vs 20 of 41 at 50); a plain [1 2 1] filter lost about 1 dB there, from the simulated -3 dB I/Q image folding in. The loop is now 4 packet periods (5.4 ms), 6.1 fps, 98.6% of found packets clean. Note the per-2-s columns now cover 369 bursts, not about 250.
+- `DATV_ARM=1` arms the receiver with the shared helper (docs/armed-tests.md): DATV / ARMED / PRESS UP / OR DTMF 1, and the go starts it.
 - `DATV_PROF=1` also says `ltf=` (the LTF and channel part of `eq`), `poll=` (`A->poll` and key scans) and `say=` (the last window's lines and status), in ms per 2 s.
 
 #### Bench test sequence (zero Pluto TX change — same `pluto_bench.py datv --amp 0.9 --gain 0`)

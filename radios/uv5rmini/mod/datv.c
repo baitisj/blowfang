@@ -13,6 +13,9 @@
  *   -D DATV_KHZ=2410000    carrier frequency in kHz
  *   -D DATV_CPU_MHZ=120    CPU speed via mod/cpu_clk.h (0/48/96/120; restored on exit)
  *   -D DATV_RUN_S=60       run duration in seconds
+ *   -D DATV_ARM=0          1: arm first (docs/armed-tests.md, mod/arm_mini.h): DATV / ARMED / PRESS UP /
+ *                          OR DTMF 1, backlight flashing, up to DATV_ARM_S (1,800 s); the go starts the
+ *                          receiver and its "datv ready" line (a job's Pluto send waits for it)
  *   -D DATV_WAIT_S=0       wait after "datv ready" (for Pluto MCW ID)
  *   -D DATV_WORDS=16384    full acquisition burst words (flywheel grabs shrink to 8,576 words)
  *   -D DATV_HW_FFT=1       1: use JL_FFT hardware block (with startup self-test & SW fallback)
@@ -24,6 +27,8 @@
  *                          of CFO (DV_DEROT_MIN 2048); 0: LO fixed, every symbol de-rotated
  *   -D DATV_STREAM=1       1: start the tap and demodulate the burst while it fills (each step
  *                          waits for its samples by Timer 2: grab and demod overlap); 0: grab, then demod
+ *   -D DV_DEC2=1           1: half-band filter + halve each symbol to 3 MS/s, 256-point FFT (same
+ *                          bins, about half the FFT time); 0: 512-point FFT at 6 MS/s
  *   -D DATV_LCD=1          1: SPI1 DMA strip draw; 0: A->px_put fallback
  *   -D DATV_LCD_OVERLAP=1  1: overlap 1 KB SPI1 DMA strip draw with next burst demod (0 ms draw)
  *   -D DATV_PROF=1         add "datv prof stf= fft= eq= fec= ltf=" lines: ms of demod per 2 s (Timer 2);
@@ -43,6 +48,12 @@
 #endif
 #ifndef DATV_CPU_MHZ
 #define DATV_CPU_MHZ 120
+#endif
+#ifndef DATV_ARM
+#define DATV_ARM 0
+#endif
+#ifndef DATV_ARM_S
+#define DATV_ARM_S 1800u
 #endif
 #ifndef DATV_RUN_S
 #define DATV_RUN_S 60u
@@ -68,6 +79,9 @@
 #ifndef DATV_STREAM
 #define DATV_STREAM 1
 #endif
+#ifndef DV_DEC2
+#define DV_DEC2 1
+#endif
 #ifndef DATV_LCD
 #define DATV_LCD 1
 #endif
@@ -85,6 +99,9 @@
 #endif
 
 static const mm_api_t *A;
+#if DATV_ARM
+#include "arm_mini.h"
+#endif
 #define B13_API A
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-function"   /* DATV_STREAM runs the tap itself */
@@ -219,7 +236,7 @@ DV_COLD static void dump_say(void) {
 }
 #endif
 
-/* ---- Hardware JL_FFT wrapper + startup self-test against dv_fft512_sw ---- */
+/* ---- Hardware JL_FFT wrapper + startup self-test against dv_fft_sw ---- */
 static int hw_fft_ok;
 #if DATV_HW_FFT
 static uint32_t hw_fft_cfg;
@@ -230,21 +247,21 @@ static void datv_fft_hw(int32_t *buf) {
     hw_fft_ok = 0;
     A->say("datv fft hw lost: sw fallback");
   }
-  dv_fft512_sw(buf);
+  dv_fft_sw(buf);
 }
 
 DV_COLD static void datv_fft_selftest(void) {
   dv_init_tables();
-  hw_fft_cfg = hwfft_config(DV_N_RX, DV_LOG2_RX, 1, 0, 0);
-  for (int n = 0; n < DV_N_RX; n++) {
-    uint32_t a = ((uint32_t)n * 37u * 2u) & 1023u;
+  hw_fft_cfg = hwfft_config(DV_N_FFT, DV_LOG2_FFT, 1, 0, 0);
+  for (int n = 0; n < DV_N_FFT; n++) {
+    uint32_t a = ((uint32_t)n * 37u * (1024u / DV_N_FFT)) & 1023u;
     fft_buf[2 * n] = dv_cos1024(a) >> 5;
     fft_buf[2 * n + 1] = dv_sin1024(a) >> 5;
   }
-  dv_fft512_sw(fft_buf);
+  dv_fft_sw(fft_buf);
   int32_t sw_re = fft_buf[2 * 37];
-  for (int n = 0; n < DV_N_RX; n++) {
-    uint32_t a = ((uint32_t)n * 37u * 2u) & 1023u;
+  for (int n = 0; n < DV_N_FFT; n++) {
+    uint32_t a = ((uint32_t)n * 37u * (1024u / DV_N_FFT)) & 1023u;
     fft_buf[2 * n] = dv_cos1024(a) >> 5;
     fft_buf[2 * n + 1] = dv_sin1024(a) >> 5;
   }
@@ -254,7 +271,7 @@ DV_COLD static void datv_fft_selftest(void) {
   int best = 0;
   int32_t best_m = -1;
   if (!rc) {
-    for (int k = 0; k < DV_N_RX; k++) {
+    for (int k = 0; k < DV_N_FFT; k++) {
       int32_t m = dv_abs(fft_buf[2 * k]) + dv_abs(fft_buf[2 * k + 1]);
       if (m > best_m) best_m = m, best = k;
     }
@@ -412,6 +429,21 @@ static int stop_asked(void) { return A->poll() != 0 || (A->keys() & 0xFFu) == MM
 DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   int rc = 0;
   A = api;
+#if DATV_ARM
+  {
+    arm_t a;
+    arm_cfg_t c;
+    c.name = "DATV";
+    c.wait_s = DATV_ARM_S;
+    c.hz = 440850000u;
+    c.dtmf = 1;
+    c.clear_dbm = 0;
+    c.cue = 0;
+    c.cable_out = 0;
+    arm_init(&a, api);
+    if (arm_go(&a, &c) == ARM_NO) return -3;      /* nothing of the test has run */
+  }
+#endif
   cap = (uint32_t *)(((uintptr_t)ram + 7u) & ~(uintptr_t)7u);
   cap_words = (ram_len - 8u) / 4u;
   if (cap_words > DATV_WORDS) cap_words = DATV_WORDS;
@@ -422,9 +454,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   dv_init_tables();
 #if DATV_HW_FFT
   datv_fft_selftest();
-  dv_fft512_fn fft_fn = hw_fft_ok ? datv_fft_hw : dv_fft512_sw;
+  dv_fft512_fn fft_fn = hw_fft_ok ? datv_fft_hw : dv_fft_sw;
 #else
-  dv_fft512_fn fft_fn = dv_fft512_sw;
+  dv_fft512_fn fft_fn = dv_fft_sw;
 #endif
   b13_open();
   b13_tune(DATV_KHZ - DV_IF_HZ / 1000u);
