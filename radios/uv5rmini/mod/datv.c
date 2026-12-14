@@ -250,7 +250,7 @@ static uint8_t frame_dx[DV_STRIPS][DV_PAYLOAD_BYTES] __attribute__((aligned(4)))
 #if DATV_FRAME_SPREAD
 static uint32_t show_dx[DV_STRIPS][DV_PAYLOAD_BYTES / 4];  /* 7.7 KB: the frame being drawn */
 static uint32_t show_mask, show_strips;                    /* its strips still to draw; drawn */
-static int show_slot;
+static int show_slot, show_next;
 #endif
 #if DATV_DUMP
 static uint32_t dump_mask, dump_ms[DV_STRIPS];
@@ -404,13 +404,15 @@ static void dv_tap_done(void) {
     dv_lcd_due = 1;
     return;
   }
-  int sy = 0;
-  while (!((show_mask >> sy) & 1u)) sy++;
+  /* One strip a burst, the sweep's next one (top to bottom, wrapping): it is out long before the
+     next tap, and 30 bursts draw a frame at about the rate whole frames come in */
+  int sy = show_next;
+  while (!((show_mask >> sy) & 1u)) sy = sy + 1 < DV_STRIPS ? sy + 1 : 0;
   show_mask &= ~(1u << sy);
+  show_next = sy + 1 < DV_STRIPS ? sy + 1 : 0;
   lcd_async_kick_buf(sy, show_slot ? strip_px2 : strip_px, (const uint8_t *)show_dx[sy]);
   show_slot ^= 1;
   show_strips++;
-  dv_lcd_due = show_mask != 0u;
 #elif !DATV_FRAME_BUF
   if (pend_strip < 0) return;
   lcd_async_kick(pend_strip, pend_dx);
@@ -506,15 +508,16 @@ static void draw_frame_atomic(uint32_t mask) {
 #endif
 
 #if DATV_FRAME_SPREAD
-/* A finished frame: its strips to the drawing copy, and the sweep (re)starts at the top. The panel
-   gets them from dv_tap_done, a strip at a time, only while the tap is idle */
+/* A finished frame: its strips to the drawing copy. The sweep goes on from where it is (a strip it has
+   not reached yet shows the newer frame), and the panel gets them from dv_tap_done, a strip a burst,
+   only while the tap is idle */
 static void show_frame(uint32_t mask) {
   for (int sy = 0; sy < DV_STRIPS; sy++) {
     if (!((mask >> sy) & 1u)) continue;
     const uint32_t *src = (const uint32_t *)frame_dx[sy];
     for (int i = 0; i < DV_PAYLOAD_BYTES / 4; i++) show_dx[sy][i] = src[i];
   }
-  show_mask = mask;
+  show_mask |= mask;
   dv_lcd_due = 1;
   if (B13_TAP <= 0xFFFFu) dv_tap_done();
 }
