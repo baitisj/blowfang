@@ -419,6 +419,13 @@ If Step 8.1 or 8.2 finds `>= +1 dB` gain or shows `btctrler.a` beating `bt13_rx.
    - Run the Mini with `-D VID_MODE=2 -D VID_COLOR=1 -D VID_CPU_MHZ=120 -D VID_INTEG=1 --level 6 --opt 2` (or `-D VID_ARM=1` for cable-out viewing!).
    - Recommended public-domain Technicolor test clips (bold primaries for `128×120`): Fleischer *Popeye* two-reel specials (1936–1939), Fleischer *Superman* (1941–1943), or Warner Bros. *Merrie Melodies* (1939–1943, e.g., *The Wacky Wabbit*).
 
+### Bench results (2026-12-14, Pluto gain 0, Mini at 120 MHz)
+
+- **First color picture (run `mini-13cm-vid-c1a`, amp 0.5):** 11 fps, 12 strips. The Mini's RGB correlates 0.92 / 0.93 / 0.89 with the card, and all 8 bars have the right hue.
+- ***The Wacky Wabbit* (1942, public domain)** played twice end to end (runs `w3a`-`w6a`, amp 0.9) at about 9 fps, z 600-1600. The clips are 4 × 110.5 s at 12 fps, quantized to RGB565 so each fits the bench inbox (16 MiB a file, 32 MiB a job), so 2 parts go in each job. The sound is not sent, because Part 97.113(a)(4) bars music.
+- **The color card now carries the Blowfang fish** (`tools/pluto_fstv_fish.png`, cut from `docs/img/blowfang-logo.jpg`). Run `x1a` at amp 0.9 ran at 9.5-10 fps. The card correlates 0.97 / 0.97 / 0.96 overall, and the fish alone 0.92 / 0.86 / 0.90.
+- `radios/uv5rmini/tools/fstv_lines.py` turns the freeze dump's `vid u|v` lines into `PREFIX-color.png`.
+
 ---
 
 ## 10. Hardware `JL_FFT` Digital FSTV (`dev/mini-vid-ofdm`, DATV-OFDM + Golay + DXT1)
@@ -462,6 +469,15 @@ If Step 8.1 or 8.2 finds `>= +1 dB` gain or shows `btctrler.a` beating `bt13_rx.
    ```
    - Uses the exact same `--color` `.npz` clip built for Section 9 — compare analog I/Q color (`fstv.c -D VID_COLOR=1`) directly against `JL_FFT` digital DXT1 color (`datv.c`) side by side!
 
+### Bench results (2026-12-14) and where DATV stands
 
-
-
+- **Clip level.** The first live run (`mini-13cm-vid-d1a`, gain 0, amp 0.5, clip 3.2 × RMS) found the preamble in about 80% of bursts but passed no CRC: about 45 of 175 Golay words were bad a packet. A raw tap capture (`d2a`, `fstv.c VID_MODE 3`) decoded on the host with `pluto_datv.receive` failed the same way (79 of 175 bad). That puts the fault in the link, not the Mini code: only about 8 dB a subcarrier got through. OFDM clipped at 3.2 × RMS carries about 6 dB less average power than the analog card at the same DAC peak.
+- **Fix (PR #506).** `CLIP_RMS` went from 3.2 to 2.0, which is +3.9 dB of average power at the same peak; at a 16 dB peak SNR the reference receiver goes from 0 to 25-27 of 32 strips. `pluto_bench.py datv --amp` (up to 0.9 under the full-power OK) adds +5 dB.
+- **Run `d3a` (gain 0, amp 0.9): DATV decodes.** About 2 of every 3 detected packets pass CRC (3,247 in 100 s, about 33 a second), with about 2 bad Golay words a packet. Each 2-second window covers about 24 of the 30 strips, which is roughly **1.1 full frames a second**. Analog color runs at 9-11 fps.
+- **Rendering bottleneck.** The Pluto sends 744 packets a second (a full frame every 40.32 ms), but the Mini catches only 1-2 packets a grab, at about 49 grabs a second. In each 2 s, the module spends about 1,540 ms demodulating (about 15 ms a burst), 265 ms grabbing and 65 ms drawing. Demod time, not the air, limits the frame rate. Ways forward:
+  1. A cheaper demodulator: skip the STF search once locked, fold the LTF into the pilots, and decode Golay with a table lookup.
+  2. Demodulate only packets whose strip is older than the others (read the 4-byte header first).
+  3. Have the Pluto repeat each strip so a slow receiver still fills the frame evenly.
+  4. Interpolate between frames on the Mini (keep the last good strip and fade).
+- **Picture dump (`-D DATV_DUMP=1`).** Each strip's last clean DXT1 payload is said at the end as `datv dx S Q HEX`. `DATV_DUMP_FRESH_S` limits the dump to the strips of the last N seconds. `fstv_lines.py` makes `PREFIX-datv.png` from them. The default build is byte-identical.
+- **Range** has not been measured yet (DATV has only run at gain 0). Analog color holds lock down to gain -20 at amp 0.9.

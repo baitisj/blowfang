@@ -390,6 +390,8 @@ jobs:
           # 13 cm digital TV (mod/datv.c): JL_FFT OFDM, Golay (24,12), DXT1 color strips, 120 MHz
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/datv.c --level 6 --opt 2 \
             -o "$RUNNER_TEMP/mods/datv.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/datv.c --level 6 --opt 2 \
+            -D DATV_DUMP=1 -o "$RUNNER_TEMP/mods/datv_dump.m5u"
           python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/ble.c -- radios/uv5rmini/mod/btrx.c
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
             -D BT_SERIAL -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blesetdry.m5u"
