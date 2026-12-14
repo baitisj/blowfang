@@ -17,6 +17,7 @@
  *   -D DATV_WORDS=16384    tap burst words (16384 = 2.73 ms = 2.03x packet -> >=1 pkt/grab)
  *   -D DATV_HW_FFT=1       1: use JL_FFT hardware block (with startup self-test & SW fallback)
  *   -D DATV_LCD=1          1: SPI1 DMA strip draw; 0: A->px_put fallback
+ *   -D DATV_PROF=1         add "datv prof stf= fft= eq= fec=" (ms of demod per 2 s, Timer 2) lines
  *   -D DATV_DUMP=1         keep each strip's last clean DXT1 payload (+7.7 KB statics) and say them
  *                          at the end as "datv dx S Q HEX" (strip S, quarter Q: 64 bytes, 128 hex);
  *                          radios/uv5rmini/tools/fstv_lines.py makes PREFIX-datv.png of them
@@ -66,6 +67,13 @@ static const mm_api_t *A;
 #endif
 #if DATV_HW_FFT
 #include "hw_fft.h"
+#endif
+#ifndef DATV_PROF
+#define DATV_PROF 0
+#endif
+#if DATV_PROF
+#define DV_PROF_NOW() (*(volatile uint32_t *)0x1E0604u & 0xFFFFu)
+#define DV_PROF_MASK 0xFFFFu
 #endif
 #include "datv_core.h"
 #pragma clang diagnostic push
@@ -379,6 +387,15 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       ln_kv("draw", (int32_t)(t_draw * 2133u / 100000u));
       t_grab = t_dsp = t_draw = 0;
       ln_end();
+#if DATV_PROF
+      ln_start("datv prof");
+      ln_kv("stf", (int32_t)(dv_prof[0] * 2133u / 100000u));
+      ln_kv("fft", (int32_t)(dv_prof[1] * 2133u / 100000u));
+      ln_kv("eq", (int32_t)(dv_prof[2] * 2133u / 100000u));
+      ln_kv("fec", (int32_t)(dv_prof[3] * 2133u / 100000u));
+      for (int i = 0; i < 4; i++) dv_prof[i] = 0;
+      ln_end();
+#endif
       char st[32], *p = put_khz(st, khz);
       p = mm_put(p, " DV ");
       p = mm_int(p, f10 / 10);
