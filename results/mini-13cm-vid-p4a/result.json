@@ -1,12 +1,70 @@
 {
  "id": "mini-13cm-vid-p4a",
- "status": "running",
- "since": "2026-12-14T18:16:39Z",
+ "who": "fstv",
+ "started": "2026-12-14T18:16:41Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T18:16:41Z",
+   "ended": "2026-12-14T18:16:41Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T18:16:41Z",
+   "ended": "2026-12-14T18:16:53Z",
+   "rc": 1,
+   "why": "NO MODULE RUNNING: nothing answered the stop"
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-14T18:16:53Z",
+   "ended": "2026-12-14T18:16:55Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-14T18:16:55Z",
+   "ended": "2026-12-14T18:17:40Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-14T18:17:40Z",
+   "ended": "2026-12-14T18:18:49Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-14T18:18:49Z",
+   "ended": "2026-12-14T18:18:49Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3d81294f7bb7",
+ "head": "3d81294f7bb75663130efc82f6531a864a8dbd8c",
+ "ended": "2026-12-14T18:18:49Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ed91f29a7845fc1e2c26e12b20e95df888620da6",
   "path": "jobs/mini-13cm-vid-p4a"
  },
  "runner_commit": "3d81294f7bb75663130efc82f6531a864a8dbd8c",
- "updated": "2026-12-14T18:16:39Z"
+ "updated": "2026-12-14T18:18:49Z"
 }
