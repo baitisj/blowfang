@@ -29,9 +29,24 @@
    "id": "mini-13cm-vid-r6b2",
    "who": "fstv",
    "not_before": null
+  },
+  {
+   "id": "mini-13cm-vid-r6c",
+   "who": "fstv",
+   "not_before": null
+  },
+  {
+   "id": "mini-13cm-vid-r6d",
+   "who": "fstv",
+   "not_before": null
+  },
+  {
+   "id": "mini-13cm-vid-r6e",
+   "who": "fstv",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-14T08:15:34Z",
+ "last_poll": "2026-12-14T08:17:37Z",
  "error": null,
  "update": null,
  "battery": {
@@ -77,5 +92,5 @@
   "last": "busy",
   "since": "2026-12-14T08:04:09Z"
  },
- "updated": "2026-12-14T08:15:34Z"
+ "updated": "2026-12-14T08:17:38Z"
 }
