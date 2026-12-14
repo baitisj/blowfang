@@ -1,0 +1,77 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06A sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=5439 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=736 mv=8004 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "736",
+ "batt_mv": 8004,
+ "batt_n8": 184,
+ "batt_raw": 736,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -121,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06A",
+ "mod": "4",
+ "mon": "0",
+ "ms": "5439",
+ "mv": "8004",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+NO MODULE RUNNING: nothing answered the stop
+module fstv0_clk5.m5u: 8008 bytes, serial 6B1F9626, 86 lines
+   running, serial 6B1F9626
+   module 07:10:00.907: vid speed pre loop200k=58 cap8=20 stat512=21 amf=22 am=48 s=0
+   module 07:10:01.007: vid clkd pre c0=000001c3 dv=00000000 c2=00000ce0 p0=3440002b p1=1fa030ee
+   module 07:10:01.108: vid clkd now c0=000001c3 dv=00001000 c2=00000cd0 p0=3440002b p1=1fa030ee
+   module 07:10:01.309: vid clk t2_200ms=9375
+   module 07:10:01.610: vid speed clk loop200k=58 cap8=21 stat512=20 amf=21 am=48 s=0
+   module 07:10:02.313: vid speed rf loop200k=58 cap8=21 stat512=20 amf=21 am=48 s=0
+   module 07:10:02.414: vid ready khz=2410000 lo=2408500 words=12288 ram=79720 mode=am
+   module 07:10:02.414: vid grab n=12288 ok=1 tk=97 mi=-76 mq=-76 ri=16 rq=11
+   module 07:10:02.615: vid sync b=-1 ok=0 z=31 snr=1 tip=16431 blk=16409 nz=116 lines=31 vl=7 edge=33391 fr=15 sy=2
+   module 07:10:17.655: vid grab n=512 ok=1 tk=4 mi=-76 mq=-77 ri=53 rq=51
+   module 07:10:17.856: vid grab n=512 ok=1 tk=4 mi=-75 mq=-76 ri=63 rq=64
+   module 07:10:18.157: vid grab n=512 ok=1 tk=4 mi=-75 mq=-74 ri=46 rq=45
+   module 07:10:18.357: vid grab n=2048 ok=1 tk=16 mi=-75 mq=-75 ri=60 rq=59
+   module 07:10:18.558: vid sync b=2048 ok=1 z=306 snr=47 tip=19116 blk=18446 nz=140 lines=4 vl=-1 edge=32638 fr=3 sy=0
+   module 07:10:18.759: vid grab n=2048 ok=1 tk=16 mi=-78 mq=-78 ri=59 rq=56
+   module 07:10:18.859: vid sync b=2048 ok=1 z=351 snr=54 tip=19071 blk=18447 nz=114 lines=4 vl=-1 edge=37006 fr=3 sy=0
+   module 07:10:19.161: vid grab n=2048 ok=1 tk=16 mi=-77 mq=-76 ri=68 rq=66
+   module 07:10:19.261: vid sync b=2048 ok=1 z=388 snr=60 tip=19079 blk=18433 nz=107 lines=4 vl=-1 edge=25242 fr=3 sy=0
+   module 07:10:19.462: vid grab n=4096 ok=1 tk=32 mi=-76 mq=-76 ri=74 rq=75
+   module 07:10:19.663: vid sync b=4096 ok=1 z=504 snr=57 tip=19117 blk=18429 nz=120 lines=10 vl=-1 edge=28397 fr=4 sy=1
+   module 07:10:19.863: vid grab n=4096 ok=1 tk=32 mi=-76 mq=-76 ri=96 rq=99
+   module 07:10:19.964: vid sync b=4096 ok=1 z=117 snr=13 tip=18913 blk=18642 nz=203 lines=10 vl=4 edge=-119 fr=5 sy=1
+   module 07:10:20.265: vid grab n=4096 ok=1 tk=32 mi=-79 mq=-79 ri=72 rq=72
+   module 07:10:20.365: vid sync b=4096 ok=1 z=425 snr=48 tip=19103 blk=18473 nz=131 lines=10 vl=-1 edge=16073 fr=5 sy=1
+   module 07:10:20.666: vid grab n=8192 ok=1 tk=64 mi=-77 mq=-77 ri=57 rq=55
+   module 07:10:20.767: vid sync b=8192 ok=1 z=612 snr=45 tip=19107 blk=18459 nz=144 lines=20 vl=-1 edge=34645 fr=10 sy=2
+   module 07:10:20.967: vid grab n=8192 ok=1 tk=64 mi=-78 mq=-78 ri=60 rq=59
+   module 07:10:21.168: vid sync b=8192 ok=1 z=681 snr=50 tip=19115 blk=18450 nz=133 lines=20 vl=-1 edge=41522 fr=10 sy=1
+   module 07:10:21.369: vid grab n=8192 ok=1 tk=64 mi=-75 mq=-75 ri=65 rq=64
+   module 07:10:21.469: vid sync b=8192 ok=1 z=559 snr=41 tip=19118 blk=18427 nz=168 lines=20 vl=-1 edge=46518 fr=10 sy=2
+   module 07:10:21.770: vid grab n=12288 ok=1 tk=96 mi=-76 mq=-76 ri=84 rq=84
+   module 07:10:21.870: vid sync b=12288 ok=1 z=550 snr=32 tip=19039 blk=18512 nz=161 lines=32 vl=19 edge=5915 fr=14 sy=3
+   module 07:10:22.171: vid grab n=12288 ok=1 tk=96 mi=-75 mq=-75 ri=67 rq=67
+   module 07:10:22.272: vid sync b=12288 ok=1 z=932 snr=55 tip=19082 blk=18425 nz=119 lines=31 vl=-1 edge=47351 fr=15 sy=3
+   module 07:10:22.573: vid grab n=12288 ok=1 tk=96 mi=-79 mq=-79 ri=67 rq=66
+   module 07:10:22.673: vid sync b=12288 ok=1 z=855 snr=50 tip=19112 blk=18452 nz=130 lines=32 vl=-1 edge=2109 fr=15 sy=3
+   module 07:10:22.974: vid end rc=0
+MODULE END 00000000 (37 lines of its own, 56.1 s with the upload)
