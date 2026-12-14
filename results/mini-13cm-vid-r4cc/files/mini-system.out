@@ -1,0 +1,115 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08E sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=566535 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=739 mv=8036 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "739",
+ "batt_mv": 8036,
+ "batt_n8": 184,
+ "batt_raw": 739,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -103,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "08E",
+ "mod": "2",
+ "mon": "0",
+ "ms": "566535",
+ "mv": "8036",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+NO MODULE RUNNING: nothing answered the stop
+module fstv2_half.m5u: 14472 bytes, serial 6B1F78FB, 153 lines
+   running, serial 6B1F78FB
+   module 05:05:56.986: vid ready khz=2410000 lo=2408500 words=10176 ram=40712 mode=am
+   module 05:05:56.986: vid grab n=10176 ok=1 tk=79 mi=-79 mq=-78 ri=17 rq=14
+   module 05:05:57.087: vid sync b=-1 ok=0 z=2 snr=0 tip=16448 blk=16445 nz=168 lines=25 vl=11 edge=45287 fr=12 sy=2
+   module 05:05:59.392: vid fps=0 lock=1 z=68 bursts=99 anchors=3 per=199644 fr=5 dir=2 fb=88 wait=192 grab=166 dsp=1719 pix=12 draw=4
+   module 05:06:02.199: vid fps=5 lock=1 z=63 bursts=225 anchors=6 per=199644 fr=12 dir=4 fb=175 wait=229 grab=212 dsp=2075 pix=11 draw=8
+   module 05:06:03.402: vid fps=10 lock=1 z=69 bursts=268 anchors=9 per=199644 fr=11 dir=6 fb=216 wait=108 grab=72 dsp=755 pix=73 draw=25
+   module 05:06:05.406: vid fps=15 lock=1 z=71 bursts=350 anchors=11 per=199644 fr=12 dir=15 fb=279 wait=209 grab=138 dsp=1303 pix=131 draw=41
+   module 05:06:07.311: vid fps=25 lock=1 z=78 bursts=424 anchors=16 per=199644 fr=11 dir=28 fb=340 wait=217 grab=124 dsp=1169 pix=165 draw=43
+   module 05:06:09.315: vid fps=25 lock=1 z=99 bursts=500 anchors=24 per=199631 fr=5 dir=38 fb=405 wait=239 grab=128 dsp=1244 pix=157 draw=48
+   module 05:06:11.220: vid fps=20 lock=1 z=85 bursts=575 anchors=27 per=199631 fr=11 dir=47 fb=471 wait=247 grab=126 dsp=1248 pix=125 draw=66
+   module 05:06:13.324: vid fps=20 lock=1 z=92 bursts=660 anchors=31 per=199631 fr=5 dir=61 fb=542 wait=206 grab=143 dsp=1343 pix=136 draw=69
+   module 05:06:15.429: vid fps=20 lock=1 z=67 bursts=746 anchors=36 per=199631 fr=5 dir=81 fb=607 wait=274 grab=144 dsp=1281 pix=146 draw=45
+   module 05:06:17.333: vid fps=25 lock=1 z=100 bursts=820 anchors=48 per=199631 fr=11 dir=97 fb=665 wait=227 grab=124 dsp=1131 pix=158 draw=50
+   module 05:06:19.338: vid fps=25 lock=1 z=104 bursts=899 anchors=57 per=199631 fr=5 dir=117 fb=724 wait=292 grab=133 dsp=1170 pix=165 draw=97
+   module 05:06:21.342: vid fps=30 lock=1 z=85 bursts=979 anchors=65 per=199631 fr=11 dir=143 fb=778 wait=270 grab=134 dsp=1105 pix=196 draw=64
+   module 05:06:23.246: vid fps=20 lock=1 z=84 bursts=1056 anchors=68 per=199631 fr=5 dir=156 fb=842 wait=226 grab=129 dsp=1218 pix=161 draw=57
+   module 05:06:25.351: vid fps=25 lock=1 z=89 bursts=1136 anchors=73 per=199631 fr=11 dir=172 fb=906 wait=281 grab=134 dsp=1234 pix=159 draw=50
+   module 05:06:27.355: vid fps=30 lock=1 z=95 bursts=1219 anchors=81 per=199631 fr=12 dir=198 fb=963 wait=264 grab=139 dsp=1151 pix=210 draw=51
+   module 05:06:29.359: vid fps=25 lock=1 z=98 bursts=1297 anchors=87 per=199631 fr=11 dir=221 fb=1018 wait=313 grab=131 dsp=1105 pix=188 draw=74
+   module 05:06:31.364: vid fps=25 lock=1 z=92 bursts=1383 anchors=91 per=199631 fr=11 dir=244 fb=1081 wait=245 grab=144 dsp=1251 pix=175 draw=52
+   module 05:06:33.268: vid fps=25 lock=1 z=61 bursts=1457 anchors=95 per=199644 fr=11 dir=260 fb=1139 wait=231 grab=124 dsp=1124 pix=174 draw=88
+   module 05:06:35.272: vid fps=20 lock=1 z=74 bursts=1539 anchors=97 per=199644 fr=11 dir=275 fb=1200 wait=204 grab=138 dsp=1239 pix=151 draw=55
+   module 05:06:37.276: vid fps=20 lock=1 z=61 bursts=1613 anchors=100 per=199644 fr=12 dir=284 fb=1265 wait=270 grab=124 dsp=1224 pix=126 draw=49
+   module 05:06:39.281: vid fps=10 lock=1 z=85 bursts=1708 anchors=103 per=199644 fr=11 dir=285 fb=1308 wait=81 grab=160 dsp=1473 pix=81 draw=52
+   module 05:06:41.285: vid fps=15 lock=1 z=88 bursts=1785 anchors=107 per=199644 fr=11 dir=293 fb=1377 wait=189 grab=129 dsp=1294 pix=113 draw=45
+   module 05:06:43.290: vid fps=10 lock=1 z=69 bursts=1877 anchors=110 per=199644 fr=11 dir=298 fb=1411 wait=140 grab=155 dsp=1367 pix=84 draw=64
+   module 05:06:45.294: vid fps=20 lock=1 z=67 bursts=1959 anchors=114 per=199644 fr=12 dir=313 fb=1478 wait=221 grab=138 dsp=1286 pix=141 draw=50
+   module 05:06:47.299: vid fps=20 lock=1 z=61 bursts=2034 anchors=117 per=199644 fr=12 dir=324 fb=1542 wait=236 grab=126 dsp=1198 pix=130 draw=89
+   module 05:06:49.303: vid fps=5 lock=1 z=92 bursts=2138 anchors=119 per=199644 fr=12 dir=325 fb=1556 wait=58 grab=176 dsp=1474 pix=66 draw=43
+   module 05:06:51.309: vid fps=25 lock=1 z=92 bursts=2221 anchors=125 per=199644 fr=12 dir=343 fb=1621 wait=235 grab=139 dsp=1267 pix=150 draw=46
+   module 05:06:53.313: vid fps=15 lock=1 z=75 bursts=2297 anchors=128 per=199644 fr=5 dir=353 fb=1687 wait=232 grab=128 dsp=1240 pix=133 draw=54
+   module 05:06:55.317: vid fps=20 lock=1 z=72 bursts=2376 anchors=132 per=199644 fr=11 dir=364 fb=1753 wait=252 grab=133 dsp=1261 pix=139 draw=56
+   module 05:06:57.422: vid fps=20 lock=1 z=62 bursts=2457 anchors=137 per=199644 fr=12 dir=373 fb=1825 wait=252 grab=136 dsp=1340 pix=126 draw=46
+   module 05:06:59.327: vid fps=20 lock=1 z=62 bursts=2530 anchors=141 per=199644 fr=12 dir=382 fb=1889 wait=188 grab=123 dsp=1212 pix=142 draw=66
+   module 05:07:01.332: vid fps=30 lock=1 z=73 bursts=2611 anchors=146 per=199644 fr=12 dir=403 fb=1949 wait=223 grab=136 dsp=1175 pix=195 draw=49
+   module 05:07:03.236: vid fps=25 lock=1 z=77 bursts=2688 anchors=153 per=199644 fr=11 dir=421 fb=2008 wait=249 grab=129 dsp=1154 pix=160 draw=106
+   module 05:07:05.341: vid fps=30 lock=1 z=71 bursts=2772 anchors=158 per=199644 fr=12 dir=442 fb=2071 wait=258 grab=141 dsp=1237 pix=201 draw=53
+   module 05:07:07.246: vid fps=25 lock=1 z=64 bursts=2847 anchors=164 per=199644 fr=11 dir=459 fb=2129 wait=215 grab=126 dsp=1134 pix=179 draw=70
+   module 05:07:09.350: vid fps=20 lock=1 z=88 bursts=2929 anchors=168 per=199644 fr=12 dir=472 fb=2196 wait=246 grab=138 dsp=1290 pix=146 draw=45
+   module 05:07:11.455: vid fps=25 lock=1 z=72 bursts=3026 anchors=172 per=199644 fr=5 dir=500 fb=2248 wait=198 grab=163 dsp=1295 pix=187 draw=70
+   module 05:07:13.259: vid fps=20 lock=1 z=84 bursts=3101 anchors=178 per=199644 fr=12 dir=514 fb=2309 wait=195 grab=126 dsp=1173 pix=143 draw=46
+   module 05:07:15.363: vid fps=30 lock=1 z=88 bursts=3185 anchors=183 per=199644 fr=12 dir=544 fb=2363 wait=264 grab=141 dsp=1125 pix=208 draw=76
+   module 05:07:17.368: vid fps=25 lock=1 z=88 bursts=3264 anchors=186 per=199644 fr=11 dir=559 fb=2427 wait=255 grab=133 dsp=1226 pix=163 draw=44
+   module 05:07:19.473: vid fps=20 lock=1 z=78 bursts=3349 anchors=193 per=199644 fr=11 dir=576 fb=2495 wait=277 grab=143 dsp=1311 pix=138 draw=64
+   module 05:07:21.277: vid fps=25 lock=1 z=77 bursts=3423 anchors=199 per=199644 fr=11 dir=592 fb=2553 wait=222 grab=124 dsp=1126 pix=163 draw=50
+   module 05:07:23.382: vid fps=25 lock=1 z=62 bursts=3504 anchors=205 per=199651 fr=12 dir=612 fb=2613 wait=238 grab=136 dsp=1196 pix=179 draw=72
+   module 05:07:25.286: vid fps=20 lock=1 z=61 bursts=3580 anchors=208 per=199651 fr=5 dir=625 fb=2676 wait=240 grab=128 dsp=1207 pix=151 draw=50
+   module 05:07:27.291: vid fps=25 lock=1 z=69 bursts=3660 anchors=213 per=199639 fr=11 dir=644 fb=2736 wait=240 grab=134 dsp=1193 pix=175 draw=47
+   module 05:07:29.297: vid fps=25 lock=1 z=90 bursts=3734 anchors=218 per=199639 fr=5 dir=657 fb=2797 wait=278 grab=124 dsp=1170 pix=149 draw=93
+   module 05:07:31.302: vid fps=15 lock=1 z=63 bursts=3822 anchors=220 per=199639 fr=5 dir=672 fb=2848 wait=201 grab=148 dsp=1284 pix=146 draw=46
+   module 05:07:33.407: vid fps=30 lock=1 z=113 bursts=3911 anchors=229 per=199639 fr=11 dir=703 fb=2906 wait=291 grab=149 dsp=1205 pix=216 draw=47
+   module 05:07:35.312: vid fps=25 lock=1 z=79 bursts=3985 anchors=235 per=199639 fr=5 dir=714 fb=2960 wait=250 grab=124 dsp=1155 pix=143 draw=70
+   module 05:07:37.316: vid fps=15 lock=1 z=75 bursts=4063 anchors=238 per=199639 fr=11 dir=721 fb=3016 wait=195 grab=131 dsp=1251 pix=129 draw=51
+   module 05:07:39.321: vid fps=25 lock=1 z=65 bursts=4144 anchors=246 per=199639 fr=11 dir=741 fb=3077 wait=245 grab=136 dsp=1201 pix=169 draw=92
+   module 05:07:41.225: vid fps=20 lock=1 z=95 bursts=4225 anchors=250 per=199639 fr=12 dir=756 fb=3130 wait=264 grab=136 dsp=1198 pix=130 draw=47
+   module 05:07:43.229: vid fps=25 lock=1 z=68 bursts=4302 anchors=258 per=199639 fr=12 dir=767 fb=3196 wait=231 grab=129 dsp=1254 pix=156 draw=47
+   module 05:07:45.334: vid fps=25 lock=1 z=62 bursts=4388 anchors=265 per=199639 fr=12 dir=793 fb=3256 wait=269 grab=144 dsp=1212 pix=182 draw=33
+   module 05:07:47.238: vid fps=20 lock=1 z=73 bursts=4463 anchors=273 per=199639 fr=12 dir=806 fb=3318 wait=250 grab=126 dsp=1191 pix=126 draw=84
+   module 05:07:49.343: vid fps=20 lock=1 z=65 bursts=4541 anchors=286 per=199639 fr=5 dir=821 fb=3381 wait=288 grab=131 dsp=1217 pix=128 draw=87
+   module 05:07:51.348: vid fps=25 lock=1 z=75 bursts=4622 anchors=290 per=199639 fr=12 dir=839 fb=3444 wait=247 grab=136 dsp=1230 pix=174 draw=44
+   module 05:07:53.352: vid fps=25 lock=1 z=67 bursts=4699 anchors=294 per=199639 fr=12 dir=850 fb=3510 wait=230 grab=129 dsp=1252 pix=154 draw=47
+   module 05:07:55.256: vid fps=15 lock=1 z=67 bursts=4787 anchors=298 per=199639 fr=12 dir=862 fb=3550 wait=154 grab=148 dsp=1268 pix=126 draw=40
+   module 05:07:57.261: vid fps=25 lock=1 z=74 bursts=4867 anchors=305 per=199639 fr=12 dir=879 fb=3613 wait=243 grab=134 dsp=1228 pix=162 draw=51
+   module 05:07:59.265: vid fps=25 lock=1 z=61 bursts=4949 anchors=312 per=199639 fr=12 dir=907 fb=3667 wait=306 grab=138 dsp=1113 pix=185 draw=71
+   module 05:08:01.269: vid fps=25 lock=1 z=131 bursts=5030 anchors=316 per=199639 fr=4 dir=925 fb=3725 wait=217 grab=136 dsp=1204 pix=157 draw=87
+   module 05:08:03.274: vid fps=20 lock=1 z=91 bursts=5106 anchors=322 per=199639 fr=12 dir=935 fb=3791 wait=248 grab=128 dsp=1250 pix=129 draw=65
+   module 05:08:05.279: vid fps=20 lock=0 z=100 bursts=5191 anchors=325 per=199639 fr=12 dir=949 fb=3848 wait=164 grab=143 dsp=1286 pix=169 draw=53
+   module 05:08:07.283: vid fps=20 lock=1 z=3990 bursts=5270 anchors=330 per=199627 fr=12 dir=957 fb=3912 wait=224 grab=133 dsp=1293 pix=121 draw=68
+   module 05:08:09.387: vid fps=20 lock=1 z=98 bursts=5351 anchors=336 per=199627 fr=11 dir=973 fb=3977 wait=287 grab=136 dsp=1265 pix=147 draw=55
+   module 05:08:11.392: vid fps=20 lock=1 z=75 bursts=5425 anchors=341 per=199627 fr=11 dir=980 fb=4044 wait=225 grab=124 dsp=1261 pix=111 draw=49
+   module 05:08:13.297: vid fps=20 lock=1 z=67 bursts=5503 anchors=345 per=199627 fr=5 dir=999 fb=4103 wait=262 grab=131 dsp=1171 pix=157 draw=43
+   module 05:08:15.302: vid fps=15 lock=1 z=99 bursts=5588 anchors=349 per=199627 fr=11 dir=1004 fb=4150 wait=185 grab=143 dsp=1327 pix=117 draw=44
+   module 05:08:17.306: vid fps=20 lock=1 z=70 bursts=5666 anchors=353 per=199627 fr=5 dir=1013 fb=4219 wait=163 grab=131 dsp=1286 pix=129 draw=69
+   module 05:08:17.306: vid lcd dma=32615 spin=301 bad=0
+   module 05:08:17.306: vid end rc=0
+MODULE END 00000000 (75 lines of its own, 198.2 s with the upload)
