@@ -12,6 +12,10 @@ PREFIX-pic.png. Both twice size. The "vid sync" and "vid grab" lines are summed 
 into PREFIX-raw.npz (one complex array a burst, 6 MS/s, put in time order: the tap writes a burst
 backwards, see fv_reverse in mod/fstv_core.h) and through tools/pluto_fstv_rx.py
 with the carrier at +1.5 MHz.
+"vid u|v ROW HEX" lines (VID_COLOR: a chroma row's 64 Cb or Cr samples, int8) colour the held
+picture into PREFIX-color.png (4:2:0, BT.601 integers as fv_yuv_rgb565 in mod/fstv_core.h).
+"datv dx S Q HEX" lines (mod/datv.c -D DATV_DUMP=1: quarter Q of strip S's last clean DXT1
+payload, 64 bytes) go into PREFIX-datv.png through tools/pluto_datv.py's DXT1 decoder.
 SPDX-License-Identifier: MIT
 """
 import argparse
@@ -80,13 +84,50 @@ RAW_FS = 6e6
 RAW_IF = 1.5e6
 
 
+def color_pic(text, pic, got_pic):
+    """the held picture coloured by its "vid u|v" chroma rows, or None"""
+    uv = {"u": np.zeros((H // 2, W // 2), np.int32), "v": np.zeros((H // 2, W // 2), np.int32)}
+    got = 0
+    for m in re.finditer(r"vid ([uv]) (\d+) ([0-9a-f]{128})\b", text):
+        r = int(m.group(2))
+        if r < H // 2:
+            uv[m.group(1)][r] = np.frombuffer(bytes.fromhex(m.group(3)), np.int8)
+            got += 1
+    if not got or not got_pic.any():
+        return None
+    u = uv["u"].repeat(2, 0).repeat(2, 1)
+    v = uv["v"].repeat(2, 0).repeat(2, 1)
+    y = pic.astype(np.int32)
+    rgb = np.stack([y + ((359 * v + 128) >> 8),
+                    y - ((88 * u + 183 * v + 128) >> 8),
+                    y + ((454 * u + 128) >> 8)], axis=-1)
+    return np.clip(rgb, 0, 255).astype(np.uint8)
+
+
+def datv_pic(text):
+    """(picture, strips got) from "datv dx S Q HEX" lines, or (None, 0)"""
+    import pluto_datv as dv
+    quarters = {}
+    for m in re.finditer(r"datv dx (\d+) (\d) ([0-9a-f]{128})\b", text):
+        quarters[(int(m.group(1)), int(m.group(2)))] = bytes.fromhex(m.group(3))
+    pic = np.zeros((H, W, 3), np.uint8)
+    got = 0
+    for sy in range(H // 4):
+        q = [quarters.get((sy, k)) for k in range(4)]
+        if all(x is not None for x in q):
+            pic[4 * sy:4 * sy + 4] = dv.dxt1_decode_strip(b"".join(q))
+            got += 1
+    return (pic, got) if got else (None, 0)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("log")
     ap.add_argument("--out", default=None, help="PREFIX for the PNGs (default: beside the log)")
     a = ap.parse_args(argv)
     with open(a.log, errors="replace") as f:
-        rows, got_rows, pic, got_pic, syncs, grabs, lives, bursts = parse(f.read())
+        text = f.read()
+    rows, got_rows, pic, got_pic, syncs, grabs, lives, bursts = parse(text)
     out = a.out or os.path.splitext(a.log)[0] + "-fstv"
     for g in grabs:
         print(f"grab {g.get('n')} words: ok {g.get('ok')}, {g.get('tk')} ticks, mean {g.get('mi')},{g.get('mq')},"
@@ -105,6 +146,14 @@ def main(argv=None):
     if got_pic.any():
         fr.write_png(out + "-pic.png", pic, 2)
         print(f"{out}-pic.png: {int(got_pic.sum())} of {H} rows")
+        rgb = color_pic(text, pic, got_pic)
+        if rgb is not None:
+            fr.write_png(out + "-color.png", rgb, 2)
+            print(f"{out}-color.png: the held picture in color")
+    dpic, dgot = datv_pic(text)
+    if dpic is not None:
+        fr.write_png(out + "-datv.png", dpic, 2)
+        print(f"{out}-datv.png: {dgot} of {H // 4} strips")
     if bursts:
         np.savez(out + "-raw.npz", *bursts)
         for k, z in enumerate(bursts):
