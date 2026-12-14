@@ -177,6 +177,15 @@ static void ssb_tick(void);
 #define SURF_N_MORE 1
 #define SURF_HOOK_MID(hz) ((hz) >= B13_LO_HZ)
 #endif
+/* SURF_CPU_MHZ (48, 96 or 120): the CPU at that speed while SURF runs (mod/cpu_clk.h, set after
+   the FM receiver's start, the image's 48 MHz back before SURF returns); 0 leaves the clock alone.
+   Run mini-cpuclk-a: the BK4829's bus and RSSI the same at all three */
+#ifndef SURF_CPU_MHZ
+#define SURF_CPU_MHZ 0
+#endif
+#if SURF_CPU_MHZ
+#include "cpu_clk.h"
+#endif
 static int bk_quiet(void);      /* the BK4829's audio kept off (USB, LSB, 13 cm) */
 
 #include "../../uv21/surf/uv21_surf.c"
@@ -2310,6 +2319,13 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   fmw_park();
 #endif
 #endif
+#if SURF_CPU_MHZ
+  {
+    char t[24];
+    mm_int(mm_put(t, "surf cpu mhz="), cpu_clk_set(api, SURF_CPU_MHZ));
+    api->say(t);
+  }
+#endif
   hz = uv21_surf(&u, ram, ram_len);
 #if SURF_SSB
   ssb_irq_mask(0);
@@ -2320,6 +2336,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
 #if SURF_FM
   fmrx_end();
+#endif
+#if SURF_CPU_MHZ
+  cpu_clk_restore(api);
 #endif
   return hz ? (int)(hz / 1000u) : -1;     /* (-1: no room for its state) */
 }
