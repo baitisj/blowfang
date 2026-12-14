@@ -1,0 +1,44 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06C sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=3319280 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -120,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06C",
+ "mod": "2",
+ "mon": "0",
+ "ms": "3319280",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+NO MODULE RUNNING: nothing answered the stop
+module armgocue.m5u: 2680 bytes, serial 6B202829, 30 lines
+   running, serial 6B202829
+   module 17:32:36.667: ARM ready name=ARMGO go=UP dtmf=1 cue=1 wait_s=600
+   module 17:32:41.982: ARM go via=dtmf s=5
+   module 17:32:52.718: ARM cue rc=0
+   module 17:32:52.819: armgo end rc=2
+MODULE END 00000002 (4 lines of its own, 27.2 s with the upload)

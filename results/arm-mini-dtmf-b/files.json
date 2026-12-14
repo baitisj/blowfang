@@ -1,0 +1,23 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 347,
+  "sha256": "4876de1a4bafb52640521d7abebccd6a2190254eb2fd167f5bf4a12eea1f5692",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/arm-mini-dtmf-b/identity.json"
+ },
+ {
+  "name": "arm.json",
+  "bytes": 392,
+  "sha256": "a49f51eb759c94b6ce0ea0ea47a1a032e165e5a0d17c2add14a35fbb864773c6",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/arm-mini-dtmf-b/arm.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1132,
+  "sha256": "72f9b2274c380b990189b296e950f0120eb13286aed80830f104f3760e76bb78",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/arm-mini-dtmf-b/mini-system.out"
+ }
+]

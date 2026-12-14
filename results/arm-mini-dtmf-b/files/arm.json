@@ -1,0 +1,20 @@
+{
+ "phase": "go",
+ "file": "mini-system.out",
+ "armed_utc": "2026-12-14T17:32:36Z",
+ "line": "ARM ready name=ARMGO go=UP dtmf=1 cue=1 wait_s=600",
+ "name": "ARMGO",
+ "go_key": "UP",
+ "dtmf": "1",
+ "cue": "1",
+ "wait_s": "600",
+ "go_utc": "2026-12-14T17:32:47Z",
+ "via": "dtmf",
+ "waited_s": "5",
+ "next": {
+  "step": 7,
+  "do": "wait",
+  "utc": "2026-12-14T17:32:47Z"
+ },
+ "go_to_next_s": 0
+}

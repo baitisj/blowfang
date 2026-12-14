@@ -53,3 +53,6 @@ end 17:32:47Z: 9.8 s of signal in 9.7 s (kept up)
 2026-12-14T17:32:47Z step 5 (pluto) rc=0
 2026-12-14T17:32:47Z GO 2026-12-14T17:32:47Z by dtmf after 5 s armed
 2026-12-14T17:32:47Z step 6 (arm) rc=0
+2026-12-14T17:32:53Z seen /armgo end rc=/ in /home/baitisj/blowfang-work/runs/queue/arm-mini-dtmf-b/mini-system.out
+2026-12-14T17:32:53Z step 7 (wait) rc=0
+2026-12-14T17:32:53Z job arm-mini-dtmf-b done

@@ -1,7 +1,72 @@
 {
  "id": "arm-mini-dtmf-b",
- "status": "running",
- "since": "2026-12-14T17:32:10Z",
+ "who": "armed-tests",
+ "started": "2026-12-14T17:32:12Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T17:32:12Z",
+   "ended": "2026-12-14T17:32:13Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T17:32:13Z",
+   "ended": "2026-12-14T17:32:25Z",
+   "rc": 1,
+   "why": "NO MODULE RUNNING: nothing answered the stop"
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-14T17:32:25Z",
+   "ended": "2026-12-14T17:32:27Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "arm",
+   "started": "2026-12-14T17:32:27Z",
+   "ended": "2026-12-14T17:32:36Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-14T17:32:36Z",
+   "ended": "2026-12-14T17:32:47Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "arm",
+   "started": "2026-12-14T17:32:47Z",
+   "ended": "2026-12-14T17:32:47Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-14T17:32:47Z",
+   "ended": "2026-12-14T17:32:53Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-11f98bb24d9f",
+ "head": "11f98bb24d9fe5c36431e55a2ffa1ba40722ed50",
+ "ended": "2026-12-14T17:32:53Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "574b864e4c7c672e1fc983f7ee0950449da77e16",
@@ -28,5 +93,5 @@
   "go_to_next_s": 0
  },
  "runner_commit": "11f98bb24d9fe5c36431e55a2ffa1ba40722ed50",
- "updated": "2026-12-14T17:32:50Z"
+ "updated": "2026-12-14T17:32:54Z"
 }
