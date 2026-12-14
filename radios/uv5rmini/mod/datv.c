@@ -24,7 +24,9 @@
  *                          of CFO (DV_DEROT_MIN 2048); 0: LO fixed, every symbol de-rotated
  *   -D DATV_LCD=1          1: SPI1 DMA strip draw; 0: A->px_put fallback
  *   -D DATV_LCD_OVERLAP=1  1: overlap 1 KB SPI1 DMA strip draw with next burst demod (0 ms draw)
- *   -D DATV_PROF=1         add "datv prof stf= fft= eq= fec=" (ms of demod per 2 s, Timer 2) lines
+ *   -D DATV_PROF=1         add "datv prof stf= fft= eq= fec= ltf=" lines: ms of demod per 2 s (Timer 2);
+ *                          ltf = the LTF + channel-estimate part of eq, poll = A->poll() + key
+ *                          scans, say = the last window's log lines + status
  *   -D DATV_DUMP=1         keep each strip's last clean DXT1 payload (+7.7 KB statics) and say them
  *                          at the end as "datv dx S Q HEX" (strip S, quarter Q: 64 bytes, 128 hex);
  *                          radios/uv5rmini/tools/fstv_lines.py makes PREFIX-datv.png of them
@@ -147,7 +149,9 @@ static void ln_kv(const char *k, int32_t v) {
   *lp++ = '=';
   lp = mm_int(lp, v);
 }
-static void ln_end(void) { A->say(ln_buf); }
+/* say_q (level 5 on): the line goes out by DMA while the demod goes on. say holds the caller about
+   1 ms a character at 9,600 baud, which was 235 ms of every 2 s window (run e2a) */
+static void ln_end(void) { A->say_q(ln_buf); }
 
 static uint32_t *cap;
 static uint32_t cap_words;
@@ -402,6 +406,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   uint32_t bursts = 0, stf_n = 0, crc_ok = 0, gbad_tot = 0, ch_tot = 0, crc_said = 0;
   uint32_t fw_hits = 0, fw_fb = 0;
   uint32_t t_wait = 0, t_grab = 0, t_dsp = 0, t_draw = 0;
+#if DATV_PROF
+  uint32_t t_poll = 0, t_say2 = 0;
+#endif
   int32_t last_cfo = 0, last_m = 0;
   int32_t last_hb[3] = {0, 0, 0};
   int k_prev = 0, hold = 0;
@@ -419,6 +426,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   dv_hint_t cfo_hint = {0, 0};
 
   while ((int32_t)(A->ms() - t_end) < 0) {
+#if DATV_PROF
+    uint32_t tp0 = t2_now();
+#endif
     if (A->poll()) { rc = 1; break; }
     /* A key scan costs about 0.54 ms (a tenth of a packet's demod): every 4th burst (well under
        the image's own 100 ms scan) is often enough for EXIT, UP/DOWN and PTT */
@@ -440,6 +450,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       k_prev = k;
       hold = (key & MM_PTT_A) != 0;
     }
+#if DATV_PROF
+    t_poll += t2_now() - tp0;
+#endif
     if (hold) continue;
 
     uint32_t bw = cap_words;
@@ -606,6 +619,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     }
 #endif
 
+#if DATV_PROF
+    uint32_t ts0 = t2_now();
+#endif
     if ((int32_t)(A->ms() - t_say) >= 0) {
       uint32_t dc = crc_ok - crc_said;
       crc_said = crc_ok;
@@ -647,7 +663,11 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       ln_kv("fft", (int32_t)(dv_prof[1] * 2133u / 100000u));
       ln_kv("eq", (int32_t)(dv_prof[2] * 2133u / 100000u));
       ln_kv("fec", (int32_t)(dv_prof[3] * 2133u / 100000u));
-      for (int i = 0; i < 4; i++) dv_prof[i] = 0;
+      ln_kv("ltf", (int32_t)(dv_prof[4] * 2133u / 100000u));   /* the LTF + channel part of eq */
+      ln_kv("poll", (int32_t)(t_poll * 2133u / 100000u));       /* A->poll() + key scans */
+      ln_kv("say", (int32_t)(t_say2 * 2133u / 100000u));        /* last window's lines + status */
+      t_poll = t_say2 = 0;
+      for (int i = 0; i < 5; i++) dv_prof[i] = 0;
       ln_end();
 #endif
       char st[32], *p = put_khz(st, khz);
@@ -659,6 +679,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       mm_int(p, (int32_t)dc);
       status(st);
     }
+#if DATV_PROF
+    t_say2 += t2_now() - ts0;
+#endif
   }
 #if DATV_LCD && DATV_LCD_OVERLAP
   if (pend_strip >= 0) lcd_async_kick(pend_strip, pend_dx);

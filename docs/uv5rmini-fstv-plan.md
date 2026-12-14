@@ -514,6 +514,7 @@ Merged with `main` after PR #513, which had made its own demodulator speedups (1
 | `p2a` | `main` after #513 | 2.6-2.7 | 0.9 / 3.7 / 2.3 / 0.2 | 0 / 455 / 1,190 |
 | `g1a` | this branch as written | 2.7 | 0.3 / 3.3 / 2.5 / 1.9 | 166 / 237 / 1,331 |
 | `g2a` | combined (below) | **3.4-3.5** | 0.3 / 2.6 / 2.5 / 0.26 | 220 / 300 / 1,220 |
+| `e3a` | + subcarrier tables, `say_q` | **3.9-4.0** | 0.3 / 2.6 / 2.3 / 0.23 | 280 / 340 / 1,330 |
 
 - The flywheel works as designed: after lock, every grab is a flywheel grab (`fb=0`), grab time halves and the STF search nearly vanishes. Nearly 100% of found packets pass CRC.
 - Chase-2 is worth about 2 dB. A host sweep (random packets, CFOs and timings, 40 bursts a level) decodes 42/42 where hard Golay gets 19/42, and 20/41 where hard gets 1/41. But reading 24 reliabilities through the de-interleaver cost 1.9 ms a packet.
@@ -523,6 +524,11 @@ Merged with `main` after PR #513, which had made its own demodulator speedups (1
   - the 0.54 ms key scan runs every 4th burst.
 - Tried and dropped: running the JL_FFT beside the CPU (equalizing one symbol while the next transforms). It gave no gain; the FFT block appears to stall the CPU's memory access.
 - What's left per 2 s: demod about 1,220 ms (FFT 2.6 + eq 2.5 ms a packet), grab 300, flywheel wait 220.
+- **Run `e3a`:**
+  - The equalizer reads per-packet tables of the data subcarriers' and pilots' H and FFT offsets. Before, it ran over all 192 subcarriers twice a symbol, testing for pilots and doing bin arithmetic each time. The LTF and channel part is only 0.65 ms of the 2.3 ms.
+  - The bigger find: `A->say` holds the caller about 1 ms a character at 9,600 baud, so the 2-second log lines stalled the loop 235 ms in every 2 s. `ln_end` now uses `say_q` (DMA), and that stall is 2 ms.
+  - With the flywheel, each loop takes a whole number of packet periods (1.344 ms). The loop went from 7 periods to about 6, which is 744 / 6 / 30 = 4.1 fps at best. The next step, 5 periods (5 fps), needs about 1.4 ms less work a packet.
+- `DATV_PROF=1` also says `ltf=` (the LTF and channel part of `eq`), `poll=` (`A->poll` and key scans) and `say=` (the last window's lines and status), in ms per 2 s.
 
 #### Bench test sequence (zero Pluto TX change — same `pluto_bench.py datv --amp 0.9 --gain 0`)
 
