@@ -1,0 +1,85 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=077 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=2163649 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -115,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "077",
+ "mod": "2",
+ "mon": "0",
+ "ms": "2163649",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module b13ssb-c.m5u: 5792 bytes, serial 6B1F65AA, 63 lines
+   running, serial 6B1F65AA
+   module 03:43:11.117: bs fft 1 corr 0 top 62 L 848 mir 838 fl 765 a -16099 b 36653
+   module 03:43:13.327: bs fft 1 corr 0 top -62 L 848 mir 843 fl 765 a -16208 b 35275
+   module 03:43:15.435: bs fft 1 corr 0 top 46 L 856 mir 852 fl 762 a -16101 b 35388
+   module 03:43:17.543: bs fft 1 corr 0 top 46 L 850 mir 841 fl 763 a -16147 b 34277
+   module 03:43:17.543: bs ready
+   module 03:43:39.706: bs fft 1 corr 0 top -546 L 1288 mir 1288 fl 788 a -16384 b 32936
+   module 03:43:41.912: bs fft 1 corr 0 top 562 L 1288 mir 1288 fl 788 a -16384 b 32896
+   module 03:43:44.018: bs fft 1 corr 0 top 578 L 1285 mir 1285 fl 788 a -16384 b 32911
+   module 03:43:46.123: bs fft 1 corr 0 top -578 L 1288 mir 1288 fl 788 a -16384 b 32939
+   module 03:43:48.230: bs fft 1 corr 0 top 593 L 1292 mir 1292 fl 788 a -16384 b 32887
+   module 03:43:50.336: bs fft 1 corr 0 top -609 L 1296 mir 1296 fl 788 a -16384 b 32912
+   module 03:43:52.442: bs fft 1 corr 1 top 625 L 1268 mir 1268 fl 781 a -16384 b 32934
+   module 03:43:54.548: bs fft 1 corr 1 top 625 L 1271 mir 1271 fl 781 a -16384 b 32941
+   module 03:43:56.754: bs fft 1 corr 1 top 640 L 1276 mir 1276 fl 781 a -16384 b 32875
+   module 03:43:58.861: bs fft 1 corr 1 top 656 L 1268 mir 1267 fl 782 a -16384 b 32957
+   module 03:44:00.967: bs usb 1 corr 1 dial -344 pts 7907 late 0 g16 233 pk 8212
+   module 03:44:03.074: bs usb 1 corr 1 dial -344 pts 7911 late 0 g16 334 pk 8292
+   module 03:44:05.279: bs usb 1 corr 1 dial -344 pts 7911 late 0 g16 384 pk 8059
+   module 03:44:07.385: bs usb 1 corr 1 dial -344 pts 7907 late 0 g16 366 pk 7310
+   module 03:44:09.491: bs usb 1 corr 1 dial -344 pts 7911 late 0 g16 405 pk 7475
+   module 03:44:11.698: bs usb 1 corr 1 dial -344 pts 7911 late 0 g16 381 pk 7152
+   module 03:44:13.805: bs lsb 1 corr 1 dial -344 pts 7911 late 0 g16 71 pk 40959
+   module 03:44:15.911: bs lsb 1 corr 1 dial -344 pts 7911 late 0 g16 74 pk 41256
+   module 03:44:18.017: bs lsb 1 corr 1 dial -344 pts 7911 late 0 g16 72 pk 41833
+   module 03:44:20.224: bs lsb 1 corr 1 dial -344 pts 7911 late 0 g16 71 pk 43147
+   module 03:44:22.330: bs lsb 1 corr 1 dial -344 pts 7911 late 0 g16 70 pk 44153
+   module 03:44:24.436: bs lsb 1 corr 1 dial -344 pts 7911 late 0 g16 69 pk 45165
+   module 03:44:26.642: bs usb 1 corr 0 dial -344 pts 7914 late 0 g16 247 pk 6339
+   module 03:44:28.748: bs usb 1 corr 0 dial -344 pts 7918 late 0 g16 404 pk 6175
+   module 03:44:30.854: bs usb 1 corr 0 dial -344 pts 7918 late 0 g16 443 pk 6385
+   module 03:44:32.960: bs usb 1 corr 0 dial -344 pts 7914 late 0 g16 484 pk 6422
+   module 03:44:35.166: bs usb 1 corr 0 dial -344 pts 7914 late 0 g16 421 pk 6239
+   module 03:44:37.271: bs usb 1 corr 0 dial -344 pts 7914 late 0 g16 489 pk 5501
+   module 03:44:39.377: bs lsb 1 corr 0 dial -344 pts 7914 late 0 g16 48 pk 61549
+   module 03:44:41.483: bs lsb 1 corr 0 dial -344 pts 7914 late 0 g16 48 pk 63315
+   module 03:44:43.689: bs lsb 1 corr 0 dial -344 pts 7914 late 0 g16 47 pk 65046
+   module 03:44:45.795: bs lsb 1 corr 0 dial -344 pts 7918 late 0 g16 47 pk 65158
+   module 03:44:47.902: bs lsb 1 corr 0 dial -344 pts 7914 late 0 g16 46 pk 65162
+   module 03:44:50.108: bs lsb 1 corr 0 dial -344 pts 7914 late 0 g16 45 pk 66730
+   module 03:44:52.215: bs fft 0 corr 0 top 828 L 1295 mir 1295 fl 787 a 16384 b 32915
+   module 03:44:54.321: bs fft 0 corr 0 top 828 L 1285 mir 1285 fl 788 a 16384 b 32928
+   module 03:44:56.427: bs fft 0 corr 0 top 843 L 1297 mir 1297 fl 788 a 16384 b 32952
+   module 03:44:58.533: bs fft 1 corr 0 top -843 L 1295 mir 1295 fl 788 a -16384 b 32942
+   module 03:45:00.639: bs fft 1 corr 0 top -859 L 1286 mir 1286 fl 790 a -16384 b 32845
+   module 03:45:02.745: bs fft 1 corr 0 top -859 L 1296 mir 1296 fl 787 a -16384 b 32914
+   module 03:45:02.745: bs end
+MODULE END 00000000 (46 lines of its own, 148.2 s with the upload)
