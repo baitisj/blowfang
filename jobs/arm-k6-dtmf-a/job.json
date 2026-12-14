@@ -1,0 +1,43 @@
+{
+ "id": "arm-k6-dtmf-a",
+ "who": "armed-tests",
+ "freq_mhz": 440.85,
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "keygo",
+    "KEYGO_WAIT_MS=300000"
+   ],
+   "seconds": 400,
+   "background": true
+  },
+  {
+   "do": "arm",
+   "file": "k6mod.log",
+   "until": "ready",
+   "ready_s": 180
+  },
+  {
+   "do": "pluto",
+   "go": true,
+   "args": [
+    "send",
+    "job:go.wav",
+    "--hz",
+    "440850000",
+    "--peak",
+    "3000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "arm",
+   "file": "k6mod.log",
+   "seconds": 120
+  }
+ ]
+}
