@@ -1,12 +1,66 @@
 {
  "id": "mini-13cm-ssb-j",
- "status": "running",
- "since": "2026-12-14T06:18:09Z",
+ "who": "b13ssb",
+ "started": "2026-12-14T06:18:11Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T06:18:11Z",
+   "ended": "2026-12-14T06:18:12Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T06:18:12Z",
+   "ended": "2026-12-14T06:18:14Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-14T06:18:14Z",
+   "ended": "2026-12-14T06:18:52Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-14T06:18:52Z",
+   "ended": "2026-12-14T06:21:02Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-14T06:21:02Z",
+   "ended": "2026-12-14T06:21:02Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-14T06:21:02Z",
+   "ended": "2026-12-14T06:21:07Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-248e4328849c",
+ "head": "248e4328849c3f5d80877c928bf6502435c9d792",
+ "ended": "2026-12-14T06:21:07Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no bat= in its report: a system image before image 7"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5c0c89fafcba5daf8150ee30f10ad11546a52750",
   "path": "jobs/mini-13cm-ssb-j"
  },
  "runner_commit": "248e4328849c3f5d80877c928bf6502435c9d792",
- "updated": "2026-12-14T06:18:09Z"
+ "updated": "2026-12-14T06:21:32Z"
 }

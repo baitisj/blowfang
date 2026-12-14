@@ -1,0 +1,90 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=07E sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1551100 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -111,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "07E",
+ "mod": "2",
+ "mon": "0",
+ "ms": "1551100",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module b13ssb-j.m5u: 7768 bytes, serial 6B1F8A24, 83 lines
+   running, serial 6B1F8A24
+   module 06:18:44.038: bs tune 5000 vt 0
+   module 06:18:44.038: bs time keys64 1619 poll8 8 grab64 193
+   module 06:18:44.139: bs time keys64 1620 poll8 7 grab64 193
+   module 06:18:44.239: bs time keys64 1620 poll8 7 grab64 193
+   module 06:18:44.239: bs tune 3500 vt 0
+   module 06:18:48.356: bs img 128 x 1500 raw 796 762 corr 807 757 fl 775 a 10393 b 4512
+   module 06:18:48.356: bs tune 5000 vt 0
+   module 06:18:50.464: bs fft 1 0 corr 0 top 3468 L 567 mir 535 fl 427
+   module 06:18:52.573: bs fft 1 0 corr 0 top -3812 L 573 mir 532 fl 427
+   module 06:18:52.574: bs ready
+   module 06:19:00.696: bs tune 3500 vt 0
+   module 06:19:04.708: bs img 128 x 1500 raw 1167 1091 corr 1172 885 fl 786 a 21784 b 5536
+   module 06:19:04.708: bs tune 5000 vt 0
+   module 06:19:06.814: bs fft 1 0 corr 0 top -3453 L 916 mir 890 fl 777
+   module 06:19:08.920: bs fft 1 0 corr 0 top -3921 L 920 mir 895 fl 777
+   module 06:19:08.920: bs tune 5003 vt 0
+   module 06:19:11.126: bs off lsb gap 0 dial 300 pts 7820 late 0 g16 62 pk 53141
+   module 06:19:13.332: bs off lsb gap 0 dial 300 pts 7820 late 0 g16 56 pk 54741
+   module 06:19:15.438: bs off lsb gap 0 dial 300 pts 7824 late 0 g16 54 pk 56344
+   module 06:19:17.645: bs off lsb gap 0 dial 300 pts 7820 late 0 g16 53 pk 57233
+   module 06:19:17.645: bs tune 4998 vt 0
+   module 06:19:19.751: bs off usb gap 0 dial 300 pts 7824 late 0 g16 672 pk 4095
+   module 06:19:21.958: bs off usb gap 0 dial 300 pts 7824 late 0 g16 678 pk 4095
+   module 06:19:24.064: bs off usb gap 0 dial 300 pts 7824 late 0 g16 745 pk 4095
+   module 06:19:26.271: bs off usb gap 0 dial 300 pts 7824 late 0 g16 558 pk 4095
+   module 06:19:26.271: bs tune 5003 vt 0
+   module 06:19:28.477: bs off lsb gap 1 dial 300 pts 7757 late 31 g16 51 pk 62913
+   module 06:19:30.583: bs off lsb gap 1 dial 300 pts 7757 late 31 g16 47 pk 63907
+   module 06:19:32.789: bs off lsb gap 1 dial 300 pts 7761 late 31 g16 47 pk 64463
+   module 06:19:34.996: bs off lsb gap 1 dial 300 pts 7761 late 31 g16 46 pk 65094
+   module 06:19:34.996: bs tune 4998 vt 0
+   module 06:19:37.203: bs off usb gap 1 dial 300 pts 7761 late 31 g16 698 pk 4095
+   module 06:19:39.308: bs off usb gap 1 dial 300 pts 7761 late 31 g16 541 pk 4095
+   module 06:19:41.514: bs off usb gap 1 dial 300 pts 7761 late 31 g16 633 pk 4095
+   module 06:19:43.720: bs off usb gap 1 dial 300 pts 7761 late 31 g16 666 pk 4095
+   module 06:19:43.721: bs tune 5003 vt 0
+   module 06:19:45.927: bs off lsb gap 2 dial 300 pts 7757 late 31 g16 48 pk 67487
+   module 06:19:48.033: bs off lsb gap 2 dial 300 pts 7757 late 31 g16 45 pk 67790
+   module 06:19:50.240: bs off lsb gap 2 dial 300 pts 7757 late 31 g16 44 pk 67889
+   module 06:19:52.447: bs off lsb gap 2 dial 300 pts 7757 late 31 g16 44 pk 68112
+   module 06:19:52.447: bs tune 4998 vt 0
+   module 06:19:54.653: bs off usb gap 2 dial 300 pts 7757 late 31 g16 710 pk 4095
+   module 06:19:56.760: bs off usb gap 2 dial 300 pts 7761 late 31 g16 615 pk 4095
+   module 06:19:58.966: bs off usb gap 2 dial 300 pts 7761 late 31 g16 640 pk 4095
+   module 06:20:01.172: bs off usb gap 2 dial 300 pts 7761 late 31 g16 546 pk 4095
+   module 06:20:01.172: bs tune 5007 vt 0
+   module 06:20:03.378: bs off usb gap 0 dial 9300 pts 7824 late 0 g16 750 pk 4095
+   module 06:20:05.485: bs off usb gap 0 dial 9300 pts 7824 late 0 g16 742 pk 4095
+   module 06:20:07.691: bs off usb gap 0 dial 9300 pts 7824 late 0 g16 734 pk 4095
+   module 06:20:09.797: bs off usb gap 0 dial 9300 pts 7824 late 0 g16 747 pk 4095
+   module 06:20:09.797: bs end
+MODULE END 00000000 (51 lines of its own, 117.7 s with the upload)
