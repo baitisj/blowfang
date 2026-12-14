@@ -44,3 +44,6 @@
 2026-12-14T23:09:49Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e8bbf551eaad/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-v3e/datv_v3a.m5u 2350
 2026-12-14T23:09:51Z step 3 (mini.system) rc=0
 2026-12-14T23:10:58Z ARMED 2026-12-14T23:10:58Z: DATV waits for its go (key UP, DTMF 1)
+2026-12-14T23:12:42Z step 4 (arm) rc=1 (cancelled)
+2026-12-14T23:12:42Z stopping a background mini.system still running at the job's end
+2026-12-14T23:12:42Z job mini-13cm-vid-v3e cancelled: step 4 (arm): cancelled
