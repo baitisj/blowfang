@@ -43,3 +43,9 @@
 2026-12-14T17:32:25Z step 2 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
 2026-12-14T17:32:25Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-11f98bb24d9f/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/arm-mini-dtmf-b/armgocue.m5u 660
 2026-12-14T17:32:27Z step 3 (mini.system) rc=0
+2026-12-14T17:32:36Z ARMED 2026-12-14T17:32:36Z: ARMGO waits for its go (key UP, DTMF 1, the cue over the air)
+2026-12-14T17:32:36Z step 4 (arm) rc=0
+2026-12-14T17:32:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-11f98bb24d9f/tools/pluto_bench.py --as armed-tests send /home/baitisj/blowfang-work/runs/inbox/arm-mini-dtmf-b/go.wav --hz 440850000 --peak 3000 --gain -40
+send: wav peak 0.700 of full scale -> 3000 Hz before pre-emphasis
+send go.wav: 9.8 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 17:32:37Z
