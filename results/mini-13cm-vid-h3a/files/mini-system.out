@@ -1,0 +1,103 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=091 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=5511 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -102,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "091",
+ "mod": "4",
+ "mon": "0",
+ "ms": "5511",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+NO MODULE RUNNING: nothing answered the stop
+module datv_h3a.m5u: 14768 bytes, serial 6B206634, 156 lines
+   running, serial 6B206634
+   module 21:58:08.926: datv fft hw=1 rc=0 bin=37 us=63 hw_re=262144 sw_re=262029
+   module 21:58:09.327: datv ready khz=2410000 lo=2408500 words=15590 ram=62368 hwfft=1 fw=1 chase=1 cadapt=1 fbuf=0 mhz=120
+   module 21:58:11.434: datv fps=0 bursts=481 stf=28 crc=0 cov=0 m=98 cfo=0 afc=0 gbad=0 ch=2081 fw=0 fb=0 hb=14/50/12 wait=0 grab=61 dsp=1913 draw=0
+   module 21:58:11.534: datv prof stf=1393 fft=98 eq=83 fec=399 ltf=36 poll=36 say=0
+   module 21:58:13.439: datv fps=0 bursts=574 stf=121 crc=0 cov=0 m=99 cfo=0 afc=0 gbad=0 ch=9418 fw=0 fb=0 hb=13/46/13 wait=0 grab=11 dsp=1968 draw=0
+   module 21:58:13.540: datv prof stf=24 fft=327 eq=277 fec=1349 ltf=120 poll=5 say=5
+   module 21:58:15.445: datv fps=9 bursts=709 stf=256 crc=56 cov=30 m=98 cfo=-48 afc=-4375 gbad=0 ch=15590 fw=55 fb=0 hb=933/1146/1109 wait=59 grab=17 dsp=1901 draw=0
+   module 21:58:15.545: datv prof stf=43 fft=380 eq=339 fec=1154 ltf=128 poll=8 say=5
+   module 21:58:17.450: datv fps=66 bursts=1108 stf=655 crc=455 cov=30 m=96 cfo=28 afc=-4375 gbad=0 ch=15590 fw=454 fb=0 hb=925/1106/1083 wait=416 grab=51 dsp=1487 draw=0
+   module 21:58:17.551: datv prof stf=142 fft=604 eq=721 fec=68 ltf=175 poll=25 say=3
+   module 21:58:19.456: datv fps=65 bursts=1503 stf=1050 crc=850 cov=30 m=97 cfo=-28 afc=-4375 gbad=0 ch=15590 fw=849 fb=0 hb=940/1153/1078 wait=428 grab=50 dsp=1477 draw=0
+   module 21:58:19.557: datv prof stf=146 fft=598 eq=713 fec=68 ltf=173 poll=25 say=3
+   module 21:58:21.463: datv fps=64 bursts=1892 stf=1439 crc=1239 cov=30 m=97 cfo=14 afc=-4375 gbad=0 ch=15590 fw=1238 fb=0 hb=946/1138/1102 wait=449 grab=50 dsp=1455 draw=0
+   module 21:58:21.563: datv prof stf=144 fft=590 eq=701 fec=67 ltf=170 poll=25 say=2
+   module 21:58:23.469: datv fps=66 bursts=2290 stf=1837 crc=1637 cov=30 m=96 cfo=68 afc=-4375 gbad=0 ch=15590 fw=1636 fb=0 hb=970/1178/1093 wait=422 grab=51 dsp=1481 draw=0
+   module 21:58:23.569: datv prof stf=140 fft=603 eq=718 fec=69 ltf=173 poll=25 say=3
+   module 21:58:25.475: datv fps=66 bursts=2687 stf=2234 crc=2034 cov=30 m=97 cfo=-80 afc=-4375 gbad=0 ch=15590 fw=2033 fb=0 hb=944/1148/1100 wait=442 grab=51 dsp=1471 draw=0
+   module 21:58:25.575: datv prof stf=133 fft=603 eq=715 fec=68 ltf=173 poll=25 say=3
+   module 21:58:27.480: datv fps=66 bursts=3083 stf=2630 crc=2430 cov=30 m=98 cfo=-91 afc=-4375 gbad=0 ch=15590 fw=2429 fb=0 hb=941/1130/1097 wait=425 grab=50 dsp=1472 draw=0
+   module 21:58:27.481: datv prof stf=137 fft=600 eq=715 fec=68 ltf=173 poll=25 say=3
+   module 21:58:29.486: datv fps=66 bursts=3480 stf=3027 crc=2827 cov=30 m=98 cfo=2 afc=-4536 gbad=0 ch=15590 fw=2826 fb=0 hb=978/1187/1114 wait=421 grab=50 dsp=1480 draw=0
+   module 21:58:29.487: datv prof stf=142 fft=602 eq=716 fec=68 ltf=173 poll=25 say=3
+   module 21:58:31.493: datv fps=65 bursts=3875 stf=3422 crc=3222 cov=30 m=97 cfo=151 afc=-4536 gbad=0 ch=15590 fw=3221 fb=0 hb=958/1164/1129 wait=424 grab=50 dsp=1477 draw=0
+   module 21:58:31.493: datv prof stf=146 fft=598 eq=713 fec=68 ltf=173 poll=25 say=3
+   module 21:58:33.499: datv fps=65 bursts=4268 stf=3815 crc=3615 cov=30 m=96 cfo=0 afc=-4536 gbad=0 ch=15590 fw=3614 fb=0 hb=961/1177/1118 wait=436 grab=50 dsp=1468 draw=0
+   module 21:58:33.499: datv prof stf=144 fft=596 eq=709 fec=68 ltf=171 poll=25 say=3
+   module 21:58:35.404: datv fps=66 bursts=4667 stf=4214 crc=4014 cov=30 m=96 cfo=22 afc=-4536 gbad=0 ch=15590 fw=4013 fb=0 hb=930/1143/1047 wait=424 grab=51 dsp=1482 draw=0
+   module 21:58:35.504: datv prof stf=137 fft=605 eq=720 fec=69 ltf=174 poll=25 say=3
+   module 21:58:37.410: datv fps=66 bursts=5063 stf=4610 crc=4410 cov=30 m=97 cfo=2 afc=-4536 gbad=0 ch=15590 fw=4409 fb=0 hb=941/1160/1107 wait=436 grab=50 dsp=1468 draw=0
+   module 21:58:37.510: datv prof stf=133 fft=600 eq=715 fec=68 ltf=173 poll=25 say=3
+   module 21:58:39.415: datv fps=66 bursts=5462 stf=5009 crc=4809 cov=30 m=98 cfo=-25 afc=-4536 gbad=0 ch=15590 fw=4808 fb=0 hb=942/1150/1085 wait=418 grab=51 dsp=1484 draw=0
+   module 21:58:39.516: datv prof stf=140 fft=604 eq=720 fec=69 ltf=175 poll=25 say=3
+   module 21:58:41.421: datv fps=65 bursts=5857 stf=5404 crc=5204 cov=30 m=97 cfo=25 afc=-4536 gbad=0 ch=15590 fw=5203 fb=0 hb=933/1154/1092 wait=429 grab=50 dsp=1474 draw=0
+   module 21:58:41.522: datv prof stf=143 fft=598 eq=712 fec=68 ltf=173 poll=25 say=3
+   module 21:58:43.427: datv fps=65 bursts=6250 stf=5797 crc=5597 cov=30 m=95 cfo=5 afc=-4536 gbad=0 ch=15590 fw=5596 fb=0 hb=947/1136/1063 wait=437 grab=50 dsp=1471 draw=0
+   module 21:58:43.528: datv prof stf=146 fft=595 eq=710 fec=68 ltf=172 poll=24 say=3
+   module 21:58:45.433: datv fps=65 bursts=6645 stf=6192 crc=5992 cov=30 m=95 cfo=-51 afc=-4536 gbad=0 ch=15590 fw=5991 fb=0 hb=949/1152/1060 wait=435 grab=50 dsp=1474 draw=0
+   module 21:58:45.534: datv prof stf=142 fft=598 eq=714 fec=68 ltf=172 poll=25 say=3
+   module 21:58:47.439: datv fps=66 bursts=7042 stf=6589 crc=6389 cov=30 m=98 cfo=-114 afc=-4536 gbad=0 ch=15590 fw=6388 fb=0 hb=952/1156/1080 wait=425 grab=51 dsp=1472 draw=0
+   module 21:58:47.540: datv prof stf=134 fft=601 eq=717 fec=68 ltf=174 poll=25 say=3
+   module 21:58:49.445: datv fps=66 bursts=7441 stf=6988 crc=6788 cov=30 m=97 cfo=-143 afc=-4536 gbad=0 ch=15590 fw=6787 fb=0 hb=951/1210/1100 wait=426 grab=51 dsp=1481 draw=0
+   module 21:58:49.546: datv prof stf=136 fft=604 eq=720 fec=69 ltf=174 poll=25 say=3
+   module 21:58:51.452: datv fps=66 bursts=7841 stf=7388 crc=7188 cov=30 m=96 cfo=-220 afc=-4536 gbad=0 ch=15590 fw=7187 fb=0 hb=964/1175/1117 wait=412 grab=51 dsp=1490 draw=0
+   module 21:58:51.552: datv prof stf=141 fft=606 eq=723 fec=69 ltf=175 poll=25 say=2
+   module 21:58:53.458: datv fps=65 bursts=8236 stf=7783 crc=7583 cov=30 m=97 cfo=-102 afc=-4536 gbad=0 ch=15590 fw=7582 fb=0 hb=931/1161/1081 wait=425 grab=50 dsp=1476 draw=0
+   module 21:58:53.559: datv prof stf=145 fft=598 eq=713 fec=68 ltf=172 poll=25 say=3
+   module 21:58:55.465: datv fps=66 bursts=8633 stf=8180 crc=7980 cov=30 m=97 cfo=2 afc=-4715 gbad=0 ch=15590 fw=7979 fb=0 hb=940/1167/1095 wait=418 grab=51 dsp=1484 draw=0
+   module 21:58:55.566: datv prof stf=146 fft=601 eq=716 fec=68 ltf=173 poll=25 say=3
+   module 21:58:57.471: datv fps=66 bursts=9029 stf=8576 crc=8376 cov=30 m=98 cfo=74 afc=-4715 gbad=0 ch=15590 fw=8375 fb=0 hb=982/1203/1100 wait=433 grab=50 dsp=1472 draw=0
+   module 21:58:57.471: datv prof stf=137 fft=600 eq=714 fec=68 ltf=172 poll=25 say=3
+   module 21:58:59.476: datv fps=66 bursts=9426 stf=8973 crc=8773 cov=30 m=97 cfo=48 afc=-4715 gbad=0 ch=15590 fw=8772 fb=0 hb=979/1172/1082 wait=435 grab=50 dsp=1470 draw=0
+   module 21:58:59.476: datv prof stf=132 fft=602 eq=715 fec=69 ltf=173 poll=25 say=3
+   module 21:59:01.482: datv fps=66 bursts=9823 stf=9370 crc=9170 cov=30 m=98 cfo=2 afc=-4715 gbad=0 ch=15590 fw=9169 fb=0 hb=947/1141/1095 wait=429 grab=51 dsp=1475 draw=0
+   module 21:59:01.482: datv prof stf=138 fft=601 eq=716 fec=68 ltf=174 poll=25 say=3
+   module 21:59:03.487: datv fps=66 bursts=10220 stf=9767 crc=9567 cov=30 m=95 cfo=94 afc=-4715 gbad=0 ch=15590 fw=9566 fb=0 hb=942/1180/1078 wait=423 grab=51 dsp=1481 draw=0
+   module 21:59:03.487: datv prof stf=143 fft=601 eq=717 fec=68 ltf=173 poll=25 say=3
+   module 21:59:05.493: datv fps=65 bursts=10611 stf=10158 crc=9958 cov=30 m=95 cfo=-45 afc=-4715 gbad=0 ch=15590 fw=9957 fb=0 hb=970/1167/1135 wait=441 grab=50 dsp=1463 draw=0
+   module 21:59:05.493: datv prof stf=145 fft=591 eq=706 fec=67 ltf=171 poll=24 say=3
+   module 21:59:07.499: datv fps=65 bursts=11005 stf=10552 crc=10352 cov=30 m=97 cfo=11 afc=-4715 gbad=0 ch=15590 fw=10351 fb=0 hb=945/1147/1086 wait=434 grab=50 dsp=1472 draw=0
+   module 21:59:07.499: datv prof stf=143 fft=597 eq=711 fec=68 ltf=171 poll=25 say=2
+   module 21:59:09.504: datv fps=66 bursts=11404 stf=10951 crc=10751 cov=30 m=96 cfo=71 afc=-4715 gbad=0 ch=15590 fw=10750 fb=0 hb=956/1182/1077 wait=425 grab=51 dsp=1479 draw=0
+   module 21:59:09.505: datv prof stf=135 fft=604 eq=720 fec=68 ltf=175 poll=25 say=3
+   module 21:59:09.605: datv end rc=0 crc=10751
+MODULE END 00000000 (63 lines of its own, 121.5 s with the upload)
