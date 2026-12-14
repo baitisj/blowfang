@@ -324,6 +324,8 @@ def test_tnc_steps_stay_on_the_benchs_own_ports_and_the_claimed_channel(work):
     assert "datv --seconds 200 is over" in dv("--seconds", "200")
     assert "datv takes no --rf-off" in dv("--rf-off")
     assert "datv needs --hz" in chk("pluto", "datv", "--seconds", "30")
+    assert "datv --amp 0.95 is not" in dv("--amp", "0.95")
+    assert "--amp" not in dv("--amp", "0.9")
     st = {"do": "pluto", "args": ["tnc", *far, "--gain", "-30", "--out", "tnc-far.json"], "background": True}
     argv, cwd, bg = br.command(job("b", st, who="mini"), st, br.run_dir("b"))
     assert bg and cwd == REPO

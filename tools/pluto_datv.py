@@ -55,6 +55,11 @@ PKT_PAYLOAD_BYTES = BLOCKS_PER_STRIP * 8  # 256 bytes
 PKT_BYTES = 4 + PKT_PAYLOAD_BYTES + 2     # 262 bytes (magic[2], strip_y, frame_id, dxt1[256], crc16[2])
 GOLAY_WORDS = (PKT_BYTES * 8 + 11) // 12  # 175 codewords = 2,100 data bits -> 4,200 coded bits
 CODED_BITS = N_DATA_SYMS * len(DATA_SC) * 2   # 4,224 raw QPSK bit slots (24 trailing pad bits)
+CLIP_RMS = 2.0                            # the packet clipped at this x its RMS, then scaled to unit peak:
+#                                           2.0 (6 dB PAPR) carries ~3.9 dB more power than 3.2 at the same
+#                                           DAC peak; at a fixed peak SNR of 15 dB the reference receiver goes
+#                                           from 0 to 19 of 32 strips (mini-13cm-vid-d2a: the Mini saw only
+#                                           ~8 dB a subcarrier at gain 0 with 3.2)
 INTERLEAVE_MUL = 97                       # coded bit k -> slot k * 97 mod 4,224 (gcd 1): sym = slot % 12,
 #                                           bit = slot // 12, so a codeword's 24 bits ride 24 subcarriers
 
@@ -274,7 +279,7 @@ def _make_preamble():
 _STF_SYM, _LTF_SYM = _make_preamble()
 
 
-def modulate_packet(pkt_262):
+def modulate_packet(pkt_262, clip_rms=None):
     """262-byte strip packet -> 4,032 complex64 baseband samples at FS_TX (3.0 MS/s), unit peak"""
     coded = golay_encode_packet(pkt_262)
     mat = np.zeros((N_DATA_SYMS, len(DATA_SC) * 2), dtype=np.uint8)
@@ -289,9 +294,9 @@ def modulate_packet(pkt_262):
     t = np.fft.ifft(freqs, axis=1) * np.sqrt(N_TX)
     data_syms = np.concatenate([t[:, -CP_TX:], t], axis=1).reshape(-1)
     pkt = np.concatenate([_STF_SYM, _LTF_SYM, data_syms])
-    # Soft PAPR clip at 3.2x RMS (~7.5 dB PAPR, < -28 dB EVM) for +3.5 dB average TX power
+    # PAPR clip at CLIP_RMS x RMS: more average power for the same DAC peak
     rms = np.sqrt(np.mean(np.abs(pkt) ** 2))
-    clip = 3.2 * rms
+    clip = (CLIP_RMS if clip_rms is None else clip_rms) * rms
     mag = np.abs(pkt)
     over = mag > clip
     if np.any(over):
@@ -300,10 +305,10 @@ def modulate_packet(pkt_262):
     return (pkt / (peak if peak > 1e-12 else 1.0)).astype(np.complex64)
 
 
-def modulate_frame(frame, frame_id=0):
+def modulate_frame(frame, frame_id=0, clip_rms=None):
     """120 x 128 [x 3] frame -> 30 concatenated OFDM strip packets (120,960 complex64 = 40.32 ms)"""
     strips = dxt1_encode_frame(frame)
-    return np.concatenate([modulate_packet(pack_strip(sy, frame_id, strips[sy]))
+    return np.concatenate([modulate_packet(pack_strip(sy, frame_id, strips[sy]), clip_rms)
                            for sy in range(STRIPS_PER_FRAME)])
 
 
