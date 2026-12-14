@@ -1,12 +1,98 @@
 {
  "id": "mini-13cm-vid-r9f",
- "status": "running",
- "since": "2026-12-14T10:46:47Z",
+ "who": "fstv",
+ "started": "2026-12-14T10:46:49Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T10:46:49Z",
+   "ended": "2026-12-14T10:46:49Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T10:46:49Z",
+   "ended": "2026-12-14T10:47:01Z",
+   "rc": 1,
+   "why": "NO MODULE RUNNING: nothing answered the stop"
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-14T10:47:01Z",
+   "ended": "2026-12-14T10:47:03Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-14T10:47:03Z",
+   "ended": "2026-12-14T10:47:57Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-14T10:47:57Z",
+   "ended": "2026-12-14T10:48:37Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-14T10:48:37Z",
+   "ended": "2026-12-14T10:49:17Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-14T10:49:17Z",
+   "ended": "2026-12-14T10:49:56Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-14T10:49:56Z",
+   "ended": "2026-12-14T10:50:36Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-14T10:50:36Z",
+   "ended": "2026-12-14T10:51:16Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-14T10:51:16Z",
+   "ended": "2026-12-14T10:52:49Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-95ddc7508320",
+ "head": "95ddc75083204e21d24a041558775fa412a03dde",
+ "ended": "2026-12-14T10:52:49Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "0580a7636525a7180cefe2a693597db831c3de57",
   "path": "jobs/mini-13cm-vid-r9f"
  },
  "runner_commit": "95ddc75083204e21d24a041558775fa412a03dde",
- "updated": "2026-12-14T10:46:47Z"
+ "updated": "2026-12-14T10:52:50Z"
 }
