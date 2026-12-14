@@ -1,0 +1,77 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=068 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=4467417 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=735 mv=7993 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "735",
+ "batt_mv": 7993,
+ "batt_n8": 183,
+ "batt_raw": 735,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -122,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "068",
+ "mod": "2",
+ "mon": "0",
+ "ms": "4467417",
+ "mv": "7993",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module b13ssb-f.m5u: 5040 bytes, serial 6B1F6EAA, 55 lines
+   running, serial 6B1F6EAA
+   module 04:21:24.082: bs fft 1 0 corr 0 top 3437 L 568 mir 525 fl 427
+   module 04:21:26.190: bs fft 1 0 corr 0 top 3343 L 567 mir 540 fl 427
+   module 04:21:26.191: bs ready
+   module 04:21:36.318: bs fft 1 0 corr 0 top -3843 L 833 mir 820 fl 692
+   module 04:21:38.425: bs fft 1 0 corr 0 top -3781 L 831 mir 807 fl 692
+   module 04:21:40.532: bs off usb dial -1700 pts 7630 late 15359 g16 77 pk 41302
+   module 04:21:42.537: bs off usb dial -1700 pts 7630 late 15359 g16 72 pk 41839
+   module 04:21:44.643: bs off usb dial -1700 pts 7626 late 15359 g16 72 pk 41746
+   module 04:21:46.749: bs off usb dial -1700 pts 7626 late 15359 g16 72 pk 42037
+   module 04:21:48.856: bs off lsb dial -1700 pts 7634 late 15359 g16 694 pk 4095
+   module 04:21:50.862: bs off lsb dial -1700 pts 7634 late 15359 g16 740 pk 4095
+   module 04:21:52.968: bs off lsb dial -1700 pts 7634 late 15359 g16 750 pk 4095
+   module 04:21:55.074: bs off lsb dial -1700 pts 7634 late 15359 g16 749 pk 4095
+   module 04:21:57.080: bs off usb dial 300 pts 7630 late 15359 g16 141 pk 21603
+   module 04:21:59.186: bs off usb dial 300 pts 7626 late 15359 g16 146 pk 20317
+   module 04:22:01.292: bs off usb dial 300 pts 7626 late 15359 g16 156 pk 18508
+   module 04:22:03.398: bs off usb dial 300 pts 7626 late 15359 g16 167 pk 17798
+   module 04:22:05.404: bs off lsb dial 300 pts 7634 late 15359 g16 145 pk 21823
+   module 04:22:07.510: bs off lsb dial 300 pts 7634 late 15359 g16 133 pk 23285
+   module 04:22:09.617: bs off lsb dial 300 pts 7630 late 15359 g16 127 pk 24399
+   module 04:22:11.622: bs off lsb dial 300 pts 7630 late 15359 g16 122 pk 25253
+   module 04:22:13.729: bs off usb dial 9300 pts 7630 late 15359 g16 739 pk 4095
+   module 04:22:15.834: bs off usb dial 9300 pts 7630 late 15359 g16 748 pk 4095
+   module 04:22:17.840: bs off usb dial 9300 pts 7630 late 15359 g16 750 pk 4095
+   module 04:22:19.946: bs off usb dial 9300 pts 7626 late 15359 g16 723 pk 4095
+   module 04:22:22.052: bs off lsb dial 9300 pts 7630 late 15359 g16 189 pk 16246
+   module 04:22:24.158: bs off lsb dial 9300 pts 7634 late 15359 g16 185 pk 16141
+   module 04:22:26.165: bs off lsb dial 9300 pts 7634 late 15359 g16 185 pk 16474
+   module 04:22:28.271: bs off lsb dial 9300 pts 7634 late 15359 g16 186 pk 16457
+   module 04:22:30.377: bs off usb dial 5800 pts 7626 late 15359 g16 123 pk 25906
+   module 04:22:32.383: bs off usb dial 5800 pts 7630 late 15359 g16 115 pk 27297
+   module 04:22:34.489: bs off usb dial 5800 pts 7626 late 15359 g16 111 pk 27730
+   module 04:22:36.595: bs off usb dial 5800 pts 7626 late 15359 g16 106 pk 28884
+   module 04:22:38.701: bs off lsb dial 5800 pts 7634 late 15359 g16 749 pk 4095
+   module 04:22:40.707: bs off lsb dial 5800 pts 7634 late 15359 g16 746 pk 4095
+   module 04:22:42.813: bs off lsb dial 5800 pts 7634 late 15359 g16 750 pk 4095
+   module 04:22:44.920: bs off lsb dial 5800 pts 7634 late 15359 g16 739 pk 4095
+   module 04:22:44.920: bs end
+MODULE END 00000000 (38 lines of its own, 106.6 s with the upload)
