@@ -159,7 +159,7 @@ static int32_t grab(uint32_t words, uint32_t *t_start) {
   if (t_start) *t_start = t0;
   if (!b13_grab(cap, words)) return -1;
   t0 = t2_now() - t0;
-  if (VID_REV) fv_reverse(cap, (int)words);
+  if (VID_REV && VID_DET != FV_AMF) fv_reverse(cap, (int)words);   /* FV_AMFR does it on the way */
   return (int32_t)t0;
 }
 
@@ -183,7 +183,7 @@ __attribute__((unused)) static void say_levels(uint32_t words, int32_t tk) {
 /* the burst through the front end and the sync; samples made */
 __attribute__((unused)) static int demod(uint32_t words, int32_t *ms_fr, int32_t *ms_sy) {
   uint32_t t0 = A->ms(), t1;
-  int n = fv_front(cap, (int)words, vid_fm ? FV_FM : VID_DET);
+  int n = fv_front(cap, (int)words, vid_fm ? FV_FM : VID_DET == FV_AMF && VID_REV ? FV_AMFR : VID_DET);
   t1 = A->ms();
   fv_sync((const uint16_t *)cap, n, &sy, prof);
   if (ms_fr) *ms_fr = (int32_t)(t1 - t0);
@@ -788,6 +788,7 @@ static int run_live(void) {
 #define FC_CON0 (*(volatile uint32_t *)0x1E000Cu)
 #define FC_DIV  (*(volatile uint32_t *)0x1E0008u)
 #define FC_CON2 (*(volatile uint32_t *)0x1E0014u)
+#define FC_PLL1 (*(volatile uint32_t *)0x1E0044u)
 static uint32_t fc_div0, fc_con2;
 static int fast_clk(void) {
   static const uint8_t d0[4] = {1, 2, 4, 8}, d1[4] = {1, 3, 5, 7};
@@ -802,6 +803,7 @@ static int fast_clk(void) {
   ln_kv("div", (int32_t)dv);
   ln_kv("con2", (int32_t)c2);
   ln_kv("pdiv", (int32_t)want);
+  ln_kv("pll1", (int32_t)FC_PLL1);
   if (nidx == 99 || lsb > 3u || sfc > 3u) {
     lp = mm_put(lp, " skip");
     ln_end();
@@ -815,8 +817,15 @@ static int fast_clk(void) {
   FC_CON0 = (FC_CON0 & ~0x1C0u) | 0x100u;
   FC_DIV = ndv;                          /* the slow buses first, so nothing runs over */
   FC_CON2 = (c2 & ~0x3Cu) | nidx << 2;
+  FC_PLL1 |= 0x1F000000u;                /* the PLL's outputs enabled again, as __hw_pll_all_oe */
   FC_CON0 |= 0x1C0u;
   FC_CON0 = (FC_CON0 & ~0xCu) | (c0 & 0xCu);
+  ln_start("vid clkd now");
+  ln_kv("con0", (int32_t)FC_CON0);
+  ln_kv("div", (int32_t)FC_DIV);
+  ln_kv("con2", (int32_t)FC_CON2);
+  ln_kv("pll1", (int32_t)FC_PLL1);
+  ln_end();
   return 1;
 }
 static void slow_clk(void) {

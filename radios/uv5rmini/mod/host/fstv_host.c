@@ -310,6 +310,16 @@ int main(int argc, char **argv) {
     check_picture(pic, 0, FV_H, "fm", 6, 200);
     printf("fm: snr %d.%d, vline %d\n", r.snr10 / 10, r.snr10 % 10, r.vline);
   }
+  /* 4b. FV_AMFR on a burst as the tap writes it = fv_reverse then FV_AMF, bit for bit */
+  {
+    static uint32_t a[BURST], b[BURST];
+    tap(a, BURST, 5000, 30, 10, 0, 23e3);
+    memcpy(b, a, sizeof a);
+    fv_reverse(b, BURST);
+    int na = fv_front(a, BURST, FV_AMFR), nb = fv_front(b, BURST, FV_AMF), diff = 0;
+    for (int i = 0; i < na; i++) diff += ((uint16_t *)a)[i] != ((uint16_t *)b)[i];
+    CHECK(na == nb && diff == 0, "FV_AMFR vs fv_reverse + FV_AMF: %d of %d samples differ", diff, na);
+  }
   /* 5. nothing but noise: no sync */
   {
     for (int i = 0; i < BURST; i++) buf[i] = fv_pack((int32_t)lround(10 * gauss()), (int32_t)lround(10 * gauss()));
