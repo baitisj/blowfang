@@ -302,3 +302,74 @@ All runs use the standing `mini-13cm-*` `BAND13` OK (`2410.000 MHz`, AM, Pluto g
    - Whichever prints `loop200k≈29` (2.0× faster than `58`) with 13 cm still awake unlocks **96 MHz** cleanly! If `VID_CLKD=4` wins, also probe `-D VID_CLKD=6` (**120 MHz**, `loop200k≈23`, 2.5× faster!).
 3. **Combine winner (`VID_CLKD=4` or `5` or `6`) with `VID_MODE=2 --opt 2`** (note: if `VID_CLKD=5` wins, pass `-D VID_LCD_BAUD=7` so SPI1 stays at 12 MHz on a 96 MHz `lsb`) for **15–22+ fps** live FSTV!
 
+---
+
+## 8. Mini 13 cm Analog Front-End Gain & Noise-Floor Test Plan
+
+*2026-12-14. Systematic receive-only plan to check whether extra usable SNR is still hiding in the UV-5R Mini's AC695N 2.4 GHz analog RX chain (`WLA0..WLA21`, `MDM_24`, IF sign, and local noise floor) before relying solely on TX power or DSP gains.*
+
+### Measurement rules & safety invariants
+- **Measure SNR, not raw amplitude:** Log `pk_db` (carrier FFT bin), `flr_db` (median noise bin), **`snr_db = pk_db - flr_db`**, `img_db` (image rejection at `-f_IF`), raw ADC RMS (`ri`/`rq`), and FSTV `z` / `snr10`. Extra PGA gain only improves SNR if we are currently ADC-quantization-limited (`ri/rq` tiny) or if an earlier LNA/mixer stage is under-biased.
+- **Hold physical geometry fixed:** Do not move the Mini or Pluto between paired variants (internal PCB BT antenna nulls easily swing 6–10 dB).
+- **Strictly receive-only:** Never write TX PA / TX DAC bits (`WLA4..WLA7` TX fields, `bt_rf_tx_*`). Always save and restore every swept register between variants and on exit, plus `WLA8` crystal caps. All Pluto runs stay under the standing `mini-13cm-*` `BAND13` OK (`2410.000 MHz`, `-10 dB`, `AG7EW` MCW ID first & last).
+
+### Step 8.1 — Run the sweeps already built into `fstv.c` (`VID_MODE=4`)
+
+1. **Test 8.1a — `WLA2`/`WLA3` PGA & RX preset sweep (`VID_SWEEP=1`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=4 -D VID_SWEEP=1 -D VID_SWEEP_N=40 -o fstv4_wla.m5u
+   ```
+   - `bt13_rx.h` currently maxes `WLA2[14:12] = 7`, but leaves **`WLA3[11:8] = 0xA`** (10 of 15, copied from `btrx_dctrim`).
+   - Variant 5 tests `WLA3[11:8] = 0xF`, alongside `0x0`, `0x5`, `WLA2[14:12] = 0/3/5/7`, and toggles on `WLA2[7]` and `WLA3[0]`.
+   - **Check:** Compare `z=` and `vid prof` step height across variants (confirming variants 0 and 10 match as drift controls). If `0xF` beats `0xA`, sweep all `0x8..0xF` to find the exact SNR peak before ADC clipping or NF rise.
+
+2. **Test 8.1b — IF sign & frequency sweep (`VID_SWEEP=2`, `+1.5 MHz` vs `-1.5 MHz`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=4 -D VID_SWEEP=2 -D VID_SWEEP_N=40 -o fstv4_if.m5u
+   ```
+   - `docs/uv5rmini-bluetooth.md` (`mini-btcw-c`) measured the quiet noise floor rising **~5 dB from `-0.75` to `+1.5 MHz`** — right where FSTV currently parks the carrier (`ifk = +6`).
+   - Variant 4 tests **`ifk = -6` (`-1.5 MHz`, high-side LO)**; variants 1–3 and 5 test `+0.5`, `+0.75`, `+1.0`, `+2.25 MHz`; variants 6–8 test `WLA20` hardware AGC-sequencer values (`0xFF4FFFFE`, `0xFFFFFFFE`, `0x00B00000`).
+   - **Pass bar:** If `-1.5 MHz` (`ifk = -6`) yields `>= +2 dB` higher `z`/SNR than `+1.5 MHz`, add a high-side LO mode (`LO = khz + 1500` + conjugate sign in `fv_tap4`/`fv_front_fuse`) for instant free sensitivity.
+
+3. **Test 8.1c — `MDM_24` complex low-IF vs `close_zeroif()` (`VID_SWEEP=0`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=4 -D VID_SWEEP=0 -D VID_SWEEP_N=40 -o fstv4_m24.m5u
+   ```
+   - `bt13_rx.h` sets `MDM_24 |= 0x80000000` (zero-IF), where image rejection at `-1.5 MHz` is only `0–3 dB` (so image-band noise folds in). Variant 2 clears bit 31 to test whether analog complex low-IF rejects image-band noise (`+2–3 dB` potential) without distorting the line profile.
+
+### Step 8.2 — Paired `btctrler.a` vs `bt13_rx.h` Live RX Register Diff
+
+- **Why:** `btrx.c` (`btctrler.a`, `mini-btcw-b/c`) saw **20–26 dB** CW SNR over floor, whereas early standalone `bt13_rx.h` (`mini-13cm-man-b`) saw **15–18 dB**. We need to know whether that gap was just antenna position or missing analog RX bias bits in `bt13_rx.h`.
+- **Procedure (without touching or moving the Mini between runs):**
+  1. Transmit CW on `2405.000 MHz` (or `2410.000 MHz`) at `-10 dB`.
+  2. Run `btrx.c` (`btctrler.a`) with 512-pt FFT spectrum enabled (`-D BR_SPEC=1`) and dump `WLA0..WLA21` (`0x1E1900..0x1E1954`) and `MDM_00..MDM_A0` (`0x1CFC00..0x1CFCA0`) while actively receiving.
+  3. Immediately run standalone `bt13_rx.h` (`btsdrprobe` mode 5 or `fstv` mode 0) on the exact same frequency, logging the same 512-pt FFT `pk_db`/`flr_db`/`snr_db`/`img_db`/`ri`/`rq` and full `WLA0..WLA21` + `MDM` dump.
+- **High-priority fields to diff:**
+  - `WLA0` (`0x1E1900`): LNA bias / current bits (`bt13_rx.h` uses `0x00448725 | (1<<18)`).
+  - `WLA1` (`0x1E1904`): bits `[25:22]` (IF/LNA trim written by `bt_rxtrim_init` in `btsdrprobe.c`) and `[19:18]`.
+  - `WLA2` (`0x1E1908`) & `WLA3` (`0x1E190C`): LNA/mixer/PGA gain and IF bandwidth fields (BLE 1M vs 2M).
+  - `WLA5` (`0x1E1914`) & `WLA6` (`0x1E1918`): `bt_rxtrim_init` writes `WLA5 |= 0x847` and `WLA6[24:13]`, which `bt13_rx.h` currently leaves at `bt_analog_part_init` defaults.
+- Apply any differing RX bits from `btctrler.a` to `bt13_rx.h` one at a time (restoring after each) and keep only those that raise `snr_db` cleanly.
+
+### Step 8.3 — Fine-Grained Analog RX Field Sweep (only if Step 8.2 shows headroom)
+
+If Step 8.1 or 8.2 finds `>= +1 dB` gain or shows `btctrler.a` beating `bt13_rx.h`, add a small CW sweep (512-pt FFT, 8 grabs per step, Pluto CW `2410 MHz` `-10 dB`, restore after each step):
+1. **`WLA3[11:8]` (`0..15`):** Full 16-step curve of `pk_db`, `flr_db`, `snr_db`, and `ri/rq` to see whether `ri/rq` scales linearly (gain stage) and where noise figure / compression bends.
+2. **`WLA1[25:22]` (`0..15`)** and **`WLA2[11:8]` (`0..15`):** Check LNA/mixer/IF-filter steps (never touching TX-only bits in `WLA4..7`).
+3. **Hardware AGC (`WLA20` live value from Step 8.2 + `0x1CFD98/9C`):** Verify whether hardware AGC locked at its max table entry (`[19:16]=0xB, [11:8]=0xF`, proven top gain in `mini-13cm-gain-a`) beats manual `WLA20=0` + `WLA2/WLA3`.
+4. **Card sharpness check:** Any winning analog filter/gain setting must be re-tested on the AM test card (`VID_MODE=2`) to verify `1/2/4-px` vertical bars don't blur (too-narrow IF) and sync tips don't clip.
+
+### Step 8.4 — Local Noise-Floor Hygiene & Polarization Map
+
+1. **Cable-out vs cable-in (`VID_ARM=1`):** Run the exact same `VID_MODE=2` test with the USB serial cable plugged in vs unplugged (`-D VID_ARM=1 --level 3`) and compare `z=` and card correlation to measure conducted USB/PC noise on 13 cm.
+2. **Peripheral noise check:** Compare CW `flr_db` with the LCD backlight (PB7) off vs on and confirm whether BK4829 idle/sleep affects the 2.4 GHz floor.
+3. **Orientation / polarization baseline:** Rotate the Mini through 4 orientations (upright, horizontal, face-to-Pluto, back-to-Pluto) while watching live `z=` every 2 s to map the internal BT PCB antenna's main lobe before doing weak-signal range tests.
+
+### Decision Gate
+- **Gain found (`>= +2 dB` SNR in Steps 8.1–8.4):** Bake the winning `WLA`/`MDM`/IF-sign setting directly into `radios/uv5rmini/mod/bt13_rx.h` (and `fstv.c`/`fstv_core.h` if high-side `-1.5 MHz` IF wins) and verify on `mini-13cm-vid-*`.
+- **Mini RX already at its thermal/NF floor (`< 1 dB` left in analog RX):** Close out RX hardware tuning and take the guaranteed **+13 dB TX/DSP wins** (Pluto `AMP 0.5→0.9` `+5.1 dB`, bipolar coherent video `+8.1 dB`, motion-adaptive IIR `+6 dB` on clips, and/or raising `BAND13` cap above `-10 dB`).
+
+
