@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 346,
+  "sha256": "5813f4e8ead3fdababcf97e3e5845de16aceaea938aad3477f0fd50e5a4c6754",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-ssb-g/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 4394,
+  "sha256": "aef8cf8513a5c801b22d3141fd3e6c8bc9aea5025b6c4a5d714e517bf01dcf9a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-ssb-g/mini-system.out"
+ }
+]
