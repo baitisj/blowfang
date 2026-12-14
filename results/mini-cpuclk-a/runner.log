@@ -1,0 +1,62 @@
+2026-12-14T08:25:32Z job mini-cpuclk-a by fstv, checkout /home/baitisj/blowfang-work/worktrees/inbox-b4f3fe2e1671 at b4f3fe2e1671e5f5ddde8d55fd06e01eb7e7e942
+2026-12-14T08:25:32Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b4f3fe2e1671/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-14T08:25:32Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=130755 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=739 mv=8036 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T08:25:32Z   {
+2026-12-14T08:25:32Z    "bat": "739",
+2026-12-14T08:25:32Z    "batt_mv": 8036,
+2026-12-14T08:25:32Z    "batt_n8": 184,
+2026-12-14T08:25:32Z    "batt_raw": 739,
+2026-12-14T08:25:32Z    "bop": "245",
+2026-12-14T08:25:32Z    "build": 10,
+2026-12-14T08:25:32Z    "bus": "0A",
+2026-12-14T08:25:32Z    "cal": "1",
+2026-12-14T08:25:32Z    "dbm_est": -109,
+2026-12-14T08:25:32Z    "hz": "440850000",
+2026-12-14T08:25:32Z    "icrc": "5607",
+2026-12-14T08:25:32Z    "key": "FF",
+2026-12-14T08:25:32Z    "keys": "none",
+2026-12-14T08:25:32Z    "lcdfault": "0",
+2026-12-14T08:25:32Z    "lv": "082",
+2026-12-14T08:25:32Z    "mod": "5",
+2026-12-14T08:25:32Z    "mon": "0",
+2026-12-14T08:25:32Z    "ms": "130755",
+2026-12-14T08:25:32Z    "mv": "8036",
+2026-12-14T08:25:32Z    "nor": "C46015",
+2026-12-14T08:25:32Z    "pa_most": 180,
+2026-12-14T08:25:32Z    "pam": "B4",
+2026-12-14T08:25:32Z    "ptt": "0",
+2026-12-14T08:25:32Z    "r30": "BFF1",
+2026-12-14T08:25:32Z    "rf": "4829",
+2026-12-14T08:25:32Z    "rf_chip_ok": true,
+2026-12-14T08:25:32Z    "spi": "41BB07FF",
+2026-12-14T08:25:32Z    "spi_id": "83760F",
+2026-12-14T08:25:32Z    "sq": "0",
+2026-12-14T08:25:32Z    "tkf": "0",
+2026-12-14T08:25:32Z    "tune": "1",
+2026-12-14T08:25:32Z    "tx_power_ok": 1,
+2026-12-14T08:25:32Z    "wd": "1C"
+2026-12-14T08:25:32Z   }
+2026-12-14T08:25:32Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=130755 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=739 mv=8036 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T08:25:32Z step 1 (mini.system) rc=0
+2026-12-14T08:25:32Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b4f3fe2e1671/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-14T08:25:33Z      module 08:25:32.980: ff28ff3bff5cffc6
+2026-12-14T08:25:33Z      module 08:25:32.981: vid end rc=1
+2026-12-14T08:25:33Z   MODULE END 00000001 (stopped; 2 lines of its own, 0.1 s)
+2026-12-14T08:25:33Z step 2 (mini.system) rc=0
+2026-12-14T08:25:33Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b4f3fe2e1671/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-cpuclk-a/cpuclk.m5u 230
+2026-12-14T08:25:35Z step 3 (mini.system) rc=0
+2026-12-14T08:25:42Z seen /cc ready/ in /home/baitisj/blowfang-work/runs/queue/mini-cpuclk-a/mini-system.out
+2026-12-14T08:25:42Z step 4 (wait) rc=0
+2026-12-14T08:25:57Z step 5 (wait) rc=0
+2026-12-14T08:25:57Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b4f3fe2e1671/tools/pluto_bench.py --as fstv send /home/baitisj/blowfang-work/runs/inbox/mini-cpuclk-a/carrier-120s.wav --hz 145750000 --gain -30
+/home/baitisj/blowfang-work/worktrees/inbox-b4f3fe2e1671/tools/pluto_bench.py:475: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.000 of full scale -> 0 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send carrier-120s.wav: 127.4 s on 145750000 Hz (LO 145750000.0), gain -30.0 dB, rate 2400000, RF on
+start 08:25:59Z
+end 08:28:06Z: 127.4 s of signal in 127.3 s (kept up)
+2026-12-14T08:28:07Z step 6 (pluto) rc=0
+2026-12-14T08:28:33Z seen /cc end/ in /home/baitisj/blowfang-work/runs/queue/mini-cpuclk-a/mini-system.out
+2026-12-14T08:28:33Z step 7 (wait) rc=0
+2026-12-14T08:28:33Z job mini-cpuclk-a done
