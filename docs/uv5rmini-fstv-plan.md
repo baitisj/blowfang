@@ -189,3 +189,17 @@
 | `0x1CFCB4` max contiguous burst is `< 8K` words (e.g., 2K or 4K words). | **Fallback:** Use `4K`-word bursts (`10.7` lines = 5 display rows/field → ~4–6 fps) or switch directly to Phase 3b single-line `420`-word bursts with line-skipping. |
 | Image rejection stays `0–3 dB` within `±1.5 MHz` even after `close_zeroif()`. | **Fallback:** Place visual carrier at `+1.5` to `+2.0 MHz` (where rejection is already `10–20 dB`) and shift to DC with `JL_FFT`, or apply a 2-parameter software I/Q balance calibration measured on a CW tone. |
 | `SPI1` DMA has quirks at 120 MHz CPU clock. | **Fallback:** Polled `SPI1_BUF` at `SPI1_BAUD = 3` (~12–15 MHz) between strips still transfers a 16-row strip (4 KB) in ~3 ms with zero DMA risk. |
+
+## 6. Status (2026-12-14, bench runs `mini-13cm-vid-*`)
+
+- **The tap writes each burst backwards in time.** That is why the picture looked mirrored in runs h-l, which first read as an AGC ramp. Run n (a card black on the left, white on the right) proved it. `fv_reverse` puts a burst in time order. `FV_AMFR`/`FV_AMFX` read it backwards directly, with no extra pass.
+- **Live picture works:** Pluto card at 2410 MHz, AM, gain -10. On the Mini, the card correlates 0.94-0.95 with what was sent (coherent AM front end, runs q, cc, ee, gg). Moving the Mini changes the picture, so integration matters at this level.
+- **Speed at 48 MHz: about 3.1 frames/s** (was 1). Changes:
+  - Lean coherent front end: 50 → 13.6 ms a burst. `FV_AMFX` (`VID_DET 5`, the default) does projection plus a 7-tap half-band in one pass and turns the phase by rotation.
+  - Pixels: no end checks inside the burst.
+  - Levels: in 32 bits.
+  - The strip goes to the panel by SPI1 DMA at 12 MHz (`VID_LCD`), about 3× faster than `px_put`. The draw happens while the module waits for the next strip.
+  - Clock: raising the CPU (`VID_CLK`, JieLi's `clk_early_init`) makes the 13 cm receiver deaf until a reset, and divider-only writes (`VID_CLKD`) change nothing. So the module stays at 48 MHz.
+- **What limits it now:** strip scheduling (about 5 ms a burst waiting for the next strip) and the front end (about 14 ms a burst). Ideas: a 9-strip mask scheduler, a flywheel sync window, and projecting only the active line.
+- **Steamboat Willie** (public domain, 12 fps clip) plays live with `VID_INTEG 2`: shapes and motion show, but it is noisy at this signal level.
+- **NBFM** at this level stays below the FM threshold (run g), so AM remains the mode.
