@@ -99,6 +99,14 @@
 #define VID_LCD_BAUD 3                   /* SPI1 divider while the DMA sends: clock / (n + 1); the image keeps 7
                                             (48 MHz / 8 = 6 MHz); the panel (ST7735S) is rated to 15 MHz */
 #endif
+#ifndef VID_STRIPS
+#define VID_STRIPS 10                    /* live: picture strips a frame, VID_STRIP_LINES lines apart from line
+                                            FV_FIRST - 2 (8 x 30 needs bursts of 31+ lines; round 4's code leaves
+                                            ~25.6, run r4ad 12-14: a black row a strip at 8 x 30) */
+#endif
+#define VID_STRIP_LINES ((FV_LAST - FV_FIRST + 1 + VID_STRIPS - 1) / VID_STRIPS)
+#define VID_STRIP_ALL ((uint16_t)((1u << VID_STRIPS) - 1u))
+#define VID_STRIP_LINE(k) ((k) == 0 ? 1u : (uint32_t)(FV_FIRST - 2) + (uint32_t)VID_STRIP_LINES * (uint32_t)((k) - 1))
 #ifndef VID_STRIDE
 #define VID_STRIDE 1                     /* live: 8-bit frame todo mask picking soonest unvisited strip (every
                                             strip updated once a frame with minimal wait); 0: VID_RECENT FIFO */
@@ -782,7 +790,7 @@ FV_COLD static int run_live(void) {
   int strips_done = 0, d_r0 = FV_H, d_r1 = -1;
   uint32_t d_ticks = 0;                  /* the last draw's T2 ticks */
 #if VID_STRIDE
-  uint8_t todo = 0xFFu;                  /* bit (k - 1): picture strips 1..8 still to grab this frame */
+  uint16_t todo = VID_STRIP_ALL;         /* bit (k - 1): picture strips 1..VID_STRIPS still to grab this frame */
 #else
   int8_t last_strips[VID_RECENT];
   for (int j = 0; j < VID_RECENT; j++) last_strips[j] = -1;
@@ -847,8 +855,8 @@ FV_COLD static int run_live(void) {
       }
     }
     if (frozen || hold) continue;
-    /* where the next burst goes: strip 0 from line 1 (to see the V-sync), strips 1-8 from line
-       18 + 30 (k - 1). */
+    /* where the next burst goes: strip 0 from line 1 (to see the V-sync), strips 1-VID_STRIPS from line
+       FV_FIRST - 2 + VID_STRIP_LINES (k - 1). */
     int prev_r0 = FV_H, prev_r1 = -1;
     if (have_phi) {
       uint32_t now = t2_now() << 8, target = 0;
@@ -862,25 +870,25 @@ FV_COLD static int run_live(void) {
       int32_t lead = 3 * 256 + (!use_ovl && d_r1 >= d_r0 ? (int32_t)(d_ticks + 1u) * 256 : 0);
       int pick = 0;
 #if VID_STRIDE
-      if (!todo) todo = 0xFFu;
+      if (!todo) todo = VID_STRIP_ALL;
       int need_anchor = (int32_t)(now - last_anchor) >= VID_ANCHOR_FIELDS * (int32_t)TQ_FIELD;
-      for (int k = need_anchor ? 0 : 1; k < 9; k++) {
+      for (int k = need_anchor ? 0 : 1; k <= VID_STRIPS; k++) {
         if (k > 0 && !(todo & (1u << (k - 1)))) continue;
-        uint32_t sl = k == 0 ? 1u : 18u + 30u * (uint32_t)(k - 1);
+        uint32_t sl = VID_STRIP_LINE(k);
         uint32_t tg = phi + (sl - 2u) * TQ_LINE;
         int32_t a = (int32_t)(tg - now);
         while (a < lead) a += (int32_t)per, tg += per;
         while (a >= (int32_t)per + lead) a -= (int32_t)per, tg -= per;
         if (a < ahead) ahead = a, target = tg, pick = k;
       }
-      if (pick > 0) todo &= (uint8_t)~(1u << (pick - 1));
+      if (pick > 0) todo &= (uint16_t)~(1u << (pick - 1));
 #else
-      for (int k = 0; k < 9; k++) {
+      for (int k = 0; k <= VID_STRIPS; k++) {
         int recent = 0;
         for (int j = 0; j < VID_RECENT; j++) recent |= last_strips[j] == k;
         if (recent) continue;
         if (k == 0 && (int32_t)(now - last_anchor) < VID_ANCHOR_FIELDS * (int32_t)TQ_FIELD) continue;
-        uint32_t sl = k == 0 ? 1u : 18u + 30u * (uint32_t)(k - 1);
+        uint32_t sl = VID_STRIP_LINE(k);
         uint32_t tg = phi + (sl - 2u) * TQ_LINE;
         int32_t a = (int32_t)(tg - now);
         while (a < lead) a += (int32_t)per, tg += per;
@@ -891,7 +899,7 @@ FV_COLD static int run_live(void) {
       last_strips[0] = (int8_t)pick;
 #endif
       strip = pick;
-      uint32_t start_line = strip == 0 ? 1u : 18u + 30u * (uint32_t)(strip - 1);
+      uint32_t start_line = VID_STRIP_LINE(strip);
       if (d_r1 >= d_r0) {
         if (use_ovl) {
           prev_r0 = d_r0, prev_r1 = d_r1;
@@ -1070,7 +1078,7 @@ FV_COLD static int run_live(void) {
         d_r0 = FV_H, d_r1 = -1;
       }
       t_draw += t2_now() - tb0;
-      if (have_phi && strip != 0 && ++strips_done >= 8) {   /* a frame: the 8 picture strips' worth */
+      if (have_phi && strip != 0 && ++strips_done >= VID_STRIPS) {   /* a frame: all picture strips' worth */
         strips_done = 0, frames++;
         fv_levels32_fast(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
       }
