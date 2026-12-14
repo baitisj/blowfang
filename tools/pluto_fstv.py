@@ -145,13 +145,13 @@ def test_card(motion=None):
     return img
 
 
-FISH_PNG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fstv_fish.png")
+FISH_PNG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pluto_fstv_fish.png")
 
 
 @functools.lru_cache(maxsize=1)
 def fish_rgb():
     """the Blowfang fish for the color card: 60 x 48 RGB, cut from the logo (docs/img/
-    blowfang-logo.jpg, the fish and its water) and area-averaged (tools/fstv_fish.png, written by
+    blowfang-logo.jpg, the fish and its water) and area-averaged (tools/pluto_fstv_fish.png, written by
     pluto_fstv_rx.write_png: 8-bit RGB, filter 0)"""
     with open(FISH_PNG, "rb") as f:
         png = f.read()

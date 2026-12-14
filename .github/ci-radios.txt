@@ -427,7 +427,6 @@ radios/uv21/mod/uv21_mod.h
 # line, so a new Pluto tool can't fall through to "build every radio".
 tools/pluto_*
 tools/pluto_chan/
-tools/fstv_fish.png
 tools/bench_*
 tests/test_pluto_*
 tests/test_bench_*
