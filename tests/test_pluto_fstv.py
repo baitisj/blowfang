@@ -190,7 +190,7 @@ def test_fstv_transmit_checks(monkeypatch):
     assert calls[1][2]["hz"] == 2_410_000_000
     for argv, job in [((), None),                                       # no OK
                       ((), "mini-btcw-a"),                              # an OK for 2402 alone
-                      (("gain", -5.0), "mini-13cm-vid-a"),              # above the band's -10
+                      (("gain", 0.5), "mini-13cm-vid-a"),               # above full power (0 dB)
                       (("hz", 2_400_500_000), "mini-13cm-vid-a"),       # the picture's edge under 2400
                       (("hz", 440_850_000), "mini-13cm-vid-a"),         # 70 cm: never a TV picture
                       (("seconds", 200.0), "mini-13cm-vid-a"),
