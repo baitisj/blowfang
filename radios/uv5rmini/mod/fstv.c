@@ -54,7 +54,8 @@
 #define VID_REV 1                        /* bursts put in time order (fv_reverse); 0: as the tap wrote them */
 #endif
 #ifndef VID_DET
-#define VID_DET 0                        /* AM detection: 0 envelope, 2 coherent (FV_AMC), 3 fast coherent (FV_AMF) */
+#define VID_DET 0                        /* AM detection: 0 envelope, 2 coherent (FV_AMC), 3 fast coherent (FV_AMF),
+                                            5 fast coherent in one pass with an 11-tap half-band (FV_AMFX, reversed bursts only) */
 #endif
 #ifndef VID_CLK
 #define VID_CLK 0                        /* MHz: the CPU raised (JieLi's clock code, mod/hs_clk.h) before the radio comes up; 0 leaves 48.
@@ -167,7 +168,7 @@ static int32_t grab(uint32_t words, uint32_t *t_start) {
   if (t_start) *t_start = t0;
   if (!b13_grab(cap, words)) return -1;
   t0 = t2_now() - t0;
-  if (VID_REV && VID_DET != FV_AMF) fv_reverse(cap, (int)words);   /* FV_AMFR does it on the way */
+  if (VID_REV && VID_DET != FV_AMF && VID_DET != FV_AMFX) fv_reverse(cap, (int)words);   /* FV_AMFR/X do it on the way */
   return (int32_t)t0;
 }
 
@@ -669,7 +670,7 @@ static int run_live(void) {
       ln_start("vid frozen");
       ln_kv("frames", frames);
       ln_end();
-      fv_levels(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
+      fv_levels32(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
       ln_start("vid levels");
       ln_kv("lo", g_lo);
       ln_kv("hi", g_hi);
@@ -790,7 +791,7 @@ static int run_live(void) {
       t_draw += t2_now() - tb0;
       if (have_phi && ++strips_done >= 9) {
         strips_done = 0, frames++;
-        fv_levels(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
+        fv_levels32(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
       }
     }
     if ((int32_t)(A->ms() - t_say) >= 0) {

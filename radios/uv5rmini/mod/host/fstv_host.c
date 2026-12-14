@@ -216,7 +216,7 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
     rng = rng * 1664525u + 1013904223u;
     long start = (long)((rng >> 4) % FIELD);
     tap(buf, BURST, start, amp, noise, 0, 23e3);
-    fv_reverse(buf, BURST);
+    if (sim_mode != FV_AMFX) fv_reverse(buf, BURST);   /* FV_AMFX reads it as the tap wrote it */
     int n = fv_front(buf, BURST, sim_mode);
     fv_sync((const uint16_t *)buf, n, &sy, prof);
     if (!sy.ok) continue;
@@ -243,6 +243,11 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
   }
   int32_t lo, hi;
   fv_levels(&acc[0][0], FV_H * FV_W, &lo, &hi);
+  {                                      /* the 32-bit levels the radio uses agree to a few % of the range */
+    int32_t lo2, hi2, tol = (hi - lo) / 25 + 2;
+    fv_levels32(&acc[0][0], FV_H * FV_W, &lo2, &hi2);
+    CHECK(abs(lo2 - lo) <= tol && abs(hi2 - hi) <= tol, "fv_levels32 %d..%d vs fv_levels %d..%d", lo2, hi2, lo, hi);
+  }
   for (int r = 0; r < FV_H; r++)
     for (int p = 0; p < FV_W; p++) pic2[r][p] = acc[r][0] == -32768 ? 0 : fv_grey(acc[r][p], lo, hi);
   for (int x = lo - 50; x < hi + 50; x += 7)     /* the divide-once grey agrees with fv_grey */
@@ -267,6 +272,7 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[a], "--pgm") && a + 1 < argc) pgm = argv[++a];
     else if (!strcmp(argv[a], "--coh")) sim_mode = FV_AMC;
     else if (!strcmp(argv[a], "--fast")) sim_mode = FV_AMF;
+    else if (!strcmp(argv[a], "--fuse")) sim_mode = FV_AMFX;
     else if (!strcmp(argv[a], "--sim") && a + 4 < argc)
       return sim(atof(argv[a + 1]), atof(argv[a + 2]), atoi(argv[a + 3]), atoi(argv[a + 4]), a + 5 < argc ? argv[a + 5] : 0);
     else if (!strcmp(argv[a], "--words") && a + 1 < argc) {
@@ -327,6 +333,34 @@ int main(int argc, char **argv) {
     int na = fv_front(a, BURST, FV_AMFR), nb = fv_front(b, BURST, FV_AMF), diff = 0;
     for (int i = 0; i < na; i++) diff += ((uint16_t *)a)[i] != ((uint16_t *)b)[i];
     CHECK(na == nb && diff == 0, "FV_AMFR vs fv_reverse + FV_AMF: %d of %d samples differ", diff, na);
+  }
+  /* 4c. FV_AMFX (one pass, 11 taps) against FV_AMFR (19 taps) on the same tap burst: as many
+     samples, the same centres (best lag 0), the same picture to the shorter filter's difference */
+  {
+    static uint32_t a[BURST], b[BURST];
+    tap(a, BURST, 5000, 30, 10, 0, 23e3);
+    memcpy(b, a, sizeof a);
+    int na = fv_front(a, BURST, FV_AMFR), nb = fv_front(b, BURST, FV_AMFX);
+    const uint16_t *ea = (const uint16_t *)a, *eb = (const uint16_t *)b;
+    double best = -2, c0 = 0;
+    int best_lag = 99;
+    for (int lag = -3; lag <= 3; lag++) {
+      double sa = 0, sb = 0, sab = 0, saa = 0, sbb = 0;
+      int m = 0;
+      for (int i = 20; i < na - 20; i++) {
+        double x = ea[i], y = eb[i + lag];
+        sa += x, sb += y, sab += x * y, saa += x * x, sbb += y * y, m++;
+      }
+      double c = (sab - sa * sb / m) / sqrt((saa - sa * sa / m) * (sbb - sb * sb / m));
+      if (c > best) best = c, best_lag = lag;
+      if (!lag) c0 = c;
+    }
+    double md = 0;
+    for (int i = 0; i < na; i++) md += fabs((double)ea[i] - eb[i]);
+    md /= na;
+    CHECK(na == nb && best_lag == 0 && c0 > 0.97, "FV_AMFX vs FV_AMFR: n %d/%d, best lag %d, corr %.4f", na, nb,
+          best_lag, c0);
+    printf("FV_AMFX vs FV_AMFR: corr %.4f, mean |diff| %.1f (of 65536)\n", c0, md);
   }
   /* 5. nothing but noise: no sync */
   {

@@ -56,6 +56,7 @@ enum {
   FV_AMC = 2,                            /* AM detected coherently: on the carrier's own phase */
   FV_AMF = 3,                            /* FV_AMC's sense, fast: fv_front_fast */
   FV_AMFR = 4,                           /* FV_AMF on a burst as the tap wrote it: fv_reverse's work done on the way */
+  FV_AMFX = 5,                           /* FV_AMFR with the projection and a shorter half-band in one pass (fv_front_fuse) */
 };
 
 /* the half-band's taps (Kaiser beta 4, Q15, sum 32768): the centre, then offsets 1, 3, .. 15 */
@@ -115,11 +116,13 @@ __attribute__((unused)) static int32_t fv_atan2(int32_t y, int32_t x) {
  * toward sync tip), written over the start of the same buffer. Returns the samples made:
  * (nw - FV_TAPS) / 2 + 1. env[m] is centred on word 2m + FV_HALF. */
 static int fv_front_fast(uint32_t *w, int nw, int rev);
+static int fv_front_fuse(uint32_t *w, int nw);
 __attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
   uint16_t *env = (uint16_t *)w;
   int32_t si = 0, sq = 0, mi, mq, n_out, pi = 0, pq = 0;
   int n;
   if (mode == FV_AMF || mode == FV_AMFR) return fv_front_fast(w, nw, mode == FV_AMFR);
+  if (mode == FV_AMFX) return fv_front_fuse(w, nw);
   if (nw < FV_TAPS + 2) return 0;
   for (n = 0; n < nw; n++) si += fv_i(w[n]), sq += fv_q(w[n]);
   mi = si / nw;
@@ -307,6 +310,98 @@ static int fv_front_fast(uint32_t *w, int nw, int rev) {
     env[m] = (uint16_t)(o < 0 ? 0 : o > 65535 ? 65535 : o);
   }
 #endif
+  return n_out;
+}
+
+/* FV_AMFX: fv_front_fast's sense on a burst as the tap wrote it (backwards, rev 1), in two passes
+ * instead of three, for the live picture (48 MHz, each load ~10 cycles):
+ * 1. as fv_front_fast's 1 and 2, the words read from the end by a falling pointer;
+ * 2. block by block (the phase line's pieces, no test a sample), each four samples projected and
+ *    fed straight into an 11-tap half-band [3 0 -25 0 150 256 150 0 -25 0 3] / 512 held in
+ *    registers (no projected samples stored and read back). 3 MS/s out, the same centres
+ *    (2m + FV_HALF), scale and offset as fv_front_fast. The outputs are written from the
+ *    buffer's top down (always over words already read), then moved to its start, two a word.
+ * Against FV_FAST_TAPS 19: -6 dB more alias from 1.75-2.25 MHz, 1.5 MHz and the picture band the
+ * same to 0.1 dB. */
+static int fv_front_fuse(uint32_t *w, int nw) {
+  const uint32_t *wp = w + nw - 1;       /* time 0 */
+  int32_t si = 0, sq = 0, mi, mq;
+  int nb = nw / FV_BLK, k;
+  int32_t s2i = 0, s2q = 0, s1i = 0, s1q = 0, prev = 0;
+  if (nw < FV_TAPS + 2 || nb < 2) return 0;
+  if (nb > FV_BLK_MAX) nb = FV_BLK_MAX;
+  if (!fv_sin_t[128]) fv_sin_init();
+  {                                      /* 1. DC, block sums, phases (Q read with its sign turned) */
+    const uint32_t *b = wp;
+    for (k = 0; k < nb; k++) {
+      int32_t ai = 0, aq = 0;
+      for (int n = 0; n < FV_BLK; n += 4, b -= 4) {
+        uint32_t x0 = b[0], x1 = b[-1], x2 = b[-2], x3 = b[-3];
+        int32_t i0 = fv_i(x0), q0 = -fv_q(x0), i1 = fv_i(x1), q1 = -fv_q(x1);
+        int32_t i2 = fv_i(x2), q2 = -fv_q(x2), i3 = fv_i(x3), q3 = -fv_q(x3);
+        si += i0 + i1 + i2 + i3;
+        sq += q0 + q1 + q2 + q3;
+        ai += i0 + q1 - i2 - q3;
+        aq += q0 - i1 - q2 + i3;
+      }
+      if (k == 1)
+        prev = fv_blk_ph[0] = (int16_t)fv_unwrap(3 * s1i + ai, 3 * s1q + aq, 0, 1);
+      else if (k > 1)
+        prev = fv_unwrap(s2i + 2 * s1i + ai, s2q + 2 * s1q + aq, prev, 0), fv_blk_ph[k - 1] = (int16_t)prev;
+      s2i = s1i, s2q = s1q, s1i = ai, s1q = aq;
+    }
+    fv_blk_ph[nb - 1] = (int16_t)fv_unwrap(s2i + 3 * s1i, s2q + 3 * s1q, prev, 0);
+    for (int n = nb * FV_BLK; n < nw; n++) si += fv_i(wp[-n]), sq -= fv_q(wp[-n]);
+  }
+  mi = si / nw;
+  mq = sq / nw;
+  int n_out = (nw - FV_TAPS) / 2 + 1;
+  uint16_t *top = (uint16_t *)w + 2 * nw - 1;   /* output m at top[-m] */
+  {                                      /* 2. project, filter */
+    /* the evens before this group's: e[n-10] .. e[n-2]; the odds n-1, n-3 (last group), n-5 */
+    int32_t e10 = 0, e8 = 0, e6 = 0, e4 = 0, e2 = 0, o1 = 0, o3 = 0, o5 = 0;
+    const uint32_t *x = wp;
+    int n4 = nw & ~3, n = 0;
+    for (int sg = -1; n < n4; sg++) {    /* pieces of the phase line: n 0..31, then 64 a block centre to the next */
+      int kb = sg < 0 ? 0 : sg;
+      if (kb > nb - 1) kb = nb - 1;
+      int k0 = kb + 1 < nb ? kb : nb - 2;
+      int32_t dph = (int32_t)(int16_t)(fv_blk_ph[k0 + 1] - fv_blk_ph[k0]) * (256 / FV_BLK);
+      int32_t ph = (int32_t)fv_blk_ph[kb] * 256 + (sg < 0 ? -FV_BLK / 2 : FV_BLK * (sg - kb)) * dph;
+      int nend = sg < 0 ? FV_BLK / 2 : FV_BLK / 2 + FV_BLK * (sg + 1);
+      if (nend > n4) nend = n4;
+      for (; n < nend; n += 4, x -= 4, ph += 4 * dph) {
+        int32_t ang = (ph + dph + (dph >> 1)) >> 12;
+        int32_t co = fv_sin(ang + 128), sn = fv_sin(ang);
+        uint32_t w0 = x[0], w1 = x[-1], w2 = x[-2], w3 = x[-3];
+        int32_t i0 = fv_i(w0) - mi, q0 = -fv_q(w0) - mq, i1 = fv_i(w1) - mi, q1 = -fv_q(w1) - mq;
+        int32_t i2 = fv_i(w2) - mi, q2 = -fv_q(w2) - mq, i3 = fv_i(w3) - mi, q3 = -fv_q(w3) - mq;
+        int32_t v0 = (i0 * co + q0 * sn) >> 14, v1 = (q1 * co - i1 * sn) >> 14;
+        int32_t v2 = -((i2 * co + q2 * sn) >> 14), v3 = (i3 * sn - q3 * co) >> 14;
+        /* centres n-5 (o5, evens n-10..n) and n-3 (o3, evens n-8..n+2) */
+        int32_t c = n - 5;
+        if (c >= FV_HALF) {
+          int m = (c - FV_HALF) >> 1;
+          int32_t a = 256 * o5 + 150 * (e6 + e4) - 25 * (e8 + e2) + 3 * (e10 + v0);
+          int32_t b = 256 * o3 + 150 * (e4 + e2) - 25 * (e6 + v0) + 3 * (e8 + v2);
+          a = (a >> 5) + 16384;
+          b = (b >> 5) + 16384;
+          if (m < n_out) top[-m] = (uint16_t)(a < 0 ? 0 : a > 65535 ? 65535 : a);
+          if (m + 1 < n_out) top[-m - 1] = (uint16_t)(b < 0 ? 0 : b > 65535 ? 65535 : b);
+        }
+        e10 = e6, e8 = e4, e6 = e2, e4 = v0, e2 = v2;
+        o5 = o1, o3 = v1, o1 = v3;
+      }
+    }
+  }
+  {                                      /* 3. top[-m] -> env[m], two a word: word j = (top[-2j], top[-2j-1]) */
+    const uint32_t *src = w + nw - 1;    /* halves: high = top[-2j], low = top[-2j-1] */
+    int nj = (n_out + 1) >> 1;
+    for (int j = 0; j < nj; j++) {
+      uint32_t v = src[-j];
+      w[j] = v >> 16 | v << 16;
+    }
+  }
   return n_out;
 }
 
@@ -528,6 +623,43 @@ __attribute__((unused)) static void fv_levels(const int16_t *acc, int n, int32_t
   while ((int64_t)sd * sd < var) sd++;
   *lo = m - 2 * sd;
   *hi = m + 2 * sd;
+}
+
+/* fv_levels in 32 bits (pi32v2 has no 64-bit arithmetic of its own) on every second column: the
+   mean, then the spread about it (each pixel's distance clamped to +-4095, far past 2 sd) */
+__attribute__((unused)) static void fv_levels32(const int16_t *acc, int n, int32_t *lo, int32_t *hi) {
+  int32_t s1 = 0, rows = 0;
+  uint32_t s2 = 0;
+  for (int i = 0; i < n; i += FV_W) {
+    if (acc[i] == -32768) continue;
+    const int16_t *a = acc + i;
+    int32_t r = 0;
+    for (int p = 0; p < FV_W; p += 2) r += a[p];
+    s1 += r, rows++;
+  }
+  if (!rows) {
+    *lo = 0, *hi = 1;
+    return;
+  }
+  int32_t m = s1 / (rows * (FV_W / 2));
+  for (int i = 0; i < n; i += FV_W) {
+    if (acc[i] == -32768) continue;
+    const int16_t *a = acc + i;
+    uint32_t r = 0;
+    for (int p = 0; p < FV_W; p += 2) {
+      int32_t d = a[p] - m;
+      if (d > 4095) d = 4095;
+      if (d < -4095) d = -4095;
+      r += (uint32_t)(d * d);            /* 64 x 4095^2 < 2^31 */
+    }
+    s2 += r >> 7;                        /* mean square x 64 / 128: a row at most 2^23 */
+  }
+  uint32_t var = s2 / (uint32_t)rows * 2u, sd = 0;
+  for (uint32_t b = 1u << 15; b; b >>= 1)   /* sqrt, bit by bit */
+    if ((sd | b) * (sd | b) <= var) sd |= b;
+  if (!sd) sd = 1;
+  *lo = m - 2 * (int32_t)sd;
+  *hi = m + 2 * (int32_t)sd;
 }
 
 __attribute__((unused)) static uint8_t fv_grey(int32_t x, int32_t lo, int32_t hi) {
