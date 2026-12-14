@@ -494,28 +494,70 @@ static inline int32_t fv_at(const uint16_t *env, int n, int32_t q) {   /* linear
 }
 
 /* the folded profile, its sync, levels and V-sync (prof: FV_PROF words of scratch) */
-__attribute__((unused)) static void fv_sync(const uint16_t *env, int n, fv_sync_t *s, uint32_t *prof) {
-  int lines = 0, k, best = 0;
-  uint32_t box = 0, bmax = 0;
-  for (k = 0; k < FV_PROF; k++) prof[k] = 0;
+#ifndef FV_SMALL
+#define FV_SMALL                         /* a module built for speed marks the once-a-burst code small with it */
+#endif
+/* the profile's samples a..b-1 (of a line's FV_PROF), every line of the burst; lines folded */
+__attribute__((noinline)) static int fv_fold(const uint16_t *env, int n, uint32_t *prof, int a, int b) {
+  int lines = 0, k;
+  for (k = a; k < b; k++) prof[k] = 0;
   for (int i = 0;; i += FV_SYNC_STEP) {  /* line i at i x 190.5 samples */
     int st = (i * FV_LINE_H) >> 1;
     if (st + FV_PROF + 1 > n) break;
+    const uint16_t *e = env + st;
     if (i & 1)                           /* odd lines start half a sample later: the mean of two */
-      for (k = 0; k < FV_PROF; k++) prof[k] += ((uint32_t)env[st + k] + env[st + k + 1] + 1u) >> 1;
+      for (k = a; k < b; k++) prof[k] += ((uint32_t)e[k] + e[k + 1] + 1u) >> 1;
     else
-      for (k = 0; k < FV_PROF; k++) prof[k] += env[st + k];
+      for (k = a; k < b; k++) prof[k] += e[k];
     lines++;
+  }
+  return lines;
+}
+
+#define FV_WIN 10                        /* fv_sync_at: the box's start searched this many samples either side */
+/* fv_sync, or with hint >= 0 (the sync box's expected start, samples into the line, from the
+   field's timing) the profile folded only around it (48 samples of 190) and the box looked for
+   within +-FV_WIN. Returns 0 when the hinted search can't be trusted (no sync, or the best box at
+   the window's edge): then fold the whole line (hint -1) */
+__attribute__((unused, noinline)) FV_SMALL static int fv_sync_at(const uint16_t *env, int n, fv_sync_t *s, uint32_t *prof, int hint) {
+  int lines = 0, k, best = 0;
+  uint32_t box = 0, bmax = 0;
+  const int L = FV_PROF - 1;
+  if (hint < 0) {
+    lines = fv_fold(env, n, prof, 0, FV_PROF);
+  } else {
+    int a = hint - FV_WIN - 8, b = hint + FV_WIN + FV_SYNC_N + 25;   /* edge search back 7, blanking +17..24 */
+    a = ((a % L) + L) % L;
+    b = a + (b - (hint - FV_WIN - 8));
+    if (b <= L) {
+      lines = fv_fold(env, n, prof, a, b);
+    } else {
+      lines = fv_fold(env, n, prof, a, L);
+      fv_fold(env, n, prof, 0, b - L);
+    }
   }
   s->ok = 0;
   s->vline = -1;
   s->lines = 0;
-  if (lines < 2) return;
-  for (k = 0; k < FV_SYNC_N; k++) box += prof[k];
-  for (k = 0; k < FV_PROF - 1; k++) {    /* the 4.7 us box's best start (circular over a line) */
-    if (box > bmax) bmax = box, best = k;
-    box += prof[(k + FV_SYNC_N) % (FV_PROF - 1)];
-    box -= prof[k];
+  if (lines < 2) return 0;
+  if (hint < 0) {
+    for (k = 0; k < FV_SYNC_N; k++) box += prof[k];
+    for (k = 0; k < L; k++) {            /* the 4.7 us box's best start (circular over a line) */
+      if (box > bmax) bmax = box, best = k;
+      box += prof[(k + FV_SYNC_N) % L];
+      box -= prof[k];
+    }
+  } else {
+    int k0 = ((hint - FV_WIN) % L + L) % L;
+    for (k = 0; k < FV_SYNC_N; k++) box += prof[(k0 + k) % L];
+    for (int j = 0; j <= 2 * FV_WIN; j++) {
+      int kk = (k0 + j) % L;
+      if (box > bmax) bmax = box, best = kk;
+      box += prof[(kk + FV_SYNC_N) % L];
+      box -= prof[kk];
+    }
+    int d = ((best - k0) % L + L) % L;
+    if (d == 0 || d == 2 * FV_WIN) return 0;   /* still rising at the window's edge */
   }
   {
     int32_t tip = (int32_t)(bmax / FV_SYNC_N / (uint32_t)lines), blank = 0, half, e;
@@ -575,6 +617,10 @@ __attribute__((unused)) static void fv_sync(const uint16_t *env, int n, fv_sync_
     }
     s->ok = s->tip > s->blank && s->z10 >= FV_Z10_MIN;
   }
+  return s->ok;
+}
+__attribute__((unused)) static void fv_sync(const uint16_t *env, int n, fv_sync_t *s, uint32_t *prof) {
+  fv_sync_at(env, n, s, prof, -1);
 }
 
 /* the field line (1..262) of burst line i, given the burst's V-sync (or a known first line) */

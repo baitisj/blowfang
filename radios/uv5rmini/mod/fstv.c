@@ -45,6 +45,7 @@
 #include "mini_mod.h"
 /* built --opt 2 (CI and the bench): the loops a burst goes through fast, the rest kept small */
 #define FV_COLD __attribute__((minsize))
+#define FV_SMALL FV_COLD
 
 #ifndef VID_MODE
 #define VID_MODE 1
@@ -68,6 +69,10 @@
 #ifndef VID_CLKD
 #define VID_CLKD 0                       /* 1: the system clock doubled by its PLL divider alone (fast_clk), the
                                             radio's reference and the low-speed bus left as they were */
+#endif
+#ifndef VID_FLYWHEEL
+#define VID_FLYWHEEL 1                   /* live: the sync looked for only where the field's timing puts it
+                                            (fv_sync_at), the whole line after a miss ("fb" counts them) */
 #endif
 #ifndef VID_ANCHOR_FIELDS
 #define VID_ANCHOR_FIELDS 40             /* live: strip 0 (the V-sync, no picture rows of its own) only once the
@@ -204,11 +209,16 @@ FV_COLD __attribute__((unused)) static void say_levels(uint32_t words, int32_t t
 }
 
 /* the burst through the front end and the sync; samples made */
+__attribute__((unused)) static int sync_hint = -1, sync_fb;   /* live: the sync box's expected start (fv_sync_at), whole-line folds after a miss */
 __attribute__((unused)) static int demod(uint32_t words, int32_t *ms_fr, int32_t *ms_sy) {
   uint32_t t0 = A->ms(), t1;
   int n = fv_front(cap, (int)words, vid_fm ? FV_FM : VID_DET == FV_AMF && VID_REV ? FV_AMFR : VID_DET);
   t1 = A->ms();
-  fv_sync((const uint16_t *)cap, n, &sy, prof);
+  if (sync_hint < 0 || !fv_sync_at((const uint16_t *)cap, n, &sy, prof, sync_hint)) {
+    if (sync_hint >= 0) sync_fb++;
+    fv_sync((const uint16_t *)cap, n, &sy, prof);
+  }
+  sync_hint = -1;
   if (ms_fr) *ms_fr = (int32_t)(t1 - t0);
   if (ms_sy) *ms_sy = (int32_t)(A->ms() - t1);
   return n;
@@ -741,9 +751,19 @@ FV_COLD static int run_live(void) {
         t_draw += d_ticks;
       }
       uint32_t tw0 = t2_now();
+      int spun = (int32_t)((tw0 << 8) - target) < 0;
       while ((int32_t)((t2_now() << 8) - target) < 0) {}
       t_wait += t2_now() - tw0;
       first = (int32_t)start_line - 1;
+#if VID_FLYWHEEL
+      if (spun) {                         /* started on a T2 edge: the lines' phase is known to a few samples */
+        int32_t d = (int32_t)(phi - ((t2_now() << 8) + 30u)) % (int32_t)TQ_LINE;
+        if (d < 0) d += TQ_LINE;
+        sync_hint = (d / 4 + 2) % (FV_PROF - 1);   /* Q8 ticks -> 3 MS/s samples; the box ~2 after the edge */
+      }
+#else
+      (void)spun;
+#endif
     }
     uint32_t tb0 = t2_now();
     if (grab(cap_words, &ts) < 0) return -2;
@@ -824,6 +844,7 @@ FV_COLD static int run_live(void) {
       ln_kv("anchors", anchors);
       ln_kv("per", (int32_t)per);
       ln_kv("fr", fr_last);
+      ln_kv("fb", sync_fb);
       ln_kv("wait", (int32_t)(t_wait * 2133u / 100000u));   /* ms of the 2 s spent so (T2 ticks 21.33 us) */
       ln_kv("grab", (int32_t)(t_grab * 2133u / 100000u));
       ln_kv("dsp", (int32_t)(t_dsp * 2133u / 100000u));
