@@ -74,6 +74,9 @@
 #ifndef VID_RAWV
 #define VID_RAWV 0                       /* mode 3: vary the tap's set-up burst by burst */
 #endif
+#ifndef VID_SWEEP
+#define VID_SWEEP 0                      /* mode 4: 0 MDM_24, 1 WLA2/WLA3 RX preset and PGA bits */
+#endif
 #ifndef VID_SWEEP_N
 #define VID_SWEEP_N 40                   /* mode 4: bursts a variant */
 #endif
@@ -351,8 +354,40 @@ static int run_raw(void) {
 #define SW_N 11
 static uint32_t sw_sum[FV_PROF];
 static int run_sweep(void) {
-  volatile uint32_t *m24 = &B13_MDM(0x24u);
-  uint32_t c24 = *m24, words = 3072;
+  uint32_t words = 3072;
+#if VID_SWEEP == 1
+  /* the RX preset and PGA bits b13_open sets: WLA2 [14:12] and bit 7, WLA3 [11:8] and bit 0 */
+  volatile uint32_t *reg[SW_N] = {
+      &B13_WLA(2),
+      &B13_WLA(2),
+      &B13_WLA(2),
+      &B13_WLA(2),
+      &B13_WLA(3),
+      &B13_WLA(3),
+      &B13_WLA(3),
+      &B13_WLA(3),
+      &B13_WLA(2),
+      &B13_WLA(2),
+      &B13_WLA(2),
+  };
+  const uint32_t w2 = B13_WLA(2), w3 = B13_WLA(3);
+  const uint32_t val[SW_N] = {
+      w2,
+      (w2 & ~0x7000u) | 0x3000u,
+      w2 & ~0x7000u,
+      w2 ^ 0x80u,
+      (w3 & ~0xF00u) | 0x500u,
+      w3 | 0xF00u,
+      w3 & ~0xF00u,
+      w3 ^ 0x1u,
+      (w2 & ~0x7000u) | 0x5000u,
+      w2,
+      w2,
+  };
+#else
+  volatile uint32_t *reg[SW_N];
+  uint32_t c24 = B13_MDM(0x24u);
+  for (int v = 0; v < SW_N; v++) reg[v] = &B13_MDM(0x24u);
   const uint32_t val[SW_N] = {
       c24,
       0x006B4040u,
@@ -366,18 +401,20 @@ static int run_sweep(void) {
       c24,
       c24,
   };
+#endif
   for (int v = 0; v < SW_N; v++) {
     int got = 0;
     int32_t zs = 0;
     for (int j = 0; j < FV_PROF; j++) sw_sum[j] = 0;
-    *m24 = val[v];
+    uint32_t keep = *reg[v];
+    *reg[v] = val[v];
     A->delay_us(2000);
     for (int b = 0; b < VID_SWEEP_N; b++) {
       B13_DST = (uint32_t)(uintptr_t)cap;
       B13_TAP = (words << 16) | (v == SW_N - 2 ? 0u : 1u);
       for (uint32_t spin = 0; B13_TAP > 0xFFFFu; spin++)
         if (spin > 2000000u) {
-          *m24 = c24;
+          *reg[v] = keep;
           return -2;
         }
       int n = fv_front(cap, (int)words, FV_AM);
@@ -391,14 +428,17 @@ static int run_sweep(void) {
         got++;
       }
       if (stop_asked()) {
-        *m24 = c24;
+        *reg[v] = keep;
         return 1;
       }
     }
-    *m24 = c24;
+    *reg[v] = keep;
+    A->delay_us(2000);
     ln_start("vid sweep");
     ln_kv("v", v);
-    lp = mm_put(lp, " m24=");
+    lp = mm_put(lp, " reg=");
+    lp = mm_hex(lp, (uint32_t)(uintptr_t)reg[v], 8);
+    lp = mm_put(lp, " val=");
     lp = mm_hex(lp, val[v], 8);
     ln_kv("mode", v == SW_N - 2 ? 0 : 1);
     ln_kv("lines", got);
