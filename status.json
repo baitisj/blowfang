@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-13cm-ssb-g2",
-  "who": "b13ssb",
-  "since": "2026-12-14T04:51:42Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "mini-13cm-vid-ll2",
@@ -26,7 +22,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-14T04:53:45Z",
+ "last_poll": "2026-12-14T04:54:49Z",
  "error": null,
  "update": null,
  "battery": {
@@ -56,13 +52,13 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-14T04:51:44Z",
+   "utc": "2026-12-14T04:54:48Z",
    "state": "OK",
-   "why": "7786 mV (reading 716 of 1023, 179 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 716,
-   "n8": 179,
-   "mv": 7786,
-   "seen": "2026-12-14T04:51:44Z"
+   "why": "8036 mV (reading 739 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 739,
+   "n8": 184,
+   "mv": 8036,
+   "seen": "2026-12-14T04:54:48Z"
   }
  },
  "saver": {
@@ -72,5 +68,5 @@
   "last": "module running",
   "since": "2026-12-14T04:44:54Z"
  },
- "updated": "2026-12-14T04:53:45Z"
+ "updated": "2026-12-14T04:54:49Z"
 }
