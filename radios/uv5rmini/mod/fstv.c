@@ -25,6 +25,7 @@
  *                   the tap's envelope ramp after each sync (run mini-13cm-vid-i)
  *
  *   -D VID_REV=0         bursts left as the tap writes them, backwards in time (fv_reverse)
+ *   -D VID_DET=3         fast coherent AM (fv_front_fast); 2 coherent, 0 the envelope (default)
  *   -D VID_KHZ=2410000   the carrier         -D VID_FM=1   narrowband FM (default AM)
  *   -D VID_WORDS=12288   a burst (32 lines)  -D VID_RUN_S=60
  *   -D VID_WAIT_S=15     after the ready line, a noise grab said, then this wait (the Pluto's ID)
@@ -51,6 +52,9 @@
 #endif
 #ifndef VID_REV
 #define VID_REV 1                        /* bursts put in time order (fv_reverse); 0: as the tap wrote them */
+#endif
+#ifndef VID_DET
+#define VID_DET 0                        /* AM detection: 0 envelope, 2 coherent (FV_AMC), 3 fast coherent (FV_AMF) */
 #endif
 #ifndef VID_FM
 #define VID_FM 0
@@ -161,7 +165,7 @@ __attribute__((unused)) static void say_levels(uint32_t words, int32_t tk) {
 /* the burst through the front end and the sync; samples made */
 __attribute__((unused)) static int demod(uint32_t words, int32_t *ms_fr, int32_t *ms_sy) {
   uint32_t t0 = A->ms(), t1;
-  int n = fv_front(cap, (int)words, vid_fm ? FV_FM : FV_AM);
+  int n = fv_front(cap, (int)words, vid_fm ? FV_FM : VID_DET);
   t1 = A->ms();
   fv_sync((const uint16_t *)cap, n, &sy, prof);
   if (ms_fr) *ms_fr = (int32_t)(t1 - t0);
@@ -552,6 +556,7 @@ static int run_live(void) {
   uint32_t khz = VID_KHZ, t_end = A->ms() + VID_RUN_S * 1000u, t_say = A->ms() + 2000u;
   uint32_t phi = 0, per = TQ_FIELD, last_anchor = 0;
   int have_phi = 0, strip = 0, frames = 0, bursts = 0, anchors = 0, locked = 0, integ = VID_INTEG;
+  int32_t fr_last = 0;
   int hold = 0, frozen = 0, k_prev = 0;
   int32_t zlast = 0;
   char st[32], *p;
@@ -615,8 +620,10 @@ static int run_live(void) {
     if (grab(cap_words, &ts) < 0) return -2;
     bursts++;
     {
-      int n = demod(cap_words, 0, 0);
+      int32_t fr_ms = 0;
+      int n = demod(cap_words, &fr_ms, 0);
       int r0 = FV_H, r1 = -1;
+      fr_last = fr_ms;
       zlast = sy.z10;
       if (!sy.ok) {
         locked = 0;
@@ -680,6 +687,7 @@ static int run_live(void) {
       ln_kv("bursts", bursts);
       ln_kv("anchors", anchors);
       ln_kv("per", (int32_t)per);
+      ln_kv("fr", fr_last);
       ln_end();
       p = put_khz(st, khz);
       p = mm_put(p, vid_fm ? " FM " : " AM ");

@@ -54,6 +54,7 @@ enum {
   FV_AM = 0,
   FV_FM = 1,
   FV_AMC = 2,                            /* AM detected coherently: on the carrier's own phase */
+  FV_AMF = 3,                            /* FV_AMC's sense, fast: fv_front_fast */
 };
 
 /* the half-band's taps (Kaiser beta 4, Q15, sum 32768): the centre, then offsets 1, 3, .. 15 */
@@ -112,10 +113,12 @@ __attribute__((unused)) static int32_t fv_atan2(int32_t y, int32_t x) {
 /* The front end, in place: nw raw words (I low 16 bits, Q high) -> env (3 MS/s, uint16, larger
  * toward sync tip), written over the start of the same buffer. Returns the samples made:
  * (nw - FV_TAPS) / 2 + 1. env[m] is centred on word 2m + FV_HALF. */
+static int fv_front_fast(uint32_t *w, int nw);
 __attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
   uint16_t *env = (uint16_t *)w;
   int32_t si = 0, sq = 0, mi, mq, n_out, pi = 0, pq = 0;
   int n;
+  if (mode == FV_AMF) return fv_front_fast(w, nw);
   if (nw < FV_TAPS + 2) return 0;
   for (n = 0; n < nw; n++) si += fv_i(w[n]), sq += fv_q(w[n]);
   mi = si / nw;
@@ -172,6 +175,113 @@ __attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
       int32_t v = ai > aq ? ai + ((3 * aq) >> 3) : aq + ((3 * ai) >> 3);
       env[m] = (uint16_t)(v > 65535 ? 65535 : v);
     }
+  }
+  return n_out;
+}
+
+/* The fast coherent front end (fv_front with FV_AMF; same output layout and scale as FV_AMC):
+ * 1. one pass of adds: the DC, and the carrier's phasor summed over blocks of FV_BLK samples
+ *    (turned back by (-j)^n; the DC and the mirror sum to nothing over 4 samples);
+ * 2. each block's phase (fv_atan2 of the [1 2 1]-smoothed sums), unwrapped, then per sample a
+ *    straight line between block centres: the carrier's phase with no lag and any offset up to
+ *    +-fs/(2 x FV_BLK) (+-47 kHz);
+ * 3. each sample (DC off, turned back) projected on that phase: real, int16, in place;
+ * 4. the real 31-tap half-band (8 multiplies an output instead of 16, no envelope), every second.
+ * About 1/8 of fv_front's time: run mini-13cm-vid-c measured 49 ms for 12288 words. */
+#define FV_BLK 64                        /* 10.7 us */
+#define FV_BLK_MAX 256                   /* 16384 words */
+#define FV_PH_TURN 8192                  /* fv_atan2's units: 4096 a half turn */
+static int16_t fv_sin_t[129];            /* a quarter turn of sin, Q14 (fv_sin_init) */
+static int16_t fv_blk_ph[FV_BLK_MAX];    /* block phases, unwrapped, mod 8 turns */
+static void fv_sin_init(void) {
+  /* a rotation by 2 pi / 512 repeated, in Q30: cos and sin of the step below */
+  int64_t c = (int64_t)1 << 30, sn = 0;
+  const int64_t cd = 1073660973, sd = 13176464;  /* cos, sin (pi / 256) x 2^30 */
+  for (int k = 0; k <= 128; k++) {
+    fv_sin_t[k] = (int16_t)((sn + (1 << 15)) >> 16);
+    int64_t c2 = (c * cd - sn * sd) >> 30;
+    sn = (sn * cd + c * sd) >> 30;
+    c = c2;
+  }
+  fv_sin_t[128] = 16384;
+}
+static inline int32_t fv_sin(int32_t a) {   /* a: 512 a turn */
+  a &= 511;
+  if (a < 128) return fv_sin_t[a];
+  if (a < 256) return fv_sin_t[256 - a];
+  if (a < 384) return -fv_sin_t[a - 256];
+  return -fv_sin_t[512 - a];
+}
+/* a smoothed block phasor's phase, unwrapped onto the last one's */
+static inline int32_t fv_unwrap(int32_t ci, int32_t cq, int32_t prev, int first) {
+  int32_t ph = fv_atan2(cq, ci), d;
+  if (first) return ph;
+  d = ph - (prev & (FV_PH_TURN - 1));
+  d = ((d + FV_PH_TURN / 2) & (FV_PH_TURN - 1)) - FV_PH_TURN / 2;
+  return prev + d;
+}
+static int fv_front_fast(uint32_t *w, int nw) {
+  int16_t *r = (int16_t *)w;
+  uint16_t *env = (uint16_t *)w;
+  int32_t si = 0, sq = 0, mi, mq;
+  int nb = nw / FV_BLK, n, k;
+  int32_t s2i = 0, s2q = 0, s1i = 0, s1q = 0, prev = 0;   /* the last two blocks' sums */
+  if (nw < FV_TAPS + 2 || nb < 2) return 0;
+  if (nb > FV_BLK_MAX) nb = FV_BLK_MAX;
+  if (!fv_sin_t[128]) fv_sin_init();
+  for (k = 0; k < nb; k++) {             /* 1. DC, block sums, the phase of the block before */
+    const uint32_t *b = w + k * FV_BLK;
+    int32_t ai = 0, aq = 0;
+    for (n = 0; n < FV_BLK; n += 4) {
+      int32_t i0 = fv_i(b[n]), q0 = fv_q(b[n]), i1 = fv_i(b[n + 1]), q1 = fv_q(b[n + 1]);
+      int32_t i2 = fv_i(b[n + 2]), q2 = fv_q(b[n + 2]), i3 = fv_i(b[n + 3]), q3 = fv_q(b[n + 3]);
+      si += i0 + i1 + i2 + i3;
+      sq += q0 + q1 + q2 + q3;
+      ai += i0 + q1 - i2 - q3;
+      aq += q0 - i1 - q2 + i3;
+    }
+    if (k == 1)                          /* block 0: [1 2 1] with itself before it */
+      prev = fv_blk_ph[0] = (int16_t)fv_unwrap(3 * s1i + ai, 3 * s1q + aq, 0, 1);
+    else if (k > 1)
+      prev = fv_unwrap(s2i + 2 * s1i + ai, s2q + 2 * s1q + aq, prev, 0), fv_blk_ph[k - 1] = (int16_t)prev;
+    s2i = s1i, s2q = s1q, s1i = ai, s1q = aq;
+  }
+  fv_blk_ph[nb - 1] = (int16_t)fv_unwrap(s2i + 3 * s1i, s2q + 3 * s1q, prev, 0);
+  for (n = nb * FV_BLK; n < nw; n++) si += fv_i(w[n]), sq += fv_q(w[n]);
+  mi = si / nw;
+  mq = sq / nw;
+  {                                      /* 3. project each sample on the carrier's phase */
+    int32_t ph = 0, dph = 0;             /* Q8 of fv_atan2's units */
+    for (n = 0; n < nw; n++) {
+      int32_t c = n - FV_BLK / 2;        /* block centres at k FV_BLK + FV_BLK / 2 */
+      if (n == 0 || (c >= 0 && !(c & (FV_BLK - 1)))) {
+        int32_t kb = c < 0 ? 0 : c / FV_BLK;
+        int32_t k0 = kb + 1 < nb ? kb : nb - 2;
+        int32_t d = (int16_t)(fv_blk_ph[k0 + 1] - fv_blk_ph[k0]);
+        if (kb > nb - 1) kb = nb - 1;
+        dph = d * 256 / FV_BLK;
+        ph = (int32_t)fv_blk_ph[kb] * 256 + (c < 0 ? c : c - kb * FV_BLK) * dph;
+      }
+      int32_t i = fv_i(w[n]) - mi, q = fv_q(w[n]) - mq, a, b;
+      switch (n & 3) {
+        case 0: a = i, b = q; break;
+        case 1: a = q, b = -i; break;
+        case 2: a = -i, b = -q; break;
+        default: a = -q, b = i; break;
+      }
+      int32_t ang = ph >> 12;            /* 8192 x 256 a turn -> 512 */
+      int32_t v = (a * fv_sin(ang + 128) + b * fv_sin(ang)) >> 14;
+      r[n] = (int16_t)(v < -32768 ? -32768 : v > 32767 ? 32767 : v);
+      ph += dph;
+    }
+  }
+  int n_out = (nw - FV_TAPS) / 2 + 1;    /* 4. the real half-band, every second sample */
+  for (int m = 0; m < n_out; m++) {
+    const int16_t *c = r + 2 * m + FV_HALF;
+    int32_t o = fv_c0 * c[0];
+    for (k = 0; k < 8; k++) o += fv_hb[k] * (c[-(2 * k + 1)] + c[2 * k + 1]);
+    o = (o >> 11) + 16384;
+    env[m] = (uint16_t)(o < 0 ? 0 : o > 65535 ? 65535 : o);
   }
   return n_out;
 }

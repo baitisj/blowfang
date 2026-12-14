@@ -255,6 +255,7 @@ int main(int argc, char **argv) {
   for (int a = 1; a < argc; a++) {
     if (!strcmp(argv[a], "--pgm") && a + 1 < argc) pgm = argv[++a];
     else if (!strcmp(argv[a], "--coh")) sim_mode = FV_AMC;
+    else if (!strcmp(argv[a], "--fast")) sim_mode = FV_AMF;
     else if (!strcmp(argv[a], "--sim") && a + 4 < argc)
       return sim(atof(argv[a + 1]), atof(argv[a + 2]), atoi(argv[a + 3]), atoi(argv[a + 4]), a + 5 < argc ? argv[a + 5] : 0);
     else if (!strcmp(argv[a], "--words") && a + 1 < argc) {
