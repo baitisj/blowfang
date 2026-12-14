@@ -1,0 +1,57 @@
+2026-12-14T18:27:40Z job mini-13cm-vid-r2a by fstv, checkout /home/baitisj/blowfang-work/worktrees/inbox-842b26e3136e at 842b26e3136e773d4afcc18bba070054c3ec9063
+2026-12-14T18:27:40Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-842b26e3136e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-14T18:27:40Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06B sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=106452 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T18:27:40Z   {
+2026-12-14T18:27:40Z    "bat": "740",
+2026-12-14T18:27:40Z    "batt_mv": 8047,
+2026-12-14T18:27:40Z    "batt_n8": 185,
+2026-12-14T18:27:40Z    "batt_raw": 740,
+2026-12-14T18:27:40Z    "bop": "245",
+2026-12-14T18:27:40Z    "build": 10,
+2026-12-14T18:27:40Z    "bus": "0A",
+2026-12-14T18:27:40Z    "cal": "1",
+2026-12-14T18:27:40Z    "dbm_est": -121,
+2026-12-14T18:27:40Z    "hz": "440850000",
+2026-12-14T18:27:40Z    "icrc": "5607",
+2026-12-14T18:27:40Z    "key": "FF",
+2026-12-14T18:27:40Z    "keys": "none",
+2026-12-14T18:27:40Z    "lcdfault": "0",
+2026-12-14T18:27:40Z    "lv": "06B",
+2026-12-14T18:27:40Z    "mod": "4",
+2026-12-14T18:27:40Z    "mon": "0",
+2026-12-14T18:27:40Z    "ms": "106452",
+2026-12-14T18:27:40Z    "mv": "8047",
+2026-12-14T18:27:40Z    "nor": "C46015",
+2026-12-14T18:27:40Z    "pa_most": 180,
+2026-12-14T18:27:40Z    "pam": "B4",
+2026-12-14T18:27:40Z    "ptt": "0",
+2026-12-14T18:27:40Z    "r30": "BFF1",
+2026-12-14T18:27:40Z    "rf": "4829",
+2026-12-14T18:27:40Z    "rf_chip_ok": true,
+2026-12-14T18:27:40Z    "spi": "41BB07FF",
+2026-12-14T18:27:40Z    "spi_id": "83760F",
+2026-12-14T18:27:40Z    "sq": "0",
+2026-12-14T18:27:40Z    "tkf": "0",
+2026-12-14T18:27:40Z    "tune": "1",
+2026-12-14T18:27:40Z    "tx_power_ok": 1,
+2026-12-14T18:27:40Z    "wd": "1C"
+2026-12-14T18:27:40Z   }
+2026-12-14T18:27:40Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06B sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=106452 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T18:27:40Z step 1 (mini.system) rc=0
+2026-12-14T18:27:40Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-842b26e3136e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-14T18:27:52Z   NO MODULE RUNNING: nothing answered the stop
+2026-12-14T18:27:52Z step 2 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
+2026-12-14T18:27:52Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-842b26e3136e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-r2a/datv_dump.m5u 180
+2026-12-14T18:27:54Z step 3 (mini.system) rc=0
+2026-12-14T18:28:42Z seen /datv ready/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r2a/mini-system.out
+2026-12-14T18:28:42Z step 4 (wait) rc=0
+2026-12-14T18:28:42Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-842b26e3136e/tools/pluto_bench.py --as fstv --jeff-ok mini-13cm-vid-r2a datv --hz 2410000000 --gain 0 --amp 0.9 --seconds 100 --check 0.2 --out /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r2a/dref
+outside 70 cm under Jeff's OK, job mini-13cm-vid-r2a: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB) since Jeff 2026-12-14 08:48Z ("Let's change the rules": the FSTV picture only reached a few inches at -10)
+datv: color card, OFDM+Golay+DXT1, 2480 frames of 40.32 ms, 107.4 s on 2410000000 Hz (LO 2410000000.0), gain 0.0 dB, amp 0.9 (+5.1 dB), clip 2 x RMS, RF on, own RX check 0.2 s
+start 18:28:44Z
+end 18:30:31Z: 107.4 s of signal in 107.3 s (kept up)
+datv check: datv rx: 200.0 ms, 147 pkts, 147 CRC ok, 30/30 strips, golay_bad 0, cfo +7 Hz
+2026-12-14T18:30:32Z step 5 (pluto) rc=0
+2026-12-14T18:30:32Z seen /datv end/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r2a/mini-system.out
+2026-12-14T18:30:32Z step 6 (wait) rc=0
+2026-12-14T18:30:32Z job mini-13cm-vid-r2a done
