@@ -200,6 +200,9 @@ __attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
 #define FV_FAST_TAPS 19                  /* 19: 5 multiplies an output, 28 dB from 1.75 MHz; 31: fv_hb's 49 dB */
 #endif
 #define FV_BLK_MAX 256                   /* 16384 words */
+#ifndef FV_PH_STEP
+#define FV_PH_STEP 1                     /* FV_AMFX's DC and block phases from every group of 4 samples, or (2) every other */
+#endif
 #ifndef FV_FUSE_TAPS
 #define FV_FUSE_TAPS 7                   /* FV_AMFX's half-band: 7 (runs gg7/gg11: 1 ms a burst faster than 11,
                                             the card as good, 0.945 against 0.942), or 11 (-1 dB at 1.2 MHz, not -3) */
@@ -342,7 +345,7 @@ static int fv_front_fuse(uint32_t *w, int nw) {
     const uint32_t *b = wp;
     for (k = 0; k < nb; k++) {
       int32_t ai = 0, aq = 0;
-      for (int n = 0; n < FV_BLK; n += 4, b -= 4) {
+      for (int n = 0; n < FV_BLK; n += 4 * FV_PH_STEP, b -= 4 * FV_PH_STEP) {
         uint32_t x0 = b[0], x1 = b[-1], x2 = b[-2], x3 = b[-3];
         int32_t i0 = fv_i(x0), q0 = -fv_q(x0), i1 = fv_i(x1), q1 = -fv_q(x1);
         int32_t i2 = fv_i(x2), q2 = -fv_q(x2), i3 = fv_i(x3), q3 = -fv_q(x3);
@@ -358,10 +361,9 @@ static int fv_front_fuse(uint32_t *w, int nw) {
       s2i = s1i, s2q = s1q, s1i = ai, s1q = aq;
     }
     fv_blk_ph[nb - 1] = (int16_t)fv_unwrap(s2i + 3 * s1i, s2q + 3 * s1q, prev, 0);
-    for (int n = nb * FV_BLK; n < nw; n++) si += fv_i(wp[-n]), sq -= fv_q(wp[-n]);
   }
-  mi = si / nw;
-  mq = sq / nw;
+  mi = si / (nb * FV_BLK / FV_PH_STEP);  /* the DC from the blocks' samples summed */
+  mq = sq / (nb * FV_BLK / FV_PH_STEP);
   int n_out = (nw - FV_TAPS) / 2 + 1;
   uint16_t *top = (uint16_t *)w + 2 * nw - 1;   /* output m at top[-m] */
   {                                      /* 2. project, filter */
