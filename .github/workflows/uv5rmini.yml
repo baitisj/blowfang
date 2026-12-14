@@ -348,6 +348,12 @@ jobs:
             --jl-lib cpu.a:fm_scan.c.o \
             --jl-lib cpu.a:fm_inside_api.c.o \
             -o "$RUNNER_TEMP/mods/fstab.m5u"
+          # the CPU at 48 / 96 / 120 MHz for one module and back (mod/cpu_clk.h), its radio probe
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cpuclk.c --level 6 \
+            -o "$RUNNER_TEMP/mods/cpuclk.m5u"
+          # and SURF at 120 MHz with it (SURF_CPU_MHZ)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c -D SURF_CPU_MHZ=120 \
+            -o "$RUNNER_TEMP/mods/surf120.m5u"
           # 13 cm fast-scan TV (mod/fstv.c): the burst probe with re-arm gaps, the strip dump, the
           # live picture (fast default at -O2; the older front end, px_put draw and full sync at -Os;
           # 11 taps with the FM key), raw bursts with the tap's set-up varied, the line's step response
