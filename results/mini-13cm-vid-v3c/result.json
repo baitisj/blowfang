@@ -8,7 +8,7 @@
   "path": "jobs/mini-13cm-vid-v3c"
  },
  "arm": {
-  "phase": "armed",
+  "phase": "no",
   "file": "mini-system.out",
   "armed_utc": "2026-12-14T22:38:11Z",
   "line": "ARM ready name=DATV go=UP dtmf=1 cue=0 wait_s=1800",
@@ -16,8 +16,10 @@
   "go_key": "UP",
   "dtmf": "1",
   "cue": "0",
-  "wait_s": "1800"
+  "wait_s": "1800",
+  "no_utc": "2026-12-14T23:08:11Z",
+  "via": "timeout"
  },
  "runner_commit": "e8bbf551eaad31903f2ad7b30d8c99e8bb58a059",
- "updated": "2026-12-14T22:38:15Z"
+ "updated": "2026-12-14T23:08:14Z"
 }
