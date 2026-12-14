@@ -446,6 +446,7 @@ PLUTO_SUBS = (
     "tnc",
     "adv",
     "fstv",
+    "datv",
 )
 PLUTO_TX = (
     "send",
@@ -459,6 +460,7 @@ PLUTO_TX = (
     "tnc",
     "adv",
     "fstv",
+    "datv",
 )
 ADV_MAX_S = 150                             # pluto_bench adv: one transmission at most this long
 FSTV_MAX_S = 140                            # pluto_bench fstv --seconds: the picture, the two IDs besides
@@ -1121,6 +1123,22 @@ def check_step(job, i, step, rs, problems):
                     problems.append(f"{what}: fstv --video is a file in the job's folder (job:CLIP.npz)")
             if not os.path.isfile(os.path.join(job_checkout(job), "tools", "pluto_fstv.py")):
                 problems.append(f"{what}: the checkout has no tools/pluto_fstv.py")
+        if args[0] == "datv":                # digital fast-scan TV (OFDM), 13 cm under an OK (pluto_bench checks the band)
+            if "--hz" not in args:
+                problems.append(f"{what}: datv needs --hz (the signal's middle, inside the job's OK)")
+            for sec in opts(args, "--seconds") or ["60"]:
+                if not 0 < float(sec) <= FSTV_MAX_S:
+                    problems.append(f"{what}: datv --seconds {sec} is over {FSTV_MAX_S}")
+            if "--rf-off" in args:
+                problems.append(f"{what}: datv takes no --rf-off in a job")
+            for o in opts(args, "--out"):
+                if "/" in o or o.startswith("."):
+                    problems.append(f"{what}: datv --out is a plain PREFIX in the job's run folder")
+            for v in opts(args, "--video"):
+                if not (v.startswith(("/", "~")) and under(os.path.realpath(os.path.expanduser(v)), [os.path.realpath(work())])):
+                    problems.append(f"{what}: datv --video is a file in the job's folder (job:CLIP.npz)")
+            if not os.path.isfile(os.path.join(job_checkout(job), "tools", "pluto_datv.py")):
+                problems.append(f"{what}: the checkout has no tools/pluto_datv.py")
         if args[0] == "chan":                # receive only; the binary's hash is checked by pluto_bench
             for sec in opts(args, "--seconds") or ["60"]:
                 if float(sec) > CHAN_MAX_S:
@@ -3176,7 +3194,7 @@ def command(job, step, rd):
         return [py(), tool("k6_upload.py"), os.path.realpath(os.path.expanduser(step["module"])),
                 "--key-file", key] + args, co, False
     if do == "pluto":
-        if args[0] in ("tnc", "fstv"):   # their counts and pictures go into the run folder
+        if args[0] in ("tnc", "fstv", "datv"):   # their counts and pictures go into the run folder
             args = [os.path.join(rd, a) if i and args[i - 1] == "--out" else a for i, a in enumerate(args)]
         jo = jeff_ok_table(job) if args[0] in PLUTO_TX else None
         ok = ["--jeff-ok", job["id"]] if jo and jo.entry(job.get("id")) else []
@@ -4954,6 +4972,8 @@ def sample_jobs(tmp, co, key):
         ("Pluto FSTV test card on 13 cm", J("mini-13cm-vid-ok", {"do": "pluto", "args": ["fstv", "--hz", "2410000000", "--seconds", "30", "--gain", "-10", "--check", "0.2", "--out", "ref"]}, freq_mhz="bench"), True),
         ("Pluto FSTV too long", J("mini-13cm-vid-long", {"do": "pluto", "args": ["fstv", "--hz", "2410000000", "--seconds", "145", "--gain", "-10"]}, freq_mhz="bench"), False),
         ("Pluto FSTV with no frequency", J("mini-13cm-vid-nohz", {"do": "pluto", "args": ["fstv", "--seconds", "30"]}, freq_mhz="bench"), False),
+        ("Pluto DATV color card on 13 cm", J("mini-13cm-vid-dok", {"do": "pluto", "args": ["datv", "--hz", "2410000000", "--seconds", "30", "--gain", "-10", "--check", "0.2", "--out", "dref"]}, freq_mhz="bench"), True),
+        ("Pluto DATV too long", J("mini-13cm-vid-dlong", {"do": "pluto", "args": ["datv", "--hz", "2410000000", "--seconds", "145", "--gain", "-10"]}, freq_mhz="bench"), False),
         ("Pluto BLE-style packets for too long", J("bad-pluto-adv", {"do": "pluto", "args": ["adv", "--hz", "440850000", "--seconds", "400", "--gain", "-40"]}, freq_mhz=440.850), False),
         ("module over the Pluto", J("ok-upload", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--via", "pluto", "--pluto-gain", "-52", "--rounds", "1"]}), True),
         ("chirp1: module over the Pluto with the IC-7100 left alone, then the chirp packets",

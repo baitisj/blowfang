@@ -55,7 +55,8 @@ PKT_PAYLOAD_BYTES = BLOCKS_PER_STRIP * 8  # 256 bytes
 PKT_BYTES = 4 + PKT_PAYLOAD_BYTES + 2     # 262 bytes (magic[2], strip_y, frame_id, dxt1[256], crc16[2])
 GOLAY_WORDS = (PKT_BYTES * 8 + 11) // 12  # 175 codewords = 2,100 data bits -> 4,200 coded bits
 CODED_BITS = N_DATA_SYMS * len(DATA_SC) * 2   # 4,224 raw QPSK bit slots (24 trailing pad bits)
-INTERLEAVE_STRIDE = 19                    # gcd(19, 352) = 1 -> spreads codeword across freq & time
+INTERLEAVE_MUL = 97                       # coded bit k -> slot k * 97 mod 4,224 (gcd 1): sym = slot % 12,
+#                                           bit = slot // 12, so a codeword's 24 bits ride 24 subcarriers
 
 # Verified symmetric self-dual Extended Golay (24, 12) parity matrix (d_min = 8)
 GOLAY_B = (
@@ -162,9 +163,9 @@ def golay_decode_packet(coded_bits):
 
 def _interleave_map():
     """k in 0..4223 -> (sym in 0..11, bit_pos in 0..351)"""
-    k = np.arange(CODED_BITS, dtype=int)
-    sym = k % N_DATA_SYMS
-    pos = ((k // N_DATA_SYMS) * INTERLEAVE_STRIDE) % (len(DATA_SC) * 2)
+    slot = (np.arange(CODED_BITS, dtype=int) * INTERLEAVE_MUL) % CODED_BITS
+    sym = slot % N_DATA_SYMS
+    pos = slot // N_DATA_SYMS
     return sym, pos
 
 

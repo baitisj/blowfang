@@ -106,8 +106,9 @@ static void synth_packet(const uint8_t pkt[DV_PKT_BYTES], double out_r[DV_PKT_WO
   uint8_t mat[DV_N_DATA_SYMS][DV_BITS_PER_SYM];
   memset(mat, 0, sizeof mat);
   for (int k = 0; k < DV_CODED_BITS; k++) {
-    int sym = k % DV_N_DATA_SYMS;
-    int pos = ((k / DV_N_DATA_SYMS) * DV_IL_STRIDE) % DV_BITS_PER_SYM;
+    int slot = (int)(((uint32_t)k * DV_IL_MUL) % DV_CODED_BITS);
+    int sym = slot % DV_N_DATA_SYMS;
+    int pos = slot / DV_N_DATA_SYMS;
     mat[sym][pos] = coded[k];
   }
 

@@ -39,7 +39,11 @@
 #define DV_BITS_PER_SYM (DV_N_DATA * 2)      /* 352 */
 #define DV_BYTES_PER_SYM (DV_BITS_PER_SYM / 8) /* 44 */
 #define DV_CODED_BITS (DV_N_DATA_SYMS * DV_BITS_PER_SYM) /* 4,224 */
-#define DV_IL_STRIDE 19
+/* coded bit k goes to slot (k * DV_IL_MUL) mod 4,224: symbol = slot % 12, bit = slot / 12. A
+   codeword's 24 bits then sit on 24 different subcarriers (8 bits apart) in all 12 symbols; the
+   old map (bit = (k / 12) * 19 % 352) put each codeword on 2 subcarriers, so one subcarrier with a
+   noisy channel estimate broke whole codewords (python reference at 10 dB: 18 of 32 CRC ok) */
+#define DV_IL_MUL 97
 
 #define DV_W 128
 #define DV_H 120
@@ -518,11 +522,10 @@ __attribute__((noinline)) static int dv_demod_packet(const uint32_t *w, int nw, 
   int out_bit = 0;
   for (int cw = 0; cw < DV_GOLAY_WORDS; cw++) {
     uint32_t w24 = 0;
-    int k0 = cw * 24;
-    for (int b = 0; b < 24; b++) {
-      int k = k0 + b;
-      int sym = k % DV_N_DATA_SYMS;
-      int pos = ((k / DV_N_DATA_SYMS) * DV_IL_STRIDE) % DV_BITS_PER_SYM;
+    int slot = (int)(((uint32_t)cw * 24u * DV_IL_MUL) % DV_CODED_BITS);
+    for (int b = 0; b < 24; b++, slot = slot + DV_IL_MUL >= DV_CODED_BITS ? slot + DV_IL_MUL - DV_CODED_BITS : slot + DV_IL_MUL) {
+      int sym = slot % DV_N_DATA_SYMS;
+      int pos = slot / DV_N_DATA_SYMS;
       if ((sym_bits[sym][pos >> 3] >> (pos & 7)) & 1u) w24 |= 1u << b;
     }
     int dec = dv_golay_decode12(w24 & 0xFFFu, w24 >> 12);
