@@ -1,12 +1,50 @@
 {
  "id": "mini-13cm-vid-r4d1",
- "status": "running",
- "since": "2026-12-14T04:42:46Z",
+ "who": "fstv",
+ "started": "2026-12-14T04:42:49Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T04:42:49Z",
+   "ended": "2026-12-14T04:42:49Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T04:42:49Z",
+   "ended": "2026-12-14T04:42:51Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-14T04:42:51Z",
+   "ended": "2026-12-14T04:44:51Z",
+   "rc": 1,
+   "why": "no /vid ready/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r4d1/mini-system.out"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-248e4328849c",
+ "head": "248e4328849c3f5d80877c928bf6502435c9d792",
+ "reason": "step 3 (wait): no /vid ready/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r4d1/mini-system.out",
+ "ended": "2026-12-14T04:44:51Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7851 mV (reading 722 of 1023, 180 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 722,
+   "n8": 180,
+   "mv": 7851
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "71733fc9fdb6c37d8eb87e94cf3f043f192bddc9",
   "path": "jobs/mini-13cm-vid-r4d1"
  },
  "runner_commit": "248e4328849c3f5d80877c928bf6502435c9d792",
- "updated": "2026-12-14T04:42:46Z"
+ "updated": "2026-12-14T04:44:52Z"
 }
