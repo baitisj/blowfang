@@ -54,8 +54,9 @@
 #define VID_REV 1                        /* bursts put in time order (fv_reverse); 0: as the tap wrote them */
 #endif
 #ifndef VID_DET
-#define VID_DET 0                        /* AM detection: 0 envelope, 2 coherent (FV_AMC), 3 fast coherent (FV_AMF),
-                                            5 fast coherent in one pass with an 11-tap half-band (FV_AMFX, reversed bursts only) */
+#define VID_DET 5                        /* AM detection: 0 envelope, 2 coherent (FV_AMC), 3 fast coherent (FV_AMF),
+                                            5 the same in one pass with a short half-band (FV_AMFX: the fastest, the
+                                            live default; reads the burst as the tap writes it, backwards) */
 #endif
 #ifndef VID_CLK
 #define VID_CLK 0                        /* MHz: the CPU raised (JieLi's clock code, mod/hs_clk.h) before the radio comes up; 0 leaves 48.
@@ -165,7 +166,8 @@ static int32_t grab(uint32_t words, uint32_t *t_start) {
   if (t_start) *t_start = t0;
   if (!b13_grab(cap, words)) return -1;
   t0 = t2_now() - t0;
-  if (VID_REV && VID_DET != FV_AMF && VID_DET != FV_AMFX) fv_reverse(cap, (int)words);   /* FV_AMFR/X do it on the way */
+  if (VID_REV && (vid_fm || (VID_DET != FV_AMF && VID_DET != FV_AMFX)))
+    fv_reverse(cap, (int)words);         /* FV_AMFR/X do it on the way */
   return (int32_t)t0;
 }
 
