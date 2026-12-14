@@ -1,0 +1,54 @@
+{
+ "id": "mini-13cm-cpu-b",
+ "who": "fstv",
+ "freq_mhz": "bench",
+ "minutes": 14,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop",
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:surf13-120.m5u",
+   "sha256": "2fe77f0c28c5aeebe607a3cf6fe940668d7cffc104ddbb29a4a309134c836db8",
+   "seconds": 600,
+   "timeout": 640,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "surf cpu",
+   "seconds": 420
+  },
+  {
+   "do": "wait",
+   "seconds": 25
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "2405000000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "fm end|surf end|module .* ended",
+   "seconds": 200,
+   "continue_on_error": true
+  }
+ ]
+}
