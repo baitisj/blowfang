@@ -5,13 +5,7 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [
-  {
-   "id": "mini-13cm-cpu-b",
-   "who": "fstv",
-   "not_before": null
-  }
- ],
+ "waiting": [],
  "last_poll": "2026-12-14T08:55:37Z",
  "error": null,
  "update": null,
@@ -58,5 +52,5 @@
   "last": "busy",
   "since": "2026-12-14T08:04:09Z"
  },
- "updated": "2026-12-14T08:55:37Z"
+ "updated": "2026-12-14T08:55:39Z"
 }
