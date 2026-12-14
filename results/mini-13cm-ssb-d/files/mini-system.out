@@ -1,0 +1,68 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=074 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=2848541 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -116,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "074",
+ "mod": "2",
+ "mon": "0",
+ "ms": "2848541",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module b13ssb-d.m5u: 5744 bytes, serial 6B1F6857, 62 lines
+   running, serial 6B1F6857
+   module 03:54:33.665: bs img 1 x 11 raw 738 738 corr 745 740 fl 763 a 195 b 32924
+   module 03:54:37.781: bs img 2 x 23 raw 736 736 corr 735 740 fl 762 a 688 b 32588
+   module 03:54:41.797: bs img 4 x 46 raw 742 756 corr 747 761 fl 762 a 771 b 33039
+   module 03:54:45.913: bs img 8 x 93 raw 738 726 corr 742 732 fl 761 a 1079 b 32594
+   module 03:54:49.929: bs img 16 x 187 raw 738 720 corr 737 725 fl 763 a 1627 b 32632
+   module 03:54:54.046: bs img 32 x 375 raw 740 731 corr 741 716 fl 763 a 2884 b 31770
+   module 03:54:58.062: bs img 64 x 750 raw 757 742 corr 753 730 fl 770 a 5311 b 31805
+   module 03:55:02.178: bs img 128 x 1500 raw 810 772 corr 803 757 fl 776 a 9588 b 35486
+   module 03:55:02.178: bs ready
+   module 03:55:18.323: bs img 1 x 11 raw 1060 1058 corr 1038 1038 fl 772 a 16384 b 32952
+   module 03:55:22.435: bs img 2 x 23 raw 1062 1061 corr 1042 1041 fl 772 a 16384 b 33673
+   module 03:55:26.547: bs img 4 x 46 raw 1062 1060 corr 1042 1038 fl 772 a 16384 b 32898
+   module 03:55:30.659: bs img 8 x 93 raw 1062 1058 corr 1045 1037 fl 773 a 16384 b 34678
+   module 03:55:34.670: bs img 16 x 187 raw 1065 1056 corr 1047 1033 fl 773 a 16384 b 33144
+   module 03:55:38.782: bs img 32 x 375 raw 1070 1052 corr 1053 1025 fl 776 a 16384 b 33929
+   module 03:55:42.894: bs img 64 x 750 raw 1075 1040 corr 1063 1006 fl 780 a 16384 b 33763
+   module 03:55:46.905: bs img 128 x 1500 raw 1083 1008 corr 1077 938 fl 785 a 16384 b 33362
+   module 03:55:49.111: bs fft 1 corr 0 top 46 L 1165 mir 1165 fl 781 a -16384 b 32917
+   module 03:55:51.217: bs fft 1 corr 0 top 46 L 1266 mir 1266 fl 781 a -16384 b 32924
+   module 03:55:53.323: bs fft 1 corr 0 top 46 L 1296 mir 1296 fl 781 a -16384 b 33003
+   module 03:55:57.435: bs img 1 x 11 raw 1058 1057 corr 1038 1037 fl 772 a 16384 b 33717
+   module 03:56:01.446: bs img 2 x 23 raw 1061 1061 corr 1042 1040 fl 773 a 16384 b 33687
+   module 03:56:05.558: bs img 4 x 46 raw 1061 1060 corr 1042 1038 fl 773 a 16384 b 33594
+   module 03:56:09.670: bs img 8 x 93 raw 1062 1058 corr 1045 1037 fl 773 a 16384 b 34291
+   module 03:56:13.782: bs img 16 x 187 raw 1065 1056 corr 1047 1033 fl 773 a 16384 b 33557
+   module 03:56:17.793: bs img 32 x 375 raw 1070 1052 corr 1052 1025 fl 775 a 16384 b 33329
+   module 03:56:21.905: bs img 64 x 750 raw 1075 1040 corr 1063 1006 fl 778 a 16384 b 32840
+   module 03:56:26.017: bs img 128 x 1500 raw 1083 1007 corr 1078 938 fl 785 a 16384 b 34069
+   module 03:56:26.017: bs end
+MODULE END 00000000 (29 lines of its own, 146.6 s with the upload)
