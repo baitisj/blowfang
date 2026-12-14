@@ -1,12 +1,62 @@
 {
  "id": "mini-13cm-vid-aa",
- "status": "running",
- "since": "2026-12-14T01:46:50Z",
+ "who": "fstv",
+ "started": "2026-12-14T01:46:52Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T01:46:52Z",
+   "ended": "2026-12-14T01:46:52Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T01:46:52Z",
+   "ended": "2026-12-14T01:46:54Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-14T01:46:54Z",
+   "ended": "2026-12-14T01:47:28Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-14T01:47:28Z",
+   "ended": "2026-12-14T01:50:07Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-14T01:50:07Z",
+   "ended": "2026-12-14T01:50:07Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-9a5c94e36915",
+ "head": "9a5c94e369156e3ae525094c7bcc94b5305a45df",
+ "ended": "2026-12-14T01:50:07Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8036 mV (reading 739 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 739,
+   "n8": 184,
+   "mv": 8036
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "da6707972be343c14d2c836734e32f0e493a0c8f",
   "path": "jobs/mini-13cm-vid-aa"
  },
  "runner_commit": "9a5c94e369156e3ae525094c7bcc94b5305a45df",
- "updated": "2026-12-14T01:46:50Z"
+ "updated": "2026-12-14T01:50:08Z"
 }
