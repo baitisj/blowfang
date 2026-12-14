@@ -150,6 +150,27 @@ def test_chunks_keep_the_clip_order_through_the_worker():
     assert got == [k // 3 for k in range(200)]
 
 
+def test_chunks_take_the_picture_level():
+    ident = pl.id_track()
+    n_id = len(list(pl.iq_chunks(ident, rate=pl.FSTV_RATE)))
+    parts = list(pl.fstv_chunks(ident, _FakeFields(), 6, ahead=2, amp=0.9 * 32767))
+    got = [np.frombuffer(b, np.int16)[0] for b in parts[n_id:-n_id]]
+    assert got[3] == round(0.9 * 32767 / 1000.0)                    # picture 1 at amp 0.9
+    x = np.frombuffer(parts[0], np.int16).astype(float)
+    assert np.all(np.abs(np.hypot(x[0::2], x[1::2]) - pl.AMP) < 2)   # the ID stays at AMP
+
+
+def test_fstv_amp_needs_full_power(monkeypatch):
+    calls = run_fstv(monkeypatch, "amp", 0.9, job="mini-13cm-vid-a")  # BAND13 is marked full_power
+    assert calls[-1][0] == "stream"
+    import bench_jeff_ok as jo
+    real = jo.entry
+    monkeypatch.setattr(jo, "entry", lambda *a, **k: {k2: v for k2, v in (real(*a, **k) or {}).items() if k2 != "full_power"})
+    with pytest.raises(SystemExit, match="full_power"):
+        run_fstv(monkeypatch, "amp", 0.9, job="mini-13cm-vid-a")
+    run_fstv(monkeypatch, job="mini-13cm-vid-a")                     # the default level needs nothing
+
+
 def test_chunks_raise_what_the_worker_raised():
     with pytest.raises(RuntimeError, match="field failed"):
         list(pl.fstv_chunks(pl.id_track(), _FakeFields(fail_at=9), 20, ahead=2))
@@ -177,7 +198,7 @@ def run_fstv(monkeypatch, *argv, job=None):
     monkeypatch.setattr(kb, "ptt_lock", contextlib.nullcontext)
     a = pl.argparse.Namespace(**{"hz": 2_410_000_000, "mode": "am", "seconds": 10.0, "motion": False, "video": None,
                                  "offset_hz": 0.0, "gain": -10.0, "rf_off": False, "check": 0.0, "check_gain": 10,
-                                 "out": None, "uri": None})
+                                 "out": None, "uri": None, "amp": pl.FSTV_AMP})
     for k, v in zip(argv[0::2], argv[1::2]):
         setattr(a, k, v)
     pl.cmd_fstv(a)
@@ -195,6 +216,7 @@ def test_fstv_transmit_checks(monkeypatch):
                       (("hz", 440_850_000), "mini-13cm-vid-a"),         # 70 cm: never a TV picture
                       (("seconds", 200.0), "mini-13cm-vid-a"),
                       (("check", 5.0), "mini-13cm-vid-a"),
+                      (("amp", 0.95), "mini-13cm-vid-a"),                # over the DAC's ceiling
                       (("motion", True, "video", "x.npz"), "mini-13cm-vid-a")]:
         with pytest.raises(SystemExit):
             run_fstv(monkeypatch, *argv, job=job)

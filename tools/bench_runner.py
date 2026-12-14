@@ -462,6 +462,7 @@ PLUTO_TX = (
 )
 ADV_MAX_S = 150                             # pluto_bench adv: one transmission at most this long
 FSTV_MAX_S = 140                            # pluto_bench fstv --seconds: the picture, the two IDs besides
+FSTV_AMP_MAX = 0.9                          # pluto_bench fstv --amp: of the DAC's full scale (over 0.5 needs full_power)
 # tools/pluto_fw.py: the Pluto's boot image and runtime PL (the earshot channelizer, Jeff 11-22). Every
 # image it puts on the Pluto is pinned by sha256 in pluto_fw.py on main; flash is its own step
 # (pluto.flash), a local submit only (bench_inbox REMOTE_NO_STEPS)
@@ -1105,6 +1106,13 @@ def check_step(job, i, step, rs, problems):
                     problems.append(f"{what}: fstv --seconds {sec} is over {FSTV_MAX_S}")
             if "--rf-off" in args:
                 problems.append(f"{what}: fstv takes no --rf-off in a job")
+            for amp in opts(args, "--amp"):
+                try:
+                    bad = not 0 < float(amp) <= FSTV_AMP_MAX
+                except ValueError:
+                    bad = True
+                if bad:
+                    problems.append(f"{what}: fstv --amp {amp} is not 0..{FSTV_AMP_MAX}")
             for o in opts(args, "--out"):
                 if "/" in o or o.startswith("."):
                     problems.append(f"{what}: fstv --out is a plain PREFIX in the job's run folder")
