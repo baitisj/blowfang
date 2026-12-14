@@ -1,12 +1,12 @@
 {
  "id": "mini-13cm-vid-r5h",
- "status": "queued",
- "queued": "2026-12-14T07:13:19Z",
+ "status": "running",
+ "since": "2026-12-14T07:21:44Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "4ac3e735d72be518b0e25582ec397033787051ae",
   "path": "jobs/mini-13cm-vid-r5h"
  },
  "runner_commit": "248e4328849c3f5d80877c928bf6502435c9d792",
- "updated": "2026-12-14T07:13:19Z"
+ "updated": "2026-12-14T07:21:44Z"
 }
