@@ -1153,6 +1153,126 @@ def fstv_check(chk, mode, out=None):
     return r
 
 
+def datv_chunks(ident, stream_obj, n, ahead=8):
+    """the MCW ID, n DATV-OFDM frames (30 strips each, 40.32 ms), the ID again: int16 IQ bytes at
+    3.0 MS/s, pre-packed by a worker thread so video frames keep up with zero air gaps"""
+    import queue
+    import threading
+    import pluto_datv as dv
+    q = queue.Queue(maxsize=max(1, ahead))
+    stop = threading.Event()
+
+    def put(x):
+        while not stop.is_set():
+            try:
+                q.put(x, timeout=0.2)
+                return True
+            except queue.Full:
+                pass
+        return False
+
+    def work():
+        packed = {}
+        try:
+            for k in range(n):
+                i = stream_obj.picture(k)
+                if i not in packed:
+                    if len(packed) > 32:
+                        packed.clear()
+                    packed[i] = iq_bytes(stream_obj.frame_iq(k))
+                if not put(packed[i]):
+                    return
+            put(None)
+        except BaseException as e:
+            put(e)
+
+    t = threading.Thread(target=work, name="datv-frames", daemon=True)
+    t.start()
+    try:
+        yield from iq_chunks(ident, rate=dv.FS_TX)
+        while True:
+            x = q.get()
+            if x is None:
+                break
+            if isinstance(x, BaseException):
+                raise x
+            yield x
+    finally:
+        stop.set()
+        t.join(timeout=5)
+    yield from iq_chunks(ident, rate=dv.FS_TX)
+
+
+def cmd_datv(a):
+    """digital fast-scan amateur TV (tools/pluto_datv.py: JL_FFT-matched 3 MS/s OFDM + Golay (24,12)
+    + 4-color DXT1 strips, 13 cm only, under an OK that names the band, MCW ID first and last,
+    AG7EW burnt into every frame)"""
+    import pluto_datv as dv
+    import pluto_fstv as fc
+    import bench_jeff_ok as jo
+    if not (0 < a.seconds <= FSTV_MAX_S):
+        raise SystemExit(f"refusing: --seconds 0..{FSTV_MAX_S:g}")
+    if not (0 <= a.check <= FSTV_CHECK_MAX_S):
+        raise SystemExit(f"refusing: --check 0..{FSTV_CHECK_MAX_S:g} s")
+    if a.video and a.motion:
+        raise SystemExit("refusing: --video or --motion, not both")
+    if TX_LO_MIN <= a.hz <= TX_LO_MAX:
+        raise SystemExit("refusing: datv is for 13 cm")
+    half = dv.HALF_BW
+    if not (JEFF_OK and all(jo.allows(JEFF_OK, f) for f in (a.hz - half, a.hz + half))):
+        raise SystemExit(f"refusing: the DATV signal ({a.hz} Hz +-{half}) must lie inside the job's OK"
+                         " (bench_jeff_ok.py, e.g. a mini-13cm-* job id)")
+    lo = check_tx(a.hz, a.offset_hz, a.gain)
+    frames = fps = None
+    if a.video:
+        frames, fps = fc.load_clip(a.video)
+    st = dv.DatvStream(frames=frames, fps=fps, motion=a.motion)
+    n = st.count(a.seconds)
+    ident = id_track()
+    secs = 2 * len(ident) / FS_TRACK + n * st.frame_s
+    what = "clip" if a.video else ("moving color card" if a.motion else "color card")
+    print(f"datv: {what}, OFDM+Golay+DXT1, {n} frames of {st.frame_s * 1e3:.2f} ms, {secs:.1f} s on {a.hz} Hz"
+          f" (LO {lo}), gain {a.gain} dB, {'RF OFF (rehearsal)' if a.rf_off else 'RF on'}"
+          f"{f', own RX check {a.check:g} s' if a.check else ''}", flush=True)
+    import k6_bench as kb
+    chk = None
+    with kb.ptt_lock():
+        rx = {"rx_hz": a.hz - dv.CHECK_IF, "rx_gain": a.check_gain, "rx_bw": FSTV_TX_BW} if a.check else {}
+        setup(dv.FS_TX, tx_hz=lo, gain=a.gain, uri=a.uri, tx_bw=FSTV_TX_BW, **rx)
+        if a.check:
+            chk = AdvCheck(a.check, len(ident) / FS_TRACK + 1.0, a.uri, rate=dv.FS_TX)
+            chk.start()
+        print(f"start {time.strftime('%H:%M:%S', time.gmtime())}Z", flush=True)
+        try:
+            secs, took = stream(None, dv.FS_TX, a.uri, rf=not a.rf_off, what="datv", hz=a.hz,
+                                chunks=datv_chunks(ident, st, n), secs=secs)
+        finally:
+            if a.check:
+                park_rx(a.uri)
+    print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
+          f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, gaps on air'})", flush=True)
+    if chk is not None:
+        datv_check(chk, a.out)
+
+
+def datv_check(chk, out=None):
+    import pluto_datv as dv
+    import pluto_fstv_rx as fr
+    chk.t.join(timeout=90)
+    if chk.err or not chk.raw:
+        print(f"datv check: no capture ({chk.err or 'nothing read'})", flush=True)
+        return None
+    x = np.frombuffer(chk.raw, np.int16).astype(np.float32)
+    r = dv.receive(x[0::2] + 1j * x[1::2], dv.FS_TX, dv.CHECK_IF)
+    print("datv check: " + dv.summary(r), flush=True)
+    if out:
+        if r["picture"] is not None:
+            fr.write_png(out + ".png", r["picture"], 2)
+        with open(out + ".json", "w") as f:
+            json.dump({k: v for k, v in r.items() if k != "picture"}, f, indent=1)
+    return r
+
+
 def cmd_steps(a):
     """the same audio at each TX gain in turn, each its own transmission (ID first and last), a
     pause between; the times go to --out (json) for a report against the receiver's log"""
@@ -1853,6 +1973,18 @@ def main(argv=None):
                     help=f"the Pluto's own RX reads S s back through tools/pluto_pluto_fstv_rx.py (0..{FSTV_CHECK_MAX_S:g})")
     tv.add_argument("--check-gain", type=int, default=FSTV_CHECK_GAIN, help="--check: RX gain, dB")
     tv.add_argument("--out", metavar="PREFIX", help="--check: PREFIX.png and PREFIX.json")
+    dv = sub.add_parser("datv", help="digital FSTV (tools/pluto_datv.py: JL_FFT OFDM + Golay + DXT1, 13 cm)")
+    dv.add_argument("--hz", type=int, required=True, help="the DATV carrier")
+    dv.add_argument("--seconds", type=float, default=60.0, help=f"of video, at most {FSTV_MAX_S:g}")
+    dv.add_argument("--motion", action="store_true", help="moving color card (16 steps)")
+    dv.add_argument("--video", metavar="CLIP.npz", help="frames (n x 120 x 128 [x 3 RGB] uint8) and fps; AG7EW burnt in")
+    dv.add_argument("--offset-hz", type=float, default=0.0)
+    dv.add_argument("--gain", type=float, default=-60.0, help=f"TX attenuation, dB ({GAIN_MIN}..the OK's cap)")
+    dv.add_argument("--rf-off", action="store_true", help="stream with the TX LO powered down (rehearsal)")
+    dv.add_argument("--check", type=float, default=0.0, metavar="S",
+                    help=f"the Pluto's own RX reads S s back through tools/pluto_datv.py (0..{FSTV_CHECK_MAX_S:g})")
+    dv.add_argument("--check-gain", type=int, default=FSTV_CHECK_GAIN, help="--check: RX gain, dB")
+    dv.add_argument("--out", metavar="PREFIX", help="--check: PREFIX.png and PREFIX.json")
     cp = sub.add_parser("chirp", help="chirp1: chirp packets for c/k6/mod/chirpcap.c (docs/k6-chirp.md)")
     cp.add_argument("--lin", action="store_true", help="the linear pass (chirpcap_lin: fmo and rf packets)")
     cp.add_argument("--rounds", type=int, default=None, help="rounds of the ladder (default modem.chirp's)")
@@ -1908,6 +2040,7 @@ def main(argv=None):
         "cw": cmd_cw,
         "adv": cmd_adv,
         "fstv": cmd_fstv,
+        "datv": cmd_datv,
     }[a.cmd](a)
 
 
