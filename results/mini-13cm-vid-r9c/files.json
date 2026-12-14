@@ -1,0 +1,113 @@
+[
+ {
+  "name": "lad24.json",
+  "bytes": 192,
+  "sha256": "7f53e5abf8837af53b0f34760cf0ef17f79d243c9af404442a07a0a64873589a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad24.json"
+ },
+ {
+  "name": "lad00.json",
+  "bytes": 292,
+  "sha256": "0765ee633c3b26030e5f266eb2fccf3f647ddb65944fe1aa2972cd353a91bfa9",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad00.json"
+ },
+ {
+  "name": "lad20.json",
+  "bytes": 292,
+  "sha256": "8c5cde63047b2f21e57e0bcad3fad442f10b1e81701202b680b79f4cdde7578b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad20.json"
+ },
+ {
+  "name": "lad12.json",
+  "bytes": 302,
+  "sha256": "bda891a38fb8666cfd29a819ea33380e1db62cda2544277de6d056cb34907449",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad12.json"
+ },
+ {
+  "name": "lad04.json",
+  "bytes": 303,
+  "sha256": "8078c0edc78167b9c7c1579cfc1297e418467c7db293637d34551824f227d651",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad04.json"
+ },
+ {
+  "name": "lad16.json",
+  "bytes": 304,
+  "sha256": "a8f63c207cd1d87d6fde65bbe77bb7ee33acdff7b743a3842de0569476cf386f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad16.json"
+ },
+ {
+  "name": "lad08.json",
+  "bytes": 305,
+  "sha256": "ea143a3988fe8551de1d14e0bdb25b3c810399d47c3c823dac0ae6a0d162d8f3",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad08.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 347,
+  "sha256": "b85e3ce74ffd85ed331fa35dc5e1920d884d1f7bf9fdd19e1f89235374f95a4a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/identity.json"
+ },
+ {
+  "name": "lad00.png",
+  "bytes": 17490,
+  "sha256": "941e72b24a3f73807635ffb07413b3fe08d101702ceae60cc8856fd2d14105af",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad00.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "lad04.png",
+  "bytes": 17668,
+  "sha256": "baab13b3191d1722b6cd72b8c00063ee129a9e6fefeb6b37ebf66eb1b9af0600",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad04.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "lad08.png",
+  "bytes": 21076,
+  "sha256": "f6dc572e548a13104a8e87cab26e9ca41a9b8afc690713e44168a3170480c57d",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad08.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "lad12.png",
+  "bytes": 21911,
+  "sha256": "6d65614faf77dbec8e4d1c8aaa9bd2e8d62fad32d9f7a56c3efa39c15109c621",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad12.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "lad16.png",
+  "bytes": 22591,
+  "sha256": "268fcac310d78f1ce5b4f6fd2455ec7eee9845f238c4dec84cbd8fa9c9cf7846",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad16.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "lad20.png",
+  "bytes": 22865,
+  "sha256": "dcd439aa61b60ada22af5642dc6a6a99c0e8a64de40a28ce0fe54d50335a1e7f",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/lad20.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 72929,
+  "sha256": "beeaa6edb93e6d9cbe547b718e7dd701bfa3bdf44d066c77ac1a60e6579f2e7c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9c/mini-system.out"
+ }
+]

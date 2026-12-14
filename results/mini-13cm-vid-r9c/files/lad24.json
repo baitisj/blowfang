@@ -1,0 +1,14 @@
+{
+ "samples": 2000000,
+ "fs": 4000000,
+ "mode": "am",
+ "lines": 0,
+ "vsyncs": 0,
+ "fields": 0,
+ "line_us": null,
+ "jitter_us": null,
+ "lock": 0.0,
+ "tip": null,
+ "blank": null,
+ "bars": null
+}
