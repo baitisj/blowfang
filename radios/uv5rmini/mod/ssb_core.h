@@ -75,8 +75,9 @@ typedef struct {
   int32_t di1, dq1;             /* (the first comb's last output, for the second) */
   int n, d, dk;                 /* groups of 4 in this point, D now, the 19/18 (24/23) pattern's place */
   uint32_t fs;                  /* the input rate */
-  int16_t hi[SSB_TAPS], hq[SSB_TAPS];
-  int hp;                       /* the FIR's ring */
+  int16_t hi[2 * SSB_TAPS], hq[2 * SSB_TAPS];
+  int hp;                       /* the FIR's ring (each point written twice, TAPS apart: the last
+                                   TAPS points always in one piece) */
   uint32_t wk;                  /* step 4's place, 0..15 */
   int usb;                      /* 1 USB, 0 LSB */
   int32_t pk;                   /* step 5: the peak follower (x16) */
@@ -125,7 +126,7 @@ static int32_t ssb_rest(int32_t off_hz, int usb, uint32_t fs) {
 /* off_hz: the listening frequency less the I/Q's tuning (fs/4 -+ 1.5 kHz, within +-1 kHz: from
    ssb_tuning); usb 1 / 0; fs 601600 or 752000 */
 static void ssb_init(ssb_t *s, int32_t off_hz, int usb, uint32_t fs) {
-  for (int k = 0; k < SSB_TAPS; k++) s->hi[k] = s->hq[k] = 0;
+  for (int k = 0; k < 2 * SSB_TAPS; k++) s->hi[k] = s->hq[k] = 0;
   s->ph = 0;
   s->i1 = s->q1 = s->i2 = s->q2 = s->ci = s->cq = s->di1 = s->dq1 = 0;
   s->n = 0;
@@ -150,19 +151,26 @@ static void ssb_retune(ssb_t *s, int32_t off_hz) {
 
 /* one 8 kHz complex point: low-pass, up 1.5 kHz, the real part, the AGC; the audio sample */
 static int16_t ssb_point(ssb_t *s, int32_t pi, int32_t pq) {
-  int32_t ai = 0, aq = 0, y;
-  int p;
-  s->hi[s->hp] = (int16_t)(pi > 32767 ? 32767 : pi < -32768 ? -32768 : pi);
-  s->hq[s->hp] = (int16_t)(pq > 32767 ? 32767 : pq < -32768 ? -32768 : pq);
-  p = s->hp;
-  for (int k = 0; k < SSB_TAPS; k++) {     /* (taps x 2^15 x 2^15 / 2^15: sums under 2^31) */
-    ai += (s->hi[p] * SSB_LP[k]) >> 6;
-    aq += (s->hq[p] * SSB_LP[k]) >> 6;
-    p = p == 0 ? SSB_TAPS - 1 : p - 1;
-  }
+  int32_t ai, aq, y;
+  const int16_t *a, *b;
+  int16_t vi = (int16_t)(pi > 32767 ? 32767 : pi < -32768 ? -32768 : pi);
+  int16_t vq = (int16_t)(pq > 32767 ? 32767 : pq < -32768 ? -32768 : pq);
+  s->hi[s->hp] = s->hi[s->hp + SSB_TAPS] = vi;
+  s->hq[s->hp] = s->hq[s->hp + SSB_TAPS] = vq;
   s->hp = s->hp + 1 == SSB_TAPS ? 0 : s->hp + 1;
-  ai >>= 9;
-  aq >>= 9;
+  a = s->hi + s->hp;                       /* the last TAPS points, oldest first */
+  b = s->hq + s->hp;
+  /* the taps are symmetric: the two ends added first, half the products (on the Mini's 13 cm
+     receiver every cycle of a point counts: run mini-13cm-ssb-h5). The taps' magnitudes add up
+     to 49,588 < 2^16, so no sum reaches 2^31 */
+  ai = a[SSB_TAPS / 2] * SSB_LP[SSB_TAPS / 2];
+  aq = b[SSB_TAPS / 2] * SSB_LP[SSB_TAPS / 2];
+  for (int k = 0; k < SSB_TAPS / 2; k++) {
+    ai += (a[k] + a[SSB_TAPS - 1 - k]) * SSB_LP[k];
+    aq += (b[k] + b[SSB_TAPS - 1 - k]) * SSB_LP[k];
+  }
+  ai >>= 15;
+  aq >>= 15;
   /* up (USB) or down (LSB) 1.5 kHz: Re{(ai + j aq)(cos + j sin)} = ai cos - aq sin */
   {
     uint32_t k = s->wk;

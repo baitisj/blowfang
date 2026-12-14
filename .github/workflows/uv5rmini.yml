@@ -338,6 +338,9 @@ jobs:
             --jl-lib cpu.a:fm_scan.c.o \
             --jl-lib cpu.a:fm_inside_api.c.o \
             -o "$RUNNER_TEMP/mods/b13fmdiag.m5u"
+          # USB and LSB on 13 cm, the front ends tried (mod/b13ssb.c: offset tuning, the one SURF uses)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/b13ssb.c --level 3 \
+            -o "$RUNNER_TEMP/mods/b13ssb.m5u"
           # the receivers' frequency stability against a Pluto carrier, for WSPR (mod/fstab.c)
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstab.c --level 3 \
             --jl-lib cpu.a:clock.c.o \
