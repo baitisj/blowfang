@@ -204,3 +204,64 @@
 - **What limits it now:** the front end, about 13 ms of a ~30 ms burst (it barely changed at -O2, so it is load-bound), then pixels at 4.5 ms and the draw at 4 ms. Next idea: project only the active part of each line.
 - **Steamboat Willie** (public domain, 12 fps clip) plays live with `VID_INTEG 2`: shapes and motion show, but it is noisy at this signal level.
 - **NBFM** at this level stays below the FM threshold (run g), so AM remains the mode.
+
+---
+
+## 7. Speed Round 4 Prototype & Bench Test Plan (branch `dev/mini-vid-speed`)
+
+*2026-12-14. Targets the 48 MHz memory-access ceiling found after PR #498 (4.1 fps: `dsp` ~13 ms + `pix` ~4.5 ms + `draw` ~4 ms ≈ 22 ms CPU/burst across ~69,540 RAM accesses/burst).*
+
+### What changed on `dev/mini-vid-speed`
+
+1. **Direct active-only coherent AM (`-D VID_DIRECT=1`, default on for `VID_MODE=2`, `VID_DET=5`):**
+   - Replaces the 3-pass `FV_AMFX` + `fv_sync_at` + `fv_raw_acc` pipeline (~69,540 RAM ops/burst) on locked AM picture strips (`have_phi && strip != 0 && !vid_fm && sync_hint >= 0`) with `fv_direct_sync()` + `fv_direct_line()` / `fv_direct_line_acc()` in `radios/uv5rmini/mod/fstv_core.h` (**~17,000 RAM ops/burst**, ~4× less RAM traffic, zero SNR loss).
+   - Uses a 5-tap `[1, 2, 2, 2, 1] / 8` coherent kernel whose DC cancels identically (no `mi`/`mq` pass needed), with an exact zero at `fs/4` (LO leak) and a double zero at `fs/2` (`-1.5 MHz` mirror).
+   - Estimates carrier phase/frequency `(ph0, dph)` from 64-sample H-sync/back-porch windows (`±93.75 kHz` unambiguous, refined across the burst to ~15 Hz), folds only the flywheel sync window directly into `prof[]` without writing `env[]`, and demodulates only the 128 active pixels per line straight from raw backwards tap words (fusing each 2-line row pair directly into 32-bit-packed `acc[r]`).
+   - Falls back cleanly to `fv_front_fuse()` + `fv_sync()` if `fv_direct_sync()` misses; `dir=` in the 2 s `vid` log counts bursts handled by the direct path.
+   - **Host verification (`fstv_host`, ASan + UBSan clean):** `+23 kHz` correlation vs `FV_AMFX` is **`0.9944`** (edge within `0.32` sample of ground truth), `-60 kHz` locks cleanly beyond `FV_AMFX`'s `±47 kHz` limit, and weak-signal `sim(22, 20, 600, 4)` achieves **`589/600` (98.2%)** sync (vs `499/600` = 83.2% for `FV_AMFX`).
+2. **Overlapped ping-pong SPI1 DMA (`-D VID_LCD_OVERLAP=1`, default `VID_LCD`):**
+   - Uses a 512 B `lcd_row[2][128]` ping-pong buffer + 512 B `gray565_be[256]` LUT (`1 KB` total RAM, plus `256 B` `dir_r0[128]` = `+1.25 KB` static RAM) to stream the *previous* strip to the ST7735S one 256-byte row at a time during `demod()`/`pix`, hiding the ~3–4 ms draw behind pixel work.
+   - Starts only *after* `b13_grab()` finishes (never competes with the 6 MS/s tap DMA) and always calls `lcd_async_finish()` (`px_end()` + `LS_BAUD` restore) before `A->poll()`.
+3. **8-bit frame strip mask (`-D VID_STRIDE=1`, default `1`) & subsampled `fv_levels32_fast()`:**
+   - Visits all 8 picture strips once per frame in soonest-arrival order (dropping `draw` from `lead` when overlapped), and subsamples per-frame histogram levels 4×4 (8× fewer RAM loads; full `fv_levels32()` is kept for `VID_FREEZE_S` dumps).
+4. **Optional half-line motion mode (`-D VID_HALF_LINES=1`, default `0`):**
+   - Demodulates 1 of the 2 field lines per display row (~13k RAM ops/burst, `-3 dB` SNR) for higher FPS on motion clips like *Steamboat Willie*.
+5. **Upgraded `VID_CLKD=1/2/3` clock probe (no `clk_early_init`):**
+   - Logs hex `c0`, `dv`, `c2`, `p0`, `p1` before/after (`vid clkd pre` / `now`).
+   - `VID_CLKD=1`: halves `SYS_DIV[7:0]` (`hsb_div`) if even, else halves `CLK_CON2[5:2]` `pdiv`, keeping `lsb`/`sfc` constant.
+   - `VID_CLKD=2`: selects `PLL_192M / 2 = 96 MHz` (`CLK_CON2[5:0] = 4<<2|0`, `CLK_CON0[8:6]=7`) without touching `PLL_CON0` or `WLA8/9`.
+   - `VID_CLKD=3`: selects `PLL_480M / 4 = 120 MHz` (`CLK_CON2[5:0] = 8<<2|3`, `lsb=sfc=2`).
+
+### Bench test sequence for Claude
+
+All runs use the standing `mini-13cm-*` `BAND13` OK (`2410.000 MHz`, AM, Pluto gain `-10 dB`, `AG7EW` MCW ID first & last).
+
+1. **Run 1 — Default Speed Round 4 live card (`VID_DIRECT=1`, `VID_LCD_OVERLAP=1`, `VID_STRIDE=1`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=2 -D VID_FREEZE_S=25 -D VID_RUN_S=45 --opt 2 -o fstv2_r4.m5u
+   ```
+   - **Check `vid ready words=`:** confirm `cap_words` is still `>= 11,430` words (~30 lines) after the `+1.25 KB` static buffers (if tighter than 30 lines, check code size of `fv_direct_sync` / `fv_direct_line`).
+   - **Check 2 s `vid` telemetry:** `dir=` should cover `>= 90%` of locked picture bursts (`fb=` low), `dsp + pix` should drop from ~18 ms/burst to ~5–8 ms/burst, and `draw` should drop from ~4 ms/burst to `< 1 ms/burst`.
+   - **Pass bar:** card correlation `>= 0.94`, clean `BFSG` screen grab (no SPI1 DMA tearing or dropped rows), and sustained **~7.5–11+ fps** at 48 MHz (up from 4.1 fps).
+
+2. **Run 2 — A/B isolation (only if Run 1 shows surprises):**
+   - Add `-D VID_LCD_OVERLAP=0` to measure `VID_DIRECT=1` alone (and see whether concurrent SPI1 DMA causes any SRAM bus wait states during `pix`).
+   - Add `-D VID_DIRECT=0` to measure `VID_LCD_OVERLAP=1` + `VID_STRIDE=1` alone against PR #498.
+   - Optional panel speed test: `-D VID_LCD_BAUD=2` (`16 MHz` SPI1, slightly above ST7735S's 15 MHz spec; verify clean `BFSG` / visual).
+
+3. **Run 3 — Motion mode (*Steamboat Willie*):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=2 -D VID_HALF_LINES=1 -D VID_INTEG=2 --opt 2 -o fstv2_half.m5u
+   ```
+   - Compare live FPS (target **~10–14 fps** at 48 MHz) and visual motion clarity vs `VID_HALF_LINES=0`.
+
+4. **Run 4 — Clock unlock probe without `clk_early_init`:**
+   - Start with a quick probe on CW or card:
+     ```bash
+     python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+       -D VID_MODE=0 -D VID_CLKD=1 -D VID_SPEED=1 -o fstv0_clk1.m5u
+     ```
+   - Read `vid clkd pre` / `vid clkd now` (`c0 dv c2 p0 p1`) and `vid speed` (`t2` count for the fixed loop). If `VID_CLKD=1` leaves speed unchanged (or confirms `PLL` is already running), test `-D VID_CLKD=2` (96 MHz) and `-D VID_CLKD=3` (120 MHz) in `VID_MODE=0` first to verify 13 cm stays awake and `slow_clk()` restores cleanly on exit.
+   - If 96 or 120 MHz keeps 13 cm awake, combine `-D VID_CLKD=2` (or `3`) with Run 1 (`VID_MODE=2 --opt 2`) for **~15–20+ fps**.

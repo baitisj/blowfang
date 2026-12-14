@@ -204,6 +204,7 @@ static void measure(uint8_t pic[FV_H][FV_W], int bars[8], int *on, int *offc) {
 
 static int sim_bars[8], sim_on, sim_off;
 static int sim_mode = FV_AM;
+static int sim_direct = 0;
 static int sim_hints, sim_fallbacks;
 static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
   static uint8_t pic[FV_H][FV_W], pic2[FV_H][FV_W];
@@ -217,6 +218,50 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
     rng = rng * 1664525u + 1013904223u;
     long start = (long)((rng >> 4) % FIELD);
     tap(buf, BURST, start, amp, noise, 0, 23e3);
+    if (sim_direct) {
+      fv_carr_t carr;
+      long off = (SPL - (start + FV_HALF) % SPL) % SPL;
+      int hint = ((int)(off / 2) + 2 + (int)((rng >> 8) % 9) - 4) % (FV_PROF - 1);
+      if (hint < 0) hint += FV_PROF - 1;
+      sim_hints++;
+      if (fv_direct_sync(buf, BURST, hint, &sy, prof, &carr)) {
+        ok++;
+        static int16_t r0b[FV_W] __attribute__((aligned(4)));
+        int pend_r = -1;
+        for (int i = 0; i < sy.lines; i++) {
+          long t = start + FV_HALF + (long)(((int64_t)(sy.edge_q + i * FV_LINE_Q) * 2) / FV_Q);
+          long ln = ((t + SPL / 2) / SPL) % FV_LINES + 1;
+          if (ln < FV_FIRST || ln > FV_LAST) continue;
+          int r = (int)(ln - FV_FIRST) / 2;
+          if (pend_r == r) {
+            if (fv_direct_line_acc(buf, BURST, &carr, &sy, i, r0b, acc[r], k, acc[r][0] == -32768)) {
+              pend_r = -1;
+              continue;
+            }
+          }
+          if (pend_r >= 0) {
+            fv_acc_one(acc[pend_r], r0b, k, acc[pend_r][0] == -32768);
+            pend_r = -1;
+          }
+          if (fv_direct_line(buf, BURST, &carr, &sy, i, r0b)) pend_r = r;
+        }
+        if (pend_r >= 0) fv_acc_one(acc[pend_r], r0b, k, acc[pend_r][0] == -32768);
+        continue;
+      }
+      sim_fallbacks++;
+      int n = fv_front(buf, BURST, FV_AMFX);
+      fv_sync((const uint16_t *)buf, n, &sy, prof);
+      if (!sy.ok) continue;
+      ok++;
+      for (int i = 0; i < sy.lines; i++) {
+        long t = start + FV_HALF + (long)(((int64_t)(sy.edge_q + i * FV_LINE_Q) * 2) / FV_Q);
+        long ln = ((t + SPL / 2) / SPL) % FV_LINES + 1;
+        if (ln < FV_FIRST || ln > FV_LAST) continue;
+        int r = (int)(ln - FV_FIRST) / 2;
+        fv_raw_acc((const uint16_t *)buf, n, &sy, i, acc[r], k, acc[r][0] == -32768);
+      }
+      continue;
+    }
     if (sim_mode != FV_AMFX) fv_reverse(buf, BURST);   /* FV_AMFX reads it as the tap wrote it */
     int n = fv_front(buf, BURST, sim_mode);
     fv_sync((const uint16_t *)buf, n, &sy, prof);
@@ -272,6 +317,9 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
     int32_t lo2, hi2, tol = (hi - lo) / 25 + 2;
     fv_levels32(&acc[0][0], FV_H * FV_W, &lo2, &hi2);
     CHECK(abs(lo2 - lo) <= tol && abs(hi2 - hi) <= tol, "fv_levels32 %d..%d vs fv_levels %d..%d", lo2, hi2, lo, hi);
+    int32_t lo3, hi3, tol3 = (hi - lo) / 10 + 4;
+    fv_levels32_fast(&acc[0][0], FV_H * FV_W, &lo3, &hi3);
+    CHECK(abs(lo3 - lo) <= tol3 && abs(hi3 - hi) <= tol3, "fv_levels32_fast %d..%d vs fv_levels %d..%d", lo3, hi3, lo, hi);
   }
   for (int r = 0; r < FV_H; r++)
     for (int p = 0; p < FV_W; p++) pic2[r][p] = acc[r][0] == -32768 ? 0 : fv_grey(acc[r][p], lo, hi);
@@ -279,7 +327,8 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
     CHECK(abs(fv_grey(x, lo, hi) - fv_grey_q(x, lo, hi, fv_grey_k(lo, hi))) <= 1, "grey %d: %d vs %d", x, fv_grey(x, lo, hi),
           fv_grey_q(x, lo, hi, fv_grey_k(lo, hi)));
   measure(pic, bars, &on, &offc);
-  printf("  fv_sync_at: %d of %d hinted syncs fell back to the whole line\n", sim_fallbacks, sim_hints);
+  printf("  %s: %d of %d hinted syncs fell back to the whole line\n",
+         sim_direct ? "fv_direct_sync" : "fv_sync_at", sim_fallbacks, sim_hints);
   printf("sim amp %.0f noise %.0f k %d: %d of %d bursts synced\n  clipped:   bars %d %d %d %d %d %d %d %d; stripes %d vs %d\n",
          amp, noise, k, ok, bursts, bars[0], bars[1], bars[2], bars[3], bars[4], bars[5], bars[6], bars[7], on, offc);
   measure(pic2, bars, &on, &offc);
@@ -299,6 +348,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[a], "--coh")) sim_mode = FV_AMC;
     else if (!strcmp(argv[a], "--fast")) sim_mode = FV_AMF;
     else if (!strcmp(argv[a], "--fuse")) sim_mode = FV_AMFX;
+    else if (!strcmp(argv[a], "--direct")) sim_direct = 1;
     else if (!strcmp(argv[a], "--sim") && a + 4 < argc)
       return sim(atof(argv[a + 1]), atof(argv[a + 2]), atoi(argv[a + 3]), atoi(argv[a + 4]), a + 5 < argc ? argv[a + 5] : 0);
     else if (!strcmp(argv[a], "--words") && a + 1 < argc) {
@@ -388,6 +438,74 @@ int main(int argc, char **argv) {
           best_lag, c0);
     printf("FV_AMFX vs FV_AMFR: corr %.4f, mean |diff| %.1f (of 65536)\n", c0, md);
   }
+  /* 4d. Direct active-only path (fv_direct_sync + fv_direct_line + fv_direct_line_acc):
+     - clean burst at +23 kHz vs FV_AMFX + fv_raw: edge matches within 0.5 sample, corr > 0.99;
+     - wide offset (-60 kHz, beyond FV_AMFX's 64-sample block limit): still locks cleanly and
+       matches the ground-truth card;
+     - fv_direct_line_acc equals fv_direct_line + fv_acc_pair bit for bit. */
+  {
+    static uint32_t a[BURST], b[BURST];
+    static uint32_t p1[FV_PROF], p2[FV_PROF];
+    static int16_t ra[FV_W] __attribute__((aligned(4))), rb[FV_W] __attribute__((aligned(4)));
+    static int16_t r1[FV_W] __attribute__((aligned(4))), acc1[FV_W] __attribute__((aligned(4))),
+        acc2[FV_W] __attribute__((aligned(4)));
+    long st = 20 * SPL + 137;
+    long off = (SPL - (st + FV_HALF) % SPL) % SPL;
+    int hint = ((int)(off / 2) + 2 + 3) % (FV_PROF - 1);
+    {
+      tap(a, BURST, st, 40, 1, 0, 23e3);
+      memcpy(b, a, sizeof a);
+      fv_sync_t sa, sb;
+      fv_carr_t carr;
+      int na = fv_front(a, BURST, FV_AMFX);
+      fv_sync((const uint16_t *)a, na, &sa, p1);
+      int dok = fv_direct_sync(b, BURST, hint, &sb, p2, &carr);
+      int32_t true_edge_q = (int32_t)(off * FV_Q / 2);
+      CHECK(dok && abs(sb.edge_q - true_edge_q) <= 128 && abs(sb.edge_q - sa.edge_q) <= 320,
+            "direct sync +23k: dok %d edge %d vs true %d (AMFX %d)", dok, sb.edge_q, true_edge_q, sa.edge_q);
+      double sx = 0, sy2 = 0, sxy = 0, sxx = 0, syy = 0;
+      int cnt = 0;
+      for (int i = 1; i < sa.lines - 1 && i < sb.lines - 1; i++) {
+        fv_raw((const uint16_t *)a, na, &sa, i, ra);
+        if (!fv_direct_line(b, BURST, &carr, &sb, i, rb)) continue;
+        for (int p = 2; p < FV_W - 2; p++) {
+          double x = ra[p], y = rb[p];
+          sx += x, sy2 += y, sxy += x * y, sxx += x * x, syy += y * y, cnt++;
+        }
+      }
+      double c = cnt ? (sxy - sx * sy2 / cnt) / sqrt((sxx - sx * sx / cnt) * (syy - sy2 * sy2 / cnt)) : 0;
+      CHECK(cnt > 2000 && c > 0.99, "direct vs FV_AMFX +23k: cnt %d corr %.4f", cnt, c);
+      printf("direct vs FV_AMFX (+23 kHz, clean): edge %d vs %d, tip %d/%d, blank %d/%d, corr %.4f\n",
+             sb.edge_q, sa.edge_q, sb.tip, sa.tip, sb.blank, sa.blank, c);
+      /* bit-exact check of fv_direct_line_acc vs fv_direct_line + fv_acc_pair */
+      fv_direct_line(b, BURST, &carr, &sb, 2, rb);
+      fv_direct_line(b, BURST, &carr, &sb, 3, r1);
+      for (int first = 1; first >= 0; first--) {
+        for (int p = 0; p < FV_W; p++) acc1[p] = acc2[p] = (int16_t)(p * 17 - 900);
+        fv_acc_pair(acc1, rb, r1, 4, first);
+        int ok2 = fv_direct_line_acc(b, BURST, &carr, &sb, 3, rb, acc2, 4, first);
+        CHECK(ok2 && !memcmp(acc1, acc2, sizeof acc1), "fv_direct_line_acc mismatch (first=%d)", first);
+      }
+    }
+    {                                    /* -60 kHz offset: outside FV_AMFX's +-47 kHz range, inside direct's +-94 kHz */
+      tap(b, BURST, st, 40, 4, 0, -60e3);
+      fv_sync_t sb;
+      fv_carr_t carr;
+      int dok = fv_direct_sync(b, BURST, hint, &sb, p2, &carr);
+      CHECK(dok && sb.tip - sb.blank > 120, "direct -60k: dok %d span %d", dok, sb.tip - sb.blank);
+      int bar_sum[8] = {0}, bar_n[8] = {0};
+      for (int i = 1; i < sb.lines - 1; i++) {
+        if (!fv_direct_line(b, BURST, &carr, &sb, i, rb)) continue;
+        for (int b8 = 0; b8 < 8; b8++)
+          for (int x = 16 * b8 + 5; x < 16 * b8 + 11; x++) bar_sum[b8] += rb[x], bar_n[b8]++;
+      }
+      int mono = 1;
+      for (int b8 = 1; b8 < 8; b8++) mono &= (bar_sum[b8] / bar_n[b8]) > (bar_sum[b8 - 1] / bar_n[b8 - 1]);
+      CHECK(mono, "direct -60k bars not monotonic");
+      printf("direct (-60 kHz): edge %d, span %d, bars %d..%d\n", sb.edge_q, sb.tip - sb.blank,
+             bar_sum[0] / bar_n[0], bar_sum[7] / bar_n[7]);
+    }
+  }
   /* 5. nothing but noise: no sync */
   {
     for (int i = 0; i < BURST; i++) buf[i] = fv_pack((int32_t)lround(10 * gauss()), (int32_t)lround(10 * gauss()));
@@ -404,6 +522,16 @@ int main(int argc, char **argv) {
     for (int b = 1; b < 8; b++) mono &= sim_bars[b] > sim_bars[b - 1] - 12;
     CHECK(mono && sim_bars[7] - sim_bars[0] > 100, "weak unclipped bars %d .. %d", sim_bars[0], sim_bars[7]);
     CHECK(sim_on - sim_off > 50, "weak unclipped stripes %d vs %d", sim_on, sim_off);
+  }
+  {                                       /* same weak bench level through the direct active-only path */
+    sim_direct = 1;
+    sim_hints = sim_fallbacks = 0;
+    sim(22, 20, 600, 4, 0);
+    sim_direct = 0;
+    int mono = 1;
+    for (int b = 1; b < 8; b++) mono &= sim_bars[b] > sim_bars[b - 1] - 12;
+    CHECK(mono && sim_bars[7] - sim_bars[0] > 140, "weak direct bars %d .. %d", sim_bars[0], sim_bars[7]);
+    CHECK(sim_on - sim_off > 90, "weak direct stripes %d vs %d", sim_on, sim_off);
   }
   printf(fails ? "fstv_host: %d FAILED\n" : "fstv_host: all passed\n", fails);
   return fails != 0;
