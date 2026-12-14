@@ -156,6 +156,10 @@
 #ifndef VID_SWEEP_N
 #define VID_SWEEP_N 40                   /* mode 4: bursts a variant */
 #endif
+#ifndef VID_SWEEP_PASSES
+#define VID_SWEEP_PASSES 1               /* mode 4: times through the variants ("pass" on each line),
+                                            so slow drift and the Pluto's own start show as spread */
+#endif
 #ifndef VID_WAIT_S
 #define VID_WAIT_S 0u                    /* after "vid ready" (one noise grab said), before the work:
                                             the time a bench job's Pluto needs for its ID */
@@ -555,6 +559,7 @@ FV_COLD static int run_sweep(void) {
       c24,
   };
 #endif
+  for (int pass = 0; pass < VID_SWEEP_PASSES; pass++)
   for (int v = 0; v < SW_N; v++) {
     int got = 0;
     int32_t zs = 0;
@@ -599,6 +604,7 @@ FV_COLD static int run_sweep(void) {
     A->delay_us(2000);
     ln_start("vid sweep");
     ln_kv("v", v);
+    ln_kv("pass", pass);
     lp = mm_put(lp, " reg=");
     lp = mm_hex(lp, (uint32_t)(uintptr_t)reg[v], 8);
     lp = mm_put(lp, " val=");
