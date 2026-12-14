@@ -9,8 +9,14 @@
   "who": "fstab",
   "since": "2026-12-14T02:28:34Z"
  },
- "waiting": [],
- "last_poll": "2026-12-14T02:30:37Z",
+ "waiting": [
+  {
+   "id": "mini-13cm-vid-ii",
+   "who": "fstv",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-14T02:32:42Z",
  "error": null,
  "update": null,
  "battery": {
@@ -56,5 +62,5 @@
   "last": "busy",
   "since": "2026-12-13T23:51:20Z"
  },
- "updated": "2026-12-14T02:30:37Z"
+ "updated": "2026-12-14T02:32:42Z"
 }
