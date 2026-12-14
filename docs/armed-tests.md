@@ -69,7 +69,9 @@ lines in the run folder's `F`. That is `k6mod.log` for `mod.run` on the K6, `k6.
 logger, and `mini-system.out` for a Mini module. The step needs `ARM ready` within `R` s (300 at
 most) and the go within `S` s (2400 at most). `ARM no`, or no go in time, fails the step, so the
 sends after it never run. `arm.json` in the run folder keeps `armed_utc`, `go_utc`, `via` and the
-next step's start (`next`, `go_to_next_s`).
+next step's start (`next`, `go_to_next_s`). The times are the radio tool's own clock on the
+line (`k6mod.log`, `mini-system.out`), not when the runner read it: in the hands-free shape the go
+comes during the Pluto step, seconds before the next `arm` step reads it (`seen_utc`).
 
 There are three shapes:
 

@@ -3686,7 +3686,8 @@ def arm_step(ctx, step):
     """docs/armed-tests.md: the module's ARM lines (c/common/arm.h) in the run folder's `file`.
     The ready line within ready_s, then (until "go") its go within `seconds`; "ARM no" fails the
     step, so the job's sends never run without a go. arm.json keeps the times the runner saw the
-    lines, which a thread quotes (never a guess), and the inbox pushes it as soon as it changes."""
+    times (the radio's own clock on the line where it has one, else when the runner read it), which a
+    thread quotes (never a guess), and the inbox pushes it as soon as it changes."""
     f = os.path.join(ctx.rd, step.get("file", "k6.log"))
     until = step.get("until", "go")
     t0 = time.monotonic()
@@ -3713,7 +3714,8 @@ def arm_step(ctx, step):
             kind, rest = m.group(1), m.group(2).strip()
             kv = dict(x.split("=", 1) for x in rest.split() if "=" in x)
             if kind == "ready":
-                a = {"phase": "armed", "file": os.path.basename(f), "armed_utc": utcnow(), "line": m.group(0)[:160],
+                a = {"phase": "armed", "file": os.path.basename(f),
+                     "armed_utc": arm_line_utc(text, m.start()) or utcnow(), "line": m.group(0)[:160],
                      "name": kv.get("name", "?").replace("_", " "), "go_key": kv.get("go"),
                      "dtmf": kv.get("dtmf"), "cue": kv.get("cue"), "wait_s": kv.get("wait_s")}
                 arm_save(ctx, a, f"ARMED {a['armed_utc']}: {a['name']} waits for its go (key {a['go_key']}"
@@ -3723,11 +3725,16 @@ def arm_step(ctx, step):
                 if until == "ready":
                     return 0, None
             elif kind == "go" and a.get("phase") == "armed":
-                a.update(phase="go", go_utc=utcnow(), via=kv.get("via"), waited_s=kv.get("s"))
+                seen = utcnow()
+                go = arm_line_utc(text, m.start())
+                if not go:                       # no clock on the line: read late, the ready time plus its count
+                    est = arm_after(a.get("armed_utc"), kv.get("s"))
+                    go = est if est and est < arm_after(seen, -2) else seen
+                a.update(phase="go", go_utc=go, seen_utc=seen, via=kv.get("via"), waited_s=kv.get("s"))
                 arm_save(ctx, a, f"GO {a['go_utc']} by {a['via']} after {a['waited_s']} s armed")
                 return 0, None
             elif kind == "no" and a.get("phase") in ("arming", "armed"):
-                a.update(phase="no", no_utc=utcnow(), via=kv.get("via"))
+                a.update(phase="no", no_utc=arm_line_utc(text, m.start()) or utcnow(), via=kv.get("via"))
                 arm_save(ctx, a, f"NO GO {a['no_utc']} ({a['via']}): nothing of the test was sent")
                 return 1, f"no go ({a['via']}): the module sent nothing"
             elif kind == "cue":
@@ -3743,6 +3750,37 @@ def arm_step(ctx, step):
             arm_save(ctx, a, f"no go in {go_s:.0f} s: the job sends nothing")
             return 1, f"no go within {go_s:.0f} s"
         time.sleep(0.25)
+
+
+LINE_CLOCK = re.compile(r"\b(\d\d):(\d\d):(\d\d)(?:\.\d+)?Z?\b")
+
+
+def arm_line_utc(text, at, now=None):
+    """the time the radio's tool wrote the ARM line at `at` in `text`: its own clock at the start of
+    that line (k6mod.log's "17:31:58Z K6 MOD say ...", mini-system.out's "module 17:32:41.982: ..."),
+    on today's date (yesterday's when that would be in the future); None when the line has none.
+    A job's sends can run between the radio's line and the runner reading it (the hands-free go is
+    sent by the Pluto step before the arm step that reads it), so the line's own time is the go."""
+    now = now or datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+    head = text[text.rfind("\n", 0, at) + 1:at]
+    m = None
+    for m in LINE_CLOCK.finditer(head):
+        pass
+    if not m:
+        return None
+    t = now.replace(hour=int(m.group(1)), minute=int(m.group(2)), second=int(m.group(3)), microsecond=0)
+    if t > now + datetime.timedelta(seconds=5):
+        t -= datetime.timedelta(days=1)
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def arm_after(utc, s):
+    """utc plus s seconds (the module's own count from its ready line), or None"""
+    try:
+        t = datetime.datetime.strptime(utc, "%Y-%m-%dT%H:%M:%SZ") + datetime.timedelta(seconds=int(s))
+    except (TypeError, ValueError):
+        return None
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def arm_next(ctx, i, step):
