@@ -386,6 +386,34 @@ __attribute__((unused)) static void bs_phase(uint32_t dial, int usb, int conj, i
   }
 }
 
+#define T2_CNT (*(volatile uint32_t *)0x1E0604u)   /* the image's timer 2: 24 MHz / 512, 21.33 us */
+/* how long the breaks take: T2 ticks for 64 key scans, 8 polls, 64 points' work (BS_TIME) */
+static void bs_time(void) {
+  uint32_t t0, tk, tp, tw;
+  int32_t si, sq;
+  t0 = T2_CNT & 0xFFFFu;
+  for (int i = 0; i < 64; i++) (void)M->keys();
+  tk = ((T2_CNT & 0xFFFFu) - t0) & 0xFFFFu;
+  t0 = T2_CNT & 0xFFFFu;
+  for (int i = 0; i < 8; i++) (void)M->poll();
+  tp = ((T2_CNT & 0xFFFFu) - t0) & 0xFFFFu;
+  bs_w = BS_W / 2u;
+  bs_stride = BS_OFF_STRIDE;
+  bs_start();
+  t0 = T2_CNT & 0xFFFFu;
+  for (int i = 0; i < 64; i++) (void)bs_point(1, &si, &sq);
+  tw = ((T2_CNT & 0xFFFFu) - t0) & 0xFFFFu;
+  bs_stop();
+  bs_w = BS_W;
+  bs_stride = BS_STRIDE;
+  {
+    char *p = mm_int(mm_put(bs_t, "bs time keys64 "), (int32_t)tk);
+    p = mm_int(mm_put(p, " poll8 "), (int32_t)tp);
+    mm_int(mm_put(p, " grab64 "), (int32_t)tw);
+    bs_say();
+  }
+}
+
 /* offset tuning (run mini-13cm-ssb-c/-e: near its LO this receiver has no image rejection, and
    past ~25 kHz, where it has some, the grabs' re-arm jitter (~1 us) scrambles the phase): 16 kHz
    points (375-word grabs), the LO 4 kHz (a quarter of that rate) under the sideband's middle for
@@ -472,6 +500,8 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->lines(text, 3);
   iq_tables();
   b13_open();
+  bs_tune_khz(2405000u);
+  for (int i = 0; i < 3; i++) bs_time();    /* (64 grabs back to back: 64 x 62.5 us = 187.5 ticks) */
   bs_img();                                 /* (quiet: the floor; the receiver's health: LO 1.5 MHz under) */
   bs_fft(1, 0, 4);
   api->say("bs ready");
