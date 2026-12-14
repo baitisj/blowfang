@@ -479,6 +479,19 @@ __attribute__((unused)) static void fv_raw(const uint16_t *env, int n, const fv_
   int32_t base = s->edge_q + i * FV_LINE_Q + FV_ACT_Q;
   if (!px_q[FV_W - 1])
     for (int p = 0; p < FV_W; p++) px_q[p] = (uint16_t)(((int64_t)(2 * p + 1) * FV_ACT_LEN_Q) / (2 * FV_W));
+  if (base - 80 >= 0 && base + px_q[FV_W - 1] + 80 < ((int32_t)(n - 1) << 8)) {
+    /* the whole line inside the burst: fv_at without its end checks (same numbers) */
+    int32_t blank4 = s->blank * 4;
+    for (int p = 0; p < FV_W; p++) {
+      int32_t q0 = base + px_q[p] - 80, q1 = q0 + 160;
+      const uint16_t *e0 = env + (q0 >> 8), *e1 = env + (q1 >> 8);
+      int32_t f0 = q0 & 255, f1 = q1 & 255;
+      int32_t v = (((e0[0] * (256 - f0) + e0[1] * f0) >> 8) + ((e1[0] * (256 - f1) + e1[1] * f1) >> 8)) >> 1;
+      int32_t g = blank4 - v * 4;
+      x[p] = (int16_t)(g < -32767 ? -32767 : g > 32767 ? 32767 : g);
+    }
+    return;
+  }
   for (int p = 0; p < FV_W; p++) {
     int32_t q = base + px_q[p];
     int32_t v = (fv_at(env, n, q - 80) + fv_at(env, n, q + 80)) >> 1;

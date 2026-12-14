@@ -229,6 +229,14 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
       fv_pixels((const uint16_t *)buf, n, &sy, i, px);
       fv_blend(pic[r], px, k);
       fv_raw((const uint16_t *)buf, n, &sy, i, x);
+      for (int p = 0; p < FV_W; p++) {   /* fv_raw's fast path gives what fv_at gives */
+        int32_t q = sy.edge_q + i * FV_LINE_Q + FV_ACT_Q + (int32_t)(((int64_t)(2 * p + 1) * FV_ACT_LEN_Q) / (2 * FV_W));
+        int32_t v = (fv_at((const uint16_t *)buf, n, q - 80) + fv_at((const uint16_t *)buf, n, q + 80)) >> 1;
+        int32_t g = (sy.blank - v) * 4;
+        g = g < -32767 ? -32767 : g > 32767 ? 32767 : g;
+        CHECK(x[p] == g, "fv_raw line %d px %d: %d vs %d", i, p, x[p], g);
+        if (x[p] != g) break;
+      }
       if (acc[r][0] == -32768) memcpy(acc[r], x, sizeof x);
       else fv_acc(acc[r], x, k);
     }
