@@ -56,6 +56,16 @@
 #ifndef VID_DET
 #define VID_DET 0                        /* AM detection: 0 envelope, 2 coherent (FV_AMC), 3 fast coherent (FV_AMF) */
 #endif
+#ifndef VID_CLK
+#define VID_CLK 0                        /* MHz: the CPU raised (JieLi's clock code, mod/hs_clk.h) before the radio comes up; 0 leaves 48 */
+#endif
+#ifndef VID_CLKD
+#define VID_CLKD 0                       /* 1: the system clock doubled by its PLL divider alone (fast_clk), the
+                                            radio's reference and the low-speed bus left as they were */
+#endif
+#ifndef VID_SPEED
+#define VID_SPEED 0                      /* 1: time the CPU before and after the radio comes up ("vid speed") */
+#endif
 #ifndef VID_FM
 #define VID_FM 0
 #endif
@@ -704,6 +714,99 @@ static int run_live(void) {
 }
 #endif
 
+#if VID_CLK
+#define HS_CLK_MHZ VID_CLK
+#define hs_say(t) A->say(t)
+#include "hs_clk.h"
+#endif
+
+#if VID_CLKD
+/* The system clock doubled with no clk_early_init (whose PLL-reference change deafens the 13 cm
+ * receiver, run mini-13cm-vid-s): JieLi's clock.c.o (cpu.a) picks the system clock as one of
+ * four PLL outputs (192, 137, 320, 480 MHz: CLK_CON2 0x1E0014 [1:0]) over div0 (1 2 4 8) x div1
+ * (1 3 5 7) ([5:2] = div0 index x 4 + div1 index); the bus dividers sit in SYS_DIV 0x1E0008 (hsb
+ * [7:0], lsb [10:8], sfc [14:12], each dividing by field + 1), and the switch goes through
+ * CLK_CON0 0x1E000C as hw_clock_switching does ([3:2] cleared, [8:6] = 4 during the change, then
+ * set). Here the PLL output stays, div0 x div1 halves, and the lsb and sfc dividers double so the
+ * peripherals and the flash keep their clocks. "vid clkd" says the registers and what it did. */
+#define FC_CON0 (*(volatile uint32_t *)0x1E000Cu)
+#define FC_DIV  (*(volatile uint32_t *)0x1E0008u)
+#define FC_CON2 (*(volatile uint32_t *)0x1E0014u)
+static uint32_t fc_div0, fc_con2;
+static int fast_clk(void) {
+  static const uint8_t d0[4] = {1, 2, 4, 8}, d1[4] = {1, 3, 5, 7};
+  uint32_t c2 = FC_CON2, dv = FC_DIV, c0 = FC_CON0, idx = (c2 >> 2) & 15u, want, nidx = 99, ndv;
+  uint32_t lsb = (dv >> 8) & 7u, sfc = (dv >> 12) & 7u;
+  fc_div0 = dv, fc_con2 = c2;
+  want = (uint32_t)d0[idx >> 2] * d1[idx & 3u];
+  for (uint32_t i = 0; i < 16u; i++)
+    if ((uint32_t)d0[i >> 2] * d1[i & 3u] * 2u == want) nidx = i;
+  ln_start("vid clkd");
+  ln_kv("con0", (int32_t)c0);
+  ln_kv("div", (int32_t)dv);
+  ln_kv("con2", (int32_t)c2);
+  ln_kv("pdiv", (int32_t)want);
+  if (nidx == 99 || lsb > 3u || sfc > 3u) {
+    lp = mm_put(lp, " skip");
+    ln_end();
+    return 0;
+  }
+  ndv = (dv & ~0x7700u) | (2u * lsb + 1u) << 8 | (2u * sfc + 1u) << 12;
+  ln_kv("ndiv", (int32_t)ndv);
+  ln_kv("nidx", (int32_t)nidx);
+  ln_end();
+  FC_CON0 = c0 & ~0xCu;
+  FC_CON0 = (FC_CON0 & ~0x1C0u) | 0x100u;
+  FC_DIV = ndv;                          /* the slow buses first, so nothing runs over */
+  FC_CON2 = (c2 & ~0x3Cu) | nidx << 2;
+  FC_CON0 |= 0x1C0u;
+  FC_CON0 = (FC_CON0 & ~0xCu) | (c0 & 0xCu);
+  return 1;
+}
+static void slow_clk(void) {
+  uint32_t c0 = FC_CON0;
+  FC_CON0 = c0 & ~0xCu;
+  FC_CON0 = (FC_CON0 & ~0x1C0u) | 0x100u;
+  FC_CON2 = fc_con2;
+  FC_DIV = fc_div0;
+  FC_CON0 |= 0x1C0u;
+  FC_CON0 = (FC_CON0 & ~0xCu) | (c0 & 0xCu);
+}
+#endif
+
+#if VID_SPEED
+/* how fast this CPU runs a plain loop, a pass over the arena, one over the statics and the front
+   end, in us: before b13_open and after (does the radio's set-up slow the clock?) */
+static void speed(const char *tag) {
+  uint32_t t, rep;
+  volatile uint32_t x = 1;
+  uint32_t s = 0;
+  ln_start("vid speed ");
+  lp = mm_put(lp, tag);
+  t = A->ms();
+  for (uint32_t i = 0; i < 200000u; i++) x = x * 3u + 1u;
+  ln_kv("loop200k", (int32_t)(A->ms() - t));
+  t = A->ms();
+  for (rep = 0; rep < 8u; rep++)
+    for (uint32_t i = 0; i < cap_words; i++) s += cap[i];
+  ln_kv("cap8", (int32_t)(A->ms() - t));
+  t = A->ms();
+  for (rep = 0; rep < 512u; rep++)
+    for (uint32_t i = 0; i < FV_PROF; i++) s += prof[i];
+  ln_kv("stat512", (int32_t)(A->ms() - t));
+  for (uint32_t i = 0; i < cap_words; i++) cap[i] = i * 2654435761u;
+  t = A->ms();
+  fv_front(cap, (int)cap_words, FV_AMF);
+  ln_kv("amf", (int32_t)(A->ms() - t));
+  for (uint32_t i = 0; i < cap_words; i++) cap[i] = i * 2654435761u;
+  t = A->ms();
+  fv_front(cap, (int)cap_words, FV_AM);
+  ln_kv("am", (int32_t)(A->ms() - t));
+  ln_kv("s", (int32_t)(s & 1u));
+  ln_end();
+}
+#endif
+
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   int rc;
   A = api;
@@ -711,8 +814,33 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   cap_words = (ram_len - 8u) / 4u;
   if (cap_words > VID_WORDS) cap_words = VID_WORDS;
   t2_last = T2_CNT & 0xFFFFu;
+#if VID_SPEED
+  speed("pre");
+#endif
+#if VID_CLK || VID_CLKD
+#if VID_CLK
+  hs_clk_start();
+#else
+  int fc_on = fast_clk();
+#endif
+  {                                       /* T2 (the strip timing) against the image's ms clock */
+    uint32_t m0 = A->ms(), t0;
+    while (A->ms() == m0) {}
+    m0 = A->ms(), t0 = t2_now();
+    while (A->ms() - m0 < 200u) t2_now();
+    ln_start("vid clk t2_200ms=");
+    lp = mm_int(lp, (int32_t)(t2_now() - t0));
+    ln_end();
+  }
+#if VID_SPEED
+  speed("clk");
+#endif
+#endif
   b13_open();
   b13_tune(VID_KHZ - FV_IF / 1000u);
+#if VID_SPEED
+  speed("rf");
+#endif
   ln_start("vid ready");
   ln_kv("khz", (int32_t)VID_KHZ);
   ln_kv("lo", (int32_t)(VID_KHZ - FV_IF / 1000u));
@@ -742,6 +870,12 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   rc = run_live();
 #endif
   b13_close();
+#if VID_CLK
+  hs_clk(48000000u);
+#endif
+#if VID_CLKD
+  if (fc_on) slow_clk();
+#endif
   ln_start("vid end");
   ln_kv("rc", rc);
   ln_end();

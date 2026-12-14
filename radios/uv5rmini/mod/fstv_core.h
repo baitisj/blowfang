@@ -186,9 +186,12 @@ __attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
  *    straight line between block centres: the carrier's phase with no lag and any offset up to
  *    +-fs/(2 x FV_BLK) (+-47 kHz);
  * 3. each sample (DC off, turned back) projected on that phase: real, int16, in place;
- * 4. the real 31-tap half-band (8 multiplies an output instead of 16, no envelope), every second.
+ * 4. a real half-band (19 taps: 5 multiplies an output, against 16 for fv_front), every second.
  * About 1/8 of fv_front's time: run mini-13cm-vid-c measured 49 ms for 12288 words. */
 #define FV_BLK 64                        /* 10.7 us */
+#ifndef FV_FAST_TAPS
+#define FV_FAST_TAPS 19                  /* 19: 5 multiplies an output, 28 dB from 1.75 MHz; 31: fv_hb's 49 dB */
+#endif
 #define FV_BLK_MAX 256                   /* 16384 words */
 #define FV_PH_TURN 8192                  /* fv_atan2's units: 4096 a half turn */
 static int16_t fv_sin_t[129];            /* a quarter turn of sin, Q14 (fv_sin_init) */
@@ -252,7 +255,8 @@ static int fv_front_fast(uint32_t *w, int nw) {
   mq = sq / nw;
   {                                      /* 3. project each sample on the carrier's phase */
     int32_t ph = 0, dph = 0;             /* Q8 of fv_atan2's units */
-    for (n = 0; n < nw; n++) {
+    int n4 = nw & ~3;
+    for (n = 0; n < n4; n += 4) {        /* four samples a step, one phase for them (their middle) */
       int32_t c = n - FV_BLK / 2;        /* block centres at k FV_BLK + FV_BLK / 2 */
       if (n == 0 || (c >= 0 && !(c & (FV_BLK - 1)))) {
         int32_t kb = c < 0 ? 0 : c / FV_BLK;
@@ -262,20 +266,32 @@ static int fv_front_fast(uint32_t *w, int nw) {
         dph = d * 256 / FV_BLK;
         ph = (int32_t)fv_blk_ph[kb] * 256 + (c < 0 ? c : c - kb * FV_BLK) * dph;
       }
-      int32_t i = fv_i(w[n]) - mi, q = fv_q(w[n]) - mq, a, b;
-      switch (n & 3) {
-        case 0: a = i, b = q; break;
-        case 1: a = q, b = -i; break;
-        case 2: a = -i, b = -q; break;
-        default: a = -q, b = i; break;
-      }
-      int32_t ang = ph >> 12;            /* 8192 x 256 a turn -> 512 */
-      int32_t v = (a * fv_sin(ang + 128) + b * fv_sin(ang)) >> 14;
-      r[n] = (int16_t)(v < -32768 ? -32768 : v > 32767 ? 32767 : v);
-      ph += dph;
+      int32_t ang = (ph + dph + (dph >> 1)) >> 12;   /* 8192 x 256 a turn -> 512 */
+      int32_t co = fv_sin(ang + 128), sn = fv_sin(ang);
+      uint32_t w0 = w[n], w1 = w[n + 1], w2 = w[n + 2], w3 = w[n + 3];
+      int32_t i0 = fv_i(w0) - mi, q0 = fv_q(w0) - mq, i1 = fv_i(w1) - mi, q1 = fv_q(w1) - mq;
+      int32_t i2 = fv_i(w2) - mi, q2 = fv_q(w2) - mq, i3 = fv_i(w3) - mi, q3 = fv_q(w3) - mq;
+      /* (-j)^n: (i, q), (q, -i), (-i, -q), (-q, i), then onto (co, sn) */
+      int32_t v0 = (i0 * co + q0 * sn) >> 14, v1 = (q1 * co - i1 * sn) >> 14;
+      int32_t v2 = -((i2 * co + q2 * sn) >> 14), v3 = (i3 * sn - q3 * co) >> 14;
+      r[n] = (int16_t)v0;                /* |v| <= |I| + |Q| of 12-bit samples: no clamp needed */
+      r[n + 1] = (int16_t)v1;
+      r[n + 2] = (int16_t)v2;
+      r[n + 3] = (int16_t)v3;
+      ph += 4 * dph;
     }
+    for (; n < nw; n++) r[n] = 0;
   }
-  int n_out = (nw - FV_TAPS) / 2 + 1;    /* 4. the real half-band, every second sample */
+  int n_out = (nw - FV_TAPS) / 2 + 1;    /* 4. a real half-band, every second sample */
+#if FV_FAST_TAPS == 19
+  for (int m = 0; m < n_out; m++) {
+    const int16_t *c = r + 2 * m + FV_HALF;
+    int32_t o = 16384 * c[0] + 9930 * (c[-1] + c[1]) - 3069 * (c[-3] + c[3]) + 1574 * (c[-5] + c[5]) -
+                875 * (c[-7] + c[7]) + 632 * (c[-9] + c[9]);
+    o = (o >> 11) + 16384;
+    env[m] = (uint16_t)(o < 0 ? 0 : o > 65535 ? 65535 : o);
+  }
+#else
   for (int m = 0; m < n_out; m++) {
     const int16_t *c = r + 2 * m + FV_HALF;
     int32_t o = fv_c0 * c[0];
@@ -283,6 +299,7 @@ static int fv_front_fast(uint32_t *w, int nw) {
     o = (o >> 11) + 16384;
     env[m] = (uint16_t)(o < 0 ? 0 : o > 65535 ? 65535 : o);
   }
+#endif
   return n_out;
 }
 
