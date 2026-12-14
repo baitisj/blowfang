@@ -100,6 +100,9 @@ c/common/surf_core.inc
 c/common/bk_rx.inc
 c/common/ysf_rx.h
 c/common/ysf_tx.*
+# the armed-test helper (keygo.c through c/k6/mod/arm_k6.h) and its PC test (tests/test_k6_arm.py)
+c/common/arm.h
+c/common/arm_host.c
 
 [uv380]
 .github/workflows/uv380.yml
@@ -128,6 +131,9 @@ c/common/
 !c/common/bk_rx_host.c
 # one receiver's SURF state machine: only the UV-21, Mini and RT-950 SURFs include it
 !c/common/surf_rx1.inc
+# the armed-test helper: only the K6 and UV-5R Mini modules include it
+!c/common/arm.h
+!c/common/arm_host.c
 sotto
 c/*
 modem/__init__.py
@@ -196,6 +202,9 @@ c/common/
 !c/common/bk_rx_host.c
 # one receiver's SURF state machine: only the UV-21, Mini and RT-950 SURFs include it
 !c/common/surf_rx1.inc
+# the armed-test helper: only the K6 and UV-5R Mini modules include it
+!c/common/arm.h
+!c/common/arm_host.c
 sotto
 c/*
 modem/__init__.py
@@ -228,6 +237,9 @@ c/common/
 !c/common/bk_power_host.c
 # the shared receiver's host test runs with the UV-21's tests
 !c/common/bk_rx_host.c
+# the armed-test helper: only the K6 and UV-5R Mini modules include it
+!c/common/arm.h
+!c/common/arm_host.c
 tools/ssb_polar_sweep.py
 tests/test_rt950*
 tests/test_ssb_polar.py
@@ -417,6 +429,8 @@ c/k6/mod/minilink.h
 radios/uv21/mod/sottorx_core.h
 # (the UV-21's own header: sottorx_core.h names it, for the UV-21's build only; link.h defines SRX_API_GIVEN)
 radios/uv21/mod/uv21_mod.h
+# the armed-test helper (mod/arm_mini.h includes it)
+c/common/arm.h
 
 [bench]
 .github/workflows/bench-tools.yml

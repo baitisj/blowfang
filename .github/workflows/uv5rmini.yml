@@ -215,6 +215,12 @@ jobs:
           # the speaker check (mod/dacprobe.c: JieLi's audio DAC driver from media.a)
           JL_LIBA="$HOME/jieli/liba" python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/dacprobe.c \
             --level 2 --jl-lib media.a:audio_dac.c.o -o "$RUNNER_TEMP/mods/dacprobe.m5u"
+          # the go button (mod/armgo.c on the shared armed-test helper, c/common/arm.h): as the
+          # simulator runs it, and with the cue and the end ask as a test with the cable out runs it
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/armgo.c \
+            -o "$RUNNER_TEMP/mods/armgo.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/armgo.c --level 3 \
+            -D ARMGO_CUE=1 -D ARMGO_CABLE=1 -D ARMGO_ASK=1 -o "$RUNNER_TEMP/mods/armgocue.m5u"
           # the level module as the simulator runs it: two seconds, not sixty
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/levels.c -D LV_S=2 \
             -o "$RUNNER_TEMP/mods/levels2.m5u"
@@ -1088,6 +1094,10 @@ jobs:
             --chat "$RUNNER_TEMP/mods/chatsim.m5u" --chat-gear
           system system-batt tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --batt "$RUNNER_TEMP/mods/batt.m5u"
+          # the armed-test helper (docs/armed-tests.md): its screen over the whole glass, the ready
+          # line, the backlight flashing; MENU pressed and let go is not the go, UP is
+          system system-arm tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --arm "$RUNNER_TEMP/mods/armgo.m5u"
           # module level 5: every controller function a host needs, found in the image's code
           system system-btsym tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --btsym "$RUNNER_TEMP/mods/btsym.m5u"
