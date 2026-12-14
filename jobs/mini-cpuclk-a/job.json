@@ -1,0 +1,53 @@
+{
+ "id": "mini-cpuclk-a",
+ "who": "fstv",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop",
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:cpuclk.m5u",
+   "sha256": "2c6ae638358269c0d7e48eefd146c87bd4472dd71af54ed4b59635c1fd108aca",
+   "seconds": 230,
+   "timeout": 270,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "cc ready",
+   "seconds": 120
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-120s.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "cc end",
+   "seconds": 200
+  }
+ ]
+}
