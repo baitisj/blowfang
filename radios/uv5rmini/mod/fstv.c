@@ -16,13 +16,15 @@
  *                   DOWN move 100 kHz, the upper PTT holds the picture, 2 AM/FM, 4/6 integration
  *
  *   -D VID_MODE=3   raw: VID_RAW bursts said word by word ("vid raw B I" + 16 words of 8 hex,
- *                   I in the low half), for the host's own receiver (tools/fstv_lines.py);
+ *                   I in the low half), as the tap wrote them (backwards in time: fstv_lines.py
+ *                   turns them round), for the host's own receiver (tools/fstv_lines.py);
  *                   -D VID_RAWV=1 varies the tap's set-up burst by burst ("vid rawv" lines)
  *
  *   -D VID_MODE=4   the line's mean envelope from the sync edge, the modem word MDM_24
  *                   (0x1CFC24) varied ("vid sweep" + "vid prof V K" lines), to find what makes
  *                   the tap's envelope ramp after each sync (run mini-13cm-vid-i)
  *
+ *   -D VID_REV=0         bursts left as the tap writes them, backwards in time (fv_reverse)
  *   -D VID_KHZ=2410000   the carrier         -D VID_FM=1   narrowband FM (default AM)
  *   -D VID_WORDS=12288   a burst (32 lines)  -D VID_RUN_S=60
  *   -D VID_WAIT_S=15     after the ready line, a noise grab said, then this wait (the Pluto's ID)
@@ -46,6 +48,9 @@
 #endif
 #ifndef VID_KHZ
 #define VID_KHZ 2410000u
+#endif
+#ifndef VID_REV
+#define VID_REV 1                        /* bursts put in time order (fv_reverse); 0: as the tap wrote them */
 #endif
 #ifndef VID_FM
 #define VID_FM 0
@@ -131,7 +136,9 @@ static int32_t grab(uint32_t words, uint32_t *t_start) {
   uint32_t t0 = t2_now();
   if (t_start) *t_start = t0;
   if (!b13_grab(cap, words)) return -1;
-  return (int32_t)(t2_now() - t0);
+  t0 = t2_now() - t0;
+  if (VID_REV) fv_reverse(cap, (int)words);
+  return (int32_t)t0;
 }
 
 __attribute__((unused)) static void say_levels(uint32_t words, int32_t tk) {
@@ -444,6 +451,7 @@ static int run_sweep(void) {
           *reg[v] = keep;
           return -2;
         }
+      if (VID_REV) fv_reverse(cap, (int)words);
 #if VID_SWEEP == 2
       if (ifk[v] != 6) fv_retune(cap, (int)words, ifk[v]);
 #endif

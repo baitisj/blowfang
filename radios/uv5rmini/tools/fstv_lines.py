@@ -9,7 +9,8 @@ earlier ones; "vid pic R H HEX" lines (the held live picture, VID_MODE 2: half H
 pixels of 2 hex digits; older modules: "vid pic R HEX", 1 hex digit a pixel) into
 PREFIX-pic.png. Both twice size. The "vid sync" and "vid grab" lines are summed up.
 "vid raw B I WORDS" lines (VID_MODE 3: 16 tap words of 8 hex, I the low half, Q the high) go
-into PREFIX-raw.npz (one complex array a burst, 6 MS/s) and through tools/pluto_fstv_rx.py
+into PREFIX-raw.npz (one complex array a burst, 6 MS/s, put in time order: the tap writes a burst
+backwards, see fv_reverse in mod/fstv_core.h) and through tools/pluto_fstv_rx.py
 with the carrier at +1.5 MHz.
 SPDX-License-Identifier: MIT
 """
@@ -71,7 +72,7 @@ def parse(text):
         w = np.concatenate([raw[b][i] for i in sorted(raw[b])])
         i = (w & 0xFFFF).astype(np.uint16).view(np.int16).astype(np.float32)
         q = (w >> 16).astype(np.uint16).view(np.int16).astype(np.float32)
-        bursts.append(i + 1j * q)
+        bursts.append((i + 1j * q)[::-1].conj())     # the tap writes backwards in time (fv_reverse)
     return rows, got_rows, pic, got_pic, syncs, grabs, lives, bursts
 
 

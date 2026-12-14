@@ -80,6 +80,21 @@ static inline uint32_t fv_pack(int32_t i, int32_t q) {
 }
 static inline int32_t fv_abs(int32_t v) { return v < 0 ? -v : v; }
 
+/* The tap writes a burst backwards in time: the last sample at the buffer's start (run
+ * mini-13cm-vid-n: a card black on the left, white on the right came out mirrored, while the
+ * Pluto's own receiver saw it the right way round; the long "ramp" after each H-sync and the
+ * grey bars' inversion in runs h-l were the mirrored picture). Read forwards, the frequencies
+ * are mirrored too, so the tap's carrier at +FV_IF is really at -FV_IF: the word's halves are Q
+ * and I (or Q's sign is turned), which mirrors them back. fv_reverse puts the burst in time
+ * order and conjugates it, so the carrier stays at +FV_IF for the front end. */
+static void fv_reverse(uint32_t *w, int n) {
+  for (int a = 0, b = n - 1; a <= b; a++, b--) {
+    uint32_t x = w[a], y = w[b];
+    w[a] = fv_pack(fv_i(y), -fv_q(y));
+    w[b] = fv_pack(fv_i(x), -fv_q(x));
+  }
+}
+
 /* atan2 in 1/4096 of a half turn (-4096..4096 = -pi..pi): atan t ~ pi/4 t + 0.273 t (1 - t),
    under 0.3 degrees off */
 __attribute__((unused)) static int32_t fv_atan_q(int32_t t) {    /* t in Q12, 0..4096 -> 0..1024 (an eighth turn) */

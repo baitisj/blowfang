@@ -87,6 +87,7 @@ static void tap(uint32_t *w, int nw, long start, double amp, double noise, int f
     int32_t Q = (int32_t)lround(im + mi - 120 + noise * gauss());
     w[i] = fv_pack(I, Q);
   }
+  fv_reverse(w, nw);                     /* as the Mini's tap writes it: backwards in time */
 }
 
 static uint32_t buf[BURST];
@@ -104,6 +105,7 @@ static result_t decode(uint8_t pic[FV_H][FV_W], long start, double amp, double n
   fv_sync_t s;
   uint8_t px[FV_W];
   tap(buf, BURST, start, amp, noise, fm, 23e3);
+  fv_reverse(buf, BURST);
   int n = fv_front(buf, BURST, fm ? FV_FM : FV_AM);
   fv_sync((const uint16_t *)buf, n, &s, prof);
   r.ok = s.ok;
@@ -214,6 +216,7 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
     rng = rng * 1664525u + 1013904223u;
     long start = (long)((rng >> 4) % FIELD);
     tap(buf, BURST, start, amp, noise, 0, 23e3);
+    fv_reverse(buf, BURST);
     int n = fv_front(buf, BURST, sim_mode);
     fv_sync((const uint16_t *)buf, n, &sy, prof);
     if (!sy.ok) continue;
