@@ -4,7 +4,8 @@
  * bit-for-bit, and verifies:
  *   1. dv_fft512_sw matches a direct DFT and hwfft_config(512,9,1,0,0) matches JieLi's value;
  *   2. dv_golay_decode12 corrects every 0/1/2/3-bit error pattern (2,601 cases);
- *   3. Full OFDM packet round-trip at +28 kHz (+2.4 bins) and -35 kHz (-3.0 bins) with noise
+ *   3. Full OFDM packet round-trip at +28 kHz (+2.4 bins), -35 kHz (-3.0 bins) and +200 Hz (copied,
+ *      not de-rotated, under DV_DEROT_MIN) with noise
  *      recovers 100% bit-exact 262-byte DXT1 packets, exact CFO, and all 8 SMPTE color bars;
  *   4. Multi-packet 16,384-word burst decodes 2 back-to-back strips chronologically;
  *   5. Noise-only bursts reject cleanly (ok == 0).
@@ -21,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define DV_DEROT_MIN 2048 /* as datv.c with its AFC: small CFOs are copied, not de-rotated */
 #include "datv_core.h"
 #include "hw_fft.h"
 
@@ -202,6 +204,18 @@ int main(void) {
         }
   golay_done:
     printf("golay (24,12): all 2,601 (0/1/2/3-bit) error patterns corrected\n");
+#if DV_CHASE
+    /* 2b. Chase-2 soft-decision rescues 4-bit and 5-bit errors when weak bits carry the errors */
+    uint8_t rel[24];
+    for (int b = 0; b < 24; b++) rel[b] = 200;
+    rel[2] = 5; rel[9] = 12; rel[17] = 18;
+    uint32_t r4 = cw ^ (1u << 2) ^ (1u << 9) ^ (1u << 17) ^ (1u << 21);
+    CHECK(dv_golay_decode12(r4 & 0xFFFu, r4 >> 12) == -1, "4-err should fail hard golay");
+    CHECK(dv_golay_chase2(r4, rel) == (int)d0, "chase2 failed 4-bit rescue");
+    uint32_t r5 = r4 ^ (1u << 5);
+    CHECK(dv_golay_chase2(r5, rel) == (int)d0, "chase2 failed 5-bit rescue");
+    printf("golay chase-2: 4-bit and 5-bit soft-decision rescue verified\n");
+#endif
   }
 
   /* 3. Multi-packet 16,384-word Mini-tap burst at +28 kHz (+2.4 bins) and -35 kHz (-3.0 bins) */
@@ -213,9 +227,10 @@ int main(void) {
   synth_packet(pkt0, p0r, p0i);
   synth_packet(pkt1, p1r, p1i);
 
-  const double cfos[2] = {28000.0, -35000.0};
-  const double noises[2] = {18.0, 24.0}; /* amp=220 (RMS ~68) -> ~8-11 dB SNR in 6 MHz */
-  for (int tc = 0; tc < 2; tc++) {
+  /* +200 Hz: under DV_DEROT_MIN, the symbols are copied without de-rotation (an AFC'd LO) */
+  const double cfos[3] = {28000.0, -35000.0, 200.0};
+  const double noises[3] = {18.0, 24.0, 24.0}; /* amp=220 (RMS ~68) -> ~8-11 dB SNR in 6 MHz */
+  for (int tc = 0; tc < 3; tc++) {
     int lead = 123;
     for (int n = 0; n < 16384; n++) {
       double sr = 0, si = 0;
@@ -266,8 +281,69 @@ int main(void) {
       }
     }
     CHECK(got == 2, "cfo %.0f: decoded %d of 2 packets", cfos[tc], got);
-    printf("OFDM + Golay + DXT1 (cfo %+.0f Hz, noise %.0f): %d/2 pkts CRC-ok, est cfo %+d Hz (k=%d), m=%d%%\n",
-           cfos[tc], noises[tc], got, rx.cfo_hz, rx.k_cfo, rx.stf_m100);
+    printf("OFDM + Golay + DXT1 (cfo %+.0f Hz, noise %.0f): %d/2 pkts CRC-ok, est cfo %+d Hz (k=%d), m=%d%%, hb=%d/%d/%d\n",
+           cfos[tc], noises[tc], got, rx.cfo_hz, rx.k_cfo, rx.stf_m100,
+           rx.h_band[0], rx.h_band[1], rx.h_band[2]);
+  }
+
+  /* 3b. Flywheel narrowed window (8,576-word grab, 448-word STF search, kc +- 1 hint, continuous TX) */
+  {
+    const int fw_n = 8576, lead = 224;
+    for (int n = 0; n < fw_n; n++) {
+      double sr, si;
+      if (n < lead) sr = p1r[DV_PKT_WORDS - lead + n], si = p1i[DV_PKT_WORDS - lead + n];
+      else if (n < lead + DV_PKT_WORDS) sr = p0r[n - lead], si = p0i[n - lead];
+      else sr = p1r[n - lead - DV_PKT_WORDS], si = p1i[n - lead - DV_PKT_WORDS];
+      double ph = 2.0 * M_PI * (DV_IF_HZ + 28000.0) * n / DV_FS_RX + 1.1;
+      double c = cos(ph), s = sin(ph);
+      double re = 220.0 * (sr * c - si * s), im = 220.0 * (sr * s + si * c);
+      burst[n] = pack_iq((int32_t)lround(re + 0.7 * re + 180.0 + 20.0 * gauss()),
+                         (int32_t)lround(im - 0.7 * im - 120.0 + 20.0 * gauss()));
+    }
+    tap_reverse(burst, fw_n);
+    dv_hint_t hint = {2, 1};
+    dv_rx_t rx_fw;
+    int ok = dv_demod_packet_ex(burst, fw_n, 0, 448, &hint, fft_buf, dv_fft512_sw, &rx_fw);
+    CHECK(ok == 1, "flywheel narrow burst failed to decode");
+    CHECK(!memcmp(rx_fw.pkt, pkt0, DV_PKT_BYTES), "flywheel payload mismatch");
+    CHECK(rx_fw.h_band[0] > 0 && rx_fw.h_band[1] > 0 && rx_fw.h_band[2] > 0, "h_band zero");
+    printf("flywheel 8576w narrow (t_end=448, kc_hint=2): ok=%d stf=%d cfo=%+d hb=%d/%d/%d\n",
+           ok, rx_fw.stf_pos, rx_fw.cfo_hz, rx_fw.h_band[0], rx_fw.h_band[1], rx_fw.h_band[2]);
+  }
+
+  /* 3c. Harsh-noise threshold benchmark (20 continuous bursts at noise=34, amp=220 -> ~run d3a cliff) */
+  {
+    const int fw_n = 8576, lead = 224, trials = 20;
+    int crc_n = 0, ch_n = 0, bad_n = 0;
+    rng = 0xCAFEBABEu;
+    for (int tr = 0; tr < trials; tr++) {
+      for (int n = 0; n < fw_n; n++) {
+        double sr, si;
+        if (n < lead) sr = p1r[DV_PKT_WORDS - lead + n], si = p1i[DV_PKT_WORDS - lead + n];
+        else if (n < lead + DV_PKT_WORDS) sr = p0r[n - lead], si = p0i[n - lead];
+        else sr = p1r[n - lead - DV_PKT_WORDS], si = p1i[n - lead - DV_PKT_WORDS];
+        double ph = 2.0 * M_PI * (DV_IF_HZ + 28000.0) * n / DV_FS_RX + 0.3 * tr;
+        double c = cos(ph), s = sin(ph);
+        double re = 220.0 * (sr * c - si * s), im = 220.0 * (sr * s + si * c);
+        burst[n] = pack_iq((int32_t)lround(re + 0.7 * re + 180.0 + 34.0 * gauss()),
+                           (int32_t)lround(im - 0.7 * im - 120.0 + 34.0 * gauss()));
+      }
+      tap_reverse(burst, fw_n);
+      dv_hint_t hint = {2, 1};
+      dv_rx_t rxt;
+      int ok = dv_demod_packet_ex(burst, fw_n, 0, 448, &hint, fft_buf, dv_fft512_sw, &rxt);
+      if (ok) {
+        CHECK(!memcmp(rxt.pkt, pkt0, DV_PKT_BYTES), "noisy trial %d payload mismatch", tr);
+        crc_n++;
+      }
+      ch_n += rxt.chase_ok;
+      bad_n += rxt.golay_bad;
+    }
+#if DV_CHASE
+    CHECK(crc_n >= 16 && ch_n > 0, "chase2 noisy trials: only %d/%d ok (ch=%d)", crc_n, trials, ch_n);
+#endif
+    printf("threshold noise=34 (DV_CHASE=%d): %d/%d pkts CRC-ok, chase_ok=%d, golay_bad=%d\n",
+           DV_CHASE, crc_n, trials, ch_n, bad_n);
   }
 
   /* 4. Noise-only burst must decode 0 packets */

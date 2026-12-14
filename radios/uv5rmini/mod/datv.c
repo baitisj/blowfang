@@ -2,8 +2,8 @@
  * (docs/uv5rmini-fstv-plan.md, Section 10). Strictly receive-only: opens the AC695N 2.4 GHz RX
  * chain via mod/bt13_rx.h (TX never switched on), tunes LO 1.500 MHz under the carrier so the
  * 3 MS/s OFDM signal sits at exact bin +128 of the AC695N's 512-pt hardware JL_FFT (0x102000,
- * mod/hw_fft.h), decodes Golay (24,12) + CRC-16 + 4-color DXT1 128x4 strips, and blasts each
- * clean strip directly to the ST7735S RGB565 LCD via SPI1 DMA.
+ * mod/hw_fft.h), decodes Soft-Decision Chase-2 Golay (24,12) + CRC-16 + 4-color DXT1 128x4
+ * strips, and blasts each clean strip to the ST7735S RGB565 LCD via overlapped SPI1 DMA.
  *
  * Build:
  *   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/datv.c \
@@ -14,15 +14,21 @@
  *   -D DATV_CPU_MHZ=120    CPU speed via mod/cpu_clk.h (0/48/96/120; restored on exit)
  *   -D DATV_RUN_S=60       run duration in seconds
  *   -D DATV_WAIT_S=0       wait after "datv ready" (for Pluto MCW ID)
- *   -D DATV_WORDS=16384    tap burst words (16384 = 2.73 ms = 2.03x packet -> >=1 pkt/grab)
+ *   -D DATV_WORDS=16384    full acquisition burst words (flywheel grabs shrink to 8,576 words)
  *   -D DATV_HW_FFT=1       1: use JL_FFT hardware block (with startup self-test & SW fallback)
+ *   -D DATV_FLYWHEEL=1     1: T2 packet+strip flywheel (30-bit todo mask, 8,576-word grabs,
+ *                          narrow 448-word STF search, kc +- 1 CFO hint); 0: async full grabs
+ *   -D DV_CHASE=1          1: soft-decision Chase-2 Golay rescue (+2..2.5 dB); 0: hard Golay
+ *   -D DATV_AFC=1          1: steer the LO onto the carrier (mean CFO of 8 clean packets, Hz
+ *                          steps, +-40 kHz at most) and copy, not de-rotate, symbols under 366 Hz
+ *                          of CFO (DV_DEROT_MIN 2048); 0: LO fixed, every symbol de-rotated
  *   -D DATV_LCD=1          1: SPI1 DMA strip draw; 0: A->px_put fallback
+ *   -D DATV_LCD_OVERLAP=1  1: overlap 1 KB SPI1 DMA strip draw with next burst demod (0 ms draw)
  *   -D DATV_PROF=1         add "datv prof stf= fft= eq= fec=" (ms of demod per 2 s, Timer 2) lines
  *   -D DATV_DUMP=1         keep each strip's last clean DXT1 payload (+7.7 KB statics) and say them
  *                          at the end as "datv dx S Q HEX" (strip S, quarter Q: 64 bytes, 128 hex);
  *                          radios/uv5rmini/tools/fstv_lines.py makes PREFIX-datv.png of them
- *   -D DATV_DUMP_FRESH_S=0 DATV_DUMP: say only strips decoded in the last N s (0: every strip), so
- *                          a run stopped from the cable (runner "stop") shows its last step's picture
+ *   -D DATV_DUMP_FRESH_S=0 DATV_DUMP: say only strips decoded in the last N s (0: every strip)
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 #define DV_COLD __attribute__((minsize))
@@ -46,8 +52,20 @@
 #ifndef DATV_HW_FFT
 #define DATV_HW_FFT 1
 #endif
+#ifndef DATV_FLYWHEEL
+#define DATV_FLYWHEEL 1
+#endif
+#ifndef DATV_AFC
+#define DATV_AFC 1
+#endif
+#if DATV_AFC && !defined(DV_DEROT_MIN)
+#define DV_DEROT_MIN 2048
+#endif
 #ifndef DATV_LCD
 #define DATV_LCD 1
+#endif
+#ifndef DATV_LCD_OVERLAP
+#define DATV_LCD_OVERLAP DATV_LCD
 #endif
 #ifndef DATV_DUMP
 #define DATV_DUMP 0
@@ -62,6 +80,30 @@
 static const mm_api_t *A;
 #define B13_API A
 #include "bt13_rx.h"
+
+#if DATV_AFC
+/* b13_tune to lo_khz + off_hz with the fraction to the hertz (f = (N + frac / 2^24) x 24 MHz,
+   frac = rem_hz x 2^24 / 24e6 = rem_hz x 32,768 / 46,875); the same steps as b13_tune_in */
+static void datv_tune(uint32_t lo_khz, int32_t off_hz) {
+  int32_t k = off_hz / 1000, h = off_hz % 1000;
+  if (h < 0) h += 1000, k--;
+  uint32_t khz = lo_khz + (uint32_t)k;
+  uint32_t n = khz / 24000u, rem = (khz % 24000u) * 1000u + (uint32_t)h;
+  uint32_t frac = (rem / 46875u) * 32768u + ((rem % 46875u) * 32768u) / 46875u;
+  uint32_t b = b13_bank(khz / 1000u);
+  B13_WLA(11) = ((b & 0x7Fu) << 22) | 0x6526u;
+  B13_WLA(12) = ((n & 0xFFu) << 18) | 0x0377u;
+  B13_WLA(13) = frac & 0xFFFFFFu;
+  b13_comp(1);
+  B13_WLA(9) |= 0x20u;
+  B13_WLA(9) &= ~0x80u;
+  A->delay_us(15);
+  B13_WLA(9) |= 0x80u;
+  A->delay_us(150);
+  b13_comp(0);
+  A->delay_us(2000);
+}
+#endif
 #if DATV_CPU_MHZ
 #include "cpu_clk.h"
 #endif
@@ -81,7 +123,7 @@ static const mm_api_t *A;
 #include "surf_fonts.h"
 #pragma clang diagnostic pop
 
-/* ---- Timer 2 (24 MHz / 512 = 46.875 kHz, 21.33 us/tick), read only ---- */
+/* ---- Timer 2 (24 MHz / 512 = 46.875 kHz, 21.33 us/tick = exact 128 tap words/tick) ---- */
 #define T2_CNT (*(volatile uint32_t *)0x1E0604u)
 static uint32_t t2_hi, t2_last;
 static uint32_t t2_now(void) {
@@ -90,9 +132,14 @@ static uint32_t t2_now(void) {
   t2_last = c;
   return t2_hi | c;
 }
+/* 1 OFDM packet = 8,064 tap words = exact 63.000 T2 ticks = 16,128 Q8 ticks */
+#define DV_TQ_PKT (63u * 256u)
+#define DV_FW_WORDS 8576u                /* 224 lead + 8,064 pkt + 288 rear margin (1.429 ms) */
+#define DV_FW_LEAD_Q8 (224u * 2u)        /* 224 tap words = 1.75 T2 ticks before STF */
+#define DV_FW_SEARCH 448                 /* narrow STF search window when flywheel locked */
 
 /* ---- Cable logging ---- */
-static char ln_buf[200], *lp;
+static char ln_buf[224], *lp;
 static void ln_start(const char *s) { lp = mm_put(ln_buf, s); }
 static void ln_kv(const char *k, int32_t v) {
   *lp++ = ' ';
@@ -153,7 +200,6 @@ static void datv_fft_hw(int32_t *buf) {
 DV_COLD static void datv_fft_selftest(void) {
   dv_init_tables();
   hw_fft_cfg = hwfft_config(DV_N_RX, DV_LOG2_RX, 1, 0, 0);
-  /* Single complex tone at bin +37, amplitude 1024 -> SW reference first, then HW JL_FFT */
   for (int n = 0; n < DV_N_RX; n++) {
     uint32_t a = ((uint32_t)n * 37u * 2u) & 1023u;
     fft_buf[2 * n] = dv_cos1024(a) >> 5;
@@ -189,7 +235,7 @@ DV_COLD static void datv_fft_selftest(void) {
 }
 #endif
 
-/* ---- SPI1 DMA LCD strip draw ---- */
+/* ---- SPI1 DMA LCD strip draw (sync or overlapped with demod) ---- */
 #if DATV_LCD
 #define LS_CON  (*(volatile uint32_t *)0x1E1D00u)
 #define LS_BAUD (*(volatile uint32_t *)0x1E1D04u)
@@ -200,6 +246,47 @@ DV_COLD static void datv_fft_selftest(void) {
 #define LS_PND    0x8000u
 static int lcd_dma_bad;
 
+#if DATV_LCD_OVERLAP
+static int lcd_as_active;
+static uint32_t lcd_as_baud;
+static int pend_strip = -1;
+static uint8_t pend_dx[DV_PAYLOAD_BYTES];
+
+static void lcd_async_finish(void) {
+  if (!lcd_as_active) return;
+  uint32_t k = 0;
+  while (!(LS_CON & LS_PND))
+    if (++k > 2000000u) break;
+  LS_CON |= LS_CLRPND;
+  LS_BAUD = lcd_as_baud;
+  A->px_end();
+  lcd_as_active = 0;
+  if (k > 2000000u) {
+    lcd_dma_bad = 1;
+    A->say("datv lcd dma fail: px_put fallback");
+  }
+}
+
+static void lcd_async_kick(int strip_y, const uint8_t *dxt1_256) {
+  lcd_async_finish();
+  if (lcd_dma_bad) {
+    dv_dxt1_decode_strip(dxt1_256, strip_px, 0);
+    A->px_begin(0, strip_y * 4, DV_W, 4);
+    A->px_put(strip_px, 4 * DV_W);
+    A->px_end();
+    return;
+  }
+  dv_dxt1_decode_strip(dxt1_256, strip_px, 1);
+  A->px_begin(0, strip_y * 4, DV_W, 4);
+  lcd_as_baud = LS_BAUD;
+  LS_CON |= LS_CLRPND;
+  LS_CON &= ~LS_IN;
+  LS_BAUD = DATV_LCD_BAUD;
+  LS_ADR = (uint32_t)(uintptr_t)strip_px;
+  LS_CNT = sizeof strip_px;
+  lcd_as_active = 1;
+}
+#else
 static int lcd_dma(const void *out, uint32_t n) {
   uint32_t baud = LS_BAUD, k = 0;
   LS_CON |= LS_CLRPND;
@@ -214,7 +301,9 @@ static int lcd_dma(const void *out, uint32_t n) {
   return k <= 2000000u;
 }
 #endif
+#endif
 
+#if !(DATV_LCD && DATV_LCD_OVERLAP)
 static void draw_strip(int strip_y, const uint8_t *dxt1_256) {
 #if DATV_LCD
   int dma = !lcd_dma_bad;
@@ -234,6 +323,7 @@ static void draw_strip(int strip_y, const uint8_t *dxt1_256) {
   if (!dma) A->px_put(strip_px, 4 * DV_W);
   A->px_end();
 }
+#endif
 
 DV_COLD static void clear_screen(void) {
   for (int i = 0; i < 4 * DV_W; i++) strip_px[i] = 0;
@@ -296,6 +386,8 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   ln_kv("words", (int32_t)cap_words);
   ln_kv("ram", (int32_t)ram_len);
   ln_kv("hwfft", hw_fft_ok);
+  ln_kv("fw", DATV_FLYWHEEL);
+  ln_kv("chase", DV_CHASE);
 #if DATV_CPU_MHZ
   ln_kv("mhz", mhz_now);
 #endif
@@ -307,65 +399,214 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   status("2410.0 DATV SCAN");
   uint32_t khz = DATV_KHZ;
   uint32_t t_end = A->ms() + DATV_RUN_S * 1000u, t_say = A->ms() + 2000u;
-  uint32_t bursts = 0, stf_n = 0, crc_ok = 0, gbad_tot = 0, crc_said = 0;
-  uint32_t t_grab = 0, t_dsp = 0, t_draw = 0;
+  uint32_t bursts = 0, stf_n = 0, crc_ok = 0, gbad_tot = 0, ch_tot = 0, crc_said = 0;
+  uint32_t fw_hits = 0, fw_fb = 0;
+  uint32_t t_wait = 0, t_grab = 0, t_dsp = 0, t_draw = 0;
   int32_t last_cfo = 0, last_m = 0;
+  int32_t last_hb[3] = {0, 0, 0};
   int k_prev = 0, hold = 0;
+  uint32_t loops = 0;
+#if DATV_AFC
+  int32_t afc_hz = 0, afc_sum = 0, afc_n = 0;   /* LO offset now; CFO sum of clean packets */
+#endif
   uint32_t strip_mask = 0;
+  /* T2 packet & 30-strip flywheel state */
+  uint32_t phi_frame = 0, per_pkt = DV_TQ_PKT, last_pkt_t = 0;
+#if DATV_FLYWHEEL
+  uint32_t todo = (1u << DV_STRIPS) - 1u;
+#endif
+  int have_phi = 0, fw_miss = 0;
+  dv_hint_t cfo_hint = {0, 0};
 
   while ((int32_t)(A->ms() - t_end) < 0) {
     if (A->poll()) { rc = 1; break; }
-    uint32_t key = A->keys();
-    int k = (int)(key & 0xFFu);
-    if (k != k_prev && k != (int)MM_KEY_NONE) {
-      if (k == (int)MM_KEY_EXIT) break;
-      if (k == (int)MM_KEY_UP || k == (int)MM_KEY_DOWN) {
-        khz += k == (int)MM_KEY_UP ? 100u : (uint32_t)-100;
-        b13_tune(khz - DV_IF_HZ / 1000u);
+    /* A key scan costs about 0.54 ms (a tenth of a packet's demod): every 4th burst (well under
+       the image's own 100 ms scan) is often enough for EXIT, UP/DOWN and PTT */
+    if ((loops++ & 3u) == 0u) {
+      uint32_t key = A->keys();
+      int k = (int)(key & 0xFFu);
+      if (k != k_prev && k != (int)MM_KEY_NONE) {
+        if (k == (int)MM_KEY_EXIT) break;
+        if (k == (int)MM_KEY_UP || k == (int)MM_KEY_DOWN) {
+          khz += k == (int)MM_KEY_UP ? 100u : (uint32_t)-100;
+          b13_tune(khz - DV_IF_HZ / 1000u);
+#if DATV_AFC
+          afc_hz = afc_sum = afc_n = 0;
+#endif
+          have_phi = 0;
+          cfo_hint.have_kc = 0;
+        }
       }
+      k_prev = k;
+      hold = (key & MM_PTT_A) != 0;
     }
-    k_prev = k;
-    hold = (key & MM_PTT_A) != 0;
     if (hold) continue;
 
-    uint32_t tb0 = t2_now();
-    if (!b13_grab(cap, cap_words)) { rc = -2; break; }
-    t_grab += t2_now() - tb0;
+    uint32_t bw = cap_words;
+    int use_fw = 0;
+#if DATV_FLYWHEEL
+    if (have_phi && cap_words >= DV_FW_WORDS) {
+      uint32_t now = t2_now() << 8;
+      uint32_t per_frame = (uint32_t)DV_STRIPS * per_pkt;
+      int32_t min_lead = 3 * 256;
+      int32_t best_a = 0x7FFFFFFF;
+      uint32_t target = now + (uint32_t)min_lead;
+      if (!todo) todo = (1u << DV_STRIPS) - 1u;
+      for (int s = 0; s < DV_STRIPS; s++) {
+        if (!((todo >> s) & 1u)) continue;
+        uint32_t tg = phi_frame + (uint32_t)s * per_pkt - DV_FW_LEAD_Q8;
+        int32_t a = (int32_t)(tg - now);
+        while (a < min_lead) a += (int32_t)per_frame, tg += per_frame;
+        while (a >= (int32_t)per_frame + min_lead) a -= (int32_t)per_frame, tg -= per_frame;
+        if (a < best_a) best_a = a, target = tg;
+      }
+      if (best_a > 6 * (int32_t)per_pkt) {
+        /* Remaining todo strip is >8 ms away: grab the next packet boundary on air instead of idling */
+        uint32_t tg = phi_frame - DV_FW_LEAD_Q8;
+        int32_t a = (int32_t)(tg - now) % (int32_t)per_pkt;
+        while (a < min_lead) a += (int32_t)per_pkt;
+        target = now + (uint32_t)a;
+      }
+      uint32_t tw0 = t2_now();
+      while ((int32_t)((t2_now() << 8) - target) < 0) {}
+      t_wait += t2_now() - tw0;
+      bw = DV_FW_WORDS;
+      use_fw = 1;
+    }
+#endif
+
+    uint32_t ts = t2_now();
+    if (!b13_grab(cap, bw)) { rc = -2; break; }
+    t_grab += t2_now() - ts;
     bursts++;
 
-    /* Scan all complete OFDM packets inside this tap burst (1-2 packets per 16,384-word grab) */
+    /* Kick overlapped SPI1 DMA of previous CRC-clean strip right after grab completes */
+#if DATV_LCD && DATV_LCD_OVERLAP
+    if (pend_strip >= 0) {
+      uint32_t td0 = t2_now();
+      lcd_async_kick(pend_strip, pend_dx);
+      t_draw += t2_now() - td0;
+      pend_strip = -1;
+    }
+#endif
+
     int t_cur = 0;
-    while (t_cur <= (int)cap_words - DV_PKT_WORDS + DV_CP_RX) {
-      tb0 = t2_now();
-      int ok = dv_demod_packet(cap, (int)cap_words, t_cur, fft_buf, fft_fn, &dv_rx);
+    int t_stop = use_fw ? DV_FW_SEARCH : 0;
+    int got_any_stf = 0;
+    while (t_cur <= (int)bw - DV_PKT_WORDS + DV_CP_RX) {
+      uint32_t tb0 = t2_now();
+      int ok = dv_demod_packet_ex(cap, (int)bw, t_cur, t_stop, &cfo_hint, fft_buf, fft_fn, &dv_rx);
       t_dsp += t2_now() - tb0;
       if (dv_rx.stf_found) {
+        got_any_stf = 1;
         stf_n++;
         last_m = dv_rx.stf_m100;
         gbad_tot += (uint32_t)dv_rx.golay_bad;
+        ch_tot += (uint32_t)dv_rx.chase_ok;
+        last_hb[0] = dv_rx.h_band[0];
+        last_hb[1] = dv_rx.h_band[1];
+        last_hb[2] = dv_rx.h_band[2];
+        if (use_fw) fw_hits++;
       }
       if (ok) {
         crc_ok++;
         last_cfo = dv_rx.cfo_hz;
+#if DATV_AFC
+        afc_sum += dv_rx.cfo_hz;
+        afc_n++;
+#endif
+        cfo_hint.kc = dv_rx.k_cfo;
+        cfo_hint.have_kc = 1;
         strip_mask |= 1u << dv_rx.strip_y;
+#if DATV_FLYWHEEL
+        todo &= ~(1u << dv_rx.strip_y);
+#endif
+        /* Update T2 packet & frame flywheel phase (+30 Q8 ticks = measured tap start latency) */
+        uint32_t t_pkt = (ts << 8) + 30u + 2u * (uint32_t)(dv_rx.stf_pos - 32);
+        if (have_phi) {
+          int32_t d = (int32_t)(t_pkt - last_pkt_t);
+          int32_t np = (d + (int32_t)per_pkt / 2) / (int32_t)per_pkt;
+          if (np >= 4 && np <= 256) {
+            int32_t pn = d / np;
+            if (pn > (int32_t)DV_TQ_PKT - 64 && pn < (int32_t)DV_TQ_PKT + 64)
+              per_pkt = (uint32_t)((int32_t)per_pkt + (pn - (int32_t)per_pkt) / 4);
+          }
+        }
+        phi_frame = t_pkt - (uint32_t)dv_rx.strip_y * per_pkt;
+        last_pkt_t = t_pkt;
+        have_phi = 1;
+        fw_miss = 0;
 #if DATV_DUMP
         for (int i = 0; i < DV_PAYLOAD_BYTES; i++) dump_dx[dv_rx.strip_y][i] = dv_rx.pkt[4 + i];
         dump_mask |= 1u << dv_rx.strip_y;
         dump_ms[dv_rx.strip_y] = A->ms();
 #endif
-        tb0 = t2_now();
-        draw_strip(dv_rx.strip_y, dv_rx.pkt + 4);
-        t_draw += t2_now() - tb0;
+#if DATV_LCD && DATV_LCD_OVERLAP
+        if (pend_strip >= 0) {
+          uint32_t td0 = t2_now();
+          lcd_async_kick(pend_strip, pend_dx);
+          t_draw += t2_now() - td0;
+        }
+        pend_strip = dv_rx.strip_y;
+        for (int i = 0; i < DV_PAYLOAD_BYTES; i++) pend_dx[i] = dv_rx.pkt[4 + i];
+#else
+        {
+          uint32_t td0 = t2_now();
+          draw_strip(dv_rx.strip_y, dv_rx.pkt + 4);
+          t_draw += t2_now() - td0;
+        }
+#endif
+        if (use_fw) break;
         t_cur = dv_rx.stf_pos + DV_PKT_WORDS - DV_CP_RX;
       } else if (dv_rx.stf_found) {
+        if (have_phi) {
+          uint32_t t_pkt = (ts << 8) + 30u + 2u * (uint32_t)(dv_rx.stf_pos - 32);
+          int32_t err = (int32_t)(t_pkt - phi_frame) % (int32_t)per_pkt;
+          if (err > (int32_t)per_pkt / 2) err -= (int32_t)per_pkt;
+          else if (err < -(int32_t)per_pkt / 2) err += (int32_t)per_pkt;
+          phi_frame += (uint32_t)(err / 2);
+          fw_miss = 0;
+        }
+        if (use_fw) break;
         t_cur = dv_rx.stf_pos + DV_PKT_WORDS - DV_CP_RX;
       } else {
         break;
       }
     }
+    if (use_fw && !got_any_stf) {
+      fw_fb++;
+      if (++fw_miss >= 3) {
+        have_phi = 0;
+        cfo_hint.have_kc = 0;
+        fw_miss = 0;
+      }
+    }
+#if DATV_AFC
+    /* The carrier sits cfo_hz above where the LO puts it: move the LO up as much (the tap's
+       timing, and so the flywheel, does not care; a step of a bin or more drops the kc hint) */
+    if (afc_n >= 8) {
+      int32_t step = afc_sum / afc_n;
+      afc_sum = afc_n = 0;
+      if (step > 150 || step < -150) {
+        afc_hz += step;
+        if (afc_hz > 40000) afc_hz = 40000;
+        if (afc_hz < -40000) afc_hz = -40000;
+        datv_tune(khz - DV_IF_HZ / 1000u, afc_hz);
+        if (step > 8000 || step < -8000) cfo_hint.have_kc = 0;
+      }
+    }
+#endif
+
+    /* Strictly finish overlapped SPI1 DMA before A->poll(), status(), or next grab */
+#if DATV_LCD && DATV_LCD_OVERLAP
+    {
+      uint32_t td0 = t2_now();
+      lcd_async_finish();
+      t_draw += t2_now() - td0;
+    }
+#endif
 
     if ((int32_t)(A->ms() - t_say) >= 0) {
-      /* Approximate equivalent full-frame rate (x10) from CRC-clean strips/s / 30 */
       uint32_t dc = crc_ok - crc_said;
       crc_said = crc_ok;
       int32_t f10 = (int32_t)(dc * 5u / DV_STRIPS);  /* (dc / 2 s) / 30 * 10 = dc / 6 */
@@ -381,11 +622,24 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       ln_kv("cov", cov);
       ln_kv("m", last_m);
       ln_kv("cfo", last_cfo);
+#if DATV_AFC
+      ln_kv("afc", afc_hz);
+#endif
       ln_kv("gbad", (int32_t)gbad_tot);
+      ln_kv("ch", (int32_t)ch_tot);
+      ln_kv("fw", (int32_t)fw_hits);
+      ln_kv("fb", (int32_t)fw_fb);
+      lp = mm_put(lp, " hb=");
+      lp = mm_int(lp, last_hb[0]);
+      *lp++ = '/';
+      lp = mm_int(lp, last_hb[1]);
+      *lp++ = '/';
+      lp = mm_int(lp, last_hb[2]);
+      ln_kv("wait", (int32_t)(t_wait * 2133u / 100000u));
       ln_kv("grab", (int32_t)(t_grab * 2133u / 100000u));
       ln_kv("dsp", (int32_t)(t_dsp * 2133u / 100000u));
       ln_kv("draw", (int32_t)(t_draw * 2133u / 100000u));
-      t_grab = t_dsp = t_draw = 0;
+      t_wait = t_grab = t_dsp = t_draw = 0;
       ln_end();
 #if DATV_PROF
       ln_start("datv prof");
@@ -406,6 +660,10 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       status(st);
     }
   }
+#if DATV_LCD && DATV_LCD_OVERLAP
+  if (pend_strip >= 0) lcd_async_kick(pend_strip, pend_dx);
+  lcd_async_finish();
+#endif
   b13_close();
 #if DATV_CPU_MHZ
   cpu_clk_restore(A);

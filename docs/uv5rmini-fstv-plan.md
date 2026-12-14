@@ -490,3 +490,58 @@ If Step 8.1 or 8.2 finds `>= +1 dB` gain or shows `btctrler.a` beating `bt13_rx.
 
   Per packet: STF 5.4 -> 0.9 ms, FFT 5.0 -> 3.7 (the JL_FFT alone is 147 us x 13 = 1.9 ms), eq 3.1 -> 2.3, FEC 1.8 -> 0.2. **Frame rate 1.5-1.6 -> 2.6-2.7 fps** (about 82 clean strips a second), with 96% of detected packets passing CRC. On the host, a sweep of random packets, CFOs, timings and noise levels decodes the same as before. What's left in each 2 s: demod about 1,190 ms, grab 455 ms (real time: 16,384 words are 2.7 ms), draw 157 ms. Next levers: retune the Mini's LO to cancel the CFO so de-rotation can be skipped, and overlap the JL_FFT with equalization.
 - **Range** has not been measured yet (DATV has only run at gain 0). Analog color holds lock down to gain -20 at amp 0.9.
+
+---
+
+### 10b. Speed & Soft-FEC Upgrade (`dev/mini-vid-ofdm-speed`, zero Pluto TX change)
+
+*2026-12-14. Targets the `run d3a` demod bottleneck (`dsp=1,540 ms`, `grab=265 ms`, `draw=65 ms` per 2 s → ~1.1 fps, 2/3 CRC-clean, ~2 bad Golay words/pkt) while remaining **100% wire-compatible** with `tools/pluto_datv.py` on `main`.*
+
+#### What changed (`mod/datv_core.h`, `mod/datv.c`)
+1. **T2 packet + 30-strip flywheel (`DATV_FLYWHEEL=1`, default `1`):** Exploits the exact `6.000 MS/s / 46,875 Hz = 128` tap words/tick ratio (`8,064 / 128 = 63.000` T2 ticks/packet, `1,890` ticks/frame). Once locked onto any CRC-clean strip, grabs shrink from `16,384 → 8,576` words (`1.429 ms`, half the grab time), STF search narrows from `2,000 → 112` `bb4` steps (`DV_FW_SEARCH=448`), integer CFO narrows to `kc ± 1` (`4.3×` fewer LTF correlations), and a 30-bit `todo` mask prioritizes unvisited strips arriving within 6 packets (`~8 ms`) without idling when a lone strip is far away. Auto-falls back to full `16,384`-word scan after 3 consecutive misses.
+2. **Single-pass zero-recompute STF (`dv_find_stf`):** A 64-entry history ring `(rq, rpr, rpi)` computes the plateau midpoint and fractional CFO in one pass, eliminating the `33 × 64 × 2 = 4,224`-call `dv_bb4()` recomputation loop.
+3. **Zero-divide de-interleaver + LUT Golay + 4-sample block phasor:** Exploits `DV_IL_MUL = 97 = 8 × 12 + 1` (`sym++; pos += 8; ...`) to remove **4,200 software integer divisions/packet** on `pi32v2`; replaces 12-iteration Golay parity & popcount loops with 6-bit split LUTs (`320 B`, early-exit when syndrome is 0); steps the CFO phasor once per 4 samples in `dv_sym_fft` (`4×` fewer trig lookups, `< 1°` max error); removes inner divisions in the 5-bin LTF smoother (`* 6554 >> 15`), DXT1 `/ 3` (`* 10923 >> 15`), and CRC-16 (nibble LUT).
+4. **Full Soft-Decision Chase-2 Golay `(24, 12)` (`DV_CHASE=1`, default `1`):** Stores 8-bit matched-filter bit reliabilities (`dv_sym_rel[12][352]`, `4.2 KB`) during QPSK slicing. Whenever hard Golay fails (`dec < 0`, 4-bit errors) **or** flips 3 bits (catching silent 5-bit miscorrections), `dv_golay_chase2()` tests all 16 flip patterns of the 4 least-reliable bits and picks the minimum-penalty codeword (`~0.15 ms/pkt` at threshold). Verified in `mod/host/datv_host.c` at the `run d3a` noise cliff (`noise=34`, `~1.35` hard failures/pkt): **`DV_CHASE=0`: `4/20` (20%) → `DV_CHASE=1`: `20/20` (100% bit-exact CRC-ok, 32 codewords rescued)**.
+5. **Overlapped SPI1 DMA LCD draw (`DATV_LCD_OVERLAP=1`, default `DATV_LCD`):** Overlaps each `1,024`-byte strip DMA transfer with the next burst's demod (strictly finished before `A->poll()`, `status()`, and `b13_grab()`), dropping `draw` from `65 ms` toward `~0 ms`.
+6. **3-band `|H|` tilt diagnostic (`hb=lo/mid/hi`):** Logs mean LTF magnitude across lower (`-96..-33`), middle (`-32..+32`), and upper (`+33..+96`) subcarriers to expose any Mini analog IF rolloff at `+2.2..+2.6 MHz`.
+
+#### Results on the Mini (2026-12-14, gain 0, amp 0.9, `-D DATV_PROF=1`)
+
+Merged with `main` after PR #513, which had made its own demodulator speedups (1.6 -> 2.7 fps: STF metric prefilter, per-packet de-rotation table, linear coded-bit placement, small Golay/CRC tables).
+
+| Run | Build | fps | per packet: STF / FFT / eq / FEC (ms) | wait / grab / dsp per 2 s (ms) |
+|---|---|---|---|---|
+| `p2a` | `main` after #513 | 2.6-2.7 | 0.9 / 3.7 / 2.3 / 0.2 | 0 / 455 / 1,190 |
+| `g1a` | this branch as written | 2.7 | 0.3 / 3.3 / 2.5 / 1.9 | 166 / 237 / 1,331 |
+| `g2a` | combined (below) | **3.4-3.5** | 0.3 / 2.6 / 2.5 / 0.26 | 220 / 300 / 1,220 |
+
+- The flywheel works as designed: after lock, every grab is a flywheel grab (`fb=0`), grab time halves and the STF search nearly vanishes. Nearly 100% of found packets pass CRC.
+- Chase-2 is worth about 2 dB. A host sweep (random packets, CFOs and timings, 40 bursts a level) decodes 42/42 where hard Golay gets 19/42, and 20/41 where hard gets 1/41. But reading 24 reliabilities through the de-interleaver cost 1.9 ms a packet.
+- **Combined build:**
+  - the equalizer writes each hard bit and its reliability straight to its coded-bit place (k steps 2,700 mod 4,224), so Golay and Chase-2 read 24 consecutive bits (FEC 1.9 -> 0.26 ms; the host sweep decodes identically);
+  - `DATV_AFC=1` steers the LO onto the carrier with Hz-resolution retunes (`datv_tune`, `afc=` in the log, about -3.4 kHz here), and `DV_DEROT_MIN` 2,048 copies rather than de-rotates symbols with under 366 Hz of residual CFO (FFT 3.3 -> 2.6 ms);
+  - the 0.54 ms key scan runs every 4th burst.
+- Tried and dropped: running the JL_FFT beside the CPU (equalizing one symbol while the next transforms). It gave no gain; the FFT block appears to stall the CPU's memory access.
+- What's left per 2 s: demod about 1,220 ms (FFT 2.6 + eq 2.5 ms a packet), grab 300, flywheel wait 220.
+
+#### Bench test sequence (zero Pluto TX change — same `pluto_bench.py datv --amp 0.9 --gain 0`)
+
+1. **Test 10b.1 — Default fast + Chase-2 build (compare directly against `run d3a`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/datv.c \
+     --level 6 --opt 2 -o datv_fast.m5u
+   ```
+   - **Check new `datv` log fields:** `fps` (tenths), `stf`, `crc`, `cov` (target `30/30`), `gbad`, `ch` (Chase-2 rescues), `fw`/`fb` (flywheel hits/misses), `hb=lo/mid/hi`, `wait`/`grab`/`dsp`/`draw` (ms per 2 s).
+   - **Targets at gain 0, amp 0.9:** `dsp` down from `~15 ms/burst` to **`~3–4 ms/burst`**, CRC pass rate **`>90%`** (up from `~67%`), `cov = 30/30` every 2 s window, and **`~5–7+ fps`** (up from `1.1 fps`), with `draw ≈ 0 ms`.
+
+2. **Test 10b.2 — Soft-FEC & range A/B (`gain -5 / -10 / -15`):**
+   - Compare `datv_fast.m5u` (`DV_CHASE=1`) against `-D DV_CHASE=0` (`datv_hard.m5u`) at `gain -5` and `gain -10` (amp `0.9`) to measure real on-air Chase-2 dB gain (`ch=` vs `gbad=` and `crc/stf`).
+   - Check `hb=lo/mid/hi`: if `hi` is >3 dB below `lo`/`mid`, shifting `DV_IF_HZ` slightly lower (e.g., `1.25 MHz`) in a follow-up will recover additional edge-subcarrier SNR.
+
+3. **Test 10b.3 — Picture dump & live cartoon verification (`-D DATV_DUMP=1`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/datv.c \
+     --level 6 --opt 2 -D DATV_DUMP=1 -D DATV_DUMP_FRESH_S=4 -o datv_fast_dump.m5u
+   ```
+   - Verify `fstv_lines.py` produces a complete 30/30-strip `PREFIX-datv.png` with zero missing strips, and test `--video` playback to compare smooth digital motion against 9–11 fps analog color.
+
