@@ -1,14 +1,56 @@
 {
  "id": "arm-k6-dtmf-b",
- "status": "running",
- "since": "2026-12-14T17:31:42Z",
+ "who": "armed-tests",
+ "started": "2026-12-14T17:31:49Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-14T17:31:49Z",
+   "ended": "2026-12-14T17:31:51Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "arm",
+   "started": "2026-12-14T17:31:51Z",
+   "ended": "2026-12-14T17:31:52Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-14T17:31:52Z",
+   "ended": "2026-12-14T17:32:04Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "arm",
+   "started": "2026-12-14T17:32:04Z",
+   "ended": "2026-12-14T17:32:04Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-11f98bb24d9f",
+ "head": "11f98bb24d9fe5c36431e55a2ffa1ba40722ed50",
+ "ended": "2026-12-14T17:32:04Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "574b864e4c7c672e1fc983f7ee0950449da77e16",
   "path": "jobs/arm-k6-dtmf-b"
  },
  "arm": {
-  "phase": "armed",
+  "phase": "go",
   "file": "k6mod.log",
   "armed_utc": "2026-12-14T17:31:52Z",
   "line": "ARM ready name=KEYGO go=any dtmf=1 cue=0 wait_s=300",
@@ -16,8 +58,11 @@
   "go_key": "any",
   "dtmf": "1",
   "cue": "0",
-  "wait_s": "300"
+  "wait_s": "300",
+  "go_utc": "2026-12-14T17:32:04Z",
+  "via": "dtmf",
+  "waited_s": "6"
  },
  "runner_commit": "11f98bb24d9fe5c36431e55a2ffa1ba40722ed50",
- "updated": "2026-12-14T17:31:54Z"
+ "updated": "2026-12-14T17:32:08Z"
 }

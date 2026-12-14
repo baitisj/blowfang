@@ -7,3 +7,8 @@
 send: wav peak 0.700 of full scale -> 3000 Hz before pre-emphasis
 send go.wav: 9.8 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
 start 17:31:53Z
+end 17:32:03Z: 9.8 s of signal in 9.7 s (kept up)
+2026-12-14T17:32:04Z step 3 (pluto) rc=0
+2026-12-14T17:32:04Z GO 2026-12-14T17:32:04Z by dtmf after 6 s armed
+2026-12-14T17:32:04Z step 4 (arm) rc=0
+2026-12-14T17:32:04Z job arm-k6-dtmf-b done

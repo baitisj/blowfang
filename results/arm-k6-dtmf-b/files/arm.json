@@ -1,0 +1,14 @@
+{
+ "phase": "go",
+ "file": "k6mod.log",
+ "armed_utc": "2026-12-14T17:31:52Z",
+ "line": "ARM ready name=KEYGO go=any dtmf=1 cue=0 wait_s=300",
+ "name": "KEYGO",
+ "go_key": "any",
+ "dtmf": "1",
+ "cue": "0",
+ "wait_s": "300",
+ "go_utc": "2026-12-14T17:32:04Z",
+ "via": "dtmf",
+ "waited_s": "6"
+}
