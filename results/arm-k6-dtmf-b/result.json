@@ -7,6 +7,17 @@
   "commit": "574b864e4c7c672e1fc983f7ee0950449da77e16",
   "path": "jobs/arm-k6-dtmf-b"
  },
+ "arm": {
+  "phase": "armed",
+  "file": "k6mod.log",
+  "armed_utc": "2026-12-14T17:31:52Z",
+  "line": "ARM ready name=KEYGO go=any dtmf=1 cue=0 wait_s=300",
+  "name": "KEYGO",
+  "go_key": "any",
+  "dtmf": "1",
+  "cue": "0",
+  "wait_s": "300"
+ },
  "runner_commit": "11f98bb24d9fe5c36431e55a2ffa1ba40722ed50",
- "updated": "2026-12-14T17:31:42Z"
+ "updated": "2026-12-14T17:31:54Z"
 }

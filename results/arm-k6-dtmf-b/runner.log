@@ -1,0 +1,9 @@
+2026-12-14T17:31:49Z job arm-k6-dtmf-b by armed-tests, checkout /home/baitisj/blowfang-work/worktrees/inbox-11f98bb24d9f at 11f98bb24d9fe5c36431e55a2ffa1ba40722ed50
+2026-12-14T17:31:49Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-11f98bb24d9f/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-11f98bb24d9f/c/k6/mod/keygo.c -D KEYGO_WAIT_MS=300000 --log /home/baitisj/blowfang-work/runs/queue/arm-k6-dtmf-b/k6mod.log --seconds 400
+2026-12-14T17:31:51Z step 1 (mod.run) rc=0
+2026-12-14T17:31:52Z ARMED 2026-12-14T17:31:52Z: KEYGO waits for its go (key any, DTMF 1)
+2026-12-14T17:31:52Z step 2 (arm) rc=0
+2026-12-14T17:31:52Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-11f98bb24d9f/tools/pluto_bench.py --as armed-tests send /home/baitisj/blowfang-work/runs/inbox/arm-k6-dtmf-b/go.wav --hz 440850000 --peak 3000 --gain -40
+send: wav peak 0.700 of full scale -> 3000 Hz before pre-emphasis
+send go.wav: 9.8 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 17:31:53Z
