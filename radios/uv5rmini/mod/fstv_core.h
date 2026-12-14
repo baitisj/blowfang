@@ -241,8 +241,11 @@ __attribute__((unused)) static void fv_sync(const uint16_t *env, int n, fv_sync_
   for (k = 0; k < FV_PROF; k++) prof[k] = 0;
   for (int i = 0;; i++) {                /* line i at i x 190.5 samples */
     int st = (i * FV_LINE_H) >> 1;
-    if (st + FV_PROF > n) break;
-    for (k = 0; k < FV_PROF; k++) prof[k] += env[st + k];
+    if (st + FV_PROF + 1 > n) break;
+    if (i & 1)                           /* odd lines start half a sample later: the mean of two */
+      for (k = 0; k < FV_PROF; k++) prof[k] += ((uint32_t)env[st + k] + env[st + k + 1] + 1u) >> 1;
+    else
+      for (k = 0; k < FV_PROF; k++) prof[k] += env[st + k];
     lines++;
   }
   s->ok = 0;
