@@ -1,0 +1,53 @@
+{
+ "id": "mini-13cm-vid-p1a",
+ "who": "fstv",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop",
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:datv_prof.m5u",
+   "sha256": "3307d49d4d741b7f88cd5eb11b8a13b450e4926c4793dab3a6db4e3da972382c",
+   "seconds": 150,
+   "timeout": 190,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "datv ready",
+   "seconds": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "datv",
+    "--hz",
+    "2410000000",
+    "--gain",
+    "0",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "60"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "datv end",
+   "seconds": 90,
+   "continue_on_error": true
+  }
+ ]
+}
