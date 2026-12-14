@@ -43,3 +43,4 @@
 2026-12-14T22:36:56Z step 2 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
 2026-12-14T22:36:56Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e8bbf551eaad/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-v3c/datv_v3a.m5u 2350
 2026-12-14T22:36:58Z step 3 (mini.system) rc=0
+2026-12-14T22:38:11Z ARMED 2026-12-14T22:38:11Z: DATV waits for its go (key UP, DTMF 1)
