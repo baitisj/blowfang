@@ -150,8 +150,9 @@ FISH_PNG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fstv_fish.p
 
 @functools.lru_cache(maxsize=1)
 def fish_rgb():
-    """the Blowfang fish for the color card: 60 x 48 RGB on black, rendered from the project's
-    vector fish (tools/fstv_fish.png, written by pluto_fstv_rx.write_png: 8-bit RGB, filter 0)"""
+    """the Blowfang fish for the color card: 60 x 48 RGB, cut from the logo (docs/img/
+    blowfang-logo.jpg, the fish and its water) and area-averaged (tools/fstv_fish.png, written by
+    pluto_fstv_rx.write_png: 8-bit RGB, filter 0)"""
     with open(FISH_PNG, "rb") as f:
         png = f.read()
     if png[:8] != b"\x89PNG\r\n\x1a\n":
