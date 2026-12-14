@@ -1,5 +1,6 @@
 """tools/bench_runner.py: the job checks (the bench rules in code), the queue, and a run against a
 fake rig and stand-in commands (no rigctld, no radios, no serial port)."""
+import datetime
 import importlib.util
 import json
 import os
@@ -654,8 +655,8 @@ def test_arm_waits_for_the_go_and_stamps_the_times(work, monkeypatch):
     monkeypatch.setattr(br, "command", fake_command({"pluto": [sys.executable, "-c", "print('sent')"]}))
     rd = work / "rd"
     rd.mkdir()
-    later(rd / "mini-system.out", "16:00:01.100 ARM ready name=FSTV go=UP dtmf=1 cue=0 wait_s=1800",
-          "16:00:02.300 ARM go via=key s=1")
+    later(rd / "mini-system.out", "ARM ready name=FSTV go=UP dtmf=1 cue=0 wait_s=1800",
+          "ARM go via=key s=1")
     j = job("a", {"do": "arm", "file": "mini-system.out", "seconds": 60}, {"do": "pluto", "args": ["quiet"]})
     res = br.run_job(j, str(rd), Rig())
     assert res["status"] == "done", res
@@ -664,6 +665,29 @@ def test_arm_waits_for_the_go_and_stamps_the_times(work, monkeypatch):
     assert a["armed_utc"] <= a["go_utc"] and a["next"]["do"] == "pluto quiet" and 0 <= a["go_to_next_s"] <= 2
     log = open(rd / "runner.log").read()
     assert "ARMED " in log and "GO " in log and "sent" in log
+
+
+def test_arm_takes_the_go_from_the_radios_own_clock(work):
+    """the hands-free go (arm-mini-dtmf-b, 12-14): the Pluto step sent DTMF 1 and the module said its
+    go during that step, 5 s before the next arm step read it. arm.json keeps the line's own time"""
+    rd = work / "rd"
+    rd.mkdir()
+    ctx = br.Ctx(job("a"), str(rd))
+    out = rd / "mini-system.out"
+    out.write_text("   module 17:32:36.667: ARM ready name=ARMGO go=UP dtmf=1 cue=1 wait_s=600\n")
+    now = datetime.datetime(2026, 12, 14, 17, 32, 40)
+    assert br.arm_line_utc(out.read_text(), out.read_text().index("ARM"), now) == "2026-12-14T17:32:36Z"
+    assert br.arm_step(ctx, {"do": "arm", "file": "mini-system.out", "until": "ready"}) == (0, None)
+    with open(out, "a") as f:
+        f.write("   module 17:32:41.982: ARM go via=dtmf s=5\n")
+    assert br.arm_step(ctx, {"do": "arm", "file": "mini-system.out", "seconds": 10}) == (0, None)
+    a = json.load(open(rd / "arm.json"))
+    assert a["go_utc"][11:] == "17:32:41Z" and a["via"] == "dtmf" and a["seen_utc"] >= a["go_utc"]
+    # a line with no clock: the ready time plus the module's own count
+    assert br.arm_line_utc("K6 MOD say ARM go via=key s=3", 11, now) is None
+    assert br.arm_after("2026-12-14T17:31:52Z", "6") == "2026-12-14T17:31:58Z"
+    # just after midnight, a line from before it is yesterday's
+    assert br.arm_line_utc("23:59:58Z ARM go", 10, datetime.datetime(2026, 12, 15, 0, 0, 3)) == "2026-12-14T23:59:58Z"
 
 
 def test_arm_no_go_sends_nothing(work, monkeypatch):
