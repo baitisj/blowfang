@@ -13,6 +13,9 @@
  *   -D DATV_KHZ=2410000    carrier frequency in kHz
  *   -D DATV_CPU_MHZ=120    CPU speed via mod/cpu_clk.h (0/48/96/120; restored on exit)
  *   -D DATV_RUN_S=60       run duration in seconds
+ *   -D DATV_ARM=0          1: arm first (docs/armed-tests.md, mod/arm_mini.h): DATV / ARMED / PRESS UP /
+ *                          OR DTMF 1, backlight flashing, up to DATV_ARM_S (1,800 s); the go starts the
+ *                          receiver and its "datv ready" line (a job's Pluto send waits for it)
  *   -D DATV_WAIT_S=0       wait after "datv ready" (for Pluto MCW ID)
  *   -D DATV_WORDS=16384    full acquisition burst words (flywheel grabs shrink to 8,576 words)
  *   -D DATV_HW_FFT=1       1: use JL_FFT hardware block (with startup self-test & SW fallback)
@@ -22,6 +25,16 @@
  *   -D DATV_AFC=1          1: steer the LO onto the carrier (mean CFO of 8 clean packets, Hz
  *                          steps, +-40 kHz at most) and copy, not de-rotate, symbols under 366 Hz
  *                          of CFO (DV_DEROT_MIN 2048); 0: LO fixed, every symbol de-rotated
+ *   -D DATV_STREAM=1       1: start the tap and demodulate the burst while it fills (each step
+ *                          waits for its samples by Timer 2: grab and demod overlap); 0: grab, then demod
+ *   -D DV_DEC2=1           1: half-band filter + halve each symbol to 3 MS/s, 256-point FFT (same
+ *                          bins, about half the FFT time); 0: 512-point FFT at 6 MS/s
+ *   -D DATV_SPITEST=0      1: the tap-corruption test (needs DATV_STREAM, DATV_LCD_OVERLAP): bursts take
+ *                          turns at mode 0 (the LCD idle while the tap runs), 1 (a strip by SPI1 DMA
+ *                          during the tap) and 2 (the same bytes by the CPU, SPI1_BUF byte by byte);
+ *                          the picture is not drawn; "datv spi mode=M b= stf= crc= m= gbad= tap_us="
+ *                          per mode every 2 s. Corrupt in 1 only: the DMAs collide; in 1 and 2: the
+ *                          SPI lines couple into the 2.4 GHz front end
  *   -D DATV_LCD=1          1: SPI1 DMA strip draw; 0: A->px_put fallback
  *   -D DATV_LCD_OVERLAP=1  1: overlap 1 KB SPI1 DMA strip draw with next burst demod (0 ms draw)
  *   -D DATV_PROF=1         add "datv prof stf= fft= eq= fec= ltf=" lines: ms of demod per 2 s (Timer 2);
@@ -41,6 +54,12 @@
 #endif
 #ifndef DATV_CPU_MHZ
 #define DATV_CPU_MHZ 120
+#endif
+#ifndef DATV_ARM
+#define DATV_ARM 0
+#endif
+#ifndef DATV_ARM_S
+#define DATV_ARM_S 1800u
 #endif
 #ifndef DATV_RUN_S
 #define DATV_RUN_S 60u
@@ -63,6 +82,15 @@
 #if DATV_AFC && !defined(DV_DEROT_MIN)
 #define DV_DEROT_MIN 2048
 #endif
+#ifndef DATV_STREAM
+#define DATV_STREAM 1
+#endif
+#ifndef DATV_SPITEST
+#define DATV_SPITEST 0
+#endif
+#ifndef DV_DEC2
+#define DV_DEC2 1
+#endif
 #ifndef DATV_LCD
 #define DATV_LCD 1
 #endif
@@ -80,8 +108,14 @@
 #endif
 
 static const mm_api_t *A;
+#if DATV_ARM
+#include "arm_mini.h"
+#endif
 #define B13_API A
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-function"   /* DATV_STREAM runs the tap itself */
 #include "bt13_rx.h"
+#pragma clang diagnostic pop
 
 #if DATV_AFC
 /* b13_tune to lo_khz + off_hz with the fraction to the hertz (f = (N + frac / 2^24) x 24 MHz,
@@ -119,6 +153,10 @@ static void datv_tune(uint32_t lo_khz, int32_t off_hz) {
 #define DV_PROF_NOW() (*(volatile uint32_t *)0x1E0604u & 0xFFFFu)
 #define DV_PROF_MASK 0xFFFFu
 #endif
+#if DATV_STREAM
+static void dv_need(int t);
+#define DV_NEED(t) dv_need(t)
+#endif
 #include "datv_core.h"
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-const-variable"
@@ -134,6 +172,26 @@ static uint32_t t2_now(void) {
   t2_last = c;
   return t2_hi | c;
 }
+#if DATV_STREAM
+/* The tap fills the burst in real time from its start (T2 Q8 ticks: the tick read just before the
+   kick, + 1 tick for that read's floor, + 30 = the measured start latency), 2 Q8 ticks a word. A
+   step that needs forward-time samples 0..t-1 waits until the tick count (a floor) says the last
+   of them has landed, with 64 more Q8 ticks (32 words) to spare, or until the tap says done */
+static uint32_t dv_tap_q8;
+static int dv_tap_nw;
+static uint32_t dv_need_ticks;
+static int dv_lcd_due;
+static void dv_tap_done(void);
+static void dv_need(int t) {
+  if (dv_lcd_due && B13_TAP <= 0xFFFFu) dv_tap_done();
+  if (t > dv_tap_nw) t = dv_tap_nw;
+  uint32_t due = dv_tap_q8 + 2u * (uint32_t)t + 64u;
+  if ((int32_t)((t2_now() << 8) - due) >= 0) return;
+  uint32_t t0 = t2_now();
+  while ((int32_t)((t2_now() << 8) - due) < 0 && B13_TAP > 0xFFFFu) {}
+  dv_need_ticks += t2_now() - t0;
+}
+#endif
 /* 1 OFDM packet = 8,064 tap words = exact 63.000 T2 ticks = 16,128 Q8 ticks */
 #define DV_TQ_PKT (63u * 256u)
 #define DV_FW_WORDS 8576u                /* 224 lead + 8,064 pkt + 288 rear margin (1.429 ms) */
@@ -187,7 +245,7 @@ DV_COLD static void dump_say(void) {
 }
 #endif
 
-/* ---- Hardware JL_FFT wrapper + startup self-test against dv_fft512_sw ---- */
+/* ---- Hardware JL_FFT wrapper + startup self-test against dv_fft_sw ---- */
 static int hw_fft_ok;
 #if DATV_HW_FFT
 static uint32_t hw_fft_cfg;
@@ -198,21 +256,21 @@ static void datv_fft_hw(int32_t *buf) {
     hw_fft_ok = 0;
     A->say("datv fft hw lost: sw fallback");
   }
-  dv_fft512_sw(buf);
+  dv_fft_sw(buf);
 }
 
 DV_COLD static void datv_fft_selftest(void) {
   dv_init_tables();
-  hw_fft_cfg = hwfft_config(DV_N_RX, DV_LOG2_RX, 1, 0, 0);
-  for (int n = 0; n < DV_N_RX; n++) {
-    uint32_t a = ((uint32_t)n * 37u * 2u) & 1023u;
+  hw_fft_cfg = hwfft_config(DV_N_FFT, DV_LOG2_FFT, 1, 0, 0);
+  for (int n = 0; n < DV_N_FFT; n++) {
+    uint32_t a = ((uint32_t)n * 37u * (1024u / DV_N_FFT)) & 1023u;
     fft_buf[2 * n] = dv_cos1024(a) >> 5;
     fft_buf[2 * n + 1] = dv_sin1024(a) >> 5;
   }
-  dv_fft512_sw(fft_buf);
+  dv_fft_sw(fft_buf);
   int32_t sw_re = fft_buf[2 * 37];
-  for (int n = 0; n < DV_N_RX; n++) {
-    uint32_t a = ((uint32_t)n * 37u * 2u) & 1023u;
+  for (int n = 0; n < DV_N_FFT; n++) {
+    uint32_t a = ((uint32_t)n * 37u * (1024u / DV_N_FFT)) & 1023u;
     fft_buf[2 * n] = dv_cos1024(a) >> 5;
     fft_buf[2 * n + 1] = dv_sin1024(a) >> 5;
   }
@@ -222,7 +280,7 @@ DV_COLD static void datv_fft_selftest(void) {
   int best = 0;
   int32_t best_m = -1;
   if (!rc) {
-    for (int k = 0; k < DV_N_RX; k++) {
+    for (int k = 0; k < DV_N_FFT; k++) {
       int32_t m = dv_abs(fft_buf[2 * k]) + dv_abs(fft_buf[2 * k + 1]);
       if (m > best_m) best_m = m, best = k;
     }
@@ -290,6 +348,37 @@ static void lcd_async_kick(int strip_y, const uint8_t *dxt1_256) {
   LS_CNT = sizeof strip_px;
   lcd_as_active = 1;
 }
+#if DATV_STREAM
+/* The tap is done: the last clean strip's DMA may start (its DXT1 decode counts as dsp) */
+static void dv_tap_done(void) {
+  dv_lcd_due = 0;
+  if (pend_strip < 0) return;
+  lcd_async_kick(pend_strip, pend_dx);
+  pend_strip = -1;
+}
+#endif
+#if DATV_SPITEST
+#define LS_BUF (*(volatile uint32_t *)0x1E1D08u)
+/* mode 2: strip_px's 1,024 bytes to the panel by the CPU at the DMA's baud (the same SPI1 lines and
+   clock, no DMA) */
+static void spi_cpu_strip(int strip_y) {
+  A->px_begin(0, strip_y * 4, DV_W, 4);
+  uint32_t baud = LS_BAUD;
+  LS_CON |= LS_CLRPND;
+  LS_CON &= ~LS_IN;
+  LS_BAUD = DATV_LCD_BAUD;
+  const uint8_t *b = (const uint8_t *)strip_px;
+  for (uint32_t i = 0; i < sizeof strip_px; i++) {
+    LS_BUF = b[i];
+    uint32_t k = 0;
+    while (!(LS_CON & LS_PND))
+      if (++k > 20000u) break;
+    LS_CON |= LS_CLRPND;
+  }
+  LS_BAUD = baud;
+  A->px_end();
+}
+#endif
 #else
 static int lcd_dma(const void *out, uint32_t n) {
   uint32_t baud = LS_BAUD, k = 0;
@@ -307,6 +396,9 @@ static int lcd_dma(const void *out, uint32_t n) {
 #endif
 #endif
 
+#if DATV_STREAM && !(DATV_LCD && DATV_LCD_OVERLAP)
+static void dv_tap_done(void) { dv_lcd_due = 0; }
+#endif
 #if !(DATV_LCD && DATV_LCD_OVERLAP)
 static void draw_strip(int strip_y, const uint8_t *dxt1_256) {
 #if DATV_LCD
@@ -368,6 +460,21 @@ static int stop_asked(void) { return A->poll() != 0 || (A->keys() & 0xFFu) == MM
 DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   int rc = 0;
   A = api;
+#if DATV_ARM
+  {
+    arm_t a;
+    arm_cfg_t c;
+    c.name = "DATV";
+    c.wait_s = DATV_ARM_S;
+    c.hz = 440850000u;
+    c.dtmf = 1;
+    c.clear_dbm = 0;
+    c.cue = 0;
+    c.cable_out = 0;
+    arm_init(&a, api);
+    if (arm_go(&a, &c) == ARM_NO) return -3;      /* nothing of the test has run */
+  }
+#endif
   cap = (uint32_t *)(((uintptr_t)ram + 7u) & ~(uintptr_t)7u);
   cap_words = (ram_len - 8u) / 4u;
   if (cap_words > DATV_WORDS) cap_words = DATV_WORDS;
@@ -378,9 +485,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   dv_init_tables();
 #if DATV_HW_FFT
   datv_fft_selftest();
-  dv_fft512_fn fft_fn = hw_fft_ok ? datv_fft_hw : dv_fft512_sw;
+  dv_fft512_fn fft_fn = hw_fft_ok ? datv_fft_hw : dv_fft_sw;
 #else
-  dv_fft512_fn fft_fn = dv_fft512_sw;
+  dv_fft512_fn fft_fn = dv_fft_sw;
 #endif
   b13_open();
   b13_tune(DATV_KHZ - DV_IF_HZ / 1000u);
@@ -406,6 +513,12 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   uint32_t bursts = 0, stf_n = 0, crc_ok = 0, gbad_tot = 0, ch_tot = 0, crc_said = 0;
   uint32_t fw_hits = 0, fw_fb = 0;
   uint32_t t_wait = 0, t_grab = 0, t_dsp = 0, t_draw = 0;
+#if DATV_SPITEST
+  uint32_t sp_b[3] = {0, 0, 0}, sp_stf[3] = {0, 0, 0}, sp_crc[3] = {0, 0, 0};
+  uint32_t sp_m[3] = {0, 0, 0}, sp_gbad[3] = {0, 0, 0}, sp_tap[3] = {0, 0, 0};
+  int sp_mode = 0;
+  for (int i = 0; i < DV_PAYLOAD_BYTES; i++) pend_dx[i] = (uint8_t)(i & 3 ? 0x55 : 0xF8);
+#endif
 #if DATV_PROF
   uint32_t t_poll = 0, t_say2 = 0;
 #endif
@@ -489,12 +602,37 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
 
     uint32_t ts = t2_now();
+#if DATV_STREAM
+    /* Start the tap and demodulate behind it (dv_need) */
+    B13_DST = (uint32_t)(uintptr_t)cap;
+    B13_TAP = (bw << 16) | 1u;
+    dv_tap_q8 = (ts << 8) + 256u + 30u;
+    dv_tap_nw = (int)bw;
+#if DATV_SPITEST
+    /* the test's SPI traffic during the tap, then the tap's whole length (T2 ticks, a floor) */
+    sp_mode = (int)(bursts % 3u);
+    if (sp_mode == 1) lcd_async_kick(15, pend_dx);
+    else if (sp_mode == 2) {
+      dv_dxt1_decode_strip(pend_dx, strip_px, 1);
+      spi_cpu_strip(15);
+    }
+    while (B13_TAP > 0xFFFFu) {}
+    sp_tap[sp_mode] += t2_now() - ts;
+    lcd_async_finish();
+    sp_b[sp_mode]++;
+#endif
+#else
     if (!b13_grab(cap, bw)) { rc = -2; break; }
     t_grab += t2_now() - ts;
+#endif
     bursts++;
 
-    /* Kick overlapped SPI1 DMA of previous CRC-clean strip right after grab completes */
-#if DATV_LCD && DATV_LCD_OVERLAP
+    /* Kick overlapped SPI1 DMA of previous CRC-clean strip right after grab completes (with
+       DATV_STREAM, dv_need kicks it once the tap is done: the two DMAs at once corrupt the tap,
+       run e7a) */
+#if DATV_LCD && DATV_LCD_OVERLAP && DATV_STREAM
+    dv_lcd_due = pend_strip >= 0;
+#elif DATV_LCD && DATV_LCD_OVERLAP
     if (pend_strip >= 0) {
       uint32_t td0 = t2_now();
       lcd_async_kick(pend_strip, pend_dx);
@@ -508,8 +646,20 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     int got_any_stf = 0;
     while (t_cur <= (int)bw - DV_PKT_WORDS + DV_CP_RX) {
       uint32_t tb0 = t2_now();
+#if DATV_STREAM
+      uint32_t nt0 = dv_need_ticks;
+#endif
       int ok = dv_demod_packet_ex(cap, (int)bw, t_cur, t_stop, &cfo_hint, fft_buf, fft_fn, &dv_rx);
       t_dsp += t2_now() - tb0;
+#if DATV_STREAM
+      t_dsp -= dv_need_ticks - nt0;      /* waits for the tap are grab time */
+      t_grab += dv_need_ticks - nt0;
+#endif
+#if DATV_SPITEST
+      if (dv_rx.stf_found) sp_stf[sp_mode]++, sp_m[sp_mode] += (uint32_t)dv_rx.stf_m100,
+                           sp_gbad[sp_mode] += (uint32_t)dv_rx.golay_bad;
+      if (ok) sp_crc[sp_mode]++;
+#endif
       if (dv_rx.stf_found) {
         got_any_stf = 1;
         stf_n++;
@@ -557,6 +707,10 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #if DATV_LCD && DATV_LCD_OVERLAP
         if (pend_strip >= 0) {
           uint32_t td0 = t2_now();
+#if DATV_STREAM
+          while (B13_TAP > 0xFFFFu) {}
+          dv_lcd_due = 0;
+#endif
           lcd_async_kick(pend_strip, pend_dx);
           t_draw += t2_now() - td0;
         }
@@ -586,6 +740,16 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
         break;
       }
     }
+#if DATV_STREAM
+    /* The tap's end (before a retune, the LCD's DMA, A->poll or the next grab) */
+    {
+      uint32_t tg0 = t2_now();
+      uint32_t spin = 0;
+      while (B13_TAP > 0xFFFFu && ++spin < 2000000u) {}
+      t_grab += t2_now() - tg0;
+      if (B13_TAP > 0xFFFFu) { rc = -2; break; }
+    }
+#endif
     if (use_fw && !got_any_stf) {
       fw_fb++;
       if (++fw_miss >= 3) {
@@ -610,6 +774,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     }
 #endif
 
+#if DATV_SPITEST
+    pend_strip = -1;                     /* the test draws only its own strip */
+#endif
     /* Strictly finish overlapped SPI1 DMA before A->poll(), status(), or next grab */
 #if DATV_LCD && DATV_LCD_OVERLAP
     {
@@ -657,6 +824,20 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       ln_kv("draw", (int32_t)(t_draw * 2133u / 100000u));
       t_wait = t_grab = t_dsp = t_draw = 0;
       ln_end();
+#if DATV_SPITEST
+      for (int md = 0; md < 3; md++) {
+        ln_start("datv spi");
+        ln_kv("mode", md);
+        ln_kv("b", (int32_t)sp_b[md]);
+        ln_kv("stf", (int32_t)sp_stf[md]);
+        ln_kv("crc", (int32_t)sp_crc[md]);
+        ln_kv("m", sp_stf[md] ? (int32_t)(sp_m[md] / sp_stf[md]) : 0);
+        ln_kv("gbad", (int32_t)sp_gbad[md]);
+        ln_kv("tap_us", sp_b[md] ? (int32_t)(sp_tap[md] * 2133u / 100u / sp_b[md]) : 0);
+        ln_end();
+        sp_b[md] = sp_stf[md] = sp_crc[md] = sp_m[md] = sp_gbad[md] = sp_tap[md] = 0;
+      }
+#endif
 #if DATV_PROF
       ln_start("datv prof");
       ln_kv("stf", (int32_t)(dv_prof[0] * 2133u / 100000u));

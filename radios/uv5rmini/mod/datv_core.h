@@ -46,6 +46,23 @@ static uint32_t dv_prof[5];             /* [4]: the LTF + channel part of [2] */
 #define DV_CP_RX 64
 #define DV_SYM_RX (DV_N_RX + DV_CP_RX)       /* 576 tap words = 96.000 us */
 #define DV_CENTER_BIN 128                    /* +1.500 MHz = fs/4 */
+/* DV_DEC2 1: each symbol's 512 tap words are mixed down 1.5 MHz, half-band filtered
+   [-1 0 9 16 9 0 -1] / 32 and halved to 256 at 3 MS/s, then mixed up fs/2, so a 256-point FFT
+   puts subcarrier sc in the same bin 128 + sc (same 11.719 kHz bins) at about half the FFT
+   cost. With x the tap at 6 MS/s, all of that is
+     w[m] = (16 x[2m] + j (9 (x[2m-1] - x[2m+1]) + x[2m-3] - x[2m+3])) / 4
+   The filter lets in some noise and image from outside +-1.5 MHz at the band edges (white noise:
+   -0.36 dB at +-1.125 MHz, -0.04 dB on average) */
+#ifndef DV_DEC2
+#define DV_DEC2 0
+#endif
+#if DV_DEC2
+#define DV_N_FFT 256
+#define DV_LOG2_FFT 8
+#else
+#define DV_N_FFT 512
+#define DV_LOG2_FFT 9
+#endif
 #define DV_N_DATA_SYMS 12
 #define DV_PKT_SYMS (2 + DV_N_DATA_SYMS)     /* 14 symbols */
 #define DV_PKT_WORDS (DV_PKT_SYMS * DV_SYM_RX) /* 8,064 tap words = 1.344 ms */
@@ -186,23 +203,23 @@ static inline int32_t dv_mulq15(int32_t a, int32_t w) {
   return hi * w + ((lo * w) >> 15);
 }
 
-DV_SMALL static void dv_fft512_sw(int32_t *x) {
+DV_SMALL static void dv_fft_sw_n(int32_t *x, int n, int log2n) {
   if (!dv_tables_ready) dv_init_tables();
-  for (uint16_t i = 0; i < DV_N_RX; i++) {
+  for (uint16_t i = 0; i < (uint16_t)n; i++) {
     uint16_t j = 0, v = i;
-    for (int b = 0; b < DV_LOG2_RX; b++) j = (uint16_t)((j << 1) | (v & 1u)), v >>= 1;
+    for (int b = 0; b < log2n; b++) j = (uint16_t)((j << 1) | (v & 1u)), v >>= 1;
     if (j > i) {
       int32_t t0 = x[2 * i], t1 = x[2 * i + 1];
       x[2 * i] = x[2 * j], x[2 * i + 1] = x[2 * j + 1];
       x[2 * j] = t0, x[2 * j + 1] = t1;
     }
   }
-  for (int len = 2; len <= DV_N_RX; len <<= 1) {
+  for (int len = 2; len <= n; len <<= 1) {
     int half = len >> 1;
     uint32_t step = 1024u / (uint32_t)len;
     for (int k = 0; k < half; k++) {
       int32_t wr = dv_cos1024(step * (uint32_t)k), wi = -dv_sin1024(step * (uint32_t)k);
-      for (int s = 0; s < DV_N_RX; s += len) {
+      for (int s = 0; s < n; s += len) {
         int32_t *a = x + 2 * (s + k), *b = x + 2 * (s + k + half);
         int32_t tr = dv_mulq15(b[0], wr) - dv_mulq15(b[1], wi);
         int32_t ti = dv_mulq15(b[0], wi) + dv_mulq15(b[1], wr);
@@ -212,6 +229,10 @@ DV_SMALL static void dv_fft512_sw(int32_t *x) {
     }
   }
 }
+
+__attribute__((unused)) static void dv_fft512_sw(int32_t *x) { dv_fft_sw_n(x, 512, 9); }
+/* the receiver's FFT (DV_N_FFT points) in software */
+static void dv_fft_sw(int32_t *x) { dv_fft_sw_n(x, DV_N_FFT, DV_LOG2_FFT); }
 
 /* ---- Nibble-table CRC-16/CCITT (poly 0x1021, init 0xFFFF) ---- */
 static uint16_t dv_crc16(const uint8_t *data, int len) {
@@ -386,6 +407,12 @@ static inline int32_t dv_metric_q10(int32_t pr, int32_t pi, int32_t rr) {
 /* Single-pass Schmidl-Cox STF search over forward-time tap window [t_start .. t_limit].
    Keeps a 64-entry history ring of (q, pr, pi) so plateau midpoint refinement requires ZERO
    extra dv_bb4() recomputations (~50x faster in flywheel mode, ~3x faster in full scan). */
+/* A receiver that demodulates while its tap is still filling the burst (datv.c DATV_STREAM)
+   defines this to wait until forward-time samples 0..t-1 are in; the host test has the whole burst */
+#ifndef DV_NEED
+#define DV_NEED(t) ((void)0)
+#endif
+
 __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int t_start, int t_limit,
                                                  int *stf_pos, int32_t *dph_frac, int *m100) {
   const uint32_t *wp = w + nw - 1;
@@ -393,6 +420,7 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
   int m_end = t_limit >> 2;
   if (m_end + 128 > (nw >> 2)) m_end = (nw >> 2) - 128;
   if (m_end <= m0) return 0;
+  DV_NEED((m_end + 128) << 2);
   int16_t br[128], bi[128];
   int16_t rq[64];
   int32_t rpr[64], rpi[64];
@@ -430,7 +458,12 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
     pr += a1 * u + b1 * v;
     pi += a1 * v - b1 * u;
     rr += (a1 * a1 + b1 * b1 + u * u + v * v) >> 1;
-    int q = dv_metric_q10(pr, pi, rr);
+    /* The exact metric (shifts + a divide) only where |P| >= 0.4 R: |P| ~ max + 3/8 min is at least
+       0.97 |P|, so a skipped place has M < 0.17, under both the 0.25 detection bar and the
+       plateau's 0.8 x best (|P| <= 2^27: 5 x |P| cannot overflow) */
+    int32_t pa = dv_abs(pr), pb = dv_abs(pi);
+    int32_t pm = pa > pb ? pa + ((3 * pb) >> 3) : pb + ((3 * pa) >> 3);
+    int q = 5 * pm >= 2 * rr ? dv_metric_q10(pr, pi, rr) : 0;
     rq[m & 63] = (int16_t)q;
     rpr[m & 63] = pr >> 6;
     rpi[m & 63] = pi >> 6;
@@ -484,15 +517,41 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
 static void dv_sym_fft(const uint32_t *wp, int t0, uint32_t ph_start, int32_t dph_frac,
                        int32_t *fft_buf, dv_fft512_fn fft512) {
   const uint32_t *q = wp - t0;
+  DV_NEED(t0 + DV_N_RX + 2 * DV_DEC2);
+#if DV_DEC2
   if (dph_frac > -DV_DEROT_MIN && dph_frac < DV_DEROT_MIN) {
-    for (int n = 0; n < DV_N_RX; n++) {
-      uint32_t wv = q[-n];
-      fft_buf[2 * n] = dv_i(wv);
-      fft_buf[2 * n + 1] = -dv_q(wv);   /* forward time: Q negated from backwards tap */
+    /* odd samples x[2m-3], x[2m-1], x[2m+1] ride in registers (x[-3], x[-1]: the CP's end) */
+    int32_t ar = dv_i(q[3]), ai = -dv_q(q[3]), br = dv_i(q[1]), bi = -dv_q(q[1]);
+    int32_t cr = dv_i(q[-1]), ci = -dv_q(q[-1]);
+    int32_t *d = fft_buf;
+    for (int m = 0; m < DV_N_FFT; m++, q -= 2, d += 2) {
+      uint32_t w0 = q[0], w3 = q[-3];
+      int32_t er = dv_i(w3), ei = -dv_q(w3);
+      d[0] = (16 * dv_i(w0) - (9 * (bi - ci) + ai - ei)) >> 2;
+      d[1] = (-16 * dv_q(w0) + (9 * (br - cr) + ar - er)) >> 2;
+      ar = br, ai = bi, br = cr, bi = ci, cr = er, ci = ei;
     }
     fft512(fft_buf);
     return;
   }
+#else
+  if (dph_frac > -DV_DEROT_MIN && dph_frac < DV_DEROT_MIN) {
+    int32_t *d = fft_buf;
+    for (int n = 0; n < DV_N_RX; n += 4, q -= 4, d += 8) {
+      uint32_t w0 = q[0], w1 = q[-1], w2 = q[-2], w3 = q[-3];
+      d[0] = dv_i(w0);
+      d[1] = -dv_q(w0);                 /* forward time: Q negated from backwards tap */
+      d[2] = dv_i(w1);
+      d[3] = -dv_q(w1);
+      d[4] = dv_i(w2);
+      d[5] = -dv_q(w2);
+      d[6] = dv_i(w3);
+      d[7] = -dv_q(w3);
+    }
+    fft512(fft_buf);
+    return;
+  }
+#endif
   uint32_t step = (uint32_t)dph_frac;
   uint32_t ph = ph_start + step + ((uint32_t)(dph_frac >> 1));
   uint32_t step4 = step << 2;
@@ -518,12 +577,68 @@ static void dv_sym_fft(const uint32_t *wp, int t0, uint32_t ph_start, int32_t dp
     dst[7] = (j3 * co - i3 * sn) >> 15;
     ph += step4;
   }
+#if DV_DEC2
+  {
+    /* x[-3], x[-1] de-rotated with the first block's phasor and x[513] with the last one's
+       (a few samples' phase step off: under 3 degrees); in place, the odd samples in registers
+       (slot m is written after every read of slots <= 2m + 3) */
+    uint32_t ia = ((ph_start + step + ((uint32_t)(dph_frac >> 1))) >> 15) & 1023u;
+    int32_t co = dv_cos1024(ia), sn = dv_sin1024(ia);
+    int32_t i0 = dv_i(wp[3 - t0]), j0 = -dv_q(wp[3 - t0]);
+    int32_t ar = (i0 * co + j0 * sn) >> 15, ai = (j0 * co - i0 * sn) >> 15;
+    i0 = dv_i(wp[1 - t0]), j0 = -dv_q(wp[1 - t0]);
+    int32_t br = (i0 * co + j0 * sn) >> 15, bi = (j0 * co - i0 * sn) >> 15;
+    int32_t cr = fft_buf[2], ci = fft_buf[3];
+    ia = ((ph - step4) >> 15) & 1023u;
+    co = dv_cos1024(ia), sn = dv_sin1024(ia);
+    i0 = dv_i(wp[-t0 - 513]), j0 = -dv_q(wp[-t0 - 513]);
+    int32_t zr = (i0 * co + j0 * sn) >> 15, zi = (j0 * co - i0 * sn) >> 15;
+    for (int m = 0; m < DV_N_FFT; m++) {
+      int32_t er, ei;
+      if (m < DV_N_FFT - 1) er = fft_buf[4 * m + 6], ei = fft_buf[4 * m + 7];
+      else er = zr, ei = zi;
+      int32_t xr = fft_buf[4 * m], xi = fft_buf[4 * m + 1];
+      fft_buf[2 * m] = (16 * xr - (9 * (bi - ci) + ai - ei)) >> 2;
+      fft_buf[2 * m + 1] = (16 * xi + (9 * (br - cr) + ar - er)) >> 2;
+      ar = br, ai = bi, br = cr, bi = ci, cr = er, ci = ei;
+    }
+  }
+#endif
   fft512(fft_buf);
 }
 
 /* Demodulate one complete DATV-OFDM packet from backwards tap burst w[0..nw-1] searching STF in
    forward-time range [t_search .. t_end]. hint (optional) narrows integer CFO search to kc +- 1.
    fft_buf must be 1,024 aligned int32_t words (4 KB, for JL_FFT). Returns 1 on CRC-valid packet. */
+/* LTF timing correlation at integer CFO kc: sum of v[i] conj(v[i-1]) over adjacent active bins
+   (PN removed), and the bins' energy on the same scale */
+static void dv_ltf_corr(const int32_t *fft_buf, int kc, int h_sh, int32_t *c_r, int32_t *c_i, int32_t *e) {
+  const int32_t *f = fft_buf + 2 * (DV_CENTER_BIN + kc);   /* bins 26..230: no wrap */
+  int32_t cr = 0, ci = 0, en = 0, pr = 0, pi = 0;
+  for (int i = 0; i < DV_N_ACTIVE; i++) {
+    int sc = dv_active_sc[i];
+    int32_t sgn = dv_ltf_pn[i];
+    int32_t vr = (f[2 * sc] * sgn) >> h_sh;
+    int32_t vi = (f[2 * sc + 1] * sgn) >> h_sh;
+    /* Skip the 2-bin gap across DC (sc = -1 -> +1) so timing phase slope is uniform */
+    if (i > 0 && sc != 1) {
+      cr += (vr * pr + vi * pi) >> 8;
+      ci += (vi * pr - vr * pi) >> 8;
+    }
+    en += (vr * vr + vi * vi) >> 8;
+    pr = vr;
+    pi = vi;
+  }
+  *c_r = cr;
+  *c_i = ci;
+  *e = en;
+}
+
+static inline int32_t dv_mag_approx(int32_t cr, int32_t ci) {
+  int32_t ar = dv_abs(cr), ai = dv_abs(ci);
+  return ar > ai ? ar + ((3 * ai) >> 3) : ai + ((3 * ar) >> 3);
+}
+
 __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int nw, int t_search, int t_end,
                                                         const dv_hint_t *hint, int32_t *fft_buf,
                                                         dv_fft512_fn fft512, dv_rx_t *rx) {
@@ -559,30 +674,26 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
   int h_sh = 0;
   while ((ltf_max >> h_sh) > 2048) h_sh++;
 
+  /* With a hint (the last clean packet's kc), try it alone first and keep it if it correlates at
+     a quarter of the LTF's energy or more (a wrong kc gives about 7%); else kc +- 1, or all 13 */
+  int best_kc = 0;
+  int32_t best_score = -1, best_cr = 1, best_ci = 0, best_en = 0;
   int kc_lo = -6, kc_hi = 6;
   if (hint && hint->have_kc) {
+    int32_t cr, ci, en;
+    dv_ltf_corr(fft_buf, hint->kc, h_sh, &cr, &ci, &en);
+    best_score = dv_mag_approx(cr, ci), best_kc = hint->kc, best_cr = cr, best_ci = ci, best_en = en;
     kc_lo = hint->kc - 1 < -6 ? -6 : hint->kc - 1;
     kc_hi = hint->kc + 1 > 6 ? 6 : hint->kc + 1;
   }
-  int best_kc = 0;
-  int32_t best_score = -1, best_cr = 1, best_ci = 0;
-  for (int kc = kc_lo; kc <= kc_hi; kc++) {
-    int32_t cr = 0, ci = 0, pr = 0, pi = 0;
-    for (int i = 0; i < DV_N_ACTIVE; i++) {
-      int bin = (DV_CENTER_BIN + kc + dv_active_sc[i]) & (DV_N_RX - 1);
-      int32_t sgn = dv_ltf_pn[i];
-      int32_t vr = (fft_buf[2 * bin] * sgn) >> h_sh;
-      int32_t vi = (fft_buf[2 * bin + 1] * sgn) >> h_sh;
-      if (i > 0 && dv_active_sc[i] != 1) {
-        cr += (vr * pr + vi * pi) >> 8;
-        ci += (vi * pr - vr * pi) >> 8;
-      }
-      pr = vr;
-      pi = vi;
+  if (best_score < (best_en >> 2)) {
+    for (int kc = kc_lo; kc <= kc_hi; kc++) {
+      if (hint && hint->have_kc && kc == hint->kc) continue;
+      int32_t cr, ci, en;
+      dv_ltf_corr(fft_buf, kc, h_sh, &cr, &ci, &en);
+      int32_t sc = dv_mag_approx(cr, ci);
+      if (sc > best_score) best_score = sc, best_kc = kc, best_cr = cr, best_ci = ci;
     }
-    int32_t ar = dv_abs(cr), ai = dv_abs(ci);
-    int32_t sc = ar > ai ? ar + ((3 * ai) >> 3) : ai + ((3 * ar) >> 3);
-    if (sc > best_score) best_score = sc, best_kc = kc, best_cr = cr, best_ci = ci;
   }
   rx->k_cfo = best_kc;
   rx->cfo_hz = ((rx->dph_frac >> 4) * 11719) / 4096 + best_kc * 11719;
@@ -595,7 +706,7 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
   int32_t slope = dv_atan2(best_ci, best_cr);
   int32_t hb0 = 0, hb1 = 0, hb2 = 0;
   for (int i = 0; i < DV_N_ACTIVE; i++) {
-    int bin = (DV_CENTER_BIN + best_kc + dv_active_sc[i]) & (DV_N_RX - 1);
+    int bin = (DV_CENTER_BIN + best_kc + dv_active_sc[i]) & (DV_N_FFT - 1);
     int32_t sgn = dv_ltf_pn[i];
     int32_t vr = (fft_buf[2 * bin] * sgn) >> h_sh;
     int32_t vi = (fft_buf[2 * bin + 1] * sgn) >> h_sh;

@@ -250,7 +250,7 @@ int main(void) {
     dv_rx_t rx;
     int got = 0, t_cur = 0;
     while (t_cur <= 16384 - DV_PKT_WORDS + DV_CP_RX) {
-      int ok = dv_demod_packet(burst, 16384, t_cur, fft_buf, dv_fft512_sw, &rx);
+      int ok = dv_demod_packet(burst, 16384, t_cur, fft_buf, dv_fft_sw, &rx);
       if (ok) {
         const uint8_t *exp = got == 0 ? pkt0 : pkt1;
         CHECK(!memcmp(rx.pkt, exp, DV_PKT_BYTES), "cfo %.0f pkt %d payload mismatch", cfos[tc], got);
@@ -303,7 +303,7 @@ int main(void) {
     tap_reverse(burst, fw_n);
     dv_hint_t hint = {2, 1};
     dv_rx_t rx_fw;
-    int ok = dv_demod_packet_ex(burst, fw_n, 0, 448, &hint, fft_buf, dv_fft512_sw, &rx_fw);
+    int ok = dv_demod_packet_ex(burst, fw_n, 0, 448, &hint, fft_buf, dv_fft_sw, &rx_fw);
     CHECK(ok == 1, "flywheel narrow burst failed to decode");
     CHECK(!memcmp(rx_fw.pkt, pkt0, DV_PKT_BYTES), "flywheel payload mismatch");
     CHECK(rx_fw.h_band[0] > 0 && rx_fw.h_band[1] > 0 && rx_fw.h_band[2] > 0, "h_band zero");
@@ -331,7 +331,7 @@ int main(void) {
       tap_reverse(burst, fw_n);
       dv_hint_t hint = {2, 1};
       dv_rx_t rxt;
-      int ok = dv_demod_packet_ex(burst, fw_n, 0, 448, &hint, fft_buf, dv_fft512_sw, &rxt);
+      int ok = dv_demod_packet_ex(burst, fw_n, 0, 448, &hint, fft_buf, dv_fft_sw, &rxt);
       if (ok) {
         CHECK(!memcmp(rxt.pkt, pkt0, DV_PKT_BYTES), "noisy trial %d payload mismatch", tr);
         crc_n++;
@@ -350,7 +350,7 @@ int main(void) {
   for (int n = 0; n < 16384; n++)
     burst[n] = pack_iq((int32_t)lround(20.0 * gauss()), (int32_t)lround(20.0 * gauss()));
   dv_rx_t rx_n;
-  int nok = dv_demod_packet(burst, 16384, 0, fft_buf, dv_fft512_sw, &rx_n);
+  int nok = dv_demod_packet(burst, 16384, 0, fft_buf, dv_fft_sw, &rx_n);
   CHECK(!nok, "noise burst falsely passed CRC");
   printf("noise only: ok=%d stf=%d m=%d%%\n", nok, rx_n.stf_found, rx_n.stf_m100);
 
