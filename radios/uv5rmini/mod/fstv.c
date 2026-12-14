@@ -43,6 +43,8 @@
  * Build: tools/mini_mod.py build mod/fstv.c -D VID_MODE=1 -o fstv1.m5u (no JieLi libraries)
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
+/* built --opt 2 (CI and the bench): the loops a burst goes through fast, the rest kept small */
+#define FV_COLD __attribute__((minsize))
 
 #ifndef VID_MODE
 #define VID_MODE 1
@@ -163,7 +165,15 @@ static uint32_t cap_words;
 static uint32_t prof[FV_PROF];
 __attribute__((unused)) static uint8_t px[FV_W];
 static fv_sync_t sy;
+#ifndef VID_FM_KEY
+#define VID_FM_KEY 0                     /* live: key 2 switches AM / NBFM (NBFM stays under its threshold at the
+                                            bench's level, run g; 1 keeps the FM front end in the module) */
+#endif
+#if VID_FM_KEY || VID_MODE != 2
 static int vid_fm = VID_FM;
+#else
+static const int vid_fm = VID_FM;
+#endif
 
 /* one burst; ticks waited (or -1: the tap never finished) */
 static int32_t grab(uint32_t words, uint32_t *t_start) {
@@ -176,7 +186,7 @@ static int32_t grab(uint32_t words, uint32_t *t_start) {
   return (int32_t)t0;
 }
 
-__attribute__((unused)) static void say_levels(uint32_t words, int32_t tk) {
+FV_COLD __attribute__((unused)) static void say_levels(uint32_t words, int32_t tk) {
   int32_t si = 0, sq = 0, ri = 0, rq = 0;
   for (uint32_t n = 0; n < words; n++) si += fv_i(cap[n]), sq += fv_q(cap[n]);
   si /= (int32_t)words;
@@ -204,7 +214,7 @@ __attribute__((unused)) static int demod(uint32_t words, int32_t *ms_fr, int32_t
   return n;
 }
 
-__attribute__((unused)) static void say_sync(int32_t b, int32_t fr, int32_t sm) {
+FV_COLD __attribute__((unused)) static void say_sync(int32_t b, int32_t fr, int32_t sm) {
   ln_start("vid sync");
   ln_kv("b", b);
   ln_kv("ok", sy.ok);
@@ -221,7 +231,7 @@ __attribute__((unused)) static void say_sync(int32_t b, int32_t fr, int32_t sm) 
   ln_end();
 }
 
-__attribute__((unused)) static void say_row(const char *what, int32_t num, const uint8_t *p, int nibbles) {
+FV_COLD __attribute__((unused)) static void say_row(const char *what, int32_t num, const uint8_t *p, int nibbles) {
   ln_start(what);
   *lp++ = ' ';
   lp = mm_int(lp, num);
@@ -234,7 +244,7 @@ __attribute__((unused)) static int stop_asked(void) { return A->poll() != 0 || (
 
 /* ---- 0: the probe ---- */
 #if VID_MODE == 0
-static int run_probe(void) {
+FV_COLD static int run_probe(void) {
   static const uint32_t sizes[] = {
       512,
       2048,
@@ -296,7 +306,7 @@ static int run_probe(void) {
 
 /* ---- 1: strips with their rows ---- */
 #if VID_MODE == 1
-static int run_strips(void) {
+FV_COLD static int run_strips(void) {
   int dumps = 0;
   uint32_t t_end = A->ms() + VID_RUN_S * 1000u;
   for (int32_t b = 0; dumps < VID_DUMPS && (int32_t)(A->ms() - t_end) < 0; b++) {
@@ -324,7 +334,7 @@ static int run_strips(void) {
 #if VID_MODE == 3
 /* the bursts all go into RAM first (while the Pluto sends), then out over the cable, which is
  * slow (~0.15 s a line) */
-static int run_raw(void) {
+FV_COLD static int run_raw(void) {
   uint32_t per = cap_words / VID_RAW & ~15u, t0[VID_RAW];
   int32_t tk[VID_RAW];
 #if VID_RAWV
@@ -396,7 +406,7 @@ static int run_raw(void) {
    are the set-up as it is (a check that nothing stuck); the one before the last is tap mode 0 */
 #define SW_N 11
 static uint32_t sw_sum[FV_PROF];
-static int run_sweep(void) {
+FV_COLD static int run_sweep(void) {
   uint32_t words = 3072;
 #if VID_SWEEP == 1
   /* the RX preset and PGA bits b13_open sets: WLA2 [14:12] and bit 7, WLA3 [11:8] and bit 0 */
@@ -608,7 +618,7 @@ static void draw_rows(int r0, int r1) {
 }
 
 /* the status line under the picture: 5 x 5 capitals 6 px apart, yellow on near black */
-static void status(const char *s) {
+FV_COLD static void status(const char *s) {
   static uint16_t row[FV_W];
   int len = 0;
   while (s[len] && len < FV_W / 6) len++;
@@ -625,7 +635,7 @@ static void status(const char *s) {
   A->px_end();
 }
 
-static char *put_khz(char *p, uint32_t khz) {      /* 2410000 -> "2410.0" */
+FV_COLD static char *put_khz(char *p, uint32_t khz) {      /* 2410000 -> "2410.0" */
   p = mm_int(p, (int32_t)(khz / 1000u));
   *p++ = '.';
   p = mm_int(p, (int32_t)(khz % 1000u / 100u));
@@ -633,7 +643,7 @@ static char *put_khz(char *p, uint32_t khz) {      /* 2410000 -> "2410.0" */
   return p;
 }
 
-static int run_live(void) {
+FV_COLD static int run_live(void) {
   uint32_t khz = VID_KHZ, t_end = A->ms() + VID_RUN_S * 1000u, t_say = A->ms() + 2000u;
   uint32_t phi = 0, per = TQ_FIELD, last_anchor = 0;
   int have_phi = 0, strip = 0, frames = 0, bursts = 0, anchors = 0, locked = 0, integ = VID_INTEG;
@@ -662,7 +672,9 @@ static int run_live(void) {
           b13_tune(khz - FV_IF / 1000u);
           have_phi = 0;
         }
+#if VID_FM_KEY
         if (k == 0x32) vid_fm = !vid_fm;               /* 2 */
+#endif
         if (k == 0x23 && integ > 0) integ--;           /* 4 */
         if (k == 0x21 && integ < 7) integ++;           /* 6 */
       }
@@ -906,7 +918,7 @@ static void slow_clk(void) {
 #if VID_SPEED
 /* how fast this CPU runs a plain loop, a pass over the arena, one over the statics and the front
    end, in us: before b13_open and after (does the radio's set-up slow the clock?) */
-static void speed(const char *tag) {
+FV_COLD static void speed(const char *tag) {
   uint32_t t, rep;
   volatile uint32_t x = 1;
   uint32_t s = 0;
@@ -936,7 +948,7 @@ static void speed(const char *tag) {
 }
 #endif
 
-int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
+FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   int rc;
   A = api;
   cap = (uint32_t *)(((uintptr_t)ram + 7u) & ~(uintptr_t)7u);

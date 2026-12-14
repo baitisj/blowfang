@@ -604,8 +604,9 @@ __attribute__((unused)) static void fv_pixels(const uint16_t *env, int n, const 
    (larger = whiter), so noise averages out over fields instead of piling up at black. Clipping
    each field to 0..255 first (fv_pixels) buried a picture at ~0 dB CNR (bench run mini-13cm-vid-e:
    two thirds of the pixels at 0) */
+static uint16_t fv_px_q[FV_W];           /* each pixel's middle from the active start (no 64-bit divide a pixel) */
 __attribute__((unused)) static void fv_raw(const uint16_t *env, int n, const fv_sync_t *s, int32_t i, int16_t *x) {
-  static uint16_t px_q[FV_W];           /* each pixel's middle from the active start (no 64-bit divide a pixel) */
+  uint16_t *px_q = fv_px_q;
   int32_t base = s->edge_q + i * FV_LINE_Q + FV_ACT_Q;
   if (!px_q[FV_W - 1])
     for (int p = 0; p < FV_W; p++) px_q[p] = (uint16_t)(((int64_t)(2 * p + 1) * FV_ACT_LEN_Q) / (2 * FV_W));
@@ -645,9 +646,9 @@ __attribute__((unused)) static void fv_acc(int16_t *acc, const int16_t *x, int k
 #ifndef FV_PX_SMOOTH
 #define FV_PX_SMOOTH 1                   /* 1: a pixel is the mean of two points 0.6 sample apart (as fv_raw); 0: one */
 #endif
-__attribute__((unused)) static void fv_raw_acc(const uint16_t *env, int n, const fv_sync_t *s, int32_t i,
-                                               int16_t *acc, int k, int first) {
-  static uint16_t pq[FV_W];
+__attribute__((unused, noinline)) static void fv_raw_acc(const uint16_t *env, int n, const fv_sync_t *s, int32_t i,
+                                                         int16_t *acc, int k, int first) {
+  uint16_t *pq = fv_px_q;
   int32_t base = s->edge_q + i * FV_LINE_Q + FV_ACT_Q;
   if (!pq[FV_W - 1])
     for (int p = 0; p < FV_W; p++) pq[p] = (uint16_t)(((int64_t)(2 * p + 1) * FV_ACT_LEN_Q) / (2 * FV_W));
