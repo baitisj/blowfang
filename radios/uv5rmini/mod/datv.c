@@ -125,6 +125,12 @@
 #ifndef DATV_LCD_BAUD
 #define DATV_LCD_BAUD 3
 #endif
+/* DATV_FRAME_BUF: a whole frame goes to the panel a strip at a time in the gaps between taps (from a
+   second copy of the frame, by SPI1 DMA, kicked from dv_need once the tap is done) instead of in one
+   ~27 ms block that stops the tap. 0: the one-block draw (draw_frame_atomic) */
+#ifndef DATV_FRAME_SPREAD
+#define DATV_FRAME_SPREAD (DATV_FRAME_BUF && DATV_STREAM && DATV_LCD && DATV_LCD_OVERLAP)
+#endif
 
 static const mm_api_t *A;
 #if DATV_ARM
@@ -239,7 +245,12 @@ static uint16_t strip_px2[4 * DV_W] __attribute__((aligned(4))); /* 1 KB ping-po
 #endif
 static dv_rx_t dv_rx;
 #if DATV_FRAME_BUF || DATV_DUMP
-static uint8_t frame_dx[DV_STRIPS][DV_PAYLOAD_BYTES];  /* 7.7 KB: shared by FRAME_BUF and DUMP */
+static uint8_t frame_dx[DV_STRIPS][DV_PAYLOAD_BYTES] __attribute__((aligned(4)));  /* 7.7 KB: shared by FRAME_BUF and DUMP */
+#endif
+#if DATV_FRAME_SPREAD
+static uint32_t show_dx[DV_STRIPS][DV_PAYLOAD_BYTES / 4];  /* 7.7 KB: the frame being drawn */
+static uint32_t show_mask, show_strips;                    /* its strips still to draw; drawn */
+static int show_slot;
 #endif
 #if DATV_DUMP
 static uint32_t dump_mask, dump_ms[DV_STRIPS];
@@ -387,7 +398,20 @@ static void lcd_async_kick(int strip_y, const uint8_t *dxt1_256) {
 /* The tap is done: the last clean strip's DMA may start (its DXT1 decode counts as dsp) */
 static void dv_tap_done(void) {
   dv_lcd_due = 0;
-#if !DATV_FRAME_BUF
+#if DATV_FRAME_SPREAD
+  if (!show_mask) return;
+  if (lcd_as_active && !(LS_CON & LS_PND)) {   /* the last strip is still going out: next call */
+    dv_lcd_due = 1;
+    return;
+  }
+  int sy = 0;
+  while (!((show_mask >> sy) & 1u)) sy++;
+  show_mask &= ~(1u << sy);
+  lcd_async_kick_buf(sy, show_slot ? strip_px2 : strip_px, (const uint8_t *)show_dx[sy]);
+  show_slot ^= 1;
+  show_strips++;
+  dv_lcd_due = show_mask != 0u;
+#elif !DATV_FRAME_BUF
   if (pend_strip < 0) return;
   lcd_async_kick(pend_strip, pend_dx);
   pend_strip = -1;
@@ -459,6 +483,7 @@ static void draw_strip(int strip_y, const uint8_t *dxt1_256) {
 #endif
 
 #if DATV_FRAME_BUF
+#if !DATV_FRAME_SPREAD
 /* Blast staged frame strips top-to-bottom strictly while the 2.4 GHz tap is idle (PR #517 rule).
    With SPI1 DMA overlap, ping-pongs strip_px/strip_px2 so CPU DXT1 decode hides behind SPI DMA. */
 static void draw_frame_atomic(uint32_t mask) {
@@ -477,6 +502,23 @@ static void draw_frame_atomic(uint32_t mask) {
   }
 #endif
 }
+
+#endif
+
+#if DATV_FRAME_SPREAD
+/* A finished frame: its strips to the drawing copy, and the sweep (re)starts at the top. The panel
+   gets them from dv_tap_done, a strip at a time, only while the tap is idle */
+static void show_frame(uint32_t mask) {
+  for (int sy = 0; sy < DV_STRIPS; sy++) {
+    if (!((mask >> sy) & 1u)) continue;
+    const uint32_t *src = (const uint32_t *)frame_dx[sy];
+    for (int i = 0; i < DV_PAYLOAD_BYTES / 4; i++) show_dx[sy][i] = src[i];
+  }
+  show_mask = mask;
+  dv_lcd_due = 1;
+  if (B13_TAP <= 0xFFFFu) dv_tap_done();
+}
+#endif
 
 static int dv_popcnt30(uint32_t m) {
   int c = 0;
@@ -730,6 +772,14 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     uint32_t ts = t2_now();
 #if DATV_STREAM
     /* Start the tap and demodulate behind it (dv_need) */
+#if DATV_FRAME_SPREAD
+    if (lcd_as_active) {                 /* never SPI1 traffic during the tap (z1a) */
+      uint32_t tf0 = t2_now();
+      lcd_async_finish();
+      t_draw += t2_now() - tf0;
+    }
+    dv_lcd_due = show_mask != 0u;
+#endif
     B13_DST = (uint32_t)(uintptr_t)cap;
     B13_TAP = (bw << 16) | 1u;
     dv_tap_q8 = (ts << 8) + 256u + 30u;
@@ -849,6 +899,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
             if (stg_fid >= 0 && stg_fid != shown_fid) {
               if (dv_popcnt30(stg_mask) >= DATV_FRAME_MIN) {
                 /* Flush completed/near-complete frame BEFORE overwriting frame_dx[sy] (tap idle) */
+#if DATV_FRAME_SPREAD
+                show_frame(stg_mask);
+#else
 #if DATV_STREAM
                 {
                   uint32_t tg0 = t2_now();
@@ -859,6 +912,7 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
                 uint32_t td0 = t2_now();
                 draw_frame_atomic(stg_mask);
                 t_draw += t2_now() - td0;
+#endif
                 frames_drawn++;
                 shown_fid = stg_fid;
                 short_fids = 0;
@@ -897,6 +951,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
           todo &= ~(1u << sy);
 #endif
           if (stg_mask == all_strips) {
+#if DATV_FRAME_SPREAD
+            show_frame(all_strips);
+#else
 #if DATV_STREAM
             {
               uint32_t tg0 = t2_now();
@@ -907,6 +964,7 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
             uint32_t td0 = t2_now();
             draw_frame_atomic(all_strips);
             t_draw += t2_now() - td0;
+#endif
             frames_drawn++;
             shown_fid = stg_fid;
             stg_mask = 0;
@@ -1030,6 +1088,10 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #if DATV_FRAME_BUF
       ln_kv("frm", (int32_t)(frames_drawn - frames_said));
       frames_said = frames_drawn;
+#if DATV_FRAME_SPREAD
+      ln_kv("shw", (int32_t)show_strips);
+      show_strips = 0;
+#endif
 #endif
       ln_kv("bursts", (int32_t)bursts);
       ln_kv("stf", (int32_t)stf_n);
