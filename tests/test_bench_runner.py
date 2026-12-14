@@ -611,6 +611,120 @@ def test_wait_for_pattern(work):
     assert r["status"] == "failed"
 
 
+# ---- armed tests (docs/armed-tests.md: the module's ARM lines, c/common/arm.h) ----
+
+def test_arm_step_checks(work):
+    assert problems(job("a", {"do": "arm", "file": "mini-system.out", "seconds": 1800})) == ""
+    assert problems(job("a", {"do": "arm", "until": "ready", "ready_s": 60})) == ""
+    assert "seconds 10.." in problems(job("a", {"do": "arm", "seconds": 5000}))
+    assert "until is ready or go" in problems(job("a", {"do": "arm", "until": "soon"}))
+    assert "plain name" in problems(job("a", {"do": "arm", "file": "../k6.log"}))
+    assert "ready_s 10.." in problems(job("a", {"do": "arm", "ready_s": 3}))
+
+
+def test_nothing_is_sent_before_the_go(work):
+    w, h = stage(work, "x.wav", b"RIFF")
+    send = {"do": "pluto", "args": ["send", w, "--hz", "440850000", "--gain", "-40"]}
+    arm = {"do": "arm", "file": "mini-system.out"}
+    assert "sends before the go" in problems(job("a", send, arm))
+    assert problems(job("a", arm, send)) == ""
+    assert problems(job("a", dict(send, go=True), arm, send)) == ""          # the DTMF go itself
+    assert problems(job("a", dict(arm, until="ready"), send)) == ""          # cable out: until ready, then cue
+    rx = {"do": "pluto", "args": ["rx", "c.cf32", "--hz", "440850000", "--seconds", "60"], "background": True}
+    assert problems(job("a", rx, arm, send)) == ""                           # receiving is fine
+
+
+def later(path, *lines, after=0.5):
+    """the module's lines, said one after another (a radio talking while the step waits)"""
+    import threading
+
+    def go():
+        for ln in lines:
+            time.sleep(after)
+            with open(path, "a") as f:
+                f.write(ln + "\n")
+    t = threading.Thread(target=go, daemon=True)
+    t.start()
+    return t
+
+
+def test_arm_waits_for_the_go_and_stamps_the_times(work, monkeypatch):
+    """the ready line, then the go: arm.json has both times as the runner saw them, and the next
+    step (the sender) starts at once, with its start and its distance from the go"""
+    monkeypatch.setattr(br, "command", fake_command({"pluto": [sys.executable, "-c", "print('sent')"]}))
+    rd = work / "rd"
+    rd.mkdir()
+    later(rd / "mini-system.out", "16:00:01.100 ARM ready name=FSTV go=UP dtmf=1 cue=0 wait_s=1800",
+          "16:00:02.300 ARM go via=key s=1")
+    j = job("a", {"do": "arm", "file": "mini-system.out", "seconds": 60}, {"do": "pluto", "args": ["quiet"]})
+    res = br.run_job(j, str(rd), Rig())
+    assert res["status"] == "done", res
+    a = json.load(open(rd / "arm.json"))
+    assert a["phase"] == "go" and a["via"] == "key" and a["name"] == "FSTV" and a["go_key"] == "UP"
+    assert a["armed_utc"] <= a["go_utc"] and a["next"]["do"] == "pluto quiet" and 0 <= a["go_to_next_s"] <= 2
+    log = open(rd / "runner.log").read()
+    assert "ARMED " in log and "GO " in log and "sent" in log
+
+
+def test_arm_no_go_sends_nothing(work, monkeypatch):
+    """the module's "ARM no" (EXIT, the cable's stop, its own time up) fails the step: the sends after
+    it never run"""
+    monkeypatch.setattr(br, "command", fake_command({"pluto": [sys.executable, "-c", "print('PLUTO-SENT')"]}))
+    rd = work / "rd"
+    rd.mkdir()
+    later(rd / "k6.log", "K6 MOD say ARM ready name=KEYGO go=any dtmf=1 cue=0 wait_s=2400",
+          "K6 MOD say ARM no via=cancel")
+    res = br.run_job(job("a", {"do": "arm", "seconds": 60}, {"do": "pluto", "args": ["quiet"]}), str(rd), Rig())
+    assert res["status"] == "failed" and len(res["steps"]) == 1 and "no go (cancel)" in res["reason"]
+    assert json.load(open(rd / "arm.json"))["phase"] == "no"
+    assert "PLUTO-SENT" not in open(rd / "runner.log").read()
+
+
+def test_arm_without_a_ready_line_fails(work):
+    rd = work / "rd"
+    rd.mkdir()
+    ctx = br.Ctx(job("a"), str(rd))
+    (rd / "k6.log").write_text("K6 MOD say keygo armed\n")
+    rc, why = br.arm_step(ctx, {"do": "arm", "ready_s": 1})
+    assert rc == 1 and "no ARM ready line" in why
+    assert json.load(open(rd / "arm.json"))["phase"] == "failed"
+
+
+def test_arm_go_expires(work):
+    rd = work / "rd"
+    rd.mkdir()
+    ctx = br.Ctx(job("a"), str(rd))
+    (rd / "k6.log").write_text("K6 MOD say ARM ready name=KEYGO go=any dtmf=1 cue=0 wait_s=2400\n")
+    rc, why = br.arm_step(ctx, {"do": "arm", "seconds": 1})
+    assert rc == 1 and "no go within 1 s" in why
+    assert json.load(open(rd / "arm.json"))["phase"] == "expired"
+
+
+def test_arm_with_the_cable_out_takes_the_cue_as_the_go(work, monkeypatch):
+    """a test run with the cable out: `arm` until ready (the cable still in), then `pluto cue`; the
+    burst the Pluto heard is the go, and its time goes into arm.json. A second armed module in the
+    same file starts from where the first left off"""
+    heard = ("print('cue: listening on 440850000 Hz up to 1700 s'); "
+             "print('16:20:03Z cue: heard a burst of 0.4 s, ADC peak 9 of 2047 (not a cue: ignored)'); "
+             "print('16:20:05Z cue: heard a burst of 2.6 s, ADC peak 300 of 2047')")
+    monkeypatch.setattr(br, "command", fake_command({"pluto": [sys.executable, "-c", heard]}))
+    rd = work / "rd"
+    rd.mkdir()
+    (rd / "mini-system.out").write_text("ARM ready name=FSTV go=UP dtmf=1 cue=1 wait_s=1800\n")
+    cue = {"do": "pluto", "args": ["cue", "x.wav", "--hz", "440850000", "--listen-hz", "440850000", "--delay-s", "2"]}
+    monkeypatch.setattr(br, "check_step", lambda *a: None)       # (the WAV's own checks: test_pluto_rules)
+    res = br.run_job(job("a", {"do": "arm", "file": "mini-system.out", "until": "ready"}, cue), str(rd), Rig())
+    assert res["status"] == "done", res
+    a = json.load(open(rd / "arm.json"))
+    assert a["phase"] == "go" and a["via"] == "cue" and a["go_utc"].endswith("T16:20:05Z") and a["cue_s"] == 2.6
+    assert a["go_to_next_s"] == 2
+    ctx = br.Ctx(job("b"), str(rd))
+    ctx.arm_pos[str(rd / "mini-system.out")] = os.path.getsize(rd / "mini-system.out")
+    later(rd / "mini-system.out", "ARM ready name=TWO go=UP dtmf=-1 cue=0 wait_s=60", "ARM go via=key s=0")
+    assert br.arm_step(ctx, {"do": "arm", "file": "mini-system.out", "seconds": 30}) == (0, None)
+    assert json.load(open(rd / "arm.json"))["name"] == "TWO"
+
+
 # ---- the queue ----
 
 def test_submit_refuses_and_queues(work):

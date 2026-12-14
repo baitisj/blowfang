@@ -149,6 +149,7 @@ jobs:
             tests/test_k6_alarm.py \
             tests/test_k6_ais.py \
             tests/test_k6_aprsclk.py \
+            tests/test_k6_arm.py \
             tests/test_k6_arq.py \
             tests/test_k6_bench.py \
             tests/test_k6_c4fm.py \

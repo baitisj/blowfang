@@ -740,6 +740,10 @@ def main():
                     "--short. With --screens-out the launcher is written as sys10-launcher.txt")
     ap.add_argument("--nor-dirty", action="store_true", help="with --apps: the upper megabyte is not blank, so "
                     "nothing may be kept there")
+    ap.add_argument("--arm", type=Path, help="mod/armgo.c built: the armed-test helper (c/common/arm.h) takes the "
+                    "screen, says its ready line, flashes the backlight, takes no go from MENU and its go from "
+                    "UP; needs --module-key and sets --short. Its armed screen is screens/mod-armgo.txt (with "
+                    "--screens-out, written there)")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
@@ -776,6 +780,7 @@ def main():
         ("--hsenc", o.hsenc),
         ("--saver", o.saver),
         ("--apps", o.apps),
+        ("--arm", o.arm),
     )
     if any(on for _, on in needs_key) and not o.module_key:
         names = [flag for flag, _ in needs_key]
@@ -800,6 +805,7 @@ def main():
         o.hsenc,
         o.saver,
         o.apps,
+        o.arm,
     ))
     if o.apps and not o.modules:
         ap.error("--apps needs --modules (hello.m5u)")
@@ -1146,6 +1152,36 @@ def main():
                        f"batt raw={BATT_RAW} n8={BATT_RAW >> 2} mv={batt_mv(BATT_RAW)} min={BATT_RAW} max={BATT_RAW} n=16",
                        "BFSY 10 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
+    arm_seen = {}
+    if o.arm:
+        # the armed-test helper (mod/armgo.c on c/common/arm.h, docs/armed-tests.md): it tunes to
+        # the bench channel, draws its armed screen over the whole glass, says its ready line and
+        # waits with the backlight flashing; MENU pressed and let go is not the go (held, it would
+        # be the launcher's), UP pressed and let go is, and the backlight is put back as found
+        now["mod"] = 2
+        mark = {"t": 0}
+
+        def at(f):
+            return lambda: (mark.update(t=clock.ms()), f())
+
+        def after(ms):
+            return lambda: clock.ms() - mark["t"] >= ms
+
+        def armed():
+            arm_seen["screen"] = screen_text(mem.lcd)
+            arm_seen["b7"] = len(pins("B", 7))
+
+        script += load(mini_mod.sign(o.arm.read_bytes(), key, 580), "BFSY 10 mod run 00000244",
+                       "ARM ready name=ARMGO go=UP dtmf=1 cue=0 wait_s=1800")
+        script += [(at(armed), after(1500), None),
+                   (at(lambda: (arm_seen.update(flips=len(pins("B", 7)) - arm_seen["b7"]),
+                                mem.keys.add((0, 3)))), after(80), None),
+                   (at(lambda: mem.keys.clear()), after(400), None),
+                   (at(lambda: mem.keys.add((0, 2))), after(80), None),
+                   (lambda: mem.keys.clear(), re.compile(r"ARM go via=key s=[12]$"), None),
+                   (None, "armgo end rc=1", None),
+                   (None, "BFSY 10 mod end 00000001", None),
+                   (None, report(0xFF, 0), None)]
     if o.btsym:
         # module level 5 (image 8): the controller's call table (mod/btimg.c, the names only)
         now["mod"] = 2
@@ -1563,6 +1599,8 @@ def main():
             want_tunes = want_tunes + [START_HZ] * (2 + 2 * len(sweep))
         if o.batt:
             want_tunes = want_tunes + [START_HZ]       # the image's tune behind the battery module
+        if o.arm:
+            want_tunes = want_tunes + [START_HZ] * 2   # the helper's tune to the bench channel, the image's behind it
         if o.btsym:
             want_tunes = want_tunes + [START_HZ]       # and behind the call table's module
         if o.cal:
@@ -1714,6 +1752,16 @@ def main():
             bad.append("the module's last line was not seen once")
     if lcd.problems or lcd.stray:
         bad.append(f"display: {lcd.problems or 'bytes with the panel unselected'}")
+    if o.arm:
+        f = (o.screens_out or o.screens) / "mod-armgo.txt"
+        if o.screens_out and "screen" in arm_seen:
+            o.screens_out.mkdir(parents=True, exist_ok=True)
+            f.write_text(arm_seen["screen"])
+        elif not f.exists() or f.read_text() != arm_seen.get("screen"):
+            bad.append("the armed screen is not screens/mod-armgo.txt")
+        if arm_seen.get("flips", 0) < 2 or pins("B", 7)[-1:] != [1]:
+            bad.append(f"the backlight did not flash while armed ({arm_seen.get('flips')} changes in 1.5 s) "
+                       f"or was not put back lit ({pins('B', 7)[-1:]})")
     if o.saver and (not saver_seen or not all(ok for _, ok in saver_seen) or lcd.sleeps != 2):
         bad.append(f"screensaver: dark/lit as seen {saver_seen}, the panel put to sleep {lcd.sleeps} times (2 wanted)")
     if not lit or lcd.first_on_step is None or lit[0] < lcd.first_on_step:

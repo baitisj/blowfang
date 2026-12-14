@@ -12,6 +12,9 @@ For threads (from any blowfang checkout, cloud or hamlet):
   bench_inbox.py show ID                its result.json, the files that came back, the log's tail
   bench_inbox.py get ID DEST            copy the files that came back into DEST
   bench_inbox.py status                 the runner's status.json and the last results
+  bench_inbox.py arm ID [--wait MIN]    an armed job's state (docs/armed-tests.md): when the radio
+                                        said ready, its go, how; with --wait, until it changes from
+                                        what --since says (default: until armed, then until the go)
   bench_inbox.py cancel ID              ask the runner to drop a waiting job or stop a running one;
                                         a repeat's own id (ID-rN) stops that run, the first id stops
                                         the whole series
@@ -66,6 +69,8 @@ SOTTO_URL = "https://github.com/baitisj/sotto"     # BENCH_SOTTO_URL overrides (
 POLL_S = 60                        # the inbox fetch, idle
 POLL_MAX_S = 900                   # backoff after network errors
 CANCEL_POLL_S = 60                 # a running inbox job: look for jobs/ID/cancel this often
+ARM_POLL_S = 5                     # a running job's arm.json (docs/armed-tests.md): pushed this soon after
+                                   # it changes, so the thread tells Jeff "armed" and the go's real time
 PICKUP_RUNNING_S = 120             # a job running: queue new inbox jobs this often (Jeff 11-30: within 3 min)
 UPDATE_EVERY_S = 300               # look for a newer main this often (idle only)
 HEARTBEAT_S = 3600                 # status.json pushed at least this often
@@ -718,6 +723,9 @@ class Inbox:
         if status == "running":
             res["since"] = (br.get_json(br.qdir("running.json")) or {}).get("since")
         res["inbox"] = job.get("inbox")
+        arm = br.get_json(os.path.join(rd, "arm.json")) if status != "queued" else None
+        if arm:
+            res["arm"] = arm
         res["runner_commit"] = installed_commit(br)
         res["updated"] = utcnow()
         files = [(f"results/{jid}/result.json", (json.dumps(res, indent=1) + "\n").encode())]
@@ -771,7 +779,7 @@ class Inbox:
         """push results/ID for every inbox job whose status changed, and status.json when it changed
         (or hourly); one commit, retried on a race with a thread's push"""
         st = self.state()
-        changed = {jid: v for jid, v in self.inbox_jobs().items() if st["pushed"].get(jid) != v[0]}
+        changed = {jid: v for jid, v in self.inbox_jobs().items() if st["pushed"].get(jid) != push_key(jid, v[0])}
         direct = st.get("direct") or {}
         sd = self.status_doc()
         same = {k: v for k, v in sd.items() if k != "last_poll"}
@@ -788,7 +796,7 @@ class Inbox:
         what = ", ".join(f"{j} {v[0]}" for j, v in sorted(changed.items())) or "status"
         self.commit_push(files, [f"results/{j}" for j in changed], f"bench runner: {what}")
         for jid, (status, _) in changed.items():
-            st["pushed"][jid] = status
+            st["pushed"][jid] = push_key(jid, status)
         st["direct"] = {}
         self.save(st)
         self.last_status, self.last_status_push = same, self.now()
@@ -851,17 +859,35 @@ class Inbox:
 
     def watch_running(self, jid, stop, folders=()):
         next_pickup = self.now() + PICKUP_RUNNING_S
-        while not stop.wait(CANCEL_POLL_S):
+        next_cancel = self.now() + CANCEL_POLL_S
+        while not stop.wait(min(ARM_POLL_S, CANCEL_POLL_S)):
             if not self.lock.acquire(blocking=False):
                 continue
             try:
-                if folders and self.cancel_asked(jid, folders):
-                    folders = ()                  # asked once; new jobs are still picked up
+                if folders and self.now() >= next_cancel:
+                    next_cancel = self.now() + CANCEL_POLL_S
+                    if self.cancel_asked(jid, folders):
+                        folders = ()              # asked once; new jobs are still picked up
                 if self.now() >= next_pickup:
                     next_pickup = self.now() + PICKUP_RUNNING_S
                     self.pickup_running()
+                elif self.arm_changed(jid):
+                    self.arm_push()
             finally:
                 self.lock.release()
+
+    def arm_changed(self, jid):
+        """an armed module said ready, go or no (the runner's arm.json): not yet pushed"""
+        st = self.state()
+        return st["pushed"].get(jid, "").startswith("running") and st["pushed"][jid] != push_key(jid, "running")
+
+    def arm_push(self):
+        if self.backing_off() or not self.enabled():
+            return
+        try:
+            self.sync()
+        except (InboxError, OSError, ValueError, subprocess.TimeoutExpired) as e:
+            self.fail(e)
 
     def cancel_asked(self, jid, folders):
         """jobs/F/cancel in the branch for one of the running job's folders: ask the runner to stop it"""
@@ -1074,6 +1100,15 @@ def installed_path(br):
     return os.path.join(br.work(), "bin", ".installed.json")
 
 
+def push_key(jid, status):
+    """what was pushed for a job: its status, and a running job's armed phase (arm.json: arming,
+    armed, go, no, expired), so each phase goes out once, as soon as it changes"""
+    if status != "running":
+        return status
+    a = _br().get_json(os.path.join(_br().run_dir(jid), "arm.json"))
+    return "running/" + a["phase"] if a and a.get("phase") else "running"
+
+
 def installed_commit(br):
     return (br.get_json(installed_path(br)) or {}).get("commit")
 
@@ -1192,6 +1227,63 @@ def cmd_show(a):
         time.sleep(30)
 
 
+ARM_ORDER = ("queued", "arming", "armed", "go", "no", "expired", "failed", "done")
+
+
+def arm_when(utc):
+    """"2026-12-14T16:20:05Z" -> "8:20:05 AM PT (16:20:05Z)": a thread quotes it to Jeff as is"""
+    t = datetime.datetime.strptime(utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    try:
+        from zoneinfo import ZoneInfo
+        la = t.astimezone(ZoneInfo("America/Los_Angeles"))
+        return f"{la:%I:%M:%S %p}".lstrip("0") + f" PT ({t:%H:%M:%S}Z)"
+    except Exception:                    # no tz database: UTC alone
+        return f"{t:%H:%M:%S}Z"
+
+
+def arm_text(res):
+    """(phase, the lines a thread reads) from a result.json"""
+    if not res:
+        return "queued", ["not picked up yet"]
+    a = res.get("arm")
+    st = res.get("status")
+    if not a:
+        return ("queued" if st == "queued" else "done" if st in FINAL else "arming"), [
+            f"{res.get('id')}: {st}, no ARM line from the radio yet"]
+    out = [f"{res.get('id')}: {st}, {a.get('name', '?')} {a['phase']}"]
+    if a.get("armed_utc"):
+        how = f"go = key {a.get('go_key')}" + (f" or DTMF {a['dtmf']}" if a.get("dtmf") not in (None, "-1") else "")
+        if a.get("cue") == "1":
+            how += "; the radio sends its cue (AG7EW) and the Pluto starts on it"
+        out.append(f"  armed  {arm_when(a['armed_utc'])}: {how}")
+    if a.get("go_utc"):
+        out.append(f"  go     {arm_when(a['go_utc'])} by {a.get('via')}"
+                   + (f" after {a['waited_s']} s armed" if a.get("waited_s") else ""))
+    if a.get("next"):
+        out.append(f"  next   {a['next']['do']} started {a.get('go_to_next_s', '?')} s after the go")
+    for k in ("no_utc", "expired_utc", "failed_utc"):
+        if a.get(k):
+            out.append(f"  {k[:-4]:6} {arm_when(a[k])}" + (f" ({a['via']})" if k == "no_utc" else "")
+                       + ": nothing of the test was sent")
+    phase = a["phase"] if st not in FINAL or a["phase"] in ("no", "expired", "failed") else "done"
+    return phase, out
+
+
+def cmd_arm(a):
+    root = repo_root()
+    end = time.monotonic() + 60 * a.wait
+    since = a.since
+    while True:
+        res, _ = show_text(root, fetch_branch(root), a.id, 0)
+        phase, lines = arm_text(res)
+        want_past = since or ("arming" if phase in ("queued", "arming") else "armed")
+        done = ARM_ORDER.index(phase) > ARM_ORDER.index(want_past) if phase in ARM_ORDER else True
+        if not a.wait or done or time.monotonic() > end:
+            print("\n".join(lines))
+            return 0 if res else 1
+        time.sleep(10)
+
+
 def cmd_get(a):
     root = repo_root()
     tip = fetch_branch(root)
@@ -1268,6 +1360,11 @@ def main(argv=None):
     s = sub.add_parser("status")
     s.add_argument("--last", type=int, default=15)
     s.set_defaults(fn=cmd_status)
+    s = sub.add_parser("arm")
+    s.add_argument("id")
+    s.add_argument("--wait", type=float, default=0, help="minutes to wait for the next phase (0: print now)")
+    s.add_argument("--since", choices=ARM_ORDER, help="wait until past this phase (default: armed, once armed the go)")
+    s.set_defaults(fn=cmd_arm)
     s = sub.add_parser("cancel")
     s.add_argument("id")
     s.set_defaults(fn=cmd_cancel)

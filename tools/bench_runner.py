@@ -41,6 +41,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   logger
   logger.stop
   wait
+  arm
   uv380.flash
   uv380.cmd
   uv380.send
@@ -252,6 +253,13 @@ POWER_SLACK = 0.02                             # the IC-7100 reads its lowest se
 LOGGER_MAX_S = 6 * 3600
 WAIT_MAX_S = 3600
 JOB_MAX_MIN = 240
+# the `arm` step (docs/armed-tests.md, Jeff 2026-12-14: one way to arm a hands-on test): the
+# module's "ARM ready" line within ready_s, then its go within seconds (as long as the other armed
+# waits); arm.json in the run folder keeps the real times, and the inbox pushes it at once
+ARM_MAX_S = 2400
+ARM_READY_S = 300
+ARM_LINE = re.compile(r"\bARM (ready|go|no|cue)\b([^\r\n]*)")
+CUE_HEARD = re.compile(r"^(\d\d:\d\d:\d\d)Z cue: heard a burst of ([\d.]+) s(?!.*not a cue)", re.M)
 CLAIM_RETRY_S = 30
 # over the RT-950's cable: SURF's keys (k tap, l held), and the glue's pokes for checking the
 # receive paths: p? the GPIO dump, p<pin><0|1> on the receive path selects only, r<chip><reg> any
@@ -275,6 +283,7 @@ STEP_TIMEOUT = {
     "logger": 30,
     "logger.stop": 60,
     "wait": WAIT_MAX_S + 30,
+    "arm": ARM_MAX_S + ARM_READY_S + 30,
     "uv380.flash": 300,
     "uv380.cmd": 60,
     "uv380.send": 120,
@@ -1265,6 +1274,18 @@ def check_step(job, i, step, rs, problems):
         f = step.get("file", "k6.log")
         if not isinstance(f, str) or "/" in f or f.startswith("."):
             problems.append(f"{what}: file is a plain name in the job's run folder")
+    elif do == "arm":
+        f = step.get("file", "k6.log")
+        if not isinstance(f, str) or "/" in f or f.startswith("."):
+            problems.append(f"{what}: file is a plain name in the job's run folder")
+        s = step.get("seconds", ARM_MAX_S)
+        if not isinstance(s, (int, float)) or not 10 <= s <= ARM_MAX_S:
+            problems.append(f"{what}: seconds 10..{ARM_MAX_S} (the longest wait for the go)")
+        r = step.get("ready_s", ARM_READY_S)
+        if not isinstance(r, (int, float)) or not 10 <= r <= ARM_READY_S:
+            problems.append(f"{what}: ready_s 10..{ARM_READY_S}")
+        if step.get("until", "go") not in ("ready", "go"):
+            problems.append(f"{what}: until is ready or go")
     elif do == "wait":
         if "pattern" in step:
             f = step.get("file", "k6.log")
@@ -3159,6 +3180,7 @@ def check_job(job):
     for i, s in enumerate(steps):
         check_step(job, i, s, rs, problems)
     check_identified_first(steps, problems)
+    check_armed_order(steps, problems)
     # a Mini module in the background holds the Mini's cable until the job ends
     held = None
     for i, s in enumerate(steps):
@@ -3169,6 +3191,24 @@ def check_job(job):
             elif s.get("background"):
                 held = i
     return problems
+
+
+def check_armed_order(steps, problems):
+    """docs/armed-tests.md: in a job with an `arm` step, nothing the Pluto sends may come before the
+    go (12-14: a video started before Jeff was told). Before the last `arm` step that waits for the
+    go, a Pluto transmit step is refused unless it is the go itself ("go": true, a DTMF "1" for a
+    hands-free check) or a `cue` (it sends only once it heard the radio's cue, which is the go)"""
+    last = max((i for i, s in enumerate(steps) if isinstance(s, dict) and s.get("do") == "arm"
+                and s.get("until", "go") == "go"), default=None)
+    if last is None:
+        return
+    for i, s in enumerate(steps[:last]):
+        if not isinstance(s, dict) or s.get("do") != "pluto" or not s.get("args"):
+            continue
+        sub = s["args"][0]
+        if sub in PLUTO_TX and sub != "cue" and not s.get("go"):
+            problems.append(f"step {i + 1} (pluto {sub}): sends before the go of step {last + 1} (arm); move it after,"
+                            f" or mark the go itself (a DTMF go) with \"go\": true")
 
 
 # ---- the commands a job's steps become ----
@@ -3406,6 +3446,7 @@ class Ctx:
         self.af0 = None                 # the IC-7100's AF level before the job's first ic7100.af
         self.civ = None                 # tests: a fake rigctl w (arg -> output)
         self.ids = {}                   # radio: its identity record from this job (identify_gate)
+        self.arm_pos = {}               # file: how far the `arm` steps have read it
         os.makedirs(rd, exist_ok=True)
         self.log = open(os.path.join(rd, "runner.log"), "a", buffering=1)
 
@@ -3629,6 +3670,121 @@ def wait_step(ctx, step):
             return 0, None
         time.sleep(0.5)
     return (1, f"no /{step['pattern']}/ in {f}") if pat else (0, None)
+
+
+def arm_path(ctx):
+    return os.path.join(ctx.rd, "arm.json")
+
+
+def arm_save(ctx, a, say=None):
+    put_json(arm_path(ctx), a)
+    if say:
+        ctx.say(say)
+
+
+def arm_step(ctx, step):
+    """docs/armed-tests.md: the module's ARM lines (c/common/arm.h) in the run folder's `file`.
+    The ready line within ready_s, then (until "go") its go within `seconds`; "ARM no" fails the
+    step, so the job's sends never run without a go. arm.json keeps the times the runner saw the
+    lines, which a thread quotes (never a guess), and the inbox pushes it as soon as it changes."""
+    f = os.path.join(ctx.rd, step.get("file", "k6.log"))
+    until = step.get("until", "go")
+    t0 = time.monotonic()
+    ready_by = t0 + float(step.get("ready_s", ARM_READY_S))
+    go_s = float(step.get("seconds", ARM_MAX_S))
+    a = get_json(arm_path(ctx)) or {}
+    if a.get("phase") != "armed" or a.get("file") != os.path.basename(f):
+        a = {"phase": "arming", "file": os.path.basename(f), "since": utcnow()}
+        arm_save(ctx, a)
+    go_by = t0 + go_s if a["phase"] == "armed" else None
+    pos = ctx.arm_pos.get(f, 0)
+    while True:
+        if ctx.cancelled():
+            return 1, "cancelled"
+        text = ""
+        if os.path.exists(f):
+            with open(f, "rb") as fh:
+                fh.seek(pos)
+                data = fh.read()
+            cut = data.rfind(b"\n") + 1          # whole lines only
+            text, pos = data[:cut].decode(errors="replace"), pos + cut
+            ctx.arm_pos[f] = pos
+        for m in ARM_LINE.finditer(text):
+            kind, rest = m.group(1), m.group(2).strip()
+            kv = dict(x.split("=", 1) for x in rest.split() if "=" in x)
+            if kind == "ready":
+                a = {"phase": "armed", "file": os.path.basename(f), "armed_utc": utcnow(), "line": m.group(0)[:160],
+                     "name": kv.get("name", "?").replace("_", " "), "go_key": kv.get("go"),
+                     "dtmf": kv.get("dtmf"), "cue": kv.get("cue"), "wait_s": kv.get("wait_s")}
+                arm_save(ctx, a, f"ARMED {a['armed_utc']}: {a['name']} waits for its go (key {a['go_key']}"
+                                 + (f", DTMF {a['dtmf']}" if a.get("dtmf") not in (None, "-1") else "")
+                                 + (", the cue over the air" if a.get("cue") == "1" else "") + ")")
+                go_by = time.monotonic() + go_s
+                if until == "ready":
+                    return 0, None
+            elif kind == "go" and a.get("phase") == "armed":
+                a.update(phase="go", go_utc=utcnow(), via=kv.get("via"), waited_s=kv.get("s"))
+                arm_save(ctx, a, f"GO {a['go_utc']} by {a['via']} after {a['waited_s']} s armed")
+                return 0, None
+            elif kind == "no" and a.get("phase") in ("arming", "armed"):
+                a.update(phase="no", no_utc=utcnow(), via=kv.get("via"))
+                arm_save(ctx, a, f"NO GO {a['no_utc']} ({a['via']}): nothing of the test was sent")
+                return 1, f"no go ({a['via']}): the module sent nothing"
+            elif kind == "cue":
+                a["cue_rc"] = kv.get("rc")
+                arm_save(ctx, a)
+        now_m = time.monotonic()
+        if a.get("phase") != "armed" and now_m > ready_by:
+            a.update(phase="failed", failed_utc=utcnow())
+            arm_save(ctx, a)
+            return 1, f"no ARM ready line in {os.path.basename(f)} within {step.get('ready_s', ARM_READY_S)} s"
+        if go_by is not None and now_m > go_by:
+            a.update(phase="expired", expired_utc=utcnow())
+            arm_save(ctx, a, f"no go in {go_s:.0f} s: the job sends nothing")
+            return 1, f"no go within {go_s:.0f} s"
+        time.sleep(0.25)
+
+
+def arm_next(ctx, i, step):
+    """the first step to start after the go: when it started, and how long after the go"""
+    a = get_json(arm_path(ctx))
+    if a and a.get("phase") == "go" and "next" not in a and step["do"] != "arm":
+        a["next"] = {"step": i + 1, "do": step["do"] + (f" {step['args'][0]}" if step.get("args") else ""),
+                     "utc": utcnow()}
+        g = datetime.datetime.strptime(a["go_utc"], "%Y-%m-%dT%H:%M:%SZ")
+        n = datetime.datetime.strptime(a["next"]["utc"], "%Y-%m-%dT%H:%M:%SZ")
+        a["go_to_next_s"] = int((n - g).total_seconds())
+        arm_save(ctx, a)
+
+
+def arm_cue_heard(ctx, step, rc, log_at):
+    """an armed module with its cable out: a `pluto cue` step that heard the cue is the go. Its time
+    is the Pluto's line ("HH:MM:SSZ cue: heard a burst of ..."), the sender's start the step's
+    --delay-s after it"""
+    if rc or step["do"] != "pluto" or (step.get("args") or [None])[0] != "cue":
+        return
+    a = get_json(arm_path(ctx))
+    if not a or a.get("phase") != "armed":
+        return
+    try:
+        with open(os.path.join(ctx.rd, "runner.log"), "rb") as fh:
+            fh.seek(log_at)
+            m = CUE_HEARD.search(fh.read().decode(errors="replace"))
+    except OSError:
+        m = None
+    if not m:
+        return
+    day = a.get("armed_utc", utcnow())[:10]
+    heard = f"{day}T{m.group(1)}Z"
+    if heard < a.get("armed_utc", ""):        # past midnight UTC
+        d = datetime.datetime.strptime(day, "%Y-%m-%d") + datetime.timedelta(days=1)
+        heard = f"{d:%Y-%m-%d}T{m.group(1)}Z"
+    a.update(phase="go", go_utc=heard, via="cue", cue_s=float(m.group(2)))
+    args = step.get("args") or []
+    delay = float(args[args.index("--delay-s") + 1]) if "--delay-s" in args else 1.0
+    a["next"] = {"step": None, "do": "pluto cue send", "utc": heard, "after_s": delay}
+    a["go_to_next_s"] = int(round(delay))
+    arm_save(ctx, a, f"GO {heard} by the cue the Pluto heard; its send began {delay:g} s after")
 
 
 def module_tools(env):
@@ -4154,6 +4310,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
     for i, step in enumerate(job["steps"]):
         sr = {"n": i + 1, "do": step["do"], "started": utcnow()}
         res["steps"].append(sr)
+        arm_next(ctx, i, step)
+        log_at = os.path.getsize(os.path.join(rd, "runner.log"))
         try:
             if cancelled():
                 raise Refused("cancelled")
@@ -4170,6 +4328,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
             timeout = min(float(step.get("timeout", STEP_TIMEOUT[step["do"]])), left)
             if step["do"] == "wait":
                 rc, why = wait_step(ctx, step)
+            elif step["do"] == "arm":
+                rc, why = arm_step(ctx, step)
             elif step["do"] == "ic7100.tune":
                 ctx.rig("F", step["hz"])
                 mode = step.get("mode", "PKTFM")
@@ -4279,6 +4439,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
         if why and not rc:
             rc = 1                            # stopped (cancel, timeout) even if the tool exited 0
         identify_after(ctx, step, rc)
+        arm_cue_heard(ctx, step, rc, log_at)
         sr.update(ended=utcnow(), rc=rc, **({"why": why} if why else {}))
         ctx.say(f"step {i + 1} ({step['do']}) rc={rc}" + (f" ({why})" if why else ""))
         if rc and not step.get("continue_on_error"):

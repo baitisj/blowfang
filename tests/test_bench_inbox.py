@@ -608,6 +608,62 @@ def test_new_jobs_queued_while_a_job_runs(env, monkeypatch):
         ib.finished()
 
 
+def test_armed_phase_is_pushed_while_the_job_runs(env, monkeypatch):
+    """docs/armed-tests.md: the radio's ready and go reach the branch within seconds, with the times
+    the runner saw them, so the thread tells Jeff "armed" (and the go's real time) without a guess"""
+    import threading
+    import time
+    monkeypatch.setattr(bi, "ARM_POLL_S", 0.05)
+    monkeypatch.setattr(bi, "PICKUP_RUNNING_S", 3600.0)
+    monkeypatch.setattr(br, "checkout_clean", lambda co: (True, "abc1234"))
+    assert submit(env, monkeypatch, J("a1", {"do": "arm", "file": "k6.log", "seconds": 60})) == 0
+    ib = bi.Inbox()
+    ib.tick(idle=False)
+    rd = br.run_dir("a1")
+    os.makedirs(rd, exist_ok=True)
+    gate = threading.Event()
+
+    def radio():
+        time.sleep(0.5)
+        with open(os.path.join(rd, "k6.log"), "a") as f:
+            f.write("K6 MOD say ARM ready name=KEYGO go=any dtmf=1 cue=0 wait_s=2400\n")
+        gate.wait(30)
+        with open(os.path.join(rd, "k6.log"), "a") as f:
+            f.write("K6 MOD say ARM go via=dtmf s=3\n")
+    threading.Thread(target=radio, daemon=True).start()
+    t = threading.Thread(target=lambda: br.serve_once(claim=lambda *a, **k: None, release=lambda *a: None,
+                                                      on_start=ib.started), daemon=True)
+    t.start()
+    try:
+        for _ in range(300):
+            res = result(env, "a1") or {}
+            if (res.get("arm") or {}).get("phase") == "armed":
+                break
+            time.sleep(0.1)
+        assert res["status"] == "running" and res["arm"]["name"] == "KEYGO", res
+        phase, lines = bi.arm_text(res)
+        assert phase == "armed" and "armed" in lines[1] and "DTMF 1" in lines[1] and " PT (" in lines[1]
+    finally:
+        gate.set()
+        t.join(30)
+        ib.finished()
+    ib.tick(idle=False)
+    res = result(env, "a1")
+    assert res["status"] == "done" and res["arm"]["phase"] == "go" and res["arm"]["via"] == "dtmf"
+    monkeypatch.chdir(env["client"])
+    assert bi.main(["arm", "a1"]) == 0
+
+
+def test_arm_text_says_what_happened():
+    res = {"id": "x", "status": "failed", "arm": {"phase": "no", "name": "FSTV", "armed_utc": "2026-12-14T16:20:05Z",
+                                                  "go_key": "UP", "dtmf": "1", "cue": "1", "no_utc": "2026-12-14T16:30:00Z",
+                                                  "via": "cancel"}}
+    phase, lines = bi.arm_text(res)
+    assert phase == "no" and "8:20:05 AM PT (16:20:05Z)" in lines[1] and "cue" in lines[1]
+    assert "nothing of the test was sent" in lines[-1] and "(cancel)" in lines[-1]
+    assert bi.arm_text({"id": "y", "status": "queued"})[0] == "queued"
+
+
 def test_running_watch_waits_its_turn(env, monkeypatch):
     calls = []
     ib = bi.Inbox(now=lambda: 1000.0)

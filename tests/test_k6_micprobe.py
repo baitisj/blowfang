@@ -1274,24 +1274,35 @@ def keygo_run(carrier_us, keys, level=13, defs=()):
     regs = {**START, 0x67: lambda us: rssi_reg(-60 if us < carrier_us else -110)}
     lcd = {}
     ret, said, regs, writes = run_k6(regs, src=KEYGO, code=build(KEYGO, defs), level=level, keys=keys,
-                                     lcd=lcd if level >= 6 else None)
-    return ret, said, writes, lcd
+                                     lcd=lcd if level >= 6 else None, led=[] if level >= 7 else None,
+                                     settings={} if level >= 10 else None)
+    return ret, said, writes, lcd, regs
+
+
+def keygo_lines(said):
+    """keygo's own lines, without the shared helper's ARM lines (tests/test_k6_arm.py has those)"""
+    return [s for s in said if not s.startswith("ARM ")]
 
 
 @need_clang
 def test_keygo_arms_after_the_upload_and_goes_on_a_key_press():
-    ret, said, writes, lcd = keygo_run(2_000_000, ((4_000_000, 4_100_000),))
-    assert ret == 1 and said == ["keygo armed", "keygo go"] and not writes
+    """(on the shared helper since 2026-12-14: c/common/arm.h, docs/armed-tests.md)"""
+    ret, said, writes, lcd, regs = keygo_run(2_000_000, ((4_000_000, 4_100_000),))
+    assert ret == 1 and keygo_lines(said) == ["keygo armed", "keygo go"], said
+    assert said[0].startswith("ARM ready name=KEYGO") and said[2].startswith("ARM go via=key")
+    # it writes only the tone detector (its DTMF go), and puts it back
+    from test_k6_i2s import START
+    assert {r for r, *_ in writes} <= {0x09, 0x21, 0x24} and regs[0x24] == START.get(0x24, 0)
     assert lcd["scr"]["text"][1] == "GO"
     # a key held through the arming must be let go and pressed again
     ret, said, *_ = keygo_run(2_000_000, ((1_000_000, 3_500_000),), level=4, defs=[("KEYGO_WAIT_MS", "6000u")])
-    assert ret == -7 and said == ["keygo armed", "keygo timeout"]
+    assert ret == -7 and keygo_lines(said) == ["keygo armed", "keygo timeout"], said
     ret, said, *_ = keygo_run(2_000_000, ((1_000_000, 3_500_000), (4_000_000, 4_100_000)), level=4,
                               defs=[("KEYGO_WAIT_MS", "6000u")])
-    assert ret == 1 and said == ["keygo armed", "keygo go"]
+    assert ret == 1 and keygo_lines(said) == ["keygo armed", "keygo go"]
     # a key while the upload's carrier is still up is not the go
     ret, said, *_ = keygo_run(5_000_000, ((1_000_000, 1_100_000),), level=4, defs=[("KEYGO_WAIT_MS", "8000u")])
-    assert ret == -7 and said == ["keygo armed", "keygo timeout"]
+    assert ret == -7 and keygo_lines(said) == ["keygo armed", "keygo timeout"]
 
 
 # ---- micrec ----
