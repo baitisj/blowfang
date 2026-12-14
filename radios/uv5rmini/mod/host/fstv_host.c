@@ -212,6 +212,7 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
   int ok = 0, bars[8], on, offc;
   memset(pic, 128, sizeof pic);
   for (int r = 0; r < FV_H; r++) acc[r][0] = -32768;
+  fv_carr_t carr = {0, 0, 0};
   for (int b = 0; b < bursts; b++) {
     fv_sync_t sy;
     uint8_t px[FV_W];
@@ -219,7 +220,6 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
     long start = (long)((rng >> 4) % FIELD);
     tap(buf, BURST, start, amp, noise, 0, 23e3);
     if (sim_direct) {
-      fv_carr_t carr;
       long off = (SPL - (start + FV_HALF) % SPL) % SPL;
       int hint = ((int)(off / 2) + 2 + (int)((rng >> 8) % 9) - 4) % (FV_PROF - 1);
       if (hint < 0) hint += FV_PROF - 1;
@@ -456,7 +456,7 @@ int main(int argc, char **argv) {
       tap(a, BURST, st, 40, 1, 0, 23e3);
       memcpy(b, a, sizeof a);
       fv_sync_t sa, sb;
-      fv_carr_t carr;
+      fv_carr_t carr = {0, 0, 0};
       int na = fv_front(a, BURST, FV_AMFX);
       fv_sync((const uint16_t *)a, na, &sa, p1);
       int dok = fv_direct_sync(b, BURST, hint, &sb, p2, &carr);
@@ -486,11 +486,23 @@ int main(int argc, char **argv) {
         int ok2 = fv_direct_line_acc(b, BURST, &carr, &sb, 3, rb, acc2, 4, first);
         CHECK(ok2 && !memcmp(acc1, acc2, sizeof acc1), "fv_direct_line_acc mismatch (first=%d)", first);
       }
+      /* wrap-boundary check: sync right near k = 0/189 (previously caused ~20% fallbacks) */
+      for (int ws = 0; ws < 2; ws++) {
+        long wst = 20 * SPL + (ws ? 360 : 5);
+        long woff = (SPL - (wst + FV_HALF) % SPL) % SPL;
+        int whint = ((int)(woff / 2) + 2) % (FV_PROF - 1);
+        tap(b, BURST, wst, 40, 2, 0, 23e3);
+        int wok = fv_direct_sync(b, BURST, whint, &sb, p2, &carr);
+        int32_t wtrue = (int32_t)(woff * FV_Q / 2);
+        int32_t werr = abs(sb.edge_q - wtrue);
+        if (werr > (FV_PROF - 1) * FV_Q / 2) werr = (FV_PROF - 1) * FV_Q - werr;
+        CHECK(wok && werr <= 256, "direct wrap %d (hint %d): ok %d edge %d vs true %d", ws, whint, wok, sb.edge_q, wtrue);
+      }
     }
     {                                    /* -60 kHz offset: outside FV_AMFX's +-47 kHz range, inside direct's +-94 kHz */
       tap(b, BURST, st, 40, 4, 0, -60e3);
       fv_sync_t sb;
-      fv_carr_t carr;
+      fv_carr_t carr = {0, 0, 0};
       int dok = fv_direct_sync(b, BURST, hint, &sb, p2, &carr);
       CHECK(dok && sb.tip - sb.blank > 120, "direct -60k: dok %d span %d", dok, sb.tip - sb.blank);
       int bar_sum[8] = {0}, bar_n[8] = {0};

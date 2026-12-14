@@ -265,3 +265,40 @@ All runs use the standing `mini-13cm-*` `BAND13` OK (`2410.000 MHz`, AM, Pluto g
      ```
    - Read `vid clkd pre` / `vid clkd now` (`c0 dv c2 p0 p1`) and `vid speed` (`t2` count for the fixed loop). If `VID_CLKD=1` leaves speed unchanged (or confirms `PLL` is already running), test `-D VID_CLKD=2` (96 MHz) and `-D VID_CLKD=3` (120 MHz) in `VID_MODE=0` first to verify 13 cm stays awake and `slow_clk()` restores cleanly on exit.
    - If 96 or 120 MHz keeps 13 cm awake, combine `-D VID_CLKD=2` (or `3`) with Run 1 (`VID_MODE=2 --opt 2`) for **~15–20+ fps**.
+
+### Round 4 bench results (PR #499) & Round 4b follow-up
+
+**What PR #499 proved on the radio (`r4ad`, `r4e`, `r4d1c`/`r4d2`/`r4d3`):**
+- **Overlapped SPI1 DMA worked immediately:** `draw` dropped from `~4 ms/burst` to `0.22 ms/burst` (`draw=22 ms` / 2 s in `r4e`).
+- **Live card (`r4e`, 10 strips of 24 lines):** **`5.0 fps`**, card correlation **`0.952`**, no gaps (vs `4.0 fps` / `0.955` control `ll5`).
+- **Two bottlenecks exposed by `r4e` (`wait=168 grab=166 dsp=487 pix=947 draw=22`, `dir=755 fb=211`):**
+  1. The 5-tap sliding window in `fv_direct_line`/`fv_direct_line_acc` held ~25–28 live values on the 16-register `pi32v2`, causing heavy stack spilling (`pix=947 ms` / 2 s = `9.5 ms/burst`) and ~8 KB of code bloat (shrinking `cap_words` to `9,728` words → 10 strips instead of 8).
+  2. Wrapping the sync window across `k = 0/189` in a single loop caused ~20% fallbacks even at `z = 530`, and re-estimating `dph` from scratch with 32-sample halves caused ~80% fallbacks on weak signals (`z = 60–90`).
+- **Clock breakthrough (`r4d1c`/`r4d2`/`r4d3`):**
+  - Pre-change registers (`c0=000001c3 dv=00000000 c2=00000ce0 p0=3440002b p1=1fa030ee`) confirm the PLL is **already locked at 480 MHz** with all outputs enabled (`c2=0x0ce0` = `192M / 4 = 48 MHz`).
+  - `VID_CLKD=1/2` switched `PLL_SYS` to **`96 MHz`** (`c2=0x0cd0`) with `dv=0x1100` (`/2` in both `lsb` and `sfc`) → CPU ran at **`96 / 2 = 48.0 MHz`** (`loop200k=58`).
+  - `VID_CLKD=3` switched `PLL_SYS` to **`120 MHz`** (`c2=0x0ce3`) with `dv=0x2200` (`/3` in both `lsb` and `sfc`) → CPU ran at **`120 / 3 = 40.0 MHz`** (`loop200k=70 = 58 × 48/40`, exact!).
+  - **All three left 13 cm working!** That proves `CLK_CON2` *did* raise `PLL_SYS` to 96/120 MHz safely without `clk_early_init`, and one of the two `SYS_DIV` nibbles (`0x0100` `lsb` vs `0x1000` `sfc`) divided the CPU clock back down.
+
+**What changed in Round 4b:**
+1. **Zero-spill 4-tap `[1, 1, 1, 1]/4` direct kernel (`fv_tap4`):** Still cancels DC, `fs/4` LO leak, and `-1.5 MHz` mirror identically with **+1.4 dB narrower noise BW**; uses ~9 live registers (zero spills), zero `switch`, and zero per-pixel phase-rotation multiplies (`fv_phasor` refreshed every 4 pixels). Host `fstv_host`: `+23 kHz` edge within `0.016` sample of ground truth, `corr 0.9952`, weak-signal stripes improved `188 vs 70 → 196 vs 62`.
+2. **Persisted `carr.dph` + seam-free sync wrap:** Carries locked `dph` across bursts (+32 dB coherent gain on weak signals) and splits wrapped sync windows `[a, L)` + `[0, b-L)` identically to `fv_sync_at`.
+3. **Code/BSS slimming (`~4.8 KB` reclaimed) + auto `VID_STRIPS=0`:** Fallback `fv_front_fuse`/`fv_fold`/`fv_raw_acc` marked `FV_FB_SMALL` (`minsize`), `gray565_be` shrunk to 64 entries (`128 B`, bit-exact for RGB565), `VID_STRIPS=0` auto-picks `8` strips (`>= 11,850` words) or `10` strips (and caps picture-strip `bw` so 10-strip mode doesn't grab unused lines).
+4. **Targeted clock probes (`VID_CLKD=4/5/6`):**
+   - `VID_CLKD=4`: `96 MHz` (`c2=0x0cd0`), `dv=0x0100` (`lsb=/2` = 48 MHz, `sfc=/1`).
+   - `VID_CLKD=5`: `96 MHz` (`c2=0x0cd0`), `dv=0x1000` (`lsb=/1`, `sfc=/2` = 48 MHz).
+   - `VID_CLKD=6`: `120 MHz` (`c2=0x0ce3`), `dv=0x0200` (`lsb=/3` = 40 MHz, `sfc=/1`).
+
+**Round 4b bench sequence for Claude:**
+1. **48 MHz direct kernel check (`VID_MODE=2 --opt 2`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=2 -D VID_FREEZE_S=25 -D VID_RUN_S=45 --opt 2 -o fstv2_r4b.m5u
+   ```
+   - Check `vid ready words= ... strips=` (8 or 10 auto-selected, zero black-row gaps), `fb=` drops from ~20% to `< 2%`, `dsp` + `pix` drops sharply from `487 + 947 = 1,434 ms` / 2 s, card correlation `>= 0.95`, and new 48 MHz FPS (target **~8–12+ fps**).
+   - Optional weak-signal check (lower Pluto gain or move Mini) to confirm persisted `dph` eliminates the 80% fallback rate and row smearing.
+2. **Isolate the 96/120 MHz `SYS_DIV` nibble (`VID_MODE=0 -D VID_SPEED=1`):**
+   - Run `-D VID_MODE=0 -D VID_CLKD=4 -D VID_SPEED=1` (`dv=0x0100, c2=0x0cd0`) and `-D VID_MODE=0 -D VID_CLKD=5 -D VID_SPEED=1` (`dv=0x1000, c2=0x0cd0`).
+   - Whichever prints `loop200k≈29` (2.0× faster than `58`) with 13 cm still awake unlocks **96 MHz** cleanly! If `VID_CLKD=4` wins, also probe `-D VID_CLKD=6` (**120 MHz**, `loop200k≈23`, 2.5× faster!).
+3. **Combine winner (`VID_CLKD=4` or `5` or `6`) with `VID_MODE=2 --opt 2`** (note: if `VID_CLKD=5` wins, pass `-D VID_LCD_BAUD=7` so SPI1 stays at 12 MHz on a 96 MHz `lsb`) for **15–22+ fps** live FSTV!
+
