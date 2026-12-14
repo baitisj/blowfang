@@ -3699,6 +3699,8 @@ def arm_step(ctx, step):
         arm_save(ctx, a)
     go_by = t0 + go_s if a["phase"] == "armed" else None
     pos = ctx.arm_pos.get(f, 0)
+    started = utcnow()                   # an "ARM no" stamped before this, while still arming, is the
+                                         # module the job's stop step ended (v3a, 12-14), not this one
     while True:
         if ctx.cancelled():
             return 1, "cancelled"
@@ -3734,6 +3736,10 @@ def arm_step(ctx, step):
                 arm_save(ctx, a, f"GO {a['go_utc']} by {a['via']} after {a['waited_s']} s armed")
                 return 0, None
             elif kind == "no" and a.get("phase") in ("arming", "armed"):
+                at = arm_line_utc(text, m.start())
+                if a["phase"] == "arming" and at and at < started:
+                    ctx.say(f"skipped an earlier module's line: {m.group(0)[:80]}")
+                    continue
                 a.update(phase="no", no_utc=arm_line_utc(text, m.start()) or utcnow(), via=kv.get("via"))
                 arm_save(ctx, a, f"NO GO {a['no_utc']} ({a['via']}): nothing of the test was sent")
                 return 1, f"no go ({a['via']}): the module sent nothing"

@@ -704,6 +704,19 @@ def test_arm_no_go_sends_nothing(work, monkeypatch):
     assert "PLUTO-SENT" not in open(rd / "runner.log").read()
 
 
+def test_arm_skips_the_stopped_modules_no(work):
+    """v3a (12-14): the job's stop step ended an earlier armed module, which said "ARM no via=stop"
+    in the same file before the new module was up; the arm step waits for the new module's ready"""
+    rd = work / "rd"
+    rd.mkdir()
+    ctx = br.Ctx(job("a"), str(rd))
+    old = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=30)
+    (rd / "mini-system.out").write_text(f"   module {old:%H:%M:%S}.569: ARM no via=stop\n")
+    later(rd / "mini-system.out", "ARM ready name=DATV go=UP dtmf=1 cue=0 wait_s=1800", "ARM go via=key s=1")
+    assert br.arm_step(ctx, {"do": "arm", "file": "mini-system.out", "seconds": 30}) == (0, None)
+    assert json.load(open(rd / "arm.json"))["phase"] == "go"
+
+
 def test_arm_without_a_ready_line_fails(work):
     rd = work / "rd"
     rd.mkdir()
