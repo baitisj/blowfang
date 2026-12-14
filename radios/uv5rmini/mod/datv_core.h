@@ -24,7 +24,7 @@
 #ifndef DV_PROF_MASK
 #define DV_PROF_MASK 0xFFFFFFFFu                /* a 16-bit counter: 0xFFFFu */
 #endif
-static uint32_t dv_prof[4];
+static uint32_t dv_prof[5];             /* [4]: the LTF + channel part of [2] */
 #define DV_PROF_MARK(v) uint32_t v = DV_PROF_NOW()
 #define DV_PROF_ADD(k, v) (dv_prof[k] += (DV_PROF_NOW() - (v)) & DV_PROF_MASK)
 #else
@@ -88,6 +88,8 @@ static int8_t dv_ltf_pn[DV_N_ACTIVE];
 static int8_t dv_pilot_pn[DV_N_PILOTS];
 static int8_t dv_active_sc[DV_N_ACTIVE];     /* -96..-1, +1..+96 */
 static uint8_t dv_is_pilot[DV_N_ACTIVE];     /* 1 if active index is a comb pilot */
+static uint8_t dv_data_i[DV_N_DATA];         /* active index of each data subcarrier, in order */
+static uint8_t dv_pil_i[DV_N_PILOTS];        /* active index of each pilot, in order */
 static uint16_t dv_gp_lo[64], dv_gp_hi[64];  /* 6-bit split Golay parity LUT (256 B) */
 static uint8_t dv_pop6[64];                  /* 6-bit popcount LUT (64 B) */
 static uint16_t dv_crc_nib[16];              /* 4-bit CRC-16/CCITT LUT (32 B) */
@@ -144,6 +146,10 @@ DV_SMALL static void dv_init_tables(void) {
     uint32_t c = n << 12;
     for (int b = 0; b < 4; b++) c = (c & 0x8000u) ? ((c << 1) ^ 0x1021u) & 0xFFFFu : (c << 1) & 0xFFFFu;
     dv_crc_nib[n] = (uint16_t)c;
+  }
+  for (int i = 0, nd = 0, np = 0; i < DV_N_ACTIVE; i++) {
+    if (dv_is_pilot[i]) dv_pil_i[np++] = (uint8_t)i;
+    else dv_data_i[nd++] = (uint8_t)i;
   }
   dv_tables_ready = 1;
 }
@@ -624,6 +630,25 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
     hi[i] = (int16_t)((sr * sn + si * co) >> 15);
   }
 
+  /* The data subcarriers' and pilots' H and FFT word offsets, in the order they are used (no
+     pilot test or bin arithmetic per subcarrier per symbol) */
+  const int32_t *f0 = fft_buf + 2 * (DV_CENTER_BIN + best_kc);   /* subcarrier 0; bins never wrap */
+  int16_t hd_r[DV_N_DATA], hd_i[DV_N_DATA], dat_off[DV_N_DATA];
+  int16_t hp_r[DV_N_PILOTS], hp_i[DV_N_PILOTS], pil_off[DV_N_PILOTS];
+  for (int d = 0; d < DV_N_DATA; d++) {
+    int i = dv_data_i[d];
+    hd_r[d] = hr[i];
+    hd_i[d] = hi[i];
+    dat_off[d] = (int16_t)(2 * dv_active_sc[i]);
+  }
+  for (int p = 0; p < DV_N_PILOTS; p++) {
+    int i = dv_pil_i[p];
+    hp_r[p] = hr[i];
+    hp_i[p] = hi[i];
+    pil_off[p] = (int16_t)(2 * dv_active_sc[i]);
+  }
+  DV_PROF_ADD(4, p_eq);                  /* LTF + channel estimate (also counted in eq) */
+
   /* 3. Demodulate 12 QPSK data symbols using JL_FFT + 16-pilot CPE tracking. Hard bits (and
      their reliabilities) go straight to their place in the coded (Golay) bit stream: bit p of
      symbol s sits in slot 12 p + s, which coded bit k = slot * 97^-1 mod 4,224 (97^-1 = 3,745)
@@ -640,15 +665,14 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
 #ifdef DV_PROF_NOW
     p_eq += (DV_PROF_NOW() - p_f1) & DV_PROF_MASK;       /* the FFT's time is not equalizer time */
 #endif
+    /* Common phase error from the 16 comb pilots */
     int32_t psum_r = 0, psum_i = 0;
-    int pidx = 0;
-    for (int i = 0; i < DV_N_ACTIVE; i++) {
-      if (!dv_is_pilot[i]) continue;
-      int bin = (DV_CENTER_BIN + best_kc + dv_active_sc[i]) & (DV_N_RX - 1);
-      int32_t yr = fft_buf[2 * bin] >> h_sh, yi = fft_buf[2 * bin + 1] >> h_sh;
-      int32_t eqr = (yr * hr[i] + yi * hi[i]) >> 10;
-      int32_t eqi = (yi * hr[i] - yr * hi[i]) >> 10;
-      int32_t sgn = dv_pilot_pn[pidx++];
+    for (int p = 0; p < DV_N_PILOTS; p++) {
+      const int32_t *y = f0 + pil_off[p];
+      int32_t yr = y[0] >> h_sh, yi = y[1] >> h_sh, h_r = hp_r[p], h_i = hp_i[p];
+      int32_t eqr = (yr * h_r + yi * h_i) >> 10;
+      int32_t eqi = (yi * h_r - yr * h_i) >> 10;
+      int32_t sgn = dv_pilot_pn[p];
       psum_r += eqr * sgn;
       psum_i += eqi * sgn;
     }
@@ -660,13 +684,13 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
       cpe_r = (psum_r * 1024) / mag;
       cpe_i = -(psum_i * 1024) / mag;
     }
+    /* Equalize 176 data subcarriers (in order, from the packet's tables) -> 352 QPSK bits */
     uint32_t k = k_sym;
-    for (int i = 0; i < DV_N_ACTIVE; i++) {
-      if (dv_is_pilot[i]) continue;
-      int bin = (DV_CENTER_BIN + best_kc + dv_active_sc[i]) & (DV_N_RX - 1);
-      int32_t yr = fft_buf[2 * bin] >> h_sh, yi = fft_buf[2 * bin + 1] >> h_sh;
-      int32_t eqr = (yr * hr[i] + yi * hi[i]) >> 10;
-      int32_t eqi = (yi * hr[i] - yr * hi[i]) >> 10;
+    for (int d = 0; d < DV_N_DATA; d++) {
+      const int32_t *y = f0 + dat_off[d];
+      int32_t yr = y[0] >> h_sh, yi = y[1] >> h_sh, h_r = hd_r[d], h_i = hd_i[d];
+      int32_t eqr = (yr * h_r + yi * h_i) >> 10;
+      int32_t eqi = (yi * h_r - yr * h_i) >> 10;
       int32_t xr = eqr * cpe_r - eqi * cpe_i;
       int32_t xi = eqr * cpe_i + eqi * cpe_r;
       if (xr < 0) cbits[k >> 5] |= 1u << (k & 31u);
