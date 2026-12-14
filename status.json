@@ -5,8 +5,29 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-14T05:21:06Z",
+ "waiting": [
+  {
+   "id": "mini-13cm-vid-r4b0",
+   "who": "fstv",
+   "not_before": null
+  },
+  {
+   "id": "mini-13cm-vid-r4b1",
+   "who": "fstv",
+   "not_before": null
+  },
+  {
+   "id": "mini-13cm-vid-r4d3",
+   "who": "fstv",
+   "not_before": null
+  },
+  {
+   "id": "mini-13cm-vid-x33",
+   "who": "fstv",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-14T05:22:10Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +73,5 @@
   "last": "busy",
   "since": "2026-12-14T04:55:24Z"
  },
- "updated": "2026-12-14T05:21:38Z"
+ "updated": "2026-12-14T05:22:10Z"
 }
