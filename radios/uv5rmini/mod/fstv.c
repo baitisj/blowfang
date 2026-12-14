@@ -67,6 +67,10 @@
 #define VID_CLKD 0                       /* 1: the system clock doubled by its PLL divider alone (fast_clk), the
                                             radio's reference and the low-speed bus left as they were */
 #endif
+#ifndef VID_ANCHOR_FIELDS
+#define VID_ANCHOR_FIELDS 40             /* live: strip 0 (the V-sync, no picture rows of its own) only once the
+                                            last anchor is this many fields old (else 1 burst in 9 went to it) */
+#endif
 #ifndef VID_LCD
 #define VID_LCD 1                        /* live: 1 the strip goes to the panel by SPI1's own DMA (the image sends
                                             byte by byte, 0.73 ms a row), 0 through px_put */
@@ -704,6 +708,7 @@ static int run_live(void) {
         int recent = 0;
         for (int j = 0; j < VID_RECENT; j++) recent |= last_strips[j] == k;
         if (recent) continue;
+        if (k == 0 && (int32_t)(now - last_anchor) < VID_ANCHOR_FIELDS * (int32_t)TQ_FIELD) continue;
         uint32_t sl = k == 0 ? 1u : 18u + 30u * (uint32_t)(k - 1);
         uint32_t tg = phi + (sl - 2u) * TQ_LINE;
         int32_t a = (int32_t)(tg - now);
@@ -788,7 +793,7 @@ static int run_live(void) {
         d_r0 = FV_H, d_r1 = -1;
       }
       t_draw += t2_now() - tb0;
-      if (have_phi && ++strips_done >= 9) {
+      if (have_phi && strip != 0 && ++strips_done >= 8) {   /* a frame: the 8 picture strips' worth */
         strips_done = 0, frames++;
         fv_levels32(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
       }
