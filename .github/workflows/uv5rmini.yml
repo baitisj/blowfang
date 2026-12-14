@@ -374,6 +374,16 @@ jobs:
             -o "$RUNNER_TEMP/mods/fstv3.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c -D VID_MODE=4 \
             -o "$RUNNER_TEMP/mods/fstv4.m5u"
+          # the live picture at 120 MHz through mod/cpu_clk.h, grey and I/Q line-sequential color
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c --level 6 -D VID_MODE=2 \
+            -D VID_CPU_MHZ=120 --opt 2 -o "$RUNNER_TEMP/mods/fstv2_120.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c --level 6 -D VID_MODE=2 \
+            -D VID_CPU_MHZ=120 -D VID_COLOR=1 --opt 2 -o "$RUNNER_TEMP/mods/fstv2_color.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c -D VID_MODE=4 \
+            -D VID_SWEEP_PASSES=6 -D VID_WAIT_S=10u -o "$RUNNER_TEMP/mods/fstv4p.m5u"
+          # 13 cm digital TV (mod/datv.c): JL_FFT OFDM, Golay (24,12), DXT1 color strips, 120 MHz
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/datv.c --level 6 --opt 2 \
+            -o "$RUNNER_TEMP/mods/datv.m5u"
           python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/ble.c -- radios/uv5rmini/mod/btrx.c
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c -D BLE_DRY -D BT_KBD \
             -D BT_SERIAL -D BLE_SECONDS=2 --jl-lib cpu.a:p33.c.o -o "$RUNNER_TEMP/mods/blesetdry.m5u"
@@ -688,6 +698,10 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/fstv_host.c -lm -o "$RUNNER_TEMP/fstv_host"
           "$RUNNER_TEMP/fstv_host"
+          # and the digital TV receiver (mod/datv_core.h): Golay, OFDM sync, CFO, DXT1 strips, no lock on noise
+          cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/datv_host.c -lm -o "$RUNNER_TEMP/datv_host"
+          "$RUNNER_TEMP/datv_host"
           # and the keyboard host: the specification's sample values for AES, c1, s1 and ah, then a
           # keyboard played on the PC (scan, passkey pairing, its keys, the HID service, reports,
           # a lost link, back from a private address); alone, and with the service and a module

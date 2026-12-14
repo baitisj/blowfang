@@ -204,3 +204,264 @@
 - **What limits it now:** the front end, about 13 ms of a ~30 ms burst (it barely changed at -O2, so it is load-bound), then pixels at 4.5 ms and the draw at 4 ms. Next idea: project only the active part of each line.
 - **Steamboat Willie** (public domain, 12 fps clip) plays live with `VID_INTEG 2`: shapes and motion show, but it is noisy at this signal level.
 - **NBFM** at this level stays below the FM threshold (run g), so AM remains the mode.
+
+---
+
+## 7. Speed Round 4 Prototype & Bench Test Plan (branch `dev/mini-vid-speed`)
+
+*2026-12-14. Targets the 48 MHz memory-access ceiling found after PR #498 (4.1 fps: `dsp` ~13 ms + `pix` ~4.5 ms + `draw` ~4 ms ≈ 22 ms CPU/burst across ~69,540 RAM accesses/burst).*
+
+### What changed on `dev/mini-vid-speed`
+
+1. **Direct active-only coherent AM (`-D VID_DIRECT=1`, default on for `VID_MODE=2`, `VID_DET=5`):**
+   - Replaces the 3-pass `FV_AMFX` + `fv_sync_at` + `fv_raw_acc` pipeline (~69,540 RAM ops/burst) on locked AM picture strips (`have_phi && strip != 0 && !vid_fm && sync_hint >= 0`) with `fv_direct_sync()` + `fv_direct_line()` / `fv_direct_line_acc()` in `radios/uv5rmini/mod/fstv_core.h` (**~17,000 RAM ops/burst**, ~4× less RAM traffic, zero SNR loss).
+   - Uses a 5-tap `[1, 2, 2, 2, 1] / 8` coherent kernel whose DC cancels identically (no `mi`/`mq` pass needed), with an exact zero at `fs/4` (LO leak) and a double zero at `fs/2` (`-1.5 MHz` mirror).
+   - Estimates carrier phase/frequency `(ph0, dph)` from 64-sample H-sync/back-porch windows (`±93.75 kHz` unambiguous, refined across the burst to ~15 Hz), folds only the flywheel sync window directly into `prof[]` without writing `env[]`, and demodulates only the 128 active pixels per line straight from raw backwards tap words (fusing each 2-line row pair directly into 32-bit-packed `acc[r]`).
+   - Falls back cleanly to `fv_front_fuse()` + `fv_sync()` if `fv_direct_sync()` misses; `dir=` in the 2 s `vid` log counts bursts handled by the direct path.
+   - **Host verification (`fstv_host`, ASan + UBSan clean):** `+23 kHz` correlation vs `FV_AMFX` is **`0.9944`** (edge within `0.32` sample of ground truth), `-60 kHz` locks cleanly beyond `FV_AMFX`'s `±47 kHz` limit, and weak-signal `sim(22, 20, 600, 4)` achieves **`589/600` (98.2%)** sync (vs `499/600` = 83.2% for `FV_AMFX`).
+2. **Overlapped ping-pong SPI1 DMA (`-D VID_LCD_OVERLAP=1`, default `VID_LCD`):**
+   - Uses a 512 B `lcd_row[2][128]` ping-pong buffer + 512 B `gray565_be[256]` LUT (`1 KB` total RAM, plus `256 B` `dir_r0[128]` = `+1.25 KB` static RAM) to stream the *previous* strip to the ST7735S one 256-byte row at a time during `demod()`/`pix`, hiding the ~3–4 ms draw behind pixel work.
+   - Starts only *after* `b13_grab()` finishes (never competes with the 6 MS/s tap DMA) and always calls `lcd_async_finish()` (`px_end()` + `LS_BAUD` restore) before `A->poll()`.
+3. **8-bit frame strip mask (`-D VID_STRIDE=1`, default `1`) & subsampled `fv_levels32_fast()`:**
+   - Visits all 8 picture strips once per frame in soonest-arrival order (dropping `draw` from `lead` when overlapped), and subsamples per-frame histogram levels 4×4 (8× fewer RAM loads; full `fv_levels32()` is kept for `VID_FREEZE_S` dumps).
+4. **Optional half-line motion mode (`-D VID_HALF_LINES=1`, default `0`):**
+   - Demodulates 1 of the 2 field lines per display row (~13k RAM ops/burst, `-3 dB` SNR) for higher FPS on motion clips like *Steamboat Willie*.
+5. **Upgraded `VID_CLKD=1/2/3` clock probe (no `clk_early_init`):**
+   - Logs hex `c0`, `dv`, `c2`, `p0`, `p1` before/after (`vid clkd pre` / `now`).
+   - `VID_CLKD=1`: halves `SYS_DIV[7:0]` (`hsb_div`) if even, else halves `CLK_CON2[5:2]` `pdiv`, keeping `lsb`/`sfc` constant.
+   - `VID_CLKD=2`: selects `PLL_192M / 2 = 96 MHz` (`CLK_CON2[5:0] = 4<<2|0`, `CLK_CON0[8:6]=7`) without touching `PLL_CON0` or `WLA8/9`.
+   - `VID_CLKD=3`: selects `PLL_480M / 4 = 120 MHz` (`CLK_CON2[5:0] = 8<<2|3`, `lsb=sfc=2`).
+
+### Bench test sequence for Claude
+
+All runs use the standing `mini-13cm-*` `BAND13` OK (`2410.000 MHz`, AM, Pluto gain `-10 dB`, `AG7EW` MCW ID first & last).
+
+1. **Run 1 — Default Speed Round 4 live card (`VID_DIRECT=1`, `VID_LCD_OVERLAP=1`, `VID_STRIDE=1`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=2 -D VID_FREEZE_S=25 -D VID_RUN_S=45 --opt 2 -o fstv2_r4.m5u
+   ```
+   - **Check `vid ready words=`:** confirm `cap_words` is still `>= 11,430` words (~30 lines) after the `+1.25 KB` static buffers (if tighter than 30 lines, check code size of `fv_direct_sync` / `fv_direct_line`).
+   - **Check 2 s `vid` telemetry:** `dir=` should cover `>= 90%` of locked picture bursts (`fb=` low), `dsp + pix` should drop from ~18 ms/burst to ~5–8 ms/burst, and `draw` should drop from ~4 ms/burst to `< 1 ms/burst`.
+   - **Pass bar:** card correlation `>= 0.94`, clean `BFSG` screen grab (no SPI1 DMA tearing or dropped rows), and sustained **~7.5–11+ fps** at 48 MHz (up from 4.1 fps).
+
+2. **Run 2 — A/B isolation (only if Run 1 shows surprises):**
+   - Add `-D VID_LCD_OVERLAP=0` to measure `VID_DIRECT=1` alone (and see whether concurrent SPI1 DMA causes any SRAM bus wait states during `pix`).
+   - Add `-D VID_DIRECT=0` to measure `VID_LCD_OVERLAP=1` + `VID_STRIDE=1` alone against PR #498.
+   - Optional panel speed test: `-D VID_LCD_BAUD=2` (`16 MHz` SPI1, slightly above ST7735S's 15 MHz spec; verify clean `BFSG` / visual).
+
+3. **Run 3 — Motion mode (*Steamboat Willie*):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=2 -D VID_HALF_LINES=1 -D VID_INTEG=2 --opt 2 -o fstv2_half.m5u
+   ```
+   - Compare live FPS (target **~10–14 fps** at 48 MHz) and visual motion clarity vs `VID_HALF_LINES=0`.
+
+4. **Run 4 — Clock unlock probe without `clk_early_init`:**
+   - Start with a quick probe on CW or card:
+     ```bash
+     python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+       -D VID_MODE=0 -D VID_CLKD=1 -D VID_SPEED=1 -o fstv0_clk1.m5u
+     ```
+   - Read `vid clkd pre` / `vid clkd now` (`c0 dv c2 p0 p1`) and `vid speed` (`t2` count for the fixed loop). If `VID_CLKD=1` leaves speed unchanged (or confirms `PLL` is already running), test `-D VID_CLKD=2` (96 MHz) and `-D VID_CLKD=3` (120 MHz) in `VID_MODE=0` first to verify 13 cm stays awake and `slow_clk()` restores cleanly on exit.
+   - If 96 or 120 MHz keeps 13 cm awake, combine `-D VID_CLKD=2` (or `3`) with Run 1 (`VID_MODE=2 --opt 2`) for **~15–20+ fps**.
+
+### Round 4 bench results (PR #499) & Round 4b follow-up
+
+**What PR #499 proved on the radio (`r4ad`, `r4e`, `r4d1c`/`r4d2`/`r4d3`):**
+- **Overlapped SPI1 DMA worked immediately:** `draw` dropped from `~4 ms/burst` to `0.22 ms/burst` (`draw=22 ms` / 2 s in `r4e`).
+- **Live card (`r4e`, 10 strips of 24 lines):** **`5.0 fps`**, card correlation **`0.952`**, no gaps (vs `4.0 fps` / `0.955` control `ll5`).
+- **Two bottlenecks exposed by `r4e` (`wait=168 grab=166 dsp=487 pix=947 draw=22`, `dir=755 fb=211`):**
+  1. The 5-tap sliding window in `fv_direct_line`/`fv_direct_line_acc` held ~25–28 live values on the 16-register `pi32v2`, causing heavy stack spilling (`pix=947 ms` / 2 s = `9.5 ms/burst`) and ~8 KB of code bloat (shrinking `cap_words` to `9,728` words → 10 strips instead of 8).
+  2. Wrapping the sync window across `k = 0/189` in a single loop caused ~20% fallbacks even at `z = 530`, and re-estimating `dph` from scratch with 32-sample halves caused ~80% fallbacks on weak signals (`z = 60–90`).
+- **Clock breakthrough (`r4d1c`/`r4d2`/`r4d3`):**
+  - Pre-change registers (`c0=000001c3 dv=00000000 c2=00000ce0 p0=3440002b p1=1fa030ee`) confirm the PLL is **already locked at 480 MHz** with all outputs enabled (`c2=0x0ce0` = `192M / 4 = 48 MHz`).
+  - `VID_CLKD=1/2` switched `PLL_SYS` to **`96 MHz`** (`c2=0x0cd0`) with `dv=0x1100` (`/2` in both `lsb` and `sfc`) → CPU ran at **`96 / 2 = 48.0 MHz`** (`loop200k=58`).
+  - `VID_CLKD=3` switched `PLL_SYS` to **`120 MHz`** (`c2=0x0ce3`) with `dv=0x2200` (`/3` in both `lsb` and `sfc`) → CPU ran at **`120 / 3 = 40.0 MHz`** (`loop200k=70 = 58 × 48/40`, exact!).
+  - **All three left 13 cm working!** That proves `CLK_CON2` *did* raise `PLL_SYS` to 96/120 MHz safely without `clk_early_init`, and one of the two `SYS_DIV` nibbles (`0x0100` `lsb` vs `0x1000` `sfc`) divided the CPU clock back down.
+
+**What changed in Round 4b:**
+1. **Zero-spill 4-tap `[1, 1, 1, 1]/4` direct kernel (`fv_tap4`):** Still cancels DC, `fs/4` LO leak, and `-1.5 MHz` mirror identically with **+1.4 dB narrower noise BW**; uses ~9 live registers (zero spills), zero `switch`, and zero per-pixel phase-rotation multiplies (`fv_phasor` refreshed every 4 pixels). Host `fstv_host`: `+23 kHz` edge within `0.016` sample of ground truth, `corr 0.9952`, weak-signal stripes improved `188 vs 70 → 196 vs 62`.
+2. **Persisted `carr.dph` + seam-free sync wrap:** Carries locked `dph` across bursts (+32 dB coherent gain on weak signals) and splits wrapped sync windows `[a, L)` + `[0, b-L)` identically to `fv_sync_at`.
+3. **Code/BSS slimming (`~4.8 KB` reclaimed) + auto `VID_STRIPS=0`:** Fallback `fv_front_fuse`/`fv_fold`/`fv_raw_acc` marked `FV_FB_SMALL` (`minsize`), `gray565_be` shrunk to 64 entries (`128 B`, bit-exact for RGB565), `VID_STRIPS=0` auto-picks `8` strips (`>= 11,850` words) or `10` strips (and caps picture-strip `bw` so 10-strip mode doesn't grab unused lines).
+4. **Targeted clock probes (`VID_CLKD=4/5/6`):**
+   - `VID_CLKD=4`: `96 MHz` (`c2=0x0cd0`), `dv=0x0100` (`lsb=/2` = 48 MHz, `sfc=/1`).
+   - `VID_CLKD=5`: `96 MHz` (`c2=0x0cd0`), `dv=0x1000` (`lsb=/1`, `sfc=/2` = 48 MHz).
+   - `VID_CLKD=6`: `120 MHz` (`c2=0x0ce3`), `dv=0x0200` (`lsb=/3` = 40 MHz, `sfc=/1`).
+
+**Round 4b bench sequence for Claude:**
+1. **48 MHz direct kernel check (`VID_MODE=2 --opt 2`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=2 -D VID_FREEZE_S=25 -D VID_RUN_S=45 --opt 2 -o fstv2_r4b.m5u
+   ```
+   - Check `vid ready words= ... strips=` (8 or 10 auto-selected, zero black-row gaps), `fb=` drops from ~20% to `< 2%`, `dsp` + `pix` drops sharply from `487 + 947 = 1,434 ms` / 2 s, card correlation `>= 0.95`, and new 48 MHz FPS (target **~8–12+ fps**).
+   - Optional weak-signal check (lower Pluto gain or move Mini) to confirm persisted `dph` eliminates the 80% fallback rate and row smearing.
+2. **Isolate the 96/120 MHz `SYS_DIV` nibble (`VID_MODE=0 -D VID_SPEED=1`):**
+   - Run `-D VID_MODE=0 -D VID_CLKD=4 -D VID_SPEED=1` (`dv=0x0100, c2=0x0cd0`) and `-D VID_MODE=0 -D VID_CLKD=5 -D VID_SPEED=1` (`dv=0x1000, c2=0x0cd0`).
+   - Whichever prints `loop200k≈29` (2.0× faster than `58`) with 13 cm still awake unlocks **96 MHz** cleanly! If `VID_CLKD=4` wins, also probe `-D VID_CLKD=6` (**120 MHz**, `loop200k≈23`, 2.5× faster!).
+3. **Combine winner (`VID_CLKD=4` or `5` or `6`) with `VID_MODE=2 --opt 2`** (note: if `VID_CLKD=5` wins, pass `-D VID_LCD_BAUD=7` so SPI1 stays at 12 MHz on a 96 MHz `lsb`) for **15–22+ fps** live FSTV!
+
+---
+
+## 8. Mini 13 cm Analog Front-End Gain & Noise-Floor Test Plan
+
+*2026-12-14. Systematic receive-only plan to check whether extra usable SNR is still hiding in the UV-5R Mini's AC695N 2.4 GHz analog RX chain (`WLA0..WLA21`, `MDM_24`, IF sign, and local noise floor) before relying solely on TX power or DSP gains.*
+
+### Measurement rules & safety invariants
+- **Measure SNR, not raw amplitude:** Log `pk_db` (carrier FFT bin), `flr_db` (median noise bin), **`snr_db = pk_db - flr_db`**, `img_db` (image rejection at `-f_IF`), raw ADC RMS (`ri`/`rq`), and FSTV `z` / `snr10`. Extra PGA gain only improves SNR if we are currently ADC-quantization-limited (`ri/rq` tiny) or if an earlier LNA/mixer stage is under-biased.
+- **Hold physical geometry fixed:** Do not move the Mini or Pluto between paired variants (internal PCB BT antenna nulls easily swing 6–10 dB).
+- **Strictly receive-only:** Never write TX PA / TX DAC bits (`WLA4..WLA7` TX fields, `bt_rf_tx_*`). Always save and restore every swept register between variants and on exit, plus `WLA8` crystal caps. All Pluto runs stay under the standing `mini-13cm-*` `BAND13` OK (`2410.000 MHz`, `-10 dB`, `AG7EW` MCW ID first & last).
+
+### Step 8.1 — Run the sweeps already built into `fstv.c` (`VID_MODE=4`)
+
+1. **Test 8.1a — `WLA2`/`WLA3` PGA & RX preset sweep (`VID_SWEEP=1`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=4 -D VID_SWEEP=1 -D VID_SWEEP_N=40 -o fstv4_wla.m5u
+   ```
+   - `bt13_rx.h` currently maxes `WLA2[14:12] = 7`, but leaves **`WLA3[11:8] = 0xA`** (10 of 15, copied from `btrx_dctrim`).
+   - Variant 5 tests `WLA3[11:8] = 0xF`, alongside `0x0`, `0x5`, `WLA2[14:12] = 0/3/5/7`, and toggles on `WLA2[7]` and `WLA3[0]`.
+   - **Check:** Compare `z=` and `vid prof` step height across variants (confirming variants 0 and 10 match as drift controls). If `0xF` beats `0xA`, sweep all `0x8..0xF` to find the exact SNR peak before ADC clipping or NF rise.
+
+2. **Test 8.1b — IF sign & frequency sweep (`VID_SWEEP=2`, `+1.5 MHz` vs `-1.5 MHz`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=4 -D VID_SWEEP=2 -D VID_SWEEP_N=40 -o fstv4_if.m5u
+   ```
+   - `docs/uv5rmini-bluetooth.md` (`mini-btcw-c`) measured the quiet noise floor rising **~5 dB from `-0.75` to `+1.5 MHz`** — right where FSTV currently parks the carrier (`ifk = +6`).
+   - Variant 4 tests **`ifk = -6` (`-1.5 MHz`, high-side LO)**; variants 1–3 and 5 test `+0.5`, `+0.75`, `+1.0`, `+2.25 MHz`; variants 6–8 test `WLA20` hardware AGC-sequencer values (`0xFF4FFFFE`, `0xFFFFFFFE`, `0x00B00000`).
+   - **Pass bar:** If `-1.5 MHz` (`ifk = -6`) yields `>= +2 dB` higher `z`/SNR than `+1.5 MHz`, add a high-side LO mode (`LO = khz + 1500` + conjugate sign in `fv_tap4`/`fv_front_fuse`) for instant free sensitivity.
+
+3. **Test 8.1c — `MDM_24` complex low-IF vs `close_zeroif()` (`VID_SWEEP=0`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     -D VID_MODE=4 -D VID_SWEEP=0 -D VID_SWEEP_N=40 -o fstv4_m24.m5u
+   ```
+   - `bt13_rx.h` sets `MDM_24 |= 0x80000000` (zero-IF), where image rejection at `-1.5 MHz` is only `0–3 dB` (so image-band noise folds in). Variant 2 clears bit 31 to test whether analog complex low-IF rejects image-band noise (`+2–3 dB` potential) without distorting the line profile.
+
+### Step 8.2 — Paired `btctrler.a` vs `bt13_rx.h` Live RX Register Diff
+
+- **Why:** `btrx.c` (`btctrler.a`, `mini-btcw-b/c`) saw **20–26 dB** CW SNR over floor, whereas early standalone `bt13_rx.h` (`mini-13cm-man-b`) saw **15–18 dB**. We need to know whether that gap was just antenna position or missing analog RX bias bits in `bt13_rx.h`.
+- **Procedure (without touching or moving the Mini between runs):**
+  1. Transmit CW on `2405.000 MHz` (or `2410.000 MHz`) at `-10 dB`.
+  2. Run `btrx.c` (`btctrler.a`) with 512-pt FFT spectrum enabled (`-D BR_SPEC=1`) and dump `WLA0..WLA21` (`0x1E1900..0x1E1954`) and `MDM_00..MDM_A0` (`0x1CFC00..0x1CFCA0`) while actively receiving.
+  3. Immediately run standalone `bt13_rx.h` (`btsdrprobe` mode 5 or `fstv` mode 0) on the exact same frequency, logging the same 512-pt FFT `pk_db`/`flr_db`/`snr_db`/`img_db`/`ri`/`rq` and full `WLA0..WLA21` + `MDM` dump.
+- **High-priority fields to diff:**
+  - `WLA0` (`0x1E1900`): LNA bias / current bits (`bt13_rx.h` uses `0x00448725 | (1<<18)`).
+  - `WLA1` (`0x1E1904`): bits `[25:22]` (IF/LNA trim written by `bt_rxtrim_init` in `btsdrprobe.c`) and `[19:18]`.
+  - `WLA2` (`0x1E1908`) & `WLA3` (`0x1E190C`): LNA/mixer/PGA gain and IF bandwidth fields (BLE 1M vs 2M).
+  - `WLA5` (`0x1E1914`) & `WLA6` (`0x1E1918`): `bt_rxtrim_init` writes `WLA5 |= 0x847` and `WLA6[24:13]`, which `bt13_rx.h` currently leaves at `bt_analog_part_init` defaults.
+- Apply any differing RX bits from `btctrler.a` to `bt13_rx.h` one at a time (restoring after each) and keep only those that raise `snr_db` cleanly.
+
+### Step 8.3 — Fine-Grained Analog RX Field Sweep (only if Step 8.2 shows headroom)
+
+If Step 8.1 or 8.2 finds `>= +1 dB` gain or shows `btctrler.a` beating `bt13_rx.h`, add a small CW sweep (512-pt FFT, 8 grabs per step, Pluto CW `2410 MHz` `-10 dB`, restore after each step):
+1. **`WLA3[11:8]` (`0..15`):** Full 16-step curve of `pk_db`, `flr_db`, `snr_db`, and `ri/rq` to see whether `ri/rq` scales linearly (gain stage) and where noise figure / compression bends.
+2. **`WLA1[25:22]` (`0..15`)** and **`WLA2[11:8]` (`0..15`):** Check LNA/mixer/IF-filter steps (never touching TX-only bits in `WLA4..7`).
+3. **Hardware AGC (`WLA20` live value from Step 8.2 + `0x1CFD98/9C`):** Verify whether hardware AGC locked at its max table entry (`[19:16]=0xB, [11:8]=0xF`, proven top gain in `mini-13cm-gain-a`) beats manual `WLA20=0` + `WLA2/WLA3`.
+4. **Card sharpness check:** Any winning analog filter/gain setting must be re-tested on the AM test card (`VID_MODE=2`) to verify `1/2/4-px` vertical bars don't blur (too-narrow IF) and sync tips don't clip.
+
+### Step 8.4 — Local Noise-Floor Hygiene & Polarization Map
+
+1. **Cable-out vs cable-in (`VID_ARM=1`):** Run the exact same `VID_MODE=2` test with the USB serial cable plugged in vs unplugged (`-D VID_ARM=1 --level 3`) and compare `z=` and card correlation to measure conducted USB/PC noise on 13 cm.
+2. **Peripheral noise check:** Compare CW `flr_db` with the LCD backlight (PB7) off vs on and confirm whether BK4829 idle/sleep affects the 2.4 GHz floor.
+3. **Orientation / polarization baseline:** Rotate the Mini through 4 orientations (upright, horizontal, face-to-Pluto, back-to-Pluto) while watching live `z=` every 2 s to map the internal BT PCB antenna's main lobe before doing weak-signal range tests.
+
+### Decision Gate
+- **Gain found (`>= +2 dB` SNR in Steps 8.1–8.4):** Bake the winning `WLA`/`MDM`/IF-sign setting directly into `radios/uv5rmini/mod/bt13_rx.h` (and `fstv.c`/`fstv_core.h` if high-side `-1.5 MHz` IF wins) and verify on `mini-13cm-vid-*`.
+- **Mini RX already at its thermal/NF floor (`< 1 dB` left in analog RX):** Close out RX hardware tuning and take the guaranteed **+13 dB TX/DSP wins** (Pluto `AMP 0.5→0.9` `+5.1 dB`, bipolar coherent video `+8.1 dB`, motion-adaptive IIR `+6 dB` on clips, and/or raising `BAND13` cap above `-10 dB`).
+
+---
+
+## 9. Color FSTV Prototype (`dev/mini-vid-color`, I/Q Line-Sequential Color)
+
+*2026-12-14. Following the 120 MHz `cpu_clk.h` unlock (PR #501) and `0 dB` 13 cm Pluto TX cap (PR #502) that pushed B&W FSTV to 10 fps, this branch prototypes full-color live FSTV on the UV-5R Mini's 16-bit RGB565 ST7735S LCD with zero RF bandwidth expansion and full B&W backward compatibility.*
+
+### Signal design (I/Q Line-Sequential Color, `--mode color`)
+- **In-phase (`I`, `±1.25 MHz`):** Identical negative AM luminance `Y` (`SYNC=1.00`, `BLANK=0.75`, `BLACK=0.70`, `WHITE=0.15`). Existing B&W coherent AM builds (`VID_COLOR=0`) decode the monochrome picture cleanly with zero crosstalk.
+- **Quadrature (`Q`, `±600 kHz`):** Strictly `0.0` during H-sync, V-sync, equalizing/broad pulses, and back/front porch so carrier phase lock `(ph0, dph)` is unaffected. During active video:
+  - Even active lines (`20, 22, …, 258`, first line of each display row): `Q = +0.70 * Cb` (`Cb ∈ [-0.5, +0.5]`)
+  - Odd active lines (`21, 23, …, 259`, second line of each display row): `Q = +0.70 * Cr` (`Cr ∈ [-0.5, +0.5]`)
+- **Peak power:** Sync tip remains `1.00` peak (`|z| <= 0.78` on saturated active colors) → **0 dB peak RF power penalty**.
+- **Mini RX (`-D VID_COLOR=1 -D VID_CPU_MHZ=120`):**
+  - `fv_direct_color_ph()` refines `carr->ph0` strictly over the `Q=0` `0.7..7.3 µs` sync+back-porch window so saturated left-edge colors never skew hue.
+  - `fv_tap4_iq()` extracts both `Y` and `C` from the same 4 tap loads (cancelling DC and the `-1.5 MHz` mirror on both axes), calibrating chroma directly against sync height (`s->tip - s->blank`).
+  - `4:2:0` chroma buffers `acc_u[60][64]` + `acc_v[60][64]` cost only **7.5 KB** (`int8_t`), leaving `cap_words` sized for **10 or 12 strips** (`vid_nstrips()` auto-selects `8 / 10 / 12` cleanly with zero black-row gaps).
+  - Integer BT.601 `YUV → RGB565` runs inside `lcd_pack_row()` while SPI1 DMA clocks out the previous row (`~13 µs` at 120 MHz vs `170 µs` SPI row time → **0 ms added draw time**).
+  - At `VID_FREEZE_S`, the module dumps standard `vid pic R H HEX` (Y) plus `vid u CR HEX` and `vid v CR HEX` (60 rows × 64 signed bytes) for host RGB reconstruction.
+
+### Bench test sequence
+
+1. **Test 9.1 — Pluto self-check on the SMPTE color test card (`--mode color --check`):**
+   ```bash
+   python3 tools/pluto_bench.py fstv --hz 2410000000 --mode color --seconds 8 --gain -10 --check 0.2 --out /tmp/fstv_color_chk
+   ```
+   - Verify `lock > 95%` and inspect `/tmp/fstv_color_chk.png` (8 SMPTE bars: White, Yellow, Cyan, Green, Magenta, Red, Blue, Black; yellow `AG7EW`, cyan `13CM COLOR`, RGBY checkerboard, grey ramp + hue wheel).
+
+2. **Test 9.2 — Mini live color test card at 120 MHz (`VID_COLOR=1 -D VID_CPU_MHZ=120`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     --level 6 --opt 2 -D VID_MODE=2 -D VID_COLOR=1 -D VID_CPU_MHZ=120 \
+     -D VID_INTEG=2 -D VID_FREEZE_S=20 -D VID_RUN_S=35 -o fstv2_color.m5u
+   ```
+   - Transmit `--mode color --gain 0` (or `-10`) on `2410.000 MHz`.
+   - **Check:**
+     - `vid ready` prints `mhz=120 mode=color`, `strips=10` (or `12`), and zero black rows.
+     - Target **8–10 fps** with `dir > 90%`, `draw ≈ 0`, and crisp SMPTE bar colors on the Mini glass (and verify `vid u`/`vid v` freeze dump).
+     - Confirm clean `cpu_clk_restore(A)` on exit (back to 48 MHz, cable and 13 cm healthy on next run).
+
+3. **Test 9.3 — Live Color Cartoon Clip (`make_clip --color` + `--mode color`):**
+   ```bash
+   python3 tools/pluto_fstv.py clip cartoon.mp4 cartoon_color.npz --start 30 --seconds 120 --fps 12 --color
+   python3 tools/pluto_bench.py fstv --hz 2410000000 --mode color --video cartoon_color.npz --seconds 120 --gain 0
+   ```
+   - Run the Mini with `-D VID_MODE=2 -D VID_COLOR=1 -D VID_CPU_MHZ=120 -D VID_INTEG=1 --level 6 --opt 2` (or `-D VID_ARM=1` for cable-out viewing!).
+   - Recommended public-domain Technicolor test clips (bold primaries for `128×120`): Fleischer *Popeye* two-reel specials (1936–1939), Fleischer *Superman* (1941–1943), or Warner Bros. *Merrie Melodies* (1939–1943, e.g., *The Wacky Wabbit*).
+
+---
+
+## 10. Hardware `JL_FFT` Digital FSTV (`dev/mini-vid-ofdm`, DATV-OFDM + Golay + DXT1)
+
+*2026-12-14. First digital fast-scan TV mode for the UV-5R Mini, leveraging the AC695N's dedicated 512-point hardware FFT accelerator (`JL_FFT` at `0x102000`, `mod/hw_fft.h`, verified `0.34 ms` at 48 MHz / `~0.14 ms` at 120 MHz) for snow-free, zero-tint-drift, 16-bit full-color digital video over 13 cm.*
+
+### Waveform & codec design (exact 2:1 Pluto↔Mini FFT match)
+- **Pluto TX (`tools/pluto_datv.py`, `pluto_bench.py datv`):** `3.000 MS/s`, `N=256` IFFT, `CP=32` → `288` samples/symbol (`96.000 µs`), subcarrier spacing **`11,718.75 Hz`**, occupied BW **`±1.125 MHz`** (192 active subcarriers `-96..-1, +1..+96`, DC nulled, soft PAPR clip `3.2× RMS` for `+3.5 dB` average TX power).
+- **Mini RX (`mod/datv.c`, `mod/datv_core.h`):** `6.000 MS/s` tap with LO `1.500 MHz` below carrier → **`N=512` hardware `JL_FFT`** has identical **`11,718.75 Hz`** bin spacing with the OFDM center landing at **exact bin `+128`** (`CP=64`, `576` tap words/symbol). Zero software mixer needed; LO DC (bin `0`) and the `-1.5 MHz` mirror (bin `384`) are 100% orthogonally separated!
+- **Sync, CFO & Equalization:**
+  - Decimated-by-4 Schmidl-Cox STF preamble (`bb4` cancels DC and `-1.5 MHz` mirror) finds symbol timing within the `±32`-sample CP margin and estimates fractional CFO (`±11.7 kHz`).
+  - LTF preamble locks integer CFO over `±6` bins (**`±70 kHz`** total crystal pull-in!) and builds a de-ramped 5-bin smoothed channel estimate `H[192]` (`+2.2 dB` SNR over 1-bin LTF).
+  - 16 comb pilots track per-symbol Common Phase Error across 12 QPSK data symbols (`176` data subcarriers × `2` bits = `352` raw bits/symbol = **`3.67 Mbps`** air rate).
+- **FEC & 4-Color Video Codec:**
+  - **Rate-1/2 Extended Golay `(24, 12)`** (`d_min = 8`, corrects up to 3 bit errors per 24-bit codeword) interleaved across all 12 time symbols and frequency stride `19`, plus **CRC-16/CCITT** per strip.
+  - Each 14-symbol packet (`8,064` tap words = `1.344 ms`) delivers **262 net bytes** = header + **32 × 8-byte 4-color DXT1 `4×4` RGB565 blocks** (`128 × 4` full-color strip) + CRC-16.
+  - 30 strips = one complete `128×120` 16-bit color frame (`40.32 ms` on air = **`24.8 fps`**). Because DXT1 strips blast straight to the ST7735S LCD GRAM via SPI1 DMA (no `30 KB` analog accumulator), `datv.c` has `~70 KB` free arena RAM and grabs `16,384`-word bursts (`2.73 ms`) catching **1–2 complete packets per grab** asynchronously!
+
+### Bench test sequence
+
+1. **Test 10.1 — Pluto self-check (`pluto_bench.py datv --check`):**
+   ```bash
+   python3 tools/pluto_bench.py datv --hz 2410000000 --seconds 6 --gain -10 --check 0.2 --out /tmp/datv_chk
+   ```
+   - Verify `datv check` reports `30/30 strips`, high `CRC ok`, and crisp RGB SMPTE card in `/tmp/datv_chk.png`.
+
+2. **Test 10.2 — Mini live `JL_FFT` DATV receiver at 120 MHz (`mod/datv.c`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/datv.c \
+     --level 6 --opt 2 -o datv.m5u
+   ```
+   - Transmit `pluto_bench.py datv --hz 2410000000 --seconds 30 --gain 0` (or `--gain -10`).
+   - **Check:**
+     - `datv fft hw=1 bin=37 us=...` confirms `JL_FFT` passed startup self-test (~140 µs at 120 MHz).
+     - `datv ready` prints `words=16384 hwfft=1 mhz=120`.
+     - `datv fps=... stf=... crc=... cov=30 cfo=...` shows CRC-clean strips snapping crisp SMPTE color bars onto the LCD with zero snow, and clean `cpu_clk_restore(A)` on exit.
+
+3. **Test 10.3 — Live Digital Color Cartoon Clip (`pluto_bench.py datv --video`):**
+   ```bash
+   python3 tools/pluto_bench.py datv --hz 2410000000 --video cartoon_color.npz --seconds 120 --gain 0
+   ```
+   - Uses the exact same `--color` `.npz` clip built for Section 9 — compare analog I/Q color (`fstv.c -D VID_COLOR=1`) directly against `JL_FFT` digital DXT1 color (`datv.c`) side by side!
+
+
+
+

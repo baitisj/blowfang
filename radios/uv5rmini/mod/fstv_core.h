@@ -106,7 +106,10 @@ static void fv_reverse(uint32_t *w, int n) {
 __attribute__((unused)) static int32_t fv_atan_q(int32_t t) {    /* t in Q12, 0..4096 -> 0..1024 (an eighth turn) */
   return (t >> 2) + (int32_t)(((int64_t)356 * t * (4096 - t)) >> 24);
 }
-__attribute__((unused)) static int32_t fv_atan2(int32_t y, int32_t x) {
+#ifndef FV_SMALL
+#define FV_SMALL                         /* a module built for speed marks the once-a-burst code small with it */
+#endif
+__attribute__((unused, noinline)) FV_SMALL static int32_t fv_atan2(int32_t y, int32_t x) {
   int32_t ax = fv_abs(x), ay = fv_abs(y), a;
   if (!ax && !ay) return 0;
   if (ax >= ay) a = fv_atan_q((int32_t)(((int64_t)ay << 12) / ax));
@@ -118,9 +121,12 @@ __attribute__((unused)) static int32_t fv_atan2(int32_t y, int32_t x) {
 /* The front end, in place: nw raw words (I low 16 bits, Q high) -> env (3 MS/s, uint16, larger
  * toward sync tip), written over the start of the same buffer. Returns the samples made:
  * (nw - FV_TAPS) / 2 + 1. env[m] is centred on word 2m + FV_HALF. */
-static int fv_front_fast(uint32_t *w, int nw, int rev);
-static int fv_front_fuse(uint32_t *w, int nw);
-__attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
+#ifndef FV_FB_SMALL
+#define FV_FB_SMALL
+#endif
+FV_FB_SMALL static int fv_front_fast(uint32_t *w, int nw, int rev);
+FV_FB_SMALL static int fv_front_fuse(uint32_t *w, int nw);
+__attribute__((unused)) FV_FB_SMALL static int fv_front(uint32_t *w, int nw, int mode) {
   uint16_t *env = (uint16_t *)w;
   int32_t si = 0, sq = 0, mi, mq, n_out, pi = 0, pq = 0;
   int n;
@@ -237,7 +243,7 @@ static inline int32_t fv_unwrap(int32_t ci, int32_t cq, int32_t prev, int first)
   d = ((d + FV_PH_TURN / 2) & (FV_PH_TURN - 1)) - FV_PH_TURN / 2;
   return prev + d;
 }
-static int fv_front_fast(uint32_t *w, int nw, int rev) {
+FV_FB_SMALL static int fv_front_fast(uint32_t *w, int nw, int rev) {
   /* rev: the words read from the end with Q's sign turned (fv_reverse's work, no pass of its
      own), the projected samples written from the end backwards (each word read before its
      place is written over), the filter reading them there */
@@ -333,7 +339,7 @@ static int fv_front_fast(uint32_t *w, int nw, int rev) {
  *    buffer's top down (always over words already read), then moved to its start, two a word.
  * Against FV_AMFR (19 taps): host burst correlation 0.995 (11 taps) / 0.992 (7); on air the test
  * card 0.942 / 0.945 against 0.952, the front end 17 -> 14.6 / 13.6 ms (runs ee, gg11, gg7). */
-static int fv_front_fuse(uint32_t *w, int nw) {
+FV_FB_SMALL static int fv_front_fuse(uint32_t *w, int nw) {
   const uint32_t *wp = w + nw - 1;       /* time 0 */
   int32_t si = 0, sq = 0, mi, mq;
   int nb = nw / FV_BLK, k;
@@ -498,7 +504,7 @@ static inline int32_t fv_at(const uint16_t *env, int n, int32_t q) {   /* linear
 #define FV_SMALL                         /* a module built for speed marks the once-a-burst code small with it */
 #endif
 /* the profile's samples a..b-1 (of a line's FV_PROF), every line of the burst; lines folded */
-__attribute__((noinline)) static int fv_fold(const uint16_t *env, int n, uint32_t *prof, int a, int b) {
+__attribute__((noinline)) FV_FB_SMALL static int fv_fold(const uint16_t *env, int n, uint32_t *prof, int a, int b) {
   int lines = 0, k;
   for (k = a; k < b; k++) prof[k] = 0;
   for (int i = 0;; i += FV_SYNC_STEP) {  /* line i at i x 190.5 samples */
@@ -651,7 +657,7 @@ __attribute__((unused)) static void fv_pixels(const uint16_t *env, int n, const 
    each field to 0..255 first (fv_pixels) buried a picture at ~0 dB CNR (bench run mini-13cm-vid-e:
    two thirds of the pixels at 0) */
 static uint16_t fv_px_q[FV_W];           /* each pixel's middle from the active start (no 64-bit divide a pixel) */
-__attribute__((unused)) static void fv_raw(const uint16_t *env, int n, const fv_sync_t *s, int32_t i, int16_t *x) {
+__attribute__((unused)) FV_FB_SMALL static void fv_raw(const uint16_t *env, int n, const fv_sync_t *s, int32_t i, int16_t *x) {
   uint16_t *px_q = fv_px_q;
   int32_t base = s->edge_q + i * FV_LINE_Q + FV_ACT_Q;
   if (!px_q[FV_W - 1])
@@ -678,7 +684,7 @@ __attribute__((unused)) static void fv_raw(const uint16_t *env, int n, const fv_
 }
 
 /* acc = acc + (x - acc) / 2^k, a row of fv_raw pixels integrated over fields */
-__attribute__((unused)) static void fv_acc(int16_t *acc, const int16_t *x, int k) {
+__attribute__((unused)) FV_FB_SMALL static void fv_acc(int16_t *acc, const int16_t *x, int k) {
   for (int p = 0; p < FV_W; p++) {
     int32_t a = acc[p];
     a += (x[p] - a + ((1 << k) >> 1)) >> k;
@@ -692,7 +698,7 @@ __attribute__((unused)) static void fv_acc(int16_t *acc, const int16_t *x, int k
 #ifndef FV_PX_SMOOTH
 #define FV_PX_SMOOTH 1                   /* 1: a pixel is the mean of two points 0.6 sample apart (as fv_raw); 0: one */
 #endif
-__attribute__((unused, noinline)) static void fv_raw_acc(const uint16_t *env, int n, const fv_sync_t *s, int32_t i,
+__attribute__((unused, noinline)) FV_FB_SMALL static void fv_raw_acc(const uint16_t *env, int n, const fv_sync_t *s, int32_t i,
                                                          int16_t *acc, int k, int first) {
   uint16_t *pq = fv_px_q;
   int32_t base = s->edge_q + i * FV_LINE_Q + FV_ACT_Q;
@@ -754,7 +760,7 @@ __attribute__((unused)) static void fv_levels(const int16_t *acc, int n, int32_t
 
 /* fv_levels in 32 bits (pi32v2 has no 64-bit arithmetic of its own) on every second column: the
    mean, then the spread about it (each pixel's distance clamped to +-4095, far past 2 sd) */
-__attribute__((unused)) static void fv_levels32(const int16_t *acc, int n, int32_t *lo, int32_t *hi) {
+__attribute__((unused)) FV_SMALL static void fv_levels32(const int16_t *acc, int n, int32_t *lo, int32_t *hi) {
   int32_t s1 = 0, rows = 0;
   uint32_t s2 = 0;
   for (int i = 0; i < n; i += FV_W) {
@@ -809,5 +815,606 @@ __attribute__((unused)) static void fv_blend(uint8_t *row, const uint8_t *px, in
     int32_t acc = (int32_t)row[p] * ((1 << k) - 1) + px[p];
     row[p] = (uint8_t)((acc + ((1 << k) >> 1)) >> k);
   }
+}
+
+/* ---- Direct active-only coherent AM path (Speed Round 4b) ----
+ * At 48 MHz on the 16-register pi32v2, the 5-tap sliding window spilled to stack and bloated code
+ * size (PR #499: pix=947 ms / 2 s, cap_words=9,728). This Round 4b path uses a 4-tap [1,1,1,1]/4
+ * fs/4 boxcar (fv_tap4) which still cancels DC, fs/4 LO leak, and -1.5 MHz mirror identically
+ * (+1.4 dB narrower noise BW), fits in ~9 live registers with zero stack spills, absorbs the
+ * (t & 3) * pi/2 mix into (co, sn) (no switch, no per-pixel rotation multiply), persists carr->dph
+ * across bursts for weak-signal lock, and folds [a, L) + [0, b-L) seam-free as fv_sync_at. */
+typedef struct {
+  uint32_t ph0;                          /* carrier phase at tap t = 0, 2^25 per turn (Q12 of fv_atan2) */
+  int32_t dph;                           /* phase step per 6 MS/s tap sample, same units */
+  int have_dph;                          /* 1: dph carried from previous locked burst */
+} fv_carr_t;
+
+__attribute__((noinline)) FV_SMALL static void fv_phasor(uint32_t ph, int32_t *co, int32_t *sn) {
+  int32_t ia = (int32_t)(((ph + 0x8000u) >> 16) & 511u);
+  *co = fv_sin(ia + 128);
+  *sn = fv_sin(ia);
+}
+
+/* 4-tap [1, 1, 1, 1] / 4 coherent AM projection at backwards tap pointer q = wp - t (covering
+   times t..t+3, centred at t + 1.5), with (co, sn) = fv_phasor(ph(t + 1.5) + (t & 3) * pi/2).
+   Exact zeros at DC, fs/4, and fs/2; scale matches fv_front_fuse: 16 * amplitude + 16384. */
+static inline int32_t fv_tap4(const uint32_t *q, int32_t co, int32_t sn) {
+  uint32_t a = q[0], c = q[-2];
+  int32_t u = fv_i(a) - fv_i(c);
+  int32_t v = fv_q(c) - fv_q(a);
+  uint32_t b = q[-1], d = q[-3];
+  u += fv_q(d) - fv_q(b);
+  v += fv_i(d) - fv_i(b);
+  return ((u * co + v * sn) >> 12) + 16384;
+}
+
+/* Fold prof[a..b-1] directly from backwards tap wp = w + nw - 1 using fv_tap4 (same stopping line
+   for both halves of a wrapped window so prof[0..b-L-1] and prof[a..L-1] sum identical line counts). */
+__attribute__((noinline)) static int fv_direct_fold(const uint32_t *wp, int nw, uint32_t *prof,
+                                                    uint32_t ph0, int32_t dph, int a, int b) {
+  int lines = 0;
+  for (int k = a; k < b; k++) prof[k] = 0;
+  for (int i = 0;; i += FV_SYNC_STEP) {
+    if (i * FV_LINE_H + FV_LINE_H + FV_HALF + 2 >= nw) break;
+    int t = i * FV_LINE_H + 2 * a + FV_HALF - 2;
+    int32_t co = 16384, sn = 0;
+#if defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
+    for (int k = a; k < b; k++) {
+      if (!((k - a) & 7))
+        fv_phasor(ph0 + (uint32_t)(t + 9) * (uint32_t)dph + ((uint32_t)t & 3u) * 0x800000u, &co, &sn);
+      int32_t o = fv_tap4(wp - t, co, sn);
+      prof[k] += (uint32_t)(o < 0 ? 0 : o > 65535 ? 65535 : o);
+      t += 2;
+      co = -co, sn = -sn;
+    }
+    lines++;
+  }
+  return lines;
+}
+
+/* Estimate carrier (ph0, dph) and flywheel H-sync directly from a backwards tap burst w[0..nw-1].
+   hint is the expected sync box start in 0..FV_PROF-2 (as fv_sync_at). If carr->have_dph is set,
+   skips noisy 32-sample coarse frequency estimation and coherently tracks carr->dph across the
+   burst (+32 dB gain on weak signals). Returns 1 on trusted lock, 0 to fall back. */
+__attribute__((unused, noinline)) FV_SMALL static int fv_direct_sync(const uint32_t *w, int nw, int hint,
+                                                                     fv_sync_t *s, uint32_t *prof,
+                                                                     fv_carr_t *carr) {
+  const uint32_t *wp = w + nw - 1;       /* time 0 (tap writes backwards, Q negated) */
+  const int L = FV_PROF - 1;
+  int32_t pi[FV_MAX_LINES], pq[FV_MAX_LINES], tc[FV_MAX_LINES];
+  int m = 0, mx = 0;
+  int32_t csr = 0, csi = 0;
+  if (nw < FV_LINE_H * 3 || hint < 0) return 0;
+  if (!fv_sin_t[128]) fv_sin_init();
+  /* 1A. 64-sample sync/back-porch phasors per line */
+  {
+    int off0 = (2 * hint + FV_HALF) % FV_LINE_H;
+    for (int i = 0; i < FV_MAX_LINES; i++) {
+      int t0 = (i * FV_LINE_H + off0) & ~3;
+      if (t0 < 0) continue;
+      if (t0 + 64 > nw) break;
+      const uint32_t *b = wp - t0;
+      int32_t r0 = 0, j0 = 0, r1 = 0, j1 = 0;
+      for (int n = 0; n < 32; n += 4, b -= 4) {
+        uint32_t x0 = b[0], x1 = b[-1], x2 = b[-2], x3 = b[-3];
+        r0 += (fv_i(x0) - fv_i(x2)) + (fv_q(x3) - fv_q(x1));
+        j0 += (fv_q(x2) - fv_q(x0)) + (fv_i(x3) - fv_i(x1));
+      }
+      for (int n = 0; n < 32; n += 4, b -= 4) {
+        uint32_t x0 = b[0], x1 = b[-1], x2 = b[-2], x3 = b[-3];
+        r1 += (fv_i(x0) - fv_i(x2)) + (fv_q(x3) - fv_q(x1));
+        j1 += (fv_q(x2) - fv_q(x0)) + (fv_i(x3) - fv_i(x1));
+      }
+      if (!carr->have_dph) {
+        int32_t a0 = r0 >> 5, b0 = j0 >> 5, a1 = r1 >> 5, b1 = j1 >> 5;
+        if (a0 > 2048) a0 = 2048; else if (a0 < -2048) a0 = -2048;
+        if (b0 > 2048) b0 = 2048; else if (b0 < -2048) b0 = -2048;
+        if (a1 > 2048) a1 = 2048; else if (a1 < -2048) a1 = -2048;
+        if (b1 > 2048) b1 = 2048; else if (b1 < -2048) b1 = -2048;
+        csr += a0 * a1 + b0 * b1;
+        csi += a0 * b1 - b0 * a1;
+      }
+      pi[m] = r0 + r1;
+      pq[m] = j0 + j1;
+      tc[m] = t0 + 32;
+      if (fv_abs(pi[m]) > mx) mx = fv_abs(pi[m]);
+      if (fv_abs(pq[m]) > mx) mx = fv_abs(pq[m]);
+      m++;
+    }
+  }
+  if (m < 4) return 0;
+  {
+    int sh = 0;
+    while ((mx >> sh) > 2048) sh++;
+    for (int i = 0; i < m; i++) pi[i] >>= sh, pq[i] >>= sh;
+  }
+  int32_t dph;
+  if (carr->have_dph) {
+    dph = carr->dph;
+  } else {
+    if (!csr && !csi) return 0;
+    dph = fv_atan2(csi, csr) * 128;      /* +-93.75 kHz unambiguous */
+    /* 1-line refinement (~381 samples -> +-7.87 kHz) */
+    int32_t sr = 0, si = 0;
+    for (int i = 0; i + 1 < m; i++) {
+      int32_t c, sn, pr, pj;
+      fv_phasor((uint32_t)(tc[i + 1] - tc[i]) * (uint32_t)dph, &c, &sn);
+      pr = (pi[i] * c - pq[i] * sn) >> 14;
+      pj = (pi[i] * sn + pq[i] * c) >> 14;
+      sr += pr * pi[i + 1] + pj * pq[i + 1];
+      si += pr * pq[i + 1] - pj * pi[i + 1];
+    }
+    if (sr || si) dph += (fv_atan2(si, sr) * 4096) / FV_LINE_H;
+  }
+  /* half-burst refinement (~12-15 lines -> +-525 Hz pull-in, ~15 Hz accuracy) */
+  {
+    int h = m >> 1;
+    if (h >= 2) {
+      int32_t sr = 0, si = 0;
+      for (int i = 0; i + h < m; i++) {
+        int32_t c, sn, pr, pj;
+        fv_phasor((uint32_t)(tc[i + h] - tc[i]) * (uint32_t)dph, &c, &sn);
+        pr = (pi[i] * c - pq[i] * sn) >> 14;
+        pj = (pi[i] * sn + pq[i] * c) >> 14;
+        sr += pr * pi[i + h] + pj * pq[i + h];
+        si += pr * pq[i + h] - pj * pi[i + h];
+      }
+      if (sr || si) dph += (fv_atan2(si, sr) * 4096) / (h * FV_LINE_H);
+    }
+  }
+  /* global phase ph0 at t = 0, coherently integrated over all m sync windows */
+  int32_t sr = 0, si = 0;
+  for (int i = 0; i < m; i++) {
+    int32_t c, sn;
+    fv_phasor((uint32_t)tc[i] * (uint32_t)dph, &c, &sn);
+    sr += (pi[i] * c + pq[i] * sn) >> 14;
+    si += (pq[i] * c - pi[i] * sn) >> 14;
+  }
+  if (!sr && !si) {
+    carr->have_dph = 0;
+    return 0;
+  }
+  uint32_t ph0 = (uint32_t)(fv_atan2(si, sr) * 4096);
+  carr->ph0 = ph0;
+  carr->dph = dph;
+
+  /* 1B. Flywheel H-sync fold split across wrap boundary identically to fv_sync_at */
+  int a = ((hint - FV_WIN - 8) % L + L) % L;
+  int b = a + (2 * FV_WIN + FV_SYNC_N + 33);
+  int lines;
+  if (b <= L) {
+    lines = fv_direct_fold(wp, nw, prof, ph0, dph, a, b);
+  } else {
+    lines = fv_direct_fold(wp, nw, prof, ph0, dph, a, L);
+    fv_direct_fold(wp, nw, prof, ph0, dph, 0, b - L);
+  }
+  s->ok = 0;
+  s->vline = -1;
+  s->lines = 0;
+  if (lines < 2) {
+    carr->have_dph = 0;
+    return 0;
+  }
+
+  /* 1C. Best sync box, edge, tip, blanking, and back-porch noise (same units as fv_sync_at) */
+  uint32_t box = 0, bmax = 0;
+  int best = 0;
+  int k0 = ((hint - FV_WIN) % L + L) % L;
+  for (int k = 0; k < FV_SYNC_N; k++) box += prof[(k0 + k) % L];
+  for (int j = 0; j <= 2 * FV_WIN; j++) {
+    int kk = (k0 + j) % L;
+    if (box > bmax) bmax = box, best = kk;
+    box += prof[(kk + FV_SYNC_N) % L];
+    box -= prof[kk];
+  }
+  int d = ((best - k0) % L + L) % L;
+  if (d == 0 || d == 2 * FV_WIN) return 0;   /* still rising at the window edge -> fallback */
+
+  int32_t tip = (int32_t)(bmax / FV_SYNC_N / (uint32_t)lines), blank = 0, half, e;
+  for (int k = 17; k < 25; k++) blank += (int32_t)prof[(best + k) % L];
+  blank /= 8 * lines;
+  s->tip = tip;
+  s->blank = blank;
+  half = (tip + blank) / 2 * lines;
+  e = best * FV_Q;
+  for (int k = 0; k < 6; k++) {
+    int pa_i = (best - k - 1 + L) % L, pb_i = (best - k + L) % L;
+    int32_t pa = (int32_t)prof[pa_i], pb = (int32_t)prof[pb_i];
+    if (pa < half && pb >= half) {
+      e = (best - k - 1) * FV_Q + (pb > pa ? (half - pa) * FV_Q / (pb - pa) : 0);
+      break;
+    }
+  }
+  s->edge_q = e;
+
+  /* Count whole lines & sample 8 back-porch outputs per line for s->noise / s->z10 */
+  int n_env = (nw - FV_TAPS) / 2 + 1;
+  int32_t dev = 0, cnt = 0, nl = 0;
+  for (int i = 0; i < FV_MAX_LINES; i++) {
+    int32_t base = s->edge_q + i * FV_LINE_Q;
+    if (((base + FV_LINE_Q) >> 8) >= n_env) break;
+    nl = i + 1;
+    int tb = FV_HALF - 2 + 2 * ((base + 17 * FV_Q) >> 8);
+    if (tb < 0 || tb + 17 >= nw) continue;
+    int32_t co, sn;
+    fv_phasor(ph0 + (uint32_t)(tb + 8) * (uint32_t)dph + ((uint32_t)tb & 3u) * 0x800000u, &co, &sn);
+    for (int j = 0; j < 8; j++) {
+      int32_t o = fv_tap4(wp - tb, co, sn);
+      if (o < 0) o = 0;
+      else if (o > 65535) o = 65535;
+      dev += fv_abs(o - blank);
+      cnt++;
+      tb += 2;
+      co = -co, sn = -sn;
+    }
+  }
+  s->lines = nl;
+  s->noise = cnt ? dev / cnt : 0;
+  if (s->noise < 1) s->noise = 1;
+  s->snr10 = 10 * (s->tip - s->blank) / s->noise;
+  {
+    int32_t sd = s->noise * 5 / 4, nm = FV_SYNC_N * lines, r = 1;
+    while ((r + 1) * (r + 1) <= nm) r++;
+    s->z10 = 10 * (s->tip - s->blank) * r / (sd < 1 ? 1 : sd);
+  }
+  s->ok = s->tip > s->blank && s->z10 >= FV_Z10_MIN;
+  carr->have_dph = s->ok;
+  return s->ok;
+}
+
+/* Demodulate one active video line (128 unclipped pixels = (blank - env) * 4) directly from raw
+   backwards tap w[0..nw-1] into out[FV_W] using the zero-spill 4-tap kernel. */
+__attribute__((unused, noinline)) static int fv_direct_line(const uint32_t *w, int nw, const fv_carr_t *carr,
+                                                            const fv_sync_t *s, int32_t line_idx, int16_t *out) {
+  int32_t tq = (FV_HALF << 8) + 2 * (s->edge_q + line_idx * FV_LINE_Q + FV_ACT_Q) + 315 - 384 + 13;
+  int32_t cur_t = (tq + 128) >> 8;
+  int32_t end_t = (tq + 127 * 631 + 128) >> 8;
+  if (cur_t < 0 || end_t + 3 >= nw) return 0;
+  const uint32_t *wp = w + nw - 1;
+  const uint32_t ph0 = carr->ph0, dph = (uint32_t)carr->dph;
+  const int32_t blank = s->blank;
+  for (int blk = 0; blk < FV_W; blk += 4) {
+    int32_t co, sn;
+    fv_phasor(ph0 + (uint32_t)(cur_t + 5) * dph + ((uint32_t)cur_t & 3u) * 0x800000u, &co, &sn);
+#if defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
+    for (int k = 0; k < 4; k++) {
+      int32_t g = (blank - fv_tap4(wp - cur_t, co, sn)) * 4;
+      out[blk + k] = (int16_t)(g < -32767 ? -32767 : g > 32767 ? 32767 : g);
+      tq += 631;
+      int32_t nt = (tq + 128) >> 8;
+      if (nt - cur_t == 2) {
+        co = -co, sn = -sn;
+      } else {
+        int32_t tmp = co;
+        co = sn, sn = -tmp;
+      }
+      cur_t = nt;
+    }
+  }
+  return 1;
+}
+
+/* Fused second line of a display row: demodulates line_idx directly from raw tap w[] and averages
+   each pixel pair with r0[] straight into 32-bit aligned acc[FV_W] (zero r1[] buffer, zero spills). */
+__attribute__((unused, noinline)) static int fv_direct_line_acc(const uint32_t *w, int nw, const fv_carr_t *carr,
+                                                                const fv_sync_t *s, int32_t line_idx,
+                                                                const int16_t *r0, int16_t *acc, int k, int first) {
+  int32_t tq = (FV_HALF << 8) + 2 * (s->edge_q + line_idx * FV_LINE_Q + FV_ACT_Q) + 315 - 384 + 13;
+  int32_t cur_t = (tq + 128) >> 8;
+  int32_t end_t = (tq + 127 * 631 + 128) >> 8;
+  if (cur_t < 0 || end_t + 3 >= nw) return 0;
+  const uint32_t *wp = w + nw - 1;
+  const uint32_t ph0 = carr->ph0, dph = (uint32_t)carr->dph;
+  const int32_t blank = s->blank;
+  int kp = k > 0 ? k - 1 : 0;
+  int32_t half = (1 << kp) >> 1;
+  uint32_t *a32 = (uint32_t *)acc;
+  const uint32_t *p0 = (const uint32_t *)r0;
+  int32_t co = 16384, sn = 0, g_ev = 0;
+#if defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
+  for (int p = 0; p < FV_W; p++) {
+    if (!(p & 3))
+      fv_phasor(ph0 + (uint32_t)(cur_t + 5) * dph + ((uint32_t)cur_t & 3u) * 0x800000u, &co, &sn);
+    int32_t g = (blank - fv_tap4(wp - cur_t, co, sn)) * 4;
+    if (g < -32767) g = -32767;
+    else if (g > 32767) g = 32767;
+    if (!(p & 1)) {
+      g_ev = g;
+    } else {
+      int j = p >> 1;
+      uint32_t u0 = p0[j];
+      int32_t m0 = ((int32_t)(int16_t)(u0 & 0xFFFFu) + g_ev) >> 1;
+      int32_t m1 = ((int32_t)(int16_t)(u0 >> 16) + g) >> 1;
+      if (first) {
+        a32[j] = (uint32_t)(uint16_t)m0 | ((uint32_t)(uint16_t)m1 << 16);
+      } else {
+        uint32_t ua = a32[j];
+        int32_t a0 = (int16_t)(ua & 0xFFFFu), a1 = (int16_t)(ua >> 16);
+        a0 += (m0 - a0 + half) >> kp;
+        a1 += (m1 - a1 + half) >> kp;
+        a32[j] = (uint32_t)(uint16_t)a0 | ((uint32_t)(uint16_t)a1 << 16);
+      }
+    }
+    tq += 631;
+    int32_t nt = (tq + 128) >> 8;
+    if (nt - cur_t == 2) co = -co, sn = -sn;
+    else { int32_t tmp = co; co = sn, sn = -tmp; }
+    cur_t = nt;
+  }
+  return 1;
+}
+
+/* Update an aligned int16_t acc[FV_W] row from two field lines (or one) using 32-bit packed
+   loads/stores (64 words/row = half the RAM accesses of int16_t RMW). For a pair, effective shift
+   is k-1 (matches two sequential shift-k updates). */
+__attribute__((unused, noinline)) static void fv_acc_pair(int16_t *acc, const int16_t *r0, const int16_t *r1,
+                                                          int k, int first) {
+  uint32_t *a32 = (uint32_t *)acc;
+  const uint32_t *p0 = (const uint32_t *)r0, *p1 = (const uint32_t *)r1;
+  int kp = k > 0 ? k - 1 : 0;
+  int32_t half = (1 << kp) >> 1;
+  if (first) {
+    for (int j = 0; j < FV_W / 2; j++) {
+      uint32_t u0 = p0[j], u1 = p1[j];
+      int32_t g0 = ((int32_t)(int16_t)(u0 & 0xFFFFu) + (int32_t)(int16_t)(u1 & 0xFFFFu)) >> 1;
+      int32_t g1 = ((int32_t)(int16_t)(u0 >> 16) + (int32_t)(int16_t)(u1 >> 16)) >> 1;
+      a32[j] = (uint32_t)(uint16_t)g0 | ((uint32_t)(uint16_t)g1 << 16);
+    }
+    return;
+  }
+  for (int j = 0; j < FV_W / 2; j++) {
+    uint32_t ua = a32[j], u0 = p0[j], u1 = p1[j];
+    int32_t a0 = (int16_t)(ua & 0xFFFFu), a1 = (int16_t)(ua >> 16);
+    int32_t g0 = ((int32_t)(int16_t)(u0 & 0xFFFFu) + (int32_t)(int16_t)(u1 & 0xFFFFu)) >> 1;
+    int32_t g1 = ((int32_t)(int16_t)(u0 >> 16) + (int32_t)(int16_t)(u1 >> 16)) >> 1;
+    a0 += (g0 - a0 + half) >> kp;
+    a1 += (g1 - a1 + half) >> kp;
+    a32[j] = (uint32_t)(uint16_t)a0 | ((uint32_t)(uint16_t)a1 << 16);
+  }
+}
+
+__attribute__((unused, noinline)) static void fv_acc_one(int16_t *acc, const int16_t *r0, int k, int first) {
+  uint32_t *a32 = (uint32_t *)acc;
+  const uint32_t *p0 = (const uint32_t *)r0;
+  int32_t half = (1 << k) >> 1;
+  if (first) {
+    for (int j = 0; j < FV_W / 2; j++) a32[j] = p0[j];
+    return;
+  }
+  for (int j = 0; j < FV_W / 2; j++) {
+    uint32_t ua = a32[j], u0 = p0[j];
+    int32_t a0 = (int16_t)(ua & 0xFFFFu), a1 = (int16_t)(ua >> 16);
+    int32_t g0 = (int16_t)(u0 & 0xFFFFu), g1 = (int16_t)(u0 >> 16);
+    a0 += (g0 - a0 + half) >> k;
+    a1 += (g1 - a1 + half) >> k;
+    a32[j] = (uint32_t)(uint16_t)a0 | ((uint32_t)(uint16_t)a1 << 16);
+  }
+}
+
+/* Lighter fv_levels32: every 4th row, every 4th column (8x fewer RAM loads, < 0.3 ms at 48 MHz) */
+__attribute__((unused, noinline)) FV_SMALL static void fv_levels32_fast(const int16_t *acc, int n, int32_t *lo, int32_t *hi) {
+  int32_t s1 = 0, rows = 0;
+  uint32_t s2 = 0;
+  for (int i = 0; i < n; i += 4 * FV_W) {
+    if (acc[i] == -32768) continue;
+    const int16_t *a = acc + i;
+    int32_t r = 0;
+    for (int p = 0; p < FV_W; p += 4) r += a[p];
+    s1 += r, rows++;
+  }
+  if (!rows) {
+    *lo = 0, *hi = 1;
+    return;
+  }
+  int32_t m = s1 / (rows * (FV_W / 4));
+  for (int i = 0; i < n; i += 4 * FV_W) {
+    if (acc[i] == -32768) continue;
+    const int16_t *a = acc + i;
+    uint32_t r = 0;
+    for (int p = 0; p < FV_W; p += 4) {
+      int32_t d = a[p] - m;
+      if (d > 4095) d = 4095;
+      if (d < -4095) d = -4095;
+      r += (uint32_t)(d * d);
+    }
+    s2 += r >> 6;
+  }
+  uint32_t var = s2 / (uint32_t)rows * 2u, sd = 0;
+  for (uint32_t b = 1u << 15; b; b >>= 1)
+    if ((sd | b) * (sd | b) <= var) sd |= b;
+  if (!sd) sd = 1;
+  *lo = m - 2 * (int32_t)sd;
+  *hi = m + 2 * (int32_t)sd;
+}
+
+/* ---- I/Q Line-Sequential Color Demodulator (VID_COLOR) ----
+ * TX sends standard negative AM luminance Y on I, and Q = 0 during sync/blanking so carrier
+ * phase lock is unaffected. During active video, even active lines (20, 22, ..) carry
+ * Q = +0.70 * Cb and odd active lines (21, 23, ..) carry Q = +0.70 * Cr (Cb, Cr in [-0.5, +0.5],
+ * low-passed to 600 kHz).
+ *
+ * fv_tap4_iq extracts both Y_env = ((u*co + v*sn) >> 12) + 16384 and C = (v*co - u*sn) >> 12
+ * (= +16 * A * Q_tx) from the same 4 tap loads, cancelling DC and the -1.5 MHz mirror on both
+ * axes. Pairs of horizontal pixels are averaged into 64-wide 4:2:0 int8_t chroma rows ([-127,127]),
+ * calibrated directly against sync height (s->tip - s->blank = 4 * A). Pure int32, zero spills. */
+#define FV_CHROMA_K 186514               /* round(255 / (2 * 4 * 0.70) * 4096) for sum of 2 pixels */
+
+static inline int32_t fv_tap4_iq(const uint32_t *q, int32_t co, int32_t sn, int32_t *c_out) {
+  uint32_t a = q[0], c = q[-2];
+  int32_t u = fv_i(a) - fv_i(c);
+  int32_t v = fv_q(c) - fv_q(a);
+  uint32_t b = q[-1], d = q[-3];
+  u += fv_q(d) - fv_q(b);
+  v += fv_i(d) - fv_i(b);
+  *c_out = (v * co - u * sn) >> 12;
+  return ((u * co + v * sn) >> 12) + 16384;
+}
+
+/* Refine carr->ph0 strictly over Q=0 sync tip + early back porch (0.7..7.3 us, 40 tap samples,
+   ending 2.1 us before active video) so saturated left-edge colors cannot bias carrier phase. */
+__attribute__((unused, noinline)) FV_SMALL static void fv_direct_color_ph(const uint32_t *w, int nw,
+                                                                          const fv_sync_t *s, fv_carr_t *carr) {
+  const uint32_t *wp = w + nw - 1;
+  const uint32_t dph = (uint32_t)carr->dph;
+  int32_t sr = 0, si = 0;
+  for (int i = 0; i < s->lines; i++) {
+    int32_t t_edge = FV_HALF + ((s->edge_q + i * FV_LINE_Q) >> 7);
+    int32_t t0 = (t_edge + 4) & ~3;
+    if (t0 < 0 || t0 + 40 > nw) continue;
+    const uint32_t *b = wp - t0;
+    int32_t r = 0, j = 0;
+    for (int n = 0; n < 40; n += 4, b -= 4) {
+      uint32_t x0 = b[0], x1 = b[-1], x2 = b[-2], x3 = b[-3];
+      r += (fv_i(x0) - fv_i(x2)) + (fv_q(x3) - fv_q(x1));
+      j += (fv_q(x2) - fv_q(x0)) + (fv_i(x3) - fv_i(x1));
+    }
+    r >>= 4;
+    j >>= 4;
+    if (r > 2048) r = 2048; else if (r < -2048) r = -2048;
+    if (j > 2048) j = 2048; else if (j < -2048) j = -2048;
+    int32_t c, sn;
+    fv_phasor((uint32_t)(t0 + 20) * dph, &c, &sn);
+    sr += (r * c + j * sn) >> 14;
+    si += (j * c - r * sn) >> 14;
+  }
+  if (sr || si) carr->ph0 = (uint32_t)(fv_atan2(si, sr) * 4096);
+}
+
+static inline int32_t fv_chroma_scale(const fv_sync_t *s) {
+  int32_t span = s->tip - s->blank;
+  if (span < 4) span = 4;
+  return FV_CHROMA_K / span;
+}
+
+static inline int8_t fv_chroma_put(int8_t cur, int32_t c_sum, int32_t c_scale, int kc, int c_first) {
+  int32_t v = (c_sum * c_scale + 2048) >> 12;
+  if (v < -127) v = -127;
+  else if (v > 127) v = 127;
+  if (c_first || kc <= 0) return (int8_t)v;
+  int32_t a = cur;
+  a += (v - a + ((1 << kc) >> 1)) >> kc;
+  if (a < -127) a = -127;
+  else if (a > 127) a = 127;
+  return (int8_t)a;
+}
+
+/* Color variant of fv_direct_line: extracts 128 Y pixels into out[FV_W] and updates 64 chroma
+   samples in cacc[FV_W/2] (Cb on even active lines, Cr on odd active lines). */
+__attribute__((unused, noinline)) static int fv_direct_line_color(const uint32_t *w, int nw, const fv_carr_t *carr,
+                                                                  const fv_sync_t *s, int32_t line_idx, int16_t *out,
+                                                                  int8_t *cacc, int kc, int c_first) {
+  int32_t tq = (FV_HALF << 8) + 2 * (s->edge_q + line_idx * FV_LINE_Q + FV_ACT_Q) + 315 - 384 + 13;
+  int32_t cur_t = (tq + 128) >> 8;
+  int32_t end_t = (tq + 127 * 631 + 128) >> 8;
+  if (cur_t < 0 || end_t + 3 >= nw) return 0;
+  const uint32_t *wp = w + nw - 1;
+  const uint32_t ph0 = carr->ph0, dph = (uint32_t)carr->dph;
+  const int32_t blank = s->blank, c_scale = fv_chroma_scale(s);
+  int32_t co = 16384, sn = 0, c_ev = 0;
+#if defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
+  for (int p = 0; p < FV_W; p++) {
+    if (!(p & 3))
+      fv_phasor(ph0 + (uint32_t)(cur_t + 5) * dph + ((uint32_t)cur_t & 3u) * 0x800000u, &co, &sn);
+    int32_t cv;
+    int32_t g = (blank - fv_tap4_iq(wp - cur_t, co, sn, &cv)) * 4;
+    if (g < -32767) g = -32767;
+    else if (g > 32767) g = 32767;
+    out[p] = (int16_t)g;
+    if (!(p & 1)) {
+      c_ev = cv;
+    } else {
+      int j = p >> 1;
+      cacc[j] = fv_chroma_put(cacc[j], c_ev + cv, c_scale, kc, c_first);
+    }
+    tq += 631;
+    int32_t nt = (tq + 128) >> 8;
+    if (nt - cur_t == 2) co = -co, sn = -sn;
+    else { int32_t tmp = co; co = sn, sn = -tmp; }
+    cur_t = nt;
+  }
+  return 1;
+}
+
+/* Color variant of fv_direct_line_acc: fuses second Y line with r0[] into acc[FV_W] and updates
+   64 chroma samples in cacc[FV_W/2] in one pass over the raw tap words. */
+__attribute__((unused, noinline)) static int fv_direct_line_acc_color(const uint32_t *w, int nw, const fv_carr_t *carr,
+                                                                      const fv_sync_t *s, int32_t line_idx,
+                                                                      const int16_t *r0, int16_t *acc, int k, int first,
+                                                                      int8_t *cacc, int kc, int c_first) {
+  int32_t tq = (FV_HALF << 8) + 2 * (s->edge_q + line_idx * FV_LINE_Q + FV_ACT_Q) + 315 - 384 + 13;
+  int32_t cur_t = (tq + 128) >> 8;
+  int32_t end_t = (tq + 127 * 631 + 128) >> 8;
+  if (cur_t < 0 || end_t + 3 >= nw) return 0;
+  const uint32_t *wp = w + nw - 1;
+  const uint32_t ph0 = carr->ph0, dph = (uint32_t)carr->dph;
+  const int32_t blank = s->blank, c_scale = fv_chroma_scale(s);
+  int kp = k > 0 ? k - 1 : 0;
+  int32_t half = (1 << kp) >> 1;
+  uint32_t *a32 = (uint32_t *)acc;
+  const uint32_t *p0 = (const uint32_t *)r0;
+  int32_t co = 16384, sn = 0, g_ev = 0, c_ev = 0;
+#if defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
+  for (int p = 0; p < FV_W; p++) {
+    if (!(p & 3))
+      fv_phasor(ph0 + (uint32_t)(cur_t + 5) * dph + ((uint32_t)cur_t & 3u) * 0x800000u, &co, &sn);
+    int32_t cv;
+    int32_t g = (blank - fv_tap4_iq(wp - cur_t, co, sn, &cv)) * 4;
+    if (g < -32767) g = -32767;
+    else if (g > 32767) g = 32767;
+    if (!(p & 1)) {
+      g_ev = g;
+      c_ev = cv;
+    } else {
+      int j = p >> 1;
+      uint32_t u0 = p0[j];
+      int32_t m0 = ((int32_t)(int16_t)(u0 & 0xFFFFu) + g_ev) >> 1;
+      int32_t m1 = ((int32_t)(int16_t)(u0 >> 16) + g) >> 1;
+      if (first) {
+        a32[j] = (uint32_t)(uint16_t)m0 | ((uint32_t)(uint16_t)m1 << 16);
+      } else {
+        uint32_t ua = a32[j];
+        int32_t a0 = (int16_t)(ua & 0xFFFFu), a1 = (int16_t)(ua >> 16);
+        a0 += (m0 - a0 + half) >> kp;
+        a1 += (m1 - a1 + half) >> kp;
+        a32[j] = (uint32_t)(uint16_t)a0 | ((uint32_t)(uint16_t)a1 << 16);
+      }
+      cacc[j] = fv_chroma_put(cacc[j], c_ev + cv, c_scale, kc, c_first);
+    }
+    tq += 631;
+    int32_t nt = (tq + 128) >> 8;
+    if (nt - cur_t == 2) co = -co, sn = -sn;
+    else { int32_t tmp = co; co = sn, sn = -tmp; }
+    cur_t = nt;
+  }
+  return 1;
+}
+
+/* Integer BT.601 full-range YUV -> RGB565 (native or byte-swapped for ST7735S SPI1 DMA). */
+static inline uint16_t fv_rgb565_from_d(int32_t y, int32_t dr, int32_t dg, int32_t db) {
+  int32_t r = y + dr, g = y - dg, b = y + db;
+  if (r < 0) r = 0; else if (r > 255) r = 255;
+  if (g < 0) g = 0; else if (g > 255) g = 255;
+  if (b < 0) b = 0; else if (b > 255) b = 255;
+  return (uint16_t)(((uint32_t)(r & 0xF8) << 8) | ((uint32_t)(g & 0xFC) << 3) | ((uint32_t)b >> 3));
+}
+
+static inline uint16_t fv_yuv_rgb565(int32_t y, int32_t u, int32_t v) {
+  return fv_rgb565_from_d(y, (359 * v + 128) >> 8, (88 * u + 183 * v + 128) >> 8, (454 * u + 128) >> 8);
+}
+
+static inline uint16_t fv_yuv_rgb565_be(int32_t y, int32_t u, int32_t v) {
+  uint32_t c = fv_yuv_rgb565(y, u, v);
+  return (uint16_t)((c >> 8) | ((c & 0xFFu) << 8));
 }
 #endif

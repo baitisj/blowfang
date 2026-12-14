@@ -40,6 +40,8 @@ FIRST_ACTIVE = 20                          # 1-based line numbers
 LAST_ACTIVE = 259
 W, H = 128, 120                            # the card; each row on two lines
 VIDEO_BW = 1_250_000.0
+CHROMA_BW = 600_000.0                      # quadrature Cb/Cr low-pass (matches 4:2:0 64-px chroma)
+CHROMA_GAIN = 0.70                         # Q = +-0.35 at full Cb/Cr (+-0.5); sync tip stays 1.00 peak
 FM_DEV = 1_250_000.0
 SYNC, BLANK, BLACK, WHITE = 1.00, 0.75, 0.70, 0.15
 VSB_LOW = 750_000.0                        # AM-VSB: the lower sideband kept to this, the upper whole
@@ -47,6 +49,17 @@ MODES = (
     "am",
     "vsb",
     "nbfm",
+    "color",
+)
+COLOR_BARS = (                             # classic SMPTE-order RGB bars (descending luminance)
+    (255, 255, 255),                       # white
+    (255, 255, 0),                         # yellow
+    (0, 255, 255),                         # cyan
+    (0, 255, 0),                           # green
+    (255, 0, 255),                         # magenta
+    (255, 0, 0),                           # red
+    (0, 0, 255),                           # blue
+    (0, 0, 0),                             # black
 )
 ID_TEXT = "AG7EW"
 
@@ -129,6 +142,65 @@ def test_card(motion=None):
     return img
 
 
+def test_card_color(motion=None):
+    """the 128 x 120 RGB color card (uint8 H x W x 3). Rows 0-29: eight SMPTE-order color bars
+    (White, Yellow, Cyan, Green, Magenta, Red, Blue, Black); 30-79: yellow AG7EW, cyan 13CM COLOR,
+    and white 1/2/4-pixel resolution bars; 80-119: 4-color RGBY checkerboard on the left, greyscale
+    ramp + hue sweep on the right"""
+    img = np.zeros((H, W, 3), np.uint8)
+    for b, rgb in enumerate(COLOR_BARS):
+        img[0:30, 16 * b:16 * b + 16] = rgb
+    text(img, ID_TEXT, 2, 34, scale=3, value=(255, 255, 0))           # AG7EW yellow
+    text(img, "13CM COLOR", 2, 62, scale=2, value=(0, 255, 255))      # 10 chars x 12 px: 2..120
+    for i, period in enumerate((2, 4, 8)):                            # 1-, 2- and 4-px white bars, x 96..127
+        x0 = 96 + 11 * i
+        cols = np.arange(x0, min(x0 + 10, W))
+        on = (((cols - x0) // (period // 2)) % 2 == 0).astype(np.uint8) * 255
+        img[34:58, cols] = on[None, :, None]
+    # 4-color 8x8 checkerboard on bottom-left (checks 4:2:0 chroma registration)
+    cb_pal = np.array([(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)], np.uint8)
+    yy, xx = np.mgrid[80:120, 0:64]
+    img[80:120, 0:64] = cb_pal[(((yy - 80) // 8) * 2 + (xx // 8)) % 4]
+    # bottom-right top half (80..99): neutral grey ramp; bottom half (100..119): saturated hue wheel
+    ramp = np.round(np.linspace(0, 255, 64)).astype(np.uint8)
+    img[80:100, 64:128] = ramp[None, :, None]
+    h6 = np.linspace(0.0, 6.0, 64, endpoint=False)
+    hi = np.floor(h6).astype(int) % 6
+    hf = h6 - np.floor(h6)
+    r = np.choose(hi, [1.0, 1.0 - hf, 0.0, 0.0, hf, 1.0])
+    g = np.choose(hi, [hf, 1.0, 1.0, 1.0 - hf, 0.0, 0.0])
+    b = np.choose(hi, [0.0, 0.0, hf, 1.0, 1.0, 1.0 - hf])
+    hue_row = np.round(np.stack([r, g, b], axis=-1) * 255.0).astype(np.uint8)
+    img[100:120, 64:128] = hue_row[None, :, :]
+    if motion is not None:
+        k = int(motion) % 16
+        x0 = 4 * k
+        img[96:104, x0:x0 + 8] = (255, 255, 255)
+        img[96:104, x0 + 1:x0 + 7] = (255, 0, 255)
+    return img
+
+
+def rgb_to_ycbcr(rgb):
+    """BT.601 full-range RGB (0..255) -> (Y in 0..255, Cb in -0.5..+0.5, Cr in -0.5..+0.5)"""
+    a = np.asarray(rgb, float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    y = 0.299 * r + 0.587 * g + 0.114 * b
+    cb = (b - y) / (1.772 * 255.0)
+    cr = (r - y) / (1.402 * 255.0)
+    return y, cb, cr
+
+
+def ycbcr_to_rgb(y, cb, cr):
+    """BT.601 full-range (Y in 0..255, Cb/Cr in -0.5..+0.5) -> uint8 RGB (..., 3)"""
+    y = np.asarray(y, float)
+    cb255 = np.asarray(cb, float) * 255.0
+    cr255 = np.asarray(cr, float) * 255.0
+    r = y + 1.402 * cr255
+    g = y - 0.344136 * cb255 - 0.714136 * cr255
+    b = y + 1.772 * cb255
+    return np.clip(np.round(np.stack([r, g, b], axis=-1)), 0, 255).astype(np.uint8)
+
+
 def gray_level(g):
     """grey 0..255 -> carrier amplitude (black 0.70 .. white 0.15)"""
     return BLACK - (BLACK - WHITE) * (np.asarray(g, float) / 255.0)
@@ -142,7 +214,10 @@ def samples_per_line(fs):
 
 
 def field_levels(frame, fs):
-    """one field's amplitude (sync tip 1.0 .. white 0.15) at fs, sharp edged, LINES lines"""
+    """one field's amplitude (sync tip 1.0 .. white 0.15) at fs, sharp edged, LINES lines;
+    accepts grey (H x W) or RGB (H x W x 3, using BT.601 luminance Y)"""
+    f = np.asarray(frame)
+    luma = rgb_to_ycbcr(f)[0] if f.ndim == 3 else f
     n = samples_per_line(fs)
     t = np.arange(n) / fs * 1e6                       # us into the line
     out = np.full((LINES, n), BLANK)
@@ -159,7 +234,27 @@ def field_levels(frame, fs):
                 r = (ln - FIRST_ACTIVE) // 2
                 act = (t >= ACTIVE_AT_US) & (t < ACTIVE_AT_US + ACTIVE_US)
                 px = np.minimum(((t[act] - ACTIVE_AT_US) / ACTIVE_US * W).astype(int), W - 1)
-                row[act] = gray_level(frame[r, px])
+                row[act] = gray_level(luma[r, px])
+    return out.reshape(-1)
+
+
+def field_chroma(frame, fs):
+    """one field's quadrature chroma Q(t) at fs for mode 'color': strictly 0 during sync,
+    back/front porch, and blanking so carrier phase lock is unaffected; +CHROMA_GAIN * Cb on
+    even active lines (20, 22, .. 258) and +CHROMA_GAIN * Cr on odd active lines (21, 23, .. 259)"""
+    n = samples_per_line(fs)
+    out = np.zeros((LINES, n), float)
+    f = np.asarray(frame)
+    if f.ndim != 3:
+        return out.reshape(-1)
+    _, cb, cr = rgb_to_ycbcr(f)
+    t = np.arange(n) / fs * 1e6
+    act = (t >= ACTIVE_AT_US) & (t < ACTIVE_AT_US + ACTIVE_US)
+    px = np.minimum(((t[act] - ACTIVE_AT_US) / ACTIVE_US * W).astype(int), W - 1)
+    for ln in range(FIRST_ACTIVE, LAST_ACTIVE + 1):
+        r = (ln - FIRST_ACTIVE) // 2
+        src = cr if ((ln - FIRST_ACTIVE) & 1) else cb
+        out[ln - 1, act] = CHROMA_GAIN * src[r, px]
     return out.reshape(-1)
 
 
@@ -183,18 +278,28 @@ def circular_filter(x, h):
     return np.real(np.fft.ifft(np.fft.fft(x) * _filter_spectrum(h.tobytes(), len(x))))
 
 
-def modulate(levels, fs, mode="am"):
+def modulate(levels, fs, mode="am", chroma=None):
     """a field's levels -> complex baseband (unit peak), carrier at 0 Hz:
-       am    the video low-passed to VIDEO_BW, as the carrier's amplitude (both sidebands)
-       vsb   the same with the lower sideband cut to VSB_LOW (a Nyquist slope through the carrier)
-       nbfm  sync tip -FM_DEV .. white +FM_DEV, phase continuous over the field (a whole number of
-             cycles of nothing: the field joins itself)"""
+       am     the video low-passed to VIDEO_BW, as the carrier's amplitude (both sidebands)
+       vsb    the same with the lower sideband cut to VSB_LOW (a Nyquist slope through the carrier)
+       nbfm   sync tip -FM_DEV .. white +FM_DEV, phase continuous over the field (a whole number of
+              cycles of nothing: the field joins itself)
+       color  I/Q line-sequential color: standard negative AM luminance on I (VIDEO_BW), plus
+              line-alternating Cb/Cr chroma low-passed to CHROMA_BW on Q (0 on sync/blanking)"""
     if mode not in MODES:
         raise ValueError(f"mode {mode!r}: one of {', '.join(MODES)}")
-    h = lowpass(int(round(31 * fs / 4e6)) | 1, VIDEO_BW, fs)
+    ntaps = int(round(31 * fs / 4e6)) | 1
+    h = lowpass(ntaps, VIDEO_BW, fs)
     v = circular_filter(levels, h)
     if mode == "am":
         return (v / np.max(np.abs(v))).astype(np.complex64)     # the filter's ringing kept under full scale
+    if mode == "color":
+        if chroma is None:
+            q = np.zeros_like(v)
+        else:
+            q = circular_filter(chroma, lowpass(ntaps, CHROMA_BW, fs))
+        z = v + 1j * q
+        return (z / np.max(np.abs(z))).astype(np.complex64)
     if mode == "vsb":
         f = np.fft.fftfreq(len(v), 1 / fs)
         g = np.ones(len(v))
@@ -210,23 +315,25 @@ def modulate(levels, fs, mode="am"):
 
 
 def field_iq(frame, fs, mode="am"):
-    return modulate(field_levels(frame, fs), fs, mode)
+    chroma = field_chroma(frame, fs) if mode == "color" else None
+    return modulate(field_levels(frame, fs), fs, mode, chroma=chroma)
 
 
 class Fields:
     """the fields to send, one after another: the card (still, or moving with motion=True), or a
-    clip's frames (uint8, n x 120 x 128, AG7EW burnt in here) at fps. Each distinct picture is
-    modulated once"""
+    clip's frames (uint8, n x 120 x 128 or n x 120 x 128 x 3 RGB, AG7EW burnt in here) at fps.
+    Each distinct picture is modulated once"""
 
     def __init__(self, fs, mode="am", frames=None, fps=None, motion=False):
         self.fs, self.mode, self.cache = fs, mode, {}
         if frames is None:
-            pics = [test_card(k) for k in range(16)] if motion else [test_card()]
+            card_fn = test_card_color if mode == "color" else test_card
+            pics = [card_fn(k) for k in range(16)] if motion else [card_fn()]
             self.frames, self.fps = pics, (60.0 / 4 if motion else None)   # motion: 4 fields a step
         else:
             f = np.asarray(frames, np.uint8)
-            if f.ndim != 3 or f.shape[1:] != (H, W):
-                raise ValueError(f"frames must be n x {H} x {W}, not {f.shape}")
+            if not ((f.ndim == 3 and f.shape[1:] == (H, W)) or (f.ndim == 4 and f.shape[1:] == (H, W, 3))):
+                raise ValueError(f"frames must be n x {H} x {W} (or x 3 RGB), not {f.shape}")
             self.frames, self.fps = [burn_id(x) for x in f], float(fps or 24.0)
         self.field_s = LINES * samples_per_line(fs) / fs
 
@@ -249,21 +356,26 @@ class Fields:
 
 
 def load_clip(path):
-    """a clip for --video: .npz with frames (n x 120 x 128 uint8) and fps"""
+    """a clip for --video: .npz with frames (n x 120 x 128 [x 3] uint8) and fps"""
     with np.load(path) as z:
         return np.asarray(z["frames"], np.uint8), float(z["fps"])
 
 
-def make_clip(src, start_s=0.0, seconds=140.0, fps=12.0):
-    """a film -> frames for --video: grey, letterboxed 128 x 96 in the 120 rows (4:3 kept; AG7EW
-    goes in the bottom bar), through ffmpeg"""
+def make_clip(src, start_s=0.0, seconds=140.0, fps=12.0, color=False):
+    """a film -> frames for --video: grey (or RGB with color=True), letterboxed 128 x 96 in the
+    120 rows (4:3 kept; AG7EW goes in the bottom bar), through ffmpeg"""
     import subprocess
     w, h = W, 96
+    fmt = "rgb24" if color else "gray"
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{start_s:g}", "-t", f"{seconds:g}", "-i", src,
-           "-vf", f"fps={fps:g},scale={w}:{h}:flags=area,format=gray", "-f", "rawvideo", "-"]
+           "-vf", f"fps={fps:g},scale={w}:{h}:flags=area,format={fmt}", "-f", "rawvideo", "-"]
     raw = subprocess.run(cmd, capture_output=True, check=True).stdout
-    f = np.frombuffer(raw, np.uint8).reshape(-1, h, w)
-    out = np.zeros((len(f), H, W), np.uint8)
+    if color:
+        f = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
+        out = np.zeros((len(f), H, W, 3), np.uint8)
+    else:
+        f = np.frombuffer(raw, np.uint8).reshape(-1, h, w)
+        out = np.zeros((len(f), H, W), np.uint8)
     out[:, (H - h) // 2 - 4:(H - h) // 2 - 4 + h] = f      # 8 rows above, 16 below for the call
     return out
 
@@ -275,21 +387,23 @@ def main(argv=None):
     c = sub.add_parser("card", help="the test card as a PNG (twice size)")
     c.add_argument("png")
     c.add_argument("--motion", type=int, default=None)
+    c.add_argument("--color", action="store_true", help="RGB SMPTE color test card")
     k = sub.add_parser("clip", help="a film -> CLIP.npz for pluto_bench.py fstv --video (needs ffmpeg)")
     k.add_argument("src")
     k.add_argument("out")
     k.add_argument("--start", type=float, default=0.0)
     k.add_argument("--seconds", type=float, default=140.0)
     k.add_argument("--fps", type=float, default=12.0)
+    k.add_argument("--color", action="store_true", help="keep RGB24 color for --mode color")
     a = ap.parse_args(argv)
     import pluto_fstv_rx as fr
     if a.cmd == "card":
-        fr.write_png(a.png, test_card(a.motion), 2)
+        fr.write_png(a.png, test_card_color(a.motion) if a.color else test_card(a.motion), 2)
         return 0
-    frames = make_clip(a.src, a.start, a.seconds, a.fps)
+    frames = make_clip(a.src, a.start, a.seconds, a.fps, color=a.color)
     np.savez_compressed(a.out, frames=frames, fps=np.float32(a.fps))
     fr.write_png(a.out + ".png", burn_id(frames[len(frames) // 2]), 2)
-    print(f"{a.out}: {len(frames)} frames at {a.fps:g} fps ({len(frames) / a.fps:.1f} s)")
+    print(f"{a.out}: {len(frames)} {'color ' if a.color else ''}frames at {a.fps:g} fps ({len(frames) / a.fps:.1f} s)")
     return 0
 
 

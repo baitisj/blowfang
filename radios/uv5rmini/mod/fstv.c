@@ -70,9 +70,27 @@
 #define VID_CLKD 0                       /* 1: the system clock doubled by its PLL divider alone (fast_clk), the
                                             radio's reference and the low-speed bus left as they were */
 #endif
+#ifndef VID_CPU_MHZ
+#define VID_CPU_MHZ 0                    /* 0: leave 48 MHz; 96 or 120: mod/cpu_clk.h (keeps 13 cm awake & restores) */
+#endif
+#if VID_CPU_MHZ && (VID_CLK || VID_CLKD)
+#error "use VID_CPU_MHZ alone (do not combine with VID_CLK / VID_CLKD)"
+#endif
+#ifndef VID_COLOR
+#define VID_COLOR 0                      /* live: 1 enables I/Q line-sequential color demod (4:2:0 Cb/Cr on Q) + RGB565 */
+#endif
 #ifndef VID_FLYWHEEL
 #define VID_FLYWHEEL 1                   /* live: the sync looked for only where the field's timing puts it
                                             (fv_sync_at), the whole line after a miss ("fb" counts them) */
+#endif
+#ifndef VID_DIRECT
+#define VID_DIRECT 1                     /* live: locked AM picture strips skip fv_front_fuse and demodulate
+                                            sync + active pixels straight from raw tap words (fv_direct_sync +
+                                            fv_direct_line_acc, ~4x fewer RAM ops) */
+#endif
+#ifndef VID_HALF_LINES
+#define VID_HALF_LINES 0                 /* live with VID_DIRECT: 1 demodulates 1 of the 2 field lines per row
+                                            (halves active-video loads for fast motion, -3 dB SNR) */
 #endif
 #ifndef VID_ANCHOR_FIELDS
 #define VID_ANCHOR_FIELDS 40             /* live: strip 0 (the V-sync, no picture rows of its own) only once the
@@ -82,13 +100,24 @@
 #define VID_LCD 1                        /* live: 1 the strip goes to the panel by SPI1's own DMA (the image sends
                                             byte by byte, 0.73 ms a row), 0 through px_put */
 #endif
+#ifndef VID_LCD_OVERLAP
+#define VID_LCD_OVERLAP VID_LCD          /* live: overlap ping-pong 256 B row SPI1 DMA with demod (0 ms draw wait,
+                                            1 KB RAM: lcd_row[2] + gray565_be[256] LUT, idle during b13_grab) */
+#endif
 #ifndef VID_LCD_BAUD
 #define VID_LCD_BAUD 3                   /* SPI1 divider while the DMA sends: clock / (n + 1); the image keeps 7
                                             (48 MHz / 8 = 6 MHz); the panel (ST7735S) is rated to 15 MHz */
 #endif
+#ifndef VID_STRIPS
+#define VID_STRIPS 0                     /* live: picture strips a frame (0 = auto: 8/10/12 based on cap_words so no
+                                            black rows; explicit 8, 10 or 12 overrides) */
+#endif
+#ifndef VID_STRIDE
+#define VID_STRIDE 1                     /* live: frame todo mask picking soonest unvisited strip (every
+                                            strip updated once a frame with minimal wait); 0: VID_RECENT FIFO */
+#endif
 #ifndef VID_RECENT
-#define VID_RECENT 4                     /* live: a strip is not taken again within this many bursts (of 8: run ii
-                                            waited 6.6 ms a burst with 5) */
+#define VID_RECENT 4                     /* live (VID_STRIDE=0): a strip is not taken again within this many bursts */
 #endif
 #ifndef VID_SPEED
 #define VID_SPEED 0                      /* 1: time the CPU before and after the radio comes up ("vid speed") */
@@ -127,15 +156,47 @@
 #ifndef VID_SWEEP_N
 #define VID_SWEEP_N 40                   /* mode 4: bursts a variant */
 #endif
+#ifndef VID_SWEEP_PASSES
+#define VID_SWEEP_PASSES 1               /* mode 4: times through the variants ("pass" on each line),
+                                            so slow drift and the Pluto's own start show as spread */
+#endif
 #ifndef VID_WAIT_S
 #define VID_WAIT_S 0u                    /* after "vid ready" (one noise grab said), before the work:
                                             the time a bench job's Pluto needs for its ID */
+#endif
+
+#ifndef VID_ARM
+#define VID_ARM 0                        /* 1 (mode 2, --level 3): armed for a hands-on run with the
+                                            cable out (Jeff 2026-12-13: "Make it so I can unplug the
+                                            cable before I press the button -- maybe wait for a
+                                            transmission from the Mini"). The screen says PULL CABLE /
+                                            THEN PRESS UP with the backlight flashing; UP sends the cue
+                                            (AG7EW in Morse at pa 1 on 440.850, for the bench's
+                                            `pluto cue`), then the picture runs VID_RUN_S; after it
+                                            PLUG CABLE / THEN PRESS UP before the last lines. EXIT, or
+                                            VID_ARM_S with no UP, ends it with nothing sent. */
+#endif
+#ifndef VID_ARM_S
+#define VID_ARM_S 1500u                  /* the longest wait for each UP */
+#endif
+#if VID_ARM && (VID_MODE != 2 || MM_NEED_LEVEL < 3)
+#error "VID_ARM needs VID_MODE 2 and --level 3 (the cue uses tx_on)"
+#endif
+#if VID_COLOR && (VID_MODE != 2 || !VID_DIRECT || !VID_FLYWHEEL || VID_FM || VID_HALF_LINES)
+#error "VID_COLOR requires VID_MODE=2, VID_DIRECT=1, VID_FLYWHEEL=1, VID_FM=0, VID_HALF_LINES=0"
+#endif
+
+#if VID_DIRECT && VID_FLYWHEEL && VID_MODE == 2 && !VID_FM && !VID_FM_KEY && VID_DET == 5
+#define FV_FB_SMALL FV_COLD              /* fallback path kept small so cap_words fits 8 x 30-line strips */
 #endif
 
 static const mm_api_t *A;
 #define B13_API A
 #include "bt13_rx.h"
 #include "fstv_core.h"
+#if VID_CPU_MHZ
+#include "cpu_clk.h"
+#endif
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #include "surf_fonts.h"
@@ -168,7 +229,9 @@ static void ln_end(void) { A->say(ln_buf); }
 static uint32_t *cap;                    /* the burst, in the arena's free RAM */
 static uint32_t cap_words;
 static uint32_t prof[FV_PROF];
-__attribute__((unused)) static uint8_t px[FV_W];
+#if VID_MODE == 1
+static uint8_t px[FV_W];
+#endif
 static fv_sync_t sy;
 #ifndef VID_FM_KEY
 #define VID_FM_KEY 0                     /* live: key 2 switches AM / NBFM (NBFM stays under its threshold at the
@@ -210,14 +273,22 @@ FV_COLD __attribute__((unused)) static void say_levels(uint32_t words, int32_t t
 
 /* the burst through the front end and the sync; samples made */
 __attribute__((unused)) static int sync_hint = -1, sync_fb;   /* live: the sync box's expected start (fv_sync_at), whole-line folds after a miss */
-__attribute__((unused)) static int demod(uint32_t words, int32_t *ms_fr, int32_t *ms_sy) {
+__attribute__((unused)) FV_FB_SMALL static int demod(uint32_t words, int32_t *ms_fr, int32_t *ms_sy) {
   uint32_t t0 = A->ms(), t1;
+#if VID_MODE == 2 && !VID_FM && !VID_FM_KEY && VID_DET == 5
+  int n = fv_front_fuse(cap, (int)words);
+#else
   int n = fv_front(cap, (int)words, vid_fm ? FV_FM : VID_DET == FV_AMF && VID_REV ? FV_AMFR : VID_DET);
+#endif
   t1 = A->ms();
+#if VID_MODE == 2 && VID_DIRECT && VID_FLYWHEEL && !VID_FM && !VID_FM_KEY && VID_DET == 5
+  fv_sync((const uint16_t *)cap, n, &sy, prof);
+#else
   if (sync_hint < 0 || !fv_sync_at((const uint16_t *)cap, n, &sy, prof, sync_hint)) {
     if (sync_hint >= 0) sync_fb++;
     fv_sync((const uint16_t *)cap, n, &sy, prof);
   }
+#endif
   sync_hint = -1;
   if (ms_fr) *ms_fr = (int32_t)(t1 - t0);
   if (ms_sy) *ms_sy = (int32_t)(A->ms() - t1);
@@ -488,6 +559,7 @@ FV_COLD static int run_sweep(void) {
       c24,
   };
 #endif
+  for (int pass = 0; pass < VID_SWEEP_PASSES; pass++)
   for (int v = 0; v < SW_N; v++) {
     int got = 0;
     int32_t zs = 0;
@@ -532,6 +604,7 @@ FV_COLD static int run_sweep(void) {
     A->delay_us(2000);
     ln_start("vid sweep");
     ln_kv("v", v);
+    ln_kv("pass", pass);
     lp = mm_put(lp, " reg=");
     lp = mm_hex(lp, (uint32_t)(uintptr_t)reg[v], 8);
     lp = mm_put(lp, " val=");
@@ -559,8 +632,15 @@ FV_COLD static int run_sweep(void) {
 
 /* ---- 2: live on the glass ---- */
 #if VID_MODE == 2
-static int16_t acc[FV_H][FV_W];          /* fv_raw pixels integrated (fv_acc); row unseen: [0] -32768 */
+static int16_t acc[FV_H][FV_W] __attribute__((aligned(4)));  /* fv_raw pixels integrated; row unseen: [0] -32768 */
+#if VID_COLOR
+static int8_t acc_u[FV_H / 2][FV_W / 2] __attribute__((aligned(4)));  /* 4:2:0 Cb (3,840 B) */
+static int8_t acc_v[FV_H / 2][FV_W / 2] __attribute__((aligned(4)));  /* 4:2:0 Cr (3,840 B) */
+#endif
 static int32_t g_lo, g_hi = 1;
+#if VID_DIRECT && VID_FLYWHEEL
+static int16_t dir_r0[FV_W] __attribute__((aligned(4)));     /* first line of a row pair (256 B) */
+#endif
 
 #if VID_LCD
 /* SPI1 (the panel's bus, br23.h JL_SPI_TypeDef order): CON, BAUD, BUF, ADR, CNT; writing CNT starts
@@ -574,9 +654,55 @@ static int32_t g_lo, g_hi = 1;
 #define LS_PND    0x8000u
 static int lcd_dma_bad;                  /* the DMA never finished once: px_put from then on */
 static uint32_t lcd_dma_n, lcd_dma_spin;
+#if !VID_COLOR
+static uint16_t gray565_be[64];          /* byte-swapped RGB565 grayscale LUT (128 B, bit-exact for 6-bit G) */
+
+FV_COLD static void lcd_lut_init(void) {
+  for (uint32_t g6 = 0; g6 < 64u; g6++) {
+    uint32_t g5 = g6 >> 1;
+    uint32_t c = g5 << 11 | g6 << 5 | g5;
+    gray565_be[g6] = (uint16_t)(c >> 8 | (c & 0xFFu) << 8);
+  }
+}
+#endif
+
+/* Pack one acc[r] row into dst[FV_W] (big-endian RGB565) with 32-bit packed loads/stores */
+__attribute__((noinline)) static void lcd_pack_row(int r, uint16_t *dst, int32_t gk) {
+  uint32_t *o32 = (uint32_t *)dst;
+  if (acc[r][0] == -32768) {
+    for (int j = 0; j < FV_W / 2; j++) o32[j] = 0;
+    return;
+  }
+  const uint32_t *a32 = (const uint32_t *)acc[r];
+  int32_t lo = g_lo, hi = g_hi;
+#if VID_COLOR
+  const int8_t *ur = acc_u[r >> 1], *vr = acc_v[r >> 1];
+  for (int j = 0; j < FV_W / 2; j++) {
+    uint32_t w = a32[j];
+    int32_t y0 = (int32_t)fv_grey_q((int16_t)(w & 0xFFFFu), lo, hi, gk);
+    int32_t y1 = (int32_t)fv_grey_q((int16_t)(w >> 16), lo, hi, gk);
+    int32_t u = ur[j], v = vr[j];
+    int32_t dr = (359 * v + 128) >> 8;
+    int32_t dg = (88 * u + 183 * v + 128) >> 8;
+    int32_t db = (454 * u + 128) >> 8;
+    uint32_t c0 = fv_rgb565_from_d(y0, dr, dg, db);
+    uint32_t c1 = fv_rgb565_from_d(y1, dr, dg, db);
+    c0 = (c0 >> 8) | ((c0 & 0xFFu) << 8);
+    c1 = (c1 >> 8) | ((c1 & 0xFFu) << 8);
+    o32[j] = c0 | (c1 << 16);
+  }
+#else
+  for (int j = 0; j < FV_W / 2; j++) {
+    uint32_t u = a32[j];
+    uint32_t g0 = fv_grey_q((int16_t)(u & 0xFFFFu), lo, hi, gk);
+    uint32_t g1 = fv_grey_q((int16_t)(u >> 16), lo, hi, gk);
+    o32[j] = (uint32_t)gray565_be[g0 >> 2] | ((uint32_t)gray565_be[g1 >> 2] << 16);
+  }
+#endif
+}
 
 /* n bytes from out (already in the panel's byte order) in the open window; 0 if it never finished */
-static int lcd_dma(const void *out, uint32_t n) {
+FV_COLD static int lcd_dma(const void *out, uint32_t n) {
   uint32_t baud = LS_BAUD, k = 0;
   LS_CON |= LS_CLRPND;
   LS_CON &= ~LS_IN;
@@ -590,9 +716,79 @@ static int lcd_dma(const void *out, uint32_t n) {
   lcd_dma_n++, lcd_dma_spin += k;
   return k <= 2000000u;
 }
+
+#if VID_LCD_OVERLAP
+/* Overlapped ping-pong SPI1 DMA (512 B): streams the previous strip one 256-byte row at a time
+   while demodulating the current strip. Always closed (px_end + baud restored) before A->poll()
+   and before b13_grab(). */
+static uint16_t lcd_row[2][FV_W] __attribute__((aligned(4)));
+static struct {
+  int active, r_cur, r_end, buf_i;
+  uint32_t baud_saved;
+  int32_t gk;
+} lcd_as;
+
+FV_COLD static void lcd_async_start(int r0, int r1) {
+  if (lcd_dma_bad || r1 < r0) return;
+  lcd_as.gk = fv_grey_k(g_lo, g_hi);
+  lcd_pack_row(r0, lcd_row[0], lcd_as.gk);
+  A->px_begin(0, r0, FV_W, r1 - r0 + 1);
+  lcd_as.baud_saved = LS_BAUD;
+  LS_CON |= LS_CLRPND;
+  LS_CON &= ~LS_IN;
+  LS_BAUD = VID_LCD_BAUD;
+  LS_ADR = (uint32_t)lcd_row[0];
+  LS_CNT = FV_W * 2u;
+  lcd_as.active = 1;
+  lcd_as.r_cur = r0 + 1;
+  lcd_as.r_end = r1;
+  lcd_as.buf_i = 1;
+}
+
+static void lcd_async_pump(void) {
+  if (!lcd_as.active || lcd_as.r_cur > lcd_as.r_end) return;
+  int b = lcd_as.buf_i;
+  lcd_pack_row(lcd_as.r_cur, lcd_row[b], lcd_as.gk);   /* pack next row while current row clocks out */
+  uint32_t k = 0;
+  while (!(LS_CON & LS_PND))
+    if (++k > 2000000u) break;
+  LS_CON |= LS_CLRPND;
+  lcd_dma_n++, lcd_dma_spin += k;
+  if (k > 2000000u) {
+    lcd_dma_bad = 1;
+    LS_BAUD = lcd_as.baud_saved;
+    A->px_end();
+    lcd_as.active = 0;
+    A->say("vid lcd dma never finished: px_put from now on");
+    return;
+  }
+  LS_ADR = (uint32_t)lcd_row[b];
+  LS_CNT = FV_W * 2u;
+  lcd_as.r_cur++;
+  lcd_as.buf_i = b ^ 1;
+}
+
+FV_COLD static void lcd_async_finish(void) {
+  if (!lcd_as.active) return;
+  while (lcd_as.active && lcd_as.r_cur <= lcd_as.r_end) lcd_async_pump();
+  if (!lcd_as.active) return;
+  uint32_t k = 0;
+  while (!(LS_CON & LS_PND))
+    if (++k > 2000000u) break;
+  LS_CON |= LS_CLRPND;
+  LS_BAUD = lcd_as.baud_saved;
+  lcd_dma_n++, lcd_dma_spin += k;
+  A->px_end();
+  lcd_as.active = 0;
+  if (k > 2000000u) {
+    lcd_dma_bad = 1;
+    A->say("vid lcd dma never finished: px_put from now on");
+  }
+}
+#endif
 #endif
 
-static void draw_rows(int r0, int r1) {
+FV_COLD static void draw_rows(int r0, int r1) {
   if (r1 < r0) return;
   int32_t gk = fv_grey_k(g_lo, g_hi);
   /* the whole run built in the burst's buffer (free between the pixels and the next grab) and sent
@@ -601,18 +797,27 @@ static void draw_rows(int r0, int r1) {
   if ((uint32_t)(r1 - r0 + 1) * FV_W > cap_words * 2u) r1 = r0 + (int)(cap_words * 2u / FV_W) - 1;
 #if VID_LCD
   int dma = !lcd_dma_bad;
-#else
-  int dma = 0;
 #endif
   for (int r = r0; r <= r1; r++) {
+#if VID_LCD
+    if (dma) {
+      lcd_pack_row(r, o, gk);
+      o += FV_W;
+      continue;
+    }
+#endif
     if (acc[r][0] == -32768) {
       for (int x = 0; x < FV_W; x++) *o++ = 0;
       continue;
     }
     for (int x = 0; x < FV_W; x++) {
       uint32_t g = fv_grey_q(acc[r][x], g_lo, g_hi, gk);
+#if VID_COLOR
+      *o++ = fv_yuv_rgb565((int32_t)g, acc_u[r >> 1][x >> 1], acc_v[r >> 1][x >> 1]);
+#else
       uint32_t c = (g >> 3) << 11 | (g >> 2) << 5 | (g >> 3);
-      *o++ = (uint16_t)(dma ? (c >> 8 | (c & 0xFFu) << 8) : c);   /* the DMA sends low byte first */
+      *o++ = (uint16_t)c;
+#endif
     }
   }
   A->px_begin(0, r0, FV_W, r1 - r0 + 1);
@@ -645,6 +850,81 @@ FV_COLD static void status(const char *s) {
   A->px_end();
 }
 
+#if VID_ARM
+/* ---- armed with the cable out (as miccodec.c): the backlight (PB7) flashes while a step waits
+ * for UP (the screen says so), and the cue tells the bench's Pluto the key
+ * came: AG7EW in Morse, an 800 Hz tone on FM at pa 1 on 440.850, where `pluto cue` listens ---- */
+#define ARM_PB (*(volatile uint32_t *)0x1E5040u)
+#define ARM_BL (1u << 7)
+#define CUE_HZ 440850000u
+#define CUE_WORD 8260u                   /* 0x71: 800 Hz */
+#define CUE_ON 0xBC00u
+#define CUE_UNIT_MS 48u
+#define CUE_PA 1u
+#define CUE_N 52                         /* AG7EW in units of CUE_UNIT_MS, first in bit 0, 1 = tone:
+                                            dit 1, dah 3, 1 off after each element, 2 more a letter */
+static const uint32_t CUE_UNITS[2] = {0x5771771Du, 0x0001DD11u};
+
+FV_COLD static void arm_show(const char *a, const char *b, const char *c) {
+  const char *l[4] = {"FSTV MOUSE", a, b, c};
+  A->lines(l, 4);
+}
+
+/* -> 1 UP pressed and let go, 0 EXIT, VID_ARM_S gone or the cable's stop. UP, not MENU: MENU
+   held a second is image 10's launcher, which stops the module (Jeff's first try, 12-14 04:3xZ) */
+FV_COLD static int arm_key(void) {
+  uint32_t t0 = A->ms(), bl = ARM_PB & ARM_BL, n = 0;
+  int down = 0, rc = 0;
+  while (A->ms() - t0 < VID_ARM_S * 1000u) {
+    uint32_t k = A->keys() & 0xFFu;
+    if (k == MM_KEY_EXIT || A->poll()) break;
+    if (k == MM_KEY_UP) down = 1;
+    else if (down && k == MM_KEY_NONE) {
+      rc = 1;
+      break;
+    }
+    if (++n % 15u == 0) ARM_PB ^= ARM_BL;       /* 300 ms on, 300 ms off */
+    A->delay_us(20000);
+  }
+  ARM_PB = (ARM_PB & ~ARM_BL) | bl;
+  return rc;
+}
+
+/* before the 13 cm side opens: UP with the cable out, then the cue. -> 1 go on, 0 not started */
+__attribute__((noinline)) FV_COLD static int arm_start(void) {
+  int on;
+  ln_start("vid armed");
+  ln_kv("bat", (int32_t)(A->level >= 4 ? A->batt() : 0));
+  ln_end();
+  arm_show("PULL CABLE", "THEN PRESS", "UP");
+  if (!arm_key()) {
+    arm_show("NOT STARTED", "", "");
+    return 0;
+  }
+  arm_show("SENDING CUE", "AG7EW 70CM", "");
+  A->tune(CUE_HZ, 1);
+  A->fd_write(0x71, CUE_WORD);
+  A->fd_write(0x70, 0);
+  on = A->tx_on(8000, CUE_PA);
+  if (!on) {
+    for (int i = -4; i < CUE_N; i++) {          /* 4 units of carrier first */
+      uint32_t t0 = A->ms();
+      A->fd_write(0x70, i >= 0 && (CUE_UNITS[i >> 5] >> (i & 31) & 1u) ? CUE_ON : 0);
+      while (A->ms() - t0 < CUE_UNIT_MS) A->delay_us(1000);
+    }
+    A->fd_write(0x70, 0);
+    A->tx_off();
+  }
+  A->fd_write(0x71, 0);
+  A->tune(CUE_HZ, 1);
+  ln_start("vid cue");
+  ln_kv("rc", on);
+  ln_end();
+  arm_show("CUE SENT", "WAIT FOR", "THE MOUSE");
+  return 1;
+}
+#endif
+
 FV_COLD static char *put_khz(char *p, uint32_t khz) {      /* 2410000 -> "2410.0" */
   p = mm_int(p, (int32_t)(khz / 1000u));
   *p++ = '.';
@@ -653,20 +933,45 @@ FV_COLD static char *put_khz(char *p, uint32_t khz) {      /* 2410000 -> "2410.0
   return p;
 }
 
+FV_COLD static int vid_nstrips(void) {
+  if (VID_STRIPS) return VID_STRIPS;
+  if (cap_words >= 11850u) return 8;
+  if (cap_words >= 9560u) return 10;
+  return 12;
+}
+
 FV_COLD static int run_live(void) {
   uint32_t khz = VID_KHZ, t_end = A->ms() + VID_RUN_S * 1000u, t_say = A->ms() + 2000u;
   uint32_t phi = 0, per = TQ_FIELD, last_anchor = 0;
   int have_phi = 0, strip = 0, frames = 0, bursts = 0, anchors = 0, locked = 0, integ = VID_INTEG;
+  int dir_ok = 0;
   int32_t fr_last = 0;
   uint32_t t_wait = 0, t_grab = 0, t_dsp = 0, t_pix = 0, t_draw = 0;
   int strips_done = 0, d_r0 = FV_H, d_r1 = -1;
   uint32_t d_ticks = 0;                  /* the last draw's T2 ticks */
+  int nstrips = vid_nstrips();
+  uint32_t strip_lines = (uint32_t)((FV_LAST - FV_FIRST + 1 + nstrips - 1) / nstrips);
+#if VID_STRIDE
+  uint16_t strip_all = (uint16_t)((1u << nstrips) - 1u);
+  uint16_t todo = strip_all;             /* bit (k - 1): picture strips 1..nstrips still to grab this frame */
+#else
   int8_t last_strips[VID_RECENT];
   for (int j = 0; j < VID_RECENT; j++) last_strips[j] = -1;
+#endif
+#if VID_DIRECT && VID_FLYWHEEL
+  fv_carr_t carr = {0, 0, 0};            /* carrier (dph) carried across bursts for weak-signal lock */
+#endif
   int hold = 0, frozen = 0, k_prev = 0;
   int32_t zlast = 0;
   char st[32], *p;
+#if VID_LCD && !VID_COLOR
+  lcd_lut_init();
+#endif
   for (int r = 0; r < FV_H; r++) acc[r][0] = -32768;
+#if VID_COLOR
+  for (int cr = 0; cr < FV_H / 2; cr++)
+    for (int x = 0; x < FV_W / 2; x++) acc_u[cr][x] = acc_v[cr][x] = 0;
+#endif
   draw_rows(0, FV_H - 1);
   while ((int32_t)(A->ms() - t_end) < 0) {
     uint32_t ts, key;
@@ -681,6 +986,9 @@ FV_COLD static int run_live(void) {
           khz += k == (int)MM_KEY_UP ? 100u : (uint32_t)-100;
           b13_tune(khz - FV_IF / 1000u);
           have_phi = 0;
+#if VID_DIRECT && VID_FLYWHEEL
+          carr.have_dph = 0;
+#endif
         }
 #if VID_FM_KEY
         if (k == 0x32) vid_fm = !vid_fm;               /* 2 */
@@ -692,6 +1000,10 @@ FV_COLD static int run_live(void) {
       hold = (key & MM_PTT_A) != 0;
     }
     if (VID_FREEZE_S && !frozen && (int32_t)(A->ms() - (t_end - VID_RUN_S * 1000u + VID_FREEZE_S * 1000u)) >= 0) {
+      if (d_r1 >= d_r0) {
+        draw_rows(d_r0, d_r1);
+        d_r0 = FV_H, d_r1 = -1;
+      }
       frozen = 1;                         /* the picture held, and said */
       ln_start("vid frozen");
       ln_kv("frames", frames);
@@ -714,25 +1026,57 @@ FV_COLD static int run_live(void) {
         }
         if (A->poll()) return 1;
       }
+#if VID_COLOR
+      for (int cr = 0; cr < FV_H / 2; cr++) {   /* 4:2:0 signed int8 chroma rows (2 hex a byte, 64 bytes/row) */
+        ln_start("vid u ");
+        lp = mm_int(lp, cr);
+        *lp++ = ' ';
+        for (int x = 0; x < FV_W / 2; x++) lp = mm_hex(lp, (uint8_t)acc_u[cr][x], 2);
+        ln_end();
+        ln_start("vid v ");
+        lp = mm_int(lp, cr);
+        *lp++ = ' ';
+        for (int x = 0; x < FV_W / 2; x++) lp = mm_hex(lp, (uint8_t)acc_v[cr][x], 2);
+        ln_end();
+        if (A->poll()) return 1;
+      }
+#endif
     }
     if (frozen || hold) continue;
-    /* where the next burst goes: strip 0 from line 1 (to see the V-sync), strips 1-8 from line
-       18 + 30 (k - 1). The strip whose lines come round soonest, of those not among the last
-       VID_RECENT taken (no waiting most of a field for a fixed order; each strip still comes
-       back within 9 bursts or so) */
+    /* where the next burst goes: strip 0 from line 1 (to see the V-sync), strips 1..nstrips from
+       line FV_FIRST - 2 + strip_lines * (k - 1). */
+    int prev_r0 = FV_H, prev_r1 = -1;
     if (have_phi) {
       uint32_t now = t2_now() << 8, target = 0;
       int32_t ahead = 0x7FFFFFFF;
-      /* a strip far enough ahead to draw the last one's rows first (the draw's last time, a
-         tick to spare) */
-      int32_t lead = 3 * 256 + (d_r1 >= d_r0 ? (int32_t)(d_ticks + 1u) * 256 : 0);
+      /* When overlapping SPI1 DMA with demod, we don't need draw lead time before grab! */
+#if VID_LCD && VID_LCD_OVERLAP
+      int use_ovl = !lcd_dma_bad;
+#else
+      int use_ovl = 0;
+#endif
+      int32_t lead = 3 * 256 + (!use_ovl && d_r1 >= d_r0 ? (int32_t)(d_ticks + 1u) * 256 : 0);
       int pick = 0;
-      for (int k = 0; k < 9; k++) {
+#if VID_STRIDE
+      if (!todo) todo = strip_all;
+      int need_anchor = (int32_t)(now - last_anchor) >= VID_ANCHOR_FIELDS * (int32_t)TQ_FIELD;
+      for (int k = need_anchor ? 0 : 1; k <= nstrips; k++) {
+        if (k > 0 && !(todo & (1u << (k - 1)))) continue;
+        uint32_t sl = k == 0 ? 1u : (uint32_t)(FV_FIRST - 2) + strip_lines * (uint32_t)(k - 1);
+        uint32_t tg = phi + (sl - 2u) * TQ_LINE;
+        int32_t a = (int32_t)(tg - now);
+        while (a < lead) a += (int32_t)per, tg += per;
+        while (a >= (int32_t)per + lead) a -= (int32_t)per, tg -= per;
+        if (a < ahead) ahead = a, target = tg, pick = k;
+      }
+      if (pick > 0) todo &= (uint16_t)~(1u << (pick - 1));
+#else
+      for (int k = 0; k <= nstrips; k++) {
         int recent = 0;
         for (int j = 0; j < VID_RECENT; j++) recent |= last_strips[j] == k;
         if (recent) continue;
         if (k == 0 && (int32_t)(now - last_anchor) < VID_ANCHOR_FIELDS * (int32_t)TQ_FIELD) continue;
-        uint32_t sl = k == 0 ? 1u : 18u + 30u * (uint32_t)(k - 1);
+        uint32_t sl = k == 0 ? 1u : (uint32_t)(FV_FIRST - 2) + strip_lines * (uint32_t)(k - 1);
         uint32_t tg = phi + (sl - 2u) * TQ_LINE;
         int32_t a = (int32_t)(tg - now);
         while (a < lead) a += (int32_t)per, tg += per;
@@ -741,14 +1085,20 @@ FV_COLD static int run_live(void) {
       }
       for (int j = VID_RECENT - 1; j > 0; j--) last_strips[j] = last_strips[j - 1];
       last_strips[0] = (int8_t)pick;
+#endif
       strip = pick;
-      uint32_t start_line = strip == 0 ? 1u : 18u + 30u * (uint32_t)(strip - 1);
+      uint32_t start_line = strip == 0 ? 1u : (uint32_t)(FV_FIRST - 2) + strip_lines * (uint32_t)(strip - 1);
       if (d_r1 >= d_r0) {
-        uint32_t td0 = t2_now();
-        draw_rows(d_r0, d_r1);
-        d_r0 = FV_H, d_r1 = -1;
-        d_ticks = t2_now() - td0;
-        t_draw += d_ticks;
+        if (use_ovl) {
+          prev_r0 = d_r0, prev_r1 = d_r1;
+          d_r0 = FV_H, d_r1 = -1;
+        } else {
+          uint32_t td0 = t2_now();
+          draw_rows(d_r0, d_r1);
+          d_r0 = FV_H, d_r1 = -1;
+          d_ticks = t2_now() - td0;
+          t_draw += d_ticks;
+        }
       }
       uint32_t tw0 = t2_now();
       int spun = (int32_t)((tw0 << 8) - target) < 0;
@@ -765,22 +1115,65 @@ FV_COLD static int run_live(void) {
       (void)spun;
 #endif
     }
+    uint32_t bw = cap_words;
+    if (have_phi && strip != 0) {
+      uint32_t need = ((strip_lines + 2u) * FV_LINE_H + 256u) & ~3u;
+      if (need < bw) bw = need;
+    }
     uint32_t tb0 = t2_now();
-    if (grab(cap_words, &ts) < 0) return -2;
+    if (grab(bw, &ts) < 0) return -2;
     bursts++;
     t_grab += t2_now() - tb0;
+    /* Start overlapped SPI1 DMA of previous strip right after grab completes (no bus clash with tap) */
+#if VID_LCD && VID_LCD_OVERLAP
+    if (prev_r1 >= prev_r0) {
+      uint32_t td0 = t2_now();
+      lcd_async_start(prev_r0, prev_r1);
+      t_draw += t2_now() - td0;
+    }
+#else
+    (void)prev_r0, (void)prev_r1;
+#endif
     tb0 = t2_now();
     {
       int32_t fr_ms = 0;
-      int n = demod(cap_words, &fr_ms, 0);
+      int n = 0, used_direct = 0;
       int r0 = FV_H, r1 = -1;
+#if VID_DIRECT && VID_FLYWHEEL
+      if (have_phi && strip != 0 && !vid_fm && VID_DET == FV_AMFX && sync_hint >= 0) {
+        uint32_t m0 = A->ms();
+        if (fv_direct_sync(cap, (int)bw, sync_hint, &sy, prof, &carr)) {
+#if VID_COLOR
+          fv_direct_color_ph(cap, (int)bw, &sy, &carr);
+#endif
+          used_direct = 1;
+          dir_ok++;
+          fr_ms = (int32_t)(A->ms() - m0);
+          sync_hint = -1;
+        } else {
+          sync_fb++;
+          sync_hint = -1;
+        }
+      }
+#endif
+      if (!used_direct) n = demod(bw, &fr_ms, 0);
       fr_last = fr_ms;
       t_dsp += t2_now() - tb0;
       tb0 = t2_now();
       zlast = sy.z10;
       if (!sy.ok) {
         locked = 0;
-        if (have_phi && (int32_t)((ts << 8) - last_anchor) > 64 * TQ_FIELD) have_phi = 0;
+        if (have_phi && (int32_t)((ts << 8) - last_anchor) > 64 * TQ_FIELD) {
+          have_phi = 0;
+#if VID_DIRECT && VID_FLYWHEEL
+          carr.have_dph = 0;
+#endif
+        }
+#if VID_LCD && VID_LCD_OVERLAP
+        uint32_t td0 = t2_now();
+        lcd_async_finish();
+        t_draw += t2_now() - td0;
+#endif
         continue;
       }
       /* each line's start in Q8 ticks: the burst's start, then 1/128 tick a word */
@@ -801,34 +1194,121 @@ FV_COLD static int run_live(void) {
         anchors++;
       }
       locked = have_phi;
-      for (int32_t i = 0; i < sy.lines; i++) {
-        int32_t lnum;
-        if (have_phi) {                   /* the line's number from its time since line 1 */
+#if VID_DIRECT && VID_FLYWHEEL
+      if (used_direct) {
+        int pend_r = -1;
+#if VID_COLOR
+        int kc = integ > 2 ? 2 : integ;
+#endif
+        for (int32_t i = 0; i < sy.lines; i++) {
           uint32_t tl = t0q + (uint32_t)((sy.edge_q + i * FV_LINE_Q) / 64);
           int32_t d = (int32_t)(tl - phi) % (int32_t)per;
           if (d < 0) d += (int32_t)per;
-          lnum = (d + TQ_LINE / 2) / TQ_LINE % FV_LINES + 1;
-        } else {
-          lnum = fv_field_line(&sy, i, first);
+          int32_t lnum = (d + TQ_LINE / 2) / TQ_LINE % FV_LINES + 1;
+          if (lnum < FV_FIRST || lnum > FV_LAST) continue;
+          int r = (lnum - FV_FIRST) / 2;
+#if VID_COLOR
+          int8_t *cacc = ((lnum - FV_FIRST) & 1) ? acc_v[r >> 1] : acc_u[r >> 1];
+          int c_first = acc[r & ~1][0] == -32768 && acc[(r & ~1) + 1][0] == -32768;
+          if (pend_r == r) {
+            if (fv_direct_line_acc_color(cap, (int)bw, &carr, &sy, i, dir_r0, acc[r], integ, acc[r][0] == -32768,
+                                         cacc, kc, c_first)) {
+              pend_r = -1;
+              if (r < r0) r0 = r;
+              if (r > r1) r1 = r;
+#if VID_LCD && VID_LCD_OVERLAP
+              lcd_async_pump();
+#endif
+              continue;
+            }
+          }
+          if (pend_r >= 0) {
+            fv_acc_one(acc[pend_r], dir_r0, integ, acc[pend_r][0] == -32768);
+            if (pend_r < r0) r0 = pend_r;
+            if (pend_r > r1) r1 = pend_r;
+#if VID_LCD && VID_LCD_OVERLAP
+            lcd_async_pump();
+#endif
+            pend_r = -1;
+          }
+          if (fv_direct_line_color(cap, (int)bw, &carr, &sy, i, dir_r0, cacc, kc, c_first)) pend_r = r;
+#elif VID_HALF_LINES
+          if ((lnum - FV_FIRST) & 1) continue;
+          if (fv_direct_line(cap, (int)bw, &carr, &sy, i, dir_r0)) {
+            fv_acc_one(acc[r], dir_r0, integ, acc[r][0] == -32768);
+            if (r < r0) r0 = r;
+            if (r > r1) r1 = r;
+#if VID_LCD && VID_LCD_OVERLAP
+            lcd_async_pump();
+#endif
+          }
+#else
+          if (pend_r == r) {
+            if (fv_direct_line_acc(cap, (int)bw, &carr, &sy, i, dir_r0, acc[r], integ, acc[r][0] == -32768)) {
+              pend_r = -1;
+              if (r < r0) r0 = r;
+              if (r > r1) r1 = r;
+#if VID_LCD && VID_LCD_OVERLAP
+              lcd_async_pump();
+#endif
+              continue;
+            }
+          }
+          if (pend_r >= 0) {
+            fv_acc_one(acc[pend_r], dir_r0, integ, acc[pend_r][0] == -32768);
+            if (pend_r < r0) r0 = pend_r;
+            if (pend_r > r1) r1 = pend_r;
+#if VID_LCD && VID_LCD_OVERLAP
+            lcd_async_pump();
+#endif
+            pend_r = -1;
+          }
+          if (fv_direct_line(cap, (int)bw, &carr, &sy, i, dir_r0)) pend_r = r;
+#endif
         }
-        if (lnum < FV_FIRST || lnum > FV_LAST) continue;
-        int r = (lnum - FV_FIRST) / 2;
-        fv_raw_acc((const uint16_t *)cap, n, &sy, i, acc[r], integ, acc[r][0] == -32768);
-        if (r < r0) r0 = r;
-        if (r > r1) r1 = r;
+        if (pend_r >= 0) {
+          fv_acc_one(acc[pend_r], dir_r0, integ, acc[pend_r][0] == -32768);
+          if (pend_r < r0) r0 = pend_r;
+          if (pend_r > r1) r1 = pend_r;
+        }
+      } else
+#endif
+      {
+        for (int32_t i = 0; i < sy.lines; i++) {
+          int32_t lnum;
+          if (have_phi) {                   /* the line's number from its time since line 1 */
+            uint32_t tl = t0q + (uint32_t)((sy.edge_q + i * FV_LINE_Q) / 64);
+            int32_t d = (int32_t)(tl - phi) % (int32_t)per;
+            if (d < 0) d += (int32_t)per;
+            lnum = (d + TQ_LINE / 2) / TQ_LINE % FV_LINES + 1;
+          } else {
+            lnum = fv_field_line(&sy, i, first);
+          }
+          if (lnum < FV_FIRST || lnum > FV_LAST) continue;
+          int r = (lnum - FV_FIRST) / 2;
+          fv_raw_acc((const uint16_t *)cap, n, &sy, i, acc[r], integ, acc[r][0] == -32768);
+          if (r < r0) r0 = r;
+          if (r > r1) r1 = r;
+#if VID_LCD && VID_LCD_OVERLAP
+          if ((i & 1) == 1) lcd_async_pump();
+#endif
+        }
       }
       t_pix += t2_now() - tb0;
       tb0 = t2_now();
-      if (r0 < d_r0) d_r0 = r0;           /* rows to draw: drawn while waiting for the next strip */
+#if VID_LCD && VID_LCD_OVERLAP
+      lcd_async_finish();                   /* finish previous strip strictly before A->poll() or draw */
+#endif
+      if (r0 < d_r0) d_r0 = r0;             /* rows to draw on the next pass */
       if (r1 > d_r1) d_r1 = r1;
-      if (!have_phi && d_r1 >= d_r0) {    /* no strip to wait for: now */
+      if (!have_phi && d_r1 >= d_r0) {      /* no strip to wait for: now */
         draw_rows(d_r0, d_r1);
         d_r0 = FV_H, d_r1 = -1;
       }
       t_draw += t2_now() - tb0;
-      if (have_phi && strip != 0 && ++strips_done >= 8) {   /* a frame: the 8 picture strips' worth */
+      if (have_phi && strip != 0 && ++strips_done >= nstrips) {   /* a frame: all picture strips' worth */
         strips_done = 0, frames++;
-        fv_levels32(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
+        fv_levels32_fast(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
       }
     }
     if ((int32_t)(A->ms() - t_say) >= 0) {
@@ -844,6 +1324,7 @@ FV_COLD static int run_live(void) {
       ln_kv("anchors", anchors);
       ln_kv("per", (int32_t)per);
       ln_kv("fr", fr_last);
+      ln_kv("dir", dir_ok);
       ln_kv("fb", sync_fb);
       ln_kv("wait", (int32_t)(t_wait * 2133u / 100000u));   /* ms of the 2 s spent so (T2 ticks 21.33 us) */
       ln_kv("grab", (int32_t)(t_grab * 2133u / 100000u));
@@ -853,7 +1334,7 @@ FV_COLD static int run_live(void) {
       t_wait = t_grab = t_dsp = t_pix = t_draw = 0;
       ln_end();
       p = put_khz(st, khz);
-      p = mm_put(p, vid_fm ? " FM " : " AM ");
+      p = mm_put(p, VID_COLOR ? " CLR " : (vid_fm ? " FM " : " AM "));
       p = mm_put(p, locked ? "LOCK " : "SCAN ");
       p = mm_int(p, f10 / 10);
       *p++ = '.';
@@ -874,65 +1355,90 @@ FV_COLD static int run_live(void) {
 #endif
 
 #if VID_CLKD
-/* The system clock doubled with no clk_early_init (whose PLL-reference change deafens the 13 cm
- * receiver, run mini-13cm-vid-s): JieLi's clock.c.o (cpu.a) picks the system clock as one of
- * four PLL outputs (192, 137, 320, 480 MHz: CLK_CON2 0x1E0014 [1:0]) over div0 (1 2 4 8) x div1
- * (1 3 5 7) ([5:2] = div0 index x 4 + div1 index); the bus dividers sit in SYS_DIV 0x1E0008 (hsb
- * [7:0], lsb [10:8], sfc [14:12], each dividing by field + 1), and the switch goes through
- * CLK_CON0 0x1E000C as hw_clock_switching does ([3:2] cleared, [8:6] = 4 during the change, then
- * set). Here the PLL output stays, div0 x div1 halves, and the lsb and sfc dividers double so the
- * peripherals and the flash keep their clocks. "vid clkd" says the registers and what it did. */
+/* System clock raised without clk_early_init (which deafens 13 cm, run mini-13cm-vid-s):
+ * Runs r4d1c/r4d2/r4d3 proved PLL is already at 480 MHz (c2=0x0ce0 = 192M/4 = 48 MHz) and
+ * CLK_CON2 switched PLL_SYS to 96 MHz (c2=0x0cd0) / 120 MHz (c2=0x0ce3) without deafening 13 cm,
+ * while setting SYS_DIV=0x1100 (/2) or 0x2200 (/3) divided the CPU right back to 48 / 40 MHz!
+ *   VID_CLKD=1/2/3: original probes (kept for reference).
+ *   VID_CLKD=4: 96 MHz (c2=0x0cd0), SYS_DIV=0x0100 (lsb=/2 -> 48 MHz, sfc=/1).
+ *   VID_CLKD=5: 96 MHz (c2=0x0cd0), SYS_DIV=0x1000 (lsb=/1, sfc=/2 -> 48 MHz).
+ *   VID_CLKD=6: 120 MHz (c2=0x0ce3), SYS_DIV=0x0200 (lsb=/3 -> 40 MHz, sfc=/1). */
 #define FC_CON0 (*(volatile uint32_t *)0x1E000Cu)
 #define FC_DIV  (*(volatile uint32_t *)0x1E0008u)
 #define FC_CON2 (*(volatile uint32_t *)0x1E0014u)
+#define FC_PLL0 (*(volatile uint32_t *)0x1E0040u)
 #define FC_PLL1 (*(volatile uint32_t *)0x1E0044u)
-static uint32_t fc_div0, fc_con2;
-static int fast_clk(void) {
-  static const uint8_t d0[4] = {1, 2, 4, 8}, d1[4] = {1, 3, 5, 7};
-  uint32_t c2 = FC_CON2, dv = FC_DIV, c0 = FC_CON0, idx = (c2 >> 2) & 15u, want, nidx = 99, ndv;
-  uint32_t lsb = (dv >> 8) & 7u, sfc = (dv >> 12) & 7u;
-  fc_div0 = dv, fc_con2 = c2;
-  want = (uint32_t)d0[idx >> 2] * d1[idx & 3u];
-  for (uint32_t i = 0; i < 16u; i++)
-    if ((uint32_t)d0[i >> 2] * d1[i & 3u] * 2u == want) nidx = i;
-  ln_start("vid clkd");
-  ln_kv("con0", (int32_t)c0);
-  ln_kv("div", (int32_t)dv);
-  ln_kv("con2", (int32_t)c2);
-  ln_kv("pdiv", (int32_t)want);
-  ln_kv("pll1", (int32_t)FC_PLL1);
-  if (nidx == 99 || lsb > 3u || sfc > 3u) {
-    lp = mm_put(lp, " skip");
-    ln_end();
-    return 0;
-  }
-  ndv = (dv & ~0x7700u) | (2u * lsb + 1u) << 8 | (2u * sfc + 1u) << 12;
-  ln_kv("ndiv", (int32_t)ndv);
-  ln_kv("nidx", (int32_t)nidx);
+static uint32_t fc_con0, fc_div0, fc_con2;
+static void fc_say_regs(const char *tag) {
+  ln_start(tag);
+  lp = mm_put(lp, " c0="); lp = mm_hex(lp, FC_CON0, 8);
+  lp = mm_put(lp, " dv="); lp = mm_hex(lp, FC_DIV, 8);
+  lp = mm_put(lp, " c2="); lp = mm_hex(lp, FC_CON2, 8);
+  lp = mm_put(lp, " p0="); lp = mm_hex(lp, FC_PLL0, 8);
+  lp = mm_put(lp, " p1="); lp = mm_hex(lp, FC_PLL1, 8);
   ln_end();
+}
+FV_COLD static int fast_clk(void) {
+  uint32_t c0 = FC_CON0, dv = FC_DIV, c2 = FC_CON2;
+  uint32_t nc2 = c2, ndv = dv;
+  fc_con0 = c0, fc_div0 = dv, fc_con2 = c2;
+  fc_say_regs("vid clkd pre");
+#if VID_CLKD == 2
+  {
+    uint32_t lsb = (dv >> 8) & 7u, sfc = (dv >> 12) & 7u;
+    if (lsb > 3u || sfc > 3u) return 0;
+    nc2 = (c2 & ~0x3Fu) | (4u << 2) | 0u;  /* 192 MHz / 2 = 96 MHz */
+    ndv = (dv & ~0x77FFu) | (2u * lsb + 1u) << 8 | (2u * sfc + 1u) << 12;
+  }
+#elif VID_CLKD == 3
+  nc2 = (c2 & ~0x3Fu) | (8u << 2) | 3u;  /* 480 MHz / 4 = 120 MHz */
+  ndv = (dv & ~0x77FFu) | (2u << 8) | (2u << 12);   /* lsb/sfc = 120 / 3 = 40 MHz */
+#elif VID_CLKD == 4
+  nc2 = (c2 & ~0x3Fu) | (4u << 2) | 0u;  /* 192 MHz / 2 = 96 MHz */
+  ndv = (dv & ~0x77FFu) | (1u << 8);     /* lsb = 48 MHz (/2), sfc = /1 */
+#elif VID_CLKD == 5
+  nc2 = (c2 & ~0x3Fu) | (4u << 2) | 0u;  /* 192 MHz / 2 = 96 MHz */
+  ndv = (dv & ~0x77FFu) | (1u << 12);    /* lsb = /1, sfc = 48 MHz (/2) */
+#elif VID_CLKD == 6
+  nc2 = (c2 & ~0x3Fu) | (8u << 2) | 3u;  /* 480 MHz / 4 = 120 MHz */
+  ndv = (dv & ~0x77FFu) | (2u << 8);     /* lsb = 40 MHz (/3), sfc = /1 */
+#else
+  {
+    static const uint8_t d0[4] = {1, 2, 4, 8}, d1[4] = {1, 3, 5, 7};
+    uint32_t hsb = dv & 0xFFu, lsb = (dv >> 8) & 7u, sfc = (dv >> 12) & 7u;
+    if (lsb > 3u || sfc > 3u) return 0;
+    if (hsb > 0u && ((hsb + 1u) & 1u) == 0u) {
+      ndv = (dv & ~0x77FFu) | ((hsb + 1u) / 2u - 1u) | (2u * lsb + 1u) << 8 | (2u * sfc + 1u) << 12;
+    } else {
+      uint32_t idx = (c2 >> 2) & 15u, want = (uint32_t)d0[idx >> 2] * d1[idx & 3u], nidx = 99u;
+      for (uint32_t i = 0; i < 16u; i++)
+        if ((uint32_t)d0[i >> 2] * d1[i & 3u] * 2u == want) nidx = i;
+      if (nidx == 99u) {
+        A->say("vid clkd skip");
+        return 0;
+      }
+      nc2 = (c2 & ~0x3Cu) | (nidx << 2);
+      ndv = (dv & ~0x7700u) | (2u * lsb + 1u) << 8 | (2u * sfc + 1u) << 12;
+    }
+  }
+#endif
   FC_CON0 = c0 & ~0xCu;
   FC_CON0 = (FC_CON0 & ~0x1C0u) | 0x100u;
   FC_DIV = ndv;                          /* the slow buses first, so nothing runs over */
-  FC_CON2 = (c2 & ~0x3Cu) | nidx << 2;
-  FC_PLL1 |= 0x1F000000u;                /* the PLL's outputs enabled again, as __hw_pll_all_oe */
-  FC_CON0 |= 0x1C0u;
-  FC_CON0 = (FC_CON0 & ~0xCu) | (c0 & 0xCu);
-  ln_start("vid clkd now");
-  ln_kv("con0", (int32_t)FC_CON0);
-  ln_kv("div", (int32_t)FC_DIV);
-  ln_kv("con2", (int32_t)FC_CON2);
-  ln_kv("pll1", (int32_t)FC_PLL1);
-  ln_end();
+  FC_CON2 = nc2;
+  FC_PLL1 |= 0x1F000000u;                /* PLL outputs enabled, as __hw_pll_all_oe */
+  FC_CON0 |= 0x1C0u;                     /* [8:6] = 7 (PLL_SYS_CLK) */
+  if (VID_CLKD == 1) FC_CON0 = (FC_CON0 & ~0xCu) | (c0 & 0xCu);
+  fc_say_regs("vid clkd now");
   return 1;
 }
-static void slow_clk(void) {
+FV_COLD static void slow_clk(void) {
   uint32_t c0 = FC_CON0;
   FC_CON0 = c0 & ~0xCu;
   FC_CON0 = (FC_CON0 & ~0x1C0u) | 0x100u;
   FC_CON2 = fc_con2;
   FC_DIV = fc_div0;
-  FC_CON0 |= 0x1C0u;
-  FC_CON0 = (FC_CON0 & ~0xCu) | (c0 & 0xCu);
+  FC_CON0 = (FC_CON0 & ~0x1CCu) | (fc_con0 & 0x1CCu);
 }
 #endif
 
@@ -998,6 +1504,12 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   speed("clk");
 #endif
 #endif
+#if VID_ARM
+  if (!arm_start()) return -3;
+#endif
+#if VID_CPU_MHZ
+  int mhz_now = cpu_clk_set(A, VID_CPU_MHZ);
+#endif
   b13_open();
   b13_tune(VID_KHZ - FV_IF / 1000u);
 #if VID_SPEED
@@ -1008,7 +1520,13 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   ln_kv("lo", (int32_t)(VID_KHZ - FV_IF / 1000u));
   ln_kv("words", (int32_t)cap_words);
   ln_kv("ram", (int32_t)ram_len);
-  lp = mm_put(lp, vid_fm ? " mode=fm" : " mode=am");
+#if VID_MODE == 2
+  ln_kv("strips", vid_nstrips());
+#endif
+#if VID_CPU_MHZ
+  ln_kv("mhz", mhz_now);
+#endif
+  lp = mm_put(lp, VID_COLOR ? " mode=color" : (vid_fm ? " mode=fm" : " mode=am"));
   ln_end();
   {                                       /* the floor before any picture: one grab through it all */
     int32_t tk = grab(cap_words, 0), fr = 0, sm = 0;
@@ -1032,6 +1550,9 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   rc = run_live();
 #endif
   b13_close();
+#if VID_CPU_MHZ
+  cpu_clk_restore(A);
+#endif
 #if VID_CLK
   hs_clk(48000000u);
 #endif
@@ -1044,6 +1565,11 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   ln_kv("spin", lcd_dma_n ? (int32_t)(lcd_dma_spin / lcd_dma_n) : 0);
   ln_kv("bad", lcd_dma_bad);
   ln_end();
+#endif
+#if VID_ARM
+  arm_show("DONE", "PLUG CABLE", "THEN PRESS UP");
+  arm_key();
+  arm_show("DONE", "", "");
 #endif
   ln_start("vid end");
   ln_kv("rc", rc);
