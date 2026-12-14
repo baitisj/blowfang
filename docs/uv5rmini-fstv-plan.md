@@ -614,3 +614,18 @@ Merged with `main` after PR #513, which had made its own demodulator speedups (1
    - **Check:** `datv` reports `frm=9..10` per 2 s (`5.0` tear-free fps at `--hold 5`; try `--hold 4` for `6.2` tear-free fps if `L = 3` locks!), zero visual tearing on motion, and `crc/stf > 98%` confirming zero SPI-to-tap coupling (`run z1a`).
 
 
+#### Results on the Mini (2026-12-14, card, gain 0, amp 0.9, `-D DATV_PROF=1`)
+
+| Run | Build | fps (strips / 30) | per 2 s: wait / grab / dsp (ms) | bursts / 2 s |
+|---|---|---|---|---|
+| `e9a` | `main` after #516 | 6.1 | 204 / 70 / 1,683 | 369 |
+| `h1a` | this branch, `DATV_FRAME_BUF=0` | 6.1 | 489 / 70 / 1,401 | 367 |
+| `h3a` | + STF search that waits for its samples as it goes and stops at a strong plateau | 6.5-6.6 | 430 / 50 / 1,475 | 399 |
+| `h6a` | + cable poll inside the tap's first wait, lead 2 ticks | 6.6 | 410 / 51 / 1,493 | 399 |
+| `h2a` | `DATV_FRAME_BUF=1` (default), still card, `--hold 0` | 5.2-5.3 (`frm=10-11`: 5.0-5.5 whole frames a second) | 437 / 60 / 1,177, draw 274-301 | 320 |
+
+- The trims cut demod from 4.56 to about 3.8 ms a burst, but 3 periods (4.03 ms, less the 2-tick lead) still needs about 0.15 ms more on average, plus room for jitter. The loop now mixes 3 and 4 periods.
+- **`A->keys()` during the tap ruins it**, like the panel's SPI (run `z1a`): with the key scan moved into the tap's first wait (`h4a`), CRC fell to 82% of found packets, about the share of bursts that scanned (1 in 4). The cable poll (`A->poll`) there is clean (`h6a`), so only the poll moved.
+- The frame buffer's atomic draw costs about 27 ms a frame (30 strips), so about 150 ms of every second at 5.5 frames a second.
+- `--hold` is on this branch's Pluto side only: the bench runner sends from `main`, so the live tear-free test (10c.2) runs after this merges.
+- **Analog FSTV (`fstv.c`):** its log lines now go by `say_q` too (lines up to 206 characters; longer ones and older images still use `say`). Color card at 120 MHz: 10.0 fps (`k1a`, `main`) -> 10.5-11.0 fps (`k2a`). Decoding while the tap fills does not fit analog: its direct sync takes each line's sync phasor across the whole burst before any line is placed. Its LCD DMA already runs only between grabs.

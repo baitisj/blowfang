@@ -224,7 +224,13 @@ static void ln_kv(const char *k, int32_t v) {
   *lp++ = '=';
   lp = mm_int(lp, v);
 }
-static void ln_end(void) { A->say(ln_buf); }
+/* say holds the caller about 1 ms a character (9,600 baud): the 2-second status lines cost the
+   loop 100-200 ms of every 2 s. say_q (level 5 on) sends a line of up to 206 characters by DMA
+   while the loop goes on (datv.c run e2a); longer lines, and older images, still use say */
+static void ln_end(void) {
+  if (A->level >= 5 && lp - ln_buf <= 206) A->say_q(ln_buf);
+  else A->say(ln_buf);
+}
 
 static uint32_t *cap;                    /* the burst, in the arena's free RAM */
 static uint32_t cap_words;
