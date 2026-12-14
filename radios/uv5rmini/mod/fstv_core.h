@@ -201,7 +201,8 @@ __attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
 #endif
 #define FV_BLK_MAX 256                   /* 16384 words */
 #ifndef FV_FUSE_TAPS
-#define FV_FUSE_TAPS 11                  /* FV_AMFX's half-band: 11, or 7 (fewer registers, -3 dB at 1.2 MHz) */
+#define FV_FUSE_TAPS 7                   /* FV_AMFX's half-band: 7 (runs gg7/gg11: 1 ms a burst faster than 11,
+                                            the card as good, 0.945 against 0.942), or 11 (-1 dB at 1.2 MHz, not -3) */
 #endif
 #define FV_PH_TURN 8192                  /* fv_atan2's units: 4096 a half turn */
 static int16_t fv_sin_t[129];            /* a quarter turn of sin, Q14 (fv_sin_init) */
@@ -323,12 +324,12 @@ static int fv_front_fast(uint32_t *w, int nw, int rev) {
  * instead of three, for the live picture (48 MHz, each load ~10 cycles):
  * 1. as fv_front_fast's 1 and 2, the words read from the end by a falling pointer;
  * 2. block by block (the phase line's pieces, no test a sample), each four samples projected and
- *    fed straight into an 11-tap half-band [3 0 -25 0 150 256 150 0 -25 0 3] / 512 held in
+ *    fed straight into a short half-band (FV_FUSE_TAPS: 7 or 11 taps, in 1/512) held in
  *    registers (no projected samples stored and read back). 3 MS/s out, the same centres
  *    (2m + FV_HALF), scale and offset as fv_front_fast. The outputs are written from the
  *    buffer's top down (always over words already read), then moved to its start, two a word.
- * Against FV_FAST_TAPS 19: -6 dB more alias from 1.75-2.25 MHz, 1.5 MHz and the picture band the
- * same to 0.1 dB. */
+ * Against FV_AMFR (19 taps): host burst correlation 0.995 (11 taps) / 0.992 (7); on air the test
+ * card 0.942 / 0.945 against 0.952, the front end 17 -> 14.6 / 13.6 ms (runs ee, gg11, gg7). */
 static int fv_front_fuse(uint32_t *w, int nw) {
   const uint32_t *wp = w + nw - 1;       /* time 0 */
   int32_t si = 0, sq = 0, mi, mq;
