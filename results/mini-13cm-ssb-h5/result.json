@@ -1,12 +1,12 @@
 {
  "id": "mini-13cm-ssb-h5",
- "status": "queued",
- "queued": "2026-12-14T06:57:49Z",
+ "status": "running",
+ "since": "2026-12-14T06:57:56Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "dbecb43f9a8c32352c005d3cb6d87c05edc44fb5",
   "path": "jobs/mini-13cm-ssb-h5"
  },
  "runner_commit": "248e4328849c3f5d80877c928bf6502435c9d792",
- "updated": "2026-12-14T06:57:49Z"
+ "updated": "2026-12-14T06:57:56Z"
 }
