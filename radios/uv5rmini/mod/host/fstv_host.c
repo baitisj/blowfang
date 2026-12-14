@@ -204,6 +204,7 @@ static void measure(uint8_t pic[FV_H][FV_W], int bars[8], int *on, int *offc) {
 
 static int sim_bars[8], sim_on, sim_off;
 static int sim_mode = FV_AM;
+static int sim_hints, sim_fallbacks;
 static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
   static uint8_t pic[FV_H][FV_W], pic2[FV_H][FV_W];
   static int16_t acc[FV_H][FV_W], x[FV_W];
@@ -221,6 +222,21 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
     fv_sync((const uint16_t *)buf, n, &sy, prof);
     if (!sy.ok) continue;
     ok++;
+    {                                    /* fv_sync_at hinted as the radio hints it (from the field's timing, a
+                                            few samples off): the same sync when it answers, else it says so */
+      static uint32_t prof2[FV_PROF];
+      fv_sync_t s2;
+      long off = (SPL - (start + FV_HALF) % SPL) % SPL;              /* 6 MS/s samples to the first edge */
+      int hint = (int)(off / 2) + 2 + (int)((rng >> 8) % 9) - 4;     /* the box starts ~2 after the edge */
+      sim_hints++;
+      if (fv_sync_at((const uint16_t *)buf, n, &s2, prof2, hint % (FV_PROF - 1))) {
+        CHECK(s2.edge_q == sy.edge_q && s2.tip == sy.tip && s2.blank == sy.blank && s2.vline == sy.vline,
+              "fv_sync_at hint %d: edge %d tip %d blank %d vs full %d %d %d", hint, s2.edge_q, s2.tip, s2.blank,
+              sy.edge_q, sy.tip, sy.blank);
+      } else {
+        sim_fallbacks++;
+      }
+    }
     for (int i = 0; i < sy.lines; i++) {   /* the lines' true numbers: this checks the pixels only */
       long t = start + FV_HALF + (long)(((int64_t)(sy.edge_q + i * FV_LINE_Q) * 2) / FV_Q);
       long ln = ((t + SPL / 2) / SPL) % FV_LINES + 1;
@@ -263,6 +279,7 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
     CHECK(abs(fv_grey(x, lo, hi) - fv_grey_q(x, lo, hi, fv_grey_k(lo, hi))) <= 1, "grey %d: %d vs %d", x, fv_grey(x, lo, hi),
           fv_grey_q(x, lo, hi, fv_grey_k(lo, hi)));
   measure(pic, bars, &on, &offc);
+  printf("  fv_sync_at: %d of %d hinted syncs fell back to the whole line\n", sim_fallbacks, sim_hints);
   printf("sim amp %.0f noise %.0f k %d: %d of %d bursts synced\n  clipped:   bars %d %d %d %d %d %d %d %d; stripes %d vs %d\n",
          amp, noise, k, ok, bursts, bars[0], bars[1], bars[2], bars[3], bars[4], bars[5], bars[6], bars[7], on, offc);
   measure(pic2, bars, &on, &offc);
