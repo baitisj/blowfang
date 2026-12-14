@@ -24,6 +24,8 @@ AG7EW is in the card itself, and burnt into every frame of a clip (bottom left),
 on the air identifies the station besides the MCW ID before and after (pluto_bench.py fstv).
 SPDX-License-Identifier: MIT
 """
+import functools
+
 import numpy as np
 
 LINE_US = 63.5
@@ -168,10 +170,17 @@ def lowpass(n_taps, cutoff, fs):
     return h / h.sum()
 
 
+@functools.lru_cache(maxsize=8)
+def _filter_spectrum(h_key, n):
+    h = np.frombuffer(h_key, np.float64)
+    return np.fft.fft(np.roll(np.pad(h, (0, n - len(h))), -(len(h) // 2)))
+
+
 def circular_filter(x, h):
-    """x convolved with h, wrapping round (a field repeats, so its last line runs into its first)"""
-    n = len(x)
-    return np.real(np.fft.ifft(np.fft.fft(x) * np.fft.fft(np.roll(np.pad(h, (0, n - len(h))), -(len(h) // 2)))))
+    """x convolved with h, wrapping round (a field repeats, so its last line runs into its first);
+    h's spectrum made once a length (a clip makes a field for every new picture)"""
+    h = np.ascontiguousarray(h, np.float64)
+    return np.real(np.fft.ifft(np.fft.fft(x) * _filter_spectrum(h.tobytes(), len(x))))
 
 
 def modulate(levels, fs, mode="am"):
