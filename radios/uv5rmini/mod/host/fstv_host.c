@@ -518,6 +518,133 @@ int main(int argc, char **argv) {
              bar_sum[0] / bar_n[0], bar_sum[7] / bar_n[7]);
     }
   }
+  /* 4e. Color I/Q line-sequential round-trip: 8 SMPTE color bars (White, Yellow, Cyan, Green,
+     Magenta, Red, Blue, Black) modulated as I (negative AM Y) + j * Q (0 on sync/blanking,
+     +0.70*Cb on even active lines, +0.70*Cr on odd active lines) with +23 kHz offset, 3 dB mirror,
+     DC offset, and noise -> fv_direct_sync + fv_direct_color_ph + fv_direct_line[_acc]_color ->
+     fv_yuv_rgb565[_be] recovers all 8 RGB bars cleanly, and B&W path sees clean Y! */
+  {
+    static const uint8_t smpte[8][3] = {
+        {255, 255, 255}, {255, 255, 0}, {0, 255, 255}, {0, 255, 0},
+        {255, 0, 255},   {255, 0, 0},   {0, 0, 255},   {0, 0, 0},
+    };
+    static uint32_t cb[BURST];
+    static uint32_t pc[FV_PROF];
+    static int16_t acc_y[FV_H][FV_W] __attribute__((aligned(4))), r0c[FV_W] __attribute__((aligned(4)));
+    static int8_t acc_u[FV_H / 2][FV_W / 2], acc_v[FV_H / 2][FV_W / 2];
+    static double vi[BURST + 16], vq[BURST + 16];
+    long st = 20 * SPL + 137;
+    for (int i = 0; i < BURST + 16; i++) {
+      double si = 0, sq = 0;
+      for (int k = -3; k <= 3; k++) {
+        long n = st + i - 8 + k;
+        long ln = (n / SPL) % FV_LINES + 1, col = n % SPL;
+        double t = col / 6.0, hl = 63.5 / 2;
+        double li = 0.75, lq = 0.0;
+        if (ln <= 3 || (ln >= 7 && ln <= 9)) li = fmod(t, hl) < 2.3 ? 1.0 : 0.75;
+        else if (ln >= 4 && ln <= 6) li = fmod(t, hl) < 27.05 ? 1.0 : 0.75;
+        else if (t < 4.7) li = 1.0;
+        else if (ln >= FV_FIRST && ln <= FV_LAST && t >= 9.4 && t < 62.0) {
+          int c = (int)((t - 9.4) / 52.6 * 128);
+          if (c > 127) c = 127;
+          int b8 = c / 16;
+          double R = smpte[b8][0], G = smpte[b8][1], B = smpte[b8][2];
+          double Y = 0.299 * R + 0.587 * G + 0.114 * B;
+          double Cb = (B - Y) / (1.772 * 255.0);
+          double Cr = (R - Y) / (1.402 * 255.0);
+          li = 0.70 - 0.55 * Y / 255.0;
+          lq = 0.70 * (((ln - FV_FIRST) & 1) ? Cr : Cb);
+        }
+        si += li, sq += lq;
+      }
+      vi[i] = si / 7.0;
+      vq[i] = sq / 7.0;
+    }
+    for (int i = 0; i < BURST; i++) {
+      double n = (double)(st + i);
+      double ph = 2 * M_PI * (FV_IF + 23e3) * n / FV_FS;
+      double cph = cos(ph), sph = sin(ph);
+      double li = 50.0 * vi[i + 8], lq = 50.0 * vq[i + 8];
+      double re = li * cph - lq * sph;
+      double im = li * sph + lq * cph;
+      double mr = 0.7 * re, mi = -0.7 * im;
+      int32_t I = (int32_t)lround(re + mr + 180 + 2.0 * gauss());
+      int32_t Q = (int32_t)lround(im + mi - 120 + 2.0 * gauss());
+      cb[i] = fv_pack(I, Q);
+    }
+    fv_reverse(cb, BURST);
+    for (int r = 0; r < FV_H; r++) acc_y[r][0] = -32768;
+    memset(acc_u, 0, sizeof acc_u);
+    memset(acc_v, 0, sizeof acc_v);
+    long off = (SPL - (st + FV_HALF) % SPL) % SPL;
+    int hint = ((int)(off / 2) + 2 + 2) % (FV_PROF - 1);
+    fv_sync_t sc;
+    fv_carr_t cc = {0, 0, 0};
+    int cok = fv_direct_sync(cb, BURST, hint, &sc, pc, &cc);
+    CHECK(cok, "color direct sync failed");
+    fv_direct_color_ph(cb, BURST, &sc, &cc);
+    int pend_r = -1;
+    for (int i = 0; i < sc.lines; i++) {
+      long t = st + FV_HALF + (long)(((int64_t)(sc.edge_q + i * FV_LINE_Q) * 2) / FV_Q);
+      long ln = ((t + SPL / 2) / SPL) % FV_LINES + 1;
+      if (ln < FV_FIRST || ln > FV_LAST) continue;
+      int r = (int)(ln - FV_FIRST) / 2;
+      int8_t *cacc = ((ln - FV_FIRST) & 1) ? acc_v[r >> 1] : acc_u[r >> 1];
+      int c_first = acc_y[r & ~1][0] == -32768 && acc_y[(r & ~1) + 1][0] == -32768;
+      if (pend_r == r) {
+        if (fv_direct_line_acc_color(cb, BURST, &cc, &sc, i, r0c, acc_y[r], 0, 1, cacc, 0, c_first)) {
+          pend_r = -1;
+          continue;
+        }
+      }
+      if (pend_r >= 0) {
+        fv_acc_one(acc_y[pend_r], r0c, 0, 1);
+        pend_r = -1;
+      }
+      if (fv_direct_line_color(cb, BURST, &cc, &sc, i, r0c, cacc, 0, c_first)) pend_r = r;
+    }
+    if (pend_r >= 0) fv_acc_one(acc_y[pend_r], r0c, 0, 1);
+    /* Calibrated Y mapping from sync height: black = 0.20*span, white = 2.40*span (in *4 units) */
+    int32_t span = sc.tip - sc.blank;
+    int32_t y_lo = (span * 4) / 5, y_hi = (span * 48) / 5;
+    int32_t y_k = fv_grey_k(y_lo, y_hi);
+    int bar_rgb[8][3] = {{0}};
+    int bar_cnt[8] = {0};
+    for (int r = 2; r < 12; r++) {
+      if (acc_y[r][0] == -32768) continue;
+      for (int b8 = 0; b8 < 8; b8++) {
+        for (int x = 16 * b8 + 4; x < 16 * b8 + 12; x++) {
+          int32_t y8 = fv_grey_q(acc_y[r][x], y_lo, y_hi, y_k);
+          int32_t u = acc_u[r >> 1][x >> 1], v = acc_v[r >> 1][x >> 1];
+          uint16_t p565 = fv_yuv_rgb565(y8, u, v);
+          uint16_t pbe = fv_yuv_rgb565_be(y8, u, v);
+          CHECK(pbe == (uint16_t)((p565 >> 8) | ((p565 & 0xFFu) << 8)), "rgb565_be swap mismatch");
+          bar_rgb[b8][0] += ((p565 >> 11) & 31) * 255 / 31;
+          bar_rgb[b8][1] += ((p565 >> 5) & 63) * 255 / 63;
+          bar_rgb[b8][2] += (p565 & 31) * 255 / 31;
+          bar_cnt[b8]++;
+        }
+      }
+    }
+    for (int b8 = 0; b8 < 8; b8++) {
+      CHECK(bar_cnt[b8] > 20, "color bar %d empty", b8);
+      int R = bar_rgb[b8][0] / bar_cnt[b8], G = bar_rgb[b8][1] / bar_cnt[b8], B = bar_rgb[b8][2] / bar_cnt[b8];
+      int got[3] = {R, G, B};
+      for (int ch = 0; ch < 3; ch++) {
+        if (smpte[b8][ch] == 255) CHECK(got[ch] > 195, "color bar %d ch %d: got (%d,%d,%d)", b8, ch, R, G, B);
+        else CHECK(got[ch] < 60, "color bar %d ch %d: got (%d,%d,%d)", b8, ch, R, G, B);
+      }
+    }
+    printf("color I/Q 8-bar round-trip: W(%d,%d,%d) Y(%d,%d,%d) C(%d,%d,%d) G(%d,%d,%d) M(%d,%d,%d) R(%d,%d,%d) B(%d,%d,%d) K(%d,%d,%d)\n",
+           bar_rgb[0][0] / bar_cnt[0], bar_rgb[0][1] / bar_cnt[0], bar_rgb[0][2] / bar_cnt[0],
+           bar_rgb[1][0] / bar_cnt[1], bar_rgb[1][1] / bar_cnt[1], bar_rgb[1][2] / bar_cnt[1],
+           bar_rgb[2][0] / bar_cnt[2], bar_rgb[2][1] / bar_cnt[2], bar_rgb[2][2] / bar_cnt[2],
+           bar_rgb[3][0] / bar_cnt[3], bar_rgb[3][1] / bar_cnt[3], bar_rgb[3][2] / bar_cnt[3],
+           bar_rgb[4][0] / bar_cnt[4], bar_rgb[4][1] / bar_cnt[4], bar_rgb[4][2] / bar_cnt[4],
+           bar_rgb[5][0] / bar_cnt[5], bar_rgb[5][1] / bar_cnt[5], bar_rgb[5][2] / bar_cnt[5],
+           bar_rgb[6][0] / bar_cnt[6], bar_rgb[6][1] / bar_cnt[6], bar_rgb[6][2] / bar_cnt[6],
+           bar_rgb[7][0] / bar_cnt[7], bar_rgb[7][1] / bar_cnt[7], bar_rgb[7][2] / bar_cnt[7]);
+  }
   /* 5. nothing but noise: no sync */
   {
     for (int i = 0; i < BURST; i++) buf[i] = fv_pack((int32_t)lround(10 * gauss()), (int32_t)lround(10 * gauss()));

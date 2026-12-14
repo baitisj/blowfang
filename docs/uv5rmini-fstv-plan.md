@@ -372,4 +372,52 @@ If Step 8.1 or 8.2 finds `>= +1 dB` gain or shows `btctrler.a` beating `bt13_rx.
 - **Gain found (`>= +2 dB` SNR in Steps 8.1–8.4):** Bake the winning `WLA`/`MDM`/IF-sign setting directly into `radios/uv5rmini/mod/bt13_rx.h` (and `fstv.c`/`fstv_core.h` if high-side `-1.5 MHz` IF wins) and verify on `mini-13cm-vid-*`.
 - **Mini RX already at its thermal/NF floor (`< 1 dB` left in analog RX):** Close out RX hardware tuning and take the guaranteed **+13 dB TX/DSP wins** (Pluto `AMP 0.5→0.9` `+5.1 dB`, bipolar coherent video `+8.1 dB`, motion-adaptive IIR `+6 dB` on clips, and/or raising `BAND13` cap above `-10 dB`).
 
+---
+
+## 9. Color FSTV Prototype (`dev/mini-vid-color`, I/Q Line-Sequential Color)
+
+*2026-12-14. Following the 120 MHz `cpu_clk.h` unlock (PR #501) and `0 dB` 13 cm Pluto TX cap (PR #502) that pushed B&W FSTV to 10 fps, this branch prototypes full-color live FSTV on the UV-5R Mini's 16-bit RGB565 ST7735S LCD with zero RF bandwidth expansion and full B&W backward compatibility.*
+
+### Signal design (I/Q Line-Sequential Color, `--mode color`)
+- **In-phase (`I`, `±1.25 MHz`):** Identical negative AM luminance `Y` (`SYNC=1.00`, `BLANK=0.75`, `BLACK=0.70`, `WHITE=0.15`). Existing B&W coherent AM builds (`VID_COLOR=0`) decode the monochrome picture cleanly with zero crosstalk.
+- **Quadrature (`Q`, `±600 kHz`):** Strictly `0.0` during H-sync, V-sync, equalizing/broad pulses, and back/front porch so carrier phase lock `(ph0, dph)` is unaffected. During active video:
+  - Even active lines (`20, 22, …, 258`, first line of each display row): `Q = +0.70 * Cb` (`Cb ∈ [-0.5, +0.5]`)
+  - Odd active lines (`21, 23, …, 259`, second line of each display row): `Q = +0.70 * Cr` (`Cr ∈ [-0.5, +0.5]`)
+- **Peak power:** Sync tip remains `1.00` peak (`|z| <= 0.78` on saturated active colors) → **0 dB peak RF power penalty**.
+- **Mini RX (`-D VID_COLOR=1 -D VID_CPU_MHZ=120`):**
+  - `fv_direct_color_ph()` refines `carr->ph0` strictly over the `Q=0` `0.7..7.3 µs` sync+back-porch window so saturated left-edge colors never skew hue.
+  - `fv_tap4_iq()` extracts both `Y` and `C` from the same 4 tap loads (cancelling DC and the `-1.5 MHz` mirror on both axes), calibrating chroma directly against sync height (`s->tip - s->blank`).
+  - `4:2:0` chroma buffers `acc_u[60][64]` + `acc_v[60][64]` cost only **7.5 KB** (`int8_t`), leaving `cap_words` sized for **10 or 12 strips** (`vid_nstrips()` auto-selects `8 / 10 / 12` cleanly with zero black-row gaps).
+  - Integer BT.601 `YUV → RGB565` runs inside `lcd_pack_row()` while SPI1 DMA clocks out the previous row (`~13 µs` at 120 MHz vs `170 µs` SPI row time → **0 ms added draw time**).
+  - At `VID_FREEZE_S`, the module dumps standard `vid pic R H HEX` (Y) plus `vid u CR HEX` and `vid v CR HEX` (60 rows × 64 signed bytes) for host RGB reconstruction.
+
+### Bench test sequence
+
+1. **Test 9.1 — Pluto self-check on the SMPTE color test card (`--mode color --check`):**
+   ```bash
+   python3 tools/pluto_bench.py fstv --hz 2410000000 --mode color --seconds 8 --gain -10 --check 0.2 --out /tmp/fstv_color_chk
+   ```
+   - Verify `lock > 95%` and inspect `/tmp/fstv_color_chk.png` (8 SMPTE bars: White, Yellow, Cyan, Green, Magenta, Red, Blue, Black; yellow `AG7EW`, cyan `13CM COLOR`, RGBY checkerboard, grey ramp + hue wheel).
+
+2. **Test 9.2 — Mini live color test card at 120 MHz (`VID_COLOR=1 -D VID_CPU_MHZ=120`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c \
+     --level 6 --opt 2 -D VID_MODE=2 -D VID_COLOR=1 -D VID_CPU_MHZ=120 \
+     -D VID_INTEG=2 -D VID_FREEZE_S=20 -D VID_RUN_S=35 -o fstv2_color.m5u
+   ```
+   - Transmit `--mode color --gain 0` (or `-10`) on `2410.000 MHz`.
+   - **Check:**
+     - `vid ready` prints `mhz=120 mode=color`, `strips=10` (or `12`), and zero black rows.
+     - Target **8–10 fps** with `dir > 90%`, `draw ≈ 0`, and crisp SMPTE bar colors on the Mini glass (and verify `vid u`/`vid v` freeze dump).
+     - Confirm clean `cpu_clk_restore(A)` on exit (back to 48 MHz, cable and 13 cm healthy on next run).
+
+3. **Test 9.3 — Live Color Cartoon Clip (`make_clip --color` + `--mode color`):**
+   ```bash
+   python3 tools/pluto_fstv.py clip cartoon.mp4 cartoon_color.npz --start 30 --seconds 120 --fps 12 --color
+   python3 tools/pluto_bench.py fstv --hz 2410000000 --mode color --video cartoon_color.npz --seconds 120 --gain 0
+   ```
+   - Run the Mini with `-D VID_MODE=2 -D VID_COLOR=1 -D VID_CPU_MHZ=120 -D VID_INTEG=1 --level 6 --opt 2` (or `-D VID_ARM=1` for cable-out viewing!).
+   - Recommended public-domain Technicolor test clips (bold primaries for `128×120`): Fleischer *Popeye* two-reel specials (1936–1939), Fleischer *Superman* (1941–1943), or Warner Bros. *Merrie Melodies* (1939–1943, e.g., *The Wacky Wabbit*).
+
+
 

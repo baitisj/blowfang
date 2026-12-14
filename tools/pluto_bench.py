@@ -1008,6 +1008,7 @@ FSTV_HALF_BW = {               # what must stay inside the OK's band either side
     "am": 1_300_000,
     "vsb": 1_300_000,
     "nbfm": 2_000_000,          # +-1.25 MHz deviation by 1.25 MHz video: the Pluto's whole +-2 MHz
+    "color": 1_300_000,         # I/Q line-sequential color: +-1.25 MHz Y on I, +-0.6 MHz Cb/Cr on Q
 }
 FSTV_MAX_S = 140.0             # the picture; with the two IDs a send stays under the bench's 150 s
 FSTV_CHECK_MAX_S = 2.0
@@ -1020,6 +1021,7 @@ FSTV_CHECK_IF = {
     "am": 500_000,
     "vsb": 500_000,
     "nbfm": 0,
+    "color": 500_000,
 }
 
 
@@ -1840,10 +1842,10 @@ def main(argv=None):
     av.add_argument("--check-gain", type=int, default=ADV_CHECK_GAIN, help="--check: RX gain, dB")
     tv = sub.add_parser("fstv", help="fast-scan TV: the test card, the moving card or a clip (13 cm, under an OK)")
     tv.add_argument("--hz", type=int, required=True, help="the picture's carrier")
-    tv.add_argument("--mode", choices=("am", "vsb", "nbfm"), default="am")
+    tv.add_argument("--mode", choices=("am", "vsb", "nbfm", "color"), default="am")
     tv.add_argument("--seconds", type=float, default=60.0, help=f"of picture, at most {FSTV_MAX_S:g}")
     tv.add_argument("--motion", action="store_true", help="a square that moves across the card (16 steps)")
-    tv.add_argument("--video", metavar="CLIP.npz", help="frames (n x 120 x 128 uint8) and fps; AG7EW burnt in")
+    tv.add_argument("--video", metavar="CLIP.npz", help="frames (n x 120 x 128 [x 3 RGB] uint8) and fps; AG7EW burnt in")
     tv.add_argument("--offset-hz", type=float, default=0.0)
     tv.add_argument("--gain", type=float, default=-60.0, help=f"TX attenuation, dB ({GAIN_MIN}..the OK's cap)")
     tv.add_argument("--rf-off", action="store_true", help="stream with the TX LO powered down (rehearsal)")

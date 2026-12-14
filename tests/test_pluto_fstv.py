@@ -198,3 +198,63 @@ def test_fstv_transmit_checks(monkeypatch):
                       (("motion", True, "video", "x.npz"), "mini-13cm-vid-a")]:
         with pytest.raises(SystemExit):
             run_fstv(monkeypatch, *argv, job=job)
+
+
+def test_color_card_and_quadrature_sync_clean():
+    card = fc.test_card_color()
+    assert card.shape == (fc.H, fc.W, 3) and card.dtype == np.uint8
+    for b, expected in enumerate(fc.COLOR_BARS):
+        assert tuple(card[10, 16 * b + 8]) == expected
+    fs = 4e6
+    q = fc.field_chroma(card, fs).reshape(fc.LINES, fc.samples_per_line(fs))
+    # sync, equalizing, broad pulses, and back porch (0..9.0 us) must have strictly zero Q
+    assert np.all(q[:fc.FIRST_ACTIVE - 1] == 0.0)
+    assert np.all(q[:, :int(9.0e-6 * fs)] == 0.0)
+    z = fc.field_iq(card, fs, "color")
+    assert np.max(np.abs(z)) <= 1.0 + 1e-6
+    p = np.abs(np.fft.fft(z)) ** 2
+    freq = np.fft.fftfreq(len(z), 1 / fs)
+    assert p[np.abs(freq) <= pl.FSTV_HALF_BW["color"]].sum() / p.sum() > 0.985
+    # moving color card & RGB clip burn_id support
+    f = fc.Fields(fs, "color", motion=True)
+    assert len({f.picture(k) for k in range(64)}) == 16
+    clip = np.zeros((4, fc.H, fc.W, 3), np.uint8)
+    c = fc.Fields(fs, "color", frames=clip, fps=12)
+    assert c.frames[0][fc.H - 9:fc.H - 2, 2:32].max() == 255
+
+
+@pytest.mark.parametrize("fs,snr_db", [(4e6, 25), (6e6, 18)])
+def test_color_round_trip(fs, snr_db):
+    """three color fields through noise and +3 kHz carrier offset recover all 8 SMPTE color bars"""
+    rng = np.random.default_rng(11)
+    card = fc.test_card_color()
+    z = np.tile(fc.field_iq(card, fs, "color"), 3)
+    z = z * np.exp(2j * np.pi * 3e3 * np.arange(len(z)) / fs)
+    s = np.sqrt(np.mean(np.abs(z) ** 2)) * 10 ** (-snr_db / 20) / np.sqrt(2)
+    r = fr.receive(z + s * (rng.standard_normal(len(z)) + 1j * rng.standard_normal(len(z))), fs, "color")
+    assert r["fields"] >= 2 and r["lock"] > 0.9 and r["picture"].shape == (fc.H, fc.W, 3)
+    for b, exp in enumerate(fc.COLOR_BARS):
+        got = r["color_bars"][b]
+        for ch in range(3):
+            if exp[ch] == 255:
+                assert got[ch] > 195, f"bar {b} ch {ch}: got {got}, exp {exp}"
+            else:
+                assert got[ch] < 60, f"bar {b} ch {ch}: got {got}, exp {exp}"
+
+
+def test_color_check_survives_rx_dc_tracking(tmp_path):
+    fs = pl.FSTV_RATE
+    off = pl.FSTV_CHECK_IF["color"]
+    z = np.tile(fc.field_iq(fc.test_card_color(), fs, "color"), 3)
+    z = z * np.exp(2j * np.pi * off * np.arange(len(z)) / fs)
+    dc = np.zeros_like(z)
+    acc = 0j
+    for i in range(0, len(z), 256):
+        dc[i:i + 256] = acc
+        acc += 0.25 * (z[i:i + 256].mean() - acc)
+    r = fr.receive(z - dc, fs, "color", off)
+    assert r["fields"] >= 2 and r["lock"] > 0.9
+    out_png = tmp_path / "color.png"
+    fr.write_png(str(out_png), r["picture"], 2)
+    assert out_png.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+

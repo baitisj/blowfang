@@ -44,12 +44,18 @@ def fir(z, h):
     return y[len(h) // 2: len(h) // 2 + len(z)]
 
 
+def detect_iq(z, fs, carrier_hz=0.0):
+    """shift carrier to 0 Hz and low-pass to PASS_BW"""
+    return fir(shift(np.asarray(z, np.complex128), fs, carrier_hz),
+               fc.lowpass(int(round(41 * fs / 4e6)) | 1, PASS_BW, fs))
+
+
 def detect(z, fs, mode="am", carrier_hz=0.0):
     """IQ -> y, larger toward sync tip (the AM envelope, or minus the FM discriminator)"""
-    z = fir(shift(np.asarray(z, np.complex128), fs, carrier_hz), fc.lowpass(int(round(41 * fs / 4e6)) | 1, PASS_BW, fs))
-    if mode in ("am", "vsb"):
-        return np.abs(z)
-    d = np.angle(z[1:] * np.conj(z[:-1])) * fs / (2 * np.pi)
+    zf = detect_iq(z, fs, carrier_hz)
+    if mode in ("am", "vsb", "color"):
+        return np.abs(zf)
+    d = np.angle(zf[1:] * np.conj(zf[:-1])) * fs / (2 * np.pi)
     return -np.concatenate([d[:1], d])
 
 
@@ -90,12 +96,38 @@ def levels(y, fs, h_edges):
     return tip, blank
 
 
+def _coherent_field(zf, fs, line1, period):
+    """de-rotate a filtered complex field using its Q=0 sync+back-porch windows (0.7..7.5 us)"""
+    i0 = max(0, int(np.floor(line1)))
+    i1 = min(len(zf), int(np.ceil(line1 + fc.LINES * period)))
+    seg = zf[i0:i1]
+    a, b = int(0.7e-6 * fs), int(7.5e-6 * fs)
+    ph_t, ph_z = [], []
+    for ln in range(10, fc.LINES + 1):
+        s = int(round(line1 + (ln - 1) * period)) - i0
+        if s + a >= 0 and s + b <= len(seg):
+            ph_t.append(s + 0.5 * (a + b))
+            ph_z.append(seg[s + a: s + b].mean())
+    ph_t = np.asarray(ph_t, float)
+    ph_z = np.asarray(ph_z, np.complex128)
+    ang = np.unwrap(np.angle(ph_z))
+    dph, ph0 = np.polyfit(ph_t, ang, 1)
+    n = np.arange(len(seg), dtype=float)
+    return i0, seg * np.exp(-1j * (ph0 + dph * n))
+
+
 def receive(z, fs, mode="am", carrier_hz=0.0):
-    """-> dict: the picture (120 x 128 uint8, the fields averaged, or None), and the sync's
-    statistics: lines (H-syncs seen), line_us (their period), jitter_us, vsyncs, fields,
-    lock (share of the fields' picture lines with their H-sync where the flywheel put it), tip,
-    blank, bars (the eight bars' grey, for monotonicity)"""
-    y = detect(z, fs, mode, carrier_hz)
+    """-> dict: the picture (120 x 128 uint8, or 120 x 128 x 3 RGB for mode='color', the fields
+    averaged, or None), and the sync's statistics: lines (H-syncs seen), line_us (their period),
+    jitter_us, vsyncs, fields, lock (share of the fields' picture lines with their H-sync where the
+    flywheel put it), tip, blank, bars (the eight bars' grey, for monotonicity), color_bars (mean
+    RGB per bar when mode='color')"""
+    zf = detect_iq(z, fs, carrier_hz)
+    if mode in ("am", "vsb", "color"):
+        y = np.abs(zf)
+    else:
+        d = np.angle(zf[1:] * np.conj(zf[:-1])) * fs / (2 * np.pi)
+        y = -np.concatenate([d[:1], d])
     ys = smooth(y, max(1, int(round(0.5e-6 * fs))))
     lo, hi = np.percentile(ys, 2), np.percentile(ys, 99.7)
     p = pulses(ys, fs, lo + 0.85 * (hi - lo))
@@ -104,7 +136,8 @@ def receive(z, fs, mode="am", carrier_hz=0.0):
         p = pulses(ys, fs, 0.5 * (tip + blank))
         tip, blank = levels(ys, fs, p["h"])
     out = {"samples": len(y), "fs": fs, "mode": mode, "lines": int(len(p["h"])), "vsyncs": 0, "fields": 0,
-           "line_us": None, "jitter_us": None, "lock": 0.0, "tip": tip, "blank": blank, "bars": None, "picture": None}
+           "line_us": None, "jitter_us": None, "lock": 0.0, "tip": tip, "blank": blank, "bars": None,
+           "color_bars": None, "picture": None}
     if tip is None or tip <= blank or len(p["h"]) < 8:
         return out
     d = np.diff(p["h"]) / fs * 1e6
@@ -132,49 +165,99 @@ def receive(z, fs, mode="am", carrier_hz=0.0):
     out["vsyncs"] = len(firsts)
     # the picture: each field whose 262 lines are all in the capture
     to_gray = 255.0 / (fc.BLACK - fc.WHITE)
-    acc, got, want = np.zeros((fc.H, fc.W)), 0, 0
+    acc = np.zeros((fc.H, fc.W))
+    acc_cb = np.zeros((fc.H, fc.W))
+    acc_cr = np.zeros((fc.H, fc.W))
+    got, want = 0, 0
     act0, act_n = fc.ACTIVE_AT_US * 1e-6 * fs, fc.ACTIVE_US * 1e-6 * fs
     edges = np.sort(p["h"])
     for v in firsts:
         line1 = v - 3 * period
         if line1 < 0 or line1 + fc.LINES * period > len(y):
             continue
-        img = np.zeros((fc.LAST_ACTIVE - fc.FIRST_ACTIVE + 1, fc.W))
-        for i, ln in enumerate(range(fc.FIRST_ACTIVE, fc.LAST_ACTIVE + 1)):
-            s = line1 + (ln - 1) * period
-            j = np.searchsorted(edges, s)
-            cand = [edges[c] for c in (j - 1, j) if 0 <= c < len(edges)]
-            want += 1
-            if cand:
-                c = min(cand, key=lambda e: abs(e - s))
-                if abs(c - s) <= SNAP_US * 1e-6 * fs:
-                    s, got = c, got + 1
-            x = s + act0 + (np.arange(fc.W) + 0.5) * act_n / fc.W
-            a = np.interp(x, np.arange(len(y)), y)
-            norm = fc.BLANK + (a - blank) * (fc.SYNC - fc.BLANK) / (tip - blank)   # back into the card's units
-            img[i] = (fc.BLACK - norm) * to_gray
-        acc += img.reshape(fc.H, 2, fc.W).mean(axis=1)
+        if mode == "color":
+            i0, zb = _coherent_field(zf, fs, line1, period)
+            yi, yq = np.real(zb), np.imag(zb)
+            ftip, fblank = levels(yi, fs, edges[(edges >= i0) & (edges < i0 + len(yi))] - i0)
+            if ftip is None or ftip <= fblank:
+                ftip, fblank = tip, blank
+            peak = (ftip - fblank) / (fc.SYNC - fc.BLANK)
+            img = np.zeros((fc.LAST_ACTIVE - fc.FIRST_ACTIVE + 1, fc.W))
+            cb_f = np.zeros((fc.H, fc.W))
+            cr_f = np.zeros((fc.H, fc.W))
+            idx = np.arange(len(yi))
+            for i, ln in enumerate(range(fc.FIRST_ACTIVE, fc.LAST_ACTIVE + 1)):
+                s = line1 + (ln - 1) * period
+                j = np.searchsorted(edges, s)
+                cand = [edges[c] for c in (j - 1, j) if 0 <= c < len(edges)]
+                want += 1
+                if cand:
+                    c = min(cand, key=lambda e: abs(e - s))
+                    if abs(c - s) <= SNAP_US * 1e-6 * fs:
+                        s, got = c, got + 1
+                x = (s - i0) + act0 + (np.arange(fc.W) + 0.5) * act_n / fc.W
+                a = np.interp(x, idx, yi)
+                norm = fc.BLANK + (a - fblank) * (fc.SYNC - fc.BLANK) / (ftip - fblank)
+                img[i] = (fc.BLACK - norm) * to_gray
+                q = np.interp(x, idx, yq) / (peak * fc.CHROMA_GAIN)
+                if i & 1:
+                    cr_f[i // 2] = q
+                else:
+                    cb_f[i // 2] = q
+            acc += img.reshape(fc.H, 2, fc.W).mean(axis=1)
+            acc_cb += cb_f
+            acc_cr += cr_f
+        else:
+            img = np.zeros((fc.LAST_ACTIVE - fc.FIRST_ACTIVE + 1, fc.W))
+            for i, ln in enumerate(range(fc.FIRST_ACTIVE, fc.LAST_ACTIVE + 1)):
+                s = line1 + (ln - 1) * period
+                j = np.searchsorted(edges, s)
+                cand = [edges[c] for c in (j - 1, j) if 0 <= c < len(edges)]
+                want += 1
+                if cand:
+                    c = min(cand, key=lambda e: abs(e - s))
+                    if abs(c - s) <= SNAP_US * 1e-6 * fs:
+                        s, got = c, got + 1
+                x = s + act0 + (np.arange(fc.W) + 0.5) * act_n / fc.W
+                a = np.interp(x, np.arange(len(y)), y)
+                norm = fc.BLANK + (a - blank) * (fc.SYNC - fc.BLANK) / (tip - blank)   # back into the card's units
+                img[i] = (fc.BLACK - norm) * to_gray
+            acc += img.reshape(fc.H, 2, fc.W).mean(axis=1)
         out["fields"] += 1
     if out["fields"]:
-        pic = np.clip(acc / out["fields"], 0, 255).astype(np.uint8)
-        out["picture"] = pic
+        nf = out["fields"]
         out["lock"] = got / want
-        out["bars"] = [int(pic[4:26, 16 * k + 4: 16 * k + 12].mean()) for k in range(8)]
+        if mode == "color":
+            pic_y = np.clip(acc / nf, 0, 255)
+            rgb = fc.ycbcr_to_rgb(pic_y, acc_cb / nf, acc_cr / nf)
+            out["picture"] = rgb
+            out["bars"] = [int(pic_y[4:26, 16 * k + 4: 16 * k + 12].mean()) for k in range(8)]
+            out["color_bars"] = [[int(rgb[4:26, 16 * k + 4: 16 * k + 12, ch].mean()) for ch in range(3)]
+                                 for k in range(8)]
+        else:
+            pic = np.clip(acc / nf, 0, 255).astype(np.uint8)
+            out["picture"] = pic
+            out["bars"] = [int(pic[4:26, 16 * k + 4: 16 * k + 12].mean()) for k in range(8)]
     return out
 
 
 def write_png(path, img, scale=1):
-    """a grey PNG (uint8 2-D), each pixel scale x scale"""
+    """a grey (2-D) or RGB (3-D) PNG (uint8), each pixel scale x scale"""
     a = np.asarray(img, np.uint8)
     if scale > 1:
         a = a.repeat(scale, 0).repeat(scale, 1)
-    h, w = a.shape
+    if a.ndim == 2:
+        h, w, ctype = a.shape[0], a.shape[1], 0
+    elif a.ndim == 3 and a.shape[2] == 3:
+        h, w, ctype = a.shape[0], a.shape[1], 2
+    else:
+        raise ValueError(f"write_png expects HxW or HxWx3, not {a.shape}")
     raw = b"".join(b"\x00" + a[r].tobytes() for r in range(h))
 
     def chunk(kind, data):
         c = kind + data
         return struct.pack(">I", len(data)) + c + struct.pack(">I", zlib.crc32(c) & 0xFFFFFFFF)
-    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + \
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, ctype, 0, 0, 0)) + \
         chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b"")
     with open(path, "wb") as f:
         f.write(png)

@@ -1233,4 +1233,188 @@ __attribute__((unused, noinline)) FV_SMALL static void fv_levels32_fast(const in
   *lo = m - 2 * (int32_t)sd;
   *hi = m + 2 * (int32_t)sd;
 }
+
+/* ---- I/Q Line-Sequential Color Demodulator (VID_COLOR) ----
+ * TX sends standard negative AM luminance Y on I, and Q = 0 during sync/blanking so carrier
+ * phase lock is unaffected. During active video, even active lines (20, 22, ..) carry
+ * Q = +0.70 * Cb and odd active lines (21, 23, ..) carry Q = +0.70 * Cr (Cb, Cr in [-0.5, +0.5],
+ * low-passed to 600 kHz).
+ *
+ * fv_tap4_iq extracts both Y_env = ((u*co + v*sn) >> 12) + 16384 and C = (v*co - u*sn) >> 12
+ * (= +16 * A * Q_tx) from the same 4 tap loads, cancelling DC and the -1.5 MHz mirror on both
+ * axes. Pairs of horizontal pixels are averaged into 64-wide 4:2:0 int8_t chroma rows ([-127,127]),
+ * calibrated directly against sync height (s->tip - s->blank = 4 * A). Pure int32, zero spills. */
+#define FV_CHROMA_K 186514               /* round(255 / (2 * 4 * 0.70) * 4096) for sum of 2 pixels */
+
+static inline int32_t fv_tap4_iq(const uint32_t *q, int32_t co, int32_t sn, int32_t *c_out) {
+  uint32_t a = q[0], c = q[-2];
+  int32_t u = fv_i(a) - fv_i(c);
+  int32_t v = fv_q(c) - fv_q(a);
+  uint32_t b = q[-1], d = q[-3];
+  u += fv_q(d) - fv_q(b);
+  v += fv_i(d) - fv_i(b);
+  *c_out = (v * co - u * sn) >> 12;
+  return ((u * co + v * sn) >> 12) + 16384;
+}
+
+/* Refine carr->ph0 strictly over Q=0 sync tip + early back porch (0.7..7.3 us, 40 tap samples,
+   ending 2.1 us before active video) so saturated left-edge colors cannot bias carrier phase. */
+__attribute__((unused, noinline)) FV_SMALL static void fv_direct_color_ph(const uint32_t *w, int nw,
+                                                                          const fv_sync_t *s, fv_carr_t *carr) {
+  const uint32_t *wp = w + nw - 1;
+  const uint32_t dph = (uint32_t)carr->dph;
+  int32_t sr = 0, si = 0;
+  for (int i = 0; i < s->lines; i++) {
+    int32_t t_edge = FV_HALF + ((s->edge_q + i * FV_LINE_Q) >> 7);
+    int32_t t0 = (t_edge + 4) & ~3;
+    if (t0 < 0 || t0 + 40 > nw) continue;
+    const uint32_t *b = wp - t0;
+    int32_t r = 0, j = 0;
+    for (int n = 0; n < 40; n += 4, b -= 4) {
+      uint32_t x0 = b[0], x1 = b[-1], x2 = b[-2], x3 = b[-3];
+      r += (fv_i(x0) - fv_i(x2)) + (fv_q(x3) - fv_q(x1));
+      j += (fv_q(x2) - fv_q(x0)) + (fv_i(x3) - fv_i(x1));
+    }
+    r >>= 4;
+    j >>= 4;
+    if (r > 2048) r = 2048; else if (r < -2048) r = -2048;
+    if (j > 2048) j = 2048; else if (j < -2048) j = -2048;
+    int32_t c, sn;
+    fv_phasor((uint32_t)(t0 + 20) * dph, &c, &sn);
+    sr += (r * c + j * sn) >> 14;
+    si += (j * c - r * sn) >> 14;
+  }
+  if (sr || si) carr->ph0 = (uint32_t)(fv_atan2(si, sr) * 4096);
+}
+
+static inline int32_t fv_chroma_scale(const fv_sync_t *s) {
+  int32_t span = s->tip - s->blank;
+  if (span < 4) span = 4;
+  return FV_CHROMA_K / span;
+}
+
+static inline int8_t fv_chroma_put(int8_t cur, int32_t c_sum, int32_t c_scale, int kc, int c_first) {
+  int32_t v = (c_sum * c_scale + 2048) >> 12;
+  if (v < -127) v = -127;
+  else if (v > 127) v = 127;
+  if (c_first || kc <= 0) return (int8_t)v;
+  int32_t a = cur;
+  a += (v - a + ((1 << kc) >> 1)) >> kc;
+  if (a < -127) a = -127;
+  else if (a > 127) a = 127;
+  return (int8_t)a;
+}
+
+/* Color variant of fv_direct_line: extracts 128 Y pixels into out[FV_W] and updates 64 chroma
+   samples in cacc[FV_W/2] (Cb on even active lines, Cr on odd active lines). */
+__attribute__((unused, noinline)) static int fv_direct_line_color(const uint32_t *w, int nw, const fv_carr_t *carr,
+                                                                  const fv_sync_t *s, int32_t line_idx, int16_t *out,
+                                                                  int8_t *cacc, int kc, int c_first) {
+  int32_t tq = (FV_HALF << 8) + 2 * (s->edge_q + line_idx * FV_LINE_Q + FV_ACT_Q) + 315 - 384 + 13;
+  int32_t cur_t = (tq + 128) >> 8;
+  int32_t end_t = (tq + 127 * 631 + 128) >> 8;
+  if (cur_t < 0 || end_t + 3 >= nw) return 0;
+  const uint32_t *wp = w + nw - 1;
+  const uint32_t ph0 = carr->ph0, dph = (uint32_t)carr->dph;
+  const int32_t blank = s->blank, c_scale = fv_chroma_scale(s);
+  int32_t co = 16384, sn = 0, c_ev = 0;
+#if defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
+  for (int p = 0; p < FV_W; p++) {
+    if (!(p & 3))
+      fv_phasor(ph0 + (uint32_t)(cur_t + 5) * dph + ((uint32_t)cur_t & 3u) * 0x800000u, &co, &sn);
+    int32_t cv;
+    int32_t g = (blank - fv_tap4_iq(wp - cur_t, co, sn, &cv)) * 4;
+    if (g < -32767) g = -32767;
+    else if (g > 32767) g = 32767;
+    out[p] = (int16_t)g;
+    if (!(p & 1)) {
+      c_ev = cv;
+    } else {
+      int j = p >> 1;
+      cacc[j] = fv_chroma_put(cacc[j], c_ev + cv, c_scale, kc, c_first);
+    }
+    tq += 631;
+    int32_t nt = (tq + 128) >> 8;
+    if (nt - cur_t == 2) co = -co, sn = -sn;
+    else { int32_t tmp = co; co = sn, sn = -tmp; }
+    cur_t = nt;
+  }
+  return 1;
+}
+
+/* Color variant of fv_direct_line_acc: fuses second Y line with r0[] into acc[FV_W] and updates
+   64 chroma samples in cacc[FV_W/2] in one pass over the raw tap words. */
+__attribute__((unused, noinline)) static int fv_direct_line_acc_color(const uint32_t *w, int nw, const fv_carr_t *carr,
+                                                                      const fv_sync_t *s, int32_t line_idx,
+                                                                      const int16_t *r0, int16_t *acc, int k, int first,
+                                                                      int8_t *cacc, int kc, int c_first) {
+  int32_t tq = (FV_HALF << 8) + 2 * (s->edge_q + line_idx * FV_LINE_Q + FV_ACT_Q) + 315 - 384 + 13;
+  int32_t cur_t = (tq + 128) >> 8;
+  int32_t end_t = (tq + 127 * 631 + 128) >> 8;
+  if (cur_t < 0 || end_t + 3 >= nw) return 0;
+  const uint32_t *wp = w + nw - 1;
+  const uint32_t ph0 = carr->ph0, dph = (uint32_t)carr->dph;
+  const int32_t blank = s->blank, c_scale = fv_chroma_scale(s);
+  int kp = k > 0 ? k - 1 : 0;
+  int32_t half = (1 << kp) >> 1;
+  uint32_t *a32 = (uint32_t *)acc;
+  const uint32_t *p0 = (const uint32_t *)r0;
+  int32_t co = 16384, sn = 0, g_ev = 0, c_ev = 0;
+#if defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
+  for (int p = 0; p < FV_W; p++) {
+    if (!(p & 3))
+      fv_phasor(ph0 + (uint32_t)(cur_t + 5) * dph + ((uint32_t)cur_t & 3u) * 0x800000u, &co, &sn);
+    int32_t cv;
+    int32_t g = (blank - fv_tap4_iq(wp - cur_t, co, sn, &cv)) * 4;
+    if (g < -32767) g = -32767;
+    else if (g > 32767) g = 32767;
+    if (!(p & 1)) {
+      g_ev = g;
+      c_ev = cv;
+    } else {
+      int j = p >> 1;
+      uint32_t u0 = p0[j];
+      int32_t m0 = ((int32_t)(int16_t)(u0 & 0xFFFFu) + g_ev) >> 1;
+      int32_t m1 = ((int32_t)(int16_t)(u0 >> 16) + g) >> 1;
+      if (first) {
+        a32[j] = (uint32_t)(uint16_t)m0 | ((uint32_t)(uint16_t)m1 << 16);
+      } else {
+        uint32_t ua = a32[j];
+        int32_t a0 = (int16_t)(ua & 0xFFFFu), a1 = (int16_t)(ua >> 16);
+        a0 += (m0 - a0 + half) >> kp;
+        a1 += (m1 - a1 + half) >> kp;
+        a32[j] = (uint32_t)(uint16_t)a0 | ((uint32_t)(uint16_t)a1 << 16);
+      }
+      cacc[j] = fv_chroma_put(cacc[j], c_ev + cv, c_scale, kc, c_first);
+    }
+    tq += 631;
+    int32_t nt = (tq + 128) >> 8;
+    if (nt - cur_t == 2) co = -co, sn = -sn;
+    else { int32_t tmp = co; co = sn, sn = -tmp; }
+    cur_t = nt;
+  }
+  return 1;
+}
+
+/* Integer BT.601 full-range YUV -> RGB565 (native or byte-swapped for ST7735S SPI1 DMA). */
+static inline uint16_t fv_rgb565_from_d(int32_t y, int32_t dr, int32_t dg, int32_t db) {
+  int32_t r = y + dr, g = y - dg, b = y + db;
+  if (r < 0) r = 0; else if (r > 255) r = 255;
+  if (g < 0) g = 0; else if (g > 255) g = 255;
+  if (b < 0) b = 0; else if (b > 255) b = 255;
+  return (uint16_t)(((uint32_t)(r & 0xF8) << 8) | ((uint32_t)(g & 0xFC) << 3) | ((uint32_t)b >> 3));
+}
+
+static inline uint16_t fv_yuv_rgb565(int32_t y, int32_t u, int32_t v) {
+  return fv_rgb565_from_d(y, (359 * v + 128) >> 8, (88 * u + 183 * v + 128) >> 8, (454 * u + 128) >> 8);
+}
+
+static inline uint16_t fv_yuv_rgb565_be(int32_t y, int32_t u, int32_t v) {
+  uint32_t c = fv_yuv_rgb565(y, u, v);
+  return (uint16_t)((c >> 8) | ((c & 0xFFu) << 8));
+}
 #endif
