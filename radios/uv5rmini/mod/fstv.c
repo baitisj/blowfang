@@ -137,14 +137,14 @@
                                             cable out (Jeff 2026-12-13: "Make it so I can unplug the
                                             cable before I press the button -- maybe wait for a
                                             transmission from the Mini"). The screen says PULL CABLE /
-                                            THEN MENU with the backlight flashing; MENU sends the cue
+                                            THEN PRESS UP with the backlight flashing; UP sends the cue
                                             (AG7EW in Morse at pa 1 on 440.850, for the bench's
                                             `pluto cue`), then the picture runs VID_RUN_S; after it
-                                            PLUG CABLE / THEN MENU before the last lines. EXIT, or
-                                            VID_ARM_S with no MENU, ends it with nothing sent. */
+                                            PLUG CABLE / THEN PRESS UP before the last lines. EXIT, or
+                                            VID_ARM_S with no UP, ends it with nothing sent. */
 #endif
 #ifndef VID_ARM_S
-#define VID_ARM_S 1500u                  /* the longest wait for each MENU */
+#define VID_ARM_S 1500u                  /* the longest wait for each UP */
 #endif
 #if VID_ARM && (VID_MODE != 2 || MM_NEED_LEVEL < 3)
 #error "VID_ARM needs VID_MODE 2 and --level 3 (the cue uses tx_on)"
@@ -665,7 +665,7 @@ FV_COLD static void status(const char *s) {
 
 #if VID_ARM
 /* ---- armed with the cable out (as miccodec.c): the backlight (PB7) flashes while a step waits
- * for MENU (the line under the picture says which), and the cue tells the bench's Pluto the key
+ * for UP (the screen says so), and the cue tells the bench's Pluto the key
  * came: AG7EW in Morse, an 800 Hz tone on FM at pa 1 on 440.850, where `pluto cue` listens ---- */
 #define ARM_PB (*(volatile uint32_t *)0x1E5040u)
 #define ARM_BL (1u << 7)
@@ -678,15 +678,20 @@ FV_COLD static void status(const char *s) {
                                             dit 1, dah 3, 1 off after each element, 2 more a letter */
 static const uint32_t CUE_UNITS[2] = {0x5771771Du, 0x0001DD11u};
 
-/* -> 1 MENU pressed and let go, 0 EXIT, VID_ARM_S gone or the cable's stop */
-FV_COLD static int arm_menu(const char *what) {
+FV_COLD static void arm_show(const char *a, const char *b, const char *c) {
+  const char *l[4] = {"FSTV MOUSE", a, b, c};
+  A->lines(l, 4);
+}
+
+/* -> 1 UP pressed and let go, 0 EXIT, VID_ARM_S gone or the cable's stop. UP, not MENU: MENU
+   held a second is image 10's launcher, which stops the module (Jeff's first try, 12-14 04:3xZ) */
+FV_COLD static int arm_key(void) {
   uint32_t t0 = A->ms(), bl = ARM_PB & ARM_BL, n = 0;
   int down = 0, rc = 0;
-  status(what);
   while (A->ms() - t0 < VID_ARM_S * 1000u) {
     uint32_t k = A->keys() & 0xFFu;
     if (k == MM_KEY_EXIT || A->poll()) break;
-    if (k == MM_KEY_MENU) down = 1;
+    if (k == MM_KEY_UP) down = 1;
     else if (down && k == MM_KEY_NONE) {
       rc = 1;
       break;
@@ -698,14 +703,18 @@ FV_COLD static int arm_menu(const char *what) {
   return rc;
 }
 
-/* before the 13 cm side opens: MENU with the cable out, then the cue. -> 1 go on, 0 not started */
+/* before the 13 cm side opens: UP with the cable out, then the cue. -> 1 go on, 0 not started */
 __attribute__((noinline)) FV_COLD static int arm_start(void) {
   int on;
   ln_start("vid armed");
   ln_kv("bat", (int32_t)(A->level >= 4 ? A->batt() : 0));
   ln_end();
-  if (!arm_menu("PULL CABLE THEN MENU")) return 0;
-  status("CUE AG7EW 70CM");
+  arm_show("PULL CABLE", "THEN PRESS", "UP");
+  if (!arm_key()) {
+    arm_show("NOT STARTED", "", "");
+    return 0;
+  }
+  arm_show("SENDING CUE", "AG7EW 70CM", "");
   A->tune(CUE_HZ, 1);
   A->fd_write(0x71, CUE_WORD);
   A->fd_write(0x70, 0);
@@ -724,7 +733,7 @@ __attribute__((noinline)) FV_COLD static int arm_start(void) {
   ln_start("vid cue");
   ln_kv("rc", on);
   ln_end();
-  status("WAIT FOR THE MOUSE");
+  arm_show("CUE SENT", "WAIT FOR", "THE MOUSE");
   return 1;
 }
 #endif
@@ -1133,8 +1142,9 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   ln_end();
 #endif
 #if VID_ARM
-  arm_menu("PLUG CABLE THEN MENU");
-  status("DONE");
+  arm_show("DONE", "PLUG CABLE", "THEN PRESS UP");
+  arm_key();
+  arm_show("DONE", "", "");
 #endif
   ln_start("vid end");
   ln_kv("rc", rc);
