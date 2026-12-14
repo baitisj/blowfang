@@ -7,6 +7,11 @@
   "commit": "c0a42c4b3d7805ab81b39322016ec1f976e71301",
   "path": "jobs/mini-13cm-vid-v1a"
  },
+ "arm": {
+  "phase": "arming",
+  "file": "mini-system.out",
+  "since": "2026-12-14T20:48:38Z"
+ },
  "runner_commit": "078c4e4bf9417160435c72366149c55b1aab6836",
- "updated": "2026-12-14T20:48:21Z"
+ "updated": "2026-12-14T20:48:43Z"
 }
