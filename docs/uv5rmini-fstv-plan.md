@@ -419,5 +419,49 @@ If Step 8.1 or 8.2 finds `>= +1 dB` gain or shows `btctrler.a` beating `bt13_rx.
    - Run the Mini with `-D VID_MODE=2 -D VID_COLOR=1 -D VID_CPU_MHZ=120 -D VID_INTEG=1 --level 6 --opt 2` (or `-D VID_ARM=1` for cable-out viewing!).
    - Recommended public-domain Technicolor test clips (bold primaries for `128×120`): Fleischer *Popeye* two-reel specials (1936–1939), Fleischer *Superman* (1941–1943), or Warner Bros. *Merrie Melodies* (1939–1943, e.g., *The Wacky Wabbit*).
 
+---
+
+## 10. Hardware `JL_FFT` Digital FSTV (`dev/mini-vid-ofdm`, DATV-OFDM + Golay + DXT1)
+
+*2026-12-14. First digital fast-scan TV mode for the UV-5R Mini, leveraging the AC695N's dedicated 512-point hardware FFT accelerator (`JL_FFT` at `0x102000`, `mod/hw_fft.h`, verified `0.34 ms` at 48 MHz / `~0.14 ms` at 120 MHz) for snow-free, zero-tint-drift, 16-bit full-color digital video over 13 cm.*
+
+### Waveform & codec design (exact 2:1 Pluto↔Mini FFT match)
+- **Pluto TX (`tools/pluto_datv.py`, `pluto_bench.py datv`):** `3.000 MS/s`, `N=256` IFFT, `CP=32` → `288` samples/symbol (`96.000 µs`), subcarrier spacing **`11,718.75 Hz`**, occupied BW **`±1.125 MHz`** (192 active subcarriers `-96..-1, +1..+96`, DC nulled, soft PAPR clip `3.2× RMS` for `+3.5 dB` average TX power).
+- **Mini RX (`mod/datv.c`, `mod/datv_core.h`):** `6.000 MS/s` tap with LO `1.500 MHz` below carrier → **`N=512` hardware `JL_FFT`** has identical **`11,718.75 Hz`** bin spacing with the OFDM center landing at **exact bin `+128`** (`CP=64`, `576` tap words/symbol). Zero software mixer needed; LO DC (bin `0`) and the `-1.5 MHz` mirror (bin `384`) are 100% orthogonally separated!
+- **Sync, CFO & Equalization:**
+  - Decimated-by-4 Schmidl-Cox STF preamble (`bb4` cancels DC and `-1.5 MHz` mirror) finds symbol timing within the `±32`-sample CP margin and estimates fractional CFO (`±11.7 kHz`).
+  - LTF preamble locks integer CFO over `±6` bins (**`±70 kHz`** total crystal pull-in!) and builds a de-ramped 5-bin smoothed channel estimate `H[192]` (`+2.2 dB` SNR over 1-bin LTF).
+  - 16 comb pilots track per-symbol Common Phase Error across 12 QPSK data symbols (`176` data subcarriers × `2` bits = `352` raw bits/symbol = **`3.67 Mbps`** air rate).
+- **FEC & 4-Color Video Codec:**
+  - **Rate-1/2 Extended Golay `(24, 12)`** (`d_min = 8`, corrects up to 3 bit errors per 24-bit codeword) interleaved across all 12 time symbols and frequency stride `19`, plus **CRC-16/CCITT** per strip.
+  - Each 14-symbol packet (`8,064` tap words = `1.344 ms`) delivers **262 net bytes** = header + **32 × 8-byte 4-color DXT1 `4×4` RGB565 blocks** (`128 × 4` full-color strip) + CRC-16.
+  - 30 strips = one complete `128×120` 16-bit color frame (`40.32 ms` on air = **`24.8 fps`**). Because DXT1 strips blast straight to the ST7735S LCD GRAM via SPI1 DMA (no `30 KB` analog accumulator), `datv.c` has `~70 KB` free arena RAM and grabs `16,384`-word bursts (`2.73 ms`) catching **1–2 complete packets per grab** asynchronously!
+
+### Bench test sequence
+
+1. **Test 10.1 — Pluto self-check (`pluto_bench.py datv --check`):**
+   ```bash
+   python3 tools/pluto_bench.py datv --hz 2410000000 --seconds 6 --gain -10 --check 0.2 --out /tmp/datv_chk
+   ```
+   - Verify `datv check` reports `30/30 strips`, high `CRC ok`, and crisp RGB SMPTE card in `/tmp/datv_chk.png`.
+
+2. **Test 10.2 — Mini live `JL_FFT` DATV receiver at 120 MHz (`mod/datv.c`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/datv.c \
+     --level 6 --opt 2 -o datv.m5u
+   ```
+   - Transmit `pluto_bench.py datv --hz 2410000000 --seconds 30 --gain 0` (or `--gain -10`).
+   - **Check:**
+     - `datv fft hw=1 bin=37 us=...` confirms `JL_FFT` passed startup self-test (~140 µs at 120 MHz).
+     - `datv ready` prints `words=16384 hwfft=1 mhz=120`.
+     - `datv fps=... stf=... crc=... cov=30 cfo=...` shows CRC-clean strips snapping crisp SMPTE color bars onto the LCD with zero snow, and clean `cpu_clk_restore(A)` on exit.
+
+3. **Test 10.3 — Live Digital Color Cartoon Clip (`pluto_bench.py datv --video`):**
+   ```bash
+   python3 tools/pluto_bench.py datv --hz 2410000000 --video cartoon_color.npz --seconds 120 --gain 0
+   ```
+   - Uses the exact same `--color` `.npz` clip built for Section 9 — compare analog I/Q color (`fstv.c -D VID_COLOR=1`) directly against `JL_FFT` digital DXT1 color (`datv.c`) side by side!
+
+
 
 
