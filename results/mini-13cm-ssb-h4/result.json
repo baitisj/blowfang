@@ -1,12 +1,50 @@
 {
  "id": "mini-13cm-ssb-h4",
- "status": "running",
- "since": "2026-12-14T06:43:30Z",
+ "who": "surf13ssb",
+ "started": "2026-12-14T06:43:32Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T06:43:32Z",
+   "ended": "2026-12-14T06:43:32Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T06:43:32Z",
+   "ended": "2026-12-14T06:43:34Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-14T06:43:34Z",
+   "ended": "2026-12-14T06:49:34Z",
+   "rc": 1,
+   "why": "no /b13 ssb/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-ssb-h4/mini-system.out"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-248e4328849c",
+ "head": "248e4328849c3f5d80877c928bf6502435c9d792",
+ "reason": "step 3 (wait): no /b13 ssb/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-ssb-h4/mini-system.out",
+ "ended": "2026-12-14T06:49:34Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8036 mV (reading 739 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 739,
+   "n8": 184,
+   "mv": 8036
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6574d52a86553868665157e780abfafa8ea65928",
   "path": "jobs/mini-13cm-ssb-h4"
  },
  "runner_commit": "248e4328849c3f5d80877c928bf6502435c9d792",
- "updated": "2026-12-14T06:43:30Z"
+ "updated": "2026-12-14T06:49:35Z"
 }
