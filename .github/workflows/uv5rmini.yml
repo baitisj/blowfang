@@ -338,6 +338,16 @@ jobs:
             --jl-lib cpu.a:fm_scan.c.o \
             --jl-lib cpu.a:fm_inside_api.c.o \
             -o "$RUNNER_TEMP/mods/b13fmdiag.m5u"
+          # the receivers' frequency stability against a Pluto carrier, for WSPR (mod/fstab.c)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstab.c --level 3 \
+            --jl-lib cpu.a:clock.c.o \
+            --jl-lib cpu.a:efuse.c.o \
+            --jl-lib cpu.a:p33.c.o \
+            --jl-lib cpu.a:fm_rf.c.o \
+            --jl-lib cpu.a:fm_init.c.o \
+            --jl-lib cpu.a:fm_scan.c.o \
+            --jl-lib cpu.a:fm_inside_api.c.o \
+            -o "$RUNNER_TEMP/mods/fstab.m5u"
           # 13 cm fast-scan TV (mod/fstv.c): the burst probe with re-arm gaps, the strip dump, the
           # live picture (fast default; the older front end and px_put draw; 11 taps), raw bursts
           # with the tap's set-up varied, the line's step response
