@@ -1,0 +1,12 @@
+{
+ "id": "mini-13cm-fstab-d",
+ "status": "queued",
+ "queued": "2026-12-14T02:27:01Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "a302e27a7302072c81fb6f5a2d0d8c38340d3b76",
+  "path": "jobs/mini-13cm-fstab-d"
+ },
+ "runner_commit": "9a5c94e369156e3ae525094c7bcc94b5305a45df",
+ "updated": "2026-12-14T02:27:01Z"
+}
