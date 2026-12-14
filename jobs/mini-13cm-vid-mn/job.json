@@ -1,0 +1,78 @@
+{
+ "id": "mini-13cm-vid-mn",
+ "who": "fstv",
+ "freq_mhz": "bench",
+ "minutes": 45,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fstvarm.m5u",
+   "sha256": "8111d636754e63307365bba14c60974db136cd68f4754b9d11918f4fb010d60a",
+   "seconds": 2300,
+   "timeout": 2340,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "vid armed",
+   "seconds": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cue",
+    "job:hush.wav",
+    "--hz",
+    "440850000",
+    "--listen-hz",
+    "440850000",
+    "--gain",
+    "-46",
+    "--rx-gain",
+    "30",
+    "--min-s",
+    "1.8",
+    "--max-s",
+    "6",
+    "--delay-s",
+    "0.5",
+    "--wait-s",
+    "1050"
+   ],
+   "timeout": 1150
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "fstv",
+    "--hz",
+    "2410000000",
+    "--mode",
+    "am",
+    "--gain",
+    "-10",
+    "--seconds",
+    "130",
+    "--check",
+    "0.5",
+    "--out",
+    "ref",
+    "--video",
+    "job:steamboat-willie-a.npz"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "vid end",
+   "seconds": 1300,
+   "continue_on_error": true
+  }
+ ]
+}
