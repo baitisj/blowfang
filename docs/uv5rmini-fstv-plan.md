@@ -576,3 +576,57 @@ Merged with `main` after PR #513, which had made its own demodulator speedups (1
    ```
    - Verify `fstv_lines.py` produces a complete 30/30-strip `PREFIX-datv.png` with zero missing strips, and test `--video` playback to compare smooth digital motion against 9–11 fps analog color.
 
+---
+
+### 10c. Tear-Free `frame_id` Staging + `L = 3` (`8.3 fps`) Demod Trim (`dev/mini-vid-ofdm-8fps`)
+
+*2026-12-14. Builds directly on PR #516 (`6.1 fps`, `4.78 ms/pkt` busy vs `4.032 ms` for `L = 3`) and PR #517 (`run z1a` rule: never touch LCD SPI while `B13_TAP` runs). Fixes the live `v1a` cartoon tearing while trimming `~1 ms/pkt` from the Mini demodulator.*
+
+#### What changed
+1. **Mini demod hot-path trims (`mod/datv_core.h`, `mod/datv.c`) — targeting `L = 3` (`8.3 fps`):**
+   - **Adaptive Chase-2 (`DATV_CHASE_ADAPT=1`, default `1`):** After 8 consecutive clean high-SNR packets (`gbad == 0`, `ch == 0`, `m >= 75`), sets `cfo_hint.skip_rel = 1` to skip the `4,224` scattered `dv_crel[k]` byte writes (`~0.5 ms/pkt`). Auto-clears immediately on any CRC miss, `gbad > 0`, or `m < 72` so weak/range links still get full `+2.5 dB` Chase-2 rescue.
+   - **4× unrolled register-rotating `DV_DEC2` half-band loop:** Eliminates all 6 register moves per output sample (`19,968` moves/packet) in `dv_sym_fft()`, 100% bit-exact.
+   - **Fused `dv_ltf_corr()` + precomputed offsets + packed `H` + 3-mul Gauss CPE:** Caches shifted/de-signed LTF bins on the `hint->kc` fast path (no second FFT read), precomputes `dv_data_off`/`dv_pil_off` once in `dv_init_tables()`, packs `(hr, hi)` into 1 `uint32_t` load per subcarrier, and uses bit-exact 3-multiply Gauss CPE rotation (`2,112` fewer multiplies/packet).
+2. **PR #517-safe tear-free `frame_id` staging (`DATV_FRAME_BUF=1`, default `1`):**
+   - Buffers incoming DXT1 strips in `frame_dx[30][256]` (`7.7 KB`, shared with `DATV_DUMP=1` at zero extra RAM).
+   - Waits for `B13_TAP <= 0xFFFFu` (tap 100% idle, obeying `run z1a`) before calling `draw_frame_atomic()`, which ping-pongs `strip_px`/`strip_px2` (`+1 KB`) to overlap CPU DXT1 decode with SPI1 DMA top-to-bottom (`0..29`) and finishes `lcd_async_finish()` before the next tap starts.
+   - Flushes on `30/30` strips of one `frame_id`, or on `frame_id` rollover when `>= DATV_FRAME_MIN` (`24`) strips arrived; automatically falls back to accumulating across `frame_id`s if Pluto is running legacy `--hold 0`. Logs `frm=` (complete frames drawn per 2 s).
+3. **Pluto TX `--hold N` (`tools/pluto_datv.py`, `tools/pluto_bench.py`):**
+   - `pluto_bench.py datv --video CLIP.npz --hold 5` (or `--hold 4` once `L = 3` holds) keeps each source picture and its 8-bit `frame_id` constant for `N` consecutive `40.32 ms` passes (`N = 5` → `5.0 fps`, `N = 4` → `6.2 fps`), caching the modulated pass across all `N` repeats. Default `--hold 0` preserves existing behavior.
+
+#### Bench test sequence
+
+1. **Test 10c.1 — Raw demod speed check (`-D DATV_FRAME_BUF=0 -D DATV_PROF=1`, compare directly to `e9a`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/datv.c \
+     --level 6 --opt 2 -D DATV_FRAME_BUF=0 -D DATV_PROF=1 -o datv_l3_prof.m5u
+   ```
+   - Same card TX (`pluto_bench.py datv --hz 2410000000 --seconds 30 --gain 0 --amp 0.9`).
+   - **Check:** `datv prof` `fft=` / `eq=` / `ltf=` vs `e9a` (`1.9 / 2.2 / 0.65 ms/pkt`) and whether `fps` steps from `61` (`L = 4`) to **`81–83`** (`L = 3`, `~8.3 fps`) with `fb=0` and `>98%` CRC.
+
+2. **Test 10c.2 — Tear-free live video (`DATV_FRAME_BUF=1` default + Pluto `--hold 5` / `--hold 4`):**
+   ```bash
+   python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/datv.c \
+     --level 6 --opt 2 -D DATV_ARM=1 -o datv_clean.m5u
+   python3 tools/pluto_bench.py datv --hz 2410000000 --video cartoon_color.npz \
+     --hold 5 --seconds 120 --gain 0 --amp 0.9
+   ```
+   - **Check:** `datv` reports `frm=9..10` per 2 s (`5.0` tear-free fps at `--hold 5`; try `--hold 4` for `6.2` tear-free fps if `L = 3` locks!), zero visual tearing on motion, and `crc/stf > 98%` confirming zero SPI-to-tap coupling (`run z1a`).
+
+
+#### Results on the Mini (2026-12-14, card, gain 0, amp 0.9, `-D DATV_PROF=1`)
+
+| Run | Build | fps (strips / 30) | per 2 s: wait / grab / dsp (ms) | bursts / 2 s |
+|---|---|---|---|---|
+| `e9a` | `main` after #516 | 6.1 | 204 / 70 / 1,683 | 369 |
+| `h1a` | this branch, `DATV_FRAME_BUF=0` | 6.1 | 489 / 70 / 1,401 | 367 |
+| `h3a` | + STF search that waits for its samples as it goes and stops at a strong plateau | 6.5-6.6 | 430 / 50 / 1,475 | 399 |
+| `h6a` | + cable poll inside the tap's first wait, lead 2 ticks | 6.6 | 410 / 51 / 1,493 | 399 |
+| `h7a` | + key scan in the flywheel's idle wait before the kick (deferred when under 32 ticks are left) | **7.9** | 130 / 61 / 1,775 | 476 |
+| `h2a` | `DATV_FRAME_BUF=1` (default), still card, `--hold 0` | 5.2-5.3 (`frm=10-11`: 5.0-5.5 whole frames a second) | 437 / 60 / 1,177, draw 274-301 | 320 |
+
+- The trims cut demod from 4.56 to about 3.8 ms a burst, but 3 periods (4.03 ms, less the 2-tick lead) still needs about 0.15 ms more on average, plus room for jitter. The loop now mixes 3 and 4 periods. **`h7a` locks 3 periods** (8.3 fps ceiling): the key scan (every 4th burst) was what pushed bursts over; it now runs in the wait the flywheel spends anyway before kicking the tap, so it costs no loop time and never overlaps the tap. CRC 98.5% of found packets, found 96% of bursts.
+- **`A->keys()` during the tap ruins it**, like the panel's SPI (run `z1a`): with the key scan moved into the tap's first wait (`h4a`), CRC fell to 82% of found packets, about the share of bursts that scanned (1 in 4). The cable poll (`A->poll`) there is clean (`h6a`), so only the poll moved.
+- The frame buffer's atomic draw costs about 27 ms a frame (30 strips), so about 150 ms of every second at 5.5 frames a second.
+- `--hold` is on this branch's Pluto side only: the bench runner sends from `main`, so the live tear-free test (10c.2) runs after this merges. Until then, `main`'s Pluto already stamps a clip frame's index as its `frame_id`, so a 6 fps clip holds each id for about 4 passes (161 ms) without `--hold`.
+- **Analog FSTV (`fstv.c`):** its log lines now go by `say_q` too (lines up to 206 characters; longer ones and older images still use `say`). Color card at 120 MHz: 10.0 fps (`k1a`, `main`) -> 10.5-11.0 fps (`k2a`). Decoding while the tap fills does not fit analog: its direct sync takes each line's sync phasor across the whole burst before any line is placed. Its LCD DMA already runs only between grabs.

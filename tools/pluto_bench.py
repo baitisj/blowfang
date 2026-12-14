@@ -1242,12 +1242,15 @@ def cmd_datv(a):
     frames = fps = None
     if a.video:
         frames, fps = fc.load_clip(a.video)
-    st = dv.DatvStream(frames=frames, fps=fps, motion=a.motion)
+    if not (0 <= a.hold <= 50):
+        raise SystemExit("refusing: --hold 0..50 passes")
+    st = dv.DatvStream(frames=frames, fps=fps, motion=a.motion, hold=a.hold)
     n = st.count(a.seconds)
     ident = id_track()
     secs = 2 * len(ident) / FS_TRACK + n * st.frame_s
     what = "clip" if a.video else ("moving color card" if a.motion else "color card")
-    print(f"datv: {what}, OFDM+Golay+DXT1, {n} frames of {st.frame_s * 1e3:.2f} ms, {secs:.1f} s on {a.hz} Hz"
+    hold_s = f", hold {a.hold} ({1.0 / (a.hold * st.frame_s):.1f} fps)" if a.hold else ""
+    print(f"datv: {what}, OFDM+Golay+DXT1, {n} frames of {st.frame_s * 1e3:.2f} ms{hold_s}, {secs:.1f} s on {a.hz} Hz"
           f" (LO {lo}), gain {a.gain} dB, amp {a.amp:g} ({20 * np.log10(a.amp / FSTV_AMP):+.1f} dB),"
           f" clip {dv.CLIP_RMS:g} x RMS, {'RF OFF (rehearsal)' if a.rf_off else 'RF on'}"
           f"{f', own RX check {a.check:g} s' if a.check else ''}", flush=True)
@@ -1998,6 +2001,9 @@ def main(argv=None):
     dv.add_argument("--seconds", type=float, default=60.0, help=f"of video, at most {FSTV_MAX_S:g}")
     dv.add_argument("--motion", action="store_true", help="moving color card (16 steps)")
     dv.add_argument("--video", metavar="CLIP.npz", help="frames (n x 120 x 128 [x 3 RGB] uint8) and fps; AG7EW burnt in")
+    dv.add_argument("--hold", type=int, default=0, metavar="N",
+                    help="hold each video/motion picture for N 40.32 ms passes with a fixed frame_id"
+                         " for tear-free Mini staging (e.g. 4 or 5; 0: off)")
     dv.add_argument("--offset-hz", type=float, default=0.0)
     dv.add_argument("--gain", type=float, default=-60.0, help=f"TX attenuation, dB ({GAIN_MIN}..the OK's cap)")
     dv.add_argument("--amp", type=float, default=FSTV_AMP,

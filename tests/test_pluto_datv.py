@@ -93,9 +93,15 @@ def test_datv_transmit_checks(monkeypatch):
     monkeypatch.setattr(kb, "ptt_lock", contextlib.nullcontext)
     a = pl.argparse.Namespace(hz=2_410_000_000, seconds=5.0, motion=False, video=None,
                               offset_hz=0.0, gain=-10.0, rf_off=False, check=0.0,
-                              check_gain=10, out=None, uri=None, amp=pl.FSTV_AMP)
+                              check_gain=10, out=None, uri=None, amp=pl.FSTV_AMP, hold=0)
     pl.cmd_datv(a)
     assert calls[0][0] == "setup" and calls[0][1][0] == dv.FS_TX
+    a.hold = 51
+    with pytest.raises(SystemExit, match="--hold"):
+        pl.cmd_datv(a)
+    a.hold = 5
+    pl.cmd_datv(a)
+    a.hold = 0
     a.amp = 0.9                                     # BAND13 is marked full_power
     pl.cmd_datv(a)
     a.amp = 0.95
@@ -119,3 +125,10 @@ def test_dxt1_encoder_quality():
     grey = np.repeat(np.linspace(0, 255, fc.W, dtype=np.uint8)[None, :], fc.H, 0)
     g = np.concatenate([dv.dxt1_decode_strip(bytes(s)) for s in dv.dxt1_encode_frame(grey)])
     assert np.abs(g.astype(int) - grey[..., None]).max() <= 8          # a smooth ramp stays smooth
+
+
+def test_datv_hold_keeps_picture_and_id():
+    st = dv.DatvStream(frames=np.zeros((4, 120, 128), np.uint8), fps=24.8, hold=5)
+    ids = [st.picture_and_id(k)[1] for k in range(12)]
+    assert ids == [0] * 5 + [1] * 5 + [2] * 2
+    assert len({st.picture_and_id(k)[0] for k in range(5)}) == 1

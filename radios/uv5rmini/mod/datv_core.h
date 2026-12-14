@@ -107,6 +107,8 @@ static int8_t dv_active_sc[DV_N_ACTIVE];     /* -96..-1, +1..+96 */
 static uint8_t dv_is_pilot[DV_N_ACTIVE];     /* 1 if active index is a comb pilot */
 static uint8_t dv_data_i[DV_N_DATA];         /* active index of each data subcarrier, in order */
 static uint8_t dv_pil_i[DV_N_PILOTS];        /* active index of each pilot, in order */
+static int16_t dv_data_off[DV_N_DATA];       /* FFT word offset (2 * sc) of each data subcarrier */
+static int16_t dv_pil_off[DV_N_PILOTS];      /* FFT word offset (2 * sc) of each pilot */
 static uint16_t dv_gp_lo[64], dv_gp_hi[64];  /* 6-bit split Golay parity LUT (256 B) */
 static uint8_t dv_pop6[64];                  /* 6-bit popcount LUT (64 B) */
 static uint16_t dv_crc_nib[16];              /* 4-bit CRC-16/CCITT LUT (32 B) */
@@ -165,8 +167,13 @@ DV_SMALL static void dv_init_tables(void) {
     dv_crc_nib[n] = (uint16_t)c;
   }
   for (int i = 0, nd = 0, np = 0; i < DV_N_ACTIVE; i++) {
-    if (dv_is_pilot[i]) dv_pil_i[np++] = (uint8_t)i;
-    else dv_data_i[nd++] = (uint8_t)i;
+    if (dv_is_pilot[i]) {
+      dv_pil_i[np] = (uint8_t)i;
+      dv_pil_off[np++] = (int16_t)(2 * dv_active_sc[i]);
+    } else {
+      dv_data_i[nd] = (uint8_t)i;
+      dv_data_off[nd++] = (int16_t)(2 * dv_active_sc[i]);
+    }
   }
   dv_tables_ready = 1;
 }
@@ -351,6 +358,7 @@ static void dv_dxt1_decode_strip(const uint8_t *src, uint16_t *dst, int big_endi
 typedef struct {
   int have_kc;                           /* 1: narrow integer CFO search to kc +- 1 (4.3x faster) */
   int kc;
+  int skip_rel;                          /* 1: link is clean/high-SNR, skip 4,224 dv_crel writes */
 } dv_hint_t;
 
 typedef struct {
@@ -420,7 +428,7 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
   int m_end = t_limit >> 2;
   if (m_end + 128 > (nw >> 2)) m_end = (nw >> 2) - 128;
   if (m_end <= m0) return 0;
-  DV_NEED((m_end + 128) << 2);
+  DV_NEED((m0 + 128) << 2);              /* the first window; the rest as the loop reaches it */
   int16_t br[128], bi[128];
   int16_t rq[64];
   int32_t rpr[64], rpi[64];
@@ -446,6 +454,7 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
   int cap_done = 0, cap_mid = m0;
   int32_t cap_pr = pr, cap_pi = pi;
   for (int m = m0 + 1; m < m_end; m++) {
+    if (!(m & 15)) DV_NEED((m + 144) << 2);
     int i0 = (m - 1) & 127, i1 = (m + 63) & 127, i2 = (m + 127) & 127;
     int32_t a0 = br[i0], b0 = bi[i0], a1 = br[i1], b1 = bi[i1];
     pr -= a0 * a1 + b0 * b1;
@@ -482,6 +491,9 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
       cap_pr = cnt_m ? spr : best_pr;
       cap_pi = cnt_m ? spi : best_pi;
       cap_done = 1;
+      /* A strong plateau (0.5 or more) measured 20 places on: the STF is found, and the rest of
+         the window (and its samples' wait on a streaming tap) is not needed */
+      if (best_q >= 512) break;
     }
   }
   *m100 = (best_q * 100) >> 10;
@@ -520,16 +532,30 @@ static void dv_sym_fft(const uint32_t *wp, int t0, uint32_t ph_start, int32_t dp
   DV_NEED(t0 + DV_N_RX + 2 * DV_DEC2);
 #if DV_DEC2
   if (dph_frac > -DV_DEROT_MIN && dph_frac < DV_DEROT_MIN) {
-    /* odd samples x[2m-3], x[2m-1], x[2m+1] ride in registers (x[-3], x[-1]: the CP's end) */
+    /* 4x unrolled half-band decimate-by-2: odd samples rotate across (a,b,c,e) with zero moves */
     int32_t ar = dv_i(q[3]), ai = -dv_q(q[3]), br = dv_i(q[1]), bi = -dv_q(q[1]);
     int32_t cr = dv_i(q[-1]), ci = -dv_q(q[-1]);
     int32_t *d = fft_buf;
-    for (int m = 0; m < DV_N_FFT; m++, q -= 2, d += 2) {
+    for (int m = 0; m < DV_N_FFT; m += 4, q -= 8, d += 8) {
       uint32_t w0 = q[0], w3 = q[-3];
       int32_t er = dv_i(w3), ei = -dv_q(w3);
       d[0] = (16 * dv_i(w0) - (9 * (bi - ci) + ai - ei)) >> 2;
       d[1] = (-16 * dv_q(w0) + (9 * (br - cr) + ar - er)) >> 2;
-      ar = br, ai = bi, br = cr, bi = ci, cr = er, ci = ei;
+
+      w0 = q[-2], w3 = q[-5];
+      ar = dv_i(w3), ai = -dv_q(w3);
+      d[2] = (16 * dv_i(w0) - (9 * (ci - ei) + bi - ai)) >> 2;
+      d[3] = (-16 * dv_q(w0) + (9 * (cr - er) + br - ar)) >> 2;
+
+      w0 = q[-4], w3 = q[-7];
+      br = dv_i(w3), bi = -dv_q(w3);
+      d[4] = (16 * dv_i(w0) - (9 * (ei - ai) + ci - bi)) >> 2;
+      d[5] = (-16 * dv_q(w0) + (9 * (er - ar) + cr - br)) >> 2;
+
+      w0 = q[-6], w3 = q[-9];
+      cr = dv_i(w3), ci = -dv_q(w3);
+      d[6] = (16 * dv_i(w0) - (9 * (ai - bi) + ei - ci)) >> 2;
+      d[7] = (-16 * dv_q(w0) + (9 * (ar - br) + er - cr)) >> 2;
     }
     fft512(fft_buf);
     return;
@@ -611,8 +637,10 @@ static void dv_sym_fft(const uint32_t *wp, int t0, uint32_t ph_start, int32_t dp
    forward-time range [t_search .. t_end]. hint (optional) narrows integer CFO search to kc +- 1.
    fft_buf must be 1,024 aligned int32_t words (4 KB, for JL_FFT). Returns 1 on CRC-valid packet. */
 /* LTF timing correlation at integer CFO kc: sum of v[i] conj(v[i-1]) over adjacent active bins
-   (PN removed), and the bins' energy on the same scale */
-static void dv_ltf_corr(const int32_t *fft_buf, int kc, int h_sh, int32_t *c_r, int32_t *c_i, int32_t *e) {
+   (PN removed), and the bins' energy on the same scale. When raw_r/raw_i are non-NULL (the common
+   hint->kc fast path), caches the shifted/de-signed LTF bins so step 2 avoids a second FFT read. */
+static void dv_ltf_corr(const int32_t *fft_buf, int kc, int h_sh, int32_t *c_r, int32_t *c_i,
+                        int32_t *e, int16_t *raw_r, int16_t *raw_i) {
   const int32_t *f = fft_buf + 2 * (DV_CENTER_BIN + kc);   /* bins 26..230: no wrap */
   int32_t cr = 0, ci = 0, en = 0, pr = 0, pi = 0;
   for (int i = 0; i < DV_N_ACTIVE; i++) {
@@ -620,6 +648,7 @@ static void dv_ltf_corr(const int32_t *fft_buf, int kc, int h_sh, int32_t *c_r, 
     int32_t sgn = dv_ltf_pn[i];
     int32_t vr = (f[2 * sc] * sgn) >> h_sh;
     int32_t vi = (f[2 * sc + 1] * sgn) >> h_sh;
+    if (raw_r) raw_r[i] = (int16_t)vr, raw_i[i] = (int16_t)vi;
     /* Skip the 2-bin gap across DC (sc = -1 -> +1) so timing phase slope is uniform */
     if (i > 0 && sc != 1) {
       cr += (vr * pr + vi * pi) >> 8;
@@ -660,7 +689,7 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
   if (t_ltf + (1 + DV_N_DATA_SYMS) * DV_SYM_RX - DV_CP_RX > nw) return 0;
 
   const uint32_t *wp = w + nw - 1;
-  /* 1. LTF 512-pt FFT + integer CFO search (-6..+6 bins, or kc +- 1 when locked) */
+  /* 1. LTF FFT + integer CFO search (-6..+6 bins, or hint->kc fast path) */
   DV_PROF_MARK(p_f0);
   dv_sym_fft(wp, t_ltf, 0u, rx->dph_frac, fft_buf, fft512);
   DV_PROF_ADD(1, p_f0);
@@ -674,15 +703,17 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
   int h_sh = 0;
   while ((ltf_max >> h_sh) > 2048) h_sh++;
 
-  /* With a hint (the last clean packet's kc), try it alone first and keep it if it correlates at
-     a quarter of the LTF's energy or more (a wrong kc gives about 7%); else kc +- 1, or all 13 */
-  int best_kc = 0;
+  /* With a hint (the last clean packet's kc), try it alone first and cache its raw bins; keep it
+     if it correlates at a quarter of the LTF's energy or more (a wrong kc gives about 7%) */
+  int16_t raw_r[DV_N_ACTIVE], raw_i[DV_N_ACTIVE];
+  int best_kc = 0, have_raw = 0;
   int32_t best_score = -1, best_cr = 1, best_ci = 0, best_en = 0;
   int kc_lo = -6, kc_hi = 6;
   if (hint && hint->have_kc) {
     int32_t cr, ci, en;
-    dv_ltf_corr(fft_buf, hint->kc, h_sh, &cr, &ci, &en);
+    dv_ltf_corr(fft_buf, hint->kc, h_sh, &cr, &ci, &en, raw_r, raw_i);
     best_score = dv_mag_approx(cr, ci), best_kc = hint->kc, best_cr = cr, best_ci = ci, best_en = en;
+    have_raw = 1;
     kc_lo = hint->kc - 1 < -6 ? -6 : hint->kc - 1;
     kc_hi = hint->kc + 1 > 6 ? 6 : hint->kc + 1;
   }
@@ -690,9 +721,9 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
     for (int kc = kc_lo; kc <= kc_hi; kc++) {
       if (hint && hint->have_kc && kc == hint->kc) continue;
       int32_t cr, ci, en;
-      dv_ltf_corr(fft_buf, kc, h_sh, &cr, &ci, &en);
+      dv_ltf_corr(fft_buf, kc, h_sh, &cr, &ci, &en, 0, 0);
       int32_t sc = dv_mag_approx(cr, ci);
-      if (sc > best_score) best_score = sc, best_kc = kc, best_cr = cr, best_ci = ci;
+      if (sc > best_score) best_score = sc, best_kc = kc, best_cr = cr, best_ci = ci, have_raw = 0;
     }
   }
   rx->k_cfo = best_kc;
@@ -700,21 +731,31 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
 
   /* 2. Complex channel estimate H[192], de-ramped by timing slope, 5-bin smoothed (zero divides),
      and re-ramped (+2.2 dB SNR), plus 3-band mean |H| for IF-tilt diagnostics */
+  const int32_t *f0 = fft_buf + 2 * (DV_CENTER_BIN + best_kc);   /* subcarrier 0; bins never wrap */
   int16_t hr[DV_N_ACTIVE], hi[DV_N_ACTIVE];
   int16_t fr_h[DV_N_ACTIVE], fi_h[DV_N_ACTIVE];
   int16_t sc_co[DV_N_ACTIVE], sc_sn[DV_N_ACTIVE];
   int32_t slope = dv_atan2(best_ci, best_cr);
+  int32_t ang = slope * (-DV_SC_MAX);
   int32_t hb0 = 0, hb1 = 0, hb2 = 0;
   for (int i = 0; i < DV_N_ACTIVE; i++) {
-    int bin = (DV_CENTER_BIN + best_kc + dv_active_sc[i]) & (DV_N_FFT - 1);
-    int32_t sgn = dv_ltf_pn[i];
-    int32_t vr = (fft_buf[2 * bin] * sgn) >> h_sh;
-    int32_t vi = (fft_buf[2 * bin + 1] * sgn) >> h_sh;
+    int32_t vr, vi;
+    if (have_raw) {
+      vr = raw_r[i];
+      vi = raw_i[i];
+    } else {
+      int sc = dv_active_sc[i];
+      int32_t sgn = dv_ltf_pn[i];
+      vr = (f0[2 * sc] * sgn) >> h_sh;
+      vi = (f0[2 * sc + 1] * sgn) >> h_sh;
+    }
     int32_t am = dv_abs(vr) + dv_abs(vi);
     if (i < 64) hb0 += am;
     else if (i < 128) hb1 += am;
     else hb2 += am;
-    uint32_t a = (uint32_t)((slope * (int32_t)dv_active_sc[i]) >> 3) & 1023u;
+    uint32_t a = (uint32_t)(ang >> 3) & 1023u;
+    ang += slope;
+    if (i == DV_SC_MAX - 1) ang += slope;        /* jump sc = -1 -> +1 */
     int32_t co = dv_cos1024(a), sn = dv_sin1024(a);
     sc_co[i] = (int16_t)co;
     sc_sn[i] = (int16_t)sn;
@@ -741,29 +782,22 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
     hi[i] = (int16_t)((sr * sn + si * co) >> 15);
   }
 
-  /* The data subcarriers' and pilots' H and FFT word offsets, in the order they are used (no
-     pilot test or bin arithmetic per subcarrier per symbol) */
-  const int32_t *f0 = fft_buf + 2 * (DV_CENTER_BIN + best_kc);   /* subcarrier 0; bins never wrap */
-  int16_t hd_r[DV_N_DATA], hd_i[DV_N_DATA], dat_off[DV_N_DATA];
-  int16_t hp_r[DV_N_PILOTS], hp_i[DV_N_PILOTS], pil_off[DV_N_PILOTS];
+  /* Pack data and pilot channel estimates into single 32-bit words (low=hr, high=hi) for 1 load */
+  uint32_t hd[DV_N_DATA], hp[DV_N_PILOTS];
   for (int d = 0; d < DV_N_DATA; d++) {
     int i = dv_data_i[d];
-    hd_r[d] = hr[i];
-    hd_i[d] = hi[i];
-    dat_off[d] = (int16_t)(2 * dv_active_sc[i]);
+    hd[d] = (uint32_t)(uint16_t)hr[i] | ((uint32_t)(uint16_t)hi[i] << 16);
   }
   for (int p = 0; p < DV_N_PILOTS; p++) {
     int i = dv_pil_i[p];
-    hp_r[p] = hr[i];
-    hp_i[p] = hi[i];
-    pil_off[p] = (int16_t)(2 * dv_active_sc[i]);
+    hp[p] = (uint32_t)(uint16_t)hr[i] | ((uint32_t)(uint16_t)hi[i] << 16);
   }
   DV_PROF_ADD(4, p_eq);                  /* LTF + channel estimate (also counted in eq) */
 
   /* 3. Demodulate 12 QPSK data symbols using JL_FFT + 16-pilot CPE tracking. Hard bits (and
-     their reliabilities) go straight to their place in the coded (Golay) bit stream: bit p of
-     symbol s sits in slot 12 p + s, which coded bit k = slot * 97^-1 mod 4,224 (97^-1 = 3,745)
-     was sent in, so k starts at s * 3,745 and steps 12 * 3,745 mod 4,224 = 2,700 a bit */
+     optionally soft reliabilities) go straight to their place in the coded (Golay) bit stream:
+     bit p of symbol s sits in slot 12 p + s, coded bit k = slot * 3,745 mod 4,224 */
+  int use_chase = DV_CHASE && !(hint && hint->skip_rel);
   uint32_t cbits[(DV_CODED_BITS + 31) / 32];
   for (int i = 0; i < (DV_CODED_BITS + 31) / 32; i++) cbits[i] = 0;
   uint32_t k_sym = 0;
@@ -779,8 +813,9 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
     /* Common phase error from the 16 comb pilots */
     int32_t psum_r = 0, psum_i = 0;
     for (int p = 0; p < DV_N_PILOTS; p++) {
-      const int32_t *y = f0 + pil_off[p];
-      int32_t yr = y[0] >> h_sh, yi = y[1] >> h_sh, h_r = hp_r[p], h_i = hp_i[p];
+      const int32_t *y = f0 + dv_pil_off[p];
+      uint32_t h = hp[p];
+      int32_t yr = y[0] >> h_sh, yi = y[1] >> h_sh, h_r = dv_i(h), h_i = dv_q(h);
       int32_t eqr = (yr * h_r + yi * h_i) >> 10;
       int32_t eqi = (yi * h_r - yr * h_i) >> 10;
       int32_t sgn = dv_pilot_pn[p];
@@ -795,33 +830,50 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
       cpe_r = (psum_r * 1024) / mag;
       cpe_i = -(psum_i * 1024) / mag;
     }
-    /* Equalize 176 data subcarriers (in order, from the packet's tables) -> 352 QPSK bits */
+    /* 3-multiply Gauss CPE rotation constants (bit-exact, 2,112 fewer muls/packet) */
+    int32_t cpe_a = cpe_r + cpe_i, cpe_s = cpe_i - cpe_r;
+    /* Equalize 176 data subcarriers -> 352 QPSK bits */
     uint32_t k = k_sym;
-    for (int d = 0; d < DV_N_DATA; d++) {
-      const int32_t *y = f0 + dat_off[d];
-      int32_t yr = y[0] >> h_sh, yi = y[1] >> h_sh, h_r = hd_r[d], h_i = hd_i[d];
-      int32_t eqr = (yr * h_r + yi * h_i) >> 10;
-      int32_t eqi = (yi * h_r - yr * h_i) >> 10;
-      int32_t xr = eqr * cpe_r - eqi * cpe_i;
-      int32_t xi = eqr * cpe_i + eqi * cpe_r;
-      if (xr < 0) cbits[k >> 5] |= 1u << (k & 31u);
+    if (use_chase) {
 #if DV_CHASE
-      {
+      for (int d = 0; d < DV_N_DATA; d++) {
+        const int32_t *y = f0 + dv_data_off[d];
+        uint32_t h = hd[d];
+        int32_t yr = y[0] >> h_sh, yi = y[1] >> h_sh, h_r = dv_i(h), h_i = dv_q(h);
+        int32_t eqr = (yr * h_r + yi * h_i) >> 10;
+        int32_t eqi = (yi * h_r - yr * h_i) >> 10;
+        int32_t t = cpe_r * (eqr + eqi);
+        int32_t xr = t - eqi * cpe_a;
+        int32_t xi = t + eqr * cpe_s;
+        if (xr < 0) cbits[k >> 5] |= 1u << (k & 31u);
         int32_t r = dv_abs(xr) >> 13;
         dv_crel[k] = (uint8_t)(r > 255 ? 255 : r);
-      }
-#endif
-      k += 2700u;
-      if (k >= DV_CODED_BITS) k -= DV_CODED_BITS;
-      if (xi < 0) cbits[k >> 5] |= 1u << (k & 31u);
-#if DV_CHASE
-      {
-        int32_t r = dv_abs(xi) >> 13;
+        k += 2700u;
+        if (k >= DV_CODED_BITS) k -= DV_CODED_BITS;
+        if (xi < 0) cbits[k >> 5] |= 1u << (k & 31u);
+        r = dv_abs(xi) >> 13;
         dv_crel[k] = (uint8_t)(r > 255 ? 255 : r);
+        k += 2700u;
+        if (k >= DV_CODED_BITS) k -= DV_CODED_BITS;
       }
 #endif
-      k += 2700u;
-      if (k >= DV_CODED_BITS) k -= DV_CODED_BITS;
+    } else {
+      for (int d = 0; d < DV_N_DATA; d++) {
+        const int32_t *y = f0 + dv_data_off[d];
+        uint32_t h = hd[d];
+        int32_t yr = y[0] >> h_sh, yi = y[1] >> h_sh, h_r = dv_i(h), h_i = dv_q(h);
+        int32_t eqr = (yr * h_r + yi * h_i) >> 10;
+        int32_t eqi = (yi * h_r - yr * h_i) >> 10;
+        int32_t t = cpe_r * (eqr + eqi);
+        int32_t xr = t - eqi * cpe_a;
+        int32_t xi = t + eqr * cpe_s;
+        if (xr < 0) cbits[k >> 5] |= 1u << (k & 31u);
+        k += 2700u;
+        if (k >= DV_CODED_BITS) k -= DV_CODED_BITS;
+        if (xi < 0) cbits[k >> 5] |= 1u << (k & 31u);
+        k += 2700u;
+        if (k >= DV_CODED_BITS) k -= DV_CODED_BITS;
+      }
     }
     k_sym += 3745u;
     if (k_sym >= DV_CODED_BITS) k_sym -= DV_CODED_BITS;
@@ -842,30 +894,31 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
     if ((w24 >> 12) != dv_golay_parity(w24 & 0xFFFu)) {
       dec = dv_golay_decode12(w24 & 0xFFFu, w24 >> 12);
 #if DV_CHASE
-      const uint8_t *rel24 = dv_crel + b0;
-      if (dec < 0) {
-        dec = dv_golay_chase2(w24, rel24);
-        if (dec >= 0) rx->chase_ok++;
-        else {
-          rx->golay_bad++;
-          dec = (int)(w24 & 0xFFFu);
-        }
-      } else {
-        uint32_t diff = ((uint32_t)dec | (dv_golay_parity((uint32_t)dec) << 12)) ^ w24;
-        if (dv_popcnt12(diff & 0xFFFu) + dv_popcnt12(diff >> 12) >= 3) {
-          int cdec = dv_golay_chase2(w24, rel24);
-          if (cdec >= 0 && cdec != dec) {
-            dec = cdec;
-            rx->chase_ok++;
+      if (use_chase) {
+        const uint8_t *rel24 = dv_crel + b0;
+        if (dec < 0) {
+          dec = dv_golay_chase2(w24, rel24);
+          if (dec >= 0) rx->chase_ok++;
+          else {
+            rx->golay_bad++;
+            dec = (int)(w24 & 0xFFFu);
+          }
+        } else {
+          uint32_t diff = ((uint32_t)dec | (dv_golay_parity((uint32_t)dec) << 12)) ^ w24;
+          if (dv_popcnt12(diff & 0xFFFu) + dv_popcnt12(diff >> 12) >= 3) {
+            int cdec = dv_golay_chase2(w24, rel24);
+            if (cdec >= 0 && cdec != dec) {
+              dec = cdec;
+              rx->chase_ok++;
+            }
           }
         }
-      }
-#else
+      } else
+#endif
       if (dec < 0) {
         rx->golay_bad++;
         dec = (int)(w24 & 0xFFFu);
       }
-#endif
     }
     acc |= (uint32_t)dec << nacc;
     nacc += 12;
