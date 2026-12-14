@@ -85,6 +85,16 @@ for its level, its own audio off.
 - **Run mini-surfssb-e** (Pluto CW 145.750 -30, the sideband 1 kHz under): USB heard the 1 kHz
   tone (AGC gain x3.5), LSB only noise (gain x25-47).
 
+## Frequency stability for WSPR (`mod/fstab.c`)
+
+The receiver tuned 1 kHz under a Pluto carrier on 145.750 (-30), the offset taken from the phase
+of the complex I/Q's lag-1 products summed over 2 s (run mini-13cm-fstab-e, `FX_EARLY` 0): the
+carrier read +1094 to +1103 Hz over four minutes from the FM receiver's start, about +9 Hz in the
+first minute and then +1.5 Hz a minute (0.01 ppm a minute), 2 s readings scattered ~9 Hz. A WSPR
+transmission (110.6 s) on 2 m would drift under 3 Hz once the receiver has run a minute, inside
+what WSPR decoders follow; the Mini sat ~100 Hz (0.7 ppm) above the Pluto, a fixed offset to
+calibrate out. (Run mini-13cm-fstab-d, a cold start, read +1047 to +1073 Hz over 220 s.)
+
 ## FM into a Bluetooth headset (`mod/hsfm.c`)
 
 This is the headset host (`mod/hshost.c`, HFP Audio Gateway) together with `fm_rx.h`:

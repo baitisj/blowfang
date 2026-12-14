@@ -496,6 +496,17 @@ for the Pluto's CW marker there). A `BT_APP` module on `ble.c`'s layer that send
   carrier on, SURF's top read 2404.983-2404.992 MHz at -82 to -91 (SURF's dBm guess,
   `B13_DBM_OFF` 150) over a floor of -119, every sweep for the two minutes; with it off the top
   went back to a steady spur at 2400.224 (-94 to -100).
+- **Frequency stability for WSPR** (`mod/fstab.c`, runs mini-13cm-fstab-b and -e, Pluto CW
+  2405 -10): the carrier's offset from fs/4, taken from the phase between the two 2048-sample
+  halves of each 4096-word grab (x[n] (-j)^n brings fs/4 to DC; ~1340 grabs summed every 2 s,
+  +-1465 Hz unambiguous). With the 2.4 GHz receiver already running 150 s, a weak steady line
+  there (the Pluto's idle LO, ~2404.99892 MHz) read -1084 Hz, sd 15 Hz, no drift over 150 s
+  (-1088 first 30 s, -1085 last 30 s). The moment the Pluto started sending at 2405 the carrier
+  came in ~2.3 kHz higher and slid down ~950 Hz over 4 minutes (still ~10 Hz/min at the end):
+  the Pluto's own warm-up at 2.4 GHz, since nothing changed on the Mini. So the Mini's 13 cm
+  receive drift is under what this bench can see (~0.01 ppm in 2.5 min); a 13 cm WSPR test needs
+  a steadier source than a cold Pluto. The tap writes each burst time-reversed (FSTV thread, run
+  mini-13cm-vid-n); this estimator works inside one burst and reads the same either way.
 - **I/Q estimator** (`-D BR_EST=1`, run mini-btpkthi-f): the block at 0x1CFDC0 already holds
   `btrx_iqtrim`'s set-up (0x23230120) after JieLi's calibration, and once started it stays busy
   (0x1CFDD8 bit 26) while the layer receives: it needs the trim's own loop-back, not a level here.

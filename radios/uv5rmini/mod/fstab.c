@@ -160,6 +160,7 @@ static void fs_13(void) {
   }
 #ifdef FS_13_LO_KHZ
   lo = FS_13_LO_KHZ;                    /* (a bench run's LO from an earlier coarse look: no carrier needed at start) */
+  b13_tune(lo);                         /* (run fstab-d left this out: the LO stayed where the bank scan put it) */
   (void)hz;
   (void)fs_coarse;
 #else
