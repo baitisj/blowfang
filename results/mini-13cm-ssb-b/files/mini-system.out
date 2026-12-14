@@ -1,0 +1,94 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=074 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1389735 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -116,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "074",
+ "mod": "2",
+ "mon": "0",
+ "ms": "1389735",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module b13ssb-b.m5u: 3272 bytes, serial 6B1F62A4, 37 lines
+   running, serial 6B1F62A4
+   module 03:29:57.468: bs usb 1 st 3 pts 7899 late 0 g16 310 pk 5021
+   module 03:29:59.577: bs usb 1 st 3 pts 7899 late 0 g16 658 pk 4095
+   module 03:30:01.685: bs usb 1 st 3 pts 7899 late 0 g16 620 pk 4799
+   module 03:30:03.792: bs usb 1 st 3 pts 7899 late 0 g16 637 pk 4320
+   module 03:30:05.901: bs usb 1 st 3 pts 7899 late 0 g16 650 pk 4945
+   module 03:30:05.901: bs ready
+   module 03:30:28.163: bs usb 1 st 3 pts 7899 late 0 g16 68 pk 41935
+   module 03:30:30.270: bs usb 1 st 3 pts 7899 late 0 g16 73 pk 39756
+   module 03:30:32.477: bs usb 1 st 3 pts 7899 late 0 g16 74 pk 40310
+   module 03:30:34.582: bs usb 1 st 3 pts 7899 late 0 g16 75 pk 39708
+   module 03:30:36.688: bs usb 1 st 3 pts 7899 late 0 g16 76 pk 39126
+   module 03:30:38.794: bs usb 1 st 3 pts 7899 late 0 g16 77 pk 39362
+   module 03:30:40.900: bs lsb 1 st 3 pts 7888 late 0 g16 62 pk 47835
+   module 03:30:43.106: bs lsb 1 st 3 pts 7888 late 0 g16 64 pk 47917
+   module 03:30:45.213: bs lsb 1 st 3 pts 7892 late 0 g16 64 pk 46894
+   module 03:30:47.319: bs lsb 1 st 3 pts 7892 late 0 g16 64 pk 46582
+   module 03:30:49.425: bs lsb 1 st 3 pts 7892 late 0 g16 64 pk 46581
+   module 03:30:51.531: bs lsb 1 st 3 pts 7892 late 0 g16 64 pk 47620
+   module 03:30:53.737: bs usb 0 st 3 pts 7888 late 0 g16 83 pk 34022
+   module 03:30:55.844: bs usb 0 st 3 pts 7892 late 0 g16 91 pk 33494
+   module 03:30:57.950: bs usb 0 st 3 pts 7888 late 0 g16 95 pk 31347
+   module 03:31:00.056: bs usb 0 st 3 pts 7892 late 0 g16 97 pk 30825
+   module 03:31:02.263: bs usb 0 st 3 pts 7892 late 0 g16 100 pk 29567
+   module 03:31:04.369: bs usb 0 st 3 pts 7888 late 0 g16 102 pk 29484
+   module 03:31:06.475: bs lsb 0 st 3 pts 7895 late 0 g16 61 pk 47833
+   module 03:31:08.582: bs lsb 0 st 3 pts 7895 late 0 g16 63 pk 47823
+   module 03:31:10.688: bs lsb 0 st 3 pts 7895 late 0 g16 63 pk 47983
+   module 03:31:12.894: bs lsb 0 st 3 pts 7895 late 0 g16 63 pk 48270
+   module 03:31:15.000: bs lsb 0 st 3 pts 7895 late 0 g16 63 pk 48385
+   module 03:31:17.107: bs lsb 0 st 3 pts 7895 late 0 g16 63 pk 49514
+   module 03:31:19.213: bs usb 1 st 6 pts 7899 late 0 g16 184 pk 15284
+   module 03:31:21.320: bs usb 1 st 6 pts 7895 late 0 g16 212 pk 14103
+   module 03:31:23.526: bs usb 1 st 6 pts 7899 late 0 g16 215 pk 14051
+   module 03:31:25.632: bs usb 1 st 6 pts 7899 late 0 g16 221 pk 12763
+   module 03:31:27.738: bs usb 1 st 6 pts 7899 late 0 g16 231 pk 12714
+   module 03:31:29.844: bs usb 1 st 6 pts 7895 late 0 g16 233 pk 12759
+   module 03:31:31.951: bs lsb 1 st 6 pts 7888 late 0 g16 112 pk 26670
+   module 03:31:34.157: bs lsb 1 st 6 pts 7888 late 0 g16 118 pk 26250
+   module 03:31:36.263: bs lsb 1 st 6 pts 7888 late 0 g16 117 pk 26220
+   module 03:31:38.369: bs lsb 1 st 6 pts 7888 late 0 g16 117 pk 25024
+   module 03:31:40.476: bs lsb 1 st 6 pts 7884 late 0 g16 117 pk 25928
+   module 03:31:42.681: bs lsb 1 st 6 pts 7884 late 0 g16 116 pk 25724
+   module 03:31:44.788: bs usb 0 st 6 pts 7895 late 0 g16 233 pk 10858
+   module 03:31:46.894: bs usb 0 st 6 pts 7892 late 0 g16 271 pk 11408
+   module 03:31:49.000: bs usb 0 st 6 pts 7895 late 0 g16 274 pk 11212
+   module 03:31:51.106: bs usb 0 st 6 pts 7892 late 0 g16 281 pk 10435
+   module 03:31:53.312: bs usb 0 st 6 pts 7895 late 0 g16 297 pk 10132
+   module 03:31:55.419: bs usb 0 st 6 pts 7892 late 0 g16 299 pk 9633
+   module 03:31:57.525: bs lsb 0 st 6 pts 7895 late 0 g16 108 pk 27009
+   module 03:31:59.631: bs lsb 0 st 6 pts 7892 late 0 g16 112 pk 27811
+   module 03:32:01.838: bs lsb 0 st 6 pts 7892 late 0 g16 111 pk 27479
+   module 03:32:03.944: bs lsb 0 st 6 pts 7895 late 0 g16 110 pk 28202
+   module 03:32:06.051: bs lsb 0 st 6 pts 7892 late 0 g16 110 pk 27647
+   module 03:32:08.157: bs lsb 0 st 6 pts 7892 late 0 g16 109 pk 28962
+   module 03:32:08.157: bs end
+MODULE END 00000000 (55 lines of its own, 147.6 s with the upload)
