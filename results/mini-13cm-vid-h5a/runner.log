@@ -1,0 +1,48 @@
+2026-12-14T22:04:57Z job mini-13cm-vid-h5a by fstv, checkout /home/baitisj/blowfang-work/worktrees/inbox-b441bb90d8a4 at b441bb90d8a412b4df2627327242a47283b43bcf
+2026-12-14T22:04:57Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b441bb90d8a4/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-14T22:04:58Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=074 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=5479 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=736 mv=8004 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T22:04:58Z   {
+2026-12-14T22:04:58Z    "bat": "736",
+2026-12-14T22:04:58Z    "batt_mv": 8004,
+2026-12-14T22:04:58Z    "batt_n8": 184,
+2026-12-14T22:04:58Z    "batt_raw": 736,
+2026-12-14T22:04:58Z    "bop": "245",
+2026-12-14T22:04:58Z    "build": 10,
+2026-12-14T22:04:58Z    "bus": "0A",
+2026-12-14T22:04:58Z    "cal": "1",
+2026-12-14T22:04:58Z    "dbm_est": -116,
+2026-12-14T22:04:58Z    "hz": "440850000",
+2026-12-14T22:04:58Z    "icrc": "5607",
+2026-12-14T22:04:58Z    "key": "FF",
+2026-12-14T22:04:58Z    "keys": "none",
+2026-12-14T22:04:58Z    "lcdfault": "0",
+2026-12-14T22:04:58Z    "lv": "074",
+2026-12-14T22:04:58Z    "mod": "4",
+2026-12-14T22:04:58Z    "mon": "0",
+2026-12-14T22:04:58Z    "ms": "5479",
+2026-12-14T22:04:58Z    "mv": "8004",
+2026-12-14T22:04:58Z    "nor": "C46015",
+2026-12-14T22:04:58Z    "pa_most": 180,
+2026-12-14T22:04:58Z    "pam": "B4",
+2026-12-14T22:04:58Z    "ptt": "0",
+2026-12-14T22:04:58Z    "r30": "BFF1",
+2026-12-14T22:04:58Z    "rf": "4829",
+2026-12-14T22:04:58Z    "rf_chip_ok": true,
+2026-12-14T22:04:58Z    "spi": "41BB07FF",
+2026-12-14T22:04:58Z    "spi_id": "83760F",
+2026-12-14T22:04:58Z    "sq": "0",
+2026-12-14T22:04:58Z    "tkf": "0",
+2026-12-14T22:04:58Z    "tune": "1",
+2026-12-14T22:04:58Z    "tx_power_ok": 1,
+2026-12-14T22:04:58Z    "wd": "1C"
+2026-12-14T22:04:58Z   }
+2026-12-14T22:04:58Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=074 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=5479 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=736 mv=8004 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T22:04:58Z step 1 (mini.system) rc=0
+2026-12-14T22:04:58Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b441bb90d8a4/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-14T22:05:10Z   NO MODULE RUNNING: nothing answered the stop
+2026-12-14T22:05:10Z step 2 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
+2026-12-14T22:05:10Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b441bb90d8a4/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-h5a/datv_h5a.m5u 150
+2026-12-14T22:05:12Z step 3 (mini.system) rc=0
+2026-12-14T22:05:58Z step 4 (wait) rc=1 (cancelled)
+2026-12-14T22:05:58Z stopping a background mini.system still running at the job's end
+2026-12-14T22:05:58Z job mini-13cm-vid-h5a cancelled: step 4 (wait): cancelled
