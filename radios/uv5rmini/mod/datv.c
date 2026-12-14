@@ -17,6 +17,11 @@
  *   -D DATV_WORDS=16384    tap burst words (16384 = 2.73 ms = 2.03x packet -> >=1 pkt/grab)
  *   -D DATV_HW_FFT=1       1: use JL_FFT hardware block (with startup self-test & SW fallback)
  *   -D DATV_LCD=1          1: SPI1 DMA strip draw; 0: A->px_put fallback
+ *   -D DATV_DUMP=1         keep each strip's last clean DXT1 payload (+7.7 KB statics) and say them
+ *                          at the end as "datv dx S Q HEX" (strip S, quarter Q: 64 bytes, 128 hex);
+ *                          radios/uv5rmini/tools/fstv_lines.py makes PREFIX-datv.png of them
+ *   -D DATV_DUMP_FRESH_S=0 DATV_DUMP: say only strips decoded in the last N s (0: every strip), so
+ *                          a run stopped from the cable (runner "stop") shows its last step's picture
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 #define DV_COLD __attribute__((minsize))
@@ -42,6 +47,12 @@
 #endif
 #ifndef DATV_LCD
 #define DATV_LCD 1
+#endif
+#ifndef DATV_DUMP
+#define DATV_DUMP 0
+#endif
+#ifndef DATV_DUMP_FRESH_S
+#define DATV_DUMP_FRESH_S 0u
 #endif
 #ifndef DATV_LCD_BAUD
 #define DATV_LCD_BAUD 3
@@ -88,6 +99,34 @@ static uint32_t cap_words;
 static int32_t fft_buf[2 * DV_N_RX] __attribute__((aligned(8))); /* 4 KB JL_FFT scratch */
 static uint16_t strip_px[4 * DV_W] __attribute__((aligned(4)));  /* 1 KB RGB565 strip buffer */
 static dv_rx_t dv_rx;
+#if DATV_DUMP
+static uint8_t dump_dx[DV_STRIPS][DV_PAYLOAD_BYTES];   /* each strip's last CRC-clean DXT1 payload */
+static uint32_t dump_mask, dump_ms[DV_STRIPS];
+
+DV_COLD static void dump_say(void) {
+  static const char hx[] = "0123456789abcdef";
+  uint32_t now = A->ms();
+  for (int sy = 0; sy < DV_STRIPS; sy++) {
+    if (!((dump_mask >> sy) & 1u)) continue;
+    if (DATV_DUMP_FRESH_S && now - dump_ms[sy] > DATV_DUMP_FRESH_S * 1000u) continue;
+    for (int q = 0; q < DV_PAYLOAD_BYTES / 64; q++) {
+      ln_start("datv dx");
+      *lp++ = ' ';
+      lp = mm_int(lp, sy);
+      *lp++ = ' ';
+      lp = mm_int(lp, q);
+      *lp++ = ' ';
+      const uint8_t *b = dump_dx[sy] + 64 * q;
+      for (int i = 0; i < 64; i++) {
+        *lp++ = hx[b[i] >> 4];
+        *lp++ = hx[b[i] & 15];
+      }
+      *lp = 0;
+      ln_end();
+    }
+  }
+}
+#endif
 
 /* ---- Hardware JL_FFT wrapper + startup self-test against dv_fft512_sw ---- */
 static int hw_fft_ok;
@@ -301,6 +340,11 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
         crc_ok++;
         last_cfo = dv_rx.cfo_hz;
         strip_mask |= 1u << dv_rx.strip_y;
+#if DATV_DUMP
+        for (int i = 0; i < DV_PAYLOAD_BYTES; i++) dump_dx[dv_rx.strip_y][i] = dv_rx.pkt[4 + i];
+        dump_mask |= 1u << dv_rx.strip_y;
+        dump_ms[dv_rx.strip_y] = A->ms();
+#endif
         tb0 = t2_now();
         draw_strip(dv_rx.strip_y, dv_rx.pkt + 4);
         t_draw += t2_now() - tb0;
@@ -348,6 +392,9 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   b13_close();
 #if DATV_CPU_MHZ
   cpu_clk_restore(A);
+#endif
+#if DATV_DUMP
+  dump_say();
 #endif
   ln_start("datv end");
   ln_kv("rc", rc);
