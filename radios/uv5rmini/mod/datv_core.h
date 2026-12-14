@@ -428,7 +428,7 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
   int m_end = t_limit >> 2;
   if (m_end + 128 > (nw >> 2)) m_end = (nw >> 2) - 128;
   if (m_end <= m0) return 0;
-  DV_NEED((m_end + 128) << 2);
+  DV_NEED((m0 + 128) << 2);              /* the first window; the rest as the loop reaches it */
   int16_t br[128], bi[128];
   int16_t rq[64];
   int32_t rpr[64], rpi[64];
@@ -454,6 +454,7 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
   int cap_done = 0, cap_mid = m0;
   int32_t cap_pr = pr, cap_pi = pi;
   for (int m = m0 + 1; m < m_end; m++) {
+    if (!(m & 15)) DV_NEED((m + 144) << 2);
     int i0 = (m - 1) & 127, i1 = (m + 63) & 127, i2 = (m + 127) & 127;
     int32_t a0 = br[i0], b0 = bi[i0], a1 = br[i1], b1 = bi[i1];
     pr -= a0 * a1 + b0 * b1;
@@ -490,6 +491,9 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
       cap_pr = cnt_m ? spr : best_pr;
       cap_pi = cnt_m ? spi : best_pi;
       cap_done = 1;
+      /* A strong plateau (0.5 or more) measured 20 places on: the STF is found, and the rest of
+         the window (and its samples' wait on a streaming tap) is not needed */
+      if (best_q >= 512) break;
     }
   }
   *m100 = (best_q * 100) >> 10;
