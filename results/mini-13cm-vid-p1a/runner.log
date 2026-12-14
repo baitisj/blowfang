@@ -1,0 +1,56 @@
+2026-12-14T17:52:41Z job mini-13cm-vid-p1a by fstv, checkout /home/baitisj/blowfang-work/worktrees/inbox-3d81294f7bb7 at 3d81294f7bb75663130efc82f6531a864a8dbd8c
+2026-12-14T17:52:41Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3d81294f7bb7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-14T17:52:41Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06B sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=567209 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T17:52:41Z   {
+2026-12-14T17:52:41Z    "bat": "740",
+2026-12-14T17:52:41Z    "batt_mv": 8047,
+2026-12-14T17:52:41Z    "batt_n8": 185,
+2026-12-14T17:52:41Z    "batt_raw": 740,
+2026-12-14T17:52:41Z    "bop": "245",
+2026-12-14T17:52:41Z    "build": 10,
+2026-12-14T17:52:41Z    "bus": "0A",
+2026-12-14T17:52:41Z    "cal": "1",
+2026-12-14T17:52:41Z    "dbm_est": -121,
+2026-12-14T17:52:41Z    "hz": "440850000",
+2026-12-14T17:52:41Z    "icrc": "5607",
+2026-12-14T17:52:41Z    "key": "FF",
+2026-12-14T17:52:41Z    "keys": "none",
+2026-12-14T17:52:41Z    "lcdfault": "0",
+2026-12-14T17:52:41Z    "lv": "06B",
+2026-12-14T17:52:41Z    "mod": "4",
+2026-12-14T17:52:41Z    "mon": "0",
+2026-12-14T17:52:41Z    "ms": "567209",
+2026-12-14T17:52:41Z    "mv": "8047",
+2026-12-14T17:52:41Z    "nor": "C46015",
+2026-12-14T17:52:41Z    "pa_most": 180,
+2026-12-14T17:52:41Z    "pam": "B4",
+2026-12-14T17:52:41Z    "ptt": "0",
+2026-12-14T17:52:41Z    "r30": "BFF1",
+2026-12-14T17:52:41Z    "rf": "4829",
+2026-12-14T17:52:41Z    "rf_chip_ok": true,
+2026-12-14T17:52:41Z    "spi": "41BB07FF",
+2026-12-14T17:52:41Z    "spi_id": "83760F",
+2026-12-14T17:52:41Z    "sq": "0",
+2026-12-14T17:52:41Z    "tkf": "0",
+2026-12-14T17:52:41Z    "tune": "1",
+2026-12-14T17:52:41Z    "tx_power_ok": 1,
+2026-12-14T17:52:41Z    "wd": "1C"
+2026-12-14T17:52:41Z   }
+2026-12-14T17:52:41Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06B sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=567209 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T17:52:41Z step 1 (mini.system) rc=0
+2026-12-14T17:52:41Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3d81294f7bb7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-14T17:52:53Z   NO MODULE RUNNING: nothing answered the stop
+2026-12-14T17:52:53Z step 2 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
+2026-12-14T17:52:53Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3d81294f7bb7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-p1a/datv_prof.m5u 150
+2026-12-14T17:52:55Z step 3 (mini.system) rc=0
+2026-12-14T17:53:35Z seen /datv ready/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-p1a/mini-system.out
+2026-12-14T17:53:35Z step 4 (wait) rc=0
+2026-12-14T17:53:35Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3d81294f7bb7/tools/pluto_bench.py --as fstv --jeff-ok mini-13cm-vid-p1a datv --hz 2410000000 --gain 0 --amp 0.9 --seconds 60
+outside 70 cm under Jeff's OK, job mini-13cm-vid-p1a: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB) since Jeff 2026-12-14 08:48Z ("Let's change the rules": the FSTV picture only reached a few inches at -10)
+datv: color card, OFDM+Golay+DXT1, 1488 frames of 40.32 ms, 67.4 s on 2410000000 Hz (LO 2410000000.0), gain 0.0 dB, amp 0.9 (+5.1 dB), clip 2 x RMS, RF on
+start 17:53:36Z
+end 17:54:43Z: 67.4 s of signal in 67.3 s (kept up)
+2026-12-14T17:54:43Z step 5 (pluto) rc=0
+2026-12-14T17:54:43Z seen /datv end/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-p1a/mini-system.out
+2026-12-14T17:54:43Z step 6 (wait) rc=0
+2026-12-14T17:54:43Z job mini-13cm-vid-p1a done
