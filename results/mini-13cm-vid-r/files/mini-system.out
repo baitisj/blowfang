@@ -1,0 +1,57 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=076 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=4889424 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -115,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "076",
+ "mod": "2",
+ "mon": "0",
+ "ms": "4889424",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module fstvsp.m5u: 8312 bytes, serial 6B1F3E4A, 89 lines
+   running, serial 6B1F3E4A
+   module 00:55:18.340: vid speed pre loop200k=59 cap8=20 stat512=20 amf=50 am=47 s=0
+   module 00:55:19.043: vid speed rf loop200k=59 cap8=20 stat512=20 amf=50 am=47 s=0
+   module 00:55:19.144: vid ready khz=2410000 lo=2408500 words=11904 ram=47928 mode=am
+   module 00:55:19.244: vid grab n=11904 ok=1 tk=93 mi=-77 mq=77 ri=13 rq=13
+   module 00:55:19.345: vid sync b=-1 ok=0 z=12 snr=0 tip=16426 blk=16415 nz=146 lines=31 vl=22 edge=4096 fr=50 sy=3
+   module 00:55:22.254: vid fps=0 lock=1 z=71 bursts=43 anchors=3 per=199644 fr=50
+   module 00:55:24.262: vid fps=0 lock=1 z=61 bursts=71 anchors=4 per=199644 fr=50
+   module 00:55:26.873: vid fps=0 lock=1 z=76 bursts=112 anchors=5 per=199644 fr=49
+   module 00:55:35.307: vid fps=0 lock=1 z=61 bursts=252 anchors=6 per=199644 fr=50
+   module 00:55:37.717: vid fps=0 lock=1 z=63 bursts=289 anchors=7 per=199644 fr=50
+   module 00:55:40.127: vid fps=0 lock=1 z=63 bursts=327 anchors=8 per=199644 fr=50
+   module 00:55:43.440: vid fps=5 lock=1 z=63 bursts=379 anchors=9 per=199644 fr=50
+   module 00:55:44.344: vid fps=0 lock=1 z=66 bursts=392 anchors=10 per=199632 fr=50
+   module 00:55:50.770: vid fps=0 lock=1 z=60 bursts=498 anchors=11 per=199632 fr=50
+   module 00:55:54.184: vid fps=0 lock=1 z=61 bursts=551 anchors=12 per=199632 fr=50
+   module 00:55:56.492: vid fps=0 lock=1 z=60 bursts=587 anchors=13 per=199632 fr=50
+   module 00:55:57.295: vid fps=0 lock=1 z=62 bursts=598 anchors=14 per=199632 fr=50
+   module 00:55:59.404: vid end rc=0
+MODULE END 00000000 (18 lines of its own, 85.3 s with the upload)
