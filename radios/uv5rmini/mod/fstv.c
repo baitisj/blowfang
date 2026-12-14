@@ -99,6 +99,14 @@
 #define VID_LCD_BAUD 3                   /* SPI1 divider while the DMA sends: clock / (n + 1); the image keeps 7
                                             (48 MHz / 8 = 6 MHz); the panel (ST7735S) is rated to 15 MHz */
 #endif
+#ifndef VID_STRIPS
+#define VID_STRIPS 10                    /* live: picture strips a frame, VID_STRIP_LINES lines apart from line
+                                            FV_FIRST - 2 (8 x 30 needs bursts of 31+ lines; round 4's code leaves
+                                            ~25.6, run r4ad 12-14: a black row a strip at 8 x 30) */
+#endif
+#define VID_STRIP_LINES ((FV_LAST - FV_FIRST + 1 + VID_STRIPS - 1) / VID_STRIPS)
+#define VID_STRIP_ALL ((uint16_t)((1u << VID_STRIPS) - 1u))
+#define VID_STRIP_LINE(k) ((k) == 0 ? 1u : (uint32_t)(FV_FIRST - 2) + (uint32_t)VID_STRIP_LINES * (uint32_t)((k) - 1))
 #ifndef VID_STRIDE
 #define VID_STRIDE 1                     /* live: 8-bit frame todo mask picking soonest unvisited strip (every
                                             strip updated once a frame with minimal wait); 0: VID_RECENT FIFO */
@@ -146,6 +154,24 @@
 #ifndef VID_WAIT_S
 #define VID_WAIT_S 0u                    /* after "vid ready" (one noise grab said), before the work:
                                             the time a bench job's Pluto needs for its ID */
+#endif
+
+#ifndef VID_ARM
+#define VID_ARM 0                        /* 1 (mode 2, --level 3): armed for a hands-on run with the
+                                            cable out (Jeff 2026-12-13: "Make it so I can unplug the
+                                            cable before I press the button -- maybe wait for a
+                                            transmission from the Mini"). The screen says PULL CABLE /
+                                            THEN PRESS UP with the backlight flashing; UP sends the cue
+                                            (AG7EW in Morse at pa 1 on 440.850, for the bench's
+                                            `pluto cue`), then the picture runs VID_RUN_S; after it
+                                            PLUG CABLE / THEN PRESS UP before the last lines. EXIT, or
+                                            VID_ARM_S with no UP, ends it with nothing sent. */
+#endif
+#ifndef VID_ARM_S
+#define VID_ARM_S 1500u                  /* the longest wait for each UP */
+#endif
+#if VID_ARM && (VID_MODE != 2 || MM_NEED_LEVEL < 3)
+#error "VID_ARM needs VID_MODE 2 and --level 3 (the cue uses tx_on)"
 #endif
 
 static const mm_api_t *A;
@@ -764,6 +790,81 @@ FV_COLD static void status(const char *s) {
   A->px_end();
 }
 
+#if VID_ARM
+/* ---- armed with the cable out (as miccodec.c): the backlight (PB7) flashes while a step waits
+ * for UP (the screen says so), and the cue tells the bench's Pluto the key
+ * came: AG7EW in Morse, an 800 Hz tone on FM at pa 1 on 440.850, where `pluto cue` listens ---- */
+#define ARM_PB (*(volatile uint32_t *)0x1E5040u)
+#define ARM_BL (1u << 7)
+#define CUE_HZ 440850000u
+#define CUE_WORD 8260u                   /* 0x71: 800 Hz */
+#define CUE_ON 0xBC00u
+#define CUE_UNIT_MS 48u
+#define CUE_PA 1u
+#define CUE_N 52                         /* AG7EW in units of CUE_UNIT_MS, first in bit 0, 1 = tone:
+                                            dit 1, dah 3, 1 off after each element, 2 more a letter */
+static const uint32_t CUE_UNITS[2] = {0x5771771Du, 0x0001DD11u};
+
+FV_COLD static void arm_show(const char *a, const char *b, const char *c) {
+  const char *l[4] = {"FSTV MOUSE", a, b, c};
+  A->lines(l, 4);
+}
+
+/* -> 1 UP pressed and let go, 0 EXIT, VID_ARM_S gone or the cable's stop. UP, not MENU: MENU
+   held a second is image 10's launcher, which stops the module (Jeff's first try, 12-14 04:3xZ) */
+FV_COLD static int arm_key(void) {
+  uint32_t t0 = A->ms(), bl = ARM_PB & ARM_BL, n = 0;
+  int down = 0, rc = 0;
+  while (A->ms() - t0 < VID_ARM_S * 1000u) {
+    uint32_t k = A->keys() & 0xFFu;
+    if (k == MM_KEY_EXIT || A->poll()) break;
+    if (k == MM_KEY_UP) down = 1;
+    else if (down && k == MM_KEY_NONE) {
+      rc = 1;
+      break;
+    }
+    if (++n % 15u == 0) ARM_PB ^= ARM_BL;       /* 300 ms on, 300 ms off */
+    A->delay_us(20000);
+  }
+  ARM_PB = (ARM_PB & ~ARM_BL) | bl;
+  return rc;
+}
+
+/* before the 13 cm side opens: UP with the cable out, then the cue. -> 1 go on, 0 not started */
+__attribute__((noinline)) FV_COLD static int arm_start(void) {
+  int on;
+  ln_start("vid armed");
+  ln_kv("bat", (int32_t)(A->level >= 4 ? A->batt() : 0));
+  ln_end();
+  arm_show("PULL CABLE", "THEN PRESS", "UP");
+  if (!arm_key()) {
+    arm_show("NOT STARTED", "", "");
+    return 0;
+  }
+  arm_show("SENDING CUE", "AG7EW 70CM", "");
+  A->tune(CUE_HZ, 1);
+  A->fd_write(0x71, CUE_WORD);
+  A->fd_write(0x70, 0);
+  on = A->tx_on(8000, CUE_PA);
+  if (!on) {
+    for (int i = -4; i < CUE_N; i++) {          /* 4 units of carrier first */
+      uint32_t t0 = A->ms();
+      A->fd_write(0x70, i >= 0 && (CUE_UNITS[i >> 5] >> (i & 31) & 1u) ? CUE_ON : 0);
+      while (A->ms() - t0 < CUE_UNIT_MS) A->delay_us(1000);
+    }
+    A->fd_write(0x70, 0);
+    A->tx_off();
+  }
+  A->fd_write(0x71, 0);
+  A->tune(CUE_HZ, 1);
+  ln_start("vid cue");
+  ln_kv("rc", on);
+  ln_end();
+  arm_show("CUE SENT", "WAIT FOR", "THE MOUSE");
+  return 1;
+}
+#endif
+
 FV_COLD static char *put_khz(char *p, uint32_t khz) {      /* 2410000 -> "2410.0" */
   p = mm_int(p, (int32_t)(khz / 1000u));
   *p++ = '.';
@@ -782,7 +883,7 @@ FV_COLD static int run_live(void) {
   int strips_done = 0, d_r0 = FV_H, d_r1 = -1;
   uint32_t d_ticks = 0;                  /* the last draw's T2 ticks */
 #if VID_STRIDE
-  uint8_t todo = 0xFFu;                  /* bit (k - 1): picture strips 1..8 still to grab this frame */
+  uint16_t todo = VID_STRIP_ALL;         /* bit (k - 1): picture strips 1..VID_STRIPS still to grab this frame */
 #else
   int8_t last_strips[VID_RECENT];
   for (int j = 0; j < VID_RECENT; j++) last_strips[j] = -1;
@@ -847,8 +948,8 @@ FV_COLD static int run_live(void) {
       }
     }
     if (frozen || hold) continue;
-    /* where the next burst goes: strip 0 from line 1 (to see the V-sync), strips 1-8 from line
-       18 + 30 (k - 1). */
+    /* where the next burst goes: strip 0 from line 1 (to see the V-sync), strips 1-VID_STRIPS from line
+       FV_FIRST - 2 + VID_STRIP_LINES (k - 1). */
     int prev_r0 = FV_H, prev_r1 = -1;
     if (have_phi) {
       uint32_t now = t2_now() << 8, target = 0;
@@ -862,25 +963,25 @@ FV_COLD static int run_live(void) {
       int32_t lead = 3 * 256 + (!use_ovl && d_r1 >= d_r0 ? (int32_t)(d_ticks + 1u) * 256 : 0);
       int pick = 0;
 #if VID_STRIDE
-      if (!todo) todo = 0xFFu;
+      if (!todo) todo = VID_STRIP_ALL;
       int need_anchor = (int32_t)(now - last_anchor) >= VID_ANCHOR_FIELDS * (int32_t)TQ_FIELD;
-      for (int k = need_anchor ? 0 : 1; k < 9; k++) {
+      for (int k = need_anchor ? 0 : 1; k <= VID_STRIPS; k++) {
         if (k > 0 && !(todo & (1u << (k - 1)))) continue;
-        uint32_t sl = k == 0 ? 1u : 18u + 30u * (uint32_t)(k - 1);
+        uint32_t sl = VID_STRIP_LINE(k);
         uint32_t tg = phi + (sl - 2u) * TQ_LINE;
         int32_t a = (int32_t)(tg - now);
         while (a < lead) a += (int32_t)per, tg += per;
         while (a >= (int32_t)per + lead) a -= (int32_t)per, tg -= per;
         if (a < ahead) ahead = a, target = tg, pick = k;
       }
-      if (pick > 0) todo &= (uint8_t)~(1u << (pick - 1));
+      if (pick > 0) todo &= (uint16_t)~(1u << (pick - 1));
 #else
-      for (int k = 0; k < 9; k++) {
+      for (int k = 0; k <= VID_STRIPS; k++) {
         int recent = 0;
         for (int j = 0; j < VID_RECENT; j++) recent |= last_strips[j] == k;
         if (recent) continue;
         if (k == 0 && (int32_t)(now - last_anchor) < VID_ANCHOR_FIELDS * (int32_t)TQ_FIELD) continue;
-        uint32_t sl = k == 0 ? 1u : 18u + 30u * (uint32_t)(k - 1);
+        uint32_t sl = VID_STRIP_LINE(k);
         uint32_t tg = phi + (sl - 2u) * TQ_LINE;
         int32_t a = (int32_t)(tg - now);
         while (a < lead) a += (int32_t)per, tg += per;
@@ -891,7 +992,7 @@ FV_COLD static int run_live(void) {
       last_strips[0] = (int8_t)pick;
 #endif
       strip = pick;
-      uint32_t start_line = strip == 0 ? 1u : 18u + 30u * (uint32_t)(strip - 1);
+      uint32_t start_line = VID_STRIP_LINE(strip);
       if (d_r1 >= d_r0) {
         if (use_ovl) {
           prev_r0 = d_r0, prev_r1 = d_r1;
@@ -1070,7 +1171,7 @@ FV_COLD static int run_live(void) {
         d_r0 = FV_H, d_r1 = -1;
       }
       t_draw += t2_now() - tb0;
-      if (have_phi && strip != 0 && ++strips_done >= 8) {   /* a frame: the 8 picture strips' worth */
+      if (have_phi && strip != 0 && ++strips_done >= VID_STRIPS) {   /* a frame: all picture strips' worth */
         strips_done = 0, frames++;
         fv_levels32_fast(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
       }
@@ -1257,6 +1358,9 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   speed("clk");
 #endif
 #endif
+#if VID_ARM
+  if (!arm_start()) return -3;
+#endif
   b13_open();
   b13_tune(VID_KHZ - FV_IF / 1000u);
 #if VID_SPEED
@@ -1303,6 +1407,11 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   ln_kv("spin", lcd_dma_n ? (int32_t)(lcd_dma_spin / lcd_dma_n) : 0);
   ln_kv("bad", lcd_dma_bad);
   ln_end();
+#endif
+#if VID_ARM
+  arm_show("DONE", "PLUG CABLE", "THEN PRESS UP");
+  arm_key();
+  arm_show("DONE", "", "");
 #endif
   ln_start("vid end");
   ln_kv("rc", rc);
