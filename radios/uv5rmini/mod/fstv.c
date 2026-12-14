@@ -132,6 +132,24 @@
                                             the time a bench job's Pluto needs for its ID */
 #endif
 
+#ifndef VID_ARM
+#define VID_ARM 0                        /* 1 (mode 2, --level 3): armed for a hands-on run with the
+                                            cable out (Jeff 2026-12-13: "Make it so I can unplug the
+                                            cable before I press the button -- maybe wait for a
+                                            transmission from the Mini"). The screen says PULL CABLE /
+                                            THEN MENU with the backlight flashing; MENU sends the cue
+                                            (AG7EW in Morse at pa 1 on 440.850, for the bench's
+                                            `pluto cue`), then the picture runs VID_RUN_S; after it
+                                            PLUG CABLE / THEN MENU before the last lines. EXIT, or
+                                            VID_ARM_S with no MENU, ends it with nothing sent. */
+#endif
+#ifndef VID_ARM_S
+#define VID_ARM_S 1500u                  /* the longest wait for each MENU */
+#endif
+#if VID_ARM && (VID_MODE != 2 || MM_NEED_LEVEL < 3)
+#error "VID_ARM needs VID_MODE 2 and --level 3 (the cue uses tx_on)"
+#endif
+
 static const mm_api_t *A;
 #define B13_API A
 #include "bt13_rx.h"
@@ -645,6 +663,72 @@ FV_COLD static void status(const char *s) {
   A->px_end();
 }
 
+#if VID_ARM
+/* ---- armed with the cable out (as miccodec.c): the backlight (PB7) flashes while a step waits
+ * for MENU (the line under the picture says which), and the cue tells the bench's Pluto the key
+ * came: AG7EW in Morse, an 800 Hz tone on FM at pa 1 on 440.850, where `pluto cue` listens ---- */
+#define ARM_PB (*(volatile uint32_t *)0x1E5040u)
+#define ARM_BL (1u << 7)
+#define CUE_HZ 440850000u
+#define CUE_WORD 8260u                   /* 0x71: 800 Hz */
+#define CUE_ON 0xBC00u
+#define CUE_UNIT_MS 48u
+#define CUE_PA 1u
+#define CUE_N 52                         /* AG7EW in units of CUE_UNIT_MS, first in bit 0, 1 = tone:
+                                            dit 1, dah 3, 1 off after each element, 2 more a letter */
+static const uint32_t CUE_UNITS[2] = {0x5771771Du, 0x0001DD11u};
+
+/* -> 1 MENU pressed and let go, 0 EXIT, VID_ARM_S gone or the cable's stop */
+FV_COLD static int arm_menu(const char *what) {
+  uint32_t t0 = A->ms(), bl = ARM_PB & ARM_BL, n = 0;
+  int down = 0, rc = 0;
+  status(what);
+  while (A->ms() - t0 < VID_ARM_S * 1000u) {
+    uint32_t k = A->keys() & 0xFFu;
+    if (k == MM_KEY_EXIT || A->poll()) break;
+    if (k == MM_KEY_MENU) down = 1;
+    else if (down && k == MM_KEY_NONE) {
+      rc = 1;
+      break;
+    }
+    if (++n % 15u == 0) ARM_PB ^= ARM_BL;       /* 300 ms on, 300 ms off */
+    A->delay_us(20000);
+  }
+  ARM_PB = (ARM_PB & ~ARM_BL) | bl;
+  return rc;
+}
+
+/* before the 13 cm side opens: MENU with the cable out, then the cue. -> 1 go on, 0 not started */
+__attribute__((noinline)) FV_COLD static int arm_start(void) {
+  int on;
+  ln_start("vid armed");
+  ln_kv("bat", (int32_t)(A->level >= 4 ? A->batt() : 0));
+  ln_end();
+  if (!arm_menu("PULL CABLE THEN MENU")) return 0;
+  status("CUE AG7EW 70CM");
+  A->tune(CUE_HZ, 1);
+  A->fd_write(0x71, CUE_WORD);
+  A->fd_write(0x70, 0);
+  on = A->tx_on(8000, CUE_PA);
+  if (!on) {
+    for (int i = -4; i < CUE_N; i++) {          /* 4 units of carrier first */
+      uint32_t t0 = A->ms();
+      A->fd_write(0x70, i >= 0 && (CUE_UNITS[i >> 5] >> (i & 31) & 1u) ? CUE_ON : 0);
+      while (A->ms() - t0 < CUE_UNIT_MS) A->delay_us(1000);
+    }
+    A->fd_write(0x70, 0);
+    A->tx_off();
+  }
+  A->fd_write(0x71, 0);
+  A->tune(CUE_HZ, 1);
+  ln_start("vid cue");
+  ln_kv("rc", on);
+  ln_end();
+  status("WAIT FOR THE MOUSE");
+  return 1;
+}
+#endif
+
 FV_COLD static char *put_khz(char *p, uint32_t khz) {      /* 2410000 -> "2410.0" */
   p = mm_int(p, (int32_t)(khz / 1000u));
   *p++ = '.';
@@ -998,6 +1082,9 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   speed("clk");
 #endif
 #endif
+#if VID_ARM
+  if (!arm_start()) return -3;
+#endif
   b13_open();
   b13_tune(VID_KHZ - FV_IF / 1000u);
 #if VID_SPEED
@@ -1044,6 +1131,10 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   ln_kv("spin", lcd_dma_n ? (int32_t)(lcd_dma_spin / lcd_dma_n) : 0);
   ln_kv("bad", lcd_dma_bad);
   ln_end();
+#endif
+#if VID_ARM
+  arm_menu("PLUG CABLE THEN MENU");
+  status("DONE");
 #endif
   ln_start("vid end");
   ln_kv("rc", rc);
