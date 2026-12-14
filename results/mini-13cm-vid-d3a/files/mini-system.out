@@ -1,0 +1,98 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=066 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1553728 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=729 mv=7927 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "729",
+ "batt_mv": 7927,
+ "batt_n8": 182,
+ "batt_raw": 729,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -123,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "066",
+ "mod": "2",
+ "mon": "0",
+ "ms": "1553728",
+ "mv": "7927",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+NO MODULE RUNNING: nothing answered the stop
+module datv.m5u: 10096 bytes, serial 6B200CE7, 108 lines
+   running, serial 6B200CE7
+   module 15:36:56.508: datv fft hw=1 rc=0 bin=37 us=126 hw_re=524282 sw_re=524051
+   module 15:36:56.909: datv ready khz=2410000 lo=2408500 words=16384 ram=72552 hwfft=1 mhz=120
+   module 15:37:07.136: datv fps=11 bursts=102 stf=108 crc=71 cov=24 m=79 cfo=-3195 gbad=211 grab=278 dsp=1632 draw=68
+   module 15:37:09.142: datv fps=11 bursts=199 stf=211 crc=139 cov=24 m=80 cfo=-3084 gbad=451 grab=264 dsp=1553 draw=65
+   module 15:37:11.148: datv fps=11 bursts=296 stf=313 crc=209 cov=26 m=77 cfo=-3407 gbad=612 grab=265 dsp=1542 draw=67
+   module 15:37:13.154: datv fps=11 bursts=394 stf=414 crc=276 cov=24 m=77 cfo=-3132 gbad=780 grab=267 dsp=1535 draw=64
+   module 15:37:15.159: datv fps=11 bursts=491 stf=516 crc=344 cov=24 m=76 cfo=-3078 gbad=959 grab=264 dsp=1542 draw=65
+   module 15:37:17.165: datv fps=11 bursts=589 stf=617 crc=410 cov=21 m=80 cfo=-3630 gbad=1169 grab=267 dsp=1534 draw=63
+   module 15:37:19.070: datv fps=10 bursts=686 stf=719 crc=471 cov=26 m=76 cfo=-3542 gbad=1441 grab=265 dsp=1542 draw=58
+   module 15:37:21.076: datv fps=10 bursts=783 stf=821 crc=536 cov=26 m=75 cfo=-3295 gbad=1609 grab=265 dsp=1541 draw=62
+   module 15:37:23.082: datv fps=11 bursts=880 stf=923 crc=606 cov=25 m=75 cfo=-3161 gbad=1735 grab=265 dsp=1540 draw=67
+   module 15:37:25.088: datv fps=10 bursts=978 stf=1025 crc=671 cov=26 m=79 cfo=-3487 gbad=1952 grab=267 dsp=1545 draw=62
+   module 15:37:27.094: datv fps=11 bursts=1073 stf=1128 crc=740 cov=23 m=81 cfo=-3356 gbad=2129 grab=259 dsp=1544 draw=66
+   module 15:37:29.099: datv fps=10 bursts=1170 stf=1229 crc=804 cov=22 m=79 cfo=-3624 gbad=2327 grab=264 dsp=1529 draw=61
+   module 15:37:31.105: datv fps=11 bursts=1268 stf=1331 crc=873 cov=24 m=78 cfo=-3124 gbad=2529 grab=267 dsp=1546 draw=66
+   module 15:37:33.111: datv fps=11 bursts=1365 stf=1432 crc=943 cov=21 m=81 cfo=-3447 gbad=2799 grab=265 dsp=1530 draw=67
+   module 15:37:35.117: datv fps=12 bursts=1463 stf=1533 crc=1015 cov=24 m=78 cfo=-3556 gbad=2977 grab=267 dsp=1535 draw=69
+   module 15:37:37.122: datv fps=10 bursts=1561 stf=1634 crc=1080 cov=23 m=81 cfo=-3413 gbad=3193 grab=267 dsp=1535 draw=62
+   module 15:37:39.128: datv fps=10 bursts=1660 stf=1734 crc=1145 cov=23 m=79 cfo=-3441 gbad=3482 grab=270 dsp=1528 draw=62
+   module 15:37:41.134: datv fps=10 bursts=1755 stf=1838 crc=1207 cov=24 m=79 cfo=-3602 gbad=3766 grab=259 dsp=1555 draw=59
+   module 15:37:43.139: datv fps=11 bursts=1852 stf=1939 crc=1276 cov=21 m=75 cfo=-3573 gbad=3862 grab=264 dsp=1531 draw=66
+   module 15:37:45.145: datv fps=12 bursts=1950 stf=2039 crc=1350 cov=24 m=77 cfo=-3645 gbad=4030 grab=267 dsp=1523 draw=71
+   module 15:37:47.151: datv fps=10 bursts=2048 stf=2141 crc=1413 cov=23 m=78 cfo=-3207 gbad=4264 grab=267 dsp=1547 draw=60
+   module 15:37:49.157: datv fps=12 bursts=2142 stf=2243 crc=1487 cov=23 m=76 cfo=-3733 gbad=4416 grab=256 dsp=1528 draw=71
+   module 15:37:51.162: datv fps=11 bursts=2241 stf=2344 crc=1554 cov=22 m=81 cfo=-3690 gbad=4576 grab=270 dsp=1540 draw=64
+   module 15:37:53.168: datv fps=11 bursts=2339 stf=2445 crc=1621 cov=23 m=81 cfo=-3315 gbad=4757 grab=267 dsp=1535 draw=64
+   module 15:37:55.073: datv fps=10 bursts=2436 stf=2546 crc=1684 cov=25 m=79 cfo=-3410 gbad=4990 grab=264 dsp=1532 draw=60
+   module 15:37:57.079: datv fps=10 bursts=2533 stf=2648 crc=1748 cov=23 m=77 cfo=-3802 gbad=5143 grab=265 dsp=1541 draw=61
+   module 15:37:59.085: datv fps=13 bursts=2630 stf=2749 crc=1826 cov=28 m=79 cfo=-3802 gbad=5341 grab=264 dsp=1531 draw=75
+   module 15:38:01.091: datv fps=12 bursts=2726 stf=2850 crc=1898 cov=23 m=80 cfo=-3504 gbad=5452 grab=262 dsp=1529 draw=69
+   module 15:38:03.096: datv fps=11 bursts=2821 stf=2955 crc=1966 cov=24 m=78 cfo=-3645 gbad=5634 grab=259 dsp=1568 draw=65
+   module 15:38:05.102: datv fps=10 bursts=2918 stf=3055 crc=2030 cov=23 m=79 cfo=-3267 gbad=5856 grab=264 dsp=1522 draw=61
+   module 15:38:07.108: datv fps=11 bursts=3013 stf=3158 crc=2096 cov=25 m=80 cfo=-3407 gbad=6154 grab=259 dsp=1546 draw=63
+   module 15:38:09.114: datv fps=10 bursts=3112 stf=3258 crc=2161 cov=23 m=84 cfo=-3705 gbad=6407 grab=270 dsp=1528 draw=62
+   module 15:38:11.120: datv fps=10 bursts=3211 stf=3359 crc=2225 cov=22 m=74 cfo=-3642 gbad=6601 grab=270 dsp=1538 draw=61
+   module 15:38:13.126: datv fps=11 bursts=3309 stf=3459 crc=2291 cov=22 m=85 cfo=-3773 gbad=6795 grab=267 dsp=1523 draw=63
+   module 15:38:15.132: datv fps=10 bursts=3404 stf=3562 crc=2355 cov=25 m=53 cfo=-3479 gbad=7123 grab=259 dsp=1548 draw=61
+   module 15:38:17.138: datv fps=10 bursts=3501 stf=3664 crc=2420 cov=24 m=74 cfo=-3467 gbad=7264 grab=265 dsp=1539 draw=62
+   module 15:38:19.143: datv fps=10 bursts=3596 stf=3767 crc=2484 cov=22 m=77 cfo=-3939 gbad=7400 grab=259 dsp=1548 draw=61
+   module 15:38:21.149: datv fps=11 bursts=3694 stf=3868 crc=2550 cov=23 m=78 cfo=-3544 gbad=7653 grab=267 dsp=1534 draw=63
+   module 15:38:23.155: datv fps=11 bursts=3792 stf=3970 crc=2616 cov=24 m=76 cfo=-3642 gbad=7871 grab=267 dsp=1547 draw=63
+   module 15:38:25.160: datv fps=10 bursts=3891 stf=4071 crc=2678 cov=25 m=76 cfo=-3556 gbad=8063 grab=270 dsp=1537 draw=59
+   module 15:38:27.166: datv fps=11 bursts=3990 stf=4171 crc=2746 cov=25 m=75 cfo=-3627 gbad=8266 grab=270 dsp=1528 draw=65
+   module 15:38:29.072: datv fps=11 bursts=4086 stf=4272 crc=2813 cov=23 m=80 cfo=-3453 gbad=8459 grab=262 dsp=1527 draw=64
+   module 15:38:31.078: datv fps=12 bursts=4183 stf=4374 crc=2886 cov=25 m=77 cfo=-3753 gbad=8631 grab=264 dsp=1544 draw=70
+   module 15:38:33.084: datv fps=11 bursts=4282 stf=4474 crc=2954 cov=22 m=76 cfo=-3567 gbad=8851 grab=270 dsp=1529 draw=65
+   module 15:38:35.090: datv fps=10 bursts=4381 stf=4575 crc=3016 cov=21 m=79 cfo=-3696 gbad=9072 grab=270 dsp=1538 draw=59
+   module 15:38:37.096: datv fps=11 bursts=4478 stf=4676 crc=3084 cov=24 m=72 cfo=-3776 gbad=9306 grab=264 dsp=1528 draw=65
+   module 15:38:39.102: datv fps=11 bursts=4575 stf=4777 crc=3152 cov=24 m=79 cfo=-4074 gbad=9460 grab=265 dsp=1532 draw=65
+   module 15:38:41.107: datv fps=10 bursts=4674 stf=4879 crc=3216 cov=24 m=77 cfo=-3936 gbad=9628 grab=270 dsp=1550 draw=61
+   module 15:38:43.112: datv fps=5 bursts=4771 stf=4979 crc=3247 cov=21 m=92 cfo=-3879 gbad=13875 grab=265 dsp=1568 draw=29
+   module 15:38:45.117: datv fps=0 bursts=4867 stf=5079 crc=3247 cov=0 m=93 cfo=-3879 gbad=21332 grab=262 dsp=1603 draw=0
+   module 15:38:47.124: datv fps=0 bursts=5115 stf=5109 crc=3247 cov=0 m=31 cfo=-3879 gbad=23534 grab=677 dsp=1148 draw=0
+   module 15:38:49.133: datv fps=0 bursts=5411 stf=5117 crc=3247 cov=0 m=30 cfo=-3879 gbad=24115 grab=808 dsp=1011 draw=0
+   module 15:38:51.140: datv fps=0 bursts=5706 stf=5126 crc=3247 cov=0 m=27 cfo=-3879 gbad=24797 grab=805 dsp=1020 draw=0
+   module 15:38:53.147: datv fps=0 bursts=5996 stf=5137 crc=3247 cov=0 m=27 cfo=-3879 gbad=25673 grab=792 dsp=1028 draw=0
+   module 15:38:55.156: datv fps=0 bursts=6291 stf=5146 crc=3247 cov=0 m=25 cfo=-3879 gbad=26379 grab=805 dsp=1019 draw=0
+   module 15:38:55.156: datv end rc=0 crc=3247
+MODULE END 00000000 (58 lines of its own, 168.0 s with the upload)

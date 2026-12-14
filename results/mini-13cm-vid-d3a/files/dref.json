@@ -1,0 +1,9 @@
+{
+ "samples": 600000,
+ "fs": 3000000,
+ "packets": 148,
+ "crc_ok": 148,
+ "strips_got": 30,
+ "golay_bad": 0,
+ "cfo_hz": 7.791106464991807
+}
