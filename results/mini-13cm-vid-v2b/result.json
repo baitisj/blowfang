@@ -1,12 +1,43 @@
 {
  "id": "mini-13cm-vid-v2b",
- "status": "running",
- "since": "2026-12-14T22:33:09Z",
+ "who": "fstv",
+ "started": "2026-12-14T22:33:11Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T22:33:11Z",
+   "ended": "2026-12-14T22:33:11Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T22:33:11Z",
+   "ended": "2026-12-14T22:33:18Z",
+   "rc": 1,
+   "why": "NO MODULE RUN: no answer to BFML 00F0 in 3 tries: no arena image on the cable?"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b441bb90d8a4",
+ "head": "b441bb90d8a412b4df2627327242a47283b43bcf",
+ "reason": "step 2 (mini.system): NO MODULE RUN: no answer to BFML 00F0 in 3 tries: no arena image on the cable?",
+ "ended": "2026-12-14T22:33:18Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8036 mV (reading 739 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 739,
+   "n8": 184,
+   "mv": 8036
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "30cb4f15c020ef80870bb48c54bebd0e7b3534b5",
   "path": "jobs/mini-13cm-vid-v2b"
  },
  "runner_commit": "b441bb90d8a412b4df2627327242a47283b43bcf",
- "updated": "2026-12-14T22:33:09Z"
+ "updated": "2026-12-14T22:33:18Z"
 }

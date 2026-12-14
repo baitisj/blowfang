@@ -1,0 +1,45 @@
+2026-12-14T22:33:11Z job mini-13cm-vid-v2b by fstv, checkout /home/baitisj/blowfang-work/worktrees/inbox-b441bb90d8a4 at b441bb90d8a412b4df2627327242a47283b43bcf
+2026-12-14T22:33:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b441bb90d8a4/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-14T22:33:11Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=097 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=868889 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=739 mv=8036 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T22:33:11Z   {
+2026-12-14T22:33:11Z    "bat": "739",
+2026-12-14T22:33:11Z    "batt_mv": 8036,
+2026-12-14T22:33:11Z    "batt_n8": 184,
+2026-12-14T22:33:11Z    "batt_raw": 739,
+2026-12-14T22:33:11Z    "bop": "245",
+2026-12-14T22:33:11Z    "build": 10,
+2026-12-14T22:33:11Z    "bus": "0A",
+2026-12-14T22:33:11Z    "cal": "1",
+2026-12-14T22:33:11Z    "dbm_est": -99,
+2026-12-14T22:33:11Z    "hz": "440850000",
+2026-12-14T22:33:11Z    "icrc": "5607",
+2026-12-14T22:33:11Z    "key": "FF",
+2026-12-14T22:33:11Z    "keys": "none",
+2026-12-14T22:33:11Z    "lcdfault": "0",
+2026-12-14T22:33:11Z    "lv": "097",
+2026-12-14T22:33:11Z    "mod": "5",
+2026-12-14T22:33:11Z    "mon": "0",
+2026-12-14T22:33:11Z    "ms": "868889",
+2026-12-14T22:33:11Z    "mv": "8036",
+2026-12-14T22:33:11Z    "nor": "C46015",
+2026-12-14T22:33:11Z    "pa_most": 180,
+2026-12-14T22:33:11Z    "pam": "B4",
+2026-12-14T22:33:11Z    "ptt": "0",
+2026-12-14T22:33:11Z    "r30": "BFF1",
+2026-12-14T22:33:11Z    "rf": "4829",
+2026-12-14T22:33:11Z    "rf_chip_ok": true,
+2026-12-14T22:33:11Z    "spi": "41BB07FF",
+2026-12-14T22:33:11Z    "spi_id": "83760F",
+2026-12-14T22:33:11Z    "sq": "0",
+2026-12-14T22:33:11Z    "tkf": "0",
+2026-12-14T22:33:11Z    "tune": "1",
+2026-12-14T22:33:11Z    "tx_power_ok": 1,
+2026-12-14T22:33:11Z    "wd": "1C"
+2026-12-14T22:33:11Z   }
+2026-12-14T22:33:11Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=097 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=868889 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=739 mv=8036 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T22:33:11Z step 1 (mini.system) rc=0
+2026-12-14T22:33:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b441bb90d8a4/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-v2b/hang.m5u 20
+2026-12-14T22:33:18Z   module hang.m5u: 240 bytes, serial 6B206EA8, 5 lines
+2026-12-14T22:33:18Z   NO MODULE RUN: no answer to BFML 00F0 in 3 tries: no arena image on the cable?
+2026-12-14T22:33:18Z step 2 (mini.system) rc=1 (NO MODULE RUN: no answer to BFML 00F0 in 3 tries: no arena image on the cable?)
+2026-12-14T22:33:18Z job mini-13cm-vid-v2b failed: step 2 (mini.system): NO MODULE RUN: no answer to BFML 00F0 in 3 tries: no arena image on the cable?
