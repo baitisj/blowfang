@@ -628,8 +628,8 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     bursts++;
 
     /* Kick overlapped SPI1 DMA of previous CRC-clean strip right after grab completes (with
-       DATV_STREAM, dv_need kicks it once the tap is done: the two DMAs at once corrupt the tap,
-       run e7a) */
+       DATV_STREAM, dv_need kicks it once the tap is done: any SPI1 traffic to the panel during the
+       tap, by DMA or by the CPU, couples into the 2.4 GHz front end and ruins it, runs e7a, z1a) */
 #if DATV_LCD && DATV_LCD_OVERLAP && DATV_STREAM
     dv_lcd_due = pend_strip >= 0;
 #elif DATV_LCD && DATV_LCD_OVERLAP
