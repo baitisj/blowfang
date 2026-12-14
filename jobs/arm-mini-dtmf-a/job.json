@@ -1,0 +1,57 @@
+{
+ "id": "arm-mini-dtmf-a",
+ "who": "armed-tests",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop",
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:armgocue.m5u",
+   "sha256": "d05975311e642344142cf00bee2ec206689f02fd0018a599d6192125658d70a8",
+   "seconds": 660,
+   "timeout": 700,
+   "background": true
+  },
+  {
+   "do": "arm",
+   "file": "mini-system.out",
+   "until": "ready",
+   "ready_s": 120
+  },
+  {
+   "do": "pluto",
+   "go": true,
+   "args": [
+    "send",
+    "job:go.wav",
+    "--hz",
+    "440850000",
+    "--peak",
+    "3000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "arm",
+   "file": "mini-system.out",
+   "seconds": 120
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "armgo end rc=",
+   "seconds": 120
+  }
+ ]
+}
