@@ -46,6 +46,9 @@
 #define FV_ACT_LEN_Q 40397               /* 52.6 us x 3 MS/s x 256: the 128 pixels */
 #define FV_MAX_LINES 64                  /* lines a burst may hold, for the per-line table */
 #define FV_Z10_MIN 60
+#ifndef FV_SYNC_STEP
+#define FV_SYNC_STEP 1                   /* fold every line, or (2) the even ones only: half the work, z / 1.4 */
+#endif
 #ifndef FV_COH_SH
 #define FV_COH_SH 3                      /* FV_AMC's phase smoothing: 2^3 samples (2.7 us) */
 #endif                    /* a sync this many deviations (x10) over the noise is real */
@@ -468,7 +471,7 @@ __attribute__((unused)) static void fv_sync(const uint16_t *env, int n, fv_sync_
   int lines = 0, k, best = 0;
   uint32_t box = 0, bmax = 0;
   for (k = 0; k < FV_PROF; k++) prof[k] = 0;
-  for (int i = 0;; i++) {                /* line i at i x 190.5 samples */
+  for (int i = 0;; i += FV_SYNC_STEP) {  /* line i at i x 190.5 samples */
     int st = (i * FV_LINE_H) >> 1;
     if (st + FV_PROF + 1 > n) break;
     if (i & 1)                           /* odd lines start half a sample later: the mean of two */
@@ -516,7 +519,12 @@ __attribute__((unused)) static void fv_sync(const uint16_t *env, int n, fv_sync_
       if (((base + FV_LINE_Q) >> 8) >= n) break;
       if (i >= 0) nl = i + 1;
       /* the first half line's middle: sync tip on a broad pulse, blanking or picture else */
-      for (int32_t q = base + 45 * FV_Q; q < base + 75 * FV_Q; q += FV_Q) m += fv_at(env, n, q);
+      if (base + 45 * FV_Q >= 0 && ((base + 75 * FV_Q) >> 8) < n - 1) {
+        const uint16_t *e = env + ((base + 45 * FV_Q) >> 8);   /* whole samples: a 30-sample mean */
+        for (int j = 0; j < 30; j++) m += e[j];
+      } else {
+        for (int32_t q = base + 45 * FV_Q; q < base + 75 * FV_Q; q += FV_Q) m += fv_at(env, n, q);
+      }
       if (i >= 0) s->broad[i] = (uint8_t)(base + 45 * FV_Q >= 0 && m / 30 > thr);
       if (a >= 0 && !(i >= 0 && s->broad[i]))        /* the back porch's noise (not on a broad pulse) */
         for (int32_t q = a; q < b; q += FV_Q) dev += fv_abs((int32_t)env[q >> 8] - s->blank), cnt++;
