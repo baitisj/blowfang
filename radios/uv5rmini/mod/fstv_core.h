@@ -200,6 +200,9 @@ __attribute__((unused)) static int fv_front(uint32_t *w, int nw, int mode) {
 #define FV_FAST_TAPS 19                  /* 19: 5 multiplies an output, 28 dB from 1.75 MHz; 31: fv_hb's 49 dB */
 #endif
 #define FV_BLK_MAX 256                   /* 16384 words */
+#ifndef FV_FUSE_TAPS
+#define FV_FUSE_TAPS 11                  /* FV_AMFX's half-band: 11, or 7 (fewer registers, -3 dB at 1.2 MHz) */
+#endif
 #define FV_PH_TURN 8192                  /* fv_atan2's units: 4096 a half turn */
 static int16_t fv_sin_t[129];            /* a quarter turn of sin, Q14 (fv_sin_init) */
 static int16_t fv_blk_ph[FV_BLK_MAX];    /* block phases, unwrapped, mod 8 turns */
@@ -373,9 +376,21 @@ static int fv_front_fuse(uint32_t *w, int nw) {
       int32_t ph = (int32_t)fv_blk_ph[kb] * 256 + (sg < 0 ? -FV_BLK / 2 : FV_BLK * (sg - kb)) * dph;
       int nend = sg < 0 ? FV_BLK / 2 : FV_BLK / 2 + FV_BLK * (sg + 1);
       if (nend > n4) nend = n4;
-      for (; n < nend; n += 4, x -= 4, ph += 4 * dph) {
-        int32_t ang = (ph + dph + (dph >> 1)) >> 12;
-        int32_t co = fv_sin(ang + 128), sn = fv_sin(ang);
+      /* the phase over the piece by rotation (four multiplies a group, no table look-ups): the
+         piece's first angle and its step from fv_sin, in 1/4096 of a table step for the start */
+      int32_t a0 = ph + dph + (dph >> 1), st4 = 4 * dph;          /* Q8 of fv_atan2's units */
+      int32_t co, sn, cr, sr;
+      {
+        int32_t ia = a0 >> 12, fa = a0 & 4095;                    /* 512 a turn, and the rest */
+        int32_t c0 = fv_sin(ia + 128), s0 = fv_sin(ia), c1 = fv_sin(ia + 129), s1 = fv_sin(ia + 1);
+        co = c0 + (((c1 - c0) * fa) >> 12);
+        sn = s0 + (((s1 - s0) * fa) >> 12);
+        int32_t is = st4 >> 12, fs = st4 & 4095;
+        int32_t d0 = fv_sin(is + 128), e0 = fv_sin(is), d1 = fv_sin(is + 129), e1 = fv_sin(is + 1);
+        cr = d0 + (((d1 - d0) * fs) >> 12);
+        sr = e0 + (((e1 - e0) * fs) >> 12);
+      }
+      for (; n < nend; n += 4, x -= 4) {
         uint32_t w0 = x[0], w1 = x[-1], w2 = x[-2], w3 = x[-3];
         int32_t i0 = fv_i(w0) - mi, q0 = -fv_q(w0) - mq, i1 = fv_i(w1) - mi, q1 = -fv_q(w1) - mq;
         int32_t i2 = fv_i(w2) - mi, q2 = -fv_q(w2) - mq, i3 = fv_i(w3) - mi, q3 = -fv_q(w3) - mq;
@@ -385,8 +400,13 @@ static int fv_front_fuse(uint32_t *w, int nw) {
         int32_t c = n - 5;
         if (c >= FV_HALF) {
           int m = (c - FV_HALF) >> 1;
+#if FV_FUSE_TAPS == 7
+          int32_t a = 256 * o5 + 144 * (e6 + e4) - 16 * (e8 + e2);   /* [-1 0 9 16 9 0 -1] / 32 */
+          int32_t b = 256 * o3 + 144 * (e4 + e2) - 16 * (e6 + v0);
+#else
           int32_t a = 256 * o5 + 150 * (e6 + e4) - 25 * (e8 + e2) + 3 * (e10 + v0);
           int32_t b = 256 * o3 + 150 * (e4 + e2) - 25 * (e6 + v0) + 3 * (e8 + v2);
+#endif
           a = (a >> 5) + 16384;
           b = (b >> 5) + 16384;
           if (m < n_out) top[-m] = (uint16_t)(a < 0 ? 0 : a > 65535 ? 65535 : a);
@@ -394,6 +414,10 @@ static int fv_front_fuse(uint32_t *w, int nw) {
         }
         e10 = e6, e8 = e4, e6 = e2, e4 = v0, e2 = v2;
         o5 = o1, o3 = v1, o1 = v3;
+        (void)e10;                       /* unused by the 7-tap filter */
+        int32_t c2 = (co * cr - sn * sr) >> 14;
+        sn = (sn * cr + co * sr) >> 14;
+        co = c2;
       }
     }
   }
