@@ -1,12 +1,104 @@
 {
  "id": "mini-13cm-fstab-e",
- "status": "running",
- "since": "2026-12-14T02:54:20Z",
+ "who": "fstab",
+ "started": "2026-12-14T02:54:22Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T02:54:22Z",
+   "ended": "2026-12-14T02:54:22Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T02:54:22Z",
+   "ended": "2026-12-14T02:54:25Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-14T02:54:25Z",
+   "ended": "2026-12-14T02:55:11Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-14T02:55:11Z",
+   "ended": "2026-12-14T02:57:21Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-14T02:57:21Z",
+   "ended": "2026-12-14T02:59:29Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-14T02:59:29Z",
+   "ended": "2026-12-14T02:59:29Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-14T02:59:29Z",
+   "ended": "2026-12-14T03:01:59Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-14T03:01:59Z",
+   "ended": "2026-12-14T03:04:08Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-14T03:04:08Z",
+   "ended": "2026-12-14T03:06:17Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-14T03:06:17Z",
+   "ended": "2026-12-14T03:06:24Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-14T03:06:24Z",
+   "ended": "2026-12-14T03:06:34Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-9a5c94e36915",
+ "head": "9a5c94e369156e3ae525094c7bcc94b5305a45df",
+ "ended": "2026-12-14T03:06:34Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8004 mV (reading 736 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 736,
+   "n8": 184,
+   "mv": 8004
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "bab6070f947ecc6a974c04f610efd2868b80f2c5",
   "path": "jobs/mini-13cm-fstab-e"
  },
  "runner_commit": "9a5c94e369156e3ae525094c7bcc94b5305a45df",
- "updated": "2026-12-14T02:54:20Z"
+ "updated": "2026-12-14T03:06:35Z"
 }
