@@ -24,6 +24,10 @@ AG7EW is in the card itself, and burnt into every frame of a clip (bottom left),
 on the air identifies the station besides the MCW ID before and after (pluto_bench.py fstv).
 SPDX-License-Identifier: MIT
 """
+import functools
+import os
+import struct
+import zlib
 
 import numpy as np
 
@@ -141,21 +145,50 @@ def test_card(motion=None):
     return img
 
 
+FISH_PNG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pluto_fstv_fish.png")
+
+
+@functools.lru_cache(maxsize=1)
+def fish_rgb():
+    """the Blowfang fish for the color card: 60 x 48 RGB, cut from the logo (docs/img/
+    blowfang-logo.jpg, the fish and its water) and area-averaged (tools/pluto_fstv_fish.png, written by
+    pluto_fstv_rx.write_png: 8-bit RGB, filter 0)"""
+    with open(FISH_PNG, "rb") as f:
+        png = f.read()
+    if png[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{FISH_PNG}: not a PNG")
+    pos, idat, w, h = 8, b"", 0, 0
+    while pos < len(png):
+        n, kind = struct.unpack(">I4s", png[pos:pos + 8])
+        data = png[pos + 8:pos + 8 + n]
+        if kind == b"IHDR":
+            w, h, depth, ctype = struct.unpack(">IIBB", data[:10])
+            if (depth, ctype) != (8, 2):
+                raise ValueError(f"{FISH_PNG}: 8-bit RGB only")
+        elif kind == b"IDAT":
+            idat += data
+        pos += 12 + n
+    rows = np.frombuffer(zlib.decompress(idat), np.uint8).reshape(h, 1 + 3 * w)
+    if np.any(rows[:, 0]):
+        raise ValueError(f"{FISH_PNG}: filter 0 rows only")
+    return rows[:, 1:].reshape(h, w, 3).copy()
+
+
 def test_card_color(motion=None):
     """the 128 x 120 RGB color card (uint8 H x W x 3). Rows 0-29: eight SMPTE-order color bars
-    (White, Yellow, Cyan, Green, Magenta, Red, Blue, Black); 30-79: yellow AG7EW, cyan 13CM COLOR,
-    and white 1/2/4-pixel resolution bars; 80-119: 4-color RGBY checkerboard on the left, greyscale
-    ramp + hue sweep on the right"""
+    (White, Yellow, Cyan, Green, Magenta, Red, Blue, Black); 30-79: yellow AG7EW and cyan 13CM /
+    COLOR on the left, the Blowfang fish (FISH_PNG) on the right; 80-119: 4-color RGBY
+    checkerboard on the left, greyscale ramp + hue sweep on the right. The grey card keeps the
+    1/2/4-pixel resolution bars"""
     img = np.zeros((H, W, 3), np.uint8)
     for b, rgb in enumerate(COLOR_BARS):
         img[0:30, 16 * b:16 * b + 16] = rgb
-    text(img, ID_TEXT, 2, 34, scale=3, value=(255, 255, 0))           # AG7EW yellow
-    text(img, "13CM COLOR", 2, 62, scale=2, value=(0, 255, 255))      # 10 chars x 12 px: 2..120
-    for i, period in enumerate((2, 4, 8)):                            # 1-, 2- and 4-px white bars, x 96..127
-        x0 = 96 + 11 * i
-        cols = np.arange(x0, min(x0 + 10, W))
-        on = (((cols - x0) // (period // 2)) % 2 == 0).astype(np.uint8) * 255
-        img[34:58, cols] = on[None, :, None]
+    text(img, ID_TEXT, 2, 34, scale=2, value=(255, 255, 0))           # AG7EW yellow, 5 x 12 px: 2..62
+    text(img, "13CM", 2, 50, scale=2, value=(0, 255, 255))            # cyan
+    text(img, "COLOR", 2, 66, scale=2, value=(0, 255, 255))
+    fish = fish_rgb()
+    fy, fx = 31, W - 2 - fish.shape[1]                                # 60 x 48: x 66..125, rows 31..78
+    img[fy:fy + fish.shape[0], fx:fx + fish.shape[1]] = fish
     # 4-color 8x8 checkerboard on bottom-left (checks 4:2:0 chroma registration)
     cb_pal = np.array([(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)], np.uint8)
     yy, xx = np.mgrid[80:120, 0:64]
