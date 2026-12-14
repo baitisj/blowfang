@@ -468,9 +468,12 @@ __attribute__((unused)) static void fv_pixels(const uint16_t *env, int n, const 
    each field to 0..255 first (fv_pixels) buried a picture at ~0 dB CNR (bench run mini-13cm-vid-e:
    two thirds of the pixels at 0) */
 __attribute__((unused)) static void fv_raw(const uint16_t *env, int n, const fv_sync_t *s, int32_t i, int16_t *x) {
+  static uint16_t px_q[FV_W];           /* each pixel's middle from the active start (no 64-bit divide a pixel) */
   int32_t base = s->edge_q + i * FV_LINE_Q + FV_ACT_Q;
+  if (!px_q[FV_W - 1])
+    for (int p = 0; p < FV_W; p++) px_q[p] = (uint16_t)(((int64_t)(2 * p + 1) * FV_ACT_LEN_Q) / (2 * FV_W));
   for (int p = 0; p < FV_W; p++) {
-    int32_t q = base + (int32_t)(((int64_t)(2 * p + 1) * FV_ACT_LEN_Q) / (2 * FV_W));
+    int32_t q = base + px_q[p];
     int32_t v = (fv_at(env, n, q - 80) + fv_at(env, n, q + 80)) >> 1;
     int32_t g = (s->blank - v) * 4;
     x[p] = (int16_t)(g < -32767 ? -32767 : g > 32767 ? 32767 : g);
@@ -510,6 +513,15 @@ __attribute__((unused)) static void fv_levels(const int16_t *acc, int n, int32_t
 __attribute__((unused)) static uint8_t fv_grey(int32_t x, int32_t lo, int32_t hi) {
   int32_t g = (x - lo) * 255 / (hi > lo ? hi - lo : 1);
   return (uint8_t)(g < 0 ? 0 : g > 255 ? 255 : g);
+}
+/* fv_grey with the divide done once: k = fv_grey_k(lo, hi), then fv_grey_q(x, lo, hi, k) */
+__attribute__((unused)) static int32_t fv_grey_k(int32_t lo, int32_t hi) {
+  return (255 << 16) / (hi > lo ? hi - lo : 1);
+}
+__attribute__((unused)) static inline uint8_t fv_grey_q(int32_t x, int32_t lo, int32_t hi, int32_t k) {
+  if (x <= lo) return 0;
+  if (x >= hi) return 255;
+  return (uint8_t)(((uint32_t)(x - lo) * (uint32_t)k) >> 16);   /* (x - lo) < hi - lo: under 255 << 16 */
 }
 
 /* a picture row integrated over fields: row = (row x (2^k - 1) + px) / 2^k (k 0: replaced) */

@@ -57,7 +57,9 @@
 #define VID_DET 0                        /* AM detection: 0 envelope, 2 coherent (FV_AMC), 3 fast coherent (FV_AMF) */
 #endif
 #ifndef VID_CLK
-#define VID_CLK 0                        /* MHz: the CPU raised (JieLi's clock code, mod/hs_clk.h) before the radio comes up; 0 leaves 48 */
+#define VID_CLK 0                        /* MHz: the CPU raised (JieLi's clock code, mod/hs_clk.h) before the radio comes up; 0 leaves 48.
+                                            Run mini-13cm-vid-s: twice the speed but the 13 cm receiver deaf, and the image stays on
+                                            the changed clock tree after the module ends (every later run deaf until a reset) */
 #endif
 #ifndef VID_CLKD
 #define VID_CLKD 0                       /* 1: the system clock doubled by its PLL divider alone (fast_clk), the
@@ -525,10 +527,11 @@ static int32_t g_lo, g_hi = 1;
 
 static void draw_rows(int r0, int r1) {
   if (r1 < r0) return;
+  int32_t gk = fv_grey_k(g_lo, g_hi);
   A->px_begin(0, r0, FV_W, r1 - r0 + 1);
   for (int r = r0; r <= r1; r++) {
     for (int x = 0; x < FV_W; x++) {
-      uint32_t g = acc[r][0] == -32768 ? 0u : fv_grey(acc[r][x], g_lo, g_hi);
+      uint32_t g = acc[r][0] == -32768 ? 0u : fv_grey_q(acc[r][x], g_lo, g_hi, gk);
       rgb[x] = (uint16_t)((g >> 3) << 11 | (g >> 2) << 5 | (g >> 3));
     }
     A->px_put(rgb, FV_W);
@@ -567,6 +570,7 @@ static int run_live(void) {
   uint32_t phi = 0, per = TQ_FIELD, last_anchor = 0;
   int have_phi = 0, strip = 0, frames = 0, bursts = 0, anchors = 0, locked = 0, integ = VID_INTEG;
   int32_t fr_last = 0;
+  uint32_t t_wait = 0, t_grab = 0, t_dsp = 0, t_pix = 0, t_draw = 0;
   int hold = 0, frozen = 0, k_prev = 0;
   int32_t zlast = 0;
   char st[32], *p;
@@ -624,16 +628,23 @@ static int run_live(void) {
       uint32_t now = t2_now() << 8, target = phi + (start_line - 2u) * TQ_LINE;
       int32_t ahead = (int32_t)(target - now);
       while (ahead < 3 * 256) ahead += (int32_t)per, target += per;
+      uint32_t tw0 = t2_now();
       while ((int32_t)((t2_now() << 8) - target) < 0) {}
+      t_wait += t2_now() - tw0;
       first = (int32_t)start_line - 1;
     }
+    uint32_t tb0 = t2_now();
     if (grab(cap_words, &ts) < 0) return -2;
     bursts++;
+    t_grab += t2_now() - tb0;
+    tb0 = t2_now();
     {
       int32_t fr_ms = 0;
       int n = demod(cap_words, &fr_ms, 0);
       int r0 = FV_H, r1 = -1;
       fr_last = fr_ms;
+      t_dsp += t2_now() - tb0;
+      tb0 = t2_now();
       zlast = sy.z10;
       if (!sy.ok) {
         locked = 0;
@@ -679,7 +690,10 @@ static int run_live(void) {
         if (r < r0) r0 = r;
         if (r > r1) r1 = r;
       }
+      t_pix += t2_now() - tb0;
+      tb0 = t2_now();
       if (have_phi) draw_rows(r0, r1);
+      t_draw += t2_now() - tb0;
       if (have_phi && ++strip > 8) {
         strip = 0, frames++;
         fv_levels(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
@@ -698,6 +712,12 @@ static int run_live(void) {
       ln_kv("anchors", anchors);
       ln_kv("per", (int32_t)per);
       ln_kv("fr", fr_last);
+      ln_kv("wait", (int32_t)(t_wait * 2133u / 100000u));   /* ms of the 2 s spent so (T2 ticks 21.33 us) */
+      ln_kv("grab", (int32_t)(t_grab * 2133u / 100000u));
+      ln_kv("dsp", (int32_t)(t_dsp * 2133u / 100000u));
+      ln_kv("pix", (int32_t)(t_pix * 2133u / 100000u));
+      ln_kv("draw", (int32_t)(t_draw * 2133u / 100000u));
+      t_wait = t_grab = t_dsp = t_pix = t_draw = 0;
       ln_end();
       p = put_khz(st, khz);
       p = mm_put(p, vid_fm ? " FM " : " AM ");

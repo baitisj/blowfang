@@ -237,6 +237,9 @@ static int sim(double amp, double noise, int bursts, int k, const char *pgm) {
   fv_levels(&acc[0][0], FV_H * FV_W, &lo, &hi);
   for (int r = 0; r < FV_H; r++)
     for (int p = 0; p < FV_W; p++) pic2[r][p] = acc[r][0] == -32768 ? 0 : fv_grey(acc[r][p], lo, hi);
+  for (int x = lo - 50; x < hi + 50; x += 7)     /* the divide-once grey agrees with fv_grey */
+    CHECK(abs(fv_grey(x, lo, hi) - fv_grey_q(x, lo, hi, fv_grey_k(lo, hi))) <= 1, "grey %d: %d vs %d", x, fv_grey(x, lo, hi),
+          fv_grey_q(x, lo, hi, fv_grey_k(lo, hi)));
   measure(pic, bars, &on, &offc);
   printf("sim amp %.0f noise %.0f k %d: %d of %d bursts synced\n  clipped:   bars %d %d %d %d %d %d %d %d; stripes %d vs %d\n",
          amp, noise, k, ok, bursts, bars[0], bars[1], bars[2], bars[3], bars[4], bars[5], bars[6], bars[7], on, offc);
