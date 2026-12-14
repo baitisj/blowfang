@@ -1,0 +1,70 @@
+{
+ "id": "mini-13cm-ssb-h11",
+ "who": "surf13ssb",
+ "freq_mhz": "bench",
+ "minutes": 14,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:surf13-h11.m5u",
+   "sha256": "4b80f8b9639c7e6e7b3fab0e7f5f6a36488faad394e976a12fddcb6ed16c8a0e",
+   "seconds": 480,
+   "timeout": 520,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "b13 ssb",
+   "seconds": 360
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-36s.wav",
+    "--hz",
+    "2405000000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-36s.wav",
+    "--hz",
+    "2405000000",
+    "--gain",
+    "-20"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:carrier-36s.wav",
+    "--hz",
+    "2405000000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "MODULE",
+   "seconds": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
