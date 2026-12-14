@@ -119,7 +119,7 @@ def jl_libs(names, tmp):
     return out
 
 
-def build(src, defines=(), level=LEVEL, libs=(), keep_elf=None):
+def build(src, defines=(), level=LEVEL, libs=(), keep_elf=None, opt="s"):
     """C source -> the unsigned image, and what the link says: (image, facts). `level`: the
     image level the module needs; it goes into the module's head (an older image refuses it)
     and to the source as MM_NEED_LEVEL. `libs`: JieLi archives linked behind it (jl_libs),
@@ -127,7 +127,9 @@ def build(src, defines=(), level=LEVEL, libs=(), keep_elf=None):
     pi32_lint found in the linked code (the compiler's known faults; nothing, in a sound
     module). `keep_elf`: a place for a copy of the linked ELF. facts["ovl"]: the constants the
     module keeps out of its image (section .mm_ovl, mod/module.ld), b"" for most modules: they
-    go to the radio as the app's data (`data`), and the module loads them with api->app_data."""
+    go to the radio as the app's data (`data`), and the module loads them with api->app_data.
+    `opt`: the optimisation level (-Os by default; 2 for a module whose time goes in a few loops,
+    larger code for fewer spills: mod/fstv.c)."""
     if not LEVEL <= level <= LEVEL_MAX:
         raise SystemExit(f"a module's level is {LEVEL} to {LEVEL_MAX}")
     defines = [*defines, f"MM_NEED_LEVEL={level}"]
@@ -144,7 +146,8 @@ def build(src, defines=(), level=LEVEL, libs=(), keep_elf=None):
             # constants (config_btctler_*) and drops what they switch off
             lto = ["-flto"] if libs else []
             # mod/libc/: string.h's declarations for shared C written for a C library
-            run([os.path.join(tc, "clang"), *CFLAGS, *lto, "-I", MOD_DIR, "-isystem", os.path.join(MOD_DIR, "libc"),
+            flags = [x if x != "-Os" else "-O" + opt for x in CFLAGS]
+            run([os.path.join(tc, "clang"), *flags, *lto, "-I", MOD_DIR, "-isystem", os.path.join(MOD_DIR, "libc"),
                  *["-D" + x for x in defines], "-c", f,
                  "-o", o])
             objs.append(o)
@@ -575,6 +578,8 @@ def main():
                         "(pi32_lint.py): fail (no file is written), expect (a test module that "
                         "carries one on purpose: the build fails if none is found), off")
     b.add_argument("--elf", help="keep a copy of the linked ELF here")
+    b.add_argument("--opt", choices=["s", "z", "1", "2", "3"], default="s",
+                   help="the compiler's optimisation level: -Os (default) or another")
     b.add_argument("--ovl", help="the constants kept out of the image (.mm_ovl), raw, here: the app's data"
                                  " (sign it with `data`); a module that has some needs this")
     s = sub.add_parser("sign")
@@ -594,7 +599,7 @@ def main():
     if a.cmd == "selftest":
         return selftest()
     if a.cmd == "build":
-        img, facts = build(a.src, a.defines, a.level, a.libs, a.elf)
+        img, facts = build(a.src, a.defines, a.level, a.libs, a.elf, a.opt)
         found = facts["lint"]
         if found and a.lint == "fail":
             raise SystemExit(f"{a.src}: the linked code would run wrongly on the radio (pi32_lint; README "

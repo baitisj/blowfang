@@ -215,7 +215,9 @@ def test_13cm_packets_higher_gain_entry(monkeypatch):
     assert jo.gain_cap(None, -30.0, today=day) == -30.0
     assert jo.gain_cap("mini-btpkthi-a", -30.0, today=datetime.date(2026, 12, 20)) == -30.0
     monkeypatch.setitem(jo.OK, "t-loud", dict(jo.BT13PKT_HI, gain_max=0.0))
-    assert jo.gain_cap("t-loud", -30.0, today=day) == jo.GAIN_CEILING
+    assert jo.gain_cap("t-loud", -30.0, today=day) == jo.GAIN_CEILING      # no full_power: -10 still
+    monkeypatch.setitem(jo.OK, "t-full", dict(jo.BT13PKT_HI, gain_max=0.0, full_power=True))
+    assert jo.gain_cap("t-full", -30.0, today=day) == jo.FULL_POWER_CEILING
 
     class Day(datetime.date):
         @classmethod
@@ -299,16 +301,17 @@ def test_bt13_cw_marker_2402():
 
 
 def test_standing_13cm_band():
-    """Jeff 2026-12-13 17:51Z: any job id "mini-13cm-*" may use the Pluto in 2400-2450 MHz at -10 or
-    lower, packets included, to 2027-01-31"""
+    """Jeff 2026-12-13 17:51Z: any job id "mini-13cm-*" may use the Pluto in 2400-2450 MHz, packets
+    included, to 2027-01-31; up to full power (0 dB) since Jeff 2026-12-14 08:48Z"""
     day = datetime.date(2026, 12, 13)
     for hz in (2_400_000_000, 2_402_000_000, 2_425_000_000, 2_450_000_000):
         assert jo.allows("mini-13cm-scope-a", hz, -10, today=day)
     assert not jo.allows("mini-13cm-scope-a", 2_399_999_000, -10, today=day)
     assert not jo.allows("mini-13cm-scope-a", 2_450_001_000, -10, today=day)
     assert jo.allows("mini-13cm-x", 2_450_300_000, span_hz=jo.SPAN_HZ, today=day)  # an LO or image near the edge
-    assert not jo.allows("mini-13cm-scope-a", 2_405_000_000, -9, today=day)
-    assert jo.gain_cap("mini-13cm-scope-a", -30.0, today=day) == -10.0
+    assert jo.allows("mini-13cm-scope-a", 2_405_000_000, 0, today=day)          # full power
+    assert not jo.allows("mini-13cm-scope-a", 2_405_000_000, 0.25, today=day)
+    assert jo.gain_cap("mini-13cm-scope-a", -30.0, today=day) == 0.0
     assert jo.entry("mini-13cm-scope-a", today=day)["packets"] is True
     assert jo.entry("mini-13cm-", today=day) is None                # the prefix alone is no id
     assert jo.entry("mini-13c-a", today=day) is None

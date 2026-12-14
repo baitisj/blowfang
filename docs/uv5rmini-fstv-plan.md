@@ -194,12 +194,13 @@
 
 - **The tap writes each burst backwards in time.** That is why the picture looked mirrored in runs h-l, which first read as an AGC ramp. Run n (a card black on the left, white on the right) proved it. `fv_reverse` puts a burst in time order. `FV_AMFR`/`FV_AMFX` read it backwards directly, with no extra pass.
 - **Live picture works:** Pluto card at 2410 MHz, AM, gain -10. On the Mini, the card correlates 0.94-0.95 with what was sent (coherent AM front end, runs q, cc, ee, gg). Moving the Mini changes the picture, so integration matters at this level.
-- **Speed at 48 MHz: about 3.1 frames/s** (was 1). Changes:
+- **Speed at 48 MHz: about 4.1 frames/s** (was 1; a frame = the 8 picture strips, run mini-13cm-vid-ll). Changes:
   - Lean coherent front end: 50 → 13.6 ms a burst. `FV_AMFX` (`VID_DET 5`, the default) does projection plus a 7-tap half-band in one pass and turns the phase by rotation.
   - Pixels: no end checks inside the burst.
   - Levels: in 32 bits.
   - The strip goes to the panel by SPI1 DMA at 12 MHz (`VID_LCD`), about 3× faster than `px_put`. The draw happens while the module waits for the next strip.
   - Clock: raising the CPU (`VID_CLK`, JieLi's `clk_early_init`) makes the 13 cm receiver deaf until a reset, and divider-only writes (`VID_CLKD`) change nothing. So the module stays at 48 MHz.
-- **What limits it now:** strip scheduling (about 5 ms a burst waiting for the next strip) and the front end (about 14 ms a burst). Ideas: a 9-strip mask scheduler, a flywheel sync window, and projecting only the active line.
+- Then (runs ii-ll): the V-sync strip only when the last anchor is 40 fields old, strips not repeated within 4 bursts, the module built `--opt 2` with its once-a-burst code kept small (`minsize`), and a flywheel sync that folds the profile only near where the field's timing puts the box (about 7% of bursts fall back to the whole line).
+- **What limits it now:** the front end, about 13 ms of a ~30 ms burst (it barely changed at -O2, so it is load-bound), then pixels at 4.5 ms and the draw at 4 ms. Next idea: project only the active part of each line.
 - **Steamboat Willie** (public domain, 12 fps clip) plays live with `VID_INTEG 2`: shapes and motion show, but it is noisy at this signal level.
 - **NBFM** at this level stays below the FM threshold (run g), so AM remains the mode.

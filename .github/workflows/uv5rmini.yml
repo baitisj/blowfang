@@ -351,19 +351,25 @@ jobs:
             --jl-lib cpu.a:fm_scan.c.o \
             --jl-lib cpu.a:fm_inside_api.c.o \
             -o "$RUNNER_TEMP/mods/fstab.m5u"
+          # the CPU at 48 / 96 / 120 MHz for one module and back (mod/cpu_clk.h), its radio probe
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cpuclk.c --level 6 \
+            -o "$RUNNER_TEMP/mods/cpuclk.m5u"
+          # and SURF at 120 MHz with it (SURF_CPU_MHZ)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/surf.c -D SURF_CPU_MHZ=120 \
+            -o "$RUNNER_TEMP/mods/surf120.m5u"
           # 13 cm fast-scan TV (mod/fstv.c): the burst probe with re-arm gaps, the strip dump, the
-          # live picture (fast default; the older front end and px_put draw; 11 taps), raw bursts
-          # with the tap's set-up varied, the line's step response
+          # live picture (fast default at -O2; the older front end, px_put draw and full sync at -Os;
+          # 11 taps with the FM key), raw bursts with the tap's set-up varied, the line's step response
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c -D VID_MODE=0 -D VID_REARM=1 \
             -o "$RUNNER_TEMP/mods/fstv0.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c -D VID_MODE=1 \
             -o "$RUNNER_TEMP/mods/fstv1.m5u"
-          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c -D VID_MODE=2 \
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c -D VID_MODE=2 --opt 2 \
             -o "$RUNNER_TEMP/mods/fstv2.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c -D VID_MODE=2 -D VID_DET=3 \
-            -D VID_LCD=0 -D VID_FREEZE_S=100 -o "$RUNNER_TEMP/mods/fstv2slow.m5u"
+            -D VID_LCD=0 -D VID_FLYWHEEL=0 -D VID_FREEZE_S=100 -o "$RUNNER_TEMP/mods/fstv2slow.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c -D VID_MODE=2 -D VID_DET=5 \
-            -D FV_FUSE_TAPS=11 -D VID_INTEG=2 -o "$RUNNER_TEMP/mods/fstv2fx11.m5u"
+            -D FV_FUSE_TAPS=11 -D VID_INTEG=2 -D VID_FM_KEY=1 --opt 2 -o "$RUNNER_TEMP/mods/fstv2fx11.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c -D VID_MODE=3 -D VID_RAW=4 -D VID_RAWV=1 \
             -o "$RUNNER_TEMP/mods/fstv3.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fstv.c -D VID_MODE=4 \

@@ -126,6 +126,35 @@ def test_chunks_have_the_id_first_and_last():
     assert np.all(np.abs(np.abs(iq[-n_id:]) - pl.AMP) < 2)
 
 
+class _FakeFields:
+    """a clip of distinct one-sample "fields" (the picture's index as the sample), for the order"""
+
+    def __init__(self, fail_at=None):
+        self.fail_at = fail_at
+
+    def picture(self, k):
+        return k // 3
+
+    def field(self, k):
+        if k == self.fail_at:
+            raise RuntimeError("field failed")
+        return np.array([self.picture(k) / 1000.0], np.complex64)
+
+
+def test_chunks_keep_the_clip_order_through_the_worker():
+    ident = pl.id_track()
+    n_id = len(list(pl.iq_chunks(ident, rate=pl.FSTV_RATE)))
+    parts = list(pl.fstv_chunks(ident, _FakeFields(), 200, ahead=4))
+    body = parts[n_id:-n_id]
+    got = [int(round(np.frombuffer(b, np.int16)[0] / pl.AMP * 1000)) for b in body]
+    assert got == [k // 3 for k in range(200)]
+
+
+def test_chunks_raise_what_the_worker_raised():
+    with pytest.raises(RuntimeError, match="field failed"):
+        list(pl.fstv_chunks(pl.id_track(), _FakeFields(fail_at=9), 20, ahead=2))
+
+
 def test_moving_card_and_clip_pictures():
     f = fc.Fields(4e6, "am", motion=True)
     assert len({f.picture(k) for k in range(64)}) == 16
@@ -161,7 +190,7 @@ def test_fstv_transmit_checks(monkeypatch):
     assert calls[1][2]["hz"] == 2_410_000_000
     for argv, job in [((), None),                                       # no OK
                       ((), "mini-btcw-a"),                              # an OK for 2402 alone
-                      (("gain", -5.0), "mini-13cm-vid-a"),              # above the band's -10
+                      (("gain", 0.5), "mini-13cm-vid-a"),               # above full power (0 dB)
                       (("hz", 2_400_500_000), "mini-13cm-vid-a"),       # the picture's edge under 2400
                       (("hz", 440_850_000), "mini-13cm-vid-a"),         # 70 cm: never a TV picture
                       (("seconds", 200.0), "mini-13cm-vid-a"),
