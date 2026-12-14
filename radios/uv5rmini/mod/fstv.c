@@ -65,6 +65,12 @@
 #define VID_CLKD 0                       /* 1: the system clock doubled by its PLL divider alone (fast_clk), the
                                             radio's reference and the low-speed bus left as they were */
 #endif
+#ifndef VID_DRAW_EVERY
+#define VID_DRAW_EVERY 2                 /* live: the glass drawn every this many bursts (11 ms a strip) */
+#endif
+#ifndef VID_RECENT
+#define VID_RECENT 5                     /* live: a strip is not taken again within this many bursts */
+#endif
 #ifndef VID_SPEED
 #define VID_SPEED 0                      /* 1: time the CPU before and after the radio comes up ("vid speed") */
 #endif
@@ -571,6 +577,9 @@ static int run_live(void) {
   int have_phi = 0, strip = 0, frames = 0, bursts = 0, anchors = 0, locked = 0, integ = VID_INTEG;
   int32_t fr_last = 0;
   uint32_t t_wait = 0, t_grab = 0, t_dsp = 0, t_pix = 0, t_draw = 0;
+  int strips_done = 0, d_r0 = FV_H, d_r1 = -1, d_n = 0;
+  int8_t last_strips[VID_RECENT];
+  for (int j = 0; j < VID_RECENT; j++) last_strips[j] = -1;
   int hold = 0, frozen = 0, k_prev = 0;
   int32_t zlast = 0;
   char st[32], *p;
@@ -622,12 +631,29 @@ static int run_live(void) {
       }
     }
     if (frozen || hold) continue;
-    /* where the next burst goes: line 1 (to see the V-sync) every ninth, else a strip */
+    /* where the next burst goes: strip 0 from line 1 (to see the V-sync), strips 1-8 from line
+       18 + 30 (k - 1). The strip whose lines come round soonest, of those not among the last
+       VID_RECENT taken (no waiting most of a field for a fixed order; each strip still comes
+       back within 9 bursts or so) */
     if (have_phi) {
+      uint32_t now = t2_now() << 8, target = 0;
+      int32_t ahead = 0x7FFFFFFF;
+      int pick = 0;
+      for (int k = 0; k < 9; k++) {
+        int recent = 0;
+        for (int j = 0; j < VID_RECENT; j++) recent |= last_strips[j] == k;
+        if (recent) continue;
+        uint32_t sl = k == 0 ? 1u : 18u + 30u * (uint32_t)(k - 1);
+        uint32_t tg = phi + (sl - 2u) * TQ_LINE;
+        int32_t a = (int32_t)(tg - now);
+        while (a < 3 * 256) a += (int32_t)per, tg += per;
+        while (a >= (int32_t)per + 3 * 256) a -= (int32_t)per, tg -= per;
+        if (a < ahead) ahead = a, target = tg, pick = k;
+      }
+      for (int j = VID_RECENT - 1; j > 0; j--) last_strips[j] = last_strips[j - 1];
+      last_strips[0] = (int8_t)pick;
+      strip = pick;
       uint32_t start_line = strip == 0 ? 1u : 18u + 30u * (uint32_t)(strip - 1);
-      uint32_t now = t2_now() << 8, target = phi + (start_line - 2u) * TQ_LINE;
-      int32_t ahead = (int32_t)(target - now);
-      while (ahead < 3 * 256) ahead += (int32_t)per, target += per;
       uint32_t tw0 = t2_now();
       while ((int32_t)((t2_now() << 8) - target) < 0) {}
       t_wait += t2_now() - tw0;
@@ -692,10 +718,20 @@ static int run_live(void) {
       }
       t_pix += t2_now() - tb0;
       tb0 = t2_now();
-      if (have_phi) draw_rows(r0, r1);
+      if (r0 < d_r0) d_r0 = r0;           /* rows to draw, drawn every VID_DRAW_EVERY bursts */
+      if (r1 > d_r1) d_r1 = r1;
+      if (have_phi && ++d_n >= VID_DRAW_EVERY) {
+        if (d_r1 - d_r0 <= 60) {
+          draw_rows(d_r0, d_r1);
+        } else {                          /* two strips far apart: two runs, not all between */
+          draw_rows(d_r0, d_r0 + 15 < d_r1 ? d_r0 + 15 : d_r1);
+          draw_rows(d_r1 - 15 > d_r0 ? d_r1 - 15 : d_r0, d_r1);
+        }
+        d_r0 = FV_H, d_r1 = -1, d_n = 0;
+      }
       t_draw += t2_now() - tb0;
-      if (have_phi && ++strip > 8) {
-        strip = 0, frames++;
+      if (have_phi && ++strips_done >= 9) {
+        strips_done = 0, frames++;
         fv_levels(&acc[0][0], FV_H * FV_W, &g_lo, &g_hi);
       }
     }
