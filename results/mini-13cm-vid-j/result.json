@@ -1,12 +1,59 @@
 {
  "id": "mini-13cm-vid-j",
- "status": "running",
- "since": "2026-12-13T23:58:01Z",
+ "who": "fstv",
+ "started": "2026-12-13T23:58:03Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-13T23:58:03Z",
+   "ended": "2026-12-13T23:58:03Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-13T23:58:03Z",
+   "ended": "2026-12-13T23:58:05Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-13T23:58:05Z",
+   "ended": "2026-12-13T23:58:24Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-13T23:58:24Z",
+   "ended": "2026-12-14T00:00:05Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-14T00:00:05Z",
+   "ended": "2026-12-14T00:00:05Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-9a5c94e36915",
+ "head": "9a5c94e369156e3ae525094c7bcc94b5305a45df",
+ "ended": "2026-12-14T00:00:05Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no bat= in its report: a system image before image 7"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "28ce1e0a9a497ac8bcff8aa3751b4ad88727922c",
   "path": "jobs/mini-13cm-vid-j"
  },
  "runner_commit": "9a5c94e369156e3ae525094c7bcc94b5305a45df",
- "updated": "2026-12-13T23:58:01Z"
+ "updated": "2026-12-14T00:00:30Z"
 }
