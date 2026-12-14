@@ -19,9 +19,14 @@
    "id": "mini-13cm-ssb-h11",
    "who": "surf13ssb",
    "not_before": null
+  },
+  {
+   "id": "mini-13cm-cpu-b",
+   "who": "fstv",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-14T08:42:24Z",
+ "last_poll": "2026-12-14T08:44:28Z",
  "error": null,
  "update": null,
  "battery": {
@@ -67,5 +72,5 @@
   "last": "busy",
   "since": "2026-12-14T08:04:09Z"
  },
- "updated": "2026-12-14T08:42:25Z"
+ "updated": "2026-12-14T08:44:28Z"
 }
