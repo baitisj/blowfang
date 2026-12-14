@@ -227,6 +227,11 @@ def test_color_card_and_quadrature_sync_clean():
     assert card.shape == (fc.H, fc.W, 3) and card.dtype == np.uint8
     for b, expected in enumerate(fc.COLOR_BARS):
         assert tuple(card[10, 16 * b + 8]) == expected
+    fish = fc.fish_rgb()
+    assert fish.shape == (48, 60, 3)
+    assert np.array_equal(card[31:79, 66:126], fish)                  # the Blowfang fish, right of the text
+    orange = (fish[..., 0] > 200) & (fish[..., 1] > 120) & (fish[..., 2] < 120)
+    assert orange.mean() > 0.2
     fs = 4e6
     q = fc.field_chroma(card, fs).reshape(fc.LINES, fc.samples_per_line(fs))
     # sync, equalizing, broad pulses, and back porch (0..9.0 us) must have strictly zero Q
