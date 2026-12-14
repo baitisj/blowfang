@@ -1,0 +1,61 @@
+[
+ {
+  "name": "refb.json",
+  "bytes": 302,
+  "sha256": "3addeab70e3104a6d68f3ac9d65c225a499c2837060c2716476e2b0603da3716",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9a/refb.json"
+ },
+ {
+  "name": "refa1.json",
+  "bytes": 305,
+  "sha256": "a175218ff324e4a3586f504a8efb3aff8209964c52cd06d75c628e5dcbda7cb6",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9a/refa1.json"
+ },
+ {
+  "name": "refa2.json",
+  "bytes": 305,
+  "sha256": "0d1cb022060d1e845901f5c6630c46ea8c01587588411f024941e85cf41bc89b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9a/refa2.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 346,
+  "sha256": "8256086d9f35a586169d5d12aa33af7b8de6fac834edfad394c22df566deee92",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9a/identity.json"
+ },
+ {
+  "name": "refb.png",
+  "bytes": 15976,
+  "sha256": "9029602f2d646bf778a1660734a13a23e9ef6846f1180e3d8da7e2d6e1ec434b",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9a/refb.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "refa1.png",
+  "bytes": 20427,
+  "sha256": "60c713984bd5db64491b0c8f23147a2bd721adca11bdbbd370f823f565a98e1d",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9a/refa1.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "refa2.png",
+  "bytes": 20918,
+  "sha256": "94a06697245d356b302f3538fd090ea63c32c595872f5a2ec11a4c3cfdd1cd0f",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9a/refa2.png",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 72928,
+  "sha256": "d66a86fd6b3c4784fbc596ba372e0a4cfba34d0b1f7e117a1be0f6fe64b39192",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-r9a/mini-system.out"
+ }
+]

@@ -1,0 +1,502 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06D sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=679495 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -120,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06D",
+ "mod": "2",
+ "mon": "0",
+ "ms": "679495",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+NO MODULE RUNNING: nothing answered the stop
+module fstv2_mouse6m.m5u: 14584 bytes, serial 6B1FBB49, 154 lines
+   running, serial 6B1FBB49
+   module 09:48:57.568: vid clkd pre c0=000001c3 dv=00000000 c2=00000ce0 p0=3440002b p1=1fa030ee
+   module 09:48:57.669: vid clkd now c0=000001c3 dv=00000200 c2=00000ce3 p0=3440002b p1=1fa030ee
+   module 09:48:57.870: vid clk t2_200ms=9375
+   module 09:48:58.272: vid ready khz=2410000 lo=2408500 words=10240 ram=40968 strips=10 mode=am
+   module 09:48:58.372: vid grab n=10240 ok=1 tk=80 mi=-75 mq=-75 ri=25 rq=19
+   module 09:48:58.473: vid sync b=-1 ok=0 z=8 snr=0 tip=16500 blk=16485 nz=262 lines=25 vl=1 edge=47468 fr=5 sy=1
+   module 09:49:00.578: vid fps=5 lock=1 z=73 bursts=172 anchors=10 per=199644 fr=5 dir=4 fb=160 wait=385 grab=290 dsp=1194 pix=18 draw=43
+   module 09:49:02.682: vid fps=10 lock=1 z=72 bursts=333 anchors=26 per=199644 fr=5 dir=8 fb=317 wait=401 grab=271 dsp=1125 pix=22 draw=52
+   module 09:49:04.587: vid fps=55 lock=1 z=241 bursts=515 anchors=33 per=199644 fr=1 dir=113 fb=393 wait=434 grab=306 dsp=685 pix=312 draw=51
+   module 09:49:06.592: vid fps=60 lock=1 z=225 bursts=680 anchors=35 per=199644 fr=5 dir=211 fb=418 wait=597 grab=278 dsp=553 pix=357 draw=46
+   module 09:49:08.597: vid fps=5 lock=1 z=232 bursts=798 anchors=35 per=199644 fr=5 dir=221 fb=418 wait=873 grab=201 dsp=649 pix=98 draw=12
+   module 09:49:10.603: vid fps=5 lock=1 z=201 bursts=916 anchors=35 per=199644 fr=5 dir=231 fb=418 wait=872 grab=201 dsp=649 pix=98 draw=12
+   module 09:49:12.609: vid fps=110 lock=1 z=205 bursts=1135 anchors=38 per=199644 fr=1 dir=445 fb=421 wait=446 grab=369 dsp=313 pix=631 draw=45
+   module 09:49:14.614: vid fps=105 lock=1 z=279 bursts=1355 anchors=41 per=199643 fr=1 dir=661 fb=421 wait=448 grab=370 dsp=308 pix=634 draw=45
+   module 09:49:16.620: vid fps=110 lock=1 z=243 bursts=1577 anchors=44 per=199643 fr=1 dir=880 fb=421 wait=442 grab=374 dsp=307 pix=640 draw=47
+   module 09:49:18.625: vid fps=110 lock=1 z=279 bursts=1799 anchors=47 per=199643 fr=1 dir=1099 fb=421 wait=441 grab=374 dsp=307 pix=641 draw=47
+   module 09:49:20.630: vid fps=110 lock=1 z=128 bursts=2021 anchors=50 per=199643 fr=5 dir=1318 fb=421 wait=429 grab=374 dsp=307 pix=641 draw=47
+   module 09:49:22.636: vid fps=110 lock=1 z=267 bursts=2243 anchors=52 per=199643 fr=1 dir=1538 fb=421 wait=440 grab=374 dsp=302 pix=643 draw=45
+   module 09:49:24.642: vid fps=110 lock=1 z=234 bursts=2464 anchors=55 per=199643 fr=1 dir=1756 fb=421 wait=439 grab=372 dsp=305 pix=638 draw=47
+   module 09:49:26.647: vid fps=105 lock=1 z=196 bursts=2685 anchors=58 per=199643 fr=2 dir=1974 fb=421 wait=440 grab=372 dsp=305 pix=637 draw=47
+   module 09:49:28.552: vid fps=110 lock=1 z=301 bursts=2905 anchors=61 per=199643 fr=1 dir=2190 fb=421 wait=445 grab=370 dsp=309 pix=633 draw=47
+   module 09:49:30.558: vid fps=110 lock=1 z=272 bursts=3127 anchors=64 per=199643 fr=2 dir=2409 fb=421 wait=441 grab=374 dsp=307 pix=640 draw=47
+   module 09:49:32.563: vid fps=110 lock=1 z=239 bursts=3349 anchors=67 per=199643 fr=2 dir=2628 fb=421 wait=432 grab=374 dsp=307 pix=641 draw=47
+   module 09:49:34.569: vid fps=110 lock=1 z=268 bursts=3571 anchors=69 per=199643 fr=1 dir=2848 fb=421 wait=436 grab=374 dsp=302 pix=643 draw=45
+   module 09:49:36.574: vid fps=110 lock=1 z=208 bursts=3793 anchors=72 per=199643 fr=2 dir=3067 fb=421 wait=440 grab=374 dsp=307 pix=641 draw=47
+   module 09:49:38.580: vid fps=110 lock=1 z=278 bursts=4014 anchors=75 per=199643 fr=2 dir=3285 fb=421 wait=440 grab=372 dsp=305 pix=638 draw=46
+   module 09:49:40.585: vid fps=105 lock=1 z=176 bursts=4235 anchors=78 per=199643 fr=2 dir=3503 fb=421 wait=439 grab=372 dsp=305 pix=638 draw=47
+   module 09:49:42.590: vid fps=110 lock=1 z=262 bursts=4456 anchors=81 per=199643 fr=1 dir=3721 fb=421 wait=440 grab=372 dsp=305 pix=638 draw=46
+   module 09:49:44.595: vid fps=110 lock=1 z=305 bursts=4678 anchors=84 per=199643 fr=1 dir=3940 fb=421 wait=440 grab=374 dsp=307 pix=641 draw=47
+   module 09:49:46.601: vid fps=110 lock=1 z=252 bursts=4900 anchors=87 per=199643 fr=2 dir=4159 fb=421 wait=440 grab=374 dsp=307 pix=641 draw=47
+   module 09:49:48.607: vid fps=110 lock=1 z=216 bursts=5122 anchors=89 per=199643 fr=1 dir=4379 fb=421 wait=435 grab=374 dsp=302 pix=643 draw=45
+   module 09:49:50.612: vid fps=110 lock=1 z=233 bursts=5344 anchors=92 per=199643 fr=1 dir=4598 fb=421 wait=433 grab=374 dsp=306 pix=640 draw=47
+   module 09:49:52.617: vid fps=110 lock=1 z=233 bursts=5565 anchors=95 per=199643 fr=1 dir=4816 fb=421 wait=439 grab=372 dsp=305 pix=639 draw=47
+   module 09:49:54.623: vid fps=105 lock=1 z=274 bursts=5786 anchors=98 per=199643 fr=1 dir=5034 fb=421 wait=441 grab=372 dsp=305 pix=638 draw=46
+   module 09:49:56.629: vid fps=110 lock=1 z=247 bursts=6007 anchors=101 per=199643 fr=1 dir=5252 fb=421 wait=439 grab=372 dsp=305 pix=639 draw=47
+   module 09:49:58.635: vid fps=110 lock=1 z=203 bursts=6229 anchors=104 per=199643 fr=1 dir=5471 fb=421 wait=440 grab=374 dsp=306 pix=641 draw=46
+   module 09:50:00.641: vid fps=110 lock=1 z=247 bursts=6449 anchors=106 per=199643 fr=1 dir=5689 fb=421 wait=447 grab=370 dsp=299 pix=638 draw=45
+   module 09:50:02.647: vid fps=110 lock=1 z=252 bursts=6671 anchors=109 per=199643 fr=1 dir=5908 fb=421 wait=432 grab=374 dsp=306 pix=641 draw=47
+   module 09:50:04.652: vid fps=110 lock=1 z=206 bursts=6893 anchors=112 per=199643 fr=2 dir=6127 fb=421 wait=441 grab=374 dsp=306 pix=640 draw=46
+   module 09:50:06.658: vid fps=105 lock=1 z=249 bursts=7112 anchors=115 per=199643 fr=1 dir=6343 fb=421 wait=452 grab=369 dsp=302 pix=633 draw=46
+   module 09:50:08.563: vid fps=110 lock=1 z=289 bursts=7331 anchors=118 per=199643 fr=2 dir=6559 fb=421 wait=453 grab=369 dsp=302 pix=632 draw=46
+   module 09:50:10.669: vid fps=110 lock=1 z=276 bursts=7554 anchors=121 per=199643 fr=2 dir=6779 fb=421 wait=440 grab=375 dsp=308 pix=644 draw=47
+   module 09:50:12.575: vid fps=110 lock=1 z=235 bursts=7775 anchors=123 per=199643 fr=1 dir=6998 fb=421 wait=426 grab=372 dsp=301 pix=640 draw=45
+   module 09:50:14.580: vid fps=105 lock=1 z=202 bursts=7995 anchors=126 per=199643 fr=2 dir=7214 fb=421 wait=445 grab=370 dsp=308 pix=632 draw=46
+   module 09:50:16.586: vid fps=110 lock=1 z=171 bursts=8217 anchors=129 per=199643 fr=1 dir=7433 fb=421 wait=440 grab=374 dsp=307 pix=641 draw=47
+   module 09:50:18.591: vid fps=110 lock=1 z=255 bursts=8436 anchors=132 per=199643 fr=2 dir=7649 fb=421 wait=454 grab=369 dsp=302 pix=631 draw=46
+   module 09:50:20.598: vid fps=110 lock=1 z=215 bursts=8658 anchors=135 per=199644 fr=1 dir=7868 fb=421 wait=427 grab=374 dsp=307 pix=644 draw=48
+   module 09:50:22.604: vid fps=110 lock=1 z=112 bursts=8881 anchors=138 per=199644 fr=5 dir=8088 fb=421 wait=438 grab=375 dsp=307 pix=643 draw=47
+   module 09:50:24.609: vid fps=110 lock=1 z=215 bursts=9102 anchors=140 per=199644 fr=1 dir=8307 fb=421 wait=440 grab=372 dsp=300 pix=640 draw=44
+   module 09:50:26.615: vid fps=105 lock=1 z=240 bursts=9321 anchors=143 per=199644 fr=1 dir=8523 fb=421 wait=455 grab=369 dsp=302 pix=632 draw=45
+   module 09:50:28.620: vid fps=110 lock=1 z=252 bursts=9540 anchors=146 per=199644 fr=1 dir=8739 fb=421 wait=455 grab=369 dsp=302 pix=631 draw=46
+   module 09:50:30.626: vid fps=110 lock=1 z=207 bursts=9762 anchors=149 per=199644 fr=1 dir=8958 fb=421 wait=434 grab=374 dsp=306 pix=640 draw=46
+   module 09:50:32.632: vid fps=105 lock=1 z=210 bursts=9982 anchors=152 per=199644 fr=1 dir=9174 fb=421 wait=446 grab=370 dsp=308 pix=633 draw=45
+   module 09:50:35.038: vid fps=70 lock=1 z=69 bursts=10211 anchors=162 per=199644 fr=5 dir=9297 fb=525 wait=519 grab=385 dsp=916 pix=365 draw=35
+   module 09:50:36.742: vid fps=5 lock=1 z=64 bursts=10350 anchors=171 per=199644 fr=5 dir=9299 fb=662 wait=355 grab=234 dsp=981 pix=10 draw=10
+   module 09:50:38.646: vid fps=5 lock=1 z=65 bursts=10499 anchors=180 per=199644 fr=5 dir=9299 fb=811 wait=377 grab=251 dsp=1065 pix=5 draw=32
+   module 09:50:40.752: vid fps=0 lock=1 z=60 bursts=10672 anchors=185 per=199644 fr=1 dir=9300 fb=983 wait=408 grab=291 dsp=1229 pix=5 draw=4
+   module 09:50:42.656: vid fps=5 lock=1 z=68 bursts=10818 anchors=188 per=199628 fr=5 dir=9305 fb=1091 wait=455 grab=246 dsp=971 pix=15 draw=17
+   module 09:50:44.662: vid fps=5 lock=1 z=67 bursts=10980 anchors=197 per=199628 fr=1 dir=9308 fb=1250 wait=399 grab=272 dsp=1140 pix=15 draw=41
+   module 09:50:46.667: vid fps=10 lock=1 z=63 bursts=11132 anchors=209 per=199616 fr=5 dir=9313 fb=1392 wait=427 grab=256 dsp=1051 pix=22 draw=25
+   module 09:50:48.872: vid fps=5 lock=1 z=60 bursts=11312 anchors=218 per=199616 fr=5 dir=9317 fb=1568 wait=403 grab=303 dsp=1262 pix=17 draw=17
+   module 09:50:50.677: vid fps=5 lock=1 z=64 bursts=11455 anchors=224 per=199608 fr=1 dir=9320 fb=1705 wait=371 grab=241 dsp=1000 pix=11 draw=10
+   module 09:50:52.582: vid fps=10 lock=1 z=67 bursts=11610 anchors=238 per=199608 fr=5 dir=9326 fb=1853 wait=420 grab=261 dsp=1071 pix=26 draw=28
+   module 09:50:54.687: vid fps=5 lock=1 z=72 bursts=11771 anchors=247 per=199608 fr=1 dir=9331 fb=2009 wait=395 grab=271 dsp=1120 pix=19 draw=41
+   module 09:50:56.592: vid fps=5 lock=1 z=74 bursts=11929 anchors=255 per=199608 fr=5 dir=9335 fb=2163 wait=391 grab=266 dsp=1105 pix=16 draw=20
+   module 09:50:58.898: vid fps=10 lock=1 z=62 bursts=12111 anchors=269 per=199608 fr=5 dir=9339 fb=2341 wait=521 grab=306 dsp=1276 pix=20 draw=19
+   module 09:51:00.803: vid fps=5 lock=1 z=70 bursts=12250 anchors=279 per=199608 fr=5 dir=9342 fb=2477 wait=371 grab=234 dsp=974 pix=13 draw=66
+   module 09:51:02.808: vid fps=10 lock=1 z=67 bursts=12410 anchors=289 per=199608 fr=5 dir=9344 fb=2635 wait=366 grab=269 dsp=1128 pix=11 draw=38
+   module 09:51:04.613: vid fps=5 lock=1 z=76 bursts=12552 anchors=300 per=199608 fr=5 dir=9347 fb=2774 wait=385 grab=239 dsp=997 pix=14 draw=40
+   module 09:51:06.819: vid fps=5 lock=1 z=85 bursts=12730 anchors=309 per=199608 fr=5 dir=9349 fb=2950 wait=422 grab=299 dsp=1261 pix=10 draw=11
+   module 09:51:08.724: vid fps=5 lock=1 z=61 bursts=12881 anchors=316 per=199608 fr=5 dir=9354 fb=3096 wait=376 grab=254 dsp=1050 pix=17 draw=63
+   module 09:51:10.629: vid fps=10 lock=1 z=105 bursts=13034 anchors=331 per=199608 fr=5 dir=9355 fb=3248 wait=375 grab=257 dsp=1087 pix=13 draw=13
+   module 09:51:12.835: vid fps=10 lock=1 z=65 bursts=13208 anchors=341 per=199608 fr=1 dir=9362 fb=3415 wait=443 grab=293 dsp=1202 pix=24 draw=74
+   module 09:51:14.740: vid fps=5 lock=1 z=64 bursts=13357 anchors=352 per=199608 fr=6 dir=9362 fb=3564 wait=335 grab=251 dsp=1063 pix=6 draw=35
+   module 09:51:16.645: vid fps=5 lock=1 z=67 bursts=13516 anchors=365 per=199608 fr=5 dir=9364 fb=3721 wait=372 grab=267 dsp=1126 pix=13 draw=12
+   module 09:51:18.650: vid fps=90 lock=1 z=404 bursts=13703 anchors=370 per=199617 fr=1 dir=9518 fb=3753 wait=402 grab=315 dsp=436 pix=516 draw=75
+   module 09:51:20.556: vid fps=110 lock=1 z=414 bursts=13923 anchors=372 per=199628 fr=1 dir=9736 fb=3753 wait=425 grab=370 dsp=299 pix=652 draw=41
+   module 09:51:22.562: vid fps=110 lock=1 z=472 bursts=14144 anchors=375 per=199637 fr=1 dir=9954 fb=3753 wait=421 grab=372 dsp=306 pix=650 draw=49
+   module 09:51:24.567: vid fps=110 lock=1 z=433 bursts=14366 anchors=378 per=199640 fr=1 dir=10173 fb=3753 wait=423 grab=374 dsp=307 pix=650 draw=51
+   module 09:51:26.574: vid fps=105 lock=1 z=375 bursts=14585 anchors=381 per=199641 fr=1 dir=10389 fb=3753 wait=443 grab=369 dsp=303 pix=636 draw=49
+   module 09:51:28.579: vid fps=110 lock=1 z=453 bursts=14805 anchors=384 per=199641 fr=1 dir=10606 fb=3753 wait=436 grab=370 dsp=304 pix=639 draw=49
+   module 09:51:30.585: vid fps=110 lock=1 z=409 bursts=15027 anchors=386 per=199641 fr=2 dir=10826 fb=3753 wait=424 grab=374 dsp=302 pix=648 draw=47
+   module 09:51:32.592: vid fps=110 lock=1 z=405 bursts=15249 anchors=389 per=199641 fr=1 dir=11045 fb=3753 wait=430 grab=374 dsp=306 pix=645 draw=49
+   module 09:51:34.597: vid fps=105 lock=1 z=462 bursts=15468 anchors=392 per=199641 fr=2 dir=11261 fb=3753 wait=444 grab=369 dsp=303 pix=636 draw=48
+   module 09:51:36.603: vid fps=110 lock=1 z=366 bursts=15687 anchors=395 per=199641 fr=1 dir=11477 fb=3753 wait=442 grab=369 dsp=303 pix=637 draw=49
+   module 09:51:38.609: vid fps=110 lock=1 z=361 bursts=15909 anchors=398 per=199641 fr=1 dir=11696 fb=3753 wait=420 grab=374 dsp=307 pix=645 draw=50
+   module 09:51:40.614: vid fps=110 lock=1 z=392 bursts=16131 anchors=400 per=199641 fr=2 dir=11916 fb=3753 wait=423 grab=374 dsp=302 pix=648 draw=48
+   module 09:51:42.620: vid fps=110 lock=1 z=400 bursts=16353 anchors=403 per=199641 fr=1 dir=12135 fb=3753 wait=429 grab=374 dsp=306 pix=645 draw=49
+   module 09:51:44.625: vid fps=105 lock=1 z=384 bursts=16572 anchors=406 per=199641 fr=2 dir=12351 fb=3753 wait=443 grab=369 dsp=302 pix=636 draw=48
+   module 09:51:46.631: vid fps=110 lock=1 z=448 bursts=16791 anchors=409 per=199641 fr=1 dir=12567 fb=3753 wait=442 grab=369 dsp=302 pix=637 draw=49
+   module 09:51:48.637: vid fps=110 lock=1 z=384 bursts=17013 anchors=412 per=199641 fr=1 dir=12786 fb=3753 wait=420 grab=374 dsp=307 pix=646 draw=50
+   module 09:51:50.642: vid fps=110 lock=1 z=244 bursts=17236 anchors=415 per=199641 fr=5 dir=13006 fb=3753 wait=425 grab=375 dsp=308 pix=649 draw=50
+   module 09:51:52.648: vid fps=110 lock=1 z=423 bursts=17457 anchors=417 per=199641 fr=1 dir=13225 fb=3753 wait=427 grab=372 dsp=300 pix=645 draw=47
+   module 09:51:54.653: vid fps=105 lock=1 z=477 bursts=17676 anchors=420 per=199641 fr=1 dir=13441 fb=3753 wait=444 grab=369 dsp=302 pix=636 draw=48
+   module 09:51:56.559: vid fps=110 lock=1 z=405 bursts=17895 anchors=423 per=199641 fr=1 dir=13657 fb=3753 wait=443 grab=369 dsp=302 pix=636 draw=49
+   module 09:51:58.564: vid fps=110 lock=1 z=435 bursts=18117 anchors=426 per=199641 fr=1 dir=13876 fb=3753 wait=422 grab=374 dsp=306 pix=645 draw=49
+   module 09:52:00.569: vid fps=110 lock=1 z=448 bursts=18339 anchors=429 per=199641 fr=1 dir=14095 fb=3753 wait=428 grab=374 dsp=307 pix=645 draw=50
+   module 09:52:02.575: vid fps=105 lock=1 z=364 bursts=18558 anchors=432 per=199641 fr=2 dir=14311 fb=3753 wait=441 grab=369 dsp=303 pix=637 draw=49
+   module 09:52:04.580: vid fps=110 lock=1 z=364 bursts=18778 anchors=434 per=199641 fr=2 dir=14529 fb=3753 wait=438 grab=370 dsp=300 pix=641 draw=47
+   module 09:52:06.586: vid fps=110 lock=1 z=388 bursts=18999 anchors=437 per=199641 fr=2 dir=14747 fb=3753 wait=429 grab=372 dsp=306 pix=641 draw=49
+   module 09:52:08.592: vid fps=110 lock=1 z=383 bursts=19221 anchors=440 per=199641 fr=2 dir=14966 fb=3753 wait=422 grab=374 dsp=307 pix=644 draw=49
+   module 09:52:10.597: vid fps=110 lock=1 z=450 bursts=19443 anchors=443 per=199641 fr=1 dir=15185 fb=3753 wait=429 grab=374 dsp=307 pix=645 draw=50
+   module 09:52:12.603: vid fps=105 lock=1 z=435 bursts=19662 anchors=446 per=199641 fr=2 dir=15401 fb=3753 wait=442 grab=369 dsp=303 pix=636 draw=49
+   module 09:52:14.608: vid fps=110 lock=1 z=525 bursts=19881 anchors=449 per=199641 fr=1 dir=15617 fb=3753 wait=441 grab=369 dsp=303 pix=636 draw=49
+   module 09:52:16.614: vid fps=110 lock=1 z=358 bursts=20103 anchors=451 per=199641 fr=2 dir=15837 fb=3753 wait=424 grab=374 dsp=303 pix=647 draw=48
+   module 09:52:18.619: vid fps=110 lock=1 z=359 bursts=20326 anchors=454 per=199641 fr=2 dir=16057 fb=3753 wait=432 grab=375 dsp=309 pix=647 draw=49
+   module 09:52:20.625: vid fps=110 lock=1 z=388 bursts=20547 anchors=457 per=199641 fr=1 dir=16275 fb=3753 wait=421 grab=372 dsp=306 pix=641 draw=50
+   module 09:52:22.630: vid fps=105 lock=1 z=452 bursts=20766 anchors=460 per=199641 fr=2 dir=16491 fb=3753 wait=442 grab=369 dsp=303 pix=636 draw=49
+   module 09:52:24.636: vid fps=110 lock=1 z=470 bursts=20985 anchors=463 per=199641 fr=1 dir=16707 fb=3753 wait=442 grab=369 dsp=303 pix=636 draw=49
+   module 09:52:26.642: vid fps=110 lock=1 z=425 bursts=21208 anchors=466 per=199641 fr=1 dir=16927 fb=3753 wait=429 grab=375 dsp=309 pix=648 draw=50
+   module 09:52:28.647: vid fps=110 lock=1 z=423 bursts=21430 anchors=468 per=199641 fr=2 dir=17147 fb=3753 wait=424 grab=374 dsp=303 pix=647 draw=48
+   module 09:52:30.653: vid fps=110 lock=1 z=460 bursts=21651 anchors=471 per=199641 fr=1 dir=17365 fb=3753 wait=420 grab=372 dsp=306 pix=641 draw=50
+   module 09:52:32.558: vid fps=105 lock=1 z=400 bursts=21870 anchors=474 per=199641 fr=1 dir=17581 fb=3753 wait=443 grab=369 dsp=303 pix=635 draw=49
+   module 09:52:34.564: vid fps=110 lock=1 z=367 bursts=22089 anchors=477 per=199641 fr=1 dir=17797 fb=3753 wait=442 grab=369 dsp=303 pix=636 draw=49
+   module 09:52:36.569: vid fps=110 lock=1 z=386 bursts=22311 anchors=480 per=199641 fr=1 dir=18016 fb=3753 wait=421 grab=374 dsp=307 pix=644 draw=50
+   module 09:52:38.575: vid fps=110 lock=1 z=278 bursts=22534 anchors=483 per=199641 fr=5 dir=18236 fb=3753 wait=424 grab=375 dsp=309 pix=648 draw=51
+   module 09:52:40.581: vid fps=110 lock=1 z=437 bursts=22755 anchors=485 per=199641 fr=2 dir=18455 fb=3753 wait=427 grab=372 dsp=302 pix=644 draw=48
+   module 09:52:42.586: vid fps=105 lock=1 z=339 bursts=22974 anchors=488 per=199641 fr=1 dir=18671 fb=3753 wait=444 grab=369 dsp=303 pix=635 draw=48
+   module 09:52:44.592: vid fps=110 lock=1 z=415 bursts=23193 anchors=491 per=199641 fr=2 dir=18887 fb=3753 wait=443 grab=369 dsp=303 pix=635 draw=49
+   module 09:52:46.597: vid fps=110 lock=1 z=462 bursts=23416 anchors=494 per=199641 fr=2 dir=19107 fb=3753 wait=429 grab=375 dsp=309 pix=648 draw=50
+   module 09:52:48.803: vid fps=10 lock=1 z=74 bursts=23591 anchors=501 per=199641 fr=5 dir=19117 fb=3918 wait=441 grab=294 dsp=1193 pix=33 draw=40
+   module 09:52:50.607: vid fps=5 lock=1 z=64 bursts=23729 anchors=514 per=199641 fr=5 dir=19120 fb=4053 wait=364 grab=232 dsp=968 pix=16 draw=69
+   module 09:52:52.712: vid fps=10 lock=1 z=80 bursts=23902 anchors=525 per=199641 fr=2 dir=19126 fb=4220 wait=410 grab=291 dsp=1201 pix=23 draw=23
+   module 09:52:54.717: vid fps=5 lock=1 z=63 bursts=24054 anchors=531 per=199638 fr=1 dir=19133 fb=4357 wait=436 grab=256 dsp=1036 pix=22 draw=22
+   module 09:52:56.722: vid fps=15 lock=1 z=67 bursts=24207 anchors=552 per=199638 fr=5 dir=19138 fb=4505 wait=435 grab=257 dsp=1062 pix=25 draw=52
+   module 09:52:58.728: vid fps=10 lock=1 z=65 bursts=24361 anchors=564 per=199638 fr=5 dir=19143 fb=4654 wait=426 grab=259 dsp=1069 pix=21 draw=44
+   module 09:53:00.633: vid fps=5 lock=1 z=71 bursts=24517 anchors=581 per=199638 fr=5 dir=19144 fb=4809 wait=344 grab=262 dsp=1109 pix=10 draw=38
+   module 09:53:02.738: vid fps=5 lock=1 z=62 bursts=24686 anchors=590 per=199638 fr=5 dir=19146 fb=4976 wait=451 grab=284 dsp=1195 pix=10 draw=11
+   module 09:53:04.743: vid fps=10 lock=1 z=73 bursts=24839 anchors=600 per=199638 fr=5 dir=19150 fb=5125 wait=363 grab=257 dsp=1068 pix=16 draw=68
+   module 09:53:06.648: vid fps=5 lock=1 z=63 bursts=24986 anchors=610 per=199638 fr=5 dir=19153 fb=5269 wait=410 grab=247 dsp=1034 pix=15 draw=15
+   module 09:53:08.754: vid fps=10 lock=1 z=67 bursts=25148 anchors=623 per=199638 fr=5 dir=19160 fb=5424 wait=451 grab=272 dsp=1118 pix=26 draw=104
+   module 09:53:10.759: vid fps=10 lock=1 z=69 bursts=25304 anchors=630 per=199637 fr=1 dir=19168 fb=5570 wait=437 grab=262 dsp=1065 pix=25 draw=74
+   module 09:53:12.664: vid fps=5 lock=1 z=70 bursts=25448 anchors=639 per=199639 fr=5 dir=19174 fb=5701 wait=421 grab=242 dsp=984 pix=21 draw=48
+   module 09:53:14.669: vid fps=5 lock=1 z=71 bursts=25607 anchors=650 per=199639 fr=5 dir=19176 fb=5858 wait=388 grab=267 dsp=1123 pix=12 draw=12
+   module 09:53:16.574: vid fps=10 lock=1 z=67 bursts=25760 anchors=660 per=199639 fr=5 dir=19182 fb=6005 wait=412 grab=257 dsp=1058 pix=22 draw=23
+   module 09:53:18.781: vid fps=10 lock=1 z=61 bursts=25933 anchors=675 per=199639 fr=5 dir=19188 fb=6172 wait=423 grab=291 dsp=1199 pix=27 draw=25
+   module 09:53:20.685: vid fps=10 lock=1 z=77 bursts=26082 anchors=686 per=199639 fr=2 dir=19194 fb=6315 wait=402 grab=251 dsp=1029 pix=23 draw=47
+   module 09:53:22.590: vid fps=10 lock=1 z=76 bursts=26234 anchors=702 per=199639 fr=5 dir=19203 fb=6458 wait=418 grab=256 dsp=1031 pix=35 draw=36
+   module 09:53:24.595: vid fps=10 lock=1 z=74 bursts=26393 anchors=716 per=199639 fr=5 dir=19208 fb=6612 wait=386 grab=267 dsp=1107 pix=24 draw=21
+   module 09:53:26.700: vid fps=10 lock=1 z=86 bursts=26562 anchors=729 per=199639 fr=5 dir=19211 fb=6778 wait=393 grab=284 dsp=1191 pix=16 draw=17
+   module 09:53:28.704: vid fps=5 lock=1 z=76 bursts=26719 anchors=740 per=199639 fr=5 dir=19212 fb=6934 wait=391 grab=264 dsp=1116 pix=12 draw=40
+   module 09:53:30.609: vid fps=75 lock=1 z=190 bursts=26911 anchors=743 per=199640 fr=5 dir=19356 fb=6981 wait=401 grab=323 dsp=532 pix=437 draw=40
+   module 09:53:32.615: vid fps=100 lock=1 z=244 bursts=27115 anchors=748 per=199641 fr=1 dir=19536 fb=7002 wait=418 grab=343 dsp=405 pix=566 draw=62
+   module 09:53:34.621: vid fps=110 lock=1 z=258 bursts=27338 anchors=750 per=199641 fr=1 dir=19757 fb=7002 wait=422 grab=375 dsp=304 pix=650 draw=47
+   module 09:53:36.627: vid fps=110 lock=1 z=222 bursts=27559 anchors=753 per=199641 fr=1 dir=19975 fb=7002 wait=428 grab=372 dsp=306 pix=641 draw=49
+   module 09:53:38.633: vid fps=105 lock=1 z=208 bursts=27780 anchors=756 per=199641 fr=2 dir=20193 fb=7002 wait=428 grab=372 dsp=306 pix=641 draw=49
+   module 09:53:40.639: vid fps=110 lock=1 z=239 bursts=28002 anchors=759 per=199641 fr=1 dir=20412 fb=7002 wait=432 grab=374 dsp=306 pix=643 draw=48
+   module 09:53:42.645: vid fps=110 lock=1 z=223 bursts=28221 anchors=762 per=199641 fr=2 dir=20628 fb=7002 wait=442 grab=369 dsp=303 pix=636 draw=49
+   module 09:53:44.650: vid fps=110 lock=1 z=245 bursts=28444 anchors=765 per=199641 fr=1 dir=20848 fb=7002 wait=429 grab=375 dsp=309 pix=648 draw=50
+   module 09:53:46.656: vid fps=110 lock=1 z=203 bursts=28666 anchors=767 per=199641 fr=1 dir=21068 fb=7002 wait=424 grab=374 dsp=303 pix=647 draw=48
+   module 09:53:48.561: vid fps=110 lock=1 z=211 bursts=28887 anchors=770 per=199641 fr=2 dir=21286 fb=7002 wait=420 grab=372 dsp=306 pix=641 draw=50
+   module 09:53:50.566: vid fps=105 lock=1 z=215 bursts=29106 anchors=773 per=199641 fr=1 dir=21502 fb=7002 wait=442 grab=369 dsp=303 pix=636 draw=49
+   module 09:53:52.572: vid fps=110 lock=1 z=277 bursts=29325 anchors=776 per=199641 fr=2 dir=21718 fb=7002 wait=442 grab=369 dsp=303 pix=636 draw=49
+   module 09:53:54.577: vid fps=110 lock=1 z=281 bursts=29547 anchors=779 per=199641 fr=2 dir=21937 fb=7002 wait=420 grab=374 dsp=307 pix=645 draw=50
+   module 09:53:56.583: vid fps=110 lock=1 z=161 bursts=29770 anchors=781 per=199641 fr=5 dir=22157 fb=7002 wait=424 grab=375 dsp=309 pix=648 draw=51
+   module 09:53:58.588: vid fps=105 lock=1 z=235 bursts=29990 anchors=784 per=199637 fr=1 dir=22374 fb=7002 wait=432 grab=370 dsp=305 pix=640 draw=47
+   module 09:54:00.594: vid fps=110 lock=1 z=279 bursts=30209 anchors=787 per=199643 fr=1 dir=22590 fb=7002 wait=450 grab=369 dsp=303 pix=632 draw=46
+   module 09:54:02.599: vid fps=110 lock=1 z=248 bursts=30429 anchors=790 per=199643 fr=1 dir=22807 fb=7002 wait=443 grab=370 dsp=304 pix=635 draw=46
+   module 09:54:04.605: vid fps=110 lock=1 z=233 bursts=30650 anchors=793 per=199643 fr=1 dir=23025 fb=7002 wait=434 grab=372 dsp=305 pix=639 draw=47
+   module 09:54:06.610: vid fps=105 lock=1 z=219 bursts=30871 anchors=796 per=199643 fr=1 dir=23243 fb=7002 wait=434 grab=372 dsp=305 pix=639 draw=47
+   module 09:54:08.616: vid fps=110 lock=1 z=231 bursts=31094 anchors=798 per=199643 fr=1 dir=23464 fb=7002 wait=431 grab=375 dsp=303 pix=647 draw=45
+   module 09:54:10.621: vid fps=110 lock=1 z=241 bursts=31313 anchors=801 per=199643 fr=1 dir=23680 fb=7002 wait=450 grab=369 dsp=303 pix=632 draw=46
+   module 09:54:12.627: vid fps=110 lock=1 z=187 bursts=31533 anchors=804 per=199643 fr=1 dir=23897 fb=7002 wait=444 grab=370 dsp=304 pix=635 draw=46
+   module 09:54:14.632: vid fps=110 lock=1 z=200 bursts=31754 anchors=807 per=199643 fr=2 dir=24115 fb=7002 wait=435 grab=372 dsp=305 pix=638 draw=46
+   module 09:54:16.638: vid fps=105 lock=1 z=248 bursts=31976 anchors=810 per=199643 fr=1 dir=24334 fb=7002 wait=435 grab=374 dsp=306 pix=641 draw=47
+   module 09:54:18.644: vid fps=110 lock=1 z=220 bursts=32195 anchors=813 per=199643 fr=2 dir=24550 fb=7002 wait=448 grab=369 dsp=302 pix=633 draw=47
+   module 09:54:20.650: vid fps=110 lock=1 z=220 bursts=32415 anchors=815 per=199643 fr=2 dir=24768 fb=7002 wait=444 grab=370 dsp=299 pix=638 draw=45
+   module 09:54:22.655: vid fps=110 lock=1 z=259 bursts=32636 anchors=818 per=199643 fr=1 dir=24985 fb=7002 wait=431 grab=372 dsp=310 pix=637 draw=49
+   module 09:54:24.561: vid fps=105 lock=1 z=201 bursts=32857 anchors=821 per=199643 fr=1 dir=25203 fb=7002 wait=434 grab=372 dsp=305 pix=639 draw=47
+   module 09:54:26.567: vid fps=110 lock=1 z=229 bursts=33079 anchors=824 per=199643 fr=2 dir=25422 fb=7002 wait=436 grab=374 dsp=306 pix=641 draw=46
+   module 09:54:28.572: vid fps=110 lock=1 z=310 bursts=33298 anchors=827 per=199643 fr=1 dir=25638 fb=7002 wait=450 grab=369 dsp=302 pix=632 draw=45
+   module 09:54:30.578: vid fps=110 lock=1 z=286 bursts=33520 anchors=829 per=199643 fr=2 dir=25858 fb=7002 wait=431 grab=374 dsp=302 pix=644 draw=45
+   module 09:54:32.583: vid fps=110 lock=1 z=267 bursts=33742 anchors=832 per=199643 fr=2 dir=26077 fb=7002 wait=428 grab=374 dsp=306 pix=641 draw=47
+   module 09:54:34.589: vid fps=110 lock=1 z=245 bursts=33964 anchors=835 per=199643 fr=1 dir=26296 fb=7002 wait=435 grab=374 dsp=306 pix=642 draw=47
+   module 09:54:36.595: vid fps=105 lock=1 z=260 bursts=34183 anchors=838 per=199643 fr=1 dir=26512 fb=7002 wait=448 grab=369 dsp=302 pix=634 draw=47
+   module 09:54:38.602: vid fps=110 lock=1 z=283 bursts=34402 anchors=841 per=199643 fr=1 dir=26728 fb=7002 wait=448 grab=369 dsp=302 pix=633 draw=47
+   module 09:54:40.608: vid fps=110 lock=1 z=205 bursts=34625 anchors=844 per=199643 fr=1 dir=26948 fb=7002 wait=436 grab=375 dsp=307 pix=645 draw=47
+   module 09:54:42.613: vid fps=110 lock=1 z=247 bursts=34847 anchors=846 per=199643 fr=1 dir=27168 fb=7002 wait=432 grab=374 dsp=301 pix=644 draw=44
+   module 09:54:44.619: vid fps=110 lock=1 z=243 bursts=35068 anchors=849 per=199643 fr=1 dir=27386 fb=7002 wait=429 grab=372 dsp=304 pix=638 draw=46
+   module 09:54:46.625: vid fps=105 lock=1 z=207 bursts=35287 anchors=852 per=199643 fr=1 dir=27602 fb=7002 wait=450 grab=369 dsp=301 pix=633 draw=46
+   module 09:54:48.630: vid fps=110 lock=1 z=191 bursts=35506 anchors=855 per=199643 fr=2 dir=27818 fb=7002 wait=450 grab=369 dsp=302 pix=633 draw=46
+   module 09:54:50.636: vid fps=110 lock=1 z=241 bursts=35728 anchors=858 per=199643 fr=2 dir=28037 fb=7002 wait=427 grab=374 dsp=306 pix=643 draw=47
+   module 09:54:52.641: vid fps=110 lock=1 z=133 bursts=35951 anchors=861 per=199643 fr=5 dir=28257 fb=7002 wait=432 grab=375 dsp=307 pix=646 draw=47
+   module 09:54:54.647: vid fps=110 lock=1 z=250 bursts=36172 anchors=863 per=199643 fr=2 dir=28476 fb=7002 wait=434 grab=372 dsp=300 pix=641 draw=45
+   module 09:54:56.653: vid fps=105 lock=1 z=200 bursts=36391 anchors=866 per=199644 fr=1 dir=28692 fb=7002 wait=445 grab=369 dsp=302 pix=636 draw=48
+   module 09:54:58.558: vid fps=110 lock=1 z=302 bursts=36610 anchors=869 per=199644 fr=2 dir=28908 fb=7002 wait=451 grab=369 dsp=301 pix=632 draw=45
+   module 09:55:00.664: vid fps=45 lock=1 z=68 bursts=36790 anchors=879 per=199644 fr=5 dir=28993 fb=7096 wait=430 grab=303 dsp=788 pix=256 draw=58
+   module 09:55:02.668: vid fps=10 lock=1 z=60 bursts=36950 anchors=896 per=199644 fr=1 dir=28997 fb=7252 wait=404 grab=269 dsp=1121 pix=19 draw=18
+   module 09:55:04.773: vid fps=10 lock=1 z=60 bursts=37121 anchors=905 per=199644 fr=1 dir=29004 fb=7416 wait=421 grab=288 dsp=1181 pix=25 draw=18
+   module 09:55:06.678: vid fps=5 lock=1 z=63 bursts=37270 anchors=910 per=199635 fr=5 dir=29008 fb=7511 wait=519 grab=252 dsp=977 pix=13 draw=39
+   module 09:55:08.583: vid fps=5 lock=1 z=73 bursts=37422 anchors=920 per=199635 fr=5 dir=29011 fb=7659 wait=347 grab=256 dsp=1068 pix=14 draw=42
+   module 09:55:10.688: vid fps=5 lock=1 z=67 bursts=37576 anchors=924 per=199635 fr=5 dir=29017 fb=7781 wait=516 grab=260 dsp=1031 pix=21 draw=20
+   module 09:55:12.593: vid fps=10 lock=1 z=73 bursts=37732 anchors=936 per=199635 fr=5 dir=29021 fb=7933 wait=368 grab=262 dsp=1092 pix=18 draw=45
+   module 09:55:14.699: vid fps=10 lock=1 z=71 bursts=37891 anchors=951 per=199635 fr=5 dir=29025 fb=8088 wait=465 grab=267 dsp=1112 pix=18 draw=20
+   module 09:55:16.604: vid fps=5 lock=1 z=60 bursts=38044 anchors=963 per=199635 fr=1 dir=29027 fb=8239 wait=397 grab=257 dsp=1081 pix=13 draw=62
+   module 09:55:18.809: vid fps=10 lock=1 z=67 bursts=38216 anchors=977 per=199635 fr=5 dir=29033 fb=8405 wait=441 grab=289 dsp=1193 pix=24 draw=25
+   module 09:55:21.015: vid fps=5 lock=1 z=70 bursts=38395 anchors=984 per=199635 fr=5 dir=29038 fb=8578 wait=438 grab=301 dsp=1248 pix=18 draw=45
+   module 09:55:22.619: vid fps=5 lock=1 z=69 bursts=38516 anchors=995 per=199635 fr=5 dir=29040 fb=8697 wait=361 grab=203 dsp=852 pix=13 draw=38
+   module 09:55:24.724: vid fps=10 lock=1 z=68 bursts=38673 anchors=1012 per=199635 fr=5 dir=29042 fb=8852 wait=425 grab=264 dsp=1109 pix=17 draw=69
+   module 09:55:26.830: vid fps=10 lock=1 z=103 bursts=38840 anchors=1021 per=199635 fr=5 dir=29048 fb=9013 wait=426 grab=281 dsp=1157 pix=23 draw=22
+   module 09:55:28.634: vid fps=5 lock=1 z=62 bursts=38983 anchors=1027 per=199635 fr=5 dir=29052 fb=9152 wait=369 grab=240 dsp=999 pix=14 draw=15
+   module 09:55:30.640: vid fps=10 lock=1 z=78 bursts=39139 anchors=1039 per=199635 fr=1 dir=29060 fb=9300 wait=444 grab=262 dsp=1068 pix=30 draw=54
+   module 09:55:32.746: vid fps=10 lock=1 z=62 bursts=39305 anchors=1053 per=199635 fr=5 dir=29065 fb=9461 wait=376 grab=279 dsp=1157 pix=21 draw=49
+   module 09:55:34.651: vid fps=5 lock=1 z=87 bursts=39455 anchors=1063 per=199635 fr=1 dir=29068 fb=9608 wait=392 grab=252 dsp=1054 pix=14 draw=38
+   module 09:55:36.656: vid fps=10 lock=1 z=80 bursts=39608 anchors=1075 per=199635 fr=1 dir=29073 fb=9756 wait=421 grab=257 dsp=1065 pix=21 draw=20
+   module 09:55:38.864: vid fps=5 lock=1 z=60 bursts=39784 anchors=1082 per=199635 fr=5 dir=29078 fb=9908 wait=553 grab=296 dsp=1204 pix=18 draw=47
+   module 09:55:40.872: vid fps=10 lock=1 z=64 bursts=39933 anchors=1092 per=199635 fr=5 dir=29086 fb=10049 wait=423 grab=251 dsp=1018 pix=28 draw=25
+   module 09:55:42.580: vid fps=5 lock=1 z=61 bursts=40074 anchors=1106 per=199635 fr=5 dir=29090 fb=10186 wait=349 grab=237 dsp=983 pix=18 draw=20
+   module 09:55:44.689: vid fps=10 lock=1 z=68 bursts=40233 anchors=1118 per=199635 fr=5 dir=29095 fb=10340 wait=399 grab=267 dsp=1107 pix=24 draw=49
+   module 09:55:46.596: vid fps=10 lock=1 z=82 bursts=40389 anchors=1126 per=199635 fr=1 dir=29101 fb=10490 wait=440 grab=262 dsp=1079 pix=21 draw=20
+   module 09:55:48.705: vid fps=5 lock=1 z=64 bursts=40553 anchors=1140 per=199635 fr=5 dir=29105 fb=10650 wait=418 grab=276 dsp=1149 pix=20 draw=23
+   module 09:55:50.714: vid fps=10 lock=1 z=60 bursts=40709 anchors=1149 per=199635 fr=5 dir=29108 fb=10803 wait=403 grab=262 dsp=1096 pix=15 draw=16
+   module 09:55:52.622: vid fps=5 lock=1 z=67 bursts=40853 anchors=1159 per=199635 fr=5 dir=29110 fb=10945 wait=432 grab=242 dsp=1016 pix=10 draw=63
+   module 09:55:54.629: vid fps=10 lock=1 z=60 bursts=41010 anchors=1169 per=199635 fr=5 dir=29117 fb=11095 wait=402 grab=264 dsp=1081 pix=27 draw=50
+   module 09:55:56.637: vid fps=5 lock=1 z=65 bursts=41170 anchors=1180 per=199623 fr=5 dir=29121 fb=11245 wait=403 grab=269 dsp=1110 pix=18 draw=20
+   module 09:55:58.746: vid fps=5 lock=1 z=63 bursts=41335 anchors=1187 per=199623 fr=1 dir=29125 fb=11384 wait=540 grab=278 dsp=1126 pix=16 draw=15
+   module 09:56:00.654: vid fps=10 lock=1 z=62 bursts=41478 anchors=1195 per=199623 fr=1 dir=29132 fb=11520 wait=410 grab=240 dsp=980 pix=25 draw=51
+   module 09:56:02.662: vid fps=5 lock=1 z=79 bursts=41636 anchors=1205 per=199623 fr=5 dir=29138 fb=11672 wait=407 grab=266 dsp=1093 pix=23 draw=26
+   module 09:56:03.466: vid frozen frames=3003
+   module 09:56:03.566: vid levels lo=-1217 hi=839
+   module 09:56:03.667: vid pic 0 0 b49588a36e6e52719ec08c607560818f8f80a6686b94cd998d97624f20575770a46c5869524b39476082d1b747c5c8f7973b8290612651638abcf8fc7b4c185c
+   module 09:56:03.868: vid pic 0 1 b2873c346ec19182a6815a46534a487dbfab9c5b3a9d69a1fcd7a86f406d6f2866a9670c0893b7dbb1a1554f477a9585ffd5956c6654735c313d710f00378a97
+   module 09:56:03.968: vid pic 1 0 871d40523a5dacbc832a095781df77497f4e1b49742f1b002c78e1ecc6aa6db18b407ebcc2d0e2a35c572234803c4f6e596382545994b5927d5787d3998eb778
+   module 09:56:04.169: vid pic 1 1 447c572b727f6ad7a185a2a1464a86bc6273968cb8e5948b5e4848644f2c0028341b2b597d67393d00446175707f9f6e75aab8a58c74965859655610895b7a4a
+   module 09:56:04.270: vid pic 2 0 40655a416c579db2c5635113115dd8986838b6fff1957b7d4e1f383d54bc82094a907b497ab48b58a9ae8490a7c387a39d4762efffca7c785d5b65775a6b3394
+   module 09:56:04.471: vid pic 2 1 9e8e8e617b91315f78e6d85d59bbc38097b1989a0b1088e2ffffb5a047699f977f7ecc656f5d90b68a7f6188ba96572e8cbddcb89a373d3c67c09084ab570048
+   module 09:56:04.571: vid pic 3 0 cf9f4d498571463a58819692699997398be2694219466c7a504534004869b3ae3c3d715b8a8163278fac4eb28656a9ede89f506ea0af5eab72082e5659a4b6c6
+   module 09:56:04.772: vid pic 3 1 84495f85743e4d54652e002373dbf4c4b07d5e73b29d847c79b7ebed964b8cbd715802004ca84e1c638f5b52612f4f6042606d59cda27190497a3a86955b8b93
+   module 09:56:04.873: vid pic 4 0 dfddd3b5a68bbb9a94a54f3854611e0036919a67aab2a5743678bbec614475858a97a4874e7c886e00265c392d5ca0c0bdac92c3bc5e3154755c65bb6f104847
+   module 09:56:05.074: vid pic 4 1 bfc55e50607a3c6791a0d1e8c6471624879a9ee7ca685d8c777b86655a7a5c333645a1fcf1c97752b4d0c3e7bb5f897988112b58a46079719f607678a7ba95b9
+   module 09:56:05.175: vid pic 5 0 d2f9cbc6b4985640879ab9e23e00648e645cbcc9519abab86c7e7145b5fdd88e7f9c54339bce8081a26f95ff7e1d158fa8003eb9aea8e7ffaeb59472735f9379
+   module 09:56:05.375: vid pic 5 1 85adceeec08398a4ff836f5285c2dbe8c68c7a8d2300309191877aaaee6a3b9e5e410967b0355a7488b68183815b891e5f9eb8b06c8b91abd181ad853f239174
+   module 09:56:05.476: vid pic 6 0 834b91c8debccd787789af7d93d3f2554477808c659f8e54a1ffde990d2eb8fa95abbda423596f63aa696e6a817ec392c4dcdbbc6b55688eb8a13117bcec9da5
+   module 09:56:05.677: vid pic 6 1 23072769aa4e522482b08ea4a6945826fefff3b15d687f2769baa59735073865ada373785773624a798b9ab5a8a08773a27f38163f5e6757b4f5f1c4f9c4adb4
+   module 09:56:05.778: vid pic 7 0 9cdb857c6653310000339df597849173cbe5a96444b37f6331befbc8515e4f75869ab7a488cecf7341503d695792856555669ad6bc74afc795b4afba5da18aad
+   module 09:56:05.978: vid pic 7 1 e681008485383042635f6cd8ffd067729ebc6c706c718774e1a3a8ffe7a951005ad4ffa75d83986c75553c5e8166032b414352549899392ba9d790775d6e77a1
+   module 09:56:06.179: vid pic 8 0 3892ab81e7bf7c90a79e84c6ffb16c1263a8aa307a9faa73a2dfe8bb99965a5ad1ffffcf340016007278582a56a475939856928731307ba08d69540061709da7
+   module 09:56:06.280: vid pic 8 1 5773957a7c66602975ffdbdf84323ec6b69892dee0a4dce54a53a37e0000364b3198dfff8d280025c3af78baffbd9bc7c7886b77ccf4bfa8ce9187414d83acf9
+   module 09:56:06.481: vid pic 9 0 a59a9d6e8b5630749f3d5d788fbac2e57b555f879ed87f93ecd1dcb4a58fada06c8775b9e3dac39b4095b061003364aeccf5cd9a6720306e382e6d585e59b9ab
+   module 09:56:06.581: vid pic 9 1 fcfac791573c002ec5be98923a410000b4f0b4c52d3f97975b6ce9f26f7ab88b8b6eb0f0885558926f46887a568d92c05f3ea1981902a2ff8c79a4869b993b60
+   module 09:56:06.782: vid pic 10 0 6849a5a88f983e006b8de3fbbd995a685e6b4689f3896f463ebda18b724d78b35c3e99824d26a5f7ffaf777144838687d6b790693577d9ffc6937173a7543993
+   module 09:56:06.883: vid pic 10 1 3b2f32201d3b6e58a2ffffa06ca8d3edc5403458aeb0b9c0b6dd996042759bd5ffb7938ca2ffffdd6e0000002b8486ccd77e001a8a7dbd5e2d737381ffc36b7b
+   module 09:56:07.084: vid pic 11 0 9c7750b59d5b4d2d38205044452b3a87c2e9ba3b03174641575591816c8e000000416741374d0b41608051417c52405d82a186a3a292392894b0576d1d6e1b00
+   module 09:56:07.185: vid pic 11 1 19085bae798d9881a2db57516239c4ffaf8797bbffe5b19f708c6844b4efc1204a425ea799bf73609ca553864b61a5acb68452242d775072815786711f9fde92
+   module 09:56:07.285: vid pic 12 0 eca6829559413d7a9eafaa8f98b6ab7c92669bf9f8b9bfc5ecc3aec3af9a89a8cbeb754c352b276f5fadd18ea1381e326a4e8b59030f839396b09773340d6a8b
+   module 09:56:07.486: vid pic 12 1 5684c083749fc27c4b814c28605b1b2ddfe96e1f00004379361f405b544f40b0356cc169668db3ffff952a3f4221605e602b8a77afcecfc589a77a5f007ad56b
+   module 09:56:07.587: vid pic 13 0 05001e65709b7dcbe296bfa096aa741a66756b00145649b4502c6a9d7eecd297b8895046b58a545f8e59778a7abec5e4f68a5d84aaa03877597889b48791ac9a
+   module 09:56:07.788: vid pic 13 1 c37a9bcdd8b665949297a6ba2a0e43afd898483990956f66908150dcffc87a32765e28082a2f7fb9a0ac8d8767989b864a7ed8a67eae6388637ca9643a808500
+   module 09:56:07.989: vid pic 14 0 7a5810226572d7995c2d6195cbffd74a5a817b68af848ea596be9f8a97570d3a957c7e4f5e7ea1fbe6bc774457394169462400445a797cb47869567093e2ecd7
+   module 09:56:08.089: vid pic 14 1 b9422acac4776c9df9ff7c40d4a07cb3b9c7aa8c397ab78dc0c91108b976655a68211589d2cca591a4edd4a8b78f421038536e528038555e8db0bd6762675c8f
+   module 09:56:08.290: vid pic 15 0 9ccdb9bb3b3290ba9ea876101e003ba549504a5f7c6a7bbb83865a306f902e537e25c28d9298dbc43533375e185b7c72416093a8848cad4e3f4773b382398d7d
+   module 09:56:08.391: vid pic 15 1 c79284b496c9edbbbc753eaa6d7ca97a6496ad74c0eb94457fa962317862809588eee895889c7bb68a96a983743f487ec99f5cb2b9ffb7b6c4cecd8d6f578da3
+   module 09:56:08.591: vid pic 16 0 eecb728e628593938c705ba658bfbf86e5abc4c4f49a59445f39476ba07d6a6cb1ed97c7c4ca7a5372647f323e7c7b9272acfff8d86592d9aea0a15f67b6d47b
+   module 09:56:08.692: vid pic 16 1 7b6f57426781b1d4949792533c63596e93cd97674300344b8ed47262664e001894741f000072977d3e5c8ba3572c40ab625989887913006895677767927c386e
+   module 09:56:08.893: vid pic 17 0 7a520f0839d9a7a4a677461f0e80a56ca278b4f7f4d463602933785c536480746b20006c9f5b080047945c001b759bb0a564423f3c9fa05e789881a2a2394cac
+   module 09:56:08.994: vid pic 17 1 cc8095e7e9ccbf9247393fa29bcaa2830642e9d09f680f1e49000020115fa6c698cf88387d2143c1aa891b4ec6ead7376473919c868981757b4f42809e8f6634
+   module 09:56:09.194: vid pic 18 0 aa813500442d0f3275561ecbea95765e74243f383d553275b87e1d1b3a8affffef8e4fadffaf570025334f98a393b26726263573415d000079a6eaecad73227d
+   module 09:56:09.395: vid pic 18 1 9d656fc0b0f7844ebbb0964c819a618190629d5f409ffffcb46595d9c895a1981a000f76562f637f78831e4b71454e8394957f593f5392a8a05364844e9bc786
+   module 09:56:09.496: vid pic 19 0 9c62272a0018a4ffbf5fa0d49ca7e4c68b4fb173819da2c499b4bd9f00419d8f9cd98c1200149ea6ea8c4c5e3ab5a76f8bb18d599c816f7d3657b87fd1f0a273
+   module 09:56:09.596: vid pic 19 1 6f075f695996fde39b7cace3973a3a505d8e3524192e575420919385ba8890735f85808b8f93ffffc192e35d152e1710331544b8606b7062d4ffffbc9b5a3651
+   module 09:56:09.797: vid pic 20 0 0044929a4f5795822f4368dfe9553542297b595955c6d8e5dee49a8a89e3ff9a596f204c76a3622a215f5e5587939b469092a27c759ad193768968738d7e64a4
+   module 09:56:09.898: vid pic 20 1 848283a6a34673ddeb9b7c5e27a4c0bd71636d6db37d99bc83edabcc6b23474c5968595d24599692c884280f618f839d85b4908788a88b90bb6b0d0b48714f4d
+   module 09:56:10.099: vid pic 21 0 9ccc56209c392f3a9ab738132d81b8eba4b98d70e0916d2a3a4781bba5510050a059491600898472ad8f6a330f0c8a52424d80b7b39241357a7dc4f96c6597a0
+   module 09:56:10.200: vid pic 21 1 556f670d10859c654b439b85bbbeb2885abed4b5d190986c8fd45c001c5c6499a99993c3eaffffed724cbe9c736b66c47f7b53004b9e5079c4d678215da7a2bf
+   module 09:56:10.400: vid pic 22 0 58beb59caee689887063b8bf9d6564a5afce944aa694cde3ab6f5d775487765c1a085fb96655654f8f6f84ac7788bc84827bb1c8dd9f96dabf477efdd49f6076
+   module 09:56:10.501: vid pic 22 1 6b001e43489fc8a46f9282a8828b6da2b6680022545c5716413c668077e4afa6717b684e4fb6e292ab470e00003741794f4e323191826c90374d47764f52134e
+   module 09:56:10.702: vid pic 23 0 81b3ab6c6c2a3c25705f2f61a3ba867e63ae8bc3ffb7b29f5472603f9abd9672594a8ebceab7a0a4a6ac874d2f859b644d363e5960476768505f93cda2487e94
+   module 09:56:10.802: vid pic 23 1 5692a1b5e39baea75c895a6e4c1529471f3a9fdab8e5b69b84a2792b7080b58c61344784615d638f7ea5a39fa286a97b75c0c36a5975cbb9da5e1667ab71386f
+   module 09:56:11.003: vid pic 24 0 53504e531220798b0018b0ffffffd1677c86977a829379c0a7601b6f8483191169fbf65f39449666bf49001c124572c9e0eec9464b2200000e8a450063810016
+   module 09:56:11.204: vid pic 24 1 0f1ab5f5d3d2b2a7b17ebbb5a5705a6296b7a9805b46281b002999aba36a4a234083b0bd5f6fa2e9ffeaadc19ad9a59466110e147695b5b76008000e99bea48c
+   module 09:56:11.305: vid pic 25 0 c3ffdc9fff857a7675bf87799dedaae2b698a8ffdba07c3d5d166bbf82ffffd4af8976c2aa6f7b613d619ef9cb9f618ff1ffd38291d34da1d0aeb5ad59745962
+   module 09:56:11.506: vid pic 25 1 96d1d2aa6e5e6e96915eaddcff5919326894df925e5dacb2ffb9300da6ffd8963db0c6f1e1940a38317b9894875f3fab66407ee0e68da572919a908c7fb2b885
+   module 09:56:11.606: vid pic 26 0 25407c4a4f6274b8ffccc6c77b9ee1badbb1bfebffc59a824f8adedbffd76e556a9169c6d5ffffad5a688d93d3b3544c68ccdca3657c4b59846e458fae6f8936
+   module 09:56:11.807: vid pic 26 1 5f9b997fdeff7c223558cf9077dcffd671293d82796e82454a42a38b6359b6ebd1b894b8fded9a7c8e6276c67bc3ffd1ce6f3a1745619e93879f677770748fc5
+   module 09:56:11.908: vid pic 27 0 c4cac4996f5560b8bbf7bb7f4e236e9b813576e1c3beced8717d92a9af82645f5c8ecd7889d57b32002a97e0e6917e867e6866ade37143adbe6f052b9bd2ccda
+   module 09:56:12.109: vid pic 27 1 cad2e3c89de9e785556d6185a87f360300102085b4b6969489a8adf0b59aaec28881f3ab465f336fd39cbbba8dfbffad7ccecdcfc3d7dab78a1d5380a3e4681f
+   module 09:56:12.210: vid pic 28 0 ffc968af61716e2b8b7fbaa84078c8a1c899b5b1da7a411e55949fc5dfedffffa8f4f9b992b88a4398d87547000063d7ba8f511865baffb78b7f6f633d2d3015
+   module 09:56:12.410: vid pic 28 1 3d625b5d5f33c3e6c6e0a16680e2a3173a0064f0e6daa4e669417397a9485f6d6bb8977f8e938bd3b3b97f611f137bf2ff3b495dabc473c549361e6745658752
+   module 09:56:12.511: vid pic 29 0 44074d452f998e67643122456bbe9f4c3e679dffffc3ce8c005b9e220c1e4a79b9765980a6d48c85713e122650ae63738a5c79b6a5933f796aa2f5e7b3974872
+   module 09:56:12.712: vid pic 29 1 4660b5a074867c66622767413576626f45d6f7c675a8f2a09fffc7cdb1b77866624764467f96d0868da79991c7f4c6e2a5223b2a36b59884a5ffde97bff8b4b1
+   module 09:56:12.813: vid pic 30 0 a57a8577b779639e4f401e377b61415b8ae8985d7f8b98efbf93889df9eaa67a94699db387a295514440435b70cf9e8e855d3eb8ffcf9f514d68acffffdfa1a2
+   module 09:56:13.014: vid pic 30 1 cdb3b383434a4315acc59e3724778fa5edcface0b3addbc4fbdfa76cecfffff1e8607f741a8bb5a99f7d33639abfcd7b2890d6e8ffe2b98395897a9affffbeb3
+   module 09:56:13.114: vid pic 31 0 7f4b6f9f6d8cc587a54337969bb5dcbeffd68f918261b3e7f2ebdc77772f273299c14438100e6659222f80473548645e2724327e7d7591bc78391757baba7896
+   module 09:56:13.315: vid pic 31 1 523e72a24a1f1d1d908896b39e88c9ffe5d76b2a91d9ddfffe923b4db083f1fcb7a586a7a8bbbfc2a2708191a7eae7a487957b445a644660bab4d5e0ca982e21
+   module 09:56:13.416: vid pic 32 0 7b693e48a5ab8940464543584471b7ffffffa18c78044eaca9b7a1ac99b7951f357ba4c27f717e95bfa38b9d61a88f192a8895494b4f8f7d895d5497cfd36571
+   module 09:56:13.617: vid pic 32 1 9eb3eaec918cb765994f43cffdd28b3a331e3d5e782874c37073b3a19b5024306c5fb3b8a4848e420e5d909273509cd4f0ff8b537c5b427de7ff9f724738a1bc
+   module 09:56:13.717: vid pic 33 0 5fb3d976577700367ea47639000c5c757778cbffebd1a15f4f74dea1855269af72503b679485784198b871685f19638690dbc873b3dc645b805c5f84a0a578b4
+   module 09:56:13.918: vid pic 33 1 ffe2874aa6b63f00153e1a98c4f3abff91b6b67d875a6f2c377d6ce4ecffa77e92deaeae9fa3c3bb99788ed7e3abe6c4e0ffccdeffff8a6e574662599e2a3648
+   module 09:56:14.019: vid pic 34 0 7387c5786c78cfb4665a8f6a62ffefa998bd964461bae18b77000035a45626566f95f8b9d4bfb991d74a5be9ffffdb8f7c6f811d1600411c0b4253afffff3e4c
+   module 09:56:14.220: vid pic 34 1 27279500a7a63f968cd3c7beef7e4c6b77abffa64255675a69447c6068aa27473251ffaad4903f1eb281edd98667b6a3467ab1c96779396979e06d815d3067a2
+   module 09:56:14.421: vid pic 35 0 81b2680000305754536892bbc25744644f65db9c8a786694291a345852cdf365863531607e7f7fb6f9ffc89dc45472889b835c6bf5c2f8ffaf5d4e1b55695c83
+   module 09:56:14.521: vid pic 35 1 a4cb7f8f956b989bd6a86f622e1360f9eef4ac77a2e4c62d1c89aeb29495f2ffdeffa45d5a03305aa9cfb09fb1b69692680d5fd2b9968e8cb19797873d63705f
+   module 09:56:14.722: vid pic 36 0 9094796dc1a34e9293d7da8d6cd8b4896433000c357af1ffdd8d264e7048143467ffffa7ab010048a56d8a8faadcdf70578afef5cbc5d1dec88c856e277cdfff
+   module 09:56:14.823: vid pic 36 1 e7aaa2846d8bac88b9c4e2dc57347d4f18788bbee2e89c97926f1a67a8dafffdf36d694e6f7f9c83add4bb9477845667babeac938c857bd86d81d6df7f6f6f52
+   module 09:56:15.024: vid pic 37 0 b7c5c8dfa07a5478a7728ba5d4be9ac1f2f4d8679a8d5c3451945845608c9393a1786d3a86b0d2a0d59a9893aea237676848487956738492b4906e75a154402a
+   module 09:56:15.124: vid pic 37 1 3e4539c7ffffc38aa99fa9a8aab5d7dce357aff9968fff8bc7e4b8d8a1a691aed68140013f8dad788c778551888cc5ccb1aadae4f6bd990235aad0b58a53448a
+   module 09:56:15.325: vid pic 38 0 c75f76aa9fddb0a1dd8f232d2a5468a7886699ffc8cf7e82cc6e525c668b6b79a3bcd886c1e7a38da95c3e4f87cadd74001d75579f92cbffdaffffc79d9aa789
+   module 09:56:15.426: vid pic 38 1 723e2771508e503f69ada1bcf1c5a83da7a78376a4838affffbb9a8fdaf0ffcb8c624f425fb6693a91a08d6279d26b5e9056573f7995dceb8680532762555eb1
+   module 09:56:15.627: vid pic 39 0 fbffc485381e2269d0c6a590cda451337eb5a19b9e9e91898552918a97b5e0b9c3b0cd92c9aea9c040000983ddffffd881524f4b5a7c7026459ba349669cd1b0
+   module 09:56:15.727: vid pic 39 1 8272267482303c4fc6decb81b46da891947e6d6669c2fea44e51875557689ad3d36918825c8db0f0bd84924003054fce5e4d2820676e818e6f9bdbcef083643f
+   module 09:56:15.928: vid pic 40 0 664f8a6e2c4c51a7733f357e6e180a33889f6641707de563282159260f0026866ddfffee6a85ffffffff8fabffcaa9a19aa7c5ad977357948bb2f59ab0805b68
+   module 09:56:16.029: vid pic 40 1 98b8cb82abd19c3e7fcc889fffe15ca5d8b8a78343566c62bdb5f7ae8c6b3e1f804973cfb491977f282b7d6c898c878459494c6e536a6851a5c085709cdaffcd
+   module 09:56:16.230: vid pic 41 0 8f7fab6f728081a682e4945e5294a8a9eda6b0ffc5cce4d35c27043b3c000080a9d5b853ab7fa8d883786903224c2ebab1e0d2c8b7c9dbffff804360795b7900
+   module 09:56:16.331: vid pic 41 1 003173e8b8edfccb70a4fbf6d6cba86cbf9560883f001c618b9f784c6a72b4fff9bcac9cac9c8583818980baa2bcffffd8a7493fa7a48e648e596092bbd2c3b7
+   module 09:56:16.532: vid pic 42 0 70e3f8b3bbe2f97137009fdbc5caa996804602087f8f6d737b7f2b41004d6c9fffff924260322680adc67747899b6282b0ce666bc0aebcbb95a7ca609c9d9fbd
+   module 09:56:16.632: vid pic 42 1 fff3dbefffff855b94d5d4aeb5471d335d9ae4e5b1eeca083a445282a7ff8076944e2a264a201b45c8fffea0a0bc9a795b44306d68b8cccec4a9c17ea599a0aa
+   module 09:56:16.833: vid pic 43 0 c7fbc58999160b4b67a9a1987c7a93e0dc451cbee4ffc27abead8a3c855d9099708f70b481b5bcdfc1ab6f507d81473a6c775b5b82a9a2696b000969a0641f6c
+   module 09:56:16.934: vid pic 43 1 da73063c2c7f99b3b48c70835a2f00253d8700000028a0d9d29d90817877c8c3c77f507987947b437c81a8e9ffffccacc9bcadbf852957000d986a6c8d607b6b
+   module 09:56:17.135: vid pic 44 0 b5915c5a81a19a886c5e673c4790ab9875435e77ad816aeefcfdffc08dd7f0c17f84aa87ae9796c89dc6959c1d746b64a8beffffffcdad9799b8462602001859
+   module 09:56:17.235: vid pic 44 1 75ffecaf9868800f4f5a519c717c48665a9deaaeab98ac8343554b8adabccb75b26f35a9a79e39688da29c9b736fc791db6f7fb0aedfdec6a06665859575151c
+   module 09:56:17.436: vid pic 45 0 96c8a22c343f348fbcd2d1599236002735596c2b164a83ceba9f180f676798396e3e1b6890729ac8c7bbc1503496ecba90658398427ee0f39887b4863996a865
+   module 09:56:17.637: vid pic 45 1 60412767675b1f69e5fd33000014968f7564839f9dc7bd9f467889a56a897b595391969bb9a676689bd1d58a62779da38b336f42732c18799abdadba6e6d86da
+   module 09:56:17.738: vid pic 46 0 9c257f88bfb4aedf7c4869ae66e7eeb89283aaffa63503233f4a4b3c000000563f4ba5c4e4e8b7866f404771ba846d875a0d296b84cab56bad8a7f65005b96ab
+   module 09:56:17.939: vid pic 46 1 8674992dacffff9ba28b9d83bc5b003473bd698ec19e925d308ddf8274c99ca685917770425e88a69d868c7b7c72b7289cac251600477f659db5cede9895e7cc
+   module 09:56:18.040: vid pic 47 0 79f1e765630044bb8358a8908cb4c69dbffdbebdd2b88e88b1ffffdebed2e0ceafa9f0e1ceffd6728238313e97ddf7eb8300243a0019bce46158946a4a7397f9
+   module 09:56:18.241: vid pic 47 1 b0b5425da28fbe971b0032b1d1b9b39abfd8d48f9f474475714c557e3808c5ffd7ffd8efdfad779a6e7d90cfbe928ca9330b270f00333d7bd1ffab3eb8a9b2cc
+   module 09:56:18.341: vid pic 48 0 5a1c535a3478c4be721b4d8b8a490000156ee89f777d440f9db3b6c6ab5177b2ffbde9ad381a6599cbc695786e7d7790ad6168edda8f311e1417258c73d3b6a2
+   module 09:56:18.542: vid pic 48 1 a072a07d716f7799b68146538f8b654e0d49b5a59ae1fff3ff98485c7ac0b89cb990ace2dfa2c0674f413b5782601f2a0a2c2c372e5d1f4062786f86cedd5b4f
+   module 09:56:18.643: vid pic 49 0 7ea69aaa9d8badc7a779b8bb9b7a495ee5e68f938099c09397409cf8cdc39a5488bba8cadeffa211414e0a02000b463f696c48518edeffffc492a993c0b1a4a9
+   module 09:56:18.844: vid pic 49 1 8f92b2d04b004977c1ff8149a73c11328999482b1b909acdffd0c7760300477777191f24027db2ac7f8c8fb0ba85aef4de97612a7568584f2f48424f8d844069
+   module 09:56:18.944: vid pic 50 0 5089b291acb3a5adb397575586a17fe8df363b9390ada9a0d0fff9c074c5ce744b757e3b51264b6a956e6f7581a59a3f007c8f695c8b59231d0f60e3cae8eeb1
+   module 09:56:19.145: vid pic 50 1 5cb47066d2815068786c1467d0cfcfeadf732b7d90310d0b265f957ada8244726e5c604700338b1f0065954c110045a6ae71312c3f608d6c888cb0f7d6844db1
+   module 09:56:19.245: vid pic 51 0 ce969979737e598299728bbbd4b57d5b20577c835d1f3159b9e8e6c0d1f7f0b9a879559c8c4c40555ebdffdbf8ffe8a1bea188689d4e57623c6c6f6b50494db6
+   module 09:56:19.446: vid pic 51 1 d091727b8798655073c6887b4c988d9957a1866541090f337b7d371c7ce4949d944b315d3679b4a37d3a3895a6426da7f5b36f582a0000354fa871743273d9e2
+   module 09:56:19.547: vid pic 52 0 926935002eccbe738b9dc355088981bae68c6b64a8b9a18bbc2420747de9ffdbffaa9fa9c57f444c50c7bdbfd1c9905e68311262b5ab5d589df9bb23002d1f55
+   module 09:56:19.748: vid pic 52 1 92af5f68c695933d504ce4cf0007676e9167506d728381a8ffb7410f5ca4b4c8cd7c6c506bb19f5332257179859f8793b17a230c001166b06c4c85cba3a590a1
+   module 09:56:19.848: vid pic 53 0 6ae2ee7a522c3f647b863457b4d9c7b68a7e47492db8c9ff9f0059645a434b1f1130528185ecb47069594e365ca7e1c077a3b1fffffff17b2e617ead91685673
+   module 09:56:20.049: vid pic 53 1 5488a064463359b1b9adb17d424072760a727b5460a9af666f654d643ba192764e86e2ea9a6f746a65a98c591719003345b7dfbbae45245cacda559ca9370000
+   module 09:56:20.149: vid pic 54 0 c697bbffc7d5aa5c2a0048a6a0b2d0af839bb0a7915ba29d85988c86b65252765eb0dcdaa17f84abba9b6a2675a791111d9667474c7b66565b556d9873624163
+   module 09:56:20.350: vid pic 54 1 8c8673623c165080622584c094687f78c4f4f4b7c42c4787a3456f5263882e00092a8d6d8c905c40686c6f403991a3908fb62d5587c7984452a6a25f4f548fc1
+   module 09:56:20.451: vid pic 55 0 375d402f3675a59f5d4375a474c1eba5befed2bebfe0c3a46d5a89efd38bce676010567d653249616f799a649fbe8c86514f82a4a95c2eac87776d753cced785
+   module 09:56:20.651: vid pic 55 1 7a3d6aa1e5964b643a514c6a3686f9b4939bad851f6598898e240911b1e8ffffff90782bbab2b6f8b2a0ac82cfc53c6e91a0a888905842301d054042340a7dde
+   module 09:56:20.852: vid pic 56 0 6d73958aa68b692a6b9a5872a28e457affc84b0a0c698fcda798ddc857648d7abac9cbba5b3c636c549df3ffd295ffffc0d591596223254c732f45000ea4b3ff
+   module 09:56:20.953: vid pic 56 1 e9f6ccc2d0a6656060bb804e561b83bb914fb9fecc76728594f4ddd96545703ba8d1a8475e99759080570690aebef086999bc58449d6d56b77292f396748004b
+   module 09:56:21.154: vid pic 57 0 59523a819ebf62643e3f334d1d5c424d545fc1ffffe0ffd9b9746a7c8ac0656177a5c182523b819fe2920d00574d63683d2d408287502c6fa10a405f477af6c6
+   module 09:56:21.254: vid pic 57 1 b29a9897cdc1140339579a834e5dadcfbc783581d0cfbaa36a6c778b717ba5d7c8875c7ca8cab88b6422208386511a3845746f708b7593e2d4ce4f00005f987e
+   module 09:56:21.455: vid pic 58 0 d7ab897e5830184c697d8d97838d554399667589aefff7eadc5fc6dbc5ecb24b0d3fcfc5db8a4e433644786d8551151d6d8a82c9e0ac5d5fb1b89d7fb3faf875
+   module 09:56:21.556: vid pic 58 1 84699b938d857486273578172c243d545b7556358c685f9ee09d855e3938a4ffe7a456341c4d3568a1896957748a92ddffdc4c6c3e679972ab7c5b84bd4c5660
+   module 09:56:21.757: vid pic 59 0 597398b5ac99a347457a567a97bf92d08ab97a81699ebd8c8998977964709c871e1759a495bab890a4a2c2e78b95b5d7baddbf6f5b2529889f9089ffb16c4e5d
+   module 09:56:21.857: vid pic 59 1 bdbd6db4bdddae899b563d696ae0ffffc0aa6d69a7c9955b660020a581a982384d433799582f5f7c5f4c7679829e7b928b73591f1db1a4985b3e6a6f914469ef
+   module 09:56:21.958: vid pic 60 0 6a582a4792ffe192a755250040b47d6aa0775a4404003fb3cad5503f641a351d1c8fa5917d615e677f2c61cd6030b3cfd6973b3d898eb1c5e8a06499be5ebfb1
+   module 09:56:22.159: vid pic 60 1 ae510021425b8e54006dd196457ee9ffb1d7997a86a9ffffff799ef0db7977771c67491a2239213e8797a65f4d66d4ffffffc7b5afe0d29c9d3c66eadfa873c5
+   module 09:56:22.360: vid pic 61 0 5995e49775cfb55f2fc4bd2d8a594e969fc38fe8917ab0ddc7785c98f6ffffd0f181639461b9e7d1ebc56f725665db928da1836d447c1e064f4c89ddc8a3a3c3
+   module 09:56:22.460: vid pic 61 1 96373c73904624512b78cda5b998683a93956a705ad4f1f29a537887565958a2ffffcfbaceb3805e3600206a9bbdd4c99f4153b5baf5e68573ba8f4e6c9bf2ba
+   module 09:56:22.661: vid pic 62 0 342f0f81985135342b398cbfabc0845a292b33065a885a9cd0c6cff1b5d6b35fc182cdba4f1c1c8e52140100399bcac85b949aa8c7ac3f1675ddbd4d379c9811
+   module 09:56:22.762: vid pic 62 1 124d536f8689604f3775e1c2a25581d17b432526658b6d6a664679737d917b9164abb688475f1c29887c71b17fa4c779172b5b406e3d68be9a5c846fad8faf79
+   module 09:56:22.963: vid pic 63 0 a18044160000349b6096e8ccde480926004763b7706e0d146c89a1a48ea5bbb3af4e38b27e7f799a76af536c6577d6ffffff91619ca07c3a090073ffffe66c17
+   module 09:56:23.063: vid pic 63 1 1c00249758abffc0a78a48517e7b968557395c72cfc8c2b5995f59a26388893558b0817e97b9d2808c8833574b79ffe2cd4e25201e344e1a2d1f5b90cbb486c1
+   module 09:56:23.264: vid pic 64 0 002436113ea58e83b9c7634495fbe35d541f4135747e5d6167cf9cb4737166606e5044a6c662538792dbc2aca98e7b162e266f823e002f65707b7b8d447abe54
+   module 09:56:23.365: vid pic 64 1 718759363c5a73dec99f9bb2aa979dd8ab85dde4dca96b7182bf8d7b806c6ca36b2a80b99e7a6f7e609385b78856756c8ce1927e83161d342d301307000984ad
+   module 09:56:23.566: vid pic 65 0 758b917acecea2a499e6ffffa99b412546655f94c5f7a8c29fffe29dbfe0fbeeba7c5d8f3f93c160a8b1c2c0846dcfc88a8ab0fbdc7db7eb8e7d82ea7f5b9ea0
+   module 09:56:23.667: vid pic 65 1 bccfc0cd99fffff7a179dbc277859fc5baad8d52489ae6b0bd51234e91423c63bed1831e593b37351db9caaf779976acbe98d899985236723401756067e1e4fc
+   module 09:56:23.868: vid pic 66 0 6450585f785025b49e7395df8fd8fffcafa6ac6b8bc4ff709c96767ac4707bbba98ab6763759bee4a3cbe1cb685c9b8b9bcfb67d9a2a41696a4f9ad698caee8a
+   module 09:56:24.068: vid pic 66 1 8e446a5e1c8e65727c8f8b7c752b4d71a3b29d9ae866b8f0b0222bd9bfe7cad1acbc76945853516d4c32265885af8f73add66a9778a3f4f0bf273480892d5bd6
+   module 09:56:24.169: vid pic 67 0 6a82658b6157c28f8e91ab838b923f0067ce862d8a5f6074a06f0039699f9ad1bddddb8f63ddc681381f667a8597725bd77996df977eae84a07992d3e0dce77a
+   module 09:56:24.270: vid pic 67 1 90a39b769db9e3c44824ccd5f6a4c37070616f713303001552717a95a4efe4c8d5e1ed9f7468817b8a6d5f7bb969703a1c6e7f86a3d0a673d5ffab7e6bc5ffbe
+   module 09:56:24.471: vid pic 68 0 4547826c6e5f967c924342524a1b586498b64f7b2d389bb2adc5b0a2a4dfba70e464215a4d7e78f5dbc9913444194c87b18a6f8fb18c574765738b632f59451f
+   module 09:56:24.571: vid pic 68 1 0453717891a0f2b6b39cb0ba79804346908bb1ffffffc68c9e8d595d6fa68696696c7f516048402e6d51a5cdddffff8b306c6b556c9fd4baa87ea9ae4052807f
+   module 09:56:24.773: vid pic 69 0 433dd5ffc28f51002ba27d464788984e675de6cfce9c9fa2c8d9426f608dbdffed5062bdff975b6d90f5eed5cbb75c1e2a3365576c9884988e96895b2b5ab9b5
+   module 09:56:24.873: vid pic 69 1 fa5600010054a7c1bc9ca5ac855d9d95967388e1ffa1cbefe6c0bac57f87b8d9ecbbcb50494d7bc67e61548eb5a7c4d5e5b85e04412e4ca898dfcd97d3bdceb9
+   module 09:56:25.074: vid pic 70 0 b4bdcd7aa47f4876cea1dfecbad5661a90a1390907208d85519a8054add33f4f616e3585948c89d1cb7f44363c73496d477cacdfaf8aeabaafa28abac3755918
+   module 09:56:25.175: vid pic 70 1 36478f707596b29796775e6377b0ab9c72ffcaa08460a298c8e7ffc18f7f110e156d8900146779531e49368ba97dd3a28c9ba6b5b9b7a4a56a7a93a49a186c98
+   module 09:56:25.375: vid pic 71 0 572f7572a9becfc07781e0f9ffe59fba663e757fc9d1d098ba6b0e127b7a49000085beaec850598e92e8ac9280738cd1bc8749712c8ab682917890a7d8dde875
+   module 09:56:25.576: vid pic 71 1 8d6193aaca9f6b4e3d5e795b4787c3b79e326e59a552719b89565cce733d598282b6a68f6d8b956c9b9c4124625e47a052b6805276c4f37265813e2726706e6a
+   module 09:56:25.677: vid pic 72 0 041c64dcbcb8dfc0574700113421bdedd7969f91c9b69e6b8171637435037bad886172449066060d4d5c75854852520f2e87918bcdb2a88f326f92ffffec6f39
+   module 09:56:25.878: vid pic 72 1 484b72c1a3b3dee67489e0c89c6c4c99b926421457ee9a95723518687f9888696287804e584a1f0d0a235f6a4425774d044e8f9dc7647061367879408264102e
+   module 09:56:25.978: vid pic 73 0 27512a65819e9e62bcbb6957255ec7cbedb299ad766186363e190a366c764a122c3d32749de19d8c680024566b4f1c474979bc70563b3f8698795c605e788fc1
+   module 09:56:26.179: vid pic 73 1 e5e0a9c4f8ffcc9a6f7f9d3f1c577d7f8d90636497774c0500265189c8ffce9d96aa6662b4bc42334b2c425fa8b7adebd2a76fbfc3d89988a4691e355128606f
+   module 09:56:26.280: vid pic 74 0 bb614093e0b55f4e2345c78680b8876783cdbadc898d8dc2915d5f2e5866847866316bbb96e0f9afe9c8463866726c92789f8d533d719b5d3e46378e3195a2a4
+   module 09:56:26.481: vid pic 74 1 8ab4eeffff756274ab56489785c7c26289cfaa6957331e1e004244a7c8a647175f8986a0ceffbec8ffa47266556e514856c79a0e0940281967834b6946728da8
+   module 09:56:26.581: vid pic 75 0 62b5c7712f95cabfdddbb98a7a1f003e75acffd6fa8d4f6123674f161557b4d9b84d2543485e501b407784540e62ffb76497cac3cad37c3f383571a1f0ffe483
+   module 09:56:26.782: vid pic 75 1 815da0a58e579fb0925f818b653b7ad2f1f1e0f0d1db9b3b1a517b8abbd8cc8c8aa7ded4c64c6aa566afc93f1384cc7d7657491c70654a531483ca9a82cde19b
+   module 09:56:26.883: vid pic 76 0 030089e4b9c0bfaa724b5958b9fa7a395440768957b8aaa988877960772469365e746e9977937c8ccbb07b3866576f85999f995c59887d8172120035608688b6
+   module 09:56:27.084: vid pic 76 1 e39e6b98df87723c0b21523708102c5caa65227ad6cdc4e1ff84300900000f7effffdab3535fc099995c6a8b9a5ec5d5ffafccc5a3927169b1bece70768e648b
+   module 09:56:27.184: vid pic 77 0 8f74972d5498be76658a844d6c74554e00006a47282511400e0000504659537e73c6ebe8acf5d2ffe39fbac9985b3d57594072759275774d6fcab8ab7e149dff
+   module 09:56:27.385: vid pic 77 1 a348656072808bb7bad7a39e83353fa7aebfe2f1d0edebd7953a50727c8bb5777f6d6c92372d56150021184176586059228d815f8e986a04233b16176f92d983
+   module 09:56:27.486: vid pic 78 0 88868c999c686185b8934aa473768054612633487bc6b3d0c07281b98dcdffd1c04a547c2c682b246095ad903f989a8e9a47434937516c7e4f4a5b534f292461
+   module 09:56:27.687: vid pic 78 1 b6abb86ca5d0eaffc7978d42005266b4bbaf8461928ad78c4a202f7c9eaed47e00005787f9cbdbffe89b51386552829a83656f86aedf883a689bb74b61736e25
+   module 09:56:27.788: vid pic 79 0 62f8ffbf992708179175603562a6916c142177525a757b90a66d24465a3b897d93ffc3a4f3d08f8266536b95aea07d5ba2eaa87e7cd7e4f4e48750a995754d24
+   module 09:56:27.989: vid pic 79 1 1d9762666d4c207190b060885e2a35245bbec79ff2d4c07462a6c391ae5d82b0c1ee87699274735e417dbcb9cfb7b55f84467de6ffffcd813d24121c00366ca5
+   module 09:56:28.089: vid pic 80 0 3035459bc4bdc0d486cc95b4b88d65706fa685a3e2cca35d18002a1c6c5cc498bffff3b59ba0886ea8955d2713125eb2a9bbeca9b4cfeb8cbb7f5a5351919de2
+   module 09:56:28.290: vid pic 80 1 c2905e3287afbe88798a4027001c76698b90d1beabc46067a9dd9567442c240f546ac8ffffba5e605d485a0c4627465ea0e0e2aa85c5ccd3a8596c6f5c519eb0
+   module 09:56:28.391: vid pic 81 0 1b84b2a651326681401068978c9b7f180f2b30605791b1c98c270a112b6469425d9be2ac1649a8b47e71b25f6b7f4971b7e7f7e5ffd97e2a2fa2f9b8ed7d7281
+   module 09:56:28.592: vid pic 81 1 ed7fd2fbcc6b544e5f555a91aab847475faee0a6b3c6a44d77bad38898621b680b279382a271728aaf8a786bc94e6ec3a56a8dc5dfcad5d8d1f47d5985db7142
+   module 09:56:28.692: vid pic 82 0 566a4264698561437b6258735444116d8d81a0e5f6c655556d758b8959a4b779d0efd2c3874f7c6d1c35a29d641934212a2e4d685eb0988f8087517405001326
+   module 09:56:28.893: vid pic 82 1 002a4a61514a6675a0995b430000157b74bacee8b3e6cd97ca4104232e7187adc4d4bf5d6b77812b313e617c422e32a49678b1bcc2715d231b281d47806ca594
+   module 09:56:29.094: vid pic 83 0 00057a26242049a2e5c4c8c69c393b6467b8958c709a70524e9b6c3738666653aaa9060d0f2f64b1e1ccc7a673523a7552c5b578866a5f5a7b6ac1866c9f9ebd
+   module 09:56:29.195: vid pic 83 1 9f955f5abebfd4ae89743d32477228141d001d89cdd8a661e07b1a20878f6e5d3e62a197a2ffffeb834b4c00646d5f6ba3eb8c4c6c966f80793a77844792b596
+   module 09:56:29.396: vid pic 84 0 3c9e875a421639203ed5975296cbbc523e698369c5aaa089335d5082d1957fffffdc6d947f6c8045756c44351a338be193a7457ac7a867679f90993f67af6d82
+   module 09:56:29.496: vid pic 84 1 aa8470833a235ea0c58d6573909fe1726c26473b55686f94e9a127265fada0593f00005c65c0d7a2973d0d4b46a79f6cb467abe0ffa249221e8f7a5a515d2131
+   module 09:56:29.697: vid pic 85 0 3cb18cc0ad5910400629a0b1905c85c3b5f0b05e7e6e43aeaea6ca7f405454bd89633147577d983270737bdcca71826dac69598656943d4f4ff7ffaa9e8c6cae
+   module 09:56:29.798: vid pic 85 1 9ddb85553e8c8e826c376c816a194c5cb2bca8aecfc3b86e9d927f4282bd92efc2995f7fa07cfff4d8b98d225ec59d8ce24f4c50184a6db4d796dfa8657a6d8a
+   module 09:56:29.999: vid pic 86 0 2129838988a6496f6fbcbfc34964c5a281516d2f714b777d7577252162bccb997405668a8b8f8f7470468871b8957e60a7b1d96c8a76462f8356bfffe99a9339
+   module 09:56:30.099: vid pic 86 1 7270a4fae7c8c1949a3b1fb1d68fdcffffdb451a4ceaef94c285b5bf8b9ec982a9ab6e8fa67c5973768b533f96724e1b4d9bc2b06c326687473043644e7dd9ff
+   module 09:56:30.300: vid pic 87 0 002727a0bb8f181e002f3a7f6bb057203f3f67adc2958278bed27623150045325d7fa97c8aa58fc1ca988f83e85991d9f494417b905728344c75e38712767f82
+   module 09:56:30.401: vid pic 87 1 9fa75e7183a1784f84182281799de9795766d1e79f923b2f1293b6b6884f4a673c77b18c989e8e00004f939d3ea06f6574003e8abf788fc0a7be8897a69f9c7d
+   module 09:56:30.602: vid pic 88 0 a8d48151650a2d7c6855a5ddb3c09e8d3f26a5adb948469e7b1300382e927f88b8f159626fb8560f5f1d6094874d9ba574acc5735092dab678785a103788bbd8
+   module 09:56:30.702: vid pic 88 1 8563331c537586bb7744354c14408c82a07f5e517a75745458afa37a301974343e7cabdc92a2734b4e4d4b191067ad9369a2c1914f651b0000454b8f58699c61
+   module 09:56:30.903: vid pic 89 0 a654374f4e710908463236c08dfff0b7e46f76566b486aa4bb80645c5d2a5a5b64d4b7ab082c83e4b54649d38b3e3536767491907fd3cdb6b2ac3d3e0579b8d7
+   module 09:56:31.004: vid pic 89 1 c1671930776b51963d6addfab1a7b3b4d7c8b3795d7f3e12563e6289b4a7685d0e16251c000069b7c7e0e8c891b1b18ccb3c287158314852758aa1cedc9e6439
+   module 09:56:31.205: vid pic 90 0 3c15002b6a474658639399c1bda26843686fb2c6ae6e3f84114fbc72ae655b6d073557304d67ade48153804362ade8fffeb17b98519c985d775594f388a6fff7
+   module 09:56:31.305: vid pic 90 1 608d90b0ddb37a39695c4b74af465f34635d3c0737c5ff7f690a5e9a417eccd58895b2c2cbb87dd186c1a9110f424e6297a0ab74789cc5b897cb98c9d1c57a64
+   module 09:56:31.506: vid pic 91 0 fbc46ca2e66a3b354d4d473f504294f6564a729e976f47ab417db1954e00079feb5e0d0e5471b897fce1515256c29fbeaa62af632d82aa5abe83bdc0c3da4f47
+   module 09:56:31.607: vid pic 91 1 8c9d9c5a696378553b603c97f9ffbd635ab2aaae967089908cbc60333943daffdfc43e2f0e04b09fbc7d4e8d994f5c234f590e94855b233a8eacbea7a194a88e
+   module 09:56:31.808: vid pic 92 0 5e7893b9a33eb8b92d5741305f84fe65665f8e683a0f2b0052865254918a73b0c6e1c9a482adcfffa85a3b7c5f8c634b928688a0d5a14e7a778a553e36432b4e
+   module 09:56:31.908: vid pic 92 1 918d7736482f2299a572598e6f1903769da49eb0c26352a4dd835b5967124f8a426f5f8cedccc5b8a7334a78b88a82412675bfd1e29084505f99e8f4e29f669b
+   module 09:56:32.109: vid pic 93 0 7510269cc485ae9d5894543840617c7c52ad90c3ffa9b183cbb1e6ee8fdb9d54584dabb87e5a9691c2c93a005f7d528070c36e78c77b5668b18361e275597988
+   module 09:56:32.310: vid pic 93 1 6eb184686550eefdc48ea56756dacbcbed4e404e3c8ab118000d587c1b2951498db260496d4ec49590aae0adbc719da672675d9f9b244a6f503dc9c2768174af
+   module 09:56:32.411: vid pic 94 0 b28b724a5157888ba1764f475cbb778596b595c1ffffc799aa5a358148b3a1544c77d9f2cca05175a2a68a95bdaf80496aaf913d045695c2dcba907ab382c2ab
+   module 09:56:32.612: vid pic 94 1 052094b28b525952778a776b986b5d735f98e4f6e9b4740032563f1e226fafcbffd95d7a8b7c7c83d393658998a0ba785aaaf8b89a88695f49bbc1d0827dabce
+   module 09:56:32.712: vid pic 95 0 81bd6f513f2a37000590a77b3f6e2a180a00003a4300443d002d3a00374661e89e9f8e82780051d3bd922700146b6a708d593d64638ab5b6f4ad85bbdc3c0468
+   module 09:56:32.913: vid pic 95 1 3facf5ab6f4baee7804898604126092146190010570022000052778d276b647f5a5a5b808d9b8f42434f20203e451c3f320001010b67b9c9df9f7857542f0003
+   module 09:56:33.014: vid pic 96 0 70a882390c36aeadd9899d00003547111f13ccdab9dd7250ad748ac1948891b1ae925457d46329412473834f3eb45e2b6b7123155538281f62998da09c4c410c
+   module 09:56:33.215: vid pic 96 1 466f80110920889b8e9b5f4900006ead59809eb390ad89b1d48f48083f2d4c28456f374a4b418795b6964841490b008195b2bfd6bb989da4c5b8aea8426288bc
+   module 09:56:33.315: vid pic 97 0 1d5a6c3a6b1c30315d909c8a605a453ac0d2820f3a3aa1a6636b000c0000848c1e341d130444947f3451a997ab994f1534314a578de3ffd9f5ba779ee0a23d00
+   module 09:56:33.516: vid pic 97 1 00001d4c0b3baead293be9b9753a605d6a326d4b3585b38c9c64253b3247b9c7b8976d5c2e49774e3e52a9c36d8a83748bd3d5737833000b3a314b9265522f1b
+   module 09:56:33.617: vid pic 98 0 5c769c97aaccbe67a761493b77ac709298f0f5bf868be3ff486d7b437598af3e255455754b617a4b6c5b2c58788b7e2917474c603e4274656ab6969648878159
+   module 09:56:33.818: vid pic 98 1 7f273a5b74857c72076fa09c657dbc75223e1a1c4a607bdbfb9d7a5e73211d98f89c4066a6afa4734d797e706da54858c07971988a5e96d3a63b5751ab82f2d5
+   module 09:56:33.918: vid pic 99 0 e05c6a49708076e9885f844b9e537360740621000e60abe5bba1dfada89d6074a37c51787276401f2e71685246257d86b7f4a290dd8dbaca6e688e2a0035a371
+   module 09:56:34.119: vid pic 99 1 7624408e1110193b646adec255669fac6a5739428be1d8d0d7c35f003f2610581451918560230900005a9bffce67240066827f90a595442c460a654779ffcc9d
+   module 09:56:34.220: vid pic 100 0 6729180b001e7a7458765473a18e6d112f0074ede9ba794b45170022000041c074001479364e345b57507961b0a1436c8f32649ab6b4d1e5ff7f3a00384f3a31
+   module 09:56:34.421: vid pic 100 1 4a1f1a2c6d0710411865cbe8e4d9c2745845104530440f7f8c7f543c34bce688d3a98a5c6e150030643e103e401e1050847ab9c671b07f634f523c4a7e845f99
+   module 09:56:34.522: vid pic 101 0 618955517aca7a93e1cf84a784606524305b7a9cc2dc5b2600001249110016426a953d393d461f23457f938d97adc4e2e5a9c38f26555bbdb67e585e9ed95478
+   module 09:56:34.723: vid pic 101 1 4e68c7f4a4dc3b2839b2955b335c9fad80c1e4edf4fe883659b39592d5848c8e77b45d3b2e26a4a6223f76fe8c544b6a85636d60102506579fd0ac71ffffe4dc
+   module 09:56:34.823: vid pic 102 0 debb8d3f32002eb6470900064771744e311552444680202944837ea398b5c8ffffcb91a6a4605e6e4195b7a4b18b54564e535874897657b660552c337f552e0b
+   module 09:56:35.024: vid pic 102 1 292f9592946f7892515688391e4755411a517a71a8c17e301e9dbd96342228683f000208a4a0776d43527796ded5b6bfd1eb947dd07f2559440017421a4d6d62
+   module 09:56:35.125: vid pic 103 0 ba9673b086981f009a7c3f4743000a6d79898c34232200000000528a5b3b002900002e5c76551421001d6d222e2f4d574b547072844828170986660044d7bc35
+   module 09:56:35.326: vid pic 103 1 6e314c000056825e8fc4778765585d6d8d9a7632414f5226305c544184a68f7b8095a6a0d8b2b0929272390021437d785886a07f3f698e82a183867c642f2139
+   module 09:56:35.527: vid pic 104 0 1e9d9c100370a294acb86b7babc48759cb6374bfc5744e5b49524a54754932532a6d8db5914347c8dae2ccc5595c35301da0a4a0a37b6846220400373017419a
+   module 09:56:35.627: vid pic 104 1 6c3d4458508e662269879caa8c3332430000677851b2685b62b3f5fce1cd5f452d163c33008affe0cff1e3b8ffb54a245a3d3b5d25287db6955947a184a3a58c
+   module 09:56:35.828: vid pic 105 0 b9384462870000545995c0fff5f1d7baa45c5f691d98c9af6a667d94b0876635575655877390222c6e643c1850453c5e3f83ab6f454a090c04003ac98c4b3812
+   module 09:56:35.928: vid pic 105 1 1b5375a5a5742e337fb2794f478aa3351b00005a10000000514156aa8d4d548684420000454f86b1927c76adffd14c75a2c78e4e97c75737301754374e3b91a0
+   module 09:56:36.129: vid pic 106 0 29370000597a68350002463981946f6cba888b4c00001a000035897f9a91290e0040806f55b7c37cb5baa29af07101004866653569b3e86b507d919f32382a58
+   module 09:56:36.230: vid pic 106 1 6250632e657b60163000090b0000006271a8bfc0cdff980f2322684b2d83686f8c5c16a16c493a46585b4e1c5f34654b580b00647adcf57c5e643700004286c0
+   module 09:56:36.431: vid pic 107 0 04152e342c362a11533c4a5e3a343366284874816fa5b18165deff785d2e94686295ad85730513744b4e01000048ad75a862328573bccd4d592e192361234425
+   module 09:56:36.532: vid pic 107 1 36604f0d7848001e5378f6937c6e1c13000060929a6f639abdd4efc9e4cf9a4565918c90a88a36444b0324afb3a8a75e658ad1acce5c606ba4ad541c557d8a40
+   module 09:56:36.732: vid pic 108 0 f6c05f95cc9673a37c5fb78b876969917e9043171477a6c681ad7d72b4a5785e7e6d8790aad0756bb8d3ff8d5f469d985256481e28000018463261b3f7ee5c5b
+   module 09:56:36.833: vid pic 108 1 00001316368198514584acc6e70f48b2741f0d0f693e191300768cb5679ad3a9af374c948c50726099b282476a3a628a836e8ec1fff25e3498d19f4f1b000d51
+   module 09:56:37.034: vid pic 109 0 887f67306a66a45364502a386969c8f6fffe6aa5e9cd8e82485965804365cab3478fad7836614b797d839738aa7d5aba6ec1695e305e5a466145607870a3c78b
+   module 09:56:37.134: vid pic 109 1 3453aa9a8c9e9a77fffff0b9a0d3d99f561352382f36726470d6897baab4957b3b7f5e5d5469462ac296b69f6c5039152f64ad7bafafa3be578f8f547f8b7a9b
+   module 09:56:37.335: vid pic 110 0 4b788a3f5c91d48e9337267faa2a256a2b4f8db9d89f8d9a965c969595baab4f513565b3dace6a7dbcb29d545e2b64a8a74780adffe8c8e89084c1db892f0003
+   module 09:56:37.436: vid pic 110 1 afd3beca616a957f5bb195cbc79f6f8a9fb47773457d44464453c6dee5bf91c4b333109ffdcc786f616f05006ea57e7234523e17c2a78f809184619fe2946f4b
+   module 09:56:37.637: vid pic 111 0 ad98429dce962d8c2b4362748dfff7c0e37d63005294675b8c6c7c95a58970a672386b707c97dcbc9d829171b5c39300498f4807464c95af6b834c0d38498418
+   module 09:56:37.738: vid pic 111 1 5c9eb97b61287bd6d2bdb7ffffc26e9351aea0373690ba6f8ebfbe9ab9c76a195382a6f5d897597fa8ffe44b3e124b9f605776a25154657b57239c77cb93986a
+   module 09:56:37.939: vid pic 112 0 ba8658dcfff04f71708fe3fca3a36e3548404970bfbffddaa38fdd7dc6757fcbbebf5d6a98edb1d33561aa7fafad6a66b5e2802769a368d5902484a0d37f3f3f
+   module 09:56:38.039: vid pic 112 1 acbe7b4175bb7080770f076f6468277892763079585d285e7698a67e793a9cb856485ca9b9ac5a2093c6b48ac698f5fff5ca8baa714d88b86a8b7c70825e7177
+   module 09:56:38.240: vid pic 113 0 32012f1a5c98c888afcd4c010f84943a7f9a8fd19f3d603e473857cbfeffffe09afffb9e181917081e2072d7fff19593bc5f1a967da681d69eccb3b8cd9da4a8
+   module 09:56:38.340: vid pic 113 1 58274c61a5e2a32b456197888a1b29999c737f54844100a4672e4491837088280062a0949778689cb5621306726f97a3a5b1aa6a38216186acd4819d5929518c
+   module 09:56:38.541: vid pic 114 0 905412182f0965988c81628e6ca8bd9592879a936476731f45123c80b3bf55434fa6b4314d294a9ca9bbeac5b8ff845d736376d57daedba7c9a98191b1a9d5f7
+   module 09:56:38.742: vid pic 114 1 6caaf7c8c19aa9b39eb0a249a64a1926001260bcda84a69fdcea846888a2a1c0a696b4b7e99a7200177aa513877e83bd8b90595c7f224fb3e3c8699a9196a2e3
+   module 09:56:38.843: vid pic 115 0 589eb28371506f437e7d5eb6c3aea34c71648997d0616eafad81314c97bdaedaac4a73837a166d6b6d9ead812d5091a0dc86aac6b85d24636a7a5db6d5f8bb8c
+   module 09:56:39.044: vid pic 115 1 6c90b1d9b2627cb0a990759882927d7782a83d5d7e6d8b6750a8707f5543005c8f8d885196f4be8ec6b375624c72d89f83c2867fbfccf4ae6460140000b9ca91
+   module 09:56:39.145: vid pic 116 0 97c88a44493d00003d53008f90c2b86b8b3506595a9166c48d84b2c35b58505c7ec5ffcd8f726c876b7a70985900004a7097a81a835c78aaeec4a5b19bbfbf4c
+   module 09:56:39.346: vid pic 116 1 5189515441391d003047356be1a79f86a1d2b7c51e0038648b727c644e72c0e1ae806676633c265268829980578a91b59ea75896688ec38e4c7fbffacace9c4d
+   module 09:56:39.446: vid pic 117 0 814c3f47906c3a7ccbb7978ab7f0c88f6185977b94b2f2bfa68e7e6db18f71903579b9d0e2d4810b5984907579728f8990d4d7fef6b980573829b3cd9d74635e
+   module 09:56:39.647: vid pic 117 1 bdbc446491dfdf99a2312d347863275109002d7d50533e342335766f7e402a99979cb72c6064ade9c78249248484a288b31c1ca8cf93b093a9af892c71b65118
+   module 09:56:39.748: vid pic 118 0 bd9c927990d1dc67072700360022658e81caa4acd690cfbf478f9871ff75163c4a64a896888f97768faaadb9cc9d752c7469a6c2b26f0f689c8ecc8862167f78
+   module 09:56:39.949: vid pic 118 1 768b78740e4f7082758471a0a12660a9bc830d2ccaf68aacd49ca29a937e813f385252571a0052cdaf5b3c845b6276a2e2b62827b6b65b2d5b547e68541b2754
+   module 09:56:40.049: vid pic 119 0 5660789756143d9b4249aad8aab3a04e51904e788c8da288953616676f4c34608371d57a81801e3085ffffc5acb9457086879bb2a9e69c3750684326956e268c
+   module 09:56:40.250: vid pic 119 1 9a700d5d760428437d95b2d0b8765d736d5a9e6b193e261b61a0912e58d47975643c5881a17389b6d5c7810b004ec7e98d4338100039636962671d3b92a1907e
+   module 09:56:40.351: vid lcd dma=391135 spin=140 bad=0
+   module 09:56:40.351: vid end rc=0
+MODULE END 00000000 (462 lines of its own, 527.2 s with the upload)
