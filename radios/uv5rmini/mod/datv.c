@@ -22,6 +22,8 @@
  *   -D DATV_AFC=1          1: steer the LO onto the carrier (mean CFO of 8 clean packets, Hz
  *                          steps, +-40 kHz at most) and copy, not de-rotate, symbols under 366 Hz
  *                          of CFO (DV_DEROT_MIN 2048); 0: LO fixed, every symbol de-rotated
+ *   -D DATV_STREAM=1       1: start the tap and demodulate the burst while it fills (each step
+ *                          waits for its samples by Timer 2: grab and demod overlap); 0: grab, then demod
  *   -D DATV_LCD=1          1: SPI1 DMA strip draw; 0: A->px_put fallback
  *   -D DATV_LCD_OVERLAP=1  1: overlap 1 KB SPI1 DMA strip draw with next burst demod (0 ms draw)
  *   -D DATV_PROF=1         add "datv prof stf= fft= eq= fec= ltf=" lines: ms of demod per 2 s (Timer 2);
@@ -63,6 +65,9 @@
 #if DATV_AFC && !defined(DV_DEROT_MIN)
 #define DV_DEROT_MIN 2048
 #endif
+#ifndef DATV_STREAM
+#define DATV_STREAM 1
+#endif
 #ifndef DATV_LCD
 #define DATV_LCD 1
 #endif
@@ -81,7 +86,10 @@
 
 static const mm_api_t *A;
 #define B13_API A
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-function"   /* DATV_STREAM runs the tap itself */
 #include "bt13_rx.h"
+#pragma clang diagnostic pop
 
 #if DATV_AFC
 /* b13_tune to lo_khz + off_hz with the fraction to the hertz (f = (N + frac / 2^24) x 24 MHz,
@@ -119,6 +127,10 @@ static void datv_tune(uint32_t lo_khz, int32_t off_hz) {
 #define DV_PROF_NOW() (*(volatile uint32_t *)0x1E0604u & 0xFFFFu)
 #define DV_PROF_MASK 0xFFFFu
 #endif
+#if DATV_STREAM
+static void dv_need(int t);
+#define DV_NEED(t) dv_need(t)
+#endif
 #include "datv_core.h"
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-const-variable"
@@ -134,6 +146,26 @@ static uint32_t t2_now(void) {
   t2_last = c;
   return t2_hi | c;
 }
+#if DATV_STREAM
+/* The tap fills the burst in real time from its start (T2 Q8 ticks: the tick read just before the
+   kick, + 1 tick for that read's floor, + 30 = the measured start latency), 2 Q8 ticks a word. A
+   step that needs forward-time samples 0..t-1 waits until the tick count (a floor) says the last
+   of them has landed, with 64 more Q8 ticks (32 words) to spare, or until the tap says done */
+static uint32_t dv_tap_q8;
+static int dv_tap_nw;
+static uint32_t dv_need_ticks;
+static int dv_lcd_due;
+static void dv_tap_done(void);
+static void dv_need(int t) {
+  if (dv_lcd_due && B13_TAP <= 0xFFFFu) dv_tap_done();
+  if (t > dv_tap_nw) t = dv_tap_nw;
+  uint32_t due = dv_tap_q8 + 2u * (uint32_t)t + 64u;
+  if ((int32_t)((t2_now() << 8) - due) >= 0) return;
+  uint32_t t0 = t2_now();
+  while ((int32_t)((t2_now() << 8) - due) < 0 && B13_TAP > 0xFFFFu) {}
+  dv_need_ticks += t2_now() - t0;
+}
+#endif
 /* 1 OFDM packet = 8,064 tap words = exact 63.000 T2 ticks = 16,128 Q8 ticks */
 #define DV_TQ_PKT (63u * 256u)
 #define DV_FW_WORDS 8576u                /* 224 lead + 8,064 pkt + 288 rear margin (1.429 ms) */
@@ -290,6 +322,15 @@ static void lcd_async_kick(int strip_y, const uint8_t *dxt1_256) {
   LS_CNT = sizeof strip_px;
   lcd_as_active = 1;
 }
+#if DATV_STREAM
+/* The tap is done: the last clean strip's DMA may start (its DXT1 decode counts as dsp) */
+static void dv_tap_done(void) {
+  dv_lcd_due = 0;
+  if (pend_strip < 0) return;
+  lcd_async_kick(pend_strip, pend_dx);
+  pend_strip = -1;
+}
+#endif
 #else
 static int lcd_dma(const void *out, uint32_t n) {
   uint32_t baud = LS_BAUD, k = 0;
@@ -307,6 +348,9 @@ static int lcd_dma(const void *out, uint32_t n) {
 #endif
 #endif
 
+#if DATV_STREAM && !(DATV_LCD && DATV_LCD_OVERLAP)
+static void dv_tap_done(void) { dv_lcd_due = 0; }
+#endif
 #if !(DATV_LCD && DATV_LCD_OVERLAP)
 static void draw_strip(int strip_y, const uint8_t *dxt1_256) {
 #if DATV_LCD
@@ -489,12 +533,24 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
 
     uint32_t ts = t2_now();
+#if DATV_STREAM
+    /* Start the tap and demodulate behind it (dv_need) */
+    B13_DST = (uint32_t)(uintptr_t)cap;
+    B13_TAP = (bw << 16) | 1u;
+    dv_tap_q8 = (ts << 8) + 256u + 30u;
+    dv_tap_nw = (int)bw;
+#else
     if (!b13_grab(cap, bw)) { rc = -2; break; }
     t_grab += t2_now() - ts;
+#endif
     bursts++;
 
-    /* Kick overlapped SPI1 DMA of previous CRC-clean strip right after grab completes */
-#if DATV_LCD && DATV_LCD_OVERLAP
+    /* Kick overlapped SPI1 DMA of previous CRC-clean strip right after grab completes (with
+       DATV_STREAM, dv_need kicks it once the tap is done: the two DMAs at once corrupt the tap,
+       run e7a) */
+#if DATV_LCD && DATV_LCD_OVERLAP && DATV_STREAM
+    dv_lcd_due = pend_strip >= 0;
+#elif DATV_LCD && DATV_LCD_OVERLAP
     if (pend_strip >= 0) {
       uint32_t td0 = t2_now();
       lcd_async_kick(pend_strip, pend_dx);
@@ -508,8 +564,15 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     int got_any_stf = 0;
     while (t_cur <= (int)bw - DV_PKT_WORDS + DV_CP_RX) {
       uint32_t tb0 = t2_now();
+#if DATV_STREAM
+      uint32_t nt0 = dv_need_ticks;
+#endif
       int ok = dv_demod_packet_ex(cap, (int)bw, t_cur, t_stop, &cfo_hint, fft_buf, fft_fn, &dv_rx);
       t_dsp += t2_now() - tb0;
+#if DATV_STREAM
+      t_dsp -= dv_need_ticks - nt0;      /* waits for the tap are grab time */
+      t_grab += dv_need_ticks - nt0;
+#endif
       if (dv_rx.stf_found) {
         got_any_stf = 1;
         stf_n++;
@@ -557,6 +620,10 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #if DATV_LCD && DATV_LCD_OVERLAP
         if (pend_strip >= 0) {
           uint32_t td0 = t2_now();
+#if DATV_STREAM
+          while (B13_TAP > 0xFFFFu) {}
+          dv_lcd_due = 0;
+#endif
           lcd_async_kick(pend_strip, pend_dx);
           t_draw += t2_now() - td0;
         }
@@ -586,6 +653,16 @@ DV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
         break;
       }
     }
+#if DATV_STREAM
+    /* The tap's end (before a retune, the LCD's DMA, A->poll or the next grab) */
+    {
+      uint32_t tg0 = t2_now();
+      uint32_t spin = 0;
+      while (B13_TAP > 0xFFFFu && ++spin < 2000000u) {}
+      t_grab += t2_now() - tg0;
+      if (B13_TAP > 0xFFFFu) { rc = -2; break; }
+    }
+#endif
     if (use_fw && !got_any_stf) {
       fw_fb++;
       if (++fw_miss >= 3) {

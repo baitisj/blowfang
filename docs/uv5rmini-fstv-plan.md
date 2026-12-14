@@ -515,6 +515,10 @@ Merged with `main` after PR #513, which had made its own demodulator speedups (1
 | `g1a` | this branch as written | 2.7 | 0.3 / 3.3 / 2.5 / 1.9 | 166 / 237 / 1,331 |
 | `g2a` | combined (below) | **3.4-3.5** | 0.3 / 2.6 / 2.5 / 0.26 | 220 / 300 / 1,220 |
 | `e3a` | + subcarrier tables, `say_q` | **3.9-4.0** | 0.3 / 2.6 / 2.3 / 0.23 | 280 / 340 / 1,330 |
+| `e4a` | + 4x copy loop, one kc guess | 4.2-4.3 | 0.3 / 2.2 / 2.2 / 0.2 | 305 / 371 / 1,271 |
+| `e5a` | + STF prefilter (max + 3/8 min) | 4.1-4.2 | 0.3 / 2.2 / 2.2 / 0.26 | 332 / 361 / 1,260 |
+| `e6a` | + `DATV_STREAM` (demod while the tap fills) | **4.7-4.8** | 0.5 / 2.2 / 2.1 / 0.18 | 245 / 55 / 1,395 |
+| `e8a` | + LCD DMA kicked once the tap ends | **4.8-4.9** | 0.5 / 2.3 / 2.1 / 0.18 | 461 / 56 / 1,444 |
 
 - The flywheel works as designed: after lock, every grab is a flywheel grab (`fb=0`), grab time halves and the STF search nearly vanishes. Nearly 100% of found packets pass CRC.
 - Chase-2 is worth about 2 dB. A host sweep (random packets, CFOs and timings, 40 bursts a level) decodes 42/42 where hard Golay gets 19/42, and 20/41 where hard gets 1/41. But reading 24 reliabilities through the de-interleaver cost 1.9 ms a packet.
@@ -528,6 +532,11 @@ Merged with `main` after PR #513, which had made its own demodulator speedups (1
   - The equalizer reads per-packet tables of the data subcarriers' and pilots' H and FFT offsets. Before, it ran over all 192 subcarriers twice a symbol, testing for pilots and doing bin arithmetic each time. The LTF and channel part is only 0.65 ms of the 2.3 ms.
   - The bigger find: `A->say` holds the caller about 1 ms a character at 9,600 baud, so the 2-second log lines stalled the loop 235 ms in every 2 s. `ln_end` now uses `say_q` (DMA), and that stall is 2 ms.
   - With the flywheel, each loop takes a whole number of packet periods (1.344 ms). The loop went from 7 periods to about 6, which is 744 / 6 / 30 = 4.1 fps at best. The next step, 5 periods (5 fps), needs about 1.4 ms less work a packet.
+- **Runs `e4a`-`e8a`:**
+  - The tap is a DMA that fills the burst in real time from the moment it starts (forward-time sample t lands about t / 6 us after the kick). `DATV_STREAM=1` (default) starts it and demodulates behind it: `dv_find_stf` and `dv_sym_fft` call `DV_NEED(t)`, which waits by Timer 2 (a floor, plus 32 words to spare) until samples 0..t-1 are in. The 1.43 ms grab now overlaps the demod; what is left of it (`grab=`) is the wait for the STF window's first ~960 words, also counted in `stf`.
+  - Two DMAs at once corrupt the tap: kicking the LCD strip beside the tap (`e7a`) dropped CRC to 81% of found packets and fps to 2.1. `dv_need` now kicks the strip as soon as the tap says done, so the strip still draws beside the demod (`draw=0`).
+  - The `fps` field counts CRC-clean strips / 30, so a grab of an already-seen strip also counts. The todo wait threshold (6 packets) stays: lowering it would raise `fps` without refreshing the picture any faster.
+  - A flywheel loop of L packet periods gives about 4.0 fps at L = 6, 4.8 at L = 5 and 6.1 at L = 4 (a host model of the todo mask). `e8a` is busy about 5.15 ms a burst, just short of the 5.3 ms that 4 periods allow, so per-burst jitter keeps it at 5.
 - `DATV_PROF=1` also says `ltf=` (the LTF and channel part of `eq`), `poll=` (`A->poll` and key scans) and `say=` (the last window's lines and status), in ms per 2 s.
 
 #### Bench test sequence (zero Pluto TX change — same `pluto_bench.py datv --amp 0.9 --gain 0`)

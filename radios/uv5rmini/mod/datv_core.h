@@ -386,6 +386,12 @@ static inline int32_t dv_metric_q10(int32_t pr, int32_t pi, int32_t rr) {
 /* Single-pass Schmidl-Cox STF search over forward-time tap window [t_start .. t_limit].
    Keeps a 64-entry history ring of (q, pr, pi) so plateau midpoint refinement requires ZERO
    extra dv_bb4() recomputations (~50x faster in flywheel mode, ~3x faster in full scan). */
+/* A receiver that demodulates while its tap is still filling the burst (datv.c DATV_STREAM)
+   defines this to wait until forward-time samples 0..t-1 are in; the host test has the whole burst */
+#ifndef DV_NEED
+#define DV_NEED(t) ((void)0)
+#endif
+
 __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int t_start, int t_limit,
                                                  int *stf_pos, int32_t *dph_frac, int *m100) {
   const uint32_t *wp = w + nw - 1;
@@ -393,6 +399,7 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
   int m_end = t_limit >> 2;
   if (m_end + 128 > (nw >> 2)) m_end = (nw >> 2) - 128;
   if (m_end <= m0) return 0;
+  DV_NEED((m_end + 128) << 2);
   int16_t br[128], bi[128];
   int16_t rq[64];
   int32_t rpr[64], rpi[64];
@@ -430,7 +437,12 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
     pr += a1 * u + b1 * v;
     pi += a1 * v - b1 * u;
     rr += (a1 * a1 + b1 * b1 + u * u + v * v) >> 1;
-    int q = dv_metric_q10(pr, pi, rr);
+    /* The exact metric (shifts + a divide) only where |P| >= 0.4 R: |P| ~ max + 3/8 min is at least
+       0.97 |P|, so a skipped place has M < 0.17, under both the 0.25 detection bar and the
+       plateau's 0.8 x best (|P| <= 2^27: 5 x |P| cannot overflow) */
+    int32_t pa = dv_abs(pr), pb = dv_abs(pi);
+    int32_t pm = pa > pb ? pa + ((3 * pb) >> 3) : pb + ((3 * pa) >> 3);
+    int q = 5 * pm >= 2 * rr ? dv_metric_q10(pr, pi, rr) : 0;
     rq[m & 63] = (int16_t)q;
     rpr[m & 63] = pr >> 6;
     rpi[m & 63] = pi >> 6;
@@ -484,11 +496,19 @@ __attribute__((noinline)) static int dv_find_stf(const uint32_t *w, int nw, int 
 static void dv_sym_fft(const uint32_t *wp, int t0, uint32_t ph_start, int32_t dph_frac,
                        int32_t *fft_buf, dv_fft512_fn fft512) {
   const uint32_t *q = wp - t0;
+  DV_NEED(t0 + DV_N_RX);
   if (dph_frac > -DV_DEROT_MIN && dph_frac < DV_DEROT_MIN) {
-    for (int n = 0; n < DV_N_RX; n++) {
-      uint32_t wv = q[-n];
-      fft_buf[2 * n] = dv_i(wv);
-      fft_buf[2 * n + 1] = -dv_q(wv);   /* forward time: Q negated from backwards tap */
+    int32_t *d = fft_buf;
+    for (int n = 0; n < DV_N_RX; n += 4, q -= 4, d += 8) {
+      uint32_t w0 = q[0], w1 = q[-1], w2 = q[-2], w3 = q[-3];
+      d[0] = dv_i(w0);
+      d[1] = -dv_q(w0);                 /* forward time: Q negated from backwards tap */
+      d[2] = dv_i(w1);
+      d[3] = -dv_q(w1);
+      d[4] = dv_i(w2);
+      d[5] = -dv_q(w2);
+      d[6] = dv_i(w3);
+      d[7] = -dv_q(w3);
     }
     fft512(fft_buf);
     return;
@@ -524,6 +544,35 @@ static void dv_sym_fft(const uint32_t *wp, int t0, uint32_t ph_start, int32_t dp
 /* Demodulate one complete DATV-OFDM packet from backwards tap burst w[0..nw-1] searching STF in
    forward-time range [t_search .. t_end]. hint (optional) narrows integer CFO search to kc +- 1.
    fft_buf must be 1,024 aligned int32_t words (4 KB, for JL_FFT). Returns 1 on CRC-valid packet. */
+/* LTF timing correlation at integer CFO kc: sum of v[i] conj(v[i-1]) over adjacent active bins
+   (PN removed), and the bins' energy on the same scale */
+static void dv_ltf_corr(const int32_t *fft_buf, int kc, int h_sh, int32_t *c_r, int32_t *c_i, int32_t *e) {
+  const int32_t *f = fft_buf + 2 * (DV_CENTER_BIN + kc);   /* bins 26..230: no wrap */
+  int32_t cr = 0, ci = 0, en = 0, pr = 0, pi = 0;
+  for (int i = 0; i < DV_N_ACTIVE; i++) {
+    int sc = dv_active_sc[i];
+    int32_t sgn = dv_ltf_pn[i];
+    int32_t vr = (f[2 * sc] * sgn) >> h_sh;
+    int32_t vi = (f[2 * sc + 1] * sgn) >> h_sh;
+    /* Skip the 2-bin gap across DC (sc = -1 -> +1) so timing phase slope is uniform */
+    if (i > 0 && sc != 1) {
+      cr += (vr * pr + vi * pi) >> 8;
+      ci += (vi * pr - vr * pi) >> 8;
+    }
+    en += (vr * vr + vi * vi) >> 8;
+    pr = vr;
+    pi = vi;
+  }
+  *c_r = cr;
+  *c_i = ci;
+  *e = en;
+}
+
+static inline int32_t dv_mag_approx(int32_t cr, int32_t ci) {
+  int32_t ar = dv_abs(cr), ai = dv_abs(ci);
+  return ar > ai ? ar + ((3 * ai) >> 3) : ai + ((3 * ar) >> 3);
+}
+
 __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int nw, int t_search, int t_end,
                                                         const dv_hint_t *hint, int32_t *fft_buf,
                                                         dv_fft512_fn fft512, dv_rx_t *rx) {
@@ -559,30 +608,26 @@ __attribute__((noinline)) static int dv_demod_packet_ex(const uint32_t *w, int n
   int h_sh = 0;
   while ((ltf_max >> h_sh) > 2048) h_sh++;
 
+  /* With a hint (the last clean packet's kc), try it alone first and keep it if it correlates at
+     a quarter of the LTF's energy or more (a wrong kc gives about 7%); else kc +- 1, or all 13 */
+  int best_kc = 0;
+  int32_t best_score = -1, best_cr = 1, best_ci = 0, best_en = 0;
   int kc_lo = -6, kc_hi = 6;
   if (hint && hint->have_kc) {
+    int32_t cr, ci, en;
+    dv_ltf_corr(fft_buf, hint->kc, h_sh, &cr, &ci, &en);
+    best_score = dv_mag_approx(cr, ci), best_kc = hint->kc, best_cr = cr, best_ci = ci, best_en = en;
     kc_lo = hint->kc - 1 < -6 ? -6 : hint->kc - 1;
     kc_hi = hint->kc + 1 > 6 ? 6 : hint->kc + 1;
   }
-  int best_kc = 0;
-  int32_t best_score = -1, best_cr = 1, best_ci = 0;
-  for (int kc = kc_lo; kc <= kc_hi; kc++) {
-    int32_t cr = 0, ci = 0, pr = 0, pi = 0;
-    for (int i = 0; i < DV_N_ACTIVE; i++) {
-      int bin = (DV_CENTER_BIN + kc + dv_active_sc[i]) & (DV_N_RX - 1);
-      int32_t sgn = dv_ltf_pn[i];
-      int32_t vr = (fft_buf[2 * bin] * sgn) >> h_sh;
-      int32_t vi = (fft_buf[2 * bin + 1] * sgn) >> h_sh;
-      if (i > 0 && dv_active_sc[i] != 1) {
-        cr += (vr * pr + vi * pi) >> 8;
-        ci += (vi * pr - vr * pi) >> 8;
-      }
-      pr = vr;
-      pi = vi;
+  if (best_score < (best_en >> 2)) {
+    for (int kc = kc_lo; kc <= kc_hi; kc++) {
+      if (hint && hint->have_kc && kc == hint->kc) continue;
+      int32_t cr, ci, en;
+      dv_ltf_corr(fft_buf, kc, h_sh, &cr, &ci, &en);
+      int32_t sc = dv_mag_approx(cr, ci);
+      if (sc > best_score) best_score = sc, best_kc = kc, best_cr = cr, best_ci = ci;
     }
-    int32_t ar = dv_abs(cr), ai = dv_abs(ci);
-    int32_t sc = ar > ai ? ar + ((3 * ai) >> 3) : ai + ((3 * ar) >> 3);
-    if (sc > best_score) best_score = sc, best_kc = kc, best_cr = cr, best_ci = ci;
   }
   rx->k_cfo = best_kc;
   rx->cfo_hz = ((rx->dph_frac >> 4) * 11719) / 4096 + best_kc * 11719;
