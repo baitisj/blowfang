@@ -4,15 +4,13 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-13cm-ssb-g",
-   "who": "b13ssb",
-   "not_before": null
-  }
- ],
- "last_poll": "2026-12-14T04:33:53Z",
+ "running": {
+  "id": "mini-13cm-ssb-g",
+  "who": "b13ssb",
+  "since": "2026-12-14T04:34:27Z"
+ },
+ "waiting": [],
+ "last_poll": "2026-12-14T04:34:25Z",
  "error": null,
  "update": null,
  "battery": {
@@ -58,5 +56,5 @@
   "last": "started",
   "since": "2026-12-14T04:20:50Z"
  },
- "updated": "2026-12-14T04:34:18Z"
+ "updated": "2026-12-14T04:34:27Z"
 }
