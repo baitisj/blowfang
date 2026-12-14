@@ -358,10 +358,13 @@ def modulate_frame(frame, frame_id=0, clip_rms=None):
 
 class DatvStream:
     """continuous DATV-OFDM frames for pluto_bench.py datv: the color test card (still or moving)
-    or a clip's frames (AG7EW burnt in). Each frame is 30 strips = 40.32 ms on air (24.8 fps)"""
+    or a clip's frames (AG7EW burnt in). Each frame is 30 strips = 40.32 ms on air (24.8 fps).
+    hold > 0 holds each transmitted picture (and its 8-bit frame_id) for exactly `hold` passes so
+    the Mini's DATV_FRAME_BUF staging buffer collects all 30 strips of one frame with zero tearing."""
 
-    def __init__(self, frames=None, fps=None, motion=False):
+    def __init__(self, frames=None, fps=None, motion=False, hold=0):
         self.cache = {}
+        self.hold = max(0, int(hold or 0))
         if frames is None:
             pics = [fc.test_card_color(k) for k in range(16)] if motion else [fc.test_card_color()]
             self.frames = pics
@@ -374,18 +377,26 @@ class DatvStream:
             self.fps = float(fps or 12.0)
         self.frame_s = STRIPS_PER_FRAME * PKT_TX_SAMPLES / FS_TX   # 0.04032 s
 
-    def picture(self, k):
+    def picture_and_id(self, k):
         if self.fps is None or len(self.frames) == 1:
-            return 0
-        return int(k * self.frame_s * self.fps) % len(self.frames)
+            return 0, 0
+        if self.hold > 0:
+            grp = k // self.hold
+            idx = int(grp * self.hold * self.frame_s * self.fps) % len(self.frames)
+            return idx, grp & 0xFF
+        idx = int(k * self.frame_s * self.fps) % len(self.frames)
+        return idx, idx & 0xFF
+
+    def picture(self, k):
+        return self.picture_and_id(k)[0]
 
     def frame_iq(self, k):
-        i = self.picture(k)
-        if i not in self.cache:
+        key = self.picture_and_id(k)
+        if key not in self.cache:
             if len(self.cache) > 32:
                 self.cache.clear()
-            self.cache[i] = modulate_frame(self.frames[i], frame_id=i & 0xFF)
-        return self.cache[i]
+            self.cache[key] = modulate_frame(self.frames[key[0]], frame_id=key[1])
+        return self.cache[key]
 
     def count(self, seconds):
         return max(1, int(round(seconds / self.frame_s)))

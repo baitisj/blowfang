@@ -301,7 +301,7 @@ int main(void) {
                          (int32_t)lround(im - 0.7 * im - 120.0 + 20.0 * gauss()));
     }
     tap_reverse(burst, fw_n);
-    dv_hint_t hint = {2, 1};
+    dv_hint_t hint = {1, 2, 0};
     dv_rx_t rx_fw;
     int ok = dv_demod_packet_ex(burst, fw_n, 0, 448, &hint, fft_buf, dv_fft_sw, &rx_fw);
     CHECK(ok == 1, "flywheel narrow burst failed to decode");
@@ -329,7 +329,7 @@ int main(void) {
                            (int32_t)lround(im - 0.7 * im - 120.0 + 34.0 * gauss()));
       }
       tap_reverse(burst, fw_n);
-      dv_hint_t hint = {2, 1};
+      dv_hint_t hint = {1, 2, 0};
       dv_rx_t rxt;
       int ok = dv_demod_packet_ex(burst, fw_n, 0, 448, &hint, fft_buf, dv_fft_sw, &rxt);
       if (ok) {
@@ -344,6 +344,31 @@ int main(void) {
 #endif
     printf("threshold noise=34 (DV_CHASE=%d): %d/%d pkts CRC-ok, chase_ok=%d, golay_bad=%d\n",
            DV_CHASE, crc_n, trials, ch_n, bad_n);
+  }
+
+  /* 3d. AFC-locked low-CFO (+120 Hz) + adaptive skip_rel=1 fast path (exercises 4x DV_DEC2 + fast eq) */
+  {
+    const int fw_n = 8576, lead = 224;
+    for (int n = 0; n < fw_n; n++) {
+      double sr, si;
+      if (n < lead) sr = p1r[DV_PKT_WORDS - lead + n], si = p1i[DV_PKT_WORDS - lead + n];
+      else if (n < lead + DV_PKT_WORDS) sr = p0r[n - lead], si = p0i[n - lead];
+      else sr = p1r[n - lead - DV_PKT_WORDS], si = p1i[n - lead - DV_PKT_WORDS];
+      double ph = 2.0 * M_PI * (DV_IF_HZ + 120.0) * n / DV_FS_RX + 0.5;
+      double c = cos(ph), s = sin(ph);
+      double re = 220.0 * (sr * c - si * s), im = 220.0 * (sr * s + si * c);
+      burst[n] = pack_iq((int32_t)lround(re + 0.7 * re + 180.0 + 18.0 * gauss()),
+                         (int32_t)lround(im - 0.7 * im - 120.0 + 18.0 * gauss()));
+    }
+    tap_reverse(burst, fw_n);
+    dv_hint_t hint = {1, 0, 1};
+    dv_rx_t rx_fast;
+    int ok = dv_demod_packet_ex(burst, fw_n, 0, 448, &hint, fft_buf, dv_fft_sw, &rx_fast);
+    CHECK(ok == 1, "low-cfo skip_rel fast path failed to decode");
+    CHECK(!memcmp(rx_fast.pkt, pkt0, DV_PKT_BYTES), "low-cfo fast path payload mismatch");
+    CHECK(rx_fast.chase_ok == 0 && rx_fast.golay_bad == 0, "low-cfo fast path unexpected errors");
+    printf("afc fast path (cfo +120 Hz, skip_rel=1, DV_DEC2=%d): ok=%d cfo=%+d\n",
+           DV_DEC2, ok, rx_fast.cfo_hz);
   }
 
   /* 4. Noise-only burst must decode 0 packets */
