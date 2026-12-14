@@ -1,0 +1,92 @@
+{
+ "id": "mini-13cm-vid-v2a",
+ "who": "fstv",
+ "freq_mhz": "bench",
+ "minutes": 45,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop",
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:datv_v2a.m5u",
+   "sha256": "68e24e0d56d35dbbb85afe75db353d91d4e18b9243d37dab76b5000c483d3061",
+   "seconds": 2350,
+   "timeout": 2380,
+   "background": true
+  },
+  {
+   "do": "arm",
+   "file": "mini-system.out",
+   "seconds": 1800
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "datv ready",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "datv",
+    "--hz",
+    "2410000000",
+    "--gain",
+    "0",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "120",
+    "--video",
+    "job:wacky-wabbit-6fps-1.npz"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "datv",
+    "--hz",
+    "2410000000",
+    "--gain",
+    "0",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "120",
+    "--video",
+    "job:wacky-wabbit-6fps-2.npz"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "datv",
+    "--hz",
+    "2410000000",
+    "--gain",
+    "0",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "120",
+    "--video",
+    "job:wacky-wabbit-6fps-3.npz"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "datv end",
+   "seconds": 120,
+   "continue_on_error": true
+  }
+ ]
+}
