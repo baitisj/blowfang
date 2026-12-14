@@ -1,7 +1,86 @@
 {
  "id": "mini-13cm-vid-v1a",
- "status": "running",
- "since": "2026-12-14T20:48:21Z",
+ "who": "fstv",
+ "started": "2026-12-14T20:48:23Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-14T20:48:23Z",
+   "ended": "2026-12-14T20:48:23Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-14T20:48:23Z",
+   "ended": "2026-12-14T20:48:36Z",
+   "rc": 1,
+   "why": "NO MODULE RUNNING: nothing answered the stop"
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-14T20:48:36Z",
+   "ended": "2026-12-14T20:48:38Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "arm",
+   "started": "2026-12-14T20:48:38Z",
+   "ended": "2026-12-14T20:59:47Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-14T20:59:47Z",
+   "ended": "2026-12-14T20:59:48Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-14T20:59:48Z",
+   "ended": "2026-12-14T21:01:57Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-14T21:01:57Z",
+   "ended": "2026-12-14T21:04:06Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-14T21:04:06Z",
+   "ended": "2026-12-14T21:06:15Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-14T21:06:15Z",
+   "ended": "2026-12-14T21:06:48Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-078c4e4bf941",
+ "head": "078c4e4bf9417160435c72366149c55b1aab6836",
+ "ended": "2026-12-14T21:06:48Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c0a42c4b3d7805ab81b39322016ec1f976e71301",
@@ -29,5 +108,5 @@
   "go_to_next_s": 0
  },
  "runner_commit": "078c4e4bf9417160435c72366149c55b1aab6836",
- "updated": "2026-12-14T20:59:52Z"
+ "updated": "2026-12-14T21:06:49Z"
 }

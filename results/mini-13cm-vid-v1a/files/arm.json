@@ -1,0 +1,21 @@
+{
+ "phase": "go",
+ "file": "mini-system.out",
+ "armed_utc": "2026-12-14T20:49:43Z",
+ "line": "ARM ready name=DATV go=UP dtmf=1 cue=0 wait_s=1800",
+ "name": "DATV",
+ "go_key": "UP",
+ "dtmf": "1",
+ "cue": "0",
+ "wait_s": "1800",
+ "go_utc": "2026-12-14T20:59:47Z",
+ "seen_utc": "2026-12-14T20:59:47Z",
+ "via": "key",
+ "waited_s": "604",
+ "next": {
+  "step": 5,
+  "do": "wait",
+  "utc": "2026-12-14T20:59:47Z"
+ },
+ "go_to_next_s": 0
+}
