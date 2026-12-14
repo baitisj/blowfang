@@ -1,0 +1,24 @@
+{
+ "id": "mini-13cm-vid-v3f",
+ "who": "fstv",
+ "freq_mhz": "bench",
+ "minutes": 4,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:hang.m5u",
+   "sha256": "68f2316c4b5a9d66eee629ab15e06a3d4c3d00a52998698274873b384a074996",
+   "seconds": 20,
+   "timeout": 55
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
