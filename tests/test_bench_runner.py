@@ -313,6 +313,12 @@ def test_tnc_steps_stay_on_the_benchs_own_ports_and_the_claimed_channel(work):
     assert "outside the job's claim" in tnc(*far, freq_mhz=441.850)
     assert "outside the job's claim" in tnc(*far, "--hz", "441850000")
     assert "only a Pluto rx (receive) or tnc" in chk("pluto", "parrot", "--minutes", "5", background=True)
+
+    # fast-scan TV (13 cm under an OK, which pluto_bench checks): the picture's level stays under the DAC's ceiling
+    tv = lambda *a: chk("pluto", "fstv", "--hz", "2410000000", "--seconds", "130", *a)
+    assert "--amp" not in tv("--amp", "0.9")
+    assert "fstv --amp 0.95 is not" in tv("--amp", "0.95")
+    assert "fstv --amp x is not" in tv("--amp", "x")
     st = {"do": "pluto", "args": ["tnc", *far, "--gain", "-30", "--out", "tnc-far.json"], "background": True}
     argv, cwd, bg = br.command(job("b", st, who="mini"), st, br.run_dir("b"))
     assert bg and cwd == REPO
