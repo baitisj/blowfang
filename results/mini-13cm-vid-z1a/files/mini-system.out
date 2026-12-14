@@ -1,0 +1,223 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=094 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=5957 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -100,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "094",
+ "mod": "4",
+ "mon": "0",
+ "ms": "5957",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+NO MODULE RUNNING: nothing answered the stop
+module datv_z1a.m5u: 13936 bytes, serial 6B205A87, 148 lines
+   running, serial 6B205A87
+   module 21:08:22.627: datv fft hw=1 rc=0 bin=37 us=42 hw_re=262144 sw_re=262029
+   module 21:08:23.029: datv ready khz=2410000 lo=2408500 words=15904 ram=63624 hwfft=1 fw=1 chase=1 mhz=120
+   module 21:08:25.234: datv fps=0 bursts=234 stf=32 crc=0 cov=0 m=97 cfo=0 afc=0 gbad=0 ch=2509 fw=0 fb=0 hb=18/46/22 wait=0 grab=0 dsp=1374 draw=0
+   module 21:08:25.234: datv spi mode=0 b=78 stf=11 crc=0 m=97 gbad=0 tap_us=2654
+   module 21:08:25.335: datv spi mode=1 b=78 stf=10 crc=0 m=98 gbad=0 tap_us=2652
+   module 21:08:25.435: datv spi mode=2 b=78 stf=11 crc=0 m=97 gbad=0 tap_us=2653
+   module 21:08:27.140: datv fps=0 bursts=305 stf=103 crc=0 cov=0 m=98 cfo=0 afc=0 gbad=0 ch=8066 fw=0 fb=0 hb=20/56/19 wait=0 grab=0 dsp=1787 draw=0
+   module 21:08:27.240: datv spi mode=0 b=24 stf=24 crc=0 m=98 gbad=0 tap_us=2651
+   module 21:08:27.341: datv spi mode=1 b=24 stf=24 crc=0 m=98 gbad=0 tap_us=2649
+   module 21:08:27.441: datv spi mode=2 b=23 stf=23 crc=0 m=97 gbad=0 tap_us=2648
+   module 21:08:29.246: datv fps=7 bursts=469 stf=196 crc=45 cov=25 m=96 cfo=214 afc=-3777 gbad=0 ch=12781 fw=60 fb=71 hb=978/1156/1099 wait=335 grab=0 dsp=1373 draw=0
+   module 21:08:29.246: datv spi mode=0 b=55 stf=55 crc=44 m=95 gbad=0 tap_us=1674
+   module 21:08:29.347: datv spi mode=1 b=54 stf=17 crc=1 m=76 gbad=0 tap_us=1678
+   module 21:08:29.447: datv spi mode=2 b=55 stf=21 crc=0 m=68 gbad=0 tap_us=1674
+   module 21:08:31.153: datv fps=13 bursts=709 stf=311 crc=125 cov=28 m=95 cfo=-40 afc=-3777 gbad=0 ch=17409 fw=175 fb=196 hb=963/1145/1054 wait=507 grab=0 dsp=1124 draw=0
+   module 21:08:31.253: datv spi mode=0 b=80 stf=80 crc=80 m=95 gbad=0 tap_us=1429
+   module 21:08:31.353: datv spi mode=1 b=80 stf=23 crc=0 m=39 gbad=0 tap_us=1429
+   module 21:08:31.354: datv spi mode=2 b=80 stf=12 crc=0 m=34 gbad=0 tap_us=1429
+   module 21:08:33.159: datv fps=12 bursts=939 stf=427 crc=201 cov=30 m=29 cfo=-91 afc=-3777 gbad=0 ch=22744 fw=291 fb=310 hb=597/719/609 wait=455 grab=0 dsp=1203 draw=0
+   module 21:08:33.259: datv spi mode=0 b=76 stf=76 crc=76 m=95 gbad=0 tap_us=1429
+   module 21:08:33.360: datv spi mode=1 b=77 stf=19 crc=0 m=33 gbad=0 tap_us=1429
+   module 21:08:33.460: datv spi mode=2 b=77 stf=21 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:08:35.165: datv fps=10 bursts=1130 stf=538 crc=265 cov=30 m=25 cfo=-68 afc=-3777 gbad=0 ch=29036 fw=402 fb=390 hb=590/647/570 wait=402 grab=0 dsp=1294 draw=0
+   module 21:08:35.265: datv spi mode=0 b=64 stf=64 crc=64 m=95 gbad=0 tap_us=1429
+   module 21:08:35.366: datv spi mode=1 b=64 stf=25 crc=0 m=33 gbad=0 tap_us=1429
+   module 21:08:35.366: datv spi mode=2 b=63 stf=22 crc=0 m=30 gbad=0 tap_us=1429
+   module 21:08:37.172: datv fps=11 bursts=1336 stf=654 crc=334 cov=30 m=95 cfo=5 afc=-3777 gbad=0 ch=35314 fw=518 fb=480 hb=946/1165/1066 wait=375 grab=0 dsp=1313 draw=0
+   module 21:08:37.273: datv spi mode=0 b=69 stf=69 crc=69 m=95 gbad=0 tap_us=1429
+   module 21:08:37.373: datv spi mode=1 b=68 stf=26 crc=0 m=29 gbad=0 tap_us=1429
+   module 21:08:37.474: datv spi mode=2 b=69 stf=21 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:08:39.179: datv fps=14 bursts=1603 stf=766 crc=423 cov=28 m=95 cfo=-60 afc=-3777 gbad=0 ch=38368 fw=630 fb=635 hb=944/1129/1108 wait=675 grab=0 dsp=918 draw=0
+   module 21:08:39.280: datv spi mode=0 b=89 stf=89 crc=89 m=95 gbad=0 tap_us=1429
+   module 21:08:39.380: datv spi mode=1 b=89 stf=19 crc=0 m=28 gbad=0 tap_us=1429
+   module 21:08:39.381: datv spi mode=2 b=89 stf=4 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:08:41.186: datv fps=20 bursts=1965 stf=901 crc=543 cov=21 m=34 cfo=0 afc=-3777 gbad=0 ch=40361 fw=765 fb=862 hb=684/686/570 wait=543 grab=0 dsp=900 draw=0
+   module 21:08:41.286: datv spi mode=0 b=120 stf=120 crc=120 m=95 gbad=0 tap_us=1429
+   module 21:08:41.286: datv spi mode=1 b=121 stf=6 crc=0 m=34 gbad=0 tap_us=1429
+   module 21:08:41.386: datv spi mode=2 b=121 stf=9 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:08:43.192: datv fps=15 bursts=2250 stf=1021 crc=638 cov=30 m=32 cfo=-188 afc=-3777 gbad=0 ch=43712 fw=885 fb=1027 hb=670/644/589 wait=592 grab=0 dsp=992 draw=0
+   module 21:08:43.292: datv spi mode=0 b=95 stf=95 crc=95 m=94 gbad=0 tap_us=1429
+   module 21:08:43.392: datv spi mode=1 b=95 stf=12 crc=0 m=38 gbad=0 tap_us=1429
+   module 21:08:43.392: datv spi mode=2 b=95 stf=13 crc=0 m=39 gbad=0 tap_us=1429
+   module 21:08:45.197: datv fps=14 bursts=2517 stf=1140 crc=727 cov=30 m=28 cfo=25 afc=-3967 gbad=0 ch=47686 fw=1004 fb=1175 hb=621/648/496 wait=506 grab=0 dsp=1067 draw=0
+   module 21:08:45.298: datv spi mode=0 b=89 stf=89 crc=89 m=95 gbad=0 tap_us=1429
+   module 21:08:45.398: datv spi mode=1 b=89 stf=18 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:08:45.398: datv spi mode=2 b=89 stf=12 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:08:47.203: datv fps=11 bursts=2724 stf=1253 crc=796 cov=30 m=95 cfo=163 afc=-3967 gbad=0 ch=53566 fw=1117 fb=1269 hb=959/1133/1056 wait=435 grab=0 dsp=1249 draw=0
+   module 21:08:47.304: datv spi mode=0 b=69 stf=69 crc=69 m=95 gbad=0 tap_us=1429
+   module 21:08:47.404: datv spi mode=1 b=69 stf=23 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:08:47.404: datv spi mode=2 b=69 stf=21 crc=0 m=30 gbad=0 tap_us=1429
+   module 21:08:49.210: datv fps=11 bursts=2925 stf=1368 crc=863 cov=30 m=95 cfo=0 afc=-3967 gbad=0 ch=59995 fw=1232 fb=1355 hb=920/1140/1041 wait=369 grab=0 dsp=1318 draw=0
+   module 21:08:49.310: datv spi mode=0 b=67 stf=67 crc=67 m=95 gbad=0 tap_us=1429
+   module 21:08:49.311: datv spi mode=1 b=67 stf=27 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:08:49.411: datv spi mode=2 b=67 stf=21 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:08:51.216: datv fps=12 bursts=3154 stf=1487 crc=940 cov=30 m=95 cfo=-211 afc=-3967 gbad=0 ch=65529 fw=1351 fb=1465 hb=958/1154/1094 wait=401 grab=0 dsp=1251 draw=0
+   module 21:08:51.317: datv spi mode=0 b=77 stf=77 crc=77 m=95 gbad=0 tap_us=1429
+   module 21:08:51.317: datv spi mode=1 b=76 stf=21 crc=0 m=30 gbad=0 tap_us=1429
+   module 21:08:51.418: datv spi mode=2 b=76 stf=21 crc=0 m=30 gbad=0 tap_us=1429
+   module 21:08:53.223: datv fps=17 bursts=3469 stf=1611 crc=1045 cov=29 m=96 cfo=-62 afc=-3967 gbad=0 ch=68070 fw=1475 fb=1656 hb=925/1164/1090 wait=616 grab=0 dsp=907 draw=0
+   module 21:08:53.323: datv spi mode=0 b=105 stf=105 crc=105 m=95 gbad=0 tap_us=1429
+   module 21:08:53.424: datv spi mode=1 b=105 stf=9 crc=0 m=33 gbad=0 tap_us=1429
+   module 21:08:53.424: datv spi mode=2 b=105 stf=10 crc=0 m=30 gbad=0 tap_us=1429
+   module 21:08:55.229: datv fps=18 bursts=3795 stf=1737 crc=1153 cov=29 m=29 cfo=-74 afc=-3967 gbad=0 ch=70459 fw=1601 fb=1856 hb=712/711/667 wait=599 grab=0 dsp=906 draw=0
+   module 21:08:55.229: datv spi mode=0 b=108 stf=108 crc=108 m=95 gbad=0 tap_us=1429
+   module 21:08:55.329: datv spi mode=1 b=109 stf=9 crc=0 m=39 gbad=0 tap_us=1429
+   module 21:08:55.430: datv spi mode=2 b=109 stf=9 crc=0 m=34 gbad=0 tap_us=1429
+   module 21:08:57.235: datv fps=14 bursts=4050 stf=1843 crc=1238 cov=27 m=94 cfo=85 afc=-3967 gbad=0 ch=73248 fw=1707 fb=2005 hb=932/1112/1082 wait=755 grab=0 dsp=854 draw=0
+   module 21:08:57.235: datv spi mode=0 b=85 stf=85 crc=85 m=95 gbad=0 tap_us=1429
+   module 21:08:57.335: datv spi mode=1 b=85 stf=13 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:08:57.436: datv spi mode=2 b=85 stf=8 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:08:59.241: datv fps=12 bursts=4275 stf=1949 crc=1313 cov=22 m=26 cfo=102 afc=-3967 gbad=0 ch=77351 fw=1813 fb=2124 hb=682/713/596 wait=648 grab=0 dsp=1012 draw=0
+   module 21:08:59.241: datv spi mode=0 b=75 stf=75 crc=75 m=95 gbad=0 tap_us=1429
+   module 21:08:59.342: datv spi mode=1 b=75 stf=19 crc=0 m=34 gbad=0 tap_us=1429
+   module 21:08:59.442: datv spi mode=2 b=75 stf=12 crc=0 m=29 gbad=0 tap_us=1429
+   module 21:09:01.247: datv fps=11 bursts=4475 stf=2061 crc=1380 cov=28 m=34 cfo=34 afc=-3967 gbad=0 ch=83305 fw=1925 fb=2212 hb=652/708/596 wait=445 grab=0 dsp=1262 draw=0
+   module 21:09:01.247: datv spi mode=0 b=67 stf=67 crc=67 m=95 gbad=0 tap_us=1429
+   module 21:09:01.348: datv spi mode=1 b=67 stf=25 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:09:01.448: datv spi mode=2 b=66 stf=20 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:09:03.154: datv fps=10 bursts=4670 stf=2173 crc=1445 cov=29 m=32 cfo=-80 afc=-3967 gbad=0 ch=89515 fw=2037 fb=2295 hb=615/685/560 wait=388 grab=0 dsp=1294 draw=0
+   module 21:09:03.255: datv spi mode=0 b=65 stf=65 crc=65 m=94 gbad=0 tap_us=1429
+   module 21:09:03.355: datv spi mode=1 b=65 stf=28 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:09:03.456: datv spi mode=2 b=65 stf=19 crc=0 m=30 gbad=0 tap_us=1429
+   module 21:09:05.161: datv fps=14 bursts=4929 stf=2291 crc=1531 cov=30 m=95 cfo=17 afc=-3967 gbad=0 ch=93783 fw=2155 fb=2436 hb=951/1150/1076 wait=518 grab=0 dsp=1087 draw=0
+   module 21:09:05.261: datv spi mode=0 b=86 stf=86 crc=86 m=95 gbad=0 tap_us=1429
+   module 21:09:05.362: datv spi mode=1 b=86 stf=25 crc=0 m=29 gbad=0 tap_us=1429
+   module 21:09:05.462: datv spi mode=2 b=87 stf=7 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:09:07.167: datv fps=16 bursts=5224 stf=2407 crc=1630 cov=28 m=96 cfo=-148 afc=-3967 gbad=0 ch=96052 fw=2271 fb=2615 hb=1002/1151/1135 wait=710 grab=0 dsp=841 draw=0
+   module 21:09:07.268: datv spi mode=0 b=99 stf=99 crc=99 m=95 gbad=0 tap_us=1429
+   module 21:09:07.368: datv spi mode=1 b=98 stf=10 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:09:07.368: datv spi mode=2 b=98 stf=7 crc=0 m=37 gbad=0 tap_us=1429
+   module 21:09:09.173: datv fps=13 bursts=5464 stf=2518 crc=1710 cov=29 m=96 cfo=-120 afc=-3967 gbad=0 ch=100152 fw=2382 fb=2744 hb=953/1155/1113 wait=599 grab=0 dsp=1031 draw=0
+   module 21:09:09.274: datv spi mode=0 b=80 stf=80 crc=80 m=95 gbad=0 tap_us=1429
+   module 21:09:09.374: datv spi mode=1 b=80 stf=16 crc=0 m=37 gbad=0 tap_us=1429
+   module 21:09:09.374: datv spi mode=2 b=80 stf=15 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:09:11.179: datv fps=16 bursts=5768 stf=2643 crc=1811 cov=30 m=95 cfo=-62 afc=-3967 gbad=0 ch=103406 fw=2507 fb=2923 hb=873/1054/982 wait=542 grab=0 dsp=1001 draw=0
+   module 21:09:11.280: datv spi mode=0 b=101 stf=101 crc=101 m=95 gbad=0 tap_us=1429
+   module 21:09:11.381: datv spi mode=1 b=102 stf=9 crc=0 m=33 gbad=0 tap_us=1429
+   module 21:09:11.381: datv spi mode=2 b=101 stf=15 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:09:13.186: datv fps=12 bursts=5993 stf=2758 crc=1886 cov=30 m=25 cfo=62 afc=-4118 gbad=0 ch=108704 fw=2622 fb=3033 hb=634/642/530 wait=457 grab=0 dsp=1196 draw=0
+   module 21:09:13.286: datv spi mode=0 b=75 stf=75 crc=75 m=95 gbad=0 tap_us=1429
+   module 21:09:13.387: datv spi mode=1 b=75 stf=23 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:09:13.387: datv spi mode=2 b=75 stf=17 crc=0 m=33 gbad=0 tap_us=1429
+   module 21:09:15.192: datv fps=10 bursts=6184 stf=2873 crc=1950 cov=30 m=95 cfo=114 afc=-4118 gbad=0 ch=115524 fw=2737 fb=3109 hb=939/1141/1062 wait=347 grab=0 dsp=1364 draw=0
+   module 21:09:15.292: datv spi mode=0 b=64 stf=64 crc=64 m=95 gbad=0 tap_us=1429
+   module 21:09:15.393: datv spi mode=1 b=63 stf=26 crc=0 m=33 gbad=0 tap_us=1429
+   module 21:09:15.393: datv spi mode=2 b=64 stf=25 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:09:17.199: datv fps=12 bursts=6415 stf=2986 crc=2027 cov=28 m=96 cfo=-62 afc=-4118 gbad=0 ch=120350 fw=2850 fb=3227 hb=970/1184/1117 wait=508 grab=0 dsp=1132 draw=0
+   module 21:09:17.299: datv spi mode=0 b=77 stf=77 crc=77 m=94 gbad=0 tap_us=1429
+   module 21:09:17.399: datv spi mode=1 b=77 stf=25 crc=0 m=30 gbad=0 tap_us=1429
+   module 21:09:17.400: datv spi mode=2 b=77 stf=11 crc=0 m=30 gbad=0 tap_us=1429
+   module 21:09:19.205: datv fps=19 bursts=6760 stf=3117 crc=2142 cov=30 m=95 cfo=25 afc=-4118 gbad=0 ch=122492 fw=2981 fb=3441 hb=986/1162/1109 wait=569 grab=0 dsp=905 draw=0
+   module 21:09:19.305: datv spi mode=0 b=115 stf=115 crc=115 m=95 gbad=0 tap_us=1429
+   module 21:09:19.305: datv spi mode=1 b=115 stf=10 crc=0 m=29 gbad=0 tap_us=1429
+   module 21:09:19.405: datv spi mode=2 b=115 stf=6 crc=0 m=34 gbad=0 tap_us=1429
+   module 21:09:21.210: datv fps=17 bursts=7077 stf=3245 crc=2247 cov=30 m=94 cfo=-25 afc=-4118 gbad=0 ch=125582 fw=3109 fb=3630 hb=949/1176/1072 wait=514 grab=0 dsp=999 draw=0
+   module 21:09:21.311: datv spi mode=0 b=105 stf=105 crc=105 m=95 gbad=0 tap_us=1429
+   module 21:09:21.311: datv spi mode=1 b=106 stf=14 crc=0 m=42 gbad=0 tap_us=1429
+   module 21:09:21.411: datv spi mode=2 b=106 stf=9 crc=0 m=29 gbad=0 tap_us=1429
+   module 21:09:23.216: datv fps=15 bursts=7348 stf=3366 crc=2338 cov=30 m=96 cfo=100 afc=-4118 gbad=0 ch=129603 fw=3230 fb=3780 hb=988/1190/1109 wait=519 grab=0 dsp=1067 draw=0
+   module 21:09:23.317: datv spi mode=0 b=91 stf=91 crc=91 m=95 gbad=0 tap_us=1429
+   module 21:09:23.317: datv spi mode=1 b=90 stf=14 crc=0 m=38 gbad=0 tap_us=1429
+   module 21:09:23.417: datv spi mode=2 b=90 stf=16 crc=0 m=34 gbad=0 tap_us=1429
+   module 21:09:25.222: datv fps=13 bursts=7593 stf=3482 crc=2419 cov=28 m=32 cfo=-151 afc=-4118 gbad=0 ch=134247 fw=3346 fb=3909 hb=636/699/711 wait=507 grab=0 dsp=1123 draw=0
+   module 21:09:25.323: datv spi mode=0 b=81 stf=81 crc=81 m=95 gbad=0 tap_us=1429
+   module 21:09:25.323: datv spi mode=1 b=82 stf=18 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:09:25.423: datv spi mode=2 b=82 stf=17 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:09:27.229: datv fps=11 bursts=7794 stf=3591 crc=2486 cov=28 m=41 cfo=22 afc=-4118 gbad=0 ch=139849 fw=3455 fb=4001 hb=643/641/639 wait=486 grab=0 dsp=1205 draw=0
+   module 21:09:27.229: datv spi mode=0 b=67 stf=67 crc=67 m=95 gbad=0 tap_us=1429
+   module 21:09:27.329: datv spi mode=1 b=67 stf=29 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:09:27.429: datv spi mode=2 b=67 stf=13 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:09:29.235: datv fps=11 bursts=7996 stf=3700 crc=2554 cov=26 m=95 cfo=-25 afc=-4118 gbad=0 ch=145330 fw=3564 fb=4094 hb=930/1134/1091 wait=503 grab=0 dsp=1188 draw=0
+   module 21:09:29.235: datv spi mode=0 b=68 stf=68 crc=68 m=95 gbad=0 tap_us=1429
+   module 21:09:29.335: datv spi mode=1 b=67 stf=26 crc=0 m=30 gbad=0 tap_us=1429
+   module 21:09:29.436: datv spi mode=2 b=67 stf=15 crc=0 m=29 gbad=0 tap_us=1429
+   module 21:09:31.240: datv fps=16 bursts=8289 stf=3814 crc=2651 cov=29 m=95 cfo=-11 afc=-4118 gbad=0 ch=147607 fw=3678 fb=4273 hb=973/1135/1091 wait=716 grab=0 dsp=834 draw=0
+   module 21:09:31.241: datv spi mode=0 b=97 stf=97 crc=97 m=95 gbad=0 tap_us=1429
+   module 21:09:31.341: datv spi mode=1 b=98 stf=12 crc=0 m=34 gbad=0 tap_us=1429
+   module 21:09:31.442: datv spi mode=2 b=98 stf=5 crc=0 m=34 gbad=0 tap_us=1429
+   module 21:09:33.247: datv fps=19 bursts=8633 stf=3947 crc=2766 cov=29 m=96 cfo=-5 afc=-4118 gbad=0 ch=149981 fw=3811 fb=4484 hb=978/1152/1120 wait=536 grab=0 dsp=939 draw=0
+   module 21:09:33.247: datv spi mode=0 b=115 stf=115 crc=115 m=95 gbad=0 tap_us=1429
+   module 21:09:33.347: datv spi mode=1 b=115 stf=10 crc=0 m=40 gbad=0 tap_us=1429
+   module 21:09:33.448: datv spi mode=2 b=114 stf=8 crc=0 m=39 gbad=0 tap_us=1429
+   module 21:09:35.253: datv fps=15 bursts=8913 stf=4073 crc=2859 cov=30 m=41 cfo=-151 afc=-4118 gbad=0 ch=154360 fw=3937 fb=4638 hb=627/791/595 wait=435 grab=0 dsp=1141 draw=0
+   module 21:09:35.253: datv spi mode=0 b=93 stf=93 crc=93 m=95 gbad=0 tap_us=1429
+   module 21:09:35.353: datv spi mode=1 b=93 stf=21 crc=0 m=33 gbad=0 tap_us=1429
+   module 21:09:35.454: datv spi mode=2 b=94 stf=12 crc=0 m=37 gbad=0 tap_us=1429
+   module 21:09:37.159: datv fps=14 bursts=9163 stf=4193 crc=2943 cov=30 m=96 cfo=-22 afc=-4118 gbad=0 ch=159084 fw=4057 fb=4768 hb=1005/1184/1106 wait=457 grab=0 dsp=1160 draw=0
+   module 21:09:37.260: datv spi mode=0 b=84 stf=84 crc=84 m=95 gbad=0 tap_us=1429
+   module 21:09:37.360: datv spi mode=1 b=83 stf=19 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:09:37.461: datv spi mode=2 b=83 stf=17 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:09:39.166: datv fps=10 bursts=9360 stf=4306 crc=3008 cov=30 m=26 cfo=82 afc=-4299 gbad=0 ch=165415 fw=4170 fb=4852 hb=691/706/602 wait=388 grab=0 dsp=1315 draw=0
+   module 21:09:39.267: datv spi mode=0 b=65 stf=65 crc=65 m=95 gbad=0 tap_us=1429
+   module 21:09:39.367: datv spi mode=1 b=66 stf=28 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:09:39.368: datv spi mode=2 b=66 stf=20 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:09:41.174: datv fps=10 bursts=9553 stf=4414 crc=3073 cov=30 m=96 cfo=154 afc=-4299 gbad=0 ch=171161 fw=4278 fb=4937 hb=964/1138/1083 wait=488 grab=0 dsp=1207 draw=0
+   module 21:09:41.274: datv spi mode=0 b=65 stf=65 crc=65 m=95 gbad=0 tap_us=1429
+   module 21:09:41.375: datv spi mode=1 b=64 stf=27 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:09:41.475: datv spi mode=2 b=64 stf=16 crc=0 m=29 gbad=0 tap_us=1429
+   module 21:09:43.180: datv fps=15 bursts=9825 stf=4529 crc=3163 cov=28 m=96 cfo=37 afc=-4299 gbad=0 ch=174497 fw=4393 fb=5094 hb=1027/1199/1132 wait=625 grab=0 dsp=959 draw=0
+   module 21:09:43.281: datv spi mode=0 b=90 stf=90 crc=90 m=94 gbad=0 tap_us=1429
+   module 21:09:43.381: datv spi mode=1 b=91 stf=15 crc=0 m=30 gbad=0 tap_us=1429
+   module 21:09:43.381: datv spi mode=2 b=91 stf=10 crc=0 m=28 gbad=0 tap_us=1429
+   module 21:09:45.186: datv fps=17 bursts=10143 stf=4652 crc=3269 cov=29 m=25 cfo=134 afc=-4299 gbad=0 ch=176725 fw=4516 fb=5289 hb=752/794/604 wait=653 grab=0 dsp=877 draw=0
+   module 21:09:45.287: datv spi mode=0 b=106 stf=106 crc=106 m=95 gbad=0 tap_us=1429
+   module 21:09:45.387: datv spi mode=1 b=106 stf=6 crc=0 m=36 gbad=0 tap_us=1429
+   module 21:09:45.387: datv spi mode=2 b=106 stf=11 crc=0 m=39 gbad=0 tap_us=1429
+   module 21:09:47.192: datv fps=15 bursts=10419 stf=4769 crc=3361 cov=30 m=96 cfo=57 afc=-4299 gbad=0 ch=180038 fw=4633 fb=5448 hb=973/1185/1097 wait=597 grab=0 dsp=975 draw=0
+   module 21:09:47.293: datv spi mode=0 b=92 stf=92 crc=92 m=95 gbad=0 tap_us=1429
+   module 21:09:47.393: datv spi mode=1 b=92 stf=17 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:09:47.393: datv spi mode=2 b=92 stf=8 crc=0 m=33 gbad=0 tap_us=1429
+   module 21:09:49.199: datv fps=14 bursts=10673 stf=4889 crc=3446 cov=30 m=43 cfo=25 afc=-4299 gbad=0 ch=184671 fw=4753 fb=5582 hb=704/611/584 wait=475 grab=0 dsp=1133 draw=0
+   module 21:09:49.299: datv spi mode=0 b=85 stf=85 crc=85 m=95 gbad=0 tap_us=1429
+   module 21:09:49.400: datv spi mode=1 b=85 stf=19 crc=0 m=33 gbad=0 tap_us=1429
+   module 21:09:49.400: datv spi mode=2 b=84 stf=16 crc=0 m=35 gbad=0 tap_us=1429
+   module 21:09:51.205: datv fps=11 bursts=10886 stf=5005 crc=3517 cov=30 m=26 cfo=60 afc=-4299 gbad=0 ch=190650 fw=4869 fb=5679 hb=631/604/575 wait=404 grab=0 dsp=1285 draw=0
+   module 21:09:51.306: datv spi mode=0 b=71 stf=71 crc=71 m=95 gbad=0 tap_us=1429
+   module 21:09:51.407: datv spi mode=1 b=71 stf=26 crc=0 m=32 gbad=0 tap_us=1429
+   module 21:09:51.407: datv spi mode=2 b=71 stf=19 crc=0 m=34 gbad=0 tap_us=1429
+   module 21:09:53.212: datv fps=10 bursts=11083 stf=5113 crc=3579 cov=29 m=98 cfo=34 afc=-4299 gbad=0 ch=196451 fw=4977 fb=5768 hb=22/15/19 wait=422 grab=0 dsp=1259 draw=0
+   module 21:09:53.313: datv spi mode=0 b=66 stf=66 crc=62 m=95 gbad=0 tap_us=1429
+   module 21:09:53.313: datv spi mode=1 b=65 stf=20 crc=0 m=31 gbad=0 tap_us=1429
+   module 21:09:53.413: datv spi mode=2 b=66 stf=22 crc=0 m=33 gbad=0 tap_us=1429
+   module 21:09:53.413: datv end rc=0 crc=3579
+MODULE END 00000000 (183 lines of its own, 153.8 s with the upload)

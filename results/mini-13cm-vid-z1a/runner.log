@@ -1,0 +1,56 @@
+2026-12-14T21:07:06Z job mini-13cm-vid-z1a by fstv, checkout /home/baitisj/blowfang-work/worktrees/inbox-078c4e4bf941 at 078c4e4bf9417160435c72366149c55b1aab6836
+2026-12-14T21:07:06Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-078c4e4bf941/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-14T21:07:07Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=094 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=5957 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T21:07:07Z   {
+2026-12-14T21:07:07Z    "bat": "740",
+2026-12-14T21:07:07Z    "batt_mv": 8047,
+2026-12-14T21:07:07Z    "batt_n8": 185,
+2026-12-14T21:07:07Z    "batt_raw": 740,
+2026-12-14T21:07:07Z    "bop": "245",
+2026-12-14T21:07:07Z    "build": 10,
+2026-12-14T21:07:07Z    "bus": "0A",
+2026-12-14T21:07:07Z    "cal": "1",
+2026-12-14T21:07:07Z    "dbm_est": -100,
+2026-12-14T21:07:07Z    "hz": "440850000",
+2026-12-14T21:07:07Z    "icrc": "5607",
+2026-12-14T21:07:07Z    "key": "FF",
+2026-12-14T21:07:07Z    "keys": "none",
+2026-12-14T21:07:07Z    "lcdfault": "0",
+2026-12-14T21:07:07Z    "lv": "094",
+2026-12-14T21:07:07Z    "mod": "4",
+2026-12-14T21:07:07Z    "mon": "0",
+2026-12-14T21:07:07Z    "ms": "5957",
+2026-12-14T21:07:07Z    "mv": "8047",
+2026-12-14T21:07:07Z    "nor": "C46015",
+2026-12-14T21:07:07Z    "pa_most": 180,
+2026-12-14T21:07:07Z    "pam": "B4",
+2026-12-14T21:07:07Z    "ptt": "0",
+2026-12-14T21:07:07Z    "r30": "BFF1",
+2026-12-14T21:07:07Z    "rf": "4829",
+2026-12-14T21:07:07Z    "rf_chip_ok": true,
+2026-12-14T21:07:07Z    "spi": "41BB07FF",
+2026-12-14T21:07:07Z    "spi_id": "83760F",
+2026-12-14T21:07:07Z    "sq": "0",
+2026-12-14T21:07:07Z    "tkf": "0",
+2026-12-14T21:07:07Z    "tune": "1",
+2026-12-14T21:07:07Z    "tx_power_ok": 1,
+2026-12-14T21:07:07Z    "wd": "1C"
+2026-12-14T21:07:07Z   }
+2026-12-14T21:07:07Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=094 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=5957 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T21:07:07Z step 1 (mini.system) rc=0
+2026-12-14T21:07:07Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-078c4e4bf941/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-14T21:07:19Z   NO MODULE RUNNING: nothing answered the stop
+2026-12-14T21:07:19Z step 2 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
+2026-12-14T21:07:19Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-078c4e4bf941/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-z1a/datv_z1a.m5u 150
+2026-12-14T21:07:21Z step 3 (mini.system) rc=0
+2026-12-14T21:08:23Z seen /datv ready/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-z1a/mini-system.out
+2026-12-14T21:08:23Z step 4 (wait) rc=0
+2026-12-14T21:08:23Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-078c4e4bf941/tools/pluto_bench.py --as fstv --jeff-ok mini-13cm-vid-z1a datv --hz 2410000000 --gain 0 --amp 0.9 --seconds 85
+outside 70 cm under Jeff's OK, job mini-13cm-vid-z1a: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB) since Jeff 2026-12-14 08:48Z ("Let's change the rules": the FSTV picture only reached a few inches at -10)
+datv: color card, OFDM+Golay+DXT1, 2108 frames of 40.32 ms, 92.4 s on 2410000000 Hz (LO 2410000000.0), gain 0.0 dB, amp 0.9 (+5.1 dB), clip 2 x RMS, RF on
+start 21:08:24Z
+end 21:09:56Z: 92.4 s of signal in 92.3 s (kept up)
+2026-12-14T21:09:56Z step 5 (pluto) rc=0
+2026-12-14T21:09:56Z seen /datv end/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-z1a/mini-system.out
+2026-12-14T21:09:56Z step 6 (wait) rc=0
+2026-12-14T21:09:56Z job mini-13cm-vid-z1a done
