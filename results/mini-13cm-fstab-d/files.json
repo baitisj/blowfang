@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 347,
+  "sha256": "56e671fa4b9360d275f681b9ec9cf3d17ea72ef785e980834c5ecb165f1276ba",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-fstab-d/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 22095,
+  "sha256": "5cb529274ec0b514834156437bf7df6e33f70b22a1ef50b08a7a03bb61ec465c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-13cm-fstab-d/mini-system.out"
+ }
+]
