@@ -1,12 +1,12 @@
 {
  "id": "mini-13cm-cpu-a",
- "status": "queued",
- "queued": "2026-12-14T08:36:46Z",
+ "status": "running",
+ "since": "2026-12-14T08:37:12Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "427e88d41cbc108b46e6668b5973be7456846870",
   "path": "jobs/mini-13cm-cpu-a"
  },
  "runner_commit": "248e4328849c3f5d80877c928bf6502435c9d792",
- "updated": "2026-12-14T08:36:46Z"
+ "updated": "2026-12-14T08:37:12Z"
 }
