@@ -1,0 +1,128 @@
+{
+ "id": "mini-13cm-vid-r9f",
+ "who": "fstv",
+ "freq_mhz": "bench",
+ "minutes": 16,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop",
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fstv2_z40.m5u",
+   "sha256": "c4985e323f92379626f944758ca6cfa5ceb2d54b90df0f3c112ac0b3c2c5d960",
+   "seconds": 300,
+   "timeout": 340,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "vid ready",
+   "seconds": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "fstv",
+    "--hz",
+    "2410000000",
+    "--mode",
+    "am",
+    "--gain",
+    "0",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "30",
+    "--out",
+    "lad00"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "fstv",
+    "--hz",
+    "2410000000",
+    "--mode",
+    "am",
+    "--gain",
+    "-12",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "30",
+    "--out",
+    "lad12"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "fstv",
+    "--hz",
+    "2410000000",
+    "--mode",
+    "am",
+    "--gain",
+    "-16",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "30",
+    "--out",
+    "lad16"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "fstv",
+    "--hz",
+    "2410000000",
+    "--mode",
+    "am",
+    "--gain",
+    "-20",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "30",
+    "--out",
+    "lad20"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "fstv",
+    "--hz",
+    "2410000000",
+    "--mode",
+    "am",
+    "--gain",
+    "-24",
+    "--amp",
+    "0.9",
+    "--seconds",
+    "30",
+    "--out",
+    "lad24"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "vid end",
+   "seconds": 300
+  }
+ ]
+}
