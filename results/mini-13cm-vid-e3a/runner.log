@@ -1,0 +1,56 @@
+2026-12-14T20:04:18Z job mini-13cm-vid-e3a by fstv, checkout /home/baitisj/blowfang-work/worktrees/inbox-da4e04676281 at da4e04676281e28165a8211d173811da39893f83
+2026-12-14T20:04:18Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-da4e04676281/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-14T20:04:18Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=068 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=109819 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=730 mv=7938 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T20:04:18Z   {
+2026-12-14T20:04:18Z    "bat": "730",
+2026-12-14T20:04:18Z    "batt_mv": 7938,
+2026-12-14T20:04:18Z    "batt_n8": 182,
+2026-12-14T20:04:18Z    "batt_raw": 730,
+2026-12-14T20:04:18Z    "bop": "245",
+2026-12-14T20:04:18Z    "build": 10,
+2026-12-14T20:04:18Z    "bus": "0A",
+2026-12-14T20:04:18Z    "cal": "1",
+2026-12-14T20:04:18Z    "dbm_est": -122,
+2026-12-14T20:04:18Z    "hz": "440850000",
+2026-12-14T20:04:18Z    "icrc": "5607",
+2026-12-14T20:04:18Z    "key": "FF",
+2026-12-14T20:04:18Z    "keys": "none",
+2026-12-14T20:04:18Z    "lcdfault": "0",
+2026-12-14T20:04:18Z    "lv": "068",
+2026-12-14T20:04:18Z    "mod": "4",
+2026-12-14T20:04:18Z    "mon": "0",
+2026-12-14T20:04:18Z    "ms": "109819",
+2026-12-14T20:04:18Z    "mv": "7938",
+2026-12-14T20:04:18Z    "nor": "C46015",
+2026-12-14T20:04:18Z    "pa_most": 180,
+2026-12-14T20:04:18Z    "pam": "B4",
+2026-12-14T20:04:18Z    "ptt": "0",
+2026-12-14T20:04:18Z    "r30": "BFF1",
+2026-12-14T20:04:18Z    "rf": "4829",
+2026-12-14T20:04:18Z    "rf_chip_ok": true,
+2026-12-14T20:04:18Z    "spi": "41BB07FF",
+2026-12-14T20:04:18Z    "spi_id": "83760F",
+2026-12-14T20:04:18Z    "sq": "0",
+2026-12-14T20:04:18Z    "tkf": "0",
+2026-12-14T20:04:18Z    "tune": "1",
+2026-12-14T20:04:18Z    "tx_power_ok": 1,
+2026-12-14T20:04:18Z    "wd": "1C"
+2026-12-14T20:04:18Z   }
+2026-12-14T20:04:18Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=068 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=109819 wd=1C mod=4 key=FF ptt=0 lcdfault=0 bat=730 mv=7938 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-14T20:04:18Z step 1 (mini.system) rc=0
+2026-12-14T20:04:18Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-da4e04676281/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-14T20:04:30Z   NO MODULE RUNNING: nothing answered the stop
+2026-12-14T20:04:30Z step 2 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
+2026-12-14T20:04:30Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-da4e04676281/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-e3a/datv_e3a.m5u 150
+2026-12-14T20:04:32Z step 3 (mini.system) rc=0
+2026-12-14T20:05:23Z seen /datv ready/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-e3a/mini-system.out
+2026-12-14T20:05:23Z step 4 (wait) rc=0
+2026-12-14T20:05:23Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-da4e04676281/tools/pluto_bench.py --as fstv --jeff-ok mini-13cm-vid-e3a datv --hz 2410000000 --gain 0 --amp 0.9 --seconds 60
+outside 70 cm under Jeff's OK, job mini-13cm-vid-e3a: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB) since Jeff 2026-12-14 08:48Z ("Let's change the rules": the FSTV picture only reached a few inches at -10)
+datv: color card, OFDM+Golay+DXT1, 1488 frames of 40.32 ms, 67.4 s on 2410000000 Hz (LO 2410000000.0), gain 0.0 dB, amp 0.9 (+5.1 dB), clip 2 x RMS, RF on
+start 20:05:24Z
+end 20:06:31Z: 67.4 s of signal in 67.3 s (kept up)
+2026-12-14T20:06:31Z step 5 (pluto) rc=0
+2026-12-14T20:06:31Z seen /datv end/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-e3a/mini-system.out
+2026-12-14T20:06:31Z step 6 (wait) rc=0
+2026-12-14T20:06:31Z job mini-13cm-vid-e3a done
