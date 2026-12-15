@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "pigrx2",
-  "who": "pigalarm",
-  "since": "2026-12-15T15:50:22Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "pigtest-3",
@@ -21,10 +17,10 @@
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-15T15:50:49Z",
+   "utc": "2026-12-15T15:53:17Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-15T15:50:49Z"
+   "seen": "2026-12-15T15:53:17Z"
   },
   "uv21": {
    "utc": "2026-12-15T15:32:24Z",
@@ -60,5 +56,5 @@
   "last": "module running",
   "since": "2026-12-15T15:41:30Z"
  },
- "updated": "2026-12-15T15:52:26Z"
+ "updated": "2026-12-15T15:53:17Z"
 }

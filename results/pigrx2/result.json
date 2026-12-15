@@ -1,12 +1,42 @@
 {
  "id": "pigrx2",
- "status": "running",
- "since": "2026-12-15T15:50:22Z",
+ "who": "pigalarm",
+ "started": "2026-12-15T15:50:49Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-15T15:50:49Z",
+   "ended": "2026-12-15T15:50:51Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-15T15:50:51Z",
+   "ended": "2026-12-15T15:52:51Z",
+   "rc": 1,
+   "why": "no /pig fs=/ in /home/baitisj/blowfang-work/runs/queue/pigrx2/k6mod.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc",
+ "head": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-aa8d81be1639",
+ "sources_head": "aa8d81be163972306f470dd620269ddaf1a1ab75",
+ "reason": "step 2 (wait): no /pig fs=/ in /home/baitisj/blowfang-work/runs/queue/pigrx2/k6mod.log",
+ "ended": "2026-12-15T15:52:51Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2d07e1c473b19b22a9e68e68becc678fd3383c99",
   "path": "jobs/pigrx2"
  },
  "runner_commit": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
- "updated": "2026-12-15T15:50:22Z"
+ "updated": "2026-12-15T15:53:17Z"
 }
