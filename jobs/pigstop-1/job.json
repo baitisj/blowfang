@@ -1,0 +1,17 @@
+{
+ "id": "pigstop-1",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 4,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "stop",
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
