@@ -1,0 +1,11 @@
+2026-12-15T20:21:39Z job pigclear-2 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-88d6b8ae0426 at 88d6b8ae042695a0df23ded87195a7dacc83f146
+2026-12-15T20:21:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-88d6b8ae0426/tools/pluto_bench.py --as pigstay relay /home/baitisj/blowfang-work/runs/inbox/pigclear-2/clear.wav --hz 440850000 --rx-hz 145750000 --gains=-30,-30,-30 --pause 25 --dev 4000 --out /home/baitisj/blowfang-work/runs/queue/pigclear-2/relay.json
+relay: 3 sends of clear.wav (13.3 s with the IDs) on 440850000 Hz, 4000 Hz full scale, gains -30,-30,-30 dB; RX on 145750000 Hz (LO 145690000), gain 20
+send 0: gain -30 dB (hardware -30.00, digital 0.0) start 20:21:42Z
+send 0: gain -30: repeater carrier 52% of the send (floor -87.8 dBFS, on -31.9), no decode
+send 1: gain -30 dB (hardware -30.00, digital 0.0) start 20:22:27Z
+send 1: gain -30: repeater carrier 42% of the send (floor -87.3 dBFS, on -87.1), no decode
+send 2: gain -30 dB (hardware -30.00, digital 0.0) start 20:23:12Z
+send 2: gain -30: repeater carrier 47% of the send (floor -87.3 dBFS, on -87.0), no decode
+2026-12-15T20:23:31Z step 1 (pluto) rc=0
+2026-12-15T20:23:31Z job pigclear-2 done

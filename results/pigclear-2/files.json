@@ -1,0 +1,33 @@
+[
+ {
+  "name": "relay.json",
+  "bytes": 1294,
+  "sha256": "eb9cee662c4f27e83903de7f662fda2a9a5e6e846cb04da1f7fecdaee5b3097d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigclear-2/relay.json"
+ },
+ {
+  "name": "relay-00.wav",
+  "bytes": 292524,
+  "sha256": "416c92a0c7d08ced6209565a4678c53daf37493913aeac5c9e036b869f99aa55",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigclear-2/relay-00.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-01.wav",
+  "bytes": 292524,
+  "sha256": "163d597eecb810622c15616d2f9c9592e0073fb287598c12a6f4572270753eb9",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigclear-2/relay-01.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-02.wav",
+  "bytes": 292524,
+  "sha256": "00becbeedc2a76fea300c7a465c7c1131d840b4c3fd684f185f8e4342058ee79",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigclear-2/relay-02.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

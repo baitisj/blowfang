@@ -1,0 +1,62 @@
+{
+ "wav": "/home/baitisj/blowfang-work/runs/inbox/pigclear-2/clear.wav",
+ "hz": 440850000,
+ "tx_lo": 440600000.0,
+ "if_hz": 250000,
+ "rx_hz": 145750000,
+ "rx_lo": 145690000,
+ "rx_gain": 20,
+ "dev": 4000.0,
+ "send_s": 13.28,
+ "decode": null,
+ "sends": [
+  {
+   "gain": -30.0,
+   "hw_gain": -30.0,
+   "digital_db": 0.0,
+   "t0": 1797366102.044965,
+   "t1": 1797366115.2519634,
+   "utc": "2026-12-15T20:21:42Z",
+   "kept_up": true,
+   "rx_samples": 43872000,
+   "rx_short": false,
+   "rx_err": null,
+   "wav": "relay-00.wav",
+   "floor_dbfs": -87.8,
+   "on_dbfs": -31.9,
+   "carrier_share": 0.515
+  },
+  {
+   "gain": -30.0,
+   "hw_gain": -30.0,
+   "digital_db": 0.0,
+   "t0": 1797366147.174008,
+   "t1": 1797366160.3838995,
+   "utc": "2026-12-15T20:22:27Z",
+   "kept_up": true,
+   "rx_samples": 43872000,
+   "rx_short": false,
+   "rx_err": null,
+   "wav": "relay-01.wav",
+   "floor_dbfs": -87.3,
+   "on_dbfs": -87.1,
+   "carrier_share": 0.417
+  },
+  {
+   "gain": -30.0,
+   "hw_gain": -30.0,
+   "digital_db": 0.0,
+   "t0": 1797366192.3137558,
+   "t1": 1797366205.5259113,
+   "utc": "2026-12-15T20:23:12Z",
+   "kept_up": true,
+   "rx_samples": 43872000,
+   "rx_short": false,
+   "rx_err": null,
+   "wav": "relay-02.wav",
+   "floor_dbfs": -87.3,
+   "on_dbfs": -87.0,
+   "carrier_share": 0.47
+  }
+ ]
+}

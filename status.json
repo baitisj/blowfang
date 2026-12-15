@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "pigclear-2",
-  "who": "pigstay",
-  "since": "2026-12-15T20:21:37Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-15T20:21:31Z",
+ "last_poll": "2026-12-15T20:23:32Z",
  "error": null,
  "update": null,
  "battery": {
@@ -54,5 +50,5 @@
   "last": "module running",
   "since": "2026-12-15T16:10:19Z"
  },
- "updated": "2026-12-15T20:21:37Z"
+ "updated": "2026-12-15T20:23:32Z"
 }
