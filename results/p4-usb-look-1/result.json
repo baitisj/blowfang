@@ -1,12 +1,12 @@
 {
  "id": "p4-usb-look-1",
- "status": "queued",
- "queued": "2026-12-15T08:04:54Z",
+ "status": "running",
+ "since": "2026-12-15T08:05:01Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "1c9c436117e22936d02525ceda66eb8e1914e7ce",
   "path": "jobs/p4-usb-look-1"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T08:04:54Z"
+ "updated": "2026-12-15T08:05:01Z"
 }
