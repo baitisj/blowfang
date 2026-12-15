@@ -1,0 +1,23 @@
+[
+ {
+  "name": "mod.run.out",
+  "bytes": 88,
+  "sha256": "bfc815f9d5988da55a00aff03bcffd8f7020d87f56fb035aeb6c1a5eff22526e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-hb-3/mod.run.out"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "35304ae8c1a8ddb8f7dcd8e311274479d519266c2e913eb1e03ff84c282a71cf",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-hb-3/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 741,
+  "sha256": "cd62c64d370b4dbb85288e4f6c484bc730a61f86c1e0a451528c7580ab6bbc72",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-hb-3/mini-system.out"
+ }
+]

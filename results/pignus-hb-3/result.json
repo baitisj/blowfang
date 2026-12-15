@@ -1,12 +1,56 @@
 {
  "id": "pignus-hb-3",
- "status": "running",
- "since": "2026-12-15T07:17:11Z",
+ "who": "pignus",
+ "started": "2026-12-15T07:17:39Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T07:17:39Z",
+   "ended": "2026-12-15T07:17:39Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-15T07:17:39Z",
+   "ended": "2026-12-15T07:17:41Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T07:17:41Z",
+   "ended": "2026-12-15T07:19:11Z",
+   "rc": 1,
+   "why": "no /pig start/ in /home/baitisj/blowfang-work/runs/queue/pignus-hb-3/k6mod.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d",
+ "head": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-33660c105dc8",
+ "sources_head": "33660c105dc8ccdee4b1f4ebeee1434233157961",
+ "reason": "step 3 (wait): no /pig start/ in /home/baitisj/blowfang-work/runs/queue/pignus-hb-3/k6mod.log",
+ "ended": "2026-12-15T07:19:11Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5746c4bce84b9e896f5165b652119cafc9a695e2",
   "path": "jobs/pignus-hb-3"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T07:17:11Z"
+ "updated": "2026-12-15T07:19:37Z"
 }
