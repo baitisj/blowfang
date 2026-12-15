@@ -1,36 +1,39 @@
 # BK4819 / BK4829 SSB & Sub-Hz Carrier Modulation: Bench Test Plan
 
-*2026-12-15. Paper only: staged bench test plan for Claude to execute against the hamlet bench (K6, UV-5R Mini, Pluto, IC-7100), motivated by hardware/register findings observed in `RAD950-Mode/hiram` (Radtel RT-950 Pro). **License boundary:** Hiram / FerriteFW is PolyForm Noncommercial 1.0.0; we take only the silicon and register facts below and write all code fresh in MIT (or GPL-3 where required in `radios/rt950/`), reusing our own MIT DSP in `c/common/ssb_polar.{c,h}` and `c/common/tone_fsk.{c,h}`.*
+*2026-12-15. Paper only: staged bench test plan for Claude to execute against the hamlet bench (K6, UV-5R Mini, Pluto, IC-7100), motivated by hardware/register mechanisms read in `RAD950-Mode/hiram` (Radtel RT-950 Pro). **Status of Hiram figures:** We have read Hiram's source, not run it; every constant, SNR, suppression figure, and "Verified OTA" claim quoted from Hiram below (`0.36 Hz/LSB`, `ped = 246/248`, `~19 dB` SSB suppression, `+37 dB SNR`, etc.) is an **unverified external claim** until measured on our bench. **License boundary:** Hiram / FerriteFW is PolyForm Noncommercial 1.0.0; we take only the silicon and register hypotheses below and write all code fresh in MIT (or GPL-3 where required in `radios/rt950/`), reusing our own MIT DSP in `c/common/ssb_polar.{c,h}` and `c/common/tone_fsk.{c,h}`.*
 
-## 1. Background: what we learned from `RAD950-Mode/hiram`
+## 1. Background: what `RAD950-Mode/hiram` claims to do
 
-Previously we concluded that the BK4819/BK4829 has no direct carrier-offset register ([k6-own-fsk.md](k6-own-fsk.md), line 19) because `REG_38`/`REG_39` and `REG_3B` are latched until a `REG_30` cycle, forcing either FM audio tones ([k6-ft8-wspr.md](k6-ft8-wspr.md)) or hoped-for 10 Hz PLL dithering ([rt950-polar-sim.md](rt950-polar-sim.md)).
+Previously we concluded that the BK4819/BK4829 has no direct carrier-offset register ([k6-own-fsk.md](k6-own-fsk.md), line 19) because `REG_38`/`REG_39` and `REG_3B` are latched until a `REG_30` cycle — leaving us with audio tones ([k6-ft8-wspr.md](k6-ft8-wspr.md)), the chip's 2FSK FIFO raced against `REG_70` gain writes ([k6-c4fm.md](k6-c4fm.md)), or hoped-for 10 Hz PLL dithering ([rt950-polar-sim.md](rt950-polar-sim.md)).
 
-Hiram demonstrates four hardware mechanisms on the RT-950 Pro (dual BK4829 + SI4732 + AT32F403A) with no soldering:
+Hiram's source uses four hardware mechanisms on the RT-950 Pro (dual BK4829 + SI4732 + AT32F403A) with no soldering:
 
-1. **All-ones CDCSS + `REG_40` = glitch-free DC-coupled direct FM modulator.**
+1. **All-ones CDCSS + `REG_40` as a live frequency modulator (key target: shaped 4FSK *and* SSB / weak-signal digital).**
    - Key in tone mode (`REG_30 = 0xC3FA`, `REG_70 = 0x0000` audio tones off), enable CDCSS with an all-ones 23-bit codeword:
      - `REG_07 = 0x0AD7` (134.4 Hz bit clock)
      - `REG_08 = 0x0FFF`, then `REG_08 = 0x87FF` (all 23 bits `1` -> constant DC `+1` into the fractional-N modulator)
-     - `REG_51 = 0xA040` (CDCSS TX enable, normal polarity, gain 64; bit 13 clear `0x8040` inverts polarity)
-   - Write `REG_40 = 0x3000 | (exp << 8) | m` (`[11:8]` binary exponent `exp`, `[7:0]` 8-bit mantissa `m` with a ~246–248 pedestal — explaining the non-linear `~REG_40^2.76` curve measured in [rt950-characteristics.md](rt950-characteristics.md)).
-   - One single SPI write shifts the carrier continuously with **zero PLL unlock and zero `REG_30` toggle**:
-     - `exp = 2`: ~`0.36 Hz/LSB` (~92 Hz span) -> sub-Hz FT8, WSPR, FT4, JS8, QRSS
-     - `exp = 3`: ~`0.68–0.72 Hz/LSB` -> RTTY, FM-Hell, Polar BPSK31
-     - `exp = 6`: ~`5.6–5.8 Hz/LSB` (~1.45 kHz span) -> MSK144, JT4G
-     - `exp = 7`: ~`11.56 Hz/LSB` (~2.95 kHz span) -> Polar EER SSB voice (pre-shifting the PLL down before key-up + 1st-order sigma-delta phase-error feedback at 6 kHz)
-2. **Polar EER envelope modulation.** On RT-950 Pro, the MCU's 8-bit `DAC2` (`PA5`) drives the MOSFET PA bias at 6 kHz (linearized above a ~32% turn-on knee, dropped to 0 V under a ~45 ms silence gate), yielding ~19 dB measured opposite-sideband suppression and ~33.5 dB carrier suppression in silence — matching [rt950-polar-sim.md](rt950-polar-sim.md)'s prediction for clamped 4–6 kHz updates.
-3. **Live mic capture.** RT-950 Pro uses its idle second BK4829 (`REG_30 = 0x0306`, no PLL/VCO/PA) as a mic codec into `PA2`. Our **UV-5R Mini** already has **two** native live voice inputs without a second BK chip: the internal/jack mic wired directly to the AC695N 16-bit audio codec on `PC6` (`radios/uv5rmini/mod/miccodec.c`) and Bluetooth HFP headset voice (`radios/uv5rmini/mod/hsenc.c`, `mod/hsduplex.c`).
-4. **SSB receive.** RT-950 Pro uses SI4732 (`< 30 MHz`, with a glitchless `±10 kHz` sliding-window BFO) and Dual-BK4829 internal BFO (`>= 30 MHz`, RX chip in AM mode `±1500 Hz` off dial, second chip keyed at `dial` with `DAC2 = 0 V` and adaptive `REG_36`). Our **UV-5R Mini** already has **true complex I/Q Weaver SSB RX** on 2 m and 13 cm via the AC695N FM receiver (`radios/uv5rmini/mod/ssb_core.h`).
+     - `REG_51 = 0xA040` (CDCSS TX enable, normal polarity, gain 64 of 127; bit 13 clear `0x8040` inverts polarity; raising gain to `0x7F` = 127 should roughly double the span)
+   - Write `REG_40 = 0x3000 | (exp << 8) | m` (`[11:8]` binary exponent `exp`, `[7:0]` 8-bit mantissa `m`, carrier sitting `(ped + m)` steps above the PLL base where Hiram quotes `ped ~ 246–248` — consistent with the `~REG_40^2.76` curve measured in [rt950-characteristics.md](rt950-characteristics.md)).
+   - Hiram claims one SPI write moves the carrier continuously with **zero PLL unlock and zero `REG_30` toggle**, quoting:
+     - `exp = 2`: `~0.36 Hz/LSB` (~92 Hz span) -> sub-Hz FT8, WSPR, FT4, JS8, QRSS
+     - `exp = 3`: `~0.68–0.72 Hz/LSB` -> RTTY, FM-Hell, Polar BPSK31
+     - `exp = 6`: `~5.64 Hz/LSB` (~1.45 kHz span) -> 2000 baud MSK144, JT4G
+     - `exp = 7`: `~11.6 Hz/LSB` (~±1.5 kHz span) -> 6 kHz Polar EER SSB voice (PLL pre-shifted down + 1st-order sigma-delta feedback)
+     - **`exp = 8` (extrapolated, untested) or `exp = 7` with `REG_51 = 0xA07F`:** should reach **`~±2.9 kHz`**, directly covering **shaped 4FSK** (`F1` 2400 Bd ±2.7 kHz, YSF ±2.7 kHz, M17 ±2.4 kHz, DMR ±1.944 kHz) without touching the 2FSK FIFO or `DAC1`!
+2. **Dual-BK4829 linear receive (phase-preserving IF-tap replacement on RT-950 Pro).**
+   - One BK4829 receives in AM mode (`REG_2B = 0x0500`) while the second runs as a weak local carrier 1.5 kHz below (`DAC2 = 0 V`, external PA off, adaptive `REG_36`), putting the linear beat on `PA2`.
+   - Because this preserves carrier phase, it may substitute for the GP0 IF tap we cannot reach on the RT-950 — *for narrowband signals*. The fixed 3.1 kHz RX filter wall ([rt950-characteristics.md](rt950-characteristics.md#L59)) likely rules out wide `F1` (2400 Bd, ±2.7 kHz), even if Route 9 (`REG_47[11:8] = 9`) lifts the skirt to ~4–5 kHz. Hiram quotes `+37 dB SNR` on 70 cm, but publishes no **sensitivity (MDS) comparison against normal FM receive**; that must be measured.
+3. **Polar EER envelope modulation.** On RT-950 Pro, MCU `DAC2` (`PA5`) modulates MOSFET PA bias at 6 kHz (above a ~32% turn-on knee, 0 V in silence); Hiram claims ~19 dB opposite-sideband suppression and ~33.5 dB carrier suppression in silence, matching [rt950-polar-sim.md](rt950-polar-sim.md)'s prediction for clamped 4–6 kHz updates.
+4. **Live mic capture & HF SSB RX.** RT-950 uses the idle BK4829 (`REG_30 = 0x0306` -> `PA2`, the path we already found) for mic audio, and SI4732 (`< 30 MHz`, sliding-window BFO + leaking BK carrier into SI4732 for crystal cal) for HF RX. Our **UV-5R Mini** already has **both** native live voice inputs (`PC6` 16-bit audio codec in `radios/uv5rmini/mod/miccodec.c`, plus BT HFP in `mod/hsenc.c`) **and** true complex I/Q Weaver SSB RX on 2 m / 13 cm (`radios/uv5rmini/mod/ssb_core.h`).
 
 ### Fleet applicability summary
 
 | Capability | UV-K6 (FD6818 / BK4819) | UV-5R Mini (BK4829 + AC695N) | UV-21 Pro (BK4829) | RT-950 Pro (2x BK4829 + SI4732) | UV-32 (BK4819/29) |
 |---|---|---|---|---|---|
-| All-ones CDCSS + `REG_40` carrier TX (FT8 / WSPR / MSK144 / RTTY) | **Test Stage 1** (zero flash) | **Test Stage 2** (2a zero flash; 2b gated image) | Carries over once TX gate exists | Proven in silicon (replace PLL dither in `digi_tx.c`) | Carries over once on bench |
+| All-ones CDCSS + `REG_40` carrier TX (shaped 4FSK, FT8, WSPR, MSK144) | **Test Stage 1 & 3** (zero flash) | **Test Stage 2 & 3** (2a zero flash; 2b gated image) | Carries over once TX gate exists | Claimed in Hiram; verify on bench (replaces `digi_tx.c` PLL dither) | Carries over once on bench |
 | Polar EER envelope TX (BPSK31 / Voice SSB) | `REG_36` `PACTL` (needs FW API + SPI speed + RC check) | **Test Stage 4–5** (`REG_36` `PACTL` RC BW & knee check) | `REG_36` `PACTL` (after TX gate) | MCU `DAC2` (`PA5`), zero SPI | `REG_36` `PACTL` |
 | Live mic capture while TX | No (1 chip, mic only to `MICIN`) | **Yes** (`PC6` 16-bit codec or BT HFP) | No (cable/stored audio only) | Yes (idle BK4829 `0x0306`) | No |
-| True single-sideband RX | No (zero-IF DSB or deaf `-79 dBm` GP0) | **Yes on 2 m / 13 cm** (`ssb_core.h` I/Q); 70 cm DSB | No (zero-IF DSB) | Yes (SI4732 `<30 MHz`, Dual-BK BFO `>=30 MHz`) | No (zero-IF DSB) |
+| Phase-preserving / true SSB RX | No (zero-IF DSB or deaf `-79 dBm` GP0) | **Yes on 2 m / 13 cm** (`ssb_core.h` I/Q); 70 cm DSB | No (zero-IF DSB) | SI4732 `<30 MHz`; **Test Stage 6** Dual-BK BFO MDS vs FM `>=30 MHz` | No (zero-IF DSB) |
 
 ---
 
@@ -68,19 +71,20 @@ Every run in this plan follows [bench-runner.md](bench-runner.md), [hamlet-permi
    - Hold `0x40 = 0x3200` (`exp = 2, m = 0`) for `1.0 s`.
    - Hold `0x40 = 0x32C8` (`exp = 2, m = 200`) for `1.0 s`.
    - *Checks:* Whether an internal AC high-pass decays the offset back toward `f_0` over 1 s.
-6. **Sub-test 1b — Exponent & linearity ladder (5.0 s):**
-   - For `exp` in `{2, 3, 5, 6, 7}`, step `m` in `{0, 64, 128, 192, 255}` (`200 ms` per step; 25 steps = `5.0 s`).
-   - *Checks:* Exact `Hz/LSB` slope at each exponent, `m = 0` pedestal, monotonicity, and phase continuity across writes (no dropout or VCO relock).
+6. **Sub-test 1b — Exponent, linearity & `±2.9 kHz` span ladder (5.5 s):**
+   - With `REG_51 = 0xA040` (gain 64), for `exp` in `{2, 3, 5, 6, 7, 8, 9}`, step `m` in `{0, 64, 128, 192, 255}` (`150 ms` per step; 35 steps = `5.25 s`).
+   - Then at `exp = 7`, raise **`REG_51 = 0xA07F`** (gain 127) and step `m = 0, 128, 255` (`100 ms` each = `0.3 s`).
+   - *Checks:* Exact `Hz/LSB` slope at each exponent, `m = 0` pedestal, monotonicity, phase continuity across writes, and **whether `exp = 8` or `exp = 7` + `REG_51 = 0xA07F` cleanly reaches `±2.7–2.9 kHz`** (needed for shaped 4FSK: `F1`, YSF, M17, DMR) without saturating or wrapping.
 7. **Sub-test 1c — Polarity / bipolar check (1.0 s):**
    - At `exp = 2, m = 200`: hold `0x51 = 0xA040` (`0.5 s`), then flip bit 13 to `0x51 = 0x8040` (`0.5 s`).
    - *Checks:* Whether inverted all-ones CDCSS gives a clean negative frequency offset `-df` below `f_0` (useful to know if symmetric bipolar modulation is possible without PLL pre-shift).
-8. **Sub-test 1d — Step response & max SPI rate (2.0 s):**
-   - At `exp = 7`, alternate `m = 40` and `m = 216` at `100 Hz` (`0.5 s`), `500 Hz` (`0.5 s`), `1000 Hz` (`0.5 s`), and max loop rate (`0.5 s`). Log measured `us` per `fd_write` using `TIM14`/`TIM17`.
-   - *Checks:* Loop-filter 10–90% step rise time, overshoot, and spur floor at audio-rate stepping.
+8. **Sub-test 1d — Modulation bandwidth (CDCSS-LPF check), step response & max SPI rate (2.0 s):**
+   - At `exp = 7`, alternate `m = 40` and `m = 216` at `100 Hz` (`0.5 s`), `500 Hz` (`0.5 s`), `1000 Hz` (`0.5 s`), and `2400 Hz` / max loop rate (`0.5 s`). Log measured `us` per `fd_write` using `TIM14`/`TIM17`.
+   - *Checks:* Confirms `REG_40` sits **after** any internal ~300 Hz sub-audio CDCSS low-pass filter (no amplitude roll-off from 100 Hz to 1–2.4 kHz), measures 10–90% step rise time and overshoot, and checks spur floor at symbol/audio-rate stepping.
 9. Restore `0x51 = 0x0000`, then `0x07`, `0x40`, `0x70`. Send final `AG7EW` MCW ID, `tx_off()`.
 
 **Pass / decision criteria:**
-- **Pass (BK4819 confirmed):** DC droop `< 0.5 Hz/s` at `exp = 2, m = 200`; `R^2 > 0.999` linear slope across `m = 0..255`; zero carrier dropouts or PLL relock transients; step settle `< 200 us`. -> Record measured constants in [k6-characteristics.md](k6-characteristics.md) and enable K6 in Stage 3.
+- **Pass (BK4819 confirmed):** DC droop `< 0.5 Hz/s` at `exp = 2, m = 200`; `R^2 > 0.999` linear slope across `m = 0..255`; zero carrier dropouts or PLL relock transients; flat deviation response through `>= 1–2.4 kHz` (proving `REG_40` bypasses any sub-audio CDCSS LPF); step settle `< 200 us`. -> Record measured constants (including `exp = 8` / `REG_51 = 0xA07F` max span) in [k6-characteristics.md](k6-characteristics.md) and enable K6 in Stage 3.
 - **Fail (AC-coupled or no shift on FD6818):** Document exact behavior in [k6-characteristics.md](k6-characteristics.md) and focus Stages 3–5 on BK4829 radios (Mini, RT-950, UV-21).
 
 ---
@@ -107,23 +111,34 @@ To run full `REG_40` modulation and `REG_36` `PACTL` envelope tests on the Mini 
 
 ---
 
-### Stage 3 — True SSB-Carrier FT8 & WSPR TX (Constant-Envelope Proof)
+### Stage 3 — Constant-Envelope Digital TX: Sub-Hz FT8/WSPR & Shaped 4FSK
 
-**Goal:** Transmit authentic single-carrier USB FT8 and WSPR (not FM-audio-tone FT8!) on `440.850 MHz` using all-ones CDCSS + `REG_40` (`exp = 2`, ~`0.36 Hz/LSB`), verifying end-to-end frequency accuracy, GFSK phase continuity, and drift.
+**Goal:** Prove two high-value constant-envelope TX applications that require **only** all-ones CDCSS + `REG_40` (no PA envelope modulation and no mic):
+1. **3a — True SSB-carrier FT8 / FT4 / WSPR** (`exp = 2`, sub-Hz steps), replacing FM-audio-tone FT8 ([k6-ft8-wspr.md](k6-ft8-wspr.md)) and 10 Hz PLL dithering ([rt950-polar-sim.md](rt950-polar-sim.md)).
+2. **3b — Shaped 4FSK (`F1` 2400 Bd ±2.7 kHz, DMR ±1.944 kHz, YSF ±2.7 kHz, M17 ±2.4 kHz)** (`exp = 8` or `exp = 7` + `REG_51 = 0xA07F`), replacing the K6's unshaped 2FSK-FIFO + `REG_70` latency-race workaround ([k6-c4fm.md](k6-c4fm.md)).
 
 **Targets:**
-- **K6** (`c/k6/mod/cdcss_ft8.c` / `cdcss_wspr.c`) if Stage 1 passes (zero flash!).
-- **UV-5R Mini** (`radios/uv5rmini/mod/cdcss_ft8.c`) after Stage 2b (note: Mini's `RF_TX_MAX_MS` is 10 s; FT8 is 12.64 s, so either test **FT4 (4.48 s)** first within the 10 s cap, or run a 20 s cap PR if needed for FT8/WSPR).
+- **K6** (`c/k6/mod/cdcss_ft8.c`, `cdcss_4fsk.c`) if Stage 1 passes (zero flash!).
+- **UV-5R Mini** (`radios/uv5rmini/mod/cdcss_ft8.c`, `cdcss_4fsk.c`) after Stage 2b (note: Mini's `RF_TX_MAX_MS` is 10 s; FT8 is 12.64 s, so test **FT4 (4.48 s)** and **4FSK bursts** first within the 10 s cap, or bump the cap in a follow-up PR for full FT8/WSPR).
 
-**Procedure:**
-1. Measure/load radio's `REG_40` `exp = 2` slope from Stage 1 / Stage 2b calibration (e.g. `0.3612 Hz/LSB`).
+#### Sub-stage 3a — True SSB-carrier FT8 / FT4 / WSPR
+1. Load the radio's own measured `REG_40` `exp = 2` slope from Stage 1 / Stage 2b (do not hardcode Hiram's `0.3612 Hz/LSB` unverified).
 2. Compute exact GFSK mantissa stream `m[k]` from `c/common/tone_fsk.c` (using 1st-order sigma-delta feedback on `REG_40` LSBs for sub-0.1 Hz mean tone accuracy).
 3. Key on `440.850 MHz` (so a USB receiver tuned to `440.8485 MHz` sees the signal near `1500 Hz` audio), send `CQ AG7EW CN87` (FT8 / FT4) or `AG7EW CN87 10` (WSPR on K6), plus `AG7EW` CW ID before/after.
 4. Capture complex IQ on Pluto (`440.850 MHz`), mix down to 12 kHz USB WAV at `440.8485 MHz`, and decode with `sim/k6digi/ft8_wav.py` / `sim/k6digi/wsprref.py` (and optionally IC-7100 in `PKTUSB` at `440.8485 MHz`).
 
-**Pass criteria:**
-- **FT8 / FT4:** 100% decode of `CQ AG7EW CN87` at bench SNR and when mixed with simulated AWGN down to `-18 dB` SNR; worst symbol frequency error `< 0.2 Hz`; out-of-band stepping spurs `< -40 dBc`; zero residual carrier outside occupied bandwidth.
+**Pass criteria (3a):**
+- **FT8 / FT4:** 100% decode of `CQ AG7EW CN87` at bench SNR and with simulated AWGN down to `-18 dB` SNR; worst symbol frequency error `< 0.2 Hz`; out-of-band stepping spurs `< -40 dBc`; zero residual carrier outside occupied bandwidth.
 - **WSPR (K6):** Clean decode of `AG7EW CN87 10`; measure crystal thermal drift over 110.6 s in `mHz/min` (verifying whether linear `REG_40` drift pre-compensation is needed).
+
+#### Sub-stage 3b — Shaped 4FSK (`F1` 2400 Bd & YSF / DMR / M17 4800 Bd)
+*Runs if Stage 1b / 2b confirms `±2.7–2.9 kHz` clean span via `exp = 8` or `exp = 7` + `REG_51 = 0xA07F`, and Stage 1d confirms multi-kHz `REG_40` modulation bandwidth.*
+
+1. **2400 Bd RRC-shaped 4FSK (`F1`, ±2.7 kHz outer / ±0.9 kHz inner, 3–4× oversampled = 7.2–9.6 kS/s):** Pre-shift PLL down to the center of the `REG_40` range (`m = 128` -> `0 Hz` deviation), drive a precomputed root-raised-cosine (`alpha = 0.2` or `0.5`) 4FSK test frame (known PN9 + `AG7EW` ID) over `REG_40`. Fits K6 at `<= 117 us/write` (3× oversampled = `138 us/step`) and Mini once Stage 2b bus timing is `<= 60 us/write`.
+2. **4800 Bd shaped 4FSK (YSF ±2.7 kHz / M17 ±2.4 kHz / DMR ±1.944 kHz):** On Mini (Stage 2b fast bus, 2–3× oversampled = 9.6–14.4 kS/s) or RT-950/UV-21, send a YSF header/data/terminator frame (`"AG7EW"`) or M17 frame and analyze with `python3 -m modem.k6c4fm analyze` on the Pluto capture.
+
+**Pass criteria (3b):**
+- Open 4-level eye on Pluto discriminator capture (`0` symbol errors), outer/inner deviation within `±5%` of target (`±2.7 / ±0.9 kHz` for `F1`/YSF; `±1.944 / ±0.648 kHz` for DMR), 99% occupied bandwidth inside a 12.5 kHz channel, and clean frame decode by `modem.k6c4fm` / `modem.ysf` / `modem.m17` with zero FIFO-latency drift.
 
 ---
 
@@ -184,16 +199,19 @@ To run full `REG_40` modulation and `REG_36` `PACTL` envelope tests on the Mini 
 
 ---
 
-### Stage 6 — Rollout to RT-950 Pro, UV-21 Pro, and UV-32
+### Stage 6 — RT-950 Pro Linear RX Benchmark & Fleet Rollout (RT-950 Pro, UV-21 Pro, UV-32)
 
-Once Stages 1–5 settle the silicon and `PACTL` questions:
-
-1. **RT-950 Pro (`radios/rt950/`):**
-   - Replace 10 Hz PLL dithering in `radios/rt950/src/digi_tx.c` with all-ones CDCSS + `REG_40` (`exp = 2`) for zero-relock FT8/WSPR/FT4 TX (closing open questions 1–3 and 6 in [rt950-polar-sim.md](rt950-polar-sim.md#L296-L320)).
-   - Wire our MIT [c/common/ssb_polar.c](c/common/ssb_polar.c) (float on AT32F403A FPU) to `REG_40` (`exp = 7`, 8 kHz!) + `DAC2` (`PA5`) for Polar EER voice SSB — testing whether 8 kHz unclamped updates beat Hiram's 6 kHz clamped ~19 dB toward our simulated ~30 dB!
-   - Evaluate Dual-BK4829 internal BFO RX on 6 m / 2 m / 70 cm and SI4732 sliding-window BFO `< 30 MHz` when RT-950 moves past RX-only SURF.
-2. **UV-21 Pro (`radios/uv21/`):** Once a gated TX path exists, reuse Stage 3 (BK4829 CDCSS + `REG_40` digital SSB TX) directly and run Stage 4's `PACTL` probe on its board.
-3. **UV-32 (`radios/uv32/`):** Once on bench, check `REG_00` (`0x4819` vs `0x4829`) and apply Stage 1/3 results directly.
+1. **RT-950 Pro — Dual-BK4829 linear RX benchmark (RX-only external PA off; can run independent of Stages 4–5 once RT-950 is on bench):**
+   - **Goal:** Test whether Dual-BK4829 AM+BFO receive (`PA2`) works as a **phase-preserving IF-tap replacement** on the RT-950, and settle the two metrics Hiram does not report:
+     1. **MDS sensitivity vs normal FM receive:** Drive a stepped Pluto CW / single-tone USB ladder on `440.850 MHz` (matching the level ladder in `pluto_bench.py steps` / `cw`), comparing FM receive SINAD/SNR against Dual-BK4829 AM (`REG_2B = 0x0500`, `rx_freq = dial + 1500 Hz`) with the idle chip keyed at `dial` (`DAC2 = 0 V`, zero TX switches) across `REG_36` BFO injection steps. Check where PCB BFO leakage starts desensitizing the RX front end vs where product detection goes non-linear on strong signals.
+     2. **Audio passband ceiling:** Sweep Pluto carrier offset from `dial + 100 Hz` to `dial + 6000 Hz` on `PA2` with `REG_2B = 0x0500` (expected 3.1 kHz fixed filter wall, ruling out `F1` 2400 Bd ±2.7 kHz) and again with **Route 9 (`REG_47[11:8] = 9`) + `REG_2B = 0x0700`** ([rt950-characteristics.md](rt950-characteristics.md#L60)) to measure the exact `-3 dB` and `-10 dB` coherent bandwidth limit.
+     3. **Phase preservation check:** Verify coherent phase tracking across a Pluto BPSK / CW / FT8 burst sampled on `PA2`.
+   - *Record measured MDS delta vs FM and passband corners in [rt950-characteristics.md](rt950-characteristics.md).*
+2. **RT-950 Pro TX (`radios/rt950/`):**
+   - Replace 10 Hz PLL dithering in `radios/rt950/src/digi_tx.c` with all-ones CDCSS + `REG_40` (`exp = 2` for FT8/WSPR/FT4; `exp = 8` or `REG_51 = 0xA07F` for shaped 4FSK `F1`/YSF/M17/DMR), closing open questions 1–3 and 6 in [rt950-polar-sim.md](rt950-polar-sim.md#L296-L320).
+   - Wire our MIT [c/common/ssb_polar.c](c/common/ssb_polar.c) (float on AT32F403A FPU) to `REG_40` (`exp = 7`, 8 kHz) + `DAC2` (`PA5`) for Polar EER voice SSB — measuring whether 8 kHz unclamped updates beat Hiram's claimed ~19 dB toward our simulated ~30 dB.
+3. **UV-21 Pro (`radios/uv21/`):** Once a gated TX path exists, reuse Stage 3 (BK4829 CDCSS + `REG_40` FT8/FT4 & shaped 4FSK) directly and run Stage 4's `PACTL` probe on its board.
+4. **UV-32 (`radios/uv32/`):** Once on bench, check `REG_00` (`0x4819` vs `0x4829`) and apply Stage 1/3 results directly.
 
 ---
 
@@ -201,9 +219,10 @@ Once Stages 1–5 settle the silicon and `PACTL` questions:
 
 | Run | Radio | Flash needed? | Module / Job | Key question answered | Update doc after run |
 |---|---|---|---|---|---|
-| **1** | K6 | No (RAM, `mod.run`) | `c/k6/mod/cdcss_probe.c` + Pluto `rx` | Does BK4819/FD6818 support DC-coupled all-ones CDCSS + `REG_40`? Exact Hz/LSB & droop. | [k6-characteristics.md](k6-characteristics.md) |
-| **2** | UV-5R Mini | No (RAM, `mini.system`) | `radios/uv5rmini/mod/cdcss_smoke.c` + Pluto `rx` | Confirms all-ones CDCSS (`REG_51` gain sweep) on our Mini's BK4829. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
-| **3** | K6 *(if Run 1 passes)* | No (RAM, `mod.run`) | `c/k6/mod/cdcss_ft8.c` + Pluto `rx` | First true SSB-carrier FT8 decode from a BK4819 HT. | [k6-ft8-wspr.md](k6-ft8-wspr.md), [k6-characteristics.md](k6-characteristics.md) |
-| **4** | UV-5R Mini | **Yes** (Stage 2b PR + Jeff OK) | Simulator tests -> trial flash -> `pa_env_probe.c` + Pluto `rx` | `REG_40` full sweep + `PACTL` (`REG_36`) knee, AM-AM/AM-PM, and `-3 dB` envelope BW. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
-| **5** | UV-5R Mini | No (RAM, `mini.system`) | `cdcss_ft8.c` (FT4) + `polar_ssb_tx.c` (two-tone & speech, if Run 4 GO) | Measured opposite-sideband & carrier suppression on single-BK4829 Polar EER SSB. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
+| **1** | K6 | No (RAM, `mod.run`) | `c/k6/mod/cdcss_probe.c` + Pluto `rx` | Does BK4819/FD6818 support DC-coupled all-ones CDCSS + `REG_40` (`exp = 2..9`, `0xA07F`, post-LPF BW)? | [k6-characteristics.md](k6-characteristics.md) |
+| **2** | UV-5R Mini | No (RAM, `mini.system`) | `radios/uv5rmini/mod/cdcss_smoke.c` + Pluto `rx` | Confirms all-ones CDCSS (`REG_51` gain sweep & polarity) on our Mini's BK4829. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
+| **3** | K6 *(if Run 1 passes)* | No (RAM, `mod.run`) | `c/k6/mod/cdcss_ft8.c` + `cdcss_4fsk.c` + Pluto `rx` | First true SSB-carrier FT8 and shaped 2400 Bd 4FSK (`F1`) from a BK4819 HT. | [k6-ft8-wspr.md](k6-ft8-wspr.md), [k6-c4fm.md](k6-c4fm.md) |
+| **4** | UV-5R Mini | **Yes** (Stage 2b PR + Jeff OK) | Simulator tests -> trial flash -> `pa_env_probe.c` + Pluto `rx` | `REG_40` full sweep (`exp = 2..9`) + `PACTL` (`REG_36`) knee, AM-AM/AM-PM, and `-3 dB` envelope BW. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
+| **5** | UV-5R Mini | No (RAM, `mini.system`) | `cdcss_ft8.c` (FT4) + `cdcss_4fsk.c` (4800 Bd) + `polar_ssb_tx.c` *(if Run 4 GO)* | Shaped 4FSK eye/OBW; measured opposite-sideband & carrier suppression on single-BK4829 Polar EER SSB. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
 | **6** | UV-5R Mini | No (RAM, armed) | `polar_ssb_tx.c` with BT HFP / `PC6` mic (`arm_mini.h`) | Live-voice Polar EER SSB over the air on 440.850 MHz. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
+| **7** | RT-950 Pro *(when on bench)* | RX-only test image | Dual-BK AM+BFO ladder + passband sweep on `PA2` | True MDS sensitivity vs FM receive and coherent audio passband (`0x0500` vs Route 9). | [rt950-characteristics.md](rt950-characteristics.md) |
