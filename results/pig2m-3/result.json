@@ -1,12 +1,70 @@
 {
  "id": "pig2m-3",
- "status": "running",
- "since": "2026-12-15T08:56:18Z",
+ "who": "pignus",
+ "started": "2026-12-15T08:56:28Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-15T08:56:28Z",
+   "ended": "2026-12-15T08:56:30Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-15T08:56:30Z",
+   "ended": "2026-12-15T08:56:30Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-15T08:56:30Z",
+   "ended": "2026-12-15T08:56:45Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-15T08:56:45Z",
+   "ended": "2026-12-15T08:57:01Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-15T08:57:01Z",
+   "ended": "2026-12-15T08:57:05Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-15T08:57:05Z",
+   "ended": "2026-12-15T08:59:19Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d",
+ "head": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-33660c105dc8",
+ "sources_head": "33660c105dc8ccdee4b1f4ebeee1434233157961",
+ "ended": "2026-12-15T08:59:19Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "e8f7e9835cb457871264a85a396082fd1ed71b1a",
   "path": "jobs/pig2m-3"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T08:56:18Z"
+ "updated": "2026-12-15T08:59:20Z"
 }

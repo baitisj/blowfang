@@ -1,0 +1,23 @@
+2026-12-15T08:56:28Z job pig2m-3 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d at 4c2f257ba34d1c46cae672d8e3e80a8bb0041a98, module sources /home/baitisj/blowfang-work/worktrees/src-33660c105dc8 at 33660c105dc8ccdee4b1f4ebeee1434233157961
+2026-12-15T08:56:28Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-33660c105dc8/c/k6/mod/pigrx.c -D PIG_HZ=145750000 -D PIG_SECONDS=170 -D PIG_BENCH_QUIET_S=10 --log /home/baitisj/blowfang-work/runs/queue/pig2m-3/k6mod.log --seconds 240
+2026-12-15T08:56:30Z step 1 (mod.run) rc=0
+2026-12-15T08:56:30Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pig2m-3/k6mod.log
+2026-12-15T08:56:30Z step 2 (wait) rc=0
+2026-12-15T08:56:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-3/pig2m.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3600 Hz before pre-emphasis
+send pig2m.wav: 14.5 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 08:56:30Z
+end 08:56:45Z: 14.5 s of signal in 14.4 s (kept up)
+2026-12-15T08:56:45Z step 3 (pluto) rc=0
+2026-12-15T08:56:45Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-3/pig2m.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3600 Hz before pre-emphasis
+send pig2m.wav: 14.5 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 08:56:46Z
+end 08:57:00Z: 14.5 s of signal in 14.4 s (kept up)
+2026-12-15T08:57:01Z step 4 (pluto) rc=0
+2026-12-15T08:57:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus rx /home/baitisj/blowfang-work/runs/queue/pig2m-3/rep145 --hz 145750000 --seconds 3
+/home/baitisj/blowfang-work/runs/queue/pig2m-3/rep145: 3.0 s on 145750000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/pig2m-3/rep145), floor -86.2 dBFS, signal on 0%
+2026-12-15T08:57:05Z step 5 (pluto) rc=0
+2026-12-15T08:59:19Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pig2m-3/k6mod.log
+2026-12-15T08:59:19Z step 6 (wait) rc=0
+2026-12-15T08:59:19Z job pig2m-3 done
