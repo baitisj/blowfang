@@ -1,0 +1,127 @@
+0
+I (189841) NimBLE: 
+
+n_ce_len=0 max_ce_len=0 own_addr_type=_API: esp_wifi_remote_connect
+W (64182) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (66658) wifi_mgr: Wi-Fi disconnected, retrying...
+I (66658) H_API: esp_wifi_remote_connect
+W (69186) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (71482) 0
+I (189841) NimBLE: 
+
+W (190438) ble_nus: Disconnected from Blowfang (reason=574), resuming scan
+I (190439) NimBLE: GAP procedure initiated: discovery; 
+I (190439) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (190447) NimBLE: duration=forever
+I (190450) NimBLE: 
+
+I (190804) ble_nus: Matched Blowfang peer, stopping scan and connecting...
+I (190805) NimBLE: GAP procedure initiated: connect; 
+I (190805) NimBLE: peer_addr_type=0 peer_addr=
+I (190809) NimBLE: <mac>
+I (190812) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=256 min_ce_len=0 max_ce_len=0 own_addr_type=0
+I (190825) NimBLE: 
+
+I (191533) ble_nus: Connected (conn_handle=0), discovering NUS service...
+I (191533) NimBLE: GATT procedure initiated: discover service by uuid; uuid=
+I (191535) NimBLE: 6e400001-b5a3-f393-e0a9-e50e24dcca9e
+I (191540) NimBLE: 
+
+I (191683) ble_nus: Found NUS service (handles 1..6), discovering chars...
+I (191683) NimBLE: GATT procedure initiated: discover all characteristics; 
+I (191685) NimBLE: start_handle=1 end_handle=6
+
+I (191783) ble_nus: Discovered NUS RX char (handle=3, props=0x0C)
+W (192071) wifi_mgr: Wi-Fi disconnected, retrying...
+I (192071) H_API: esp_wifi_remote_connect
+I (192233) ble_nus: NUS link ready
+I (192233) alert_mgr: NUS link up with an alarm active: sending it again over BLE
+I (192233) NimBLE: GATT procedure initiated: write no rsp; 
+I (192237) NimBLE: att_handle=3 len=20
+
+I (192241) NimBLE: GATT procedure initiated: write no rsp; 
+I (192246) NimBLE: att_handle=3 len=1
+
+I (192250) alert_mgr: Heartbeat -> BLE: HB TEMP=NA U=F R=900
+I (192255) alert_mgr: Dispatching -> BLE: FAULT BME280_LOST
+
+I (192261) NimBLE: GATT procedure initiated: write no rsp; 
+I (192266) NimBLE: att_handle=3 len=18
+
+I (192483) NimBLE: GAP procedure initiated: 
+I (192483) NimBLE: connection parameter update; conn_handle=0 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=500 min_ce_len=0 max_ce_len=0
+I (192488) NimBLE: 
+
+W (194286) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (196895) wifi_mgr: Wi-Fi disconnected, retrying...
+I (196895) H_API: esp_wifi_remote_connect
+W (199290) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (201718) wifi_mgr: Wi-Fi disconnected, retrying...
+I (201718) H_API: esp_wifi_remote_connect
+W (204294) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (206548) wifi_mgr: Wi-Fi disconnected, retrying...
+I (206548) H_API: esp_wifi_remote_connect
+W (209298) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (211371) wifi_mgr: Wi-Fi disconnected, retrying...
+I (211371) H_API: esp_wifi_remote_connect
+W (214302) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (216194) wifi_mgr: Wi-Fi disconnected, retrying...
+I (216194) H_API: esp_wifi_remote_connect
+W (219306) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (221017) wifi_mgr: Wi-Fi disconnected, retrying...
+I (221018) H_API: esp_wifi_remote_connect
+W (224310) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (225841) wifi_mgr: Wi-Fi disconnected, retrying...
+I (225841) H_API: esp_wifi_remote_connect
+W (229314) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (230664) wifi_mgr: Wi-Fi disconnected, retrying...
+I (230664) H_API: esp_wifi_remote_connect
+W (234318) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (235487) wifi_mgr: Wi-Fi disconnected, retrying...
+I (235487) H_API: esp_wifi_remote_connect
+W (239322) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (240311) wifi_mgr: Wi-Fi disconnected, retrying...
+I (240311) H_API: esp_wifi_remote_connect
+I (241153) NimBLE: GATT procedure initiated: write no rsp; 
+I (241153) NimBLE: att_handle=3 len=20
+
+I (241154) NimBLE: GATT procedure initiated: write no rsp; 
+I (241156) NimBLE: att_handle=3 len=1
+
+I (241160) alert_mgr: Heartbeat -> BLE: HB TEMP=NA U=F R=900
+W (244326) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (245134) wifi_mgr: Wi-Fi disconnected, retrying...
+I (245134) H_API: esp_wifi_remote_connect
+W (249331) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (249958) wifi_mgr: Wi-Fi disconnected, retrying...
+I (249958) H_API: esp_wifi_remote_connect
+W (254334) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (254781) wifi_mgr: Wi-Fi disconnected, retrying...
+I (254781) H_API: esp_wifi_remote_connect
+W (259338) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (259604) wifi_mgr: Wi-Fi disconnected, retrying...
+I (259604) H_API: esp_wifi_remote_connect
+W (264342) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (264427) wifi_mgr: Wi-Fi disconnected, retrying...
+I (264427) H_API: esp_wifi_remote_connect
+W (269251) wifi_mgr: Wi-Fi disconnected, retrying...
+I (269251) H_API: esp_wifi_remote_connect
+W (269346) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (274074) wifi_mgr: Wi-Fi disconnected, retrying...
+I (274074) H_API: esp_wifi_remote_connect
+W (274350) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (278897) wifi_mgr: Wi-Fi disconnected, retrying...
+I (278897) H_API: esp_wifi_remote_connect
+W (279354) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (283720) wifi_mgr: Wi-Fi disconnected, retrying...
+I (283720) H_API: esp_wifi_remote_connect
+W (284358) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (288543) wifi_mgr: Wi-Fi disconnected, retrying...
+I (288543) H_API: esp_wifi_remote_connect
+W (289362) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (293367) wifi_mgr: Wi-Fi disconnected, retrying...
+I (293367) H_API: esp_wifi_remote_connect
+W (294366) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (298190) wifi_mgr: Wi-Fi disconnected, retrying...
+I (298190) H_API: esp_wifi_remote_connect
+W (299370) bme280: Unexpected chip ID: 0x58 (expected 0x60)

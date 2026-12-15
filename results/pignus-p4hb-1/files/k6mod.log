@@ -1,0 +1,74 @@
+08:17:04Z K6 CABLE run
+08:17:04Z K6 MOD run serial=1797322624 code=6848 B at 0x20001094 stack=2972 B scratch=9816 B
+08:17:04Z K6 MOD say pig start hz=440850000 baud=1200
+08:17:53Z K6 MOD say pig rx FAULT q=01 r=-17 w=1
+08:17:53Z K6 MOD say pig t FAULT BME280_LOST
+08:17:53Z K6 MOD say pig alarm FAULT
+08:17:54Z K6 MOD say pig dup q=01
+08:18:15Z K6 MOD say pig quiet FAULT ms=21983 bench
+08:18:38Z K6 MOD say pig rx LOST q=02 r=-14 w=1
+08:18:38Z K6 MOD say pig t LOST BT TEMP=NA U=F
+08:18:38Z K6 MOD say pig alarm LOST
+08:18:39Z K6 MOD say pig dup q=02
+08:18:44Z K6 MOD say pig rx LINK q=03 r=-16 w=1
+08:18:44Z K6 MOD say pig t LINK OK
+08:18:45Z K6 MOD say pig dup q=03
+08:19:00Z K6 MOD say pig quiet LOST ms=21532 bench
+08:19:29Z K6 MOD say pig rx LOST q=04 r=-17 w=1
+08:19:29Z K6 MOD say pig t LOST BT TEMP=NA U=F
+08:19:29Z K6 MOD say pig alarm LOST
+08:19:30Z K6 MOD say pig dup q=04
+08:19:42Z K6 MOD say pig rx LINK q=05 r=-18 w=1
+08:19:42Z K6 MOD say pig t LINK OK
+08:19:43Z K6 MOD say pig dup q=05
+08:19:51Z K6 MOD say pig quiet LOST ms=21531 bench
+08:20:27Z K6 MOD say pig rx LOST q=06 r=-19 w=1
+08:20:27Z K6 MOD say pig t LOST BT TEMP=NA U=F
+08:20:27Z K6 MOD say pig alarm LOST
+08:20:28Z K6 MOD say pig dup q=06
+08:20:42Z K6 MOD say pig rx LINK q=07 r=-18 w=1
+08:20:42Z K6 MOD say pig t LINK OK
+08:20:43Z K6 MOD say pig dup q=07
+08:20:49Z K6 MOD say pig quiet LOST ms=21531 bench
+08:21:27Z K6 MOD say pig rx LOST q=08 r=-17 w=1
+08:21:27Z K6 MOD say pig t LOST BT TEMP=NA U=F
+08:21:27Z K6 MOD say pig alarm LOST
+08:21:28Z K6 MOD say pig dup q=08
+08:21:42Z K6 MOD say pig rx LINK q=09 r=-18 w=1
+08:21:42Z K6 MOD say pig t LINK OK
+08:21:43Z K6 MOD say pig dup q=09
+08:21:49Z K6 MOD say pig quiet LOST ms=21531 bench
+08:22:27Z K6 MOD say pig rx LOST q=0a r=-17 w=1
+08:22:27Z K6 MOD say pig t LOST BT TEMP=NA U=F
+08:22:27Z K6 MOD say pig alarm LOST
+08:22:28Z K6 MOD say pig dup q=0a
+08:22:42Z K6 MOD say pig rx LINK q=0b r=-18 w=1
+08:22:42Z K6 MOD say pig t LINK OK
+08:22:43Z K6 MOD say pig dup q=0b
+08:22:49Z K6 MOD say pig quiet LOST ms=21531 bench
+08:23:27Z K6 MOD say pig rx LOST q=0c r=-17 w=1
+08:23:27Z K6 MOD say pig t LOST BT TEMP=NA U=F
+08:23:27Z K6 MOD say pig alarm LOST
+08:23:28Z K6 MOD say pig dup q=0c
+08:23:42Z K6 MOD say pig rx LINK q=0d r=-18 w=1
+08:23:42Z K6 MOD say pig t LINK OK
+08:23:43Z K6 MOD say pig dup q=0d
+08:23:49Z K6 MOD say pig quiet LOST ms=21531 bench
+08:24:27Z K6 MOD say pig rx LOST q=0e r=-17 w=1
+08:24:27Z K6 MOD say pig t LOST BT TEMP=NA U=F
+08:24:27Z K6 MOD say pig alarm LOST
+08:24:28Z K6 MOD say pig dup q=0e
+08:24:42Z K6 MOD say pig rx LINK q=0f r=-17 w=1
+08:24:42Z K6 MOD say pig t LINK OK
+08:24:43Z K6 MOD say pig dup q=0f
+08:24:49Z K6 MOD say pig quiet LOST ms=21531 bench
+08:25:27Z K6 MOD say pig rx LOST q=10 r=-17 w=1
+08:25:27Z K6 MOD say pig t LOST BT TEMP=NA U=F
+08:25:27Z K6 MOD say pig alarm LOST
+08:25:28Z K6 MOD say pig dup q=10
+08:25:42Z K6 MOD say pig rx LINK q=11 r=-19 w=1
+08:25:42Z K6 MOD say pig t LINK OK
+08:25:43Z K6 MOD say pig dup q=11
+08:25:49Z K6 MOD say pig quiet LOST ms=21532 bench
+08:25:49Z K6 MOD say pig end rx=11 rings=09 bad=00
+08:25:49Z K6 MOD ret=9 (0x9) in 524838 ms stack_free=516 B

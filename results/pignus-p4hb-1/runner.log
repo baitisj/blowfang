@@ -1,0 +1,172 @@
+2026-12-15T08:17:02Z job pignus-p4hb-1 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d at 4c2f257ba34d1c46cae672d8e3e80a8bb0041a98, module sources /home/baitisj/blowfang-work/worktrees/src-33660c105dc8 at 33660c105dc8ccdee4b1f4ebeee1434233157961
+2026-12-15T08:17:02Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T08:17:02Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=096 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=27212736 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T08:17:02Z   {
+2026-12-15T08:17:02Z    "bat": "740",
+2026-12-15T08:17:02Z    "batt_mv": 8047,
+2026-12-15T08:17:02Z    "batt_n8": 185,
+2026-12-15T08:17:02Z    "batt_raw": 740,
+2026-12-15T08:17:02Z    "bop": "245",
+2026-12-15T08:17:02Z    "build": 10,
+2026-12-15T08:17:02Z    "bus": "0A",
+2026-12-15T08:17:02Z    "cal": "1",
+2026-12-15T08:17:02Z    "dbm_est": -99,
+2026-12-15T08:17:02Z    "hz": "440850000",
+2026-12-15T08:17:02Z    "icrc": "5607",
+2026-12-15T08:17:02Z    "key": "FF",
+2026-12-15T08:17:02Z    "keys": "none",
+2026-12-15T08:17:02Z    "lcdfault": "0",
+2026-12-15T08:17:02Z    "lv": "096",
+2026-12-15T08:17:02Z    "mod": "2",
+2026-12-15T08:17:02Z    "mon": "0",
+2026-12-15T08:17:02Z    "ms": "27212736",
+2026-12-15T08:17:02Z    "mv": "8047",
+2026-12-15T08:17:02Z    "nor": "C46015",
+2026-12-15T08:17:02Z    "pa_most": 180,
+2026-12-15T08:17:02Z    "pam": "B4",
+2026-12-15T08:17:02Z    "ptt": "0",
+2026-12-15T08:17:02Z    "r30": "BFF1",
+2026-12-15T08:17:02Z    "rf": "4829",
+2026-12-15T08:17:02Z    "rf_chip_ok": true,
+2026-12-15T08:17:02Z    "spi": "41BB07FF",
+2026-12-15T08:17:02Z    "spi_id": "83760F",
+2026-12-15T08:17:02Z    "sq": "0",
+2026-12-15T08:17:02Z    "tkf": "0",
+2026-12-15T08:17:02Z    "tune": "1",
+2026-12-15T08:17:02Z    "tx_power_ok": 1,
+2026-12-15T08:17:02Z    "wd": "1C"
+2026-12-15T08:17:02Z   }
+2026-12-15T08:17:02Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=096 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=27212736 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T08:17:02Z step 1 (mini.system) rc=0
+2026-12-15T08:17:02Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-33660c105dc8/c/k6/mod/pigrx.c -D PIG_SECONDS=520 -D PIG_BENCH_QUIET_S=20 --log /home/baitisj/blowfang-work/runs/queue/pignus-p4hb-1/k6mod.log --seconds 600
+2026-12-15T08:17:04Z step 2 (mod.run) rc=0
+2026-12-15T08:17:04Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pignus-p4hb-1/k6mod.log
+2026-12-15T08:17:04Z step 3 (wait) rc=0
+2026-12-15T08:17:04Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pignus-p4hb-1/pignus-hb.m5u 640
+2026-12-15T08:17:06Z step 4 (mini.system) rc=0
+2026-12-15T08:17:49Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pignus-p4hb-1/mini-system.out
+2026-12-15T08:17:49Z step 5 (wait) rc=0
+2026-12-15T08:17:49Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/pignus-p4hb-1 --seconds 110 --no-reset
+0
+I (189841) NimBLE: 
+n_ce_len=0 max_ce_len=0 own_addr_type=_API: esp_wifi_remote_connect
+W (64182) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (66658) wifi_mgr: Wi-Fi disconnected, retrying...
+I (66658) H_API: esp_wifi_remote_connect
+W (69186) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (71482) 0
+I (189841) NimBLE: 
+W (190438) ble_nus: Disconnected from Blowfang (reason=574), resuming scan
+I (190439) NimBLE: GAP procedure initiated: discovery; 
+I (190439) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (190447) NimBLE: duration=forever
+I (190450) NimBLE: 
+I (190804) ble_nus: Matched Blowfang peer, stopping scan and connecting...
+I (190805) NimBLE: GAP procedure initiated: connect; 
+I (190805) NimBLE: peer_addr_type=0 peer_addr=
+I (190809) NimBLE: <mac>
+I (190812) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=256 min_ce_len=0 max_ce_len=0 own_addr_type=0
+I (190825) NimBLE: 
+I (191533) ble_nus: Connected (conn_handle=0), discovering NUS service...
+I (191533) NimBLE: GATT procedure initiated: discover service by uuid; uuid=
+I (191535) NimBLE: 6e400001-b5a3-f393-e0a9-e50e24dcca9e
+I (191540) NimBLE: 
+I (191683) ble_nus: Found NUS service (handles 1..6), discovering chars...
+I (191683) NimBLE: GATT procedure initiated: discover all characteristics; 
+I (191685) NimBLE: start_handle=1 end_handle=6
+I (191783) ble_nus: Discovered NUS RX char (handle=3, props=0x0C)
+W (192071) wifi_mgr: Wi-Fi disconnected, retrying...
+I (192071) H_API: esp_wifi_remote_connect
+I (192233) ble_nus: NUS link ready
+I (192233) alert_mgr: NUS link up with an alarm active: sending it again over BLE
+I (192233) NimBLE: GATT procedure initiated: write no rsp; 
+I (192237) NimBLE: att_handle=3 len=20
+I (192241) NimBLE: GATT procedure initiated: write no rsp; 
+I (192246) NimBLE: att_handle=3 len=1
+I (192250) alert_mgr: Heartbeat -> BLE: HB TEMP=NA U=F R=900
+I (192255) alert_mgr: Dispatching -> BLE: FAULT BME280_LOST
+I (192261) NimBLE: GATT procedure initiated: write no rsp; 
+I (192266) NimBLE: att_handle=3 len=18
+I (192483) NimBLE: GAP procedure initiated: 
+I (192483) NimBLE: connection parameter update; conn_handle=0 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=500 min_ce_len=0 max_ce_len=0
+I (192488) NimBLE: 
+W (194286) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (196895) wifi_mgr: Wi-Fi disconnected, retrying...
+I (196895) H_API: esp_wifi_remote_connect
+W (199290) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (201718) wifi_mgr: Wi-Fi disconnected, retrying...
+I (201718) H_API: esp_wifi_remote_connect
+W (204294) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (206548) wifi_mgr: Wi-Fi disconnected, retrying...
+I (206548) H_API: esp_wifi_remote_connect
+W (209298) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (211371) wifi_mgr: Wi-Fi disconnected, retrying...
+I (211371) H_API: esp_wifi_remote_connect
+W (214302) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (216194) wifi_mgr: Wi-Fi disconnected, retrying...
+I (216194) H_API: esp_wifi_remote_connect
+W (219306) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (221017) wifi_mgr: Wi-Fi disconnected, retrying...
+I (221018) H_API: esp_wifi_remote_connect
+W (224310) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (225841) wifi_mgr: Wi-Fi disconnected, retrying...
+I (225841) H_API: esp_wifi_remote_connect
+W (229314) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (230664) wifi_mgr: Wi-Fi disconnected, retrying...
+I (230664) H_API: esp_wifi_remote_connect
+W (234318) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (235487) wifi_mgr: Wi-Fi disconnected, retrying...
+I (235487) H_API: esp_wifi_remote_connect
+W (239322) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (240311) wifi_mgr: Wi-Fi disconnected, retrying...
+I (240311) H_API: esp_wifi_remote_connect
+I (241153) NimBLE: GATT procedure initiated: write no rsp; 
+I (241153) NimBLE: att_handle=3 len=20
+I (241154) NimBLE: GATT procedure initiated: write no rsp; 
+I (241156) NimBLE: att_handle=3 len=1
+I (241160) alert_mgr: Heartbeat -> BLE: HB TEMP=NA U=F R=900
+W (244326) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (245134) wifi_mgr: Wi-Fi disconnected, retrying...
+I (245134) H_API: esp_wifi_remote_connect
+W (249331) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (249958) wifi_mgr: Wi-Fi disconnected, retrying...
+I (249958) H_API: esp_wifi_remote_connect
+W (254334) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (254781) wifi_mgr: Wi-Fi disconnected, retrying...
+I (254781) H_API: esp_wifi_remote_connect
+W (259338) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (259604) wifi_mgr: Wi-Fi disconnected, retrying...
+I (259604) H_API: esp_wifi_remote_connect
+W (264342) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (264427) wifi_mgr: Wi-Fi disconnected, retrying...
+I (264427) H_API: esp_wifi_remote_connect
+W (269251) wifi_mgr: Wi-Fi disconnected, retrying...
+I (269251) H_API: esp_wifi_remote_connect
+W (269346) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (274074) wifi_mgr: Wi-Fi disconnected, retrying...
+I (274074) H_API: esp_wifi_remote_connect
+W (274350) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (278897) wifi_mgr: Wi-Fi disconnected, retrying...
+I (278897) H_API: esp_wifi_remote_connect
+W (279354) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (283720) wifi_mgr: Wi-Fi disconnected, retrying...
+I (283720) H_API: esp_wifi_remote_connect
+W (284358) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (288543) wifi_mgr: Wi-Fi disconnected, retrying...
+I (288543) H_API: esp_wifi_remote_connect
+W (289362) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (293367) wifi_mgr: Wi-Fi disconnected, retrying...
+I (293367) H_API: esp_wifi_remote_connect
+W (294366) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+W (298190) wifi_mgr: Wi-Fi disconnected, retrying...
+I (298190) H_API: esp_wifi_remote_connect
+W (299370) bme280: Unexpected chip ID: 0x58 (expected 0x60)
+console: 6132 bytes, 114 lines in 110 s
+2026-12-15T08:19:40Z step 6 (esp32.console) rc=0
+2026-12-15T08:19:40Z seen /pig link ok/ in /home/baitisj/blowfang-work/runs/queue/pignus-p4hb-1/mini-system.out
+2026-12-15T08:19:40Z step 7 (wait) rc=0
+2026-12-15T08:27:49Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pignus-p4hb-1/mini-system.out
+2026-12-15T08:27:49Z step 8 (wait) rc=0
+2026-12-15T08:27:49Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pignus-p4hb-1/k6mod.log
+2026-12-15T08:27:49Z step 9 (wait) rc=0
+2026-12-15T08:27:50Z job pignus-p4hb-1 done

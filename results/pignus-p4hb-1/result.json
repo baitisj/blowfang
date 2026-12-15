@@ -1,12 +1,97 @@
 {
  "id": "pignus-p4hb-1",
- "status": "running",
- "since": "2026-12-15T08:16:50Z",
+ "who": "pignus",
+ "started": "2026-12-15T08:17:02Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T08:17:02Z",
+   "ended": "2026-12-15T08:17:02Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-15T08:17:02Z",
+   "ended": "2026-12-15T08:17:04Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T08:17:04Z",
+   "ended": "2026-12-15T08:17:04Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-15T08:17:04Z",
+   "ended": "2026-12-15T08:17:06Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-15T08:17:06Z",
+   "ended": "2026-12-15T08:17:49Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "esp32.console",
+   "started": "2026-12-15T08:17:49Z",
+   "ended": "2026-12-15T08:19:40Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-15T08:19:40Z",
+   "ended": "2026-12-15T08:19:40Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-15T08:19:40Z",
+   "ended": "2026-12-15T08:27:49Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-15T08:27:49Z",
+   "ended": "2026-12-15T08:27:49Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d",
+ "head": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-33660c105dc8",
+ "sources_head": "33660c105dc8ccdee4b1f4ebeee1434233157961",
+ "ended": "2026-12-15T08:27:50Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8c7edffb88461efbaf10ba07da5b3a9e982d724d",
   "path": "jobs/pignus-p4hb-1"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T08:16:50Z"
+ "updated": "2026-12-15T08:27:55Z"
 }
