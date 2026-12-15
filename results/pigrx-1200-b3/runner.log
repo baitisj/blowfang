@@ -1,0 +1,9 @@
+2026-12-15T03:53:23Z job pigrx-1200-b3 by pigrx, checkout /home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a at 4a9068b2579a1b95559660dda840eef26f563794, module sources /home/baitisj/blowfang-work/worktrees/src-75fd3d66a9eb at 75fd3d66a9ebf0029e992ae9c35f56be22175462
+2026-12-15T03:53:23Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-75fd3d66a9eb/c/k6/mod/pigrx.c -D PIG_ARM=1 -D PIG_ARM_DTMF=10 -D PIG_SECONDS=120 --log /home/baitisj/blowfang-work/runs/queue/pigrx-1200-b3/k6mod.log --seconds 600
+2026-12-15T03:53:25Z step 1 (mod.run) rc=0
+2026-12-15T03:53:25Z ARMED 2026-12-15T03:53:25Z: PIGALARM waits for its go (key any, the cue over the air)
+2026-12-15T03:53:25Z step 2 (arm) rc=0
+2026-12-15T03:53:25Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a/tools/pluto_bench.py --as pigrx cue /home/baitisj/blowfang-work/runs/inbox/pigrx-1200-b3/pig1200-s1.wav --hz 440850000 --listen-hz 440850000 --wait-s 1700 --gain -30
+send: wav peak 1.000 of full scale -> 3000 Hz before pre-emphasis
+cue: listening on 440850000 Hz up to 1700 s for a burst of 1.5-15 s, then cue pig1200-s1.wav on 440850000 Hz
+listening 03:53:26Z

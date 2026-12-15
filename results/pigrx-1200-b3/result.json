@@ -7,6 +7,17 @@
   "commit": "f39a83f61d24374d17254fc09543ca241cc7f645",
   "path": "jobs/pigrx-1200-b3"
  },
+ "arm": {
+  "phase": "armed",
+  "file": "k6mod.log",
+  "armed_utc": "2026-12-15T03:53:25Z",
+  "line": "ARM ready name=PIGALARM go=any dtmf=-1 cue=1 wait_s=1800",
+  "name": "PIGALARM",
+  "go_key": "any",
+  "dtmf": "-1",
+  "cue": "1",
+  "wait_s": "1800"
+ },
  "runner_commit": "1c20fb2f4e5a2e5222b325dc350c0824ba5bf17a",
- "updated": "2026-12-15T03:53:15Z"
+ "updated": "2026-12-15T03:53:26Z"
 }
