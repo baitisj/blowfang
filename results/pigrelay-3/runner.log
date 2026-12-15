@@ -1,0 +1,19 @@
+2026-12-15T19:53:59Z job pigrelay-3 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-88d6b8ae0426 at 88d6b8ae042695a0df23ded87195a7dacc83f146
+2026-12-15T19:59:00Z step 1 (wait) rc=0
+2026-12-15T19:59:00Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-88d6b8ae0426/tools/pluto_bench.py --as pigstay relay /home/baitisj/blowfang-work/runs/inbox/pigrelay-3/test.wav --hz 440850000 --rx-hz 145750000 --gains=-30,-30,-30,-30,-30,-30,-30,-30,-30,-30 --pause 100 --dev 4000 --out /home/baitisj/blowfang-work/runs/queue/pigrelay-3/relay.json
+relay: 10 sends of test.wav (13.3 s with the IDs) on 440850000 Hz, 4000 Hz full scale, gains -30,-30,-30,-30,-30,-30,-30,-30,-30,-30 dB; RX on 145750000 Hz (LO 145690000), gain 20
+send 0: gain -30 dB (hardware -30.00, digital 0.0) start 19:59:02Z
+send 0: gain -30: repeater carrier 48% of the send (floor -87.7 dBFS, on -87.2), no decode
+send 1: gain -30 dB (hardware -30.00, digital 0.0) start 20:01:02Z
+send 1: gain -30: repeater carrier 47% of the send (floor -87.4 dBFS, on -87.0), no decode
+send 2: gain -30 dB (hardware -30.00, digital 0.0) start 20:03:02Z
+send 2: gain -30: repeater carrier 51% of the send (floor -87.3 dBFS, on -32.5), no decode
+send 3: gain -30 dB (hardware -30.00, digital 0.0) start 20:05:03Z
+send 3: gain -30: repeater carrier 51% of the send (floor -87.4 dBFS, on -36.3), no decode
+send 4: gain -30 dB (hardware -30.00, digital 0.0) start 20:07:03Z
+send 4: gain -30: repeater carrier 47% of the send (floor -87.3 dBFS, on -87.0), no decode
+send 5: gain -30 dB (hardware -30.00, digital 0.0) start 20:09:03Z
+send 5: gain -30: repeater carrier 51% of the send (floor -87.3 dBFS, on -33.2), no decode
+2026-12-15T20:10:14Z stopping (cancelled): SIGTERM to the step's process group
+2026-12-15T20:10:14Z step 2 (pluto) rc=-15 (cancelled)
+2026-12-15T20:10:14Z job pigrelay-3 cancelled: step 2 (pluto): cancelled

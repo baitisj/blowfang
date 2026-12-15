@@ -1,0 +1,57 @@
+[
+ {
+  "name": "relay.json",
+  "bytes": 2332,
+  "sha256": "e386fab735167322f0c9f0ff350561b8456ee7635aa7da95c2ec3f0e8bc80836",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrelay-3/relay.json"
+ },
+ {
+  "name": "relay-00.wav",
+  "bytes": 292524,
+  "sha256": "0b87a8a2ef2e3cf983a4c5b1add28ab64a3a2cdace9eb3ed425374548980a12b",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrelay-3/relay-00.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-01.wav",
+  "bytes": 292524,
+  "sha256": "675fae00d96f78ef70fa0c239a56a96859ba7eee81b8a6822205b36e25238661",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrelay-3/relay-01.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-02.wav",
+  "bytes": 292524,
+  "sha256": "8b76aba8646cc764bf69bb8fafb8a02247d26e983582905c086fc40db80eafe1",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrelay-3/relay-02.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-03.wav",
+  "bytes": 292524,
+  "sha256": "1bb37bcb7b0aa1b265656757d5c6f021b9241016c056876af23fd2d7ba720285",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrelay-3/relay-03.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-04.wav",
+  "bytes": 292524,
+  "sha256": "a83269fe5bd3c842ba100f60a4b5af446d2b5faea53e850d34ef101be81a5b12",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrelay-3/relay-04.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-05.wav",
+  "bytes": 292524,
+  "sha256": "710b4ee58924f8aa2c2a86a0ccc2b3c304532a61ef1e55af8b180dd6b239bc6a",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrelay-3/relay-05.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
