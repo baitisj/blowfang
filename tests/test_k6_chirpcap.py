@@ -315,6 +315,9 @@ def test_chirpcap_on_another_channel_tunes_there_first():
 def test_chirpcap_gives_up_without_a_cue_and_on_a_key():
     w, ret, said, regs, writes = cap_run(cue=False)
     assert ret == -4 and said[-2:] == ["chirp no cue", "chirp done n=00"] and regs[0x47] == 0x6040
+    # every 10 s of the wait: the floor, the threshold and the highest reading (-dBm, hex)
+    waits = [s for s in said if s.startswith("chirp w ")]
+    assert len(waits) == 1 and re.fullmatch(r"chirp w fl=7d th=70 hi=7d", waits[0]), waits
     w, ret, said, regs, writes = cap_run(keys=((2_500_000, 2_600_000),))
     assert ret == -6 and said[-1] == "chirp done n=00"
     w, ret, said, regs, writes = cap_run(spare=1024)
