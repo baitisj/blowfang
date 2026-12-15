@@ -1,0 +1,5 @@
+link modem on 440850000 Hz for 8 min: TX gain -30 dB, +-3000 Hz, RX gain 20 dB, 1200 baud
+03:52:12.761 modem: KISS on 127.0.0.1:8132, commands on 127.0.0.1:8332
+listening 03:52:13Z
+03:53:12.298 0 frame(s) to the Pluto, 0 from it, 0 over(s), 0 left waiting
+03:53:12.298 stopped

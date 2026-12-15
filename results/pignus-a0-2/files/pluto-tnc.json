@@ -1,0 +1,31 @@
+{
+ "radio": "pluto",
+ "modems": [
+  {
+   "name": "modem",
+   "kiss_port": 8132,
+   "cmd_port": 8332,
+   "call": null,
+   "to_radio": 0,
+   "from_radio": 0,
+   "too_long": 0,
+   "refused": 0,
+   "not_data": 0,
+   "commands": 0,
+   "wrong": 0,
+   "ptt_on": 0,
+   "ptt_off": 0,
+   "radio": {
+    "overs": 0,
+    "packets_sent": 0,
+    "bursts": 0,
+    "packets_heard": 0,
+    "echoes": 0,
+    "errors": [],
+    "burst_log": [],
+    "baud": 1200
+   },
+   "left_waiting": 0
+  }
+ ]
+}
