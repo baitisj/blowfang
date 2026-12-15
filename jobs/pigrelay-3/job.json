@@ -1,0 +1,30 @@
+{
+ "id": "pigrelay-3",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 35,
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 300
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "relay",
+    "job:test.wav",
+    "--hz",
+    "440850000",
+    "--rx-hz",
+    "145750000",
+    "--gains=-30,-30,-30,-30,-30,-30,-30,-30,-30,-30",
+    "--pause",
+    "100",
+    "--dev",
+    "4000",
+    "--out",
+    "relay.json"
+   ]
+  }
+ ]
+}
