@@ -1,0 +1,63 @@
+{
+ "id": "p4clear-1",
+ "who": "pigstay",
+ "freq_mhz": 440.85,
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 40,
+   "send_after": 5,
+   "send": [
+    "pig show",
+    "pig state"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 40,
+   "send_after": 5,
+   "send": [
+    "pig show",
+    "pig state"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 40,
+   "send_after": 5,
+   "send": [
+    "pig show",
+    "pig state"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 40,
+   "send_after": 5,
+   "send": [
+    "pig show",
+    "pig state"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 40,
+   "send_after": 5,
+   "send": [
+    "pig show",
+    "pig state"
+   ]
+  }
+ ]
+}
