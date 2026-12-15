@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "pig2m-7",
-   "who": "pignus",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "pig2m-7",
+  "who": "pignus",
+  "since": "2026-12-15T09:28:15Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-15T09:28:13Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "module running",
   "since": "2026-12-15T08:40:41Z"
  },
- "updated": "2026-12-15T09:28:13Z"
+ "updated": "2026-12-15T09:28:15Z"
 }
