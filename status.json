@@ -5,18 +5,7 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [
-  {
-   "id": "pig3-relay",
-   "who": "pigalarm",
-   "not_before": null
-  },
-  {
-   "id": "pig4-relay",
-   "who": "pigalarm",
-   "not_before": null
-  }
- ],
+ "waiting": [],
  "last_poll": "2026-12-15T10:04:06Z",
  "error": null,
  "update": null,
@@ -63,5 +52,5 @@
   "last": "module running",
   "since": "2026-12-15T09:39:44Z"
  },
- "updated": "2026-12-15T10:04:06Z"
+ "updated": "2026-12-15T10:04:08Z"
 }
