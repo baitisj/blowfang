@@ -1,0 +1,21 @@
+{
+ "id": "pigtest-3",
+ "who": "pigstay",
+ "freq_mhz": 440.85,
+ "minutes": 4,
+ "steps": [
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:test.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ]
+  }
+ ]
+}
