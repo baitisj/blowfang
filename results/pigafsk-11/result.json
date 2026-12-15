@@ -1,12 +1,91 @@
 {
  "id": "pigafsk-11",
- "status": "running",
- "since": "2026-12-15T12:35:34Z",
+ "who": "pignus",
+ "started": "2026-12-15T12:35:41Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T12:35:41Z",
+   "ended": "2026-12-15T12:35:41Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-15T12:35:41Z",
+   "ended": "2026-12-15T12:35:43Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T12:35:43Z",
+   "ended": "2026-12-15T12:35:43Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-15T12:35:43Z",
+   "ended": "2026-12-15T12:35:45Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-15T12:35:45Z",
+   "ended": "2026-12-15T12:36:37Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-15T12:36:37Z",
+   "ended": "2026-12-15T12:38:09Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-15T12:38:09Z",
+   "ended": "2026-12-15T12:38:23Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-15T12:38:23Z",
+   "ended": "2026-12-15T12:41:13Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737",
+ "head": "29cf29bc5737dc7f0b9962fb020b4c8d8e227632",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-f981ab469fde",
+ "sources_head": "f981ab469fdee1eda16d11137d0b1301001250fd",
+ "ended": "2026-12-15T12:41:13Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
+   "bars": 4
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "0dddca7df4e103272342ba1930785922c1f1951d",
   "path": "jobs/pigafsk-11"
  },
  "runner_commit": "29cf29bc5737dc7f0b9962fb020b4c8d8e227632",
- "updated": "2026-12-15T12:35:34Z"
+ "updated": "2026-12-15T12:41:24Z"
 }

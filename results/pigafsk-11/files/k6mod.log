@@ -1,0 +1,29 @@
+12:35:42Z K6 CABLE run
+12:35:42Z K6 MOD run serial=1797338142 code=6560 B at 0x20001094 stack=2972 B scratch=10104 B
+12:35:42Z K6 MOD say aprs start hz=440850000 fsk=233 sync=240 plain set=gain2m
+12:35:54Z K6 MOD say y 1 t=11887 w=48 ok=0 d=0 s=1 k=1352 r=-102 q=-96
+12:36:43Z K6 MOD say m 1 rssi=-104 pk=-18 pre=1 ok=0
+12:36:44Z K6 MOD say y 2 t=60397 w=390 ok=0 d=1 s=0 k=1352 r=-18 q=2
+12:36:59Z K6 MOD say y 3 t=75463 w=421 ok=0 d=1 s=0 k=1352 r=-18 q=-4
+12:37:14Z K6 MOD say y 4 t=90664 w=388 ok=0 d=1 s=0 k=1352 r=-19 q=-4
+12:37:29Z K6 MOD say y 5 t=105727 w=176 ok=0 d=1 s=0 k=1352 r=-19 q=-2
+12:37:30Z K6 MOD say y 6 t=106417 w=203 ok=0 d=1 s=0 k=1352 r=-19 q=-2
+12:37:43Z K6 MOD say m 2 rssi=-105 pk=-18 pre=6 ok=0
+12:37:45Z K6 MOD say y 7 t=120809 w=376 ok=0 d=1 s=0 k=1352 r=-19 q=-2
+12:38:00Z K6 MOD say y 8 t=135858 w=425 ok=0 d=1 s=0 k=1352 r=-19 q=0
+12:38:15Z K6 MOD say y 9 t=151067 w=386 ok=0 d=1 s=0 k=1352 r=-19 q=-4
+12:38:30Z K6 MOD say y 10 t=166152 w=380 ok=0 d=2 s=0 k=1352 r=-19 q=-2
+12:38:43Z K6 MOD say m 3 rssi=-104 pk=-15 pre=10 ok=0
+12:38:45Z K6 MOD say y 11 t=181200 w=284 ok=0 d=1 s=0 k=1352 r=-19 q=-4
+12:39:00Z K6 MOD say y 12 t=196299 w=412 ok=0 d=1 s=0 k=1352 r=-19 q=0
+12:39:15Z K6 MOD say y 13 t=211481 w=418 ok=0 d=2 s=0 k=1352 r=-19 q=-2
+12:39:30Z K6 MOD say y 14 t=226522 w=391 ok=0 d=1 s=0 k=1352 r=-19 q=-2
+12:39:43Z K6 MOD say m 4 rssi=-104 pk=-11 pre=14 ok=0
+12:39:45Z K6 MOD say y 15 t=241606 w=361 ok=0 d=1 s=0 k=1352 r=-19 q=-4
+12:40:01Z K6 MOD say y 16 t=256662 w=427 ok=0 d=1 s=0 k=1352 r=-19 q=-4
+12:40:16Z K6 MOD say y 17 t=271883 w=386 ok=0 d=2 s=0 k=1352 r=-19 q=2
+12:40:42Z K6 MOD say y 18 t=299514 w=42 ok=0 d=0 s=1 k=1352 r=-102 q=-58
+12:40:44Z K6 MOD say m 5 rssi=-105 pk=-18 pre=18 ok=0
+12:41:13Z K6 MOD say aprs fsk ms=330037 key=0 pre=18 fake=13 inv=0
+12:41:13Z K6 MOD say aprs end ok=0 bad=26 ts=0 v=0 lost=0
+12:41:13Z K6 MOD ret=0 (0x0) in 330038 ms stack_free=516 B
