@@ -87,11 +87,18 @@ static int afr_crc_ok(const uint8_t *b, int n) {
 static void afr_hdlc(afr_t *s, uint32_t bit) {
   uint32_t sr = s->sr = (s->sr << 1) | bit;
   if ((sr & 0xFF) == 0x7E) {
-    if (s->in && s->len >= 18 && !s->ready) {
-      if (afr_crc_ok(s->fr, s->len)) s->ok++, s->ready = 1;
-      else s->bad++;
+    if (s->ready) { /* a frame waits for the caller: fr[] and len stay as they are */
+      s->in = 0;
+      return;
     }
-    s->in = !s->ready, s->len = 0, s->bb = 0x80, s->nbits = 0;
+    if (s->in && s->len >= 18) {
+      if (afr_crc_ok(s->fr, s->len)) {
+        s->ok++, s->ready = 1, s->in = 0;
+        return;
+      }
+      s->bad++;
+    }
+    s->in = 1, s->len = 0, s->bb = 0x80, s->nbits = 0;
     return;
   }
   if ((sr & 0x7F) == 0x7F) {
