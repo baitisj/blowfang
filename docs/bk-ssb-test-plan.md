@@ -1,6 +1,6 @@
 # BK4819 / BK4829 SSB & Sub-Hz Carrier Modulation: Bench Test Plan
 
-*2026-12-15. Paper only: staged bench test plan for Gemini to execute against the hamlet bench (K6, UV-5R Mini, Pluto, IC-7100), motivated by hardware/register findings observed in `RAD950-Mode/hiram` (Radtel RT-950 Pro). **License boundary:** Hiram / FerriteFW is PolyForm Noncommercial 1.0.0; we take only the silicon and register facts below and write all code fresh in MIT (or GPL-3 where required in `radios/rt950/`), reusing our own MIT DSP in `c/common/ssb_polar.{c,h}` and `c/common/tone_fsk.{c,h}`.*
+*2026-12-15. Paper only: staged bench test plan for Claude to execute against the hamlet bench (K6, UV-5R Mini, Pluto, IC-7100), motivated by hardware/register findings observed in `RAD950-Mode/hiram` (Radtel RT-950 Pro). **License boundary:** Hiram / FerriteFW is PolyForm Noncommercial 1.0.0; we take only the silicon and register facts below and write all code fresh in MIT (or GPL-3 where required in `radios/rt950/`), reusing our own MIT DSP in `c/common/ssb_polar.{c,h}` and `c/common/tone_fsk.{c,h}`.*
 
 ## 1. Background: what we learned from `RAD950-Mode/hiram`
 
@@ -197,7 +197,7 @@ Once Stages 1–5 settle the silicon and `PACTL` questions:
 
 ---
 
-## 4. Recommended execution order for Gemini
+## 4. Recommended execution order for Claude
 
 | Run | Radio | Flash needed? | Module / Job | Key question answered | Update doc after run |
 |---|---|---|---|---|---|
