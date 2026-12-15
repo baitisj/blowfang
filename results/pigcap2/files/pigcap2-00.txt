@@ -1,0 +1,27 @@
+11:07:53Z K6 MOD say chirp start sel=1 30=bff1 43=3028 47=6040 48=82df
+11:07:55Z K6 MOD say chirp ready
+11:08:05Z K6 MOD say chirp w fl=55 th=4d hi=51
+11:08:15Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:08:25Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:08:35Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:08:45Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:08:55Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:09:05Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:09:15Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:09:25Z K6 MOD say chirp w fl=55 th=4d hi=54
+11:09:35Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:09:45Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:09:55Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:10:05Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:10:15Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:10:25Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:10:35Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:10:45Z K6 MOD say chirp w fl=55 th=4d hi=55
+11:10:55Z K6 MOD say chirp w fl=55 th=4d hi=56
+11:11:05Z K6 MOD say chirp w fl=55 th=4d hi=56
+11:11:15Z K6 MOD say chirp w fl=55 th=4d hi=56
+11:11:25Z K6 MOD say chirp w fl=55 th=4d hi=56
+11:11:35Z K6 MOD say chirp w fl=55 th=4d hi=56
+11:11:45Z K6 MOD say chirp w fl=55 th=4d hi=56
+11:11:55Z K6 MOD say chirp no cue
+11:11:55Z K6 MOD say chirp done n=00

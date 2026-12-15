@@ -1,0 +1,13 @@
+2026-12-15T11:07:52Z job pigcap2 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff at b8b0325396ff6d28e12041f81fe5bb2b75388381, module sources /home/baitisj/blowfang-work/worktrees/src-3a730d09086e at 3a730d09086eab715fb2b7b72109a8ec3ab4947f
+2026-12-15T11:07:52Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-3a730d09086e/c/k6/mod/chirpcap.c -D CAP_HZ=145750000 -D SLOTS=39 --log /home/baitisj/blowfang-work/runs/queue/pigcap2/k6mod.log --seconds 600
+2026-12-15T11:07:54Z step 1 (mod.run) rc=0
+2026-12-15T11:07:54Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/tools/pluto_bench.py --as pigalarm pigcap --hz 145750000 --gain -40 --follow /home/baitisj/blowfang-work/runs/queue/pigcap2/k6mod.log --out /home/baitisj/blowfang-work/runs/queue/pigcap2/pigcap2
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+pigcap fast: 39 slots of 6 s, steps 0 to -44 dB and silent, 243.4 s on 145750000 Hz (LO 145500000.0, IF +250000 Hz), gain -40.0 dB, RF on
+waiting for 'chirp ready' in /home/baitisj/blowfang-work/runs/queue/pigcap2/k6mod.log ...
+11:07:55Z 11:07:55Z K6 MOD say chirp ready
+start 11:07:55Z; slot 0 5.7 s after
+end 11:11:58Z: 243.4 s of signal in 243.3 s (kept up)
+pigcap (fast): step, K6 RSSI mid-capture, Es/N0, symbol errors (slots)
+2026-12-15T11:11:59Z step 2 (pluto) rc=0
+2026-12-15T11:11:59Z job pigcap2 done
