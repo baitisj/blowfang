@@ -1,0 +1,47 @@
+2026-12-15T11:20:05Z job pigstop-1 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff at b8b0325396ff6d28e12041f81fe5bb2b75388381
+2026-12-15T11:20:05Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-15T11:20:06Z      module 11:20:05.575: pig end tx=16 err=0 rx=0 skip=0 lost=0
+2026-12-15T11:20:06Z      module 11:20:05.976: bt end rc=0 t=1089120 posts=104 full=0 ev=64 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=36333 fail=0
+2026-12-15T11:20:06Z      module 11:20:06.077: nusimg end rc=0 conn=4 lines=19 rx=456 tx=6 lost=0
+2026-12-15T11:20:06Z   MODULE END 00000000 (stopped; 3 lines of its own, 0.6 s)
+2026-12-15T11:20:06Z step 1 (mini.system) rc=0
+2026-12-15T11:20:06Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T11:20:06Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08E sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=38196928 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T11:20:06Z   {
+2026-12-15T11:20:06Z    "bat": "740",
+2026-12-15T11:20:06Z    "batt_mv": 8047,
+2026-12-15T11:20:06Z    "batt_n8": 185,
+2026-12-15T11:20:06Z    "batt_raw": 740,
+2026-12-15T11:20:06Z    "bop": "245",
+2026-12-15T11:20:06Z    "build": 10,
+2026-12-15T11:20:06Z    "bus": "0A",
+2026-12-15T11:20:06Z    "cal": "1",
+2026-12-15T11:20:06Z    "dbm_est": -103,
+2026-12-15T11:20:06Z    "hz": "440850000",
+2026-12-15T11:20:06Z    "icrc": "5607",
+2026-12-15T11:20:06Z    "key": "FF",
+2026-12-15T11:20:06Z    "keys": "none",
+2026-12-15T11:20:06Z    "lcdfault": "0",
+2026-12-15T11:20:06Z    "lv": "08E",
+2026-12-15T11:20:06Z    "mod": "2",
+2026-12-15T11:20:06Z    "mon": "0",
+2026-12-15T11:20:06Z    "ms": "38196928",
+2026-12-15T11:20:06Z    "mv": "8047",
+2026-12-15T11:20:06Z    "nor": "C46015",
+2026-12-15T11:20:06Z    "pa_most": 180,
+2026-12-15T11:20:06Z    "pam": "B4",
+2026-12-15T11:20:06Z    "ptt": "0",
+2026-12-15T11:20:06Z    "r30": "BFF1",
+2026-12-15T11:20:06Z    "rf": "4829",
+2026-12-15T11:20:06Z    "rf_chip_ok": true,
+2026-12-15T11:20:06Z    "spi": "41BB07FF",
+2026-12-15T11:20:06Z    "spi_id": "83760F",
+2026-12-15T11:20:06Z    "sq": "0",
+2026-12-15T11:20:06Z    "tkf": "0",
+2026-12-15T11:20:06Z    "tune": "1",
+2026-12-15T11:20:06Z    "tx_power_ok": 1,
+2026-12-15T11:20:06Z    "wd": "1C"
+2026-12-15T11:20:06Z   }
+2026-12-15T11:20:06Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08E sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=38196928 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T11:20:06Z step 2 (mini.system) rc=0
+2026-12-15T11:20:06Z job pigstop-1 done

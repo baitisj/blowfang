@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "51f48172b5072c2c89961534b1b64af74c733a78914a63bd6b1a75127a13a5b4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigstop-1/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1060,
+  "sha256": "8da3960e178518775d313f037a3bd3ec5e0447ed5542152719217240c29c603c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigstop-1/mini-system.out"
+ }
+]

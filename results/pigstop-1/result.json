@@ -1,12 +1,41 @@
 {
  "id": "pigstop-1",
- "status": "running",
- "since": "2026-12-15T11:20:03Z",
+ "who": "pignus",
+ "started": "2026-12-15T11:20:05Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T11:20:05Z",
+   "ended": "2026-12-15T11:20:06Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-15T11:20:06Z",
+   "ended": "2026-12-15T11:20:06Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff",
+ "head": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
+ "ended": "2026-12-15T11:20:06Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d20138ab37b626d9524577e43e9dfc262ca5c00c",
   "path": "jobs/pigstop-1"
  },
  "runner_commit": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
- "updated": "2026-12-15T11:20:03Z"
+ "updated": "2026-12-15T11:20:07Z"
 }
