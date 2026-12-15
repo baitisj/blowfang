@@ -1,0 +1,8 @@
+2026-12-15T15:53:20Z job pigtest-3 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc at 92811c8ee0bc2bea65c25822868c5728ae5ad010
+2026-12-15T15:53:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc/tools/pluto_bench.py --as pigstay send /home/baitisj/blowfang-work/runs/inbox/pigtest-3/test.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.930 of full scale -> 3721 Hz before pre-emphasis
+send test.wav: 13.3 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 15:53:21Z
+end 15:53:34Z: 13.3 s of signal in 13.2 s (kept up)
+2026-12-15T15:53:35Z step 1 (pluto) rc=0
+2026-12-15T15:53:35Z job pigtest-3 done
