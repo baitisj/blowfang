@@ -1,0 +1,26 @@
+07:35:00Z K6 CABLE run
+07:35:00Z K6 MOD run serial=1797320100 code=6848 B at 0x20001094 stack=2972 B scratch=9816 B
+07:35:00Z K6 MOD say pig start hz=440850000 baud=1200
+07:39:26Z K6 MOD say pig rx LOST q=01 r=-17 w=1
+07:39:26Z K6 MOD say pig t LOST BT TEMP=18.04 U=F
+07:39:26Z K6 MOD say pig alarm LOST
+07:39:27Z K6 MOD say pig dup q=01
+07:39:35Z K6 MOD say pig rx LINK q=02 r=-17 w=1
+07:39:35Z K6 MOD say pig t LINK OK
+07:39:37Z K6 MOD say pig dup q=02
+07:39:41Z K6 MOD say pig rx ALERT q=03 r=-17 w=1
+07:39:41Z K6 MOD say pig t ALERT TEMP=1.01 THRESH=2.00 U=F
+07:39:43Z K6 MOD say pig dup q=03
+07:39:46Z K6 MOD say pig quiet ALERT ms=20126 bench
+07:40:21Z K6 MOD say pig rx ALERT q=04 r=-17 w=1
+07:40:21Z K6 MOD say pig t ALERT TEMP=1.02 THRESH=2.00 U=F
+07:40:21Z K6 MOD say pig alarm ALERT
+07:40:22Z K6 MOD say pig dup q=04
+07:40:46Z K6 MOD say pig quiet ALERT ms=24928 bench
+07:42:21Z K6 MOD say pig rx LOST q=05 r=-17 w=1
+07:42:21Z K6 MOD say pig t LOST BT TEMP=1.02 U=F
+07:42:21Z K6 MOD say pig alarm LOST
+07:42:22Z K6 MOD say pig dup q=05
+07:42:42Z K6 MOD say pig quiet LOST ms=21486 bench
+07:43:40Z K6 MOD say pig end rx=05 rings=03 bad=00
+07:43:40Z K6 MOD ret=3 (0x3) in 520008 ms stack_free=516 B

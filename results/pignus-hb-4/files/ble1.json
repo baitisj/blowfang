@@ -1,0 +1,31 @@
+{
+ "radio": "C2:46:4E:55:53:02",
+ "service": "nus",
+ "sent": [
+  {
+   "utc": "07:35:54.571",
+   "text": "HB TEMP=18.01 U=F"
+  },
+  {
+   "utc": "07:36:24.657",
+   "text": "HB TEMP=18.02 U=F"
+  },
+  {
+   "utc": "07:36:54.741",
+   "text": "HB TEMP=18.03 U=F"
+  },
+  {
+   "utc": "07:37:24.823",
+   "text": "HB TEMP=18.04 U=F"
+  }
+ ],
+ "notifications": [],
+ "frames": [],
+ "links": 1,
+ "drops": 0,
+ "errors": [],
+ "answers": 0,
+ "want": 0,
+ "pass": true,
+ "why": "4 frames written, no answer asked for, on one link"
+}

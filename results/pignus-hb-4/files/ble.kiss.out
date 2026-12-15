@@ -1,0 +1,22 @@
+07:35:03.361 waiting for /pig start/ in mini-system.out
+07:35:54.485 connected (link 1)
+07:35:54.571 sent |HB TEMP=18.01 U=F|
+07:36:24.657 sent |HB TEMP=18.02 U=F|
+07:36:54.741 sent |HB TEMP=18.03 U=F|
+07:37:24.823 sent |HB TEMP=18.04 U=F|
+07:37:25.076 disconnecting
+07:37:42.144 PASS: 4 frames written, no answer asked for, on one link
+07:39:33.916 connected (link 1)
+07:39:34.003 sent |ALERT TEMP=1.01 THRESH=2.00 U=F|
+07:39:34.091 notification 1: 20 B |TX q=02 PIG LINK OK.|
+07:39:39.761 notification 2: 11 B |TX OK q=02.|
+07:39:39.941 notification 3: 20 B |TX q=03 PIG ALERT TE|
+07:39:39.941 notification 4: 20 B |MP=1.01 THRESH=2.00 |
+07:39:39.942 notification 5: 4 B |U=F.|
+07:39:45.566 notification 6: 11 B |TX OK q=03.|
+07:40:19.133 sent |ALERT TEMP=1.02 THRESH=2.00 U=F|
+07:40:19.226 notification 7: 20 B |TX q=04 PIG ALERT TE|
+07:40:19.226 notification 8: 20 B |MP=1.02 THRESH=2.00 |
+07:40:19.227 notification 9: 4 B |U=F.|
+07:40:19.387 disconnecting
+07:40:37.380 PASS: 2 frames written, no answer asked for, on one link

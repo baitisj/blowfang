@@ -1,0 +1,56 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=24688987 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -100,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "095",
+ "mod": "2",
+ "mon": "0",
+ "ms": "24688987",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module pignus-hb3.m5u: 10288 bytes, serial 6B20EDA5, 110 lines
+   running, serial 6B20EDA5
+   module 07:35:45.224: nusimg syms n=9/9
+   module 07:35:46.731: pig start BLOWFANG PIG pa=104 baud=1200
+   module 07:35:54.661: pig hb
+   module 07:36:24.774: pig hb
+   module 07:36:54.888: pig hb
+   module 07:37:24.904: pig hb
+   module 07:39:24.868: pig lost ms=120001
+   module 07:39:30.590: pig tx q=01 r=0
+   module 07:39:34.103: pig link ok
+   module 07:39:39.826: pig tx q=02 r=0
+   module 07:39:45.647: pig tx q=03 r=0
+   module 07:40:24.898: pig tx q=04 r=0
+   module 07:42:19.235: pig lost ms=120001
+   module 07:42:24.956: pig tx q=05 r=0
+   module 07:45:46.742: pig end tx=5 err=0 rx=0 skip=0 lost=2
+   module 07:45:47.044: bt end rc=0 t=600309 posts=1685 full=0 ev=71 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=12163 fail=0
+   module 07:45:47.044: nusimg end rc=0 conn=3 lines=6 rx=136 tx=33 lost=0
+MODULE END 00000000 (17 lines of its own, 645.7 s with the upload)

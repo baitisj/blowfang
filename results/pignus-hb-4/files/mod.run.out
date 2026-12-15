@@ -1,0 +1,47 @@
+  K6: K6 MOD say H 144.000 721264 -73 a2793
+  K6: K6 MOD say T 144.000 n1 t721 -73 d0 s
+  K6: K6 MOD say T 443.400 n5 t0 -102 d2
+  K6: K6 MOD say T 440.925 n9 t0 -98 d8
+  K6: K6 MOD say T 440.737 n9 t0 -102 d2
+  K6: K6 MOD say T 443.525 n2 t1 -88 d2
+  K6: K6 MOD say T 442.025 n2 t2 -89 d12
+  K6: K6 MOD say T 444.050 n1 t0 -101 d0
+  K6: K6 MOD say T 146.500 n3 t0 -78 d0
+  K6: K6 MOD say T 145.230 n3 t0 -77 d0
+  K6: K6 MOD say Z sw=335 bins=288100 ms=723262 bps=398 hot=8
+  K6: K6 CAND band=ALL n=6 sweeps=335 bins=288100 ms=723262
+  K6: K6 CAND 0 r 145230000 off=-600000 tone=0 call= score=5 overs=3 on=0 hi=-77 lo=-77 ids=0 skirts=0 fl=0
+  K6: K6 CAND 1 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=721 hi=-73 lo=-73 ids=0 skirts=0 fl=16
+  K6: K6 CAND 2 r 440925000 off=5000000 tone=0 call= score=5 overs=4 on=0 hi=-94 lo=-98 ids=0 skirts=0 fl=224
+  K6: K6 CAND 3 r 442025000 off=5000000 tone=0 call=VE7RVA score=4 overs=2 on=1 hi=-83 lo=-95 ids=0 skirts=0 fl=96
+  K6: K6 CAND 4 r 443525000 off=5000000 tone=1365 call= score=3 overs=2 on=0 hi=-87 lo=-89 ids=0 skirts=0 fl=96
+  K6: K6 CAND 5 s 146500000 off=0 tone=0 call= score=0 overs=3 on=0 hi=-78 lo=-78 ids=0 skirts=0 fl=104
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (6872 B image, serial 1797320100); reading its lines for 600 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797320100 code=6848 B at 0x20001094 stack=2972 B scratch=9816 B
+  K6: K6 MOD say pig start hz=440850000 baud=1200
+  K6: K6 MOD say pig rx LOST q=01 r=-17 w=1
+  K6: K6 MOD say pig t LOST BT TEMP=18.04 U=F
+  K6: K6 MOD say pig alarm LOST
+  K6: K6 MOD say pig dup q=01
+  K6: K6 MOD say pig rx LINK q=02 r=-17 w=1
+  K6: K6 MOD say pig t LINK OK
+  K6: K6 MOD say pig dup q=02
+  K6: K6 MOD say pig rx ALERT q=03 r=-17 w=1
+  K6: K6 MOD say pig t ALERT TEMP=1.01 THRESH=2.00 U=F
+  K6: K6 MOD say pig dup q=03
+  K6: K6 MOD say pig quiet ALERT ms=20126 bench
+  K6: K6 MOD say pig rx ALERT q=04 r=-17 w=1
+  K6: K6 MOD say pig t ALERT TEMP=1.02 THRESH=2.00 U=F
+  K6: K6 MOD say pig alarm ALERT
+  K6: K6 MOD say pig dup q=04
+  K6: K6 MOD say pig quiet ALERT ms=24928 bench
+  K6: K6 MOD say pig rx LOST q=05 r=-17 w=1
+  K6: K6 MOD say pig t LOST BT TEMP=1.02 U=F
+  K6: K6 MOD say pig alarm LOST
+  K6: K6 MOD say pig dup q=05
+  K6: K6 MOD say pig quiet LOST ms=21486 bench
+  K6: K6 MOD say pig end rx=05 rings=03 bad=00
+  K6: K6 MOD ret=3 (0x3) in 520008 ms stack_free=516 B

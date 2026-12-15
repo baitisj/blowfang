@@ -1,0 +1,59 @@
+2026-12-15T07:34:58Z job pignus-hb-4 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d at 4c2f257ba34d1c46cae672d8e3e80a8bb0041a98, module sources /home/baitisj/blowfang-work/worktrees/src-33660c105dc8 at 33660c105dc8ccdee4b1f4ebeee1434233157961
+2026-12-15T07:34:58Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T07:34:59Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=24688987 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T07:34:59Z   {
+2026-12-15T07:34:59Z    "bat": "740",
+2026-12-15T07:34:59Z    "batt_mv": 8047,
+2026-12-15T07:34:59Z    "batt_n8": 185,
+2026-12-15T07:34:59Z    "batt_raw": 740,
+2026-12-15T07:34:59Z    "bop": "245",
+2026-12-15T07:34:59Z    "build": 10,
+2026-12-15T07:34:59Z    "bus": "0A",
+2026-12-15T07:34:59Z    "cal": "1",
+2026-12-15T07:34:59Z    "dbm_est": -100,
+2026-12-15T07:34:59Z    "hz": "440850000",
+2026-12-15T07:34:59Z    "icrc": "5607",
+2026-12-15T07:34:59Z    "key": "FF",
+2026-12-15T07:34:59Z    "keys": "none",
+2026-12-15T07:34:59Z    "lcdfault": "0",
+2026-12-15T07:34:59Z    "lv": "095",
+2026-12-15T07:34:59Z    "mod": "2",
+2026-12-15T07:34:59Z    "mon": "0",
+2026-12-15T07:34:59Z    "ms": "24688987",
+2026-12-15T07:34:59Z    "mv": "8047",
+2026-12-15T07:34:59Z    "nor": "C46015",
+2026-12-15T07:34:59Z    "pa_most": 180,
+2026-12-15T07:34:59Z    "pam": "B4",
+2026-12-15T07:34:59Z    "ptt": "0",
+2026-12-15T07:34:59Z    "r30": "BFF1",
+2026-12-15T07:34:59Z    "rf": "4829",
+2026-12-15T07:34:59Z    "rf_chip_ok": true,
+2026-12-15T07:34:59Z    "spi": "41BB07FF",
+2026-12-15T07:34:59Z    "spi_id": "83760F",
+2026-12-15T07:34:59Z    "sq": "0",
+2026-12-15T07:34:59Z    "tkf": "0",
+2026-12-15T07:34:59Z    "tune": "1",
+2026-12-15T07:34:59Z    "tx_power_ok": 1,
+2026-12-15T07:34:59Z    "wd": "1C"
+2026-12-15T07:34:59Z   }
+2026-12-15T07:34:59Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=24688987 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T07:34:59Z step 1 (mini.system) rc=0
+2026-12-15T07:34:59Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-33660c105dc8/c/k6/mod/pigrx.c -D PIG_SECONDS=520 -D PIG_BENCH_QUIET_S=20 --log /home/baitisj/blowfang-work/runs/queue/pignus-hb-4/k6mod.log --seconds 600
+2026-12-15T07:35:01Z step 2 (mod.run) rc=0
+2026-12-15T07:35:01Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pignus-hb-4/k6mod.log
+2026-12-15T07:35:01Z step 3 (wait) rc=0
+2026-12-15T07:35:01Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pignus-hb-4/pignus-hb3.m5u 640
+2026-12-15T07:35:03Z step 4 (mini.system) rc=0
+2026-12-15T07:35:03Z $ (background) /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_ble.py link /home/baitisj/blowfang-work/runs/queue/pignus-hb-4/ble1.json --service nus --addr C2:46:4E:55:53:02 --frames 4 --every 30 --text HB TEMP=18.%02d U=F --expect  --after 0 --seconds 240 --start-file /home/baitisj/blowfang-work/runs/queue/pignus-hb-4/mini-system.out --start-pattern pig start --start-wait 360
+2026-12-15T07:35:05Z step 5 (ble.kiss) rc=0
+2026-12-15T07:39:25Z seen /pig lost/ in /home/baitisj/blowfang-work/runs/queue/pignus-hb-4/mini-system.out
+2026-12-15T07:39:25Z step 6 (wait) rc=0
+2026-12-15T07:39:25Z $ (background) /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_ble.py link /home/baitisj/blowfang-work/runs/queue/pignus-hb-4/ble2.json --service nus --addr C2:46:4E:55:53:02 --frames 2 --every 45 --text ALERT TEMP=1.%02d THRESH=2.00 U=F --expect  --after 20 --seconds 240
+2026-12-15T07:39:27Z step 7 (ble.kiss) rc=0
+2026-12-15T07:39:34Z seen /pig link ok/ in /home/baitisj/blowfang-work/runs/queue/pignus-hb-4/mini-system.out
+2026-12-15T07:39:34Z step 8 (wait) rc=0
+2026-12-15T07:45:46Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pignus-hb-4/mini-system.out
+2026-12-15T07:45:46Z step 9 (wait) rc=0
+2026-12-15T07:45:46Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pignus-hb-4/k6mod.log
+2026-12-15T07:45:46Z step 10 (wait) rc=0
+2026-12-15T07:45:47Z job pignus-hb-4 done
