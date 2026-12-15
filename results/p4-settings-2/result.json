@@ -1,0 +1,12 @@
+{
+ "id": "p4-settings-2",
+ "status": "queued",
+ "queued": "2026-12-15T06:59:19Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "a4c057e97fd17c5e436b56b9ad94134e4c4a1845",
+  "path": "jobs/p4-settings-2"
+ },
+ "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "updated": "2026-12-15T06:59:19Z"
+}
