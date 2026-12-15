@@ -1,0 +1,37 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "729a58b77a84215e2beeac7d220d0f9668b7367d20eb1ac89c556e32020bd578",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-p4-1/identity.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 415,
+  "sha256": "d2bc62fcb73b38499b5e3a86dceb51fc1788c56bbc7c06a948227e98b12aa828",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-p4-1/k6mod.log"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1290,
+  "sha256": "9127b4006b910ccef170541e4ee005b68920f35f102669af6815fb4da98b7cf4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-p4-1/mini-system.out"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 2050,
+  "sha256": "142b180b430c8ec5164489bec532957a84a15b7fbf8c14deb0c3f63b6d6a67dc",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-p4-1/mod.run.out"
+ },
+ {
+  "name": "console.txt",
+  "bytes": 10674,
+  "sha256": "e981addd6132f27b47bd01f5953b694dbf0c21fb2dc9de82aee575cd1cfae032",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-p4-1/console.txt"
+ }
+]

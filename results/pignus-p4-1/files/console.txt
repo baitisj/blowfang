@@ -1,0 +1,215 @@
+
+nected, retrying...
+I (163120) H_API: esp_wifi_remote_connect_API: esp_wifi_remote_connect
+W (47351) wifi_mgr: Wi-Fi disconnected, retrying...
+I (47351) H_API: esp_wifi_remote_connect
+W (52175) wifi_mgr: Wi-Fi disconnected, retrying...
+I (52175) H_API: esp_wifi_remote_connect
+W (56998) wifi_mgr: Wi-Fi disconnec
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x11bc
+load:0x4ffac2c0,len:0xf10
+load:0x4ffaefc0,len:0x34c8
+entry 0x4ffac2c0
+I (288) hex_psram: vendor id    : 0x0d (AP)
+I (288) hex_psram: Latency      : 0x01 (Fixed)
+I (288) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (289) hex_psram: dev id       : 0x03 (generation 4)
+I (294) hex_psram: density      : 0x07 (256 Mbit)
+I (298) hex_psram: good-die     : 0x06 (Pass)
+I (302) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (311) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (316) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (320) hex_psram: Readlatency  : 0x06 (18 cycles@Fixed)
+I (325) hex_psram: DriveStrength: 0x00 (1/1)
+I (329) MSPI Timing: Enter psram timing tuning
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 250MHz
+I (512) mmu_psram: .rodata xip on psram
+I (565) mmu_psram: .text xip on psram
+I (566) hex_psram: psram CS IO is dedicated
+I (567) cpu_start: Multicore app
+I (946) esp_psram: SPI SRAM memory test OK
+I (955) cpu_start: GPIO 38 and 37 are used as console UART I/O pins
+I (956) cpu_start: Pro cpu start user code
+I (956) cpu_start: cpu freq: 400000000 Hz
+I (958) app_init: Application information:
+I (961) app_init: Project name:     pigalarm
+I (965) app_init: App version:      1
+I (969) app_init: Compile time:     Dec 15 2026 05:46:16
+I (974) app_init: ELF file SHA256:  fc7fac174...
+I (978) app_init: ESP-IDF:          v5.5.6
+I (982) efuse_init: Min chip rev:     v3.0
+I (986) efuse_init: Max chip rev:     v3.99 
+I (990) efuse_init: Chip rev:         v3.2
+I (994) heap_init: Initializing. RAM available for dynamic allocation:
+I (1000) heap_init: At 4FF5EE50 len 0005C170 (368 KiB): RETENT_RAM
+I (1006) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM
+I (1011) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM
+I (1016) heap_init: At 501081A0 len 00007E60 (31 KiB): RTCRAM
+I (1022) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM
+I (1027) esp_psram: Adding pool of 30976K of PSRAM memory to heap allocator
+I (1034) esp_psram: Adding pool of 43K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator
+I (1045) esp_psram: Adding pool of 39K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (1056) spi_flash: detected chip: gd
+I (1059) spi_flash: flash io: qio
+I (1062) host_init: ESP Hosted : Host chip_ip[18]
+I (1067) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120
+sdio_mempool_create free:32205040 min-free:32205040 lfb-def:31457280 lfb-8bit:31457280
+
+I (1083) H_API: ** add_esp_wifi_remote_channels **
+I (1087) transport: Add ESP-Hosted channel IF[1]: S[0] Tx[0x4800b972] Rx[0x4801aebc]
+I (1095) transport: Add ESP-Hosted channel IF[2]: S[0] Tx[0x4800b8b8] Rx[0x4801aebc]
+I (1102) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1109) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1116) main_task: Started on CPU0
+I (1119) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1127) main_task: Calling app_main()
+I (1130) pigalarm: Starting PigAlarm on Waveshare ESP32-P4-WIFI6-Touch-LCD-5
+I (1140) app_config: Loaded settings: threshold=2.0 C, hysteresis=1.0 C, realert=15 min, unit=C
+I (1146) esp_lvgl:adapter: LVGL adapter initialized successfully
+W (1151) ledc: GPIO 26 is not usable, maybe conflict with others
+I (1157) ESP32_P4_5: MIPI DSI PHY Powered on
+I (1162) ESP32_P4_5: Install MIPI DSI LCD control panel
+I (1166) ESP32_P4_5: Install Waveshare ESP32-P4-WIFI6-Touch-LCD-5 LCD control panel
+I (1173) hx8394: version: 2.1.0
+W (1341) hx8394: The 3Ah command has been used and will be overwritten by external initialization sequence
+I (1621) ESP32_P4_5: Display initialized
+I (1622) esp_lvgl:bridge_v9: Initializing hardware resources
+I (1622) esp_lvgl:bridge_v9: Hardware resources initialized successfully
+I (1625) esp_lvgl:bridge: Initializing hardware resources
+I (1630) esp_lvgl:bridge: Hardware resources initialized successfully
+W (1636) i2c.master: Please check pull-up resistances whether be connected properly. Otherwise unexpected behavior would happen. For more detailed information, please read docs
+I (1652) ESP32_P4_5: Touch 0x5d found
+I (1655) GT911: I2C address initialization procedure skipped - using default GT9xx setup
+I (1663) GT911: TouchPad_ID:0x39,0x31,0x31
+I (1667) GT911: TouchPad_Config_Version:70
+W (1670) esp_lvgl:touch: LV_USE_GESTURE_RECOGNITION is disabled; only single-point pointer events are available
+I (1680) esp_lvgl:touch: Touch input device registered successfully (IRQ mode: disabled)
+I (1688) esp_lvgl:adapter: LVGL task started successfully
+I (1715) transport: Attempt connection with slave: retry[0]
+I (1716) transport: Reset slave using GPIO[54]
+I (1716) os_wrapper_esp: GPIO [54] configured
+I (2916) sdio_wrapper: SDIO master: Data-Lines: 4-bit Freq(KHz)[40000 KHz]
+I (2916) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54]
+I (2916) H_SDIO_DRV: Starting SDIO process rx task
+I (2919) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1]
+Name: 
+Type: SDIO
+Speed: 40.00 MHz (limit: 40.00 MHz)
+Size: 0MB
+CSD: ver=1, sector_size=0, capacity=0 read_bl_len=0
+SCR: sd_spec=0, bus_width=0
+TUPLE: DEVICE, size: 3: D9 01 FF 
+TUPLE: MANFID, size: 4
+  MANF: 0092, CARD: 6666
+TUPLE: FUNCID, size: 2: 0C 00 
+TUPLE: FUNCE, size: 4: 00 00 02 32 
+TUPLE: CONFIG, size: 5: 01 01 00 02 07 
+TUPLE: CFTABLE_ENTRY, size: 8
+  INDX: C1, Intface: 1, Default: 1, Conf-Entry-Num: 1
+  IF: 41
+  FS: 30, misc: 0, mem_space: 1, irq: 1, io_space: 0, timing: 0, power: 0
+  IR: 30, mask: 1,   IRQ: FF FF
+  LEN: FFFF
+TUPLE: END
+I (3002) sdio_wrapper: Function 0 Blocksize: 512
+I (3006) sdio_wrapper: Function 1 Blocksize: 512
+I (3010) H_SDIO_DRV: SDIO Host operating in STREAMING MODE
+I (3015) H_SDIO_DRV: generate slave intr
+I (3023) transport: Received INIT event from ESP32 peripheral
+I (3024) transport: EVENT: 12
+I (3027) transport: EVENT: 11
+I (3030) transport: capabilities: 0xd
+I (3033) transport: Features supported are:
+I (3037) transport: 	 * WLAN
+I (3040) transport: 	   - HCI over SDIO
+I (3043) transport: 	   - BLE only
+I (3046) transport: EVENT: 13
+I (3049) transport: ESP board type is : 13 
+
+I (3053) transport: Base transport is set-up
+
+I (3057) transport: Slave chip Id[12]
+I (3061) vhci_drv: Host BT Support: Enabled
+I (3065) vhci_drv: 	BT Transport Type: VHCI
+I (3069) H_SDIO_DRV: Received INIT event
+I (4042) transport: Attempt connection with slave: retry[0]
+I (4042) transport: Transport is already up
+I (4063) wifi_mgr: Wi-Fi STA started, connecting to 'your-ssid'...
+I (4063) H_API: esp_wifi_remote_connect
+I (4082) ble_nus: NimBLE synced; scanning for Blowfang ('Blowfang' / NUS UUID)
+I (4082) NimBLE: GAP procedure initiated: discovery; 
+I (4082) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (4090) NimBLE: duration=forever
+I (4093) NimBLE: 
+
+W (4243) bme280: BME280 not detected at boot; will retry on poll and raise fault if missing
+I (4243) main_task: Returned from app_main()
+I (4904) ble_nus: Matched Blowfang peer, stopping scan and connecting...
+I (4905) NimBLE: GAP procedure initiated: connect; 
+I (4905) NimBLE: peer_addr_type=0 peer_addr=
+I (4908) NimBLE: <mac>
+I (4911) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=256 min_ce_len=0 max_ce_len=0 own_addr_type=0
+I (4924) NimBLE: 
+
+I (5517) ble_nus: Connected (conn_handle=0), discovering NUS service...
+I (5517) NimBLE: GATT procedure initiated: discover service by uuid; uuid=
+I (5518) NimBLE: 6e400001-b5a3-f393-e0a9-e50e24dcca9e
+I (5523) NimBLE: 
+
+I (5667) ble_nus: Found NUS service (handles 1..6), discovering chars...
+I (5667) NimBLE: GATT procedure initiated: discover all characteristics; 
+I (5668) NimBLE: start_handle=1 end_handle=6
+
+I (5817) ble_nus: Discovered NUS RX char (handle=3, props=0x0C)
+I (6167) ble_nus: NUS link ready
+I (6317) NimBLE: GAP procedure initiated: 
+I (6317) NimBLE: connection parameter update; conn_handle=0 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=500 min_ce_len=0 max_ce_len=0
+I (6322) NimBLE: 
+
+W (8650) wifi_mgr: Wi-Fi disconnected, retrying...
+I (8650) H_API: esp_wifi_remote_connect
+W (13472) wifi_mgr: Wi-Fi disconnected, retrying...
+I (13472) H_API: esp_wifi_remote_connect
+I (14843) alert_mgr: Dispatching -> BLE: FAULT BME280_LOST
+
+I (14843) NimBLE: GATT procedure initiated: write no rsp; 
+I (14843) NimBLE: att_handle=3 len=18
+
+W (14846) ntfy: Skipping ntfy POST: Wi-Fi not connected
+W (14851) alert_mgr: ntfy send failed (ESP_ERR_WIFI_NOT_CONNECT)
+W (18295) wifi_mgr: Wi-Fi disconnected, retrying...
+I (18295) H_API: esp_wifi_remote_connect
+W (23118) wifi_mgr: Wi-Fi disconnected, retrying...
+I (23118) H_API: esp_wifi_remote_connect
+W (27941) wifi_mgr: Wi-Fi disconnected, retrying...
+I (27941) H_API: esp_wifi_remote_connect
+W (32764) wifi_mgr: Wi-Fi disconnected, retrying...
+I (32764) H_API: esp_wifi_remote_connect
+W (37587) wifi_mgr: Wi-Fi disconnected, retrying...
+I (37587) H_API: esp_wifi_remote_connect
+W (42410) wifi_mgr: Wi-Fi disconnected, retrying...
+I (42410) H_API: esp_wifi_remote_connect
+W (47233) wifi_mgr: Wi-Fi disconnected, retrying...
+I (47233) H_API: esp_wifi_remote_connect
+W (52056) wifi_mgr: Wi-Fi disconnected, retrying...
+I (52056) H_API: esp_wifi_remote_connect
+W (56878) wifi_mgr: Wi-Fi disconnected, retrying...
+I (56879) H_API: esp_wifi_remote_connect
+W (61701) wifi_mgr: Wi-Fi disconnected, retrying...
+I (61702) H_API: esp_wifi_remote_connect
+W (66524) wifi_mgr: Wi-Fi disconnected, retrying...
+I (66524) H_API: esp_wifi_remote_connect
+W (71347) wifi_mgr: Wi-Fi disconnected, retrying...
+I (71347) H_API: esp_wifi_remote_connect
+W (76170) wifi_mgr: Wi-Fi disconnected, retrying...
+I (76170) H_API: esp_wifi_remote_connect
+W (80993) wifi_mgr: Wi-Fi disconnected, retrying...
+I (80993) H_API: esp_wifi_remote_connect
+W (85817) wifi_mgr: Wi-Fi disconnected, retrying...
+I (85817) H_API: esp_wifi_remote_connect

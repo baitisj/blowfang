@@ -1,0 +1,8 @@
+05:53:14Z K6 CABLE run
+05:53:14Z K6 MOD run serial=1797313994 code=4786 B at 0x20001094 stack=2972 B scratch=11876 B
+05:53:14Z K6 MOD say pig start hz=440850000 baud=1200
+05:54:19Z K6 MOD say pig rx FAULT q=01 r=-19 w=1
+05:54:19Z K6 MOD say pig t FAULT BME280_LOST
+05:54:21Z K6 MOD say pig ring FAULT k=0
+06:00:14Z K6 MOD say pig end rx=01 rings=01 bad=00
+06:00:14Z K6 MOD ret=1 (0x1) in 420007 ms stack_free=404 B
