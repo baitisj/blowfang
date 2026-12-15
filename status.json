@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "pigcap5",
-   "who": "pigalarm",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "pigcap5",
+  "who": "pigalarm",
+  "since": "2026-12-15T12:04:09Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-15T12:04:07Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "busy",
   "since": "2026-12-15T11:46:42Z"
  },
- "updated": "2026-12-15T12:04:07Z"
+ "updated": "2026-12-15T12:04:09Z"
 }
