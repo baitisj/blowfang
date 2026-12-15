@@ -14,18 +14,29 @@
    "id": "pig2-relay",
    "who": "pigalarm",
    "not_before": null
+  },
+  {
+   "id": "pig3-relay",
+   "who": "pigalarm",
+   "not_before": null
+  },
+  {
+   "id": "pig4-relay",
+   "who": "pigalarm",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-15T09:56:56Z",
+ "last_poll": "2026-12-15T09:59:39Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-15T09:57:34Z",
+   "utc": "2026-12-15T09:57:44Z",
    "state": "CHARGER",
    "why": "8560 mV: on the charger or just off it",
    "mv": 8560,
-   "seen": "2026-12-15T09:57:34Z"
+   "bars": 4,
+   "seen": "2026-12-15T09:57:44Z"
   },
   "uv21": {
    "utc": "2026-12-15T09:39:16Z",
@@ -61,5 +72,5 @@
   "last": "module running",
   "since": "2026-12-15T09:39:44Z"
  },
- "updated": "2026-12-15T09:57:36Z"
+ "updated": "2026-12-15T09:59:39Z"
 }
