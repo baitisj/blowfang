@@ -1,0 +1,91 @@
+{
+ "id": "pignus-b-1",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "sources_commit": "444488df68015a797e9ec0a80bd3a10da29fb1fe",
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigrx",
+    "PIG_SECONDS=240"
+   ],
+   "seconds": 270,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig start",
+   "seconds": 90
+  },
+  {
+   "do": "ble.kiss",
+   "args": [
+    "link",
+    "run:ble.json",
+    "--service",
+    "nus",
+    "--addr",
+    "C2:46:4E:55:53:02",
+    "--frames",
+    "2",
+    "--every",
+    "25",
+    "--text",
+    "ALERT TEMP=1.%02d THRESH=2.00",
+    "--expect",
+    "TX OK q=%02d",
+    "--after",
+    "30",
+    "--seconds",
+    "120",
+    "--start-file",
+    "mini-system.out",
+    "--start-pattern",
+    "pig start",
+    "--start-wait",
+    "360"
+   ],
+   "background": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pignus-b.m5u",
+   "sha256": "d8a98f8358e4ce953c2c7ab4feb30015d9e1c06e2980ccee500ed4a6fe90130d",
+   "seconds": 180,
+   "timeout": 540
+  },
+  {
+   "do": "wait",
+   "file": "ble.json",
+   "pattern": "\"pass\": true",
+   "seconds": 30,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig ring ALERT",
+   "seconds": 20,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig end",
+   "seconds": 200
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
