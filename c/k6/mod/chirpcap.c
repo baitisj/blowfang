@@ -21,6 +21,8 @@
    once at the middle; then the lines:
      chirp start sel=1 30=bff1 43=3028 47=6040 48=82df
      chirp ready / chirp cue t=3a7c fl=69 th=61 / chirp no cue
+     chirp w fl=69 th=61 hi=5e   (every 10 s of the cue's wait: the floor, the threshold and the
+                                  highest reading in those 10 s, all -dBm in hex)
                                   t: the cue's end (ms, low 16 bits); the floor's highest
                                   reading and the cue's threshold (dBm, negated, hex)
      chirp s 05 g=03 n=3e70 t=4e6a rs=7e rm=5c over=0000 at=0012
@@ -219,7 +221,7 @@ int k6_main(const k6_api_t *api) {
   char *line = (char *)(((uint32_t)api->scratch(&room) + 3) & ~3u), *p;
   uint8_t *rec = (uint8_t *)line + 64;
   slot_t s = {0, 0, 0, 0, 0};
-  int ret = 0, fl = -160, th = CUE_DBM;
+  int ret = 0, fl = -160, th = CUE_DBM, hi;
   if (room < 2048) return -8;
 #ifdef CAP_HZ
   if (CAP_HZ != api->rx_hz()) api->tune(CAP_HZ, 1); /* another channel (pigcap: a repeater's 2 m output) */
@@ -265,9 +267,21 @@ int k6_main(const k6_api_t *api) {
      CUE_MAX_MS, and falls; t1 = the moment it ends. A carrier already up when the wait starts
      counts only once it has fallen and risen again */
   t0 = api->ms();
+  at = t0;                                  /* the wait's own report: the highest reading every 10 s */
+  hi = -160;
   up = 2;
   for (;;) {
     int r = rssi(api);
+    if (r > hi) hi = r;
+    if (api->ms() - at >= 10000u) {
+      p = hexn(put(line, "chirp w fl="), (uint32_t)(-fl) & 0xFFu, 2);
+      p = hexn(put(p, " th="), (uint32_t)(-th) & 0xFFu, 2);
+      p = hexn(put(p, " hi="), (uint32_t)(-hi) & 0xFFu, 2);
+      *p = 0;
+      api->say(line);
+      at = api->ms();
+      hi = -160;
+    }
     if (r < th) {
       if (up == 1 && api->ms() - t1 >= CUE_HOLD_MS) break;
       up = 0;
