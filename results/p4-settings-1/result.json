@@ -1,0 +1,15 @@
+{
+ "id": "p4-settings-1",
+ "status": "refused",
+ "reason": "step 6 (esp32.flash): writes the esp32, so an earlier step of the job must identify it ({\"do\": \"esp32.identify\", \"usb\": IDS}); a flash uses each identification up",
+ "problems": [
+  "step 6 (esp32.flash): writes the esp32, so an earlier step of the job must identify it ({\"do\": \"esp32.identify\", \"usb\": IDS}); a flash uses each identification up"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "029614d52b5926f657275c25fee7ba46ce246ab5",
+  "path": "jobs/p4-settings-1"
+ },
+ "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "updated": "2026-12-15T06:51:04Z"
+}
