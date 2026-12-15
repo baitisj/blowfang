@@ -7,3 +7,9 @@
 send: wav peak 1.000 of full scale -> 3000 Hz before pre-emphasis
 cue: listening on 440850000 Hz up to 1700 s for a burst of 1.5-15 s, then cue pig1200-s1.wav on 440850000 Hz
 listening 03:53:26Z
+03:53:35Z cue: heard a burst of 6.4 s, ADC peak 27 of 2047
+cue pig1200-s1.wav: 10.1 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 03:53:36Z
+end 03:53:46Z: 10.1 s of signal in 10.0 s (kept up)
+2026-12-15T03:53:47Z GO 2026-12-15T03:53:35Z by the cue the Pluto heard; its send began 1 s after
+2026-12-15T03:53:47Z step 3 (pluto) rc=0
