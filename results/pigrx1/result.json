@@ -1,12 +1,35 @@
 {
  "id": "pigrx1",
- "status": "running",
- "since": "2026-12-15T15:45:13Z",
+ "who": "pigalarm",
+ "started": "2026-12-15T15:45:40Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-15T15:45:40Z",
+   "ended": "2026-12-15T15:45:42Z",
+   "rc": 1,
+   "why": "the background mod.run exited 1"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc",
+ "head": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-e1a02aa7a448",
+ "sources_head": "e1a02aa7a4483e0d7fd60809963532d2fbc9abff",
+ "reason": "step 1 (mod.run): the background mod.run exited 1",
+ "ended": "2026-12-15T15:45:42Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "028353fcec43877df53c63ef1dc8dbc83a055233",
   "path": "jobs/pigrx1"
  },
  "runner_commit": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
- "updated": "2026-12-15T15:45:13Z"
+ "updated": "2026-12-15T15:46:08Z"
 }

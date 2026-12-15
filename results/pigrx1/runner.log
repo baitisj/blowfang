@@ -1,0 +1,4 @@
+2026-12-15T15:45:40Z job pigrx1 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc at 92811c8ee0bc2bea65c25822868c5728ae5ad010, module sources /home/baitisj/blowfang-work/worktrees/src-e1a02aa7a448 at e1a02aa7a4483e0d7fd60809963532d2fbc9abff
+2026-12-15T15:45:40Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-e1a02aa7a448/c/k6/mod/pigrx.c -D RUN_S=330 --log /home/baitisj/blowfang-work/runs/queue/pigrx1/k6mod.log --seconds 420
+2026-12-15T15:45:42Z step 1 (mod.run) rc=1 (the background mod.run exited 1)
+2026-12-15T15:45:42Z job pigrx1 failed: step 1 (mod.run): the background mod.run exited 1
