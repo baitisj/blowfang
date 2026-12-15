@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "pig2-relay",
+  "who": "pigalarm",
+  "since": "2026-12-15T10:00:18Z"
+ },
  "waiting": [
-  {
-   "id": "pig2-relay",
-   "who": "pigalarm",
-   "not_before": null
-  },
   {
    "id": "pig3-relay",
    "who": "pigalarm",
@@ -68,5 +67,5 @@
   "last": "module running",
   "since": "2026-12-15T09:39:44Z"
  },
- "updated": "2026-12-15T10:00:16Z"
+ "updated": "2026-12-15T10:00:18Z"
 }

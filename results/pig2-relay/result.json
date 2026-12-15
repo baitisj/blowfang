@@ -1,12 +1,12 @@
 {
  "id": "pig2-relay",
- "status": "queued",
- "queued": "2026-12-15T09:54:19Z",
+ "status": "running",
+ "since": "2026-12-15T10:00:18Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "aeee44e1ae52c42ea66a78e1a4b7582f7b0f0368",
   "path": "jobs/pig2-relay"
  },
  "runner_commit": "9096d91e7f5c5a3ab4bffeac7b45341abe7f4c44",
- "updated": "2026-12-15T09:54:19Z"
+ "updated": "2026-12-15T10:00:18Z"
 }
