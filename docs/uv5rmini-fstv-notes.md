@@ -103,3 +103,30 @@ Anything that pushes a burst past 3 periods costs far more than its own time. Wi
 - **Arm with automatic cue:** `arm.h` could notice the cable going away while armed (`A->poll` says so) and switch itself to the Morse cue, so a cable-out go always reaches the runner.
 - **A runner step that starts a background Pluto send on the go** (rather than the next step), to cut the ~1-2 s between the go and the first picture.
 - **Keep the host sweep harness in the repo** (`datv_host.c` with random packets, CFO, timing and noise) as a CI sensitivity check, so a speedup that costs dB is caught before the bench.
+
+---
+
+## Additional DSP lessons & project translations (Neon)
+
+### DSP & firmware lessons worth preserving
+
+- **Design around exact integer ratios from day one.** Three exact ratios removed almost every division and NCO multiply from the receiver:
+  - `6.000 MS/s / 46,875 Hz (T2) = 128` tap words/tick (`8,064 / 128 = 63.000` ticks/packet) gave the flywheel zero fractional-tick drift.
+  - `LO = carrier - 1.500 MHz = fs/4` landed the signal on exact bin `+128` and the image on `384`, turning baseband downconversion and `DV_DEC2` half-band mixing into `{+1, -j, -1, +j}` sign/swap arithmetic.
+  - `DV_IL_MUL = 97 = 8 × 12 + 1` (`97⁻¹ mod 4,224 = 3,745`) eliminated 4,200 software integer divisions/packet on `pi32v2`.
+- **Chase-2 on Extended Golay `(24, 12)` (`d_min = 8`) must check weight-3 hard decodes, not just `dec < 0`.** A 5-bit error sits at Hamming distance 3 from a neighboring codeword and silently miscorrects under hard decoding. Triggering `p = 4` Chase-2 on *both* `dec < 0` (4-bit) and `popcnt(cw ^ w24) >= 3` (5-bit) moved the host cliff (`noise = 34`) from `4/20` (hard) → `15/20` (4-bit-only Chase-2) → `20/20` (100%).
+- **Matched-filter LLRs come for free.** Equalizing via `Y · conj(H) · conj(CPE)` (instead of dividing by `|H|²`) naturally weights each bit's magnitude by `|H|²`, which is the exact optimal soft reliability for Chase-2—faded subcarriers automatically sort to the bottom and get flipped first.
+- **De-ramped 5-bin LTF smoothing buys `+2.2 dB` free SNR.** Estimating timing phase slope from adjacent-bin LTF correlation, de-ramping `H`, averaging 5 bins (`* 6554 >> 15`), and re-ramping removes most of the 1-bin LTF noise penalty with zero extra TX overhead.
+- **Zero-penalty analog color via `Q = 0` sync/porch.** Keeping `Q = 0` during sync and back porch preserved exact carrier phase recovery on saturated left-edge bars while keeping `|I + jQ| <= 0.78 < 1.00` (0 dB peak RF penalty).
+- **Freestanding `pi32v2-clang` hygiene.** Avoid `__builtin_ctz`/`clz` (may emit missing `__ctzsi2`), `int64_t`/`uint64_t` (`pi32_lint.py`), and signed left shifts of negative values. Treat `mod/cpu_clk.h` (`48/96/120 MHz`) as the canonical clock-up path; the `VID_CLKD=1/2` divider shortcut ended in identical PLL registers.
+- **"Quiet-tap / noisy-gap" as a universal 13 cm rule.** Because both SPI1 and `A->keys()` couple into the 2.4 GHz front end (`run z1a`, `h4a`), any future high-sensitivity 13 cm module should structure its main loop as a strict peripheral-silent tap followed by an inter-tap UI/key/`say_q` burst. Worth a 2-line follow-up test: gating the backlight PWM (`PB7`) off only during the `1.4 ms` tap (`~30%` duty at 240 Hz, invisible to the eye) to see if switching noise is costing extra dB on the 13 cm noise floor.
+
+### Creative translations to push Blowfang forward
+
+- **13 cm / 2.4 GHz 60 fps real-time waterfall & signal classifier.** At `42 µs` per 256-pt `JL_FFT` and `85 µs` per 512-word tap, the Mini can run **>1,000 live 6 MHz FFT sweeps/s**—sweeping the entire `2400–2485 MHz` ISM/13 cm band in `< 15 ms`. Pairing `cpu_clk.h`, `hw_fft.h`, and quiet-tap ping-pong SPI1 DMA turns a $20 HT into a pocket persistence spectrum analyzer spotting Wi-Fi beacons, BLE FHSS hops, FPV video, microwave ovens, and 13 cm ham activity.
+- **Zero-TX passive 2.4 GHz micro-Doppler / motion radar.** Using coherent 6 MS/s I/Q and `42 µs` hardware FFTs against a nearby 2.4 GHz CW beacon or Wi-Fi carrier (`λ = 12.5 cm`, `1 m/s ≈ 16 Hz` Doppler), the Mini can render a live Doppler-velocity waterfall of moving objects—strictly receive-only, zero Part 97 TX constraints.
+- **Wireless 13 cm "Air-Drop" OTA `.m5u` module loader & shack-to-handheld kiosk.** At `~60 KB/s` (`~0.5 Mbps`) CRC+Chase-2 verified downlink, a tiny `~8 KB` resident fountain-coded (XOR carousel) receiver could beam and launch a 30 KB `.m5u` RAM module over the air in `< 0.6 s` with no K1 cable—or push live APRS/Winlink map tiles, satellite pass footprints, and POTA spot pages from a shack gateway to handhelds around Field Day camp.
+- **Lossless `hamFLAC` digital voice + video + telemetry on 13 cm.** The decoded `~500 kbps` payload is 6× what `baitisj/hamflac` needs for 16-bit lossless speech (`~58–85 kbps`, legal non-music amateur voice under Part 97) and 15× IMA-ADPCM (`32 kbps`). Interleaving 1 audio packet every ~6 video strips delivers studio-grade speech alongside 5–6 fps tear-free color video in the same 2.25 MHz channel.
+- **16-QAM close-in turbo & dual-strip packets (`10–14 fps` digital color).** At gain 0, `e9a`/`h7a` runs 98.6% CRC-clean with adaptive Chase-2 idle, leaving headroom for either **2 strips per 26-symbol QPSK packet** (amortizing STF + LTF + flywheel wait for `~10–11 fps` at the same SNR) or **16-QAM** (2 strips in the exact same 14 symbols → `~14 fps` close-in). Paired with a 1-symbol BPSK header, Pluto could run adaptive modulation (ACM) so close Minis get 12+ fps while distant Minis decode the QPSK/BPSK base layer.
+- **Standalone VHF/UHF `JL_FFT` weak-signal & space-image modes.** `JL_FFT` (`mod/hw_fft.h`) is completely independent of the 13 cm radio. Feeding it from the Mini's audio ADC or 2 m FM-chip I/Q tap (`601.6 kS/s`) unlocks on-radio **FT8 / JS8Call / WSPR waterfall + decoding**, **VHF/UHF pseudo-Doppler DF** (narrowband bin phase tracking), and **ISS SSTV / NOAA APT** image reception using the exact same `cpu_clk.h` + ping-pong SPI1 DMA display pipeline.
+
