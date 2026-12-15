@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "pigrx-1200-c4",
-   "who": "pigrx",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "pigrx-1200-c4",
+  "who": "pigrx",
+  "since": "2026-12-15T04:39:41Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-15T04:39:39Z",
  "error": null,
  "update": null,
@@ -56,5 +54,5 @@
   "last": "busy",
   "since": "2026-12-15T04:28:34Z"
  },
- "updated": "2026-12-15T04:39:40Z"
+ "updated": "2026-12-15T04:39:41Z"
 }
