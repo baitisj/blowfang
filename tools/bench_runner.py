@@ -87,6 +87,10 @@ branches adding steps don't collide), turned into one command of the bench's own
   mini.saver
   decode
   radio.identify
+  esp32.identify
+  esp32.console
+  esp32.backup
+  esp32.flash
 There is no step that runs a script: a script could do anything, and the point is that the
 runner checks everything before it keys. The checks, in code:
 
@@ -181,6 +185,11 @@ runner checks everything before it keys. The checks, in code:
     the same port within 30 minutes (radio.identify: tools/bench_identify.py for the K6, UV-21,
     UV-380 and RT-950; kdh.identify for the UV-32 and UV-21; mini.system ask "id", mini.diag or
     kplug.read for the Mini); a flash uses that up (identify_gate, docs/bench-runner.md)
+  - ESP32 boards (tools/bench_esp32.py: the PigAlarm P4) only by their USB ids, never a radio's
+    cable, ttyUSB2, the Pluto, the UV-380 or the IC-7100; esp32.backup and esp32.flash only after an
+    esp32.identify of the same job on the same port (the ROM's answer through the auto-reset lines,
+    so the way back needs no hands), and a flash only while hamlet holds a verified backup of that
+    very board; a built image must be an ESP32-P4 merged image for the board's chip revision
   - serial.list opens no port: it lists the by-id ports' USB ids and names, serial numbers masked
   - serial.identify only listens: each candidate port opened O_RDONLY, so nothing can reach a radio;
     --assign uv5rmini=PORT or uv32=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
@@ -269,6 +278,24 @@ RT950_KEY_RE = re.compile(r"[kl][0-9*#WXMNUDABRS]|p\?|p(?:B0|E12|E13|A7|C5|B9|C1
                           r"|r[01][0-9A-F]{2}|w[01](?:1[0-4C]|37|3F|43|48|49|7E)[0-9A-F]{4}")
 RT950_KEYS_MAX = 60
 RT950_LISTEN_MAX_S = 600          # rt950.listen: SURF's "bat" line comes every 10 s, "diag" every 2 s
+# ESP32 boards (tools/bench_esp32.py, docs/bench-runner.md "ESP32 boards"): the PigAlarm P4 first
+ESP32_CONSOLE_MAX_S = 120
+ESP32_BAUDS = (
+    115200,
+    230400,
+    460800,
+    921600,
+    1500000,
+    2000000,
+)
+ESP32_NOT_IDS = (                   # never an ESP32 board: the radios' cables, the Pluto, the UV-380, the IC-7100
+    "067b:",
+    "0456:b673",
+    "0483:",
+    "10c4:ea60",
+)
+ESP32_IMAGE_MAX = 32 << 20          # the P4 board's flash
+
 STEP_TIMEOUT = {
     "k6.install": 900,
     "k6.flash": 600,
@@ -329,6 +356,10 @@ STEP_TIMEOUT = {
     "mini.system": 60,
     "mini.saver": 120,
     "radio.identify": 240,
+    "esp32.identify": 600,           # the first one makes the esptool venv
+    "esp32.console": ESP32_CONSOLE_MAX_S + 60,
+    "esp32.backup": 1800,
+    "esp32.flash": 1800,
 }
 CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
 # pluto.ble (2026-12-07): the Pluto reads Bluetooth LE advertising on 2.4 GHz, receive only, and
@@ -1479,6 +1510,8 @@ def check_step(job, i, step, rs, problems):
         check_identify(step, what, problems)
     elif do == "mini.stage":
         check_mini_stage(step, what, problems)
+    elif do in ESP32_STEPS:
+        check_esp32(job, step, rs, what, problems)
     elif do == "rt950.compare":
         if not ID_RE.match(str(step.get("backup", ""))):
             problems.append(f"{what}: backup: the id of an earlier rt950.read job")
@@ -1863,6 +1896,98 @@ def rt950_cable(ids):
     if users:
         raise Refused(f"the RT-950 cable: {x['dev']} is open (pid {', '.join(map(str, users))}): not a free cable")
     return x["dev"]
+
+
+ESP32_STEPS = (
+    "esp32.identify",
+    "esp32.console",
+    "esp32.backup",
+    "esp32.flash",
+)
+
+
+def check_esp32(job, step, rs, what, problems):
+    """an esp32.* step: the board by its USB ids (never a device path), no args, never in the
+    background; a flash names a staged image with its sha256, or "restore": an earlier backup job"""
+    do = step["do"]
+    ids = str(step.get("usb", ""))
+    if not USB_IDS_RE.fullmatch(ids):
+        problems.append(f"{what}: usb: the board's USB serial ids, such as 1a86:55d3 (serial.list shows them)")
+    elif ids.startswith(ESP32_NOT_IDS):
+        problems.append(f"{what}: usb {ids} is a radio's cable, the Pluto, the UV-380 or the IC-7100, not an ESP32 board")
+    if step.get("args") or step.get("background"):
+        problems.append(f"{what}: takes no args, never in the background")
+    if do == "esp32.console":
+        sec = step.get("seconds", 20)
+        if not isinstance(sec, (int, float)) or isinstance(sec, bool) or not 1 <= sec <= ESP32_CONSOLE_MAX_S:
+            problems.append(f"{what}: seconds 1..{ESP32_CONSOLE_MAX_S}")
+        if "reset" in step and not isinstance(step["reset"], bool):
+            problems.append(f"{what}: reset: true (default: the boot log) or false (read only)")
+    if do in ("esp32.backup", "esp32.flash") and step.get("baud", 921600) not in ESP32_BAUDS:
+        problems.append(f"{what}: baud one of {', '.join(map(str, ESP32_BAUDS))}")
+    if do == "esp32.flash":
+        if ("image" in step) == ("restore" in step):
+            problems.append(f"{what}: image (a merged image, with sha256) or restore (an esp32.backup job's id), one of them")
+        elif "restore" in step:
+            if not ID_RE.match(str(step["restore"])):
+                problems.append(f"{what}: restore: the id of an earlier esp32.backup job")
+        else:
+            p = staged_file(step, "image", rs, what, problems)
+            if p and os.path.isfile(p) and os.path.getsize(p) > ESP32_IMAGE_MAX:
+                problems.append(f"{what}: the image is larger than the board's {ESP32_IMAGE_MAX >> 20} MB flash")
+
+
+def esp32_port(ids):
+    """the ESP32 board's USB serial port: the one port with the job's USB ids (or $ESP32_PORT),
+    never a radio's cable (cables.json), ttyUSB2, the Pluto's console, the UV-380, the IC-7100,
+    or a port someone has open"""
+    if os.environ.get("ESP32_PORT"):
+        hits = [usb_info(os.environ["ESP32_PORT"])]
+    else:
+        hits = [x for x in serial_ports() if x["ids"] == ids]
+    if len({x["dev"] for x in hits}) != 1:
+        raise Refused(f"the ESP32 board: {len(hits)} ports with USB ids {ids} (want one; serial.list"
+                      " shows them, ESP32_PORT in the unit overrides)")
+    x = hits[0]
+    if os.path.basename(x["dev"]) == "ttyUSB2":
+        raise Refused("the ESP32 board: never ttyUSB2")
+    if (x["ids"] or "").startswith(ESP32_NOT_IDS):
+        raise Refused(f"the ESP32 board: {x['dev']} ({x['ids']}) is a radio's cable, the Pluto, the UV-380 or the IC-7100")
+    for radio in CABLE_ENV:
+        with contextlib.suppress(Refused):
+            if os.path.realpath(radio_cable(radio)) == x["dev"]:
+                raise Refused(f"the ESP32 board: that is {CABLE_NAME[radio]}")
+    users = port_users(x["dev"])
+    if users:
+        raise Refused(f"the ESP32 board: {x['dev']} is open (pid {', '.join(map(str, users))})")
+    return x["dev"]
+
+
+def esp32_private(job_id):
+    return os.path.join(work(), "private", "esp32", job_id)
+
+
+def esp32_state():
+    return os.path.join(work(), "state", "esp32-backups.json")
+
+
+def esp32_command(job, step, rd):
+    """bench_esp32.py from the checkout; the backups stay in private/esp32/JOB on hamlet"""
+    co = job_checkout(job)
+    do = step["do"].split(".")[1]
+    argv = [py(), os.path.join(co, "tools", "bench_esp32.py"), do, "--port", esp32_port(step["usb"]), "--out", rd]
+    if do == "console":
+        argv += ["--seconds", f"{step.get('seconds', 20):g}"] + ([] if step.get("reset", True) else ["--no-reset"])
+    if do in ("backup", "flash"):
+        argv += ["--state", esp32_state(), "--baud", str(step.get("baud", 921600))]
+    if do == "backup":
+        argv += ["--private", esp32_private(job["id"])]
+    if do == "flash":
+        if "restore" in step:
+            argv += ["--restore", step["restore"]]
+        else:
+            argv += ["--image", os.path.realpath(os.path.expanduser(step["image"])), "--sha256", step["sha256"]]
+    return argv
 
 
 RT950_IMAGE_RE = re.compile(r"(stock|ci-image)/[A-Za-z0-9][A-Za-z0-9._-]{0,100}\.BTF")
@@ -3317,6 +3442,8 @@ def command(job, step, rd):
     if do == "kplug.read":           # the codeplug (channel list) stays on hamlet, out of the run folder
         return [py(), tool("bench_kplug.py"), "read", "--port", step_cable(step), "--out", rd,
                 "--private", os.path.join(work(), "private", "kplug", job["id"])] + args, co, False
+    if do in ESP32_STEPS:
+        return esp32_command(job, step, rd), co, False
     if do == "rt950.info":
         return [py(), os.path.join(co, "radios", "rt950", "tools", "rt950_backup.py"), "info",
                 rt950_cable(step["cable"])] + args, co, False
@@ -3990,6 +4117,7 @@ FLASH_STEPS = (
     "uv380.flash",
     "rt950.flash",
     "mini.flash",
+    "esp32.flash",
 )
 
 # ---- identify before flash (Jeff, 2026-12-07: "we must confirm the presence of a given radio via
@@ -4033,6 +4161,8 @@ def gated_radio(step):
         return do.split(".")[0]
     if do == "mini.flash" or (do == "mini.system" and step.get("ask") == "update"):
         return "uv5rmini"
+    if do in ("esp32.flash", "esp32.backup"):     # a backup reads the board identify named
+        return "esp32"
     return None
 
 
@@ -4041,6 +4171,8 @@ def identifying_radio(step):
     do = step.get("do") if isinstance(step, dict) else None
     if do == "radio.identify":
         return step.get("radio")
+    if do == "esp32.identify":
+        return "esp32"
     if do == "kdh.identify":
         return step.get("radio", "uv21")
     if do == "mini.diag" or (do == "mini.system" and step.get("ask") == "id") \
@@ -4093,7 +4225,8 @@ def check_identified_first(steps, problems):
             how = {"uv5rmini": "mini.diag, mini.system ask \"id\", kplug.read with radio uv5rmini, a passed"
                                " mini.flash, or in the update core mini.identify with \"recovery\"",
                    "uv32": "{\"do\": \"kdh.identify\", \"radio\": \"uv32\"}",
-                   "uv21": "{\"do\": \"radio.identify\", \"radio\": \"uv21\"} or kdh.identify"}.get(
+                   "uv21": "{\"do\": \"radio.identify\", \"radio\": \"uv21\"} or kdh.identify",
+                   "esp32": "{\"do\": \"esp32.identify\", \"usb\": IDS}"}.get(
                        r, f"{{\"do\": \"radio.identify\", \"radio\": \"{r}\"}}")
             problems.append(f"step {i + 1} ({s['do']}): writes the {r}, so an earlier step of the job must"
                             f" identify it ({how}); a flash uses each identification up")
@@ -4113,6 +4246,8 @@ def identify_port(step):
         return uv380_port()
     if r == "rt950":
         return rt950_cable(step.get("cable", RT950_IDS))
+    if r == "esp32":
+        return esp32_port(step["usb"])
     return radio_cable(r)
 
 
@@ -4134,6 +4269,12 @@ def identify_after(ctx, step, rc):
     if step["do"] == "mini.flash":           # mini_step passed only on the loader's RESULT 0x00
         identified(ctx, "uv5rmini", "this job's flash, ended by the radio's loader", "RESULT 0x00 in loader",
                    radio_cable("uv5rmini"))
+    if step["do"] == "esp32.identify":
+        rec = get_json(os.path.join(ctx.rd, "identify-esp32.json")) or {}
+        if rec.get("ok") and rec.get("port"):
+            identified(ctx, "esp32", rec.get("how", ""), rec.get("evidence", ""), rec["port"])
+        else:
+            ctx.say("esp32.identify exited 0 but identify-esp32.json says no: not identified")
     if step["do"] == "radio.identify":
         rec = get_json(os.path.join(ctx.rd, f"identify-{step['radio']}.json")) or {}
         if rec.get("ok") and rec.get("radio") == step["radio"] and rec.get("port"):
@@ -4317,6 +4458,9 @@ def battery_flash_ok(ctx, step):
     flash also needs a fresh reading (bench_battery.flash_ok strict) unless the step says why it is
     a recovery ("recovery": "why", say the radio won't boot to its image)"""
     if bb is None or step["do"] not in FLASH_STEPS:
+        return
+    if step["do"] == "esp32.flash":       # the board runs from hamlet's USB, no battery
+        ctx.say("battery: none (the ESP32 board runs from USB power)")
         return
     radio = step_battery_radio(step)
     if radio is None:                     # no reading to be had: the step carries what was seen
@@ -5149,6 +5293,15 @@ WantedBy=default.target
 """
 
 
+def esptool_found():
+    """where bench_esp32.py will find esptool (its own order), or None"""
+    for p in (os.path.join(work(), "venvs", "esp", "bin", "esptool"),
+              os.path.join(work(), "venvs", "esp", "bin", "esptool.py")):
+        if os.access(p, os.X_OK):
+            return p
+    return shutil.which("esptool") or shutil.which("esptool.py")
+
+
 def cmd_install(a):
     b = kb.path("bin")
     os.makedirs(b, exist_ok=True)
@@ -5192,6 +5345,8 @@ def sample_jobs(tmp, co, key):
     wav = os.path.join(tmp, "x.wav")
     open(wav, "wb").write(b"RIFF")
     mod = os.path.join(tmp, "mod.bin")
+    esp_img = os.path.join(tmp, "pigalarm.bin")
+    open(esp_img, "wb").write(b"\xff" * 0x2000 + b"\xe9" + b"\0" * 0x100)
     open(mod, "wb").write(b"\0" * 64)
     h = sha256
     base = dict(who="selftest", freq_mhz=440.850, minutes=10, checkout=co)
@@ -5403,6 +5558,16 @@ def sample_jobs(tmp, co, key):
         ("SoapyFang on a radio it has no board for", J("bad-soapyradio", {"do": "sim.soapyfang", "args": ["--radio", "k6", "--minutes", "30", "--image", img_plain, "--syms", wav]}, freq_mhz="bench", minutes=35), False),
         ("SoapyFang from another source", J("bad-soapysrc", {"do": "sim.soapyfang", "args": ["--minutes", "30", "--image", img_plain, "--syms", wav, "--source", "soapy:driver=plutosdr"]}, freq_mhz="bench", minutes=35), False),
         ("list the serial ports", J("ok-ports", {"do": "serial.list"}, freq_mhz="bench"), True),
+        ("ESP32 board: identify, boot log, whole-flash backup", J("ok-esp32", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.console", "usb": "1a86:55d3", "seconds": 20}, {"do": "esp32.backup", "usb": "1a86:55d3"}, freq_mhz="bench", minutes=40), True),
+        ("ESP32 board: flash a merged image after identify", J("ok-esp32flash", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.flash", "usb": "1a86:55d3", "image": esp_img, "sha256": h(esp_img)}, freq_mhz="bench", minutes=30), True),
+        ("ESP32 board: put a backup back", J("ok-esp32restore", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.flash", "usb": "1a86:55d3", "restore": "ok-esp32"}, freq_mhz="bench", minutes=30), True),
+        ("ESP32 flash with no identify first", J("bad-esp32noid", {"do": "esp32.flash", "usb": "1a86:55d3", "image": esp_img, "sha256": h(esp_img)}, freq_mhz="bench"), False),
+        ("ESP32 backup with no identify first", J("bad-esp32bk", {"do": "esp32.backup", "usb": "1a86:55d3"}, freq_mhz="bench"), False),
+        ("ESP32 step on the K6 cable's ids", J("bad-esp32k6", {"do": "esp32.identify", "usb": "067b:2303"}, freq_mhz="bench"), False),
+        ("ESP32 step naming a device", J("bad-esp32dev", {"do": "esp32.identify", "usb": "/dev/ttyACM1"}, freq_mhz="bench"), False),
+        ("ESP32 flash naming an image and a restore", J("bad-esp32both", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.flash", "usb": "1a86:55d3", "image": esp_img, "sha256": h(esp_img), "restore": "ok-esp32"}, freq_mhz="bench"), False),
+        ("ESP32 flash of an image whose sha256 differs", J("bad-esp32sha", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.flash", "usb": "1a86:55d3", "image": esp_img, "sha256": "0" * 64}, freq_mhz="bench"), False),
+        ("ESP32 console longer than its cap", J("bad-esp32con", {"do": "esp32.console", "usb": "1a86:55d3", "seconds": 600}, freq_mhz="bench"), False),
         ("UV-380 tap log decoded on hamlet", J("ok-dec", {"do": "decode", "args": [
             "uv380.tap", os.path.join(run_dir("ok-dec"), "uv380.log"), os.path.join(run_dir("ok-dec"), "tap.wav")]},
             freq_mhz="bench"), True),
@@ -5482,6 +5647,8 @@ def inbox_samples():
         ("a Mini trial staged from a pushed core", J("in-ministage", {"do": "mini.stage", "core": "job:core.bin", "sha256": "4" * 64, "commit": "ccfa9b7", "battery": "Jeff: full"}, freq_mhz="bench"), True),
         ("a Mini telemetry read and update-mode ping", J("in-minidiag", {"do": "mini.diag", "continue_on_error": True}, {"do": "mini.identify"}, freq_mhz="bench"), True),
         ("a Mini system image's report", J("in-minisys", {"do": "mini.system", "ask": "id"}, freq_mhz="bench"), True),
+        ("an ESP32 board's identify and backup", J("in-esp32", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.backup", "usb": "1a86:55d3"}, freq_mhz="bench", minutes=40), True),
+        ("an ESP32 board's flash of a pushed image", J("in-esp32flash", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.flash", "usb": "1a86:55d3", "image": "job:pigalarm.bin", "sha256": "5" * 64}, freq_mhz="bench"), True),
         ("a Mini system image's screen", J("in-minigrab", {"do": "mini.system", "ask": "grab"}, freq_mhz="bench"), True),
         ("a Mini RAM module, pushed built", J("in-minimod", {"do": "mini.system", "ask": "mod", "module": "job:hello.m5u", "sha256": "5" * 64}, freq_mhz="bench"), True),
         ("an RT-950 upload", J("in-rt950flash", {"do": "rt950.flash", "image": "ci-image/x.BTF", "sha256": "0" * 64, "cable": "1a86:7523"}, freq_mhz="bench"), False),
@@ -5568,6 +5735,8 @@ def cmd_selftest(a):
         say(None, f"rigctld: {e}")
     say(os.path.exists(os.path.join(aura_dir(), "tools", "flash.py")) or None, f"Aura flash.py in {aura_dir()} (k6.update)")
     say(os.path.exists(os.path.join(HERE, "k6-reset-trigger.sh")) or None, "k6-reset-trigger.sh beside the runner (k6.update)")
+    et = esptool_found()
+    say(bool(et) or None, f"esptool for the esp32.* steps: {et or 'not yet (the first esp32 step makes venvs/esp)'}")
     say(hasattr(kb, "GUARD_HZ") or False, "k6_bench.py beside the runner has channel claims")
     env = {"PATH": os.environ.get("PATH", "")}
     module_tools(env)
