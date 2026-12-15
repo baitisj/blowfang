@@ -1,12 +1,43 @@
 {
  "id": "pignus-live-1",
- "status": "running",
- "since": "2026-12-15T15:40:10Z",
+ "who": "pigstay",
+ "started": "2026-12-15T15:40:12Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T15:40:12Z",
+   "ended": "2026-12-15T15:40:13Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-15T15:40:13Z",
+   "ended": "2026-12-15T15:41:12Z",
+   "rc": 1,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc",
+ "head": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
+ "reason": "step 2 (mini.system): cancelled",
+ "ended": "2026-12-15T15:41:12Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "0a0b28d1c95d5b39a55c0e81bc4ceeca808dea4c",
   "path": "jobs/pignus-live-1"
  },
  "runner_commit": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
- "updated": "2026-12-15T15:40:10Z"
+ "updated": "2026-12-15T15:41:13Z"
 }
