@@ -1947,6 +1947,34 @@ def test_afsk_decoder_measures_a_capture(tmp_path):
     assert br.DECODERS["afsk"]["argv"][0] == "tools/bench_afsk.py"
 
 
+def test_pigfsk_decoder_reads_a_capture(tmp_path):
+    """the pigfsk decoder: bench_pigfsk.py IN.wav OUT.json on a made-up capture (noise, then a
+    carrier with one fast packet at 2500 Hz deviation over a 750 Hz-deviation 100 Hz CTCSS, as
+    modem.pigfsk sends it, then noise)"""
+    import json
+    import numpy as np
+    import soundfile as sf
+    sys.path.insert(0, REPO)
+    from modem import pigfsk
+    fs = 8000
+    rng = np.random.default_rng(0)
+    a, _ = pigfsk.transmission([pigfsk.payload_of("AG7EW PIG BENCH 1")], "fast", ident=False)
+    burst = a * 3250.0 / 5000.0                      # full scale: 5000 Hz deviation
+    quiet = rng.normal(0, 0.4, fs)
+    x = np.concatenate([quiet, burst + rng.normal(0, 0.01, len(burst)), quiet])
+    wav, out = tmp_path / "m.wav", tmp_path / "pig.json"
+    sf.write(str(wav), np.clip(x, -1, 1), fs, subtype="PCM_16")
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "bench_pigfsk.py"), str(wav), str(out)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and "packets=1" in r.stdout, r.stdout + r.stderr
+    o = json.loads(out.read_text())
+    assert [p["profile"] for p in o["packets"]] == ["fast"]
+    assert o["packets"][0]["payload"].rstrip() == "AG7EW PIG BENCH 1" and o["packets"][0]["ser"] == 0
+    assert 2200 < o["data_dev_hz"] < 2800 and abs(o["ctcss_hz"] - 100.0) < 1.0
+    assert 600 < o["ctcss_dev_hz"] < 900 and 9 < o["on_air_s"] < 12
+    assert br.DECODERS["pigfsk"]["argv"][0] == "tools/bench_pigfsk.py"
+
+
 def test_uv380_tap_decoder_writes_a_wav(tmp_path):
     """the uv380.tap decoder: bench_decode.py uv380tap LOG OUT.wav (seq gaps filled with silence)"""
     import wave

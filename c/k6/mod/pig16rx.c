@@ -1,0 +1,190 @@
+/* pig16rx: PigAlarm's 16-FSK receiver (modem/pigfsk.py, docs/pigfsk.md) on the K6, as a RAM or
+   SPI library module (Jeff 2026-12-15: "pigalarm ready to roll", no base flash).
+
+   It tunes to PIG_HZ (145.750 MHz: the cross-band repeater's output) with the wide filter, takes
+   the FM receiver's audio through PA11 (pa11adc.h, as chirpcap does), and runs pig16rx_core.h on
+   every sample until EXIT. A packet that decodes (CRC good) goes on the screen (its 30 bytes as
+   text, the time since the start and the Es/N0), lights the green LED, and is said on the serial
+   line:
+     pig16 start hz=145750000 n=640 sel=1
+     pig16 fs=7964 g=3                      (the measured sample rate and the input's shift)
+     pig16 ok t=123 snr=12 tries=3 pay=AG7EW PIG slow   0001 TEST
+     pig16 bad t=130 tries=4                (a sync that did not decode: a weak or false start)
+     pig16 end ok=2 tries=5
+   The sample rate is measured again every PIG_CAL samples (about 4 s) against the 100 us ticks
+   and the tones follow it; a block with a decode in it is not used. A decode (and its screen and
+   serial line) stops the sampling for tens of ms: that time goes into the receiver as silence,
+   so the symbols after it keep their places in time (a failed decode in the middle of a packet
+   costs part of a symbol, not the packet).
+
+   -D PIG_N=640 (slow, default), 320 (fast) or 1280 (slower): the sender's profile.
+   -D PIG_HZ=145750000.  -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
+   Nothing is transmitted. Returns the packets decoded, or -8 (scratch too small).
+   SPDX-License-Identifier: MIT */
+#define K6_MODULE_LEVEL 4
+#ifndef K6_MODULE_OPT
+#define K6_MODULE_OPT s
+#endif
+#include "../k6_mod.h"
+#include "k6ui.h"
+#include "micadc.h"
+#include "pa11adc.h"
+#include "pig16rx_core.h"
+#ifndef K6_NAME
+#define K6_NAME "PIG 16FSK"
+#endif
+K6_MODULE_NAME(K6_NAME);
+
+#ifndef PIG_HZ
+#define PIG_HZ 145750000u
+#endif
+#ifndef PIG_N
+#define PIG_N 640u
+#endif
+#ifndef RUN_S
+#define RUN_S 0u
+#endif
+#define PIG_CAL 32768u      /* samples a rate measurement: about 4.1 s, inside the 16-bit ticks' 6.5 s */
+#define PIG_FS0 7964u       /* chirpcap's rate on the radio (12-15), until the first measurement */
+#define AMP (1u << 2)
+#define SEL 1u
+#define TARGET 1500u        /* the hiss's mean size after the shift, as chirpcap; then / 16 */
+#define HOLD 3u
+#define W 200u
+
+static char *pput(char *p, const char *s) {
+  while (*s) *p++ = *s++;
+  *p = 0;
+  return p;
+}
+
+int k6_main(const k6_api_t *api) {
+  uint32_t moder = *(volatile uint32_t *)(PA11_GPIOA + PA11_MODER),
+           odr = *(volatile uint32_t *)(PA11_GPIOA + PA11_ODR) & (1u << PA11_PIN),
+           ospeed = *(volatile uint32_t *)(PA11_GPIOA + PA11_OSPEEDR),
+           amp = *(volatile uint32_t *)(MIC_GPIOB + PA11_ODR) & AMP, m_in = moder & ~(3u << (2 * PA11_PIN)),
+           room = 0, n = 0, g = 0, acc = 0, fs = PIG_FS0, t_cal, t0, led_ms = 0, lit = 0, owe = 0;
+  uint16_t r47 = api->fd_read(0x47), r48 = api->fd_read(0x48);
+  pr_t *s = (pr_t *)(((uint32_t)api->scratch(&room) + 3) & ~3u);
+  pa11_t c = {0, 0, 0, 0};
+  int32_t mean = 0;
+  int ret = 0, stall = 0;
+  ui_t u;
+  char line[64], *p;
+  if (room < sizeof(pr_t) + 8) return -8;
+  if (api->rx_hz() != PIG_HZ) api->tune(PIG_HZ, 1);
+  p = ui_dec(pput(line, "pig16 start hz="), PIG_HZ, 0);
+  p = ui_dec(pput(p, " n="), PIG_N, 0);
+  pput(p, " sel=1");
+  api->say(line);
+  ui_begin(&u, api, K6_NAME, "STARTING");
+  ui_mhz(pput(line, "LISTEN "), PIG_HZ);
+  ui_text(&u, 0, line);
+  ui_text(&u, 5, "EXIT: STOP");
+  api->fd_write(0x47, (uint16_t)((r47 & ~0x0F00u) | (SEL << 8)));
+  api->fd_write(0x48, (uint16_t)(r48 | 0x03F0u));
+  *(volatile uint32_t *)(MIC_GPIOB + MIC_BRR) = AMP;
+  *(volatile uint32_t *)(PA11_GPIOA + PA11_OSPEEDR) = ospeed | (3u << (2 * PA11_PIN));
+  pr_init(s, PIG_N, fs);
+  t_cal = api->ticks();
+  t0 = api->ms();
+  for (;;) {
+    int32_t y, d, x;
+    int r;
+    uint32_t tb = 0, z = owe != 0;
+    if (z) {                                     /* the time a decode took: silence in its place, */
+      owe--;                                     /* so the symbols after it keep their places */
+      r = pr_push(s, 0);
+      goto got;
+    }
+    y = (int32_t)pa11_sample(m_in, HOLD, W, &c) << 5;
+    n++;
+    if (n < 3) mean = y;
+    mean += (y - mean) >> 5;
+    d = (y - mean) >> 5;
+    if (n < 1100u) continue;                     /* the 1 uF coupling capacitor settles */
+    if (n < 1100u + 512u) {                      /* the hiss's size sets the shift */
+      acc += (uint32_t)(d < 0 ? -d : d);
+      if (n == 1100u + 511u) {
+        acc >>= 9;
+        while (g < 8u && (acc << g) < TARGET) g++;
+      }
+      continue;
+    }
+    x = (d << g) >> 4;
+    if (x > 2047) x = 2047;
+    if (x < -2047) x = -2047;
+    if (s->cand >= 0) tb = api->ticks() | 0x10000u;  /* a decode may follow: tens of ms */
+    r = pr_push(s, x);
+  got:
+    if (r) {
+      uint32_t t = pr_udiv(api->ms() - t0, 1000u);
+      stall = 1;
+      p = ui_dec(pput(line, r > 0 ? "pig16 ok t=" : "pig16 bad t="), t, 0);
+      if (r > 0) {
+        int i;
+        p = ui_sdec(pput(p, " snr="), s->snr_q8 >> 8);
+        p = ui_dec(pput(p, " tries="), s->tries, 0);
+        p = pput(p, " pay=");
+        for (i = 0; i < PR_PAYLOAD; i++) *p++ = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
+        *p = 0;
+        api->say(line);
+        /* the screen: the payload on two log lines, then the time and Es/N0 */
+        for (i = 0; i < 21; i++) line[i] = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
+        line[21] = 0;
+        ui_log(&u, line);
+        for (i = 21; i < PR_PAYLOAD; i++) line[i - 21] = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
+        p = ui_mmss(pput(line + PR_PAYLOAD - 21, " "), t);
+        ui_log(&u, line);
+        ui_dec(pput(line, "PACKETS "), s->good, 0);
+        ui_text(&u, 1, line);
+        ui_now(&u);
+        if (api->level >= 7) api->led(1);
+        lit = 1;
+        led_ms = api->ms();
+        ret++;
+      } else {
+        p = ui_dec(pput(p, " tries="), s->tries, 0);
+        api->say(line);
+      }
+      if (tb) owe = pr_udiv(((api->ticks() - tb) & 0xFFFFu) * fs, 10000u);  /* (100 us ticks) */
+    }
+    if (z) continue;
+    if ((n & 255u) == 0) {
+      if (u.on ? ui_key(&u) == 'X' : api->key_poll()) break;
+      if (lit && api->ms() - led_ms > 5000u) {
+        if (api->level >= 7) api->led(0);
+        lit = 0;
+      }
+      if (RUN_S && api->ms() - t0 >= RUN_S * 1000u) break;
+    }
+    if (((n - 1100u - 512u) & (PIG_CAL - 1u)) == 0) {  /* the rate again, from the 100 us ticks */
+      uint32_t t = api->ticks(), dt = (t - t_cal) & 0xFFFFu;
+      t_cal = t;
+      if (!stall && n > 1100u + 512u && dt > 30000u) {
+        fs = pr_udiv(PIG_CAL * 10000u, dt);
+        pr_set_fs(s, PIG_N, fs);
+        if (n < 1100u + 512u + 2u * PIG_CAL) {
+          p = ui_dec(pput(line, "pig16 fs="), fs, 0);
+          ui_dec(pput(p, " g="), g, 0);
+          api->say(line);
+          ui_text(&u, 1, "LISTENING");
+          ui_now(&u);
+        }
+      }
+      stall = 0;
+    }
+  }
+  if (api->level >= 7) api->led(0);
+  api->fd_write(0x47, r47);
+  api->fd_write(0x48, r48);
+  *(volatile uint32_t *)(PA11_GPIOA + PA11_MODER) = moder;
+  *(volatile uint32_t *)(PA11_GPIOA + PA11_OSPEEDR) = ospeed;
+  *(volatile uint32_t *)(PA11_GPIOA + PA11_BSRR) = odr ? 1u << PA11_PIN : 1u << (PA11_PIN + 16);
+  if (amp) *(volatile uint32_t *)(MIC_GPIOB + MIC_BSRR) = AMP;
+  p = ui_dec(pput(line, "pig16 end ok="), s->good, 0);
+  ui_dec(pput(p, " tries="), s->tries, 0);
+  api->say(line);
+  ui_end(&u, "STOPPED", 1);
+  return ret;
+}
