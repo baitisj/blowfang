@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-15T03:24:42Z",
+ "waiting": [
+  {
+   "id": "pigrx-1200-a1",
+   "who": "pigrx",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-15T03:33:57Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "module running",
   "since": "2026-12-15T00:55:09Z"
  },
- "updated": "2026-12-15T03:24:42Z"
+ "updated": "2026-12-15T03:33:57Z"
 }
