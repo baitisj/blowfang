@@ -1,0 +1,12 @@
+{
+ "id": "pignus-p4hb-1",
+ "status": "queued",
+ "queued": "2026-12-15T08:16:43Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "8c7edffb88461efbaf10ba07da5b3a9e982d724d",
+  "path": "jobs/pignus-p4hb-1"
+ },
+ "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "updated": "2026-12-15T08:16:43Z"
+}

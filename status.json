@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-15T08:15:40Z",
+ "waiting": [
+  {
+   "id": "pignus-p4hb-1",
+   "who": "pignus",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-15T08:16:43Z",
  "error": null,
  "update": null,
  "battery": {
@@ -52,5 +58,5 @@
   "last": "module running",
   "since": "2026-12-15T07:57:45Z"
  },
- "updated": "2026-12-15T08:15:40Z"
+ "updated": "2026-12-15T08:16:43Z"
 }
