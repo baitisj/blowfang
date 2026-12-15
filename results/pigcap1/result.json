@@ -1,12 +1,12 @@
 {
  "id": "pigcap1",
- "status": "queued",
- "queued": "2026-12-15T10:38:10Z",
+ "status": "running",
+ "since": "2026-12-15T10:44:46Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c3c7cfe75f0ede3875fd12ed703c19391a9ad818",
   "path": "jobs/pigcap1"
  },
  "runner_commit": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
- "updated": "2026-12-15T10:38:11Z"
+ "updated": "2026-12-15T10:44:46Z"
 }
