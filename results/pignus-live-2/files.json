@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "ece29c9f21dc7dfdde1c6187b8b76f32a4fc6a7db1530d75dde040879cd3cf41",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-live-2/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 880,
+  "sha256": "8754dc693ef714e9a8b84a5b2c5ad16d11ddeaa57fa96e1114c5439eba5dcae1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-live-2/mini-system.out"
+ }
+]
