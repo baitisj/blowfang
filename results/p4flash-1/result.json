@@ -1,12 +1,12 @@
 {
  "id": "p4flash-1",
- "status": "queued",
- "queued": "2026-12-15T20:48:31Z",
+ "status": "running",
+ "since": "2026-12-15T20:48:38Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "93db5ba6c4f1f1f5f48774146412bdfbd4028e37",
   "path": "jobs/p4flash-1"
  },
  "runner_commit": "c8b20c3a47f64ce3aee09560b12c89b3545956d2",
- "updated": "2026-12-15T20:48:31Z"
+ "updated": "2026-12-15T20:48:38Z"
 }
