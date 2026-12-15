@@ -42,8 +42,24 @@
    Build (inside blowfang, with this file, pigmsg.h and wheek.h copied to c/k6/mod/):
      python -m modem.k6 mod pigrx.wav c/k6/mod/pigrx.c --api-level 2 --key-file KEY
    SPDX-License-Identifier: MIT */
+#ifndef PIG_ARM
+#define PIG_ARM 0               /* 1: the bench's armed cable-out test (blowfang docs/armed-tests.md):
+                                   PIGALARM / ARMED / PULL CABLE / THEN ANY KEY, then AG7EW in Morse
+                                   at the K6's low power (the cue the job's `pluto cue` step hears
+                                   before it sends the alert), then it listens. Needs level 4 */
+#endif
+#ifndef PIG_ARM_WAIT_S
+#define PIG_ARM_WAIT_S 1800     /* the longest wait for the go */
+#endif
+#if PIG_ARM
+#define K6_MODULE_LEVEL 4
+#else
 #define K6_MODULE_LEVEL 2
+#endif
 #include "../k6_mod.h"
+#if PIG_ARM
+#include "arm_k6.h"
+#endif
 #include "minilink.h"
 #include "pigmsg.h"
 #include "wheek.h"
@@ -501,11 +517,31 @@ __attribute__((noinline)) static int run(const k6_api_t *api, pig_t *c) {
   return (int)c->n_rings;
 }
 
+#if PIG_ARM
+/* the go before it listens: -> 0, or -7 (no go: nothing was sent) */
+__attribute__((noinline)) static int pig_arm(const k6_api_t *api) {
+  arm_t a;
+  arm_cfg_t ac;
+  ac.name = "PIGALARM";
+  ac.wait_s = PIG_ARM_WAIT_S;
+  ac.hz = 0;                        /* stays on the pager's 440.850: the cue goes out there */
+  ac.dtmf = 1;
+  ac.clear_dbm = 0;                 /* sent over the cable: arms at once */
+  ac.cue = 1;
+  ac.cable_out = 1;
+  arm_init(&a, api);
+  return arm_go(&a, &ac) == ARM_NO ? -7 : 0;
+}
+#endif
+
 int k6_main(const k6_api_t *api) {
   pig_t st;
   if (rd(TIM_CR1) & 1) {
     api->say("pig: TIM1 busy");
     return -4;
   }
+#if PIG_ARM
+  if (pig_arm(api)) return -7;
+#endif
   return run(api, &st);
 }
