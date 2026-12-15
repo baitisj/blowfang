@@ -1,0 +1,18 @@
+{
+ "id": "pignus-ports-1",
+ "who": "pignus",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "serial.list"
+  },
+  {
+   "do": "serial.identify",
+   "args": [
+    "--save"
+   ],
+   "seconds": 30
+  }
+ ]
+}
