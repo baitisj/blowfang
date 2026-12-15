@@ -1,0 +1,89 @@
+2026-12-15T11:22:20Z job pigafsk-6 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff at b8b0325396ff6d28e12041f81fe5bb2b75388381, module sources /home/baitisj/blowfang-work/worktrees/src-56320295876f at 56320295876f6112bbca56c9ecffecbf69068c56
+2026-12-15T11:22:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T11:22:20Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=093 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=38330752 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T11:22:20Z   {
+2026-12-15T11:22:20Z    "bat": "740",
+2026-12-15T11:22:20Z    "batt_mv": 8047,
+2026-12-15T11:22:20Z    "batt_n8": 185,
+2026-12-15T11:22:20Z    "batt_raw": 740,
+2026-12-15T11:22:20Z    "bop": "245",
+2026-12-15T11:22:20Z    "build": 10,
+2026-12-15T11:22:20Z    "bus": "0A",
+2026-12-15T11:22:20Z    "cal": "1",
+2026-12-15T11:22:20Z    "dbm_est": -101,
+2026-12-15T11:22:20Z    "hz": "440850000",
+2026-12-15T11:22:20Z    "icrc": "5607",
+2026-12-15T11:22:20Z    "key": "FF",
+2026-12-15T11:22:20Z    "keys": "none",
+2026-12-15T11:22:20Z    "lcdfault": "0",
+2026-12-15T11:22:20Z    "lv": "093",
+2026-12-15T11:22:20Z    "mod": "2",
+2026-12-15T11:22:20Z    "mon": "0",
+2026-12-15T11:22:20Z    "ms": "38330752",
+2026-12-15T11:22:20Z    "mv": "8047",
+2026-12-15T11:22:20Z    "nor": "C46015",
+2026-12-15T11:22:20Z    "pa_most": 180,
+2026-12-15T11:22:20Z    "pam": "B4",
+2026-12-15T11:22:20Z    "ptt": "0",
+2026-12-15T11:22:20Z    "r30": "BFF1",
+2026-12-15T11:22:20Z    "rf": "4829",
+2026-12-15T11:22:20Z    "rf_chip_ok": true,
+2026-12-15T11:22:20Z    "spi": "41BB07FF",
+2026-12-15T11:22:20Z    "spi_id": "83760F",
+2026-12-15T11:22:20Z    "sq": "0",
+2026-12-15T11:22:20Z    "tkf": "0",
+2026-12-15T11:22:20Z    "tune": "1",
+2026-12-15T11:22:20Z    "tx_power_ok": 1,
+2026-12-15T11:22:20Z    "wd": "1C"
+2026-12-15T11:22:20Z   }
+2026-12-15T11:22:20Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=093 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=38330752 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T11:22:20Z step 1 (mini.system) rc=0
+2026-12-15T11:22:20Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-56320295876f/c/k6/mod/aprsgain2m.c -D RUN_MS=330000 -D APRS_HZ=440850000 -D DF_GAIN=0 --log /home/baitisj/blowfang-work/runs/queue/pigafsk-6/k6mod.log --seconds 400
+2026-12-15T11:22:22Z step 2 (mod.run) rc=0
+2026-12-15T11:22:22Z seen /aprs start/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-6/k6mod.log
+2026-12-15T11:22:22Z step 3 (wait) rc=0
+2026-12-15T11:22:22Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pigafsk-6/pigafsk.m5u 240
+2026-12-15T11:26:54Z      module 11:24:09.261: pig tx q=04 r=0
+2026-12-15T11:26:54Z      module 11:24:09.362: pig afsk w3=738/2408 tk=1 bits=649 ms=543
+2026-12-15T11:26:54Z      module 11:24:19.199: pig self
+2026-12-15T11:26:54Z      module 11:24:24.317: pig tx q=05 r=0
+2026-12-15T11:26:54Z      module 11:24:24.418: pig afsk w3=738/2408 tk=1 bits=632 ms=529
+2026-12-15T11:26:54Z      module 11:24:25.522: pig hb
+2026-12-15T11:26:54Z      module 11:24:34.256: pig self
+2026-12-15T11:26:54Z      module 11:24:39.476: pig tx q=06 r=0
+2026-12-15T11:26:54Z      module 11:24:39.577: pig afsk w3=738/2408 tk=1 bits=728 ms=610
+2026-12-15T11:26:54Z      module 11:24:49.415: pig self
+2026-12-15T11:26:54Z      module 11:24:54.535: pig tx q=07 r=0
+2026-12-15T11:26:54Z      module 11:24:54.636: pig afsk w3=738/2408 tk=1 bits=632 ms=529
+2026-12-15T11:26:54Z      module 11:25:04.473: pig self
+2026-12-15T11:26:54Z      module 11:25:09.593: pig tx q=08 r=0
+2026-12-15T11:26:54Z      module 11:25:09.794: pig afsk w3=738/2408 tk=1 bits=649 ms=543
+2026-12-15T11:26:54Z      module 11:25:19.529: pig self
+2026-12-15T11:26:54Z      module 11:25:24.651: pig tx q=09 r=0
+2026-12-15T11:26:54Z      module 11:25:24.851: pig afsk w3=738/2408 tk=1 bits=632 ms=529
+2026-12-15T11:26:54Z      module 11:25:25.554: pig hb
+2026-12-15T11:26:54Z      module 11:25:34.591: pig self
+2026-12-15T11:26:54Z      module 11:25:39.911: pig tx q=0a r=0
+2026-12-15T11:26:54Z      module 11:25:40.012: pig afsk w3=738/2408 tk=1 bits=728 ms=610
+2026-12-15T11:26:54Z      module 11:25:49.849: pig self
+2026-12-15T11:26:54Z      module 11:25:54.969: pig tx q=0b r=0
+2026-12-15T11:26:54Z      module 11:25:55.070: pig afsk w3=738/2408 tk=1 bits=633 ms=530
+2026-12-15T11:26:54Z      module 11:26:04.908: pig self
+2026-12-15T11:26:54Z      module 11:26:10.027: pig tx q=0c r=0
+2026-12-15T11:26:54Z      module 11:26:10.128: pig afsk w3=738/2408 tk=1 bits=649 ms=543
+2026-12-15T11:26:54Z      module 11:26:19.964: pig self
+2026-12-15T11:26:54Z      module 11:26:25.084: pig tx q=0d r=0
+2026-12-15T11:26:54Z      module 11:26:25.185: pig afsk w3=738/2408 tk=1 bits=633 ms=530
+2026-12-15T11:26:54Z      module 11:26:25.587: pig hb
+2026-12-15T11:26:54Z      module 11:26:35.024: pig self
+2026-12-15T11:26:54Z      module 11:26:40.346: pig tx q=0e r=0
+2026-12-15T11:26:54Z      module 11:26:40.446: pig afsk w3=738/2410 tk=1 bits=729 ms=611
+2026-12-15T11:26:54Z      module 11:26:50.286: pig self
+2026-12-15T11:26:54Z      module 11:26:53.799: pig end tx=14 err=0 rx=0 skip=0 lost=0
+2026-12-15T11:26:54Z      module 11:26:54.301: bt end rc=0 t=221791 posts=59 full=0 ev=33 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=6742 fail=0
+2026-12-15T11:26:54Z      module 11:26:54.302: nusimg end rc=0 conn=3 lines=5 rx=120 tx=6 lost=0
+2026-12-15T11:26:54Z   MODULE END 00000000 (53 lines of its own, 271.7 s with the upload)
+2026-12-15T11:26:54Z step 4 (mini.system) rc=0
+2026-12-15T11:27:52Z seen /MOD ret=/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-6/k6mod.log
+2026-12-15T11:27:52Z step 5 (wait) rc=0
+2026-12-15T11:27:52Z job pigafsk-6 done
