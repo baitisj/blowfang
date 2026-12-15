@@ -1,0 +1,63 @@
+{
+ "id": "pigafsk-4",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pigafsk.m5u",
+   "sha256": "805bd928f95fa2158c489c4bd14af422c9750b0a5d171e34ce48e6cd7bc28418",
+   "seconds": 200,
+   "timeout": 520,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "pig start",
+   "seconds": 420
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:m440.wav",
+    "--hz",
+    "440850000",
+    "--seconds",
+    "50",
+    "--wav-only",
+    "--wav-rate",
+    "48000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:r145.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "50",
+    "--gain",
+    "10",
+    "--wav-only",
+    "--wav-rate",
+    "48000"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "MOD ret=",
+   "seconds": 240
+  }
+ ]
+}
