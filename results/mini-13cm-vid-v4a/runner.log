@@ -44,3 +44,11 @@
 2026-12-15T00:08:37Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-07b7f78d1bad/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-v4a/datv_v4a.m5u 2350
 2026-12-15T00:08:39Z step 3 (mini.system) rc=0
 2026-12-15T00:09:57Z ARMED 2026-12-15T00:09:57Z: DATV waits for its go (key UP, DTMF 1)
+2026-12-15T00:12:34Z GO 2026-12-15T00:12:34Z by key after 157 s armed
+2026-12-15T00:12:34Z step 4 (arm) rc=0
+2026-12-15T00:12:35Z seen /datv ready/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-v4a/mini-system.out
+2026-12-15T00:12:35Z step 5 (wait) rc=0
+2026-12-15T00:12:35Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-07b7f78d1bad/tools/pluto_bench.py --as fstv --jeff-ok mini-13cm-vid-v4a datv --hz 2410000000 --gain 0 --amp 0.9 --hold 5 --seconds 120 --video /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-v4a/wacky-wabbit-6fps-1.npz
+outside 70 cm under Jeff's OK, job mini-13cm-vid-v4a: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB) since Jeff 2026-12-14 08:48Z ("Let's change the rules": the FSTV picture only reached a few inches at -10)
+datv: clip, OFDM+Golay+DXT1, 2976 frames of 40.32 ms, hold 5 (5.0 fps), 127.4 s on 2410000000 Hz (LO 2410000000.0), gain 0.0 dB, amp 0.9 (+5.1 dB), clip 2 x RMS, RF on
+start 00:12:36Z
