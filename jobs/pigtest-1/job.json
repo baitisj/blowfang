@@ -1,0 +1,32 @@
+{
+ "id": "pigtest-1",
+ "who": "pigstay",
+ "freq_mhz": 440.85,
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "ble.kiss",
+   "args": [
+    "link",
+    "run:ble.json",
+    "--service",
+    "nus",
+    "--addr",
+    "C2:46:4E:55:53:02",
+    "--frames",
+    "1",
+    "--every",
+    "20",
+    "--text",
+    "TEST TEMP=20.%02d THRESH=18.00 U=F",
+    "--expect",
+    "TX OK q=%02d",
+    "--after",
+    "30",
+    "--seconds",
+    "90"
+   ],
+   "continue_on_error": true
+  }
+ ]
+}
