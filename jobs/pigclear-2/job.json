@@ -1,0 +1,26 @@
+{
+ "id": "pigclear-2",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "pluto",
+   "args": [
+    "relay",
+    "job:clear.wav",
+    "--hz",
+    "440850000",
+    "--rx-hz",
+    "145750000",
+    "--gains=-30,-30,-30",
+    "--pause",
+    "25",
+    "--dev",
+    "4000",
+    "--out",
+    "relay.json"
+   ]
+  }
+ ]
+}
