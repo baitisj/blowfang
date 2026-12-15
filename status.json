@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "pig16mini2",
-   "who": "pigalarm",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "pig16mini2",
+  "who": "pigalarm",
+  "since": "2026-12-15T23:28:52Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-15T23:28:45Z",
  "error": null,
  "update": null,
@@ -56,5 +54,5 @@
   "last": "module running",
   "since": "2026-12-15T20:46:26Z"
  },
- "updated": "2026-12-15T23:28:45Z"
+ "updated": "2026-12-15T23:28:52Z"
 }
