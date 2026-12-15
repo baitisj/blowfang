@@ -1,0 +1,51 @@
+{
+ "id": "pigrx-1200-c2",
+ "who": "pigrx",
+ "freq_mhz": 440.85,
+ "minutes": 45,
+ "sources_commit": "75fd3d66a9ebf0029e992ae9c35f56be22175462",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigrx",
+    "PIG_ARM=1",
+    "PIG_ARM_DTMF=10",
+    "PIG_SECONDS=120"
+   ],
+   "seconds": 600,
+   "background": true
+  },
+  {
+   "do": "arm",
+   "file": "k6mod.log",
+   "until": "ready",
+   "ready_s": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cue",
+    "job:pig1200-s2.wav",
+    "--hz",
+    "440850000",
+    "--listen-hz",
+    "440850000",
+    "--wait-s",
+    "1700",
+    "--min-peak",
+    "45",
+    "--max-s",
+    "5",
+    "--gain",
+    "-30"
+   ],
+   "timeout": 1800
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  }
+ ]
+}
