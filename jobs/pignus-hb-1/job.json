@@ -1,0 +1,71 @@
+{
+ "id": "pignus-hb-1",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "sources_commit": "33660c105dc8ccdee4b1f4ebeee1434233157961",
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigrx",
+    "PIG_SECONDS=560",
+    "PIG_BENCH_QUIET_S=20"
+   ],
+   "seconds": 620,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig start",
+   "seconds": 90
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pignus-hb.m5u",
+   "sha256": "cc971f5dde8b3bfec195967ac299d8414bea8560ba46b9a694965cc48dab6f15",
+   "seconds": 640,
+   "timeout": 720,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "pig start",
+   "seconds": 300
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "seconds": 110,
+   "reset": false,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "pig link ok",
+   "seconds": 400,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "pig end",
+   "seconds": 700
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig end",
+   "seconds": 200
+  }
+ ]
+}
