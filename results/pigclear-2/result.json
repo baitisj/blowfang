@@ -1,12 +1,12 @@
 {
  "id": "pigclear-2",
- "status": "queued",
- "queued": "2026-12-15T20:21:31Z",
+ "status": "running",
+ "since": "2026-12-15T20:21:37Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "7262f44c0ae2bb996bf3a86700338af840610557",
   "path": "jobs/pigclear-2"
  },
  "runner_commit": "88d6b8ae042695a0df23ded87195a7dacc83f146",
- "updated": "2026-12-15T20:21:31Z"
+ "updated": "2026-12-15T20:21:37Z"
 }
