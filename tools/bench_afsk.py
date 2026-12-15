@@ -16,7 +16,10 @@ A burst is where the carrier is up (the discriminator's noise above 5 kHz quiete
   - the bit clock: the tone changes' best-fitting rate (1100-1300 baud), how well they sit on it
     (0 to 1: 1 is every change on one grid) and their scatter around it (us rms), and the runs
     shorter than 0.4 bit (glitches);
-  - the CTCSS (a tone at 60-260 Hz): its frequency and deviation.
+  - the CTCSS (a tone at 60-260 Hz): its frequency and deviation;
+  - in OUT.json only, the tone changes themselves ("changes_us": us from the burst's start, up to
+    MAX_CHANGES, and "first_space": whether the burst starts on the space), so the bits sent can be
+    read back and every change set against where it should have been.
 
 PigAlarm's stage 2 (the UV-5R Mini's AFSK through Jeff's cross-band repeater): the K6 read the
 Pluto's AFSK through it but none of the Mini's, even direct (pigafsk-6). Receive only; numpy and
@@ -35,6 +38,7 @@ MIN_BURST_S = 0.15
 MERGE_S = 0.03
 OVER_DB = 15.0
 MAX_BURSTS = 60
+MAX_CHANGES = 3000
 MARK = 1200.0
 SPACE = 2200.0
 
@@ -99,6 +103,8 @@ def tones(x, fs):
     }
     r["twist_db"] = (round(20 * np.log10(r["space_dev_hz"] / r["mark_dev_hz"]), 1)
                      if r["mark_dev_hz"] and r["space_dev_hz"] else None)
+    r["first_space"] = bool(hi[(mk | sp)][0]) if (mk | sp).any() else None
+    r["changes_us"] = [int(round(t * 1e6)) for t in ch[:MAX_CHANGES]]
     return r, ch
 
 
