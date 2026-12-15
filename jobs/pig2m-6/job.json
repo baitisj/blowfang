@@ -1,0 +1,138 @@
+{
+ "id": "pig2m-6",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 12,
+ "sources_commit": "33660c105dc8ccdee4b1f4ebeee1434233157961",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "aprsdfsk",
+    "APRS_HZ=145750000",
+    "RUN_MS=330000"
+   ],
+   "seconds": 390,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:flat3000.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "6000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:flat3000.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "6000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:flat4000.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "6000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:flat4000.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "6000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:flat5000.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "6000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:flat5000.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "6000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "MOD ret=",
+   "seconds": 390
+  }
+ ]
+}
