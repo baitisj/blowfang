@@ -26,6 +26,10 @@
  *   cdm bus n=200 us=NNNN                                 0x51 writes back to back: the time for 200
  *   cdm end rc=N ms=MS
  *
+ * One part alone (-D CD_ONE): one over, AG7EW, CD_ONE_MS of that part, AG7EW: -D CD_R51=0xA040 holds
+ * REG_51 there, -D CD_TOG_HZ=N toggles at N Hz (0: as fast as the bus, timed). For reading with
+ * the runner's pluto peaks / measure on a capture of that over alone, while the carrier decoder
+ * waits for its merge: the part's line stands out from the IDs' carrier.
  *   -D CD_PA=1        the amplifier's step (0: the chip's leak only; the image clamps it to the
  *                     radio's own low power and keys pa 0 only on a low battery)
  *   -D CD_HZ=440850000  -D CD_GLO=32 -D CD_GHI=96  -D CD_STEP_MS=400  -D CD_RATE_MS=800
@@ -59,6 +63,12 @@
 #endif
 #ifndef CD_GHI
 #define CD_GHI 96u
+#endif
+#ifndef CD_ONE_MS
+#define CD_ONE_MS 5000u
+#endif
+#if defined(CD_ONE) && !defined(CD_R51) && !defined(CD_TOG_HZ)
+#error "CD_ONE: give CD_R51 (a value held) or CD_TOG_HZ (a toggle, 0 = bus speed)"
 #endif
 #if CD_GLO > 127 || CD_GHI > 127
 #error "CD_GLO, CD_GHI: REG_51's gain is 7 bits"
@@ -213,7 +223,22 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   l[2] = "OVER 1";
   api->lines(l, 4);
 
+#ifdef CD_ONE
   if (!key(1) && !cw_id()) {
+    prime();
+#ifdef CD_TOG_HZ
+    seg(1, "tog");
+    if (!toggle(CD_TOG_HZ, CD_ONE_MS) && !CD_TOG_HZ) bus_time();
+    t_next = api->ticks();
+#else
+    hold51(1, "one", (uint16_t)(CD_R51), CD_ONE_MS);
+#endif
+    if (!stopped && !hold51(1, "home", 0, 200u)) cw_id();
+  }
+  if (0) {
+#else
+  if (!key(1) && !cw_id()) {
+#endif
     if (!hold51(1, "base", 0, CD_BASE_MS)) {
       prime();
       for (i = 0; i < 6u && !stopped; i++) hold51(1, gname[i], (uint16_t)(0xA000u | g[i]), CD_STEP_MS);
@@ -226,7 +251,11 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->fd_write(0x51, 0);
   api->fd_write(0x70, 0);
   api->tx_off();
+#ifdef CD_ONE
+  if (0) {
+#else
   if (!stopped) {
+#endif
     l[2] = "OVER 2";
     api->lines(l, 4);
     api->delay_us(300000u);
