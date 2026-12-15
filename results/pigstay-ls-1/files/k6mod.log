@@ -1,0 +1,36 @@
+14:55:26Z K6 CABLE run
+14:55:26Z K6 MOD run serial=1797346527 code=632 B at 0x20001094 stack=2972 B scratch=16032 B
+14:55:26Z K6 MOD say LIB 0 code=9717 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 1 code=5791 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 2 code=5743 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 3 code=7224 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 4 code=5323 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 5 code=3143 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 6 code=5618 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 7 code=11018 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 8 code=8288 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 9 code=2834 lvl=15 fl=0b PAGE
+14:55:26Z K6 MOD say LIB 10 code=5596 lvl=15 fl=0b PAGE
+14:55:26Z K6 MOD say LIB 11 code=5993 lvl=15 fl=0b PAGE
+14:55:26Z K6 MOD say LIB 12 code=3779 lvl=15 fl=0b PAGE
+14:55:26Z K6 MOD say LIB 13 code=7953 lvl=15 fl=05 CARDS
+14:55:26Z K6 MOD say LIB 14 code=4182 lvl=1 fl=05 CARDS
+14:55:26Z K6 MOD say LIB 15 code=8246 lvl=15 fl=05 CARDS
+14:55:26Z K6 MOD say LIB 16 code=4968 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 17 code=5784 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 18 code=9375 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 19 code=3679 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 20 code=9162 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 21 code=5910 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 22 code=4127 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 23 code=4728 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 24 code=3142 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 25 code=1348 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 26 code=2464 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 27 code=3534 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 28 code=3954 lvl=15 fl=09 -
+14:55:26Z K6 MOD say LIB 29 code=5246 lvl=15 fl=09 -
+14:55:27Z K6 MOD say LIB 30 code=2213 lvl=15 fl=09 -
+14:55:27Z K6 MOD say LIB 31 code=1508 lvl=15 fl=09 -
+14:55:27Z K6 MOD say LIB used=32 of 32
+14:55:27Z K6 MOD ret=32 (0x20) in 97 ms stack_free=516 B

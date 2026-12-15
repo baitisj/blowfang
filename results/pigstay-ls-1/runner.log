@@ -1,0 +1,66 @@
+2026-12-15T14:55:26Z job pigstay-ls-1 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737 at 29cf29bc5737dc7f0b9962fb020b4c8d8e227632
+2026-12-15T14:55:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/c/k6/mod/libls.c --log /home/baitisj/blowfang-work/runs/queue/pigstay-ls-1/k6mod.log --seconds 40
+  K6: K6 MOD say H 144.000 4717023 -69 a2809
+  K6: K6 MOD say T 144.000 n1 t4717 -69 d0 s
+  K6: K6 MOD say T 146.500 n23 t38 -71 d1
+  K6: K6 MOD say T 144.630 n1 t0 -67 d0
+  K6: K6 MOD say T 443.525 n42 t166 -84 d12
+  K6: K6 MOD say T 145.230 n2 t4 -70 d1
+  K6: K6 MOD say T 146.940 n22 t0 -77 d2
+  K6: K6 MOD say T 440.925 n55 t3 -92 d8
+  K6: K6 MOD say T 440.737 n10 t0 -94 d3
+  K6: K6 MOD say T 440.462 n1 t0 -95 d0
+  K6: K6 MOD say T 442.025 n2 t5 -76 d2
+  K6: K6 MOD say Z sw=1876 bins=1613820 ms=4719020 bps=341 hot=9
+  K6: K6 CAND band=ALL n=9 sweeps=1876 bins=1613820 ms=4719020
+  K6: K6 CAND 0 r 146610000 off=-600000 tone=0 call= score=5 overs=10 on=0 hi=-71 lo=-73 ids=0 skirts=0 fl=0
+  K6: K6 CAND 1 r 145230000 off=-600000 tone=1035 call= score=3 overs=2 on=4 hi=-70 lo=-71 ids=1 skirts=0 fl=0
+  K6: K6 CAND 2 ? 442825000 off=5000000 tone=1567 call= score=3 overs=1 on=0 hi=-86 lo=-86 ids=0 skirts=0 fl=0
+  K6: K6 CAND 3 ? 144630000 off=0 tone=0 call= score=0 overs=1 on=0 hi=-67 lo=-67 ids=0 skirts=0 fl=0
+  K6: K6 CAND 4 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=4717 hi=-69 lo=-69 ids=0 skirts=0 fl=16
+  K6: K6 CAND 5 r 440925000 off=5000000 tone=0 call= score=5 overs=14 on=1 hi=-88 lo=-91 ids=0 skirts=0 fl=224
+  K6: K6 CAND 6 r 442025000 off=5000000 tone=0 call=VE7RVA score=4 overs=2 on=5 hi=-75 lo=-77 ids=0 skirts=0 fl=96
+  K6: K6 CAND 7 r 443525000 off=5000000 tone=1365 call= score=2 overs=42 on=165 hi=-78 lo=-90 ids=4 skirts=0 fl=96
+  K6: K6 CAND 8 s 146500000 off=0 tone=0 call= score=1 overs=23 on=38 hi=-71 lo=-72 ids=2 skirts=0 fl=104
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (656 B image, serial 1797346527); reading its lines for 40 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797346527 code=632 B at 0x20001094 stack=2972 B scratch=16032 B
+  K6: K6 MOD say LIB 0 code=9717 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 1 code=5791 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 2 code=5743 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 3 code=7224 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 4 code=5323 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 5 code=3143 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 6 code=5618 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 7 code=11018 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 8 code=8288 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 9 code=2834 lvl=15 fl=0b PAGE
+  K6: K6 MOD say LIB 10 code=5596 lvl=15 fl=0b PAGE
+  K6: K6 MOD say LIB 11 code=5993 lvl=15 fl=0b PAGE
+  K6: K6 MOD say LIB 12 code=3779 lvl=15 fl=0b PAGE
+  K6: K6 MOD say LIB 13 code=7953 lvl=15 fl=05 CARDS
+  K6: K6 MOD say LIB 14 code=4182 lvl=1 fl=05 CARDS
+  K6: K6 MOD say LIB 15 code=8246 lvl=15 fl=05 CARDS
+  K6: K6 MOD say LIB 16 code=4968 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 17 code=5784 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 18 code=9375 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 19 code=3679 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 20 code=9162 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 21 code=5910 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 22 code=4127 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 23 code=4728 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 24 code=3142 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 25 code=1348 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 26 code=2464 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 27 code=3534 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 28 code=3954 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 29 code=5246 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 30 code=2213 lvl=15 fl=09 -
+  K6: K6 MOD say LIB 31 code=1508 lvl=15 fl=09 -
+  K6: K6 MOD say LIB used=32 of 32
+  K6: K6 MOD ret=32 (0x20) in 97 ms stack_free=516 B
+  K6: K6 EX quiet 60 s: EXPLORE
+2026-12-15T14:55:27Z step 1 (mod.run) rc=0
+2026-12-15T14:55:27Z job pigstay-ls-1 done
