@@ -5,6 +5,10 @@
    line for `python3 -m modem.chirp report` to decode. It answers one question: does the chip's
    own receiver keep a chirp alive below the FM threshold, as our model says?
 
+   -D CAP_HZ=hz listens there instead of the pager's frequency (wide filter) for as long as it runs:
+   pigcap (docs/pigfsk.md) records modem/pigfsk.py's 16-FSK on 145.750 MHz the same way, the Pluto
+   playing a cross-band repeater's 2 m output (Jeff 2026-12-15).
+
    SEL 1: the FM receiver's audio (chirpcap). LIN 1 (chirpcap_lin.c): AF select 4 with the mic ADC
    and TX DSP on while receiving (micadc.h), the channel's baseband before the FM demodulator.
 
@@ -217,6 +221,9 @@ int k6_main(const k6_api_t *api) {
   slot_t s = {0, 0, 0, 0, 0};
   int ret = 0, fl = -160, th = CUE_DBM;
   if (room < 2048) return -8;
+#ifdef CAP_HZ
+  if (CAP_HZ != api->rx_hz()) api->tune(CAP_HZ, 1); /* another channel (pigcap: a repeater's 2 m output) */
+#endif
   bytes = room - 68;
   if (bytes > CAP_BYTES) bytes = CAP_BYTES;
   bytes -= bytes % LINE;

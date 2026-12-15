@@ -28,6 +28,11 @@ docs/pluto-bench.md has the bench notes.
          [--rx-gain 20] [--dev 3250]                a discriminator WAV beside N.json (stays on hamlet), the
                                                     repeater's carrier share and what decoded (modem/pigfsk.py);
                                                     gains under -89.75 dB go digital, the signal 250 kHz off the LO
+  python3 tools/pluto_bench.py pigcap --hz F       the 16-FSK (modem/pigfsk.py) into the K6's own receiver: once
+         --follow LOG [--gain -76] [--out P]        chirpcap (-D CAP_HZ=F -D SLOTS=39) says "chirp ready", the cue ID,
+         [--profile fast] [--rounds 3]              then a burst a slot at 0 to -44 dB under --gain and silent slots;
+                                                    --out: the K6's lines in parts and the report (Es/N0, symbol
+                                                    errors, the K6's RSSI a step) in P.json
   python3 tools/pluto_bench.py rx OUT [--hz F]      capture, TX down: OUT.cf32 = complex64 at 240 kHz
          [--seconds 10] [--gain 30]                 (beside it OUT.cf32.json: frequency, rate, xo),
                                                     OUT.wav = the FM discriminator, flat, 48 kHz,
@@ -624,6 +629,76 @@ def chirp_read(log, out, wait_s=120.0):
             f.write(t)
     try:
         chirp.main(["report"] + [f"{out}-{i:02d}.txt" for i in range(len(parts))] + ["--json", out + ".json"])
+    except Exception as e:                  # the transmission went out: a reader bug is not the run's
+        print(f"report failed: {e!r}", flush=True)
+
+
+# ---- pigcap: the 16-FSK into the K6's own receiver (c/k6/mod/chirpcap.c -D CAP_HZ) ----
+PIGCAP_CUE_LEVEL = 2.0      # the opening and closing IDs: 6 dB over the base level, the K6's cue
+
+
+def pigcap_plan(profile="fast", rounds=None):
+    """the whole transmission -> (track Hz, level, seconds from the start to slot 0, segs): the
+    opening ID (the K6's cue: its end starts the grid), the lead with the Pluto silent, the slots
+    (modem/pigfsk.py cap_track), the closing ID"""
+    from modem import pigfsk
+    track, level, segs = pigfsk.cap_track(profile, rounds or pigfsk.CAP_ROUNDS, FS_TRACK)
+    ident = id_track()
+    cue = np.full(len(ident), PIGCAP_CUE_LEVEL)
+    lead = np.zeros(int(round(pigfsk.CAP_LEAD_S * FS_TRACK)))
+    full = np.concatenate([ident, lead, track, ident])
+    lev = np.concatenate([cue, lead, level, cue])
+    return full, lev, (len(ident) + len(lead)) / FS_TRACK, segs
+
+
+def cmd_pigcap(a):
+    """pigcap (docs/pigfsk.md): once the K6's chirpcap (built with -D CAP_HZ, -D SLOTS to match)
+    says "chirp ready", modem/pigfsk.py's 16-FSK on its grid, a burst a slot at a ladder of levels
+    under --gain, on --hz (the Pluto playing a repeater's 2 m output); then the K6's lines in parts
+    and the report (Es/N0, symbol errors and the K6's RSSI a step) in --out"""
+    from modem import pigfsk
+    full, lev, s0, segs = pigcap_plan(a.profile, a.rounds)
+    lo = check_tx(a.hz, a.offset_hz, a.gain, a.if_hz)
+    if len(full) / FS_TRACK > 600:
+        raise SystemExit(f"pigcap: {len(full) / FS_TRACK:.0f} s is too long for one send")
+    print(f"pigcap {a.profile}: {len(segs)} slots of {pigfsk.CAP_SLOT_S:g} s, steps {pigfsk.CAP_STEPS[0]} to"
+          f" {pigfsk.CAP_STEPS[-1]} dB and silent, {len(full) / FS_TRACK:.1f} s on {a.hz} Hz (LO {lo},"
+          f" IF {a.if_hz:+.0f} Hz), gain {a.gain} dB, {'RF OFF (rehearsal)' if a.rf_off else 'RF on'}", flush=True)
+    if a.follow:
+        print(f"waiting for 'chirp ready' in {a.follow} ...", flush=True)
+        seen, ln = follow(a.follow, "say chirp ready", a.wait_s, from_start=True)
+        print(f"{time.strftime('%H:%M:%S', time.gmtime(seen))}Z {ln.strip()}", flush=True)
+    import k6_bench as kb
+    with kb.ptt_lock():
+        setup(a.rate, tx_hz=lo, gain=a.gain, uri=a.uri)
+        print(f"start {time.strftime('%H:%M:%S', time.gmtime())}Z; slot 0 {s0:.1f} s after", flush=True)
+        secs, took = stream(full, a.rate, a.uri, rf=not a.rf_off, what="pigcap", level=lev, if_hz=a.if_hz, hz=a.hz)
+    print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
+          f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, the grid slipped'})")
+    if a.follow and a.out:
+        pigcap_read(a.follow, a.out, a.profile, a.rounds)
+
+
+def pigcap_read(log, out, profile, rounds, wait_s=120.0):
+    """after the run: the K6's lines in parts (OUT-00.txt ..., each under the inbox's 512 KB) and
+    the report (printed, and OUT.json)"""
+    from modem import chirp, pigfsk
+    try:
+        follow(log, "say chirp done", wait_s, from_start=True)
+    except SystemExit as e:
+        print(f"{e}: reading what there is", flush=True)
+    with open(log, errors="replace") as f:
+        text = f.read()
+    parts = chirp.split(text.splitlines())
+    for i, t in enumerate(parts):
+        with open(f"{out}-{i:02d}.txt", "w") as f:
+            f.write(t)
+    try:
+        _, caps = chirp.captures(chirp.say_lines(text))
+        rep = pigfsk.cap_report(caps, profile, rounds or pigfsk.CAP_ROUNDS)
+        print(pigfsk.cap_table(rep), flush=True)
+        with open(out + ".json", "w") as f:
+            json.dump(rep, f, indent=1)
     except Exception as e:                  # the transmission went out: a reader bug is not the run's
         print(f"report failed: {e!r}", flush=True)
 
@@ -2178,6 +2253,15 @@ def main(argv=None):
                     " (PREFIX-00.txt ...) and the report (PREFIX.json)")
     tx_args(cp)
     cp.set_defaults(gain=-70.0)            # modem.chirp.BASE_GAIN
+    pc = sub.add_parser("pigcap", help="pigcap: the 16-FSK on chirpcap's grid at a ladder of levels (docs/pigfsk.md)")
+    pc.add_argument("--hz", type=int, required=True, help="where the K6 listens (chirpcap -D CAP_HZ)")
+    pc.add_argument("--profile", default="fast", choices=("fast", "slow", "slower"))
+    pc.add_argument("--rounds", type=int, default=None, help="rounds of the steps (3: chirpcap -D SLOTS=39)")
+    pc.add_argument("--follow", metavar="LOG", help="the K6's log: start once it says 'chirp ready'")
+    pc.add_argument("--wait-s", type=float, default=300.0)
+    pc.add_argument("--out", help="--follow: the K6's lines as OUT-NN.txt and the report OUT.json")
+    pc.add_argument("--if-hz", type=float, default=SWEEP_IF, help="the signal this far above the TX LO")
+    tx_args(pc)
     fp = sub.add_parser("ft8", help="the receive-only FT8 sweep for c/k6/mod/ft8sweep.c (modem/ft8sweep.py)")
     fp.add_argument("--rounds", type=int, default=None, help="rounds of each block (default modem.ft8sweep's)")
     fp.add_argument("--follow", metavar="LOG", help="start once the K6 logger's file has 'ft8wf gain'")
@@ -2225,6 +2309,7 @@ def main(argv=None):
         "fstv": cmd_fstv,
         "datv": cmd_datv,
         "relay": cmd_relay,
+        "pigcap": cmd_pigcap,
     }[a.cmd](a)
 
 
