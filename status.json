@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "pigrelay-1",
-  "who": "pigstay",
-  "since": "2026-12-15T15:54:46Z"
- },
+ "running": null,
  "waiting": [],
  "last_poll": "2026-12-15T15:54:39Z",
  "error": null,
@@ -54,5 +50,5 @@
   "last": "module running",
   "since": "2026-12-15T15:41:30Z"
  },
- "updated": "2026-12-15T15:54:46Z"
+ "updated": "2026-12-15T15:55:09Z"
 }

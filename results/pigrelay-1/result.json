@@ -1,12 +1,32 @@
 {
  "id": "pigrelay-1",
- "status": "running",
- "since": "2026-12-15T15:54:46Z",
+ "who": "pigstay",
+ "started": "2026-12-15T15:54:47Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "pluto",
+   "started": "2026-12-15T15:54:47Z",
+   "ended": "2026-12-15T15:55:09Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "decode",
+   "started": "2026-12-15T15:55:09Z",
+   "ended": "2026-12-15T15:55:09Z",
+   "rc": 2
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc",
+ "head": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
+ "ended": "2026-12-15T15:55:09Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "1bcb7ffe2f7e928b78aba1ab1d9090b2dafccbfe",
   "path": "jobs/pigrelay-1"
  },
  "runner_commit": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
- "updated": "2026-12-15T15:54:46Z"
+ "updated": "2026-12-15T15:55:09Z"
 }

@@ -1,0 +1,17 @@
+[
+ {
+  "name": "relay.json",
+  "bytes": 602,
+  "sha256": "8498b8b60b67d5268faaf226720913bf91853d82db8e1a91b5dcca1783885643",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrelay-1/relay.json"
+ },
+ {
+  "name": "relay-00.wav",
+  "bytes": 292524,
+  "sha256": "7fa6fecaee8f308b212e7b6a8b830af9ab278590c6bd43f450b230f9f5a47489",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrelay-1/relay-00.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
