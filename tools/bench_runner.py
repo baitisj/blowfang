@@ -280,6 +280,10 @@ RT950_KEYS_MAX = 60
 RT950_LISTEN_MAX_S = 600          # rt950.listen: SURF's "bat" line comes every 10 s, "diag" every 2 s
 # ESP32 boards (tools/bench_esp32.py, docs/bench-runner.md "ESP32 boards"): the PigAlarm P4 first
 ESP32_CONSOLE_MAX_S = 120
+# esp32.console "send": lines written to the board's console (Jeff 2026-12-15: PigAlarm's
+# "pig thresh C"); bench_esp32.py checks the same
+ESP32_SEND_MAX = 4
+ESP32_SEND_RE = re.compile(r"[A-Za-z0-9 =.,_:+-]{1,48}")
 ESP32_BAUDS = (
     115200,
     230400,
@@ -1960,6 +1964,15 @@ def check_esp32(job, step, rs, what, problems):
             problems.append(f"{what}: seconds 1..{ESP32_CONSOLE_MAX_S}")
         if "reset" in step and not isinstance(step["reset"], bool):
             problems.append(f"{what}: reset: true (default: the boot log) or false (read only)")
+        if "send" in step:
+            snd = step["send"]
+            if not (isinstance(snd, list) and 1 <= len(snd) <= ESP32_SEND_MAX
+                    and all(isinstance(x, str) and ESP32_SEND_RE.fullmatch(x) for x in snd)):
+                problems.append(f"{what}: send: 1..{ESP32_SEND_MAX} lines of plain text (letters, digits, spaces,"
+                                " = . , _ : + -), 48 characters at most")
+            after = step.get("send_after", 2)
+            if not isinstance(after, (int, float)) or isinstance(after, bool) or not 0 <= after < (sec if isinstance(sec, (int, float)) else 0):
+                problems.append(f"{what}: send_after: seconds into the step, under seconds")
     if do in ("esp32.backup", "esp32.flash") and step.get("baud", 921600) not in ESP32_BAUDS:
         problems.append(f"{what}: baud one of {', '.join(map(str, ESP32_BAUDS))}")
     if do == "esp32.flash":
@@ -2015,6 +2028,10 @@ def esp32_command(job, step, rd):
     argv = [py(), os.path.join(co, "tools", "bench_esp32.py"), do, "--port", esp32_port(step["usb"]), "--out", rd]
     if do == "console":
         argv += ["--seconds", f"{step.get('seconds', 20):g}"] + ([] if step.get("reset", True) else ["--no-reset"])
+        for line in step.get("send", []):
+            argv += ["--send", line]
+        if step.get("send"):
+            argv += ["--send-after", f"{step.get('send_after', 2):g}"]
     if do in ("backup", "flash"):
         argv += ["--state", esp32_state(), "--baud", str(step.get("baud", 921600))]
     if do == "backup":
@@ -5679,6 +5696,12 @@ def sample_jobs(tmp, co, key):
         ("ESP32 step naming a device", J("bad-esp32dev", {"do": "esp32.identify", "usb": "/dev/ttyACM1"}, freq_mhz="bench"), False),
         ("ESP32 flash naming an image and a restore", J("bad-esp32both", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.flash", "usb": "1a86:55d3", "image": esp_img, "sha256": h(esp_img), "restore": "ok-esp32"}, freq_mhz="bench"), False),
         ("ESP32 flash of an image whose sha256 differs", J("bad-esp32sha", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.flash", "usb": "1a86:55d3", "image": esp_img, "sha256": "0" * 64}, freq_mhz="bench"), False),
+        ("ESP32 console with a line for PigAlarm",
+         J("ok-esp32send", {"do": "esp32.console", "usb": "1a86:55d3", "reset": False, "seconds": 20,
+                            "send": ["pig thresh 12.5", "pig show"]}, freq_mhz="bench"), True),
+        ("ESP32 console line with a control byte",
+         J("bad-esp32send", {"do": "esp32.console", "usb": "1a86:55d3", "seconds": 20, "send": ["pig\x1bx"]},
+           freq_mhz="bench"), False),
         ("ESP32 console longer than its cap", J("bad-esp32con", {"do": "esp32.console", "usb": "1a86:55d3", "seconds": 600}, freq_mhz="bench"), False),
         ("UV-380 tap log decoded on hamlet", J("ok-dec", {"do": "decode", "args": [
             "uv380.tap", os.path.join(run_dir("ok-dec"), "uv380.log"), os.path.join(run_dir("ok-dec"), "tap.wav")]},

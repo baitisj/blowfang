@@ -182,3 +182,34 @@ def test_console_reads_and_masks(fake, monkeypatch):
     assert be.main(["console", "--port", fake["port"], "--out", fake["out"], "--seconds", "1"]) == 0
     text = open(os.path.join(fake["out"], "console.txt")).read()
     assert "ESP-IDF v5.5.1" in text and MAC not in text
+
+
+def test_console_sends_lines(fake, monkeypatch):
+    import socket
+    ours, board = socket.socketpair()
+    board.sendall(b"I (25) boot: ESP-IDF v5.5.1\r\n")
+    monkeypatch.setattr(be, "open_raw", lambda port, baud=115200: os.dup(ours.fileno()))
+    monkeypatch.setattr(be, "set_lines", lambda *a, **k: None)
+    monkeypatch.setattr(be, "SEND_GAP_S", 0.1)
+    args = ["console", "--port", fake["port"], "--out", fake["out"], "--seconds", "1",
+            "--no-reset", "--send-after", "0.1", "--send", "pig show", "--send", "pig thresh 11.0"]
+    assert be.main(args) == 0
+    board.setblocking(False)
+    assert board.recv(4096) == b"pig show\r\npig thresh 11.0\r\n"
+
+
+@pytest.mark.parametrize("bad", [
+    "pig\x1bthresh",
+    "pig; reboot",
+    "x" * 49,
+])
+def test_console_refuses_odd_lines(fake, bad):
+    assert be.main(["console", "--port", fake["port"], "--out", fake["out"], "--seconds", "1",
+                    "--send", bad]) == 2
+
+
+def test_console_refuses_too_many_lines(fake):
+    sends = []
+    for i in range(be.SEND_MAX + 1):
+        sends += ["--send", f"pig show {i}"]
+    assert be.main(["console", "--port", fake["port"], "--out", fake["out"], "--seconds", "1"] + sends) == 2
