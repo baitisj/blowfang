@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "pigafsk-5",
-   "who": "pignus",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "pigafsk-5",
+  "who": "pignus",
+  "since": "2026-12-15T11:12:09Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-15T11:11:50Z",
  "error": null,
  "update": null,
@@ -58,5 +56,5 @@
   "last": "busy",
   "since": "2026-12-15T10:30:53Z"
  },
- "updated": "2026-12-15T11:12:05Z"
+ "updated": "2026-12-15T11:12:09Z"
 }
