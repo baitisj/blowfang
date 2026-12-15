@@ -1,0 +1,21 @@
+{
+ "id": "pignus-live-2",
+ "who": "pigstay",
+ "freq_mhz": 440.85,
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pignus.m5u",
+   "sha256": "6510c11f82a1d34a50834986bd5a90a50c98e850bde9b3db37342e7ef36c8856",
+   "expect": "running",
+   "seconds": 90,
+   "timeout": 520
+  }
+ ]
+}
