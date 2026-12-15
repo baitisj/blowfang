@@ -1,0 +1,42 @@
+   module 23:28:54.859: pig end tx=11 err=0 rx=0 skip=0 lost=0
+   module 23:28:56.165: bt end rc=0 t=9479744 posts=349 full=0 ev=355 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=323532 fail=0
+   module 23:28:56.265: nusimg end rc=0 conn=1 lines=170 rx=4047 tx=6 lost=0
+MODULE END 00000000 (stopped; 3 lines of its own, 1.5 s)
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=090 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=81927598 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -102,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "090",
+ "mod": "2",
+ "mon": "0",
+ "ms": "81927598",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module pig16tx_pa0.m5u: 2376 bytes, serial 6B21CD38, 27 lines
+NO MODULE RUN: the radio will not take BFML 0948: BFSY 10 ml 00000 no
