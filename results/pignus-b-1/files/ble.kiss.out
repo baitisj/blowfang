@@ -1,0 +1,12 @@
+05:07:42.022 waiting for /pig start/ in mini-system.out
+05:08:33.071 connected (link 1)
+05:08:33.158 sent |ALERT TEMP=1.01 THRESH=2.00|
+05:08:33.245 notification 1: 20 B |TX q=01 PIG ALERT TE|
+05:08:33.246 notification 2: 20 B |MP=1.01 THRESH=2.00.|
+05:08:38.916 notification 3: 11 B |TX OK q=01.|
+05:08:58.235 sent |ALERT TEMP=1.02 THRESH=2.00|
+05:08:58.311 notification 4: 20 B |TX q=02 PIG ALERT TE|
+05:08:58.311 notification 5: 20 B |MP=1.02 THRESH=2.00.|
+05:09:03.981 notification 6: 11 B |TX OK q=02.|
+05:09:04.004 disconnecting
+05:09:21.146 PASS: 2 of 2 answers came back, on one link

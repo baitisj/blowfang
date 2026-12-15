@@ -1,12 +1,99 @@
 {
  "id": "pignus-b-1",
- "status": "running",
- "since": "2026-12-15T05:07:34Z",
+ "who": "pignus",
+ "started": "2026-12-15T05:07:39Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T05:07:39Z",
+   "ended": "2026-12-15T05:07:39Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-15T05:07:39Z",
+   "ended": "2026-12-15T05:07:41Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T05:07:41Z",
+   "ended": "2026-12-15T05:07:41Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "ble.kiss",
+   "started": "2026-12-15T05:07:41Z",
+   "ended": "2026-12-15T05:07:43Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-15T05:07:43Z",
+   "ended": "2026-12-15T05:10:56Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-15T05:10:56Z",
+   "ended": "2026-12-15T05:10:56Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-15T05:10:56Z",
+   "ended": "2026-12-15T05:11:16Z",
+   "rc": 1,
+   "why": "no /pig ring ALERT/ in /home/baitisj/blowfang-work/runs/queue/pignus-b-1/k6mod.log"
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-15T05:11:16Z",
+   "ended": "2026-12-15T05:11:41Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-15T05:11:41Z",
+   "ended": "2026-12-15T05:11:41Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a",
+ "head": "4a9068b2579a1b95559660dda840eef26f563794",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-444488df6801",
+ "sources_head": "444488df68015a797e9ec0a80bd3a10da29fb1fe",
+ "ended": "2026-12-15T05:11:41Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "aae51e0a47245540c1630828932ef9fd99f3beb9",
   "path": "jobs/pignus-b-1"
  },
  "runner_commit": "4a9068b2579a1b95559660dda840eef26f563794",
- "updated": "2026-12-15T05:07:34Z"
+ "updated": "2026-12-15T05:11:52Z"
 }
