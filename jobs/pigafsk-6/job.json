@@ -1,0 +1,45 @@
+{
+ "id": "pigafsk-6",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 12,
+ "sources_commit": "56320295876f6112bbca56c9ecffecbf69068c56",
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "aprsgain2m",
+    "RUN_MS=330000",
+    "APRS_HZ=440850000",
+    "DF_GAIN=0"
+   ],
+   "seconds": 400,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "aprs start",
+   "seconds": 90
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pigafsk.m5u",
+   "sha256": "2a4b9c50a8859b5ab4b543c97a4c8c41b97636e766b293b1b91f39396f2b5e1f",
+   "seconds": 240,
+   "timeout": 520
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "MOD ret=",
+   "seconds": 400
+  }
+ ]
+}
