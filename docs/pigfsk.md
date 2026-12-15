@@ -1,0 +1,106 @@
+# pigfsk: a repeater-proof, weak-signal 16-FSK for PigAlarm
+
+PigAlarm's alerts are short (about 30 bytes, e.g. `ALERT TEMP=1.07 THRESH=2.00`) and have to
+reach the house through an ordinary FM voice repeater, from a transmitter that may be barely
+reaching it. `modem/pigfsk.py` is the mode, `sim/fmrepeater.py` the channel model it was sized
+on, and `tools/pluto_bench.py relay` the bench test through a real cross-band repeater
+(440.850 MHz PL 100 Hz in, 145.750 MHz out).
+
+## Why audio FSK, and why slow
+
+- **Everything is audio.** A voice repeater only promises to pass speech: its discriminator,
+  de-emphasis, PL high-pass (about 300 Hz), 3 kHz low-pass, pre-emphasis and deviation limiter
+  all carry an audio tone between 500 Hz and 2.5 kHz. Chip FSK (1200-6347 baud, DC-coupled) does
+  not survive the PL filter, and the repeater's audio chain is not a data path.
+- **No carrier to find.** An audio tone keeps its exact frequency through any number of FM hops:
+  a transmitter's carrier offset only moves the discriminator's DC. The receiver only has to find
+  the timing, so tones can sit one baud apart and the detector can be a plain DFT bin per tone.
+- **The uplink's FM threshold sets the floor.** The downlink is strong. What kills a weak uplink
+  is the repeater receiver going below its FM threshold: the discriminator's output turns into
+  clicks (impulses with a flat spectrum) and the wanted audio is suppressed. A long symbol
+  averages many clicks, so a slow tone mode keeps decoding well under the threshold, where speech
+  and fast data have long gone. Below threshold the gains shrink fast (see the results), so there
+  is no point going slower than a few baud.
+- **Low tones.** Above threshold the discriminator's noise rises with frequency (6 dB less noise
+  at 600 Hz than at 1200 Hz), and below threshold it is flat, so the tones sit low, 600 Hz up,
+  and inside one octave so a limiter's 2nd and 3rd harmonics fall outside the set.
+- **PL under the data.** The repeater opens on PL 100 Hz, so the transmission carries it all the
+  way (750 Hz deviation, a little hotter than usual, to keep the tone squelch open longer).
+
+## The packet
+
+| | |
+|---|---|
+| payload | 30 bytes, then CRC-16/CCITT-FALSE: 256 bits |
+| code | tail-biting K=7 rate 1/3 (133, 171, 165; `modem/fec.py`): 768 coded bits, no tail |
+| interleave | coded bit *i* to slot *i* x 467 mod 768, 4 bits a symbol, Gray coded |
+| frame | C16, 96 data, C16, 96 data, C16 = 240 symbols (C16: the order-16 Welch-Costas array, 3^i mod 17 - 1) |
+| tones | 16, phase continuous, F0 = 600 Hz, one baud apart |
+| on air | PL lead 1 s, MCW AG7EW, the packet(s), MCW AG7EW, all over PL; data 2500 Hz, PL 750 Hz deviation (`--dev 3250`) |
+
+| profile | samples a symbol (8 kHz) | baud | tones | one packet |
+|---|---|---|---|---|
+| fast | 320 | 25 | 600-975 Hz | 9.6 s |
+| slow | 640 | 12.5 | 600-787 Hz | 19.2 s |
+| slower | 1280 | 6.25 | 600-694 Hz | 38.4 s |
+
+The receiver bandpasses the tone set, takes the 16 tones' energies every 1/8 symbol, scores each
+start on the three Costas arrays (each sync symbol's Costas tone as a share of that symbol's
+energy, so a click that lights every tone scores nothing), and for the best starts refines the
+timing to 1/32 symbol, normalises each tone by its own median over the data symbols, estimates
+the symbol SNR from the sync tones, and turns the energies into bit LLRs with the noncoherent
+likelihood log I0(2 sqrt(snr e)), then Viterbi and the CRC. Every tone a transmitter needs is
+one frequency at a time, so a BK4819/BK4829 radio can send it with its tone generator (REG_71,
+as `ft8tx` does) while its CTCSS generator sends the PL.
+
+```
+python3 -m modem.pigfsk wav OUT.wav --profile slow --text "ALERT TEMP=1.07 THRESH=2.00"
+python3 -m modem.pigfsk decode IN.wav --profile slow
+```
+
+## Model results (2026-12-15)
+
+`python3 -m sim.fmrepeater sweep --profile P --cnr=... --trials N`: complex noise ahead of a
+12 kHz IF filter and a limiter-discriminator (so the clicks are real), then the repeater's audio
+chain, a clean downlink. CNR is in the repeater's IF bandwidth; dBm assumes a 7 dB noise figure
+(-126 dBm at CNR 0 dB). A typical "0.2 uV for 12 dB SINAD" receiver is near CNR +5 dB here.
+
+| profile | decodes every packet down to | last partial | PL tone over noise there |
+|---|---|---|---|
+| fast (9.6 s) | CNR -4.5 dB (-131 dBm) | -5.5 dB | ~8 dB |
+| slow (19.2 s) | CNR -6 dB (-132 dBm) | -7 dB | ~5 dB |
+| slower (38.4 s) | CNR -7 dB (-133 dBm) | -8 dB | ~4 dB |
+
+- The edge is about 10 dB under the receiver's 12 dB SINAD point, and roughly where the PL tone
+  itself sinks to 5-8 dB over the noise. So through a real repeater the **repeater's squelch is
+  likely the floor, not the modem**: a repeater that drops out when its tone decoder loses PL
+  stops relaying about where pigfsk stops decoding. Slower profiles only pay off if the repeater
+  keeps relaying (a tone squelch that holds, or carrier squelch wide open).
+- Halving the baud buys only 1-1.5 dB here: under threshold the click rate and the signal
+  suppression grow fast. Changing the LLRs (per-symbol click blanking, clipping) changed nothing:
+  the cliff is the FM threshold, not the code.
+- Deviation: data at 3.5 kHz (`--dev 4500`) gains ~1 dB over 2.5 kHz; 1.7 kHz loses ~1.5 dB.
+  A narrow (7.5 kHz) repeater IF has the same CNR edge and 2 dB less noise, so 2 dB better in dBm.
+- For scale: K6 chip FSK 2400 stops near -96..-98 dBm and the FM chirp modem near -103 dBm on
+  the bench (`docs/k6-chirp.md`); those were the K6's own receiver, so the bench run is what
+  settles pigfsk's real number.
+
+## Bench: through the cross-band repeater
+
+`pluto_bench.py relay` sends one WAV at each total TX gain (the AD9361 down to -89.75 dB, then
+digital down to 50 dB more, the signal 250 kHz above the TX LO so its leak is off the channel),
+each its own transmission with the MCW ID, while the Pluto's own RX hears the repeater's output
+(LO 60 kHz below `--rx-hz`). Each send's discriminator WAV stays in the run folder on hamlet; the
+JSON that comes back has the repeater's carrier share during each send (did it relay?), the RX
+floor and level, and with `--decode pigfsk:PROFILE` the packets that came through.
+
+```
+python3 -m modem.pigfsk wav pig-fast.wav --profile fast --packets 1
+python3 tools/pluto_bench.py relay pig-fast.wav --hz 440850000 --rx-hz 145750000 \
+    --gains=-60,-70,-80,-90,-100,-110,-120 --decode pigfsk:fast --out relay.json
+```
+
+A runner job using it claims the whole bench (`"freq_mhz": "bench"`). Pluto gain -60 is about
+-55 dBm into its antenna, so the path loss to the repeater, not the Pluto, decides what a gain
+means at the repeater's input; the run reads the gain where the repeater stops relaying and the
+gain where pigfsk stops decoding, and the difference between them is the answer.
