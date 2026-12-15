@@ -1,0 +1,49 @@
+2026-12-15T23:55:08Z job pig16mini3 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44 at e86e57fccf4478a292afe76fc816d8831aa15b8d
+2026-12-15T23:55:08Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T23:55:09Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=096 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=83500387 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T23:55:09Z   {
+2026-12-15T23:55:09Z    "bat": "740",
+2026-12-15T23:55:09Z    "batt_mv": 8047,
+2026-12-15T23:55:09Z    "batt_n8": 185,
+2026-12-15T23:55:09Z    "batt_raw": 740,
+2026-12-15T23:55:09Z    "bop": "245",
+2026-12-15T23:55:09Z    "build": 10,
+2026-12-15T23:55:09Z    "bus": "0A",
+2026-12-15T23:55:09Z    "cal": "1",
+2026-12-15T23:55:09Z    "dbm_est": -99,
+2026-12-15T23:55:09Z    "hz": "440850000",
+2026-12-15T23:55:09Z    "icrc": "5607",
+2026-12-15T23:55:09Z    "key": "FF",
+2026-12-15T23:55:09Z    "keys": "none",
+2026-12-15T23:55:09Z    "lcdfault": "0",
+2026-12-15T23:55:09Z    "lv": "096",
+2026-12-15T23:55:09Z    "mod": "2",
+2026-12-15T23:55:09Z    "mon": "0",
+2026-12-15T23:55:09Z    "ms": "83500387",
+2026-12-15T23:55:09Z    "mv": "8047",
+2026-12-15T23:55:09Z    "nor": "C46015",
+2026-12-15T23:55:09Z    "pa_most": 180,
+2026-12-15T23:55:09Z    "pam": "B4",
+2026-12-15T23:55:09Z    "ptt": "0",
+2026-12-15T23:55:09Z    "r30": "BFF1",
+2026-12-15T23:55:09Z    "rf": "4829",
+2026-12-15T23:55:09Z    "rf_chip_ok": true,
+2026-12-15T23:55:09Z    "spi": "41BB07FF",
+2026-12-15T23:55:09Z    "spi_id": "83760F",
+2026-12-15T23:55:09Z    "sq": "0",
+2026-12-15T23:55:09Z    "tkf": "0",
+2026-12-15T23:55:09Z    "tune": "1",
+2026-12-15T23:55:09Z    "tx_power_ok": 1,
+2026-12-15T23:55:09Z    "wd": "1C"
+2026-12-15T23:55:09Z   }
+2026-12-15T23:55:09Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=096 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=83500387 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T23:55:09Z step 1 (mini.system) rc=0
+2026-12-15T23:55:09Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pig16mini3/pig16tx_pa0.m5u 90
+2026-12-15T23:55:11Z step 2 (mini.system) rc=0
+2026-12-15T23:55:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as pigalarm rx /home/baitisj/blowfang-work/runs/queue/pig16mini3/mini.wav --hz 440850000 --seconds 50 --gain 20 --wav-only
+/home/baitisj/blowfang-work/runs/queue/pig16mini3/mini.wav: 50.0 s on 440850000 Hz, FM audio at 8000 Hz only (no IQ kept), floor -78.1 dBFS, carrier (floor + 20 dB) on 0%
+2026-12-15T23:56:02Z step 3 (pluto) rc=0
+2026-12-15T23:56:02Z $ /usr/bin/python3 tools/bench_pigfsk.py /home/baitisj/blowfang-work/runs/queue/pig16mini3/mini.wav /home/baitisj/blowfang-work/runs/queue/pig16mini3/mini-pigfsk.json
+pigfsk on_air=0.0 s data_dev=None Hz ctcss=None Hz (None Hz dev) packets=0
+2026-12-15T23:56:05Z step 4 (decode) rc=0
+2026-12-15T23:56:05Z job pig16mini3 done

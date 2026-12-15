@@ -1,12 +1,55 @@
 {
  "id": "pig16mini3",
- "status": "running",
- "since": "2026-12-15T23:55:07Z",
+ "who": "pigalarm",
+ "started": "2026-12-15T23:55:08Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T23:55:08Z",
+   "ended": "2026-12-15T23:55:09Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-15T23:55:09Z",
+   "ended": "2026-12-15T23:55:11Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-15T23:55:11Z",
+   "ended": "2026-12-15T23:56:02Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-15T23:56:02Z",
+   "ended": "2026-12-15T23:56:05Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44",
+ "head": "e86e57fccf4478a292afe76fc816d8831aa15b8d",
+ "ended": "2026-12-15T23:56:05Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f63f9de12281e370b0153a6c3f5922111224c0c8",
   "path": "jobs/pig16mini3"
  },
  "runner_commit": "e86e57fccf4478a292afe76fc816d8831aa15b8d",
- "updated": "2026-12-15T23:55:07Z"
+ "updated": "2026-12-15T23:56:06Z"
 }
