@@ -1,0 +1,15 @@
+{
+ "id": "pig2m-1",
+ "status": "refused",
+ "reason": "step 1 (mod.run): 'PIG_HZ=145750000u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+ "problems": [
+  "step 1 (mod.run): 'PIG_HZ=145750000u': NAME=number or NAME=n1,n2,... (hex or decimal)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "1c5bf26aae80a2071c5bf61ac203aaa642f64799",
+  "path": "jobs/pig2m-1"
+ },
+ "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "updated": "2026-12-15T08:50:54Z"
+}
