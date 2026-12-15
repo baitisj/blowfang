@@ -1,0 +1,101 @@
+2026-12-15T12:43:44Z job pigafsk-12 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737 at 29cf29bc5737dc7f0b9962fb020b4c8d8e227632, module sources /home/baitisj/blowfang-work/worktrees/src-f981ab469fde at f981ab469fdee1eda16d11137d0b1301001250fd
+2026-12-15T12:43:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T12:43:45Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=096 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=43215516 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T12:43:45Z   {
+2026-12-15T12:43:45Z    "bat": "740",
+2026-12-15T12:43:45Z    "batt_mv": 8047,
+2026-12-15T12:43:45Z    "batt_n8": 185,
+2026-12-15T12:43:45Z    "batt_raw": 740,
+2026-12-15T12:43:45Z    "bop": "245",
+2026-12-15T12:43:45Z    "build": 10,
+2026-12-15T12:43:45Z    "bus": "0A",
+2026-12-15T12:43:45Z    "cal": "1",
+2026-12-15T12:43:45Z    "dbm_est": -99,
+2026-12-15T12:43:45Z    "hz": "440850000",
+2026-12-15T12:43:45Z    "icrc": "5607",
+2026-12-15T12:43:45Z    "key": "FF",
+2026-12-15T12:43:45Z    "keys": "none",
+2026-12-15T12:43:45Z    "lcdfault": "0",
+2026-12-15T12:43:45Z    "lv": "096",
+2026-12-15T12:43:45Z    "mod": "2",
+2026-12-15T12:43:45Z    "mon": "0",
+2026-12-15T12:43:45Z    "ms": "43215516",
+2026-12-15T12:43:45Z    "mv": "8047",
+2026-12-15T12:43:45Z    "nor": "C46015",
+2026-12-15T12:43:45Z    "pa_most": 180,
+2026-12-15T12:43:45Z    "pam": "B4",
+2026-12-15T12:43:45Z    "ptt": "0",
+2026-12-15T12:43:45Z    "r30": "BFF1",
+2026-12-15T12:43:45Z    "rf": "4829",
+2026-12-15T12:43:45Z    "rf_chip_ok": true,
+2026-12-15T12:43:45Z    "spi": "41BB07FF",
+2026-12-15T12:43:45Z    "spi_id": "83760F",
+2026-12-15T12:43:45Z    "sq": "0",
+2026-12-15T12:43:45Z    "tkf": "0",
+2026-12-15T12:43:45Z    "tune": "1",
+2026-12-15T12:43:45Z    "tx_power_ok": 1,
+2026-12-15T12:43:45Z    "wd": "1C"
+2026-12-15T12:43:45Z   }
+2026-12-15T12:43:45Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=096 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=43215516 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T12:43:45Z step 1 (mini.system) rc=0
+2026-12-15T12:43:45Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f981ab469fde/c/k6/mod/aprsgain2m.c -D RUN_MS=330000 -D DF_GAIN=1023 --log /home/baitisj/blowfang-work/runs/queue/pigafsk-12/k6mod.log --seconds 400
+2026-12-15T12:43:47Z step 2 (mod.run) rc=0
+2026-12-15T12:43:47Z seen /aprs start/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-12/k6mod.log
+2026-12-15T12:43:47Z step 3 (wait) rc=0
+2026-12-15T12:43:47Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pigafsk-12/pigafsk.m5u 240
+2026-12-15T12:43:49Z step 4 (mini.system) rc=0
+2026-12-15T12:44:39Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-12/mini-system.out
+2026-12-15T12:44:39Z step 5 (wait) rc=0
+2026-12-15T12:44:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/tools/pluto_bench.py --as pignus rx /home/baitisj/blowfang-work/runs/queue/pigafsk-12/r145.wav --hz 145750000 --seconds 90 --gain 10 --wav-only --wav-rate 48000
+/home/baitisj/blowfang-work/runs/queue/pigafsk-12/r145.wav: 90.0 s on 145750000 Hz, FM audio at 48000 Hz only (no IQ kept), floor -80.7 dBFS, carrier (floor + 20 dB) on 29%
+2026-12-15T12:46:11Z step 6 (pluto) rc=0
+2026-12-15T12:46:11Z $ /usr/bin/python3 tools/bench_afsk.py /home/baitisj/blowfang-work/runs/queue/pigafsk-12/r145.wav /home/baitisj/blowfang-work/runs/queue/pigafsk-12/r145-afsk.json
+afsk: 90.0 s at 48000 Hz, 44 bursts, 6 frames; /home/baitisj/blowfang-work/runs/queue/pigafsk-12/r145-afsk.json
+   4.41s  1.65s mark 1206 Hz 2643 dev, space 2199 Hz 4608 dev, twist +4.8 dB, other 48%; baud 1200.5 lock 0.40 jitter 181 us short 77; ctcss - Hz - dev; frames 0/1
+   6.20s  0.15s mark 1214 Hz 89 dev, space 2178 Hz 71 dev, twist -1.9 dB, other 81%; baud 1207.8 lock 0.15 jitter 214 us short 33; ctcss - Hz - dev; frames 0/0
+   6.77s  0.16s mark 1210 Hz 94 dev, space 2162 Hz 56 dev, twist -4.5 dB, other 79%; baud 1211.8 lock 0.11 jitter 222 us short 23; ctcss - Hz - dev; frames 0/0
+   7.35s  0.15s mark 1172 Hz 859 dev, space 2186 Hz 81 dev, twist -20.6 dB, other 80%; baud 1148.5 lock 0.21 jitter 210 us short 18; ctcss - Hz - dev; frames 0/0
+   7.54s  0.15s mark 1210 Hz 87 dev, space 2177 Hz 69 dev, twist -2.1 dB, other 80%; baud 1146.0 lock 0.16 jitter 226 us short 33; ctcss - Hz - dev; frames 0/0
+   7.73s  0.25s mark 1187 Hz 131 dev, space 2180 Hz 68 dev, twist -5.7 dB, other 80%; baud 1161.8 lock 0.14 jitter 225 us short 37; ctcss - Hz - dev; frames 0/0
+   8.29s  0.21s mark 1212 Hz 111 dev, space 2170 Hz 95 dev, twist -1.3 dB, other 80%; baud 1162.0 lock 0.17 jitter 220 us short 29; ctcss - Hz - dev; frames 0/0
+  19.55s  1.73s mark 1202 Hz 3067 dev, space 2200 Hz 4729 dev, twist +3.8 dB, other 45%; baud 1200.0 lock 0.55 jitter 158 us short 79; ctcss - Hz - dev; frames 2/1 AG7EW-3>PIG-2:PIG ALERT TEMP=1.20 THRESH=2.00
+  21.38s  0.18s mark 1176 Hz 118 dev, space 2178 Hz 76 dev, twist -3.9 dB, other 81%; baud 1186.8 lock 0.14 jitter 221 us short 24; ctcss - Hz - dev; frames 0/0
+  21.99s  0.19s mark 1170 Hz 111 dev, space 2186 Hz 69 dev, twist -4.2 dB, other 81%; baud 1119.2 lock 0.17 jitter 230 us short 32; ctcss - Hz - dev; frames 0/0
+  22.56s  0.35s mark 1166 Hz 138 dev, space 2186 Hz 70 dev, twist -5.9 dB, other 80%; baud 1172.0 lock 0.11 jitter 228 us short 44; ctcss - Hz - dev; frames 0/0
+  22.95s  0.15s mark 1220 Hz 90 dev, space 2190 Hz 60 dev, twist -3.6 dB, other 80%; baud 1142.0 lock 0.13 jitter 232 us short 23; ctcss - Hz - dev; frames 0/0
+  23.52s  0.20s mark 1222 Hz 99 dev, space 2162 Hz 85 dev, twist -1.3 dB, other 80%; baud 1174.8 lock 0.16 jitter 217 us short 32; ctcss - Hz - dev; frames 0/0
+  34.78s  1.46s mark 1200 Hz 3541 dev, space 2200 Hz 4762 dev, twist +2.6 dB, other 42%; baud 1200.2 lock 0.56 jitter 159 us short 37; ctcss - Hz - dev; frames 1/0 AG7EW-4>PIG-3:PIG CLEAR TEMP=3.40
+  36.46s  0.16s mark 1195 Hz 91 dev, space 2163 Hz 69 dev, twist -2.3 dB, other 81%; baud 1132.0 lock 0.14 jitter 234 us short 19; ctcss - Hz - dev; frames 0/0
+  36.76s  0.44s mark 1153 Hz 897 dev, space 2169 Hz 68 dev, twist -22.4 dB, other 78%; baud 1128.8 lock 0.12 jitter 238 us short 38; ctcss - Hz - dev; frames 0/0
+  37.48s  0.20s mark 1148 Hz 942 dev, space 2187 Hz 71 dev, twist -22.5 dB, other 79%; baud 1207.0 lock 0.23 jitter 204 us short 19; ctcss - Hz - dev; frames 0/0
+  37.72s  0.25s mark 1181 Hz 116 dev, space 2178 Hz 74 dev, twist -3.9 dB, other 80%; baud 1299.2 lock 0.16 jitter 202 us short 18; ctcss - Hz - dev; frames 0/0
+  38.01s  0.15s mark 1217 Hz 85 dev, space 2174 Hz 63 dev, twist -2.6 dB, other 80%; baud 1147.2 lock 0.14 jitter 231 us short 26; ctcss - Hz - dev; frames 0/0
+  38.56s  0.21s mark 1200 Hz 125 dev, space 2173 Hz 95 dev, twist -2.4 dB, other 79%; baud 1158.0 lock 0.19 jitter 222 us short 28; ctcss - Hz - dev; frames 0/0
+  49.83s  1.66s mark 1198 Hz 2457 dev, space 2198 Hz 4363 dev, twist +5.0 dB, other 47%; baud 1199.2 lock 0.41 jitter 177 us short 74; ctcss - Hz - dev; frames 1/2 AG7EW-1>PIG-4:PIG FAULT BME280_LOST
+  51.55s  0.17s mark 1201 Hz 88 dev, space 2181 Hz 63 dev, twist -2.9 dB, other 82%; baud 1232.5 lock 0.17 jitter 206 us short 33; ctcss - Hz - dev; frames 0/0
+  52.02s  0.26s mark 1173 Hz 132 dev, space 2173 Hz 64 dev, twist -6.3 dB, other 82%; baud 1213.0 lock 0.14 jitter 220 us short 29; ctcss - Hz - dev; frames 0/0
+  52.39s  0.15s mark 1143 Hz 980 dev, space 2169 Hz 67 dev, twist -23.3 dB, other 78%; baud 1224.0 lock 0.22 jitter 205 us short 7; ctcss - Hz - dev; frames 0/0
+  52.59s  0.17s mark 1153 Hz 906 dev, space 2171 Hz 70 dev, twist -22.2 dB, other 80%; baud 1139.0 lock 0.17 jitter 225 us short 19; ctcss - Hz - dev; frames 0/0
+  52.80s  0.44s mark 1190 Hz 126 dev, space 2166 Hz 70 dev, twist -5.0 dB, other 81%; baud 1178.8 lock 0.11 jitter 227 us short 54; ctcss - Hz - dev; frames 0/0
+  53.59s  0.24s mark 1166 Hz 283 dev, space 2164 Hz 85 dev, twist -10.4 dB, other 80%; baud 1168.2 lock 0.14 jitter 226 us short 21; ctcss - Hz - dev; frames 0/0
+  64.91s  1.60s mark 1203 Hz 2591 dev, space 2199 Hz 4677 dev, twist +5.1 dB, other 46%; baud 1200.5 lock 0.43 jitter 176 us short 56; ctcss - Hz - dev; frames 1/1 AG7EW-2>PIG-5:PIG TEST TEMP=21.50
+  66.59s  0.21s mark 1172 Hz 155 dev, space 2180 Hz 67 dev, twist -7.3 dB, other 80%; baud 1206.0 lock 0.17 jitter 217 us short 12; ctcss - Hz - dev; frames 0/0
+  67.18s  0.17s mark 1207 Hz 94 dev, space 2176 Hz 57 dev, twist -4.3 dB, other 79%; baud 1179.2 lock 0.14 jitter 223 us short 30; ctcss - Hz - dev; frames 0/0
+  67.39s  0.15s mark 1140 Hz 968 dev, space 2170 Hz 75 dev, twist -22.2 dB, other 78%; baud 1174.2 lock 0.29 jitter 195 us short 6; ctcss - Hz - dev; frames 0/0
+  67.58s  0.52s mark 1163 Hz 905 dev, space 2174 Hz 68 dev, twist -22.5 dB, other 80%; baud 1146.5 lock 0.12 jitter 231 us short 39; ctcss - Hz - dev; frames 0/0
+  68.14s  0.25s mark 1178 Hz 135 dev, space 2188 Hz 63 dev, twist -6.6 dB, other 81%; baud 1189.8 lock 0.16 jitter 215 us short 28; ctcss - Hz - dev; frames 0/0
+  68.45s  0.18s mark 1137 Hz 995 dev, space 2151 Hz 75 dev, twist -22.5 dB, other 77%; baud 1126.0 lock 0.23 jitter 224 us short 4; ctcss - Hz - dev; frames 0/0
+  68.71s  0.18s mark 1214 Hz 102 dev, space 2172 Hz 89 dev, twist -1.2 dB, other 79%; baud 1182.8 lock 0.16 jitter 223 us short 41; ctcss - Hz - dev; frames 0/0
+  79.96s  1.76s mark 1197 Hz 3007 dev, space 2200 Hz 4729 dev, twist +3.9 dB, other 46%; baud 1200.2 lock 0.53 jitter 161 us short 58; ctcss - Hz - dev; frames 1/1 AG7EW-3>PIG-6:PIG ALERT TEMP=1.20 THRESH=2.00
+  81.76s  0.25s mark 1151 Hz 891 dev, space 2158 Hz 69 dev, twist -22.2 dB, other 80%; baud 1270.5 lock 0.17 jitter 208 us short 22; ctcss - Hz - dev; frames 0/0
+  82.07s  0.16s mark 1142 Hz 980 dev, space 2201 Hz 56 dev, twist -24.9 dB, other 79%; baud 1158.0 lock 0.40 jitter 176 us short 4; ctcss - Hz - dev; frames 0/0
+  82.39s  0.24s mark 1166 Hz 869 dev, space 2154 Hz 65 dev, twist -22.5 dB, other 80%; baud 1168.5 lock 0.14 jitter 221 us short 23; ctcss - Hz - dev; frames 0/0
+  82.68s  0.44s mark 1147 Hz 963 dev, space 2179 Hz 67 dev, twist -23.1 dB, other 80%; baud 1274.2 lock 0.16 jitter 204 us short 37; ctcss - Hz - dev; frames 0/0
+  83.16s  0.15s mark 1212 Hz 92 dev, space 2150 Hz 65 dev, twist -3.0 dB, other 82%; baud 1234.5 lock 0.16 jitter 212 us short 26; ctcss - Hz - dev; frames 0/0
+  83.35s  0.15s mark 1211 Hz 82 dev, space 2173 Hz 61 dev, twist -2.5 dB, other 82%; baud 1195.2 lock 0.12 jitter 219 us short 37; ctcss - Hz - dev; frames 0/0
+  83.69s  0.19s mark 1129 Hz 1002 dev, space 2171 Hz 66 dev, twist -23.6 dB, other 78%; baud 1189.0 lock 0.18 jitter 217 us short 6; ctcss - Hz - dev; frames 0/0
+  83.92s  0.17s mark 1213 Hz 85 dev, space 2179 Hz 95 dev, twist +1.0 dB, other 80%; baud 1181.5 lock 0.17 jitter 217 us short 39; ctcss - Hz - dev; frames 0/0
+2026-12-15T12:46:49Z step 7 (decode) rc=0
+2026-12-15T12:49:16Z seen /MOD ret=/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-12/k6mod.log
+2026-12-15T12:49:16Z step 8 (wait) rc=0
+2026-12-15T12:49:16Z job pigafsk-12 done
