@@ -1,0 +1,24 @@
+{
+ "id": "p4-backup-1",
+ "who": "pigalarm-p4",
+ "freq_mhz": 449.9,
+ "minutes": 40,
+ "steps": [
+  {
+   "do": "serial.list"
+  },
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "seconds": 25
+  },
+  {
+   "do": "esp32.backup",
+   "usb": "1a86:55d3"
+  }
+ ]
+}
