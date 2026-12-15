@@ -1,0 +1,30 @@
+[
+ {
+  "name": "identify-esp32.json",
+  "bytes": 396,
+  "sha256": "bf839a20125a62203dd80cb950ebfa687714b695a19c23256fd609955e0bfdca",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-settings-2/identify-esp32.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 454,
+  "sha256": "44baa2920bf5020c1c294b7a833ffff1a8a2d180642adddbf0c2bcfe7bd62e50",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-settings-2/identity.json"
+ },
+ {
+  "name": "flash.json",
+  "bytes": 1082,
+  "sha256": "50ddbc80193c2e6ff665bb6143004abf1ef7411ab59b81fe5972c68df02d2e51",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-settings-2/flash.json"
+ },
+ {
+  "name": "console.txt",
+  "bytes": 9996,
+  "sha256": "c5371db69df2dcc50dd7090e6e414868b898a6ff1ddd97c5361abfa0dd1c747c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-settings-2/console.txt"
+ }
+]

@@ -1,0 +1,780 @@
+2026-12-15T06:59:28Z job p4-settings-2 by pigalarm-p4, checkout /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d at 4c2f257ba34d1c46cae672d8e3e80a8bb0041a98
+2026-12-15T06:59:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4-settings-2 --seconds 20
+o�w���s�jOwo�c����W��c�s��{Cg������RgG���n�g��cZ�cZ�sbb���g���b��Sb�WSF���b�WS�B�W�kN�CWKow�J�GWKow���Co�kKk�g��r������nBsg_S���kw��cswg�Kcw�kFwGWg�c�k��BK��k�JcF���W�ggB��O����O��B��k���oBkB�kBkJ�kFk����{ckk����G���o������F��wk�B�fB���S�o��W����ooZs��Z��Zcc�Zw�Z�cZoV�cVo^�c^oR�cRoZ�cZoV�cVo^�c^oR�cRoZ�cZoESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x11bc
+load:0x4ffac2c0,len:0xf10
+load:0x4ffaefc0,len:0x34c8
+entry 0x4ffac2c0
+I (288) hex_psram: vendor id    : 0x0d (AP)
+I (288) hex_psram: Latency      : 0x01 (Fixed)
+I (288) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (289) hex_psram: dev id       : 0x03 (generation 4)
+I (294) hex_psram: density      : 0x07 (256 Mbit)
+I (298) hex_psram: good-die     : 0x06 (Pass)
+I (302) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (307) hex_psram: BurstType    : 0x00 ( Wrap)
+I (311) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (316) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (320) hex_psram: Readlatency  : 0x06 (18 cycles@Fixed)
+I (325) hex_psram: DriveStrength: 0x00 (1/1)
+I (329) MSPI Timing: Enter psram timing tuning
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 250MHz
+I (512) mmu_psram: .rodata xip on psram
+I (565) mmu_psram: .text xip on psram
+I (566) hex_psram: psram CS IO is dedicated
+I (567) cpu_start: Multicore app
+I (946) esp_psram: SPI SRAM memory test OK
+I (955) cpu_start: GPIO 38 and 37 are used as console UART I/O pins
+I (956) cpu_start: Pro cpu start user code
+I (956) cpu_start: cpu freq: 400000000 Hz
+I (958) app_init: Application information:
+I (961) app_init: Project name:     pigalarm
+I (965) app_init: App version:      1
+I (969) app_init: Compile time:     Dec 15 2026 05:46:16
+I (974) app_init: ELF file SHA256:  fc7fac174...
+I (978) app_init: ESP-IDF:          v5.5.6
+I (982) efuse_init: Min chip rev:     v3.0
+I (986) efuse_init: Max chip rev:     v3.99 
+I (990) efuse_init: Chip rev:         v3.2
+I (994) heap_init: Initializing. RAM available for dynamic allocation:
+I (1000) heap_init: At 4FF5EE50 len 0005C170 (368 KiB): RETENT_RAM
+I (1006) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM
+I (1011) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM
+I (1017) heap_init: At 501081A0 len 00007E60 (31 KiB): RTCRAM
+I (1022) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM
+I (1027) esp_psram: Adding pool of 30976K of PSRAM memory to heap allocator
+I (1034) esp_psram: Adding pool of 43K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator
+I (1045) esp_psram: Adding pool of 39K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (1056) spi_flash: detected chip: gd
+I (1059) spi_flash: flash io: qio
+I (1062) host_init: ESP Hosted : Host chip_ip[18]
+I (1067) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120
+sdio_mempool_create free:32205040 min-free:32205040 lfb-def:31457280 lfb-8bit:31457280
+I (1083) H_API: ** add_esp_wifi_remote_channels **
+I (1087) transport: Add ESP-Hosted channel IF[1]: S[0] Tx[0x4800b972] Rx[0x4801aebc]
+I (1095) transport: Add ESP-Hosted channel IF[2]: S[0] Tx[0x4800b8b8] Rx[0x4801aebc]
+I (1102) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1109) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1116) main_task: Started on CPU0
+I (1119) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1127) main_task: Calling app_main()
+I (1130) pigalarm: Starting PigAlarm on Waveshare ESP32-P4-WIFI6-Touch-LCD-5
+I (1140) app_config: Loaded settings: threshold=10.5 C, hysteresis=1.0 C, realert=15 min, unit=F
+I (1146) esp_lvgl:adapter: LVGL adapter initialized successfully
+W (1151) ledc: GPIO 26 is not usable, maybe conflict with others
+I (1157) ESP32_P4_5: MIPI DSI PHY Powered on
+I (1162) ESP32_P4_5: Install MIPI DSI LCD control panel
+I (1166) ESP32_P4_5: Install Waveshare ESP32-P4-WIFI6-Touch-LCD-5 LCD control panel
+I (1173) hx8394: version: 2.1.0
+W (1341) hx8394: The 3Ah command has been used and will be overwritten by external initialization sequence
+I (1621) ESP32_P4_5: Display initialized
+I (1622) esp_lvgl:bridge_v9: Initializing hardware resources
+I (1622) esp_lvgl:bridge_v9: Hardware resources initialized successfully
+I (1625) esp_lvgl:bridge: Initializing hardware resources
+I (1630) esp_lvgl:bridge: Hardware resources initialized successfully
+W (1636) i2c.master: Please check pull-up resistances whether be connected properly. Otherwise unexpected behavior would happen. For more detailed information, please read docs
+I (1652) ESP32_P4_5: Touch 0x5d found
+I (1655) GT911: I2C address initialization procedure skipped - using default GT9xx setup
+I (1663) GT911: TouchPad_ID:0x39,0x31,0x31
+I (1667) GT911: TouchPad_Config_Version:70
+W (1670) esp_lvgl:touch: LV_USE_GESTURE_RECOGNITION is disabled; only single-point pointer events are available
+I (1680) esp_lvgl:touch: Touch input device registered successfully (IRQ mode: disabled)
+I (1688) esp_lvgl:adapter: LVGL task started successfully
+I (1714) transport: Attempt connection with slave: retry[0]
+I (1714) transport: Reset slave using GPIO[54]
+I (1714) os_wrapper_esp: GPIO [54] configured
+I (2916) sdio_wrapper: SDIO master: Data-Lines: 4-bit Freq(KHz)[40000 KHz]
+I (2916) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54]
+I (2916) H_SDIO_DRV: Starting SDIO process rx task
+I (2919) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1]
+Name: 
+Type: SDIO
+Speed: 40.00 MHz (limit: 40.00 MHz)
+Size: 0MB
+CSD: ver=1, sector_size=0, capacity=0 read_bl_len=0
+SCR: sd_spec=0, bus_width=0
+TUPLE: DEVICE, size: 3: D9 01 FF 
+TUPLE: MANFID, size: 4
+  MANF: 0092, CARD: 6666
+TUPLE: FUNCID, size: 2: 0C 00 
+TUPLE: FUNCE, size: 4: 00 00 02 32 
+TUPLE: CONFIG, size: 5: 01 01 00 02 07 
+TUPLE: CFTABLE_ENTRY, size: 8
+  INDX: C1, Intface: 1, Default: 1, Conf-Entry-Num: 1
+  IF: 41
+  FS: 30, misc: 0, mem_space: 1, irq: 1, io_space: 0, timing: 0, power: 0
+  IR: 30, mask: 1,   IRQ: FF FF
+  LEN: FFFF
+TUPLE: END
+I (3002) sdio_wrapper: Function 0 Blocksize: 512
+I (3006) sdio_wrapper: Function 1 Blocksize: 512
+I (3010) H_SDIO_DRV: SDIO Host operating in STREAMING MODE
+I (3015) H_SDIO_DRV: generate slave intr
+I (3028) transport: Received INIT event from ESP32 peripheral
+I (3028) transport: EVENT: 12
+I (3028) transport: EVENT: 11
+I (3030) transport: capabilities: 0xd
+I (3033) transport: Features supported are:
+I (3037) transport: 	 * WLAN
+I (3040) transport: 	   - HCI over SDIO
+I (3043) transport: 	   - BLE only
+I (3046) transport: EVENT: 13
+I (3049) transport: ESP board type is : 13 
+I (3053) transport: Base transport is set-up
+I (3057) transport: Slave chip Id[12]
+I (3061) vhci_drv: Host BT Support: Enabled
+I (3065) vhci_drv: 	BT Transport Type: VHCI
+I (3069) H_SDIO_DRV: Received INIT event
+I (4038) transport: Attempt connection with slave: retry[0]
+I (4038) transport: Transport is already up
+I (4059) wifi_mgr: Wi-Fi STA started, connecting to 'your-ssid'...
+I (4059) H_API: esp_wifi_remote_connect
+I (4077) ble_nus: NimBLE synced; scanning for Blowfang ('Blowfang' / NUS UUID)
+I (4077) NimBLE: GAP procedure initiated: discovery; 
+I (4077) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (4085) NimBLE: duration=forever
+I (4088) NimBLE: 
+W (4238) bme280: BME280 not detected at boot; will retry on poll and raise fault if missing
+I (4238) main_task: Returned from app_main()
+W (8765) wifi_mgr: Wi-Fi disconnected, retrying...
+I (8765) H_API: esp_wifi_remote_connect
+W (13588) wifi_mgr: Wi-Fi disconnected, retrying...
+I (13588) H_API: esp_wifi_remote_connect
+I (14838) alert_mgr: Dispatching -> BLE: FAULT BME280_LOST
+W (14838) alert_mgr: BLE NUS send failed (ESP_ERR_INVALID_STATE)
+W (14838) ntfy: Skipping ntfy POST: Wi-Fi not connected
+W (14842) alert_mgr: ntfy send failed (ESP_ERR_WIFI_NOT_CONNECT)
+W (18410) wifi_mgr: Wi-Fi disconnected, retrying...
+I (18410) H_API: esp_wifi_remote_connect
+console: 8199 bytes, 150 lines in 20 s
+2026-12-15T06:59:49Z step 1 (esp32.console) rc=0
+2026-12-15T06:59:49Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_esp32.py identify --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4-settings-2
+$ /home/baitisj/blowfang-work/venvs/esp/bin/esptool --chip esp32p4 --port /dev/ttyACM1 --baud 115200 --before default_reset --after hard_reset flash_id
+esptool v5.7.0
+Serial port /dev/ttyACM1:
+Connecting....
+Connected to ESP32-P4 on /dev/ttyACM1:
+Chip type:          ESP32-P4 (revision v3.2)
+Features:           Dual Core + LP Core, 400MHz
+Crystal frequency:  40MHz
+MAC:                <mac>
+
+Uploading stub flasher...
+Running stub flasher...
+Stub flasher running.
+
+Flash Memory Information:
+=========================
+Manufacturer: c8
+Device: 4019
+Detected flash size: 32MB
+
+Hard resetting via RTS pin...
+WARNING: Deprecated: Choice 'default_reset' for option '--before' is deprecated. Use 'default-reset' instead.
+WARNING: Deprecated: Choice 'hard_reset' for option '--after' is deprecated. Use 'hard-reset' instead.
+WARNING: Deprecated: Command 'flash_id' is deprecated. Use 'flash-id' instead.
+
+identified: ESP32-P4 v3.2, flash 32 MB (c8:4019)
+2026-12-15T06:59:51Z identified the esp32: esptool flash_id: the ROM's answer through the auto-reset lines (no button): ESP32-P4 v3.2, flash 32 MB (c8:4019)
+2026-12-15T06:59:51Z step 2 (esp32.identify) rc=0
+2026-12-15T06:59:51Z the esp32 answered 0 s ago on /dev/ttyACM1 (esptool flash_id: the ROM's answer through the auto-reset lines (no button)): ESP32-P4 v3.2, flash 32 MB (c8:4019)
+2026-12-15T06:59:51Z battery: none (the ESP32 board runs from USB power)
+2026-12-15T06:59:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_esp32.py flash --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4-settings-2 --state /home/baitisj/blowfang-work/state/esp32-backups.json --baud 921600 --image /home/baitisj/blowfang-work/runs/inbox/p4-settings-2/pigalarm-rev3_x.bin --sha256 f5fb890931350809f4c38d30f113e69cb049e1b18e1587e99e25ac8bc6ff39df
+$ /home/baitisj/blowfang-work/venvs/esp/bin/esptool --chip esp32p4 --port /dev/ttyACM1 --baud 921600 --before default_reset --after hard_reset write_flash --flash_mode keep --flash_freq keep --flash_size keep 0x0 /home/baitisj/blowfang-work/runs/inbox/p4-settings-2/pigalarm-rev3_x.bin
+WARNING: Deprecated: Option '--flash_mode' is deprecated. Use '--flash-mode' instead.
+WARNING: Deprecated: Option '--flash_freq' is deprecated. Use '--flash-freq' instead.
+WARNING: Deprecated: Option '--flash_size' is deprecated. Use '--flash-size' instead.
+WARNING: Deprecated: Choice 'default_reset' for option '--before' is deprecated. Use 'default-reset' instead.
+WARNING: Deprecated: Choice 'hard_reset' for option '--after' is deprecated. Use 'hard-reset' instead.
+WARNING: Deprecated: Command 'write_flash' is deprecated. Use 'write-flash' instead.
+esptool v5.7.0
+Serial port /dev/ttyACM1:
+Connecting...
+Connected to ESP32-P4 on /dev/ttyACM1:
+Chip type:          ESP32-P4 (revision v3.2)
+Features:           Dual Core + LP Core, 400MHz
+Crystal frequency:  40MHz
+MAC:                <mac>
+Uploading stub flasher...
+Running stub flasher...
+Stub flasher running.
+Changing baud rate to 921600...
+Changed.
+Configuring flash size...
+Flash will be erased from 0x00000000 to 0x001ddfff...
+Compressed 1957328 bytes to 1072644...
+Writing at 0x0001102e                                  1.5% 16.00kB/1.02MB [0s]
+Wrote 1957328 bytes (1072644 compressed) at 0x00000000 in 16.3 seconds (962.5 kbit/s).
+Verifying written data...
+Hash of data verified.
+Hard resetting via RTS pin...
+flash: written and checked (MD5), board reset
+2026-12-15T07:00:13Z the esp32's identification is used up by this flash
+2026-12-15T07:00:13Z step 3 (esp32.flash) rc=0
+2026-12-15T07:00:13Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4-settings-2 --seconds 30
+�� �� �� �����   ��� ��� � � �� �� � ��      � � ��� �� �� ������ ���          �   �    �  ��  �   ������ �� ��  � �  � �� � ��    �             � ��  �   �� � �� �    ��     �  ��� ������� �  ��� �  �� �  �   ������� �� �    ��      �   � � �� ���  ����  ���  �� �     � �   �  �� �� �   � �  ��  � ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x11bc
+load:0x4ffac2c0,len:0xf10
+load:0x4ffaefc0,len:0x34c8
+entry 0x4ffac2c0
+I (291) hex_psram: vendor id    : 0x0d (AP)
+I (291) hex_psram: Latency      : 0x01 (Fixed)
+I (292) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (292) hex_psram: dev id       : 0x03 (generation 4)
+I (297) hex_psram: density      : 0x07 (256 Mbit)
+I (301) hex_psram: good-die     : 0x06 (Pass)
+I (306) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (310) hex_psram: BurstType    : 0x00 ( Wrap)
+I (314) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (319) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (323) hex_psram: Readlatency  : 0x06 (18 cycles@Fixed)
+I (328) hex_psram: DriveStrength: 0x00 (1/1)
+I (332) MSPI Timing: Enter psram timing tuning
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 250MHz
+I (516) mmu_psram: .rodata xip on psram
+I (569) mmu_psram: .text xip on psram
+I (570) hex_psram: psram CS IO is dedicated
+I (570) cpu_start: Multicore app
+I (950) esp_psram: SPI SRAM memory test OK
+I (959) cpu_start: GPIO 38 and 37 are used as console UART I/O pins
+I (959) cpu_start: Pro cpu start user code
+I (959) cpu_start: cpu freq: 400000000 Hz
+I (961) app_init: Application information:
+I (965) app_init: Project name:     pigalarm
+I (969) app_init: App version:      1
+I (972) app_init: Compile time:     Dec 15 2026 06:47:11
+I (977) app_init: ELF file SHA256:  f8d2049fb...
+I (982) app_init: ESP-IDF:          v5.5.6
+I (985) efuse_init: Min chip rev:     v3.0
+I (989) efuse_init: Max chip rev:     v3.99 
+I (993) efuse_init: Chip rev:         v3.2
+I (997) heap_init: Initializing. RAM available for dynamic allocation:
+I (1003) heap_init: At 4FF5EE70 len 0005C150 (368 KiB): RETENT_RAM
+I (1009) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM
+I (1014) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM
+I (1020) heap_init: At 501081A0 len 00007E60 (31 KiB): RTCRAM
+I (1025) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM
+I (1030) esp_psram: Adding pool of 30976K of PSRAM memory to heap allocator
+I (1037) esp_psram: Adding pool of 38K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator
+I (1048) esp_psram: Adding pool of 17K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (1060) spi_flash: detected chip: gd
+I (1063) spi_flash: flash io: qio
+I (1066) host_init: ESP Hosted : Host chip_ip[18]
+I (1070) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120
+sdio_mempool_create free:32177172 min-free:32177172 lfb-def:31457280 lfb-8bit:31457280
+I (1087) H_API: ** add_esp_wifi_remote_channels **
+I (1091) transport: Add ESP-Hosted channel IF[1]: S[0] Tx[0x4800b972] Rx[0x4801aebc]
+I (1098) transport: Add ESP-Hosted channel IF[2]: S[0] Tx[0x4800b8b8] Rx[0x4801aebc]
+I (1106) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1112) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1119) main_task: Started on CPU0
+I (1122) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1130) main_task: Calling app_main()
+I (1133) pigalarm: Starting PigAlarm on Waveshare ESP32-P4-WIFI6-Touch-LCD-5
+I (1164) app_config: Loaded settings: boot=1 (ESP_OK), threshold=18.3 C, hysteresis=1.0 C, realert=15 min, unit=F, screen saver=120 s, brightness=100%
+I (1166) esp_lvgl:adapter: LVGL adapter initialized successfully
+W (1172) ledc: GPIO 26 is not usable, maybe conflict with others
+I (1178) ESP32_P4_5: MIPI DSI PHY Powered on
+I (1183) ESP32_P4_5: Install MIPI DSI LCD control panel
+I (1187) ESP32_P4_5: Install Waveshare ESP32-P4-WIFI6-Touch-LCD-5 LCD control panel
+I (1194) hx8394: version: 2.1.0
+W (1361) hx8394: The 3Ah command has been used and will be overwritten by external initialization sequence
+I (1641) ESP32_P4_5: Display initialized
+I (1642) esp_lvgl:bridge_v9: Initializing hardware resources
+I (1642) esp_lvgl:bridge_v9: Hardware resources initialized successfully
+I (1645) esp_lvgl:bridge: Initializing hardware resources
+I (1650) esp_lvgl:bridge: Hardware resources initialized successfully
+W (1656) i2c.master: Please check pull-up resistances whether be connected properly. Otherwise unexpected behavior would happen. For more detailed information, please read docs
+I (1672) ESP32_P4_5: Touch 0x5d found
+I (1675) GT911: I2C address initialization procedure skipped - using default GT9xx setup
+I (1683) GT911: TouchPad_ID:0x39,0x31,0x31
+I (1687) GT911: TouchPad_Config_Version:70
+W (1690) esp_lvgl:touch: LV_USE_GESTURE_RECOGNITION is disabled; only single-point pointer events are available
+I (1700) esp_lvgl:touch: Touch input device registered successfully (IRQ mode: disabled)
+I (1708) esp_lvgl:adapter: LVGL task started successfully
+I (1743) transport: Attempt connection with slave: retry[0]
+I (1743) transport: Reset slave using GPIO[54]
+I (1743) os_wrapper_esp: GPIO [54] configured
+I (2919) sdio_wrapper: SDIO master: Data-Lines: 4-bit Freq(KHz)[40000 KHz]
+I (2919) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54]
+I (2919) H_SDIO_DRV: Starting SDIO process rx task
+I (2922) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1]
+Name: 
+Type: SDIO
+Speed: 40.00 MHz (limit: 40.00 MHz)
+Size: 0MB
+CSD: ver=1, sector_size=0, capacity=0 read_bl_len=0
+SCR: sd_spec=0, bus_width=0
+TUPLE: DEVICE, size: 3: D9 01 FF 
+TUPLE: MANFID, size: 4
+  MANF: 0092, CARD: 6666
+TUPLE: FUNCID, size: 2: 0C 00 
+TUPLE: FUNCE, size: 4: 00 00 02 32 
+TUPLE: CONFIG, size: 5: 01 01 00 02 07 
+TUPLE: CFTABLE_ENTRY, size: 8
+  INDX: C1, Intface: 1, Default: 1, Conf-Entry-Num: 1
+  IF: 41
+  FS: 30, misc: 0, mem_space: 1, irq: 1, io_space: 0, timing: 0, power: 0
+  IR: 30, mask: 1,   IRQ: FF FF
+  LEN: FFFF
+TUPLE: END
+I (3005) sdio_wrapper: Function 0 Blocksize: 512
+I (3009) sdio_wrapper: Function 1 Blocksize: 512
+I (3013) H_SDIO_DRV: SDIO Host operating in STREAMING MODE
+I (3018) H_SDIO_DRV: generate slave intr
+I (3027) transport: Received INIT event from ESP32 peripheral
+I (3027) transport: EVENT: 12
+I (3030) transport: EVENT: 11
+I (3033) transport: capabilities: 0xd
+I (3036) transport: Features supported are:
+I (3040) transport: 	 * WLAN
+I (3043) transport: 	   - HCI over SDIO
+I (3046) transport: 	   - BLE only
+I (3049) transport: EVENT: 13
+I (3052) transport: ESP board type is : 13 
+I (3056) transport: Base transport is set-up
+I (3060) transport: Slave chip Id[12]
+I (3064) vhci_drv: Host BT Support: Enabled
+I (3068) vhci_drv: 	BT Transport Type: VHCI
+I (3072) H_SDIO_DRV: Received INIT event
+I (4067) transport: Attempt connection with slave: retry[0]
+I (4067) transport: Transport is already up
+I (4088) wifi_mgr: Wi-Fi STA started, connecting to 'your-ssid'...
+I (4088) H_API: esp_wifi_remote_connect
+I (4106) ble_nus: NimBLE synced; scanning for Blowfang ('Blowfang' / NUS UUID)
+I (4107) NimBLE: GAP procedure initiated: discovery; 
+I (4107) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (4115) NimBLE: duration=forever
+I (4118) NimBLE: 
+W (4267) bme280: BME280 not detected at boot; will retry on poll and raise fault if missing
+I (4267) main_task: Returned from app_main()
+W (8793) wifi_mgr: Wi-Fi disconnected, retrying...
+I (8794) H_API: esp_wifi_remote_connect
+W (13617) wifi_mgr: Wi-Fi disconnected, retrying...
+I (13617) H_API: esp_wifi_remote_connect
+I (14867) alert_mgr: Dispatching -> BLE: FAULT BME280_LOST
+W (14867) alert_mgr: BLE NUS send failed (ESP_ERR_INVALID_STATE)
+W (14867) ntfy: Skipping ntfy POST: Wi-Fi not connected
+W (14871) alert_mgr: ntfy send failed (ESP_ERR_WIFI_NOT_CONNECT)
+W (18440) wifi_mgr: Wi-Fi disconnected, retrying...
+I (18440) H_API: esp_wifi_remote_connect
+W (23263) wifi_mgr: Wi-Fi disconnected, retrying...
+I (23263) H_API: esp_wifi_remote_connect
+W (28086) wifi_mgr: Wi-Fi disconnected, retrying...
+I (28086) H_API: esp_wifi_remote_connect
+console: 8436 bytes, 154 lines in 30 s
+2026-12-15T07:00:44Z step 4 (esp32.console) rc=0
+2026-12-15T07:00:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4-settings-2 --seconds 30
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x11bc
+load:0x4ffac2c0,len:0xf10
+load:0x4ffaefc0,len:0x34c8
+entry 0x4ffac2c0
+I (291) hex_psram: vendor id    : 0x0d (AP)
+I (291) hex_psram: Latency      : 0x01 (Fixed)
+I (292) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (292) hex_psram: dev id       : 0x03 (generation 4)
+I (297) hex_psram: density      : 0x07 (256 Mbit)
+I (301) hex_psram: good-die     : 0x06 (Pass)
+I (306) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (310) hex_psram: BurstType    : 0x00 ( Wrap)
+I (314) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (319) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (323) hex_psram: Readlatency  : 0x06 (18 cycles@Fixed)
+I (328) hex_psram: DriveStrength: 0x00 (1/1)
+I (332) MSPI Timing: Enter psram timing tuning
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 250MHz
+I (516) mmu_psram: .rodata xip on psram
+I (568) mmu_psram: .text xip on psram
+I (570) hex_psram: psram CS IO is dedicated
+I (570) cpu_start: Multicore app
+I (950) esp_psram: SPI SRAM memory test OK
+I (959) cpu_start: GPIO 38 and 37 are used as console UART I/O pins
+I (959) cpu_start: Pro cpu start user code
+I (959) cpu_start: cpu freq: 400000000 Hz
+I (961) app_init: Application information:
+I (965) app_init: Project name:     pigalarm
+I (969) app_init: App version:      1
+I (972) app_init: Compile time:     Dec 15 2026 06:47:11
+I (977) app_init: ELF file SHA256:  f8d2049fb...
+I (982) app_init: ESP-IDF:          v5.5.6
+I (985) efuse_init: Min chip rev:     v3.0
+I (989) efuse_init: Max chip rev:     v3.99 
+I (993) efuse_init: Chip rev:         v3.2
+I (997) heap_init: Initializing. RAM available for dynamic allocation:
+I (1003) heap_init: At 4FF5EE70 len 0005C150 (368 KiB): RETENT_RAM
+I (1009) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM
+I (1014) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM
+I (1020) heap_init: At 501081A0 len 00007E60 (31 KiB): RTCRAM
+I (1025) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM
+I (1030) esp_psram: Adding pool of 30976K of PSRAM memory to heap allocator
+I (1037) esp_psram: Adding pool of 38K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator
+I (1048) esp_psram: Adding pool of 17K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (1060) spi_flash: detected chip: gd
+I (1063) spi_flash: flash io: qio
+I (1066) host_init: ESP Hosted : Host chip_ip[18]
+I (1070) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120
+sdio_mempool_create free:32177172 min-free:32177172 lfb-def:31457280 lfb-8bit:31457280
+I (1087) H_API: ** add_esp_wifi_remote_channels **
+I (1091) transport: Add ESP-Hosted channel IF[1]: S[0] Tx[0x4800b972] Rx[0x4801aebc]
+I (1098) transport: Add ESP-Hosted channel IF[2]: S[0] Tx[0x4800b8b8] Rx[0x4801aebc]
+I (1106) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1112) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1119) main_task: Started on CPU0
+I (1122) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1130) main_task: Calling app_main()
+I (1133) pigalarm: Starting PigAlarm on Waveshare ESP32-P4-WIFI6-Touch-LCD-5
+I (1142) app_config: Loaded settings: boot=2 (ESP_OK), threshold=18.3 C, hysteresis=1.0 C, realert=15 min, unit=F, screen saver=120 s, brightness=100%
+I (1154) esp_lvgl:adapter: LVGL adapter initialized successfully
+W (1159) ledc: GPIO 26 is not usable, maybe conflict with others
+I (1165) ESP32_P4_5: MIPI DSI PHY Powered on
+I (1170) ESP32_P4_5: Install MIPI DSI LCD control panel
+I (1174) ESP32_P4_5: Install Waveshare ESP32-P4-WIFI6-Touch-LCD-5 LCD control panel
+I (1181) hx8394: version: 2.1.0
+W (1348) hx8394: The 3Ah command has been used and will be overwritten by external initialization sequence
+I (1628) ESP32_P4_5: Display initialized
+I (1629) esp_lvgl:bridge_v9: Initializing hardware resources
+I (1629) esp_lvgl:bridge_v9: Hardware resources initialized successfully
+I (1632) esp_lvgl:bridge: Initializing hardware resources
+I (1637) esp_lvgl:bridge: Hardware resources initialized successfully
+W (1643) i2c.master: Please check pull-up resistances whether be connected properly. Otherwise unexpected behavior would happen. For more detailed information, please read docs
+I (1659) ESP32_P4_5: Touch 0x5d found
+I (1662) GT911: I2C address initialization procedure skipped - using default GT9xx setup
+I (1670) GT911: TouchPad_ID:0x39,0x31,0x31
+I (1674) GT911: TouchPad_Config_Version:70
+W (1677) esp_lvgl:touch: LV_USE_GESTURE_RECOGNITION is disabled; only single-point pointer events are available
+I (1687) esp_lvgl:touch: Touch input device registered successfully (IRQ mode: disabled)
+I (1695) esp_lvgl:adapter: LVGL task started successfully
+I (1730) transport: Attempt connection with slave: retry[0]
+I (1730) transport: Reset slave using GPIO[54]
+I (1730) os_wrapper_esp: GPIO [54] configured
+I (2919) sdio_wrapper: SDIO master: Data-Lines: 4-bit Freq(KHz)[40000 KHz]
+I (2919) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54]
+I (2919) H_SDIO_DRV: Starting SDIO process rx task
+I (2922) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1]
+Name: 
+Type: SDIO
+Speed: 40.00 MHz (limit: 40.00 MHz)
+Size: 0MB
+CSD: ver=1, sector_size=0, capacity=0 read_bl_len=0
+SCR: sd_spec=0, bus_width=0
+TUPLE: DEVICE, size: 3: D9 01 FF 
+TUPLE: MANFID, size: 4
+  MANF: 0092, CARD: 6666
+TUPLE: FUNCID, size: 2: 0C 00 
+TUPLE: FUNCE, size: 4: 00 00 02 32 
+TUPLE: CONFIG, size: 5: 01 01 00 02 07 
+TUPLE: CFTABLE_ENTRY, size: 8
+  INDX: C1, Intface: 1, Default: 1, Conf-Entry-Num: 1
+  IF: 41
+  FS: 30, misc: 0, mem_space: 1, irq: 1, io_space: 0, timing: 0, power: 0
+  IR: 30, mask: 1,   IRQ: FF FF
+  LEN: FFFF
+TUPLE: END
+I (3005) sdio_wrapper: Function 0 Blocksize: 512
+I (3009) sdio_wrapper: Function 1 Blocksize: 512
+I (3013) H_SDIO_DRV: SDIO Host operating in STREAMING MODE
+I (3018) H_SDIO_DRV: generate slave intr
+I (3024) transport: Received INIT event from ESP32 peripheral
+I (3027) transport: EVENT: 12
+I (3030) transport: EVENT: 11
+I (3033) transport: capabilities: 0xd
+I (3036) transport: Features supported are:
+I (3040) transport: 	 * WLAN
+I (3043) transport: 	   - HCI over SDIO
+I (3046) transport: 	   - BLE only
+I (3049) transport: EVENT: 13
+I (3052) transport: ESP board type is : 13 
+I (3056) transport: Base transport is set-up
+I (3060) transport: Slave chip Id[12]
+I (3064) vhci_drv: Host BT Support: Enabled
+I (3068) vhci_drv: 	BT Transport Type: VHCI
+I (3072) H_SDIO_DRV: Received INIT event
+I (4054) transport: Attempt connection with slave: retry[0]
+I (4054) transport: Transport is already up
+I (4075) wifi_mgr: Wi-Fi STA started, connecting to 'your-ssid'...
+I (4075) H_API: esp_wifi_remote_connect
+I (4093) ble_nus: NimBLE synced; scanning for Blowfang ('Blowfang' / NUS UUID)
+I (4094) NimBLE: GAP procedure initiated: discovery; 
+I (4094) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (4102) NimBLE: duration=forever
+I (4105) NimBLE: 
+W (4254) bme280: BME280 not detected at boot; will retry on poll and raise fault if missing
+I (4254) main_task: Returned from app_main()
+W (8781) wifi_mgr: Wi-Fi disconnected, retrying...
+I (8781) H_API: esp_wifi_remote_connect
+W (13604) wifi_mgr: Wi-Fi disconnected, retrying...
+I (13604) H_API: esp_wifi_remote_connect
+I (14854) alert_mgr: Dispatching -> BLE: FAULT BME280_LOST
+W (14854) alert_mgr: BLE NUS send failed (ESP_ERR_INVALID_STATE)
+W (14854) ntfy: Skipping ntfy POST: Wi-Fi not connected
+W (14858) alert_mgr: ntfy send failed (ESP_ERR_WIFI_NOT_CONNECT)
+W (18426) wifi_mgr: Wi-Fi disconnected, retrying...
+I (18426) H_API: esp_wifi_remote_connect
+W (23249) wifi_mgr: Wi-Fi disconnected, retrying...
+I (23249) H_API: esp_wifi_remote_connect
+W (28073) wifi_mgr: Wi-Fi disconnected, retrying...
+I (28073) H_API: esp_wifi_remote_connect
+console: 8136 bytes, 154 lines in 30 s
+2026-12-15T07:01:14Z step 5 (esp32.console) rc=0
+2026-12-15T07:01:14Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_esp32.py identify --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4-settings-2
+$ /home/baitisj/blowfang-work/venvs/esp/bin/esptool --chip esp32p4 --port /dev/ttyACM1 --baud 115200 --before default_reset --after hard_reset flash_id
+esptool v5.7.0
+Serial port /dev/ttyACM1:
+Connecting...
+Connected to ESP32-P4 on /dev/ttyACM1:
+Chip type:          ESP32-P4 (revision v3.2)
+Features:           Dual Core + LP Core, 400MHz
+Crystal frequency:  40MHz
+MAC:                <mac>
+
+Uploading stub flasher...
+Running stub flasher...
+Stub flasher running.
+
+Flash Memory Information:
+=========================
+Manufacturer: c8
+Device: 4019
+Detected flash size: 32MB
+
+Hard resetting via RTS pin...
+WARNING: Deprecated: Choice 'default_reset' for option '--before' is deprecated. Use 'default-reset' instead.
+WARNING: Deprecated: Choice 'hard_reset' for option '--after' is deprecated. Use 'hard-reset' instead.
+WARNING: Deprecated: Command 'flash_id' is deprecated. Use 'flash-id' instead.
+
+identified: ESP32-P4 v3.2, flash 32 MB (c8:4019)
+2026-12-15T07:01:16Z identified the esp32: esptool flash_id: the ROM's answer through the auto-reset lines (no button): ESP32-P4 v3.2, flash 32 MB (c8:4019)
+2026-12-15T07:01:16Z step 6 (esp32.identify) rc=0
+2026-12-15T07:01:16Z the esp32 answered 0 s ago on /dev/ttyACM1 (esptool flash_id: the ROM's answer through the auto-reset lines (no button)): ESP32-P4 v3.2, flash 32 MB (c8:4019)
+2026-12-15T07:01:16Z battery: none (the ESP32 board runs from USB power)
+2026-12-15T07:01:16Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_esp32.py flash --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4-settings-2 --state /home/baitisj/blowfang-work/state/esp32-backups.json --baud 921600 --image /home/baitisj/blowfang-work/runs/inbox/p4-settings-2/pigalarm-rev3_x.bin --sha256 f5fb890931350809f4c38d30f113e69cb049e1b18e1587e99e25ac8bc6ff39df
+$ /home/baitisj/blowfang-work/venvs/esp/bin/esptool --chip esp32p4 --port /dev/ttyACM1 --baud 921600 --before default_reset --after hard_reset write_flash --flash_mode keep --flash_freq keep --flash_size keep 0x0 /home/baitisj/blowfang-work/runs/inbox/p4-settings-2/pigalarm-rev3_x.bin
+WARNING: Deprecated: Option '--flash_mode' is deprecated. Use '--flash-mode' instead.
+WARNING: Deprecated: Option '--flash_freq' is deprecated. Use '--flash-freq' instead.
+WARNING: Deprecated: Option '--flash_size' is deprecated. Use '--flash-size' instead.
+WARNING: Deprecated: Choice 'default_reset' for option '--before' is deprecated. Use 'default-reset' instead.
+WARNING: Deprecated: Choice 'hard_reset' for option '--after' is deprecated. Use 'hard-reset' instead.
+WARNING: Deprecated: Command 'write_flash' is deprecated. Use 'write-flash' instead.
+esptool v5.7.0
+Serial port /dev/ttyACM1:
+Connecting....
+Connected to ESP32-P4 on /dev/ttyACM1:
+Chip type:          ESP32-P4 (revision v3.2)
+Features:           Dual Core + LP Core, 400MHz
+Crystal frequency:  40MHz
+MAC:                <mac>
+Uploading stub flasher...
+Running stub flasher...
+Stub flasher running.
+Changing baud rate to 921600...
+Changed.
+Configuring flash size...
+Flash will be erased from 0x00000000 to 0x001ddfff...
+Compressed 1957328 bytes to 1072644...
+Writing at 0x0001102e                                  1.5% 16.00kB/1.02MB [0s]
+Wrote 1957328 bytes (1072644 compressed) at 0x00000000 in 16.3 seconds (959.2 kbit/s).
+Verifying written data...
+Hash of data verified.
+Hard resetting via RTS pin...
+flash: written and checked (MD5), board reset
+2026-12-15T07:01:39Z the esp32's identification is used up by this flash
+2026-12-15T07:01:39Z step 7 (esp32.flash) rc=0
+2026-12-15T07:01:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4-settings-2 --seconds 100
+����� �� �����   ��� ��� � � �� �� � ��      � � ��� �� �� ������ ���          �   �    �  ��  �   ������ �� ��  � �  � �� � ��    �             � ��  �   �� � �� �    ��     �  ��� ������� �  ��� �  �� �  �   ������� �� �    ��      �   � � �� ���  ����  �� ���  � ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x11bc
+load:0x4ffac2c0,len:0xf10
+load:0x4ffaefc0,len:0x34c8
+entry 0x4ffac2c0
+I (291) hex_psram: vendor id    : 0x0d (AP)
+I (291) hex_psram: Latency      : 0x01 (Fixed)
+I (292) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (292) hex_psram: dev id       : 0x03 (generation 4)
+I (297) hex_psram: density      : 0x07 (256 Mbit)
+I (301) hex_psram: good-die     : 0x06 (Pass)
+I (306) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (310) hex_psram: BurstType    : 0x00 ( Wrap)
+I (314) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (319) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (323) hex_psram: Readlatency  : 0x06 (18 cycles@Fixed)
+I (328) hex_psram: DriveStrength: 0x00 (1/1)
+I (332) MSPI Timing: Enter psram timing tuning
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 250MHz
+I (516) mmu_psram: .rodata xip on psram
+I (569) mmu_psram: .text xip on psram
+I (570) hex_psram: psram CS IO is dedicated
+I (570) cpu_start: Multicore app
+I (950) esp_psram: SPI SRAM memory test OK
+I (959) cpu_start: GPIO 38 and 37 are used as console UART I/O pins
+I (959) cpu_start: Pro cpu start user code
+I (959) cpu_start: cpu freq: 400000000 Hz
+I (961) app_init: Application information:
+I (965) app_init: Project name:     pigalarm
+I (969) app_init: App version:      1
+I (972) app_init: Compile time:     Dec 15 2026 06:47:11
+I (977) app_init: ELF file SHA256:  f8d2049fb...
+I (982) app_init: ESP-IDF:          v5.5.6
+I (985) efuse_init: Min chip rev:     v3.0
+I (989) efuse_init: Max chip rev:     v3.99 
+I (993) efuse_init: Chip rev:         v3.2
+I (997) heap_init: Initializing. RAM available for dynamic allocation:
+I (1003) heap_init: At 4FF5EE70 len 0005C150 (368 KiB): RETENT_RAM
+I (1009) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM
+I (1014) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM
+I (1020) heap_init: At 501081A0 len 00007E60 (31 KiB): RTCRAM
+I (1025) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM
+I (1030) esp_psram: Adding pool of 30976K of PSRAM memory to heap allocator
+I (1037) esp_psram: Adding pool of 38K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator
+I (1048) esp_psram: Adding pool of 17K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (1060) spi_flash: detected chip: gd
+I (1063) spi_flash: flash io: qio
+I (1066) host_init: ESP Hosted : Host chip_ip[18]
+I (1070) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120
+sdio_mempool_create free:32177172 min-free:32177172 lfb-def:31457280 lfb-8bit:31457280
+I (1087) H_API: ** add_esp_wifi_remote_channels **
+I (1091) transport: Add ESP-Hosted channel IF[1]: S[0] Tx[0x4800b972] Rx[0x4801aebc]
+I (1098) transport: Add ESP-Hosted channel IF[2]: S[0] Tx[0x4800b8b8] Rx[0x4801aebc]
+I (1106) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1112) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1119) main_task: Started on CPU0
+I (1122) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1130) main_task: Calling app_main()
+I (1133) pigalarm: Starting PigAlarm on Waveshare ESP32-P4-WIFI6-Touch-LCD-5
+I (1142) app_config: Loaded settings: boot=3 (ESP_OK), threshold=18.3 C, hysteresis=1.0 C, realert=15 min, unit=F, screen saver=120 s, brightness=100%
+I (1154) esp_lvgl:adapter: LVGL adapter initialized successfully
+W (1159) ledc: GPIO 26 is not usable, maybe conflict with others
+I (1165) ESP32_P4_5: MIPI DSI PHY Powered on
+I (1170) ESP32_P4_5: Install MIPI DSI LCD control panel
+I (1174) ESP32_P4_5: Install Waveshare ESP32-P4-WIFI6-Touch-LCD-5 LCD control panel
+I (1181) hx8394: version: 2.1.0
+W (1348) hx8394: The 3Ah command has been used and will be overwritten by external initialization sequence
+I (1628) ESP32_P4_5: Display initialized
+I (1629) esp_lvgl:bridge_v9: Initializing hardware resources
+I (1629) esp_lvgl:bridge_v9: Hardware resources initialized successfully
+I (1632) esp_lvgl:bridge: Initializing hardware resources
+I (1637) esp_lvgl:bridge: Hardware resources initialized successfully
+W (1643) i2c.master: Please check pull-up resistances whether be connected properly. Otherwise unexpected behavior would happen. For more detailed information, please read docs
+I (1659) ESP32_P4_5: Touch 0x5d found
+I (1662) GT911: I2C address initialization procedure skipped - using default GT9xx setup
+I (1670) GT911: TouchPad_ID:0x39,0x31,0x31
+I (1674) GT911: TouchPad_Config_Version:70
+W (1677) esp_lvgl:touch: LV_USE_GESTURE_RECOGNITION is disabled; only single-point pointer events are available
+I (1687) esp_lvgl:touch: Touch input device registered successfully (IRQ mode: disabled)
+I (1695) esp_lvgl:adapter: LVGL task started successfully
+I (1730) transport: Attempt connection with slave: retry[0]
+I (1730) transport: Reset slave using GPIO[54]
+I (1731) os_wrapper_esp: GPIO [54] configured
+I (2919) sdio_wrapper: SDIO master: Data-Lines: 4-bit Freq(KHz)[40000 KHz]
+I (2919) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54]
+I (2919) H_SDIO_DRV: Starting SDIO process rx task
+I (2922) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1]
+Name: 
+Type: SDIO
+Speed: 40.00 MHz (limit: 40.00 MHz)
+Size: 0MB
+CSD: ver=1, sector_size=0, capacity=0 read_bl_len=0
+SCR: sd_spec=0, bus_width=0
+TUPLE: DEVICE, size: 3: D9 01 FF 
+TUPLE: MANFID, size: 4
+  MANF: 0092, CARD: 6666
+TUPLE: FUNCID, size: 2: 0C 00 
+TUPLE: FUNCE, size: 4: 00 00 02 32 
+TUPLE: CONFIG, size: 5: 01 01 00 02 07 
+TUPLE: CFTABLE_ENTRY, size: 8
+  INDX: C1, Intface: 1, Default: 1, Conf-Entry-Num: 1
+  IF: 41
+  FS: 30, misc: 0, mem_space: 1, irq: 1, io_space: 0, timing: 0, power: 0
+  IR: 30, mask: 1,   IRQ: FF FF
+  LEN: FFFF
+TUPLE: END
+I (3005) sdio_wrapper: Function 0 Blocksize: 512
+I (3009) sdio_wrapper: Function 1 Blocksize: 512
+I (3013) H_SDIO_DRV: SDIO Host operating in STREAMING MODE
+I (3018) H_SDIO_DRV: generate slave intr
+I (3024) transport: Received INIT event from ESP32 peripheral
+I (3027) transport: EVENT: 12
+I (3030) transport: EVENT: 11
+I (3033) transport: capabilities: 0xd
+I (3036) transport: Features supported are:
+I (3040) transport: 	 * WLAN
+I (3043) transport: 	   - HCI over SDIO
+I (3046) transport: 	   - BLE only
+I (3049) transport: EVENT: 13
+I (3052) transport: ESP board type is : 13 
+I (3056) transport: Base transport is set-up
+I (3060) transport: Slave chip Id[12]
+I (3064) vhci_drv: Host BT Support: Enabled
+I (3068) vhci_drv: 	BT Transport Type: VHCI
+I (3072) H_SDIO_DRV: Received INIT event
+I (4054) transport: Attempt connection with slave: retry[0]
+I (4054) transport: Transport is already up
+I (4075) wifi_mgr: Wi-Fi STA started, connecting to 'your-ssid'...
+I (4075) H_API: esp_wifi_remote_connect
+I (4093) ble_nus: NimBLE synced; scanning for Blowfang ('Blowfang' / NUS UUID)
+I (4093) NimBLE: GAP procedure initiated: discovery; 
+I (4094) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (4102) NimBLE: duration=forever
+I (4105) NimBLE: 
+W (4254) bme280: BME280 not detected at boot; will retry on poll and raise fault if missing
+I (4254) main_task: Returned from app_main()
+W (8781) wifi_mgr: Wi-Fi disconnected, retrying...
+I (8781) H_API: esp_wifi_remote_connect
+W (13604) wifi_mgr: Wi-Fi disconnected, retrying...
+I (13604) H_API: esp_wifi_remote_connect
+I (14854) alert_mgr: Dispatching -> BLE: FAULT BME280_LOST
+W (14854) alert_mgr: BLE NUS send failed (ESP_ERR_INVALID_STATE)
+W (14854) ntfy: Skipping ntfy POST: Wi-Fi not connected
+W (14858) alert_mgr: ntfy send failed (ESP_ERR_WIFI_NOT_CONNECT)
+W (18426) wifi_mgr: Wi-Fi disconnected, retrying...
+I (18426) H_API: esp_wifi_remote_connect
+W (23249) wifi_mgr: Wi-Fi disconnected, retrying...
+I (23249) H_API: esp_wifi_remote_connect
+W (28073) wifi_mgr: Wi-Fi disconnected, retrying...
+I (28073) H_API: esp_wifi_remote_connect
+W (32896) wifi_mgr: Wi-Fi disconnected, retrying...
+I (32896) H_API: esp_wifi_remote_connect
+W (37719) wifi_mgr: Wi-Fi disconnected, retrying...
+I (37719) H_API: esp_wifi_remote_connect
+W (42541) wifi_mgr: Wi-Fi disconnected, retrying...
+I (42541) H_API: esp_wifi_remote_connect
+W (47365) wifi_mgr: Wi-Fi disconnected, retrying...
+I (47365) H_API: esp_wifi_remote_connect
+W (52189) wifi_mgr: Wi-Fi disconnected, retrying...
+I (52189) H_API: esp_wifi_remote_connect
+W (57012) wifi_mgr: Wi-Fi disconnected, retrying...
+I (57012) H_API: esp_wifi_remote_connect
+W (61835) wifi_mgr: Wi-Fi disconnected, retrying...
+I (61835) H_API: esp_wifi_remote_connect
+W (66658) wifi_mgr: Wi-Fi disconnected, retrying...
+I (66658) H_API: esp_wifi_remote_connect
+W (71481) wifi_mgr: Wi-Fi disconnected, retrying...
+I (71481) H_API: esp_wifi_remote_connect
+W (76308) wifi_mgr: Wi-Fi disconnected, retrying...
+I (76308) H_API: esp_wifi_remote_connect
+W (81130) wifi_mgr: Wi-Fi disconnected, retrying...
+I (81130) H_API: esp_wifi_remote_connect
+W (85953) wifi_mgr: Wi-Fi disconnected, retrying...
+I (85953) H_API: esp_wifi_remote_connect
+W (90777) wifi_mgr: Wi-Fi disconnected, retrying...
+I (90777) H_API: esp_wifi_remote_connect
+W (95601) wifi_mgr: Wi-Fi disconnected, retrying...
+I (95601) H_API: esp_wifi_remote_connect
+console: 9732 bytes, 182 lines in 100 s
+2026-12-15T07:03:20Z step 8 (esp32.console) rc=0
+2026-12-15T07:03:20Z job p4-settings-2 done

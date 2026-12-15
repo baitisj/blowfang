@@ -1,12 +1,74 @@
 {
  "id": "p4-settings-2",
- "status": "running",
- "since": "2026-12-15T06:59:26Z",
+ "who": "pigalarm-p4",
+ "started": "2026-12-15T06:59:27Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.console",
+   "started": "2026-12-15T06:59:28Z",
+   "ended": "2026-12-15T06:59:49Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.identify",
+   "started": "2026-12-15T06:59:49Z",
+   "ended": "2026-12-15T06:59:51Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.flash",
+   "started": "2026-12-15T06:59:51Z",
+   "ended": "2026-12-15T07:00:13Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-15T07:00:13Z",
+   "ended": "2026-12-15T07:00:44Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "esp32.console",
+   "started": "2026-12-15T07:00:44Z",
+   "ended": "2026-12-15T07:01:14Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "esp32.identify",
+   "started": "2026-12-15T07:01:14Z",
+   "ended": "2026-12-15T07:01:16Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "esp32.flash",
+   "started": "2026-12-15T07:01:16Z",
+   "ended": "2026-12-15T07:01:39Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "esp32.console",
+   "started": "2026-12-15T07:01:39Z",
+   "ended": "2026-12-15T07:03:20Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d",
+ "head": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "ended": "2026-12-15T07:03:20Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a4c057e97fd17c5e436b56b9ad94134e4c4a1845",
   "path": "jobs/p4-settings-2"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T06:59:26Z"
+ "updated": "2026-12-15T07:03:21Z"
 }

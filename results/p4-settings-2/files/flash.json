@@ -1,0 +1,65 @@
+{
+ "board": "1346557406e4def9",
+ "image_sha256": "f5fb890931350809f4c38d30f113e69cb049e1b18e1587e99e25ac8bc6ff39df",
+ "size": 1957328,
+ "restore": null,
+ "at": "2026-12-15T07:01:16Z",
+ "backups_kept": 1,
+ "partitions": [
+  {
+   "label": "phy_init",
+   "type": "data",
+   "subtype": 1,
+   "offset": 61440,
+   "size": 4096,
+   "flags": 0
+  },
+  {
+   "label": "factory",
+   "type": "app",
+   "subtype": 0,
+   "offset": 65536,
+   "size": 8388608,
+   "flags": 0
+  },
+  {
+   "label": "nvs",
+   "type": "data",
+   "subtype": 2,
+   "offset": 8454144,
+   "size": 24576,
+   "flags": 0
+  },
+  {
+   "label": "storage",
+   "type": "data",
+   "subtype": 130,
+   "offset": 8478720,
+   "size": 7340032,
+   "flags": 0
+  }
+ ],
+ "apps": [
+  {
+   "label": "factory",
+   "desc": {
+    "version": "1",
+    "project": "pigalarm",
+    "time": "06:47:11",
+    "date": "Dec 15 2026",
+    "idf": "v5.5.6",
+    "chip_id": 18
+   },
+   "markers": {
+    "lvgl": 14,
+    "nimble": 39,
+    "esp-hosted": 42,
+    "wifi-remote": 7
+   },
+   "brookesia_versions": [],
+   "used": 1891792
+  }
+ ],
+ "rc": 0,
+ "ok": true
+}
