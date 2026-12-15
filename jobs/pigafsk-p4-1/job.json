@@ -1,0 +1,65 @@
+{
+ "id": "pigafsk-p4-1",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "sources_commit": "f981ab469fdee1eda16d11137d0b1301001250fd",
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigrx",
+    "PIG_AFSK=1",
+    "PIG_SECONDS=540",
+    "PIG_BENCH_QUIET_S=20"
+   ],
+   "seconds": 600,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig start",
+   "seconds": 90
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pignus-afsk.m5u",
+   "sha256": "8affefe3b345e9574ca041b0a38a350c9e2af7943e3249c7c9414b2f9fd63884",
+   "seconds": 440,
+   "timeout": 600,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "pig start",
+   "seconds": 300
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "seconds": 110,
+   "reset": false,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "MODULE END",
+   "seconds": 600
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig end",
+   "seconds": 300
+  }
+ ]
+}
