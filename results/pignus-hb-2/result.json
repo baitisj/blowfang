@@ -1,12 +1,12 @@
 {
  "id": "pignus-hb-2",
- "status": "queued",
- "queued": "2026-12-15T07:13:53Z",
+ "status": "running",
+ "since": "2026-12-15T07:14:00Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d1e9b4cb72892947c774a238a6edebfa0bbb0e42",
   "path": "jobs/pignus-hb-2"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T07:13:53Z"
+ "updated": "2026-12-15T07:14:00Z"
 }
