@@ -6,7 +6,9 @@
 #define K6_MODULE_OPT z
 #define APRS_FSK
 #define FSK_PLAIN
-#define APRS_HZ 145750000u
+#ifndef APRS_HZ
+#define APRS_HZ 145750000u              /* -D APRS_HZ=440850000: the Mini direct, no repeater */
+#endif
 #ifndef RUN_MS
 #define RUN_MS 400000u
 #endif
