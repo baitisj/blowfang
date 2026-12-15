@@ -1,0 +1,32 @@
+2026-12-15T14:57:38Z job pigstay-put-1 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737 at 29cf29bc5737dc7f0b9962fb020b4c8d8e227632, module sources /home/baitisj/blowfang-work/worktrees/src-d269ca15a358 at d269ca15a3589ca54706b9b3306d12a91108edda
+2026-12-15T14:57:38Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold pigstay -- timeout -s INT --kill-after=10 1500 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/pigstay-put-1/k6.log
+2026-12-15T14:57:40Z step 1 (logger) rc=0
+2026-12-15T14:57:40Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/tools/k6_upload.py /home/baitisj/blowfang-work/runs/inbox/pigstay-put-1/pigstay.bin --key-file /home/baitisj/.config/sotto/k6-mod.key --via pluto --listen log --log /home/baitisj/blowfang-work/runs/queue/pigstay-put-1/k6.log --install 25 --api-level 2
+06:57:41 send 1: 70 XL chunks at F/1800 (serial 1797346660, xfer 100); module /home/baitisj/blowfang-work/runs/inbox/pigstay-put-1/pigstay.bin: 8468 B code, entry +16, API level 2, serial 1797346660, xfer 100, 8492 B image in 70 XL chunks; 140 packets, 90.1 s on air; reply asked; into library slot 25; no IC-7100: watching /home/baitisj/blowfang-work/runs/queue/pigstay-put-1/k6.log
+send: wav peak 0.300 of full scale -> 3000 Hz before pre-emphasis
+send up1.wav: 97.5 s on 440850000 Hz (LO 440850000.0), gain -52.0 dB, rate 2400000, RF on
+start 14:57:42Z
+end 14:59:19Z: 97.5 s of signal in 97.4 s (kept up)
+06:59:54 no 'K6 MOD run serial=1797346660' in the K6 log
+06:59:55 send 2: 70 XL chunks at F/1800 (serial 1797346660, xfer 100); module /home/baitisj/blowfang-work/runs/inbox/pigstay-put-1/pigstay.bin: 8468 B code, entry +16, API level 2, serial 1797346660, xfer 100, 8492 B image in 70 XL chunks; 140 packets, 90.1 s on air; reply asked; into library slot 25; no IC-7100: watching /home/baitisj/blowfang-work/runs/queue/pigstay-put-1/k6.log
+send: wav peak 0.300 of full scale -> 3000 Hz before pre-emphasis
+send up2.wav: 97.5 s on 440850000 Hz (LO 440850000.0), gain -52.0 dB, rate 2400000, RF on
+start 14:59:57Z
+end 15:01:34Z: 97.5 s of signal in 97.4 s (kept up)
+07:02:09 no 'K6 MOD run serial=1797346660' in the K6 log
+07:02:10 send 3: 70 XL chunks at F/1800 (serial 1797346660, xfer 100); module /home/baitisj/blowfang-work/runs/inbox/pigstay-put-1/pigstay.bin: 8468 B code, entry +16, API level 2, serial 1797346660, xfer 100, 8492 B image in 70 XL chunks; 140 packets, 90.1 s on air; reply asked; into library slot 25; no IC-7100: watching /home/baitisj/blowfang-work/runs/queue/pigstay-put-1/k6.log
+send: wav peak 0.300 of full scale -> 3000 Hz before pre-emphasis
+send up3.wav: 97.5 s on 440850000 Hz (LO 440850000.0), gain -52.0 dB, rate 2400000, RF on
+start 15:02:11Z
+end 15:03:49Z: 97.5 s of signal in 97.4 s (kept up)
+07:04:24 no 'K6 MOD run serial=1797346660' in the K6 log
+07:04:25 send 4: 70 XL chunks at F/1800 (serial 1797346660, xfer 100); module /home/baitisj/blowfang-work/runs/inbox/pigstay-put-1/pigstay.bin: 8468 B code, entry +16, API level 2, serial 1797346660, xfer 100, 8492 B image in 70 XL chunks; 140 packets, 90.1 s on air; reply asked; into library slot 25; no IC-7100: watching /home/baitisj/blowfang-work/runs/queue/pigstay-put-1/k6.log
+send: wav peak 0.300 of full scale -> 3000 Hz before pre-emphasis
+send up4.wav: 97.5 s on 440850000 Hz (LO 440850000.0), gain -52.0 dB, rate 2400000, RF on
+start 15:04:26Z
+end 15:06:03Z: 97.5 s of signal in 97.4 s (kept up)
+07:06:39 no 'K6 MOD run serial=1797346660' in the K6 log
+gave up after 4 sends
+2026-12-15T15:06:39Z step 2 (k6.upload) rc=1
+2026-12-15T15:06:39Z stopping the job's background logger still running at its end
+2026-12-15T15:06:39Z job pigstay-put-1 failed: step 2 (k6.upload): exit 1

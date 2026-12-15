@@ -1,12 +1,43 @@
 {
  "id": "pigstay-put-1",
- "status": "running",
- "since": "2026-12-15T14:57:29Z",
+ "who": "pigstay",
+ "started": "2026-12-15T14:57:37Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-15T14:57:38Z",
+   "ended": "2026-12-15T14:57:40Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "k6.upload",
+   "started": "2026-12-15T14:57:40Z",
+   "ended": "2026-12-15T15:06:39Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737",
+ "head": "29cf29bc5737dc7f0b9962fb020b4c8d8e227632",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-d269ca15a358",
+ "sources_head": "d269ca15a3589ca54706b9b3306d12a91108edda",
+ "reason": "step 2 (k6.upload): exit 1",
+ "ended": "2026-12-15T15:06:39Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "bcdaf3afd910f65105dc5784ad3c44f41a45baef",
   "path": "jobs/pigstay-put-1"
  },
  "runner_commit": "29cf29bc5737dc7f0b9962fb020b4c8d8e227632",
- "updated": "2026-12-15T14:57:29Z"
+ "updated": "2026-12-15T15:06:40Z"
 }
