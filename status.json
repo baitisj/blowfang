@@ -5,8 +5,24 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-15T23:01:56Z",
+ "waiting": [
+  {
+   "id": "mini-cdcss2",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-cdcss3",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "pig16rx3",
+   "who": "pigalarm",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-15T23:07:05Z",
  "error": null,
  "update": null,
  "battery": {
@@ -50,5 +66,5 @@
   "last": "module running",
   "since": "2026-12-15T20:46:26Z"
  },
- "updated": "2026-12-15T23:01:56Z"
+ "updated": "2026-12-15T23:07:06Z"
 }
