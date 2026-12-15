@@ -9,8 +9,14 @@
   "who": "pignus",
   "since": "2026-12-15T08:16:50Z"
  },
- "waiting": [],
- "last_poll": "2026-12-15T08:18:53Z",
+ "waiting": [
+  {
+   "id": "p4-bmp-1",
+   "who": "pigalarm-p4",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-15T08:24:59Z",
  "error": null,
  "update": null,
  "battery": {
@@ -56,5 +62,5 @@
   "last": "module running",
   "since": "2026-12-15T07:57:45Z"
  },
- "updated": "2026-12-15T08:18:53Z"
+ "updated": "2026-12-15T08:25:00Z"
 }
