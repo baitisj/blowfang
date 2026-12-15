@@ -1,7 +1,50 @@
 {
  "id": "mini-13cm-vid-a1a",
- "status": "running",
- "since": "2026-12-15T00:28:00Z",
+ "who": "fstv",
+ "started": "2026-12-15T00:28:02Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T00:28:02Z",
+   "ended": "2026-12-15T00:28:03Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-15T00:28:03Z",
+   "ended": "2026-12-15T00:28:15Z",
+   "rc": 1,
+   "why": "NO MODULE RUNNING: nothing answered the stop"
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-15T00:28:15Z",
+   "ended": "2026-12-15T00:28:17Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "arm",
+   "started": "2026-12-15T00:28:17Z",
+   "ended": "2026-12-15T00:36:11Z",
+   "rc": 1,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-07b7f78d1bad",
+ "head": "07b7f78d1bad2e5639c93cd4f7407002872ba113",
+ "reason": "step 4 (arm): cancelled",
+ "ended": "2026-12-15T00:36:11Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no answer to BFID: off, in its update core, or not on a BLOWFANG system image"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "43032ec51a2009d454f4a9ef14d7826e5f0187f5",
@@ -19,5 +62,5 @@
   "wait_s": "1800"
  },
  "runner_commit": "07b7f78d1bad2e5639c93cd4f7407002872ba113",
- "updated": "2026-12-15T00:29:29Z"
+ "updated": "2026-12-15T00:36:36Z"
 }
