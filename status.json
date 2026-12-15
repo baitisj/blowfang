@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "pig1-relay",
-  "who": "pigalarm",
-  "since": "2026-12-15T09:42:24Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "pig2m-8g1023",
@@ -26,7 +22,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-15T09:42:22Z",
+ "last_poll": "2026-12-15T09:52:14Z",
  "error": null,
  "update": null,
  "battery": {
@@ -70,5 +66,5 @@
   "last": "module running",
   "since": "2026-12-15T09:39:44Z"
  },
- "updated": "2026-12-15T09:42:24Z"
+ "updated": "2026-12-15T09:52:14Z"
 }

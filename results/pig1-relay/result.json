@@ -1,12 +1,25 @@
 {
  "id": "pig1-relay",
- "status": "running",
- "since": "2026-12-15T09:42:24Z",
+ "who": "pigalarm",
+ "started": "2026-12-15T09:42:26Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "pluto",
+   "started": "2026-12-15T09:42:26Z",
+   "ended": "2026-12-15T09:52:13Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c",
+ "head": "9096d91e7f5c5a3ab4bffeac7b45341abe7f4c44",
+ "ended": "2026-12-15T09:52:13Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "298ccbdcd9f895611a53be7c66e773862769fa0f",
   "path": "jobs/pig1-relay"
  },
  "runner_commit": "9096d91e7f5c5a3ab4bffeac7b45341abe7f4c44",
- "updated": "2026-12-15T09:42:24Z"
+ "updated": "2026-12-15T09:52:14Z"
 }

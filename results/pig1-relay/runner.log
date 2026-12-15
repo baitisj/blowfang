@@ -1,0 +1,31 @@
+2026-12-15T09:42:26Z job pig1-relay by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c at 9096d91e7f5c5a3ab4bffeac7b45341abe7f4c44
+2026-12-15T09:42:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c/tools/pluto_bench.py --as pigalarm relay /home/baitisj/blowfang-work/runs/inbox/pig1-relay/pig-fast2.wav --hz 440850000 --rx-hz 145750000 --rx-gain 0 --dev 3250 --gains=-60,-70,-80,-90,-95,-100,-105,-110,-115,-120,-125,-130 --decode pigfsk:fast --out /home/baitisj/blowfang-work/runs/queue/pig1-relay/relay.json
+/home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c/tools/pluto_bench.py:1391: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+relay: 12 sends of pig-fast2.wav (36.0 s with the IDs) on 440850000 Hz, 3250 Hz full scale, gains -60,-70,-80,-90,-95,-100,-105,-110,-115,-120,-125,-130 dB; RX on 145750000 Hz (LO 145690000), gain 0
+send 0: gain -60 dB (hardware -60.00, digital 0.0) start 09:42:28Z
+send 0: gain -60: repeater carrier 0% of the send (floor -91.1 dBFS, on -91.2), 0 packet(s) decoded
+send 1: gain -70 dB (hardware -70.00, digital 0.0) start 09:43:17Z
+send 1: gain -70: repeater carrier 0% of the send (floor -91.2 dBFS, on -91.2), 0 packet(s) decoded
+send 2: gain -80 dB (hardware -80.00, digital 0.0) start 09:44:07Z
+send 2: gain -80: repeater carrier 0% of the send (floor -91.2 dBFS, on -91.2), 0 packet(s) decoded
+send 3: gain -90 dB (hardware -89.75, digital -0.2) start 09:44:55Z
+send 3: gain -90: repeater carrier 0% of the send (floor -91.2 dBFS, on -91.2), 0 packet(s) decoded
+send 4: gain -95 dB (hardware -89.75, digital -5.2) start 09:45:45Z
+send 4: gain -95: repeater carrier 0% of the send (floor -91.2 dBFS, on -91.2), 0 packet(s) decoded
+send 5: gain -100 dB (hardware -89.75, digital -10.2) start 09:46:34Z
+send 5: gain -100: repeater carrier 0% of the send (floor -91.1 dBFS, on -91.2), 0 packet(s) decoded
+send 6: gain -105 dB (hardware -89.75, digital -15.2) start 09:47:23Z
+send 6: gain -105: repeater carrier 0% of the send (floor -91.2 dBFS, on -91.1), 0 packet(s) decoded
+send 7: gain -110 dB (hardware -89.75, digital -20.2) start 09:48:12Z
+send 7: gain -110: repeater carrier 0% of the send (floor -91.2 dBFS, on -91.1), 0 packet(s) decoded
+send 8: gain -115 dB (hardware -89.75, digital -25.2) start 09:49:01Z
+send 8: gain -115: repeater carrier 0% of the send (floor -91.2 dBFS, on -91.1), 0 packet(s) decoded
+send 9: gain -120 dB (hardware -89.75, digital -30.2) start 09:49:50Z
+send 9: gain -120: repeater carrier 0% of the send (floor -91.2 dBFS, on -91.1), 0 packet(s) decoded
+send 10: gain -125 dB (hardware -89.75, digital -35.2) start 09:50:39Z
+send 10: gain -125: repeater carrier 0% of the send (floor -91.1 dBFS, on -91.1), 0 packet(s) decoded
+send 11: gain -130 dB (hardware -89.75, digital -40.2) start 09:51:28Z
+send 11: gain -130: repeater carrier 0% of the send (floor -91.2 dBFS, on -91.0), 0 packet(s) decoded
+2026-12-15T09:52:13Z step 1 (pluto) rc=0
+2026-12-15T09:52:13Z job pig1-relay done

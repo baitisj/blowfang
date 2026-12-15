@@ -1,0 +1,105 @@
+[
+ {
+  "name": "relay.json",
+  "bytes": 4655,
+  "sha256": "7a08777b0bd8c7feb6c21744608f490615a3aecdf6be09692b7895e47a1da0bd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay.json"
+ },
+ {
+  "name": "relay-00.wav",
+  "bytes": 656044,
+  "sha256": "1fda2d8c7efdbd754734caa929a93547eb53636d2afc1f58676c856d0a0ad2f9",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-00.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-01.wav",
+  "bytes": 656044,
+  "sha256": "58dee722379044e5734e8378ff45bce7d6b9d4226efd7d9563d0907c3c1a6bf8",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-01.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-02.wav",
+  "bytes": 656044,
+  "sha256": "95126160264419fdac5f9b3ea5186c0d1e7916167e1266bc29000d0d506aa5aa",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-02.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-03.wav",
+  "bytes": 656044,
+  "sha256": "ea7d1bd32c4bc2966a8bfa886c6a297c02165241876b1e96250a17e2a9fb1baa",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-03.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-04.wav",
+  "bytes": 656044,
+  "sha256": "a1e8e901fe5816328c30b0b4b51d84e4c52b4ff3cb831a902a16a4a4f7a6ff31",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-04.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-05.wav",
+  "bytes": 656044,
+  "sha256": "e17afdb6e9fc7ba081854b8355d8b0590e21a556a7ca07bd8cc482af33635fd5",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-05.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-06.wav",
+  "bytes": 656044,
+  "sha256": "ec6197fb390ffbee90a4f4aa8fb2bf4a8ee3bab7308f47068e9f9610cad654d5",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-06.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-07.wav",
+  "bytes": 656044,
+  "sha256": "35adb3b06c690f4b26c3fd073e5e0a6f01eb355234a17853714c991d4dda4830",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-07.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-08.wav",
+  "bytes": 656044,
+  "sha256": "94dc09c8223bb78e9b5836a4e6e57c621a5eccb6e2b1dce36000f5b007f5ce34",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-08.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-09.wav",
+  "bytes": 656044,
+  "sha256": "f250d20d576a3c3c45b7df44ef20b72d593a1b7ffd5ab0d40b2fad39c16a84e9",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-09.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-10.wav",
+  "bytes": 656044,
+  "sha256": "0838fa1c69496e73096442a7bfe56c3148b65f1291ac38c67509d37c4af5e825",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-10.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-11.wav",
+  "bytes": 656044,
+  "sha256": "cb365d7ec623b0dbd3c9af8551ff90cdb8945b31b23cc31bc1985b6a424f2efb",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig1-relay/relay-11.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
