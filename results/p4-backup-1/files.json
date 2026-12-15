@@ -1,0 +1,37 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 228,
+  "sha256": "533199505fa56b1034492408d6ebefe29980fdca438ea3bff626cec1244a09cc",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-backup-1/identity.json"
+ },
+ {
+  "name": "identify-esp32.json",
+  "bytes": 396,
+  "sha256": "b415ec27b1b9de5fc41a5a44544771eec5243795c4279ea1d14472ebc26c34e8",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-backup-1/identify-esp32.json"
+ },
+ {
+  "name": "console.txt",
+  "bytes": 460,
+  "sha256": "a5f3415803e300b85a07edc879ccc1903fdc69ce1b918c33a68e6242ab54499b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-backup-1/console.txt"
+ },
+ {
+  "name": "backup.json",
+  "bytes": 1532,
+  "sha256": "e830c91149eecce14193ce118f5b419ae62d6f5ba66d73b26c1df9968af154a7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-backup-1/backup.json"
+ },
+ {
+  "name": "ports.json",
+  "bytes": 2132,
+  "sha256": "dfe20a4d11321f43cd56f928227de4478a66fbefc894a58bc1e49ed3e2ba93d6",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-backup-1/ports.json"
+ }
+]

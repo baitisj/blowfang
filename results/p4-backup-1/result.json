@@ -1,12 +1,46 @@
 {
  "id": "p4-backup-1",
- "status": "running",
- "since": "2026-12-15T05:30:05Z",
+ "who": "pigalarm-p4",
+ "started": "2026-12-15T05:30:07Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.list",
+   "started": "2026-12-15T05:30:07Z",
+   "ended": "2026-12-15T05:30:07Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.identify",
+   "started": "2026-12-15T05:30:07Z",
+   "ended": "2026-12-15T05:30:22Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-15T05:30:22Z",
+   "ended": "2026-12-15T05:30:48Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.backup",
+   "started": "2026-12-15T05:30:48Z",
+   "ended": "2026-12-15T05:40:46Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d",
+ "head": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "ended": "2026-12-15T05:40:46Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d162c9df8380aef0bbcae839871c99185598beda",
   "path": "jobs/p4-backup-1"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T05:30:05Z"
+ "updated": "2026-12-15T05:40:47Z"
 }

@@ -1,0 +1,90 @@
+{
+ "board": "1346557406e4def9",
+ "chip": "ESP32-P4",
+ "revision": "v3.2",
+ "size": 33554432,
+ "sha256": "ecdb55f40cf5b780689cb4f9624235b4cbd12c39ef16a1c007c9634455076bca",
+ "verified": true,
+ "at": "2026-12-15T05:40:45Z",
+ "job": "p4-backup-1",
+ "path": "(on hamlet)",
+ "partitions": [
+  {
+   "label": "nvsfactory",
+   "type": "data",
+   "subtype": 2,
+   "offset": 36864,
+   "size": 204800,
+   "flags": 0
+  },
+  {
+   "label": "nvs",
+   "type": "data",
+   "subtype": 2,
+   "offset": 241664,
+   "size": 860160,
+   "flags": 0
+  },
+  {
+   "label": "otadata",
+   "type": "data",
+   "subtype": 0,
+   "offset": 1101824,
+   "size": 8192,
+   "flags": 0
+  },
+  {
+   "label": "phy_init",
+   "type": "data",
+   "subtype": 1,
+   "offset": 1110016,
+   "size": 4096,
+   "flags": 0
+  },
+  {
+   "label": "model",
+   "type": "data",
+   "subtype": 130,
+   "offset": 1114112,
+   "size": 983040,
+   "flags": 0
+  },
+  {
+   "label": "factory",
+   "type": "app",
+   "subtype": 0,
+   "offset": 2097152,
+   "size": 8388608,
+   "flags": 0
+  },
+  {
+   "label": "storage",
+   "type": "data",
+   "subtype": 130,
+   "offset": 10485760,
+   "size": 6291456,
+   "flags": 0
+  }
+ ],
+ "apps": [
+  {
+   "label": "factory",
+   "desc": {
+    "version": "ec8fcad-dirty",
+    "project": "esp32-p4-lcd5-brookesia",
+    "time": "14:26:22",
+    "date": "Aug 20 2026",
+    "idf": "v5.5.5",
+    "chip_id": 18
+   },
+   "markers": {
+    "esp-brookesia": 107,
+    "lvgl": 30,
+    "esp-hosted": 41,
+    "wifi-remote": 7
+   },
+   "brookesia_versions": [],
+   "used": 6632832
+  }
+ ]
+}
