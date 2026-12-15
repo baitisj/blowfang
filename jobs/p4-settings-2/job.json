@@ -1,0 +1,52 @@
+{
+ "id": "p4-settings-2",
+ "who": "pigalarm-p4",
+ "freq_mhz": 449.9,
+ "minutes": 30,
+ "steps": [
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "seconds": 20,
+   "reset": true
+  },
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.flash",
+   "usb": "1a86:55d3",
+   "image": "job:pigalarm-rev3_x.bin",
+   "sha256": "f5fb890931350809f4c38d30f113e69cb049e1b18e1587e99e25ac8bc6ff39df"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "seconds": 30,
+   "reset": true
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "seconds": 30,
+   "reset": true
+  },
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.flash",
+   "usb": "1a86:55d3",
+   "image": "job:pigalarm-rev3_x.bin",
+   "sha256": "f5fb890931350809f4c38d30f113e69cb049e1b18e1587e99e25ac8bc6ff39df"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "seconds": 100,
+   "reset": true
+  }
+ ]
+}
