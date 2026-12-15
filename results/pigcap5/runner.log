@@ -1,0 +1,26 @@
+2026-12-15T12:04:16Z job pigcap5 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-7f40c00c71fe at 7f40c00c71fed6feedb9d4b9b1452ddc12f6b04b, module sources /home/baitisj/blowfang-work/worktrees/src-3a730d09086e at 3a730d09086eab715fb2b7b72109a8ec3ab4947f
+2026-12-15T12:04:16Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-7f40c00c71fe/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-3a730d09086e/c/k6/mod/chirpcap.c -D CAP_HZ=145750000 -D SLOTS=39 --log /home/baitisj/blowfang-work/runs/queue/pigcap5/k6mod.log --seconds 600
+2026-12-15T12:04:18Z step 1 (mod.run) rc=0
+2026-12-15T12:04:18Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-7f40c00c71fe/tools/pluto_bench.py --as pigalarm pigcap --hz 145750000 --gain -30 --follow /home/baitisj/blowfang-work/runs/queue/pigcap5/k6mod.log --out /home/baitisj/blowfang-work/runs/queue/pigcap5/pigcap5 --profile slower
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+pigcap slower: 39 slots of 6 s, steps 0 to -44 dB and silent, 243.4 s on 145750000 Hz (LO 145500000.0, IF +250000 Hz), gain -30.0 dB, RF on
+waiting for 'chirp ready' in /home/baitisj/blowfang-work/runs/queue/pigcap5/k6mod.log ...
+12:04:19Z 12:04:18Z K6 MOD say chirp ready
+start 12:04:19Z; slot 0 5.7 s after
+end 12:08:22Z: 243.4 s of signal in 243.3 s (kept up)
+pigcap (slower): step, K6 RSSI mid-capture, Es/N0, symbol errors (slots)
+    +0 dB    -79.0 dBm    33.7 dB    0.0%  (3)
+    -4 dB    -83.0 dBm    26.9 dB    0.0%  (3)
+    -8 dB    -85.0 dBm    18.3 dB    0.0%  (3)
+   -12 dB    -87.0 dBm    10.3 dB    0.0%  (3)
+   -16 dB    -87.0 dBm     1.6 dB   74.2%  (3)
+   -20 dB    -87.0 dBm    -1.8 dB   79.0%  (3)
+   -24 dB    -87.0 dBm    -0.0 dB   78.8%  (3)
+   -28 dB    -88.0 dBm    -3.6 dB   84.8%  (3)
+   -32 dB    -87.0 dBm    -2.2 dB   85.6%  (3)
+   -36 dB    -87.0 dBm    -0.3 dB   75.7%  (3)
+   -40 dB    -87.0 dBm    -0.7 dB   78.6%  (3)
+   -44 dB    -88.0 dBm    -0.8 dB   71.2%  (3)
+   silent    -87.0 dBm     0.2 dB   78.8%  (3)
+2026-12-15T12:08:24Z step 2 (pluto) rc=0
+2026-12-15T12:08:24Z job pigcap5 done
