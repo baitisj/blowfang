@@ -1,0 +1,30 @@
+11:28:06Z K6 CABLE run
+11:28:06Z K6 MOD run serial=1797334086 code=3144 B at 0x20001094 stack=2972 B scratch=13520 B
+11:28:06Z K6 MOD say chirp start sel=1 30=bff1 43=3028 47=6040 48=82df
+11:28:08Z K6 MOD say chirp ready
+11:28:18Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:28:28Z K6 MOD say chirp w fl=56 th=4e hi=02
+11:28:38Z K6 MOD say chirp w fl=56 th=4e hi=02
+11:28:48Z K6 MOD say chirp w fl=56 th=4e hi=02
+11:28:58Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:29:08Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:29:18Z K6 MOD say chirp w fl=56 th=4e hi=37
+11:29:28Z K6 MOD say chirp w fl=56 th=4e hi=4e
+11:29:38Z K6 MOD say chirp w fl=56 th=4e hi=4e
+11:29:48Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:29:58Z K6 MOD say chirp w fl=56 th=4e hi=3d
+11:30:08Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:30:18Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:30:28Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:30:38Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:30:48Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:30:58Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:31:08Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:31:18Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:31:28Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:31:38Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:31:48Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:31:58Z K6 MOD say chirp w fl=56 th=4e hi=56
+11:32:08Z K6 MOD say chirp no cue
+11:32:08Z K6 MOD say chirp done n=00
+11:32:08Z K6 MOD ret=-4 (0xfffffffc) in 242012 ms stack_free=516 B

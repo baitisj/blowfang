@@ -1,0 +1,31 @@
+[
+ {
+  "name": "relay.json",
+  "bytes": 860,
+  "sha256": "bd085caa28ee2cc444eb1e2fe4a37a191b10eac02bbe60263d23e796b1d4042a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigdiag1/relay.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 1440,
+  "sha256": "c20bef03f8717b14d65f4cfca9fc1d92b8f44c6a56d460842ffa2f5acbd0c599",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigdiag1/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1763,
+  "sha256": "7dd5002f02019c5f11844a2cbd5fb4f807d0b7e7ff26d16148f1559f09079843",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigdiag1/mod.run.out"
+ },
+ {
+  "name": "relay-00.wav",
+  "bytes": 494444,
+  "sha256": "863ac219081d0704348145c5b1a075c540fd18dccd011a1198926f375bdbd1f1",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigdiag1/relay-00.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
