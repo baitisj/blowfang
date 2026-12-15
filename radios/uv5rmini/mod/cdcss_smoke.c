@@ -29,7 +29,8 @@
  * One part alone (-D CD_ONE): one over, AG7EW, CD_ONE_MS of that part, AG7EW: -D CD_R51=0xA040 holds
  * REG_51 there, -D CD_TOG_HZ=N toggles at N Hz (0: as fast as the bus, timed). For reading with
  * the runner's pluto peaks / measure on a capture of that over alone, while the carrier decoder
- * waits for its merge: the part's line stands out from the IDs' carrier.
+ * waits for its merge: the part's line stands out from the IDs' carrier. With -D CD_R51B as well,
+ * CD_R51 then CD_R51B, half the time each (two lines in one capture: give them opposite signs).
  *   -D CD_PA=1        the amplifier's step (0: the chip's leak only; the image clamps it to the
  *                     radio's own low power and keys pa 0 only on a low battery)
  *   -D CD_HZ=440850000  -D CD_GLO=32 -D CD_GHI=96  -D CD_STEP_MS=400  -D CD_RATE_MS=800
@@ -230,6 +231,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     seg(1, "tog");
     if (!toggle(CD_TOG_HZ, CD_ONE_MS) && !CD_TOG_HZ) bus_time();
     t_next = api->ticks();
+#elif defined(CD_R51B)
+    if (!hold51(1, "one", (uint16_t)(CD_R51), CD_ONE_MS / 2u))
+      hold51(1, "two", (uint16_t)(CD_R51B), CD_ONE_MS / 2u);
 #else
     hold51(1, "one", (uint16_t)(CD_R51), CD_ONE_MS);
 #endif
