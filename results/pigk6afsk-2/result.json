@@ -1,12 +1,98 @@
 {
  "id": "pigk6afsk-2",
- "status": "running",
- "since": "2026-12-15T10:41:51Z",
+ "who": "pignus",
+ "started": "2026-12-15T10:41:58Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-15T10:41:58Z",
+   "ended": "2026-12-15T10:42:00Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-15T10:42:00Z",
+   "ended": "2026-12-15T10:42:00Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T10:42:00Z",
+   "ended": "2026-12-15T10:42:10Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-15T10:42:10Z",
+   "ended": "2026-12-15T10:42:25Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-15T10:42:25Z",
+   "ended": "2026-12-15T10:42:33Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-15T10:42:33Z",
+   "ended": "2026-12-15T10:42:38Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-15T10:42:38Z",
+   "ended": "2026-12-15T10:42:52Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-15T10:42:52Z",
+   "ended": "2026-12-15T10:43:03Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-15T10:43:03Z",
+   "ended": "2026-12-15T10:43:17Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-15T10:43:17Z",
+   "ended": "2026-12-15T10:44:30Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff",
+ "head": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-20575b2d83c9",
+ "sources_head": "20575b2d83c9da4dd4ace4e63bcd67182188ee02",
+ "ended": "2026-12-15T10:44:31Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a0749919760cb21528c6e372a5fdda43c06360be",
   "path": "jobs/pigk6afsk-2"
  },
  "runner_commit": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
- "updated": "2026-12-15T10:41:51Z"
+ "updated": "2026-12-15T10:44:41Z"
 }

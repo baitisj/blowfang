@@ -1,0 +1,31 @@
+2026-12-15T10:41:58Z job pigk6afsk-2 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff at b8b0325396ff6d28e12041f81fe5bb2b75388381, module sources /home/baitisj/blowfang-work/worktrees/src-20575b2d83c9 at 20575b2d83c9da4dd4ace4e63bcd67182188ee02
+2026-12-15T10:41:58Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-20575b2d83c9/c/k6/mod/pigrx.c -D PIG_AFSK=1 -D PIG_SECONDS=150 -D PIG_BENCH_QUIET_S=15 --log /home/baitisj/blowfang-work/runs/queue/pigk6afsk-2/k6mod.log --seconds 200
+2026-12-15T10:42:00Z step 1 (mod.run) rc=0
+2026-12-15T10:42:00Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pigk6afsk-2/k6mod.log
+2026-12-15T10:42:00Z step 2 (wait) rc=0
+2026-12-15T10:42:10Z step 3 (wait) rc=0
+2026-12-15T10:42:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pigk6afsk-2/alert.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.899 of full scale -> 3596 Hz before pre-emphasis
+send alert.wav: 13.3 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 10:42:11Z
+end 10:42:25Z: 13.3 s of signal in 13.2 s (kept up)
+2026-12-15T10:42:25Z step 4 (pluto) rc=0
+2026-12-15T10:42:33Z seen /pig quiet/ in /home/baitisj/blowfang-work/runs/queue/pigk6afsk-2/k6mod.log
+2026-12-15T10:42:33Z step 5 (wait) rc=0
+2026-12-15T10:42:38Z step 6 (wait) rc=0
+2026-12-15T10:42:38Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pigk6afsk-2/clear.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.899 of full scale -> 3596 Hz before pre-emphasis
+send clear.wav: 13.1 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 10:42:39Z
+end 10:42:52Z: 13.1 s of signal in 13.0 s (kept up)
+2026-12-15T10:42:52Z step 7 (pluto) rc=0
+2026-12-15T10:43:03Z step 8 (wait) rc=0
+2026-12-15T10:43:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pigk6afsk-2/alert.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.899 of full scale -> 3596 Hz before pre-emphasis
+send alert.wav: 13.3 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 10:43:03Z
+end 10:43:17Z: 13.3 s of signal in 13.2 s (kept up)
+2026-12-15T10:43:17Z step 9 (pluto) rc=0
+2026-12-15T10:44:30Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pigk6afsk-2/k6mod.log
+2026-12-15T10:44:30Z step 10 (wait) rc=0
+2026-12-15T10:44:31Z job pigk6afsk-2 done
