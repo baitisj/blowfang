@@ -1,0 +1,44 @@
+2026-12-15T23:29:55Z job mini-cdcss2b by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44 at e86e57fccf4478a292afe76fc816d8831aa15b8d
+2026-12-15T23:29:55Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T23:29:56Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=094 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=81987294 wd=1C mod=1 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T23:29:56Z   {
+2026-12-15T23:29:56Z    "bat": "740",
+2026-12-15T23:29:56Z    "batt_mv": 8047,
+2026-12-15T23:29:56Z    "batt_n8": 185,
+2026-12-15T23:29:56Z    "batt_raw": 740,
+2026-12-15T23:29:56Z    "bop": "245",
+2026-12-15T23:29:56Z    "build": 10,
+2026-12-15T23:29:56Z    "bus": "0A",
+2026-12-15T23:29:56Z    "cal": "1",
+2026-12-15T23:29:56Z    "dbm_est": -100,
+2026-12-15T23:29:56Z    "hz": "440850000",
+2026-12-15T23:29:56Z    "icrc": "5607",
+2026-12-15T23:29:56Z    "key": "FF",
+2026-12-15T23:29:56Z    "keys": "none",
+2026-12-15T23:29:56Z    "lcdfault": "0",
+2026-12-15T23:29:56Z    "lv": "094",
+2026-12-15T23:29:56Z    "mod": "1",
+2026-12-15T23:29:56Z    "mon": "0",
+2026-12-15T23:29:56Z    "ms": "81987294",
+2026-12-15T23:29:56Z    "mv": "8047",
+2026-12-15T23:29:56Z    "nor": "C46015",
+2026-12-15T23:29:56Z    "pa_most": 180,
+2026-12-15T23:29:56Z    "pam": "B4",
+2026-12-15T23:29:56Z    "ptt": "0",
+2026-12-15T23:29:56Z    "r30": "BFF1",
+2026-12-15T23:29:56Z    "rf": "4829",
+2026-12-15T23:29:56Z    "rf_chip_ok": true,
+2026-12-15T23:29:56Z    "spi": "41BB07FF",
+2026-12-15T23:29:56Z    "spi_id": "83760F",
+2026-12-15T23:29:56Z    "sq": "0",
+2026-12-15T23:29:56Z    "tkf": "0",
+2026-12-15T23:29:56Z    "tune": "1",
+2026-12-15T23:29:56Z    "tx_power_ok": 1,
+2026-12-15T23:29:56Z    "wd": "1C"
+2026-12-15T23:29:56Z   }
+2026-12-15T23:29:56Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=094 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=81987294 wd=1C mod=1 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T23:29:56Z step 1 (mini.system) rc=0
+2026-12-15T23:29:56Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-15T23:30:08Z   NO MODULE RUNNING: nothing answered the stop
+2026-12-15T23:30:08Z step 2 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
+2026-12-15T23:30:08Z job mini-cdcss2b failed: step 2 (mini.system): NO MODULE RUNNING: nothing answered the stop
