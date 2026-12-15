@@ -1,0 +1,29 @@
+{
+ "id": "pig2-relay",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "pluto",
+   "args": [
+    "relay",
+    "job:pig-fast1.wav",
+    "--hz",
+    "440850000",
+    "--rx-hz",
+    "145750000",
+    "--rx-gain",
+    "10",
+    "--dev",
+    "3250",
+    "--gains=-30,-35,-40,-45,-50,-55",
+    "--decode",
+    "pigfsk:fast",
+    "--out",
+    "relay.json"
+   ],
+   "timeout": 900
+  }
+ ]
+}
