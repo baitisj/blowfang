@@ -1,0 +1,50 @@
+{
+ "id": "pigstay-put-1",
+ "who": "pigstay",
+ "freq_mhz": 440.85,
+ "minutes": 25,
+ "sources_commit": "d269ca15a3589ca54706b9b3306d12a91108edda",
+ "steps": [
+  {
+   "do": "logger",
+   "seconds": 1500
+  },
+  {
+   "do": "k6.upload",
+   "module": "job:pigstay.bin",
+   "sha256": "1ab8734ca2cb7ff8231c479a194f1c1d0163e51b9fb9dea73fce9fb769cf56c4",
+   "args": [
+    "--via",
+    "pluto",
+    "--listen",
+    "log",
+    "--log",
+    "run:k6.log",
+    "--install",
+    "25",
+    "--api-level",
+    "2"
+   ]
+  },
+  {
+   "do": "logger.stop"
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigrx",
+    "PIG_AFSK=1",
+    "PIG_STAY=1"
+   ],
+   "seconds": 90,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig start",
+   "seconds": 90
+  }
+ ]
+}
