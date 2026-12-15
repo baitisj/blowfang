@@ -16,18 +16,18 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-15T04:56:14Z",
+ "last_poll": "2026-12-15T05:04:22Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-15T04:39:39Z",
+   "utc": "2026-12-15T05:04:13Z",
    "state": "UNKNOWN",
-   "why": "no line from the radio",
+   "why": "the K6 cable: nothing in its port pci-0000:00:14.0-usb-0:1:1.0-port0 (unplugged, or moved to another hub port: run serial.identify --save again)",
    "seen": "2026-12-15T04:39:39Z"
   },
   "uv21": {
-   "utc": "2026-12-15T04:28:06Z",
+   "utc": "2026-12-15T05:04:13Z",
    "state": "UNKNOWN",
    "why": "the UV-21 cable: not in /home/baitisj/blowfang-work/state/cables.json (a serial.identify job with --save maps it)",
    "seen": "2026-12-06T17:33:15Z"
@@ -60,5 +60,5 @@
   "last": "busy",
   "since": "2026-12-15T04:28:34Z"
  },
- "updated": "2026-12-15T04:56:14Z"
+ "updated": "2026-12-15T05:04:23Z"
 }
