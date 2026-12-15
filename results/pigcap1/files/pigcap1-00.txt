@@ -1,0 +1,4 @@
+10:44:51Z K6 MOD say chirp start sel=1 30=bff1 43=3028 47=6040 48=82df
+10:44:53Z K6 MOD say chirp ready
+10:48:53Z K6 MOD say chirp no cue
+10:48:53Z K6 MOD say chirp done n=00

@@ -1,0 +1,15 @@
+  K6: K6 MOD say H 144.000 16259 -75 a4675
+  K6: K6 MOD say T 144.000 n1 t16 -75 d0 s
+  K6: K6 MOD say Z sw=10 bins=9060 ms=20122 bps=450 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=10 bins=9060 ms=20122
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=16 hi=-75 lo=-75 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (2920 B image, serial 1797331492); reading its lines for 600 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797331492 code=2896 B at 0x20001094 stack=2972 B scratch=13768 B
+  K6: K6 MOD say chirp start sel=1 30=bff1 43=3028 47=6040 48=82df
+  K6: K6 MOD say chirp ready
+  K6: K6 MOD say chirp no cue
+  K6: K6 MOD say chirp done n=00
+  K6: K6 MOD ret=-4 (0xfffffffc) in 242011 ms stack_free=516 B

@@ -1,0 +1,7 @@
+10:44:51Z K6 CABLE run
+10:44:51Z K6 MOD run serial=1797331492 code=2896 B at 0x20001094 stack=2972 B scratch=13768 B
+10:44:51Z K6 MOD say chirp start sel=1 30=bff1 43=3028 47=6040 48=82df
+10:44:53Z K6 MOD say chirp ready
+10:48:53Z K6 MOD say chirp no cue
+10:48:53Z K6 MOD say chirp done n=00
+10:48:53Z K6 MOD ret=-4 (0xfffffffc) in 242011 ms stack_free=516 B

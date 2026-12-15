@@ -1,0 +1,30 @@
+[
+ {
+  "name": "pigcap1.json",
+  "bytes": 49,
+  "sha256": "bb0848d11acf604e84bcc4f76534fd506dfbc34222bab5889485d727290b55c6",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigcap1/pigcap1.json"
+ },
+ {
+  "name": "pigcap1-00.txt",
+  "bytes": 175,
+  "sha256": "b41cfd2226c6ea2ff51d68a6ed0d7d210118e5c88ab6eb6ae9f178dd1644ebec",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigcap1/pigcap1-00.txt"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 359,
+  "sha256": "2d23738a7607d3835d8538608cf41134d33d54d13f6feca440460dded91d8e3f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigcap1/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 747,
+  "sha256": "1d78637431f4960493c06ba1087dc44e53cfe72b206a7580d7984d75c912b9d2",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigcap1/mod.run.out"
+ }
+]
