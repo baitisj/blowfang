@@ -1,0 +1,12 @@
+{
+ "id": "pigtest-2",
+ "status": "queued",
+ "queued": "2026-12-15T15:48:13Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "8181c99c9a2a493192e1d3f34dfd601cb818db53",
+  "path": "jobs/pigtest-2"
+ },
+ "runner_commit": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
+ "updated": "2026-12-15T15:48:13Z"
+}
