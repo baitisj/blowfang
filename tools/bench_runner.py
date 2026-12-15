@@ -721,6 +721,11 @@ DECODERS = {
     # (tools/bench_afsk.py: PigAlarm's Mini AFSK through the cross-band repeater, 12-15)
     "afsk": {"repo": "blowfang", "args": ("in", "out"), "build": (),
              "argv": ("tools/bench_afsk.py", "{0}", "{1}")},
+    # PigAlarm's 16-FSK in a Pluto capture (pluto rx OUT.wav --wav-only) -> the packets of every
+    # profile, the data tones' deviation and the CTCSS, as JSON and a line a packet in the log
+    # (tools/bench_pigfsk.py: the Mini's sender radios/uv5rmini/mod/pigtx.c, 12-15)
+    "pigfsk": {"repo": "blowfang", "args": ("in", "out"), "build": (),
+               "argv": ("tools/bench_pigfsk.py", "{0}", "{1}")},
 }
 
 UV380_READBACK = {"power": "pwr", "zero": "zero", "trim": "trim", "gain": "gain", "emph": "emph",
@@ -5660,6 +5665,9 @@ def sample_jobs(tmp, co, key):
             freq_mhz="bench"), True),
         ("Pluto AFSK capture measured on hamlet", J("ok-decafsk", {"do": "decode", "args": [
             "afsk", os.path.join(run_dir("ok-decafsk"), "m.wav"), os.path.join(run_dir("ok-decafsk"), "afsk.json")]},
+            freq_mhz="bench"), True),
+        ("Pluto pigfsk capture decoded on hamlet", J("ok-decpig", {"do": "decode", "args": [
+            "pigfsk", os.path.join(run_dir("ok-decpig"), "m.wav"), os.path.join(run_dir("ok-decpig"), "pig.json")]},
             freq_mhz="bench"), True),
         ("decode with a script", J("bad-dec", {"do": "decode", "args": ["sh", "x"]}, freq_mhz="bench"), False),
         ("tell the K-plug cables apart and save the map", J("ok-ident", {"do": "serial.identify", "args": ["--save"]}, freq_mhz="bench"), True),

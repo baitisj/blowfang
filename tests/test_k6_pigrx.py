@@ -22,8 +22,12 @@ from modem import k6mod, pigfsk as pg  # noqa: E402
 
 SRC = os.path.join(ROOT, "c", "k6", "mod", "pigrx.c")
 CORE = os.path.join(ROOT, "c", "k6", "mod", "pigrx_core.h")
+TXH = os.path.join(ROOT, "c", "common", "pigfsk_tx.h")
 HOST = r'''
 #include "pigrx_core.h"
+#include "pigfsk_tx.h"
+void pft_sym(const unsigned char *p, unsigned char *s) { pft_symbols(p, s); }
+unsigned pft_word(unsigned k, unsigned n) { return pft_bk_word(k, n); }
 int pr_size(void) { return (int)sizeof(pr_t); }
 void pr_init_w(void *s, unsigned n, unsigned fs) { pr_init((pr_t *)s, n, fs); }
 int pr_run(void *sv, const int *x, int n, int *ev, int maxev) {
@@ -54,7 +58,7 @@ def lib(tmp_path_factory):
     d = tmp_path_factory.mktemp("pigrx")
     (d / "host.c").write_text(HOST)
     so = d / "libpigrx.so"
-    subprocess.run([cc, "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-I", os.path.dirname(CORE),
+    subprocess.run([cc, "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-I", os.path.dirname(CORE), "-I", os.path.dirname(TXH),
                     str(d / "host.c"), "-o", str(so)], check=True)
     return ctypes.CDLL(str(so))
 
@@ -101,6 +105,20 @@ def test_the_core_decodes_packets_at_the_k6s_rate(lib, profile):
     y, pays = on_air(profile, fs, 12.0)
     got = [p for _, r, p in receive(lib, y, pg.PROFILES[profile], fs) if r > 0]
     assert got == pays
+
+
+def test_the_senders_symbols_are_the_modems(lib):
+    """c/common/pigfsk_tx.h (the Mini's pigtx.c) makes modem.pigfsk's packet, bit for bit, and its
+    BK tone words are the tones x 10.32444"""
+    rng = np.random.default_rng(7)
+    out = ctypes.create_string_buffer(240)
+    for _ in range(40):
+        pay = bytes(rng.integers(0, 256, 30, dtype=np.uint8))
+        lib.pft_sym(pay, out)
+        assert list(out.raw) == list(pg.symbols(pay))
+    for n in (320, 640, 1280):
+        for k in range(16):
+            assert abs(lib.pft_word(k, n) - (600 + k * 8000 / n) * 10.32444) <= 0.51
 
 
 def test_the_core_finds_nothing_in_noise(lib):
