@@ -1,0 +1,16 @@
+{
+ "id": "pigstay-ls-1",
+ "who": "pigstay",
+ "freq_mhz": 440.85,
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "libls"
+   ],
+   "seconds": 40
+  }
+ ]
+}
