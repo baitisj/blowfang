@@ -1939,6 +1939,11 @@ def test_afsk_decoder_measures_a_capture(tmp_path):
     assert 1400 < b["mark_dev_hz"] < 2000 and abs(b["twist_db"]) < 1.5
     assert b["baud"] == 1200.0 and b["lock"] > 0.9 and abs(b["ctcss_hz"] - 100.0) < 1.0
     assert 500 < b["ctcss_dev_hz"] < 700
+    # the changes themselves: on the 833.3 us grid from the first, the opening flags' long tone the space
+    ch = np.array(b["changes_us"])
+    assert len(ch) == b["changes"] > 100 and b["first_space"] is True
+    e = (ch - ch[0]) / (1e6 / 1200)
+    assert np.median(np.abs(e - np.round(e))) < 0.1
     assert br.DECODERS["afsk"]["argv"][0] == "tools/bench_afsk.py"
 
 
