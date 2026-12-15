@@ -1,0 +1,16 @@
+[
+ {
+  "name": "k6mod.log",
+  "bytes": 175,
+  "sha256": "06ba21a7adda3578b608ad66a8569540c0d3f36c91a86774aef385965209d39e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigstay-run-1/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1331,
+  "sha256": "ec9e44811e113b0bb6cdef2b3399cb40be017b193317d93844d284a787468982",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigstay-run-1/mod.run.out"
+ }
+]

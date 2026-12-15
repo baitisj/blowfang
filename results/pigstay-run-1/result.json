@@ -1,12 +1,40 @@
 {
  "id": "pigstay-run-1",
- "status": "running",
- "since": "2026-12-15T15:08:52Z",
+ "who": "pigstay",
+ "started": "2026-12-15T15:09:00Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-15T15:09:00Z",
+   "ended": "2026-12-15T15:09:02Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-15T15:09:02Z",
+   "ended": "2026-12-15T15:09:02Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737",
+ "head": "29cf29bc5737dc7f0b9962fb020b4c8d8e227632",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-d269ca15a358",
+ "sources_head": "d269ca15a3589ca54706b9b3306d12a91108edda",
+ "ended": "2026-12-15T15:10:02Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "915ebf19362df3491df6a1e5027d873a90ca0d89",
   "path": "jobs/pigstay-run-1"
  },
  "runner_commit": "29cf29bc5737dc7f0b9962fb020b4c8d8e227632",
- "updated": "2026-12-15T15:08:52Z"
+ "updated": "2026-12-15T15:10:28Z"
 }

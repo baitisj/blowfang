@@ -1,0 +1,6 @@
+2026-12-15T15:09:00Z job pigstay-run-1 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737 at 29cf29bc5737dc7f0b9962fb020b4c8d8e227632, module sources /home/baitisj/blowfang-work/worktrees/src-d269ca15a358 at d269ca15a3589ca54706b9b3306d12a91108edda
+2026-12-15T15:09:00Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-d269ca15a358/c/k6/mod/pigrx.c -D PIG_AFSK=1 -D PIG_STAY=1 --log /home/baitisj/blowfang-work/runs/queue/pigstay-run-1/k6mod.log --seconds 60
+2026-12-15T15:09:02Z step 1 (mod.run) rc=0
+2026-12-15T15:09:02Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pigstay-run-1/k6mod.log
+2026-12-15T15:09:02Z step 2 (wait) rc=0
+2026-12-15T15:10:02Z job pigstay-run-1 done
