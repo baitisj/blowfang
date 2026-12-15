@@ -43,3 +43,4 @@
 2026-12-15T00:28:15Z step 2 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
 2026-12-15T00:28:15Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-07b7f78d1bad/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-a1a/fstv_a1a.m5u 2300
 2026-12-15T00:28:17Z step 3 (mini.system) rc=0
+2026-12-15T00:29:27Z ARMED 2026-12-15T00:29:27Z: FSTV waits for its go (key UP, DTMF 1)

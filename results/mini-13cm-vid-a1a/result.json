@@ -8,10 +8,16 @@
   "path": "jobs/mini-13cm-vid-a1a"
  },
  "arm": {
-  "phase": "arming",
+  "phase": "armed",
   "file": "mini-system.out",
-  "since": "2026-12-15T00:28:17Z"
+  "armed_utc": "2026-12-15T00:29:27Z",
+  "line": "ARM ready name=FSTV go=UP dtmf=1 cue=0 wait_s=1800",
+  "name": "FSTV",
+  "go_key": "UP",
+  "dtmf": "1",
+  "cue": "0",
+  "wait_s": "1800"
  },
  "runner_commit": "07b7f78d1bad2e5639c93cd4f7407002872ba113",
- "updated": "2026-12-15T00:28:22Z"
+ "updated": "2026-12-15T00:29:29Z"
 }
