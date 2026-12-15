@@ -1,0 +1,37 @@
+  K6: K6 MOD say H 144.000 440871 -71 a2811
+  K6: K6 MOD say T 144.000 n1 t441 -71 d0 s
+  K6: K6 MOD say T 145.750 n1 t0 -74 d0
+  K6: K6 MOD say Z sw=226 bins=194360 ms=442868 bps=438 hot=1
+  K6: K6 CAND band=ALL n=2 sweeps=226 bins=194360 ms=442869
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=440 hi=-71 lo=-71 ids=0 skirts=0 fl=16
+  K6: K6 CAND 1 r 145750000 off=0 tone=0 call=AG7EW score=2 overs=1 on=0 hi=-74 lo=-74 ids=0 skirts=0 fl=96
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (6584 B image, serial 1797336941); reading its lines for 400 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797336941 code=6560 B at 0x20001094 stack=2972 B scratch=10104 B
+  K6: K6 MOD say aprs start hz=440850000 fsk=233 sync=240 plain set=gain2m
+  K6: K6 MOD say y 1 t=56175 w=377 ok=0 d=2 s=0 k=1352 r=-19 q=-2
+  K6: K6 MOD say m 1 rssi=-104 pk=-18 pre=1 ok=0
+  K6: K6 MOD say y 2 t=71208 w=430 ok=0 d=1 s=0 k=1352 r=-19 q=-2
+  K6: K6 MOD say y 3 t=86427 w=362 ok=0 d=1 s=0 k=1352 r=-19 q=-2
+  K6: K6 MOD say y 4 t=101525 w=376 ok=0 d=1 s=0 k=1352 r=-18 q=-2
+  K6: K6 MOD say y 5 t=116567 w=381 ok=0 d=1 s=0 k=1352 r=-18 q=-2
+  K6: K6 MOD say m 2 rssi=-103 pk=-18 pre=5 ok=0
+  K6: K6 MOD say y 6 t=131621 w=417 ok=0 d=1 s=0 k=1352 r=-18 q=0
+  K6: K6 MOD say y 7 t=146854 w=378 ok=0 d=2 s=0 k=1352 r=-19 q=-2
+  K6: K6 MOD say y 8 t=161936 w=247 ok=0 d=2 s=0 k=1352 r=-19 q=0
+  K6: K6 MOD say y 9 t=176974 w=384 ok=0 d=2 s=0 k=1352 r=-19 q=0
+  K6: K6 MOD say m 3 rssi=-104 pk=-18 pre=9 ok=0
+  K6: K6 MOD say y 10 t=192034 w=415 ok=0 d=1 s=0 k=1352 r=-19 q=2
+  K6: K6 MOD say y 11 t=207255 w=363 ok=0 d=1 s=0 k=1352 r=-19 q=0
+  K6: K6 MOD say y 12 t=222293 w=407 ok=0 d=2 s=0 k=1352 r=-19 q=-4
+  K6: K6 MOD say y 13 t=237376 w=386 ok=0 d=1 s=0 k=1352 r=-19 q=-2
+  K6: K6 MOD say m 4 rssi=-105 pk=-10 pre=13 ok=0
+  K6: K6 MOD say y 14 t=252430 w=429 ok=0 d=2 s=0 k=1352 r=-19 q=-4
+  K6: K6 MOD say y 15 t=267657 w=387 ok=0 d=2 s=0 k=1352 r=-19 q=0
+  K6: K6 MOD say m 5 rssi=-105 pk=-18 pre=15 ok=0
+  K6: K6 MOD say aprs fsk ms=330002 key=0 pre=15 fake=11 inv=0
+  K6: K6 MOD say aprs end ok=0 bad=26 ts=0 v=0 lost=0
+  K6: K6 MOD ret=0 (0x0) in 330003 ms stack_free=516 B
+  K6: K6 EX quiet 60 s: EXPLORE
