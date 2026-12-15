@@ -1,12 +1,12 @@
 {
  "id": "p4clear-1",
- "status": "queued",
- "queued": "2026-12-15T21:32:27Z",
+ "status": "running",
+ "since": "2026-12-15T21:32:34Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f0c9c49124dc9d7417fe82a09108d5dfa235b12a",
   "path": "jobs/p4clear-1"
  },
  "runner_commit": "c8b20c3a47f64ce3aee09560b12c89b3545956d2",
- "updated": "2026-12-15T21:32:27Z"
+ "updated": "2026-12-15T21:32:34Z"
 }
