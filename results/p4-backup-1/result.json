@@ -1,12 +1,12 @@
 {
  "id": "p4-backup-1",
- "status": "queued",
- "queued": "2026-12-15T05:29:58Z",
+ "status": "running",
+ "since": "2026-12-15T05:30:05Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d162c9df8380aef0bbcae839871c99185598beda",
   "path": "jobs/p4-backup-1"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T05:29:58Z"
+ "updated": "2026-12-15T05:30:05Z"
 }
