@@ -1,12 +1,51 @@
 {
  "id": "mini-13cm-vid-a1d",
- "status": "running",
- "since": "2026-12-15T00:43:08Z",
+ "who": "fstv",
+ "started": "2026-12-15T00:43:10Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T00:43:10Z",
+   "ended": "2026-12-15T00:43:11Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-15T00:43:11Z",
+   "ended": "2026-12-15T00:43:23Z",
+   "rc": 1,
+   "why": "NO MODULE RUNNING: nothing answered the stop"
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-15T00:43:23Z",
+   "ended": "2026-12-15T00:43:32Z",
+   "rc": 1,
+   "why": "MODULE HUNG 6B208D2B: the watchdog ended it and the image came back up (9.0 s)"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-07b7f78d1bad",
+ "head": "07b7f78d1bad2e5639c93cd4f7407002872ba113",
+ "reason": "step 3 (mini.system): MODULE HUNG 6B208D2B: the watchdog ended it and the image came back up (9.0 s)",
+ "ended": "2026-12-15T00:43:32Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c50fa3edc719758d472206884a622e11d53593fe",
   "path": "jobs/mini-13cm-vid-a1d"
  },
  "runner_commit": "07b7f78d1bad2e5639c93cd4f7407002872ba113",
- "updated": "2026-12-15T00:43:08Z"
+ "updated": "2026-12-15T00:43:33Z"
 }
