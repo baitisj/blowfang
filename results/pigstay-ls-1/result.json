@@ -1,12 +1,12 @@
 {
  "id": "pigstay-ls-1",
- "status": "queued",
- "queued": "2026-12-15T14:55:16Z",
+ "status": "running",
+ "since": "2026-12-15T14:55:24Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a9b505f3c63c10dafb9a5a2af77d7dfb5efae482",
   "path": "jobs/pigstay-ls-1"
  },
  "runner_commit": "29cf29bc5737dc7f0b9962fb020b4c8d8e227632",
- "updated": "2026-12-15T14:55:16Z"
+ "updated": "2026-12-15T14:55:24Z"
 }
