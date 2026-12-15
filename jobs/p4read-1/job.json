@@ -1,0 +1,14 @@
+{
+ "id": "p4read-1",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 4,
+ "steps": [
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 75
+  }
+ ]
+}
