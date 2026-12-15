@@ -95,10 +95,31 @@
 #include "minilink.h"
 #include "pigmsg.h"
 #include "wheek.h"
+/* -D PIG_AFSK=1: the cross-band repeater's output (Jeff's, 2026-12-15: 440.850 + 100 Hz CTCSS
+   in, 145.750 out), where the Mini's overs come as Bell 202 AFSK AX.25 frames (pignus.c
+   PIG_AFSK, afsk_tx.h): the link's chip FSK does not survive the repeater's audio (job pig2m-3).
+   Received by afskrx.h (aprsclk.c's plain FSK receiver as a sampler) with the receiver's gain
+   frozen at PIG_GAIN (the AGC read 2 to 14 of 40 through the repeater, frozen at the maximum
+   19 of 24: jobs pig2m-7, pig2m-8). A frame "AG7EW>PIG-q:PIG ALERT ..." is taken as the link's
+   packet of sequence q (the destination's SSID, the Mini's sequence number's low 4 bits). While
+   an alarm rings the receiver is served in its pauses only (a call's wheek can't stop for it). */
+#ifndef PIG_AFSK
+#define PIG_AFSK 0
+#endif
+#if PIG_AFSK
+#include "afskrx.h"
+#ifndef PIG_GAIN
+#define PIG_GAIN 0x03FF         /* REG_13 frozen: the maximum */
+#endif
+#endif
 K6_MODULE_NAME("PIGALARM");
 
 #ifndef PIG_HZ
-#define PIG_HZ ML_HZ            /* 440.850 MHz; a 2 m frequency for the cross-band repeater later */
+#if PIG_AFSK
+#define PIG_HZ 145750000u       /* the cross-band repeater's output */
+#else
+#define PIG_HZ ML_HZ            /* 440.850 MHz */
+#endif
 #endif
 #ifndef PIG_WIDE
 #define PIG_WIDE 1              /* tune's bandwidth when PIG_HZ is not the pager's own frequency */
@@ -225,8 +246,13 @@ typedef struct {
   char small[22];                   /* its small line 1 */
   char ln[64];
   uint8_t bm[BM_BYTES];             /* lcd_wf's bitmap: the big lines */
+#if PIG_AFSK
+  uint16_t r7e, r13;
+  afr_t afr;
+#endif
 } pig_t;
 
+#if !PIG_AFSK
 /* PHY D (plain FSK, 2400 baud), listening for 64-byte packets: minilink.c's */
 static const uint16_t PHY_D[] = {
     R_IRQ_EN,   0,
@@ -250,6 +276,7 @@ static const uint16_t QUIET[] = {
     R_IRQ_EN,   0,
     R_FSK_CFG,  0,
 };
+#endif
 
 static uint32_t rd(uint32_t a) { return *(volatile uint32_t *)a; }
 static void wr(uint32_t a, uint32_t v) { *(volatile uint32_t *)a = v; }
@@ -287,6 +314,7 @@ static int rssi(pig_t *c) { return KM_RSSI_DBM(c->api->fd_read(0x67)); }
 
 static void fd(pig_t *c, int reg, int v) { c->api->fd_write((uint8_t)reg, (uint16_t)v); }
 
+#if !PIG_AFSK
 static void fd_list(pig_t *c, const uint16_t *t, int n) {
   while (n > 0) {
     fd(c, t[0], t[1]);
@@ -294,7 +322,45 @@ static void fd_list(pig_t *c, const uint16_t *t, int n) {
     n -= 2;
   }
 }
+#endif
 
+#if PIG_AFSK
+/* the AFSK receiver started again (after a ring left it for seconds) */
+static void rf_arm(pig_t *c) {
+  afr_seek(c->api, &c->afr);
+  c->rx_on = 0;
+}
+
+/* afskrx.h's frame as the link's packet in c->in: 1 when it is ours ("AG7EW" to "PIG", UI, no
+   path), else 0 (said as "pig other"). wait: 1 ms when nothing came (the idle loop) */
+static int rf_poll(pig_t *c, int wait) {
+  afr_t *a = &c->afr;
+  const uint8_t *f = a->fr;
+  static const uint8_t to[6] = {'P' << 1, 'I' << 1, 'G' << 1, ' ' << 1, ' ' << 1, ' ' << 1};
+  static const uint8_t from[6] = {'A' << 1, 'G' << 1, '7' << 1, 'E' << 1, 'W' << 1, ' ' << 1};
+  int i, n, ok = 1;
+  if (!afr_poll(c->api, a)) {
+    c->rx_on = (uint8_t)a->left;
+    if (wait) c->api->delay_us(1000);
+    return 0;
+  }
+  c->rx_on = 0;
+  n = a->len - 18;                  /* 14 address bytes, control, PID, the info, the FCS */
+  for (i = 0; i < 6; i++) ok &= f[i] == to[i] && f[7 + i] == from[i];
+  ok &= (f[13] & 1) && f[14] == 0x03 && f[15] == 0xF0 && n > 0 && n <= ML_MAX;
+  if (ok) {
+    c->in[1] = ML_DATA;
+    c->in[2] = (uint8_t)((f[6] >> 1) & 15);
+    c->in[3] = (uint8_t)n;
+    for (i = 0; i < n; i++) c->in[4 + i] = f[16 + i];
+  } else {
+    char *p = dec(put(c->ln, "pig other n="), (uint32_t)a->len);
+    say(c, p);
+  }
+  a->ready = 0;
+  return ok;
+}
+#else
 static void rf_rearm(pig_t *c) {
   fd_list(c, ARM, sizeof ARM / 2);
   c->rx_on = 0;
@@ -351,6 +417,7 @@ static int rf_poll(pig_t *c, int wait) {
   rf_rearm(c);
   return ok;
 }
+#endif
 
 /* ---- the keys: * and #, straight from the keypad (morse.c's scan) ---- */
 enum { K_STAR = 1, K_HASH = 2 };
@@ -574,7 +641,7 @@ static void audio_off(pig_t *c, audio_saved_t *s) {
 typedef struct {
   pig_t *c;
   uint32_t blk;                     /* blocks (ms) since the ring began */
-  int lit, bl, alarm, cut;
+  int lit, bl, alarm, cut, stale;
 } ring_t;
 
 /* once a block: the strobe; in an alarm also the backlight, the receiver (every 4th block, with
@@ -593,7 +660,7 @@ static int ring_block(ring_t *r) {
     wr(bl ? GPIOF_BSRR : GPIOF_BRR, BACKLIGHT);
     r->bl = bl;
   }
-  if ((b & 3u) == 0 && !c->way) {
+  if (!PIG_AFSK && (b & 3u) == 0 && !c->way) {
     if (c->rx_on) {
       int lv = rssi(c);
       if (lv > c->peak) c->peak = lv;
@@ -608,6 +675,7 @@ static int heard(pig_t *c);
 
 static void ring_call(ring_t *r, int call) {
   wk_t w;
+  r->stale = 1;                     /* (the AFSK receiver's FIFO runs over meanwhile) */
   w.noise = 0;
   wk_begin(&w, call);
   while (!wk_done(&w) && !r->cut) {
@@ -623,6 +691,12 @@ static void ring_pause(ring_t *r, uint32_t ms) {
   while (ms-- && !r->cut) {
     for (int k = 0; k < WK_BLK; k++) out(MID);
     ring_block(r);
+#if PIG_AFSK
+    if (r->alarm && !c->way) {
+      if (r->stale) rf_arm(c), r->stale = 0;
+      c->way = (uint8_t)rf_poll(c, 0);
+    }
+#endif
     if (r->alarm && c->way) {
       int kind = heard(c);
       if (latched(kind)) c->alarm = (uint8_t)kind;   /* the newest alarm rings */
@@ -648,7 +722,7 @@ static void ring_calls(ring_t *r, const char *s) {
 }
 
 static void ring_init(ring_t *r, pig_t *c, int alarm) {
-  r->c = c, r->blk = 0, r->lit = 0, r->bl = 1, r->alarm = alarm, r->cut = 0;
+  r->c = c, r->blk = 0, r->lit = 0, r->bl = 1, r->alarm = alarm, r->cut = 0, r->stale = 0;
 }
 
 /* a CLEAR or LINK OK: its calls once */
@@ -761,10 +835,20 @@ __attribute__((noinline)) static int run(const k6_api_t *api, pig_t *c) {
   c->peak = -160;
   p = dec(put(c->ln, "pig start hz="), PIG_HZ);
   p = dec(put(p, " baud="), PIG_BAUD);
+#if PIG_AFSK
+  p = put(p, " afsk");
+#endif
   say(c, p);
   if (PIG_HZ != api->rx_hz()) api->tune(PIG_HZ, PIG_WIDE);
   c->r2b = api->fd_read(0x2B);
+#if PIG_AFSK
+  c->r7e = (uint16_t)api->fd_read(0x7E), c->r13 = (uint16_t)api->fd_read(0x13);
+  fd(c, 0x7E, (c->r7e & 0x0FFF) | 0x8000 | (3 << 12));   /* the AGC off, the gain index fixed */
+  fd(c, 0x13, PIG_GAIN);
+  afr_start(api, &c->afr);
+#else
   rf_arm(c);
+#endif
   *put(c->big[0], "LISTENING") = 0;
   *put(c->small, "RX 00  RINGS 00") = 0;
   screen(c);
@@ -793,7 +877,13 @@ __attribute__((noinline)) static int run(const k6_api_t *api, pig_t *c) {
       rf_arm(c);                    /* (a ring left the receiver unread for seconds) */
     }
   }
+#if PIG_AFSK
+  afr_stop(api, &c->afr);
+  fd(c, 0x13, c->r13), fd(c, 0x7E, c->r7e);
+  c->n_bad = c->afr.bad;
+#else
   fd_list(c, QUIET, sizeof QUIET / 2);
+#endif
   fd(c, 0x2B, c->r2b);
   p = hex2(put(c->ln, "pig end rx="), c->n_rx);
   p = hex2(put(p, " rings="), c->n_rings);
