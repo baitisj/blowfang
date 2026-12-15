@@ -14,9 +14,14 @@
    "id": "pigk6afsk-2",
    "who": "pignus",
    "not_before": null
+  },
+  {
+   "id": "pigcap1",
+   "who": "pigalarm",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-15T10:34:06Z",
+ "last_poll": "2026-12-15T10:38:10Z",
  "error": null,
  "update": null,
  "battery": {
@@ -62,5 +67,5 @@
   "last": "busy",
   "since": "2026-12-15T10:30:53Z"
  },
- "updated": "2026-12-15T10:34:06Z"
+ "updated": "2026-12-15T10:38:11Z"
 }
