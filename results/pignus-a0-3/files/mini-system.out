@@ -1,0 +1,84 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=12986258 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -100,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "095",
+ "mod": "2",
+ "mon": "0",
+ "ms": "12986258",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module pignus-a0.m5u: 9224 bytes, serial 6B20BFF9, 99 lines
+   running, serial 6B20BFF9
+   module 04:20:54.973: nusimg syms n=9/9
+   module 04:20:56.577: pig start BLOWFANG PIG pa=104 baud=1200 self=2
+   module 04:21:01.491: pig self
+   module 04:21:07.206: pig tx q=01 r=0
+   module 04:21:17.132: pig self
+   module 04:21:22.847: pig tx q=02 r=0
+   module 04:21:56.430: pig end tx=2 err=0 rx=0 skip=0
+   module 04:21:56.831: bt end rc=0 t=60291 posts=300 full=0 ev=0 drop=0 kept=0 ov=0 lost=0 heap=11200 irq=870 fail=0
+   module 04:21:56.831: nusimg end rc=0 conn=0 lines=0 rx=0 tx=0 lost=0
+MODULE END 00000000 (9 lines of its own, 107.8 s with the upload)
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=093 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=13106768 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -101,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "093",
+ "mod": "2",
+ "mon": "0",
+ "ms": "13106768",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}

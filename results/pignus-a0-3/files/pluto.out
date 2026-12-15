@@ -1,0 +1,7 @@
+link modem on 440850000 Hz for 8 min: TX gain -30 dB, +-3000 Hz, RX gain 20 dB, 1200 baud
+04:19:57.148 modem: KISS on 127.0.0.1:8132, commands on 127.0.0.1:8332
+listening 04:19:57Z
+04:21:09.698 pluto: heard burst 6.4 s, carrier +384 Hz, deviation p99 4191 Hz: 1 packet(s), 1 heard again, 0 with a bad check; the data's deviation 2333 Hz (half under), 2829 Hz (95 in 100 under); at 1200 baud: rate found 1200 baud (in the packets), 99 % of the data's power in 7.2 kHz
+04:21:25.290 pluto: heard burst 6.4 s, carrier +403 Hz, deviation p99 4198 Hz: 1 packet(s), 1 heard again, 0 with a bad check; the data's deviation 2298 Hz (half under), 2840 Hz (95 in 100 under); at 1200 baud: rate found 1200 baud (in the packets), 99 % of the data's power in 7.2 kHz
+04:27:57.278 0 frame(s) to the Pluto, 2 from it, 0 over(s), 0 left waiting
+04:27:57.278 ended

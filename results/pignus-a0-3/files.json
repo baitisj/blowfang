@@ -1,0 +1,37 @@
+[
+ {
+  "name": "heard.jsonl",
+  "bytes": 226,
+  "sha256": "271b8fe5b703da018ece4d5b74c21d742b9a13fa33c16d4d4f876f2edd167bd4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-a0-3/heard.jsonl"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 694,
+  "sha256": "32e582238835d718bee421381f6d516abc23561416b5b772a655388037e52b58",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-a0-3/identity.json"
+ },
+ {
+  "name": "pluto.out",
+  "bytes": 847,
+  "sha256": "50822c1177d4860d83f11ade39bd52407f977b827b8ce03921ca5a171102871c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-a0-3/pluto.out"
+ },
+ {
+  "name": "pluto-tnc.json",
+  "bytes": 1291,
+  "sha256": "78e6aa78897e0d96a164d26606f67057d653da20944ae6b9f900724650e15388",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-a0-3/pluto-tnc.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 2142,
+  "sha256": "76c8faadf6385e26a0c848003dd1b3c2826918ef569d32dbb005305971394db9",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-a0-3/mini-system.out"
+ }
+]
