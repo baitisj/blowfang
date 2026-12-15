@@ -1,0 +1,42 @@
+2026-12-15T09:28:23Z job pig2m-7 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d at 4c2f257ba34d1c46cae672d8e3e80a8bb0041a98, module sources /home/baitisj/blowfang-work/worktrees/src-c5eb91387163 at c5eb91387163a75ce72f7da0b23c384d23ba3acb
+2026-12-15T09:28:23Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-c5eb91387163/c/k6/mod/aprslad_o2m.c -D RUN_MS=330000 --log /home/baitisj/blowfang-work/runs/queue/pig2m-7/k6mod.log --seconds 390
+2026-12-15T09:28:25Z step 1 (mod.run) rc=0
+2026-12-15T09:29:25Z step 2 (wait) rc=0
+2026-12-15T09:29:25Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-7/aprs12.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send aprs12.wav: 22.2 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:29:26Z
+end 09:29:48Z: 22.2 s of signal in 22.0 s (kept up)
+2026-12-15T09:29:48Z step 3 (pluto) rc=0
+2026-12-15T09:30:03Z step 4 (wait) rc=0
+2026-12-15T09:30:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-7/aprs12.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send aprs12.wav: 22.2 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:30:04Z
+end 09:30:26Z: 22.2 s of signal in 22.0 s (kept up)
+2026-12-15T09:30:27Z step 5 (pluto) rc=0
+2026-12-15T09:30:42Z step 6 (wait) rc=0
+2026-12-15T09:30:42Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-7/aprs12.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send aprs12.wav: 22.2 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:30:43Z
+end 09:31:05Z: 22.2 s of signal in 22.0 s (kept up)
+2026-12-15T09:31:05Z step 7 (pluto) rc=0
+2026-12-15T09:31:20Z step 8 (wait) rc=0
+2026-12-15T09:31:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-7/aprs12.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send aprs12.wav: 22.2 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:31:21Z
+end 09:31:43Z: 22.2 s of signal in 22.0 s (kept up)
+2026-12-15T09:31:44Z step 9 (pluto) rc=0
+2026-12-15T09:31:59Z step 10 (wait) rc=0
+2026-12-15T09:31:59Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-7/aprs12.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send aprs12.wav: 22.2 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:32:00Z
+end 09:32:22Z: 22.2 s of signal in 22.0 s (kept up)
+2026-12-15T09:32:22Z step 11 (pluto) rc=0
+2026-12-15T09:32:37Z step 12 (wait) rc=0
+2026-12-15T09:33:54Z seen /MOD ret=/ in /home/baitisj/blowfang-work/runs/queue/pig2m-7/k6mod.log
+2026-12-15T09:33:54Z step 13 (wait) rc=0
+2026-12-15T09:33:54Z job pig2m-7 done

@@ -1,12 +1,119 @@
 {
  "id": "pig2m-7",
- "status": "running",
- "since": "2026-12-15T09:28:15Z",
+ "who": "pignus",
+ "started": "2026-12-15T09:28:22Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-15T09:28:23Z",
+   "ended": "2026-12-15T09:28:25Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-15T09:28:25Z",
+   "ended": "2026-12-15T09:29:25Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-15T09:29:25Z",
+   "ended": "2026-12-15T09:29:48Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-15T09:29:48Z",
+   "ended": "2026-12-15T09:30:03Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-15T09:30:03Z",
+   "ended": "2026-12-15T09:30:27Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-15T09:30:27Z",
+   "ended": "2026-12-15T09:30:42Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-15T09:30:42Z",
+   "ended": "2026-12-15T09:31:05Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-15T09:31:05Z",
+   "ended": "2026-12-15T09:31:20Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-15T09:31:20Z",
+   "ended": "2026-12-15T09:31:44Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-15T09:31:44Z",
+   "ended": "2026-12-15T09:31:59Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "pluto",
+   "started": "2026-12-15T09:31:59Z",
+   "ended": "2026-12-15T09:32:22Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-15T09:32:22Z",
+   "ended": "2026-12-15T09:32:37Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "wait",
+   "started": "2026-12-15T09:32:37Z",
+   "ended": "2026-12-15T09:33:54Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d",
+ "head": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-c5eb91387163",
+ "sources_head": "c5eb91387163a75ce72f7da0b23c384d23ba3acb",
+ "ended": "2026-12-15T09:33:54Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3fe0b977087ff7704194d895013ac39574373c95",
   "path": "jobs/pig2m-7"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T09:28:15Z"
+ "updated": "2026-12-15T09:34:05Z"
 }

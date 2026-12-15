@@ -1,0 +1,85 @@
+  K6: K6 MOD say H 144.000 14568 -69 a6571
+  K6: K6 MOD say T 144.000 n1 t15 -69 d0 s
+  K6: K6 MOD say Z sw=10 bins=9060 ms=20326 bps=445 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=10 bins=9060 ms=20326
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=14 hi=-69 lo=-69 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (7002 B image, serial 1797326904); reading its lines for 390 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797326904 code=6978 B at 0x20001094 stack=2972 B scratch=9684 B
+  K6: K6 MOD say aprs start hz=145750000 fsk=233 sync=240 plain set=offt2m
+  K6: K6 MOD say m 1 rssi=-88 pk=-84 pre=0 ok=0
+  K6: K6 MOD say y 1 t=66483 w=183 ok=0 d=1 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:24h
+  K6: K6 MOD say clk --:--:-- w=4000 v=1
+  K6: K6 MOD say y 2 t=67736 w=197 ok=1 d=1 s=0 o=0 r=-2 q=0
+  K6: K6 MOD say y 3 t=68924 w=199 ok=0 d=1 s=0 o=0 r=-2 q=0
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:27h
+  K6: K6 MOD say clk --:--:-- w=4000 v=1
+  K6: K6 MOD say y 4 t=70172 w=182 ok=1 d=1 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 5 t=71428 w=186 ok=0 d=1 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:29h
+  K6: K6 MOD say clk --:--:-- w=4000 v=1
+  K6: K6 MOD say y 6 t=72623 w=189 ok=1 d=1 s=0 o=0 r=-2 q=-4
+  K6: K6 MOD say y 7 t=73851 w=212 ok=0 d=1 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 8 t=75087 w=245 ok=0 d=1 s=0 o=0 r=-2 q=-4
+  K6: K6 MOD say y 9 t=105012 w=214 ok=0 d=1 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:24h
+  K6: K6 MOD say clk --:--:-- w=4000 v=1
+  K6: K6 MOD say y 10 t=106246 w=182 ok=1 d=1 s=0 o=0 r=-2 q=0
+  K6: K6 MOD say f AG7EW-1 n=52 h=0 ts=09:22:25h
+  K6: K6 MOD say clk 09:22:26.093 w=3767 v=2
+  K6: K6 MOD say y 11 t=107464 w=244 ok=1 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 12 t=108688 w=185 ok=0 d=0 s=0 o=0 r=-2 q=-4
+  K6: K6 MOD say y 13 t=110024 w=244 ok=0 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 14 t=111167 w=201 ok=0 d=0 s=0 o=0 r=-2 q=-6
+  K6: K6 MOD say y 15 t=112407 w=188 ok=0 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 16 t=113618 w=203 ok=0 d=0 s=0 o=0 r=-2 q=0
+  K6: K6 MOD say m 2 rssi=-88 pk=-2 pre=16 ok=5
+  K6: K6 MOD say y 17 t=143534 w=214 ok=0 d=1 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:24h
+  K6: K6 MOD say y 18 t=144755 w=199 ok=1 d=0 s=0 o=0 r=-2 q=0
+  K6: K6 MOD say y 19 t=146005 w=208 ok=0 d=0 s=0 o=0 r=-2 q=0
+  K6: K6 MOD say y 20 t=147235 w=198 ok=0 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 21 t=148448 w=203 ok=0 d=0 s=0 o=0 r=-2 q=-4
+  K6: K6 MOD say y 22 t=149710 w=205 ok=0 d=0 s=0 o=0 r=-2 q=0
+  K6: K6 MOD say y 23 t=150918 w=239 ok=0 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:31h
+  K6: K6 MOD say clk --:--:-- w=4000 v=1
+  K6: K6 MOD say y 24 t=152181 w=217 ok=1 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say m 3 rssi=-97 pk=-2 pre=24 ok=7
+  K6: K6 MOD say f AG7EW-1 n=52 h=0 ts=09:22:23h
+  K6: K6 MOD say clk --:--:-- w=4000 v=1
+  K6: K6 MOD say y 25 t=182052 w=194 ok=1 d=1 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:24h
+  K6: K6 MOD say clk 09:22:25.084 w=3770 v=2
+  K6: K6 MOD say y 26 t=183287 w=200 ok=1 d=0 s=0 o=0 r=-2 q=-4
+  K6: K6 MOD say f AG7EW-1 n=52 h=0 ts=09:22:25h
+  K6: K6 MOD say clk 09:22:26.094 w=3766 v=2
+  K6: K6 MOD say y 27 t=184515 w=200 ok=1 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 28 t=185766 w=199 ok=0 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 29 t=187012 w=219 ok=0 d=0 s=0 o=0 r=-2 q=0
+  K6: K6 MOD say y 30 t=188214 w=189 ok=0 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say f AG7EW-1 n=52 h=0 ts=09:22:30h
+  K6: K6 MOD say clk 09:22:31.022 w=3838 v=2
+  K6: K6 MOD say y 31 t=189443 w=189 ok=1 d=0 s=0 o=0 r=-2 q=-4
+  K6: K6 MOD say y 32 t=190720 w=216 ok=0 d=1 s=0 o=0 r=-2 q=2
+  K6: K6 MOD say y 33 t=220607 w=236 ok=0 d=1 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:24h
+  K6: K6 MOD say y 34 t=221842 w=204 ok=1 d=0 s=0 o=0 r=-2 q=-4
+  K6: K6 MOD say f AG7EW-1 n=52 h=0 ts=09:22:25h
+  K6: K6 MOD say clk --:--:-- w=4000 v=1
+  K6: K6 MOD say y 35 t=223044 w=219 ok=1 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 36 t=224299 w=188 ok=0 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 37 t=225507 w=196 ok=0 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 38 t=226742 w=189 ok=0 d=0 s=0 o=0 r=-2 q=-2
+  K6: K6 MOD say y 39 t=227972 w=203 ok=0 d=0 s=0 o=0 r=-2 q=0
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:31h
+  K6: K6 MOD say clk 09:22:32.012 w=3842 v=2
+  K6: K6 MOD say y 40 t=229234 w=192 ok=1 d=0 s=0 o=0 r=-2 q=0
+  K6: K6 MOD say m 4 rssi=-94 pk=-2 pre=40 ok=14
+  K6: K6 MOD say m 5 rssi=-88 pk=-84 pre=40 ok=14
+  K6: K6 MOD say aprs fsk ms=330008 key=0 pre=40 fake=74 inv=0 rt=5
+  K6: K6 MOD say aprs end ok=14 bad=26 ts=12 v=2 utc=09:24:12.191 lost=0
+  K6: K6 MOD ret=2 (0x2) in 330009 ms stack_free=516 B
