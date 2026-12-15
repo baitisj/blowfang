@@ -1,0 +1,17 @@
+09:40:58Z K6 CABLE run
+09:40:58Z K6 MOD run serial=1797327657 code=6612 B at 0x20001094 stack=2972 B scratch=10052 B
+09:40:58Z K6 MOD say aprs start hz=145750000 fsk=233 sync=240 plain set=gain2m
+09:41:35Z K6 MOD say y 1 t=36452 w=188 ok=0 d=1 s=0 k=1352 r=-61 q=-2
+09:41:36Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:24h
+09:41:36Z K6 MOD say clk --:--:-- w=4000 v=1
+09:41:36Z K6 MOD say y 2 t=37655 w=187 ok=1 d=1 s=0 k=1366 r=-61 q=0
+09:41:37Z K6 MOD say y 3 t=38875 w=207 ok=0 d=1 s=0 k=1366 r=-61 q=0
+09:41:38Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:27h
+09:41:38Z K6 MOD say clk --:--:-- w=4000 v=1
+09:41:38Z K6 MOD say y 4 t=40153 w=175 ok=1 d=1 s=0 k=1365 r=-61 q=-4
+09:41:40Z K6 MOD say y 5 t=41386 w=177 ok=0 d=1 s=0 k=1365 r=-61 q=-2
+09:41:41Z K6 MOD say y 6 t=42616 w=174 ok=0 d=1 s=0 k=1365 r=-61 q=2
+09:41:42Z K6 MOD say y 7 t=43843 w=184 ok=0 d=1 s=0 k=1365 r=-61 q=-2
+09:41:43Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:31h
+09:41:43Z K6 MOD say clk --:--:-- w=4000 v=1
+09:41:44Z K6 MOD say y 8 t=45038 w=252 ok=1 d=1 s=0 k=1365 r=-61 q=-2

@@ -1,0 +1,37 @@
+  K6: K6 MOD say S2 192 978 c0 h0
+  K6: K6 MOD say H 144.000 420030 -68 a2811
+  K6: K6 MOD say T 144.000 n1 t420 -68 d0 s
+  K6: K6 MOD say T 440.737 n3 t0 -95 d1
+  K6: K6 MOD say T 443.525 n1 t0 -86 d0
+  K6: K6 MOD say T 442.025 n1 t1 -72 d0
+  K6: K6 MOD say T 146.500 n4 t0 -73 d1
+  K6: K6 MOD say T 440.925 n4 t2 -87 d6
+  K6: K6 MOD say T 442.825 n3 t1 -87 d3
+  K6: K6 MOD say Z sw=193 bins=165980 ms=422028 bps=393 hot=6
+  K6: K6 CAND band=ALL n=6 sweeps=193 bins=165980 ms=422028
+  K6: K6 CAND 0 R 442825000 off=5000000 tone=1567 call= score=6 overs=3 on=1 hi=-86 lo=-89 ids=0 skirts=0 fl=0
+  K6: K6 CAND 1 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=420 hi=-68 lo=-68 ids=0 skirts=0 fl=16
+  K6: K6 CAND 2 r 442025000 off=5000000 tone=0 call=VE7RVA score=4 overs=1 on=1 hi=-72 lo=-72 ids=0 skirts=0 fl=96
+  K6: K6 CAND 3 ? 443525000 off=5000000 tone=1365 call= score=3 overs=1 on=0 hi=-86 lo=-86 ids=0 skirts=0 fl=96
+  K6: K6 CAND 4 r 440925000 off=5000000 tone=0 call= score=2 overs=4 on=1 hi=-84 lo=-90 ids=0 skirts=0 fl=224
+  K6: K6 CAND 5 s 146500000 off=0 tone=0 call= score=0 overs=4 on=0 hi=-73 lo=-74 ids=0 skirts=0 fl=104
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (6636 B image, serial 1797327657); reading its lines for 180 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797327657 code=6612 B at 0x20001094 stack=2972 B scratch=10052 B
+  K6: K6 MOD say aprs start hz=145750000 fsk=233 sync=240 plain set=gain2m
+  K6: K6 MOD say y 1 t=36452 w=188 ok=0 d=1 s=0 k=1352 r=-61 q=-2
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:24h
+  K6: K6 MOD say clk --:--:-- w=4000 v=1
+  K6: K6 MOD say y 2 t=37655 w=187 ok=1 d=1 s=0 k=1366 r=-61 q=0
+  K6: K6 MOD say y 3 t=38875 w=207 ok=0 d=1 s=0 k=1366 r=-61 q=0
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:27h
+  K6: K6 MOD say clk --:--:-- w=4000 v=1
+  K6: K6 MOD say y 4 t=40153 w=175 ok=1 d=1 s=0 k=1365 r=-61 q=-4
+  K6: K6 MOD say y 5 t=41386 w=177 ok=0 d=1 s=0 k=1365 r=-61 q=-2
+  K6: K6 MOD say y 6 t=42616 w=174 ok=0 d=1 s=0 k=1365 r=-61 q=2
+  K6: K6 MOD say y 7 t=43843 w=184 ok=0 d=1 s=0 k=1365 r=-61 q=-2
+  K6: K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:31h
+  K6: K6 MOD say clk --:--:-- w=4000 v=1
+  K6: K6 MOD say y 8 t=45038 w=252 ok=1 d=1 s=0 k=1365 r=-61 q=-2

@@ -1,12 +1,56 @@
 {
  "id": "pig2m-8",
- "status": "running",
- "since": "2026-12-15T09:40:54Z",
+ "who": "pignus",
+ "started": "2026-12-15T09:40:56Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-15T09:40:56Z",
+   "ended": "2026-12-15T09:40:58Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-15T09:40:58Z",
+   "ended": "2026-12-15T09:41:28Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-15T09:41:28Z",
+   "ended": "2026-12-15T09:41:52Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-15T09:41:52Z",
+   "ended": "2026-12-15T09:41:56Z",
+   "rc": 1,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c",
+ "head": "9096d91e7f5c5a3ab4bffeac7b45341abe7f4c44",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-fa5de5b2f5e8",
+ "sources_head": "fa5de5b2f5e804ff6f1b08f7ffd64e553c3c5e4a",
+ "reason": "step 4 (wait): cancelled",
+ "ended": "2026-12-15T09:41:56Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no battery field in its lines"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "91cc743340ac2f99c6005d12e4ce57eaf034c7b7",
   "path": "jobs/pig2m-8"
  },
  "runner_commit": "9096d91e7f5c5a3ab4bffeac7b45341abe7f4c44",
- "updated": "2026-12-15T09:40:54Z"
+ "updated": "2026-12-15T09:42:22Z"
 }
