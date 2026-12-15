@@ -48,6 +48,10 @@
                                    at the K6's low power (the cue the job's `pluto cue` step hears
                                    before it sends the alert), then it listens. Needs level 4 */
 #endif
+#ifndef PIG_ARM_DTMF
+#define PIG_ARM_DTMF 1          /* the DTMF digit that is a go too; -1: only a key (a cable-out test, where
+                                   the go must come after the cable is pulled) */
+#endif
 #ifndef PIG_ARM_WAIT_S
 #define PIG_ARM_WAIT_S 1800     /* the longest wait for the go */
 #endif
@@ -525,7 +529,7 @@ __attribute__((noinline)) static int pig_arm(const k6_api_t *api) {
   ac.name = "PIGALARM";
   ac.wait_s = PIG_ARM_WAIT_S;
   ac.hz = 0;                        /* stays on the pager's 440.850: the cue goes out there */
-  ac.dtmf = 1;
+  ac.dtmf = PIG_ARM_DTMF;
   ac.clear_dbm = 0;                 /* sent over the cable: arms at once */
   ac.cue = 1;
   ac.cable_out = 1;
