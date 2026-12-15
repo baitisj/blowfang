@@ -1,12 +1,32 @@
 {
  "id": "pignus-ports-1",
- "status": "running",
- "since": "2026-12-15T05:04:40Z",
+ "who": "pignus",
+ "started": "2026-12-15T05:04:42Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.list",
+   "started": "2026-12-15T05:04:42Z",
+   "ended": "2026-12-15T05:04:42Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "serial.identify",
+   "started": "2026-12-15T05:04:42Z",
+   "ended": "2026-12-15T05:05:12Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a",
+ "head": "4a9068b2579a1b95559660dda840eef26f563794",
+ "ended": "2026-12-15T05:05:12Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "635ec88ad25e5008b339b66f4012afd484e27bc6",
   "path": "jobs/pignus-ports-1"
  },
  "runner_commit": "4a9068b2579a1b95559660dda840eef26f563794",
- "updated": "2026-12-15T05:04:40Z"
+ "updated": "2026-12-15T05:05:12Z"
 }

@@ -1,0 +1,16 @@
+[
+ {
+  "name": "ports.json",
+  "bytes": 2132,
+  "sha256": "449e63eabfc7e63b8ed18280e91f077838f9f14257e0eccc449a9487f8b9ec68",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-ports-1/ports.json"
+ },
+ {
+  "name": "identify.json",
+  "bytes": 2808,
+  "sha256": "31bd3cc3c2c0c2cf6709eec6655306cedce28960546ae38e82ce784bca3b5f24",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-ports-1/identify.json"
+ }
+]
