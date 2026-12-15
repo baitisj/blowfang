@@ -1,0 +1,21 @@
+{
+ "phase": "go",
+ "file": "k6mod.log",
+ "armed_utc": "2026-12-15T03:53:25Z",
+ "line": "ARM ready name=PIGALARM go=any dtmf=-1 cue=1 wait_s=1800",
+ "name": "PIGALARM",
+ "go_key": "any",
+ "dtmf": "-1",
+ "cue": "1",
+ "wait_s": "1800",
+ "go_utc": "2026-12-15T03:53:35Z",
+ "via": "cue",
+ "cue_s": 6.4,
+ "next": {
+  "step": null,
+  "do": "pluto cue send",
+  "utc": "2026-12-15T03:53:35Z",
+  "after_s": 1.0
+ },
+ "go_to_next_s": 1
+}
