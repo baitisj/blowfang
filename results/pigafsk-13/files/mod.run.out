@@ -1,0 +1,29 @@
+  K6: K6 MOD say H 144.000 89511 -69 a2811
+  K6: K6 MOD say T 144.000 n1 t90 -69 d0 s
+  K6: K6 MOD say T 443.525 n1 t0 -83 d0
+  K6: K6 MOD say Z sw=42 bins=36580 ms=91508 bps=399 hot=1
+  K6: K6 CAND band=ALL n=2 sweeps=42 bins=36580 ms=91508
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=89 hi=-69 lo=-69 ids=0 skirts=0 fl=16
+  K6: K6 CAND 1 ? 443525000 off=5000000 tone=1365 call= score=3 overs=1 on=0 hi=-83 lo=-83 ids=0 skirts=0 fl=96
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (8684 B image, serial 1797339049); reading its lines for 460 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797339049 code=8660 B at 0x20001094 stack=2972 B scratch=8004 B
+  K6: K6 MOD say pig start hz=145750000 baud=1200 afsk
+  K6: K6 MOD say pig rx CLEAR q=03 r=-61 w=1
+  K6: K6 MOD say pig t CLEAR TEMP=3.40
+  K6: K6 MOD say pig ring CLEAR
+  K6: K6 MOD say pig rx TEST q=05 r=-61 w=1
+  K6: K6 MOD say pig t TEST TEMP=21.50
+  K6: K6 MOD say pig alarm TEST
+  K6: K6 MOD say pig quiet TEST ms=10774 bench
+  K6: K6 MOD say pig rx ALERT q=06 r=-61 w=1
+  K6: K6 MOD say pig t ALERT TEMP=1.20 THRESH=2.00
+  K6: K6 MOD say pig alarm ALERT
+  K6: K6 MOD say pig quiet ALERT ms=10985 bench
+  K6: K6 MOD say pig rx CLEAR q=07 r=-61 w=1
+  K6: K6 MOD say pig t CLEAR TEMP=3.40
+  K6: K6 MOD say pig ring CLEAR
+  K6: K6 MOD say pig end rx=04 rings=04 bad=09
+  K6: K6 MOD ret=4 (0x4) in 400015 ms stack_free=516 B
