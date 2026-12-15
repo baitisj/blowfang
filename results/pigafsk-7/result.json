@@ -1,12 +1,83 @@
 {
  "id": "pigafsk-7",
- "status": "running",
- "since": "2026-12-15T11:48:53Z",
+ "who": "pignus",
+ "started": "2026-12-15T11:48:56Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T11:48:56Z",
+   "ended": "2026-12-15T11:48:56Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-15T11:48:56Z",
+   "ended": "2026-12-15T11:48:58Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T11:48:58Z",
+   "ended": "2026-12-15T11:49:48Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-15T11:49:48Z",
+   "ended": "2026-12-15T11:50:50Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-15T11:50:50Z",
+   "ended": "2026-12-15T11:51:51Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "decode",
+   "started": "2026-12-15T11:51:51Z",
+   "ended": "2026-12-15T11:52:01Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-15T11:52:01Z",
+   "ended": "2026-12-15T11:52:23Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-15T11:52:23Z",
+   "ended": "2026-12-15T11:53:29Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-7f40c00c71fe",
+ "head": "7f40c00c71fed6feedb9d4b9b1452ddc12f6b04b",
+ "ended": "2026-12-15T11:53:29Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "4ac37c242e76a9285492ef11ad61e86fb027b9a3",
   "path": "jobs/pigafsk-7"
  },
  "runner_commit": "7f40c00c71fed6feedb9d4b9b1452ddc12f6b04b",
- "updated": "2026-12-15T11:48:53Z"
+ "updated": "2026-12-15T11:53:29Z"
 }
