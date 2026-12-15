@@ -1,0 +1,62 @@
+{
+ "id": "p4flash-1",
+ "who": "pigstay",
+ "freq_mhz": 440.85,
+ "minutes": 25,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.flash",
+   "usb": "1a86:55d3",
+   "image": "job:pigalarm-rev3_x.bin",
+   "sha256": "6cb483d779be59e2736644454e818557f16304644adbce95029d72b6d02fb812"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 45,
+   "send_after": 25,
+   "send": [
+    "pig thresh 10.0",
+    "pig show"
+   ]
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pignus.m5u",
+   "sha256": "6510c11f82a1d34a50834986bd5a90a50c98e850bde9b3db37342e7ef36c8856",
+   "expect": "running",
+   "seconds": 90,
+   "timeout": 520
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 100,
+   "send_after": 30,
+   "send": [
+    "pig state"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 40,
+   "send": [
+    "pig state"
+   ]
+  }
+ ]
+}
