@@ -1,0 +1,30 @@
+{
+ "wav": "/home/baitisj/blowfang-work/runs/inbox/pigrelay-2/test.wav",
+ "hz": 440850000,
+ "tx_lo": 440600000.0,
+ "if_hz": 250000,
+ "rx_hz": 145750000,
+ "rx_lo": 145690000,
+ "rx_gain": 20,
+ "dev": 4000.0,
+ "send_s": 13.28,
+ "decode": null,
+ "sends": [
+  {
+   "gain": -30.0,
+   "hw_gain": -30.0,
+   "digital_db": 0.0,
+   "t0": 1797350399.921876,
+   "t1": 1797350413.130491,
+   "utc": "2026-12-15T15:59:59Z",
+   "kept_up": true,
+   "rx_samples": 43872000,
+   "rx_short": false,
+   "rx_err": null,
+   "wav": "relay-00.wav",
+   "floor_dbfs": -87.7,
+   "on_dbfs": -37.8,
+   "carrier_share": 0.508
+  }
+ ]
+}

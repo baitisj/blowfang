@@ -1,0 +1,8 @@
+2026-12-15T15:59:57Z job pigrelay-2 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc at 92811c8ee0bc2bea65c25822868c5728ae5ad010
+2026-12-15T15:59:57Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc/tools/pluto_bench.py --as pigstay relay /home/baitisj/blowfang-work/runs/inbox/pigrelay-2/test.wav --hz 440850000 --rx-hz 145750000 --gains=-30,-30,-30,-30,-30,-30,-30,-30,-30,-30 --pause 100 --dev 4000 --out /home/baitisj/blowfang-work/runs/queue/pigrelay-2/relay.json
+relay: 10 sends of test.wav (13.3 s with the IDs) on 440850000 Hz, 4000 Hz full scale, gains -30,-30,-30,-30,-30,-30,-30,-30,-30,-30 dB; RX on 145750000 Hz (LO 145690000), gain 20
+send 0: gain -30 dB (hardware -30.00, digital 0.0) start 15:59:59Z
+send 0: gain -30: repeater carrier 51% of the send (floor -87.7 dBFS, on -37.8), no decode
+2026-12-15T16:01:59Z stopping (cancelled): SIGTERM to the step's process group
+2026-12-15T16:01:59Z step 1 (pluto) rc=-15 (cancelled)
+2026-12-15T16:01:59Z job pigrelay-2 cancelled: step 1 (pluto): cancelled
