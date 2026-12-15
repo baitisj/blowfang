@@ -1,12 +1,71 @@
 {
  "id": "pigafsk-4",
- "status": "running",
- "since": "2026-12-15T11:01:00Z",
+ "who": "pignus",
+ "started": "2026-12-15T11:01:02Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T11:01:02Z",
+   "ended": "2026-12-15T11:01:02Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-15T11:01:02Z",
+   "ended": "2026-12-15T11:01:04Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T11:01:04Z",
+   "ended": "2026-12-15T11:01:58Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-15T11:01:58Z",
+   "ended": "2026-12-15T11:02:49Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-15T11:02:49Z",
+   "ended": "2026-12-15T11:03:41Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-15T11:03:41Z",
+   "ended": "2026-12-15T11:07:41Z",
+   "rc": 1,
+   "why": "no /MOD ret=/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-4/mini-system.out"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff",
+ "head": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
+ "reason": "step 6 (wait): no /MOD ret=/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-4/mini-system.out",
+ "ended": "2026-12-15T11:07:41Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f5e9bc78fb1a4b8c1211b38051a9ea0ef65122e6",
   "path": "jobs/pigafsk-4"
  },
  "runner_commit": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
- "updated": "2026-12-15T11:01:00Z"
+ "updated": "2026-12-15T11:07:42Z"
 }
