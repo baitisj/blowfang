@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "p4-bmp-1",
-  "who": "pigalarm-p4",
-  "since": "2026-12-15T08:27:57Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-15T08:27:03Z",
+ "last_poll": "2026-12-15T08:29:04Z",
  "error": null,
  "update": null,
  "battery": {
@@ -55,5 +51,5 @@
   "last": "module running",
   "since": "2026-12-15T07:57:45Z"
  },
- "updated": "2026-12-15T08:27:57Z"
+ "updated": "2026-12-15T08:29:05Z"
 }
