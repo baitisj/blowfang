@@ -1,0 +1,24 @@
+2026-12-15T03:34:08Z job pigrx-1200-a1 by pigrx, checkout /home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a at 1c20fb2f4e5a2e5222b325dc350c0824ba5bf17a, module sources /home/baitisj/blowfang-work/worktrees/src-444488df6801 at 444488df68015a797e9ec0a80bd3a10da29fb1fe
+2026-12-15T03:34:08Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-444488df6801/c/k6/mod/pigrx.c -D PIG_SECONDS=150 --log /home/baitisj/blowfang-work/runs/queue/pigrx-1200-a1/k6mod.log --seconds 180
+2026-12-15T03:34:10Z step 1 (mod.run) rc=0
+2026-12-15T03:34:10Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pigrx-1200-a1/k6mod.log
+2026-12-15T03:34:10Z step 2 (wait) rc=0
+2026-12-15T03:34:13Z step 3 (wait) rc=0
+2026-12-15T03:34:13Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a/tools/pluto_bench.py --as pigrx send /home/baitisj/blowfang-work/runs/inbox/pigrx-1200-a1/pig1200-s1.wav --hz 440850000 --gain -40
+send: wav peak 1.000 of full scale -> 3000 Hz before pre-emphasis
+send pig1200-s1.wav: 10.1 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 03:34:15Z
+end 03:34:25Z: 10.1 s of signal in 10.0 s (kept up)
+2026-12-15T03:34:25Z step 4 (pluto) rc=0
+2026-12-15T03:34:25Z seen /pig (ring|other)/ in /home/baitisj/blowfang-work/runs/queue/pigrx-1200-a1/k6mod.log
+2026-12-15T03:34:25Z step 5 (wait) rc=0
+2026-12-15T03:34:33Z step 6 (wait) rc=0
+2026-12-15T03:34:33Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a/tools/pluto_bench.py --as pigrx send /home/baitisj/blowfang-work/runs/inbox/pigrx-1200-a1/pig1200-s2.wav --hz 440850000 --gain -30
+send: wav peak 1.000 of full scale -> 3000 Hz before pre-emphasis
+send pig1200-s2.wav: 10.1 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 03:34:34Z
+end 03:34:44Z: 10.1 s of signal in 10.0 s (kept up)
+2026-12-15T03:34:45Z step 7 (pluto) rc=0
+2026-12-15T03:36:40Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pigrx-1200-a1/k6mod.log
+2026-12-15T03:36:40Z step 8 (wait) rc=0
+2026-12-15T03:36:40Z job pigrx-1200-a1 done

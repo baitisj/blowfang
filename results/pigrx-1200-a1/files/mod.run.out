@@ -1,0 +1,51 @@
+  K6: K6 MOD say H 144.000 36021444 -74 a2809
+  K6: K6 MOD say H 442.000 629872 -88 a35394381
+  K6: K6 MOD say H 146.500 25838226 -75 a10186027
+  K6: K6 MOD say H 443.525 28207587 -80 a7816667
+  K6: K6 MOD say H 440.925 21857863 -85 a14166391
+  K6: K6 MOD say T 144.000 n1 t36021 -74 d0 s
+  K6: K6 MOD say T 442.000 n9 t1305 -91 d13 s
+  K6: K6 MOD say T 443.400 n3 t0 -96 d4
+  K6: K6 MOD say T 144.290 n1 t0 -88 d0
+  K6: K6 MOD say T 442.025 n1 t2 -78 d0
+  K6: K6 MOD say T 146.500 n16 t25975 -76 d2 s
+  K6: K6 MOD say T 443.525 n77 t28340 -86 d13 s
+  K6: K6 MOD say T 444.050 n4 t0 -94 d3
+  K6: K6 MOD say T 440.925 n21 t21918 -90 d12 s
+  K6: K6 MOD say T 144.280 n2 t0 -88 d2
+  K6: K6 MOD say Z sw=14428 bins=12408540 ms=36023449 bps=106 hot=5
+  K6: K6 CAND band=ALL n=20 sweeps=14428 bins=12408540 ms=36023455
+  K6: K6 CAND 0 R 442825000 off=5000000 tone=1567 call= score=6 overs=20 on=1 hi=-89 lo=-93 ids=0 skirts=0 fl=0
+  K6: K6 CAND 1 r 443400000 off=5000000 tone=0 call= score=5 overs=9 on=0 hi=-91 lo=-93 ids=0 skirts=0 fl=0
+  K6: K6 CAND 2 r 444000000 off=5000000 tone=0 call= score=5 overs=4 on=0 hi=-92 lo=-93 ids=0 skirts=0 fl=0
+  K6: K6 CAND 3 r 147600000 off=0 tone=0 call= score=4 overs=11 on=29 hi=-65 lo=-69 ids=2 skirts=0 fl=0
+  K6: K6 CAND 4 r 146610000 off=-600000 tone=1109 call= score=3 overs=72 on=192 hi=-74 lo=-82 ids=1 skirts=0 fl=0
+  K6: K6 CAND 5 r 442250000 off=5000000 tone=1567 call= score=3 overs=32 on=5 hi=-87 lo=-92 ids=0 skirts=0 fl=0
+  K6: K6 CAND 6 r 145230000 off=-600000 tone=1035 call= score=3 overs=21 on=15 hi=-73 lo=-83 ids=0 skirts=0 fl=0
+  K6: K6 CAND 7 r 443650000 off=5000000 tone=1035 call= score=3 overs=10 on=3 hi=-87 lo=-92 ids=0 skirts=0 fl=0
+  K6: K6 CAND 8 r 145070000 off=0 tone=0 call= score=3 overs=6 on=0 hi=-81 lo=-83 ids=0 skirts=0 fl=0
+  K6: K6 CAND 9 r 147305000 off=600000 tone=0 call= score=2 overs=2 on=0 hi=-80 lo=-81 ids=0 skirts=0 fl=0
+  K6: K6 CAND 10 ? 144015000 off=0 tone=0 call= score=0 overs=1 on=0 hi=-82 lo=-82 ids=0 skirts=0 fl=0
+  K6: K6 CAND 11 s 144685000 off=0 tone=0 call= score=-2 overs=19 on=3 hi=-66 lo=-83 ids=0 skirts=0 fl=0
+  K6: K6 CAND 12 s 144675000 off=0 tone=0 call= score=-2 overs=9 on=1 hi=-68 lo=-83 ids=0 skirts=0 fl=0
+  K6: K6 CAND 13 s 442000000 off=5000000 tone=0 call= score=-100 overs=5 on=1305 hi=-85 lo=-93 ids=0 skirts=0 fl=16
+  K6: K6 CAND 14 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=36021 hi=-74 lo=-74 ids=0 skirts=0 fl=16
+  K6: K6 CAND 15 R 146940000 off=-600000 tone=0 call=TIE5EII score=7 overs=1594 on=8 hi=-80 lo=-84 ids=0 skirts=0 fl=96
+  K6: K6 CAND 16 r 442025000 off=5000000 tone=0 call=VE7RVA score=2 overs=20 on=32 hi=-76 lo=-91 ids=0 skirts=0 fl=96
+  K6: K6 CAND 17 s 440925000 off=5000000 tone=1318 call= score=-100 overs=299 on=22558 hi=-84 lo=-93 ids=4 skirts=0 fl=240
+  K6: K6 CAND 18 s 443525000 off=5000000 tone=1365 call= score=-100 overs=119 on=28342 hi=-80 lo=-93 ids=0 skirts=0 fl=112
+  K6: K6 CAND 19 s 146500000 off=0 tone=0 call= score=-100 overs=34 on=26045 hi=-75 lo=-77 ids=7 skirts=0 fl=120
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (4810 B image, serial 1797305649); reading its lines for 180 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797305649 code=4786 B at 0x20001094 stack=2972 B scratch=11876 B
+  K6: K6 MOD say pig start hz=440850000 baud=1200
+  K6: K6 MOD say pig rx ALERT q=01 r=-93 w=1
+  K6: K6 MOD say pig t ALERT TEMP=1.20 THRESH=2.00
+  K6: K6 MOD say pig ring ALERT k=0
+  K6: K6 MOD say pig rx ALERT q=02 r=-84 w=1
+  K6: K6 MOD say pig t ALERT TEMP=1.20 THRESH=2.00
+  K6: K6 MOD say pig ring ALERT k=0
+  K6: K6 MOD say pig end rx=02 rings=02 bad=00
+  K6: K6 MOD ret=2 (0x2) in 150006 ms stack_free=404 B
