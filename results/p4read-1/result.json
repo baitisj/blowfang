@@ -1,12 +1,25 @@
 {
  "id": "p4read-1",
- "status": "running",
- "since": "2026-12-15T20:31:51Z",
+ "who": "pigstay",
+ "started": "2026-12-15T20:31:53Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.console",
+   "started": "2026-12-15T20:31:53Z",
+   "ended": "2026-12-15T20:33:09Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-88d6b8ae0426",
+ "head": "88d6b8ae042695a0df23ded87195a7dacc83f146",
+ "ended": "2026-12-15T20:33:09Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "26c93790248b16dc1e658d1a92419b576cb993e7",
   "path": "jobs/p4read-1"
  },
  "runner_commit": "88d6b8ae042695a0df23ded87195a7dacc83f146",
- "updated": "2026-12-15T20:31:52Z"
+ "updated": "2026-12-15T20:33:09Z"
 }
