@@ -1,0 +1,23 @@
+[
+ {
+  "name": "arm.json",
+  "bytes": 425,
+  "sha256": "3fddd1fb41db753ebcebb18c51f5d932a60c0dd760711bacc2e103cceff8b24f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrx-1200-c2/arm.json"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 3872,
+  "sha256": "fefff03d819e3eedbe1629d8b5869a0b4cc30dd4665903f501193a1a83eaee4f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrx-1200-c2/mod.run.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 19913,
+  "sha256": "a20f432ba0944fe65d865fb0d7abcba8de56d9af5fb659c24ee17dab5c981170",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigrx-1200-c2/k6mod.log"
+ }
+]
