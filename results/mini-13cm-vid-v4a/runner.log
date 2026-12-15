@@ -52,3 +52,20 @@
 outside 70 cm under Jeff's OK, job mini-13cm-vid-v4a: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB) since Jeff 2026-12-14 08:48Z ("Let's change the rules": the FSTV picture only reached a few inches at -10)
 datv: clip, OFDM+Golay+DXT1, 2976 frames of 40.32 ms, hold 5 (5.0 fps), 127.4 s on 2410000000 Hz (LO 2410000000.0), gain 0.0 dB, amp 0.9 (+5.1 dB), clip 2 x RMS, RF on
 start 00:12:36Z
+end 00:14:43Z: 127.4 s of signal in 127.3 s (kept up)
+2026-12-15T00:14:44Z step 6 (pluto) rc=0
+2026-12-15T00:14:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-07b7f78d1bad/tools/pluto_bench.py --as fstv --jeff-ok mini-13cm-vid-v4a datv --hz 2410000000 --gain 0 --amp 0.9 --hold 5 --seconds 120 --video /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-v4a/wacky-wabbit-6fps-2.npz
+outside 70 cm under Jeff's OK, job mini-13cm-vid-v4a: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB) since Jeff 2026-12-14 08:48Z ("Let's change the rules": the FSTV picture only reached a few inches at -10)
+datv: clip, OFDM+Golay+DXT1, 2976 frames of 40.32 ms, hold 5 (5.0 fps), 127.4 s on 2410000000 Hz (LO 2410000000.0), gain 0.0 dB, amp 0.9 (+5.1 dB), clip 2 x RMS, RF on
+start 00:14:45Z
+end 00:16:52Z: 127.4 s of signal in 127.3 s (kept up)
+2026-12-15T00:16:53Z step 7 (pluto) rc=0
+2026-12-15T00:16:53Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-07b7f78d1bad/tools/pluto_bench.py --as fstv --jeff-ok mini-13cm-vid-v4a datv --hz 2410000000 --gain 0 --amp 0.9 --hold 5 --seconds 120 --video /home/baitisj/blowfang-work/runs/inbox/mini-13cm-vid-v4a/wacky-wabbit-6fps-3.npz
+outside 70 cm under Jeff's OK, job mini-13cm-vid-v4a: Jeff's standing OK 2026-12-13 17:51Z (decision card): the Pluto and the Mini's Bluetooth (lowest step) may send any test signal in 2400-2450 MHz (13 cm), AG7EW ID first and last, 150 s cap a send, to 2027-01-31; the Pluto up to full power (0 dB) since Jeff 2026-12-14 08:48Z ("Let's change the rules": the FSTV picture only reached a few inches at -10)
+datv: clip, OFDM+Golay+DXT1, 2976 frames of 40.32 ms, hold 5 (5.0 fps), 127.4 s on 2410000000 Hz (LO 2410000000.0), gain 0.0 dB, amp 0.9 (+5.1 dB), clip 2 x RMS, RF on
+start 00:16:54Z
+end 00:19:02Z: 127.4 s of signal in 127.3 s (kept up)
+2026-12-15T00:19:02Z step 8 (pluto) rc=0
+2026-12-15T00:19:35Z seen /datv end/ in /home/baitisj/blowfang-work/runs/queue/mini-13cm-vid-v4a/mini-system.out
+2026-12-15T00:19:35Z step 9 (wait) rc=0
+2026-12-15T00:19:35Z job mini-13cm-vid-v4a done
