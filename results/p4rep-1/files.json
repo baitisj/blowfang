@@ -1,0 +1,77 @@
+[
+ {
+  "name": "pluto.out",
+  "bytes": 170,
+  "sha256": "60618a5214ca1551479557a13b5d35308bc0e927d158da7ec3c268dc38f6f7df",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4rep-1/pluto.out"
+ },
+ {
+  "name": "console.txt",
+  "bytes": 1505,
+  "sha256": "a32fca286893023ef1b1b155cc5f6b323c9a4eb356782885a392c8287a6d050d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4rep-1/console.txt"
+ },
+ {
+  "name": "relay.json",
+  "bytes": 1636,
+  "sha256": "aeb5aa0f991639184e10f86c8aa158db0d07654333d8b3ce1a4a200eb105d5f7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4rep-1/relay.json"
+ },
+ {
+  "name": "rep.wav.json",
+  "bytes": 14196,
+  "sha256": "80b5e6e49cd98e0891e4781ed813092f5550d339bcc6e9ca598e03c36b0f35de",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4rep-1/rep.wav.json"
+ },
+ {
+  "name": "rep.json",
+  "bytes": 136777,
+  "sha256": "1cb7af20e0f31ac9ec1cebc8403a2d0ef2c81842d97c64872804c2d57310bc10",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4rep-1/rep.json"
+ },
+ {
+  "name": "relay-00.wav",
+  "bytes": 292524,
+  "sha256": "bb8b1e66030bfabd3193292f50528502c4bcf565f11d2b921fabe21661d1718c",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4rep-1/relay-00.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-01.wav",
+  "bytes": 292524,
+  "sha256": "75ef5e5ad98b6f024cd9a104ccd67a5d7282aaabd7c73a6a103d13d93fba8de1",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4rep-1/relay-01.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-02.wav",
+  "bytes": 292524,
+  "sha256": "6b408fc7ded76047c757460b17fc5a2bbead990611e279772ba9ede3552126ae",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4rep-1/relay-02.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "relay-03.wav",
+  "bytes": 292524,
+  "sha256": "81e14776ec5599c5e28954d0a0f9046f1135adf712ef205540c076672f60cf60",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4rep-1/relay-03.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "rep.wav",
+  "bytes": 19200044,
+  "sha256": "df1803aa59b4022e71f55080b92bafb636ad73c2fd045f9c3cba6a5d6f76af50",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4rep-1/rep.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

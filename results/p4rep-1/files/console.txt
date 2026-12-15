@@ -1,0 +1,33 @@
+W (5855242) wifi_mgr: Wi-Fi disconnected, retrying...
+I (5855242) H_API: esp_wifi_remote_connect
+I (5857055) bench_console: settings: threshold=10.0 C, hysteresis=1.0 C, realert=900 s, boot=8
+I (5858067) alert_mgr: Bench: sending the current state over BLE
+I (5858067) alert_mgr: Dispatching -> BLE: CLEAR TEMP=12.93 U=F
+
+I (5858068) NimBLE: GATT procedure initiated: write no rsp; 
+I (5858073) NimBLE: att_handle=3 len=20
+
+I (5858077) NimBLE: GATT procedure initiated: write no rsp; 
+I (5858082) NimBLE: att_handle=3 len=1
+
+W (5860066) wifi_mgr: Wi-Fi disconnected, retrying...
+I (5860067) H_API: esp_wifi_remote_connect
+W (5864891) wifi_mgr: Wi-Fi disconnected, retrying...
+I (5864891) H_API: esp_wifi_remote_connect
+W (5869714) wifi_mgr: Wi-Fi disconnected, retrying...
+I (5869714) H_API: esp_wifi_remote_connect
+W (5874538) wifi_mgr: Wi-Fi disconnected, retrying...
+I (5874538) H_API: esp_wifi_remote_connect
+W (5879362) wifi_mgr: Wi-Fi disconnected, retrying...
+I (5879362) H_API: esp_wifi_remote_connect
+I (5881157) NimBLE: GATT procedure initiated: write no rsp; 
+I (5881157) NimBLE: att_handle=3 len=20
+
+I (5881158) NimBLE: GATT procedure initiated: write no rsp; 
+I (5881161) NimBLE: att_handle=3 len=4
+
+I (5881164) alert_mgr: Heartbeat -> BLE: HB TEMP=12.93 U=F R=900
+W (5884186) wifi_mgr: Wi-Fi disconnected, retrying...
+I (5884186) H_API: esp_wifi_remote_connect
+W (5889010) wifi_mgr: Wi-Fi disconnected, retrying...
+I (5889010) H_API: esp_wifi_remote_connect

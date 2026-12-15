@@ -1,12 +1,81 @@
 {
  "id": "p4rep-1",
- "status": "running",
- "since": "2026-12-15T22:24:18Z",
+ "who": "pigstay",
+ "started": "2026-12-15T22:24:20Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "pluto",
+   "started": "2026-12-15T22:24:20Z",
+   "ended": "2026-12-15T22:24:22Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-15T22:24:22Z",
+   "ended": "2026-12-15T22:24:37Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-15T22:24:37Z",
+   "ended": "2026-12-15T22:25:17Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-15T22:25:17Z",
+   "ended": "2026-12-15T22:25:58Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "esp32.console",
+   "started": "2026-12-15T22:25:58Z",
+   "ended": "2026-12-15T22:26:38Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "esp32.console",
+   "started": "2026-12-15T22:26:38Z",
+   "ended": "2026-12-15T22:27:19Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-15T22:27:19Z",
+   "ended": "2026-12-15T22:27:49Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-15T22:27:49Z",
+   "ended": "2026-12-15T22:28:22Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-15T22:28:22Z",
+   "ended": "2026-12-15T22:30:59Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6",
+ "head": "c8b20c3a47f64ce3aee09560b12c89b3545956d2",
+ "ended": "2026-12-15T22:30:59Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "23abec1a311662a3f94200efdbf360d47d1c1f0b",
   "path": "jobs/p4rep-1"
  },
  "runner_commit": "c8b20c3a47f64ce3aee09560b12c89b3545956d2",
- "updated": "2026-12-15T22:24:18Z"
+ "updated": "2026-12-15T22:30:59Z"
 }
