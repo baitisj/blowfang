@@ -1,0 +1,7 @@
+2026-12-15T04:32:57Z job pigrx-1200-c1 by pigrx, checkout /home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a at 4a9068b2579a1b95559660dda840eef26f563794, module sources /home/baitisj/blowfang-work/worktrees/src-75fd3d66a9eb at 75fd3d66a9ebf0029e992ae9c35f56be22175462
+2026-12-15T04:32:57Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-75fd3d66a9eb/c/k6/mod/pigrx.c -D PIG_ARM=1 -D PIG_ARM_DTMF=1 -D PIG_SECONDS=25 --log /home/baitisj/blowfang-work/runs/queue/pigrx-1200-c1/k6mod.log --seconds 120
+2026-12-15T04:32:59Z step 1 (mod.run) rc=0
+2026-12-15T04:32:59Z ARMED 2026-12-15T04:32:58Z: PIGALARM waits for its go (key any, DTMF 1, the cue over the air)
+2026-12-15T04:32:59Z step 2 (arm) rc=0
+2026-12-15T04:32:59Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a/tools/pluto_bench.py --as pigrx send /home/baitisj/blowfang-work/runs/inbox/pigrx-1200-c1/go1.wav --hz 440850000 --gain -30
+send: wav peak 0.700 of full scale -> 2100 Hz before pre-emphasis
