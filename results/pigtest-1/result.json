@@ -1,12 +1,25 @@
 {
  "id": "pigtest-1",
- "status": "running",
- "since": "2026-12-15T15:42:24Z",
+ "who": "pigstay",
+ "started": "2026-12-15T15:42:26Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "ble.kiss",
+   "started": "2026-12-15T15:42:26Z",
+   "ended": "2026-12-15T15:44:01Z",
+   "rc": 1
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc",
+ "head": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
+ "ended": "2026-12-15T15:44:01Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "160e5977bd5706372d49d966455e4ec3d1279a73",
   "path": "jobs/pigtest-1"
  },
  "runner_commit": "92811c8ee0bc2bea65c25822868c5728ae5ad010",
- "updated": "2026-12-15T15:42:24Z"
+ "updated": "2026-12-15T15:44:02Z"
 }

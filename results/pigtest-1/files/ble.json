@@ -1,0 +1,14 @@
+{
+ "radio": "C2:46:4E:55:53:02",
+ "service": "nus",
+ "sent": [],
+ "notifications": [],
+ "frames": [],
+ "links": 0,
+ "drops": 0,
+ "errors": [],
+ "answers": 0,
+ "want": 1,
+ "pass": false,
+ "why": "0 of 1 frames were written: the radio was never found"
+}

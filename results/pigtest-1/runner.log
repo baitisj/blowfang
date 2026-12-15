@@ -1,0 +1,7 @@
+2026-12-15T15:42:26Z job pigtest-1 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc at 92811c8ee0bc2bea65c25822868c5728ae5ad010
+2026-12-15T15:42:26Z $ /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-92811c8ee0bc/tools/bench_ble.py link /home/baitisj/blowfang-work/runs/queue/pigtest-1/ble.json --service nus --addr C2:46:4E:55:53:02 --frames 1 --every 20 --text TEST TEMP=20.%02d THRESH=18.00 U=F --expect TX OK q=%02d --after 30 --seconds 90
+15:43:31.343 the radio was not found in a scan
+15:43:56.216 the radio was not found in a scan
+15:44:01.238 FAIL: 0 of 1 frames were written: the radio was never found
+2026-12-15T15:44:01Z step 1 (ble.kiss) rc=1
+2026-12-15T15:44:01Z job pigtest-1 done
