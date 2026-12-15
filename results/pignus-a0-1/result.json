@@ -1,12 +1,76 @@
 {
  "id": "pignus-a0-1",
- "status": "running",
- "since": "2026-12-15T03:47:58Z",
+ "who": "pignus",
+ "started": "2026-12-15T03:48:01Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T03:48:01Z",
+   "ended": "2026-12-15T03:48:01Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-15T03:48:01Z",
+   "ended": "2026-12-15T03:48:03Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T03:48:03Z",
+   "ended": "2026-12-15T03:48:13Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-15T03:48:13Z",
+   "ended": "2026-12-15T03:50:03Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-15T03:50:03Z",
+   "ended": "2026-12-15T03:50:03Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-15T03:50:03Z",
+   "ended": "2026-12-15T03:50:03Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mini.system",
+   "started": "2026-12-15T03:50:03Z",
+   "ended": "2026-12-15T03:50:04Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a",
+ "head": "1c20fb2f4e5a2e5222b325dc350c0824ba5bf17a",
+ "ended": "2026-12-15T03:52:06Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6baa23e569ddb65a6f289ecf514347691399fbf8",
   "path": "jobs/pignus-a0-1"
  },
  "runner_commit": "1c20fb2f4e5a2e5222b325dc350c0824ba5bf17a",
- "updated": "2026-12-15T03:47:58Z"
+ "updated": "2026-12-15T03:52:08Z"
 }

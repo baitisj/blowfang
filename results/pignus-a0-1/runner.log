@@ -1,0 +1,102 @@
+2026-12-15T03:48:01Z job pignus-a0-1 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a at 1c20fb2f4e5a2e5222b325dc350c0824ba5bf17a
+2026-12-15T03:48:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T03:48:01Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=09C sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=11071029 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=737 mv=8014 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T03:48:01Z   {
+2026-12-15T03:48:01Z    "bat": "737",
+2026-12-15T03:48:01Z    "batt_mv": 8014,
+2026-12-15T03:48:01Z    "batt_n8": 184,
+2026-12-15T03:48:01Z    "batt_raw": 737,
+2026-12-15T03:48:01Z    "bop": "245",
+2026-12-15T03:48:01Z    "build": 10,
+2026-12-15T03:48:01Z    "bus": "0A",
+2026-12-15T03:48:01Z    "cal": "1",
+2026-12-15T03:48:01Z    "dbm_est": -96,
+2026-12-15T03:48:01Z    "hz": "440850000",
+2026-12-15T03:48:01Z    "icrc": "5607",
+2026-12-15T03:48:01Z    "key": "FF",
+2026-12-15T03:48:01Z    "keys": "none",
+2026-12-15T03:48:01Z    "lcdfault": "0",
+2026-12-15T03:48:01Z    "lv": "09C",
+2026-12-15T03:48:01Z    "mod": "2",
+2026-12-15T03:48:01Z    "mon": "0",
+2026-12-15T03:48:01Z    "ms": "11071029",
+2026-12-15T03:48:01Z    "mv": "8014",
+2026-12-15T03:48:01Z    "nor": "C46015",
+2026-12-15T03:48:01Z    "pa_most": 180,
+2026-12-15T03:48:01Z    "pam": "B4",
+2026-12-15T03:48:01Z    "ptt": "0",
+2026-12-15T03:48:01Z    "r30": "BFF1",
+2026-12-15T03:48:01Z    "rf": "4829",
+2026-12-15T03:48:01Z    "rf_chip_ok": true,
+2026-12-15T03:48:01Z    "spi": "41BB07FF",
+2026-12-15T03:48:01Z    "spi_id": "83760F",
+2026-12-15T03:48:01Z    "sq": "0",
+2026-12-15T03:48:01Z    "tkf": "0",
+2026-12-15T03:48:01Z    "tune": "1",
+2026-12-15T03:48:01Z    "tx_power_ok": 1,
+2026-12-15T03:48:01Z    "wd": "1C"
+2026-12-15T03:48:01Z   }
+2026-12-15T03:48:01Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=09C sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=11071029 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=737 mv=8014 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T03:48:01Z step 1 (mini.system) rc=0
+2026-12-15T03:48:01Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a/tools/pluto_bench.py --as pignus tnc --kiss-port 8132 --cmd-port 8332 --baud 1200 --gain -30 --rx-gain 20 --minutes 8 --out /home/baitisj/blowfang-work/runs/queue/pignus-a0-1/pluto-tnc.json --heard /home/baitisj/blowfang-work/runs/queue/pignus-a0-1/heard.jsonl
+2026-12-15T03:48:03Z step 2 (pluto) rc=0
+2026-12-15T03:48:13Z step 3 (wait) rc=0
+2026-12-15T03:48:13Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pignus-a0-1/pignus-a0.m5u 120
+2026-12-15T03:50:03Z   module pignus-a0.m5u: 9224 bytes, serial 6B20B87D, 99 lines
+2026-12-15T03:50:03Z      running, serial 6B20B87D
+2026-12-15T03:50:03Z      module 03:49:02.044: nusimg syms n=9/9
+2026-12-15T03:50:03Z      module 03:49:03.648: pig start BLOWFANG PIG pa=104 baud=1200 self=2
+2026-12-15T03:50:03Z      module 03:49:08.560: pig self
+2026-12-15T03:50:03Z      module 03:49:14.275: pig tx q=01 r=0
+2026-12-15T03:50:03Z      module 03:49:24.199: pig self
+2026-12-15T03:50:03Z      module 03:49:29.913: pig tx q=02 r=0
+2026-12-15T03:50:03Z      module 03:50:03.601: pig end tx=2 err=0 rx=0 skip=0
+2026-12-15T03:50:03Z      module 03:50:03.902: bt end rc=0 t=60298 posts=314 full=0 ev=0 drop=0 kept=0 ov=0 lost=0 heap=11200 irq=885 fail=0
+2026-12-15T03:50:03Z      module 03:50:03.902: nusimg end rc=0 conn=0 lines=0 rx=0 tx=0 lost=0
+2026-12-15T03:50:03Z   MODULE END 00000000 (9 lines of its own, 110.0 s with the upload)
+2026-12-15T03:50:03Z step 4 (mini.system) rc=0
+2026-12-15T03:50:03Z seen /5049472054455354/ in /home/baitisj/blowfang-work/runs/queue/pignus-a0-1/heard.jsonl
+2026-12-15T03:50:03Z step 5 (wait) rc=0
+2026-12-15T03:50:03Z seen /50494720414c455254/ in /home/baitisj/blowfang-work/runs/queue/pignus-a0-1/heard.jsonl
+2026-12-15T03:50:03Z step 6 (wait) rc=0
+2026-12-15T03:50:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T03:50:04Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08D sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=11193537 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T03:50:04Z   {
+2026-12-15T03:50:04Z    "bat": "741",
+2026-12-15T03:50:04Z    "batt_mv": 8058,
+2026-12-15T03:50:04Z    "batt_n8": 185,
+2026-12-15T03:50:04Z    "batt_raw": 741,
+2026-12-15T03:50:04Z    "bop": "245",
+2026-12-15T03:50:04Z    "build": 10,
+2026-12-15T03:50:04Z    "bus": "0A",
+2026-12-15T03:50:04Z    "cal": "1",
+2026-12-15T03:50:04Z    "dbm_est": -104,
+2026-12-15T03:50:04Z    "hz": "440850000",
+2026-12-15T03:50:04Z    "icrc": "5607",
+2026-12-15T03:50:04Z    "key": "FF",
+2026-12-15T03:50:04Z    "keys": "none",
+2026-12-15T03:50:04Z    "lcdfault": "0",
+2026-12-15T03:50:04Z    "lv": "08D",
+2026-12-15T03:50:04Z    "mod": "2",
+2026-12-15T03:50:04Z    "mon": "0",
+2026-12-15T03:50:04Z    "ms": "11193537",
+2026-12-15T03:50:04Z    "mv": "8058",
+2026-12-15T03:50:04Z    "nor": "C46015",
+2026-12-15T03:50:04Z    "pa_most": 180,
+2026-12-15T03:50:04Z    "pam": "B4",
+2026-12-15T03:50:04Z    "ptt": "0",
+2026-12-15T03:50:04Z    "r30": "BFF1",
+2026-12-15T03:50:04Z    "rf": "4829",
+2026-12-15T03:50:04Z    "rf_chip_ok": true,
+2026-12-15T03:50:04Z    "spi": "41BB07FF",
+2026-12-15T03:50:04Z    "spi_id": "83760F",
+2026-12-15T03:50:04Z    "sq": "0",
+2026-12-15T03:50:04Z    "tkf": "0",
+2026-12-15T03:50:04Z    "tune": "1",
+2026-12-15T03:50:04Z    "tx_power_ok": 1,
+2026-12-15T03:50:04Z    "wd": "1C"
+2026-12-15T03:50:04Z   }
+2026-12-15T03:50:04Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08D sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=11193537 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T03:50:04Z step 7 (mini.system) rc=0
+2026-12-15T03:52:05Z stopping a background pluto still running at the job's end
+2026-12-15T03:52:06Z job pignus-a0-1 done
