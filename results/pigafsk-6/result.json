@@ -1,12 +1,12 @@
 {
  "id": "pigafsk-6",
- "status": "queued",
- "queued": "2026-12-15T11:22:02Z",
+ "status": "running",
+ "since": "2026-12-15T11:22:09Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "00b560548046d78bd3943d9020aa74a6d0870ee4",
   "path": "jobs/pigafsk-6"
  },
  "runner_commit": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
- "updated": "2026-12-15T11:22:02Z"
+ "updated": "2026-12-15T11:22:09Z"
 }
