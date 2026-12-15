@@ -336,7 +336,10 @@ CHAN_MAX_S = 1500                  # pluto chan: under the step's 1800 s timeout
 # writes about the asked address (its advertising data with --by-data) goes back to a public
 # branch, and the neighbours' lamps and phones are nobody's to name. No --keep: a raw capture
 # holds their advertising.
-PLUTO_BLE_ADDRS = ("C2:46:4D:49:4E:01",)     # BLOWFANG MINI (radios/uv5rmini/mod/ble.c, an address of our making)
+PLUTO_BLE_ADDRS = (                          # addresses of our making (bench_ble.OURS' LE ones)
+    "C2:46:4D:49:4E:01",                     # BLOWFANG MINI (radios/uv5rmini/mod/ble.c)
+    "C2:46:4E:55:53:02",                     # BLOWFANG PIG / NUS (pigalarm's nusimg.c, the Mini's PigAlarm relay)
+)
 PLUTO_BLE_MAX_S = 300
 PLUTO_BLE_OPTS = {
     "--addr": 1,
@@ -353,7 +356,14 @@ PLUTO_BLE_OPTS = {
 # the job claims that channel. Only our own radios' addresses; the tool masks every other
 # address in what it logs (the adapter's own too: a run's text goes back to a public branch).
 # With --start-file NAME (a file in the run folder, such as mini-system.out) and --start-pattern
-# it scans only after the radio's module has said that line.
+# it scans only after the radio's module has said that line. --service nus (2026-12-15) makes it
+# the ESP32-P4 PigAlarm instead: the central of the Mini's Nordic UART Service (pigalarm's
+# mini/pignus.c), writing text lines and reading lines back; the relay sends each line on
+# 440.850, so the same claim holds.
+BLE_KISS_SERVICES = (
+    "kiss",
+    "nus",
+)
 BLE_KISS_OPTS = {            # option: (lowest, highest, whole) for a number, None for a text
     "--addr": None,
     "--frames": (1, 20, True),
@@ -367,6 +377,7 @@ BLE_KISS_OPTS = {            # option: (lowest, highest, whole) for a number, No
     "--start-file": None,
     "--start-pattern": None,
     "--start-wait": (0, WAIT_MAX_S, False),
+    "--service": None,
 }
 BLE_KISS_TEXT_MAX = 40                       # a link packet's data (c/k6/mod/minilink.h)
 # ble.kbd (2026-12-08): hamlet's own Bluetooth adapter as a stand-in BLE keyboard for one of our
@@ -2874,6 +2885,8 @@ def check_ble_kiss(job, step, what, problems):
         return
     if got.get("--addr", PLUTO_BLE_ADDRS[0]).upper() not in PLUTO_BLE_ADDRS:
         problems.append(f"{what}: --addr: one of our own radios ({', '.join(PLUTO_BLE_ADDRS)})")
+    if got.get("--service", "kiss") not in BLE_KISS_SERVICES:
+        problems.append(f"{what}: --service is one of {', '.join(BLE_KISS_SERVICES)}")
     num = opt_numbers(got, BLE_KISS_OPTS, what, problems)
     for k in ("--text", "--expect"):
         t = got.get(k)
@@ -5270,6 +5283,16 @@ def sample_jobs(tmp, co, key):
                                                   "--every", "15", "--seconds", "150", "--start-file", "mini-system.out",
                                                   "--start-pattern", "ble adv", "--start-wait", "60"]},
            freq_mhz=440.850), True),
+        ("Bluetooth central as the PigAlarm P4: NUS lines to the Mini's relay, on the claimed channel",
+         J("ok-kissnus", {"do": "ble.kiss", "args": ["link", os.path.join(run_dir("ok-kissnus"), "ble.json"),
+                                                     "--service", "nus", "--addr", "C2:46:4E:55:53:02",
+                                                     "--frames", "2", "--every", "20",
+                                                     "--text", "ALERT TEMP=1.%02d THRESH=2.00",
+                                                     "--expect", "TX OK q=%02d", "--seconds", "150"]},
+           freq_mhz=440.850), True),
+        ("Bluetooth central with a service that is neither", J("bad-kisssvc", {"do": "ble.kiss", "args": [
+            "link", os.path.join(run_dir("bad-kisssvc"), "ble.json"), "--service", "uart"]},
+            freq_mhz=440.850), False),
         ("Bluetooth central to an address that is not ours", J("bad-kissaddr", {"do": "ble.kiss", "args": [
             "link", os.path.join(run_dir("bad-kissaddr"), "ble.json"), "--addr", "11:22:33:44:55:66"]},
             freq_mhz=440.850), False),

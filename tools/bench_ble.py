@@ -5,6 +5,14 @@ UV-5R Mini's Bluetooth module, radios/uv5rmini/mod/ble.c), for the bench runner'
   bench_ble.py link OUT.json [--frames N] [--every S] [--text "PING %02d"] [--expect "E:PING %02d"]
                             [--after S] [--seconds S] [--scan S] [--first-scan S]
                             [--start-file FILE --start-pattern REGEX [--start-wait S]]
+                            [--service kiss|nus]
+
+--service nus (2026-12-15) makes it the ESP32-P4 PigAlarm instead: the central of a radio's
+Nordic UART Service (PigAlarm's relay on the Mini, github.com/baitisj/pigalarm blowfang/nusimg.c
+and mini/pignus.c, at its own address NUS_ADDR). Each frame is then a text line, written with
+its newline in 20-byte pieces as the P4 writes it (MTU 23), and what comes back is cut into
+lines at each newline; --expect is looked for in those lines ("TX OK q=%02d": the relay's word
+that its over went out). The rest is the same session.
 
 It waits for the radio's own word that it advertises (--start-pattern in --start-file, the
 module's lines as the runner writes them; without them it scans at once), finds the radio by its
@@ -43,10 +51,20 @@ import time
 OURS = (                               # addresses of our making only (never a chip's own)
     "C2:46:4D:49:4E:01",                # BLOWFANG MINI over LE (radios/uv5rmini/mod/ble.c, system/bt.c)
     "C2:46:4D:49:4E:02",                # BLOWFANG MINI over classic (radios/uv5rmini/mod/hshost.c)
+    "C2:46:4E:55:53:02",                # BLOWFANG NUS / PIG, the Mini over LE (pigalarm's nusimg.c, NUS_ADDR)
 )
+NUS_ADDR = OURS[2]
 SERVICE = "00000001-ba2a-46c9-ae49-01b0961f68bb"   # the BLE-KISS service, its write and its notify characteristic
 TX = "00000002-ba2a-46c9-ae49-01b0961f68bb"
 RX = "00000003-ba2a-46c9-ae49-01b0961f68bb"
+NUS_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e"  # Nordic UART Service: the central writes RX (0002),
+NUS_TX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"       # the radio notifies on TX (0003); named here from
+NUS_RX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"       # the central's side, as TX and RX above
+NUS_PIECE = 20                         # bytes a write: ATT MTU 23, as the P4 writes (pigalarm main/ble_nus_client.c)
+SERVICES = (
+    "kiss",
+    "nus",
+)
 FRAMES_MAX, EVERY_MIN, SECONDS_MAX = 20, 5.0, 900.0
 TEXT_MAX = 40                          # a link packet's data (c/k6/mod/minilink.h)
 FEND, FESC, TFEND, TFESC = 0xC0, 0xDB, 0xDC, 0xDD
@@ -100,6 +118,32 @@ class Deframer:
         return raw[0], bytes(body)
 
 
+class Liner:
+    """text lines out of the notifications' bytes (Nordic UART), cut anywhere; as Deframer's frames,
+    with no command byte (None)"""
+
+    def __init__(self):
+        self.buf = bytearray()
+
+    def feed(self, data):
+        out = []
+        for b in bytes(data):
+            if b == 0x0A:
+                line = bytes(self.buf).rstrip(b"\r")
+                if line:
+                    out.append((None, line))
+                self.buf = bytearray()
+            elif len(self.buf) < 512:
+                self.buf.append(b)
+        return out
+
+
+def nus_pieces(text):
+    """a line as the P4 writes it: with its newline, in pieces of NUS_PIECE bytes"""
+    data = bytes(text) + b"\n"
+    return [data[i:i + NUS_PIECE] for i in range(0, len(data), NUS_PIECE)]
+
+
 def text_of(data):
     return "".join(chr(b) if 32 <= b < 127 else "." for b in data)
 
@@ -120,9 +164,11 @@ def wait_for(path, pattern, seconds, cancelled=lambda: False, sleep=time.sleep, 
 
 async def link(backend, o, log, now=time.monotonic, sleep=asyncio.sleep):
     """the session; backend finds, connects to and forgets the radio. -> the result's dict"""
-    res = {"radio": o.addr, "sent": [], "notifications": [], "frames": [], "links": 0, "drops": 0, "errors": []}
+    nus = getattr(o, "service", "kiss") == "nus"
+    res = {"radio": o.addr, "service": "nus" if nus else "kiss", "sent": [], "notifications": [], "frames": [],
+           "links": 0, "drops": 0, "errors": []}
     want = [(o.expect % i).encode() for i in range(1, o.frames + 1)] if o.expect else []
-    de, i, t_stop, first, t_end = Deframer(), 1, None, True, now() + o.seconds
+    de, i, t_stop, first, t_end = Liner() if nus else Deframer(), 1, None, True, now() + o.seconds
 
     def note(data):
         data = bytes(data)
@@ -168,7 +214,8 @@ async def link(backend, o, log, now=time.monotonic, sleep=asyncio.sleep):
                     while more() and not gone.is_set():
                         if i <= o.frames and now() >= due:
                             body = (o.text % i).encode()
-                            await c.write(kiss(body))
+                            for piece in nus_pieces(body) if nus else [kiss(body)]:
+                                await c.write(piece)
                             res["sent"].append({"utc": utc(), "text": text_of(body)})
                             log(f"sent |{text_of(body)}|")
                             i += 1
@@ -209,8 +256,9 @@ async def link(backend, o, log, now=time.monotonic, sleep=asyncio.sleep):
 class Bluez:
     """the real thing: bleak on BlueZ"""
 
-    def __init__(self, addr):
+    def __init__(self, addr, service="kiss"):
         self.addr = addr
+        self.tx, self.rx = (NUS_TX, NUS_RX) if service == "nus" else (TX, RX)
 
     def forget(self):
         with contextlib.suppress(OSError, subprocess.SubprocessError):
@@ -226,19 +274,20 @@ class Bluez:
     @contextlib.asynccontextmanager
     async def connect(self, dev, on_gone):
         from bleak import BleakClient
+        tx, rx = self.tx, self.rx
 
         class Link:
             def __init__(self, c):
                 self.c = c
 
             async def start_notify(self, cb):
-                await self.c.start_notify(RX, lambda _h, d: cb(d))
+                await self.c.start_notify(rx, lambda _h, d: cb(d))
 
             async def stop_notify(self):
-                await self.c.stop_notify(RX)
+                await self.c.stop_notify(rx)
 
             async def write(self, data):
-                await self.c.write_gatt_char(TX, data, response=False)
+                await self.c.write_gatt_char(tx, data, response=False)
 
         async with BleakClient(dev, timeout=20, disconnected_callback=lambda _c: on_gone()) as c:
             yield Link(c)
@@ -249,7 +298,7 @@ def options(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     ln = sub.add_parser("link")
     ln.add_argument("out")
-    ln.add_argument("--addr", default=OURS[0])
+    ln.add_argument("--addr", help=f"one of OURS (default {OURS[0]}; with --service nus {NUS_ADDR})")
     ln.add_argument("--frames", type=int, default=4)
     ln.add_argument("--every", type=float, default=15.0, help="seconds between frames (an over on 70 cm takes about 5)")
     ln.add_argument("--text", default="PING %02d")
@@ -261,9 +310,13 @@ def options(argv=None):
     ln.add_argument("--start-file")
     ln.add_argument("--start-pattern")
     ln.add_argument("--start-wait", type=float, default=600.0)
+    ln.add_argument("--service", choices=SERVICES, default="kiss",
+                    help="kiss: the BLE-KISS service (mod/ble.c); nus: the Nordic UART Service, lines (PigAlarm)")
     sub.add_parser("selftest")
     o = ap.parse_args(argv)
     if o.cmd == "link":
+        if o.addr is None:
+            o.addr = NUS_ADDR if o.service == "nus" else OURS[0]
         if o.addr.upper() not in OURS:
             ap.error(f"--addr: one of our own radios ({', '.join(OURS)})")
         o.addr = o.addr.upper()
@@ -296,7 +349,7 @@ def main_link(o, backend=None):
             json.dump(res, open(o.out, "w"), indent=1)
             log(f"FAIL: {res['why']}")
             return 1
-    backend = backend or Bluez(o.addr)
+    backend = backend or Bluez(o.addr, o.service)
 
     async def run():
         task = asyncio.ensure_future(link(backend, o, log))
@@ -321,9 +374,10 @@ class StandIn:
     """a radio that echoes what it is written as "E:..." in a KISS frame, cut in two notifications;
     drops says after which writes the link is lost (the answer to that write is lost with it)"""
 
-    def __init__(self, never=False, drops=(), mute=(), late=0):
+    def __init__(self, never=False, drops=(), mute=(), late=0, nus=False):
         self.never, self.drops, self.mute, self.late = never, set(drops), set(mute), late
         self.forgot, self.writes, self.finds, self.clock = 0, 0, 0, None
+        self.nus, self.pieces, self.line, self.q = nus, [], bytearray(), 0
 
     def forget(self):
         self.forgot += 1
@@ -349,11 +403,24 @@ class StandIn:
                 pass
 
             async def write(self, data):
+                if outer.nus:            # PigAlarm's relay: a line in pieces; "TX q=.." and "TX OK q=.." back
+                    outer.pieces.append(bytes(data))
+                    outer.line += data
+                    if not outer.line.endswith(b"\n"):
+                        return
+                    line, outer.line = bytes(outer.line[:-1]), bytearray()
                 outer.writes += 1
                 if outer.writes in outer.drops:
                     on_gone()
                     return
                 if outer.writes in outer.mute:
+                    return
+                if outer.nus:
+                    outer.q += 1
+                    f = b"TX q=%02x PIG %s\nTX OK q=%02x\n" % (outer.q, line, outer.q)
+                    self.cb(f[:7])
+                    self.cb(f[7:30])
+                    self.cb(f[30:])
                     return
                 (_cmd, body), = Deframer().feed(data)
                 f = kiss(b"E:" + body)
@@ -414,6 +481,21 @@ def selftest():
     r, said, t = run(StandIn(late=2), "--frames", "2", "--expect", "")
     check("found at the third scan, two frames and no answer asked for: pass",
           r["pass"] and len(r["sent"]) == 2 and r["want"] == 0)
+    check("NUS lines: cut anywhere, CR dropped, empty lines skipped; a line in 20-byte pieces with its newline",
+          (lambda d: d.feed(b"TX q=01 PI") + d.feed(b"G\r\n\nTX OK") + d.feed(b" q=01\n"))(Liner())
+          == [(None, b"TX q=01 PIG"), (None, b"TX OK q=01")]
+          and nus_pieces(b"ALERT TEMP=1.20 THRESH=2.00") == [b"ALERT TEMP=1.20 THRE", b"SH=2.00\n"])
+    radio = StandIn(nus=True)
+    r, said, t = run(radio, "--service", "nus", "--frames", "3", "--text", "ALERT TEMP=1.%02d THRESH=2.00",
+                     "--expect", "TX OK q=%02d")
+    check("as the P4 (--service nus): three ALERT lines in 20-byte pieces, three TX OK back, the NUS address: pass",
+          r["pass"] and r["service"] == "nus" and r["radio"] == NUS_ADDR and r["answers"] == r["want"] == 3
+          and radio.pieces[:2] == [b"ALERT TEMP=1.01 THRE", b"SH=2.00\n"]
+          and [f["text"] for f in r["frames"]][:2] == ["TX q=01 PIG ALERT TEMP=1.01 THRESH=2.00", "TX OK q=01"])
+    r, said, t = run(StandIn(nus=True, mute={2}), "--service", "nus", "--frames", "2", "--text", "TEST N=%02d",
+                     "--expect", "TX OK q=%02d", "--after", "20")
+    check("as the P4: a line the relay never answers fails it", not r["pass"] and r["answers"] == 1)
+    check("the BLE-KISS session's own default address is unchanged", options(["link", "o.json"]).addr == OURS[0])
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         f, out = os.path.join(d, "mini-system.out"), os.path.join(d, "ble.json")
@@ -427,7 +509,7 @@ def selftest():
               main_link(options(["link", out, "--frames", "1", "--every", "5", "--start-file", f,
                                  "--start-pattern", "ble adv"]), StandIn()) == 0 and json.load(open(out))["pass"])
     for a in (["--addr", "AA:BB:CC:DD:EE:FF"], ["--frames", "21"], ["--every", "1"], ["--seconds", "901"],
-              ["--text", "PING"], ["--start-file", "x"]):
+              ["--text", "PING"], ["--start-file", "x"], ["--service", "uart"]):
         try:
             with contextlib.redirect_stderr(open(os.devnull, "w")):
                 options(["link", "o.json", *a])
