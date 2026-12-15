@@ -1,0 +1,74 @@
+{
+ "id": "pigafsk-9",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 15,
+ "sources_commit": "f981ab469fdee1eda16d11137d0b1301001250fd",
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "aprsgain2m",
+    "RUN_MS=330000",
+    "APRS_HZ=440850000",
+    "DF_GAIN=0"
+   ],
+   "seconds": 400,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "aprs start",
+   "seconds": 90
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pigafsk.m5u",
+   "sha256": "a6008ef63bea7f0269665132c389eb692646a0ba42bf3318928e3aa39a53e995",
+   "seconds": 240,
+   "timeout": 520,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "pig start",
+   "seconds": 420
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:m440.wav",
+    "--hz",
+    "440850000",
+    "--seconds",
+    "90",
+    "--wav-only",
+    "--wav-rate",
+    "48000"
+   ]
+  },
+  {
+   "do": "decode",
+   "args": [
+    "afsk",
+    "run:m440.wav",
+    "run:m440-afsk.json"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "MOD ret=",
+   "seconds": 400
+  }
+ ]
+}
