@@ -1,0 +1,52 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "ca1a6410c945ae010a6606958d8127319abda7e4f2bbf83bdc08ad7f4b525b1a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigafsk-8/identity.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 1789,
+  "sha256": "86736ecfebd48e94fd336c65fd3ad7153db2131babd78b74b6498ddab6807d08",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigafsk-8/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 2259,
+  "sha256": "0b5dd4a673029d86057fc52e8f05eab6b7b66526d6f6f988a211c18692091d25",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigafsk-8/mod.run.out"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 3409,
+  "sha256": "dafa72850588fbf023834ebca09ad166f9a21f42428ac09adfbcc421a01eaec7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigafsk-8/mini-system.out"
+ },
+ {
+  "name": "m440-afsk.json",
+  "bytes": 4578,
+  "sha256": "61cec5cd347583035f248dfb4ce8c932794e43ee0c1d3ff7216ecf4975305e2d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigafsk-8/m440-afsk.json"
+ },
+ {
+  "name": "m440.wav.json",
+  "bytes": 6496,
+  "sha256": "c538fb94f53940d551f0e9ee86188030a3e99454314638f70e23f8b89ae7c637",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigafsk-8/m440.wav.json"
+ },
+ {
+  "name": "m440.wav",
+  "bytes": 8640044,
+  "sha256": "c2eb3904fbc32dcbf9beb3ebff94ae70df61a1369eff3cdb3a100467e6ad21b1",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigafsk-8/m440.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
