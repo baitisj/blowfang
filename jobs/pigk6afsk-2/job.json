@@ -1,0 +1,94 @@
+{
+ "id": "pigk6afsk-2",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 10,
+ "sources_commit": "20575b2d83c9da4dd4ace4e63bcd67182188ee02",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigrx",
+    "PIG_AFSK=1",
+    "PIG_SECONDS=150",
+    "PIG_BENCH_QUIET_S=15"
+   ],
+   "seconds": 200,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig start",
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:alert.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig quiet",
+   "seconds": 60,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:clear.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:alert.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig end",
+   "seconds": 200
+  }
+ ]
+}
