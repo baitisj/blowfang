@@ -9,18 +9,24 @@
   "who": "pigalarm",
   "since": "2026-12-15T10:44:46Z"
  },
- "waiting": [],
- "last_poll": "2026-12-15T10:44:44Z",
+ "waiting": [
+  {
+   "id": "pigafsk-3",
+   "who": "pignus",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-15T10:46:49Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-15T10:44:41Z",
+   "utc": "2026-12-15T10:44:51Z",
    "state": "CHARGER",
    "why": "8560 mV: on the charger or just off it",
    "mv": 8560,
    "bars": 4,
-   "seen": "2026-12-15T10:44:41Z"
+   "seen": "2026-12-15T10:44:51Z"
   },
   "uv21": {
    "utc": "2026-12-15T10:30:25Z",
@@ -56,5 +62,5 @@
   "last": "busy",
   "since": "2026-12-15T10:30:53Z"
  },
- "updated": "2026-12-15T10:44:46Z"
+ "updated": "2026-12-15T10:46:49Z"
 }
