@@ -1,0 +1,30 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 228,
+  "sha256": "c8d4b1057ba466dac840d630afb2d32341fa8fe60391390a12574732e4f17663",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-bme-4/identity.json"
+ },
+ {
+  "name": "identify-esp32.json",
+  "bytes": 396,
+  "sha256": "a020d49ec07509f32160c2d11a9932b326252fb51f19dfdb541990b05a8b6f7c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-bme-4/identify-esp32.json"
+ },
+ {
+  "name": "flash.json",
+  "bytes": 1082,
+  "sha256": "12811611188b901cc917ccf72e6500c394e21b888372c3b09557fa94604e594b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-bme-4/flash.json"
+ },
+ {
+  "name": "console.txt",
+  "bytes": 10146,
+  "sha256": "d0cec55f4ebbdbc01393f388f5852e230c40d942c533698daffa6a18fb605376",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4-bme-4/console.txt"
+ }
+]
