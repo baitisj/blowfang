@@ -34,7 +34,7 @@ PERIOD = 400            # samples between modelled DFS edges
 def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spare=1024,
         mmio=(), level=2, tx=None, rx_hz=440_850_000, keys=(), cal=None, tune=None, count=200_000_000, code=None, gpiob=None,
         flash=None, lcd=None, pb_idr=None, led=None, keypad=None, fsk=None, paint=False, clock=None,
-        write_us=0, settings=None, read_us=20, live_regs=False):
+        write_us=0, settings=None, read_us=20, live_regs=False, scratch_at=0x6000):
     """regs: the chip's registers at the start (live_regs: the module's writes go into that dict
     itself, for a receiver model that follows them, e.g. the gain). GP0 drives PB1 only while REG_33 bit 8 is clear
     (else PB1's pull-up reads 1), following REG_34[3:0]: 13 (DFS) toggles every PERIOD reads of
@@ -44,7 +44,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     not while the PA is on: after tx_on or tx_pa(1), which clears it), and tx_on / tx_off leave
     the core's words there (0xC1FA, 0xBFF1).
     model(sel, reads, regs) -> 0/1 replaces that GP0 model while GP0 drives. spare: the scratch
-    RAM the module is given. mmio: (base, size, read(uc, off, size, st), write(uc, off, size,
+    RAM the module is given, at RAM + scratch_at (0x6000 leaves room for about 7 KB under the
+    stack; a bigger one goes past the API table: put it at 0x10000). mmio: (base, size, read(uc, off, size, st), write(uc, off, size,
     value, st)) for more MCU peripherals. level: the API level the table says. tx: a dict
     for the level-3 transmitter: tx["on_ret"] is what tx_on returns (default 0), and every
     tx_on/tx_off/tx_pa call is logged to tx["log"] as (name, arg, us); tx_pa returns -1 from
@@ -342,14 +343,14 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
         elif name == "ms":
             ret = st["us"] // 1000
         elif name == "scratch":
-            ret = ram + 0x6000
+            ret = ram + scratch_at
             uc.mem_write(r0, spare.to_bytes(4, "little"))
         uc.reg_write(A.UC_ARM_REG_R0, ret & 0xFFFFFFFF)
     mu.hook_add(unicorn.UC_HOOK_CODE, on_stub, begin=stubs, end=stubs + 16 * len(NAMES))
     mu.reg_write(A.UC_ARM_REG_R0, api)
     mu.reg_write(A.UC_ARM_REG_SP, sp0)
     mu.reg_write(A.UC_ARM_REG_LR, stop | 1)
-    low = ram + 0x6000 + (spare + 3 & ~3)
+    low = ram + 0x6000 + (spare + 3 & ~3 if scratch_at == 0x6000 else 0)
     if paint:
         mu.mem_write(low, b"\xCD" * (sp0 - low))
     mu.emu_start(base + entry | 1, stop, count=count)

@@ -54,7 +54,6 @@ sim/
 !sim/fmrepeater.py
 modem/
 !modem/dmrvoice.py
-!modem/pigfsk.py
 !modem/uv21mod.py
 tools/k6_*
 tools/k6-*
