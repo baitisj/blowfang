@@ -5,13 +5,7 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [
-  {
-   "id": "pignus-a1-1",
-   "who": "pignus",
-   "not_before": null
-  }
- ],
+ "waiting": [],
  "last_poll": "2026-12-15T04:48:53Z",
  "error": null,
  "update": null,
@@ -56,5 +50,5 @@
   "last": "busy",
   "since": "2026-12-15T04:28:34Z"
  },
- "updated": "2026-12-15T04:48:53Z"
+ "updated": "2026-12-15T04:48:55Z"
 }
