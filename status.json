@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "pigrx-1200-c1",
+  "who": "pigrx",
+  "since": "2026-12-15T04:32:48Z"
+ },
  "waiting": [
-  {
-   "id": "pigrx-1200-c1",
-   "who": "pigrx",
-   "not_before": null
-  },
   {
    "id": "pigrx-1200-c2",
    "who": "pigrx",
@@ -63,5 +62,5 @@
   "last": "busy",
   "since": "2026-12-15T04:28:34Z"
  },
- "updated": "2026-12-15T04:32:41Z"
+ "updated": "2026-12-15T04:32:48Z"
 }
