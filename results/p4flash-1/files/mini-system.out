@@ -1,0 +1,12 @@
+   module 20:48:40.673: pig end tx=21 err=0 rx=0 skip=0 lost=0
+   module 20:48:41.978: bt end rc=0 t=18453709 posts=667 full=0 ev=684 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=630197 fail=0
+   module 20:48:42.079: nusimg end rc=0 conn=4 lines=330 rx=8130 tx=6 lost=0
+MODULE END 00000000 (stopped; 3 lines of its own, 1.5 s)
+module pignus.m5u: 12232 bytes, serial 6B21A7F0, 130 lines
+   running, serial 6B21A7F0
+   module 20:50:54.912: nusimg syms n=9/9
+   module 20:50:56.519: pig start BLOWFANG PIG pa=104 baud=1200 afsk=1
+   module 20:50:57.724: pig hb
+   module 20:51:08.165: pig hb
+   module 20:52:08.101: pig hb
+MODULE RUNNING (5 lines of its own so far, 152.0 s with the upload): left running, "stop" ends it

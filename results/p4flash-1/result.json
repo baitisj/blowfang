@@ -1,12 +1,76 @@
 {
  "id": "p4flash-1",
- "status": "running",
- "since": "2026-12-15T20:48:38Z",
+ "who": "pigstay",
+ "started": "2026-12-15T20:48:40Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T20:48:40Z",
+   "ended": "2026-12-15T20:48:42Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.identify",
+   "started": "2026-12-15T20:48:42Z",
+   "ended": "2026-12-15T20:48:44Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.flash",
+   "started": "2026-12-15T20:48:44Z",
+   "ended": "2026-12-15T20:49:07Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-15T20:49:07Z",
+   "ended": "2026-12-15T20:49:52Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-15T20:49:52Z",
+   "ended": "2026-12-15T20:52:24Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "esp32.console",
+   "started": "2026-12-15T20:52:24Z",
+   "ended": "2026-12-15T20:54:05Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "esp32.console",
+   "started": "2026-12-15T20:54:05Z",
+   "ended": "2026-12-15T20:55:06Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6",
+ "head": "c8b20c3a47f64ce3aee09560b12c89b3545956d2",
+ "ended": "2026-12-15T20:55:06Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "93db5ba6c4f1f1f5f48774146412bdfbd4028e37",
   "path": "jobs/p4flash-1"
  },
  "runner_commit": "c8b20c3a47f64ce3aee09560b12c89b3545956d2",
- "updated": "2026-12-15T20:48:38Z"
+ "updated": "2026-12-15T20:55:06Z"
 }
