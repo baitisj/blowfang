@@ -1,0 +1,49 @@
+2026-12-15T09:22:30Z job pig2m-6 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d at 4c2f257ba34d1c46cae672d8e3e80a8bb0041a98, module sources /home/baitisj/blowfang-work/worktrees/src-33660c105dc8 at 33660c105dc8ccdee4b1f4ebeee1434233157961
+2026-12-15T09:22:30Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-33660c105dc8/c/k6/mod/aprsdfsk.c -D APRS_HZ=145750000 -D RUN_MS=330000 --log /home/baitisj/blowfang-work/runs/queue/pig2m-6/k6mod.log --seconds 390
+2026-12-15T09:22:32Z step 1 (mod.run) rc=0
+2026-12-15T09:23:32Z step 2 (wait) rc=0
+2026-12-15T09:23:32Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-6/flat3000.wav --hz 440850000 --dev 6000 --gain -30
+send: wav peak 0.599 of full scale -> 3596 Hz before pre-emphasis
+send flat3000.wav: 19.7 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:23:33Z
+end 09:23:53Z: 19.7 s of signal in 19.6 s (kept up)
+2026-12-15T09:23:53Z step 3 (pluto) rc=0
+2026-12-15T09:24:03Z step 4 (wait) rc=0
+2026-12-15T09:24:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-6/flat3000.wav --hz 440850000 --dev 6000 --gain -30
+send: wav peak 0.599 of full scale -> 3596 Hz before pre-emphasis
+send flat3000.wav: 19.7 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:24:04Z
+end 09:24:24Z: 19.7 s of signal in 19.6 s (kept up)
+2026-12-15T09:24:24Z step 5 (pluto) rc=0
+2026-12-15T09:24:34Z step 6 (wait) rc=0
+2026-12-15T09:24:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-6/flat4000.wav --hz 440850000 --dev 6000 --gain -30
+send: wav peak 0.766 of full scale -> 4596 Hz before pre-emphasis
+send flat4000.wav: 19.7 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:24:35Z
+end 09:24:55Z: 19.7 s of signal in 19.6 s (kept up)
+2026-12-15T09:24:56Z step 7 (pluto) rc=0
+2026-12-15T09:25:06Z step 8 (wait) rc=0
+2026-12-15T09:25:06Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-6/flat4000.wav --hz 440850000 --dev 6000 --gain -30
+send: wav peak 0.766 of full scale -> 4596 Hz before pre-emphasis
+send flat4000.wav: 19.7 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:25:06Z
+end 09:25:26Z: 19.7 s of signal in 19.6 s (kept up)
+2026-12-15T09:25:27Z step 9 (pluto) rc=0
+2026-12-15T09:25:37Z step 10 (wait) rc=0
+2026-12-15T09:25:37Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-6/flat5000.wav --hz 440850000 --dev 6000 --gain -30
+send: wav peak 0.933 of full scale -> 5596 Hz before pre-emphasis
+send flat5000.wav: 19.7 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:25:38Z
+end 09:25:57Z: 19.7 s of signal in 19.6 s (kept up)
+2026-12-15T09:25:58Z step 11 (pluto) rc=0
+2026-12-15T09:26:08Z step 12 (wait) rc=0
+2026-12-15T09:26:08Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-6/flat5000.wav --hz 440850000 --dev 6000 --gain -30
+send: wav peak 0.933 of full scale -> 5596 Hz before pre-emphasis
+send flat5000.wav: 19.7 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:26:09Z
+end 09:26:28Z: 19.7 s of signal in 19.6 s (kept up)
+2026-12-15T09:26:29Z step 13 (pluto) rc=0
+2026-12-15T09:26:39Z step 14 (wait) rc=0
+2026-12-15T09:28:02Z seen /MOD ret=/ in /home/baitisj/blowfang-work/runs/queue/pig2m-6/k6mod.log
+2026-12-15T09:28:02Z step 15 (wait) rc=0
+2026-12-15T09:28:02Z job pig2m-6 done
