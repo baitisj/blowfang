@@ -1,0 +1,12 @@
+{
+ "id": "pigk6afsk-2",
+ "status": "queued",
+ "queued": "2026-12-15T10:34:06Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "a0749919760cb21528c6e372a5fdda43c06360be",
+  "path": "jobs/pigk6afsk-2"
+ },
+ "runner_commit": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
+ "updated": "2026-12-15T10:34:06Z"
+}
