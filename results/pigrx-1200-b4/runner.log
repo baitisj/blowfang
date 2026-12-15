@@ -1,0 +1,8 @@
+2026-12-15T03:54:50Z job pigrx-1200-b4 by pigrx, checkout /home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a at 4a9068b2579a1b95559660dda840eef26f563794
+2026-12-15T03:54:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a/tools/pluto_bench.py --as pigrx cue /home/baitisj/blowfang-work/runs/inbox/pigrx-1200-b4/pig1200-s1.wav --hz 440850000 --listen-hz 440850000 --wait-s 1500 --min-peak 45 --max-s 5 --gain -30
+send: wav peak 1.000 of full scale -> 3000 Hz before pre-emphasis
+cue: listening on 440850000 Hz up to 1500 s for a burst of 1.5-5 s, peak 45 or more, then cue pig1200-s1.wav on 440850000 Hz
+listening 03:54:51Z
+cue: no burst on 440850000 Hz in 1500 s
+2026-12-15T04:19:52Z step 1 (pluto) rc=1
+2026-12-15T04:19:52Z job pigrx-1200-b4 failed: step 1 (pluto): exit 1
