@@ -668,6 +668,12 @@ MOD_RUN_S = {"k6": 180, "uv21": UV21_MOD_RUN_S, "uv380": UV380_RX_RUN_S}
 # link module listens while another radio's module is uploaded and run (the Mini's Bluetooth
 # link test), as k6.upload's modules always could
 MOD_RUN_MAX_S = dict(MOD_RUN_S, k6=600)
+# mod.run "install": N on the K6 keeps the module in that library slot (its MENU list) instead of
+# running it (Jeff 2026-12-15); 9-15 hold EXPLORE's code pages and the help decks
+K6_MODULE_SLOTS = (
+    *range(0, 9),
+    *range(16, 32),
+)
 MOD_RUN_UV380 = tuple(sorted(set(UV380_RX_PLANS.values()) | {"bootinfo.c"}))
 
 
@@ -1454,6 +1460,14 @@ def check_step(job, i, step, rs, problems):
                 problems.append(f"{what}: seconds 1-{MOD_RUN_MAX_S[r]} (how long to wait for the module's return)")
             elif not step.get("background") and isinstance(t, (int, float)) and t < sec + 30 and sec > MOD_RUN_S[r]:
                 problems.append(f"{what}: timeout must cover seconds plus 30 s")
+            if "install" in step:      # k6 only: kept in a library slot over the cable, not run
+                n = step["install"]
+                if r != "k6" or do != "mod.run":
+                    problems.append(f"{what}: install is the K6's (a library slot over its cable)")
+                elif not isinstance(n, int) or isinstance(n, bool) or n not in K6_MODULE_SLOTS:
+                    problems.append(f"{what}: install: a module slot, 0-8 or 16-31 (9-15 hold pages and decks)")
+                elif step.get("background"):
+                    problems.append(f"{what}: an install never runs in the background")
             if step.get("background") and not mod_run_bg(step):
                 problems.append(f"{what}: only a receive-only module ({', '.join(UV21_RX_BG)}) may run in"
                                 " the background on the UV-21")
@@ -3555,7 +3569,8 @@ def command(job, step, rd):
         defs = [x for d in args[1:] for x in ("-D", d)]
         bg = bool(step.get("background")) and mod_run_bg(step)
         if r == "k6":
-            return [py(), tool("k6_install.py"), "--port", k6_cable(), "--key-file", key, "run", src] + defs \
+            lib = ["--install", str(step["install"])] if "install" in step else []
+            return [py(), tool("k6_install.py"), "--port", k6_cable(), "--key-file", key, "run", src] + defs + lib \
                 + ["--log", os.path.join(rd, "k6mod.log"), "--seconds", sec], co, bg
         if r == "uv21":
             return [py(), "-m", "modem.uv21mod", "run", uv21_cable(), src] + defs + uv21_key \
@@ -5425,6 +5440,11 @@ def sample_jobs(tmp, co, key):
         ("Pluto keyed CW for the K6's BFO module, timed from its log",
          J("ok-pluto-cw", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "seconds": 150, "background": True},
            {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--levels", "0,-20,-40", "--gain", "-60", "--follow", os.path.join(tmp, "k6mod.log")]}), True),
+        ("a K6 module kept in library slot 25 over the cable",
+         J("ok-k6-lib", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 25}), True),
+        ("a K6 module over a help deck's slot", J("bad-k6-lib", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 13}), False),
+        ("a K6 library install in the background",
+         J("bad-k6-lib-bg", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 25, "background": True}), False),
         ("Pluto keyed CW above -30 dB", J("bad-pluto-cw", {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--gain", "-20"]}), False),
         ("Pluto BLE-style packets on 70 cm at -40", J("ok-pluto-adv", {"do": "pluto", "args": ["adv", "--hz", "440850000", "--seconds", "30", "--gain", "-40"]}, freq_mhz=440.850), True),
         ("Pluto FSTV test card on 13 cm", J("mini-13cm-vid-ok", {"do": "pluto", "args": ["fstv", "--hz", "2410000000", "--seconds", "30", "--gain", "-10", "--check", "0.2", "--out", "ref"]}, freq_mhz="bench"), True),

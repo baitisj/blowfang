@@ -421,9 +421,18 @@ DEFINE_RE = __import__("re").compile(r"[A-Z][A-Z0-9_]{0,23}=(0x[0-9A-Fa-f]{1,8}|
                                      r"(,(0x[0-9A-Fa-f]{1,8}|[0-9]{1,10})){0,31}")
 
 
-def run_image(source, key, serial, defines=()):
+# the library slots a module may go into over `run --install` (k6-modules.md, slots by use: 9-12
+# hold EXPLORE's and the station editor's code pages, 13-15 the help decks)
+MODULE_SLOTS = (
+    *range(0, 9),
+    *range(16, LIB_SLOTS),
+)
+
+
+def run_image(source, key, serial, defines=(), lib=None):
     """A module to run: a C source built now (its API level from K6_MODULE_LEVEL, -D settings) or a
-    built .bin (CI's mod-*.bin), signed with key. Plain chunks (0xAB), no install flag."""
+    built .bin (CI's mod-*.bin), signed with key. Plain chunks (0xAB); lib: the install flag and
+    that library slot instead (kept, not run)."""
     for d in defines:
         if not DEFINE_RE.fullmatch(d):
             raise InstallError(f"-D {d}: NAME=number or NAME=n1,n2,... (hex or decimal)")
@@ -435,7 +444,22 @@ def run_image(source, key, serial, defines=()):
     else:
         code, entry = k6mod.build(source, cflags=k6mod.CFLAGS + ["-D" + d for d in defines])
         level = k6mod.source_level(source)
-    return k6mod.image(code, entry, serial, key, level)
+    return k6mod.image(code, entry, serial, key, level, lib=lib)
+
+
+def install_module(c, img, slot, serial, log=print):
+    """Keep a module in a library slot through the cable session, as `load` keeps a bundle's
+    (Jeff 2026-12-15: a module he picks from MENU; the radio in EXPLORE ignores the air). Nothing
+    runs: the radio checks the image (key, serial), writes the slot and reads it back."""
+    r, have, count, put = c.send_image(img, serial & 0xFF)
+    if r != 3 or put != len(img):
+        # the last chunk's answer may have been lost: the slot itself says whether it went in
+        if r == 3 or c.read(LIB_BASE + slot * LIB_SLOT, len(img)) != img:
+            why = KM.get(r, r) if r != 3 else KL.get(put, put)
+            raise InstallError(f"slot {slot}: {why} ({have}/{count} chunks)")
+    name = k6mod.module_name(img[16:-8]) or "(no name)"
+    log(f"  slot {slot:2d} module {name:12s} {len(img):6d} B kept (K6 LIB put slot={slot})")
+    return 0
 
 
 def run_module(c, img, serial, log=print, seconds=60.0, logf=None):
@@ -895,6 +919,8 @@ def main(argv=None, log=None, ask=input):
                     help="a setting for the build (#define), as modem.uv21mod's")
     rn.add_argument("--seconds", type=float, default=60.0, help="how long to read its lines for its return (default 60)")
     rn.add_argument("--log", help="its report lines here, with UTC times")
+    rn.add_argument("--install", type=int, metavar="SLOT",
+                    help="keep it in this library slot (0-8, 16-31) instead of running it: the MENU's list")
     rn.add_argument("--serial-file", default="~/.config/blowfang/k6-mod-serial",
                     help="the last module serial this machine sent (each must be newer)")
     sub.add_parser("status", help="what the radio runs, its codebooks and its library")
@@ -916,8 +942,10 @@ def main(argv=None, log=None, ask=input):
         key = k6mod.read_key(key_path) if key_path else None
         bundle = load_bundle(a.bundle) if a.cmd in ("install", "load") else None
         if a.cmd == "run":                       # built and signed before the cable opens
+            if a.install is not None and a.install not in MODULE_SLOTS:
+                raise InstallError(f"--install {a.install}: a module slot, 0-8 or 16-31")
             serials = SerialFile(a.serial_file)
-            img = run_image(a.module, key, serials.next(), a.defines)
+            img = run_image(a.module, key, serials.next(), a.defines, lib=a.install)
         port = open_port(a)
         try:
             if a.cmd == "install":
@@ -941,6 +969,10 @@ def main(argv=None, log=None, ask=input):
             c = open_cable(port, log, wait=20.0)
             if not c:
                 raise InstallError("no cable session: have the radio on a blowfang image, in EXPLORE or the arena")
+            if a.cmd == "run" and a.install is not None:
+                r = install_module(c, img, a.install, serials.n, log)
+                c.end()
+                return r
             if a.cmd == "run":
                 logf = open(a.log, "a") if a.log else None
                 try:

@@ -466,6 +466,11 @@ image with the SPI library (`spilib`: pager-only, lr, vlr, vlrh, explore, voice-
 takes them over the programming cable. `tools/k6_install.py` drives it and
 [`docs/manual/install.md`](manual/install.md) is the owner's book.
 
+**One module into one slot** (2026-12-15): `tools/k6_install.py run SOURCE [-D ...] --install N`
+builds and signs a module with the install flag for slot N (0-8 or 16-31: 9-15 hold the pages
+and decks) and sends it through the session; the radio writes the slot and nothing runs. The
+bench runner's `mod.run` takes it as `"install": N`.
+
 **Same chunks, same loader, same writes.** The session hands each chunk to `km_packet` exactly
 as the receiver does (a whitened 64-byte L packet, magic `0xAB`), so the tag under the radio's
 key and the serial are checked as for an upload, and an install image goes into its slot through
