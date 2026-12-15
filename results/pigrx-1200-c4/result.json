@@ -1,12 +1,27 @@
 {
  "id": "pigrx-1200-c4",
- "status": "running",
- "since": "2026-12-15T04:39:41Z",
+ "who": "pigrx",
+ "started": "2026-12-15T04:39:43Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "pluto",
+   "started": "2026-12-15T04:39:43Z",
+   "ended": "2026-12-15T04:48:52Z",
+   "rc": -15,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a",
+ "head": "4a9068b2579a1b95559660dda840eef26f563794",
+ "reason": "step 1 (pluto): cancelled",
+ "ended": "2026-12-15T04:48:52Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6f58b362361de6017ac1b76ebe9f71d845afa675",
   "path": "jobs/pigrx-1200-c4"
  },
  "runner_commit": "4a9068b2579a1b95559660dda840eef26f563794",
- "updated": "2026-12-15T04:39:41Z"
+ "updated": "2026-12-15T04:48:53Z"
 }
