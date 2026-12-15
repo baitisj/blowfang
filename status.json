@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "pignus-live-2",
-   "who": "pigstay",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "pignus-live-2",
+  "who": "pigstay",
+  "since": "2026-12-15T15:41:15Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-15T15:41:13Z",
  "error": null,
  "update": null,
@@ -56,5 +54,5 @@
   "last": "busy",
   "since": "2026-12-15T15:40:05Z"
  },
- "updated": "2026-12-15T15:41:13Z"
+ "updated": "2026-12-15T15:41:15Z"
 }
