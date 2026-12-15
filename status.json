@@ -9,16 +9,22 @@
   "who": "pigalarm",
   "since": "2026-12-15T15:50:22Z"
  },
- "waiting": [],
- "last_poll": "2026-12-15T15:50:15Z",
+ "waiting": [
+  {
+   "id": "pigtest-3",
+   "who": "pigstay",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-15T15:52:26Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-15T15:46:07Z",
+   "utc": "2026-12-15T15:50:49Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-15T15:46:07Z"
+   "seen": "2026-12-15T15:50:49Z"
   },
   "uv21": {
    "utc": "2026-12-15T15:32:24Z",
@@ -54,5 +60,5 @@
   "last": "module running",
   "since": "2026-12-15T15:41:30Z"
  },
- "updated": "2026-12-15T15:50:22Z"
+ "updated": "2026-12-15T15:52:26Z"
 }
