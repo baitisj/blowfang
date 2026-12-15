@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import re
+import hashlib
 import subprocess
 import sys
 import time
@@ -702,6 +703,39 @@ def test_arm_no_go_sends_nothing(work, monkeypatch):
     assert res["status"] == "failed" and len(res["steps"]) == 1 and "no go (cancel)" in res["reason"]
     assert json.load(open(rd / "arm.json"))["phase"] == "no"
     assert "PLUTO-SENT" not in open(rd / "runner.log").read()
+
+
+def test_arm_skips_the_stopped_modules_no(work):
+    """v3a (12-14): the job's stop step ended an earlier armed module, which said "ARM no via=stop"
+    in the same file before the new module was up; the arm step waits for the new module's ready"""
+    rd = work / "rd"
+    rd.mkdir()
+    ctx = br.Ctx(job("a"), str(rd))
+    old = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=30)
+    (rd / "mini-system.out").write_text(f"   module {old:%H:%M:%S}.569: ARM no via=stop\n")
+    later(rd / "mini-system.out", "ARM ready name=DATV go=UP dtmf=1 cue=0 wait_s=1800", "ARM go via=key s=1")
+    assert br.arm_step(ctx, {"do": "arm", "file": "mini-system.out", "seconds": 30}) == (0, None)
+    assert json.load(open(rd / "arm.json"))["phase"] == "go"
+
+
+def test_cancelled_job_stops_its_mini_module(work, monkeypatch):
+    """a cancelled job's Mini module (armed and waiting) runs on in the radio when its tool is
+    stopped, so the job ends by sending the Mini's stop (v2b, v3f 12-14)"""
+    calls, up = [], []
+    monkeypatch.setattr(br, "mini_mod_bg", lambda ctx, step, env: up.append(1) or subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True))
+    monkeypatch.setattr(br, "mini_step", lambda ctx, step, env, timeout: calls.append(step) or (0, None))
+    rd = work / "rd"
+    rd.mkdir()
+    m = work / "m.m5u"
+    m.write_bytes(b"M5U0" + bytes(60))
+    j = job("a", {"do": "mini.system", "ask": "mod", "module": str(m), "seconds": 600, "timeout": 640,
+                  "sha256": hashlib.sha256(m.read_bytes()).hexdigest(), "background": True},
+            {"do": "arm", "file": "mini-system.out", "ready_s": 10})
+    res = br.run_job(j, str(rd), Rig(), cancelled=lambda: bool(up))   # cancelled while it waits armed
+    assert res["status"] == "cancelled" and len(res["steps"]) == 2
+    assert [c.get("ask") for c in calls] == ["stop"]
+    assert "the job's Mini module stopped" in open(rd / "runner.log").read()
 
 
 def test_arm_without_a_ready_line_fails(work):

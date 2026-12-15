@@ -3699,6 +3699,8 @@ def arm_step(ctx, step):
         arm_save(ctx, a)
     go_by = t0 + go_s if a["phase"] == "armed" else None
     pos = ctx.arm_pos.get(f, 0)
+    started = utcnow()                   # an "ARM no" stamped before this, while still arming, is the
+                                         # module the job's stop step ended (v3a, 12-14), not this one
     while True:
         if ctx.cancelled():
             return 1, "cancelled"
@@ -3734,6 +3736,10 @@ def arm_step(ctx, step):
                 arm_save(ctx, a, f"GO {a['go_utc']} by {a['via']} after {a['waited_s']} s armed")
                 return 0, None
             elif kind == "no" and a.get("phase") in ("arming", "armed"):
+                at = arm_line_utc(text, m.start())
+                if a["phase"] == "arming" and at and at < started:
+                    ctx.say(f"skipped an earlier module's line: {m.group(0)[:80]}")
+                    continue
                 a.update(phase="no", no_utc=arm_line_utc(text, m.start()) or utcnow(), via=kv.get("via"))
                 arm_save(ctx, a, f"NO GO {a['no_utc']} ({a['via']}): nothing of the test was sent")
                 return 1, f"no go ({a['via']}): the module sent nothing"
@@ -4484,6 +4490,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
             res.update(status="cancelled" if why == "cancelled" or cancelled() else "failed",
                        reason=f"step {i + 1} ({step['do']}): {why or f'exit {rc}'}")
             break
+    mini_cut = False
     for do, p in mine:                  # the radio's port stays the job's until they end
         end = time.monotonic() + STEP_TIMEOUT[do]
         while p.poll() is None and time.monotonic() < end and not cancelled():
@@ -4491,6 +4498,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
         if p.poll() is None:
             ctx.say(f"stopping a background {do} still running at the job's end")
             stop_group(p)
+            mini_cut = mini_cut or do == "mini.system"
     # a logger holds the K6 cable for its job only, and a failed or cancelled job's other
     # background steps end with it (2026-11-19: a cancelled job's logger, left to its 560 s
     # timeout, held /dev/ttyUSB2, so the next two jobs had no k6.log and failed)
@@ -4498,6 +4506,15 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
         if p.poll() is None and (do == "logger" or res["status"] != "done"):
             ctx.say(f"stopping the job's background {do} still running at its end")
             stop_group(p)
+            mini_cut = mini_cut or do == "mini.system"
+    # the Mini's module runs on in the radio when its tool is stopped: an armed one waits out its whole
+    # arm time, and the next job's first module step finds no system image answering (v2b, v3f 12-14)
+    if mini_cut:
+        try:
+            rc, why = mini_step(ctx, {"do": "mini.system", "ask": "stop"}, env, STEP_TIMEOUT["mini.system"])
+            ctx.say("the job's Mini module stopped" if not rc else f"the job's Mini module: {why}")
+        except (Refused, OSError, ValueError, subprocess.SubprocessError) as e:
+            ctx.say(f"the job's Mini module not stopped: {type(e).__name__}: {e}")
     if ctx.af0 is not None:             # the speaker back as the job found it, whatever happened
         try:
             ic7100_af(ctx, "restore")
