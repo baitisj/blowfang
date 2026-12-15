@@ -1,0 +1,31 @@
+[
+ {
+  "name": "rep145.json",
+  "bytes": 133,
+  "sha256": "3f57a3e65fd4d5451b572fbfc983c90c16469dad29c3b299c9aff9ee36ac03b8",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig2m-2/rep145.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 280,
+  "sha256": "4a1bb941f7846e5239dc719c04b3b2714333c815d49902f775e399cb31040393",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig2m-2/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1492,
+  "sha256": "7481305dee8656858862348b533ead9c7e195ed2e3fa89d3754046bd61d5eafc",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig2m-2/mod.run.out"
+ },
+ {
+  "name": "rep145",
+  "bytes": 5760000,
+  "sha256": "ef6547426c95e9ca64c2673fd5f8bb06524f0df0b97e3a91723aa43ae7033d23",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig2m-2/rep145",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
