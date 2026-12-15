@@ -1,0 +1,39 @@
+13:30:05Z K6 CABLE run
+13:30:05Z K6 MOD run serial=1797341404 code=8660 B at 0x20001094 stack=2972 B scratch=8004 B
+13:30:05Z K6 MOD say pig start hz=145750000 baud=1200 afsk
+13:31:14Z K6 MOD say pig rx ALERT q=01 r=-61 w=1
+13:31:14Z K6 MOD say pig t ALERT TEMP=12.13 THRESH=12.20 U=F
+13:31:14Z K6 MOD say pig alarm ALERT
+13:31:25Z K6 MOD say pig quiet ALERT ms=10949 bench
+13:31:31Z K6 MOD say pig rx TEST q=02 r=-61 w=1
+13:31:31Z K6 MOD say pig t TEST TEMP=-12.34 THRESH=-10.00 U=F
+13:31:31Z K6 MOD say pig alarm TEST
+13:31:42Z K6 MOD say pig quiet TEST ms=10774 bench
+13:31:47Z K6 MOD say pig rx ALERT q=03 r=-61 w=1
+13:31:47Z K6 MOD say pig t ALERT TEMP=-12.34 THRESH=-10.00 U=F
+13:31:47Z K6 MOD say pig alarm ALERT
+13:31:58Z K6 MOD say pig quiet ALERT ms=10987 bench
+13:32:03Z K6 MOD say pig rx CLEAR q=04 r=-61 w=1
+13:32:03Z K6 MOD say pig t CLEAR TEMP=-12.34 THRESH=-10.00 U=F
+13:32:04Z K6 MOD say pig ring CLEAR
+13:32:19Z K6 MOD say pig rx FAULT q=05 r=-61 w=1
+13:32:19Z K6 MOD say pig t FAULT BME280_LOST TEMP=NA U=F
+13:32:19Z K6 MOD say pig alarm FAULT
+13:32:29Z K6 MOD say pig quiet FAULT ms=10559 bench
+13:32:35Z K6 MOD say pig rx TEST q=06 r=-61 w=1
+13:32:35Z K6 MOD say pig t TEST TEMP=-12.34 THRESH=-10.00 U=F
+13:32:35Z K6 MOD say pig alarm TEST
+13:32:45Z K6 MOD say pig quiet TEST ms=10668 bench
+13:32:51Z K6 MOD say pig rx ALERT q=07 r=-61 w=1
+13:32:51Z K6 MOD say pig t ALERT TEMP=-12.34 THRESH=-10.00 U=F
+13:32:51Z K6 MOD say pig alarm ALERT
+13:33:02Z K6 MOD say pig quiet ALERT ms=10982 bench
+13:33:08Z K6 MOD say pig rx CLEAR q=08 r=-61 w=1
+13:33:08Z K6 MOD say pig t CLEAR TEMP=-12.34 THRESH=-10.00 U=F
+13:33:08Z K6 MOD say pig ring CLEAR
+13:33:23Z K6 MOD say pig rx FAULT q=09 r=-61 w=1
+13:33:23Z K6 MOD say pig t FAULT BME280_LOST TEMP=NA U=F
+13:33:23Z K6 MOD say pig alarm FAULT
+13:33:33Z K6 MOD say pig quiet FAULT ms=10547 bench
+13:36:45Z K6 MOD say pig end rx=09 rings=09 bad=05
+13:36:45Z K6 MOD ret=9 (0x9) in 400015 ms stack_free=516 B

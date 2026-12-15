@@ -1,0 +1,53 @@
+  K6: K6 MOD say H 144.000 210055 -68 a2809
+  K6: K6 MOD say T 144.000 n1 t210 -68 d0 s
+  K6: K6 MOD say T 440.737 n2 t0 -95 d0
+  K6: K6 MOD say T 442.025 n1 t2 -79 d0
+  K6: K6 MOD say T 443.525 n1 t0 -85 d0
+  K6: K6 MOD say T 444.050 n1 t0 -93 d0
+  K6: K6 MOD say Z sw=105 bins=90760 ms=212051 bps=428 hot=4
+  K6: K6 CAND band=ALL n=3 sweeps=105 bins=90760 ms=212052
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=210 hi=-68 lo=-68 ids=0 skirts=0 fl=16
+  K6: K6 CAND 1 r 442025000 off=5000000 tone=0 call=VE7RVA score=4 overs=1 on=1 hi=-79 lo=-79 ids=0 skirts=0 fl=96
+  K6: K6 CAND 2 ? 443525000 off=5000000 tone=1365 call= score=3 overs=1 on=0 hi=-85 lo=-85 ids=0 skirts=0 fl=96
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (8684 B image, serial 1797341404); reading its lines for 460 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797341404 code=8660 B at 0x20001094 stack=2972 B scratch=8004 B
+  K6: K6 MOD say pig start hz=145750000 baud=1200 afsk
+  K6: K6 MOD say pig rx ALERT q=01 r=-61 w=1
+  K6: K6 MOD say pig t ALERT TEMP=12.13 THRESH=12.20 U=F
+  K6: K6 MOD say pig alarm ALERT
+  K6: K6 MOD say pig quiet ALERT ms=10949 bench
+  K6: K6 MOD say pig rx TEST q=02 r=-61 w=1
+  K6: K6 MOD say pig t TEST TEMP=-12.34 THRESH=-10.00 U=F
+  K6: K6 MOD say pig alarm TEST
+  K6: K6 MOD say pig quiet TEST ms=10774 bench
+  K6: K6 MOD say pig rx ALERT q=03 r=-61 w=1
+  K6: K6 MOD say pig t ALERT TEMP=-12.34 THRESH=-10.00 U=F
+  K6: K6 MOD say pig alarm ALERT
+  K6: K6 MOD say pig quiet ALERT ms=10987 bench
+  K6: K6 MOD say pig rx CLEAR q=04 r=-61 w=1
+  K6: K6 MOD say pig t CLEAR TEMP=-12.34 THRESH=-10.00 U=F
+  K6: K6 MOD say pig ring CLEAR
+  K6: K6 MOD say pig rx FAULT q=05 r=-61 w=1
+  K6: K6 MOD say pig t FAULT BME280_LOST TEMP=NA U=F
+  K6: K6 MOD say pig alarm FAULT
+  K6: K6 MOD say pig quiet FAULT ms=10559 bench
+  K6: K6 MOD say pig rx TEST q=06 r=-61 w=1
+  K6: K6 MOD say pig t TEST TEMP=-12.34 THRESH=-10.00 U=F
+  K6: K6 MOD say pig alarm TEST
+  K6: K6 MOD say pig quiet TEST ms=10668 bench
+  K6: K6 MOD say pig rx ALERT q=07 r=-61 w=1
+  K6: K6 MOD say pig t ALERT TEMP=-12.34 THRESH=-10.00 U=F
+  K6: K6 MOD say pig alarm ALERT
+  K6: K6 MOD say pig quiet ALERT ms=10982 bench
+  K6: K6 MOD say pig rx CLEAR q=08 r=-61 w=1
+  K6: K6 MOD say pig t CLEAR TEMP=-12.34 THRESH=-10.00 U=F
+  K6: K6 MOD say pig ring CLEAR
+  K6: K6 MOD say pig rx FAULT q=09 r=-61 w=1
+  K6: K6 MOD say pig t FAULT BME280_LOST TEMP=NA U=F
+  K6: K6 MOD say pig alarm FAULT
+  K6: K6 MOD say pig quiet FAULT ms=10547 bench
+  K6: K6 MOD say pig end rx=09 rings=09 bad=05
+  K6: K6 MOD ret=9 (0x9) in 400015 ms stack_free=516 B
