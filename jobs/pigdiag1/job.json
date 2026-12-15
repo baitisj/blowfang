@@ -1,0 +1,79 @@
+{
+ "id": "pigdiag1",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "sources_commit": "3a730d09086eab715fb2b7b72109a8ec3ab4947f",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "chirpcap",
+    "CAP_HZ=145750000",
+    "SLOTS=39"
+   ],
+   "seconds": 600,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "chirp w ",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "relay",
+    "job:pig-fast1.wav",
+    "--hz",
+    "440850000",
+    "--rx-hz",
+    "145750000",
+    "--rx-gain",
+    "10",
+    "--dev",
+    "3250",
+    "--gains=-30",
+    "--decode",
+    "pigfsk:fast",
+    "--out",
+    "relay.json"
+   ],
+   "timeout": 300
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:pig-fast1.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30"
+   ],
+   "timeout": 300
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:pig-fast1.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-50"
+   ],
+   "timeout": 300
+  }
+ ]
+}
