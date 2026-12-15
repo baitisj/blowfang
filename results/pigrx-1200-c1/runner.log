@@ -19,3 +19,7 @@ start 04:33:17Z
 end 04:33:27Z: 10.1 s of signal in 10.0 s (kept up)
 2026-12-15T04:33:27Z GO 2026-12-15T04:33:16Z by the cue the Pluto heard; its send began 1 s after
 2026-12-15T04:33:27Z step 4 (pluto) rc=0
+2026-12-15T04:33:40Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pigrx-1200-c1/k6mod.log
+2026-12-15T04:33:40Z step 5 (wait) rc=0
+2026-12-15T04:33:45Z step 6 (wait) rc=0
+2026-12-15T04:33:45Z job pigrx-1200-c1 done

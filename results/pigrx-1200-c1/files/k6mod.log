@@ -1,0 +1,13 @@
+04:32:58Z K6 CABLE run
+04:32:58Z K6 MOD run serial=1797309178 code=7590 B at 0x20001094 stack=2972 B scratch=9072 B
+04:32:58Z K6 MOD say ARM ready name=PIGALARM go=any dtmf=1 cue=1 wait_s=1800
+04:33:04Z K6 MOD say ARM go via=dtmf s=5
+04:33:12Z K6 MOD tx on hz=440850000 max=8000 ms
+04:33:15Z K6 MOD tx off
+04:33:15Z K6 MOD say ARM cue rc=0
+04:33:15Z K6 MOD say pig start hz=440850000 baud=1200
+04:33:22Z K6 MOD say pig rx ALERT q=01 r=-84 w=1
+04:33:22Z K6 MOD say pig t ALERT TEMP=1.20 THRESH=2.00
+04:33:27Z K6 MOD say pig ring ALERT k=0
+04:33:40Z K6 MOD say pig end rx=01 rings=01 bad=00
+04:33:40Z K6 MOD ret=1 (0x1) in 41234 ms stack_free=404 B
