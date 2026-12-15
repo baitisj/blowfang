@@ -597,3 +597,104 @@ def test_adv_check_sets_the_rx_and_refuses_too_long(monkeypatch):
     with pytest.raises(SystemExit) as e:
         pl.main(["adv", "--hz", "440850000", "--seconds", "1", "--gain", "-60", "--rf-off", "--check", "5"])
     assert "refusing" in str(e.value)
+
+
+def test_relay_split_and_levels():
+    assert pl.relay_split(-60) == (-60.0, 0.0)
+    hw, dig = pl.relay_split(-110)
+    assert hw == pl.GAIN_MIN and abs(dig - (-110 - pl.GAIN_MIN)) < 1e-9
+    lv = [-90.0] * 15 + [-40.0] * 50 + [-90.0] * 10
+    r = pl.relay_levels(lv, 1.5, 6.5)
+    assert r["floor_dbfs"] == -90.0 and r["on_dbfs"] == -40.0 and r["carrier_share"] == 1.0
+
+
+def test_relay_hears_and_decodes_the_repeater(tmp_path, monkeypatch):
+    """the whole relay command with the Pluto faked: the 'repeater' (an FM carrier 60 kHz above the
+    RX LO) carries a pigfsk packet; relay must write its WAV and decode the packet"""
+    from scipy.io import wavfile
+    from modem import pigfsk as pg
+    rate = 320_000
+    pay = pg.test_payload(7, "fast")
+    x, _ = pg.transmission([pay], "fast", ident=False)
+    wav = tmp_path / "pig.wav"
+    wavfile.write(str(wav), pg.FS, (x / np.max(np.abs(x)) * 32000).astype(np.int16))
+    calls = []
+    monkeypatch.setattr(pl, "setup", lambda *a, **k: calls.append(("setup", k)))
+    monkeypatch.setattr(pl, "put", lambda *a, **k: calls.append(("put", a)))
+    monkeypatch.setattr(pl, "tx_power", lambda on, uri=None: calls.append(("tx", on)))
+    monkeypatch.setattr(pl, "park_rx", lambda uri=None: calls.append(("park",)))
+    monkeypatch.setattr(pl, "id_track", lambda: np.zeros(int(0.5 * pl.FS_TRACK)))
+    monkeypatch.setattr(pl, "RELAY_PRE_S", 1.0)
+
+    def fake_stream(track, rate_, uri, rf=True, what="", level=None, if_hz=0.0, hz=None, **k):
+        calls.append(("stream", float(level[0]), if_hz))
+        return len(track) / pl.FS_TRACK, len(track) / pl.FS_TRACK
+    monkeypatch.setattr(pl, "stream", fake_stream)
+
+    class FakeReaddev:
+        def __init__(self, cmd, stdout=None, stderr=None):
+            n = int(cmd[cmd.index("-s") + 1])
+            from scipy import signal as sps
+            a = np.concatenate([np.zeros(int(1.5 * pg.FS)), x * 3000.0])
+            f = sps.resample_poly(a, rate // pg.FS, 1)
+            f = np.concatenate([f, np.zeros(max(0, n - len(f)))])[:n] + 60_000.0
+            z = np.exp(2j * np.pi * np.cumsum(f) / rate) * 1000.0
+            z[: int(0.9 * rate)] = 0                                  # the repeater keys up 0.9 s in
+            z = z + 3.0 * (np.random.default_rng(1).standard_normal(n) + 1j * np.random.default_rng(2).standard_normal(n))
+            iq = np.empty(2 * n, np.int16)
+            iq[0::2], iq[1::2] = np.round(z.real), np.round(z.imag)
+            stdout.write(iq.tobytes())
+
+        def communicate(self, timeout=None):
+            return b"", b""
+
+    monkeypatch.setattr(pl.subprocess, "Popen", FakeReaddev)
+    import k6_bench as kb
+    import contextlib
+    monkeypatch.setattr(kb, "ptt_lock", contextlib.nullcontext)
+    out = tmp_path / "relay.json"
+    pl.main(["relay", str(wav), "--hz", "440850000", "--rx-hz", "145750000", "--gains=-60,-100",
+             "--decode", "pigfsk:fast", "--out", str(out), "--pause", "0", "--rate", str(rate)])
+    r = json.loads(out.read_text())
+    assert [s["gain"] for s in r["sends"]] == [-60.0, -100.0]
+    assert r["sends"][1]["hw_gain"] == pl.GAIN_MIN
+    assert [c for c in calls if c[0] == "stream"][1][1] < 0.5          # -100: digital under -89.75
+    for s in r["sends"]:
+        assert [p["payload_hex"] for p in s["packets"]] == [pay.hex()]
+        assert s["carrier_share"] > 0.9
+        assert (tmp_path / s["wav"]).exists()
+    assert not list(tmp_path.glob("*.cs16"))
+    assert calls[-2:] == [("tx", False), ("park",)]
+
+
+def test_pigcap_plan_matches_the_module_grid():
+    """the cue ID, the lead silent, then chirpcap's 39 slots (-D SLOTS=39), the closing ID"""
+    from modem import pigfsk
+    full, lev, s0, segs = pl.pigcap_plan()
+    ident = pl.id_track()
+    assert len(full) == len(lev) and len(segs) == 39
+    assert np.all(lev[:len(ident)] == pl.PIGCAP_CUE_LEVEL) and np.all(lev[-len(ident):] == pl.PIGCAP_CUE_LEVEL)
+    a = int(round(s0 * pl.FS_TRACK))
+    assert np.all(lev[len(ident):a] == 0) and abs(s0 - len(ident) / pl.FS_TRACK - pigfsk.CAP_LEAD_S) < 1e-9
+    assert lev[a + 1000] == 1.0 and lev.max() <= pl.PIGCAP_CUE_LEVEL
+    assert len(full) / pl.FS_TRACK < 300
+
+
+def test_pigcap_read_leaves_parts_and_a_report(tmp_path, capsys):
+    log = tmp_path / "k6mod.log"
+    log.write_text("K6 MOD say chirp start sel=1 30=bff1\nK6 MOD say chirp ready\nK6 MOD say chirp cue t=0001\n"
+                   "K6 MOD say chirp s 00 g=00 n=0030 t=0006 rs=7e rm=5c over=0000 at=0003\n"
+                   "K6 MOD say c 00 0000 " + "00" * 24 + "\nK6 MOD say chirp done n=01\n")
+    pl.pigcap_read(str(log), str(tmp_path / "pigcap1"), "fast", None, wait_s=1.0)
+    assert (tmp_path / "pigcap1-00.txt").read_text().startswith("K6 MOD say chirp start")
+    rep = json.load(open(tmp_path / "pigcap1.json"))
+    assert rep["rows"][0]["slot"] == 0 and rep["rows"][0]["step"] == 0 and rep["rows"][0]["rm_dbm"] == -92
+    assert "pigcap (fast)" in capsys.readouterr().out
+
+
+def test_pigcap_stays_inside_the_standing_2m_channel_rules():
+    with pytest.raises(SystemExit):                        # above the standing channel's -30 dB
+        pl.main(["pigcap", "--hz", "145750000", "--gain", "-20", "--rf-off"])
+    with pytest.raises(SystemExit):                        # 2 m off the standing channel
+        pl.main(["pigcap", "--hz", "146520000", "--gain", "-70", "--rf-off"])
+    assert pl.check_tx(145_750_000, 0, -70.0, pl.SWEEP_IF) == 145_500_000

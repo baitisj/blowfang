@@ -22,6 +22,17 @@ docs/pluto-bench.md has the bench notes.
          [--listen-hz F] [--wait-s 900]             CW ID: its over-the-air "ready" call), then send
          [--delay-s 1] [--min-s S] [--max-s S]      WAV as send does (tools/pluto_parrot.py cue);
          [--min-peak P] [send's options]            --min-s 3.5 --min-peak 30: only a K6 call
+  python3 tools/pluto_bench.py relay WAV           the WAV at each total TX gain in turn on --hz (70 cm),
+         --gains -60,-80,-100 --rx-hz F            each its own send with the ID, while the Pluto's own RX
+         [--decode pigfsk:slow] [--out N.json]      hears --rx-hz (a cross-band repeater's output): per send
+         [--rx-gain 20] [--dev 3250]                a discriminator WAV beside N.json (stays on hamlet), the
+                                                    repeater's carrier share and what decoded (modem/pigfsk.py);
+                                                    gains under -89.75 dB go digital, the signal 250 kHz off the LO
+  python3 tools/pluto_bench.py pigcap --hz F       the 16-FSK (modem/pigfsk.py) into the K6's own receiver: once
+         --follow LOG [--gain -76] [--out P]        chirpcap (-D CAP_HZ=F -D SLOTS=39) says "chirp ready", the cue ID,
+         [--profile fast] [--rounds 3]              then a burst a slot at 0 to -44 dB under --gain and silent slots;
+                                                    --out: the K6's lines in parts and the report (Es/N0, symbol
+                                                    errors, the K6's RSSI a step) in P.json
   python3 tools/pluto_bench.py rx OUT [--hz F]      capture, TX down: OUT.cf32 = complex64 at 240 kHz
          [--seconds 10] [--gain 30]                 (beside it OUT.cf32.json: frequency, rate, xo),
                                                     OUT.wav = the FM discriminator, flat, 48 kHz,
@@ -618,6 +629,76 @@ def chirp_read(log, out, wait_s=120.0):
             f.write(t)
     try:
         chirp.main(["report"] + [f"{out}-{i:02d}.txt" for i in range(len(parts))] + ["--json", out + ".json"])
+    except Exception as e:                  # the transmission went out: a reader bug is not the run's
+        print(f"report failed: {e!r}", flush=True)
+
+
+# ---- pigcap: the 16-FSK into the K6's own receiver (c/k6/mod/chirpcap.c -D CAP_HZ) ----
+PIGCAP_CUE_LEVEL = 2.0      # the opening and closing IDs: 6 dB over the base level, the K6's cue
+
+
+def pigcap_plan(profile="fast", rounds=None):
+    """the whole transmission -> (track Hz, level, seconds from the start to slot 0, segs): the
+    opening ID (the K6's cue: its end starts the grid), the lead with the Pluto silent, the slots
+    (modem/pigfsk.py cap_track), the closing ID"""
+    from modem import pigfsk
+    track, level, segs = pigfsk.cap_track(profile, rounds or pigfsk.CAP_ROUNDS, FS_TRACK)
+    ident = id_track()
+    cue = np.full(len(ident), PIGCAP_CUE_LEVEL)
+    lead = np.zeros(int(round(pigfsk.CAP_LEAD_S * FS_TRACK)))
+    full = np.concatenate([ident, lead, track, ident])
+    lev = np.concatenate([cue, lead, level, cue])
+    return full, lev, (len(ident) + len(lead)) / FS_TRACK, segs
+
+
+def cmd_pigcap(a):
+    """pigcap (docs/pigfsk.md): once the K6's chirpcap (built with -D CAP_HZ, -D SLOTS to match)
+    says "chirp ready", modem/pigfsk.py's 16-FSK on its grid, a burst a slot at a ladder of levels
+    under --gain, on --hz (the Pluto playing a repeater's 2 m output); then the K6's lines in parts
+    and the report (Es/N0, symbol errors and the K6's RSSI a step) in --out"""
+    from modem import pigfsk
+    full, lev, s0, segs = pigcap_plan(a.profile, a.rounds)
+    lo = check_tx(a.hz, a.offset_hz, a.gain, a.if_hz)
+    if len(full) / FS_TRACK > 600:
+        raise SystemExit(f"pigcap: {len(full) / FS_TRACK:.0f} s is too long for one send")
+    print(f"pigcap {a.profile}: {len(segs)} slots of {pigfsk.CAP_SLOT_S:g} s, steps {pigfsk.CAP_STEPS[0]} to"
+          f" {pigfsk.CAP_STEPS[-1]} dB and silent, {len(full) / FS_TRACK:.1f} s on {a.hz} Hz (LO {lo},"
+          f" IF {a.if_hz:+.0f} Hz), gain {a.gain} dB, {'RF OFF (rehearsal)' if a.rf_off else 'RF on'}", flush=True)
+    if a.follow:
+        print(f"waiting for 'chirp ready' in {a.follow} ...", flush=True)
+        seen, ln = follow(a.follow, "say chirp ready", a.wait_s, from_start=True)
+        print(f"{time.strftime('%H:%M:%S', time.gmtime(seen))}Z {ln.strip()}", flush=True)
+    import k6_bench as kb
+    with kb.ptt_lock():
+        setup(a.rate, tx_hz=lo, gain=a.gain, uri=a.uri)
+        print(f"start {time.strftime('%H:%M:%S', time.gmtime())}Z; slot 0 {s0:.1f} s after", flush=True)
+        secs, took = stream(full, a.rate, a.uri, rf=not a.rf_off, what="pigcap", level=lev, if_hz=a.if_hz, hz=a.hz)
+    print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
+          f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, the grid slipped'})")
+    if a.follow and a.out:
+        pigcap_read(a.follow, a.out, a.profile, a.rounds)
+
+
+def pigcap_read(log, out, profile, rounds, wait_s=120.0):
+    """after the run: the K6's lines in parts (OUT-00.txt ..., each under the inbox's 512 KB) and
+    the report (printed, and OUT.json)"""
+    from modem import chirp, pigfsk
+    try:
+        follow(log, "say chirp done", wait_s, from_start=True)
+    except SystemExit as e:
+        print(f"{e}: reading what there is", flush=True)
+    with open(log, errors="replace") as f:
+        text = f.read()
+    parts = chirp.split(text.splitlines())
+    for i, t in enumerate(parts):
+        with open(f"{out}-{i:02d}.txt", "w") as f:
+            f.write(t)
+    try:
+        _, caps = chirp.captures(chirp.say_lines(text))
+        rep = pigfsk.cap_report(caps, profile, rounds or pigfsk.CAP_ROUNDS)
+        print(pigfsk.cap_table(rep), flush=True)
+        with open(out + ".json", "w") as f:
+            json.dump(rep, f, indent=1)
     except Exception as e:                  # the transmission went out: a reader bug is not the run's
         print(f"report failed: {e!r}", flush=True)
 
@@ -1323,6 +1404,141 @@ def cmd_steps(a):
         time.sleep(a.pause)
 
 
+# ---- relay: send on 70 cm while the RX hears a repeater's output ----
+RELAY_MAX_S = 180            # one transmission (the IDs and the WAV): a repeater's time-out
+RELAY_GAINS_MAX = 24         # sends in one run
+RELAY_DIG_MIN = -50.0        # digital attenuation under GAIN_MIN at most (the DAC keeps ~3 LSB)
+RELAY_RX_IF = 60_000         # the RX LO this far below --rx-hz (the DC spur off the channel)
+RELAY_PRE_S, RELAY_POST_S = 1.5, 2.5      # the RX runs this long before and after each send
+
+
+def relay_split(total):
+    """a total TX gain (dB) -> (the AD9361's hardware gain, the digital level under it): the
+    hardware takes all it can (its own noise falls with it), the samples take the rest"""
+    hw = max(float(total), GAIN_MIN)
+    return hw, float(total) - hw
+
+
+def relay_levels(levels, t0, t1, floor_s=RELAY_PRE_S):
+    """0.1 s carrier levels (dBFS) of one send's capture -> the floor before the send, the median
+    while it was on air, and the share of that time the repeater's carrier stood 10 dB over the floor"""
+    lv = np.asarray(levels, float)
+    if not len(lv):
+        return {"floor_dbfs": None, "on_dbfs": None, "carrier_share": 0.0}
+    pre = lv[: max(1, int(floor_s * 10) - 2)]
+    on = lv[int(t0 * 10): max(int(t0 * 10) + 1, int(t1 * 10))]
+    floor = float(np.median(pre))
+    return {"floor_dbfs": round(floor, 1), "on_dbfs": round(float(np.median(on)), 1) if len(on) else None,
+            "carrier_share": round(float(np.mean(on > floor + 10)), 3) if len(on) else 0.0}
+
+
+def relay_decode(wav, spec):
+    """--decode MODE:PROFILE on one send's discriminator WAV -> list of packets (dicts)"""
+    mode, _, prof = spec.partition(":")
+    if mode != "pigfsk":
+        raise SystemExit(f"relay --decode: unknown mode {mode} (pigfsk:PROFILE)")
+    from modem import pigfsk
+    x, fs = pigfsk.read_wav(wav)
+    return pigfsk.report(pigfsk.decode(x, prof or "slow", fs))
+
+
+def cmd_relay(a):
+    """the same audio at each of --gains (total dB: the hardware down to GAIN_MIN, then digital,
+    the signal --if-hz above the TX LO so its leak is off the channel), each its own
+    transmission on --hz with the MCW ID first and last, while the Pluto's own RX hears --rx-hz
+    (a repeater's output) through each send: a discriminator WAV per send beside --out (it stays
+    on hamlet), the repeater's carrier level, and with --decode what came through, in --out"""
+    from scipy.io import wavfile
+    import k6_bench as kb
+    gains = [float(g) for g in a.gains.split(",") if g.strip()]
+    if not 0 < len(gains) <= RELAY_GAINS_MAX:
+        raise SystemExit(f"relay: 1..{RELAY_GAINS_MAX} gains")
+    for g in gains:
+        hw, dig = relay_split(g)
+        if dig < RELAY_DIG_MIN:
+            raise SystemExit(f"relay: gain {g:g} is under {GAIN_MIN + RELAY_DIG_MIN:g} dB")
+        check_tx(a.hz, a.offset_hz, hw, if_hz=a.if_hz)
+    lo = check_tx(a.hz, a.offset_hz, relay_split(gains[0])[0], if_hz=a.if_hz)
+    if not 70_000_000 <= a.rx_hz <= 6_000_000_000:
+        raise SystemExit("relay: --rx-hz outside the AD9364's 70 MHz..6 GHz")
+    if a.out and not a.out.endswith(".json"):
+        raise SystemExit("relay: --out must end in .json")
+    fs, x = wavfile.read(a.wav)
+    x = np.asarray(x, float)
+    if x.ndim > 1:
+        x = x[:, 0]
+    if np.max(np.abs(x)) > 1.5:
+        x = x / 32768.0
+    dev = full_scale_dev(x, a.dev, a.peak)
+    ident = id_track()
+    full = np.concatenate([ident, audio_track(x, fs, dev), ident])
+    secs = len(full) / FS_TRACK
+    if secs > RELAY_MAX_S:
+        raise SystemExit(f"relay: one send would be {secs:.0f} s (IDs included), over {RELAY_MAX_S}")
+    base = (a.out or os.path.join(os.getcwd(), "relay.json"))[:-5]
+    rx_lo = a.rx_hz - RELAY_RX_IF
+    out = {"wav": os.path.abspath(a.wav), "hz": a.hz, "tx_lo": lo, "if_hz": a.if_hz, "rx_hz": a.rx_hz,
+           "rx_lo": rx_lo, "rx_gain": a.rx_gain, "dev": dev, "send_s": secs, "decode": a.decode, "sends": []}
+    print(f"relay: {len(gains)} sends of {os.path.basename(a.wav)} ({secs:.1f} s with the IDs) on {a.hz} Hz,"
+          f" {dev:.0f} Hz full scale, gains {a.gains} dB; RX on {a.rx_hz} Hz (LO {rx_lo}), gain {a.rx_gain}",
+          flush=True)
+    n_rx = int((RELAY_PRE_S + secs + RELAY_POST_S + 1.0) * a.rate)
+    try:
+        with kb.ptt_lock():
+            setup(a.rate, tx_hz=lo, gain=relay_split(gains[0])[0], rx_hz=rx_lo, rx_gain=a.rx_gain,
+                  uri=a.uri, rx_bw=400_000)
+            for i, g in enumerate(gains):
+                hw, dig = relay_split(g)
+                put("out", PHY, "voltage0", "hardwaregain", f"{hw:.2f}", uri=a.uri)
+                raw = f"{base}-{i:02d}.cs16"
+                wav = f"{base}-{i:02d}.wav"
+                with open(raw, "wb") as fh:
+                    rd = subprocess.Popen(["iio_readdev", "-u", a.uri or URI, "-b", str(CHUNK), "-s", str(n_rx),
+                                           RX_DEV, "voltage0", "voltage1"], stdout=fh, stderr=subprocess.PIPE)
+                    t_rx = time.time()
+                    time.sleep(RELAY_PRE_S)
+                    t0 = time.time()
+                    print(f"send {i}: gain {g:g} dB (hardware {hw:.2f}, digital {dig:.1f}) start"
+                          f" {time.strftime('%H:%M:%S', time.gmtime(t0))}Z", flush=True)
+                    s, took = stream(full, a.rate, a.uri, rf=not a.rf_off, what=f"relay gain {g:g}",
+                                     level=np.array([10 ** (dig / 20)]), if_hz=a.if_hz, hz=a.hz)
+                    t1 = time.time()
+                    try:
+                        err = rd.communicate(timeout=RELAY_POST_S + secs + 30)[1].decode(errors="replace").strip()
+                    except subprocess.TimeoutExpired:
+                        rd.kill()
+                        err = "iio_readdev overran"
+                snk = ChannelSink(wav, a.rx_hz, rx_lo, a.rate, 8000)
+                with open(raw, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(4 * CHUNK), b""):
+                        v = np.frombuffer(chunk[: len(chunk) // 4 * 4], np.int16).astype(np.float32)
+                        snk(((v[0::2] + 1j * v[1::2]) / 2048.0).astype(np.complex64))
+                snk.close()
+                got = os.path.getsize(raw) // 4
+                os.remove(raw)
+                rec = {"gain": g, "hw_gain": hw, "digital_db": dig, "t0": t0, "t1": t1,
+                       "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0)), "kept_up": took < s + 2.0,
+                       "rx_samples": got, "rx_short": got < n_rx * 0.98, "rx_err": err or None,
+                       "wav": os.path.basename(wav)}
+                rec.update(relay_levels(snk.levels, t0 - t_rx, t1 - t_rx))
+                if a.decode:
+                    rec["packets"] = relay_decode(wav, a.decode)
+                out["sends"].append(rec)
+                print(f"send {i}: gain {g:g}: repeater carrier {rec['carrier_share']:.0%} of the send"
+                      f" (floor {rec['floor_dbfs']} dBFS, on {rec['on_dbfs']}), "
+                      + (f"{len(rec['packets'])} packet(s) decoded" if a.decode else "no decode")
+                      + ("" if rec["kept_up"] else ", TX SLOW") + (", RX SHORT" if rec["rx_short"] else ""),
+                      flush=True)
+                if a.out:
+                    with open(a.out, "w") as f:
+                        json.dump(out, f, indent=1)
+                if i + 1 < len(gains):
+                    time.sleep(a.pause)
+    finally:
+        tx_power(False, a.uri)
+        park_rx(a.uri)
+
+
 class AudioSink:
     """complex64 parts at IQ_FS_SAVE -> FM discriminator audio at fs, written to a WAV as it comes
     (no IQ kept), and the carrier level each 0.1 s (dBFS): rx --wav-only"""
@@ -1879,6 +2095,19 @@ def main(argv=None):
     st.add_argument("--out", help="the sends' gains and times (json), for modem.fsk24 report-steps")
     tx_args(st)
     st.set_defaults(gain=GAIN_MAX)
+    rl = sub.add_parser("relay", help="WAV at each of --gains on --hz while the RX hears --rx-hz (a repeater's output)")
+    rl.add_argument("wav")
+    rl.add_argument("--gains", required=True, help="total TX gains in dB, comma separated (under -89.75: digital)")
+    rl.add_argument("--hz", type=int, default=HZ)
+    rl.add_argument("--rx-hz", type=int, required=True, help="the repeater's output frequency (receive only)")
+    rl.add_argument("--rx-gain", type=int, default=20, help="RX gain, dB (manual)")
+    rl.add_argument("--dev", type=float, default=3250.0, help="peak deviation at full scale, Hz")
+    rl.add_argument("--peak", type=float, default=None, metavar="HZ", help="scale the wav so its own peak is HZ")
+    rl.add_argument("--if-hz", type=float, default=SWEEP_IF, help="the signal this far above the TX LO")
+    rl.add_argument("--decode", default=None, metavar="MODE:PROFILE", help="decode each send's WAV (pigfsk:slow)")
+    rl.add_argument("--pause", type=float, default=3.0, help="seconds between sends")
+    rl.add_argument("--out", default=None, help="NAME.json: the sends, levels and packets (WAVs beside it)")
+    tx_args(rl)
     r = sub.add_parser("rx")
     r.add_argument("out", help="OUT.cf32, or OUT.wav (the FM discriminator; the .cf32 is kept beside it)")
     r.add_argument("--hz", type=int, default=HZ)
@@ -2024,6 +2253,15 @@ def main(argv=None):
                     " (PREFIX-00.txt ...) and the report (PREFIX.json)")
     tx_args(cp)
     cp.set_defaults(gain=-70.0)            # modem.chirp.BASE_GAIN
+    pc = sub.add_parser("pigcap", help="pigcap: the 16-FSK on chirpcap's grid at a ladder of levels (docs/pigfsk.md)")
+    pc.add_argument("--hz", type=int, required=True, help="where the K6 listens (chirpcap -D CAP_HZ)")
+    pc.add_argument("--profile", default="fast", choices=("fast", "slow", "slower"))
+    pc.add_argument("--rounds", type=int, default=None, help="rounds of the steps (3: chirpcap -D SLOTS=39)")
+    pc.add_argument("--follow", metavar="LOG", help="the K6's log: start once it says 'chirp ready'")
+    pc.add_argument("--wait-s", type=float, default=300.0)
+    pc.add_argument("--out", help="--follow: the K6's lines as OUT-NN.txt and the report OUT.json")
+    pc.add_argument("--if-hz", type=float, default=SWEEP_IF, help="the signal this far above the TX LO")
+    tx_args(pc)
     fp = sub.add_parser("ft8", help="the receive-only FT8 sweep for c/k6/mod/ft8sweep.c (modem/ft8sweep.py)")
     fp.add_argument("--rounds", type=int, default=None, help="rounds of each block (default modem.ft8sweep's)")
     fp.add_argument("--follow", metavar="LOG", help="start once the K6 logger's file has 'ft8wf gain'")
@@ -2070,6 +2308,8 @@ def main(argv=None):
         "adv": cmd_adv,
         "fstv": cmd_fstv,
         "datv": cmd_datv,
+        "relay": cmd_relay,
+        "pigcap": cmd_pigcap,
     }[a.cmd](a)
 
 

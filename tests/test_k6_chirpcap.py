@@ -209,7 +209,7 @@ def rssi_at(us):
     return rssi_reg(WORLD["floor"](us))
 
 
-def cap_run(src=CHIRPCAP, defs=DEFS, spare=4096, cue=True, keys=(), cue_us=None):
+def cap_run(src=CHIRPCAP, defs=DEFS, spare=4096, cue=True, keys=(), cue_us=None, tune=None):
     global CUE_US
     old = CUE_US
     if not cue:
@@ -228,7 +228,7 @@ def cap_run(src=CHIRPCAP, defs=DEFS, spare=4096, cue=True, keys=(), cue_us=None)
         amp, gpiob = tm.af_amp()
         regs = {**tm.AF_REGS, 0x30: 0xBFF1, 0x43: 0x3028, 0x36: 0x0000, 0x67: rssi_at}
         ret, said, regs, writes = run_k6(regs, src=src, code=tm.build(src, defs), mmio=mmio, gpiob=gpiob, level=4,
-                                         spare=spare, keys=keys, count=4_000_000_000)
+                                         spare=spare, keys=keys, tune=tune, count=4_000_000_000)
         w["amp"] = amp
         return w, ret, said, regs, writes
     finally:
@@ -294,6 +294,21 @@ def test_chirpcap_takes_its_cue_over_its_own_floor(monkeypatch):
     # a carrier already up when the wait starts is not the cue: it must fall and rise again
     w, ret, said, regs, writes = cap_run(cue_us=(2_000_000, 4_200_000))
     assert ret == -4 and "chirp no cue" in said
+
+
+@need_clang
+def test_chirpcap_on_another_channel_tunes_there_first():
+    """pigcap (docs/pigfsk.md): -D CAP_HZ=145750000 records a repeater's 2 m output; the module
+    tunes there (wide) before it waits for the upload's tail, and records as on the pager's channel"""
+    tunes = []
+    w, ret, said, regs, writes = cap_run(defs=DEFS + [("CAP_HZ", "145750000u")],
+                                         tune=lambda hz, wide, us: tunes.append((hz, wide)))
+    assert ret == 3, said[-3:]
+    assert tunes and tunes[0] == (145_750_000, 1)
+    assert said[1] == "chirp ready" and said[-1] == "chirp done n=03"
+    tunes.clear()
+    w, ret, said, regs, writes = cap_run(tune=lambda hz, wide, us: tunes.append((hz, wide)))
+    assert ret == 3 and not tunes
 
 
 @need_clang

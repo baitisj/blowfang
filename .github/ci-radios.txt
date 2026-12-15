@@ -51,8 +51,10 @@ sim/
 !sim/rt950/
 !sim/band.py
 !sim/workbench.py
+!sim/fmrepeater.py
 modem/
 !modem/dmrvoice.py
+!modem/pigfsk.py
 !modem/uv21mod.py
 tools/k6_*
 tools/k6-*
@@ -444,11 +446,13 @@ tools/pluto_chan/
 tools/bench_*
 tests/test_pluto_*
 tests/test_bench_*
+tests/test_pigfsk.py
 tests/test_sdr.py
 # the radios' Python those tests import (a change there runs this job as well as its radio's)
 modem/__init__.py
 modem/c6phy.py
 modem/chirp.py
+modem/fec.py
 modem/fsk.py
 modem/fsk24.py
 modem/ft8log.py
@@ -457,11 +461,13 @@ modem/k6.py
 modem/k6mod.py
 modem/m17.py
 modem/picmod.py
+modem/pigfsk.py
 modem/psk31.py
 modem/sdr.py
 modem/uv21mod.py
 modem/uv380mod.py
 modem/ysf.py
+sim/fmrepeater.py
 sim/k6digi/__init__.py
 sim/k6digi/ft8_wav.py
 sim/k6digi/ft8ref.py
