@@ -1,0 +1,68 @@
+{
+ "id": "pigrx-1200-a1",
+ "who": "pigrx",
+ "freq_mhz": 440.85,
+ "minutes": 15,
+ "sources_commit": "444488df68015a797e9ec0a80bd3a10da29fb1fe",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigrx",
+    "PIG_SECONDS=150"
+   ],
+   "seconds": 180,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig start",
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:pig1200-s1.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig (ring|other)",
+   "seconds": 15,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:pig1200-s2.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig end",
+   "seconds": 170
+  }
+ ]
+}
