@@ -1,0 +1,69 @@
+2026-12-15T13:00:01Z job pigafsk-14 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737 at 29cf29bc5737dc7f0b9962fb020b4c8d8e227632, module sources /home/baitisj/blowfang-work/worktrees/src-f981ab469fde at f981ab469fdee1eda16d11137d0b1301001250fd
+2026-12-15T13:00:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T13:00:02Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=093 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=44192650 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T13:00:02Z   {
+2026-12-15T13:00:02Z    "bat": "740",
+2026-12-15T13:00:02Z    "batt_mv": 8047,
+2026-12-15T13:00:02Z    "batt_n8": 185,
+2026-12-15T13:00:02Z    "batt_raw": 740,
+2026-12-15T13:00:02Z    "bop": "245",
+2026-12-15T13:00:02Z    "build": 10,
+2026-12-15T13:00:02Z    "bus": "0A",
+2026-12-15T13:00:02Z    "cal": "1",
+2026-12-15T13:00:02Z    "dbm_est": -101,
+2026-12-15T13:00:02Z    "hz": "440850000",
+2026-12-15T13:00:02Z    "icrc": "5607",
+2026-12-15T13:00:02Z    "key": "FF",
+2026-12-15T13:00:02Z    "keys": "none",
+2026-12-15T13:00:02Z    "lcdfault": "0",
+2026-12-15T13:00:02Z    "lv": "093",
+2026-12-15T13:00:02Z    "mod": "2",
+2026-12-15T13:00:02Z    "mon": "0",
+2026-12-15T13:00:02Z    "ms": "44192650",
+2026-12-15T13:00:02Z    "mv": "8047",
+2026-12-15T13:00:02Z    "nor": "C46015",
+2026-12-15T13:00:02Z    "pa_most": 180,
+2026-12-15T13:00:02Z    "pam": "B4",
+2026-12-15T13:00:02Z    "ptt": "0",
+2026-12-15T13:00:02Z    "r30": "BFF1",
+2026-12-15T13:00:02Z    "rf": "4829",
+2026-12-15T13:00:02Z    "rf_chip_ok": true,
+2026-12-15T13:00:02Z    "spi": "41BB07FF",
+2026-12-15T13:00:02Z    "spi_id": "83760F",
+2026-12-15T13:00:02Z    "sq": "0",
+2026-12-15T13:00:02Z    "tkf": "0",
+2026-12-15T13:00:02Z    "tune": "1",
+2026-12-15T13:00:02Z    "tx_power_ok": 1,
+2026-12-15T13:00:02Z    "wd": "1C"
+2026-12-15T13:00:02Z   }
+2026-12-15T13:00:02Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=093 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=44192650 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T13:00:02Z step 1 (mini.system) rc=0
+2026-12-15T13:00:02Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f981ab469fde/c/k6/mod/aprsgain2m.c -D RUN_MS=330000 -D DF_GAIN=1023 --log /home/baitisj/blowfang-work/runs/queue/pigafsk-14/k6mod.log --seconds 400
+2026-12-15T13:00:04Z step 2 (mod.run) rc=0
+2026-12-15T13:00:04Z seen /aprs start/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-14/k6mod.log
+2026-12-15T13:00:04Z step 3 (wait) rc=0
+2026-12-15T13:00:04Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pigafsk-14/pigafsk.m5u 240
+2026-12-15T13:00:06Z step 4 (mini.system) rc=0
+2026-12-15T13:01:05Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-14/mini-system.out
+2026-12-15T13:01:05Z step 5 (wait) rc=0
+2026-12-15T13:01:05Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/tools/pluto_bench.py --as pignus rx /home/baitisj/blowfang-work/runs/queue/pigafsk-14/m440.wav --hz 440850000 --seconds 90 --wav-only --wav-rate 48000
+/home/baitisj/blowfang-work/runs/queue/pigafsk-14/m440.wav: 90.0 s on 440850000 Hz, FM audio at 48000 Hz only (no IQ kept), floor -75.9 dBFS, carrier (floor + 20 dB) on 31%
+2026-12-15T13:02:37Z step 6 (pluto) rc=0
+2026-12-15T13:02:37Z $ /usr/bin/python3 tools/bench_afsk.py /home/baitisj/blowfang-work/runs/queue/pigafsk-14/m440.wav /home/baitisj/blowfang-work/runs/queue/pigafsk-14/m440-afsk.json
+afsk: 90.0 s at 48000 Hz, 12 bursts, 3 frames; /home/baitisj/blowfang-work/runs/queue/pigafsk-14/m440-afsk.json
+   4.62s  0.53s mark 1195 Hz 2966 dev, space 2200 Hz 4035 dev, twist +2.7 dB, other 28%; baud 1200.0 lock 0.95 jitter 45 us short 1; ctcss 100.0 Hz 880 dev; frames 1/1 AG7EW-2>PIG-1:PIG TEST TEMP=21.50
+   5.25s  0.52s mark 1193 Hz 3004 dev, space 2201 Hz 4027 dev, twist +2.5 dB, other 28%; baud 1200.0 lock 0.96 jitter 40 us short 0; ctcss 100.0 Hz 881 dev; frames 0/0
+  19.67s  0.62s mark 1198 Hz 3282 dev, space 2201 Hz 4024 dev, twist +1.8 dB, other 31%; baud 1200.0 lock 0.94 jitter 54 us short 3; ctcss 100.0 Hz 873 dev; frames 0/1
+  20.38s  0.62s mark 1194 Hz 3300 dev, space 2201 Hz 4040 dev, twist +1.8 dB, other 30%; baud 1200.0 lock 0.95 jitter 46 us short 1; ctcss 100.0 Hz 872 dev; frames 0/1
+  34.89s  0.54s mark 1200 Hz 3737 dev, space 2200 Hz 4033 dev, twist +0.7 dB, other 30%; baud 1200.0 lock 0.95 jitter 48 us short 2; ctcss 100.0 Hz 877 dev; frames 0/0
+  35.52s  0.54s mark 1198 Hz 3735 dev, space 2200 Hz 4032 dev, twist +0.7 dB, other 30%; baud 1200.0 lock 0.94 jitter 55 us short 1; ctcss 100.0 Hz 870 dev; frames 0/0
+  49.96s  0.54s mark 1200 Hz 2567 dev, space 2200 Hz 3994 dev, twist +3.8 dB, other 29%; baud 1200.0 lock 0.92 jitter 55 us short 0; ctcss 100.0 Hz 881 dev; frames 1/1 AG7EW-1>PIG-4:PIG FAULT BME280_LOST
+  50.60s  0.54s mark 1202 Hz 2592 dev, space 2200 Hz 4000 dev, twist +3.8 dB, other 29%; baud 1200.0 lock 0.92 jitter 55 us short 0; ctcss 100.0 Hz 880 dev; frames 1/1 AG7EW-1>PIG-4:PIG FAULT BME280_LOST
+  65.03s  0.54s mark 1198 Hz 2959 dev, space 2201 Hz 4036 dev, twist +2.7 dB, other 29%; baud 1200.0 lock 0.88 jitter 79 us short 8; ctcss 100.0 Hz 885 dev; frames 0/1
+  65.66s  0.53s mark 1197 Hz 2948 dev, space 2201 Hz 4038 dev, twist +2.7 dB, other 28%; baud 1200.0 lock 0.95 jitter 46 us short 2; ctcss 100.0 Hz 884 dev; frames 0/1
+  80.09s  0.62s mark 1199 Hz 3237 dev, space 2201 Hz 4017 dev, twist +1.9 dB, other 31%; baud 1200.0 lock 0.95 jitter 44 us short 1; ctcss 100.0 Hz 881 dev; frames 0/0
+  80.80s  0.61s mark 1194 Hz 3259 dev, space 2201 Hz 4025 dev, twist +1.8 dB, other 30%; baud 1200.0 lock 0.96 jitter 41 us short 1; ctcss 100.0 Hz 884 dev; frames 0/1
+2026-12-15T13:02:51Z step 7 (decode) rc=0
+2026-12-15T13:05:34Z seen /MOD ret=/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-14/k6mod.log
+2026-12-15T13:05:34Z step 8 (wait) rc=0
+2026-12-15T13:05:34Z job pigafsk-14 done
