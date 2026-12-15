@@ -1,12 +1,12 @@
 {
  "id": "pigrelay-3",
- "status": "queued",
- "queued": "2026-12-15T19:53:51Z",
+ "status": "running",
+ "since": "2026-12-15T19:53:58Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "785e01e22c4a07a209b84ff73a507d023ebb00b1",
   "path": "jobs/pigrelay-3"
  },
  "runner_commit": "88d6b8ae042695a0df23ded87195a7dacc83f146",
- "updated": "2026-12-15T19:53:51Z"
+ "updated": "2026-12-15T19:53:58Z"
 }
