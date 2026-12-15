@@ -1,0 +1,169 @@
+2026-12-15T21:32:36Z job p4clear-1 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6 at c8b20c3a47f64ce3aee09560b12c89b3545956d2
+2026-12-15T21:32:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4clear-1 --seconds 40 --no-reset --send pig show --send pig state --send-after 5
+sent: pig show
+sent: pig state
+2608762) H_API: esp_wifi_remote_connect
+ected, retrying...
+I ( H_API: esp_wifi_remote_connect
+W (563480) wifi_mgr: Wi-Fi disconnected, retrying...
+I (563480) H_API: esp_wifi_remote_connect
+W (568303) wifi_mgr: Wi-Fi disconnected, retrying...
+I (568304) H_API: esp_wifi_remote_connect
+W (573127) wifi_mgr: Wi-Fi di2608762) H_API: esp_wifi_remote_connect
+W (2613585) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2613585) H_API: esp_wifi_remote_connect
+I (2614598) bench_console: settings: threshold=10.0 C, hysteresis=1.0 C, realert=900 s, boot=8
+I (2615611) alert_mgr: Bench: sending the current state over BLE
+I (2615611) alert_mgr: Dispatching -> BLE: CLEAR TEMP=12.69 U=F
+I (2615612) NimBLE: GATT procedure initiated: write no rsp; 
+I (2615617) NimBLE: att_handle=3 len=20
+I (2615621) NimBLE: GATT procedure initiated: write no rsp; 
+I (2615626) NimBLE: att_handle=3 len=1
+W (2618409) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2618409) H_API: esp_wifi_remote_connect
+W (2623233) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2623233) H_API: esp_wifi_remote_connect
+W (2628057) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2628057) H_API: esp_wifi_remote_connect
+W (2632881) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2632881) H_API: esp_wifi_remote_connect
+W (2637705) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2637705) H_API: esp_wifi_remote_connect
+I (2641157) NimBLE: GATT procedure initiated: write no rsp; 
+I (2641157) NimBLE: att_handle=3 len=20
+I (2641158) NimBLE: GATT procedure initiated: write no rsp; 
+I (2641161) NimBLE: att_handle=3 len=4
+I (2641164) alert_mgr: Heartbeat -> BLE: HB TEMP=12.69 U=F R=900
+W (2642528) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2642528) H_API: esp_wifi_remote_connect
+W (2647352) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2647352) H_API: esp_wifi_remote_connect
+console: 1866 bytes, 36 lines in 40 s
+2026-12-15T21:33:16Z step 1 (esp32.console) rc=0
+2026-12-15T21:33:16Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4clear-1 --seconds 40 --no-reset --send pig show --send pig state --send-after 5
+sent: pig show
+sent: pig state
+W (2652176) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2652176) H_API: esp_wifi_remote_connect
+I (2654993) bench_console: settings: threshold=10.0 C, hysteresis=1.0 C, realert=900 s, boot=8
+I (2656006) alert_mgr: Bench: sending the current state over BLE
+I (2656007) alert_mgr: Dispatching -> BLE: CLEAR TEMP=12.69 U=F
+I (2656007) NimBLE: GATT procedure initiated: write no rsp; 
+I (2656012) NimBLE: att_handle=3 len=20
+I (2656016) NimBLE: GATT procedure initiated: write no rsp; 
+I (2656021) NimBLE: att_handle=3 len=1
+W (2657000) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2657000) H_API: esp_wifi_remote_connect
+W (2661824) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2661824) H_API: esp_wifi_remote_connect
+W (2666648) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2666648) H_API: esp_wifi_remote_connect
+W (2671472) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2671472) H_API: esp_wifi_remote_connect
+W (2676296) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2676296) H_API: esp_wifi_remote_connect
+W (2681119) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2681119) H_API: esp_wifi_remote_connect
+W (2685943) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2685943) H_API: esp_wifi_remote_connect
+console: 1230 bytes, 23 lines in 40 s
+2026-12-15T21:33:57Z step 2 (esp32.console) rc=0
+2026-12-15T21:33:57Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4clear-1 --seconds 40 --no-reset --send pig show --send pig state --send-after 5
+sent: pig show
+sent: pig state
+W (2690767) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2690767) H_API: esp_wifi_remote_connect
+I (2695587) bench_console: settings: threshold=10.0 C, hysteresis=1.0 C, realert=900 s, boot=8
+W (2695591) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2695591) H_API: esp_wifi_remote_connect
+I (2696609) alert_mgr: Bench: sending the current state over BLE
+I (2696609) alert_mgr: Dispatching -> BLE: CLEAR TEMP=12.69 U=F
+I (2696609) NimBLE: GATT procedure initiated: write no rsp; 
+I (2696614) NimBLE: att_handle=3 len=20
+I (2696618) NimBLE: GATT procedure initiated: write no rsp; 
+I (2696623) NimBLE: att_handle=3 len=1
+W (2700415) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2700415) H_API: esp_wifi_remote_connect
+I (2701157) NimBLE: GATT procedure initiated: write no rsp; 
+I (2701157) NimBLE: att_handle=3 len=20
+I (2701158) NimBLE: GATT procedure initiated: write no rsp; 
+I (2701161) NimBLE: att_handle=3 len=4
+I (2701164) alert_mgr: Heartbeat -> BLE: HB TEMP=12.69 U=F R=900
+W (2705239) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2705239) H_API: esp_wifi_remote_connect
+W (2710062) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2710062) H_API: esp_wifi_remote_connect
+W (2714886) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2714886) H_API: esp_wifi_remote_connect
+W (2719710) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2719710) H_API: esp_wifi_remote_connect
+W (2724534) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2724534) H_API: esp_wifi_remote_connect
+W (2729357) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2729358) H_API: esp_wifi_remote_connect
+console: 1604 bytes, 30 lines in 40 s
+2026-12-15T21:34:37Z step 3 (esp32.console) rc=0
+2026-12-15T21:34:38Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4clear-1 --seconds 40 --no-reset --send pig show --send pig state --send-after 5
+sent: pig show
+sent: pig state
+W (2734181) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2734181) H_API: esp_wifi_remote_connect
+I (2736197) bench_console: settings: threshold=10.0 C, hysteresis=1.0 C, realert=900 s, boot=8
+I (2737211) alert_mgr: Bench: sending the current state over BLE
+I (2737211) alert_mgr: Dispatching -> BLE: CLEAR TEMP=12.71 U=F
+I (2737211) NimBLE: GATT procedure initiated: write no rsp; 
+I (2737217) NimBLE: att_handle=3 len=20
+I (2737220) NimBLE: GATT procedure initiated: write no rsp; 
+I (2737226) NimBLE: att_handle=3 len=1
+W (2739005) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2739005) H_API: esp_wifi_remote_connect
+W (2743829) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2743829) H_API: esp_wifi_remote_connect
+W (2748653) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2748653) H_API: esp_wifi_remote_connect
+W (2753477) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2753477) H_API: esp_wifi_remote_connect
+W (2758300) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2758301) H_API: esp_wifi_remote_connect
+I (2761157) NimBLE: GATT procedure initiated: write no rsp; 
+I (2761157) NimBLE: att_handle=3 len=20
+I (2761158) NimBLE: GATT procedure initiated: write no rsp; 
+I (2761161) NimBLE: att_handle=3 len=4
+I (2761164) alert_mgr: Heartbeat -> BLE: HB TEMP=12.70 U=F R=900
+W (2763124) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2763124) H_API: esp_wifi_remote_connect
+W (2767948) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2767948) H_API: esp_wifi_remote_connect
+console: 1505 bytes, 28 lines in 40 s
+2026-12-15T21:35:18Z step 4 (esp32.console) rc=0
+2026-12-15T21:35:18Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4clear-1 --seconds 40 --no-reset --send pig show --send pig state --send-after 5
+sent: pig show
+sent: pig state
+W (2772772) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2772772) H_API: esp_wifi_remote_connect
+I (2776792) bench_console: settings: threshold=10.0 C, hysteresis=1.0 C, realert=900 s, boot=8
+W (2777596) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2777596) H_API: esp_wifi_remote_connect
+I (2777807) alert_mgr: Bench: sending the current state over BLE
+I (2777808) alert_mgr: Dispatching -> BLE: CLEAR TEMP=12.70 U=F
+I (2777808) NimBLE: GATT procedure initiated: write no rsp; 
+I (2777813) NimBLE: att_handle=3 len=20
+I (2777817) NimBLE: GATT procedure initiated: write no rsp; 
+I (2777822) NimBLE: att_handle=3 len=1
+W (2782420) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2782420) H_API: esp_wifi_remote_connect
+W (2787244) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2787244) H_API: esp_wifi_remote_connect
+W (2792068) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2792068) H_API: esp_wifi_remote_connect
+W (2796891) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2796892) H_API: esp_wifi_remote_connect
+W (2801715) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2801715) H_API: esp_wifi_remote_connect
+W (2806539) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2806539) H_API: esp_wifi_remote_connect
+W (2811363) wifi_mgr: Wi-Fi disconnected, retrying...
+I (2811363) H_API: esp_wifi_remote_connect
+console: 1329 bytes, 25 lines in 40 s
+2026-12-15T21:35:59Z step 5 (esp32.console) rc=0
+2026-12-15T21:35:59Z job p4clear-1 done

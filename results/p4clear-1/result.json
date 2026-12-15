@@ -1,12 +1,53 @@
 {
  "id": "p4clear-1",
- "status": "running",
- "since": "2026-12-15T21:32:34Z",
+ "who": "pigstay",
+ "started": "2026-12-15T21:32:36Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.console",
+   "started": "2026-12-15T21:32:36Z",
+   "ended": "2026-12-15T21:33:16Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.console",
+   "started": "2026-12-15T21:33:16Z",
+   "ended": "2026-12-15T21:33:57Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-15T21:33:57Z",
+   "ended": "2026-12-15T21:34:37Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-15T21:34:37Z",
+   "ended": "2026-12-15T21:35:18Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "esp32.console",
+   "started": "2026-12-15T21:35:18Z",
+   "ended": "2026-12-15T21:35:59Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6",
+ "head": "c8b20c3a47f64ce3aee09560b12c89b3545956d2",
+ "ended": "2026-12-15T21:35:59Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f0c9c49124dc9d7417fe82a09108d5dfa235b12a",
   "path": "jobs/p4clear-1"
  },
  "runner_commit": "c8b20c3a47f64ce3aee09560b12c89b3545956d2",
- "updated": "2026-12-15T21:32:34Z"
+ "updated": "2026-12-15T21:35:59Z"
 }
