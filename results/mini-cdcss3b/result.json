@@ -1,0 +1,12 @@
+{
+ "id": "mini-cdcss3b",
+ "status": "queued",
+ "queued": "2026-12-15T23:29:46Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "06e20855ab82939101c64977f2686a5033dcfef9",
+  "path": "jobs/mini-cdcss3b"
+ },
+ "runner_commit": "e86e57fccf4478a292afe76fc816d8831aa15b8d",
+ "updated": "2026-12-15T23:29:46Z"
+}
