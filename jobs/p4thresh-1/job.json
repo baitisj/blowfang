@@ -1,0 +1,20 @@
+{
+ "id": "p4thresh-1",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 20,
+   "send_after": 2,
+   "send": [
+    "pig show",
+    "pig thresh 10.0",
+    "pig show"
+   ]
+  }
+ ]
+}
