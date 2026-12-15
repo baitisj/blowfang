@@ -5,3 +5,17 @@
 2026-12-15T04:32:59Z step 2 (arm) rc=0
 2026-12-15T04:32:59Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a/tools/pluto_bench.py --as pigrx send /home/baitisj/blowfang-work/runs/inbox/pigrx-1200-c1/go1.wav --hz 440850000 --gain -30
 send: wav peak 0.700 of full scale -> 2100 Hz before pre-emphasis
+send go1.wav: 9.8 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 04:33:00Z
+end 04:33:09Z: 9.8 s of signal in 9.7 s (kept up)
+2026-12-15T04:33:10Z step 3 (pluto) rc=0
+2026-12-15T04:33:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4a9068b2579a/tools/pluto_bench.py --as pigrx cue /home/baitisj/blowfang-work/runs/inbox/pigrx-1200-c1/pig1200-s1.wav --hz 440850000 --listen-hz 440850000 --wait-s 60 --min-peak 45 --max-s 5 --gain -30
+send: wav peak 1.000 of full scale -> 3000 Hz before pre-emphasis
+cue: listening on 440850000 Hz up to 60 s for a burst of 1.5-5 s, peak 45 or more, then cue pig1200-s1.wav on 440850000 Hz
+listening 04:33:11Z
+04:33:16Z cue: heard a burst of 3.9 s, ADC peak 151 of 2047
+cue pig1200-s1.wav: 10.1 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 04:33:17Z
+end 04:33:27Z: 10.1 s of signal in 10.0 s (kept up)
+2026-12-15T04:33:27Z GO 2026-12-15T04:33:16Z by the cue the Pluto heard; its send began 1 s after
+2026-12-15T04:33:27Z step 4 (pluto) rc=0

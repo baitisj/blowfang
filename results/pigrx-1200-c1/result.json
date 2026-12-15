@@ -8,7 +8,7 @@
   "path": "jobs/pigrx-1200-c1"
  },
  "arm": {
-  "phase": "armed",
+  "phase": "go",
   "file": "k6mod.log",
   "armed_utc": "2026-12-15T04:32:58Z",
   "line": "ARM ready name=PIGALARM go=any dtmf=1 cue=1 wait_s=1800",
@@ -16,8 +16,18 @@
   "go_key": "any",
   "dtmf": "1",
   "cue": "1",
-  "wait_s": "1800"
+  "wait_s": "1800",
+  "go_utc": "2026-12-15T04:33:16Z",
+  "via": "cue",
+  "cue_s": 3.9,
+  "next": {
+   "step": null,
+   "do": "pluto cue send",
+   "utc": "2026-12-15T04:33:16Z",
+   "after_s": 1.0
+  },
+  "go_to_next_s": 1
  },
  "runner_commit": "4a9068b2579a1b95559660dda840eef26f563794",
- "updated": "2026-12-15T04:32:59Z"
+ "updated": "2026-12-15T04:33:32Z"
 }
