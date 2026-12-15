@@ -7,3 +7,8 @@
 send: wav peak 1.000 of full scale -> 3000 Hz before pre-emphasis
 cue: listening on 440850000 Hz up to 1700 s for a burst of 1.5-5 s, peak 45 or more, then cue pig1200-s3.wav on 440850000 Hz
 listening 04:38:21Z
+04:38:57Z cue: heard a burst of 3.9 s, ADC peak 17 of 2047 (not a cue: ignored)
+2026-12-15T04:39:14Z stopping (cancelled): SIGTERM to the step's process group
+2026-12-15T04:39:14Z step 3 (pluto) rc=-15 (cancelled)
+2026-12-15T04:39:14Z stopping a background mod.run still running at the job's end
+2026-12-15T04:39:14Z job pigrx-1200-c3 cancelled: step 3 (pluto): cancelled
