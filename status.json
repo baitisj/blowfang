@@ -9,8 +9,14 @@
   "who": "pigrx",
   "since": "2026-12-15T04:39:41Z"
  },
- "waiting": [],
- "last_poll": "2026-12-15T04:39:39Z",
+ "waiting": [
+  {
+   "id": "pignus-a1-1",
+   "who": "pignus",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-15T04:43:46Z",
  "error": null,
  "update": null,
  "battery": {
@@ -54,5 +60,5 @@
   "last": "busy",
   "since": "2026-12-15T04:28:34Z"
  },
- "updated": "2026-12-15T04:39:41Z"
+ "updated": "2026-12-15T04:43:46Z"
 }
