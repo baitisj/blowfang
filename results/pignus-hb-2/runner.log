@@ -1,0 +1,57 @@
+2026-12-15T07:14:08Z job pignus-hb-2 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d at 4c2f257ba34d1c46cae672d8e3e80a8bb0041a98, module sources /home/baitisj/blowfang-work/worktrees/src-33660c105dc8 at 33660c105dc8ccdee4b1f4ebeee1434233157961
+2026-12-15T07:14:08Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T07:14:08Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=23438222 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T07:14:08Z   {
+2026-12-15T07:14:08Z    "bat": "740",
+2026-12-15T07:14:08Z    "batt_mv": 8047,
+2026-12-15T07:14:08Z    "batt_n8": 185,
+2026-12-15T07:14:08Z    "batt_raw": 740,
+2026-12-15T07:14:08Z    "bop": "245",
+2026-12-15T07:14:08Z    "build": 10,
+2026-12-15T07:14:08Z    "bus": "0A",
+2026-12-15T07:14:08Z    "cal": "1",
+2026-12-15T07:14:08Z    "dbm_est": -100,
+2026-12-15T07:14:08Z    "hz": "440850000",
+2026-12-15T07:14:08Z    "icrc": "5607",
+2026-12-15T07:14:08Z    "key": "FF",
+2026-12-15T07:14:08Z    "keys": "none",
+2026-12-15T07:14:08Z    "lcdfault": "0",
+2026-12-15T07:14:08Z    "lv": "095",
+2026-12-15T07:14:08Z    "mod": "2",
+2026-12-15T07:14:08Z    "mon": "0",
+2026-12-15T07:14:08Z    "ms": "23438222",
+2026-12-15T07:14:08Z    "mv": "8047",
+2026-12-15T07:14:08Z    "nor": "C46015",
+2026-12-15T07:14:08Z    "pa_most": 180,
+2026-12-15T07:14:08Z    "pam": "B4",
+2026-12-15T07:14:08Z    "ptt": "0",
+2026-12-15T07:14:08Z    "r30": "BFF1",
+2026-12-15T07:14:08Z    "rf": "4829",
+2026-12-15T07:14:08Z    "rf_chip_ok": true,
+2026-12-15T07:14:08Z    "spi": "41BB07FF",
+2026-12-15T07:14:08Z    "spi_id": "83760F",
+2026-12-15T07:14:08Z    "sq": "0",
+2026-12-15T07:14:08Z    "tkf": "0",
+2026-12-15T07:14:08Z    "tune": "1",
+2026-12-15T07:14:08Z    "tx_power_ok": 1,
+2026-12-15T07:14:08Z    "wd": "1C"
+2026-12-15T07:14:08Z   }
+2026-12-15T07:14:08Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=23438222 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T07:14:08Z step 1 (mini.system) rc=0
+2026-12-15T07:14:08Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-33660c105dc8/c/k6/mod/pigrx.c -D PIG_SECONDS=520 -D PIG_BENCH_QUIET_S=20 --log /home/baitisj/blowfang-work/runs/queue/pignus-hb-2/k6mod.log --seconds 600
+2026-12-15T07:14:10Z step 2 (mod.run) rc=0
+2026-12-15T07:14:10Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pignus-hb-2/k6mod.log
+2026-12-15T07:14:10Z step 3 (wait) rc=0
+2026-12-15T07:14:10Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pignus-hb-2/pignus-hb.m5u 640
+2026-12-15T07:14:12Z step 4 (mini.system) rc=0
+2026-12-15T07:14:59Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pignus-hb-2/mini-system.out
+2026-12-15T07:14:59Z step 5 (wait) rc=0
+2026-12-15T07:14:59Z step 6 (esp32.console) rc=1 (refused: the ESP32 board: 0 ports with USB ids 1a86:55d3 (want one; serial.list shows them, ESP32_PORT in the unit overrides))
+2026-12-15T07:16:03Z step 7 (wait) rc=1 (cancelled)
+2026-12-15T07:16:03Z step 8 (wait) rc=1 (refused: cancelled)
+2026-12-15T07:16:03Z stopping a background mod.run still running at the job's end
+2026-12-15T07:16:03Z stopping a background mini.system still running at the job's end
+2026-12-15T07:16:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-15T07:16:03Z stopping (cancelled): SIGTERM to the step's process group
+2026-12-15T07:16:03Z the job's Mini module: cancelled
+2026-12-15T07:16:03Z job pignus-hb-2 cancelled: step 8 (wait): refused: cancelled

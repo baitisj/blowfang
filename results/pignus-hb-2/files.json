@@ -1,0 +1,30 @@
+[
+ {
+  "name": "k6mod.log",
+  "bytes": 323,
+  "sha256": "c3cee61e281c36882c2a03b2c6ba37b6fc4fc3c3befe5e4e26e611cf21d5bc48",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-hb-2/k6mod.log"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "69d590c5170b95af2b48091753931dd1745b607d429ce3bfbedb3797492c09c9",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-hb-2/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1020,
+  "sha256": "6d059467f20a5dcff7b5e29bbbaf438915d07c53ff2a6c36dfa598fcdb5916a2",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-hb-2/mini-system.out"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1970,
+  "sha256": "7e66a6d7ef5f9ae30c8ebc22a6bf7b11a973a200610786418980568bb544f3cd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pignus-hb-2/mod.run.out"
+ }
+]

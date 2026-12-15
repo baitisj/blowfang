@@ -1,0 +1,7 @@
+07:14:09Z K6 CABLE run
+07:14:09Z K6 MOD run serial=1797318849 code=6848 B at 0x20001094 stack=2972 B scratch=9816 B
+07:14:09Z K6 MOD say pig start hz=440850000 baud=1200
+07:15:45Z K6 MOD say pig rx LOST q=01 r=-16 w=1
+07:15:45Z K6 MOD say pig t LOST BT
+07:15:45Z K6 MOD say pig alarm LOST
+07:15:46Z K6 MOD say pig dup q=01
