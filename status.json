@@ -1,5 +1,5 @@
 {
- "runner_commit": "e3ef0a84b1482f41f608ac955a32843a35d207b1",
+ "runner_commit": "29cf29bc5737dc7f0b9962fb020b4c8d8e227632",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
@@ -52,5 +52,5 @@
   "last": "busy",
   "since": "2026-12-15T11:46:42Z"
  },
- "updated": "2026-12-15T12:21:23Z"
+ "updated": "2026-12-15T12:21:31Z"
 }
