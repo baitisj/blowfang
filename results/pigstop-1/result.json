@@ -1,0 +1,12 @@
+{
+ "id": "pigstop-1",
+ "status": "queued",
+ "queued": "2026-12-15T11:19:56Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "d20138ab37b626d9524577e43e9dfc262ca5c00c",
+  "path": "jobs/pigstop-1"
+ },
+ "runner_commit": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
+ "updated": "2026-12-15T11:19:56Z"
+}
