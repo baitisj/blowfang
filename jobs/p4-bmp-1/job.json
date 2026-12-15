@@ -1,0 +1,24 @@
+{
+ "id": "p4-bmp-1",
+ "who": "pigalarm-p4",
+ "freq_mhz": 449.9,
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.flash",
+   "usb": "1a86:55d3",
+   "image": "job:pigalarm-rev3_x.bin",
+   "sha256": "c8bc890375ceffad1860dd37067d6d3a293fc61f6b68c5841ceeefec949fc154"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "seconds": 40,
+   "reset": true
+  }
+ ]
+}
