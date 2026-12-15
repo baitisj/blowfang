@@ -1,12 +1,70 @@
 {
  "id": "pigafsk-2",
- "status": "running",
- "since": "2026-12-15T10:32:03Z",
+ "who": "pignus",
+ "started": "2026-12-15T10:32:06Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T10:32:06Z",
+   "ended": "2026-12-15T10:32:06Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-15T10:32:06Z",
+   "ended": "2026-12-15T10:32:08Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T10:32:08Z",
+   "ended": "2026-12-15T10:32:08Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-15T10:32:08Z",
+   "ended": "2026-12-15T10:36:50Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-15T10:36:50Z",
+   "ended": "2026-12-15T10:41:38Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff",
+ "head": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-fa5de5b2f5e8",
+ "sources_head": "fa5de5b2f5e804ff6f1b08f7ffd64e553c3c5e4a",
+ "ended": "2026-12-15T10:41:38Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
+   "bars": 4
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "fc80885c80abe7ae1b18aa4ec60028224c95b4e9",
   "path": "jobs/pigafsk-2"
  },
  "runner_commit": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
- "updated": "2026-12-15T10:32:03Z"
+ "updated": "2026-12-15T10:41:49Z"
 }

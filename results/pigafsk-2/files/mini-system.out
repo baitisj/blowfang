@@ -1,0 +1,81 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=094 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=35316858 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -100,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "094",
+ "mod": "2",
+ "mon": "0",
+ "ms": "35316858",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module pigafsk.m5u: 11392 bytes, serial 6B211728, 121 lines
+   running, serial 6B211728
+   module 10:32:58.547: nusimg syms n=9/9
+   module 10:33:00.153: pig start BLOWFANG PIG pa=104 baud=1200 afsk=2 self=16
+   module 10:33:03.565: pig hb
+   module 10:33:20.028: pig self
+   module 10:33:25.147: pig tx q=01 r=0
+   module 10:33:25.549: pig hb
+   module 10:33:29.163: pig self
+   module 10:33:34.383: pig tx q=02 r=0
+   module 10:33:38.299: pig self
+   module 10:33:43.419: pig tx q=03 r=0
+   module 10:33:47.335: pig self
+   module 10:33:52.555: pig tx q=04 r=0
+   module 10:33:56.470: pig self
+   module 10:34:01.589: pig tx q=05 r=0
+   module 10:34:05.505: pig self
+   module 10:34:10.825: pig tx q=06 r=0
+   module 10:34:14.739: pig self
+   module 10:34:19.859: pig tx q=07 r=0
+   module 10:34:23.774: pig self
+   module 10:34:28.894: pig tx q=08 r=0
+   module 10:34:28.995: pig hb
+   module 10:34:32.910: pig self
+   module 10:34:38.029: pig tx q=09 r=0
+   module 10:34:41.943: pig self
+   module 10:34:47.163: pig tx q=0a r=0
+   module 10:34:51.178: pig self
+   module 10:34:56.299: pig tx q=0b r=0
+   module 10:35:00.213: pig self
+   module 10:35:05.334: pig tx q=0c r=0
+   module 10:35:09.249: pig self
+   module 10:35:14.369: pig tx q=0d r=0
+   module 10:35:18.384: pig self
+   module 10:35:23.605: pig tx q=0e r=0
+   module 10:35:25.512: pig hb
+   module 10:35:27.520: pig self
+   module 10:35:32.640: pig tx q=0f r=0
+   module 10:35:36.656: pig self
+   module 10:35:41.777: pig tx q=10 r=0
+   module 10:36:25.547: pig hb
+   module 10:36:50.045: pig end tx=16 err=0 rx=0 skip=0 lost=0
+   module 10:36:50.547: bt end rc=0 t=230396 posts=54 full=0 ev=30 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=7274 fail=0
+   module 10:36:50.548: nusimg end rc=0 conn=2 lines=5 rx=120 tx=6 lost=0
+MODULE END 00000000 (42 lines of its own, 281.8 s with the upload)
