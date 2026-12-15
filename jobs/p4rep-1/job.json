@@ -1,0 +1,101 @@
+{
+ "id": "p4rep-1",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "pluto",
+   "background": true,
+   "args": [
+    "rx",
+    "run:rep.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "200",
+    "--wav-only",
+    "--wav-rate",
+    "48000"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 40,
+   "send_after": 5,
+   "send": [
+    "pig show",
+    "pig state"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 40,
+   "send_after": 5,
+   "send": [
+    "pig show",
+    "pig state"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 40,
+   "send_after": 5,
+   "send": [
+    "pig show",
+    "pig state"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 40,
+   "send_after": 5,
+   "send": [
+    "pig show",
+    "pig state"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "decode",
+   "args": [
+    "afsk",
+    "run:rep.wav",
+    "run:rep.json"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "relay",
+    "job:clear.wav",
+    "--hz",
+    "440850000",
+    "--rx-hz",
+    "145750000",
+    "--gains=-30,-30,-30,-30",
+    "--pause",
+    "25",
+    "--dev",
+    "4000",
+    "--out",
+    "relay.json"
+   ]
+  }
+ ]
+}
