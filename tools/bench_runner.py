@@ -736,6 +736,11 @@ DECODERS = {
     # (tools/bench_pigfsk.py: the Mini's sender radios/uv5rmini/mod/pig16tx.c, 12-15)
     "pigfsk": {"repo": "blowfang", "args": ("in", "out"), "build": (),
                "argv": ("tools/bench_pigfsk.py", "{0}", "{1}")},
+    # a carrier's place moment by moment in a Pluto IQ capture (pluto rx OUT.cf32) -> a 10 ms trace
+    # of its frequency and level and 50 ms windows of its spread and strongest tone, as JSON
+    # (tools/bench_carrier.py: the Mini's all-ones CDCSS carrier steps, docs/bk-ssb-test-plan.md, 12-15)
+    "carrier": {"repo": "blowfang", "args": ("in", "out"), "build": (),
+                "argv": ("tools/bench_carrier.py", "{0}", "{1}")},
 }
 
 UV380_READBACK = {"power": "pwr", "zero": "zero", "trim": "trim", "gain": "gain", "emph": "emph",

@@ -1975,6 +1975,35 @@ def test_pigfsk_decoder_reads_a_capture(tmp_path):
     assert br.DECODERS["pigfsk"]["argv"][0] == "tools/bench_pigfsk.py"
 
 
+def test_carrier_decoder_follows_steps_and_a_toggle(tmp_path):
+    """the carrier decoder: bench_carrier.py IN.cf32 OUT.json on a made-up capture (noise, a carrier
+    10 kHz above the LO at +0, +100 and +300 Hz, toggled +-200 Hz at 1 kHz, then noise)"""
+    import json
+    import numpy as np
+    fs = 240_000
+    rng = np.random.default_rng(0)
+    f = np.concatenate([np.full(fs // 2, np.nan), np.full(fs // 2, 0.0), np.full(fs // 2, 100.0),
+                        np.full(fs // 2, 300.0),
+                        np.where(np.sin(2 * np.pi * 1000.0 * np.arange(fs // 2) / fs) >= 0, 200.0, -200.0),
+                        np.full(fs // 2, np.nan)])
+    on = ~np.isnan(f)
+    ph = 2 * np.pi * np.cumsum(np.nan_to_num(f) + 10000.0) / fs
+    x = 0.01 * np.exp(1j * ph) * on + (rng.normal(size=len(f)) + 1j * rng.normal(size=len(f))) * 1e-4
+    cap, out = tmp_path / "m.cf32", tmp_path / "car.json"
+    x.astype(np.complex64).tofile(cap)
+    (tmp_path / "m.cf32.json").write_text(json.dumps({"hz": 440840000, "fs": fs}))
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "bench_carrier.py"), str(cap), str(out)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and "carrier +10000" in r.stdout, r.stdout + r.stderr
+    o = json.loads(out.read_text())
+    tr = {round(p[0], 2): p[1] for p in o["trace"]}
+    assert abs(tr[0.8] - 10000.0) < 2 and abs(tr[1.3] - 10100.0) < 2 and abs(tr[1.8] - 10300.0) < 2
+    assert 0.49 <= min(tr) and max(tr) <= 2.51
+    w = [v for v in o["win"] if 2.05 <= v[0] <= 2.4]
+    assert w and all(abs(v[3] - 1000.0) < 25 and 230 < v[4] < 280 for v in w)
+    assert br.DECODERS["carrier"]["argv"][0] == "tools/bench_carrier.py"
+
+
 def test_uv380_tap_decoder_writes_a_wav(tmp_path):
     """the uv380.tap decoder: bench_decode.py uv380tap LOG OUT.wav (seq gaps filled with silence)"""
     import wave
