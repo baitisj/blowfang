@@ -1,0 +1,27 @@
+2026-12-15T09:02:40Z job pig2m-4 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d at 4c2f257ba34d1c46cae672d8e3e80a8bb0041a98, module sources /home/baitisj/blowfang-work/worktrees/src-33660c105dc8 at 33660c105dc8ccdee4b1f4ebeee1434233157961
+2026-12-15T09:02:40Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-33660c105dc8/c/k6/mod/aprsdfsk.c -D APRS_HZ=145750000 -D RUN_MS=240000 --log /home/baitisj/blowfang-work/runs/queue/pig2m-4/k6mod.log --seconds 300
+2026-12-15T09:02:42Z step 1 (mod.run) rc=0
+2026-12-15T09:03:42Z step 2 (wait) rc=0
+2026-12-15T09:03:42Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-4/pig2m.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send pig2m.wav: 23.4 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:03:43Z
+end 09:04:06Z: 23.4 s of signal in 23.2 s (kept up)
+2026-12-15T09:04:07Z step 3 (pluto) rc=0
+2026-12-15T09:04:27Z step 4 (wait) rc=0
+2026-12-15T09:04:27Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-4/pig2m.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send pig2m.wav: 23.4 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:04:28Z
+end 09:04:51Z: 23.4 s of signal in 23.2 s (kept up)
+2026-12-15T09:04:51Z step 5 (pluto) rc=0
+2026-12-15T09:05:11Z step 6 (wait) rc=0
+2026-12-15T09:05:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-4/pig2m.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send pig2m.wav: 23.4 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:05:12Z
+end 09:05:35Z: 23.4 s of signal in 23.2 s (kept up)
+2026-12-15T09:05:36Z step 7 (pluto) rc=0
+2026-12-15T09:06:42Z seen /MOD ret=/ in /home/baitisj/blowfang-work/runs/queue/pig2m-4/k6mod.log
+2026-12-15T09:06:42Z step 8 (wait) rc=0
+2026-12-15T09:06:42Z job pig2m-4 done
