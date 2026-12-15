@@ -1,12 +1,25 @@
 {
  "id": "p4-usb-look-1",
- "status": "running",
- "since": "2026-12-15T08:05:01Z",
+ "who": "pigalarm-p4",
+ "started": "2026-12-15T08:05:03Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.list",
+   "started": "2026-12-15T08:05:03Z",
+   "ended": "2026-12-15T08:05:03Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d",
+ "head": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "ended": "2026-12-15T08:05:03Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "1c9c436117e22936d02525ceda66eb8e1914e7ce",
   "path": "jobs/p4-usb-look-1"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T08:05:01Z"
+ "updated": "2026-12-15T08:05:03Z"
 }
