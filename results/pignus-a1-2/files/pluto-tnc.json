@@ -1,0 +1,76 @@
+{
+ "radio": "pluto",
+ "modems": [
+  {
+   "name": "modem",
+   "kiss_port": 8132,
+   "cmd_port": 8332,
+   "call": null,
+   "to_radio": 0,
+   "from_radio": 2,
+   "too_long": 0,
+   "refused": 0,
+   "not_data": 0,
+   "commands": 0,
+   "wrong": 0,
+   "ptt_on": 0,
+   "ptt_off": 0,
+   "radio": {
+    "overs": 0,
+    "packets_sent": 0,
+    "bursts": 2,
+    "packets_heard": 2,
+    "echoes": 0,
+    "errors": [
+     "the receive stopped"
+    ],
+    "burst_log": [
+     {
+      "seconds": 6.39,
+      "carrier_hz": 348,
+      "deviation_p99_hz": 4273,
+      "data_deviation_hz": [
+       2292,
+       2855
+      ],
+      "rate_baud": 1199.9,
+      "rate_from": "packets",
+      "width99_hz": 7266,
+      "syncs": 2,
+      "packets": 1,
+      "again": 1,
+      "bad": 0,
+      "bad_known_bits_wrong": [],
+      "known_bits": 152,
+      "seqs": [
+       1
+      ]
+     },
+     {
+      "seconds": 6.39,
+      "carrier_hz": 353,
+      "deviation_p99_hz": 4281,
+      "data_deviation_hz": [
+       2298,
+       2853
+      ],
+      "rate_baud": 1199.9,
+      "rate_from": "packets",
+      "width99_hz": 7266,
+      "syncs": 2,
+      "packets": 1,
+      "again": 1,
+      "bad": 0,
+      "bad_known_bits_wrong": [],
+      "known_bits": 152,
+      "seqs": [
+       2
+      ]
+     }
+    ],
+    "baud": 1200
+   },
+   "left_waiting": 0
+  }
+ ]
+}
