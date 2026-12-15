@@ -1,0 +1,11 @@
+{
+ "id": "p4-usb-look-1",
+ "who": "pigalarm-p4",
+ "freq_mhz": 449.9,
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "serial.list"
+  }
+ ]
+}
