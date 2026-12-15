@@ -137,3 +137,35 @@ the K6's RSSI, is the downlink's edge in dBm.
 {"do": "mod.run", "radio": "k6", "args": ["chirpcap", "CAP_HZ=145750000", "SLOTS=39"], "seconds": 600, "background": true}
 {"do": "pluto", "args": ["pigcap", "--hz", "145750000", "--gain", "-70", "--follow", "run:k6mod.log", "--out", "run:pigcap1"]}
 ```
+
+### First downlink runs (2026-12-15, the K6 on 145.750)
+
+Two things had to be found first (job `pigdiag1`, with the `chirp w` lines chirpcap now prints
+every 10 s of its wait):
+
+- the K6 hears 2 m: the real repeater's relay read -2 dBm at the K6, so the tune and the front
+  end are right;
+- the Pluto couples about 21 dB worse on 2 m than on 70 cm (its TX antenna is a 70 cm duck): the
+  K6 reads about the TX gain minus 48 dB (minus 27 on 70 cm), so gain -30 reads -78 dBm. And the
+  K6's 2 m floor read -86 to -88 dBm that night, site noise (it was -95 to -98 on 2026-11-19 and
+  -111 on 2026-11-11). Runs at base gain -70 and -40 never raised the K6's meter over that floor
+  and ended "chirp no cue".
+
+At base gain -30 (`pigcap3` fast, `pigcap4` slow; three slots a step; the K6's RSSI mid-capture):
+
+| step | K6 dBm | fast Es/N0 | fast SER | slow Es/N0 | slow SER |
+|---|---|---|---|---|---|
+| 0 | -79 | 27.8 dB | 0% | 32.5 dB | 0% |
+| -4 | -83 | 21.1 dB | 0% | 23.0 dB | 0% |
+| -8 | -85 | 12.7 dB | 0% | 15.3 dB | 0% |
+| -12 | -86 to -87 | 3.9 dB | 48% | 7.7 dB | 16% |
+| -16 | -87 | -3.6 dB | 81% | 0.5 dB | 81% |
+| silent | -87 | (noise) | 91% | (noise) | 86% |
+
+Es/N0 falls about 8 dB for every 4 dB of signal from step -4 on: the FM threshold. Against the
+model's decode lines (a 2 s window's SER under 37% fast, under 20% slow), fast decodes to about
+step -10 and slow to about step -12 or -13: a signal of about -88 dBm (fast) and -91 dBm (slow)
+at the K6 by the coupling above, about 1 and 4 dB under the K6's own 2 m floor reading. So on the
+K6's FM receiver the mode works right down to the FM threshold and a few dB past it, and no
+further: the noise floor at the K6 sets the downlink's range, and the site's 2 m noise set it to
+about -90 dBm on the bench. On a quiet hillside the same margin under the K6's own floor applies.
