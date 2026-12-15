@@ -1,0 +1,36 @@
+2026-12-15T20:58:00Z job p4thresh-1 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6 at c8b20c3a47f64ce3aee09560b12c89b3545956d2
+2026-12-15T20:58:00Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-c8b20c3a47f6/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4thresh-1 --seconds 20 --no-reset --send pig show --send pig thresh 10.0 --send pig show --send-after 2
+sent: pig show
+sent: pig thresh 10.0
+sent: pig show
+mote_connect
+nected, retrying...
+I (529717) H_API: esp_wifi_re H_API: esp_wifi_remote_connect
+I (361157) NimBLE: GATT procedure initiated: write no rsp; 
+I (361157) NimBLE: att_handle=3 len=20
+I (361158) NimBLE: GATT procedure initiated: write no rsp; 
+I (361160) NimBLE: att_handle=3 len=4
+I (361164) alert_mmote_connect
+W (534540) wifi_mgr: Wi-Fi disconnected, retrying...
+I (534540) H_API: esp_wifi_remote_connect
+I (536154) bench_console: settings: threshold=12.2 C, hysteresis=1.0 C, realert=900 s, boot=8
+I (537169) app_config: Saved threshold: 10.0 C (err=ESP_OK)
+I (537169) bench_console: pig thresh 10.0 C: ESP_OK
+I (537169) bench_console: settings: threshold=10.0 C, hysteresis=1.0 C, realert=900 s, boot=8
+I (538192) bench_console: settings: threshold=10.0 C, hysteresis=1.0 C, realert=900 s, boot=8
+W (539363) wifi_mgr: Wi-Fi disconnected, retrying...
+I (539363) H_API: esp_wifi_remote_connect
+I (541157) NimBLE: GATT procedure initiated: write no rsp; 
+I (541157) NimBLE: att_handle=3 len=20
+I (541158) NimBLE: GATT procedure initiated: write no rsp; 
+I (541160) NimBLE: att_handle=3 len=4
+I (541164) alert_mgr: Heartbeat -> BLE: HB TEMP=12.50 U=F R=900
+W (544187) wifi_mgr: Wi-Fi disconnected, retrying...
+I (544187) H_API: esp_wifi_remote_connect
+W (549010) wifi_mgr: Wi-Fi disconnected, retrying...
+I (549010) H_API: esp_wifi_remote_connect
+W (553833) wifi_mgr: Wi-Fi disconnected, retrying...
+I (553833) H_API: esp_wifi_remote_connect
+console: 1488 bytes, 28 lines in 20 s
+2026-12-15T20:58:21Z step 1 (esp32.console) rc=0
+2026-12-15T20:58:21Z job p4thresh-1 done
