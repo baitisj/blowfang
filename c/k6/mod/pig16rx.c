@@ -1,16 +1,16 @@
-/* pigrx: PigAlarm's 16-FSK receiver (modem/pigfsk.py, docs/pigfsk.md) on the K6, as a RAM or
+/* pig16rx: PigAlarm's 16-FSK receiver (modem/pigfsk.py, docs/pigfsk.md) on the K6, as a RAM or
    SPI library module (Jeff 2026-12-15: "pigalarm ready to roll", no base flash).
 
    It tunes to PIG_HZ (145.750 MHz: the cross-band repeater's output) with the wide filter, takes
-   the FM receiver's audio through PA11 (pa11adc.h, as chirpcap does), and runs pigrx_core.h on
+   the FM receiver's audio through PA11 (pa11adc.h, as chirpcap does), and runs pig16rx_core.h on
    every sample until EXIT. A packet that decodes (CRC good) goes on the screen (its 30 bytes as
    text, the time since the start and the Es/N0), lights the green LED, and is said on the serial
    line:
-     pig start hz=145750000 n=640 sel=1
-     pig fs=7964 g=3                      (the measured sample rate and the input's shift)
-     pig ok t=123 snr=12 tries=3 pay=AG7EW PIG slow   0001 TEST
-     pig bad t=130 tries=4                (a sync that did not decode: a weak or false start)
-     pig end ok=2 tries=5
+     pig16 start hz=145750000 n=640 sel=1
+     pig16 fs=7964 g=3                      (the measured sample rate and the input's shift)
+     pig16 ok t=123 snr=12 tries=3 pay=AG7EW PIG slow   0001 TEST
+     pig16 bad t=130 tries=4                (a sync that did not decode: a weak or false start)
+     pig16 end ok=2 tries=5
    The sample rate is measured again every PIG_CAL samples (about 4 s) against the 100 us ticks
    and the tones follow it; a block with a decode in it is not used. A decode (and its screen and
    serial line) stops the sampling for tens of ms: that time goes into the receiver as silence,
@@ -29,9 +29,9 @@
 #include "k6ui.h"
 #include "micadc.h"
 #include "pa11adc.h"
-#include "pigrx_core.h"
+#include "pig16rx_core.h"
 #ifndef K6_NAME
-#define K6_NAME "PIG ALARM"
+#define K6_NAME "PIG 16FSK"
 #endif
 K6_MODULE_NAME(K6_NAME);
 
@@ -73,7 +73,7 @@ int k6_main(const k6_api_t *api) {
   char line[64], *p;
   if (room < sizeof(pr_t) + 8) return -8;
   if (api->rx_hz() != PIG_HZ) api->tune(PIG_HZ, 1);
-  p = ui_dec(pput(line, "pig start hz="), PIG_HZ, 0);
+  p = ui_dec(pput(line, "pig16 start hz="), PIG_HZ, 0);
   p = ui_dec(pput(p, " n="), PIG_N, 0);
   pput(p, " sel=1");
   api->say(line);
@@ -120,7 +120,7 @@ int k6_main(const k6_api_t *api) {
     if (r) {
       uint32_t t = pr_udiv(api->ms() - t0, 1000u);
       stall = 1;
-      p = ui_dec(pput(line, r > 0 ? "pig ok t=" : "pig bad t="), t, 0);
+      p = ui_dec(pput(line, r > 0 ? "pig16 ok t=" : "pig16 bad t="), t, 0);
       if (r > 0) {
         int i;
         p = ui_sdec(pput(p, " snr="), s->snr_q8 >> 8);
@@ -165,7 +165,7 @@ int k6_main(const k6_api_t *api) {
         fs = pr_udiv(PIG_CAL * 10000u, dt);
         pr_set_fs(s, PIG_N, fs);
         if (n < 1100u + 512u + 2u * PIG_CAL) {
-          p = ui_dec(pput(line, "pig fs="), fs, 0);
+          p = ui_dec(pput(line, "pig16 fs="), fs, 0);
           ui_dec(pput(p, " g="), g, 0);
           api->say(line);
           ui_text(&u, 1, "LISTENING");
@@ -182,7 +182,7 @@ int k6_main(const k6_api_t *api) {
   *(volatile uint32_t *)(PA11_GPIOA + PA11_OSPEEDR) = ospeed;
   *(volatile uint32_t *)(PA11_GPIOA + PA11_BSRR) = odr ? 1u << PA11_PIN : 1u << (PA11_PIN + 16);
   if (amp) *(volatile uint32_t *)(MIC_GPIOB + MIC_BSRR) = AMP;
-  p = ui_dec(pput(line, "pig end ok="), s->good, 0);
+  p = ui_dec(pput(line, "pig16 end ok="), s->good, 0);
   ui_dec(pput(p, " tries="), s->tries, 0);
   api->say(line);
   ui_end(&u, "STOPPED", 1);

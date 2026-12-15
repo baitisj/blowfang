@@ -1,5 +1,5 @@
 /* pigfsk_tx.h: the sending side of PigAlarm's 16-FSK (modem/pigfsk.py, docs/pigfsk.md) in plain
-   C for any radio that makes audio tones (the UV-5R Mini's radios/uv5rmini/mod/pigtx.c, or
+   C for any radio that makes audio tones (the UV-5R Mini's radios/uv5rmini/mod/pig16tx.c, or
    PigAlarm's own relay): 30 bytes in, 240 tone numbers out, and each tone's frequency.
 
      uint8_t sym[PFT_NSYM];

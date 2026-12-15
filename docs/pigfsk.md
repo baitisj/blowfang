@@ -171,22 +171,22 @@ K6's FM receiver the mode works right down to the FM threshold and a few dB past
 further: the noise floor at the K6 sets the downlink's range, and the site's 2 m noise set it to
 about -90 dBm on the bench. On a quiet hillside the same margin under the K6's own floor applies.
 
-## The K6 receiver: PIG ALARM (`c/k6/mod/pigrx.c`)
+## The K6 receiver: PIG 16FSK (`c/k6/mod/pig16rx.c`)
 
 A RAM or SPI library module (no base flash): it tunes the K6 to 145.750 MHz (wide), takes the FM
 receiver's audio through PA11 as `chirpcap` does, and decodes packets live until EXIT. A good
 packet (CRC checked) goes on the screen as 30 characters, lights the LED for 5 s and is said on
-the serial line (`pig ok t=... snr=... tries=... pay=...`). `-D PIG_N=640` picks the sender's
+the serial line (`pig16 ok t=... snr=... tries=... pay=...`). `-D PIG_N=640` picks the sender's
 profile (320 fast, 640 slow, the default, 1280 slower); `-D PIG_HZ` the channel; `-D RUN_S` a
 bench run's length.
 
-The receiver (`c/k6/mod/pigrx_core.h`) is integer C with no division operator: 16 tone mixers on
+The receiver (`c/k6/mod/pig16rx_core.h`) is integer C with no division operator: 16 tone mixers on
 absolute time, symbol windows at four timing phases a quarter symbol apart, a ring of the last
 240 symbols per phase (3 bits a tone), a Costas score each quarter symbol, then the same chain as
 the float decoder with max-log LLRs (log I0 bought nothing in the model) and a wrap-around
 Viterbi with a sliding traceback. About 9 KB of scratch and 6.2 KB of code. On the host with
 white noise it decodes nearly every packet at Es/N0 7 dB (fast and slow) and some at 6 dB, about
-0.7 dB behind `modem.pigfsk decode` (`tests/test_k6_pigrx.py`).
+0.7 dB behind `modem.pigfsk decode` (`tests/test_k6_pig16rx.py`).
 
 Two things cost dBs while it was built, worth knowing for any port:
 

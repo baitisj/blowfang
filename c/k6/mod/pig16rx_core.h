@@ -1,6 +1,6 @@
-/* pigrx_core.h: the receiver of modem/pigfsk.py's 16-FSK (PigAlarm, Jeff 2026-12-15), in plain
-   integer C for a Cortex-M0 module (c/k6/mod/pigrx.c) and for the host's tests
-   (tests/test_k6_pigrx.py builds it as a shared library). docs/pigfsk.md has the format.
+/* pig16rx_core.h: the receiver of modem/pigfsk.py's 16-FSK (PigAlarm, Jeff 2026-12-15), in plain
+   integer C for a Cortex-M0 module (c/k6/mod/pig16rx.c) and for the host's tests
+   (tests/test_k6_pig16rx.py builds it as a shared library). docs/pigfsk.md has the format.
 
    Samples go in one at a time (pr_push), at the receiver's own rate fs (measured by the caller).
    For each of the 16 tones a phase accumulator runs on absolute time and its I and Q sums are
@@ -18,7 +18,7 @@
    with a sliding traceback, and the CRC-16/CCITT-FALSE over the 30 bytes. A failed decode keeps
    the rings and waits two symbols; a good one empties them.
 
-   The input level matters: keep the hiss well inside +-2047 (pigrx.c: mean size about 100-190).
+   The input level matters: keep the hiss well inside +-2047 (pig16rx.c: mean size about 100-190).
    Hard clipping of Gaussian hiss costs about 2 dB here. On the host, with white noise, packets
    decode at an Es/N0 of 7 dB (fast and slow, nearly all) and some at 6; modem/pigfsk.py's float
    decoder is about 0.7 dB better.

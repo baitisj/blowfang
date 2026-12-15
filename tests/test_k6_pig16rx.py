@@ -1,5 +1,5 @@
-"""pigrx (c/k6/mod/pigrx.c): PigAlarm's 16-FSK receiver on the K6. The integer receiver
-(c/k6/mod/pigrx_core.h) is built for the host and fed modem/pigfsk.py's packets at the K6's own
+"""pig16rx (c/k6/mod/pig16rx.c): PigAlarm's 16-FSK receiver on the K6. The integer receiver
+(c/k6/mod/pig16rx_core.h) is built for the host and fed modem/pigfsk.py's packets at the K6's own
 sample rate with noise; the module itself runs on the emulated Cortex-M0 (tests/test_k6_i2s.py)
 long enough to start, tune and stop on a key. Generated signals only.
 SPDX-License-Identifier: MIT"""
@@ -20,11 +20,11 @@ import test_k6_micprobe as tm  # noqa: E402
 
 from modem import k6mod, pigfsk as pg  # noqa: E402
 
-SRC = os.path.join(ROOT, "c", "k6", "mod", "pigrx.c")
-CORE = os.path.join(ROOT, "c", "k6", "mod", "pigrx_core.h")
+SRC = os.path.join(ROOT, "c", "k6", "mod", "pig16rx.c")
+CORE = os.path.join(ROOT, "c", "k6", "mod", "pig16rx_core.h")
 TXH = os.path.join(ROOT, "c", "common", "pigfsk_tx.h")
 HOST = r'''
-#include "pigrx_core.h"
+#include "pig16rx_core.h"
 #include "pigfsk_tx.h"
 void pft_sym(const unsigned char *p, unsigned char *s) { pft_symbols(p, s); }
 unsigned pft_word(unsigned k, unsigned n) { return pft_bk_word(k, n); }
@@ -55,9 +55,9 @@ def lib(tmp_path_factory):
     cc = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
     if not cc:
         pytest.skip("no host C compiler")
-    d = tmp_path_factory.mktemp("pigrx")
+    d = tmp_path_factory.mktemp("pig16rx")
     (d / "host.c").write_text(HOST)
-    so = d / "libpigrx.so"
+    so = d / "libpig16rx.so"
     subprocess.run([cc, "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-I", os.path.dirname(CORE), "-I", os.path.dirname(TXH),
                     str(d / "host.c"), "-o", str(so)], check=True)
     return ctypes.CDLL(str(so))
@@ -84,7 +84,7 @@ def receive(lib, x, n, fs):
 
 def on_air(profile, fs, esn0_db, npk=2, seed=1, rms=200.0):
     """the packets as the K6 hears them: resampled to fs, white noise at Es/N0 (dB, the energy a
-    symbol over the noise in one tone's DFT bin), all scaled to rms (pigrx.c's level: the hiss's
+    symbol over the noise in one tone's DFT bin), all scaled to rms (pig16rx.c's level: the hiss's
     mean size about 94-188, far inside its +-2047 clip, which costs dBs when it bites)"""
     amp = 600.0
     rng = np.random.default_rng(seed)
@@ -108,7 +108,7 @@ def test_the_core_decodes_packets_at_the_k6s_rate(lib, profile):
 
 
 def test_the_senders_symbols_are_the_modems(lib):
-    """c/common/pigfsk_tx.h (the Mini's pigtx.c) makes modem.pigfsk's packet, bit for bit, and its
+    """c/common/pigfsk_tx.h (the Mini's pig16tx.c) makes modem.pigfsk's packet, bit for bit, and its
     BK tone words are the tones x 10.32444"""
     rng = np.random.default_rng(7)
     out = ctypes.create_string_buffer(240)
@@ -151,9 +151,9 @@ def test_the_module_tunes_listens_and_stops_on_a_key():
     ret, said, regs, writes = run_k6(regs, src=SRC, code=tm.build(SRC, [("RUN_S", "0u")]), mmio=mmio, gpiob=gpiob,
                                      level=4, spare=12288, scratch_at=0x10000, keys=((0, 10 ** 12),), count=400_000_000,
                                      tune=lambda hz, wide, us: tunes.append((hz, wide)))
-    assert said[0] == "pig start hz=145750000 n=640 sel=1", said[:2]
+    assert said[0] == "pig16 start hz=145750000 n=640 sel=1", said[:2]
     assert tunes and tunes[0] == (145_750_000, 1)
-    assert ret == 0 and said[-1] == "pig end ok=0 tries=0"
+    assert ret == 0 and said[-1] == "pig16 end ok=0 tries=0"
     assert regs[0x47] == tm.AF_REGS.get(0x47, regs[0x47])
     assert w["moder"] == 0x28000000 and amp == [False] or amp
 

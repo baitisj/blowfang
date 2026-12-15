@@ -1,6 +1,6 @@
-/* pigtx.c: PigAlarm's 16-FSK sender (modem/pigfsk.py, docs/pigfsk.md) on the UV-5R Mini, for
- * the cross-band repeater: 440.850 MHz in with PL 100 Hz, 145.750 out, where the K6's PIG ALARM
- * module (c/k6/mod/pigrx.c) listens. A RAM module (level 4, image 7 on); nothing is flashed.
+/* pig16tx.c: PigAlarm's 16-FSK sender (modem/pigfsk.py, docs/pigfsk.md) on the UV-5R Mini, for
+ * the cross-band repeater: 440.850 MHz in with PL 100 Hz, 145.750 out, where the K6's PIG 16FSK
+ * module (c/k6/mod/pig16rx.c) listens. A RAM module (level 4, image 7 on); nothing is flashed.
  *
  * The transmission, as modem/pigfsk.py's transmission() lays it out, all on one clock:
  *   PL only for PIG_LEAD_MS (the repeater opens), AG7EW in Morse (800 Hz, 25 wpm),
@@ -11,11 +11,11 @@
  * stopping the clock: a symbol that straddles the change loses a few ms, which the code
  * absorbs, and the repeater's squelch never sees the gap.
  *
- * Lines (all start "pig"):
- *   pig tx hz=440850000 n=640 pl=1000 pa=1 packets=2 bat=NNN
- *   pig key k=N at=MS rc=0          each keying (rc: tx_on's answer)
- *   pig sent ms=MS keys=N           the end (said keyed down)
- *   pig stop at=MS                  EXIT or the cable's stop, keyed down at once
+ * Lines (all start "pig16"):
+ *   pig16 tx hz=440850000 n=640 pl=1000 pa=1 packets=2 bat=NNN
+ *   pig16 key k=N at=MS rc=0          each keying (rc: tx_on's answer)
+ *   pig16 sent ms=MS keys=N           the end (said keyed down)
+ *   pig16 stop at=MS                  EXIT or the cable's stop, keyed down at once
  *
  *   -D PIG_TEXT="AG7EW PIG TEST"   the payload (30 bytes, padded with spaces)
  *   -D PIG_N=640                   320 fast, 640 slow (default), 1280 slower
@@ -23,7 +23,7 @@
  *   -D PIG_PA=1                    the amplifier's step (0: the chip's leak only, a bench's worth;
  *                                  the image clamps it to the radio's own low power)
  *   -D PIG_TGAIN=0x3C              REG_70's tone level (deviation)  -D PIG_PLGAIN=0x4A (REG_51's)
- * Build: tools/mini_mod.py build ../mod/pigtx.c --level 4 -D PIG_N=640 -o pigtx.m5u
+ * Build: tools/mini_mod.py build ../mod/pig16tx.c --level 4 -D PIG_N=640 -o pig16tx.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 #include "../../../c/common/pigfsk_tx.h"
@@ -84,7 +84,7 @@ static uint16_t on70 = 0xFFFFu, on71 = 0xFFFFu;
 
 static void say_key(int rc) {
   char t[64], *p;
-  p = mm_put(t, "pig key k=");
+  p = mm_put(t, "pig16 key k=");
   p = mm_int(p, (int32_t)keys_n);
   p = mm_put(p, " at=");
   p = mm_int(p, (int32_t)((A->ticks() - t_start) / 10u));
@@ -156,7 +156,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const char text[] = PIG_TEXT;
   uint8_t pay[PFT_PAYLOAD], sym[PFT_NSYM];
   uint16_t word[16], r51, r07;
-  const char *l[4] = {"PIG ALARM TX", "440.850 PL 100", "", "EXIT: STOP"};
+  const char *l[4] = {"PIG 16FSK TX", "440.850 PL 100", "", "EXIT: STOP"};
   char t[96], *p;
   uint32_t i, k;
   int rc = 0;
@@ -169,7 +169,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   pft_symbols(pay, sym);
   for (k = 0; k < 16u; k++) word[k] = pft_bk_word(k, PIG_N);
 
-  p = mm_put(t, "pig tx hz=");
+  p = mm_put(t, "pig16 tx hz=");
   p = mm_int(p, (int32_t)PIG_HZ);
   p = mm_put(p, " n=");
   p = mm_int(p, (int32_t)PIG_N);
@@ -213,7 +213,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->fd_write(0x51, r51);
   api->fd_write(0x07, r07);
   api->tune(PIG_HZ, 1);
-  p = mm_put(t, stopped ? "pig stop at=" : "pig sent ms=");
+  p = mm_put(t, stopped ? "pig16 stop at=" : "pig16 sent ms=");
   p = mm_int(p, (int32_t)((api->ticks() - t_start) / 10u));
   p = mm_put(p, " keys=");
   mm_int(p, (int32_t)keys_n);

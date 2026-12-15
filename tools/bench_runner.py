@@ -723,7 +723,7 @@ DECODERS = {
              "argv": ("tools/bench_afsk.py", "{0}", "{1}")},
     # PigAlarm's 16-FSK in a Pluto capture (pluto rx OUT.wav --wav-only) -> the packets of every
     # profile, the data tones' deviation and the CTCSS, as JSON and a line a packet in the log
-    # (tools/bench_pigfsk.py: the Mini's sender radios/uv5rmini/mod/pigtx.c, 12-15)
+    # (tools/bench_pigfsk.py: the Mini's sender radios/uv5rmini/mod/pig16tx.c, 12-15)
     "pigfsk": {"repo": "blowfang", "args": ("in", "out"), "build": (),
                "argv": ("tools/bench_pigfsk.py", "{0}", "{1}")},
 }

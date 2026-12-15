@@ -10,7 +10,7 @@ For every profile (fast, slow, slower) the packets modem.pigfsk decode finds, ea
 start, Es/N0, raw symbol errors and payload; and for the whole capture where the carrier is up
 (the discriminator's noise above 3.4 kHz quieted): the data tones' deviation (600-1400 Hz, rms x
 sqrt 2 over the frames that carry data: a single tone's peak), the CTCSS tone and its deviation, and the seconds on air. That is
-what a sender (the UV-5R Mini's radios/uv5rmini/mod/pigtx.c) is tuned by. Receive only.
+what a sender (the UV-5R Mini's radios/uv5rmini/mod/pig16tx.c) is tuned by. Receive only.
 SPDX-License-Identifier: MIT"""
 import json
 import os

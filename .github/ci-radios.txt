@@ -101,7 +101,7 @@ c/common/surf_core.inc
 c/common/bk_rx.inc
 c/common/ysf_rx.h
 c/common/ysf_tx.*
-# PigAlarm's 16-FSK sender, decoded by the K6's receiver in tests/test_k6_pigrx.py
+# PigAlarm's 16-FSK sender, decoded by the K6's receiver in tests/test_k6_pig16rx.py
 c/common/pigfsk_tx.h
 # the armed-test helper (keygo.c through c/k6/mod/arm_k6.h) and its PC test (tests/test_k6_arm.py)
 c/common/arm.h
@@ -434,7 +434,7 @@ radios/uv21/mod/sottorx_core.h
 radios/uv21/mod/uv21_mod.h
 # the armed-test helper (mod/arm_mini.h includes it)
 c/common/arm.h
-# PigAlarm's 16-FSK sender (mod/pigtx.c includes it)
+# PigAlarm's 16-FSK sender (mod/pig16tx.c includes it)
 c/common/pigfsk_tx.h
 
 [bench]
