@@ -716,6 +716,11 @@ DECODERS = {
     "watermark": {"repo": "sotto", "args": ("in", "in", "out"),
                   "build": (("make", "lib"), ("make", "-C", "watermark/c", "full")),
                   "argv": ("watermark/ota.py", "read", "{0}", "{1}", "--tracker", "c", "--json", "{2}")},
+    # Bell 202 AFSK overs in a Pluto capture (pluto rx OUT.wav --wav-only, 16 kHz or more) -> each
+    # burst's frames, tones, deviation, bit clock and CTCSS as JSON, a line each in the log
+    # (tools/bench_afsk.py: PigAlarm's Mini AFSK through the cross-band repeater, 12-15)
+    "afsk": {"repo": "blowfang", "args": ("in", "out"), "build": (),
+             "argv": ("tools/bench_afsk.py", "{0}", "{1}")},
 }
 
 UV380_READBACK = {"power": "pwr", "zero": "zero", "trim": "trim", "gain": "gain", "emph": "emph",
@@ -5652,6 +5657,9 @@ def sample_jobs(tmp, co, key):
         ("ESP32 console longer than its cap", J("bad-esp32con", {"do": "esp32.console", "usb": "1a86:55d3", "seconds": 600}, freq_mhz="bench"), False),
         ("UV-380 tap log decoded on hamlet", J("ok-dec", {"do": "decode", "args": [
             "uv380.tap", os.path.join(run_dir("ok-dec"), "uv380.log"), os.path.join(run_dir("ok-dec"), "tap.wav")]},
+            freq_mhz="bench"), True),
+        ("Pluto AFSK capture measured on hamlet", J("ok-decafsk", {"do": "decode", "args": [
+            "afsk", os.path.join(run_dir("ok-decafsk"), "m.wav"), os.path.join(run_dir("ok-decafsk"), "afsk.json")]},
             freq_mhz="bench"), True),
         ("decode with a script", J("bad-dec", {"do": "decode", "args": ["sh", "x"]}, freq_mhz="bench"), False),
         ("tell the K-plug cables apart and save the map", J("ok-ident", {"do": "serial.identify", "args": ["--save"]}, freq_mhz="bench"), True),

@@ -1913,6 +1913,35 @@ def test_decode_builds_then_runs(work, tmp_path, monkeypatch):
     assert res["status"] == "failed" and "'make lib' exited 2" in res["reason"] and len(ran) == 1
 
 
+def test_afsk_decoder_measures_a_capture(tmp_path):
+    """the afsk decoder: bench_afsk.py IN.wav OUT.json on a made-up capture (noise, then a carrier
+    with two packets at 1800 Hz deviation over a 100 Hz CTCSS, then noise)"""
+    import json
+    import numpy as np
+    import soundfile as sf
+    sys.path.insert(0, REPO)
+    from modem import aprs
+    fs = 48000
+    rng = np.random.default_rng(0)
+    fr = aprs.frame("AG7EW", "PIG-3", b"PIG ALERT TEMP=1.20")
+    a, _ = aprs.packet_audio([fr, fr], fs=fs)
+    burst = a * 0.36 + 0.12 * np.sin(2 * np.pi * 100.0 * np.arange(len(a)) / fs)
+    quiet = rng.normal(0, 0.4, fs)
+    x = np.concatenate([quiet, burst + rng.normal(0, 0.01, len(burst)), quiet])
+    wav, out = tmp_path / "m.wav", tmp_path / "afsk.json"
+    sf.write(str(wav), np.clip(x, -1, 1), fs, subtype="PCM_16")
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "bench_afsk.py"), str(wav), str(out)],
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0 and "1 bursts, 2 frames" in r.stdout, r.stdout + r.stderr
+    b = json.loads(out.read_text())["bursts"][0]
+    assert b["frames"] == ["AG7EW>PIG-3:PIG ALERT TEMP=1.20"] * 2 and len(b["frames_voiceband"]) == 2
+    assert abs(b["mark_hz"] - 1200) < 20 and abs(b["space_hz"] - 2200) < 20
+    assert 1400 < b["mark_dev_hz"] < 2000 and abs(b["twist_db"]) < 1.5
+    assert b["baud"] == 1200.0 and b["lock"] > 0.9 and abs(b["ctcss_hz"] - 100.0) < 1.0
+    assert 500 < b["ctcss_dev_hz"] < 700
+    assert br.DECODERS["afsk"]["argv"][0] == "tools/bench_afsk.py"
+
+
 def test_uv380_tap_decoder_writes_a_wav(tmp_path):
     """the uv380.tap decoder: bench_decode.py uv380tap LOG OUT.wav (seq gaps filled with silence)"""
     import wave
