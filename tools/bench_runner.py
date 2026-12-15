@@ -499,6 +499,7 @@ PLUTO_SUBS = (
     "fstv",
     "datv",
     "relay",
+    "pigcap",
 )
 PLUTO_TX = (
     "send",
@@ -514,6 +515,7 @@ PLUTO_TX = (
     "fstv",
     "datv",
     "relay",
+    "pigcap",
 )
 RELAY_PROFILES = (
     "fast",
@@ -5424,6 +5426,16 @@ def sample_jobs(tmp, co, key):
         ("Pluto relay: pigfsk on 440.850, the repeater heard on 145.750", J("ok-relay", {"do": "pluto", "args": [
             "relay", rwav, "--hz", "440850000", "--rx-hz", "145750000", "--gains=-60,-80,-100,-120",
             "--decode", "pigfsk:slow", "--out", "relay.json"]}, freq_mhz="bench"), True),
+        ("pigcap: the K6 records 145.750 (chirpcap CAP_HZ), the Pluto plays a repeater's output there",
+         J("ok-pigcap", {"do": "mod.run", "radio": "k6", "args": ["chirpcap", "CAP_HZ=145750000", "SLOTS=39"],
+                         "seconds": 600, "background": True},
+           {"do": "pluto", "args": ["pigcap", "--hz", "145750000", "--gain", "-70", "--follow",
+                                    os.path.join(tmp, "k6mod.log"), "--out", os.path.join(tmp, "pigcap1")]},
+           freq_mhz="bench"), True),
+        ("pigcap on 145.750 with only 440.850 claimed", J("bad-pigcapclaim", {"do": "pluto", "args": [
+            "pigcap", "--hz", "145750000", "--gain", "-70"]}, freq_mhz=440.850), False),
+        ("pigcap on 145.750 above -30 dB", J("bad-pigcapgain", {"do": "pluto", "args": [
+            "pigcap", "--hz", "145750000", "--gain", "-20"]}, freq_mhz="bench"), False),
         ("Pluto relay with only 440.850 claimed", J("bad-relayclaim", {"do": "pluto", "args": [
             "relay", rwav, "--hz", "440850000", "--rx-hz", "145750000", "--gains=-60"]}, freq_mhz=440.850), False),
         ("Pluto relay above -30 dB", J("bad-relaygain", {"do": "pluto", "args": [

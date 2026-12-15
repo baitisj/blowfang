@@ -30,7 +30,7 @@ from the noncoherent likelihood log I0(2 sqrt(snr * e)), deinterleave, Viterbi, 
 
   python3 -m modem.pigfsk wav OUT.wav [--profile slow] [--text "..."|--hex ..] [--packets 1]
   python3 -m modem.pigfsk decode IN.wav [--profile slow] [--json OUT.json]
-  python3 -m modem.pigfsk ladder IN.wav PLAN.json [--json OUT.json]   (a pluto_bench relay run)
+  python3 -m modem.pigfsk cap K6LOG... [--profile fast] [--json OUT.json]  (a pigcap run's K6 lines)
 SPDX-License-Identifier: MIT
 """
 import argparse
@@ -302,6 +302,130 @@ def decode(x, profile="slow", fs=FS, max_cands=12, min_score=0.09):
     return found
 
 
+# ---- pigcap: the K6 records slots of the 16-FSK (c/k6/mod/chirpcap.c -D CAP_HZ), docs/pigfsk.md ----
+CAP_SLOT_S = 6.0                 # chirpcap's SLOT_MS
+CAP_LEAD_S = 2.0                 # its LEAD_MS: slot 0 starts this long after the cue (the opening ID) ends
+CAP_PRE = 1100                   # its PRE: samples before the ones it keeps
+CAP_BURST_S = 2.8                # symbols from each slot's start (the capture is about 0.14 to 2.14 s)
+CAP_STEPS = tuple(range(0, -48, -4))      # dB under the base gain; None: the Pluto silent
+CAP_ROUNDS = 3
+CAP_DEV = 2500.0                 # the data's deviation (the repeater's output carries no PL here)
+CAP_RAMP_S = 0.003
+
+
+def cap_plan(rounds=CAP_ROUNDS):
+    """-> [(slot, step dB or None)]: every step in turn and a silent slot, round after round"""
+    out = []
+    for _ in range(rounds):
+        for st in CAP_STEPS + (None,):
+            out.append((len(out), st))
+    return out
+
+
+def cap_symbols(slot, profile="fast"):
+    """the tones slot k sends: its own test packet's symbols from the start, as many as fit"""
+    n = int(CAP_BURST_S * FS / PROFILES[profile])
+    return symbols(test_payload(slot, profile))[:n]
+
+
+def cap_track(profile="fast", rounds=CAP_ROUNDS, fs=48000):
+    """-> track (Hz), level (linear against the base gain), segs [(t0 s, slot, step)], t = 0 at
+    slot 0's start; the Pluto silent outside the bursts"""
+    pl = cap_plan(rounds)
+    n_slot = int(round(CAP_SLOT_S * fs))
+    track = np.zeros(n_slot * len(pl))
+    level = np.zeros(len(track))
+    ramp = int(CAP_RAMP_S * fs)
+    segs = []
+    for k, st in pl:
+        a = k * n_slot
+        segs.append((a / fs, k, st))
+        if st is None:
+            continue
+        x = CAP_DEV * fsk_audio(cap_symbols(k, profile), profile, fs)
+        track[a:a + len(x)] = x
+        env = np.ones(len(x))
+        env[:ramp] = np.linspace(0, 1, ramp)
+        env[-ramp:] = np.linspace(1, 0, ramp)
+        level[a:a + len(x)] = 10 ** (st / 20) * env
+    return track, level, segs
+
+
+def cap_measure(x, fs, syms, profile="fast", t_burst=0.0, search_s=0.4):
+    """one capture (samples at fs, its first sample at t = 0) holding syms from t_burst (s, about):
+    the timing that fits the known tones best within +-search_s, then Es/N0 (dB) from the known
+    tones over each tone's own noise, and the symbol error rate of a plain tone-by-tone pick"""
+    T = PROFILES[profile] / FS
+    f = tones(profile)
+    x = np.asarray(x, float) - np.mean(x)
+    syms = np.asarray(syms)
+    ns = int(round(T * fs))
+    t = np.arange(ns) / fs
+    basis = np.exp(-2j * np.pi * np.outer(f, t))
+    best = None
+    for tau in np.arange(t_burst - search_s, t_burst + search_s + 1e-9, T / 8):
+        j0 = max(0, int(np.ceil(-tau / T - 1e-9)))
+        idx = [(j, int(round((tau + j * T) * fs))) for j in range(j0, len(syms))]
+        idx = [(j, i) for j, i in idx if 0 <= i and i + ns <= len(x)]
+        if len(idx) < 8:
+            continue
+        seg = np.stack([x[i:i + ns] for _, i in idx])
+        e = np.abs(seg @ basis.T) ** 2
+        tr = syms[[j for j, _ in idx]]
+        score = float(np.mean(e[np.arange(len(tr)), tr] / (e.sum(axis=1) + 1e-30)))
+        if best is None or score > best[0]:
+            best = (score, tau, e, tr)
+    if best is None:
+        return None
+    score, tau, e, tr = best
+    m = len(tr)
+    off = np.ones_like(e, bool)
+    off[np.arange(m), tr] = False
+    noise = np.array([e[off[:, k], k].mean() if off[:, k].any() else np.nan for k in range(M)])
+    noise = np.where(np.isfinite(noise), noise, np.nanmean(noise)) + 1e-30
+    en = e / noise
+    s = en[np.arange(m), tr] - 1.0
+    esn0 = float(np.mean(s))
+    ser = float(np.mean(np.argmax(en, axis=1) != tr))
+    return {"tau": round(float(tau), 4), "nsym": m, "score": round(score, 3),
+            "esn0_db": round(10 * np.log10(max(esn0, 1e-3)), 2), "ser": round(ser, 3)}
+
+
+def cap_report(caps, profile="fast", rounds=CAP_ROUNDS):
+    """chirpcap's captures (modem.chirp.captures) -> rows a slot and a summary a step"""
+    plan = dict(cap_plan(rounds))
+    rows = []
+    for c in caps:
+        k = c["slot"]
+        if k not in plan or not c.get("fs"):
+            continue
+        t_burst = -(CAP_PRE / c["fs"] + c.get("late", 0) / 1000.0)
+        r = cap_measure(c["x"], c["fs"], cap_symbols(k, profile), profile, t_burst)
+        row = {"slot": k, "step": plan[k], "rs_dbm": c["rs"], "rm_dbm": c["rm"], "fs": round(c["fs"], 1),
+               "short": c.get("short", 0)}
+        if r:
+            row.update(r)
+        rows.append(row)
+    steps = []
+    for st in CAP_STEPS + (None,):
+        rr = [r for r in rows if r["step"] == st and "esn0_db" in r]
+        if not rr:
+            continue
+        steps.append({"step": st, "n": len(rr),
+                      "rm_dbm": float(np.median([r["rm_dbm"] for r in rr])),
+                      "esn0_db": round(float(np.median([r["esn0_db"] for r in rr])), 2),
+                      "ser": round(float(np.mean([r["ser"] for r in rr])), 3)})
+    return {"profile": profile, "rows": rows, "steps": steps}
+
+
+def cap_table(rep):
+    out = [f"pigcap ({rep['profile']}): step, K6 RSSI mid-capture, Es/N0, symbol errors (slots)"]
+    for s in rep["steps"]:
+        st = "silent" if s["step"] is None else f"{s['step']:+d} dB"
+        out.append(f"  {st:>7}  {s['rm_dbm']:7.1f} dBm  {s['esn0_db']:6.1f} dB  {s['ser']:6.1%}  ({s['n']})")
+    return "\n".join(out)
+
+
 def report(found):
     return [{"start_s": round(r["start_s"], 3), "payload_hex": r["payload"].hex(),
              "payload": r["payload"].decode("ascii", "replace"), "snr_db": round(r["snr_db"], 1),
@@ -341,7 +465,25 @@ def main(argv=None):
     d.add_argument("wav")
     d.add_argument("--profile", default="slow", choices=sorted(PROFILES))
     d.add_argument("--json")
+    c = sub.add_parser("cap", help="pigcap: the K6's chirpcap lines (one log, or its parts) -> the report")
+    c.add_argument("logs", nargs="+")
+    c.add_argument("--profile", default="fast", choices=sorted(PROFILES))
+    c.add_argument("--rounds", type=int, default=CAP_ROUNDS)
+    c.add_argument("--json")
     a = ap.parse_args(argv)
+    if a.cmd == "cap":
+        from modem import chirp
+        lines = []
+        for p in a.logs:
+            with open(p, errors="replace") as f:
+                lines += chirp.say_lines(f.read())
+        _, caps = chirp.captures(lines)
+        rep = cap_report(caps, a.profile, a.rounds)
+        print(cap_table(rep))
+        if a.json:
+            with open(a.json, "w") as f:
+                json.dump(rep, f, indent=1)
+        return 0
     if a.cmd == "wav":
         if a.text or a.hex:
             pays = [payload_of(a.text, a.hex)] * a.packets

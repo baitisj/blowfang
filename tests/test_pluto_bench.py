@@ -665,3 +665,36 @@ def test_relay_hears_and_decodes_the_repeater(tmp_path, monkeypatch):
         assert (tmp_path / s["wav"]).exists()
     assert not list(tmp_path.glob("*.cs16"))
     assert calls[-2:] == [("tx", False), ("park",)]
+
+
+def test_pigcap_plan_matches_the_module_grid():
+    """the cue ID, the lead silent, then chirpcap's 39 slots (-D SLOTS=39), the closing ID"""
+    from modem import pigfsk
+    full, lev, s0, segs = pl.pigcap_plan()
+    ident = pl.id_track()
+    assert len(full) == len(lev) and len(segs) == 39
+    assert np.all(lev[:len(ident)] == pl.PIGCAP_CUE_LEVEL) and np.all(lev[-len(ident):] == pl.PIGCAP_CUE_LEVEL)
+    a = int(round(s0 * pl.FS_TRACK))
+    assert np.all(lev[len(ident):a] == 0) and abs(s0 - len(ident) / pl.FS_TRACK - pigfsk.CAP_LEAD_S) < 1e-9
+    assert lev[a + 1000] == 1.0 and lev.max() <= pl.PIGCAP_CUE_LEVEL
+    assert len(full) / pl.FS_TRACK < 300
+
+
+def test_pigcap_read_leaves_parts_and_a_report(tmp_path, capsys):
+    log = tmp_path / "k6mod.log"
+    log.write_text("K6 MOD say chirp start sel=1 30=bff1\nK6 MOD say chirp ready\nK6 MOD say chirp cue t=0001\n"
+                   "K6 MOD say chirp s 00 g=00 n=0030 t=0006 rs=7e rm=5c over=0000 at=0003\n"
+                   "K6 MOD say c 00 0000 " + "00" * 24 + "\nK6 MOD say chirp done n=01\n")
+    pl.pigcap_read(str(log), str(tmp_path / "pigcap1"), "fast", None, wait_s=1.0)
+    assert (tmp_path / "pigcap1-00.txt").read_text().startswith("K6 MOD say chirp start")
+    rep = json.load(open(tmp_path / "pigcap1.json"))
+    assert rep["rows"][0]["slot"] == 0 and rep["rows"][0]["step"] == 0 and rep["rows"][0]["rm_dbm"] == -92
+    assert "pigcap (fast)" in capsys.readouterr().out
+
+
+def test_pigcap_stays_inside_the_standing_2m_channel_rules():
+    with pytest.raises(SystemExit):                        # above the standing channel's -30 dB
+        pl.main(["pigcap", "--hz", "145750000", "--gain", "-20", "--rf-off"])
+    with pytest.raises(SystemExit):                        # 2 m off the standing channel
+        pl.main(["pigcap", "--hz", "146520000", "--gain", "-70", "--rf-off"])
+    assert pl.check_tx(145_750_000, 0, -70.0, pl.SWEEP_IF) == 145_500_000

@@ -104,3 +104,36 @@ A runner job using it claims the whole bench (`"freq_mhz": "bench"`). Pluto gain
 -55 dBm into its antenna, so the path loss to the repeater, not the Pluto, decides what a gain
 means at the repeater's input; the run reads the gain where the repeater stops relaying and the
 gain where pigfsk stops decoding, and the difference between them is the answer.
+
+First run (2026-12-15, `pig2-relay`, the repeater's squelch at 1): at Pluto gains -30, -35 and
+-40 the repeater relayed and one packet decoded each time (SNR 19, 18 and 14 dB on the Pluto's
+own receiver, which sits a few metres from the repeater); at -45 it relayed only part of the
+send and nothing decoded; below that it stayed shut. The 16-FSK passes the real repeater's
+audio chain whole; the repeater's own squelch, not the mode, ends the uplink.
+
+## Bench: the repeater's 2 m output into the K6 (pigcap)
+
+The use case puts the PigAlarm's relay radio and the repeater side by side, so the weak link is
+the repeater's 2 m output to a K6 carried around far away. pigcap plays the repeater on the
+standing 2 m channel (145.750 MHz, gain -30 dB at most, the whole bench claimed) at stepped low
+levels straight into the K6, and the K6's own FM receiver records what it hears:
+
+- the K6 runs `c/k6/mod/chirpcap.c` built with `-D CAP_HZ=145750000 -D SLOTS=39`: it tunes to
+  145.750 (wide), waits for the Pluto's opening ID as its cue, then keeps about 2 s of audio
+  from each 6 s slot and dumps it as text lines, with the RSSI at the start and middle;
+- `pluto_bench.py pigcap --hz 145750000 --follow K6LOG --gain G --out P` sends, once the module
+  says "chirp ready", the ID, 2 s of nothing, then a burst of `modem/pigfsk.py` 16-FSK tones
+  (each slot's own known test symbols, 2,500 Hz deviation, no PL: the repeater strips it) in
+  each slot at 0, -4, ... -44 dB under G and a silent slot, three rounds, then the closing ID;
+- `pigfsk.cap_report` finds each burst's timing from the known tones and reads Es/N0 and the
+  symbol error rate of a plain tone pick, a slot and a step, beside the K6's RSSI in dBm.
+
+The repeater model says a fast packet decodes while a 2 s window's tone-pick error rate stays
+under about 37% (Es/N0 above about 5.7 dB); slow under about 20% at half the rate (7.6 dB, but
+twice the energy a symbol). So the step where the error rate crosses those lines, read against
+the K6's RSSI, is the downlink's edge in dBm.
+
+```
+{"do": "mod.run", "radio": "k6", "args": ["chirpcap", "CAP_HZ=145750000", "SLOTS=39"], "seconds": 600, "background": true}
+{"do": "pluto", "args": ["pigcap", "--hz", "145750000", "--gain", "-70", "--follow", "run:k6mod.log", "--out", "run:pigcap1"]}
+```
