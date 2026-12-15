@@ -1,0 +1,138 @@
+2026-12-15T13:17:29Z job pigafsk-p4-1 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737 at 29cf29bc5737dc7f0b9962fb020b4c8d8e227632, module sources /home/baitisj/blowfang-work/worktrees/src-f981ab469fde at f981ab469fdee1eda16d11137d0b1301001250fd
+2026-12-15T13:17:29Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T13:17:29Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=091 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=45240047 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T13:17:29Z   {
+2026-12-15T13:17:29Z    "bat": "740",
+2026-12-15T13:17:29Z    "batt_mv": 8047,
+2026-12-15T13:17:29Z    "batt_n8": 185,
+2026-12-15T13:17:29Z    "batt_raw": 740,
+2026-12-15T13:17:29Z    "bop": "245",
+2026-12-15T13:17:29Z    "build": 10,
+2026-12-15T13:17:29Z    "bus": "0A",
+2026-12-15T13:17:29Z    "cal": "1",
+2026-12-15T13:17:29Z    "dbm_est": -102,
+2026-12-15T13:17:29Z    "hz": "440850000",
+2026-12-15T13:17:29Z    "icrc": "5607",
+2026-12-15T13:17:29Z    "key": "FF",
+2026-12-15T13:17:29Z    "keys": "none",
+2026-12-15T13:17:29Z    "lcdfault": "0",
+2026-12-15T13:17:29Z    "lv": "091",
+2026-12-15T13:17:29Z    "mod": "2",
+2026-12-15T13:17:29Z    "mon": "0",
+2026-12-15T13:17:29Z    "ms": "45240047",
+2026-12-15T13:17:29Z    "mv": "8047",
+2026-12-15T13:17:29Z    "nor": "C46015",
+2026-12-15T13:17:29Z    "pa_most": 180,
+2026-12-15T13:17:29Z    "pam": "B4",
+2026-12-15T13:17:29Z    "ptt": "0",
+2026-12-15T13:17:29Z    "r30": "BFF1",
+2026-12-15T13:17:29Z    "rf": "4829",
+2026-12-15T13:17:29Z    "rf_chip_ok": true,
+2026-12-15T13:17:29Z    "spi": "41BB07FF",
+2026-12-15T13:17:29Z    "spi_id": "83760F",
+2026-12-15T13:17:29Z    "sq": "0",
+2026-12-15T13:17:29Z    "tkf": "0",
+2026-12-15T13:17:29Z    "tune": "1",
+2026-12-15T13:17:29Z    "tx_power_ok": 1,
+2026-12-15T13:17:29Z    "wd": "1C"
+2026-12-15T13:17:29Z   }
+2026-12-15T13:17:29Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=091 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=45240047 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T13:17:29Z step 1 (mini.system) rc=0
+2026-12-15T13:17:29Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f981ab469fde/c/k6/mod/pigrx.c -D PIG_AFSK=1 -D PIG_SECONDS=540 -D PIG_BENCH_QUIET_S=20 --log /home/baitisj/blowfang-work/runs/queue/pigafsk-p4-1/k6mod.log --seconds 600
+2026-12-15T13:17:31Z step 2 (mod.run) rc=0
+2026-12-15T13:17:31Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-p4-1/k6mod.log
+2026-12-15T13:17:31Z step 3 (wait) rc=0
+2026-12-15T13:17:31Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pigafsk-p4-1/pignus-afsk.m5u 440
+2026-12-15T13:17:33Z step 4 (mini.system) rc=0
+2026-12-15T13:18:24Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-p4-1/mini-system.out
+2026-12-15T13:18:24Z step 5 (wait) rc=0
+2026-12-15T13:18:24Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/pigafsk-p4-1 --seconds 110 --no-reset
+x_ce_len=0 own_addr_type=0
+I (17399401) NimBLE: 
+ce_len=0 ma_API: esp_wifi_remote_connect
+W (47367) wifi_mgr: Wi-Fi disconnected, retrying...
+I (47367) H_API: esp_wifi_remote_connect
+W (52190) wifi_mgr: Wi-Fi disconnected, retrying...
+I (52190) H_API: esp_wifi_remote_connect
+W (57013) wifi_mgr: Wi-Fi disconnecx_ce_len=0 own_addr_type=0
+I (17399401) NimBLE: 
+I (17399990) ble_nus: Connected (conn_handle=0), discovering NUS service...
+I (17399990) NimBLE: GATT procedure initiated: discover service by uuid; uuid=
+I (17399992) NimBLE: 6e400001-b5a3-f393-e0a9-e50e24dcca9e
+I (17399998) NimBLE: 
+I (17400140) ble_nus: Found NUS service (handles 1..6), discovering chars...
+I (17400140) NimBLE: GATT procedure initiated: discover all characteristics; 
+I (17400142) NimBLE: start_handle=1 end_handle=6
+I (17400290) ble_nus: Discovered NUS RX char (handle=3, props=0x0C)
+I (17400790) ble_nus: NUS link ready
+I (17400790) NimBLE: GAP procedure initiated: 
+I (17400790) NimBLE: connection parameter update; conn_handle=0 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=500 min_ce_len=0 max_ce_len=0
+I (17400800) NimBLE: 
+I (17400803) NimBLE: GATT procedure initiated: write no rsp; 
+I (17400807) NimBLE: att_handle=3 len=20
+I (17400811) NimBLE: GATT procedure initiated: write no rsp; 
+I (17400816) NimBLE: att_handle=3 len=4
+I (17400820) alert_mgr: Heartbeat -> BLE: HB TEMP=12.24 U=F R=900
+I (17401154) NimBLE: GATT procedure initiated: write no rsp; 
+I (17401154) NimBLE: att_handle=3 len=20
+I (17401155) NimBLE: GATT procedure initiated: write no rsp; 
+I (17401158) NimBLE: att_handle=3 len=4
+I (17401162) alert_mgr: Heartbeat -> BLE: HB TEMP=12.24 U=F R=900
+W (17402364) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17402364) H_API: esp_wifi_remote_connect
+W (17407189) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17407189) H_API: esp_wifi_remote_connect
+W (17412013) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17412013) H_API: esp_wifi_remote_connect
+W (17416837) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17416837) H_API: esp_wifi_remote_connect
+W (17421662) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17421662) H_API: esp_wifi_remote_connect
+W (17426486) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17426486) H_API: esp_wifi_remote_connect
+W (17431310) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17431310) H_API: esp_wifi_remote_connect
+W (17436135) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17436135) H_API: esp_wifi_remote_connect
+W (17440959) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17440959) H_API: esp_wifi_remote_connect
+W (17445784) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17445784) H_API: esp_wifi_remote_connect
+W (17450608) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17450608) H_API: esp_wifi_remote_connect
+W (17455433) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17455433) H_API: esp_wifi_remote_connect
+W (17460257) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17460257) H_API: esp_wifi_remote_connect
+I (17461154) NimBLE: GATT procedure initiated: write no rsp; 
+I (17461154) NimBLE: att_handle=3 len=20
+I (17461155) NimBLE: GATT procedure initiated: write no rsp; 
+I (17461158) NimBLE: att_handle=3 len=4
+I (17461162) alert_mgr: Heartbeat -> BLE: HB TEMP=12.24 U=F R=900
+W (17465082) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17465082) H_API: esp_wifi_remote_connect
+W (17469906) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17469906) H_API: esp_wifi_remote_connect
+W (17474730) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17474730) H_API: esp_wifi_remote_connect
+W (17479555) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17479555) H_API: esp_wifi_remote_connect
+W (17484379) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17484379) H_API: esp_wifi_remote_connect
+W (17489203) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17489203) H_API: esp_wifi_remote_connect
+W (17494027) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17494028) H_API: esp_wifi_remote_connect
+W (17498852) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17498852) H_API: esp_wifi_remote_connect
+W (17503678) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17503678) H_API: esp_wifi_remote_connect
+W (17508503) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17508503) H_API: esp_wifi_remote_connect
+console: 4315 bytes, 82 lines in 110 s
+2026-12-15T13:20:14Z step 6 (esp32.console) rc=0
+2026-12-15T13:25:25Z seen /MODULE END/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-p4-1/mini-system.out
+2026-12-15T13:25:25Z step 7 (wait) rc=0
+2026-12-15T13:26:31Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pigafsk-p4-1/k6mod.log
+2026-12-15T13:26:31Z step 8 (wait) rc=0
+2026-12-15T13:26:31Z job pigafsk-p4-1 done

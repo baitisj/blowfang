@@ -1,0 +1,93 @@
+x_ce_len=0 own_addr_type=0
+I (17399401) NimBLE: 
+
+ce_len=0 ma_API: esp_wifi_remote_connect
+W (47367) wifi_mgr: Wi-Fi disconnected, retrying...
+I (47367) H_API: esp_wifi_remote_connect
+W (52190) wifi_mgr: Wi-Fi disconnected, retrying...
+I (52190) H_API: esp_wifi_remote_connect
+W (57013) wifi_mgr: Wi-Fi disconnecx_ce_len=0 own_addr_type=0
+I (17399401) NimBLE: 
+
+I (17399990) ble_nus: Connected (conn_handle=0), discovering NUS service...
+I (17399990) NimBLE: GATT procedure initiated: discover service by uuid; uuid=
+I (17399992) NimBLE: 6e400001-b5a3-f393-e0a9-e50e24dcca9e
+I (17399998) NimBLE: 
+
+I (17400140) ble_nus: Found NUS service (handles 1..6), discovering chars...
+I (17400140) NimBLE: GATT procedure initiated: discover all characteristics; 
+I (17400142) NimBLE: start_handle=1 end_handle=6
+
+I (17400290) ble_nus: Discovered NUS RX char (handle=3, props=0x0C)
+I (17400790) ble_nus: NUS link ready
+I (17400790) NimBLE: GAP procedure initiated: 
+I (17400790) NimBLE: connection parameter update; conn_handle=0 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=500 min_ce_len=0 max_ce_len=0
+I (17400800) NimBLE: 
+
+I (17400803) NimBLE: GATT procedure initiated: write no rsp; 
+I (17400807) NimBLE: att_handle=3 len=20
+
+I (17400811) NimBLE: GATT procedure initiated: write no rsp; 
+I (17400816) NimBLE: att_handle=3 len=4
+
+I (17400820) alert_mgr: Heartbeat -> BLE: HB TEMP=12.24 U=F R=900
+I (17401154) NimBLE: GATT procedure initiated: write no rsp; 
+I (17401154) NimBLE: att_handle=3 len=20
+
+I (17401155) NimBLE: GATT procedure initiated: write no rsp; 
+I (17401158) NimBLE: att_handle=3 len=4
+
+I (17401162) alert_mgr: Heartbeat -> BLE: HB TEMP=12.24 U=F R=900
+W (17402364) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17402364) H_API: esp_wifi_remote_connect
+W (17407189) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17407189) H_API: esp_wifi_remote_connect
+W (17412013) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17412013) H_API: esp_wifi_remote_connect
+W (17416837) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17416837) H_API: esp_wifi_remote_connect
+W (17421662) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17421662) H_API: esp_wifi_remote_connect
+W (17426486) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17426486) H_API: esp_wifi_remote_connect
+W (17431310) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17431310) H_API: esp_wifi_remote_connect
+W (17436135) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17436135) H_API: esp_wifi_remote_connect
+W (17440959) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17440959) H_API: esp_wifi_remote_connect
+W (17445784) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17445784) H_API: esp_wifi_remote_connect
+W (17450608) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17450608) H_API: esp_wifi_remote_connect
+W (17455433) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17455433) H_API: esp_wifi_remote_connect
+W (17460257) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17460257) H_API: esp_wifi_remote_connect
+I (17461154) NimBLE: GATT procedure initiated: write no rsp; 
+I (17461154) NimBLE: att_handle=3 len=20
+
+I (17461155) NimBLE: GATT procedure initiated: write no rsp; 
+I (17461158) NimBLE: att_handle=3 len=4
+
+I (17461162) alert_mgr: Heartbeat -> BLE: HB TEMP=12.24 U=F R=900
+W (17465082) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17465082) H_API: esp_wifi_remote_connect
+W (17469906) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17469906) H_API: esp_wifi_remote_connect
+W (17474730) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17474730) H_API: esp_wifi_remote_connect
+W (17479555) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17479555) H_API: esp_wifi_remote_connect
+W (17484379) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17484379) H_API: esp_wifi_remote_connect
+W (17489203) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17489203) H_API: esp_wifi_remote_connect
+W (17494027) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17494028) H_API: esp_wifi_remote_connect
+W (17498852) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17498852) H_API: esp_wifi_remote_connect
+W (17503678) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17503678) H_API: esp_wifi_remote_connect
+W (17508503) wifi_mgr: Wi-Fi disconnected, retrying...
+I (17508503) H_API: esp_wifi_remote_connect

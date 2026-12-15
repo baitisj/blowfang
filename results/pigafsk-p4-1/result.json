@@ -1,12 +1,91 @@
 {
  "id": "pigafsk-p4-1",
- "status": "running",
- "since": "2026-12-15T13:17:20Z",
+ "who": "pignus",
+ "started": "2026-12-15T13:17:29Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T13:17:29Z",
+   "ended": "2026-12-15T13:17:29Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-15T13:17:29Z",
+   "ended": "2026-12-15T13:17:31Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T13:17:31Z",
+   "ended": "2026-12-15T13:17:31Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-15T13:17:31Z",
+   "ended": "2026-12-15T13:17:33Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-15T13:17:33Z",
+   "ended": "2026-12-15T13:18:24Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "esp32.console",
+   "started": "2026-12-15T13:18:24Z",
+   "ended": "2026-12-15T13:20:14Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-15T13:20:14Z",
+   "ended": "2026-12-15T13:25:25Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-15T13:25:25Z",
+   "ended": "2026-12-15T13:26:31Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-29cf29bc5737",
+ "head": "29cf29bc5737dc7f0b9962fb020b4c8d8e227632",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-f981ab469fde",
+ "sources_head": "f981ab469fdee1eda16d11137d0b1301001250fd",
+ "ended": "2026-12-15T13:26:31Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
+   "bars": 4
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d0cbac064a020676ad9c2fae28de8f9e27bba1d2",
   "path": "jobs/pigafsk-p4-1"
  },
  "runner_commit": "29cf29bc5737dc7f0b9962fb020b4c8d8e227632",
- "updated": "2026-12-15T13:17:20Z"
+ "updated": "2026-12-15T13:26:42Z"
 }

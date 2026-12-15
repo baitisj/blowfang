@@ -1,0 +1,13 @@
+  K6: K6 MOD say H 144.000 99528 -69 a2811
+  K6: K6 MOD say T 144.000 n1 t100 -69 d0 s
+  K6: K6 MOD say Z sw=53 bins=45580 ms=101525 bps=448 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=53 bins=45580 ms=101525
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=99 hi=-69 lo=-69 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (8684 B image, serial 1797340650); reading its lines for 600 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797340650 code=8660 B at 0x20001094 stack=2972 B scratch=8004 B
+  K6: K6 MOD say pig start hz=145750000 baud=1200 afsk
+  K6: K6 MOD say pig end rx=00 rings=00 bad=03
+  K6: K6 MOD ret=0 (0x0) in 540014 ms stack_free=516 B
