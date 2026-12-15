@@ -1,0 +1,15 @@
+{
+ "id": "pignus-hb-1",
+ "status": "refused",
+ "reason": "step 2 (mod.run): seconds 1-600 (how long to wait for the module's return)",
+ "problems": [
+  "step 2 (mod.run): seconds 1-600 (how long to wait for the module's return)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "90a3e436abe19a76ec444c3e109fac34c60082a3",
+  "path": "jobs/pignus-hb-1"
+ },
+ "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "updated": "2026-12-15T07:05:25Z"
+}
