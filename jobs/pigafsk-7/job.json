@@ -1,0 +1,79 @@
+{
+ "id": "pigafsk-7",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 14,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pigafsk.m5u",
+   "sha256": "2a4b9c50a8859b5ab4b543c97a4c8c41b97636e766b293b1b91f39396f2b5e1f",
+   "seconds": 240,
+   "timeout": 520,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "pig start",
+   "seconds": 420
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:m440.wav",
+    "--hz",
+    "440850000",
+    "--seconds",
+    "60",
+    "--wav-only",
+    "--wav-rate",
+    "48000"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:r145.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "60",
+    "--gain",
+    "10",
+    "--wav-only",
+    "--wav-rate",
+    "48000"
+   ]
+  },
+  {
+   "do": "decode",
+   "args": [
+    "afsk",
+    "run:m440.wav",
+    "run:m440-afsk.json"
+   ]
+  },
+  {
+   "do": "decode",
+   "args": [
+    "afsk",
+    "run:r145.wav",
+    "run:r145-afsk.json"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "MODULE END",
+   "seconds": 300
+  }
+ ]
+}
