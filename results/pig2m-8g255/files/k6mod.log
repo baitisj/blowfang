@@ -1,0 +1,58 @@
+09:55:03Z K6 CABLE run
+09:55:03Z K6 MOD run serial=1797328503 code=6612 B at 0x20001094 stack=2972 B scratch=10052 B
+09:55:03Z K6 MOD say aprs start hz=145750000 fsk=233 sync=240 plain set=gain2m
+09:55:40Z K6 MOD say f AG7EW-1 n=52 h=0 ts=09:22:23h
+09:55:40Z K6 MOD say clk --:--:-- w=4000 v=1
+09:55:41Z K6 MOD say y 1 t=36488 w=197 ok=1 d=1 s=0 k=1376 r=-61 q=-4
+09:55:42Z K6 MOD say y 2 t=37724 w=183 ok=0 d=1 s=0 k=1376 r=-61 q=-2
+09:55:43Z K6 MOD say y 3 t=38938 w=203 ok=0 d=1 s=0 k=1376 r=-61 q=-2
+09:55:44Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:27h
+09:55:44Z K6 MOD say clk 09:22:27.854 w=3695 v=2
+09:55:44Z K6 MOD say y 4 t=40200 w=201 ok=1 d=1 s=0 k=1368 r=-61 q=-2
+09:55:46Z K6 MOD say y 5 t=41400 w=219 ok=0 d=1 s=0 k=1368 r=-61 q=-2
+09:55:47Z K6 MOD say y 6 t=42647 w=242 ok=0 d=1 s=0 k=1368 r=-61 q=2
+09:55:48Z K6 MOD say y 7 t=43864 w=227 ok=0 d=1 s=0 k=1368 r=-61 q=-2
+09:55:49Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:31h
+09:55:49Z K6 MOD say clk 09:22:32.476 w=3378 v=2
+09:55:49Z K6 MOD say y 8 t=45100 w=219 ok=1 d=1 s=0 k=1366 r=-61 q=-4
+09:56:04Z K6 MOD say m 1 rssi=-103 pk=-61 pre=8 ok=3
+09:56:12Z K6 MOD say y 9 t=68009 w=183 ok=0 d=1 s=0 k=1366 r=-61 q=-2
+09:56:13Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:24h
+09:56:13Z K6 MOD say clk --:--:-- w=4000 v=1
+09:56:13Z K6 MOD say y 10 t=69243 w=195 ok=1 d=1 s=0 k=1365 r=-61 q=0
+09:56:15Z K6 MOD say y 11 t=70479 w=193 ok=0 d=0 s=0 k=1365 r=-61 q=0
+09:56:16Z K6 MOD say y 12 t=71706 w=182 ok=0 d=0 s=0 k=1365 r=-61 q=-2
+09:56:17Z K6 MOD say y 13 t=72915 w=236 ok=0 d=0 s=0 k=1365 r=-61 q=0
+09:56:18Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:29h
+09:56:18Z K6 MOD say clk --:--:-- w=4000 v=1
+09:56:18Z K6 MOD say y 14 t=74166 w=199 ok=1 d=0 s=0 k=1365 r=-61 q=-2
+09:56:19Z K6 MOD say y 15 t=75419 w=180 ok=0 d=0 s=0 k=1365 r=-61 q=-2
+09:56:21Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:31h
+09:56:21Z K6 MOD say clk --:--:-- w=4000 v=1
+09:56:21Z K6 MOD say y 16 t=76611 w=197 ok=1 d=0 s=0 k=1365 r=-61 q=0
+09:56:43Z K6 MOD say f AG7EW-1 n=52 h=0 ts=09:22:23h
+09:56:44Z K6 MOD say y 17 t=99534 w=230 ok=1 d=1 s=0 k=1371 r=-61 q=-2
+09:56:45Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:24h
+09:56:45Z K6 MOD say clk --:--:-- w=4000 v=1
+09:56:46Z K6 MOD say f AG7EW-1 n=52 h=0 ts=09:22:25h
+09:56:46Z K6 MOD say clk 09:22:26.090 w=3770 v=2
+09:56:46Z K6 MOD say y 18 t=100745 w=583 ok=2 d=0 s=0 k=1371 r=-61 q=2
+09:56:47Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:27h
+09:56:47Z K6 MOD say clk 09:22:27.854 w=3233 v=2
+09:56:47Z K6 MOD say y 19 t=103208 w=184 ok=1 d=0 s=0 k=1371 r=-61 q=0
+09:56:48Z K6 MOD say f AG7EW-1 n=52 h=0 ts=09:22:28h
+09:56:48Z K6 MOD say clk 09:22:29.087 w=3774 v=2
+09:56:49Z K6 MOD say y 20 t=104463 w=207 ok=1 d=0 s=0 k=1371 r=-61 q=-2
+09:56:50Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:29h
+09:56:50Z K6 MOD say clk 09:22:30.093 w=3761 v=2
+09:56:50Z K6 MOD say y 21 t=105671 w=252 ok=1 d=0 s=0 k=1371 r=-61 q=0
+09:56:51Z K6 MOD say f AG7EW-1 n=52 h=0 ts=09:22:30h
+09:56:51Z K6 MOD say clk 09:22:31.095 w=3765 v=2
+09:56:51Z K6 MOD say y 22 t=106914 w=205 ok=1 d=0 s=0 k=1371 r=-61 q=-2
+09:56:52Z K6 MOD say f AG7EW-2 n=51 h=0 ts=09:22:31h
+09:56:52Z K6 MOD say clk 09:22:32.077 w=3777 v=2
+09:56:52Z K6 MOD say y 23 t=108136 w=189 ok=1 d=0 s=0 k=1371 r=-61 q=-2
+09:57:05Z K6 MOD say m 2 rssi=-103 pk=-61 pre=23 ok=14
+09:57:33Z K6 MOD say aprs fsk ms=150040 key=0 pre=23 fake=44 inv=0
+09:57:33Z K6 MOD say aprs end ok=14 bad=12 ts=13 v=2 utc=09:23:13.365 lost=0
+09:57:33Z K6 MOD ret=2 (0x2) in 150042 ms stack_free=516 B

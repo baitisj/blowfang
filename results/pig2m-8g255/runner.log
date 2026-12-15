@@ -1,0 +1,28 @@
+2026-12-15T09:55:02Z job pig2m-8g255 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c at 9096d91e7f5c5a3ab4bffeac7b45341abe7f4c44, module sources /home/baitisj/blowfang-work/worktrees/src-fa5de5b2f5e8 at fa5de5b2f5e804ff6f1b08f7ffd64e553c3c5e4a
+2026-12-15T09:55:02Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-fa5de5b2f5e8/c/k6/mod/aprsgain2m.c -D RUN_MS=150000 -D DF_GAIN=255 --log /home/baitisj/blowfang-work/runs/queue/pig2m-8g255/k6mod.log --seconds 200
+2026-12-15T09:55:04Z step 1 (mod.run) rc=0
+2026-12-15T09:55:34Z step 2 (wait) rc=0
+2026-12-15T09:55:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-8g255/aprs12.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send aprs12.wav: 22.2 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:55:35Z
+end 09:55:57Z: 22.2 s of signal in 22.0 s (kept up)
+2026-12-15T09:55:58Z step 3 (pluto) rc=0
+2026-12-15T09:56:06Z step 4 (wait) rc=0
+2026-12-15T09:56:06Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-8g255/aprs12.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send aprs12.wav: 22.2 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:56:07Z
+end 09:56:29Z: 22.2 s of signal in 22.0 s (kept up)
+2026-12-15T09:56:29Z step 5 (pluto) rc=0
+2026-12-15T09:56:37Z step 6 (wait) rc=0
+2026-12-15T09:56:37Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c/tools/pluto_bench.py --as pignus send /home/baitisj/blowfang-work/runs/inbox/pig2m-8g255/aprs12.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.900 of full scale -> 3599 Hz before pre-emphasis
+send aprs12.wav: 22.2 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 09:56:38Z
+end 09:57:00Z: 22.2 s of signal in 22.0 s (kept up)
+2026-12-15T09:57:01Z step 7 (pluto) rc=0
+2026-12-15T09:57:09Z step 8 (wait) rc=0
+2026-12-15T09:57:34Z seen /MOD ret=/ in /home/baitisj/blowfang-work/runs/queue/pig2m-8g255/k6mod.log
+2026-12-15T09:57:34Z step 9 (wait) rc=0
+2026-12-15T09:57:34Z job pig2m-8g255 done
