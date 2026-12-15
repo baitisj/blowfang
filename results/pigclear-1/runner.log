@@ -1,0 +1,8 @@
+2026-12-15T20:12:28Z job pigclear-1 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-88d6b8ae0426 at 88d6b8ae042695a0df23ded87195a7dacc83f146
+2026-12-15T20:12:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-88d6b8ae0426/tools/pluto_bench.py --as pigstay send /home/baitisj/blowfang-work/runs/inbox/pigclear-1/clear.wav --hz 440850000 --dev 4000 --gain -30
+send: wav peak 0.930 of full scale -> 3719 Hz before pre-emphasis
+send clear.wav: 13.3 s on 440850000 Hz (LO 440850000.0), gain -30.0 dB, rate 2400000, RF on
+start 20:12:29Z
+end 20:12:42Z: 13.3 s of signal in 13.2 s (kept up)
+2026-12-15T20:12:42Z step 1 (pluto) rc=0
+2026-12-15T20:12:42Z job pigclear-1 done
