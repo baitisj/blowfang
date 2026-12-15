@@ -1,12 +1,12 @@
 {
  "id": "p4-bme-4",
- "status": "queued",
- "queued": "2026-12-15T08:14:06Z",
+ "status": "running",
+ "since": "2026-12-15T08:14:13Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "985a20f9d3de41f767462d4d9b2794d126dd563c",
   "path": "jobs/p4-bme-4"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T08:14:06Z"
+ "updated": "2026-12-15T08:14:13Z"
 }
