@@ -127,12 +127,11 @@ static void pr_init(pr_t *s, uint32_t n, uint32_t fs) {
     static const uint8_t G[3] = {0133, 0171, 0165};
     uint32_t j, o = 0;
     for (j = 0; j < 3; j++) {
-      uint32_t v = r & G[j], p = 0;
-      while (v) {
-        p ^= v & 1u;
-        v >>= 1;
-      }
-      o |= p << j;
+      uint32_t v = r & G[j];               /* parity by folding (a bit loop can become __popcountsi2) */
+      v ^= v >> 4;
+      v ^= v >> 2;
+      v ^= v >> 1;
+      o |= (v & 1u) << j;
     }
     s->out_tab[r] = (uint8_t)o;
   }
@@ -142,10 +141,24 @@ static void pr_init(pr_t *s, uint32_t n, uint32_t fs) {
 static uint8_t pr_log(uint32_t a) {
   uint32_t e = 0, t = a;
   if (a < 2) return 0;
-  while (t >> 1) {
-    t >>= 1;
-    e++;
+  /* the leading one by halves (a shift loop becomes __clzsi2 in some clangs: no runtime here) */
+  if (t >> 16) {
+    t >>= 16;
+    e += 16;
   }
+  if (t >> 8) {
+    t >>= 8;
+    e += 8;
+  }
+  if (t >> 4) {
+    t >>= 4;
+    e += 4;
+  }
+  if (t >> 2) {
+    t >>= 2;
+    e += 2;
+  }
+  if (t >> 1) e++;
   /* the 4 bits under the leading one */
   t = e >= 4 ? (a >> (e - 4)) & 15u : (a << (4 - e)) & 15u;
   return (uint8_t)(8u * e + PR_LOGF[t]);
