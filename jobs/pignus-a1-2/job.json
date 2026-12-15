@@ -1,0 +1,89 @@
+{
+ "id": "pignus-a1-2",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 25,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "tnc",
+    "--kiss-port",
+    "8132",
+    "--cmd-port",
+    "8332",
+    "--baud",
+    "1200",
+    "--gain",
+    "-30",
+    "--rx-gain",
+    "20",
+    "--minutes",
+    "10",
+    "--out",
+    "pluto-tnc.json",
+    "--heard",
+    "run:heard.jsonl"
+   ],
+   "background": true
+  },
+  {
+   "do": "ble.kiss",
+   "args": [
+    "link",
+    "run:ble.json",
+    "--service",
+    "nus",
+    "--addr",
+    "C2:46:4E:55:53:02",
+    "--frames",
+    "2",
+    "--every",
+    "20",
+    "--text",
+    "ALERT TEMP=1.%02d THRESH=2.00",
+    "--expect",
+    "TX OK q=%02d",
+    "--after",
+    "30",
+    "--seconds",
+    "120",
+    "--start-file",
+    "mini-system.out",
+    "--start-pattern",
+    "pig start",
+    "--start-wait",
+    "360"
+   ],
+   "background": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pignus-a1.m5u",
+   "sha256": "5638419b7d215b0a48ee650bc73a6a486f81fd49bdf83d8bd395faad9f71607b",
+   "seconds": 180,
+   "timeout": 540
+  },
+  {
+   "do": "wait",
+   "file": "ble.json",
+   "pattern": "\"pass\": true",
+   "seconds": 30
+  },
+  {
+   "do": "wait",
+   "file": "heard.jsonl",
+   "pattern": "50494720414c4552542054454d503d312e3031",
+   "seconds": 20
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
