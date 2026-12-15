@@ -1,0 +1,15 @@
+{
+ "id": "pigrx-1200-b2",
+ "status": "refused",
+ "reason": "step 1 (mod.run): 'PIG_ARM_DTMF=-1': NAME=number or NAME=n1,n2,... (hex or decimal)",
+ "problems": [
+  "step 1 (mod.run): 'PIG_ARM_DTMF=-1': NAME=number or NAME=n1,n2,... (hex or decimal)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "45cf41fa490cb570eee5209e6767e7bbdb2be3b6",
+  "path": "jobs/pigrx-1200-b2"
+ },
+ "runner_commit": "1c20fb2f4e5a2e5222b325dc350c0824ba5bf17a",
+ "updated": "2026-12-15T03:52:06Z"
+}
