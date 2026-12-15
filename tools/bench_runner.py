@@ -498,6 +498,7 @@ PLUTO_SUBS = (
     "adv",
     "fstv",
     "datv",
+    "relay",
 )
 PLUTO_TX = (
     "send",
@@ -512,7 +513,15 @@ PLUTO_TX = (
     "adv",
     "fstv",
     "datv",
+    "relay",
 )
+RELAY_PROFILES = (
+    "fast",
+    "slow",
+    "slower",
+)
+RELAY_GAINS_MAX = 24                        # pluto_bench relay: sends in one step
+RELAY_SEND_EXTRA_S = 13                     # each send's two IDs, the RX before and after, the decode
 ADV_MAX_S = 150                             # pluto_bench adv: one transmission at most this long
 FSTV_MAX_S = 140                            # pluto_bench fstv --seconds: the picture, the two IDs besides
 FSTV_AMP_MAX = 0.9                          # pluto_bench fstv --amp: of the DAC's full scale (over 0.5 needs full_power)
@@ -1239,6 +1248,8 @@ def check_step(job, i, step, rs, problems):
                 problems.append(f"{what}: tnc takes no --rf-off or --rate in a job")
             if not os.path.isfile(os.path.join(job_checkout(job), "tools", "pluto_minilink.py")):
                 problems.append(f"{what}: the checkout has no tools/pluto_minilink.py (main from 2026-12-08)")
+        if args[0] == "relay":               # 70 cm out, a repeater's output in (pluto_bench checks the band)
+            check_relay(job, args, what, problems)
         if step.get("background") and args[0] not in ("rx", "tnc"):
             problems.append(f"{what}: only a Pluto rx (receive) or tnc (the link's modem) may run in the background")
         if args[0] in PLUTO_TX:
@@ -3244,6 +3255,48 @@ def ic7100_limits(job, what, problems, keys=True):
         problems.append(f"{what}: ic7100_power_max {p} is outside 0..{IC7100_POWER_CAP}")
 
 
+def check_relay(job, args, what, problems):
+    """pluto_bench relay: sends on 70 cm while the Pluto hears a repeater's output (Jeff's cross-band
+    repeater onto 145.750, 2026-12-15): the whole bench, a staged WAV, the sends inside the step"""
+    if job.get("freq_mhz") != "bench":
+        problems.append(f"{what}: relay hears a second band, so it claims the whole bench (freq_mhz \"bench\")")
+    if "--hz" not in args or "--rx-hz" not in args:
+        problems.append(f"{what}: relay needs --hz (its send, inside 70 cm) and --rx-hz (the repeater's output)")
+    for f in opts(args, "--rx-hz"):
+        if not 70_000_000 <= as_hz(f) <= 6_000_000_000:
+            problems.append(f"{what}: relay --rx-hz {f} is outside 70 MHz..6 GHz")
+    if "--rf-off" in args or "--rate" in args:
+        problems.append(f"{what}: relay takes no --rf-off or --rate in a job")
+    for o in opts(args, "--out"):
+        if "/" in o or o.startswith(".") or not o.endswith(".json"):
+            problems.append(f"{what}: relay --out is a plain NAME.json in the job's run folder")
+    for d in opts(args, "--decode"):
+        mode, _, prof = d.partition(":")
+        if mode != "pigfsk" or prof not in RELAY_PROFILES:
+            problems.append(f"{what}: relay --decode is pigfsk:{'|'.join(RELAY_PROFILES)}")
+    gains = [g for gs in opts(args, "--gains") for g in gs.split(",") if g.strip()]
+    if not 0 < len(gains) <= RELAY_GAINS_MAX:
+        problems.append(f"{what}: relay --gains: 1..{RELAY_GAINS_MAX} of them")
+    wav = os.path.expanduser(args[1]) if len(args) > 1 else ""
+    try:
+        import wave
+        with wave.open(wav) as w:
+            secs = w.getnframes() / w.getframerate()
+    except (OSError, EOFError, wave.Error):
+        problems.append(f"{what}: relay needs a staged 16-bit WAV as its first argument")
+        return
+    try:
+        pause = float((opts(args, "--pause") or ["3"])[-1])
+    except ValueError:
+        pause = 1e9
+    total = len(gains) * (secs + RELAY_SEND_EXTRA_S + pause)
+    if secs + 8 > 180 or total > STEP_TIMEOUT["pluto"] - 60:
+        problems.append(f"{what}: relay: {len(gains)} sends of {secs:.0f} s (with IDs, pauses and decodes about"
+                        f" {total:.0f} s) do not fit one send of 180 s or the step's {STEP_TIMEOUT['pluto']} s")
+    if not os.path.isfile(os.path.join(job_checkout(job), "modem", "pigfsk.py")):
+        problems.append(f"{what}: the checkout has no modem/pigfsk.py")
+
+
 def check_pluto_checkout(job, what, problems):
     co = job_checkout(job)
     kbp = os.path.join(co, "tools", "k6_bench.py")
@@ -3379,7 +3432,7 @@ def command(job, step, rd):
         return [py(), tool("k6_upload.py"), os.path.realpath(os.path.expanduser(step["module"])),
                 "--key-file", key] + args, co, False
     if do == "pluto":
-        if args[0] in ("tnc", "fstv", "datv"):   # their counts and pictures go into the run folder
+        if args[0] in ("tnc", "fstv", "datv", "relay"):   # their counts and pictures go into the run folder
             args = [os.path.join(rd, a) if i and args[i - 1] == "--out" else a for i, a in enumerate(args)]
         jo = jeff_ok_table(job) if args[0] in PLUTO_TX else None
         ok = ["--jeff-ok", job["id"]] if jo and jo.entry(job.get("id")) else []
@@ -5344,6 +5397,13 @@ def sample_jobs(tmp, co, key):
     open(img_other, "wb").write(b"\0" * 100 + bytes(16) + b"\1" * 100)
     wav = os.path.join(tmp, "x.wav")
     open(wav, "wb").write(b"RIFF")
+    rwav = os.path.join(tmp, "relay.wav")          # pluto_bench relay reads its length: 60 s of silence
+    import wave
+    with wave.open(rwav, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(8000)
+        w.writeframes(bytes(2 * 8000 * 60))
     mod = os.path.join(tmp, "mod.bin")
     esp_img = os.path.join(tmp, "pigalarm.bin")
     open(esp_img, "wb").write(b"\xff" * 0x2000 + b"\xe9" + b"\0" * 0x100)
@@ -5361,6 +5421,16 @@ def sample_jobs(tmp, co, key):
         ("Pluto keyed CW above -30 dB", J("bad-pluto-cw", {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--gain", "-20"]}), False),
         ("Pluto BLE-style packets on 70 cm at -40", J("ok-pluto-adv", {"do": "pluto", "args": ["adv", "--hz", "440850000", "--seconds", "30", "--gain", "-40"]}, freq_mhz=440.850), True),
         ("Pluto FSTV test card on 13 cm", J("mini-13cm-vid-ok", {"do": "pluto", "args": ["fstv", "--hz", "2410000000", "--seconds", "30", "--gain", "-10", "--check", "0.2", "--out", "ref"]}, freq_mhz="bench"), True),
+        ("Pluto relay: pigfsk on 440.850, the repeater heard on 145.750", J("ok-relay", {"do": "pluto", "args": [
+            "relay", rwav, "--hz", "440850000", "--rx-hz", "145750000", "--gains=-60,-80,-100,-120",
+            "--decode", "pigfsk:slow", "--out", "relay.json"]}, freq_mhz="bench"), True),
+        ("Pluto relay with only 440.850 claimed", J("bad-relayclaim", {"do": "pluto", "args": [
+            "relay", rwav, "--hz", "440850000", "--rx-hz", "145750000", "--gains=-60"]}, freq_mhz=440.850), False),
+        ("Pluto relay above -30 dB", J("bad-relaygain", {"do": "pluto", "args": [
+            "relay", rwav, "--hz", "440850000", "--rx-hz", "145750000", "--gains=-60,-20"]}, freq_mhz="bench"), False),
+        ("Pluto relay too long for the step", J("bad-relaylong", {"do": "pluto", "args": [
+            "relay", rwav, "--hz", "440850000", "--rx-hz", "145750000", "--gains=" + ",".join(["-60"] * 24)]},
+            freq_mhz="bench"), False),
         ("Pluto FSTV too long", J("mini-13cm-vid-long", {"do": "pluto", "args": ["fstv", "--hz", "2410000000", "--seconds", "145", "--gain", "-10"]}, freq_mhz="bench"), False),
         ("Pluto FSTV with no frequency", J("mini-13cm-vid-nohz", {"do": "pluto", "args": ["fstv", "--seconds", "30"]}, freq_mhz="bench"), False),
         ("Pluto DATV color card on 13 cm", J("mini-13cm-vid-dok", {"do": "pluto", "args": ["datv", "--hz", "2410000000", "--seconds", "30", "--gain", "-10", "--check", "0.2", "--out", "dref"]}, freq_mhz="bench"), True),
