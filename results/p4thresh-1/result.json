@@ -1,0 +1,12 @@
+{
+ "id": "p4thresh-1",
+ "status": "queued",
+ "queued": "2026-12-15T20:57:52Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "f6a9ec7e77b2d9215ee50d46a78e87d28fd9c57c",
+  "path": "jobs/p4thresh-1"
+ },
+ "runner_commit": "c8b20c3a47f64ce3aee09560b12c89b3545956d2",
+ "updated": "2026-12-15T20:57:52Z"
+}
