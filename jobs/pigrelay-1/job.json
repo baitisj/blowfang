@@ -1,0 +1,33 @@
+{
+ "id": "pigrelay-1",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "pluto",
+   "args": [
+    "relay",
+    "job:test.wav",
+    "--hz",
+    "440850000",
+    "--rx-hz",
+    "145750000",
+    "--gains=-30",
+    "--dev",
+    "4000",
+    "--out",
+    "relay.json"
+   ]
+  },
+  {
+   "do": "decode",
+   "args": [
+    "afsk",
+    "run:relay-00.wav",
+    "run:relay-afsk.json"
+   ],
+   "continue_on_error": true
+  }
+ ]
+}
