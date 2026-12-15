@@ -1,12 +1,64 @@
 {
  "id": "pigafsk-5",
- "status": "running",
- "since": "2026-12-15T11:12:09Z",
+ "who": "pignus",
+ "started": "2026-12-15T11:12:16Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T11:12:16Z",
+   "ended": "2026-12-15T11:12:16Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-15T11:12:16Z",
+   "ended": "2026-12-15T11:12:18Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T11:12:18Z",
+   "ended": "2026-12-15T11:12:18Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-15T11:12:18Z",
+   "ended": "2026-12-15T11:12:25Z",
+   "rc": 1,
+   "why": "NO MODULE RUN: no answer to BFML 2E98 in 3 tries: no arena image on the cable?"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b8b0325396ff",
+ "head": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-56320295876f",
+ "sources_head": "56320295876f6112bbca56c9ecffecbf69068c56",
+ "reason": "step 4 (mini.system): NO MODULE RUN: no answer to BFML 2E98 in 3 tries: no arena image on the cable?",
+ "ended": "2026-12-15T11:17:25Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "86074809d3378bbee1d850ebd935aa432a02a1ba",
   "path": "jobs/pigafsk-5"
  },
  "runner_commit": "b8b0325396ff6d28e12041f81fe5bb2b75388381",
- "updated": "2026-12-15T11:12:09Z"
+ "updated": "2026-12-15T11:17:50Z"
 }
