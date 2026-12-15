@@ -1,0 +1,19 @@
+2026-12-15T10:00:20Z job pig2-relay by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c at 9096d91e7f5c5a3ab4bffeac7b45341abe7f4c44
+2026-12-15T10:00:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c/tools/pluto_bench.py --as pigalarm relay /home/baitisj/blowfang-work/runs/inbox/pig2-relay/pig-fast1.wav --hz 440850000 --rx-hz 145750000 --rx-gain 10 --dev 3250 --gains=-30,-35,-40,-45,-50,-55 --decode pigfsk:fast --out /home/baitisj/blowfang-work/runs/queue/pig2-relay/relay.json
+/home/baitisj/blowfang-work/worktrees/inbox-9096d91e7f5c/tools/pluto_bench.py:1391: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+relay: 6 sends of pig-fast1.wav (25.9 s with the IDs) on 440850000 Hz, 3250 Hz full scale, gains -30,-35,-40,-45,-50,-55 dB; RX on 145750000 Hz (LO 145690000), gain 10
+send 0: gain -30 dB (hardware -30.00, digital 0.0) start 10:00:23Z
+send 0: gain -30: repeater carrier 75% of the send (floor -90.2 dBFS, on -45.5), 1 packet(s) decoded
+send 1: gain -35 dB (hardware -35.00, digital 0.0) start 10:01:01Z
+send 1: gain -35: repeater carrier 75% of the send (floor -89.7 dBFS, on -45.7), 1 packet(s) decoded
+send 2: gain -40 dB (hardware -40.00, digital 0.0) start 10:01:39Z
+send 2: gain -40: repeater carrier 69% of the send (floor -89.7 dBFS, on -45.8), 1 packet(s) decoded
+send 3: gain -45 dB (hardware -45.00, digital 0.0) start 10:02:17Z
+send 3: gain -45: repeater carrier 23% of the send (floor -89.8 dBFS, on -89.7), 0 packet(s) decoded
+send 4: gain -50 dB (hardware -50.00, digital 0.0) start 10:02:54Z
+send 4: gain -50: repeater carrier 0% of the send (floor -89.8 dBFS, on -89.7), 0 packet(s) decoded
+send 5: gain -55 dB (hardware -55.00, digital 0.0) start 10:03:32Z
+send 5: gain -55: repeater carrier 0% of the send (floor -89.7 dBFS, on -89.8), 0 packet(s) decoded
+2026-12-15T10:04:06Z step 1 (pluto) rc=0
+2026-12-15T10:04:06Z job pig2-relay done
