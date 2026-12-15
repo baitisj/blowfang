@@ -1,0 +1,64 @@
+{
+ "id": "pignus-a0-3",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "tnc",
+    "--kiss-port",
+    "8132",
+    "--cmd-port",
+    "8332",
+    "--baud",
+    "1200",
+    "--gain",
+    "-30",
+    "--rx-gain",
+    "20",
+    "--minutes",
+    "8",
+    "--out",
+    "pluto-tnc.json",
+    "--heard",
+    "run:heard.jsonl"
+   ],
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pignus-a0.m5u",
+   "sha256": "db917f97461d7ea6aabe6ecdaa27e6ad4fbc2c11d75177dfc94eb844681a006f",
+   "seconds": 120,
+   "timeout": 450
+  },
+  {
+   "do": "wait",
+   "file": "heard.jsonl",
+   "pattern": "5049472054455354",
+   "seconds": 20,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "heard.jsonl",
+   "pattern": "50494720414c455254",
+   "seconds": 20
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
