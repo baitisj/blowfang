@@ -1,0 +1,84 @@
+{
+ "id": "pig2m-8g255",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 8,
+ "sources_commit": "fa5de5b2f5e804ff6f1b08f7ffd64e553c3c5e4a",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "aprsgain2m",
+    "RUN_MS=150000",
+    "DF_GAIN=255"
+   ],
+   "seconds": 200,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:aprs12.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:aprs12.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:aprs12.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "MOD ret=",
+   "seconds": 200
+  }
+ ]
+}
