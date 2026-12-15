@@ -1,0 +1,26 @@
+{
+ "id": "pigstay-run-1",
+ "who": "pigstay",
+ "freq_mhz": 440.85,
+ "minutes": 5,
+ "sources_commit": "d269ca15a3589ca54706b9b3306d12a91108edda",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigrx",
+    "PIG_AFSK=1",
+    "PIG_STAY=1"
+   ],
+   "seconds": 60,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig start",
+   "seconds": 90
+  }
+ ]
+}
