@@ -1,12 +1,39 @@
 {
  "id": "p4-flash-1",
- "status": "running",
- "since": "2026-12-15T05:42:25Z",
+ "who": "pigalarm-p4",
+ "started": "2026-12-15T05:42:27Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.identify",
+   "started": "2026-12-15T05:42:27Z",
+   "ended": "2026-12-15T05:42:29Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.flash",
+   "started": "2026-12-15T05:42:29Z",
+   "ended": "2026-12-15T05:42:49Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-15T05:42:49Z",
+   "ended": "2026-12-15T05:43:31Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d",
+ "head": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "ended": "2026-12-15T05:43:31Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "b2257c8a12273d3cd3babfc99bccd8d0c26647e8",
   "path": "jobs/p4-flash-1"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T05:42:25Z"
+ "updated": "2026-12-15T05:43:31Z"
 }
