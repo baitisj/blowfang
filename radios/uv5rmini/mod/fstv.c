@@ -174,12 +174,15 @@
                                             (AG7EW in Morse at pa 1 on 440.850, for the bench's
                                             `pluto cue`), then the picture runs VID_RUN_S; after it
                                             PLUG CABLE / THEN PRESS UP before the last lines. EXIT, or
-                                            VID_ARM_S with no UP, ends it with nothing sent. */
+                                            VID_ARM_S with no UP, ends it with nothing sent.
+                                            2: the shared paradigm (docs/armed-tests.md,
+                                            mod/arm_mini.h): FSTV / ARMED / PRESS UP / OR DTMF 1,
+                                            backlight flashing, the bench's `arm` step; cable in */
 #endif
 #ifndef VID_ARM_S
 #define VID_ARM_S 1500u                  /* the longest wait for each UP */
 #endif
-#if VID_ARM && (VID_MODE != 2 || MM_NEED_LEVEL < 3)
+#if VID_ARM == 1 && (VID_MODE != 2 || MM_NEED_LEVEL < 3)
 #error "VID_ARM needs VID_MODE 2 and --level 3 (the cue uses tx_on)"
 #endif
 #if VID_COLOR && (VID_MODE != 2 || !VID_DIRECT || !VID_FLYWHEEL || VID_FM || VID_HALF_LINES)
@@ -191,6 +194,9 @@
 #endif
 
 static const mm_api_t *A;
+#if VID_ARM == 2
+#include "arm_mini.h"
+#endif
 #define B13_API A
 #include "bt13_rx.h"
 #include "fstv_core.h"
@@ -856,7 +862,7 @@ FV_COLD static void status(const char *s) {
   A->px_end();
 }
 
-#if VID_ARM
+#if VID_ARM == 1
 /* ---- armed with the cable out (as miccodec.c): the backlight (PB7) flashes while a step waits
  * for UP (the screen says so), and the cue tells the bench's Pluto the key
  * came: AG7EW in Morse, an 800 Hz tone on FM at pa 1 on 440.850, where `pluto cue` listens ---- */
@@ -1510,8 +1516,22 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   speed("clk");
 #endif
 #endif
-#if VID_ARM
+#if VID_ARM == 1
   if (!arm_start()) return -3;
+#elif VID_ARM == 2
+  {
+    arm_t a;
+    arm_cfg_t c;
+    c.name = "FSTV";
+    c.wait_s = VID_ARM_S;
+    c.hz = 440850000u;
+    c.dtmf = 1;
+    c.clear_dbm = 0;
+    c.cue = 0;
+    c.cable_out = 0;
+    arm_init(&a, A);
+    if (arm_go(&a, &c) == ARM_NO) return -3;      /* nothing of the test has run */
+  }
 #endif
 #if VID_CPU_MHZ
   int mhz_now = cpu_clk_set(A, VID_CPU_MHZ);
@@ -1572,7 +1592,7 @@ FV_COLD int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   ln_kv("bad", lcd_dma_bad);
   ln_end();
 #endif
-#if VID_ARM
+#if VID_ARM == 1
   arm_show("DONE", "PLUG CABLE", "THEN PRESS UP");
   arm_key();
   arm_show("DONE", "", "");
