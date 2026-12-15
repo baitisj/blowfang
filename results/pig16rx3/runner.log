@@ -1,0 +1,5 @@
+2026-12-15T23:08:14Z job pig16rx3 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44 at e86e57fccf4478a292afe76fc816d8831aa15b8d, module sources /home/baitisj/blowfang-work/worktrees/src-b34626c8bdfb at b34626c8bdfb358616a7307bc7019c807f12de20
+2026-12-15T23:08:14Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-b34626c8bdfb/c/k6/mod/pig16rx.c -D RUN_S=330 --log /home/baitisj/blowfang-work/runs/queue/pig16rx3/k6mod.log --seconds 420
+2026-12-15T23:08:16Z step 1 (mod.run) rc=0
+2026-12-15T23:10:16Z step 2 (wait) rc=1 (no /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16rx3/k6mod.log)
+2026-12-15T23:10:16Z job pig16rx3 failed: step 2 (wait): no /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16rx3/k6mod.log
