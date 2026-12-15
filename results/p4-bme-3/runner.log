@@ -1,0 +1,3 @@
+2026-12-15T08:00:58Z job p4-bme-3 by pigalarm-p4, checkout /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d at 4c2f257ba34d1c46cae672d8e3e80a8bb0041a98
+2026-12-15T08:00:58Z step 1 (esp32.identify) rc=1 (refused: the ESP32 board: 0 ports with USB ids 1a86:55d3 (want one; serial.list shows them, ESP32_PORT in the unit overrides))
+2026-12-15T08:00:58Z job p4-bme-3 failed: step 1 (esp32.identify): refused: the ESP32 board: 0 ports with USB ids 1a86:55d3 (want one; serial.list shows them, ESP32_PORT in the unit overrides)

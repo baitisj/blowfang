@@ -1,12 +1,27 @@
 {
  "id": "p4-bme-3",
- "status": "running",
- "since": "2026-12-15T08:00:57Z",
+ "who": "pigalarm-p4",
+ "started": "2026-12-15T08:00:58Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.identify",
+   "started": "2026-12-15T08:00:58Z",
+   "ended": "2026-12-15T08:00:58Z",
+   "rc": 1,
+   "why": "refused: the ESP32 board: 0 ports with USB ids 1a86:55d3 (want one; serial.list shows them, ESP32_PORT in the unit overrides)"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d",
+ "head": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "reason": "step 1 (esp32.identify): refused: the ESP32 board: 0 ports with USB ids 1a86:55d3 (want one; serial.list shows them, ESP32_PORT in the unit overrides)",
+ "ended": "2026-12-15T08:00:58Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2dba730ec73f92517568c04ed3510f277179d31f",
   "path": "jobs/p4-bme-3"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T08:00:57Z"
+ "updated": "2026-12-15T08:00:58Z"
 }
