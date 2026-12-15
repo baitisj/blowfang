@@ -13,3 +13,6 @@ start 03:42:16Z
 end 03:42:26Z: 10.1 s of signal in 10.0 s (kept up)
 2026-12-15T03:42:27Z GO 2026-12-15T03:42:15Z by the cue the Pluto heard; its send began 1 s after
 2026-12-15T03:42:27Z step 3 (pluto) rc=0
+2026-12-15T03:42:47Z step 4 (wait) rc=0
+2026-12-15T03:47:47Z stopping a background mod.run still running at the job's end
+2026-12-15T03:47:47Z job pigrx-1200-b1 done

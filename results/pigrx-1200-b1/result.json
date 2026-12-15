@@ -1,7 +1,51 @@
 {
  "id": "pigrx-1200-b1",
- "status": "running",
- "since": "2026-12-15T03:38:22Z",
+ "who": "pigrx",
+ "started": "2026-12-15T03:38:31Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-15T03:38:31Z",
+   "ended": "2026-12-15T03:38:33Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "arm",
+   "started": "2026-12-15T03:38:33Z",
+   "ended": "2026-12-15T03:38:33Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-15T03:38:33Z",
+   "ended": "2026-12-15T03:42:27Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-15T03:42:27Z",
+   "ended": "2026-12-15T03:42:47Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-1c20fb2f4e5a",
+ "head": "1c20fb2f4e5a2e5222b325dc350c0824ba5bf17a",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-cab94fa26cba",
+ "sources_head": "cab94fa26cba10219e2bb06d731e2e9f1c269607",
+ "ended": "2026-12-15T03:47:47Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a37d7188deac77ebb2577c992192e37679818515",
@@ -29,5 +73,5 @@
   "go_to_next_s": 1
  },
  "runner_commit": "1c20fb2f4e5a2e5222b325dc350c0824ba5bf17a",
- "updated": "2026-12-15T03:42:32Z"
+ "updated": "2026-12-15T03:47:56Z"
 }
