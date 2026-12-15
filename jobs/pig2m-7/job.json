@@ -1,0 +1,119 @@
+{
+ "id": "pig2m-7",
+ "who": "pignus",
+ "freq_mhz": 440.85,
+ "minutes": 12,
+ "sources_commit": "c5eb91387163a75ce72f7da0b23c384d23ba3acb",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "aprslad_o2m",
+    "RUN_MS=330000"
+   ],
+   "seconds": 390,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:aprs12.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:aprs12.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:aprs12.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:aprs12.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:aprs12.wav",
+    "--hz",
+    "440850000",
+    "--dev",
+    "4000",
+    "--gain",
+    "-30"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "MOD ret=",
+   "seconds": 390
+  }
+ ]
+}
