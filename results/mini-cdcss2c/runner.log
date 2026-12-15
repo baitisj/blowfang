@@ -1,0 +1,209 @@
+2026-12-15T23:44:42Z job mini-cdcss2c by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44 at e86e57fccf4478a292afe76fc816d8831aa15b8d
+2026-12-15T23:44:42Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T23:44:43Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=071 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=82874336 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=733 mv=7971 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T23:44:43Z   {
+2026-12-15T23:44:43Z    "bat": "733",
+2026-12-15T23:44:43Z    "batt_mv": 7971,
+2026-12-15T23:44:43Z    "batt_n8": 183,
+2026-12-15T23:44:43Z    "batt_raw": 733,
+2026-12-15T23:44:43Z    "bop": "245",
+2026-12-15T23:44:43Z    "build": 10,
+2026-12-15T23:44:43Z    "bus": "0A",
+2026-12-15T23:44:43Z    "cal": "1",
+2026-12-15T23:44:43Z    "dbm_est": -118,
+2026-12-15T23:44:43Z    "hz": "440850000",
+2026-12-15T23:44:43Z    "icrc": "5607",
+2026-12-15T23:44:43Z    "key": "FF",
+2026-12-15T23:44:43Z    "keys": "none",
+2026-12-15T23:44:43Z    "lcdfault": "0",
+2026-12-15T23:44:43Z    "lv": "071",
+2026-12-15T23:44:43Z    "mod": "2",
+2026-12-15T23:44:43Z    "mon": "0",
+2026-12-15T23:44:43Z    "ms": "82874336",
+2026-12-15T23:44:43Z    "mv": "7971",
+2026-12-15T23:44:43Z    "nor": "C46015",
+2026-12-15T23:44:43Z    "pa_most": 180,
+2026-12-15T23:44:43Z    "pam": "B4",
+2026-12-15T23:44:43Z    "ptt": "0",
+2026-12-15T23:44:43Z    "r30": "BFF1",
+2026-12-15T23:44:43Z    "rf": "4829",
+2026-12-15T23:44:43Z    "rf_chip_ok": true,
+2026-12-15T23:44:43Z    "spi": "41BB07FF",
+2026-12-15T23:44:43Z    "spi_id": "83760F",
+2026-12-15T23:44:43Z    "sq": "0",
+2026-12-15T23:44:43Z    "tkf": "0",
+2026-12-15T23:44:43Z    "tune": "1",
+2026-12-15T23:44:43Z    "tx_power_ok": 1,
+2026-12-15T23:44:43Z    "wd": "1C"
+2026-12-15T23:44:43Z   }
+2026-12-15T23:44:43Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=071 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=82874336 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=733 mv=7971 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T23:44:43Z step 1 (mini.system) rc=0
+2026-12-15T23:44:43Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A000.cf32 --hz 440845000 --seconds 40 --gain 30
+2026-12-15T23:44:45Z step 2 (pluto) rc=0
+2026-12-15T23:44:49Z step 3 (wait) rc=0
+2026-12-15T23:44:49Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-cdcss2c/cd-A000.m5u 30
+2026-12-15T23:45:08Z   module cd-A000.m5u: 2088 bytes, serial 6B21D0F1, 24 lines
+2026-12-15T23:45:08Z      running, serial 6B21D0F1
+2026-12-15T23:45:08Z      module 23:44:58.525: cdm start hz=440850000 pa=1 bat=732 most=180
+2026-12-15T23:45:08Z      module 23:44:58.625: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+2026-12-15T23:45:08Z      module 23:45:00.729: cdm prime r07=0000 r08=0000 r51=0000
+2026-12-15T23:45:08Z      module 23:45:00.729: cdm seg o=1 name=one t=2081
+2026-12-15T23:45:08Z      module 23:45:05.737: cdm seg o=1 name=home t=7080
+2026-12-15T23:45:08Z      module 23:45:08.041: cdm end rc=0 ms=9399
+2026-12-15T23:45:08Z   MODULE END 00000000 (6 lines of its own, 18.7 s with the upload)
+2026-12-15T23:45:08Z step 4 (mini.system) rc=0
+2026-12-15T23:45:28Z step 5 (wait) rc=0
+2026-12-15T23:45:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A000.cf32 --span 10000 --bin 10
+A000.cf32: lines within +-10000 Hz of 440845000 (10 Hz bins, floor -101.0 dBFS): +5370 Hz 48.5 dB, +5190 Hz 43.5 dB, +8390 Hz 36.1 dB, +1990 Hz 36.0 dB, +5990 Hz 34.6 dB
+2026-12-15T23:45:29Z step 6 (pluto) rc=0
+2026-12-15T23:45:29Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb measure /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A000.cf32
+carrier +5259 Hz from 440845000 (+11.93 ppm), peak deviation 5300 Hz, level -43.0 dBFS over a floor of -84.3, signal on 23% of the capture
+2026-12-15T23:45:33Z step 7 (pluto) rc=0
+2026-12-15T23:45:33Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A010.cf32 --hz 440845000 --seconds 40 --gain 30
+2026-12-15T23:45:35Z step 8 (pluto) rc=0
+2026-12-15T23:45:39Z step 9 (wait) rc=0
+2026-12-15T23:45:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-cdcss2c/cd-A010.m5u 30
+2026-12-15T23:45:58Z   module cd-A010.m5u: 2096 bytes, serial 6B21D123, 24 lines
+2026-12-15T23:45:58Z      running, serial 6B21D123
+2026-12-15T23:45:58Z      module 23:45:48.668: cdm start hz=440850000 pa=1 bat=740 most=180
+2026-12-15T23:45:58Z      module 23:45:48.768: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+2026-12-15T23:45:58Z      module 23:45:50.871: cdm prime r07=0000 r08=0000 r51=0000
+2026-12-15T23:45:58Z      module 23:45:50.872: cdm seg o=1 name=one t=2082
+2026-12-15T23:45:58Z      module 23:45:55.880: cdm seg o=1 name=home t=7080
+2026-12-15T23:45:58Z      module 23:45:58.184: cdm end rc=0 ms=9400
+2026-12-15T23:45:58Z   MODULE END 00000000 (6 lines of its own, 18.3 s with the upload)
+2026-12-15T23:45:58Z step 10 (mini.system) rc=0
+2026-12-15T23:46:18Z step 11 (wait) rc=0
+2026-12-15T23:46:18Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A010.cf32 --span 10000 --bin 10
+A010.cf32: lines within +-10000 Hz of 440845000 (10 Hz bins, floor -100.7 dBFS): +5490 Hz 48.9 dB, +5210 Hz 43.4 dB, +8410 Hz 36.0 dB, +2010 Hz 36.0 dB, +6010 Hz 34.5 dB
+2026-12-15T23:46:19Z step 12 (pluto) rc=0
+2026-12-15T23:46:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb measure /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A010.cf32
+carrier +5316 Hz from 440845000 (+12.06 ppm), peak deviation 5117 Hz, level -43.1 dBFS over a floor of -84.4, signal on 23% of the capture
+2026-12-15T23:46:24Z step 13 (pluto) rc=0
+2026-12-15T23:46:24Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A020.cf32 --hz 440845000 --seconds 40 --gain 30
+2026-12-15T23:46:26Z step 14 (pluto) rc=0
+2026-12-15T23:46:30Z step 15 (wait) rc=0
+2026-12-15T23:46:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-cdcss2c/cd-A020.m5u 30
+2026-12-15T23:46:48Z   module cd-A020.m5u: 2096 bytes, serial 6B21D156, 24 lines
+2026-12-15T23:46:48Z      running, serial 6B21D156
+2026-12-15T23:46:48Z      module 23:46:38.502: cdm start hz=440850000 pa=1 bat=741 most=180
+2026-12-15T23:46:48Z      module 23:46:38.602: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+2026-12-15T23:46:48Z      module 23:46:40.705: cdm prime r07=0000 r08=0000 r51=0000
+2026-12-15T23:46:48Z      module 23:46:40.705: cdm seg o=1 name=one t=2082
+2026-12-15T23:46:48Z      module 23:46:45.714: cdm seg o=1 name=home t=7080
+2026-12-15T23:46:48Z      module 23:46:48.018: cdm end rc=0 ms=9400
+2026-12-15T23:46:48Z   MODULE END 00000000 (6 lines of its own, 18.0 s with the upload)
+2026-12-15T23:46:48Z step 16 (mini.system) rc=0
+2026-12-15T23:47:08Z step 17 (wait) rc=0
+2026-12-15T23:47:08Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A020.cf32 --span 10000 --bin 10
+A020.cf32: lines within +-10000 Hz of 440845000 (10 Hz bins, floor -100.6 dBFS): +5600 Hz 47.8 dB, +5230 Hz 43.3 dB, +8430 Hz 35.9 dB, +2030 Hz 35.8 dB, +6030 Hz 34.4 dB
+2026-12-15T23:47:09Z step 18 (pluto) rc=0
+2026-12-15T23:47:09Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb measure /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A020.cf32
+carrier +5373 Hz from 440845000 (+12.19 ppm), peak deviation 5123 Hz, level -43.1 dBFS over a floor of -84.3, signal on 23% of the capture
+2026-12-15T23:47:13Z step 19 (pluto) rc=0
+2026-12-15T23:47:13Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A040.cf32 --hz 440845000 --seconds 40 --gain 30
+2026-12-15T23:47:15Z step 20 (pluto) rc=0
+2026-12-15T23:47:19Z step 21 (wait) rc=0
+2026-12-15T23:47:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-cdcss2c/cd-A040.m5u 30
+2026-12-15T23:47:40Z   module cd-A040.m5u: 2096 bytes, serial 6B21D187, 24 lines
+2026-12-15T23:47:40Z      running, serial 6B21D187
+2026-12-15T23:47:40Z      module 23:47:31.209: cdm start hz=440850000 pa=1 bat=740 most=180
+2026-12-15T23:47:40Z      module 23:47:31.409: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+2026-12-15T23:47:40Z      module 23:47:33.512: cdm prime r07=0000 r08=0000 r51=0000
+2026-12-15T23:47:40Z      module 23:47:33.513: cdm seg o=1 name=one t=2082
+2026-12-15T23:47:40Z      module 23:47:38.521: cdm seg o=1 name=home t=7080
+2026-12-15T23:47:40Z      module 23:47:40.825: cdm end rc=0 ms=9400
+2026-12-15T23:47:40Z   MODULE END 00000000 (6 lines of its own, 21.1 s with the upload)
+2026-12-15T23:47:40Z step 22 (mini.system) rc=0
+2026-12-15T23:48:00Z step 23 (wait) rc=0
+2026-12-15T23:48:00Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A040.cf32 --span 10000 --bin 10
+A040.cf32: lines within +-10000 Hz of 440845000 (10 Hz bins, floor -100.7 dBFS): +5990 Hz 47.8 dB, +5240 Hz 42.8 dB, +2040 Hz 35.1 dB, +8450 Hz 35.1 dB, +6040 Hz 33.5 dB
+2026-12-15T23:48:01Z step 24 (pluto) rc=0
+2026-12-15T23:48:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb measure /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A040.cf32
+carrier +5583 Hz from 440845000 (+12.66 ppm), peak deviation 5282 Hz, level -43.1 dBFS over a floor of -84.5, signal on 23% of the capture
+2026-12-15T23:48:06Z step 25 (pluto) rc=0
+2026-12-15T23:48:06Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A060.cf32 --hz 440845000 --seconds 40 --gain 30
+2026-12-15T23:48:08Z step 26 (pluto) rc=0
+2026-12-15T23:48:12Z step 27 (wait) rc=0
+2026-12-15T23:48:12Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-cdcss2c/cd-A060.m5u 30
+2026-12-15T23:48:31Z   module cd-A060.m5u: 2096 bytes, serial 6B21D1BC, 24 lines
+2026-12-15T23:48:31Z      running, serial 6B21D1BC
+2026-12-15T23:48:31Z      module 23:48:21.676: cdm start hz=440850000 pa=1 bat=740 most=180
+2026-12-15T23:48:31Z      module 23:48:21.776: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+2026-12-15T23:48:31Z      module 23:48:23.880: cdm prime r07=0000 r08=0000 r51=0000
+2026-12-15T23:48:31Z      module 23:48:23.880: cdm seg o=1 name=one t=2082
+2026-12-15T23:48:31Z      module 23:48:28.889: cdm seg o=1 name=home t=7080
+2026-12-15T23:48:31Z      module 23:48:31.193: cdm end rc=0 ms=9400
+2026-12-15T23:48:31Z   MODULE END 00000000 (6 lines of its own, 18.7 s with the upload)
+2026-12-15T23:48:31Z step 28 (mini.system) rc=0
+2026-12-15T23:48:51Z step 29 (wait) rc=0
+2026-12-15T23:48:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A060.cf32 --span 10000 --bin 10
+A060.cf32: lines within +-10000 Hz of 440845000 (10 Hz bins, floor -99.9 dBFS): +6750 Hz 47.6 dB, +5250 Hz 42.4 dB, +2050 Hz 34.9 dB, +8450 Hz 34.8 dB, +6050 Hz 33.4 dB
+2026-12-15T23:48:52Z step 30 (pluto) rc=0
+2026-12-15T23:48:52Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb measure /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A060.cf32
+carrier +5989 Hz from 440845000 (+13.59 ppm), peak deviation 5643 Hz, level -43.2 dBFS over a floor of -84.3, signal on 23% of the capture
+2026-12-15T23:48:57Z step 31 (pluto) rc=0
+2026-12-15T23:48:57Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A07F.cf32 --hz 440845000 --seconds 40 --gain 30
+2026-12-15T23:48:59Z step 32 (pluto) rc=0
+2026-12-15T23:49:03Z step 33 (wait) rc=0
+2026-12-15T23:49:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-cdcss2c/cd-A07F.m5u 30
+2026-12-15T23:49:24Z   module cd-A07F.m5u: 2096 bytes, serial 6B21D1EF, 24 lines
+2026-12-15T23:49:24Z      running, serial 6B21D1EF
+2026-12-15T23:49:24Z      module 23:49:14.487: cdm start hz=440850000 pa=1 bat=741 most=180
+2026-12-15T23:49:24Z      module 23:49:14.587: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+2026-12-15T23:49:24Z      module 23:49:16.691: cdm prime r07=0000 r08=0000 r51=0000
+2026-12-15T23:49:24Z      module 23:49:16.691: cdm seg o=1 name=one t=2082
+2026-12-15T23:49:24Z      module 23:49:21.699: cdm seg o=1 name=home t=7080
+2026-12-15T23:49:24Z      module 23:49:24.003: cdm end rc=0 ms=9400
+2026-12-15T23:49:24Z   MODULE END 00000000 (6 lines of its own, 21.0 s with the upload)
+2026-12-15T23:49:24Z step 34 (mini.system) rc=0
+2026-12-15T23:49:44Z step 35 (wait) rc=0
+2026-12-15T23:49:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A07F.cf32 --span 10000 --bin 10
+A07F.cf32: lines within +-10000 Hz of 440845000 (10 Hz bins, floor -100.0 dBFS): +6930 Hz 48.1 dB, +5260 Hz 42.5 dB, +8460 Hz 35.2 dB, +2060 Hz 35.1 dB, +6060 Hz 33.7 dB
+2026-12-15T23:49:45Z step 36 (pluto) rc=0
+2026-12-15T23:49:45Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb measure /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/A07F.cf32
+carrier +6086 Hz from 440845000 (+13.81 ppm), peak deviation 5734 Hz, level -43.4 dBFS over a floor of -84.5, signal on 23% of the capture
+2026-12-15T23:49:49Z step 37 (pluto) rc=0
+2026-12-15T23:49:49Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/8040.cf32 --hz 440845000 --seconds 40 --gain 30
+2026-12-15T23:49:51Z step 38 (pluto) rc=0
+2026-12-15T23:49:55Z step 39 (wait) rc=0
+2026-12-15T23:49:55Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-cdcss2c/cd-8040.m5u 30
+2026-12-15T23:50:14Z   module cd-8040.m5u: 2096 bytes, serial 6B21D223, 24 lines
+2026-12-15T23:50:14Z      running, serial 6B21D223
+2026-12-15T23:50:14Z      module 23:50:05.060: cdm start hz=440850000 pa=1 bat=740 most=180
+2026-12-15T23:50:14Z      module 23:50:05.261: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+2026-12-15T23:50:14Z      module 23:50:07.364: cdm prime r07=0000 r08=0000 r51=0000
+2026-12-15T23:50:14Z      module 23:50:07.364: cdm seg o=1 name=one t=2081
+2026-12-15T23:50:14Z      module 23:50:12.273: cdm seg o=1 name=home t=7080
+2026-12-15T23:50:14Z      module 23:50:14.577: cdm end rc=0 ms=9399
+2026-12-15T23:50:14Z   MODULE END 00000000 (6 lines of its own, 19.0 s with the upload)
+2026-12-15T23:50:14Z step 40 (mini.system) rc=0
+2026-12-15T23:50:34Z step 41 (wait) rc=0
+2026-12-15T23:50:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/8040.cf32 --span 10000 --bin 10
+8040.cf32: lines within +-10000 Hz of 440845000 (10 Hz bins, floor -101.3 dBFS): +4520 Hz 48.3 dB, +5270 Hz 43.5 dB, +8470 Hz 36.1 dB, +2070 Hz 36.0 dB, +6070 Hz 34.7 dB
+2026-12-15T23:50:35Z step 42 (pluto) rc=0
+2026-12-15T23:50:35Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb measure /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/8040.cf32
+carrier +4784 Hz from 440845000 (+10.85 ppm), peak deviation 4772 Hz, level -43.1 dBFS over a floor of -84.4, signal on 23% of the capture
+2026-12-15T23:50:40Z step 43 (pluto) rc=0
+2026-12-15T23:50:40Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/807F.cf32 --hz 440845000 --seconds 40 --gain 30
+2026-12-15T23:50:42Z step 44 (pluto) rc=0
+2026-12-15T23:50:46Z step 45 (wait) rc=0
+2026-12-15T23:50:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-cdcss2c/cd-807F.m5u 30
+2026-12-15T23:51:05Z   module cd-807F.m5u: 2096 bytes, serial 6B21D256, 24 lines
+2026-12-15T23:51:05Z      running, serial 6B21D256
+2026-12-15T23:51:05Z      module 23:50:55.393: cdm start hz=440850000 pa=1 bat=740 most=180
+2026-12-15T23:51:05Z      module 23:50:55.493: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+2026-12-15T23:51:05Z      module 23:50:57.597: cdm prime r07=0000 r08=0000 r51=0000
+2026-12-15T23:51:05Z      module 23:50:57.597: cdm seg o=1 name=one t=2082
+2026-12-15T23:51:05Z      module 23:51:02.605: cdm seg o=1 name=home t=7080
+2026-12-15T23:51:05Z      module 23:51:04.909: cdm end rc=0 ms=9400
+2026-12-15T23:51:05Z   MODULE END 00000000 (6 lines of its own, 18.4 s with the upload)
+2026-12-15T23:51:05Z step 46 (mini.system) rc=0
+2026-12-15T23:51:25Z step 47 (wait) rc=0
+2026-12-15T23:51:25Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/807F.cf32 --span 10000 --bin 10
+807F.cf32: lines within +-10000 Hz of 440845000 (10 Hz bins, floor -100.7 dBFS): +3600 Hz 47.9 dB, +5280 Hz 43.4 dB, +8480 Hz 36.0 dB, +2080 Hz 35.9 dB, +6080 Hz 34.5 dB
+2026-12-15T23:51:26Z step 48 (pluto) rc=0
+2026-12-15T23:51:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb measure /home/baitisj/blowfang-work/runs/queue/mini-cdcss2c/807F.cf32
+carrier +4292 Hz from 440845000 (+9.74 ppm), peak deviation 5162 Hz, level -43.1 dBFS over a floor of -84.4, signal on 23% of the capture
+2026-12-15T23:51:30Z step 49 (pluto) rc=0
+2026-12-15T23:51:30Z job mini-cdcss2c done
