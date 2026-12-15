@@ -1,0 +1,220 @@
+{
+ "id": "mini-cdcurve3",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:cd-t150.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "40",
+    "--gain",
+    "30"
+   ],
+   "background": true,
+   "timeout": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:cd-t150.m5u",
+   "sha256": "6bdb919891fb98bdea971b41ef437209ec907534e575f6d76e27c7e179940bd7",
+   "expect": "end",
+   "seconds": 30,
+   "timeout": 60
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:cd-t150.cf32",
+    "--span",
+    "10000",
+    "--bin",
+    "10"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:cd-t150.cf32"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:cd-t200.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "40",
+    "--gain",
+    "30"
+   ],
+   "background": true,
+   "timeout": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:cd-t200.m5u",
+   "sha256": "e36437117b8b5d5619aa658bf82835c3a88ec28f6f13a32a46118e9d5a248352",
+   "expect": "end",
+   "seconds": 30,
+   "timeout": 60
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:cd-t200.cf32",
+    "--span",
+    "10000",
+    "--bin",
+    "10"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:cd-t200.cf32"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:cd-t250.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "40",
+    "--gain",
+    "30"
+   ],
+   "background": true,
+   "timeout": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:cd-t250.m5u",
+   "sha256": "ef14f62b1600c2de4c7b472383fc5e73e693a2e07e03f6b9751e7848f82f7ba2",
+   "expect": "end",
+   "seconds": 30,
+   "timeout": 60
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:cd-t250.cf32",
+    "--span",
+    "10000",
+    "--bin",
+    "10"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:cd-t250.cf32"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:cv-7F.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "40",
+    "--gain",
+    "30"
+   ],
+   "background": true,
+   "timeout": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:cv-7F.m5u",
+   "sha256": "5e989d923ad210818d992193a9eb02860a6009da304f8e8c299e79dde44f2725",
+   "expect": "end",
+   "seconds": 30,
+   "timeout": 60
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:cv-7F.cf32",
+    "--span",
+    "10000",
+    "--bin",
+    "10"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "measure",
+    "run:cv-7F.cf32"
+   ],
+   "timeout": 120
+  }
+ ]
+}
