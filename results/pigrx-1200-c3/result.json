@@ -1,0 +1,12 @@
+{
+ "id": "pigrx-1200-c3",
+ "status": "queued",
+ "queued": "2026-12-15T04:38:02Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "84e3836b0af98eb3e625a4220bfc96fd99a6f408",
+  "path": "jobs/pigrx-1200-c3"
+ },
+ "runner_commit": "4a9068b2579a1b95559660dda840eef26f563794",
+ "updated": "2026-12-15T04:38:02Z"
+}
