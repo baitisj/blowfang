@@ -1,0 +1,49 @@
+2026-12-15T23:07:33Z job mini-cdcss3 by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44 at e86e57fccf4478a292afe76fc816d8831aa15b8d
+2026-12-15T23:07:33Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T23:07:33Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=093 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=80644428 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T23:07:33Z   {
+2026-12-15T23:07:33Z    "bat": "740",
+2026-12-15T23:07:33Z    "batt_mv": 8047,
+2026-12-15T23:07:33Z    "batt_n8": 185,
+2026-12-15T23:07:33Z    "batt_raw": 740,
+2026-12-15T23:07:33Z    "bop": "245",
+2026-12-15T23:07:33Z    "build": 10,
+2026-12-15T23:07:33Z    "bus": "0A",
+2026-12-15T23:07:33Z    "cal": "1",
+2026-12-15T23:07:33Z    "dbm_est": -101,
+2026-12-15T23:07:33Z    "hz": "440850000",
+2026-12-15T23:07:33Z    "icrc": "5607",
+2026-12-15T23:07:33Z    "key": "FF",
+2026-12-15T23:07:33Z    "keys": "none",
+2026-12-15T23:07:33Z    "lcdfault": "0",
+2026-12-15T23:07:33Z    "lv": "093",
+2026-12-15T23:07:33Z    "mod": "5",
+2026-12-15T23:07:33Z    "mon": "0",
+2026-12-15T23:07:33Z    "ms": "80644428",
+2026-12-15T23:07:33Z    "mv": "8047",
+2026-12-15T23:07:33Z    "nor": "C46015",
+2026-12-15T23:07:33Z    "pa_most": 180,
+2026-12-15T23:07:33Z    "pam": "B4",
+2026-12-15T23:07:33Z    "ptt": "0",
+2026-12-15T23:07:33Z    "r30": "BFF1",
+2026-12-15T23:07:33Z    "rf": "4829",
+2026-12-15T23:07:33Z    "rf_chip_ok": true,
+2026-12-15T23:07:33Z    "spi": "41BB07FF",
+2026-12-15T23:07:33Z    "spi_id": "83760F",
+2026-12-15T23:07:33Z    "sq": "0",
+2026-12-15T23:07:33Z    "tkf": "0",
+2026-12-15T23:07:33Z    "tune": "1",
+2026-12-15T23:07:33Z    "tx_power_ok": 1,
+2026-12-15T23:07:33Z    "wd": "1C"
+2026-12-15T23:07:33Z   }
+2026-12-15T23:07:33Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=093 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=80644428 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T23:07:33Z step 1 (mini.system) rc=0
+2026-12-15T23:07:33Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-cdcss3/t100.cf32 --hz 440845000 --seconds 40 --gain 30
+2026-12-15T23:07:35Z step 2 (pluto) rc=0
+2026-12-15T23:07:39Z step 3 (wait) rc=0
+2026-12-15T23:07:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-cdcss3/cd-t100.m5u 30
+2026-12-15T23:07:45Z   module cd-t100.m5u: 2216 bytes, serial 6B21C83B, 26 lines
+2026-12-15T23:07:45Z   NO MODULE RUN: no answer to BFML 08A8 in 3 tries: no arena image on the cable?
+2026-12-15T23:07:45Z step 4 (mini.system) rc=1 (NO MODULE RUN: no answer to BFML 08A8 in 3 tries: no arena image on the cable?)
+2026-12-15T23:07:45Z stopping the job's background pluto still running at its end
+2026-12-15T23:07:45Z job mini-cdcss3 failed: step 4 (mini.system): NO MODULE RUN: no answer to BFML 08A8 in 3 tries: no arena image on the cable?
