@@ -428,6 +428,8 @@ If Step 8.1 or 8.2 finds `>= +1 dB` gain or shows `btctrler.a` beating `bt13_rx.
 
 ---
 
+> Lessons, hardware facts and ideas from this round: [uv5rmini-fstv-notes.md](uv5rmini-fstv-notes.md).
+
 ## 10. Hardware `JL_FFT` Digital FSTV (`dev/mini-vid-ofdm`, DATV-OFDM + Golay + DXT1)
 
 *2026-12-14. First digital fast-scan TV mode for the UV-5R Mini, leveraging the AC695N's dedicated 512-point hardware FFT accelerator (`JL_FFT` at `0x102000`, `mod/hw_fft.h`, verified `0.34 ms` at 48 MHz / `~0.14 ms` at 120 MHz) for snow-free, zero-tint-drift, 16-bit full-color digital video over 13 cm.*
