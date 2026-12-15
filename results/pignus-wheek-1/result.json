@@ -1,12 +1,84 @@
 {
  "id": "pignus-wheek-1",
- "status": "running",
- "since": "2026-12-15T06:21:19Z",
+ "who": "pignus",
+ "started": "2026-12-15T06:21:31Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-15T06:21:31Z",
+   "ended": "2026-12-15T06:21:31Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-15T06:21:31Z",
+   "ended": "2026-12-15T06:21:33Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-15T06:21:33Z",
+   "ended": "2026-12-15T06:21:33Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-15T06:21:33Z",
+   "ended": "2026-12-15T06:21:35Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-15T06:21:35Z",
+   "ended": "2026-12-15T06:22:15Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-15T06:22:15Z",
+   "ended": "2026-12-15T06:23:48Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-15T06:23:48Z",
+   "ended": "2026-12-15T06:37:15Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d",
+ "head": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-444488df6801",
+ "sources_head": "444488df68015a797e9ec0a80bd3a10da29fb1fe",
+ "ended": "2026-12-15T06:37:16Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
+   "bars": 4
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c83d06094071d0eeb2cafc4d9e06b2e4d0bd44f6",
   "path": "jobs/pignus-wheek-1"
  },
  "runner_commit": "4c2f257ba34d1c46cae672d8e3e80a8bb0041a98",
- "updated": "2026-12-15T06:21:19Z"
+ "updated": "2026-12-15T06:37:19Z"
 }

@@ -1,0 +1,50 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=20281028 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -100,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "095",
+ "mod": "2",
+ "mon": "0",
+ "ms": "20281028",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module pignus-wheek.m5u: 8992 bytes, serial 6B20DC6D, 96 lines
+   running, serial 6B20DC6D
+   module 06:22:13.837: nusimg syms n=9/9
+   module 06:22:15.344: pig start BLOWFANG PIG pa=104 baud=1200
+   module 06:22:22.973: pig tx q=01 r=0
+   module 06:23:48.302: pig tx q=02 r=0
+   module 06:23:57.738: pig tx q=03 r=0
+   module 06:24:07.074: pig tx q=04 r=0
+   module 06:24:32.472: pig tx q=05 r=0
+   module 06:28:40.609: pig tx q=06 r=0
+   module 06:37:15.309: pig end tx=6 err=0 rx=0 skip=0
+   module 06:37:15.811: bt end rc=0 t=900420 posts=428 full=0 ev=45 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=27415 fail=0
+   module 06:37:15.811: nusimg end rc=0 conn=4 lines=6 rx=99 tx=12 lost=0
+MODULE END 00000000 (11 lines of its own, 942.4 s with the upload)

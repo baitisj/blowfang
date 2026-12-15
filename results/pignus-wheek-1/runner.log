@@ -1,0 +1,53 @@
+2026-12-15T06:21:31Z job pignus-wheek-1 by pignus, checkout /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d at 4c2f257ba34d1c46cae672d8e3e80a8bb0041a98, module sources /home/baitisj/blowfang-work/worktrees/src-444488df6801 at 444488df68015a797e9ec0a80bd3a10da29fb1fe
+2026-12-15T06:21:31Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-15T06:21:31Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=20281028 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T06:21:31Z   {
+2026-12-15T06:21:31Z    "bat": "740",
+2026-12-15T06:21:31Z    "batt_mv": 8047,
+2026-12-15T06:21:31Z    "batt_n8": 185,
+2026-12-15T06:21:31Z    "batt_raw": 740,
+2026-12-15T06:21:31Z    "bop": "245",
+2026-12-15T06:21:31Z    "build": 10,
+2026-12-15T06:21:31Z    "bus": "0A",
+2026-12-15T06:21:31Z    "cal": "1",
+2026-12-15T06:21:31Z    "dbm_est": -100,
+2026-12-15T06:21:31Z    "hz": "440850000",
+2026-12-15T06:21:31Z    "icrc": "5607",
+2026-12-15T06:21:31Z    "key": "FF",
+2026-12-15T06:21:31Z    "keys": "none",
+2026-12-15T06:21:31Z    "lcdfault": "0",
+2026-12-15T06:21:31Z    "lv": "095",
+2026-12-15T06:21:31Z    "mod": "2",
+2026-12-15T06:21:31Z    "mon": "0",
+2026-12-15T06:21:31Z    "ms": "20281028",
+2026-12-15T06:21:31Z    "mv": "8047",
+2026-12-15T06:21:31Z    "nor": "C46015",
+2026-12-15T06:21:31Z    "pa_most": 180,
+2026-12-15T06:21:31Z    "pam": "B4",
+2026-12-15T06:21:31Z    "ptt": "0",
+2026-12-15T06:21:31Z    "r30": "BFF1",
+2026-12-15T06:21:31Z    "rf": "4829",
+2026-12-15T06:21:31Z    "rf_chip_ok": true,
+2026-12-15T06:21:31Z    "spi": "41BB07FF",
+2026-12-15T06:21:31Z    "spi_id": "83760F",
+2026-12-15T06:21:31Z    "sq": "0",
+2026-12-15T06:21:31Z    "tkf": "0",
+2026-12-15T06:21:31Z    "tune": "1",
+2026-12-15T06:21:31Z    "tx_power_ok": 1,
+2026-12-15T06:21:31Z    "wd": "1C"
+2026-12-15T06:21:31Z   }
+2026-12-15T06:21:31Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=20281028 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-15T06:21:31Z step 1 (mini.system) rc=0
+2026-12-15T06:21:31Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-444488df6801/c/k6/mod/pigrx.c -D PIG_SECONDS=600 --log /home/baitisj/blowfang-work/runs/queue/pignus-wheek-1/k6mod.log --seconds 600
+2026-12-15T06:21:33Z step 2 (mod.run) rc=0
+2026-12-15T06:21:33Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pignus-wheek-1/k6mod.log
+2026-12-15T06:21:33Z step 3 (wait) rc=0
+2026-12-15T06:21:33Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4c2f257ba34d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pignus-wheek-1/pignus-wheek.m5u 930
+2026-12-15T06:21:35Z step 4 (mini.system) rc=0
+2026-12-15T06:22:15Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pignus-wheek-1/mini-system.out
+2026-12-15T06:22:15Z step 5 (wait) rc=0
+2026-12-15T06:23:48Z seen /pig tx q=02/ in /home/baitisj/blowfang-work/runs/queue/pignus-wheek-1/mini-system.out
+2026-12-15T06:23:48Z step 6 (wait) rc=0
+2026-12-15T06:37:15Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pignus-wheek-1/mini-system.out
+2026-12-15T06:37:15Z step 7 (wait) rc=0
+2026-12-15T06:37:16Z job pignus-wheek-1 done
