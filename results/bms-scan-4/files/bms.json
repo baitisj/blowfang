@@ -1,0 +1,345 @@
+{
+ "name": "BATT_29C3",
+ "found": true,
+ "connected": true,
+ "adv": {
+  "addr": "A5:C2:37:XX:XX:XX",
+  "matched_by": "address",
+  "name": "DP04S007L4S120A",
+  "rssi": -84,
+  "tx_power": null,
+  "service_uuids": [
+   "0000ff00-0000-1000-8000-00805f9b34fb"
+  ],
+  "manufacturer_data": {
+   "10691": "3137c2a5"
+  },
+  "service_data": {}
+ },
+ "gatt": [
+  {
+   "uuid": "180a",
+   "handle": 12,
+   "chars": [
+    {
+     "uuid": "2a50",
+     "handle": 13,
+     "props": [
+      "read"
+     ],
+     "descriptors": []
+    }
+   ]
+  },
+  {
+   "uuid": "00010203-0405-0607-0809-0a0b0c0d1912",
+   "handle": 23,
+   "chars": [
+    {
+     "uuid": "00010203-0405-0607-0809-0a0b0c0d2b12",
+     "handle": 24,
+     "props": [
+      "read",
+      "write-without-response"
+     ],
+     "descriptors": [
+      "2901"
+     ]
+    }
+   ]
+  },
+  {
+   "uuid": "1800",
+   "handle": 1,
+   "chars": [
+    {
+     "uuid": "2a01",
+     "handle": 4,
+     "props": [
+      "read"
+     ],
+     "descriptors": []
+    },
+    {
+     "uuid": "2a04",
+     "handle": 6,
+     "props": [
+      "read"
+     ],
+     "descriptors": []
+    },
+    {
+     "uuid": "2a00",
+     "handle": 2,
+     "props": [
+      "read",
+      "notify"
+     ],
+     "descriptors": []
+    }
+   ]
+  },
+  {
+   "uuid": "1801",
+   "handle": 8,
+   "chars": [
+    {
+     "uuid": "2a05",
+     "handle": 9,
+     "props": [
+      "indicate"
+     ],
+     "descriptors": [
+      "2902"
+     ]
+    }
+   ]
+  },
+  {
+   "uuid": "ff00",
+   "handle": 15,
+   "chars": [
+    {
+     "uuid": "ff02",
+     "handle": 20,
+     "props": [
+      "read",
+      "write-without-response"
+     ],
+     "descriptors": [
+      "2901"
+     ]
+    },
+    {
+     "uuid": "ff01",
+     "handle": 16,
+     "props": [
+      "read",
+      "notify"
+     ],
+     "descriptors": [
+      "2902",
+      "2901"
+     ]
+    }
+   ]
+  }
+ ],
+ "reads": [
+  {
+   "char": "2a50",
+   "handle": 13,
+   "hex": "028a2466820100",
+   "text": "..$f..."
+  },
+  {
+   "char": "00010203-0405-0607-0809-0a0b0c0d2b12",
+   "handle": 24,
+   "hex": "00",
+   "text": "."
+  },
+  {
+   "char": "2a01",
+   "handle": 4,
+   "hex": "0000",
+   "text": ".."
+  },
+  {
+   "char": "2a04",
+   "handle": 6,
+   "hex": "140028000000e803",
+   "text": "..(....."
+  },
+  {
+   "char": "2a00",
+   "handle": 2,
+   "hex": "44503034533030374c345331323041000000",
+   "text": "DP04S007L4S120A..."
+  },
+  {
+   "char": "ff02",
+   "handle": 20,
+   "hex": "dda50300fffd7700000000000000000000000000",
+   "text": "......w............."
+  },
+  {
+   "char": "ff01",
+   "handle": 16,
+   "hex": "0000000000000000000000000000000000000000",
+   "text": "...................."
+  }
+ ],
+ "notifications": [
+  {
+   "utc": "03:08:35.799",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "dd0300220488000037cf3a980000313800000000"
+  },
+  {
+   "utc": "03:08:35.800",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "0000665f0304010b230000003a9837cf0000fa3e"
+  },
+  {
+   "utc": "03:08:35.801",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "77"
+  },
+  {
+   "utc": "03:08:40.884",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "dd0300220488000037cf3a980000313800000000"
+  },
+  {
+   "utc": "03:08:40.884",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "0000665f0304010b230000003a9837cf0000fa3e"
+  },
+  {
+   "utc": "03:08:40.886",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "77"
+  },
+  {
+   "utc": "03:08:46.014",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "dd0300220488000037cf3a980000313800000000"
+  },
+  {
+   "utc": "03:08:46.015",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "0000665f0304010b230000003a9837cf0000fa3e"
+  },
+  {
+   "utc": "03:08:46.016",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "77"
+  },
+  {
+   "utc": "03:08:46.105",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "dd0400080b410b700b450b60fe7677"
+  },
+  {
+   "utc": "03:08:46.194",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "dd05000f44503034533030374c345331323041fc"
+  },
+  {
+   "utc": "03:08:46.195",
+   "char": "ff01",
+   "handle": 16,
+   "hex": "6877"
+  }
+ ],
+ "protocol": "jbd",
+ "jbd": [
+  {
+   "utc": "03:08:35.827",
+   "cmd": 3,
+   "hex": "dd0300220488000037cf3a9800003138000000000000665f0304010b230000003a9837cf0000fa3e77",
+   "basic": {
+    "voltage_v": 11.6,
+    "current_a": 0.0,
+    "remaining_ah": 142.87,
+    "full_ah": 150.0,
+    "cycles": 0,
+    "made": "2024-09-24",
+    "balancing": "00000000",
+    "protection": 0,
+    "protection_names": [],
+    "version": "6.6",
+    "soc_pct": 95,
+    "charge_fet": true,
+    "discharge_fet": true,
+    "cells": 4,
+    "temps_c": [
+     12.0
+    ]
+   }
+  },
+  {
+   "utc": "03:08:40.933",
+   "cmd": 3,
+   "hex": "dd0300220488000037cf3a9800003138000000000000665f0304010b230000003a9837cf0000fa3e77",
+   "basic": {
+    "voltage_v": 11.6,
+    "current_a": 0.0,
+    "remaining_ah": 142.87,
+    "full_ah": 150.0,
+    "cycles": 0,
+    "made": "2024-09-24",
+    "balancing": "00000000",
+    "protection": 0,
+    "protection_names": [],
+    "version": "6.6",
+    "soc_pct": 95,
+    "charge_fet": true,
+    "discharge_fet": true,
+    "cells": 4,
+    "temps_c": [
+     12.0
+    ]
+   }
+  },
+  {
+   "utc": "03:08:46.039",
+   "cmd": 3,
+   "hex": "dd0300220488000037cf3a9800003138000000000000665f0304010b230000003a9837cf0000fa3e77",
+   "basic": {
+    "voltage_v": 11.6,
+    "current_a": 0.0,
+    "remaining_ah": 142.87,
+    "full_ah": 150.0,
+    "cycles": 0,
+    "made": "2024-09-24",
+    "balancing": "00000000",
+    "protection": 0,
+    "protection_names": [],
+    "version": "6.6",
+    "soc_pct": 95,
+    "charge_fet": true,
+    "discharge_fet": true,
+    "cells": 4,
+    "temps_c": [
+     12.0
+    ]
+   }
+  },
+  {
+   "utc": "03:08:46.143",
+   "cmd": 4,
+   "hex": "dd0400080b410b700b450b60fe7677",
+   "cells_v": [
+    2.881,
+    2.928,
+    2.885,
+    2.912
+   ]
+  },
+  {
+   "utc": "03:08:46.196",
+   "cmd": 5,
+   "hex": "dd05000f44503034533030374c345331323041fc6877",
+   "hw": "DP04S007L4S120A"
+  }
+ ],
+ "soc": 95,
+ "errors": [],
+ "others_seen": 2,
+ "jbd_like_seen": 0,
+ "unasked": 0,
+ "pass": true,
+ "why": "JBD BMS, state of charge 95 % (3 of 3 reads answered)"
+}

@@ -1,0 +1,13 @@
+2026-12-16T03:08:21Z job bms-scan-4 by pigbms, checkout /home/baitisj/blowfang-work/worktrees/inbox-09addd6edfa0 at 09addd6edfa086afe3652f9d310e4c3dd2ed8027
+2026-12-16T03:08:21Z $ /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-09addd6edfa0/tools/bench_bms.py read /home/baitisj/blowfang-work/runs/queue/bms-scan-4/bms.json --name BATT_29C3 --scan 120 --listen 10 --reads 3 --every 5
+03:08:21.956 found BATT_29C3 at A5:C2:37:XX:XX:XX rssi -84 dBm
+03:08:24.425 connected: 5 services
+03:08:25.719 listening 10 s, writing nothing
+03:08:35.827 JBD basic: 95 % 11.60 V +0.00 A 142.87/150.00 Ah temps [12.0]
+03:08:40.934 JBD basic: 95 % 11.60 V +0.00 A 142.87/150.00 Ah temps [12.0]
+03:08:46.040 JBD basic: 95 % 11.60 V +0.00 A 142.87/150.00 Ah temps [12.0]
+03:08:46.143 JBD cells: [2.881, 2.928, 2.885, 2.912]
+03:08:46.196 JBD hardware: DP04S007L4S120A
+03:08:58.128 PASS: JBD BMS, state of charge 95 % (3 of 3 reads answered)
+2026-12-16T03:08:58Z step 1 (ble.bms) rc=0
+2026-12-16T03:08:58Z job bms-scan-4 done
