@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-cdcurve3",
-   "who": "mini-ssb",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-cdcurve3",
+  "who": "mini-ssb",
+  "since": "2026-12-16T00:14:10Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-16T00:13:28Z",
  "error": null,
  "update": null,
@@ -56,5 +54,5 @@
   "last": "busy",
   "since": "2026-12-15T23:56:08Z"
  },
- "updated": "2026-12-16T00:14:09Z"
+ "updated": "2026-12-16T00:14:10Z"
 }
