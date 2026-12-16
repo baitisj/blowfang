@@ -782,6 +782,11 @@ DECODERS = {
     # (tools/bench_ft8usb.py: the Mini's REG_51 FT8, radios/uv5rmini/mod/cdcss_ft8.c, 12-16)
     "ft8usb": {"repo": "blowfang", "args": ("in", "out"), "build": (),
                "argv": ("tools/bench_ft8usb.py", "{0}", "{1}")},
+    # a few seconds of a Pluto IQ capture (pluto rx OUT.cf32), narrowed to 8 kS/s around its
+    # strongest line + 2 kHz and packed as base64 int8 IQ in JSON, small enough for the inbox: the
+    # thread demodulates it itself (tools/bench_iqslice.py: the Mini's frequency-only SSB, 12-16)
+    "iqslice": {"repo": "blowfang", "args": ("in", "out"), "build": (),
+                "argv": ("tools/bench_iqslice.py", "{0}", "{1}")},
 }
 
 UV380_READBACK = {"power": "pwr", "zero": "zero", "trim": "trim", "gain": "gain", "emph": "emph",

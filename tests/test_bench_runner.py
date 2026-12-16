@@ -2017,6 +2017,39 @@ def test_carrier_decoder_follows_steps_and_a_toggle(tmp_path):
     assert br.DECODERS["carrier"]["argv"][0] == "tools/bench_carrier.py"
 
 
+def test_iqslice_decoder_returns_a_small_usb_slice(tmp_path):
+    """the iqslice decoder: bench_iqslice.py IN.cf32 OUT.json on a made-up capture (noise, a
+    carrier 5 kHz above the LO for 1 s, then a 1 kHz offset tone for 3 s, then noise): the slice
+    holds the signal's stretch, under the inbox's 512 KB, and the tone sits 1000 - 2000 Hz from
+    the slice's 0 Hz"""
+    import json
+    import numpy as np
+    sys.path.insert(0, os.path.join(REPO, "tools"))
+    import bench_iqslice
+    fs = 240_000
+    rng = np.random.default_rng(0)
+    f = np.concatenate([np.full(fs, np.nan), np.full(fs, 0.0), np.full(3 * fs, 1000.0), np.full(fs, np.nan)])
+    on = ~np.isnan(f)
+    x = 0.01 * np.exp(2j * np.pi * np.cumsum(np.nan_to_num(f) + 5000.0) / fs) * on
+    x = x + (rng.normal(size=len(f)) + 1j * rng.normal(size=len(f))) * 1e-4
+    cap, out = tmp_path / "m.cf32", tmp_path / "sl.json"
+    x.astype(np.complex64).tofile(cap)
+    (tmp_path / "m.cf32.json").write_text(json.dumps({"hz": 440845000, "fs": fs}))
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "bench_iqslice.py"), str(cap), str(out)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert out.stat().st_size < 512 << 10
+    o = json.loads(out.read_text())
+    assert abs(o["line_hz"] - 6000.0) < 5 and abs(o["center_hz"] - 8000.0) < 5   # the 3 s tone is strongest
+    assert 3.6 <= o["n"] / o["fs"] <= 4.3 and 0.8 <= o["t0"] <= 1.2
+    z = bench_iqslice.unpack(o)
+    tail = z[int(2.0 * o["fs"]):int(3.5 * o["fs"])]
+    sp = np.abs(np.fft.fft(tail)) ** 2
+    fr = np.fft.fftfreq(len(tail), 1.0 / o["fs"])
+    assert abs(fr[np.argmax(sp)] - (-2000.0)) < 10
+    assert br.DECODERS["iqslice"]["argv"][0] == "tools/bench_iqslice.py"
+
+
 def test_ft8usb_decoder_reads_a_single_carrier_ft8(tmp_path):
     """the ft8usb decoder: bench_ft8usb.py IN.cf32 OUT.json on a made-up capture (a carrier 5 kHz
     above the LO, then an FT8 frame sent by moving it 300 Hz up plus the tones, then the carrier)"""
