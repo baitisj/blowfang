@@ -19,6 +19,11 @@
  *   -D FS_PA=1  -D FS_HZ=440850000  -D FS_LEAD_MS=600
  * -D FS_SPLIT=K plays a longer clip as two overs: AG7EW, writes 0..K-1, a re-key (the modulator
  * started again with its lead), writes K..FS_N-1, AG7EW ("fms rekey t=MS" between them).
+ * -D FS_CW_SSB=1 (image 11, a clip with an envelope): the IDs are sent inside the SSB as real CW,
+ * not as the 800 Hz FM tone (which a USB receiver hears as a spread of 800 Hz sidebands): the
+ * modulator holds FS_CW_G (a FS_CW_NOTE_HZ note on the dial) and REG_36's bias keys it, the
+ * amplifier off (CW_MUTE) between elements; FS_CW_PARK_MS into each gap the carrier parks at g 0
+ * (89 Hz on the dial, under the passband), so the bias's slow fall is all a receiver hears.
  * Build: tools/mini_mod.py build ../mod/fmssb.c --level 4 -o fmssb.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -46,6 +51,20 @@
 #ifndef FS_SPLIT
 #define FS_SPLIT 0u
 #endif
+#ifndef FS_CW_SSB
+#define FS_CW_SSB 0u
+#endif
+#ifndef FS_CW_G
+#define FS_CW_G 28u      /* tools/data/fskhold_cal.json: 689 + 21.7 x 28 = 1297 Hz over the plain carrier */
+#endif
+#define FS_CW_NOTE_HZ 697 /* FS_CW_G's place less FS_DIAL_HZ (600) */
+#ifndef FS_CW_PARK_MS
+#define FS_CW_PARK_MS 20u
+#endif
+#define CW_MUTE 64u       /* tools/data/bias_cal.json: at or under 72 the amplifier is off (the chip's leak) */
+#if FS_CW_SSB && !FS_ENV_DIV
+#error "FS_CW_SSB keys the bias: build with a clip that has an envelope (mini_fmssb.py --env) on image 11"
+#endif
 #define OVER_MS 9800u
 #define CW_WORD 8260u
 #define CW_ON 0xBC00u
@@ -56,12 +75,12 @@ static const uint32_t CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
 #if FS_SPLIT
 _Static_assert(FS_SPLIT < FS_N, "FS_SPLIT inside the clip");
 _Static_assert((uint64_t)FS_SPLIT * 10000u / FS_RATE + FS_LEAD_MS * 10u + CW_N * CW_UNIT_MS * 10u + 4000u
-               < OVER_MS * 10u, "the first part, its lead and an ID must fit one over");
+               + FS_CW_SSB * 3200u < OVER_MS * 10u, "the first part, its lead and an ID must fit one over");
 _Static_assert((uint64_t)(FS_N - FS_SPLIT) * 10000u / FS_RATE + FS_LEAD_MS * 10u + CW_N * CW_UNIT_MS * 10u + 4000u
-               < OVER_MS * 10u, "the second part, its lead and an ID must fit one over");
+               + FS_CW_SSB * 3200u < OVER_MS * 10u, "the second part, its lead and an ID must fit one over");
 #else
 _Static_assert((uint64_t)FS_N * 10000u / FS_RATE + FS_LEAD_MS * 10u + 2u * CW_N * CW_UNIT_MS * 10u + 4000u
-               < OVER_MS * 10u, "the clip, its lead and two IDs must fit one over");
+               + FS_CW_SSB * 6400u < OVER_MS * 10u, "the clip, its lead and two IDs must fit one over");
 #endif
 
 static const mm_api_t *A;
@@ -85,6 +104,7 @@ static int wait_ticks(uint32_t ticks) {
   return 0;
 }
 
+#if !FS_CW_SSB
 static int cw_id(void) {
   int i;
   A->fd_write(0x71, CW_WORD);
@@ -95,6 +115,35 @@ static int cw_id(void) {
   A->fd_write(0x70, 0);
   return stopped ? -1 : 0;
 }
+#endif
+
+#if FS_CW_SSB
+/* AG7EW as CW inside the SSB: the modulator is running; key-down writes the note then the bias,
+   key-up drops the bias and, FS_CW_PARK_MS later, parks the carrier at g 0 */
+static int cw_ssb(void) {
+  uint32_t i, on, was = 0, mute = CW_MUTE < pa_on ? CW_MUTE : 0u;
+  for (i = 0; i < CW_N; i++) {
+    on = CW_UNITS[i >> 5] >> (i & 31) & 1u;
+    if (on && !was) {
+      A->fd_write(0x70, (uint16_t)(0x80u | FS_CW_G));
+      A->fd_write(0x36, (uint16_t)(pa_on << 8 | 0xD7u));
+    } else if (!on && was) {
+      A->fd_write(0x36, (uint16_t)(mute << 8 | 0xD7u));
+      if (wait_ticks(FS_CW_PARK_MS * 10u)) break;
+      A->fd_write(0x70, 0x80u);
+      if (wait_ticks((CW_UNIT_MS - FS_CW_PARK_MS) * 10u)) break;
+      was = on;
+      continue;
+    }
+    if (wait_ticks(CW_UNIT_MS * 10u)) break;
+    was = on;
+  }
+  A->fd_write(0x36, (uint16_t)(mute << 8 | 0xD7u));
+  wait_ticks(FS_CW_PARK_MS * 10u);
+  A->fd_write(0x70, 0x80u);
+  return stopped ? -1 : 0;
+}
+#endif
 
 static void fsk_start(uint32_t g) {
   uint32_t i;
@@ -211,17 +260,26 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->say_q(ln);
   t0 = t_next = api->ticks();
   if (rc) stopped = 1;
+#if FS_CW_SSB
+  if (!stopped) {
+    api->fd_write(0x36, (uint16_t)((CW_MUTE < pa_on ? CW_MUTE : 0u) << 8 | 0xD7u));
+    fsk_start(0);                        /* the lead parked at g 0, the amplifier off */
+    if (!wait_ticks(FS_LEAD_MS * 10u) && !cw_ssb() && !wait_ticks(3000u)) {
+#else
   if (!stopped && !cw_id()) {
     fsk_start(FS_SEQ[0]);
     env_set(0);
     if (!wait_ticks(FS_LEAD_MS * 10u)) {
+#endif
       p = mm_put(ln, "fms play t=");
       mm_int(p, (int32_t)((api->ticks() - t0) / 10u));
       api->say_q(ln);
       late = play(0, FS_SPLIT ? FS_SPLIT : FS_N);
     }
+#if !(FS_CW_SSB && !FS_SPLIT)
     env_full();
     fsk_stop();
+#endif
 #if FS_SPLIT
     api->tx_off();                       /* the image's 10 s cap: key up again for the rest */
     if (!stopped) {
@@ -238,11 +296,19 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       fsk_start(FS_SEQ[FS_SPLIT]);
       env_set(FS_SPLIT);
       if (!wait_ticks(FS_LEAD_MS * 10u)) late += play(FS_SPLIT, FS_N);
+#if !FS_CW_SSB
       env_full();
       fsk_stop();
+#endif
     }
 #endif
+#if FS_CW_SSB
+    /* the modulator still runs: mute, a gap, AG7EW as CW */
+    api->fd_write(0x36, (uint16_t)((CW_MUTE < pa_on ? CW_MUTE : 0u) << 8 | 0xD7u));
+    if (!stopped && !wait_ticks(3000u)) cw_ssb();
+#else
     if (!stopped && !wait_ticks(2000u)) cw_id();
+#endif
   }
   fsk_stop();
   api->tx_off();

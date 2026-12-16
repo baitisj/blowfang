@@ -649,7 +649,11 @@ jobs:
             radios/uv5rmini/mod/fmssb_seq_alt.h --env radios/uv5rmini/tools/data/bias_cal.json --pa 128
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 4 \
             -D FS_SEQ_ALT -D FS_SPLIT=4000 -o "$RUNNER_TEMP/mods/fmssb_env.m5u"
+          # the same with AG7EW sent as CW inside the SSB (the held note keyed by the bias)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 4 \
+            -D FS_SEQ_ALT -D FS_SPLIT=4000 -D FS_CW_SSB=1 -o "$RUNNER_TEMP/mods/fmssb_cwssb.m5u"
           rm radios/uv5rmini/mod/fmssb_seq_alt.h
+          python3 -m py_compile radios/uv5rmini/tools/mini_fmssb_model.py
           # the link's power sweep for image 7 (level 4: up to the radio's own low-power bias and no
           # further), from its seventeenth step on so that the simulator's run is two overs
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/linkrx.c --level 4 \
