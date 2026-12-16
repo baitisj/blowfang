@@ -1347,6 +1347,7 @@ def main():
                    (lambda: t_levels.append(clock.ms()), report(0xFF, 0), None)]
         script[-2] = script[-2][:2] + ("levels",)
     if not o.short:
+        t_up = [0]
         script += [
             (lambda: mem.keys.add((2, 1)), report(0x21, 0), "key"),
             (lambda: (mem.keys.clear(), mem.low_inputs.add(("C", 5))), report(0xD3, 0), None),
@@ -1357,12 +1358,16 @@ def main():
             (lambda: mem.keys.clear(), report(0xFF, 0), None),
             # the global keypad lock (image 11, c/common/keylock.c): STAR held alone 3 s locks;
             # while locked a key reads as none (BFID's report: no key); held again 3 s unlocks
+            # (a flip's keys are dropped until every key is up, as a hand lets go: each press below
+            # comes after 1 s with all keys up: the screen drawn at a flip takes the first ~330 ms)
             (lambda: mem.keys.add((3, 0)), report(0x30, 0), None),
             (None, "BFSY 11 keylock locked", None),
             (None, report(0xFF, 0), None),
-            (lambda: (mem.keys.clear(), mem.keys.add((2, 1)), uart.queue.extend(b"BFID\r\n")), report(0xFF, 0), None),
-            (lambda: (mem.keys.clear(), mem.keys.add((3, 0))), "BFSY 11 keylock unlocked", None),
-            (lambda: mem.keys.clear(), lambda: True, None),
+            (lambda: (mem.keys.clear(), t_up.__setitem__(0, clock.ms())), lambda: clock.ms() - t_up[0] >= 1000, None),
+            (lambda: (mem.keys.add((2, 1)), uart.queue.extend(b"BFID\r\n")), report(0xFF, 0), None),
+            (lambda: (mem.keys.clear(), t_up.__setitem__(0, clock.ms())), lambda: clock.ms() - t_up[0] >= 1000, None),
+            (lambda: mem.keys.add((3, 0)), "BFSY 11 keylock unlocked", None),
+            (lambda: (mem.keys.clear(), t_up.__setitem__(0, clock.ms())), lambda: clock.ms() - t_up[0] >= 1000, None),
             (lambda: mem.keys.add((2, 1)), report(0x21, 0), None),
             (lambda: mem.keys.clear(), report(0xFF, 0), None),
             (lambda: uart.queue.extend(b"\x70BFID\r\n"), report(0xFF, 0), None),
