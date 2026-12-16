@@ -6,41 +6,41 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-16T03:38:49Z",
+ "last_poll": "2026-12-16T03:43:56Z",
  "error": null,
  "update": "2026-12-16T03:39:08Z main d5a6d42b16f6 not installed: selftest FAIL  runs: Mini: armed wait for update mode, then the public N39 build  -> got ['the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job']; FAIL  runs: Mini: a trial image through N39's listener  -> got ['the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job']; FAIL  runs: Mini: an armed trial flash through the trial core  -> got ['the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job']; FAIL  runs: Mini: staging the trial from a built core  -> got ['the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job']; FAIL  runs: Mini: staging image 10's trial (stamp 5)  -> got ['the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job']",
  "battery": {
   "k6": {
-   "utc": "2026-12-16T03:34:00Z",
+   "utc": "2026-12-16T03:44:26Z",
    "state": "UNKNOWN",
-   "why": "no battery field in its lines",
-   "seen": "2026-12-16T03:34:00Z"
+   "why": "no line from the radio",
+   "seen": "2026-12-16T03:44:26Z"
   },
   "uv21": {
-   "utc": "2026-12-16T02:49:22Z",
+   "utc": "2026-12-16T03:44:26Z",
    "state": "UNKNOWN",
    "why": "the UV-21 cable: not in /home/baitisj/blowfang-work/state/cables.json (a serial.identify job with --save maps it)",
    "seen": "2026-12-06T17:33:15Z"
   },
   "rt950": {
-   "utc": "2026-12-16T02:49:48Z",
+   "utc": "2026-12-16T03:44:51Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-16T02:49:48Z"
+   "seen": "2026-12-16T03:44:51Z"
   },
   "uv380": {
-   "utc": "2026-12-16T02:49:48Z",
+   "utc": "2026-12-16T03:44:51Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-16T03:34:01Z",
+   "utc": "2026-12-16T03:44:52Z",
    "state": "OK",
    "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 740,
    "n8": 185,
    "mv": 8047,
-   "seen": "2026-12-16T03:34:01Z"
+   "seen": "2026-12-16T03:44:52Z"
   }
  },
  "saver": {
@@ -59,5 +59,5 @@
   "last": "running",
   "since": "2026-12-16T03:02:04Z"
  },
- "updated": "2026-12-16T03:39:13Z"
+ "updated": "2026-12-16T03:44:52Z"
 }
