@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "bms46-1",
-   "who": "pigbms",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "bms46-1",
+  "who": "pigbms",
+  "since": "2026-12-16T03:56:02Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-16T03:55:55Z",
  "error": null,
  "update": null,
@@ -62,9 +60,9 @@
   "who": "pigstay",
   "sha256": "38b69463cf960753a3df4d41308e5720c550f71670e059f7c8828be13b69cac3",
   "restarts": 0,
-  "last": null,
-  "since": null
+  "last": "running",
+  "since": "2026-12-16T03:55:57Z"
  },
  "k6_resident": null,
- "updated": "2026-12-16T03:55:55Z"
+ "updated": "2026-12-16T03:56:02Z"
 }
