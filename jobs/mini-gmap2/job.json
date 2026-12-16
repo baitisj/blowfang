@@ -1,0 +1,102 @@
+{
+ "id": "mini-gmap2",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:gm.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "150",
+    "--gain",
+    "20"
+   ],
+   "background": true,
+   "timeout": 260
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:gm120.m5u",
+   "sha256": "812e36aae71e979cf4261ca3345955a7093de59c147c73bf0c5e79261f40e20b",
+   "expect": "end",
+   "seconds": 30,
+   "timeout": 240
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:gm128.m5u",
+   "sha256": "a48142cb67eca9d1430b3943f41425d76d0fdd7bce2c624083c1df38b507e9de",
+   "expect": "end",
+   "seconds": 30,
+   "timeout": 240
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:gm136.m5u",
+   "sha256": "2f7c8054a464c041f5463670f8b7d37832b32567bb4d223f139609f50a7f0c3d",
+   "expect": "end",
+   "seconds": 30,
+   "timeout": 240
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:gm152.m5u",
+   "sha256": "b31a40657a77b92d3e71d16eb7c0e5a94e1771f0030b7d54dff297ae76a23449",
+   "expect": "end",
+   "seconds": 30,
+   "timeout": 240
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:gm168.m5u",
+   "sha256": "5ff25c6c009cd173e7d5436ce35e5b7c938aaba15dcaf245eb52bfadebeda2bf",
+   "expect": "end",
+   "seconds": 30,
+   "timeout": 240
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:gm176.m5u",
+   "sha256": "d56b42a484abf42898265a8f24a07f769b17bb3a34c729b64f11ec355fa1ccd5",
+   "expect": "end",
+   "seconds": 30,
+   "timeout": 240
+  },
+  {
+   "do": "wait",
+   "seconds": 150
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:gm.cf32",
+    "run:gm_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
