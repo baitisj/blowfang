@@ -1,0 +1,26 @@
+{
+ "id": "bms46-2",
+ "who": "pigbms",
+ "freq_mhz": 441.85,
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "ble.bms",
+   "args": [
+    "read",
+    "run:bms.json",
+    "--name",
+    "BATT_46B0",
+    "--scan",
+    "120",
+    "--listen",
+    "10",
+    "--reads",
+    "10",
+    "--every",
+    "30"
+   ],
+   "timeout": 600
+  }
+ ]
+}
