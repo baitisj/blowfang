@@ -16,7 +16,7 @@ gain 0 (+689 Hz, run mini-fdcurve2) is 89 Hz of audio, under the receiver's pass
 model (STOI against the clip): 0.35 with a 300 Hz tone in the pauses, 0.47 gated, about what
 ideal frequency-only SSB scores (0.54); the write rate (2k-8k a second) hardly matters.
 
-  mini_fmssb.py CAL.json OUT.h [--wav SPEECH.wav --start S --secs S] [--rate 3333] [--dial 392]
+  mini_fmssb.py CAL.json OUT.h [--wav SPEECH.wav --start S --secs S] [--rate 2000] [--dial 600]
 
 CAL.json: {"pos": [[g, Hz], ...]}, the carrier's offset for REG_70 = 0x80 | g (g 0..127) while
 the modulator holds its "one" side, Hz from the plain carrier. Without --wav it writes a test
@@ -94,7 +94,7 @@ def main(argv=None):
     ap.add_argument("--wav")
     ap.add_argument("--start", type=float, default=0.0)
     ap.add_argument("--secs", type=float, default=4.5)
-    ap.add_argument("--rate", type=int, default=3333)
+    ap.add_argument("--rate", type=int, default=2000)   # image 10: 0 late writes at 2,000 a second, 13% late at 3,333 (runs mini-fmssb0/2)
     ap.add_argument("--dial", type=int, default=600)
     a = ap.parse_args(argv)
     with open(a.cal) as f:

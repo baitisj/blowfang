@@ -15,7 +15,7 @@
  *   fms start hz=440850000 pa=1 bat=NNN n=N rate=R dial=D text=...
  *   fms key rc=0 r40=XXXX
  *   fms play t=MS                        (ms from key-up)
- *   fms end rc=N late=L ms=MS            (late: writes that found their slot already past)
+ *   fms end rc=N late=L ms=MS            (late: writes skipped because their slot had passed)
  *   -D FS_PA=1  -D FS_HZ=440850000  -D FS_LEAD_MS=600
  * Build: tools/mini_mod.py build ../mod/fmssb.c --level 4 -o fmssb.m5u
  * SPDX-License-Identifier: MIT */
@@ -104,10 +104,12 @@ static uint32_t play(void) {
   uint32_t i, late = 0, acc = 0, base = A->ticks();
   for (i = 0; i < FS_N; i++) {
     uint32_t due = base + (acc >> 16);
-    if ((int32_t)(A->ticks() - due) > 0) late++;
+    acc += STEP_Q16;
+    /* a write whose next slot has already begun is skipped: the clip keeps its time (a slow bus
+       costs writes, never pitch or length) */
+    if ((int32_t)(A->ticks() - (base + (acc >> 16))) >= 0) { late++; continue; }
     while ((int32_t)(A->ticks() - due) < 0) {}
     A->fd_write(0x70, (uint16_t)(0x80u | FS_SEQ[i]));
-    acc += STEP_Q16;
     if ((i & 511u) == 511u && chores()) break;
   }
   t_next = A->ticks();
