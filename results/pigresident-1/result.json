@@ -1,0 +1,15 @@
+{
+ "id": "pigresident-1",
+ "status": "refused",
+ "reason": "step 1 (mini.resident): 'do' must be one of k6.install, k6.flash, k6.update, k6.upload, pluto, ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, arm, uv380.flash, uv380.cmd, uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, uv380.rx, decode, pluto.fw, pluto.flash, pluto.ble, ble.kiss, ble.kbd, bt.hf, tnc.serve, tnc.plain, kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, kdh.identify, uv21.mod, uv21.sotto, mod.run, mod.air, sim.soapyfang, serial.list, serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, rt950.listen, rt950.keys, mini.identify, mini.diag, mini.flash, mini.stage, mini.system, mini.saver, radio.identify, esp32.identify, esp32.console, esp32.backup, esp32.flash",
+ "problems": [
+  "step 1 (mini.resident): 'do' must be one of k6.install, k6.flash, k6.update, k6.upload, pluto, ic7100, ic7100.tune, ic7100.power0, ic7100.af, ic7100.tot, logger, logger.stop, wait, arm, uv380.flash, uv380.cmd, uv380.send, uv380.m17, uv380.ysf, uv380.voice, uv380.sotto, uv380.air, uv380.rx, decode, pluto.fw, pluto.flash, pluto.ble, ble.kiss, ble.kbd, bt.hf, tnc.serve, tnc.plain, kplug.read, kdh.probe, kdh.dump, kdh.flash, kdh.console, kdh.identify, uv21.mod, uv21.sotto, mod.run, mod.air, sim.soapyfang, serial.list, serial.identify, rt950.info, rt950.read, rt950.compare, rt950.files, rt950.flash, rt950.listen, rt950.keys, mini.identify, mini.diag, mini.flash, mini.stage, mini.system, mini.saver, radio.identify, esp32.identify, esp32.console, esp32.backup, esp32.flash"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "6151f094df20722d4eb34a680b6e9ef3dfe99cea",
+  "path": "jobs/pigresident-1"
+ },
+ "runner_commit": "0202e7e4766780f5ca85279c36d2e08a61552253",
+ "updated": "2026-12-16T01:37:33Z"
+}

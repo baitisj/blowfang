@@ -10,7 +10,7 @@
   "since": "2026-12-16T01:27:22Z"
  },
  "waiting": [],
- "last_poll": "2026-12-16T01:29:25Z",
+ "last_poll": "2026-12-16T01:37:33Z",
  "error": null,
  "update": null,
  "battery": {
@@ -54,5 +54,5 @@
   "last": "module running",
   "since": "2026-12-16T01:00:42Z"
  },
- "updated": "2026-12-16T01:29:25Z"
+ "updated": "2026-12-16T01:37:33Z"
 }
