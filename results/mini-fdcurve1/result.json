@@ -1,0 +1,12 @@
+{
+ "id": "mini-fdcurve1",
+ "status": "queued",
+ "queued": "2026-12-16T05:28:24Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "7d23e059dad84ff6e236c5d126a76dcc4c0ae551",
+  "path": "jobs/mini-fdcurve1"
+ },
+ "runner_commit": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
+ "updated": "2026-12-16T05:28:24Z"
+}
