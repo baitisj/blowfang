@@ -1,12 +1,111 @@
 {
  "id": "mini-fmssb2",
- "status": "running",
- "since": "2026-12-16T05:41:19Z",
+ "who": "mini-ssb",
+ "started": "2026-12-16T05:41:21Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-16T05:41:21Z",
+   "ended": "2026-12-16T05:41:21Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-16T05:41:21Z",
+   "ended": "2026-12-16T05:41:23Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-16T05:41:23Z",
+   "ended": "2026-12-16T05:41:25Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-16T05:41:25Z",
+   "ended": "2026-12-16T05:42:22Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-16T05:42:22Z",
+   "ended": "2026-12-16T05:43:27Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "decode",
+   "started": "2026-12-16T05:43:27Z",
+   "ended": "2026-12-16T05:43:32Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-16T05:43:32Z",
+   "ended": "2026-12-16T05:43:34Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-16T05:43:34Z",
+   "ended": "2026-12-16T05:43:36Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-16T05:43:36Z",
+   "ended": "2026-12-16T05:44:30Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-16T05:44:30Z",
+   "ended": "2026-12-16T05:45:35Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "decode",
+   "started": "2026-12-16T05:45:35Z",
+   "ended": "2026-12-16T05:45:40Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "mini.system",
+   "started": "2026-12-16T05:45:40Z",
+   "ended": "2026-12-16T05:45:41Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b405d4d4eeb2",
+ "head": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
+ "ended": "2026-12-16T05:45:41Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "13889d7c3f880f584b933b9a473f56f7a181ee68",
   "path": "jobs/mini-fmssb2"
  },
  "runner_commit": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
- "updated": "2026-12-16T05:41:19Z"
+ "updated": "2026-12-16T05:45:41Z"
 }
