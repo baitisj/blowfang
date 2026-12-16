@@ -1,0 +1,5 @@
+2026-12-16T02:30:35Z job bms-scan-2 by pigbms, checkout /home/baitisj/blowfang-work/worktrees/inbox-2512f948da19 at 2512f948da19640c8eb229512f4ec7d3d2797248
+2026-12-16T02:30:35Z $ /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-2512f948da19/tools/bench_bms.py read /home/baitisj/blowfang-work/runs/queue/bms-scan-2/bms.json --name BATT_29C3 --scan 60 --listen 10 --reads 3 --every 5
+02:31:35.908 FAIL: 'BATT_29C3' did not advertise in 60 s (7 other advertisers heard): out of range, or a phone with its app open holds its one link
+2026-12-16T02:31:36Z step 1 (ble.bms) rc=1
+2026-12-16T02:31:36Z job bms-scan-2 failed: step 1 (ble.bms): exit 1

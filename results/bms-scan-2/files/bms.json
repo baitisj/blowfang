@@ -1,0 +1,16 @@
+{
+ "name": "BATT_29C3",
+ "found": false,
+ "connected": false,
+ "adv": null,
+ "gatt": [],
+ "reads": [],
+ "notifications": [],
+ "protocol": null,
+ "jbd": [],
+ "soc": null,
+ "errors": [],
+ "others_seen": 7,
+ "pass": false,
+ "why": "'BATT_29C3' did not advertise in 60 s (7 other advertisers heard): out of range, or a phone with its app open holds its one link"
+}
