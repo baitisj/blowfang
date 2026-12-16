@@ -1,0 +1,16 @@
+{
+ "seconds": 50.0,
+ "on_air_s": 26.1,
+ "data_dev_hz": 3599.6,
+ "ctcss_hz": 100.0,
+ "ctcss_dev_hz": 649.5,
+ "packets": [
+  {
+   "profile": "slow",
+   "start_s": 10.9,
+   "esn0_db": 18.5,
+   "ser": 0.004,
+   "payload": "AG7EW PIG16 MINI PA1          "
+  }
+ ]
+}
