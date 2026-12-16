@@ -23,10 +23,12 @@ and factory-mode commands, which change the BMS's settings or switch its MOSFETs
 sent), and only after the GATT table showed the JBD service. A phone with the battery's app
 open holds the battery's one link: then the battery does not advertise, and the step says so.
 
-Only Jeff's own batteries, by their names in NAMES (the neighbours' lamps and phones are never
-named, connected to or logged: only a count of other advertisers is kept). Its address goes into
-OUT.json as its maker's prefix only (A5:C2:37:XX:XX:XX), because a job's logs can go to a public
-branch; any other address in a message is masked.
+Only Jeff's own batteries, by their names in NAMES or their addresses (ADDR_SHA256: hashed, so
+the address stays off a public branch; a battery may put its name only in its scan response, or
+show another one): the neighbours' lamps and phones are never named, connected to or logged, only
+counted (and how many of them look like a JBD BMS). Its address goes into OUT.json as its maker's
+prefix only (A5:C2:37:XX:XX:XX), because a job's logs can go to a public branch; any other address
+in a message is masked.
 
 It exits 0 when the battery was found, connected to and its GATT table read, and when a JBD
 service answered with a state of charge (a battery with no JBD service passes with "protocol":
@@ -40,6 +42,7 @@ import argparse
 import asyncio
 import contextlib
 import datetime
+import hashlib
 import json
 import re
 import signal
@@ -50,6 +53,9 @@ import time
 NAMES = (                      # Jeff's own batteries, by the name each advertises
     "BATT_29C3",               # the 150 Ah LiFePO4 that runs the repeater (Eco-Worthy app), 2026-12-15
 )
+ADDR_SHA256 = {                # each one's address too, as the sha256 of "AA:BB:CC:DD:EE:FF" (the
+    "BATT_29C3": "13fc58671b3b85ebd6b85fadd5a0d6fbc9f21db139d7240fe653c36daa307e72",  # address stays off
+}                              # a public branch; the name may be in the scan response only, or none)
 JBD_SERVICES = (               # (service, notify, write), 16-bit UUIDs
     ("ff00", "ff01", "ff02"),  # JBD / Xiaoxiang, most batteries
     ("ff06", "ff07", "ff08"),  # the same frames on Eleksol's module
@@ -95,6 +101,10 @@ def utc():
 def mask(text):
     """every Bluetooth address in text made unreadable"""
     return RE_ADDR.sub("XX:XX:XX:XX:XX:XX", str(text))
+
+
+def addr_hash(addr):
+    return hashlib.sha256(str(addr).upper().encode()).hexdigest()
 
 
 def prefix_only(addr):
@@ -188,11 +198,13 @@ async def session(backend, o, log, now=time.monotonic, sleep=asyncio.sleep):
            "notifications": [], "protocol": None, "jbd": [], "soc": None, "errors": []}
     try:
         dev, adv, others = await backend.find(o.name, o.scan)
-        res["others_seen"] = others
+        res["others_seen"], res["jbd_like_seen"] = others if isinstance(others, int) else others[0], \
+            0 if isinstance(others, int) else others[1]
         if dev is None:
             res["pass"], res["why"] = False, (
-                f"'{o.name}' did not advertise in {o.scan:g} s ({others} other advertisers heard): out of range, "
-                "or a phone with its app open holds its one link")
+                f"'{o.name}' did not advertise in {o.scan:g} s, by name or address ({res['others_seen']} other "
+                f"advertisers heard, {res['jbd_like_seen']} of them JBD-like): out of range, or a phone with its "
+                "app open holds its one link")
             return res
         res["found"], res["adv"] = True, adv
         log(f"found {o.name} at {adv['addr']} rssi {adv.get('rssi')} dBm")
@@ -303,24 +315,30 @@ class Bluez:
 
     async def find(self, name, timeout):
         from bleak import BleakScanner
-        seen, hit = set(), asyncio.get_running_loop().create_future()
+        seen, jbd, hit = set(), set(), asyncio.get_running_loop().create_future()
+        want = ADDR_SHA256.get(name)
 
         def cb(dev, ad):
-            if (ad.local_name or dev.name) == name:
+            by = "name" if (ad.local_name or dev.name) == name else "address" if addr_hash(dev.address) == want else None
+            if by:
                 if not hit.done():
-                    hit.set_result((dev, ad))
+                    hit.set_result((dev, ad, by))
             else:
                 seen.add(dev.address)      # counted, never written down
+                if any(str(u).lower().startswith(("0000ff00", "0000ff06")) for u in ad.service_uuids) or \
+                        dev.address.upper().startswith(("A4:C1:3", "A5:C2:3", "AA:C2:37")):
+                    jbd.add(dev.address)   # (JBD-like: its service or a JBD module's maker prefix)
 
         async with BleakScanner(cb):
             with contextlib.suppress(asyncio.TimeoutError):
                 await asyncio.wait_for(asyncio.shield(hit), timeout)
         if not hit.done():
-            return None, None, len(seen)
-        dev, ad = hit.result()
+            return None, None, (len(seen), len(jbd))
+        dev, ad, by = hit.result()
         self.addr = dev.address.upper()
         return dev, {
             "addr": prefix_only(dev.address),
+            "matched_by": by,
             "name": ad.local_name,
             "rssi": ad.rssi,
             "tx_power": ad.tx_power,
@@ -512,6 +530,8 @@ def selftest():
     bad = bytearray(raw)
     bad[10] ^= 1
     check("framer drops a bad checksum", JbdFramer().feed(bytes(bad)) == [])
+    check("every battery has its address hash", set(ADDR_SHA256) == set(NAMES) and
+          all(len(h) == 64 for h in ADDR_SHA256.values()))
     tmp = tempfile.mkdtemp()
     out = os.path.join(tmp, "bms.json")
     for what, si, rc, want in (
