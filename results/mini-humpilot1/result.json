@@ -1,12 +1,39 @@
 {
  "id": "mini-humpilot1",
- "status": "running",
- "since": "2026-12-16T18:25:21Z",
+ "who": "mini-ssb",
+ "started": "2026-12-16T18:25:23Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "pluto",
+   "started": "2026-12-16T18:25:23Z",
+   "ended": "2026-12-16T18:25:46Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-16T18:25:46Z",
+   "ended": "2026-12-16T18:25:47Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "decode",
+   "started": "2026-12-16T18:25:47Z",
+   "ended": "2026-12-16T18:25:48Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-9f65b3188684",
+ "head": "9f65b318868477cfb9d7062bad7f8474ed0db407",
+ "ended": "2026-12-16T18:25:48Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "b581972da446fabed3a86de572a3e3c87b8dde49",
   "path": "jobs/mini-humpilot1"
  },
  "runner_commit": "9f65b318868477cfb9d7062bad7f8474ed0db407",
- "updated": "2026-12-16T18:25:21Z"
+ "updated": "2026-12-16T18:25:48Z"
 }

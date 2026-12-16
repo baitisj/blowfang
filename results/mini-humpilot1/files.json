@@ -1,0 +1,24 @@
+[
+ {
+  "name": "p14.cf32.json",
+  "bytes": 133,
+  "sha256": "3312cca9105fa20d12196b9e6ed583261651ea7fc801dc2fde926ddc242f2dc2",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-humpilot1/p14.cf32.json"
+ },
+ {
+  "name": "p14_iq.json",
+  "bytes": 152,
+  "sha256": "4d135da440e00740c618996a3dc3cde6d586136ad4bf47804f7a10bdb767b55b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-humpilot1/p14_iq.json"
+ },
+ {
+  "name": "p14.cf32",
+  "bytes": 38400000,
+  "sha256": "5d5f87b2f4e01fd868f0f839eb610a5964a14b51b0de61f60fd8e39f38102fb3",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-humpilot1/p14.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

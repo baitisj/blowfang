@@ -1,0 +1,11 @@
+2026-12-16T18:25:23Z job mini-humpilot1 by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-9f65b3188684 at 9f65b318868477cfb9d7062bad7f8474ed0db407
+2026-12-16T18:25:23Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9f65b3188684/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-humpilot1/p14.cf32 --hz 470305000 --seconds 20 --gain 60
+/home/baitisj/blowfang-work/runs/queue/mini-humpilot1/p14.cf32: 20.0 s on 470305000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-humpilot1/p14.cf32), floor -69.2 dBFS, signal on 2%
+2026-12-16T18:25:46Z step 1 (pluto) rc=0
+2026-12-16T18:25:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9f65b3188684/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-humpilot1/p14.cf32 --bin 10
+p14.cf32: lines within +-10000 Hz of 470305000 (10 Hz bins, floor -89.1 dBFS): +4200 Hz 23.5 dB, -20 Hz 11.8 dB, +30 Hz 10.8 dB, +80 Hz 10.2 dB, -70 Hz 10.0 dB
+2026-12-16T18:25:47Z step 2 (pluto) rc=0
+2026-12-16T18:25:47Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/mini-humpilot1/p14.cf32 /home/baitisj/blowfang-work/runs/queue/mini-humpilot1/p14_iq.json
+iqslice: line +4204.6 Hz, centre +6204.6 Hz, 0.00 s from 0.00 s, 8000 S/s, 0 KB
+2026-12-16T18:25:48Z step 3 (decode) rc=0
+2026-12-16T18:25:48Z job mini-humpilot1 done
