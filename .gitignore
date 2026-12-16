@@ -83,3 +83,5 @@ c/common/ysf_echo_host
 
 # the RT-950 base firmware checkout tests/test_rt950_board.py builds against (CI clones it here)
 /jm/
+# mod/fmssb.c -D FS_SEQ_ALT: a clip written for one bench build, never committed (speech clips are not ours to publish)
+radios/uv5rmini/mod/fmssb_seq_alt.h

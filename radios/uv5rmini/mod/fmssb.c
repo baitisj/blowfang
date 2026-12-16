@@ -22,7 +22,11 @@
  * Build: tools/mini_mod.py build ../mod/fmssb.c --level 4 -o fmssb.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
+#ifdef FS_SEQ_ALT
+#include "fmssb_seq_alt.h"   /* a clip mini_fmssb.py wrote beside this file (bench builds; CI's envelope build) */
+#else
 #include "fmssb_seq.h"
+#endif
 
 #if MM_NEED_LEVEL < 4
 #error "build with --level 4 (the radio's own power limit and the battery)"
