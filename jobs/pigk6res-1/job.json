@@ -1,0 +1,20 @@
+{
+ "id": "pigk6res-1",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "sources_commit": "4e700e4097d5c204edcdf56da5573d2e5325443f",
+ "steps": [
+  {
+   "do": "k6.resident",
+   "set": "on",
+   "start": false,
+   "args": [
+    "pigrx",
+    "PIG_AFSK=1",
+    "PIG_STAY=1"
+   ],
+   "name": "PigAlarm receiver"
+  }
+ ]
+}
