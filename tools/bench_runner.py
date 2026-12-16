@@ -87,6 +87,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   mini.system
   mini.saver
   mini.resident
+  k6.resident
   decode
   radio.identify
   esp32.identify
@@ -189,7 +190,13 @@ runner checks everything before it keys. The checks, in code:
     after every job that touched the Mini (borrowed, or the owner's own) the runner puts the
     module back, and while idle it asks the Mini's report every few minutes and restarts the
     module when none runs. The idle screensaver stays off while a resident is on. "set": "off"
-    (the owner's) ends the service; "stop": true also stops the module
+    (the owner's) ends the service; "stop": true also stops the module. k6.resident does the same
+    for the K6 (PigAlarm's live alarm receiver): "set": "on" with "args" (a c/k6/mod module and
+    its NAME=number settings, as mod.run) and "name" starts it now ("start": false: it runs
+    already) from the job's sources; a job by anyone else that touches the K6 (k6.*, mod.run,
+    radio.identify on it) is refused unless it says "borrow": ["k6"], and after every job that
+    touched the K6 the runner starts the module again. A K6 module that stays (pigrx -D
+    PIG_STAY=1) only ends by MENU at the radio, so a borrower needs it ended there first
   - identify before flash (Jeff, 2026-12-07): a step that writes a radio's flash, or restarts the
     Mini into its update core, runs only after a step of the same job heard that radio answer on
     the same port within 30 minutes (radio.identify: tools/bench_identify.py for the K6, UV-21,
@@ -371,6 +378,7 @@ STEP_TIMEOUT = {
     "mini.system": 60,
     "mini.saver": 120,
     "mini.resident": 600,
+    "k6.resident": 300,
     "radio.identify": 240,
     "esp32.identify": 600,           # the first one makes the esptool venv
     "esp32.console": ESP32_CONSOLE_MAX_S + 60,
@@ -1588,6 +1596,8 @@ def check_step(job, i, step, rs, problems):
         check_mini_saver(step, what, problems)
     elif do == "mini.resident":
         check_mini_resident(job, step, what, problems)
+    elif do == "k6.resident":
+        check_k6_resident(job, step, what, problems)
     elif do == "radio.identify":
         check_identify(step, what, problems)
     elif do == "mini.stage":
@@ -4759,6 +4769,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = mini_saver_step(ctx, step, env)
             elif step["do"] == "mini.resident":
                 rc, why = mini_resident_step(ctx, step, env)
+            elif step["do"] == "k6.resident":
+                rc, why = k6_resident_step(ctx, step, env)
             elif step["do"] == "mini.stage":
                 rc, why = mini_stage_step(ctx, step, env, timeout)
             elif step["do"] == "ic7100.power0":
@@ -5177,6 +5189,7 @@ RESIDENT_SECONDS = 60              # a start: MODULE RUNNING after this long
 RESIDENT_RUN = {}
 BORROWABLE = (
     "uv5rmini",
+    "k6",
 )
 
 
@@ -5224,17 +5237,22 @@ def check_mini_resident(job, step, what, problems):
 
 
 def check_borrow(job, problems):
-    """a job by anyone but the resident's owner may touch the Mini only when it borrows it"""
+    """a job by anyone but a resident's owner may touch that radio (the Mini, the K6) only when it
+    borrows it"""
     b = job.get("borrow", [])
     if not (isinstance(b, list) and all(r in BORROWABLE for r in b)):
         problems.append(f"borrow: a list of radios in service to borrow ({', '.join(BORROWABLE)})")
         return
     st = resident_state()
-    if not st.get("on") or st.get("who") == job.get("who") or "uv5rmini" in b:
-        return
-    if "uv5rmini" in job_radios(job):
+    if st.get("on") and st.get("who") != job.get("who") and "uv5rmini" not in b \
+            and "uv5rmini" in job_radios(job):
         problems.append(f"the Mini is in service for {st.get('who')} ({st.get('name')}): add \"borrow\":"
                         " [\"uv5rmini\"] to use it, and the runner puts that module back after the job")
+    st = k6_resident_state()
+    if st.get("on") and st.get("who") != job.get("who") and "k6" not in b and k6_touched(job):
+        problems.append(f"the K6 is in service for {st.get('who')} ({st.get('name')}): add \"borrow\":"
+                        " [\"k6\"] to use it (its module ends only by MENU at the radio), and the runner"
+                        " starts that module again after the job")
 
 
 def resident_start(why, st=None, say=None):
@@ -5321,6 +5339,148 @@ def resident_tick(now=time.monotonic):
     return got
 
 
+# ---- the K6 in service (Jeff, 2026-12-15): PigAlarm's live receiver ----
+# From 6:25 PM PT on 12-15 another project's jobs tried mod.run on the K6 while pigrx (the live
+# alarm receiver, -D PIG_STAY=1) ran there; only its holding the cable stopped them. As the Mini's
+# resident: other projects' K6 jobs are refused unless they borrow it, and after a job that touched
+# the K6 the runner starts the module again (over the cable: the K6 must be back in EXPLORE or the
+# arena, so a borrower ends the module at the radio first or loads its own, which returns).
+
+K6_RESIDENT_SECONDS = 20           # a start: the cable session listens this long, then leaves it
+K6_RESIDENT_STEPS = (
+    "mod.run",
+    "radio.identify",
+    "logger",
+    "arm",
+)
+
+
+def k6_resident_state():
+    """what the last k6.resident step set ({}: never set, off)"""
+    return get_json(resident_path("k6-resident.json")) or {}
+
+
+def k6_resident_status():
+    st = k6_resident_state()
+    if not st:
+        return None
+    return {"on": bool(st.get("on")), "name": st.get("name"), "who": st.get("who"), "args": st.get("args"),
+            "restarts": st.get("restarts", 0), "last": st.get("last"), "since": st.get("last_at")}
+
+
+def k6_touched(job):
+    """does the job use the K6: k6.* steps, and mod.run, radio.identify, logger or arm on it"""
+    for s in job.get("steps", []):
+        do = str(s.get("do", ""))
+        if do.startswith("k6.") or (do in K6_RESIDENT_STEPS and s.get("radio", "k6") == "k6"):
+            return True
+    return False
+
+
+def check_k6_resident(job, step, what, problems):
+    if step.get("set") not in RESIDENT_SETS:
+        problems.append(f"{what}: set: \"on\" (with args and name) or \"off\"")
+        return
+    if step.get("background") or "seconds" in step:
+        problems.append(f"{what}: never in the background, no seconds")
+    st = k6_resident_state()
+    if st.get("on") and st.get("who") != job.get("who"):
+        problems.append(f"{what}: the K6 is in service for {st.get('who')} ({st.get('name')}); only they"
+                        " set or end it")
+    if step["set"] == "off":
+        if any(k in step for k in ("args", "name", "start")):
+            problems.append(f"{what}: args, name and start only with set \"on\"")
+        return
+    args = step.get("args")
+    if not (isinstance(args, list) and args and all(isinstance(a, str) for a in args)
+            and UV21_MOD_RE.match(args[0])):
+        problems.append(f"{what}: args: a module's name in c/k6/mod, then NAME=number settings (as mod.run)")
+    else:
+        if not os.path.isfile(os.path.join(job_sources(job), "c", "k6", "mod", args[0] + ".c")):
+            problems.append(f"{what}: the sources have no c/k6/mod/{args[0]}.c")
+        if len(args) - 1 > UV21_MOD_DEFINES:
+            problems.append(f"{what}: {UV21_MOD_DEFINES} settings at most")
+        for d in args[1:]:
+            if not UV21_MOD_DEFINE.fullmatch(d):
+                problems.append(f"{what}: {d!r}: NAME=number or NAME=n1,n2,... (hex or decimal)")
+    if "start" in step and not isinstance(step["start"], bool):
+        problems.append(f"{what}: start: false (it runs already) or true")
+    if not RESIDENT_NAME_RE.fullmatch(str(step.get("name", ""))):
+        problems.append(f"{what}: name: what the module is for, such as \"PigAlarm receiver\" (40 plain characters)")
+
+
+def k6_tool(argv, timeout):
+    """run k6_install.py (a seam for the tests): (rc or None, its output)"""
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        return p.returncode, (p.stdout or "") + (p.stderr or "")
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, f"{type(e).__name__}: {e}"
+
+
+def k6_resident_start(why, st=None, say=None):
+    """send the K6 its resident module over the cable and leave it running: (ok, line)"""
+    st = k6_resident_state() if st is None else st
+    args, log = st.get("args") or [""], resident_path("k6-resident.log")
+    src = os.path.join(st.get("sources", ""), "c", "k6", "mod", args[0] + ".c")
+    if not os.path.isfile(src):
+        ok, text = False, f"{src} is gone (the job's sources)"
+    else:
+        if os.path.exists(log):
+            os.remove(log)
+        argv = [py(), os.path.join(st.get("tools") or os.path.dirname(HERE), "tools", "k6_install.py"), "--port", k6_cable(),
+                "--key-file", key_path(), "run", src] + [x for d in args[1:] for x in ("-D", d)] \
+            + ["--log", log, "--seconds", str(K6_RESIDENT_SECONDS)]
+        rc, text = k6_tool(argv, K6_RESIDENT_SECONDS + 240)
+        logged = open(log, errors="replace").read() if os.path.exists(log) else ""
+        ok = rc == 0 and "K6 MOD run" in logged
+        text = (logged or text or "").strip()
+    line = f"k6 resident {st.get('name')}: {'started' if ok else 'NOT started'} ({why})" + \
+        ("" if ok else f": {text[-200:]}")
+    note(line)
+    if say:
+        say(line)
+    put_json(resident_path("k6-resident.json"), dict(k6_resident_state() or st, last="running" if ok else "start failed",
+                                                     last_at=utcnow()))
+    return ok, line
+
+
+def k6_resident_step(ctx, step, env=None):
+    """k6.resident: the K6 in service (its module started now, unless "start": false) or not"""
+    st = k6_resident_state()
+    if step["set"] == "off":
+        put_json(resident_path("k6-resident.json"), dict(st, on=False, by=ctx.job["id"], at=utcnow()))
+        ctx.say(f"the K6 is out of service ({st.get('name')}; its module runs until MENU at the radio)")
+        return 0, None
+    os.makedirs(resident_path(""), exist_ok=True)
+    st = {"on": True, "args": list(step["args"]), "name": step["name"], "who": ctx.job["who"],
+          "sources": job_sources(ctx.job), "tools": job_checkout(ctx.job), "by": ctx.job["id"],
+          "at": utcnow(), "restarts": 0}
+    put_json(resident_path("k6-resident.json"), st)
+    if step.get("start") is False:
+        ctx.say(f"the K6 is in service for {st['who']} ({st['name']}), running already")
+        return 0, None
+    ok, line = k6_resident_start(f"k6.resident on in {ctx.job['id']}", st, ctx.say)
+    return (0, None) if ok else (1, line)
+
+
+def k6_resident_after(job, res):
+    """after a job that touched the K6: the resident started again, unless the job's last K6 step
+    was the k6.resident that set it"""
+    st = k6_resident_state()
+    if not st.get("on") or not k6_touched(job):
+        return None
+    k6 = [s for s in job.get("steps", []) if str(s.get("do", "")).startswith("k6.") or
+          (s.get("do") in K6_RESIDENT_STEPS and s.get("radio", "k6") == "k6")]
+    if k6 and k6[-1].get("do") == "k6.resident" and res.get("status") == "done":
+        return None
+    ok, line = k6_resident_start(f"after {job['id']}", st)
+    if ok:
+        put_json(resident_path("k6-resident.json"), dict(k6_resident_state(),
+                                                         restarts=int(k6_resident_state().get("restarts", 0)) + 1))
+    return {"restored": ok, "note": line}
+
+
 def mini_saver_step(ctx, step, env=None):
     """mini.saver: the idle screensaver on (its module kept in state/) or off"""
     st = saver_state()
@@ -5394,6 +5554,9 @@ def serve_once(rig=None, now=time.time, claim=kb.claim, release=kb.release, on_s
                 got = resident_after(job, res)
                 if got:
                     res["resident"] = got
+            got = k6_resident_after(job, res)
+            if got:
+                res["k6_resident"] = got
         except Exception as e:                # the runner must outlive any one job
             res = {"id": jid, "status": "failed", "reason": f"runner error {type(e).__name__}: {e}"}
         finally:
