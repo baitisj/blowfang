@@ -1,0 +1,5 @@
+2026-12-16T06:39:22Z job p4flash-bms1 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94 at 06f339e2ad943e5f4c8707f5932c3fd5c14d0599
+2026-12-16T06:39:22Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-16T06:39:34Z   NO MODULE RUNNING: nothing answered the stop
+2026-12-16T06:39:34Z step 1 (mini.system) rc=1 (NO MODULE RUNNING: nothing answered the stop)
+2026-12-16T06:39:34Z job p4flash-bms1 failed: step 1 (mini.system): NO MODULE RUNNING: nothing answered the stop
