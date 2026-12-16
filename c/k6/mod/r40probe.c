@@ -32,7 +32,7 @@
      K6 MOD say r40 bus n=N ms=MS
      K6 MOD say r40 end rc=R ms=MS
    Returns 0, or -1 (no level-3 transmitter), -2 (not on 440.850), -3 (tx_on refused), -4 (a key),
-   -5 (keyed down partway). Writes, all put back: REG_07, REG_08, REG_40, REG_51, REG_70, REG_71.
+   -5 (keyed down partway), -6 (the channel stayed busy for R_WAIT_MS). Writes, all put back: REG_07, REG_08, REG_40, REG_51, REG_70, REG_71.
    SPDX-License-Identifier: MIT */
 #define K6_MODULE_LEVEL 3
 #include "../k6_mod.h"
@@ -66,6 +66,9 @@ K6_MODULE_NAME("R40 PROBE");
 #define WORD(hz) ((uint16_t)((uint32_t)(hz) * 1032444u / 100000u))
 #define REG70_ON ((uint16_t)(0x8000u | (60u << 8)))
 #define TX_MS 40000u
+#define R_CLEAR_DBM -90     /* the channel counts as clear below this */
+#define R_CLEAR_MS 1000u    /* ... for this long before keying up */
+#define R_WAIT_MS 15000u
 
 static const char tab[] = "~~ETIANMSURWDKGOHVF~L~PJBXCYZQ~~54~3~~~2~~+~~~~16=/~~~~~7~~~8~90";
 static const uint16_t tog_hz[] = {   /* f, and below its half period in us */
@@ -180,6 +183,15 @@ static int run(const k6_api_t *api) {
   *p = 0;
   api->say(line);
   if (api->rx_hz() != R_HZ) return -2;
+  {                                       /* never key up on a busy channel */
+    uint32_t start = api->ms(), clear = start;
+    while (api->ms() - clear < R_CLEAR_MS) {
+      if (KM_RSSI_DBM(api->fd_read(0x67)) >= R_CLEAR_DBM) clear = api->ms();
+      if (api->ms() - start > R_WAIT_MS) return -6;
+      if (api->key_down()) return -4;
+      api->delay_us(10000);
+    }
+  }
   if (api->tx_on(TX_MS) != 0) return -3;
   t0 = api->ms();
   r40 = (uint16_t)api->fd_read(0x40);

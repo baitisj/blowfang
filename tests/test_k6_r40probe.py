@@ -6,7 +6,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from test_k6_i2s import ROOT, START, need_clang, run  # noqa: E402
+from test_k6_i2s import ROOT, START, need_clang, rssi_reg, run  # noqa: E402
 
 SRC = os.path.join(ROOT, "c", "k6", "mod", "r40probe.c")
 
@@ -45,3 +45,14 @@ def test_probe_stays_bounded_and_puts_back():
     assert any(s.startswith("r40 bus n=200 ms=") for s in said)
     # the MCW ID twice: AG7EW is 14 key-downs of the 800 Hz tone each time
     assert sum(1 for r, v, _ in w if r == 0x70 and v & 0x8000) == 28
+
+
+@need_clang
+def test_refuses_off_channel_busy_or_low_level():
+    tx = {}
+    ret, *_ = run(START, src=SRC, level=3, tx=tx, rx_hz=446_000_000)
+    assert ret == -2 and "log" not in tx
+    ret, *_ = run({**START, 0x67: lambda us: rssi_reg(-40)}, src=SRC, level=3, tx=tx)
+    assert ret == -6 and "log" not in tx
+    ret, *_ = run(START, src=SRC, level=2, tx=tx)
+    assert ret == -1 and "log" not in tx
