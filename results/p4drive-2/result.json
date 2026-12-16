@@ -1,12 +1,97 @@
 {
  "id": "p4drive-2",
- "status": "running",
- "since": "2026-12-16T01:16:01Z",
+ "who": "pigstay",
+ "started": "2026-12-16T01:16:03Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "pluto",
+   "started": "2026-12-16T01:16:03Z",
+   "ended": "2026-12-16T01:16:05Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-16T01:16:05Z",
+   "ended": "2026-12-16T01:16:10Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:16:10Z",
+   "ended": "2026-12-16T01:17:10Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:17:10Z",
+   "ended": "2026-12-16T01:18:11Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:18:11Z",
+   "ended": "2026-12-16T01:19:11Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:19:11Z",
+   "ended": "2026-12-16T01:20:12Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:20:12Z",
+   "ended": "2026-12-16T01:21:12Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:21:12Z",
+   "ended": "2026-12-16T01:22:13Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:22:13Z",
+   "ended": "2026-12-16T01:23:13Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:23:13Z",
+   "ended": "2026-12-16T01:24:14Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:24:14Z",
+   "ended": "2026-12-16T01:25:10Z",
+   "rc": -15,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0202e7e47667",
+ "head": "0202e7e4766780f5ca85279c36d2e08a61552253",
+ "reason": "step 11 (esp32.console): cancelled",
+ "ended": "2026-12-16T01:25:10Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "1ca96705f9880ac3d4a7fbe28e8baa7cf8bef0ab",
   "path": "jobs/p4drive-2"
  },
  "runner_commit": "0202e7e4766780f5ca85279c36d2e08a61552253",
- "updated": "2026-12-16T01:16:01Z"
+ "updated": "2026-12-16T01:25:11Z"
 }
