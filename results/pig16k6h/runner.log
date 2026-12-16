@@ -1,0 +1,17 @@
+2026-12-16T06:22:32Z job pig16k6h by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-997c7f5286b2 at 997c7f5286b2785162766d0640689356c0b5950b
+2026-12-16T06:22:32Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-997c7f5286b2/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-997c7f5286b2/c/k6/mod/pig16rx.c -D RUN_S=110 --log /home/baitisj/blowfang-work/runs/queue/pig16k6h/k6mod.log --seconds 170
+2026-12-16T06:22:34Z step 1 (mod.run) rc=0
+2026-12-16T06:22:38Z seen /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16k6h/k6mod.log
+2026-12-16T06:22:38Z step 2 (wait) rc=0
+2026-12-16T06:22:38Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-997c7f5286b2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pig16k6h/pig16tx_k6.m5u 90
+2026-12-16T06:22:40Z step 3 (mini.system) rc=0
+2026-12-16T06:22:40Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-997c7f5286b2/tools/pluto_bench.py --as pigalarm rx /home/baitisj/blowfang-work/runs/queue/pig16k6h/rpt-k6.wav --hz 145750000 --seconds 50 --gain 0 --wav-only
+/home/baitisj/blowfang-work/runs/queue/pig16k6h/rpt-k6.wav: 50.0 s on 145750000 Hz, FM audio at 8000 Hz only (no IQ kept), floor -81.0 dBFS, carrier (floor + 20 dB) on 52%
+2026-12-16T06:23:31Z step 4 (pluto) rc=0
+2026-12-16T06:23:31Z $ /usr/bin/python3 tools/bench_pigfsk.py /home/baitisj/blowfang-work/runs/queue/pig16k6h/rpt-k6.wav /home/baitisj/blowfang-work/runs/queue/pig16k6h/rpt-k6.json
+pigfsk slow t=12.84 esn0=20.8 ser=0.0 pay='AG7EW PIG16 MINI RPT K6       '
+pigfsk on_air=25.8 s data_dev=3456.0 Hz ctcss=None Hz (None Hz dev) packets=1
+2026-12-16T06:23:36Z step 5 (decode) rc=0
+2026-12-16T06:24:23Z seen /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16k6h/k6mod.log
+2026-12-16T06:24:23Z step 6 (wait) rc=0
+2026-12-16T06:24:23Z job pig16k6h done

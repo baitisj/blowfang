@@ -1,0 +1,8 @@
+module pig16tx_k6.m5u: 2376 bytes, serial 6B222E2E, 27 lines
+   running, serial 6B222E2E
+   module 06:22:50.295: pig16 tx hz=440850000 n=640 pl=1000 pa=1 packets=1 bat=740
+   module 06:22:50.395: pig16 key k=1 at=17 rc=0
+   module 06:23:00.010: pig16 key k=2 at=9593 rc=0
+   module 06:23:09.525: pig16 key k=3 at=19113 rc=0
+   module 06:23:16.535: pig16 sent ms=26147 keys=3
+MODULE END 00000001 (5 lines of its own, 38.3 s with the upload)
