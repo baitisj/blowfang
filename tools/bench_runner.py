@@ -56,6 +56,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   pluto.ble
   ble.kiss
   ble.kbd
+  ble.bms
   bt.hf
   tnc.serve
   tnc.plain
@@ -339,6 +340,7 @@ STEP_TIMEOUT = {
     "pluto.ble": 600,
     "ble.kiss": 960,
     "ble.kbd": 960,
+    "ble.bms": 300,
     "bt.hf": 660,
     "tnc.serve": 3660,
     "tnc.plain": 1830,
@@ -440,6 +442,21 @@ BLE_KBD_OPTS = {             # option: (lowest, highest, whole) for a number, No
     "--start-wait": (0, WAIT_MAX_S, False),
 }
 BLE_KBD_TEXT_MAX = 32
+# ble.bms (2026-12-16, PigAlarm's battery alarm): hamlet's own Bluetooth adapter reads one of
+# Jeff's own batteries' BMS (tools/bench_bms.py): what it advertises, its GATT table, and its state
+# of charge over the JBD protocol's three read requests (nothing else is ever written). Only the
+# batteries named in BLE_BMS_NAMES (bench_bms.NAMES); the tool keeps only the maker's prefix of the
+# battery's address and masks every other one. Bluetooth only: nothing on the air, so no channel claim.
+BLE_BMS_NAMES = (
+    "BATT_29C3",                             # the repeater's 150 Ah LiFePO4 (Eco-Worthy app)
+)
+BLE_BMS_OPTS = {             # option: (lowest, highest, whole) for a number, None for a text
+    "--name": None,
+    "--scan": (1, 120, False),
+    "--listen": (0, 60, False),
+    "--reads": (1, 10, True),
+    "--every": (1, 60, False),
+}
 # bt.hf (2026-12-08): hamlet's own Bluetooth adapter as a stand-in Hands-Free headset for one of our
 # radios' Audio Gateway host (tools/bench_hfp.py, the Mini's mod/hshost.c with mod/bt/hfp_ag.c): it
 # finds the radio by classic discovery, pairs Just Works, runs HFP's service level connection over
@@ -1172,6 +1189,8 @@ def check_step(job, i, step, rs, problems):
         check_ble_kiss(job, step, what, problems)
     elif do == "ble.kbd":
         check_ble_kbd(job, step, what, problems)
+    elif do == "ble.bms":
+        check_ble_bms(job, step, what, problems)
     elif do == "bt.hf":
         check_bt_hf(job, step, what, problems)
     elif do in ("tnc.serve", "tnc.plain"):
@@ -3162,6 +3181,30 @@ def check_ble_kbd(job, step, what, problems):
         problems.append(f"{what}: the checkout has no tools/bench_kbd.py (main from 2026-12-08)")
 
 
+def check_ble_bms(job, step, what, problems):
+    """read OUT.json into the run folder, --name one of Jeff's own batteries"""
+    args = step.get("args") or []
+    if len(args) < 2 or args[0] != "read":
+        problems.append(f"{what}: args are read OUT.json --name NAME [{'] ['.join(k + ' V' for k in BLE_BMS_OPTS if k != '--name')}]")
+        return
+    out = os.path.realpath(os.path.expanduser(args[1]))
+    if os.path.dirname(out) != os.path.realpath(run_dir(job["id"])) or not out.endswith(".json"):
+        problems.append(f"{what}: '{args[1]}': the output is a plain NAME.json in the job's run folder (run:NAME.json)")
+    got = opt_pairs(args[2:], BLE_BMS_OPTS)
+    if got is None:
+        problems.append(f"{what}: only {', '.join(BLE_BMS_OPTS)}, every option once, each with its value")
+        return
+    num = opt_numbers(got, BLE_BMS_OPTS, what, problems)
+    if got.get("--name") not in BLE_BMS_NAMES:
+        problems.append(f"{what}: --name is one of Jeff's own batteries ({', '.join(BLE_BMS_NAMES)})")
+    need = num.get("--scan", 30) + num.get("--listen", 5) + num.get("--reads", 3) * (num.get("--every", 5) + 3) + 60
+    t = step.get("timeout", STEP_TIMEOUT["ble.bms"])
+    if not step.get("background") and isinstance(t, (int, float)) and t < need:
+        problems.append(f"{what}: timeout must cover the scan, the listen, the reads and 60 s more ({need:g} s)")
+    if not os.path.isfile(os.path.join(job_checkout(job), "tools", "bench_bms.py")):
+        problems.append(f"{what}: the checkout has no tools/bench_bms.py (main from 2026-12-16)")
+
+
 def check_bt_hf(job, step, what, problems):
     """headset OUT.json into the run folder, --log the radio module's lines there"""
     args = step.get("args") or []
@@ -3519,6 +3562,9 @@ def command(job, step, rd):
             rest += [k, os.path.join(rd, v) if k == "--log" else v]
         return [ble_python(), tool("bench_kbd.py"), "standin", os.path.realpath(os.path.expanduser(args[1]))] \
             + rest, co, bool(step.get("background"))
+    if do == "ble.bms":             # it ends by itself (--scan, --reads) and has BlueZ forget the battery
+        return [ble_python(), tool("bench_bms.py"), "read", os.path.realpath(os.path.expanduser(args[1]))] \
+            + args[2:], co, bool(step.get("background"))
     if do == "bt.hf":               # it ends by itself (--seconds) and has BlueZ forget the radio
         rest = []
         for k, v in opt_pairs(args[2:], BT_HF_OPTS).items():
@@ -4739,6 +4785,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                         "mod.run",
                         "ble.kiss",
                         "ble.kbd",
+                        "ble.bms",
                         "bt.hf",
                         "kdh.console",
                         "tnc.serve",
@@ -5801,6 +5848,18 @@ def sample_jobs(tmp, co, key):
         ("Stand-in keyboard writing outside the run folder", J("bad-kbdout", {"do": "ble.kbd", "args": [
             "standin", os.path.join(tmp, "kbd.json"), "--log", "mini-system.out"], "background": True},
             freq_mhz="bench"), False),
+        ("Read the repeater battery's BMS (JBD state of charge)",
+         J("ok-bms", {"do": "ble.bms", "args": ["read", os.path.join(run_dir("ok-bms"), "bms.json"), "--name",
+                                               "BATT_29C3", "--scan", "60", "--reads", "3"]}), True),
+        ("Read a battery that is not one of Jeff's", J("bad-bmsname", {"do": "ble.bms", "args": [
+            "read", os.path.join(run_dir("bad-bmsname"), "bms.json"), "--name", "BATT_0000"]}), False),
+        ("Read a battery with no --name", J("bad-bmsnoname", {"do": "ble.bms", "args": [
+            "read", os.path.join(run_dir("bad-bmsnoname"), "bms.json")]}), False),
+        ("Read a battery into a file outside the run folder", J("bad-bmsout", {"do": "ble.bms", "args": [
+            "read", os.path.join(tmp, "bms.json"), "--name", "BATT_29C3"]}), False),
+        ("Read a battery with too short a timeout", J("bad-bmstime", {"do": "ble.bms", "args": [
+            "read", os.path.join(run_dir("bad-bmstime"), "bms.json"), "--name", "BATT_29C3", "--scan", "120"],
+            "timeout": 60}), False),
         ("Stand-in headset for the Mini's Audio Gateway host, armed for its module's search",
          J("ok-hf", {"do": "bt.hf", "args": ["headset", os.path.join(run_dir("ok-hf"), "hf.json"), "--log",
                                              "mini-system.out", "--seconds", "240"], "background": True},
