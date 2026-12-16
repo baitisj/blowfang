@@ -1,0 +1,46 @@
+{
+ "id": "pig16rpt2",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pig16tx_g3c.m5u",
+   "sha256": "193ac28325396401823a7586c5775097de1283cdd2c14a62e2d97ffed565b801",
+   "expect": "end",
+   "seconds": 90,
+   "timeout": 150,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:rpt-g3c.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "50",
+    "--gain",
+    "0",
+    "--wav-only"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "decode",
+   "args": [
+    "pigfsk",
+    "run:rpt-g3c.wav",
+    "run:rpt-g3c.json"
+   ],
+   "continue_on_error": true
+  }
+ ]
+}
