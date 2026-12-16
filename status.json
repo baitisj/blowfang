@@ -9,8 +9,14 @@
   "who": "pigstay",
   "since": "2026-12-16T02:50:59Z"
  },
- "waiting": [],
- "last_poll": "2026-12-16T02:53:03Z",
+ "waiting": [
+  {
+   "id": "k6-keylock-1",
+   "who": "keylock",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-16T02:57:07Z",
  "error": null,
  "update": null,
  "battery": {
@@ -63,5 +69,5 @@
   "last": null,
   "since": null
  },
- "updated": "2026-12-16T02:53:03Z"
+ "updated": "2026-12-16T02:57:07Z"
 }
