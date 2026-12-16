@@ -2004,6 +2004,30 @@ def test_carrier_decoder_follows_steps_and_a_toggle(tmp_path):
     assert br.DECODERS["carrier"]["argv"][0] == "tools/bench_carrier.py"
 
 
+def test_ft8usb_decoder_reads_a_single_carrier_ft8(tmp_path):
+    """the ft8usb decoder: bench_ft8usb.py IN.cf32 OUT.json on a made-up capture (a carrier 5 kHz
+    above the LO, then an FT8 frame sent by moving it 300 Hz up plus the tones, then the carrier)"""
+    import json
+    import numpy as np
+    sys.path.insert(0, REPO)
+    from sim.k6digi import ft8ref
+    fs = 240_000
+    tones = ft8ref.encode("CQ AG7EW CN87")[1]
+    f = np.concatenate([np.zeros(fs), np.repeat(300.0 + 6.25 * np.array(tones, float), int(0.16 * fs)),
+                        np.zeros(2 * fs)]) + 5000.0
+    rng = np.random.default_rng(0)
+    x = 0.01 * np.exp(2j * np.pi * np.cumsum(f) / fs) + (rng.normal(size=len(f)) + 1j * rng.normal(size=len(f))) * 1e-3
+    cap, out = tmp_path / "m.cf32", tmp_path / "ft8.json"
+    x.astype(np.complex64).tofile(cap)
+    (tmp_path / "m.cf32.json").write_text(json.dumps({"hz": 440845000, "fs": fs}))
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "bench_ft8usb.py"), str(cap), str(out)],
+                       capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0 and "CQ AG7EW CN87" in r.stdout, r.stdout + r.stderr
+    o = json.loads(out.read_text())
+    assert [d["text"] for d in o["decodes"]] == ["CQ AG7EW CN87"]
+    assert br.DECODERS["ft8usb"]["argv"][0] == "tools/bench_ft8usb.py"
+
+
 def test_uv380_tap_decoder_writes_a_wav(tmp_path):
     """the uv380.tap decoder: bench_decode.py uv380tap LOG OUT.wav (seq gaps filled with silence)"""
     import wave
