@@ -1,0 +1,5 @@
+2026-12-16T03:30:02Z job pig16k6d by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-f598387f0662 at f598387f06627f90d244f8badb082ebea8491a42
+2026-12-16T03:30:02Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f598387f0662/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-f598387f0662/c/k6/mod/pig16rx.c -D RUN_S=110 --log /home/baitisj/blowfang-work/runs/queue/pig16k6d/k6mod.log --seconds 170
+2026-12-16T03:30:04Z step 1 (mod.run) rc=0
+2026-12-16T03:31:38Z step 2 (wait) rc=1 (cancelled)
+2026-12-16T03:31:38Z job pig16k6d cancelled: step 2 (wait): cancelled

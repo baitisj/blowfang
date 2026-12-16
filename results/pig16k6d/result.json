@@ -1,12 +1,51 @@
 {
  "id": "pig16k6d",
- "status": "running",
- "since": "2026-12-16T03:29:35Z",
+ "who": "pigalarm",
+ "started": "2026-12-16T03:30:02Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-16T03:30:02Z",
+   "ended": "2026-12-16T03:30:04Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-16T03:30:04Z",
+   "ended": "2026-12-16T03:31:38Z",
+   "rc": 1,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f598387f0662",
+ "head": "f598387f06627f90d244f8badb082ebea8491a42",
+ "reason": "step 2 (wait): cancelled",
+ "ended": "2026-12-16T03:31:38Z",
+ "resident": {
+  "restored": true,
+  "note": "resident PigAlarm relay with heartbeat: started (after pig16k6d)"
+ },
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no battery field in its lines"
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "e52634692621a39ae7490630bdab380b111d4e75",
   "path": "jobs/pig16k6d"
  },
  "runner_commit": "f598387f06627f90d244f8badb082ebea8491a42",
- "updated": "2026-12-16T03:29:35Z"
+ "updated": "2026-12-16T03:34:01Z"
 }
