@@ -175,7 +175,11 @@ static void fsk_stop(void) {
 /* REG_36 keyed (image 11 on): the bias for write i, never over the pa the image keyed with; the
    low byte is the stock low power's gain, as the image wants it */
 static void env_set(uint32_t i) {
-#if FS_ENV_DIV
+#if FS_ENV_DIV && defined(FS_ENV16)
+  /* image 12 on (mini_fmssb.py --gains): the whole REG_36, the bias and the driver-gain code */
+  uint32_t v = FS_ENV[i / FS_ENV_DIV], b = v >> 8;
+  A->fd_write(0x36, (uint16_t)((b < pa_on ? b : pa_on) << 8 | (v & 0xFFu)));
+#elif FS_ENV_DIV
   uint32_t b = FS_ENV[i / FS_ENV_DIV];
   A->fd_write(0x36, (uint16_t)((b < pa_on ? b : pa_on) << 8 | 0xD7u));
 #else
