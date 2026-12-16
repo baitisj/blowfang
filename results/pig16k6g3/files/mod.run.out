@@ -1,0 +1,30 @@
+  K6: K6 MOD say H 144.000 148738 -75 a2789
+  K6: K6 MOD say H 440.925 103922 -94 a47605
+  K6: K6 MOD say T 144.000 n1 t149 -75 d0 s
+  K6: K6 MOD say T 440.925 n11 t104 -95 d2
+  K6: K6 MOD say Z sw=25 bins=21500 ms=150731 bps=142 hot=1
+  K6: K6 CAND band=ALL n=2 sweeps=25 bins=21500 ms=150732
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=148 hi=-75 lo=-75 ids=0 skirts=0 fl=16
+  K6: K6 CAND 1 r 440925000 off=5000000 tone=0 call= score=5 overs=11 on=103 hi=-94 lo=-96 ids=0 skirts=0 fl=224
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (6348 B image, serial 1797396273); reading its lines for 560 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797396273 code=6324 B at 0x20001094 stack=2944 B scratch=10340 B
+  K6: K6 MOD say pig16 start hz=145750000 n=640 sel=1
+  K6: K6 MOD say pig16 fs=7428 g=0
+  K6: K6 MOD say pig16 bad t=24 tries=1
+  K6: K6 MOD say pig16 bad t=33 tries=2
+  K6: K6 MOD say pig16 bad t=42 tries=3
+  K6: K6 MOD say pig16 bad t=44 tries=4
+  K6: K6 MOD say pig16 ok t=53 snr=5 tries=5 pay=AG7EW PIG RX1 GAIN -30
+  K6: K6 MOD say pig16 bad t=81 tries=6
+  K6: K6 MOD say pig16 ok t=90 snr=3 tries=7 pay=AG7EW PIG RX1 GAIN -36
+  K6: K6 MOD say pig16 bad t=109 tries=8
+  K6: K6 MOD say pig16 bad t=118 tries=9
+  K6: K6 MOD say pig16 bad t=146 tries=10
+  K6: K6 MOD say pig16 bad t=155 tries=11
+  K6: K6 MOD say pig16 bad t=157 tries=12
+  K6: K6 MOD say pig16 bad t=166 tries=13
+  K6: K6 MOD say pig16 bad t=311 tries=14
+  no K6 MOD ret= line in 560 s: the module still runs (EXIT on the radio stops most)
