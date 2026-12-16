@@ -938,7 +938,13 @@ fn scratch_end() -> usize {
 unsafe extern "C" fn mod_key_down() -> i32 {
     mod_tx_guard();
     let (app, syst) = unsafe { mod_ctx() };
-    mod_light(app.keypad.any_pressed(syst))
+    let held = app.keypad.scan_key(syst);
+    // the keypad lock (app::keylock): a locked keypad reads "no key", and times the unlock
+    if crate::app::keylock::module_check(held.is_some(), || held).is_some() {
+        mod_light(held.is_some());
+        return 0;
+    }
+    mod_light(held.is_some())
 }
 
 /// A module's key check also runs the backlight (hal::light): a key held lights it, and the
@@ -1106,6 +1112,16 @@ unsafe extern "C" fn mod_key_poll() -> i32 {
         || gf.idr().read().idr6().bit_is_clear()
         || gb.idr().read().idr14().bit_is_clear();
     crate::board::set_keypad_rows_idle(gb);
+    // the keypad lock (app::keylock): a locked keypad reads "no key"; the full scan that times
+    // the unlock runs only then, and only while a key is down
+    let locked = crate::app::keylock::module_check(any, || {
+        let (app, syst) = unsafe { mod_ctx() };
+        app.keypad.scan_key(syst)
+    });
+    if locked.is_some() {
+        mod_light(any);
+        return 0;
+    }
     mod_light(any)
 }
 
@@ -3584,6 +3600,10 @@ unsafe extern "C" fn mod_help(name: *const u8) -> i32 {
             delay::us(syst, 5_000);
             app.keypad.poll(syst);
             crate::hal::light::poll();
+            if crate::app::keylock::gate(app.keypad.held()) {
+                while app.keypad.pop_event().is_some() {}
+                continue;
+            }
             if let Some(ev) = app.keypad.pop_event() {
                 if matches!(ev.kind, KeyEventKind::Single | KeyEventKind::Repeat | KeyEventKind::Long) {
                     crate::hal::light::touch();
@@ -4307,8 +4327,11 @@ pub(super) fn play(app: &mut App, syst: &mut SYST, power: &PowerSwitch) {
             delay::us(syst, 500);
         }
         app.keypad.poll(syst);
+        let drop = crate::app::keylock::gate(app.keypad.held());
         while let Some(ev) = app.keypad.pop_event() {
-            dispatch(app, syst, ev);
+            if !drop {
+                dispatch(app, syst, ev);
+            }
         }
         if power.switch_off_raw() {
             unsafe { (*addr_of_mut!(STREAM)).aborted = true };

@@ -17,6 +17,9 @@ mod keys;
 #[cfg(not(feature = "pager-only"))]
 mod launcher;
 pub mod pager;
+// the global keypad lock: the pager-only images' keys (Aura's own lock stays in the full image)
+#[cfg_attr(not(feature = "pager-only"), allow(dead_code))]
+pub mod keylock;
 pub(crate) mod name_edit;
 #[cfg(not(feature = "pager-only"))]
 pub mod satellite;
@@ -1659,8 +1662,16 @@ impl App {
     #[cfg(feature = "pager-only")]
     pub fn poll_pager_keys(&mut self, syst: &mut SYST) {
         self.keypad.poll(syst);
+        // the global keypad lock (app::keylock): hold * 3 s on any screen to lock or unlock.
+        // While locked, and until a flip's keys are all up (their last Release included), the
+        // events go nowhere
+        let drop = keylock::gate(self.keypad.held());
         while let Some(ev) = self.keypad.pop_event() {
             crate::hal::light::touch(); // any key lights the screen (and still does its job)
+            if drop {
+                keylock::dropped(ev.kind == crate::device::keypad::KeyEventKind::Press);
+                continue;
+            }
             pager::dispatch(self, syst, ev);
         }
     }
