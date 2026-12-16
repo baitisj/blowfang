@@ -633,6 +633,7 @@ jobs:
           # frequency-only SSB voice (bench only: it keys on 440.850), with the committed test sweep;
           # the sweep must be what mini_fmssb.py makes from the measured table
           python3 -m pip install --quiet numpy scipy
+          python3 radios/uv5rmini/tools/mini_fmssb.py --selftest
           python3 radios/uv5rmini/tools/mini_fmssb.py radios/uv5rmini/tools/data/fskhold_cal.json \
             "$RUNNER_TEMP/fmssb_seq.h"
           cmp "$RUNNER_TEMP/fmssb_seq.h" radios/uv5rmini/mod/fmssb_seq.h

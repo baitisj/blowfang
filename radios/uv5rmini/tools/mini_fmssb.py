@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
-"""mini_fmssb: speech as frequency-only ("phase-only") SSB for the UV-5R Mini, as REG_70 writes
-for mod/fmssb.c (docs/bk-ssb-test-plan.md, Probe 2a-ii).
+"""mini_fmssb: speech as frequency-only or envelope-shaped SSB for the UV-5R Mini, as REG_70
+writes for mod/fmssb.c (docs/bk-ssb-test-plan.md, Probe 2a-ii).
 
 On image 10 a module can hold the BK4829's FSK modulator on its "one" side (a payload of ones at
 50 baud) and steer the carrier by REG_70's 7-bit gain, at audio rates (run mini-fskdc2,
 2026-12-16: a 32/96 square wave kept its full swing to the bus's ~1.7 kHz). An SSB voice signal
-is a carrier whose instantaneous frequency follows the speech's analytic signal; with no
-amplitude control (that needs REG_36, a new image) the receiver hears the speech infinitely
-clipped, which stays largely intelligible. So: speech -> 300-2700 Hz -> analytic signal ->
-instantaneous frequency (smoothed, held to LO_HZ .. HI_HZ) -> + the dial (it sits --dial Hz
-over the plain carrier) -> the gain that gives it, from the measured table, with first-order
-error feedback between neighbours. A constant envelope sounds a tone wherever it sits, so in the
-pauses (the speech's envelope under SIL of its peak) the gain goes to 0: with the dial 600 Hz up,
-gain 0 (+689 Hz, run mini-fdcurve2) is 89 Hz of audio, under the receiver's passband. The host
-model (STOI against the clip): 0.35 with a 300 Hz tone in the pauses, 0.47 gated, about what
-ideal frequency-only SSB scores (0.54); the write rate (2k-8k a second) hardly matters.
+is a carrier whose phase follows the speech's analytic signal; with no amplitude control (image 10)
+the receiver hears the speech infinitely clipped, and with REG_36 keyed (image 11, --env) the PA
+bias follows the 50 Hz syllable envelope.
+
+To keep voice harmonics intact across pitch nulls (where true instantaneous frequency spikes outside
+300..3000 Hz to execute a sharp phase flip), the sequence is built by closed-loop phase tracking
+rather than open-loop clamped/smoothed frequency: at each slot, the tracker picks the calibrated
+REG_70 gain whose measured Hz offset moves the transmitter's actual phase closest to the analytic
+signal's unwrapped target phase at the next slot boundary (automatically integrating Hz/phase error
+across REG_70's nonlinear step doublings at g 32 and g 64, and across any slot held while mod/fmssb.c
+writes REG_36 on every --env-div-th slot). In pauses (envelope under SIL of peak) the gain holds 0:
+with the default --dial 600 Hz, gain 0 (+689 Hz, run mini-fdcurve2) sits at +89 Hz, under the
+receiver's 300-2800 Hz USB passband and outside the lower sideband.
 
   mini_fmssb.py CAL.json OUT.h [--wav SPEECH.wav --start S --secs S] [--rate 2000] [--dial 600]
                 [--env BIAS.json --pa 128 --env-div 10]
+  mini_fmssb.py --selftest
 
 --env (image 11 on: REG_36 keyed): the speech's envelope as well, through the measured bias
 table (tools/data/bias_cal.json, level against bias): the envelope (50 Hz low-pass) in dB from
@@ -26,7 +30,7 @@ with; 72 and under is the chip's leak, so a pause is a mute, MUTE_BIAS), one bia
 --env-div writes (that write sets REG_36 in REG_70's place: the frequency holds one slot longer).
 OUT.h then also has FS_ENV[] (one bias every FS_ENV_DIV writes), FS_ENV_DIV and FS_PA.
 
-CAL.json: {"pos": [[g, Hz], ...]}, the carrier's offset for REG_70 = 0x80 | g (g 0..127) while
+CAL.json: {"pos": [[g, Hz], ...]}, the carrier's offset for REG_70 = 0x80 | g (g 0..96) while
 the modulator holds its "one" side, Hz from the plain carrier. Without --wav it writes a test
 sweep (a 300 -> 2700 Hz glide and back), which needs no recording in the repository. OUT.h:
 FS_SEQ[] (one gain a write), FS_N, FS_RATE (writes a second), FS_DIAL_HZ, FS_TEXT.
@@ -52,17 +56,27 @@ def gain_table(cal):
     return g, h
 
 
-def inst_freq(x, fs, smooth_hz=1200.0):
-    """(the speech's analytic signal's instantaneous frequency in Hz, low-passed to smooth_hz and
-    held to LO_HZ .. HI_HZ; True where the envelope is under SIL of its peak: a pause)"""
-    from scipy.signal import butter, hilbert, sosfiltfilt
-    bp = butter(6, [300.0, 2700.0], "bandpass", fs=fs, output="sos")
-    a = hilbert(sosfiltfilt(bp, x))
-    ph = np.unwrap(np.angle(a))
-    f = np.clip(np.gradient(ph) * fs / (2 * np.pi), LO_HZ, HI_HZ)
-    f = np.clip(sosfiltfilt(butter(2, smooth_hz, fs=fs, output="sos"), f), LO_HZ, HI_HZ)
-    env = sosfiltfilt(butter(2, 50.0, fs=fs, output="sos"), np.abs(a))
-    return f, env < SIL * np.max(env), env
+def _wrap_pi(a):
+    return (a + np.pi) % (2 * np.pi) - np.pi
+
+
+def analytic_speech(x, fs, rate, up=4):
+    """band-passed speech -> (target phase at slot boundaries [n+1], pause mask [n], 50 Hz env [n])"""
+    from scipy.signal import butter, hilbert, resample_poly, sosfiltfilt
+    fs_hi = rate * up
+    xr = resample_poly(x, fs_hi, fs) if fs != fs_hi else np.asarray(x, float)
+    bp = butter(6, [300.0, 2700.0], "bandpass", fs=fs_hi, output="sos")
+    a = hilbert(sosfiltfilt(bp, xr))
+    ph_hi = np.unwrap(np.angle(a))
+    env_hi = np.maximum(sosfiltfilt(butter(2, 50.0, fs=fs_hi, output="sos"), np.abs(a)), 0.0)
+    n = len(xr) // up
+    ph = np.empty(n + 1, float)
+    ph[:n] = ph_hi[:n * up:up]
+    ph[n] = ph_hi[min(n * up, len(ph_hi) - 1)]
+    env = env_hi[:n * up].reshape(n, up).mean(1)
+    peak = float(np.max(env)) if n else 0.0
+    sil = env < SIL * peak if peak > 0.0 else np.ones(n, bool)
+    return ph, sil, env
 
 
 def to_bias(env, sil, cal, pa):
@@ -79,17 +93,56 @@ def to_bias(env, sil, cal, pa):
     return out
 
 
-def to_gains(hz, gt, ht):
-    """carrier offsets -> gains 0..127, first-order error feedback between table neighbours"""
-    fine = np.interp(hz, ht, gt)
-    out = np.empty(len(hz), np.uint8)
-    e = 0.0
-    for i, v in enumerate(fine):
-        lo = np.floor(v + e)
-        g = int(np.clip(lo if (v + e) - lo < 0.5 else lo + 1, 0, 127))
-        e += v - g
-        out[i] = g
-    return out
+def track_phase(ph, sil, rate, dial, gt, ht, env_div=0):
+    """slot-boundary target phase ph[n+1] -> REG_70 gains[n] by closed-loop phase tracking across
+    the measured table (exact Hz/radian feedback). When env_div > 0, matches mod/fmssb.c's schedule:
+    slot 0 is loaded by fsk_start(), and every subsequent i % env_div == 0 writes REG_36 instead of
+    REG_70 so the prior gain holds for two slots; the slot before looks two slots ahead."""
+    n = len(ph) - 1
+    g_lo, g_hi = int(gt[0]), int(gt[-1])
+    g_all = np.arange(g_lo, g_hi + 1, dtype=np.uint8)
+    h_all = np.interp(g_all.astype(float), gt, ht)
+    f_all = h_all - float(dial)
+    dt = 1.0 / float(rate)
+    two_pi_dt = 2.0 * np.pi * dt
+
+    seq = np.zeros(n, np.uint8)
+    ph_tx = float(ph[0]) if n else 0.0
+    prev_idx = 0
+    was_sil = True
+    for i in range(n):
+        # mod/fmssb.c writes REG_36 on every i % env_div == 0; slot 0 already has FS_SEQ[0] via
+        # fsk_start(), while later multiples hold the previous slot's REG_70 gain.
+        if env_div and i > 0 and (i % env_div == 0):
+            seq[i] = g_all[prev_idx]
+            if sil[i]:
+                ph_tx = float(ph[i + 1])
+                was_sil = True
+            elif not was_sil:
+                ph_tx += two_pi_dt * f_all[prev_idx]
+            continue
+
+        if sil[i]:
+            seq[i] = g_all[0]
+            prev_idx = 0
+            ph_tx = float(ph[i + 1])
+            was_sil = True
+            continue
+
+        if was_sil:
+            ph_tx = float(ph[i])
+            was_sil = False
+
+        holds_next = bool(env_div and i + 1 < n and ((i + 1) % env_div == 0) and not sil[i + 1])
+        span = 2 if holds_next else 1
+        dph = (ph[i + span] - ph[i]) + _wrap_pi(ph[i] - ph_tx)
+        f_want = dph / (two_pi_dt * span)
+        idx = int(np.argmin(np.abs(f_all - f_want)))
+        seq[i] = g_all[idx]
+        prev_idx = idx
+        ph_tx += two_pi_dt * f_all[idx]
+
+    return seq
 
 
 def sweep(rate, secs=4.0):
@@ -116,10 +169,156 @@ def write_h(path, seq, rate, dial, text, env=None, div=0, pa=0):
             f.write("};\n")
 
 
+def _sim_usb(seq, rate, dial, gt, ht, bias=None, bcal=None, pa=128, env_div=0, fs=8000):
+    """playback model matching mod/fmssb.c + 80 Hz PACTL RC filter, demodulated as USB (300..2800 Hz)"""
+    from scipy.signal import butter, sosfiltfilt
+    up = fs // rate
+    n_slots = len(seq)
+    n_samp = n_slots * up
+    amp = np.ones(n_samp, float)
+    if bias is not None and bcal is not None and env_div:
+        pts = sorted((int(b), float(d)) for b, d in bcal["level_db"])
+        ab = np.array([q[0] for q in pts], float)
+        ad = np.array([q[1] for q in pts], float)
+        ad -= np.interp(float(pa), ab, ad)
+        b_raw = np.empty(n_samp, float)
+        cur_b = int(bias[0])
+        for i in range(n_slots):
+            if i % env_div == 0:
+                cur_b = int(bias[i // env_div])
+            b_raw[i * up:(i + 1) * up] = cur_b
+        alpha = 1.0 - np.exp(-2.0 * np.pi * float(bcal.get("bw_hz", 80.0)) / fs)
+        b_rc = np.empty(n_samp, float)
+        v = b_raw[0]
+        for k in range(n_samp):
+            v += alpha * (b_raw[k] - v)
+            b_rc[k] = v
+        amp = 10.0 ** (np.interp(b_rc, ab, ad) / 20.0)
+
+    iq = np.empty(n_samp, complex)
+    ph = 0.0
+    cur_g = int(seq[0])
+    for i in range(n_slots):
+        if not (env_div and i % env_div == 0):
+            cur_g = int(seq[i])
+        f_tx = float(np.interp(cur_g, gt, ht)) - float(dial)
+        dph = 2.0 * np.pi * f_tx / fs
+        for k in range(up):
+            ph += dph
+            iq[i * up + k] = amp[i * up + k] * np.exp(1j * ph)
+
+    S = np.abs(np.fft.fft(iq * np.hanning(n_samp))) ** 2
+    f = np.fft.fftfreq(n_samp, 1.0 / fs)
+    sup_db = 10.0 * np.log10((np.sum(S[(f >= 300) & (f <= 2800)]) + 1e-30) /
+                             (np.sum(S[(f <= -300) & (f >= -2800)]) + 1e-30))
+    mid = 1550.0
+    idx = np.arange(n_samp)
+    z = iq * np.exp(-2j * np.pi * mid * idx / fs)
+    sos = butter(8, 1250.0, "lowpass", fs=fs, output="sos")
+    z = sosfiltfilt(sos, z.real) + 1j * sosfiltfilt(sos, z.imag)
+    y = (z * np.exp(2j * np.pi * mid * idx / fs)).real
+    return y, float(sup_db)
+
+
+def _spec_corr(a, b, fs=8000):
+    n_fft, hop = 512, 256
+    w = np.hanning(n_fft)
+    freqs = np.fft.rfftfreq(n_fft, 1.0 / fs)
+    mask = (freqs >= 300.0) & (freqs <= 2700.0)
+    cs = []
+    for off in range(0, min(len(a), len(b)) - n_fft + 1, hop):
+        rb = b[off:off + n_fft]
+        if np.mean(rb ** 2) < 1e-4:
+            continue
+        ma = np.abs(np.fft.rfft(a[off:off + n_fft] * w))[mask]
+        mb = np.abs(np.fft.rfft(rb * w))[mask]
+        c = np.corrcoef(ma, mb)[0, 1]
+        if np.isfinite(c):
+            cs.append(c)
+    return float(np.mean(cs))
+
+
+def selftest():
+    """verify closed-loop phase tracking on tone, two-tone, voiced speech, pauses, and sweep"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "data", "fskhold_cal.json")) as f:
+        gt, ht = gain_table(json.load(f))
+    with open(os.path.join(here, "data", "bias_cal.json")) as f:
+        bcal = json.load(f)
+    fs, rate, dial = 8000, 2000, 600
+
+    # 1. Pure 1000 Hz tone: frequency accuracy and USB/LSB suppression
+    t = np.arange(fs) / fs
+    x1 = np.sin(2.0 * np.pi * 1000.0 * t)
+    ph1, sil1, _ = analytic_speech(x1, fs, rate)
+    seq1 = track_phase(ph1, sil1, rate, dial, gt, ht)
+    y1, sup1 = _sim_usb(seq1, rate, dial, gt, ht, fs=fs)
+    f1 = np.fft.rfftfreq(len(y1), 1.0 / fs)
+    s1 = np.abs(np.fft.rfft(y1 * np.hanning(len(y1))))
+    peak1 = f1[int(np.argmax(s1))]
+    assert abs(peak1 - 1000.0) < 5.0, peak1
+    assert sup1 > 25.0, sup1
+
+    # 2. Two-tone (800 + 1000 Hz): envelope nulls flip phase by pi at 200/s. Open-loop clamped
+    # frequency collapses this toward the 900 Hz midpoint; closed-loop phase tracking preserves both.
+    x2 = np.sin(2.0 * np.pi * 800.0 * t) + 0.99 * np.sin(2.0 * np.pi * 1000.0 * t)
+    ph2, sil2, _ = analytic_speech(x2, fs, rate)
+    seq2 = track_phase(ph2, sil2, rate, dial, gt, ht)
+    y2, sup2 = _sim_usb(seq2, rate, dial, gt, ht, fs=fs)
+    s2 = np.abs(np.fft.rfft(y2 * np.hanning(len(y2))))
+    p800 = float(np.max(s2[(f1 >= 780) & (f1 <= 820)]))
+    p1000 = float(np.max(s2[(f1 >= 980) & (f1 <= 1020)]))
+    pmid = float(np.max(s2[(f1 >= 860) & (f1 <= 940)]))
+    assert p800 > 20.0 * pmid and p1000 > 20.0 * pmid, (p800, p1000, pmid)
+    assert sup2 > 20.0, sup2
+
+    # 3. Synthetic voiced speech (125 Hz harmonic train shaped into two formants + pauses) with
+    # --env (env_div=10 skipped slots): verify held slots, pause mute, re-lock, and formant fidelity.
+    t3 = np.arange(2 * fs) / fs
+    env_shape = np.where((t3 >= 0.25) & (t3 < 0.95), np.sin(np.pi * (t3 - 0.25) / 0.70), 0.0)
+    env_shape += np.where((t3 >= 1.20) & (t3 < 1.85), np.sin(np.pi * (t3 - 1.20) / 0.65), 0.0)
+    x3 = np.zeros_like(t3)
+    for h in range(3, 20):
+        fh = 125.0 * h
+        w = np.exp(-0.5 * ((fh - 650.0) / 180.0) ** 2) + 0.7 * np.exp(-0.5 * ((fh - 1650.0) / 260.0) ** 2)
+        x3 += w * np.sin(2.0 * np.pi * fh * t3 + 0.3 * h)
+    x3 *= env_shape
+    ph3, sil3, env3 = analytic_speech(x3, fs, rate)
+    div = 10
+    seq3 = track_phase(ph3, sil3, rate, dial, gt, ht, env_div=div)
+    assert seq3.max() <= int(gt[-1])
+    for i in range(div, len(seq3), div):
+        assert seq3[i] == seq3[i - 1], (i, seq3[i], seq3[i - 1])
+    n_b = (len(seq3) + div - 1) // div
+    pad = n_b * div - len(seq3)
+    e3 = np.r_[env3, np.repeat(env3[-1:], pad)].reshape(n_b, div).mean(1)
+    sl3 = np.r_[sil3, np.repeat(sil3[-1:], pad)].reshape(n_b, div).mean(1) > 0.5
+    bias3 = to_bias(e3, sl3, bcal, 128)
+    assert (bias3[sl3] == MUTE_BIAS).all()
+    y3, sup3 = _sim_usb(seq3, rate, dial, gt, ht, bias=bias3, bcal=bcal, pa=128, env_div=div, fs=fs)
+    sc3 = _spec_corr(y3, x3, fs=fs)
+    assert sc3 > 0.68, sc3
+    assert sup3 > 15.0, sup3
+
+    # 4. Sweep: exact Hz phase tracking across the g=32 and g=64 slope doublings
+    hz_s = sweep(rate)
+    ph_s = np.r_[0.0, np.cumsum(2.0 * np.pi * hz_s / rate)]
+    seq_s = track_phase(ph_s, np.zeros(len(hz_s), bool), rate, dial, gt, ht)
+    got_s = np.interp(seq_s.astype(float), gt, ht) - dial
+    # 10 ms moving mean tracks the continuous glide within 5 Hz rms
+    n10 = len(hz_s) // 20
+    rms_10ms = float(np.sqrt(np.mean((got_s[:n10 * 20].reshape(n10, 20).mean(1) -
+                                      hz_s[:n10 * 20].reshape(n10, 20).mean(1)) ** 2)))
+    assert rms_10ms < 5.0, rms_10ms
+    print("mini_fmssb selftest ok (tone=%.1f Hz sup=%.1f dB, voice corr=%.3f sup=%.1f dB, sweep=%.2f Hz rms)" % (
+        peak1, sup1, sc3, sup3, rms_10ms))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cal")
-    ap.add_argument("out")
+    ap.add_argument("cal", nargs="?")
+    ap.add_argument("out", nargs="?")
     ap.add_argument("--wav")
     ap.add_argument("--start", type=float, default=0.0)
     ap.add_argument("--secs", type=float, default=4.5)
@@ -128,27 +327,32 @@ def main(argv=None):
     ap.add_argument("--env", help="bias table (tools/data/bias_cal.json): add the envelope (image 11 on)")
     ap.add_argument("--pa", type=int, default=128, help="the bias the module keys with (the envelope's top)")
     ap.add_argument("--env-div", type=int, default=10, help="writes per envelope write")
+    ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
+    if a.selftest:
+        return selftest()
+    if not a.cal or not a.out:
+        ap.error("CAL.json and OUT.h are required (or --selftest)")
+    if a.env and a.env_div < 2:
+        ap.error("--env-div must be at least 2")
     with open(a.cal) as f:
         gt, ht = gain_table(json.load(f))
     if a.wav:
         import soundfile as sf
-        from scipy.signal import resample_poly
         x, fs = sf.read(a.wav)
         if x.ndim > 1:
             x = x[:, 0]
         x = x[int(a.start * fs):int((a.start + a.secs) * fs)]
-        x = resample_poly(x, a.rate * 4, fs)
-        hz, sil, env = inst_freq(x, a.rate * 4)
-        hz, sil, env = hz[::4], sil[::4], env[::4]
+        ph, sil, env = analytic_speech(x, fs, a.rate)
         text = "speech " + os.path.basename(a.wav)
     else:
         hz = sweep(a.rate)
+        ph = np.r_[0.0, np.cumsum(2.0 * np.pi * hz / a.rate)]
         sil = np.zeros(len(hz), bool)
         env = np.ones(len(hz))
         text = "sweep 300-2700 Hz"
-    seq = to_gains(hz + a.dial, gt, ht)
-    seq[sil] = 0
+    env_div = a.env_div if a.env else 0
+    seq = track_phase(ph, sil, a.rate, a.dial, gt, ht, env_div=env_div)
     bias = None
     if a.env:
         with open(a.env) as f:
@@ -167,9 +371,10 @@ def main(argv=None):
             len(bias), div, bias.min(), bias.max(), 100.0 * np.mean(bias == MUTE_BIAS)))
     write_h(a.out, seq, a.rate, a.dial, text, bias, a.env_div, a.pa)
     got = np.interp(seq.astype(float), gt, ht) - a.dial
+    want = np.diff(ph) * a.rate / (2.0 * np.pi)
     print("%s: %d writes (%.2f s), gains %d..%d, %.0f%% pauses, mean error %.1f Hz" % (
         a.out, len(seq), len(seq) / a.rate, seq.min(), seq.max(), 100.0 * np.mean(sil),
-        float(np.mean((got - hz)[~sil])) if (~sil).any() else 0.0))
+        float(np.mean((got - want)[~sil])) if (~sil).any() else 0.0))
     return 0
 
 
