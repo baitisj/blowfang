@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "bms-scan-4",
-   "who": "pigbms",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "bms-scan-4",
+  "who": "pigbms",
+  "since": "2026-12-16T03:08:19Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-16T03:08:12Z",
  "error": null,
  "update": null,
@@ -65,5 +63,5 @@
   "last": "running",
   "since": "2026-12-16T03:02:04Z"
  },
- "updated": "2026-12-16T03:08:13Z"
+ "updated": "2026-12-16T03:08:19Z"
 }
