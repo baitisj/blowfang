@@ -1,0 +1,26 @@
+{
+ "id": "bms-scan-3",
+ "who": "pigbms",
+ "freq_mhz": 441.85,
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "ble.bms",
+   "args": [
+    "read",
+    "run:bms.json",
+    "--name",
+    "BATT_29C3",
+    "--scan",
+    "120",
+    "--listen",
+    "10",
+    "--reads",
+    "3",
+    "--every",
+    "5"
+   ]
+  }
+ ],
+ "tools_commit": "09addd6edfa086afe3652f9d310e4c3dd2ed8027"
+}
