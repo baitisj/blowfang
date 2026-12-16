@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "p4drive-3",
-   "who": "pigstay",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "p4drive-3",
+  "who": "pigstay",
+  "since": "2026-12-16T01:27:22Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-16T01:27:15Z",
  "error": null,
  "update": null,
@@ -56,5 +54,5 @@
   "last": "module running",
   "since": "2026-12-16T01:00:42Z"
  },
- "updated": "2026-12-16T01:27:15Z"
+ "updated": "2026-12-16T01:27:22Z"
 }
