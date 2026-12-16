@@ -1,0 +1,196 @@
+/* fmssb.c: speech as frequency-only SSB from the UV-5R Mini on image 10, no flash
+ * (docs/bk-ssb-test-plan.md, Probe 2a-ii; mod/fskdc_probe.c found the control, run mini-fskdc2).
+ *
+ * The BK4829's FSK modulator, sending a payload of ones at 50 baud with the least preamble and a
+ * sync word of ones, holds its "one" side, and REG_70's 7-bit gain (0x80 | g) then sets how far
+ * the carrier sits above its plain place, at audio rates (a 32/96 square wave kept its full swing
+ * to the bus's ~1.7 kHz). fmssb_seq.h (tools/mini_fmssb.py) holds one gain a write: a speech
+ * clip's instantaneous frequency (or a test sweep), FS_DIAL_HZ added, through the measured
+ * gain-to-Hz table. A USB receiver with its dial FS_DIAL_HZ over the plain carrier hears the
+ * speech hard-clipped (no amplitude: that would need REG_36 keyed, a new image).
+ *
+ * One over on 440.850 MHz under the image's 10 s: AG7EW in Morse (800 Hz tone, 30 wpm), the
+ * modulator started and FS_LEAD_MS for its preamble, the FS_N writes paced at FS_RATE on the
+ * 100 us clock, the modulator stopped, AG7EW again.
+ *   fms start hz=440850000 pa=1 bat=NNN n=N rate=R dial=D text=...
+ *   fms key rc=0 r40=XXXX
+ *   fms play t=MS                        (ms from key-up)
+ *   fms end rc=N late=L ms=MS            (late: writes that found their slot already past)
+ *   -D FS_PA=1  -D FS_HZ=440850000  -D FS_LEAD_MS=600
+ * Build: tools/mini_mod.py build ../mod/fmssb.c --level 4 -o fmssb.m5u
+ * SPDX-License-Identifier: MIT */
+#include "mini_mod.h"
+#include "fmssb_seq.h"
+
+#if MM_NEED_LEVEL < 4
+#error "build with --level 4 (the radio's own power limit and the battery)"
+#endif
+#ifndef FS_HZ
+#define FS_HZ 440850000u
+#endif
+#ifndef FS_PA
+#define FS_PA 1u
+#endif
+#ifndef FS_LEAD_MS
+#define FS_LEAD_MS 600u
+#endif
+#define OVER_MS 9800u
+#define CW_WORD 8260u
+#define CW_ON 0xBC00u
+#define CW_UNIT_MS 40u
+#define CW_N 52
+#define STEP_Q16 ((uint32_t)((100000ull * 65536ull / 10ull) / FS_RATE))   /* 100 us ticks a write, Q16 */
+static const uint32_t CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
+_Static_assert((uint64_t)FS_N * 10000u / FS_RATE + FS_LEAD_MS * 10u + 2u * CW_N * CW_UNIT_MS * 10u + 4000u
+               < OVER_MS * 10u, "the clip, its lead and two IDs must fit one over");
+
+static const mm_api_t *A;
+static uint32_t t0, t_next;
+static int stopped;
+static char ln[120];
+
+static int chores(void) {
+  if ((A->keys() & 0xFFu) == MM_KEY_EXIT || A->poll()) stopped = 1;
+  return stopped;
+}
+
+static int wait_ticks(uint32_t ticks) {
+  uint32_t n = 0;
+  if (stopped) return -1;
+  t_next += ticks;
+  while ((int32_t)(A->ticks() - t_next) < 0) {
+    if ((++n & 63u) == 0 && chores()) return -1;
+    A->delay_us(200);
+  }
+  return 0;
+}
+
+static int cw_id(void) {
+  int i;
+  A->fd_write(0x71, CW_WORD);
+  for (i = 0; i < CW_N; i++) {
+    A->fd_write(0x70, (CW_UNITS[i >> 5] >> (i & 31) & 1u) ? CW_ON : 0);
+    if (wait_ticks(CW_UNIT_MS * 10u)) break;
+  }
+  A->fd_write(0x70, 0);
+  return stopped ? -1 : 0;
+}
+
+static void fsk_start(uint32_t g) {
+  uint32_t i;
+  A->fd_write(0x70, 0);
+  A->fd_write(0x58, 0x00E9u);            /* direct FSK, as the data link */
+  A->fd_write(0x72, 0x0204u);            /* 50 baud: 20 ms a bit */
+  A->fd_write(0x5A, 0xFFFFu);            /* the sync word all ones */
+  A->fd_write(0x5B, 0xFFFFu);
+  A->fd_write(0x5C, 0x5625u);            /* no CRC */
+  A->fd_write(0x5D, (uint16_t)(63u << 8));
+  A->fd_write(0x70, (uint16_t)(0x80u | g));
+  A->fd_write(0x59, 0xC000u);            /* the least preamble, 2-byte sync; FIFOs cleared */
+  A->fd_write(0x59, 0x0000u);
+  for (i = 0; i < 32u; i++) A->fd_write(0x5F, 0xFFFFu);   /* 512 ones: 10 s at 50 baud */
+  A->fd_write(0x59, 0x0800u);            /* send */
+}
+
+static void fsk_stop(void) {
+  A->fd_write(0x59, 0x0000u);
+  A->fd_write(0x02, 0);
+  A->fd_write(0x58, 0);
+  A->fd_write(0x72, 0x60CBu);
+  A->fd_write(0x70, 0);
+}
+
+static uint32_t play(void) {
+  uint32_t i, late = 0, acc = 0, base = A->ticks();
+  for (i = 0; i < FS_N; i++) {
+    uint32_t due = base + (acc >> 16);
+    if ((int32_t)(A->ticks() - due) > 0) late++;
+    while ((int32_t)(A->ticks() - due) < 0) {}
+    A->fd_write(0x70, (uint16_t)(0x80u | FS_SEQ[i]));
+    acc += STEP_Q16;
+    if ((i & 511u) == 511u && chores()) break;
+  }
+  t_next = A->ticks();
+  return late;
+}
+
+int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
+  const char *l[4] = {"SSB VOICE", "440.850 TX", "FREQ ONLY", "EXIT: STOP"};
+  uint16_t s58, s59, s5a, s5b, s5c, s5d, s70, s71, s72;
+  uint32_t late = 0;
+  int rc;
+  char *p;
+
+  (void)ram;
+  (void)ram_len;
+  A = api;
+  if (api->level < 4) return -1;
+  api->tune(FS_HZ, 1);
+  s58 = api->fd_read(0x58);
+  s59 = api->fd_read(0x59);
+  s5a = api->fd_read(0x5A);
+  s5b = api->fd_read(0x5B);
+  s5c = api->fd_read(0x5C);
+  s5d = api->fd_read(0x5D);
+  s70 = api->fd_read(0x70);
+  s71 = api->fd_read(0x71);
+  s72 = api->fd_read(0x72);
+  p = mm_put(ln, "fms start hz=");
+  p = mm_int(p, (int32_t)FS_HZ);
+  p = mm_put(p, " pa=");
+  p = mm_int(p, (int32_t)FS_PA);
+  p = mm_put(p, " bat=");
+  p = mm_int(p, (int32_t)api->batt());
+  p = mm_put(p, " n=");
+  p = mm_int(p, (int32_t)FS_N);
+  p = mm_put(p, " rate=");
+  p = mm_int(p, (int32_t)FS_RATE);
+  p = mm_put(p, " dial=");
+  p = mm_int(p, (int32_t)FS_DIAL_HZ);
+  p = mm_put(p, " text=");
+  mm_put(p, FS_TEXT);
+  api->say(ln);
+  api->lines(l, 4);
+
+  rc = api->tx_on(OVER_MS, FS_PA);
+  p = mm_put(ln, "fms key rc=");
+  p = mm_int(p, rc);
+  p = mm_put(p, " r40=");
+  mm_hex(p, api->fd_read(0x40), 4);
+  api->say_q(ln);
+  t0 = t_next = api->ticks();
+  if (rc) stopped = 1;
+  if (!stopped && !cw_id()) {
+    fsk_start(FS_SEQ[0]);
+    if (!wait_ticks(FS_LEAD_MS * 10u)) {
+      p = mm_put(ln, "fms play t=");
+      mm_int(p, (int32_t)((api->ticks() - t0) / 10u));
+      api->say_q(ln);
+      late = play();
+    }
+    fsk_stop();
+    if (!stopped && !wait_ticks(2000u)) cw_id();
+  }
+  fsk_stop();
+  api->tx_off();
+  api->fd_write(0x58, s58);
+  api->fd_write(0x59, s59);
+  api->fd_write(0x5A, s5a);
+  api->fd_write(0x5B, s5b);
+  api->fd_write(0x5C, s5c);
+  api->fd_write(0x5D, s5d);
+  api->fd_write(0x70, s70);
+  api->fd_write(0x71, s71);
+  api->fd_write(0x72, s72);
+  api->tune(FS_HZ, 1);
+  p = mm_put(ln, "fms end rc=");
+  p = mm_int(p, stopped ? -2 : 0);
+  p = mm_put(p, " late=");
+  p = mm_int(p, (int32_t)late);
+  p = mm_put(p, " ms=");
+  mm_int(p, (int32_t)((api->ticks() - t0) / 10u));
+  api->say(ln);
+  l[2] = stopped ? "STOPPED" : "DONE";
+  api->lines(l, 4);
+  return stopped ? -2 : 0;
+}

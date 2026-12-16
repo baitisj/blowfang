@@ -1,0 +1,31 @@
+{
+ "what": "UV-5R Mini image 10: carrier offset (Hz over the plain carrier) for REG_70 = 0x80 | g while the FSK modulator holds its 'one' side (50 baud payload of ones, mod/fskdc_probe.c -D FD_CURVE=4); median of 10 ms carrier-decoder points over each 150 ms hold",
+ "run": "mini-fdcurve2 2026-12-16 05:31Z, pa 1, Pluto gain 30 on 440.845",
+ "pos": [
+  [0, 689.1],
+  [4, 772.9],
+  [8, 859.4],
+  [12, 947.3],
+  [16, 1035.3],
+  [20, 1122.0],
+  [24, 1206.4],
+  [28, 1296.9],
+  [32, 1382.4],
+  [36, 1557.0],
+  [40, 1729.6],
+  [44, 1904.4],
+  [48, 2075.5],
+  [52, 2252.2],
+  [56, 2426.8],
+  [60, 2598.9],
+  [64, 2772.9],
+  [68, 3119.6],
+  [72, 3466.0],
+  [76, 3813.9],
+  [80, 4161.1],
+  [84, 4509.1],
+  [88, 4856.5],
+  [92, 5205.0],
+  [96, 5549.4]
+ ]
+}
