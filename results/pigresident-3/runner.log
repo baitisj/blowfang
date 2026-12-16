@@ -1,0 +1,21 @@
+2026-12-16T02:51:01Z job pigresident-3 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-09addd6edfa0 at 09addd6edfa086afe3652f9d310e4c3dd2ed8027
+2026-12-16T02:51:01Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-09addd6edfa0/tools/pluto_bench.py --as pigstay rx /home/baitisj/blowfang-work/runs/queue/pigresident-3/beat.wav --hz 145750000 --seconds 480 --wav-only --wav-rate 16000
+2026-12-16T02:51:03Z step 1 (pluto) rc=0
+2026-12-16T02:52:58Z resident PigAlarm relay with heartbeat: started (mini.resident on in pigresident-3)
+2026-12-16T02:52:58Z step 2 (mini.resident) rc=0
+2026-12-16T03:00:38Z step 3 (wait) rc=0
+2026-12-16T03:00:38Z $ /usr/bin/python3 tools/bench_afsk.py /home/baitisj/blowfang-work/runs/queue/pigresident-3/beat.wav /home/baitisj/blowfang-work/runs/queue/pigresident-3/beat.json
+afsk: 480.0 s at 16000 Hz, 11 bursts, 4 frames; /home/baitisj/blowfang-work/runs/queue/pigresident-3/beat.json
+  73.54s  2.17s mark 1200 Hz 3696 dev, space 2200 Hz 4873 dev, twist +2.4 dB, other 41%; baud 1200.2 lock 0.57 jitter 154 us short 94; ctcss - Hz - dev; frames 2/1 AG7EW>PIG-1:PIG BEAT TEMP=11.31 U=F
+  75.94s  0.16s mark 1230 Hz 83 dev, space 2190 Hz 64 dev, twist -2.3 dB, other 82%; baud 1285.2 lock 0.16 jitter 198 us short 23; ctcss - Hz - dev; frames 0/0
+  76.52s  0.15s mark 1221 Hz 104 dev, space 2166 Hz 63 dev, twist -4.4 dB, other 80%; baud 1204.5 lock 0.16 jitter 218 us short 41; ctcss - Hz - dev; frames 0/0
+  77.00s  0.15s mark 1185 Hz 181 dev, space 2187 Hz 73 dev, twist -7.9 dB, other 82%; baud 1159.8 lock 0.17 jitter 224 us short 28; ctcss - Hz - dev; frames 0/0
+  77.29s  0.15s mark 1219 Hz 85 dev, space 2177 Hz 73 dev, twist -1.4 dB, other 81%; baud 1290.0 lock 0.13 jitter 207 us short 21; ctcss - Hz - dev; frames 0/0
+  77.48s  0.15s mark 1211 Hz 90 dev, space 2176 Hz 80 dev, twist -1.1 dB, other 80%; baud 1105.2 lock 0.14 jitter 239 us short 29; ctcss - Hz - dev; frames 0/0
+  78.05s  0.19s mark 1209 Hz 122 dev, space 2185 Hz 104 dev, twist -1.3 dB, other 81%; baud 1241.0 lock 0.13 jitter 213 us short 25; ctcss - Hz - dev; frames 0/0
+ 373.55s  2.16s mark 1201 Hz 3588 dev, space 2200 Hz 4857 dev, twist +2.6 dB, other 40%; baud 1199.5 lock 0.47 jitter 165 us short 79; ctcss - Hz - dev; frames 2/1 AG7EW>PIG-2:PIG BEAT TEMP=11.32 U=F
+ 376.52s  0.15s mark 1215 Hz 157 dev, space 2171 Hz 91 dev, twist -4.7 dB, other 78%; baud 1179.0 lock 0.17 jitter 220 us short 41; ctcss - Hz - dev; frames 0/0
+ 377.29s  0.15s mark 1209 Hz 137 dev, space 2189 Hz 77 dev, twist -5.0 dB, other 79%; baud 1130.8 lock 0.18 jitter 224 us short 23; ctcss - Hz - dev; frames 0/0
+ 378.06s  0.17s mark 1217 Hz 140 dev, space 2172 Hz 127 dev, twist -0.9 dB, other 77%; baud 1111.0 lock 0.19 jitter 228 us short 18; ctcss - Hz - dev; frames 0/0
+2026-12-16T03:00:42Z step 4 (decode) rc=0
+2026-12-16T03:00:42Z job pigresident-3 done

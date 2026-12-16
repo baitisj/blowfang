@@ -1,0 +1,31 @@
+[
+ {
+  "name": "pluto.out",
+  "bytes": 176,
+  "sha256": "68a1658e7f5bf9379125d8be6333fe51dbae0fbeb037f0ba9aacc0a74ed1e4b9",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigresident-3/pluto.out"
+ },
+ {
+  "name": "beat.wav.json",
+  "bytes": 33796,
+  "sha256": "15fd976dd42b7e5f63118d015c9ac3b45f6d365fa4e326e8e94db35d5b5798ea",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigresident-3/beat.wav.json"
+ },
+ {
+  "name": "beat.json",
+  "bytes": 52517,
+  "sha256": "82b7494879acae7a0ce592986f3feb1f1073569e75759597af1e763fdeb6b66e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigresident-3/beat.json"
+ },
+ {
+  "name": "beat.wav",
+  "bytes": 15360044,
+  "sha256": "81b7448222bad93425ad668475a69f288bae83341f69351540da2f30edf5707f",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigresident-3/beat.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
