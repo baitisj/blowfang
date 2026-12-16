@@ -48,8 +48,8 @@
   "on": true,
   "idle_min": 10,
   "running": false,
-  "last": "module running",
-  "since": "2026-12-16T15:11:32Z"
+  "last": "busy",
+  "since": "2026-12-16T15:22:33Z"
  },
  "resident": {
   "on": false,
@@ -61,5 +61,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-16T15:22:30Z"
+ "updated": "2026-12-16T15:22:38Z"
 }
