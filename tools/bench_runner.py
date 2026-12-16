@@ -5198,8 +5198,15 @@ def resident_path(name="mini-resident.json"):
     return os.path.join(work(), "state", name)
 
 
+SELFTEST_NO_RESIDENTS = []         # non-empty while the selftest checks its sample jobs
+
+
 def resident_state():
-    """what the last mini.resident step set ({}: never set, off)"""
+    """what the last mini.resident step set ({}: never set, off). The selftest's sample jobs are
+    written for an idle bench: a radio in service for someone (12-15 evening, the PigAlarm relay)
+    must not fail them, or a good main is never installed"""
+    if SELFTEST_NO_RESIDENTS:
+        return {}
     return get_json(resident_path()) or {}
 
 
@@ -5357,7 +5364,9 @@ K6_RESIDENT_STEPS = (
 
 
 def k6_resident_state():
-    """what the last k6.resident step set ({}: never set, off)"""
+    """what the last k6.resident step set ({}: never set, off; the selftest's samples: as above)"""
+    if SELFTEST_NO_RESIDENTS:
+        return {}
     return get_json(resident_path("k6-resident.json")) or {}
 
 
@@ -6264,11 +6273,15 @@ def cmd_selftest(a):
     if key is None:
         os.environ["BLOWFANG_KEY"] = os.path.join(stage, "k")
         open(os.environ["BLOWFANG_KEY"], "w").write(k.hex() + "\n")
-    for name, job, want in sample_jobs(stage, co, k):
-        probs = check_job(job)
-        ok = (not probs) == want
-        bad += not ok
-        say(ok, f"{'runs' if want else 'refused'}: {name}" + ("" if ok else f"  -> got {probs or 'no problems'}"))
+    SELFTEST_NO_RESIDENTS.append(True)
+    try:
+        for name, job, want in sample_jobs(stage, co, k):
+            probs = check_job(job)
+            ok = (not probs) == want
+            bad += not ok
+            say(ok, f"{'runs' if want else 'refused'}: {name}" + ("" if ok else f"  -> got {probs or 'no problems'}"))
+    finally:
+        SELFTEST_NO_RESIDENTS.clear()
     shutil.rmtree(stage, ignore_errors=True)
     if key is None:
         os.environ.pop("BLOWFANG_KEY")
