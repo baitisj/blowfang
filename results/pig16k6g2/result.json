@@ -1,12 +1,51 @@
 {
  "id": "pig16k6g2",
- "status": "running",
- "since": "2026-12-16T04:37:18Z",
+ "who": "pigalarm",
+ "started": "2026-12-16T04:37:46Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-16T04:37:46Z",
+   "ended": "2026-12-16T04:37:48Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-16T04:37:48Z",
+   "ended": "2026-12-16T04:38:48Z",
+   "rc": 1,
+   "why": "no /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16k6g2/k6mod.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b405d4d4eeb2",
+ "head": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
+ "reason": "step 2 (wait): no /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16k6g2/k6mod.log",
+ "ended": "2026-12-16T04:38:48Z",
+ "resident": {
+  "restored": true,
+  "note": "resident PigAlarm relay with heartbeat: started (after pig16k6g2)"
+ },
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8036 mV (reading 739 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 739,
+   "n8": 184,
+   "mv": 8036
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9c8c4a7b5059b2570b699241eeced63a54ab8786",
   "path": "jobs/pig16k6g2"
  },
  "runner_commit": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
- "updated": "2026-12-16T04:37:18Z"
+ "updated": "2026-12-16T04:41:07Z"
 }
