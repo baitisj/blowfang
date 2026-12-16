@@ -1,0 +1,128 @@
+2026-12-16T07:55:54Z job mini-env1b by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94 at 06f339e2ad943e5f4c8707f5932c3fd5c14d0599
+2026-12-16T07:55:54Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-16T07:55:55Z   REPORT (try 1): BFSY 11 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=070 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=323408 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=711 mv=7732 cal=1 nor=C46015 pam=B4 icrc=EEF1
+2026-12-16T07:55:55Z   {
+2026-12-16T07:55:55Z    "bat": "711",
+2026-12-16T07:55:55Z    "batt_mv": 7732,
+2026-12-16T07:55:55Z    "batt_n8": 177,
+2026-12-16T07:55:55Z    "batt_raw": 711,
+2026-12-16T07:55:55Z    "bop": "225",
+2026-12-16T07:55:55Z    "build": 11,
+2026-12-16T07:55:55Z    "bus": "09",
+2026-12-16T07:55:55Z    "cal": "1",
+2026-12-16T07:55:55Z    "dbm_est": -118,
+2026-12-16T07:55:55Z    "hz": "440850000",
+2026-12-16T07:55:55Z    "icrc": "EEF1",
+2026-12-16T07:55:55Z    "key": "FF",
+2026-12-16T07:55:55Z    "keys": "none",
+2026-12-16T07:55:55Z    "lcdfault": "0",
+2026-12-16T07:55:55Z    "lv": "070",
+2026-12-16T07:55:55Z    "mod": "2",
+2026-12-16T07:55:55Z    "mon": "0",
+2026-12-16T07:55:55Z    "ms": "323408",
+2026-12-16T07:55:55Z    "mv": "7732",
+2026-12-16T07:55:55Z    "nor": "C46015",
+2026-12-16T07:55:55Z    "pa_most": 180,
+2026-12-16T07:55:55Z    "pam": "B4",
+2026-12-16T07:55:55Z    "ptt": "0",
+2026-12-16T07:55:55Z    "r30": "BFF1",
+2026-12-16T07:55:55Z    "rf": "4829",
+2026-12-16T07:55:55Z    "rf_chip_ok": true,
+2026-12-16T07:55:55Z    "spi": "41BB07FF",
+2026-12-16T07:55:55Z    "spi_id": "83760F",
+2026-12-16T07:55:55Z    "sq": "0",
+2026-12-16T07:55:55Z    "tkf": "0",
+2026-12-16T07:55:55Z    "tune": "1",
+2026-12-16T07:55:55Z    "tx_power_ok": 1,
+2026-12-16T07:55:55Z    "wd": "1C"
+2026-12-16T07:55:55Z   }
+2026-12-16T07:55:55Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 11 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=070 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=323408 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=711 mv=7732 cal=1 nor=C46015 pam=B4 icrc=EEF1
+2026-12-16T07:55:55Z step 1 (mini.system) rc=0
+2026-12-16T07:55:55Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-env1b/env.cf32 --hz 440845000 --seconds 75 --gain 20
+2026-12-16T07:55:57Z step 2 (pluto) rc=0
+2026-12-16T07:55:59Z step 3 (wait) rc=0
+2026-12-16T07:55:59Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-env1b/envprobe.m5u 40
+2026-12-16T07:56:31Z   module envprobe.m5u: 3296 bytes, serial 6B22440F, 37 lines
+2026-12-16T07:56:31Z      running, serial 6B22440F
+2026-12-16T07:56:31Z      module 07:56:13.427: env start hz=440850000 pa=180 bat=712
+2026-12-16T07:56:31Z      module 07:56:13.528: env key o=1 rc=0 r36=b4d7
+2026-12-16T07:56:31Z      module 07:56:15.631: env w o=1 rc=0 r36=b4d7
+2026-12-16T07:56:31Z      module 07:56:15.632: env step o=1 t=2081 b=0
+2026-12-16T07:56:31Z      module 07:56:15.732: env step o=1 t=2260 b=1
+2026-12-16T07:56:31Z      module 07:56:15.932: env step o=1 t=2440 b=2
+2026-12-16T07:56:31Z      module 07:56:16.132: env step o=1 t=2620 b=4
+2026-12-16T07:56:31Z      module 07:56:16.333: env step o=1 t=2800 b=8
+2026-12-16T07:56:31Z      module 07:56:16.533: env step o=1 t=2980 b=16
+2026-12-16T07:56:31Z      module 07:56:16.634: env step o=1 t=3160 b=24
+2026-12-16T07:56:31Z      module 07:56:16.834: env step o=1 t=3340 b=32
+2026-12-16T07:56:31Z      module 07:56:17.034: env step o=1 t=3520 b=48
+2026-12-16T07:56:31Z      module 07:56:17.235: env step o=1 t=3700 b=64
+2026-12-16T07:56:31Z      module 07:56:17.435: env step o=1 t=3880 b=96
+2026-12-16T07:56:31Z      module 07:56:17.535: env step o=1 t=4060 b=128
+2026-12-16T07:56:31Z      module 07:56:17.736: env step o=1 t=4240 b=160
+2026-12-16T07:56:31Z      module 07:56:17.936: env step o=1 t=4420 b=180
+2026-12-16T07:56:31Z      module 07:56:18.737: env tog o=1 t=4600 hz=100 n=120 late=0
+2026-12-16T07:56:31Z      module 07:56:19.338: env tog o=1 t=5200 hz=300 n=375 late=0
+2026-12-16T07:56:31Z      module 07:56:19.939: env tog o=1 t=5801 hz=1000 n=1200 late=0
+2026-12-16T07:56:31Z      module 07:56:23.646: env key o=2 rc=0 r36=b4d7
+2026-12-16T07:56:31Z      module 07:56:25.750: env w o=2 rc=0 r36=b4d7
+2026-12-16T07:56:31Z      module 07:56:26.251: env step o=2 t=2680 b=0
+2026-12-16T07:56:31Z      module 07:56:26.451: env step o=2 t=2860 b=8
+2026-12-16T07:56:31Z      module 07:56:26.651: env step o=2 t=3040 b=32
+2026-12-16T07:56:31Z      module 07:56:26.852: env step o=2 t=3220 b=64
+2026-12-16T07:56:31Z      module 07:56:27.052: env step o=2 t=3400 b=128
+2026-12-16T07:56:31Z      module 07:56:27.253: env step o=2 t=3580 b=160
+2026-12-16T07:56:31Z      module 07:56:27.353: env step o=2 t=3760 b=180
+2026-12-16T07:56:31Z      module 07:56:28.154: env tog o=2 t=3940 hz=300 n=375 late=0
+2026-12-16T07:56:31Z      module 07:56:28.756: env tog o=2 t=4540 hz=1000 n=1200 late=0
+2026-12-16T07:56:31Z      module 07:56:30.959: env end rc=0 ms=7361
+2026-12-16T07:56:31Z   MODULE END 00000000 (32 lines of its own, 31.7 s with the upload)
+2026-12-16T07:56:31Z step 4 (mini.system) rc=0
+2026-12-16T07:57:31Z step 5 (wait) rc=0
+2026-12-16T07:57:31Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/mini-env1b/env.cf32 /home/baitisj/blowfang-work/runs/queue/mini-env1b/env_carrier.json
+env.cf32: 75.0 s, carrier +4740.6 Hz from 440845000, up 15.9 s, floor -80.4 dBFS, 1592 trace points, 321 windows
+carrier places: +3484.5 .. +7953.2 Hz, level -18.9 dBFS at most
+2026-12-16T07:57:34Z step 6 (decode) rc=0
+2026-12-16T07:57:34Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/mini-env1b/env.cf32 /home/baitisj/blowfang-work/runs/queue/mini-env1b/env_iq.json
+iqslice: line +4740.6 Hz, centre +6740.6 Hz, 8.65 s from 17.40 s, 8000 S/s, 180 KB
+2026-12-16T07:57:37Z step 7 (decode) rc=0
+2026-12-16T07:57:37Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-16T07:57:39Z   REPORT (try 2): BFSY 11 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=427691 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=711 mv=7732 cal=1 nor=C46015 pam=B4 icrc=EEF1
+2026-12-16T07:57:39Z   {
+2026-12-16T07:57:39Z    "bat": "711",
+2026-12-16T07:57:39Z    "batt_mv": 7732,
+2026-12-16T07:57:39Z    "batt_n8": 177,
+2026-12-16T07:57:39Z    "batt_raw": 711,
+2026-12-16T07:57:39Z    "bop": "225",
+2026-12-16T07:57:39Z    "build": 11,
+2026-12-16T07:57:39Z    "bus": "09",
+2026-12-16T07:57:39Z    "cal": "1",
+2026-12-16T07:57:39Z    "dbm_est": -119,
+2026-12-16T07:57:39Z    "hz": "440850000",
+2026-12-16T07:57:39Z    "icrc": "EEF1",
+2026-12-16T07:57:39Z    "key": "FF",
+2026-12-16T07:57:39Z    "keys": "none",
+2026-12-16T07:57:39Z    "lcdfault": "0",
+2026-12-16T07:57:39Z    "lv": "06E",
+2026-12-16T07:57:39Z    "mod": "2",
+2026-12-16T07:57:39Z    "mon": "0",
+2026-12-16T07:57:39Z    "ms": "427691",
+2026-12-16T07:57:39Z    "mv": "7732",
+2026-12-16T07:57:39Z    "nor": "C46015",
+2026-12-16T07:57:39Z    "pa_most": 180,
+2026-12-16T07:57:39Z    "pam": "B4",
+2026-12-16T07:57:39Z    "ptt": "0",
+2026-12-16T07:57:39Z    "r30": "BFF1",
+2026-12-16T07:57:39Z    "rf": "4829",
+2026-12-16T07:57:39Z    "rf_chip_ok": true,
+2026-12-16T07:57:39Z    "spi": "41BB07FF",
+2026-12-16T07:57:39Z    "spi_id": "83760F",
+2026-12-16T07:57:39Z    "sq": "0",
+2026-12-16T07:57:39Z    "tkf": "0",
+2026-12-16T07:57:39Z    "tune": "1",
+2026-12-16T07:57:39Z    "tx_power_ok": 1,
+2026-12-16T07:57:39Z    "wd": "1C"
+2026-12-16T07:57:39Z   }
+2026-12-16T07:57:39Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 11 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=427691 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=711 mv=7732 cal=1 nor=C46015 pam=B4 icrc=EEF1
+2026-12-16T07:57:39Z step 8 (mini.system) rc=0
+2026-12-16T07:57:39Z job mini-env1b done

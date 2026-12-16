@@ -1,0 +1,107 @@
+REPORT (try 1): BFSY 11 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=070 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=323408 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=711 mv=7732 cal=1 nor=C46015 pam=B4 icrc=EEF1
+{
+ "bat": "711",
+ "batt_mv": 7732,
+ "batt_n8": 177,
+ "batt_raw": 711,
+ "bop": "225",
+ "build": 11,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -118,
+ "hz": "440850000",
+ "icrc": "EEF1",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "070",
+ "mod": "2",
+ "mon": "0",
+ "ms": "323408",
+ "mv": "7732",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module envprobe.m5u: 3296 bytes, serial 6B22440F, 37 lines
+   running, serial 6B22440F
+   module 07:56:13.427: env start hz=440850000 pa=180 bat=712
+   module 07:56:13.528: env key o=1 rc=0 r36=b4d7
+   module 07:56:15.631: env w o=1 rc=0 r36=b4d7
+   module 07:56:15.632: env step o=1 t=2081 b=0
+   module 07:56:15.732: env step o=1 t=2260 b=1
+   module 07:56:15.932: env step o=1 t=2440 b=2
+   module 07:56:16.132: env step o=1 t=2620 b=4
+   module 07:56:16.333: env step o=1 t=2800 b=8
+   module 07:56:16.533: env step o=1 t=2980 b=16
+   module 07:56:16.634: env step o=1 t=3160 b=24
+   module 07:56:16.834: env step o=1 t=3340 b=32
+   module 07:56:17.034: env step o=1 t=3520 b=48
+   module 07:56:17.235: env step o=1 t=3700 b=64
+   module 07:56:17.435: env step o=1 t=3880 b=96
+   module 07:56:17.535: env step o=1 t=4060 b=128
+   module 07:56:17.736: env step o=1 t=4240 b=160
+   module 07:56:17.936: env step o=1 t=4420 b=180
+   module 07:56:18.737: env tog o=1 t=4600 hz=100 n=120 late=0
+   module 07:56:19.338: env tog o=1 t=5200 hz=300 n=375 late=0
+   module 07:56:19.939: env tog o=1 t=5801 hz=1000 n=1200 late=0
+   module 07:56:23.646: env key o=2 rc=0 r36=b4d7
+   module 07:56:25.750: env w o=2 rc=0 r36=b4d7
+   module 07:56:26.251: env step o=2 t=2680 b=0
+   module 07:56:26.451: env step o=2 t=2860 b=8
+   module 07:56:26.651: env step o=2 t=3040 b=32
+   module 07:56:26.852: env step o=2 t=3220 b=64
+   module 07:56:27.052: env step o=2 t=3400 b=128
+   module 07:56:27.253: env step o=2 t=3580 b=160
+   module 07:56:27.353: env step o=2 t=3760 b=180
+   module 07:56:28.154: env tog o=2 t=3940 hz=300 n=375 late=0
+   module 07:56:28.756: env tog o=2 t=4540 hz=1000 n=1200 late=0
+   module 07:56:30.959: env end rc=0 ms=7361
+MODULE END 00000000 (32 lines of its own, 31.7 s with the upload)
+REPORT (try 2): BFSY 11 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=427691 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=711 mv=7732 cal=1 nor=C46015 pam=B4 icrc=EEF1
+{
+ "bat": "711",
+ "batt_mv": 7732,
+ "batt_n8": 177,
+ "batt_raw": 711,
+ "bop": "225",
+ "build": 11,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -119,
+ "hz": "440850000",
+ "icrc": "EEF1",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06E",
+ "mod": "2",
+ "mon": "0",
+ "ms": "427691",
+ "mv": "7732",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
