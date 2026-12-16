@@ -9,17 +9,29 @@
   "who": "pigstay",
   "since": "2026-12-16T03:23:59Z"
  },
- "waiting": [],
- "last_poll": "2026-12-16T03:23:51Z",
+ "waiting": [
+  {
+   "id": "pig16k6c",
+   "who": "pigalarm",
+   "not_before": null
+  },
+  {
+   "id": "pig16k6d",
+   "who": "pigalarm",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-16T03:26:03Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-16T03:17:36Z",
+   "utc": "2026-12-16T03:24:08Z",
    "state": "CHARGER",
-   "why": "8390 mV: on the charger or just off it",
-   "mv": 8390,
-   "seen": "2026-12-16T03:17:36Z"
+   "why": "8420 mV: on the charger or just off it",
+   "mv": 8420,
+   "bars": 4,
+   "seen": "2026-12-16T03:24:08Z"
   },
   "uv21": {
    "utc": "2026-12-16T02:49:22Z",
@@ -64,5 +76,5 @@
   "last": "running",
   "since": "2026-12-16T03:02:04Z"
  },
- "updated": "2026-12-16T03:23:59Z"
+ "updated": "2026-12-16T03:26:03Z"
 }
