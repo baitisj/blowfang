@@ -17,6 +17,8 @@
  *   fms play t=MS                        (ms from key-up)
  *   fms end rc=N late=L ms=MS            (late: writes skipped because their slot had passed)
  *   -D FS_PA=1  -D FS_HZ=440850000  -D FS_LEAD_MS=600
+ * -D FS_SPLIT=K plays a longer clip as two overs: AG7EW, writes 0..K-1, a re-key (the modulator
+ * started again with its lead), writes K..FS_N-1, AG7EW ("fms rekey t=MS" between them).
  * Build: tools/mini_mod.py build ../mod/fmssb.c --level 4 -o fmssb.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -34,6 +36,9 @@
 #ifndef FS_LEAD_MS
 #define FS_LEAD_MS 600u
 #endif
+#ifndef FS_SPLIT
+#define FS_SPLIT 0u
+#endif
 #define OVER_MS 9800u
 #define CW_WORD 8260u
 #define CW_ON 0xBC00u
@@ -41,8 +46,16 @@
 #define CW_N 52
 #define STEP_Q16 ((uint32_t)((100000ull * 65536ull / 10ull) / FS_RATE))   /* 100 us ticks a write, Q16 */
 static const uint32_t CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
+#if FS_SPLIT
+_Static_assert(FS_SPLIT < FS_N, "FS_SPLIT inside the clip");
+_Static_assert((uint64_t)FS_SPLIT * 10000u / FS_RATE + FS_LEAD_MS * 10u + CW_N * CW_UNIT_MS * 10u + 4000u
+               < OVER_MS * 10u, "the first part, its lead and an ID must fit one over");
+_Static_assert((uint64_t)(FS_N - FS_SPLIT) * 10000u / FS_RATE + FS_LEAD_MS * 10u + CW_N * CW_UNIT_MS * 10u + 4000u
+               < OVER_MS * 10u, "the second part, its lead and an ID must fit one over");
+#else
 _Static_assert((uint64_t)FS_N * 10000u / FS_RATE + FS_LEAD_MS * 10u + 2u * CW_N * CW_UNIT_MS * 10u + 4000u
                < OVER_MS * 10u, "the clip, its lead and two IDs must fit one over");
+#endif
 
 static const mm_api_t *A;
 static uint32_t t0, t_next;
@@ -100,9 +113,9 @@ static void fsk_stop(void) {
   A->fd_write(0x70, 0);
 }
 
-static uint32_t play(void) {
+static uint32_t play(uint32_t from, uint32_t to) {
   uint32_t i, late = 0, acc = 0, base = A->ticks();
-  for (i = 0; i < FS_N; i++) {
+  for (i = from; i < to; i++) {
     uint32_t due = base + (acc >> 16);
     acc += STEP_Q16;
     /* a write whose next slot has already begun is skipped: the clip keeps its time (a slow bus
@@ -168,9 +181,27 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       p = mm_put(ln, "fms play t=");
       mm_int(p, (int32_t)((api->ticks() - t0) / 10u));
       api->say_q(ln);
-      late = play();
+      late = play(0, FS_SPLIT ? FS_SPLIT : FS_N);
     }
     fsk_stop();
+#if FS_SPLIT
+    api->tx_off();                       /* the image's 10 s cap: key up again for the rest */
+    if (!stopped) {
+      rc = api->tx_on(OVER_MS, FS_PA);
+      t_next = api->ticks();
+      p = mm_put(ln, "fms rekey rc=");
+      p = mm_int(p, rc);
+      p = mm_put(p, " t=");
+      mm_int(p, (int32_t)((api->ticks() - t0) / 10u));
+      api->say_q(ln);
+      if (rc) stopped = 1;
+    }
+    if (!stopped) {
+      fsk_start(FS_SEQ[FS_SPLIT]);
+      if (!wait_ticks(FS_LEAD_MS * 10u)) late += play(FS_SPLIT, FS_N);
+      fsk_stop();
+    }
+#endif
     if (!stopped && !wait_ticks(2000u)) cw_id();
   }
   fsk_stop();
