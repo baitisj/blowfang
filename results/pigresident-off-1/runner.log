@@ -1,0 +1,4 @@
+2026-12-16T04:41:11Z job pigresident-off-1 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-b405d4d4eeb2 at b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574
+2026-12-16T04:41:12Z the Mini is out of service (PigAlarm relay with heartbeat stopped)
+2026-12-16T04:41:12Z step 1 (mini.resident) rc=0
+2026-12-16T04:41:12Z job pigresident-off-1 done
