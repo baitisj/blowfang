@@ -51,10 +51,12 @@ import sys
 import time
 
 NAMES = (                      # Jeff's own batteries, by the name each advertises
-    "BATT_29C3",               # the 150 Ah LiFePO4 that runs the repeater (Eco-Worthy app), 2026-12-15
-)
+    "BATT_29C3",               # a 150 Ah LiFePO4 (Eco-Worthy app); ran the repeater until 2026-12-15
+    "BATT_46B0",               # the one that runs the repeater from 2026-12-15 7:36 PM PT (a label:
+)                              # these advertise their BMS model, DP04S007L4S120A, so the address finds them)
 ADDR_SHA256 = {                # each one's address too, as the sha256 of "AA:BB:CC:DD:EE:FF" (the
     "BATT_29C3": "13fc58671b3b85ebd6b85fadd5a0d6fbc9f21db139d7240fe653c36daa307e72",  # address stays off
+    "BATT_46B0": "f14eb35895bbb9a7de17d9b61c77c4555e2c5ee8d21dc06651353d14c811b9d1",
 }                              # a public branch; the name may be in the scan response only, or none)
 JBD_SERVICES = (               # (service, notify, write), 16-bit UUIDs
     ("ff00", "ff01", "ff02"),  # JBD / Xiaoxiang, most batteries
