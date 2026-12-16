@@ -1,0 +1,66 @@
+{
+ "id": "mini-env2",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:env.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "75",
+    "--gain",
+    "20"
+   ],
+   "background": true,
+   "timeout": 200
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:envfine.m5u",
+   "sha256": "b3ef9f428efe4767f93f2a29d3af94bd3c3bf34283faf293f495693affe0abf8",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 300
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:env.cf32",
+    "run:env_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:env.cf32",
+    "run:env_iq.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
