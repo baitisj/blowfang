@@ -31,6 +31,7 @@ OBJ := \
 	$(B)/rf.o \
 	$(B)/cal.o \
 	$(B)/bk_power.o \
+	$(B)/keylock.o \
 	$(B)/tick.o \
 	$(B)/arena.o \
 	$(B)/bt.o \
@@ -58,6 +59,7 @@ HEADERS := \
 	../platform/ac695n.h \
 	../platform/platform.h
 $(B)/main.o: main.c $(HEADERS) store.h \
+	$(COMMON)/keylock.h \
 	$(COMMON)/scrgrab.c \
 	$(COMMON)/scrgrab.h \
 	$(COMMON)/lz4c.c \
@@ -79,6 +81,11 @@ $(B)/cal.o: cal.c $(HEADERS) ../platform/setflash.h \
 
 # the factory's amplifier bias tables, as every radio with this layout reads them (c/common/bk_power.c)
 $(B)/bk_power.o: $(COMMON)/bk_power.c $(COMMON)/bk_power.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# the global keypad lock (image 11): hold * 3 s, the state machine every radio shares (c/common/keylock.c)
+$(B)/keylock.o: $(COMMON)/keylock.c $(COMMON)/keylock.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 

@@ -59,6 +59,7 @@
 #include "tick.h"
 #include "arena.h"
 #include "store.h"
+#include "../../../c/common/keylock.h"
 
 #define START_HZ 440850000u            /* the bench channel */
 #define STEP_HZ 25000u
@@ -211,6 +212,23 @@ static u32 ptt_read(void)
     return (pin_get(PORTA_BASE, PIN_PTTA) ? 0u : 1u) | (pin_get(PORTA_BASE, 12u) ? 0u : 2u);
 }
 
+/* The global keypad lock (image 11, Jeff 2026-12-15; c/common/keylock.c, docs/keylock.md): hold
+ * STAR alone 3 s to lock or unlock, on every screen and inside a running module. While locked
+ * every keypad key reads as none (the PTTs are no keypad keys and always pass), in the base
+ * image and in a module's key calls alike; the keys of the gesture are dropped until all are up */
+#define KEY_STAR 0x30u
+static keylock_t klock;
+static u8 klock_said;              /* the flip still to be said on the cable */
+
+static u32 keys_gated(u32 k)
+{
+    unsigned b = keylock_poll(&klock, tick_ms(), k == KEY_STAR, k != KEY_NONE && k != KEY_STAR);
+
+    if (b & KEYLOCK_FLIP)
+        klock_said = 1;
+    return b & KEYLOCK_DROP ? KEY_NONE : k;
+}
+
 /* ---- what is shown and said ---- */
 static u32 key = KEY_NONE, ptt;
 static u32 level, shown_level;
@@ -357,7 +375,7 @@ static void screen(void)
         p = put_str(p, ptt == 3u ? "PTT AB" : ptt == 1u ? "PTT A" : "PTT B");
     } else if (key == KEY_NONE) {
         /* nothing down: say what the keys do (a test that waits for a person shows it) */
-        p = put_str(p, rf_id == RF_ID ? "HOLD MENU" : "PRESS KEYS");
+        p = put_str(p, keylock_locked(&klock) ? "LOCKED *3S" : rf_id == RF_ID ? "HOLD MENU" : "PRESS KEYS");
     } else {
         p = put_str(put_str(p, "KEY "), key_name(key));
     }
@@ -703,7 +721,7 @@ void sys_house(void)
 
 u32 sys_keys(void)
 {
-    return key_scan() | ptt_read() << 8;
+    return keys_gated(key_scan()) | ptt_read() << 8;
 }
 
 /* a module runs and polls: what the cable asked that does not disturb it. The report has the
@@ -851,6 +869,7 @@ int main(void)
     pin_out(PORTB_BASE, PIN_BL, 1);
     panel_id();
     cal_load();                              /* (the display is up: SPI1 is set, and the flash is on it) */
+    keylock_init(&klock, 0);
     key = key_scan();
     ptt = ptt_read();
     last_key = key;
@@ -884,9 +903,15 @@ int main(void)
             boot_ok();
         }
         if (now - t_keys >= KEYS_MS) {
-            u32 k = key_scan(), t = ptt_read();
+            u32 k = keys_gated(key_scan()), t = ptt_read();
 
             t_keys = now;
+            if (klock_said) {
+                klock_said = 0;
+                sys_say(keylock_locked(&klock) ? SYS_PFX "keylock locked" : SYS_PFX "keylock unlocked");
+                screen();
+                t_draw = now;
+            }
             if ((k != key || t != ptt) && k == last_key && t == last_ptt) {
                 if (k != key && key != KEY_NONE && key != KEY_MANY)
                     key_up(key);
@@ -927,7 +952,7 @@ int main(void)
             } else if (arena_launch(n) == 1) {
                 after_module();
                 now = tick_ms();
-                key = last_key = key_scan();
+                key = last_key = keys_gated(key_scan());
                 ptt = last_ptt = ptt_read();
                 t_keys = t_rx = t_house = now;
                 ran = 1;
@@ -971,7 +996,7 @@ int main(void)
         if (arena_poll()) {
             after_module();
             now = tick_ms();
-            key = last_key = key_scan();
+            key = last_key = keys_gated(key_scan());
             ptt = last_ptt = ptt_read();
             screen();
             t_draw = t_keys = t_rx = t_house = now;

@@ -14,16 +14,20 @@
  *                                         which is the radio's own low-power bias from its
  *                                         calibration (0x68 in the simulator's), 0x20 without
  *   tx c on=0 hop=bff1 tune=bff1          a hop and a tune key down
+ *   tx g on=0 w=0 0 0 -1 -1 r36=68d7 off=-1
+ *                                         image 11: keyed at the most, the bias written lower,
+ *                                         to 0 and back are taken; over the keyed pa, another
+ *                                         gain byte, and any write once down are refused
  *   tx d max=1                            20 s asked: down at the image's 10 s
  *   tx f most=68 bat=731 r40=34d0 r52=e123
  *                                         what the image says its most is, the battery, and the
- *                                         deviation and sub-audio registers after five overs:
+ *                                         deviation and sub-audio registers after six overs:
  *                                         as the module set them before the first
  *   tx e keyed, returning                 and the image keys down behind a module that returns keyed
  *
- * With the battery under 6.31 V (the simulator's --batt-raw 580) the two overs that ask the
- * amplifier are refused, and nothing is touched: "tx b on=-3 r36=0022 r33=0020 off ..." and
- * "tx c on=-3 ..."; the overs with pa 0 go as above.
+ * With the battery under 6.31 V (the simulator's --batt-raw 580) the three overs that ask the
+ * amplifier are refused, and nothing is touched: "tx b on=-3 r36=0022 r33=0020 off ...",
+ * "tx c on=-3 ..." and "tx g on=-3 w=-1 -1 -1 -1 -1 r36=0022 off=-1"; the overs with pa 0 go as above.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 
@@ -113,6 +117,29 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_hex(mm_put(p, " hop="), r30, 4);
   p = mm_hex(mm_put(p, " tune="), api->fd_read(0x30), 4);
   api->say(t);
+
+  /* image 11: keyed with the amplifier on, its bias may go down (an SSB envelope) and back up
+     to the keyed pa, with the low power gain byte; above it, another gain byte, or not keyed:
+     refused. "tx g on=0 w=0 0 0 -1 -1 r36=PPd7 off=-1" */
+  {
+    uint32_t pa = api->tx_pa_max();
+    int w[5], off;
+    on = api->tx_on(1000, pa);
+    w[0] = api->fd_write(0x36, (uint16_t)(((pa / 2u) << 8) | 0xD7u));
+    w[1] = api->fd_write(0x36, 0x00D7u);
+    w[2] = api->fd_write(0x36, (uint16_t)((pa << 8) | 0xD7u));
+    w[3] = api->fd_write(0x36, (uint16_t)(((pa + 1u) << 8) | 0xD7u));
+    w[4] = api->fd_write(0x36, (uint16_t)((pa << 8) | 0xFFu));
+    r36 = api->fd_read(0x36);
+    api->tx_off();
+    off = api->fd_write(0x36, 0x00D7u);
+    p = mm_int(mm_put(t, "tx g on="), on);
+    p = mm_put(p, " w=");
+    for (int i = 0; i < 5; i++) p = mm_int(i ? mm_put(p, " ") : p, w[i]);
+    p = mm_hex(mm_put(p, " r36="), r36, 4);
+    p = mm_int(mm_put(p, " off="), off);
+    api->say(t);
+  }
 
   api->tx_on(20000, 0);
   dt = down_ms(15000, 10000);
