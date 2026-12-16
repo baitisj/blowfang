@@ -1,0 +1,12 @@
+{
+ "id": "mini-ft8k6a",
+ "status": "queued",
+ "queued": "2026-12-16T00:41:44Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "269ff37c3e5bb5712df6bbc084c67f5d8f7d8f7e",
+  "path": "jobs/mini-ft8k6a"
+ },
+ "runner_commit": "b6c4c53b4239785f1822f37eb86d9e7656b10758",
+ "updated": "2026-12-16T00:41:45Z"
+}
