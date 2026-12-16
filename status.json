@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "bms46-2",
-  "who": "pigbms",
-  "since": "2026-12-16T04:11:36Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "pigk6res-1",
@@ -75,5 +71,5 @@
   "since": "2026-12-16T04:08:24Z"
  },
  "k6_resident": null,
- "updated": "2026-12-16T04:15:45Z"
+ "updated": "2026-12-16T04:16:39Z"
 }

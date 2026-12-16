@@ -1,0 +1,676 @@
+{
+ "name": "BATT_46B0",
+ "found": true,
+ "connected": true,
+ "adv": {
+  "addr": "B1:72:0C:XX:XX:XX",
+  "matched_by": "address",
+  "name": "ECO46B0",
+  "rssi": -74,
+  "tx_power": null,
+  "service_uuids": [
+   "0000ff00-0000-1000-8000-00805f9b34fb",
+   "00000001-0000-1000-8000-00805f9b34fb"
+  ],
+  "manufacturer_data": {
+   "29361": "0cad46b0"
+  },
+  "service_data": {}
+ },
+ "gatt": [
+  {
+   "uuid": "1800",
+   "handle": 1,
+   "chars": [
+    {
+     "uuid": "2a01",
+     "handle": 4,
+     "props": [
+      "read"
+     ],
+     "descriptors": []
+    },
+    {
+     "uuid": "2a00",
+     "handle": 2,
+     "props": [
+      "read"
+     ],
+     "descriptors": []
+    }
+   ]
+  },
+  {
+   "uuid": "0001",
+   "handle": 10,
+   "chars": [
+    {
+     "uuid": "0003",
+     "handle": 13,
+     "props": [
+      "notify"
+     ],
+     "descriptors": [
+      "2902"
+     ]
+    },
+    {
+     "uuid": "0002",
+     "handle": 11,
+     "props": [
+      "write"
+     ],
+     "descriptors": []
+    }
+   ]
+  },
+  {
+   "uuid": "1801",
+   "handle": 6,
+   "chars": [
+    {
+     "uuid": "2a05",
+     "handle": 7,
+     "props": [
+      "read",
+      "indicate"
+     ],
+     "descriptors": [
+      "2902"
+     ]
+    }
+   ]
+  }
+ ],
+ "reads": [
+  {
+   "char": "2a01",
+   "handle": 4,
+   "hex": "0000",
+   "text": ".."
+  },
+  {
+   "char": "2a00",
+   "handle": 2,
+   "hex": "",
+   "text": ""
+  },
+  {
+   "char": "2a05",
+   "handle": 7,
+   "hex": "0100ffff",
+   "text": "...."
+  }
+ ],
+ "notifications": [
+  {
+   "utc": "04:11:54.827",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa00000000"
+  },
+  {
+   "utc": "04:11:54.917",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa110a424d432d3034533030316202"
+  },
+  {
+   "utc": "04:11:55.007",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aaf50c3230323431313235313230305503"
+  },
+  {
+   "utc": "04:11:55.097",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa40100000000000000000f0490200040101009101"
+  },
+  {
+   "utc": "04:11:55.188",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0c1af804"
+  },
+  {
+   "utc": "04:11:55.323",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa200f0000000080008000000000000000002f01"
+  },
+  {
+   "utc": "04:12:25.384",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0c1af804"
+  },
+  {
+   "utc": "04:12:25.474",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa200f0000000080008000000000000000002f01"
+  },
+  {
+   "utc": "04:12:55.533",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa211a7e360000c6f8ffff4f6298c50100e63f02000100091a1a1a0c1a5f08"
+  },
+  {
+   "utc": "04:12:55.624",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa200f0000000080008000000000000000002f01"
+  },
+  {
+   "utc": "04:13:25.728",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904"
+  },
+  {
+   "utc": "04:13:25.818",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa200f0000000080008000000000000000002f01"
+  },
+  {
+   "utc": "04:13:55.968",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904"
+  },
+  {
+   "utc": "04:13:56.104",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa200f0000000080008000000000000000002f01"
+  },
+  {
+   "utc": "04:14:26.164",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904"
+  },
+  {
+   "utc": "04:14:26.253",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa200f0000000080008000000000000000002f01"
+  },
+  {
+   "utc": "04:14:56.358",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904"
+  },
+  {
+   "utc": "04:14:56.448",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa200f0000000080008000000000000000002f01"
+  },
+  {
+   "utc": "04:15:26.554",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904"
+  },
+  {
+   "utc": "04:15:26.643",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa200f0000000080008000000000000000002f01"
+  },
+  {
+   "utc": "04:15:56.838",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904"
+  },
+  {
+   "utc": "04:15:56.974",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa200f0000000080008000000000000000002f01"
+  },
+  {
+   "utc": "04:16:27.033",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904"
+  },
+  {
+   "utc": "04:16:27.168",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa200f0000000080008000000000000000002f01"
+  },
+  {
+   "utc": "04:16:27.258",
+   "char": "0003",
+   "handle": 13,
+   "hex": "aa2230f80cf70cf80cf50c000000000000000000000000000000000000000000000000000000000000000000000000000000005e04"
+  }
+ ],
+ "protocol": "eco",
+ "jbd": [],
+ "soc": 79,
+ "errors": [],
+ "others_seen": 7,
+ "jbd_like_seen": 0,
+ "unasked": 0,
+ "eco": [
+  {
+   "utc": "04:11:54.828",
+   "cmd": 0,
+   "hex": "aa00000000"
+  },
+  {
+   "utc": "04:11:54.918",
+   "cmd": 17,
+   "hex": "aa110a424d432d3034533030316202",
+   "model": "BMC-04S001"
+  },
+  {
+   "utc": "04:11:55.008",
+   "cmd": 245,
+   "hex": "aaf50c3230323431313235313230305503",
+   "firmware": "202411251200"
+  },
+  {
+   "utc": "04:11:55.099",
+   "cmd": 64,
+   "hex": "aa40100000000000000000f0490200040101009101",
+   "pack": {
+    "rated_ah": 150.0,
+    "cells": 4,
+    "chemistry": "LiFePO4"
+   }
+  },
+  {
+   "utc": "04:11:55.189",
+   "cmd": 33,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0c1af804",
+   "battery": {
+    "voltage_v": 13.27,
+    "current_a": 0.0,
+    "soc_pct": 79,
+    "health_pct": 98,
+    "remaining_ah": 116.12,
+    "full_ah": 147.43,
+    "cycles": 1,
+    "temps_c": [
+     9,
+     26,
+     26,
+     26
+    ],
+    "mosfet_c": 12,
+    "ambient_c": 26
+   }
+  },
+  {
+   "utc": "04:11:55.324",
+   "cmd": 32,
+   "hex": "aa200f0000000080008000000000000000002f01",
+   "status": {
+    "uptime": "0d 00:00",
+    "status": "00800080",
+    "charge_fet": true,
+    "heater": false,
+    "discharge_fet": true,
+    "alarms": [],
+    "balancing": "000000",
+    "disconnected": "000000"
+   }
+  },
+  {
+   "utc": "04:12:25.385",
+   "cmd": 33,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0c1af804",
+   "battery": {
+    "voltage_v": 13.27,
+    "current_a": 0.0,
+    "soc_pct": 79,
+    "health_pct": 98,
+    "remaining_ah": 116.12,
+    "full_ah": 147.43,
+    "cycles": 1,
+    "temps_c": [
+     9,
+     26,
+     26,
+     26
+    ],
+    "mosfet_c": 12,
+    "ambient_c": 26
+   }
+  },
+  {
+   "utc": "04:12:25.475",
+   "cmd": 32,
+   "hex": "aa200f0000000080008000000000000000002f01",
+   "status": {
+    "uptime": "0d 00:00",
+    "status": "00800080",
+    "charge_fet": true,
+    "heater": false,
+    "discharge_fet": true,
+    "alarms": [],
+    "balancing": "000000",
+    "disconnected": "000000"
+   }
+  },
+  {
+   "utc": "04:12:55.534",
+   "cmd": 33,
+   "hex": "aa211a7e360000c6f8ffff4f6298c50100e63f02000100091a1a1a0c1a5f08",
+   "battery": {
+    "voltage_v": 13.95,
+    "current_a": -1.85,
+    "soc_pct": 79,
+    "health_pct": 98,
+    "remaining_ah": 116.12,
+    "full_ah": 147.43,
+    "cycles": 1,
+    "temps_c": [
+     9,
+     26,
+     26,
+     26
+    ],
+    "mosfet_c": 12,
+    "ambient_c": 26
+   }
+  },
+  {
+   "utc": "04:12:55.624",
+   "cmd": 32,
+   "hex": "aa200f0000000080008000000000000000002f01",
+   "status": {
+    "uptime": "0d 00:00",
+    "status": "00800080",
+    "charge_fet": true,
+    "heater": false,
+    "discharge_fet": true,
+    "alarms": [],
+    "balancing": "000000",
+    "disconnected": "000000"
+   }
+  },
+  {
+   "utc": "04:13:25.729",
+   "cmd": 33,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904",
+   "battery": {
+    "voltage_v": 13.27,
+    "current_a": 0.0,
+    "soc_pct": 79,
+    "health_pct": 98,
+    "remaining_ah": 116.12,
+    "full_ah": 147.43,
+    "cycles": 1,
+    "temps_c": [
+     9,
+     26,
+     26,
+     26
+    ],
+    "mosfet_c": 13,
+    "ambient_c": 26
+   }
+  },
+  {
+   "utc": "04:13:25.819",
+   "cmd": 32,
+   "hex": "aa200f0000000080008000000000000000002f01",
+   "status": {
+    "uptime": "0d 00:00",
+    "status": "00800080",
+    "charge_fet": true,
+    "heater": false,
+    "discharge_fet": true,
+    "alarms": [],
+    "balancing": "000000",
+    "disconnected": "000000"
+   }
+  },
+  {
+   "utc": "04:13:55.969",
+   "cmd": 33,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904",
+   "battery": {
+    "voltage_v": 13.27,
+    "current_a": 0.0,
+    "soc_pct": 79,
+    "health_pct": 98,
+    "remaining_ah": 116.12,
+    "full_ah": 147.43,
+    "cycles": 1,
+    "temps_c": [
+     9,
+     26,
+     26,
+     26
+    ],
+    "mosfet_c": 13,
+    "ambient_c": 26
+   }
+  },
+  {
+   "utc": "04:13:56.105",
+   "cmd": 32,
+   "hex": "aa200f0000000080008000000000000000002f01",
+   "status": {
+    "uptime": "0d 00:00",
+    "status": "00800080",
+    "charge_fet": true,
+    "heater": false,
+    "discharge_fet": true,
+    "alarms": [],
+    "balancing": "000000",
+    "disconnected": "000000"
+   }
+  },
+  {
+   "utc": "04:14:26.165",
+   "cmd": 33,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904",
+   "battery": {
+    "voltage_v": 13.27,
+    "current_a": 0.0,
+    "soc_pct": 79,
+    "health_pct": 98,
+    "remaining_ah": 116.12,
+    "full_ah": 147.43,
+    "cycles": 1,
+    "temps_c": [
+     9,
+     26,
+     26,
+     26
+    ],
+    "mosfet_c": 13,
+    "ambient_c": 26
+   }
+  },
+  {
+   "utc": "04:14:26.254",
+   "cmd": 32,
+   "hex": "aa200f0000000080008000000000000000002f01",
+   "status": {
+    "uptime": "0d 00:00",
+    "status": "00800080",
+    "charge_fet": true,
+    "heater": false,
+    "discharge_fet": true,
+    "alarms": [],
+    "balancing": "000000",
+    "disconnected": "000000"
+   }
+  },
+  {
+   "utc": "04:14:56.359",
+   "cmd": 33,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904",
+   "battery": {
+    "voltage_v": 13.27,
+    "current_a": 0.0,
+    "soc_pct": 79,
+    "health_pct": 98,
+    "remaining_ah": 116.12,
+    "full_ah": 147.43,
+    "cycles": 1,
+    "temps_c": [
+     9,
+     26,
+     26,
+     26
+    ],
+    "mosfet_c": 13,
+    "ambient_c": 26
+   }
+  },
+  {
+   "utc": "04:14:56.449",
+   "cmd": 32,
+   "hex": "aa200f0000000080008000000000000000002f01",
+   "status": {
+    "uptime": "0d 00:00",
+    "status": "00800080",
+    "charge_fet": true,
+    "heater": false,
+    "discharge_fet": true,
+    "alarms": [],
+    "balancing": "000000",
+    "disconnected": "000000"
+   }
+  },
+  {
+   "utc": "04:15:26.555",
+   "cmd": 33,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904",
+   "battery": {
+    "voltage_v": 13.27,
+    "current_a": 0.0,
+    "soc_pct": 79,
+    "health_pct": 98,
+    "remaining_ah": 116.12,
+    "full_ah": 147.43,
+    "cycles": 1,
+    "temps_c": [
+     9,
+     26,
+     26,
+     26
+    ],
+    "mosfet_c": 13,
+    "ambient_c": 26
+   }
+  },
+  {
+   "utc": "04:15:26.644",
+   "cmd": 32,
+   "hex": "aa200f0000000080008000000000000000002f01",
+   "status": {
+    "uptime": "0d 00:00",
+    "status": "00800080",
+    "charge_fet": true,
+    "heater": false,
+    "discharge_fet": true,
+    "alarms": [],
+    "balancing": "000000",
+    "disconnected": "000000"
+   }
+  },
+  {
+   "utc": "04:15:56.839",
+   "cmd": 33,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904",
+   "battery": {
+    "voltage_v": 13.27,
+    "current_a": 0.0,
+    "soc_pct": 79,
+    "health_pct": 98,
+    "remaining_ah": 116.12,
+    "full_ah": 147.43,
+    "cycles": 1,
+    "temps_c": [
+     9,
+     26,
+     26,
+     26
+    ],
+    "mosfet_c": 13,
+    "ambient_c": 26
+   }
+  },
+  {
+   "utc": "04:15:56.975",
+   "cmd": 32,
+   "hex": "aa200f0000000080008000000000000000002f01",
+   "status": {
+    "uptime": "0d 00:00",
+    "status": "00800080",
+    "charge_fet": true,
+    "heater": false,
+    "discharge_fet": true,
+    "alarms": [],
+    "balancing": "000000",
+    "disconnected": "000000"
+   }
+  },
+  {
+   "utc": "04:16:27.035",
+   "cmd": 33,
+   "hex": "aa211ad6330000000000004f6298c50100e63f02000100091a1a1a0d1af904",
+   "battery": {
+    "voltage_v": 13.27,
+    "current_a": 0.0,
+    "soc_pct": 79,
+    "health_pct": 98,
+    "remaining_ah": 116.12,
+    "full_ah": 147.43,
+    "cycles": 1,
+    "temps_c": [
+     9,
+     26,
+     26,
+     26
+    ],
+    "mosfet_c": 13,
+    "ambient_c": 26
+   }
+  },
+  {
+   "utc": "04:16:27.169",
+   "cmd": 32,
+   "hex": "aa200f0000000080008000000000000000002f01",
+   "status": {
+    "uptime": "0d 00:00",
+    "status": "00800080",
+    "charge_fet": true,
+    "heater": false,
+    "discharge_fet": true,
+    "alarms": [],
+    "balancing": "000000",
+    "disconnected": "000000"
+   }
+  },
+  {
+   "utc": "04:16:27.260",
+   "cmd": 34,
+   "hex": "aa2230f80cf70cf80cf50c000000000000000000000000000000000000000000000000000000000000000000000000000000005e04",
+   "cells_v": [
+    3.32,
+    3.319,
+    3.32,
+    3.317
+   ]
+  }
+ ],
+ "pass": true,
+ "why": "Eco-Worthy BMC BMS, state of charge 79 % (10 of 10 reads answered)"
+}

@@ -1,12 +1,25 @@
 {
  "id": "bms46-2",
- "status": "running",
- "since": "2026-12-16T04:11:36Z",
+ "who": "pigbms",
+ "started": "2026-12-16T04:11:38Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "ble.bms",
+   "started": "2026-12-16T04:11:38Z",
+   "ended": "2026-12-16T04:16:39Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b405d4d4eeb2",
+ "head": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
+ "ended": "2026-12-16T04:16:39Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "161068f0462859cde50076f4381a0667e8948789",
   "path": "jobs/bms46-2"
  },
  "runner_commit": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
- "updated": "2026-12-16T04:11:36Z"
+ "updated": "2026-12-16T04:16:39Z"
 }

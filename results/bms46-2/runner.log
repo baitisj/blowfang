@@ -1,0 +1,32 @@
+2026-12-16T04:11:38Z job bms46-2 by pigbms, checkout /home/baitisj/blowfang-work/worktrees/inbox-b405d4d4eeb2 at b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574
+2026-12-16T04:11:38Z $ /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-b405d4d4eeb2/tools/bench_bms.py read /home/baitisj/blowfang-work/runs/queue/bms46-2/bms.json --name BATT_46B0 --scan 120 --listen 10 --reads 10 --every 30
+04:11:41.564 found BATT_46B0 at B1:72:0C:XX:XX:XX rssi -74 dBm
+04:11:43.990 connected: 3 services
+04:11:44.748 listening 10 s, writing nothing
+04:11:54.918 ECO model: BMC-04S001
+04:11:55.008 ECO firmware: 202411251200
+04:11:55.099 ECO pack: {'rated_ah': 150.0, 'cells': 4, 'chemistry': 'LiFePO4'}
+04:11:55.189 ECO battery: 79 % 13.270 V +0.000 A 116.12/147.43 Ah health 98 % cycles 1 temps [9, 26, 26, 26] mos 12 amb 26
+04:11:55.324 ECO status: charge FET on, discharge FET on, alarms none, balancing 000000, up 0d 00:00
+04:12:25.385 ECO battery: 79 % 13.270 V +0.000 A 116.12/147.43 Ah health 98 % cycles 1 temps [9, 26, 26, 26] mos 12 amb 26
+04:12:25.475 ECO status: charge FET on, discharge FET on, alarms none, balancing 000000, up 0d 00:00
+04:12:55.534 ECO battery: 79 % 13.950 V -1.850 A 116.12/147.43 Ah health 98 % cycles 1 temps [9, 26, 26, 26] mos 12 amb 26
+04:12:55.624 ECO status: charge FET on, discharge FET on, alarms none, balancing 000000, up 0d 00:00
+04:13:25.729 ECO battery: 79 % 13.270 V +0.000 A 116.12/147.43 Ah health 98 % cycles 1 temps [9, 26, 26, 26] mos 13 amb 26
+04:13:25.819 ECO status: charge FET on, discharge FET on, alarms none, balancing 000000, up 0d 00:00
+04:13:55.969 ECO battery: 79 % 13.270 V +0.000 A 116.12/147.43 Ah health 98 % cycles 1 temps [9, 26, 26, 26] mos 13 amb 26
+04:13:56.105 ECO status: charge FET on, discharge FET on, alarms none, balancing 000000, up 0d 00:00
+04:14:26.165 ECO battery: 79 % 13.270 V +0.000 A 116.12/147.43 Ah health 98 % cycles 1 temps [9, 26, 26, 26] mos 13 amb 26
+04:14:26.254 ECO status: charge FET on, discharge FET on, alarms none, balancing 000000, up 0d 00:00
+04:14:56.359 ECO battery: 79 % 13.270 V +0.000 A 116.12/147.43 Ah health 98 % cycles 1 temps [9, 26, 26, 26] mos 13 amb 26
+04:14:56.449 ECO status: charge FET on, discharge FET on, alarms none, balancing 000000, up 0d 00:00
+04:15:26.555 ECO battery: 79 % 13.270 V +0.000 A 116.12/147.43 Ah health 98 % cycles 1 temps [9, 26, 26, 26] mos 13 amb 26
+04:15:26.644 ECO status: charge FET on, discharge FET on, alarms none, balancing 000000, up 0d 00:00
+04:15:56.839 ECO battery: 79 % 13.270 V +0.000 A 116.12/147.43 Ah health 98 % cycles 1 temps [9, 26, 26, 26] mos 13 amb 26
+04:15:56.975 ECO status: charge FET on, discharge FET on, alarms none, balancing 000000, up 0d 00:00
+04:16:27.035 ECO battery: 79 % 13.270 V +0.000 A 116.12/147.43 Ah health 98 % cycles 1 temps [9, 26, 26, 26] mos 13 amb 26
+04:16:27.169 ECO status: charge FET on, discharge FET on, alarms none, balancing 000000, up 0d 00:00
+04:16:27.260 ECO cells_v: [3.32, 3.319, 3.32, 3.317]
+04:16:39.149 PASS: Eco-Worthy BMC BMS, state of charge 79 % (10 of 10 reads answered)
+2026-12-16T04:16:39Z step 1 (ble.bms) rc=0
+2026-12-16T04:16:39Z job bms46-2 done
