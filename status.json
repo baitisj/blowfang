@@ -1,5 +1,5 @@
 {
- "runner_commit": "217fe0c486d5672ee7225f1ff74dbd6a6896d993",
+ "runner_commit": "f00fc97cd8293c0893777c2a6d14a225bdabc688",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
@@ -48,8 +48,8 @@
   "on": true,
   "idle_min": 10,
   "running": false,
-  "last": "module running",
-  "since": "2026-12-16T08:21:29Z"
+  "last": "busy",
+  "since": "2026-12-16T08:27:45Z"
  },
  "resident": {
   "on": false,
@@ -61,5 +61,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-16T08:27:42Z"
+ "updated": "2026-12-16T08:27:50Z"
 }
