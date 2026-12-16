@@ -1,0 +1,108 @@
+{
+ "id": "mini-ft8k6a",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "ft8wf",
+    "FT8_SECONDS=300"
+   ],
+   "seconds": 360,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "ft8wf gain",
+   "file": "k6mod.log",
+   "seconds": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:ft8k6.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "200",
+    "--gain",
+    "30"
+   ],
+   "background": true,
+   "timeout": 300
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:ft8_1290.m5u",
+   "sha256": "e6468a3081c074dac1c2d7105277ec7b500c393a685034644d200f3e22ea65fc",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 120
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:ft8_1390.m5u",
+   "sha256": "18cc747c5a20ba73c3043bdab6bc6036fab01eee4b3aac9aac28800dc8c75f8c",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 120
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:ft8_1490.m5u",
+   "sha256": "6649df2c3eacda1fb922ced0745715717a4c0a524039079ff8b0c613aa65b9c8",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 120
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "wait",
+   "pattern": "ft8wf done",
+   "file": "k6mod.log",
+   "seconds": 300
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:ft8k6.cf32",
+    "--span",
+    "10000",
+    "--bin",
+    "2"
+   ],
+   "timeout": 240
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
