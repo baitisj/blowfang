@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-humpilot2",
-  "who": "mini-ssb",
-  "since": "2026-12-16T18:31:35Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-16T18:31:29Z",
+ "last_poll": "2026-12-16T18:32:47Z",
  "error": null,
  "update": null,
  "battery": {
@@ -65,5 +61,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-16T18:31:35Z"
+ "updated": "2026-12-16T18:32:47Z"
 }

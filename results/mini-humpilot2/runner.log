@@ -1,0 +1,11 @@
+2026-12-16T18:31:37Z job mini-humpilot2 by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-9f65b3188684 at 9f65b318868477cfb9d7062bad7f8474ed0db407
+2026-12-16T18:31:37Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9f65b3188684/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-humpilot2/p14.cf32 --hz 470309000 --seconds 60 --gain 70
+/home/baitisj/blowfang-work/runs/queue/mini-humpilot2/p14.cf32: 60.0 s on 470309000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-humpilot2/p14.cf32), floor -58.8 dBFS, signal on 2%
+2026-12-16T18:32:43Z step 1 (pluto) rc=0
+2026-12-16T18:32:43Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9f65b3188684/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-humpilot2/p14.cf32 --bin 1 --span 600
+p14.cf32: lines within +-600 Hz of 470309000 (1 Hz bins, floor -79.8 dBFS): +185 Hz 18.8 dB, +190 Hz 16.2 dB, +197 Hz 15.2 dB, -48 Hz 4.2 dB, -57 Hz 4.1 dB
+2026-12-16T18:32:45Z step 2 (pluto) rc=0
+2026-12-16T18:32:45Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9f65b3188684/tools/pluto_bench.py --as mini-ssb peaks /home/baitisj/blowfang-work/runs/queue/mini-humpilot2/p14.cf32 --bin 0.25 --span 600
+p14.cf32: lines within +-600 Hz of 470309000 (0.25 Hz bins, floor -86.5 dBFS): +184 Hz 22.5 dB, +186 Hz 18.7 dB, +190 Hz 17.9 dB, +187 Hz 17.8 dB, +192 Hz 17.5 dB
+2026-12-16T18:32:47Z step 3 (pluto) rc=0
+2026-12-16T18:32:47Z job mini-humpilot2 done

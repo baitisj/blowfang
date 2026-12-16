@@ -1,0 +1,17 @@
+[
+ {
+  "name": "p14.cf32.json",
+  "bytes": 133,
+  "sha256": "c0218fe27581826ff150683dda4d7887d1560f399249b24c5c9cbc44e160d6fa",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-humpilot2/p14.cf32.json"
+ },
+ {
+  "name": "p14.cf32",
+  "bytes": 115200000,
+  "sha256": "83025b3b4dafbd1cb5fa0dbcb5e61484499f323e8b393198f16c862777c2ca5f",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-humpilot2/p14.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
