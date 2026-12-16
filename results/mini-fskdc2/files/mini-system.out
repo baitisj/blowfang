@@ -1,0 +1,102 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=097 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=102972449 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -99,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "097",
+ "mod": "2",
+ "mon": "0",
+ "ms": "102972449",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module fskdc_probe.m5u: 3160 bytes, serial 6B221F73, 35 lines
+   running, serial 6B221F73
+   module 05:20:02.097: fdp start hz=440850000 pa=1 bat=740 most=180
+   module 05:20:02.297: fdp key o=1 rc=0 r40=350a r58=0000 r59=00f8 r70=0000 r72=3065
+   module 05:20:04.301: fdp seg o=1 name=base t=2080
+   module 05:20:04.702: fdp seg o=1 name=start t=2480
+   module 05:20:04.802: fdp fsk o=1 r58=00e9 r59=0800 r70=00c0 r72=0204 st=0220
+   module 05:20:05.303: fdp seg o=1 name=g0 t=3080
+   module 05:20:05.704: fdp seg o=1 name=g16 t=3430
+   module 05:20:06.004: fdp seg o=1 name=g32 t=3780
+   module 05:20:06.405: fdp seg o=1 name=g64 t=4130
+   module 05:20:06.705: fdp seg o=1 name=g96 t=4480
+   module 05:20:07.106: fdp seg o=1 name=g127 t=4830
+   module 05:20:07.407: fdp seg o=1 name=hold127 t=5180
+   module 05:20:08.409: fdp seg o=1 name=inv0 t=6180
+   module 05:20:08.709: fdp seg o=1 name=inv1 t=6530
+   module 05:20:09.110: fdp seg o=1 name=home t=6881
+   module 05:20:11.815: fdp key o=2 rc=0 r40=350a r58=0000 r59=0000 r70=0000 r72=60cb
+   module 05:20:13.918: fdp seg o=2 name=start t=11663
+   module 05:20:13.918: fdp fsk o=2 r58=00e9 r59=0800 r70=00c0 r72=0204 st=0220
+   module 05:20:14.519: fdp seg o=2 name=r100 t=12263
+   module 05:20:15.120: fdp seg o=2 name=r300 t=12863
+   module 05:20:15.721: fdp seg o=2 name=r1000 t=13463
+   module 05:20:16.323: fdp seg o=2 name=r1500 t=14063
+   module 05:20:16.924: fdp seg o=2 name=rmax t=14663
+   module 05:20:17.525: fdp seg o=2 name=bus t=15263
+   module 05:20:17.525: fdp bus n=200 us=56000
+   module 05:20:17.525: fdp seg o=2 name=home t=15321
+   module 05:20:19.829: fdp end rc=0 ms=17641
+MODULE END 00000000 (27 lines of its own, 32.9 s with the upload)
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=096 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=103061921 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -99,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "096",
+ "mod": "2",
+ "mon": "0",
+ "ms": "103061921",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
