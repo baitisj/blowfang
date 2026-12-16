@@ -190,10 +190,10 @@
    -5.0,
    -11.9,
    -18.9,
-   null,
-   null,
-   null,
-   null,
+   -26.2,
+   -36.1,
+   -43.0,
+   -70.1,
    -6.7
   ],
   "128": [
@@ -331,5 +331,6 @@
    4.2,
    4.2
   ]
- }
+ },
+ "deep": "bias 120's C4 to C1 (null in the carrier decoder's sweep) from run mini-gdeep1 15:47Z 12-16: the carrier's line in 10 Hz bins of the runner's iqslice, from bias 120 D7 (then -1.3 dB from bias 128 D7); C1 is about 70 dB down, a mute"
 }

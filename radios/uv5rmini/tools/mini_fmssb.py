@@ -152,7 +152,7 @@ def sweep(rate, secs=4.0):
     return LO_HZ + (HI_HZ - 300.0 - LO_HZ) * (1 - np.abs(2 * t - 1))
 
 
-GAINS_MUTE = 0xC4        # tools/data/pagain_map.json: under the decoder's reach at bias 112 and 120
+GAINS_MUTE = 0xC4        # tools/data/pagain_map.json: about 26 dB down at bias 120; the deeper C1 (70 dB) did no better on air (mini-fmssb16)
 GAINS_SKIP = (0xC0,)     # louder than C1-C4 at every bias (unexplained): left out of the ladder
 
 
@@ -160,10 +160,15 @@ def gain_ladder(gmap, pa):
     """pagain_map.json's row for bias pa -> (codes, dB from the row's loudest), loudest first;
     the codes whose carrier fell out of reach are left to the mute"""
     row = gmap["level_db"][str(pa)]
+    levels = dict(zip(gmap["codes"], row))
+    floor = levels.get("%02X" % GAINS_MUTE)
     seen = {}
     for c, v in zip(gmap["codes"], row):
-        if v is not None and int(c, 16) != GAINS_MUTE and int(c, 16) not in GAINS_SKIP:
-            seen.setdefault(int(c, 16), v)
+        if v is None or int(c, 16) == GAINS_MUTE or int(c, 16) in GAINS_SKIP:
+            continue
+        if floor is not None and v <= floor:     # the ladder stops above the mute
+            continue
+        seen.setdefault(int(c, 16), v)
     codes = sorted(seen, key=lambda c: -seen[c])
     top = seen[codes[0]]
     return np.array(codes), np.array([seen[c] - top for c in codes])
