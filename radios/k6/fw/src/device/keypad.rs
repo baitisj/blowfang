@@ -225,8 +225,18 @@ impl Keypad {
         }
     }
 
+    /// The key held now, debounced (None when nothing is down): the keypad lock's input
+    pub fn held(&self) -> Option<KeyId> {
+        self.stable
+    }
+
     pub fn pop_event(&mut self) -> Option<KeyEvent> {
         self.queue.pop()
+    }
+
+    /// The key down now, scanned at once (no debounce, no events): a module's key check
+    pub fn scan_key(&mut self, syst: &mut SYST) -> Option<KeyId> {
+        self.scan(syst)
     }
 
     pub fn any_pressed(&mut self, syst: &mut SYST) -> bool {

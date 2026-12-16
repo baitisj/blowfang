@@ -55,3 +55,12 @@ def test_each_builds_named_and_fits(slot, src):
 def test_names_are_different():
     names = [k6mod.module_name(k6mod.build(os.path.join(MOD, m + ".c"))[0]) for _, m in entries()]
     assert len(set(names)) == len(names), names
+
+
+def test_build_sh_builds_every_release_module():
+    # k6_install.py bundle takes out/mod-NAME.bin for each entry: build.sh's K6_MODULES must list it
+    sh = open(os.path.join(ROOT, "firmware", "k6-aura", "build.sh")).read()
+    block = sh.split("K6_MODULES=$(sed", 1)[1].split("\nEOF\n", 1)[0]
+    built = {ln.split("#")[0].strip() for ln in block.splitlines()[1:]}
+    for _, m in entries():
+        assert m in built, f"{m}: add it to firmware/k6-aura/build.sh's K6_MODULES"

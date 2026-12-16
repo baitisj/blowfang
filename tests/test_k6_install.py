@@ -575,3 +575,26 @@ def test_run_refuses_a_bad_define(keyfile, tmp_path, monkeypatch):
     assert r == 1 and "NAME=number" in out
     assert radio.state == "app" and radio.inb == b""         # refused before the cable was opened
     radio.shutdown()
+
+
+def test_run_install_keeps_it_in_a_slot(keyfile, tmp_path, monkeypatch, pn9):
+    """run --install SLOT: the module goes into that library slot over the cable, and nothing runs"""
+    radio = Radio(protocol=2)
+    mod = module_bin(tmp_path)
+    r, out = run(["--key-file", str(keyfile), "run", str(mod), "--install", "25",
+                  "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+    assert r == 0, out
+    assert "slot 25 module HI" in out and not radio.ran
+    i = slot_info(radio, 25)
+    assert i["r"] == "0" and bytes.fromhex(i["name"]).decode() == "HI", i
+    tail = radio.shutdown()
+    assert "RULE" not in tail
+
+
+def test_run_install_refuses_a_page_or_deck_slot(keyfile, tmp_path, monkeypatch):
+    radio = Radio(protocol=2)
+    r, out = run(["--key-file", str(keyfile), "run", str(module_bin(tmp_path)), "--install", "13",
+                  "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+    assert r == 1 and "a module slot" in out
+    assert radio.inb == b""                                 # refused before the cable was opened
+    radio.shutdown()

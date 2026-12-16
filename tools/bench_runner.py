@@ -56,6 +56,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   pluto.ble
   ble.kiss
   ble.kbd
+  ble.bms
   bt.hf
   tnc.serve
   tnc.plain
@@ -85,6 +86,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   mini.stage
   mini.system
   mini.saver
+  mini.resident
   decode
   radio.identify
   esp32.identify
@@ -179,7 +181,15 @@ runner checks everything before it keys. The checks, in code:
     for idle_min (no key, no PTT, no new frequency or monitor, no job of the Mini's, the saver
     not just woken by a key) it sends the module and leaves it running; a key on the radio wakes
     it, and the runner sends "stop" (BFMX) before any job that touches the Mini. It never runs
-    while the runner is paused or a module of anyone else's runs
+    while the runner is paused or a module of anyone else's runs. mini.resident (Jeff,
+    2026-12-15: "I anticipate multiple projects using the bench at once") puts the Mini in
+    service: "set": "on" with "module", "sha256" and "name" keeps that module running on the
+    Mini for the job's "who" (PigAlarm's live alarm relay): it starts now, and while it is on,
+    a job by anyone else that touches the Mini is refused unless it says "borrow": ["uv5rmini"];
+    after every job that touched the Mini (borrowed, or the owner's own) the runner puts the
+    module back, and while idle it asks the Mini's report every few minutes and restarts the
+    module when none runs. The idle screensaver stays off while a resident is on. "set": "off"
+    (the owner's) ends the service; "stop": true also stops the module
   - identify before flash (Jeff, 2026-12-07): a step that writes a radio's flash, or restarts the
     Mini into its update core, runs only after a step of the same job heard that radio answer on
     the same port within 30 minutes (radio.identify: tools/bench_identify.py for the K6, UV-21,
@@ -280,6 +290,10 @@ RT950_KEYS_MAX = 60
 RT950_LISTEN_MAX_S = 600          # rt950.listen: SURF's "bat" line comes every 10 s, "diag" every 2 s
 # ESP32 boards (tools/bench_esp32.py, docs/bench-runner.md "ESP32 boards"): the PigAlarm P4 first
 ESP32_CONSOLE_MAX_S = 120
+# esp32.console "send": lines written to the board's console (Jeff 2026-12-15: PigAlarm's
+# "pig thresh C"); bench_esp32.py checks the same
+ESP32_SEND_MAX = 4
+ESP32_SEND_RE = re.compile(r"[A-Za-z0-9 =.,_:+-]{1,48}")
 ESP32_BAUDS = (
     115200,
     230400,
@@ -326,6 +340,7 @@ STEP_TIMEOUT = {
     "pluto.ble": 600,
     "ble.kiss": 960,
     "ble.kbd": 960,
+    "ble.bms": 300,
     "bt.hf": 660,
     "tnc.serve": 3660,
     "tnc.plain": 1830,
@@ -355,6 +370,7 @@ STEP_TIMEOUT = {
     "mini.stage": 180,
     "mini.system": 60,
     "mini.saver": 120,
+    "mini.resident": 600,
     "radio.identify": 240,
     "esp32.identify": 600,           # the first one makes the esptool venv
     "esp32.console": ESP32_CONSOLE_MAX_S + 60,
@@ -426,6 +442,21 @@ BLE_KBD_OPTS = {             # option: (lowest, highest, whole) for a number, No
     "--start-wait": (0, WAIT_MAX_S, False),
 }
 BLE_KBD_TEXT_MAX = 32
+# ble.bms (2026-12-16, PigAlarm's battery alarm): hamlet's own Bluetooth adapter reads one of
+# Jeff's own batteries' BMS (tools/bench_bms.py): what it advertises, its GATT table, and its state
+# of charge over the JBD protocol's three read requests (nothing else is ever written). Only the
+# batteries named in BLE_BMS_NAMES (bench_bms.NAMES); the tool keeps only the maker's prefix of the
+# battery's address and masks every other one. Bluetooth only: nothing on the air, so no channel claim.
+BLE_BMS_NAMES = (
+    "BATT_29C3",                             # the repeater's 150 Ah LiFePO4 (Eco-Worthy app)
+)
+BLE_BMS_OPTS = {             # option: (lowest, highest, whole) for a number, None for a text
+    "--name": None,
+    "--scan": (1, 120, False),
+    "--listen": (0, 60, False),
+    "--reads": (1, 10, True),
+    "--every": (1, 60, False),
+}
 # bt.hf (2026-12-08): hamlet's own Bluetooth adapter as a stand-in Hands-Free headset for one of our
 # radios' Audio Gateway host (tools/bench_hfp.py, the Mini's mod/hshost.c with mod/bt/hfp_ag.c): it
 # finds the radio by classic discovery, pairs Just Works, runs HFP's service level connection over
@@ -668,6 +699,12 @@ MOD_RUN_S = {"k6": 180, "uv21": UV21_MOD_RUN_S, "uv380": UV380_RX_RUN_S}
 # link module listens while another radio's module is uploaded and run (the Mini's Bluetooth
 # link test), as k6.upload's modules always could
 MOD_RUN_MAX_S = dict(MOD_RUN_S, k6=600)
+# mod.run "install": N on the K6 keeps the module in that library slot (its MENU list) instead of
+# running it (Jeff 2026-12-15); 9-15 hold EXPLORE's code pages and the help decks
+K6_MODULE_SLOTS = (
+    *range(0, 9),
+    *range(16, 32),
+)
 MOD_RUN_UV380 = tuple(sorted(set(UV380_RX_PLANS.values()) | {"bootinfo.c"}))
 
 
@@ -721,6 +758,21 @@ DECODERS = {
     # (tools/bench_afsk.py: PigAlarm's Mini AFSK through the cross-band repeater, 12-15)
     "afsk": {"repo": "blowfang", "args": ("in", "out"), "build": (),
              "argv": ("tools/bench_afsk.py", "{0}", "{1}")},
+    # PigAlarm's 16-FSK in a Pluto capture (pluto rx OUT.wav --wav-only) -> the packets of every
+    # profile, the data tones' deviation and the CTCSS, as JSON and a line a packet in the log
+    # (tools/bench_pigfsk.py: the Mini's sender radios/uv5rmini/mod/pig16tx.c, 12-15)
+    "pigfsk": {"repo": "blowfang", "args": ("in", "out"), "build": (),
+               "argv": ("tools/bench_pigfsk.py", "{0}", "{1}")},
+    # a carrier's place moment by moment in a Pluto IQ capture (pluto rx OUT.cf32) -> a 10 ms trace
+    # of its frequency and level and 50 ms windows of its spread and strongest tone, as JSON
+    # (tools/bench_carrier.py: the Mini's all-ones CDCSS carrier steps, docs/bk-ssb-test-plan.md, 12-15)
+    "carrier": {"repo": "blowfang", "args": ("in", "out"), "build": (),
+                "argv": ("tools/bench_carrier.py", "{0}", "{1}")},
+    # FT8 sent as one moving carrier (SSB-style), in a Pluto IQ capture (pluto rx OUT.cf32) -> the
+    # dial under its line, USB audio, the K6's FT8 decoder over sliding 15 s windows, as JSON
+    # (tools/bench_ft8usb.py: the Mini's REG_51 FT8, radios/uv5rmini/mod/cdcss_ft8.c, 12-16)
+    "ft8usb": {"repo": "blowfang", "args": ("in", "out"), "build": (),
+               "argv": ("tools/bench_ft8usb.py", "{0}", "{1}")},
 }
 
 UV380_READBACK = {"power": "pwr", "zero": "zero", "trim": "trim", "gain": "gain", "emph": "emph",
@@ -1137,6 +1189,8 @@ def check_step(job, i, step, rs, problems):
         check_ble_kiss(job, step, what, problems)
     elif do == "ble.kbd":
         check_ble_kbd(job, step, what, problems)
+    elif do == "ble.bms":
+        check_ble_bms(job, step, what, problems)
     elif do == "bt.hf":
         check_bt_hf(job, step, what, problems)
     elif do in ("tnc.serve", "tnc.plain"):
@@ -1454,6 +1508,14 @@ def check_step(job, i, step, rs, problems):
                 problems.append(f"{what}: seconds 1-{MOD_RUN_MAX_S[r]} (how long to wait for the module's return)")
             elif not step.get("background") and isinstance(t, (int, float)) and t < sec + 30 and sec > MOD_RUN_S[r]:
                 problems.append(f"{what}: timeout must cover seconds plus 30 s")
+            if "install" in step:      # k6 only: kept in a library slot over the cable, not run
+                n = step["install"]
+                if r != "k6" or do != "mod.run":
+                    problems.append(f"{what}: install is the K6's (a library slot over its cable)")
+                elif not isinstance(n, int) or isinstance(n, bool) or n not in K6_MODULE_SLOTS:
+                    problems.append(f"{what}: install: a module slot, 0-8 or 16-31 (9-15 hold pages and decks)")
+                elif step.get("background"):
+                    problems.append(f"{what}: an install never runs in the background")
             if step.get("background") and not mod_run_bg(step):
                 problems.append(f"{what}: only a receive-only module ({', '.join(UV21_RX_BG)}) may run in"
                                 " the background on the UV-21")
@@ -1524,6 +1586,8 @@ def check_step(job, i, step, rs, problems):
         check_mini_step(step, what, problems)
     elif do == "mini.saver":
         check_mini_saver(step, what, problems)
+    elif do == "mini.resident":
+        check_mini_resident(job, step, what, problems)
     elif do == "radio.identify":
         check_identify(step, what, problems)
     elif do == "mini.stage":
@@ -1941,6 +2005,15 @@ def check_esp32(job, step, rs, what, problems):
             problems.append(f"{what}: seconds 1..{ESP32_CONSOLE_MAX_S}")
         if "reset" in step and not isinstance(step["reset"], bool):
             problems.append(f"{what}: reset: true (default: the boot log) or false (read only)")
+        if "send" in step:
+            snd = step["send"]
+            if not (isinstance(snd, list) and 1 <= len(snd) <= ESP32_SEND_MAX
+                    and all(isinstance(x, str) and ESP32_SEND_RE.fullmatch(x) for x in snd)):
+                problems.append(f"{what}: send: 1..{ESP32_SEND_MAX} lines of plain text (letters, digits, spaces,"
+                                " = . , _ : + -), 48 characters at most")
+            after = step.get("send_after", 2)
+            if not isinstance(after, (int, float)) or isinstance(after, bool) or not 0 <= after < (sec if isinstance(sec, (int, float)) else 0):
+                problems.append(f"{what}: send_after: seconds into the step, under seconds")
     if do in ("esp32.backup", "esp32.flash") and step.get("baud", 921600) not in ESP32_BAUDS:
         problems.append(f"{what}: baud one of {', '.join(map(str, ESP32_BAUDS))}")
     if do == "esp32.flash":
@@ -1996,6 +2069,10 @@ def esp32_command(job, step, rd):
     argv = [py(), os.path.join(co, "tools", "bench_esp32.py"), do, "--port", esp32_port(step["usb"]), "--out", rd]
     if do == "console":
         argv += ["--seconds", f"{step.get('seconds', 20):g}"] + ([] if step.get("reset", True) else ["--no-reset"])
+        for line in step.get("send", []):
+            argv += ["--send", line]
+        if step.get("send"):
+            argv += ["--send-after", f"{step.get('send_after', 2):g}"]
     if do in ("backup", "flash"):
         argv += ["--state", esp32_state(), "--baud", str(step.get("baud", 921600))]
     if do == "backup":
@@ -3104,6 +3181,30 @@ def check_ble_kbd(job, step, what, problems):
         problems.append(f"{what}: the checkout has no tools/bench_kbd.py (main from 2026-12-08)")
 
 
+def check_ble_bms(job, step, what, problems):
+    """read OUT.json into the run folder, --name one of Jeff's own batteries"""
+    args = step.get("args") or []
+    if len(args) < 2 or args[0] != "read":
+        problems.append(f"{what}: args are read OUT.json --name NAME [{'] ['.join(k + ' V' for k in BLE_BMS_OPTS if k != '--name')}]")
+        return
+    out = os.path.realpath(os.path.expanduser(args[1]))
+    if os.path.dirname(out) != os.path.realpath(run_dir(job["id"])) or not out.endswith(".json"):
+        problems.append(f"{what}: '{args[1]}': the output is a plain NAME.json in the job's run folder (run:NAME.json)")
+    got = opt_pairs(args[2:], BLE_BMS_OPTS)
+    if got is None:
+        problems.append(f"{what}: only {', '.join(BLE_BMS_OPTS)}, every option once, each with its value")
+        return
+    num = opt_numbers(got, BLE_BMS_OPTS, what, problems)
+    if got.get("--name") not in BLE_BMS_NAMES:
+        problems.append(f"{what}: --name is one of Jeff's own batteries ({', '.join(BLE_BMS_NAMES)})")
+    need = num.get("--scan", 30) + num.get("--listen", 5) + num.get("--reads", 3) * (num.get("--every", 5) + 3) + 60
+    t = step.get("timeout", STEP_TIMEOUT["ble.bms"])
+    if not step.get("background") and isinstance(t, (int, float)) and t < need:
+        problems.append(f"{what}: timeout must cover the scan, the listen, the reads and 60 s more ({need:g} s)")
+    if not os.path.isfile(os.path.join(job_checkout(job), "tools", "bench_bms.py")):
+        problems.append(f"{what}: the checkout has no tools/bench_bms.py (main from 2026-12-16)")
+
+
 def check_bt_hf(job, step, what, problems):
     """headset OUT.json into the run folder, --log the radio module's lines there"""
     args = step.get("args") or []
@@ -3377,6 +3478,7 @@ def check_job(job):
     rs = roots(co)
     for i, s in enumerate(steps):
         check_step(job, i, s, rs, problems)
+    check_borrow(job, problems)
     check_identified_first(steps, problems)
     check_armed_order(steps, problems)
     # a Mini module in the background holds the Mini's cable until the job ends
@@ -3460,6 +3562,9 @@ def command(job, step, rd):
             rest += [k, os.path.join(rd, v) if k == "--log" else v]
         return [ble_python(), tool("bench_kbd.py"), "standin", os.path.realpath(os.path.expanduser(args[1]))] \
             + rest, co, bool(step.get("background"))
+    if do == "ble.bms":             # it ends by itself (--scan, --reads) and has BlueZ forget the battery
+        return [ble_python(), tool("bench_bms.py"), "read", os.path.realpath(os.path.expanduser(args[1]))] \
+            + args[2:], co, bool(step.get("background"))
     if do == "bt.hf":               # it ends by itself (--seconds) and has BlueZ forget the radio
         rest = []
         for k, v in opt_pairs(args[2:], BT_HF_OPTS).items():
@@ -3555,7 +3660,8 @@ def command(job, step, rd):
         defs = [x for d in args[1:] for x in ("-D", d)]
         bg = bool(step.get("background")) and mod_run_bg(step)
         if r == "k6":
-            return [py(), tool("k6_install.py"), "--port", k6_cable(), "--key-file", key, "run", src] + defs \
+            lib = ["--install", str(step["install"])] if "install" in step else []
+            return [py(), tool("k6_install.py"), "--port", k6_cable(), "--key-file", key, "run", src] + defs + lib \
                 + ["--log", os.path.join(rd, "k6mod.log"), "--seconds", sec], co, bg
         if r == "uv21":
             return [py(), "-m", "modem.uv21mod", "run", uv21_cable(), src] + defs + uv21_key \
@@ -4651,6 +4757,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = mini_step(ctx, step, env, timeout)
             elif step["do"] == "mini.saver":
                 rc, why = mini_saver_step(ctx, step, env)
+            elif step["do"] == "mini.resident":
+                rc, why = mini_resident_step(ctx, step, env)
             elif step["do"] == "mini.stage":
                 rc, why = mini_stage_step(ctx, step, env, timeout)
             elif step["do"] == "ic7100.power0":
@@ -4677,6 +4785,7 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                         "mod.run",
                         "ble.kiss",
                         "ble.kbd",
+                        "ble.bms",
                         "bt.hf",
                         "kdh.console",
                         "tnc.serve",
@@ -4996,7 +5105,7 @@ def saver_status():
 def saver_look(now=time.monotonic):
     """saver_tick's look itself: None when it did not look (off, paused, or looked under a minute ago)"""
     st = saver_state()
-    if not st.get("on") or os.path.exists(qdir("PAUSE")) or STOPPING:
+    if not st.get("on") or os.path.exists(qdir("PAUSE")) or STOPPING or resident_state().get("on"):
         return None
     t = now()
     if t - SAVER_RUN.get("polled", -1e9) < SAVER_POLL_S:
@@ -5049,6 +5158,167 @@ def cmd_saver(a):
         st = saver_state()
     print(json.dumps(dict(st, running=saver_running()), indent=1, sort_keys=True))
     return 0
+
+
+# ---- the Mini in service: a resident module (Jeff, 2026-12-15) ----
+# On 12-15 another project's job stopped PigAlarm's live relay (pignus) on the Mini at 3:28 PM PT
+# and nothing put it back: two hours of alarms went nowhere, silently. A resident module is the
+# Mini's service: the runner keeps it running, refuses other projects' Mini jobs unless they
+# borrow the radio, puts it back after every job that touched the Mini, and restarts it when its
+# idle look finds none running.
+
+RESIDENT_SETS = (
+    "on",
+    "off",
+)
+RESIDENT_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}")
+RESIDENT_POLL_S = 300.0            # the idle look at the Mini's report
+RESIDENT_SECONDS = 60              # a start: MODULE RUNNING after this long
+RESIDENT_RUN = {}
+BORROWABLE = (
+    "uv5rmini",
+)
+
+
+def resident_path(name="mini-resident.json"):
+    return os.path.join(work(), "state", name)
+
+
+def resident_state():
+    """what the last mini.resident step set ({}: never set, off)"""
+    return get_json(resident_path()) or {}
+
+
+def resident_status():
+    """the resident for status.json: on, its name and owner, the last look"""
+    st = resident_state()
+    if not st:
+        return None
+    r = RESIDENT_RUN.get("result") or [None, None]
+    return {"on": bool(st.get("on")), "name": st.get("name"), "who": st.get("who"),
+            "sha256": st.get("sha256"), "restarts": st.get("restarts", 0), "last": r[0], "since": r[1]}
+
+
+def check_mini_resident(job, step, what, problems):
+    if step.get("set") not in RESIDENT_SETS:
+        problems.append(f"{what}: set: \"on\" (with module, sha256, name) or \"off\"")
+        return
+    if step.get("args") or step.get("background"):
+        problems.append(f"{what}: takes no args, never in the background")
+    st = resident_state()
+    if st.get("on") and st.get("who") != job.get("who"):
+        problems.append(f"{what}: the Mini is in service for {st.get('who')} ({st.get('name')}); only they"
+                        " set or end it")
+    if step["set"] == "off":
+        if any(k in step for k in ("module", "sha256", "name")):
+            problems.append(f"{what}: module, sha256 and name only with set \"on\"")
+        if "stop" in step and not isinstance(step["stop"], bool):
+            problems.append(f"{what}: stop: true (also stop the module) or false")
+        return
+    if not (isinstance(step.get("module"), str) and step["module"].strip().endswith(".m5u")):
+        problems.append(f"{what}: module: what tools/mini_mod.py build wrote (.m5u)")
+    if not HEX_RE.match(str(step.get("sha256", ""))):
+        problems.append(f"{what}: sha256: the module file's, 64 lower-case hex")
+    if not RESIDENT_NAME_RE.fullmatch(str(step.get("name", ""))):
+        problems.append(f"{what}: name: what the module is for, such as \"PigAlarm relay\" (40 plain characters)")
+
+
+def check_borrow(job, problems):
+    """a job by anyone but the resident's owner may touch the Mini only when it borrows it"""
+    b = job.get("borrow", [])
+    if not (isinstance(b, list) and all(r in BORROWABLE for r in b)):
+        problems.append(f"borrow: a list of radios in service to borrow ({', '.join(BORROWABLE)})")
+        return
+    st = resident_state()
+    if not st.get("on") or st.get("who") == job.get("who") or "uv5rmini" in b:
+        return
+    if "uv5rmini" in job_radios(job):
+        problems.append(f"the Mini is in service for {st.get('who')} ({st.get('name')}): add \"borrow\":"
+                        " [\"uv5rmini\"] to use it, and the runner puts that module back after the job")
+
+
+def resident_start(why, st=None, say=None):
+    """stop whatever module runs on the Mini, then send the resident and leave it running: (ok, text)"""
+    st = resident_state() if st is None else st
+    mod = resident_path("mini-resident.m5u")
+    if not os.path.isfile(mod) or sha256(mod) != st.get("sha256"):
+        return False, f"{mod} is missing or not the sha256 the mini.resident step saw"
+    saver_running(False)
+    rc, text = saver_tool(["stop"], 40, st)
+    if rc is None:
+        return False, text
+    rc, text = saver_tool(["mod", mod, str(RESIDENT_SECONDS), "stay"], RESIDENT_SECONDS + 300, st)
+    ok = rc == 0 and "MODULE RUNNING" in (text or "")
+    got = re.findall(r"^(MODULE[^\n]*|NO MODULE[^\n]*)", text or "", re.M)
+    line = f"resident {st.get('name')}: {'started' if ok else 'NOT started'} ({why})" + \
+        ("" if ok else f": {got[-1] if got else (text or '').strip()[-200:]}")
+    note(line)
+    if say:
+        say(line)
+    if ok:
+        RESIDENT_RUN["started"] = time.monotonic()
+    return ok, line
+
+
+def mini_resident_step(ctx, step, env=None):
+    """mini.resident: the Mini in service (its module kept in state/ and started now) or not"""
+    st = resident_state()
+    if step["set"] == "off":
+        if step.get("stop"):
+            saver_tool(["stop"], 40, st)
+        put_json(resident_path(), dict(st, on=False, by=ctx.job["id"], at=utcnow()))
+        ctx.say(f"the Mini is out of service ({st.get('name')} {'stopped' if step.get('stop') else 'left as it is'})")
+        return 0, None
+    mod = os.path.expanduser(step["module"])
+    if not os.path.isfile(mod):
+        raise Refused(f"no {mod}")
+    if sha256(mod) != step["sha256"]:
+        raise Refused(f"{step['module']}: sha256 {sha256(mod)}, not the job's {step['sha256']}")
+    os.makedirs(resident_path(""), exist_ok=True)
+    shutil.copyfile(mod, resident_path("mini-resident.m5u"))
+    st = {"on": True, "sha256": step["sha256"], "name": step["name"], "who": ctx.job["who"],
+          "tools": job_checkout(ctx.job), "by": ctx.job["id"], "at": utcnow(), "restarts": 0}
+    put_json(resident_path(), st)
+    ok, line = resident_start(f"mini.resident on in {ctx.job['id']}", st, ctx.say)
+    return (0, None) if ok else (1, line)
+
+
+def resident_after(job, res):
+    """after a job that touched the Mini: the resident back, unless the job's last Mini step was the
+    mini.resident that set it (it runs already) or the job ended the service"""
+    st = resident_state()
+    if not st.get("on"):
+        return None
+    last = [s for s in job.get("steps", []) if str(s.get("do", "")).startswith("mini.")]
+    if last and last[-1].get("do") == "mini.resident" and res.get("status") == "done":
+        return None
+    ok, line = resident_start(f"after {job['id']}", st)
+    return {"restored": ok, "note": line}
+
+
+def resident_tick(now=time.monotonic):
+    """the idle look: the Mini's report every RESIDENT_POLL_S; no module running there (mod is not
+    5) means the resident died or someone stopped it by hand: start it again and count it"""
+    st = resident_state()
+    if not st.get("on") or os.path.exists(qdir("PAUSE")) or STOPPING:
+        return None
+    t = now()
+    if t - RESIDENT_RUN.get("polled", -1e9) < RESIDENT_POLL_S:
+        return None
+    RESIDENT_RUN["polled"] = t
+    d = saver_report()
+    if d is None:
+        got = "no report"                 # cable out, the radio off, or a module that answers nothing
+    elif d.get("mod") == "5":
+        got = "running"
+    else:
+        ok, line = resident_start("the idle look found no module running")
+        st = dict(resident_state(), restarts=int(resident_state().get("restarts", 0)) + 1, restarted=utcnow())
+        put_json(resident_path(), st)
+        got = "restarted" if ok else "restart failed"
+    if got != (RESIDENT_RUN.get("result") or [None])[0]:
+        RESIDENT_RUN["result"] = [got, utcnow()]
+    return got
 
 
 def mini_saver_step(ctx, step, env=None):
@@ -5120,6 +5390,10 @@ def serve_once(rig=None, now=time.time, claim=kb.claim, release=kb.release, on_s
                 watch.start()
             res = run_job(job, run_dir(jid), rig, now=now,
                           cancelled=lambda: bool(STOPPING) or os.path.exists(cancel_path(jid)))
+            if "uv5rmini" in radios:
+                got = resident_after(job, res)
+                if got:
+                    res["resident"] = got
         except Exception as e:                # the runner must outlive any one job
             res = {"id": jid, "status": "failed", "reason": f"runner error {type(e).__name__}: {e}"}
         finally:
@@ -5182,6 +5456,10 @@ def cmd_serve(a):
                 note("runner exiting so systemd restarts it on the new unit")
                 return 75
         if not ran:
+            try:
+                resident_tick()
+            except Exception as e:            # the resident's watch must never stop the runner
+                note(f"resident: {type(e).__name__}: {e}")
             try:
                 saver_tick()
             except Exception as e:            # the screensaver must never stop the runner
@@ -5425,6 +5703,11 @@ def sample_jobs(tmp, co, key):
         ("Pluto keyed CW for the K6's BFO module, timed from its log",
          J("ok-pluto-cw", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "seconds": 150, "background": True},
            {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--levels", "0,-20,-40", "--gain", "-60", "--follow", os.path.join(tmp, "k6mod.log")]}), True),
+        ("a K6 module kept in library slot 25 over the cable",
+         J("ok-k6-lib", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 25}), True),
+        ("a K6 module over a help deck's slot", J("bad-k6-lib", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 13}), False),
+        ("a K6 library install in the background",
+         J("bad-k6-lib-bg", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 25, "background": True}), False),
         ("Pluto keyed CW above -30 dB", J("bad-pluto-cw", {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--gain", "-20"]}), False),
         ("Pluto BLE-style packets on 70 cm at -40", J("ok-pluto-adv", {"do": "pluto", "args": ["adv", "--hz", "440850000", "--seconds", "30", "--gain", "-40"]}, freq_mhz=440.850), True),
         ("Pluto FSTV test card on 13 cm", J("mini-13cm-vid-ok", {"do": "pluto", "args": ["fstv", "--hz", "2410000000", "--seconds", "30", "--gain", "-10", "--check", "0.2", "--out", "ref"]}, freq_mhz="bench"), True),
@@ -5565,6 +5848,18 @@ def sample_jobs(tmp, co, key):
         ("Stand-in keyboard writing outside the run folder", J("bad-kbdout", {"do": "ble.kbd", "args": [
             "standin", os.path.join(tmp, "kbd.json"), "--log", "mini-system.out"], "background": True},
             freq_mhz="bench"), False),
+        ("Read the repeater battery's BMS (JBD state of charge)",
+         J("ok-bms", {"do": "ble.bms", "args": ["read", os.path.join(run_dir("ok-bms"), "bms.json"), "--name",
+                                               "BATT_29C3", "--scan", "60", "--reads", "3"]}), True),
+        ("Read a battery that is not one of Jeff's", J("bad-bmsname", {"do": "ble.bms", "args": [
+            "read", os.path.join(run_dir("bad-bmsname"), "bms.json"), "--name", "BATT_0000"]}), False),
+        ("Read a battery with no --name", J("bad-bmsnoname", {"do": "ble.bms", "args": [
+            "read", os.path.join(run_dir("bad-bmsnoname"), "bms.json")]}), False),
+        ("Read a battery into a file outside the run folder", J("bad-bmsout", {"do": "ble.bms", "args": [
+            "read", os.path.join(tmp, "bms.json"), "--name", "BATT_29C3"]}), False),
+        ("Read a battery with too short a timeout", J("bad-bmstime", {"do": "ble.bms", "args": [
+            "read", os.path.join(run_dir("bad-bmstime"), "bms.json"), "--name", "BATT_29C3", "--scan", "120"],
+            "timeout": 60}), False),
         ("Stand-in headset for the Mini's Audio Gateway host, armed for its module's search",
          J("ok-hf", {"do": "bt.hf", "args": ["headset", os.path.join(run_dir("ok-hf"), "hf.json"), "--log",
                                              "mini-system.out", "--seconds", "240"], "background": True},
@@ -5654,12 +5949,21 @@ def sample_jobs(tmp, co, key):
         ("ESP32 step naming a device", J("bad-esp32dev", {"do": "esp32.identify", "usb": "/dev/ttyACM1"}, freq_mhz="bench"), False),
         ("ESP32 flash naming an image and a restore", J("bad-esp32both", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.flash", "usb": "1a86:55d3", "image": esp_img, "sha256": h(esp_img), "restore": "ok-esp32"}, freq_mhz="bench"), False),
         ("ESP32 flash of an image whose sha256 differs", J("bad-esp32sha", {"do": "esp32.identify", "usb": "1a86:55d3"}, {"do": "esp32.flash", "usb": "1a86:55d3", "image": esp_img, "sha256": "0" * 64}, freq_mhz="bench"), False),
+        ("ESP32 console with a line for PigAlarm",
+         J("ok-esp32send", {"do": "esp32.console", "usb": "1a86:55d3", "reset": False, "seconds": 20,
+                            "send": ["pig thresh 12.5", "pig show"]}, freq_mhz="bench"), True),
+        ("ESP32 console line with a control byte",
+         J("bad-esp32send", {"do": "esp32.console", "usb": "1a86:55d3", "seconds": 20, "send": ["pig\x1bx"]},
+           freq_mhz="bench"), False),
         ("ESP32 console longer than its cap", J("bad-esp32con", {"do": "esp32.console", "usb": "1a86:55d3", "seconds": 600}, freq_mhz="bench"), False),
         ("UV-380 tap log decoded on hamlet", J("ok-dec", {"do": "decode", "args": [
             "uv380.tap", os.path.join(run_dir("ok-dec"), "uv380.log"), os.path.join(run_dir("ok-dec"), "tap.wav")]},
             freq_mhz="bench"), True),
         ("Pluto AFSK capture measured on hamlet", J("ok-decafsk", {"do": "decode", "args": [
             "afsk", os.path.join(run_dir("ok-decafsk"), "m.wav"), os.path.join(run_dir("ok-decafsk"), "afsk.json")]},
+            freq_mhz="bench"), True),
+        ("Pluto pigfsk capture decoded on hamlet", J("ok-decpig", {"do": "decode", "args": [
+            "pigfsk", os.path.join(run_dir("ok-decpig"), "m.wav"), os.path.join(run_dir("ok-decpig"), "pig.json")]},
             freq_mhz="bench"), True),
         ("decode with a script", J("bad-dec", {"do": "decode", "args": ["sh", "x"]}, freq_mhz="bench"), False),
         ("tell the K-plug cables apart and save the map", J("ok-ident", {"do": "serial.identify", "args": ["--save"]}, freq_mhz="bench"), True),

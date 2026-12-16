@@ -1947,6 +1947,87 @@ def test_afsk_decoder_measures_a_capture(tmp_path):
     assert br.DECODERS["afsk"]["argv"][0] == "tools/bench_afsk.py"
 
 
+def test_pigfsk_decoder_reads_a_capture(tmp_path):
+    """the pigfsk decoder: bench_pigfsk.py IN.wav OUT.json on a made-up capture (noise, then a
+    carrier with one fast packet at 2500 Hz deviation over a 750 Hz-deviation 100 Hz CTCSS, as
+    modem.pigfsk sends it, then noise)"""
+    import json
+    import numpy as np
+    import soundfile as sf
+    sys.path.insert(0, REPO)
+    from modem import pigfsk
+    fs = 8000
+    rng = np.random.default_rng(0)
+    a, _ = pigfsk.transmission([pigfsk.payload_of("AG7EW PIG BENCH 1")], "fast", ident=False)
+    burst = a * 3250.0 / 5000.0                      # full scale: 5000 Hz deviation
+    quiet = rng.normal(0, 0.4, fs)
+    x = np.concatenate([quiet, burst + rng.normal(0, 0.01, len(burst)), quiet])
+    wav, out = tmp_path / "m.wav", tmp_path / "pig.json"
+    sf.write(str(wav), np.clip(x, -1, 1), fs, subtype="PCM_16")
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "bench_pigfsk.py"), str(wav), str(out)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and "packets=1" in r.stdout, r.stdout + r.stderr
+    o = json.loads(out.read_text())
+    assert [p["profile"] for p in o["packets"]] == ["fast"]
+    assert o["packets"][0]["payload"].rstrip() == "AG7EW PIG BENCH 1" and o["packets"][0]["ser"] == 0
+    assert 2200 < o["data_dev_hz"] < 2800 and abs(o["ctcss_hz"] - 100.0) < 1.0
+    assert 600 < o["ctcss_dev_hz"] < 900 and 9 < o["on_air_s"] < 12
+    assert br.DECODERS["pigfsk"]["argv"][0] == "tools/bench_pigfsk.py"
+
+
+def test_carrier_decoder_follows_steps_and_a_toggle(tmp_path):
+    """the carrier decoder: bench_carrier.py IN.cf32 OUT.json on a made-up capture (noise, a carrier
+    10 kHz above the LO at +0, +100 and +300 Hz, toggled +-200 Hz at 1 kHz, then noise)"""
+    import json
+    import numpy as np
+    fs = 240_000
+    rng = np.random.default_rng(0)
+    f = np.concatenate([np.full(fs // 2, np.nan), np.full(fs // 2, 0.0), np.full(fs // 2, 100.0),
+                        np.full(fs // 2, 300.0),
+                        np.where(np.sin(2 * np.pi * 1000.0 * np.arange(fs // 2) / fs) >= 0, 200.0, -200.0),
+                        np.full(fs // 2, np.nan)])
+    on = ~np.isnan(f)
+    ph = 2 * np.pi * np.cumsum(np.nan_to_num(f) + 10000.0) / fs
+    x = 0.01 * np.exp(1j * ph) * on + (rng.normal(size=len(f)) + 1j * rng.normal(size=len(f))) * 1e-4
+    cap, out = tmp_path / "m.cf32", tmp_path / "car.json"
+    x.astype(np.complex64).tofile(cap)
+    (tmp_path / "m.cf32.json").write_text(json.dumps({"hz": 440840000, "fs": fs}))
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "bench_carrier.py"), str(cap), str(out)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and "carrier +10000" in r.stdout, r.stdout + r.stderr
+    o = json.loads(out.read_text())
+    tr = {round(p[0], 2): p[1] for p in o["trace"]}
+    assert abs(tr[0.8] - 10000.0) < 2 and abs(tr[1.3] - 10100.0) < 2 and abs(tr[1.8] - 10300.0) < 2
+    assert 0.49 <= min(tr) and max(tr) <= 2.51
+    w = [v for v in o["win"] if 2.05 <= v[0] <= 2.4]
+    assert w and all(abs(v[3] - 1000.0) < 25 and 230 < v[4] < 280 for v in w)
+    assert br.DECODERS["carrier"]["argv"][0] == "tools/bench_carrier.py"
+
+
+def test_ft8usb_decoder_reads_a_single_carrier_ft8(tmp_path):
+    """the ft8usb decoder: bench_ft8usb.py IN.cf32 OUT.json on a made-up capture (a carrier 5 kHz
+    above the LO, then an FT8 frame sent by moving it 300 Hz up plus the tones, then the carrier)"""
+    import json
+    import numpy as np
+    sys.path.insert(0, REPO)
+    from sim.k6digi import ft8ref
+    fs = 240_000
+    tones = ft8ref.encode("CQ AG7EW CN87")[1]
+    f = np.concatenate([np.zeros(fs), np.repeat(300.0 + 6.25 * np.array(tones, float), int(0.16 * fs)),
+                        np.zeros(2 * fs)]) + 5000.0
+    rng = np.random.default_rng(0)
+    x = 0.01 * np.exp(2j * np.pi * np.cumsum(f) / fs) + (rng.normal(size=len(f)) + 1j * rng.normal(size=len(f))) * 1e-3
+    cap, out = tmp_path / "m.cf32", tmp_path / "ft8.json"
+    x.astype(np.complex64).tofile(cap)
+    (tmp_path / "m.cf32.json").write_text(json.dumps({"hz": 440845000, "fs": fs}))
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "bench_ft8usb.py"), str(cap), str(out)],
+                       capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0 and "CQ AG7EW CN87" in r.stdout, r.stdout + r.stderr
+    o = json.loads(out.read_text())
+    assert [d["text"] for d in o["decodes"]] == ["CQ AG7EW CN87"]
+    assert br.DECODERS["ft8usb"]["argv"][0] == "tools/bench_ft8usb.py"
+
+
 def test_uv380_tap_decoder_writes_a_wav(tmp_path):
     """the uv380.tap decoder: bench_decode.py uv380tap LOG OUT.wav (seq gaps filled with silence)"""
     import wave
@@ -2427,3 +2508,74 @@ def test_mini_saver_idle_start_wake_and_stop(work, monkeypatch, tmp_path):
     n = len(mini.asked)
     clock[0] += 400
     assert tick() is None and len(mini.asked) == n
+
+
+# ---- the Mini in service: a resident module (Jeff 2026-12-15) ----
+
+def test_mini_resident_step_checked(work):
+    good = {"do": "mini.resident", "set": "on", "module": "/tmp/pignus.m5u", "sha256": "5" * 64,
+            "name": "PigAlarm relay"}
+    assert br.check_job(job("r", steps=[good], freq_mhz="bench")) == []
+    assert br.check_job(job("r", steps=[{"do": "mini.resident", "set": "off", "stop": True}], freq_mhz="bench")) == []
+    for bad in (
+        {"do": "mini.resident"},
+        {"do": "mini.resident", "set": "maybe"},
+        dict(good, name=""),
+        dict(good, name="x" * 41),
+        dict(good, module="/tmp/pignus.c"),
+        dict(good, sha256="x"),
+        dict(good, background=True),
+        {"do": "mini.resident", "set": "off", "name": "x"},
+        {"do": "mini.resident", "set": "off", "stop": "yes"},
+    ):
+        assert br.check_job(job("r", steps=[bad], freq_mhz="bench")), bad
+    assert br.check_job(job("r", steps=[{"do": "mini.system", "ask": "id"}], borrow=["k6"]))
+
+
+def test_mini_resident_guards_restores_and_watches(work, monkeypatch):
+    monkeypatch.setattr(br, "RESIDENT_RUN", {})
+    monkeypatch.setattr(br, "SAVER_RUN", {})
+    mini = SaverMini()
+    monkeypatch.setattr(br, "saver_tool", mini)
+    mod, sha = stage(work, "pignus.m5u", b"M5M pignus")
+    owner = job("own", freq_mhz="bench", who="pigstay")
+    ctx = br.Ctx(owner, str(work / "rd"), rig=lambda *a: "0")
+    step = {"do": "mini.resident", "set": "on", "module": mod, "sha256": sha, "name": "PigAlarm relay"}
+    assert br.mini_resident_step(ctx, step) == (0, None)
+    assert mini.mod == "5" and mini.asked[-2:] == ["stop", "mod"]
+    st = br.resident_state()
+    assert st["on"] and st["who"] == "pigstay" and os.path.isfile(br.resident_path("mini-resident.m5u"))
+    # someone else's Mini job is refused unless it borrows the radio
+    other = [{"do": "mini.system", "ask": "stop"}]
+    assert "in service for pigstay" in problems(job("x", steps=other, who="pig16"))
+    assert br.check_job(job("x", steps=other, who="pig16", borrow=["uv5rmini"])) == []
+    assert br.check_job(job("x", steps=other, who="pigstay")) == []          # the owner's own
+    assert br.check_job(job("x", steps=[{"do": "wait", "seconds": 5}], who="pig16", freq_mhz="bench")) == []
+    assert "only they" in problems(job("x", steps=[dict(step)], who="pig16", freq_mhz="bench"))
+    # after a borrowing job that stopped it, the runner puts it back
+    mini.mod = "2"
+    got = br.resident_after(job("x", steps=other, who="pig16", borrow=["uv5rmini"]), {"status": "done"})
+    assert got["restored"] and mini.mod == "5"
+    # the job that set it leaves it as it is
+    n = len(mini.asked)
+    assert br.resident_after(dict(owner, steps=[step]), {"status": "done"}) is None and len(mini.asked) == n
+    # the idle look: running, then found stopped and restarted (and counted)
+    clock = [1000.0]
+    tick = lambda: br.resident_tick(now=lambda: clock[0])  # noqa: E731
+    assert tick() == "running"
+    clock[0] += 10
+    assert tick() is None                                   # every few minutes at most
+    mini.mod = "2"
+    clock[0] += br.RESIDENT_POLL_S
+    assert tick() == "restarted" and mini.mod == "5" and br.resident_state()["restarts"] == 1
+    assert br.resident_status()["last"] == "restarted"
+    # the screensaver never starts while a resident is on
+    br.mini_saver_step(ctx, {"do": "mini.saver", "set": "on", "module": mod, "sha256": sha})
+    br.SAVER_RUN["activity"] = -1e9
+    assert br.saver_tick(now=lambda: clock[0]) is None
+    # off: the owner ends the service; others' jobs run again
+    assert br.mini_resident_step(ctx, {"do": "mini.resident", "set": "off", "stop": True}) == (0, None)
+    assert not br.resident_state()["on"] and mini.mod == "2"
+    assert br.check_job(job("x", steps=other, who="pig16")) == []
+    clock[0] += br.RESIDENT_POLL_S
+    assert tick() is None

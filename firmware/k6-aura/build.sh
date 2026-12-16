@@ -437,6 +437,7 @@ pfprobe        # level 2, prefetch back on from RAM: HSI switch + MEM_MODE + PRF
 pfprobe_hsi    # level 2, pfprobe stage 1: SYSCLK to HSI and back only
 pfprobe_m2     # level 2, pfprobe stage 4: PRFTBE with MEM_MODE back at 2 (main flash), timed there
 pfprobe_pf     # level 2, pfprobe stage 2: also PRFTBE while on HSI
+pig16rx        # level 4, PigAlarm's 16-FSK receiver on 145.750 MHz (receive only), release slot 22, docs/pigfsk.md
 pocsag         # level 2, POCSAG pager receiver on the chip's plain FSK receiver, DAPNET 439.9875 (text only in 430-450 MHz builds), docs/k6-pocsag.md
 pocsag_440     # level 2, pocsag on 440.850 for the bench: three settings of 60 s (receive only, docs/k6-pocsag.md)
 pocdump        # level 2, what the plain FSK receiver hands over on POCSAG 1200/2400 (its own clock and a 4800 sampler), 440.850 bench, docs/k6-pocsag.md

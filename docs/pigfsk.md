@@ -170,3 +170,54 @@ the K6's own 2 m floor reading. Each halving of the rate buys about 2 to 3 dB, t
 K6's FM receiver the mode works right down to the FM threshold and a few dB past it, and no
 further: the noise floor at the K6 sets the downlink's range, and the site's 2 m noise set it to
 about -90 dBm on the bench. On a quiet hillside the same margin under the K6's own floor applies.
+
+## The K6 receiver: PIG 16FSK (`c/k6/mod/pig16rx.c`)
+
+A RAM or SPI library module (no base flash): it tunes the K6 to 145.750 MHz (wide), takes the FM
+receiver's audio through PA11 as `chirpcap` does, and decodes packets live until EXIT. A good
+packet (CRC checked) goes on the screen as 30 characters, lights the LED for 5 s and is said on
+the serial line (`pig16 ok t=... snr=... tries=... pay=...`). `-D PIG_N=640` picks the sender's
+profile (320 fast, 640 slow, the default, 1280 slower); `-D PIG_HZ` the channel; `-D RUN_S` a
+bench run's length.
+
+The receiver (`c/k6/mod/pig16rx_core.h`) is integer C with no division operator: 16 tone mixers on
+absolute time, symbol windows at four timing phases a quarter symbol apart, a ring of the last
+240 symbols per phase (3 bits a tone), a Costas score each quarter symbol, then the same chain as
+the float decoder with max-log LLRs (log I0 bought nothing in the model) and a wrap-around
+Viterbi with a sliding traceback. About 9 KB of scratch and 6.2 KB of code. On the host with
+white noise it decodes nearly every packet at Es/N0 7 dB (fast and slow) and some at 6 dB, about
+0.7 dB behind `modem.pigfsk decode` (`tests/test_k6_pig16rx.py`).
+
+Two things cost dBs while it was built, worth knowing for any port:
+
+- **clipping the hiss**: with the input's noise near the clip level, hard clipping of the
+  Gaussian hiss cost about 2 dB. The module scales the hiss to a mean size of about 100-190
+  against a +-2047 clip.
+- **timing phases**: with three phases a packet that starts halfway between two of them lost
+  about 1.5 dB; four phases (an eighth of a symbol at worst) recovered it, six bought nothing more.
+
+A decode takes tens of ms with the sampling stopped, so the module feeds the receiver that time
+as silence: the symbols after a false start keep their places in time.
+
+## The Mini sender: `radios/uv5rmini/mod/pig16tx.c`
+
+A Mini RAM module (`--level 4`) that sends packets on 440.850 with PL 100 Hz: 1 s of PL, the CW
+ID AG7EW, the packets, the CW ID again. The tones are the BK4829's own tone generator (REG_71
+word, REG_70 level), so the radio's FM modulator carries clean 16-FSK; the encoder is
+`c/common/pigfsk_tx.h`, the same bits as `modem.pigfsk`. A slow packet is 19.2 s and the image
+caps a key-up at 10 s, so the module re-keys every 9.5 s on an absolute clock (the symbols keep
+their places across the gap). The image clears the PL register at each key-up, so the module
+writes it again after every `tx_on`.
+
+Bench (2026-12-16, the Mini at its lowest step `PIG_PA=1`, slow profile, one packet a run):
+
+| run | path | tone level | data deviation | PL | result |
+|---|---|---|---|---|---|
+| `pig16mini4` | Mini -> Pluto on 440.850 | 0x3C | 3.6 kHz | 100.0 Hz, 650 Hz dev | decoded, Es/N0 18.5 dB, SER 0.004 |
+| `pig16rpt2` | Mini -> repeater -> Pluto on 145.750 | 0x3C | 4.7 kHz | none (stripped) | decoded, Es/N0 18.8 dB, SER 0.004 |
+| `pig16rpt3` | Mini -> repeater -> Pluto on 145.750 | 0x2A | 3.5 kHz | none (stripped) | decoded, Es/N0 18.3 dB, SER 0.004 |
+
+So the whole sending side works: the repeater opens on the Mini's PL and relays the three keyings
+of a slow packet as one decodable packet. The repeater adds about 1 kHz of deviation, so the
+default tone level is now 0x2A (about 2.6 kHz direct, 3.5 kHz relayed) to stay clear of the
+repeater's limiter. The relayed 2 m output carries no PL; the K6 receiver does not need it.

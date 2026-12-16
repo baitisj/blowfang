@@ -16,7 +16,9 @@ identify  esptool's flash_id: the ROM's own answer (chip, revision, flash size, 
           "evidence", "chip", "revision", "flash_size", "board", "port", "at"}; "board" is a hash of
           the MAC, never the MAC (results land on a public branch).
 console   the board's console for --seconds (its boot log after a reset through the RTS line,
-          unless --no-reset) into console.txt, MAC addresses masked. It writes nothing to the board.
+          unless --no-reset) into console.txt, MAC addresses masked. It writes nothing to the board
+          but the --send lines (at most SEND_MAX, plain text, each ending CR LF), for an app's own
+          console commands such as PigAlarm's "pig thresh 11.0".
 backup    the whole flash read into DIR/flash.bin (it stays on hamlet: a vendor's firmware), then
           esptool's verify_flash against the board (the chip hashes its flash again), then
           DIR/backup.json and RUNDIR/backup.json: size, sha256, the partition table, each app's
@@ -64,6 +66,12 @@ BAUDS = (
 )
 CONSOLE_MAX_S = 120
 CONSOLE_CAP = 256 << 10
+# console --send: a few short plain-text lines (Jeff 2026-12-15: the P4's threshold set from the
+# bench, PigAlarm's "pig thresh C"); never control bytes, never esptool's own protocol
+SEND_MAX = 4
+SEND_LEN = 48
+SEND_GAP_S = 1.0
+SEND_RE = re.compile(r"[A-Za-z0-9 =.,_:+-]{1,%d}" % SEND_LEN)
 MAC_RE = re.compile(r"\b([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b")
 # what the app images are built with, by strings any build carries; counted, never copied out
 MARKERS = {
@@ -268,22 +276,43 @@ def open_raw(port, baud=115200):
     return fd
 
 
+def send_ok(line):
+    """a line the console may be sent: plain text, such as PigAlarm's pig thresh 12.5"""
+    return bool(SEND_RE.fullmatch(line))
+
+
 def cmd_console(a):
     """the console, read for --seconds; with a reset first (EN low through RTS, IO0 left high
-    through DTR: a normal boot, never download mode). Nothing is written to the port"""
+    through DTR: a normal boot, never download mode). --send LINE (up to SEND_MAX, plain text):
+    written with CR LF, SEND_GAP_S apart, --send-after seconds in (the app up after a reset);
+    nothing else is ever written to the port"""
     if not 1 <= a.seconds <= CONSOLE_MAX_S:
         print(f"--seconds 1..{CONSOLE_MAX_S}")
+        return 2
+    sends = list(a.send or [])
+    if len(sends) > SEND_MAX or not all(send_ok(x) for x in sends):
+        print(f"--send: at most {SEND_MAX} lines of letters, digits, spaces and = . , _ : + -, {SEND_LEN} at most")
+        return 2
+    if sends and not 0 <= a.send_after < a.seconds:
+        print("--send-after: 0 up to --seconds")
         return 2
     fd = open_raw(a.port)
     data = b""
     try:
+        t0 = time.time()
         if not a.no_reset:
             set_lines(fd, dtr=False, rts=True)    # EN low, IO0 high
             time.sleep(0.15)
             set_lines(fd, rts=False)              # EN high: the app boots
         end = time.time() + a.seconds
+        next_send = t0 + a.send_after
         while time.time() < end and len(data) < CONSOLE_CAP:
-            r, _, _ = select.select([fd], [], [], 0.5)
+            if sends and time.time() >= next_send:
+                line = sends.pop(0)
+                os.write(fd, line.encode() + b"\r\n")
+                print(f"sent: {line}", flush=True)
+                next_send = time.time() + SEND_GAP_S
+            r, _, _ = select.select([fd], [], [], 0.2)
             if r:
                 data += os.read(fd, 4096)
     finally:
@@ -478,6 +507,8 @@ def main(argv=None):
         if name == "console":
             p.add_argument("--seconds", type=float, default=20)
             p.add_argument("--no-reset", action="store_true")
+            p.add_argument("--send", action="append", metavar="LINE", help="a line to write (with CR LF)")
+            p.add_argument("--send-after", type=float, default=2.0, help="seconds in before the first line")
         if name in ("backup", "flash"):
             p.add_argument("--state", required=True)
             p.add_argument("--baud", type=int, default=921600)
