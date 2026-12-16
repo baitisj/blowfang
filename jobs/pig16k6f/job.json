@@ -1,0 +1,67 @@
+{
+ "id": "pig16k6f",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pig16rx",
+    "RUN_S=110"
+   ],
+   "seconds": 170,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "pig16 fs=",
+   "file": "k6mod.log",
+   "seconds": 120
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pig16tx_k6.m5u",
+   "sha256": "23d2c4988a559c4966b608cd6ef17b274262eb6ce166e6945228ab80c79652c3",
+   "expect": "end",
+   "seconds": 90,
+   "timeout": 150,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:rpt-k6.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "50",
+    "--gain",
+    "0",
+    "--wav-only"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "decode",
+   "args": [
+    "pigfsk",
+    "run:rpt-k6.wav",
+    "run:rpt-k6.json"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "pattern": "pig16 end",
+   "file": "k6mod.log",
+   "seconds": 150
+  }
+ ]
+}
