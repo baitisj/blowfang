@@ -85,6 +85,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   mini.stage
   mini.system
   mini.saver
+  mini.resident
   decode
   radio.identify
   esp32.identify
@@ -179,7 +180,15 @@ runner checks everything before it keys. The checks, in code:
     for idle_min (no key, no PTT, no new frequency or monitor, no job of the Mini's, the saver
     not just woken by a key) it sends the module and leaves it running; a key on the radio wakes
     it, and the runner sends "stop" (BFMX) before any job that touches the Mini. It never runs
-    while the runner is paused or a module of anyone else's runs
+    while the runner is paused or a module of anyone else's runs. mini.resident (Jeff,
+    2026-12-15: "I anticipate multiple projects using the bench at once") puts the Mini in
+    service: "set": "on" with "module", "sha256" and "name" keeps that module running on the
+    Mini for the job's "who" (PigAlarm's live alarm relay): it starts now, and while it is on,
+    a job by anyone else that touches the Mini is refused unless it says "borrow": ["uv5rmini"];
+    after every job that touched the Mini (borrowed, or the owner's own) the runner puts the
+    module back, and while idle it asks the Mini's report every few minutes and restarts the
+    module when none runs. The idle screensaver stays off while a resident is on. "set": "off"
+    (the owner's) ends the service; "stop": true also stops the module
   - identify before flash (Jeff, 2026-12-07): a step that writes a radio's flash, or restarts the
     Mini into its update core, runs only after a step of the same job heard that radio answer on
     the same port within 30 minutes (radio.identify: tools/bench_identify.py for the K6, UV-21,
@@ -359,6 +368,7 @@ STEP_TIMEOUT = {
     "mini.stage": 180,
     "mini.system": 60,
     "mini.saver": 120,
+    "mini.resident": 600,
     "radio.identify": 240,
     "esp32.identify": 600,           # the first one makes the esptool venv
     "esp32.console": ESP32_CONSOLE_MAX_S + 60,
@@ -1557,6 +1567,8 @@ def check_step(job, i, step, rs, problems):
         check_mini_step(step, what, problems)
     elif do == "mini.saver":
         check_mini_saver(step, what, problems)
+    elif do == "mini.resident":
+        check_mini_resident(job, step, what, problems)
     elif do == "radio.identify":
         check_identify(step, what, problems)
     elif do == "mini.stage":
@@ -3423,6 +3435,7 @@ def check_job(job):
     rs = roots(co)
     for i, s in enumerate(steps):
         check_step(job, i, s, rs, problems)
+    check_borrow(job, problems)
     check_identified_first(steps, problems)
     check_armed_order(steps, problems)
     # a Mini module in the background holds the Mini's cable until the job ends
@@ -4698,6 +4711,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = mini_step(ctx, step, env, timeout)
             elif step["do"] == "mini.saver":
                 rc, why = mini_saver_step(ctx, step, env)
+            elif step["do"] == "mini.resident":
+                rc, why = mini_resident_step(ctx, step, env)
             elif step["do"] == "mini.stage":
                 rc, why = mini_stage_step(ctx, step, env, timeout)
             elif step["do"] == "ic7100.power0":
@@ -5043,7 +5058,7 @@ def saver_status():
 def saver_look(now=time.monotonic):
     """saver_tick's look itself: None when it did not look (off, paused, or looked under a minute ago)"""
     st = saver_state()
-    if not st.get("on") or os.path.exists(qdir("PAUSE")) or STOPPING:
+    if not st.get("on") or os.path.exists(qdir("PAUSE")) or STOPPING or resident_state().get("on"):
         return None
     t = now()
     if t - SAVER_RUN.get("polled", -1e9) < SAVER_POLL_S:
@@ -5096,6 +5111,167 @@ def cmd_saver(a):
         st = saver_state()
     print(json.dumps(dict(st, running=saver_running()), indent=1, sort_keys=True))
     return 0
+
+
+# ---- the Mini in service: a resident module (Jeff, 2026-12-15) ----
+# On 12-15 another project's job stopped PigAlarm's live relay (pignus) on the Mini at 3:28 PM PT
+# and nothing put it back: two hours of alarms went nowhere, silently. A resident module is the
+# Mini's service: the runner keeps it running, refuses other projects' Mini jobs unless they
+# borrow the radio, puts it back after every job that touched the Mini, and restarts it when its
+# idle look finds none running.
+
+RESIDENT_SETS = (
+    "on",
+    "off",
+)
+RESIDENT_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}")
+RESIDENT_POLL_S = 300.0            # the idle look at the Mini's report
+RESIDENT_SECONDS = 60              # a start: MODULE RUNNING after this long
+RESIDENT_RUN = {}
+BORROWABLE = (
+    "uv5rmini",
+)
+
+
+def resident_path(name="mini-resident.json"):
+    return os.path.join(work(), "state", name)
+
+
+def resident_state():
+    """what the last mini.resident step set ({}: never set, off)"""
+    return get_json(resident_path()) or {}
+
+
+def resident_status():
+    """the resident for status.json: on, its name and owner, the last look"""
+    st = resident_state()
+    if not st:
+        return None
+    r = RESIDENT_RUN.get("result") or [None, None]
+    return {"on": bool(st.get("on")), "name": st.get("name"), "who": st.get("who"),
+            "sha256": st.get("sha256"), "restarts": st.get("restarts", 0), "last": r[0], "since": r[1]}
+
+
+def check_mini_resident(job, step, what, problems):
+    if step.get("set") not in RESIDENT_SETS:
+        problems.append(f"{what}: set: \"on\" (with module, sha256, name) or \"off\"")
+        return
+    if step.get("args") or step.get("background"):
+        problems.append(f"{what}: takes no args, never in the background")
+    st = resident_state()
+    if st.get("on") and st.get("who") != job.get("who"):
+        problems.append(f"{what}: the Mini is in service for {st.get('who')} ({st.get('name')}); only they"
+                        " set or end it")
+    if step["set"] == "off":
+        if any(k in step for k in ("module", "sha256", "name")):
+            problems.append(f"{what}: module, sha256 and name only with set \"on\"")
+        if "stop" in step and not isinstance(step["stop"], bool):
+            problems.append(f"{what}: stop: true (also stop the module) or false")
+        return
+    if not (isinstance(step.get("module"), str) and step["module"].strip().endswith(".m5u")):
+        problems.append(f"{what}: module: what tools/mini_mod.py build wrote (.m5u)")
+    if not HEX_RE.match(str(step.get("sha256", ""))):
+        problems.append(f"{what}: sha256: the module file's, 64 lower-case hex")
+    if not RESIDENT_NAME_RE.fullmatch(str(step.get("name", ""))):
+        problems.append(f"{what}: name: what the module is for, such as \"PigAlarm relay\" (40 plain characters)")
+
+
+def check_borrow(job, problems):
+    """a job by anyone but the resident's owner may touch the Mini only when it borrows it"""
+    b = job.get("borrow", [])
+    if not (isinstance(b, list) and all(r in BORROWABLE for r in b)):
+        problems.append(f"borrow: a list of radios in service to borrow ({', '.join(BORROWABLE)})")
+        return
+    st = resident_state()
+    if not st.get("on") or st.get("who") == job.get("who") or "uv5rmini" in b:
+        return
+    if "uv5rmini" in job_radios(job):
+        problems.append(f"the Mini is in service for {st.get('who')} ({st.get('name')}): add \"borrow\":"
+                        " [\"uv5rmini\"] to use it, and the runner puts that module back after the job")
+
+
+def resident_start(why, st=None, say=None):
+    """stop whatever module runs on the Mini, then send the resident and leave it running: (ok, text)"""
+    st = resident_state() if st is None else st
+    mod = resident_path("mini-resident.m5u")
+    if not os.path.isfile(mod) or sha256(mod) != st.get("sha256"):
+        return False, f"{mod} is missing or not the sha256 the mini.resident step saw"
+    saver_running(False)
+    rc, text = saver_tool(["stop"], 40, st)
+    if rc is None:
+        return False, text
+    rc, text = saver_tool(["mod", mod, str(RESIDENT_SECONDS), "stay"], RESIDENT_SECONDS + 300, st)
+    ok = rc == 0 and "MODULE RUNNING" in (text or "")
+    got = re.findall(r"^(MODULE[^\n]*|NO MODULE[^\n]*)", text or "", re.M)
+    line = f"resident {st.get('name')}: {'started' if ok else 'NOT started'} ({why})" + \
+        ("" if ok else f": {got[-1] if got else (text or '').strip()[-200:]}")
+    note(line)
+    if say:
+        say(line)
+    if ok:
+        RESIDENT_RUN["started"] = time.monotonic()
+    return ok, line
+
+
+def mini_resident_step(ctx, step, env=None):
+    """mini.resident: the Mini in service (its module kept in state/ and started now) or not"""
+    st = resident_state()
+    if step["set"] == "off":
+        if step.get("stop"):
+            saver_tool(["stop"], 40, st)
+        put_json(resident_path(), dict(st, on=False, by=ctx.job["id"], at=utcnow()))
+        ctx.say(f"the Mini is out of service ({st.get('name')} {'stopped' if step.get('stop') else 'left as it is'})")
+        return 0, None
+    mod = os.path.expanduser(step["module"])
+    if not os.path.isfile(mod):
+        raise Refused(f"no {mod}")
+    if sha256(mod) != step["sha256"]:
+        raise Refused(f"{step['module']}: sha256 {sha256(mod)}, not the job's {step['sha256']}")
+    os.makedirs(resident_path(""), exist_ok=True)
+    shutil.copyfile(mod, resident_path("mini-resident.m5u"))
+    st = {"on": True, "sha256": step["sha256"], "name": step["name"], "who": ctx.job["who"],
+          "tools": job_checkout(ctx.job), "by": ctx.job["id"], "at": utcnow(), "restarts": 0}
+    put_json(resident_path(), st)
+    ok, line = resident_start(f"mini.resident on in {ctx.job['id']}", st, ctx.say)
+    return (0, None) if ok else (1, line)
+
+
+def resident_after(job, res):
+    """after a job that touched the Mini: the resident back, unless the job's last Mini step was the
+    mini.resident that set it (it runs already) or the job ended the service"""
+    st = resident_state()
+    if not st.get("on"):
+        return None
+    last = [s for s in job.get("steps", []) if str(s.get("do", "")).startswith("mini.")]
+    if last and last[-1].get("do") == "mini.resident" and res.get("status") == "done":
+        return None
+    ok, line = resident_start(f"after {job['id']}", st)
+    return {"restored": ok, "note": line}
+
+
+def resident_tick(now=time.monotonic):
+    """the idle look: the Mini's report every RESIDENT_POLL_S; no module running there (mod is not
+    5) means the resident died or someone stopped it by hand: start it again and count it"""
+    st = resident_state()
+    if not st.get("on") or os.path.exists(qdir("PAUSE")) or STOPPING:
+        return None
+    t = now()
+    if t - RESIDENT_RUN.get("polled", -1e9) < RESIDENT_POLL_S:
+        return None
+    RESIDENT_RUN["polled"] = t
+    d = saver_report()
+    if d is None:
+        got = "no report"                 # cable out, the radio off, or a module that answers nothing
+    elif d.get("mod") == "5":
+        got = "running"
+    else:
+        ok, line = resident_start("the idle look found no module running")
+        st = dict(resident_state(), restarts=int(resident_state().get("restarts", 0)) + 1, restarted=utcnow())
+        put_json(resident_path(), st)
+        got = "restarted" if ok else "restart failed"
+    if got != (RESIDENT_RUN.get("result") or [None])[0]:
+        RESIDENT_RUN["result"] = [got, utcnow()]
+    return got
 
 
 def mini_saver_step(ctx, step, env=None):
@@ -5167,6 +5343,10 @@ def serve_once(rig=None, now=time.time, claim=kb.claim, release=kb.release, on_s
                 watch.start()
             res = run_job(job, run_dir(jid), rig, now=now,
                           cancelled=lambda: bool(STOPPING) or os.path.exists(cancel_path(jid)))
+            if "uv5rmini" in radios:
+                got = resident_after(job, res)
+                if got:
+                    res["resident"] = got
         except Exception as e:                # the runner must outlive any one job
             res = {"id": jid, "status": "failed", "reason": f"runner error {type(e).__name__}: {e}"}
         finally:
@@ -5229,6 +5409,10 @@ def cmd_serve(a):
                 note("runner exiting so systemd restarts it on the new unit")
                 return 75
         if not ran:
+            try:
+                resident_tick()
+            except Exception as e:            # the resident's watch must never stop the runner
+                note(f"resident: {type(e).__name__}: {e}")
             try:
                 saver_tick()
             except Exception as e:            # the screensaver must never stop the runner
