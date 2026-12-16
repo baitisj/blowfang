@@ -2402,6 +2402,84 @@ def test_mini_stage_checks_the_core_and_runs_the_staging_script(mini, work, monk
     assert any("job:NAME" in p for p in bi.remote_rules(job("m", step, freq_mhz="bench")))
 
 
+NEXT_ID = {"do": "mini.system", "ask": "id"}
+NEXT_STAGE = {"do": "mini.stage", "core": "core.bin", "sha256": "f" * 64, "commit": "ccfa9b7",
+              "battery": "measured by mini.next", "boot": True}
+NEXT_REPORT = "REPORT (try 1): BFSY 11 rf=4829 r30=BFF1 bat=713 mv={mv} cal=1 pam=B4 icrc=EEF1"
+
+
+def test_mini_next_needs_the_jobs_own_staging_an_identification_and_a_sane_floor():
+    """Jeff, 2026-12-15 (no overnight blocks): the inbox may send a keyed in-band Mini flash"""
+    assert br.check_job(job("m", NEXT_ID, NEXT_STAGE, {"do": "mini.next"}, freq_mhz="bench", identify=False)) == []
+    assert br.check_job(job("m", NEXT_ID, NEXT_STAGE, {"do": "mini.next", "min_mv": 7800}, freq_mhz="bench",
+                            identify=False)) == []
+    for bad in ({"do": "mini.next", "min_mv": 7000},            # never under the floor
+                {"do": "mini.next", "min_mv": 9000},
+                {"do": "mini.next", "min_mv": "7600"},
+                {"do": "mini.next", "min_mv": True},
+                {"do": "mini.next", "image": "images/x.ufw"},    # only the staged image
+                {"do": "mini.next", "args": ["x"]},
+                {"do": "mini.next", "background": True}):
+        assert problems(job("m", NEXT_ID, NEXT_STAGE, bad, freq_mhz="bench", identify=False)), bad
+    assert "mini.stage step before" in problems(job("m", NEXT_ID, {"do": "mini.next"}, NEXT_STAGE,
+                                                    freq_mhz="bench", identify=False))
+    assert "identify" in problems(job("m", NEXT_STAGE, {"do": "mini.next"}, freq_mhz="bench", identify=False))
+    # a flash uses the identification up, but a passed mini.next (like mini.flash) ends on the
+    # loader's RESULT 0x00 and the new image's report: that identifies the radio again
+    assert br.identifying_radio({"do": "mini.next"}) == "uv5rmini"
+    assert "mini.next" in br.FLASH_STEPS and br.gated_radio({"do": "mini.next"}) == "uv5rmini"
+    bi = pytest.importorskip("bench_inbox")
+    remote = job("m", NEXT_ID, dict(NEXT_STAGE, core="job:core.bin"), {"do": "mini.next"}, freq_mhz="bench",
+                 identify=False)
+    remote.pop("checkout")                                          # the runner sets it for an inbox job
+    assert bi.remote_rules(remote) == []
+    assert "local submit" in " ".join(bi.remote_rules(dict(remote, steps=remote["steps"] + [MINI_OK])))
+
+
+def test_mini_stage_records_the_keyed_image_mini_next_flashes(mini, work, monkeypatch):
+    core = work / "core.bin"
+    core.write_bytes(b"core")
+    step = dict(NEXT_STAGE, core=str(core))
+    out = ("core.bin 4 bytes sha256 " + "c" * 64 + " (commit ccfa9b7)\n"
+           "images/trial1-ccfa9b7.ufw: 9 bytes sha256 " + "1" * 64 + " (trial, stamp 1)\n"
+           "images/trial5-ccfa9b7.ufw: 9 bytes sha256 " + "5" * 64 + " (trial, stamp 5)\n")
+    monkeypatch.setattr(br, "mini_run", lambda ctx, argv, t, env, o: (0, None, out))
+    assert br.mini_stage_step(mini, step, {}, 120) == (0, None)
+    assert mini.mini_staged == ("trial5-ccfa9b7.ufw", "5" * 64) and mini.mini_staged_commit == "ccfa9b7"
+    assert br.mini_stage_step(mini, dict(step, boot=False), {}, 120) == (0, None)
+    assert mini.mini_staged == ("trial1-ccfa9b7.ufw", "1" * 64)
+    monkeypatch.setattr(br, "mini_run", lambda ctx, argv, t, env, o: (0, None, out + "NOT KEYED (--unkeyed)\n"))
+    br.mini_stage_step(mini, step, {}, 120)
+    assert mini.mini_staged is None
+
+
+def test_mini_next_reads_the_battery_then_flashes_the_staged_image(mini, monkeypatch):
+    reports = []
+    monkeypatch.setattr(br, "mini_run", lambda ctx, argv, t, env, o: (0, None, reports.pop(0)))
+    done = []
+    monkeypatch.setattr(br, "mini_step", lambda ctx, step, env, t: done.append(step) or (0, None))
+    assert br.mini_next_step(mini, {"do": "mini.next"}, {}, 900)[0] == 1     # nothing staged
+    mini.mini_staged, mini.mini_staged_commit = ("trial5-ccfa9b7.ufw", "5" * 64), "ccfa9b7"
+    for mv, floor in ((7300, None), (7700, 7800), (9900, None)):
+        reports[:] = [NEXT_REPORT.format(mv=mv)]
+        rc, why = br.mini_next_step(mini, {"do": "mini.next"} if floor is None else {"do": "mini.next", "min_mv": floor},
+                                    {}, 900)
+        assert rc == 1 and "no flash" in why and done == [], (mv, floor)
+    reports[:] = ["REPORT (try 1): BFSY 3 rf=4829 r30=BFF1"]                 # an image with no battery reading
+    assert "mv=" in br.mini_next_step(mini, {"do": "mini.next"}, {}, 900)[1] and done == []
+    reports[:] = ["NO SYSTEM IMAGE ANSWERED"]
+    assert "BFSY" in br.mini_next_step(mini, {"do": "mini.next"}, {}, 900)[1] and done == []
+    reports[:] = [NEXT_REPORT.format(mv=7753), NEXT_REPORT.format(mv=7740).replace("BFSY 11", "BFSY 12")]
+    assert br.mini_next_step(mini, {"do": "mini.next"}, {}, 900) == (0, None)
+    assert done[0] == {"do": "mini.system", "ask": "update"}
+    assert done[1]["image"] == "images/trial5-ccfa9b7.ufw" and done[1]["sha256"] == "5" * 64
+    assert done[1]["commit"] == "ccfa9b7" and "7753 mV" in done[1]["battery"]
+    assert mini.ids["uv5rmini"]["evidence"].startswith("BFSY 11")
+    done.clear()
+    reports[:] = [NEXT_REPORT.format(mv=7753), "NO SYSTEM IMAGE ANSWERED"]   # flashed, the new image is silent
+    assert "update core" in br.mini_next_step(mini, {"do": "mini.next"}, {}, 900)[1]
+
+
 def test_mini_flash_reports_the_radios_result(mini, monkeypatch):
     monkeypatch.setattr(br, "mini_run", FakeMini(result="RESULT 0x97 in app: unknown"))
     assert br.mini_step(mini, MINI_OK, {}, 600) == (1, "the update ended with result 0x97 in the app")

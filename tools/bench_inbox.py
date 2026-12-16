@@ -42,8 +42,11 @@ the repository can queue it:
     limits, the Pluto and IC-7100 tools and everything that flashes stay main's
   - a decode step whose decoder runs from sotto (bench_runner.DECODERS) takes sotto at
     "sotto_commit", a commit on sotto's main (a worktree beside the others)
-  - no flashes (k6.install, k6.flash, k6.update, uv380.flash, pluto.flash, kdh.flash) and no .c K6
-    modules: those stay a local submit on hamlet. A K6 module comes built (.bin), and the runner signs it
+  - no flashes (k6.install, k6.flash, k6.update, uv380.flash, pluto.flash, kdh.flash, rt950.flash,
+    mini.flash) and no .c K6 modules: those stay a local submit on hamlet. A K6 module comes built
+    (.bin), and the runner signs it. The one flash the inbox takes is mini.next (Jeff, 2026-12-15:
+    no overnight blocks): the keyed trial image a mini.stage of the same job staged, onto a Mini
+    that runs a system image, after its report gave a battery over the floor
   - every other check is the runner's own, unchanged (bench_runner.check_job)
 
 Standard library only. SPDX-License-Identifier: MIT
