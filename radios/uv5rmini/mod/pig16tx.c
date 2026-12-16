@@ -6,7 +6,8 @@
  *   PL only for PIG_LEAD_MS (the repeater opens), AG7EW in Morse (800 Hz, 25 wpm),
  *   then PIG_PACKETS packets, PIG_GAP_MS apart, then AG7EW again and PIG_TAIL_MS of PL.
  * The tones come from the chip's tone generator (REG_71, one word a symbol, REG_70 its level)
- * and the PL from its sub-audio generator (REG_51, REG_07), the microphone off. The image keys
+ * and the PL from its sub-audio generator (REG_51, REG_07, written after each key-up: the
+ * image clears 0x51 there), the microphone off. The image keys
  * for at most 10 s at a time, so the module keys down and up again every PIG_KEY_MS without
  * stopping the clock: a symbol that straddles the change loses a few ms, which the code
  * absorbs, and the repeater's squelch never sees the gap.
@@ -93,11 +94,21 @@ static void say_key(int rc) {
   A->say_q(t);
 }
 
+/* the PL on the sub-audio generator (as mini_rf.c's CTCSS): after every keying, because the
+   image's tx_on clears 0x51 and 0x52's top bits at each key-up (system/rf.c), and 0x51 and 0x07
+   are the module's while keyed */
+static void pl_on(void) {
+  if (!PIG_PL) return;
+  A->fd_write(0x51, (uint16_t)(0x9000u | PIG_PLGAIN));
+  A->fd_write(0x07, (uint16_t)((PIG_PL * 206489u / 100000u) & 0x1FFFu));
+}
+
 /* key up (again): -> tx_on's answer */
 static int key_up(void) {
   int rc = A->tx_on(10000u, PIG_PA);
   t_key = A->ticks();
   keys_n++;
+  if (!rc) pl_on();
   on70 = on71 = 0xFFFFu;                 /* write the tone again after a keying */
   say_key(rc);
   return rc;
@@ -188,10 +199,6 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   r07 = api->fd_read(0x07);
   api->fd_write(0x70, 0);
   api->fd_write(0x71, 0);
-  if (PIG_PL) {                            /* CTCSS on the sub-audio generator (as mini_rf.c's) */
-    api->fd_write(0x51, (uint16_t)(0x9000u | PIG_PLGAIN));
-    api->fd_write(0x07, (uint16_t)((PIG_PL * 206489u / 100000u) & 0x1FFFu));
-  }
   l[2] = "SENDING";
   api->lines(l, 4);
   t_start = t_next = api->ticks();
