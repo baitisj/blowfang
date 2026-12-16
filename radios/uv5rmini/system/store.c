@@ -39,7 +39,7 @@
 #define APP_MAGIC  0x50414642u     /* "BFAP" */
 #define SECTOR     0x1000u
 
-static u32 crc16_more(u32 crc, const u8 *b, u32 n)
+u32 crc16_more(u32 crc, const u8 *b, u32 n)
 {
     while (n--) {
         crc ^= (u32)*b++ << 8;

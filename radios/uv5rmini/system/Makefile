@@ -23,6 +23,9 @@ SYSTEM_END := 0x01E78000
 ifdef TRIAL
 B := ../build/system-trial
 SYSTEM_BASE := 0x01E4C000
+# behind the trial core the base firmware's app area ends sooner (tools/mini_image.py _pack: the
+# area's length less the packer's 0x30-byte tail, from app.bin's 0x01E00100): a bigger image fails here
+SYSTEM_END := 0x01E77E1C
 endif
 CFLAGS := --target=pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -Wall -Werror
 OBJ := \
@@ -31,6 +34,7 @@ OBJ := \
 	$(B)/rf.o \
 	$(B)/cal.o \
 	$(B)/bk_power.o \
+	$(B)/keylock.o \
 	$(B)/tick.o \
 	$(B)/arena.o \
 	$(B)/bt.o \
@@ -58,6 +62,7 @@ HEADERS := \
 	../platform/ac695n.h \
 	../platform/platform.h
 $(B)/main.o: main.c $(HEADERS) store.h \
+	$(COMMON)/keylock.h \
 	$(COMMON)/scrgrab.c \
 	$(COMMON)/scrgrab.h \
 	$(COMMON)/lz4c.c \
@@ -79,6 +84,11 @@ $(B)/cal.o: cal.c $(HEADERS) ../platform/setflash.h \
 
 # the factory's amplifier bias tables, as every radio with this layout reads them (c/common/bk_power.c)
 $(B)/bk_power.o: $(COMMON)/bk_power.c $(COMMON)/bk_power.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# the global keypad lock (image 11): hold * 3 s, the state machine every radio shares (c/common/keylock.c)
+$(B)/keylock.o: $(COMMON)/keylock.c $(COMMON)/keylock.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 

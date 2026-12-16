@@ -7,6 +7,8 @@
  *   register 0x30 (the chip's state) is written with three values only: 0 (idle), 0x0200 and
  *     0xBFF1 (receive: bits 1 to 3, the transmit side, are never set)
  *   register 0x36 (the power amplifier) only with 0x0022, its idle value
+ *     (keyed, image 11 on: a module may lower the amplifier's bias, 0 up to the keyed pa, with the
+ *     same gain byte: an envelope for SSB voice; never more than rf_tx_on gave it)
  *   register 0x33 (the chip's own output pins): pins 3 and 4, which switch this board's
  *     transmit paths, are always written driven and low
  *   PR0 (high only while the stock firmware transmits) is driven low
@@ -140,6 +142,13 @@ uint32_t rf_reg(uint32_t reg)
 }
 
 /* the one place a register is written */
+/* REG_36 while keyed with the amplifier on (image 11): the stock low power's gain byte, the bias
+ * from 0 up to the pa rf_tx_on gave it */
+static int __attribute__((noinline)) pa_ok(u32 v)
+{
+    return tx_keyed && tx_pa && (v & 0xFFu) == PA_GAIN_LOW && v >> 8 <= tx_pa;
+}
+
 static void rf_write(u32 reg, u32 v)
 {
     reg &= 0x7Fu;
@@ -148,7 +157,7 @@ static void rf_write(u32 reg, u32 v)
         return;
     if (reg == 0x30u && v != STATE_IDLE && v != STATE_RX_ARM && v != STATE_RX && !(tx_keyed && v == STATE_TX))
         return;
-    if (reg == 0x36u && !(tx_keyed && tx_pa && v == (tx_pa << 8 | PA_GAIN_LOW)))
+    if (reg == 0x36u && !pa_ok(v))
         v = PA_IDLE;
     if (reg == 0x33u)
         v &= ~(tx_keyed && tx_pa ? GPIO_TX_PATHS & ~GPIO_TX_UHF : GPIO_TX_PATHS);
@@ -166,7 +175,12 @@ int rf_poke(uint32_t reg, uint32_t v)
 {
     reg &= 0x7Fu;
     v &= 0xFFFFu;
-    if (!present || reg == 0x33u || reg == 0x36u || reg == 0x37u)
+    if (!present || reg == 0x33u || reg == 0x37u)
+        return -1;
+    /* the amplifier (image 11 on, Jeff 2026-12-16: the SSB envelope): keyed with the amplifier
+     * on, its bias may go from 0 up to the pa rf_tx_on gave it, with the stock low power's gain
+     * byte. Nothing else, and never while not keyed */
+    if (reg == 0x36u && !pa_ok(v))
         return -1;
     /* the state register: a module may arm the receiver again (the chip takes a new frequency
      * word only then: mod/hop.c on the radio, 2026-12-07) and nothing else. Idle is the

@@ -59,6 +59,7 @@
 #include "tick.h"
 #include "arena.h"
 #include "store.h"
+#include "../../../c/common/keylock.h"
 
 #define START_HZ 440850000u            /* the bench channel */
 #define STEP_HZ 25000u
@@ -177,7 +178,7 @@ static void key_pins(void)
     pin_in_pullup(PORTA_BASE, 12u);
 }
 
-static u32 key_scan(void)
+static u32 key_raw(void)
 {
     u32 found = KEY_NONE, n = 0, got;
 
@@ -211,6 +212,25 @@ static u32 ptt_read(void)
     return (pin_get(PORTA_BASE, PIN_PTTA) ? 0u : 1u) | (pin_get(PORTA_BASE, 12u) ? 0u : 2u);
 }
 
+/* The global keypad lock (image 11, Jeff 2026-12-15; c/common/keylock.c, docs/keylock.md): hold
+ * STAR alone 3 s to lock or unlock, on every screen and inside a running module. While locked
+ * every keypad key reads as none (the PTTs are no keypad keys and always pass), in the base
+ * image and in a module's key calls alike (every scan goes through key_scan); the keys of the
+ * gesture are dropped until all are up */
+#define KEY_STAR 0x30u
+static keylock_t klock;
+static u8 klock_said;              /* the flip still to be said on the cable */
+
+static u32 key_scan(void)
+{
+    u32 k = key_raw();
+    unsigned b = keylock_poll(&klock, tick_ms(), k == KEY_STAR, k != KEY_NONE && k != KEY_STAR);
+
+    if (b & KEYLOCK_FLIP)
+        klock_said = 1;
+    return b & KEYLOCK_DROP ? KEY_NONE : k;
+}
+
 /* ---- what is shown and said ---- */
 static u32 key = KEY_NONE, ptt;
 static u32 level, shown_level;
@@ -218,21 +238,33 @@ static u8 sq_open, monitor, audio_on;
 
 static char hex(u32 v) { v &= 15u; return (char)(v < 10 ? '0' + v : 'A' + v - 10); }
 
-static char *put_hex(char *p, u32 v, u32 digits)
+char *put_hex(char *p, u32 v, u32 digits)
 {
     while (digits--)
         *p++ = hex(v >> (4u * digits));
     return p;
 }
 
-static char *put_str(char *p, const char *s)
+char *put_str(char *p, const char *s)
 {
     while (*s)
         *p++ = *s++;
     return p;
 }
 
-static char *put_dec(char *p, u32 v)
+
+/* " name=" and a value: one call a field (the report's two dozen fields fit image 11's room) */
+static __attribute__((noinline)) char *put_kh(char *p, const char *k, u32 v, u32 digits)
+{
+    return put_hex(put_str(p, k), v, digits);
+}
+
+static __attribute__((noinline)) char *put_kd(char *p, const char *k, u32 v)
+{
+    return put_dec(put_str(p, k), v);
+}
+
+char *put_dec(char *p, u32 v)
 {
     char d[10];
     u32 n = 0;
@@ -332,7 +364,7 @@ static void screen(void)
         return;
     }
     if (rf_id != RF_ID) {
-        *put_hex(put_str(l1, "RF "), rf_id, 4) = 0;
+        *put_kh(l1, "RF ", rf_id, 4) = 0;
         l2[0] = 0;
     } else {
         u32 hz = rf_hz(), frac = hz % 1000000u / 100u;
@@ -357,7 +389,7 @@ static void screen(void)
         p = put_str(p, ptt == 3u ? "PTT AB" : ptt == 1u ? "PTT A" : "PTT B");
     } else if (key == KEY_NONE) {
         /* nothing down: say what the keys do (a test that waits for a person shows it) */
-        p = put_str(p, rf_id == RF_ID ? "HOLD MENU" : "PRESS KEYS");
+        p = put_str(p, keylock_locked(&klock) ? "LOCKED *3S" : rf_id == RF_ID ? "HOLD MENU" : "PRESS KEYS");
     } else {
         p = put_str(put_str(p, "KEY "), key_name(key));
     }
@@ -491,8 +523,8 @@ static void grab(void)
 
 static char *put_rx(char *p)
 {
-    p = put_dec(put_str(p, " hz="), rf_hz());
-    p = put_hex(put_str(p, " lv="), level, 3);
+    p = put_kd(p, " hz=", rf_hz());
+    p = put_kh(p, " lv=", level, 3);
     return p;
 }
 
@@ -508,28 +540,28 @@ static void report(void)
         batt_last = batt_read();
     p = put_str(p, SYS_PFX "rf=");
     p = put_hex(p, rf_id, 4);
-    p = put_hex(put_str(p, " r30="), rf_reg(0x30u), 4);
-    p = put_hex(put_str(p, " spi="), lcd_spi, 8);
+    p = put_kh(p, " r30=", rf_reg(0x30u), 4);
+    p = put_kh(p, " spi=", lcd_spi, 8);
     p = put_rx(p);
-    p = put_hex(put_str(p, " sq="), sq_open, 1);
-    p = put_hex(put_str(p, " mon="), monitor, 1);
-    p = put_hex(put_str(p, " tune="), rf_tuned, 1);
-    p = put_hex(put_str(p, " tkf="), tick_fault, 1);
-    p = put_hex(put_str(p, " bus="), rf_bus() >> 16, 2);
-    p = put_dec(put_str(p, " bop="), rf_bus() & 0xFFFFu);
-    p = put_dec(put_str(p, " ms="), tick_ms());
-    p = put_hex(put_str(p, " wd="), p33_read(P3_WDT_CON), 2);
+    p = put_kh(p, " sq=", sq_open, 1);
+    p = put_kh(p, " mon=", monitor, 1);
+    p = put_kh(p, " tune=", rf_tuned, 1);
+    p = put_kh(p, " tkf=", tick_fault, 1);
+    p = put_kh(p, " bus=", rf_bus() >> 16, 2);
+    p = put_kd(p, " bop=", rf_bus() & 0xFFFFu);
+    p = put_kd(p, " ms=", tick_ms());
+    p = put_kh(p, " wd=", p33_read(P3_WDT_CON), 2);
     p = put_str(p, " mod=");
     *p++ = arena_state();
-    p = put_hex(put_str(p, " key="), key, 2);
-    p = put_hex(put_str(p, " ptt="), ptt, 1);
-    p = put_hex(put_str(p, " lcdfault="), lcd_fault, 1);
-    p = put_dec(put_str(p, " bat="), batt_last);
-    p = put_dec(put_str(p, " mv="), BATT_MV(batt_last));
-    p = put_hex(put_str(p, " cal="), (u32)cal_ok(), 1);
-    p = put_hex(put_str(p, " nor="), cal_id(), 6);
-    p = put_hex(put_str(p, " pam="), rf_tx_pa_max(), 2);
-    p = put_hex(put_str(p, " icrc="), sys_head[12] | (u32)sys_head[13] << 8, 4);
+    p = put_kh(p, " key=", key, 2);
+    p = put_kh(p, " ptt=", ptt, 1);
+    p = put_kh(p, " lcdfault=", lcd_fault, 1);
+    p = put_kd(p, " bat=", batt_last);
+    p = put_kd(p, " mv=", BATT_MV(batt_last));
+    p = put_kh(p, " cal=", (u32)cal_ok(), 1);
+    p = put_kh(p, " nor=", cal_id(), 6);
+    p = put_kh(p, " pam=", rf_tx_pa_max(), 2);
+    p = put_kh(p, " icrc=", sys_head[12] | (u32)sys_head[13] << 8, 4);
     *p = 0;
     sys_say(t);
 }
@@ -586,10 +618,10 @@ static void rx_say(void)
         rx_poll();
     p = put_str(p, SYS_PFX "rx");
     p = put_rx(p);
-    p = put_hex(put_str(p, " no="), rf_reg(0x65u) & 0x7Fu, 2);
-    p = put_hex(put_str(p, " gl="), rf_reg(0x63u) & 0xFFu, 2);
-    p = put_hex(put_str(p, " sq="), sq_open, 1);
-    p = put_dec(put_str(p, " ms="), tick_ms());
+    p = put_kh(p, " no=", rf_reg(0x65u) & 0x7Fu, 2);
+    p = put_kh(p, " gl=", rf_reg(0x63u) & 0xFFu, 2);
+    p = put_kh(p, " sq=", sq_open, 1);
+    p = put_kd(p, " ms=", tick_ms());
     *p = 0;
     sys_say(t);
 }
@@ -836,6 +868,7 @@ int main(void)
     pin_out(PORTB_BASE, PIN_PWRHOLD, 1);
     pin_in_pullup(PORTB_BASE, PIN_PWROFF);
     tick_init();
+    keylock_init(&klock, 0);                 /* before any key scan */
     arena_start();
     rf_pins();
     key_pins();
@@ -887,6 +920,15 @@ int main(void)
             u32 k = key_scan(), t = ptt_read();
 
             t_keys = now;
+            if (klock_said) {
+                char ln[28];
+
+                klock_said = 0;              /* "locked" is the tail of "unlocked" */
+                *put_str(put_str(ln, SYS_PFX "keylock "), &"unlocked"[keylock_locked(&klock) ? 2 : 0]) = 0;
+                sys_say(ln);
+                screen();
+                t_draw = now;
+            }
             if ((k != key || t != ptt) && k == last_key && t == last_ptt) {
                 if (k != key && key != KEY_NONE && key != KEY_MANY)
                     key_up(key);

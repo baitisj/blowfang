@@ -42,7 +42,7 @@ Each radio gets the lock in its next base flash; none of them needs a flash for 
 | UV-K6 | `radios/k6/fw` (Rust, calls the C core) | `*` | 3 s | nothing (PTT is no key) | built in this change |
 | UV-21 Pro | `radios/uv21/base` (C) | `*` | 3 s | nothing | next base flash |
 | UV-32 | `radios/uv32/base` (C) | `*` | 3 s | nothing | next base flash |
-| UV-5R Mini | `radios/uv5rmini/system` (C) | `*` (STAR) | 3 s | nothing | next system image (with SSB stage 2b) |
+| UV-5R Mini | `radios/uv5rmini/system` (C) | `*` (STAR) | 3 s | nothing | system image 11 (with SSB stage 2b): the PTTs pass; `BFSY 11 keylock locked/unlocked` on the cable; `LOCKED *3S` on the home screen |
 | RT-950 Pro | `radios/rt950` SURF image (C) | `*` | 3 s | nothing | next SURF image |
 | MD-UV380 | `firmware/uv380-openrtx` (OpenRTX, C) | `*` | 3 s | nothing | next image |
 

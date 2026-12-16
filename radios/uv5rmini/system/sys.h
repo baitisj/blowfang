@@ -6,8 +6,13 @@
 #include "../platform/ac695n.h"
 #include "../platform/platform.h"
 
-#define SYS_NUM "10"               /* the image's number, in every line it says */
+#define SYS_NUM "11"               /* the image's number, in every line it says */
 #define SYS_PFX "BFSY " SYS_NUM " "
+
+/* main.c's text helpers (arena.c too): a string, a value in upper-case hex digits, one in decimal */
+char *put_str(char *p, const char *s);
+char *put_hex(char *p, u32 v, u32 digits);
+char *put_dec(char *p, u32 v);
 
 /* a short wait counted in loop passes, for pin and bus timing (no clock needed) */
 static inline void sys_wait(u32 n)
