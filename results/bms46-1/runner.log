@@ -1,0 +1,8 @@
+2026-12-16T03:56:04Z job bms46-1 by pigbms, checkout /home/baitisj/blowfang-work/worktrees/inbox-93af950805e1 at 93af950805e1268fc28da04800e3c8a384d7b828
+2026-12-16T03:56:04Z $ /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-93af950805e1/tools/bench_bms.py read /home/baitisj/blowfang-work/runs/queue/bms46-1/bms.json --name BATT_46B0 --scan 120 --listen 10 --reads 10 --every 30
+03:56:05.393 found BATT_46B0 at B1:72:0C:XX:XX:XX rssi -74 dBm
+03:56:07.575 connected: 3 services
+03:56:08.559 listening 10 s, writing nothing
+03:56:31.160 PASS: no JBD service: 3 services written down, 0 notifications unasked
+2026-12-16T03:56:31Z step 1 (ble.bms) rc=0
+2026-12-16T03:56:31Z job bms46-1 done

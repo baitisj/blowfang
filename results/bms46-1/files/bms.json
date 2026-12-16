@@ -1,0 +1,115 @@
+{
+ "name": "BATT_46B0",
+ "found": true,
+ "connected": true,
+ "adv": {
+  "addr": "B1:72:0C:XX:XX:XX",
+  "matched_by": "address",
+  "name": "ECO46B0",
+  "rssi": -74,
+  "tx_power": null,
+  "service_uuids": [
+   "0000ff00-0000-1000-8000-00805f9b34fb",
+   "00000001-0000-1000-8000-00805f9b34fb"
+  ],
+  "manufacturer_data": {
+   "29361": "0cad46b0"
+  },
+  "service_data": {}
+ },
+ "gatt": [
+  {
+   "uuid": "1801",
+   "handle": 6,
+   "chars": [
+    {
+     "uuid": "2a05",
+     "handle": 7,
+     "props": [
+      "read",
+      "indicate"
+     ],
+     "descriptors": [
+      "2902"
+     ]
+    }
+   ]
+  },
+  {
+   "uuid": "0001",
+   "handle": 10,
+   "chars": [
+    {
+     "uuid": "0002",
+     "handle": 11,
+     "props": [
+      "write"
+     ],
+     "descriptors": []
+    },
+    {
+     "uuid": "0003",
+     "handle": 13,
+     "props": [
+      "notify"
+     ],
+     "descriptors": [
+      "2902"
+     ]
+    }
+   ]
+  },
+  {
+   "uuid": "1800",
+   "handle": 1,
+   "chars": [
+    {
+     "uuid": "2a01",
+     "handle": 4,
+     "props": [
+      "read"
+     ],
+     "descriptors": []
+    },
+    {
+     "uuid": "2a00",
+     "handle": 2,
+     "props": [
+      "read"
+     ],
+     "descriptors": []
+    }
+   ]
+  }
+ ],
+ "reads": [
+  {
+   "char": "2a05",
+   "handle": 7,
+   "hex": "0100ffff",
+   "text": "...."
+  },
+  {
+   "char": "2a01",
+   "handle": 4,
+   "hex": "0000",
+   "text": ".."
+  },
+  {
+   "char": "2a00",
+   "handle": 2,
+   "hex": "",
+   "text": ""
+  }
+ ],
+ "notifications": [],
+ "protocol": null,
+ "jbd": [],
+ "soc": null,
+ "errors": [],
+ "others_seen": 4,
+ "jbd_like_seen": 0,
+ "unasked": 0,
+ "pass": true,
+ "why": "no JBD service: 3 services written down, 0 notifications unasked"
+}
