@@ -62,11 +62,16 @@ def unpack(d):
     return (q[0::2] + 1j * q[1::2]) * d["scale"] / 127.0
 
 
-def demod(iq, fs, dial_in_slice):
+def demod(iq, fs, dial_in_slice, lo=300.0, hi=2800.0):
+    """a true USB receiver: only lo..hi Hz above the dial (the plain carrier, 600 Hz under it,
+    would come through as a tone if the lower side were folded in by taking the real part)"""
     from scipy.signal import butter, sosfiltfilt
     n = np.arange(len(iq))
-    y = (iq * np.exp(-2j * np.pi * dial_in_slice * n / fs)).real
-    y = sosfiltfilt(butter(8, [300, 2800], "bandpass", fs=fs, output="sos"), y)
+    mid = (lo + hi) / 2
+    z = iq * np.exp(-2j * np.pi * (dial_in_slice + mid) * n / fs)
+    sos = butter(8, (hi - lo) / 2, "lowpass", fs=fs, output="sos")
+    z = sosfiltfilt(sos, z.real) + 1j * sosfiltfilt(sos, z.imag)
+    y = (z * np.exp(2j * np.pi * mid * n / fs)).real
     return y / max(np.max(np.abs(y)), 1e-12) * 0.8
 
 
