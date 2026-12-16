@@ -1,0 +1,12 @@
+{
+ "id": "mini-env1b",
+ "status": "queued",
+ "queued": "2026-12-16T07:55:45Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "8f75c57f742237e0ec41bc09288ca10c277eb927",
+  "path": "jobs/mini-env1b"
+ },
+ "runner_commit": "06f339e2ad943e5f4c8707f5932c3fd5c14d0599",
+ "updated": "2026-12-16T07:55:45Z"
+}
