@@ -55,3 +55,51 @@ def test_a_session_writes_its_findings(tmp_path):
         5,
     ]
     assert res["jbd"][1]["cells_v"] == [3.333, 3.335, 3.334, 3.332]
+
+
+def test_an_eco_worthy_bmc_battery_reads_with_its_own_protocol(tmp_path):
+    """Jeff's repeater battery from 2026-12-15 evening advertises "ECO46B0" with service 0001
+    (0002 write, 0003 notify): the Eco-Worthy BMC protocol, not JBD"""
+    out = tmp_path / "bms.json"
+    o = bb.options(["read", str(out), "--name", "BATT_46B0", "--listen", "0", "--reads", "2", "--every", "1"])
+    si = bb.StandIn(eco=True, soc=61)
+    assert bb.main_read(o, si) == 0
+    res = json.loads(out.read_text())
+    assert res["protocol"] == "eco" and res["soc"] == 61
+    assert [e["cmd"] for e in res["eco"]] == [
+        0x00,
+        0x11,
+        0xF5,
+        0x40,
+        0x21,
+        0x20,
+        0x21,
+        0x20,
+        0x22,
+    ]
+    assert all(w in bb.ECO_READS.values() for w in si.writes)
+
+
+def test_eco_worthy_frames_recorded_from_a_150_ah_pack_decode():
+    """answers of a 12 V 150 Ah Eco-Worthy pack (BMC-04S001, V02) as recorded in aiobmsble's tests"""
+    battery = bytes.fromhex("aa211a4a33000082fbffff2a64e4f70000f04902000300231a1a1a2c1a9108")
+    status = bytes.fromhex("aa200f0000000080008000000000000000002f01")
+    assert bb.EcoFramer().feed(battery + status) == [battery, status]
+    b = bb.eco_battery(battery)
+    assert (b["voltage_v"], b["current_a"], b["soc_pct"], b["remaining_ah"], b["full_ah"], b["cycles"]) == (
+        13.13, -1.15, 42, 63.46, 150.0, 3)
+    s = bb.eco_status(status)
+    assert s["charge_fet"] and s["discharge_fet"] and not s["heater"] and s["alarms"] == []
+
+
+def test_only_eco_worthy_read_requests_are_ever_written():
+    assert sorted(bb.ECO_READS) == [
+        0x00,
+        0x11,
+        0x20,
+        0x21,
+        0x22,
+        0x40,
+        0xF5,
+    ]
+    assert all(r.startswith(b"\xaa") and r[2] == 0 and len(r) == 5 for r in bb.ECO_READS.values())

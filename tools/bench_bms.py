@@ -15,12 +15,16 @@ writing anything (a BMS that talks by itself shows it here). Then, when the batt
 service (FF00 with FF01 notify and FF02 write, or the FF06 / FF07 / FF08 variant), it asks for
 the basic information N times, --every S apart (JBD 0x03: voltage, current, remaining and full
 capacity, cycles, protection flags, state of charge, MOSFETs, temperatures), once for the cell
-voltages (0x04) and once for the hardware name (0x05). At the end, and whatever happened, it
+voltages (0x04) and once for the hardware name (0x05). When it has Eco-Worthy's newer BMC
+service instead (0001 with 0003 notify and 0002 write: an "ECOxxxx" battery), it sends that
+protocol's handshake and asks once for the model, firmware and pack, then N times for the battery
+(0x21: voltage, current, charge, health, Ah, cycles, temperatures) and status (0x20: MOSFETs,
+alarms, balancing), then once for the cell voltages (0x22). At the end, and whatever happened, it
 disconnects and has BlueZ forget the battery.
 
-Read only: the three JBD read requests in READS are the only bytes it ever writes (JBD's write
-and factory-mode commands, which change the BMS's settings or switch its MOSFETs, are never
-sent), and only after the GATT table showed the JBD service. A phone with the battery's app
+Read only: the JBD read requests in READS and the Eco-Worthy ones in ECO_READS are the only
+bytes it ever writes (the write and factory-mode commands, which change a BMS's settings or switch
+its MOSFETs, are never sent), each only after the GATT table showed its service. A phone with the battery's app
 open holds the battery's one link: then the battery does not advertise, and the step says so.
 
 Only Jeff's own batteries, by their names in NAMES or their addresses (ADDR_SHA256: hashed, so
@@ -32,8 +36,9 @@ in a message is masked.
 
 It exits 0 when the battery was found, connected to and its GATT table read, and when a JBD
 service answered with a state of charge (a battery with no JBD service passes with "protocol":
-null: its table is the finding). OUT.json has "adv", "gatt", "reads" (readable characteristics),
-"notifications", "jbd" (each decoded answer, raw hex kept), "soc", "pass" and "why".
+null: its table is the finding; an Eco-Worthy one passes with "protocol": "eco" and its charge).
+OUT.json has "adv", "gatt", "reads" (readable characteristics), "notifications", "jbd" or "eco"
+(each decoded answer, raw hex kept), "soc", "pass" and "why".
 
 It needs bleak (hamlet: the venv ~/blowfang-work/venvs/ble, which the runner uses for this
 step). `selftest` runs a session against a stand-in JBD battery, with no Bluetooth at all.
@@ -52,8 +57,8 @@ import time
 
 NAMES = (                      # Jeff's own batteries, by the name each advertises
     "BATT_29C3",               # a 150 Ah LiFePO4 (Eco-Worthy app); ran the repeater until 2026-12-15
-    "BATT_46B0",               # the one that runs the repeater from 2026-12-15 7:36 PM PT (a label:
-)                              # these advertise their BMS model, DP04S007L4S120A, so the address finds them)
+    "BATT_46B0",               # the one that runs the repeater from 2026-12-15 7:36 PM PT (labels: 29C3
+)                              # advertises its BMS model, 46B0 "ECO46B0", so the address finds them)
 ADDR_SHA256 = {                # each one's address too, as the sha256 of "AA:BB:CC:DD:EE:FF" (the
     "BATT_29C3": "13fc58671b3b85ebd6b85fadd5a0d6fbc9f21db139d7240fe653c36daa307e72",  # address stays off
     "BATT_46B0": "f14eb35895bbb9a7de17d9b61c77c4555e2c5ee8d21dc06651353d14c811b9d1",
@@ -79,6 +84,62 @@ READS = {                      # every byte this tool ever writes to a battery
     0x04: jbd_cmd(0x04),       # cell voltages
     0x05: jbd_cmd(0x05),       # hardware name
 }
+ECO_SERVICE = ("0001", "0003", "0002")   # (service, notify, write): Eco-Worthy's newer BMS
+#   (RB Controls / Humsienk "BMC-04S", advertising as "ECOxxxx" with the last 4 digits of its address;
+#   Jeff's repeater battery from 2026-12-15 evening), as aiobmsble's humsienk_bms reads it
+
+
+def eco_cmd(cmd):
+    """an Eco-Worthy BMC read request: AA cmd 00 checksum(2), the checksum the sum of cmd and
+    length, little-endian"""
+    body = bytes([cmd, 0])
+    return b"\xaa" + body + (sum(body) & 0xFFFF).to_bytes(2, "little")
+
+
+ECO_READS = {                  # every byte this tool ever writes to an Eco-Worthy BMC battery
+    0x00: eco_cmd(0x00),       # handshake (answers AA 00 00 00 00)
+    0x11: eco_cmd(0x11),       # model (BMC-04S001)
+    0x20: eco_cmd(0x20),       # status: MOSFETs, alarms, balancing, uptime
+    0x21: eco_cmd(0x21),       # battery: voltage, current, charge, health, Ah, cycles, temperatures
+    0x22: eco_cmd(0x22),       # cell voltages
+    0x40: eco_cmd(0x40),       # pack: rated capacity, cells, chemistry
+    0xF5: eco_cmd(0xF5),       # firmware version
+}
+WRITES = frozenset(READS.values()) | frozenset(ECO_READS.values())
+ECO_STATUS = (                 # Eco-Worthy BMC 0x20 status bits, bit 0 first ("" = a switch, not an alarm)
+    "charge overcurrent",
+    "charge overtemperature",
+    "charge undertemperature",
+    "cell overvoltage",
+    "pack overvoltage",
+    "front-end IC error",
+    "charging stopped",
+    "",
+    "charge overcurrent warning",
+    "charge overtemperature warning",
+    "charge undertemperature warning",
+    "cell overvoltage warning",
+    "pack overvoltage warning",
+    "cell difference warning",
+    "cell difference too large",
+    "",
+    "discharge overcurrent",
+    "discharge overtemperature",
+    "discharge undertemperature",
+    "cell undervoltage",
+    "short circuit",
+    "pack undervoltage",
+    "discharging stopped",
+    "",
+    "discharge overcurrent warning",
+    "discharge overtemperature warning",
+    "discharge undertemperature warning",
+    "cell undervoltage warning",
+    "pack undervoltage warning",
+    "MOSFET overtemperature warning",
+    "MOSFET overtemperature",
+    "pre-discharge MOSFET on",
+)
 PROTECTION = (                 # JBD 0x03 protection bits, bit 0 first
     "cell overvoltage",
     "cell undervoltage",
@@ -152,6 +213,95 @@ class JbdFramer:
                 del self.buf[:1]           # not a frame start after all: look for the next DD
 
 
+class EcoFramer:
+    """Eco-Worthy BMC answers as they arrive -> whole frames AA cmd len data(len) checksum(2, the
+    little-endian sum of cmd, len and data) with a good checksum"""
+
+    def __init__(self):
+        self.buf = bytearray()
+
+    def feed(self, data):
+        self.buf += data
+        out = []
+        while True:
+            i = self.buf.find(b"\xaa")
+            if i < 0:
+                self.buf.clear()
+                return out
+            del self.buf[:i]
+            if len(self.buf) < 3:
+                return out
+            n = 3 + self.buf[2] + 2
+            if len(self.buf) < n:
+                return out
+            f = bytes(self.buf[:n])
+            if sum(f[1:n - 2]) & 0xFFFF == int.from_bytes(f[n - 2:n], "little"):
+                out.append(f)
+                del self.buf[:n]
+            else:
+                del self.buf[:1]
+
+
+def le(b, i, n, signed=False):
+    return int.from_bytes(b[i:i + n], "little", signed=signed)
+
+
+def eco_data(frame, cmd, least):
+    d = frame[3:3 + frame[2]]
+    if frame[1] != cmd or len(d) < least:
+        raise ValueError(f"not a whole 0x{cmd:02x} answer")
+    return d
+
+
+def eco_battery(frame):
+    """an Eco-Worthy BMC 0x21 answer -> its fields: mV, signed mA (+ charging), %, mAh, u16
+    cycles, then signed whole-degree temperatures (four cell sensors, the MOSFETs, ambient)"""
+    d = eco_data(frame, 0x21, 20)
+    t = [int.from_bytes(d[i:i + 1], "little", signed=True) for i in range(20, min(len(d), 26))]
+    return {
+        "voltage_v": le(d, 0, 4) / 1000,
+        "current_a": le(d, 4, 4, True) / 1000,
+        "soc_pct": d[8],
+        "health_pct": d[9],
+        "remaining_ah": le(d, 10, 4) / 1000,
+        "full_ah": le(d, 14, 4) / 1000,
+        "cycles": le(d, 18, 2),
+        "temps_c": t[:4],
+        "mosfet_c": t[4] if len(t) > 4 else None,
+        "ambient_c": t[5] if len(t) > 5 else None,
+    }
+
+
+def eco_status(frame):
+    """an Eco-Worthy BMC 0x20 answer -> MOSFETs, heater, alarms, balancing, uptime"""
+    d = eco_data(frame, 0x20, 14)
+    st = le(d, 4, 4)
+    return {
+        "uptime": "%dd %02d:%02d" % (le(d, 0, 2), d[2], d[3]),
+        "status": f"{st:08x}",
+        "charge_fet": bool(st >> 7 & 1),
+        "heater": bool(st >> 15 & 1),
+        "discharge_fet": bool(st >> 23 & 1),
+        "alarms": [n for b, n in enumerate(ECO_STATUS) if n and st >> b & 1],
+        "balancing": f"{le(d, 8, 3):06x}",
+        "disconnected": f"{le(d, 11, 3):06x}",
+    }
+
+
+def eco_cells(frame):
+    d = eco_data(frame, 0x22, 2)
+    return [le(d, i, 2) / 1000 for i in range(0, len(d) - 1, 2) if le(d, i, 2)]
+
+
+def eco_pack(frame):
+    d = eco_data(frame, 0x40, 14)
+    return {"rated_ah": le(d, 8, 4) / 1000, "cells": d[12], "chemistry": {1: "LiFePO4"}.get(d[13], d[13])}
+
+
+def eco_text(frame):
+    return frame[3:3 + frame[2]].rstrip(b"\x00").decode("ascii", "replace")
+
+
 def jbd_basic(frame):
     """a JBD 0x03 answer -> its fields (units in the names). Positions are in the data, which
     starts at frame[4]; a set bit 7 in the first temperature-control byte would mean current and
@@ -223,12 +373,13 @@ async def session(backend, o, log, now=time.monotonic, sleep=asyncio.sleep):
                                                  "text": text_of(v)})
                         except Exception as e:     # an encrypted characteristic answers with an error
                             res["reads"].append({"char": ch["uuid"], "handle": ch["handle"], "error": mask(repr(e))})
-            framer, frames = JbdFramer(), []
+            framer, frames, eframer, eframes = JbdFramer(), [], EcoFramer(), []
 
             def note(uuid, handle, data):
                 data = bytes(data)
                 res["notifications"].append({"utc": utc(), "char": uuid, "handle": handle, "hex": data.hex()})
                 frames.extend(framer.feed(data))
+                eframes.extend(eframer.feed(data))
 
             for s in res["gatt"]:
                 for ch in s["chars"]:
@@ -242,6 +393,10 @@ async def session(backend, o, log, now=time.monotonic, sleep=asyncio.sleep):
                 await sleep(o.listen)
             res["unasked"] = len(res["notifications"])
             jbd = c.jbd_chars()
+            eco = None if jbd else c.eco_chars()
+            if eco:
+                res["protocol"], res["eco"] = "eco", []
+                await eco_session(c, eco, o, res, eframes, log, now, sleep)
             if jbd:
                 res["protocol"] = "jbd"
                 frames.clear()
@@ -294,10 +449,63 @@ async def session(backend, o, log, now=time.monotonic, sleep=asyncio.sleep):
     elif res["protocol"] == "jbd":
         ok = sum(1 for e in res["jbd"] if e["cmd"] == 3 and "basic" in e)
         res["pass"], res["why"] = True, f"JBD BMS, state of charge {res['soc']} % ({ok} of {o.reads} reads answered)"
+    elif res["protocol"] == "eco" and res["soc"] is None:
+        res["pass"], res["why"] = False, "the Eco-Worthy BMC service is there but no battery answer came"
+    elif res["protocol"] == "eco":
+        ok = sum(1 for e in res["eco"] if e["cmd"] == 0x21 and "battery" in e)
+        res["pass"], res["why"] = True, (f"Eco-Worthy BMC BMS, state of charge {res['soc']} % ({ok} of {o.reads} "
+                                         "reads answered)")
     else:
-        res["pass"], res["why"] = True, (f"no JBD service: {len(res['gatt'])} services written down, "
+        res["pass"], res["why"] = True, (f"no JBD or Eco-Worthy service: {len(res['gatt'])} services written down, "
                                          f"{res['unasked']} notifications unasked")
     return res
+
+
+async def eco_session(c, ch, o, res, frames, log, now, sleep):
+    """an Eco-Worthy BMC battery: handshake, model, firmware and pack once, then the battery and
+    status answers o.reads times o.every apart, then the cell voltages"""
+    plan = [0x00, 0x11, 0xF5, 0x40]
+    for k in range(o.reads):
+        plan += [("wait",)] if k else []
+        plan += [0x21, 0x20]
+    plan += [0x22]
+    decode = {0x11: ("model", eco_text), 0xF5: ("firmware", eco_text), 0x40: ("pack", eco_pack),
+              0x20: ("status", eco_status), 0x21: ("battery", eco_battery), 0x22: ("cells_v", eco_cells)}
+    frames.clear()
+    for cmd in plan:
+        if cmd == ("wait",):
+            await sleep(o.every)
+            continue
+        await c.write(ch, ECO_READS[cmd])
+        t_end = now() + ANSWER_S
+        while not any(f[1] == cmd for f in frames) and now() < t_end:
+            await sleep(0.05)
+        got = [f for f in frames if f[1] == cmd]
+        frames.clear()
+        if not got:
+            res["eco"].append({"utc": utc(), "cmd": cmd, "answer": None})
+            log(f"ECO 0x{cmd:02x}: no answer in {ANSWER_S:g} s")
+            continue
+        e = {"utc": utc(), "cmd": cmd, "hex": got[0].hex()}
+        if cmd in decode:
+            key, fn = decode[cmd]
+            try:
+                e[key] = v = fn(got[0])
+            except ValueError as x:
+                e["error"] = str(x)
+            else:
+                if cmd == 0x21:
+                    res["soc"] = v["soc_pct"]
+                    log(f"ECO battery: {v['soc_pct']} % {v['voltage_v']:.3f} V {v['current_a']:+.3f} A "
+                        f"{v['remaining_ah']:.2f}/{v['full_ah']:.2f} Ah health {v['health_pct']} % "
+                        f"cycles {v['cycles']} temps {v['temps_c']} mos {v['mosfet_c']} amb {v['ambient_c']}")
+                elif cmd == 0x20:
+                    log(f"ECO status: charge FET {'on' if v['charge_fet'] else 'OFF'}, discharge FET "
+                        f"{'on' if v['discharge_fet'] else 'OFF'}, alarms {v['alarms'] or 'none'}, "
+                        f"balancing {v['balancing']}, up {v['uptime']}")
+                else:
+                    log(f"ECO {key}: {v}")
+        res["eco"].append(e)
 
 
 class Bluez:
@@ -383,8 +591,16 @@ class Bluez:
                             return chars[tx]
                 return None
 
+            def eco_chars(self):
+                svc, rx, tx = ECO_SERVICE
+                for s in self.c.services:
+                    chars = {short(ch.uuid): ch for ch in s.characteristics}
+                    if short(s.uuid) == svc and rx in chars and tx in chars:
+                        return chars[tx]
+                return None
+
             async def write(self, ch, data):
-                assert data in READS.values()
+                assert data in WRITES
                 await self.c.write_gatt_char(ch, data, response="write-without-response" not in ch.properties)
 
         async with BleakClient(dev, timeout=20) as c:
@@ -439,6 +655,25 @@ def main_read(o, backend=None):
     return 0 if res["pass"] else 1
 
 
+def eco_answer(cmd, data):
+    """an Eco-Worthy BMC answer frame, as a battery sends it"""
+    body = bytes([cmd, len(data)]) + bytes(data)
+    return b"\xaa" + body + (sum(body) & 0xFFFF).to_bytes(2, "little")
+
+
+def sample_eco_battery(soc=42):
+    """a 4-cell 150 Ah pack: 13.130 V, -1.150 A, 63.460 of 150.000 Ah, health 100 %, 3 cycles,
+    cells 21/20/20/20 C, MOSFETs 24 C, ambient -3 C"""
+    d = (13130).to_bytes(4, "little") + (-1150).to_bytes(4, "little", signed=True) + bytes([soc, 100])
+    d += (63460).to_bytes(4, "little") + (150000).to_bytes(4, "little") + (3).to_bytes(2, "little")
+    d += bytes([21, 20, 20, 20, 24, (-3) & 0xFF])
+    return eco_answer(0x21, d)
+
+
+def sample_eco_status(bits=(1 << 7) | (1 << 23)):
+    return eco_answer(0x20, (0).to_bytes(2, "little") + bytes([5, 9]) + bits.to_bytes(4, "little") + bytes(7))
+
+
 def jbd_answer(cmd, data):
     """a JBD answer frame, as a battery sends it"""
     body = bytes([0, len(data)]) + bytes(data)
@@ -460,8 +695,8 @@ class StandIn:
     """a JBD battery: it answers each read request, each answer cut in two notifications; silent
     makes it a battery with no JBD service, never one that never advertises"""
 
-    def __init__(self, never=False, silent=False, soc=80):
-        self.never, self.silent, self.soc = never, silent, soc
+    def __init__(self, never=False, silent=False, soc=80, eco=False):
+        self.never, self.silent, self.soc, self.eco = never, silent, soc, eco
         self.forgot, self.writes = 0, []
 
     def forget(self):
@@ -482,6 +717,10 @@ class StandIn:
                 self.cbs = {}
 
             def gatt(self):
+                if outer.eco:
+                    return [{"uuid": "0001", "handle": 10, "chars": [
+                        {"uuid": "0002", "handle": 11, "props": ["write"], "descriptors": []},
+                        {"uuid": "0003", "handle": 13, "props": ["notify"], "descriptors": ["2902"]}]}]
                 if outer.silent:
                     return [{"uuid": "180a", "handle": 1, "chars": [
                         {"uuid": "2a29", "handle": 2, "props": ["read"], "descriptors": []}]}]
@@ -497,11 +736,23 @@ class StandIn:
                 self.cbs[handle] = cb
 
             def jbd_chars(self):
-                return None if outer.silent else "ff02"
+                return None if outer.silent or outer.eco else "ff02"
+
+            def eco_chars(self):
+                return "0002" if outer.eco else None
 
             async def write(self, ch, data):
-                assert data in READS.values()
+                assert data in WRITES
                 outer.writes.append(data)
+                if outer.eco:
+                    f = {0x00: eco_answer(0, b""), 0x11: eco_answer(0x11, b"BMC-04S001"),
+                         0xF5: eco_answer(0xF5, b"V02" + bytes(9)),
+                         0x40: eco_answer(0x40, bytes(8) + (150000).to_bytes(4, "little") + bytes([4, 1, 1, 0])),
+                         0x20: sample_eco_status(), 0x21: sample_eco_battery(outer.soc),
+                         0x22: eco_answer(0x22, b"\xd1\x0c\xdb\x0c\xd4\x0c\xd0\x0c" + bytes(40))}[data[1]]
+                    self.cbs[13](f[:20])
+                    self.cbs[13](f[20:])
+                    return
                 cmd = data[2]
                 f = {3: sample_basic(outer.soc), 4: jbd_answer(4, b"\x0d\x05\x0d\x07\x0d\x06\x0d\x04"),
                      5: jbd_answer(5, b"ECO-150AH")}[cmd]
@@ -532,6 +783,14 @@ def selftest():
     bad = bytearray(raw)
     bad[10] ^= 1
     check("framer drops a bad checksum", JbdFramer().feed(bytes(bad)) == [])
+    check("Eco-Worthy read request for 0x21 is AA 21 00 21 00", ECO_READS[0x21].hex() == "aa21002100")
+    e = eco_battery(sample_eco_battery())
+    check("Eco-Worthy battery answer decodes", (e["soc_pct"], e["voltage_v"], e["current_a"], e["full_ah"],
+                                                 e["temps_c"], e["ambient_c"]) == (42, 13.13, -1.15, 150.0,
+                                                                                   [21, 20, 20, 20], -3))
+    ef = EcoFramer()
+    raw = sample_eco_battery()
+    check("Eco-Worthy framer joins pieces", ef.feed(b"\x00" + raw[:7]) == [] and ef.feed(raw[7:]) == [raw])
     check("every battery has its address hash", set(ADDR_SHA256) == set(NAMES) and
           all(len(h) == 64 for h in ADDR_SHA256.values()))
     tmp = tempfile.mkdtemp()
@@ -539,13 +798,14 @@ def selftest():
     for what, si, rc, want in (
         ("a JBD battery passes with its charge", StandIn(soc=37), 0, 37),
         ("a battery with no JBD service passes with its table", StandIn(silent=True), 0, None),
+        ("an Eco-Worthy BMC battery passes with its charge", StandIn(eco=True, soc=42), 0, 42),
         ("a battery that never advertises fails", StandIn(never=True), 1, None),
     ):
         o = options(["read", out, "--name", NAMES[0], "--listen", "0", "--reads", "2", "--every", "1"])
         r = main_read(o, si)
         res = json.load(open(out))
         check(what, r == rc and res["soc"] == want and si.forgot >= 1)
-        check(what + ": only read requests written", all(w in READS.values() for w in si.writes))
+        check(what + ": only read requests written", all(w in WRITES for w in si.writes))
     print("selftest " + ("passed" if ok else "FAILED"))
     return 0 if ok else 1
 
