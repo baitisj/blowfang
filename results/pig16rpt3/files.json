@@ -1,0 +1,38 @@
+[
+ {
+  "name": "rpt-g2a.json",
+  "bytes": 258,
+  "sha256": "13d81627cc1ec4a6d4b4326f32e62f83d1471a3f770398d2e42ae51ffa844a9b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16rpt3/rpt-g2a.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "e5003efb7cda1f92c5453ddb53e4394d0487e26c05d164ebc86bca892d5e4141",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16rpt3/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1183,
+  "sha256": "84f75651aa24f582e3497104f32a896b7ca8510d4b79d2a6d62f3ccab0d16701",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16rpt3/mini-system.out"
+ },
+ {
+  "name": "rpt-g2a.wav.json",
+  "bytes": 3695,
+  "sha256": "2d53b230eb979c7c303cf01aababe6c88953b7363d1519083743824ce28a74ba",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16rpt3/rpt-g2a.wav.json"
+ },
+ {
+  "name": "rpt-g2a.wav",
+  "bytes": 800044,
+  "sha256": "20e54bbf7975023c945b5108c3e388ec4737df20b693ff4f1a01b81358a86691",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16rpt3/rpt-g2a.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
