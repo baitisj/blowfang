@@ -221,3 +221,24 @@ So the whole sending side works: the repeater opens on the Mini's PL and relays 
 of a slow packet as one decodable packet. The repeater adds about 1 kHz of deviation, so the
 default tone level is now 0x2A (about 2.6 kHz direct, 3.5 kHz relayed) to stay clear of the
 repeater's limiter. The relayed 2 m output carries no PL; the K6 receiver does not need it.
+
+## Bench: the whole chain into the K6 (2026-12-16)
+
+The K6 ran `pig16rx` (slow profile, 145.750 MHz) from the bench runner while the sends came in.
+
+- **Pluto straight into the K6** (`pig16k6g3`, one slow packet a gain, the Pluto's 2 m level at
+  the K6 about gain - 48 dBm): decoded at gains -30 and -36 (about -78 and -84 dBm), missed -40,
+  -42 and -44 (about -88 dBm and below, at the K6's 2 m noise floor of -86..-88 dBm that evening).
+- **Mini -> repeater -> K6**, the K6's antenna on (`pig16k6g3`): the Pluto beside it decoded the
+  relayed packet (Es/N0 22.6 dB), but the K6 logged one failed try and then **froze hard**: no
+  more lines, its run never ended, and only pulling the battery brought it back. The relay reaches
+  the K6 at about -2 dBm from the repeater 15 ft away (SITE-SPECIFIC).
+- **The same, the K6's antenna off** (`pig16k6h`): the K6 decoded "AG7EW PIG16 MINI RPT K6"
+  9 s after its first try and ended its run normally. The whole chain works.
+
+The freeze is not understood yet. The receiver core decodes strong, clipped and gapped copies of
+the same transmission on the host under AddressSanitizer and UBSan, with the Mini's clock off by
+up to 0.5 %; the module's deepest stack is about 1.3 KB of its 2.9 KB; and `chirpcap`, which sets
+the chip and samples PA11 the same way, survived the same repeater's relays at -2 dBm (pigdiag1,
+where the Pluto, not the Mini, sent the uplink). Until it is found, keep the K6 away from the
+repeater's antenna (or its antenna off) on the bench.
