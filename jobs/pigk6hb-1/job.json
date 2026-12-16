@@ -1,0 +1,35 @@
+{
+ "id": "pigk6hb-1",
+ "who": "pigstay",
+ "freq_mhz": 440.85,
+ "minutes": 8,
+ "sources_commit": "4e700e4097d5c204edcdf56da5573d2e5325443f",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6",
+   "seconds": 20
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigrx",
+    "PIG_AFSK=1",
+    "PIG_STAY=1"
+   ],
+   "seconds": 120,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig start",
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 25
+  }
+ ]
+}
