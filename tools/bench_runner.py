@@ -5198,9 +5198,13 @@ def resident_path(name="mini-resident.json"):
     return os.path.join(work(), "state", name)
 
 
+SELFTEST_ON = []                   # set while the selftest checks its sample jobs: no resident then
+
+
 def resident_state():
-    """what the last mini.resident step set ({}: never set, off)"""
-    return get_json(resident_path()) or {}
+    """what the last mini.resident step set ({}: never set, off; and in the selftest, whose sample
+    jobs must not turn on what radio happens to be in service)"""
+    return {} if SELFTEST_ON else get_json(resident_path()) or {}
 
 
 def resident_status():
@@ -5357,8 +5361,8 @@ K6_RESIDENT_STEPS = (
 
 
 def k6_resident_state():
-    """what the last k6.resident step set ({}: never set, off)"""
-    return get_json(resident_path("k6-resident.json")) or {}
+    """what the last k6.resident step set ({}: never set, off; none in the selftest)"""
+    return {} if SELFTEST_ON else get_json(resident_path("k6-resident.json")) or {}
 
 
 def k6_resident_status():
@@ -6264,8 +6268,12 @@ def cmd_selftest(a):
     if key is None:
         os.environ["BLOWFANG_KEY"] = os.path.join(stage, "k")
         open(os.environ["BLOWFANG_KEY"], "w").write(k.hex() + "\n")
-    for name, job, want in sample_jobs(stage, co, k):
-        probs = check_job(job)
+    SELFTEST_ON.append(True)          # 12-15: the Mini in service failed 5 samples, and no update installed
+    try:
+        samples = [(name, job, want, check_job(job)) for name, job, want in sample_jobs(stage, co, k)]
+    finally:
+        SELFTEST_ON.clear()
+    for name, job, want, probs in samples:
         ok = (not probs) == want
         bad += not ok
         say(ok, f"{'runs' if want else 'refused'}: {name}" + ("" if ok else f"  -> got {probs or 'no problems'}"))

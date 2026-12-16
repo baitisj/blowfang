@@ -2551,6 +2551,21 @@ def test_k6_resident_step_checked(work):
         assert br.check_job(job("r", steps=[bad], freq_mhz="bench")), bad
 
 
+def test_selftest_samples_ignore_the_residents(work):
+    """12-15: with the Mini in service, five Mini sample jobs (by another who) were refused, the
+    selftest failed, and the runner installed no update; the samples are checked as if none were"""
+    br.put_json(br.resident_path(), {"on": True, "who": "pigstay", "name": "PigAlarm relay"})
+    br.put_json(br.resident_path("k6-resident.json"), {"on": True, "who": "pigstay", "name": "PigAlarm receiver"})
+    mini = job("m", steps=[{"do": "mini.system", "ask": "id"}], who="pig16")
+    assert "in service" in problems(mini)
+    br.SELFTEST_ON.append(True)
+    try:
+        assert br.check_job(mini) == []
+    finally:
+        br.SELFTEST_ON.clear()
+    assert br.resident_state()["on"] and br.k6_resident_state()["on"]
+
+
 def test_k6_resident_guards_and_restores(work, monkeypatch):
     ran = []
 
