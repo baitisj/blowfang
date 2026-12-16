@@ -1,0 +1,73 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=84644541 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -100,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "095",
+ "mod": "2",
+ "mon": "0",
+ "ms": "84644541",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module cd-t150.m5u: 2216 bytes, serial 6B21D7DB, 26 lines
+   running, serial 6B21D7DB
+   module 00:14:29.197: cdm start hz=440850000 pa=1 bat=741 most=180
+   module 00:14:29.297: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+   module 00:14:31.401: cdm prime r07=0000 r08=0000 r51=0000
+   module 00:14:31.401: cdm seg o=1 name=tog t=2082
+   module 00:14:36.410: cdm seg o=1 name=home t=7082
+   module 00:14:38.714: cdm end rc=0 ms=9402
+MODULE END 00000000 (6 lines of its own, 19.2 s with the upload)
+module cd-t200.m5u: 2216 bytes, serial 6B21D80E, 26 lines
+   running, serial 6B21D80E
+   module 00:15:19.937: cdm start hz=440850000 pa=1 bat=740 most=180
+   module 00:15:20.037: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+   module 00:15:22.141: cdm prime r07=0000 r08=0000 r51=0000
+   module 00:15:22.141: cdm seg o=1 name=tog t=2082
+   module 00:15:27.149: cdm seg o=1 name=home t=7080
+   module 00:15:29.453: cdm end rc=0 ms=9400
+MODULE END 00000000 (6 lines of its own, 19.0 s with the upload)
+module cd-t250.m5u: 2216 bytes, serial 6B21D841, 26 lines
+   running, serial 6B21D841
+   module 00:16:10.676: cdm start hz=440850000 pa=1 bat=740 most=180
+   module 00:16:10.776: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+   module 00:16:12.880: cdm prime r07=0000 r08=0000 r51=0000
+   module 00:16:12.880: cdm seg o=1 name=tog t=2082
+   module 00:16:17.888: cdm seg o=1 name=home t=7080
+   module 00:16:20.192: cdm end rc=0 ms=9399
+MODULE END 00000000 (6 lines of its own, 19.0 s with the upload)
+module cv-7F.m5u: 2120 bytes, serial 6B21D873, 25 lines
+   running, serial 6B21D873
+   module 00:17:01.348: cdm start hz=440850000 pa=1 bat=741 most=180
+   module 00:17:01.548: cdm key o=1 rc=0 r40=350a r51=0000 r52=028f
+   module 00:17:03.652: cdm prime r07=0000 r08=0000 r51=0000
+   module 00:17:03.652: cdm seg o=1 name=one t=2082
+   module 00:17:06.156: cdm seg o=1 name=two t=4580
+   module 00:17:08.661: cdm seg o=1 name=home t=7080
+   module 00:17:10.965: cdm end rc=0 ms=9400
+MODULE END 00000000 (7 lines of its own, 19.1 s with the upload)

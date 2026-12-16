@@ -1,12 +1,202 @@
 {
  "id": "mini-cdcurve3",
- "status": "running",
- "since": "2026-12-16T00:14:10Z",
+ "who": "mini-ssb",
+ "started": "2026-12-16T00:14:13Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-16T00:14:13Z",
+   "ended": "2026-12-16T00:14:13Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-16T00:14:13Z",
+   "ended": "2026-12-16T00:14:15Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-16T00:14:15Z",
+   "ended": "2026-12-16T00:14:19Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-16T00:14:19Z",
+   "ended": "2026-12-16T00:14:38Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-16T00:14:38Z",
+   "ended": "2026-12-16T00:14:58Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-16T00:14:58Z",
+   "ended": "2026-12-16T00:14:59Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-16T00:14:59Z",
+   "ended": "2026-12-16T00:15:04Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-16T00:15:04Z",
+   "ended": "2026-12-16T00:15:06Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-16T00:15:06Z",
+   "ended": "2026-12-16T00:15:10Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "mini.system",
+   "started": "2026-12-16T00:15:10Z",
+   "ended": "2026-12-16T00:15:29Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-16T00:15:29Z",
+   "ended": "2026-12-16T00:15:49Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "pluto",
+   "started": "2026-12-16T00:15:49Z",
+   "ended": "2026-12-16T00:15:50Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "pluto",
+   "started": "2026-12-16T00:15:50Z",
+   "ended": "2026-12-16T00:15:55Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "pluto",
+   "started": "2026-12-16T00:15:55Z",
+   "ended": "2026-12-16T00:15:57Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "wait",
+   "started": "2026-12-16T00:15:57Z",
+   "ended": "2026-12-16T00:16:01Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "mini.system",
+   "started": "2026-12-16T00:16:01Z",
+   "ended": "2026-12-16T00:16:20Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "wait",
+   "started": "2026-12-16T00:16:20Z",
+   "ended": "2026-12-16T00:16:40Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "pluto",
+   "started": "2026-12-16T00:16:40Z",
+   "ended": "2026-12-16T00:16:41Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "pluto",
+   "started": "2026-12-16T00:16:41Z",
+   "ended": "2026-12-16T00:16:45Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "pluto",
+   "started": "2026-12-16T00:16:45Z",
+   "ended": "2026-12-16T00:16:47Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "wait",
+   "started": "2026-12-16T00:16:47Z",
+   "ended": "2026-12-16T00:16:51Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "mini.system",
+   "started": "2026-12-16T00:16:51Z",
+   "ended": "2026-12-16T00:17:11Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "wait",
+   "started": "2026-12-16T00:17:11Z",
+   "ended": "2026-12-16T00:17:31Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "pluto",
+   "started": "2026-12-16T00:17:31Z",
+   "ended": "2026-12-16T00:17:32Z",
+   "rc": 0
+  },
+  {
+   "n": 25,
+   "do": "pluto",
+   "started": "2026-12-16T00:17:32Z",
+   "ended": "2026-12-16T00:17:36Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-e86e57fccf44",
+ "head": "e86e57fccf4478a292afe76fc816d8831aa15b8d",
+ "ended": "2026-12-16T00:17:36Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f0c780628cfacd24fba9b9d5e8c183b263daca86",
   "path": "jobs/mini-cdcurve3"
  },
  "runner_commit": "e86e57fccf4478a292afe76fc816d8831aa15b8d",
- "updated": "2026-12-16T00:14:10Z"
+ "updated": "2026-12-16T00:17:37Z"
 }
