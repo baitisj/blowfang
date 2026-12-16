@@ -46,9 +46,9 @@
  "saver": {
   "on": true,
   "idle_min": 10,
-  "running": false,
-  "last": "busy",
-  "since": "2026-12-16T04:41:15Z"
+  "running": true,
+  "last": "started",
+  "since": "2026-12-16T05:08:57Z"
  },
  "resident": {
   "on": false,
@@ -60,5 +60,5 @@
   "since": "2026-12-16T04:08:24Z"
  },
  "k6_resident": null,
- "updated": "2026-12-16T05:08:37Z"
+ "updated": "2026-12-16T05:09:02Z"
 }
