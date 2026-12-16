@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "pig16rpt2",
+  "who": "pigalarm",
+  "since": "2026-12-16T00:46:43Z"
+ },
  "waiting": [
-  {
-   "id": "pig16rpt2",
-   "who": "pigalarm",
-   "not_before": null
-  },
   {
    "id": "pig16rpt3",
    "who": "pigalarm",
@@ -61,5 +60,5 @@
   "last": "busy",
   "since": "2026-12-16T00:41:46Z"
  },
- "updated": "2026-12-16T00:46:42Z"
+ "updated": "2026-12-16T00:46:43Z"
 }
