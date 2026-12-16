@@ -1,0 +1,71 @@
+REPORT (try 1): BFSY 11 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=148720 wd=1C mod=0 key=FF ptt=0 lcdfault=0 bat=712 mv=7743 cal=1 nor=C46015 pam=B4 icrc=EEF1
+{
+ "bat": "712",
+ "batt_mv": 7743,
+ "batt_n8": 178,
+ "batt_raw": 712,
+ "bop": "225",
+ "build": 11,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -119,
+ "hz": "440850000",
+ "icrc": "EEF1",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06E",
+ "mod": "0",
+ "mon": "0",
+ "ms": "148720",
+ "mv": "7743",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module envprobe.m5u: 3296 bytes, serial 6B224360, 37 lines
+   running, serial 6B224360
+   module 07:53:22.835: env start hz=440850000 pa=180 bat=712
+   module 07:53:22.935: env key o=1 rc=0 r36=b4d7
+   module 07:53:25.038: env w o=1 rc=0 r36=b4d7
+   module 07:53:25.139: env step o=1 t=2081 b=0
+   module 07:53:25.239: env step o=1 t=2260 b=1
+   module 07:53:25.439: env step o=1 t=2440 b=2
+   module 07:53:25.640: env step o=1 t=2620 b=4
+   module 07:53:25.740: env step o=1 t=2800 b=8
+   module 07:53:25.940: env step o=1 t=2980 b=16
+   module 07:53:26.141: env step o=1 t=3160 b=24
+   module 07:53:26.341: env step o=1 t=3340 b=32
+   module 07:53:26.541: env step o=1 t=3520 b=48
+   module 07:53:26.642: env step o=1 t=3700 b=64
+   module 07:53:26.842: env step o=1 t=3880 b=96
+   module 07:53:27.042: env step o=1 t=4060 b=128
+   module 07:53:27.243: env step o=1 t=4240 b=160
+   module 07:53:27.443: env step o=1 t=4420 b=180
+   module 07:53:28.245: env tog o=1 t=4600 hz=100 n=121 late=0
+   module 07:53:28.846: env tog o=1 t=5200 hz=300 n=376 late=0
+   module 07:53:29.447: env tog o=1 t=5801 hz=1000 n=1200 late=0
+   module 07:53:33.053: env key o=2 rc=0 r36=b4d7
+   module 07:53:35.157: env w o=2 rc=0 r36=b4d7
+   module 07:53:35.758: env step o=2 t=2680 b=0
+   module 07:53:35.958: env step o=2 t=2860 b=8
+   module 07:53:36.159: env step o=2 t=3040 b=32
+   module 07:53:36.259: env step o=2 t=3220 b=64
+   module 07:53:36.459: env step o=2 t=3400 b=128
+   module 07:53:36.659: env step o=2 t=3580 b=160
+   module 07:53:36.860: env step o=2 t=3760 b=180
+   module 07:53:37.661: env tog o=2 t=3940 hz=300 n=376 late=0
+   module 07:53:38.262: env tog o=2 t=4541 hz=1000 n=1201 late=0
+   module 07:53:40.466: env end rc=0 ms=7362
+MODULE END 00000000 (32 lines of its own, 36.0 s with the upload)

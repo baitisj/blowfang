@@ -1,0 +1,95 @@
+2026-12-16T07:53:00Z job mini-env1 by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94 at 06f339e2ad943e5f4c8707f5932c3fd5c14d0599
+2026-12-16T07:53:00Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-16T07:53:00Z   REPORT (try 1): BFSY 11 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=148720 wd=1C mod=0 key=FF ptt=0 lcdfault=0 bat=712 mv=7743 cal=1 nor=C46015 pam=B4 icrc=EEF1
+2026-12-16T07:53:00Z   {
+2026-12-16T07:53:00Z    "bat": "712",
+2026-12-16T07:53:00Z    "batt_mv": 7743,
+2026-12-16T07:53:00Z    "batt_n8": 178,
+2026-12-16T07:53:00Z    "batt_raw": 712,
+2026-12-16T07:53:00Z    "bop": "225",
+2026-12-16T07:53:00Z    "build": 11,
+2026-12-16T07:53:00Z    "bus": "09",
+2026-12-16T07:53:00Z    "cal": "1",
+2026-12-16T07:53:00Z    "dbm_est": -119,
+2026-12-16T07:53:00Z    "hz": "440850000",
+2026-12-16T07:53:00Z    "icrc": "EEF1",
+2026-12-16T07:53:00Z    "key": "FF",
+2026-12-16T07:53:00Z    "keys": "none",
+2026-12-16T07:53:00Z    "lcdfault": "0",
+2026-12-16T07:53:00Z    "lv": "06E",
+2026-12-16T07:53:00Z    "mod": "0",
+2026-12-16T07:53:00Z    "mon": "0",
+2026-12-16T07:53:00Z    "ms": "148720",
+2026-12-16T07:53:00Z    "mv": "7743",
+2026-12-16T07:53:00Z    "nor": "C46015",
+2026-12-16T07:53:00Z    "pa_most": 180,
+2026-12-16T07:53:00Z    "pam": "B4",
+2026-12-16T07:53:00Z    "ptt": "0",
+2026-12-16T07:53:00Z    "r30": "BFF1",
+2026-12-16T07:53:00Z    "rf": "4829",
+2026-12-16T07:53:00Z    "rf_chip_ok": true,
+2026-12-16T07:53:00Z    "spi": "41BB07FF",
+2026-12-16T07:53:00Z    "spi_id": "83760F",
+2026-12-16T07:53:00Z    "sq": "0",
+2026-12-16T07:53:00Z    "tkf": "0",
+2026-12-16T07:53:00Z    "tune": "1",
+2026-12-16T07:53:00Z    "tx_power_ok": 1,
+2026-12-16T07:53:00Z    "wd": "1C"
+2026-12-16T07:53:00Z   }
+2026-12-16T07:53:00Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 11 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=148720 wd=1C mod=0 key=FF ptt=0 lcdfault=0 bat=712 mv=7743 cal=1 nor=C46015 pam=B4 icrc=EEF1
+2026-12-16T07:53:00Z step 1 (mini.system) rc=0
+2026-12-16T07:53:00Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-env1/env.cf32 --hz 440845000 --seconds 120 --gain 20
+2026-12-16T07:53:02Z step 2 (pluto) rc=0
+2026-12-16T07:53:04Z step 3 (wait) rc=0
+2026-12-16T07:53:04Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-env1/envprobe.m5u 40
+2026-12-16T07:53:40Z   module envprobe.m5u: 3296 bytes, serial 6B224360, 37 lines
+2026-12-16T07:53:40Z      running, serial 6B224360
+2026-12-16T07:53:40Z      module 07:53:22.835: env start hz=440850000 pa=180 bat=712
+2026-12-16T07:53:40Z      module 07:53:22.935: env key o=1 rc=0 r36=b4d7
+2026-12-16T07:53:40Z      module 07:53:25.038: env w o=1 rc=0 r36=b4d7
+2026-12-16T07:53:40Z      module 07:53:25.139: env step o=1 t=2081 b=0
+2026-12-16T07:53:40Z      module 07:53:25.239: env step o=1 t=2260 b=1
+2026-12-16T07:53:40Z      module 07:53:25.439: env step o=1 t=2440 b=2
+2026-12-16T07:53:40Z      module 07:53:25.640: env step o=1 t=2620 b=4
+2026-12-16T07:53:40Z      module 07:53:25.740: env step o=1 t=2800 b=8
+2026-12-16T07:53:40Z      module 07:53:25.940: env step o=1 t=2980 b=16
+2026-12-16T07:53:40Z      module 07:53:26.141: env step o=1 t=3160 b=24
+2026-12-16T07:53:40Z      module 07:53:26.341: env step o=1 t=3340 b=32
+2026-12-16T07:53:40Z      module 07:53:26.541: env step o=1 t=3520 b=48
+2026-12-16T07:53:40Z      module 07:53:26.642: env step o=1 t=3700 b=64
+2026-12-16T07:53:40Z      module 07:53:26.842: env step o=1 t=3880 b=96
+2026-12-16T07:53:40Z      module 07:53:27.042: env step o=1 t=4060 b=128
+2026-12-16T07:53:40Z      module 07:53:27.243: env step o=1 t=4240 b=160
+2026-12-16T07:53:40Z      module 07:53:27.443: env step o=1 t=4420 b=180
+2026-12-16T07:53:40Z      module 07:53:28.245: env tog o=1 t=4600 hz=100 n=121 late=0
+2026-12-16T07:53:40Z      module 07:53:28.846: env tog o=1 t=5200 hz=300 n=376 late=0
+2026-12-16T07:53:40Z      module 07:53:29.447: env tog o=1 t=5801 hz=1000 n=1200 late=0
+2026-12-16T07:53:40Z      module 07:53:33.053: env key o=2 rc=0 r36=b4d7
+2026-12-16T07:53:40Z      module 07:53:35.157: env w o=2 rc=0 r36=b4d7
+2026-12-16T07:53:40Z      module 07:53:35.758: env step o=2 t=2680 b=0
+2026-12-16T07:53:40Z      module 07:53:35.958: env step o=2 t=2860 b=8
+2026-12-16T07:53:40Z      module 07:53:36.159: env step o=2 t=3040 b=32
+2026-12-16T07:53:40Z      module 07:53:36.259: env step o=2 t=3220 b=64
+2026-12-16T07:53:40Z      module 07:53:36.459: env step o=2 t=3400 b=128
+2026-12-16T07:53:40Z      module 07:53:36.659: env step o=2 t=3580 b=160
+2026-12-16T07:53:40Z      module 07:53:36.860: env step o=2 t=3760 b=180
+2026-12-16T07:53:40Z      module 07:53:37.661: env tog o=2 t=3940 hz=300 n=376 late=0
+2026-12-16T07:53:40Z      module 07:53:38.262: env tog o=2 t=4541 hz=1000 n=1201 late=0
+2026-12-16T07:53:40Z      module 07:53:40.466: env end rc=0 ms=7362
+2026-12-16T07:53:40Z   MODULE END 00000000 (32 lines of its own, 36.0 s with the upload)
+2026-12-16T07:53:40Z step 4 (mini.system) rc=0
+2026-12-16T07:54:40Z step 5 (wait) rc=0
+2026-12-16T07:54:40Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/mini-env1/env.cf32 /home/baitisj/blowfang-work/runs/queue/mini-env1/env_carrier.json
+Traceback (most recent call last):
+  File "/home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/tools/bench_carrier.py", line 138, in <module>
+    sys.exit(main(sys.argv))
+             ~~~~^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/tools/bench_carrier.py", line 120, in main
+    iq, meta = read_cap(argv[1])
+               ~~~~~~~~^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94/tools/bench_carrier.py", line 41, in read_cap
+    iq = np.fromfile(path, np.complex64)
+FileNotFoundError: [Errno 2] No such file or directory: '/home/baitisj/blowfang-work/runs/queue/mini-env1/env.cf32'
+2026-12-16T07:54:41Z step 6 (decode) rc=1
+2026-12-16T07:54:41Z stopping the job's background pluto still running at its end
+2026-12-16T07:54:41Z job mini-env1 failed: step 6 (decode): exit 1
