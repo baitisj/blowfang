@@ -1,0 +1,69 @@
+{
+ "id": "mini-ft8b",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:ft8.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "75",
+    "--gain",
+    "30"
+   ],
+   "background": true,
+   "timeout": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:cdcss_ft8.m5u",
+   "sha256": "161a8a05736427a1bccc1ad20b566d8a25aa31d6efd828e149ec50b8ed187b65",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 120
+  },
+  {
+   "do": "wait",
+   "seconds": 40
+  },
+  {
+   "do": "decode",
+   "args": [
+    "ft8usb",
+    "run:ft8.cf32",
+    "run:ft8.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:ft8.cf32",
+    "--span",
+    "10000",
+    "--bin",
+    "2"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
