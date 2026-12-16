@@ -1,12 +1,47 @@
 {
  "id": "pig16k6a",
- "status": "running",
- "since": "2026-12-16T02:25:29Z",
+ "who": "pigalarm",
+ "started": "2026-12-16T02:25:56Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-16T02:25:56Z",
+   "ended": "2026-12-16T02:25:58Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-16T02:25:58Z",
+   "ended": "2026-12-16T02:27:58Z",
+   "rc": 1,
+   "why": "no /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16k6a/k6mod.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-ef9679fb92dc",
+ "head": "ef9679fb92dc55031095283b3fd77dae5bc0c22e",
+ "reason": "step 2 (wait): no /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16k6a/k6mod.log",
+ "ended": "2026-12-16T02:27:58Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9282fe241a686713e61abb7fd5ab0c86a2447507",
   "path": "jobs/pig16k6a"
  },
  "runner_commit": "0202e7e4766780f5ca85279c36d2e08a61552253",
- "updated": "2026-12-16T02:25:29Z"
+ "updated": "2026-12-16T02:28:24Z"
 }
