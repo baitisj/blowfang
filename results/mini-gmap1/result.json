@@ -1,12 +1,104 @@
 {
  "id": "mini-gmap1",
- "status": "running",
- "since": "2026-12-16T14:51:35Z",
+ "who": "mini-ssb",
+ "started": "2026-12-16T14:51:37Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-16T14:51:37Z",
+   "ended": "2026-12-16T14:51:38Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-16T14:51:38Z",
+   "ended": "2026-12-16T14:51:40Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-16T14:51:40Z",
+   "ended": "2026-12-16T14:51:42Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-16T14:51:42Z",
+   "ended": "2026-12-16T14:51:56Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-16T14:51:56Z",
+   "ended": "2026-12-16T14:52:15Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-16T14:52:15Z",
+   "ended": "2026-12-16T14:52:33Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mini.system",
+   "started": "2026-12-16T14:52:33Z",
+   "ended": "2026-12-16T14:52:47Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mini.system",
+   "started": "2026-12-16T14:52:47Z",
+   "ended": "2026-12-16T14:53:05Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-16T14:53:05Z",
+   "ended": "2026-12-16T14:55:35Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "decode",
+   "started": "2026-12-16T14:55:35Z",
+   "ended": "2026-12-16T14:55:40Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "mini.system",
+   "started": "2026-12-16T14:55:40Z",
+   "ended": "2026-12-16T14:55:41Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-19862099011e",
+ "head": "19862099011e0d0648c575704104c6d02fb71cd4",
+ "ended": "2026-12-16T14:55:41Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "440586560c8925442874a13ba4c60a5e4c7a16f0",
   "path": "jobs/mini-gmap1"
  },
  "runner_commit": "19862099011e0d0648c575704104c6d02fb71cd4",
- "updated": "2026-12-16T14:51:35Z"
+ "updated": "2026-12-16T14:55:42Z"
 }
