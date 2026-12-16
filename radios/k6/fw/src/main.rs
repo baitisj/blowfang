@@ -464,7 +464,9 @@ fn main() -> ! {
             // screen when it asks; the pager's receiver is off meanwhile
             if app.exploring() {
                 app.poll_pager_keys(&mut cp.SYST);
-                if app.poll_explore(&mut cp.SYST) {
+                // the keypad lock's note came or went (app::keylock): draw it now
+                let note = app::keylock::take_redraw();
+                if app.poll_explore(&mut cp.SYST) | note {
                     ui::draw_pager_only(&mut display, &app);
                 }
                 if power.debounced_off(&mut cp.SYST) {

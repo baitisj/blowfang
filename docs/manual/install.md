@@ -173,6 +173,12 @@ saved stations stay.
 (it asks if you changed something). In an open field digits type, letters go by multi-tap (2 is
 ABC ... 9 is WXYZ), * deletes, UP/DOWN step a tone or an offset.
 
+**The keypad lock**: hold * on its own for 3 seconds, on any screen or while a module runs,
+and the keypad locks (KEYS LOCKED on the top row); hold * 3 seconds again to unlock. While
+locked every key, the side keys too, does nothing, and a key pressed shows how to unlock. PTT
+and the power knob always work, and the radio starts unlocked. Every blowfang radio gets the
+same lock (docs/keylock.md).
+
 **The RAM arena** (EXIT twice, or MENU > ARENA): the radio listens on 440.850 MHz for voice
 messages and modules sent over the air. 5 plays the last message, Side key 1 runs the last
 module again. After a quiet minute it goes back to EXPLORE.
@@ -196,10 +202,10 @@ module again. After a quiet minute it goes back to EXPLORE.
 | 19 | SAME RX | NOAA weather alert headers on 162.550 MHz |
 | 20 | FT8 RX | an FT8 receiver |
 | 21 | RANGE RX | the range test receiver |
-| 22 | RX MAP | measures how well the radio receives across its coverage |
+| 22 | PIG 16FSK | PigAlarm's 16-FSK alarm receiver on 145.750 MHz |
 | 23 | WSPR IQ | streams the receiver to a computer that decodes WSPR |
 | 24 | STATION LIST | lists EXPLORE's station table on the cable |
-| 25 | CLOCK | says the radio's clock |
+| 25 | (left alone) | the release doesn't write it: the PigAlarm project keeps its AFSK receiver there |
 | 26 | FT8 TX | one FT8 frame on 440.850 (transmits, with a Morse ID) |
 | 27 | WSPR TX | WSPR on 440.850 (transmits, with a Morse ID) |
 | 28 | WSPR BEACON | six WSPR frames over an hour (transmits, with a Morse ID) |

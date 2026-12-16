@@ -28,10 +28,10 @@
 19 samerx
 20 ft8rx
 21 rangerx
-22 rxmap
+22 pig16rx       # PigAlarm's 16-FSK receiver, 145.750 MHz (Jeff 2026-12-16: PIGALARM in the menu, in RXMAP's place)
 23 wspriq
 24 rtls
-25 clkget
+# 25: the AFSK PIGALARM receiver (PigAlarm's own repository, not this one) lives here; the bundle leaves the slot alone
 # transmit on 440.850 with an MCW ID, only when run
 26 ft8tx
 27 wsprtx

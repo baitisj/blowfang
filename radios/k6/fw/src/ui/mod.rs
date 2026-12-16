@@ -157,22 +157,30 @@ pub fn draw_pager_only<DI: WriteOnlyDataCommand>(display: &mut Display<'_, DI>, 
         let menu = false;
         // a help card: straight from SPI, a page at a time (app::pager help_band)
         let help = app::pager::help_on();
+        let note = app::keylock::note();
         display.draw_pages(|page, buf| {
-            if help {
-                app::pager::help_band(page, buf);
-                return;
+            'screen: {
+                if help {
+                    app::pager::help_band(page, buf);
+                    break 'screen;
+                }
+                let band = &mut Band { buf, y0: 8 * page as i32 };
+                #[cfg(all(feature = "explore", feature = "spilib"))]
+                if menu {
+                    pager::draw_menu(band);
+                    break 'screen;
+                }
+                let _ = menu;
+                if explore {
+                    app::pager::explore_draw(band, app);
+                } else {
+                    draw_pager(band, app);
+                }
             }
-            let band = &mut Band { buf, y0: 8 * page as i32 };
-            #[cfg(all(feature = "explore", feature = "spilib"))]
-            if menu {
-                pager::draw_menu(band);
-                return;
-            }
-            let _ = menu;
-            if explore {
-                app::pager::explore_draw(band, app);
-            } else {
-                draw_pager(band, app);
+            // the keypad lock's note (app::keylock) over the top row, light on dark
+            if page == 0 && note != app::keylock::Note::None {
+                buf.iter_mut().for_each(|b| *b = 0xFF);
+                glyph::text_page(buf, 0, 1, 1, app::keylock::note_text(note).as_bytes(), false);
             }
         });
         return;
@@ -190,6 +198,13 @@ pub fn draw_pager_only<DI: WriteOnlyDataCommand>(display: &mut Display<'_, DI>, 
         return;
     }
     draw_pager(display.as_draw_target(), app);
+    let note = app::keylock::note();
+    if note != app::keylock::Note::None {
+        use embedded_graphics::{pixelcolor::BinaryColor, prelude::*, primitives::Rectangle};
+        let lcd = display.as_draw_target();
+        lcd.fill_solid(&Rectangle::new(Point::new(0, 0), Size::new(128, 8)), BinaryColor::On).ok();
+        glyph::text(lcd, 1, 1, app::keylock::note_text(note), false, false);
+    }
     display.flush();
 }
 
