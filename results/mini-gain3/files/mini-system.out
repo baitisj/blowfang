@@ -1,0 +1,110 @@
+REPORT (try 1): BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1977117 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=A03B
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "245",
+ "build": 12,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -100,
+ "hz": "440850000",
+ "icrc": "A03B",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "095",
+ "mod": "2",
+ "mon": "0",
+ "ms": "1977117",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module gp128C5.m5u: 2216 bytes, serial 6B22A283, 26 lines
+   running, serial 6B22A283
+   module 14:39:09.025: gp start hz=440850000 pa=128 bat=741
+   module 14:39:09.125: gp key rc=0 r36=80d7
+   module 14:39:11.229: gp w rc=0 r36=80d6
+   module 14:39:11.229: gp step t=2081 v=d7
+   module 14:39:11.329: gp step t=2180 v=d7
+   module 14:39:11.429: gp step t=2280 v=d6
+   module 14:39:11.529: gp step t=2380 v=d5
+   module 14:39:11.630: gp step t=2480 v=d4
+   module 14:39:11.730: gp step t=2580 v=d3
+   module 14:39:11.830: gp step t=2680 v=d2
+   module 14:39:11.930: gp step t=2780 v=d1
+   module 14:39:12.030: gp step t=2880 v=d0
+   module 14:39:12.131: gp step t=2980 v=cf
+   module 14:39:12.231: gp step t=3080 v=ce
+   module 14:39:12.331: gp step t=3180 v=cd
+   module 14:39:12.431: gp step t=3280 v=cc
+   module 14:39:12.532: gp step t=3380 v=cb
+   module 14:39:12.632: gp step t=3480 v=ca
+   module 14:39:12.732: gp step t=3580 v=c9
+   module 14:39:12.832: gp step t=3680 v=c8
+   module 14:39:12.933: gp step t=3780 v=c7
+   module 14:39:13.033: gp step t=3880 v=c6
+   module 14:39:13.133: gp step t=3980 v=c5
+   module 14:39:13.233: gp step t=4080 v=c4
+   module 14:39:13.333: gp step t=4180 v=c3
+   module 14:39:13.434: gp step t=4280 v=c2
+   module 14:39:13.534: gp step t=4380 v=c1
+   module 14:39:13.634: gp step t=4480 v=c0
+   module 14:39:13.734: gp step t=4580 v=d7
+   module 14:39:14.235: gp tog t=4680 hz=100 n=80
+   module 14:39:14.636: gp tog t=5080 hz=300 n=250
+   module 14:39:15.037: gp tog t=5480 hz=1000 n=800
+   module 14:39:15.437: gp tog t=5881 hz=0 n=1439
+   module 14:39:17.741: gp end rc=0 ms=8598
+MODULE END 00000000 (34 lines of its own, 18.0 s with the upload)
+module gp128C4.m5u: 2216 bytes, serial 6B22A296, 26 lines
+   running, serial 6B22A296
+   module 14:39:27.549: gp start hz=440850000 pa=128 bat=741
+   module 14:39:27.649: gp key rc=0 r36=80d7
+   module 14:39:29.752: gp w rc=0 r36=80d6
+   module 14:39:29.753: gp step t=2081 v=d7
+   module 14:39:29.853: gp step t=2180 v=d7
+   module 14:39:29.953: gp step t=2280 v=d6
+   module 14:39:30.053: gp step t=2380 v=d5
+   module 14:39:30.153: gp step t=2480 v=d4
+   module 14:39:30.254: gp step t=2580 v=d3
+   module 14:39:30.354: gp step t=2680 v=d2
+   module 14:39:30.454: gp step t=2780 v=d1
+   module 14:39:30.554: gp step t=2880 v=d0
+   module 14:39:30.654: gp step t=2980 v=cf
+   module 14:39:30.755: gp step t=3080 v=ce
+   module 14:39:30.855: gp step t=3180 v=cd
+   module 14:39:30.955: gp step t=3280 v=cc
+   module 14:39:31.055: gp step t=3380 v=cb
+   module 14:39:31.155: gp step t=3480 v=ca
+   module 14:39:31.256: gp step t=3580 v=c9
+   module 14:39:31.356: gp step t=3680 v=c8
+   module 14:39:31.456: gp step t=3780 v=c7
+   module 14:39:31.556: gp step t=3880 v=c6
+   module 14:39:31.656: gp step t=3980 v=c5
+   module 14:39:31.757: gp step t=4080 v=c4
+   module 14:39:31.857: gp step t=4180 v=c3
+   module 14:39:31.957: gp step t=4280 v=c2
+   module 14:39:32.057: gp step t=4380 v=c1
+   module 14:39:32.157: gp step t=4480 v=c0
+   module 14:39:32.258: gp step t=4580 v=d7
+   module 14:39:32.758: gp tog t=4680 hz=100 n=80
+   module 14:39:33.159: gp tog t=5080 hz=300 n=250
+   module 14:39:33.560: gp tog t=5480 hz=1000 n=800
+   module 14:39:33.960: gp tog t=5881 hz=0 n=1440
+   module 14:39:36.264: gp end rc=0 ms=8598
+MODULE END 00000000 (34 lines of its own, 18.2 s with the upload)
