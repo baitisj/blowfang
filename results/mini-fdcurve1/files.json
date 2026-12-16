@@ -1,0 +1,23 @@
+[
+ {
+  "name": "pluto.out",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fdcurve1/pluto.out"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 349,
+  "sha256": "015b5d763f362e436560cfc7c9a750dd4f2ea0a01e51c83b6dd0ecc50c7b66ac",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fdcurve1/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 2580,
+  "sha256": "9588434304ae0c6e19a63a84065726a956c48c6f5aea1fdc90ebf5a7ef1706c6",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fdcurve1/mini-system.out"
+ }
+]

@@ -1,0 +1,70 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=103505147 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -100,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "095",
+ "mod": "2",
+ "mon": "0",
+ "ms": "103505147",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module fdcurve.m5u: 3032 bytes, serial 6B222187, 34 lines
+   running, serial 6B222187
+   module 05:28:52.164: fdp start hz=440850000 pa=1 bat=740 most=180
+   module 05:28:52.364: fdp key o=1 rc=0 r40=350a r58=0000 r59=00f8 r70=0000 r72=3065
+   module 05:28:54.368: fdp seg o=1 name=start t=2080
+   module 05:28:54.468: fdp fsk o=1 r58=00e9 r59=0800 r70=0080 r72=0204 st=0220
+   module 05:28:54.969: fdp seg o=1 name=c0 t=2680
+   module 05:28:55.169: fdp seg o=1 name=c4 t=2830
+   module 05:28:55.270: fdp seg o=1 name=c8 t=2980
+   module 05:28:55.470: fdp seg o=1 name=c12 t=3130
+   module 05:28:55.571: fdp seg o=1 name=c16 t=3280
+   module 05:28:55.771: fdp seg o=1 name=c20 t=3430
+   module 05:28:55.871: fdp seg o=1 name=c24 t=3580
+   module 05:28:56.072: fdp seg o=1 name=c28 t=3730
+   module 05:28:56.172: fdp seg o=1 name=c32 t=3880
+   module 05:28:56.372: fdp seg o=1 name=c36 t=4030
+   module 05:28:56.472: fdp seg o=1 name=c40 t=4180
+   module 05:28:56.673: fdp seg o=1 name=c44 t=4330
+   module 05:28:56.773: fdp seg o=1 name=c48 t=4480
+   module 05:28:56.973: fdp seg o=1 name=c52 t=4630
+   module 05:28:57.074: fdp seg o=1 name=c56 t=4780
+   module 05:28:57.174: fdp seg o=1 name=c60 t=4930
+   module 05:28:57.374: fdp seg o=1 name=c64 t=5080
+   module 05:28:57.474: fdp seg o=1 name=c68 t=5230
+   module 05:28:57.675: fdp seg o=1 name=c72 t=5380
+   module 05:28:57.775: fdp seg o=1 name=c76 t=5530
+   module 05:28:57.975: fdp seg o=1 name=c80 t=5680
+   module 05:28:58.075: fdp seg o=1 name=c84 t=5830
+   module 05:28:58.276: fdp seg o=1 name=c88 t=5980
+   module 05:28:58.376: fdp seg o=1 name=c92 t=6130
+   module 05:28:58.576: fdp seg o=1 name=c96 t=6280
+   module 05:28:58.676: fdp seg o=1 name=home t=6431
+   module 05:29:01.081: fdp end rc=0 ms=8753
+MODULE END 00000000 (31 lines of its own, 21.4 s with the upload)

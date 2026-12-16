@@ -1,12 +1,70 @@
 {
  "id": "mini-fdcurve1",
- "status": "running",
- "since": "2026-12-16T05:28:31Z",
+ "who": "mini-ssb",
+ "started": "2026-12-16T05:28:33Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-16T05:28:33Z",
+   "ended": "2026-12-16T05:28:33Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-16T05:28:33Z",
+   "ended": "2026-12-16T05:28:35Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-16T05:28:35Z",
+   "ended": "2026-12-16T05:28:39Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-16T05:28:39Z",
+   "ended": "2026-12-16T05:29:01Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-16T05:29:01Z",
+   "ended": "2026-12-16T05:29:31Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "decode",
+   "started": "2026-12-16T05:29:31Z",
+   "ended": "2026-12-16T05:29:31Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b405d4d4eeb2",
+ "head": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
+ "reason": "step 6 (decode): exit 1",
+ "ended": "2026-12-16T05:29:31Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "7d23e059dad84ff6e236c5d126a76dcc4c0ae551",
   "path": "jobs/mini-fdcurve1"
  },
  "runner_commit": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
- "updated": "2026-12-16T05:28:31Z"
+ "updated": "2026-12-16T05:29:32Z"
 }
