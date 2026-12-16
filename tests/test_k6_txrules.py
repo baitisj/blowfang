@@ -38,9 +38,12 @@ FSK_TX |= {"minilink.c"}
 BACKSTOP = {"dogtx.c"}
 # mickey.c, mictx.c and mic64.c key up and, with the PA off, write REG_30 and REG_47 while keyed (they read the AF pin
 # and the mic registers in the transmit state): tests/test_k6_micprobe.py checks the same rules with the pins modelled
+# r40probe.c writes REG_40, REG_51 and the CDCSS word (REG_07/08) while keyed (the zero-flash SSB probe):
+# tests/test_k6_r40probe.py checks the same rules over its full 40 s run
+KEYED_PROBE_R40 = {"r40probe.c"}
 KEYED_PROBE = {"mickey.c", "mictx.c", "mic64.c", "micout.c", "micaf.c", "mickrec.c", "micgain.c", "micsotto.c"}
 MODS = sorted(p for p in glob.glob(os.path.join(ROOT, "c", "k6", "mod", "*.c"))
-              if re.search(r"->\s*tx_on\s*\(", open(p).read()) and os.path.basename(p) not in INTERACTIVE | BACKSTOP | FSK_TX | KEYED_PROBE)
+              if re.search(r"->\s*tx_on\s*\(", open(p).read()) and os.path.basename(p) not in INTERACTIVE | BACKSTOP | FSK_TX | KEYED_PROBE | KEYED_PROBE_R40)
 IDS = [os.path.basename(p)[:-2] for p in MODS]
 MORSE = {"A": ".-", "G": "--.", "7": "--...", "E": ".", "W": ".--", "S": "...", "O": "---", "T": "-",
          "K": "-.-", "N": "-.", "C": "-.-.", "Q": "--.-", "D": "-..", "I": "..", "R": ".-.", "M": "--"}
