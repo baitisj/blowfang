@@ -23,7 +23,9 @@
  *   -D PIG_PACKETS=1               -D PIG_HZ=440850000   -D PIG_PL=1000 (tenths of Hz, 0 none)
  *   -D PIG_PA=1                    the amplifier's step (0: the chip's leak only, a bench's worth;
  *                                  the image clamps it to the radio's own low power)
- *   -D PIG_TGAIN=0x3C              REG_70's tone level (deviation)  -D PIG_PLGAIN=0x4A (REG_51's)
+ *   -D PIG_TGAIN=0x2A              REG_70's tone level (deviation; 0x2A ~2.6 kHz on air,
+ *                                  0x3C was 3.6 kHz and 4.7 kHz through the repeater)
+ *   -D PIG_PLGAIN=0x4A             REG_51's PL level
  * Build: tools/mini_mod.py build ../mod/pig16tx.c --level 4 -D PIG_N=640 -o pig16tx.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -51,7 +53,7 @@
 #define PIG_PA 1u
 #endif
 #ifndef PIG_TGAIN
-#define PIG_TGAIN 0x3Cu
+#define PIG_TGAIN 0x2Au
 #endif
 #ifndef PIG_PLGAIN
 #define PIG_PLGAIN 0x4Au
