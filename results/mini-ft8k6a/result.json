@@ -1,12 +1,54 @@
 {
  "id": "mini-ft8k6a",
- "status": "running",
- "since": "2026-12-16T00:41:51Z",
+ "who": "mini-ssb",
+ "started": "2026-12-16T00:42:19Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-16T00:42:19Z",
+   "ended": "2026-12-16T00:42:19Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-16T00:42:19Z",
+   "ended": "2026-12-16T00:42:21Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-16T00:42:21Z",
+   "ended": "2026-12-16T00:44:21Z",
+   "rc": 1,
+   "why": "no /ft8wf gain/ in /home/baitisj/blowfang-work/runs/queue/mini-ft8k6a/k6mod.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b6c4c53b4239",
+ "head": "b6c4c53b4239785f1822f37eb86d9e7656b10758",
+ "reason": "step 3 (wait): no /ft8wf gain/ in /home/baitisj/blowfang-work/runs/queue/mini-ft8k6a/k6mod.log",
+ "ended": "2026-12-16T00:44:21Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "269ff37c3e5bb5712df6bbc084c67f5d8f7d8f7e",
   "path": "jobs/mini-ft8k6a"
  },
  "runner_commit": "b6c4c53b4239785f1822f37eb86d9e7656b10758",
- "updated": "2026-12-16T00:41:52Z"
+ "updated": "2026-12-16T00:44:47Z"
 }
