@@ -2508,3 +2508,74 @@ def test_mini_saver_idle_start_wake_and_stop(work, monkeypatch, tmp_path):
     n = len(mini.asked)
     clock[0] += 400
     assert tick() is None and len(mini.asked) == n
+
+
+# ---- the Mini in service: a resident module (Jeff 2026-12-15) ----
+
+def test_mini_resident_step_checked(work):
+    good = {"do": "mini.resident", "set": "on", "module": "/tmp/pignus.m5u", "sha256": "5" * 64,
+            "name": "PigAlarm relay"}
+    assert br.check_job(job("r", steps=[good], freq_mhz="bench")) == []
+    assert br.check_job(job("r", steps=[{"do": "mini.resident", "set": "off", "stop": True}], freq_mhz="bench")) == []
+    for bad in (
+        {"do": "mini.resident"},
+        {"do": "mini.resident", "set": "maybe"},
+        dict(good, name=""),
+        dict(good, name="x" * 41),
+        dict(good, module="/tmp/pignus.c"),
+        dict(good, sha256="x"),
+        dict(good, background=True),
+        {"do": "mini.resident", "set": "off", "name": "x"},
+        {"do": "mini.resident", "set": "off", "stop": "yes"},
+    ):
+        assert br.check_job(job("r", steps=[bad], freq_mhz="bench")), bad
+    assert br.check_job(job("r", steps=[{"do": "mini.system", "ask": "id"}], borrow=["k6"]))
+
+
+def test_mini_resident_guards_restores_and_watches(work, monkeypatch):
+    monkeypatch.setattr(br, "RESIDENT_RUN", {})
+    monkeypatch.setattr(br, "SAVER_RUN", {})
+    mini = SaverMini()
+    monkeypatch.setattr(br, "saver_tool", mini)
+    mod, sha = stage(work, "pignus.m5u", b"M5M pignus")
+    owner = job("own", freq_mhz="bench", who="pigstay")
+    ctx = br.Ctx(owner, str(work / "rd"), rig=lambda *a: "0")
+    step = {"do": "mini.resident", "set": "on", "module": mod, "sha256": sha, "name": "PigAlarm relay"}
+    assert br.mini_resident_step(ctx, step) == (0, None)
+    assert mini.mod == "5" and mini.asked[-2:] == ["stop", "mod"]
+    st = br.resident_state()
+    assert st["on"] and st["who"] == "pigstay" and os.path.isfile(br.resident_path("mini-resident.m5u"))
+    # someone else's Mini job is refused unless it borrows the radio
+    other = [{"do": "mini.system", "ask": "stop"}]
+    assert "in service for pigstay" in problems(job("x", steps=other, who="pig16"))
+    assert br.check_job(job("x", steps=other, who="pig16", borrow=["uv5rmini"])) == []
+    assert br.check_job(job("x", steps=other, who="pigstay")) == []          # the owner's own
+    assert br.check_job(job("x", steps=[{"do": "wait", "seconds": 5}], who="pig16", freq_mhz="bench")) == []
+    assert "only they" in problems(job("x", steps=[dict(step)], who="pig16", freq_mhz="bench"))
+    # after a borrowing job that stopped it, the runner puts it back
+    mini.mod = "2"
+    got = br.resident_after(job("x", steps=other, who="pig16", borrow=["uv5rmini"]), {"status": "done"})
+    assert got["restored"] and mini.mod == "5"
+    # the job that set it leaves it as it is
+    n = len(mini.asked)
+    assert br.resident_after(dict(owner, steps=[step]), {"status": "done"}) is None and len(mini.asked) == n
+    # the idle look: running, then found stopped and restarted (and counted)
+    clock = [1000.0]
+    tick = lambda: br.resident_tick(now=lambda: clock[0])  # noqa: E731
+    assert tick() == "running"
+    clock[0] += 10
+    assert tick() is None                                   # every few minutes at most
+    mini.mod = "2"
+    clock[0] += br.RESIDENT_POLL_S
+    assert tick() == "restarted" and mini.mod == "5" and br.resident_state()["restarts"] == 1
+    assert br.resident_status()["last"] == "restarted"
+    # the screensaver never starts while a resident is on
+    br.mini_saver_step(ctx, {"do": "mini.saver", "set": "on", "module": mod, "sha256": sha})
+    br.SAVER_RUN["activity"] = -1e9
+    assert br.saver_tick(now=lambda: clock[0]) is None
+    # off: the owner ends the service; others' jobs run again
+    assert br.mini_resident_step(ctx, {"do": "mini.resident", "set": "off", "stop": True}) == (0, None)
+    assert not br.resident_state()["on"] and mini.mod == "2"
+    assert br.check_job(job("x", steps=other, who="pig16")) == []
+    clock[0] += br.RESIDENT_POLL_S
+    assert tick() is None
