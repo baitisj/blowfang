@@ -1,0 +1,298 @@
+2026-12-16T14:55:46Z job mini-gmap2 by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-19862099011e at 19862099011e0d0648c575704104c6d02fb71cd4
+2026-12-16T14:55:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-19862099011e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-16T14:55:47Z   REPORT (try 1): BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=092 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=2988548 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=A03B
+2026-12-16T14:55:47Z   {
+2026-12-16T14:55:47Z    "bat": "740",
+2026-12-16T14:55:47Z    "batt_mv": 8047,
+2026-12-16T14:55:47Z    "batt_n8": 185,
+2026-12-16T14:55:47Z    "batt_raw": 740,
+2026-12-16T14:55:47Z    "bop": "245",
+2026-12-16T14:55:47Z    "build": 12,
+2026-12-16T14:55:47Z    "bus": "0A",
+2026-12-16T14:55:47Z    "cal": "1",
+2026-12-16T14:55:47Z    "dbm_est": -101,
+2026-12-16T14:55:47Z    "hz": "440850000",
+2026-12-16T14:55:47Z    "icrc": "A03B",
+2026-12-16T14:55:47Z    "key": "FF",
+2026-12-16T14:55:47Z    "keys": "none",
+2026-12-16T14:55:47Z    "lcdfault": "0",
+2026-12-16T14:55:47Z    "lv": "092",
+2026-12-16T14:55:47Z    "mod": "2",
+2026-12-16T14:55:47Z    "mon": "0",
+2026-12-16T14:55:47Z    "ms": "2988548",
+2026-12-16T14:55:47Z    "mv": "8047",
+2026-12-16T14:55:47Z    "nor": "C46015",
+2026-12-16T14:55:47Z    "pa_most": 180,
+2026-12-16T14:55:47Z    "pam": "B4",
+2026-12-16T14:55:47Z    "ptt": "0",
+2026-12-16T14:55:47Z    "r30": "BFF1",
+2026-12-16T14:55:47Z    "rf": "4829",
+2026-12-16T14:55:47Z    "rf_chip_ok": true,
+2026-12-16T14:55:47Z    "spi": "41BB07FF",
+2026-12-16T14:55:47Z    "spi_id": "83760F",
+2026-12-16T14:55:47Z    "sq": "0",
+2026-12-16T14:55:47Z    "tkf": "0",
+2026-12-16T14:55:47Z    "tune": "1",
+2026-12-16T14:55:47Z    "tx_power_ok": 1,
+2026-12-16T14:55:47Z    "wd": "1C"
+2026-12-16T14:55:47Z   }
+2026-12-16T14:55:47Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=092 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=2988548 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=A03B
+2026-12-16T14:55:47Z step 1 (mini.system) rc=0
+2026-12-16T14:55:47Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-19862099011e/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-gmap2/gm.cf32 --hz 440845000 --seconds 150 --gain 20
+2026-12-16T14:55:49Z step 2 (pluto) rc=0
+2026-12-16T14:55:51Z step 3 (wait) rc=0
+2026-12-16T14:55:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-19862099011e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-gmap2/gm120.m5u 30
+2026-12-16T14:56:05Z   module gm120.m5u: 1712 bytes, serial 6B22A677, 20 lines
+2026-12-16T14:56:05Z      running, serial 6B22A677
+2026-12-16T14:56:05Z      module 14:55:58.245: gp start hz=440850000 pa=120 bat=741
+2026-12-16T14:56:05Z      module 14:55:58.345: gp key rc=0 r36=78d7
+2026-12-16T14:56:05Z      module 14:56:00.449: gp w rc=0 r36=78d6
+2026-12-16T14:56:05Z      module 14:56:00.449: gp step t=2081 v=d7
+2026-12-16T14:56:05Z      module 14:56:00.549: gp step t=2180 v=d7
+2026-12-16T14:56:05Z      module 14:56:00.649: gp step t=2280 v=d6
+2026-12-16T14:56:05Z      module 14:56:00.749: gp step t=2380 v=d5
+2026-12-16T14:56:05Z      module 14:56:00.849: gp step t=2480 v=d4
+2026-12-16T14:56:05Z      module 14:56:00.950: gp step t=2580 v=d3
+2026-12-16T14:56:05Z      module 14:56:01.050: gp step t=2680 v=d2
+2026-12-16T14:56:05Z      module 14:56:01.150: gp step t=2780 v=d1
+2026-12-16T14:56:05Z      module 14:56:01.250: gp step t=2880 v=d0
+2026-12-16T14:56:05Z      module 14:56:01.351: gp step t=2980 v=cf
+2026-12-16T14:56:05Z      module 14:56:01.451: gp step t=3080 v=ce
+2026-12-16T14:56:05Z      module 14:56:01.551: gp step t=3180 v=cd
+2026-12-16T14:56:05Z      module 14:56:01.651: gp step t=3280 v=cc
+2026-12-16T14:56:05Z      module 14:56:01.751: gp step t=3380 v=cb
+2026-12-16T14:56:05Z      module 14:56:01.852: gp step t=3480 v=ca
+2026-12-16T14:56:05Z      module 14:56:01.952: gp step t=3580 v=c9
+2026-12-16T14:56:05Z      module 14:56:02.052: gp step t=3680 v=c8
+2026-12-16T14:56:05Z      module 14:56:02.152: gp step t=3780 v=c7
+2026-12-16T14:56:05Z      module 14:56:02.252: gp step t=3880 v=c6
+2026-12-16T14:56:05Z      module 14:56:02.353: gp step t=3980 v=c5
+2026-12-16T14:56:05Z      module 14:56:02.453: gp step t=4080 v=c4
+2026-12-16T14:56:05Z      module 14:56:02.553: gp step t=4180 v=c3
+2026-12-16T14:56:05Z      module 14:56:02.653: gp step t=4280 v=c2
+2026-12-16T14:56:05Z      module 14:56:02.754: gp step t=4380 v=c1
+2026-12-16T14:56:05Z      module 14:56:02.854: gp step t=4480 v=c0
+2026-12-16T14:56:05Z      module 14:56:02.954: gp step t=4580 v=d7
+2026-12-16T14:56:05Z      module 14:56:05.358: gp end rc=0 ms=6997
+2026-12-16T14:56:05Z   MODULE END 00000000 (30 lines of its own, 14.2 s with the upload)
+2026-12-16T14:56:05Z step 4 (mini.system) rc=0
+2026-12-16T14:56:05Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-19862099011e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-gmap2/gm128.m5u 30
+2026-12-16T14:56:22Z   module gm128.m5u: 1712 bytes, serial 6B22A685, 20 lines
+2026-12-16T14:56:22Z      running, serial 6B22A685
+2026-12-16T14:56:22Z      module 14:56:15.232: gp start hz=440850000 pa=128 bat=741
+2026-12-16T14:56:22Z      module 14:56:15.332: gp key rc=0 r36=80d7
+2026-12-16T14:56:22Z      module 14:56:17.436: gp w rc=0 r36=80d6
+2026-12-16T14:56:22Z      module 14:56:17.436: gp step t=2081 v=d7
+2026-12-16T14:56:22Z      module 14:56:17.536: gp step t=2180 v=d7
+2026-12-16T14:56:22Z      module 14:56:17.636: gp step t=2280 v=d6
+2026-12-16T14:56:22Z      module 14:56:17.736: gp step t=2380 v=d5
+2026-12-16T14:56:22Z      module 14:56:17.836: gp step t=2480 v=d4
+2026-12-16T14:56:22Z      module 14:56:17.937: gp step t=2580 v=d3
+2026-12-16T14:56:22Z      module 14:56:18.037: gp step t=2680 v=d2
+2026-12-16T14:56:22Z      module 14:56:18.137: gp step t=2780 v=d1
+2026-12-16T14:56:22Z      module 14:56:18.237: gp step t=2880 v=d0
+2026-12-16T14:56:22Z      module 14:56:18.337: gp step t=2980 v=cf
+2026-12-16T14:56:22Z      module 14:56:18.438: gp step t=3080 v=ce
+2026-12-16T14:56:22Z      module 14:56:18.538: gp step t=3180 v=cd
+2026-12-16T14:56:22Z      module 14:56:18.638: gp step t=3280 v=cc
+2026-12-16T14:56:22Z      module 14:56:18.738: gp step t=3380 v=cb
+2026-12-16T14:56:22Z      module 14:56:18.838: gp step t=3480 v=ca
+2026-12-16T14:56:22Z      module 14:56:18.939: gp step t=3580 v=c9
+2026-12-16T14:56:22Z      module 14:56:19.039: gp step t=3680 v=c8
+2026-12-16T14:56:22Z      module 14:56:19.139: gp step t=3780 v=c7
+2026-12-16T14:56:22Z      module 14:56:19.239: gp step t=3880 v=c6
+2026-12-16T14:56:22Z      module 14:56:19.340: gp step t=3980 v=c5
+2026-12-16T14:56:22Z      module 14:56:19.440: gp step t=4080 v=c4
+2026-12-16T14:56:22Z      module 14:56:19.540: gp step t=4180 v=c3
+2026-12-16T14:56:22Z      module 14:56:19.641: gp step t=4280 v=c2
+2026-12-16T14:56:22Z      module 14:56:19.741: gp step t=4380 v=c1
+2026-12-16T14:56:22Z      module 14:56:19.841: gp step t=4480 v=c0
+2026-12-16T14:56:22Z      module 14:56:19.941: gp step t=4580 v=d7
+2026-12-16T14:56:22Z      module 14:56:22.346: gp end rc=0 ms=6997
+2026-12-16T14:56:22Z   MODULE END 00000000 (30 lines of its own, 16.9 s with the upload)
+2026-12-16T14:56:22Z step 5 (mini.system) rc=0
+2026-12-16T14:56:22Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-19862099011e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-gmap2/gm136.m5u 30
+2026-12-16T14:56:37Z   module gm136.m5u: 1712 bytes, serial 6B22A696, 20 lines
+2026-12-16T14:56:37Z      running, serial 6B22A696
+2026-12-16T14:56:37Z      module 14:56:29.685: gp start hz=440850000 pa=136 bat=741
+2026-12-16T14:56:37Z      module 14:56:29.785: gp key rc=0 r36=88d7
+2026-12-16T14:56:37Z      module 14:56:31.889: gp w rc=0 r36=88d6
+2026-12-16T14:56:37Z      module 14:56:31.889: gp step t=2081 v=d7
+2026-12-16T14:56:37Z      module 14:56:31.989: gp step t=2180 v=d7
+2026-12-16T14:56:37Z      module 14:56:32.089: gp step t=2280 v=d6
+2026-12-16T14:56:37Z      module 14:56:32.189: gp step t=2380 v=d5
+2026-12-16T14:56:37Z      module 14:56:32.289: gp step t=2480 v=d4
+2026-12-16T14:56:37Z      module 14:56:32.390: gp step t=2580 v=d3
+2026-12-16T14:56:37Z      module 14:56:32.490: gp step t=2680 v=d2
+2026-12-16T14:56:37Z      module 14:56:32.590: gp step t=2780 v=d1
+2026-12-16T14:56:37Z      module 14:56:32.690: gp step t=2880 v=d0
+2026-12-16T14:56:37Z      module 14:56:32.791: gp step t=2980 v=cf
+2026-12-16T14:56:37Z      module 14:56:32.891: gp step t=3080 v=ce
+2026-12-16T14:56:37Z      module 14:56:32.991: gp step t=3180 v=cd
+2026-12-16T14:56:37Z      module 14:56:33.091: gp step t=3280 v=cc
+2026-12-16T14:56:37Z      module 14:56:33.192: gp step t=3380 v=cb
+2026-12-16T14:56:37Z      module 14:56:33.292: gp step t=3480 v=ca
+2026-12-16T14:56:37Z      module 14:56:33.392: gp step t=3580 v=c9
+2026-12-16T14:56:37Z      module 14:56:33.492: gp step t=3680 v=c8
+2026-12-16T14:56:37Z      module 14:56:33.592: gp step t=3780 v=c7
+2026-12-16T14:56:37Z      module 14:56:33.693: gp step t=3880 v=c6
+2026-12-16T14:56:37Z      module 14:56:33.793: gp step t=3980 v=c5
+2026-12-16T14:56:37Z      module 14:56:33.893: gp step t=4080 v=c4
+2026-12-16T14:56:37Z      module 14:56:33.993: gp step t=4180 v=c3
+2026-12-16T14:56:37Z      module 14:56:34.093: gp step t=4280 v=c2
+2026-12-16T14:56:37Z      module 14:56:34.194: gp step t=4380 v=c1
+2026-12-16T14:56:37Z      module 14:56:34.294: gp step t=4480 v=c0
+2026-12-16T14:56:37Z      module 14:56:34.394: gp step t=4580 v=d7
+2026-12-16T14:56:37Z      module 14:56:36.799: gp end rc=0 ms=6997
+2026-12-16T14:56:37Z   MODULE END 00000000 (30 lines of its own, 14.2 s with the upload)
+2026-12-16T14:56:37Z step 6 (mini.system) rc=0
+2026-12-16T14:56:37Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-19862099011e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-gmap2/gm152.m5u 30
+2026-12-16T14:56:54Z   module gm152.m5u: 1712 bytes, serial 6B22A6A5, 20 lines
+2026-12-16T14:56:54Z      running, serial 6B22A6A5
+2026-12-16T14:56:54Z      module 14:56:46.666: gp start hz=440850000 pa=152 bat=741
+2026-12-16T14:56:54Z      module 14:56:46.866: gp key rc=0 r36=98d7
+2026-12-16T14:56:54Z      module 14:56:48.970: gp w rc=0 r36=98d6
+2026-12-16T14:56:54Z      module 14:56:48.970: gp step t=2081 v=d7
+2026-12-16T14:56:54Z      module 14:56:48.970: gp step t=2180 v=d7
+2026-12-16T14:56:54Z      module 14:56:49.070: gp step t=2280 v=d6
+2026-12-16T14:56:54Z      module 14:56:49.170: gp step t=2380 v=d5
+2026-12-16T14:56:54Z      module 14:56:49.270: gp step t=2480 v=d4
+2026-12-16T14:56:54Z      module 14:56:49.370: gp step t=2580 v=d3
+2026-12-16T14:56:54Z      module 14:56:49.470: gp step t=2680 v=d2
+2026-12-16T14:56:54Z      module 14:56:49.571: gp step t=2780 v=d1
+2026-12-16T14:56:54Z      module 14:56:49.671: gp step t=2880 v=d0
+2026-12-16T14:56:54Z      module 14:56:49.771: gp step t=2980 v=cf
+2026-12-16T14:56:54Z      module 14:56:49.871: gp step t=3080 v=ce
+2026-12-16T14:56:54Z      module 14:56:49.971: gp step t=3180 v=cd
+2026-12-16T14:56:54Z      module 14:56:50.072: gp step t=3280 v=cc
+2026-12-16T14:56:54Z      module 14:56:50.172: gp step t=3380 v=cb
+2026-12-16T14:56:54Z      module 14:56:50.272: gp step t=3480 v=ca
+2026-12-16T14:56:54Z      module 14:56:50.372: gp step t=3580 v=c9
+2026-12-16T14:56:54Z      module 14:56:50.472: gp step t=3680 v=c8
+2026-12-16T14:56:54Z      module 14:56:50.572: gp step t=3780 v=c7
+2026-12-16T14:56:54Z      module 14:56:50.673: gp step t=3880 v=c6
+2026-12-16T14:56:54Z      module 14:56:50.773: gp step t=3980 v=c5
+2026-12-16T14:56:54Z      module 14:56:50.873: gp step t=4080 v=c4
+2026-12-16T14:56:54Z      module 14:56:50.973: gp step t=4180 v=c3
+2026-12-16T14:56:54Z      module 14:56:51.073: gp step t=4280 v=c2
+2026-12-16T14:56:54Z      module 14:56:51.174: gp step t=4380 v=c1
+2026-12-16T14:56:54Z      module 14:56:51.274: gp step t=4480 v=c0
+2026-12-16T14:56:54Z      module 14:56:51.374: gp step t=4580 v=d7
+2026-12-16T14:56:54Z      module 14:56:53.879: gp end rc=0 ms=6997
+2026-12-16T14:56:54Z   MODULE END 00000000 (30 lines of its own, 16.9 s with the upload)
+2026-12-16T14:56:54Z step 7 (mini.system) rc=0
+2026-12-16T14:56:54Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-19862099011e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-gmap2/gm168.m5u 30
+2026-12-16T14:57:08Z   module gm168.m5u: 1712 bytes, serial 6B22A6B6, 20 lines
+2026-12-16T14:57:08Z      running, serial 6B22A6B6
+2026-12-16T14:57:08Z      module 14:57:01.211: gp start hz=440850000 pa=168 bat=741
+2026-12-16T14:57:08Z      module 14:57:01.312: gp key rc=0 r36=a8d7
+2026-12-16T14:57:08Z      module 14:57:03.416: gp w rc=0 r36=a8d6
+2026-12-16T14:57:08Z      module 14:57:03.416: gp step t=2081 v=d7
+2026-12-16T14:57:08Z      module 14:57:03.516: gp step t=2180 v=d7
+2026-12-16T14:57:08Z      module 14:57:03.616: gp step t=2280 v=d6
+2026-12-16T14:57:08Z      module 14:57:03.716: gp step t=2380 v=d5
+2026-12-16T14:57:08Z      module 14:57:03.816: gp step t=2480 v=d4
+2026-12-16T14:57:08Z      module 14:57:03.917: gp step t=2580 v=d3
+2026-12-16T14:57:08Z      module 14:57:04.017: gp step t=2680 v=d2
+2026-12-16T14:57:08Z      module 14:57:04.117: gp step t=2780 v=d1
+2026-12-16T14:57:08Z      module 14:57:04.217: gp step t=2880 v=d0
+2026-12-16T14:57:08Z      module 14:57:04.318: gp step t=2980 v=cf
+2026-12-16T14:57:08Z      module 14:57:04.418: gp step t=3080 v=ce
+2026-12-16T14:57:08Z      module 14:57:04.518: gp step t=3180 v=cd
+2026-12-16T14:57:08Z      module 14:57:04.618: gp step t=3280 v=cc
+2026-12-16T14:57:08Z      module 14:57:04.719: gp step t=3380 v=cb
+2026-12-16T14:57:08Z      module 14:57:04.819: gp step t=3480 v=ca
+2026-12-16T14:57:08Z      module 14:57:04.919: gp step t=3580 v=c9
+2026-12-16T14:57:08Z      module 14:57:05.020: gp step t=3680 v=c8
+2026-12-16T14:57:08Z      module 14:57:05.120: gp step t=3780 v=c7
+2026-12-16T14:57:08Z      module 14:57:05.220: gp step t=3880 v=c6
+2026-12-16T14:57:08Z      module 14:57:05.320: gp step t=3980 v=c5
+2026-12-16T14:57:08Z      module 14:57:05.421: gp step t=4080 v=c4
+2026-12-16T14:57:08Z      module 14:57:05.521: gp step t=4180 v=c3
+2026-12-16T14:57:08Z      module 14:57:05.621: gp step t=4280 v=c2
+2026-12-16T14:57:08Z      module 14:57:05.721: gp step t=4380 v=c1
+2026-12-16T14:57:08Z      module 14:57:05.821: gp step t=4480 v=c0
+2026-12-16T14:57:08Z      module 14:57:05.922: gp step t=4580 v=d7
+2026-12-16T14:57:08Z      module 14:57:08.326: gp end rc=0 ms=6997
+2026-12-16T14:57:08Z   MODULE END 00000000 (30 lines of its own, 14.3 s with the upload)
+2026-12-16T14:57:08Z step 8 (mini.system) rc=0
+2026-12-16T14:57:08Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-19862099011e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-gmap2/gm176.m5u 30
+2026-12-16T14:57:22Z   module gm176.m5u: 1712 bytes, serial 6B22A6C4, 20 lines
+2026-12-16T14:57:22Z      running, serial 6B22A6C4
+2026-12-16T14:57:22Z      module 14:57:15.624: gp start hz=440850000 pa=176 bat=741
+2026-12-16T14:57:22Z      module 14:57:15.725: gp key rc=0 r36=b0d7
+2026-12-16T14:57:22Z      module 14:57:17.828: gp w rc=0 r36=b0d6
+2026-12-16T14:57:22Z      module 14:57:17.828: gp step t=2081 v=d7
+2026-12-16T14:57:22Z      module 14:57:17.928: gp step t=2180 v=d7
+2026-12-16T14:57:22Z      module 14:57:18.029: gp step t=2280 v=d6
+2026-12-16T14:57:22Z      module 14:57:18.129: gp step t=2380 v=d5
+2026-12-16T14:57:22Z      module 14:57:18.229: gp step t=2480 v=d4
+2026-12-16T14:57:22Z      module 14:57:18.329: gp step t=2580 v=d3
+2026-12-16T14:57:22Z      module 14:57:18.430: gp step t=2680 v=d2
+2026-12-16T14:57:22Z      module 14:57:18.530: gp step t=2780 v=d1
+2026-12-16T14:57:22Z      module 14:57:18.630: gp step t=2880 v=d0
+2026-12-16T14:57:22Z      module 14:57:18.730: gp step t=2980 v=cf
+2026-12-16T14:57:22Z      module 14:57:18.830: gp step t=3080 v=ce
+2026-12-16T14:57:22Z      module 14:57:18.931: gp step t=3180 v=cd
+2026-12-16T14:57:22Z      module 14:57:19.031: gp step t=3280 v=cc
+2026-12-16T14:57:22Z      module 14:57:19.131: gp step t=3380 v=cb
+2026-12-16T14:57:22Z      module 14:57:19.231: gp step t=3480 v=ca
+2026-12-16T14:57:22Z      module 14:57:19.332: gp step t=3580 v=c9
+2026-12-16T14:57:22Z      module 14:57:19.432: gp step t=3680 v=c8
+2026-12-16T14:57:22Z      module 14:57:19.532: gp step t=3780 v=c7
+2026-12-16T14:57:22Z      module 14:57:19.632: gp step t=3880 v=c6
+2026-12-16T14:57:22Z      module 14:57:19.732: gp step t=3980 v=c5
+2026-12-16T14:57:22Z      module 14:57:19.833: gp step t=4080 v=c4
+2026-12-16T14:57:22Z      module 14:57:19.933: gp step t=4180 v=c3
+2026-12-16T14:57:22Z      module 14:57:20.033: gp step t=4280 v=c2
+2026-12-16T14:57:22Z      module 14:57:20.133: gp step t=4380 v=c1
+2026-12-16T14:57:22Z      module 14:57:20.234: gp step t=4480 v=c0
+2026-12-16T14:57:22Z      module 14:57:20.334: gp step t=4580 v=d7
+2026-12-16T14:57:22Z      module 14:57:22.738: gp end rc=0 ms=6997
+2026-12-16T14:57:22Z   MODULE END 00000000 (30 lines of its own, 14.3 s with the upload)
+2026-12-16T14:57:22Z step 9 (mini.system) rc=0
+2026-12-16T14:59:53Z step 10 (wait) rc=0
+2026-12-16T14:59:53Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/mini-gmap2/gm.cf32 /home/baitisj/blowfang-work/runs/queue/mini-gmap2/gm_carrier.json
+gm.cf32: 150.0 s, carrier +4806.9 Hz from 440845000, up 40.9 s, floor -80.5 dBFS, 4090 trace points, 825 windows
+carrier places: +4660.9 .. +5007.4 Hz, level -29.2 dBFS at most
+2026-12-16T14:59:58Z step 11 (decode) rc=0
+2026-12-16T14:59:58Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-19862099011e/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-16T14:59:58Z   REPORT (try 1): BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=094 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=3240255 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=A03B
+2026-12-16T14:59:58Z   {
+2026-12-16T14:59:58Z    "bat": "740",
+2026-12-16T14:59:58Z    "batt_mv": 8047,
+2026-12-16T14:59:58Z    "batt_n8": 185,
+2026-12-16T14:59:58Z    "batt_raw": 740,
+2026-12-16T14:59:58Z    "bop": "245",
+2026-12-16T14:59:58Z    "build": 12,
+2026-12-16T14:59:58Z    "bus": "0A",
+2026-12-16T14:59:58Z    "cal": "1",
+2026-12-16T14:59:58Z    "dbm_est": -100,
+2026-12-16T14:59:58Z    "hz": "440850000",
+2026-12-16T14:59:58Z    "icrc": "A03B",
+2026-12-16T14:59:58Z    "key": "FF",
+2026-12-16T14:59:58Z    "keys": "none",
+2026-12-16T14:59:58Z    "lcdfault": "0",
+2026-12-16T14:59:58Z    "lv": "094",
+2026-12-16T14:59:58Z    "mod": "2",
+2026-12-16T14:59:58Z    "mon": "0",
+2026-12-16T14:59:58Z    "ms": "3240255",
+2026-12-16T14:59:58Z    "mv": "8047",
+2026-12-16T14:59:58Z    "nor": "C46015",
+2026-12-16T14:59:58Z    "pa_most": 180,
+2026-12-16T14:59:58Z    "pam": "B4",
+2026-12-16T14:59:58Z    "ptt": "0",
+2026-12-16T14:59:58Z    "r30": "BFF1",
+2026-12-16T14:59:58Z    "rf": "4829",
+2026-12-16T14:59:58Z    "rf_chip_ok": true,
+2026-12-16T14:59:58Z    "spi": "41BB07FF",
+2026-12-16T14:59:58Z    "spi_id": "83760F",
+2026-12-16T14:59:58Z    "sq": "0",
+2026-12-16T14:59:58Z    "tkf": "0",
+2026-12-16T14:59:58Z    "tune": "1",
+2026-12-16T14:59:58Z    "tx_power_ok": 1,
+2026-12-16T14:59:58Z    "wd": "1C"
+2026-12-16T14:59:58Z   }
+2026-12-16T14:59:58Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=094 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=3240255 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=A03B
+2026-12-16T14:59:58Z step 12 (mini.system) rc=0
+2026-12-16T14:59:58Z job mini-gmap2 done
