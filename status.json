@@ -9,8 +9,14 @@
   "who": "mini-ssb",
   "since": "2026-12-16T06:17:53Z"
  },
- "waiting": [],
- "last_poll": "2026-12-16T06:19:56Z",
+ "waiting": [
+  {
+   "id": "pig16k6h",
+   "who": "pigalarm",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-16T06:21:59Z",
  "error": null,
  "update": null,
  "battery": {
@@ -64,5 +70,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-16T06:19:56Z"
+ "updated": "2026-12-16T06:21:59Z"
 }
