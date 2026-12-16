@@ -85,6 +85,7 @@ jobs:
             tests/test_bench_arm.py \
             tests/test_bench_battery.py \
             tests/test_bench_ble.py \
+            tests/test_bench_bms.py \
             tests/test_bench_esp32.py \
             tests/test_bench_hfp.py \
             tests/test_bench_hs_air.py \
