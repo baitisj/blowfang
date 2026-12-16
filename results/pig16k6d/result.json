@@ -1,12 +1,12 @@
 {
  "id": "pig16k6d",
- "status": "queued",
- "queued": "2026-12-16T03:26:03Z",
+ "status": "running",
+ "since": "2026-12-16T03:29:35Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "e52634692621a39ae7490630bdab380b111d4e75",
   "path": "jobs/pig16k6d"
  },
  "runner_commit": "f598387f06627f90d244f8badb082ebea8491a42",
- "updated": "2026-12-16T03:26:03Z"
+ "updated": "2026-12-16T03:29:35Z"
 }
