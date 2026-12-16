@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-16T05:29:32Z",
+ "waiting": [
+  {
+   "id": "mini-fdcurve2",
+   "who": "mini-ssb",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-16T05:30:35Z",
  "error": null,
  "update": null,
  "battery": {
@@ -60,5 +66,5 @@
   "since": "2026-12-16T04:08:24Z"
  },
  "k6_resident": null,
- "updated": "2026-12-16T05:29:32Z"
+ "updated": "2026-12-16T05:30:36Z"
 }
