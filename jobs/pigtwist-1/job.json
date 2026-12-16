@@ -1,0 +1,48 @@
+{
+ "id": "pigtwist-1",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 20,
+ "not_before": "2026-12-16T02:35:00Z",
+ "steps": [
+  {
+   "do": "pluto",
+   "background": true,
+   "args": [
+    "rx",
+    "run:twist.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "560",
+    "--wav-only",
+    "--wav-rate",
+    "48000"
+   ]
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:sweep3.m5u",
+   "sha256": "afe0c73bf3c5ad45bb49b7f9341b2cdba8d23633e49d9c6ab13dc0b302ff5a94",
+   "seconds": 500,
+   "timeout": 560
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "decode",
+   "args": [
+    "afsk",
+    "run:twist.wav",
+    "run:twist.json"
+   ]
+  }
+ ]
+}
