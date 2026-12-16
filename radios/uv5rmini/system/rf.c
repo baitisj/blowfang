@@ -142,11 +142,12 @@ uint32_t rf_reg(uint32_t reg)
 }
 
 /* the one place a register is written */
-/* REG_36 while keyed with the amplifier on (image 11): the stock low power's gain byte, the bias
- * from 0 up to the pa rf_tx_on gave it */
+/* REG_36 while keyed with the amplifier on (image 11): the bias from 0 up to the pa rf_tx_on gave
+ * it; (image 12) the low byte's driver gains at or under the stock low power's (D7: bits 7-6 as
+ * they are, pa_gain1 [5:3] 0..2, pa_gain2 [2:0] 0..7), so never more drive than key-up's */
 static int __attribute__((noinline)) pa_ok(u32 v)
 {
-    return tx_keyed && tx_pa && (v & 0xFFu) == PA_GAIN_LOW && v >> 8 <= tx_pa;
+    return tx_keyed && tx_pa && (v & 0xF8u) <= (PA_GAIN_LOW & 0xF8u) && (v & 0xC0u) == 0xC0u && v >> 8 <= tx_pa;
 }
 
 static void rf_write(u32 reg, u32 v)
