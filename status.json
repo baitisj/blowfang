@@ -9,8 +9,14 @@
   "who": "pigbms",
   "since": "2026-12-16T04:11:36Z"
  },
- "waiting": [],
- "last_poll": "2026-12-16T04:11:30Z",
+ "waiting": [
+  {
+   "id": "pigk6res-1",
+   "who": "pigstay",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-16T04:13:40Z",
  "error": null,
  "update": null,
  "battery": {
@@ -64,5 +70,5 @@
   "since": "2026-12-16T04:08:24Z"
  },
  "k6_resident": null,
- "updated": "2026-12-16T04:11:36Z"
+ "updated": "2026-12-16T04:13:40Z"
 }
