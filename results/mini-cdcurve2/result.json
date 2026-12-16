@@ -1,0 +1,12 @@
+{
+ "id": "mini-cdcurve2",
+ "status": "queued",
+ "queued": "2026-12-16T00:00:17Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "f0c780628cfacd24fba9b9d5e8c183b263daca86",
+  "path": "jobs/mini-cdcurve2"
+ },
+ "runner_commit": "e86e57fccf4478a292afe76fc816d8831aa15b8d",
+ "updated": "2026-12-16T00:00:17Z"
+}
