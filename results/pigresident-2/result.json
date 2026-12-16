@@ -1,0 +1,15 @@
+{
+ "id": "pigresident-2",
+ "status": "refused",
+ "reason": "step 2 (mini.resident): name: what the module is for, such as \"PigAlarm relay\" (40 plain characters)",
+ "problems": [
+  "step 2 (mini.resident): name: what the module is for, such as \"PigAlarm relay\" (40 plain characters)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "84a1a70e7f58544618c932c2222c266b462e15cb",
+  "path": "jobs/pigresident-2"
+ },
+ "runner_commit": "2512f948da19640c8eb229512f4ec7d3d2797248",
+ "updated": "2026-12-16T02:36:46Z"
+}
