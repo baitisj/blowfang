@@ -1,0 +1,12 @@
+{
+ "id": "mini-gdeep1",
+ "status": "queued",
+ "queued": "2026-12-16T15:46:02Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "f4ebe0a549c23eef12eeba9bc36da07db26a60f3",
+  "path": "jobs/mini-gdeep1"
+ },
+ "runner_commit": "19862099011e0d0648c575704104c6d02fb71cd4",
+ "updated": "2026-12-16T15:46:02Z"
+}
