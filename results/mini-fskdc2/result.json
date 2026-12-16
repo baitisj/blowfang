@@ -1,0 +1,12 @@
+{
+ "id": "mini-fskdc2",
+ "status": "queued",
+ "queued": "2026-12-16T05:19:31Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "ba8f9d28e155041f9e37f007b0030c1ff0a2eb17",
+  "path": "jobs/mini-fskdc2"
+ },
+ "runner_commit": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
+ "updated": "2026-12-16T05:19:31Z"
+}
