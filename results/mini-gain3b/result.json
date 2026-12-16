@@ -1,12 +1,90 @@
 {
  "id": "mini-gain3b",
- "status": "running",
- "since": "2026-12-16T14:39:59Z",
+ "who": "mini-ssb",
+ "started": "2026-12-16T14:40:01Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-16T14:40:01Z",
+   "ended": "2026-12-16T14:40:01Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-16T14:40:01Z",
+   "ended": "2026-12-16T14:40:03Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-16T14:40:03Z",
+   "ended": "2026-12-16T14:40:05Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-16T14:40:05Z",
+   "ended": "2026-12-16T14:40:26Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-16T14:40:26Z",
+   "ended": "2026-12-16T14:40:47Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-16T14:40:47Z",
+   "ended": "2026-12-16T14:41:47Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-16T14:41:47Z",
+   "ended": "2026-12-16T14:41:51Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-16T14:41:51Z",
+   "ended": "2026-12-16T14:41:54Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-16T14:41:54Z",
+   "ended": "2026-12-16T14:41:56Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-19862099011e",
+ "head": "19862099011e0d0648c575704104c6d02fb71cd4",
+ "ended": "2026-12-16T14:41:56Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3d97eeba3965430ffb40790e4e9cc1cdcfe8f2e7",
   "path": "jobs/mini-gain3b"
  },
  "runner_commit": "ad8b1b88740b97d45d94c2065af8fe8eb9e9be83",
- "updated": "2026-12-16T14:39:59Z"
+ "updated": "2026-12-16T14:41:57Z"
 }
