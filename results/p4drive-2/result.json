@@ -1,12 +1,12 @@
 {
  "id": "p4drive-2",
- "status": "queued",
- "queued": "2026-12-16T01:15:54Z",
+ "status": "running",
+ "since": "2026-12-16T01:16:01Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "1ca96705f9880ac3d4a7fbe28e8baa7cf8bef0ab",
   "path": "jobs/p4drive-2"
  },
  "runner_commit": "0202e7e4766780f5ca85279c36d2e08a61552253",
- "updated": "2026-12-16T01:15:54Z"
+ "updated": "2026-12-16T01:16:01Z"
 }
