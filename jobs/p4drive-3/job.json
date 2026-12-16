@@ -1,0 +1,510 @@
+{
+ "id": "p4drive-3",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 60,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pignus.m5u",
+   "sha256": "6510c11f82a1d34a50834986bd5a90a50c98e850bde9b3db37342e7ef36c8856",
+   "expect": "running",
+   "seconds": 60,
+   "timeout": 490
+  },
+  {
+   "do": "pluto",
+   "background": true,
+   "args": [
+    "rx",
+    "run:drive.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "2694",
+    "--wav-only",
+    "--wav-rate",
+    "16000"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 14.0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig thresh 10.0"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "decode",
+   "args": [
+    "afsk",
+    "run:drive.wav",
+    "run:drive.json"
+   ]
+  }
+ ]
+}
