@@ -1,12 +1,40 @@
 {
  "id": "pig16k6c",
- "status": "running",
- "since": "2026-12-16T03:26:38Z",
+ "who": "pigalarm",
+ "started": "2026-12-16T03:27:05Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-16T03:27:05Z",
+   "ended": "2026-12-16T03:27:07Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-16T03:27:07Z",
+   "ended": "2026-12-16T03:29:07Z",
+   "rc": 1,
+   "why": "no /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16k6c/k6mod.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f598387f0662",
+ "head": "f598387f06627f90d244f8badb082ebea8491a42",
+ "reason": "step 2 (wait): no /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16k6c/k6mod.log",
+ "ended": "2026-12-16T03:29:07Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "e52634692621a39ae7490630bdab380b111d4e75",
   "path": "jobs/pig16k6c"
  },
  "runner_commit": "f598387f06627f90d244f8badb082ebea8491a42",
- "updated": "2026-12-16T03:26:38Z"
+ "updated": "2026-12-16T03:29:33Z"
 }
