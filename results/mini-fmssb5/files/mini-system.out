@@ -1,0 +1,80 @@
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=06E sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=107862278 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=730 mv=7938 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "730",
+ "batt_mv": 7938,
+ "batt_n8": 182,
+ "batt_raw": 730,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -119,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "06E",
+ "mod": "2",
+ "mon": "0",
+ "ms": "107862278",
+ "mv": "7938",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module fmssb_voice11.m5u: 24536 bytes, serial 6B22328A, 258 lines
+   running, serial 6B22328A
+   module 06:42:59.006: fms start hz=440850000 pa=1 bat=728 n=22000 rate=2000 dial=600 text=speech librispeech_251_m_0_original.wav
+   module 06:42:59.206: fms key rc=0 r40=350a
+   module 06:43:01.810: fms play t=2680
+   module 06:43:07.520: fms rekey rc=0 t=8358
+   module 06:43:15.834: fms end rc=0 late=0 ms=16622
+MODULE END 00000000 (5 lines of its own, 121.2 s with the upload)
+REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=070 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=108091736 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=725 mv=7884 cal=1 nor=C46015 pam=B4 icrc=5607
+{
+ "bat": "725",
+ "batt_mv": 7884,
+ "batt_n8": 181,
+ "batt_raw": 725,
+ "bop": "245",
+ "build": 10,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -118,
+ "hz": "440850000",
+ "icrc": "5607",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "070",
+ "mod": "2",
+ "mon": "0",
+ "ms": "108091736",
+ "mv": "7884",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
