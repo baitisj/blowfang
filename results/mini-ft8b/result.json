@@ -1,12 +1,12 @@
 {
  "id": "mini-ft8b",
- "status": "queued",
- "queued": "2026-12-16T00:43:55Z",
+ "status": "running",
+ "since": "2026-12-16T00:44:49Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "061a5a1f9023d7279c020071de42949b5386d4a9",
   "path": "jobs/mini-ft8b"
  },
  "runner_commit": "b6c4c53b4239785f1822f37eb86d9e7656b10758",
- "updated": "2026-12-16T00:43:55Z"
+ "updated": "2026-12-16T00:44:49Z"
 }
