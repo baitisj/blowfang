@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-16T03:02:02Z",
+ "waiting": [
+  {
+   "id": "bms-scan-4",
+   "who": "pigbms",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-16T03:08:12Z",
  "error": null,
  "update": null,
  "battery": {
@@ -59,5 +65,5 @@
   "last": "running",
   "since": "2026-12-16T03:02:04Z"
  },
- "updated": "2026-12-16T03:02:09Z"
+ "updated": "2026-12-16T03:08:13Z"
 }

@@ -1,0 +1,12 @@
+{
+ "id": "bms-scan-4",
+ "status": "queued",
+ "queued": "2026-12-16T03:08:13Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "eabfad702f32d2b4a22e9ec6a8e9055c25f0893f",
+  "path": "jobs/bms-scan-4"
+ },
+ "runner_commit": "09addd6edfa086afe3652f9d310e4c3dd2ed8027",
+ "updated": "2026-12-16T03:08:13Z"
+}
