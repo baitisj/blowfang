@@ -111,6 +111,9 @@ def test_remote_rules():
     for k, v in (("checkout", "/x"), ("sources", "/x"), ("inbox", {}), ("take_serial", True)):
         assert "runner sets it" in " ".join(bi.remote_rules(dict(ok, **{k: v}), "a"))
     assert "only for the module steps" in " ".join(bi.remote_rules(dict(ok, sources_commit="abcdef1"), "a"))
+    res = J("a", {"do": "k6.resident", "set": "on", "start": False, "args": ["pigrx", "PIG_STAY=1"],
+                  "name": "PigAlarm receiver"}, freq_mhz="bench", sources_commit="abcdef1")
+    assert "only for the module steps" not in " ".join(bi.remote_rules(res, "a"))
     assert "7-40" in " ".join(bi.remote_rules(dict(ok, tools_commit="main"), "a"))
     dec = J("a", {"do": "decode", "args": ["watermark", "run:tap.wav", "job:layout.json", "run:wm.json"]})
     assert "needs it" in " ".join(bi.remote_rules(dec, "a"))
