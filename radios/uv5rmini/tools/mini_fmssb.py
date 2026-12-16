@@ -152,6 +152,35 @@ def sweep(rate, secs=4.0):
     return LO_HZ + (HI_HZ - 300.0 - LO_HZ) * (1 - np.abs(2 * t - 1))
 
 
+GAINS_MUTE = 0xC4        # tools/data/pagain_map.json: under the decoder's reach at bias 112 and 120
+GAINS_SKIP = (0xC0,)     # louder than C1-C4 at every bias (unexplained): left out of the ladder
+
+
+def gain_ladder(gmap, pa):
+    """pagain_map.json's row for bias pa -> (codes, dB from the row's loudest), loudest first;
+    the codes whose carrier fell out of reach are left to the mute"""
+    row = gmap["level_db"][str(pa)]
+    seen = {}
+    for c, v in zip(gmap["codes"], row):
+        if v is not None and int(c, 16) != GAINS_MUTE and int(c, 16) not in GAINS_SKIP:
+            seen.setdefault(int(c, 16), v)
+    codes = sorted(seen, key=lambda c: -seen[c])
+    top = seen[codes[0]]
+    return np.array(codes), np.array([seen[c] - top for c in codes])
+
+
+def to_gains(env, sil, gmap, pa):
+    """the envelope (linear) -> whole REG_36 values (image 12 on): the bias held at pa, the
+    driver-gain code nearest the envelope's level in dB from the clip's loud end (the ladder
+    reaches about -18 dB at pa 120), pauses muted with the bias and the gain together"""
+    codes, d = gain_ladder(gmap, pa)
+    ref = np.percentile(env[~sil], 99.5) if (~sil).any() else np.max(env)
+    want = np.clip(20 * np.log10(np.maximum(env, 1e-9) / ref), d[-1], 0.0)
+    out = (pa << 8 | codes[np.argmin(np.abs(want[:, None] - d[None, :]), 1)]).astype(np.uint16)
+    out[sil] = MUTE_BIAS << 8 | GAINS_MUTE
+    return out
+
+
 def write_h(path, seq, rate, dial, text, env=None, div=0, pa=0):
     with open(path, "w") as f:
         f.write("/* written by radios/uv5rmini/tools/mini_fmssb.py: %s, %d writes a second, the dial %d Hz"
@@ -164,7 +193,11 @@ def write_h(path, seq, rate, dial, text, env=None, div=0, pa=0):
         f.write("};\n")
         if env is not None:
             f.write("#define FS_ENV_DIV %du\n#define FS_PA %du\n" % (div, pa))
-            f.write("static const uint8_t FS_ENV[(FS_N + FS_ENV_DIV - 1u) / FS_ENV_DIV] = {\n")
+            wide = env.dtype == np.uint16
+            if wide:
+                f.write("#define FS_ENV16 1\n")
+            f.write("static const %s FS_ENV[(FS_N + FS_ENV_DIV - 1u) / FS_ENV_DIV] = {\n"
+                    % ("uint16_t" if wide else "uint8_t"))
             for i in range(0, len(env), 24):
                 f.write("  " + ", ".join("%d" % v for v in env[i:i + 24]) + ",\n")
             f.write("};\n")
@@ -328,6 +361,8 @@ def main(argv=None):
     ap.add_argument("--env", help="bias table (tools/data/bias_cal.json): add the envelope (image 11 on)")
     ap.add_argument("--pa", type=int, default=128, help="the bias the module keys with (the envelope's top)")
     ap.add_argument("--env-div", type=int, default=10, help="writes per envelope write")
+    ap.add_argument("--gains", help="driver-gain map (tools/data/pagain_map.json): with --env, the "
+                    "envelope by the fast driver gains at a held bias --pa (image 12 on; 112 or 120)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
@@ -370,9 +405,16 @@ def main(argv=None):
         pad = n * div - len(seq)
         e = np.r_[env, np.repeat(env[-1:], pad)].reshape(n, div).mean(1)
         sl = np.r_[sil, np.repeat(sil[-1:], pad)].reshape(n, div).mean(1) > 0.5
-        bias = to_bias(e, sl, bcal, a.pa)
-        print("envelope: %d biases (1 every %d writes), %d..%d, %.0f%% muted" % (
-            len(bias), div, bias.min(), bias.max(), 100.0 * np.mean(bias == MUTE_BIAS)))
+        if a.gains:
+            with open(a.gains) as f:
+                gmap = json.load(f)
+            if str(a.pa) not in gmap["level_db"]:
+                ap.error("--pa must be one of the map's biases: %s" % ", ".join(gmap["level_db"]))
+            bias = to_gains(e, sl, gmap, a.pa)
+        else:
+            bias = to_bias(e, sl, bcal, a.pa)
+        print("envelope: %d values (1 every %d writes), %d..%d, %.0f%% muted" % (
+            len(bias), div, bias.min(), bias.max(), 100.0 * np.mean((bias >> 8 if a.gains else bias) == MUTE_BIAS)))
     write_h(a.out, seq, a.rate, a.dial, text, bias, a.env_div, a.pa)
     got = np.interp(seq.astype(float), gt, ht) - a.dial
     want = np.diff(ph) * a.rate / (2.0 * np.pi)
