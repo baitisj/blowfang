@@ -417,6 +417,19 @@ def test_selftest_passes(work, capsys):
     assert "PASS" in capsys.readouterr().out
 
 
+def test_selftest_passes_with_radios_in_service(work, capsys):
+    """12-15 evening: the Mini and K6 were in service for the PigAlarm relay, and every new main's
+    selftest failed its sample jobs ("add borrow"), so hamlet never installed one. The samples
+    are for an idle bench; the live reservations must not count while they're checked"""
+    fake_atfe(work)
+    for name in ("mini-resident.json", "k6-resident.json"):
+        (work / "state" / name).write_text(json.dumps({"on": True, "who": "pigstay", "name": "x"}))
+    assert br.resident_state()["on"]
+    assert br.main(["selftest"]) == 0
+    assert "PASS" in capsys.readouterr().out
+    assert br.resident_state()["on"] and br.k6_resident_state()["on"]   # live state untouched
+
+
 def test_steps_get_the_module_compiler(work, tmp_path, monkeypatch):
     """the service's PATH has no clang: uv380.send / uv380.m17 steps build their module, so the
     steps' env carries the ATfE under BLOWFANG_WORK/toolchains (or $K6_ATFE)"""
