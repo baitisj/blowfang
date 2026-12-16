@@ -1,12 +1,12 @@
 {
  "id": "mini-gain2",
- "status": "queued",
- "queued": "2026-12-16T14:30:35Z",
+ "status": "running",
+ "since": "2026-12-16T14:30:42Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "95e30a6c0048214cb871b670b0e5284e5b76c246",
   "path": "jobs/mini-gain2"
  },
  "runner_commit": "ad8b1b88740b97d45d94c2065af8fe8eb9e9be83",
- "updated": "2026-12-16T14:30:35Z"
+ "updated": "2026-12-16T14:30:42Z"
 }
