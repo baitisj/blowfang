@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-fmssb6",
-  "who": "mini-ssb",
-  "since": "2026-12-16T08:05:42Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-16T08:07:45Z",
+ "last_poll": "2026-12-16T08:09:48Z",
  "error": null,
  "update": null,
  "battery": {
@@ -65,5 +61,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-16T08:07:45Z"
+ "updated": "2026-12-16T08:09:48Z"
 }
