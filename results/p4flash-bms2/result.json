@@ -1,12 +1,39 @@
 {
  "id": "p4flash-bms2",
- "status": "running",
- "since": "2026-12-16T06:45:03Z",
+ "who": "pigstay",
+ "started": "2026-12-16T06:45:05Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.identify",
+   "started": "2026-12-16T06:45:05Z",
+   "ended": "2026-12-16T06:45:07Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.flash",
+   "started": "2026-12-16T06:45:07Z",
+   "ended": "2026-12-16T06:45:30Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-16T06:45:30Z",
+   "ended": "2026-12-16T06:46:31Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-06f339e2ad94",
+ "head": "06f339e2ad943e5f4c8707f5932c3fd5c14d0599",
+ "ended": "2026-12-16T06:46:31Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "90739302cc55a5669abc14cc4b83ca74c1fa8735",
   "path": "jobs/p4flash-bms2"
  },
  "runner_commit": "06f339e2ad943e5f4c8707f5932c3fd5c14d0599",
- "updated": "2026-12-16T06:45:03Z"
+ "updated": "2026-12-16T06:46:31Z"
 }
