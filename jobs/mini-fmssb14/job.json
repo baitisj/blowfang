@@ -1,0 +1,66 @@
+{
+ "id": "mini-fmssb14",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:vo.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "260",
+    "--gain",
+    "30"
+   ],
+   "background": true,
+   "timeout": 340
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:fmssb_bias.m5u",
+   "sha256": "7580c7ccc5804665032d5d95cbcd98f3431b595f9c1ef9702290103da1e958ee",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 420
+  },
+  {
+   "do": "wait",
+   "seconds": 100
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:vo.cf32",
+    "run:vo_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:vo.cf32",
+    "run:vo_iq.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
