@@ -4,19 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "pigtwist-1",
-   "who": "pigstay",
-   "not_before": "2026-12-16T02:35:00Z"
-  },
-  {
-   "id": "p4saver-1",
-   "who": "pigsaver",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "p4saver-1",
+  "who": "pigsaver",
+  "since": "2026-12-16T02:13:22Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-16T02:13:20Z",
  "error": null,
  "update": null,
@@ -61,5 +54,5 @@
   "last": "module running",
   "since": "2026-12-16T01:00:42Z"
  },
- "updated": "2026-12-16T02:13:20Z"
+ "updated": "2026-12-16T02:13:22Z"
 }

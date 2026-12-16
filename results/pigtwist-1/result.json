@@ -1,12 +1,12 @@
 {
  "id": "pigtwist-1",
- "status": "queued",
- "queued": "2026-12-16T01:39:37Z",
+ "status": "cancelled",
+ "reason": "cancelled before it ran",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "63a1a669b0a65bdd9b2e7d6b24cf547e36e939bd",
   "path": "jobs/pigtwist-1"
  },
  "runner_commit": "0202e7e4766780f5ca85279c36d2e08a61552253",
- "updated": "2026-12-16T01:39:37Z"
+ "updated": "2026-12-16T02:13:22Z"
 }

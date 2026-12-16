@@ -1,12 +1,12 @@
 {
  "id": "p4saver-1",
- "status": "queued",
- "queued": "2026-12-16T01:45:43Z",
+ "status": "running",
+ "since": "2026-12-16T02:13:22Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "70f65e02edb237fade8f13dd6e9fcd8417ffdff1",
   "path": "jobs/p4saver-1"
  },
  "runner_commit": "0202e7e4766780f5ca85279c36d2e08a61552253",
- "updated": "2026-12-16T01:45:43Z"
+ "updated": "2026-12-16T02:13:22Z"
 }
