@@ -14,9 +14,14 @@
    "id": "pigtwist-1",
    "who": "pigstay",
    "not_before": "2026-12-16T02:35:00Z"
+  },
+  {
+   "id": "p4saver-1",
+   "who": "pigsaver",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-16T01:39:36Z",
+ "last_poll": "2026-12-16T01:45:43Z",
  "error": null,
  "update": null,
  "battery": {
@@ -57,5 +62,5 @@
   "last": "module running",
   "since": "2026-12-16T01:00:42Z"
  },
- "updated": "2026-12-16T01:39:37Z"
+ "updated": "2026-12-16T01:45:43Z"
 }
