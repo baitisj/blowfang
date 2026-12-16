@@ -1,0 +1,66 @@
+{
+ "id": "mini-gain1",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:gp.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "75",
+    "--gain",
+    "20"
+   ],
+   "background": true,
+   "timeout": 200
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:gainprobe.m5u",
+   "sha256": "d01a35317c053e569c44c5ba84a32250bbda18da5e6a08ba2bd9fd1e6989f28d",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 300
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:gp.cf32",
+    "run:gp_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:gp.cf32",
+    "run:gp_iq.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
