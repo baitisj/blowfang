@@ -1,0 +1,16 @@
+{
+ "seconds": 50.0,
+ "on_air_s": 25.85,
+ "data_dev_hz": 4682.5,
+ "ctcss_hz": null,
+ "ctcss_dev_hz": null,
+ "packets": [
+  {
+   "profile": "slow",
+   "start_s": 10.78,
+   "esn0_db": 18.8,
+   "ser": 0.004,
+   "payload": "AG7EW PIG16 RPT PA1 G3C       "
+  }
+ ]
+}
