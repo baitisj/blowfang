@@ -1,0 +1,47 @@
+W (19315127) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19315127) H_API: esp_wifi_remote_connect
+I (19318141) bench_console: settings: threshold=14.0 C, hysteresis=1.0 C, realert=300 s, boot=8
+I (19319155) app_config: Saved threshold: 10.0 C (err=ESP_OK)
+I (19319155) bench_console: pig thresh 10.0 C: ESP_OK
+I (19319155) bench_console: settings: threshold=10.0 C, hysteresis=1.0 C, realert=300 s, boot=8
+W (19319951) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19319951) H_API: esp_wifi_remote_connect
+I (19321123) alert_mgr: Dispatching -> BLE: CLEAR TEMP=11.46 U=F
+
+I (19321123) NimBLE: GATT procedure initiated: write no rsp; 
+I (19321123) NimBLE: att_handle=3 len=20
+
+I (19321127) NimBLE: GATT procedure initiated: write no rsp; 
+I (19321133) NimBLE: att_handle=3 len=1
+
+W (19321136) ntfy: Skipping ntfy POST: Wi-Fi not connected
+W (19321142) alert_mgr: ntfy send failed (ESP_ERR_WIFI_NOT_CONNECT)
+I (19321157) NimBLE: GATT procedure initiated: write no rsp; 
+I (19321157) NimBLE: att_handle=3 len=20
+
+I (19321158) NimBLE: GATT procedure initiated: write no rsp; 
+I (19321162) NimBLE: att_handle=3 len=4
+
+I (19321166) alert_mgr: Heartbeat -> BLE: HB TEMP=11.46 U=F R=300
+W (19324776) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19324776) H_API: esp_wifi_remote_connect
+W (19329600) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19329600) H_API: esp_wifi_remote_connect
+W (19334424) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19334424) H_API: esp_wifi_remote_connect
+W (19339248) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19339248) H_API: esp_wifi_remote_connect
+W (19344072) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19344072) H_API: esp_wifi_remote_connect
+W (19348897) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19348897) H_API: esp_wifi_remote_connect
+W (19353721) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19353721) H_API: esp_wifi_remote_connect
+W (19358545) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19358545) H_API: esp_wifi_remote_connect
+W (19363370) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19363370) H_API: esp_wifi_remote_connect
+W (19368194) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19368194) H_API: esp_wifi_remote_connect
+W (19373018) wifi_mgr: Wi-Fi disconnected, retrying...
+I (19373018) H_API: esp_wifi_remote_connect

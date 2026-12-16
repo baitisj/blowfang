@@ -1,0 +1,38 @@
+[
+ {
+  "name": "pluto.out",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4drive-3/pluto.out"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 474,
+  "sha256": "9d01841f3142f993fcc01727c5fbbea615a3009a2daca20e64152547ee57b3db",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4drive-3/mini-system.out"
+ },
+ {
+  "name": "console.txt",
+  "bytes": 2315,
+  "sha256": "6882a4314d2114e18a4d83198fec26c857c7b6386aaf927952e015df4ff48658",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4drive-3/console.txt"
+ },
+ {
+  "name": "drive.json",
+  "bytes": 297252,
+  "sha256": "317d28c0ab067c4b18f5d63f53e8c834cf36167d2d04ce09b3357b8548bd5eca",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4drive-3/drive.json"
+ },
+ {
+  "name": "drive.wav",
+  "bytes": 84541484,
+  "sha256": "79458fe489052fe12d63d008f3b28cdd83b3f85fe4385c57d28951a4029503b1",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4drive-3/drive.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

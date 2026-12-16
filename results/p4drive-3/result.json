@@ -1,12 +1,356 @@
 {
  "id": "p4drive-3",
- "status": "running",
- "since": "2026-12-16T01:27:22Z",
+ "who": "pigstay",
+ "started": "2026-12-16T01:27:25Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-16T01:27:25Z",
+   "ended": "2026-12-16T01:29:17Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-16T01:29:17Z",
+   "ended": "2026-12-16T01:29:19Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-16T01:29:19Z",
+   "ended": "2026-12-16T01:29:39Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:29:39Z",
+   "ended": "2026-12-16T01:30:40Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:30:40Z",
+   "ended": "2026-12-16T01:31:40Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:31:40Z",
+   "ended": "2026-12-16T01:32:41Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:32:41Z",
+   "ended": "2026-12-16T01:33:41Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:33:41Z",
+   "ended": "2026-12-16T01:34:42Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:34:42Z",
+   "ended": "2026-12-16T01:35:42Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:35:42Z",
+   "ended": "2026-12-16T01:36:43Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:36:43Z",
+   "ended": "2026-12-16T01:37:44Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:37:44Z",
+   "ended": "2026-12-16T01:38:44Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:38:44Z",
+   "ended": "2026-12-16T01:39:45Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:39:45Z",
+   "ended": "2026-12-16T01:40:45Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:40:45Z",
+   "ended": "2026-12-16T01:41:46Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:41:46Z",
+   "ended": "2026-12-16T01:42:46Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:42:46Z",
+   "ended": "2026-12-16T01:43:47Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:43:47Z",
+   "ended": "2026-12-16T01:44:47Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:44:47Z",
+   "ended": "2026-12-16T01:45:48Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:45:48Z",
+   "ended": "2026-12-16T01:46:48Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:46:48Z",
+   "ended": "2026-12-16T01:47:49Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:47:49Z",
+   "ended": "2026-12-16T01:48:50Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:48:50Z",
+   "ended": "2026-12-16T01:49:50Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:49:50Z",
+   "ended": "2026-12-16T01:50:51Z",
+   "rc": 0
+  },
+  {
+   "n": 25,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:50:51Z",
+   "ended": "2026-12-16T01:51:51Z",
+   "rc": 0
+  },
+  {
+   "n": 26,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:51:51Z",
+   "ended": "2026-12-16T01:52:52Z",
+   "rc": 0
+  },
+  {
+   "n": 27,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:52:52Z",
+   "ended": "2026-12-16T01:53:52Z",
+   "rc": 0
+  },
+  {
+   "n": 28,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:53:52Z",
+   "ended": "2026-12-16T01:54:53Z",
+   "rc": 0
+  },
+  {
+   "n": 29,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:54:53Z",
+   "ended": "2026-12-16T01:55:53Z",
+   "rc": 0
+  },
+  {
+   "n": 30,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:55:53Z",
+   "ended": "2026-12-16T01:56:54Z",
+   "rc": 0
+  },
+  {
+   "n": 31,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:56:54Z",
+   "ended": "2026-12-16T01:57:54Z",
+   "rc": 0
+  },
+  {
+   "n": 32,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:57:54Z",
+   "ended": "2026-12-16T01:58:55Z",
+   "rc": 0
+  },
+  {
+   "n": 33,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:58:55Z",
+   "ended": "2026-12-16T01:59:56Z",
+   "rc": 0
+  },
+  {
+   "n": 34,
+   "do": "esp32.console",
+   "started": "2026-12-16T01:59:56Z",
+   "ended": "2026-12-16T02:00:56Z",
+   "rc": 0
+  },
+  {
+   "n": 35,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:00:56Z",
+   "ended": "2026-12-16T02:01:57Z",
+   "rc": 0
+  },
+  {
+   "n": 36,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:01:57Z",
+   "ended": "2026-12-16T02:02:57Z",
+   "rc": 0
+  },
+  {
+   "n": 37,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:02:57Z",
+   "ended": "2026-12-16T02:03:58Z",
+   "rc": 0
+  },
+  {
+   "n": 38,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:03:58Z",
+   "ended": "2026-12-16T02:04:58Z",
+   "rc": 0
+  },
+  {
+   "n": 39,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:04:58Z",
+   "ended": "2026-12-16T02:05:59Z",
+   "rc": 0
+  },
+  {
+   "n": 40,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:05:59Z",
+   "ended": "2026-12-16T02:06:59Z",
+   "rc": 0
+  },
+  {
+   "n": 41,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:06:59Z",
+   "ended": "2026-12-16T02:08:00Z",
+   "rc": 0
+  },
+  {
+   "n": 42,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:08:00Z",
+   "ended": "2026-12-16T02:09:00Z",
+   "rc": 0
+  },
+  {
+   "n": 43,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:09:00Z",
+   "ended": "2026-12-16T02:10:01Z",
+   "rc": 0
+  },
+  {
+   "n": 44,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:10:01Z",
+   "ended": "2026-12-16T02:11:02Z",
+   "rc": 0
+  },
+  {
+   "n": 45,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:11:02Z",
+   "ended": "2026-12-16T02:12:02Z",
+   "rc": 0
+  },
+  {
+   "n": 46,
+   "do": "wait",
+   "started": "2026-12-16T02:12:02Z",
+   "ended": "2026-12-16T02:13:02Z",
+   "rc": 0
+  },
+  {
+   "n": 47,
+   "do": "decode",
+   "started": "2026-12-16T02:13:02Z",
+   "ended": "2026-12-16T02:13:19Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0202e7e47667",
+ "head": "0202e7e4766780f5ca85279c36d2e08a61552253",
+ "ended": "2026-12-16T02:13:19Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a9accc4a064e234faa3ac87a1f1ac82ffa99fbb6",
   "path": "jobs/p4drive-3"
  },
  "runner_commit": "0202e7e4766780f5ca85279c36d2e08a61552253",
- "updated": "2026-12-16T01:27:22Z"
+ "updated": "2026-12-16T02:13:20Z"
 }

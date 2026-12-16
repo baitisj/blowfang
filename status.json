@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "p4drive-3",
-  "who": "pigstay",
-  "since": "2026-12-16T01:27:22Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "pigtwist-1",
@@ -21,7 +17,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-16T02:12:07Z",
+ "last_poll": "2026-12-16T02:13:20Z",
  "error": null,
  "update": null,
  "battery": {
@@ -49,10 +45,13 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-16T02:10:46Z",
-   "state": "UNKNOWN",
-   "why": "a job holds its cable, and no battery line reached the job's logs since the last look",
-   "seen": "2026-12-16T01:27:25Z"
+   "utc": "2026-12-16T02:13:20Z",
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058,
+   "seen": "2026-12-16T02:13:20Z"
   }
  },
  "saver": {
@@ -62,5 +61,5 @@
   "last": "module running",
   "since": "2026-12-16T01:00:42Z"
  },
- "updated": "2026-12-16T02:12:07Z"
+ "updated": "2026-12-16T02:13:20Z"
 }

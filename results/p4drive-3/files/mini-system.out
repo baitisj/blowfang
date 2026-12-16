@@ -1,0 +1,9 @@
+module pignus.m5u: 12232 bytes, serial 6B21E8FD, 130 lines
+   running, serial 6B21E8FD
+   module 01:28:17.827: nusimg syms n=9/9
+   module 01:28:19.333: pig start BLOWFANG PIG pa=104 baud=1200 afsk=1
+   module 01:28:20.839: pig hb
+   module 01:28:26.864: pig tx q=01 r=0
+   module 01:28:27.065: pig afsk w3=0/0 tk=1 bits=776 ms=647 trim=0 raw=1
+   module 01:29:08.429: pig hb
+MODULE RUNNING (6 lines of its own so far, 112.1 s with the upload): left running, "stop" ends it
