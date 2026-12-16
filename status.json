@@ -1,5 +1,5 @@
 {
- "runner_commit": "f598387f06627f90d244f8badb082ebea8491a42",
+ "runner_commit": "93af950805e1268fc28da04800e3c8a384d7b828",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
@@ -8,7 +8,7 @@
  "waiting": [],
  "last_poll": "2026-12-16T03:54:56Z",
  "error": null,
- "update": "2026-12-16T03:44:57Z main 2d463d8a975a not installed: selftest FAIL  runs: Mini: armed wait for update mode, then the public N39 build  -> got ['the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job']; FAIL  runs: Mini: a trial image through N39's listener  -> got ['the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job']; FAIL  runs: Mini: an armed trial flash through the trial core  -> got ['the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job']; FAIL  runs: Mini: staging the trial from a built core  -> got ['the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job']; FAIL  runs: Mini: staging image 10's trial (stamp 5)  -> got ['the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job']",
+ "update": "2026-12-16T03:55:01Z installed main 93af950805e1 (bench_runner.py, bench_inbox.py); selftest PASS",
  "battery": {
   "k6": {
    "utc": "2026-12-16T03:54:30Z",
@@ -59,5 +59,5 @@
   "last": "running",
   "since": "2026-12-16T03:02:04Z"
  },
- "updated": "2026-12-16T03:54:57Z"
+ "updated": "2026-12-16T03:55:01Z"
 }
