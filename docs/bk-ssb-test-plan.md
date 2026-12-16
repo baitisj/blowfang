@@ -89,23 +89,37 @@ Every run in this plan follows [bench-runner.md](bench-runner.md), [hamlet-permi
 
 ---
 
-### Stage 2 — UV-5R Mini (BK4829): Zero-Flash Smoke Test + Gated System Image
+### Stage 2 — UV-5R Mini (BK4829): Zero-Flash Smoke Test, Wider-Deviation Probes & Gated System Image
 
-#### Stage 2a — Zero-flash CDCSS smoke check (current image 7+, RAM module)
+#### Stage 2a — Zero-flash CDCSS smoke check & FT8 (DONE in PR #532 & #533)
 
-In [radios/uv5rmini/system/rf.c](radios/uv5rmini/system/rf.c#L165-L181), `rf_poke` blocks `0x40` and `0x36` while keyed, **but allows `0x07`, `0x08`, and `0x51`**.
+Measured on image 10 (`440.850 MHz`, `pa = 1`, `REG_40` fixed at `0x350A`, `radios/uv5rmini/tools/data/cdcss_cal.json`):
+- **`REG_51[6:0]` is a 2-bit exp + 5-bit mantissa gain:** `g = 0` → `±190 Hz`, `g = 32` → `±375 Hz` (2×), `g = 64` → `±750 Hz` (4×), `g = 96` → `±1,500 Hz` (8×), then **hard-clamped at `±1,675 Hz` from `g = 104` up** (whereas `g = 127` geometrically wants `±2,953 Hz`).
+- At `g = 64` (`0xA040`) and `REG_40 = 0x350A` (`exp = 5, m = 10`), `+750 Hz` matches Hiram's `0.3612 Hz/LSB` (`exp = 2`) scaling to **0.6%** (`0.3612 * 258 * 8 = 745.5 Hz`).
+- **Low-pass corner on `REG_51`:** ~200–250 Hz (steps collapse above 250 Hz), confirming `REG_51` sits *before* the sub-audio CDCSS filter. Bus speed measured `270 us/write`.
+- **FT8 off the air:** `mod/cdcss_ft8.c` transmitted `CQ AG7EW CN87` and decoded cleanly (`s = -4`) via `tools/bench_ft8usb.py` (job `mini-ft8b`).
 
-- **Deliverable:** `radios/uv5rmini/mod/cdcss_smoke.c` (level 3, `440.850 MHz`, `pa = 104` or `pa = 0` with high Pluto RX gain, `<= 8 s` over with `AG7EW` ID).
-- **Procedure:** Key up, send ID, hold unmodulated carrier (`0.5 s`), enable all-ones CDCSS (`0x07 = 0x0AD7`, `0x08 = 0x0FFF / 0x87FF`), step `0x51 = 0xA000 | g` for `g` in `{0, 16, 32, 64, 96, 127}` (`0.4 s` each) plus inverted `0x8040` (`0.5 s`), clear `0x51 = 0`, send ID, unkey.
-- **Pass criteria:** Pluto IQ shows flat, droop-free carrier steps scaling cleanly with `g` and flipping sign on `0x8040`. Confirms our Mini's BK4829 silicon before any flash PR.
+#### Stage 2a+ — Zero-flash wider-deviation & bandwidth probes (current image 10, RAM modules)
+
+Before flashing Stage 2b, two quick zero-flash tests on image 10 can check whether wider deviation (and even multi-kHz bandwidth) is reachable without touching `0x40`:
+
+1. **Probe 2a-i — Unclip `REG_51` (`g = 104..127`) via `REG_2F` / `REG_47`:**
+   - [radios/uv5rmini/system/rf.c](radios/uv5rmini/system/rf.c#L243) initializes `REG_2F = 0x9890` (`bits 7:5 = 0b100`, TX soft limiter ON), and `rf_poke` already allows `0x2F` and `0x47` while keyed.
+   - At `REG_51 = 0xA07F` (`g = 127`), test clearing `REG_2F[7:5]` (`rf_poke(0x2F, 0x9810)`) and/or setting `REG_47 |= 1` (TX AF filter/limiter bypass, [rt950-characteristics.md](rt950-characteristics.md#L36-L40)) to see if the `±1,675 Hz` clamp lifts toward `±2,950 Hz`. *(Still behind the 200–250 Hz CDCSS LPF, so only helps slow modes / wider static range.)*
+2. **Probe 2a-ii — All-ones slow-baud FSK (`REG_58`) + `REG_70[6:0]` (potential `±6.2 kHz`, no 250 Hz LPF):**
+   - Plain FSK (`REG_58`) scaled by **`REG_70[6:0]`** ALREADY reaches **`±6.22 kHz`** (`0x40` = `±2.93 kHz`, `0x7F` = `±6.22 kHz`) and runs at **6347 baud** on image 10 ([uv5rmini-characteristics.md](uv5rmini-characteristics.md#L84-L86)), and [k6-c4fm.md](k6-c4fm.md#L78) proved live `REG_70[6:0]` writes scale FSK deviation cleanly at 4800 baud.
+   - `rf_poke` already allows `0x58–0x5F`, `0x70`, and `0x72` while keyed.
+   - **Procedure:** Configure plain FSK (scrambling off, CRC off, payload all `0xFFFF`), start TX at normal baud for the tiny preamble/sync, then drop **`REG_72 = 0x0001`** (`~0.1 baud` -> ~10 s per bit!) during the all-ones payload. Hold `REG_70 = 0x80 | g` for `g` in `{0x10, 0x20, 0x40, 0x60, 0x7F}` (`1 s` each) to check DC hold/droop, toggle `0x20 <-> 0x60` at `100 / 300 / 1000 Hz` (`carrier` decoder) to measure modulation bandwidth, and test whether flipping `REG_59` TX-invert swaps carrier sign live.
+   - **Pass criteria:** `< 1 Hz/s` droop over 1 s hold and flat toggle depth at `>= 1 kHz` -> unlocks up to `±6.2 kHz` high-bandwidth frequency modulation on image 10 with zero flash (capped only by the `270 us/write` bus speed until Stage 2b).
 
 #### Stage 2b — Gated system-image update (simulator-verified; requires Jeff's flash OK)
 
-To run full `REG_40` modulation and `REG_36` `PACTL` envelope tests on the Mini without weakening safety gates, prepare a small PR to `radios/uv5rmini/system/`:
+To run full `REG_40` modulation (after the 250 Hz CDCSS LPF!) and `REG_36` `PACTL` envelope tests on the Mini without weakening safety gates, prepare a small PR to `radios/uv5rmini/system/`:
 
 1. **`rf_poke(0x40, v)` allowed while `tx_keyed`:** `rf_tx_off()` already restores `tx_r40`, and `REG_40` cannot tune out of band (only adjusts deviation). Update `mod/txtest.c` and `system/emu_system.py` accordingly.
+   - **Deviation headroom unlocked:** Keeping `REG_51` fixed at **`0xA060` (`g = 96`)** — which Stage 2a proved is still cleanly linear and **2× hotter than Hiram's `g = 64`** (below the `g = 104` clamp!) — gives **`~2.95 kHz` span (`±1.5 kHz`) at `exp = 6`** and **`~5.9 kHz` span (`±2.95 kHz`) at `exp = 7`**, reaching full `±2.7 kHz` shaped 4FSK deviation **even without `exp = 8`!** (And `exp = 8`, if implemented, doubles it again.)
 2. **Bounded `api->tx_pa_step(uint32_t pa)` (new API level bump):** Valid only while `tx_keyed && tx_pa > 0`. Clamps `pa <= tx_pa` (never exceeds the key-up's calibrated low-power cap `rf_tx_pa_max()`). Writes `bk_pa_word(pa, PA_GAIN_LOW)` directly to `0x36` (keeping `tx_keyed` and RF switches untouched so there is no relay/switch glitch). On `rf_tx_off()`, `0x36` returns to `PA_IDLE` as today.
-3. **Faster verified bus option:** Allow `BUS_HALF_US = 1` (or `rf_bus_retime()` after `cpu_clk` boost) verified by `bus_good()`, targeting `<= 50–60 us` per BK4829 write (down from `245 us` on image 5) so two SPI writes (`REG_40` + `REG_36`) fit comfortably inside a `166 us` (6 kHz) or `125 us` (8 kHz) Polar EER tick.
+3. **Faster verified bus option:** Allow `BUS_HALF_US = 1` (or `rf_bus_retime()` after `cpu_clk` boost) verified by `bus_good()`, targeting `<= 50–70 us` per BK4829 write (down from `270 us` measured in PR #533) so two SPI writes (`REG_40` + `REG_36`) fit comfortably inside a `166 us` (6 kHz) or `125 us` (8 kHz) Polar EER tick.
 
 **Gates:** `emu_system.py` + `tests/test_bench_mini_fm.py` green; verify all existing TX refusals (out-of-band, >10 s cap, battery `< 6.31 V`, `pa > rf_tx_pa_max()`) remain enforced; Jeff's OK before trial-flashing the Mini.
 
@@ -113,26 +127,26 @@ To run full `REG_40` modulation and `REG_36` `PACTL` envelope tests on the Mini 
 
 ### Stage 3 — Constant-Envelope Digital TX: Sub-Hz FT8/WSPR & Shaped 4FSK
 
-**Goal:** Prove two high-value constant-envelope TX applications that require **only** all-ones CDCSS + `REG_40` (no PA envelope modulation and no mic):
-1. **3a — True SSB-carrier FT8 / FT4 / WSPR** (`exp = 2`, sub-Hz steps), replacing FM-audio-tone FT8 ([k6-ft8-wspr.md](k6-ft8-wspr.md)) and 10 Hz PLL dithering ([rt950-polar-sim.md](rt950-polar-sim.md)).
-2. **3b — Shaped 4FSK (`F1` 2400 Bd ±2.7 kHz, DMR ±1.944 kHz, YSF ±2.7 kHz, M17 ±2.4 kHz)** (`exp = 8` or `exp = 7` + `REG_51 = 0xA07F`), replacing the K6's unshaped 2FSK-FIFO + `REG_70` latency-race workaround ([k6-c4fm.md](k6-c4fm.md)).
+**Goal:** Prove two high-value constant-envelope TX applications that require **only** direct carrier modulation (no PA envelope modulation and no mic):
+1. **3a — True SSB-carrier FT8 / FT4 / WSPR:** Already **DONE on Mini** via zero-flash `REG_51` in PR #533 (`mini-ft8b` decoded `CQ AG7EW CN87` at `s = -4`); still to test on **K6** (`REG_40`, `exp = 2`) and refine on Mini after Stage 2b (`REG_40` gives `0.36 Hz/LSB` finer resolution than `REG_51`'s `5.6 Hz/step` with no dither).
+2. **3b — Shaped 4FSK (`F1` 2400 Bd ±2.7 kHz, DMR ±1.944 kHz, YSF ±2.7 kHz, M17 ±2.4 kHz):** Via **`REG_40` (`exp = 7` + `REG_51 = 0xA060`, or `exp = 8` + `0xA040`)** — or via slow-FSK `REG_70[6:0]` if Probe 2a-ii succeeds — replacing the K6's unshaped 2FSK-FIFO + `REG_70` latency-race workaround ([k6-c4fm.md](k6-c4fm.md)).
 
 **Targets:**
 - **K6** (`c/k6/mod/cdcss_ft8.c`, `cdcss_4fsk.c`) if Stage 1 passes (zero flash!).
-- **UV-5R Mini** (`radios/uv5rmini/mod/cdcss_ft8.c`, `cdcss_4fsk.c`) after Stage 2b (note: Mini's `RF_TX_MAX_MS` is 10 s; FT8 is 12.64 s, so test **FT4 (4.48 s)** and **4FSK bursts** first within the 10 s cap, or bump the cap in a follow-up PR for full FT8/WSPR).
+- **UV-5R Mini** (`radios/uv5rmini/mod/cdcss_4fsk.c`) after Stage 2b (or Probe 2a-ii if `REG_70` holds DC), staying under the 10 s cap (`FT4` 4.48 s / 4FSK bursts).
 
-#### Sub-stage 3a — True SSB-carrier FT8 / FT4 / WSPR
-1. Load the radio's own measured `REG_40` `exp = 2` slope from Stage 1 / Stage 2b (do not hardcode Hiram's `0.3612 Hz/LSB` unverified).
+#### Sub-stage 3a — True SSB-carrier FT8 / FT4 / WSPR (K6, and Mini `REG_40` follow-up)
+1. Load the radio's own measured `REG_40` `exp = 2` slope from Stage 1 / Stage 2b.
 2. Compute exact GFSK mantissa stream `m[k]` from `c/common/tone_fsk.c` (using 1st-order sigma-delta feedback on `REG_40` LSBs for sub-0.1 Hz mean tone accuracy).
 3. Key on `440.850 MHz` (so a USB receiver tuned to `440.8485 MHz` sees the signal near `1500 Hz` audio), send `CQ AG7EW CN87` (FT8 / FT4) or `AG7EW CN87 10` (WSPR on K6), plus `AG7EW` CW ID before/after.
-4. Capture complex IQ on Pluto (`440.850 MHz`), mix down to 12 kHz USB WAV at `440.8485 MHz`, and decode with `sim/k6digi/ft8_wav.py` / `sim/k6digi/wsprref.py` (and optionally IC-7100 in `PKTUSB` at `440.8485 MHz`).
+4. Capture complex IQ on Pluto (`440.850 MHz`) and decode with `tools/bench_ft8usb.py` / `sim/k6digi/wsprref.py` (and optionally IC-7100 in `PKTUSB` at `440.8485 MHz`).
 
 **Pass criteria (3a):**
 - **FT8 / FT4:** 100% decode of `CQ AG7EW CN87` at bench SNR and with simulated AWGN down to `-18 dB` SNR; worst symbol frequency error `< 0.2 Hz`; out-of-band stepping spurs `< -40 dBc`; zero residual carrier outside occupied bandwidth.
 - **WSPR (K6):** Clean decode of `AG7EW CN87 10`; measure crystal thermal drift over 110.6 s in `mHz/min` (verifying whether linear `REG_40` drift pre-compensation is needed).
 
 #### Sub-stage 3b — Shaped 4FSK (`F1` 2400 Bd & YSF / DMR / M17 4800 Bd)
-*Runs if Stage 1b / 2b confirms `±2.7–2.9 kHz` clean span via `exp = 8` or `exp = 7` + `REG_51 = 0xA07F`, and Stage 1d confirms multi-kHz `REG_40` modulation bandwidth.*
+*Runs once Stage 1b / 2b confirms `±2.7–2.9 kHz` clean span via `exp = 7` + `REG_51 = 0xA060` (linear `g = 96`, below `g = 104` clip) or `exp = 8` + `0xA040`, and multi-kHz `REG_40` modulation bandwidth (or if Probe 2a-ii proves DC-coupled `REG_70` FSK).*
 
 1. **2400 Bd RRC-shaped 4FSK (`F1`, ±2.7 kHz outer / ±0.9 kHz inner, 3–4× oversampled = 7.2–9.6 kS/s):** Pre-shift PLL down to the center of the `REG_40` range (`m = 128` -> `0 Hz` deviation), drive a precomputed root-raised-cosine (`alpha = 0.2` or `0.5`) 4FSK test frame (known PN9 + `AG7EW` ID) over `REG_40`. Fits K6 at `<= 117 us/write` (3× oversampled = `138 us/step`) and Mini once Stage 2b bus timing is `<= 60 us/write`.
 2. **4800 Bd shaped 4FSK (YSF ±2.7 kHz / M17 ±2.4 kHz / DMR ±1.944 kHz):** On Mini (Stage 2b fast bus, 2–3× oversampled = 9.6–14.4 kS/s) or RT-950/UV-21, send a YSF header/data/terminator frame (`"AG7EW"`) or M17 frame and analyze with `python3 -m modem.k6c4fm analyze` on the Pluto capture.
@@ -219,10 +233,11 @@ To run full `REG_40` modulation and `REG_36` `PACTL` envelope tests on the Mini 
 
 | Run | Radio | Flash needed? | Module / Job | Key question answered | Update doc after run |
 |---|---|---|---|---|---|
-| **1** | K6 | No (RAM, `mod.run`) | `c/k6/mod/cdcss_probe.c` + Pluto `rx` | Does BK4819/FD6818 support DC-coupled all-ones CDCSS + `REG_40` (`exp = 2..9`, `0xA07F`, post-LPF BW)? | [k6-characteristics.md](k6-characteristics.md) |
-| **2** | UV-5R Mini | No (RAM, `mini.system`) | `radios/uv5rmini/mod/cdcss_smoke.c` + Pluto `rx` | Confirms all-ones CDCSS (`REG_51` gain sweep & polarity) on our Mini's BK4829. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
+| **1** | K6 | No (RAM, `mod.run`) | `c/k6/mod/cdcss_probe.c` + Pluto `rx` | Does BK4819/FD6818 support DC-coupled all-ones CDCSS + `REG_40` (`exp = 2..9`, `0xA060`/`0xA07F`, post-LPF BW)? | [k6-characteristics.md](k6-characteristics.md) |
+| **2** | UV-5R Mini | **DONE** (PR #532, #533) | `cdcss_smoke.c` + `cdcss_ft8.c` + `carrier`/`ft8usb` | `REG_51` curve (`±1,675 Hz` sat @ `g=104`, ~200–250 Hz LPF), FT8 `CQ AG7EW CN87` decoded off air (`s=-4`). | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) *(done)* |
+| **2b** | UV-5R Mini | No (RAM, `mini.system`) | Probe 2a-i (`REG_2F`/`REG_47`) + Probe 2a-ii (slow-FSK `REG_72=1` + `REG_70[6:0]`) | Does `REG_2F`/`REG_47` unclip `REG_51` `g=104..127`? Does all-ones slow FSK + `REG_70` hold DC up to `±6.2 kHz` with no 250 Hz LPF? | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
 | **3** | K6 *(if Run 1 passes)* | No (RAM, `mod.run`) | `c/k6/mod/cdcss_ft8.c` + `cdcss_4fsk.c` + Pluto `rx` | First true SSB-carrier FT8 and shaped 2400 Bd 4FSK (`F1`) from a BK4819 HT. | [k6-ft8-wspr.md](k6-ft8-wspr.md), [k6-c4fm.md](k6-c4fm.md) |
-| **4** | UV-5R Mini | **Yes** (Stage 2b PR + Jeff OK) | Simulator tests -> trial flash -> `pa_env_probe.c` + Pluto `rx` | `REG_40` full sweep (`exp = 2..9`) + `PACTL` (`REG_36`) knee, AM-AM/AM-PM, and `-3 dB` envelope BW. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
-| **5** | UV-5R Mini | No (RAM, `mini.system`) | `cdcss_ft8.c` (FT4) + `cdcss_4fsk.c` (4800 Bd) + `polar_ssb_tx.c` *(if Run 4 GO)* | Shaped 4FSK eye/OBW; measured opposite-sideband & carrier suppression on single-BK4829 Polar EER SSB. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
+| **4** | UV-5R Mini | **Yes** (Stage 2b PR + Jeff OK) | Simulator tests -> trial flash -> `pa_env_probe.c` + Pluto `rx` | `REG_40` full sweep (`0xA060` + `exp = 2..9`, bypassing 250 Hz LPF) + `PACTL` (`REG_36`) knee, AM-AM/AM-PM, and `-3 dB` envelope BW. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
+| **5** | UV-5R Mini | No (RAM, `mini.system`) | `cdcss_4fsk.c` (4800 Bd) + `polar_ssb_tx.c` *(if Run 4 GO)* | Shaped 4FSK eye/OBW; measured opposite-sideband & carrier suppression on single-BK4829 Polar EER SSB. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
 | **6** | UV-5R Mini | No (RAM, armed) | `polar_ssb_tx.c` with BT HFP / `PC6` mic (`arm_mini.h`) | Live-voice Polar EER SSB over the air on 440.850 MHz. | [uv5rmini-characteristics.md](uv5rmini-characteristics.md) |
 | **7** | RT-950 Pro *(when on bench)* | RX-only test image | Dual-BK AM+BFO ladder + passband sweep on `PA2` | True MDS sensitivity vs FM receive and coherent audio passband (`0x0500` vs Route 9). | [rt950-characteristics.md](rt950-characteristics.md) |
