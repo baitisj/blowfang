@@ -1,0 +1,12 @@
+{
+ "id": "mini-humpilot1",
+ "status": "queued",
+ "queued": "2026-12-16T18:24:01Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "b581972da446fabed3a86de572a3e3c87b8dde49",
+  "path": "jobs/mini-humpilot1"
+ },
+ "runner_commit": "9f65b318868477cfb9d7062bad7f8474ed0db407",
+ "updated": "2026-12-16T18:24:01Z"
+}
