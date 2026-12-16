@@ -56,8 +56,8 @@
   "who": "pigstay",
   "sha256": "38b69463cf960753a3df4d41308e5720c550f71670e059f7c8828be13b69cac3",
   "restarts": 0,
-  "last": null,
-  "since": null
+  "last": "running",
+  "since": "2026-12-16T03:02:04Z"
  },
- "updated": "2026-12-16T03:02:02Z"
+ "updated": "2026-12-16T03:02:09Z"
 }
