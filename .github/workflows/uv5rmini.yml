@@ -633,6 +633,8 @@ jobs:
           # image 12's driver-gain probe (bench only: it keys on 440.850)
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/gainprobe.c --level 4 \
             -o "$RUNNER_TEMP/mods/gainprobe.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/gainprobe.c --level 4 \
+            -D GP_PA=128 -o "$RUNNER_TEMP/mods/gainprobe128.m5u"
           # frequency-only SSB voice (bench only: it keys on 440.850), with the committed test sweep;
           # the sweep must be what mini_fmssb.py makes from the measured table
           python3 -m pip install --quiet numpy scipy

@@ -19,7 +19,10 @@
  *   gp step t=MS v=XX                   (from key-up; v = the low byte)
  *   gp tog t=MS hz=H n=N                (hz 0: as fast as the bus goes)
  *   gp end rc=N ms=MS
- *   -D GP_HZ=440850000  -D GP_STEP_MS=100  -D GP_TOG_MS=400  -D GP_LO=0xC7
+ *   -D GP_HZ=440850000  -D GP_STEP_MS=100  -D GP_TOG_MS=400  -D GP_LO=0xC5
+ *   -D GP_TOG=0 the steps only (no toggles): a map of level against bias and gain, one build a bias
+ *   -D GP_PA=N  the bias to key at (default: the radio's own, tx_pa_max); never above it. At the
+ *               full bias the PA is compressed and the driver gains may not show (mini-gain1)
  * Build: tools/mini_mod.py build ../mod/gainprobe.c --level 4 -o gainprobe.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -37,7 +40,13 @@
 #define GP_TOG_MS 400u
 #endif
 #ifndef GP_LO
-#define GP_LO 0xC7u                      /* pa_gain1 0, pa_gain2 7 */
+#define GP_LO 0xC5u                      /* pa_gain1 0, pa_gain2 5: -15.7 dB at bias 128 (C7 is D7's level) */
+#endif
+#ifndef GP_TOG
+#define GP_TOG 1
+#endif
+#ifndef GP_PA
+#define GP_PA 0u                         /* 0: the radio's own keyed bias */
 #endif
 #define OVER_MS 9800u
 #define GAIN_LOW 0xD7u
@@ -57,7 +66,7 @@ static const uint16_t TOG_HZ[N_TOG] = {
     0,
 };
 _Static_assert((GP_LO & 0xC0u) == 0xC0u && (GP_LO & 0x38u) <= 0x10u, "GP_LO inside image 12's gate");
-_Static_assert(2u * CW_N * CW_UNIT_MS + 26u * GP_STEP_MS + N_TOG * GP_TOG_MS + 800u < OVER_MS, "the over must fit");
+_Static_assert(2u * CW_N * CW_UNIT_MS + 26u * GP_STEP_MS + GP_TOG * N_TOG * GP_TOG_MS + 800u < OVER_MS, "the over must fit");
 
 static const mm_api_t *A;
 static uint32_t t0, t_next, pa;
@@ -148,6 +157,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   if (api->level < 4) return -1;
   api->tune(GP_HZ, 1);
   pa = api->tx_pa_max();
+  if (GP_PA && GP_PA < pa) pa = GP_PA;
   p = mm_put(ln, "gp start hz=");
   p = mm_int(p, (int32_t)GP_HZ);
   p = mm_put(p, " pa=");
@@ -176,7 +186,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     for (g1 = 3; g1-- > 0 && !stopped;)
       for (g2 = 8; g2-- > 0 && !stopped;) step(0xC0u | g1 << 3 | g2);
     step(GAIN_LOW);
-    for (i = 0; i < N_TOG && !stopped; i++) toggle(TOG_HZ[i]);
+    for (i = 0; GP_TOG && i < N_TOG && !stopped; i++) toggle(TOG_HZ[i]);
     if (!stopped && !wait_ticks(2000u)) cw_id();
   }
   low(GAIN_LOW);
