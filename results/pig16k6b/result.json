@@ -1,0 +1,15 @@
+{
+ "id": "pig16k6b",
+ "status": "refused",
+ "reason": "the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job",
+ "problems": [
+  "the Mini is in service for pigstay (PigAlarm relay with heartbeat): add \"borrow\": [\"uv5rmini\"] to use it, and the runner puts that module back after the job"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "32590dcd21ce52bf9dc353f02a9f1dfa538f23cf",
+  "path": "jobs/pig16k6b"
+ },
+ "runner_commit": "09addd6edfa086afe3652f9d310e4c3dd2ed8027",
+ "updated": "2026-12-16T03:19:41Z"
+}
