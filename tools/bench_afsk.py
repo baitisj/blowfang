@@ -18,8 +18,9 @@ A burst is where the carrier is up (the discriminator's noise above 5 kHz quiete
     shorter than 0.4 bit (glitches);
   - the CTCSS (a tone at 60-260 Hz): its frequency and deviation;
   - in OUT.json only, the tone changes themselves ("changes_us": us from the burst's start, up to
-    MAX_CHANGES, and "first_space": whether the burst starts on the space), so the bits sent can be
-    read back and every change set against where it should have been.
+    MAX_CHANGES, in the first DETAIL_BURSTS bursts, and "first_space": whether the burst starts on
+    the space), so the bits sent can be read back and every change set against where it should
+    have been; "bursts_dropped" counts any past MAX_BURSTS.
 
 PigAlarm's stage 2 (the UV-5R Mini's AFSK through Jeff's cross-band repeater): the K6 read the
 Pluto's AFSK through it but none of the Mini's, even direct (pigafsk-6). Receive only; numpy and
@@ -37,7 +38,8 @@ FRAME_S = 0.01
 MIN_BURST_S = 0.15
 MERGE_S = 0.03
 OVER_DB = 15.0
-MAX_BURSTS = 60
+MAX_BURSTS = 600         # a 45-minute drive test makes ~300 (an over and its ID tail split up)
+DETAIL_BURSTS = 60       # the first ones keep their changes_us; the rest only their measures
 MAX_CHANGES = 3000
 MARK = 1200.0
 SPACE = 2200.0
@@ -153,22 +155,26 @@ def frames(x, fs):
 
 
 def measure(x, fs):
-    """{"seconds", "bursts": [...], "frames"}: every burst (up to MAX_BURSTS) measured"""
+    """{"seconds", "bursts": [...], "frames"}: every burst (up to MAX_BURSTS) measured, the tone
+    changes of the first DETAIL_BURSTS only (it keeps OUT.json small)"""
     out = []
     pad = int(0.05 * fs)
-    for s, e in bursts(x, fs)[:MAX_BURSTS]:
+    found = bursts(x, fs)
+    for s, e in found[:MAX_BURSTS]:
         seg = x[s:e]
         r = {"start_s": round(s / fs, 3), "seconds": round((e - s) / fs, 3)}
         t, ch = tones(seg, fs)
         r.update(t)
         r.update(clock(ch))
+        if len(out) >= DETAIL_BURSTS:
+            r.pop("changes_us", None)
         r.update(ctcss(seg, fs))
         a, b = frames(x[max(0, s - pad):e + pad], fs)
         r["frames"] = a
         r["frames_voiceband"] = b
         out.append(r)
     return {"seconds": round(len(x) / fs, 2), "fs": fs, "bursts": out,
-            "frames": sum(len(r["frames"]) for r in out)}
+            "frames": sum(len(r["frames"]) for r in out), "bursts_dropped": max(0, len(found) - MAX_BURSTS)}
 
 
 def line(r):
