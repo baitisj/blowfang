@@ -1,12 +1,12 @@
 {
  "id": "mini-fmssb15",
- "status": "queued",
- "queued": "2026-12-16T15:33:11Z",
+ "status": "running",
+ "since": "2026-12-16T15:33:39Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "dacfa944d76e360629311365ec3055ec903588e7",
   "path": "jobs/mini-fmssb15"
  },
  "runner_commit": "19862099011e0d0648c575704104c6d02fb71cd4",
- "updated": "2026-12-16T15:33:11Z"
+ "updated": "2026-12-16T15:33:39Z"
 }
