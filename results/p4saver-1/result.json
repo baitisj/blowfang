@@ -1,12 +1,60 @@
 {
  "id": "p4saver-1",
- "status": "running",
- "since": "2026-12-16T02:13:22Z",
+ "who": "pigsaver",
+ "started": "2026-12-16T02:13:24Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:13:24Z",
+   "ended": "2026-12-16T02:15:24Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:15:24Z",
+   "ended": "2026-12-16T02:17:25Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:17:25Z",
+   "ended": "2026-12-16T02:19:25Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:19:25Z",
+   "ended": "2026-12-16T02:21:26Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:21:26Z",
+   "ended": "2026-12-16T02:23:26Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "esp32.console",
+   "started": "2026-12-16T02:23:26Z",
+   "ended": "2026-12-16T02:25:27Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-318f4d16d8d6",
+ "head": "318f4d16d8d69eee5d2562f8ca0873ae9edcc26b",
+ "ended": "2026-12-16T02:25:27Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "70f65e02edb237fade8f13dd6e9fcd8417ffdff1",
   "path": "jobs/p4saver-1"
  },
  "runner_commit": "0202e7e4766780f5ca85279c36d2e08a61552253",
- "updated": "2026-12-16T02:13:22Z"
+ "updated": "2026-12-16T02:25:27Z"
 }
