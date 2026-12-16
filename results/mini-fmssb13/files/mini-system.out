@@ -1,0 +1,81 @@
+REPORT (try 1): BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=075 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=4006499 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=733 mv=7971 cal=1 nor=C46015 pam=B4 icrc=A03B
+{
+ "bat": "733",
+ "batt_mv": 7971,
+ "batt_n8": 183,
+ "batt_raw": 733,
+ "bop": "245",
+ "build": 12,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -116,
+ "hz": "440850000",
+ "icrc": "A03B",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "075",
+ "mod": "2",
+ "mon": "0",
+ "ms": "4006499",
+ "mv": "7971",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module fmssb_gains.m5u: 36112 bytes, serial 6B22AA71, 379 lines
+   running, serial 6B22AA71
+   module 15:15:26.165: fms start hz=440850000 pa=120 bat=729 n=22000 rate=2000 dial=600 env=4 text=speech librispeech_251_m_0_original.wav
+   module 15:15:26.366: fms bus us=275 mhz=48
+   module 15:15:26.366: fms key rc=0 r40=350a
+   module 15:15:29.371: fms play t=3000
+   module 15:15:34.980: fms rekey rc=0 t=8679
+   module 15:15:43.395: fms end rc=0 late=0 ms=17062
+MODULE END 00000000 (6 lines of its own, 174.3 s with the upload)
+REPORT (try 1): BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=092 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=4302479 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=A03B
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 12,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -101,
+ "hz": "440850000",
+ "icrc": "A03B",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "092",
+ "mod": "2",
+ "mon": "0",
+ "ms": "4302479",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
