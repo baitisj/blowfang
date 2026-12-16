@@ -1,12 +1,26 @@
 {
  "id": "bms-scan-3",
- "status": "running",
- "since": "2026-12-16T02:36:53Z",
+ "who": "pigbms",
+ "started": "2026-12-16T02:36:54Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "ble.bms",
+   "started": "2026-12-16T02:36:54Z",
+   "ended": "2026-12-16T02:38:55Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-09addd6edfa0",
+ "head": "09addd6edfa086afe3652f9d310e4c3dd2ed8027",
+ "reason": "step 1 (ble.bms): exit 1",
+ "ended": "2026-12-16T02:38:55Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "84a1a70e7f58544618c932c2222c266b462e15cb",
   "path": "jobs/bms-scan-3"
  },
  "runner_commit": "2512f948da19640c8eb229512f4ec7d3d2797248",
- "updated": "2026-12-16T02:36:53Z"
+ "updated": "2026-12-16T02:38:56Z"
 }
