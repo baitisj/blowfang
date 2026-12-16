@@ -448,7 +448,8 @@ BLE_KBD_TEXT_MAX = 32
 # batteries named in BLE_BMS_NAMES (bench_bms.NAMES); the tool keeps only the maker's prefix of the
 # battery's address and masks every other one. Bluetooth only: nothing on the air, so no channel claim.
 BLE_BMS_NAMES = (
-    "BATT_29C3",                             # the repeater's 150 Ah LiFePO4 (Eco-Worthy app)
+    "BATT_29C3",                             # Jeff's 150 Ah LiFePO4s (Eco-Worthy app); the repeater's
+    "BATT_46B0",                             # from 2026-12-15 (bench_bms.ADDR_SHA256 finds each)
 )
 BLE_BMS_OPTS = {             # option: (lowest, highest, whole) for a number, None for a text
     "--name": None,
