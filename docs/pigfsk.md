@@ -198,3 +198,26 @@ Two things cost dBs while it was built, worth knowing for any port:
 
 A decode takes tens of ms with the sampling stopped, so the module feeds the receiver that time
 as silence: the symbols after a false start keep their places in time.
+
+## The Mini sender: `radios/uv5rmini/mod/pig16tx.c`
+
+A Mini RAM module (`--level 4`) that sends packets on 440.850 with PL 100 Hz: 1 s of PL, the CW
+ID AG7EW, the packets, the CW ID again. The tones are the BK4829's own tone generator (REG_71
+word, REG_70 level), so the radio's FM modulator carries clean 16-FSK; the encoder is
+`c/common/pigfsk_tx.h`, the same bits as `modem.pigfsk`. A slow packet is 19.2 s and the image
+caps a key-up at 10 s, so the module re-keys every 9.5 s on an absolute clock (the symbols keep
+their places across the gap). The image clears the PL register at each key-up, so the module
+writes it again after every `tx_on`.
+
+Bench (2026-12-16, the Mini at its lowest step `PIG_PA=1`, slow profile, one packet a run):
+
+| run | path | tone level | data deviation | PL | result |
+|---|---|---|---|---|---|
+| `pig16mini4` | Mini -> Pluto on 440.850 | 0x3C | 3.6 kHz | 100.0 Hz, 650 Hz dev | decoded, Es/N0 18.5 dB, SER 0.004 |
+| `pig16rpt2` | Mini -> repeater -> Pluto on 145.750 | 0x3C | 4.7 kHz | none (stripped) | decoded, Es/N0 18.8 dB, SER 0.004 |
+| `pig16rpt3` | Mini -> repeater -> Pluto on 145.750 | 0x2A | 3.5 kHz | none (stripped) | decoded, Es/N0 18.3 dB, SER 0.004 |
+
+So the whole sending side works: the repeater opens on the Mini's PL and relays the three keyings
+of a slow packet as one decodable packet. The repeater adds about 1 kHz of deviation, so the
+default tone level is now 0x2A (about 2.6 kHz direct, 3.5 kHz relayed) to stay clear of the
+repeater's limiter. The relayed 2 m output carries no PL; the K6 receiver does not need it.
