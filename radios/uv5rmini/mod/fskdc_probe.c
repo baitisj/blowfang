@@ -6,16 +6,19 @@
  * sub-audio path's low-pass, about 200-250 Hz (jobs mini-cdcss3c, mini-cdcurve3): fine for FT8,
  * too slow for speech. The FSK modem sends 6,347 baud on this image, so its path is wide, and
  * REG_70's low seven bits set its deviation (0x10 to 0x7F measured, docs/uv5rmini-
- * characteristics.md). With the bit clock slowed to its least (REG_72 = 1, about 0.1 baud: one
- * bit lasts some 10 s, longer than an over), the modulator holds whatever bit it is on, and the
- * carrier should sit at + or - the deviation REG_70 asks. The image lets a module write 0x58-0x5F,
+ * characteristics.md). Sent slowly (FD_BAUD, 50: 20 ms a bit) with the least preamble, a sync
+ * word of ones and a FIFO of ones that outlasts the over, the modulator should hold the "one"
+ * side, the carrier at the deviation REG_70 asks. (Run mini-fskdc1b, 2026-12-16, tried REG_72 = 1,
+ * about 0.1 baud, set just after the send: the carrier never moved at any gain; the first bit
+ * likely never began.) The image lets a module write 0x58-0x5F,
  * 0x70 and 0x72 while keyed (the data link does), so if the hold is steady and REG_70 moves it
  * fast, a module has a carrier it can steer at speech rates with no new image.
  *
  * Two overs on 440.850 MHz, each under the image's 10 s, each with AG7EW in Morse (the chip's
  * tone generator, 800 Hz, 30 wpm) first and last:
- *   over 1 (static): FD_BASE_MS plain carrier; the modem started (REG_58 = 0x00E9, no CRC, a
- *     FIFO of 0xFFFF words, send, then REG_72 = 1 at once) with REG_70 = 0x80 | 0x40; then
+ *   over 1 (static): FD_BASE_MS plain carrier; the modem started (REG_58 = 0x00E9, no CRC,
+ *     REG_59 = FD_59, sync 0xFFFF 0xFFFF, a FIFO of 0xFFFF words, REG_72 for FD_BAUD, send) with
+ *     REG_70 = 0x80 | 0x40, FD_LEAD_MS for the preamble and sync; then
  *     REG_70 = 0x80 | g for g in 0 16 32 64 96 127 (FD_STEP_MS each), 127 held FD_HOLD_MS more
  *     (droop), 64 with REG_59's TX-invert bit (9) off and then on (the other sign, live?), then
  *     the modem stopped (the carrier home)
@@ -69,6 +72,12 @@
 #ifndef FD_INV
 #define FD_INV 0x0200u
 #endif
+#ifndef FD_CURVE_MAX
+#define FD_CURVE_MAX 96u
+#endif
+#ifndef FD_CURVE_MS
+#define FD_CURVE_MS 150u
+#endif
 #if FD_GLO > 127 || FD_GHI > 127
 #error "FD_GLO, FD_GHI: REG_70's FSK gain is 7 bits"
 #endif
@@ -79,10 +88,19 @@
 #define CW_UNIT_MS 40u                   /* 30 wpm */
 #define CW_N 52                          /* AG7EW in units, first in bit 0, 1 = tone */
 #define FSK_58 0x00E9u                   /* direct FSK, as the data link */
-#define FSK_59 0x00F8u                   /* 16 preamble bytes, 4-byte sync, no scrambler */
+#ifndef FD_59
+#define FD_59 0x0000u                    /* REG_59: the least preamble, 2-byte sync, no scrambler */
+#endif
+#define FSK_59 FD_59
 #define FSK_5C 0x5625u                   /* CRC off */
-#define FSK_72 0x60CBu                   /* 2400 baud, for the send to start */
-#define FSK_SLOW 0x0001u                 /* the least bit clock: about 0.1 baud */
+#define FSK_72 0x60CBu                   /* 2400 baud: the register put back */
+#ifndef FD_BAUD
+#define FD_BAUD 50u                      /* the bit clock while it sends ones: 20 ms a bit */
+#endif
+#define FSK_SLOW ((uint16_t)((FD_BAUD * 258111ul + 12500ul) / 25000ul))
+#ifndef FD_LEAD_MS
+#define FD_LEAD_MS 600u                  /* preamble and sync go by first (24 bits) */
+#endif
 #define FSK_WORDS 32u                    /* 0xFFFF words in the FIFO */
 static const uint32_t CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
 
@@ -158,15 +176,16 @@ static void fsk_start(uint32_t over, uint32_t g) {
   uint32_t i;
   A->fd_write(0x70, 0);
   A->fd_write(0x58, FSK_58);
-  A->fd_write(0x72, FSK_72);
+  A->fd_write(0x72, FSK_SLOW);
+  A->fd_write(0x5A, 0xFFFFu);            /* the sync word all ones too */
+  A->fd_write(0x5B, 0xFFFFu);
   A->fd_write(0x5C, FSK_5C);
   A->fd_write(0x5D, (uint16_t)((2u * FSK_WORDS - 1u) << 8));
   A->fd_write(0x70, (uint16_t)(0x80u | g));
   A->fd_write(0x59, FSK_59 | 0xC000u);   /* both FIFOs cleared */
   A->fd_write(0x59, FSK_59);
   for (i = 0; i < FSK_WORDS; i++) A->fd_write(0x5F, 0xFFFFu);
-  A->fd_write(0x59, FSK_59 | 0x0800u);   /* send */
-  A->fd_write(0x72, FSK_SLOW);           /* and hold the bit it is on */
+  A->fd_write(0x59, FSK_59 | 0x0800u);   /* send: a FIFO of ones at FD_BAUD outlasts the over */
   p = mm_put(ln, "fdp fsk o=");
   p = mm_int(p, (int32_t)over);
   p = regs(p);
@@ -224,7 +243,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   static const uint16_t rate[5] = {100, 300, 1000, 1500, 0};
   static const char *const rname[5] = {"r100", "r300", "r1000", "r1500", "rmax"};
   const char *l[4] = {"FSK DC TEST", "440.850 TX", "", "EXIT: STOP"};
-  uint16_t s58, s59, s5c, s5d, s70, s71, s72;
+  uint16_t s58, s59, s5a, s5b, s5c, s5d, s70, s71, s72;
   uint32_t i;
   char *p;
 
@@ -235,6 +254,8 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->tune(FD_HZ, 1);
   s58 = api->fd_read(0x58);
   s59 = api->fd_read(0x59);
+  s5a = api->fd_read(0x5A);
+  s5b = api->fd_read(0x5B);
   s5c = api->fd_read(0x5C);
   s5d = api->fd_read(0x5D);
   s70 = api->fd_read(0x70);
@@ -252,12 +273,35 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   l[2] = "OVER 1";
   api->lines(l, 4);
 
+#ifdef FD_CURVE
+  /* -D FD_CURVE=STEP: one over, holds of REG_70 = 0x80 | g for g = 0, STEP, .. FD_CURVE_MAX, FD_CURVE_MS
+     each, named "cN" (the gain-to-Hz table a voice module steers by) */
   if (!key(1) && !cw_id()) {
+    seg(1, "start");
+    fsk_start(1, 0u);
+    if (!wait_ticks(FD_LEAD_MS * 10u)) {
+      for (i = 0; i <= FD_CURVE_MAX && !stopped; i += FD_CURVE) {
+        char nm[8], *q = mm_put(nm, "c");
+        mm_int(q, (int32_t)i);
+        hold70(1, nm, i, FD_CURVE_MS);
+      }
+    }
+    fsk_stop();
+    if (!stopped) {
+      seg(1, "home");
+      if (!wait_ticks(200u * 10u)) cw_id();
+    }
+  }
+  stopped |= 4;                          /* one over only (cleared below for the end line) */
+  if (0) {
+#else
+  if (!key(1) && !cw_id()) {
+#endif
     seg(1, "base");
     if (!wait_ticks(FD_BASE_MS * 10u)) {
       seg(1, "start");
       fsk_start(1, 64u);
-      if (!wait_ticks(FD_STEP_MS * 10u)) {
+      if (!wait_ticks(FD_LEAD_MS * 10u)) {
         for (i = 0; i < 6u && !stopped; i++) hold70(1, gname[i], g[i], FD_STEP_MS);
         if (!stopped) hold70(1, "hold127", 127u, FD_HOLD_MS);
         if (!stopped) hold70(1, "inv0", 64u, FD_STEP_MS);
@@ -284,7 +328,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     if (!key(2) && !cw_id()) {
       seg(2, "start");
       fsk_start(2, (FD_GLO + FD_GHI) / 2u);
-      if (!wait_ticks(300u * 10u)) {
+      if (!wait_ticks(FD_LEAD_MS * 10u)) {
         for (i = 0; i < 5u && !stopped; i++) {
           seg(2, rname[i]);
           toggle(rate[i], FD_RATE_MS);
@@ -304,8 +348,13 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   }
   fsk_stop();
   api->tx_off();
+#ifdef FD_CURVE
+  stopped &= 3;
+#endif
   api->fd_write(0x58, s58);
   api->fd_write(0x59, s59);
+  api->fd_write(0x5A, s5a);
+  api->fd_write(0x5B, s5b);
   api->fd_write(0x5C, s5c);
   api->fd_write(0x5D, s5d);
   api->fd_write(0x70, s70);
