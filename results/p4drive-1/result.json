@@ -1,0 +1,15 @@
+{
+ "id": "p4drive-1",
+ "status": "refused",
+ "reason": "steps: a list of 1..50 steps",
+ "problems": [
+  "steps: a list of 1..50 steps"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "b0ad82497cacd0c096d1eafee29038563e00958b",
+  "path": "jobs/p4drive-1"
+ },
+ "runner_commit": "b6c4c53b4239785f1822f37eb86d9e7656b10758",
+ "updated": "2026-12-16T01:13:48Z"
+}
