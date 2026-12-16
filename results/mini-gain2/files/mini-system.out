@@ -1,0 +1,146 @@
+REPORT (try 1): BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=094 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1486394 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=A03B
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "245",
+ "build": 12,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -100,
+ "hz": "440850000",
+ "icrc": "A03B",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "094",
+ "mod": "2",
+ "mon": "0",
+ "ms": "1486394",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module gp128.m5u: 2216 bytes, serial 6B22A099, 26 lines
+   running, serial 6B22A099
+   module 14:30:58.740: gp start hz=440850000 pa=128 bat=741
+   module 14:30:58.840: gp key rc=0 r36=80d7
+   module 14:31:00.944: gp w rc=0 r36=80d6
+   module 14:31:00.944: gp step t=2081 v=d7
+   module 14:31:01.044: gp step t=2180 v=d7
+   module 14:31:01.144: gp step t=2280 v=d6
+   module 14:31:01.245: gp step t=2380 v=d5
+   module 14:31:01.345: gp step t=2480 v=d4
+   module 14:31:01.445: gp step t=2580 v=d3
+   module 14:31:01.545: gp step t=2680 v=d2
+   module 14:31:01.646: gp step t=2780 v=d1
+   module 14:31:01.746: gp step t=2880 v=d0
+   module 14:31:01.846: gp step t=2980 v=cf
+   module 14:31:01.946: gp step t=3080 v=ce
+   module 14:31:02.047: gp step t=3180 v=cd
+   module 14:31:02.147: gp step t=3280 v=cc
+   module 14:31:02.247: gp step t=3380 v=cb
+   module 14:31:02.347: gp step t=3480 v=ca
+   module 14:31:02.447: gp step t=3580 v=c9
+   module 14:31:02.548: gp step t=3680 v=c8
+   module 14:31:02.648: gp step t=3780 v=c7
+   module 14:31:02.748: gp step t=3880 v=c6
+   module 14:31:02.848: gp step t=3980 v=c5
+   module 14:31:02.949: gp step t=4080 v=c4
+   module 14:31:03.049: gp step t=4180 v=c3
+   module 14:31:03.149: gp step t=4280 v=c2
+   module 14:31:03.249: gp step t=4380 v=c1
+   module 14:31:03.350: gp step t=4480 v=c0
+   module 14:31:03.450: gp step t=4580 v=d7
+   module 14:31:03.951: gp tog t=4680 hz=100 n=80
+   module 14:31:04.351: gp tog t=5080 hz=300 n=250
+   module 14:31:04.752: gp tog t=5480 hz=1000 n=800
+   module 14:31:05.153: gp tog t=5881 hz=0 n=1446
+   module 14:31:07.457: gp end rc=0 ms=8598
+MODULE END 00000000 (34 lines of its own, 18.4 s with the upload)
+module gp92.m5u: 2216 bytes, serial 6B22A0AB, 26 lines
+   running, serial 6B22A0AB
+   module 14:31:17.263: gp start hz=440850000 pa=92 bat=741
+   module 14:31:17.363: gp key rc=0 r36=5cd7
+   module 14:31:19.467: gp w rc=0 r36=5cd6
+   module 14:31:19.467: gp step t=2081 v=d7
+   module 14:31:19.567: gp step t=2180 v=d7
+   module 14:31:19.667: gp step t=2280 v=d6
+   module 14:31:19.767: gp step t=2380 v=d5
+   module 14:31:19.868: gp step t=2480 v=d4
+   module 14:31:19.968: gp step t=2580 v=d3
+   module 14:31:20.068: gp step t=2680 v=d2
+   module 14:31:20.168: gp step t=2780 v=d1
+   module 14:31:20.269: gp step t=2880 v=d0
+   module 14:31:20.369: gp step t=2980 v=cf
+   module 14:31:20.469: gp step t=3080 v=ce
+   module 14:31:20.569: gp step t=3180 v=cd
+   module 14:31:20.669: gp step t=3280 v=cc
+   module 14:31:20.770: gp step t=3380 v=cb
+   module 14:31:20.870: gp step t=3480 v=ca
+   module 14:31:20.970: gp step t=3580 v=c9
+   module 14:31:21.070: gp step t=3680 v=c8
+   module 14:31:21.171: gp step t=3780 v=c7
+   module 14:31:21.271: gp step t=3880 v=c6
+   module 14:31:21.371: gp step t=3980 v=c5
+   module 14:31:21.471: gp step t=4080 v=c4
+   module 14:31:21.572: gp step t=4180 v=c3
+   module 14:31:21.672: gp step t=4280 v=c2
+   module 14:31:21.772: gp step t=4380 v=c1
+   module 14:31:21.872: gp step t=4480 v=c0
+   module 14:31:21.972: gp step t=4580 v=d7
+   module 14:31:22.473: gp tog t=4680 hz=100 n=80
+   module 14:31:22.874: gp tog t=5080 hz=300 n=250
+   module 14:31:23.275: gp tog t=5480 hz=1000 n=800
+   module 14:31:23.676: gp tog t=5881 hz=0 n=1438
+   module 14:31:25.979: gp end rc=0 ms=8598
+MODULE END 00000000 (34 lines of its own, 18.3 s with the upload)
+REPORT (try 1): BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=1594870 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=A03B
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "245",
+ "build": 12,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -100,
+ "hz": "440850000",
+ "icrc": "A03B",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "095",
+ "mod": "2",
+ "mon": "0",
+ "ms": "1594870",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
