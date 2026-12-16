@@ -1,0 +1,46 @@
+{
+ "id": "mini-humpilot2",
+ "who": "mini-ssb",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:p14.cf32",
+    "--hz",
+    "470309000",
+    "--seconds",
+    "60",
+    "--gain",
+    "70"
+   ],
+   "timeout": 160
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p14.cf32",
+    "--bin",
+    "1",
+    "--span",
+    "600"
+   ],
+   "timeout": 160
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "peaks",
+    "run:p14.cf32",
+    "--bin",
+    "0.25",
+    "--span",
+    "600"
+   ],
+   "timeout": 160
+  }
+ ]
+}
