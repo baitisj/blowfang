@@ -44,22 +44,45 @@ def parse_h(path):
     return arr("FS_SEQ"), arr("FS_ENV"), defs
 
 
-def model(cal, seq, env, defs, bias, bias_hz):
-    """-> (carrier audio Hz on the dial at FS, level at FS or None)"""
+def realized(seq, defs, env, g0=None):
+    """the gains the carrier really holds slot by slot: fmssb.c writes REG_36 instead of REG_70
+    in slots i % FS_ENV_DIV == 0 (with an envelope), so those hold the slot before's gain;
+    slot 0 holds g0 (fmssb.c's REG_70 before play: FS_SEQ[0], or 0 after the SSB CW ident)"""
+    r = np.array(seq, int)
+    div = defs.get("FS_ENV_DIV", 0) if env is not None else 0
+    r[0] = r[0] if g0 is None else g0
+    if div:
+        for i in range(div, len(r), div):
+            r[i] = r[i - 1]
+    return r
+
+
+def model(cal, seq, env, defs, bias, bias_hz, up=16, g0=None):
+    """-> (complex baseband around the dial at FS_RATE x up, its rate)"""
     from scipy.signal import lfilter
     g, h = mf.gain_table(cal)
     rate = defs["FS_RATE"]
-    up = FS // rate
-    hz = np.repeat(np.interp(seq.astype(float), g, h) - defs["FS_DIAL_HZ"], up)
+    fs = rate * up
+    hz = np.repeat(np.interp(realized(seq, defs, env, g0).astype(float), g, h) - defs["FS_DIAL_HZ"], up)
+    z = np.exp(2j * np.pi * np.cumsum(hz) / fs)
     if env is None or bias is None:
-        return hz, None
+        return z, fs
     bb = np.array([p[0] for p in bias["level_db"]], float)
     dd = np.array([p[1] for p in bias["level_db"]], float)
     per = defs["FS_ENV_DIV"] * up
     lev = np.interp(np.repeat(env, per)[:len(hz)].astype(float), bb, dd) - np.interp(defs["FS_PA"], bb, dd)
-    a = np.exp(-2 * np.pi * bias_hz / FS)
-    amp = lfilter([1 - a], [1, -a], 10 ** (lev / 20))
-    return hz, np.concatenate([amp, np.full(len(hz) - len(amp), amp[-1] if len(amp) else 1.0)])
+    lev = np.concatenate([lev, np.full(len(hz) - len(lev), lev[-1])])
+    a = np.exp(-2 * np.pi * bias_hz / fs)
+    return z * lfilter([1 - a], [1, -a], 10 ** (lev / 20)), fs
+
+
+def osb_db(z, fs):
+    """the wanted sideband (+300..+2700 Hz on the dial) over the opposite one (-2700..-300), dB"""
+    f = np.fft.fftfreq(len(z), 1 / fs)
+    p = np.abs(np.fft.fft(z)) ** 2
+    usb = p[(f > 300) & (f < 2700)].sum()
+    lsb = p[(f < -300) & (f > -2700)].sum()
+    return 10 * np.log10(usb / max(lsb, 1e-30))
 
 
 def main(argv):
@@ -70,6 +93,7 @@ def main(argv):
     ap.add_argument("--start", type=float, default=0.0)
     ap.add_argument("--bias", help="tools/data/bias_cal.json (for a clip with FS_ENV)")
     ap.add_argument("--bias-hz", type=float, default=80.0)
+    ap.add_argument("--g0", type=int, default=None, help="the gain slot 0 holds (default FS_SEQ[0]; 0 with FS_CW_SSB)")
     ap.add_argument("--out")
     a = ap.parse_args(argv)
 
@@ -80,24 +104,28 @@ def main(argv):
     seq, env, defs = parse_h(a.seq)
     cal = json.load(open(a.cal))
     bias = json.load(open(a.bias)) if a.bias else None
-    hz, amp = model(cal, seq, env, defs, bias, a.bias_hz)
     x, fs = sf.read(a.wav)
     if x.ndim > 1:
         x = x[:, 0]
     x = resample_poly(x[int(a.start * fs):], FS, fs)
-    n = min(len(x), len(hz))
     bp = butter(6, BAND, "bandpass", fs=FS, output="sos")
+
+    def rx(z, zfs):
+        y = resample_poly(z, FS, zfs) if zfs != FS else z
+        return sosfiltfilt(bp, np.real(y))
+
+    zf, zfs = model(cal, seq, None, defs, None, a.bias_hz, g0=a.g0)
+    outs = {"seq_freq": zf}
+    if env is not None and bias is not None:
+        outs["seq_env"] = model(cal, seq, env, defs, bias, a.bias_hz, g0=a.g0)[0]
+    n = min(len(x), len(zf) * FS // zfs)
     ref = sosfiltfilt(bp, x[:n])
-
-    def rx(z):
-        return sosfiltfilt(bp, np.real(z))
-
-    ph = 2 * np.pi * np.cumsum(hz[:n]) / FS
-    outs = {"ideal_phase": rx(np.exp(1j * np.angle(hilbert(ref)))), "seq_freq": rx(np.exp(1j * ph))}
-    if amp is not None:
-        outs["seq_env"] = rx(amp[:n] * np.exp(1j * ph))
-    for k, y in outs.items():
-        print(f"{k:12s} STOI {stoi(ref, y, FS):.3f}")
+    an = hilbert(ref)
+    ys = {"ideal_phase": (sosfiltfilt(bp, np.real(np.exp(1j * np.angle(an)))), osb_db(np.exp(1j * np.angle(an)), FS))}
+    for k, z in outs.items():
+        ys[k] = (rx(z, zfs)[:n], osb_db(z, zfs))
+    for k, (y, o) in ys.items():
+        print(f"{k:12s} STOI {stoi(ref, y, FS):.3f}  opposite sideband {o:5.1f} dB down")
         if a.out:
             os.makedirs(a.out, exist_ok=True)
             sf.write(os.path.join(a.out, k + ".wav"), 0.8 * y / (np.max(np.abs(y)) + 1e-12), FS)

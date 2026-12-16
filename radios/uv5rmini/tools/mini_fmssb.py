@@ -26,6 +26,17 @@ with; 72 and under is the chip's leak, so a pause is a mute, MUTE_BIAS), one bia
 --env-div writes (that write sets REG_36 in REG_70's place: the frequency holds one slot longer).
 OUT.h then also has FS_ENV[] (one bias every FS_ENV_DIV writes), FS_ENV_DIV and FS_PA.
 
+--phase: track the analytic signal's PHASE slot by slot instead of its smoothed, clamped
+frequency (docs/rt950-polar-sim.md: clamping the frequency to the audio band holds the opposite
+sideband to 20-27 dB; the phase must follow the nulls). The speech is split at 16 x the write
+rate; each slot gets the gain whose Hz brings the carrier's phase nearest the speech's phase at
+the slot's END (so a slot's mean frequency, not a point sample), the error carried in phase
+(Hz, not gain index, whose step doubles at g 32 and 64). A slot that writes REG_36 instead
+(i % --env-div == 0) holds the previous gain, and the feedback knows it. No clamp but the
+table's own ends: raise --dial (1600) to give the phase room below the audio band (gain 0 is
+then -911 Hz on the dial, out of a USB receiver's passband). No pause gating: use --env, whose
+mute takes the pauses.
+
 CAL.json: {"pos": [[g, Hz], ...]}, the carrier's offset for REG_70 = 0x80 | g (g 0..127) while
 the modulator holds its "one" side, Hz from the plain carrier. Without --wav it writes a test
 sweep (a 300 -> 2700 Hz glide and back), which needs no recording in the repository. OUT.h:
@@ -92,6 +103,32 @@ def to_gains(hz, gt, ht):
     return out
 
 
+PHASE_UP = 16
+
+
+def phase_gains(x, fs, rate, dial, gt, ht, div=0, g0=0):
+    """speech at fs = rate x PHASE_UP -> one gain a slot, tracking the analytic signal's phase
+    (plus the dial's 2 pi dial t) at each slot's end; slots i % div == 0 (div > 0, i > 0) hold
+    the previous gain (the module writes REG_36 there), slot 0 holds g0"""
+    from scipy.signal import butter, hilbert, sosfiltfilt
+    bp = butter(6, [300.0, 2700.0], "bandpass", fs=fs, output="sos")
+    a = hilbert(sosfiltfilt(bp, x))
+    ph = np.unwrap(np.angle(a)) / (2 * np.pi)               # cycles
+    n = len(x) // PHASE_UP
+    t_end = (np.arange(n) + 1) * PHASE_UP
+    want = ph[np.minimum(t_end, len(ph) - 1)] - ph[0] + dial * (np.arange(n) + 1) / rate
+    hg = np.interp(np.arange(128), gt, ht)                  # Hz at each integer gain
+    out = np.empty(n, np.uint8)
+    got, g = 0.0, g0
+    for i in range(n):
+        if not (i == 0 or (div and i % div == 0)):
+            f = (want[i] - got) * rate                      # the Hz that lands on the target
+            g = int(np.argmin(np.abs(hg - f)))
+        out[i] = g
+        got += hg[g] / rate
+    return out
+
+
 def sweep(rate, secs=4.0):
     n = int(rate * secs)
     t = np.arange(n) / n
@@ -128,6 +165,8 @@ def main(argv=None):
     ap.add_argument("--env", help="bias table (tools/data/bias_cal.json): add the envelope (image 11 on)")
     ap.add_argument("--pa", type=int, default=128, help="the bias the module keys with (the envelope's top)")
     ap.add_argument("--env-div", type=int, default=10, help="writes per envelope write")
+    ap.add_argument("--phase", action="store_true", help="track the phase slot by slot (see above)")
+    ap.add_argument("--g0", type=int, default=0, help="--phase: the gain slot 0 holds (fmssb.c's REG_70 before play)")
     a = ap.parse_args(argv)
     with open(a.cal) as f:
         gt, ht = gain_table(json.load(f))
@@ -138,6 +177,8 @@ def main(argv=None):
         if x.ndim > 1:
             x = x[:, 0]
         x = x[int(a.start * fs):int((a.start + a.secs) * fs)]
+        if a.phase:
+            xp = resample_poly(x, a.rate * PHASE_UP, fs)
         x = resample_poly(x, a.rate * 4, fs)
         hz, sil, env = inst_freq(x, a.rate * 4)
         hz, sil, env = hz[::4], sil[::4], env[::4]
@@ -147,8 +188,13 @@ def main(argv=None):
         sil = np.zeros(len(hz), bool)
         env = np.ones(len(hz))
         text = "sweep 300-2700 Hz"
-    seq = to_gains(hz + a.dial, gt, ht)
-    seq[sil] = 0
+    if a.phase and a.wav:
+        seq = phase_gains(xp, a.rate * PHASE_UP, a.rate, a.dial, gt, ht, a.env_div if a.env else 0, a.g0)
+        n = min(len(seq), len(hz))
+        seq, hz, sil, env = seq[:n], hz[:n], sil[:n], env[:n]
+    else:
+        seq = to_gains(hz + a.dial, gt, ht)
+        seq[sil] = 0
     bias = None
     if a.env:
         with open(a.env) as f:

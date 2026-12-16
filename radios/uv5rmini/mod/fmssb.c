@@ -27,6 +27,9 @@
  * Build: tools/mini_mod.py build ../mod/fmssb.c --level 4 -o fmssb.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
+#ifdef FS_CPU_MHZ
+#include "cpu_clk.h"                       /* -D FS_CPU_MHZ=96|120 (build --level 6): faster writes */
+#endif
 #ifdef FS_SEQ_ALT
 #include "fmssb_seq_alt.h"   /* a clip mini_fmssb.py wrote beside this file (bench builds; CI's envelope build) */
 #else
@@ -249,6 +252,26 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   mm_put(p, FS_TEXT);
   api->say(ln);
   api->lines(l, 4);
+#ifdef FS_CPU_MHZ
+  if (api->level < 6 || cpu_clk_set(api, FS_CPU_MHZ) != (int)FS_CPU_MHZ) {
+    api->say("fms cpu refused");
+    return -1;
+  }
+#endif
+  {
+    /* what one REG_70 write costs at this clock (unkeyed: the register only, nothing sent) */
+    uint32_t i, b0 = api->ticks();
+    for (i = 0; i < 200u; i++) api->fd_write(0x70, s70);
+    p = mm_put(ln, "fms bus us=");
+    p = mm_int(p, (int32_t)((api->ticks() - b0) / 2u));
+    p = mm_put(p, " mhz=");
+#ifdef FS_CPU_MHZ
+    mm_int(p, (int32_t)cpu_clk_mhz());
+#else
+    mm_int(p, 48);
+#endif
+    api->say_q(ln);
+  }
 
   pa_on = api->tx_pa_max();
   if (pa_on > FS_PA) pa_on = FS_PA;
@@ -322,6 +345,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->fd_write(0x71, s71);
   api->fd_write(0x72, s72);
   api->tune(FS_HZ, 1);
+#ifdef FS_CPU_MHZ
+  cpu_clk_restore(api);
+#endif
   p = mm_put(ln, "fms end rc=");
   p = mm_int(p, stopped ? -2 : 0);
   p = mm_put(p, " late=");
