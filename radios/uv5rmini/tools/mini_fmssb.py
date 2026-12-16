@@ -172,12 +172,14 @@ def gain_ladder(gmap, pa):
 def to_gains(env, sil, gmap, pa):
     """the envelope (linear) -> whole REG_36 values (image 12 on): the bias held at pa, the
     driver-gain code nearest the envelope's level in dB from the clip's loud end (the ladder
-    reaches about -18 dB at pa 120), pauses muted with the bias and the gain together"""
+    reaches about -18 dB at pa 120), pauses muted by the gain (C4) at the same bias"""
     codes, d = gain_ladder(gmap, pa)
     ref = np.percentile(env[~sil], 99.5) if (~sil).any() else np.max(env)
     want = np.clip(20 * np.log10(np.maximum(env, 1e-9) / ref), d[-1], 0.0)
     out = (pa << 8 | codes[np.argmin(np.abs(want[:, None] - d[None, :]), 1)]).astype(np.uint16)
-    out[sil] = MUTE_BIAS << 8 | GAINS_MUTE
+    # pauses by the gain alone, the bias held: a bias muted to MUTE_BIAS comes back too slowly at
+    # the next onset (run mini-fmssb13: 30 dB rms off the wanted level in the 2 ms after a mute)
+    out[sil] = pa << 8 | GAINS_MUTE
     return out
 
 
@@ -414,7 +416,7 @@ def main(argv=None):
         else:
             bias = to_bias(e, sl, bcal, a.pa)
         print("envelope: %d values (1 every %d writes), %d..%d, %.0f%% muted" % (
-            len(bias), div, bias.min(), bias.max(), 100.0 * np.mean((bias >> 8 if a.gains else bias) == MUTE_BIAS)))
+            len(bias), div, bias.min(), bias.max(), 100.0 * np.mean((bias & 0xFF == GAINS_MUTE) if a.gains else (bias == MUTE_BIAS))))
     write_h(a.out, seq, a.rate, a.dial, text, bias, a.env_div, a.pa)
     got = np.interp(seq.astype(float), gt, ht) - a.dial
     want = np.diff(ph) * a.rate / (2.0 * np.pi)

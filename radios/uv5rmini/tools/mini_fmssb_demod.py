@@ -37,7 +37,7 @@ def means_10ms(hz, rate):
     return np.bincount(idx, hz) / np.bincount(idx)
 
 
-def fit_plain(trace, sm):
+def fit_plain(trace, sm, cover=0.8):
     """(plain carrier Hz, rms Hz, t s) for the lag where sm best matches the trace"""
     tr = np.asarray(trace, float)
     grid = np.full(int(round(tr[-1, 0] / 0.01)) + 1, np.nan)
@@ -46,7 +46,7 @@ def fit_plain(trace, sm):
     for lag in range(len(grid) - len(sm) + 1):
         seg = grid[lag:lag + len(sm)]
         ok = ~np.isnan(seg)
-        if ok.sum() < 0.8 * len(sm):
+        if ok.sum() < cover * len(sm):
             continue
         d = seg[ok] - sm[ok]
         off = float(np.median(d))
@@ -86,6 +86,8 @@ def main(argv):
     ap.add_argument("--split", type=int, default=0)
     ap.add_argument("--secs", type=float, default=0.0, help="cut or pad to this (0: as captured)")
     ap.add_argument("--dial", type=float, default=None, help="Hz over the plain carrier (default: SEQ.h's)")
+    ap.add_argument("--cover", type=float, default=0.8, help="the share of the clip the carrier trace must cover"
+                    " (an envelope that mutes the pauses fast, --gains, leaves gaps: 0.3)")
     a = ap.parse_args(argv)
     cal = np.array(json.load(open(a.cal))["pos"], float)
     seq, rate, dial = read_seq(a.seq)
@@ -94,7 +96,7 @@ def main(argv):
     hz = np.interp(seq, cal[:, 0], cal[:, 1])
     parts = [(0, a.split), (a.split, len(seq))] if 0 < a.split < len(seq) else [(0, len(seq))]
     car = json.load(open(a.carrier))
-    fits = [fit_plain(car["trace"], means_10ms(hz[i:j], rate)) for i, j in parts]
+    fits = [fit_plain(car["trace"], means_10ms(hz[i:j], rate), a.cover) for i, j in parts]
     for (i, j), (p, e, t) in zip(parts, fits):
         print(f"writes {i}..{j - 1}: at {t:.2f} s, plain carrier {p:+.1f} Hz, rms {e:.1f} Hz")
     plain = float(np.mean([p for p, _, _ in fits]))
