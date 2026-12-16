@@ -1,0 +1,31 @@
+{
+ "id": "pigresident-1",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 12,
+ "not_before": "2026-12-16T02:20:00Z",
+ "steps": [
+  {
+   "do": "mini.resident",
+   "set": "on",
+   "module": "job:pignus.m5u",
+   "sha256": "6510c11f82a1d34a50834986bd5a90a50c98e850bde9b3db37342e7ef36c8856",
+   "name": "PigAlarm relay"
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 70,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig state"
+   ]
+  }
+ ]
+}
