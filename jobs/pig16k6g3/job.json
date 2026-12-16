@@ -1,0 +1,137 @@
+{
+ "id": "pig16k6g3",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 25,
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pig16rx",
+    "RUN_S=480"
+   ],
+   "seconds": 560,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "pig16 fs=",
+   "file": "k6mod.log",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:pig_g30.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--peak",
+    "2500"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:pig_g36.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-36",
+    "--peak",
+    "2500"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:pig_g40.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-40",
+    "--peak",
+    "2500"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:pig_g42.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-42",
+    "--peak",
+    "2500"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:pig_g44.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-44",
+    "--peak",
+    "2500"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pig16tx_k6.m5u",
+   "sha256": "23d2c4988a559c4966b608cd6ef17b274262eb6ce166e6945228ab80c79652c3",
+   "expect": "end",
+   "seconds": 90,
+   "timeout": 150,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:rpt-k6.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "50",
+    "--gain",
+    "0",
+    "--wav-only"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "decode",
+   "args": [
+    "pigfsk",
+    "run:rpt-k6.wav",
+    "run:rpt-k6.json"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "pattern": "pig16 end",
+   "file": "k6mod.log",
+   "seconds": 420
+  }
+ ],
+ "borrow": [
+  "uv5rmini"
+ ]
+}
