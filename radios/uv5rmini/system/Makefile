@@ -23,6 +23,9 @@ SYSTEM_END := 0x01E78000
 ifdef TRIAL
 B := ../build/system-trial
 SYSTEM_BASE := 0x01E4C000
+# behind the trial core the base firmware's app area ends sooner (tools/mini_image.py _pack: the
+# area's length less the packer's 0x30-byte tail, from app.bin's 0x01E00100): a bigger image fails here
+SYSTEM_END := 0x01E77E1C
 endif
 CFLAGS := --target=pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -Wall -Werror
 OBJ := \

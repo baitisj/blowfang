@@ -626,6 +626,10 @@ jobs:
           # it keys on 440.850): built so it keeps building
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fskdc_probe.c --level 4 \
             -o "$RUNNER_TEMP/mods/fskdc_probe.m5u"
+          # Stage 2b: REG_36's bias stepped and toggled keyed, as image 11 allows (bench only: it keys
+          # on 440.850): built so it keeps building
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/envprobe.c --level 4 \
+            -o "$RUNNER_TEMP/mods/envprobe.m5u"
           # frequency-only SSB voice (bench only: it keys on 440.850), with the committed test sweep;
           # the sweep must be what mini_fmssb.py makes from the measured table
           python3 -m pip install --quiet numpy scipy

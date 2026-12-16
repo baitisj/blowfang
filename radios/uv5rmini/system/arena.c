@@ -103,18 +103,6 @@ static int hexnum(const u8 **p, const u8 *end, u32 *out)
     return 0;
 }
 
-static u32 crc16(const u8 *b, u32 n)
-{
-    u32 crc = 0;
-
-    while (n--) {
-        crc ^= (u32)*b++ << 8;
-        for (u32 i = 0; i < 8; i++)
-            crc = (crc & 0x8000u) ? ((crc << 1) ^ 0x1021u) & 0xFFFFu : (crc << 1) & 0xFFFFu;
-    }
-    return crc;
-}
-
 static void answer(u32 kind, u32 ok, u32 val)
 {
     ans_val = val;
@@ -135,7 +123,7 @@ static void take_data(const u8 *p, const u8 *end)
         data[n++] = (u8)(hexv(p[0]) << 4 | hexv(p[1]));
         p += 2;
     }
-    if (!n || p >= end || *p++ != ' ' || hexnum(&p, end, &crc) || crc != crc16(data, n))
+    if (!n || p >= end || *p++ != ' ' || hexnum(&p, end, &crc) || crc != crc16_more(0, data, n))
         goto no;
     if (off + n == got_len) {                    /* the line before, said again */
         answer(2, 1, got_len);
@@ -522,36 +510,14 @@ const mm_api_t mm_image_api = {
 };
 
 /* ---- the lines it says ---- */
-static char *put(char *p, const char *s)
-{
-    while (*s)
-        *p++ = *s++;
-    return p;
-}
-
-static char *put_hex(char *p, u32 v, u32 digits)
-{
-    while (digits--) {
-        u32 d = (v >> (4u * digits)) & 15u;
-
-        *p++ = (char)(d < 10u ? '0' + d : 'A' + d - 10u);
-    }
-    return p;
-}
-
 static char *head(char *t, const char *what)
 {
-    return put(put(t, SYS_PFX), what);
+    return put_str(put_str(t, SYS_PFX), what);
 }
 
 static char *put_err(char *p, int code)
 {
-    u32 c = (u32)(-code);
-
-    p = put(p, "no -");
-    if (c >= 10u)
-        *p++ = (char)('0' + c / 10u % 10u);
-    *p++ = (char)('0' + c % 10u);
+    p = put_dec(put_str(p, "no -"), (u32)(-code));
     *p = 0;
     return p;
 }
@@ -642,7 +608,7 @@ int arena_launch(u32 n)
         sys_say(t);
         return r;
     }
-    *put(p, h.name) = 0;
+    *put_str(p, h.name) = 0;
     sys_say(t);
     run_it();
     return 1;
@@ -653,7 +619,7 @@ void arena_app_name(u32 n, char *out)
 {
     struct app_head h;
 
-    *put(out, store_head(n, &h) ? h.name : "-") = 0;
+    *put_str(out, store_head(n, &h) ? h.name : "-") = 0;
 }
 
 static void apps_op(u32 kind, u32 n)
@@ -684,9 +650,9 @@ static void apps_op(u32 kind, u32 n)
     if (r < 0) {
         put_err(p, r);
     } else {
-        p = put(p, "ok");
+        p = put_str(p, "ok");
         if (kind == 'S')
-            p = put_hex(put(p, " "), got_len, 6);
+            p = put_hex(put_str(p, " "), got_len, 6);
         *p = 0;
     }
     sys_say(t);
@@ -704,7 +670,7 @@ int arena_poll(void)
         kind = ans_kind;
         ans_kind = 0;
         p = put_hex(head(t, kind == 1u ? "ml " : "md "), val, 5);
-        *put(p, ok ? " ok" : " no") = 0;
+        *put_str(p, ok ? " ok" : " no") = 0;
         sys_say(t);
     }
     kind = op_kind;

@@ -37,6 +37,8 @@ int store_mod_check(const u8 *a, u32 n, u32 *mod_len);
 int store_put(u32 n, const u8 *a, u32 len, const char *name);
 int store_wipe(u32 n);
 int store_head(u32 n, struct app_head *h);       /* 1: an app is there */
+/* CRC-16/XMODEM (poly 0x1021) carried on from crc; arena.c's cable data too */
+u32 crc16_more(u32 crc, const u8 *b, u32 n);
 /* app n's module into to[] (checked), and its data checked in the flash and opened for
  * store_data; the module's length, or an error */
 int store_load(u32 n, u8 *to, u32 room, struct app_head *h);
