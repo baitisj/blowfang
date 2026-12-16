@@ -27,7 +27,7 @@
 #define WK_INC_PER_HZ 268435u   /* 2^32 / 16000: the phase step of 1 Hz */
 #define WK_VIB_INC 120259084u   /* 28 Hz vibrato, a step a block: 28 * 2^32 / 1000 */
 
-enum { WK_WHEEK = 0, WK_LONG, WK_CHUT, WK_CALLS };
+enum { WK_WHEEK = 0, WK_LONG, WK_CHUT, WK_PING, WK_PURR, WK_CALLS };
 
 /* pitch (Hz) and loudness (0..255) at each contour point, all calls one after the other */
 static const uint16_t wk_f[] = {
@@ -39,15 +39,31 @@ static const uint16_t wk_f[] = {
   2960, 2950, 2940, 2950, 2960, 2960, 2950, 2920, 2880, 2800, 2680, 2520, 2350, 2150,
   /* WK_CHUT: 6 points, 96 ms: a soft low chirp, for all clear */
   700, 820, 940, 1000, 980, 900,
+  /* WK_PING: 56 points, 896 ms: a sonar ping (Jeff, 2026-12-15: the K6 missing its heartbeat), a
+     pure tone falling 1520 to 1430 Hz with a long decay and an echo at about 340 ms */
+  1520, 1518, 1517, 1515, 1513, 1512, 1510, 1509, 1507, 1505, 1504, 1502, 1500, 1499, 1497, 1495,
+  1494, 1492, 1491, 1489, 1487, 1486, 1484, 1482, 1481, 1479, 1477, 1476, 1474, 1473, 1471, 1469,
+  1468, 1466, 1464, 1463, 1461, 1459, 1458, 1456, 1455, 1453, 1451, 1450, 1448, 1446, 1445, 1443,
+  1441, 1440, 1438, 1437, 1435, 1433, 1432, 1430,
+  /* WK_PURR: 40 points, 640 ms: a guinea pig's purr (Jeff, 2026-12-15: HEARTBEAT OK), a low
+     rasp pulsing at about 31 Hz, the breath noise all through */
+  320, 340, 320, 340, 319, 339, 319, 339, 318, 338, 318, 338, 317, 337, 317, 337, 316, 336, 316,
+  336, 315, 335, 315, 335, 314, 334, 314, 334, 313, 333, 313, 333, 312, 332, 312, 332, 311, 331,
+  311, 331,
 };
 static const uint8_t wk_a[] = {
   40, 140, 220, 250, 255, 255, 255, 255, 255, 255, 255, 250, 240, 225, 190, 130, 60, 0,
   30, 90, 150, 200, 235, 250, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
   255, 255, 255, 255, 255, 255, 255, 250, 240, 220, 180, 130, 70, 0,
   60, 130, 140, 120, 70, 0,
+  0, 255, 228, 204, 183, 164, 146, 131, 117, 105, 94, 84, 75, 67, 60, 54, 48, 43, 39, 35, 31, 58,
+  103, 90, 78, 69, 60, 52, 46, 40, 35, 31, 27, 23, 21, 18, 16, 14, 12, 11, 9, 8, 7, 6, 6, 5, 4, 4,
+  3, 3, 3, 2, 2, 2, 2, 1,
+  0, 15, 115, 45, 230, 60, 230, 60, 230, 60, 230, 60, 230, 60, 230, 60, 230, 60, 230, 60, 230, 60,
+  230, 60, 230, 60, 230, 60, 230, 60, 230, 60, 230, 60, 192, 40, 115, 20, 38, 0,
 };
-static const uint8_t wk_start[WK_CALLS] = {0, 18, 48};
-static const uint8_t wk_len[WK_CALLS] = {18, 30, 6};
+static const uint8_t wk_start[WK_CALLS] = {0, 18, 48, 54, 110};
+static const uint8_t wk_len[WK_CALLS] = {18, 30, 6, 56, 40};
 
 /* sin(pi / 2 * i / 64), Q15 (midi.c's) */
 static const int16_t wk_qsin[65] = {
@@ -73,6 +89,7 @@ typedef struct {
   int32_t gain, breath;         /* this block's: PWM counts at full scale; noise counts */
   uint16_t blk, blks;           /* this call's block, and its length in blocks */
   uint8_t first, n, k;          /* contour start and length; sample within the block */
+  uint8_t call;                 /* WK_PING: a pure sine, no vibrato or breath; WK_PURR: breath all through */
 } wk_t;
 
 static inline void wk_block(wk_t *w) {
@@ -80,11 +97,15 @@ static inline void wk_block(wk_t *w) {
   uint32_t i0 = w->first + k, i1 = k + 1 < w->n ? i0 + 1 : i0;
   int32_t f = wk_f[i0] + (((int32_t)wk_f[i1] - (int32_t)wk_f[i0]) * (int32_t)fr >> 4);
   int32_t a = wk_a[i0] + (((int32_t)wk_a[i1] - (int32_t)wk_a[i0]) * (int32_t)fr >> 4);
-  w->vph += WK_VIB_INC;
-  f += (wk_sin(w->vph) * f) >> 20;                  /* +-3 % */
-  w->inc = (uint32_t)f * WK_INC_PER_HZ;
   w->gain = (a * WK_PEAK) >> 8;
-  w->breath = w->blk < 40 ? (w->gain * (40 - w->blk)) >> 8 : 0;   /* the first 40 ms */
+  if (w->call != WK_PING) {
+    w->vph += WK_VIB_INC;
+    f += (wk_sin(w->vph) * f) >> 20;                /* +-3 % */
+  }
+  w->inc = (uint32_t)f * WK_INC_PER_HZ;
+  w->breath = w->call == WK_PURR ? w->gain >> 2
+            : w->call == WK_PING ? 0
+            : w->blk < 40 ? (w->gain * (40 - w->blk)) >> 8 : 0;   /* the first 40 ms */
 }
 
 static inline void wk_begin(wk_t *w, int call) {
@@ -94,6 +115,7 @@ static inline void wk_begin(wk_t *w, int call) {
   w->blks = (uint16_t)(wk_len[call] * WK_STEP_BLKS);
   w->blk = 0;
   w->k = 0;
+  w->call = (uint8_t)call;
   w->ph = 0;
   w->vph = 0;
   if (!w->noise) w->noise = 0xACE1u;
@@ -106,7 +128,8 @@ static inline int wk_done(const wk_t *w) { return w->blk >= w->blks; }
 static inline int32_t wk_sample(wk_t *w) {
   int32_t s, nz;
   if (wk_done(w)) return 0;
-  s = (wk_sin(w->ph) * 24000 + wk_sin(w->ph << 1) * 8700) >> 15;      /* Q15 */
+  s = w->call == WK_PING ? (wk_sin(w->ph) * 30000) >> 15
+    : (wk_sin(w->ph) * 24000 + wk_sin(w->ph << 1) * 8700) >> 15;      /* Q15 */
   w->ph += w->inc;
   w->noise = (w->noise >> 1) ^ (-(int32_t)(w->noise & 1u) & 0xB400u);  /* 16-bit Galois LFSR */
   nz = (int32_t)(w->noise & 0xFF) - 128;

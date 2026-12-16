@@ -7,7 +7,9 @@
  *
  *   ALERT TEMP=1.20 THRESH=2.00 U=F  FAULT BME280_LOST
  *   CLEAR TEMP=3.40 U=F              TEST TEMP=21.50 U=F
- *   HB TEMP=21.50 U=F                (the heartbeat: every 60 s, never on the air)
+ *   HB TEMP=21.50 U=F B=87           (the heartbeat: every 60 s, never on the air)
+ *   BATT LOW SOC=9 MIN=10 V=12.85    the repeater battery's charge (B=, SOC: percent, from its BMS
+ *   BATT OK SOC=16 MIN=10 V=13.20    over BLE) at or under MIN, and back over MIN + 5
  *
  * TEMP and THRESH are always degrees C (NA: no reading); U is the unit the P4's screen shows, so
  * the K6 shows the same one. Fields a receiver doesn't know are ignored.
@@ -17,12 +19,17 @@
  *
  *   PIG ALERT TEMP=1.20 THRESH=2.00
  *
- * Only these four words are relayed: anything else that arrives over NUS stays off the air. The
- * Mini adds two of its own (Jeff, 2026-12-15: a heartbeat between the Mini and the P4):
+ * B= is the battery's state of charge (NA: no fresh reading); BATT's second word, LOW or OK,
+ * tells the alarm from its clear. Only these five words are relayed (ALERT, FAULT, CLEAR, TEST,
+ * BATT): anything else that arrives over NUS stays off the air. The
+ * Mini adds three of its own (Jeff, 2026-12-15: a heartbeat between the Mini and the P4, and one
+ * on the air to the K6):
  *
  *   PIG LOST BT TEMP=21.50 U=F       nothing heard from the P4 for 2 minutes (TEMP, U: the last
  *                                    ones it sent, when it sent any); again every 15 minutes
  *   PIG LINK OK                      the P4 heard again after a LOST
+ *   PIG BEAT TEMP=21.50 U=F B=87     the Mini's own heartbeat, every 5 minutes (TEMP, U, B: the
+ *                                    P4's last); the K6 takes any packet of ours as a heartbeat
  *
  * Lower case from the P4 is folded to upper case on the way (one form on the air).
  *
@@ -37,7 +44,7 @@
 #define PIG_TAG_LEN 4
 #define PIG_DATA_MAX 40         /* minilink.h ML_MAX */
 
-enum { PIG_NONE = 0, PIG_ALERT, PIG_FAULT, PIG_CLEAR, PIG_TEST, PIG_LOST, PIG_LINK, PIG_HB, PIG_KINDS };
+enum { PIG_NONE = 0, PIG_ALERT, PIG_FAULT, PIG_CLEAR, PIG_TEST, PIG_LOST, PIG_LINK, PIG_HB, PIG_BEAT, PIG_BATT, PIG_KINDS };
 
 /* the word that opens a line of each kind (index: PIG_*) */
 static inline const char *pig_word(int kind) {
@@ -49,6 +56,8 @@ static inline const char *pig_word(int kind) {
     case PIG_LOST: return "LOST";
     case PIG_LINK: return "LINK";
     case PIG_HB: return "HB";
+    case PIG_BEAT: return "BEAT";
+    case PIG_BATT: return "BATT";
     default: return "?";
   }
 }
@@ -71,7 +80,7 @@ static inline int pig_kind(const uint8_t *s, int n) {
  * data. out: at least PIG_DATA_MAX bytes. Returns the data's length, or 0 when the line has no
  * kind. Leading spaces are skipped; the rest is folded to upper case, bytes outside printable ASCII
  * become '?', and the line is cut at PIG_DATA_MAX. pig_from_line is the P4's lines: only the four
- * alerts (pig_relayed) give a packet; pig_pack takes the Mini's own LOST and LINK too. */
+ * alerts and BATT (pig_relayed) give a packet; pig_pack takes the Mini's own LOST and LINK too. */
 static inline int pig_pack(const char *line, uint8_t *out) {
   int n = PIG_TAG_LEN, start;
   if (!line) return 0;
@@ -87,7 +96,7 @@ static inline int pig_pack(const char *line, uint8_t *out) {
 }
 
 /* the kinds the P4 sends that go on the air */
-static inline int pig_relayed(int kind) { return kind >= PIG_ALERT && kind <= PIG_TEST; }
+static inline int pig_relayed(int kind) { return (kind >= PIG_ALERT && kind <= PIG_TEST) || kind == PIG_BATT; }
 
 static inline int pig_from_line(const char *line, uint8_t *out) {
   int n = pig_pack(line, out);
