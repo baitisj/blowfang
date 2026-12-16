@@ -1,0 +1,75 @@
+{
+ "id": "mini-gain2",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:gp.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "90",
+    "--gain",
+    "20"
+   ],
+   "background": true,
+   "timeout": 200
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:gp128.m5u",
+   "sha256": "adf35f64e8b052ed0219070e6467f608e6b998b46ee568140554593cf7b55b25",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 300
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:gp92.m5u",
+   "sha256": "27215c8dc6d1f9b1893a0555dcd856cbbbf2ce6a537cd44c59e1f0fd65142489",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 300
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:gp.cf32",
+    "run:gp_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:gp.cf32",
+    "run:gp_iq.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
