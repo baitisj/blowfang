@@ -1,12 +1,12 @@
 {
  "id": "pigresident-off-1",
- "status": "queued",
- "queued": "2026-12-16T04:39:22Z",
+ "status": "running",
+ "since": "2026-12-16T04:41:08Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5a1398d1b6a155c25c247f724139f4b911a1a1fa",
   "path": "jobs/pigresident-off-1"
  },
  "runner_commit": "b405d4d4eeb28fbaa2028b8593b51eb5ee2fd574",
- "updated": "2026-12-16T04:39:22Z"
+ "updated": "2026-12-16T04:41:09Z"
 }

@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "pigresident-off-1",
-   "who": "pigstay",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "pigresident-off-1",
+  "who": "pigstay",
+  "since": "2026-12-16T04:41:08Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-16T04:41:07Z",
  "error": null,
  "update": null,
@@ -66,5 +64,5 @@
   "since": "2026-12-16T04:08:24Z"
  },
  "k6_resident": null,
- "updated": "2026-12-16T04:41:07Z"
+ "updated": "2026-12-16T04:41:09Z"
 }
