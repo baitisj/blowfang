@@ -1,0 +1,12 @@
+{
+ "id": "mini-tone1",
+ "status": "queued",
+ "queued": "2026-12-16T18:06:17Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "7b60a4ba376a77d9cb537e83d8f2136f0be79656",
+  "path": "jobs/mini-tone1"
+ },
+ "runner_commit": "9f65b318868477cfb9d7062bad7f8474ed0db407",
+ "updated": "2026-12-16T18:06:17Z"
+}
