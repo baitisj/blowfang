@@ -1,12 +1,83 @@
 {
  "id": "mini-fmssb8",
- "status": "running",
- "since": "2026-12-16T08:54:06Z",
+ "who": "mini-ssb",
+ "started": "2026-12-16T08:54:12Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-16T08:54:12Z",
+   "ended": "2026-12-16T08:54:12Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-16T08:54:12Z",
+   "ended": "2026-12-16T08:54:14Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-16T08:54:14Z",
+   "ended": "2026-12-16T08:54:16Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-16T08:54:16Z",
+   "ended": "2026-12-16T08:56:26Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-16T08:56:26Z",
+   "ended": "2026-12-16T08:57:56Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "decode",
+   "started": "2026-12-16T08:57:56Z",
+   "ended": "2026-12-16T08:58:03Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-16T08:58:03Z",
+   "ended": "2026-12-16T08:58:09Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mini.system",
+   "started": "2026-12-16T08:58:09Z",
+   "ended": "2026-12-16T08:58:09Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-d2a4fd2869d6",
+ "head": "d2a4fd2869d6daed9e2a389bf716d78a6cb9e91f",
+ "ended": "2026-12-16T08:58:09Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7938 mV (reading 730 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 730,
+   "n8": 182,
+   "mv": 7938
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "4d6df06255773e85c52d1c21d28c34972000fd76",
   "path": "jobs/mini-fmssb8"
  },
  "runner_commit": "d2a4fd2869d6daed9e2a389bf716d78a6cb9e91f",
- "updated": "2026-12-16T08:54:06Z"
+ "updated": "2026-12-16T08:58:10Z"
 }
