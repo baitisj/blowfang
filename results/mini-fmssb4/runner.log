@@ -1,0 +1,101 @@
+2026-12-16T06:24:32Z job mini-fmssb4 by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-997c7f5286b2 at 997c7f5286b2785162766d0640689356c0b5950b
+2026-12-16T06:24:32Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-997c7f5286b2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-16T06:24:32Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=106864239 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-16T06:24:32Z   {
+2026-12-16T06:24:32Z    "bat": "740",
+2026-12-16T06:24:32Z    "batt_mv": 8047,
+2026-12-16T06:24:32Z    "batt_n8": 185,
+2026-12-16T06:24:32Z    "batt_raw": 740,
+2026-12-16T06:24:32Z    "bop": "245",
+2026-12-16T06:24:32Z    "build": 10,
+2026-12-16T06:24:32Z    "bus": "0A",
+2026-12-16T06:24:32Z    "cal": "1",
+2026-12-16T06:24:32Z    "dbm_est": -100,
+2026-12-16T06:24:32Z    "hz": "440850000",
+2026-12-16T06:24:32Z    "icrc": "5607",
+2026-12-16T06:24:32Z    "key": "FF",
+2026-12-16T06:24:32Z    "keys": "none",
+2026-12-16T06:24:32Z    "lcdfault": "0",
+2026-12-16T06:24:32Z    "lv": "095",
+2026-12-16T06:24:32Z    "mod": "2",
+2026-12-16T06:24:32Z    "mon": "0",
+2026-12-16T06:24:32Z    "ms": "106864239",
+2026-12-16T06:24:32Z    "mv": "8047",
+2026-12-16T06:24:32Z    "nor": "C46015",
+2026-12-16T06:24:32Z    "pa_most": 180,
+2026-12-16T06:24:32Z    "pam": "B4",
+2026-12-16T06:24:32Z    "ptt": "0",
+2026-12-16T06:24:32Z    "r30": "BFF1",
+2026-12-16T06:24:32Z    "rf": "4829",
+2026-12-16T06:24:32Z    "rf_chip_ok": true,
+2026-12-16T06:24:32Z    "spi": "41BB07FF",
+2026-12-16T06:24:32Z    "spi_id": "83760F",
+2026-12-16T06:24:32Z    "sq": "0",
+2026-12-16T06:24:32Z    "tkf": "0",
+2026-12-16T06:24:32Z    "tune": "1",
+2026-12-16T06:24:32Z    "tx_power_ok": 1,
+2026-12-16T06:24:32Z    "wd": "1C"
+2026-12-16T06:24:32Z   }
+2026-12-16T06:24:32Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=095 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=106864239 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-16T06:24:32Z step 1 (mini.system) rc=0
+2026-12-16T06:24:32Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-997c7f5286b2/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-fmssb4/vo.cf32 --hz 440845000 --seconds 200 --gain 30
+2026-12-16T06:24:34Z step 2 (pluto) rc=0
+2026-12-16T06:24:36Z step 3 (wait) rc=0
+2026-12-16T06:24:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-997c7f5286b2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-fmssb4/fmssb_voice11.m5u 40
+2026-12-16T06:26:34Z   module fmssb_voice11.m5u: 24536 bytes, serial 6B222EA4, 258 lines
+2026-12-16T06:26:34Z      running, serial 6B222EA4
+2026-12-16T06:26:34Z      module 06:26:17.092: fms start hz=440850000 pa=1 bat=741 n=22000 rate=2000 dial=600 text=speech librispeech_251_m_0_original.wav
+2026-12-16T06:26:34Z      module 06:26:17.293: fms key rc=0 r40=350a
+2026-12-16T06:26:34Z      module 06:26:19.897: fms play t=2680
+2026-12-16T06:26:34Z      module 06:26:25.607: fms rekey rc=0 t=8358
+2026-12-16T06:26:34Z      module 06:26:33.922: fms end rc=0 late=0 ms=16621
+2026-12-16T06:26:34Z   MODULE END 00000000 (5 lines of its own, 117.3 s with the upload)
+2026-12-16T06:26:34Z step 4 (mini.system) rc=0
+2026-12-16T06:28:04Z step 5 (wait) rc=0
+2026-12-16T06:28:04Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/mini-fmssb4/vo.cf32 /home/baitisj/blowfang-work/runs/queue/mini-fmssb4/vo_carrier.json
+vo.cf32: 200.0 s, carrier +5563.6 Hz from 440845000, up 16.6 s, floor -78.8 dBFS, 1658 trace points, 332 windows
+carrier places: +4279.4 .. +7807.0 Hz, level -50.8 dBFS at most
+2026-12-16T06:28:11Z step 6 (decode) rc=0
+2026-12-16T06:28:11Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/mini-fmssb4/vo.cf32 /home/baitisj/blowfang-work/runs/queue/mini-fmssb4/vo_iq.json
+iqslice: line +5563.6 Hz, centre +7563.6 Hz, 16.65 s from 103.75 s, 8000 S/s, 347 KB
+2026-12-16T06:28:17Z step 7 (decode) rc=0
+2026-12-16T06:28:17Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-997c7f5286b2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-16T06:28:18Z   REPORT (try 1): BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=096 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=107089697 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-16T06:28:18Z   {
+2026-12-16T06:28:18Z    "bat": "740",
+2026-12-16T06:28:18Z    "batt_mv": 8047,
+2026-12-16T06:28:18Z    "batt_n8": 185,
+2026-12-16T06:28:18Z    "batt_raw": 740,
+2026-12-16T06:28:18Z    "bop": "245",
+2026-12-16T06:28:18Z    "build": 10,
+2026-12-16T06:28:18Z    "bus": "0A",
+2026-12-16T06:28:18Z    "cal": "1",
+2026-12-16T06:28:18Z    "dbm_est": -99,
+2026-12-16T06:28:18Z    "hz": "440850000",
+2026-12-16T06:28:18Z    "icrc": "5607",
+2026-12-16T06:28:18Z    "key": "FF",
+2026-12-16T06:28:18Z    "keys": "none",
+2026-12-16T06:28:18Z    "lcdfault": "0",
+2026-12-16T06:28:18Z    "lv": "096",
+2026-12-16T06:28:18Z    "mod": "2",
+2026-12-16T06:28:18Z    "mon": "0",
+2026-12-16T06:28:18Z    "ms": "107089697",
+2026-12-16T06:28:18Z    "mv": "8047",
+2026-12-16T06:28:18Z    "nor": "C46015",
+2026-12-16T06:28:18Z    "pa_most": 180,
+2026-12-16T06:28:18Z    "pam": "B4",
+2026-12-16T06:28:18Z    "ptt": "0",
+2026-12-16T06:28:18Z    "r30": "BFF1",
+2026-12-16T06:28:18Z    "rf": "4829",
+2026-12-16T06:28:18Z    "rf_chip_ok": true,
+2026-12-16T06:28:18Z    "spi": "41BB07FF",
+2026-12-16T06:28:18Z    "spi_id": "83760F",
+2026-12-16T06:28:18Z    "sq": "0",
+2026-12-16T06:28:18Z    "tkf": "0",
+2026-12-16T06:28:18Z    "tune": "1",
+2026-12-16T06:28:18Z    "tx_power_ok": 1,
+2026-12-16T06:28:18Z    "wd": "1C"
+2026-12-16T06:28:18Z   }
+2026-12-16T06:28:18Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 10 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=096 sq=0 mon=0 tune=1 tkf=0 bus=0A bop=245 ms=107089697 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=5607
+2026-12-16T06:28:18Z step 8 (mini.system) rc=0
+2026-12-16T06:28:18Z job mini-fmssb4 done
