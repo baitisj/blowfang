@@ -25,7 +25,8 @@ import numpy as np
 
 def read_seq(path):
     t = open(path).read()
-    body = t[t.index("{") + 1:t.rindex("}")]
+    start = t.index("{", t.index("FS_SEQ["))           # FS_SEQ only (an FS_ENV[] may follow it)
+    body = t[start + 1:t.index("}", start)]
     rate = int(re.search(r"FS_RATE (\d+)", t).group(1))
     dial = int(re.search(r"FS_DIAL_HZ (-?\d+)", t).group(1))
     return np.array([int(x) for x in re.findall(r"\d+", body)]), rate, dial

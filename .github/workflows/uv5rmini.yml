@@ -642,6 +642,13 @@ jobs:
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 4 \
             -D FS_SPLIT=4000 -o "$RUNNER_TEMP/mods/fmssb_split.m5u"
           python3 -m py_compile radios/uv5rmini/tools/mini_fmssb_demod.py
+          # with the envelope (image 11 on: REG_36 keyed, through the measured bias table), the sweep
+          # at full level, as two overs
+          python3 radios/uv5rmini/tools/mini_fmssb.py radios/uv5rmini/tools/data/fskhold_cal.json \
+            radios/uv5rmini/mod/fmssb_seq_alt.h --env radios/uv5rmini/tools/data/bias_cal.json --pa 128
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 4 \
+            -D FS_SEQ_ALT -D FS_SPLIT=4000 -o "$RUNNER_TEMP/mods/fmssb_env.m5u"
+          rm radios/uv5rmini/mod/fmssb_seq_alt.h
           # the link's power sweep for image 7 (level 4: up to the radio's own low-power bias and no
           # further), from its seventeenth step on so that the simulator's run is two overs
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/linkrx.c --level 4 \

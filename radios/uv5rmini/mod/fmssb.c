@@ -22,7 +22,11 @@
  * Build: tools/mini_mod.py build ../mod/fmssb.c --level 4 -o fmssb.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
+#ifdef FS_SEQ_ALT
+#include "fmssb_seq_alt.h"   /* a clip mini_fmssb.py wrote beside this file (bench builds; CI's envelope build) */
+#else
 #include "fmssb_seq.h"
+#endif
 
 #if MM_NEED_LEVEL < 4
 #error "build with --level 4 (the radio's own power limit and the battery)"
@@ -35,6 +39,9 @@
 #endif
 #ifndef FS_LEAD_MS
 #define FS_LEAD_MS 600u
+#endif
+#ifndef FS_ENV_DIV
+#define FS_ENV_DIV 0u                      /* the clip carries no envelope (image 10's way) */
 #endif
 #ifndef FS_SPLIT
 #define FS_SPLIT 0u
@@ -58,7 +65,7 @@ _Static_assert((uint64_t)FS_N * 10000u / FS_RATE + FS_LEAD_MS * 10u + 2u * CW_N 
 #endif
 
 static const mm_api_t *A;
-static uint32_t t0, t_next;
+static uint32_t t0, t_next, pa_on;
 static int stopped;
 static char ln[120];
 
@@ -113,6 +120,23 @@ static void fsk_stop(void) {
   A->fd_write(0x70, 0);
 }
 
+/* REG_36 keyed (image 11 on): the bias for write i, never over the pa the image keyed with; the
+   low byte is the stock low power's gain, as the image wants it */
+static void env_set(uint32_t i) {
+#if FS_ENV_DIV
+  uint32_t b = FS_ENV[i / FS_ENV_DIV];
+  A->fd_write(0x36, (uint16_t)((b < pa_on ? b : pa_on) << 8 | 0xD7u));
+#else
+  (void)i;
+#endif
+}
+
+static void env_full(void) {
+#if FS_ENV_DIV
+  A->fd_write(0x36, (uint16_t)(pa_on << 8 | 0xD7u));   /* the ID at the keyed level */
+#endif
+}
+
 static uint32_t play(uint32_t from, uint32_t to) {
   uint32_t i, late = 0, acc = 0, base = A->ticks();
   for (i = from; i < to; i++) {
@@ -122,6 +146,14 @@ static uint32_t play(uint32_t from, uint32_t to) {
        costs writes, never pitch or length) */
     if ((int32_t)(A->ticks() - (base + (acc >> 16))) >= 0) { late++; continue; }
     while ((int32_t)(A->ticks() - due) < 0) {}
+#if FS_ENV_DIV
+    /* every FS_ENV_DIV-th slot sets the envelope in REG_70's place (two writes would not fit a
+       slot: the frequency holds one slot longer) */
+    if (i % FS_ENV_DIV == 0u) {
+      env_set(i);
+      continue;
+    }
+#endif
     A->fd_write(0x70, (uint16_t)(0x80u | FS_SEQ[i]));
     if ((i & 511u) == 511u && chores()) break;
   }
@@ -130,7 +162,7 @@ static uint32_t play(uint32_t from, uint32_t to) {
 }
 
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
-  const char *l[4] = {"SSB VOICE", "440.850 TX", "FREQ ONLY", "EXIT: STOP"};
+  const char *l[4] = {"SSB VOICE", "440.850 TX", FS_ENV_DIV ? "ENVELOPE" : "FREQ ONLY", "EXIT: STOP"};
   uint16_t s58, s59, s5a, s5b, s5c, s5d, s70, s71, s72;
   uint32_t late = 0;
   int rc;
@@ -162,11 +194,15 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_int(p, (int32_t)FS_RATE);
   p = mm_put(p, " dial=");
   p = mm_int(p, (int32_t)FS_DIAL_HZ);
+  p = mm_put(p, " env=");
+  p = mm_int(p, (int32_t)FS_ENV_DIV);
   p = mm_put(p, " text=");
   mm_put(p, FS_TEXT);
   api->say(ln);
   api->lines(l, 4);
 
+  pa_on = api->tx_pa_max();
+  if (pa_on > FS_PA) pa_on = FS_PA;
   rc = api->tx_on(OVER_MS, FS_PA);
   p = mm_put(ln, "fms key rc=");
   p = mm_int(p, rc);
@@ -177,12 +213,14 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   if (rc) stopped = 1;
   if (!stopped && !cw_id()) {
     fsk_start(FS_SEQ[0]);
+    env_set(0);
     if (!wait_ticks(FS_LEAD_MS * 10u)) {
       p = mm_put(ln, "fms play t=");
       mm_int(p, (int32_t)((api->ticks() - t0) / 10u));
       api->say_q(ln);
       late = play(0, FS_SPLIT ? FS_SPLIT : FS_N);
     }
+    env_full();
     fsk_stop();
 #if FS_SPLIT
     api->tx_off();                       /* the image's 10 s cap: key up again for the rest */
@@ -198,7 +236,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     }
     if (!stopped) {
       fsk_start(FS_SEQ[FS_SPLIT]);
+      env_set(FS_SPLIT);
       if (!wait_ticks(FS_LEAD_MS * 10u)) late += play(FS_SPLIT, FS_N);
+      env_full();
       fsk_stop();
     }
 #endif
