@@ -1,0 +1,42 @@
+{
+ "id": "pigresident-3",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "pluto",
+   "background": true,
+   "args": [
+    "rx",
+    "run:beat.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "480",
+    "--wav-only",
+    "--wav-rate",
+    "16000"
+   ]
+  },
+  {
+   "do": "mini.resident",
+   "set": "on",
+   "module": "job:pignus.m5u",
+   "sha256": "38b69463cf960753a3df4d41308e5720c550f71670e059f7c8828be13b69cac3",
+   "name": "PigAlarm relay with heartbeat"
+  },
+  {
+   "do": "wait",
+   "seconds": 460
+  },
+  {
+   "do": "decode",
+   "args": [
+    "afsk",
+    "run:beat.wav",
+    "run:beat.json"
+   ]
+  }
+ ]
+}
