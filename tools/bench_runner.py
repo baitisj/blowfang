@@ -84,6 +84,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   mini.diag
   mini.flash
   mini.stage
+  mini.next
   mini.system
   mini.saver
   mini.resident
@@ -156,7 +157,12 @@ runner checks everything before it keys. The checks, in code:
     keyed). A stock Mini cannot tell its battery over the cable, so the step carries Jeff's word
     on it ("battery": "full, on the charger"). mini.stage sends nothing: it runs stage_trial.py on
     a trial core named by its sha256 and commit, which builds the trial images and writes their
-    flash jobs on hamlet (each still a local submit). mini.system speaks to a BLOWFANG system
+    flash jobs on hamlet (each still a local submit). mini.next (the inbox may send it: Jeff,
+    2026-12-15, no overnight blocks) flashes the trial image 1 that a mini.stage step earlier in
+    the same job made, keyed, onto a Mini that runs a BLOWFANG system image: the image's report
+    first (it must say BFSY, the RF chip, and mv= at least "min_mv", default MINI_NEXT_MIN_MV),
+    then BFUP, the update (the trial image checked as mini.flash checks it), and the new image's
+    report. mini.system speaks to a BLOWFANG system
     image with our own radios/uv5rmini/tools/mini_system.py: "ask": "id" sends the four letters
     BFID and passes when the image's report line comes back, "ask": "update" sends BFUP, on which
     the image restarts into the update core, "ask": "watch" with "seconds" sends BFID once and
@@ -375,6 +381,7 @@ STEP_TIMEOUT = {
     "mini.diag": 60,
     "mini.flash": 600,
     "mini.stage": 180,
+    "mini.next": 900,
     "mini.system": 60,
     "mini.saver": 120,
     "mini.resident": 600,
@@ -1608,6 +1615,8 @@ def check_step(job, i, step, rs, problems):
         check_identify(step, what, problems)
     elif do == "mini.stage":
         check_mini_stage(step, what, problems)
+    elif do == "mini.next":
+        check_mini_next(job, step, what, problems)
     elif do in ESP32_STEPS:
         check_esp32(job, step, rs, what, problems)
     elif do == "rt950.compare":
@@ -1841,6 +1850,27 @@ def check_mini_stage(step, what, problems):
         problems.append(f"{what}: battery: Jeff's word on the battery, 1-200 characters (it goes into the flash jobs)")
     if "boot" in step and not isinstance(step["boot"], bool):
         problems.append(f"{what}: boot: true or false (true: trial image 5, the system image at every power-on)")
+
+
+MINI_NEXT_MIN_MV = 7400           # a two-cell pack under load stays well above brown-out (bat 680 = 7.4 V)
+MINI_NEXT_MV = (6800, 8600)
+
+
+def check_mini_next(job, step, what, problems):
+    """mini.next: needs a mini.stage step before it in the same job (its trial image is the one
+    flashed); "min_mv" may raise the battery floor, never lower it under MINI_NEXT_MV[0]"""
+    if step.get("args") or step.get("background"):
+        problems.append(f"{what}: takes no args, never in the background")
+    for k in step:
+        if k not in ("do", "min_mv", "timeout"):
+            problems.append(f"{what}: {k}: mini.next takes only min_mv (and timeout)")
+    mv = step.get("min_mv", MINI_NEXT_MIN_MV)
+    if not isinstance(mv, int) or isinstance(mv, bool) or not MINI_NEXT_MIN_MV <= mv <= MINI_NEXT_MV[1]:
+        problems.append(f"{what}: min_mv: whole millivolts {MINI_NEXT_MIN_MV}..{MINI_NEXT_MV[1]}")
+    steps = [x for x in job.get("steps") or [] if isinstance(x, dict)]
+    me = next((i for i, x in enumerate(steps) if x is step), len(steps))
+    if not any(x.get("do") == "mini.stage" for x in steps[:me]):
+        problems.append(f"{what}: needs a mini.stage step before it in the job (its trial image is flashed)")
 
 
 USB_IDS_RE = re.compile(r"[0-9a-f]{4}:[0-9a-f]{4}")
@@ -2431,7 +2461,57 @@ def mini_stage_step(ctx, step, env, timeout):
                              timeout, env, "mini-stage.out")
     if why:
         return 1, why
-    return (0, None) if rc == 0 else (1, f"stage_trial.py ended with {rc}: see mini-stage.out")
+    if rc:
+        return 1, f"stage_trial.py ended with {rc}: see mini-stage.out"
+    # what mini.next flashes: trial image 1 (5 with "boot"), keyed (stage_trial refuses to stage
+    # an image that takes modules without the key, unless --unkeyed, which the runner never passes)
+    want = "trial5-" if step.get("boot") else "trial1-"
+    made = re.findall(r"^images/(" + want + r"[0-9a-f]+\.ufw): \d+ bytes sha256 ([0-9a-f]{64})", text, re.M)
+    ctx.mini_staged = made[-1] if made and "NOT KEYED" not in text else None
+    if ctx.mini_staged:
+        ctx.mini_staged_commit = step["commit"]
+    return 0, None
+
+
+def mini_next_step(ctx, step, env, timeout):
+    """mini.next: the image the job's mini.stage made, onto a Mini that runs a system image now,
+    with no hands: report (BFSY, the RF chip, the battery in mV), BFUP, the update, the report"""
+    staged = getattr(ctx, "mini_staged", None)
+    if not staged:
+        return 1, "no keyed trial image from a mini.stage step in this job"
+    port = radio_cable("uv5rmini")
+    tool = os.path.join(job_checkout(ctx.job), "radios", "uv5rmini", "tools", "mini_system.py")
+    rc, why, text = mini_run(ctx, [py(), tool, port, "id"], 40, env, "mini-system.out")
+    if why:
+        return 1, why
+    m = MINI_REPORT_RE.search(text)
+    if not m:
+        return 1, "no BLOWFANG system image report (BFSY, rf=): mini.next is for a radio that runs one"
+    mv = re.search(r"\bmv=(\d+)", m.group(0))
+    floor = step.get("min_mv", MINI_NEXT_MIN_MV)
+    if not mv:
+        return 1, "the report gives no battery (mv=): no flash without a battery reading"
+    if not MINI_NEXT_MV[0] <= int(mv.group(1)) <= MINI_NEXT_MV[1] or int(mv.group(1)) < floor:
+        return 1, f"battery {mv.group(1)} mV, under {floor} mV (or not a sane reading): no flash"
+    identified(ctx, "uv5rmini", "the BLOWFANG system image's report", m.group(0), port)
+    ctx.say(f"mini.next: battery {mv.group(1)} mV (floor {floor}); flashing images/{staged[0]}")
+    t0 = time.monotonic()
+    rc, why = mini_step(ctx, {"do": "mini.system", "ask": "update"}, env, 40)
+    if rc:
+        return rc, why
+    rc, why = mini_step(ctx, {"do": "mini.flash", "kind": "trial", "image": f"images/{staged[0]}",
+                              "sha256": staged[1], "commit": ctx.mini_staged_commit,
+                              "battery": f"{mv.group(1)} mV measured by mini.next", "wait_s": 60},
+                        env, min(660, timeout - (time.monotonic() - t0) - 60))
+    if rc:
+        return rc, why
+    time.sleep(15)
+    rc, why, text = mini_run(ctx, [py(), tool, port, "id"], 40, env, "mini-system.out")
+    m = MINI_REPORT_RE.search(text or "")
+    if why or not m:
+        return 1, why or "the new image did not report (BFSY): the radio is in the update core; recover with mini.next again"
+    ctx.say(f"mini.next: the new image reports: {m.group(0)}")
+    return 0, None
 
 
 def rt950_keys_io(port, keys, gap, seconds):
@@ -3728,11 +3808,25 @@ def uses_ic7100(step):
 
 # which radio's K-plug cable each step uses; "radio" in the step may pick the other one for the
 # read-only steps (a logger on the UV-21's console, a stock clone read on the K6's cable)
-CABLE_STEPS = {"k6.install": "k6", "k6.flash": "k6", "k6.update": "k6", "logger": "k6",
-               "kplug.read": "uv21", "kdh.probe": "uv21", "kdh.dump": "uv21", "kdh.flash": "uv21",
-               "kdh.console": "uv21", "kdh.identify": "uv21", "uv21.mod": "uv21", "uv21.sotto": "uv21",
-               "mini.identify": "uv5rmini", "mini.diag": "uv5rmini", "mini.flash": "uv5rmini",
-               "mini.system": "uv5rmini"}
+CABLE_STEPS = {
+    "k6.install": "k6",
+    "k6.flash": "k6",
+    "k6.update": "k6",
+    "logger": "k6",
+    "kplug.read": "uv21",
+    "kdh.probe": "uv21",
+    "kdh.dump": "uv21",
+    "kdh.flash": "uv21",
+    "kdh.console": "uv21",
+    "kdh.identify": "uv21",
+    "uv21.mod": "uv21",
+    "uv21.sotto": "uv21",
+    "mini.identify": "uv5rmini",
+    "mini.diag": "uv5rmini",
+    "mini.flash": "uv5rmini",
+    "mini.system": "uv5rmini",
+    "mini.next": "uv5rmini",
+}
 CABLE_PICK = ("logger", "kplug.read")
 
 
@@ -3769,6 +3863,8 @@ class Ctx:
         self.civ = None                 # tests: a fake rigctl w (arg -> output)
         self.ids = {}                   # radio: its identity record from this job (identify_gate)
         self.arm_pos = {}               # file: how far the `arm` steps have read it
+        self.mini_staged = None         # (images/NAME.ufw, sha256): mini.stage's keyed trial image 1 (mini.next)
+        self.mini_staged_commit = None
         os.makedirs(rd, exist_ok=True)
         self.log = open(os.path.join(rd, "runner.log"), "a", buffering=1)
 
@@ -4298,6 +4394,7 @@ FLASH_STEPS = (
     "kdh.flash",
     "uv380.flash",
     "rt950.flash",
+    "mini.next",
     "mini.flash",
     "esp32.flash",
 )
@@ -4341,7 +4438,7 @@ def gated_radio(step):
         return step.get("radio", "uv21")
     if do in ("uv380.flash", "rt950.flash"):
         return do.split(".")[0]
-    if do == "mini.flash" or (do == "mini.system" and step.get("ask") == "update"):
+    if do in ("mini.flash", "mini.next") or (do == "mini.system" and step.get("ask") == "update"):
         return "uv5rmini"
     if do in ("esp32.flash", "esp32.backup"):     # a backup reads the board identify named
         return "esp32"
@@ -4359,7 +4456,7 @@ def identifying_radio(step):
         return step.get("radio", "uv21")
     if do == "mini.diag" or (do == "mini.system" and step.get("ask") == "id") \
             or (do == "kplug.read" and step.get("radio") == "uv5rmini") \
-            or (do == "mini.identify" and step.get("recovery")) or do == "mini.flash":
+            or (do == "mini.identify" and step.get("recovery")) or do in ("mini.flash", "mini.next"):
         return "uv5rmini"
     return None
 
@@ -4448,7 +4545,7 @@ def identify_after(ctx, step, rc):
         ctx.say(f"the {r}'s identification is used up by this flash")
     if rc:
         return
-    if step["do"] == "mini.flash":           # mini_step passed only on the loader's RESULT 0x00
+    if step["do"] in ("mini.flash", "mini.next"):   # passed only on the loader's RESULT 0x00
         identified(ctx, "uv5rmini", "this job's flash, ended by the radio's loader", "RESULT 0x00 in loader",
                    radio_cable("uv5rmini"))
     if step["do"] == "esp32.identify":
@@ -4779,6 +4876,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = k6_resident_step(ctx, step, env)
             elif step["do"] == "mini.stage":
                 rc, why = mini_stage_step(ctx, step, env, timeout)
+            elif step["do"] == "mini.next":
+                rc, why = mini_next_step(ctx, step, env, timeout)
             elif step["do"] == "ic7100.power0":
                 ctx.rig("L", "RFPOWER", "0")
                 p = rig_power(ctx.rig)
