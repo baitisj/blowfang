@@ -1,0 +1,32 @@
+{
+ "id": "p4flash-bms1",
+ "who": "pigstay",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.flash",
+   "usb": "1a86:55d3",
+   "image": "job:pigalarm-rev3_x.bin",
+   "sha256": "3e651f7e49cd8f9dd1f2e8de86577d6c9ea01af667b88179c7839c456f8ca232"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 50,
+   "send_after": 35,
+   "send": [
+    "pig show"
+   ]
+  }
+ ]
+}
