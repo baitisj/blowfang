@@ -15,9 +15,10 @@ rather than open-loop clamped/smoothed frequency: at each slot, the tracker pick
 REG_70 gain whose measured Hz offset moves the transmitter's actual phase closest to the analytic
 signal's unwrapped target phase at the next slot boundary (automatically integrating Hz/phase error
 across REG_70's nonlinear step doublings at g 32 and g 64, and across any slot held while mod/fmssb.c
-writes REG_36 on every --env-div-th slot). In pauses (envelope under SIL of peak) the gain holds 0:
-with the default --dial 600 Hz, gain 0 (+689 Hz, run mini-fdcurve2) sits at +89 Hz, under the
-receiver's 300-2800 Hz USB passband and outside the lower sideband.
+writes REG_36 on every --env-div-th slot). Without --env, in pauses (envelope under SIL of peak)
+the gain holds 0: with the default --dial 600 Hz, gain 0 (+689 Hz, run mini-fdcurve2) sits at +89
+Hz, under the receiver's 300-2800 Hz USB passband and outside the lower sideband. With --env the
+bias mutes the pauses instead and the phase keeps tracking through them.
 
   mini_fmssb.py CAL.json OUT.h [--wav SPEECH.wav --start S --secs S] [--rate 2000] [--dial 600]
                 [--env BIAS.json --pa 128 --env-div 10]
@@ -352,7 +353,10 @@ def main(argv=None):
         env = np.ones(len(hz))
         text = "sweep 300-2700 Hz"
     env_div = a.env_div if a.env else 0
-    seq = track_phase(ph, sil, a.rate, a.dial, gt, ht, env_div=env_div)
+    # with --env the bias mutes the pauses, so the phase keeps tracking through them: parking at
+    # gain 0 and re-locking at each onset cost 0.025 STOI on the host model (0.703 -> 0.728) and
+    # showed on air (mini-fmssb11 0.61/0.65 against mini-fmssb8's ungated 0.63/0.69)
+    seq = track_phase(ph, np.zeros_like(sil) if a.env else sil, a.rate, a.dial, gt, ht, env_div=env_div)
     bias = None
     if a.env:
         with open(a.env) as f:
