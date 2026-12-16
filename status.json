@@ -24,9 +24,14 @@
    "id": "mini-fmssb21",
    "who": "mini-ssb",
    "not_before": null
+  },
+  {
+   "id": "mini-fmssb22",
+   "who": "mini-ssb",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-16T19:02:54Z",
+ "last_poll": "2026-12-16T19:06:59Z",
  "error": null,
  "update": null,
  "battery": {
@@ -81,5 +86,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-16T19:02:55Z"
+ "updated": "2026-12-16T19:06:59Z"
 }
