@@ -1,0 +1,12 @@
+{
+ "id": "bms46-1",
+ "status": "queued",
+ "queued": "2026-12-16T03:55:55Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "f9a464268dccefbf154d1e7de321c351dae64f6f",
+  "path": "jobs/bms46-1"
+ },
+ "runner_commit": "93af950805e1268fc28da04800e3c8a384d7b828",
+ "updated": "2026-12-16T03:55:55Z"
+}
