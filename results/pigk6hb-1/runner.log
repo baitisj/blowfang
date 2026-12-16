@@ -1,0 +1,11 @@
+2026-12-16T03:24:08Z job pigk6hb-1 by pigstay, checkout /home/baitisj/blowfang-work/worktrees/inbox-f598387f0662 at f598387f06627f90d244f8badb082ebea8491a42, module sources /home/baitisj/blowfang-work/worktrees/src-4e700e4097d5 at 4e700e4097d5c204edcdf56da5573d2e5325443f
+2026-12-16T03:24:08Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f598387f0662/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pigk6hb-1 --seconds 20
+identify k6: OK: its own answer: K6 MOD say S1 111 146 c0 h0
+2026-12-16T03:24:09Z identified the k6: its own answer: K6 MOD say S1 111 146 c0 h0
+2026-12-16T03:24:09Z step 1 (radio.identify) rc=0
+2026-12-16T03:24:09Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f598387f0662/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-4e700e4097d5/c/k6/mod/pigrx.c -D PIG_AFSK=1 -D PIG_STAY=1 --log /home/baitisj/blowfang-work/runs/queue/pigk6hb-1/k6mod.log --seconds 120
+2026-12-16T03:24:11Z step 2 (mod.run) rc=0
+2026-12-16T03:24:11Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pigk6hb-1/k6mod.log
+2026-12-16T03:24:11Z step 3 (wait) rc=0
+2026-12-16T03:24:36Z step 4 (wait) rc=0
+2026-12-16T03:26:11Z job pigk6hb-1 done

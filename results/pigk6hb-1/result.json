@@ -1,12 +1,54 @@
 {
  "id": "pigk6hb-1",
- "status": "running",
- "since": "2026-12-16T03:23:59Z",
+ "who": "pigstay",
+ "started": "2026-12-16T03:24:08Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-16T03:24:08Z",
+   "ended": "2026-12-16T03:24:09Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-16T03:24:09Z",
+   "ended": "2026-12-16T03:24:11Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-16T03:24:11Z",
+   "ended": "2026-12-16T03:24:11Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-16T03:24:11Z",
+   "ended": "2026-12-16T03:24:36Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f598387f0662",
+ "head": "f598387f06627f90d244f8badb082ebea8491a42",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-4e700e4097d5",
+ "sources_head": "4e700e4097d5c204edcdf56da5573d2e5325443f",
+ "ended": "2026-12-16T03:26:11Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "39a3fb76ec807bc11e0a747ef59046018318a505",
   "path": "jobs/pigk6hb-1"
  },
  "runner_commit": "f598387f06627f90d244f8badb082ebea8491a42",
- "updated": "2026-12-16T03:23:59Z"
+ "updated": "2026-12-16T03:26:36Z"
 }
