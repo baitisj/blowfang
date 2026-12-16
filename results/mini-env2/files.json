@@ -1,0 +1,52 @@
+[
+ {
+  "name": "env.cf32.json",
+  "bytes": 128,
+  "sha256": "265339c25db79d44d9d92acec1ed2d3180f7d2736ed8d6b4b71f5a59a78f82c5",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-env2/env.cf32.json"
+ },
+ {
+  "name": "pluto.out",
+  "bytes": 195,
+  "sha256": "f193a81b3487f9c52ff1b8d060ee8521790cbf9a53453e70ed215884b881307b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-env2/pluto.out"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 690,
+  "sha256": "06886b409fb46119f2658d4dc7467e7c2130ca4c8e94600f05b46440768ccd0f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-env2/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 3634,
+  "sha256": "7f2d604fb7b2da83009b991bbce76e5f7d89e0dccdd979107ca2305271f956d2",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-env2/mini-system.out"
+ },
+ {
+  "name": "env_carrier.json",
+  "bytes": 24704,
+  "sha256": "1d2ff499949a63d8eac15c52dd65135dd301bee36aea541ff981db3cbe77d7cf",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-env2/env_carrier.json"
+ },
+ {
+  "name": "env_iq.json",
+  "bytes": 186840,
+  "sha256": "e231ee16ad9ccd9244982e63f8ef2a1ff600142cef9642a00583fefd8fb3dfad",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-env2/env_iq.json"
+ },
+ {
+  "name": "env.cf32",
+  "bytes": 144000000,
+  "sha256": "0fe272343f0bc757c78af6ab6b7901630bf262447e7c30fca4e13529dfea2362",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-env2/env.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
