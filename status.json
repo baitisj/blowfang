@@ -14,9 +14,14 @@
    "id": "pigk6res-1",
    "who": "pigstay",
    "not_before": null
+  },
+  {
+   "id": "pig16k6e",
+   "who": "pigalarm",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-16T04:13:40Z",
+ "last_poll": "2026-12-16T04:15:45Z",
  "error": null,
  "update": null,
  "battery": {
@@ -70,5 +75,5 @@
   "since": "2026-12-16T04:08:24Z"
  },
  "k6_resident": null,
- "updated": "2026-12-16T04:13:40Z"
+ "updated": "2026-12-16T04:15:45Z"
 }
