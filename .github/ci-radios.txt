@@ -141,7 +141,7 @@ c/common/
 # the armed-test helper: only the K6 and UV-5R Mini modules include it
 !c/common/arm.h
 !c/common/arm_host.c
-# the global keypad lock: only the K6's base links it so far (docs/keylock.md)
+# the global keypad lock: only the K6's and the Mini's bases link it so far (docs/keylock.md)
 !c/common/keylock.*
 !c/common/keylock_host.c
 sotto
@@ -215,7 +215,7 @@ c/common/
 # the armed-test helper: only the K6 and UV-5R Mini modules include it
 !c/common/arm.h
 !c/common/arm_host.c
-# the global keypad lock: only the K6's base links it so far (docs/keylock.md)
+# the global keypad lock: only the K6's and the Mini's bases link it so far (docs/keylock.md)
 !c/common/keylock.*
 !c/common/keylock_host.c
 sotto
@@ -253,7 +253,7 @@ c/common/
 # the armed-test helper: only the K6 and UV-5R Mini modules include it
 !c/common/arm.h
 !c/common/arm_host.c
-# the global keypad lock: only the K6's base links it so far (docs/keylock.md)
+# the global keypad lock: only the K6's and the Mini's bases link it so far (docs/keylock.md)
 !c/common/keylock.*
 !c/common/keylock_host.c
 tools/ssb_polar_sweep.py
@@ -449,6 +449,8 @@ radios/uv21/mod/uv21_mod.h
 c/common/arm.h
 # PigAlarm's 16-FSK sender (mod/pig16tx.c includes it)
 c/common/pigfsk_tx.h
+# the global keypad lock (docs/keylock.md): the system image links it (image 11, system/main.c)
+c/common/keylock.*
 
 [bench]
 .github/workflows/bench-tools.yml
