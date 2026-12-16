@@ -1,0 +1,13 @@
+{
+ "id": "pigresident-off-1",
+ "who": "pigstay",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "mini.resident",
+   "set": "off",
+   "stop": true
+  }
+ ]
+}
