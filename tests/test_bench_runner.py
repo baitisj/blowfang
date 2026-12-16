@@ -2529,7 +2529,67 @@ def test_mini_resident_step_checked(work):
         {"do": "mini.resident", "set": "off", "stop": "yes"},
     ):
         assert br.check_job(job("r", steps=[bad], freq_mhz="bench")), bad
-    assert br.check_job(job("r", steps=[{"do": "mini.system", "ask": "id"}], borrow=["k6"]))
+    assert br.check_job(job("r", steps=[{"do": "mini.system", "ask": "id"}], borrow=["uv380"]))
+
+
+def test_k6_resident_step_checked(work):
+    good = {"do": "k6.resident", "set": "on", "args": ["morsecw", "CW_WPM=20"], "name": "PigAlarm receiver"}
+    assert br.check_job(job("r", steps=[good], freq_mhz="bench")) == []
+    assert br.check_job(job("r", steps=[dict(good, start=False)], freq_mhz="bench")) == []
+    assert br.check_job(job("r", steps=[{"do": "k6.resident", "set": "off"}], freq_mhz="bench")) == []
+    for bad in (
+        {"do": "k6.resident"},
+        dict(good, set="maybe"),
+        dict(good, name=""),
+        dict(good, args=[]),
+        dict(good, args=["nosuchmodule"]),
+        dict(good, args=["morsecw", "wpm=20"]),
+        dict(good, start="no"),
+        dict(good, background=True),
+        {"do": "k6.resident", "set": "off", "name": "x"},
+    ):
+        assert br.check_job(job("r", steps=[bad], freq_mhz="bench")), bad
+
+
+def test_k6_resident_guards_and_restores(work, monkeypatch):
+    ran = []
+
+    def tool(argv, timeout):
+        ran.append(argv)
+        log = argv[argv.index("--log") + 1]
+        open(log, "w").write("K6 CABLE run\nK6 MOD run serial=1 code=100 B\n")
+        return 0, ""
+    monkeypatch.setattr(br, "k6_tool", tool)
+    owner = job("own", freq_mhz="bench", who="pigstay")
+    ctx = br.Ctx(owner, str(work / "rd"), rig=lambda *a: "0")
+    step = {"do": "k6.resident", "set": "on", "args": ["morsecw", "CW_WPM=20"], "name": "PigAlarm receiver"}
+    # already running: recorded, nothing sent
+    assert br.k6_resident_step(ctx, dict(step, start=False)) == (0, None) and not ran
+    st = br.k6_resident_state()
+    assert st["on"] and st["who"] == "pigstay" and st["args"] == ["morsecw", "CW_WPM=20"]
+    # someone else's K6 job is refused unless it borrows the radio; jobs off the K6 run
+    other = [{"do": "mod.run", "radio": "k6", "args": ["morsecw"], "seconds": 30}]
+    assert "the K6 is in service for pigstay" in problems(job("x", steps=other, who="pig16"))
+    assert br.check_job(job("x", steps=other, who="pig16", borrow=["k6"])) == []
+    assert br.check_job(job("x", steps=other, who="pigstay")) == []
+    assert br.check_job(job("x", steps=[{"do": "wait", "seconds": 5}], who="pig16", freq_mhz="bench")) == []
+    assert "only they" in problems(job("x", steps=[dict(step)], who="pig16", freq_mhz="bench"))
+    # after a borrowing job the runner sends the module again, with its settings
+    got = br.k6_resident_after(job("x", steps=other, who="pig16", borrow=["k6"]), {"status": "done"})
+    assert got["restored"] and ran[-1][ran[-1].index("run") + 1].endswith("c/k6/mod/morsecw.c")
+    assert "CW_WPM=20" in ran[-1] and br.k6_resident_state()["restarts"] == 1
+    assert br.k6_resident_status()["last"] == "running"
+    # a job off the K6 leaves it alone; the job that set it too
+    n = len(ran)
+    assert br.k6_resident_after(job("y", steps=[{"do": "wait", "seconds": 5}]), {"status": "done"}) is None
+    assert br.k6_resident_after(dict(owner, steps=[step]), {"status": "done"}) is None and len(ran) == n
+    # a start that finds no cable session says so
+    monkeypatch.setattr(br, "k6_tool", lambda argv, timeout: (1, "stopped: no cable session"))
+    got = br.k6_resident_after(job("x", steps=other, who="pig16", borrow=["k6"]), {"status": "done"})
+    assert not got["restored"] and "no cable session" in got["note"]
+    # off: the owner ends the service; others' jobs run again
+    assert br.k6_resident_step(ctx, {"do": "k6.resident", "set": "off"}) == (0, None)
+    assert br.check_job(job("x", steps=other, who="pig16")) == []
 
 
 def test_mini_resident_guards_restores_and_watches(work, monkeypatch):
