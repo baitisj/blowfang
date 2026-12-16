@@ -1,0 +1,46 @@
+{
+ "id": "pig16mini4",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pig16tx_pa1.m5u",
+   "sha256": "368691ba00488c231ed97d7b4add2744080a1803330f87cfa175992b0f0f2cd9",
+   "expect": "end",
+   "seconds": 90,
+   "timeout": 150,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:mini.wav",
+    "--hz",
+    "440850000",
+    "--seconds",
+    "50",
+    "--gain",
+    "20",
+    "--wav-only"
+   ],
+   "timeout": 120
+  },
+  {
+   "do": "decode",
+   "args": [
+    "pigfsk",
+    "run:mini.wav",
+    "run:mini-pigfsk.json"
+   ],
+   "continue_on_error": true
+  }
+ ]
+}
