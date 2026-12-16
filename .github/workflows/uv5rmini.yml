@@ -637,7 +637,7 @@ jobs:
             -D GP_PA=128 -o "$RUNNER_TEMP/mods/gainprobe128.m5u"
           # frequency-only SSB voice (bench only: it keys on 440.850), with the committed test sweep;
           # the sweep must be what mini_fmssb.py makes from the measured table
-          python3 -m pip install --quiet numpy scipy
+          python3 -m pip install --quiet numpy scipy soundfile
           python3 radios/uv5rmini/tools/mini_fmssb.py --selftest
           python3 radios/uv5rmini/tools/mini_fmssb.py radios/uv5rmini/tools/data/fskhold_cal.json \
             "$RUNNER_TEMP/fmssb_seq.h"
@@ -660,15 +660,28 @@ jobs:
           # and with the CPU at 120 MHz (level 6: the image times the bus again; 195-203 us a write)
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 6 \
             -D FS_SEQ_ALT -D FS_SPLIT=4000 -D FS_CW_SSB=1 -D FS_CPU_MHZ=120 -o "$RUNNER_TEMP/mods/fmssb_cpu120.m5u"
-          # image 12: the envelope by the driver gains at a held bias (FS_ENV16, whole REG_36 values)
+          # image 12: the envelope by the driver gains at a held bias (FS_ENVG: REG_36's low byte a write)
           python3 radios/uv5rmini/tools/mini_fmssb.py radios/uv5rmini/tools/data/fskhold_cal.json \
             radios/uv5rmini/mod/fmssb_seq_alt.h --env radios/uv5rmini/tools/data/bias_cal.json \
             --gains radios/uv5rmini/tools/data/pagain_map.json --pa 120 --env-div 4
-          grep -q "define FS_ENV16 1" radios/uv5rmini/mod/fmssb_seq_alt.h
+          grep -q "define FS_ENVG 1" radios/uv5rmini/mod/fmssb_seq_alt.h
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 4 \
             -D FS_SEQ_ALT -D FS_SPLIT=4000 -D FS_CW_SSB=1 -o "$RUNNER_TEMP/mods/fmssb_gains.m5u"
           rm radios/uv5rmini/mod/fmssb_seq_alt.h
           python3 -m py_compile radios/uv5rmini/tools/mini_fmssb_model.py
+          # the tone grid and the two-tone pairs (the SSB chain's test signals), scored on themselves
+          python3 radios/uv5rmini/tools/mini_tonegrid.py wav "$RUNNER_TEMP/grid.wav"
+          python3 radios/uv5rmini/tools/mini_tonegrid.py score "$RUNNER_TEMP/grid.wav" --t0 0 | grep -q "^2400   -18       2400"
+          python3 radios/uv5rmini/tools/mini_tonegrid.py wav "$RUNNER_TEMP/pairs.wav" --pairs --lead 1.0
+          python3 radios/uv5rmini/tools/mini_tonegrid.py score "$RUNNER_TEMP/pairs.wav" --pairs --t0 1.04 | grep -q "^1000  1200   -12"
+          # a clip the way the air liked best: 4,000 writes a second, the deep ladder, the envelope under 100 Hz
+          python3 radios/uv5rmini/tools/mini_fmssb.py radios/uv5rmini/tools/data/fskhold_cal.json \
+            radios/uv5rmini/mod/fmssb_seq_alt.h --wav "$RUNNER_TEMP/pairs.wav" --secs 3.5 --rate 4000 \
+            --env radios/uv5rmini/tools/data/bias_cal.json --gains radios/uv5rmini/tools/data/pagain_map.json \
+            --pa 120 --env-div 8 --env-hz 100 --deep
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 6 \
+            -D FS_SEQ_ALT -D FS_SPLIT=7000 -D FS_CW_SSB=1 -D FS_CPU_MHZ=120 -o "$RUNNER_TEMP/mods/fmssb_deep4k.m5u"
+          rm radios/uv5rmini/mod/fmssb_seq_alt.h
           # the link's power sweep for image 7 (level 4: up to the radio's own low-power bias and no
           # further), from its seventeenth step on so that the simulator's run is two overs
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/linkrx.c --level 4 \

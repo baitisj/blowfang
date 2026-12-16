@@ -30,6 +30,9 @@ its loud end (99.5th percentile) held to the table's range under --pa (the bias 
 with; 72 and under is the chip's leak, so a pause is a mute, MUTE_BIAS), one bias every
 --env-div writes (that write sets REG_36 in REG_70's place: the frequency holds one slot longer).
 OUT.h then also has FS_ENV[] (one bias every FS_ENV_DIV writes), FS_ENV_DIV and FS_PA.
+--gains (image 12 on): the envelope by the fast driver gains at the held bias --pa instead (FS_ENVG:
+FS_ENV[] is then REG_36's low byte); --env-hz its low-pass, --deep the ladder down to C3. The best
+on the air (run mini-fmssb23): --rate 4000 --env-div 8 --env-hz 100 --deep, fmssb.c at 120 MHz.
 
 CAL.json: {"pos": [[g, Hz], ...]}, the carrier's offset for REG_70 = 0x80 | g (g 0..96) while
 the modulator holds its "one" side, Hz from the plain carrier. Without --wav it writes a test
@@ -61,22 +64,26 @@ def _wrap_pi(a):
     return (a + np.pi) % (2 * np.pi) - np.pi
 
 
-def analytic_speech(x, fs, rate, up=4):
-    """band-passed speech -> (target phase at slot boundaries [n+1], pause mask [n], 50 Hz env [n])"""
+def analytic_speech(x, fs, rate, up=4, env_hz=50.0):
+    """band-passed speech -> (target phase at slot boundaries [n+1], pause mask [n], env [n]: the
+    envelope under env_hz; the pause mask always comes from the 50 Hz envelope)"""
     from scipy.signal import butter, hilbert, resample_poly, sosfiltfilt
     fs_hi = rate * up
     xr = resample_poly(x, fs_hi, fs) if fs != fs_hi else np.asarray(x, float)
     bp = butter(6, [300.0, 2700.0], "bandpass", fs=fs_hi, output="sos")
     a = hilbert(sosfiltfilt(bp, xr))
     ph_hi = np.unwrap(np.angle(a))
-    env_hi = np.maximum(sosfiltfilt(butter(2, 50.0, fs=fs_hi, output="sos"), np.abs(a)), 0.0)
+    slow_hi = np.maximum(sosfiltfilt(butter(2, 50.0, fs=fs_hi, output="sos"), np.abs(a)), 0.0)
+    env_hi = slow_hi if env_hz == 50.0 else np.maximum(
+        sosfiltfilt(butter(2, float(env_hz), fs=fs_hi, output="sos"), np.abs(a)), 0.0)
     n = len(xr) // up
     ph = np.empty(n + 1, float)
     ph[:n] = ph_hi[:n * up:up]
     ph[n] = ph_hi[min(n * up, len(ph_hi) - 1)]
     env = env_hi[:n * up].reshape(n, up).mean(1)
-    peak = float(np.max(env)) if n else 0.0
-    sil = env < SIL * peak if peak > 0.0 else np.ones(n, bool)
+    slow = slow_hi[:n * up].reshape(n, up).mean(1)
+    peak = float(np.max(slow)) if n else 0.0
+    sil = slow < SIL * peak if peak > 0.0 else np.ones(n, bool)
     return ph, sil, env
 
 
@@ -153,20 +160,27 @@ def sweep(rate, secs=4.0):
 
 
 GAINS_MUTE = 0xC4        # tools/data/pagain_map.json: about 26 dB down at bias 120; the deeper C1 (70 dB) did no better on air (mini-fmssb16)
+GAINS_DEEP = 0xC3        # --deep: the ladder's last rung, about 36 dB down at bias 120 (and the pauses' level)
 GAINS_SKIP = (0xC0,)     # louder than C1-C4 at every bias (unexplained): left out of the ladder
 
 
-def gain_ladder(gmap, pa):
+def gain_ladder(gmap, pa, deep=False):
     """pagain_map.json's row for bias pa -> (codes, dB from the row's loudest), loudest first;
-    the codes whose carrier fell out of reach are left to the mute"""
+    the codes whose carrier fell out of reach are left to the mute. deep: the rungs go on down
+    through the mute code to GAINS_DEEP (the quiet end of speech then keeps its level: held at
+    the old last rung, 18 dB down, it cost the host model 0.06 STOI)"""
     row = gmap["level_db"][str(pa)]
     levels = dict(zip(gmap["codes"], row))
-    floor = levels.get("%02X" % GAINS_MUTE)
+    last = GAINS_DEEP if deep else GAINS_MUTE
+    floor = levels.get("%02X" % last)
     seen = {}
     for c, v in zip(gmap["codes"], row):
-        if v is None or int(c, 16) == GAINS_MUTE or int(c, 16) in GAINS_SKIP:
+        if v is None or int(c, 16) in GAINS_SKIP:
             continue
-        if floor is not None and v <= floor:     # the ladder stops above the mute
+        if int(c, 16) == last:
+            if not deep:
+                continue
+        elif floor is not None and v <= floor:   # the ladder stops above its last rung
             continue
         seen.setdefault(int(c, 16), v)
     codes = sorted(seen, key=lambda c: -seen[c])
@@ -174,17 +188,19 @@ def gain_ladder(gmap, pa):
     return np.array(codes), np.array([seen[c] - top for c in codes])
 
 
-def to_gains(env, sil, gmap, pa):
+def to_gains(env, sil, gmap, pa, deep=False):
     """the envelope (linear) -> whole REG_36 values (image 12 on): the bias held at pa, the
     driver-gain code nearest the envelope's level in dB from the clip's loud end (the ladder
-    reaches about -18 dB at pa 120), pauses muted by the gain (C4) at the same bias"""
-    codes, d = gain_ladder(gmap, pa)
+    reaches about -18 dB at pa 120, -36 dB with deep), pauses muted by the gain (C4; with deep
+    the pauses just follow the envelope down the ladder) at the same bias"""
+    codes, d = gain_ladder(gmap, pa, deep)
     ref = np.percentile(env[~sil], 99.5) if (~sil).any() else np.max(env)
     want = np.clip(20 * np.log10(np.maximum(env, 1e-9) / ref), d[-1], 0.0)
     out = (pa << 8 | codes[np.argmin(np.abs(want[:, None] - d[None, :]), 1)]).astype(np.uint16)
     # pauses by the gain alone, the bias held: a bias muted to MUTE_BIAS comes back too slowly at
     # the next onset (run mini-fmssb13: 30 dB rms off the wanted level in the 2 ms after a mute)
-    out[sil] = pa << 8 | GAINS_MUTE
+    if not deep:
+        out[sil] = pa << 8 | GAINS_MUTE
     return out
 
 
@@ -200,11 +216,12 @@ def write_h(path, seq, rate, dial, text, env=None, div=0, pa=0):
         f.write("};\n")
         if env is not None:
             f.write("#define FS_ENV_DIV %du\n#define FS_PA %du\n" % (div, pa))
-            wide = env.dtype == np.uint16
-            if wide:
-                f.write("#define FS_ENV16 1\n")
-            f.write("static const %s FS_ENV[(FS_N + FS_ENV_DIV - 1u) / FS_ENV_DIV] = {\n"
-                    % ("uint16_t" if wide else "uint8_t"))
+            gains = env.dtype == np.uint16          # to_gains: whole REG_36 values, the bias held at pa
+            if gains:
+                assert np.all(env >> 8 == pa)
+                env = env & 0xFF
+                f.write("#define FS_ENVG 1\n")
+            f.write("static const uint8_t FS_ENV[(FS_N + FS_ENV_DIV - 1u) / FS_ENV_DIV] = {\n")
             for i in range(0, len(env), 24):
                 f.write("  " + ", ".join("%d" % v for v in env[i:i + 24]) + ",\n")
             f.write("};\n")
@@ -370,6 +387,9 @@ def main(argv=None):
     ap.add_argument("--env-div", type=int, default=10, help="writes per envelope write")
     ap.add_argument("--gains", help="driver-gain map (tools/data/pagain_map.json): with --env, the "
                     "envelope by the fast driver gains at a held bias --pa (image 12 on; 112 or 120)")
+    ap.add_argument("--env-hz", type=float, default=50.0, help="the envelope's low-pass (with --gains 100 at most: faster, "
+                    "a code every millisecond, the gain codes do not settle, run mini-fmssb17; the bias follows ~80 Hz)")
+    ap.add_argument("--deep", action="store_true", help="with --gains: the ladder down to C3 (-36 dB), no separate mute")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
@@ -386,7 +406,7 @@ def main(argv=None):
         if x.ndim > 1:
             x = x[:, 0]
         x = x[int(a.start * fs):int((a.start + a.secs) * fs)]
-        ph, sil, env = analytic_speech(x, fs, a.rate)
+        ph, sil, env = analytic_speech(x, fs, a.rate, env_hz=a.env_hz)
         text = "speech " + os.path.basename(a.wav)
     else:
         hz = sweep(a.rate)
@@ -417,11 +437,11 @@ def main(argv=None):
                 gmap = json.load(f)
             if str(a.pa) not in gmap["level_db"]:
                 ap.error("--pa must be one of the map's biases: %s" % ", ".join(gmap["level_db"]))
-            bias = to_gains(e, sl, gmap, a.pa)
+            bias = to_gains(e, sl, gmap, a.pa, a.deep)
         else:
             bias = to_bias(e, sl, bcal, a.pa)
         print("envelope: %d values (1 every %d writes), %d..%d, %.0f%% muted" % (
-            len(bias), div, bias.min(), bias.max(), 100.0 * np.mean((bias & 0xFF == GAINS_MUTE) if a.gains else (bias == MUTE_BIAS))))
+            len(bias), div, bias.min(), bias.max(), 100.0 * np.mean((bias & 0xFF == (GAINS_DEEP if a.deep else GAINS_MUTE)) if a.gains else (bias == MUTE_BIAS))))
     write_h(a.out, seq, a.rate, a.dial, text, bias, a.env_div, a.pa)
     got = np.interp(seq.astype(float), gt, ht) - a.dial
     want = np.diff(ph) * a.rate / (2.0 * np.pi)
