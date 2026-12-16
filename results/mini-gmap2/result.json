@@ -1,0 +1,12 @@
+{
+ "id": "mini-gmap2",
+ "status": "queued",
+ "queued": "2026-12-16T14:51:27Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "440586560c8925442874a13ba4c60a5e4c7a16f0",
+  "path": "jobs/mini-gmap2"
+ },
+ "runner_commit": "19862099011e0d0648c575704104c6d02fb71cd4",
+ "updated": "2026-12-16T14:51:27Z"
+}
