@@ -20,6 +20,8 @@
  *   env tog o=O t=MS hz=H n=N late=L
  *   env end rc=N ms=MS
  *   -D ENV_HZ=440850000  -D ENV_STEP_MS=180  -D ENV_TOG_MS=600  -D ENV_G=32  -D ENV_G2=96
+ *   -D ENV_FINE: over 1 only, bias 64..176 by 4 and toggles at 20 50 100 150 200 Hz (with
+ *   -D ENV_STEP_MS=80 -D ENV_TOG_MS=400)
  * Build: tools/mini_mod.py build ../mod/envprobe.c --level 4 -o envprobe.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -48,13 +50,88 @@
 #define CW_ON 0xBC00u
 #define CW_UNIT_MS 40u
 #define CW_N 52
-#define N_STEPS 13
 #define N_STEPS2 6
-static const uint32_t CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
-static const uint8_t STEPS[N_STEPS] = {0, 1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 160};
-static const uint8_t STEPS2[N_STEPS2] = {0, 8, 32, 64, 128, 160};
-static const uint16_t TOG_HZ[3] = {100, 300, 1000};
-_Static_assert(2u * CW_N * CW_UNIT_MS + (N_STEPS + 1u) * ENV_STEP_MS + 3u * ENV_TOG_MS + 1000u < OVER_MS,
+static const uint32_t CW_UNITS[2] = {
+    0x5771771Du,
+    0x0001DD11u,
+};
+#ifdef ENV_FINE
+/* -D ENV_FINE (run mini-env1b found the knee: bias 64 and under is the chip's leak, 96 is 10 dB
+   under the keyed bias, and the bias node follows 100 Hz but not 300): bias 64 to 176 by 4, and
+   slower toggles, one over */
+#define N_STEPS 29
+#define N_TOG 5
+static const uint8_t STEPS[N_STEPS] = {
+    64,
+    68,
+    72,
+    76,
+    80,
+    84,
+    88,
+    92,
+    96,
+    100,
+    104,
+    108,
+    112,
+    116,
+    120,
+    124,
+    128,
+    132,
+    136,
+    140,
+    144,
+    148,
+    152,
+    156,
+    160,
+    164,
+    168,
+    172,
+    176,
+};
+static const uint16_t TOG_HZ[N_TOG] = {
+    20,
+    50,
+    100,
+    150,
+    200,
+};
+#else
+#define N_STEPS 13
+#define N_TOG 3
+static const uint8_t STEPS[N_STEPS] = {
+    0,
+    1,
+    2,
+    4,
+    8,
+    16,
+    24,
+    32,
+    48,
+    64,
+    96,
+    128,
+    160,
+};
+static const uint16_t TOG_HZ[N_TOG] = {
+    100,
+    300,
+    1000,
+};
+#endif
+static const uint8_t STEPS2[N_STEPS2] = {
+    0,
+    8,
+    32,
+    64,
+    128,
+    160,
+};
+_Static_assert(2u * CW_N * CW_UNIT_MS + (N_STEPS + 1u) * ENV_STEP_MS + N_TOG * ENV_TOG_MS + 1000u < OVER_MS,
                "over 1 must fit");
 _Static_assert(2u * CW_N * CW_UNIT_MS + 600u + (N_STEPS2 + 1u) * ENV_STEP_MS + 2u * ENV_TOG_MS + 1000u < OVER_MS,
                "over 2 must fit");
@@ -205,7 +282,7 @@ static int over(uint32_t o) {
     A->say_q(ln);
     if (o == 1) {
       steps(o, STEPS, N_STEPS);
-      for (i = 0; i < 3u; i++) toggle(o, TOG_HZ[i], 0);
+      for (i = 0; i < N_TOG; i++) toggle(o, TOG_HZ[i], 0);
     } else {
       fsk_start(ENV_G);
       wait_ticks(6000u);
@@ -254,11 +331,13 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   api->lines(l, 4);
 
   rc = over(1);
+#ifndef ENV_FINE
   if (!rc && !stopped) {
     t_next = api->ticks();
     wait_ticks(15000u);              /* 1.5 s between the overs */
     rc = over(2);
   }
+#endif
   api->fd_write(0x58, s58);
   api->fd_write(0x59, s59);
   api->fd_write(0x5A, s5a);
