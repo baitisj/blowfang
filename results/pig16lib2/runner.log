@@ -1,0 +1,16 @@
+2026-12-17T07:11:28Z job pig16lib2 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc at 6eb9b005e7ccd97e51d732c18077d878035c8927
+2026-12-17T07:11:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pig16lib2 --seconds 20
+identify k6: OK: its own answer: K6 VLR r=1 crc=0884ef5c ms=71.4
+2026-12-17T07:11:34Z identified the k6: its own answer: K6 VLR r=1 crc=0884ef5c ms=71.4
+2026-12-17T07:11:34Z step 1 (radio.identify) rc=0
+2026-12-17T07:11:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/c/k6/mod/pig16rx.c --install 22 --log /home/baitisj/blowfang-work/runs/queue/pig16lib2/k6mod.log --seconds 120
+  K6: K6 EX band ALL bins=988 r=0
+  K6: K6 EX enter cap=60 rt=14 live=14 repairs=0 xl=280 xd=416
+  K6: K6 MOD say Z sw=0 bins=0 ms=412 bps=0 hot=0
+  K6: K6 CAND band=ALL n=0 sweeps=0 bins=0 ms=0
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=22 r=6336
+  slot 22 module PIG 16FSK      6336 B kept (K6 LIB put slot=22)
+2026-12-17T07:11:36Z step 2 (mod.run) rc=0
+2026-12-17T07:11:36Z job pig16lib2 done

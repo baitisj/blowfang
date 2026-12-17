@@ -1,0 +1,8 @@
+{
+ "radio": "k6",
+ "ok": true,
+ "how": "its own answer",
+ "evidence": "K6 VLR r=1 crc=0884ef5c ms=71.4",
+ "port": "/dev/ttyUSB2",
+ "at": 1797491488.59
+}
