@@ -1,12 +1,42 @@
 {
  "id": "pig16tim2b",
- "status": "running",
- "since": "2026-12-17T15:12:13Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T15:12:40Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T15:12:40Z",
+   "ended": "2026-12-17T15:12:42Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T15:12:42Z",
+   "ended": "2026-12-17T15:14:12Z",
+   "rc": 1,
+   "why": "no /pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pig16tim2b/k6mod.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-1e13421d3663",
+ "head": "1e13421d3663508d55d25a4cfd949ad9cac42c70",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-046514efcbb6",
+ "sources_head": "046514efcbb6a4aed1068b299cd1d7e39d93342e",
+ "reason": "step 2 (wait): no /pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pig16tim2b/k6mod.log",
+ "ended": "2026-12-17T15:14:12Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8c8aaedbb3a0f73fb06e43fb47d1ca9566580846",
   "path": "jobs/pig16tim2b"
  },
  "runner_commit": "1e13421d3663508d55d25a4cfd949ad9cac42c70",
- "updated": "2026-12-17T15:12:13Z"
+ "updated": "2026-12-17T15:14:37Z"
 }
