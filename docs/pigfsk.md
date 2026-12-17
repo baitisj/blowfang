@@ -236,9 +236,10 @@ The K6 ran `pig16rx` (slow profile, 145.750 MHz) from the bench runner while the
 - **The same, the K6's antenna off** (`pig16k6h`): the K6 decoded "AG7EW PIG16 MINI RPT K6"
   9 s after its first try and ended its run normally. The whole chain works.
 
-The freeze is not understood yet. The receiver core decodes strong, clipped and gapped copies of
-the same transmission on the host under AddressSanitizer and UBSan, with the Mini's clock off by
-up to 0.5 %; the module's deepest stack is about 1.3 KB of its 2.9 KB; and `chirpcap`, which sets
-the chip and samples PA11 the same way, survived the same repeater's relays at -2 dBm (pigdiag1,
-where the Pluto, not the Mini, sent the uplink). Until it is found, keep the K6 away from the
-repeater's antenna (or its antenna off) on the bench.
+**The freeze was a bug in the module, not RF.** Four more antenna-on runs (2026-12-17: the Pluto's
+uplink through the repeater, the Mini's, and `chirpcap` with the Mini's) all ran clean, and a replay
+of the whole evening froze the K6 again during a weak direct Pluto send, before any repeater. Both
+freezes came at the first good packet after 100 s and 10 tries: its serial line
+(`pig16 ok t=108 snr=3 tries=10 pay=` and the 30 bytes) is 65 bytes with its end, one more than
+the stack buffer it was built in. The buffer is now 96 bytes (the longest possible line is 81) and
+a test checks it.

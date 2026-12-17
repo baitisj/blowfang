@@ -165,3 +165,14 @@ def test_the_module_says_no_room():
     ret, said, regs, writes = run_k6({**tm.AF_REGS}, src=SRC, code=tm.build(SRC, []), mmio=mmio, gpiob=gpiob,
                                      level=4, spare=1024, count=50_000_000)
     assert ret == -8 and said == []
+
+
+def test_the_serial_line_holds_the_longest_packet_line():
+    """pig16rx.c builds "pig16 ok t=T snr=S tries=N pay=" and the 30 payload bytes in one stack
+    buffer: at 64 bytes a good packet after 100 s and 10 tries overran it by one and hard-froze
+    the radio on the bench (2026-12-16/17, jobs pig16k6g3 and pig16frz-d)"""
+    import re
+    src = open(SRC).read()
+    size = int(re.search(r"char line\[(\d+)\]", src).group(1))
+    longest = len("pig16 ok t=%d snr=%d tries=%d pay=" % (2 ** 32 // 1000, -128, 2 ** 32 - 1)) + 30 + 1
+    assert size >= longest, (size, longest)
