@@ -1,0 +1,28 @@
+{
+ "id": "p4mirror-idle1",
+ "who": "pigalarm",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.flash",
+   "usb": "1a86:55d3",
+   "image": "job:pigalarm-rev3_x.bin",
+   "sha256": "4517a49f76bbeef15ca4daa0898f4615c774726f249ad5f015f9621540c380b1"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 75,
+   "send_after": 60,
+   "send": [
+    "pig show",
+    "pig mirror"
+   ]
+  }
+ ]
+}
