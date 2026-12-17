@@ -43,6 +43,20 @@ int pr_run(void *sv, const int *x, int n, int *ev, int maxev) {
   }
   return k;
 }
+void pr_init_t(void *s, unsigned n, unsigned fs, unsigned cps) { pr_init((pr_t *)s, n, fs); pr_set_cps((pr_t *)s, n, cps); }
+int pr_run_t(void *sv, const int *x, const unsigned *dt, int n, int *ev, int maxev) {
+  pr_t *s = (pr_t *)sv;
+  int i, k = 0;
+  for (i = 0; i < n; i++) {
+    int r = pr_push_t(s, x[i], dt[i]);
+    if (r) {
+      ev[2 * k] = i;
+      ev[2 * k + 1] = r;
+      if (++k >= maxev) break;
+    }
+  }
+  return k;
+}
 void pr_pay(void *sv, unsigned char *out) {
   int i;
   for (i = 0; i < PR_PAYLOAD; i++) out[i] = ((pr_t *)sv)->pay[i];
@@ -73,6 +87,27 @@ def receive(lib, x, n, fs):
     pay = ctypes.create_string_buffer(30)
     while i0 < len(xi):                      # one event at a time, so each good packet's bytes are read
         k = lib.pr_run(buf, xi[i0:].ctypes.data_as(ctypes.POINTER(ctypes.c_int)), len(xi) - i0, ev, 1)
+        if not k:
+            break
+        if ev[1] > 0:
+            lib.pr_pay(buf, pay)
+        out.append((i0 + ev[0], ev[1], bytes(pay.raw) if ev[1] > 0 else None))
+        i0 += ev[0] + 1
+    return out
+
+
+def receive_t(lib, x, dt, n, cps):
+    """receive with each sample's TIM6 counts since the last (pr_push_t)"""
+    buf = ctypes.create_string_buffer(lib.pr_size())
+    lib.pr_init_t(buf, n, 8000, cps)
+    xi = np.ascontiguousarray(np.clip(np.round(x), -2047, 2047).astype(np.int32))
+    di = np.ascontiguousarray(np.asarray(dt, np.uint32))
+    out, i0 = [], 0
+    ev = (ctypes.c_int * 2)()
+    pay = ctypes.create_string_buffer(30)
+    while i0 < len(xi):
+        k = lib.pr_run_t(buf, xi[i0:].ctypes.data_as(ctypes.POINTER(ctypes.c_int)),
+                         di[i0:].ctypes.data_as(ctypes.POINTER(ctypes.c_uint)), len(xi) - i0, ev, 1)
         if not k:
             break
         if ev[1] > 0:
@@ -138,22 +173,63 @@ def test_the_core_decodes_weak_packets(lib, profile):
 
 
 def test_the_module_fits():
+    """(a library slot holds 16 KB; this keeps it lean)"""
     code = k6mod.build(SRC)[0]
-    assert len(code) <= 7000, len(code)
+    assert len(code) <= 8000, len(code)
+
+
+def tim6_stub():
+    """TIM6 (c/k6/mod/tim6.h): CNT goes up 67 counts a read (133 us at 2 us a count); the writes
+    are kept, so a test can see PSC and ARR put back"""
+    t = {"cnt": 0, "w": {}, "psc": 0x5F, "arr": 832}
+
+    def r(uc, off, size, st):
+        if off == 0x24:
+            t["cnt"] = (t["cnt"] + 67) & 0xFFFF
+            return t["cnt"]
+        return {0x28: t["psc"], 0x2C: t["arr"]}.get(off, 0)
+
+    def w(uc, off, size, value, st):
+        t["w"][off] = value
+        if off == 0x28:
+            t["psc"] = value
+        elif off == 0x2C:
+            t["arr"] = value
+    return t, (0x40001000, 0x400, r, w)
+
+
+def test_the_core_keeps_its_phases_through_the_modules_pauses(lib):
+    """the K6's sampling pauses 0.5-1 ms at each quarter symbol's window (pig16tim1, 2026-12-17:
+    225 a 4.4 s block during a packet) and about 65 ms for a decode: pr_push, which steps the tones
+    a fixed amount a sample, loses the packets; pr_push_t, which steps them by TIM6's counts, keeps
+    them"""
+    fs, gap_us = 7428.0, 800.0
+    y, pays = on_air("slow", fs, 12.0)
+    dt = np.full(len(y), 1e6 / fs)
+    dt[::149] += gap_us                      # a quarter symbol is 148.6 samples
+    t = np.cumsum(dt) / 1e6
+    # the same signal, sampled at those uneven times
+    y = np.interp(t[t < len(y) / fs], np.arange(len(y)) / fs, y)
+    c = np.round(np.cumsum(dt[:len(y)]) / 2.0).astype(np.int64)   # TIM6 counts at 2 us
+    dc = np.diff(np.concatenate([[0], c])).astype(np.uint32)
+    assert [p for _, r, p in receive(lib, y, 640, len(y) / t[len(y) - 1]) if r > 0] == []
+    assert [p for _, r, p in receive_t(lib, y, dc, 640, 500000) if r > 0] == pays
 
 
 @need_clang
 def test_the_module_tunes_listens_and_stops_on_a_key():
     tunes = []
     w, mmio = tm.af_world(carrier_after=0, tone_mv=60.0)
+    tim, t6 = tim6_stub()
     amp, gpiob = tm.af_amp()
     regs = {**tm.AF_REGS, 0x30: 0xBFF1, 0x43: 0x3028, 0x36: 0x0000}
-    ret, said, regs, writes = run_k6(regs, src=SRC, code=tm.build(SRC, [("RUN_S", "0u")]), mmio=mmio, gpiob=gpiob,
+    ret, said, regs, writes = run_k6(regs, src=SRC, code=tm.build(SRC, [("RUN_S", "0u")]), mmio=mmio + [t6], gpiob=gpiob,
                                      level=4, spare=12288, scratch_at=0x10000, keys=((0, 10 ** 12),), count=400_000_000,
                                      tune=lambda hz, wide, us: tunes.append((hz, wide)))
     assert said[0] == "pig16 start hz=145750000 n=640 sel=1", said[:2]
     assert tunes and tunes[0] == (145_750_000, 1)
     assert ret == 0 and said[-1] == "pig16 end ok=0 tries=0"
+    assert tim["w"][0x28] == 0x5F and tim["w"][0x2C] == 832 and tim["w"][0x00] == 0   # TIM6 put back
     assert regs[0x47] == tm.AF_REGS.get(0x47, regs[0x47])
     assert w["moder"] == 0x28000000 and amp == [False] or amp
 

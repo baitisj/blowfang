@@ -12,11 +12,16 @@
                                             bits flipped to pass it, mean bit confidence 0..255,
                                             the RSSI in dBm at the frame's end)
      afs f AG7EW>PIG-1:PIG BEAT TEMP=1.00 U=F B=NA   (to 60 characters)
-     afs end ok=2 fixed=1 bad=3 flags=120
+     afs k2 ok t=140 c=212 r=-101           (a PIGAFSK2 packet, modem/pigafsk2.py: its sync's
+                                            agreement x 256; "afs k2 bad" a sync that did not
+                                            decode)
+     afs p AG7EW PIG AFSK2 TEST 00          (its 30 bytes)
+     afs end ok=2 fixed=1 bad=3 flags=120 k2ok=1 k2bad=0
    The sample rate is measured again every AFS_CAL samples (about 4 s) against the 100 us ticks.
 
    -D AFS_HZ=145750000 (PigAlarm's cross-band repeater's output; 440850000 for the bench channel).
    -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
+   -D AFS_BAUD=300: PIGAFSK2's slow gear (AX.25 stays at 1200).
    Nothing is transmitted. Returns the frames decoded, or -8 (scratch too small).
    SPDX-License-Identifier: MIT */
 #define K6_MODULE_LEVEL 4
@@ -38,6 +43,9 @@ K6_MODULE_NAME(K6_NAME);
 #endif
 #ifndef RUN_S
 #define RUN_S 0u
+#endif
+#ifndef AFS_BAUD
+#define AFS_BAUD 1200u      /* 300: PIGAFSK2's slow gear only */
 #endif
 #define AFS_CAL 32768u      /* samples a rate measurement: about 4.4 s, inside the 16-bit ticks' 6.5 s */
 #define AFS_FS0 7431u       /* pig16rx's rate on the radio (12-17), until the first measurement */
@@ -105,11 +113,13 @@ int k6_main(const k6_api_t *api) {
   api->fd_write(0x48, (uint16_t)(r48 | 0x03F0u));
   *(volatile uint32_t *)(MIC_GPIOB + MIC_BRR) = AMP;
   *(volatile uint32_t *)(PA11_GPIOA + PA11_OSPEEDR) = ospeed | (3u << (2 * PA11_PIN));
-  afs_init(s, fs);
+  afs_init_baud(s, fs, AFS_BAUD);
   t_cal = api->ticks();
   t0 = api->ms();
   for (;;) {
     int32_t y, d, x;
+    uint32_t k2bad;
+    int r;
     y = (int32_t)pa11_sample(m_in, HOLD, W, &c) << 5;
     n++;
     if (n < 3) mean = y;
@@ -127,9 +137,38 @@ int k6_main(const k6_api_t *api) {
     x = (d << g) >> 4;
     if (x > 2047) x = 2047;
     if (x < -2047) x = -2047;
-    if (afs_push(s, x)) {
+    k2bad = s->k2bad;
+    r = afs_push(s, x);
+    if (r == 2 || s->k2bad != k2bad) {             /* PIGAFSK2: a packet, or a sync that did not decode */
       uint32_t t = afs_udiv(api->ms() - t0, 1000u);
-      int r = KM_RSSI_DBM(api->fd_read(0x67));
+      int i;
+      stall = 1;
+      p = ui_dec(pput(line, r == 2 ? "afs k2 ok t=" : "afs k2 bad t="), t, 0);
+      p = ui_dec(pput(p, " c="), (uint32_t)s->k2corr, 0);
+      ui_sdec(pput(p, " r="), KM_RSSI_DBM(api->fd_read(0x67)));
+      api->say(line);
+      if (r == 2) {
+        p = pput(line, "afs p ");
+        for (i = 0; i < PV_PAYLOAD; i++) *p++ = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
+        *p = 0;
+        api->say(line);
+        for (i = 0; i < 21; i++) line[i] = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
+        line[21] = 0;
+        ui_log(&u, line);
+        for (i = 21; i < PV_PAYLOAD; i++) line[i - 21] = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
+        ui_mmss(pput(line + PV_PAYLOAD - 21, " "), t);
+        ui_log(&u, line);
+        ui_dec(pput(line, "PACKETS "), s->k2ok, 0);
+        ui_text(&u, 1, line);
+        ui_now(&u);
+        if (api->level >= 7) api->led(1);
+        lit = 1;
+        led_ms = api->ms();
+        ret++;
+      }
+    } else if (r == 1) {
+      uint32_t t = afs_udiv(api->ms() - t0, 1000u);
+      r = KM_RSSI_DBM(api->fd_read(0x67));
       stall = 1;
       p = ui_dec(pput(line, "afs ok t="), t, 0);
       p = ui_dec(pput(p, " n="), (uint32_t)s->len, 0);
@@ -201,7 +240,9 @@ int k6_main(const k6_api_t *api) {
   p = ui_dec(pput(line, "afs end ok="), s->ok, 0);
   p = ui_dec(pput(p, " fixed="), s->fixed, 0);
   p = ui_dec(pput(p, " bad="), s->bad, 0);
-  ui_dec(pput(p, " flags="), s->flags, 0);
+  p = ui_dec(pput(p, " flags="), s->flags, 0);
+  p = ui_dec(pput(p, " k2ok="), s->k2ok, 0);
+  ui_dec(pput(p, " k2bad="), s->k2bad, 0);
   api->say(line);
   ui_end(&u, "STOPPED", 1);
   return ret;

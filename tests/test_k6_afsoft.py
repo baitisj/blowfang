@@ -20,7 +20,7 @@ from test_k6_i2s import ROOT, need_clang  # noqa: E402
 from test_k6_i2s import run as run_k6  # noqa: E402
 import test_k6_micprobe as tm  # noqa: E402
 
-from modem import aprs, k6mod  # noqa: E402
+from modem import aprs, k6mod, pigafsk2, pigfsk  # noqa: E402
 
 SRC = os.path.join(ROOT, "c", "k6", "mod", "afsoft.c")
 CORE = os.path.join(ROOT, "c", "k6", "mod", "afsoft_core.h")
@@ -28,17 +28,18 @@ MAXF = 120
 HOST = r'''
 #include "afsoft_core.h"
 int afs_size(void) { return (int)sizeof(afs_t); }
-void afs_init_w(void *s, unsigned fs) { afs_init((afs_t *)s, fs); }
-/* every frame: its last sample, length and flips; its bytes in out (AFS_MAXF each) */
+void afs_init_w(void *s, unsigned fs, unsigned baud) { afs_init_baud((afs_t *)s, fs, baud); }
+/* every frame: its last sample, length (a PIGAFSK2 packet: -30) and flips; its bytes in out
+   (AFS_MAXF each) */
 int afs_run(void *sv, const int *x, int n, int *ev, unsigned char *out, int maxev) {
   afs_t *s = (afs_t *)sv;
-  int i, k = 0, j;
+  int i, k = 0, j, r;
   for (i = 0; i < n; i++)
-    if (afs_push(s, x[i]) && k < maxev) {
+    if ((r = afs_push(s, x[i])) && k < maxev) {
       ev[3 * k] = i;
-      ev[3 * k + 1] = s->len;
-      ev[3 * k + 2] = s->fix;
-      for (j = 0; j < s->len; j++) out[k * AFS_MAXF + j] = s->fr[j];
+      ev[3 * k + 1] = r == 2 ? -PV_PAYLOAD : s->len;
+      ev[3 * k + 2] = r == 2 ? 0 : s->fix;
+      for (j = 0; j < (r == 2 ? PV_PAYLOAD : s->len); j++) out[k * AFS_MAXF + j] = r == 2 ? s->pay[j] : s->fr[j];
       k++;
     }
   return k;
@@ -49,6 +50,8 @@ void afs_counts(void *sv, unsigned *o) {
   o[1] = s->fixed;
   o[2] = s->bad;
   o[3] = s->flags;
+  o[4] = s->k2ok;
+  o[5] = s->k2bad;
 }
 '''
 
@@ -66,17 +69,18 @@ def lib(tmp_path_factory):
     return ctypes.CDLL(str(so))
 
 
-def receive(lib, x, fs):
-    """-> ([(sample, frame bytes with FCS, flips)], [ok, fixed, bad, flags])"""
+def receive(lib, x, fs, baud=1200):
+    """-> ([(sample, frame bytes with FCS or a PIGAFSK2 payload, flips)], [ok, fixed, bad, flags,
+    k2ok, k2bad])"""
     buf = ctypes.create_string_buffer(lib.afs_size())
-    lib.afs_init_w(buf, int(round(fs)))
+    lib.afs_init_w(buf, int(round(fs)), baud)
     xi = np.ascontiguousarray(np.clip(np.round(x), -2047, 2047).astype(np.int32))
     ev = (ctypes.c_int * 300)()
     out = ctypes.create_string_buffer(MAXF * 100)
     k = lib.afs_run(buf, xi.ctypes.data_as(ctypes.POINTER(ctypes.c_int)), len(xi), ev, out, 100)
-    counts = (ctypes.c_uint * 4)()
+    counts = (ctypes.c_uint * 6)()
     lib.afs_counts(buf, counts)
-    return [(ev[3 * i], bytes(out.raw[i * MAXF:i * MAXF + ev[3 * i + 1]]), ev[3 * i + 2]) for i in range(k)], list(counts)
+    return [(ev[3 * i], bytes(out.raw[i * MAXF:i * MAXF + abs(ev[3 * i + 1])]), ev[3 * i + 2]) for i in range(k)], list(counts)
 
 
 def frames(n):
@@ -170,7 +174,7 @@ def test_the_core_finds_nothing_in_noise(lib):
 
 def test_the_module_fits():
     code = k6mod.build(SRC)[0]
-    assert len(code) <= 7000, len(code)
+    assert len(code) <= 9000, len(code)
 
 
 def test_the_serial_lines_fit_say():
@@ -179,6 +183,62 @@ def test_the_serial_lines_fit_say():
     assert longest <= 60
     src = open(SRC).read()
     assert int(re.search(r"char line\[(\d+)\]", src).group(1)) >= 64
+
+
+def resample(x, fs):
+    t = np.arange(int(len(x) * fs / aprs.FS)) / fs
+    return np.interp(t, np.arange(len(x)) / aprs.FS, x)
+
+
+def k2_heard(n, fs, baud=1200, twist_db=0.0, amp=600.0, invert=False):
+    """n PIGAFSK2 packets (modem/pigafsk2.py) as the K6 hears them at fs, silence between"""
+    pays = [pigfsk.payload_of(f"AG7EW PIG AFSK2 TEST {i:02d}") for i in range(n)]
+    parts = [np.zeros(int(0.3 * aprs.FS))]
+    for p in pays:
+        bits = pigafsk2.line_bits(p, baud)
+        parts += [aprs.afsk(bits ^ 1 if invert else bits, aprs.FS, twist_db, baud), np.zeros(int(0.3 * aprs.FS))]
+    y = resample(np.concatenate(parts), fs)
+    return y / np.max(np.abs(y)) * amp, pays
+
+
+@pytest.mark.parametrize("baud", [1200, 300])
+@pytest.mark.parametrize("fs", [6500.0, 7431.0, 8800.0])
+def test_the_core_decodes_pigafsk2(lib, baud, fs):
+    y, pays = k2_heard(2, fs, baud)
+    got, counts = receive(lib, y, fs, baud)
+    assert [f for _, f, _ in got] == pays
+    assert counts[4:] == [2, 0]
+
+
+def test_pigafsk2_does_not_mind_twist_or_the_tones_swapped(lib):
+    for twist, inv in ((-9.0, False), (9.0, True)):
+        y, pays = k2_heard(2, 7431.0, twist_db=twist, invert=inv)
+        got, _ = receive(lib, y, 7431.0)
+        assert [f for _, f, _ in got] == pays, (twist, inv)
+
+
+def test_pigafsk2_decodes_where_ax25_cannot(lib):
+    """the same noise on both: the code carries PIGAFSK2 packets where AX.25 frames, one wrong
+    bit each from loss, mostly die (white noise, 1200 baud)"""
+    fs = 7431.0
+    rng = np.random.default_rng(11)
+    k2 = ax = 0
+    frs = frames(4)
+    for seed in range(4):
+        y, pays = k2_heard(4, fs, amp=300.0)
+        got, _ = receive(lib, y + rng.standard_normal(len(y)) * 190.0, fs)
+        k2 += sum(1 for _, f, _ in got if f in pays)
+        y = heard(frs, fs, amp=300.0)
+        got, _ = receive(lib, y + rng.standard_normal(len(y)) * 190.0, fs)
+        ax += sum(1 for _, f, _ in got if f in [bytes(fr) for fr in frs])
+    assert k2 >= 14 and ax <= 4, (k2, ax)
+
+
+def test_pigafsk2_finds_nothing_in_noise(lib):
+    rng = np.random.default_rng(12)
+    for baud in (1200, 300):
+        got, counts = receive(lib, rng.standard_normal(8000 * 60) * 300, 8000, baud)
+        assert got == [], baud
 
 
 @need_clang
@@ -192,7 +252,7 @@ def test_the_module_tunes_listens_and_stops_on_a_key():
                                      tune=lambda hz, wide, us: tunes.append((hz, wide)))
     assert said[0] == "afs start hz=145750000", said[:2]
     assert tunes and tunes[0] == (145_750_000, 1)
-    assert ret == 0 and said[-1] == "afs end ok=0 fixed=0 bad=0 flags=0", said[-3:]
+    assert ret == 0 and said[-1] == "afs end ok=0 fixed=0 bad=0 flags=0 k2ok=0 k2bad=0", said[-3:]
     assert regs[0x47] == tm.AF_REGS.get(0x47, regs[0x47])
 
 

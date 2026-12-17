@@ -16,8 +16,12 @@
  *
  *   afs_init(s, fs)     all zero, the rate (Hz, measured: the caller may say it again later)
  *   afs_set_fs(s, fs)   a new rate: the oscillators' and the PLL's steps (phases kept)
+ *   afs_init_baud(s, fs, baud)   the same at 300 baud (PIGAFSK2's slow gear)
  *   afs_push(s, x)      one sample (about +-2047): 1 when s->fr holds a frame with a good FCS
- *                       (s->len bytes, the FCS included; s->fix line bits flipped to get it)
+ *                       (s->len bytes, the FCS included; s->fix line bits flipped to get it);
+ *                       2 when s->pay holds a PIGAFSK2 packet (modem/pigafsk2.py: the sync,
+ *                       then pigfsk's 768 coded slots, decoded by pigvit.h; s->k2corr how well
+ *                       its sync agreed)
  *
  * The flips cost tens of thousands of cycles at a frame's end (s->work says how many decodes):
  * the caller may count that time as silence. No division in the sample path (the Cortex-M0 has
@@ -26,13 +30,14 @@
 #ifndef AFSOFT_CORE_H
 #define AFSOFT_CORE_H
 #include <stdint.h>
+#include "pigvit.h"
 
 #ifndef AFS_MAXF
 #define AFS_MAXF 120                  /* the longest frame kept, its FCS included */
 #endif
 #define AFS_MINF 18                   /* two addresses, control, PID, FCS: the shortest AX.25 UI */
 #define AFS_MAXB (AFS_MAXF * 8 * 6 / 5 + 16)  /* line bits a frame may take, stuffing included */
-#define AFS_LMAX 12                   /* the window's samples at most: fs up to about 11 kHz */
+#define AFS_LMAX 32                   /* the window's samples at most: 300 baud to about 9.6 kHz */
 #ifndef AFS_WIN16
 #define AFS_WIN16 20u                 /* the window: 1.25 bits (1.04 ms, near 1 / (2200 - 1200)),
                                          * in white noise some dB better than one bit's (tests) */
@@ -46,6 +51,24 @@
 #define AFS_ATT 1                     /* the sizes' peak and valley: a step toward a new extreme */
 #define AFS_REL 10                    /* and back, a sample (2^-10: about 0.14 s at 7.4 kHz) */
 #define AFS_NORM_EVERY 16u            /* samples between the scales' reciprocals */
+#ifndef AFS_PLL_LOCK
+#define AFS_PLL_LOCK 4                /* locked, a change pulls the PLL 2^-this of its error */
+#endif
+#ifndef AFS_PLL_GATE
+#define AFS_PLL_GATE 0x40000000u      /* and only from a change within this (2^32: a bit) */
+#endif
+#ifndef AFS_PLL_UNLOCK
+#define AFS_PLL_UNLOCK 1u             /* changes near of the last 16 that unlock it */
+#endif
+#ifndef AFS_PLL_ACQ
+#define AFS_PLL_ACQ 1                 /* unlocked, a change pulls it 2^-this of its error */
+#endif
+/* (white noise, 768-bit PIGAFSK2 bodies: a quarter pull and unlocking under 12 near slipped
+   most packets a bit somewhere; these keep them to about 6 dB under AX.25's edge: tests) */
+/* PIGAFSK2 (modem/pigafsk2.py): SYNC, then the 768 coded slots whitened by PN9 */
+#define AFS_K2_SYNC_HI 0x465FEDE0u
+#define AFS_K2_SYNC_LO 0x35B0C5A8u
+#define AFS_K2_RING (64 + PV_CODED)   /* the soft bits kept: a sync and a packet's slots */
 
 typedef struct {
   /* the correlators */
@@ -59,6 +82,7 @@ typedef struct {
   /* the PLL */
   int32_t pll, step, dprev;
   uint32_t trans;                     /* the last 16 changes: near the PLL's zero (1) or not */
+  uint32_t locked;
   /* the line */
   uint8_t rprev, ones, inframe;
   uint32_t sr;                        /* data bits, the latest in bit 7 */
@@ -70,6 +94,13 @@ typedef struct {
   int len, fix, work;
   uint32_t ok, fixed, bad, flags;
   int32_t qmean;                      /* the last good frame's mean bit confidence, 0..255 */
+  /* PIGAFSK2 */
+  uint32_t baud, k2head, k2hold, k2ok, k2bad;
+  int32_t k2corr;                     /* the last try's sync agreement, x 256 (256: all bits) */
+  int8_t k2ring[AFS_K2_RING];         /* soft bits, + mark */
+  int8_t llr[PV_CODED];
+  uint32_t dec[PV_DEC][2];
+  uint8_t tab[128], info[PV_INFO / 8], pay[PV_PAYLOAD];
 } afs_t;
 
 static uint32_t afs_udiv(uint32_t n, uint32_t d) {
@@ -159,8 +190,10 @@ static void afs_set_fs(afs_t *s, uint32_t fs) {
   if (fs < 4800u) fs = 4800u;
   s->inc_m = afs_udiv(1200u << 20, fs) << 12;   /* 2^32 x tone / fs, to 1 part in 150,000 */
   s->inc_s = afs_udiv(2200u << 20, fs) << 12;
-  s->step = (int32_t)s->inc_m;                  /* the PLL turns once a bit */
-  L = afs_udiv(fs * AFS_WIN16 + 9600u, 1200u * 16u);
+  s->step = (int32_t)(afs_udiv(s->baud << 20, fs) << 12);  /* the PLL turns once a bit */
+  /* the window: AFS_WIN16 sixteenths of a bit at 1200 baud, one bit slower (the tones are
+     orthogonal over it there) */
+  L = s->baud >= 1200u ? afs_udiv(fs * AFS_WIN16 + 9600u, 1200u * 16u) : afs_udiv(fs + (s->baud >> 1), s->baud);
   if (L > AFS_LMAX) L = AFS_LMAX;
   if (L < 3) L = 3;
   if (L != s->L) {                              /* a new window: the sums start again */
@@ -172,12 +205,17 @@ static void afs_set_fs(afs_t *s, uint32_t fs) {
   }
 }
 
-static void afs_init(afs_t *s, uint32_t fs) {
+/* baud: 1200 (AX.25 and PIGAFSK2) or 300 (PIGAFSK2's slow gear) */
+static void afs_init_baud(afs_t *s, uint32_t fs, uint32_t baud) {
   uint32_t k;
   uint8_t *b = (uint8_t *)s;
   for (k = 0; k < sizeof(afs_t); k++) b[k] = 0;
+  s->baud = baud;
+  pv_tab(s->tab);
   afs_set_fs(s, fs);
 }
+
+__attribute__((unused)) static void afs_init(afs_t *s, uint32_t fs) { afs_init_baud(s, fs, 1200u); }
 
 static int32_t afs_mag(int32_t i, int32_t q) {   /* |i + jq| to about 4%: the larger + 3/8 the smaller */
   if (i < 0) i = -i;
@@ -322,6 +360,49 @@ static int afs_bit(afs_t *s, uint8_t r, uint8_t q) {
   return got;
 }
 
+/* PIGAFSK2: one soft bit (+ mark). The sync is looked for where the oldest 64 bits of the ring
+   sit, so when it is found the 768 slots after it are all in: 2 when they decode (s->pay) */
+static int afs_k2(afs_t *s, int32_t v) {
+  uint32_t h = s->k2head, i, j, pn;
+  int32_t c = 0, a = 0, g = 0;
+  s->k2ring[h] = (int8_t)v;
+  h = h + 1 >= AFS_K2_RING ? 0 : h + 1;          /* now the oldest */
+  s->k2head = h;
+  if (s->k2hold) {
+    s->k2hold--;
+    return 0;
+  }
+  for (i = 0, j = h; i < 64; i++) {
+    int32_t b = s->k2ring[j];
+    uint32_t w = i < 32 ? AFS_K2_SYNC_HI : AFS_K2_SYNC_LO, one = (w >> (31 - (i & 31))) & 1u;
+    c += one ? b : -b;
+    a += b < 0 ? -b : b;
+    g += (b > 0) == (int)one;
+    j = j + 1 >= AFS_K2_RING ? 0 : j + 1;
+  }
+  /* 48 of the 64 bits right, and over half the soft weight, either polarity: in noise about 1 in
+     40,000 bits each, together far fewer; and a few loud bits in a quiet stretch (a carrier with
+     no audio) cannot pass the first alone */
+  if (a < 64 * 4 || (c < 0 ? -c : c) * 2 < a || (c > 0 ? g < 48 : g > 16)) return 0;
+  s->k2corr = (int32_t)afs_udiv((uint32_t)(c < 0 ? -c : c) << 8, (uint32_t)a);
+  for (i = 0, j = h + 64, pn = 0x1FFu; i < PV_CODED; i++) {
+    int32_t b;
+    if (j >= AFS_K2_RING) j -= AFS_K2_RING;
+    b = c < 0 ? -s->k2ring[j] : s->k2ring[j];   /* + a 1 on the line */
+    s->llr[i] = (int8_t)((pn & 1u) ? b : -b);   /* + a 0 slot (the line bit is slot ^ pn) */
+    pn = (pn >> 1) | (((pn ^ (pn >> 4)) & 1u) << 8);
+    j++;
+  }
+  if (!pv_decode(s->llr, s->dec, s->tab, s->info)) {
+    s->k2bad++;
+    return 0;
+  }
+  for (i = 0; i < PV_PAYLOAD; i++) s->pay[i] = s->info[i];
+  s->k2ok++;
+  s->k2hold = 64;                                /* not the same sync again */
+  return 2;
+}
+
 static int afs_push(afs_t *s, int32_t x) {
   int32_t a_m, a_s, d, c, sn;
   uint32_t ri = s->ri;
@@ -361,27 +442,42 @@ static int afs_push(afs_t *s, int32_t x) {
     s->k_m = (int32_t)afs_udiv(1u << 18, (uint32_t)(sp_m > 0 ? sp_m : 1));
     s->k_s = (int32_t)afs_udiv(1u << 18, (uint32_t)(sp_s > 0 ? sp_s : 1));
   }
+#ifdef AFS_PLAIN
+  d = (a_m - a_s) * AFS_PLAIN;
+#else
   d = (((a_m - (s->vl_m >> 6)) * s->k_m) >> 6) - (((a_s - (s->vl_s >> 6)) * s->k_s) >> 6);
+#endif
   /* the PLL: a change of sign pulls its phase toward zero; it samples where it wraps */
   if ((d > 0) != (s->dprev > 0)) {
-    int32_t p = s->pll;
-    uint32_t near = (uint32_t)(p < 0 ? -p : p) < 0x40000000u;  /* within a quarter bit */
+    int32_t p = s->pll;                        /* (where between two samples d crossed is
+                                                  too noisy to help near the edge: tests) */
+    uint32_t ap = (uint32_t)(p < 0 ? -p : p);
+    uint32_t near = ap < 0x40000000u;          /* within a quarter bit */
+    uint32_t v;
     s->trans = (s->trans << 1) | near;
-    /* locked (12 of the last 16 changes near): a gentle pull; else halfway at once */
-    uint32_t v = s->trans & 0xFFFFu;           /* (folded: a builtin popcount is a libgcc call) */
+    /* locked (12 of the last 16 changes near, until AFS_PLL_UNLOCK or fewer: a noisy stretch's
+       extra changes must not unlock it, or the next one's half pull slips a bit): a gentle pull,
+       and none from a change far off; else halfway at once */
+    v = s->trans & 0xFFFFu;                    /* (folded: a builtin popcount is a libgcc call) */
     v = v - ((v >> 1) & 0x5555u);
     v = (v & 0x3333u) + ((v >> 2) & 0x3333u);
     v = (v + (v >> 4)) & 0x0F0Fu;
     v = (v + (v >> 8)) & 0x1Fu;
-    if (v >= 12u) s->pll = p - (p >> 2);
-    else s->pll = p >> 1;
+    if (v >= 12u) s->locked = 1;
+    else if (v <= AFS_PLL_UNLOCK) s->locked = 0;
+    if (s->locked) {
+      if (ap < AFS_PLL_GATE) s->pll = (int32_t)((uint32_t)s->pll - (uint32_t)(p >> AFS_PLL_LOCK));
+    } else {
+      s->pll = (int32_t)((uint32_t)s->pll - (uint32_t)(p >> AFS_PLL_ACQ));
+    }
   }
   s->dprev = d;
   prev = s->pll;
   s->pll = (int32_t)((uint32_t)s->pll + (uint32_t)s->step);
   if (prev > 0 && s->pll < 0) {
     int32_t m = d < 0 ? -d : d;
-    got = afs_bit(s, d > 0, (uint8_t)(m >> 4 > 255 ? 255 : m >> 4));
+    got = afs_k2(s, d >> 5 > 127 ? 127 : d >> 5 < -127 ? -127 : d >> 5);  /* (every bit: the ring) */
+    if (afs_bit(s, d > 0, (uint8_t)(m >> 4 > 255 ? 255 : m >> 4))) got = 1;
   }
   return got;
 }

@@ -19,10 +19,10 @@
 
    -D PIG_N=640 (slow, default), 320 (fast) or 1280 (slower): the sender's profile.
    -D PIG_HZ=145750000.  -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
-   -D PIG_TIM=1: TIM6 (tim6.h) times every sample, and each rate block says
-     pig16 dt mean=134 min=120 max=1890 long=212 cps=1000020
-   (the pause before a sample in counts, about microseconds; long: samples after a pause of over
-   twice a sample's; the timer's counts a second against the 100 us ticks). PIG_TIM=2: and the
+   -D PIG_TIM=1: TIM6 (tim6.h) times every sample, and each rate block (the first two at 2) says
+       pig16 dt mean=67 min=67 max=485 long=212 cps=500010
+   (the pause before a sample in TIM6 counts, 2 us; long: samples after a pause of over W counts,
+   about three samples' time; the timer's counts a second against the 100 us ticks). PIG_TIM=2: and the
    tones' phases and the quarter symbols follow the timer (pr_push_t), so the windows' own work,
    a decode and a serial line cost their time's signal but not the phase.
    Nothing is transmitted. Returns the packets decoded, or -8 (scratch too small).
@@ -52,8 +52,10 @@ K6_MODULE_NAME(K6_NAME);
 #define RUN_S 0u
 #endif
 #ifndef PIG_TIM
-#define PIG_TIM 0           /* 1: TIM6 times every sample ("pig16 dt" lines); 2: and the tones follow it */
+#define PIG_TIM 2           /* 0: no timer; 1: TIM6 times every sample ("pig16 dt" lines); 2: and the
+                               tones follow it (pig16tim1, 12-17: 3 of 3 packets where 1 lost one) */
 #endif
+#define CPS0 500000u        /* TIM6's counts a second as set (tim6.h), until measured */
 #define PIG_CAL 32768u      /* samples a rate measurement: about 4.1 s, inside the 16-bit ticks' 6.5 s */
 #define PIG_FS0 7964u       /* chirpcap's rate on the radio (12-15), until the first measurement */
 #define AMP (1u << 2)
@@ -82,7 +84,7 @@ int k6_main(const k6_api_t *api) {
   ui_t u;
 #if PIG_TIM
   tim6_t tim;
-  uint32_t tprev, cnt_blk = 0, dt_min = 0xFFFFu, dt_max = 0, n_long = 0, cps = 1000000u;
+  uint32_t tprev, cnt_blk = 0, dt_min = 0xFFFFu, dt_max = 0, n_long = 0, cps = CPS0;
 #endif
   /* the longest line: "pig16 ok t=4294967 snr=-128 tries=4294967295 pay=" and 30 bytes, 81 with
      its end. (64 here hard-froze the radio: a good packet after 100 s and 10 tries said 65.) */
@@ -130,7 +132,7 @@ int k6_main(const k6_api_t *api) {
         cnt_blk += dt;
         if (dt < dt_min) dt_min = dt;
         if (dt > dt_max) dt_max = dt;
-        if (dt > 2u * W) n_long++;               /* (a sample is about 130 counts) */
+        if (dt > W) n_long++;                    /* (a sample is about 67 counts: 133 us) */
       }
       tdt = dt;
     }
@@ -207,15 +209,20 @@ int k6_main(const k6_api_t *api) {
       t_cal = t;
 #if PIG_TIM
       if (n > 1100u + 512u && dt > 30000u) {     /* the timer's counts a second: cnt x 10000 / dt */
-        uint32_t q = pr_udiv(cnt_blk, dt);
-        cps = q * 10000u + pr_udiv((cnt_blk - q * dt) * 10000u, dt);
-        pr_set_cps(s, PIG_N, cps);
-        p = ui_dec(pput(line, "pig16 dt mean="), pr_udiv(cnt_blk, PIG_CAL), 0);
-        p = ui_dec(pput(p, " min="), dt_min, 0);
-        p = ui_dec(pput(p, " max="), dt_max, 0);
-        p = ui_dec(pput(p, " long="), n_long, 0);
-        ui_dec(pput(p, " cps="), cps, 0);
-        api->say(line);
+        uint32_t q = pr_udiv(cnt_blk, dt), c2 = q * 10000u + pr_udiv((cnt_blk - q * dt) * 10000u, dt);
+        /* a block with a decode in it read 1.5% low (pig16tim1): kept only when clean and near */
+        if (!stall && c2 > CPS0 - CPS0 / 200u && c2 < CPS0 + CPS0 / 200u) {
+          cps = c2;
+          pr_set_cps(s, PIG_N, cps);
+        }
+        if (PIG_TIM == 1 || n < 1100u + 512u + 3u * PIG_CAL) {  /* (2: the first two blocks) */
+          p = ui_dec(pput(line, "pig16 dt mean="), pr_udiv(cnt_blk, PIG_CAL), 0);
+          p = ui_dec(pput(p, " min="), dt_min, 0);
+          p = ui_dec(pput(p, " max="), dt_max, 0);
+          p = ui_dec(pput(p, " long="), n_long, 0);
+          ui_dec(pput(p, " cps="), c2, 0);
+          api->say(line);
+        }
       }
       cnt_blk = n_long = dt_max = 0;
       dt_min = 0xFFFFu;
