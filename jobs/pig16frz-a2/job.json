@@ -1,0 +1,52 @@
+{
+ "id": "pig16frz-a2",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pig16rx",
+    "RUN_S=150",
+    "PIG_N=320"
+   ],
+   "seconds": 210,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "pig16 fs=",
+   "file": "k6mod.log",
+   "seconds": 60
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "relay",
+    "job:pig-fast1.wav",
+    "--hz",
+    "440850000",
+    "--rx-hz",
+    "145750000",
+    "--rx-gain",
+    "10",
+    "--dev",
+    "3250",
+    "--gains=-30",
+    "--decode",
+    "pigfsk:fast",
+    "--out",
+    "relay.json"
+   ],
+   "timeout": 300
+  },
+  {
+   "do": "wait",
+   "pattern": "pig16 end",
+   "file": "k6mod.log",
+   "seconds": 200
+  }
+ ]
+}
