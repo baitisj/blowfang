@@ -1,12 +1,140 @@
 {
  "id": "afsw2b",
- "status": "running",
- "since": "2026-12-17T13:02:25Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T13:02:35Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T13:02:35Z",
+   "ended": "2026-12-17T13:02:37Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T13:02:37Z",
+   "ended": "2026-12-17T13:02:37Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-17T13:02:37Z",
+   "ended": "2026-12-17T13:02:43Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-17T13:02:43Z",
+   "ended": "2026-12-17T13:03:04Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-17T13:03:04Z",
+   "ended": "2026-12-17T13:03:06Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-17T13:03:06Z",
+   "ended": "2026-12-17T13:03:28Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-17T13:03:28Z",
+   "ended": "2026-12-17T13:03:30Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-17T13:03:30Z",
+   "ended": "2026-12-17T13:03:51Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-17T13:03:51Z",
+   "ended": "2026-12-17T13:03:53Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-17T13:03:53Z",
+   "ended": "2026-12-17T13:04:15Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-17T13:04:15Z",
+   "ended": "2026-12-17T13:04:17Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "pluto",
+   "started": "2026-12-17T13:04:17Z",
+   "ended": "2026-12-17T13:04:38Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "wait",
+   "started": "2026-12-17T13:04:38Z",
+   "ended": "2026-12-17T13:04:40Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "pluto",
+   "started": "2026-12-17T13:04:40Z",
+   "ended": "2026-12-17T13:05:02Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "wait",
+   "started": "2026-12-17T13:05:02Z",
+   "ended": "2026-12-17T13:05:04Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "wait",
+   "started": "2026-12-17T13:05:04Z",
+   "ended": "2026-12-17T13:08:24Z",
+   "rc": 1,
+   "why": "no /afs end/ in /home/baitisj/blowfang-work/runs/queue/afsw2b/k6mod.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-046514efcbb6",
+ "sources_head": "046514efcbb6a4aed1068b299cd1d7e39d93342e",
+ "reason": "step 16 (wait): no /afs end/ in /home/baitisj/blowfang-work/runs/queue/afsw2b/k6mod.log",
+ "ended": "2026-12-17T13:08:24Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "12abf7421c60899cb0e1d72b303dddfdb94e95d0",
   "path": "jobs/afsw2b"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T13:02:25Z"
+ "updated": "2026-12-17T13:08:49Z"
 }

@@ -1,0 +1,9 @@
+13:02:36Z K6 CABLE run
+13:02:36Z K6 MOD run serial=1797512556 code=7821 B at 0x20001094 stack=2944 B scratch=8840 B
+13:02:36Z K6 MOD say afs start hz=440850000
+13:02:41Z K6 MOD say afs fs=7285 g=0
+13:02:49Z K6 MOD say afs k2 bad t=13 c=256 r=-100
+13:02:51Z K6 MOD say afs k2 ok t=14 c=256 r=-99
+13:02:51Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 01
+13:02:52Z K6 MOD say afs k2 ok t=16 c=256 r=-100
+13:02:52Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 02
