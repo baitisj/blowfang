@@ -1,0 +1,17 @@
+{
+ "id": "pigoff1",
+ "status": "refused",
+ "reason": "step 16 (pluto): 145750300 Hz is outside 430.010-449.990 MHz; step 18 (pluto): 145750450 Hz is outside 430.010-449.990 MHz; step 20 (pluto): 145750600 Hz is outside 430.010-449.990 MHz",
+ "problems": [
+  "step 16 (pluto): 145750300 Hz is outside 430.010-449.990 MHz",
+  "step 18 (pluto): 145750450 Hz is outside 430.010-449.990 MHz",
+  "step 20 (pluto): 145750600 Hz is outside 430.010-449.990 MHz"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "4f7b14350b762553ccd798a4befee308800a5c56",
+  "path": "jobs/pigoff1"
+ },
+ "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "updated": "2026-12-17T11:58:10Z"
+}

@@ -1,0 +1,16 @@
+[
+ {
+  "name": "k6mod.log",
+  "bytes": 286,
+  "sha256": "5b0f514d09712f77c406d920494be9bcf21d9bf535fdbe29b4a85a7bd117a7de",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigdiag3b/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 358,
+  "sha256": "2ff480cbe4a6d972ff23af7fca5861bd7455c2be436b83423077586dec763efa",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigdiag3b/mod.run.out"
+ }
+]
