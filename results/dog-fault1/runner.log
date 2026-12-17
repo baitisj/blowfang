@@ -1,0 +1,6 @@
+2026-12-17T20:27:31Z job dog-fault1 by watchdog, checkout /home/baitisj/blowfang-work/worktrees/inbox-9cbafdb98d6c at 9cbafdb98d6c8eb538235577c2241a9d191450b2, module sources /home/baitisj/blowfang-work/worktrees/src-396c2b61e165 at 396c2b61e165282c2379f5ad44903496e69215df
+2026-12-17T20:27:31Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9cbafdb98d6c/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-396c2b61e165/c/k6/mod/dogfault.c --log /home/baitisj/blowfang-work/runs/queue/dog-fault1/k6mod.log --seconds 150
+2026-12-17T20:27:33Z step 1 (mod.run) rc=0
+2026-12-17T20:27:59Z seen /(?s)dog fault: UDF next.*K6 WDOG on csr=[0-9a-f]+ iwdg-reset/ in /home/baitisj/blowfang-work/runs/queue/dog-fault1/k6mod.log
+2026-12-17T20:27:59Z step 2 (wait) rc=0
+2026-12-17T20:30:02Z job dog-fault1 done

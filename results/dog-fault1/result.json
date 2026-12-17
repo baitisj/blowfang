@@ -1,12 +1,42 @@
 {
  "id": "dog-fault1",
- "status": "running",
- "since": "2026-12-17T20:27:23Z",
+ "who": "watchdog",
+ "started": "2026-12-17T20:27:31Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T20:27:31Z",
+   "ended": "2026-12-17T20:27:33Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T20:27:33Z",
+   "ended": "2026-12-17T20:27:59Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-9cbafdb98d6c",
+ "head": "9cbafdb98d6c8eb538235577c2241a9d191450b2",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-396c2b61e165",
+ "sources_head": "396c2b61e165282c2379f5ad44903496e69215df",
+ "ended": "2026-12-17T20:30:02Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5ddea9dd7cb72675f52eb214f1c9d02c196d115a",
   "path": "jobs/dog-fault1"
  },
  "runner_commit": "9cbafdb98d6c8eb538235577c2241a9d191450b2",
- "updated": "2026-12-17T20:27:23Z"
+ "updated": "2026-12-17T20:30:10Z"
 }
