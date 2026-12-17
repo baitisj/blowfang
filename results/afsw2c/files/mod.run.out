@@ -1,0 +1,27 @@
+  K6: K6 EX t 51 b r=0
+  K6: K6 EX t 51 c
+  K6: K6 MOD say H 144.000 620374 -75 a2791
+  K6: K6 MOD say H 443.525 5450 -95 a617715
+  K6: K6 MOD say T 144.000 n1 t620 -75 d0 s
+  K6: K6 MOD say T 146.940 n2 t0 -84 d0
+  K6: K6 MOD say T 443.525 n164 t144 -94 d11
+  K6: K6 MOD say T 442.825 n1 t0 -92 d0
+  K6: K6 MOD say T 442.025 n1 t2 -89 d0
+  K6: K6 MOD say Z sw=161 bins=138460 ms=622370 bps=222 hot=4
+  K6: K6 CAND band=ALL n=4 sweeps=161 bins=138460 ms=622370
+  K6: K6 CAND 0 ? 442825000 off=5000000 tone=1567 call= score=3 overs=1 on=0 hi=-92 lo=-92 ids=0 skirts=0 fl=0
+  K6: K6 CAND 1 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=620 hi=-75 lo=-75 ids=0 skirts=0 fl=16
+  K6: K6 CAND 2 r 442025000 off=5000000 tone=0 call=VE7RVA score=4 overs=1 on=2 hi=-89 lo=-89 ids=0 skirts=0 fl=96
+  K6: K6 CAND 3 r 443525000 off=5000000 tone=1365 call= score=1 overs=164 on=143 hi=-89 lo=-100 ids=1 skirts=0 fl=96
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (8270 B image, serial 1797519957); reading its lines for 240 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797519957 code=8246 B at 0x20001094 stack=2944 B scratch=8416 B
+  K6: K6 MOD say afs start hz=440850000
+  K6: K6 MOD say afs fs=7284 g=0
+  K6: K6 MOD say afs hb t=5 ok=0 k2=0/0 fl=35 r=-102
+  K6: K6 MOD say afs k2 bad t=5 c=129 r=-102
+  K6: K6 MOD say afs k2 bad t=8 c=135 r=-92
+  K6: K6 MOD say afs hb t=10 ok=0 k2=0/2 fl=64 r=-92
+  no K6 MOD ret= line in 240 s: the module still runs (EXIT on the radio stops most)

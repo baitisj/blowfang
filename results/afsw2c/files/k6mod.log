@@ -1,0 +1,8 @@
+15:05:58Z K6 CABLE run
+15:05:58Z K6 MOD run serial=1797519957 code=8246 B at 0x20001094 stack=2944 B scratch=8416 B
+15:05:58Z K6 MOD say afs start hz=440850000
+15:06:03Z K6 MOD say afs fs=7284 g=0
+15:06:03Z K6 MOD say afs hb t=5 ok=0 k2=0/0 fl=35 r=-102
+15:06:04Z K6 MOD say afs k2 bad t=5 c=129 r=-102
+15:06:06Z K6 MOD say afs k2 bad t=8 c=135 r=-92
+15:06:08Z K6 MOD say afs hb t=10 ok=0 k2=0/2 fl=64 r=-92
