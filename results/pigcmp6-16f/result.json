@@ -1,12 +1,109 @@
 {
  "id": "pigcmp6-16f",
- "status": "running",
- "since": "2026-12-17T11:37:43Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T11:37:45Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T11:37:45Z",
+   "ended": "2026-12-17T11:37:47Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T11:37:47Z",
+   "ended": "2026-12-17T11:37:51Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-17T11:37:51Z",
+   "ended": "2026-12-17T11:37:54Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-17T11:37:54Z",
+   "ended": "2026-12-17T11:38:51Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-17T11:38:51Z",
+   "ended": "2026-12-17T11:38:53Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-17T11:38:53Z",
+   "ended": "2026-12-17T11:39:49Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-17T11:39:49Z",
+   "ended": "2026-12-17T11:39:51Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-17T11:39:51Z",
+   "ended": "2026-12-17T11:40:48Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-17T11:40:48Z",
+   "ended": "2026-12-17T11:40:50Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-17T11:40:50Z",
+   "ended": "2026-12-17T11:40:51Z",
+   "rc": 1
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-17T11:40:51Z",
+   "ended": "2026-12-17T11:40:53Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-17T11:40:53Z",
+   "ended": "2026-12-17T11:43:47Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "ended": "2026-12-17T11:43:47Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "0452146d5cda7de45e0ddba0dc8e6c095e916dd9",
   "path": "jobs/pigcmp6-16f"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T11:37:43Z"
+ "updated": "2026-12-17T11:43:58Z"
 }

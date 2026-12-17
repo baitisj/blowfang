@@ -1,0 +1,6 @@
+11:37:46Z K6 CABLE run
+11:37:46Z K6 MOD run serial=1797507466 code=6324 B at 0x20001094 stack=2944 B scratch=10340 B
+11:37:46Z K6 MOD say pig16 start hz=440850000 n=640 sel=1
+11:37:51Z K6 MOD say pig16 fs=7428 g=0
+11:43:47Z K6 MOD say pig16 end ok=0 tries=0
+11:43:47Z K6 MOD ret=0 (0x0) in 360032 ms stack_free=1504 B
