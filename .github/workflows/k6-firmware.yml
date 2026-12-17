@@ -144,6 +144,7 @@ jobs:
             --durations-path tests/durations.json \
             tests/test_k6.py \
             tests/test_k6_acars.py \
+            tests/test_k6_afsoft.py \
             tests/test_k6_air.py \
             tests/test_k6_air_cases.py \
             tests/test_k6_alarm.py \
@@ -187,6 +188,7 @@ jobs:
             tests/test_k6_morse.py \
             tests/test_k6_pager.py \
             tests/test_k6_pages.py \
+            tests/test_k6_pig16rx.py \
             tests/test_k6_pocsag.py \
             tests/test_k6_r40probe.py \
             tests/test_k6_range.py \

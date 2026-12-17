@@ -28,6 +28,7 @@
 #ifndef PIGRX_CORE_H
 #define PIGRX_CORE_H
 #include <stdint.h>
+#include "pigvit.h"
 
 #define PR_M 16
 #define PR_NSYM 240
@@ -72,6 +73,7 @@ static const uint16_t PR_EXP4[4] = {65535, 55109, 46341, 38968};   /* 65536 x 2^
 typedef struct {
   /* the front end */
   uint32_t inc[PR_M], ph[PR_M];
+  uint32_t inc_t[PR_M], part_t;            /* pr_push_t: a timer count's steps; a quarter in counts x 256 */
   int32_t hi[PR_M], hq[PR_M];              /* this quarter's sums */
   int32_t qi[PR_PH][PR_M], qq[PR_PH][PR_M];/* the last four quarters', / 4 */
   uint32_t acc, part;                      /* a quarter symbol in samples x 256 */
@@ -118,23 +120,23 @@ static void pr_set_fs(pr_t *s, uint32_t n, uint32_t fs) {
   s->part = pr_udiv(n * fs * 32u, 1000u * PR_PH);                    /* n / PR_PH x fs / 8000 x 256 */
 }
 
+/* the tones' steps a count of a timer that runs cps counts a second (pr_push_t), and a quarter
+   symbol in its counts x 256 */
+__attribute__((unused)) static void pr_set_cps(pr_t *s, uint32_t n, uint32_t cps) {
+  uint32_t k;
+  for (k = 0; k < PR_M; k++) {
+    uint32_t f16 = 9600u + pr_udiv(k * 128000u, n);
+    s->inc_t[k] = pr_udiv(f16 << 16, cps >> 6) << 6;               /* 2^28 x f16 / cps */
+  }
+  s->part_t = n * pr_udiv(cps, 125u);                                /* n / 32000 s x cps x 256 */
+}
+
 static void pr_init(pr_t *s, uint32_t n, uint32_t fs) {
-  uint32_t k, r;
+  uint32_t k;
   uint8_t *b = (uint8_t *)s;
   for (k = 0; k < sizeof(pr_t); k++) b[k] = 0;
   pr_set_fs(s, n, fs);
-  for (r = 0; r < 128; r++) {
-    static const uint8_t G[3] = {0133, 0171, 0165};
-    uint32_t j, o = 0;
-    for (j = 0; j < 3; j++) {
-      uint32_t v = r & G[j];               /* parity by folding (a bit loop can become __popcountsi2) */
-      v ^= v >> 4;
-      v ^= v >> 2;
-      v ^= v >> 1;
-      o |= (v & 1u) << j;
-    }
-    s->out_tab[r] = (uint8_t)o;
-  }
+  pv_tab(s->out_tab);
   s->cand = -1;
 }
 
@@ -164,7 +166,6 @@ static uint8_t pr_log(uint32_t a) {
   return (uint8_t)(8u * e + PR_LOGF[t]);
 }
 
-static uint32_t pr_umod(uint32_t n, uint32_t d) { return n - d * pr_udiv(n, d); }
 
 /* (a + b) mod PR_NSYM for a, b < PR_NSYM */
 static uint32_t pr_ring(uint32_t a, uint32_t b) { return a + b >= PR_NSYM ? a + b - PR_NSYM : a + b; }
@@ -206,22 +207,11 @@ static int32_t pr_score(const pr_t *s, int p) {
   return sc;
 }
 
-static uint16_t pr_crc16(const uint8_t *d, int n) {
-  uint32_t c = 0xFFFF;
-  int i, b;
-  for (i = 0; i < n; i++) {
-    c ^= (uint32_t)d[i] << 8;
-    for (b = 0; b < 8; b++) c = (c & 0x8000u) ? ((c << 1) ^ 0x1021u) & 0xFFFFu : (c << 1) & 0xFFFFu;
-  }
-  return (uint16_t)c;
-}
-
 /* decode the packet that ends at phase p's newest symbol: 1 good (s->pay), 0 not */
 static int pr_decode(pr_t *s, int p) {
   uint32_t sum[PR_M], en[PR_M], inv[PR_M];
-  int32_t pm[2][64];
   uint8_t info[PR_INFO / 8 + 2], L[PR_M];
-  int lmax = 0, d, k, b, i, st, cur = 0;
+  int lmax = 0, d, k, b, i, ok;
   uint32_t snr = 0;
   s->tries++;
   for (i = 0; i < PR_NSYM; i++)
@@ -259,51 +249,9 @@ static int pr_decode(pr_t *s, int p) {
     snr += pr_udiv(pr_lin(lmax - L[k]) * 49152u, sum[k]);
   }
   s->snr_q8 = (int32_t)pr_udiv(snr, 48) - 256;
-  /* the Viterbi, around the circle: step i decodes info bit (i - PR_WRAP) mod 256; each step
-     from PR_TB on traces back PR_TB steps from the best state and keeps that step's bit */
-  for (k = 0; k < (int)sizeof(info); k++) info[k] = 0;
-  for (st = 0; st < 64; st++) pm[0][st] = 0;
-  for (i = 0; i < PR_STEPS; i++) {
-    int n = (i + PR_INFO - PR_WRAP) & (PR_INFO - 1), j, best = 0;
-    int32_t l[3];
-    uint32_t d0 = 0, d1 = 0;
-    for (j = 0; j < 3; j++) l[j] = s->llr[pr_umod((uint32_t)(n * 3 + j) * 467u, PR_CODED)];
-    for (st = 0; st < 64; st++) {
-      int p0 = st >> 1, p1 = (st >> 1) | 32;
-      uint32_t o0 = s->out_tab[((p0 << 1) | (st & 1)) & 127], o1 = s->out_tab[((p1 << 1) | (st & 1)) & 127];
-      int32_t c0 = pm[cur][p0], c1 = pm[cur][p1];
-      for (j = 0; j < 3; j++) {
-        c0 += (o0 >> j) & 1u ? -l[j] : l[j];
-        c1 += (o1 >> j) & 1u ? -l[j] : l[j];
-      }
-      if (c1 > c0) {
-        pm[cur ^ 1][st] = c1;
-        if (st < 32) d0 |= 1u << st;
-        else d1 |= 1u << (st - 32);
-      } else {
-        pm[cur ^ 1][st] = c0;
-      }
-      if (pm[cur ^ 1][st] > pm[cur ^ 1][best]) best = st;
-    }
-    s->dec[i & (PR_DEC - 1)][0] = d0;
-    s->dec[i & (PR_DEC - 1)][1] = d1;
-    cur ^= 1;
-    if (i >= PR_TB) {
-      int t = i, jb = i - PR_TB;
-      st = best;
-      for (; t > jb; t--) {
-        const uint32_t *dd = s->dec[t & (PR_DEC - 1)];
-        int ch = (int)((st < 32 ? dd[0] >> st : dd[1] >> (st - 32)) & 1u);
-        st = ch ? (st >> 1) | 32 : st >> 1;
-      }
-      if (jb >= PR_WRAP && jb < PR_WRAP + PR_INFO) {
-        int nb = jb - PR_WRAP;
-        info[nb >> 3] |= (uint8_t)((st & 1) << (7 - (nb & 7)));
-      }
-    }
-  }
+  ok = pv_decode(s->llr, s->dec, s->out_tab, info);
   s->cand = -1;
-  if (pr_crc16(info, PR_PAYLOAD) != (uint16_t)((info[30] << 8) | info[31])) {
+  if (!ok) {
     s->hold = 2 * PR_PH;                   /* not the same packet again at once */
     return 0;
   }
@@ -376,6 +324,23 @@ static int pr_push(pr_t *s, int32_t x) {
   if (s->acc < s->part) return 0;
   s->acc -= s->part;
   return pr_window(s);
+}
+
+
+/* one sample dt timer counts after the last (pr_set_cps first): the tones' phases and the
+   quarters follow the timer, so a pause between two samples (the windows' own work, a decode, a
+   serial line) costs that time's signal but no phase */
+__attribute__((unused)) static int pr_push_t(pr_t *s, int32_t x, uint32_t dt) {
+  int k;
+  for (k = 0; k < PR_M; k++) {
+    uint32_t ph = s->ph[k] += s->inc_t[k] * dt, i = ph >> 24;
+    s->hi[k] += x * PR_COS[i];
+    s->hq[k] -= x * PR_COS[(i - 64u) & 255u];
+  }
+  s->acc += 256u * dt;
+  if (s->acc < s->part_t) return 0;
+  s->acc -= s->part_t;                     /* (after a pause longer than a quarter the next samples */
+  return pr_window(s);                     /* close a window each until the quarters catch up) */
 }
 
 #endif

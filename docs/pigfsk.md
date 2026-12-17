@@ -196,8 +196,18 @@ Two things cost dBs while it was built, worth knowing for any port:
 - **timing phases**: with three phases a packet that starts halfway between two of them lost
   about 1.5 dB; four phases (an eighth of a symbol at worst) recovered it, six bought nothing more.
 
-A decode takes tens of ms with the sampling stopped, so the module feeds the receiver that time
-as silence: the symbols after a false start keep their places in time.
+**The sampling is not even, so the tones follow a timer.** PA11's converter is a busy loop, so
+every bit of work between two samples is a pause in the audio: TIM6 (`c/k6/mod/tim6.h`, free
+running at 2 us a count) measured about 0.5-1 ms at each quarter symbol's window while a packet
+is in (225 such pauses in 4.4 s) and about 65 ms for a decode (`pig16tim1`, 2026-12-17). The
+first build stepped the tones a fixed amount a sample, so each pause slipped every tone's phase
+(0.7 ms is 180 degrees at 700 Hz) and the four quarters of a symbol no longer added up: the bench
+lost about one packet in three, often the first of a transmission. Now the tones' phases and the
+quarter windows advance by TIM6's counts (`pr_push_t`, `-D PIG_TIM=2`, the default), so a pause
+costs only its own time's signal; TIM6's rate is checked against the 100 us ticks every 4.4 s.
+On the bench the same three-packet WAV at Pluto -40 dB decoded 2 of 3 the old way (A lost, as in
+every run before) and 3 of 3 the new way, with 1-2 dB more Es/N0 (`tests/test_k6_pig16rx.py` has
+the host model: an 0.8 ms pause a quarter loses both packets the old way, none the new).
 
 ## The Mini sender: `radios/uv5rmini/mod/pig16tx.c`
 
@@ -243,3 +253,44 @@ freezes came at the first good packet after 100 s and 10 tries: its serial line
 (`pig16 ok t=108 snr=3 tries=10 pay=` and the 30 bytes) is 65 bytes with its end, one more than
 the stack buffer it was built in. The buffer is now 96 bytes (the longest possible line is 81) and
 a test checks it.
+
+## AFSK next to 16-FSK, and PIGAFSK2 (2026-12-17)
+
+PigAlarm's first link was plain APRS-style AFSK (Bell 202, 1200 baud, AX.25 with its FCS),
+received by the K6's chip. Jeff asked how it compares with 16-FSK, and how far error correction
+could carry AFSK.
+
+**The chip's AFSK is the weak part.** Its slicer (`afskrx`/`aprsclk`, FSK_PLAIN) only decodes
+with the carrier within about 300 Hz: on 145.750 the Pluto sat about 450 Hz off and nothing
+decoded, while 16-FSK decoded there and about 8 dB lower. On 70 cm (Pluto -> K6 on 440.850,
+K6 RSSI about Pluto gain - 64 dBm that day) the chip's ladder was 11/11 at gains -30 and -33,
+4/11 at -36, 0 at -39 (`pigcmp7`); 16-FSK decoded to about gain -50.
+
+**A software AFSK receiver: `c/k6/mod/afsoft.c` (AFSK SOFT) + `afsoft_core.h`.** PA11's samples
+(about 7.4 kHz), 1200 and 2200 Hz correlators over 1.25 bits, each tone's size scaled between its
+own peak and valley (so twist and the FM de-emphasis do not matter), a PLL that pulls gently once
+12 of the last 16 transitions sit near its zero, then NRZI, flags and unstuffing. A frame whose
+FCS fails gets its 8 least sure bits flipped, one and two at a time, but only when its mean
+confidence says it was signal, and only a UI frame with AX.25-shaped addresses may come out that
+way (10 minutes of host noise: no false frames). Bench `afsw1` (the same WAV as `pigcmp7`):
+11/11 at -30 and -33, 6/11 at -36 (3 of them by flips), 0 at -39, and 11/11 at -33 with the
+carrier 1 kHz high or low (the chip: 0/4 at 500 Hz off). So about 1 dB more than the chip, and no
+carrier offset limit.
+
+**PIGAFSK2: pigfsk's coded packet in Bell 202 tones (`modem/pigafsk2.py`).** A 0.25 s preamble of
+alternating bits, a 64-bit sync (0x465FEDE035B0C5A8: its off-peak and preamble correlations are at
+most 7 of 64), then the same 768 coded slots as 16-FSK (30 bytes + CRC-16, tail-biting K=7 rate
+1/3, interleaved; `c/k6/mod/pigvit.h` is the shared decoder) whitened by PN9, sent as plain line
+bits (no NRZI, no bit stuffing). 1200 baud (0.7 s a packet) or 300 baud (`-D AFS_BAUD=300`,
+2.8 s). The receiver keeps every bit's soft value in a ring and runs the Viterbi when the sync
+passes (48 of 64 hard bits and over half the soft weight). The K6 decodes AX.25 and PIGAFSK2 at
+once. Host FM model, 50% points in C/N0: chip AFSK about 50 dB-Hz, AFSK SOFT 48.7, PIGAFSK2 at 1200
+baud 43.5, at 300 baud 41.5, 16-FSK slow about 35. So the code buys about 5 dB over AX.25 at the
+same baud, the slow gear about 2 more (not the 6 dB of theory: the FM discriminator's threshold),
+and 16-FSK stays about 6 dB ahead of the best AFSK.
+
+**Bench, first run (`afsw2b`, 2026-12-17 13:02Z).** At Pluto gain -36 (where AX.25 got 6/11) the K6
+decoded "AG7EW PIG AFSK2 B1200 01" and "02" and one failed try, then went silent and stayed
+unreachable until power was cycled. It was on the charger. The same build ran four decodes in a row
+clean in the emulator (stack 1,216 B of 2,944). Not yet explained: `-D AFS_HB=5` now adds an
+`afs hb` line every 5 s so the next run shows whether the loop was still alive.
