@@ -19,7 +19,7 @@
  *   pig16 stop at=MS                  EXIT or the cable's stop, keyed down at once
  *
  *   -D PIG_TEXT="AG7EW PIG TEST"   the payload (30 bytes, padded with spaces)
- *   -D PIG_N=640                   320 fast, 640 slow (default), 1280 slower
+ *   -D PIG_N=640                   160 quick (4.8 s), 320 fast, 640 slow (default), 1280 slower
  *   -D PIG_PACKETS=1               -D PIG_HZ=440850000   -D PIG_PL=1000 (tenths of Hz, 0 none)
  *   -D PIG_PA=1                    the amplifier's step (0: the chip's leak only, a bench's worth;
  *                                  the image clamps it to the radio's own low power)
@@ -70,8 +70,8 @@
 #ifndef PIG_KEY_MS
 #define PIG_KEY_MS 9500u                 /* under the image's 10 s */
 #endif
-#if PIG_N != 320 && PIG_N != 640 && PIG_N != 1280
-#error "PIG_N: 320, 640 or 1280"
+#if PIG_N != 160 && PIG_N != 320 && PIG_N != 640 && PIG_N != 1280
+#error "PIG_N: 160, 320, 640 or 1280"
 #endif
 
 #define CW_WORD 8260u                    /* 0x71: 800 Hz */
@@ -160,7 +160,7 @@ static int cw_id(void) {
 
 static int packet(const uint8_t *sym, const uint16_t *word) {
   uint32_t i;
-  for (i = 0; i < PFT_NSYM; i++)          /* n / 8000 s = n x 5 / 4 ticks: whole for 320 and up */
+  for (i = 0; i < PFT_NSYM; i++)          /* n / 8000 s = n x 5 / 4 ticks: whole for 160 and up */
     if (emit(PIG_N * 5u / 4u, TONE_ON, word[sym[i]])) return -1;
   return 0;
 }

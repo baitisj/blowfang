@@ -55,6 +55,7 @@ LAYOUT = ("C", "D", "C", "D", "C")
 NSYM = 3 * M + NDATA                        # 240
 F0 = 600.0
 PROFILES = {
+    "quick": 160,
     "fast": 320,
     "slow": 640,
     "slower": 1280,

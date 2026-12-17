@@ -134,7 +134,7 @@ def on_air(profile, fs, esn0_db, npk=2, seed=1, rms=200.0):
     return y * rms / np.std(y), pays
 
 
-@pytest.mark.parametrize("profile", ["fast", "slow"])
+@pytest.mark.parametrize("profile", ["quick", "fast", "slow"])
 def test_the_core_decodes_packets_at_the_k6s_rate(lib, profile):
     fs = 7964.2
     y, pays = on_air(profile, fs, 12.0)
@@ -151,7 +151,7 @@ def test_the_senders_symbols_are_the_modems(lib):
         pay = bytes(rng.integers(0, 256, 30, dtype=np.uint8))
         lib.pft_sym(pay, out)
         assert list(out.raw) == list(pg.symbols(pay))
-    for n in (320, 640, 1280):
+    for n in (160, 320, 640, 1280):
         for k in range(16):
             assert abs(lib.pft_word(k, n) - (600 + k * 8000 / n) * 10.32444) <= 0.51
 
@@ -162,7 +162,7 @@ def test_the_core_finds_nothing_in_noise(lib):
     assert [e for e in ev if e[1] > 0] == []
 
 
-@pytest.mark.parametrize("profile", ["fast", "slow"])
+@pytest.mark.parametrize("profile", ["quick", "fast", "slow"])
 def test_the_core_decodes_weak_packets(lib, profile):
     """Es/N0 7 dB, about 0.7 dB inside the float decoder's edge: nearly every packet comes"""
     good = 0
