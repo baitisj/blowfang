@@ -9,8 +9,14 @@
   "who": "pigalarm",
   "since": "2026-12-17T12:15:54Z"
  },
- "waiting": [],
- "last_poll": "2026-12-17T12:15:43Z",
+ "waiting": [
+  {
+   "id": "pig16pair1",
+   "who": "pigalarm",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-17T12:19:59Z",
  "error": null,
  "update": null,
  "battery": {
@@ -65,5 +71,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T12:15:54Z"
+ "updated": "2026-12-17T12:19:59Z"
 }
