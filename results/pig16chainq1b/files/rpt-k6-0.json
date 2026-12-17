@@ -1,0 +1,30 @@
+{
+ "seconds": 63.9,
+ "on_air_s": 21.95,
+ "data_dev_hz": 4467.4,
+ "ctcss_hz": null,
+ "ctcss_dev_hz": null,
+ "packets": [
+  {
+   "profile": "quick",
+   "start_s": 15.08,
+   "esn0_db": 17.1,
+   "ser": 0.0,
+   "payload": "AG7EW PIG16 QUICK RPT         "
+  },
+  {
+   "profile": "quick",
+   "start_s": 20.38,
+   "esn0_db": 18.1,
+   "ser": 0.004,
+   "payload": "AG7EW PIG16 QUICK RPT         "
+  },
+  {
+   "profile": "quick",
+   "start_s": 25.68,
+   "esn0_db": 18.1,
+   "ser": 0.004,
+   "payload": "AG7EW PIG16 QUICK RPT         "
+  }
+ ]
+}

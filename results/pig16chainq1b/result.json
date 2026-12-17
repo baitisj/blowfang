@@ -1,12 +1,273 @@
 {
  "id": "pig16chainq1b",
- "status": "running",
- "since": "2026-12-17T22:12:46Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T22:12:57Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T22:12:57Z",
+   "ended": "2026-12-17T22:12:59Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T22:12:59Z",
+   "ended": "2026-12-17T22:12:59Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-17T22:12:59Z",
+   "ended": "2026-12-17T22:13:01Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-17T22:13:01Z",
+   "ended": "2026-12-17T22:13:34Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-17T22:13:34Z",
+   "ended": "2026-12-17T22:14:04Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "decode",
+   "started": "2026-12-17T22:14:04Z",
+   "ended": "2026-12-17T22:14:10Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-17T22:14:10Z",
+   "ended": "2026-12-17T22:14:52Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-17T22:14:52Z",
+   "ended": "2026-12-17T22:14:54Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-17T22:14:54Z",
+   "ended": "2026-12-17T22:15:36Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-17T22:15:36Z",
+   "ended": "2026-12-17T22:15:38Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "pluto",
+   "started": "2026-12-17T22:15:38Z",
+   "ended": "2026-12-17T22:16:19Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-17T22:16:19Z",
+   "ended": "2026-12-17T22:16:21Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "pluto",
+   "started": "2026-12-17T22:16:21Z",
+   "ended": "2026-12-17T22:17:03Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "wait",
+   "started": "2026-12-17T22:17:03Z",
+   "ended": "2026-12-17T22:17:05Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "pluto",
+   "started": "2026-12-17T22:17:05Z",
+   "ended": "2026-12-17T22:17:46Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "wait",
+   "started": "2026-12-17T22:17:46Z",
+   "ended": "2026-12-17T22:17:48Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "wait",
+   "started": "2026-12-17T22:17:48Z",
+   "ended": "2026-12-17T22:17:59Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "mod.run",
+   "started": "2026-12-17T22:17:59Z",
+   "ended": "2026-12-17T22:18:01Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "wait",
+   "started": "2026-12-17T22:18:01Z",
+   "ended": "2026-12-17T22:18:01Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "pluto",
+   "started": "2026-12-17T22:18:01Z",
+   "ended": "2026-12-17T22:18:03Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "mini.system",
+   "started": "2026-12-17T22:18:03Z",
+   "ended": "2026-12-17T22:18:36Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "wait",
+   "started": "2026-12-17T22:18:36Z",
+   "ended": "2026-12-17T22:19:06Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "decode",
+   "started": "2026-12-17T22:19:06Z",
+   "ended": "2026-12-17T22:19:13Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "pluto",
+   "started": "2026-12-17T22:19:13Z",
+   "ended": "2026-12-17T22:19:55Z",
+   "rc": 0
+  },
+  {
+   "n": 25,
+   "do": "wait",
+   "started": "2026-12-17T22:19:55Z",
+   "ended": "2026-12-17T22:19:57Z",
+   "rc": 0
+  },
+  {
+   "n": 26,
+   "do": "pluto",
+   "started": "2026-12-17T22:19:57Z",
+   "ended": "2026-12-17T22:20:38Z",
+   "rc": 0
+  },
+  {
+   "n": 27,
+   "do": "wait",
+   "started": "2026-12-17T22:20:38Z",
+   "ended": "2026-12-17T22:20:40Z",
+   "rc": 0
+  },
+  {
+   "n": 28,
+   "do": "pluto",
+   "started": "2026-12-17T22:20:40Z",
+   "ended": "2026-12-17T22:21:22Z",
+   "rc": 0
+  },
+  {
+   "n": 29,
+   "do": "wait",
+   "started": "2026-12-17T22:21:22Z",
+   "ended": "2026-12-17T22:21:24Z",
+   "rc": 0
+  },
+  {
+   "n": 30,
+   "do": "pluto",
+   "started": "2026-12-17T22:21:24Z",
+   "ended": "2026-12-17T22:22:05Z",
+   "rc": 0
+  },
+  {
+   "n": 31,
+   "do": "wait",
+   "started": "2026-12-17T22:22:05Z",
+   "ended": "2026-12-17T22:22:07Z",
+   "rc": 0
+  },
+  {
+   "n": 32,
+   "do": "pluto",
+   "started": "2026-12-17T22:22:07Z",
+   "ended": "2026-12-17T22:22:49Z",
+   "rc": 0
+  },
+  {
+   "n": 33,
+   "do": "wait",
+   "started": "2026-12-17T22:22:49Z",
+   "ended": "2026-12-17T22:22:51Z",
+   "rc": 0
+  },
+  {
+   "n": 34,
+   "do": "wait",
+   "started": "2026-12-17T22:22:51Z",
+   "ended": "2026-12-17T22:23:01Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-019889f50316",
+ "head": "019889f50316fcc7b2c2830cdfcb5665782c5025",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-019889f50316",
+ "sources_head": "019889f50316fcc7b2c2830cdfcb5665782c5025",
+ "ended": "2026-12-17T22:23:01Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "7b7393e28194529683cde993366b5363d55a57de",
   "path": "jobs/pig16chainq1b"
  },
  "runner_commit": "019889f50316fcc7b2c2830cdfcb5665782c5025",
- "updated": "2026-12-17T22:12:46Z"
+ "updated": "2026-12-17T22:23:32Z"
 }
