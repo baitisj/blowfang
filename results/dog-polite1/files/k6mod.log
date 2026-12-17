@@ -1,0 +1,5 @@
+20:32:35Z K6 CABLE run
+20:32:35Z K6 MOD run serial=1797539556 code=131 B at 0x20001094 stack=2900 B scratch=16532 B
+20:32:35Z K6 MOD say dog hang: polite
+20:33:35Z K6 MOD say dog hang: polite done
+20:33:35Z K6 MOD ret=0 (0x0) in 60000 ms stack_free=444 B

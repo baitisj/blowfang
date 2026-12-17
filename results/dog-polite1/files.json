@@ -1,0 +1,16 @@
+[
+ {
+  "name": "k6mod.log",
+  "bytes": 255,
+  "sha256": "ede10405f3b0decd0e3551aa8dfac1b6057bdd7fcbd21331ca0aefc15df5fa05",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/dog-polite1/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 997,
+  "sha256": "c7fc7bb75eaeb6faf09a1f09815f0436f894ce139278f6fee491217f398dde0b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/dog-polite1/mod.run.out"
+ }
+]
