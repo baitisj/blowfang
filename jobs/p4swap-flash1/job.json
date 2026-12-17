@@ -1,0 +1,102 @@
+{
+ "id": "p4swap-flash1",
+ "who": "pigalarm",
+ "minutes": 20,
+ "steps": [
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.flash",
+   "usb": "1a86:55d3",
+   "image": "job:pigalarm-rev3_x.bin",
+   "sha256": "effb336d3ca69caaf9df89eeeb8d2c80e608e334d3cf649c838beb47123b350b"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 45,
+   "send": [
+    "pig show",
+    "pig find on"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 120,
+   "send_after": 110,
+   "send": [
+    "pig find",
+    "pig show"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 120,
+   "send_after": 2,
+   "send": [
+    "pig use BATT_29C3"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 90,
+   "send_after": 80,
+   "send": [
+    "pig find",
+    "pig show"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 120,
+   "send_after": 2,
+   "send": [
+    "pig use BATT_46B0"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 90,
+   "send_after": 80,
+   "send": [
+    "pig find",
+    "pig show"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 120,
+   "send_after": 2,
+   "send": [
+    "pig find off"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 120,
+   "send_after": 110,
+   "send": [
+    "pig find",
+    "pig show"
+   ]
+  }
+ ]
+}
