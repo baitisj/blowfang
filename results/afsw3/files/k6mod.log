@@ -1,0 +1,67 @@
+21:03:02Z K6 CABLE run
+21:03:02Z K6 MOD run serial=1797541381 code=7881 B at 0x20001094 stack=2900 B scratch=8780 B
+21:03:02Z K6 MOD say afs start hz=440850000
+21:03:07Z K6 MOD say afs fs=7284 g=0
+21:03:15Z K6 MOD say afs k2 ok t=13 c=255 r=-100
+21:03:15Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 00
+21:03:17Z K6 MOD say afs k2 ok t=14 c=256 r=-101
+21:03:17Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 01
+21:03:18Z K6 MOD say afs k2 ok t=16 c=237 r=-100
+21:03:18Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 02
+21:03:19Z K6 MOD say afs k2 bad t=17 c=246 r=-100
+21:03:21Z K6 MOD say afs k2 ok t=18 c=256 r=-100
+21:03:21Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 04
+21:03:22Z K6 MOD say afs k2 ok t=20 c=248 r=-100
+21:03:22Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 05
+21:03:24Z K6 MOD say afs k2 ok t=21 c=253 r=-100
+21:03:24Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 06
+21:03:25Z K6 MOD say afs k2 ok t=23 c=256 r=-101
+21:03:25Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 07
+21:03:39Z K6 MOD say afs k2 ok t=36 c=231 r=-103
+21:03:39Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 00
+21:03:39Z K6 MOD say afs k2 bad t=37 c=138 r=-103
+21:03:40Z K6 MOD say afs k2 bad t=38 c=221 r=-103
+21:03:42Z K6 MOD say afs k2 ok t=39 c=230 r=-103
+21:03:42Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 02
+21:03:43Z K6 MOD say afs k2 ok t=40 c=239 r=-102
+21:03:43Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 03
+21:03:44Z K6 MOD say afs k2 ok t=42 c=232 r=-102
+21:03:44Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 04
+21:03:46Z K6 MOD say afs k2 ok t=43 c=219 r=-103
+21:03:46Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 05
+21:03:47Z K6 MOD say afs k2 ok t=45 c=207 r=-103
+21:03:47Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 06
+21:03:49Z K6 MOD say afs k2 ok t=46 c=235 r=-102
+21:03:49Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 07
+21:04:11Z K6 MOD say afs k2 bad t=68 c=157 r=-105
+21:04:11Z K6 MOD say afs k2 bad t=68 c=180 r=-105
+21:04:18Z K6 MOD say afs k2 bad t=75 c=136 r=-111
+21:04:56Z K6 MOD say afs k2 bad t=114 c=131 r=-110
+21:05:30Z K6 MOD say afs k2 bad t=148 c=160 r=-109
+21:05:42Z K6 MOD say afs k2 bad t=160 c=163 r=-110
+21:05:47Z K6 MOD say afs k2 bad t=164 c=130 r=-111
+21:05:57Z K6 MOD say afs end ok=0 fixed=0 bad=68 flags=938 k2ok=14 k2bad=10
+21:05:57Z K6 MOD ret=14 (0xe) in 175011 ms stack_free=444 B
+21:05:59Z K6 CABLE run
+21:05:59Z K6 MOD run serial=1797541559 code=7881 B at 0x20001094 stack=2900 B scratch=8780 B
+21:05:59Z K6 MOD say afs start hz=440850000
+21:06:04Z K6 MOD say afs fs=7592 g=0
+21:06:14Z K6 MOD say afs k2 ok t=15 c=256 r=-102
+21:06:14Z K6 MOD say afs p AG7EW PIG AFSK2 B300 00
+21:06:18Z K6 MOD say afs k2 bad t=18 c=252 r=-102
+21:06:21Z K6 MOD say afs k2 bad t=22 c=256 r=-103
+21:06:25Z K6 MOD say afs k2 bad t=25 c=247 r=-103
+21:06:29Z K6 MOD say afs k2 bad t=29 c=255 r=-103
+21:06:44Z K6 MOD say afs k2 ok t=44 c=201 r=-104
+21:06:44Z K6 MOD say afs p AG7EW PIG AFSK2 B300 00
+21:06:47Z K6 MOD say afs k2 bad t=48 c=243 r=-104
+21:06:51Z K6 MOD say afs k2 ok t=51 c=198 r=-104
+21:06:51Z K6 MOD say afs p AG7EW PIG AFSK2 B300 02
+21:06:55Z K6 MOD say afs k2 bad t=55 c=205 r=-105
+21:06:58Z K6 MOD say afs k2 ok t=58 c=216 r=-105
+21:06:58Z K6 MOD say afs p AG7EW PIG AFSK2 B300 04
+21:07:06Z K6 MOD say afs k2 bad t=66 c=137 r=-107
+21:08:14Z K6 MOD say afs k2 bad t=134 c=140 r=-111
+21:09:00Z K6 MOD say afs k2 bad t=181 c=145 r=-111
+21:09:04Z K6 MOD say afs end ok=0 fixed=0 bad=37 flags=220 k2ok=4 k2bad=9
+21:09:04Z K6 MOD ret=4 (0x4) in 185012 ms stack_free=444 B
