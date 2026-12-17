@@ -1,0 +1,24 @@
+{
+ "id": "dog-polite1",
+ "who": "watchdog",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "sources_commit": "396c2b61e165282c2379f5ad44903496e69215df",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "doghang_polite"
+   ],
+   "seconds": 120,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)dog hang: polite done.*K6 MOD ret=0",
+   "seconds": 120
+  }
+ ]
+}
