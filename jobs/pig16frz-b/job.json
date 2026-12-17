@@ -1,0 +1,42 @@
+{
+ "id": "pig16frz-b",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "chirpcap",
+    "CAP_HZ=145750000",
+    "SLOTS=39"
+   ],
+   "seconds": 180,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "chirp w ",
+   "seconds": 60
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pig16tx_k6.m5u",
+   "sha256": "23d2c4988a559c4966b608cd6ef17b274262eb6ce166e6945228ab80c79652c3",
+   "expect": "end",
+   "seconds": 90,
+   "timeout": 150,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  }
+ ]
+}
