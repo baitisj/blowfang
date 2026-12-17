@@ -1,0 +1,12 @@
+{
+ "id": "pigoff1b",
+ "status": "queued",
+ "queued": "2026-12-17T11:59:13Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "15fc44e0ac862a982f696ddbd7bd7efe981a64ff",
+  "path": "jobs/pigoff1b"
+ },
+ "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "updated": "2026-12-17T11:59:13Z"
+}
