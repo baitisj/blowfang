@@ -1,0 +1,9 @@
+[
+ {
+  "how": "esptool flash_id: the ROM's answer through the auto-reset lines (no button)",
+  "evidence": "ESP32-P4 v3.2, flash 32 MB (c8:4019)",
+  "port": "/dev/ttyACM1",
+  "at": "2026-12-17T12:44:52Z",
+  "radio": "esp32"
+ }
+]

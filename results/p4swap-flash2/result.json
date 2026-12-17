@@ -1,12 +1,95 @@
 {
  "id": "p4swap-flash2",
- "status": "running",
- "since": "2026-12-17T12:44:48Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T12:44:50Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.identify",
+   "started": "2026-12-17T12:44:50Z",
+   "ended": "2026-12-17T12:44:52Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.flash",
+   "started": "2026-12-17T12:44:52Z",
+   "ended": "2026-12-17T12:45:17Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:45:17Z",
+   "ended": "2026-12-17T12:46:17Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:46:17Z",
+   "ended": "2026-12-17T12:48:18Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:48:18Z",
+   "ended": "2026-12-17T12:50:19Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:50:19Z",
+   "ended": "2026-12-17T12:52:19Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:52:19Z",
+   "ended": "2026-12-17T12:54:20Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:54:20Z",
+   "ended": "2026-12-17T12:56:21Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:56:21Z",
+   "ended": "2026-12-17T12:58:21Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:58:21Z",
+   "ended": "2026-12-17T13:00:22Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "esp32.console",
+   "started": "2026-12-17T13:00:22Z",
+   "ended": "2026-12-17T13:02:23Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "ended": "2026-12-17T13:02:23Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8bec83df7927935d5e447c4e74a8cffd192ed8d4",
   "path": "jobs/p4swap-flash2"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T12:44:48Z"
+ "updated": "2026-12-17T13:02:23Z"
 }

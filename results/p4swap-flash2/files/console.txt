@@ -1,0 +1,53 @@
+I (938044) ble_bms: Battery poll: connecting
+I (938045) NimBLE: GAP procedure initiated: connect; 
+I (938045) NimBLE: peer_addr_type=0 peer_addr=
+I (938046) NimBLE: <mac>
+I (938049) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=256 min_ce_len=0 max_ce_len=0 own_addr_type=0
+I (938062) NimBLE: 
+
+I (939027) NimBLE: GATT procedure initiated: exchange mtu
+
+I (939176) NimBLE: GATT procedure initiated: discover all services
+
+I (939426) NimBLE: GATT procedure initiated: discover all characteristics; 
+I (939426) NimBLE: start_handle=10 end_handle=15
+
+I (939726) NimBLE: GATT procedure initiated: discover all descriptors; 
+I (939726) NimBLE: chr_val_handle=14 end_handle=15
+
+I (939877) NimBLE: GATT procedure initiated: write; 
+I (939877) NimBLE: att_handle=15 len=2
+
+I (939976) NimBLE: GATT procedure initiated: write; 
+I (939976) NimBLE: att_handle=12 len=5
+
+I (940126) NimBLE: GATT procedure initiated: write; 
+I (940127) NimBLE: att_handle=12 len=5
+
+I (940277) ble_bms: Battery: 78% 13.21 V 0 mA, 11536/14743 cAh, prot 0x0000, fets 3
+I (940277) NimBLE: GATT procedure initiated: write; 
+I (940278) NimBLE: att_handle=12 len=5
+
+I (940377) ble_bms: Battery: 78% 13.21 V 0 mA, 11536/14743 cAh, prot 0x0000, fets 3
+I (940377) NimBLE: GATT procedure initiated: write; 
+I (940378) NimBLE: att_handle=12 len=5
+
+I (940528) NimBLE: GAP procedure initiated: terminate connection; conn_handle=0 hci_reason=19
+
+I (940577) NimBLE: GAP procedure initiated: discovery; 
+I (940577) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (940579) NimBLE: duration=forever
+I (940582) NimBLE: 
+
+I (1015629) bench_console: finder: off, 3 heard; watching BATT_46B0 (picked on the screen), link idle, poll waiting, finder off
+I (1015629) bench_console: finder: BATT_29C3 'DP04S007L4S120A' JBD -72 dBm 366 s ago, read failed 100% 13.40 V: no answer in 20 s
+I (1015642) bench_console: finder: BATT_F9FB 'ECOF9FB' ECO -64 dBm 365 s ago, read ok 23% 13.01 V
+I (1015650) bench_console: finder: BATT_46B0 (watched) 'ECO46B0' ECO -72 dBm 366 s ago, read ok 78% 13.21 V
+I (1016675) bench_console: settings: threshold=9.4 C, hysteresis=1.0 C, realert=300 s, batt alarm=10% / 12.00 V, boot=149
+I (1016675) bench_console: battery: 78% 13.21 V 0 mA, fresh, 76 s ago, reads=5 fails=0
+I (1016682) bench_console: screen: saver, idle=1014 s, saver=120 s, brightness=93%, unit=F
+I (1016690) bench_console: ntfy: on, https://ntfy.sh topic pigalarm-wb…(25), token none, wifi=up, waiting=0 (retry in 0 s), sent=0, failed=0, dropped=0, last HTTP 0, last ok never
+I (1016706) screen_mirror: mirror: on, password none, http://192.168.8.173/, capture idle, requests=0, last never, 0s ago
+I (1016717) bench_console: wifi: Connected AG7EW-iot, ip=192.168.8.173, rssi=-58, saved=1
+I (1016725) bench_console: clock: Thu, Dec 17 5:02 AM, zone=America/Los_Angeles, synced=yes
+I (1016733) bench_console: heap: internal free=132859 min=126808 largest=86016, psram free=23914484, lvgl=psram
