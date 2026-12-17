@@ -1,0 +1,14 @@
+I (786436) ble_bms: Battery poll: connecting
+W (831436) ble_bms: Battery poll failed: no answer in 45 s
+I (834450) bench_console: finder: off, 3 heard; watching BATT_46B0 (picked on the screen), link idle (connecting), poll waiting, finder off
+I (834452) bench_console: finder: BATT_29C3 'DP04S007L4S120A' JBD -74 dBm 573 s ago, read ok 100% 13.40 V
+I (834461) bench_console: finder: BATT_46B0 (watched) 'ECO46B0' ECO -72 dBm 574 s ago, read ok 78% 13.21 V
+I (834470) bench_console: finder: BATT_F9FB 'ECOF9FB' ECO -64 dBm 574 s ago, read ok 23% 13.01 V
+I (835495) bench_console: settings: threshold=9.4 C, hysteresis=1.0 C, realert=300 s, batt alarm=10% / 12.00 V, boot=148
+I (835495) bench_console: battery: no read yet (fails=5, last: no answer in 45 s)
+I (835502) bench_console: screen: saver, idle=832 s, saver=120 s, brightness=93%, unit=F
+I (835509) bench_console: ntfy: on, https://ntfy.sh topic pigalarm-wb…(25), token none, wifi=up, waiting=0 (retry in 0 s), sent=0, failed=0, dropped=0, last HTTP 0, last ok never
+I (835624) screen_mirror: mirror: on, password none, http://192.168.8.173/, capture idle, requests=0, last never, 0s ago
+I (835627) bench_console: wifi: Connected AG7EW-iot, ip=192.168.8.173, rssi=-58, saved=1
+I (835635) bench_console: clock: Thu, Dec 17 4:30 AM, zone=America/Los_Angeles, synced=yes
+I (835644) bench_console: heap: internal free=131203 min=126808 largest=86016, psram free=23914704, lvgl=psram

@@ -1,12 +1,88 @@
 {
  "id": "p4swap-flash1",
- "status": "running",
- "since": "2026-12-17T12:15:54Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T12:15:55Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.identify",
+   "started": "2026-12-17T12:15:55Z",
+   "ended": "2026-12-17T12:15:57Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.flash",
+   "started": "2026-12-17T12:15:57Z",
+   "ended": "2026-12-17T12:16:22Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:16:22Z",
+   "ended": "2026-12-17T12:17:23Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:17:23Z",
+   "ended": "2026-12-17T12:19:23Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:19:23Z",
+   "ended": "2026-12-17T12:21:24Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:21:24Z",
+   "ended": "2026-12-17T12:22:54Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:22:54Z",
+   "ended": "2026-12-17T12:24:55Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:24:55Z",
+   "ended": "2026-12-17T12:26:25Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:26:25Z",
+   "ended": "2026-12-17T12:28:26Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "esp32.console",
+   "started": "2026-12-17T12:28:26Z",
+   "ended": "2026-12-17T12:30:27Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "ended": "2026-12-17T12:30:27Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "92471b3702d03eff8f2e3b9e241da08ad25bbe94",
   "path": "jobs/p4swap-flash1"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T12:15:54Z"
+ "updated": "2026-12-17T12:30:27Z"
 }
