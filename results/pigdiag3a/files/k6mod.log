@@ -1,0 +1,7 @@
+11:54:46Z K6 CABLE run
+11:54:46Z K6 MOD run serial=1797508486 code=6560 B at 0x20001094 stack=2944 B scratch=10104 B
+11:54:46Z K6 MOD say aprs start hz=440850000 fsk=233 sync=240 plain set=gain2m
+11:55:46Z K6 MOD say m 1 rssi=-113 pk=-69 pre=0 ok=0
+11:56:21Z K6 MOD say aprs fsk ms=95002 key=0 pre=0 fake=12 inv=0
+11:56:21Z K6 MOD say aprs end ok=0 bad=0 ts=0 v=0 lost=0
+11:56:21Z K6 MOD ret=0 (0x0) in 95003 ms stack_free=1504 B
