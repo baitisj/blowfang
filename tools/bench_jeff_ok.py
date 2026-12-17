@@ -13,18 +13,22 @@ import datetime
 # digi channel to our permanent allowances at the bench"; in the project's bench authorization):
 # any job, under a whole-bench claim, ID as AG7EW first and last, low power first. Jeff 2026-12-09
 # 11:05 PM PT: "Let's add 223.44 as another automated testing frequency" (1.25 m simplex).
+# Jeff 2026-12-17 (plan doc, PigAlarm AFSK hardening: "Yes please unrestrict current overly
+# conservative cap"): both at the project rule's -3 dB, the carrier anywhere CHANNEL_SPAN_HZ from
+# the channel's centre.
 CHANNELS = {
     145_750_000: {
-        "gain_max": -30.0,
+        "gain_max": -3.0,
         "why": "standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz"
                " miscellaneous and experimental segment), Jeff 2026-12-09",
     },
     223_440_000: {
-        "gain_max": -30.0,
+        "gain_max": -3.0,
         "why": "standing 1.25 m simplex test channel, Jeff 2026-12-09 11:05 PM PT",
     },
 }
-CHANNEL_SPAN_HZ = 12_500    # the signal (25 kHz wide at most) stays inside its channel
+CHANNEL_SPAN_HZ = 6_000     # the carrier's offset from the channel's centre at most: an FM signal
+                            # 12.5 kHz wide stays inside the 25 kHz channel (145.7375-145.7625)
 
 SPAN_HZ = 600_000           # the TX LO and the IQ image may sit this far from the entry's frequency
 
@@ -265,6 +269,15 @@ def gain_cap(job_id, default, today=None):
     if e is None or e.get("gain_max", default) <= default:
         return default
     return min(float(e["gain_max"]), FULL_POWER_CEILING if e.get("full_power") else GAIN_CEILING)
+
+
+def channel_gain_cap(hz, default):
+    """the most TX gain on a standing channel (hz within CHANNEL_SPAN_HZ of it): its gain_max where
+    that is higher than `default`, never above FULL_POWER_CEILING; `default` off the channels"""
+    c = channel(hz, CHANNEL_SPAN_HZ)
+    if c is None or c["gain_max"] <= default:
+        return default
+    return min(float(c["gain_max"]), FULL_POWER_CEILING)
 
 
 def channel(hz, span_hz=0):
