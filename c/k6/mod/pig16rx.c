@@ -70,7 +70,9 @@ int k6_main(const k6_api_t *api) {
   int32_t mean = 0;
   int ret = 0, stall = 0;
   ui_t u;
-  char line[64], *p;
+  /* the longest line: "pig16 ok t=4294967 snr=-128 tries=4294967295 pay=" and 30 bytes, 81 with
+     its end. (64 here hard-froze the radio: a good packet after 100 s and 10 tries said 65.) */
+  char line[96], *p;
   if (room < sizeof(pr_t) + 8) return -8;
   if (api->rx_hz() != PIG_HZ) api->tune(PIG_HZ, 1);
   p = ui_dec(pput(line, "pig16 start hz="), PIG_HZ, 0);
