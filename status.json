@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "dog-dead1",
+  "who": "watchdog",
+  "since": "2026-12-17T20:24:39Z"
+ },
  "waiting": [
-  {
-   "id": "dog-dead1",
-   "who": "watchdog",
-   "not_before": null
-  },
   {
    "id": "dog-fault1",
    "who": "watchdog",
@@ -83,5 +82,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T20:24:33Z"
+ "updated": "2026-12-17T20:24:39Z"
 }
