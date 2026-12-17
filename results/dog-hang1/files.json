@@ -1,0 +1,16 @@
+[
+ {
+  "name": "mod.run.out",
+  "bytes": 23806,
+  "sha256": "2e16cfda659b88fb4aa0f5f3c64725e04346cbf9b03c2f58159db1c8e68c4e15",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/dog-hang1/mod.run.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 26524,
+  "sha256": "b7a6282b633c7375556a6dfcfb711f275842896d40ddf100a5c59b260286ef10",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/dog-hang1/k6mod.log"
+ }
+]
