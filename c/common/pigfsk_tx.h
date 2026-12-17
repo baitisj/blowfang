@@ -7,7 +7,7 @@
      pft_tone_x16(k, n)                           tone k's frequency x 16 (600 Hz + k x 8000 / n)
      pft_bk_word(k, n)                            the same as a BK4819/BK4829 tone word (REG_71)
 
-   A symbol lasts n / 8000 s (n = 320 fast, 640 slow, 1280 slower); the tones run back to back,
+   A symbol lasts n / 8000 s (n = 160 quick, 320 fast, 640 slow, 1280 slower); the tones run back to back,
    phase continuous, with no gap. The bytes: payload, CRC-16/CCITT-FALSE, the tail-biting K=7
    rate 1/3 code (133 171 165), coded bit i to slot i x 467 mod 768, 4 bits a symbol MSB first,
    Gray coded; the frame C16 D96 C16 D96 C16 with the Welch-Costas array C16.
@@ -92,10 +92,10 @@ static void pft_symbols(const uint8_t *pay, uint8_t *sym) {
   }
 }
 
-/* tone k's frequency x 16 for symbols n samples long at 8 kHz (a whole number for n = 320, 640,
-   1280) */
+/* tone k's frequency x 16 for symbols n samples long at 8 kHz (a whole number for n = 160, 320,
+   640, 1280) */
 static uint32_t pft_tone_x16(uint32_t k, uint32_t n) {
-  uint32_t step = n == 320u ? 400u : n == 640u ? 200u : 100u;     /* 8000 / n x 16 */
+  uint32_t step = n == 160u ? 800u : n == 320u ? 400u : n == 640u ? 200u : 100u;   /* 8000 / n x 16 */
   return 9600u + k * step;
 }
 

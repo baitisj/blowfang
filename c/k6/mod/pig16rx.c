@@ -17,7 +17,7 @@
    so the symbols after it keep their places in time (a failed decode in the middle of a packet
    costs part of a symbol, not the packet).
 
-   -D PIG_N=640 (slow, default), 320 (fast) or 1280 (slower): the sender's profile.
+   -D PIG_N=640 (slow, default), 160 (quick), 320 (fast) or 1280 (slower): the sender's profile.
    -D PIG_HZ=145750000.  -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
    -D RX_WIDE=0: the 12.5 kHz IF filter (default 1: 25 kHz). Half the noise in the IF puts the FM
    discriminator's threshold about 3.5 dB lower (host model, 2026-12-17); the sender's deviation

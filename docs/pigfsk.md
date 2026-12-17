@@ -40,6 +40,7 @@ on, and `tools/pluto_bench.py relay` the bench test through a real cross-band re
 
 | profile | samples a symbol (8 kHz) | baud | tones | one packet |
 |---|---|---|---|---|
+| quick | 160 | 50 | 600-1350 Hz | 4.8 s |
 | fast | 320 | 25 | 600-975 Hz | 9.6 s |
 | slow | 640 | 12.5 | 600-787 Hz | 19.2 s |
 | slower | 1280 | 6.25 | 600-694 Hz | 38.4 s |
@@ -303,3 +304,11 @@ builds the core with every local preset to 0xFE bytes, which crashed the old cod
 **The IF filter.** Both K6 receivers tuned the 25 kHz filter. `-D RX_WIDE=0` takes the 12.5 kHz
 one: the host model puts a 4 s 16-FSK packet's 50% point 3.6 dB lower (40.3 -> 36.7 dB-Hz, 3 kHz
 deviation), and the 6.25 kHz filter with 1.5 kHz deviation 1.2 dB lower again (35.5).
+
+**The quick profile (2026-12-17).** Jeff asked for the best mode with about 4 s on the air, right
+at the discriminator's wall. In the FM model (12.5 kHz filter, 3 kHz deviation, perfect timing)
+every M-FSK and code rate tried at 4.0 s of data landed between 35.5 and 38.7 dB-Hz: 64-FSK rate
+1/2 35.5, 16-FSK rate 1/3 36.5, 2-FSK 38.5. So the quick profile keeps pigfsk's packet and halves
+`fast`'s symbols (n = 160, 4.8 s with the syncs): the real decoder's 50% point is about 37 dB-Hz,
+against 41.5 for PIGAFSK2 at 300 baud (2.8 s) and about 35 for slow (19.2 s). The Mini's
+`pig16tx.c` and the K6's `pig16rx.c` take `-D PIG_N=160`.
