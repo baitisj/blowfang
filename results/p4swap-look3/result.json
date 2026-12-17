@@ -1,12 +1,32 @@
 {
  "id": "p4swap-look3",
- "status": "running",
- "since": "2026-12-17T11:51:38Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T11:51:39Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.console",
+   "started": "2026-12-17T11:51:39Z",
+   "ended": "2026-12-17T11:53:40Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.console",
+   "started": "2026-12-17T11:53:40Z",
+   "ended": "2026-12-17T11:54:40Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "ended": "2026-12-17T11:54:40Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3668a02727adade76aa98450e85eb5cbb67ea445",
   "path": "jobs/p4swap-look3"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T11:51:38Z"
+ "updated": "2026-12-17T11:54:40Z"
 }

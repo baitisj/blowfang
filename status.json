@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "p4swap-look3",
-  "who": "pigalarm",
-  "since": "2026-12-17T11:51:38Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "pigdiag3a",
@@ -21,7 +17,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-17T11:51:36Z",
+ "last_poll": "2026-12-17T11:53:40Z",
  "error": null,
  "update": null,
  "battery": {
@@ -76,5 +72,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T11:51:38Z"
+ "updated": "2026-12-17T11:54:40Z"
 }

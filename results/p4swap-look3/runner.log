@@ -1,0 +1,70 @@
+2026-12-17T11:51:39Z job p4swap-look3 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc at 6eb9b005e7ccd97e51d732c18077d878035c8927
+2026-12-17T11:51:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4swap-look3 --seconds 120 --no-reset --send pig find on --send-after 3
+sent: pig find on
+I (82842) ble_bms: Finder on: scanning for batteries
+I (82842) bench_console: pig find on
+I (82843) NimBLE: GAP procedure initiated: discovery; 
+I (82844) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=0 
+I (82852) NimBLE: duration=forever
+I (82855) NimBLE: 
+I (82892) NimBLE: GAP procedure initiated: connect; 
+I (82892) NimBLE: peer_addr_type=0 peer_addr=
+I (82892) NimBLE: <mac>
+I (82893) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=256 min_ce_len=0 max_ce_len=0 own_addr_type=0
+I (82906) NimBLE: 
+I (84886) NimBLE: GATT procedure initiated: exchange mtu
+I (84987) NimBLE: GATT procedure initiated: discover all services
+I (85586) NimBLE: GATT procedure initiated: discover all characteristics; 
+I (85586) NimBLE: start_handle=15 end_handle=22
+I (85786) NimBLE: GATT procedure initiated: discover all descriptors; 
+I (85786) NimBLE: chr_val_handle=17 end_handle=22
+I (85936) NimBLE: GATT procedure initiated: write; 
+I (85936) NimBLE: att_handle=18 len=2
+I (86036) NimBLE: GATT procedure initiated: write no rsp; 
+I (86036) NimBLE: att_handle=21 len=7
+I (102892) ble_bms: Finder: read failed: no answer in 20 s
+I (102892) NimBLE: GAP procedure initiated: terminate connection; conn_handle=0 hci_reason=19
+I (102895) NimBLE: GAP procedure initiated: discovery; 
+I (102899) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=0 
+I (102907) NimBLE: duration=forever
+I (102911) NimBLE: 
+I (104927) NimBLE: GAP procedure initiated: connect; 
+I (104927) NimBLE: peer_addr_type=0 peer_addr=
+I (104927) NimBLE: <mac>
+I (104928) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=256 min_ce_len=0 max_ce_len=0 own_addr_type=0
+I (104941) NimBLE: 
+I (107254) ble_bms: Finder: read failed: link dropped
+I (107254) NimBLE: GAP procedure initiated: discovery; 
+I (107254) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=0 
+I (107261) NimBLE: duration=forever
+I (107264) NimBLE: 
+I (122524) ui: Screen saver after 120 s idle; backlight off: ESP_OK
+I (147934) ble_bms: Battery poll: connecting
+W (192934) ble_bms: Battery poll failed: no answer in 45 s
+console: 2302 bytes, 40 lines in 120 s
+2026-12-17T11:53:40Z step 1 (esp32.console) rc=0
+2026-12-17T11:53:40Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4swap-look3 --seconds 60 --no-reset --send pig find --send pig show --send pig find off --send-after 2
+sent: pig find
+sent: pig show
+sent: pig find off
+I (202478) bench_console: finder: on, 3 heard
+I (202478) bench_console: finder: BATT_29C3 'DP04S007L4S120A' JBD -69 dBm 0 s ago, read failed 0% 0.00 V: no answer in 20 s
+I (202481) bench_console: finder: BATT_F9FB 'ECOF9FB' ECO -63 dBm 0 s ago, read failed 0% 0.00 V: link dropped
+I (202491) bench_console: finder: BATT_46B0 (watched) 'ECO46B0' ECO -72 dBm 0 s ago, read none 0% 0.00 V
+I (203516) bench_console: settings: threshold=9.4 C, hysteresis=1.0 C, realert=300 s, batt alarm=10% / 12.00 V, boot=147
+I (203516) bench_console: battery: 78% 13.22 V 0 mA, fresh, 175 s ago, reads=1 fails=1, last: no answer in 45 s
+I (203625) bench_console: screen: saver, idle=201 s, saver=120 s, brightness=93%, unit=F
+I (203625) bench_console: ntfy: on, https://ntfy.sh topic pigalarm-wb…(25), token none, wifi=up, waiting=0 (retry in 0 s), sent=0, failed=0, dropped=0, last HTTP 0, last ok never
+I (203641) screen_mirror: mirror: on, password none, http://192.168.8.173/, capture idle, requests=0, last never, 0s ago
+I (203651) bench_console: wifi: Connected AG7EW-iot, ip=192.168.8.173, rssi=-56, saved=1
+I (203659) bench_console: clock: Thu, Dec 17 3:53 AM, zone=America/Los_Angeles, synced=yes
+I (203667) bench_console: heap: internal free=132887 min=126812 largest=86016, psram free=23916460, lvgl=psram
+I (204692) ble_bms: Finder off
+I (204692) bench_console: pig find off
+I (204693) NimBLE: GAP procedure initiated: discovery; 
+I (204694) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (204700) NimBLE: duration=forever
+I (204704) NimBLE: 
+console: 1595 bytes, 18 lines in 60 s
+2026-12-17T11:54:40Z step 2 (esp32.console) rc=0
+2026-12-17T11:54:40Z job p4swap-look3 done

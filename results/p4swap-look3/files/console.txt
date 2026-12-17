@@ -1,0 +1,19 @@
+I (202478) bench_console: finder: on, 3 heard
+I (202478) bench_console: finder: BATT_29C3 'DP04S007L4S120A' JBD -69 dBm 0 s ago, read failed 0% 0.00 V: no answer in 20 s
+I (202481) bench_console: finder: BATT_F9FB 'ECOF9FB' ECO -63 dBm 0 s ago, read failed 0% 0.00 V: link dropped
+I (202491) bench_console: finder: BATT_46B0 (watched) 'ECO46B0' ECO -72 dBm 0 s ago, read none 0% 0.00 V
+I (203516) bench_console: settings: threshold=9.4 C, hysteresis=1.0 C, realert=300 s, batt alarm=10% / 12.00 V, boot=147
+I (203516) bench_console: battery: 78% 13.22 V 0 mA, fresh, 175 s ago, reads=1 fails=1, last: no answer in 45 s
+I (203625) bench_console: screen: saver, idle=201 s, saver=120 s, brightness=93%, unit=F
+I (203625) bench_console: ntfy: on, https://ntfy.sh topic pigalarm-wb…(25), token none, wifi=up, waiting=0 (retry in 0 s), sent=0, failed=0, dropped=0, last HTTP 0, last ok never
+I (203641) screen_mirror: mirror: on, password none, http://192.168.8.173/, capture idle, requests=0, last never, 0s ago
+I (203651) bench_console: wifi: Connected AG7EW-iot, ip=192.168.8.173, rssi=-56, saved=1
+I (203659) bench_console: clock: Thu, Dec 17 3:53 AM, zone=America/Los_Angeles, synced=yes
+I (203667) bench_console: heap: internal free=132887 min=126812 largest=86016, psram free=23916460, lvgl=psram
+I (204692) ble_bms: Finder off
+I (204692) bench_console: pig find off
+I (204693) NimBLE: GAP procedure initiated: discovery; 
+I (204694) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (204700) NimBLE: duration=forever
+I (204704) NimBLE: 
+
