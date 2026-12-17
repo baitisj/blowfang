@@ -1,0 +1,23 @@
+2026-12-17T12:30:41Z job pig16pair1 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc at 6eb9b005e7ccd97e51d732c18077d878035c8927
+2026-12-17T12:30:41Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/c/k6/mod/pig16rx.c -D PIG_HZ=440850000 -D RUN_S=200 --log /home/baitisj/blowfang-work/runs/queue/pig16pair1/k6mod.log --seconds 260
+2026-12-17T12:30:43Z step 1 (mod.run) rc=0
+2026-12-17T12:30:47Z seen /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16pair1/k6mod.log
+2026-12-17T12:30:47Z step 2 (wait) rc=0
+2026-12-17T12:30:50Z step 3 (wait) rc=0
+2026-12-17T12:30:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16pair1/f16_noid.wav --hz 440850000 --gain -40 --peak 3000
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send f16_noid.wav: 68.3 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 12:30:51Z
+end 12:31:59Z: 68.3 s of signal in 68.2 s (kept up)
+2026-12-17T12:31:59Z step 4 (pluto) rc=0
+2026-12-17T12:32:01Z step 5 (wait) rc=0
+2026-12-17T12:32:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16pair1/f16_id.wav --hz 440850000 --gain -40 --peak 3000
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send f16_id.wav: 74.9 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 12:32:02Z
+end 12:33:17Z: 74.9 s of signal in 74.8 s (kept up)
+2026-12-17T12:33:17Z step 6 (pluto) rc=0
+2026-12-17T12:33:19Z step 7 (wait) rc=0
+2026-12-17T12:34:02Z seen /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16pair1/k6mod.log
+2026-12-17T12:34:02Z step 8 (wait) rc=0
+2026-12-17T12:34:02Z job pig16pair1 done
