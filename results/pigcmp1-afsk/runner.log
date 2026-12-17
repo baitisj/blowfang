@@ -1,0 +1,53 @@
+2026-12-17T07:29:26Z job pigcmp1-afsk by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc at 6eb9b005e7ccd97e51d732c18077d878035c8927, module sources /home/baitisj/blowfang-work/worktrees/src-4e700e4097d5 at 4e700e4097d5c204edcdf56da5573d2e5325443f
+2026-12-17T07:29:26Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-4e700e4097d5/c/k6/mod/pigrx.c -D PIG_AFSK=1 -D PIG_SECONDS=230 --log /home/baitisj/blowfang-work/runs/queue/pigcmp1-afsk/k6mod.log --seconds 290
+2026-12-17T07:29:28Z step 1 (mod.run) rc=0
+2026-12-17T07:29:28Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pigcmp1-afsk/k6mod.log
+2026-12-17T07:29:28Z step 2 (wait) rc=0
+2026-12-17T07:29:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pigcmp1-afsk/afsk_g30.wav --hz 145750000 --gain -30 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send afsk_g30.wav: 31.8 s on 145750000 Hz (LO 145750000.0), gain -30.0 dB, rate 2400000, RF on
+start 07:29:29Z
+end 07:30:00Z: 31.8 s of signal in 31.6 s (kept up)
+2026-12-17T07:30:01Z step 3 (pluto) rc=0
+2026-12-17T07:30:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pigcmp1-afsk/afsk_g34.wav --hz 145750000 --gain -34 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send afsk_g34.wav: 31.8 s on 145750000 Hz (LO 145750000.0), gain -34.0 dB, rate 2400000, RF on
+start 07:30:02Z
+end 07:30:33Z: 31.8 s of signal in 31.6 s (kept up)
+2026-12-17T07:30:34Z step 4 (pluto) rc=0
+2026-12-17T07:30:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pigcmp1-afsk/afsk_g38.wav --hz 145750000 --gain -38 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send afsk_g38.wav: 31.8 s on 145750000 Hz (LO 145750000.0), gain -38.0 dB, rate 2400000, RF on
+start 07:30:35Z
+end 07:31:06Z: 31.8 s of signal in 31.6 s (kept up)
+2026-12-17T07:31:07Z step 5 (pluto) rc=0
+2026-12-17T07:31:07Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pigcmp1-afsk/afsk_g42.wav --hz 145750000 --gain -42 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send afsk_g42.wav: 31.8 s on 145750000 Hz (LO 145750000.0), gain -42.0 dB, rate 2400000, RF on
+start 07:31:08Z
+end 07:31:39Z: 31.8 s of signal in 31.6 s (kept up)
+2026-12-17T07:31:40Z step 6 (pluto) rc=0
+2026-12-17T07:31:40Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pigcmp1-afsk/afsk_g46.wav --hz 145750000 --gain -46 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send afsk_g46.wav: 31.8 s on 145750000 Hz (LO 145750000.0), gain -46.0 dB, rate 2400000, RF on
+start 07:31:41Z
+end 07:32:12Z: 31.8 s of signal in 31.6 s (kept up)
+2026-12-17T07:32:13Z step 7 (pluto) rc=0
+2026-12-17T07:33:18Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pigcmp1-afsk/k6mod.log
+2026-12-17T07:33:18Z step 8 (wait) rc=0
+2026-12-17T07:33:18Z job pigcmp1-afsk done
