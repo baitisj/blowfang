@@ -1,0 +1,38 @@
+{
+ "id": "p4flash-fix1",
+ "who": "pigalarm",
+ "minutes": 12,
+ "steps": [
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.flash",
+   "usb": "1a86:55d3",
+   "image": "job:pigalarm-rev3_x.bin",
+   "sha256": "86a4f2172818469ace0e423123c41f9648b3c25c15f0ab4909d4a715f7b93dd1"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 60,
+   "send_after": 45,
+   "send": [
+    "pig show"
+   ]
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 90,
+   "send_after": 75,
+   "send": [
+    "pig show",
+    "pig wifi scan"
+   ]
+  }
+ ]
+}
