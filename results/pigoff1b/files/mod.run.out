@@ -1,0 +1,10 @@
+  K6: K6 CABLE on
+  running (6584 B image, serial 1797508773); reading its lines for 170 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797508773 code=6560 B at 0x20001094 stack=2944 B scratch=10104 B
+  K6: K6 MOD say aprs start hz=440850000 fsk=233 sync=240 plain set=gain2m
+  K6: K6 MOD say y 1 t=39151 w=41 ok=0 d=0 s=1 k=1352 r=-110 q=34
+  K6: K6 MOD say m 1 rssi=-114 pk=-69 pre=1 ok=0
+  K6: K6 MOD say aprs fsk ms=110020 key=0 pre=1 fake=9 inv=0
+  K6: K6 MOD say aprs end ok=0 bad=0 ts=0 v=0 lost=0
+  K6: K6 MOD ret=0 (0x0) in 110021 ms stack_free=1504 B
