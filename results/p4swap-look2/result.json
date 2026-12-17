@@ -1,12 +1,12 @@
 {
  "id": "p4swap-look2",
- "status": "queued",
- "queued": "2026-12-17T11:31:54Z",
+ "status": "running",
+ "since": "2026-12-17T11:33:39Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "be2a39b494f6a46256d0c6ec0baaade81a9681d7",
   "path": "jobs/p4swap-look2"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T11:31:54Z"
+ "updated": "2026-12-17T11:33:39Z"
 }
