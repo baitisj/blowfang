@@ -1,0 +1,13 @@
+06:45:48Z K6 CABLE run
+06:45:48Z K6 MOD run serial=1797489948 code=6324 B at 0x20001094 stack=2944 B scratch=10340 B
+06:45:48Z K6 MOD say pig16 start hz=145750000 n=640 sel=1
+06:45:53Z K6 MOD say pig16 fs=7428 g=0
+06:46:13Z K6 MOD say pig16 bad t=24 tries=1
+06:46:22Z K6 MOD say pig16 bad t=33 tries=2
+06:46:31Z K6 MOD say pig16 bad t=42 tries=3
+06:46:33Z K6 MOD say pig16 bad t=44 tries=4
+06:46:42Z K6 MOD say pig16 ok t=53 snr=5 tries=5 pay=AG7EW PIG RX1 GAIN -30
+06:47:10Z K6 MOD say pig16 bad t=81 tries=6
+06:47:18Z K6 MOD say pig16 bad t=90 tries=7
+06:47:27Z K6 MOD say pig16 bad t=99 tries=8
+06:47:29Z K6 MOD say pig16 bad t=100 tries=9

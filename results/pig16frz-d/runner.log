@@ -1,0 +1,61 @@
+2026-12-17T06:45:47Z job pig16frz-d by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31 at 9e41354adb31f166311227d9039b07e32ab0ce82
+2026-12-17T06:45:47Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/c/k6/mod/pig16rx.c -D RUN_S=480 --log /home/baitisj/blowfang-work/runs/queue/pig16frz-d/k6mod.log --seconds 560
+2026-12-17T06:45:49Z step 1 (mod.run) rc=0
+2026-12-17T06:45:53Z seen /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16frz-d/k6mod.log
+2026-12-17T06:45:53Z step 2 (wait) rc=0
+2026-12-17T06:45:53Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16frz-d/pig_g30.wav --hz 145750000 --gain -30 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 1.000 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send pig_g30.wav: 55.2 s on 145750000 Hz (LO 145750000.0), gain -30.0 dB, rate 2400000, RF on
+start 06:45:54Z
+end 06:46:49Z: 55.2 s of signal in 55.1 s (kept up)
+2026-12-17T06:46:50Z step 3 (pluto) rc=0
+2026-12-17T06:46:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16frz-d/pig_g36.wav --hz 145750000 --gain -36 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 1.000 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send pig_g36.wav: 55.2 s on 145750000 Hz (LO 145750000.0), gain -36.0 dB, rate 2400000, RF on
+start 06:46:51Z
+end 06:47:46Z: 55.2 s of signal in 55.1 s (kept up)
+2026-12-17T06:47:46Z step 4 (pluto) rc=0
+2026-12-17T06:47:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16frz-d/pig_g40.wav --hz 145750000 --gain -40 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 1.000 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send pig_g40.wav: 55.2 s on 145750000 Hz (LO 145750000.0), gain -40.0 dB, rate 2400000, RF on
+start 06:47:47Z
+end 06:48:42Z: 55.2 s of signal in 55.1 s (kept up)
+2026-12-17T06:48:43Z step 5 (pluto) rc=0
+2026-12-17T06:48:43Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16frz-d/pig_g42.wav --hz 145750000 --gain -42 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 1.000 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send pig_g42.wav: 55.2 s on 145750000 Hz (LO 145750000.0), gain -42.0 dB, rate 2400000, RF on
+start 06:48:44Z
+end 06:49:39Z: 55.2 s of signal in 55.1 s (kept up)
+2026-12-17T06:49:39Z step 6 (pluto) rc=0
+2026-12-17T06:49:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16frz-d/pig_g44.wav --hz 145750000 --gain -44 --peak 2500
+/home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 1.000 of full scale -> 2500 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send pig_g44.wav: 55.2 s on 145750000 Hz (LO 145750000.0), gain -44.0 dB, rate 2400000, RF on
+start 06:49:40Z
+end 06:50:35Z: 55.2 s of signal in 55.1 s (kept up)
+2026-12-17T06:50:36Z step 7 (pluto) rc=0
+2026-12-17T06:50:36Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pig16frz-d/pig16tx_k6.m5u 90
+2026-12-17T06:50:38Z step 8 (mini.system) rc=0
+2026-12-17T06:50:38Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py --as pigalarm rx /home/baitisj/blowfang-work/runs/queue/pig16frz-d/rpt-k6.wav --hz 145750000 --seconds 50 --gain 0 --wav-only
+/home/baitisj/blowfang-work/runs/queue/pig16frz-d/rpt-k6.wav: 50.0 s on 145750000 Hz, FM audio at 8000 Hz only (no IQ kept), floor -81.2 dBFS, carrier (floor + 20 dB) on 42%
+2026-12-17T06:51:29Z step 9 (pluto) rc=0
+2026-12-17T06:51:29Z $ /usr/bin/python3 tools/bench_pigfsk.py /home/baitisj/blowfang-work/runs/queue/pig16frz-d/rpt-k6.wav /home/baitisj/blowfang-work/runs/queue/pig16frz-d/rpt-k6.json
+pigfsk slow t=12.84 esn0=20.1 ser=0.004 pay='AG7EW PIG16 MINI RPT K6       '
+pigfsk on_air=25.75 s data_dev=3528.1 Hz ctcss=None Hz (None Hz dev) packets=1
+2026-12-17T06:51:34Z step 10 (decode) rc=0
+2026-12-17T06:58:34Z step 11 (wait) rc=1 (no /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16frz-d/k6mod.log)
+2026-12-17T06:58:34Z job pig16frz-d failed: step 11 (wait): no /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16frz-d/k6mod.log

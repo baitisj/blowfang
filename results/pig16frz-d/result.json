@@ -1,12 +1,110 @@
 {
  "id": "pig16frz-d",
- "status": "running",
- "since": "2026-12-17T06:45:41Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T06:45:47Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T06:45:47Z",
+   "ended": "2026-12-17T06:45:49Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T06:45:49Z",
+   "ended": "2026-12-17T06:45:53Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-17T06:45:53Z",
+   "ended": "2026-12-17T06:46:50Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-17T06:46:50Z",
+   "ended": "2026-12-17T06:47:46Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-17T06:47:46Z",
+   "ended": "2026-12-17T06:48:43Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-17T06:48:43Z",
+   "ended": "2026-12-17T06:49:39Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-17T06:49:39Z",
+   "ended": "2026-12-17T06:50:36Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mini.system",
+   "started": "2026-12-17T06:50:36Z",
+   "ended": "2026-12-17T06:50:38Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-17T06:50:38Z",
+   "ended": "2026-12-17T06:51:29Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "decode",
+   "started": "2026-12-17T06:51:29Z",
+   "ended": "2026-12-17T06:51:34Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-17T06:51:34Z",
+   "ended": "2026-12-17T06:58:34Z",
+   "rc": 1,
+   "why": "no /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16frz-d/k6mod.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31",
+ "head": "9e41354adb31f166311227d9039b07e32ab0ce82",
+ "reason": "step 11 (wait): no /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16frz-d/k6mod.log",
+ "ended": "2026-12-17T06:58:34Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8534f999167988f571a3acad23fe6ba86ebbee9f",
   "path": "jobs/pig16frz-d"
  },
  "runner_commit": "9e41354adb31f166311227d9039b07e32ab0ce82",
- "updated": "2026-12-17T06:45:41Z"
+ "updated": "2026-12-17T06:59:00Z"
 }
