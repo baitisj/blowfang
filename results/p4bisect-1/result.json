@@ -1,0 +1,12 @@
+{
+ "id": "p4bisect-1",
+ "status": "queued",
+ "queued": "2026-12-17T07:40:39Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "54177a701b269e8b5124fb01a8aa51b2aa337d10",
+  "path": "jobs/p4bisect-1"
+ },
+ "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "updated": "2026-12-17T07:40:39Z"
+}
