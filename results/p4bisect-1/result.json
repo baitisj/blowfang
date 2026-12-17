@@ -1,12 +1,39 @@
 {
  "id": "p4bisect-1",
- "status": "running",
- "since": "2026-12-17T07:40:46Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T07:40:47Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.identify",
+   "started": "2026-12-17T07:40:47Z",
+   "ended": "2026-12-17T07:40:49Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.flash",
+   "started": "2026-12-17T07:40:49Z",
+   "ended": "2026-12-17T07:41:14Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-17T07:41:14Z",
+   "ended": "2026-12-17T07:42:44Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "ended": "2026-12-17T07:42:44Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "54177a701b269e8b5124fb01a8aa51b2aa337d10",
   "path": "jobs/p4bisect-1"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T07:40:46Z"
+ "updated": "2026-12-17T07:42:45Z"
 }
