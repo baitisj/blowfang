@@ -1,0 +1,9 @@
+[
+ {
+  "name": "console.txt",
+  "bytes": 1337,
+  "sha256": "97bc468b1f8b1a74f7035b14154584f118704fcd42cff4000fcc5d0b2ef37404",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/p4swap-look2/console.txt"
+ }
+]
