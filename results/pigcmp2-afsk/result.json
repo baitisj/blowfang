@@ -1,12 +1,12 @@
 {
  "id": "pigcmp2-afsk",
- "status": "queued",
- "queued": "2026-12-17T11:04:57Z",
+ "status": "running",
+ "since": "2026-12-17T11:05:04Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "4a17ee57ab4e6ca89b9e3333bfa90849f9759373",
   "path": "jobs/pigcmp2-afsk"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T11:04:57Z"
+ "updated": "2026-12-17T11:05:04Z"
 }
