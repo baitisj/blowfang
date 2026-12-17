@@ -4,22 +4,19 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "k6-wdog-1",
-  "who": "watchdog",
-  "since": "2026-12-17T20:18:25Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-17T20:20:25Z",
+ "last_poll": "2026-12-17T20:22:28Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-17T20:18:30Z",
+   "utc": "2026-12-17T20:22:33Z",
    "state": "CHARGER",
    "why": "8570 mV: on the charger or just off it",
    "mv": 8570,
-   "seen": "2026-12-17T20:18:30Z"
+   "bars": 4,
+   "seen": "2026-12-17T20:22:33Z"
   },
   "uv21": {
    "utc": "2026-12-17T20:16:20Z",
@@ -65,5 +62,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T20:20:25Z"
+ "updated": "2026-12-17T20:22:33Z"
 }
