@@ -1,0 +1,25 @@
+  K6: K6 MOD say H 144.000 6544 -76 a4681
+  K6: K6 MOD say T 144.000 n1 t7 -76 d0 s
+  K6: K6 MOD say Z sw=5 bins=4300 ms=10411 bps=413 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=5 bins=4300 ms=10411
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=6 hi=-76 lo=-76 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (7216 B image, serial 1797540504); reading its lines for 380 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797540504 code=7192 B at 0x20001094 stack=2900 B scratch=9472 B
+  K6: K6 MOD say pig16 start hz=440850000 n=640 sel=1 bw=12.5
+  K6: K6 MOD say pig16 dt mean=67 min=67 max=105 long=0 cps=499993
+  K6: K6 MOD say pig16 fs=7387 g=0
+  K6: K6 MOD say pig16 dt mean=67 min=67 max=2697 long=1 cps=500001
+  K6: K6 MOD say pig16 bad t=20 tries=1
+  K6: K6 MOD say pig16 ok t=29 snr=6 tries=2 pay=AG7EW PAIR noid A
+  K6: K6 MOD say pig16 ok t=48 snr=6 tries=3 pay=AG7EW PAIR noid B
+  K6: K6 MOD say pig16 ok t=68 snr=6 tries=4 pay=AG7EW PAIR noid C
+  K6: K6 MOD say pig16 bad t=91 tries=5
+  K6: K6 MOD say pig16 ok t=100 snr=5 tries=6 pay=AG7EW PAIR noid A
+  K6: K6 MOD say pig16 ok t=120 snr=4 tries=7 pay=AG7EW PAIR noid B
+  K6: K6 MOD say pig16 ok t=139 snr=4 tries=8 pay=AG7EW PAIR noid C
+  K6: K6 MOD say pig16 bad t=172 tries=9
+  K6: K6 MOD say pig16 end ok=6 tries=9
+  K6: K6 MOD ret=6 (0x6) in 310032 ms stack_free=444 B
