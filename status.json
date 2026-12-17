@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "pig16tim2",
-   "who": "pigalarm",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "pig16tim2",
+  "who": "pigalarm",
+  "since": "2026-12-17T13:08:51Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-17T13:08:33Z",
  "error": null,
  "update": null,
@@ -66,5 +64,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T13:08:49Z"
+ "updated": "2026-12-17T13:08:51Z"
 }
