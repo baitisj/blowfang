@@ -1,12 +1,174 @@
 {
  "id": "pigdiag2",
- "status": "running",
- "since": "2026-12-17T11:27:48Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T11:27:55Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T11:27:55Z",
+   "ended": "2026-12-17T11:27:57Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T11:27:57Z",
+   "ended": "2026-12-17T11:27:57Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-17T11:27:57Z",
+   "ended": "2026-12-17T11:28:00Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-17T11:28:00Z",
+   "ended": "2026-12-17T11:28:14Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-17T11:28:14Z",
+   "ended": "2026-12-17T11:28:16Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-17T11:28:16Z",
+   "ended": "2026-12-17T11:28:30Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-17T11:28:30Z",
+   "ended": "2026-12-17T11:29:12Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mod.run",
+   "started": "2026-12-17T11:29:12Z",
+   "ended": "2026-12-17T11:29:14Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-17T11:29:14Z",
+   "ended": "2026-12-17T11:29:14Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-17T11:29:14Z",
+   "ended": "2026-12-17T11:29:17Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "pluto",
+   "started": "2026-12-17T11:29:17Z",
+   "ended": "2026-12-17T11:29:30Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-17T11:29:30Z",
+   "ended": "2026-12-17T11:29:32Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "pluto",
+   "started": "2026-12-17T11:29:32Z",
+   "ended": "2026-12-17T11:29:47Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "wait",
+   "started": "2026-12-17T11:29:47Z",
+   "ended": "2026-12-17T11:30:29Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "mod.run",
+   "started": "2026-12-17T11:30:29Z",
+   "ended": "2026-12-17T11:30:31Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "wait",
+   "started": "2026-12-17T11:30:31Z",
+   "ended": "2026-12-17T11:31:01Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "wait",
+   "started": "2026-12-17T11:31:01Z",
+   "ended": "2026-12-17T11:31:03Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "pluto",
+   "started": "2026-12-17T11:31:03Z",
+   "ended": "2026-12-17T11:31:17Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "wait",
+   "started": "2026-12-17T11:31:17Z",
+   "ended": "2026-12-17T11:31:19Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "pluto",
+   "started": "2026-12-17T11:31:19Z",
+   "ended": "2026-12-17T11:31:33Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "wait",
+   "started": "2026-12-17T11:31:33Z",
+   "ended": "2026-12-17T11:33:25Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-36d5859c729b",
+ "sources_head": "36d5859c729b3e07d4a0695ef9a136372a0d02b5",
+ "ended": "2026-12-17T11:33:25Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a922134346031d4f0315eba9d4ae54c74b836ecb",
   "path": "jobs/pigdiag2"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T11:27:48Z"
+ "updated": "2026-12-17T11:33:37Z"
 }
