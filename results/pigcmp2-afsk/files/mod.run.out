@@ -1,0 +1,7 @@
+  K6: K6 CABLE on
+  running (10060 B image, serial 1797505513); reading its lines for 290 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797505513 code=10036 B at 0x20001094 stack=2944 B scratch=6628 B
+  K6: K6 MOD say pig start hz=145750000 baud=1200 afsk
+  K6: K6 MOD say pig end rx=00 rings=00 bad=10
+  K6: K6 MOD ret=0 (0x0) in 230014 ms stack_free=1504 B
