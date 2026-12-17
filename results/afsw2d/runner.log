@@ -1,0 +1,115 @@
+2026-12-17T20:42:08Z job afsw2d by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-019889f50316 at 019889f50316fcc7b2c2830cdfcb5665782c5025, module sources /home/baitisj/blowfang-work/worktrees/src-9df55e59051f at 9df55e59051f5be70ad5716bf8dae51977c0020a
+2026-12-17T20:42:08Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-9df55e59051f/c/k6/mod/afsoft.c -D AFS_HZ=440850000 -D RUN_S=175 -D AFS_HB=5 --log /home/baitisj/blowfang-work/runs/queue/afsw2d/k6mod.log --seconds 240
+2026-12-17T20:42:10Z step 1 (mod.run) rc=0
+2026-12-17T20:42:10Z seen /(?s)afs start/ in /home/baitisj/blowfang-work/runs/queue/afsw2d/k6mod.log
+2026-12-17T20:42:10Z step 2 (wait) rc=0
+2026-12-17T20:42:16Z step 3 (wait) rc=0
+2026-12-17T20:42:16Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_1200.wav --hz 440850000 --gain -36 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_1200.wav: 20.3 s on 440850000 Hz (LO 440850000.0), gain -36.0 dB, rate 2400000, RF on
+start 20:42:17Z
+end 20:42:37Z: 20.3 s of signal in 20.2 s (kept up)
+2026-12-17T20:42:38Z step 4 (pluto) rc=0
+2026-12-17T20:42:40Z step 5 (wait) rc=0
+2026-12-17T20:42:40Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_1200.wav --hz 440850000 --gain -39 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_1200.wav: 20.3 s on 440850000 Hz (LO 440850000.0), gain -39.0 dB, rate 2400000, RF on
+start 20:42:41Z
+end 20:43:01Z: 20.3 s of signal in 20.2 s (kept up)
+2026-12-17T20:43:01Z step 6 (pluto) rc=0
+2026-12-17T20:43:03Z step 7 (wait) rc=0
+2026-12-17T20:43:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_1200.wav --hz 440850000 --gain -42 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_1200.wav: 20.3 s on 440850000 Hz (LO 440850000.0), gain -42.0 dB, rate 2400000, RF on
+start 20:43:04Z
+end 20:43:24Z: 20.3 s of signal in 20.2 s (kept up)
+2026-12-17T20:43:25Z step 8 (pluto) rc=0
+2026-12-17T20:43:27Z step 9 (wait) rc=0
+2026-12-17T20:43:27Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_1200.wav --hz 440850000 --gain -45 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_1200.wav: 20.3 s on 440850000 Hz (LO 440850000.0), gain -45.0 dB, rate 2400000, RF on
+start 20:43:28Z
+end 20:43:48Z: 20.3 s of signal in 20.2 s (kept up)
+2026-12-17T20:43:48Z step 10 (pluto) rc=0
+2026-12-17T20:43:50Z step 11 (wait) rc=0
+2026-12-17T20:43:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_1200.wav --hz 440850000 --gain -48 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_1200.wav: 20.3 s on 440850000 Hz (LO 440850000.0), gain -48.0 dB, rate 2400000, RF on
+start 20:43:51Z
+end 20:44:11Z: 20.3 s of signal in 20.2 s (kept up)
+2026-12-17T20:44:12Z step 12 (pluto) rc=0
+2026-12-17T20:44:14Z step 13 (wait) rc=0
+2026-12-17T20:44:14Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_1200.wav --hz 440851000 --gain -42 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_1200.wav: 20.3 s on 440851000 Hz (LO 440851000.0), gain -42.0 dB, rate 2400000, RF on
+start 20:44:15Z
+end 20:44:35Z: 20.3 s of signal in 20.2 s (kept up)
+2026-12-17T20:44:35Z step 14 (pluto) rc=0
+2026-12-17T20:44:37Z step 15 (wait) rc=0
+2026-12-17T20:45:05Z seen /afs end/ in /home/baitisj/blowfang-work/runs/queue/afsw2d/k6mod.log
+2026-12-17T20:45:05Z step 16 (wait) rc=0
+2026-12-17T20:45:05Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-9df55e59051f/c/k6/mod/afsoft.c -D AFS_HZ=440850000 -D AFS_BAUD=300 -D RUN_S=185 -D AFS_HB=5 --log /home/baitisj/blowfang-work/runs/queue/afsw2d/k6mod.log --seconds 250
+2026-12-17T20:45:07Z step 17 (mod.run) rc=0
+2026-12-17T20:45:07Z seen /(?s)afs start.*afs start/ in /home/baitisj/blowfang-work/runs/queue/afsw2d/k6mod.log
+2026-12-17T20:45:07Z step 18 (wait) rc=0
+2026-12-17T20:45:13Z step 19 (wait) rc=0
+2026-12-17T20:45:13Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_300.wav --hz 440850000 --gain -39 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_300.wav: 26.4 s on 440850000 Hz (LO 440850000.0), gain -39.0 dB, rate 2400000, RF on
+start 20:45:14Z
+end 20:45:41Z: 26.4 s of signal in 26.3 s (kept up)
+2026-12-17T20:45:41Z step 20 (pluto) rc=0
+2026-12-17T20:45:43Z step 21 (wait) rc=0
+2026-12-17T20:45:43Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_300.wav --hz 440850000 --gain -42 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_300.wav: 26.4 s on 440850000 Hz (LO 440850000.0), gain -42.0 dB, rate 2400000, RF on
+start 20:45:44Z
+end 20:46:10Z: 26.4 s of signal in 26.3 s (kept up)
+2026-12-17T20:46:10Z step 22 (pluto) rc=0
+2026-12-17T20:46:12Z step 23 (wait) rc=0
+2026-12-17T20:46:12Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_300.wav --hz 440850000 --gain -45 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_300.wav: 26.4 s on 440850000 Hz (LO 440850000.0), gain -45.0 dB, rate 2400000, RF on
+start 20:46:13Z
+end 20:46:40Z: 26.4 s of signal in 26.3 s (kept up)
+2026-12-17T20:46:40Z step 24 (pluto) rc=0
+2026-12-17T20:46:42Z step 25 (wait) rc=0
+2026-12-17T20:46:42Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_300.wav --hz 440850000 --gain -48 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_300.wav: 26.4 s on 440850000 Hz (LO 440850000.0), gain -48.0 dB, rate 2400000, RF on
+start 20:46:43Z
+end 20:47:09Z: 26.4 s of signal in 26.3 s (kept up)
+2026-12-17T20:47:09Z step 26 (pluto) rc=0
+2026-12-17T20:47:11Z step 27 (wait) rc=0
+2026-12-17T20:47:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/afsw2d/k2_300.wav --hz 440850000 --gain -51 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-019889f50316/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send k2_300.wav: 26.4 s on 440850000 Hz (LO 440850000.0), gain -51.0 dB, rate 2400000, RF on
+start 20:47:12Z
+end 20:47:39Z: 26.4 s of signal in 26.3 s (kept up)
+2026-12-17T20:47:39Z step 28 (pluto) rc=0
+2026-12-17T20:47:41Z step 29 (wait) rc=0
+2026-12-17T20:48:13Z seen /(?s)afs end.*afs end/ in /home/baitisj/blowfang-work/runs/queue/afsw2d/k6mod.log
+2026-12-17T20:48:13Z step 30 (wait) rc=0
+2026-12-17T20:48:13Z job afsw2d done

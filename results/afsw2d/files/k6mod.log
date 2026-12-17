@@ -1,0 +1,130 @@
+20:42:10Z K6 CABLE run
+20:42:10Z K6 MOD run serial=1797540129 code=8214 B at 0x20001094 stack=2900 B scratch=8448 B
+20:42:10Z K6 MOD say afs start hz=440850000
+20:42:15Z K6 MOD say afs fs=7290 g=0
+20:42:15Z K6 MOD say afs hb t=5 ok=0 k2=0/0 fl=21 r=-111
+20:42:20Z K6 MOD say afs hb t=10 ok=0 k2=0/0 fl=53 r=-99
+20:42:23Z K6 MOD say afs k2 bad t=13 c=255 r=-100
+20:42:24Z K6 MOD say afs k2 bad t=14 c=161 r=-100
+20:42:24Z K6 MOD say afs k2 bad t=14 c=245 r=-100
+20:42:25Z K6 MOD say afs hb t=15 ok=0 k2=0/3 fl=84 r=-101
+20:42:26Z K6 MOD say afs k2 ok t=15 c=256 r=-100
+20:42:26Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 02
+20:42:27Z K6 MOD say afs k2 ok t=17 c=253 r=-100
+20:42:27Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 03
+20:42:29Z K6 MOD say afs k2 ok t=18 c=256 r=-100
+20:42:29Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 04
+20:42:30Z K6 MOD say afs hb t=20 ok=0 k2=3/3 fl=106 r=-100
+20:42:30Z K6 MOD say afs k2 ok t=20 c=256 r=-100
+20:42:30Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 05
+20:42:32Z K6 MOD say afs k2 ok t=21 c=245 r=-100
+20:42:32Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 06
+20:42:33Z K6 MOD say afs k2 ok t=23 c=251 r=-100
+20:42:33Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 07
+20:42:35Z K6 MOD say afs hb t=25 ok=0 k2=6/3 fl=131 r=-100
+20:42:40Z K6 MOD say afs hb t=30 ok=0 k2=6/3 fl=163 r=-109
+20:42:45Z K6 MOD say afs hb t=35 ok=0 k2=6/3 fl=194 r=-103
+20:42:46Z K6 MOD say afs k2 ok t=36 c=228 r=-103
+20:42:46Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 00
+20:42:48Z K6 MOD say afs k2 ok t=37 c=204 r=-102
+20:42:48Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 01
+20:42:49Z K6 MOD say afs k2 ok t=39 c=250 r=-103
+20:42:49Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 02
+20:42:50Z K6 MOD say afs hb t=40 ok=0 k2=9/3 fl=211 r=-103
+20:42:51Z K6 MOD say afs k2 bad t=40 c=177 r=-103
+20:42:52Z K6 MOD say afs k2 bad t=42 c=237 r=-103
+20:42:54Z K6 MOD say afs k2 ok t=43 c=235 r=-103
+20:42:54Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 05
+20:42:55Z K6 MOD say afs k2 bad t=45 c=200 r=-102
+20:42:55Z K6 MOD say afs hb t=45 ok=0 k2=10/6 fl=237 r=-103
+20:42:57Z K6 MOD say afs k2 ok t=46 c=203 r=-103
+20:42:57Z K6 MOD say afs p AG7EW PIG AFSK2 B1200 07
+20:43:00Z K6 MOD say afs hb t=50 ok=0 k2=11/6 fl=268 r=-102
+20:43:05Z K6 MOD say afs hb t=55 ok=0 k2=11/6 fl=304 r=-105
+20:43:10Z K6 MOD say afs hb t=60 ok=0 k2=11/6 fl=331 r=-104
+20:43:13Z K6 MOD say afs k2 bad t=62 c=155 r=-104
+20:43:15Z K6 MOD say afs hb t=65 ok=0 k2=11/7 fl=355 r=-105
+20:43:20Z K6 MOD say afs k2 bad t=70 c=166 r=-104
+20:43:20Z K6 MOD say afs hb t=70 ok=0 k2=11/8 fl=385 r=-104
+20:43:25Z K6 MOD say afs k2 bad t=75 c=138 r=-112
+20:43:25Z K6 MOD say afs hb t=75 ok=0 k2=11/9 fl=410 r=-113
+20:43:30Z K6 MOD say afs hb t=80 ok=0 k2=11/9 fl=438 r=-106
+20:43:35Z K6 MOD say afs hb t=85 ok=0 k2=11/9 fl=467 r=-106
+20:43:40Z K6 MOD say afs hb t=90 ok=0 k2=11/9 fl=497 r=-106
+20:43:42Z K6 MOD say afs k2 bad t=92 c=137 r=-106
+20:43:45Z K6 MOD say afs hb t=95 ok=0 k2=11/10 fl=530 r=-105
+20:43:50Z K6 MOD say afs hb t=100 ok=0 k2=11/10 fl=561 r=-109
+20:43:55Z K6 MOD say afs hb t=105 ok=0 k2=11/10 fl=589 r=-109
+20:44:00Z K6 MOD say afs hb t=110 ok=0 k2=11/10 fl=615 r=-110
+20:44:05Z K6 MOD say afs hb t=115 ok=0 k2=11/10 fl=637 r=-109
+20:44:11Z K6 MOD say afs hb t=120 ok=0 k2=11/10 fl=665 r=-109
+20:44:16Z K6 MOD say afs hb t=125 ok=0 k2=11/10 fl=698 r=-104
+20:44:21Z K6 MOD say afs hb t=130 ok=0 k2=11/10 fl=728 r=-105
+20:44:22Z K6 MOD say afs k2 bad t=131 c=131 r=-105
+20:44:22Z K6 MOD say afs k2 bad t=132 c=158 r=-104
+20:44:26Z K6 MOD say afs hb t=135 ok=0 k2=11/12 fl=747 r=-104
+20:44:31Z K6 MOD say afs hb t=140 ok=0 k2=11/12 fl=780 r=-105
+20:44:36Z K6 MOD say afs hb t=145 ok=0 k2=11/12 fl=806 r=-111
+20:44:41Z K6 MOD say afs hb t=150 ok=0 k2=11/12 fl=838 r=-110
+20:44:46Z K6 MOD say afs hb t=155 ok=0 k2=11/12 fl=859 r=-111
+20:44:51Z K6 MOD say afs hb t=160 ok=0 k2=11/12 fl=889 r=-111
+20:44:56Z K6 MOD say afs hb t=165 ok=0 k2=11/12 fl=906 r=-110
+20:45:01Z K6 MOD say afs hb t=170 ok=0 k2=11/12 fl=934 r=-109
+20:45:05Z K6 MOD say afs end ok=0 fixed=0 bad=70 flags=954 k2ok=11 k2bad=12
+20:45:05Z K6 MOD ret=11 (0xb) in 175036 ms stack_free=444 B
+20:45:07Z K6 CABLE run
+20:45:07Z K6 MOD run serial=1797540306 code=8226 B at 0x20001094 stack=2900 B scratch=8436 B
+20:45:07Z K6 MOD say afs start hz=440850000
+20:45:12Z K6 MOD say afs fs=7587 g=0
+20:45:12Z K6 MOD say afs hb t=5 ok=0 k2=0/0 fl=12 r=-111
+20:45:17Z K6 MOD say afs hb t=10 ok=0 k2=0/0 fl=16 r=-103
+20:45:22Z K6 MOD say afs hb t=15 ok=0 k2=0/0 fl=23 r=-102
+20:45:22Z K6 MOD say afs k2 ok t=15 c=256 r=-103
+20:45:22Z K6 MOD say afs p AG7EW PIG AFSK2 B300 00
+20:45:26Z K6 MOD say afs k2 bad t=18 c=256 r=-103
+20:45:27Z K6 MOD say afs hb t=20 ok=0 k2=1/1 fl=30 r=-103
+20:45:29Z K6 MOD say afs k2 bad t=22 c=255 r=-103
+20:45:32Z K6 MOD say afs hb t=25 ok=0 k2=1/2 fl=36 r=-103
+20:45:33Z K6 MOD say afs k2 bad t=25 c=253 r=-103
+20:45:36Z K6 MOD say afs k2 bad t=29 c=255 r=-103
+20:45:37Z K6 MOD say afs hb t=30 ok=0 k2=1/4 fl=40 r=-103
+20:45:42Z K6 MOD say afs hb t=35 ok=0 k2=1/4 fl=50 r=-111
+20:45:47Z K6 MOD say afs hb t=40 ok=0 k2=1/4 fl=56 r=-105
+20:45:52Z K6 MOD say afs k2 ok t=44 c=204 r=-104
+20:45:52Z K6 MOD say afs p AG7EW PIG AFSK2 B300 00
+20:45:52Z K6 MOD say afs hb t=45 ok=0 k2=2/4 fl=61 r=-105
+20:45:55Z K6 MOD say afs k2 ok t=48 c=207 r=-104
+20:45:55Z K6 MOD say afs p AG7EW PIG AFSK2 B300 01
+20:45:57Z K6 MOD say afs hb t=50 ok=0 k2=3/4 fl=65 r=-105
+20:45:59Z K6 MOD say afs k2 bad t=51 c=204 r=-105
+20:46:02Z K6 MOD say afs hb t=55 ok=0 k2=3/5 fl=69 r=-104
+20:46:02Z K6 MOD say afs k2 bad t=55 c=189 r=-105
+20:46:06Z K6 MOD say afs k2 bad t=58 c=233 r=-104
+20:46:07Z K6 MOD say afs hb t=60 ok=0 k2=3/7 fl=76 r=-105
+20:46:12Z K6 MOD say afs hb t=65 ok=0 k2=3/7 fl=81 r=-109
+20:46:17Z K6 MOD say afs hb t=70 ok=0 k2=3/7 fl=89 r=-106
+20:46:22Z K6 MOD say afs hb t=75 ok=0 k2=3/7 fl=94 r=-106
+20:46:27Z K6 MOD say afs hb t=80 ok=0 k2=3/7 fl=103 r=-106
+20:46:32Z K6 MOD say afs hb t=85 ok=0 k2=3/7 fl=111 r=-107
+20:46:37Z K6 MOD say afs hb t=90 ok=0 k2=3/7 fl=117 r=-106
+20:46:42Z K6 MOD say afs hb t=95 ok=0 k2=3/7 fl=121 r=-110
+20:46:47Z K6 MOD say afs hb t=100 ok=0 k2=3/7 fl=125 r=-109
+20:46:52Z K6 MOD say afs hb t=105 ok=0 k2=3/7 fl=129 r=-109
+20:46:58Z K6 MOD say afs hb t=110 ok=0 k2=3/7 fl=140 r=-109
+20:47:03Z K6 MOD say afs hb t=115 ok=0 k2=3/7 fl=142 r=-109
+20:47:05Z K6 MOD say afs k2 bad t=117 c=147 r=-109
+20:47:08Z K6 MOD say afs hb t=120 ok=0 k2=3/8 fl=149 r=-110
+20:47:13Z K6 MOD say afs hb t=125 ok=0 k2=3/8 fl=153 r=-110
+20:47:18Z K6 MOD say afs hb t=130 ok=0 k2=3/8 fl=159 r=-111
+20:47:23Z K6 MOD say afs hb t=135 ok=0 k2=3/8 fl=162 r=-111
+20:47:28Z K6 MOD say afs hb t=140 ok=0 k2=3/8 fl=167 r=-111
+20:47:33Z K6 MOD say afs hb t=145 ok=0 k2=3/8 fl=174 r=-110
+20:47:38Z K6 MOD say afs hb t=150 ok=0 k2=3/8 fl=179 r=-110
+20:47:43Z K6 MOD say afs hb t=155 ok=0 k2=3/8 fl=188 r=-110
+20:47:48Z K6 MOD say afs hb t=160 ok=0 k2=3/8 fl=195 r=-112
+20:47:53Z K6 MOD say afs hb t=165 ok=0 k2=3/8 fl=200 r=-111
+20:47:58Z K6 MOD say afs hb t=170 ok=0 k2=3/8 fl=204 r=-109
+20:48:03Z K6 MOD say afs hb t=175 ok=0 k2=3/8 fl=212 r=-111
+20:48:08Z K6 MOD say afs hb t=180 ok=0 k2=3/8 fl=216 r=-111
+20:48:12Z K6 MOD say afs end ok=0 fixed=0 bad=36 flags=220 k2ok=3 k2bad=8
+20:48:12Z K6 MOD ret=3 (0x3) in 185042 ms stack_free=444 B
