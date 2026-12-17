@@ -1,12 +1,12 @@
 {
  "id": "pigdiag3b",
- "status": "queued",
- "queued": "2026-12-17T11:51:36Z",
+ "status": "running",
+ "since": "2026-12-17T11:56:30Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5ab183750d89e111628005aa63fd717f4df7835d",
   "path": "jobs/pigdiag3b"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T11:51:36Z"
+ "updated": "2026-12-17T11:56:30Z"
 }
