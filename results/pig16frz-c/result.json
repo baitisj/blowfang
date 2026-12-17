@@ -1,12 +1,74 @@
 {
  "id": "pig16frz-c",
- "status": "running",
- "since": "2026-12-17T06:42:30Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T06:42:40Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T06:42:40Z",
+   "ended": "2026-12-17T06:42:42Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T06:42:42Z",
+   "ended": "2026-12-17T06:42:46Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-17T06:42:46Z",
+   "ended": "2026-12-17T06:42:48Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-17T06:42:48Z",
+   "ended": "2026-12-17T06:43:40Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "decode",
+   "started": "2026-12-17T06:43:40Z",
+   "ended": "2026-12-17T06:43:45Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-17T06:43:45Z",
+   "ended": "2026-12-17T06:44:32Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31",
+ "head": "9e41354adb31f166311227d9039b07e32ab0ce82",
+ "ended": "2026-12-17T06:44:32Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c1a7af7aa0237539495b33e506c6de4a88017634",
   "path": "jobs/pig16frz-c"
  },
  "runner_commit": "9e41354adb31f166311227d9039b07e32ab0ce82",
- "updated": "2026-12-17T06:42:30Z"
+ "updated": "2026-12-17T06:44:36Z"
 }

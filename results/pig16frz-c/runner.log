@@ -1,0 +1,17 @@
+2026-12-17T06:42:40Z job pig16frz-c by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31 at 9e41354adb31f166311227d9039b07e32ab0ce82
+2026-12-17T06:42:40Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/c/k6/mod/pig16rx.c -D RUN_S=110 --log /home/baitisj/blowfang-work/runs/queue/pig16frz-c/k6mod.log --seconds 170
+2026-12-17T06:42:42Z step 1 (mod.run) rc=0
+2026-12-17T06:42:46Z seen /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16frz-c/k6mod.log
+2026-12-17T06:42:46Z step 2 (wait) rc=0
+2026-12-17T06:42:46Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pig16frz-c/pig16tx_k6.m5u 90
+2026-12-17T06:42:48Z step 3 (mini.system) rc=0
+2026-12-17T06:42:48Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py --as pigalarm rx /home/baitisj/blowfang-work/runs/queue/pig16frz-c/rpt-k6.wav --hz 145750000 --seconds 50 --gain 0 --wav-only
+/home/baitisj/blowfang-work/runs/queue/pig16frz-c/rpt-k6.wav: 50.0 s on 145750000 Hz, FM audio at 8000 Hz only (no IQ kept), floor -81.2 dBFS, carrier (floor + 20 dB) on 46%
+2026-12-17T06:43:40Z step 4 (pluto) rc=0
+2026-12-17T06:43:40Z $ /usr/bin/python3 tools/bench_pigfsk.py /home/baitisj/blowfang-work/runs/queue/pig16frz-c/rpt-k6.wav /home/baitisj/blowfang-work/runs/queue/pig16frz-c/rpt-k6.json
+pigfsk slow t=12.81 esn0=21.5 ser=0.0 pay='AG7EW PIG16 MINI RPT K6       '
+pigfsk on_air=25.75 s data_dev=3499.3 Hz ctcss=None Hz (None Hz dev) packets=1
+2026-12-17T06:43:45Z step 5 (decode) rc=0
+2026-12-17T06:44:32Z seen /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16frz-c/k6mod.log
+2026-12-17T06:44:32Z step 6 (wait) rc=0
+2026-12-17T06:44:32Z job pig16frz-c done
