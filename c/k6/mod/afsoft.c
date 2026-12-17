@@ -22,6 +22,7 @@
    -D AFS_HZ=145750000 (PigAlarm's cross-band repeater's output; 440850000 for the bench channel).
    -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
    -D AFS_BAUD=300: PIGAFSK2's slow gear (AX.25 stays at 1200).
+   -D AFS_HB=5: an "afs hb" line every 5 s (the bench: where a run stopped, if one does).
    Nothing is transmitted. Returns the frames decoded, or -8 (scratch too small).
    SPDX-License-Identifier: MIT */
 #define K6_MODULE_LEVEL 4
@@ -46,6 +47,9 @@ K6_MODULE_NAME(K6_NAME);
 #endif
 #ifndef AFS_BAUD
 #define AFS_BAUD 1200u      /* 300: PIGAFSK2's slow gear only */
+#endif
+#ifndef AFS_HB
+#define AFS_HB 0u           /* seconds between "afs hb" lines; 0: none */
 #endif
 #define AFS_CAL 32768u      /* samples a rate measurement: about 4.4 s, inside the 16-bit ticks' 6.5 s */
 #define AFS_FS0 7431u       /* pig16rx's rate on the radio (12-17), until the first measurement */
@@ -93,7 +97,7 @@ int k6_main(const k6_api_t *api) {
            odr = *(volatile uint32_t *)(PA11_GPIOA + PA11_ODR) & (1u << PA11_PIN),
            ospeed = *(volatile uint32_t *)(PA11_GPIOA + PA11_OSPEEDR),
            amp = *(volatile uint32_t *)(MIC_GPIOB + PA11_ODR) & AMP, m_in = moder & ~(3u << (2 * PA11_PIN)),
-           room = 0, n = 0, g = 0, acc = 0, fs = AFS_FS0, t_cal, t0, led_ms = 0, lit = 0;
+           room = 0, n = 0, g = 0, acc = 0, fs = AFS_FS0, t_cal, t0, led_ms = 0, lit = 0, hb_ms;
   uint16_t r47 = api->fd_read(0x47), r48 = api->fd_read(0x48);
   afs_t *s = (afs_t *)(((uint32_t)api->scratch(&room) + 3) & ~3u);
   pa11_t c = {0, 0, 0, 0};
@@ -116,6 +120,7 @@ int k6_main(const k6_api_t *api) {
   afs_init_baud(s, fs, AFS_BAUD);
   t_cal = api->ticks();
   t0 = api->ms();
+  hb_ms = t0;
   for (;;) {
     int32_t y, d, x;
     uint32_t k2bad;
@@ -212,6 +217,17 @@ int k6_main(const k6_api_t *api) {
         lit = 0;
       }
       if (RUN_S && api->ms() - t0 >= RUN_S * 1000u) break;
+      if (AFS_HB && api->ms() - hb_ms >= AFS_HB * 1000u) {
+        hb_ms = api->ms();
+        stall = 1;                              /* (the line's time is a pause in the audio) */
+        p = ui_dec(pput(line, "afs hb t="), afs_udiv(hb_ms - t0, 1000u), 0);
+        p = ui_dec(pput(p, " ok="), s->ok, 0);
+        p = ui_dec(pput(p, " k2="), s->k2ok, 0);
+        p = ui_dec(pput(p, "/"), s->k2bad, 0);
+        p = ui_dec(pput(p, " fl="), s->flags, 0);
+        ui_sdec(pput(p, " r="), KM_RSSI_DBM(api->fd_read(0x67)));
+        api->say(line);
+      }
     }
     if (((n - SETTLE - 512u) & (AFS_CAL - 1u)) == 0) {  /* the rate again, from the 100 us ticks */
       uint32_t t = api->ticks(), dt = (t - t_cal) & 0xFFFFu;

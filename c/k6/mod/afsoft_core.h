@@ -477,7 +477,8 @@ static int afs_push(afs_t *s, int32_t x) {
   if (prev > 0 && s->pll < 0) {
     int32_t m = d < 0 ? -d : d;
     got = afs_k2(s, d >> 5 > 127 ? 127 : d >> 5 < -127 ? -127 : d >> 5);  /* (every bit: the ring) */
-    if (afs_bit(s, d > 0, (uint8_t)(m >> 4 > 255 ? 255 : m >> 4))) got = 1;
+    if (afs_bit(s, d > 0, (uint8_t)(m >> 4 > 255 ? 255 : m >> 4)) && got != 2) got = 1;  /* (a packet
+                                                  outranks a frame closing on the same bit) */
   }
   return got;
 }
