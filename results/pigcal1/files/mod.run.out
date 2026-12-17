@@ -1,0 +1,30 @@
+  K6: K6 CABLE on
+  running (6584 B image, serial 1797508960); reading its lines for 185 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797508960 code=6560 B at 0x20001094 stack=2944 B scratch=10104 B
+  K6: K6 MOD say aprs start hz=440850000 fsk=233 sync=240 plain set=gain2m
+  K6: K6 MOD say f AG7EW n=45 h=0
+  K6: K6 MOD say y 1 t=8828 w=172 ok=1 d=1 s=0 k=1376 r=-94 q=0
+  K6: K6 MOD say f AG7EW n=45 h=0
+  K6: K6 MOD say y 2 t=9975 w=180 ok=1 d=1 s=0 k=1381 r=-94 q=2
+  K6: K6 MOD say f AG7EW n=45 h=0
+  K6: K6 MOD say y 3 t=11160 w=214 ok=1 d=1 s=0 k=1380 r=-94 q=0
+  K6: K6 MOD say f AG7EW n=45 h=0
+  K6: K6 MOD say y 4 t=12393 w=196 ok=1 d=1 s=0 k=1380 r=-94 q=2
+  K6: K6 MOD say y 5 t=24295 w=88 ok=0 d=0 s=0 k=1380 r=-102 q=-20
+  K6: K6 MOD say y 6 t=25481 w=323 ok=0 d=1 s=0 k=1380 r=-102 q=-12
+  K6: K6 MOD say y 7 t=26873 w=125 ok=0 d=0 s=0 k=1380 r=-102 q=-16
+  K6: K6 MOD say y 8 t=27900 w=126 ok=0 d=0 s=0 k=1380 r=-102 q=-6
+  K6: K6 MOD say y 9 t=55345 w=157 ok=0 d=1 s=0 k=1380 r=-94 q=8
+  K6: K6 MOD say y 10 t=56497 w=167 ok=0 d=0 s=0 k=1380 r=-94 q=6
+  K6: K6 MOD say y 11 t=57681 w=167 ok=0 d=0 s=0 k=1380 r=-94 q=6
+  K6: K6 MOD say y 12 t=58876 w=165 ok=0 d=0 s=0 k=1352 r=-94 q=4
+  K6: K6 MOD say m 1 rssi=-113 pk=-94 pre=12 ok=4
+  K6: K6 MOD say y 13 t=70801 w=167 ok=0 d=1 s=0 k=1352 r=-94 q=-8
+  K6: K6 MOD say y 14 t=71987 w=168 ok=0 d=1 s=0 k=1352 r=-94 q=-8
+  K6: K6 MOD say y 15 t=73180 w=166 ok=0 d=1 s=0 k=1352 r=-94 q=-8
+  K6: K6 MOD say y 16 t=74372 w=164 ok=0 d=1 s=0 k=1352 r=-94 q=-10
+  K6: K6 MOD say m 2 rssi=-114 pk=-93 pre=16 ok=4
+  K6: K6 MOD say aprs fsk ms=125049 key=0 pre=16 fake=16 inv=0
+  K6: K6 MOD say aprs end ok=4 bad=10 ts=0 v=0 lost=0
+  K6: K6 MOD ret=0 (0x0) in 125050 ms stack_free=1504 B

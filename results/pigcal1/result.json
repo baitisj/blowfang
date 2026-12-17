@@ -1,12 +1,125 @@
 {
  "id": "pigcal1",
- "status": "running",
- "since": "2026-12-17T12:02:32Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T12:02:39Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T12:02:39Z",
+   "ended": "2026-12-17T12:02:41Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T12:02:41Z",
+   "ended": "2026-12-17T12:02:41Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-17T12:02:41Z",
+   "ended": "2026-12-17T12:02:44Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-17T12:02:44Z",
+   "ended": "2026-12-17T12:02:57Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-17T12:02:57Z",
+   "ended": "2026-12-17T12:02:59Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-17T12:02:59Z",
+   "ended": "2026-12-17T12:03:13Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-17T12:03:13Z",
+   "ended": "2026-12-17T12:03:15Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-17T12:03:15Z",
+   "ended": "2026-12-17T12:03:28Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-17T12:03:28Z",
+   "ended": "2026-12-17T12:03:30Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-17T12:03:30Z",
+   "ended": "2026-12-17T12:03:44Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-17T12:03:44Z",
+   "ended": "2026-12-17T12:03:46Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "pluto",
+   "started": "2026-12-17T12:03:46Z",
+   "ended": "2026-12-17T12:03:59Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "wait",
+   "started": "2026-12-17T12:03:59Z",
+   "ended": "2026-12-17T12:04:01Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "wait",
+   "started": "2026-12-17T12:04:01Z",
+   "ended": "2026-12-17T12:04:46Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-36d5859c729b",
+ "sources_head": "36d5859c729b3e07d4a0695ef9a136372a0d02b5",
+ "ended": "2026-12-17T12:04:46Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2f249a683c713bb5b87fbcc8c350b6d27eac6dca",
   "path": "jobs/pigcal1"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T12:02:32Z"
+ "updated": "2026-12-17T12:04:55Z"
 }
