@@ -1,0 +1,81 @@
+21:29:03Z K6 CABLE run
+21:29:03Z K6 MOD run serial=1797542942 code=7136 B at 0x20001094 stack=2900 B scratch=9528 B
+21:29:03Z K6 MOD say pig16 start hz=440850000 n=160 sel=1
+21:29:07Z K6 MOD say pig16 dt mean=68 min=67 max=110 long=0 cps=500004
+21:29:07Z K6 MOD say pig16 fs=7352 g=0
+21:29:12Z K6 MOD say pig16 dt mean=72 min=67 max=2687 long=882 cps=500000
+21:29:15Z K6 MOD say pig16 bad t=11 tries=1
+21:29:17Z K6 MOD say pig16 bad t=14 tries=2
+21:29:19Z K6 MOD say pig16 bad t=16 tries=3
+21:29:22Z K6 MOD say pig16 bad t=19 tries=4
+21:29:24Z K6 MOD say pig16 bad t=21 tries=5
+21:29:25Z K6 MOD say pig16 bad t=22 tries=6
+21:29:27Z K6 MOD say pig16 bad t=24 tries=7
+21:29:33Z K6 MOD say pig16 bad t=30 tries=8
+21:29:35Z K6 MOD say pig16 bad t=32 tries=9
+21:29:38Z K6 MOD say pig16 bad t=35 tries=10
+21:29:40Z K6 MOD say pig16 bad t=37 tries=11
+21:29:41Z K6 MOD say pig16 bad t=38 tries=12
+21:29:43Z K6 MOD say pig16 bad t=40 tries=13
+21:29:46Z K6 MOD say pig16 bad t=42 tries=14
+21:30:00Z K6 MOD say pig16 bad t=57 tries=15
+21:30:06Z K6 MOD say pig16 bad t=62 tries=16
+21:30:09Z K6 MOD say pig16 bad t=65 tries=17
+21:30:11Z K6 MOD say pig16 bad t=68 tries=18
+21:30:13Z K6 MOD say pig16 bad t=70 tries=19
+21:30:16Z K6 MOD say pig16 bad t=73 tries=20
+21:30:27Z K6 MOD say pig16 bad t=84 tries=21
+21:30:44Z K6 MOD say pig16 bad t=101 tries=22
+21:31:43Z K6 MOD say pig16 bad t=160 tries=23
+21:31:46Z K6 MOD say pig16 bad t=162 tries=24
+21:31:46Z K6 MOD say pig16 bad t=163 tries=25
+21:31:49Z K6 MOD say pig16 ok t=165 snr=3 tries=26 pay=AG7EW PIG16 QUICK 04
+21:31:54Z K6 MOD say pig16 ok t=171 snr=2 tries=27 pay=AG7EW PIG16 QUICK 05
+21:32:22Z K6 MOD say pig16 bad t=198 tries=28
+21:32:27Z K6 MOD say pig16 bad t=204 tries=29
+21:32:30Z K6 MOD say pig16 bad t=207 tries=30
+21:32:32Z K6 MOD say pig16 bad t=209 tries=31
+21:32:33Z K6 MOD say pig16 end ok=2 tries=31
+21:32:33Z K6 MOD ret=2 (0x2) in 210039 ms stack_free=444 B
+21:32:45Z K6 CABLE run
+21:32:45Z K6 MOD run serial=1797543165 code=7188 B at 0x20001094 stack=2900 B scratch=9476 B
+21:32:45Z K6 MOD say pig16 start hz=440850000 n=160 sel=1 bw=12.5
+21:32:50Z K6 MOD say pig16 dt mean=68 min=67 max=105 long=0 cps=499992
+21:32:50Z K6 MOD say pig16 fs=7350 g=0
+21:32:55Z K6 MOD say pig16 dt mean=72 min=67 max=2683 long=883 cps=500006
+21:32:57Z K6 MOD say pig16 bad t=11 tries=1
+21:32:59Z K6 MOD say pig16 ok t=14 snr=4 tries=2 pay=AG7EW PIG16 QUICK 00
+21:33:05Z K6 MOD say pig16 ok t=19 snr=5 tries=3 pay=AG7EW PIG16 QUICK 01
+21:33:10Z K6 MOD say pig16 ok t=24 snr=5 tries=4 pay=AG7EW PIG16 QUICK 02
+21:33:15Z K6 MOD say pig16 ok t=30 snr=6 tries=5 pay=AG7EW PIG16 QUICK 03
+21:33:21Z K6 MOD say pig16 ok t=35 snr=5 tries=6 pay=AG7EW PIG16 QUICK 04
+21:33:26Z K6 MOD say pig16 ok t=40 snr=5 tries=7 pay=AG7EW PIG16 QUICK 05
+21:33:41Z K6 MOD say pig16 bad t=55 tries=8
+21:33:43Z K6 MOD say pig16 ok t=57 snr=4 tries=9 pay=AG7EW PIG16 QUICK 00
+21:33:48Z K6 MOD say pig16 ok t=62 snr=5 tries=10 pay=AG7EW PIG16 QUICK 01
+21:33:54Z K6 MOD say pig16 ok t=68 snr=4 tries=11 pay=AG7EW PIG16 QUICK 02
+21:33:59Z K6 MOD say pig16 ok t=73 snr=4 tries=12 pay=AG7EW PIG16 QUICK 03
+21:34:04Z K6 MOD say pig16 ok t=78 snr=5 tries=13 pay=AG7EW PIG16 QUICK 04
+21:34:09Z K6 MOD say pig16 ok t=84 snr=4 tries=14 pay=AG7EW PIG16 QUICK 05
+21:34:24Z K6 MOD say pig16 bad t=98 tries=15
+21:34:27Z K6 MOD say pig16 ok t=101 snr=4 tries=16 pay=AG7EW PIG16 QUICK 00
+21:34:32Z K6 MOD say pig16 ok t=106 snr=4 tries=17 pay=AG7EW PIG16 QUICK 01
+21:34:37Z K6 MOD say pig16 ok t=111 snr=4 tries=18 pay=AG7EW PIG16 QUICK 02
+21:34:42Z K6 MOD say pig16 ok t=117 snr=4 tries=19 pay=AG7EW PIG16 QUICK 03
+21:34:48Z K6 MOD say pig16 ok t=122 snr=3 tries=20 pay=AG7EW PIG16 QUICK 04
+21:34:53Z K6 MOD say pig16 ok t=127 snr=3 tries=21 pay=AG7EW PIG16 QUICK 05
+21:35:08Z K6 MOD say pig16 bad t=142 tries=22
+21:35:10Z K6 MOD say pig16 ok t=144 snr=2 tries=23 pay=AG7EW PIG16 QUICK 00
+21:35:15Z K6 MOD say pig16 ok t=149 snr=3 tries=24 pay=AG7EW PIG16 QUICK 01
+21:35:21Z K6 MOD say pig16 ok t=155 snr=2 tries=25 pay=AG7EW PIG16 QUICK 02
+21:35:26Z K6 MOD say pig16 ok t=160 snr=3 tries=26 pay=AG7EW PIG16 QUICK 03
+21:35:31Z K6 MOD say pig16 ok t=165 snr=2 tries=27 pay=AG7EW PIG16 QUICK 04
+21:35:37Z K6 MOD say pig16 ok t=171 snr=2 tries=28 pay=AG7EW PIG16 QUICK 05
+21:35:54Z K6 MOD say pig16 bad t=188 tries=29
+21:35:59Z K6 MOD say pig16 bad t=193 tries=30
+21:36:02Z K6 MOD say pig16 bad t=196 tries=31
+21:36:04Z K6 MOD say pig16 bad t=198 tries=32
+21:36:10Z K6 MOD say pig16 bad t=204 tries=33
+21:36:15Z K6 MOD say pig16 bad t=209 tries=34
+21:36:15Z K6 MOD say pig16 end ok=24 tries=34
+21:36:15Z K6 MOD ret=24 (0x18) in 210025 ms stack_free=444 B

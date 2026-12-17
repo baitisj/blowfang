@@ -1,0 +1,104 @@
+  K6: K6 MOD say H 144.000 680806 -77 a2813
+  K6: K6 MOD say T 144.000 n1 t681 -77 d0 s
+  K6: K6 MOD say T 443.525 n101 t33 -91 d17
+  K6: K6 MOD say T 440.925 n7 t0 -97 d8
+  K6: K6 MOD say T 146.500 n7 t0 -79 d0
+  K6: K6 MOD say T 146.940 n10 t0 -83 d2
+  K6: K6 MOD say Z sw=197 bins=169420 ms=682804 bps=248 hot=4
+  K6: K6 CAND band=ALL n=4 sweeps=197 bins=169420 ms=682805
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=680 hi=-77 lo=-77 ids=0 skirts=0 fl=16
+  K6: K6 CAND 1 r 440925000 off=5000000 tone=0 call= score=2 overs=2 on=0 hi=-93 lo=-96 ids=0 skirts=0 fl=96
+  K6: K6 CAND 2 r 443525000 off=5000000 tone=1365 call= score=1 overs=95 on=32 hi=-83 lo=-97 ids=0 skirts=0 fl=96
+  K6: K6 CAND 3 s 146500000 off=0 tone=0 call= score=0 overs=7 on=0 hi=-79 lo=-79 ids=0 skirts=0 fl=104
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (7160 B image, serial 1797542942); reading its lines for 280 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797542942 code=7136 B at 0x20001094 stack=2900 B scratch=9528 B
+  K6: K6 MOD say pig16 start hz=440850000 n=160 sel=1
+  K6: K6 MOD say pig16 dt mean=68 min=67 max=110 long=0 cps=500004
+  K6: K6 MOD say pig16 fs=7352 g=0
+  K6: K6 MOD say pig16 dt mean=72 min=67 max=2687 long=882 cps=500000
+  K6: K6 MOD say pig16 bad t=11 tries=1
+  K6: K6 MOD say pig16 bad t=14 tries=2
+  K6: K6 MOD say pig16 bad t=16 tries=3
+  K6: K6 MOD say pig16 bad t=19 tries=4
+  K6: K6 MOD say pig16 bad t=21 tries=5
+  K6: K6 MOD say pig16 bad t=22 tries=6
+  K6: K6 MOD say pig16 bad t=24 tries=7
+  K6: K6 MOD say pig16 bad t=30 tries=8
+  K6: K6 MOD say pig16 bad t=32 tries=9
+  K6: K6 MOD say pig16 bad t=35 tries=10
+  K6: K6 MOD say pig16 bad t=37 tries=11
+  K6: K6 MOD say pig16 bad t=38 tries=12
+  K6: K6 MOD say pig16 bad t=40 tries=13
+  K6: K6 MOD say pig16 bad t=42 tries=14
+  K6: K6 MOD say pig16 bad t=57 tries=15
+  K6: K6 MOD say pig16 bad t=62 tries=16
+  K6: K6 MOD say pig16 bad t=65 tries=17
+  K6: K6 MOD say pig16 bad t=68 tries=18
+  K6: K6 MOD say pig16 bad t=70 tries=19
+  K6: K6 MOD say pig16 bad t=73 tries=20
+  K6: K6 MOD say pig16 bad t=84 tries=21
+  K6: K6 MOD say pig16 bad t=101 tries=22
+  K6: K6 MOD say pig16 bad t=160 tries=23
+  K6: K6 MOD say pig16 bad t=162 tries=24
+  K6: K6 MOD say pig16 bad t=163 tries=25
+  K6: K6 MOD say pig16 ok t=165 snr=3 tries=26 pay=AG7EW PIG16 QUICK 04
+  K6: K6 MOD say pig16 ok t=171 snr=2 tries=27 pay=AG7EW PIG16 QUICK 05
+  K6: K6 MOD say pig16 bad t=198 tries=28
+  K6: K6 MOD say pig16 bad t=204 tries=29
+  K6: K6 MOD say pig16 bad t=207 tries=30
+  K6: K6 MOD say pig16 bad t=209 tries=31
+  K6: K6 MOD say pig16 end ok=2 tries=31
+  K6: K6 MOD ret=2 (0x2) in 210039 ms stack_free=444 B
+  K6: K6 MOD say H 144.000 8674 -77 a2813
+  K6: K6 MOD say T 144.000 n1 t9 -77 d0 s
+  K6: K6 MOD say Z sw=5 bins=4760 ms=10672 bps=445 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=5 bins=4760 ms=10672
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=8 hi=-77 lo=-77 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (7212 B image, serial 1797543165); reading its lines for 280 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797543165 code=7188 B at 0x20001094 stack=2900 B scratch=9476 B
+  K6: K6 MOD say pig16 start hz=440850000 n=160 sel=1 bw=12.5
+  K6: K6 MOD say pig16 dt mean=68 min=67 max=105 long=0 cps=499992
+  K6: K6 MOD say pig16 fs=7350 g=0
+  K6: K6 MOD say pig16 dt mean=72 min=67 max=2683 long=883 cps=500006
+  K6: K6 MOD say pig16 bad t=11 tries=1
+  K6: K6 MOD say pig16 ok t=14 snr=4 tries=2 pay=AG7EW PIG16 QUICK 00
+  K6: K6 MOD say pig16 ok t=19 snr=5 tries=3 pay=AG7EW PIG16 QUICK 01
+  K6: K6 MOD say pig16 ok t=24 snr=5 tries=4 pay=AG7EW PIG16 QUICK 02
+  K6: K6 MOD say pig16 ok t=30 snr=6 tries=5 pay=AG7EW PIG16 QUICK 03
+  K6: K6 MOD say pig16 ok t=35 snr=5 tries=6 pay=AG7EW PIG16 QUICK 04
+  K6: K6 MOD say pig16 ok t=40 snr=5 tries=7 pay=AG7EW PIG16 QUICK 05
+  K6: K6 MOD say pig16 bad t=55 tries=8
+  K6: K6 MOD say pig16 ok t=57 snr=4 tries=9 pay=AG7EW PIG16 QUICK 00
+  K6: K6 MOD say pig16 ok t=62 snr=5 tries=10 pay=AG7EW PIG16 QUICK 01
+  K6: K6 MOD say pig16 ok t=68 snr=4 tries=11 pay=AG7EW PIG16 QUICK 02
+  K6: K6 MOD say pig16 ok t=73 snr=4 tries=12 pay=AG7EW PIG16 QUICK 03
+  K6: K6 MOD say pig16 ok t=78 snr=5 tries=13 pay=AG7EW PIG16 QUICK 04
+  K6: K6 MOD say pig16 ok t=84 snr=4 tries=14 pay=AG7EW PIG16 QUICK 05
+  K6: K6 MOD say pig16 bad t=98 tries=15
+  K6: K6 MOD say pig16 ok t=101 snr=4 tries=16 pay=AG7EW PIG16 QUICK 00
+  K6: K6 MOD say pig16 ok t=106 snr=4 tries=17 pay=AG7EW PIG16 QUICK 01
+  K6: K6 MOD say pig16 ok t=111 snr=4 tries=18 pay=AG7EW PIG16 QUICK 02
+  K6: K6 MOD say pig16 ok t=117 snr=4 tries=19 pay=AG7EW PIG16 QUICK 03
+  K6: K6 MOD say pig16 ok t=122 snr=3 tries=20 pay=AG7EW PIG16 QUICK 04
+  K6: K6 MOD say pig16 ok t=127 snr=3 tries=21 pay=AG7EW PIG16 QUICK 05
+  K6: K6 MOD say pig16 bad t=142 tries=22
+  K6: K6 MOD say pig16 ok t=144 snr=2 tries=23 pay=AG7EW PIG16 QUICK 00
+  K6: K6 MOD say pig16 ok t=149 snr=3 tries=24 pay=AG7EW PIG16 QUICK 01
+  K6: K6 MOD say pig16 ok t=155 snr=2 tries=25 pay=AG7EW PIG16 QUICK 02
+  K6: K6 MOD say pig16 ok t=160 snr=3 tries=26 pay=AG7EW PIG16 QUICK 03
+  K6: K6 MOD say pig16 ok t=165 snr=2 tries=27 pay=AG7EW PIG16 QUICK 04
+  K6: K6 MOD say pig16 ok t=171 snr=2 tries=28 pay=AG7EW PIG16 QUICK 05
+  K6: K6 MOD say pig16 bad t=188 tries=29
+  K6: K6 MOD say pig16 bad t=193 tries=30
+  K6: K6 MOD say pig16 bad t=196 tries=31
+  K6: K6 MOD say pig16 bad t=198 tries=32
+  K6: K6 MOD say pig16 bad t=204 tries=33
+  K6: K6 MOD say pig16 bad t=209 tries=34
+  K6: K6 MOD say pig16 end ok=24 tries=34
+  K6: K6 MOD ret=24 (0x18) in 210025 ms stack_free=444 B
