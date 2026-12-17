@@ -1,0 +1,15 @@
+{
+ "id": "afsw2",
+ "status": "refused",
+ "reason": "step 17 (mod.run): 'AFS_BAUD=300u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+ "problems": [
+  "step 17 (mod.run): 'AFS_BAUD=300u': NAME=number or NAME=n1,n2,... (hex or decimal)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "73d18e353b5c7481ab93ca4490f611e3eaa90a3a",
+  "path": "jobs/afsw2"
+ },
+ "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "updated": "2026-12-17T12:52:56Z"
+}
