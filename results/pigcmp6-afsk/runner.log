@@ -1,0 +1,44 @@
+2026-12-17T11:44:09Z job pigcmp6-afsk by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc at 6eb9b005e7ccd97e51d732c18077d878035c8927, module sources /home/baitisj/blowfang-work/worktrees/src-4e700e4097d5 at 4e700e4097d5c204edcdf56da5573d2e5325443f
+2026-12-17T11:44:09Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-4e700e4097d5/c/k6/mod/pigrx.c -D PIG_AFSK=1 -D PIG_HZ=440850000 -D PIG_SECONDS=330 --log /home/baitisj/blowfang-work/runs/queue/pigcmp6-afsk/k6mod.log --seconds 390
+2026-12-17T11:44:11Z step 1 (mod.run) rc=0
+2026-12-17T11:44:11Z seen /pig start/ in /home/baitisj/blowfang-work/runs/queue/pigcmp6-afsk/k6mod.log
+2026-12-17T11:44:11Z step 2 (wait) rc=0
+2026-12-17T11:44:14Z step 3 (wait) rc=0
+2026-12-17T11:44:14Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pigcmp6-afsk/afsk_g55.wav --hz 440850000 --gain -55 --peak 3000
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send afsk_g55.wav: 31.8 s on 440850000 Hz (LO 440850000.0), gain -55.0 dB, rate 2400000, RF on
+start 11:44:15Z
+end 11:44:47Z: 31.8 s of signal in 31.6 s (kept up)
+2026-12-17T11:44:47Z step 4 (pluto) rc=0
+2026-12-17T11:44:49Z step 5 (wait) rc=0
+2026-12-17T11:44:49Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pigcmp6-afsk/afsk_g62.wav --hz 440850000 --gain -62 --peak 3000
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send afsk_g62.wav: 31.8 s on 440850000 Hz (LO 440850000.0), gain -62.0 dB, rate 2400000, RF on
+start 11:44:50Z
+end 11:45:22Z: 31.8 s of signal in 31.6 s (kept up)
+2026-12-17T11:45:22Z step 6 (pluto) rc=0
+2026-12-17T11:45:24Z step 7 (wait) rc=0
+2026-12-17T11:45:24Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pigcmp6-afsk/afsk_g69.wav --hz 440850000 --gain -69 --peak 3000
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send afsk_g69.wav: 31.8 s on 440850000 Hz (LO 440850000.0), gain -69.0 dB, rate 2400000, RF on
+start 11:45:25Z
+end 11:45:57Z: 31.8 s of signal in 31.6 s (kept up)
+2026-12-17T11:45:57Z step 8 (pluto) rc=0
+2026-12-17T11:45:59Z step 9 (wait) rc=0
+2026-12-17T11:45:59Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pigcmp6-afsk/afsk_g76.wav --hz 440850000 --gain -76 --peak 3000
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send afsk_g76.wav: 31.8 s on 440850000 Hz (LO 440850000.0), gain -76.0 dB, rate 2400000, RF on
+start 11:46:00Z
+end 11:46:32Z: 31.8 s of signal in 31.6 s (kept up)
+2026-12-17T11:46:33Z step 10 (pluto) rc=0
+2026-12-17T11:46:35Z step 11 (wait) rc=0
+2026-12-17T11:46:35Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pigcmp6-afsk/afsk_g83.wav --hz 440850000 --gain -83 --peak 3000
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send afsk_g83.wav: 31.8 s on 440850000 Hz (LO 440850000.0), gain -83.0 dB, rate 2400000, RF on
+start 11:46:35Z
+end 11:47:07Z: 31.8 s of signal in 31.6 s (kept up)
+2026-12-17T11:47:08Z step 12 (pluto) rc=0
+2026-12-17T11:47:10Z step 13 (wait) rc=0
+2026-12-17T11:49:42Z seen /pig end/ in /home/baitisj/blowfang-work/runs/queue/pigcmp6-afsk/k6mod.log
+2026-12-17T11:49:42Z step 14 (wait) rc=0
+2026-12-17T11:49:42Z job pigcmp6-afsk done
