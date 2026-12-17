@@ -1,0 +1,24 @@
+  K6: K6 CABLE on
+  running (3168 B image, serial 1797489273); reading its lines for 180 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797489273 code=3144 B at 0x20001094 stack=2944 B scratch=13520 B
+  K6: K6 MOD say chirp start sel=1 30=bff1 43=3028 47=6040 48=82df
+  K6: K6 MOD say chirp ready
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5b
+  K6: K6 MOD say chirp w fl=5c th=54 hi=02
+  K6: K6 MOD say chirp w fl=5c th=54 hi=02
+  K6: K6 MOD say chirp w fl=5c th=54 hi=02
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5b
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5b
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  K6: K6 MOD say chirp w fl=5c th=54 hi=5c
+  no K6 MOD ret= line in 180 s: the module still runs (EXIT on the radio stops most)

@@ -1,0 +1,21 @@
+06:34:33Z K6 CABLE run
+06:34:33Z K6 MOD run serial=1797489273 code=3144 B at 0x20001094 stack=2944 B scratch=13520 B
+06:34:33Z K6 MOD say chirp start sel=1 30=bff1 43=3028 47=6040 48=82df
+06:34:35Z K6 MOD say chirp ready
+06:34:45Z K6 MOD say chirp w fl=5c th=54 hi=5c
+06:34:55Z K6 MOD say chirp w fl=5c th=54 hi=5b
+06:35:05Z K6 MOD say chirp w fl=5c th=54 hi=02
+06:35:15Z K6 MOD say chirp w fl=5c th=54 hi=02
+06:35:25Z K6 MOD say chirp w fl=5c th=54 hi=02
+06:35:35Z K6 MOD say chirp w fl=5c th=54 hi=5c
+06:35:45Z K6 MOD say chirp w fl=5c th=54 hi=5c
+06:35:55Z K6 MOD say chirp w fl=5c th=54 hi=5c
+06:36:05Z K6 MOD say chirp w fl=5c th=54 hi=5c
+06:36:15Z K6 MOD say chirp w fl=5c th=54 hi=5c
+06:36:25Z K6 MOD say chirp w fl=5c th=54 hi=5c
+06:36:35Z K6 MOD say chirp w fl=5c th=54 hi=5c
+06:36:45Z K6 MOD say chirp w fl=5c th=54 hi=5b
+06:36:55Z K6 MOD say chirp w fl=5c th=54 hi=5b
+06:37:05Z K6 MOD say chirp w fl=5c th=54 hi=5c
+06:37:15Z K6 MOD say chirp w fl=5c th=54 hi=5c
+06:37:25Z K6 MOD say chirp w fl=5c th=54 hi=5c
