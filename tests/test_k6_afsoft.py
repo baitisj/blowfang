@@ -149,6 +149,19 @@ def test_the_core_decodes_frames_in_noise_and_flips_weak_bits(lib):
     assert fixed >= 2, fixed
 
 
+def test_the_core_lets_no_frame_through_that_cannot_be_ax25(lib):
+    """noise between two chance flags passes a 16-bit FCS 1 time in 65,536 (the flips try 37 a
+    frame): what passes must also look like AX.25 (afsw1 on the bench, 12-17, said one such)"""
+    rng = np.random.default_rng(5)
+    body = bytes(rng.integers(0, 256, 30, dtype=np.uint8))
+    c = aprs.crc16(body)
+    junk = body + bytes([c & 0xFF, c >> 8])
+    frs = [junk, bytes(frames(1)[0])]
+    got, counts = receive(lib, heard(frs, 7431.0), 7431.0)
+    assert [f for _, f, _ in got] == [frs[1]]
+    assert counts[2] >= 1
+
+
 def test_the_core_finds_nothing_in_noise(lib):
     rng = np.random.default_rng(4)
     got, counts = receive(lib, rng.standard_normal(8000 * 60) * 300, 8000)

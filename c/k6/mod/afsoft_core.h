@@ -38,6 +38,11 @@
                                          * in white noise some dB better than one bit's (tests) */
 #endif
 #define AFS_WEAK 8                    /* the weakest line bits a failed frame tries flipping */
+#ifndef AFS_QFLIP
+#define AFS_QFLIP 100                 /* and only when its bits' mean confidence is this (0..255):
+                                         noise between two chance flags reads about 64, frames on
+                                         the bench to their edge about 150 (afsw1, 12-17) */
+#endif
 #define AFS_ATT 1                     /* the sizes' peak and valley: a step toward a new extreme */
 #define AFS_REL 10                    /* and back, a sample (2^-10: about 0.14 s at 7.4 kHz) */
 #define AFS_NORM_EVERY 16u            /* samples between the scales' reciprocals */
@@ -213,6 +218,27 @@ static int afs_frame(afs_t *s, uint32_t n) {
   return (s->fr[n - 2] == (c & 0xFFu) && s->fr[n - 1] == (c >> 8)) ? (int)n : 0;
 }
 
+/* a frame that can be AX.25: addresses of capitals, digits and spaces (shifted), their last byte
+   marked, at most two digipeaters; strict (a frame mended by flips): a UI frame with no layer 3
+   (control 03, PID F0), as APRS and PigAlarm send. The FCS alone lets a chance 1 in 65,536
+   through, and the flips try 37 of them a frame */
+static int afs_ax25(const uint8_t *f, int n, int strict) {
+  int i, a;
+  for (a = 0; a < 4; a++) {
+    for (i = 0; i < 6; i++) {
+      uint8_t c = f[7 * a + i];
+      if (c & 1u) return 0;
+      c >>= 1;
+      if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ')) return 0;
+    }
+    if (f[7 * a + 6] & 1u) break;
+    if (7 * (a + 2) + 2 > n - 2) return 0;
+  }
+  if (a == 0 || a == 4) return 0;
+  i = 7 * (a + 1);
+  return !strict || (f[i] == 0x03 && f[i + 1] == 0xF0);
+}
+
 static void afs_flip(afs_t *s, uint32_t i) { s->raw[i >> 3] ^= (uint8_t)(1u << (i & 7u)); }
 
 /* a closing flag after n line bits (its own 8 among them): the frame, its FCS, and the flips */
@@ -222,9 +248,11 @@ static int afs_close(afs_t *s, uint32_t n) {
   s->work = 1;
   s->fix = 0;
   if (m < 1 + AFS_MINF * 8) return 0;
+  for (i = 1; i < m; i++) sum += s->q[i];
+  s->qmean = (int32_t)afs_udiv(sum, m - 1);
   r = afs_frame(s, m);
-  if (r < 0 && (m - 1) < AFS_MINF * 8) return 0;
-  if (r <= 0) {
+  if (r > 0 && !afs_ax25(s->fr, r, 0)) r = 0;
+  if (r <= 0 && s->qmean >= AFS_QFLIP) {
     /* the AFS_WEAK least sure line bits (not raw[0], which is the flag's) */
     for (i = 1; i < m; i++) {
       uint32_t k = nw < AFS_WEAK ? nw++ : AFS_WEAK - 1;
@@ -239,8 +267,8 @@ static int afs_close(afs_t *s, uint32_t n) {
       afs_flip(s, w[i]);
       s->work++;
       r = afs_frame(s, m);
-      if (r > 0) s->fix = 1;
-      else afs_flip(s, w[i]);
+      if (r > 0 && afs_ax25(s->fr, r, 1)) s->fix = 1;
+      else afs_flip(s, w[i]), r = 0;
     }
     for (i = 0; i < nw && r <= 0; i++)
       for (j = i + 1; j < nw && r <= 0; j++) {
@@ -248,16 +276,14 @@ static int afs_close(afs_t *s, uint32_t n) {
         afs_flip(s, w[j]);
         s->work++;
         r = afs_frame(s, m);
-        if (r > 0) s->fix = 2;
-        else afs_flip(s, w[i]), afs_flip(s, w[j]);
+        if (r > 0 && afs_ax25(s->fr, r, 1)) s->fix = 2;
+        else afs_flip(s, w[i]), afs_flip(s, w[j]), r = 0;
       }
   }
   if (r <= 0) {
     s->bad++;
     return 0;
   }
-  for (i = 1; i < m; i++) sum += s->q[i];
-  s->qmean = (int32_t)afs_udiv(sum, m - 1);
   s->len = r;
   s->ok++;
   if (s->fix) s->fixed++;
