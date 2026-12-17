@@ -1,0 +1,31 @@
+{
+ "wav": "/home/baitisj/blowfang-work/runs/inbox/pig16frz-a/pig_g30.wav",
+ "hz": 440850000,
+ "tx_lo": 440600000.0,
+ "if_hz": 250000,
+ "rx_hz": 145750000,
+ "rx_lo": 145690000,
+ "rx_gain": 10,
+ "dev": 3250.0,
+ "send_s": 55.2,
+ "decode": "pigfsk:slow",
+ "sends": [
+  {
+   "gain": -30.0,
+   "hw_gain": -30.0,
+   "digital_db": 0.0,
+   "t0": 1797489107.06218,
+   "t1": 1797489162.1916056,
+   "utc": "2026-12-17T06:31:47Z",
+   "kept_up": true,
+   "rx_samples": 144480000,
+   "rx_short": false,
+   "rx_err": null,
+   "wav": "relay-00.wav",
+   "floor_dbfs": -90.3,
+   "on_dbfs": -90.3,
+   "carrier_share": 0.0,
+   "packets": []
+  }
+ ]
+}

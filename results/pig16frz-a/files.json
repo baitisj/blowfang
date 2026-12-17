@@ -1,0 +1,31 @@
+[
+ {
+  "name": "k6mod.log",
+  "bytes": 318,
+  "sha256": "197a8c9553dca8124429de1967ab6505a064efd08be4d5313a022e999c95fbaf",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16frz-a/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 385,
+  "sha256": "207ce5eb3b4d309fb6e373af50a31456703a848e505359ebadb984e6af20b845",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16frz-a/mod.run.out"
+ },
+ {
+  "name": "relay.json",
+  "bytes": 628,
+  "sha256": "fb1b7767b35f9dc57a762f7c4b83f5cb3a82899a82c9f2f7e59192de5d0ebf24",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16frz-a/relay.json"
+ },
+ {
+  "name": "relay-00.wav",
+  "bytes": 963244,
+  "sha256": "736c9e98347af3654687b85a0cd9e3a038128a41223c806b774ceccb32b16b4f",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16frz-a/relay-00.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
