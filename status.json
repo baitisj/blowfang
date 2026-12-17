@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "pig16quick1",
-  "who": "pigalarm",
-  "since": "2026-12-17T20:53:48Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "pig16tim2c",
@@ -16,17 +12,16 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-17T20:55:50Z",
+ "last_poll": "2026-12-17T20:57:18Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-17T20:53:55Z",
+   "utc": "2026-12-17T20:57:18Z",
    "state": "CHARGER",
    "why": "8570 mV: on the charger or just off it",
    "mv": 8570,
-   "bars": 4,
-   "seen": "2026-12-17T20:53:55Z"
+   "seen": "2026-12-17T20:57:18Z"
   },
   "uv21": {
    "utc": "2026-12-17T20:16:20Z",
@@ -72,5 +67,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T20:55:50Z"
+ "updated": "2026-12-17T20:57:18Z"
 }
