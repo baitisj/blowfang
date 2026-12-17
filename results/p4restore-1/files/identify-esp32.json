@@ -1,0 +1,15 @@
+{
+ "radio": "esp32",
+ "ok": true,
+ "port": "/dev/ttyACM1",
+ "at": "2026-12-17T07:43:59Z",
+ "how": "esptool flash_id: the ROM's answer through the auto-reset lines (no button)",
+ "evidence": "ESP32-P4 v3.2, flash 32 MB (c8:4019)",
+ "chip": "ESP32-P4",
+ "revision": "v3.2",
+ "revision_full": 302,
+ "flash_size": 33554432,
+ "flash_jedec": "c8:4019",
+ "board": "1346557406e4def9",
+ "esptool_rc": 0
+}

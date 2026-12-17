@@ -1,12 +1,39 @@
 {
  "id": "p4restore-1",
- "status": "running",
- "since": "2026-12-17T07:43:56Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T07:43:57Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.identify",
+   "started": "2026-12-17T07:43:57Z",
+   "ended": "2026-12-17T07:43:59Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.flash",
+   "started": "2026-12-17T07:43:59Z",
+   "ended": "2026-12-17T07:44:23Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-17T07:44:23Z",
+   "ended": "2026-12-17T07:45:23Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "ended": "2026-12-17T07:45:23Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2504313e13c7dc03a29219238dc10aaacc137228",
   "path": "jobs/p4restore-1"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T07:43:56Z"
+ "updated": "2026-12-17T07:45:24Z"
 }
