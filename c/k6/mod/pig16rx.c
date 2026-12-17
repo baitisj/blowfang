@@ -19,6 +19,12 @@
 
    -D PIG_N=640 (slow, default), 320 (fast) or 1280 (slower): the sender's profile.
    -D PIG_HZ=145750000.  -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
+   -D PIG_TIM=1: TIM6 (tim6.h) times every sample, and each rate block says
+     pig16 dt mean=134 min=120 max=1890 long=212 cps=1000020
+   (the pause before a sample in counts, about microseconds; long: samples after a pause of over
+   twice a sample's; the timer's counts a second against the 100 us ticks). PIG_TIM=2: and the
+   tones' phases and the quarter symbols follow the timer (pr_push_t), so the windows' own work,
+   a decode and a serial line cost their time's signal but not the phase.
    Nothing is transmitted. Returns the packets decoded, or -8 (scratch too small).
    SPDX-License-Identifier: MIT */
 #define K6_MODULE_LEVEL 4
@@ -30,6 +36,7 @@
 #include "micadc.h"
 #include "pa11adc.h"
 #include "pig16rx_core.h"
+#include "tim6.h"
 #ifndef K6_NAME
 #define K6_NAME "PIG 16FSK"
 #endif
@@ -43,6 +50,9 @@ K6_MODULE_NAME(K6_NAME);
 #endif
 #ifndef RUN_S
 #define RUN_S 0u
+#endif
+#ifndef PIG_TIM
+#define PIG_TIM 0           /* 1: TIM6 times every sample ("pig16 dt" lines); 2: and the tones follow it */
 #endif
 #define PIG_CAL 32768u      /* samples a rate measurement: about 4.1 s, inside the 16-bit ticks' 6.5 s */
 #define PIG_FS0 7964u       /* chirpcap's rate on the radio (12-15), until the first measurement */
@@ -70,6 +80,10 @@ int k6_main(const k6_api_t *api) {
   int32_t mean = 0;
   int ret = 0, stall = 0;
   ui_t u;
+#if PIG_TIM
+  tim6_t tim;
+  uint32_t tprev, cnt_blk = 0, dt_min = 0xFFFFu, dt_max = 0, n_long = 0, cps = 1000000u;
+#endif
   /* the longest line: "pig16 ok t=4294967 snr=-128 tries=4294967295 pay=" and 30 bytes, 81 with
      its end. (64 here hard-froze the radio: a good packet after 100 s and 10 tries said 65.) */
   char line[96], *p;
@@ -88,11 +102,19 @@ int k6_main(const k6_api_t *api) {
   *(volatile uint32_t *)(MIC_GPIOB + MIC_BRR) = AMP;
   *(volatile uint32_t *)(PA11_GPIOA + PA11_OSPEEDR) = ospeed | (3u << (2 * PA11_PIN));
   pr_init(s, PIG_N, fs);
+#if PIG_TIM
+  pr_set_cps(s, PIG_N, cps);
+  tim6_free(&tim);
+  tprev = tim6_now();
+#endif
   t_cal = api->ticks();
   t0 = api->ms();
   for (;;) {
     int32_t y, d, x;
     int r;
+#if PIG_TIM
+    uint32_t tdt;
+#endif
     uint32_t tb = 0, z = owe != 0;
     if (z) {                                     /* the time a decode took: silence in its place, */
       owe--;                                     /* so the symbols after it keep their places */
@@ -100,6 +122,19 @@ int k6_main(const k6_api_t *api) {
       goto got;
     }
     y = (int32_t)pa11_sample(m_in, HOLD, W, &c) << 5;
+#if PIG_TIM
+    {
+      uint32_t t = tim6_now(), dt = (t - tprev) & 0xFFFFu;
+      tprev = t;
+      if (n >= 1100u + 512u) {                   /* the pauses before samples, this block */
+        cnt_blk += dt;
+        if (dt < dt_min) dt_min = dt;
+        if (dt > dt_max) dt_max = dt;
+        if (dt > 2u * W) n_long++;               /* (a sample is about 130 counts) */
+      }
+      tdt = dt;
+    }
+#endif
     n++;
     if (n < 3) mean = y;
     mean += (y - mean) >> 5;
@@ -116,8 +151,15 @@ int k6_main(const k6_api_t *api) {
     x = (d << g) >> 4;
     if (x > 2047) x = 2047;
     if (x < -2047) x = -2047;
+#if PIG_TIM == 2
+    r = pr_push_t(s, x, tdt);                    /* the timer keeps the phases: nothing owed */
+#else
+#if PIG_TIM
+    (void)tdt;
+#endif
     if (s->cand >= 0) tb = api->ticks() | 0x10000u;  /* a decode may follow: tens of ms */
     r = pr_push(s, x);
+#endif
   got:
     if (r) {
       uint32_t t = pr_udiv(api->ms() - t0, 1000u);
@@ -163,6 +205,21 @@ int k6_main(const k6_api_t *api) {
     if (((n - 1100u - 512u) & (PIG_CAL - 1u)) == 0) {  /* the rate again, from the 100 us ticks */
       uint32_t t = api->ticks(), dt = (t - t_cal) & 0xFFFFu;
       t_cal = t;
+#if PIG_TIM
+      if (n > 1100u + 512u && dt > 30000u) {     /* the timer's counts a second: cnt x 10000 / dt */
+        uint32_t q = pr_udiv(cnt_blk, dt);
+        cps = q * 10000u + pr_udiv((cnt_blk - q * dt) * 10000u, dt);
+        pr_set_cps(s, PIG_N, cps);
+        p = ui_dec(pput(line, "pig16 dt mean="), pr_udiv(cnt_blk, PIG_CAL), 0);
+        p = ui_dec(pput(p, " min="), dt_min, 0);
+        p = ui_dec(pput(p, " max="), dt_max, 0);
+        p = ui_dec(pput(p, " long="), n_long, 0);
+        ui_dec(pput(p, " cps="), cps, 0);
+        api->say(line);
+      }
+      cnt_blk = n_long = dt_max = 0;
+      dt_min = 0xFFFFu;
+#endif
       if (!stall && n > 1100u + 512u && dt > 30000u) {
         fs = pr_udiv(PIG_CAL * 10000u, dt);
         pr_set_fs(s, PIG_N, fs);
@@ -178,6 +235,9 @@ int k6_main(const k6_api_t *api) {
     }
   }
   if (api->level >= 7) api->led(0);
+#if PIG_TIM
+  tim6_stop(&tim);
+#endif
   api->fd_write(0x47, r47);
   api->fd_write(0x48, r48);
   *(volatile uint32_t *)(PA11_GPIOA + PA11_MODER) = moder;

@@ -72,6 +72,7 @@ static const uint16_t PR_EXP4[4] = {65535, 55109, 46341, 38968};   /* 65536 x 2^
 typedef struct {
   /* the front end */
   uint32_t inc[PR_M], ph[PR_M];
+  uint32_t inc_t[PR_M], part_t;            /* pr_push_t: a timer count's steps; a quarter in counts x 256 */
   int32_t hi[PR_M], hq[PR_M];              /* this quarter's sums */
   int32_t qi[PR_PH][PR_M], qq[PR_PH][PR_M];/* the last four quarters', / 4 */
   uint32_t acc, part;                      /* a quarter symbol in samples x 256 */
@@ -116,6 +117,17 @@ static void pr_set_fs(pr_t *s, uint32_t n, uint32_t fs) {
     s->inc[k] = pr_udiv(f16 << 16, fs) << 12;
   }
   s->part = pr_udiv(n * fs * 32u, 1000u * PR_PH);                    /* n / PR_PH x fs / 8000 x 256 */
+}
+
+/* the tones' steps a count of a timer that runs cps counts a second (pr_push_t), and a quarter
+   symbol in its counts x 256 */
+__attribute__((unused)) static void pr_set_cps(pr_t *s, uint32_t n, uint32_t cps) {
+  uint32_t k;
+  for (k = 0; k < PR_M; k++) {
+    uint32_t f16 = 9600u + pr_udiv(k * 128000u, n);
+    s->inc_t[k] = pr_udiv(f16 << 16, cps >> 6) << 6;               /* 2^28 x f16 / cps */
+  }
+  s->part_t = n * pr_udiv(cps, 125u);                                /* n / 32000 s x cps x 256 */
 }
 
 static void pr_init(pr_t *s, uint32_t n, uint32_t fs) {
@@ -376,6 +388,23 @@ static int pr_push(pr_t *s, int32_t x) {
   if (s->acc < s->part) return 0;
   s->acc -= s->part;
   return pr_window(s);
+}
+
+
+/* one sample dt timer counts after the last (pr_set_cps first): the tones' phases and the
+   quarters follow the timer, so a pause between two samples (the windows' own work, a decode, a
+   serial line) costs that time's signal but no phase */
+__attribute__((unused)) static int pr_push_t(pr_t *s, int32_t x, uint32_t dt) {
+  int k;
+  for (k = 0; k < PR_M; k++) {
+    uint32_t ph = s->ph[k] += s->inc_t[k] * dt, i = ph >> 24;
+    s->hi[k] += x * PR_COS[i];
+    s->hq[k] -= x * PR_COS[(i - 64u) & 255u];
+  }
+  s->acc += 256u * dt;
+  if (s->acc < s->part_t) return 0;
+  s->acc -= s->part_t;                     /* (after a pause longer than a quarter the next samples */
+  return pr_window(s);                     /* close a window each until the quarters catch up) */
 }
 
 #endif
