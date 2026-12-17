@@ -1,0 +1,132 @@
+{
+ "id": "pigcal1",
+ "who": "pigalarm",
+ "freq_mhz": 440.85,
+ "minutes": 6,
+ "sources_commit": "36d5859c729b3e07d4a0695ef9a136372a0d02b5",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "aprsgain2m",
+    "APRS_HZ=440850000",
+    "DF_GAIN=0",
+    "RUN_MS=125000"
+   ],
+   "seconds": 185,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "aprs start",
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:mine4.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-30",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:mine4.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-40",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:mine4.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-50",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:mine4.wav",
+    "--hz",
+    "440850500",
+    "--gain",
+    "-30",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:mine4.wav",
+    "--hz",
+    "440849500",
+    "--gain",
+    "-30",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "K6 MOD ret=",
+   "seconds": 185
+  }
+ ]
+}
