@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "afsw2c",
+  "who": "pigalarm",
+  "since": "2026-12-17T15:05:45Z"
+ },
  "waiting": [
-  {
-   "id": "afsw2c",
-   "who": "pigalarm",
-   "not_before": null
-  },
   {
    "id": "pig16tim2b",
    "who": "pigalarm",
@@ -73,5 +72,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T15:05:38Z"
+ "updated": "2026-12-17T15:05:45Z"
 }
