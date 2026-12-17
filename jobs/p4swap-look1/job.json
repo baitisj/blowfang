@@ -1,0 +1,18 @@
+{
+ "id": "p4swap-look1",
+ "who": "pigalarm",
+ "minutes": 6,
+ "steps": [
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 260,
+   "send_after": 3,
+   "send": [
+    "pig show",
+    "pig find"
+   ]
+  }
+ ]
+}
