@@ -1,0 +1,102 @@
+{
+ "id": "pigcmp2-afsk",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "sources_commit": "4e700e4097d5c204edcdf56da5573d2e5325443f",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigrx",
+    "PIG_AFSK=1",
+    "PIG_SECONDS=230"
+   ],
+   "seconds": 290,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "pig start",
+   "file": "k6mod.log",
+   "seconds": 90
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:afsk_g30.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--peak",
+    "2500"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:afsk_g34.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-34",
+    "--peak",
+    "2500"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:afsk_g38.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-38",
+    "--peak",
+    "2500"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:afsk_g42.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-42",
+    "--peak",
+    "2500"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:afsk_g46.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-46",
+    "--peak",
+    "2500"
+   ],
+   "timeout": 180
+  },
+  {
+   "do": "wait",
+   "pattern": "pig end",
+   "file": "k6mod.log",
+   "seconds": 200
+  }
+ ]
+}
