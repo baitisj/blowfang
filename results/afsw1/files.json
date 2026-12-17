@@ -1,0 +1,16 @@
+[
+ {
+  "name": "mod.run.out",
+  "bytes": 6225,
+  "sha256": "6d797c076d06be979b0f367b5d542a2d09da945eab19cc534e2b152205f56164",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/afsw1/mod.run.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 6562,
+  "sha256": "4bd247df6ce775d8455dd544fab8dace1d82646b0bbda79af074bec9a8bb21e3",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/afsw1/k6mod.log"
+ }
+]
