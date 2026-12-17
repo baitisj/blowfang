@@ -94,6 +94,7 @@ pub fn run_session<DI: WriteOnlyDataCommand>(
             continue;
         };
         idle_ms = 0;
+        crate::hal::dog::alive(); // the PC is talking: progress (hal::dog)
 
         let frame = match reader.feed(byte) {
             frame::FeedResult::Pending => continue,
@@ -158,6 +159,7 @@ pub fn run_preboot_dump_session(storage: &mut Storage, syst: &mut SYST, dbg: &mu
             continue;
         };
         idle_ms = 0;
+        crate::hal::dog::alive(); // the PC is talking: progress (hal::dog)
 
         let frame = match reader.feed(byte) {
             frame::FeedResult::Pending => continue,
@@ -573,6 +575,7 @@ pub fn run_cable_session<DI: WriteOnlyDataCommand>(
             continue;
         };
         idle_ms = 0;
+        crate::hal::dog::alive(); // the PC is talking: progress (hal::dog)
         let f = match reader.feed(byte) {
             frame::FeedResult::Pending => continue,
             frame::FeedResult::CrcError { addr } => {

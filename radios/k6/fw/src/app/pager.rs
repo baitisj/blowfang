@@ -474,6 +474,7 @@ static mut RUN_SLOT: u8 = 255;
 static mut RERUN: u8 = 255;
 
 unsafe extern "C" fn mod_sotto_play(sf: *const u8, n: u32, codec: u32, flags: u32, from: *const u8) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     let p = unsafe { &mut *addr_of_mut!(PLAY) };
     p.n = 0;
     if n == 0 {
@@ -507,6 +508,7 @@ unsafe extern "C" fn mod_sotto_play(sf: *const u8, n: u32, codec: u32, flags: u3
 }
 
 unsafe extern "C" fn mod_msg_mem(bytes: *mut u32) -> *mut u8 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     if !bytes.is_null() {
         unsafe { *bytes = 0 };
     }
@@ -563,11 +565,13 @@ static mut SET_SAVED: u8 = 0;
 
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_setting(_id: i32, _value: i32, _save: i32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     -1
 }
 
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_setting(id: i32, value: i32, save: i32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     let c = unsafe { &*addr_of!(MOD_CTX) };
     if c.app.is_null() || id != SET_LIGHT || value > crate::hal::light::MAX as i32 {
@@ -659,6 +663,7 @@ fn next_day(d: u32) -> u32 {
 /// UTC within `w` ms. 1 taken, 0 the clock already had a fix as good, -1 refused (no clock in
 /// this image, or ms past the day).
 unsafe extern "C" fn mod_clock_set(ms: u32, mut date: u32, w: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     let Some((wraps, cnt)) = crate::hal::txdog::ticks() else {
         return -1;
     };
@@ -702,6 +707,7 @@ unsafe extern "C" fn mod_clock_get(ms: *mut u32, date: *mut u32, w: *mut u32) ->
 /// Level 7: the green RX LED, for a module's own receive activity (and the coded 4FSK session's
 /// one blink a packet). Off again when the module returns.
 unsafe extern "C" fn mod_led(on: i32) {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     rx_led(on != 0);
 }
 
@@ -846,11 +852,13 @@ unsafe fn mod_ctx() -> (&'static mut App, &'static mut SYST) {
 }
 
 unsafe extern "C" fn mod_fd_read(reg: u8) -> u16 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     let (app, syst) = unsafe { mod_ctx() };
     app.radio.fd6818.reg_read(syst, reg)
 }
 
 unsafe extern "C" fn mod_fd_write(reg: u8, value: u16) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     let (app, syst) = unsafe { mod_ctx() };
     if reg == MOD_GPIO || reg == MOD_STATE {
@@ -884,11 +892,13 @@ unsafe extern "C" fn mod_delay_us(mut us: u32) {
 }
 
 unsafe extern "C" fn mod_tune(hz: u32, wide: i32) {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     let (app, syst) = unsafe { mod_ctx() };
     app.radio.retune_rx(syst, hz, wide != 0);
 }
 
 unsafe extern "C" fn mod_rx_hz() -> u32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     unsafe { (*addr_of!(MOD_CTX)).rx_hz }
 }
 
@@ -912,6 +922,7 @@ unsafe extern "C" fn mod_ms() -> u32 {
 /// if the module keeps one: free while the module runs (a module has no statics; this is where
 /// its tables and buffers go). Word aligned; its size into *bytes.
 unsafe extern "C" fn mod_scratch(bytes: *mut u32) -> *mut u8 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     let at = unsafe { (*addr_of!(MOD_CTX)).scratch };
     let end = scratch_end();
     if !bytes.is_null() {
@@ -936,6 +947,7 @@ fn scratch_end() -> usize {
 }
 
 unsafe extern "C" fn mod_key_down() -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     let (app, syst) = unsafe { mod_ctx() };
     let held = app.keypad.scan_key(syst);
@@ -958,6 +970,7 @@ fn mod_light(any: bool) -> i32 {
 }
 
 unsafe extern "C" fn mod_say(s: *const u8) {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     let mut n = 0;
     while n < 60 && unsafe { *s.add(n) } != 0 {
         n += 1;
@@ -1002,12 +1015,14 @@ fn mod_tx_guard() {
 /// The `lean` images (the codebook install, the -table fallbacks) have no room: always refused
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_tx_on(_max_ms: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     -1
 }
 
 /// 0: on the air; -1 refused (band lock, or no module running); -2 already on
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     let (live, tx, hz) = unsafe {
         let c = &*addr_of!(MOD_CTX);
         (!c.app.is_null(), c.tx, c.rx_hz)
@@ -1054,6 +1069,7 @@ unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
 }
 
 unsafe extern "C" fn mod_tx_off() {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     unsafe {
         let c = &mut *addr_of_mut!(MOD_CTX);
         if !c.tx || c.app.is_null() {
@@ -1070,6 +1086,7 @@ unsafe extern "C" fn mod_tx_off() {
 
 /// The PA on (1) or off (0) while keyed: CW keying with the PLL locked. -1 if not keyed.
 unsafe extern "C" fn mod_tx_pa(on: i32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     if !unsafe { (*addr_of!(MOD_CTX)).tx } {
         return -1;
@@ -1094,11 +1111,13 @@ unsafe extern "C" fn mod_tx_pa(on: i32) -> i32 {
 /// inputs read (PC13, PC14, PF6, PB14; the side keys read low with no row driven), rows idle again.
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_key_poll() -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     unsafe { mod_key_down() }
 }
 
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_key_poll() -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     let gb = unsafe { &*kd32f328_pac::Gpiob::ptr() };
     let gc = unsafe { &*kd32f328_pac::Gpioc::ptr() };
@@ -1132,11 +1151,13 @@ const CAL_BYTES: u32 = 64;
 
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_cal_read(_buf: *mut u8, _n: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     -1
 }
 
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_cal_read(buf: *mut u8, n: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     if buf.is_null() || n > CAL_BYTES {
         return -1;
@@ -1150,12 +1171,14 @@ unsafe extern "C" fn mod_cal_read(buf: *mut u8, n: u32) -> i32 {
 
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_cal_write(_buf: *const u8, _n: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     -1
 }
 
 /// Erase the sector and write n bytes: once a module run, never while keyed. 0 or -1.
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_cal_write(buf: *const u8, n: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
     if buf.is_null() || n == 0 || n > CAL_BYTES || c.tx || c.cal_written || c.app.is_null() {
@@ -1198,19 +1221,23 @@ const FL_ERASES: u8 = 32;
 
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_fl_read(_addr: u32, _buf: *mut u8, _n: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     -1
 }
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_fl_prog(_addr: u32, _buf: *const u8, _n: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     -1
 }
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_fl_erase(_addr: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     -1
 }
 
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_fl_read(addr: u32, buf: *mut u8, n: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     let live = unsafe { !(*addr_of!(MOD_CTX)).app.is_null() };
     if buf.is_null() || !live || addr < FL_LO || addr >= FL_READ_HI || n > FL_READ_HI - addr {
@@ -1232,6 +1259,7 @@ fn fl_writable(addr: u32) -> bool {
 /// Program n bytes (1-256) inside one page of the table or the outbox: 0, or -1
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_fl_prog(addr: u32, buf: *const u8, n: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     let c = unsafe { &*addr_of!(MOD_CTX) };
     if buf.is_null() || c.app.is_null() || n == 0 || n > FL_PAGE || !fl_writable(addr)
@@ -1253,6 +1281,7 @@ unsafe extern "C" fn mod_fl_prog(addr: u32, buf: *const u8, n: u32) -> i32 {
 /// Erase the 4 KB sector at addr (the table's or the outbox's): 0, or -1
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_fl_erase(addr: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
     if c.app.is_null() || c.tx || !fl_writable(addr) || addr % FL_SECTOR != 0 || c.fl_erases >= FL_ERASES {
@@ -1331,6 +1360,7 @@ fn mod_screen_clear() {
 /// line 0-5 (0 is the title bar), up to 21 characters; "" or null clears it. 0x80 + k (level 9)
 /// draws the module's glyph k (lcd_glyphs); other bytes outside 0x20-0x7E show '?'
 unsafe extern "C" fn mod_lcd_text(line: i32, t: *const u8) {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     if !(0..MOD_LINES as i32).contains(&line) {
         return;
     }
@@ -1345,6 +1375,7 @@ unsafe extern "C" fn mod_lcd_text(line: i32, t: *const u8) {
 
 /// a bar after line's text, num of den full; den 0 takes it away
 unsafe extern "C" fn mod_lcd_bar(line: i32, num: u32, den: u32) {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     if (0..MOD_LINES as i32).contains(&line) {
         unsafe { (*addr_of_mut!(MOD_SCREEN)).bar[line as usize] = (num.min(den), den) };
     }
@@ -1353,6 +1384,7 @@ unsafe extern "C" fn mod_lcd_bar(line: i32, num: u32, den: u32) {
 /// the waterfall: rows x 16 bytes in the module's memory, ring[head] drawn at the top; 0 rows
 /// takes it away (the module's memory: valid until it returns or calls again)
 unsafe extern "C" fn mod_lcd_wf(ring: *const u8, rows: i32, head: i32) {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     let s = unsafe { &mut *addr_of_mut!(MOD_SCREEN) };
     let rows = if ring.is_null() { 0 } else { rows.clamp(0, WF_ROWS) };
     s.wf = ring;
@@ -1363,12 +1395,14 @@ unsafe extern "C" fn mod_lcd_wf(ring: *const u8, rows: i32, head: i32) {
 /// level 9: n glyphs of MOD_GLYPH_COLS u16 columns in the module's memory (valid until it
 /// returns or calls again), drawn where a line has 0x80 + k; n 0 or a null takes them away
 unsafe extern "C" fn mod_lcd_glyphs(cols: *const u16, n: i32) {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     let s = unsafe { &mut *addr_of_mut!(MOD_SCREEN) };
     s.gl_n = if cols.is_null() { 0 } else { n.clamp(0, MOD_GLYPHS) };
     s.gl = cols;
 }
 
 unsafe extern "C" fn mod_lcd_flush() -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     crate::hal::light::poll();
     match unsafe { *addr_of!(MOD_LCD) } {
@@ -2224,6 +2258,7 @@ pub(super) fn enter(app: &mut App, syst: &mut SYST) {
         );
         #[cfg(not(feature = "lean"))]
         crate::hal::txdog::report();
+        crate::hal::dog::report();
         crate::ui::glyph::report();
         #[cfg(feature = "spilib")]
         lib_list();
@@ -3223,7 +3258,10 @@ fn run_module(app: &mut App, syst: &mut SYST) -> bool {
         tlm_start(st.tlm as usize * KM_TLM_PART);
     }
     mod_screen_clear();
+    // the watchdog's supervisor watches the module now: a base API call at least every 13 s
+    crate::hal::dog::module(true);
     let ret = unsafe { ffi::km_run(arena::base(), &MOD_API) };
+    crate::hal::dog::module(false);
     #[cfg(banded)]
     crate::device::display::grab::set(None); // the tap was in the module's memory
     unsafe { mod_tx_off() }; // a module that left the transmitter on
@@ -3573,6 +3611,7 @@ fn help_turn(ev: KeyEvent) {
 
 #[cfg(banded)]
 unsafe extern "C" fn mod_help(name: *const u8) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     let c = unsafe { &*addr_of!(MOD_CTX) };
     if c.tx || c.app.is_null() || name.is_null() {
@@ -3618,6 +3657,7 @@ unsafe extern "C" fn mod_help(name: *const u8) -> i32 {
 
 #[cfg(not(banded))]
 unsafe extern "C" fn mod_help(_name: *const u8) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     -1
 }
 
@@ -3630,12 +3670,14 @@ unsafe extern "C" fn mod_help(_name: *const u8) -> i32 {
 
 #[cfg(banded)]
 unsafe extern "C" fn mod_screen_tap(f: Option<crate::device::display::Hook>, ctx: *mut u8) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     crate::device::display::grab::set(f.map(|f| (f, ctx)));
     0
 }
 
 #[cfg(not(banded))]
 unsafe extern "C" fn mod_screen_tap(_f: Option<crate::device::display::Hook>, _ctx: *mut u8) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     -1
 }
 
@@ -3648,6 +3690,7 @@ pub fn set_mod_redraw(f: unsafe fn(&App)) {
 }
 
 unsafe extern "C" fn mod_redraw() -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
     mod_tx_guard();
     let app = unsafe { (*addr_of!(MOD_CTX)).app };
     match unsafe { *addr_of!(MOD_REDRAW) } {
@@ -3915,6 +3958,8 @@ fn if_session(app: &mut App, syst: &mut SYST) {
     // one (nothing decodes while the session stores; the decoder starts when the message plays),
     // so it isn't on the stack under main's frame; on the stack in the images without (EXPLORE)
     let fl = app.pager.ifrx_flags as i32;
+    // the session runs max_ms after its wait for a lead: the watchdog's supervisor knows how long
+    let busy = crate::hal::dog::busy(IFRX_WAIT_MS + max_ms + 5_000);
     let r = if arena::DEC_BYTES >= IFP_WORK_MIN {
         if unsafe { ffi::ifp_work_bytes() } as usize <= arena::DEC_BYTES {
             unsafe { ffi::ifp_session_in(&MOD_API, ring as *mut u8, IFRX_WAIT_MS, max_ms, fl, &mut res, arena::dec()) }
@@ -3924,6 +3969,7 @@ fn if_session(app: &mut App, syst: &mut SYST) {
     } else {
         unsafe { ffi::ifp_session(&MOD_API, ring as *mut u8, IFRX_WAIT_MS, max_ms, fl, &mut res) }
     };
+    crate::hal::dog::busy_end(busy);
     unsafe { (*addr_of_mut!(MOD_CTX)).app = core::ptr::null_mut() };
     let sfree = free_ram();
     rl!(

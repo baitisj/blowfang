@@ -80,6 +80,8 @@ fn note_addr() -> u32 {
 }
 const NOTE_FAULT: u32 = 0xFA17_0001;
 const NOTE_TX: u32 = 0xFA17_0002;
+/// the permanent watchdog's supervisor found something quiet (hal::dog): who, ms quiet
+const NOTE_DOG: u32 = 0xFA17_0003;
 /// install the SRAM table (the `txdog` feature)
 const REMAP: bool = cfg!(feature = "txdog");
 const USART1_ISR: u32 = 0x4001_381C;
@@ -135,7 +137,7 @@ fn remap(v: u32) {
 }
 
 /// What the boot before this one left: (kind, a, b), kind 1 = fault (pc, lr), 2 = key-up over
-/// its limit (ms keyed, limit ms), 0 = nothing
+/// its limit (ms keyed, limit ms), 3 = the watchdog's supervisor (who, ms quiet), 0 = nothing
 pub struct Note(pub u32, pub u32, pub u32);
 
 /// Install the vector table in SRAM and start the watchdog tick. Returns the last boot's note,
@@ -146,6 +148,7 @@ pub fn install() -> (Note, u32, bool) {
     let note = match rd(n) {
         NOTE_FAULT => Note(1, rd(n + 4), rd(n + 8)),
         NOTE_TX => Note(2, rd(n + 4), rd(n + 8)),
+        NOTE_DOG => Note(3, rd(n + 4), rd(n + 8)),
         _ => Note(0, 0, 0),
     };
     for i in 0..3 {
@@ -280,6 +283,7 @@ pub fn keyed() {
 /// The same with a longer cap (an SSTV picture: PD290 takes 290 s)
 #[cfg(not(feature = "lean"))]
 pub fn keyed_for(ms: u32) {
+    crate::hal::dog::keyed(ms);
     arm(ARM_TX, true);
     LIMIT.store(ms * 10, Ordering::Relaxed);
     KEYED_AT.store(now() | 1, Ordering::Relaxed);
@@ -297,6 +301,7 @@ pub fn limit(ms: u32) {
 pub fn unkeyed() {
     KEYED_AT.store(0, Ordering::Relaxed);
     arm(ARM_TX, false);
+    crate::hal::dog::unkeyed();
 }
 
 /// TIM14 update: one per 6.5536 s
@@ -347,6 +352,15 @@ pub fn report() {
     match NOTE_K.load(Ordering::Relaxed) {
         1 => rl!("K6 FAULT last boot pc={:08x} lr={:08x}", a, b),
         2 => rl!("K6 TXDOG last boot: key-up ran {} ms, limit {} ms: rebooted", a, b),
+        3 => rl!(
+            "K6 WDOG last boot: {} quiet {} ms: rebooted",
+            match a {
+                1 => "base",
+                2 => "module",
+                _ => "busy",
+            },
+            b
+        ),
         _ => {}
     }
 }
@@ -359,6 +373,17 @@ pub fn fault(pc: u32, lr: u32) -> ! {
     wr(n + 8, lr);
     wr(n, NOTE_FAULT);
     raw(b"K6 FAULT pc lr", pc, lr);
+    reset()
+}
+
+/// From the watchdog's supervisor (hal::dog): something stopped checking in. Note who and how
+/// long (the next boot's report says it) and reboot at once, rather than wait out the IWDG
+pub fn dog_late(who: u32, quiet_ms: u32) -> ! {
+    let n = note_addr();
+    wr(n + 4, who);
+    wr(n + 8, quiet_ms);
+    wr(n, NOTE_DOG);
+    raw(b"K6 WDOG late who ms", who, quiet_ms);
     reset()
 }
 
