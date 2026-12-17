@@ -1,0 +1,191 @@
+{
+ "id": "pigdiag2",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 20,
+ "sources_commit": "36d5859c729b3e07d4a0695ef9a136372a0d02b5",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "aprsgain2m",
+    "DF_GAIN=1023",
+    "RUN_MS=75000"
+   ],
+   "seconds": 150,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)aprs start",
+   "seconds": 120
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:mine4.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:alert.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--dev",
+    "4000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)K6 MOD ret=",
+   "seconds": 150
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "aprsgain2m",
+    "DF_GAIN=0",
+    "RUN_MS=75000"
+   ],
+   "seconds": 150,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)aprs start.*aprs start",
+   "seconds": 120
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:mine4.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:alert.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--dev",
+    "4000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)K6 MOD ret=.*K6 MOD ret=",
+   "seconds": 150
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "dfskcap",
+    "PROBE_HZ=145750000"
+   ],
+   "seconds": 300,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "\\bs 0 t=",
+   "seconds": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:mine4.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:alert.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-30",
+    "--dev",
+    "4000"
+   ],
+   "timeout": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)K6 MOD ret=.*K6 MOD ret=.*K6 MOD ret=",
+   "seconds": 280
+  }
+ ]
+}
