@@ -22,6 +22,7 @@
    -D AFS_HZ=145750000 (PigAlarm's cross-band repeater's output; 440850000 for the bench channel).
    -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
    -D AFS_BAUD=300: PIGAFSK2's slow gear (AX.25 stays at 1200).
+   -D RX_WIDE=0: the 12.5 kHz IF filter (default 1: 25 kHz), about 3.5 dB lower FM threshold.
    -D AFS_HB=5: an "afs hb" line every 5 s (the bench: where a run stopped, if one does).
    Nothing is transmitted. Returns the frames decoded, or -8 (scratch too small).
    SPDX-License-Identifier: MIT */
@@ -41,6 +42,9 @@ K6_MODULE_NAME(K6_NAME);
 
 #ifndef AFS_HZ
 #define AFS_HZ 145750000u
+#endif
+#ifndef RX_WIDE
+#define RX_WIDE 1u
 #endif
 #ifndef RUN_S
 #define RUN_S 0u
@@ -106,8 +110,9 @@ int k6_main(const k6_api_t *api) {
   ui_t u;
   char line[72], *p;                            /* say keeps 60 characters; the screen 21 a line */
   if (room < sizeof(afs_t) + 8) return -8;
-  if (api->rx_hz() != AFS_HZ) api->tune(AFS_HZ, 1);
-  ui_dec(pput(line, "afs start hz="), AFS_HZ, 0);
+  api->tune(AFS_HZ, RX_WIDE);                   /* the filter too, whatever was tuned before */
+  p = ui_dec(pput(line, "afs start hz="), AFS_HZ, 0);
+  if (!RX_WIDE) pput(p, " bw=12.5");
   api->say(line);
   ui_begin(&u, api, K6_NAME, "STARTING");
   ui_mhz(pput(line, "LISTEN "), AFS_HZ);
