@@ -289,8 +289,17 @@ baud 43.5, at 300 baud 41.5, 16-FSK slow about 35. So the code buys about 5 dB o
 same baud, the slow gear about 2 more (not the 6 dB of theory: the FM discriminator's threshold),
 and 16-FSK stays about 6 dB ahead of the best AFSK.
 
-**Bench, first run (`afsw2b`, 2026-12-17 13:02Z).** At Pluto gain -36 (where AX.25 got 6/11) the K6
-decoded "AG7EW PIG AFSK2 B1200 01" and "02" and one failed try, then went silent and stayed
-unreachable until power was cycled. It was on the charger. The same build ran four decodes in a row
-clean in the emulator (stack 1,216 B of 2,944). Not yet explained: `-D AFS_HB=5` now adds an
-`afs hb` line every 5 s so the next run shows whether the loop was still alive.
+**The K6 froze in the first two bench runs, and the cause is found.** `afsw2b` (2026-12-17
+13:02Z): at Pluto gain -36 (where AX.25 got 6/11) the K6 decoded "AG7EW PIG AFSK2 B1200 01" and
+"02" and one failed try, then went silent until its battery came out. `afsw2c` (15:06Z, with the
+`-D AFS_HB=5` heartbeat): two failed tries, a heartbeat at 10 s, then the same. The flips'
+list of the 8 weakest bits read its last slot on the call that first filled it, before writing
+it. After a PIGAFSK2 try that stack slot holds the Viterbi's path metrics, so the index sent the
+read past the end of RAM; a fault at rest hangs the K6 in the bootloader's handler (no watchdog
+yet: the base-firmware watchdog is planned for every radio). The emulator and the host tests
+happened to find small numbers there. Fixed, and `test_the_flips_read_no_slot_before_they_fill_it`
+builds the core with every local preset to 0xFE bytes, which crashed the old code.
+
+**The IF filter.** Both K6 receivers tuned the 25 kHz filter. `-D RX_WIDE=0` takes the 12.5 kHz
+one: the host model puts a 4 s 16-FSK packet's 50% point 3.6 dB lower (40.3 -> 36.7 dB-Hz, 3 kHz
+deviation), and the 6.25 kHz filter with 1.5 kHz deviation 1.2 dB lower again (35.5).

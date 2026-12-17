@@ -292,9 +292,15 @@ static int afs_close(afs_t *s, uint32_t n) {
   if (r > 0 && !afs_ax25(s->fr, r, 0)) r = 0;
   if (r <= 0 && s->qmean >= AFS_QFLIP) {
     /* the AFS_WEAK least sure line bits (not raw[0], which is the flag's) */
-    for (i = 1; i < m; i++) {
-      uint32_t k = nw < AFS_WEAK ? nw++ : AFS_WEAK - 1;
-      if (k == AFS_WEAK - 1 && nw == AFS_WEAK && s->q[i] >= s->q[w[k]]) continue;
+    for (i = 1; i < m; i++) {                   /* (a full list's last slot is read only once
+                                                  written: read first, it froze the K6 12-17) */
+      uint32_t k;
+      if (nw < AFS_WEAK) {
+        k = nw++;
+      } else {
+        if (s->q[i] >= s->q[w[AFS_WEAK - 1]]) continue;
+        k = AFS_WEAK - 1;
+      }
       while (k > 0 && s->q[w[k - 1]] > s->q[i]) {
         w[k] = w[k - 1];
         k--;

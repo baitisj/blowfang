@@ -19,6 +19,9 @@
 
    -D PIG_N=640 (slow, default), 320 (fast) or 1280 (slower): the sender's profile.
    -D PIG_HZ=145750000.  -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
+   -D RX_WIDE=0: the 12.5 kHz IF filter (default 1: 25 kHz). Half the noise in the IF puts the FM
+   discriminator's threshold about 3.5 dB lower (host model, 2026-12-17); the sender's deviation
+   (3 kHz peak, tones under 1.4 kHz) fits either.
    -D PIG_TIM=1: TIM6 (tim6.h) times every sample, and each rate block (the first two at 2) says
        pig16 dt mean=67 min=67 max=485 long=212 cps=500010
    (the pause before a sample in TIM6 counts, 2 us; long: samples after a pause of over W counts,
@@ -47,6 +50,9 @@ K6_MODULE_NAME(K6_NAME);
 #endif
 #ifndef PIG_N
 #define PIG_N 640u
+#endif
+#ifndef RX_WIDE
+#define RX_WIDE 1u
 #endif
 #ifndef RUN_S
 #define RUN_S 0u
@@ -90,10 +96,11 @@ int k6_main(const k6_api_t *api) {
      its end. (64 here hard-froze the radio: a good packet after 100 s and 10 tries said 65.) */
   char line[96], *p;
   if (room < sizeof(pr_t) + 8) return -8;
-  if (api->rx_hz() != PIG_HZ) api->tune(PIG_HZ, 1);
+  api->tune(PIG_HZ, RX_WIDE);                   /* the filter too, whatever was tuned before */
   p = ui_dec(pput(line, "pig16 start hz="), PIG_HZ, 0);
   p = ui_dec(pput(p, " n="), PIG_N, 0);
-  pput(p, " sel=1");
+  p = pput(p, " sel=1");
+  if (!RX_WIDE) pput(p, " bw=12.5");
   api->say(line);
   ui_begin(&u, api, K6_NAME, "STARTING");
   ui_mhz(pput(line, "LISTEN "), PIG_HZ);
