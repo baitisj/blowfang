@@ -1,0 +1,40 @@
+{
+ "wav": "/home/baitisj/blowfang-work/runs/inbox/pig16frz-a2/pig-fast1.wav",
+ "hz": 440850000,
+ "tx_lo": 440600000.0,
+ "if_hz": 250000,
+ "rx_hz": 145750000,
+ "rx_lo": 145690000,
+ "rx_gain": 10,
+ "dev": 3250.0,
+ "send_s": 25.9,
+ "decode": "pigfsk:fast",
+ "sends": [
+  {
+   "gain": -30.0,
+   "hw_gain": -30.0,
+   "digital_db": 0.0,
+   "t0": 1797489523.6776662,
+   "t1": 1797489549.517698,
+   "utc": "2026-12-17T06:38:43Z",
+   "kept_up": true,
+   "rx_samples": 74160000,
+   "rx_short": false,
+   "rx_err": null,
+   "wav": "relay-00.wav",
+   "floor_dbfs": -89.6,
+   "on_dbfs": -50.3,
+   "carrier_share": 0.744,
+   "packets": [
+    {
+     "start_s": 10.065,
+     "payload_hex": "414737455720504947206661737420202030303030205445535420202020",
+     "payload": "AG7EW PIG fast   0000 TEST    ",
+     "snr_db": 19.5,
+     "ser": 0.0,
+     "sync": 0.724
+    }
+   ]
+  }
+ ]
+}

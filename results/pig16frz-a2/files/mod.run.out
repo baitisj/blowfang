@@ -1,0 +1,13 @@
+  K6: K6 MOD say chirp no cue
+  K6: K6 MOD say chirp done n=00
+  K6: K6 MOD ret=-4 (0xfffffffc) in 242009 ms stack_free=1536 B
+  K6: K6 CABLE on
+  running (6348 B image, serial 1797489509); reading its lines for 210 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797489509 code=6324 B at 0x20001094 stack=2944 B scratch=10340 B
+  K6: K6 MOD say pig16 start hz=145750000 n=320 sel=1
+  K6: K6 MOD say pig16 fs=7414 g=0
+  K6: K6 MOD say pig16 bad t=21 tries=1
+  K6: K6 MOD say pig16 ok t=25 snr=4 tries=2 pay=AG7EW PIG fast   0000 TEST
+  K6: K6 MOD say pig16 end ok=1 tries=2
+  K6: K6 MOD ret=1 (0x1) in 150040 ms stack_free=1536 B

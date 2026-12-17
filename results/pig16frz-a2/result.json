@@ -1,12 +1,53 @@
 {
  "id": "pig16frz-a2",
- "status": "running",
- "since": "2026-12-17T06:38:01Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T06:38:28Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T06:38:28Z",
+   "ended": "2026-12-17T06:38:30Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T06:38:30Z",
+   "ended": "2026-12-17T06:38:41Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-17T06:38:41Z",
+   "ended": "2026-12-17T06:39:17Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-17T06:39:17Z",
+   "ended": "2026-12-17T06:41:06Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31",
+ "head": "9e41354adb31f166311227d9039b07e32ab0ce82",
+ "ended": "2026-12-17T06:41:06Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6bcdc8c4be206be79c8594209568f1c91e4c01db",
   "path": "jobs/pig16frz-a2"
  },
  "runner_commit": "9e41354adb31f166311227d9039b07e32ab0ce82",
- "updated": "2026-12-17T06:38:01Z"
+ "updated": "2026-12-17T06:41:18Z"
 }

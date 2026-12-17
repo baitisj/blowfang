@@ -1,0 +1,15 @@
+2026-12-17T06:38:28Z job pig16frz-a2 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31 at 9e41354adb31f166311227d9039b07e32ab0ce82
+2026-12-17T06:38:28Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/c/k6/mod/pig16rx.c -D RUN_S=150 -D PIG_N=320 --log /home/baitisj/blowfang-work/runs/queue/pig16frz-a2/k6mod.log --seconds 210
+2026-12-17T06:38:30Z step 1 (mod.run) rc=0
+2026-12-17T06:38:41Z seen /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16frz-a2/k6mod.log
+2026-12-17T06:38:41Z step 2 (wait) rc=0
+2026-12-17T06:38:41Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py --as pigalarm relay /home/baitisj/blowfang-work/runs/inbox/pig16frz-a2/pig-fast1.wav --hz 440850000 --rx-hz 145750000 --rx-gain 10 --dev 3250 --gains=-30 --decode pigfsk:fast --out /home/baitisj/blowfang-work/runs/queue/pig16frz-a2/relay.json
+/home/baitisj/blowfang-work/worktrees/inbox-9e41354adb31/tools/pluto_bench.py:1466: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+relay: 1 sends of pig-fast1.wav (25.9 s with the IDs) on 440850000 Hz, 3250 Hz full scale, gains -30 dB; RX on 145750000 Hz (LO 145690000), gain 10
+send 0: gain -30 dB (hardware -30.00, digital 0.0) start 06:38:43Z
+send 0: gain -30: repeater carrier 74% of the send (floor -89.6 dBFS, on -50.3), 1 packet(s) decoded
+2026-12-17T06:39:17Z step 3 (pluto) rc=0
+2026-12-17T06:41:06Z seen /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16frz-a2/k6mod.log
+2026-12-17T06:41:06Z step 4 (wait) rc=0
+2026-12-17T06:41:06Z job pig16frz-a2 done
