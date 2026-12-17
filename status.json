@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "pigcmp1-afsk",
-  "who": "pigalarm",
-  "since": "2026-12-17T07:29:16Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-17T07:31:18Z",
+ "last_poll": "2026-12-17T07:33:21Z",
  "error": null,
  "update": null,
  "battery": {
@@ -65,5 +61,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T07:31:19Z"
+ "updated": "2026-12-17T07:33:22Z"
 }
