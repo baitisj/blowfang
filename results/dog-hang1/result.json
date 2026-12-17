@@ -1,12 +1,12 @@
 {
  "id": "dog-hang1",
- "status": "queued",
- "queued": "2026-12-17T20:24:33Z",
+ "status": "running",
+ "since": "2026-12-17T20:30:12Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5ddea9dd7cb72675f52eb214f1c9d02c196d115a",
   "path": "jobs/dog-hang1"
  },
  "runner_commit": "9cbafdb98d6c8eb538235577c2241a9d191450b2",
- "updated": "2026-12-17T20:24:33Z"
+ "updated": "2026-12-17T20:30:12Z"
 }
