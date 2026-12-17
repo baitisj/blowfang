@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "p4mirror-idle1",
+  "who": "pigalarm",
+  "since": "2026-12-17T11:49:51Z"
+ },
  "waiting": [
-  {
-   "id": "p4mirror-idle1",
-   "who": "pigalarm",
-   "not_before": null
-  },
   {
    "id": "p4swap-look3",
    "who": "pigalarm",
@@ -72,5 +71,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T11:49:49Z"
+ "updated": "2026-12-17T11:49:51Z"
 }

@@ -1,12 +1,12 @@
 {
  "id": "p4mirror-idle1",
- "status": "queued",
- "queued": "2026-12-17T11:43:58Z",
+ "status": "running",
+ "since": "2026-12-17T11:49:51Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3668a02727adade76aa98450e85eb5cbb67ea445",
   "path": "jobs/p4mirror-idle1"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T11:43:58Z"
+ "updated": "2026-12-17T11:49:51Z"
 }
