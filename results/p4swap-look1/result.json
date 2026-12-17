@@ -1,0 +1,15 @@
+{
+ "id": "p4swap-look1",
+ "status": "refused",
+ "reason": "step 1 (esp32.console): seconds 1..120",
+ "problems": [
+  "step 1 (esp32.console): seconds 1..120"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "a922134346031d4f0315eba9d4ae54c74b836ecb",
+  "path": "jobs/p4swap-look1"
+ },
+ "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "updated": "2026-12-17T11:27:41Z"
+}
