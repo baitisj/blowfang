@@ -49,8 +49,8 @@
   "on": true,
   "idle_min": 10,
   "running": true,
-  "last": "started",
-  "since": "2026-12-17T22:34:20Z"
+  "last": "module running",
+  "since": "2026-12-17T22:35:03Z"
  },
  "resident": {
   "on": false,
@@ -62,5 +62,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T22:34:26Z"
+ "updated": "2026-12-17T22:35:08Z"
 }
