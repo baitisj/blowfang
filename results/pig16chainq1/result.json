@@ -1,0 +1,15 @@
+{
+ "id": "pig16chainq1",
+ "status": "refused",
+ "reason": "step 20 (mini.system): the Mini's cable is the background module's (step 3) until the job ends",
+ "problems": [
+  "step 20 (mini.system): the Mini's cable is the background module's (step 3) until the job ends"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "cbb38562e7a1f3d40abf83d78462d4e728053c07",
+  "path": "jobs/pig16chainq1"
+ },
+ "runner_commit": "019889f50316fcc7b2c2830cdfcb5665782c5025",
+ "updated": "2026-12-17T21:45:50Z"
+}
