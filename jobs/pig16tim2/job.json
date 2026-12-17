@@ -1,0 +1,112 @@
+{
+ "id": "pig16tim2",
+ "who": "pigalarm",
+ "freq_mhz": 440.85,
+ "minutes": 9,
+ "sources_commit": "046514efcbb6a4aed1068b299cd1d7e39d93342e",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pig16rx",
+    "PIG_HZ=440850000",
+    "RUN_S=310"
+   ],
+   "seconds": 380,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 start",
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:f16_noid.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-46",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:f16_noid.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-50",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:f16_noid.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-54",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:f16_noid.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-58",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 end",
+   "seconds": 330
+  }
+ ]
+}
