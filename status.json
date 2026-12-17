@@ -5,8 +5,29 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-17T20:33:43Z",
+ "waiting": [
+  {
+   "id": "afsw2d",
+   "who": "pigalarm",
+   "not_before": null
+  },
+  {
+   "id": "pig16bw1",
+   "who": "pigalarm",
+   "not_before": null
+  },
+  {
+   "id": "pig16quick1",
+   "who": "pigalarm",
+   "not_before": null
+  },
+  {
+   "id": "pig16tim2c",
+   "who": "pigalarm",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-17T20:41:55Z",
  "error": null,
  "update": null,
  "battery": {
@@ -61,5 +82,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T20:33:43Z"
+ "updated": "2026-12-17T20:41:56Z"
 }

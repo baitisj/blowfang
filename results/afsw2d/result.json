@@ -1,0 +1,12 @@
+{
+ "id": "afsw2d",
+ "status": "queued",
+ "queued": "2026-12-17T20:41:55Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "636a2a5da4de836e266675b4634ecc7d72497a67",
+  "path": "jobs/afsw2d"
+ },
+ "runner_commit": "9cbafdb98d6c8eb538235577c2241a9d191450b2",
+ "updated": "2026-12-17T20:41:56Z"
+}
