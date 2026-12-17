@@ -1,12 +1,112 @@
 {
  "id": "pig16tim2c",
- "status": "running",
- "since": "2026-12-17T20:57:20Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T20:57:28Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T20:57:28Z",
+   "ended": "2026-12-17T20:57:30Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T20:57:30Z",
+   "ended": "2026-12-17T20:57:30Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-17T20:57:30Z",
+   "ended": "2026-12-17T20:57:33Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-17T20:57:33Z",
+   "ended": "2026-12-17T20:58:42Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-17T20:58:42Z",
+   "ended": "2026-12-17T20:58:44Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-17T20:58:44Z",
+   "ended": "2026-12-17T20:59:54Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-17T20:59:54Z",
+   "ended": "2026-12-17T20:59:56Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-17T20:59:56Z",
+   "ended": "2026-12-17T21:01:06Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-17T21:01:06Z",
+   "ended": "2026-12-17T21:01:08Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-17T21:01:08Z",
+   "ended": "2026-12-17T21:02:17Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-17T21:02:17Z",
+   "ended": "2026-12-17T21:02:19Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-17T21:02:19Z",
+   "ended": "2026-12-17T21:02:40Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-019889f50316",
+ "head": "019889f50316fcc7b2c2830cdfcb5665782c5025",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-9df55e59051f",
+ "sources_head": "9df55e59051f5be70ad5716bf8dae51977c0020a",
+ "ended": "2026-12-17T21:02:40Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "636a2a5da4de836e266675b4634ecc7d72497a67",
   "path": "jobs/pig16tim2c"
  },
  "runner_commit": "9cbafdb98d6c8eb538235577c2241a9d191450b2",
- "updated": "2026-12-17T20:57:20Z"
+ "updated": "2026-12-17T21:02:51Z"
 }

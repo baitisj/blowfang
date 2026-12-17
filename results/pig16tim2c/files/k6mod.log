@@ -1,0 +1,18 @@
+20:57:29Z K6 CABLE run
+20:57:29Z K6 MOD run serial=1797541049 code=7160 B at 0x20001094 stack=2900 B scratch=9504 B
+20:57:29Z K6 MOD say pig16 start hz=440850000 n=640 sel=1
+20:57:34Z K6 MOD say pig16 dt mean=67 min=67 max=106 long=0 cps=499993
+20:57:34Z K6 MOD say pig16 fs=7395 g=0
+20:57:38Z K6 MOD say pig16 dt mean=67 min=67 max=2698 long=1 cps=500000
+20:57:49Z K6 MOD say pig16 bad t=20 tries=1
+20:57:58Z K6 MOD say pig16 ok t=29 snr=5 tries=2 pay=AG7EW PAIR noid A
+20:58:18Z K6 MOD say pig16 ok t=48 snr=5 tries=3 pay=AG7EW PAIR noid B
+20:58:38Z K6 MOD say pig16 ok t=68 snr=4 tries=4 pay=AG7EW PAIR noid C
+20:59:01Z K6 MOD say pig16 bad t=91 tries=5
+20:59:10Z K6 MOD say pig16 ok t=100 snr=4 tries=6 pay=AG7EW PAIR noid A
+20:59:30Z K6 MOD say pig16 ok t=120 snr=4 tries=7 pay=AG7EW PAIR noid B
+20:59:49Z K6 MOD say pig16 ok t=139 snr=4 tries=8 pay=AG7EW PAIR noid C
+21:00:41Z K6 MOD say pig16 bad t=191 tries=9
+21:01:01Z K6 MOD say pig16 bad t=211 tries=10
+21:02:39Z K6 MOD say pig16 end ok=6 tries=10
+21:02:39Z K6 MOD ret=6 (0x6) in 310033 ms stack_free=444 B
