@@ -9,8 +9,19 @@
   "who": "pigalarm",
   "since": "2026-12-17T11:33:39Z"
  },
- "waiting": [],
- "last_poll": "2026-12-17T11:33:37Z",
+ "waiting": [
+  {
+   "id": "pigcmp6-16f",
+   "who": "pigalarm",
+   "not_before": null
+  },
+  {
+   "id": "pigcmp6-afsk",
+   "who": "pigalarm",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-17T11:35:43Z",
  "error": null,
  "update": null,
  "battery": {
@@ -65,5 +76,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T11:33:39Z"
+ "updated": "2026-12-17T11:35:43Z"
 }
