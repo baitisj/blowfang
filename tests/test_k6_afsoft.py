@@ -263,3 +263,39 @@ def test_the_module_says_no_room():
     ret, said, regs, writes = run_k6({**tm.AF_REGS}, src=SRC, code=tm.build(SRC, []), mmio=mmio, gpiob=gpiob,
                                      level=4, spare=1024, count=50_000_000)
     assert ret == -8 and said == []
+
+
+CHILD = r'''
+import ctypes, subprocess, sys, numpy as np
+sys.path.insert(0, sys.argv[1])
+import test_k6_afsoft as T
+subprocess.run([sys.argv[2], "-O2", "-ftrivial-auto-var-init=pattern", "-shared", "-fPIC", "-I",
+                T.os.path.dirname(T.CORE), sys.argv[3], "-o", sys.argv[4]], check=True)
+lib = ctypes.CDLL(sys.argv[4])
+fs = 7431.0
+frs = T.frames(4)
+for seed in range(4):
+    rng = np.random.default_rng(seed)
+    y = T.heard(frs, fs, amp=300.0)
+    T.receive(lib, y + rng.standard_normal(len(y)) * 115.0, fs)
+print("ok")
+'''
+
+
+def test_the_flips_read_no_slot_before_they_fill_it(tmp_path):
+    """the 8 weakest bits' list (afs_close): its last slot was read on the very call that first
+    filled the list, before it was written. On the K6 that slot held a PIGAFSK2 decode's leftovers,
+    the read went past the end of RAM, and the radio froze (2026-12-17, afsw2b and afsw2c). Here
+    every local starts as 0xFE bytes (-ftrivial-auto-var-init=pattern): such a read crashes"""
+    cc = shutil.which("gcc") or shutil.which("clang") or shutil.which("cc")
+    if not cc:
+        pytest.skip("no host C compiler")
+    probe = subprocess.run([cc, "-ftrivial-auto-var-init=pattern", "-x", "c", "-c", "-", "-o", os.devnull],
+                           input=b"int x;\n", capture_output=True)
+    if probe.returncode:
+        pytest.skip("the compiler has no -ftrivial-auto-var-init")
+    (tmp_path / "host.c").write_text(HOST)
+    r = subprocess.run([sys.executable, "-c", CHILD, os.path.dirname(os.path.abspath(__file__)), cc,
+                        str(tmp_path / "host.c"), str(tmp_path / "pattern.so")], capture_output=True, text=True,
+                       timeout=600)
+    assert r.returncode == 0 and r.stdout.strip() == "ok", (r.returncode, r.stdout[-500:], r.stderr[-2000:])
