@@ -1,0 +1,27 @@
+{
+ "id": "p4bisect-1",
+ "who": "pigalarm",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.flash",
+   "usb": "1a86:55d3",
+   "image": "job:pigalarm-rev3_x.bin",
+   "sha256": "c013becd827075f3e361bf529c2884c94c3796283bd8ae75429a41dbba3a0a1e"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 90,
+   "send_after": 60,
+   "send": [
+    "pig show"
+   ]
+  }
+ ]
+}
