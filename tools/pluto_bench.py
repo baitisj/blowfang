@@ -246,9 +246,12 @@ def check_tx(hz, offset, gain, if_hz=0):
                              f" image {image}); outside 70 cm needs Jeff's OK (tools/bench_jeff_ok.py)")
         print(f"outside 70 cm under Jeff's OK, {why}", flush=True)
     top = GAIN_MAX
-    if JEFF_OK and not all(TX_LO_MIN <= f <= TX_LO_MAX for f in (hz, lo, image)):
-        import bench_jeff_ok as jo       # an OK outside 70 cm may name a higher gain for its job
-        top = jo.gain_cap(JEFF_OK, GAIN_MAX)
+    if not all(TX_LO_MIN <= f <= TX_LO_MAX for f in (hz, lo, image)):
+        import bench_jeff_ok as jo       # an OK outside 70 cm may name a higher gain for its job,
+        if JEFF_OK:                      # and a standing channel has its own
+            top = jo.gain_cap(JEFF_OK, GAIN_MAX)
+        if hasattr(jo, "channel_gain_cap"):
+            top = max(top, jo.channel_gain_cap(hz, GAIN_MAX))
     if not (GAIN_MIN <= gain <= top):
         raise SystemExit(f"refusing: gain {gain} dB outside {GAIN_MIN}..{top}")
     return lo

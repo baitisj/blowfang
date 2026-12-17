@@ -693,8 +693,8 @@ def test_pigcap_read_leaves_parts_and_a_report(tmp_path, capsys):
 
 
 def test_pigcap_stays_inside_the_standing_2m_channel_rules():
-    with pytest.raises(SystemExit):                        # above the standing channel's -30 dB
-        pl.main(["pigcap", "--hz", "145750000", "--gain", "-20", "--rf-off"])
+    with pytest.raises(SystemExit):                        # above the standing channel's -3 dB
+        pl.main(["pigcap", "--hz", "145750000", "--gain", "-2", "--rf-off"])
     with pytest.raises(SystemExit):                        # 2 m off the standing channel
         pl.main(["pigcap", "--hz", "146520000", "--gain", "-70", "--rf-off"])
     assert pl.check_tx(145_750_000, 0, -70.0, pl.SWEEP_IF) == 145_500_000

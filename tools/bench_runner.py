@@ -218,7 +218,8 @@ runner checks everything before it keys. The checks, in code:
     --assign uv5rmini=PORT or uv32=PORT (a stock radio that says nothing) is kept only for a silent, unmapped port
     (with --reassign also the UV-21's port heard silent: its image is never silent that long)
   - Pluto gain at most -30 dB (a job's OK in bench_jeff_ok.py may raise it for that job, to -10 at
-    most), from a checkout with the keeper fix (note_self_ided)
+    most; on the standing 2 m and 1.25 m channels their own -3 dB, the carrier within 6 kHz of the
+    channel's centre), from a checkout with the keeper fix (note_self_ided)
   - UV-380: only the bench commands (power 0, zero, listen, phy, trim, gain, emph, freq on its two
     channels), each read back; a send only at power 0 (read back first) on 441.850 or 440.850 inside
     the claim, through the checkout's own txreq.c module (the image sends ident first), or one of
@@ -1029,7 +1030,8 @@ def check_tx_hz(job, hz, what, problems, rig="pluto"):
     if not kb.in_band(hz):
         jo = jeff_ok_table(job)
         ok = jo and (jo.allows(job.get("id"), hz, rig=rig) or               # one job, one frequency, his OK (bench_jeff_ok.py)
-                     (rig == "pluto" and getattr(jo, "channel", lambda h, s=0: None)(hz)))
+                     (rig == "pluto" and getattr(jo, "channel", lambda h, s=0: None)(
+                         hz, getattr(jo, "CHANNEL_SPAN_HZ", 0))))
         if ok:
             if claim_hz(job) is not None:
                 problems.append(f"{what}: {kb.mhz(hz)} under Jeff's OK needs the whole bench (freq_mhz \"bench\")")
@@ -1348,6 +1350,8 @@ def check_step(job, i, step, rs, problems):
             jo = jeff_ok_table(job) if hzs and not any(kb.in_band(h) for h in hzs) else None
             if jo is not None and hasattr(jo, "gain_cap"):   # an OK outside 70 cm may raise it for its job
                 top = jo.gain_cap(job.get("id"), PLUTO_GAIN_MAX)
+            if jo is not None and hasattr(jo, "channel_gain_cap"):   # a standing channel's own cap
+                top = max(top, min(jo.channel_gain_cap(h, PLUTO_GAIN_MAX) for h in hzs))
             for g in gains:
                 if g > top:
                     problems.append(f"{what}: gain {g:g} dB is above {top:g} dB")
@@ -5999,8 +6003,8 @@ def sample_jobs(tmp, co, key):
            freq_mhz="bench"), True),
         ("pigcap on 145.750 with only 440.850 claimed", J("bad-pigcapclaim", {"do": "pluto", "args": [
             "pigcap", "--hz", "145750000", "--gain", "-70"]}, freq_mhz=440.850), False),
-        ("pigcap on 145.750 above -30 dB", J("bad-pigcapgain", {"do": "pluto", "args": [
-            "pigcap", "--hz", "145750000", "--gain", "-20"]}, freq_mhz="bench"), False),
+        ("pigcap on 145.750 above -3 dB", J("bad-pigcapgain", {"do": "pluto", "args": [
+            "pigcap", "--hz", "145750000", "--gain", "-2"]}, freq_mhz="bench"), False),
         ("Pluto relay with only 440.850 claimed", J("bad-relayclaim", {"do": "pluto", "args": [
             "relay", rwav, "--hz", "440850000", "--rx-hz", "145750000", "--gains=-60"]}, freq_mhz=440.850), False),
         ("Pluto relay above -30 dB", J("bad-relaygain", {"do": "pluto", "args": [

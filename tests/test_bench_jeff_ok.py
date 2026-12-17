@@ -85,29 +85,46 @@ def test_runner_passes_the_job(table, work):  # noqa: F811
 
 
 def test_standing_channel_any_job(monkeypatch, work):  # noqa: F811
+    """Jeff 2026-12-17: the standing channels at the project rule's -3 dB, the carrier within
+    CHANNEL_SPAN_HZ (6 kHz) of the channel's centre"""
     monkeypatch.setattr(br, "jeff_ok_table", lambda job: jo)
-    assert jo.channel(145_750_000)["gain_max"] == -30.0
+    assert jo.channel(145_750_000)["gain_max"] == -3.0
     assert jo.channel(145_760_000) is None
+    assert jo.channel(145_756_000, jo.CHANNEL_SPAN_HZ)["hz"] == 145_750_000
+    assert jo.channel(145_756_001, jo.CHANNEL_SPAN_HZ) is None
+    assert jo.channel_gain_cap(145_751_000, -30.0) == -3.0
+    assert jo.channel_gain_cap(440_850_000, -30.0) == -30.0
     monkeypatch.setattr(pl, "JEFF_OK", None)
     assert pl.check_tx(145_750_000, 0, -50) == 145_750_000
+    assert pl.check_tx(145_750_000, 0, -3) == 145_750_000
     assert pl.check_tx(145_750_000, -5_000, -30) == 145_755_000
-    for hz, off, gain in [(145_750_000, 0, -20), (145_765_000, 0, -50), (145_800_000, 0, -50)]:
+    assert pl.check_tx(145_751_000, 0, -10) == 145_751_000           # an offset carrier, loud
+    for hz, off, gain in [(145_750_000, 0, -2), (145_757_000, 0, -50), (145_765_000, 0, -50),
+                          (145_800_000, 0, -50)]:
         with pytest.raises(SystemExit):
             pl.check_tx(hz, off, gain)
     with pytest.raises(SystemExit):
         pl.check_tx(145_750_000, 0, -50, 400_000)                 # the LO and image outside the span
+    with pytest.raises(SystemExit):
+        pl.check_tx(440_850_000, 0, -20)                          # 70 cm keeps the tools' -30
     wav = str(work / "t.wav")
     st = {"do": "pluto", "args": ["send", wav, "--gain", "-40", "--hz", "145750000"]}
     assert br.check_job(job("anyone", st, freq_mhz="bench")) == []
     assert [p for p in br.check_job(job("anyone", st, freq_mhz=440.850)) if "whole bench" in p]
+    loud = dict(st, args=["send", wav, "--gain", "-3", "--hz", "145750500"])
+    assert br.check_job(job("anyone", loud, freq_mhz="bench")) == []
+    louder = dict(st, args=["send", wav, "--gain", "-2", "--hz", "145750000"])
+    assert [p for p in br.check_job(job("anyone", louder, freq_mhz="bench")) if "above -3" in p]
     st220 = dict(st, args=["send", wav, "--gain", "-40", "--hz", "223440000"])
     assert br.check_job(job("anyone", st220, freq_mhz="bench")) == []
-    assert jo.channel(223_440_000)["gain_max"] == -30.0
-    assert pl.check_tx(223_440_000, 0, -40) == 223_440_000
+    assert jo.channel(223_440_000)["gain_max"] == -3.0
+    assert pl.check_tx(223_440_000, 0, -10) == 223_440_000
     with pytest.raises(SystemExit):
-        pl.check_tx(223_440_000, 0, -20)
+        pl.check_tx(223_440_000, 0, -2)
     near = dict(st, args=["send", wav, "--gain", "-40", "--hz", "145760000"])
     assert [p for p in br.check_job(job("anyone", near, freq_mhz="bench")) if "Hz is outside" in p]
+    off70 = dict(st, args=["send", wav, "--gain", "-20", "--hz", "440850000"])
+    assert [p for p in br.check_job(job("anyone", off70)) if "above -30" in p]
     assert "--jeff-ok" not in br.command(job("anyone", st, freq_mhz="bench"), st, br.run_dir("anyone"))[0]
 
 
