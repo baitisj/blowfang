@@ -1,0 +1,26 @@
+  K6: K6 CABLE on
+  running (6348 B image, serial 1797509155); reading its lines for 390 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797509155 code=6324 B at 0x20001094 stack=2944 B scratch=10340 B
+  K6: K6 MOD say pig16 start hz=440850000 n=640 sel=1
+  K6: K6 MOD say pig16 fs=7428 g=0
+  K6: K6 MOD say pig16 bad t=27 tries=1
+  K6: K6 MOD say pig16 bad t=36 tries=2
+  K6: K6 MOD say pig16 bad t=45 tries=3
+  K6: K6 MOD say pig16 bad t=47 tries=4
+  K6: K6 MOD say pig16 ok t=56 snr=6 tries=5 pay=AG7EW CMP 16F -40 B
+  K6: K6 MOD say pig16 bad t=86 tries=6
+  K6: K6 MOD say pig16 ok t=95 snr=2 tries=7 pay=AG7EW CMP 16F -46 A
+  K6: K6 MOD say pig16 bad t=114 tries=8
+  K6: K6 MOD say pig16 bad t=123 tries=9
+  K6: K6 MOD say pig16 bad t=144 tries=10
+  K6: K6 MOD say pig16 ok t=153 snr=4 tries=11 pay=AG7EW CMP 16F -50 A
+  K6: K6 MOD say pig16 bad t=173 tries=12
+  K6: K6 MOD say pig16 bad t=182 tries=13
+  K6: K6 MOD say pig16 bad t=203 tries=14
+  K6: K6 MOD say pig16 bad t=212 tries=15
+  K6: K6 MOD say pig16 bad t=221 tries=16
+  K6: K6 MOD say pig16 bad t=222 tries=17
+  K6: K6 MOD say pig16 bad t=231 tries=18
+  K6: K6 MOD say pig16 end ok=3 tries=18
+  K6: K6 MOD ret=3 (0x3) in 330011 ms stack_free=1504 B

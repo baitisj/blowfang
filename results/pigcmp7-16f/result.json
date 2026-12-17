@@ -1,12 +1,123 @@
 {
  "id": "pigcmp7-16f",
- "status": "running",
- "since": "2026-12-17T12:05:46Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T12:05:54Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T12:05:54Z",
+   "ended": "2026-12-17T12:05:56Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T12:05:56Z",
+   "ended": "2026-12-17T12:06:00Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-17T12:06:00Z",
+   "ended": "2026-12-17T12:06:03Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-17T12:06:03Z",
+   "ended": "2026-12-17T12:07:00Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-17T12:07:00Z",
+   "ended": "2026-12-17T12:07:02Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-17T12:07:02Z",
+   "ended": "2026-12-17T12:07:58Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-17T12:07:58Z",
+   "ended": "2026-12-17T12:08:00Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-17T12:08:00Z",
+   "ended": "2026-12-17T12:08:57Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-17T12:08:57Z",
+   "ended": "2026-12-17T12:08:59Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-17T12:08:59Z",
+   "ended": "2026-12-17T12:09:55Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-17T12:09:55Z",
+   "ended": "2026-12-17T12:09:57Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "pluto",
+   "started": "2026-12-17T12:09:57Z",
+   "ended": "2026-12-17T12:10:54Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "wait",
+   "started": "2026-12-17T12:10:54Z",
+   "ended": "2026-12-17T12:10:56Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "wait",
+   "started": "2026-12-17T12:10:56Z",
+   "ended": "2026-12-17T12:11:26Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "ended": "2026-12-17T12:11:26Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8526104c75ac3eba71f14ae6a281f4e98dea1ecd",
   "path": "jobs/pigcmp7-16f"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T12:05:46Z"
+ "updated": "2026-12-17T12:11:34Z"
 }
