@@ -1,12 +1,53 @@
 {
  "id": "p4flash-main1",
- "status": "running",
- "since": "2026-12-17T07:34:32Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T07:34:34Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.console",
+   "started": "2026-12-17T07:34:34Z",
+   "ended": "2026-12-17T07:34:49Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.identify",
+   "started": "2026-12-17T07:34:49Z",
+   "ended": "2026-12-17T07:34:51Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.flash",
+   "started": "2026-12-17T07:34:51Z",
+   "ended": "2026-12-17T07:35:16Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-17T07:35:16Z",
+   "ended": "2026-12-17T07:37:00Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "esp32.console",
+   "started": "2026-12-17T07:37:00Z",
+   "ended": "2026-12-17T07:38:44Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "ended": "2026-12-17T07:38:44Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3eedd44c9eb9703f2cbd68758778a8763b1bc48b",
   "path": "jobs/p4flash-main1"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T07:34:32Z"
+ "updated": "2026-12-17T07:38:44Z"
 }
