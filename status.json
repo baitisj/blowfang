@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "p4flash-fix1",
-  "who": "pigalarm",
-  "since": "2026-12-17T07:56:08Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-17T07:56:00Z",
+ "last_poll": "2026-12-17T07:58:11Z",
  "error": null,
  "update": null,
  "battery": {
@@ -65,5 +61,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-17T07:56:08Z"
+ "updated": "2026-12-17T07:59:08Z"
 }

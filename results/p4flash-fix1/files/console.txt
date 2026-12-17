@@ -1,0 +1,62 @@
+I (122515) ui: Screen saver after 120 s idle; backlight off: ESP_OK
+I (135954) bench_console: settings: threshold=9.4 C, hysteresis=1.0 C, realert=300 s, batt alarm=10% / 12.00 V, boot=146
+I (135954) bench_console: battery: 78% 13.24 V 0 mA, fresh, 108 s ago, reads=1 fails=0
+I (135961) bench_console: screen: saver, idle=133 s, saver=120 s, brightness=93%, unit=F
+I (135969) bench_console: ntfy: on, https://ntfy.sh topic pigalarm-wb…(25), token none, wifi=down, waiting=0 (retry in 0 s), sent=0, failed=0, dropped=0, last HTTP 0, last ok never
+I (135985) screen_mirror: mirror: on, password none, no Wi-Fi address, capture idle, requests=0, last never, 0s ago
+I (135995) bench_console: wifi: Not connected, ip=-, rssi=0, saved=0, No saved networks: pick one below
+I (136004) bench_console: clock: - --:--, zone=America/Los_Angeles, synced=no
+I (136011) bench_console: heap: internal free=135279 min=126812 largest=86016, psram free=23917260, lvgl=psram
+I (137037) rpc_req: Scan start Req
+
+I (141861) wifi_mgr: Scan: 8 networks
+I (145037) bench_console: wifi scan: 8 networks
+I (145037) bench_console:    -12 dBm ch6  AG7EW
+I (145037) bench_console:    -36 dBm ch6  AG7EW-Starlink-B
+I (145039) bench_console:    -56 dBm ch1  AG7EW-iot
+I (145044) bench_console:    -59 dBm ch1  AG7EW-legacy
+I (145049) bench_console:    -77 dBm ch1  Home2020
+I (145053) bench_console:    -81 dBm ch11 Fat Cat Shack
+I (145058) bench_console:    -87 dBm ch6  CraneGuy
+I (145063) bench_console:    -88 dBm ch1  NETGEAR24
+I (147712) ble_bms: Battery poll: connecting
+I (147713) NimBLE: GAP procedure initiated: connect; 
+I (147713) NimBLE: peer_addr_type=0 peer_addr=
+I (147714) NimBLE: <mac>
+I (147717) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=256 min_ce_len=0 max_ce_len=0 own_addr_type=0
+I (147730) NimBLE: 
+
+I (148234) NimBLE: GATT procedure initiated: exchange mtu
+
+I (148334) NimBLE: GATT procedure initiated: discover all services
+
+I (148534) NimBLE: GATT procedure initiated: discover all characteristics; 
+I (148534) NimBLE: start_handle=10 end_handle=15
+
+I (148734) NimBLE: GATT procedure initiated: discover all descriptors; 
+I (148734) NimBLE: chr_val_handle=14 end_handle=15
+
+I (148834) NimBLE: GATT procedure initiated: write; 
+I (148834) NimBLE: att_handle=15 len=2
+
+I (148934) NimBLE: GATT procedure initiated: write; 
+I (148934) NimBLE: att_handle=12 len=5
+
+I (149034) NimBLE: GATT procedure initiated: write; 
+I (149034) NimBLE: att_handle=12 len=5
+
+I (149234) ble_bms: Battery: 78% 13.24 V 0 mA, 11543/14743 cAh, prot 0x0000, fets 3
+I (149234) NimBLE: GATT procedure initiated: write; 
+I (149235) NimBLE: att_handle=12 len=5
+
+I (149384) ble_bms: Battery: 78% 13.24 V 0 mA, 11543/14743 cAh, prot 0x0000, fets 3
+I (149384) NimBLE: GATT procedure initiated: write; 
+I (149385) NimBLE: att_handle=12 len=5
+
+I (149485) NimBLE: GAP procedure initiated: terminate connection; conn_handle=0 hci_reason=19
+
+I (149486) NimBLE: GAP procedure initiated: discovery; 
+I (149487) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (149495) NimBLE: duration=forever
+I (149498) NimBLE: 
+

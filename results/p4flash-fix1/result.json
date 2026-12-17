@@ -1,12 +1,46 @@
 {
  "id": "p4flash-fix1",
- "status": "running",
- "since": "2026-12-17T07:56:08Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T07:56:09Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.identify",
+   "started": "2026-12-17T07:56:09Z",
+   "ended": "2026-12-17T07:56:11Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "esp32.flash",
+   "started": "2026-12-17T07:56:11Z",
+   "ended": "2026-12-17T07:56:36Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "esp32.console",
+   "started": "2026-12-17T07:56:36Z",
+   "ended": "2026-12-17T07:57:37Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "esp32.console",
+   "started": "2026-12-17T07:57:37Z",
+   "ended": "2026-12-17T07:59:08Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "ended": "2026-12-17T07:59:08Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2f82a22a00f1d505516bfd99962d344e0e46ed11",
   "path": "jobs/p4flash-fix1"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T07:56:08Z"
+ "updated": "2026-12-17T07:59:08Z"
 }
