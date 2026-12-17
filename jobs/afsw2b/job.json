@@ -1,0 +1,273 @@
+{
+ "id": "afsw2b",
+ "who": "pigalarm",
+ "freq_mhz": 440.85,
+ "minutes": 14,
+ "sources_commit": "046514efcbb6a4aed1068b299cd1d7e39d93342e",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "afsoft",
+    "AFS_HZ=440850000",
+    "RUN_S=175"
+   ],
+   "seconds": 240,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)afs start",
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 6
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_1200.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-36",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_1200.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-39",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_1200.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-42",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_1200.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_1200.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-48",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_1200.wav",
+    "--hz",
+    "440851000",
+    "--gain",
+    "-42",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "afs end",
+   "seconds": 200
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "afsoft",
+    "AFS_HZ=440850000",
+    "AFS_BAUD=300",
+    "RUN_S=185"
+   ],
+   "seconds": 250,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)afs start.*afs start",
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 6
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_300.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-39",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_300.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-42",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_300.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-45",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_300.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-48",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:k2_300.wav",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-51",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)afs end.*afs end",
+   "seconds": 220
+  }
+ ]
+}
