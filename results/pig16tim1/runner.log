@@ -1,0 +1,32 @@
+2026-12-17T12:40:11Z job pig16tim1 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc at 6eb9b005e7ccd97e51d732c18077d878035c8927, module sources /home/baitisj/blowfang-work/worktrees/src-cb5c1db23652 at cb5c1db23652310628451d3d202c26735b5b4616
+2026-12-17T12:40:11Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-cb5c1db23652/c/k6/mod/pig16rx.c -D PIG_HZ=440850000 -D RUN_S=95 -D PIG_TIM=1 --log /home/baitisj/blowfang-work/runs/queue/pig16tim1/k6mod.log --seconds 160
+2026-12-17T12:40:13Z step 1 (mod.run) rc=0
+2026-12-17T12:40:13Z seen /(?s)pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pig16tim1/k6mod.log
+2026-12-17T12:40:13Z step 2 (wait) rc=0
+2026-12-17T12:40:16Z step 3 (wait) rc=0
+2026-12-17T12:40:16Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16tim1/f16_noid.wav --hz 440850000 --gain -40 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send f16_noid.wav: 68.3 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 12:40:17Z
+end 12:41:25Z: 68.3 s of signal in 68.2 s (kept up)
+2026-12-17T12:41:26Z step 4 (pluto) rc=0
+2026-12-17T12:41:48Z seen /(?s)pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16tim1/k6mod.log
+2026-12-17T12:41:48Z step 5 (wait) rc=0
+2026-12-17T12:41:48Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-cb5c1db23652/c/k6/mod/pig16rx.c -D PIG_HZ=440850000 -D RUN_S=95 -D PIG_TIM=2 --log /home/baitisj/blowfang-work/runs/queue/pig16tim1/k6mod.log --seconds 160
+2026-12-17T12:41:50Z step 6 (mod.run) rc=0
+2026-12-17T12:41:50Z seen /(?s)pig16 start.*pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pig16tim1/k6mod.log
+2026-12-17T12:41:50Z step 7 (wait) rc=0
+2026-12-17T12:41:53Z step 8 (wait) rc=0
+2026-12-17T12:41:53Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16tim1/f16_noid.wav --hz 440850000 --gain -40 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc/tools/pluto_bench.py:486: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.900 of full scale -> 3000 Hz before pre-emphasis
+send f16_noid.wav: 68.3 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 12:41:54Z
+end 12:43:02Z: 68.3 s of signal in 68.2 s (kept up)
+2026-12-17T12:43:02Z step 9 (pluto) rc=0
+2026-12-17T12:43:24Z seen /(?s)pig16 end.*pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16tim1/k6mod.log
+2026-12-17T12:43:24Z step 10 (wait) rc=0
+2026-12-17T12:43:25Z job pig16tim1 done

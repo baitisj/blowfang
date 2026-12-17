@@ -1,12 +1,97 @@
 {
  "id": "pig16tim1",
- "status": "running",
- "since": "2026-12-17T12:40:03Z",
+ "who": "pigalarm",
+ "started": "2026-12-17T12:40:11Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-17T12:40:11Z",
+   "ended": "2026-12-17T12:40:13Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-17T12:40:13Z",
+   "ended": "2026-12-17T12:40:13Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-17T12:40:13Z",
+   "ended": "2026-12-17T12:40:16Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-17T12:40:16Z",
+   "ended": "2026-12-17T12:41:26Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-17T12:41:26Z",
+   "ended": "2026-12-17T12:41:48Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mod.run",
+   "started": "2026-12-17T12:41:48Z",
+   "ended": "2026-12-17T12:41:50Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-17T12:41:50Z",
+   "ended": "2026-12-17T12:41:50Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-17T12:41:50Z",
+   "ended": "2026-12-17T12:41:53Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-17T12:41:53Z",
+   "ended": "2026-12-17T12:43:02Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-17T12:43:02Z",
+   "ended": "2026-12-17T12:43:24Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-6eb9b005e7cc",
+ "head": "6eb9b005e7ccd97e51d732c18077d878035c8927",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-cb5c1db23652",
+ "sources_head": "cb5c1db23652310628451d3d202c26735b5b4616",
+ "ended": "2026-12-17T12:43:25Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ec63a1fb47c001da283e72cbae6e796c1f5a3cf0",
   "path": "jobs/pig16tim1"
  },
  "runner_commit": "6eb9b005e7ccd97e51d732c18077d878035c8927",
- "updated": "2026-12-17T12:40:03Z"
+ "updated": "2026-12-17T12:43:37Z"
 }
