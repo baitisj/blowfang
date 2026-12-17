@@ -312,3 +312,36 @@ every M-FSK and code rate tried at 4.0 s of data landed between 35.5 and 38.7 dB
 `fast`'s symbols (n = 160, 4.8 s with the syncs): the real decoder's 50% point is about 37 dB-Hz,
 against 41.5 for PIGAFSK2 at 300 baud (2.8 s) and about 35 for slow (19.2 s). The Mini's
 `pig16tx.c` and the K6's `pig16rx.c` take `-D PIG_N=160`.
+
+### Bench: the quick profile, the IF filter and PIGAFSK2 (2026-12-17)
+
+The K6 ran the watchdog image (a module quiet for 13 s is reset). Pluto -> K6, one module run a
+filter, 6 packets a level (3 for the slow ones). Pluto gain is relative; on 70 cm that day the
+K6's RSSI was about gain - 64 dBm, on 145.750 about gain - 48 dBm.
+
+| job | band | mode | filter | decoded |
+|---|---|---|---|---|
+| `pig16bw1` | 70 cm | slow (19.2 s) | 12.5 kHz | 3/3 at -46 and -50, 0/3 at -54 |
+| `pig16tim2c` | 70 cm | slow | 25 kHz | the same |
+| `pig16quick2` + `3` | 70 cm | quick (4.8 s) | 12.5 kHz | 6/6 at -45, -46, -47, -48 (both runs), 0/6 at -49 |
+| `pig16quick2` | 70 cm | quick | 25 kHz | 3, 0, 0, 5, 0 of 6 at -45..-49 |
+| `pig16quick3` | 70 cm | quick | 25 kHz | 0, 0, 0, 2, 0 of 6 at -45..-49 |
+| `pig16chainq1b` | 2 m | quick | 12.5 kHz | 6/6 at -30, -33, -36, -39, 0/6 at -42 |
+| `pig16chainq1b` | 2 m | quick | 25 kHz | 6/6 at -30, -33, -36, 0/6 at -39 and -42 |
+| `afsw3` | 70 cm | PIGAFSK2 1200 (0.7 s) | 25 kHz | 7/8 at -36, 7/9 at -39, 0 at -42 |
+| `afsw3` | 70 cm | PIGAFSK2 300 (2.8 s) | 25 kHz | 1/5 at -39, 3/5 at -42, 0 below |
+
+- **Quick sits about 9 dB under PIGAFSK2 at 1200 baud** and a few dB above slow, as the model said.
+  On 2 m it decoded to about -87 dBm, the K6's 2 m noise floor.
+- **The 12.5 kHz filter is the default now** (`pig16rx.c`, `-D RX_WIDE=1` for the wide one). Slow
+  did not care; quick lost most packets with the wide filter, even strong ones, which is more than
+  the model's 3.6 dB of noise (a guess: PA11's 7.4 kHz sampling folds the wide filter's extra
+  discriminator noise into the tones).
+- **Through the repeater** (`pig16chainq1b`): the Mini's quick sender (`-D PIG_N=160
+  -D PIG_PACKETS=3`, lowest step) -> repeater -> K6 on 145.750 decoded 3/3 with either filter
+  (and the Pluto beside it 3/3): the narrow filter takes the relayed deviation cleanly.
+- **PIGAFSK2 at 300 baud fails on strong signals**: its syncs match (63-64 of 64 bits) and the
+  packets still fail, with or without the `afs hb` lines (`afsw2d`, `afsw3`). A 2.8 s packet is
+  four times as long as a 1200 baud one, so something periodic in the receiver slips its bit
+  clock (afsoft samples on the busy loop; pig16rx follows TIM6 through pauses). Not fixed.
+- In every pig16 run the first try of a send is a failed sync before the first packet: harmless.
