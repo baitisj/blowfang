@@ -268,7 +268,18 @@ int k6_main(const k6_api_t *api) {
   uint8_t *a = (uint8_t *)api->scratch(&room), *b = (uint8_t *)(((uint32_t)a + 3u) & ~3u);
   uint8_t hdr[32];
   int r = ph_check(api, CALL_SLOT, room - (uint32_t)(b - a), hdr);
+#ifdef CALL_V2
+  uint8_t keep[PH_KEEP], fl = 0, fl2 = 0;
+  uint32_t i;
+  int r2;
+  for (i = 0; i < PH_KEEP; i++) keep[i] = 0;
+  if (r <= 0) return r;
+  r = ph_call(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, PH_WHY_TICK, 0, 0, -120, keep, &fl);
+  r2 = ph_call(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, PH_WHY_PACKET, pay, 9, -97, keep, &fl2);
+  return r * 1000 + r2 * 100 + fl * 10 + fl2 + (keep[0] == 2 ? 10000 : 0);
+#else
   return r <= 0 ? r : ph_go(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, pay, 9, -97);
+#endif
 }
 '''
 
@@ -283,7 +294,7 @@ def stub_image(name=None, lz4=False, slot=HOOK_SLOT):
     return k6mod.image(bytes(code), entry, 7, bytes(16), level=5, lib=slot, lz4=lz4)
 
 
-def run_hook(tmp_path, img=None, slot=HOOK_SLOT, spare=12288, level=7, keys=((0, 10 ** 12),)):
+def run_hook(tmp_path, img=None, slot=HOOK_SLOT, spare=12288, level=7, keys=((0, 10 ** 12),), defs=()):
     from test_k6_i2s import FL_LO
     src = tmp_path / "caller.c"
     src.write_text(CALLER)
@@ -292,7 +303,7 @@ def run_hook(tmp_path, img=None, slot=HOOK_SLOT, spare=12288, level=7, keys=((0,
         at = 0x110000 + slot * 0x4000 - FL_LO
         mem[at:at + len(img)] = img
     code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6"),
-                                                         f"-DCALL_SLOT={HOOK_SLOT}"])
+                                                         f"-DCALL_SLOT={HOOK_SLOT}", *defs])
     led = []
     ret, said, _, _ = run_k6({}, src=str(src), code=code, level=level, spare=spare, scratch_at=0x10000,
                              flash={"mem": mem}, keys=keys, led=led, count=50_000_000)
@@ -303,11 +314,12 @@ def run_hook(tmp_path, img=None, slot=HOOK_SLOT, spare=12288, level=7, keys=((0,
 def test_the_hook_runs_the_alarm_in_the_receivers_ram(tmp_path):
     ret, said = run_hook(tmp_path, stub_image(), level=5)
     assert ret == 0, said
-    assert said[0].startswith("pigalarm got snr=9 rssi=-97 room="), said
-    assert said[1] == "pigalarm pay=AG7EW PIG TEST", said
-    room = int(said[0].split("room=")[1].split()[0])
+    assert said[0] == "pigalarm calls=1", said
+    assert said[1].startswith("pigalarm got snr=9 rssi=-97 room="), said
+    assert said[2] == "pigalarm pay=AG7EW PIG TEST", said
+    room = int(said[1].split("room=")[1].split()[0])
     code = len(k6mod.build(STUB)[0])
-    assert 12288 - 48 - code - 8 <= room <= 12288 - 48 - code, (room, code)
+    assert 12288 - 48 - 32 - code - 8 <= room <= 12288 - 48 - 32 - code, (room, code)
     assert said[-1] == "pigalarm back ret=0"
 
 
@@ -337,12 +349,14 @@ def test_the_stub_alone_says_so():
 
 
 def test_the_alarm_receiver_leaves_the_alarm_room():
-    """pig16alrx.c (-Oz, the hook in): PigAlarm's alarm (about 8,900 B of code) and its work space
-    share what the receiver leaves of the 16,688-byte block"""
+    """pig16alrx.c (-Oz, the hook in): PigAlarm's alarm (c/k6/mod/pigalarm.c, its code and 704 B
+    of work space) fits what the receiver leaves of the 16,688-byte block, after the hand-off
+    block and the keep area, with 512 B to spare"""
     code = k6mod.build(ALRX)[0]
     left = k6mod.ARENA_BYTES_16 - 16 - len(code) - 8 - 3
     assert k6mod.module_name(code) == "PIG ALARM RX"
-    assert left >= 48 + 256 + 9000, (len(code), left)
+    alarm = k6mod.build(os.path.join(ROOT, "c", "k6", "mod", "pigalarm.c"))[0]
+    assert left >= 48 + 32 + 704 + ((len(alarm) + 7) & ~7) + 512, (len(code), len(alarm), left)
 
 
 @need_clang
@@ -356,3 +370,14 @@ def test_the_alarm_receiver_tunes_listens_and_stops_on_a_key():
                                      count=400_000_000, tune=lambda hz, wide, us: None)
     assert said[0] == "pig16 start hz=145750000 n=160 sel=1 bw=12.5", said[:2]
     assert ret == 0 and said[-1] == "pig16 end ok=0 tries=0"
+
+
+@need_clang
+def test_the_hook_ticks_keeps_the_alarms_bytes_and_reads_its_flags(tmp_path):
+    """version 2 (PigAlarm's asks, 2026-12-18): a tick (no packet) and then a packet; the keep area
+    carries the stub's call count from one call to the next, and its PH_KEEP_SCREEN comes back"""
+    ret, said = run_hook(tmp_path, stub_image(), level=5, defs=["-DCALL_V2"])
+    assert said[0] == "pigalarm tick calls=1 rssi=-120", said
+    assert said[1] == "pigalarm calls=2", said
+    assert said[-1] == "pigalarm back ret=0"
+    assert ret == 10000 + 1 * 10 + 1, ret

@@ -3,9 +3,12 @@
    by pig16alrx.c inside its own RAM on each good packet. It says what it was handed, shows it,
    lights the LED, and returns after STUB_S seconds or a key (EXIT: 1, which stops the receiver;
    any other key: 0, listen again):
+     pigalarm calls=1                     (the calls so far: its keep area, pig16hook.h v2)
      pigalarm got snr=9 rssi=-97 room=2508
      pigalarm pay=AG7EW PIG TEST
      pigalarm back ret=0
+   On the receiver's tick (no packet) it says "pigalarm tick calls=N rssi=-120" and returns 0.
+   It sets PH_KEEP_SCREEN (-D STUB_KEEP_SCREEN=0: not).
    Run on its own (from the library or the cable) it says "pigalarm alone room=N" and returns 0.
    PigAlarm's real alarm takes its place in the same slot under the same name. Nothing is
    transmitted, the speaker isn't touched. SPDX-License-Identifier: MIT */
@@ -18,11 +21,15 @@ K6_MODULE_NAME(PIG_ALARM_NAME);
 #ifndef STUB_S
 #define STUB_S 5u
 #endif
+#ifndef STUB_KEEP_SCREEN
+#define STUB_KEEP_SCREEN 1      /* ask the receiver to leave this screen up (PH_KEEP_SCREEN) */
+#endif
 
 int k6_main(const k6_api_t *api) {
   uint8_t *work;
   uint32_t room, t0, i;
-  const ph_t *h = ph_get(api, &work, &room);
+  ph_t *h = ph_get(api, &work, &room);
+  uint8_t *keep;
   char line[80], *p;
   int key = 0, ret = 0;
   ui_t u;
@@ -31,6 +38,17 @@ int k6_main(const k6_api_t *api) {
     api->say(line);
     return 0;
   }
+  keep = ph_keep(h);
+  keep[0]++;                                     /* the calls this receiver run: kept for us */
+  if (STUB_KEEP_SCREEN) h->flags = PH_KEEP_SCREEN;
+  if (h->why == PH_WHY_TICK) {
+    p = ui_dec(ui_put(line, "pigalarm tick calls="), keep[0], 0);
+    ui_sdec(ui_put(p, " rssi="), h->rssi_dbm);
+    api->say(line);
+    return 0;
+  }
+  p = ui_dec(ui_put(line, "pigalarm calls="), keep[0], 0);
+  api->say(line);
   p = ui_sdec(ui_put(line, "pigalarm got snr="), h->snr);
   p = ui_sdec(ui_put(p, " rssi="), h->rssi_dbm);
   ui_dec(ui_put(p, " room="), room, 0);

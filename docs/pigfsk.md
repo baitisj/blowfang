@@ -226,6 +226,18 @@ menu. With the receiver at about 7.0 KB, the alarm's code and work space share a
 `pig16alarm_stub.c` stands in for the alarm on the bench (it says what it was handed and returns
 after a few seconds or a key; EXIT stops the receiver).
 
+Version 2 of the hand-off (2026-12-18, PigAlarm's three asks in the handoff doc):
+- **Ticks.** The receiver also calls the alarm with no packet (`why` `PH_WHY_TICK`, `len` 0) every
+  `PIG_ALARM_TICK_S` (60) seconds while no sync is being checked. This runs PigAlarm's heartbeat
+  watch. A tick costs the receiver about a second of listening a minute.
+- **The keep area.** 32 bytes after `ph_t` (`ph_keep`) that the receiver keeps between calls, all
+  0 at its start. The alarm uses them for its counts, its last packet and its heartbeat clock.
+- **Flags.** The alarm sets `PH_KEEP_SCREEN` in its `ph_t` before it returns, and the receiver
+  then draws nothing until its next packet.
+
+An alarm built against version 1 sees a version 2 block as no block at all, so rebuild and
+reinstall slot 25 together with the receiver.
+
 ## The Mini sender: `radios/uv5rmini/mod/pig16tx.c`
 
 A Mini RAM module (`--level 4`) that sends packets on 440.850 with PL 100 Hz: 1 s of PL, the CW
