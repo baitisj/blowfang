@@ -1,12 +1,33 @@
 {
  "id": "mini-p0voiceb",
- "status": "running",
- "since": "2026-12-18T02:00:28Z",
+ "who": "mini-ssb",
+ "started": "2026-12-18T02:00:54Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-18T02:00:54Z",
+   "ended": "2026-12-18T02:01:02Z",
+   "rc": 1,
+   "why": "no BLOWFANG system image answered on that cable"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4880ebdc8eeb",
+ "head": "4880ebdc8eebf8650fa9b4cba1c3b2d2d48ea7f6",
+ "reason": "step 1 (mini.system): no BLOWFANG system image answered on that cable",
+ "ended": "2026-12-18T02:01:02Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no answer to BFID: off, in its update core, or not on a BLOWFANG system image"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "26cb49d9b6485d69d94739f6885824bf95c99a79",
   "path": "jobs/mini-p0voiceb"
  },
  "runner_commit": "f70f9ce89fb793bdc6baf6a6780535fc69e193de",
- "updated": "2026-12-18T02:00:28Z"
+ "updated": "2026-12-18T02:01:28Z"
 }
