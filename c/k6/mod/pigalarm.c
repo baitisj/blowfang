@@ -17,15 +17,23 @@
      BEAT                                 counted, the repeater battery's B= on the small line
    The screen: the counts, a small line, two big lines (a 5x7 font drawn twice its size), the
    directions. Returns 0: the receiver listens again (PA11 is its input and the speaker's PWM,
-   so nothing is heard while this rings; the over's second copy usually lands then).
+   so nothing is heard while this rings), with PH_KEEP_SCREEN set so this screen stays up.
    Run on its own (from the library or the cable) it shows a TEST alarm's screen, rings once
    and returns 0.
 
-   Not here yet (needs the receiver's help; asked of Sotto 2026-12-17): the heartbeat watch (6
-   minutes without a packet: pings; 12: HEARTBEAT?) and dropping the over's second copy when it
-   is heard (each call starts clean: no statics, nothing kept between calls).
-   Lines ("K6 MOD say"): pig rx ALERT q=00 r=-97 w=1 / pig t ALERT TEMP=... / pig alarm ALERT /
-   pig quiet * / pig quiet ALERT ms=12000 [serial | bench] / pig ring CLEAR.
+   Hook version 2 (Sotto, blowfang PR 573, 2026-12-18) gives what this needed:
+     - the over's two copies come as one call (ph_t copies): no second-copy filter here;
+     - the keep area (pk_t, 32 bytes the receiver holds between calls): the counts, the
+       repeater battery's last percent, the last kind shown and the heartbeat's clock;
+     - ticks (PH_WHY_TICK, about once a minute with no packet): the heartbeat watch. With no
+       packet of ours for PIG_BEAT_PING_MS (6 minutes) the radar icon shows and each tick plays a
+       sonar ping with one flash (once a minute: the tick's pace, not the AFSK build's 15 s);
+       at PIG_BEAT_ALARM_MS (12 minutes) the latched HEARTBEAT? alarm (* then #, or PIG QUIET),
+       after which the clock starts again. The next packet of ours clears the icon and shows
+       HEARTBEAT / OK with a purr.
+   Lines ("K6 MOD say"): pig rx ALERT c=2 r=-97 s=7 (copies, RSSI, Es/N0) / pig t ALERT TEMP=... / pig alarm ALERT /
+   pig quiet * / pig quiet ALERT ms=12000 [serial | bench] / pig ring CLEAR / pig beat lost
+   ms=360000 / pig beat ok.
    From the cable (Jeff, 2026-12-18: "a serial message"): while an alarm rings it turns off the
    core's USART1 receive interrupt and reads the cable's bytes itself; the text PIG QUIET
    (PIG_QUIET_WORD) silences it as * then # do ("pig quiet ALERT ms=N serial"), and the
@@ -46,15 +54,10 @@
 #include "wheek.h"
 K6_MODULE_NAME(PIG_ALARM_NAME);
 
-#ifndef PIG_HZ
-#define PIG_HZ 145750000u       /* the cross-band repeater's output, where the receiver listens */
+#ifndef PIG_MHZ
+#define PIG_MHZ "145.750"       /* the cross-band repeater's output, where the receiver listens */
 #endif
 #define PIG_STAY 0
-#define PIG_WATCH 0
-
-#ifndef PIG_DUP_MS
-#define PIG_DUP_MS 30000        /* a packet with the last one's sequence number this soon: a copy */
-#endif
 #ifndef PIG_RING_ALERT
 #define PIG_RING_ALERT "WW_L|WW_L|WW_L"
 #endif
@@ -96,9 +99,6 @@ K6_MODULE_NAME(PIG_ALARM_NAME);
 #ifndef PIG_BEAT_ALARM_MS
 #define PIG_BEAT_ALARM_MS 720000u  /* no heartbeat this long: the HEARTBEAT? alarm */
 #endif
-#ifndef PIG_PING_EVERY_MS
-#define PIG_PING_EVERY_MS 15000u   /* a sonar ping this often while it waits */
-#endif
 #ifndef PIG_RING_NOBEAT
 #define PIG_RING_NOBEAT "P|W_W"
 #endif
@@ -109,7 +109,9 @@ K6_MODULE_NAME(PIG_ALARM_NAME);
 #define PIG_RING_BATT "L_W_W"      /* BATT LOW: the repeater's battery at or under the P4's MIN */
 #endif
 #ifndef PIG_VOLTS
-#define PIG_VOLTS 1                /* BATT by VMIN=: the volts on screen (the armed AFSK build has no room) */
+#define PIG_VOLTS 0                /* 1: BATT by VMIN= shows the volts and VMIN. Off: on 16-FSK the
+                                      line is cut at 30 bytes ("BATT LOW S=95 V=11.60 VMIN=12." of 32),
+                                      so VMIN never comes whole; the volts still show (V=) */
 #endif
 #define PIG_NOBEAT PIG_KINDS       /* the K6's own alarm: no heartbeat (not a packet's kind) */
 #define PIG_BATTOK (PIG_KINDS + 1) /* BATT OK (BATT is BATT LOW): rings once */
@@ -160,15 +162,30 @@ K6_MODULE_NAME(PIG_ALARM_NAME);
 #define BIG_COLS 10                 /* big characters a line: 12 px each (10 + a 2 px gap) */
 #define BM_BYTES (KM_WF_ROWS * 16)
 
+/* what the receiver keeps for this between calls (ph_keep: PH_KEEP bytes, all 0 at its start) */
+typedef struct {
+  uint8_t on;                       /* 1 once the heartbeat's clock runs */
+  uint8_t lost;                     /* no packet of ours for PIG_BEAT_PING_MS: the icon, the pings */
+  uint8_t show;                     /* the last kind shown */
+  uint8_t drawn;                    /* 1 once this has drawn its screen */
+  char batt[4];                     /* the repeater battery's last B= or SOC= (percent), "" before any */
+  uint32_t n_rx, n_rings;           /* the counts on the top line */
+  uint32_t t_beat;                  /* the heartbeat's clock (ms): the last packet of ours, or the
+                                       HEARTBEAT? alarm's silencing */
+  uint32_t t_heard;                 /* the last packet of ours (ms) */
+} pk_t;
+
+typedef char pk_size_check[sizeof(pk_t) <= PH_KEEP ? 1 : -1];
+
 /* the module's state, in the work space the receiver hands over (its stack is about 700 B) */
 typedef struct {
   const k6_api_t *api;
+  pk_t k;                           /* the keep area's copy (back to the receiver at the end) */
   uint8_t in[ML_LEN];
-  uint8_t show, alarm, step, k_last, redraw, way, lost, back, release, has_last, last_seq;
-  uint32_t t_last, n_rx, n_rings, t_hold, t_step, t_beat, t_heard;
+  uint8_t alarm, step, k_last, redraw, copies, back, snr;
+  uint32_t t_hold, t_step;
   uint8_t heard_word;               /* the cable's text so far that matches PIG_QUIET_WORD */
   uint8_t serial;                   /* 1: the last alarm was silenced from the cable */
-  char batt[4];                     /* the repeater battery's last B= or SOC= (percent), "" before any */
   int peak;
   char big[2][BIG_COLS + 1];        /* the screen's two big lines */
   char small[22];                   /* its small line 1 */
@@ -181,12 +198,6 @@ static void wr(uint32_t a, uint32_t v) { *(volatile uint32_t *)a = v; }
 
 static char *put(char *p, const char *s) {
   while (*s) *p++ = *s++;
-  return p;
-}
-
-static char *hex2(char *p, uint32_t v) {
-  *p++ = "0123456789abcdef"[(v >> 4) & 15];
-  *p++ = "0123456789abcdef"[v & 15];
   return p;
 }
 
@@ -339,34 +350,24 @@ static void big_line(uint8_t *bm, int y0, const char *s) {
   }
 }
 
-/* PIG_HZ as "145.750" */
-static char *mhz(char *p) {
-  p = dec(p, PIG_HZ / 1000000u);
-  *p++ = '.';
-  *p++ = (char)('0' + PIG_HZ / 100000u % 10u);
-  *p++ = (char)('0' + PIG_HZ / 10000u % 10u);
-  *p++ = (char)('0' + PIG_HZ / 1000u % 10u);
-  return p;
-}
-
 static void screen(pig_t *c) {
   const k6_api_t *api = c->api;
   char *p;
   unsigned i;
   c->redraw = 0;
   if (api->level < 6) return;
+  c->k.drawn = 1;
   /* the top line: the counts in decimal, always in view (Jeff, 2026-12-15: a field test's tally
      must be readable off the screen afterwards) */
-  p = dec(put(c->ln, "PIG RX "), c->n_rx);
-  p = dec(put(p, "  RINGS "), c->n_rings);
+  p = dec(put(c->ln, "PIG RX "), c->k.n_rx);
+  p = dec(put(p, "  RINGS "), c->k.n_rings);
   *p = 0;
   api->lcd_text(0, c->ln);
   api->lcd_text(1, c->small);
   for (i = 0; i < BM_BYTES; i++) c->bm[i] = 0;
   big_line(c->bm, 0, c->big[0]);
   big_line(c->bm, 15, c->big[1]);
-#if PIG_WATCH
-  if (c->lost) {                    /* the radar icon, 14 x 14 at the top right (x 112) */
+  if (c->k.lost) {                    /* the radar icon, 14 x 14 at the top right (x 112) */
     static const uint16_t RADAR[14] = {0x00C0, 0x0738, 0x0C0C, 0x1816, 0x1022, 0x1042, 0x20C1,
                                        0x20C1, 0x1302, 0x1302, 0x1806, 0x0C0C, 0x0738, 0x00C0};
     for (i = 0; i < 14; i++) {
@@ -375,7 +376,6 @@ static void screen(pig_t *c) {
       c->bm[i * 16 + 15] |= (uint8_t)v;
     }
   }
-#endif
   api->lcd_wf(c->bm, KM_WF_ROWS, 0);
   api->lcd_text(5, !c->alarm ? (PIG_STAY ? "MENU TWICE: MODULES" : "HOLD A KEY: END") : c->step ? "NOW HOLD # FOR 3S" : "HOLD * 3S, THEN # 3S");
   api->lcd_flush();
@@ -390,7 +390,7 @@ static void show(pig_t *c, int kind) {
   const char *b0, *b1 = "";
   if (pig_field(s, n, "U=", v, (int)sizeof v) == 1) u = v[0];
   has_t = pig_field(s, n, "TEMP=", v, (int)sizeof v) > 0 && pig_centi(v, &t);
-  c->show = (uint8_t)kind;
+  c->k.show = (uint8_t)kind;
   b0 = kind == PIG_ALERT ? "TOO COLD" : kind == PIG_TEST ? "TEST" : kind == PIG_FAULT ? "SENSOR"
      : kind == PIG_CLEAR ? "TEMP OK" : kind == PIG_BEAT ? "HEARTBEAT"
      : kind == PIG_BATT || kind == PIG_BATTOK ? "BATTERY" : "BT LINK";
@@ -406,7 +406,7 @@ static void show(pig_t *c, int kind) {
   if (kind == PIG_BATT || kind == PIG_BATTOK) {   /* BATTERY / 9%, OK 16%; by volts 11.60V, OK 13.20V */
     if (kind == PIG_BATTOK) p = put(p, "OK ");
     if (vmin) p = put(put(p, v), "V");
-    else p = c->batt[0] ? put(put(p, c->batt), "%") : put(p, "--");
+    else p = c->k.batt[0] ? put(put(p, c->k.batt), "%") : put(p, "--");
   } else if (*b1) p = put(p, b1);
   else if (has_t) p = pig_temp_text(p, t, u, '`');
   else p = put(p, "--");
@@ -415,12 +415,12 @@ static void show(pig_t *c, int kind) {
   p = c->small;
   if (vmin) {                       /* VMIN 12.00V  95% */
     p = put(put(put(p, "VMIN "), w), "V");
-    if (c->batt[0]) p = put(put(put(p, "  "), c->batt), "%");
+    if (c->k.batt[0]) p = put(put(put(p, "  "), c->k.batt), "%");
   } else if (kind == PIG_BATT || kind == PIG_BATTOK) {   /* MIN 10%  12.85V */
     if (pig_field(s, n, "MIN=", v, 4) > 0) p = put(put(put(p, "MIN "), v), "%  ");
     if (pig_field(s, n, "V=", v, 7) > 0) p = put(put(p, v), "V");
-  } else if (kind == PIG_BEAT && c->batt[0])
-    p = put(put(put(p, "BATTERY "), c->batt), "%");
+  } else if (kind == PIG_BEAT && c->k.batt[0])
+    p = put(put(put(p, "BATTERY "), c->k.batt), "%");
   else if (kind == PIG_ALERT && pig_field(s, n, "THRESH=", v, (int)sizeof v) > 0 && pig_centi(v, &th))
     p = pig_temp_text(put(p, "LIMIT "), th, u, ' ');
   else if (kind == PIG_LOST && has_t)
@@ -428,7 +428,7 @@ static void show(pig_t *c, int kind) {
   else if (kind == PIG_LOST)
     p = put(p, "NO P4 FOR 2 MIN");
   else
-    p = mhz(put(p, "ON "));
+    p = put(p, "ON " PIG_MHZ);
   *p = 0;
 }
 /* ---- the ring: wheeks on the speaker, the flashlight strobing ---- */
@@ -521,8 +521,6 @@ static int ring_block(ring_t *r) {
   return r->cut;
 }
 
-static int heard(pig_t *c);
-
 static void ring_call(ring_t *r, int call) {
   wk_t w;
   w.noise = 0;
@@ -533,18 +531,13 @@ static void ring_call(ring_t *r, int call) {
   }
 }
 
-/* a pause; in an alarm, where a packet heard is taken and the screen drawn (lcd_flush stops the
-   samples for 20-40 ms, which a pause doesn't mind) */
+/* a pause; in an alarm, where the screen is drawn (lcd_flush stops the samples for 20-40 ms,
+   which a pause doesn't mind) */
 static void ring_pause(ring_t *r, uint32_t ms) {
   pig_t *c = r->c;
   while (ms-- && !r->cut) {
     for (int k = 0; k < WK_BLK; k++) out(MID);
     ring_block(r);
-    if (r->alarm && c->way) {
-      int kind = heard(c);
-      if (latched(kind)) c->alarm = (uint8_t)kind;   /* the newest alarm rings */
-      if (kind) c->redraw = 1;
-    }
     if (r->alarm && c->redraw) screen(c);
   }
 }
@@ -597,7 +590,7 @@ static void alarm(pig_t *c, int kind) {
   uint32_t t0 = api->ms(), cr1;
   int light = -1;
   char *p;
-  c->alarm = (uint8_t)kind, c->step = 0, c->k_last = 0xFF, c->way = 0, c->peak = -160;
+  c->alarm = (uint8_t)kind, c->step = 0, c->k_last = 0xFF;
   p = put(put(c->ln, "pig alarm "), kword(kind));
   say(c, p);
   screen(c);
@@ -626,50 +619,39 @@ static void alarm(pig_t *c, int kind) {
   if (!r.cut) p = put(p, " bench");
   else if (c->serial) p = put(p, " serial");
   say(c, p);
-  c->alarm = 0, c->step = 0, c->release = 1;
-  c->n_rings++;
+  c->alarm = 0, c->step = 0;
+  c->k.n_rings++;
   *put(c->small, "SILENCED") = 0;
   screen(c);
 }
 
-/* ---- a packet heard (c->in, c->way, c->peak): its kind, PIG_NONE when it is not one to show
-   (another packet, an over's second copy) ---- */
+/* ---- a packet heard (c->in, c->copies, c->peak): its kind, PIG_NONE when it is not one to show
+   (another packet, an ordinary heartbeat) ---- */
 static int heard(pig_t *c) {
   const k6_api_t *api = c->api;
-  int n = c->in[3], kind = c->in[1] == ML_DATA ? pig_parse(c->in + 4, n) : PIG_NONE, i, way = c->way;
+  int n = c->in[3], kind = pig_parse(c->in + 4, n), i;
   int dbm = c->peak;
   uint32_t now = api->ms();
   char *p;
-  c->way = 0, c->peak = -160;
   if (kind) {                       /* any packet of ours: a heartbeat */
-    c->t_beat = c->t_heard = now;
-    if (c->lost) {
-      c->lost = 0, c->back = 1, c->redraw = 1;
+    c->k.t_beat = c->k.t_heard = now;
+    if (c->k.lost) {
+      c->k.lost = 0, c->back = 1, c->redraw = 1;
       say(c, put(c->ln, "pig beat ok"));
     }
   }
   if (!kind) {
-    p = put(c->ln, "pig other ");
-    *p++ = c->in[1] == ML_ECHO ? 'E' : c->in[1] == ML_DATA ? 'D' : '?';
-    p = hex2(put(p, " q="), c->in[2]);
-    p = hex2(put(p, " n="), (uint32_t)n);
+    p = dec(put(c->ln, "pig other n="), (uint32_t)n);
     say(c, p);
     return PIG_NONE;
   }
-  if (c->has_last && c->in[2] == c->last_seq && now - c->t_last < PIG_DUP_MS) {
-    p = hex2(put(c->ln, "pig dup q="), c->in[2]);
-    say(c, p);
-    return PIG_NONE;
-  }
-  c->has_last = 1, c->last_seq = c->in[2], c->t_last = now;
-  c->n_rx++;
+  c->k.n_rx++;
   p = put(put(c->ln, "pig rx "), pig_word(kind));
-  p = hex2(put(p, " q="), c->in[2]);
+  p = dec(put(p, " c="), c->copies);  /* the over's copies the receiver heard */
   p = put(p, " r=");
   if (dbm < 0) *p++ = '-', dbm = -dbm;
   p = dec(p, (uint32_t)dbm);
-  p = put(p, " w=");
-  *p++ = (char)('0' + way);
+  p = dec(put(p, " s="), c->snr);    /* Es/N0, dB */
   say(c, p);
   p = put(c->ln, "pig t ");
   for (i = PIG_TAG_LEN; i < n && i < PIG_TAG_LEN + 50; i++) *p++ = (char)c->in[4 + i];
@@ -679,12 +661,12 @@ static int heard(pig_t *c) {
     char v[4];
     int m = n - PIG_TAG_LEN;
     if (pig_field(s, m, kind == PIG_BATT ? "SOC=" : "B=", v, (int)sizeof v) >= 0)
-      *put(c->batt, v[0] >= '0' && v[0] <= '9' ? v : "") = 0;   /* NA: not known */
+      *put(c->k.batt, v[0] >= '0' && v[0] <= '9' ? v : "") = 0;   /* NA: not known */
     if (kind == PIG_BATT && m > 6 && s[5] == 'O' && s[6] == 'K') kind = PIG_BATTOK;
   }
   if (kind == PIG_BEAT && !c->back) {   /* an ordinary heartbeat: counted, the screen kept */
     p = c->small;
-    p = c->batt[0] ? put(put(put(p, "BATTERY "), c->batt), "%") : put(p, "HEARTBEAT OK");
+    p = c->k.batt[0] ? put(put(put(p, "BATTERY "), c->k.batt), "%") : put(p, "HEARTBEAT OK");
     *p = 0;
     c->redraw = 1;
     return PIG_NONE;
@@ -702,23 +684,67 @@ static int heard(pig_t *c) {
 }
 
 
+/* the screen while no heartbeat comes: NO BEAT (or HEARTBEAT?) and the minutes since the last */
+static void beat_show(pig_t *c, uint32_t now, int alarm_now) {
+  uint32_t ms = now - c->k.t_heard, min = 0;
+  char *p;
+  while (ms >= 60000u) {
+    ms -= 60000u, min++;
+    __asm__("" : "+r"(ms));        /* keeps clang from making this a divide (no libgcc here) */
+  }
+  *put(c->big[0], alarm_now ? "HEARTBEAT?" : "NO BEAT") = 0;
+  *put(dec(c->big[1], min), " MIN") = 0;
+  p = put(c->small, "LAST ");
+  p = put(p, c->k.show ? kword(c->k.show) : "NONE");
+  if (c->k.batt[0]) p = put(put(put(p, " B="), c->k.batt), "%");   /* the repeater battery, as last heard */
+  *p = 0;
+}
+
+/* a tick (no packet): the heartbeat's clock. From PIG_BEAT_PING_MS the icon and a ping each
+   tick, at PIG_BEAT_ALARM_MS the HEARTBEAT? alarm (then the clock starts again) */
+static void beat_watch(pig_t *c) {
+  const k6_api_t *api = c->api;
+  uint32_t now = api->ms(), el = now - c->k.t_beat;
+  char *p;
+  if (el < PIG_BEAT_PING_MS) return;
+  if (!c->k.lost) {
+    c->k.lost = 1;
+    p = dec(put(c->ln, "pig beat lost ms="), el);
+    say(c, p);
+  }
+  if (el >= PIG_BEAT_ALARM_MS) {
+    beat_show(c, now, 1);
+    alarm(c, PIG_NOBEAT);
+    c->k.t_beat = api->ms();        /* silenced: the clock starts again */
+    beat_show(c, c->k.t_beat, 0);
+    screen(c);
+    return;
+  }
+  beat_show(c, now, 0);
+  screen(c);
+  ring_once(c, PIG_NONE);
+}
+
 /* the receiver's packet (30 bytes, its short form) as the link packet heard() reads: c->in */
-static void take(pig_t *c, const ph_t *h) {
-  int n = pig_long(h->pay, PH_PAYLOAD, c->in + 4);
-  c->in[1] = ML_DATA;
-  c->in[2] = 0;                     /* (16-FSK has no sequence number: each call starts clean) */
+static void take(pig_t *c, const uint8_t *pay, int rssi_dbm, int snr, int copies) {
+  int n = pig_long(pay, PH_PAYLOAD, c->in + 4);
   c->in[3] = (uint8_t)n;
-  c->way = 1;
-  c->peak = h->rssi_dbm;
+  c->copies = (uint8_t)copies;
+  c->snr = (uint8_t)(snr < 0 ? 0 : snr);
+  c->peak = rssi_dbm;
+}
+
+static void copy(uint8_t *d, const uint8_t *s, uint32_t n) {
+  while (n--) *d++ = *s++;
 }
 
 int k6_main(const k6_api_t *api) {
+  static const uint8_t test[PH_PAYLOAD] = "TEST T=21.50 U=F";
   uint8_t *work, *z;
   uint32_t room = 0, i;
-  const ph_t *h = ph_get(api, &work, &room);
+  ph_t *h = ph_get(api, &work, &room);
   pig_t *c = (pig_t *)(((uint32_t)work + 3u) & ~3u);
   int kind;
-  char *p;
   if (room < sizeof *c + 4u) {
     api->say("pig: work space too small");
     return 0;
@@ -730,27 +756,27 @@ int k6_main(const k6_api_t *api) {
   z = (uint8_t *)c;
   for (i = 0; i < sizeof *c; i++) z[i] = 0;
   c->api = api;
-  c->peak = -160;
-  if (h) {
-    take(c, h);
-    p = dec(put(c->ln, "pig snr="), (uint32_t)(h->snr < 0 ? 0 : h->snr));
-    say(c, p);
-  } else {                          /* on its own: a TEST, to see the screen and hear it */
-    static const uint8_t test[] = "TEST T=21.50 U=F";
-    ph_t t;
-    for (i = 0; i < PH_PAYLOAD; i++) t.pay[i] = i < sizeof test - 1u ? test[i] : ' ';
-    t.rssi_dbm = -160;
-    take(c, &t);
+  if (h) copy((uint8_t *)&c->k, ph_keep(h), sizeof c->k);
+  if (!c->k.on) c->k.on = 1, c->k.t_beat = c->k.t_heard = api->ms();   /* the clock starts */
+  if (h && h->why == PH_WHY_TICK) {
+    beat_watch(c);
+  } else {
+    if (h) take(c, h->pay, h->rssi_dbm, h->snr, h->copies);
+    else take(c, test, -160, 0, 1); /* on its own: a TEST, to see the screen and hear it */
+    kind = heard(c);
+    if (latched(kind) && h) {
+      alarm(c, kind);
+    } else if (kind) {
+      c->k.n_rings++;               /* (counted first: this screen stays up after) */
+      screen(c);
+      ring_once(c, kind);
+    } else if (c->redraw) {
+      screen(c);
+    }
   }
-  kind = heard(c);
-  if (latched(kind) && h) {
-    alarm(c, kind);
-  } else if (kind) {
-    screen(c);
-    ring_once(c, kind);
-    c->n_rings++;
-  } else if (c->redraw) {
-    screen(c);
+  if (h) {
+    if (c->k.drawn) h->flags |= PH_KEEP_SCREEN;   /* this screen stays up till the next packet */
+    copy(ph_keep(h), (const uint8_t *)&c->k, sizeof c->k);
   }
   return 0;
 }

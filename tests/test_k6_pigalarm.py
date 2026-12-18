@@ -2,7 +2,8 @@
 (c/k6/mod/pig16hook.h, pig16alrx.c): kept unpacked in library slot 25 under the name PIGALARM, read
 into the caller's RAM and handed one decoded 30-byte packet, on an emulated Cortex-M0 with
 TIM1 (the speaker's PWM), the amplifier and flashlight on GPIOB, the backlight and the keypad
-matrix modelled as PigAlarm's own K6 tests have them:
+matrix modelled as PigAlarm's own K6 tests have them. The receiver's side is pig16hook.h's
+version 2 (PR 573): an over's copies in one call, the keep area held between calls, ticks:
 
   - the over's short line (c/common/pigmsg.h pig_short: T= H= S= M=, no "PIG " tag) comes back
     in the long form PigAlarm's K6 always read (pig_long), and the same short/long pair round
@@ -10,13 +11,18 @@ matrix modelled as PigAlarm's own K6 tests have them:
   - an ALERT latches: the speaker rings past any time limit until * is held 3 s and then # 3 s,
     and then the alarm returns 0 so the receiver listens again;
   - a CLEAR rings once and returns 0 at once;
+  - the keep area carries the counts from one call to the next, and the alarm asks the receiver
+    to keep its screen up (PH_KEEP_SCREEN);
+  - ticks with no packet: past PIG_BEAT_PING_MS the radar and a ping each tick, at
+    PIG_BEAT_ALARM_MS the latched HEARTBEAT? alarm; the next packet brings HEARTBEAT OK;
   - with -D PIG_BENCH_QUIET_S an alarm stops by itself (bench runs with nobody at the radio);
   - the text PIG QUIET on the cable (USART1) silences a latched alarm (Jeff, 2026-12-18: "a
     serial message"), and the core's receive interrupt is back on after; other text, stray
     bytes and a word cut short do not;
   - a latched alarm with nobody at the radio keeps the watchdog fed: never 13 s without a base
     API call other than ms, ticks, delay_us and clock_get (docs/watchdog.md);
-  - the alarm's code and its work space fit what pig16alrx.c leaves of the 16,688-byte block;
+  - the alarm's code and its work space fit what pig16alrx.c leaves of the 16,688-byte block
+    (after ph_t and the keep area);
   - nothing is ever transmitted.
 SPDX-License-Identifier: MIT"""
 import os
@@ -46,19 +52,34 @@ BYTE_US = 87                                     # a byte at 115200 8N1
 SPK, LIGHT, BACKLIGHT = 1 << 2, 1 << 7, 1 << 7
 ROW = {"*": 1 << 10, "#": 1 << 0, "M": 1 << 11}  # the keypad rows of * (PB10), # (PB0), MENU (PB11)
 
-# the receiver's side of the hand-off, as pig16alrx.c does it: check slot 25, then run it with
-# one packet (PAY, padded with spaces to 30 bytes as the Mini sends it)
+# the receiver's side of the hand-off, as pig16rx.c does it (hook version 2): for each step of
+# SEQ wait wait_s, check slot 25, then call it with a packet (copies heard, its 30 bytes padded
+# with spaces as the Mini sends it) or a tick (copies 0), the keep area held between calls
 CALLER = r'''
 #define K6_MODULE_LEVEL 5
 #include "k6_mod.h"
 #include "mod/pig16hook.h"
+typedef struct {
+  uint32_t wait_s, copies;
+  uint8_t pay[PH_PAYLOAD];
+} step_t;
 int k6_main(const k6_api_t *api) {
-  static const uint8_t pay[30] = PAY;
-  uint32_t room = 0;
+  static const step_t seq[] = SEQ;
+  uint32_t room = 0, i, j;
   uint8_t *a = (uint8_t *)api->scratch(&room), *b = (uint8_t *)(((uint32_t)a + 3u) & ~3u);
-  uint8_t hdr[32];
-  int r = ph_check(api, CALL_SLOT, room - (uint32_t)(b - a), hdr);
-  return r <= 0 ? r : ph_go(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, pay, 7, -95);
+  uint8_t hdr[32], keep[PH_KEEP], fl;
+  int r = 0;
+  for (j = 0; j < PH_KEEP; j++) keep[j] = 0;
+  for (i = 0; i < sizeof seq / sizeof seq[0]; i++) {
+    for (j = 0; j < seq[i].wait_s; j++) api->delay_us(1000000u);
+    r = ph_check(api, CALL_SLOT, room - (uint32_t)(b - a), hdr);
+    if (r <= 0) return r;
+    r = ph_call(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, seq[i].copies ? PH_WHY_PACKET : PH_WHY_TICK,
+                seq[i].copies ? seq[i].pay : 0, 7, -95, seq[i].copies, keep, &fl);
+    api->say(fl & PH_KEEP_SCREEN ? "caller keep" : "caller draw");
+    if (r) return r;
+  }
+  return r;
 }
 '''
 
@@ -183,23 +204,29 @@ def alarm_image(defs=()):
     return k6mod.image(code, entry, 7, bytes(16), level=5, lib=SLOT, lz4=False), len(code)
 
 
-def hand(tmp_path, pay, keypad=(), defs=(), spare=9_600, count=2_000_000_000, calls=None, cable=()):
-    """the receiver hands pay to the alarm in slot 25; spare: the receiver's scratch (pig16alrx.c
-    leaves about 9.5 KB on the radio)"""
+def c_str(text):
+    return '"' + text.replace('"', '\\"') + '"'
+
+
+def hand(tmp_path, pay=None, keypad=(), defs=(), spare=8_800, count=2_000_000_000, calls=None, cable=(),
+         seq=None, lcd=None, copies=2):
+    """the receiver hands pay (copies heard) to the alarm in slot 25, or runs seq: (wait_s, copies,
+    pay; copies 0 a tick); spare: the receiver's scratch (pig16alrx.c leaves about 8.9 KB)"""
+    seq = seq or [(0, copies, pay)]
     img, _ = alarm_image(defs)
     mem = bytearray(b"\xff" * (0x200000 - FL_LO))
     at = 0x110000 + SLOT * 0x4000 - FL_LO
     mem[at:at + len(img)] = img
     src = tmp_path / "caller.c"
     src.write_text(CALLER)
-    lit = '"' + pay.ljust(30).replace('"', '\\"') + '"'
+    lit = "{" + ", ".join("{%d, %d, %s}" % (w, n, c_str((p or "").ljust(30) if n else "")) for w, n, p in seq) + "}"
     code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6"),
-                                                         f"-DCALL_SLOT={SLOT}", f"-DPAY={lit}"])
+                                                         f"-DCALL_SLOT={SLOT}", f"-DSEQ={lit}"])
     board, tx, led = Board(keypad, cable), {}, []
     ret, said, _, _ = run_k6({}, src=str(src), code=code, level=7, spare=spare, scratch_at=0x10000,
                              flash={"mem": mem}, mmio=board.mmio(), gpiob=board.gpiob, pb_idr=board.pb_idr,
                              keys=[(int(a * 1e6), int(b * 1e6)) for a, b, _ in board.keypad], led=led, tx=tx,
-                             lcd={}, count=count, calls=calls)
+                             lcd={} if lcd is None else lcd, count=count, calls=calls)
     assert "log" not in tx                          # never keyed
     return ret, said, board
 
@@ -211,21 +238,21 @@ def quiet_keys(at):
 
 @need_clang
 def test_fits_what_the_receiver_leaves():
-    """pig16alrx.c's -Oz build leaves the alarm its code plus its work space (pig_t, about 0.7 KB)"""
+    """pig16alrx.c's -Oz build leaves the alarm its code plus its work space (pig_t, 704 B; 768
+    with its alignment and a margin) after ph_t (48) and the keep area (32)"""
     rx = len(k6mod.build(ALRX)[0])
-    left = k6mod.ARENA_BYTES_16 - 16 - rx - 8 - 3 - 48
+    left = k6mod.ARENA_BYTES_16 - 16 - rx - 8 - 3 - 48 - 32
     code, entry = k6mod.build(SRC)
     assert k6mod.module_name(code) == "PIGALARM"
-    assert len(code) + 1024 <= left, (len(code), left)
+    assert len(code) + 768 <= left, (len(code), left)
 
 
 @need_clang
 def test_alert_latches_until_star_then_hash(tmp_path):
     ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", keypad=quiet_keys(8))
     assert ret == 0, said                                       # the receiver listens again
-    assert said[0] == "pig snr=7", said
-    assert said[1] == "pig rx ALERT q=00 r=-95 w=1", said
-    assert said[2] == "pig t ALERT TEMP=1.20 THRESH=2.00 U=F", said   # the long keys back
+    assert said[0] == "pig rx ALERT c=2 r=-95 s=7", said   # the over's two copies: one call
+    assert said[1] == "pig t ALERT TEMP=1.20 THRESH=2.00 U=F", said   # the long keys back
     assert "pig alarm ALERT" in said and "pig quiet *" in said, said
     q = [l for l in said if l.startswith("pig quiet ALERT ms=")]
     assert len(q) == 1, said
@@ -240,6 +267,48 @@ def test_clear_rings_once_and_returns(tmp_path):
     assert "pig t CLEAR TEMP=3.10 THRESH=2.00 U=F" in said and "pig ring CLEAR" in said, said
     assert not any(l.startswith("pig alarm") for l in said), said
     assert len(board.spans("spk")) == 1
+
+
+def top_lines(lcd):
+    return [fr["text"][0] for fr in lcd.get("frames", [])]
+
+
+@need_clang
+def test_the_keep_area_carries_the_counts_and_the_screen_stays(tmp_path):
+    """hook version 2: what the alarm keeps (the counts, the repeater battery) comes back on its
+    next call, and each call asks the receiver to leave its screen up"""
+    lcd = {}
+    seq = [(0, 2, "CLEAR T=3.10 H=2.00 U=F"), (20, 1, "BEAT B=87"), (20, 2, "CLEAR T=3.20 H=2.00 U=F")]
+    ret, said, board = hand(tmp_path, seq=seq, lcd=lcd, count=1_200_000_000)
+    assert ret == 0, said
+    assert [l for l in said if l.startswith("pig rx")] == [
+        "pig rx CLEAR c=2 r=-95 s=7", "pig rx BEAT c=1 r=-95 s=7", "pig rx CLEAR c=2 r=-95 s=7"], said
+    assert said.count("caller keep") == 3 and "caller draw" not in said, said
+    tops = top_lines(lcd)
+    assert tops[-1].startswith("PIG RX 3  RINGS 2"), tops   # the third call still knows the first two
+    assert any("BATTERY 87%" in fr["text"][1] for fr in lcd["frames"]), lcd["frames"]
+
+
+@need_clang
+def test_ticks_watch_the_heartbeat(tmp_path):
+    """no packet for PIG_BEAT_PING_MS: the radar and a ping on each tick; at PIG_BEAT_ALARM_MS the
+    latched HEARTBEAT? alarm; the next packet: HEARTBEAT OK and a purr (minutes made short here)"""
+    defs = [("PIG_BEAT_PING_MS", "120000u"), ("PIG_BEAT_ALARM_MS", "240000u"), ("PIG_BENCH_QUIET_S", 5)]
+    seq = [(0, 1, "BEAT B=87")] + [(60, 0, None)] * 4 + [(60, 1, "BEAT B=86")]
+    lcd = {}
+    ret, said, board = hand(tmp_path, seq=seq, defs=defs, lcd=lcd, count=1_500_000_000)
+    assert ret == 0, said
+    lost = [i for i, l in enumerate(said) if l.startswith("pig beat lost ms=")]
+    assert len(lost) == 1 and 120_000 <= int(said[lost[0]].split("=")[1]) < 121_000, said
+    assert not any(l.startswith("pig ring PING") for l in said[:lost[0]]), said
+    assert said.count("pig ring PING") == 2, said              # the ticks at 2 and 3 minutes
+    assert "pig alarm NOBEAT" in said, said
+    q = [l for l in said if l.startswith("pig quiet NOBEAT")]
+    assert len(q) == 1 and q[0].endswith("bench"), said
+    i = said.index("pig alarm NOBEAT")
+    assert said.index("pig beat ok") > i and said[-2] == "pig ring BEAT", said   # the purr
+    assert any(fr["text"][0].startswith("PIG RX") for fr in lcd["frames"]), lcd["frames"]
+    assert said.count("caller keep") == len(seq), said
 
 
 @need_clang
