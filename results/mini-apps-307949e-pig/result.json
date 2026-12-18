@@ -1,12 +1,62 @@
 {
  "id": "mini-apps-307949e-pig",
- "status": "running",
- "since": "2026-12-18T01:13:21Z",
+ "who": "mini",
+ "started": "2026-12-18T01:13:23Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-18T01:13:23Z",
+   "ended": "2026-12-18T01:13:23Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-18T01:13:23Z",
+   "ended": "2026-12-18T01:13:24Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-18T01:13:24Z",
+   "ended": "2026-12-18T01:13:34Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-18T01:13:34Z",
+   "ended": "2026-12-18T01:13:34Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-18T01:13:34Z",
+   "ended": "2026-12-18T01:13:35Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-307949ea6e28",
+ "head": "307949ea6e28f005fa300aa607c9bc4fa53145eb",
+ "ended": "2026-12-18T01:13:35Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "09cfe4f77a7ce625db8ef54f7c5f53650889ba2c",
   "path": "jobs/mini-apps-307949e-pig"
  },
  "runner_commit": "530ae54488352502eebc13b8897138e2b747fa7d",
- "updated": "2026-12-18T01:13:21Z"
+ "updated": "2026-12-18T01:13:35Z"
 }
