@@ -1,0 +1,19 @@
+{
+ "radio": "C2:46:4E:55:53:02",
+ "service": "nus",
+ "sent": [
+  {
+   "utc": "08:36:17.611",
+   "text": "ALERT TEMP=1.01 THRESH=2.00 U=F"
+  }
+ ],
+ "notifications": [],
+ "frames": [],
+ "links": 1,
+ "drops": 0,
+ "errors": [],
+ "answers": 0,
+ "want": 0,
+ "pass": true,
+ "why": "1 frames written, no answer asked for, on one link"
+}
