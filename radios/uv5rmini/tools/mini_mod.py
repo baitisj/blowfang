@@ -278,6 +278,9 @@ def _follow(port, buf, end, out, running):
     for ln in _answers(port, buf, end):
         m = re.match(r"BFSY \d+ mod (run|end|no|hung) (-?[0-9A-F]+)$", ln)
         if not m:
+            if running and re.match(r"BFSY \d+ wdog late ", ln):
+                out(f"   image: {ln}")              # the watchdog's reason, just before it restarts
+                continue
             if running and ln.startswith("BFSY "):
                 continue                            # the image's own line (its report as it comes back up)
             if running and ln and not ln.startswith("BFM"):      # (the cable's echo of BFMR, BFMX)
