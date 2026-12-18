@@ -11,6 +11,8 @@ matrix modelled as PigAlarm's own K6 tests have them:
     and then the alarm returns 0 so the receiver listens again;
   - a CLEAR rings once and returns 0 at once;
   - with -D PIG_BENCH_QUIET_S an alarm stops by itself (bench runs with nobody at the radio);
+  - a latched alarm with nobody at the radio keeps the watchdog fed: never 13 s without a base
+    API call other than ms, ticks, delay_us and clock_get (docs/watchdog.md);
   - the alarm's code and its work space fit what pig16alrx.c leaves of the 16,688-byte block;
   - nothing is ever transmitted.
 SPDX-License-Identifier: MIT"""
@@ -140,7 +142,7 @@ def alarm_image(defs=()):
     return k6mod.image(code, entry, 7, bytes(16), level=5, lib=SLOT, lz4=False), len(code)
 
 
-def hand(tmp_path, pay, keypad=(), defs=(), spare=9_600, count=2_000_000_000):
+def hand(tmp_path, pay, keypad=(), defs=(), spare=9_600, count=2_000_000_000, calls=None):
     """the receiver hands pay to the alarm in slot 25; spare: the receiver's scratch (pig16alrx.c
     leaves about 9.5 KB on the radio)"""
     img, _ = alarm_image(defs)
@@ -156,7 +158,7 @@ def hand(tmp_path, pay, keypad=(), defs=(), spare=9_600, count=2_000_000_000):
     ret, said, _, _ = run_k6({}, src=str(src), code=code, level=7, spare=spare, scratch_at=0x10000,
                              flash={"mem": mem}, mmio=board.mmio(), gpiob=board.gpiob, pb_idr=board.pb_idr,
                              keys=[(int(a * 1e6), int(b * 1e6)) for a, b, _ in board.keypad], led=led, tx=tx,
-                             lcd={}, count=count)
+                             lcd={}, count=count, calls=calls)
     assert "log" not in tx                          # never keyed
     return ret, said, board
 
@@ -236,3 +238,22 @@ def test_short_and_long_lines_round_trip(tmp_path):
         assert int(n) <= 30 and not short.startswith("PIG "), got
         assert back == line, got
     assert out[0].split(" ", 1)[1].startswith("ALERT T=1.20 H=2.00 U=F|"), out[0]
+
+
+# the calls the watchdog doesn't count as progress (docs/watchdog.md: the 13 s rule)
+NOT_DOG = {"ms", "ticks", "delay_us", "clock_get"}
+DOG_S = 13
+
+
+@need_clang
+def test_a_latched_alarm_keeps_the_watchdog_fed(tmp_path):
+    """Jeff's review of PR 570: ringing with nobody at the radio, the latch loop called only ms and
+    delay_us, so the K6's watchdog reset it about 13 s in"""
+    calls = []
+    ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", defs=[("PIG_BENCH_QUIET_S", 30)], calls=calls)
+    assert ret == 0 and any(l.startswith("pig quiet ALERT") and l.endswith("bench") for l in said), said
+    dog = [us for name, us in calls if name not in NOT_DOG]
+    end = calls[-1][1]
+    assert end > 30e6, end                                  # it rang the whole 30 s
+    gaps = [b - a for a, b in zip(dog, dog[1:] + [end])]
+    assert max(gaps) < DOG_S * 1e6 / 2, max(gaps) / 1e6     # well inside the 13 s rule

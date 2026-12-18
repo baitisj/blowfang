@@ -465,6 +465,8 @@ static int ring_block(ring_t *r) {
     wr(lit ? GPIOB_BSRR : GPIOB_BRR, LIGHT);
     r->lit = lit;
   }
+  if ((b & 1023u) == 0) (void)c->api->key_poll();   /* the watchdog's check-in (its 13 s rule:
+                                                        ms and delay_us don't count) */
   if (!r->alarm) return 0;
   bl = (int)((b & 511u) < 384u);
   if (bl != r->bl) {
