@@ -1,0 +1,42 @@
+{
+ "radio": "C2:46:4E:55:53:02",
+ "service": "nus",
+ "sent": [
+  {
+   "utc": "14:14:55.145",
+   "text": "ALERT TEMP=1.01 THRESH=2.00 U=F"
+  }
+ ],
+ "notifications": [
+  {
+   "utc": "14:14:55.235",
+   "hex": "545820713d30322050494720414c455254205445",
+   "text": "TX q=02 PIG ALERT TE"
+  },
+  {
+   "utc": "14:14:55.235",
+   "hex": "4d503d312e3031205448524553483d322e303020",
+   "text": "MP=1.01 THRESH=2.00 "
+  },
+  {
+   "utc": "14:14:55.235",
+   "hex": "553d460a",
+   "text": "U=F."
+  }
+ ],
+ "frames": [
+  {
+   "utc": "14:14:55.235",
+   "cmd": null,
+   "hex": "545820713d30322050494720414c4552542054454d503d312e3031205448524553483d322e303020553d46",
+   "text": "TX q=02 PIG ALERT TEMP=1.01 THRESH=2.00 U=F"
+  }
+ ],
+ "links": 1,
+ "drops": 0,
+ "errors": [],
+ "answers": 0,
+ "want": 0,
+ "pass": true,
+ "why": "1 frames written, no answer asked for, on one link"
+}

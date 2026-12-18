@@ -1,0 +1,63 @@
+2026-12-18T14:14:08Z job pigquiet-1 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5 at 18e902e76bb5f898fd7fd3ab1e54df7d238c2bf3, module sources /home/baitisj/blowfang-work/worktrees/src-de490dc97d41 at de490dc97d4118800a6d293efb1430f320f8672e
+2026-12-18T14:14:08Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pigquiet-1 --seconds 20
+identify k6: OK: its own answer: K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=
+2026-12-18T14:14:20Z identified the k6: its own answer: K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=
+2026-12-18T14:14:20Z step 1 (radio.identify) rc=0
+2026-12-18T14:14:20Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-de490dc97d41/c/k6/mod/pigalarm.c -D PIG_BENCH_QUIET_S=60 --install 25 --log /home/baitisj/blowfang-work/runs/queue/pigquiet-1/k6mod.log --seconds 120
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=25 r=7676
+  slot 25 module PIGALARM       7676 B kept (K6 LIB put slot=25)
+2026-12-18T14:14:22Z step 2 (mod.run) rc=0
+2026-12-18T14:14:22Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-de490dc97d41/c/k6/mod/pig16alrx.c -D PIG_ALARM_SLOT=25 -D RUN_S=330 --log /home/baitisj/blowfang-work/runs/queue/pigquiet-1/k6mod.log --seconds 400
+2026-12-18T14:14:24Z step 3 (mod.run) rc=0
+2026-12-18T14:14:24Z seen /pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pigquiet-1/k6mod.log
+2026-12-18T14:14:24Z step 4 (wait) rc=0
+2026-12-18T14:14:24Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/pluto_bench.py --as pigalarm rx /home/baitisj/blowfang-work/runs/queue/pigquiet-1/rpt-alarm.wav --hz 145750000 --seconds 300 --gain 0 --wav-only
+2026-12-18T14:14:26Z step 5 (pluto) rc=0
+2026-12-18T14:14:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 app 4 20 stay
+2026-12-18T14:14:46Z      running, serial 6B24BDF7
+2026-12-18T14:14:46Z      module 14:14:26.374: nusimg syms n=9/9
+2026-12-18T14:14:46Z      module 14:14:27.877: pig start BLOWFANG PIG pa=1 baud=1200 fsk16=160
+2026-12-18T14:14:46Z      module 14:14:42.800: pig beat
+2026-12-18T14:14:46Z   MODULE RUNNING (3 lines of its own so far, 20.1 s): left running, "stop" ends it
+2026-12-18T14:14:46Z step 6 (mini.system) rc=0
+2026-12-18T14:14:46Z $ /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/bench_ble.py link /home/baitisj/blowfang-work/runs/queue/pigquiet-1/ble-alert.json --service nus --addr C2:46:4E:55:53:02 --frames 1 --every 40 --text ALERT TEMP=1.%02d THRESH=2.00 U=F --expect  --after 20 --seconds 90
+14:14:54.968 connected (link 1)
+14:14:55.145 sent |ALERT TEMP=1.01 THRESH=2.00 U=F|
+14:14:55.235 notification 1: 20 B |TX q=02 PIG ALERT TE|
+14:14:55.235 notification 2: 20 B |MP=1.01 THRESH=2.00 |
+14:14:55.235 notification 3: 4 B |U=F.|
+14:14:55.397 disconnecting
+14:15:13.149 PASS: 1 frames written, no answer asked for, on one link
+2026-12-18T14:15:13Z step 7 (ble.kiss) rc=0
+2026-12-18T14:15:13Z $ /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/bench_ble.py link /home/baitisj/blowfang-work/runs/queue/pigquiet-1/ble-clear.json --service nus --addr C2:46:4E:55:53:02 --frames 1 --every 40 --text CLEAR TEMP=3.%02d THRESH=2.00 U=F --expect  --after 5 --seconds 70
+14:15:20.257 connected (link 1)
+14:15:20.346 sent |CLEAR TEMP=3.01 THRESH=2.00 U=F|
+14:15:20.434 notification 1: 20 B |TX q=03 PIG CLEAR TE|
+14:15:20.434 notification 2: 20 B |MP=3.01 THRESH=2.00 |
+14:15:20.435 notification 3: 4 B |U=F.|
+14:15:20.597 disconnecting
+14:15:38.117 PASS: 1 frames written, no answer asked for, on one link
+2026-12-18T14:15:38Z step 8 (ble.kiss) rc=0
+2026-12-18T14:15:38Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-18T14:15:39Z      module 14:15:38.693: pig end tx=3 err=0 rx=0 skip=0 lost=0 beat=1
+2026-12-18T14:15:39Z      module 14:15:39.094: bt end rc=0 t=71154 posts=384 full=0 ev=60 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=1298 fail=0
+2026-12-18T14:15:39Z      module 14:15:39.094: nusimg end rc=0 conn=2 lines=2 rx=64 tx=30 lost=0
+2026-12-18T14:15:39Z   MODULE END 00000000 (stopped; 3 lines of its own, 0.5 s)
+2026-12-18T14:15:39Z step 9 (mini.system) rc=0
+2026-12-18T14:19:53Z seen /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pigquiet-1/k6mod.log
+2026-12-18T14:19:53Z step 10 (wait) rc=0
+2026-12-18T14:19:53Z $ /usr/bin/python3 tools/bench_pigfsk.py /home/baitisj/blowfang-work/runs/queue/pigquiet-1/rpt-alarm.wav /home/baitisj/blowfang-work/runs/queue/pigquiet-1/rpt-alarm.json
+pigfsk quick t=22.01 esn0=18.3 ser=0.0 pay='BEAT                          '
+pigfsk quick t=34.44 esn0=18.1 ser=0.0 pay='ALERT T=1.01 H=2.00 U=F       '
+pigfsk quick t=39.74 esn0=18.4 ser=0.004 pay='ALERT T=1.01 H=2.00 U=F       '
+pigfsk quick t=59.64 esn0=18.9 ser=0.0 pay='CLEAR T=3.01 H=2.00 U=F       '
+pigfsk quick t=64.94 esn0=19.0 ser=0.004 pay='CLEAR T=3.01 H=2.00 U=F       '
+pigfsk on_air=44.45 s data_dev=4571.7 Hz ctcss=None Hz (None Hz dev) packets=5
+2026-12-18T14:20:06Z step 11 (decode) rc=0
+2026-12-18T14:20:06Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-de490dc97d41/c/k6/mod/pigalarm.c --install 25 --log /home/baitisj/blowfang-work/runs/queue/pigquiet-1/k6mod.log --seconds 120
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=25 r=7632
+  slot 25 module PIGALARM       7632 B kept (K6 LIB put slot=25)
+2026-12-18T14:20:08Z step 12 (mod.run) rc=0
+2026-12-18T14:20:08Z job pigquiet-1 done
