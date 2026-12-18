@@ -1,0 +1,12 @@
+{
+ "id": "pigroad-1",
+ "status": "queued",
+ "queued": "2026-12-18T15:54:30Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "ca8c972666f8ad04a1356280939db7059d4a75f2",
+  "path": "jobs/pigroad-1"
+ },
+ "runner_commit": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
+ "updated": "2026-12-18T15:54:30Z"
+}
