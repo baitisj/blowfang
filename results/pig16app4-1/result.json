@@ -1,0 +1,15 @@
+{
+ "id": "pig16app4-1",
+ "status": "refused",
+ "reason": "step 8 (ble.kiss): the radio sends what it is written on 440.850 MHz: the job claims that channel (freq_mhz), not \"bench\"",
+ "problems": [
+  "step 8 (ble.kiss): the radio sends what it is written on 440.850 MHz: the job claims that channel (freq_mhz), not \"bench\""
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "c2df6815ccf3345f60c7be0d1c8ab10505f4621c",
+  "path": "jobs/pig16app4-1"
+ },
+ "runner_commit": "693df4f1d2e5a2859a35e7e722807bb5de4625d6",
+ "updated": "2026-12-18T04:56:52Z"
+}
