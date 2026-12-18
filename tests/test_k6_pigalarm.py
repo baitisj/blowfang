@@ -40,6 +40,8 @@ PIGMSG = os.path.join(ROOT, "c", "common", "pigmsg.h")
 TIM1, RCC, GPIOA, GPIOC, GPIOF = 0x40012C00, 0x40021000, 0x48000000, 0x48000800, 0x48001400
 USART1 = 0x40013800
 RXNEIE = 1 << 5                                  # CR1; ISR's RXNE is the same bit
+ORE = 1 << 3                                     # ISR's overrun, cleared through ICR
+PACE_S = 0.05                                    # k6_install.py's Quiet: a byte every 50 ms
 BYTE_US = 87                                     # a byte at 115200 8N1
 SPK, LIGHT, BACKLIGHT = 1 << 2, 1 << 7, 1 << 7
 ROW = {"*": 1 << 10, "#": 1 << 0, "M": 1 << 11}  # the keypad rows of * (PB10), # (PB0), MENU (PB11)
@@ -74,8 +76,12 @@ class Board:
         self.pins = []                   # (us, "spk" | "light" | "backlight", on)
         self.rows_low = set()
         self.keypad = [(int(a * 1e6), int(b * 1e6), k) for a, b, k in keypad]
-        # USART1: what the PC writes on the cable, each byte with the time it is in RDR
-        self.rx = [(int(t * 1e6) + i * BYTE_US, b) for t, text in cable for i, b in enumerate(text)]
+        # USART1: what the PC writes on the cable, (t, text, gap_s): each byte with the time it is
+        # in, gap_s apart (0: back to back). RDR holds one byte; one more before it is read sets
+        # ORE and is lost, as on the radio
+        self.rx = sorted((int(t * 1e6) + i * max(BYTE_US, int(g * 1e6)), b)
+                         for t, text, g in cable for i, b in enumerate(text))
+        self.rdr, self.ore, self.lost = None, False, 0
         self.usart = {0x00: 0x2D}                  # CR1 as the core leaves it: UE RE TE RXNEIE (TXEIE off)
         self.cr1_log = []                          # (us, CR1) each write
 
@@ -107,17 +113,29 @@ class Board:
             return
         self.pins.append((st["us"], "spk" if value == SPK else "light", on))
 
+    def usart_in(self, us):
+        while self.rx and self.rx[0][0] <= us:
+            b = self.rx.pop(0)[1]
+            if self.rdr is None:
+                self.rdr = b
+            else:
+                self.ore, self.lost = True, self.lost + 1
+
     def usart_r(self, uc, off, size, st):
-        ready = bool(self.rx) and self.rx[0][0] <= st["us"]
-        if off == 0x1C:                            # ISR: TXE and TC always, RXNE with a byte in
-            return 0xC0 | (RXNEIE if ready else 0)
+        self.usart_in(st["us"])
+        if off == 0x1C:                            # ISR: TXE and TC always, RXNE with a byte in, ORE
+            return 0xC0 | (RXNEIE if self.rdr is not None else 0) | (ORE if self.ore else 0)
         if off == 0x24:
-            return self.rx.pop(0)[1] if ready else 0
+            b, self.rdr = self.rdr or 0, None
+            return b
         return self.usart.get(off, 0)
 
     def usart_w(self, uc, off, size, v, st):
+        self.usart_in(st["us"])
         if off == 0x00:
             self.cr1_log.append((st["us"], v))
+        if off == 0x20 and v & ORE:
+            self.ore = False
         self.usart[off] = v
 
     def pb_idr(self, st):
@@ -284,14 +302,15 @@ def test_a_latched_alarm_keeps_the_watchdog_fed(tmp_path):
 
 @need_clang
 def test_pig_quiet_on_the_cable_silences_an_alarm(tmp_path):
-    ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", cable=[(6, b"\x00\xff junk PIG QU"), (8, b"PIG QUIET\n")])
+    ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F",
+                            cable=[(6, b"\x00\xff junk PIG QU", PACE_S), (8, b"PIG QUIET\n", PACE_S)])
     assert ret == 0, said
     q = [l for l in said if l.startswith("pig quiet ALERT")]
     assert len(q) == 1 and q[0].endswith(" serial"), said
     ms = int(q[0].split("ms=")[1].split()[0])
-    assert 7_900 < ms < 8_500, ms                            # the word is in by 8.001 s
+    assert 8_400 < ms < 9_000, ms                            # the word's last letter is in at 8.4 s
     spk = board.spans("spk")
-    assert len(spk) == 1 and spk[0][1] < 8.5e6, spk
+    assert len(spk) == 1 and spk[0][1] < 9.0e6, spk
     cr1 = [v for _, v in board.cr1_log]
     assert cr1 == [0x2D & ~RXNEIE, 0x2D], board.cr1_log      # the core's interrupt off while ringing, then back
 
@@ -299,6 +318,17 @@ def test_pig_quiet_on_the_cable_silences_an_alarm(tmp_path):
 @need_clang
 def test_other_text_on_the_cable_does_not_silence(tmp_path):
     ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", defs=[("PIG_BENCH_QUIET_S", 12)],
-                            cable=[(5, b"\x00" * 40), (6, b"PIG QUIT\nPIG  QUIET\npig quiet\n"), (7, b"\xff\x80PIG QUIE")])
+                            cable=[(5, b"\x00" * 40, 0), (6, b"PIG QUIT\nPIG  QUIET\npig quiet\n", PACE_S),
+                                   (8, b"\xff\x80PIG QUIE", PACE_S)])
     assert ret == 0 and any(l.startswith("pig quiet ALERT") and l.endswith("bench") for l in said), said
     assert board.cr1_log[-1][1] & RXNEIE
+
+
+@need_clang
+def test_the_word_back_to_back_is_lost_to_overrun(tmp_path):
+    """bench pigquiet-2: the PC wrote the word in one go (0.9 ms) and the K6 never heard it. USART1
+    holds one byte, so the PC paces it (PACE_S), and this shows why"""
+    ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", defs=[("PIG_BENCH_QUIET_S", 10)],
+                            cable=[(4, b"PIG QUIET\n", 0), (6, b"PIG QUIET\n", 0)])
+    assert any(l.startswith("pig quiet ALERT") and l.endswith("bench") for l in said), said
+    assert board.lost >= 16, board.lost

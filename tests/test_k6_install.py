@@ -614,7 +614,12 @@ class WritePort:
 
 
 def feed(quiet, port, events, end):
-    """events: (t, line); ticks every 0.1 s up to end"""
+    """events: (t, line); ticks every 0.1 s up to end. port.writes: one entry a send, the bytes
+    joined (each was written alone, QUIET_GAP_S apart)"""
+    quiet.sleep = lambda s: gaps.append(s)
+    gaps = []
+    raw = []
+    port.write = lambda b: raw.append((port.now, bytes(b)))
     ev = sorted(events)
     t = 0.0
     while t <= end:
@@ -623,6 +628,13 @@ def feed(quiet, port, events, end):
             quiet.line(ev.pop(0)[1], t)
         quiet.tick(port, t, log=lambda *a: None)
         t = round(t + 0.1, 1)
+    assert all(len(b) == 1 for _, b in raw) and all(g == ki.QUIET_GAP_S for g in gaps)
+    port.writes = []
+    for at, b in raw:
+        if port.writes and port.writes[-1][0] == at and not port.writes[-1][1].endswith(b"\n"):
+            port.writes[-1] = (at, port.writes[-1][1] + b)
+        else:
+            port.writes.append((at, b))
 
 
 def test_quiet_is_sent_after_the_alarm_line_until_heard():
@@ -646,7 +658,7 @@ def test_quiet_gives_up_after_its_most():
     port, q = WritePort(), ki.Quiet("pig alarm")
     feed(q, port, [(1.0, "K6 MOD say pig alarm ALERT")], 60)
     assert len(port.writes) == ki.QUIET_TIMES_MAX
-    assert all(len(b) <= 10 for _, b in port.writes)           # 0.9 ms on the PTT wire each
+    assert all(b == ki.QUIET_WORD for _, b in port.writes)     # a byte at a time, 50 ms apart
 
 
 def test_quiet_is_refused_with_an_install(keyfile, tmp_path, monkeypatch):
