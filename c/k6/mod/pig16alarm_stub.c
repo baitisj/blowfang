@@ -3,7 +3,8 @@
    by pig16alrx.c inside its own RAM on each good packet. It says what it was handed, shows it,
    lights the LED, and returns after STUB_S seconds or a key (EXIT: 1, which stops the receiver;
    any other key: 0, listen again):
-     pigalarm calls=1                     (the calls so far: its keep area, pig16hook.h v2)
+     pigalarm calls=1 copies=2            (the calls so far: its keep area, pig16hook.h v2;
+                                          the packet's copies heard)
      pigalarm got snr=9 rssi=-97 room=2508
      pigalarm pay=AG7EW PIG TEST
      pigalarm back ret=0
@@ -48,6 +49,7 @@ int k6_main(const k6_api_t *api) {
     return 0;
   }
   p = ui_dec(ui_put(line, "pigalarm calls="), keep[0], 0);
+  p = ui_dec(ui_put(p, " copies="), h->copies, 0);
   api->say(line);
   p = ui_sdec(ui_put(line, "pigalarm got snr="), h->snr);
   p = ui_sdec(ui_put(p, " rssi="), h->rssi_dbm);

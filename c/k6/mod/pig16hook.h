@@ -27,7 +27,14 @@
        before each call and back after it, all 0 at its start: the alarm's counts, its last
        packet (to drop an over's second copy), its heartbeat clock;
      - flags: the alarm sets PH_KEEP_SCREEN in its ph_t before it returns, and the receiver then
-       draws nothing until its next packet, so the alarm's last screen stays up.
+       draws nothing until its next packet, so the alarm's last screen stays up;
+     - copies: the sender puts an alert twice in its over, back to back (pignus.c PIG16_COPIES),
+       and nothing is heard while the alarm rings, so the second copy used to land in the ring.
+       Now the receiver holds a good packet (ph_hold_*) and keeps listening until its copy is
+       heard or PIG_ALARM_COPY_MS (one packet and half a second) has passed, then calls the alarm
+       once, with the best copy's Es/N0 and RSSI and how many copies it heard (ph_t copies). A
+       different packet inside that time hands the held one over at once and is held in its
+       place. The cost: a packet whose copy never comes reaches the alarm one packet later.
    The work space starts after the keep area.
 
    The alarm is an ordinary signed module (K6_MODULE_NAME("PIGALARM")), installed UNPACKED
@@ -75,7 +82,8 @@ typedef struct {
   uint8_t pay[PH_PAYLOAD];  /* the packet: PigAlarm's line, NUL padded (all 0 on a tick) */
   uint8_t why;              /* PH_WHY_* */
   uint8_t flags;            /* PH_KEEP_SCREEN ...: the alarm writes these, the receiver reads them */
-  uint8_t spare[4];
+  uint8_t copies;           /* the packet's copies heard in its over (1, 2 ...; 0 on a tick) */
+  uint8_t spare[3];
 } ph_t;                     /* 48 bytes; then the keep area (PH_KEEP bytes), then the work space */
 
 typedef char ph_size_check[sizeof(ph_t) == 48 ? 1 : -1];
@@ -141,13 +149,74 @@ __attribute__((unused)) static int ph_check(const k6_api_t *api, uint32_t slot, 
   return (int)code;
 }
 
+/* The receiver's packet in waiting: a good packet held until its over's next copy */
+typedef struct {
+  uint8_t pay[PH_PAYLOAD];
+  int8_t snr;               /* the best copy's */
+  uint8_t copies;           /* 0: nothing held */
+  int16_t rssi_dbm;         /* the best copy's */
+  uint32_t t;               /* ms at its first copy */
+} ph_hold_t;
+
+__attribute__((unused)) static void ph_hold_put(ph_hold_t *h, const uint8_t *pay, int snr, int rssi_dbm, uint32_t now) {
+  uint32_t i;
+  for (i = 0; i < PH_PAYLOAD; i++) h->pay[i] = pay[i];
+  h->snr = (int8_t)(snr < -128 ? -128 : snr > 127 ? 127 : snr);
+  h->rssi_dbm = (int16_t)rssi_dbm;
+  h->copies = 1;
+  h->t = now;
+}
+
+/* *d = *s, a byte at a time (a struct copy would call memcpy: no runtime in a module) */
+__attribute__((unused)) static void ph_hold_copy(ph_hold_t *d, const ph_hold_t *s) {
+  const uint8_t *a = (const uint8_t *)s;
+  uint8_t *b = (uint8_t *)d;
+  uint32_t i;
+  for (i = 0; i < sizeof *d; i++) b[i] = a[i];
+}
+
+/* A good packet at now. 1 when *out (the caller's) is to go to the alarm now: this packet when
+   wait_ms is 0; the held one with this as its copy (copies + 1, the better Es/N0 kept); or the
+   held one when this one differs (which is then held in its place). 0: held, keep listening. */
+__attribute__((unused)) static int ph_hold_add(ph_hold_t *h, const uint8_t *pay, int snr, int rssi_dbm,
+                                               uint32_t now, uint32_t wait_ms, ph_hold_t *out) {
+  uint32_t i, same = h->copies != 0;
+  if (!wait_ms) {
+    ph_hold_put(out, pay, snr, rssi_dbm, now);
+    return 1;
+  }
+  for (i = 0; same && i < PH_PAYLOAD; i++) same = h->pay[i] == pay[i];
+  if (same) {
+    ph_hold_copy(out, h);
+    if (out->copies < 255u) out->copies++;
+    if (snr > out->snr) out->snr = (int8_t)(snr > 127 ? 127 : snr), out->rssi_dbm = (int16_t)rssi_dbm;
+    h->copies = 0;
+    return 1;
+  }
+  if (h->copies) {
+    ph_hold_copy(out, h);
+    ph_hold_put(h, pay, snr, rssi_dbm, now);
+    return 1;
+  }
+  ph_hold_put(h, pay, snr, rssi_dbm, now);
+  return 0;
+}
+
+/* 1 when the held packet's time is up (*out: it, and nothing held after) */
+__attribute__((unused)) static int ph_hold_due(ph_hold_t *h, uint32_t now, uint32_t wait_ms, ph_hold_t *out) {
+  if (!h->copies || now - h->t < wait_ms) return 0;
+  ph_hold_copy(out, h);
+  h->copies = 0;
+  return 1;
+}
+
 /* Step 2, once the receiver has put its set-up back: run the alarm ph_check passed (hdr as it
-   read it) from the scratch at base (4-aligned, total bytes), handing it pay (0: a tick, all 0)
-   and keep (PH_KEEP bytes the caller holds between calls: copied in before, back after). Its
+   read it) from the scratch at base (4-aligned, total bytes), handing it pay (0: a tick, all 0),
+   its copies heard and keep (PH_KEEP bytes the caller holds between calls: copied in before, back after). Its
    flags land in *flags. Overwrites everything there. The alarm's return, or PH_IO. */
 __attribute__((unused)) static int ph_call(const k6_api_t *api, uint8_t *base, uint32_t total, uint32_t slot,
                                            const uint8_t *hdr, uint32_t why, const uint8_t *pay, int snr,
-                                           int rssi_dbm, uint8_t *keep, uint8_t *flags) {
+                                           int rssi_dbm, uint32_t copies, uint8_t *keep, uint8_t *flags) {
   typedef int (*entry_t)(const k6_api_t *);
   uint32_t code = (uint32_t)hdr[4] | (uint32_t)hdr[5] << 8, entry = (uint32_t)hdr[6] | (uint32_t)hdr[7] << 8, i,
            top = (total - code) & ~7u;           /* the code's place: 8-aligned, at the top */
@@ -165,6 +234,7 @@ __attribute__((unused)) static int ph_call(const k6_api_t *api, uint8_t *base, u
   b->snr = (int8_t)(snr < -128 ? -128 : snr > 127 ? 127 : snr);
   for (i = 0; i < PH_PAYLOAD; i++) b->pay[i] = pay ? pay[i] : 0u;
   b->why = (uint8_t)why;
+  b->copies = (uint8_t)(pay ? (copies > 255u ? 255u : copies) : 0u);
   b->chk = ph_sum(b);
   for (i = 0; i < PH_KEEP; i++) base[sizeof(ph_t) + i] = keep ? keep[i] : 0u;
   f = (entry_t)((uint32_t)(base + top + entry) | 1u);
@@ -176,10 +246,10 @@ __attribute__((unused)) static int ph_call(const k6_api_t *api, uint8_t *base, u
   return r;
 }
 
-/* Version 1's call: a packet, no keep area kept, the flags not read */
+/* Version 1's call: a packet (one copy), no keep area kept, the flags not read */
 __attribute__((unused)) static int ph_go(const k6_api_t *api, uint8_t *base, uint32_t total, uint32_t slot,
                                          const uint8_t *hdr, const uint8_t *pay, int snr, int rssi_dbm) {
   uint8_t fl;
-  return ph_call(api, base, total, slot, hdr, PH_WHY_PACKET, pay, snr, rssi_dbm, 0, &fl);
+  return ph_call(api, base, total, slot, hdr, PH_WHY_PACKET, pay, snr, rssi_dbm, 1u, 0, &fl);
 }
 #endif

@@ -32,13 +32,15 @@
    -D PIG_ALARM_SLOT=n: on each good packet, run the alarm module kept in library slot n (named
    PIGALARM, installed unpacked) inside this module's own RAM, handing it the packet (pig16hook.h),
    then listen again; the radio's set-up is put back around it, as at the end:
-     pig16 alarm slot=25 ret=0              (its return; below 0 a pig16hook.h PH_* code: not run,
+     pig16 alarm slot=25 copies=2 ret=0     (its return; below 0 a pig16hook.h PH_* code: not run,
                                             and then the receiver never stopped listening)
    An alarm that returns above 0 stops the receiver with that return. pig16hook.h version 2
    (2026-12-18, PigAlarm's asks): the alarm is also called with no packet every PIG_ALARM_TICK_S
    (60) seconds while nothing is being decoded, for its heartbeat watch ("pig16 tick slot=25
    ret=N" only when it doesn't return 0); its PH_KEEP bytes are kept here between calls; and
-   when it sets PH_KEEP_SCREEN this draws nothing until the next packet.
+   when it sets PH_KEEP_SCREEN this draws nothing until the next packet. A good packet is held
+   until its over's next copy decodes or PIG_ALARM_COPY_MS passes, and the alarm is called once
+   for both (ph_t copies; nothing is heard while it rings, so the second copy used to be lost).
    Nothing is transmitted. Returns the packets decoded, or -8 (scratch too small).
    SPDX-License-Identifier: MIT */
 #define K6_MODULE_LEVEL 4
@@ -55,6 +57,9 @@
 #include "pig16hook.h"
 #ifndef PIG_ALARM_TICK_S
 #define PIG_ALARM_TICK_S 60u    /* the alarm's tick (PH_WHY_TICK) at most this often; 0: none */
+#endif
+#ifndef PIG_ALARM_COPY_MS               /* a packet waits this long for its copy (one packet and */
+#define PIG_ALARM_COPY_MS (240u * PIG_N / 8u + 500u)   /* half a second: 5.3 s); 0: no wait */
 #endif
 #endif
 #ifndef K6_NAME
@@ -106,8 +111,9 @@ int k6_main(const k6_api_t *api) {
   int32_t mean;
   int ret = 0, stall;
 #ifdef PIG_ALARM_SLOT
-  uint8_t pk[PR_PAYLOAD], hb[32], keep[PH_KEEP], fl;
-  int alarm = 0, snr = 0, rssi = 0;
+  uint8_t hb[32], keep[PH_KEEP], fl;
+  ph_hold_t held, pk;                           /* the packet held for its copy; the one handed over */
+  int alarm = 0, rssi = 0;
   uint32_t good = 0, tries = 0, why = PH_WHY_PACKET, t_tick, i_k;
 #endif
   int hold = 0;                                 /* the alarm's screen stays up (PH_KEEP_SCREEN) */
@@ -124,6 +130,7 @@ int k6_main(const k6_api_t *api) {
 #ifdef PIG_ALARM_SLOT
   t_tick = t0;
   for (i_k = 0; i_k < PH_KEEP; i_k++) keep[i_k] = 0;
+  held.copies = pk.copies = 0;
 #endif
 #ifdef PIG_ALARM_SLOT
 listen:                                         /* (again after an alarm: pig16hook.h) */
@@ -243,18 +250,10 @@ listen:                                         /* (again after an alarm: pig16h
         led_ms = api->ms();
         ret++;
 #ifdef PIG_ALARM_SLOT
-        alarm = ph_check(api, PIG_ALARM_SLOT, room - (uint32_t)((uint8_t *)s - scr), hb);
-        if (alarm > 0) {                         /* the packet, before pr_t is the alarm's */
-          for (i = 0; i < PR_PAYLOAD; i++) pk[i] = s->pay[i];
-          snr = s->snr_q8 >> 8;
-          rssi = KM_RSSI_DBM(api->fd_read(0x67));
-          why = PH_WHY_PACKET;
-        } else {                                 /* nothing to run: say why, keep listening */
-          p = ui_dec(pput(line, "pig16 alarm slot="), PIG_ALARM_SLOT, 0);
-          ui_sdec(pput(p, " ret="), alarm);
-          api->say(line);
-          alarm = 0;
-        }
+        /* held for its copy, or handed over now (its copy, or a different packet after it) */
+        if (ph_hold_add(&held, s->pay, s->snr_q8 >> 8, KM_RSSI_DBM(api->fd_read(0x67)), api->ms(),
+                        PIG_ALARM_COPY_MS, &pk))
+          alarm = 1;
 #endif
       } else {
         p = ui_dec(pput(p, " tries="), s->tries, 0);
@@ -263,7 +262,19 @@ listen:                                         /* (again after an alarm: pig16h
       if (tb) owe = pr_udiv(((api->ticks() - tb) & 0xFFFFu) * fs, 10000u);  /* (100 us ticks) */
     }
 #ifdef PIG_ALARM_SLOT
-    if (alarm > 0) break;                            /* the set-up goes back first, as at the end */
+    if (alarm == 1) {                            /* a packet to hand over: can the slot run? */
+      alarm = ph_check(api, PIG_ALARM_SLOT, room - (uint32_t)((uint8_t *)s - scr), hb);
+      if (alarm <= 0) {                          /* nothing to run: say why, keep listening */
+        p = ui_dec(pput(line, "pig16 alarm slot="), PIG_ALARM_SLOT, 0);
+        ui_sdec(pput(p, " ret="), alarm);
+        api->say(line);
+        alarm = 0;
+      }
+    }
+    if (alarm > 0) {                             /* the set-up goes back first, as at the end */
+      why = PH_WHY_PACKET;
+      break;
+    }
 #endif
     if (z) continue;
     if ((n & 255u) == 0) {
@@ -274,13 +285,16 @@ listen:                                         /* (again after an alarm: pig16h
       }
       if (RUN_S && api->ms() - t0 >= RUN_S * 1000u) break;
 #ifdef PIG_ALARM_SLOT
+      /* a held packet whose copy didn't come (never while a sync is being checked) */
+      if (s->cand < 0 && ph_hold_due(&held, api->ms(), PIG_ALARM_COPY_MS, &pk)) alarm = 1;
       /* the alarm's tick: called with no packet now and then (its heartbeat watch), never while a
-         sync is being checked; a slot it can't run stays quiet here */
-      if (PIG_ALARM_TICK_S && s->cand < 0 && api->ms() - t_tick >= PIG_ALARM_TICK_S * 1000u) {
+         sync is being checked or a packet is held; a slot it can't run stays quiet here */
+      if (PIG_ALARM_TICK_S && !alarm && !held.copies && s->cand < 0 &&
+          api->ms() - t_tick >= PIG_ALARM_TICK_S * 1000u) {
         t_tick = api->ms();
         alarm = ph_check(api, PIG_ALARM_SLOT, room - (uint32_t)((uint8_t *)s - scr), hb);
         if (alarm > 0) {
-          why = PH_WHY_TICK, snr = 0;
+          why = PH_WHY_TICK;
           rssi = KM_RSSI_DBM(api->fd_read(0x67));
           break;
         }
@@ -343,11 +357,13 @@ listen:                                         /* (again after an alarm: pig16h
     good = s->good, tries = s->tries;            /* (pr_t is the alarm's now) */
     alarm = 0;
     r = ph_call(api, (uint8_t *)s, room - (uint32_t)((uint8_t *)s - scr), PIG_ALARM_SLOT, hb, why,
-                why == PH_WHY_TICK ? 0 : pk, snr, rssi, keep, &fl);
+                why == PH_WHY_TICK ? 0 : pk.pay, why == PH_WHY_TICK ? 0 : pk.snr,
+                why == PH_WHY_TICK ? rssi : pk.rssi_dbm, pk.copies, keep, &fl);
     hold = (fl & PH_KEEP_SCREEN) != 0;
     t_tick = api->ms();
     if (why != PH_WHY_TICK || r != 0) {         /* (a tick that went as it should says nothing) */
       p = ui_dec(pput(line, why == PH_WHY_TICK ? "pig16 tick slot=" : "pig16 alarm slot="), PIG_ALARM_SLOT, 0);
+      if (why != PH_WHY_TICK) p = ui_dec(pput(p, " copies="), pk.copies, 0);
       ui_sdec(pput(p, " ret="), r);
       api->say(line);
     }

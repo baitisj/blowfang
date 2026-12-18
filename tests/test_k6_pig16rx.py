@@ -274,8 +274,8 @@ int k6_main(const k6_api_t *api) {
   int r2;
   for (i = 0; i < PH_KEEP; i++) keep[i] = 0;
   if (r <= 0) return r;
-  r = ph_call(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, PH_WHY_TICK, 0, 0, -120, keep, &fl);
-  r2 = ph_call(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, PH_WHY_PACKET, pay, 9, -97, keep, &fl2);
+  r = ph_call(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, PH_WHY_TICK, 0, 0, -120, 0, keep, &fl);
+  r2 = ph_call(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, PH_WHY_PACKET, pay, 9, -97, 2, keep, &fl2);
   return r * 1000 + r2 * 100 + fl * 10 + fl2 + (keep[0] == 2 ? 10000 : 0);
 #else
   return r <= 0 ? r : ph_go(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, pay, 9, -97);
@@ -314,7 +314,7 @@ def run_hook(tmp_path, img=None, slot=HOOK_SLOT, spare=12288, level=7, keys=((0,
 def test_the_hook_runs_the_alarm_in_the_receivers_ram(tmp_path):
     ret, said = run_hook(tmp_path, stub_image(), level=5)
     assert ret == 0, said
-    assert said[0] == "pigalarm calls=1", said
+    assert said[0] == "pigalarm calls=1 copies=1", said
     assert said[1].startswith("pigalarm got snr=9 rssi=-97 room="), said
     assert said[2] == "pigalarm pay=AG7EW PIG TEST", said
     room = int(said[1].split("room=")[1].split()[0])
@@ -340,6 +340,48 @@ def test_the_hook_refuses_what_it_cant_run(tmp_path, why, img, kw, want):
 def test_the_hook_refuses_a_packed_slot(tmp_path):
     ret, said = run_hook(tmp_path, stub_image(lz4=True))
     assert ret == -1 and said == []
+
+
+HOLD = r'''
+#define K6_MODULE_LEVEL 4
+#include "k6_mod.h"
+#include "mod/pig16hook.h"
+/* each check a bit: all 12 good returns 0xFFF */
+int k6_main(const k6_api_t *api) {
+  static const uint8_t pa[30] = "ALERT T=1.01 H=2.00", pb[30] = "BEAT", pc[30] = "CLEAR", pd[30] = "LINK OK";
+  ph_hold_t h, o;
+  int k = 0;
+  (void)api;
+  h.copies = 0;
+  k |= (ph_hold_add(&h, pa, 6, -100, 1000, 5300, &o) == 0) << 0;           /* held */
+  k |= (ph_hold_due(&h, 6299, 5300, &o) == 0) << 1;                         /* not yet */
+  k |= (ph_hold_add(&h, pa, 9, -97, 5800, 5300, &o) == 1) << 2;             /* its copy: now */
+  k |= (o.copies == 2 && o.snr == 9 && o.rssi_dbm == -97 && o.pay[0] == 'A') << 3;
+  k |= (h.copies == 0 && ph_hold_due(&h, 99999, 5300, &o) == 0) << 4;       /* nothing held after */
+  k |= (ph_hold_add(&h, pb, 7, -99, 30000, 5300, &o) == 0) << 5;           /* one copy only: */
+  k |= (ph_hold_due(&h, 35299, 5300, &o) == 0 && ph_hold_due(&h, 35300, 5300, &o) == 1) << 6;
+  k |= (o.copies == 1 && o.snr == 7 && o.pay[0] == 'B' && h.copies == 0) << 7;
+  k |= (ph_hold_add(&h, pc, 8, -98, 40000, 5300, &o) == 0 &&               /* a different one: */
+        ph_hold_add(&h, pd, 5, -101, 41000, 5300, &o) == 1) << 8;           /* the held one now */
+  k |= (o.pay[0] == 'C' && o.copies == 1 && h.copies == 1 && h.pay[0] == 'L' && h.t == 41000) << 9;
+  k |= (ph_hold_due(&h, 46300, 5300, &o) == 1 && o.pay[0] == 'L') << 10;
+  k |= (ph_hold_add(&h, pa, 6, -100, 50000, 0, &o) == 1 && o.copies == 1 && h.copies == 0) << 11;
+  return k ^ 0xFFF;
+}
+'''
+
+
+@need_clang
+def test_the_hook_holds_a_packet_for_its_copy(tmp_path):
+    """an alert goes twice in its over, back to back (pignus.c), and nothing is heard while the
+    alarm rings: the receiver holds a good packet until its copy decodes (then calls once, copies
+    2, the better Es/N0) or PIG_ALARM_COPY_MS passes (copies 1); a different packet hands the held
+    one over at once and is held in its place; a wait of 0 hands every packet over at once"""
+    src = tmp_path / "hold.c"
+    src.write_text(HOLD)
+    code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6")])
+    ret, said, _, _ = run_k6({}, src=str(src), code=code, level=4, spare=1024, count=5_000_000)
+    assert ret == 0, hex(ret ^ 0xFFF)
 
 
 @need_clang
@@ -378,6 +420,6 @@ def test_the_hook_ticks_keeps_the_alarms_bytes_and_reads_its_flags(tmp_path):
     carries the stub's call count from one call to the next, and its PH_KEEP_SCREEN comes back"""
     ret, said = run_hook(tmp_path, stub_image(), level=5, defs=["-DCALL_V2"])
     assert said[0] == "pigalarm tick calls=1 rssi=-120", said
-    assert said[1] == "pigalarm calls=2", said
+    assert said[1] == "pigalarm calls=2 copies=2", said
     assert said[-1] == "pigalarm back ret=0"
     assert ret == 10000 + 1 * 10 + 1, ret
