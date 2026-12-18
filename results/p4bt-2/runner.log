@@ -1,0 +1,20 @@
+2026-12-18T16:54:39Z job p4bt-2 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98 at ce3164334c9878c8ce43563812d4b2e863be2f7e
+2026-12-18T16:54:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/bench_esp32.py console --port /dev/ttyACM1 --out /home/baitisj/blowfang-work/runs/queue/p4bt-2 --seconds 25 --no-reset --send pig show --send-after 2
+sent: pig show
+poll failed: no answer in 45 s
+W (101245317) ble_bms: Battery E: GAP procedure initiated: connect; 
+I (1060531) NimBLE: peer_addr_type=0 peer_addr=
+I (1060531) NimBLE: <mac>
+I (1060535) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=256 min_ce_len=0 max_ce_lepoll failed: no answer in 45 s
+I (101362802) bench_console: settings: threshold=9.4 C, hysteresis=1.0 C, realert=120 s, batt alarm=10% / 12.00 V, boot=149
+I (101362803) bench_console: battery: 78% 13.12 V 0 mA, STALE, 45057 s ago, reads=390 fails=274, last: no answer in 45 s
+I (101362812) bench_console: screen: saver, idle=3727 s, saver=120 s, brightness=93%, unit=F
+I (101362820) bench_console: ntfy: on, https://ntfy.sh topic pigalarm-wb…(25), token none, wifi=up, waiting=0 (retry in 0 s), sent=1, failed=0, dropped=0, last HTTP 200, last ok 3741 s ago
+I (101362837) screen_mirror: mirror: on, password none, http://192.168.8.173/, capture idle, requests=541, last 94742s ago
+I (101362848) bench_console: wifi: Connected AG7EW-iot, ip=192.168.8.173, rssi=-57, saved=1
+I (101362856) bench_console: clock: Fri, Dec 18 8:54 AM, zone=America/Los_Angeles, synced=yes
+I (101362864) bench_console: heap: internal free=117779 min=73936 largest=43008, psram free=23913288, lvgl=psram
+I (101365317) ble_bms: Battery poll: connecting
+console: 1360 bytes, 14 lines in 25 s
+2026-12-18T16:55:04Z step 1 (esp32.console) rc=0
+2026-12-18T16:55:04Z job p4bt-2 done
