@@ -1,12 +1,25 @@
 {
  "id": "p4bt-4",
- "status": "running",
- "since": "2026-12-18T16:59:24Z",
+ "who": "pigalarm",
+ "started": "2026-12-18T16:59:25Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "esp32.console",
+   "started": "2026-12-18T16:59:25Z",
+   "ended": "2026-12-18T17:00:56Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98",
+ "head": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
+ "ended": "2026-12-18T17:00:56Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "e67cfa333c36b939dd10a2627e6815843905d411",
   "path": "jobs/p4bt-4"
  },
  "runner_commit": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
- "updated": "2026-12-18T16:59:24Z"
+ "updated": "2026-12-18T17:00:56Z"
 }

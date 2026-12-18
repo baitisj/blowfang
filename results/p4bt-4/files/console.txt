@@ -1,0 +1,183 @@
+W (101575317) ble_bms: Battery poll failed: no answer in 45 s
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0x1 (POWERON),boot:0x30f (SPI_FAST_FLASH_BOOT)
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x11bc
+load:0x4ffac2c0,len:0xf10
+load:0x4ffaefc0,len:0x34c8
+entry 0x4ffac2c0
+I (319) hex_psram: vendor id    : 0x0d (AP)
+I (319) hex_psram: Latency      : 0x01 (Fixed)
+I (319) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (320) hex_psram: dev id       : 0x03 (generation 4)
+I (324) hex_psram: density      : 0x07 (256 Mbit)
+I (329) hex_psram: good-die     : 0x06 (Pass)
+I (333) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (338) hex_psram: BurstType    : 0x00 ( Wrap)
+I (342) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (346) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (351) hex_psram: Readlatency  : 0x06 (18 cycles@Fixed)
+I (356) hex_psram: DriveStrength: 0x00 (1/1)
+I (360) MSPI Timing: Enter psram timing tuning
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 250MHz
+I (546) mmu_psram: .rodata xip on psram
+I (605) mmu_psram: .text xip on psram
+I (606) hex_psram: psram CS IO is dedicated
+I (606) cpu_start: Multicore app
+I (984) esp_psram: SPI SRAM memory test OK
+I (993) cpu_start: GPIO 38 and 37 are used as console UART I/O pins
+I (994) cpu_start: Pro cpu start user code
+I (994) cpu_start: cpu freq: 400000000 Hz
+I (996) app_init: Application information:
+I (999) app_init: Project name:     pigalarm
+I (1003) app_init: App version:      1
+I (1007) app_init: Compile time:     Dec 17 2026 12:41:21
+I (1012) app_init: ELF file SHA256:  b18615b4c...
+I (1016) app_init: ESP-IDF:          v5.5.6
+I (1020) efuse_init: Min chip rev:     v3.0
+I (1024) efuse_init: Max chip rev:     v3.99 
+I (1028) efuse_init: Chip rev:         v3.2
+I (1032) heap_init: Initializing. RAM available for dynamic allocation:
+I (1039) heap_init: At 4FF68FF0 len 00051FD0 (327 KiB): RETENT_RAM
+I (1045) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM
+I (1050) heap_init: At 501080D8 len 00000028 (0 KiB): RTCRAM
+I (1055) heap_init: At 501081A0 len 00007E60 (31 KiB): RTCRAM
+I (1061) heap_init: At 30100248 len 00001DB8 (7 KiB): SPM
+I (1066) esp_psram: Adding pool of 30784K of PSRAM memory to heap allocator
+I (1072) esp_psram: Adding pool of 1K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator
+I (1084) esp_psram: Adding pool of 47K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (1095) spi_flash: detected chip: gd
+I (1098) spi_flash: flash io: qio
+I (1101) host_init: ESP Hosted : Host chip_ip[18]
+I (1106) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120
+sdio_mempool_create free:31933760 min-free:31933760 lfb-def:31457280 lfb-8bit:31457280
+
+I (1122) H_API: ** add_esp_wifi_remote_channels **
+I (1126) transport: Add ESP-Hosted channel IF[1]: S[0] Tx[0x4800dca0] Rx[0x4801d728]
+I (1134) transport: Add ESP-Hosted channel IF[2]: S[0] Tx[0x4800dbe6] Rx[0x4801d728]
+I (1141) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1147) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1154) main_task: Started on CPU0
+I (1157) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1165) main_task: Calling app_main()
+I (1168) pigalarm: Starting PigAlarm on Waveshare ESP32-P4-WIFI6-Touch-LCD-5
+I (1179) app_config: Phone alerts (ntfy): on, https://ntfy.sh topic pigalarm-wb…(25), token none
+I (1184) app_config: Loaded settings: boot=150 (ESP_OK), threshold=9.4 C, hysteresis=1.0 C, realert=120 s, unit=F, screen saver=120 s, brightness=93%, battery alarm=10% / 12.00 V
+I (1199) app_config: Repeater battery picked on the screen: BATT_46B0
+I (1206) bench_console: bench console on UART0: pig show, pig thresh C, pig batt PCT, pig battv V, pig wifi on|off|scan, pig ntfy, pig state, pig find, pig mirror
+I (1220) esp_lvgl:adapter: LVGL adapter initialized successfully
+W (1226) ledc: GPIO 26 is not usable, maybe conflict with others
+I (1231) ESP32_P4_5: MIPI DSI PHY Powered on
+I (1236) ESP32_P4_5: Install MIPI DSI LCD control panel
+I (1240) ESP32_P4_5: Install Waveshare ESP32-P4-WIFI6-Touch-LCD-5 LCD control panel
+I (1248) hx8394: version: 2.2.0
+W (1415) hx8394: The 3Ah command has been used and will be overwritten by external initialization sequence
+I (1695) ESP32_P4_5: Display initialized
+I (1696) esp_lvgl:bridge_v9: Initializing hardware resources
+I (1696) esp_lvgl:bridge_v9: Hardware resources initialized successfully
+I (1699) esp_lvgl:bridge: Initializing hardware resources
+I (1704) esp_lvgl:bridge: Hardware resources initialized successfully
+W (1710) i2c.master: Please check pull-up resistances whether be connected properly. Otherwise unexpected behavior would happen. For more detailed information, please read docs
+I (1726) ESP32_P4_5: Touch 0x5d found
+I (1729) GT911: I2C address initialization procedure skipped - using default GT9xx setup
+I (1737) GT911: TouchPad_ID:0x39,0x31,0x31
+I (1741) GT911: TouchPad_Config_Version:70
+W (1744) esp_lvgl:touch: LV_USE_GESTURE_RECOGNITION is disabled; only single-point pointer events are available
+I (1754) esp_lvgl:touch: Touch input device registered successfully (IRQ mode: disabled)
+I (1762) esp_lvgl:adapter: LVGL task started successfully
+I (2515) pigalarm: heap after UI: internal free=201987 largest=159744, psram free=25802052, lvgl=psram
+I (2521) wifi_mgr: Wi-Fi on, 1 saved network
+I (2523) transport: Attempt connection with slave: retry[0]
+I (2523) transport: Reset slave using GPIO[54]
+I (2527) os_wrapper_esp: GPIO [54] configured
+I (3654) sdio_wrapper: SDIO master: Data-Lines: 4-bit Freq(KHz)[40000 KHz]
+I (3654) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54]
+I (3654) H_SDIO_DRV: Starting SDIO process rx task
+I (3657) sdio_wrapper: Queues: Tx[20] Rx[20] SDIO-Rx-Mode[1]
+Name: 
+Type: SDIO
+Speed: 40.00 MHz (limit: 40.00 MHz)
+Size: 0MB
+CSD: ver=1, sector_size=0, capacity=0 read_bl_len=0
+SCR: sd_spec=0, bus_width=0
+TUPLE: DEVICE, size: 3: D9 01 FF 
+TUPLE: MANFID, size: 4
+  MANF: 0092, CARD: 6666
+TUPLE: FUNCID, size: 2: 0C 00 
+TUPLE: FUNCE, size: 4: 00 00 02 32 
+TUPLE: CONFIG, size: 5: 01 01 00 02 07 
+TUPLE: CFTABLE_ENTRY, size: 8
+  INDX: C1, Intface: 1, Default: 1, Conf-Entry-Num: 1
+  IF: 41
+  FS: 30, misc: 0, mem_space: 1, irq: 1, io_space: 0, timing: 0, power: 0
+  IR: 30, mask: 1,   IRQ: FF FF
+  LEN: FFFF
+TUPLE: END
+I (3740) sdio_wrapper: Function 0 Blocksize: 512
+I (3744) sdio_wrapper: Function 1 Blocksize: 512
+I (3748) H_SDIO_DRV: SDIO Host operating in STREAMING MODE
+I (3753) H_SDIO_DRV: generate slave intr
+I (3760) transport: Received INIT event from ESP32 peripheral
+I (3762) transport: EVENT: 12
+I (3765) transport: EVENT: 11
+I (3768) transport: capabilities: 0xd
+I (3771) transport: Features supported are:
+I (3775) transport: 	 * WLAN
+I (3778) transport: 	   - HCI over SDIO
+I (3781) transport: 	   - BLE only
+I (3784) transport: EVENT: 13
+I (3787) transport: ESP board type is : 13 
+
+I (3791) transport: Base transport is set-up
+
+I (3795) transport: Slave chip Id[12]
+I (3799) vhci_drv: Host BT Support: Enabled
+I (3803) vhci_drv: 	BT Transport Type: VHCI
+I (3807) H_SDIO_DRV: Received INIT event
+I (4759) wifi_mgr: Turning Wi-Fi on...
+I (4759) net_time: Time zone America/Los_Angeles, 12 h clock, server pool.ntp.org
+I (4759) transport: Attempt connection with slave: retry[0]
+I (4764) transport: Transport is already up
+I (4768) bme280: BME280 power from GPIOs: VCC=-1, GND=29 (-1 = header pin)
+I (4815) bme280: BMP280, no humidity (chip ID 0x58) calibrated (addr=0x76, port=1, SDA=31, SCL=30, 10000 Hz)
+I (4816) screen_mirror: screen mirror on, password none (pig mirror on|off|pass WORD|nopass)
+I (4833) screen_mirror: web server on port 80
+I (4833) main_task: Returned from app_main()
+I (4883) wifi_mgr: Looking for saved networks...
+I (4883) rpc_req: Scan start Req
+
+I (4889) ble_nus: NimBLE synced; scanning for Blowfang ('Blowfang' / NUS UUID)
+I (4889) ble_bms: Battery 'BATT_46B0' (picked on the screen): first poll in 20 s, then every 120 s
+I (4895) NimBLE: GAP procedure initiated: discovery; 
+I (4900) NimBLE: own_addr_type=0 filter_policy=0 passive=0 limited=0 filter_duplicates=1 
+I (4907) NimBLE: duration=forever
+I (4910) NimBLE: 
+
+I (4920) ble_nus: Matched Blowfang peer, stopping scan and connecting...
+I (4921) NimBLE: GAP procedure initiated: connect; 
+I (4923) NimBLE: peer_addr_type=0 peer_addr=
+I (4927) NimBLE: <mac>
+I (4930) NimBLE:  scan_itvl=16 scan_window=16 itvl_min=24 itvl_max=40 latency=0 supervision_timeout=256 min_ce_len=0 max_ce_len=0 own_addr_type=0
+I (4943) NimBLE: 
+
+W (5437) ble_nus: Disconnected from Blowfang (reason=574), resuming scan
+I (7551) wifi_mgr: Scan: 7 networks
+I (7551) wifi_mgr: Joining AG7EW-iot...
+I (7566) H_API: esp_wifi_remote_connect
+I (10870) esp_wifi_remote: esp_wifi_internal_reg_rxcb: sta: 0x480d9718
+I (11883) esp_netif_handlers: sta ip: 192.168.8.173, mask: 255.255.255.0, gw: 192.168.8.254
+I (11883) screen_mirror: screen mirror on at http://192.168.8.173/
+I (11911) wifi_mgr: Connected to AG7EW-iot, IP 192.168.8.173, RSSI -57
+I (14591) net_time: Clock set from pool.ntp.org: Fri, Dec 18 8:59 AM (America/Los_Angeles)
+I (24895) ble_bms: Battery poll: connecting
+W (69895) ble_bms: Battery poll failed: no answer in 45 s
+I (69903) bench_console: settings: threshold=9.4 C, hysteresis=1.0 C, realert=120 s, batt alarm=10% / 12.00 V, boot=150
+I (69903) bench_console: battery: no read yet (fails=1, last: no answer in 45 s)
+I (69909) bench_console: screen: on, idle=67 s, saver=120 s, brightness=93%, unit=F
+I (69917) bench_console: ntfy: on, https://ntfy.sh topic pigalarm-wb…(25), token none, wifi=up, waiting=0 (retry in 0 s), sent=0, failed=0, dropped=0, last HTTP 0, last ok never
+I (69932) screen_mirror: mirror: on, password none, http://192.168.8.173/, capture idle, requests=0, last never, 0s ago
+I (69943) bench_console: wifi: Connected AG7EW-iot, ip=192.168.8.173, rssi=-56, saved=1
+I (69951) bench_console: clock: Fri, Dec 18 9:00 AM, zone=America/Los_Angeles, synced=yes
+I (69958) bench_console: heap: internal free=130659 min=126808 largest=86016, psram free=23914496, lvgl=psram
