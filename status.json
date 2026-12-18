@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-p1gridb",
-   "who": "mini-ssb",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-p1gridb",
+  "who": "mini-ssb",
+  "since": "2026-12-18T02:01:29Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-18T02:01:28Z",
  "error": null,
  "update": null,
@@ -65,5 +63,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-18T02:01:28Z"
+ "updated": "2026-12-18T02:01:29Z"
 }
