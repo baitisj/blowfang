@@ -84,7 +84,7 @@ Steps (`timeout` and `continue_on_error` on any of them):
 
 | `do` | runs | checks |
 |---|---|---|
-| `k6.install` | `k6_install.py --port CABLE --key-file KEY install BUNDLE [--no-backup] [--verify]` | manifest sha256, every file against the manifest, image unkeyed or keyed with our key, commit = manifest build, not never-flash; an update only (no `--fresh`, no `--yes`) |
+| `k6.install` | `k6_install.py --port CABLE --key-file KEY install BUNDLE [--no-backup] [--verify]` | manifest sha256, every file against the manifest, image unkeyed or keyed with our key, commit = manifest build, not never-flash; an update only (no `--fresh`, no `--yes`); from the inbox only a CI artifact's zip ("A K6 flash from the inbox") |
 | `k6.flash` | `k6_install.py … flash IMAGE` (the cable session; keys it with our key) | sha256, our key or the placeholder, commit |
 | `k6.update` | `k6_update.py IMAGE --port CABLE --aura … --trigger "sh bin/k6-reset-trigger.sh" --window 0.6` | the image itself keyed with our key (no placeholder), sha256, commit; IC-7100 rules (the reset packet) |
 | `k6.upload` | `k6_upload.py MODULE --key-file KEY ARGS` | `--freq` in the claim, `--pluto-gain` ≤ -30, no `--key-file` from the job; IC-7100 rules (it sets the rig's mode and records its audio) |
@@ -440,8 +440,36 @@ who can push are not the people with a hamlet shell:
   the module and every file it `#include`s stay inside that tree (no absolute or climbing includes,
   no `#embed`, `.incbin` or asm `.include`: those could put a hamlet file on the air or in the
   public log).
-- **No flashes** (`k6.install`, `k6.flash`, `k6.update`, `uv380.flash`, `pluto.flash`, `kdh.flash`) and no `.c` K6 modules
-  (push the built `.bin`; the runner signs it). Flashes stay a local `submit`.
+- **No flashes** (`k6.flash`, `k6.update`, `uv380.flash`, `pluto.flash`, `kdh.flash`) and no `.c` K6 modules
+  (push the built `.bin`; the runner signs it). Flashes stay a local `submit`, except `mini.next`,
+  `esp32.flash` and a `k6.install` of a bundle CI built (below).
+- **A K6 flash from the inbox** (Jeff, 2026-12-15: no overnight blocks): `k6.install` with
+  `"bundle": "job:NAME.zip"` (the artifact's zip exactly as GitHub gives it), `"ci_artifact"` (its
+  id) and `"commit"` (all 40 hex). Before anything is queued the runner asks GitHub (no token: the
+  repository is public) that the zip's sha256 is the artifact's digest, that the artifact is
+  `blowfang-k6-<commit's first 7>`, unexpired, from a passed `K6 pager firmware` run
+  (`.github/workflows/k6-firmware.yml`) of that commit in this repository (not a fork), and that
+  the commit is on a pushed branch. Then it unpacks the zip beside it (plain files only, 64 at
+  most, 16 MB) and fills in `bundle` and `manifest_sha256`, and the local `k6.install` checks
+  follow unchanged: every file against the manifest, the image unkeyed or keyed with our key (the
+  runner keys it), the manifest's build = the commit, not never-flash, an update only, a
+  `radio.identify` of the K6 earlier in the job, and no flash on a LOW battery. What was checked
+  goes into the job's `inbox.ci` and the runner's log. Nothing transmits. The way back is another
+  `k6.install` while the new image's cable session answers (no write reaches the
+  bootloader); a K6 that no longer answers its cable
+  needs Jeff (`k6_update.py --manual`). A job:
+
+```json
+{"id": "k6-wdog-2", "who": "watchdog", "freq_mhz": "bench", "minutes": 25, "steps": [
+  {"do": "radio.identify", "radio": "k6"},
+  {"do": "k6.install", "bundle": "job:blowfang-k6-396c2b6.zip", "ci_artifact": 17131388890,
+   "commit": "396c2b61e165282c2379f5ad44903496e69215df", "args": ["--no-backup", "--verify"]},
+  {"do": "mod.run", "radio": "k6", "args": ["hello"], "seconds": 60}]}
+```
+
+  The zip: `gh api repos/baitisj/blowfang/actions/runs/RUN/artifacts --jq '.artifacts[] | [.id,
+  .name] | @tsv'` for the id, then `gh api repos/baitisj/blowfang/actions/artifacts/ID/zip >
+  blowfang-k6-396c2b6.zip` beside `job.json`.
 - `submit` fills in a `job:` module's or image's `sha256` and lints the job before it pushes; the
   runner's checks still decide.
 

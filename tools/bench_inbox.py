@@ -42,11 +42,16 @@ the repository can queue it:
     limits, the Pluto and IC-7100 tools and everything that flashes stay main's
   - a decode step whose decoder runs from sotto (bench_runner.DECODERS) takes sotto at
     "sotto_commit", a commit on sotto's main (a worktree beside the others)
-  - no flashes (k6.install, k6.flash, k6.update, uv380.flash, pluto.flash, kdh.flash, rt950.flash,
+  - no flashes (k6.flash, k6.update, uv380.flash, pluto.flash, kdh.flash, rt950.flash,
     mini.flash) and no .c K6 modules: those stay a local submit on hamlet. A K6 module comes built
-    (.bin), and the runner signs it. The one flash the inbox takes is mini.next (Jeff, 2026-12-15:
-    no overnight blocks): the keyed trial image a mini.stage of the same job staged, onto a Mini
-    that runs a system image, after its report gave a battery over the floor
+    (.bin), and the runner signs it. The flashes the inbox takes (Jeff, 2026-12-15: no overnight
+    blocks): mini.next, the keyed trial image a mini.stage of the same job staged, onto a Mini
+    that runs a system image, after its report gave a battery over the floor; and k6.install of a
+    K6 bundle that CI built (ci_bundle): the job pushes the artifact's zip as it came from GitHub
+    with "ci_artifact" (its id) and "commit" (40 hex), and the runner asks GitHub that the zip's
+    sha256 is that artifact's digest, made by a passed "K6 pager firmware" run of that commit,
+    a commit on a pushed branch, before it unpacks it; then the runner's own checks (manifest,
+    keys, never-flash, identify gate, battery gate) as for a local k6.install
   - every other check is the runner's own, unchanged (bench_runner.check_job)
 
 Standard library only. SPDX-License-Identifier: MIT
@@ -90,8 +95,16 @@ RETURN_JOB_MAX = 4 << 20
 LOG_MAX = 512 << 10
 KEEP_WORKTREES = 6                 # inbox-* / src-* worktrees kept beside the ones in use
 FINAL = ("done", "failed", "refused", "cancelled")
-REMOTE_NO_STEPS = ("k6.install", "k6.flash", "k6.update", "uv380.flash", "pluto.flash", "kdh.flash",
+REMOTE_NO_STEPS = ("k6.flash", "k6.update", "uv380.flash", "pluto.flash", "kdh.flash",
                    "rt950.flash", "mini.flash")
+# k6.install from the inbox: only a bundle CI built (ci_bundle). The repository whose Actions made
+# it and the workflow that must have made it; BENCH_GITHUB_API / BENCH_CI_REPO override for tests.
+GITHUB_API = "https://api.github.com"
+CI_REPO = "baitisj/blowfang"
+K6_CI_WORKFLOW = ".github/workflows/k6-firmware.yml"
+K6_CI_ARTIFACT = "blowfang-k6-"      # + the commit's first 7 hex (k6-firmware.yml's bundle)
+CI_ZIP_FILES = 64                    # members of an artifact zip
+CI_ZIP_MAX = 16 << 20                # bytes unpacked
 SOURCES_STEPS = (
     "uv380.send",
     "uv380.m17",
@@ -268,6 +281,10 @@ def remote_rules(job, jid=None):
             p.append(f"{what}: push the built module (.bin) and its sha256; the inbox doesn't compile K6 modules")
         if s.get("do") == "k6.upload" and not s.get("sha256"):
             p.append(f"{what}: needs sha256 of the module")
+        if s.get("do") == "k6.install":
+            p += k6_install_rules(s, what)
+        elif "ci_artifact" in s:
+            p.append(f"{what}: ci_artifact: only for k6.install")
         if s.get("do") == "mini.stage" and not (isinstance(s.get("battery"), str)
                                                 and 0 < len(s["battery"].strip()) <= 200):
             p.append(f"{what}: battery: Jeff's word on the battery, 1-200 characters (the runner refuses more)")
@@ -282,6 +299,99 @@ def remote_rules(job, jid=None):
         if not safe_name(n):
             p.append(f"'{pfx}{n}': a plain relative name (no /, .., or leading dot)")
     return p
+
+
+def k6_install_rules(s, what):
+    """an inbox k6.install: the CI artifact's zip as GitHub gave it, its id and the full commit; the
+    runner works out the rest (ci_bundle)"""
+    p = []
+    b = s.get("bundle")
+    if not (isinstance(b, str) and b.startswith("job:") and b.endswith(".zip")):
+        p.append(f"{what}: bundle: job:NAME.zip, the CI artifact's zip as GitHub gave it (gh api"
+                 " repos/OWNER/REPO/actions/artifacts/ID/zip)")
+    a = s.get("ci_artifact")
+    if not (isinstance(a, int) and not isinstance(a, bool) and a > 0):
+        p.append(f"{what}: ci_artifact: the artifact's id (a number) from the K6 pager firmware run")
+    if not (isinstance(s.get("commit"), str) and re.match(r"^[0-9a-f]{40}$", s["commit"])):
+        p.append(f"{what}: commit: the whole commit (40 hex) the CI run built")
+    if "manifest_sha256" in s:
+        p.append(f"{what}: manifest_sha256: the runner reads it from the unpacked bundle")
+    return p
+
+
+def github_get(path):
+    """GET a GitHub REST path (no token: the repository is public) -> the JSON (a seam for tests)"""
+    import urllib.request
+    url = os.environ.get("BENCH_GITHUB_API", GITHUB_API).rstrip("/") + path
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
+                                               "User-Agent": "blowfang-bench-runner"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode())
+
+
+def ci_bundle(stage, step, pushed):
+    """check an inbox k6.install's zip against GitHub (the artifact's digest, from a passed K6
+    pager firmware run of the job's commit, on a pushed branch: pushed(commit) says) and unpack it
+    beside it; -> (the unpacked folder's job: name, manifest sha256, what was checked). Raises
+    InboxError."""
+    import zipfile
+    name = step["bundle"][len("job:"):]
+    zp = os.path.join(stage, name)
+    if not os.path.isfile(zp):
+        raise InboxError(f"bundle {step['bundle']}: not pushed with the job")
+    commit, aid = step["commit"], step["ci_artifact"]
+    repo = os.environ.get("BENCH_CI_REPO", CI_REPO)
+    try:
+        art = github_get(f"/repos/{repo}/actions/artifacts/{aid}")
+        run_id = (art.get("workflow_run") or {}).get("id")
+        run = github_get(f"/repos/{repo}/actions/runs/{run_id}") if run_id else {}
+    except (OSError, ValueError) as e:
+        raise InboxError(f"ci_artifact {aid}: can't ask GitHub ({e})")
+    wr = art.get("workflow_run") or {}
+    want = f"{K6_CI_ARTIFACT}{commit[:7]}"
+    probs = []
+    if art.get("name") != want:
+        probs.append(f"ci_artifact {aid} is {art.get('name')!r}, not {want}")
+    if art.get("expired"):
+        probs.append(f"ci_artifact {aid} has expired")
+    if wr.get("head_sha") != commit or run.get("head_sha") != commit:
+        probs.append(f"ci_artifact {aid} was built from {wr.get('head_sha')}, not {commit}")
+    if wr.get("head_repository_id") != wr.get("repository_id"):
+        probs.append(f"ci_artifact {aid} was built from a fork")
+    if run.get("path") != K6_CI_WORKFLOW or run.get("conclusion") != "success":
+        probs.append(f"ci_artifact {aid}: run {run_id} is {run.get('path')} {run.get('conclusion')},"
+                     f" not a passed {K6_CI_WORKFLOW}")
+    digest = sha256_bytes(open(zp, "rb").read())
+    if art.get("digest") != "sha256:" + digest:
+        probs.append(f"{name}: sha256 {digest} is not the artifact's digest {art.get('digest')}")
+    if not pushed(commit):
+        probs.append(f"commit {commit}: not on any pushed branch")
+    if probs:
+        raise InboxError("; ".join(probs))
+    dname = name[:-len(".zip")]
+    d = os.path.join(stage, dname)
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    try:
+        with zipfile.ZipFile(zp) as z:
+            infos = [i for i in z.infolist() if not i.is_dir()]
+            if len(infos) > CI_ZIP_FILES or sum(i.file_size for i in infos) > CI_ZIP_MAX:
+                raise InboxError(f"{name}: at most {CI_ZIP_FILES} files, {CI_ZIP_MAX >> 20} MB unpacked")
+            for i in infos:
+                if not safe_name(i.filename) or (i.external_attr >> 16) & 0o170000 == 0o120000:
+                    raise InboxError(f"{name}: {i.filename!r}: not a plain relative file")
+                dst = os.path.join(d, i.filename)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                with open(dst, "wb") as f:
+                    f.write(z.read(i))
+    except zipfile.BadZipFile as e:
+        raise InboxError(f"{name}: {e}")
+    mp = os.path.join(d, "manifest.json")
+    if not os.path.isfile(mp):
+        raise InboxError(f"{name}: no manifest.json at its top")
+    seen = {"artifact": aid, "name": art.get("name"), "digest": art.get("digest"), "run": run_id,
+            "workflow": run.get("path"), "branch": wr.get("head_branch"), "commit": commit}
+    return "job:" + dname, sha256_bytes(open(mp, "rb").read()), seen
 
 
 def lint(job):
@@ -682,6 +792,16 @@ class Inbox:
                             probs.append(f"sources_commit has no {'/'.join(mod)}")
                 if probs:
                     return self.refuse(base, probs)
+            for ks in job["steps"]:
+                if isinstance(ks, dict) and ks.get("do") == "k6.install":
+                    def pushed(c):
+                        full = rev(c, gd=self.gd())
+                        return bool(full and out("for-each-ref", "--contains", full, "refs/heads", gd=self.gd()))
+                    ks["bundle"], ks["manifest_sha256"], seen = ci_bundle(stage, ks, pushed)
+                    ks.pop("ci_artifact", None)
+                    meta.setdefault("ci", []).append(seen)
+                    br.note(f"inbox: {jid}: {seen['name']} is artifact {seen['artifact']} of run {seen['run']}"
+                            f" ({seen['branch']} {seen['commit'][:12]}), digest {seen['digest']}")
             sotto = self.sotto_worktree(job["sotto_commit"]) if job.get("sotto_commit") else None
             rd = br.run_dir(jid)
             os.makedirs(rd, exist_ok=True)

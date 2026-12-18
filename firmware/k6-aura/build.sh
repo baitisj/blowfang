@@ -367,6 +367,9 @@ dmrcap         # level 2, docs/k6-dmr.md
 dmrdet         # level 2, docs/k6-dmr.md
 dmrrx          # level 2 (its screen at 6), docs/k6-dmr.md
 dogfault       # level 1, bench test of the crash backstop (hal::txdog)
+doghang        # level 4, bench test of the permanent watchdog (hal::dog): spins on ms() alone, expect the supervisor's reboot at 13 s, docs/watchdog.md
+doghang_dead   # level 4, doghang calling nothing at all: expect the IWDG's reset (about 30 s)
+doghang_polite # level 4, doghang calling key_poll every 5 s for a minute: expect it to finish (ret 0)
 dogtx          # level 3, bench test of the stuck key-up backstop (hal::txdog)
 edtrial        # level 6, the station editor's key trial: the saved stations, the editor's keys, writes nothing (c/k6/sted.c)
 fdirq          # level 2, fdtime plus interrupt state and the CPU share interrupts take

@@ -140,30 +140,6 @@ pub fn snap_print(s: &Snap) {
     }
 }
 
-/// boottrace: the independent watchdog as a net. A hang anywhere resets the K6 within about
-/// 13 s (LSI ~40 kHz / 128, reload 4095), so the bootloader's 200 ms window opens again and
-/// `k6_update.py --manual` can put an image back with nobody at the radio. `kick` runs in
-/// hal::uptime::now, which every loop of Aura's reads.
-#[cfg(feature = "boottrace")]
-pub fn dog_start() {
-    const KR: usize = 0x4000_3000;
-    unsafe {
-        core::ptr::write_volatile(KR as *mut u32, 0xCCCC);
-        core::ptr::write_volatile(KR as *mut u32, 0x5555);
-        core::ptr::write_volatile((KR + 4) as *mut u32, 5); // PR: /128
-        core::ptr::write_volatile((KR + 8) as *mut u32, 0xFFF);
-        core::ptr::write_volatile(KR as *mut u32, 0xAAAA);
-    }
-}
-
-#[inline(always)]
-pub fn dog_kick() {
-    #[cfg(feature = "boottrace")]
-    unsafe {
-        core::ptr::write_volatile(0x4000_3000 as *mut u32, 0xAAAA)
-    };
-}
-
 /// The stack pointer, for the boot markers
 #[inline(always)]
 pub fn sp() -> u32 {

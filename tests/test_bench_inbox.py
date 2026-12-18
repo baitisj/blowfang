@@ -698,3 +698,110 @@ def test_running_watch_still_sees_cancel(env, monkeypatch):
         assert os.path.exists(br.cancel_path("c1"))
     finally:
         ib.finished()
+
+
+# ---- a K6 flash from the inbox: only a bundle CI built ----
+
+def ci_zip(tmp, commit, image=None):
+    """a K6 bundle zipped as GitHub gives an artifact: manifest.json at the top"""
+    import zipfile
+    image = image if image is not None else b"\0" * 10 + br.PLACEHOLDER
+    m = dict(format=1, build=f"{commit[:7]}-20261217T1500Z", image="aura-voice-explore.bin",
+             sha256={"aura-voice-explore.bin": bi.sha256_bytes(image)})
+    zp = tmp / f"blowfang-k6-{commit[:7]}.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("manifest.json", json.dumps(m))
+        z.writestr("aura-voice-explore.bin", image)
+    return zp.read_bytes()
+
+
+def fake_github(monkeypatch, commit, digest, **over):
+    art = {"id": 77, "name": f"blowfang-k6-{commit[:7]}", "expired": False, "digest": "sha256:" + digest,
+           "workflow_run": {"id": 9, "head_sha": commit, "head_branch": "claude/x", "repository_id": 1,
+                            "head_repository_id": 1}}
+    run = {"id": 9, "path": bi.K6_CI_WORKFLOW, "conclusion": "success", "head_sha": commit}
+    art.update(over.get("art", {}))
+    run.update(over.get("run", {}))
+    asked = []
+
+    def get(path):
+        asked.append(path)
+        return {"/repos/baitisj/blowfang/actions/artifacts/77": art,
+                "/repos/baitisj/blowfang/actions/runs/9": run}[path]
+    monkeypatch.setattr(bi, "github_get", get)
+    return asked
+
+
+def K6J(jid, c, **step):
+    return J(jid, {"do": "radio.identify", "radio": "k6"},
+             dict({"do": "k6.install", "bundle": f"job:blowfang-k6-{c[:7]}.zip", "ci_artifact": 77,
+                   "commit": c, "args": ["--no-backup", "--verify"]}, **step), freq_mhz="bench")
+
+
+def test_k6_install_rules():
+    c = "396c2b61e165282c2379f5ad44903496e69215df"
+    assert bi.remote_rules(K6J("a", c), "a") == []
+    for step, why in (({"bundle": "job:b"}, "job:NAME.zip"),
+                      ({"ci_artifact": "77"}, "artifact's id"),
+                      ({"commit": c[:7]}, "40 hex"),
+                      ({"manifest_sha256": "0" * 64}, "reads it from the unpacked")):
+        assert why in " ".join(bi.remote_rules(K6J("a", c, **step), "a")), step
+    other = J("a", {"do": "pluto", "args": ["send", "job:x.wav"], "ci_artifact": 77})
+    assert "only for k6.install" in " ".join(bi.remote_rules(other, "a"))
+    for do in ("k6.flash", "k6.update"):
+        assert "local submit" in " ".join(bi.remote_rules(J("a", {"do": do, "image": "job:k.bin"}), "a"))
+
+
+def test_k6_install_from_ci_artifact(env, monkeypatch):
+    main = git("rev-parse", "main", cwd=env["origin"])
+    data = ci_zip(env["tmp"], main)
+    asked = fake_github(monkeypatch, main, bi.sha256_bytes(data))
+    j = K6J("f1", main)
+    assert submit(env, monkeypatch, j, [(f"blowfang-k6-{main[:7]}.zip", data)]) == 0
+    bi.Inbox().tick(idle=False)
+    assert result(env, "f1")["status"] == "queued", result(env, "f1")
+    assert asked == ["/repos/baitisj/blowfang/actions/artifacts/77", "/repos/baitisj/blowfang/actions/runs/9"]
+    q = br.waiting()[0]
+    st = q["steps"][1]
+    assert os.path.isfile(os.path.join(st["bundle"], "manifest.json")) and "ci_artifact" not in st
+    assert st["manifest_sha256"] == br.sha256(os.path.join(st["bundle"], "manifest.json"))
+    assert q["inbox"]["ci"][0]["artifact"] == 77 and q["inbox"]["ci"][0]["run"] == 9
+
+
+@pytest.mark.parametrize("over,why", (
+    ({"art": {"digest": "sha256:" + "0" * 64}}, "not the artifact's digest"),
+    ({"art": {"name": "aura-pager-x"}}, "not blowfang-k6-"),
+    ({"art": {"expired": True}}, "expired"),
+    ({"art": {"workflow_run": {"id": 9, "head_sha": "1" * 40, "repository_id": 1, "head_repository_id": 1}}},
+     "was built from 1111"),
+    ({"art": {"workflow_run": {"id": 9, "head_sha": "MAIN", "repository_id": 1, "head_repository_id": 2}}},
+     "from a fork"),
+    ({"run": {"conclusion": "failure"}}, "not a passed"),
+    ({"run": {"path": ".github/workflows/uv21.yml"}}, "not a passed"),
+))
+def test_k6_install_ci_refusals(env, monkeypatch, over, why):
+    main = git("rev-parse", "main", cwd=env["origin"])
+    data = ci_zip(env["tmp"], main)
+    wr = over.get("art", {}).get("workflow_run")
+    if wr and wr["head_sha"] == "MAIN":
+        wr["head_sha"] = main
+    fake_github(monkeypatch, main, bi.sha256_bytes(data), **over)
+    assert submit(env, monkeypatch, K6J("f2", main), [(f"blowfang-k6-{main[:7]}.zip", data)]) == 0
+    bi.Inbox().tick(idle=False)
+    r = result(env, "f2")
+    assert r["status"] == "refused" and why in r["reason"], r
+    assert br.waiting() == []
+
+
+def test_k6_install_ci_commit_must_be_pushed_and_bundle_keyed(env, monkeypatch):
+    c = "ab" * 20                                    # built by CI, but on no branch here
+    data = ci_zip(env["tmp"], c)
+    fake_github(monkeypatch, c, bi.sha256_bytes(data))
+    assert submit(env, monkeypatch, K6J("f3", c), [(f"blowfang-k6-{c[:7]}.zip", data)]) == 0
+    main = git("rev-parse", "main", cwd=env["origin"])
+    bad = ci_zip(env["tmp"], main, image=b"\0" * 10)                 # no module loader: the runner's own check
+    fake_github(monkeypatch, main, bi.sha256_bytes(bad))
+    assert submit(env, monkeypatch, K6J("f4", main), [(f"blowfang-k6-{main[:7]}.zip", bad)]) == 0
+    bi.Inbox().tick(idle=False)
+    assert "not on any pushed branch" in result(env, "f3")["reason"]
+    assert "no module loader" in result(env, "f4")["reason"], result(env, "f4")

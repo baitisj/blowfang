@@ -110,6 +110,7 @@ fn boot_init_app<DI: display_interface::WriteOnlyDataCommand>(
 
         let mut cps_handshake = cps::HandshakeDetector::new();
         while !keypad.is_pressed(&mut cp.SYST, KeyId::Menu) {
+            hal::dog::alive(); // waiting on the user is progress
             if cps_handshake.poll() {
                 screen!(display, |lcd| ui::cps::draw_programming(lcd));
                 cps::run_preboot_dump_session(&mut storage, &mut cp.SYST, dbg);
@@ -122,8 +123,10 @@ fn boot_init_app<DI: display_interface::WriteOnlyDataCommand>(
             dbg,
             "formatting: settings/VFO/satellites/FM/logo/SSTV"
         );
+        let busy = hal::dog::busy(120_000); // the erases, with no check-ins
         storage.first_boot_format();
         storage.mark_first_boot_done();
+        hal::dog::busy_end(busy);
     }
 
     let cal_buf = storage.read_calibration();
@@ -197,6 +200,7 @@ fn boot_init_app<DI: display_interface::WriteOnlyDataCommand>(
         screen!(display, |lcd| ui::boot::draw_release_keys(lcd));
         let mut released_ticks = 0u32;
         while released_ticks < 50 {
+            hal::dog::alive(); // waiting on the user's hands is progress
             delay::ms(&mut cp.SYST, 10);
             if radio.ptt_asserted() || keypad.any_pressed(&mut cp.SYST) {
                 released_ticks = 0;
@@ -239,8 +243,6 @@ fn main() -> ! {
     // boottrace: what the bootloader handed over, before anything here changes it
     #[cfg(feature = "boottrace")]
     let snap = hal::ram0::snap();
-    #[cfg(feature = "boottrace")]
-    hal::ram0::dog_start();
     // first: the core buffers in the bootloader's idle RAM start out zero, as in .bss
     hal::ram0::clear();
     #[cfg(feature = "explore")]
@@ -261,6 +263,8 @@ fn main() -> ! {
     clock::setup_pll(rcc, flash);
     clock::enable_peripheral_clocks(rcc);
     hal::uptime::init();
+    // the permanent watchdog (hal::dog, docs/watchdog.md): from here on only a reset stops it
+    hal::dog::start();
 
     // board pin init
     board::init_power_pins(gpioa);
@@ -442,8 +446,10 @@ fn main() -> ! {
         #[cfg(feature = "spilib")]
         let mut cable = cps::HandshakeDetector::cable();
         hal::ram0::bt(7, hal::ram0::sp(), 1);
+        hal::dog::booted(); // the main loop's check-ins from here (hal::dog)
         loop {
             let due = scheduler.tick();
+            hal::dog::seen(); // the main loop went round (hal::dog)
             #[cfg(not(feature = "lean"))]
             hal::txdog::poll(); // TIM14's wraps while the backstop is at rest
             // the backlight: on while keyed, out once its idle time is up
@@ -519,9 +525,11 @@ fn main() -> ! {
     let mut backlight_on = true;
     let mut cps_handshake = cps::HandshakeDetector::new();
     hal::ram0::bt(7, hal::ram0::sp(), 2);
+    hal::dog::booted(); // the main loop's check-ins from here (hal::dog)
 
     loop {
         let due = scheduler.tick();
+        hal::dog::seen(); // the main loop went round (hal::dog)
         #[cfg(not(feature = "lean"))]
         hal::txdog::poll(); // TIM14's wraps while the backstop is at rest
 

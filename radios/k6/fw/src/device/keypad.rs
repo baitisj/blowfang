@@ -170,6 +170,7 @@ impl Keypad {
     }
 
     pub fn poll(&mut self, syst: &mut SYST) {
+        crate::hal::dog::seen(); // a keypad scan: the base still listens (hal::dog)
         let now = uptime::now();
         let elapsed = now.wrapping_sub(self.last_poll);
         self.last_poll = now;

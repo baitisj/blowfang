@@ -3,6 +3,7 @@ pub mod arena;
 pub mod clock;
 pub mod debounce;
 pub mod delay;
+pub mod dog;
 pub mod hal_shim;
 pub mod i2c;
 pub mod light;

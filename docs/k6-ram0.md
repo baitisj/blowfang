@@ -247,9 +247,10 @@ next to the release image, never bundled) stays as a tool for the next image tha
 - `K6 BT 0000001N` (0x10-0x1B): what the bootloader handed over, read before RAM0 is cleared:
   DMA channels on and pointing below 0x20001000, USART1 CR1/CR3, NVIC ISER, SysTick CSR, the
   reset flags, MSP, non-zero words in RAM0, SYSCFG CFGR1, PRIMASK, and 0x20000440-0x2000046F.
-- The independent watchdog as a net (about 13 s, kicked in hal::uptime::now): a hang resets
-  into the bootloader's window, so `k6_update.py --manual` gets the radio back with nobody at
-  it.
+- The independent watchdog as a net: a hang resets into the bootloader's window, so
+  `k6_update.py --manual` gets the radio back with nobody at it. Since 2026-12-17 every image but
+  the lean ones carries it, fed only by the supervisor (`hal::dog`, [watchdog.md](watchdog.md));
+  until then the boot-trace build had its own (about 13 s, kicked in hal::uptime::now).
 
 ## On the radio (main 18deab3, 2026-11-19 20:31-21:00Z)
 
