@@ -1,0 +1,57 @@
+{
+ "id": "pig16fit1",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "sources_commit": "0ce3a7d99edc5093b0794c811db1e6130d34ebf5",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6",
+   "seconds": 20
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pig16alrx",
+    "RUN_S=100"
+   ],
+   "seconds": 180,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 start",
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 fs=",
+   "seconds": 30
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:copies.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-3",
+    "--peak",
+    "3000"
+   ],
+   "timeout": 150,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 end",
+   "seconds": 150
+  }
+ ]
+}
