@@ -142,6 +142,9 @@ void uart_poll(void)
  * resets the chip otherwise; here the frame is simply not sent). The wait is bounded by a poll
  * count far longer than any frame takes at 9600 baud, so a transmitter that never finishes
  * cannot hang the core with the watchdog fed. */
+#ifdef UART_TX_START
+uint32_t tick_count(void);         /* system/tick.c */
+#endif
 void uart_update_write(const u8 *data, u32 len)
 {
     if ((u32)data & 3u)
@@ -152,7 +155,11 @@ void uart_update_write(const u8 *data, u32 len)
     for (u32 i = 0; i < 4000000u && !tx_done; i++) {
         uart_poll();
         if ((i & 0x3FFu) == 0)
+#ifdef UART_TX_START
+            tick_count();                 /* the system image: its watchdog supervisor looks */
+#else
             wdt_clear();
+#endif
     }
     tx_done = 0;
 }

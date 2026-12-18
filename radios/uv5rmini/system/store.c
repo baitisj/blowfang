@@ -88,6 +88,11 @@ static int nor_xfer(u32 cmd, u32 addr, int with_addr, const u8 *out, u32 n_out, 
     return ok;
 }
 
+int store_nor_in(u32 cmd, u32 addr, u8 *in, u32 n)
+{
+    return nor_xfer(cmd, addr, cmd == SF_CMD_READ, 0, 0, in, n);
+}
+
 static int nor_read(u32 addr, void *buf, u32 n)
 {
     return addr < SF_SIZE && n <= SF_SIZE - addr && nor_xfer(SF_CMD_READ, addr, 1, 0, 0, buf, n);
@@ -137,7 +142,7 @@ static int nor_write(u32 addr, const u8 *p, u32 n)
         if (!nor_change(0x02u, addr + done, p + done, k))
             return ST_FLASH;
         done += k;
-        wdt_clear();
+        dog_seen();                /* progress: the supervisor looks in nor_xfer */
     }
     for (u32 done = 0; done < n; done += sizeof(back)) {
         u32 k = n - done < sizeof(back) ? n - done : sizeof(back);
@@ -170,87 +175,20 @@ static int store_claim(void)
                 return ST_NOT_OURS;
         }
         if ((a & 0xFFFu) == 0)
-            wdt_clear();
+            dog_seen();
     }
     return nor_write(STORE_BASE, mark, 4);
 }
 
 static u32 slot_at(u32 n) { return STORE_BASE + n * STORE_SLOT; }
 
-/* ---- the tag, streamed (mod_core.c's SipHash-2-4 rounds), for data that stays in the flash ---- */
-typedef struct {
-    uint64_t v[4];
-    u8 t[8];
-    u32 n;
-} sip_t;
-
-static int sip_init(sip_t *s)
-{
-    const volatile uint8_t *kp = key_store;
-    u8 key[16];
-    int same = 1;
-    uint64_t k0, k1;
-
-    for (int i = 0; i < 16; i++)
-        key[i] = kp[i], same &= key[i] == (uint8_t)~placeholder_inv[i];
-    if (same)
-        return MC_NO_KEY;
-    k0 = le64(key);
-    k1 = le64(key + 8);
-    s->v[0] = k0 ^ 0x736f6d6570736575ULL;
-    s->v[1] = k1 ^ 0x646f72616e646f6dULL;
-    s->v[2] = k0 ^ 0x6c7967656e657261ULL;
-    s->v[3] = k1 ^ 0x7465646279746573ULL;
-    s->n = 0;
-    return 0;
-}
-
-static void sip_feed(sip_t *s, const u8 *m, u32 n)
-{
-    while (n--) {
-        s->t[s->n++ & 7u] = *m++;
-        if (!(s->n & 7u)) {
-            uint64_t mi = le64(s->t);
-
-            s->v[3] ^= mi;
-            rounds(s->v, 2);
-            s->v[0] ^= mi;
-        }
-    }
-}
-
-static uint64_t sip_end(sip_t *s)
-{
-    uint64_t b = (uint64_t)s->n << 56;
-
-    for (u32 j = 0; j < (s->n & 7u); j++)
-        b |= (uint64_t)s->t[j] << (8 * j);
-    s->v[3] ^= b;
-    rounds(s->v, 2);
-    s->v[0] ^= b;
-    s->v[2] ^= 0xff;
-    rounds(s->v, 4);
-    return s->v[0] ^ s->v[1] ^ s->v[2] ^ s->v[3];
-}
-
 /* ---- checks ---- */
 int store_mod_check(const u8 *a, u32 n, u32 *mod_len)
 {
-    u32 code, entry;
-    int t;
+    int r = n < MC_HDR + 2u + MC_TAG ? MC_BAD_HDR : mc_tag(a, n, "M5M", MM_LEVEL);
 
-    if (n < MC_HDR + 2u + MC_TAG)
-        return MC_BAD_HDR;
-    code = a[4] | (u32)a[5] << 8;
-    entry = a[6] | (u32)a[7] << 8;
-    if (a[0] != 'M' || a[1] != '5' || a[2] != 'M' || a[3] != MC_ABI || a[12] > MM_LEVEL || a[13] != 0
-        || MC_HDR + code + MC_TAG > n || entry >= code || (entry & 1u))
-        return MC_BAD_HDR;
-    t = tag_check(a, code);
-    if (t)
-        return t;
-    *mod_len = MC_HDR + code + MC_TAG;
-    return MC_READY;
+    *mod_len = MC_HDR + (a[4] | (u32)a[5] << 8) + MC_TAG;
+    return r;
 }
 
 /* the data's head at h (16 bytes) for data of total bytes (head, data, tag) */
@@ -262,9 +200,9 @@ static int data_head_ok(const u8 *h, u32 total)
 /* the data in RAM (d, len) or in the flash (at, len): its tag right */
 static int data_check(const u8 *d, u32 at, u32 len)
 {
-    sip_t s;
+    mc_sip_t s;
     u8 b[64];
-    int r = sip_init(&s);
+    int r = mc_sip_init(&s);
 
     if (r)
         return r;
@@ -272,21 +210,19 @@ static int data_check(const u8 *d, u32 at, u32 len)
         u32 k = len - 8u - done < sizeof(b) ? len - 8u - done : sizeof(b);
 
         if (d)
-            sip_feed(&s, d + done, k);
+            mc_sip_feed(&s, d + done, k);
         else if (nor_read(at + done, b, k))
-            sip_feed(&s, b, k);
+            mc_sip_feed(&s, b, k);
         else
             return ST_FLASH;
-        if (!(done & 0xFFFu)) {
-            wdt_clear();
-            tick_count();
-        }
+        if (!(done & 0xFFFu))
+            dog_seen();
     }
     if (d)
-        return sip_end(&s) == le64(d + len - 8u) ? 0 : MC_BAD_TAG;
+        return mc_sip_end(&s) == le64(d + len - 8u) ? 0 : MC_BAD_TAG;
     if (!nor_read(at + len - 8u, b, 8))
         return ST_FLASH;
-    return sip_end(&s) == le64(b) ? 0 : MC_BAD_TAG;
+    return mc_sip_end(&s) == le64(b) ? 0 : MC_BAD_TAG;
 }
 
 /* ---- the places ---- */
@@ -386,7 +322,7 @@ int store_load(u32 n, u8 *to, u32 room, struct app_head *hp)
     for (u32 done = 0; done < h.mod_len; done += 0x400u) {
         if (!nor_read(at + done, to + done, h.mod_len - done < 0x400u ? h.mod_len - done : 0x400u))
             return ST_FLASH;
-        wdt_clear();
+        dog_seen();
     }
     r = store_mod_check(to, h.mod_len, &mod_len);
     if (r != MC_READY)

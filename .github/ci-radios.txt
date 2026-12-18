@@ -464,6 +464,9 @@ c/common/arm.h
 c/common/pigfsk_tx.h
 # the global keypad lock (docs/keylock.md): the system image links it (image 11, system/main.c)
 c/common/keylock.*
+# the permanent watchdog's supervisor (docs/watchdog.md): the system image links it (image 13,
+# system/tick.c)
+c/common/wdog.*
 
 [bench]
 .github/workflows/bench-tools.yml

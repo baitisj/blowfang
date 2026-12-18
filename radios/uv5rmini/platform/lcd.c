@@ -14,6 +14,15 @@
 #include "ac695n.h"
 #include "platform.h"
 
+/* the watchdog: fed here in the core; in the system image (built with -DSYS_DOG, image 13)
+ * only its supervisor feeds it, which looks at every clock read */
+#ifdef SYS_DOG
+uint32_t tick_count(void);
+#define LCD_FEED() tick_count()
+#else
+#define LCD_FEED() wdt_clear()
+#endif
+
 volatile uint32_t lcd_fault;       /* 1: the SPI did not finish a byte; the display is left alone */
 static uint32_t lcd_ready;
 
@@ -23,7 +32,7 @@ __attribute__((noinline)) void lcd_wait(uint32_t tenths_ms)
     while (tenths_ms--) {
         for (volatile uint32_t i = 0; i < 2500u; i++)
             ;
-        wdt_clear();
+        LCD_FEED();
     }
 }
 
@@ -237,7 +246,7 @@ void lcd_pixels(const uint16_t *px, uint32_t n)
         spi_out(px[i] >> 8);
         spi_out(px[i] & 0xFFu);
         if ((i & 0x3FFu) == 0x3FFu)
-            wdt_clear();
+            LCD_FEED();
     }
 }
 
@@ -255,7 +264,7 @@ void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t rgb565)
         spi_out((rgb565 >> 8) & 0xFFu);
         spi_out(rgb565 & 0xFFu);
         if ((i & 0x3FFu) == 0x3FFu)
-            wdt_clear();
+            LCD_FEED();
     }
     lcd_window_end();
 }
@@ -301,7 +310,7 @@ void lcd_text(const char *const *lines, uint32_t n)
             run(LCD_W - x - (len * CHAR_STEP - 2u), 0);
         }
         if ((y & 7u) == 7u)
-            wdt_clear();
+            LCD_FEED();
     }
     pin_out(PORTB_BASE, PIN_LCD_CS, 1);
     command(0x29, 0, 0);                         /* display on */

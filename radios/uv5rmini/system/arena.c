@@ -35,12 +35,13 @@
  * comes up when it has returned (or after the watchdog's restart, from the record); MENU
  * pressed for less reaches the module when it is let go.
  *
- * A module that hangs: before one runs, the watchdog is set to 4 s (as JieLi's wdt_init sets
- * it: P3_WDT_CON written 0, then the time, 0x0C; bit 4 switches it on, bit 6 feeds it) and a
- * record is left where the update core looks (UPDATA_AGAIN, core/jl.h) with the module's
- * serial and what the watchdog's register held before. A restart that finds it starts this
- * image again, once, and the image says "BFSY n mod hung ssssssss". The record is taken away
- * when the module returns, and either way the watchdog is put back as it was found. */
+ * A module that hangs (image 13, docs/watchdog.md): while one runs, the watchdog's supervisor
+ * (tick.c) watches the module, which checks in by calling the module API (any call but ms,
+ * ticks and delay_us). Quiet for 13 s, the image says "wdog late mod" and restarts; a CPU
+ * that runs nothing at all meets the P33 watchdog's 16.4 s. Before a module runs, a record is
+ * left where the update core looks (UPDATA_AGAIN, core/jl.h) with its serial: a restart that
+ * finds it starts this image again, once, and the image says "BFSY n mod hung ssssssss". The
+ * record is taken away when the module returns. */
 #include "arena.h"
 #include "rf.h"
 #include "tick.h"
@@ -48,6 +49,7 @@
 #include "store.h"
 #include "../mod/mini_mod.h"
 #include "../../../c/common/mod_core.h"
+#include "../../../c/common/wdog.h"
 
 #define ARENA ((u8 *)MM_ARENA)
 #define LINE_MAX 300u              /* a BFMD line carries up to 128 bytes */
@@ -221,25 +223,10 @@ void arena_rx(const u8 *b, u32 len)
 }
 
 /* ---- what a module may call ---- */
-/* The watchdog's register: bit 4 lets it run, the low four bits are its time (2^n ms), bit 5
- * its interrupt mode. A module's run sets 4 s; the run's end puts back what the image found,
- * and so does the start after a module was ended by it (the record carries what was found).
- * The update core and the loader behind it then meet the watchdog they always met. */
-#define WDT_4S       0x1Cu
-#define WDT_KEPT     0xA500u            /* marks the found value in the record */
-
-static void wdt_set(u32 con)
-{
-    p33_and(P3_WDT_CON, 0xEFu);
-    p33_write(P3_WDT_CON, 0);
-    p33_write(P3_WDT_CON, con & 0x2Fu);
-    if (con & 0x10u)
-        p33_or(P3_WDT_CON, 0x10u);
-    wdt_clear();
-}
+#define WDT_KEPT     0xA500u            /* marks the record as ours (bit 7 below: MENU stopped it) */
 
 static u8 win_open;            /* a module's block of pixels is open on the panel */
-static u32 run_serial, run_found;  /* the running module's serial, the watchdog as found */
+static u32 run_serial;         /* the running module's serial */
 
 /* MENU while a module runs (image 10): held MENU_LONG_MS it stops the module and the launcher
  * comes up; let go sooner, the module sees it then, for MENU_PASS_MS. A module that has not
@@ -267,7 +254,7 @@ static u32 keys_seen(u32 k)
                 stop_asked = 1;
             }
             /* a module that only the watchdog ends: the launcher after the restart too */
-            sys_record(UPDATA_AGAIN, run_serial, WDT_KEPT | 0x80u | run_found);
+            sys_record(UPDATA_AGAIN, run_serial, WDT_KEPT | 0x80u);
         }
         return k | 0xFFu;
     }
@@ -283,14 +270,15 @@ static u32 keys_seen(u32 k)
 
 /* Everything a module can call looks at the transmitter's time first (rf_tx_poll keys down
  * when it is up), so a keyed module that still calls the image cannot stay keyed. */
-static int api_poll(void)
+static int poll_quiet(void)
 {
     int keyed = rf_tx_poll();
     u32 since = tick_ms() - stop_ms;
 
     if (stop_asked && (since > STOP_GRACE_MAX_MS || (!keyed && since > STOP_GRACE_MS))) {
         rf_tx_off();
-        for (;;)                                 /* it would not stop: the watchdog's */
+        p33_or(0xA0u, 0x10u);                    /* it would not stop: a restart (its record says hung) */
+        for (;;)
             ;
     }
     if (sys_q_live)
@@ -302,9 +290,23 @@ static int api_poll(void)
     return stop_asked;
 }
 
+/* a module's call to the image: it checks in with the watchdog's supervisor, then the
+ * transmitter's time (the clock reads and waits do only the second) */
+static int api_in(void)
+{
+    dog_seen();
+    return rf_tx_poll();
+}
+
+static int api_poll(void)
+{
+    dog_seen();
+    return poll_quiet();
+}
+
 static void api_say(const char *s)
 {
-    rf_tx_poll();
+    api_in();
     sys_say(s);
     rf_tx_poll();
 }
@@ -319,13 +321,13 @@ static uint32_t api_ticks(void)
 
 static uint16_t api_fd_read(uint8_t reg)
 {
-    rf_tx_poll();
+    api_in();
     return (uint16_t)rf_reg(reg);
 }
 
 static int api_fd_write(uint8_t reg, uint16_t v)
 {
-    rf_tx_poll();
+    api_in();
     return rf_poke(reg, v);
 }
 
@@ -341,7 +343,7 @@ static uint32_t api_ms(void)
 
 static uint32_t api_keys(void)
 {
-    rf_tx_poll();
+    api_in();
     return keys_seen(sys_keys());
 }
 
@@ -349,7 +351,7 @@ static void api_speaker(int on) { rf_audio(on); }
 
 static void api_lines(const char *const *lines, uint32_t n)
 {
-    rf_tx_poll();
+    api_in();
     lcd_text(lines, n);
     rf_tx_poll();
 }
@@ -364,14 +366,14 @@ static void api_delay_us(uint32_t us)
             n = us;
         tick_delay_us(n);
         us -= n;
-        api_poll();
+        poll_quiet();
     }
 }
 
 static void api_tune(uint32_t hz, int wide)
 {
     (void)wide;
-    wdt_clear();
+    dog_seen();
     rf_tx_off();
     if (hz >= RF_MIN_HZ && hz <= RF_MAX_HZ)
         rf_tune(hz);
@@ -381,7 +383,7 @@ static void api_tune(uint32_t hz, int wide)
 
 static void api_hop(uint32_t hz, uint32_t settle_us)
 {
-    wdt_clear();
+    dog_seen();
     rf_tx_off();
     if (!rf_hop(hz))
         return;
@@ -391,27 +393,27 @@ static void api_hop(uint32_t hz, uint32_t settle_us)
 
 static int api_tx_on(uint32_t max_ms, uint32_t pa)
 {
-    wdt_clear();
+    dog_seen();
     return rf_tx_on(max_ms, pa);
 }
 
 static void api_tx_off(void)
 {
     rf_tx_off();
-    wdt_clear();
+    dog_seen();
 }
 
 static uint32_t api_tx_pa_max(void) { return rf_tx_pa_max(); }
 
 static uint32_t api_batt(void)
 {
-    rf_tx_poll();
+    api_in();
     return sys_batt();
 }
 
 static void api_fill(int x, int y, int w, int h, uint16_t rgb565)
 {
-    rf_tx_poll();
+    api_in();
     if (x < 0) {
         w += x;
         x = 0;
@@ -434,7 +436,7 @@ static void api_px_begin(int x, int y, int w, int h)
 
 static void api_px_put(const uint16_t *px, int n)
 {
-    rf_tx_poll();
+    api_in();
     if (n > 0)
         lcd_pixels(px, (u32)n);
 }
@@ -457,7 +459,7 @@ static const mm_enc_api_t enc_api = {
 
 static void api_say_q(const char *s)
 {
-    rf_tx_poll();
+    api_in();
     sys_say_q(s);
 }
 
@@ -465,13 +467,13 @@ static void api_say_q(const char *s)
  * shares SPI1 with the panel: nothing while a block of pixels is open */
 static uint32_t api_app_data(uint32_t off, void *buf, uint32_t n)
 {
-    rf_tx_poll();
+    api_in();
     return n && win_open ? 0 : store_data(off, buf, n);
 }
 
 static uint32_t api_bus_retime(void)
 {
-    if (rf_tx_poll())
+    if (api_in())
         return 0;
     return rf_bus_retime();
 }
@@ -539,10 +541,8 @@ void arena_start(void)
         hung_serial = (u32)r->parm_priv[0] | (u32)r->parm_priv[1] << 8 | (u32)r->parm_priv[2] << 16
                       | (u32)r->parm_priv[3] << 24;
         last = '4';
-        if ((r->parm_priv[5] << 8) == WDT_KEPT) {
-            wdt_set(r->parm_priv[4] & 0x3Fu);
+        if ((r->parm_priv[5] << 8) == WDT_KEPT)
             arena_menu = r->parm_priv[4] >> 7;    /* MENU held had stopped it: the launcher */
-        }
         sys_record_wipe();
     }
 }
@@ -571,17 +571,16 @@ static void run_it(void)
     stop_asked = 0;
     menu_st = 0;
     keys_t = tick_ms();
-    run_found = p33_read(P3_WDT_CON) & 0x3Fu;
-    wdt_set(WDT_4S);
-    sys_record(UPDATA_AGAIN, run_serial, WDT_KEPT | run_found);
+    sys_record(UPDATA_AGAIN, run_serial, WDT_KEPT);
     state = RUNNING;
+    dog_who(WDOG_MOD);
     win_open = 0;
     r = ((int (*)(const mm_api_t *))(ARENA + MC_HDR + entry))(&mm_image_api);
+    dog_who(WDOG_BASE);
     rf_tx_off();                                 /* keyed down, whatever the module left */
     state = IDLE;
     store_close();
     sys_record_wipe();
-    wdt_set(run_found);
     lcd_window_end();
     last = '2';
     *put_hex(head(t, "mod end "), (u32)r, 8) = 0;
@@ -600,7 +599,7 @@ int arena_launch(u32 n)
     *p++ = (char)('0' + n);
     *p++ = ' ';
     *p = 0;
-    wdt_clear();
+    dog_seen();
     r = store_load(n, ARENA, MM_ARENA_SIZE, &h);
     if (r < 0) {
         put_err(p, r);
@@ -692,9 +691,9 @@ int arena_poll(void)
     }
     state = IDLE;
     code = (u32)ARENA[4] | (u32)ARENA[5] << 8;
-    wdt_clear();
+    dog_seen();
     r = MC_HDR + code + MC_TAG == want_len ? mc_check(ARENA, want_len, "M5M", MM_LEVEL) : MC_BAD_HDR;
-    wdt_clear();
+    dog_seen();
     if (r != MC_READY) {
         refuse(r);
         return 0;

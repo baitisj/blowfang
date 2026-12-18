@@ -277,13 +277,13 @@ static u32 passes_16us(void)
 
     if (tick_fault)
         return 0;
-    wdt_clear();
+    tick_count();
     t0 = tick_100us();
     while ((t1 = tick_100us()) == t0)
         ;
     sys_wait(5000u);
     t0 = tick_100us() - t1;                    /* 5,000 passes took t0 x 100 us */
-    wdt_clear();
+    tick_count();
     return t0 ? 5000u * 16u / (t0 * 100u) : 0;
 }
 
@@ -300,7 +300,7 @@ static int bus_good(void)
         if (rf_reg(0x38u) != word[i])
             return 0;
     }
-    wdt_clear();
+    tick_count();
     return rf_reg(0x00u) == RF_ID;
 }
 
@@ -316,12 +316,12 @@ static void bus_speed(void)
             rf_write(0x38u, 0x0000u);
         }
     }
-    wdt_clear();
+    tick_count();
     t0 = tick_100us();
     for (u32 i = 0; i < 20; i++)
         (void)rf_reg(0x00u);
     bus_us = (tick_100us() - t0) * 5u;         /* 20 reads in units of 100 us */
-    wdt_clear();
+    tick_count();
 }
 
 uint32_t rf_bus(void) { return bus_wait << 16 | (bus_us & 0xFFFFu); }
@@ -368,11 +368,11 @@ uint32_t rf_init(void)
     for (u32 i = 0; i < sizeof(start) / sizeof(start[0]); i++) {
         rf_write(start[i].reg, start[i].v);
         if ((i & 7u) == 7u)
-            wdt_clear();
+            tick_count();
     }
     rf_write(0x30u, STATE_IDLE);
     path(0);
-    wdt_clear();
+    tick_count();
     rf_write(0x47u, 0x6042u);
     /* plain FM, no tone or code wanted, the stock squelch start value */
     rf_write(0x31u, rf_reg(0x31u) & ~1u);
@@ -382,7 +382,7 @@ uint32_t rf_init(void)
     rf_write(0x51u, 0x0000u);
     rf_write(0x3Fu, 0x0000u);
     rf_write(0x78u, 0x5957u);
-    wdt_clear();
+    tick_count();
     out_plain(PORTC_BASE, RF_BAND, 1);
     bus_speed();                               /* (the chip is set up, at the slow speed: now the quick one) */
     return id;
@@ -406,7 +406,7 @@ int rf_tune(uint32_t hz)
     rf_write(0x39u, word >> 16);
     rf_write(0x43u, 0x3028u);                  /* the wide FM filter */
     path(1);
-    wdt_clear();
+    tick_count();
     rf_write(0x30u, STATE_RX_ARM);
     rf_write(0x30u, STATE_RX);
     tick_delay_us(30000u);
@@ -467,7 +467,7 @@ int rf_tx_on(uint32_t max_ms, uint32_t pa)
     rf_write(0x52u, tx_r52 & 0x1FFFu);         /* no sub-audio */
     rf_write(0x51u, 0x0000u);
     rf_write(0x40u, (tx_r40 & 0xF000u) | 1290u);
-    wdt_clear();
+    tick_count();
     tx_pa = pa > most ? most : pa;
     tx_ms = max_ms > RF_TX_MAX_MS ? RF_TX_MAX_MS : max_ms;
     tx_t0 = tick_ms();
@@ -505,7 +505,7 @@ void rf_tx_off(void)
     path(1);
     rf_write(0x30u, STATE_RX_ARM);
     rf_write(0x30u, STATE_RX);
-    wdt_clear();
+    tick_count();
 }
 
 int rf_tx_poll(void)
