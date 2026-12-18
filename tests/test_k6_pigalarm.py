@@ -232,7 +232,7 @@ def c_str(text):
 
 
 def hand(tmp_path, pay=None, keypad=(), defs=(), spare=8_800, count=2_000_000_000, calls=None, cable=(),
-         seq=None, lcd=None, copies=2, power_off_s=None):
+         seq=None, lcd=None, copies=2, power_off_s=None, level=9):
     """the receiver hands pay (copies heard) to the alarm in slot 25, or runs seq: (wait_s, copies,
     pay; copies 0 a tick); spare: the receiver's scratch (pig16alrx.c leaves about 8.9 KB)"""
     seq = seq or [(0, copies, pay)]
@@ -246,7 +246,7 @@ def hand(tmp_path, pay=None, keypad=(), defs=(), spare=8_800, count=2_000_000_00
     code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6"),
                                                          f"-DCALL_SLOT={SLOT}", f"-DSEQ={lit}"])
     board, tx, led = Board(keypad, cable, power_off_s), {}, []
-    ret, said, _, _ = run_k6({}, src=str(src), code=code, level=7, spare=spare, scratch_at=0x10000,
+    ret, said, _, _ = run_k6({}, src=str(src), code=code, level=level, spare=spare, scratch_at=0x10000,
                              flash={"mem": mem}, mmio=board.mmio(), gpiob=board.gpiob, pb_idr=board.pb_idr,
                              keys=[(int(a * 1e6), int(b * 1e6)) for a, b, _ in board.keypad], led=led, tx=tx,
                              lcd={} if lcd is None else lcd, count=count, calls=calls)
@@ -357,8 +357,12 @@ def test_the_screen_left_up_is_text(tmp_path):
     last = lcd["frames"][-1]
     assert last["wf"] == [], last
     assert last["text"][2] == "TEMP OK" and last["text"][3].startswith("37.6"), last["text"]
-    assert last["text"][5] == "EXIT: STOP     K6", last["text"]
-    assert last["bar"][5] == ((ADC_RAW * 49082 >> 14) - 6800, 1500), last["bar"]   # the K6's battery
+    assert last["text"][5] == "EXIT: STOP        \x80\x81\x82", last["text"]
+    # the K6's battery (Jeff 2026-12-18): an outline, fill by twelfths of 6.8-8.3 V, a knob on the right
+    fill = min(12, ((ADC_RAW * 49082 >> 14) - 6800) // 125)
+    cols = [c for g in last["glyphs"] for c in g]
+    assert cols == ([0x1FE, 0x102] + [0x17A if i < fill else 0x102 for i in range(12)] + [0x102, 0x1FE, 0x78, 0x78]), cols
+    assert all(fr["bar"][5] == (0, 0) for fr in lcd["frames"])
     assert board.adc[0x28] == 1 << 9                         # the core's channel put back
 
 

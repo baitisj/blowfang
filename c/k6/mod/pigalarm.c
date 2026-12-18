@@ -202,7 +202,10 @@ typedef struct {
   int peak;
   char big[2][BIG_COLS + 1];        /* the screen's two big lines */
   char small[22];                   /* its small line 1 */
-  char ln[64];
+  union {
+    char ln[64];                    /* the log and text lines' buffer, or */
+    uint16_t gl[3 * KM_GLYPH_COLS]; /* the battery icon's glyphs, from bottom() to its lcd_flush */
+  };
   uint8_t bm[BM_BYTES];             /* lcd_wf's bitmap: the big lines */
 } pig_t;
 
@@ -377,16 +380,27 @@ static uint32_t batt_mv(void) {
   return (raw * 49082u) >> 14;
 }
 
-/* the bottom line, with the K6's battery as the core's bar after it (Jeff, 2026-12-18: "a
-   little battery icon bar graph in the lower right"). Every bottom line is 17 characters, so
-   the bar is the same 20-pixel box at x 106-126; the core keeps the text and the bar itself,
-   so they stay right after this returns */
+/* the bottom line, with the K6's battery as a little battery icon in the lower right (Jeff,
+   2026-12-18: "a little battery icon bar graph", then "a positive battery terminal knob at the
+   right side"). The core's lcd_bar box always runs to x 126 with no room for a knob, so the icon
+   is three of the module's glyphs (level 9) in cells 18-20, x 108-125: an outline 16 pixels
+   wide and 8 high (the bar's rows), 12 columns of fill inside it and a 2 x 4 knob. The glyphs
+   live in this work space, which the receiver takes back once this returns; that is safe while
+   the receiver draws nothing over a kept screen (PH_KEEP_SCREEN) and rewrites line 5 (no glyph
+   bytes in its text) before its own next lcd_flush, and every lcd_flush here comes after
+   bottom() has pointed the firmware at this call's glyphs. Before level 9: no icon */
 static void bottom(pig_t *c) {
   const k6_api_t *api = c->api;
-  uint32_t mv = batt_mv();
-  api->lcd_text(5, !c->alarm ? "EXIT: STOP     K6" : c->step ? "NOW HOLD # FOR 3S" : "HOLD *3S THEN #3S");
+  uint32_t mv = batt_mv(), i;
   mv = mv < PIG_BATT_EMPTY_MV ? 0 : mv - PIG_BATT_EMPTY_MV;
-  api->lcd_bar(5, mv, PIG_BATT_FULL_MV - PIG_BATT_EMPTY_MV);   /* (the core clamps a full one) */
+  for (i = 0; i < 16u; i++) c->gl[i] = 0x102u;   /* bit r: row y - 8 + r; the outline rows 1 and 8 */
+  c->gl[0] = c->gl[15] = 0x1FEu;                   /* its ends */
+  c->gl[16] = c->gl[17] = 0x078u;                  /* the knob, rows 3-6 */
+  for (i = 2; i < 14u && mv >= (i - 1u) * ((PIG_BATT_FULL_MV - PIG_BATT_EMPTY_MV) / 12u); i++)
+    c->gl[i] = 0x17Au;                             /* the fill, rows 3-6, a twelfth a column */
+  api->lcd_glyphs(c->gl, 3);
+  api->lcd_text(5, !c->alarm ? "EXIT: STOP        \x80\x81\x82"
+                   : c->step ? "NOW HOLD # FOR 3S \x80\x81\x82" : "HOLD *3S THEN #3S \x80\x81\x82");
 }
 
 /* the top line (the counts in decimal, always in view: Jeff, 2026-12-15, a field test's tally
@@ -406,7 +420,7 @@ static void lines(pig_t *c) {
 /* an ordinary heartbeat: the counts, the small line and the battery again; the big lines the
    last packet left (text lines 2-3, leave_screen) stay as they are */
 static void status(pig_t *c) {
-  if (c->api->level < 6) return;
+  if (c->api->level < 9) return;
   c->api->lcd_wf(0, 0, 0);
   lines(c);
   c->api->lcd_flush();
@@ -415,7 +429,7 @@ static void status(pig_t *c) {
 static void screen(pig_t *c) {
   const k6_api_t *api = c->api;
   unsigned i;
-  if (api->level < 6) return;
+  if (api->level < 9) return;
   c->shown = 1;
   lines(c);
   for (i = 0; i < BM_BYTES; i++) c->bm[i] = 0;
@@ -440,11 +454,12 @@ static void screen(pig_t *c) {
    lines stay as text lines */
 static void leave_screen(pig_t *c) {
   const k6_api_t *api = c->api;
-  if (api->level < 6) return;
+  if (api->level < 9) return;
   api->lcd_wf(0, 0, 0);
   api->lcd_text(2, c->big[0]);
   api->lcd_text(3, c->big[1]);
   api->lcd_text(4, "");
+  bottom(c);                          /* (its glyphs share ln, which the log lines since took) */
   api->lcd_flush();
 }
 
@@ -816,11 +831,11 @@ int k6_main(const k6_api_t *api) {
   pig_t *c = (pig_t *)(((uint32_t)work + 3u) & ~3u);
   int kind;
   if (room < sizeof *c + 4u) {
-    api->say("pig: work space too small");
+    api->say("pig: no room");
     return 0;
   }
   if (rd(TIM_CR1) & 1) {
-    api->say("pig: TIM1 busy");
+    api->say("pig: TIM1");
     return 0;
   }
   if (km_power_switch_off()) return 0;   /* the knob is off: nothing to ring, the radio powers down */
