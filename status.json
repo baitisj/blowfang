@@ -10,7 +10,7 @@
   "since": "2026-12-18T14:23:26Z"
  },
  "waiting": [],
- "last_poll": "2026-12-18T14:25:29Z",
+ "last_poll": "2026-12-18T14:27:32Z",
  "error": null,
  "update": null,
  "battery": {
@@ -66,5 +66,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-18T14:25:29Z"
+ "updated": "2026-12-18T14:27:32Z"
 }

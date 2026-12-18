@@ -1,0 +1,15 @@
+{
+ "id": "pig16copy1",
+ "status": "refused",
+ "reason": "step 3 (mod.run): 'PIG_ALARM_TICK_S=0u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+ "problems": [
+  "step 3 (mod.run): 'PIG_ALARM_TICK_S=0u': NAME=number or NAME=n1,n2,... (hex or decimal)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "189a39c4e4401c3c5ca6138f7b02d0ea6fd2d83e",
+  "path": "jobs/pig16copy1"
+ },
+ "runner_commit": "18e902e76bb5f898fd7fd3ab1e54df7d238c2bf3",
+ "updated": "2026-12-18T14:27:32Z"
+}
