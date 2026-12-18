@@ -1,12 +1,89 @@
 {
  "id": "pig16relay-1",
- "status": "running",
- "since": "2026-12-18T04:24:12Z",
+ "who": "pigalarm",
+ "started": "2026-12-18T04:24:22Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-18T04:24:22Z",
+   "ended": "2026-12-18T04:24:22Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-18T04:24:22Z",
+   "ended": "2026-12-18T04:24:24Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-18T04:24:24Z",
+   "ended": "2026-12-18T04:24:24Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-18T04:24:24Z",
+   "ended": "2026-12-18T04:24:26Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-18T04:24:26Z",
+   "ended": "2026-12-18T04:26:41Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-18T04:26:41Z",
+   "ended": "2026-12-18T04:26:56Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-18T04:26:56Z",
+   "ended": "2026-12-18T04:27:02Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-18T04:27:02Z",
+   "ended": "2026-12-18T04:27:02Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-ace1d47d7250",
+ "head": "ace1d47d72509e5709ab6d731813c712d5ae9477",
+ "ended": "2026-12-18T04:27:02Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "67970fefc0539bc18e3b761224a85ba160a14366",
   "path": "jobs/pig16relay-1"
  },
  "runner_commit": "ace1d47d72509e5709ab6d731813c712d5ae9477",
- "updated": "2026-12-18T04:24:12Z"
+ "updated": "2026-12-18T04:27:05Z"
 }
