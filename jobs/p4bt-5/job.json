@@ -1,0 +1,13 @@
+{
+ "id": "p4bt-5",
+ "who": "pigalarm",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "seconds": 40,
+   "reset": true
+  }
+ ]
+}
