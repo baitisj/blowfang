@@ -1,0 +1,35 @@
+{
+ "id": "mini-apps-307949e-pig",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  },
+  {
+   "do": "mini.system",
+   "ask": "store",
+   "slot": 4,
+   "name": "PIGALARM",
+   "module": "job:pig16tx.m5u",
+   "sha256": "e96149c95d6023da875bf7f53387ddfba6bb440e61acc3c929f1a1daedabfea8"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
