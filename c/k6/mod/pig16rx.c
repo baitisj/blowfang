@@ -83,6 +83,9 @@ K6_MODULE_NAME(K6_NAME);
 #define PIG_TIM 2           /* 0: no timer; 1: TIM6 times every sample ("pig16 dt" lines); 2: and the
                                tones follow it (pig16tim1, 12-17: 3 of 3 packets where 1 lost one) */
 #endif
+#ifndef PIG_DT_SAY
+#define PIG_DT_SAY 1        /* the "pig16 dt" lines (the pauses between samples); 0: none, for room */
+#endif
 #define CPS0 500000u        /* TIM6's counts a second as set (tim6.h), until measured */
 #define PIG_CAL 32768u      /* samples a rate measurement: about 4.1 s, inside the 16-bit ticks' 6.5 s */
 #define PIG_FS0 7964u       /* chirpcap's rate on the radio (12-15), until the first measurement */
@@ -183,9 +186,11 @@ listen:                                         /* (again after an alarm: pig16h
       tprev = t;
       if (n >= 1100u + 512u) {                   /* the pauses before samples, this block */
         cnt_blk += dt;
-        if (dt < dt_min) dt_min = dt;
-        if (dt > dt_max) dt_max = dt;
-        if (dt > W) n_long++;                    /* (a sample is about 67 counts: 133 us) */
+        if (PIG_DT_SAY) {
+          if (dt < dt_min) dt_min = dt;
+          if (dt > dt_max) dt_max = dt;
+          if (dt > W) n_long++;                  /* (a sample is about 67 counts: 133 us) */
+        }
       }
       tdt = dt;
     }
@@ -313,7 +318,7 @@ listen:                                         /* (again after an alarm: pig16h
           cps = c2;
           pr_set_cps(s, PIG_N, cps);
         }
-        if (PIG_TIM == 1 || n < 1100u + 512u + 3u * PIG_CAL) {  /* (2: the first two blocks) */
+        if (PIG_DT_SAY && (PIG_TIM == 1 || n < 1100u + 512u + 3u * PIG_CAL)) {  /* (2: the first two) */
           p = ui_dec(pput(line, "pig16 dt mean="), pr_udiv(cnt_blk, PIG_CAL), 0);
           p = ui_dec(pput(p, " min="), dt_min, 0);
           p = ui_dec(pput(p, " max="), dt_max, 0);
