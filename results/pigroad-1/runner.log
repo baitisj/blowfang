@@ -1,0 +1,21 @@
+2026-12-18T15:54:50Z job pigroad-1 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98 at ce3164334c9878c8ce43563812d4b2e863be2f7e, module sources /home/baitisj/blowfang-work/worktrees/src-ce3164334c98 at ce3164334c9878c8ce43563812d4b2e863be2f7e
+2026-12-18T15:54:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pigroad-1 --seconds 20
+identify k6: OK: its own answer: K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=
+2026-12-18T15:55:02Z identified the k6: its own answer: K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=
+2026-12-18T15:55:02Z step 1 (radio.identify) rc=0
+2026-12-18T15:55:02Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-ce3164334c98/c/k6/mod/pigalarm.c --install 25 --log /home/baitisj/blowfang-work/runs/queue/pigroad-1/k6mod.log --seconds 120
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=25 r=7554
+  slot 25 module PIGALARM       7554 B kept (K6 LIB put slot=25)
+2026-12-18T15:55:04Z step 2 (mod.run) rc=0
+2026-12-18T15:55:04Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-ce3164334c98/c/k6/mod/pig16alrx.c --install 22 --log /home/baitisj/blowfang-work/runs/queue/pigroad-1/k6mod.log --seconds 120
+  K6: K6 EX band ALL bins=988 r=0
+  K6: K6 EX enter cap=60 rt=14 live=14 repairs=0 xl=280 xd=416
+  K6: K6 MOD say Z sw=0 bins=0 ms=414 bps=0 hot=0
+  K6: K6 CAND band=ALL n=0 sweeps=0 bins=0 ms=0
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=22 r=7536
+  slot 22 module PIG ALARM RX   7536 B kept (K6 LIB put slot=22)
+2026-12-18T15:55:06Z step 3 (mod.run) rc=0
+2026-12-18T15:55:06Z job pigroad-1 done

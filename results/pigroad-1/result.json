@@ -1,12 +1,48 @@
 {
  "id": "pigroad-1",
- "status": "running",
- "since": "2026-12-18T15:54:37Z",
+ "who": "pigalarm",
+ "started": "2026-12-18T15:54:50Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-18T15:54:50Z",
+   "ended": "2026-12-18T15:55:02Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-18T15:55:02Z",
+   "ended": "2026-12-18T15:55:04Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-18T15:55:04Z",
+   "ended": "2026-12-18T15:55:06Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98",
+ "head": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-ce3164334c98",
+ "sources_head": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
+ "ended": "2026-12-18T15:55:06Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8520 mV: on the charger or just off it",
+   "mv": 8520
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ca8c972666f8ad04a1356280939db7059d4a75f2",
   "path": "jobs/pigroad-1"
  },
  "runner_commit": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
- "updated": "2026-12-18T15:54:37Z"
+ "updated": "2026-12-18T15:55:07Z"
 }
