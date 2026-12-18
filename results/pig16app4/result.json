@@ -1,0 +1,15 @@
+{
+ "id": "pig16app4",
+ "status": "refused",
+ "reason": "step 4 (mini.system): expect: \"end\", \"hung\" or \"running\"",
+ "problems": [
+  "step 4 (mini.system): expect: \"end\", \"hung\" or \"running\""
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "8a49001f2c657bf9a5242a2991eee19a6ec8be6b",
+  "path": "jobs/pig16app4"
+ },
+ "runner_commit": "530ae54488352502eebc13b8897138e2b747fa7d",
+ "updated": "2026-12-18T01:15:19Z"
+}
