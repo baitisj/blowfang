@@ -1,0 +1,48 @@
+{
+ "id": "pig16app4c",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 4,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:rpt-app4.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "60",
+    "--gain",
+    "0",
+    "--wav-only"
+   ],
+   "timeout": 120,
+   "background": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 4,
+   "seconds": 45,
+   "timeout": 90,
+   "expect": "end"
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "decode",
+   "args": [
+    "pigfsk",
+    "run:rpt-app4.wav",
+    "run:rpt-app4.json"
+   ],
+   "continue_on_error": true
+  }
+ ]
+}
