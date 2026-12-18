@@ -11,7 +11,8 @@
    always has (Jeff, 2026-12-15):
      ALERT, FAULT, LOST, TEST, BATT LOW   latched: its calls over and over (wheek.h's guinea pig),
                                           the flashlight strobing, the backlight blinking, the
-                                          green LED, until * is held 3 s and then # 3 s
+                                          green LED, until * is held 3 s and then # 3 s,
+                                          or "PIG QUIET" comes in on the cable (below)
      CLEAR, LINK OK, BATT OK              its calls once
      BEAT                                 counted, the repeater battery's B= on the small line
    The screen: the counts, a small line, two big lines (a 5x7 font drawn twice its size), the
@@ -24,7 +25,15 @@
    minutes without a packet: pings; 12: HEARTBEAT?) and dropping the over's second copy when it
    is heard (each call starts clean: no statics, nothing kept between calls).
    Lines ("K6 MOD say"): pig rx ALERT q=00 r=-97 w=1 / pig t ALERT TEMP=... / pig alarm ALERT /
-   pig quiet * / pig quiet ALERT ms=12000 / pig ring CLEAR.
+   pig quiet * / pig quiet ALERT ms=12000 [serial | bench] / pig ring CLEAR.
+   From the cable (Jeff, 2026-12-18: "a serial message"): while an alarm rings it turns off the
+   core's USART1 receive interrupt and reads the cable's bytes itself; the text PIG QUIET
+   (PIG_QUIET_WORD) silences it as * then # do ("pig quiet ALERT ms=N serial"), and the
+   interrupt is back on before it returns. `tools/k6_install.py run --quiet-on REGEX` sends it
+   once a report line matches. The PTT key is the same wire (PA10), but holding it or bouncing
+   it makes a low line and stray bytes, never that text: PTT never silences the alarm (Jeff:
+   in a backpack it is easily held). A 10-byte line is under 1 ms, and the core counts PTT only
+   after about 50 ms low, so the message can't key the radio, as the installer's handshake can't.
    Build: -D PIG_BENCH_QUIET_S=n (an alarm stops itself after n s, for unattended bench runs).
    SPDX-License-Identifier: MIT */
 #define K6_MODULE_LEVEL 5
@@ -69,6 +78,9 @@ K6_MODULE_NAME(PIG_ALARM_NAME);
 #ifndef PIG_STEP_MS
 #define PIG_STEP_MS 10000       /* the most time from letting * go to holding # */
 #endif
+#ifndef PIG_QUIET_WORD
+#define PIG_QUIET_WORD "PIG QUIET"  /* this text on the cable silences an alarm too (below) */
+#endif
 #ifndef PIG_BENCH_QUIET_S
 #define PIG_BENCH_QUIET_S 0     /* bench only, for runs with nobody at the radio: an alarm stops by
                                    itself after this many seconds ("pig quiet ... bench"). 0, the
@@ -107,6 +119,14 @@ K6_MODULE_NAME(PIG_ALARM_NAME);
 #define GPIOA_MODER 0x48000000u
 #define GPIOA_OSPEEDR 0x48000008u
 #define GPIOA_AFRH 0x48000024u
+/* USART1, the cable (115200 8N1): the core's interrupt takes what comes in (RXNEIE); while an
+   alarm rings this module turns that off and reads the bytes itself */
+#define U1_CR1 0x40013800u
+#define U1_ISR 0x4001381Cu
+#define U1_ICR 0x40013820u
+#define U1_RDR 0x40013824u
+#define U1_RXNE (1u << 5)           /* ISR's received byte, and CR1's RXNEIE (the same bit) */
+#define U1_ORE (1u << 3)
 #define GPIOB_IDR 0x48000410u
 #define GPIOB_ODR 0x48000414u
 #define GPIOB_BSRR 0x48000418u
@@ -145,6 +165,8 @@ typedef struct {
   uint8_t in[ML_LEN];
   uint8_t show, alarm, step, k_last, redraw, way, lost, back, release, has_last, last_seq;
   uint32_t t_last, n_rx, n_rings, t_hold, t_step, t_beat, t_heard;
+  uint8_t heard_word;               /* the cable's text so far that matches PIG_QUIET_WORD */
+  uint8_t serial;                   /* 1: the last alarm was silenced from the cable */
   char batt[4];                     /* the repeater battery's last B= or SOC= (percent), "" before any */
   int peak;
   char big[2][BIG_COLS + 1];        /* the screen's two big lines */
@@ -222,10 +244,28 @@ static unsigned keys(const k6_api_t *api) {
 }
 
 
-/* the silencing: * held PIG_QUIET_MS, then # held PIG_QUIET_MS. 1 once it is done */
+/* the cable's bytes while an alarm rings: 1 once PIG_QUIET_WORD has come in. Only that text
+   counts: a held or bouncing PTT (the same wire, PA10) makes a low line, breaks and stray bytes */
+static int cable_word(pig_t *c) {
+  static const char w[] = PIG_QUIET_WORD;
+  uint32_t isr;
+  while ((isr = rd(U1_ISR)) & (U1_RXNE | U1_ORE)) {
+    if (isr & U1_ORE) wr(U1_ICR, U1_ORE);
+    if (!(isr & U1_RXNE)) continue;
+    char b = (char)rd(U1_RDR);
+    if (b == w[c->heard_word]) c->heard_word++;
+    else c->heard_word = b == w[0];
+    if (c->heard_word == sizeof w - 1u) return c->serial = 1;
+  }
+  return 0;
+}
+
+/* the silencing: * held PIG_QUIET_MS, then # held PIG_QUIET_MS, or PIG_QUIET_WORD on the cable.
+   1 once it is done */
 static int quiet(pig_t *c, uint32_t now) {
   unsigned k = keys(c->api), want = c->step ? K_HASH : K_STAR;
   char *p;
+  if (cable_word(c)) return 1;
   if (k != c->k_last) c->k_last = (uint8_t)k, c->t_hold = now;   /* the keys changed: the hold starts again */
   if (c->step && k == K_STAR) c->t_step = now;                    /* still on *: # may come later */
   if (k == want && now - c->t_hold >= PIG_QUIET_MS) {
@@ -550,7 +590,7 @@ static void alarm(pig_t *c, int kind) {
   const k6_api_t *api = c->api;
   audio_saved_t sv;
   ring_t r;
-  uint32_t t0 = api->ms();
+  uint32_t t0 = api->ms(), cr1;
   int light = -1;
   char *p;
   c->alarm = (uint8_t)kind, c->step = 0, c->k_last = 0xFF, c->way = 0, c->peak = -160;
@@ -564,11 +604,15 @@ static void alarm(pig_t *c, int kind) {
   }
   ring_init(&r, c, 1);
   audio_on(c, &sv);
+  c->heard_word = 0, c->serial = 0;
+  cr1 = rd(U1_CR1);
+  wr(U1_CR1, cr1 & ~U1_RXNE);       /* the cable's bytes are ours while it rings */
   while (!r.cut) {
     ring_calls(&r, calls(c->alarm));
     ring_pause(&r, 500);
     if (PIG_BENCH_QUIET_S && api->ms() - t0 >= PIG_BENCH_QUIET_S * 1000u) break;
   }
+  wr(U1_CR1, cr1);                  /* the core's again */
   audio_off(c, &sv);
   wr(GPIOF_BSRR, BACKLIGHT);
   if (light >= 0) api->setting(KM_SET_LIGHT, light, 0);
@@ -576,6 +620,7 @@ static void alarm(pig_t *c, int kind) {
   p = put(put(c->ln, "pig quiet "), kword(c->alarm));
   p = dec(put(p, " ms="), api->ms() - t0);
   if (!r.cut) p = put(p, " bench");
+  else if (c->serial) p = put(p, " serial");
   say(c, p);
   c->alarm = 0, c->step = 0, c->release = 1;
   c->n_rings++;

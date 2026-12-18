@@ -11,6 +11,9 @@ matrix modelled as PigAlarm's own K6 tests have them:
     and then the alarm returns 0 so the receiver listens again;
   - a CLEAR rings once and returns 0 at once;
   - with -D PIG_BENCH_QUIET_S an alarm stops by itself (bench runs with nobody at the radio);
+  - the text PIG QUIET on the cable (USART1) silences a latched alarm (Jeff, 2026-12-18: "a
+    serial message"), and the core's receive interrupt is back on after; other text, stray
+    bytes and a word cut short do not;
   - a latched alarm with nobody at the radio keeps the watchdog fed: never 13 s without a base
     API call other than ms, ticks, delay_us and clock_get (docs/watchdog.md);
   - the alarm's code and its work space fit what pig16alrx.c leaves of the 16,688-byte block;
@@ -35,6 +38,9 @@ ALRX = os.path.join(ROOT, "c", "k6", "mod", "pig16alrx.c")
 PIGMSG = os.path.join(ROOT, "c", "common", "pigmsg.h")
 
 TIM1, RCC, GPIOA, GPIOC, GPIOF = 0x40012C00, 0x40021000, 0x48000000, 0x48000800, 0x48001400
+USART1 = 0x40013800
+RXNEIE = 1 << 5                                  # CR1; ISR's RXNE is the same bit
+BYTE_US = 87                                     # a byte at 115200 8N1
 SPK, LIGHT, BACKLIGHT = 1 << 2, 1 << 7, 1 << 7
 ROW = {"*": 1 << 10, "#": 1 << 0, "M": 1 << 11}  # the keypad rows of * (PB10), # (PB0), MENU (PB11)
 
@@ -59,7 +65,7 @@ class Board:
     """TIM1 (an update every 62.5 us once it runs), RCC, GPIOA, and GPIOB's speaker amplifier and
     flashlight, the backlight on PF7 and the * # MENU keys on the matrix"""
 
-    def __init__(self, keypad=()):
+    def __init__(self, keypad=(), cable=()):
         self.tim = {}
         self.rcc = {0x18: 0x0000_0201}
         self.gpioa = {0x00: 0x2800_0000, 0x08: 0x0C00_0000, 0x24: 0x0000_0110}
@@ -68,6 +74,10 @@ class Board:
         self.pins = []                   # (us, "spk" | "light" | "backlight", on)
         self.rows_low = set()
         self.keypad = [(int(a * 1e6), int(b * 1e6), k) for a, b, k in keypad]
+        # USART1: what the PC writes on the cable, each byte with the time it is in RDR
+        self.rx = [(int(t * 1e6) + i * BYTE_US, b) for t, text in cable for i, b in enumerate(text)]
+        self.usart = {0x00: 0x2D}                  # CR1 as the core leaves it: UE RE TE RXNEIE (TXEIE off)
+        self.cr1_log = []                          # (us, CR1) each write
 
     def tim_r(self, uc, off, size, st):
         if off == 0x10 and self.tim.get(0x00, 0) & 1:
@@ -97,6 +107,19 @@ class Board:
             return
         self.pins.append((st["us"], "spk" if value == SPK else "light", on))
 
+    def usart_r(self, uc, off, size, st):
+        ready = bool(self.rx) and self.rx[0][0] <= st["us"]
+        if off == 0x1C:                            # ISR: TXE and TC always, RXNE with a byte in
+            return 0xC0 | (RXNEIE if ready else 0)
+        if off == 0x24:
+            return self.rx.pop(0)[1] if ready else 0
+        return self.usart.get(off, 0)
+
+    def usart_w(self, uc, off, size, v, st):
+        if off == 0x00:
+            self.cr1_log.append((st["us"], v))
+        self.usart[off] = v
+
     def pb_idr(self, st):
         return 0x10 | 1 << 14
 
@@ -120,7 +143,7 @@ class Board:
     def mmio(self):
         return [(TIM1, 0x400, self.tim_r, self.tim_w), (RCC, 0x400, *self.reg("rcc")),
                 (GPIOA, 0x400, *self.reg("gpioa")), (GPIOC, 0x400, self.gpioc_r, lambda *a: None),
-                (GPIOF, 0x400, self.gpiof_r, self.gpiof_w)]
+                (GPIOF, 0x400, self.gpiof_r, self.gpiof_w), (USART1, 0x400, self.usart_r, self.usart_w)]
 
     def spans(self, pin):
         out, t = [], None
@@ -142,7 +165,7 @@ def alarm_image(defs=()):
     return k6mod.image(code, entry, 7, bytes(16), level=5, lib=SLOT, lz4=False), len(code)
 
 
-def hand(tmp_path, pay, keypad=(), defs=(), spare=9_600, count=2_000_000_000, calls=None):
+def hand(tmp_path, pay, keypad=(), defs=(), spare=9_600, count=2_000_000_000, calls=None, cable=()):
     """the receiver hands pay to the alarm in slot 25; spare: the receiver's scratch (pig16alrx.c
     leaves about 9.5 KB on the radio)"""
     img, _ = alarm_image(defs)
@@ -154,7 +177,7 @@ def hand(tmp_path, pay, keypad=(), defs=(), spare=9_600, count=2_000_000_000, ca
     lit = '"' + pay.ljust(30).replace('"', '\\"') + '"'
     code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6"),
                                                          f"-DCALL_SLOT={SLOT}", f"-DPAY={lit}"])
-    board, tx, led = Board(keypad), {}, []
+    board, tx, led = Board(keypad, cable), {}, []
     ret, said, _, _ = run_k6({}, src=str(src), code=code, level=7, spare=spare, scratch_at=0x10000,
                              flash={"mem": mem}, mmio=board.mmio(), gpiob=board.gpiob, pb_idr=board.pb_idr,
                              keys=[(int(a * 1e6), int(b * 1e6)) for a, b, _ in board.keypad], led=led, tx=tx,
@@ -257,3 +280,25 @@ def test_a_latched_alarm_keeps_the_watchdog_fed(tmp_path):
     assert end > 30e6, end                                  # it rang the whole 30 s
     gaps = [b - a for a, b in zip(dog, dog[1:] + [end])]
     assert max(gaps) < DOG_S * 1e6 / 2, max(gaps) / 1e6     # well inside the 13 s rule
+
+
+@need_clang
+def test_pig_quiet_on_the_cable_silences_an_alarm(tmp_path):
+    ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", cable=[(6, b"\x00\xff junk PIG QU"), (8, b"PIG QUIET\n")])
+    assert ret == 0, said
+    q = [l for l in said if l.startswith("pig quiet ALERT")]
+    assert len(q) == 1 and q[0].endswith(" serial"), said
+    ms = int(q[0].split("ms=")[1].split()[0])
+    assert 7_900 < ms < 8_500, ms                            # the word is in by 8.001 s
+    spk = board.spans("spk")
+    assert len(spk) == 1 and spk[0][1] < 8.5e6, spk
+    cr1 = [v for _, v in board.cr1_log]
+    assert cr1 == [0x2D & ~RXNEIE, 0x2D], board.cr1_log      # the core's interrupt off while ringing, then back
+
+
+@need_clang
+def test_other_text_on_the_cable_does_not_silence(tmp_path):
+    ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", defs=[("PIG_BENCH_QUIET_S", 12)],
+                            cable=[(5, b"\x00" * 40), (6, b"PIG QUIT\nPIG  QUIET\npig quiet\n"), (7, b"\xff\x80PIG QUIE")])
+    assert ret == 0 and any(l.startswith("pig quiet ALERT") and l.endswith("bench") for l in said), said
+    assert board.cr1_log[-1][1] & RXNEIE

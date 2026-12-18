@@ -598,3 +598,60 @@ def test_run_install_refuses_a_page_or_deck_slot(keyfile, tmp_path, monkeypatch)
     assert r == 1 and "a module slot" in out
     assert radio.inb == b""                                 # refused before the cable was opened
     radio.shutdown()
+
+
+class WritePort:
+    """records what is written, with the time"""
+
+    def __init__(self):
+        self.now, self.writes = 0.0, []
+
+    def write(self, b):
+        self.writes.append((self.now, bytes(b)))
+
+    def flush(self):
+        pass
+
+
+def feed(quiet, port, events, end):
+    """events: (t, line); ticks every 0.1 s up to end"""
+    ev = sorted(events)
+    t = 0.0
+    while t <= end:
+        port.now = t
+        while ev and ev[0][0] <= t:
+            quiet.line(ev.pop(0)[1], t)
+        quiet.tick(port, t, log=lambda *a: None)
+        t = round(t + 0.1, 1)
+
+
+def test_quiet_is_sent_after_the_alarm_line_until_heard():
+    """--quiet-on (Jeff, 2026-12-18: silence an alarm with "a serial message")"""
+    port, q = WritePort(), ki.Quiet("pig alarm")
+    feed(q, port, [(1.0, "K6 MOD say pig16 start hz=145750000"), (5.0, "K6 MOD say pig alarm ALERT"),
+                   (9.5, "K6 MOD say pig quiet ALERT ms=4400 serial"), (12.0, "K6 MOD say pig alarm FAULT")], 30)
+    assert port.writes == [(7.0, b"PIG QUIET\n"), (9.0, b"PIG QUIET\n")]   # and never for the later alarm
+
+
+def test_quiet_never_writes_before_its_line_or_after_the_return():
+    port, q = WritePort(), ki.Quiet("pig alarm")
+    feed(q, port, [(1.0, "K6 MOD say pig16 start"), (2.0, "K6 MOD ret=0 (0x0)"), (5.0, "K6 MOD say pig alarm ALERT")], 20)
+    assert port.writes == []
+    port, q = WritePort(), ki.Quiet("pig alarm")
+    feed(q, port, [(1.0, "K6 MOD say pig alarm ALERT"), (3.5, "K6 MOD ret=0 (0x0)")], 20)
+    assert port.writes == [(3.0, b"PIG QUIET\n")]
+
+
+def test_quiet_gives_up_after_its_most():
+    port, q = WritePort(), ki.Quiet("pig alarm")
+    feed(q, port, [(1.0, "K6 MOD say pig alarm ALERT")], 60)
+    assert len(port.writes) == ki.QUIET_TIMES_MAX
+    assert all(len(b) <= 10 for _, b in port.writes)           # 0.9 ms on the PTT wire each
+
+
+def test_quiet_is_refused_with_an_install(keyfile, tmp_path, monkeypatch):
+    radio = Radio(protocol=2)
+    r, out = run(["--key-file", str(keyfile), "run", str(module_bin(tmp_path)), "--install", "25",
+                  "--quiet-on", "pig alarm", "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+    assert r != 0 and "--quiet-on" in out and radio.ran == [], out
+    radio.shutdown()
