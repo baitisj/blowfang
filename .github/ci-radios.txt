@@ -103,6 +103,9 @@ c/common/ysf_rx.h
 c/common/ysf_tx.*
 # PigAlarm's 16-FSK sender, decoded by the K6's receiver in tests/test_k6_pig16rx.py
 c/common/pigfsk_tx.h
+# PigAlarm's alarm lines, short on the air and long on the screen (c/k6/mod/pigalarm.c and
+# tests/test_k6_pigalarm.py)
+c/common/pigmsg.h
 # the armed-test helper (keygo.c through c/k6/mod/arm_k6.h) and its PC test (tests/test_k6_arm.py)
 c/common/arm.h
 c/common/arm_host.c
@@ -460,8 +463,10 @@ radios/uv21/mod/sottorx_core.h
 radios/uv21/mod/uv21_mod.h
 # the armed-test helper (mod/arm_mini.h includes it)
 c/common/arm.h
-# PigAlarm's 16-FSK sender (mod/pig16tx.c includes it)
+# PigAlarm's 16-FSK sender (mod/pig16tx.c and mod/pig16_tx.h include it)
 c/common/pigfsk_tx.h
+# PigAlarm's alarm lines and their short form on the air (mod/pignus.c includes it)
+c/common/pigmsg.h
 # the global keypad lock (docs/keylock.md): the system image links it (image 11, system/main.c)
 c/common/keylock.*
 # the permanent watchdog's supervisor (docs/watchdog.md): the system image links it (image 13,

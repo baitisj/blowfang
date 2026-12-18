@@ -34,7 +34,7 @@ PERIOD = 400            # samples between modelled DFS edges
 def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spare=1024,
         mmio=(), level=2, tx=None, rx_hz=440_850_000, keys=(), cal=None, tune=None, count=200_000_000, code=None, gpiob=None,
         flash=None, lcd=None, pb_idr=None, led=None, keypad=None, fsk=None, paint=False, clock=None,
-        write_us=0, settings=None, read_us=20, live_regs=False, scratch_at=0x6000):
+        write_us=0, settings=None, read_us=20, live_regs=False, scratch_at=0x6000, calls=None):
     """regs: the chip's registers at the start (live_regs: the module's writes go into that dict
     itself, for a receiver model that follows them, e.g. the gain). GP0 drives PB1 only while REG_33 bit 8 is clear
     (else PB1's pull-up reads 1), following REG_34[3:0]: 13 (DFS) toggles every PERIOD reads of
@@ -69,6 +69,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     without it (or below level 6) a screen call fails the test.
     pb_idr(st): GPIOB's input bits other than PB1 (default only PB4 high, a keypad row; a module
     that reads the side keys wants PB14 high too, Side 2 up: tests/test_k6_morse.py). led: a list that gets level 7's led calls as (us, on).
+    calls: a list that gets every API call as (name, us), e.g. to check the watchdog's 13 s rule
+    (docs/watchdog.md).
     keypad: (from_us, to_us, key) spans of keys held on the real matrix, for a module that scans
     the keypad itself (Aura's KEY_TABLE: 'A'/'B' side 1/2, 'U'/'D' up/down, 'M' menu, 'X' exit,
     'N' band, '0'-'9', '*', '#'): the module's GPIOB row writes (BSRR/BRR) are tracked, the columns
@@ -174,6 +176,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
 
     def on_stub(uc, addr, size, _):
         name = NAMES[(addr - stubs) // 16]
+        if calls is not None:
+            calls.append((name, st["us"]))
         r0, r1, r2 = uc.reg_read(A.UC_ARM_REG_R0), uc.reg_read(A.UC_ARM_REG_R1), uc.reg_read(A.UC_ARM_REG_R2)
         ret = 0
         if name == "say":
