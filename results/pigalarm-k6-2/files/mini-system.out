@@ -1,0 +1,9 @@
+   running, serial 6B24BDF7
+   module 05:06:40.359: nusimg syms n=9/9
+   module 05:06:41.761: pig start BLOWFANG PIG pa=1 baud=1200 fsk16=160
+   module 05:06:56.685: pig beat
+MODULE RUNNING (3 lines of its own so far, 20.1 s): left running, "stop" ends it
+   module 05:07:50.682: pig end tx=3 err=0 rx=0 skip=0 lost=0 beat=1
+   module 05:07:51.083: bt end rc=0 t=70556 posts=410 full=0 ev=59 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=1286 fail=0
+   module 05:07:51.083: nusimg end rc=0 conn=2 lines=2 rx=64 tx=27 lost=0
+MODULE END 00000000 (stopped; 3 lines of its own, 0.5 s)

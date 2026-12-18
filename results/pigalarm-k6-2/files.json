@@ -1,0 +1,80 @@
+[
+ {
+  "name": "identify-k6.json",
+  "bytes": 141,
+  "sha256": "e9d3abd24a9672f9659253c4dcc6c8029e4dd0ca03337b7c8243cff0c4e3de57",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/identify-k6.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 147,
+  "sha256": "0aeae09579afe4868f374039801188e300594051228d66c72b8b08a806ba60ca",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/identity.json"
+ },
+ {
+  "name": "pluto.out",
+  "bytes": 181,
+  "sha256": "9c240d0acba811f74ab89405d9079374eb0efcf2a8d3eaf2f00f4edb6bb8eb60",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/pluto.out"
+ },
+ {
+  "name": "ble-alert.json",
+  "bytes": 328,
+  "sha256": "e16eacaf89eb21d2a5fef6543448c3b991d518db7db9aa072d95f89e9e79873d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/ble-alert.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 576,
+  "sha256": "bb638ae7f19048d5bc75c735a029bd26534f81cf6804cdb380079aeff02912a0",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/mini-system.out"
+ },
+ {
+  "name": "rpt-alarm.json",
+  "bytes": 801,
+  "sha256": "ed69a1a9b35d8af3865aaebbc1e0d82734466eb13c741bdcf067d88bdb6bc9bb",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/rpt-alarm.json"
+ },
+ {
+  "name": "ble-clear.json",
+  "bytes": 859,
+  "sha256": "8662b88878c19e22bebde1045a1f231f1d47a3906f2e0552f6bea90844894ee1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/ble-clear.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 2361,
+  "sha256": "454602c6a972fcb7f8726dd9ad0a75e25f5c252cb9216892ec13715cabd339c5",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 2489,
+  "sha256": "6c032a8f0a19e43307b308cb3f817d01771e02c9076de05920ba5720bfade911",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/mod.run.out"
+ },
+ {
+  "name": "rpt-alarm.wav.json",
+  "bytes": 21193,
+  "sha256": "3e5362bec3efc6e1fb4d62f2e50c1c9f298912e31b9b24fd39073fdba9aff630",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/rpt-alarm.wav.json"
+ },
+ {
+  "name": "rpt-alarm.wav",
+  "bytes": 4800044,
+  "sha256": "cf68b4880a0bbf2b66674bb08f5d4819c37b66e6be838a9a821e5ebc9cfd324b",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigalarm-k6-2/rpt-alarm.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
