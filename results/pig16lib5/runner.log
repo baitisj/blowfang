@@ -1,0 +1,11 @@
+2026-12-18T14:22:28Z job pig16lib5 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5 at 18e902e76bb5f898fd7fd3ab1e54df7d238c2bf3, module sources /home/baitisj/blowfang-work/worktrees/src-ace1d47d7250 at ace1d47d72509e5709ab6d731813c712d5ae9477
+2026-12-18T14:22:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pig16lib5 --seconds 20
+identify k6: OK: its own answer: K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=
+2026-12-18T14:22:40Z identified the k6: its own answer: K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=
+2026-12-18T14:22:40Z step 1 (radio.identify) rc=0
+2026-12-18T14:22:40Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-ace1d47d7250/c/k6/mod/pig16rx.c --install 22 --log /home/baitisj/blowfang-work/runs/queue/pig16lib5/k6mod.log --seconds 120
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=22 r=7168
+  slot 22 module PIG 16FSK      7168 B kept (K6 LIB put slot=22)
+2026-12-18T14:22:42Z step 2 (mod.run) rc=0
+2026-12-18T14:22:42Z job pig16lib5 done
