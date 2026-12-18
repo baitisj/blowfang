@@ -1,0 +1,23 @@
+2026-12-18T01:23:05Z job pig16app4b by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7 at f70f9ce89fb793bdc6baf6a6780535fc69e193de
+2026-12-18T01:23:05Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7/c/k6/mod/pig16rx.c -D RUN_S=90 --log /home/baitisj/blowfang-work/runs/queue/pig16app4b/k6mod.log --seconds 160
+2026-12-18T01:23:07Z step 1 (mod.run) rc=0
+2026-12-18T01:23:07Z seen /pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pig16app4b/k6mod.log
+2026-12-18T01:23:07Z step 2 (wait) rc=0
+2026-12-18T01:23:07Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7/tools/pluto_bench.py --as pigalarm rx /home/baitisj/blowfang-work/runs/queue/pig16app4b/rpt-app4.wav --hz 145750000 --seconds 60 --gain 0 --wav-only
+2026-12-18T01:23:09Z step 3 (pluto) rc=0
+2026-12-18T01:23:09Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 app 4 45
+2026-12-18T01:23:21Z      running, serial 6B2488B4
+2026-12-18T01:23:21Z      module 01:23:09.446: pig16 tx hz=440850000 n=160 pl=1000 pa=1 packets=1 bat=740
+2026-12-18T01:23:21Z      module 01:23:09.646: pig16 key k=1 at=17 rc=0
+2026-12-18T01:23:21Z      module 01:23:19.161: pig16 key k=2 at=9557 rc=0
+2026-12-18T01:23:21Z      module 01:23:21.364: pig16 sent ms=11747 keys=2
+2026-12-18T01:23:21Z   MODULE END 00000001 (4 lines of its own, 12.2 s)
+2026-12-18T01:23:21Z step 4 (mini.system) rc=0
+2026-12-18T01:23:41Z step 5 (wait) rc=0
+2026-12-18T01:23:41Z $ /usr/bin/python3 tools/bench_pigfsk.py /home/baitisj/blowfang-work/runs/queue/pig16app4b/rpt-app4.wav /home/baitisj/blowfang-work/runs/queue/pig16app4b/rpt-app4.json
+pigfsk quick t=5.22 esn0=17.6 ser=0.0 pay='AG7EW PIG TEST                '
+pigfsk on_air=10.4 s data_dev=4544.3 Hz ctcss=None Hz (None Hz dev) packets=1
+2026-12-18T01:23:46Z step 6 (decode) rc=0
+2026-12-18T01:24:37Z seen /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16app4b/k6mod.log
+2026-12-18T01:24:37Z step 7 (wait) rc=0
+2026-12-18T01:24:37Z job pig16app4b done

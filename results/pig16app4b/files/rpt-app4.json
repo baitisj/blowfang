@@ -1,0 +1,16 @@
+{
+ "seconds": 33.48,
+ "on_air_s": 10.4,
+ "data_dev_hz": 4544.3,
+ "ctcss_hz": null,
+ "ctcss_dev_hz": null,
+ "packets": [
+  {
+   "profile": "quick",
+   "start_s": 5.22,
+   "esn0_db": 17.6,
+   "ser": 0.0,
+   "payload": "AG7EW PIG TEST                "
+  }
+ ]
+}

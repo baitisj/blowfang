@@ -1,0 +1,6 @@
+   running, serial 6B2488B4
+   module 01:23:09.446: pig16 tx hz=440850000 n=160 pl=1000 pa=1 packets=1 bat=740
+   module 01:23:09.646: pig16 key k=1 at=17 rc=0
+   module 01:23:19.161: pig16 key k=2 at=9557 rc=0
+   module 01:23:21.364: pig16 sent ms=11747 keys=2
+MODULE END 00000001 (4 lines of its own, 12.2 s)
