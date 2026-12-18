@@ -1,0 +1,125 @@
+{
+ "id": "pig16mini0",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 14,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "sources_commit": "9c12d63f30e863631f89e06284bd07b9f1e69c67",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pig16rx",
+    "PIG_HZ=145750000",
+    "RUN_S=100"
+   ],
+   "seconds": 170,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 start",
+   "seconds": 90
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:rpt-pa0.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "75",
+    "--gain",
+    "0",
+    "--wav-only"
+   ],
+   "timeout": 140,
+   "background": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pig16tx_pa0.m5u",
+   "sha256": "ac82066ded9401480943ffbed4c9290fbad722696fd9207d06031ebd08388464",
+   "expect": "end",
+   "seconds": 90,
+   "timeout": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "decode",
+   "args": [
+    "pigfsk",
+    "run:rpt-pa0.wav",
+    "run:rpt-pa0.json"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 end",
+   "seconds": 170
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pig16rx",
+    "PIG_HZ=440850000",
+    "RUN_S=100"
+   ],
+   "seconds": 170,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)pig16 start.*pig16 start",
+   "seconds": 90
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:dir-pa0.wav",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "75",
+    "--gain",
+    "20",
+    "--wav-only"
+   ],
+   "timeout": 140,
+   "background": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:pig16tx_pa0.m5u",
+   "sha256": "ac82066ded9401480943ffbed4c9290fbad722696fd9207d06031ebd08388464",
+   "expect": "end",
+   "seconds": 90,
+   "timeout": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)pig16 end.*pig16 end",
+   "seconds": 170
+  }
+ ]
+}
