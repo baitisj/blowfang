@@ -1,0 +1,101 @@
+2026-12-18T02:07:46Z job mini-p0gridc by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-ace1d47d7250 at ace1d47d72509e5709ab6d731813c712d5ae9477
+2026-12-18T02:07:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ace1d47d7250/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-18T02:07:47Z   REPORT (try 1): BFSY 13 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=65426 wd=1C mod=0 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=1850
+2026-12-18T02:07:47Z   {
+2026-12-18T02:07:47Z    "bat": "740",
+2026-12-18T02:07:47Z    "batt_mv": 8047,
+2026-12-18T02:07:47Z    "batt_n8": 185,
+2026-12-18T02:07:47Z    "batt_raw": 740,
+2026-12-18T02:07:47Z    "bop": "225",
+2026-12-18T02:07:47Z    "build": 13,
+2026-12-18T02:07:47Z    "bus": "09",
+2026-12-18T02:07:47Z    "cal": "1",
+2026-12-18T02:07:47Z    "dbm_est": -103,
+2026-12-18T02:07:47Z    "hz": "440850000",
+2026-12-18T02:07:47Z    "icrc": "1850",
+2026-12-18T02:07:47Z    "key": "FF",
+2026-12-18T02:07:47Z    "keys": "none",
+2026-12-18T02:07:47Z    "lcdfault": "0",
+2026-12-18T02:07:47Z    "lv": "08E",
+2026-12-18T02:07:47Z    "mod": "0",
+2026-12-18T02:07:47Z    "mon": "0",
+2026-12-18T02:07:47Z    "ms": "65426",
+2026-12-18T02:07:47Z    "mv": "8047",
+2026-12-18T02:07:47Z    "nor": "C46015",
+2026-12-18T02:07:47Z    "pa_most": 180,
+2026-12-18T02:07:47Z    "pam": "B4",
+2026-12-18T02:07:47Z    "ptt": "0",
+2026-12-18T02:07:47Z    "r30": "BFF1",
+2026-12-18T02:07:47Z    "rf": "4829",
+2026-12-18T02:07:47Z    "rf_chip_ok": true,
+2026-12-18T02:07:47Z    "spi": "41BB07FF",
+2026-12-18T02:07:47Z    "spi_id": "83760F",
+2026-12-18T02:07:47Z    "sq": "0",
+2026-12-18T02:07:47Z    "tkf": "0",
+2026-12-18T02:07:47Z    "tune": "1",
+2026-12-18T02:07:47Z    "tx_power_ok": 1,
+2026-12-18T02:07:47Z    "wd": "1C"
+2026-12-18T02:07:47Z   }
+2026-12-18T02:07:47Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 13 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=65426 wd=1C mod=0 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=1850
+2026-12-18T02:07:47Z step 1 (mini.system) rc=0
+2026-12-18T02:07:47Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ace1d47d7250/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-p0gridc/vo.cf32 --hz 440845000 --seconds 330 --gain 55
+2026-12-18T02:07:49Z step 2 (pluto) rc=0
+2026-12-18T02:07:51Z step 3 (wait) rc=0
+2026-12-18T02:07:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ace1d47d7250/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-p0gridc/grid_pa0.m5u 40
+2026-12-18T02:11:30Z   module grid_pa0.m5u: 48160 bytes, serial 6B249577, 504 lines
+2026-12-18T02:11:30Z      running, serial 6B249577
+2026-12-18T02:11:30Z      module 02:11:13.047: fms start hz=440850000 pa=0 bat=740 n=45120 rate=4000 dial=600 env=0 text=speech gridL.wav
+2026-12-18T02:11:30Z      module 02:11:13.247: fms bus us=184 mhz=120
+2026-12-18T02:11:30Z      module 02:11:13.247: fms key rc=0 r40=350a
+2026-12-18T02:11:30Z      module 02:11:15.852: fms play t=2680
+2026-12-18T02:11:30Z      module 02:11:22.062: fms rekey rc=0 t=8856
+2026-12-18T02:11:30Z      module 02:11:30.077: fms end rc=0 late=0 ms=16905
+2026-12-18T02:11:30Z   MODULE END 00000000 (6 lines of its own, 219.0 s with the upload)
+2026-12-18T02:11:30Z step 4 (mini.system) rc=0
+2026-12-18T02:13:35Z step 5 (wait) rc=0
+2026-12-18T02:13:35Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/mini-p0gridc/vo.cf32 /home/baitisj/blowfang-work/runs/queue/mini-p0gridc/vo_carrier.json
+vo.cf32: 330.0 s, carrier -22562.2 Hz from 440845000, up 0.0 s, floor -70.7 dBFS, 0 trace points, 0 windows
+2026-12-18T02:13:46Z step 6 (decode) rc=0
+2026-12-18T02:13:46Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/mini-p0gridc/vo.cf32 /home/baitisj/blowfang-work/runs/queue/mini-p0gridc/vo_iq.json
+iqslice: line -22562.2 Hz, centre -20562.2 Hz, 10.95 s from 207.60 s, 8000 S/s, 228 KB
+2026-12-18T02:13:55Z step 7 (decode) rc=0
+2026-12-18T02:13:55Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ace1d47d7250/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-18T02:13:55Z   REPORT (try 1): BFSY 13 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08F sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=434073 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=1850
+2026-12-18T02:13:55Z   {
+2026-12-18T02:13:55Z    "bat": "740",
+2026-12-18T02:13:55Z    "batt_mv": 8047,
+2026-12-18T02:13:55Z    "batt_n8": 185,
+2026-12-18T02:13:55Z    "batt_raw": 740,
+2026-12-18T02:13:55Z    "bop": "225",
+2026-12-18T02:13:55Z    "build": 13,
+2026-12-18T02:13:55Z    "bus": "09",
+2026-12-18T02:13:55Z    "cal": "1",
+2026-12-18T02:13:55Z    "dbm_est": -103,
+2026-12-18T02:13:55Z    "hz": "440850000",
+2026-12-18T02:13:55Z    "icrc": "1850",
+2026-12-18T02:13:55Z    "key": "FF",
+2026-12-18T02:13:55Z    "keys": "none",
+2026-12-18T02:13:55Z    "lcdfault": "0",
+2026-12-18T02:13:55Z    "lv": "08F",
+2026-12-18T02:13:55Z    "mod": "2",
+2026-12-18T02:13:55Z    "mon": "0",
+2026-12-18T02:13:55Z    "ms": "434073",
+2026-12-18T02:13:55Z    "mv": "8047",
+2026-12-18T02:13:55Z    "nor": "C46015",
+2026-12-18T02:13:55Z    "pa_most": 180,
+2026-12-18T02:13:55Z    "pam": "B4",
+2026-12-18T02:13:55Z    "ptt": "0",
+2026-12-18T02:13:55Z    "r30": "BFF1",
+2026-12-18T02:13:55Z    "rf": "4829",
+2026-12-18T02:13:55Z    "rf_chip_ok": true,
+2026-12-18T02:13:55Z    "spi": "41BB07FF",
+2026-12-18T02:13:55Z    "spi_id": "83760F",
+2026-12-18T02:13:55Z    "sq": "0",
+2026-12-18T02:13:55Z    "tkf": "0",
+2026-12-18T02:13:55Z    "tune": "1",
+2026-12-18T02:13:55Z    "tx_power_ok": 1,
+2026-12-18T02:13:55Z    "wd": "1C"
+2026-12-18T02:13:55Z   }
+2026-12-18T02:13:55Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 13 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08F sq=0 mon=0 tune=1 tkf=0 bus=09 bop=225 ms=434073 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=1850
+2026-12-18T02:13:55Z step 8 (mini.system) rc=0
+2026-12-18T02:13:55Z job mini-p0gridc done
