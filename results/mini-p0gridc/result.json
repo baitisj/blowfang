@@ -1,0 +1,12 @@
+{
+ "id": "mini-p0gridc",
+ "status": "queued",
+ "queued": "2026-12-18T02:07:37Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "d93fc7176b349c882ab5e5fa5e94bb4b7bdca718",
+  "path": "jobs/mini-p0gridc"
+ },
+ "runner_commit": "ace1d47d72509e5709ab6d731813c712d5ae9477",
+ "updated": "2026-12-18T02:07:37Z"
+}
