@@ -1,0 +1,12 @@
+{
+ "id": "p4bt-3",
+ "status": "queued",
+ "queued": "2026-12-18T16:56:33Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "574e1abc8caee3fb91663c9f897a906c5d1edc20",
+  "path": "jobs/p4bt-3"
+ },
+ "runner_commit": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
+ "updated": "2026-12-18T16:56:33Z"
+}
