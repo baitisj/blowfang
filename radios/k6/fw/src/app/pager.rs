@@ -358,6 +358,8 @@ mod ffi {
         // level 17: the screen tap (a hook that sees each page sent) and a redraw of the core's screen
         pub screen_tap: unsafe extern "C" fn(Option<crate::device::display::Hook>, *mut u8) -> i32,
         pub redraw: unsafe extern "C" fn() -> i32,
+        // level 18: the cable's received bytes (a watchdog check-in, as every call is)
+        pub cable_read: unsafe extern "C" fn(*mut u8, u32) -> i32,
     }
     /// c/k6/k6_lib.h kl_flash_t and kl_info_t
     #[repr(C)]
@@ -403,7 +405,7 @@ const KM_READY: i32 = 3;
 /// through MOD_CTX, set only while a module runs.
 static MOD_API: ffi::K6Api = ffi::K6Api {
     abi: 1,
-    level: 17,
+    level: 18,
     say: mod_say,
     ticks: mod_ticks,
     fd_read: mod_fd_read,
@@ -437,6 +439,7 @@ static MOD_API: ffi::K6Api = ffi::K6Api {
     help: mod_help,
     screen_tap: mod_screen_tap,
     redraw: mod_redraw,
+    cable_read: mod_cable_read,
 };
 
 // ---- level 11: a sotto receiver's message played (Jeff 2026-11-19, "proceed with playback") ----
@@ -3702,6 +3705,29 @@ unsafe extern "C" fn mod_redraw() -> i32 {
         }
         None => -1,
     }
+}
+
+// ---- level 18: the cable's bytes (Jeff 2026-12-18: "a basic serial cable API to our core that
+// creates watchdog check-ins") ----
+
+/// Up to n bytes received on the cable (hal::uart's ring) into buf: how many, 0 when none are
+/// waiting (it never waits). Nothing else reads the ring while a module runs. The call is the
+/// check-in, not the bytes: they arrive by interrupt whether the module moves or not.
+unsafe extern "C" fn mod_cable_read(buf: *mut u8, n: u32) -> i32 {
+    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    mod_tx_guard();
+    if buf.is_null() {
+        return 0;
+    }
+    let mut got = 0u32;
+    while got < n {
+        let Some(b) = crate::hal::uart::take_byte() else {
+            break;
+        };
+        unsafe { buf.add(got as usize).write(b) };
+        got += 1;
+    }
+    got as i32
 }
 
 /// A key while a card is up, or MENU held to show one: true when help took the key

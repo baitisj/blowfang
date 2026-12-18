@@ -24,7 +24,13 @@ need_clang = pytest.mark.skipif(not (shutil.which("clang") and shutil.which("ld.
 NAMES = ["say", "ticks", "fd_read", "fd_write", "delay_us", "tune", "rx_hz", "ms", "key_down",
          "scratch", "tx_on", "tx_off", "tx_pa", "key_poll", "cal_read", "cal_write",
          "fl_read", "fl_prog", "fl_erase", "lcd_text", "lcd_bar", "lcd_wf", "lcd_flush", "led",
-         "clock_set", "clock_get", "lcd_glyphs", "setting"]
+         "clock_set", "clock_get", "lcd_glyphs", "setting",
+         "sotto_play",
+         "msg_mem",
+         "help",
+         "screen_tap",
+         "redraw",
+         "cable_read"]
 FL_LO, FL_HI, FL_READ_HI = 0x0F0000, 0x100000, 0x200000   # level 5's flash (c/k6/k6_mod.h)
 OB_LO, OB_HI = 0x190000, 0x1A0000                         # level 15's outbox (fl_prog, fl_erase too)
 REFUSED = (0x30, 0x33, 0x36, 0x37)
@@ -34,7 +40,8 @@ PERIOD = 400            # samples between modelled DFS edges
 def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spare=1024,
         mmio=(), level=2, tx=None, rx_hz=440_850_000, keys=(), cal=None, tune=None, count=200_000_000, code=None, gpiob=None,
         flash=None, lcd=None, pb_idr=None, led=None, keypad=None, fsk=None, paint=False, clock=None,
-        write_us=0, settings=None, read_us=20, live_regs=False, scratch_at=0x6000, calls=None):
+        write_us=0, settings=None, read_us=20, live_regs=False, scratch_at=0x6000, calls=None,
+        cable=None):
     """regs: the chip's registers at the start (live_regs: the module's writes go into that dict
     itself, for a receiver model that follows them, e.g. the gain). GP0 drives PB1 only while REG_33 bit 8 is clear
     (else PB1's pull-up reads 1), following REG_34[3:0]: 13 (DFS) toggles every PERIOD reads of
@@ -90,6 +97,10 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     settings: a dict for level 10's setting call, as the core keeps them: settings["light"] the
     backlight's setting (default 2), each call lands in settings["log"] as (us, id, value, save)
     and each save in settings["saves"] (the value saved); settings["refuse_save"] refuses saves.
+    cable: a dict for level 18's cable_read: cable["rx"] is a list of (us, bytes) that come in on
+    the cable at that emulated time, kept in a 256-byte ring as the core's interrupt does (the
+    newest lost when it is full); each call lands in cable["reads"] as (us, bytes taken). Without
+    it (or below level 18) cable_read fails the test.
     Returns (ret, said lines, registers at the end, writes)."""
     unicorn = pytest.importorskip("unicorn")
     from unicorn import arm_const as A
@@ -344,6 +355,19 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             assert level >= 7, "led called below level 7"
             if led is not None:
                 led.append((st["us"], r0))
+        elif name == "cable_read":
+            assert level >= 18 and cable is not None, f"cable_read called (level {level})"
+            ring = cable.setdefault("ring", bytearray())
+            rx = cable.setdefault("rx", [])
+            while rx and rx[0][0] <= st["us"]:
+                ring += rx.pop(0)[1][:max(0, 256 - len(ring))]
+            got = bytes(ring[:r1])
+            del ring[:len(got)]
+            if got:
+                uc.mem_write(r0, got)
+            cable.setdefault("reads", []).append((st["us"], got))
+            st["us"] += 5 + 2 * len(got)
+            ret = len(got)
         elif name == "ms":
             ret = st["us"] // 1000
         elif name == "scratch":

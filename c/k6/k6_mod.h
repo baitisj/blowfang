@@ -55,7 +55,7 @@ extern "C" {
 #define KM_HDR 16
 #define KM_TAG 8
 #define KM_ABI 1
-#define KM_LEVEL 17
+#define KM_LEVEL 18
 
 typedef struct k6_api {
   /* The shared BK48xx/FD6818 prefix (c/common/radio_api.h), the K6's ABI-1 layout as it was:
@@ -239,6 +239,19 @@ typedef struct k6_api {
      (format 3, SCR_ST7565). */
   int (*screen_tap)(void (*f)(int page, const uint8_t *bytes, void *ctx), void *ctx);
   int (*redraw)(void);
+  /* level 18 (2026-12-18, Jeff: "a basic serial cable API to our core that creates watchdog
+     check-ins"): the cable's bytes. cable_read(buf, n) moves up to n bytes that came in on the
+     cable (USART1, 115200 8N1) into buf and returns how many: 0 when none are waiting; it never
+     waits. The core's receive interrupt keeps them in its 256-byte ring as always (a module
+     that reads too seldom loses the newest), and while a module runs nothing else in the core
+     takes them, so they are the module's; what it leaves there goes to the cable session once
+     it returns. Like every call but ms, ticks, delay_us and clock_get, it is a watchdog
+     check-in (docs/watchdog.md): bytes arriving count for nothing, a module asking for them
+     does, so a loop that waits on the cable checks in by asking. PigAlarm's alarm reads "PIG
+     QUIET" this way instead of turning the core's interrupt off and reading USART1 itself. A
+     module that must also run on older images reads api->level at run time and calls it only
+     when it is 18 or more. */
+  int (*cable_read)(uint8_t *buf, uint32_t n);
 } k6_api_t;
 
 /* A packed image (KM_F_LZ4): the header's code length (bytes 4-5) counts the packed body, which
