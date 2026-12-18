@@ -1,0 +1,15 @@
+{
+ "id": "p4bt-1",
+ "status": "refused",
+ "reason": "step 1 (esp32.console): usb: the board's USB serial ids, such as 1a86:55d3 (serial.list shows them)",
+ "problems": [
+  "step 1 (esp32.console): usb: the board's USB serial ids, such as 1a86:55d3 (serial.list shows them)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "addb3b8a77ec2fee6da5e280eb28ed6e9f86057d",
+  "path": "jobs/p4bt-1"
+ },
+ "runner_commit": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
+ "updated": "2026-12-18T16:53:26Z"
+}
