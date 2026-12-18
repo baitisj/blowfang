@@ -226,6 +226,26 @@ menu. With the receiver at about 7.0 KB, the alarm's code and work space share a
 `pig16alarm_stub.c` stands in for the alarm on the bench (it says what it was handed and returns
 after a few seconds or a key; EXIT stops the receiver).
 
+Version 2 of the hand-off (2026-12-18, PigAlarm's three asks in the handoff doc):
+- **Ticks.** The receiver also calls the alarm with no packet (`why` `PH_WHY_TICK`, `len` 0) every
+  `PIG_ALARM_TICK_S` (60) seconds while no sync is being checked. This runs PigAlarm's heartbeat
+  watch. A tick costs the receiver about a second of listening a minute.
+- **The keep area.** 32 bytes after `ph_t` (`ph_keep`) that the receiver keeps between calls, all
+  0 at its start. The alarm uses them for its counts, its last packet and its heartbeat clock.
+- **Flags.** The alarm sets `PH_KEEP_SCREEN` in its `ph_t` before it returns, and the receiver
+  then draws nothing until its next packet.
+- **Copies.** The relay sends an alert twice in its over, back to back, and the K6 hears nothing
+  while the alarm rings, so the second copy used to land in the ring (PigAlarm measured about 6 s
+  before the receiver listened again). Now the receiver holds a good packet and keeps listening
+  until its copy decodes or `PIG_ALARM_COPY_MS` passes (one packet plus half a second: 5.3 s at
+  `PIG_N` 160). It then calls the alarm once, with the better copy's Es/N0 and RSSI and `copies`
+  in `ph_t` (1 or 2). A different packet arriving during the wait sends the held one at once and
+  is held in its place. The cost is that a single-copy packet (a BEAT) reaches the alarm 5.3 s
+  later. `-D PIG_ALARM_COPY_MS=0` calls at once, as version 1 did.
+
+An alarm built against version 1 sees a version 2 block as no block at all, so rebuild and
+reinstall slot 25 together with the receiver.
+
 ## The Mini sender: `radios/uv5rmini/mod/pig16tx.c`
 
 A Mini RAM module (`--level 4`) that sends packets on 440.850 with PL 100 Hz: 1 s of PL, the CW
