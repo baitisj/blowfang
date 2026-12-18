@@ -58,7 +58,7 @@ except where Jeff asks (the K6 keeps freezing).
 | UV-K6 | `radios/k6/fw` (Rust, calls the C core) | IWDG only in the boot-trace build | IWDG at boot, `hal::dog` adapter | built in this change |
 | UV-21 Pro | `radios/uv21/base` (C) | none | AT32F421 WDT at boot, check-ins in `main.c`, `keys.c`, `umod.c` | next base flash |
 | UV-32 | `radios/uv32/base` (C) | kicked everywhere, never started | start it at boot; route every `wdt_kick()` through the supervisor | next base flash |
-| UV-5R Mini | `radios/uv5rmini/system` (C) | P33 watchdog always on (4 s while a module runs), fed by delays and polls | feed only from the supervisor; delays stop feeding | next system image |
+| UV-5R Mini | `radios/uv5rmini/system` (C) | P33 watchdog always on (4 s while a module runs), fed by delays and polls | feed only from the supervisor; delays stop feeding | on the radio: system image 13 (2026-12-18), hang tests pass |
 | RT-950 Pro | `radios/rt950` SURF image (GPL-3 base) | the bootloader starts the IWDG; the base and the SURF glue's `key()` feed it | the glue's `key()` and the base's scheduler feed only through the supervisor | next SURF image (nothing of ours on the radio yet) |
 | MD-UV380 | `firmware/uv380-openrtx` (OpenRTX) | IWDG armed at each key-up, a top-priority kicker thread | arm it at boot; the kicker feeds only when the UI and main threads and a running module have checked in | next image |
 
@@ -108,15 +108,25 @@ SURF, "in case the bootloader started it", but never starts it. Start it in `sta
 `wdt_kick()` into a check-in plus a supervisor ask; the panel's long redraw is a check-in. The
 base has not run on a radio yet.
 
-### UV-5R Mini
+### UV-5R Mini (on the radio)
 
-The AC695N's P33 watchdog is on all the time (JieLi's `wdt_init`; the arena sets 4 s while a
-module runs and puts the found setting back after). Today `tick_delay_us`, the module API's `poll`
-and `delay_us`, the LCD and the calibration reads all feed it directly, so a module stuck in
-`delay_us` stays alive. Next system image: one feed in the system (`wdt_clear` only from the
-supervisor), the delays ask instead of feeding, and the module API's calls but `ms`, `ticks` and
-`delay_us` check in. A module can still write the P33 register itself (surf.c and b13 modules do,
-by hand); those become supervisor calls through the API.
+System image 13 (PR #567, on the radio since 2026-12-18 02:06Z); `radios/uv5rmini/system/tick.c`
+is the adapter.
+
+- P33's watchdog is set to 4 s once at the start (it was already on; JieLi's start leaves it on),
+  and put back as found before the update core.
+- The supervisor looks every 32 ms at a clock read (`tick_count`) and is the only feed. The
+  delays, the LCD and the cable's line out no longer feed (the core's own `uart_poll.c` and
+  `lcd.c` still do, so `core.bin` is unchanged).
+- Check-ins: the main loop, each piece of a store write or a screen grab, and every module API
+  call except `ms`, `ticks` and `delay_us`.
+- Late: `BFSY 13 wdog late mod|base|busy MS`, then a soft reset; a module's record makes the next
+  start say `mod hung` and its serial.
+- Hang tests (job `mini-dog13-b`, `mod/doghang.c`, PR #571): a module checking in every 5 s ran
+  its 30 s and returned; a spin on `ms` restarted the radio 13.9 s in; a loop calling nothing met
+  the hardware's 4 s (about 5 s).
+- Still open: a module can write the P33 register itself (`surf.c` and the b13 modules do, by
+  hand). Those should become calls through the API when they are next built.
 
 ### RT-950 Pro
 
