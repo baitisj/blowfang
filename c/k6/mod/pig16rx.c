@@ -29,6 +29,12 @@
    about three samples' time; the timer's counts a second against the 100 us ticks). PIG_TIM=2: and the
    tones' phases and the quarter symbols follow the timer (pr_push_t), so the windows' own work,
    a decode and a serial line cost their time's signal but not the phase.
+   -D PIG_ALARM_SLOT=n: on each good packet, run the alarm module kept in library slot n (named
+   PIGALARM, installed unpacked) inside this module's own RAM, handing it the packet (pig16hook.h),
+   then listen again; the radio's set-up is put back around it, as at the end:
+     pig16 alarm slot=25 ret=0              (its return; below 0 a pig16hook.h PH_* code: not run,
+                                            and then the receiver never stopped listening)
+   An alarm that returns above 0 stops the receiver with that return.
    Nothing is transmitted. Returns the packets decoded, or -8 (scratch too small).
    SPDX-License-Identifier: MIT */
 #define K6_MODULE_LEVEL 4
@@ -41,6 +47,9 @@
 #include "pa11adc.h"
 #include "pig16rx_core.h"
 #include "tim6.h"
+#ifdef PIG_ALARM_SLOT
+#include "pig16hook.h"
+#endif
 #ifndef K6_NAME
 #define K6_NAME "PIG 16FSK"
 #endif
@@ -82,12 +91,18 @@ int k6_main(const k6_api_t *api) {
            odr = *(volatile uint32_t *)(PA11_GPIOA + PA11_ODR) & (1u << PA11_PIN),
            ospeed = *(volatile uint32_t *)(PA11_GPIOA + PA11_OSPEEDR),
            amp = *(volatile uint32_t *)(MIC_GPIOB + PA11_ODR) & AMP, m_in = moder & ~(3u << (2 * PA11_PIN)),
-           room = 0, n = 0, g = 0, acc = 0, fs = PIG_FS0, t_cal, t0, led_ms = 0, lit = 0, owe = 0;
+           room = 0, n, g, acc, fs = PIG_FS0, t_cal, t0, led_ms = 0, lit = 0, owe;
   uint16_t r47 = api->fd_read(0x47), r48 = api->fd_read(0x48);
-  pr_t *s = (pr_t *)(((uint32_t)api->scratch(&room) + 3) & ~3u);
-  pa11_t c = {0, 0, 0, 0};
-  int32_t mean = 0;
-  int ret = 0, stall = 0;
+  uint8_t *scr = (uint8_t *)api->scratch(&room);
+  pr_t *s = (pr_t *)(((uint32_t)scr + 3) & ~3u);
+  pa11_t c;
+  int32_t mean;
+  int ret = 0, stall;
+#ifdef PIG_ALARM_SLOT
+  uint8_t pk[PR_PAYLOAD], hb[32];
+  int alarm = 0, snr = 0, rssi = 0;
+  uint32_t good = 0, tries = 0;
+#endif
   ui_t u;
 #if PIG_TIM
   tim6_t tim;
@@ -97,6 +112,13 @@ int k6_main(const k6_api_t *api) {
      its end. (64 here hard-froze the radio: a good packet after 100 s and 10 tries said 65.) */
   char line[96], *p;
   if (room < sizeof(pr_t) + 8) return -8;
+  t0 = api->ms();
+#ifdef PIG_ALARM_SLOT
+listen:                                         /* (again after an alarm: pig16hook.h) */
+#endif
+  n = g = acc = owe = 0;
+  mean = stall = 0;
+  c.i1 = c.i2 = c.z1 = c.z2 = 0;
   api->tune(PIG_HZ, RX_WIDE);                   /* the filter too, whatever was tuned before */
   p = ui_dec(pput(line, "pig16 start hz="), PIG_HZ, 0);
   p = ui_dec(pput(p, " n="), PIG_N, 0);
@@ -112,13 +134,15 @@ int k6_main(const k6_api_t *api) {
   *(volatile uint32_t *)(MIC_GPIOB + MIC_BRR) = AMP;
   *(volatile uint32_t *)(PA11_GPIOA + PA11_OSPEEDR) = ospeed | (3u << (2 * PA11_PIN));
   pr_init(s, PIG_N, fs);
+#ifdef PIG_ALARM_SLOT
+  s->good = good, s->tries = tries;              /* (after an alarm: the counts so far) */
+#endif
 #if PIG_TIM
   pr_set_cps(s, PIG_N, cps);
   tim6_free(&tim);
   tprev = tim6_now();
 #endif
   t_cal = api->ticks();
-  t0 = api->ms();
   for (;;) {
     int32_t y, d, x;
     int r;
@@ -197,12 +221,28 @@ int k6_main(const k6_api_t *api) {
         lit = 1;
         led_ms = api->ms();
         ret++;
+#ifdef PIG_ALARM_SLOT
+        alarm = ph_check(api, PIG_ALARM_SLOT, room - (uint32_t)((uint8_t *)s - scr), hb);
+        if (alarm > 0) {                         /* the packet, before pr_t is the alarm's */
+          for (i = 0; i < PR_PAYLOAD; i++) pk[i] = s->pay[i];
+          snr = s->snr_q8 >> 8;
+          rssi = KM_RSSI_DBM(api->fd_read(0x67));
+        } else {                                 /* nothing to run: say why, keep listening */
+          p = ui_dec(pput(line, "pig16 alarm slot="), PIG_ALARM_SLOT, 0);
+          ui_sdec(pput(p, " ret="), alarm);
+          api->say(line);
+          alarm = 0;
+        }
+#endif
       } else {
         p = ui_dec(pput(p, " tries="), s->tries, 0);
         api->say(line);
       }
       if (tb) owe = pr_udiv(((api->ticks() - tb) & 0xFFFFu) * fs, 10000u);  /* (100 us ticks) */
     }
+#ifdef PIG_ALARM_SLOT
+    if (alarm > 0) break;                            /* the set-up goes back first, as at the end */
+#endif
     if (z) continue;
     if ((n & 255u) == 0) {
       if (u.on ? ui_key(&u) == 'X' : api->key_poll()) break;
@@ -259,6 +299,21 @@ int k6_main(const k6_api_t *api) {
   *(volatile uint32_t *)(PA11_GPIOA + PA11_OSPEEDR) = ospeed;
   *(volatile uint32_t *)(PA11_GPIOA + PA11_BSRR) = odr ? 1u << PA11_PIN : 1u << (PA11_PIN + 16);
   if (amp) *(volatile uint32_t *)(MIC_GPIOB + MIC_BSRR) = AMP;
+#ifdef PIG_ALARM_SLOT
+  if (alarm > 0) {
+    int r;
+    good = s->good, tries = s->tries;            /* (pr_t is the alarm's now) */
+    alarm = 0;
+    r = ph_go(api, (uint8_t *)s, room - (uint32_t)((uint8_t *)s - scr), PIG_ALARM_SLOT, hb, pk, snr, rssi);
+    p = ui_dec(pput(line, "pig16 alarm slot="), PIG_ALARM_SLOT, 0);
+    ui_sdec(pput(p, " ret="), r);
+    api->say(line);
+    if (r <= 0) goto listen;                     /* listen again, the counts kept */
+    ret = r;
+    pr_init(s, PIG_N, fs);
+    s->good = good, s->tries = tries;
+  }
+#endif
   p = ui_dec(pput(line, "pig16 end ok="), s->good, 0);
   ui_dec(pput(p, " tries="), s->tries, 0);
   api->say(line);

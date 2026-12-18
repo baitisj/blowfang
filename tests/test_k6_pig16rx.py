@@ -252,3 +252,107 @@ def test_the_serial_line_holds_the_longest_packet_line():
     size = int(re.search(r"char line\[(\d+)\]", src).group(1))
     longest = len("pig16 ok t=%d snr=%d tries=%d pay=" % (2 ** 32 // 1000, -128, 2 ** 32 - 1)) + 30 + 1
     assert size >= longest, (size, longest)
+
+
+# ---- the alarm hand-off (c/k6/mod/pig16hook.h): PigAlarm's K6 notes, 2026-12-17 ----
+HOOK_SLOT = 25
+STUB = os.path.join(ROOT, "c", "k6", "mod", "pig16alarm_stub.c")
+ALRX = os.path.join(ROOT, "c", "k6", "mod", "pig16alrx.c")
+CALLER = r'''
+#define K6_MODULE_LEVEL 5
+#include "k6_mod.h"
+#include "mod/pig16hook.h"
+int k6_main(const k6_api_t *api) {
+  static const uint8_t pay[30] = "AG7EW PIG TEST";
+  uint32_t room = 0;
+  uint8_t *a = (uint8_t *)api->scratch(&room), *b = (uint8_t *)(((uint32_t)a + 3u) & ~3u);
+  uint8_t hdr[32];
+  int r = ph_check(api, CALL_SLOT, room - (uint32_t)(b - a), hdr);
+  return r <= 0 ? r : ph_go(api, b, room - (uint32_t)(b - a), CALL_SLOT, hdr, pay, 9, -97);
+}
+'''
+
+
+def stub_image(name=None, lz4=False, slot=HOOK_SLOT):
+    """the stub alarm as the library keeps it (header, code, tag; the tag's key is no matter here:
+    a module can't check it)"""
+    code, entry = k6mod.build(STUB)
+    code = bytearray(code)
+    if name is not None:
+        code[4:16] = name.encode().ljust(12, b"\0")
+    return k6mod.image(bytes(code), entry, 7, bytes(16), level=5, lib=slot, lz4=lz4)
+
+
+def run_hook(tmp_path, img=None, slot=HOOK_SLOT, spare=12288, level=7, keys=((0, 10 ** 12),)):
+    from test_k6_i2s import FL_LO
+    src = tmp_path / "caller.c"
+    src.write_text(CALLER)
+    mem = bytearray(b"\xff" * (0x200000 - FL_LO))
+    if img is not None:
+        at = 0x110000 + slot * 0x4000 - FL_LO
+        mem[at:at + len(img)] = img
+    code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6"),
+                                                         f"-DCALL_SLOT={HOOK_SLOT}"])
+    led = []
+    ret, said, _, _ = run_k6({}, src=str(src), code=code, level=level, spare=spare, scratch_at=0x10000,
+                             flash={"mem": mem}, keys=keys, led=led, count=50_000_000)
+    return ret, said
+
+
+@need_clang
+def test_the_hook_runs_the_alarm_in_the_receivers_ram(tmp_path):
+    ret, said = run_hook(tmp_path, stub_image(), level=5)
+    assert ret == 0, said
+    assert said[0].startswith("pigalarm got snr=9 rssi=-97 room="), said
+    assert said[1] == "pigalarm pay=AG7EW PIG TEST", said
+    room = int(said[0].split("room=")[1].split()[0])
+    code = len(k6mod.build(STUB)[0])
+    assert 12288 - 48 - code - 8 <= room <= 12288 - 48 - code, (room, code)
+    assert said[-1] == "pigalarm back ret=0"
+
+
+@need_clang
+@pytest.mark.parametrize("why,img,kw,want", [
+    ("an empty slot", None, {}, -1),
+    ("another module's name", "CLOCK", {}, -2),
+    ("too little room for its code", "", {"spare": 1900}, -3),
+    ("an image without the SPI calls", "", {"level": 4}, -4),
+])
+def test_the_hook_refuses_what_it_cant_run(tmp_path, why, img, kw, want):
+    image = None if img is None else stub_image(name=img or None)
+    ret, said = run_hook(tmp_path, image, **kw)
+    assert ret == want and said == [], (why, ret, said)
+
+
+@need_clang
+def test_the_hook_refuses_a_packed_slot(tmp_path):
+    ret, said = run_hook(tmp_path, stub_image(lz4=True))
+    assert ret == -1 and said == []
+
+
+@need_clang
+def test_the_stub_alone_says_so():
+    ret, said, _, _ = run_k6({}, src=STUB, code=k6mod.build(STUB), level=5, spare=4096, count=20_000_000)
+    assert ret == 0 and said == ["pigalarm alone room=4096"], said
+
+
+def test_the_alarm_receiver_leaves_the_alarm_room():
+    """pig16alrx.c (-Oz, the hook in): PigAlarm's alarm (about 8,900 B of code) and its work space
+    share what the receiver leaves of the 16,688-byte block"""
+    code = k6mod.build(ALRX)[0]
+    left = k6mod.ARENA_BYTES_16 - 16 - len(code) - 8 - 3
+    assert k6mod.module_name(code) == "PIG ALARM RX"
+    assert left >= 48 + 256 + 9000, (len(code), left)
+
+
+@need_clang
+def test_the_alarm_receiver_tunes_listens_and_stops_on_a_key():
+    w, mmio = tm.af_world(carrier_after=0, tone_mv=60.0)
+    tim, t6 = tim6_stub()
+    amp, gpiob = tm.af_amp()
+    regs = {**tm.AF_REGS, 0x30: 0xBFF1, 0x43: 0x3028, 0x36: 0x0000}
+    ret, said, regs, writes = run_k6(regs, src=ALRX, code=tm.build(ALRX, [("RUN_S", "0u")]), mmio=mmio + [t6],
+                                     gpiob=gpiob, level=4, spare=12288, scratch_at=0x10000, keys=((0, 10 ** 12),),
+                                     count=400_000_000, tune=lambda hz, wide, us: None)
+    assert said[0] == "pig16 start hz=145750000 n=160 sel=1 bw=12.5", said[:2]
+    assert ret == 0 and said[-1] == "pig16 end ok=0 tries=0"
