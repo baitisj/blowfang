@@ -99,6 +99,12 @@ K6_MODULE_NAME(PIG_ALARM_NAME);
 #ifndef PIG_BEAT_ALARM_MS
 #define PIG_BEAT_ALARM_MS 720000u  /* no heartbeat this long: the HEARTBEAT? alarm */
 #endif
+#ifndef PIG_BATT_EMPTY_MV
+#define PIG_BATT_EMPTY_MV 6800u    /* the K6's own 2S pack: the bar's empty end (3.4 V a cell) */
+#endif
+#ifndef PIG_BATT_FULL_MV
+#define PIG_BATT_FULL_MV 8300u     /* and its full end (4.15 V a cell) */
+#endif
 #ifndef PIG_RING_NOBEAT
 #define PIG_RING_NOBEAT "P|W_W"
 #endif
@@ -130,6 +136,12 @@ K6_MODULE_NAME(PIG_ALARM_NAME);
 #define U1_RDR 0x40013824u
 #define U1_RXNE (1u << 5)           /* ISR's received byte, and CR1's RXNEIE (the same bit) */
 #define U1_ORE (1u << 3)
+/* ADC1 (Aura's hal/adc.rs: calibrated and enabled at boot, one conversion at a time); the
+   battery's divider on channel 1 (PA1, device/radio.rs BATT_ADC_CHANNEL) */
+#define ADC_ISR 0x40012400u
+#define ADC_CR 0x40012408u
+#define ADC_CHSELR 0x40012428u
+#define ADC_DR 0x40012440u
 #define GPIOB_IDR 0x48000410u
 #define GPIOB_ODR 0x48000414u
 #define GPIOB_BSRR 0x48000418u
@@ -351,20 +363,61 @@ static void big_line(uint8_t *bm, int y0, const char *s) {
   }
 }
 
-static void screen(pig_t *c) {
+/* the K6's own battery in mV: one conversion of ADC channel 1 as Aura's poll_battery makes it,
+   the core's channel choice put back after. Aura's default calibration: a raw 2,537 is 7.60 V
+   (flash_map.rs battery_cal_raw), so mV = raw x 7600 / 2537 = raw x 49,082 / 16,384 */
+static uint32_t batt_mv(void) {
+  uint32_t ch = rd(ADC_CHSELR), raw, i;
+  wr(ADC_CHSELR, 1u << 1);
+  wr(ADC_CR, rd(ADC_CR) | (1u << 2));       /* ADSTART */
+  for (i = 0; !(rd(ADC_ISR) & (1u << 2)) && i < 20000u; i++) {   /* EOC: about 20 us */
+  }
+  raw = rd(ADC_DR) & 0xFFFu;
+  wr(ADC_CHSELR, ch);
+  return (raw * 49082u) >> 14;
+}
+
+/* the bottom line, with the K6's battery as the core's bar after it (Jeff, 2026-12-18: "a
+   little battery icon bar graph in the lower right"). Every bottom line is 17 characters, so
+   the bar is the same 20-pixel box at x 106-126; the core keeps the text and the bar itself,
+   so they stay right after this returns */
+static void bottom(pig_t *c) {
   const k6_api_t *api = c->api;
+  uint32_t mv = batt_mv();
+  api->lcd_text(5, !c->alarm ? "EXIT: STOP     K6" : c->step ? "NOW HOLD # FOR 3S" : "HOLD *3S THEN #3S");
+  mv = mv < PIG_BATT_EMPTY_MV ? 0 : mv - PIG_BATT_EMPTY_MV;
+  api->lcd_bar(5, mv, PIG_BATT_FULL_MV - PIG_BATT_EMPTY_MV);   /* (the core clamps a full one) */
+}
+
+/* the top line (the counts in decimal, always in view: Jeff, 2026-12-15, a field test's tally
+   must be readable off the screen afterwards), the small line and the bottom line */
+static void lines(pig_t *c) {
   char *p;
-  unsigned i;
   c->redraw = 0;
-  if (api->level < 6) return;
-  c->k.drawn = c->shown = 1;
-  /* the top line: the counts in decimal, always in view (Jeff, 2026-12-15: a field test's tally
-     must be readable off the screen afterwards) */
+  c->k.drawn = 1;
   p = dec(put(c->ln, "PIG RX "), c->k.n_rx);
   p = dec(put(p, "  RINGS "), c->k.n_rings);
   *p = 0;
-  api->lcd_text(0, c->ln);
-  api->lcd_text(1, c->small);
+  c->api->lcd_text(0, c->ln);
+  c->api->lcd_text(1, c->small);
+  bottom(c);
+}
+
+/* an ordinary heartbeat: the counts, the small line and the battery again; the big lines the
+   last packet left (text lines 2-3, leave_screen) stay as they are */
+static void status(pig_t *c) {
+  if (c->api->level < 6) return;
+  c->api->lcd_wf(0, 0, 0);
+  lines(c);
+  c->api->lcd_flush();
+}
+
+static void screen(pig_t *c) {
+  const k6_api_t *api = c->api;
+  unsigned i;
+  if (api->level < 6) return;
+  c->shown = 1;
+  lines(c);
   for (i = 0; i < BM_BYTES; i++) c->bm[i] = 0;
   big_line(c->bm, 0, c->big[0]);
   big_line(c->bm, 15, c->big[1]);
@@ -378,7 +431,6 @@ static void screen(pig_t *c) {
     }
   }
   api->lcd_wf(c->bm, KM_WF_ROWS, 0);
-  api->lcd_text(5, !c->alarm ? "EXIT: STOP LISTENING" : c->step ? "NOW HOLD # FOR 3S" : "HOLD * 3S, THEN # 3S");
   api->lcd_flush();
 }
 
@@ -790,7 +842,7 @@ int k6_main(const k6_api_t *api) {
       screen(c);
       ring_once(c, kind);
     } else if (c->redraw) {
-      screen(c);
+      status(c);                    /* an ordinary heartbeat: the big lines kept */
     }
   }
   if (h) {

@@ -45,6 +45,8 @@ PIGMSG = os.path.join(ROOT, "c", "common", "pigmsg.h")
 
 TIM1, RCC, GPIOA, GPIOC, GPIOF = 0x40012C00, 0x40021000, 0x48000000, 0x48000800, 0x48001400
 USART1 = 0x40013800
+ADC = 0x40012400                                 # ADC1: the K6's battery on channel 1
+ADC_RAW = 2700                                   # 8,088 mV at Aura's default calibration
 RXNEIE = 1 << 5                                  # CR1; ISR's RXNE is the same bit
 ORE = 1 << 3                                     # ISR's overrun, cleared through ICR
 PACE_S = 0.05                                    # k6_install.py's Quiet: a byte every 50 ms
@@ -90,6 +92,9 @@ class Board:
 
     def __init__(self, keypad=(), cable=(), power_off_s=None):
         self.power_off_us = None if power_off_s is None else int(power_off_s * 1e6)
+        self.adc = {0x28: 1 << 9}                # CHSELR as the core left it (some other channel)
+        self.adc_raw = ADC_RAW
+        self.adc_reads = 0
         self.tim = {}
         self.rcc = {0x18: 0x0000_0201}
         self.gpioa = {0x00: 0x2800_0000, 0x08: 0x0C00_0000, 0x24: 0x0000_0110}
@@ -186,10 +191,21 @@ class Board:
             return int(self.power_off_us is not None and st["us"] >= self.power_off_us) << 15
         return self.gpioa.get(off, 0)
 
+    def adc_r(self, uc, off, size, st):
+        """one conversion at a time: EOC (ISR bit 2) always up, DR the battery's raw count on channel 1"""
+        if off == 0x00:
+            return 1 << 2
+        if off == 0x40:
+            assert self.adc.get(0x28) == 1 << 1, hex(self.adc.get(0x28, 0))
+            self.adc_reads += 1
+            return self.adc_raw
+        return self.adc.get(off, 0)
+
     def mmio(self):
         return [(TIM1, 0x400, self.tim_r, self.tim_w), (RCC, 0x400, *self.reg("rcc")),
                 (GPIOA, 0x400, self.gpioa_r, self.reg("gpioa")[1]), (GPIOC, 0x400, self.gpioc_r, lambda *a: None),
-                (GPIOF, 0x400, self.gpiof_r, self.gpiof_w), (USART1, 0x400, self.usart_r, self.usart_w)]
+                (GPIOF, 0x400, self.gpiof_r, self.gpiof_w), (USART1, 0x400, self.usart_r, self.usart_w),
+                (ADC, 0x400, self.adc_r, self.reg("adc")[1])]
 
     def spans(self, pin):
         out, t = [], None
@@ -341,7 +357,9 @@ def test_the_screen_left_up_is_text(tmp_path):
     last = lcd["frames"][-1]
     assert last["wf"] == [], last
     assert last["text"][2] == "TEMP OK" and last["text"][3].startswith("37.6"), last["text"]
-    assert last["text"][5] == "EXIT: STOP LISTENING", last["text"]
+    assert last["text"][5] == "EXIT: STOP     K6", last["text"]
+    assert last["bar"][5] == ((ADC_RAW * 49082 >> 14) - 6800, 1500), last["bar"]   # the K6's battery
+    assert board.adc[0x28] == 1 << 9                         # the core's channel put back
 
 
 @need_clang
