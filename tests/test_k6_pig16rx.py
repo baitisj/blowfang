@@ -402,6 +402,18 @@ def test_the_alarm_receiver_leaves_the_alarm_room():
 
 
 @need_clang
+@pytest.mark.parametrize("src", [SRC, ALRX])
+def test_the_receivers_state_fits_its_block(lib, src):
+    """on the radio the scratch is what the 16,688-byte block leaves after the module's header,
+    code and tag: pr_t and k6_main's 8 B must fit it, or the receiver returns -8 the moment it
+    starts (PigAlarm's pigv2-1, 2026-12-18: pig16alrx at 7,764 B had 8,900 B for 9,052; the
+    other tests give it 12,288, so none saw it). 64 B kept for a compiler's difference."""
+    code = k6mod.build(src)[0]
+    scratch = k6mod.ARENA_BYTES_16 - 16 - len(code) - 8
+    assert scratch >= lib.pr_size() + 8 + 64, (len(code), scratch, lib.pr_size())
+
+
+@need_clang
 def test_the_alarm_receiver_tunes_listens_and_stops_on_a_key():
     w, mmio = tm.af_world(carrier_after=0, tone_mv=60.0)
     tim, t6 = tim6_stub()

@@ -223,6 +223,11 @@ its own scratch (over `pr_t`, idle while it rings), hands it the packet in a 48-
 there isn't, it says `pig16 alarm slot=n ret=-2` (a `PH_*` code) and never stops listening. No
 base flash. The alarm finds its block with `ph_get`, which also serves a run on its own from the
 menu. With the receiver at about 7.0 KB, the alarm's code and work space share about 9.6 KB.
+The receiver's own `pr_t` (9,044 B) and 8 B more must also fit the scratch that its code leaves,
+so its code can be at most 7,612 B. Version 2's ticks and copy hold took it to 7,764 B, and it
+returned -8 as soon as it started (PigAlarm's pigv2-1, 2026-12-18). `pig16alrx.c` now builds
+without the `pig16 dt` lines (`PIG_DT_SAY` 0), which brings it to about 7,500 B, and a test checks
+the fit.
 `pig16alarm_stub.c` stands in for the alarm on the bench (it says what it was handed and returns
 after a few seconds or a key; EXIT stops the receiver).
 
