@@ -1,0 +1,12 @@
+{
+ "id": "mini-dog13-b",
+ "status": "queued",
+ "queued": "2026-12-18T07:47:08Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "2191d943aa2705957d09cf0225eac4d6b2774cac",
+  "path": "jobs/mini-dog13-b"
+ },
+ "runner_commit": "693df4f1d2e5a2859a35e7e722807bb5de4625d6",
+ "updated": "2026-12-18T07:47:08Z"
+}
