@@ -183,6 +183,7 @@ typedef struct {
   pk_t k;                           /* the keep area's copy (back to the receiver at the end) */
   uint8_t in[ML_LEN];
   uint8_t alarm, step, k_last, redraw, copies, back, snr;
+  uint8_t shown;                    /* 1: this call drew the screen (its big lines are in big[]) */
   uint32_t t_hold, t_step;
   uint8_t heard_word;               /* the cable's text so far that matches PIG_QUIET_WORD */
   uint8_t serial;                   /* 1: the last alarm was silenced from the cable */
@@ -356,7 +357,7 @@ static void screen(pig_t *c) {
   unsigned i;
   c->redraw = 0;
   if (api->level < 6) return;
-  c->k.drawn = 1;
+  c->k.drawn = c->shown = 1;
   /* the top line: the counts in decimal, always in view (Jeff, 2026-12-15: a field test's tally
      must be readable off the screen afterwards) */
   p = dec(put(c->ln, "PIG RX "), c->k.n_rx);
@@ -377,7 +378,21 @@ static void screen(pig_t *c) {
     }
   }
   api->lcd_wf(c->bm, KM_WF_ROWS, 0);
-  api->lcd_text(5, !c->alarm ? (PIG_STAY ? "MENU TWICE: MODULES" : "HOLD A KEY: END") : c->step ? "NOW HOLD # FOR 3S" : "HOLD * 3S, THEN # 3S");
+  api->lcd_text(5, !c->alarm ? "EXIT: STOP LISTENING" : c->step ? "NOW HOLD # FOR 3S" : "HOLD * 3S, THEN # 3S");
+  api->lcd_flush();
+}
+
+/* the screen left up for the receiver (PH_KEEP_SCREEN): lcd_wf's rows live in this work space,
+   which the receiver's buffers take back once this returns, and the firmware keeps drawing them
+   from there (road test 2026-12-18: the big lines came out garbled), so the rows go and the big
+   lines stay as text lines */
+static void leave_screen(pig_t *c) {
+  const k6_api_t *api = c->api;
+  if (api->level < 6) return;
+  api->lcd_wf(0, 0, 0);
+  api->lcd_text(2, c->big[0]);
+  api->lcd_text(3, c->big[1]);
+  api->lcd_text(4, "");
   api->lcd_flush();
 }
 
@@ -510,6 +525,8 @@ static int ring_block(ring_t *r) {
   }
   if ((b & 1023u) == 0) (void)c->api->key_poll();   /* the watchdog's check-in (its 13 s rule:
                                                         ms and delay_us don't count) */
+  if (km_power_switch_off()) return r->cut = 1;     /* the knob turned off: let the radio power
+                                                        down (k6_mod.h; road test 2026-12-18) */
   if (!r->alarm) return 0;
   if (cable_word(c)) return r->cut = 1;   /* every block: the PC paces the word a byte per 50 ms */
   bl = (int)((b & 511u) < 384u);
@@ -618,6 +635,7 @@ static void alarm(pig_t *c, int kind) {
   p = dec(put(p, " ms="), api->ms() - t0);
   if (!r.cut) p = put(p, " bench");
   else if (c->serial) p = put(p, " serial");
+  else if (km_power_switch_off()) p = put(p, " power");
   say(c, p);
   c->alarm = 0, c->step = 0;
   c->k.n_rings++;
@@ -753,6 +771,7 @@ int k6_main(const k6_api_t *api) {
     api->say("pig: TIM1 busy");
     return 0;
   }
+  if (km_power_switch_off()) return 0;   /* the knob is off: nothing to ring, the radio powers down */
   z = (uint8_t *)c;
   for (i = 0; i < sizeof *c; i++) z[i] = 0;
   c->api = api;
@@ -775,7 +794,8 @@ int k6_main(const k6_api_t *api) {
     }
   }
   if (h) {
-    if (c->k.drawn) h->flags |= PH_KEEP_SCREEN;   /* this screen stays up till the next packet */
+    if (c->shown) leave_screen(c);  /* drawn this call: its big lines as text, no rows */
+    if (c->k.drawn) h->flags |= PH_KEEP_SCREEN;   /* the screen stays up till the next packet */
     copy(ph_keep(h), (const uint8_t *)&c->k, sizeof c->k);
   }
   return 0;

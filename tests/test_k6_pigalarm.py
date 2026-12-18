@@ -88,7 +88,8 @@ class Board:
     """TIM1 (an update every 62.5 us once it runs), RCC, GPIOA, and GPIOB's speaker amplifier and
     flashlight, the backlight on PF7 and the * # MENU keys on the matrix"""
 
-    def __init__(self, keypad=(), cable=()):
+    def __init__(self, keypad=(), cable=(), power_off_s=None):
+        self.power_off_us = None if power_off_s is None else int(power_off_s * 1e6)
         self.tim = {}
         self.rcc = {0x18: 0x0000_0201}
         self.gpioa = {0x00: 0x2800_0000, 0x08: 0x0C00_0000, 0x24: 0x0000_0110}
@@ -179,9 +180,15 @@ class Board:
         assert off in (0x18, 0x28) and value == BACKLIGHT, (hex(off), value)
         self.pins.append((st["us"], "backlight", off == 0x18))
 
+    def gpioa_r(self, uc, off, size, st):
+        """IDR's PA15 (POW_DET) reads high once the power knob is turned off (power_off_s)"""
+        if off == 0x10:
+            return int(self.power_off_us is not None and st["us"] >= self.power_off_us) << 15
+        return self.gpioa.get(off, 0)
+
     def mmio(self):
         return [(TIM1, 0x400, self.tim_r, self.tim_w), (RCC, 0x400, *self.reg("rcc")),
-                (GPIOA, 0x400, *self.reg("gpioa")), (GPIOC, 0x400, self.gpioc_r, lambda *a: None),
+                (GPIOA, 0x400, self.gpioa_r, self.reg("gpioa")[1]), (GPIOC, 0x400, self.gpioc_r, lambda *a: None),
                 (GPIOF, 0x400, self.gpiof_r, self.gpiof_w), (USART1, 0x400, self.usart_r, self.usart_w)]
 
     def spans(self, pin):
@@ -209,7 +216,7 @@ def c_str(text):
 
 
 def hand(tmp_path, pay=None, keypad=(), defs=(), spare=8_800, count=2_000_000_000, calls=None, cable=(),
-         seq=None, lcd=None, copies=2):
+         seq=None, lcd=None, copies=2, power_off_s=None):
     """the receiver hands pay (copies heard) to the alarm in slot 25, or runs seq: (wait_s, copies,
     pay; copies 0 a tick); spare: the receiver's scratch (pig16alrx.c leaves about 8.9 KB)"""
     seq = seq or [(0, copies, pay)]
@@ -222,7 +229,7 @@ def hand(tmp_path, pay=None, keypad=(), defs=(), spare=8_800, count=2_000_000_00
     lit = "{" + ", ".join("{%d, %d, %s}" % (w, n, c_str((p or "").ljust(30) if n else "")) for w, n, p in seq) + "}"
     code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6"),
                                                          f"-DCALL_SLOT={SLOT}", f"-DSEQ={lit}"])
-    board, tx, led = Board(keypad, cable), {}, []
+    board, tx, led = Board(keypad, cable, power_off_s), {}, []
     ret, said, _, _ = run_k6({}, src=str(src), code=code, level=7, spare=spare, scratch_at=0x10000,
                              flash={"mem": mem}, mmio=board.mmio(), gpiob=board.gpiob, pb_idr=board.pb_idr,
                              keys=[(int(a * 1e6), int(b * 1e6)) for a, b, _ in board.keypad], led=led, tx=tx,
@@ -309,6 +316,32 @@ def test_ticks_watch_the_heartbeat(tmp_path):
     assert said.index("pig beat ok") > i and said[-2] == "pig ring BEAT", said   # the purr
     assert any(fr["text"][0].startswith("PIG RX") for fr in lcd["frames"]), lcd["frames"]
     assert said.count("caller keep") == len(seq), said
+
+
+@need_clang
+def test_the_power_knob_ends_an_alarm(tmp_path):
+    """road test 2026-12-18: the knob turned off did nothing while the receiver ran (the K6 powers
+    down in software, once the running module leaves: k6_mod.h km_power_switch_off)"""
+    ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", power_off_s=6)
+    assert ret == 0, said
+    q = [l for l in said if l.startswith("pig quiet ALERT")]
+    assert len(q) == 1 and q[0].endswith(" power"), said
+    spk = board.spans("spk")
+    assert len(spk) == 1 and spk[0][1] < 6.2e6, spk
+
+
+@need_clang
+def test_the_screen_left_up_is_text(tmp_path):
+    """road test 2026-12-18: the big lines kept on screen (PH_KEEP_SCREEN) came out garbled: lcd_wf's
+    rows live in the work space the receiver takes back. The screen left up has no rows, the big
+    lines as text, and EXIT as the way out (the receiver's own key)"""
+    lcd = {}
+    ret, said, board = hand(tmp_path, "CLEAR T=3.10 H=2.00 U=F", count=400_000_000, lcd=lcd)
+    assert ret == 0 and "caller keep" in said, said
+    last = lcd["frames"][-1]
+    assert last["wf"] == [], last
+    assert last["text"][2] == "TEMP OK" and last["text"][3].startswith("37.6"), last["text"]
+    assert last["text"][5] == "EXIT: STOP LISTENING", last["text"]
 
 
 @need_clang
