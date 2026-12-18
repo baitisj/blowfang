@@ -1,0 +1,31 @@
+[
+ {
+  "name": "pluto.out",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16alert1/pluto.out"
+ },
+ {
+  "name": "ble.json",
+  "bytes": 585,
+  "sha256": "efb7f8ef2efe53d2f7582d5b81e26ffd5512510664a935e70b08d509a7e74fda",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16alert1/ble.json"
+ },
+ {
+  "name": "rpt-alert.json",
+  "bytes": 668,
+  "sha256": "c4e527e55f6f0ee40fa9ac5bbaf5f75a6bf1529d2771034ffbaf57353520374f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16alert1/rpt-alert.json"
+ },
+ {
+  "name": "rpt-alert.wav",
+  "bytes": 1000562,
+  "sha256": "8c24a0fa92ff17112a62336e9d9cc526df3c2dcbb82f56c12c8d1cb672550331",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16alert1/rpt-alert.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

@@ -1,0 +1,19 @@
+2026-12-18T05:25:01Z job pig16alert1 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5 at 693df4f1d2e5a2859a35e7e722807bb5de4625d6
+2026-12-18T05:25:01Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5/tools/pluto_bench.py --as pigalarm rx /home/baitisj/blowfang-work/runs/queue/pig16alert1/rpt-alert.wav --hz 145750000 --seconds 110 --gain 0 --wav-only
+2026-12-18T05:25:03Z step 1 (pluto) rc=0
+2026-12-18T05:25:03Z $ /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5/tools/bench_ble.py link /home/baitisj/blowfang-work/runs/queue/pig16alert1/ble.json --service nus --addr C2:46:4E:55:53:02 --frames 1 --every 20 --text ALERT TEMP=1.%02d THRESH=2.00 --expect  --after 40 --seconds 100
+05:25:10.277 connected (link 1)
+05:25:10.364 sent |ALERT TEMP=1.01 THRESH=2.00|
+05:25:10.455 notification 1: 20 B |TX q=03 PIG LINK OK.|
+05:25:10.616 disconnecting
+05:25:28.138 PASS: 1 frames written, no answer asked for, on one link
+2026-12-18T05:25:28Z step 2 (ble.kiss) rc=0
+2026-12-18T05:25:58Z step 3 (wait) rc=0
+2026-12-18T05:25:58Z $ /usr/bin/python3 tools/bench_pigfsk.py /home/baitisj/blowfang-work/runs/queue/pig16alert1/rpt-alert.wav /home/baitisj/blowfang-work/runs/queue/pig16alert1/rpt-alert.json
+pigfsk quick t=11.98 esn0=18.7 ser=0.0 pay='LINK OK                       '
+pigfsk quick t=17.27 esn0=18.6 ser=0.004 pay='LINK OK                       '
+pigfsk quick t=29.63 esn0=18.6 ser=0.0 pay='ALERT T=1.01 H=2.00           '
+pigfsk quick t=34.93 esn0=18.6 ser=0.004 pay='ALERT T=1.01 H=2.00           '
+pigfsk on_air=33.25 s data_dev=4568.2 Hz ctcss=None Hz (None Hz dev) packets=4
+2026-12-18T05:26:04Z step 4 (decode) rc=0
+2026-12-18T05:26:04Z job pig16alert1 done
