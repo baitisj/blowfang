@@ -6,7 +6,7 @@
    every sample until EXIT. A packet that decodes (CRC good) goes on the screen (its 30 bytes as
    text, the time since the start and the Es/N0), lights the green LED, and is said on the serial
    line:
-     pig16 start hz=145750000 n=640 sel=1
+     pig16 start hz=145750000 n=160 sel=1 bw=12.5
      pig16 fs=7964 g=3                      (the measured sample rate and the input's shift)
      pig16 ok t=123 snr=12 tries=3 pay=AG7EW PIG slow   0001 TEST
      pig16 bad t=130 tries=4                (a sync that did not decode: a weak or false start)
@@ -17,7 +17,7 @@
    so the symbols after it keep their places in time (a failed decode in the middle of a packet
    costs part of a symbol, not the packet).
 
-   -D PIG_N=640 (slow, default), 160 (quick), 320 (fast) or 1280 (slower): the sender's profile.
+   -D PIG_N=160 (quick, default: Jeff's final cut 2026-12-17), 640 (slow), 320 (fast) or 1280 (slower): the sender's profile.
    -D PIG_HZ=145750000.  -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
    -D RX_WIDE=1: the 25 kHz IF filter (default 0: 12.5 kHz). The narrow filter decoded every packet
    the wide one did and more (bench 2026-12-17: quick profile on 70 cm 24/24 to gain -48 narrow,
@@ -50,7 +50,7 @@ K6_MODULE_NAME(K6_NAME);
 #define PIG_HZ 145750000u
 #endif
 #ifndef PIG_N
-#define PIG_N 640u
+#define PIG_N 160u
 #endif
 #ifndef RX_WIDE
 #define RX_WIDE 0u

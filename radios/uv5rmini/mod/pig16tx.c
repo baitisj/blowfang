@@ -13,20 +13,20 @@
  * absorbs, and the repeater's squelch never sees the gap.
  *
  * Lines (all start "pig16"):
- *   pig16 tx hz=440850000 n=640 pl=1000 pa=1 packets=2 bat=NNN
+ *   pig16 tx hz=440850000 n=160 pl=1000 pa=1 packets=2 bat=NNN
  *   pig16 key k=N at=MS rc=0          each keying (rc: tx_on's answer)
  *   pig16 sent ms=MS keys=N           the end (said keyed down)
  *   pig16 stop at=MS                  EXIT or the cable's stop, keyed down at once
  *
  *   -D PIG_TEXT="AG7EW PIG TEST"   the payload (30 bytes, padded with spaces)
- *   -D PIG_N=640                   160 quick (4.8 s), 320 fast, 640 slow (default), 1280 slower
+ *   -D PIG_N=640                   160 quick (4.8 s, default: the final cut), 320 fast, 640 slow, 1280 slower
  *   -D PIG_PACKETS=1               -D PIG_HZ=440850000   -D PIG_PL=1000 (tenths of Hz, 0 none)
  *   -D PIG_PA=1                    the amplifier's step (0: the chip's leak only, a bench's worth;
  *                                  the image clamps it to the radio's own low power)
  *   -D PIG_TGAIN=0x2A              REG_70's tone level (deviation; 0x2A ~2.6 kHz on air,
  *                                  0x3C was 3.6 kHz and 4.7 kHz through the repeater)
  *   -D PIG_PLGAIN=0x4A             REG_51's PL level
- * Build: tools/mini_mod.py build ../mod/pig16tx.c --level 4 -D PIG_N=640 -o pig16tx.m5u
+ * Build: tools/mini_mod.py build ../mod/pig16tx.c --level 4 -o pig16tx.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 #include "../../../c/common/pigfsk_tx.h"
@@ -38,7 +38,7 @@
 #define PIG_TEXT "AG7EW PIG TEST"
 #endif
 #ifndef PIG_N
-#define PIG_N 640u
+#define PIG_N 160u
 #endif
 #ifndef PIG_PACKETS
 #define PIG_PACKETS 1u

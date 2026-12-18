@@ -226,7 +226,7 @@ def test_the_module_tunes_listens_and_stops_on_a_key():
     ret, said, regs, writes = run_k6(regs, src=SRC, code=tm.build(SRC, [("RUN_S", "0u")]), mmio=mmio + [t6], gpiob=gpiob,
                                      level=4, spare=12288, scratch_at=0x10000, keys=((0, 10 ** 12),), count=400_000_000,
                                      tune=lambda hz, wide, us: tunes.append((hz, wide)))
-    assert said[0] == "pig16 start hz=145750000 n=640 sel=1 bw=12.5", said[:2]
+    assert said[0] == "pig16 start hz=145750000 n=160 sel=1 bw=12.5", said[:2]
     assert tunes and tunes[0] == (145_750_000, 0)                  # the 12.5 kHz filter by default
     assert ret == 0 and said[-1] == "pig16 end ok=0 tries=0"
     assert tim["w"][0x28] == 0x5F and tim["w"][0x2C] == 832 and tim["w"][0x00] == 0   # TIM6 put back
