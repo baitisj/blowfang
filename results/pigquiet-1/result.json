@@ -1,12 +1,12 @@
 {
  "id": "pigquiet-1",
- "status": "queued",
- "queued": "2026-12-18T14:13:55Z",
+ "status": "running",
+ "since": "2026-12-18T14:14:02Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6c8ffdeae09c9ae0d617ce58352ef9843d8131e0",
   "path": "jobs/pigquiet-1"
  },
  "runner_commit": "b2a7e27c59a3567902045af49194d509e7f00c3a",
- "updated": "2026-12-18T14:13:55Z"
+ "updated": "2026-12-18T14:14:02Z"
 }
