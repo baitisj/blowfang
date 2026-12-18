@@ -1,0 +1,73 @@
+2026-12-18T15:37:54Z job pigv2-2 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98 at ce3164334c9878c8ce43563812d4b2e863be2f7e, module sources /home/baitisj/blowfang-work/worktrees/src-ce3164334c98 at ce3164334c9878c8ce43563812d4b2e863be2f7e
+2026-12-18T15:37:54Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pigv2-2 --seconds 20
+identify k6: OK: its own answer: K6 MOD say S2 10 879 c0 h0
+2026-12-18T15:37:54Z identified the k6: its own answer: K6 MOD say S2 10 879 c0 h0
+2026-12-18T15:37:54Z step 1 (radio.identify) rc=0
+2026-12-18T15:37:54Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-ce3164334c98/c/k6/mod/pigalarm.c -D PIG_BENCH_QUIET_S=20 -D PIG_BEAT_PING_MS=90000 -D PIG_BEAT_ALARM_MS=200000 --install 25 --log /home/baitisj/blowfang-work/runs/queue/pigv2-2/k6mod.log --seconds 120
+  K6: K6 MOD say H 144.000 10118 -117 a12207
+  K6: K6 MOD say T 144.000 n1 t10 -117 d0 s
+  K6: K6 MOD say Z sw=11 bins=9460 ms=21515 bps=439 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=11 bins=9460 ms=21515
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=10 hi=-117 lo=-117 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=25 r=7594
+  slot 25 module PIGALARM       7594 B kept (K6 LIB put slot=25)
+2026-12-18T15:37:56Z step 2 (mod.run) rc=0
+2026-12-18T15:37:56Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-ce3164334c98/c/k6/mod/pig16alrx.c -D PIG_ALARM_SLOT=25 -D RUN_S=560 --quiet-on pig alarm ALERT --log /home/baitisj/blowfang-work/runs/queue/pigv2-2/k6mod.log --seconds 600
+2026-12-18T15:37:58Z step 3 (mod.run) rc=0
+2026-12-18T15:37:58Z seen /pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pigv2-2/k6mod.log
+2026-12-18T15:37:58Z step 4 (wait) rc=0
+2026-12-18T15:37:58Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 app 4 20 stay
+2026-12-18T15:38:19Z      running, serial 6B24BDF7
+2026-12-18T15:38:19Z      module 15:37:58.832: nusimg syms n=9/9
+2026-12-18T15:38:19Z      module 15:38:00.337: pig start BLOWFANG PIG pa=1 baud=1200 fsk16=160
+2026-12-18T15:38:19Z      module 15:38:15.292: pig beat
+2026-12-18T15:38:19Z   MODULE RUNNING (3 lines of its own so far, 20.2 s): left running, "stop" ends it
+2026-12-18T15:38:19Z step 5 (mini.system) rc=0
+2026-12-18T15:38:19Z $ /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/bench_ble.py link /home/baitisj/blowfang-work/runs/queue/pigv2-2/ble-alert.json --service nus --addr C2:46:4E:55:53:02 --frames 1 --every 40 --expect  --text ALERT TEMP=1.%02d THRESH=2.00 U=F --after 20 --seconds 90
+15:38:25.918 connected (link 1)
+15:38:26.006 sent |ALERT TEMP=1.01 THRESH=2.00 U=F|
+15:38:26.259 disconnecting
+15:38:43.172 PASS: 1 frames written, no answer asked for, on one link
+2026-12-18T15:38:43Z step 6 (ble.kiss) rc=0
+2026-12-18T15:38:43Z $ /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/bench_ble.py link /home/baitisj/blowfang-work/runs/queue/pigv2-2/ble-clear.json --service nus --addr C2:46:4E:55:53:02 --frames 1 --every 40 --expect  --text CLEAR TEMP=3.%02d THRESH=2.00 U=F --after 5 --seconds 70
+15:38:50.548 connected (link 1)
+15:38:50.634 sent |CLEAR TEMP=3.01 THRESH=2.00 U=F|
+15:38:50.722 notification 1: 20 B |TX q=03 PIG CLEAR TE|
+15:38:50.722 notification 2: 20 B |MP=3.01 THRESH=2.00 |
+15:38:50.723 notification 3: 4 B |U=F.|
+15:38:50.888 disconnecting
+15:39:08.159 PASS: 1 frames written, no answer asked for, on one link
+2026-12-18T15:39:08Z step 7 (ble.kiss) rc=0
+2026-12-18T15:39:08Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-18T15:39:09Z      module 15:39:08.716: pig end tx=3 err=0 rx=0 skip=0 lost=0 beat=1
+2026-12-18T15:39:09Z      module 15:39:09.118: bt end rc=0 t=70124 posts=363 full=0 ev=59 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=1204 fail=0
+2026-12-18T15:39:09Z      module 15:39:09.118: nusimg end rc=0 conn=2 lines=2 rx=64 tx=27 lost=0
+2026-12-18T15:39:09Z   MODULE END 00000000 (stopped; 3 lines of its own, 0.5 s)
+2026-12-18T15:39:09Z step 8 (mini.system) rc=0
+2026-12-18T15:43:28Z seen /pig quiet NOBEAT/ in /home/baitisj/blowfang-work/runs/queue/pigv2-2/k6mod.log
+2026-12-18T15:43:28Z step 9 (wait) rc=0
+2026-12-18T15:43:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 app 4 20 stay
+2026-12-18T15:43:49Z      running, serial 6B24BDF7
+2026-12-18T15:43:49Z      module 15:43:28.810: nusimg syms n=9/9
+2026-12-18T15:43:49Z      module 15:43:30.316: pig start BLOWFANG PIG pa=1 baud=1200 fsk16=160
+2026-12-18T15:43:49Z      module 15:43:45.272: pig beat
+2026-12-18T15:43:49Z   MODULE RUNNING (3 lines of its own so far, 20.2 s): left running, "stop" ends it
+2026-12-18T15:43:49Z step 10 (mini.system) rc=0
+2026-12-18T15:44:00Z seen /pig beat ok/ in /home/baitisj/blowfang-work/runs/queue/pigv2-2/k6mod.log
+2026-12-18T15:44:00Z step 11 (wait) rc=0
+2026-12-18T15:44:00Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 stop
+2026-12-18T15:44:00Z      module 15:44:00.176: pig end tx=1 err=0 rx=0 skip=0 lost=0 beat=1
+2026-12-18T15:44:00Z      module 15:44:00.478: bt end rc=0 t=31606 posts=162 full=0 ev=0 drop=0 kept=0 ov=0 lost=0 heap=11200 irq=446 fail=0
+2026-12-18T15:44:00Z      module 15:44:00.578: nusimg end rc=0 conn=0 lines=0 rx=0 tx=0 lost=0
+2026-12-18T15:44:00Z   MODULE END 00000000 (stopped; 3 lines of its own, 0.5 s)
+2026-12-18T15:44:00Z step 12 (mini.system) rc=0
+2026-12-18T15:47:18Z seen /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pigv2-2/k6mod.log
+2026-12-18T15:47:18Z step 13 (wait) rc=0
+2026-12-18T15:47:18Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-ce3164334c98/c/k6/mod/pigalarm.c --install 25 --log /home/baitisj/blowfang-work/runs/queue/pigv2-2/k6mod.log --seconds 120
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=25 r=7554
+  slot 25 module PIGALARM       7554 B kept (K6 LIB put slot=25)
+2026-12-18T15:47:20Z step 14 (mod.run) rc=0
+2026-12-18T15:47:20Z job pigv2-2 done
