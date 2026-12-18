@@ -1,0 +1,10 @@
+W (101410317) ble_bms: Battery poll failed: no answer in 45 s
+I (101530317) ble_bms: Battery poll: connecting
+I (101544556) bench_console: settings: threshold=9.4 C, hysteresis=1.0 C, realert=120 s, batt alarm=10% / 12.00 V, boot=149
+I (101544556) bench_console: battery: 78% 13.12 V 0 mA, STALE, 45239 s ago, reads=390 fails=275, last: no answer in 45 s
+I (101544566) bench_console: screen: saver, idle=3908 s, saver=120 s, brightness=93%, unit=F
+I (101544575) bench_console: ntfy: on, https://ntfy.sh topic pigalarm-wb…(25), token none, wifi=up, waiting=0 (retry in 0 s), sent=1, failed=0, dropped=0, last HTTP 200, last ok 3922 s ago
+I (101544591) screen_mirror: mirror: on, password none, http://192.168.8.173/, capture idle, requests=541, last 94924s ago
+I (101544602) bench_console: wifi: Connected AG7EW-iot, ip=192.168.8.173, rssi=-56, saved=1
+I (101544610) bench_console: clock: Fri, Dec 18 8:57 AM, zone=America/Los_Angeles, synced=yes
+I (101544618) bench_console: heap: internal free=117779 min=73936 largest=43008, psram free=23913288, lvgl=psram
