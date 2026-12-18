@@ -455,12 +455,11 @@ static void screen(pig_t *c) {
 static void leave_screen(pig_t *c) {
   const k6_api_t *api = c->api;
   if (api->level < 9) return;
-  api->lcd_wf(0, 0, 0);
   api->lcd_text(2, c->big[0]);
   api->lcd_text(3, c->big[1]);
   api->lcd_text(4, "");
-  bottom(c);                          /* (its glyphs share ln, which the log lines since took) */
-  api->lcd_flush();
+  status(c);                          /* no rows; the bottom line again (its glyphs share ln, which
+                                         the log lines since took) */
 }
 
 /* what a packet (c->in, its kind) puts on the screen */
