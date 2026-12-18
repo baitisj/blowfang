@@ -35,6 +35,7 @@ OBJ := \
 	$(B)/cal.o \
 	$(B)/bk_power.o \
 	$(B)/keylock.o \
+	$(B)/wdog.o \
 	$(B)/tick.o \
 	$(B)/arena.o \
 	$(B)/bt.o \
@@ -92,7 +93,12 @@ $(B)/keylock.o: $(COMMON)/keylock.c $(COMMON)/keylock.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(B)/tick.o: tick.c $(HEADERS)
+# the permanent watchdog's supervisor (image 13): the one rule every radio shares (c/common/wdog.c)
+$(B)/wdog.o: $(COMMON)/wdog.c $(COMMON)/wdog.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(B)/tick.o: tick.c $(HEADERS) $(COMMON)/wdog.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -161,6 +167,11 @@ $(B)/store.o: store.c store.h $(HEADERS) \
 $(B)/uart_poll.o: ../core/uart_poll.c ../core/jl.h ../platform/ac695n.h ../platform/platform.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -DUART_TX_START -c $< -o $@
+
+# the platform's lcd.c: -DSYS_DOG, its waits let the watchdog's supervisor look (image 13)
+$(B)/lcd.o: ../platform/lcd.c ../platform/ac695n.h ../platform/platform.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -DSYS_DOG -c $< -o $@
 
 $(B)/%.o: ../platform/%.c ../platform/ac695n.h ../platform/platform.h
 	@mkdir -p $(B)

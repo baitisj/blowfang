@@ -527,6 +527,32 @@ by `BFMA` and from the launcher, stops one with MENU held, and wipes one; `--nor
 megabyte that is neither blank nor the store's. The core's harness runs stamp 5 at power-on,
 after a `BOOTING` record, and with EXIT held.
 
+### Image 13: the shared module checks and the permanent watchdog
+
+Asked by Jeff on 2026-12-17 ("a Mini flash with a SPI module and module selector using MENU,
+hopefully using common code"). The launcher and the store are image 10's; image 13 moves what
+they share with the other radios into `c/common`, and brings the Mini under the watchdog rule
+every blowfang base now follows (docs/watchdog.md, Jeff 2026-12-17).
+
+**Shared checks.** The store checks a kept module with `mc_tag` (`c/common/mod_core.c`: the
+head and the SipHash tag, without the replay rule) and a data blob with the shared streamed
+SipHash (`mc_sip_init`/`mc_sip_feed`/`mc_sip_end`), in place of its own copies; `mc_check` and
+`mc_siphash` are built on the same two. `cal.c` reads the factory table through the store's
+SPI routine (`store_nor_in`) instead of its own inline one. Together 600 B smaller.
+
+**The watchdog** (`c/common/wdog.c`, the K6's supervisor). P33's watchdog runs at 4 s from the
+image's first lines (as JieLi's start leaves it on this radio), and only the supervisor feeds
+it, every 128 ms at a clock read (`system/tick.c`), while the context running now checks in:
+the main loop as it goes round, a store or a screen grab at each piece done, and a running
+module at every module API call except `ms`, `ticks` and `delay_us`. Quiet for 13 s, the
+image says `BFSY 13 wdog late mod|base|busy MS` and restarts at once; a module's record makes
+the next start say `mod hung` with its serial, as before. A CPU that reads no clock at all
+meets the hardware's 4 s. The waits (`tick_delay_us`, the LCD's, the cable's line out) no
+longer feed; the core's own `uart_poll.c` and `lcd.c` keep feeding as they did, so `core.bin`
+is the same bytes (the image builds them with `-DUART_TX_START` and `-DSYS_DOG`). The register
+is set once at the start, no longer for each module, and put back as found before the update
+core. Trial slot: 179,564 of 179,740 B.
+
 ## mod/: RAM modules (MIT)
 
 A module is a small C program for the running system image: `mm_main(api, ram, ram_len)` with
@@ -544,7 +570,7 @@ restart forgets it.
 | key | The system image is built with a placeholder where the key belongs and refuses every module while it is there (`mod no -5`). `tools/stage_trial.py` writes the key in when the image is staged for a flash on hamlet (`mini_image.py key`, which also makes the system image's checksums right again), and `mini_system.py PORT mod FILE` signs a module with the same key file and the time as its serial. The key is in neither the repository nor CI: CI's tests use a test key |
 | cable | `BFML llll` (the length), `BFMD oooo hex.. cccc` (up to 128 bytes for an offset, with their CRC16; each line is answered `BFSY 6 md ooooo ok` before the next is sent, and a line sent twice is taken once), `BFMR` (check and run: `BFSY 6 mod run ssssssss`, the module's own lines, `BFSY 6 mod end rrrrrrrr`), `BFMX` (ask it to stop). Refused: `BFSY 6 mod no -1` not all there, `-3` header, `-4` tag, `-5` no key in this image, `-6` its serial is not newer than the last one run since the image started |
 | the chip | a module's register writes go through `rf.c`, which refuses the pin, power amplifier and power registers (0x33 0x36 0x37) for a module, and of the state register (0x30) everything but its two receive values (image 4 refused that register whole). `api->tune` moves with the audio off, every register of a tune and a 30 ms wait; `api->hop(hz, settle_us)` (level 2) writes the frequency and arms the receiver again, and the wait is the module's to choose. `api->tx_on(max_ms, pa)` and `api->tx_off()` (level 3) are the guarded transmitter above. When the module returns the image keys down, tunes back to where it listened and redraws its screen |
-| a module that hangs | Before a module runs, the image sets the watchdog to 4 s and leaves a record where the update core looks (`UPDATA_AGAIN`, `core/jl.h`) with the module's serial and the watchdog's register as it was found. A module that runs long calls `api->poll` (it feeds the watchdog); one that neither returns nor polls is ended by the watchdog, the trial's entry and the core start the system image again instead of the public firmware, once, and the image says `BFSY 6 mod hung ssssssss`. The record is taken away when a module returns and when the knob switches the radio off. The watchdog is put back as it was found when a module returns, and from the record after one was ended, so that the update core and the loader behind it meet the watchdog they met in every update so far |
+| a module that hangs | (Images 4 to 12. Image 13 keeps 4 s from its start and adds the supervisor: see "Image 13".) Before a module runs, the image sets the watchdog to 4 s and leaves a record where the update core looks (`UPDATA_AGAIN`, `core/jl.h`) with the module's serial and the watchdog's register as it was found. A module that runs long calls `api->poll` (it feeds the watchdog); one that neither returns nor polls is ended by the watchdog, the trial's entry and the core start the system image again instead of the public firmware, once, and the image says `BFSY 6 mod hung ssssssss`. The record is taken away when a module returns and when the knob switches the radio off. The watchdog is put back as it was found when a module returns, and from the record after one was ended, so that the update core and the loader behind it meet the watchdog they met in every update so far |
 
 `mod/hello.c` says who it runs on, reads the RF chip, tries a register write that must be
 refused, tunes away, and draws; `mod/hang.c` loops forever to prove the way back.

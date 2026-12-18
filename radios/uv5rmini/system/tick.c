@@ -12,6 +12,7 @@
  * the image's milliseconds, and two reports a known time apart give the rate. */
 #include "sys.h"
 #include "tick.h"
+#include "../../../c/common/wdog.h"
 
 #define T2_CON REG32(0x1E0600u)
 #define T2_CNT REG32(0x1E0604u)
@@ -23,6 +24,53 @@
 uint8_t tick_fault;
 static u32 total, ms, rem, soft, t100, rem100;
 static u16 last;
+
+/* ---- the permanent watchdog (image 13, docs/watchdog.md): the P33 watchdog runs all the time
+ * at 2^12 ms (4.1 s, as the radio's JieLi start leaves it: the net for a CPU that runs nothing
+ * or reads no clock), and only the supervisor feeds it, every 128 ms at a clock read,
+ * from the clock read, while the context running now checks in: the main loop, or a running
+ * module through the module API (arena.c). Late: a line, then a restart at once (a module's
+ * record makes the next boot say "mod hung"). ---- */
+#define DOG_HW   0x1Cu                    /* on, 2^12 ms */
+#define DOG_EVERY 128u                    /* ms between the supervisor's looks */
+static wdog_t dog;
+static u32 dog_t, dog_found;
+
+void dog_set(u32 con)
+{
+    p33_and(P3_WDT_CON, 0xEFu);
+    p33_write(P3_WDT_CON, 0);
+    p33_write(P3_WDT_CON, con & 0x2Fu);
+    if (con & 0x10u)
+        p33_or(P3_WDT_CON, 0x10u);
+    wdt_clear();
+}
+
+void dog_start(void)
+{
+    dog_found = p33_read(P3_WDT_CON) & 0x3Fu;
+    dog_set(DOG_HW);
+    wdog_init(&dog, ms, 0, 0);
+}
+
+void dog_back(void) { dog_set(dog_found); }    /* as found, for the update core */
+
+void dog_seen(void) { wdog_seen(&dog); }
+
+void dog_who(u32 who) { wdog_who(&dog, ms, who); }
+
+static void dog_look(void)
+{
+    u32 late;
+
+    dog_t = ms;
+    late = wdog_service(&dog, ms);
+    if (late == WDOG_FEED) {
+        wdt_clear();
+        return;
+    }
+    dog_late(late, dog.late_ms);                  /* main.c: the line, then the restart */
+}
 
 uint32_t tick_count(void)
 {
@@ -37,6 +85,8 @@ uint32_t tick_count(void)
     rem100 += (u32)d * 16u;                  /* 0.46875 ticks a 100 us: 75 sixteenths a tick... */
     t100 += rem100 / 75u;                    /* ...so 16 hundred-microseconds every 75 ticks */
     rem100 %= 75u;
+    if (ms - dog_t >= DOG_EVERY)
+        dog_look();
     return total;
 }
 
@@ -46,6 +96,8 @@ uint32_t tick_ms(void)
         if (++soft >= 256u) {
             soft = 0;
             ms++;
+            if (ms - dog_t >= DOG_EVERY)
+                dog_look();
         }
         return ms;
     }
@@ -94,9 +146,7 @@ void tick_delay_us(uint32_t us)
     if (!tick_fault) {
         start = tick_count();
         while (tick_count() - start < ticks) {
-            if ((++guard & 0x3FFFu) == 0)
-                wdt_clear();
-            if (guard > limit) {
+            if (++guard > limit) {
                 tick_fault = 1;
                 break;
             }
@@ -108,7 +158,7 @@ void tick_delay_us(uint32_t us)
         u32 n = us > 1000u ? 1000u : us;
 
         sys_wait(n * 6u);
-        wdt_clear();
+        tick_ms();
         us -= n;
     }
 }

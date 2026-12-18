@@ -18,6 +18,7 @@
 #include "sys.h"
 #include "cal.h"
 #include "tick.h"
+#include "store.h"
 #include "../platform/setflash.h"
 #include "../../../c/common/bk_power.h"
 
@@ -32,8 +33,8 @@ void cal_load(void)
 
     good = 0;
     flash_id = 0;
-    wdt_clear();
-    if (!sf_read(SF_CMD_ID, 0, id, 3))
+    tick_count();
+    if (!store_nor_in(SF_CMD_ID, 0, id, 3))
         return;
     flash_id = (u32)id[0] << 16 | (u32)id[1] << 8 | id[2];
     if (flash_id == 0u || flash_id == 0xFFFFFFu)
@@ -41,13 +42,13 @@ void cal_load(void)
     for (u32 t = 0; t < 4; t++) {
         u8 *row = pa + t * BK_PA_ROW;
 
-        if (!sf_read(SF_CMD_READ, at[t], row, 16) || !sf_read(SF_CMD_READ, at[t], again, 16))
+        if (!store_nor_in(SF_CMD_READ, at[t], row, 16) || !store_nor_in(SF_CMD_READ, at[t], again, 16))
             return;
         for (u32 i = 0; i < 16; i++) {
             if (row[i] != again[i])
                 return;
         }
-        wdt_clear();
+        tick_count();
     }
     good = 1;
 }

@@ -44,7 +44,21 @@ int mc_check(const uint8_t *a, unsigned n, const char magic[3], unsigned level);
 /* After MC_READY: run it once and return what it returned (-100 if none is armed). */
 int mc_run(const uint8_t *a, const void *api);
 uint32_t mc_serial(void);               /* of the last module accepted this boot, 0 if none */
+/* The same checks without the replay rule (a module kept in a flash runs again and again):
+   MC_READY or an error, nothing armed */
+int mc_tag(const uint8_t *a, unsigned n, const char magic[3], unsigned level);
 /* SipHash-2-4 (Aumasson and Bernstein) */
 uint64_t mc_siphash(const uint8_t key[16], const uint8_t *m, unsigned n);
+/* ... streamed, for bytes that come in pieces: mc_sip_init keys it with this radio's module key
+   (MC_NO_KEY while the image has none), mc_sip_keyed with a given one */
+typedef struct {
+    uint64_t v[4];
+    uint8_t t[8];
+    uint32_t n;
+} mc_sip_t;
+int mc_sip_init(mc_sip_t *s);
+void mc_sip_keyed(mc_sip_t *s, const uint8_t key[16]);
+void mc_sip_feed(mc_sip_t *s, const uint8_t *m, unsigned n);
+uint64_t mc_sip_end(mc_sip_t *s);
 
 #endif

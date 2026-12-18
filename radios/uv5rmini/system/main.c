@@ -60,6 +60,7 @@
 #include "arena.h"
 #include "store.h"
 #include "../../../c/common/keylock.h"
+#include "../../../c/common/wdog.h"
 
 #define START_HZ 440850000u            /* the bench channel */
 #define STEP_HZ 25000u
@@ -429,7 +430,7 @@ static void sayq_drain(void)
     for (u32 i = 0; i < 40000000u && (sayq_sending || sayq_rd != sayq_wr); i++) {
         sys_pump();
         if ((i & 0x3FFu) == 0)
-            wdt_clear();
+            tick_count();
     }
     sayq_rd = sayq_wr;                            /* (a transmitter that never finished) */
     sayq_sending = 0;
@@ -442,7 +443,7 @@ void sys_say_q(const char *s)
 
     while (sayq_wr - sayq_rd >= SAYQ_N) {         /* full: the oldest goes first */
         sys_pump();
-        wdt_clear();
+        tick_count();
     }
     i = sayq_wr % SAYQ_N;
     while (s[n] && n < SAYQ_LINE - 2u) {
@@ -516,7 +517,7 @@ static void grab(void)
             row[2u * x + 1u] = (u8)px;
         }
         scr_row(&s, row);
-        wdt_clear();
+        dog_seen();                          /* a row out: the grab goes on */
     }
     scr_end(&s);
 }
@@ -601,7 +602,6 @@ static void rx_tune(u32 hz)
     listen_hz = hz;
     if (rf_id != RF_ID)
         return;
-    wdt_clear();
     audio_on = 0;
     rf_tuned = (u32)rf_tune(hz);
     rx_poll();
@@ -698,6 +698,25 @@ void sys_record_wipe(void)
 static void update_please(void)
 {
     sys_record(UPDATA_REQUEST, 0, 0);
+    dog_back();                              /* the update core meets the watchdog it knows */
+    p33_or(0xA0u, 0x10u);
+    for (;;)
+        ;
+}
+
+/* the watchdog's supervisor found the base or a module late (tick.c): say so, restart at once.
+ * A module's run left its record, so the next boot says "mod hung" and its serial. */
+void dog_late(u32 who, u32 quiet_ms)
+{
+    static u8 dying;
+    char t[40], *p;
+
+    if (dying)
+        return;
+    dying = 1;
+    p = put_str(t, SYS_PFX "wdog late ");
+    *put_dec(put_str(p, who == WDOG_LATE_MOD ? "mod " : who == WDOG_LATE_BUSY ? "busy " : "base "), quiet_ms) = 0;
+    sys_say(t);
     p33_or(0xA0u, 0x10u);
     for (;;)
         ;
@@ -727,7 +746,6 @@ static void knob_poll(void)
 /* for a RAM module (arena.c) */
 void sys_house(void)
 {
-    wdt_clear();
     knob_poll();
     uart_poll();
     tick_count();
@@ -864,17 +882,16 @@ int main(void)
     u32 t_house = 0, t_keys = 0, t_rx = 0, t_draw = 0, t_repeat = 0;
     u8 booted = 0;
 
-    wdt_clear();
     pin_out(PORTB_BASE, PIN_PWRHOLD, 1);
     pin_in_pullup(PORTB_BASE, PIN_PWROFF);
     tick_init();
+    dog_start();                             /* from here only the supervisor feeds it */
     keylock_init(&klock, 0);                 /* before any key scan */
     arena_start();
     rf_pins();
     key_pins();
     rf_id = rf_init();                       /* the speaker pins low first, then the chip */
     uart_hw_init(&cable, cable_rx);
-    wdt_clear();
     rx_tune(START_HZ);
     if (arena_menu) {                        /* the watchdog ended a module MENU had stopped */
         arena_menu = 0;
@@ -888,7 +905,6 @@ int main(void)
     ptt = ptt_read();
     last_key = key;
     last_ptt = ptt;
-    wdt_clear();
     report();
     {
         u32 hung = arena_hung();
@@ -905,11 +921,11 @@ int main(void)
     for (;;) {
         u32 now;
 
+        dog_seen();                          /* the main loop goes round */
         uart_poll();
         now = tick_ms();
         if (now - t_house >= HOUSE_MS) {
             t_house = now;
-            wdt_clear();
             knob_poll();
         }
         if (!booted && now >= BOOT_OK_MS) {
@@ -939,7 +955,6 @@ int main(void)
                 t_repeat = now + REPEAT_FIRST_MS;
                 screen();
                 t_draw = now;
-                wdt_clear();
                 report();
             } else if ((key == 0x02u || key == 0x01u) && !ptt && k == key && (int)(now - t_repeat) >= 0) {
                 key_down(key, now);

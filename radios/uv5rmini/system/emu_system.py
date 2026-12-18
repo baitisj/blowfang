@@ -934,12 +934,12 @@ def main():
     now = {"mod": 0}                    # what the report's mod= must say from here on in the script
 
     def report(key, ptt, hz=START_HZ, mon=0):
-        tail = (f"wd={o.wdt_con:02X} mod={now['mod']} key={key:02X} ptt={ptt} lcdfault=0 bat={BATT_RAW} mv={batt_mv(BATT_RAW)} cal=1 "
+        tail = (f"wd=1C mod={now['mod']} key={key:02X} ptt={ptt} lcdfault=0 bat={BATT_RAW} mv={batt_mv(BATT_RAW)} cal=1 "
                 f"nor={mem.nor.JEDEC.hex().upper()} pam={pa_most(hz if o.rf == 'ok' else 0):02X} icrc={sys_crc:04X}")
         if o.rf != "ok":
-            return f"BFSY 12 rf=FFFF r30=FFFF spi={spi_id} hz=0 lv=000 sq=0 mon={mon} tune=0 tkf=0 bus=3C bop=0 ms=* " + tail
+            return f"BFSY 13 rf=FFFF r30=FFFF spi={spi_id} hz=0 lv=000 sq=0 mon={mon} tune=0 tkf=0 bus=3C bop=0 ms=* " + tail
         on = hz == STATION_HZ
-        return (f"BFSY 12 rf=4829 r30=BFF1 spi={spi_id} hz={hz} lv={LEVEL_STATION if on else LEVEL_FLOOR:03X} "
+        return (f"BFSY 13 rf=4829 r30=BFF1 spi={spi_id} hz={hz} lv={LEVEL_STATION if on else LEVEL_FLOOR:03X} "
                 f"sq={int(on)} mon={mon} tune=1 tkf=0 bus=02 bop=* ms=* " + tail)
 
     for cmd, said in RADIO_SAID.items():
@@ -974,30 +974,30 @@ def main():
         out, sent = [], 0
         for ln in mini_mod.lines(img)[:-1]:
             if ln.startswith("BFML"):
-                want = f"BFSY 12 ml {len(img):05X} ok"
+                want = f"BFSY 13 ml {len(img):05X} ok"
             else:
                 sent = min(sent + mini_mod.CHUNK, len(img))
-                want = f"BFSY 12 md {sent:05X} ok"
+                want = f"BFSY 13 md {sent:05X} ok"
             out.append((send(ln), want, None))
         for k, want in enumerate(answers):
             out.append((send("BFMR") if not k else None, want, None))
         return out
 
     def run_hello(serial, with_key):
-        out = load(mini_mod.sign(hello, with_key, serial), f"BFSY 12 mod run {serial:08X}", *hello_says,
-                   "BFSY 12 mod end 00005AFE")
+        out = load(mini_mod.sign(hello, with_key, serial), f"BFSY 13 mod run {serial:08X}", *hello_says,
+                   "BFSY 13 mod end 00005AFE")
         now["mod"] = 2
         return out + [(None, report(0xFF, 0), None)]
 
     def refused(img, code):
-        out = load(img, f"BFSY 12 mod no {code}")
+        out = load(img, f"BFSY 13 mod no {code}")
         now["mod"] = 3
         return out
 
     # the run: (what to do, the line that must come next) or (what to do, a test of the pins)
     hang_test = bool(hello and key and not o.short)
     tx_hang = bool(o.tx_hang)            # the run ends in the watchdog too: a module that hangs keyed
-    # the watchdog's register: 4 s for a module's run, and back to what the image found
+    # the watchdog's register: 4 s from the start (image 13), and back to what the image found
     WD_4S = [("and", 0xEF), ("write", 0), ("write", 0x0C), ("or", 0x10)]
     wd_back = [("and", 0xEF), ("write", 0), ("write", o.wdt_con & 0x2F)] + ([("or", 0x10)] if o.wdt_con & 0x10 else [])
     script = [(None, report(0xFF, 0), "boot")]
@@ -1006,17 +1006,17 @@ def main():
         # SURF (mod/surf.c, the UV-21's SURF on this glass) for three seconds by its own clock:
         # its start line, its end line, the frequency it was on (440,850 kHz) as its return
         now["mod"] = 2
-        script += load(mini_mod.sign(o.surf.read_bytes(), key, 500), "BFSY 12 mod run 000001F4",
+        script += load(mini_mod.sign(o.surf.read_bytes(), key, 500), "BFSY 13 mod run 000001F4",
                        re.compile(r"surf 70cm 440\.850 25k$"), re.compile(r"end sw=\d+$"),
-                       "BFSY 12 mod end 0006BA12")
+                       "BFSY 13 mod end 0006BA12")
         script += [(lambda: surf_glass.append(mem.lcd.art()), report(0xFF, 0), None)]
     if o.surf_stay:
         # the same SURF with no end of its own (what stays on the radio as its screen): BFMX on
         # the cable is the only thing that ends it, at its next poll
-        script += load(mini_mod.sign(o.surf_stay.read_bytes(), key, 501), "BFSY 12 mod run 000001F5",
+        script += load(mini_mod.sign(o.surf_stay.read_bytes(), key, 501), "BFSY 13 mod run 000001F5",
                        re.compile(r"surf 70cm 440\.850 25k$"))
         script += [(send("BFMX"), re.compile(r"end sw=\d+$"), None),
-                   (None, "BFSY 12 mod end 0006BA12", None),
+                   (None, "BFSY 13 mod end 0006BA12", None),
                    (None, report(0xFF, 0), None)]
     stripes_glass = []
     if o.stripes:
@@ -1025,27 +1025,27 @@ def main():
         # peek, loaded after it, finds that pick in the arena's last words: the image leaves
         # the arena alone between two modules.
         now["mod"] = 2
-        script += load(mini_mod.sign(o.stripes.read_bytes(), key, 510), "BFSY 12 mod run 000001FE",
+        script += load(mini_mod.sign(o.stripes.read_bytes(), key, 510), "BFSY 13 mod run 000001FE",
                        "stripes: 1-4 the sharpest text, 0 none; waiting for the key")
         # while it waits: the cable's report (the arena says 5, a module runs; the watchdog's
         # register is the module's 4 s), the measuring line, and the screen, which is the module's
         script += [(send("BFID"), re.sub(r"wd=.. mod=.", "wd=1C mod=5", report(0xFF, 0)), None),
-                   (send("BFRS"), f"BFSY 12 rx hz={START_HZ} lv={LEVEL_FLOOR:03X} no=45 gl=60 sq=0 ms=*", None),
+                   (send("BFRS"), f"BFSY 13 rx hz={START_HZ} lv={LEVEL_FLOOR:03X} no=45 gl=60 sq=0 ms=*", None),
                    (lambda: (glass.update(mem.lcd.fb), uart.queue.extend(b"BFSG\r\n")),
                     lambda: bool(grabbed) and grabbed[-1].startswith("scr e "), None)]
         script += [(lambda: (stripes_glass.append(mem.lcd.art()), mem.keys.add((3, 2))), "pick 2", None),
-                   (lambda: mem.keys.clear(), "BFSY 12 mod end 00000002", None),
+                   (lambda: mem.keys.clear(), "BFSY 13 mod end 00000002", None),
                    (None, report(0xFF, 0), None)]
-        script += load(mini_mod.sign(o.peek.read_bytes(), key, 511), "BFSY 12 mod run 000001FF", "peek test 1 pick 2",
-                       "BFSY 12 mod end 00000002")
+        script += load(mini_mod.sign(o.peek.read_bytes(), key, 511), "BFSY 13 mod run 000001FF", "peek test 1 pick 2",
+                       "BFSY 13 mod end 00000002")
         script += [(None, report(0xFF, 0), None)]
     scan_glass = []
     if o.scan:
         # the K6's fast sweep (mod/scan.c) over sixteen bins round the model's signal for two
         # seconds: it returns the signals on its list, one
         now["mod"] = 2
-        script += load(mini_mod.sign(o.scan.read_bytes(), key, 520), "BFSY 12 mod run 00000208",
-                       "BFSY 12 mod end 00000001")
+        script += load(mini_mod.sign(o.scan.read_bytes(), key, 520), "BFSY 13 mod run 00000208",
+                       "BFSY 13 mod end 00000001")
         script += [(lambda: scan_glass.append(screen_text(mem.lcd)), report(0xFF, 0), None)]
     if o.ble:
         # Bluetooth (mod/ble.c) with a stand-in for the controller: two seconds of its task's
@@ -1056,7 +1056,7 @@ def main():
         state = r" t=\d+ posts=\d+ wakes=[01] fold=0 ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
         gates = r"ble irq n=0 rx=0 evn=0 icfg=[0-9a-f]{5}%s[0-9a-f]{2} was=[0-9a-f]{5}[048c][0-9a-f]{2} ipm=0 lock=0 "
         gates += r"on=0000 pend=0000 fin=0 ck=0$"
-        script += load(mini_mod.sign(o.ble.read_bytes(), key, 530), "BFSY 12 mod run 00000212",
+        script += load(mini_mod.sign(o.ble.read_bytes(), key, 530), "BFSY 13 mod run 00000212",
                        re.compile("ble up" + state), re.compile("ble adv" + state),
                        re.compile(gates % "[37bf]"),
                        *(["kbd st=1 why=00", "kbd st=0 why=00"] if o.ble_kbd else []),
@@ -1068,13 +1068,13 @@ def main():
                        "ble rc 0 at 00000000 qfull 0 sem 1",
                        "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0",
                        *(["kbd st=0 bonded=0 why=00 adv=0 reports=0 keys=0 in=0 rep=0 rssi=0"] if o.ble_kbd else []),
-                       "BFSY 12 mod end 00000000")
+                       "BFSY 13 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.tx:
         # the transmit gate's edges (mod/txtest.c): what it says is what the gate answered, and
         # the model's own rules run under it; the overs are checked after the run
         now["mod"] = 2
-        script += load(mini_mod.sign(o.tx.read_bytes(), key, 540), "BFSY 12 mod run 0000021C",
+        script += load(mini_mod.sign(o.tx.read_bytes(), key, 540), "BFSY 13 mod run 0000021C",
                        "tx out -1 -1 -1",
                        "tx a on=0 r30=c3fa r36=0022 w=-1 -1 -1 -1 -1 -1 -1 0 again=-2 down=1 after=bff1",
                        ("tx b on=-3 r36=0022 r33=0020 off r30=bff1 r36=0022 r33=0020" if batt_low else
@@ -1085,17 +1085,17 @@ def main():
                        "tx d max=1",
                        f"tx f most={pa_most(START_HZ):02x} bat={BATT_RAW} r40=34d0 r52=e123",
                        "tx e keyed, returning",
-                       "BFSY 12 mod end 00007E57")
+                       "BFSY 13 mod end 00007E57")
         script += [(None, report(0xFF, 0), None)]
     if o.link:
         # one over of the K6 link (mod/linkrx.c with a ping): three seconds in, the channel
         # clear, it keys with the amplifier off, sends its packet twice, identifies and listens
         now["mod"] = 2
-        script += load(mini_mod.sign(o.link.read_bytes(), key, 550), "BFSY 12 mod run 00000226",
+        script += load(mini_mod.sign(o.link.read_bytes(), key, 550), "BFSY 13 mod run 00000226",
                        f"link start level={IMAGE_LEVEL} ping=01 pa=00",
                        f"link tx D q=01 r=0 bat={BATT_RAW}/{BATT_RAW}",
                        "link end rx=00 tx=01 bad=00 sync=0000 spur=0000 idle=0000",
-                       "BFSY 12 mod end 00000000")
+                       "BFSY 13 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     # the sweep's steps from where its build starts: up to the image's most, which ends it
     most = pa_most(START_HZ)
@@ -1108,11 +1108,11 @@ def main():
         # the power sweep (mod/linkrx.c -D LINK_PA_SWEEP): an over a step, the step in its data
         # and on its line, and no over behind the one that reached the image's most
         now["mod"] = 2
-        script += load(mini_mod.sign(o.sweep.read_bytes(), key, 555), "BFSY 12 mod run 0000022B",
+        script += load(mini_mod.sign(o.sweep.read_bytes(), key, 555), "BFSY 13 mod run 0000022B",
                        f"link start level={IMAGE_LEVEL} ping=28 pa=00",
                        *[f"link tx D q={q:02x} r=0 bat={BATT_RAW}/{BATT_RAW} pa={pa:02x}" for q, pa in sweep],
                        f"link end rx=00 tx={len(sweep):02x} bad=00 sync=0000 spur=0000 idle=0000",
-                       "BFSY 12 mod end 00000000")
+                       "BFSY 13 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.ble_link:
         # the same over from inside the Bluetooth module (mod/ble.c with the stand-in controller
@@ -1123,7 +1123,7 @@ def main():
         state = r" t=\d+ posts=\d+ wakes=[01] fold=0 ev=0 evt=00000000 last=00000000 heap=0 irq=00000000$"
         gates = r"ble irq n=0 rx=0 evn=0 icfg=[0-9a-f]{5}%s[0-9a-f]{2} was=[0-9a-f]{5}[048c][0-9a-f]{2} ipm=0 lock=0 "
         gates += r"on=0000 pend=0000 fin=0 ck=0$"
-        script += load(mini_mod.sign(o.ble_link.read_bytes(), key, 560), "BFSY 12 mod run 00000230",
+        script += load(mini_mod.sign(o.ble_link.read_bytes(), key, 560), "BFSY 13 mod run 00000230",
                        re.compile("ble up" + state), re.compile("ble adv" + state),
                        re.compile(gates % "[37bf]"),
                        "ble link on 440850000 level 3",
@@ -1135,29 +1135,29 @@ def main():
                        f"sync=0000 pkts={o.ble_link_frames}",
                        "ble rc 0 at 00000000 qfull 0 sem 1",
                        "ble links 0 disc 0 writes 0 bytes 0 sent 0 drop 0 back 0 kept 0 bye 0",
-                       "BFSY 12 mod end 00000000")
+                       "BFSY 13 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.chat:
         # the chat module (mod/chat.c): it types its own line, sends it on Enter as a Ragtime
         # frame (a Hello and the Text in table 0, 40 bytes) cut into two pieces, both in one over of the
         # link (each twice, AG7EW in Morse), and ends by itself once the over is done
         now["mod"] = 2
-        script += load(mini_mod.sign(o.chat.read_bytes(), key, 590), "BFSY 12 mod run 0000024E",
+        script += load(mini_mod.sign(o.chat.read_bytes(), key, 590), "BFSY 13 mod run 0000024E",
                        re.compile(r"chat start call=AG7EW-5 gear=2400 pa=00 time0=%d seq0=\d+ bat=%d$"
                                   % (CHAT_TIME0, BATT_RAW)),
                        *(["chat gear 3 4800"] if o.chat_gear else []),
                        re.compile(r"chat tx n=1 len=%d frame=40 pcs=2 seq=\d+$" % len(CHAT_LINE)),
                        f"chat over r=0 pkts=2 pa=00 bat={BATT_RAW}/{BATT_RAW}",
                        "chat end tx=1 rx=0 overs=1 pkts=0 bad=0 frames=0 drop=0",
-                       "BFSY 12 mod end 00010000")
+                       "BFSY 13 mod end 00010000")
         script += [(None, report(0xFF, 0), None)]
     if o.batt:
         # the battery (mod/batt.c): sixteen conversions on PB3's channel, one line, and the
         # converter's control register as it was found
         now["mod"] = 2
-        script += load(mini_mod.sign(o.batt.read_bytes(), key, 570), "BFSY 12 mod run 0000023A",
+        script += load(mini_mod.sign(o.batt.read_bytes(), key, 570), "BFSY 13 mod run 0000023A",
                        f"batt raw={BATT_RAW} n8={BATT_RAW >> 2} mv={batt_mv(BATT_RAW)} min={BATT_RAW} max={BATT_RAW} n=16",
-                       "BFSY 12 mod end 00000000")
+                       "BFSY 13 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     arm_seen = {}
     if o.arm:
@@ -1178,7 +1178,7 @@ def main():
             arm_seen["screen"] = screen_text(mem.lcd)
             arm_seen["b7"] = len(pins("B", 7))
 
-        script += load(mini_mod.sign(o.arm.read_bytes(), key, 580), "BFSY 12 mod run 00000244",
+        script += load(mini_mod.sign(o.arm.read_bytes(), key, 580), "BFSY 13 mod run 00000244",
                        "ARM ready name=ARMGO go=UP dtmf=1 cue=0 wait_s=1800")
         script += [(at(armed), after(1500), None),
                    (at(lambda: (arm_seen.update(flips=len(pins("B", 7)) - arm_seen["b7"]),
@@ -1187,24 +1187,24 @@ def main():
                    (at(lambda: mem.keys.add((0, 2))), after(80), None),
                    (lambda: mem.keys.clear(), re.compile(r"ARM go via=key s=[12]$"), None),
                    (None, "armgo end rc=1", None),
-                   (None, "BFSY 12 mod end 00000001", None),
+                   (None, "BFSY 13 mod end 00000001", None),
                    (None, report(0xFF, 0), None)]
     if o.btsym:
         # module level 5 (image 8): the controller's call table (mod/btimg.c, the names only)
         now["mod"] = 2
-        script += load(mini_mod.sign(o.btsym.read_bytes(), key, 575), "BFSY 12 mod run 0000023F",
+        script += load(mini_mod.sign(o.btsym.read_bytes(), key, 575), "BFSY 13 mod run 0000023F",
                        "btimg syms n=48/48 none=0 flash=1",
-                       "BFSY 12 mod end 00000000")
+                       "BFSY 13 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.cal:
         # the calibration (mod/cal.c): the settings flash's ID, the block twice, sixteen bytes a line
         now["mod"] = 2
         block = bytes(mem.nor.data[CAL_AT:CAL_END])
-        script += load(mini_mod.sign(o.cal.read_bytes(), key, 580), "BFSY 12 mod run 00000244",
+        script += load(mini_mod.sign(o.cal.read_bytes(), key, 580), "BFSY 13 mod run 00000244",
                        "cal id=" + mem.nor.JEDEC.hex(),
                        *[f"cal {CAL_AT + at:04x} {block[at:at + 16].hex()}" for at in range(0, len(block), 16)],
                        f"cal end n={len(block)} same=1 sum={sum(block) & 0xFFFF:04x}",
-                       "BFSY 12 mod end 00000000")
+                       "BFSY 13 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     if o.hsenc:
         # the headset chain without Bluetooth (mod/hsenc.c): its superframes as the PC twin wrote
@@ -1212,11 +1212,11 @@ def main():
         now["mod"] = 2
         want = [ln.strip() for ln in o.hsenc_lines.read_text().splitlines() if ln.startswith("hs ")]
         n_sf = int(re.search(r"sf=(\d+)", want[-1]).group(1))
-        script += load(mini_mod.sign(o.hsenc.read_bytes(), key, 590), "BFSY 12 mod run 0000024E",
+        script += load(mini_mod.sign(o.hsenc.read_bytes(), key, 590), "BFSY 13 mod run 0000024E",
                        re.compile(r"hs start len=200 state=\d+ ram=\d+$"),
                        *want,
                        re.compile(r"hs time blocks=26 dec=\d+/\d+ slim=\d+/\d+ us load=\d+%$"),
-                       f"BFSY 12 mod end {n_sf:08X}")
+                       f"BFSY 13 mod end {n_sf:08X}")
         script += [(None, report(0xFF, 0), None)]
     saver_seen = []
     if o.saver:
@@ -1230,18 +1230,18 @@ def main():
         start = re.compile(r"ss start mhz=48 got=48000 loops=\d+ bus=ok id=4829 bat=%d sq=0 mon=0 bl=1$" % BATT_RAW)
         wake = r"ss wake why=%s s=\d+ bat=%d opens=0 clk=48000 regs=0 key=%s$"
         dark = lambda: not lit() and mem.lcd.asleep_at is not None  # noqa: E731
-        script += load(mini_mod.sign(o.saver.read_bytes(), key, 600), "BFSY 12 mod run 00000258", start)
+        script += load(mini_mod.sign(o.saver.read_bytes(), key, 600), "BFSY 13 mod run 00000258", start)
         script += [(lambda: (saver_seen.append(("dark", dark())), uart.queue.extend(b"BFID\r\n")),
                     re.sub(r"wd=.. mod=.", "wd=1C mod=5", report(0xFF, 0)), None),
                    (lambda: (saver_seen.append(("dark2", dark())), mem.keys.add((0, 2))),
                     lambda: lit() and mem.lcd.asleep_at is None, None),
                    (lambda: mem.keys.clear(), re.compile(wake % ("key", BATT_RAW, "[0-9a-f]{3}")), None),
-                   (None, "BFSY 12 mod end 00000001", None),
+                   (None, "BFSY 13 mod end 00000001", None),
                    (None, report(0xFF, 0), None)]
-        script += load(mini_mod.sign(o.saver.read_bytes(), key, 601), "BFSY 12 mod run 00000259", start)
+        script += load(mini_mod.sign(o.saver.read_bytes(), key, 601), "BFSY 13 mod run 00000259", start)
         script += [(lambda: saver_seen.append(("dark3", dark())), lambda: True, None),
                    (send("BFMX"), re.compile(wake % ("stop", BATT_RAW, "0ff")), None),
-                   (None, "BFSY 12 mod end 00000002", None),
+                   (None, "BFSY 13 mod end 00000002", None),
                    (lambda: saver_seen.append(("lit", lit())), report(0xFF, 0), None)]
     apps_said = {}
     if o.apps:
@@ -1258,33 +1258,33 @@ def main():
             return load(img) + [(send(f"BFMS {slot}" + (f" {name}" if name else "")), want, None)]
 
         def listed(*names):
-            return f"BFSY 12 apps " + " ".join(f"{i}={names[i - 1] if i <= len(names) else '-'}" for i in range(1, 8))
+            return f"BFSY 13 apps " + " ".join(f"{i}={names[i - 1] if i <= len(names) else '-'}" for i in range(1, 8))
 
         def press(k):
             return lambda: mem.keys.add(k)
 
         script += [(send("BFMQ"), listed(), None)]
         if o.nor_dirty:
-            script += keep(hello_s, 1, "hello", "BFSY 12 ms 1 no -7")
+            script += keep(hello_s, 1, "hello", "BFSY 13 ms 1 no -7")
             script += [(send("BFMQ"), listed(), None)]
         else:
-            script += keep(hello_s, 1, "hello", f"BFSY 12 ms 1 ok {len(hello_s):06X}")
-            script += keep(appd, 2, "appdata", f"BFSY 12 ms 2 ok {len(appd):06X}")
-            script += keep(blob, 2, None, f"BFSY 12 ms 2 ok {len(blob):06X}")
-            script += keep(blob, 2, None, "BFSY 12 ms 2 no -12")          # data there already
-            script += keep(blob, 3, None, "BFSY 12 ms 3 no -10")          # no app for it
-            script += keep(mini_mod.sign(hello, other_key, 703), 4, "bad", "BFSY 12 ms 4 no -4")
+            script += keep(hello_s, 1, "hello", f"BFSY 13 ms 1 ok {len(hello_s):06X}")
+            script += keep(appd, 2, "appdata", f"BFSY 13 ms 2 ok {len(appd):06X}")
+            script += keep(blob, 2, None, f"BFSY 13 ms 2 ok {len(blob):06X}")
+            script += keep(blob, 2, None, "BFSY 13 ms 2 no -12")          # data there already
+            script += keep(blob, 3, None, "BFSY 13 ms 3 no -10")          # no app for it
+            script += keep(mini_mod.sign(hello, other_key, 703), 4, "bad", "BFSY 13 ms 4 no -4")
             script += [(send("BFMQ"), listed("HELLO", "APPDATA"), None)]
             now["mod"] = 2
             for _ in range(2):
-                script += [(send("BFMA 1"), "BFSY 12 app 1 HELLO", None), (None, "BFSY 12 mod run 000002BC", None)]
+                script += [(send("BFMA 1"), "BFSY 13 app 1 HELLO", None), (None, "BFSY 13 mod run 000002BC", None)]
                 script += [(None, w, None) for w in hello_says]
-                script += [(None, "BFSY 12 mod end 00005AFE", None), (None, report(0xFF, 0), None)]
-            script += [(send("BFMA 5"), "BFSY 12 app 5 no -10", None),
-                       (send("BFMA 2"), "BFSY 12 app 2 APPDATA", None),
-                       (None, "BFSY 12 mod run 000002BD", None),
+                script += [(None, "BFSY 13 mod end 00005AFE", None), (None, report(0xFF, 0), None)]
+            script += [(send("BFMA 5"), "BFSY 13 app 5 no -10", None),
+                       (send("BFMA 2"), "BFSY 13 app 2 APPDATA", None),
+                       (None, "BFSY 13 mod run 000002BD", None),
                        (None, appd_says, None),
-                       (send("BFMX"), f"BFSY 12 mod end {len(data):08X}", None),
+                       (send("BFMX"), f"BFSY 13 mod end {len(data):08X}", None),
                        (None, report(0xFF, 0), None),
                        # MENU held a second: the launcher (0 ARENA, 1 HELLO, 2 APPDATA, the first app chosen)
                        (press((0, 3)), report(0x03, 0), None),
@@ -1296,10 +1296,10 @@ def main():
                        (lambda: mem.keys.clear(), report(0xFF, 0), None),
                        (lambda: mem.keys.add((0, 3)), report(0x03, 0), None),
                        (lambda: mem.keys.clear(), report(0xFF, 0), None),
-                       (None, "BFSY 12 app 2 APPDATA", None),
-                       (None, "BFSY 12 mod run 000002BD", None),
+                       (None, "BFSY 13 app 2 APPDATA", None),
+                       (None, "BFSY 13 mod run 000002BD", None),
                        (None, appd_says, None),
-                       (press((0, 3)), f"BFSY 12 mod end {len(data):08X}", None),
+                       (press((0, 3)), f"BFSY 13 mod end {len(data):08X}", None),
                        (None, report(0x03, 0), "launcher2"),
                        (lambda: mem.keys.clear(), report(0xFF, 0), None),
                        # EXIT let go: back to 0 ARENA; MENU let go there is monitor again
@@ -1308,9 +1308,9 @@ def main():
                        (lambda: mem.keys.add((0, 3)), report(0x03, 0), None),
                        (lambda: mem.keys.clear(), report(0xFF, 0, START_HZ, 1), None),
                        (send("BFMO0"), report(0xFF, 0), None),
-                       (send("BFMZ 1"), "BFSY 12 mz 1 ok", None),
+                       (send("BFMZ 1"), "BFSY 13 mz 1 ok", None),
                        (send("BFMQ"), listed("-", "APPDATA"), None),
-                       (send("BFMA 1"), "BFSY 12 app 1 no -10", None)]
+                       (send("BFMA 1"), "BFSY 13 app 1 no -10", None)]
             now["mod"] = 3
             script += [(send("BFID"), report(0xFF, 0), None)]
             apps_said.update(data=data)
@@ -1328,12 +1328,12 @@ def main():
         flipped = good[1][:12] + ("0" if good[1][12] != "0" else "1") + good[1][13:]
         now["mod"] = 1                   # refused for now, and still loading: the rest may yet come
         script += [
-            (send(good[0]), f"BFSY 12 ml {len(hello):05X} ok", None),
-            (send(flipped), "BFSY 12 md 00000 no", None),
-            (send(good[1]), f"BFSY 12 md {mini_mod.CHUNK:05X} ok", None),
-            (send(good[1]), f"BFSY 12 md {mini_mod.CHUNK:05X} ok", None),       # said twice: taken once
-            (send(good[3]), f"BFSY 12 md {mini_mod.CHUNK:05X} no", None),       # out of order
-            (send("BFMR"), "BFSY 12 mod no -1", None),
+            (send(good[0]), f"BFSY 13 ml {len(hello):05X} ok", None),
+            (send(flipped), "BFSY 13 md 00000 no", None),
+            (send(good[1]), f"BFSY 13 md {mini_mod.CHUNK:05X} ok", None),
+            (send(good[1]), f"BFSY 13 md {mini_mod.CHUNK:05X} ok", None),       # said twice: taken once
+            (send(good[3]), f"BFSY 13 md {mini_mod.CHUNK:05X} no", None),       # out of order
+            (send("BFMR"), "BFSY 13 mod no -1", None),
             (send("BFID"), report(0xFF, 0), None),
         ]
         # the level module: a line a second with what the model's chip reads, its own screen
@@ -1342,10 +1342,10 @@ def main():
                         r"no=45 gl=60 sq=0$")
         t_levels = []
         now["mod"] = 2
-        script += load(mini_mod.sign(levels, key, 350), "BFSY 12 mod run 0000015E",
+        script += load(mini_mod.sign(levels, key, 350), "BFSY 13 mod run 0000015E",
                        "levels: hz 440850000 seconds 2")
         script += [(lambda: t_levels.append(clock.ms()), lv, None), (None, lv, None),
-                   (None, "BFSY 12 mod end 00000002", None),
+                   (None, "BFSY 13 mod end 00000002", None),
                    (lambda: t_levels.append(clock.ms()), report(0xFF, 0), None)]
         script[-2] = script[-2][:2] + ("levels",)
     if not o.short:
@@ -1363,12 +1363,12 @@ def main():
             # (a flip's keys are dropped until every key is up, as a hand lets go: each press below
             # comes after 1 s with all keys up: the screen drawn at a flip takes the first ~330 ms)
             (lambda: mem.keys.add((3, 0)), report(0x30, 0), None),
-            (None, "BFSY 12 keylock locked", None),
+            (None, "BFSY 13 keylock locked", None),
             (None, report(0xFF, 0), None),
             (lambda: (mem.keys.clear(), t_up.__setitem__(0, clock.ms())), lambda: clock.ms() - t_up[0] >= 1000, None),
             (lambda: (mem.keys.add((2, 1)), uart.queue.extend(b"BFID\r\n")), report(0xFF, 0), None),
             (lambda: (mem.keys.clear(), t_up.__setitem__(0, clock.ms())), lambda: clock.ms() - t_up[0] >= 1000, None),
-            (lambda: mem.keys.add((3, 0)), "BFSY 12 keylock unlocked", None),
+            (lambda: mem.keys.add((3, 0)), "BFSY 13 keylock unlocked", None),
             (lambda: (mem.keys.clear(), t_up.__setitem__(0, clock.ms())), lambda: clock.ms() - t_up[0] >= 1000, None),
             (lambda: mem.keys.add((2, 1)), report(0x21, 0), None),
             (lambda: mem.keys.clear(), report(0xFF, 0), None),
@@ -1395,7 +1395,7 @@ def main():
             # over the cable to the other band, and the short line for measuring
             (lambda: uart.queue.extend(b"BFTU162550000\r\n"), report(0xFF, 0, 162_550_000), None),
             (lambda: uart.queue.extend(b"BFRS\r\n"),
-             f"BFSY 12 rx hz=162550000 lv={LEVEL_FLOOR:03X} no=45 gl=60 sq=0 ms=*", None),
+             f"BFSY 13 rx hz=162550000 lv={LEVEL_FLOOR:03X} no=45 gl=60 sq=0 ms=*", None),
             (lambda: uart.queue.extend(b"BFTU999\r\nBFTU700000000\r\nBFID\r\n"), report(0xFF, 0, 162_550_000), None),
             (lambda: mem.keys.add((0, 0)), report(0x00, 0), None),
             (lambda: mem.keys.clear(), report(0xFF, 0), None),
@@ -1404,16 +1404,16 @@ def main():
         ]
     if hang_test:
         # a module that never returns: the watchdog must end it (the run goes on below)
-        script += load(mini_mod.sign(hang, key, 400), "BFSY 12 mod run 00000190",
+        script += load(mini_mod.sign(hang, key, 400), "BFSY 13 mod run 00000190",
                        "hang: looping with no poll; the watchdog ends this")
         script += [(None, lambda: False, None)]
     elif tx_hang:
         # the same, keyed with the amplifier on: the watchdog ends it (the run goes on below)
-        script += load(mini_mod.sign(o.tx_hang.read_bytes(), key, 560), "BFSY 12 mod run 00000230",
+        script += load(mini_mod.sign(o.tx_hang.read_bytes(), key, 560), "BFSY 13 mod run 00000230",
                        "hang: keyed, looping with no poll; the watchdog ends this")
         script += [(None, lambda: False, None)]
     else:
-        script += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 12 restart", None)]
+        script += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 13 restart", None)]
 
     wdt_ms = lambda: 1 << (mem.p33.get(0x80, 0) & 15)  # noqa: E731
     played = {"said": 0}
@@ -1728,14 +1728,16 @@ def main():
         bad.append(f"the level module's two seconds took {t_levels[1:] and t_levels[1] - t_levels[0]} ms by the timer")
     wd_reads = [a for _, a in mem.p33_reads]
     runs = sum(1 for x in lines if " mod run " in x)
-    if set(wd_reads) - {0x80} or len(wd_reads) != sum(1 for x in lines if " wd=" in x) + runs:
+    if set(wd_reads) - {0x80} or len(wd_reads) != sum(1 for x in lines if " wd=" in x) + 1:
         bad.append(f"P33 was read {len(wd_reads)} times: not the watchdog's register once a report and "
-                   f"once before a module's run")
+                   f"once at the start")
+    # (image 13) the watchdog set to 4 s once at the start, only its supervisor feeding it from
+    # there (docs/watchdog.md), and put back as found before the update core
     wd_set = [(op, v) for _, op, a, v in mem.p33_ops if a == 0x80 and (op, v) != ("or", 0x40)]
     ends = sum(1 for x in lines if " mod end " in x)
-    if runs != ends + (1 if hang_test or tx_hang else 0) or wd_set != (WD_4S + wd_back) * ends + WD_4S * (runs - ends):
-        bad.append(f"the watchdog was not set to 4 s before each module's run ({runs}) and put back as "
-                   f"found after each that returned ({ends}): {wd_set[:10]}")
+    if runs != ends + (1 if hang_test or tx_hang else 0) or wd_set != WD_4S + ([] if hang_test or tx_hang else wd_back):
+        bad.append(f"the watchdog was not set to 4 s once at the start and put back as found before the "
+                   f"update core: {wd_set[:10]}")
     if mem.p33.get(0x80, 0) & 0x3F != (0x1C if hang_test or tx_hang else o.wdt_con):
         bad.append(f"the watchdog's register was left at {mem.p33.get(0x80, 0):#04x}")
     spi_want = [[0x04, 4, "one line"]]
@@ -1967,7 +1969,7 @@ def main():
         left = mem.read(ec.UPDATA_PARM_AT, 80)
         want_rec = bytearray(80)
         struct.pack_into("<HH", want_rec, 4, 0x5AB2, 0x5A04)
-        struct.pack_into("<IH", want_rec, 40, 400, 0xA500 | o.wdt_con)
+        struct.pack_into("<IH", want_rec, 40, 400, 0xA500)
         struct.pack_into("<H", want_rec, 0, mi.crc16(bytes(want_rec[2:])))
         print(f"watchdog: the record in RAM {left[:8].hex()}, serial {struct.unpack_from('<I', left, 40)[0]}")
         if left != bytes(want_rec):
@@ -1984,10 +1986,10 @@ def main():
         boot(0x5AB2)
         start = cpu.steps
         now["mod"] = 4
-        again = [(None, report(0xFF, 0), None), (None, "BFSY 12 mod hung 00000190", None),
+        again = [(None, report(0xFF, 0), None), (None, "BFSY 13 mod hung 00000190", None),
                  (send("BFID"), report(0xFF, 0), None)]
         again += run_hello(7, key)                 # a lower serial than before: the count starts anew
-        again += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 12 restart", None)]
+        again += [(lambda: uart.queue.extend(b"BFUP"), "BFSY 13 restart", None)]
         ended, err = play(again, 30_000_000)
         print(f"again: ended by {ended} after {cpu.steps - start} instructions; core entries "
               f"{[r.hex() for r in seen.get('core', [])]}, system entered: {'entry' in seen}, tuned "
@@ -2004,9 +2006,9 @@ def main():
         if rf.tunes[tunes_before:] != [START_HZ, START_HZ, 162_550_000, START_HZ]:
             bad.append(f"after the watchdog the receiver was tuned to {rf.tunes[tunes_before:]}")
         wd_set = [(op, v) for _, op, a, v in mem.p33_ops if a == 0x80 and (op, v) != ("or", 0x40)]
-        if wd_set != wd_back + WD_4S + wd_back or mem.p33.get(0x80, 0) & 0x3F != o.wdt_con:
-            bad.append(f"after the watchdog its register was not put back as the record says, then set and put "
-                       f"back for the next module: {wd_set[:12]}, left at {mem.p33.get(0x80, 0):#04x}")
+        if wd_set != WD_4S + WD_4S or mem.p33.get(0x80, 0) & 0x3F != 0x1C:
+            bad.append(f"after the watchdog its register was not set to 4 s at the start and put back as found "
+                       f"(4 s) before the update core: {wd_set[:12]}, left at {mem.p33.get(0x80, 0):#04x}")
         if rf.writes[writes_before:writes_before + 2] != [(0x00, 0x8000), (0x00, 0x0000)]:
             bad.append("after the watchdog the RF chip was not reset first")
         if mem.lcd.problems or mem.lcd.stray or hold() != [1] or pins("B", 9) != [0]:
@@ -2042,8 +2044,8 @@ def main():
         boot(0x5AB2)
         start = cpu.steps
         now["mod"] = 4
-        again = [(None, report(0xFF, 0), None), (None, "BFSY 12 mod hung 00000230", None),
-                 (lambda: uart.queue.extend(b"BFUP"), "BFSY 12 restart", None)]
+        again = [(None, report(0xFF, 0), None), (None, "BFSY 13 mod hung 00000230", None),
+                 (lambda: uart.queue.extend(b"BFUP"), "BFSY 13 restart", None)]
         ended, err = play(again, 30_000_000)
         resets = [st for st, op, a, v in mem.p33_ops if op == "and" and a == ec.R3_PR_OUT and not v & 1]
         back = (rf.pa_steps[-1][1] or 0) - start
