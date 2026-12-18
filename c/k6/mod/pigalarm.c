@@ -30,7 +30,8 @@
    core's USART1 receive interrupt and reads the cable's bytes itself; the text PIG QUIET
    (PIG_QUIET_WORD) silences it as * then # do ("pig quiet ALERT ms=N serial"), and the
    interrupt is back on before it returns. `tools/k6_install.py run --quiet-on REGEX` sends it
-   once a report line matches. The PTT key is the same wire (PA10), but holding it or bouncing
+   once a report line matches, a byte every 50 ms (USART1 holds one byte; this reads it once a
+   1 ms block). The PTT key is the same wire (PA10), but holding it or bouncing
    it makes a low line and stray bytes, never that text: PTT never silences the alarm (Jeff:
    in a backpack it is easily held). A 10-byte line is under 1 ms, and the core counts PTT only
    after about 50 ms low, so the message can't key the radio, as the installer's handshake can't.
@@ -245,7 +246,10 @@ static unsigned keys(const k6_api_t *api) {
 
 
 /* the cable's bytes while an alarm rings: 1 once PIG_QUIET_WORD has come in. Only that text
-   counts: a held or bouncing PTT (the same wire, PA10) makes a low line, breaks and stray bytes */
+   counts: a held or bouncing PTT (the same wire, PA10) makes a low line, breaks and stray bytes.
+   USART1 holds one byte, and this is read once a 1 ms block (more apart while the screen is
+   drawn), so the PC sends the word a byte at a time, 50 ms apart (k6_install.py's Quiet): bytes
+   back to back overrun (ORE) and are lost, as the first bench try showed (pigquiet-2) */
 static int cable_word(pig_t *c) {
   static const char w[] = PIG_QUIET_WORD;
   uint32_t isr;
@@ -260,12 +264,11 @@ static int cable_word(pig_t *c) {
   return 0;
 }
 
-/* the silencing: * held PIG_QUIET_MS, then # held PIG_QUIET_MS, or PIG_QUIET_WORD on the cable.
-   1 once it is done */
+/* the silencing: * held PIG_QUIET_MS, then # held PIG_QUIET_MS. 1 once it is done (the cable's
+   PIG_QUIET_WORD is checked in ring_block) */
 static int quiet(pig_t *c, uint32_t now) {
   unsigned k = keys(c->api), want = c->step ? K_HASH : K_STAR;
   char *p;
-  if (cable_word(c)) return 1;
   if (k != c->k_last) c->k_last = (uint8_t)k, c->t_hold = now;   /* the keys changed: the hold starts again */
   if (c->step && k == K_STAR) c->t_step = now;                    /* still on *: # may come later */
   if (k == want && now - c->t_hold >= PIG_QUIET_MS) {
@@ -508,6 +511,7 @@ static int ring_block(ring_t *r) {
   if ((b & 1023u) == 0) (void)c->api->key_poll();   /* the watchdog's check-in (its 13 s rule:
                                                         ms and delay_us don't count) */
   if (!r->alarm) return 0;
+  if (cable_word(c)) return r->cut = 1;   /* every block: the PC paces the word a byte per 50 ms */
   bl = (int)((b & 511u) < 384u);
   if (bl != r->bl) {
     wr(bl ? GPIOF_BSRR : GPIOF_BRR, BACKLIGHT);

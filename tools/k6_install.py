@@ -465,6 +465,9 @@ def install_module(c, img, slot, serial, log=print):
 
 QUIET_WORD = b"PIG QUIET\n"   # c/k6/mod/pigalarm.c's PIG_QUIET_WORD: silences a latched alarm
 QUIET_EVERY_S = 2.0
+QUIET_GAP_S = 0.05      # a byte every 50 ms: USART1 holds one byte and the alarm reads it once a
+                        # 1 ms block (more apart while it draws its screen); back to back, all but
+                        # the first overrun (bench pigquiet-2)
 QUIET_TIMES_MAX = 5
 
 
@@ -473,8 +476,11 @@ class Quiet:
     matches `on`, while the module still runs, write QUIET_WORD after `after` s and again every
     QUIET_EVERY_S until a line matches `until` (the module saying it heard it), at most
     QUIET_TIMES_MAX times, and never after the module's return. The cable's PC->radio wire is
-    also PTT (low = held), but these 10 bytes take 0.9 ms and the core counts PTT only after
-    about 50 ms low (the installer's handshake is safe for the same reason)."""
+    also PTT (low = held), but each byte is low for 0.09 ms at most, 50 ms apart, and the core
+    counts PTT only after about 50 ms low (the installer's handshake is safe for the same
+    reason)."""
+
+    sleep = staticmethod(time.sleep)
 
     def __init__(self, on, until=r" serial$", after=2.0):
         self.on, self.until, self.after = re.compile(on), re.compile(until), after
@@ -495,8 +501,10 @@ class Quiet:
             self.at, self.done = None, True
             log(f"  {QUIET_WORD.strip().decode()}: no answer after {QUIET_TIMES_MAX} tries")
             return
-        port.write(QUIET_WORD)
-        port.flush()
+        for b in QUIET_WORD:
+            port.write(bytes([b]))
+            port.flush()
+            self.sleep(QUIET_GAP_S)
         self.sent += 1
         self.at = now + QUIET_EVERY_S
         log(f"  {QUIET_WORD.strip().decode()} sent ({self.sent})")
