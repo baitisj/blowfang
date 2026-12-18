@@ -1,0 +1,5 @@
+2026-12-18T01:59:53Z job mini-p0gridb by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-4880ebdc8eeb at 4880ebdc8eebf8650fa9b4cba1c3b2d2d48ea7f6
+2026-12-18T01:59:53Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-4880ebdc8eeb/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-18T02:00:00Z   NO SYSTEM IMAGE ANSWERED: five requests, no BFSY line
+2026-12-18T02:00:00Z step 1 (mini.system) rc=1 (no BLOWFANG system image answered on that cable)
+2026-12-18T02:00:00Z job mini-p0gridb failed: step 1 (mini.system): no BLOWFANG system image answered on that cable
