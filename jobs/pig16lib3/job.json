@@ -1,0 +1,24 @@
+{
+ "id": "pig16lib3",
+ "who": "pigalarm",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "sources_commit": "9c12d63f30e863631f89e06284bd07b9f1e69c67",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6",
+   "seconds": 20
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pig16rx"
+   ],
+   "install": 22,
+   "seconds": 120,
+   "timeout": 180
+  }
+ ]
+}
