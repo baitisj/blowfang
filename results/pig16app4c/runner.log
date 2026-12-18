@@ -1,0 +1,14 @@
+2026-12-18T05:20:46Z job pig16app4c by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5 at 693df4f1d2e5a2859a35e7e722807bb5de4625d6
+2026-12-18T05:20:46Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5/tools/pluto_bench.py --as pigalarm rx /home/baitisj/blowfang-work/runs/queue/pig16app4c/rpt-app4.wav --hz 145750000 --seconds 60 --gain 0 --wav-only
+2026-12-18T05:20:48Z step 1 (pluto) rc=0
+2026-12-18T05:20:48Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 app 4 45
+2026-12-18T05:21:44Z      running, serial 6B24BDF7
+2026-12-18T05:21:44Z      module 05:20:49.148: nusimg syms n=9/9
+2026-12-18T05:21:44Z      module 05:20:50.650: pig start BLOWFANG PIG pa=1 baud=1200 fsk16=160
+2026-12-18T05:21:44Z      module 05:21:05.574: pig beat
+2026-12-18T05:21:44Z      module 05:21:17.793: pig tx q=01 r=0
+2026-12-18T05:21:44Z      module 05:21:17.993: pig16 keys=2 late=0
+2026-12-18T05:21:44Z   APP NOT RUN: the app did not end and the image did not come back
+2026-12-18T05:21:44Z step 2 (mini.system) rc=1 (APP NOT RUN: the app did not end and the image did not come back)
+2026-12-18T05:21:44Z stopping the job's background pluto still running at its end
+2026-12-18T05:21:44Z job pig16app4c failed: step 2 (mini.system): APP NOT RUN: the app did not end and the image did not come back

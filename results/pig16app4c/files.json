@@ -1,0 +1,24 @@
+[
+ {
+  "name": "pluto.out",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4c/pluto.out"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 324,
+  "sha256": "7298bf8102d7c5c98b6e3e0380b242b09657dc9561c2e0d6877899cce6bb0483",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4c/mini-system.out"
+ },
+ {
+  "name": "rpt-app4.wav",
+  "bytes": 902694,
+  "sha256": "b106692986712e301204b2561f39d7b798db8699a5c14b5a104f17cdd7be6e02",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4c/rpt-app4.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

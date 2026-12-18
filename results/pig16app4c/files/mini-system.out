@@ -1,0 +1,7 @@
+   running, serial 6B24BDF7
+   module 05:20:49.148: nusimg syms n=9/9
+   module 05:20:50.650: pig start BLOWFANG PIG pa=1 baud=1200 fsk16=160
+   module 05:21:05.574: pig beat
+   module 05:21:17.793: pig tx q=01 r=0
+   module 05:21:17.993: pig16 keys=2 late=0
+APP NOT RUN: the app did not end and the image did not come back
