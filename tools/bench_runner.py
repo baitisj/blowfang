@@ -1541,6 +1541,17 @@ def check_step(job, i, step, rs, problems):
                     problems.append(f"{what}: install: a module slot, 0-8 or 16-31 (9-15 hold pages and decks)")
                 elif step.get("background"):
                     problems.append(f"{what}: an install never runs in the background")
+            if "quiet_on" in step:     # k6 only: PIG QUIET on the cable once a line matches (pigalarm.c)
+                q = step["quiet_on"]
+                if r != "k6" or do != "mod.run" or "install" in step:
+                    problems.append(f"{what}: quiet_on is a running K6 module's (k6_install.py --quiet-on)")
+                elif not isinstance(q, str) or not 1 <= len(q) <= 60:
+                    problems.append(f"{what}: quiet_on: a regex of 1-60 characters for the module's line")
+                else:
+                    try:
+                        re.compile(q)
+                    except re.error:
+                        problems.append(f"{what}: quiet_on: not a regex")
             if step.get("background") and not mod_run_bg(step):
                 problems.append(f"{what}: only a receive-only module ({', '.join(UV21_RX_BG)}) may run in"
                                 " the background on the UV-21")
@@ -3761,6 +3772,7 @@ def command(job, step, rd):
         bg = bool(step.get("background")) and mod_run_bg(step)
         if r == "k6":
             lib = ["--install", str(step["install"])] if "install" in step else []
+            lib += ["--quiet-on", step["quiet_on"]] if "quiet_on" in step else []
             return [py(), tool("k6_install.py"), "--port", k6_cable(), "--key-file", key, "run", src] + defs + lib \
                 + ["--log", os.path.join(rd, "k6mod.log"), "--seconds", sec], co, bg
         if r == "uv21":
@@ -5987,6 +5999,12 @@ def sample_jobs(tmp, co, key):
         ("a K6 module kept in library slot 25 over the cable",
          J("ok-k6-lib", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 25}), True),
         ("a K6 module over a help deck's slot", J("bad-k6-lib", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 13}), False),
+        ("PigAlarm's alarm silenced from the cable",
+         J("ok-k6-quiet", {"do": "mod.run", "radio": "k6", "args": ["pig16alrx"], "quiet_on": "pig alarm", "background": True}), True),
+        ("quiet_on on an install",
+         J("bad-k6-quiet-lib", {"do": "mod.run", "radio": "k6", "args": ["pigalarm"], "install": 25, "quiet_on": "pig alarm"}), False),
+        ("quiet_on on the UV-21",
+         J("bad-uv21-quiet", {"do": "mod.run", "radio": "uv21", "args": ["sottorx"], "quiet_on": "x"}), False),
         ("a K6 library install in the background",
          J("bad-k6-lib-bg", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 25, "background": True}), False),
         ("Pluto keyed CW above -30 dB", J("bad-pluto-cw", {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--gain", "-20"]}), False),

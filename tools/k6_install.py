@@ -39,6 +39,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import shutil
 import struct
 import sys
@@ -462,10 +463,50 @@ def install_module(c, img, slot, serial, log=print):
     return 0
 
 
-def run_module(c, img, serial, log=print, seconds=60.0, logf=None):
+QUIET_WORD = b"PIG QUIET\n"   # c/k6/mod/pigalarm.c's PIG_QUIET_WORD: silences a latched alarm
+QUIET_EVERY_S = 2.0
+QUIET_TIMES_MAX = 5
+
+
+class Quiet:
+    """--quiet-on (Jeff, 2026-12-18: an alarm silenced by "a serial message"): once a report line
+    matches `on`, while the module still runs, write QUIET_WORD after `after` s and again every
+    QUIET_EVERY_S until a line matches `until` (the module saying it heard it), at most
+    QUIET_TIMES_MAX times, and never after the module's return. The cable's PC->radio wire is
+    also PTT (low = held), but these 10 bytes take 0.9 ms and the core counts PTT only after
+    about 50 ms low (the installer's handshake is safe for the same reason)."""
+
+    def __init__(self, on, until=r" serial$", after=2.0):
+        self.on, self.until, self.after = re.compile(on), re.compile(until), after
+        self.at = None                 # when the next write goes
+        self.sent = 0
+        self.done = False
+
+    def line(self, line, now):
+        if line.startswith("K6 MOD ret=") or (self.at is not None and self.until.search(line)):
+            self.at, self.done = None, True
+        elif not self.done and self.at is None and self.on.search(line):
+            self.at = now + self.after
+
+    def tick(self, port, now, log=print):
+        if self.at is None or now < self.at:
+            return
+        if self.sent >= QUIET_TIMES_MAX:
+            self.at, self.done = None, True
+            log(f"  {QUIET_WORD.strip().decode()}: no answer after {QUIET_TIMES_MAX} tries")
+            return
+        port.write(QUIET_WORD)
+        port.flush()
+        self.sent += 1
+        self.at = now + QUIET_EVERY_S
+        log(f"  {QUIET_WORD.strip().decode()} sent ({self.sent})")
+
+
+def run_module(c, img, serial, log=print, seconds=60.0, logf=None, quiet=None):
     """Send a module through the cable session and run it (protocol 2). Then only read: the
     report lines until `K6 MOD ret=` (0), or for `seconds` (3: still running). The radio
-    restarts after a stack overrun (`K6 RAM stack ran out`: 4)."""
+    restarts after a stack overrun (`K6 RAM stack ran out`: 4). quiet (a Quiet): the one write
+    while it runs, PIG QUIET once its line asks for it (--quiet-on)."""
     info = c.info()
     if info["protocol"] < RUN_PROTOCOL:
         raise InstallError(f"the radio's image speaks cable session {info['protocol']}: it can't run a module "
@@ -482,7 +523,8 @@ def run_module(c, img, serial, log=print, seconds=60.0, logf=None):
         raise InstallError("the radio has no module armed to run" if go is False else
                            "no answer to the run frame (the radio stays in the session; it restarts in 5 s)")
     log(f"  running ({len(img)} B image, serial {serial}); reading its lines for {seconds:g} s")
-    # from here on nothing is written: the cable's PC->radio wire is the PTT line
+    # from here on nothing is written: the cable's PC->radio wire is the PTT line (but for
+    # --quiet-on's short line, only while the module runs and only after its own line asks)
     deadline = time.monotonic() + seconds
     c._text(c.buf)
     c.buf = b""
@@ -496,12 +538,16 @@ def run_module(c, img, serial, log=print, seconds=60.0, logf=None):
             if logf:
                 logf.write(f"{time.strftime('%H:%M:%S', time.gmtime())}Z {line}\n")
                 logf.flush()
+            if quiet:
+                quiet.line(line, time.monotonic())
             if line.startswith("K6 MOD ret="):
                 return 0
             if line.startswith("K6 RAM stack ran out"):
                 done = 4
         if done:
             return done
+        if quiet:
+            quiet.tick(c.port, time.monotonic(), log)
     log(f"  no K6 MOD ret= line in {seconds:g} s: the module still runs (EXIT on the radio stops most)")
     return 3
 
@@ -921,6 +967,12 @@ def main(argv=None, log=None, ask=input):
     rn.add_argument("--log", help="its report lines here, with UTC times")
     rn.add_argument("--install", type=int, metavar="SLOT",
                     help="keep it in this library slot (0-8, 16-31) instead of running it: the MENU's list")
+    rn.add_argument("--quiet-on", metavar="REGEX",
+                    help="write PIG QUIET on the cable once a report line matches, while the module "
+                         "runs (c/k6/mod/pigalarm.c silences a latched alarm on it), every "
+                         f"{QUIET_EVERY_S:g} s until a line says ' serial', at most {QUIET_TIMES_MAX} times")
+    rn.add_argument("--quiet-after", type=float, default=2.0, metavar="S",
+                    help="seconds from the matching line to the first PIG QUIET (default 2)")
     rn.add_argument("--serial-file", default="~/.config/blowfang/k6-mod-serial",
                     help="the last module serial this machine sent (each must be newer)")
     sub.add_parser("status", help="what the radio runs, its codebooks and its library")
@@ -944,6 +996,15 @@ def main(argv=None, log=None, ask=input):
         if a.cmd == "run":                       # built and signed before the cable opens
             if a.install is not None and a.install not in MODULE_SLOTS:
                 raise InstallError(f"--install {a.install}: a module slot, 0-8 or 16-31")
+            if a.quiet_on is not None:
+                if a.install is not None:
+                    raise InstallError("--quiet-on: a running module's, not an install's")
+                if not 0 <= a.quiet_after <= 60:
+                    raise InstallError("--quiet-after: 0-60 s")
+                try:
+                    re.compile(a.quiet_on)
+                except re.error as e:
+                    raise InstallError(f"--quiet-on: {e}")
             serials = SerialFile(a.serial_file)
             img = run_image(a.module, key, serials.next(), a.defines, lib=a.install)
         port = open_port(a)
@@ -976,7 +1037,8 @@ def main(argv=None, log=None, ask=input):
             if a.cmd == "run":
                 logf = open(a.log, "a") if a.log else None
                 try:
-                    return run_module(c, img, serials.n, log, a.seconds, logf)
+                    quiet = Quiet(a.quiet_on, after=a.quiet_after) if a.quiet_on else None
+                    return run_module(c, img, serials.n, log, a.seconds, logf, quiet)
                 finally:
                     if logf:
                         logf.close()
