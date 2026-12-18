@@ -1,0 +1,18 @@
+2026-12-18T15:47:30Z job pig16lib6 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98 at ce3164334c9878c8ce43563812d4b2e863be2f7e, module sources /home/baitisj/blowfang-work/worktrees/src-ce3164334c98 at ce3164334c9878c8ce43563812d4b2e863be2f7e
+2026-12-18T15:47:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pig16lib6 --seconds 20
+identify k6: OK: its own answer: K6 MOD say S0 5 879 c0 h0
+2026-12-18T15:47:32Z identified the k6: its own answer: K6 MOD say S0 5 879 c0 h0
+2026-12-18T15:47:32Z step 1 (radio.identify) rc=0
+2026-12-18T15:47:32Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-ce3164334c98/c/k6/mod/pig16alrx.c --install 22 --log /home/baitisj/blowfang-work/runs/queue/pig16lib6/k6mod.log --seconds 120
+  K6: K6 MOD say S2 5 878 c0 h0
+  K6: K6 MOD say H 144.000 5701 -116 a6559
+  K6: K6 MOD say T 144.000 n1 t6 -116 d0 s
+  K6: K6 MOD say Z sw=6 bins=5160 ms=11462 bps=450 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=6 bins=5160 ms=11463
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=5 hi=-116 lo=-116 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=22 r=7536
+  slot 22 module PIG ALARM RX   7536 B kept (K6 LIB put slot=22)
+2026-12-18T15:47:34Z step 2 (mod.run) rc=0
+2026-12-18T15:47:34Z job pig16lib6 done
