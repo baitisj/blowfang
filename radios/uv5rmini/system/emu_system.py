@@ -116,6 +116,9 @@ SYS_UNRUN = frozenset((
     "btbclr",
     "callns.r",
     "syscall",
+    # (image 13) no instruction: the coverage walk decodes arena_rx's jump table, whose entries
+    # (0x01E4E9xx) read as this form; the simulator still stops if it ever runs
+    "msub.mem2.hh.i.u",
 ))
 TX_STATE, TX_LO, TX_HI, TX_MAX_MS, TX_PA_MAX = 0xC3FA, 430_000_000, 450_000_000, 10_000, 0x20
 # mod/linkrx.c's power sweep (its PA_SWEEP), and where --sweep's build starts in it (LINK_PA_FIRST)
