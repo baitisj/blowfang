@@ -1,0 +1,12 @@
+{
+ "id": "pigalarm-k6-2",
+ "status": "queued",
+ "queued": "2026-12-18T05:06:21Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "c7193242645750956557ce931b0b0fb63d92a020",
+  "path": "jobs/pigalarm-k6-2"
+ },
+ "runner_commit": "693df4f1d2e5a2859a35e7e722807bb5de4625d6",
+ "updated": "2026-12-18T05:06:21Z"
+}
