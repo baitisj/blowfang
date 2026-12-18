@@ -1,12 +1,41 @@
 {
  "id": "pigslot25-real-1",
- "status": "running",
- "since": "2026-12-18T15:27:33Z",
+ "who": "pigalarm",
+ "started": "2026-12-18T15:27:41Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-18T15:27:42Z",
+   "ended": "2026-12-18T15:27:42Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-18T15:27:42Z",
+   "ended": "2026-12-18T15:27:44Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-e8053061291b",
+ "head": "e8053061291b2b40266affdfa723c88e907ea8fe",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-e7525de53386",
+ "sources_head": "e7525de53386fde76cd33fe58ec8382511b71830",
+ "ended": "2026-12-18T15:27:44Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8520 mV: on the charger or just off it",
+   "mv": 8520
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "7cbd67c11259ae50ce24fbd174786bac7aac5a0a",
   "path": "jobs/pigslot25-real-1"
  },
  "runner_commit": "e8053061291b2b40266affdfa723c88e907ea8fe",
- "updated": "2026-12-18T15:27:33Z"
+ "updated": "2026-12-18T15:27:45Z"
 }

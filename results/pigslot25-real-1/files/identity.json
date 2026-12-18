@@ -1,0 +1,9 @@
+[
+ {
+  "how": "its own answer",
+  "evidence": "K6 MOD say S1 220 138 c0 h0",
+  "port": "/dev/ttyUSB2",
+  "at": "2026-12-18T15:27:42Z",
+  "radio": "k6"
+ }
+]
