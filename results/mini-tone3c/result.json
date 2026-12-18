@@ -1,12 +1,83 @@
 {
  "id": "mini-tone3c",
- "status": "running",
- "since": "2026-12-18T02:20:04Z",
+ "who": "mini-ssb",
+ "started": "2026-12-18T02:20:06Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-18T02:20:06Z",
+   "ended": "2026-12-18T02:20:06Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-18T02:20:06Z",
+   "ended": "2026-12-18T02:20:08Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-18T02:20:08Z",
+   "ended": "2026-12-18T02:20:10Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-18T02:20:10Z",
+   "ended": "2026-12-18T02:24:34Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-18T02:24:34Z",
+   "ended": "2026-12-18T02:26:39Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "decode",
+   "started": "2026-12-18T02:26:39Z",
+   "ended": "2026-12-18T02:26:49Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-18T02:26:49Z",
+   "ended": "2026-12-18T02:26:58Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mini.system",
+   "started": "2026-12-18T02:26:58Z",
+   "ended": "2026-12-18T02:26:58Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-ace1d47d7250",
+ "head": "ace1d47d72509e5709ab6d731813c712d5ae9477",
+ "ended": "2026-12-18T02:26:58Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "207dbb4bfa2dc0a48b8c852648276ae97a060dea",
   "path": "jobs/mini-tone3c"
  },
  "runner_commit": "ace1d47d72509e5709ab6d731813c712d5ae9477",
- "updated": "2026-12-18T02:20:04Z"
+ "updated": "2026-12-18T02:26:59Z"
 }
