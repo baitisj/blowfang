@@ -1,0 +1,15 @@
+{
+ "id": "p4bt-1",
+ "who": "pigalarm",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "esp32.console",
+   "seconds": 20,
+   "reset": false,
+   "send": [
+    "pig show"
+   ]
+  }
+ ]
+}
