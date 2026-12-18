@@ -210,6 +210,22 @@ On the bench the same three-packet WAV at Pluto -40 dB decoded 2 of 3 the old wa
 every run before) and 3 of 3 the new way, with 1-2 dB more Es/N0 (`tests/test_k6_pig16rx.py` has
 the host model: an 0.8 ms pause a quarter loses both packets the old way, none the new).
 
+### The alarm beside it: `pig16hook.h` and `pig16alrx.c` (2026-12-17)
+
+PigAlarm's alarm on the K6 (latch, wheek, big font, heartbeat: about 8.9 KB of code) and this
+receiver (about 9 KB of `pr_t` state and 7 KB of code) don't fit one 16,688-byte module block.
+They never run at once, though: PA11 is the receiver's audio input and the speaker's PWM. So the
+receiver built with `-D PIG_ALARM_SLOT=n` (`pig16alrx.c`: that build at -Oz, slot 25 by default)
+checks library slot n on each good packet for an unpacked module named PIGALARM. When there is
+one, it puts the radio's set-up back, reads the alarm's position-independent code to the top of
+its own scratch (over `pr_t`, idle while it rings), hands it the packet in a 48-byte block
+(`ph_t`: payload, Es/N0, RSSI and the work space it may use), runs it, and listens again. When
+there isn't, it says `pig16 alarm slot=n ret=-2` (a `PH_*` code) and never stops listening. No
+base flash. The alarm finds its block with `ph_get`, which also serves a run on its own from the
+menu. With the receiver at about 7.0 KB, the alarm's code and work space share about 9.6 KB.
+`pig16alarm_stub.c` stands in for the alarm on the bench (it says what it was handed and returns
+after a few seconds or a key; EXIT stops the receiver).
+
 ## The Mini sender: `radios/uv5rmini/mod/pig16tx.c`
 
 A Mini RAM module (`--level 4`) that sends packets on 440.850 with PL 100 Hz: 1 s of PL, the CW
