@@ -1,0 +1,80 @@
+[
+ {
+  "name": "identify-k6.json",
+  "bytes": 148,
+  "sha256": "08af71bcadfb832aee04466d36b4535b64dc02a9c1409e482f7c1d8f63924417",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/identify-k6.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 154,
+  "sha256": "892de1410d10771b60133605a99352abaa70e7af0fa8a1a937fcb5f4e886cac8",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/identity.json"
+ },
+ {
+  "name": "pluto.out",
+  "bytes": 178,
+  "sha256": "5ba5a1a05f094813dd2fffcd0bd127b89daeaa3cf41d090633c5ec2ffbaa98ed",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/pluto.out"
+ },
+ {
+  "name": "ble-alert.json",
+  "bytes": 328,
+  "sha256": "299f45514582a8b2e2baca37e01ea968d6c5cf770428a5a7ba122e4b0c7d35d7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/ble-alert.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 604,
+  "sha256": "daeed428dfca30fc2130fbfbaa693047ed1a3c7567486c4f019eae7659e2e906",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/mini-system.out"
+ },
+ {
+  "name": "rpt-alarm.json",
+  "bytes": 802,
+  "sha256": "acb59dfaeb8538fcf099a10db4d7c475310eeeb66eeffb0b2fd8d79f33c2233c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/rpt-alarm.json"
+ },
+ {
+  "name": "ble-clear.json",
+  "bytes": 859,
+  "sha256": "04f27302ef0bf4a43b7070a1ecb1bfc64fb4efbb95221c732bd877f21527bd8d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/ble-clear.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 1632,
+  "sha256": "324a2bfd4957b80716c4409338f2e50a181f3bccc1240bccfb16eb40534d6889",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1958,
+  "sha256": "a4addc84f46e60b0ec9453dc0048f7f6662f156f4f6e807cacfda52261aa9c24",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/mod.run.out"
+ },
+ {
+  "name": "rpt-alarm.wav.json",
+  "bytes": 21193,
+  "sha256": "f39edb451ad2521ee482acebfa6315ee4158917e16dcd3d13d46df32319f3114",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/rpt-alarm.wav.json"
+ },
+ {
+  "name": "rpt-alarm.wav",
+  "bytes": 4800044,
+  "sha256": "9958b2a93e2d0df1096f147dd029634e9e795b8dc3f986c72ebfc4a2a9f3a97b",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigquiet-2/rpt-alarm.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

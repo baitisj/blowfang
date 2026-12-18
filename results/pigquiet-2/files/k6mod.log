@@ -1,0 +1,30 @@
+14:23:37Z K6 CABLE run
+14:23:37Z K6 MOD run serial=1797603817 code=7066 B at 0x20001094 stack=2900 B scratch=9596 B
+14:23:37Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+14:23:43Z K6 MOD say pig16 dt mean=77 min=76 max=262 long=63 cps=499998
+14:23:43Z K6 MOD say pig16 fs=6430 g=0
+14:23:48Z K6 MOD say pig16 dt mean=82 min=76 max=2687 long=1089 cps=499998
+14:24:03Z K6 MOD say pig16 bad t=26 tries=1
+14:24:06Z K6 MOD say pig16 ok t=28 snr=7 tries=2 pay=BEAT
+14:24:06Z K6 MOD say pig snr=7
+14:24:06Z K6 MOD say pig rx BEAT q=00 r=-51 w=1
+14:24:06Z K6 MOD say pig t BEAT
+14:24:06Z K6 MOD say pig16 alarm slot=25 ret=0
+14:24:06Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+14:24:11Z K6 MOD say pig16 dt mean=77 min=76 max=262 long=63 cps=499999
+14:24:11Z K6 MOD say pig16 fs=6428 g=0
+14:24:16Z K6 MOD say pig16 bad t=38 tries=3
+14:24:16Z K6 MOD say pig16 dt mean=83 min=76 max=26936 long=1101 cps=499999
+14:24:18Z K6 MOD say pig16 ok t=40 snr=6 tries=4 pay=ALERT T=1.01 H=2.00 U=F
+14:24:18Z K6 MOD say pig snr=6
+14:24:18Z K6 MOD say pig rx ALERT q=00 r=-50 w=1
+14:24:18Z K6 MOD say pig t ALERT TEMP=1.01 THRESH=2.00 U=F
+14:24:18Z K6 MOD say pig alarm ALERT
+14:25:23Z K6 MOD say pig quiet ALERT ms=64675 bench
+14:25:23Z K6 MOD say pig16 alarm slot=25 ret=0
+14:25:23Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+14:25:28Z K6 MOD say pig16 dt mean=77 min=76 max=281 long=63 cps=500004
+14:25:28Z K6 MOD say pig16 fs=6429 g=0
+14:25:33Z K6 MOD say pig16 dt mean=83 min=76 max=3167 long=1089 cps=499999
+14:29:07Z K6 MOD say pig16 end ok=2 tries=4
+14:29:07Z K6 MOD ret=2 (0x2) in 330035 ms stack_free=516 B

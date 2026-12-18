@@ -1,12 +1,118 @@
 {
  "id": "pigquiet-2",
- "status": "running",
- "since": "2026-12-18T14:23:26Z",
+ "who": "pigalarm",
+ "started": "2026-12-18T14:23:33Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-18T14:23:33Z",
+   "ended": "2026-12-18T14:23:34Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-18T14:23:34Z",
+   "ended": "2026-12-18T14:23:36Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-18T14:23:36Z",
+   "ended": "2026-12-18T14:23:38Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-18T14:23:38Z",
+   "ended": "2026-12-18T14:23:38Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-18T14:23:38Z",
+   "ended": "2026-12-18T14:23:40Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-18T14:23:40Z",
+   "ended": "2026-12-18T14:24:00Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "ble.kiss",
+   "started": "2026-12-18T14:24:00Z",
+   "ended": "2026-12-18T14:24:25Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "ble.kiss",
+   "started": "2026-12-18T14:24:25Z",
+   "ended": "2026-12-18T14:24:50Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-18T14:24:50Z",
+   "ended": "2026-12-18T14:24:51Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-18T14:24:51Z",
+   "ended": "2026-12-18T14:29:08Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "decode",
+   "started": "2026-12-18T14:29:08Z",
+   "ended": "2026-12-18T14:29:21Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "mod.run",
+   "started": "2026-12-18T14:29:21Z",
+   "ended": "2026-12-18T14:29:23Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5",
+ "head": "18e902e76bb5f898fd7fd3ab1e54df7d238c2bf3",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-de490dc97d41",
+ "sources_head": "de490dc97d4118800a6d293efb1430f320f8672e",
+ "ended": "2026-12-18T14:29:23Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8520 mV: on the charger or just off it",
+   "mv": 8520
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "1459f6a3491a36da9e8339d9ca9f04c07c5d0bc6",
   "path": "jobs/pigquiet-2"
  },
  "runner_commit": "18e902e76bb5f898fd7fd3ab1e54df7d238c2bf3",
- "updated": "2026-12-18T14:23:26Z"
+ "updated": "2026-12-18T14:29:24Z"
 }

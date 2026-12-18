@@ -1,0 +1,43 @@
+  K6: K6 EX band ALL bins=988 r=0
+  K6: K6 EX enter cap=60 rt=14 live=14 repairs=0 xl=280 xd=416
+  K6: K6 MOD say Z sw=0 bins=0 ms=414 bps=0 hot=0
+  K6: K6 CAND band=ALL n=0 sweeps=0 bins=0 ms=0
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (7090 B image, serial 1797603817); reading its lines for 400 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797603817 code=7066 B at 0x20001094 stack=2900 B scratch=9596 B
+  K6: K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+  K6: K6 MOD say pig16 dt mean=77 min=76 max=262 long=63 cps=499998
+  K6: K6 MOD say pig16 fs=6430 g=0
+  K6: K6 MOD say pig16 dt mean=82 min=76 max=2687 long=1089 cps=499998
+  K6: K6 MOD say pig16 bad t=26 tries=1
+  K6: K6 MOD say pig16 ok t=28 snr=7 tries=2 pay=BEAT
+  K6: K6 MOD say pig snr=7
+  K6: K6 MOD say pig rx BEAT q=00 r=-51 w=1
+  K6: K6 MOD say pig t BEAT
+  K6: K6 MOD say pig16 alarm slot=25 ret=0
+  K6: K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+  K6: K6 MOD say pig16 dt mean=77 min=76 max=262 long=63 cps=499999
+  K6: K6 MOD say pig16 fs=6428 g=0
+  K6: K6 MOD say pig16 bad t=38 tries=3
+  K6: K6 MOD say pig16 dt mean=83 min=76 max=26936 long=1101 cps=499999
+  K6: K6 MOD say pig16 ok t=40 snr=6 tries=4 pay=ALERT T=1.01 H=2.00 U=F
+  K6: K6 MOD say pig snr=6
+  K6: K6 MOD say pig rx ALERT q=00 r=-50 w=1
+  K6: K6 MOD say pig t ALERT TEMP=1.01 THRESH=2.00 U=F
+  K6: K6 MOD say pig alarm ALERT
+  PIG QUIET sent (1)
+  PIG QUIET sent (2)
+  PIG QUIET sent (3)
+  PIG QUIET sent (4)
+  PIG QUIET sent (5)
+  PIG QUIET: no answer after 5 tries
+  K6: K6 MOD say pig quiet ALERT ms=64675 bench
+  K6: K6 MOD say pig16 alarm slot=25 ret=0
+  K6: K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+  K6: K6 MOD say pig16 dt mean=77 min=76 max=281 long=63 cps=500004
+  K6: K6 MOD say pig16 fs=6429 g=0
+  K6: K6 MOD say pig16 dt mean=83 min=76 max=3167 long=1089 cps=499999
+  K6: K6 MOD say pig16 end ok=2 tries=4
+  K6: K6 MOD ret=2 (0x2) in 330035 ms stack_free=516 B
