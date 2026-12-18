@@ -1,0 +1,151 @@
+{
+ "id": "pigv2-1",
+ "who": "pigalarm",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "sources_commit": "e7525de53386fde76cd33fe58ec8382511b71830",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6",
+   "seconds": 20
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigalarm",
+    "PIG_BENCH_QUIET_S=20",
+    "PIG_BEAT_PING_MS=90000",
+    "PIG_BEAT_ALARM_MS=200000"
+   ],
+   "install": 25,
+   "seconds": 120,
+   "timeout": 180
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pig16alrx",
+    "PIG_ALARM_SLOT=25",
+    "RUN_S=560"
+   ],
+   "seconds": 600,
+   "timeout": 660,
+   "background": true,
+   "quiet_on": "pig alarm ALERT"
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 start",
+   "seconds": 90
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 4,
+   "seconds": 20,
+   "timeout": 60,
+   "expect": "running"
+  },
+  {
+   "do": "ble.kiss",
+   "args": [
+    "link",
+    "run:ble-alert.json",
+    "--service",
+    "nus",
+    "--addr",
+    "C2:46:4E:55:53:02",
+    "--frames",
+    "1",
+    "--every",
+    "40",
+    "--expect",
+    "",
+    "--text",
+    "ALERT TEMP=1.%02d THRESH=2.00 U=F",
+    "--after",
+    "20",
+    "--seconds",
+    "90"
+   ],
+   "timeout": 150
+  },
+  {
+   "do": "ble.kiss",
+   "args": [
+    "link",
+    "run:ble-clear.json",
+    "--service",
+    "nus",
+    "--addr",
+    "C2:46:4E:55:53:02",
+    "--frames",
+    "1",
+    "--every",
+    "40",
+    "--expect",
+    "",
+    "--text",
+    "CLEAR TEMP=3.%02d THRESH=2.00 U=F",
+    "--after",
+    "5",
+    "--seconds",
+    "70"
+   ],
+   "timeout": 130
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig quiet NOBEAT",
+   "seconds": 300,
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 4,
+   "seconds": 20,
+   "timeout": 60,
+   "expect": "running"
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig beat ok",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 end",
+   "seconds": 300
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigalarm"
+   ],
+   "install": 25,
+   "seconds": 120,
+   "timeout": 180
+  }
+ ]
+}
