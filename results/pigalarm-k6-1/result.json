@@ -1,0 +1,16 @@
+{
+ "id": "pigalarm-k6-1",
+ "status": "refused",
+ "reason": "step 7 (ble.kiss): --text 'ALERT TEMP=1.20 THRESH=2.00 U=F': plain text of 40 characters at most with one %d place for the frame's number (PING %02d); step 8 (ble.kiss): --text 'CLEAR TEMP=3.10 THRESH=2.00 U=F': plain text of 40 characters at most with one %d place for the frame's number (PING %02d)",
+ "problems": [
+  "step 7 (ble.kiss): --text 'ALERT TEMP=1.20 THRESH=2.00 U=F': plain text of 40 characters at most with one %d place for the frame's number (PING %02d)",
+  "step 8 (ble.kiss): --text 'CLEAR TEMP=3.10 THRESH=2.00 U=F': plain text of 40 characters at most with one %d place for the frame's number (PING %02d)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "79a8cb5140424f04c7b84e6a54ac8116dd0ad79f",
+  "path": "jobs/pigalarm-k6-1"
+ },
+ "runner_commit": "693df4f1d2e5a2859a35e7e722807bb5de4625d6",
+ "updated": "2026-12-18T05:05:17Z"
+}
