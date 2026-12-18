@@ -1,0 +1,27 @@
+{
+ "id": "p4btfix-1",
+ "who": "pigalarm",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "esp32.identify",
+   "usb": "1a86:55d3"
+  },
+  {
+   "do": "esp32.flash",
+   "usb": "1a86:55d3",
+   "image": "job:pigalarm-rev3_x.bin",
+   "sha256": "1ae5187462647f1de69b1a257884ae052194f315e62126cd46021af88ac126c3"
+  },
+  {
+   "do": "esp32.console",
+   "usb": "1a86:55d3",
+   "reset": false,
+   "seconds": 75,
+   "send_after": 60,
+   "send": [
+    "pig show"
+   ]
+  }
+ ]
+}
