@@ -177,8 +177,8 @@ about -90 dBm on the bench. On a quiet hillside the same margin under the K6's o
 A RAM or SPI library module (no base flash): it tunes the K6 to 145.750 MHz (wide), takes the FM
 receiver's audio through PA11 as `chirpcap` does, and decodes packets live until EXIT. A good
 packet (CRC checked) goes on the screen as 30 characters, lights the LED for 5 s and is said on
-the serial line (`pig16 ok t=... snr=... tries=... pay=...`). `-D PIG_N=640` picks the sender's
-profile (320 fast, 640 slow, the default, 1280 slower); `-D PIG_HZ` the channel; `-D RUN_S` a
+the serial line (`pig16 ok t=... snr=... tries=... pay=...`). `-D PIG_N=160` picks the sender's
+profile (160 quick, the default; 320 fast; 640 slow; 1280 slower); `-D PIG_HZ` the channel; `-D RUN_S` a
 bench run's length.
 
 The receiver (`c/k6/mod/pig16rx_core.h`) is integer C with no division operator: 16 tone mixers on
@@ -345,3 +345,6 @@ K6's RSSI was about gain - 64 dBm, on 145.750 about gain - 48 dBm.
   four times as long as a 1200 baud one, so something periodic in the receiver slips its bit
   clock (afsoft samples on the busy loop; pig16rx follows TIM6 through pauses). Not fixed.
 - In every pig16 run the first try of a send is a failed sync before the first packet: harmless.
+
+**The final cut (Jeff, 2026-12-17): quick 16-FSK with the 12.5 kHz filter.** `pig16tx.c` and
+`pig16rx.c` default to `PIG_N=160` now, and the K6's library slot 22 holds that receiver.
