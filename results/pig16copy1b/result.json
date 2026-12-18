@@ -1,12 +1,97 @@
 {
  "id": "pig16copy1b",
- "status": "running",
- "since": "2026-12-18T14:35:41Z",
+ "who": "pigalarm",
+ "started": "2026-12-18T14:35:44Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-18T14:35:44Z",
+   "ended": "2026-12-18T14:35:45Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-18T14:35:45Z",
+   "ended": "2026-12-18T14:35:46Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-18T14:35:46Z",
+   "ended": "2026-12-18T14:35:48Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-18T14:35:48Z",
+   "ended": "2026-12-18T14:35:48Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-18T14:35:48Z",
+   "ended": "2026-12-18T14:35:51Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-18T14:35:51Z",
+   "ended": "2026-12-18T14:36:55Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-18T14:36:55Z",
+   "ended": "2026-12-18T14:36:58Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-18T14:36:58Z",
+   "ended": "2026-12-18T14:38:02Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-18T14:38:02Z",
+   "ended": "2026-12-18T14:38:38Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "mod.run",
+   "started": "2026-12-18T14:38:38Z",
+   "ended": "2026-12-18T14:38:40Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5",
+ "head": "18e902e76bb5f898fd7fd3ab1e54df7d238c2bf3",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-f01af3c08220",
+ "sources_head": "f01af3c08220173eee68215f6636b27424abedcb",
+ "ended": "2026-12-18T14:38:40Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8520 mV: on the charger or just off it",
+   "mv": 8520
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "1c336f4928f0f386591be1d8d3b82fdbd4c1a5fa",
   "path": "jobs/pig16copy1b"
  },
  "runner_commit": "18e902e76bb5f898fd7fd3ab1e54df7d238c2bf3",
- "updated": "2026-12-18T14:35:41Z"
+ "updated": "2026-12-18T14:38:41Z"
 }
