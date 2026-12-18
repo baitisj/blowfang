@@ -722,6 +722,12 @@ jobs:
             -o "$RUNNER_TEMP/mods/rate-gears.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hang.c --level 3 \
             -D HANG_KEYED_SIM -o "$RUNNER_TEMP/mods/hangtx.m5u"
+          # the watchdog's bench tests (image 13): a clock spin (13 s, the supervisor) and a polite
+          # module (checks in every 5 s); built, not run here
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/doghang.c --level 1 \
+            -o "$RUNNER_TEMP/mods/doghang.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/doghang.c --level 1 \
+            -D DOGHANG=3 -o "$RUNNER_TEMP/mods/doghang_polite.m5u"
           # and the link on the Bluetooth pipe (ble.c -D BLE_LINK): listening only, for image 5,
           # and with image 6's transmitter; built, not run here (no Bluetooth in the simulator)
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/ble.c --level 2 -D BLE_LINK \

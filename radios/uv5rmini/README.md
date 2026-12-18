@@ -553,6 +553,17 @@ is the same bytes (the image builds them with `-DUART_TX_START` and `-DSYS_DOG`)
 is set once at the start, no longer for each module, and put back as found before the update
 core. Trial slot: 179,564 of 179,740 B.
 
+On the radio since 2026-12-18 02:06Z. Hang tests (job `mini-dog13-b`, 07:47-07:48Z, `mod/doghang.c`
+and `mod/hang.c`), each by `mini.system` `"ask": "mod"`:
+
+| module | what it does | on the radio |
+|---|---|---|
+| `doghang.c -D DOGHANG=3` | checks in by `api->poll` every 5 s (longer than the hardware's 4 s) for 30 s | left alone, returned `0x600D` after 30.0 s |
+| `doghang.c` | spins on `api->ms` (a clock read, no check-in) | restarted 13.9 s after it began (13 s quiet), `mod hung`, image back up |
+| `hang.c` | spins calling nothing | restarted about 5 s after it began (the hardware's 4 s), `mod hung`, image back up |
+
+The store kept its four apps through both restarts.
+
 ## mod/: RAM modules (MIT)
 
 A module is a small C program for the running system image: `mm_main(api, ram, ram_len)` with
