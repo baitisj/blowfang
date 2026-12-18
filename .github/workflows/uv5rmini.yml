@@ -612,6 +612,13 @@ jobs:
             -D PIG_N=640 -o "$RUNNER_TEMP/mods/pig16tx.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/pig16tx.c --level 4 \
             -D PIG_N=160 -o "$RUNNER_TEMP/mods/pig16tx-quick.m5u"
+          # PigAlarm's relay (mod/pignus.c): the P4's alarm lines from BLE NUS out on the air, as quick
+          # 16-FSK (app 4 PIGALARM, Jeff's final mode 2026-12-17) and as the Bell 202 AFSK it replaced
+          # (bench only: both key on 440.850), built so they keep building
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/pignus.c --level 5 \
+            -D PIG_16FSK=1 -o "$RUNNER_TEMP/mods/pignus16.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/pignus.c --level 5 \
+            -D PIG_AFSK=1 -o "$RUNNER_TEMP/mods/pignus-afsk.m5u"
           # docs/bk-ssb-test-plan.md Stage 2a: the all-ones CDCSS carrier steps (bench only: it keys
           # on 440.850): built so it keeps building
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cdcss_smoke.c --level 4 \
