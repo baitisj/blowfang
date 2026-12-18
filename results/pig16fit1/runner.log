@@ -1,0 +1,23 @@
+2026-12-18T15:34:46Z job pig16fit1 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-e8053061291b at e8053061291b2b40266affdfa723c88e907ea8fe, module sources /home/baitisj/blowfang-work/worktrees/src-0ce3a7d99edc at 0ce3a7d99edc5093b0794c811db1e6130d34ebf5
+2026-12-18T15:34:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e8053061291b/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pig16fit1 --seconds 20
+identify k6: OK: its own answer: K6 MOD say S1 220 146 c0 h0
+2026-12-18T15:34:47Z identified the k6: its own answer: K6 MOD say S1 220 146 c0 h0
+2026-12-18T15:34:47Z step 1 (radio.identify) rc=0
+2026-12-18T15:34:47Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e8053061291b/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-0ce3a7d99edc/c/k6/mod/pig16alrx.c -D RUN_S=100 --log /home/baitisj/blowfang-work/runs/queue/pig16fit1/k6mod.log --seconds 180
+2026-12-18T15:34:49Z step 2 (mod.run) rc=0
+2026-12-18T15:34:49Z seen /pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pig16fit1/k6mod.log
+2026-12-18T15:34:49Z step 3 (wait) rc=0
+2026-12-18T15:34:54Z seen /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16fit1/k6mod.log
+2026-12-18T15:34:54Z step 4 (wait) rc=0
+2026-12-18T15:34:54Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-e8053061291b/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16fit1/copies.wav --hz 145750000 --gain -3 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-e8053061291b/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 1.000 of full scale -> 3000 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send copies.wav: 62.5 s on 145750000 Hz (LO 145750000.0), gain -3.0 dB, rate 2400000, RF on
+start 15:34:55Z
+end 15:35:57Z: 62.5 s of signal in 62.4 s (kept up)
+2026-12-18T15:35:58Z step 5 (pluto) rc=0
+2026-12-18T15:36:28Z seen /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16fit1/k6mod.log
+2026-12-18T15:36:28Z step 6 (wait) rc=0
+2026-12-18T15:36:29Z job pig16fit1 done

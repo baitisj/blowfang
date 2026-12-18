@@ -1,0 +1,26 @@
+15:34:48Z K6 CABLE run
+15:34:48Z K6 MOD run serial=1797608088 code=7528 B at 0x20001094 stack=2900 B scratch=9136 B
+15:34:48Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+15:34:54Z K6 MOD say pig16 fs=6514 g=0
+15:35:06Z K6 MOD say pig16 bad t=17 tries=1
+15:35:08Z K6 MOD say pig16 ok t=19 snr=6 tries=2 pay=AG7EW COPY A
+15:35:13Z K6 MOD say pig16 ok t=24 snr=5 tries=3 pay=AG7EW COPY A
+15:35:13Z K6 MOD say pig other n=16
+15:35:13Z K6 MOD say pig16 alarm slot=25 copies=2 ret=0
+15:35:13Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+15:35:18Z K6 MOD say pig16 fs=6512 g=0
+15:35:27Z K6 MOD say pig16 bad t=38 tries=4
+15:35:29Z K6 MOD say pig16 ok t=40 snr=6 tries=5 pay=AG7EW SINGLE B
+15:35:34Z K6 MOD say pig other n=18
+15:35:34Z K6 MOD say pig16 alarm slot=25 copies=1 ret=0
+15:35:34Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+15:35:40Z K6 MOD say pig16 fs=6513 g=3
+15:35:43Z K6 MOD say pig16 bad t=54 tries=6
+15:35:45Z K6 MOD say pig16 ok t=57 snr=6 tries=7 pay=AG7EW COPY C
+15:35:50Z K6 MOD say pig16 ok t=61 snr=6 tries=8 pay=AG7EW COPY C
+15:35:50Z K6 MOD say pig other n=16
+15:35:50Z K6 MOD say pig16 alarm slot=25 copies=2 ret=0
+15:35:50Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+15:35:55Z K6 MOD say pig16 fs=6512 g=0
+15:36:28Z K6 MOD say pig16 end ok=5 tries=8
+15:36:28Z K6 MOD ret=5 (0x5) in 100042 ms stack_free=596 B
