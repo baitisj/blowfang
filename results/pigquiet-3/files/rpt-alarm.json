@@ -1,0 +1,44 @@
+{
+ "seconds": 300.0,
+ "on_air_s": 44.6,
+ "data_dev_hz": 4549.2,
+ "ctcss_hz": null,
+ "ctcss_dev_hz": null,
+ "packets": [
+  {
+   "profile": "quick",
+   "start_s": 21.94,
+   "esn0_db": 20.8,
+   "ser": 0.0,
+   "payload": "BEAT                          "
+  },
+  {
+   "profile": "quick",
+   "start_s": 35.85,
+   "esn0_db": 21.4,
+   "ser": 0.0,
+   "payload": "ALERT T=1.01 H=2.00 U=F       "
+  },
+  {
+   "profile": "quick",
+   "start_s": 41.16,
+   "esn0_db": 21.8,
+   "ser": 0.004,
+   "payload": "ALERT T=1.01 H=2.00 U=F       "
+  },
+  {
+   "profile": "quick",
+   "start_s": 60.47,
+   "esn0_db": 17.5,
+   "ser": 0.0,
+   "payload": "CLEAR T=3.01 H=2.00 U=F       "
+  },
+  {
+   "profile": "quick",
+   "start_s": 65.77,
+   "esn0_db": 18.0,
+   "ser": 0.004,
+   "payload": "CLEAR T=3.01 H=2.00 U=F       "
+  }
+ ]
+}

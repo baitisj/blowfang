@@ -1,0 +1,44 @@
+15:11:20Z K6 CABLE run
+15:11:20Z K6 MOD run serial=1797606680 code=7066 B at 0x20001094 stack=2900 B scratch=9596 B
+15:11:20Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+15:11:25Z K6 MOD say pig16 dt mean=77 min=76 max=262 long=63 cps=499998
+15:11:25Z K6 MOD say pig16 fs=6430 g=0
+15:11:31Z K6 MOD say pig16 dt mean=82 min=76 max=2687 long=1089 cps=499999
+15:11:44Z K6 MOD say pig16 bad t=23 tries=1
+15:11:46Z K6 MOD say pig16 bad t=25 tries=2
+15:11:48Z K6 MOD say pig16 ok t=28 snr=7 tries=3 pay=BEAT
+15:11:48Z K6 MOD say pig snr=7
+15:11:48Z K6 MOD say pig rx BEAT q=00 r=-51 w=1
+15:11:48Z K6 MOD say pig t BEAT
+15:11:48Z K6 MOD say pig16 alarm slot=25 ret=0
+15:11:48Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+15:11:54Z K6 MOD say pig16 dt mean=77 min=76 max=262 long=63 cps=500000
+15:11:54Z K6 MOD say pig16 fs=6428 g=0
+15:11:59Z K6 MOD say pig16 dt mean=83 min=76 max=3165 long=1089 cps=500005
+15:12:00Z K6 MOD say pig16 bad t=39 tries=4
+15:12:02Z K6 MOD say pig16 ok t=42 snr=6 tries=5 pay=ALERT T=1.01 H=2.00 U=F
+15:12:02Z K6 MOD say pig snr=6
+15:12:02Z K6 MOD say pig rx ALERT q=00 r=-50 w=1
+15:12:02Z K6 MOD say pig t ALERT TEMP=1.01 THRESH=2.00 U=F
+15:12:02Z K6 MOD say pig alarm ALERT
+15:12:05Z K6 MOD say pig quiet ALERT ms=2441 serial
+15:12:05Z K6 MOD say pig16 alarm slot=25 ret=0
+15:12:05Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+15:12:10Z K6 MOD say pig16 bad t=49 tries=6
+15:12:10Z K6 MOD say pig16 dt mean=78 min=76 max=26924 long=74 cps=500005
+15:12:15Z K6 MOD say pig16 dt mean=82 min=76 max=283 long=1087 cps=500002
+15:12:24Z K6 MOD say pig16 bad t=64 tries=7
+15:12:27Z K6 MOD say pig16 ok t=66 snr=6 tries=8 pay=CLEAR T=3.01 H=2.00 U=F
+15:12:27Z K6 MOD say pig snr=6
+15:12:27Z K6 MOD say pig rx CLEAR q=00 r=-50 w=1
+15:12:27Z K6 MOD say pig t CLEAR TEMP=3.01 THRESH=2.00 U=F
+15:12:27Z K6 MOD say pig ring CLEAR
+15:12:27Z K6 MOD say pig16 alarm slot=25 ret=0
+15:12:27Z K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+15:12:32Z K6 MOD say pig16 dt mean=77 min=76 max=262 long=63 cps=499998
+15:12:32Z K6 MOD say pig16 fs=6429 g=0
+15:12:34Z K6 MOD say pig16 bad t=74 tries=9
+15:12:36Z K6 MOD say pig16 bad t=76 tries=10
+15:12:38Z K6 MOD say pig16 dt mean=84 min=76 max=26958 long=1112 cps=500004
+15:16:50Z K6 MOD say pig16 end ok=3 tries=10
+15:16:50Z K6 MOD ret=3 (0x3) in 330017 ms stack_free=516 B
