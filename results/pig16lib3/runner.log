@@ -1,0 +1,39 @@
+2026-12-18T01:00:26Z job pig16lib3 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-530ae5448835 at 530ae54488352502eebc13b8897138e2b747fa7d, module sources /home/baitisj/blowfang-work/worktrees/src-9c12d63f30e8 at 9c12d63f30e863631f89e06284bd07b9f1e69c67
+2026-12-18T01:00:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-530ae5448835/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pig16lib3 --seconds 20
+identify k6: OK: its own answer: K6 MOD say S0 3499 1008 c0 h0
+2026-12-18T01:00:27Z identified the k6: its own answer: K6 MOD say S0 3499 1008 c0 h0
+2026-12-18T01:00:27Z step 1 (radio.identify) rc=0
+2026-12-18T01:00:27Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-530ae5448835/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-9c12d63f30e8/c/k6/mod/pig16rx.c --install 22 --log /home/baitisj/blowfang-work/runs/queue/pig16lib3/k6mod.log --seconds 120
+  K6: K6 MOD say H 144.000 9438383 -76 a2801
+  K6: K6 MOD say H 443.525 6101071 -89 a3340113
+  K6: K6 MOD say T 144.000 n1 t9438 -76 d0 s
+  K6: K6 MOD say T 146.500 n826 t100 -79 d3
+  K6: K6 MOD say T 146.610 n6 t3 -78 d2
+  K6: K6 MOD say T 442.825 n1 t0 -92 d0
+  K6: K6 MOD say T 146.940 n1943 t0 -82 d6
+  K6: K6 MOD say T 443.525 n193 t6429 -92 d17 s
+  K6: K6 MOD say T 443.400 n10 t0 -100 d4
+  K6: K6 MOD say T 440.925 n6 t1 -96 d6
+  K6: K6 MOD say T 442.250 n4 t0 -95 d4
+  K6: K6 MOD say T 440.737 n10 t0 -101 d2
+  K6: K6 MOD say Z sw=3499 bins=3009600 ms=9440384 bps=318 hot=8
+  K6: K6 CAND band=ALL n=13 sweeps=3499 bins=3009600 ms=9440384
+  K6: K6 CAND 0 R 146610000 off=-600000 tone=1109 call= score=6 overs=20 on=4 hi=-77 lo=-80 ids=0 skirts=0 fl=0
+  K6: K6 CAND 1 R 440375000 off=5000000 tone=1318 call= score=6 overs=4 on=1 hi=-92 lo=-94 ids=0 skirts=0 fl=0
+  K6: K6 CAND 2 R 442825000 off=5000000 tone=1567 call= score=6 overs=3 on=1 hi=-91 lo=-92 ids=0 skirts=0 fl=0
+  K6: K6 CAND 3 r 145230000 off=-600000 tone=0 call= score=5 overs=4 on=2 hi=-77 lo=-78 ids=0 skirts=0 fl=0
+  K6: K6 CAND 4 r 442250000 off=5000000 tone=1567 call= score=3 overs=6 on=0 hi=-92 lo=-97 ids=0 skirts=0 fl=0
+  K6: K6 CAND 5 ? 443650000 off=5000000 tone=1035 call= score=3 overs=1 on=0 hi=-95 lo=-95 ids=0 skirts=0 fl=0
+  K6: K6 CAND 6 r 146340000 off=0 tone=0 call= score=0 overs=2 on=3 hi=-71 lo=-76 ids=0 skirts=0 fl=0
+  K6: K6 CAND 7 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=9438 hi=-76 lo=-76 ids=0 skirts=0 fl=16
+  K6: K6 CAND 8 R 146940000 off=-600000 tone=0 call=TIE5EII score=7 overs=157 on=0 hi=-79 lo=-82 ids=0 skirts=0 fl=96
+  K6: K6 CAND 9 r 442025000 off=5000000 tone=0 call=VE7RVA score=4 overs=4 on=7 hi=-81 lo=-87 ids=0 skirts=0 fl=96
+  K6: K6 CAND 10 r 440925000 off=5000000 tone=0 call= score=2 overs=58 on=3 hi=-90 lo=-97 ids=0 skirts=0 fl=224
+  K6: K6 CAND 11 s 146500000 off=0 tone=0 call= score=0 overs=823 on=100 hi=-78 lo=-81 ids=1 skirts=0 fl=104
+  K6: K6 CAND 12 s 443525000 off=5000000 tone=1365 call= score=-100 overs=181 on=6429 hi=-84 lo=-97 ids=4 skirts=0 fl=112
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=22 r=7168
+  slot 22 module PIG 16FSK      7168 B kept (K6 LIB put slot=22)
+2026-12-18T01:00:29Z step 2 (mod.run) rc=0
+2026-12-18T01:00:29Z job pig16lib3 done
