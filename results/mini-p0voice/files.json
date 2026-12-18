@@ -1,0 +1,23 @@
+[
+ {
+  "name": "pluto.out",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-p0voice/pluto.out"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 349,
+  "sha256": "5b747dcc08c5420121056dea7683292f7252fcb554bbf031930ca302e1ee3a3a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-p0voice/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1270,
+  "sha256": "5d46d1eb499340bb28540dd0ce99a54ac8335c72ed87d94128f083911fab7ea8",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-p0voice/mini-system.out"
+ }
+]

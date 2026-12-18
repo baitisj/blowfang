@@ -1,0 +1,69 @@
+2026-12-18T01:43:03Z job mini-p0voice by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7 at f70f9ce89fb793bdc6baf6a6780535fc69e193de
+2026-12-18T01:43:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 id
+2026-12-18T01:43:03Z   REPORT (try 1): BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08B sq=0 mon=0 tune=1 tkf=0 bus=0A bop=255 ms=128231320 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=A03B
+2026-12-18T01:43:03Z   {
+2026-12-18T01:43:03Z    "bat": "740",
+2026-12-18T01:43:03Z    "batt_mv": 8047,
+2026-12-18T01:43:03Z    "batt_n8": 185,
+2026-12-18T01:43:03Z    "batt_raw": 740,
+2026-12-18T01:43:03Z    "bop": "255",
+2026-12-18T01:43:03Z    "build": 12,
+2026-12-18T01:43:03Z    "bus": "0A",
+2026-12-18T01:43:03Z    "cal": "1",
+2026-12-18T01:43:03Z    "dbm_est": -105,
+2026-12-18T01:43:03Z    "hz": "440850000",
+2026-12-18T01:43:03Z    "icrc": "A03B",
+2026-12-18T01:43:03Z    "key": "FF",
+2026-12-18T01:43:03Z    "keys": "none",
+2026-12-18T01:43:03Z    "lcdfault": "0",
+2026-12-18T01:43:03Z    "lv": "08B",
+2026-12-18T01:43:03Z    "mod": "2",
+2026-12-18T01:43:03Z    "mon": "0",
+2026-12-18T01:43:03Z    "ms": "128231320",
+2026-12-18T01:43:03Z    "mv": "8047",
+2026-12-18T01:43:03Z    "nor": "C46015",
+2026-12-18T01:43:03Z    "pa_most": 180,
+2026-12-18T01:43:03Z    "pam": "B4",
+2026-12-18T01:43:03Z    "ptt": "0",
+2026-12-18T01:43:03Z    "r30": "BFF1",
+2026-12-18T01:43:03Z    "rf": "4829",
+2026-12-18T01:43:03Z    "rf_chip_ok": true,
+2026-12-18T01:43:03Z    "spi": "41BB07FF",
+2026-12-18T01:43:03Z    "spi_id": "83760F",
+2026-12-18T01:43:03Z    "sq": "0",
+2026-12-18T01:43:03Z    "tkf": "0",
+2026-12-18T01:43:03Z    "tune": "1",
+2026-12-18T01:43:03Z    "tx_power_ok": 1,
+2026-12-18T01:43:03Z    "wd": "1C"
+2026-12-18T01:43:03Z   }
+2026-12-18T01:43:03Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08B sq=0 mon=0 tune=1 tkf=0 bus=0A bop=255 ms=128231320 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=A03B
+2026-12-18T01:43:03Z step 1 (mini.system) rc=0
+2026-12-18T01:43:03Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-p0voice/vo.cf32 --hz 440845000 --seconds 330 --gain 55
+2026-12-18T01:43:05Z step 2 (pluto) rc=0
+2026-12-18T01:43:07Z step 3 (wait) rc=0
+2026-12-18T01:43:07Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/mini-p0voice/voice_pa0.m5u 40
+2026-12-18T01:46:53Z   module voice_pa0.m5u: 47048 bytes, serial 6B248FAB, 493 lines
+2026-12-18T01:46:53Z      running, serial 6B248FAB
+2026-12-18T01:46:53Z      module 01:46:36.381: fms start hz=440850000 pa=0 bat=741 n=44000 rate=4000 dial=600 env=0 text=speech librispeech_251_m_0_original.wav
+2026-12-18T01:46:53Z      module 01:46:36.581: fms bus us=217 mhz=120
+2026-12-18T01:46:53Z      module 01:46:36.581: fms key rc=0 r40=350a
+2026-12-18T01:46:53Z      module 01:46:39.286: fms play t=2680
+2026-12-18T01:46:53Z      module 01:46:44.996: fms rekey rc=0 t=8355
+2026-12-18T01:46:53Z      module 01:46:53.211: fms end rc=0 late=0 ms=16629
+2026-12-18T01:46:53Z   MODULE END 00000000 (6 lines of its own, 225.7 s with the upload)
+2026-12-18T01:46:53Z step 4 (mini.system) rc=0
+2026-12-18T01:48:33Z step 5 (wait) rc=0
+2026-12-18T01:48:33Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/mini-p0voice/vo.cf32 /home/baitisj/blowfang-work/runs/queue/mini-p0voice/vo_carrier.json
+Traceback (most recent call last):
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7/tools/bench_carrier.py", line 138, in <module>
+    sys.exit(main(sys.argv))
+             ~~~~^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7/tools/bench_carrier.py", line 120, in main
+    iq, meta = read_cap(argv[1])
+               ~~~~~~~~^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f70f9ce89fb7/tools/bench_carrier.py", line 41, in read_cap
+    iq = np.fromfile(path, np.complex64)
+FileNotFoundError: [Errno 2] No such file or directory: '/home/baitisj/blowfang-work/runs/queue/mini-p0voice/vo.cf32'
+2026-12-18T01:48:34Z step 6 (decode) rc=1
+2026-12-18T01:48:34Z stopping the job's background pluto still running at its end
+2026-12-18T01:48:34Z job mini-p0voice failed: step 6 (decode): exit 1

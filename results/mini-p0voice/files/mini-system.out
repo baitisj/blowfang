@@ -1,0 +1,45 @@
+REPORT (try 1): BFSY 12 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08B sq=0 mon=0 tune=1 tkf=0 bus=0A bop=255 ms=128231320 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=A03B
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "255",
+ "build": 12,
+ "bus": "0A",
+ "cal": "1",
+ "dbm_est": -105,
+ "hz": "440850000",
+ "icrc": "A03B",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "08B",
+ "mod": "2",
+ "mon": "0",
+ "ms": "128231320",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module voice_pa0.m5u: 47048 bytes, serial 6B248FAB, 493 lines
+   running, serial 6B248FAB
+   module 01:46:36.381: fms start hz=440850000 pa=0 bat=741 n=44000 rate=4000 dial=600 env=0 text=speech librispeech_251_m_0_original.wav
+   module 01:46:36.581: fms bus us=217 mhz=120
+   module 01:46:36.581: fms key rc=0 r40=350a
+   module 01:46:39.286: fms play t=2680
+   module 01:46:44.996: fms rekey rc=0 t=8355
+   module 01:46:53.211: fms end rc=0 late=0 ms=16629
+MODULE END 00000000 (6 lines of its own, 225.7 s with the upload)
