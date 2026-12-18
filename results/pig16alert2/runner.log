@@ -1,0 +1,5 @@
+2026-12-18T05:38:34Z job pig16alert2 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5 at 693df4f1d2e5a2859a35e7e722807bb5de4625d6
+2026-12-18T05:38:34Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5/c/k6/mod/pig16rx.c -D RUN_S=120 --log /home/baitisj/blowfang-work/runs/queue/pig16alert2/k6mod.log --seconds 190
+2026-12-18T05:38:36Z step 1 (mod.run) rc=0
+2026-12-18T05:40:06Z step 2 (wait) rc=1 (no /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16alert2/k6mod.log)
+2026-12-18T05:40:06Z job pig16alert2 failed: step 2 (wait): no /pig16 fs=/ in /home/baitisj/blowfang-work/runs/queue/pig16alert2/k6mod.log
