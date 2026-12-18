@@ -1,0 +1,20 @@
+2026-12-18T15:19:26Z job pigv2-1 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-71d5b842da41 at 71d5b842da417c85d0b6408e69eaf4df1479dc27, module sources /home/baitisj/blowfang-work/worktrees/src-e7525de53386 at e7525de53386fde76cd33fe58ec8382511b71830
+2026-12-18T15:19:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-71d5b842da41/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pigv2-1 --seconds 20
+identify k6: OK: its own answer: K6 MOD say S2 73 878 c0 h0
+2026-12-18T15:19:27Z identified the k6: its own answer: K6 MOD say S2 73 878 c0 h0
+2026-12-18T15:19:27Z step 1 (radio.identify) rc=0
+2026-12-18T15:19:27Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-71d5b842da41/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-e7525de53386/c/k6/mod/pigalarm.c -D PIG_BENCH_QUIET_S=20 -D PIG_BEAT_PING_MS=90000 -D PIG_BEAT_ALARM_MS=200000 --install 25 --log /home/baitisj/blowfang-work/runs/queue/pigv2-1/k6mod.log --seconds 120
+  K6: K6 MOD say H 144.000 136049 -116 a6559
+  K6: K6 MOD say T 144.000 n1 t136 -116 d0 s
+  K6: K6 MOD say Z sw=74 bins=63640 ms=141810 bps=448 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=74 bins=63640 ms=141810
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=136 hi=-116 lo=-116 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=25 r=7594
+  slot 25 module PIGALARM       7594 B kept (K6 LIB put slot=25)
+2026-12-18T15:19:29Z step 2 (mod.run) rc=0
+2026-12-18T15:19:29Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-71d5b842da41/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-e7525de53386/c/k6/mod/pig16alrx.c -D PIG_ALARM_SLOT=25 -D RUN_S=560 --quiet-on pig alarm ALERT --log /home/baitisj/blowfang-work/runs/queue/pigv2-1/k6mod.log --seconds 600
+2026-12-18T15:19:31Z step 3 (mod.run) rc=0
+2026-12-18T15:21:01Z step 4 (wait) rc=1 (no /pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pigv2-1/k6mod.log)
+2026-12-18T15:21:01Z job pigv2-1 failed: step 4 (wait): no /pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pigv2-1/k6mod.log
