@@ -1,12 +1,90 @@
 {
  "id": "mini-dog13-b",
- "status": "running",
- "since": "2026-12-18T07:47:15Z",
+ "who": "mini",
+ "started": "2026-12-18T07:47:17Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-18T07:47:17Z",
+   "ended": "2026-12-18T07:47:18Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-18T07:47:18Z",
+   "ended": "2026-12-18T07:47:18Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-18T07:47:18Z",
+   "ended": "2026-12-18T07:47:50Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-18T07:47:50Z",
+   "ended": "2026-12-18T07:47:51Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-18T07:47:51Z",
+   "ended": "2026-12-18T07:48:09Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-18T07:48:09Z",
+   "ended": "2026-12-18T07:48:10Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mini.system",
+   "started": "2026-12-18T07:48:10Z",
+   "ended": "2026-12-18T07:48:19Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mini.system",
+   "started": "2026-12-18T07:48:19Z",
+   "ended": "2026-12-18T07:48:19Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-18T07:48:19Z",
+   "ended": "2026-12-18T07:48:20Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5",
+ "head": "693df4f1d2e5a2859a35e7e722807bb5de4625d6",
+ "ended": "2026-12-18T07:48:20Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8004 mV (reading 736 of 1023, 184 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 736,
+   "n8": 184,
+   "mv": 8004
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2191d943aa2705957d09cf0225eac4d6b2774cac",
   "path": "jobs/mini-dog13-b"
  },
  "runner_commit": "693df4f1d2e5a2859a35e7e722807bb5de4625d6",
- "updated": "2026-12-18T07:47:15Z"
+ "updated": "2026-12-18T07:48:21Z"
 }
