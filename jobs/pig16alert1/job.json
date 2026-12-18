@@ -1,0 +1,64 @@
+{
+ "id": "pig16alert1",
+ "who": "pigalarm",
+ "freq_mhz": 440.85,
+ "minutes": 5,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:rpt-alert.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "110",
+    "--gain",
+    "0",
+    "--wav-only"
+   ],
+   "timeout": 160,
+   "background": true
+  },
+  {
+   "do": "ble.kiss",
+   "args": [
+    "link",
+    "run:ble.json",
+    "--service",
+    "nus",
+    "--addr",
+    "C2:46:4E:55:53:02",
+    "--frames",
+    "1",
+    "--every",
+    "20",
+    "--text",
+    "ALERT TEMP=1.%02d THRESH=2.00",
+    "--expect",
+    "",
+    "--after",
+    "40",
+    "--seconds",
+    "100"
+   ],
+   "timeout": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "decode",
+   "args": [
+    "pigfsk",
+    "run:rpt-alert.wav",
+    "run:rpt-alert.json"
+   ],
+   "continue_on_error": true
+  }
+ ]
+}
