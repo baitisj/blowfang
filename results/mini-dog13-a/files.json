@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "a0459bef36ea7835e62e7d9637c001be59fef37b406bfe58cbc133f15f9202fa",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-dog13-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 884,
+  "sha256": "c40e589f9e3f7b3cbafc7d773d2bd599652e0f2b23bd0b17300169abaf98aa2b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-dog13-a/mini-system.out"
+ }
+]
