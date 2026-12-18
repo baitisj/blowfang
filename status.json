@@ -9,17 +9,28 @@
   "who": "pigalarm",
   "since": "2026-12-18T14:14:02Z"
  },
- "waiting": [],
- "last_poll": "2026-12-18T14:13:55Z",
+ "waiting": [
+  {
+   "id": "pig16hook2",
+   "who": "pigalarm",
+   "not_before": null
+  },
+  {
+   "id": "pig16lib5",
+   "who": "pigalarm",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-18T14:16:06Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-18T14:13:08Z",
+   "utc": "2026-12-18T14:14:07Z",
    "state": "CHARGER",
    "why": "8570 mV: on the charger or just off it",
    "mv": 8570,
-   "seen": "2026-12-18T14:13:08Z"
+   "seen": "2026-12-18T14:14:07Z"
   },
   "uv21": {
    "utc": "2026-12-18T14:13:08Z",
@@ -39,19 +50,19 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-18T14:13:34Z",
+   "utc": "2026-12-18T14:14:08Z",
    "state": "OK",
-   "why": "8069 mV (reading 742 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 742,
-   "n8": 185,
-   "mv": 8069,
-   "seen": "2026-12-18T14:13:34Z"
+   "why": "7982 mV (reading 734 of 1023, 183 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 734,
+   "n8": 183,
+   "mv": 7982,
+   "seen": "2026-12-18T14:14:08Z"
   }
  },
  "saver": {
   "on": true,
   "idle_min": 10,
-  "running": true,
+  "running": false,
   "last": "module running",
   "since": "2026-12-18T08:53:12Z"
  },
@@ -65,5 +76,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-18T14:14:02Z"
+ "updated": "2026-12-18T14:16:06Z"
 }
