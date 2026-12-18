@@ -1,0 +1,146 @@
+{
+ "id": "pigalarm-k6-1",
+ "who": "pigalarm",
+ "freq_mhz": 440.85,
+ "minutes": 14,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "sources_commit": "1063b693b2a75d93e92e2d4a1b3a457c6bb0d590",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6",
+   "seconds": 20
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigalarm",
+    "PIG_BENCH_QUIET_S=8"
+   ],
+   "install": 25,
+   "seconds": 120,
+   "timeout": 180
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pig16alrx",
+    "PIG_ALARM_SLOT=25",
+    "RUN_S=330"
+   ],
+   "seconds": 400,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 start",
+   "seconds": 90
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:rpt-alarm.wav",
+    "--hz",
+    "145750000",
+    "--seconds",
+    "300",
+    "--gain",
+    "0",
+    "--wav-only"
+   ],
+   "timeout": 360,
+   "background": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 4,
+   "seconds": 20,
+   "timeout": 60,
+   "expect": "running"
+  },
+  {
+   "do": "ble.kiss",
+   "args": [
+    "link",
+    "run:ble-alert.json",
+    "--service",
+    "nus",
+    "--addr",
+    "C2:46:4E:55:53:02",
+    "--frames",
+    "1",
+    "--every",
+    "40",
+    "--text",
+    "ALERT TEMP=1.20 THRESH=2.00 U=F",
+    "--expect",
+    "",
+    "--after",
+    "20",
+    "--seconds",
+    "90"
+   ],
+   "timeout": 150
+  },
+  {
+   "do": "ble.kiss",
+   "args": [
+    "link",
+    "run:ble-clear.json",
+    "--service",
+    "nus",
+    "--addr",
+    "C2:46:4E:55:53:02",
+    "--frames",
+    "1",
+    "--every",
+    "40",
+    "--text",
+    "CLEAR TEMP=3.10 THRESH=2.00 U=F",
+    "--expect",
+    "",
+    "--after",
+    "5",
+    "--seconds",
+    "70"
+   ],
+   "timeout": 130
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "pig16 end",
+   "seconds": 300
+  },
+  {
+   "do": "decode",
+   "args": [
+    "pigfsk",
+    "run:rpt-alarm.wav",
+    "run:rpt-alarm.json"
+   ],
+   "continue_on_error": true
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "pigalarm"
+   ],
+   "install": 25,
+   "seconds": 120,
+   "timeout": 180
+  }
+ ]
+}
