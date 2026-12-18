@@ -5,8 +5,24 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-18T01:36:17Z",
+ "waiting": [
+  {
+   "id": "mini-p0grid",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-p0voice",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-p1grid",
+   "who": "mini-ssb",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-18T01:37:20Z",
  "error": null,
  "update": null,
  "battery": {
@@ -62,5 +78,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-18T01:36:23Z"
+ "updated": "2026-12-18T01:37:20Z"
 }
