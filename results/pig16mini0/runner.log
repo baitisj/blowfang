@@ -1,0 +1,43 @@
+2026-12-18T01:03:31Z job pig16mini0 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-530ae5448835 at 530ae54488352502eebc13b8897138e2b747fa7d, module sources /home/baitisj/blowfang-work/worktrees/src-9c12d63f30e8 at 9c12d63f30e863631f89e06284bd07b9f1e69c67
+2026-12-18T01:03:31Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-530ae5448835/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-9c12d63f30e8/c/k6/mod/pig16rx.c -D PIG_HZ=145750000 -D RUN_S=100 --log /home/baitisj/blowfang-work/runs/queue/pig16mini0/k6mod.log --seconds 170
+2026-12-18T01:03:33Z step 1 (mod.run) rc=0
+2026-12-18T01:03:33Z seen /pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pig16mini0/k6mod.log
+2026-12-18T01:03:33Z step 2 (wait) rc=0
+2026-12-18T01:03:33Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-530ae5448835/tools/pluto_bench.py --as pigalarm rx /home/baitisj/blowfang-work/runs/queue/pig16mini0/rpt-pa0.wav --hz 145750000 --seconds 75 --gain 0 --wav-only
+2026-12-18T01:03:35Z step 3 (pluto) rc=0
+2026-12-18T01:03:35Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-530ae5448835/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pig16mini0/pig16tx_pa0.m5u 90
+2026-12-18T01:04:10Z   module pig16tx_pa0.m5u: 2392 bytes, serial 6B248667, 27 lines
+2026-12-18T01:04:10Z      running, serial 6B248667
+2026-12-18T01:04:10Z      module 01:03:48.162: pig16 tx hz=440850000 n=160 pl=1000 pa=0 packets=3 bat=740
+2026-12-18T01:04:10Z      module 01:03:48.262: pig16 key k=1 at=15 rc=0
+2026-12-18T01:04:10Z      module 01:03:57.877: pig16 key k=2 at=9549 rc=0
+2026-12-18T01:04:10Z      module 01:04:07.391: pig16 key k=3 at=19070 rc=0
+2026-12-18T01:04:10Z      module 01:04:10.596: pig16 sent ms=22345 keys=3
+2026-12-18T01:04:10Z   MODULE END 00000003 (5 lines of its own, 35.2 s with the upload)
+2026-12-18T01:04:10Z step 4 (mini.system) rc=0
+2026-12-18T01:04:40Z step 5 (wait) rc=0
+2026-12-18T01:04:40Z $ /usr/bin/python3 tools/bench_pigfsk.py /home/baitisj/blowfang-work/runs/queue/pig16mini0/rpt-pa0.wav /home/baitisj/blowfang-work/runs/queue/pig16mini0/rpt-pa0.json
+pigfsk on_air=0.0 s data_dev=None Hz ctcss=None Hz (None Hz dev) packets=0
+2026-12-18T01:04:47Z step 6 (decode) rc=0
+2026-12-18T01:05:13Z seen /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16mini0/k6mod.log
+2026-12-18T01:05:13Z step 7 (wait) rc=0
+2026-12-18T01:05:13Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-530ae5448835/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-9c12d63f30e8/c/k6/mod/pig16rx.c -D PIG_HZ=440850000 -D RUN_S=100 --log /home/baitisj/blowfang-work/runs/queue/pig16mini0/k6mod.log --seconds 170
+2026-12-18T01:05:15Z step 8 (mod.run) rc=0
+2026-12-18T01:05:15Z seen /(?s)pig16 start.*pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pig16mini0/k6mod.log
+2026-12-18T01:05:15Z step 9 (wait) rc=0
+2026-12-18T01:05:15Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-530ae5448835/tools/pluto_bench.py --as pigalarm rx /home/baitisj/blowfang-work/runs/queue/pig16mini0/dir-pa0.wav --hz 440845000 --seconds 75 --gain 20 --wav-only
+2026-12-18T01:05:17Z step 10 (pluto) rc=0
+2026-12-18T01:05:17Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-530ae5448835/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB4 mod /home/baitisj/blowfang-work/runs/inbox/pig16mini0/pig16tx_pa0.m5u 90
+2026-12-18T01:05:50Z   module pig16tx_pa0.m5u: 2392 bytes, serial 6B2486CD, 27 lines
+2026-12-18T01:05:50Z      running, serial 6B2486CD
+2026-12-18T01:05:50Z      module 01:05:27.658: pig16 tx hz=440850000 n=160 pl=1000 pa=0 packets=3 bat=740
+2026-12-18T01:05:50Z      module 01:05:27.758: pig16 key k=1 at=15 rc=0
+2026-12-18T01:05:50Z      module 01:05:37.372: pig16 key k=2 at=9550 rc=0
+2026-12-18T01:05:50Z      module 01:05:46.887: pig16 key k=3 at=19070 rc=0
+2026-12-18T01:05:50Z      module 01:05:50.092: pig16 sent ms=22346 keys=3
+2026-12-18T01:05:50Z   MODULE END 00000003 (5 lines of its own, 32.7 s with the upload)
+2026-12-18T01:05:50Z step 11 (mini.system) rc=0
+2026-12-18T01:06:20Z step 12 (wait) rc=0
+2026-12-18T01:06:55Z seen /(?s)pig16 end.*pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16mini0/k6mod.log
+2026-12-18T01:06:55Z step 13 (wait) rc=0
+2026-12-18T01:06:55Z job pig16mini0 done

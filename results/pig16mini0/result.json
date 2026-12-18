@@ -1,12 +1,125 @@
 {
  "id": "pig16mini0",
- "status": "running",
- "since": "2026-12-18T01:03:27Z",
+ "who": "pigalarm",
+ "started": "2026-12-18T01:03:31Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-18T01:03:31Z",
+   "ended": "2026-12-18T01:03:33Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-18T01:03:33Z",
+   "ended": "2026-12-18T01:03:33Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-18T01:03:33Z",
+   "ended": "2026-12-18T01:03:35Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-18T01:03:35Z",
+   "ended": "2026-12-18T01:04:10Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-18T01:04:10Z",
+   "ended": "2026-12-18T01:04:40Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "decode",
+   "started": "2026-12-18T01:04:40Z",
+   "ended": "2026-12-18T01:04:47Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-18T01:04:47Z",
+   "ended": "2026-12-18T01:05:13Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mod.run",
+   "started": "2026-12-18T01:05:13Z",
+   "ended": "2026-12-18T01:05:15Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-18T01:05:15Z",
+   "ended": "2026-12-18T01:05:15Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-18T01:05:15Z",
+   "ended": "2026-12-18T01:05:17Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "mini.system",
+   "started": "2026-12-18T01:05:17Z",
+   "ended": "2026-12-18T01:05:50Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-18T01:05:50Z",
+   "ended": "2026-12-18T01:06:20Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "wait",
+   "started": "2026-12-18T01:06:20Z",
+   "ended": "2026-12-18T01:06:55Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-530ae5448835",
+ "head": "530ae54488352502eebc13b8897138e2b747fa7d",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-9c12d63f30e8",
+ "sources_head": "9c12d63f30e863631f89e06284bd07b9f1e69c67",
+ "ended": "2026-12-18T01:06:55Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c2081eb0dc7f64e76eb6f791a02ade8104a67436",
   "path": "jobs/pig16mini0"
  },
  "runner_commit": "530ae54488352502eebc13b8897138e2b747fa7d",
- "updated": "2026-12-18T01:03:27Z"
+ "updated": "2026-12-18T01:07:02Z"
 }

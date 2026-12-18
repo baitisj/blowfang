@@ -1,0 +1,34 @@
+  K6: K6 MOD say H 144.000 177224 -77 a4677
+  K6: K6 MOD say T 144.000 n1 t177 -77 d0 s
+  K6: K6 MOD say T 443.400 n1 t0 -99 d0
+  K6: K6 MOD say T 440.925 n8 t1 -96 d7
+  K6: K6 MOD say T 440.737 n1 t0 -101 d0
+  K6: K6 MOD say Z sw=77 bins=66220 ms=181104 bps=365 hot=3
+  K6: K6 CAND band=ALL n=2 sweeps=77 bins=66220 ms=181104
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=177 hi=-77 lo=-77 ids=0 skirts=0 fl=16
+  K6: K6 CAND 1 r 440925000 off=5000000 tone=0 call= score=5 overs=7 on=0 hi=-93 lo=-96 ids=0 skirts=0 fl=224
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (7216 B image, serial 1797555812); reading its lines for 170 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797555812 code=7192 B at 0x20001094 stack=2900 B scratch=9472 B
+  K6: K6 MOD say pig16 start hz=145750000 n=160 sel=1 bw=12.5
+  K6: K6 MOD say pig16 dt mean=68 min=67 max=108 long=0 cps=500002
+  K6: K6 MOD say pig16 fs=7350 g=0
+  K6: K6 MOD say pig16 dt mean=72 min=67 max=2686 long=883 cps=500007
+  K6: K6 MOD say pig16 end ok=0 tries=0
+  K6: K6 MOD ret=0 (0x0) in 100017 ms stack_free=476 B
+  K6: K6 CABLE on
+  running (7216 B image, serial 1797555914); reading its lines for 170 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1797555914 code=7192 B at 0x20001094 stack=2900 B scratch=9472 B
+  K6: K6 MOD say pig16 start hz=440850000 n=160 sel=1 bw=12.5
+  K6: K6 MOD say pig16 dt mean=68 min=67 max=105 long=0 cps=500003
+  K6: K6 MOD say pig16 fs=7350 g=0
+  K6: K6 MOD say pig16 dt mean=72 min=67 max=2685 long=883 cps=499997
+  K6: K6 MOD say pig16 bad t=19 tries=1
+  K6: K6 MOD say pig16 ok t=21 snr=6 tries=2 pay=AG7EW PIG16 QUICK PA0
+  K6: K6 MOD say pig16 ok t=26 snr=5 tries=3 pay=AG7EW PIG16 QUICK PA0
+  K6: K6 MOD say pig16 ok t=32 snr=5 tries=4 pay=AG7EW PIG16 QUICK PA0
+  K6: K6 MOD say pig16 end ok=3 tries=4
+  K6: K6 MOD ret=3 (0x3) in 100025 ms stack_free=476 B
