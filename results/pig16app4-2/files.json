@@ -1,0 +1,66 @@
+[
+ {
+  "name": "pluto.out",
+  "bytes": 178,
+  "sha256": "bc6a9f0525721dbc1254f24c043797060a2f29d33a26de6fd68fdfe74dbd9b9e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4-2/pluto.out"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "af11462f274cdd3c772b7f726195661dc5da8034a4c17c15bd24ec2d4e6cd735",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4-2/identity.json"
+ },
+ {
+  "name": "rpt-app4.json",
+  "bytes": 805,
+  "sha256": "54340cf8e4f8fa55f57910ad19c6f1f0c118ef41693176c5db602f288f2c80c9",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4-2/rpt-app4.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 1015,
+  "sha256": "b94489e1eb2b437e07f821f9b347610eec22078e2cf90b7f3d0e8392f5e2c691",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4-2/k6mod.log"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1518,
+  "sha256": "60181cdeee05a6f4de050c0af85a8e59c4b1fa5d565ddf03f9a09020b9a4017d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4-2/mini-system.out"
+ },
+ {
+  "name": "ble-app4.json",
+  "bytes": 1878,
+  "sha256": "e0fb5dd325c7f95ebafda5dae689dbd4d3ef9ac44124f3df730136f9c658f9ee",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4-2/ble-app4.json"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 2416,
+  "sha256": "9d543c8a546bc941d3443d6eff6cf4b19adad3d0b19c267c09b774371ca5ed1d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4-2/mod.run.out"
+ },
+ {
+  "name": "rpt-app4.wav.json",
+  "bytes": 12094,
+  "sha256": "e520572e4bb49c03670352a3dbf9b958d10771067844428a40a0bc76e7a97f27",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4-2/rpt-app4.wav.json"
+ },
+ {
+  "name": "rpt-app4.wav",
+  "bytes": 2720044,
+  "sha256": "23a4922cfcf1748bccce75e76d7809be040a9bd2b93d591fefa5451b9081b149",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pig16app4-2/rpt-app4.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

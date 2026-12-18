@@ -1,12 +1,116 @@
 {
  "id": "pig16app4-2",
- "status": "running",
- "since": "2026-12-18T05:00:05Z",
+ "who": "pigalarm",
+ "started": "2026-12-18T05:00:34Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-18T05:00:34Z",
+   "ended": "2026-12-18T05:00:35Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-18T05:00:35Z",
+   "ended": "2026-12-18T05:00:37Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-18T05:00:37Z",
+   "ended": "2026-12-18T05:00:37Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-18T05:00:37Z",
+   "ended": "2026-12-18T05:00:39Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-18T05:00:39Z",
+   "ended": "2026-12-18T05:01:35Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-18T05:01:35Z",
+   "ended": "2026-12-18T05:01:35Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mini.system",
+   "started": "2026-12-18T05:01:35Z",
+   "ended": "2026-12-18T05:01:56Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "ble.kiss",
+   "started": "2026-12-18T05:01:56Z",
+   "ended": "2026-12-18T05:03:00Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-18T05:03:00Z",
+   "ended": "2026-12-18T05:03:01Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-18T05:03:01Z",
+   "ended": "2026-12-18T05:03:11Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "decode",
+   "started": "2026-12-18T05:03:11Z",
+   "ended": "2026-12-18T05:03:21Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "wait",
+   "started": "2026-12-18T05:03:21Z",
+   "ended": "2026-12-18T05:04:37Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-693df4f1d2e5",
+ "head": "693df4f1d2e5a2859a35e7e722807bb5de4625d6",
+ "ended": "2026-12-18T05:04:37Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  },
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8058 mV (reading 741 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 741,
+   "n8": 185,
+   "mv": 8058
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "abca805c704fa5129f8a406d4ce9766005a8cf80",
   "path": "jobs/pig16app4-2"
  },
  "runner_commit": "693df4f1d2e5a2859a35e7e722807bb5de4625d6",
- "updated": "2026-12-18T05:00:05Z"
+ "updated": "2026-12-18T05:04:41Z"
 }

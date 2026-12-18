@@ -1,0 +1,48 @@
+REPORT (try 1): BFSY 13 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=090 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=240 ms=10434174 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=1850
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "240",
+ "build": 13,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -102,
+ "hz": "440850000",
+ "icrc": "1850",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "090",
+ "mod": "2",
+ "mon": "0",
+ "ms": "10434174",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+module kept as app 4 PIGALARM: 11440 bytes
+APP KEPT 4 PIGALARM; apps: {1: 'SURF', 2: 'RAGTIME', 3: 'SOTTO', 4: 'PIGALARM', 5: '-', 6: '-', 7: '-'}
+APPS 1=SURF 2=RAGTIME 3=SOTTO 4=PIGALARM 5=- 6=- 7=-
+   running, serial 6B24BDF7
+   module 05:01:35.957: nusimg syms n=9/9
+   module 05:01:37.259: pig start BLOWFANG PIG pa=1 baud=1200 fsk16=160
+   module 05:01:52.282: pig beat
+MODULE RUNNING (3 lines of its own so far, 20.2 s): left running, "stop" ends it
+   module 05:03:00.686: pig end tx=3 err=0 rx=0 skip=0 lost=0 beat=1
+   module 05:03:01.087: bt end rc=0 t=85021 posts=280 full=0 ev=35 drop=0 kept=0 ov=0 lost=0 heap=11568 irq=2553 fail=0
+   module 05:03:01.087: nusimg end rc=0 conn=1 lines=2 rx=64 tx=20 lost=0
+MODULE END 00000000 (stopped; 3 lines of its own, 0.5 s)
