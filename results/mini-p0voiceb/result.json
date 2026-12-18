@@ -1,0 +1,12 @@
+{
+ "id": "mini-p0voiceb",
+ "status": "queued",
+ "queued": "2026-12-18T01:45:04Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "26cb49d9b6485d69d94739f6885824bf95c99a79",
+  "path": "jobs/mini-p0voiceb"
+ },
+ "runner_commit": "f70f9ce89fb793bdc6baf6a6780535fc69e193de",
+ "updated": "2026-12-18T01:45:04Z"
+}
