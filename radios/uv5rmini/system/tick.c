@@ -27,12 +27,12 @@ static u16 last;
 
 /* ---- the permanent watchdog (image 13, docs/watchdog.md): the P33 watchdog runs all the time
  * at 2^12 ms (4.1 s, as the radio's JieLi start leaves it: the net for a CPU that runs nothing
- * or reads no clock), and only the supervisor feeds it, every 128 ms at a clock read,
+ * or reads no clock), and only the supervisor feeds it, every 32 ms at a clock read,
  * from the clock read, while the context running now checks in: the main loop, or a running
  * module through the module API (arena.c). Late: a line, then a restart at once (a module's
  * record makes the next boot say "mod hung"). ---- */
 #define DOG_HW   0x1Cu                    /* on, 2^12 ms */
-#define DOG_EVERY 128u                    /* ms between the supervisor's looks */
+#define DOG_EVERY 32u                     /* ms between the supervisor's looks */
 static wdog_t dog;
 static u32 dog_t, dog_found;
 

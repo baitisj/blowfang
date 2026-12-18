@@ -542,7 +542,7 @@ SPI routine (`store_nor_in`) instead of its own inline one. Together 600 B small
 
 **The watchdog** (`c/common/wdog.c`, the K6's supervisor). P33's watchdog runs at 4 s from the
 image's first lines (as JieLi's start leaves it on this radio), and only the supervisor feeds
-it, every 128 ms at a clock read (`system/tick.c`), while the context running now checks in:
+it, every 32 ms at a clock read (`system/tick.c`), while the context running now checks in:
 the main loop as it goes round, a store or a screen grab at each piece done, and a running
 module at every module API call except `ms`, `ticks` and `delay_us`. Quiet for 13 s, the
 image says `BFSY 13 wdog late mod|base|busy MS` and restarts at once; a module's record makes

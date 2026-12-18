@@ -15,7 +15,7 @@ void tick_delay_us(uint32_t us);   /* the watchdog's supervisor looks while it w
 extern uint8_t tick_fault;         /* 1: the timer did not count; waits are loop counts then,
                                       and tick_ms goes up one for every 256 calls */
 
-/* the permanent watchdog (image 13): every clock read lets the supervisor look (every 128 ms) */
+/* the permanent watchdog (image 13): every clock read lets the supervisor look (every 32 ms) */
 void dog_start(void);              /* at boot: P33 on for 16.4 s, the supervisor with the base */
 void dog_seen(void);               /* the context running now made progress */
 void dog_who(uint32_t who);        /* WDOG_MOD while a module runs, WDOG_BASE after */
