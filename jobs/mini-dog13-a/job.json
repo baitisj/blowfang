@@ -1,0 +1,58 @@
+{
+ "id": "mini-dog13-a",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 12,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:doghang_polite.m5u",
+   "sha256": "c18d6080452ac999989131c468177e70fb4c586916732f63ddc6633d9cc7b841",
+   "expect": "end",
+   "seconds": 45,
+   "timeout": 85
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:doghang.m5u",
+   "sha256": "f178f7a7bebd1b0b2315ddae18cde26de1a8f560e162380357bbd684e0c86bc8",
+   "expect": "hung",
+   "seconds": 40,
+   "timeout": 80
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:hang.m5u",
+   "sha256": "68f2316c4b5a9d66eee629ab15e06a3d4c3d00a52998698274873b384a074996",
+   "expect": "hung",
+   "seconds": 20,
+   "timeout": 60
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  }
+ ]
+}
