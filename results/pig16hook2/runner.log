@@ -1,0 +1,35 @@
+2026-12-18T14:20:19Z job pig16hook2 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5 at 18e902e76bb5f898fd7fd3ab1e54df7d238c2bf3, module sources /home/baitisj/blowfang-work/worktrees/src-875878c66184 at 875878c661841d032e2f8ab9e5a1d26281ec4f2d
+2026-12-18T14:20:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pig16hook2 --seconds 20
+identify k6: OK: its own answer: K6 MOD say S2 4 879 c0 h0
+2026-12-18T14:20:19Z identified the k6: its own answer: K6 MOD say S2 4 879 c0 h0
+2026-12-18T14:20:19Z step 1 (radio.identify) rc=0
+2026-12-18T14:20:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-875878c66184/c/k6/mod/pig16alarm_stub.c -D STUB_S=3 --install 22 --log /home/baitisj/blowfang-work/runs/queue/pig16hook2/k6mod.log --seconds 120
+  K6: K6 MOD say H 144.000 4483 -116 a6559
+  K6: K6 MOD say T 144.000 n1 t4 -116 d0 s
+  K6: K6 MOD say Z sw=5 bins=4300 ms=10244 bps=419 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=5 bins=4300 ms=10244
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=4 hi=-116 lo=-116 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=22 r=1803
+  slot 22 module PIGALARM       1803 B kept (K6 LIB put slot=22)
+2026-12-18T14:20:20Z step 2 (mod.run) rc=0
+2026-12-18T14:20:20Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-875878c66184/c/k6/mod/pig16alrx.c -D PIG_HZ=440850000 -D PIG_ALARM_SLOT=22 -D PIG_ALARM_TICK_S=20 -D RUN_S=110 --log /home/baitisj/blowfang-work/runs/queue/pig16hook2/k6mod.log --seconds 180
+2026-12-18T14:20:22Z step 3 (mod.run) rc=0
+2026-12-18T14:20:22Z seen /pig16 start/ in /home/baitisj/blowfang-work/runs/queue/pig16hook2/k6mod.log
+2026-12-18T14:20:22Z step 4 (wait) rc=0
+2026-12-18T14:20:42Z seen /pigalarm tick calls=1/ in /home/baitisj/blowfang-work/runs/queue/pig16hook2/k6mod.log
+2026-12-18T14:20:42Z step 5 (wait) rc=0
+2026-12-18T14:20:45Z step 6 (wait) rc=0
+2026-12-18T14:20:45Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/pluto_bench.py --as pigalarm send /home/baitisj/blowfang-work/runs/inbox/pig16hook2/q16x6.wav --hz 440850000 --gain -40 --peak 3000
+/home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5/tools/pluto_bench.py:489: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 1.000 of full scale -> 3000 Hz before pre-emphasis
+send q16x6.wav: 40.5 s on 440850000 Hz (LO 440850000.0), gain -40.0 dB, rate 2400000, RF on
+start 14:20:46Z
+end 14:21:27Z: 40.5 s of signal in 40.4 s (kept up)
+2026-12-18T14:21:27Z step 7 (pluto) rc=0
+2026-12-18T14:21:29Z step 8 (wait) rc=0
+2026-12-18T14:22:12Z seen /pig16 end/ in /home/baitisj/blowfang-work/runs/queue/pig16hook2/k6mod.log
+2026-12-18T14:22:12Z step 9 (wait) rc=0
+2026-12-18T14:22:12Z job pig16hook2 done

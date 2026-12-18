@@ -1,12 +1,90 @@
 {
  "id": "pig16hook2",
- "status": "running",
- "since": "2026-12-18T14:20:12Z",
+ "who": "pigalarm",
+ "started": "2026-12-18T14:20:19Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-18T14:20:19Z",
+   "ended": "2026-12-18T14:20:19Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-18T14:20:19Z",
+   "ended": "2026-12-18T14:20:20Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-18T14:20:20Z",
+   "ended": "2026-12-18T14:20:22Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-18T14:20:22Z",
+   "ended": "2026-12-18T14:20:22Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-18T14:20:22Z",
+   "ended": "2026-12-18T14:20:42Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-18T14:20:42Z",
+   "ended": "2026-12-18T14:20:45Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-18T14:20:45Z",
+   "ended": "2026-12-18T14:21:27Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-18T14:21:27Z",
+   "ended": "2026-12-18T14:21:29Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-18T14:21:29Z",
+   "ended": "2026-12-18T14:22:12Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-18e902e76bb5",
+ "head": "18e902e76bb5f898fd7fd3ab1e54df7d238c2bf3",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-875878c66184",
+ "sources_head": "875878c661841d032e2f8ab9e5a1d26281ec4f2d",
+ "ended": "2026-12-18T14:22:12Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8540 mV: on the charger or just off it",
+   "mv": 8540
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9f14c8f1f7c7439a76c768af79fc504467337ea4",
   "path": "jobs/pig16hook2"
  },
  "runner_commit": "b2a7e27c59a3567902045af49194d509e7f00c3a",
- "updated": "2026-12-18T14:20:12Z"
+ "updated": "2026-12-18T14:22:16Z"
 }
