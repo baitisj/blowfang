@@ -1,12 +1,47 @@
 {
  "id": "mini-img13-4880ebd",
- "status": "running",
- "since": "2026-12-18T01:54:52Z",
+ "who": "mini",
+ "started": "2026-12-18T01:54:55Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-18T01:54:55Z",
+   "ended": "2026-12-18T01:54:55Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.stage",
+   "started": "2026-12-18T01:54:55Z",
+   "ended": "2026-12-18T01:55:02Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.next",
+   "started": "2026-12-18T01:55:02Z",
+   "ended": "2026-12-18T01:58:59Z",
+   "rc": 1,
+   "why": "the new image did not report (BFSY): the radio is in the update core; recover with mini.next again"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-4880ebdc8eeb",
+ "head": "4880ebdc8eebf8650fa9b4cba1c3b2d2d48ea7f6",
+ "reason": "step 3 (mini.next): the new image did not report (BFSY): the radio is in the update core; recover with mini.next again",
+ "ended": "2026-12-18T01:58:59Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no answer to BFID: off, in its update core, or not on a BLOWFANG system image"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "50236e55bc39dd4734bc442dbd9d3fd84d1a6152",
   "path": "jobs/mini-img13-4880ebd"
  },
  "runner_commit": "f70f9ce89fb793bdc6baf6a6780535fc69e193de",
- "updated": "2026-12-18T01:54:52Z"
+ "updated": "2026-12-18T01:59:24Z"
 }

@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-img13-4880ebd",
-  "who": "mini",
-  "since": "2026-12-18T01:54:52Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "mini-p0gridb",
@@ -26,7 +22,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-18T01:56:58Z",
+ "last_poll": "2026-12-18T01:58:57Z",
  "error": null,
  "update": null,
  "battery": {
@@ -56,13 +52,10 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-18T01:54:55Z",
-   "state": "OK",
-   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
-   "adc": 740,
-   "n8": 185,
-   "mv": 8047,
-   "seen": "2026-12-18T01:54:55Z"
+   "utc": "2026-12-18T01:59:24Z",
+   "state": "UNKNOWN",
+   "why": "no answer to BFID: off, in its update core, or not on a BLOWFANG system image",
+   "seen": "2026-12-18T01:59:24Z"
   }
  },
  "saver": {
@@ -82,5 +75,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-18T01:56:58Z"
+ "updated": "2026-12-18T01:59:24Z"
 }
