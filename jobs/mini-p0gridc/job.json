@@ -1,0 +1,66 @@
+{
+ "id": "mini-p0gridc",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 25,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:vo.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "330",
+    "--gain",
+    "55"
+   ],
+   "background": true,
+   "timeout": 410
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:grid_pa0.m5u",
+   "sha256": "ca1fa076d3ec4428ba6bff59ddadba31513dec2fd5a01952f34c043dbd31e043",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 480
+  },
+  {
+   "do": "wait",
+   "seconds": 125
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:vo.cf32",
+    "run:vo_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:vo.cf32",
+    "run:vo_iq.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
