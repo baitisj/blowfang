@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "p4bt-2",
-   "who": "pigalarm",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "p4bt-2",
+  "who": "pigalarm",
+  "since": "2026-12-18T16:54:37Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-18T16:54:30Z",
  "error": null,
  "update": null,
@@ -66,5 +64,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-18T16:54:30Z"
+ "updated": "2026-12-18T16:54:37Z"
 }
