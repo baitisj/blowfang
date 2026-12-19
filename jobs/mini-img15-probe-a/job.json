@@ -1,0 +1,19 @@
+{
+ "id": "mini-img15-probe-a",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  }
+ ]
+}
