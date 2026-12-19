@@ -1,0 +1,12 @@
+{
+ "id": "mini-img15-probe-a",
+ "status": "queued",
+ "queued": "2026-12-19T09:08:11Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "763953cb15ea8f8cf36b08ad21e3d621376912df",
+  "path": "jobs/mini-img15-probe-a"
+ },
+ "runner_commit": "47d673cab67dbeef4930c95d75deaa1844144efc",
+ "updated": "2026-12-19T09:08:11Z"
+}
