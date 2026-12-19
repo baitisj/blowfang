@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "pigl18-install-1",
-   "who": "pigalarm",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "pigl18-install-1",
+  "who": "pigalarm",
+  "since": "2026-12-19T06:34:31Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-19T06:34:24Z",
  "error": null,
  "update": null,
@@ -68,5 +66,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-19T06:34:24Z"
+ "updated": "2026-12-19T06:34:31Z"
 }

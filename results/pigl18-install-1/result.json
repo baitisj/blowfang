@@ -1,12 +1,12 @@
 {
  "id": "pigl18-install-1",
- "status": "queued",
- "queued": "2026-12-19T06:34:24Z",
+ "status": "running",
+ "since": "2026-12-19T06:34:31Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8b191cd0f0a9784c03410f66b355a3ab3b65cf8c",
   "path": "jobs/pigl18-install-1"
  },
  "runner_commit": "48623be5d32eef55e9fd9ccfed81e0e79287c2af",
- "updated": "2026-12-19T06:34:24Z"
+ "updated": "2026-12-19T06:34:31Z"
 }
