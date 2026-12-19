@@ -399,7 +399,7 @@ static void bottom(pig_t *c) {
   for (i = 2; i < 14u && mv >= (i - 1u) * ((PIG_BATT_FULL_MV - PIG_BATT_EMPTY_MV) / 12u); i++)
     c->gl[i] = 0x17Au;                             /* the fill, rows 3-6, a twelfth a column */
   api->lcd_glyphs(c->gl, 3);
-  api->lcd_text(5, !c->alarm ? "EXIT: STOP        \x80\x81\x82"
+  api->lcd_text(5, !c->alarm ? "HOLD *, THEN EXIT \x80\x81\x82"
                    : c->step ? "NOW HOLD # FOR 3S \x80\x81\x82" : "HOLD *3S THEN #3S \x80\x81\x82");
 }
 

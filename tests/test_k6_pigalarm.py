@@ -357,7 +357,7 @@ def test_the_screen_left_up_is_text(tmp_path):
     last = lcd["frames"][-1]
     assert last["wf"] == [], last
     assert last["text"][2] == "TEMP OK" and last["text"][3].startswith("37.6"), last["text"]
-    assert last["text"][5] == "EXIT: STOP        \x80\x81\x82", last["text"]
+    assert last["text"][5] == "HOLD *, THEN EXIT \x80\x81\x82", last["text"]
     # the K6's battery (Jeff 2026-12-18): an outline, fill by twelfths of 6.8-8.3 V, a knob on the right
     fill = min(12, ((ADC_RAW * 49082 >> 14) - 6800) // 125)
     cols = [c for g in last["glyphs"] for c in g]
