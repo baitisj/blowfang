@@ -26,6 +26,9 @@ LICENSE
 docs/
 .github/workflows/guard.yml
 .github/workflows/k6-compilers.yml
+# the website (site/README.md): static files, deployed by its own light workflow
+.github/workflows/pages.yml
+site/
 tools/hamlet_prune_worktrees.sh
 # docs the K6 build and tests read
 !docs/manual/cards/

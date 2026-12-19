@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLOWFANG: hacker-first firmware for cheap handheld radios</title>
+<meta name="description" content="BLOWFANG is alternative firmware for cheap handheld radios. It is not friendly. It is hacker-first: take what you like, make the world better, and have fun doing it.">
+<meta property="og:title" content="BLOWFANG">
+<meta property="og:description" content="Hacker-first firmware for cheap handheld radios. Steal our stuff, make the world better, have fun.">
+<meta property="og:image" content="https://baitisj.github.io/blowfang/img/og.jpg">
+<meta property="og:url" content="https://baitisj.github.io/blowfang/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#04233a">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-sea" aria-hidden="true"></div>
+  <div class="bubbles" aria-hidden="true">
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+  <div class="hero-inner">
+    <img class="fish" src="img/fish.webp" width="720" height="416"
+         alt="The BLOWFANG mascot: a round orange pufferfish with little fangs, blowing glowing radio waves out of its mouth">
+    <h1 class="wordmark">BLOWFANG</h1>
+    <p class="hello">Hi! I'm the blowfang. I puff up, I blow radio waves, and I bite a little.</p>
+    <p class="tagline">Alternative firmware for cheap handheld radios.<br>
+      Hacker-first. Not friendly. Very fun.</p>
+    <p class="cta">
+      <a class="button" href="https://github.com/baitisj/blowfang">Dive into the code</a>
+      <a class="button ghost" href="#warning">Read the warning label</a>
+    </p>
+  </div>
+  <figure class="surfbar">
+    <canvas id="surf" width="630" height="96" aria-label="A little animation of SURF: bars of signal level across a band, with carets over the peaks"></canvas>
+    <figcaption>This is SURF, our band graph, pretending to listen to a made-up band.</figcaption>
+  </figure>
+</header>
+
+<main>
+
+<a class="pig-teaser" href="pigalarm.html">
+  <span class="pig-teaser-text">
+    <strong>New: PIGALARM.</strong> A guinea pig alarm that talks over ham radio, and a cage of pixel pigs that's different every time you open it.
+  </span>
+  <span class="pig-teaser-go">Meet the pigs</span>
+</a>
+
+<section id="warning" class="card warning">
+  <h2>The warning label</h2>
+  <p><strong>BLOWFANG is not a very user-friendly firmware, and it isn't trying to be.</strong>
+    There's no shiny app, no support line, and the menus change when we feel like it.
+    Most radios here are flashed by a test bench that's run by scripts, not by a polished installer.
+    Things are half-built, on purpose, in public, so you can watch them grow and poke at the seams.</p>
+  <ul>
+    <li>You will read source code. That's the manual.</li>
+    <li>You can brick a radio. We work hard to leave a way back on every one, and you should still expect to need it.</li>
+    <li>You need an amateur radio licence to transmit with any of this. Ham bands only: we took the business-radio features out.</li>
+    <li>No warranty. Some fish are prickly.</li>
+  </ul>
+  <p>If that sounds like a bad time, the stock firmware is a fine radio. If it sounds like a <em>great</em> time, keep scrolling.</p>
+</section>
+
+<section class="manifesto">
+  <h2>Steal our stuff. Make the world better. Have fun.</h2>
+  <div class="tenets">
+    <div class="tenet">
+      <h3>Hacker-first</h3>
+      <p>BLOWFANG is written for people who open things up.
+        Every radio keeps a characteristics document with what we measured on it, the dead ends included,
+        so you don't have to rediscover them.</p>
+    </div>
+    <div class="tenet">
+      <h3>Steal my stuff</h3>
+      <p>Our own code is MIT. Lift the SURF core, the sotto codec, the module loader or an emulator and put it in your project.
+        Where we build on someone else's GPL-3 firmware, that part stays GPL-3, and each folder says which is which.</p>
+    </div>
+    <div class="tenet">
+      <h3>Make the world better</h3>
+      <p>Cheap radios are everywhere. Teaching them new tricks in the open means more people get to learn radio, build things, and keep old hardware out of the drawer.</p>
+    </div>
+    <div class="tenet">
+      <h3>Fun for the author, and for you</h3>
+      <p>We built an artillery game for a handheld radio, so this was never about being sensible.
+        If you're not having fun, take what's useful and go do something that is.</p>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+  <h2>What's inside the fish</h2>
+
+  <article class="feature">
+    <div class="feature-text">
+      <h3>SURF: hear the band, see the band</h3>
+      <p>A live bar graph of the band that you tune by ear. The listening frequency stays in the middle with fine bins close by
+        and wider ones further out, and every peak it hears gets a caret that remembers it for a while,
+        so a station that keyed up a minute ago is still on the screen. One shared C core runs it on every radio.</p>
+      <p><a href="https://github.com/baitisj/blowfang#surf">How SURF works</a></p>
+    </div>
+    <div class="feature-shots">
+      <img src="img/surf-k6.png" width="1200" height="216" loading="lazy"
+           alt="Three UV-K6 screens: SURF across 440.6 MHz with carets on peaks, a saved repeater playing, and the TUNE screen typing 446">
+      <img class="tall" src="img/surf-uv21.png" width="387" height="481" loading="lazy"
+           alt="The UV-21 Pro's SURF screen on the marine and weather band, with a coloured history strip">
+    </div>
+  </article>
+
+  <article class="feature">
+    <div class="feature-text">
+      <h3>sotto: our own tiny voice codec</h3>
+      <p>An open, low-rate voice codec at 1200, 600 and 400 bit/s with its own MIT core (no Codec 2 inside),
+        carried over FM, DMR ("DSotto"), C4FM ("FuSotto") and M17 ("M17-sotto").
+        It runs on a Cortex-M0 in a radio that cost less than dinner.</p>
+      <p><a href="https://github.com/baitisj/sotto">The sotto codec</a></p>
+    </div>
+  </article>
+
+  <article class="feature">
+    <div class="feature-text">
+      <h3>Apps over the air</h3>
+      <p>The UV-K6 loads signed RAM modules over the air or the cable, with no reflash:
+        FT8 and WSPR, AIS, an APRS clock, DMR detection, a CW ID reader, a Morse keyer, a MIDI player,
+        an FM broadcast RDS clock and GROUNDWAVE, an artillery game you play across the room on 70 cm.</p>
+    </div>
+  </article>
+
+  <article class="feature" id="ssb">
+    <div class="feature-text">
+      <h3>SSB on a $15 FM radio</h3>
+      <p>The UV-5R Mini's radio chip does FM and nothing else. It has no single-sideband mode, no filter for it,
+        no way to ask for it. So we don't ask. While it transmits, the Mini rewrites the chip's settings
+        up to 4,000 times a second: a data modem held on one tone steers the carrier's frequency, slot by slot,
+        aimed at where the voice's phase should be, and the power amplifier's driver gains carry the voice's strength.
+        That's polar SSB, Leonard Kahn's 1952 trick, out of a radio that cost about as much as lunch.</p>
+      <p>It sent FT8 first (<code>CQ AG7EW CN87</code>, decoded off the air), then voice on 70 cm.
+        And there's <a href="https://github.com/baitisj/blowfang/tree/main/docs/ssb-course">a high-school course on how we did it</a>,
+        from what a sideband is to chasing the phase.</p>
+    </div>
+    <div class="feature-shots ssb-listen">
+      <p class="listen-label">Heard off the air by the bench's SDR, tuned to upper sideband:</p>
+      <figure>
+        <figcaption>The first try: frequency only</figcaption>
+        <audio controls preload="none" src="audio/mini-on-air-first.mp3"></audio>
+      </figure>
+      <figure>
+        <figcaption>Two days later: frequency, phase and strength</figcaption>
+        <audio controls preload="none" src="audio/mini-on-air-best.mp3"></audio>
+      </figure>
+      <ol class="score-bars" aria-label="How understandable the Mini's SSB voice was (STOI, 0 to 1), step by step">
+        <li style="--s:0.515"><span>frequency only</span><b>0.50 / 0.53</b></li>
+        <li style="--s:0.60"><span>+ envelope by the amplifier's bias</span><b>0.59 / 0.61</b></li>
+        <li style="--s:0.655"><span>+ phase tracking</span><b>0.63 / 0.68</b></li>
+        <li style="--s:0.67"><span>+ envelope by the driver gains</span><b>0.65 / 0.69</b></li>
+        <li style="--s:0.735"><span>+ 4,000 writes a second</span><b>0.71 / 0.76</b></li>
+      </ol>
+      <p class="listen-note">STOI, a computer's 0-to-1 score of how understandable speech is, for the two overs of one 11-second
+        sentence (LibriSpeech speaker 251, CC BY 4.0).</p>
+    </div>
+  </article>
+
+  <article class="feature">
+    <div class="feature-text">
+      <h3>Television out of a Bluetooth chip</h3>
+      <p>The UV-5R Mini's Bluetooth radio turned out to be a 2.4 GHz receiver we could talk to directly.
+        Now it shows fast-scan TV, analog and digital, on the 13 cm ham band, and there's
+        <a href="https://github.com/baitisj/blowfang/tree/main/docs/fstv-course">a whole course</a>
+        for high-school students on how that works, from pixels to OFDM.</p>
+    </div>
+    <div class="feature-shots">
+      <img src="img/mini-tv.png" width="830" height="284" loading="lazy"
+           alt="A test card as sent by a Pluto SDR, then as received on the UV-5R Mini in analog colour at 10 to 11 pictures a second and in digital at 7 to 8 pictures a second">
+    </div>
+  </article>
+
+  <article class="feature">
+    <div class="feature-text">
+      <h3>A radio with no radio</h3>
+      <p>Everything is emulated and tested on a PC before it goes near a radio.
+        The UV-21 workbench runs the real firmware image in your browser, faceplate and all,
+        and SoapyFang puts real I/Q from an SDR behind an emulated RF chip, so the emulated radio hears real signals.</p>
+    </div>
+    <div class="feature-shots">
+      <img src="img/workbench.png" width="1060" height="860" loading="lazy"
+           alt="The UV-21 workbench in a browser: the emulated radio's screen and keys next to a model band of stations">
+    </div>
+  </article>
+
+  <article class="feature">
+    <div class="feature-text">
+      <h3>A bench that follows its own rules</h3>
+      <p>The radios live on a test bench run by one host and one job queue. The rules are code, not good intentions:
+        transmit only in the job's claimed ham channel, low power, signed modules and keyed images only,
+        and every test transmission carries its CW ident.</p>
+    </div>
+  </article>
+</section>
+
+<section class="radios">
+  <h2>The school of radios</h2>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Radio</th>
+        <th>Inside</th>
+        <th>How far along</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Baofeng UV-K6 / K61</td>
+        <td>Cortex-M0, BK4819-family RF chip</td>
+        <td><span class="tag yes">runs on a radio</span> SURF, sotto voice, apps over the air. Installs over the cable, even from Chrome.</td>
+      </tr>
+      <tr>
+        <td>TYT MD-UV380 / UV390 / RT3S</td>
+        <td>STM32F405, AT1846S, HR_C6000</td>
+        <td><span class="tag yes">runs on a radio</span> One multi-mode image: sotto over M17, DMR and C4FM.</td>
+      </tr>
+      <tr>
+        <td>Baofeng UV-21 Pro</td>
+        <td>AT32F421, BK4829</td>
+        <td><span class="tag yes">runs on a radio</span> Our own base in C, where SURF is the whole screen.</td>
+      </tr>
+      <tr>
+        <td>Baofeng UV-5R Mini</td>
+        <td>JieLi AC695N, BK4829</td>
+        <td><span class="tag yes">runs on a radio</span> RAM modules over the cable, Bluetooth, 13 cm TV.</td>
+      </tr>
+      <tr>
+        <td>Radtel RT-950 Pro</td>
+        <td>AT32F403A, two BK4829s</td>
+        <td><span class="tag sim">in the emulator</span> Two-chip SURF: one listens while the other sweeps.</td>
+      </tr>
+      <tr>
+        <td>Baofeng UV-32</td>
+        <td>FT32F072, BK4819 family</td>
+        <td><span class="tag soon">on the way</span> Backup path built and tested before the radio arrives.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="start card">
+  <h2>Jump in</h2>
+  <p>Grab everything, submodules included:</p>
+  <pre><code>git clone --recurse-submodules https://github.com/baitisj/blowfang</code></pre>
+  <p>No radio? Run the UV-21 Pro in your browser, then open <code>http://127.0.0.1:5057/</code>:</p>
+  <pre><code>python3 -m sim.uv21</code></pre>
+  <p>Got a UV-K6 and feeling brave? The
+    <a href="https://github.com/baitisj/blowfang/blob/main/docs/manual/install.md">install guide</a>
+    needs one script and the programming cable.</p>
+  <p>Made something with our parts? Found a dead end we missed?
+    <a href="https://github.com/baitisj/blowfang/issues">Tell us</a>. We'd love to see it.</p>
+</section>
+
+</main>
+
+<footer>
+  <p><img src="img/favicon.png" width="32" height="32" alt=""> BLOWFANG by
+    <a href="https://github.com/baitisj">baitisj</a> and contributors.
+    MIT, except the parts built on GPL-3 firmware
+    (<a href="https://github.com/baitisj/blowfang#licence">details</a>).</p>
+  <p class="small">Not affiliated with Baofeng, TYT, Radtel or JieLi. No fish were harmed. A few radios were.</p>
+</footer>
+
+<script src="surf.js"></script>
+</body>
+</html>

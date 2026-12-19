@@ -1,0 +1,68 @@
+# The website, https://baitisj.github.io/blowfang/: the static files in site/, no build step.
+# Runs only when site/ or this file changes. A pull request gets the link check alone; a push to
+# main (or "Run workflow") also deploys. Pages must be set to "GitHub Actions" once, in the
+# repository's Settings > Pages > Build and deployment > Source.
+name: Website
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - site/**
+      - .github/workflows/pages.yml
+  pull_request:
+    paths:
+      - site/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: every local link and image in site/ exists
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          root = pathlib.Path("site")
+          bad = []
+          for page in [*root.rglob("*.html"), *root.rglob("*.css")]:
+              text = page.read_text()
+              refs = re.findall(r'(?:src|href)="([^"#]+)"', text)
+              refs += re.findall(r'url\("([^"]+)"\)', text)
+              for ref in refs:
+                  if re.match(r"[a-z]+:", ref) or ref.startswith("//"):
+                      continue
+                  if not (page.parent / ref).exists():
+                      bad.append(f"{page}: {ref}")
+          print("\n".join(bad) or "all local links resolve")
+          sys.exit(1 if bad else 0)
+          PY
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

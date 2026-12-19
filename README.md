@@ -10,6 +10,9 @@ it, and everything is emulated and tested on a PC before it goes near a radio.
 git clone --recurse-submodules https://github.com/baitisj/blowfang
 ```
 
+**Website:** [baitisj.github.io/blowfang](https://baitisj.github.io/blowfang/), the short tour with the
+mascot (source in [`site/`](site/)).
+
 **Have a UV-K6 and want to run this?** Read [`docs/manual/install.md`](docs/manual/install.md):
 one script and the programming cable, no second radio. The same installer runs in Chrome or Edge
 with no Python: [`web/k6-installer/`](web/k6-installer/).
