@@ -1,12 +1,118 @@
 {
  "id": "mini-img15-198a5ad",
- "status": "running",
- "since": "2026-12-19T09:12:22Z",
+ "who": "mini",
+ "started": "2026-12-19T09:12:24Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-19T09:12:24Z",
+   "ended": "2026-12-19T09:12:25Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-19T09:12:25Z",
+   "ended": "2026-12-19T09:12:25Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.stage",
+   "started": "2026-12-19T09:12:25Z",
+   "ended": "2026-12-19T09:12:32Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.next",
+   "started": "2026-12-19T09:12:32Z",
+   "ended": "2026-12-19T09:16:22Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-19T09:16:22Z",
+   "ended": "2026-12-19T09:16:23Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-19T09:16:23Z",
+   "ended": "2026-12-19T09:16:23Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mini.system",
+   "started": "2026-12-19T09:16:23Z",
+   "ended": "2026-12-19T09:16:29Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mini.system",
+   "started": "2026-12-19T09:16:29Z",
+   "ended": "2026-12-19T09:17:27Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mini.system",
+   "started": "2026-12-19T09:17:27Z",
+   "ended": "2026-12-19T09:17:28Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "mini.system",
+   "started": "2026-12-19T09:17:28Z",
+   "ended": "2026-12-19T09:17:58Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "mini.system",
+   "started": "2026-12-19T09:17:58Z",
+   "ended": "2026-12-19T09:17:59Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "mini.system",
+   "started": "2026-12-19T09:17:59Z",
+   "ended": "2026-12-19T09:18:29Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "mini.system",
+   "started": "2026-12-19T09:18:29Z",
+   "ended": "2026-12-19T09:18:30Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-47d673cab67d",
+ "head": "47d673cab67dbeef4930c95d75deaa1844144efc",
+ "ended": "2026-12-19T09:18:30Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8047 mV (reading 740 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 740,
+   "n8": 185,
+   "mv": 8047
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "168db2b35c97b78255e0402eb33c58fd88d77548",
   "path": "jobs/mini-img15-198a5ad"
  },
  "runner_commit": "47d673cab67dbeef4930c95d75deaa1844144efc",
- "updated": "2026-12-19T09:12:22Z"
+ "updated": "2026-12-19T09:18:30Z"
 }

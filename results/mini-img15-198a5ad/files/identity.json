@@ -1,0 +1,37 @@
+[
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 14 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=088 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=1242858 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=730 mv=7938 cal=1 nor=C46015 pam=B4 icrc=8451",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-19T09:12:25Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 14 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=083 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=1250853 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=742 mv=8069 cal=1 nor=C46015 pam=B4 icrc=8451",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-19T09:12:33Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "this job's flash, ended by the radio's loader",
+  "evidence": "RESULT 0x00 in loader",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-19T09:16:22Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=086 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=15426 wd=1C mod=0 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=AE96",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-19T09:16:23Z",
+  "radio": "uv5rmini"
+ },
+ {
+  "how": "the BLOWFANG system image's report",
+  "evidence": "BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=142544 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=AE96",
+  "port": "/dev/ttyUSB4",
+  "at": "2026-12-19T09:18:30Z",
+  "radio": "uv5rmini"
+ }
+]

@@ -1,0 +1,201 @@
+REPORT (try 1): BFSY 14 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=088 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=1242858 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=730 mv=7938 cal=1 nor=C46015 pam=B4 icrc=8451
+{
+ "bat": "730",
+ "batt_mv": 7938,
+ "batt_n8": 182,
+ "batt_raw": 730,
+ "bop": "260",
+ "build": 14,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -106,
+ "hz": "440850000",
+ "icrc": "8451",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "088",
+ "mod": "5",
+ "mon": "0",
+ "ms": "1242858",
+ "mv": "7938",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+   module 09:12:25.372: ss wake why=stop s=381 bat=741 opens=0 clk=48000 regs=0 key=0ff
+MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+REPORT (try 1): BFSY 14 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=083 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=1250853 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=742 mv=8069 cal=1 nor=C46015 pam=B4 icrc=8451
+{
+ "bat": "742",
+ "batt_mv": 8069,
+ "batt_n8": 185,
+ "batt_raw": 742,
+ "bop": "260",
+ "build": 14,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -109,
+ "hz": "440850000",
+ "icrc": "8451",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "083",
+ "mod": "2",
+ "mon": "0",
+ "ms": "1250853",
+ "mv": "8069",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+RESTART (try 1): BFSY 14 restart: the update core is next
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=087 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=15019 wd=1C mod=0 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -107,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "087",
+ "mod": "0",
+ "mon": "0",
+ "ms": "15019",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=086 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=15426 wd=1C mod=0 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -107,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "086",
+ "mod": "0",
+ "mon": "0",
+ "ms": "15426",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+APPS 1=SURF 2=RAGTIME 3=SOTTO 4=PIGALARM 5=SETTINGS 6=SAVER 7=-
+module kept as app 5 SETTINGS: 1504 bytes
+APP KEPT 5 SETTINGS; apps: {1: 'SURF', 2: 'RAGTIME', 3: 'SOTTO', 4: 'PIGALARM', 5: 'SETTINGS', 6: 'SAVER', 7: '-'}
+module kept as app 4 PIGALARM: 12200 bytes
+APP KEPT 4 PIGALARM; apps: {1: 'SURF', 2: 'RAGTIME', 3: 'SOTTO', 4: 'PIGALARM', 5: 'SETTINGS', 6: 'SAVER', 7: '-'}
+APPS 1=SURF 2=RAGTIME 3=SOTTO 4=PIGALARM 5=SETTINGS 6=SAVER 7=-
+   running, serial 6B264B67
+MODULE RUNNING (0 lines of its own so far, 30.1 s): left running, "stop" ends it
+   module 09:17:58.499: settings lock=10 saver=30 unchanged
+MODULE END 00000000 (stopped; 1 lines of its own, 0.8 s)
+   running, serial 6B264B6D
+   module 09:17:59.800: nusimg syms n=9/9
+   module 09:18:01.106: pig start BLOWFANG PIG pa=1 baud=1200 fsk16=160
+   module 09:18:01.206: pig saver ms=30000
+   module 09:18:16.064: pig beat
+   module 09:18:28.311: pig tx q=01 r=0
+   module 09:18:28.411: pig16 keys=2 late=1
+MODULE RUNNING (6 lines of its own so far, 30.3 s): left running, "stop" ends it
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=142544 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=740 mv=8047 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "740",
+ "batt_mv": 8047,
+ "batt_n8": 185,
+ "batt_raw": 740,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -109,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "082",
+ "mod": "5",
+ "mon": "0",
+ "ms": "142544",
+ "mv": "8047",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
