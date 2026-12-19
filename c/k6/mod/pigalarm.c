@@ -591,8 +591,6 @@ static int ring_block(ring_t *r) {
   }
   if ((b & 1023u) == 0) (void)c->api->key_poll();   /* the watchdog's check-in (its 13 s rule:
                                                         ms and delay_us don't count) */
-  if (km_power_switch_off()) return r->cut = 1;     /* the knob turned off: let the radio power
-                                                        down (k6_mod.h; road test 2026-12-18) */
   if (!r->alarm) return 0;
   if (cable_word(c)) return r->cut = 1;   /* every block: the PC paces the word a byte per 50 ms */
   bl = (int)((b & 511u) < 384u);
@@ -701,7 +699,6 @@ static void alarm(pig_t *c, int kind) {
   p = dec(put(p, " ms="), api->ms() - t0);
   if (!r.cut) p = put(p, " bench");
   else if (c->serial) p = put(p, " serial");
-  else if (km_power_switch_off()) p = put(p, " power");
   say(c, p);
   c->alarm = 0, c->step = 0;
   c->k.n_rings++;
@@ -837,7 +834,6 @@ int k6_main(const k6_api_t *api) {
     api->say("pig: TIM1");
     return 0;
   }
-  if (km_power_switch_off()) return 0;   /* the knob is off: nothing to ring, the radio powers down */
   z = (uint8_t *)c;
   for (i = 0; i < sizeof *c; i++) z[i] = 0;
   c->api = api;

@@ -335,18 +335,6 @@ def test_ticks_watch_the_heartbeat(tmp_path):
 
 
 @need_clang
-def test_the_power_knob_ends_an_alarm(tmp_path):
-    """road test 2026-12-18: the knob turned off did nothing while the receiver ran (the K6 powers
-    down in software, once the running module leaves: k6_mod.h km_power_switch_off)"""
-    ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", power_off_s=6)
-    assert ret == 0, said
-    q = [l for l in said if l.startswith("pig quiet ALERT")]
-    assert len(q) == 1 and q[0].endswith(" power"), said
-    spk = board.spans("spk")
-    assert len(spk) == 1 and spk[0][1] < 6.2e6, spk
-
-
-@need_clang
 def test_the_screen_left_up_is_text(tmp_path):
     """road test 2026-12-18: the big lines kept on screen (PH_KEEP_SCREEN) came out garbled: lcd_wf's
     rows live in the work space the receiver takes back. The screen left up has no rows, the big
