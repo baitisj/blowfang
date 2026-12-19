@@ -229,7 +229,8 @@ int main(int argc, char **argv) {
                   0, h_poll, h_keys, h_speaker, h_lines, h_fill, h_px_begin, h_px_put, h_px_end, h_hop,
                   h_tx_on, h_tx_off, h_tx_pa_max, h_batt, 0,   /* bt: no Bluetooth on the PC */
                   0, 0, h_say,                /* enc, bus_retime: not on the PC; say_q = say */
-                  0};                         /* app_data: no store on the PC */
+                  0,                          /* app_data: no store on the PC */
+                  0};                         /* setting: no preferences on the PC */
   int ret;
   for (int i = 1; i < argc; i++) {
     const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";

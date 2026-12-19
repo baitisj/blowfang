@@ -27,85 +27,83 @@ K6_MODULE_NAME("SETTINGS");
 #include "k6ui.h"
 
 #define IDLE_MS 120000u
+#include "../../common/prefs_menu.h"
 
 /* the backlight's delays (the core's hal::light::SECS) and how they read on the screen */
 static const uint8_t SECS[KM_LIGHT_MAX + 1] = {0, 5, 10, 15, 20, 30, 60, 120};
+static const uint8_t CODES[KM_LIGHT_MAX + 1] = {0, 1, 2, 3, 4, 5, 6, 7};
 static const char SHOW[KM_LIGHT_MAX + 1][6] = {"NEVER", "5 S",  "10 S", "15 S",
                                                "20 S",  "30 S", "1 MIN", "2 MIN"};
 
-/* the auto-lock's choices, s (0 off), and how they read */
-#define NLOCK 6
-static const uint8_t LOCKS[NLOCK] = {0, 5, 10, 15, 30, 60};
-
-static void draw(ui_t *u, int row, int v, int lk) {
+/* the menu is the shared core (c/common/prefs_menu.h, the Mini's SETTINGS too); this draws it:
+   row 0 the light (its own words for the delays), row 1 the auto-lock (the core's) */
+static void draw(ui_t *u, const pm_t *m) {
   char l[24];
-  ui_put(ui_put(ui_put(l, row ? "  " : "> "), "LIGHT OFF: "), SHOW[v]);
+  int lk = m->at[1], v = m->at[0];
+  ui_put(ui_put(ui_put(l, m->row ? "  " : "> "), "LIGHT OFF: "), SHOW[v]);
   ui_text(u, 1, l);
   if (lk >= 0) {
-    char *p = ui_put(ui_put(l, row ? "> " : "  "), "AUTO LOCK: ");
-    if (LOCKS[lk])
-      ui_put(ui_dec(p, LOCKS[lk], 1), " S");
-    else
-      ui_put(p, "OFF");
+    pm_value(ui_put(ui_put(l, m->row ? "> " : "  "), "AUTO LOCK: "), m, 1);
     ui_text(u, 2, l);
   }
-  ui_text(u, 3, row ? (LOCKS[lk] ? "  NO KEY: KEYS LOCK" : "  HOLD * 3 S TO LOCK")
-                    : (v ? "  AFTER NO KEY OR MSG" : "  ALWAYS ON"));
+  ui_text(u, 3, m->row ? (PM_LOCK_S[lk] ? "  NO KEY: KEYS LOCK" : "  HOLD * 3 S TO LOCK")
+                       : (v ? "  AFTER NO KEY OR MSG" : "  ALWAYS ON"));
 }
 
 int k6_main(const k6_api_t *api) {
   ui_t u;
+  pm_t m;
+  pm_row_t rows[2];
   char l[56], *p;
-  int v, v0, lk, lk0, s, k, r, row = 0;
+  int v, k, r, ch;
   uint32_t t;
   if (api->abi != 1 || api->level < 10) return -3;
-  v = v0 = api->setting(KM_SET_LIGHT, -1, 0);
-  if (v < 0 || v > KM_LIGHT_MAX) v = v0 = 2;
-  /* the auto-lock: level 18 on; a value not in the list shows as the nearest above */
-  lk = -1;
-  s = api->level >= 18 ? api->setting(KM_SET_LOCK, -1, 0) : -1;
-  if (s >= 0)
-    for (lk = 0; lk < NLOCK - 1 && LOCKS[lk] < s;) lk++;
-  lk0 = lk;
+  /* the rows, field by field (a position-independent module keeps no table of addresses) */
+  rows[0].id = KM_SET_LIGHT;
+  rows[0].n = KM_LIGHT_MAX + 1;
+  rows[0].vals = CODES;
+  rows[0].show = SECS;
+  rows[0].label = "LIGHT OFF";
+  rows[0].unit = " S";
+  rows[0].zero = "NEVER";
+  rows[1].id = KM_SET_LOCK;
+  rows[1].n = sizeof PM_LOCK_S;
+  rows[1].vals = PM_LOCK_S;
+  rows[1].show = 0;
+  rows[1].label = "AUTO LOCK";
+  rows[1].unit = " S";
+  rows[1].zero = "OFF";
+  /* the auto-lock only from level 18 (an older image doesn't know the id) */
+  pm_open(&m, rows, api->level >= 18 ? 2 : 1, api->setting);
+  if (m.at[0] < 0) m.at[0] = m.was[0] = 2;  /* a light the core won't read: its default */
+  if (api->level < 18) m.at[1] = m.was[1] = -1;
   ui_begin(&u, api, "SETTINGS", "");
-  ui_text(&u, 4, lk >= 0 ? "UP/DOWN  MENU: NEXT" : "UP/DOWN: CHANGE");
+  ui_text(&u, 4, m.at[1] >= 0 ? "UP/DOWN  MENU: NEXT" : "UP/DOWN: CHANGE");
   ui_text(&u, 5, "EXIT: SAVE + BACK");
-  draw(&u, row, v, lk);
+  draw(&u, &m);
   ui_now(&u);
   ui_release(&u);  /* the key that started it */
   t = api->ms();
   while (u.on && api->ms() - t < IDLE_MS) {
     k = ui_key(&u);
     if (k == 'X') break;
-    if (k == 'M' && lk >= 0) {
-      row ^= 1;
-      draw(&u, row, v, lk);
-    }
-    if ((k == 'U' || k == 'D') && row) {
-      lk = k == 'U' ? (lk == NLOCK - 1 ? 0 : lk + 1) : (lk == 0 ? NLOCK - 1 : lk - 1);
-      api->setting(KM_SET_LOCK, LOCKS[lk], 0);  /* at once: the next idle stretch uses it */
-      draw(&u, row, v, lk);
-    } else if (k == 'U' || k == 'D') {
-      v = k == 'U' ? (v == KM_LIGHT_MAX ? 0 : v + 1) : (v == 0 ? KM_LIGHT_MAX : v - 1);
-      api->setting(KM_SET_LIGHT, v, 0);  /* at once: the light goes out after the new delay */
-      draw(&u, row, v, lk);
-    }
+    if (pm_key(&m, k, api->setting)) draw(&u, &m);  /* a new value works at once */
     if (k) t = api->ms();
     ui_flush(&u, 50);
     api->delay_us(10000);
   }
   /* one save writes the whole record, with both values already set */
-  r = v;
-  if (v != v0 || lk != lk0)
-    r = api->setting(lk != lk0 ? KM_SET_LOCK : KM_SET_LIGHT, lk != lk0 ? LOCKS[lk] : v, 1) < 0 ? -1 : v;
+  v = m.at[0];
+  ch = pm_changed(&m);
+  r = ch ? (pm_save(&m, api->setting) < 0 ? -1 : v) : v;
   p = ui_dec(ui_put(l, "settings light="), (uint32_t)v, 1);
   p = ui_dec(ui_put(p, " secs="), SECS[v], 1);
-  if (lk >= 0) p = ui_dec(ui_put(p, " lock="), LOCKS[lk], 1);
-  ui_put(p, v == v0 && lk == lk0 ? " unchanged" : r < 0 ? " save refused" : " saved");
+  if (m.at[1] >= 0) p = ui_dec(ui_put(p, " lock="), PM_LOCK_S[m.at[1]], 1);
+  ui_put(p, !ch ? " unchanged" : r < 0 ? " save refused" : " saved");
   api->say(l);
   if (u.on) {
     ui_text(&u, 4, "");
-    ui_text(&u, 5, v == v0 && lk == lk0 ? "UNCHANGED" : r < 0 ? "NOT SAVED" : "SAVED");
+    ui_text(&u, 5, !ch ? "UNCHANGED" : r < 0 ? "NOT SAVED" : "SAVED");
     ui_now(&u);
     api->delay_us(600000);
   }

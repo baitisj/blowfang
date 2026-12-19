@@ -527,6 +527,31 @@ by `BFMA` and from the launcher, stops one with MENU held, and wipes one; `--nor
 megabyte that is neither blank nor the store's. The core's harness runs stamp 5 at power-on,
 after a `BOOTING` record, and with EXIT held.
 
+### Image 14: the preferences, the auto-lock and the screensaver's start
+
+Asked by Jeff on 2026-12-19 ("Let's get our new base image into the Mini, too": the K6's level
+18 base; "Does the Mini also need a preferences module built?"). One preferences table for every
+radio (`c/common/prefs.h`): the Mini keeps two, the keypad's auto-lock (seconds with no key
+before it locks again, 0 off or 5-120, default 10) and the screensaver (minutes with no key nor
+cable word before the image starts the app named SAVER from the settings flash, 0 off or 1-60,
+default 10). They live in four bytes in slot 0's second sector of the settings flash (`store.c`
+`store_prefs`: seconds, minutes, "PF"; a store claims the megabyte first, as an app does), read
+at every start. Holding * 3 s still toggles the lock whatever the setting says.
+
+Modules reach them through module level 8's `setting(id, value, save)` (`mod/mini_mod.h`), the
+K6's call: -1 reads, 0 or more sets at once, save stores both (8 stores a power-on at most). The
+SETTINGS app (`mod/settings.c`, built `--level 8`, kept in the launcher) is the shared menu
+(`c/common/prefs_menu.h`, the K6's SETTINGS uses it too) on the Mini's four lines: the chosen
+row, its value, MENU NEXT, EXIT SAVE.
+
+**Room.** Image 13 left 132 B in the trial place. The image's own C is now built `-Oz` (screens,
+cable words, store, keys, setup, and `bt.c`'s shim around JieLi's controller, whose `bt_run`
+alone drops 1,159 B with its helpers kept out of line); the encoder and the cable's receive
+path stay `-Os`. Image 14 is 178,712 of 179,740 B.
+
+The simulator's `--settings` run takes the app through UP, MENU, DOWN and EXIT and checks the
+record in the flash model.
+
 ### Image 13: the shared module checks and the permanent watchdog
 
 Asked by Jeff on 2026-12-17 ("a Mini flash with a SPI module and module selector using MENU,

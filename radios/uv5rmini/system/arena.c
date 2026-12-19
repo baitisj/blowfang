@@ -509,6 +509,7 @@ const mm_api_t mm_image_api = {
     .bus_retime = api_bus_retime,
     .say_q = api_say_q,
     .app_data = api_app_data,
+    .setting = sys_setting,
 };
 
 /* ---- the lines it says ---- */
