@@ -99,6 +99,12 @@ K6_MODULE_NAME(PIG_ALARM_NAME);
 #ifndef PIG_BEAT_ALARM_MS
 #define PIG_BEAT_ALARM_MS 720000u  /* no heartbeat this long: the HEARTBEAT? alarm */
 #endif
+#ifndef PIG_BATT_EMPTY_MV
+#define PIG_BATT_EMPTY_MV 6800u    /* the K6's own 2S pack: the bar's empty end (3.4 V a cell) */
+#endif
+#ifndef PIG_BATT_FULL_MV
+#define PIG_BATT_FULL_MV 8300u     /* and its full end (4.15 V a cell) */
+#endif
 #ifndef PIG_RING_NOBEAT
 #define PIG_RING_NOBEAT "P|W_W"
 #endif
@@ -130,6 +136,12 @@ K6_MODULE_NAME(PIG_ALARM_NAME);
 #define U1_RDR 0x40013824u
 #define U1_RXNE (1u << 5)           /* ISR's received byte, and CR1's RXNEIE (the same bit) */
 #define U1_ORE (1u << 3)
+/* ADC1 (Aura's hal/adc.rs: calibrated and enabled at boot, one conversion at a time); the
+   battery's divider on channel 1 (PA1, device/radio.rs BATT_ADC_CHANNEL) */
+#define ADC_ISR 0x40012400u
+#define ADC_CR 0x40012408u
+#define ADC_CHSELR 0x40012428u
+#define ADC_DR 0x40012440u
 #define GPIOB_IDR 0x48000410u
 #define GPIOB_ODR 0x48000414u
 #define GPIOB_BSRR 0x48000418u
@@ -183,13 +195,17 @@ typedef struct {
   pk_t k;                           /* the keep area's copy (back to the receiver at the end) */
   uint8_t in[ML_LEN];
   uint8_t alarm, step, k_last, redraw, copies, back, snr;
+  uint8_t shown;                    /* 1: this call drew the screen (its big lines are in big[]) */
   uint32_t t_hold, t_step;
   uint8_t heard_word;               /* the cable's text so far that matches PIG_QUIET_WORD */
   uint8_t serial;                   /* 1: the last alarm was silenced from the cable */
   int peak;
   char big[2][BIG_COLS + 1];        /* the screen's two big lines */
   char small[22];                   /* its small line 1 */
-  char ln[64];
+  union {
+    char ln[64];                    /* the log and text lines' buffer, or */
+    uint16_t gl[3 * KM_GLYPH_COLS]; /* the battery icon's glyphs, from bottom() to its lcd_flush */
+  };
   uint8_t bm[BM_BYTES];             /* lcd_wf's bitmap: the big lines */
 } pig_t;
 
@@ -350,20 +366,72 @@ static void big_line(uint8_t *bm, int y0, const char *s) {
   }
 }
 
-static void screen(pig_t *c) {
+/* the K6's own battery in mV: one conversion of ADC channel 1 as Aura's poll_battery makes it,
+   the core's channel choice put back after. Aura's default calibration: a raw 2,537 is 7.60 V
+   (flash_map.rs battery_cal_raw), so mV = raw x 7600 / 2537 = raw x 49,082 / 16,384 */
+static uint32_t batt_mv(void) {
+  uint32_t ch = rd(ADC_CHSELR), raw, i;
+  wr(ADC_CHSELR, 1u << 1);
+  wr(ADC_CR, rd(ADC_CR) | (1u << 2));       /* ADSTART */
+  for (i = 0; !(rd(ADC_ISR) & (1u << 2)) && i < 20000u; i++) {   /* EOC: about 20 us */
+  }
+  raw = rd(ADC_DR) & 0xFFFu;
+  wr(ADC_CHSELR, ch);
+  return (raw * 49082u) >> 14;
+}
+
+/* the bottom line, with the K6's battery as a little battery icon in the lower right (Jeff,
+   2026-12-18: "a little battery icon bar graph", then "a positive battery terminal knob at the
+   right side"). The core's lcd_bar box always runs to x 126 with no room for a knob, so the icon
+   is three of the module's glyphs (level 9) in cells 18-20, x 108-125: an outline 16 pixels
+   wide and 8 high (the bar's rows), 12 columns of fill inside it and a 2 x 4 knob. The glyphs
+   live in this work space, which the receiver takes back once this returns; that is safe while
+   the receiver draws nothing over a kept screen (PH_KEEP_SCREEN) and rewrites line 5 (no glyph
+   bytes in its text) before its own next lcd_flush, and every lcd_flush here comes after
+   bottom() has pointed the firmware at this call's glyphs. Before level 9: no icon */
+static void bottom(pig_t *c) {
   const k6_api_t *api = c->api;
+  uint32_t mv = batt_mv(), i;
+  mv = mv < PIG_BATT_EMPTY_MV ? 0 : mv - PIG_BATT_EMPTY_MV;
+  for (i = 0; i < 16u; i++) c->gl[i] = 0x102u;   /* bit r: row y - 8 + r; the outline rows 1 and 8 */
+  c->gl[0] = c->gl[15] = 0x1FEu;                   /* its ends */
+  c->gl[16] = c->gl[17] = 0x078u;                  /* the knob, rows 3-6 */
+  for (i = 2; i < 14u && mv >= (i - 1u) * ((PIG_BATT_FULL_MV - PIG_BATT_EMPTY_MV) / 12u); i++)
+    c->gl[i] = 0x17Au;                             /* the fill, rows 3-6, a twelfth a column */
+  api->lcd_glyphs(c->gl, 3);
+  api->lcd_text(5, !c->alarm ? "HOLD *, THEN EXIT \x80\x81\x82"
+                   : c->step ? "NOW HOLD # FOR 3S \x80\x81\x82" : "HOLD *3S THEN #3S \x80\x81\x82");
+}
+
+/* the top line (the counts in decimal, always in view: Jeff, 2026-12-15, a field test's tally
+   must be readable off the screen afterwards), the small line and the bottom line */
+static void lines(pig_t *c) {
   char *p;
-  unsigned i;
   c->redraw = 0;
-  if (api->level < 6) return;
   c->k.drawn = 1;
-  /* the top line: the counts in decimal, always in view (Jeff, 2026-12-15: a field test's tally
-     must be readable off the screen afterwards) */
   p = dec(put(c->ln, "PIG RX "), c->k.n_rx);
   p = dec(put(p, "  RINGS "), c->k.n_rings);
   *p = 0;
-  api->lcd_text(0, c->ln);
-  api->lcd_text(1, c->small);
+  c->api->lcd_text(0, c->ln);
+  c->api->lcd_text(1, c->small);
+  bottom(c);
+}
+
+/* an ordinary heartbeat: the counts, the small line and the battery again; the big lines the
+   last packet left (text lines 2-3, leave_screen) stay as they are */
+static void status(pig_t *c) {
+  if (c->api->level < 9) return;
+  c->api->lcd_wf(0, 0, 0);
+  lines(c);
+  c->api->lcd_flush();
+}
+
+static void screen(pig_t *c) {
+  const k6_api_t *api = c->api;
+  unsigned i;
+  if (api->level < 9) return;
+  c->shown = 1;
+  lines(c);
   for (i = 0; i < BM_BYTES; i++) c->bm[i] = 0;
   big_line(c->bm, 0, c->big[0]);
   big_line(c->bm, 15, c->big[1]);
@@ -377,8 +445,21 @@ static void screen(pig_t *c) {
     }
   }
   api->lcd_wf(c->bm, KM_WF_ROWS, 0);
-  api->lcd_text(5, !c->alarm ? (PIG_STAY ? "MENU TWICE: MODULES" : "HOLD A KEY: END") : c->step ? "NOW HOLD # FOR 3S" : "HOLD * 3S, THEN # 3S");
   api->lcd_flush();
+}
+
+/* the screen left up for the receiver (PH_KEEP_SCREEN): lcd_wf's rows live in this work space,
+   which the receiver's buffers take back once this returns, and the firmware keeps drawing them
+   from there (road test 2026-12-18: the big lines came out garbled), so the rows go and the big
+   lines stay as text lines */
+static void leave_screen(pig_t *c) {
+  const k6_api_t *api = c->api;
+  if (api->level < 9) return;
+  api->lcd_text(2, c->big[0]);
+  api->lcd_text(3, c->big[1]);
+  api->lcd_text(4, "");
+  status(c);                          /* no rows; the bottom line again (its glyphs share ln, which
+                                         the log lines since took) */
 }
 
 /* what a packet (c->in, its kind) puts on the screen */
@@ -746,11 +827,11 @@ int k6_main(const k6_api_t *api) {
   pig_t *c = (pig_t *)(((uint32_t)work + 3u) & ~3u);
   int kind;
   if (room < sizeof *c + 4u) {
-    api->say("pig: work space too small");
+    api->say("pig: no room");
     return 0;
   }
   if (rd(TIM_CR1) & 1) {
-    api->say("pig: TIM1 busy");
+    api->say("pig: TIM1");
     return 0;
   }
   z = (uint8_t *)c;
@@ -771,11 +852,12 @@ int k6_main(const k6_api_t *api) {
       screen(c);
       ring_once(c, kind);
     } else if (c->redraw) {
-      screen(c);
+      status(c);                    /* an ordinary heartbeat: the big lines kept */
     }
   }
   if (h) {
-    if (c->k.drawn) h->flags |= PH_KEEP_SCREEN;   /* this screen stays up till the next packet */
+    if (c->shown) leave_screen(c);  /* drawn this call: its big lines as text, no rows */
+    if (c->k.drawn) h->flags |= PH_KEEP_SCREEN;   /* the screen stays up till the next packet */
     copy(ph_keep(h), (const uint8_t *)&c->k, sizeof c->k);
   }
   return 0;
