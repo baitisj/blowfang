@@ -221,7 +221,8 @@ static u32 ptt_read(void)
  * gesture are dropped until all are up */
 #define KEY_STAR 0x30u
 static keylock_t klock;
-static u8 klock_said;              /* the flip still to be said on the cable */
+static u8 klock_said;              /* the flip still to show: 1 also said on the cable, 2 the
+                                      auto-lock's, shown only (no line in a bench job's talk) */
 
 static u32 key_scan(void)
 {
@@ -229,7 +230,7 @@ static u32 key_scan(void)
     unsigned b = keylock_poll(&klock, tick_ms(), k == KEY_STAR, k != KEY_NONE && k != KEY_STAR);
 
     if (b & KEYLOCK_FLIP)
-        klock_said = 1;
+        klock_said = b & KEYLOCK_AUTO ? 2 : 1;
     return b & KEYLOCK_DROP ? KEY_NONE : k;
 }
 
@@ -690,6 +691,7 @@ static void cable_rx(void *buf, u32 len)
     const u8 *b = buf;
 
     t_idle = tick_ms();                      /* the cable is busy: no saver under a bench job */
+    klock.seen = t_idle;                     /* nor an auto-lock */
     arena_rx(b, len);                        /* the module lines ("BFM..."), whole lines only */
     for (u32 i = 0; i + 4u <= len; i++) {
         if (b[i] != 'B' || b[i + 1] != 'F')
@@ -1005,9 +1007,11 @@ int main(void)
             if (klock_said) {
                 char ln[28];
 
-                klock_said = 0;              /* "locked" is the tail of "unlocked" */
-                *put_str(put_str(ln, SYS_PFX "keylock "), &"unlocked"[keylock_locked(&klock) ? 2 : 0]) = 0;
-                sys_say(ln);
+                if (klock_said == 1) {       /* "locked" is the tail of "unlocked" */
+                    *put_str(put_str(ln, SYS_PFX "keylock "), &"unlocked"[keylock_locked(&klock) ? 2 : 0]) = 0;
+                    sys_say(ln);
+                }
+                klock_said = 0;
                 screen();
                 t_draw = now;
             }
