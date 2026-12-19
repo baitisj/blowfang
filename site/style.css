@@ -596,6 +596,9 @@ footer .small {
   max-width: 1080px;
   margin: 0 auto;
   padding: 1rem 1.25rem 0;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
 }
 
 .topnav a {
@@ -755,4 +758,231 @@ kbd {
 
 .pig-page section {
   margin: 2.5rem 0;
+}
+
+/* ---- courses: site/_build/courses.py renders docs/*-course/ into these pages ---- */
+
+.course-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+  padding: 0.8rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: rgba(2, 23, 38, 0.7);
+  font-size: 0.95rem;
+}
+
+.course-nav a {
+  text-decoration: none;
+}
+
+.course-nav a[aria-current="page"] {
+  color: var(--fish-2);
+}
+
+.course-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--round);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--fish) !important;
+}
+
+.course-name {
+  color: var(--muted) !important;
+}
+
+.course-main {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2rem;
+}
+
+.course-toc {
+  margin: 0 0 1rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 0.95rem;
+}
+
+.course-toc summary {
+  cursor: pointer;
+  color: var(--foam);
+}
+
+.course-toc ol {
+  margin: 0.5rem 0 0.3rem;
+  padding-left: 1.4rem;
+}
+
+.course-toc a[aria-current="page"] {
+  color: var(--fish-2);
+  font-weight: 700;
+}
+
+/* the chapter itself: a light page, like a textbook's, so the figures sit on white */
+.course-page {
+  background: #f8fbfd;
+  color: #1d2b36;
+  border-radius: var(--radius);
+  padding: clamp(1.2rem, 4vw, 2.6rem);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.course-page h1,
+.course-page h2,
+.course-page h3 {
+  color: #0b3a5a;
+}
+
+.course-page h1 {
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  margin: 0 0 0.6em;
+}
+
+.course-page h2 {
+  font-size: 1.45rem;
+  margin: 1.6em 0 0.5em;
+}
+
+.course-page a {
+  color: #0b6fa8;
+}
+
+.course-page a:hover {
+  color: #c05a12;
+}
+
+.course-page img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1rem auto;
+  border-radius: 8px;
+  border: 1px solid #d7e2ea;
+  background: #fff;
+}
+
+.course-page code {
+  background: #e6eef4;
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+}
+
+.course-page pre {
+  background: #0d2233;
+  color: #d9eefc;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+
+.course-page pre code {
+  background: none;
+  padding: 0;
+}
+
+.course-page table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+  font-size: 0.95rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.course-page th,
+.course-page td {
+  border: 1px solid #d7e2ea;
+  padding: 0.35rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.course-page th {
+  background: #e6eef4;
+}
+
+.course-page details {
+  margin: 1.2rem 0;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  background: #fff4e3;
+  border: 1px solid #f2d3a3;
+}
+
+.course-page details summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #9a4a0c;
+}
+
+.course-page audio {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0.3rem 0 0.6rem;
+}
+
+.course-page em:only-child {
+  color: #4b5c69;
+}
+
+.course-foot {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 0 1rem 2.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.course-list h1 {
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  margin: 0.4rem 0 0.4em;
+}
+
+.course-cards {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.course-card {
+  padding: 1.1rem 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.course-card a {
+  text-decoration: none;
+}
+
+.course-card h2 {
+  font-size: 1.35rem;
+  margin: 0 0 0.2em;
+  color: var(--wave);
+}
+
+.course-card a:hover h2 {
+  color: var(--fish-2);
+}
+
+.course-card p {
+  margin: 0.2rem 0 0;
+}
+
+.course-tag {
+  color: var(--fish-2);
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
 }

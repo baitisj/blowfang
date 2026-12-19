@@ -17,10 +17,13 @@ mascot (source in [`site/`](site/)).
 one script and the programming cable, no second radio. The same installer runs in Chrome or Edge
 with no Python: [`web/k6-installer/`](web/k6-installer/).
 
-**Want to learn how it works?** [Television on a handheld radio](docs/fstv-course/) is a course
-for high-school students and casual learners: how analog fast-scan TV (FSTV) and digital amateur
-TV (DATV) work, from pixels and sync pulses to OFDM and error correction, and how both were fitted
-into the UV-5R Mini's Bluetooth chip. Every figure comes from the bench's own code.
+**Want to learn how it works?** Our [courses](https://baitisj.github.io/blowfang/courses/) are
+written for high-school students and casual learners, as web pages built from `docs/*-course/`:
+[Television on a handheld radio](docs/fstv-course/) (analog FSTV and digital DATV, from pixels and
+sync pulses to OFDM, fitted into the UV-5R Mini's Bluetooth chip),
+[Single sideband from a radio that can't](docs/ssb-course/) (polar SSB and FT8 from the Mini's FM
+chip) and [Listening for a whisper](docs/signal-course/) (signal detection, and why the K6 never
+read ACARS). Every figure comes from the bench's own code.
 
 ## Radios
 
@@ -171,8 +174,9 @@ branch (`tools/bench_inbox.py`). The ADALM-Pluto SDR is the standard test transm
 - `tests/`: host and emulated tests; `tests/data/k6/air/` holds on-air logs replayed in CI
 - `docs/`: design notes and bench results, one per subsystem (`docs/k6-*.md`, `docs/uv380-*.md`,
   `docs/rt950-*.md`, `docs/uv21-*.md`); `docs/img/` their pictures
-- `docs/fstv-course/`: the FSTV and DATV course (chapters, glossary, and the script that draws its
-  figures)
+- `docs/fstv-course/`, `docs/ssb-course/`, `docs/signal-course/`: the courses (chapters,
+  glossary, and the script that draws each one's figures), built into the website's pages by
+  `site/_build/courses.py`
 - `docs/manual/`: manuals for using things on the radio: `install.md`, the instruction book for
   putting blowfang on your own K6 over the programming cable; `midi-player.md`, the MIDI player
 
