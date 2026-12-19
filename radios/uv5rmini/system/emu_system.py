@@ -1312,12 +1312,18 @@ def main():
                 script += [(send("BFMA 1"), "BFSY 14 app 1 HELLO", None), (None, "BFSY 14 mod run 000002BC", None)]
                 script += [(None, w, None) for w in hello_says]
                 script += [(None, "BFSY 14 mod end 00005AFE", None), (None, report(0xFF, 0), None)]
+            t_ap = [0]
             script += [(send("BFMA 5"), "BFSY 14 app 5 no -10", None),
                        (send("BFMA 2"), "BFSY 14 app 2 APPDATA", None),
                        (None, "BFSY 14 mod run 000002BD", None),
                        (None, appd_says, None),
                        (send("BFMX"), f"BFSY 14 mod end {len(data):08X}", None),
                        (None, report(0xFF, 0), None),
+                       # image 14: no key for 10 s (the HELLO run) has auto-locked the keypad, without
+                       # a line on the cable; STAR held 3 s unlocks it, said, and a second with all
+                       # keys up lets the next press through
+                       (lambda: mem.keys.add((3, 0)), "BFSY 14 keylock unlocked", None),
+                       (lambda: (mem.keys.clear(), t_ap.__setitem__(0, clock.ms())), lambda: clock.ms() - t_ap[0] >= 1000, None),
                        # MENU held a second: the launcher (0 ARENA, 1 HELLO, 2 APPDATA, the first app chosen)
                        (press((0, 3)), report(0x03, 0), None),
                        (None, report(0x03, 0), "launcher"),
