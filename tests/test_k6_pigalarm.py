@@ -23,6 +23,8 @@ version 2 (PR 573): an over's copies in one call, the keep area held between cal
     API call other than ms, ticks, delay_us and clock_get (docs/watchdog.md);
   - the alarm's code and its work space fit what pig16alrx.c leaves of the 16,688-byte block
     (after ph_t and the keep area);
+  - run on its own (MENU 22) it plays the sound tour: every call and kind's ring, each name on
+    the screen, round and round until EXIT, with the flashlight dark;
   - nothing is ever transmitted.
 SPDX-License-Identifier: MIT"""
 import os
@@ -377,3 +379,52 @@ def test_a_level_17_image_refuses_it(tmp_path):
     (pig16hook.h ph_check) and nothing rings; slot 25 keeps PR 578's level 17 alarm until the flash"""
     ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", level=17)
     assert ret < 0 and not any(l.startswith("pig ") for l in said), (ret, said)
+
+
+TOUR = [
+    ("WHEEK", "GUINEA PIG CALL"),
+    ("LONG WHEEK", "GUINEA PIG CALL"),
+    ("CHUT", "ALL CLEAR CHIRP"),
+    ("PING", "NO HEARTBEAT YET"),
+    ("PURR", "HEARTBEAT OK"),
+    ("TOO COLD", "ALERT RING"),
+    ("SENSOR", "FAULT RING"),
+    ("TEST", "TEST RING"),
+    ("TEMP OK", "CLEAR, LINK OK RING"),
+    ("BT LINK", "LOST RING"),
+    ("NO BEAT", "HEARTBEAT? RING"),
+    ("BATTERY", "BATT LOW RING"),
+]
+
+
+def on_its_own(exit_at, count):
+    """pigalarm.c run on its own (MENU 22, no hand-off block), EXIT held from exit_at (s) for 1 s"""
+    lcd, core, tx, calls = {}, {"mv": MV}, {}, []
+    code = k6mod.build(SRC)
+    ret, said, _, _ = run_k6({}, src=SRC, code=code, level=18, spare=12_288, scratch_at=0x10000,
+                             keypad=[(int(exit_at * 1e6), int((exit_at + 1) * 1e6), "X")], tx=tx, led=[],
+                             lcd=lcd, count=count, calls=calls, cable={"rx": []}, core=core, settings={})
+    assert "log" not in tx                          # never keyed
+    return ret, said, lcd, core, calls
+
+
+@need_clang
+def test_on_its_own_it_plays_every_sound_until_exit():
+    """Jeff 2026-12-18: started by hand it loops through all the alarm's sounds, each name on the
+    screen, until EXIT; the flashlight stays dark and the player opens and closes once"""
+    ret, said, lcd, core, calls = on_its_own(40, 8_000_000_000)
+    assert ret == 0 and said[0] == "pig tour" and said[-1] == "pig tour end", said
+    shown = [(f["text"][2].strip(), f["text"][1], f["text"][4]) for f in lcd["frames"]]
+    n = len(TOUR)
+    want = [(big, small, f"{i + 1} OF {n}") for i, (big, small) in enumerate(TOUR)]
+    assert shown[:n] == want, shown
+    assert shown[n] == want[0], shown               # round again
+    assert all(f["big"] == 1 << 2 and f["text"][0] == "PIG ALARM SOUNDS" for f in lcd["frames"])
+    assert all(f["text"][5] == "HOLD *, THEN EXIT \x80\x81\x82" for f in lcd["frames"])
+    spk = [e[0] for e in core["spk"] if e[0] != "play"]
+    assert spk == ["open", "close"], spk
+    assert core["spk"][-1][1] < 41.5e6              # stopped within a sound's block of EXIT
+    assert not core.get("lamp_log"), core.get("lamp_log")
+    dog = [us for name, us in calls if name not in NOT_DOG]
+    gaps = [b - a for a, b in zip(dog, dog[1:] + [calls[-1][1]])]
+    assert max(gaps) < DOG_S * 1e6 / 2, max(gaps) / 1e6     # the watchdog is fed

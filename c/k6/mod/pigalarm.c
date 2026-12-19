@@ -161,6 +161,7 @@ typedef struct {
   uint32_t t_hold, t_step;
   uint8_t heard_word;               /* the cable's text so far that matches PIG_QUIET_WORD */
   uint8_t serial;                   /* 1: the last alarm was silenced from the cable */
+  uint8_t touring;                  /* 1: the sound tour (its own top line) */
   int peak;
   char big[2][BIG_COLS + 1];        /* the big line and the temperature's */
   char small[22];                   /* its small line 1 */
@@ -299,8 +300,12 @@ static void lines(pig_t *c) {
   char *p;
   c->redraw = 0;
   c->k.drawn = 1;
-  p = dec(c, put(c->ln, "PIG RX "), c->k.n_rx);
-  p = dec(c, put(p, "  RINGS "), c->k.n_rings);
+  if (c->touring) {
+    p = put(c->ln, "PIG ALARM SOUNDS");
+  } else {
+    p = dec(c, put(c->ln, "PIG RX "), c->k.n_rx);
+    p = dec(c, put(p, "  RINGS "), c->k.n_rings);
+  }
   *p = 0;
   c->api->lcd_text(0, c->ln);
   c->api->lcd_text(1, c->small);
@@ -386,6 +391,7 @@ typedef struct {
   pig_t *c;
   uint32_t blk;                     /* blocks (ms) since the ring began */
   int lit, bl, alarm, cut, stale, one;   /* one: a single 100 ms flash, not the strobe (a ping) */
+  int tour;                         /* the sound tour: no lamps, EXIT stops it */
 } ring_t;
 
 /* once a block: the strobe; in an alarm also the backlight, the receiver (every 4th block, with
@@ -394,6 +400,7 @@ static int ring_block(ring_t *r) {
   pig_t *c = r->c;
   uint32_t b = r->blk++;
   int lit = r->one ? (int)(b < 100u) : (int)((b & (2u * PIG_STROBE_MS - 1u)) < PIG_STROBE_MS), bl;
+  if (r->tour) return (b & 7u) == 1 && c->api->key_held(0) == 'X' ? r->cut = 1 : r->cut;
   if (lit != r->lit) c->api->lamp(KM_LAMP_FLASH, r->lit = lit);
   if (!r->alarm) return 0;
   if (cable_word(c)) return r->cut = 1;   /* every block: the PC paces the word a byte per 50 ms */
@@ -452,6 +459,7 @@ static void ring_calls(ring_t *r, const char *s) {
 
 static void ring_init(ring_t *r, pig_t *c, int alarm) {
   r->c = c, r->blk = 0, r->lit = 0, r->bl = 1, r->alarm = alarm, r->cut = 0, r->stale = 0, r->one = 0;
+  r->tour = 0;
 }
 
 /* a CLEAR, LINK OK or HEARTBEAT OK: its calls once; a ping (kind PIG_NONE): one sonar ping and
@@ -469,6 +477,55 @@ static void ring_once(pig_t *c, int kind) {
   c->api->led(0);
   p = put(put(c->ln, "pig ring "), kind ? kword(kind) : "PING");
   say(c, p);
+}
+
+/* the sound tour, on its own from the menu: name, what it means, its calls; one string (no
+   pointer table: the code stays position independent) */
+static const char tour_list[] =
+  "WHEEK\0GUINEA PIG CALL\0W\0"
+  "LONG WHEEK\0GUINEA PIG CALL\0L\0"
+  "CHUT\0ALL CLEAR CHIRP\0C\0"
+  "PING\0NO HEARTBEAT YET\0P\0"
+  "PURR\0HEARTBEAT OK\0R\0"
+  "TOO COLD\0ALERT RING\0" PIG_RING_ALERT "\0"
+  "SENSOR\0FAULT RING\0" PIG_RING_FAULT "\0"
+  "TEST\0TEST RING\0" PIG_RING_TEST "\0"
+  "TEMP OK\0CLEAR, LINK OK RING\0" PIG_RING_CLEAR "\0"
+  "BT LINK\0LOST RING\0" PIG_RING_LOST "\0"
+  "NO BEAT\0HEARTBEAT? RING\0" PIG_RING_NOBEAT "\0"
+  "BATTERY\0BATT LOW RING\0" PIG_RING_BATT "\0";
+
+static const char *field(char *d, const char *s) {
+  while ((*d++ = *s++) != 0) {}
+  return s;
+}
+
+static void tour(pig_t *c) {
+  const k6_api_t *api = c->api;
+  const char *e;
+  char ring[24], *p;
+  uint32_t i, n = 0;
+  ring_t r;
+  for (e = tour_list; e < tour_list + sizeof tour_list - 1u; e++) n += !*e;
+  n = api->udiv(n, 3u);             /* three fields a sound */
+  ring_init(&r, c, 0);
+  r.tour = c->touring = 1;
+  say(c, put(c->ln, "pig tour"));
+  api->spk(KM_SPK_OPEN, 0, 0);
+  while (!r.cut) {
+    for (e = tour_list, i = 1; i <= n && !r.cut; i++) {
+      e = field(c->big[0], e);
+      e = field(c->small, e);
+      e = field(ring, e);
+      p = dec(c, c->big[1], i);
+      *dec(c, put(p, " OF "), n) = 0;
+      screen(c);
+      ring_calls(&r, ring);
+      ring_pause(&r, 1500);
+    }
+  }
+  api->spk(KM_SPK_CLOSE, 0, 0);
+  say(c, put(c->ln, "pig tour end"));
 }
 
 /* an alarm: its calls over and over, the strobe and the backlight blinking, until * then # */
@@ -623,7 +680,6 @@ static void copy(uint8_t *d, const uint8_t *s, uint32_t n) {
 }
 
 int k6_main(const k6_api_t *api) {
-  static const uint8_t test[PH_PAYLOAD] = "TEST T=21.50 U=F";
   uint8_t *work, *z;
   uint32_t room = 0, i;
   ph_t *h = ph_get(api, &work, &room);
@@ -640,15 +696,18 @@ int k6_main(const k6_api_t *api) {
   z = (uint8_t *)c;
   for (i = 0; i < sizeof *c; i++) z[i] = 0;
   c->api = api;
-  if (h) copy((uint8_t *)&c->k, ph_keep(h), sizeof c->k);
+  if (!h) {                         /* on its own (the menu): the sound tour till EXIT */
+    tour(c);
+    return 0;
+  }
+  copy((uint8_t *)&c->k, ph_keep(h), sizeof c->k);
   if (!c->k.on) c->k.on = 1, c->k.t_beat = c->k.t_heard = api->ms();   /* the clock starts */
-  if (h && h->why == PH_WHY_TICK) {
+  if (h->why == PH_WHY_TICK) {
     beat_watch(c);
   } else {
-    if (h) take(c, h->pay, h->rssi_dbm, h->snr, h->copies);
-    else take(c, test, -160, 0, 1); /* on its own: a TEST, to see the screen and hear it */
+    take(c, h->pay, h->rssi_dbm, h->snr, h->copies);
     kind = heard(c);
-    if (latched(kind) && h) {
+    if (latched(kind)) {
       alarm(c, kind);
     } else if (kind) {
       c->k.n_rings++;               /* (counted first: this screen stays up after) */
@@ -658,9 +717,7 @@ int k6_main(const k6_api_t *api) {
       status(c);                    /* an ordinary heartbeat: the big line kept */
     }
   }
-  if (h) {
-    if (c->k.drawn) h->flags |= PH_KEEP_SCREEN;   /* the screen stays up till the next packet */
-    copy(ph_keep(h), (const uint8_t *)&c->k, sizeof c->k);
-  }
+  if (c->k.drawn) h->flags |= PH_KEEP_SCREEN;   /* the screen stays up till the next packet */
+  copy(ph_keep(h), (const uint8_t *)&c->k, sizeof c->k);
   return 0;
 }
