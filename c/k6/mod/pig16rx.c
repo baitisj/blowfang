@@ -3,7 +3,7 @@
 
    It tunes to PIG_HZ (145.750 MHz: the cross-band repeater's output) with the wide filter, takes
    the FM receiver's audio through PA11 (pa11adc.h, as chirpcap does), and runs pig16rx_core.h on
-   every sample until EXIT. A packet that decodes (CRC good) goes on the screen (its 30 bytes as
+   every sample until EXIT or MENU. A packet that decodes (CRC good) goes on the screen (its 30 bytes as
    text, the time since the start and the Es/N0), lights the green LED, and is said on the serial
    line:
      pig16 start hz=145750000 n=160 sel=1 bw=12.5
@@ -235,6 +235,9 @@ listen:                                         /* (again after an alarm: pig16h
         api->say(line);
         if (hold) {                              /* the alarm's screen was up: ours again */
           hold = 0;
+          if (api->level >= 18)                  /* its big lines off first (PigAlarm: else our
+                                                    line 2 shows doubled and line 3 is hidden) */
+            for (i = 4; i; i--) api->lcd_big(i, 0);
           ui_begin(&u, api, K6_NAME, "LISTENING");
           ui_mhz(pput(line, "LISTEN "), PIG_HZ);
           ui_text(&u, 0, line);
@@ -283,7 +286,9 @@ listen:                                         /* (again after an alarm: pig16h
 #endif
     if (z) continue;
     if ((n & 255u) == 0) {
-      if (u.on ? ui_key(&u) == 'X' : api->key_poll()) break;
+      /* EXIT or MENU ends it (PigAlarm's ask): 'X' | 0x15 and 'M' | 0x15 are both 0x5D, and no
+         other key of ui_key's is (a few bytes less than two compares: pr_t must still fit) */
+      if (u.on ? (ui_key(&u) | 0x15) == 0x5D : api->key_poll()) break;
       if (lit && api->ms() - led_ms > 5000u) {
         if (api->level >= 7) api->led(0);
         lit = 0;

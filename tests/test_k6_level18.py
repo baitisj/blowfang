@@ -212,3 +212,26 @@ def test_the_radio_check_module_passes_in_the_emulator():
     assert lines[-1].startswith("l18 done pass=10 fail=0"), lines
     assert ret == 0x18
     assert core["lamp_log"][-1][1:2] == (1,)            # the flashlight's last word: off
+
+
+LOCKED = r'''
+#define K6_MODULE_LEVEL 19
+#include "k6_mod.h"
+/* level 19 (PigAlarm's ask, 2026-12-19): the keypad lock's state, for a hint */
+int k6_main(const k6_api_t *api) {
+  api->say(api->key_locked() ? "LOCKED: HOLD * 3S" : "UNLOCKED");
+  return api->key_locked();
+}
+'''
+
+
+@need_clang
+def test_level_19_key_locked_reads_the_lock(tmp_path):
+    src = tmp_path / "locked.c"
+    src.write_text(LOCKED)
+    code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6")])
+    assert k6mod.source_level(str(src)) == 19
+    for locked, line in ((True, "LOCKED: HOLD * 3S"), (False, "UNLOCKED")):
+        ret, said, _, _ = run_k6({}, src=str(src), code=code, level=19, spare=256, core={"locked": locked},
+                                 count=20_000_000)
+        assert ret == int(locked) and said == [line]

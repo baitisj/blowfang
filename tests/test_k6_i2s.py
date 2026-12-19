@@ -37,7 +37,8 @@ NAMES = ["say", "ticks", "fd_read", "fd_write", "delay_us", "tune", "rx_hz", "ms
          "lcd_big",
          "udiv",
          "dec",
-         "spk"]
+         "spk",
+         "key_locked"]
 FL_LO, FL_HI, FL_READ_HI = 0x0F0000, 0x100000, 0x200000   # level 5's flash (c/k6/k6_mod.h)
 OB_LO, OB_HI = 0x190000, 0x1A0000                         # level 15's outbox (fl_prog, fl_erase too)
 REFUSED = (0x30, 0x33, 0x36, 0x37)
@@ -433,6 +434,10 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                 ret = 0
             else:
                 ret = -1
+        elif name == "key_locked":
+            # level 19: core["locked"] (default False) is the keypad lock's state
+            assert level >= 19 and core is not None, f"key_locked called (level {level})"
+            ret = int(bool(core.get("locked")))
         elif name == "udiv":
             assert level >= 18, f"udiv called (level {level})"
             ret = r0 // r1 if r1 else 0
