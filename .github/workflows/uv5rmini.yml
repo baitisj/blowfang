@@ -199,6 +199,9 @@ jobs:
           for m in hello hang levels regs hop surf stripes; do
             python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/$m.c -o "$RUNNER_TEMP/mods/$m.m5u"
           done
+          # the SETTINGS app (image 14's preferences through setting(), level 8)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/settings.c --level 8 \
+            -o "$RUNNER_TEMP/mods/settings.m5u"
           # the mic probes (mod/micprobe.c, micrec.c, miccodec.c: the last links JieLi's audio
           # ADC driver from media.a) in the forms the bench ran
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/micprobe.c --level 4 \
@@ -1198,6 +1201,10 @@ jobs:
           # line, the backlight flashing; MENU pressed and let go is not the go, UP is
           system system-arm tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --arm "$RUNNER_TEMP/mods/armgo.m5u"
+          # the SETTINGS app (image 14): the preferences read through setting(), UP and DOWN set them
+          # at once, EXIT stores both in the settings flash behind the store's mark
+          system system-settings tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --settings "$RUNNER_TEMP/mods/settings.m5u"
           # module level 5: every controller function a host needs, found in the image's code
           system system-btsym tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --btsym "$RUNNER_TEMP/mods/btsym.m5u"

@@ -32,6 +32,7 @@ void sys_house(void);                   /* the watchdog, the knob, the cable, th
 void sys_cable(int panel_free);
 u32 sys_batt(void);                     /* the battery now (cal.h batt_read), kept for the reports */
 u32 sys_keys(void);                     /* a scan now: the key, the PTTs in bits 8 and 9 */
+int sys_setting(int id, int value, int save);   /* image 14: mm_api_t setting (c/common/prefs.h) */
 /* leave a hand-over record (core/jl.h) with this result; note and more go into its private bytes */
 void sys_record(u32 result, u32 note, u32 more);
 void sys_record_wipe(void);

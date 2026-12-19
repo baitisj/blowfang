@@ -95,4 +95,7 @@ toggle the Key Lock".
 - Under a RAM module the lock now runs in the module's key checks whether locked or not, so
   the hold locks there too and the auto-lock counts the module's keys.
 - Boot starts unlocked; with the auto-lock on, the keypad locks after the first idle stretch.
-- Mini: the same calls, with its next image (a setting needs a settings record there first).
+- Mini (system image 14): the same auto-lock, its seconds in the Mini's preferences record
+  (slot 0's second sector of the settings flash, `system/store.c` `store_prefs`), default 10 s,
+  set by the Mini's SETTINGS app through the module call `setting(PREF_LOCK, ...)`
+  (`c/common/prefs.h`; the menu is `c/common/prefs_menu.h`, shared with the K6's SETTINGS).

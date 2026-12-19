@@ -60,6 +60,7 @@
 #include "arena.h"
 #include "store.h"
 #include "../../../c/common/keylock.h"
+#include "../../../c/common/prefs.h"
 #include "../../../c/common/wdog.h"
 
 #define START_HZ 440850000u            /* the bench channel */
@@ -230,6 +231,59 @@ static u32 key_scan(void)
     if (b & KEYLOCK_FLIP)
         klock_said = 1;
     return b & KEYLOCK_DROP ? KEY_NONE : k;
+}
+
+/* The preferences (image 14, c/common/prefs.h; Jeff 2026-12-19: the K6's level 18 base on the
+ * Mini too): the auto-lock's seconds and the screensaver's minutes, kept in the settings flash
+ * (store_prefs) and set by the SETTINGS app through the module call setting(). With no record
+ * (or a bad one) the defaults: lock again 10 s after the last key, the saver after 10 min. */
+static u8 pref_v[2] = {PREF_LOCK_DEFAULT, PREF_SAVER_DEFAULT};
+static u8 pref_saves;                  /* stores this power-on: a module in a loop can't wear the flash */
+static u32 t_idle;                     /* the last key, PTT, cable word or module */
+
+static void prefs_load(void)
+{
+    u8 p[4];
+
+    if (!store_prefs(p, 0) && p[2] == 'P' && p[3] == 'F' && pref_ok(PREF_LOCK, p[0]) && pref_ok(PREF_SAVER, p[1])) {
+        pref_v[0] = p[0];
+        pref_v[1] = p[1];
+    }
+}
+
+/* mm_api_t's setting (arena.c): -1 reads, 0 or more sets; save stores both; the value or -1 */
+int sys_setting(int id, int value, int save)
+{
+    u32 i = (u32)id - PREF_LOCK;
+    u8 p[4];
+
+    if (i > 1u || (value >= 0 && !pref_ok((u32)id, (u32)value)))
+        return -1;
+    if (value >= 0)
+        pref_v[i] = (u8)value;
+    keylock_auto(&klock, tick_ms(), pref_v[0] * 1000u);
+    if (save) {
+        p[0] = pref_v[0];
+        p[1] = pref_v[1];
+        p[2] = 'P';
+        p[3] = 'F';
+        if (++pref_saves > 8u || store_prefs(p, 1))
+            return -1;
+    }
+    return pref_v[i];
+}
+
+/* the place of the app named SAVER, 0 for none */
+static u32 saver_app(void)
+{
+    char name[STORE_NAME + 1u];
+
+    for (u32 i = 1; i <= STORE_APPS; i++) {
+        arena_app_name(i, name);
+        if (name[0] == 'S' && name[1] == 'A' && name[2] == 'V' && name[3] == 'E' && name[4] == 'R' && !name[5])
+            return i;
+    }
+    return 0;
 }
 
 /* ---- what is shown and said ---- */
@@ -635,6 +689,7 @@ static void cable_rx(void *buf, u32 len)
 {
     const u8 *b = buf;
 
+    t_idle = tick_ms();                      /* the cable is busy: no saver under a bench job */
     arena_rx(b, len);                        /* the module lines ("BFM..."), whole lines only */
     for (u32 i = 0; i + 4u <= len; i++) {
         if (b[i] != 'B' || b[i + 1] != 'F')
@@ -901,6 +956,8 @@ int main(void)
     pin_out(PORTB_BASE, PIN_BL, 1);
     panel_id();
     cal_load();                              /* (the display is up: SPI1 is set, and the flash is on it) */
+    prefs_load();
+    sys_setting(PREF_LOCK, -1, 0);           /* the auto-lock from them */
     key = key_scan();
     ptt = ptt_read();
     last_key = key;
@@ -936,6 +993,15 @@ int main(void)
             u32 k = key_scan(), t = ptt_read();
 
             t_keys = now;
+            if (k != KEY_NONE || t)
+                t_idle = now;
+            else if (pref_v[1] && now - t_idle >= pref_v[1] * 60000u && now - klock.seen >= pref_v[1] * 60000u) {
+                u32 n = saver_app();         /* idle (locked keys count too): the stored SAVER app */
+
+                t_idle = now;
+                if (n)
+                    want_app = (u8)(1u + n);
+            }
             if (klock_said) {
                 char ln[28];
 
@@ -986,7 +1052,7 @@ int main(void)
                 now = tick_ms();
                 key = last_key = key_scan();
                 ptt = last_ptt = ptt_read();
-                t_keys = t_rx = t_house = now;
+                t_keys = t_rx = t_house = t_idle = now;
                 ran = 1;
             }
             screen();
@@ -1031,7 +1097,7 @@ int main(void)
             key = last_key = key_scan();
             ptt = last_ptt = ptt_read();
             screen();
-            t_draw = t_keys = t_rx = t_house = now;
+            t_draw = t_keys = t_rx = t_house = t_idle = now;
             report();
         }
         if (want_id) {

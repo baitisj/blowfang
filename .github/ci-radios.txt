@@ -113,6 +113,9 @@ c/common/arm_host.c
 # (tests/test_k6_keylock.py)
 c/common/keylock.*
 c/common/keylock_host.c
+# the preferences and the SETTINGS module's menu (c/k6/mod/settings.c, tests/test_k6_settings.py)
+c/common/prefs.h
+c/common/prefs_menu.h
 # the permanent watchdog's supervisor (docs/watchdog.md): the image's library links it, and its
 # PC test (tests/test_k6_wdog.py)
 c/common/wdog.*
@@ -151,6 +154,9 @@ c/common/
 # the global keypad lock: only the K6's and the Mini's bases link it so far (docs/keylock.md)
 !c/common/keylock.*
 !c/common/keylock_host.c
+# the preferences and the SETTINGS app's menu: only the K6's and the Mini's (c/common/prefs*.h)
+!c/common/prefs.h
+!c/common/prefs_menu.h
 # the permanent watchdog's supervisor: only the K6's base links it so far (docs/watchdog.md)
 !c/common/wdog.*
 !c/common/wdog_host.c
@@ -228,6 +234,9 @@ c/common/
 # the global keypad lock: only the K6's and the Mini's bases link it so far (docs/keylock.md)
 !c/common/keylock.*
 !c/common/keylock_host.c
+# the preferences and the SETTINGS app's menu: only the K6's and the Mini's (c/common/prefs*.h)
+!c/common/prefs.h
+!c/common/prefs_menu.h
 # the permanent watchdog's supervisor: only the K6's base links it so far (docs/watchdog.md)
 !c/common/wdog.*
 !c/common/wdog_host.c
@@ -269,6 +278,9 @@ c/common/
 # the global keypad lock: only the K6's and the Mini's bases link it so far (docs/keylock.md)
 !c/common/keylock.*
 !c/common/keylock_host.c
+# the preferences and the SETTINGS app's menu: only the K6's and the Mini's (c/common/prefs*.h)
+!c/common/prefs.h
+!c/common/prefs_menu.h
 # the permanent watchdog's supervisor: only the K6's base links it so far (docs/watchdog.md)
 !c/common/wdog.*
 !c/common/wdog_host.c
@@ -469,6 +481,9 @@ c/common/pigfsk_tx.h
 c/common/pigmsg.h
 # the global keypad lock (docs/keylock.md): the system image links it (image 11, system/main.c)
 c/common/keylock.*
+# the preferences (image 14, system/main.c) and the SETTINGS app's menu (mod/settings.c)
+c/common/prefs.h
+c/common/prefs_menu.h
 # the permanent watchdog's supervisor (docs/watchdog.md): the system image links it (image 13,
 # system/tick.c)
 c/common/wdog.*

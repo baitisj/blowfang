@@ -28,6 +28,26 @@ SYSTEM_BASE := 0x01E4C000
 SYSTEM_END := 0x01E77E1C
 endif
 CFLAGS := --target=pi32v2 -Os -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -Wall -Werror
+# image 14: the image's own C built for size, -Oz, to make room in the trial place (179,740
+# bytes): the screens, cable words, store, keys and setup, and bt.c's shim around JieLi's
+# controller (-Oz keeps bt_run's helpers out of line: -1,159 B; the controller's own code is
+# JieLi's bitcode with its own attributes). The encoder (enc.c, sotto's hot loops) and the
+# cable's receive path (uart_poll.c) stay -Os
+OZ := \
+	$(B)/main.o \
+	$(B)/rf.o \
+	$(B)/cal.o \
+	$(B)/bk_power.o \
+	$(B)/keylock.o \
+	$(B)/wdog.o \
+	$(B)/tick.o \
+	$(B)/arena.o \
+	$(B)/store.o \
+	$(B)/p33.o \
+	$(B)/gpio.o \
+	$(B)/lcd.o \
+	$(B)/bt.o
+$(OZ): CFLAGS += -Oz
 OBJ := \
 	$(B)/crt0.o \
 	$(B)/main.o \
