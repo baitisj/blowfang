@@ -8,6 +8,9 @@ build/
 .pytest_cache/
 *.flac
 !tests/data/k6/air/*.flac
+# the SSB course's two on-air clips (our own 70 cm sends of a CC BY 4.0 LibriSpeech sentence)
+!docs/ssb-course/audio/*.flac
+!site/audio/*.flac
 c/k6/host/
 c/k6/pager_host
 c/k6/host-lr/

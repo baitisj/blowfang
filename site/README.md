@@ -16,6 +16,9 @@ browser to see it.
   are identical to the C's (checked 2026-12-19 by compiling wheek.h and comparing all five
   calls). Keep the two in step when the calls change. The page's soundboard plays pigalarm.c's
   ring patterns (`PIG_RING_*`).
+- `audio/`: the front page's two SSB clips, copies of `docs/ssb-course/audio/` (the UV-5R Mini's
+  own 70 cm sends of a LibriSpeech sentence, CC BY 4.0, heard by the bench's Pluto as USB). The
+  score bars next to them are the course's numbers (`docs/ssb-course/make_figures.py`, fig. progress).
 - `style.css` and `img/`.
 
 `.github/workflows/pages.yml` checks that every local link and image resolves on a pull request

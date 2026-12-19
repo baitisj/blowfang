@@ -136,6 +136,40 @@
     </div>
   </article>
 
+  <article class="feature" id="ssb">
+    <div class="feature-text">
+      <h3>SSB on a $15 FM radio</h3>
+      <p>The UV-5R Mini's radio chip does FM and nothing else. It has no single-sideband mode, no filter for it,
+        no way to ask for it. So we don't ask. While it transmits, the Mini rewrites the chip's settings
+        up to 4,000 times a second: a data modem held on one tone steers the carrier's frequency, slot by slot,
+        aimed at where the voice's phase should be, and the power amplifier's driver gains carry the voice's strength.
+        That's polar SSB, Leonard Kahn's 1952 trick, out of a radio that cost about as much as lunch.</p>
+      <p>It sent FT8 first (<code>CQ AG7EW CN87</code>, decoded off the air), then voice on 70 cm.
+        And there's <a href="https://github.com/baitisj/blowfang/tree/main/docs/ssb-course">a high-school course on how we did it</a>,
+        from what a sideband is to chasing the phase.</p>
+    </div>
+    <div class="feature-shots ssb-listen">
+      <p class="listen-label">Heard off the air by the bench's SDR, tuned to upper sideband:</p>
+      <figure>
+        <figcaption>The first try: frequency only</figcaption>
+        <audio controls preload="none" src="audio/mini-on-air-first.flac"></audio>
+      </figure>
+      <figure>
+        <figcaption>Two days later: frequency, phase and strength</figcaption>
+        <audio controls preload="none" src="audio/mini-on-air-best.flac"></audio>
+      </figure>
+      <ol class="score-bars" aria-label="How understandable the Mini's SSB voice was (STOI, 0 to 1), step by step">
+        <li style="--s:0.515"><span>frequency only</span><b>0.50 / 0.53</b></li>
+        <li style="--s:0.60"><span>+ envelope by the amplifier's bias</span><b>0.59 / 0.61</b></li>
+        <li style="--s:0.655"><span>+ phase tracking</span><b>0.63 / 0.68</b></li>
+        <li style="--s:0.67"><span>+ envelope by the driver gains</span><b>0.65 / 0.69</b></li>
+        <li style="--s:0.735"><span>+ 4,000 writes a second</span><b>0.71 / 0.76</b></li>
+      </ol>
+      <p class="listen-note">STOI, a computer's 0-to-1 score of how understandable speech is, for the two overs of one 11-second
+        sentence (LibriSpeech speaker 251, CC BY 4.0).</p>
+    </div>
+  </article>
+
   <article class="feature">
     <div class="feature-text">
       <h3>Television out of a Bluetooth chip</h3>
