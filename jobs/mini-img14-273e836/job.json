@@ -1,0 +1,68 @@
+{
+ "id": "mini-img14-273e836",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 25,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.stage",
+   "core": "job:core.bin",
+   "sha256": "46b6f3fb5d4cc3a9adae1372f059c6188fafa5151d272f79aeb925c28ccc964e",
+   "commit": "273e8368b68cbf8fdf07845d60190f8498b419bd",
+   "battery": "read by mini.next from the image's report (mv= at least 7400)",
+   "boot": true
+  },
+  {
+   "do": "mini.next"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  },
+  {
+   "do": "mini.system",
+   "ask": "store",
+   "slot": 5,
+   "name": "SETTINGS",
+   "module": "job:settings.m5u",
+   "sha256": "3502ffa501ab81257f95093a2f5cbb84e0ffde799728ba015a5b3d938edd5539"
+  },
+  {
+   "do": "mini.system",
+   "ask": "store",
+   "slot": 6,
+   "name": "SAVER",
+   "module": "job:saver.m5u",
+   "sha256": "007016aad6caa9f13fa4e370feed76d3ca57cc69c4f15ad2d609ce5f5b39944e"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 5,
+   "expect": "running"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
