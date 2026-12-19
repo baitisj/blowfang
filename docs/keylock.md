@@ -99,3 +99,5 @@ toggle the Key Lock".
   (slot 0's second sector of the settings flash, `system/store.c` `store_prefs`), default 10 s,
   set by the Mini's SETTINGS app through the module call `setting(PREF_LOCK, ...)`
   (`c/common/prefs.h`; the menu is `c/common/prefs_menu.h`, shared with the K6's SETTINGS).
+- Mini (system image 15): a key the lock drops still wakes a dark screen: it stops the idle
+  clock's SAVER app, and modules see it as `MM_KEY_LOCKED` (never to act on). The lock stays.

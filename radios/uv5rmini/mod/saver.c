@@ -122,77 +122,8 @@ typedef uint8_t u8;
 typedef uint32_t u32;
 static const mm_api_t *A;
 
-#define REG32(a) (*(volatile uint32_t *)(a))
-
-/* ---- the backlight and the panel: the facts in platform/ac695n.h and platform/lcd.c ---- */
-#define PORTB_OUT REG32(0x1E5040u)
-#define BL_BIT (1u << 7)                /* PB7, high = on */
-#define LCD_CS_BIT (1u << 5)            /* PB5, low = selected */
-#define SPI1_CON REG32(0x1E1D00u)
-#define SPI1_BUF REG32(0x1E1D08u)
-#define SPI_PND 0x8000u
-#define SPI_CLRPND 0x4000u
-#define P33_SPI_CON REG32(0x1E3E08u)
-#define P33_SPI_DAT REG32(0x1E3E0Cu)
-#define R3_PR_OUT 0x8099u
-#define PR_LCD_DC 0x02u                 /* PR1, low = command */
-
-/* one P33 operation on the RTC part (platform/p33.c; the image runs with interrupts off) */
-static void p33_byte(u32 b) {
-  P33_SPI_DAT = b & 0xFFu;
-  P33_SPI_CON |= 0x10u;
-  for (u32 k = 0; (P33_SPI_CON & 0x02u) && k < 100000u; k++) {}
-}
-static void pr_out(u32 op, u32 val) {   /* op 0x20 OR, 0x40 AND */
-  P33_SPI_CON |= 0x101u;
-  p33_byte(op | ((R3_PR_OUT >> 8) & 3u));
-  p33_byte(R3_PR_OUT);
-  p33_byte(val);
-  P33_SPI_CON &= ~0x101u;
-}
-
-static u32 lcd_bad;
-static void lcd_command(u32 c) {        /* a command with no data, as lcd.c's command() */
-  u32 k;
-  PORTB_OUT &= ~LCD_CS_BIT;
-  pr_out(0x40u, ~PR_LCD_DC & 0xFFu);
-  SPI1_BUF = c;
-  for (k = 0; !(SPI1_CON & SPI_PND); k++) {
-    if (k > 20000u) {                   /* the bus never finished: leave the panel alone */
-      lcd_bad = 1;
-      break;
-    }
-  }
-  SPI1_CON |= SPI_CLRPND;
-  pr_out(0x20u, PR_LCD_DC);
-  PORTB_OUT |= LCD_CS_BIT;
-}
-
-static u32 bl_was, asleep, slept_at;
-static void dark(int panel) {
-  PORTB_OUT &= ~BL_BIT;
-  if (panel && !asleep && !lcd_bad) {
-    lcd_command(0x28);                  /* display off */
-    lcd_command(0x10);                  /* sleep in */
-    slept_at = A->ms();
-    asleep = 1;
-  }
-}
-/* the panel awake again: the ST7735S wants 120 ms from sleep in to sleep out, and 120 ms from
-   sleep out to the next command */
-static void panel_wake(void) {
-  u32 since = A->ms() - slept_at;
-  if (!asleep) return;
-  if (since < 125u) A->delay_us((125u - since) * 1000u);
-  lcd_command(0x11);                    /* sleep out */
-  A->delay_us(125000);
-  lcd_command(0x29);                    /* display on: the picture it kept */
-  asleep = 0;
-}
-static void light(void) {
-  panel_wake();
-  if (bl_was) PORTB_OUT |= BL_BIT;
-}
+/* ---- the backlight and the panel ---- */
+#include "mm_dark.h"
 
 /* ---- the clock: JieLi's clock code (cpu.a clock.c.o), as mod/hs_clk.h ---- */
 static u32 clk_regs[24];                /* 0x1E0000-0x1E005F as the module found them */

@@ -223,6 +223,8 @@ static u32 ptt_read(void)
 static keylock_t klock;
 static u8 klock_said;              /* the flip still to show: 1 also said on the cable, 2 the
                                       auto-lock's, shown only (no line in a bench job's talk) */
+static u8 saver_on;                /* the SAVER app runs, started by the idle clock */
+static u8 klock_down;              /* a key is down that the lock dropped (sys_keys' bit 10) */
 
 static u32 key_scan(void)
 {
@@ -231,24 +233,33 @@ static u32 key_scan(void)
 
     if (b & KEYLOCK_FLIP)
         klock_said = b & KEYLOCK_AUTO ? 2 : 1;
+    klock_down = k != KEY_NONE && (b & KEYLOCK_DROP);
+    if (klock_down && saver_on)
+        arena_stop();                  /* a locked key wakes the SAVER app too, which can't see it
+                                          (Jeff 2026-12-19): the lock stays, the screen shows */
     return b & KEYLOCK_DROP ? KEY_NONE : k;
 }
 
 /* The preferences (image 14, c/common/prefs.h; Jeff 2026-12-19: the K6's level 18 base on the
  * Mini too): the auto-lock's seconds and the screensaver's minutes, kept in the settings flash
  * (store_prefs) and set by the SETTINGS app through the module call setting(). With no record
- * (or a bad one) the defaults: lock again 10 s after the last key, the saver after 10 min. */
-static u8 pref_v[2] = {PREF_LOCK_DEFAULT, PREF_SAVER_DEFAULT};
+ * (or a bad one) the defaults: lock again 10 s after the last key, the saver after 10 min.
+ * Image 15 (Jeff 2026-12-19): the saver in tens of seconds instead (PREF_SAVER_10S: 10 S to
+ * 10 MIN, 0 never; default 30 s), the record's fifth byte (an image 14 record has none: 0xFF,
+ * the default); its minutes (PREF_SAVER) are no longer offered. */
+static u8 pref_v[3] = {PREF_LOCK_DEFAULT, PREF_SAVER_DEFAULT, PREF_SAVER_10S_DEFAULT};
 static u8 pref_saves;                  /* stores this power-on: a module in a loop can't wear the flash */
 static u32 t_idle;                     /* the last key, PTT, cable word or module */
 
 static void prefs_load(void)
 {
-    u8 p[4];
+    u8 p[PREFS_LEN];
 
     if (!store_prefs(p, 0) && p[2] == 'P' && p[3] == 'F' && pref_ok(PREF_LOCK, p[0]) && pref_ok(PREF_SAVER, p[1])) {
         pref_v[0] = p[0];
         pref_v[1] = p[1];
+        if (pref_ok(PREF_SAVER_10S, p[4]))
+            pref_v[2] = p[4];
     }
 }
 
@@ -256,9 +267,9 @@ static void prefs_load(void)
 int sys_setting(int id, int value, int save)
 {
     u32 i = (u32)id - PREF_LOCK;
-    u8 p[4];
+    u8 p[PREFS_LEN];
 
-    if (i > 1u || (value >= 0 && !pref_ok((u32)id, (u32)value)))
+    if (i > 2u || i == 1u || (value >= 0 && !pref_ok((u32)id, (u32)value)))
         return -1;
     if (value >= 0)
         pref_v[i] = (u8)value;
@@ -268,6 +279,7 @@ int sys_setting(int id, int value, int save)
         p[1] = pref_v[1];
         p[2] = 'P';
         p[3] = 'F';
+        p[4] = pref_v[2];
         if (++pref_saves > 8u || store_prefs(p, 1))
             return -1;
     }
@@ -810,7 +822,9 @@ void sys_house(void)
 
 u32 sys_keys(void)
 {
-    return key_scan() | ptt_read() << 8;
+    u32 k = key_scan();
+
+    return k | ptt_read() << 8 | (u32)klock_down << 10;   /* MM_KEY_LOCKED (image 15) */
 }
 
 /* a module runs and polls: what the cable asked that does not disturb it. The report has the
@@ -997,12 +1011,14 @@ int main(void)
             t_keys = now;
             if (k != KEY_NONE || t)
                 t_idle = now;
-            else if (pref_v[1] && now - t_idle >= pref_v[1] * 60000u && now - klock.seen >= pref_v[1] * 60000u) {
+            else if (pref_v[2] && now - t_idle >= pref_v[2] * 10000u && now - klock.seen >= pref_v[2] * 10000u) {
                 u32 n = saver_app();         /* idle (locked keys count too): the stored SAVER app */
 
                 t_idle = now;
-                if (n)
+                if (n) {
                     want_app = (u8)(1u + n);
+                    saver_on = 1;
+                }
             }
             if (klock_said) {
                 char ln[28];
@@ -1049,6 +1065,7 @@ int main(void)
             u32 n = want_app - 1u, ran = 0;
 
             want_app = 0;
+            saver_on = 0;                    /* (cleared before the next scan sees it) */
             if (n == 0) {
                 launcher = 0;                /* 0 ARENA: this screen */
             } else if (arena_launch(n) == 1) {

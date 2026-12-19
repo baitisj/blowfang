@@ -370,11 +370,11 @@ int store_prefs(u8 *p, int save)
     int r;
 
     if (!save)                     /* (an unclaimed megabyte reads blank: no record, the defaults) */
-        return nor_read(PREFS_AT, p, 4) ? 0 : ST_FLASH;
+        return nor_read(PREFS_AT, p, PREFS_LEN) ? 0 : ST_FLASH;
     r = store_claim();             /* the megabyte ours first, as for an app */
     if (r)
         return r;
     if (!nor_change(0x20u, PREFS_AT, 0, 0))
         return ST_FLASH;
-    return nor_write(PREFS_AT, p, 4);
+    return nor_write(PREFS_AT, p, PREFS_LEN);
 }

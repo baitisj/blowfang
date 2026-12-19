@@ -176,10 +176,7 @@ static void take_line(const u8 *p, const u8 *end)
             want_run = 1;
         break;
     case 'X':
-        if (state == RUNNING && !stop_asked) {
-            stop_ms = tick_ms();
-            stop_asked = 1;
-        }
+        arena_stop();
         break;
     case 'S':
     case 'Z':
@@ -201,6 +198,15 @@ static void take_line(const u8 *p, const u8 *end)
         break;
     default:
         break;
+    }
+}
+
+/* ask the running module to stop (its poll says so), as BFMX does; nothing when none runs */
+void arena_stop(void)
+{
+    if (state == RUNNING && !stop_asked) {
+        stop_ms = tick_ms();
+        stop_asked = 1;
     }
 }
 

@@ -15,12 +15,16 @@
 #define PREF_LIGHT 0u              /* K6: the backlight's idle time, code 0-7 (0 always on) */
 #define PREF_LOCK 1u               /* the keypad's auto-lock: seconds with no key, 0 off */
 #define PREF_SAVER 2u              /* the screensaver: minutes with no key before it starts, 0 off */
-#define PREF_IDS 3u
+#define PREF_SAVER_10S 3u          /* the Mini (image 15): tens of seconds with no key before the
+                                      screensaver starts, 0 never (Jeff 2026-12-19: 10 S .. 10 MIN) */
+#define PREF_IDS 4u
 
 #define PREF_LOCK_DEFAULT 10u      /* Jeff 2026-12-18: lock again ten seconds later */
 #define PREF_LOCK_MAX 120u         /* and nothing from 1 to 4 s: a lock that fast traps the hand */
 #define PREF_SAVER_DEFAULT 10u     /* the bench runner's idle start (mini-saver: 10 min) */
 #define PREF_SAVER_MAX 60u
+#define PREF_SAVER_10S_DEFAULT 3u  /* 30 s */
+#define PREF_SAVER_10S_MAX 60u     /* 10 min */
 
 /* 1 when value is one id can hold */
 static inline int pref_ok(uint32_t id, uint32_t value)
@@ -31,6 +35,8 @@ static inline int pref_ok(uint32_t id, uint32_t value)
     return value <= PREF_SAVER_MAX;
   if (id == PREF_LIGHT)
     return value <= 7u;
+  if (id == PREF_SAVER_10S)
+    return value <= PREF_SAVER_10S_MAX;
   return 0;
 }
 

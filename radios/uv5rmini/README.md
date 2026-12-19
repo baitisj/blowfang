@@ -527,6 +527,30 @@ by `BFMA` and from the launcher, stops one with MENU held, and wipes one; `--nor
 megabyte that is neither blank nor the store's. The core's harness runs stamp 5 at power-on,
 after a `BOOTING` record, and with EXIT held.
 
+### Image 15: the screensaver in seconds, and a locked key wakes it
+
+Asked by Jeff on 2026-12-19 after a day with image 14 ("Seems like the Mini isn't dimming its
+backlight"; "I didn't realize the timeout on the saver was so long"; "if the screensaver is on,
+pressing a button should show the screen. Right now the screen gets locked and the display
+remains dark until you press unlock"). He chose one SAVER row and no separate backlight
+timeout: SAVER 10 S, 20 S, 30 S, 60 S, 5 MIN, 10 MIN or ALWAYS ON, default 30 S. The screen
+goes dark (backlight off, panel asleep: the SAVER app, `mod/saver.c`) and any key wakes it,
+locked or not.
+
+- The setting is a new id, `PREF_SAVER_10S` (`c/common/prefs.h`): tens of seconds with no key
+  nor cable word, 0 never, 1-60. It sits in a fifth byte of the preferences record (an image 14
+  record reads 0xFF there: the default). Image 15 refuses image 14's `PREF_SAVER` minutes, and
+  the SETTINGS app (`mod/settings.c`) shows whichever row the image keeps, so the same app runs
+  on both images.
+- A key the keypad lock drops while the idle clock's SAVER app runs stops that app (the lock
+  stays; the screen shows). Every module also sees such a key as `MM_KEY_LOCKED` (bit 10 of
+  `keys()`, low byte none): enough to wake a dark screen, never to act on.
+- PIGALARM (`mod/pignus.c`) owns the screen while it relays, so the idle clock never starts
+  SAVER there; it reads the setting and goes dark itself (`mod/mm_dark.h`, shared with
+  `saver.c`), waking on any key, PTT or `MM_KEY_LOCKED`.
+
+Image 15 is 178,756 of 179,740 B.
+
 ### Image 14: the preferences, the auto-lock and the screensaver's start
 
 Asked by Jeff on 2026-12-19 ("Let's get our new base image into the Mini, too": the K6's level
