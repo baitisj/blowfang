@@ -1,0 +1,13 @@
+{
+ "id": "pigid-l18",
+ "who": "pigalarm",
+ "freq_mhz": 440.85,
+ "minutes": 2,
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6",
+   "seconds": 20
+  }
+ ]
+}
