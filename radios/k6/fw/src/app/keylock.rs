@@ -18,6 +18,8 @@ use crate::hal::uptime;
 #[repr(C)]
 struct KeyLock {
     t0: u32,
+    seen: u32,
+    auto_ms: u32,
     hold_ms: u16,
     locked: u8,
     timing: u8,
@@ -27,11 +29,13 @@ struct KeyLock {
 extern "C" {
     fn keylock_init(k: *mut KeyLock, hold_ms: u32);
     fn keylock_poll(k: *mut KeyLock, now_ms: u32, lock_down: i32, other_down: i32) -> u32;
+    fn keylock_auto(k: *mut KeyLock, now_ms: u32, ms: u32);
 }
 
 const LOCKED: u32 = 1;
 const DROP: u32 = 2;
 const FLIP: u32 = 4;
+const AUTO: u32 = 8;
 
 /// the K6's hold time: the shared default (the per-model hook is this number and the key below)
 const HOLD_MS: u32 = 3000;
@@ -63,6 +67,8 @@ struct State {
 static mut STATE: State = State {
     k: KeyLock {
         t0: 0,
+        seen: 0,
+        auto_ms: 0,
         hold_ms: 0,
         locked: 0,
         timing: 0,
@@ -106,7 +112,11 @@ pub fn poll(held: Option<KeyId>) -> bool {
     if r & FLIP != 0 {
         let locked = r & LOCKED != 0;
         show(s, ms, if locked { Note::Locked } else { Note::Unlocked });
-        rl!("K6 KEYLOCK {}", if locked { "locked" } else { "unlocked" });
+        rl!(
+            "K6 KEYLOCK {}{}",
+            if locked { "locked" } else { "unlocked" },
+            if r & AUTO != 0 { " auto" } else { "" }
+        );
     }
     if s.note != Note::None && ms.wrapping_sub(s.note_t0) >= NOTE_MS {
         s.note = Note::None;
@@ -138,16 +148,53 @@ pub fn gate(held: Option<KeyId>) -> bool {
     poll(held) || was
 }
 
-/// A module's key check (key_down, key_poll), which the main loop doesn't see: while the keypad
-/// is locked it reads "no key", and `scan` (the full keypad scan, ~60 us, only while locked and
-/// a key is down) feeds the unlock gesture. None: the module reads the keys as they are
+/// A module's key check (key_down, key_poll), which the main loop doesn't see: the lock runs
+/// here too (the hold toggles it and the auto-lock locks it under a module as on any screen),
+/// and while the keypad is locked the module reads "no key". `scan` is the full keypad scan
+/// (~60 us), made only while a key is down. None: the module reads the keys as they are
 pub fn module_check(any: bool, scan: impl FnOnce() -> Option<KeyId>) -> Option<bool> {
-    if !dropping() {
-        return None;
-    }
     let held = if any { scan() } else { None };
-    poll(held);
-    Some(false)
+    if poll(held) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+// ---- the auto-lock (level 18; Jeff 2026-12-18/19): no key for its time while unlocked locks
+// the keypad. Its seconds live in Aura's settings record, byte 4 (Settings::key_auto_lock,
+// Aura's keyAutoLock, which no pager image used): 0 = never chosen, the default 10 s
+// (Jeff: "automatically lock the keypad again ten seconds later"); 255 = off; else seconds.
+
+/// the longest auto-lock the setting takes, s
+pub const AUTO_MAX_S: u32 = 120;
+const AUTO_DEFAULT_S: u32 = 10;
+const AUTO_OFF: u8 = 255;
+
+/// The saved byte's seconds (0: off)
+pub fn auto_secs(code: u8) -> u32 {
+    match code {
+        0 => AUTO_DEFAULT_S,
+        AUTO_OFF => 0,
+        c => (c as u32).min(AUTO_MAX_S),
+    }
+}
+
+/// Seconds (0 off) to the saved byte
+pub fn auto_code(secs: u32) -> u8 {
+    if secs == 0 {
+        AUTO_OFF
+    } else {
+        secs.min(AUTO_MAX_S) as u8
+    }
+}
+
+/// The auto-lock's time (0 off), counted from now: the saved setting at boot, the SETTINGS
+/// module's choice
+pub fn set_auto(secs: u32) {
+    let s = state();
+    let ms = now_ms(s);
+    unsafe { keylock_auto(&mut s.k, ms, secs.min(AUTO_MAX_S) * 1000) };
 }
 
 /// The note to draw over the top row, if any

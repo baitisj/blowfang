@@ -49,7 +49,7 @@ pub(super) fn current_value(app: &App, item: SettingItem) -> i32 {
         SettingItem::TxCts => subaudio_index(side.cfg.subaudio_tx),
         SettingItem::Sftd => side.shift_dir_offset().0 as i32,
         SettingItem::Offse => side.shift_dir_offset().1 as i32,
-        SettingItem::AutoLk => app.settings.key_auto_lock as i32,
+        SettingItem::AutoLk => app.settings.key_auto_lock.min(3) as i32,
         SettingItem::Vox => app.settings.vox_switch as i32,
         SettingItem::VoxLv => app.settings.vox_level as i32,
         SettingItem::VoxDly => app.settings.vox_delay as i32,

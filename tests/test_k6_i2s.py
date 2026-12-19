@@ -340,17 +340,21 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             v = r1 - (1 << 32) if r1 & 0x80000000 else r1
             settings.setdefault("log", []).append((st["us"], r0, v, r2))
             saves = settings.setdefault("saves", [])
-            if r0 != 0 or v > 7:                   # KM_SET_LIGHT only, KM_LIGHT_MAX
+            if r0 == 1 and level >= 18 and (v <= 0 or 5 <= v <= 120):   # KM_SET_LOCK (level 18)
+                if v >= 0:
+                    settings["lock"] = v
+                ret = settings.setdefault("lock", 10)
+            elif r0 != 0 or v > 7:                 # KM_SET_LIGHT, KM_LIGHT_MAX
                 ret = -1
             else:
                 if v >= 0:
                     settings["light"] = v
                 ret = settings.setdefault("light", 2)
-                if r2:
-                    if settings.get("refuse_save") or len(saves) >= 4:   # (keyed, KM_SET_SAVES)
-                        ret = -1
-                    else:
-                        saves.append(settings["light"])
+            if r2 and ret >= 0:
+                if settings.get("refuse_save") or len(saves) >= 4:   # (keyed, KM_SET_SAVES)
+                    ret = -1
+                else:
+                    saves.append(settings.setdefault("light", 2))   # the record: light (and lock)
         elif name == "led":
             assert level >= 7, "led called below level 7"
             if led is not None:

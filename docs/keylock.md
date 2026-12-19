@@ -76,4 +76,23 @@ Possible per-model changes to the default (none chosen yet, each Jeff's call):
 - a shorter or longer hold on a radio whose `*` is hard to reach or easy to lean on
 - another lock key on a radio whose `*` has a held meaning of its own
 - letting the side keys through on a radio where they only change volume or the light
-- an auto-lock after some idle time, off by default
+- an auto-lock after some idle time: chosen, see below
+
+## Auto-lock (K6 level 18)
+
+Jeff, 2026-12-18 (PigAlarm road test): "the device should automatically lock the keypad again
+ten seconds later if no menu key is pressed". 2026-12-19: on/off and the seconds belong in the
+settings, headed AUTO LOCK, and "regardless of the Key Lock settings, holding * should always
+toggle the Key Lock".
+
+- The shared state machine has it: `keylock_auto(k, now_ms, ms)` arms it, and `keylock_poll`
+  locks once no key has been down for `ms` while unlocked (bits `KEYLOCK_FLIP | KEYLOCK_AUTO`).
+  `ms` 0 turns it off. The hold gesture works the same with it on or off.
+- K6: the seconds sit in Aura's settings record, byte 4 (`key_auto_lock`, Aura's keyAutoLock,
+  which no pager image used): 0 never chosen = the default 10 s, 255 off, else seconds (5-120).
+  The SETTINGS module's AUTO LOCK line offers OFF, 5, 10, 15, 30 and 60 s (module API
+  `setting(KM_SET_LOCK, s, save)`, level 18). The serial line reads `K6 KEYLOCK locked auto`.
+- Under a RAM module the lock now runs in the module's key checks whether locked or not, so
+  the hold locks there too and the auto-lock counts the module's keys.
+- Boot starts unlocked; with the auto-lock on, the keypad locks after the first idle stretch.
+- Mini: the same calls, with its next image (a setting needs a settings record there first).

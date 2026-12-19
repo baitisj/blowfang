@@ -29,7 +29,7 @@ def test_name_level_and_size():
     code, entry = k6mod.build(SRC)
     assert k6mod.source_level(SRC) == 10
     assert b"K6NMSETTINGS" in code[:16] and entry == 16
-    assert len(code) < 2048, len(code)
+    assert len(code) < 3072, len(code)
 
 
 def test_up_twice_then_exit_saves_the_new_delay():
@@ -39,7 +39,7 @@ def test_up_twice_then_exit_saves_the_new_delay():
     # each UP set it at once (save 0), then EXIT saved the last one
     assert [(i, v, s) for _, i, v, s in st["log"]] == [(0, -1, 0), (0, 3, 0), (0, 4, 0), (0, 4, 1)]
     texts = [f["text"] for f in lcd["frames"]]
-    assert texts[1][:3] == ["SETTINGS", "> LIGHT OFF: 10 S", "  AFTER NO KEY OR MSG"], texts[1]   # (0: ui_begin)
+    assert texts[1][:4] == ["SETTINGS", "> LIGHT OFF: 10 S", "", "  AFTER NO KEY OR MSG"], texts[1]   # (0: ui_begin)
     assert any(t[1] == "> LIGHT OFF: 15 S" for t in texts)
     assert texts[-1][1] == "> LIGHT OFF: 20 S" and texts[-1][5] == "SAVED", texts[-1]
 
@@ -47,7 +47,7 @@ def test_up_twice_then_exit_saves_the_new_delay():
 def test_down_wraps_to_two_minutes_and_always_on():
     ret, _, st, lcd = go([(1_000_000, "D"), (1_500_000, "D"), (2_000_000, "X")], settings={"light": 1})
     assert ret == 7 and st["saves"] == [7]
-    assert any(f["text"][1] == "> LIGHT OFF: NEVER" and f["text"][2] == "  ALWAYS ON" for f in lcd["frames"])
+    assert any(f["text"][1] == "> LIGHT OFF: NEVER" and f["text"][3] == "  ALWAYS ON" for f in lcd["frames"])
     assert lcd["frames"][-1]["text"][1] == "> LIGHT OFF: 2 MIN"
 
 
@@ -72,3 +72,38 @@ def test_a_refused_save_says_so():
 def test_an_image_before_level_10_is_refused():
     ret, said, st, _ = go([], level=9)
     assert ret == -3 and said == [] and "log" not in st
+
+
+# level 18: the AUTO LOCK line (Jeff 2026-12-19: "enabling /disabling key auto-lock with # of
+# seconds should be in the Preferences", headed "AUTO LOCK"; default 10 s)
+
+def test_auto_lock_line_shows_on_level_18():
+    ret, said, st, lcd = go([(1_000_000, "X")], level=18)
+    texts = [f["text"] for f in lcd["frames"]]
+    assert texts[1][1:5] == ["> LIGHT OFF: 10 S", "  AUTO LOCK: 10 S", "  AFTER NO KEY OR MSG",
+                             "UP/DOWN  MENU: NEXT"], texts[1]
+    assert said == ["settings light=2 secs=10 lock=10 unchanged"] and st["saves"] == []
+
+
+def test_menu_then_down_twice_turns_auto_lock_off_and_saves():
+    ret, said, st, lcd = go([(1_000_000, "M"), (1_500_000, "D"), (2_000_000, "D"), (2_500_000, "X")],
+                            level=18)
+    assert st["lock"] == 0 and st["light"] == 2 and len(st["saves"]) == 1, st
+    assert said == ["settings light=2 secs=10 lock=0 saved"], said
+    texts = [f["text"] for f in lcd["frames"]]
+    assert any(t[2] == "> AUTO LOCK: 5 S" for t in texts)
+    assert any(t[2] == "> AUTO LOCK: OFF" and t[3] == "  HOLD * 3 S TO LOCK" for t in texts)
+    # each DOWN set it at once (save 0) on id 1, then EXIT saved
+    assert [(i, v, s) for _, i, v, s in st["log"]][-3:] == [(1, 5, 0), (1, 0, 0), (1, 0, 1)]
+
+
+def test_up_from_sixty_wraps_to_off_and_light_keeps():
+    ret, said, st, lcd = go([(1_000_000, "M"), (1_500_000, "U"), (2_000_000, "X")], level=18,
+                            settings={"lock": 60, "light": 5})
+    assert st["lock"] == 0 and ret == 5 and said == ["settings light=5 secs=30 lock=0 saved"]
+
+
+def test_menu_back_to_light_changes_the_light():
+    ret, said, st, lcd = go([(1_000_000, "M"), (1_500_000, "M"), (2_000_000, "U"), (2_500_000, "X")],
+                            level=18)
+    assert ret == 3 and st["lock"] == 10 and said == ["settings light=3 secs=15 lock=10 saved"]

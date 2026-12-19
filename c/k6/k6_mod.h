@@ -167,7 +167,10 @@ typedef struct k6_api {
      KM_SET_LIGHT: the backlight's idle time, 0 always on, 1-7 = 5, 10, 15, 20, 30, 60, 120 s
      (Aura's ABR 0-4 and blowfang's 5-7). The core lights the screen on any key (a module's
      key_down / key_poll too), a good packet, a message playing and PTT, and puts it out when
-     the time is up. A module that uses this declares K6_MODULE_LEVEL 10. */
+     the time is up. A module that uses this declares K6_MODULE_LEVEL 10.
+     KM_SET_LOCK (level 18; an older image returns -1 for it): the keypad's auto-lock, seconds
+     with no key before it locks, 0 off or 5-120 (saved default 10). Holding * for 3 s toggles
+     the lock whatever this says; 0 only stops the lock coming back by itself. */
   int (*setting)(int id, int value, int save);
   /* level 11 (2026-11-19, Jeff: "proceed with playback"; docs/k6-sotto-play.md): a sotto
      receiver's way to play what it heard. sotto_play(sf, n, codec, flags, from) only notes
@@ -269,6 +272,8 @@ typedef struct k6_api {
 
 #define KM_SET_LIGHT 0
 #define KM_LIGHT_MAX 7
+#define KM_SET_LOCK 1               /* level 18 */
+#define KM_LOCK_MAX_S 120
 #define KM_SET_SAVES 4
 
 #define KM_GLYPH_COLS 6

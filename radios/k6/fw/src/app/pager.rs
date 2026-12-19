@@ -560,8 +560,10 @@ pub fn play_from() -> &'static [u8] {
 // keeps them), so the value is there at the next power-on. Returns the value now, or -1: an id
 // it doesn't know, a value out of range, or a save refused (while keyed, past SET_SAVES this
 // run, a lean image). Ids (c/k6/k6_mod.h KM_SET_*): 0 the backlight's idle time (hal::light,
-// 0 always on, 1-7 = 5, 10, 15, 20, 30, 60, 120 s).
+// 0 always on, 1-7 = 5, 10, 15, 20, 30, 60, 120 s); 1 (level 18) the keypad's auto-lock in
+// seconds, 0 off or 5-120 (app::keylock; holding * toggles the lock whatever it is).
 const SET_LIGHT: i32 = 0;
+const SET_LOCK: i32 = 1;
 /// settings-record writes a module run at most
 const SET_SAVES: u8 = 4;
 static mut SET_SAVED: u8 = 0;
@@ -574,17 +576,31 @@ unsafe extern "C" fn mod_setting(_id: i32, _value: i32, _save: i32) -> i32 {
 
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_setting(id: i32, value: i32, save: i32) -> i32 {
+    use crate::app::keylock;
     api_in();
     mod_tx_guard();
     let c = unsafe { &*addr_of!(MOD_CTX) };
-    if c.app.is_null() || id != SET_LIGHT || value > crate::hal::light::MAX as i32 {
+    if c.app.is_null() {
         return -1;
     }
     let (app, _) = unsafe { mod_ctx() };
-    if value >= 0 {
-        crate::hal::light::set(value as u8);
-        app.settings.backlight_time = value as u8;
-    }
+    let now = match id {
+        SET_LIGHT if value <= crate::hal::light::MAX as i32 => {
+            if value >= 0 {
+                crate::hal::light::set(value as u8);
+                app.settings.backlight_time = value as u8;
+            }
+            crate::hal::light::code() as i32
+        }
+        SET_LOCK if value <= keylock::AUTO_MAX_S as i32 && !(1..5).contains(&value) => {
+            if value >= 0 {
+                app.settings.key_auto_lock = keylock::auto_code(value as u32);
+                keylock::set_auto(value as u32);
+            }
+            keylock::auto_secs(app.settings.key_auto_lock) as i32
+        }
+        _ => return -1,
+    };
     if save != 0 {
         let n = unsafe { &mut *addr_of_mut!(SET_SAVED) };
         if c.tx || *n >= SET_SAVES {
@@ -592,9 +608,9 @@ unsafe extern "C" fn mod_setting(id: i32, value: i32, save: i32) -> i32 {
         }
         *n += 1;
         app.save_settings();
-        rl!("K6 SET saved bl={}", app.settings.backlight_time);
+        rl!("K6 SET saved bl={} lock={}", app.settings.backlight_time, app.settings.key_auto_lock);
     }
-    crate::hal::light::code() as i32
+    now
 }
 
 // ---- level 8: the radio's UTC clock (Jeff OK'd 2026-11-09; docs/k6-aprs-clock.md) ----

@@ -14,6 +14,7 @@ COMMON = os.path.join(ROOT, "c", "common")
 LOCKED = 1
 DROP = 2
 FLIP = 4
+AUTO = 8
 STEP = 100                       # ms a script character
 
 
@@ -39,13 +40,15 @@ def run(tmp_path_factory):
         exe,
     ], check=True)
 
-    def go(script, hold_ms=0):
+    def go(script, hold_ms=0, auto_ms=None):
         argv = [
             exe,
             str(hold_ms),
             str(STEP),
             script,
         ]
+        if auto_ms is not None:
+            argv.append(str(auto_ms))
         out = subprocess.run(argv, check=True, capture_output=True, text=True).stdout.split("\n")
         ev = [tuple(int(x) for x in ln.split()) for ln in out if ln and not ln.startswith("end")]
         end = [int(ln.split()[1]) for ln in out if ln.startswith("end")][0]
@@ -127,3 +130,43 @@ def test_k6_links_the_lock():
     for c_field, rs_field in fields:
         assert c_field in h and rs_field in rs
     assert "const HOLD_MS: u32 = 3000;" in rs
+
+
+# The auto-lock (Jeff 2026-12-18: "automatically lock the keypad again ten seconds later";
+# 2026-12-19: on/off and seconds are a setting, and holding * always toggles, whatever it is)
+
+def test_auto_lock_locks_after_its_time_with_no_key(run):
+    # 10 s auto-lock: keys keep it open; 100 steps (10 s) after the last key it locks
+    ev, end = run("k" + "." * 50 + "k" + "." * 101, auto_ms=10000)
+    flips = [e for e in ev if e[1] & FLIP]
+    assert flips == [(100 * (51 + 100), LOCKED | DROP | FLIP | AUTO)]
+    assert end == 1
+
+
+def test_hold_unlocks_and_the_auto_lock_locks_again(run):
+    lock = "*" * 31 + ".."
+    ev, end = run(lock + "*" * 31 + "." * 101, auto_ms=10000)
+    flips = [e for e in ev if e[1] & FLIP]
+    assert [f[1] & ~DROP for f in flips] == [LOCKED | FLIP, FLIP, LOCKED | FLIP | AUTO]
+    # 10 s after the * of the unlock went up
+    assert flips[2][0] == 100 * (33 + 30 + 100)
+    assert end == 1
+
+
+def test_auto_lock_off_the_hold_still_toggles(run):
+    # auto-lock off (0): the hold locks and unlocks just the same, and nothing locks by itself
+    lock = "*" * 31 + ".."
+    ev, end = run(lock + "*" * 31 + "." * 200, auto_ms=0)
+    flips = [e for e in ev if e[1] & FLIP]
+    assert len(flips) == 2
+    assert not any(f[1] & AUTO for f in flips)
+    assert end == 0
+    ev, end = run("." * 200, auto_ms=0)
+    assert ev == [(0, 0)] and end == 0
+
+
+def test_auto_lock_on_the_hold_still_toggles(run):
+    # with the auto-lock on, the hold still locks before the time is up, and unlocks
+    ev, end = run("*" * 31 + "..", auto_ms=10000)
+    assert [e for e in ev if e[1] & FLIP] == [(3000, LOCKED | DROP | FLIP)]
+    assert end == 1

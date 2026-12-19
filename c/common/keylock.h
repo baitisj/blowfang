@@ -17,6 +17,7 @@
  *     hook; KEYLOCK_HOLD_MS is the default every radio starts from),
  *   - which keys pass while locked (side keys, a knob, the power switch),
  *   - how it shows the lock (a beep, a note, an icon).
+ * The auto-lock (keylock_auto, off until a radio sets it) locks again after a time with no key.
  * No statics, no function pointers: one keylock_t lives in the base image's RAM.
  * SPDX-License-Identifier: MIT */
 #ifndef KEYLOCK_H
@@ -29,6 +30,8 @@
 
 typedef struct keylock {
   uint32_t t0;                          /* when the lock key went down on its own */
+  uint32_t seen;                        /* auto-lock: the last time any key was down */
+  uint32_t auto_ms;                     /* auto-lock: lock after this long with no key, 0 never */
   uint16_t hold_ms;                     /* this radio's hold time */
   uint8_t locked;                       /* 1 while the keypad is locked */
   uint8_t timing;                       /* 1 while the lock key is down on its own */
@@ -39,6 +42,7 @@ typedef struct keylock {
 #define KEYLOCK_LOCKED 1u               /* the keypad is locked now */
 #define KEYLOCK_DROP 2u                 /* drop this scan's key events (locked, or a flip's keys still down) */
 #define KEYLOCK_FLIP 4u                 /* the lock flipped on this call: beep, show it */
+#define KEYLOCK_AUTO 8u                 /* with FLIP: the auto-lock locked it (no key for auto_ms) */
 
 /* hold_ms 0 takes KEYLOCK_HOLD_MS. Starts unlocked */
 void keylock_init(keylock_t *k, uint32_t hold_ms);
@@ -47,6 +51,13 @@ void keylock_init(keylock_t *k, uint32_t hold_ms);
  * other_down: any other keypad key is held (a chord never locks: the gesture is the lock key
  * alone). Call it on every keypad scan, also while nothing is held */
 unsigned keylock_poll(keylock_t *k, uint32_t now_ms, int lock_down, int other_down);
+
+/* The auto-lock (Jeff 2026-12-18, PigAlarm road test: "the device should automatically lock
+ * the keypad again ten seconds later"; 2026-12-19: on/off and the seconds are a setting, and
+ * "regardless of the Key Lock settings, holding * should always toggle the Key Lock"). While
+ * unlocked, ms with no key down locks the keypad (KEYLOCK_FLIP | KEYLOCK_AUTO). ms 0 turns it
+ * off; the hold gesture works the same either way. The idle time counts from now_ms */
+void keylock_auto(keylock_t *k, uint32_t now_ms, uint32_t ms);
 
 /* for a radio's own bookkeeping (a saved setting, a screen icon) */
 static inline int keylock_locked(const keylock_t *k) { return k->locked; }
