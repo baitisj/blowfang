@@ -1,0 +1,6 @@
+2026-12-19T06:32:30Z job pigid-l18 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-48623be5d32e at 48623be5d32eef55e9fd9ccfed81e0e79287c2af
+2026-12-19T06:32:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-48623be5d32e/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pigid-l18 --seconds 20
+identify k6: OK: its own answer: K6 MOD say S0 3631 996 c0 h0
+2026-12-19T06:32:30Z identified the k6: its own answer: K6 MOD say S0 3631 996 c0 h0
+2026-12-19T06:32:30Z step 1 (radio.identify) rc=0
+2026-12-19T06:32:30Z job pigid-l18 done

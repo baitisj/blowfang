@@ -1,12 +1,25 @@
 {
  "id": "pigid-l18",
- "status": "running",
- "since": "2026-12-19T06:32:28Z",
+ "who": "pigalarm",
+ "started": "2026-12-19T06:32:30Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-19T06:32:30Z",
+   "ended": "2026-12-19T06:32:30Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-48623be5d32e",
+ "head": "48623be5d32eef55e9fd9ccfed81e0e79287c2af",
+ "ended": "2026-12-19T06:32:30Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "68d0ac222014c9c557506d77ae72905830010512",
   "path": "jobs/pigid-l18"
  },
  "runner_commit": "48623be5d32eef55e9fd9ccfed81e0e79287c2af",
- "updated": "2026-12-19T06:32:28Z"
+ "updated": "2026-12-19T06:32:30Z"
 }
