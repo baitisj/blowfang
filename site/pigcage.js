@@ -116,7 +116,7 @@
   var PINK_DARK = rgb("#d9707f");
   var TONGUE = rgb("#ff6f8e");
   var EYE = rgb("#140c08");
-  var RED_EYE = rgb("#b3263a");
+  var CURL_LIGHT = rgb("#a39890");
   var METAL = rgb("#d6dde3");
   var METAL_DARK = rgb("#8c99a3");
   var PELLET = rgb("#9b7a3f");
@@ -127,39 +127,42 @@
   var SHADOW = rgb("#000000");
   var DUST = rgb("#e9dcc0");
 
-  var COATS = [
-    { name: "ginger", base: "#d9833b", spots: ["#f6efe3", "#3b2a20"] },
-    { name: "cream", base: "#f0d7a8", spots: ["#ffffff", "#c88a4a"] },
-    { name: "black and white", base: "#2b2522", spots: ["#f8f5ef", "#c8743a"] },
-    { name: "agouti", base: "#8a6a44", spots: ["#c9a46a"], agouti: true },
-    { name: "white", base: "#f7f3ec", spots: ["#e8dcc8"], redEyes: true },
-    { name: "tortoiseshell", base: "#3a2a22", spots: ["#d0782f", "#f1e6d6"] },
-    { name: "golden", base: "#e3a64a", spots: ["#fff3dc"] },
-    { name: "himalayan", base: "#f8f4ec", spots: ["#5a4436"], points: true, redEyes: true },
-    { name: "lilac", base: "#b8a6a8", spots: ["#f4efe8"] },
-    { name: "chocolate", base: "#6a4430", spots: ["#f4efe6", "#d9a066"] }
-  ];
-  var NAMES = [
-    "Biscuit",
-    "Pepper",
-    "Nugget",
-    "Clover",
-    "Mochi",
-    "Waffle",
-    "Pickle",
-    "Basil",
-    "Truffle",
-    "Sprout",
-    "Pudding",
-    "Hazel",
-    "Ginger",
-    "Oreo",
-    "Toffee",
-    "Bean",
-    "Parsnip",
-    "Muffin",
-    "Dumpling",
-    "Fig"
+  // the three pigs are the real PIGALARM herd (named and described by their human, 12-19): the seed
+  // still sets where they stand, their spots and their behaviour vectors, never who they are
+  var HERD = [
+    {
+      name: "CowCow",
+      coatName: "curly black with white patches, a Holstein cow",
+      base: "#211d1c",
+      spots: ["#f6f2ec"],
+      patches: [3, 5],
+      hair: "curly",
+      nose: "#f29aa6",
+      eye: "#140c08",
+      size: 0.5
+    },
+    {
+      name: "Paula",
+      coatName: "short red-brown Teddy",
+      base: "#a5512c",
+      spots: [],
+      patches: [0, 0],
+      hair: "teddy",
+      nose: "#6e3b24",
+      eye: "#d8405a",
+      size: 0.3
+    },
+    {
+      name: "Deb",
+      coatName: "big long-haired California point",
+      base: "#cfa56c",
+      spots: ["#e6c48e"],
+      patches: [0, 2],
+      hair: "long",
+      nose: "#2a1c16",
+      eye: "#140c08",
+      size: 1.0
+    }
   ];
   // behaviour vectors to start from; every pig gets one, plus its own noise
   var ARCHETYPES = [
@@ -270,47 +273,54 @@
     var order = ARCHETYPES.slice().sort(function () {
       return rng() - 0.5;
     });
-    var names = NAMES.slice().sort(function () {
-      return rng() - 0.5;
+    // the baby and the chonk are sizes as much as moods: only Deb, the biggest, can be the chonk
+    var chonk = ARCHETYPES.filter(function (a) {
+      return a.title === "the chonk";
+    })[0];
+    var debChonk = rng() < 0.4;
+    order = order.filter(function (a) {
+      return a !== chonk && a.title !== "the baby";
     });
-    var coats = COATS.slice().sort(function () {
+    var herd = HERD.slice().sort(function () {
       return rng() - 0.5;
     });
     for (var i = 0; i < 3; i++) {
-      var arch = order[i];
+      var pig = herd[i];
+      var arch = pig.name === "Deb" && debChonk ? chonk : order[i];
       var tr = {};
       TRAITS.forEach(function (k) {
         tr[k] = clamp(arch[k] + gauss() * 0.3, 0.02, 1);
       });
-      var coat = coats[i];
-      var size = clamp((arch.title === "the chonk" ? 0.85 : arch.title === "the baby" ? 0.1 : 0.45) + gauss() * 0.2, 0, 1);
+      var size = clamp(pig.size + gauss() * 0.04, 0, 1);
       var spots = [];
-      var ns = coat.points ? 0 : Math.floor(rand(0, 3.6));
+      var ns = pig.spots.length ? Math.round(rand(pig.patches[0], pig.patches[1])) : 0;
       for (var s = 0; s < ns; s++) {
         spots.push({
           u: rand(-0.9, 0.9),
           v: rand(-0.9, 0.6),
-          r: rand(0.3, 0.75),
-          c: rgb(pick(coat.spots))
+          r: rand(0.3, 0.6),
+          c: rgb(pick(pig.spots))
         });
       }
       var x0 = 60 + i * 60 + rand(-12, 12);
       var y0 = rand(80, 92);
       w.pigs.push({
         id: i,
-        name: names[i],
+        name: pig.name,
         title: arch.title,
-        coatName: coat.name,
+        coatName: pig.coatName,
         tr: tr,
         size: size,
-        rx: 8 + Math.round(size * 2),
-        ry: 5 + Math.round(size * 1.4),
-        base: rgb(coat.base),
+        rx: 7 + Math.round(size * 4),
+        ry: 5 + Math.round(size * 2),
+        base: rgb(pig.base),
         spots: spots,
-        agouti: !!coat.agouti,
-        points: !!coat.points,
-        pointColor: rgb(coat.spots[0]),
-        eye: coat.redEyes ? RED_EYE : EYE,
+        hair: pig.hair,
+        nose: rgb(pig.nose),
+        agouti: false,
+        points: false,
+        pointColor: rgb(pig.nose),
+        eye: rgb(pig.eye),
         voice: 1.18 - size * 0.3 + rand(-0.05, 0.05),
         x: x0,
         y: y0,
@@ -487,9 +497,28 @@
         c = s.c;
       }
     }
-    if (p.agouti && hash(xi, yi, p.id) < 0.3) {
-      c = shade(c, 0.72);
-    } else if (hash(xi, yi, p.id + 9) < 0.06) {
+    var h = hash(xi, yi, p.id + 31);
+    if (p.hair === "curly") {
+      // curls: grey ringlets on the black, shadows in the white
+      if (h < 0.3) {
+        var lum = (c & 255) + ((c >>> 8) & 255) + ((c >>> 16) & 255);
+        c = lum < 300 ? mix(c, CURL_LIGHT, 0.45) : shade(c, 0.8);
+      }
+    } else if (p.hair === "teddy") {
+      // a short plush: light tips and dark roots
+      if (h < 0.22) {
+        c = shade(c, 1.2);
+      } else if (h < 0.32) {
+        c = shade(c, 0.84);
+      }
+    } else if (p.hair === "long") {
+      // long hair lies in strands toward the back
+      if ((yi + Math.round(u * 2)) % 3 === 0) {
+        c = shade(c, 0.88);
+      } else if (h < 0.1) {
+        c = shade(c, 1.1);
+      }
+    } else if (h < 0.06) {
       c = shade(c, 0.9);
     }
     return c;
@@ -546,8 +575,26 @@
           }
           px(cx + x, cy + y + (x * d > rxs * 0.4 ? bob : 0), c);
         } else if (eo <= 1) {
-          px(cx + x, cy + y + (x * d > rxs * 0.4 ? bob : 0), INK);
+          var oc = INK;
+          if (p.hair === "teddy" && hash(x + 40, y + 40, p.id + 7) < 0.4) {
+            oc = shade(p.base, 0.7);
+          }
+          px(cx + x, cy + y + (x * d > rxs * 0.4 ? bob : 0), oc);
         }
+      }
+    }
+    if (p.hair === "long" && !headOnly) {
+      // a skirt of long hair over the feet, swept back past the rump
+      var fringe = shade(p.base, 0.82);
+      for (x = -rxs; x <= Math.round(rxs * 0.45); x++) {
+        var xx = x * d;
+        var drop = 1 + (hash(x + 60, 3, p.id + 11) < 0.5 ? 1 : 0);
+        for (y = 1; y <= drop; y++) {
+          px(cx + xx, cy + rys + y - (loaf ? 1 : 0), fringe);
+        }
+      }
+      for (y = -1; y <= 2; y++) {
+        px(cx - d * (rxs + 2), cy + y + 1, y === 2 ? INK : fringe);
       }
     }
     // ear, eye, nose, mouth
@@ -569,7 +616,7 @@
       px(ex - d, ey, shade(p.base, 0.55));
     }
     var nx = cx + d * (rxs + 1);
-    px(nx, hy + 1, PINK);
+    px(nx, hy + 1, p.nose);
     if (p.mouth > 0) {
       px(nx - d, hy + 3, INK);
       px(nx, hy + 3, TONGUE);
@@ -610,7 +657,23 @@
           }
           px(cx + x, cy + y, c);
         } else if (outBody || outHead) {
-          px(cx + x, cy + y, INK);
+          var oc = INK;
+          if (p.hair === "teddy" && hash(x + 40, y + 40, p.id + 7) < 0.4) {
+            oc = shade(p.base, 0.7);
+          }
+          px(cx + x, cy + y, oc);
+        }
+      }
+    }
+    if (p.hair === "long") {
+      // long hair hangs down both sides
+      for (y = -2; y <= ry; y++) {
+        var hang = shade(p.base, 0.82);
+        px(cx - rx - 1, cy + y, hang);
+        px(cx + rx + 1, cy + y, hang);
+        if (y > 1) {
+          px(cx - rx - 2, cy + y, hang);
+          px(cx + rx + 2, cy + y, hang);
         }
       }
     }
@@ -628,7 +691,7 @@
       px(cx + 2, hy - 1, shade(p.base, 0.55));
     }
     // nose, lips, mouth and the little pink tongue
-    px(cx, hy + 1, PINK);
+    px(cx, hy + 1, p.nose);
     px(cx - 1, hy + 2, PINK_DARK);
     px(cx + 1, hy + 2, PINK_DARK);
     if (p.mouth > 0) {

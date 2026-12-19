@@ -5,9 +5,10 @@ browser to see it.
 
 - `index.html`: the front page, with a toy SURF animation (`surf.js`, a made-up band, no real
   station or recording).
-- `pigalarm.html`: PIGALARM, with a cage of three pixel guinea pigs (`pigcage.js`). One seed
-  (`#cage-N` in the address) sets the room, the bowls and each pig's coat, size, name and
-  behaviour vector; the pigs choose what to do by weighting each action with their vector and
+- `pigalarm.html`: PIGALARM, with a cage of three pixel guinea pigs (`pigcage.js`). The pigs are
+  the real herd, CowCow, Paula and Deb (coats, hair, eyes, noses and sizes as their human
+  described them, 12-19); one seed (`#cage-N` in the address) sets the room, the bowls, where
+  they land, their patches and behaviour vectors; the pigs choose what to do by weighting each action with their vector and
   their hunger, energy and happiness. A while after feeding (and from the Cold snap button) the
   cold snap plays: thermometer, frost and snow, the huddle, the Mini and the P4, a pig's call into
   the Mini and out on the air, a human with a ringing K6, the blanket, purrs. `window.PigCage.step(seconds)` runs the clock without
