@@ -366,6 +366,7 @@ mod ffi {
         pub lcd_big: unsafe extern "C" fn(i32, i32),
         pub udiv: unsafe extern "C" fn(u32, u32) -> u32,
         pub dec: unsafe extern "C" fn(*mut u8, u32, i32) -> *mut u8,
+        pub spk: unsafe extern "C" fn(i32, *const i16, i32) -> i32,
     }
     /// c/k6/k6_lib.h kl_flash_t and kl_info_t
     #[repr(C)]
@@ -452,6 +453,7 @@ static MOD_API: ffi::K6Api = ffi::K6Api {
     lcd_big: mod_lcd_big,
     udiv: mod_udiv,
     dec: mod_dec,
+    spk: mod_spk,
 };
 
 // ---- level 11: a sotto receiver's message played (Jeff 2026-11-19, "proceed with playback") ----
@@ -844,6 +846,10 @@ struct ModCtx {
     held: u8,
     /// level 18: the module turned the flashlight on (off again when it returns)
     lamp: bool,
+    /// level 18: the sound player: 0 closed, 1 open, 2 open with the amplifier on before; the RF
+    /// chip's REG_47 (its audio) before it was muted
+    spk: u8,
+    spk_r47: u16,
 }
 static mut MOD_CTX: ModCtx = ModCtx {
     app: core::ptr::null_mut(),
@@ -861,6 +867,8 @@ static mut MOD_CTX: ModCtx = ModCtx {
     held_t0: 0,
     held: 0,
     lamp: false,
+    spk: 0,
+    spk_r47: 0,
 };
 
 /// The registers a module may not write: the chip's TX/RX state, its GPIO lines, the PA and
@@ -3392,6 +3400,8 @@ fn run_module(app: &mut App, syst: &mut SYST) -> bool {
             held_t0: 0,
             held: 0,
             lamp: false,
+            spk: 0,
+            spk_r47: 0,
         };
     }
     // a reply-wanted upload whose header asks for telemetry: keep the say lines
@@ -3412,6 +3422,7 @@ fn run_module(app: &mut App, syst: &mut SYST) -> bool {
     let t1 = uptime::now();
     while unsafe { mod_key_poll() } != 0 && uptime::now().wrapping_sub(t1) < 30_000 {}
     rx_led(false); // or the LED lit
+    spk_close(); // a sound the module left open
     if unsafe { (*addr_of!(MOD_CTX)).lamp } {
         unsafe { (*addr_of_mut!(MOD_CTX)).lamp = false };
         unsafe { mod_ctx() }.0.flashlight.set(false); // a lamp the module lit
@@ -3964,6 +3975,72 @@ unsafe extern "C" fn mod_lamp(which: i32, on: i32) -> i32 {
     }
 }
 
+// ---- level 18: the sound player (c/k6/spk.c: TIM1's PWM on PA11, polled, 16 kHz) ----
+
+extern "C" {
+    fn k6_spk_open() -> i32;
+    fn k6_spk_play(s: *const i16, n: i32) -> i32;
+    fn k6_spk_close();
+}
+
+const SPK_OPEN: i32 = 0;
+const SPK_PLAY: i32 = 1;
+const SPK_CLOSE: i32 = 2;
+/// REG_47's AF bits: 0 mutes the RF chip's audio while the module's sound plays
+const R47_AF: u16 = 0x0F00;
+
+/// op 0 opens (the RF chip's audio muted, the PWM started and settled, the amplifier on): 0, or
+/// -1 while keyed or already open. op 1 plays n samples from s (16 kHz, signed, +-1000 full
+/// scale; n / 16 ms) and returns 1 when a key is down (key_poll's answer, lock-aware), else 0;
+/// -1 when not open. op 2 closes: the amplifier as it was, PA11 and TIM1 as they were (a
+/// receiver module's input works again), the chip's audio back. Each call is a check-in.
+unsafe extern "C" fn mod_spk(op: i32, s: *const i16, n: i32) -> i32 {
+    api_in();
+    mod_tx_guard();
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    match op {
+        SPK_OPEN => {
+            if c.tx || c.spk != 0 || c.app.is_null() {
+                return -1;
+            }
+            let (app, syst) = unsafe { mod_ctx() };
+            c.spk_r47 = app.radio.fd6818.reg_read(syst, 0x47);
+            app.radio.fd6818.reg_write(syst, 0x47, c.spk_r47 & !R47_AF);
+            if unsafe { k6_spk_open() } < 0 {
+                app.radio.fd6818.reg_write(syst, 0x47, c.spk_r47);
+                return -1;
+            }
+            let gb = unsafe { &*kd32f328_pac::Gpiob::ptr() };
+            c.spk = 1 + gb.odr().read().odr2().bit_is_set() as u8;
+            app.radio.set_speaker(true);
+            0
+        }
+        SPK_PLAY if c.spk != 0 && !s.is_null() && n >= 0 => {
+            unsafe { k6_spk_play(s, n) };
+            unsafe { mod_key_poll() }
+        }
+        SPK_CLOSE => {
+            spk_close();
+            0
+        }
+        _ => -1,
+    }
+}
+
+fn spk_close() {
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    if c.spk == 0 || c.app.is_null() {
+        return;
+    }
+    let (app, syst) = unsafe { mod_ctx() };
+    if c.spk == 1 {
+        app.radio.set_speaker(false);
+    }
+    unsafe { k6_spk_close() };
+    app.radio.fd6818.reg_write(syst, 0x47, c.spk_r47);
+    c.spk = 0;
+}
+
 /// A key while a card is up, or MENU held to show one: true when help took the key
 #[cfg(banded)]
 #[inline(never)]
@@ -4211,6 +4288,8 @@ fn if_session(app: &mut App, syst: &mut SYST) {
             held_t0: 0,
             held: 0,
             lamp: false,
+            spk: 0,
+            spk_r47: 0,
         };
     }
     // the chip's packet engine off for the session (no FIFO, no interrupts); arm() after

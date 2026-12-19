@@ -983,6 +983,8 @@ pub(super) fn enter(app: &mut App, syst: &mut SYST) {
             held_t0: 0,
             held: 0,
             lamp: false,
+            spk: 0,
+            spk_r47: 0,
         };
     }
     let t = st();

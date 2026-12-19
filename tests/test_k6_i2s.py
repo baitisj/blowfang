@@ -36,7 +36,8 @@ NAMES = ["say", "ticks", "fd_read", "fd_write", "delay_us", "tune", "rx_hz", "ms
          "lamp",
          "lcd_big",
          "udiv",
-         "dec"]
+         "dec",
+         "spk"]
 FL_LO, FL_HI, FL_READ_HI = 0x0F0000, 0x100000, 0x200000   # level 5's flash (c/k6/k6_mod.h)
 OB_LO, OB_HI = 0x190000, 0x1A0000                         # level 15's outbox (fl_prog, fl_erase too)
 REFUSED = (0x30, 0x33, 0x36, 0x37)
@@ -409,6 +410,29 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     lamps[r0] = int(v > 0)
                     core.setdefault("lamp_log", []).append((st["us"], r0, int(v > 0)))
                 ret = lamps[r0]
+        elif name == "spk":
+            # level 18: core["spk"] logs ("open" | "close", us) and ("play", us, samples)
+            assert level >= 18 and core is not None, f"spk called (level {level})"
+            log = core.setdefault("spk", [])
+            n = r2 if r2 < 1 << 31 else -1
+            is_open = core.get("spk_open", False)
+            if r0 == 0 and not is_open and not (tx or {}).get("on"):
+                core["spk_open"] = True
+                log.append(("open", st["us"]))
+                st["us"] += 30000
+                ret = 0
+            elif r0 == 1 and is_open and r1 and n >= 0:
+                log.append(("play", st["us"], struct.unpack(f"<{n}h", bytes(uc.mem_read(r1, 2 * n)))))
+                st["us"] += n * 1_000_000 // 16000
+                ret = int(any(a <= st["us"] < b for a, b in keys))
+            elif r0 == 2:
+                if is_open:
+                    log.append(("close", st["us"]))
+                    st["us"] += 20000
+                core["spk_open"] = False
+                ret = 0
+            else:
+                ret = -1
         elif name == "udiv":
             assert level >= 18, f"udiv called (level {level})"
             ret = r0 // r1 if r1 else 0

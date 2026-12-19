@@ -274,13 +274,23 @@ typedef struct k6_api {
      udiv(n, d): n / d (0 when d is 0), and dec(p, v, w): v in decimal at p, at least w digits
        zero filled (w up to 10), then a 0, returning the end: the core's arithmetic for a
        module with no run-time library. These two are plain arithmetic, not watchdog check-ins
-       (like ms and ticks). */
+       (like ms and ticks).
+     spk(op, s, n): the speaker for a module's own sounds, at KM_SPK_HZ (16 kHz) on the PWM pin
+       the voice prompts use. KM_SPK_OPEN mutes the RF chip's audio, starts the PWM, lets its
+       filter settle (30 ms) and switches the amplifier on: 0, or -1 while keyed or already
+       open. KM_SPK_PLAY plays n samples from s (signed, +-1000 full scale, clipped; n / 16
+       ms, written as the timer asks, so the call returns when they are out) and returns 1
+       when a key is down (key_poll's answer), else 0. KM_SPK_CLOSE puts the amplifier, PA11
+       and the timer back as they were (a receiver module's input works again) and the chip's
+       audio on. A sound left open is closed when the module returns. Draw the screen between
+       sounds: a flush stops the samples for 20-40 ms. */
   int (*key_held)(uint32_t *ms);
   int (*battery_mv)(void);
   int (*lamp)(int which, int on);
   void (*lcd_big)(int line, int on);
   uint32_t (*udiv)(uint32_t n, uint32_t d);
   char *(*dec)(char *p, uint32_t v, int w);
+  int (*spk)(int op, const int16_t *s, int n);
 } k6_api_t;
 
 /* A packed image (KM_F_LZ4): the header's code length (bytes 4-5) counts the packed body, which
@@ -301,6 +311,10 @@ typedef struct k6_api {
 #define KM_SET_LOCK 1               /* level 18 */
 #define KM_LAMP_LIGHT 0             /* lamp(): level 18 */
 #define KM_LAMP_FLASH 1
+#define KM_SPK_OPEN 0               /* spk(): level 18 */
+#define KM_SPK_PLAY 1
+#define KM_SPK_CLOSE 2
+#define KM_SPK_HZ 16000u
 #define KM_LOCK_MAX_S 120
 #define KM_SET_SAVES 4
 

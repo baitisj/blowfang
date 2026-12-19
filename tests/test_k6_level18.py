@@ -64,7 +64,7 @@ def test_no_hold_times_out(tmp_path):
 def test_the_header_lists_the_calls_in_the_cores_order():
     h = open(os.path.join(ROOT, "c", "k6", "k6_mod.h")).read()
     tail = h[h.index("int (*cable_read)"):h.index("} k6_api_t;")]
-    names = ["cable_read", "key_held", "battery_mv", "lamp", "lcd_big", "udiv", "dec"]
+    names = ["cable_read", "key_held", "battery_mv", "lamp", "lcd_big", "udiv", "dec", "spk"]
     order = sorted((tail.index(f"(*{n})"), n) for n in names)
     assert [n for _, n in order] == names
     order = names
@@ -129,3 +129,46 @@ def test_the_cores_udiv_and_dec_are_no_check_ins():
         body = rs[rs.index(f"unsafe extern \"C\" fn {fn}("):]
         body = body[:body.index("\n}\n")]
         assert "api_in" not in body and "dog::seen" not in body, fn
+
+
+BEEP = r'''
+#define K6_MODULE_LEVEL 18
+#include "k6_mod.h"
+/* a 1 kHz square beep, 16 samples a block, until a key or 2 s; returns how it ended */
+int k6_main(const k6_api_t *api) {
+  int16_t b[16];
+  int i, k = 0, blk;
+  if (api->spk(KM_SPK_OPEN, 0, 0)) return -1;
+  if (api->spk(KM_SPK_OPEN, 0, 0) != -1) return -2;      /* already open */
+  for (i = 0; i < 16; i++) b[i] = i < 8 ? 800 : -800;
+  for (blk = 0; blk < 2000 && !k; blk++) k = api->spk(KM_SPK_PLAY, b, 16);
+  api->spk(KM_SPK_CLOSE, 0, 0);
+  return k ? 1 : 0;
+}
+'''
+
+
+def run_beep(tmp_path, keys=()):
+    src = tmp_path / "beep.c"
+    src.write_text(BEEP)
+    code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6")])
+    core = {}
+    ret, _, _, _ = run_k6({}, src=str(src), code=code, level=18, spare=256, keys=list(keys), core=core,
+                          count=200_000_000)
+    return ret, core
+
+
+@need_clang
+def test_a_beep_plays_two_seconds_then_closes(tmp_path):
+    ret, core = run_beep(tmp_path)
+    log = core["spk"]
+    assert ret == 0 and log[0][0] == "open" and log[-1][0] == "close"
+    plays = [e for e in log if e[0] == "play"]
+    assert len(plays) == 2000 and plays[0][2] == (800,) * 8 + (-800,) * 8
+
+
+@need_clang
+def test_a_key_stops_the_beep(tmp_path):
+    ret, core = run_beep(tmp_path, keys=[(500_000, 700_000)])
+    plays = [e for e in core["spk"] if e[0] == "play"]
+    assert ret == 1 and 400 < len(plays) < 500 and core["spk"][-1][0] == "close"
