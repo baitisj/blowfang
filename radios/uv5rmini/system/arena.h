@@ -10,6 +10,7 @@ void arena_rx(const u8 *b, u32 len);    /* what arrived on the cable, from the r
  * that was loaded. 1 when a module ran: the receiver and the screen are the caller's to put
  * back. */
 int arena_poll(void);
+void arena_stop(void);
 /* image 10: app n (1..7) from the settings flash, run as a module (1), or store.h's error */
 int arena_launch(u32 n);
 void arena_app_name(u32 n, char *out);  /* its name (up to 10 characters), "-" for none */

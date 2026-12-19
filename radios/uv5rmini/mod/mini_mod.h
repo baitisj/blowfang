@@ -49,6 +49,9 @@
 #define MM_KEY_MENU 0x03u
 #define MM_PTT_A    0x100u
 #define MM_PTT_B    0x200u
+#define MM_KEY_LOCKED 0x400u            /* image 15: a key is down that the keypad lock keeps from
+                                           the module (the low byte says none): enough to wake a
+                                           dark screen, never to act on. Older images never set it */
 
 /* The API is for the module's own loop only. A module that takes interrupts (mod/ble.c) must
  * call none of it from a handler: the image's clock, for one, gains 1.4 s when it is asked
@@ -180,10 +183,13 @@ typedef struct mm_api {
   /* level 8 (image 14) on. setting(id, value, save): the radio's preferences, one table with the
      K6's (c/common/prefs.h): PREF_LOCK the keypad's auto-lock, seconds with no key before it
      locks again, 0 off or 5-120 (default 10; holding * 3 s toggles the lock whatever this says);
-     PREF_SAVER the screensaver, minutes with no key (nor cable word) before the image starts the
-     app named SAVER from the settings flash, 0 off or 1-60 (default 10). value -1 reads, 0 or
-     more sets it at once; save 1 also stores both in the settings flash for the next power-on
-     (8 stores a power-on at most). Returns the value now, or -1: an id the Mini doesn't keep, a
+     PREF_SAVER (image 14 only) the screensaver, minutes with no key (nor cable word) before the
+     image starts the app named SAVER from the settings flash, 0 off or 1-60 (default 10);
+     image 15 refuses it and keeps PREF_SAVER_10S instead: tens of seconds, 0 never ("ALWAYS
+     ON") or 1-60 (default 3, 30 s; Jeff 2026-12-19: 10 s, 20 s, 30 s, 60 s, 5 min, 10 min, on).
+     An app that owns the screen for a long time (PIGALARM) reads it and goes dark itself.
+     value -1 reads, 0 or more sets it at once; save 1 also stores them all in the settings
+     flash for the next power-on (8 stores a power-on at most). Returns the value now, or -1: an id the Mini doesn't keep, a
      value out of range, a store refused. c/common/prefs_menu.h's SETTINGS app uses it. */
   int (*setting)(int id, int value, int save);
 } mm_api_t;

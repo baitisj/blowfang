@@ -45,7 +45,17 @@
  *   RX D q=05 K6 SAYS HI                        a link packet heard on 440.850 (data as text)
  *   ERR NOT RELAYED                             a line that is not a PigAlarm alert
  * And on the cable: "pig start", "pig tx q=01 r=0", "pig rx D q=05 n=0a", "pig hb", "pig lost ms=120001",
- * "pig link ok", "pig beat", "pig end tx=.. rx=.. lost=.. beat=..".
+ * "pig link ok", "pig beat", "pig saver ms=30000", "pig dark", "pig light", "pig end tx=.. rx=.. lost=.. beat=..".
+ *
+ * The screensaver (Jeff, 2026-12-19: "SAVER seems never to be invoked from PIGALARM"): the relay
+ * owns the screen for as long as it runs, so the image's own idle clock never starts the SAVER
+ * app. It reads the radio's SAVER setting once at the start (image 15: PREF_SAVER_10S, tens of
+ * seconds; image 14: PREF_SAVER, minutes; older images PIG_SAVER_MS, 10 minutes) and after that
+ * long with no key and no PTT puts the screen to sleep itself (mm_dark.h: backlight off, panel
+ * asleep) while it goes on relaying. Any key or PTT lights it again, a key the keypad lock keeps
+ * from the module too (image 15's MM_KEY_LOCKED), and the screen is drawn at once. ALWAYS ON (0)
+ * never darkens it. Keys are read only between overs, so a press during an over wakes it when
+ * the over ends.
  *
  * Build (inside blowfang/radios/uv5rmini, with this file, nusimg.c, bt_nus.h and pigmsg.h copied
  * to mod/; pigalarm's blowfang/install.sh does it):
@@ -73,6 +83,11 @@
 #include "pigmsg.h"                     /* PigAlarm's checkout and its host tests */
 #else
 #include "../../../c/common/pigmsg.h"     /* blowfang's own copy, shared with the K6 alarm */
+#endif
+#include "../../../c/common/prefs.h"     /* PREF_SAVER, PREF_SAVER_10S: the radio's SAVER setting */
+#include "mm_dark.h"                    /* the backlight and the panel's sleep, as mod/saver.c */
+#ifndef PIG_SAVER_MS
+#define PIG_SAVER_MS 600000u            /* the screensaver on an image before 14 (no setting) */
 #endif
 /* -D PIG_AFSK=1: the overs as Bell 202 AFSK under a 100 Hz CTCSS tone (afsk_tx.h), for Jeff's
  * cross-band repeater to 145.750 MHz, whose audio path drops the chip FSK (pigalarm
@@ -288,7 +303,11 @@ static char *pig_hex2(char *p, uint32_t v) {
   return p;
 }
 
+static uint32_t pig_saver_ms, pig_key_t, pig_key_poll_t, pig_wake_t;
+static uint8_t pig_dark;                /* 0 lit, 1 dark, 2 waking: sleep out sent at pig_wake_t */
+
 static void pig_screen(uint32_t now, int force) {
+  if (pig_dark) return;                  /* (drawn at once when it lights again) */
   static char l2[11], l3[11];
   static const char *text[4] = {"PIGALARM", 0, 0, l3};
   char *p;
@@ -302,6 +321,59 @@ static void pig_screen(uint32_t now, int force) {
   p = pig_hex2(mm_put(p, " E "), pig_n_err);
   *p = 0;
   A->lines(text, 4);
+}
+
+/* the SAVER setting, once at the start: ms with no key before the screen goes dark, 0 never */
+static void pig_saver_start(const mm_api_t *api) {
+  char t[32];
+  int v = -1;
+  if (api->level >= 8 && api->setting) {
+    v = api->setting(PREF_SAVER_10S, -1, 0);            /* image 15 on */
+    if (v >= 0) v *= 10000;
+    else if ((v = api->setting(PREF_SAVER, -1, 0)) >= 0) v *= 60000;   /* image 14 */
+  }
+  pig_saver_ms = v >= 0 ? (uint32_t)v : PIG_SAVER_MS;
+  pig_key_t = api->ms();
+  mm_int(mm_put(t, "pig saver ms="), (int32_t)pig_saver_ms);
+  say_fast(t);
+}
+
+/* between overs: keys every 50 ms; dark after pig_saver_ms with none, lit again by any. The
+   panel's wake does not block the relay: sleep out, then display on LCD_WAKE_MS later */
+static void pig_saver(uint32_t now) {
+  uint32_t k;
+  if (pig_dark == 2) {
+    if (now - pig_wake_t < LCD_WAKE_MS) return;
+    lcd_command(0x29);                  /* display on: the picture it kept */
+    asleep = 0;
+    pig_dark = 1;                       /* (and on to light below) */
+  } else {
+    if (now - pig_key_poll_t < 50u) return;
+    pig_key_poll_t = now;
+    k = A->keys();
+    if ((k & 0xFFu) == MM_KEY_NONE && !(k & (MM_PTT_A | MM_PTT_B | MM_KEY_LOCKED))) {
+      if (!pig_dark && pig_saver_ms && now - pig_key_t >= pig_saver_ms) {
+        bl_was = (PORTB_OUT & BL_BIT) != 0;
+        dark(1);
+        pig_dark = 1;
+        say_fast("pig dark");
+      }
+      return;
+    }
+    pig_key_t = now;
+    if (!pig_dark) return;
+    if (asleep) {
+      if (now - slept_at < LCD_WAKE_MS) return;          /* (sleep in wants 120 ms before sleep out) */
+      lcd_command(0x11);                /* sleep out */
+      pig_wake_t = now;
+      pig_dark = 2;
+      return;
+    }
+  }
+  if (bl_was) PORTB_OUT |= BL_BIT;
+  pig_dark = 0;
+  say_fast("pig light");
+  pig_screen(now, 1);
 }
 
 int bt_app_start(const mm_api_t *api) {
@@ -324,6 +396,7 @@ int bt_app_start(const mm_api_t *api) {
   (void)p;
 #endif
   say_fast(t);
+  pig_saver_start(api);
   pig_screen(api->ms(), 1);
   return 0;
 }
@@ -478,12 +551,19 @@ int bt_app_poll(uint32_t now) {
     bt_nus_send(t);
     pig_screen(now, 1);
   }
+  pig_saver(now);
   pig_screen(now, 0);
   return 0;
 }
 
 void bt_app_end(void) {
   char t[64], *p;
+  if (pig_dark == 2) {                  /* the screen back for the image, whatever it was */
+    A->delay_us(LCD_WAKE_MS * 1000u);
+    lcd_command(0x29);
+    asleep = 0;
+  }
+  if (pig_dark) light();
   if (pig_busy) {
     pig_tx_end(A, &pig_l, &pig_x, -4);
     pig_busy = 0;

@@ -73,6 +73,7 @@ int k6_main(const k6_api_t *api) {
   rows[1].label = "AUTO LOCK";
   rows[1].unit = " S";
   rows[1].zero = "OFF";
+  rows[0].text = rows[1].text = 0;
   /* the auto-lock only from level 18 (an older image doesn't know the id) */
   pm_open(&m, rows, api->level >= 18 ? 2 : 1, api->setting);
   if (m.at[0] < 0) m.at[0] = m.was[0] = 2;  /* a light the core won't read: its default */

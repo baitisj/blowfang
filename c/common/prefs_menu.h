@@ -31,6 +31,8 @@ typedef struct pm_row {
   const char *label;               /* "AUTO LOCK" */
   const char *unit;                /* " S", " MIN" */
   const char *zero;                /* what a shown 0 reads: "OFF", "ALWAYS ON" */
+  const char *const *text;         /* or each choice's own text ("5 MIN"), or 0: as above
+                                      (a pointer table: not in a K6 module, -fropi) */
 } pm_row_t;
 
 typedef struct pm {
@@ -44,11 +46,19 @@ typedef struct pm {
 /* the shared choices */
 static const uint8_t PM_LOCK_S[6] = {0, 5, 10, 15, 30, 60};
 static const uint8_t PM_SAVER_MIN[7] = {0, 1, 2, 5, 10, 30, 60};
+/* the Mini's screensaver, tens of seconds, in Jeff's order (2026-12-19): 10 S .. 10 MIN, then
+   ALWAYS ON (no saver) */
+static const uint8_t PM_SAVER_10S[7] = {1, 2, 3, 6, 30, 60, 0};
 
-/* the first choice at or above v (the last when v is above them all) */
+/* the choice that is v; else the first at or above it (the last when v is above them all) */
 static inline int pm_find(const pm_row_t *r, int v)
 {
   int i = 0;
+  while (i < r->n && r->vals[i] != v)
+    i++;
+  if (i < r->n)
+    return i;
+  i = 0;
   while (i < r->n - 1 && r->vals[i] < v)
     i++;
   return i;
@@ -137,7 +147,9 @@ static inline char *pm_value(char *p, const pm_t *m, int i)
 {
   const pm_row_t *r = &m->rows[i];
   int v = pm_shown(m, i), h = 0, t = 0;
-  if (!v) {
+  if (r->text) {
+    p = pm_put(p, r->text[m->at[i]]);
+  } else if (!v) {
     p = pm_put(p, r->zero);
   } else {
     /* (the empty asm keeps the compiler from turning the loops back into a division) */
