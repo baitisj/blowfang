@@ -1,12 +1,12 @@
 {
  "id": "pigslot25-578",
- "status": "queued",
- "queued": "2026-12-19T02:24:16Z",
+ "status": "running",
+ "since": "2026-12-19T02:24:23Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3932ac8e547a77188f8c216ab535df6f94b43676",
   "path": "jobs/pigslot25-578"
  },
  "runner_commit": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
- "updated": "2026-12-19T02:24:16Z"
+ "updated": "2026-12-19T02:24:23Z"
 }
