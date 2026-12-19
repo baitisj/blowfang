@@ -196,3 +196,19 @@ def test_k6ui_says_the_battery(tmp_path):
         ret, said, _, _ = run_k6({}, src=str(src), code=code, level=18, spare=256, core={"mv": mv},
                                  count=50_000_000)
         assert said == [want], (mv, said)
+
+
+@need_clang
+def test_the_radio_check_module_passes_in_the_emulator():
+    """c/k6/mod/lvl18chk.c, the hands-free check run on the radio after the level 18 flash"""
+    src = os.path.join(ROOT, "c", "k6", "mod", "lvl18chk.c")
+    code = k6mod.build(src, cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6")])
+    assert len(code) <= 2048, len(code)
+    core = {"mv": 7900}
+    ret, said, _, _ = run_k6({}, src=src, code=code, level=18, spare=256, core=core,
+                             settings={}, lcd={}, cable={}, count=400_000_000)
+    lines = [s for s in said if s.startswith("l18 ")]
+    assert not [s for s in lines if " FAIL " in s], lines
+    assert lines[-1].startswith("l18 done pass=10 fail=0"), lines
+    assert ret == 0x18
+    assert core["lamp_log"][-1][1:2] == (1,)            # the flashlight's last word: off
