@@ -149,6 +149,19 @@ UI_FN void ui_log_clear(ui_t *u) {
   for (i = u->lt; i <= u->lb; i++) ui_text(u, i, "");
 }
 
+/* the battery as "7.9V" at p (level 18's battery_mv; nothing on an older image), for a title's
+   right end: PigAlarm's battery icon done on the module's side, no flash. Returns the end */
+UI_FN char *ui_batt(char *p, const k6_api_t *api) {
+  uint32_t cv;
+  *p = 0;
+  if (api->abi != 1 || api->level < 18) return p;
+  cv = ui_udiv((uint32_t)api->battery_mv() + 50u, 100u);   /* tenths of a volt, rounded */
+  p = ui_dec(p, ui_udiv(cv, 10u), 1);
+  *p++ = '.';
+  p = ui_dec(p, cv - 10u * ui_udiv(cv, 10u), 1);
+  return ui_put(p, "V");
+}
+
 UI_FN void ui_begin(ui_t *u, const k6_api_t *api, const char *title, const char *status) {
   int i;
   u->api = api;

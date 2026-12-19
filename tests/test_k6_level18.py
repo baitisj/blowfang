@@ -172,3 +172,27 @@ def test_a_key_stops_the_beep(tmp_path):
     ret, core = run_beep(tmp_path, keys=[(500_000, 700_000)])
     plays = [e for e in core["spk"] if e[0] == "play"]
     assert ret == 1 and 400 < len(plays) < 500 and core["spk"][-1][0] == "close"
+
+
+BATT = r'''
+#define K6_MODULE_LEVEL 18
+#include "k6_mod.h"
+#include "mod/k6ui.h"
+int k6_main(const k6_api_t *api) {
+  char b[12];
+  ui_batt(b, api);
+  api->say(b);
+  return 0;
+}
+'''
+
+
+@need_clang
+def test_k6ui_says_the_battery(tmp_path):
+    src = tmp_path / "batt.c"
+    src.write_text(BATT)
+    code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6")])
+    for mv, want in ((7949, "7.9V"), (8150, "8.2V"), (6000, "6.0V")):
+        ret, said, _, _ = run_k6({}, src=str(src), code=code, level=18, spare=256, core={"mv": mv},
+                                 count=50_000_000)
+        assert said == [want], (mv, said)
