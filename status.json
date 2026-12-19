@@ -1,5 +1,5 @@
 {
- "runner_commit": "2b99b7b58b5ba0c0e61082cfd56e5c1d2965880f",
+ "runner_commit": "1de25c732dba183b2ec245eeeb70b8e6fcb83c96",
  "inbox": true,
  "autoupdate": true,
  "paused": null,
@@ -57,5 +57,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-19T19:16:01Z"
+ "updated": "2026-12-19T19:16:15Z"
 }
