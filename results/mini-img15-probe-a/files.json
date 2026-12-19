@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 346,
+  "sha256": "b6739c9f94cf73765b559df3e66526d508bdf94b2e16f9adfa6b5e17510c7b02",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-img15-probe-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 804,
+  "sha256": "148481af16f9a31d32c9214ce916a17eb8e68db3648479f4c355049bc49770ab",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-img15-probe-a/mini-system.out"
+ }
+]

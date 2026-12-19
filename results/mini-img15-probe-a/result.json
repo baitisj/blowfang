@@ -1,12 +1,43 @@
 {
  "id": "mini-img15-probe-a",
- "status": "running",
- "since": "2026-12-19T09:08:18Z",
+ "who": "mini",
+ "started": "2026-12-19T09:08:20Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-19T09:08:20Z",
+   "ended": "2026-12-19T09:08:21Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-19T09:08:21Z",
+   "ended": "2026-12-19T09:08:24Z",
+   "rc": 1,
+   "why": "no BLOWFANG system image answered on that cable"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-47d673cab67d",
+ "head": "47d673cab67dbeef4930c95d75deaa1844144efc",
+ "reason": "step 2 (mini.system): no BLOWFANG system image answered on that cable",
+ "ended": "2026-12-19T09:08:24Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7938 mV (reading 730 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 730,
+   "n8": 182,
+   "mv": 7938
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "763953cb15ea8f8cf36b08ad21e3d621376912df",
   "path": "jobs/mini-img15-probe-a"
  },
  "runner_commit": "47d673cab67dbeef4930c95d75deaa1844144efc",
- "updated": "2026-12-19T09:08:18Z"
+ "updated": "2026-12-19T09:08:25Z"
 }
