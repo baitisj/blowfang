@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-19T07:08:42Z",
+ "waiting": [
+  {
+   "id": "pigtour-1",
+   "who": "pigalarm",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-19T07:09:42Z",
  "error": null,
  "update": null,
  "battery": {
@@ -62,5 +68,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-19T07:09:17Z"
+ "updated": "2026-12-19T07:09:43Z"
 }
