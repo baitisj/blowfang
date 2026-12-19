@@ -34,6 +34,7 @@
   <div class="cage-controls">
     <button id="cage-sound" class="button ghost small" type="button" aria-pressed="false">Sound off</button>
     <button id="cage-feed" class="button small" type="button">Shake the pellet bag</button>
+    <button id="cage-cold" class="button ghost small" type="button">Cold snap</button>
     <button id="cage-new" class="button ghost small" type="button">New cage</button>
     <span class="seed">Cage #<span id="cage-seed">0</span></span>
   </div>
@@ -92,6 +93,11 @@
     plus its own random twist. Whenever a pig finishes what it was doing, it weighs every choice by its vector and its
     mood: hungry pigs go for food, happy pigs popcorn, tired pigs loaf by the hideout. A random draw picks among them,
     so the same three pigs never do quite the same thing twice.</p>
+  <p>Then the cold snap, which is PIGALARM's whole job: a thermometer drops in, the mercury falls, frost and snow
+    come down and the pigs huddle and shiver (the boldest on the outside). The Mini and the P4 fall in, one pig's
+    call goes into the Mini and out on the air, and a human walks up with a K6 ringing PIG ALERT and tosses a blanket
+    over the huddle. The pigs warm up, purr, and popcorn back to their day. It comes once on its own a little while
+    after feeding, and the Cold snap button brings it back.</p>
   <p>It's plain JavaScript with no libraries, drawn into a 240 by 150 pixel buffer and scaled up. Steal it:
     <a href="https://github.com/baitisj/blowfang/tree/main/site">site/</a>, MIT.</p>
 </section>

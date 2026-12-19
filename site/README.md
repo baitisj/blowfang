@@ -8,7 +8,9 @@ browser to see it.
 - `pigalarm.html`: PIGALARM, with a cage of three pixel guinea pigs (`pigcage.js`). One seed
   (`#cage-N` in the address) sets the room, the bowls and each pig's coat, size, name and
   behaviour vector; the pigs choose what to do by weighting each action with their vector and
-  their hunger, energy and happiness. `window.PigCage.step(seconds)` runs the clock without
+  their hunger, energy and happiness. A while after feeding (and from the Cold snap button) the
+  cold snap plays: thermometer, frost and snow, the huddle, the Mini and the P4, a pig's call into
+  the Mini and out on the air, a human with a ringing K6, the blanket, purrs. `window.PigCage.step(seconds)` runs the clock without
   waiting, for screenshots and tests.
 - `wheek.js`: the K6's guinea pig calls, a line-for-line port of `c/k6/mod/wheek.h`; its samples
   are identical to the C's (checked 2026-12-19 by compiling wheek.h and comparing all five

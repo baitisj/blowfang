@@ -227,7 +227,16 @@
       falling: [],
       parts: [],
       bubbles: [],
-      pigs: []
+      pigs: [],
+      cs: null,
+      coldDone: false,
+      coldAt: reduce ? Infinity : rand(16, 28),
+      look: {
+        skin: rgb(pick(SKINS)),
+        hair: rgb(pick(HAIRS)),
+        shirt: rgb(pick(SHIRTS)),
+        hat: rng() < 0.6 ? rgb(pick(SHIRTS)) : 0
+      }
     };
 
     // the hideout in one back corner, hay in the other
@@ -487,7 +496,7 @@
   }
 
   // side view: feet at (x, y - z), facing +1 right or -1 left
-  function drawPigSide(p, loaf) {
+  function drawPigSide(p, loaf, headOnly) {
     var rx = p.rx;
     var ry = loaf ? p.ry - 1 : p.ry;
     var sq = p.squash;
@@ -503,7 +512,7 @@
     var y;
 
     // feet, behind the body
-    if (!loaf) {
+    if (!loaf && !headOnly) {
       var run = p.mode === "walk" || p.mode === "zoom" || p.mode === "follow";
       var ph = Math.sin(p.step * (p.mode === "zoom" ? 40 : 22));
       var air = p.z > 1;
@@ -521,6 +530,9 @@
     // body with a 1-pixel outline
     for (y = -rys - 1; y <= rys + 1; y++) {
       for (x = -rxs - 1; x <= rxs + 1; x++) {
+        if (headOnly && x * d <= rxs * 0.3) {
+          continue;
+        }
         // a guinea pig is a loaf: a little taller at the front
         var front = x * d > 0 ? 1 + 0.15 * (x * d) / rxs : 1;
         var e = (x * x) / (rxs * rxs) + (y * y) / (rys * rys * front * front);
@@ -541,9 +553,11 @@
     // ear, eye, nose, mouth
     var hy = cy + bob;
     var earX = cx + d * Math.round(rxs * 0.2);
-    px(earX, hy - rys - 1, PINK_DARK);
-    px(earX + d, hy - rys - 1, PINK_DARK);
-    px(earX, hy - rys, PINK_DARK);
+    if (!headOnly) {
+      px(earX, hy - rys - 1, PINK_DARK);
+      px(earX + d, hy - rys - 1, PINK_DARK);
+      px(earX, hy - rys, PINK_DARK);
+    }
     var ex = cx + d * Math.round(rxs * 0.58);
     var ey = hy - Math.round(rys * 0.3);
     if (p.blink > 0.12 && !loaf) {
@@ -934,6 +948,616 @@
     }
   }
 
+  // ---- the cold snap: thermometer, huddle, Mini and P4, the human with the K6, the blanket ----
+
+  var SKINS = [
+    "#f1c7a1",
+    "#d9a477",
+    "#a86f4a",
+    "#7a4b2f",
+    "#ffdcc0"
+  ];
+  var HAIRS = [
+    "#2b1d14",
+    "#6b3e1f",
+    "#c58b3a",
+    "#1a1a1a",
+    "#9a9a9a"
+  ];
+  var SHIRTS = [
+    "#c0392b",
+    "#2e86de",
+    "#27ae60",
+    "#8e44ad",
+    "#e67e22"
+  ];
+  var BLANKETS = [
+    ["#c0392b", "#f4d03f"],
+    ["#2e86de", "#f8f9f9"],
+    ["#27ae60", "#1b4f72"],
+    ["#e84393", "#fdcb6e"],
+    ["#8e44ad", "#f5b7b1"]
+  ];
+  var ICE = rgb("#eaf6ff");
+  var CYAN = rgb("#7ff3ff");
+  var HEART = rgb("#ff7a9c");
+
+  function coldSnap() {
+    var w = world;
+    if (w.phase !== "free") {
+      return false;
+    }
+    w.phase = "cold";
+    w.phaseT = 0;
+    w.coldDone = true;
+    var hx = rand(72, 120);
+    var hy = rand(98, 108);
+    var singer = w.pigs.slice().sort(function (a, b) {
+      return b.tr.chatty - a.tr.chatty;
+    })[0];
+    w.cs = {
+      t: 0,
+      hx: hx,
+      hy: hy,
+      therm: { y: -100, vy: 0, landed: false, gone: false },
+      level: 0.72,
+      chill: 0,
+      frost: 0,
+      mini: { x: hx + 34, y: hy + 6, z: 130, vz: 0, landed: false, lit: 0, gone: false },
+      p4: { x: hx + 50, y: hy - 4, z: 160, vz: 0, landed: false, gone: false },
+      waves: [],
+      radio: [],
+      human: { x: W + 26, state: "off", t: 0 },
+      blanket: null,
+      singer: singer,
+      warmT: 0,
+      flags: {},
+      flakes: []
+    };
+    return true;
+  }
+
+  function sendHuddle(cs) {
+    // the boldest pigs take the outside places, the shyest the middle
+    var pigs = world.pigs.slice().sort(function (a, b) {
+      return b.tr.bold - a.tr.bold;
+    });
+    var spots = [
+      { dx: -11, dy: 3, f: -1 },
+      { dx: 11, dy: 2, f: 1 },
+      { dx: 0, dy: -3, f: 1 }
+    ];
+    pigs.forEach(function (p, i) {
+      var s = spots[i];
+      p.act = "huddle";
+      p.food = null;
+      p.lead = null;
+      p.z = 0;
+      p.vz = 0;
+      p.huddleFacing = s.f;
+      p.shiver = true;
+      goTo(p, cs.hx + s.dx, cs.hy + s.dy, 42 + 20 * (1 - p.tr.lazy), "huddle");
+    });
+  }
+
+  function fall(o, dt, delayOk) {
+    if (!delayOk || o.landed) {
+      return;
+    }
+    o.vz -= GRAV * dt;
+    o.z += o.vz * dt;
+    if (o.z <= 0) {
+      o.z = 0;
+      if (o.vz < -70) {
+        o.vz = -o.vz * 0.3;
+        dust(o.x, o.y, 3, 4);
+      } else {
+        o.vz = 0;
+        o.landed = true;
+      }
+    }
+  }
+
+  function heart(x, y) {
+    world.parts.push({ x: x, y: y, z: 4, vx: rand(-4, 4), vz: rand(10, 16), life: 1.4, c: HEART, heart: true });
+  }
+
+  function handPos(h) {
+    var up = h.state === "ring" ? 1 : 0;
+    if (h.state === "throw") {
+      return { x: h.x - 22, y: 66 };
+    }
+    return { x: h.x - 17, y: up ? 86 : 100 };
+  }
+
+  function updateCold(dt) {
+    var w = world;
+    var cs = w.cs;
+    var T = (cs.t += dt);
+    var f = cs.flags;
+    var th = cs.therm;
+
+    // the thermometer drops in on its string, and later goes back up
+    if (!th.landed && !th.lift) {
+      th.vy += GRAV * 0.8 * dt;
+      th.y += th.vy * dt;
+      if (th.y >= 5) {
+        th.y = 5;
+        if (th.vy > 60) {
+          th.vy = -th.vy * 0.25;
+        } else {
+          th.vy = 0;
+          th.landed = true;
+        }
+      }
+    }
+
+    // cold comes in, and goes again once the blanket is on
+    if (!f.warm) {
+      cs.chill = clamp((T - 1) / 3, 0, 1);
+    } else {
+      cs.chill = clamp(1 - (T - cs.warmT) / 4, 0, 1);
+    }
+    cs.level = 0.72 - 0.58 * cs.chill;
+    cs.frost = f.warm ? Math.min(cs.frost, Math.pow(cs.chill, 0.7)) : Math.max(cs.frost, Math.pow(cs.chill, 0.8));
+    if (cs.chill > 0.25 && rng() < dt * 40 * cs.chill) {
+      cs.flakes.push({ x: rand(0, W), y: -2, vy: rand(9, 18), sway: rand(0, 6), big: rng() < 0.25 });
+    }
+    for (var i = cs.flakes.length - 1; i >= 0; i--) {
+      var fl = cs.flakes[i];
+      fl.y += fl.vy * dt;
+      fl.sway += dt * 2;
+      if (fl.y > H || (f.warm && rng() < dt * 0.8)) {
+        cs.flakes.splice(i, 1);
+      }
+    }
+
+    if (T >= 1.8 && !f.huddle) {
+      f.huddle = true;
+      sendHuddle(cs);
+    }
+    w.pigs.forEach(function (p) {
+      if (p.mode === "huddle" && p.shiver && rng() < dt * 0.25) {
+        bubble(p, pick(["brr", "brrr!", "eep"]), 0.9);
+      }
+    });
+
+    // the Mini and the P4 fall in beside the huddle
+    fall(cs.mini, dt, T >= 4.6 && !cs.mini.lift);
+    fall(cs.p4, dt, T >= 5.0 && !cs.p4.lift);
+
+    // one pig calls, and the call goes into the Mini
+    if (T >= 6.4 && !f.sing) {
+      f.sing = true;
+      var sp = cs.singer;
+      sp.mouth = 1.4;
+      bubble(sp, "WHEEEEEK!", 1.6);
+      if (sound) {
+        window.Wheek.play("WL", { rate: sp.voice, volume: 0.3 });
+      }
+      for (var k = 0; k < 4; k++) {
+        cs.waves.push({ t: -k * 0.28 });
+      }
+    }
+    cs.waves.forEach(function (wv) {
+      wv.t += dt;
+      if (wv.t >= 1.1 && !wv.hit) {
+        wv.hit = true;
+        cs.mini.lit = 1;
+      }
+    });
+    cs.waves = cs.waves.filter(function (wv) {
+      return wv.t < 1.15;
+    });
+
+    // the Mini sends it on the air
+    if (cs.mini.lit && !f.radio) {
+      f.radio = true;
+      f.radioT = T;
+      for (var r = 0; r < 6; r++) {
+        cs.radio.push({ t: -r * 0.3 });
+      }
+    }
+    cs.radio.forEach(function (rw) {
+      rw.t += dt;
+    });
+    cs.radio = cs.radio.filter(function (rw) {
+      return rw.t < 1.4;
+    });
+
+    // the human with the K6
+    var h = cs.human;
+    h.t += dt;
+    if (f.radio && h.state === "off" && T >= f.radioT + 0.6) {
+      h.state = "walk";
+      h.t = 0;
+    }
+    if (h.state === "walk") {
+      h.x -= 48 * dt;
+      if (h.x <= 206) {
+        h.x = 206;
+        h.state = "ring";
+        h.t = 0;
+        if (sound) {
+          window.Wheek.play("WW_L", { volume: 0.35 });
+        }
+        world.bubbles.push({
+          at: function () {
+            var hp = handPos(h);
+            return { x: hp.x, y: hp.y - 12 };
+          },
+          text: "PIG ALERT: COLD",
+          t: 0,
+          life: 1.8
+        });
+      }
+    } else if (h.state === "ring" && h.t > 1.9) {
+      h.state = "throw";
+      h.t = 0;
+    } else if (h.state === "throw" && h.t > 0.3 && !cs.blanket) {
+      var pigs = world.pigs;
+      var x0 = 1e9;
+      var x1 = -1e9;
+      var top = 1e9;
+      var bot = -1e9;
+      pigs.forEach(function (p) {
+        x0 = Math.min(x0, p.x - p.rx - 2);
+        x1 = Math.max(x1, p.x + p.rx + 2);
+        top = Math.min(top, p.y - 2 * p.ry - 1);
+        bot = Math.max(bot, p.y + 1);
+      });
+      var hp = handPos(h);
+      var cols = pick(BLANKETS);
+      cs.blanket = {
+        from: { x: hp.x, y: hp.y },
+        x0: x0,
+        x1: x1,
+        top: top,
+        bot: bot,
+        t: 0,
+        landed: false,
+        a: rgb(cols[0]),
+        b: rgb(cols[1]),
+        lift: 0
+      };
+    } else if (h.state === "throw" && h.t > 1.2) {
+      h.state = "wait";
+      h.t = 0;
+    } else if (h.state === "wait" && f.warm && T > cs.warmT + 1.6) {
+      h.state = "leave";
+    } else if (h.state === "leave") {
+      h.x += 44 * dt;
+      if (h.x > W + 30) {
+        h.state = "gone";
+      }
+    }
+
+    // the blanket flies, lands, and the pigs warm up and purr
+    var bl = cs.blanket;
+    if (bl && !bl.landed) {
+      bl.t += dt;
+      if (bl.t >= 1) {
+        bl.landed = true;
+        f.warm = true;
+        cs.warmT = T;
+        dust((bl.x0 + bl.x1) / 2, bl.bot, 6, (bl.x1 - bl.x0) / 2);
+        world.pigs.forEach(function (p, j) {
+          p.shiver = false;
+          p.purrAt = T + 0.7 + j * 0.9 + rand(0, 0.4) * (1 - p.tr.social);
+        });
+      }
+    }
+    if (f.warm) {
+      world.pigs.forEach(function (p) {
+        if (p.purrAt && T >= p.purrAt) {
+          p.purrAt = 0;
+          bubble(p, "purr", 1.2);
+          if (sound) {
+            window.Wheek.play("R", { rate: p.voice, volume: 0.35 });
+          }
+        }
+        if (p.mode === "huddle" && rng() < dt * 1.2) {
+          heart(p.x + p.huddleFacing * p.rx, p.y - p.ry * 2);
+        }
+      });
+      // the props go back up
+      if (T > cs.warmT + 2.5) {
+        [cs.mini, cs.p4].forEach(function (o) {
+          o.lift = true;
+          o.landed = false;
+          o.z += 90 * dt;
+          if (o.z > 200) {
+            o.gone = true;
+          }
+        });
+        th.lift = true;
+        th.y -= 70 * dt;
+      }
+      // the pigs get up, and the blanket goes
+      if (T > cs.warmT + 7 && bl && !f.up) {
+        f.up = true;
+        world.pigs.forEach(function (p) {
+          p.mode = "idle";
+          p.timer = 0;
+          if (rng() < 0.3 + 0.7 * p.tr.popcorn) {
+            start(p, "popcorn");
+          }
+        });
+      }
+      if (f.up && bl) {
+        bl.lift += dt * 120;
+      }
+      if (f.up && T > cs.warmT + 9.5) {
+        world.cs = null;
+        world.phase = "free";
+        world.phaseT = 0;
+      }
+    }
+  }
+
+  // a big thermometer on a string, hung beside the cage
+  function drawThermometer(cs) {
+    var ty = Math.round(cs.therm.y);
+    var x;
+    var y;
+    var PH = 84;
+    for (y = 0; y < ty; y++) {
+      px(9, y, rgb("#b8b8b8"));
+    }
+    var plate = rgb("#f3ead8");
+    for (y = 0; y < PH; y++) {
+      for (x = 1; x <= 17; x++) {
+        if (y < 3 && (x < 4 - y || x > 14 + y)) {
+          continue;
+        }
+        var c = x === 1 || x === 17 || y === 0 || y === PH - 1 ? rgb("#8a7456") : plate;
+        var edge = x <= 3 || x >= 15 || y <= 3 || y >= PH - 3;
+        if (hash(x, y, 5) < cs.frost * (edge ? 0.8 : 0.22)) {
+          c = hash(x, y, 6) < 0.5 ? ICE : rgb("#ffffff");
+        }
+        px(x, ty + y, c);
+      }
+    }
+    var tTop = ty + 6;
+    var tBot = ty + 70;
+    for (y = tTop; y <= tBot; y++) {
+      px(7, y, rgb("#9fb0bb"));
+      px(8, y, rgb("#ffffff"));
+      px(9, y, rgb("#eef6fb"));
+      px(10, y, rgb("#ffffff"));
+      px(11, y, rgb("#9fb0bb"));
+    }
+    var mTop = Math.round(tBot - (tBot - tTop) * cs.level);
+    for (y = mTop; y <= tBot; y++) {
+      px(8, y, rgb("#e0182d"));
+      px(9, y, rgb("#ff3b4e"));
+      px(10, y, rgb("#b8101f"));
+    }
+    ellipse(9, ty + 76, 5, 5, rgb("#7a0a16"));
+    ellipse(9, ty + 76, 4, 4, rgb("#e0182d"));
+    px(7, ty + 74, rgb("#ff9aa4"));
+    px(8, ty + 73, rgb("#ff9aa4"));
+    for (y = tTop; y <= tBot; y += 4) {
+      px(13, y, rgb("#5a4a38"));
+      if ((y - tTop) % 16 === 0) {
+        px(14, y, rgb("#5a4a38"));
+        px(15, y, rgb("#5a4a38"));
+      }
+    }
+    // a blue mark for freezing, low on the scale
+    px(5, tBot - 10, rgb("#3a7bd5"));
+    px(4, tBot - 10, rgb("#3a7bd5"));
+    if (cs.frost > 0.35) {
+      ellipse(9, ty - 1, 8, 2, rgb("#ffffff"));
+      px(3, ty - 2, ICE);
+      px(15, ty - 2, ICE);
+      px(9, ty - 3, ICE);
+    }
+    for (x = 2; x <= 16; x += 2) {
+      var len = Math.round(cs.frost * (2 + hash(x, 1, 3) * 6));
+      for (y = 0; y < len; y++) {
+        px(x, ty + PH + y, y === len - 1 ? ICE : rgb("#ffffff"));
+      }
+    }
+  }
+
+  function drawMini(o) {
+    var x = Math.round(o.x) - 3;
+    var y = Math.round(o.y - o.z) - 13;
+    for (var a = 0; a < 7; a++) {
+      px(x + 1, y - a, rgb("#151515"));
+    }
+    rect(x - 1, y, 9, 14, INK);
+    rect(x, y + 1, 7, 12, rgb("#33373e"));
+    rect(x + 1, y + 2, 5, 3, o.lit ? CYAN : rgb("#1c2a30"));
+    for (var r = 0; r < 3; r++) {
+      for (var c = 0; c < 3; c++) {
+        px(x + 1 + c * 2, y + 7 + r * 2, rgb("#8f98a3"));
+      }
+    }
+    if (o.lit && Math.sin(world.t * 20) > 0) {
+      px(x + 6, y + 1, rgb("#ff4040"));
+    }
+  }
+
+  function drawP4(o) {
+    var x = Math.round(o.x) - 6;
+    var y = Math.round(o.y - o.z) - 7;
+    rect(x, y, 13, 8, rgb("#1f6f4a"));
+    rect(x, y + 7, 13, 1, rgb("#134a31"));
+    rect(x + 4, y + 2, 4, 4, rgb("#202020"));
+    for (var i = 0; i < 13; i += 2) {
+      px(x + i, y, rgb("#d4af37"));
+    }
+    rect(x - 1, y + 3, 2, 2, rgb("#c9c9c9"));
+    var cold = world.cs && world.cs.chill > 0.5;
+    px(x + 10, y + 2, cold && Math.sin(world.t * 12) > 0 ? rgb("#ff3030") : rgb("#40ff70"));
+  }
+
+  function drawWaves(cs) {
+    var sp = cs.singer;
+    var sx = sp.x + sp.facing * (sp.rx + 2);
+    var sy = sp.y - sp.ry;
+    var ex = cs.mini.x;
+    var ey = cs.mini.y - cs.mini.z - 8;
+    var ang = Math.atan2(ey - sy, ex - sx);
+    cs.waves.forEach(function (wv) {
+      if (wv.t < 0) {
+        return;
+      }
+      var p = Math.min(1, wv.t / 1.1);
+      var cx = sx + (ex - sx) * p;
+      var cy = sy + (ey - sy) * p - Math.sin(p * Math.PI) * 6;
+      [2, 4, 6].forEach(function (rr) {
+        for (var a = -0.9; a <= 0.9; a += 0.18) {
+          pxa(cx + Math.cos(ang + a) * rr, cy + Math.sin(ang + a) * rr, rgb("#e8336b"), 1 - p * 0.3);
+        }
+      });
+    });
+    var ax = cs.mini.x - 2;
+    var ay = cs.mini.y - cs.mini.z - 20;
+    cs.radio.forEach(function (rw) {
+      if (rw.t < 0) {
+        return;
+      }
+      var p = rw.t / 1.4;
+      var rr = 3 + 40 * p;
+      for (var a = -0.7; a <= 0.7; a += 0.04) {
+        pxa(ax + Math.cos(-0.45 + a) * rr, ay + Math.sin(-0.45 + a) * rr, CYAN, 0.9 * (1 - p));
+      }
+    });
+  }
+
+  function drawBlanket(bl, flying) {
+    var x0;
+    var x1;
+    var top;
+    var bot;
+    if (flying) {
+      var p = bl.t;
+      var cx = bl.from.x + ((bl.x0 + bl.x1) / 2 - bl.from.x) * p;
+      var cy = bl.from.y + ((bl.top + bl.bot) / 2 - bl.from.y) * p - Math.sin(p * Math.PI) * 28;
+      var wdt = 8 + (bl.x1 - bl.x0 - 8) * p;
+      var hgt = (4 + (bl.bot - bl.top - 4) * p) * (0.75 + 0.25 * Math.sin(bl.t * 14));
+      x0 = cx - wdt / 2;
+      x1 = cx + wdt / 2;
+      top = cy - hgt / 2;
+      bot = cy + hgt / 2;
+    } else {
+      x0 = bl.x0;
+      x1 = bl.x1;
+      top = bl.top - bl.lift;
+      bot = bl.bot - bl.lift;
+    }
+    var mid = (x0 + x1) / 2;
+    var half = Math.max(1, (x1 - x0) / 2);
+    for (var x = Math.round(x0); x <= Math.round(x1); x++) {
+      var dx = (x - mid) / half;
+      var wave = flying ? 0 : Math.round(dx * dx * (bot - top) * 0.45 + Math.sin(x * 0.7) * 0.8);
+      for (var y = Math.round(top) + wave; y <= Math.round(bot); y++) {
+        var u = x - Math.round(x0);
+        var v = y - Math.round(top);
+        var c = (u % 6) < 2 || (v % 6) < 2 ? bl.b : bl.a;
+        if ((u % 6) < 2 && (v % 6) < 2) {
+          c = shade(bl.a, 0.7);
+        }
+        if (x === Math.round(x0) || x === Math.round(x1) || y === Math.round(top) + wave) {
+          c = shade(bl.a, 0.55);
+        }
+        if (y === Math.round(bot) && !flying && x % 2 === 0) {
+          c = bl.b;
+        }
+        px(x, y, c);
+      }
+    }
+  }
+
+  function drawHuman(h, look) {
+    var x = Math.round(h.x);
+    var bob = h.state === "walk" || h.state === "leave" ? (Math.sin(h.t * 10) > 0 ? 1 : 0) : 0;
+    var hy = 64 + bob;
+    var shirt = look.shirt;
+    // body, with rounded shoulders and a darker outline
+    for (var by = 79; by < H; by++) {
+      var inset = by < 82 ? 82 - by : 0;
+      for (var bx = -12 + inset; bx <= 11 - inset; bx++) {
+        var edgeC = bx === -12 + inset || bx === 11 - inset || by === 79;
+        px(x + bx, by + bob, edgeC ? shade(shirt, 0.55) : shirt);
+      }
+    }
+    rect(x - 1, 82 + bob, 2, 70, shade(shirt, 0.82));
+    rect(x - 4, 79 + bob, 9, 2, shade(shirt, 0.7));
+    // the other arm, down at the side
+    rect(x + 11, 82 + bob, 5, 27, shade(shirt, 0.55));
+    rect(x + 12, 83 + bob, 3, 25, shade(shirt, 0.85));
+    rect(x + 12, 108 + bob, 3, 3, look.skin);
+    // neck and head
+    rect(x - 2, 74 + bob, 5, 6, shade(look.skin, 0.9));
+    ellipse(x, hy, 8, 9, INK);
+    ellipse(x, hy, 7, 8, look.skin);
+    // hair or a beanie
+    if (look.hat) {
+      for (var yy = -9; yy <= -2; yy++) {
+        for (var xx = -8; xx <= 8; xx++) {
+          if ((xx * xx) / 64 + (yy * yy) / 81 <= 1) {
+            px(x + xx, hy + yy, (yy + 9) % 3 === 0 ? shade(look.hat, 0.8) : look.hat);
+          }
+        }
+      }
+      rect(x - 8, hy - 3, 17, 2, shade(look.hat, 0.75));
+      ellipse(x, hy - 11, 2, 2, rgb("#ffffff"));
+    } else {
+      for (var y2 = -9; y2 <= -4; y2++) {
+        for (var x2 = -8; x2 <= 8; x2++) {
+          if ((x2 * x2) / 64 + (y2 * y2) / 81 <= 1) {
+            px(x + x2, hy + y2, look.hair);
+          }
+        }
+      }
+      rect(x - 8, hy - 4, 2, 6, look.hair);
+      rect(x + 7, hy - 4, 2, 6, look.hair);
+    }
+    // face, looking at the pigs
+    px(x - 4, hy, EYE);
+    px(x + 2, hy, EYE);
+    px(x - 6, hy + 2, rgb("#f2a0a0"));
+    px(x + 4, hy + 2, rgb("#f2a0a0"));
+    rect(x - 3, hy + 4, 4, 1, rgb("#7a3a2a"));
+    // the arm with the K6
+    var hp = handPos(h);
+    var sx = x - 11;
+    var sy = 82 + bob;
+    var steps = 12;
+    for (var i = 0; i <= steps; i++) {
+      var ax = sx + (hp.x - sx) * i / steps;
+      var ay = sy + (hp.y - sy) * i / steps;
+      rect(ax - 2, ay - 2, 5, 5, shade(shirt, 0.55));
+    }
+    for (var j = 0; j <= steps; j++) {
+      rect(sx + (hp.x - sx) * j / steps - 1, sy + (hp.y - sy) * j / steps - 1, 3, 3, shade(shirt, 0.85));
+    }
+    rect(hp.x - 1, hp.y, 4, 3, look.skin);
+    if (h.state !== "throw" || h.t > 0.3) {
+      drawK6(hp.x, hp.y, h);
+    }
+  }
+
+  function drawK6(x, y, h) {
+    var ringing = h.state === "ring";
+    var bx = Math.round(x);
+    var by = Math.round(y) - 9;
+    for (var a = 0; a < 5; a++) {
+      px(bx + 3, by - 1 - a, rgb("#151515"));
+    }
+    rect(bx - 1, by, 6, 11, INK);
+    rect(bx, by + 1, 4, 9, rgb("#24272b"));
+    rect(bx, by + 2, 4, 2, ringing ? rgb("#ffb347") : rgb("#3a4a40"));
+    if (ringing && Math.sin(h.t * 30) > 0) {
+      px(bx + 1, by - 1, rgb("#fffbe0"));
+      ellipse(bx + 1, by - 2, 4, 3, rgb("#fff3a0"), 0.35);
+    }
+  }
+
   // ---- update ----
 
   var GRAV = 420;
@@ -1100,6 +1724,11 @@
       }
       return;
     }
+    if (p.mode === "huddle") {
+      p.energy = clamp(p.energy + dt * 0.05, 0, 1);
+      p.blink = p.shiver ? 0.05 : Math.min(p.blink, 0.05);
+      return;
+    }
     if (p.mode === "loaf") {
       p.timer -= dt;
       p.energy = clamp(p.energy + dt * 0.1, 0, 1);
@@ -1146,6 +1775,9 @@
         p.mode = "idle";
         p.timer = rand(0.3, 1);
       }
+    } else if (next === "huddle") {
+      p.mode = "huddle";
+      p.facing = p.huddleFacing;
     } else if (next === "loaf") {
       p.mode = "loaf";
       p.timer = rand(3, 9) * (0.5 + p.tr.lazy);
@@ -1171,7 +1803,7 @@
         if (d < min) {
           var push = (min - d) * 0.5 * Math.min(1, dt * 6);
           var still = function (p) {
-            return p.mode === "eat" || p.mode === "stand";
+            return p.mode === "eat" || p.mode === "stand" || p.mode === "huddle";
           };
           if (!still(a)) {
             a.x -= dx / d * push;
@@ -1256,7 +1888,13 @@
       }
       if (landed && w.phaseT > 2.5) {
         w.phase = "free";
+        w.phaseT = 0;
       }
+    } else if (w.phase === "free" && !w.coldDone && w.phaseT > w.coldAt) {
+      coldSnap();
+    }
+    if (w.cs) {
+      updateCold(dt);
     }
 
     // falling food
@@ -1299,7 +1937,7 @@
     for (var k = w.parts.length - 1; k >= 0; k--) {
       var q = w.parts[k];
       q.life -= dt;
-      q.vz -= 120 * dt;
+      q.vz -= (q.heart ? 0 : 120) * dt;
       q.z = Math.max(0, q.z + q.vz * dt);
       q.x += q.vx * dt;
       if (q.life <= 0) {
@@ -1362,11 +2000,16 @@
       // a perched pig sits on the back rail: draw it with the back of the cage
       var y = p.mode === "fall" || p.mode === "perch" || p.mode === "tumble" ? p.y - 30 : p.y;
       list.push({ y: y, draw: function () {
+        var x = p.x;
+        if (p.mode === "huddle" && p.shiver) {
+          p.x += Math.sin(p.step * 70 + p.id * 2) > 0 ? 1 : 0;
+        }
         if (p.mode === "stand") {
           drawPigBeg(p);
         } else {
-          drawPigSide(p, p.mode === "loaf");
+          drawPigSide(p, p.mode === "loaf" || p.mode === "huddle");
         }
+        p.x = x;
       } });
     });
     w.falling.forEach(function (f) {
@@ -1382,17 +2025,78 @@
         }
       } });
     });
+    var cs = w.cs;
+    if (cs) {
+      [["mini", drawMini], ["p4", drawP4]].forEach(function (k) {
+        var o = cs[k[0]];
+        if (cs.t >= (k[0] === "mini" ? 4.6 : 5.0) && !o.gone) {
+          list.push({ y: o.y, draw: function () {
+            k[1](o);
+          } });
+        }
+      });
+    }
     list.sort(function (a, b) {
       return a.y - b.y;
     });
     list.forEach(function (d) {
       d.draw();
     });
+    if (cs) {
+      drawWaves(cs);
+      if (cs.blanket && cs.blanket.landed) {
+        drawBlanket(cs.blanket, false);
+        if (!cs.flags.up) {
+          w.pigs.slice().sort(function (a, b) {
+            return a.y - b.y;
+          }).forEach(function (p) {
+            if (p.mode === "huddle") {
+              drawPigSide(p, true, true);
+            }
+          });
+        }
+      }
+    }
     w.parts.forEach(function (q) {
-      pxa(q.x, q.y - q.z, q.c, Math.min(1, q.life * 2));
+      var a = Math.min(1, q.life * 2);
+      if (q.heart) {
+        var hx = Math.round(q.x);
+        var hy = Math.round(q.y - q.z);
+        [[0, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [1, 3]].forEach(function (d) {
+          pxa(hx + d[0] - 1, hy + d[1], q.c, a);
+        });
+      } else {
+        pxa(q.x, q.y - q.z, q.c, a);
+      }
     });
 
     paintFront(w);
+    if (cs) {
+      if (cs.therm.y > -100) {
+        drawThermometer(cs);
+      }
+      if (cs.human.state !== "off" && cs.human.state !== "gone") {
+        drawHuman(cs.human, w.look);
+      }
+      if (cs.blanket && !cs.blanket.landed) {
+        drawBlanket(cs.blanket, true);
+      }
+      cs.flakes.forEach(function (fl) {
+        var fx = fl.x + Math.sin(fl.sway) * 2;
+        pxa(fx, fl.y, rgb("#ffffff"), 0.9);
+        if (fl.big) {
+          pxa(fx + 1, fl.y, rgb("#ffffff"), 0.6);
+          pxa(fx, fl.y + 1, rgb("#ffffff"), 0.6);
+        }
+      });
+      if (cs.chill > 0) {
+        var a = cs.chill * 0.22;
+        var blue = rgb("#9cc8ff");
+        for (var i = 0; i < buf.length; i++) {
+          buf[i] = mix(buf[i], blue, a);
+        }
+      }
+    }
     lctx.putImageData(img, 0, 0);
 
     // scale up, crisp
@@ -1408,10 +2112,18 @@
     view.textAlign = "center";
     view.textBaseline = "bottom";
     w.bubbles.forEach(function (b) {
-      var p = b.pig;
-      var top = p.mode === "stand" ? p.ry * 2 + p.rx + 8 : p.ry * 2 + 6;
-      var x = p.x * s;
-      var y = (p.y - p.z - top) * s - b.t * 10 * s;
+      var x;
+      var y;
+      if (b.at) {
+        var at = b.at();
+        x = Math.min(at.x * s, cw - fs * 5);
+        y = at.y * s - b.t * 6 * s;
+      } else {
+        var p = b.pig;
+        var top = p.mode === "stand" ? p.ry * 2 + p.rx + 8 : p.ry * 2 + 6;
+        x = p.x * s;
+        y = (p.y - p.z - top) * s - b.t * 10 * s;
+      }
       var a = 1 - b.t / b.life;
       var tw = view.measureText(b.text).width + fs * 0.8;
       view.globalAlpha = a;
@@ -1518,6 +2230,14 @@
       }
     });
   }
+  var coldBtn = document.getElementById("cage-cold");
+  if (coldBtn) {
+    coldBtn.addEventListener("click", function () {
+      if (world.phase === "free") {
+        coldSnap();
+      }
+    });
+  }
   if (newBtn) {
     newBtn.addEventListener("click", function () {
       var s = newCage(0);
@@ -1581,6 +2301,9 @@
     world: function () {
       return world;
     },
-    newCage: newCage
+    newCage: newCage,
+    coldSnap: function () {
+      return coldSnap();
+    }
   };
 })();
