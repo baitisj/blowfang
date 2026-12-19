@@ -1,12 +1,12 @@
 {
  "id": "pigtour-1",
- "status": "queued",
- "queued": "2026-12-19T07:09:43Z",
+ "status": "running",
+ "since": "2026-12-19T07:09:49Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "69bb1c7215f0f82dd856a8a1ac9d36659becacaf",
   "path": "jobs/pigtour-1"
  },
  "runner_commit": "23936db17e1317252a5e6e32e637c2f97cd65bd7",
- "updated": "2026-12-19T07:09:43Z"
+ "updated": "2026-12-19T07:09:49Z"
 }
