@@ -1,0 +1,5 @@
+2026-12-19T02:24:50Z job pigslot25-578 by pigalarm, checkout /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98 at ce3164334c9878c8ce43563812d4b2e863be2f7e, module sources /home/baitisj/blowfang-work/worktrees/src-86d69e8e5e47 at 86d69e8e5e479cdfb93383256ef3b7cd385144fd
+2026-12-19T02:24:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/pigslot25-578 --seconds 20
+identify k6: NOT IDENTIFIED: no answer
+2026-12-19T02:25:11Z step 1 (radio.identify) rc=2
+2026-12-19T02:25:11Z job pigslot25-578 failed: step 1 (radio.identify): exit 2

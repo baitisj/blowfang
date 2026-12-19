@@ -1,12 +1,34 @@
 {
  "id": "pigslot25-578",
- "status": "running",
- "since": "2026-12-19T02:24:23Z",
+ "who": "pigalarm",
+ "started": "2026-12-19T02:24:50Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-19T02:24:50Z",
+   "ended": "2026-12-19T02:25:11Z",
+   "rc": 2
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-ce3164334c98",
+ "head": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-86d69e8e5e47",
+ "sources_head": "86d69e8e5e479cdfb93383256ef3b7cd385144fd",
+ "reason": "step 1 (radio.identify): exit 2",
+ "ended": "2026-12-19T02:25:11Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "3932ac8e547a77188f8c216ab535df6f94b43676",
   "path": "jobs/pigslot25-578"
  },
  "runner_commit": "ce3164334c9878c8ce43563812d4b2e863be2f7e",
- "updated": "2026-12-19T02:24:23Z"
+ "updated": "2026-12-19T02:25:36Z"
 }

@@ -4,21 +4,17 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "pigslot25-578",
-  "who": "pigalarm",
-  "since": "2026-12-19T02:24:23Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-19T02:24:16Z",
+ "last_poll": "2026-12-19T02:25:36Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-19T02:16:39Z",
+   "utc": "2026-12-19T02:25:36Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-19T02:16:39Z"
+   "seen": "2026-12-19T02:25:36Z"
   },
   "uv21": {
    "utc": "2026-12-19T02:16:39Z",
@@ -64,5 +60,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-19T02:24:23Z"
+ "updated": "2026-12-19T02:25:36Z"
 }
