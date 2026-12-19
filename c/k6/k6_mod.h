@@ -255,6 +255,22 @@ typedef struct k6_api {
      module that must also run on older images reads api->level at run time and calls it only
      when it is 18 or more. */
   int (*cable_read)(uint8_t *buf, uint32_t n);
+  /* level 18, PigAlarm's asks (handoff doc 2026-12-18; Jeff 2026-12-19: "pull in several of
+     their requests"), each a watchdog check-in:
+     key_held(ms): the key held now as a character ('0'-'9', '*', '#', 'M' menu, 'X' exit,
+       'U' up, 'D' down, 'V' VM, 'W' A/B, 'N' band, 'S' side 1, 'T' side 2), 0 none, and into
+       *ms (if not null) how long it has been held, counted from the first call that saw it, so
+       call it at least every few hundred ms while timing a hold. A locked keypad reads 0, as
+       key_down does; the core times the * hold that unlocks it here too.
+     battery_mv(): the battery in mV with the radio's own calibration (the core's average of
+       its last four reads, every 500 ms; K6 BATT on the cable).
+     lamp(which, on): KM_LAMP_LIGHT the screen's backlight, KM_LAMP_FLASH the flashlight; on 1
+       lights it, 0 puts it out, -1 reads. Returns 1 lit, 0 dark, -1 an unknown lamp. The
+       backlight's idle time still runs (it goes out on time and the next key lights it); a
+       flashlight left on is put out when the module returns. */
+  int (*key_held)(uint32_t *ms);
+  int (*battery_mv)(void);
+  int (*lamp)(int which, int on);
 } k6_api_t;
 
 /* A packed image (KM_F_LZ4): the header's code length (bytes 4-5) counts the packed body, which
@@ -273,6 +289,8 @@ typedef struct k6_api {
 #define KM_SET_LIGHT 0
 #define KM_LIGHT_MAX 7
 #define KM_SET_LOCK 1               /* level 18 */
+#define KM_LAMP_LIGHT 0             /* lamp(): level 18 */
+#define KM_LAMP_FLASH 1
 #define KM_LOCK_MAX_S 120
 #define KM_SET_SAVES 4
 

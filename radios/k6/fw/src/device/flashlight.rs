@@ -15,6 +15,16 @@ impl Flashlight {
         }
     }
 
+    /// On or off (a module's lamp call, level 18)
+    pub fn set(&mut self, on: bool) {
+        self.on = on;
+        board::set_flashlight_led(self.gpiob, on);
+    }
+
+    pub fn is_on(&self) -> bool {
+        self.on
+    }
+
     pub fn toggle(&mut self) {
         self.on = !self.on;
         board::set_flashlight_led(self.gpiob, self.on);

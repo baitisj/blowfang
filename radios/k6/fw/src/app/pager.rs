@@ -360,6 +360,9 @@ mod ffi {
         pub redraw: unsafe extern "C" fn() -> i32,
         // level 18: the cable's received bytes (a watchdog check-in, as every call is)
         pub cable_read: unsafe extern "C" fn(*mut u8, u32) -> i32,
+        pub key_held: unsafe extern "C" fn(*mut u32) -> i32,
+        pub battery_mv: unsafe extern "C" fn() -> i32,
+        pub lamp: unsafe extern "C" fn(i32, i32) -> i32,
     }
     /// c/k6/k6_lib.h kl_flash_t and kl_info_t
     #[repr(C)]
@@ -440,6 +443,9 @@ static MOD_API: ffi::K6Api = ffi::K6Api {
     screen_tap: mod_screen_tap,
     redraw: mod_redraw,
     cable_read: mod_cable_read,
+    key_held: mod_key_held,
+    battery_mv: mod_battery_mv,
+    lamp: mod_lamp,
 };
 
 // ---- level 11: a sotto receiver's message played (Jeff 2026-11-19, "proceed with playback") ----
@@ -827,6 +833,11 @@ struct ModCtx {
     tlm_cap: u16,
     /// level 18: mod_tick's count when the power knob first read off (0: it reads on)
     knob_at: u32,
+    /// level 18: the key key_held saw last (its character, 0 none) and since when (mod_tick)
+    held_t0: u32,
+    held: u8,
+    /// level 18: the module turned the flashlight on (off again when it returns)
+    lamp: bool,
 }
 static mut MOD_CTX: ModCtx = ModCtx {
     app: core::ptr::null_mut(),
@@ -841,6 +852,9 @@ static mut MOD_CTX: ModCtx = ModCtx {
     fl_erases: 0,
     tlm_cap: 0,
     knob_at: 0,
+    held_t0: 0,
+    held: 0,
+    lamp: false,
 };
 
 /// The registers a module may not write: the chip's TX/RX state, its GPIO lines, the PA and
@@ -3318,6 +3332,9 @@ fn run_module(app: &mut App, syst: &mut SYST) -> bool {
             fl_erases: 0,
             tlm_cap: 0,
             knob_at: 0,
+            held_t0: 0,
+            held: 0,
+            lamp: false,
         };
     }
     // a reply-wanted upload whose header asks for telemetry: keep the say lines
@@ -3338,6 +3355,10 @@ fn run_module(app: &mut App, syst: &mut SYST) -> bool {
     let t1 = uptime::now();
     while unsafe { mod_key_poll() } != 0 && uptime::now().wrapping_sub(t1) < 30_000 {}
     rx_led(false); // or the LED lit
+    if unsafe { (*addr_of!(MOD_CTX)).lamp } {
+        unsafe { (*addr_of_mut!(MOD_CTX)).lamp = false };
+        unsafe { mod_ctx() }.0.flashlight.set(false); // a lamp the module lit
+    }
     mod_screen_clear(); // its waterfall rows were in its own memory
     let ms = unsafe { mod_ms() };
     unsafe {
@@ -3795,6 +3816,96 @@ unsafe extern "C" fn mod_cable_read(buf: *mut u8, n: u32) -> i32 {
     got as i32
 }
 
+// ---- level 18: PigAlarm's asks (handoff doc 2026-12-18, Jeff 2026-12-19: "pull in several of
+// their requests"): which key is held and for how long, the battery, the lamps ----
+
+/// The key held now as the module's character ('0'-'9', '*', '#', 'M' menu, 'X' exit, 'U' up,
+/// 'D' down, 'V' VM, 'W' A/B, 'N' band, 'S' side 1, 'T' side 2), 0 none, and into *ms (if not
+/// null) how long it has been held, counted from the first call that saw it. A locked keypad
+/// reads 0, as key_down does (the * hold that unlocks is timed by the core here too).
+unsafe extern "C" fn mod_key_held(ms: *mut u32) -> i32 {
+    api_in();
+    mod_tx_guard();
+    let (app, syst) = unsafe { mod_ctx() };
+    let key = app.keypad.scan_key(syst);
+    let ch = if crate::app::keylock::module_check(key.is_some(), || key).is_some() {
+        0
+    } else {
+        key.map_or(0, key_char)
+    };
+    mod_light(key.is_some());
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    let now = mod_tick();
+    if ch != c.held {
+        c.held = ch;
+        c.held_t0 = now;
+    }
+    if !ms.is_null() {
+        unsafe { *ms = if ch != 0 { now.wrapping_sub(c.held_t0) / 10 } else { 0 } };
+    }
+    ch as i32
+}
+
+fn key_char(k: KeyId) -> u8 {
+    match k {
+        KeyId::Digit0 => b'0',
+        KeyId::Digit1 => b'1',
+        KeyId::Digit2 => b'2',
+        KeyId::Digit3 => b'3',
+        KeyId::Digit4 => b'4',
+        KeyId::Digit5 => b'5',
+        KeyId::Digit6 => b'6',
+        KeyId::Digit7 => b'7',
+        KeyId::Digit8 => b'8',
+        KeyId::Digit9 => b'9',
+        KeyId::Asterisk => b'*',
+        KeyId::Pound => b'#',
+        KeyId::Menu => b'M',
+        KeyId::Exit => b'X',
+        KeyId::Up => b'U',
+        KeyId::Down => b'D',
+        KeyId::Vm => b'V',
+        KeyId::Ab => b'W',
+        KeyId::Band => b'N',
+        KeyId::Side1 => b'S',
+        KeyId::Side2 => b'T',
+    }
+}
+
+/// The battery in mV, with the radio's own calibration (the K6 BATT / CFG batt= number: the
+/// core's average of its last four reads, taken every 500 ms)
+unsafe extern "C" fn mod_battery_mv() -> i32 {
+    api_in();
+    unsafe { mod_ctx() }.0.battery_voltage_cv() as i32 * 10
+}
+
+/// which 0 the screen's backlight, 1 the flashlight; on 1 lights it, 0 puts it out, -1 reads.
+/// Returns 1 lit, 0 dark, -1 an unknown lamp. The backlight's idle time still runs (the next
+/// key, packet or message lights it; it goes out on time); a flashlight the module leaves on is
+/// put out when it returns.
+unsafe extern "C" fn mod_lamp(which: i32, on: i32) -> i32 {
+    api_in();
+    match which {
+        0 => {
+            if on > 0 {
+                crate::hal::light::touch();
+            } else if on == 0 {
+                crate::hal::light::off();
+            }
+            crate::hal::light::is_on() as i32
+        }
+        1 => {
+            let f = &mut unsafe { mod_ctx() }.0.flashlight;
+            if on >= 0 {
+                f.set(on > 0);
+                unsafe { (*addr_of_mut!(MOD_CTX)).lamp = on > 0 };
+            }
+            f.is_on() as i32
+        }
+        _ => -1,
+    }
+}
+
 /// A key while a card is up, or MENU held to show one: true when help took the key
 #[cfg(banded)]
 #[inline(never)]
@@ -4039,6 +4150,9 @@ fn if_session(app: &mut App, syst: &mut SYST) {
             fl_erases: FL_ERASES, // and no flash writes
             tlm_cap: 0,
             knob_at: 0,
+            held_t0: 0,
+            held: 0,
+            lamp: false,
         };
     }
     // the chip's packet engine off for the session (no FIFO, no interrupts); arm() after

@@ -29,6 +29,10 @@ mod stub {
     }
     pub fn touch() {}
     pub fn poll() {}
+    pub fn off() {}
+    pub fn is_on() -> bool {
+        true
+    }
 }
 
 #[cfg(not(feature = "lean"))]
@@ -89,6 +93,16 @@ mod imp {
         if !l.on {
             pin(true);
         }
+    }
+
+    /// The light out now (a module's lamp call, level 18): the next activity lights it again
+    pub fn off() {
+        st().left = 0;
+        pin(false);
+    }
+
+    pub fn is_on() -> bool {
+        st().on
     }
 
     /// The light out once its time is up (always on with setting 0).
