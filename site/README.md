@@ -1,8 +1,20 @@
 # The BLOWFANG website
 
-Static files for <https://baitisj.github.io/blowfang/>: one page (`index.html`), its stylesheet,
-a toy SURF animation (`surf.js`, a made-up band, no real station or recording) and the images in
-`img/`. There is no build step: open `index.html` in a browser to see it.
+Static files for <https://baitisj.github.io/blowfang/>. There is no build step: open a page in a
+browser to see it.
+
+- `index.html`: the front page, with a toy SURF animation (`surf.js`, a made-up band, no real
+  station or recording).
+- `pigalarm.html`: PIGALARM, with a cage of three pixel guinea pigs (`pigcage.js`). One seed
+  (`#cage-N` in the address) sets the room, the bowls and each pig's coat, size, name and
+  behaviour vector; the pigs choose what to do by weighting each action with their vector and
+  their hunger, energy and happiness. `window.PigCage.step(seconds)` runs the clock without
+  waiting, for screenshots and tests.
+- `wheek.js`: the K6's guinea pig calls, a line-for-line port of `c/k6/mod/wheek.h`; its samples
+  are identical to the C's (checked 2026-12-19 by compiling wheek.h and comparing all five
+  calls). Keep the two in step when the calls change. The page's soundboard plays pigalarm.c's
+  ring patterns (`PIG_RING_*`).
+- `style.css` and `img/`.
 
 `.github/workflows/pages.yml` checks that every local link and image resolves on a pull request
 that touches `site/`, and deploys the folder to GitHub Pages on a push to main. Nothing else in

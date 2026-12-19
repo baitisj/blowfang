@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIGALARM: a guinea pig alarm that talks over ham radio</title>
+<meta name="description" content="PIGALARM watches the guinea pigs and wheeks over ham radio when something is wrong: a sensor, a UV-5R Mini, an FM repeater, a robust 16-FSK mode and a UV-K6 that squeaks like a guinea pig.">
+<meta property="og:title" content="PIGALARM">
+<meta property="og:description" content="A guinea pig alarm that talks over ham radio, and a cage of three pixel pigs that's different every time you load it.">
+<meta property="og:image" content="https://baitisj.github.io/blowfang/img/og.jpg">
+<meta property="og:url" content="https://baitisj.github.io/blowfang/pigalarm.html">
+<meta name="theme-color" content="#04233a">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="pig-page">
+
+<nav class="topnav">
+  <a href="index.html"><img src="img/favicon.png" width="32" height="32" alt=""> BLOWFANG</a>
+</nav>
+
+<header class="pig-hero">
+  <h1>PIGALARM</h1>
+  <p class="tagline">A guinea pig alarm that talks over ham radio.<br>
+    When the pigs' room goes wrong, a radio in your pocket squeaks like a guinea pig until you answer it.</p>
+</header>
+
+<main>
+
+<section class="cage-wrap" aria-label="The guinea pig cage">
+  <canvas id="cage" width="720" height="450"
+          aria-label="An animated pixel-art cage: three guinea pigs drop in, beg at the bars, get pellets and lettuce, munch, then run around and popcorn"></canvas>
+  <div class="cage-controls">
+    <button id="cage-sound" class="button ghost small" type="button" aria-pressed="false">Sound off</button>
+    <button id="cage-feed" class="button small" type="button">Shake the pellet bag</button>
+    <button id="cage-new" class="button ghost small" type="button">New cage</button>
+    <span class="seed">Cage #<span id="cage-seed">0</span></span>
+  </div>
+  <div id="pig-cards" class="pig-cards"></div>
+  <p class="note">Every load is a new cage. One random number, its seed, sets the cage and the pigs:
+    their coats, names, sizes and the behaviour vector each pig chooses by. Add <code>#cage-</code> and
+    the number to the address to bring back a cage you liked.</p>
+</section>
+
+<section class="card">
+  <h2>What PIGALARM does</h2>
+  <p>A small sensor box watches the guinea pigs' room. When the temperature leaves its limits, a sensor fails
+    or the link goes quiet, it tells a radio, and the radio tells you, wherever you are within reach of a repeater.
+    No phone, no internet, no cloud: ham radio all the way.</p>
+  <ol class="chain">
+    <li><strong>The sensor</strong> (an ESP32-P4) writes a line like <code>ALERT TEMP=… THRESH=…</code> over Bluetooth.</li>
+    <li><strong>A UV-5R Mini</strong> running BLOWFANG packs it into 30 bytes and sends it on 70 cm as quick 16-FSK.</li>
+    <li><strong>An ordinary FM voice repeater</strong> carries it, like any other voice, onto 2 m.</li>
+    <li><strong>A UV-K6</strong> running BLOWFANG decodes it, lights up, strobes its flashlight and wheeks like a guinea pig until you hold <kbd>*</kbd>, then <kbd>#</kbd>.</li>
+  </ol>
+  <p>Every few minutes the Mini sends a heartbeat. If the K6 stops hearing it, it pings like sonar, and after a while it raises a
+    HEARTBEAT? alarm of its own. When the heartbeat comes back, it purrs.</p>
+</section>
+
+<section class="card">
+  <h2>Why a voice repeater can carry data this well</h2>
+  <p>A voice repeater only promises to pass speech, so PIGALARM speaks in tones: sixteen of them, 600 Hz and up,
+    one symbol at a time, slow enough that each tone averages away the clicks of a weak signal. The 30 bytes get a CRC
+    and a strong error-correcting code (K=7, rate 1/3), and one packet takes under five seconds.
+    It keeps decoding through a repeater well below the level where speech has turned to noise.
+    The full story, with the bench results, is in
+    <a href="https://github.com/baitisj/blowfang/blob/main/docs/pigfsk.md">docs/pigfsk.md</a>.</p>
+</section>
+
+<section class="card">
+  <h2>The K6's calls</h2>
+  <p>These are the sounds the K6 makes, played in your browser from a line-for-line port of the radio's own
+    synthesizer (<a href="https://github.com/baitisj/blowfang/blob/main/c/k6/mod/wheek.h">wheek.h</a>):
+    the same contours, the same integer maths, the same 16 kHz samples. The pigs in the cage use these voices too.</p>
+  <div class="soundboard">
+    <button class="button small" type="button" data-ring="WW_L|WW_L|WW_L" data-alarm>ALERT</button>
+    <button class="button small" type="button" data-ring="W_W_W|W_W_W" data-alarm>FAULT</button>
+    <button class="button small" type="button" data-ring="L_L_L" data-alarm>LOST</button>
+    <button class="button small" type="button" data-ring="L_W_W" data-alarm>BATT LOW</button>
+    <button class="button ghost small" type="button" data-ring="W_L">TEST</button>
+    <button class="button ghost small" type="button" data-ring="P|W_W">NO HEARTBEAT</button>
+    <button class="button ghost small" type="button" data-ring="R">HEARTBEAT OK</button>
+    <button class="button ghost small" type="button" data-ring="C_C">ALL CLEAR</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>How the cage works</h2>
+  <p>Each pig carries a behaviour vector: greed, zoomies, popcorn, laziness, chattiness, how much it follows friends,
+    and boldness. It starts from a personality (the boss, the baby, the chonk, the zoomer, the shy one, the talker)
+    plus its own random twist. Whenever a pig finishes what it was doing, it weighs every choice by its vector and its
+    mood: hungry pigs go for food, happy pigs popcorn, tired pigs loaf by the hideout. A random draw picks among them,
+    so the same three pigs never do quite the same thing twice.</p>
+  <p>It's plain JavaScript with no libraries, drawn into a 240 by 150 pixel buffer and scaled up. Steal it:
+    <a href="https://github.com/baitisj/blowfang/tree/main/site">site/</a>, MIT.</p>
+</section>
+
+</main>
+
+<footer>
+  <p><a href="index.html">Back to BLOWFANG</a></p>
+  <p class="small">MIT, like the rest of BLOWFANG. No guinea pigs were harmed. All of them were fed.</p>
+</footer>
+
+<script src="wheek.js"></script>
+<script src="pigcage.js"></script>
+</body>
+</html>
