@@ -440,6 +440,8 @@ fn main() -> ! {
         app.explore_boot();
         // the backlight's idle timeout (hal::light, blowfang 2026-11-17): Aura's saved ABR delay
         hal::light::init(app.settings().backlight_time);
+        // the keypad's auto-lock (app::keylock, level 18): its saved seconds, default 10 s
+        app::keylock::set_auto(app::keylock::auto_secs(app.settings().key_auto_lock));
         let mut scheduler = scheduler::Scheduler::new();
         // blowfang's cable session (cps::run_cable_session): the PC's handshake on the cable,
         // in EXPLORE or the arena, never while keyed

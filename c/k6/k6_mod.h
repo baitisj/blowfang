@@ -55,7 +55,7 @@ extern "C" {
 #define KM_HDR 16
 #define KM_TAG 8
 #define KM_ABI 1
-#define KM_LEVEL 17
+#define KM_LEVEL 18
 
 typedef struct k6_api {
   /* The shared BK48xx/FD6818 prefix (c/common/radio_api.h), the K6's ABI-1 layout as it was:
@@ -167,7 +167,10 @@ typedef struct k6_api {
      KM_SET_LIGHT: the backlight's idle time, 0 always on, 1-7 = 5, 10, 15, 20, 30, 60, 120 s
      (Aura's ABR 0-4 and blowfang's 5-7). The core lights the screen on any key (a module's
      key_down / key_poll too), a good packet, a message playing and PTT, and puts it out when
-     the time is up. A module that uses this declares K6_MODULE_LEVEL 10. */
+     the time is up. A module that uses this declares K6_MODULE_LEVEL 10.
+     KM_SET_LOCK (level 18; an older image returns -1 for it): the keypad's auto-lock, seconds
+     with no key before it locks, 0 off or 5-120 (saved default 10). Holding * for 3 s toggles
+     the lock whatever this says; 0 only stops the lock coming back by itself. */
   int (*setting)(int id, int value, int save);
   /* level 11 (2026-11-19, Jeff: "proceed with playback"; docs/k6-sotto-play.md): a sotto
      receiver's way to play what it heard. sotto_play(sf, n, codec, flags, from) only notes
@@ -239,6 +242,55 @@ typedef struct k6_api {
      (format 3, SCR_ST7565). */
   int (*screen_tap)(void (*f)(int page, const uint8_t *bytes, void *ctx), void *ctx);
   int (*redraw)(void);
+  /* level 18 (2026-12-18, Jeff: "a basic serial cable API to our core that creates watchdog
+     check-ins"): the cable's bytes. cable_read(buf, n) moves up to n bytes that came in on the
+     cable (USART1, 115200 8N1) into buf and returns how many: 0 when none are waiting; it never
+     waits. The core's receive interrupt keeps them in its 256-byte ring as always (a module
+     that reads too seldom loses the newest), and while a module runs nothing else in the core
+     takes them, so they are the module's; what it leaves there goes to the cable session once
+     it returns. Like every call but ms, ticks, delay_us and clock_get, it is a watchdog
+     check-in (docs/watchdog.md): bytes arriving count for nothing, a module asking for them
+     does, so a loop that waits on the cable checks in by asking. PigAlarm's alarm reads "PIG
+     QUIET" this way instead of turning the core's interrupt off and reading USART1 itself. A
+     module that must also run on older images reads api->level at run time and calls it only
+     when it is 18 or more. */
+  int (*cable_read)(uint8_t *buf, uint32_t n);
+  /* level 18, PigAlarm's asks (handoff doc 2026-12-18; Jeff 2026-12-19: "pull in several of
+     their requests"), each a watchdog check-in:
+     key_held(ms): the key held now as a character, k6ui.h's names ('0'-'9', '*', '#', 'M'
+       menu, 'X' exit, 'U' up, 'D' down, 'V' VM, 'W' A/B, 'N' band, 'A' side 1, 'B' side 2), 0
+       none, and into *ms (if not null) how long it has been held, counted from the first call
+       that saw it, so call it at least every few hundred ms while timing a hold. A locked
+       keypad reads 0, as key_down does; the core times the * hold that unlocks it here too.
+     battery_mv(): the battery in mV with the radio's own calibration (the core's average of
+       its last four reads, every 500 ms; K6 BATT on the cable).
+     lamp(which, on): KM_LAMP_LIGHT the screen's backlight, KM_LAMP_FLASH the flashlight; on 1
+       lights it, 0 puts it out, -1 reads. Returns 1 lit, 0 dark, -1 an unknown lamp. The
+       backlight's idle time still runs (it goes out on time and the next key lights it); a
+       flashlight left on is put out when the module returns.
+     lcd_big(line, on): line 1-4's text drawn twice the size (the 5x7 font doubled, 12 pixels a
+       character, its first 10 characters) over that line and the next, whose own text and bar
+       aren't drawn; on 0 back to normal. Cleared when the module returns.
+     udiv(n, d): n / d (0 when d is 0), and dec(p, v, w): v in decimal at p, at least w digits
+       zero filled (w up to 10), then a 0, returning the end: the core's arithmetic for a
+       module with no run-time library. These two are plain arithmetic, not watchdog check-ins
+       (like ms and ticks).
+     spk(op, s, n): the speaker for a module's own sounds, at KM_SPK_HZ (16 kHz) on the PWM pin
+       the voice prompts use. KM_SPK_OPEN mutes the RF chip's audio, starts the PWM, lets its
+       filter settle (30 ms) and switches the amplifier on: 0, or -1 while keyed or already
+       open. KM_SPK_PLAY plays n samples from s (signed, +-1000 full scale, clipped; n / 16
+       ms, written as the timer asks, so the call returns when they are out) and returns 1
+       when a key is down (key_poll's answer), else 0. KM_SPK_CLOSE puts the amplifier, PA11
+       and the timer back as they were (a receiver module's input works again) and the chip's
+       audio on. A sound left open is closed when the module returns. Draw the screen between
+       sounds: a flush stops the samples for 20-40 ms. */
+  int (*key_held)(uint32_t *ms);
+  int (*battery_mv)(void);
+  int (*lamp)(int which, int on);
+  void (*lcd_big)(int line, int on);
+  uint32_t (*udiv)(uint32_t n, uint32_t d);
+  char *(*dec)(char *p, uint32_t v, int w);
+  int (*spk)(int op, const int16_t *s, int n);
 } k6_api_t;
 
 /* A packed image (KM_F_LZ4): the header's code length (bytes 4-5) counts the packed body, which
@@ -256,6 +308,14 @@ typedef struct k6_api {
 
 #define KM_SET_LIGHT 0
 #define KM_LIGHT_MAX 7
+#define KM_SET_LOCK 1               /* level 18 */
+#define KM_LAMP_LIGHT 0             /* lamp(): level 18 */
+#define KM_LAMP_FLASH 1
+#define KM_SPK_OPEN 0               /* spk(): level 18 */
+#define KM_SPK_PLAY 1
+#define KM_SPK_CLOSE 2
+#define KM_SPK_HZ 16000u
+#define KM_LOCK_MAX_S 120
 #define KM_SET_SAVES 4
 
 #define KM_GLYPH_COLS 6

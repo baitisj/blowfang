@@ -358,6 +358,15 @@ mod ffi {
         // level 17: the screen tap (a hook that sees each page sent) and a redraw of the core's screen
         pub screen_tap: unsafe extern "C" fn(Option<crate::device::display::Hook>, *mut u8) -> i32,
         pub redraw: unsafe extern "C" fn() -> i32,
+        // level 18: the cable's received bytes (a watchdog check-in, as every call is)
+        pub cable_read: unsafe extern "C" fn(*mut u8, u32) -> i32,
+        pub key_held: unsafe extern "C" fn(*mut u32) -> i32,
+        pub battery_mv: unsafe extern "C" fn() -> i32,
+        pub lamp: unsafe extern "C" fn(i32, i32) -> i32,
+        pub lcd_big: unsafe extern "C" fn(i32, i32),
+        pub udiv: unsafe extern "C" fn(u32, u32) -> u32,
+        pub dec: unsafe extern "C" fn(*mut u8, u32, i32) -> *mut u8,
+        pub spk: unsafe extern "C" fn(i32, *const i16, i32) -> i32,
     }
     /// c/k6/k6_lib.h kl_flash_t and kl_info_t
     #[repr(C)]
@@ -403,7 +412,7 @@ const KM_READY: i32 = 3;
 /// through MOD_CTX, set only while a module runs.
 static MOD_API: ffi::K6Api = ffi::K6Api {
     abi: 1,
-    level: 17,
+    level: 18,
     say: mod_say,
     ticks: mod_ticks,
     fd_read: mod_fd_read,
@@ -437,6 +446,14 @@ static MOD_API: ffi::K6Api = ffi::K6Api {
     help: mod_help,
     screen_tap: mod_screen_tap,
     redraw: mod_redraw,
+    cable_read: mod_cable_read,
+    key_held: mod_key_held,
+    battery_mv: mod_battery_mv,
+    lamp: mod_lamp,
+    lcd_big: mod_lcd_big,
+    udiv: mod_udiv,
+    dec: mod_dec,
+    spk: mod_spk,
 };
 
 // ---- level 11: a sotto receiver's message played (Jeff 2026-11-19, "proceed with playback") ----
@@ -474,7 +491,7 @@ static mut RUN_SLOT: u8 = 255;
 static mut RERUN: u8 = 255;
 
 unsafe extern "C" fn mod_sotto_play(sf: *const u8, n: u32, codec: u32, flags: u32, from: *const u8) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     let p = unsafe { &mut *addr_of_mut!(PLAY) };
     p.n = 0;
     if n == 0 {
@@ -508,7 +525,7 @@ unsafe extern "C" fn mod_sotto_play(sf: *const u8, n: u32, codec: u32, flags: u3
 }
 
 unsafe extern "C" fn mod_msg_mem(bytes: *mut u32) -> *mut u8 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     if !bytes.is_null() {
         unsafe { *bytes = 0 };
     }
@@ -557,31 +574,47 @@ pub fn play_from() -> &'static [u8] {
 // keeps them), so the value is there at the next power-on. Returns the value now, or -1: an id
 // it doesn't know, a value out of range, or a save refused (while keyed, past SET_SAVES this
 // run, a lean image). Ids (c/k6/k6_mod.h KM_SET_*): 0 the backlight's idle time (hal::light,
-// 0 always on, 1-7 = 5, 10, 15, 20, 30, 60, 120 s).
+// 0 always on, 1-7 = 5, 10, 15, 20, 30, 60, 120 s); 1 (level 18) the keypad's auto-lock in
+// seconds, 0 off or 5-120 (app::keylock; holding * toggles the lock whatever it is).
 const SET_LIGHT: i32 = 0;
+const SET_LOCK: i32 = 1;
 /// settings-record writes a module run at most
 const SET_SAVES: u8 = 4;
 static mut SET_SAVED: u8 = 0;
 
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_setting(_id: i32, _value: i32, _save: i32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     -1
 }
 
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_setting(id: i32, value: i32, save: i32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    use crate::app::keylock;
+    api_in();
     mod_tx_guard();
     let c = unsafe { &*addr_of!(MOD_CTX) };
-    if c.app.is_null() || id != SET_LIGHT || value > crate::hal::light::MAX as i32 {
+    if c.app.is_null() {
         return -1;
     }
     let (app, _) = unsafe { mod_ctx() };
-    if value >= 0 {
-        crate::hal::light::set(value as u8);
-        app.settings.backlight_time = value as u8;
-    }
+    let now = match id {
+        SET_LIGHT if value <= crate::hal::light::MAX as i32 => {
+            if value >= 0 {
+                crate::hal::light::set(value as u8);
+                app.settings.backlight_time = value as u8;
+            }
+            crate::hal::light::code() as i32
+        }
+        SET_LOCK if value <= keylock::AUTO_MAX_S as i32 && !(1..5).contains(&value) => {
+            if value >= 0 {
+                app.settings.key_auto_lock = keylock::auto_code(value as u32);
+                keylock::set_auto(value as u32);
+            }
+            keylock::auto_secs(app.settings.key_auto_lock) as i32
+        }
+        _ => return -1,
+    };
     if save != 0 {
         let n = unsafe { &mut *addr_of_mut!(SET_SAVED) };
         if c.tx || *n >= SET_SAVES {
@@ -589,9 +622,9 @@ unsafe extern "C" fn mod_setting(id: i32, value: i32, save: i32) -> i32 {
         }
         *n += 1;
         app.save_settings();
-        rl!("K6 SET saved bl={}", app.settings.backlight_time);
+        rl!("K6 SET saved bl={} lock={}", app.settings.backlight_time, app.settings.key_auto_lock);
     }
-    crate::hal::light::code() as i32
+    now
 }
 
 // ---- level 8: the radio's UTC clock (Jeff OK'd 2026-11-09; docs/k6-aprs-clock.md) ----
@@ -663,7 +696,7 @@ fn next_day(d: u32) -> u32 {
 /// UTC within `w` ms. 1 taken, 0 the clock already had a fix as good, -1 refused (no clock in
 /// this image, or ms past the day).
 unsafe extern "C" fn mod_clock_set(ms: u32, mut date: u32, w: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     let Some((wraps, cnt)) = crate::hal::txdog::ticks() else {
         return -1;
     };
@@ -707,7 +740,7 @@ unsafe extern "C" fn mod_clock_get(ms: *mut u32, date: *mut u32, w: *mut u32) ->
 /// Level 7: the green RX LED, for a module's own receive activity (and the coded 4FSK session's
 /// one blink a packet). Off again when the module returns.
 unsafe extern "C" fn mod_led(on: i32) {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     rx_led(on != 0);
 }
 
@@ -806,6 +839,17 @@ struct ModCtx {
     fl_erases: u8,
     /// bytes of say lines kept for the over-the-air report (0: none)
     tlm_cap: u16,
+    /// level 18: mod_tick's count when the power knob first read off (0: it reads on)
+    knob_at: u32,
+    /// level 18: the key key_held saw last (its character, 0 none) and since when (mod_tick)
+    held_t0: u32,
+    held: u8,
+    /// level 18: the module turned the flashlight on (off again when it returns)
+    lamp: bool,
+    /// level 18: the sound player: 0 closed, 1 open, 2 open with the amplifier on before; the RF
+    /// chip's REG_47 (its audio) before it was muted
+    spk: u8,
+    spk_r47: u16,
 }
 static mut MOD_CTX: ModCtx = ModCtx {
     app: core::ptr::null_mut(),
@@ -819,6 +863,12 @@ static mut MOD_CTX: ModCtx = ModCtx {
     cal_written: false,
     fl_erases: 0,
     tlm_cap: 0,
+    knob_at: 0,
+    held_t0: 0,
+    held: 0,
+    lamp: false,
+    spk: 0,
+    spk_r47: 0,
 };
 
 /// The registers a module may not write: the chip's TX/RX state, its GPIO lines, the PA and
@@ -852,13 +902,13 @@ unsafe fn mod_ctx() -> (&'static mut App, &'static mut SYST) {
 }
 
 unsafe extern "C" fn mod_fd_read(reg: u8) -> u16 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     let (app, syst) = unsafe { mod_ctx() };
     app.radio.fd6818.reg_read(syst, reg)
 }
 
 unsafe extern "C" fn mod_fd_write(reg: u8, value: u16) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     let (app, syst) = unsafe { mod_ctx() };
     if reg == MOD_GPIO || reg == MOD_STATE {
@@ -892,13 +942,13 @@ unsafe extern "C" fn mod_delay_us(mut us: u32) {
 }
 
 unsafe extern "C" fn mod_tune(hz: u32, wide: i32) {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     let (app, syst) = unsafe { mod_ctx() };
     app.radio.retune_rx(syst, hz, wide != 0);
 }
 
 unsafe extern "C" fn mod_rx_hz() -> u32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     unsafe { (*addr_of!(MOD_CTX)).rx_hz }
 }
 
@@ -922,7 +972,7 @@ unsafe extern "C" fn mod_ms() -> u32 {
 /// if the module keeps one: free while the module runs (a module has no statics; this is where
 /// its tables and buffers go). Word aligned; its size into *bytes.
 unsafe extern "C" fn mod_scratch(bytes: *mut u32) -> *mut u8 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     let at = unsafe { (*addr_of!(MOD_CTX)).scratch };
     let end = scratch_end();
     if !bytes.is_null() {
@@ -947,7 +997,7 @@ fn scratch_end() -> usize {
 }
 
 unsafe extern "C" fn mod_key_down() -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     let (app, syst) = unsafe { mod_ctx() };
     let held = app.keypad.scan_key(syst);
@@ -970,7 +1020,7 @@ fn mod_light(any: bool) -> i32 {
 }
 
 unsafe extern "C" fn mod_say(s: *const u8) {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     let mut n = 0;
     while n < 60 && unsafe { *s.add(n) } != 0 {
         n += 1;
@@ -999,8 +1049,53 @@ const MOD_TX_MAX_MS: u32 = 120_000; // 20 s until 2026-11-07: a WSPR frame is 11
 const MOD_TX_STATE: u16 = 0xC1FA;
 
 /// Key down if the module's time is up
+/// Every base API call but the clock reads and waits starts here: a check-in for the watchdog
+/// (hal::dog: the module's progress), then the power knob
+#[inline(never)]
+fn api_in() {
+    crate::hal::dog::seen();
+    knob();
+}
+
+// ---- level 18: the power knob while a module runs ----
+//
+// The PigAlarm road test (2026-12-18): turning the knob off did nothing while PIG ALARM RX ran,
+// and only a battery pull stopped it; the main loops read the knob, a module's loop never did.
+// Jeff: the core does it. Every base API call (api_in) and the clock reads and waits (through
+// mod_tx_guard) look at PA15. Off for KNOB_TICKS running: the transmitter off if a module keyed
+// it, the RF chip off, the power latch dropped, reset (the main loop's EXPLORE path, no channel
+// save: a module changes no channel). An API call is a safe point: no core flash write or
+// erase is under way at its start, and the core's own calls set the SPI up as they need it.
+
+/// 50 ms in mod_tick's 100 us ticks, as Power::debounced_off waits
+const KNOB_TICKS: u32 = 500;
+
+fn knob() {
+    let gpioa = unsafe { &*kd32f328_pac::Gpioa::ptr() };
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    if c.app.is_null() || !crate::board::power_switch_off(gpioa) {
+        c.knob_at = 0;
+        return;
+    }
+    let now = mod_tick() | 1;
+    if c.knob_at == 0 {
+        c.knob_at = now;
+        return;
+    }
+    if now.wrapping_sub(c.knob_at) < KNOB_TICKS {
+        return;
+    }
+    rl!("K6 MOD power off");
+    c.knob_at = 0; // mod_tx_off's own api_in comes back here: it only starts the count again
+    unsafe { mod_tx_off() };
+    let (app, syst) = unsafe { mod_ctx() };
+    app.radio.rf_off(syst);
+    PowerSwitch::new(gpioa).shutdown(syst);
+}
+
 fn mod_tx_guard() {
     crate::hal::txdog::poll(); // TIM14's wraps, for a module that runs past one (6.5 s)
+    knob();
     let (tx, live, until) = unsafe {
         let c = &*addr_of!(MOD_CTX);
         (c.tx, !c.app.is_null(), c.tx_until)
@@ -1015,14 +1110,14 @@ fn mod_tx_guard() {
 /// The `lean` images (the codebook install, the -table fallbacks) have no room: always refused
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_tx_on(_max_ms: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     -1
 }
 
 /// 0: on the air; -1 refused (band lock, or no module running); -2 already on
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     let (live, tx, hz) = unsafe {
         let c = &*addr_of!(MOD_CTX);
         (!c.app.is_null(), c.tx, c.rx_hz)
@@ -1069,7 +1164,7 @@ unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
 }
 
 unsafe extern "C" fn mod_tx_off() {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     unsafe {
         let c = &mut *addr_of_mut!(MOD_CTX);
         if !c.tx || c.app.is_null() {
@@ -1086,7 +1181,7 @@ unsafe extern "C" fn mod_tx_off() {
 
 /// The PA on (1) or off (0) while keyed: CW keying with the PLL locked. -1 if not keyed.
 unsafe extern "C" fn mod_tx_pa(on: i32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     if !unsafe { (*addr_of!(MOD_CTX)).tx } {
         return -1;
@@ -1111,13 +1206,13 @@ unsafe extern "C" fn mod_tx_pa(on: i32) -> i32 {
 /// inputs read (PC13, PC14, PF6, PB14; the side keys read low with no row driven), rows idle again.
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_key_poll() -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     unsafe { mod_key_down() }
 }
 
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_key_poll() -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     let gb = unsafe { &*kd32f328_pac::Gpiob::ptr() };
     let gc = unsafe { &*kd32f328_pac::Gpioc::ptr() };
@@ -1151,13 +1246,13 @@ const CAL_BYTES: u32 = 64;
 
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_cal_read(_buf: *mut u8, _n: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     -1
 }
 
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_cal_read(buf: *mut u8, n: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     if buf.is_null() || n > CAL_BYTES {
         return -1;
@@ -1171,14 +1266,14 @@ unsafe extern "C" fn mod_cal_read(buf: *mut u8, n: u32) -> i32 {
 
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_cal_write(_buf: *const u8, _n: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     -1
 }
 
 /// Erase the sector and write n bytes: once a module run, never while keyed. 0 or -1.
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_cal_write(buf: *const u8, n: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
     if buf.is_null() || n == 0 || n > CAL_BYTES || c.tx || c.cal_written || c.app.is_null() {
@@ -1221,23 +1316,23 @@ const FL_ERASES: u8 = 32;
 
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_fl_read(_addr: u32, _buf: *mut u8, _n: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     -1
 }
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_fl_prog(_addr: u32, _buf: *const u8, _n: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     -1
 }
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_fl_erase(_addr: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     -1
 }
 
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_fl_read(addr: u32, buf: *mut u8, n: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     let live = unsafe { !(*addr_of!(MOD_CTX)).app.is_null() };
     if buf.is_null() || !live || addr < FL_LO || addr >= FL_READ_HI || n > FL_READ_HI - addr {
@@ -1259,7 +1354,7 @@ fn fl_writable(addr: u32) -> bool {
 /// Program n bytes (1-256) inside one page of the table or the outbox: 0, or -1
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_fl_prog(addr: u32, buf: *const u8, n: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     let c = unsafe { &*addr_of!(MOD_CTX) };
     if buf.is_null() || c.app.is_null() || n == 0 || n > FL_PAGE || !fl_writable(addr)
@@ -1281,7 +1376,7 @@ unsafe extern "C" fn mod_fl_prog(addr: u32, buf: *const u8, n: u32) -> i32 {
 /// Erase the 4 KB sector at addr (the table's or the outbox's): 0, or -1
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_fl_erase(addr: u32) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
     if c.app.is_null() || c.tx || !fl_writable(addr) || addr % FL_SECTOR != 0 || c.fl_erases >= FL_ERASES {
@@ -1321,6 +1416,8 @@ pub struct ModScreen {
     /// line whose baseline is y), in the module's memory; gl_n of them
     pub gl: *const u16,
     pub gl_n: i32,
+    /// level 18: bit i, line i is drawn twice the size over lines i and i + 1 (lcd_big)
+    pub big: u8,
 }
 #[link_section = ".ram0"] // hal::ram0
 pub static mut MOD_SCREEN: ModScreen = ModScreen {
@@ -1331,7 +1428,11 @@ pub static mut MOD_SCREEN: ModScreen = ModScreen {
     wf_head: 0,
     gl: core::ptr::null(),
     gl_n: 0,
+    big: 0,
 };
+/// level 18: the first column of a big line, and how many characters it shows
+pub const BIG_X: i32 = 4;
+pub const BIG_COLS: usize = 10;
 /// level 9: a module glyph's width (from its cell's x - 1) and the most a module may give
 pub const MOD_GLYPH_COLS: usize = 6;
 pub const MOD_GLYPHS: i32 = 8;
@@ -1355,12 +1456,13 @@ fn mod_screen_clear() {
     s.wf_head = 0;
     s.gl = core::ptr::null();
     s.gl_n = 0;
+    s.big = 0;
 }
 
 /// line 0-5 (0 is the title bar), up to 21 characters; "" or null clears it. 0x80 + k (level 9)
 /// draws the module's glyph k (lcd_glyphs); other bytes outside 0x20-0x7E show '?'
 unsafe extern "C" fn mod_lcd_text(line: i32, t: *const u8) {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     if !(0..MOD_LINES as i32).contains(&line) {
         return;
     }
@@ -1375,7 +1477,7 @@ unsafe extern "C" fn mod_lcd_text(line: i32, t: *const u8) {
 
 /// a bar after line's text, num of den full; den 0 takes it away
 unsafe extern "C" fn mod_lcd_bar(line: i32, num: u32, den: u32) {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     if (0..MOD_LINES as i32).contains(&line) {
         unsafe { (*addr_of_mut!(MOD_SCREEN)).bar[line as usize] = (num.min(den), den) };
     }
@@ -1384,7 +1486,7 @@ unsafe extern "C" fn mod_lcd_bar(line: i32, num: u32, den: u32) {
 /// the waterfall: rows x 16 bytes in the module's memory, ring[head] drawn at the top; 0 rows
 /// takes it away (the module's memory: valid until it returns or calls again)
 unsafe extern "C" fn mod_lcd_wf(ring: *const u8, rows: i32, head: i32) {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     let s = unsafe { &mut *addr_of_mut!(MOD_SCREEN) };
     let rows = if ring.is_null() { 0 } else { rows.clamp(0, WF_ROWS) };
     s.wf = ring;
@@ -1395,14 +1497,58 @@ unsafe extern "C" fn mod_lcd_wf(ring: *const u8, rows: i32, head: i32) {
 /// level 9: n glyphs of MOD_GLYPH_COLS u16 columns in the module's memory (valid until it
 /// returns or calls again), drawn where a line has 0x80 + k; n 0 or a null takes them away
 unsafe extern "C" fn mod_lcd_glyphs(cols: *const u16, n: i32) {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     let s = unsafe { &mut *addr_of_mut!(MOD_SCREEN) };
     s.gl_n = if cols.is_null() { 0 } else { n.clamp(0, MOD_GLYPHS) };
     s.gl = cols;
 }
 
+/// level 18: line 1-4's text twice the size, over that line and the next (whose own text and bar
+/// are not drawn), its first BIG_COLS characters; on 0 back to normal. The title (0) and line 5
+/// can't be big. Also cleared when the module returns, with the rest of the screen.
+unsafe extern "C" fn mod_lcd_big(line: i32, on: i32) {
+    api_in();
+    if (1..MOD_LINES as i32 - 1).contains(&line) {
+        let s = unsafe { &mut *addr_of_mut!(MOD_SCREEN) };
+        let b = 1u8 << line;
+        s.big = if on != 0 { s.big | b } else { s.big & !b };
+    }
+}
+
+/// level 18: the core's division for a module with no run-time library (n / d; d 0 gives 0).
+/// Plain arithmetic, so not a watchdog check-in (like ms and ticks)
+unsafe extern "C" fn mod_udiv(n: u32, d: u32) -> u32 {
+    if d == 0 {
+        0
+    } else {
+        n / d
+    }
+}
+
+/// level 18: v in decimal at p, at least w digits (zero filled, w up to 10), then a 0; returns
+/// the end (the 0). Not a check-in either
+unsafe extern "C" fn mod_dec(p: *mut u8, mut v: u32, w: i32) -> *mut u8 {
+    let mut d = [0u8; 10];
+    let mut n = 0;
+    while n < 10 && (v != 0 || n == 0 || (n as i32) < w) {
+        d[n] = b'0' + (v % 10) as u8;
+        v /= 10;
+        n += 1;
+    }
+    let mut q = p;
+    while n > 0 {
+        n -= 1;
+        unsafe {
+            q.write(d[n]);
+            q = q.add(1);
+        }
+    }
+    unsafe { q.write(0) };
+    q
+}
+
 unsafe extern "C" fn mod_lcd_flush() -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     crate::hal::light::poll();
     match unsafe { *addr_of!(MOD_LCD) } {
@@ -3250,6 +3396,12 @@ fn run_module(app: &mut App, syst: &mut SYST) -> bool {
             cal_written: false,
             fl_erases: 0,
             tlm_cap: 0,
+            knob_at: 0,
+            held_t0: 0,
+            held: 0,
+            lamp: false,
+            spk: 0,
+            spk_r47: 0,
         };
     }
     // a reply-wanted upload whose header asks for telemetry: keep the say lines
@@ -3270,6 +3422,11 @@ fn run_module(app: &mut App, syst: &mut SYST) -> bool {
     let t1 = uptime::now();
     while unsafe { mod_key_poll() } != 0 && uptime::now().wrapping_sub(t1) < 30_000 {}
     rx_led(false); // or the LED lit
+    spk_close(); // a sound the module left open
+    if unsafe { (*addr_of!(MOD_CTX)).lamp } {
+        unsafe { (*addr_of_mut!(MOD_CTX)).lamp = false };
+        unsafe { mod_ctx() }.0.flashlight.set(false); // a lamp the module lit
+    }
     mod_screen_clear(); // its waterfall rows were in its own memory
     let ms = unsafe { mod_ms() };
     unsafe {
@@ -3611,7 +3768,7 @@ fn help_turn(ev: KeyEvent) {
 
 #[cfg(banded)]
 unsafe extern "C" fn mod_help(name: *const u8) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     let c = unsafe { &*addr_of!(MOD_CTX) };
     if c.tx || c.app.is_null() || name.is_null() {
@@ -3657,7 +3814,7 @@ unsafe extern "C" fn mod_help(name: *const u8) -> i32 {
 
 #[cfg(not(banded))]
 unsafe extern "C" fn mod_help(_name: *const u8) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     -1
 }
 
@@ -3670,14 +3827,14 @@ unsafe extern "C" fn mod_help(_name: *const u8) -> i32 {
 
 #[cfg(banded)]
 unsafe extern "C" fn mod_screen_tap(f: Option<crate::device::display::Hook>, ctx: *mut u8) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     crate::device::display::grab::set(f.map(|f| (f, ctx)));
     0
 }
 
 #[cfg(not(banded))]
 unsafe extern "C" fn mod_screen_tap(_f: Option<crate::device::display::Hook>, _ctx: *mut u8) -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     -1
 }
 
@@ -3690,7 +3847,7 @@ pub fn set_mod_redraw(f: unsafe fn(&App)) {
 }
 
 unsafe extern "C" fn mod_redraw() -> i32 {
-    crate::hal::dog::seen(); // a base API call: the module's progress (hal::dog)
+    api_in();
     mod_tx_guard();
     let app = unsafe { (*addr_of!(MOD_CTX)).app };
     match unsafe { *addr_of!(MOD_REDRAW) } {
@@ -3702,6 +3859,186 @@ unsafe extern "C" fn mod_redraw() -> i32 {
         }
         None => -1,
     }
+}
+
+// ---- level 18: the cable's bytes (Jeff 2026-12-18: "a basic serial cable API to our core that
+// creates watchdog check-ins") ----
+
+/// Up to n bytes received on the cable (hal::uart's ring) into buf: how many, 0 when none are
+/// waiting (it never waits). Nothing else reads the ring while a module runs. The call is the
+/// check-in, not the bytes: they arrive by interrupt whether the module moves or not.
+unsafe extern "C" fn mod_cable_read(buf: *mut u8, n: u32) -> i32 {
+    api_in();
+    mod_tx_guard();
+    if buf.is_null() {
+        return 0;
+    }
+    let mut got = 0u32;
+    while got < n {
+        let Some(b) = crate::hal::uart::take_byte() else {
+            break;
+        };
+        unsafe { buf.add(got as usize).write(b) };
+        got += 1;
+    }
+    got as i32
+}
+
+// ---- level 18: PigAlarm's asks (handoff doc 2026-12-18, Jeff 2026-12-19: "pull in several of
+// their requests"): which key is held and for how long, the battery, the lamps ----
+
+/// The key held now as the module's character, k6ui.h's names ('0'-'9', '*', '#', 'M' menu,
+/// 'X' exit, 'U' up, 'D' down, 'V' VM, 'W' A/B, 'N' band, 'A' side 1, 'B' side 2), 0 none, and
+/// into *ms (if not null) how long it has been held, counted from the first call that saw it.
+/// A locked keypad reads 0, as key_down does (the * hold that unlocks is timed by the core here
+/// too).
+unsafe extern "C" fn mod_key_held(ms: *mut u32) -> i32 {
+    api_in();
+    mod_tx_guard();
+    let (app, syst) = unsafe { mod_ctx() };
+    let key = app.keypad.scan_key(syst);
+    let ch = if crate::app::keylock::module_check(key.is_some(), || key).is_some() {
+        0
+    } else {
+        key.map_or(0, key_char)
+    };
+    mod_light(key.is_some());
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    let now = mod_tick();
+    if ch != c.held {
+        c.held = ch;
+        c.held_t0 = now;
+    }
+    if !ms.is_null() {
+        unsafe { *ms = if ch != 0 { now.wrapping_sub(c.held_t0) / 10 } else { 0 } };
+    }
+    ch as i32
+}
+
+fn key_char(k: KeyId) -> u8 {
+    match k {
+        KeyId::Digit0 => b'0',
+        KeyId::Digit1 => b'1',
+        KeyId::Digit2 => b'2',
+        KeyId::Digit3 => b'3',
+        KeyId::Digit4 => b'4',
+        KeyId::Digit5 => b'5',
+        KeyId::Digit6 => b'6',
+        KeyId::Digit7 => b'7',
+        KeyId::Digit8 => b'8',
+        KeyId::Digit9 => b'9',
+        KeyId::Asterisk => b'*',
+        KeyId::Pound => b'#',
+        KeyId::Menu => b'M',
+        KeyId::Exit => b'X',
+        KeyId::Up => b'U',
+        KeyId::Down => b'D',
+        KeyId::Vm => b'V',
+        KeyId::Ab => b'W',
+        KeyId::Band => b'N',
+        KeyId::Side1 => b'A',
+        KeyId::Side2 => b'B',
+    }
+}
+
+/// The battery in mV, with the radio's own calibration (the K6 BATT / CFG batt= number: the
+/// core's average of its last four reads, taken every 500 ms)
+unsafe extern "C" fn mod_battery_mv() -> i32 {
+    api_in();
+    unsafe { mod_ctx() }.0.battery_voltage_cv() as i32 * 10
+}
+
+/// which 0 the screen's backlight, 1 the flashlight; on 1 lights it, 0 puts it out, -1 reads.
+/// Returns 1 lit, 0 dark, -1 an unknown lamp. The backlight's idle time still runs (the next
+/// key, packet or message lights it; it goes out on time); a flashlight the module leaves on is
+/// put out when it returns.
+unsafe extern "C" fn mod_lamp(which: i32, on: i32) -> i32 {
+    api_in();
+    match which {
+        0 => {
+            if on > 0 {
+                crate::hal::light::touch();
+            } else if on == 0 {
+                crate::hal::light::off();
+            }
+            crate::hal::light::is_on() as i32
+        }
+        1 => {
+            let f = &mut unsafe { mod_ctx() }.0.flashlight;
+            if on >= 0 {
+                f.set(on > 0);
+                unsafe { (*addr_of_mut!(MOD_CTX)).lamp = on > 0 };
+            }
+            f.is_on() as i32
+        }
+        _ => -1,
+    }
+}
+
+// ---- level 18: the sound player (c/k6/spk.c: TIM1's PWM on PA11, polled, 16 kHz) ----
+
+extern "C" {
+    fn k6_spk_open() -> i32;
+    fn k6_spk_play(s: *const i16, n: i32) -> i32;
+    fn k6_spk_close();
+}
+
+const SPK_OPEN: i32 = 0;
+const SPK_PLAY: i32 = 1;
+const SPK_CLOSE: i32 = 2;
+/// REG_47's AF bits: 0 mutes the RF chip's audio while the module's sound plays
+const R47_AF: u16 = 0x0F00;
+
+/// op 0 opens (the RF chip's audio muted, the PWM started and settled, the amplifier on): 0, or
+/// -1 while keyed or already open. op 1 plays n samples from s (16 kHz, signed, +-1000 full
+/// scale; n / 16 ms) and returns 1 when a key is down (key_poll's answer, lock-aware), else 0;
+/// -1 when not open. op 2 closes: the amplifier as it was, PA11 and TIM1 as they were (a
+/// receiver module's input works again), the chip's audio back. Each call is a check-in.
+unsafe extern "C" fn mod_spk(op: i32, s: *const i16, n: i32) -> i32 {
+    api_in();
+    mod_tx_guard();
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    match op {
+        SPK_OPEN => {
+            if c.tx || c.spk != 0 || c.app.is_null() {
+                return -1;
+            }
+            let (app, syst) = unsafe { mod_ctx() };
+            c.spk_r47 = app.radio.fd6818.reg_read(syst, 0x47);
+            app.radio.fd6818.reg_write(syst, 0x47, c.spk_r47 & !R47_AF);
+            if unsafe { k6_spk_open() } < 0 {
+                app.radio.fd6818.reg_write(syst, 0x47, c.spk_r47);
+                return -1;
+            }
+            let gb = unsafe { &*kd32f328_pac::Gpiob::ptr() };
+            c.spk = 1 + gb.odr().read().odr2().bit_is_set() as u8;
+            app.radio.set_speaker(true);
+            0
+        }
+        SPK_PLAY if c.spk != 0 && !s.is_null() && n >= 0 => {
+            unsafe { k6_spk_play(s, n) };
+            unsafe { mod_key_poll() }
+        }
+        SPK_CLOSE => {
+            spk_close();
+            0
+        }
+        _ => -1,
+    }
+}
+
+fn spk_close() {
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    if c.spk == 0 || c.app.is_null() {
+        return;
+    }
+    let (app, syst) = unsafe { mod_ctx() };
+    if c.spk == 1 {
+        app.radio.set_speaker(false);
+    }
+    unsafe { k6_spk_close() };
+    app.radio.fd6818.reg_write(syst, 0x47, c.spk_r47);
+    c.spk = 0;
 }
 
 /// A key while a card is up, or MENU held to show one: true when help took the key
@@ -3947,6 +4284,12 @@ fn if_session(app: &mut App, syst: &mut SYST) {
             cal_written: true, // no calibration writes
             fl_erases: FL_ERASES, // and no flash writes
             tlm_cap: 0,
+            knob_at: 0,
+            held_t0: 0,
+            held: 0,
+            lamp: false,
+            spk: 0,
+            spk_r47: 0,
         };
     }
     // the chip's packet engine off for the session (no FIFO, no interrupts); arm() after

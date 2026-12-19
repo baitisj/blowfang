@@ -423,7 +423,7 @@ impl App {
             dual_standby: settings.dual_standby,
             dual_hold_ticks: DUAL_STANDBY_HOLD_TICKS,
             tot_ticks: 0,
-            key_idle_ticks: settings.key_auto_lock as u16 * 500,
+            key_idle_ticks: settings.key_auto_lock.min(3) as u16 * 500,
             #[cfg(not(feature = "pager-only"))]
             vox_det_dly: 0,
             #[cfg(not(feature = "pager-only"))]
@@ -727,7 +727,7 @@ impl App {
 
     // auto-lock
     fn reset_key_idle(&mut self) {
-        self.key_idle_ticks = self.settings.key_auto_lock as u16 * 500;
+        self.key_idle_ticks = self.settings.key_auto_lock.min(3) as u16 * 500;
     }
 
     #[cfg(not(feature = "pager-only"))]

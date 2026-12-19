@@ -175,6 +175,8 @@ $CC $CFLAGS -Oz -c "$ROOT/c/common/keylock.c" -o "$OUT/keylock.o"
 # the permanent watchdog's supervisor (c/common/wdog.h, docs/watchdog.md): hal::dog feeds the IWDG
 # only when it says the running context has checked in
 $CC $CFLAGS -Oz -c "$ROOT/c/common/wdog.c" -o "$OUT/wdog.o"
+# level 18's sound player for modules (c/k6/spk.h): TIM1's PWM on PA11, polled
+$CC $CFLAGS -Oz -c "$ROOT/c/k6/spk.c" -o "$OUT/spk.o"
 # the station editor (the release plan): only in the edit code page, never in the library
 $CC $CFLAGS -Oz -c "$ROOT/c/k6/sted.c" -o "$OUT/sted.o"
 # Listen for ID's side detectors (DMR syncs on the GP0 IF, the CTCSS read): -Os, the DMR
@@ -192,6 +194,7 @@ LIBOBJS="$OUT/sotto_pager.o $OUT/k6_mod.o $OUT/sotto_fx_dec.o $OUT/sp_cb.o $OUT/
 LIBOBJS="$LIBOBJS $OUT/k6_lib.o $OUT/lz4d.o $OUT/k6_rate.o"
 LIBOBJS="$LIBOBJS $OUT/keylock.o"
 LIBOBJS="$LIBOBJS $OUT/wdog.o"
+LIBOBJS="$LIBOBJS $OUT/spk.o"
 if [ -n "$LR" ]; then     # not hot (field unpacking and shape sums once per 40 ms): -Oz
   $CC $CFLAGS -Oz -Dcalloc=sp_calloc -Dfree=sp_free -c "$ROOT/c/fixed/sotto_fx_lr.c" -o "$OUT/sotto_fx_lr.o"
   LIBOBJS="$LIBOBJS $OUT/sotto_fx_lr.o"

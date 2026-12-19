@@ -640,7 +640,7 @@ impl Settings {
             tail_elimination: buf[1] != 0,
             busy_lock: buf[2] != 0,
             tx_forbid: buf[3] != 0,
-            key_auto_lock: buf[4].min(3),
+            key_auto_lock: buf[4], // Aura reads 0-3; blowfang's pager images seconds (app::keylock)
             dual_standby: buf[5] != 0,
             vox_switch: buf[6] != 0,
             vox_level: buf[7].clamp(1, 9),
