@@ -1,0 +1,78 @@
+{
+ "id": "mini-img15-198a5ad",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 30,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.stage",
+   "core": "job:core.bin",
+   "sha256": "7cbbf123faca98ddb88bdcbc046f9dd8cf64124829e5a9ab11c3e680e7f3a018",
+   "commit": "198a5ad0ecb9ff8e200a91a6cb509d6ce12c3519",
+   "battery": "read by mini.next from the image's report (mv= at least 7400)",
+   "boot": true
+  },
+  {
+   "do": "mini.next"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  },
+  {
+   "do": "mini.system",
+   "ask": "store",
+   "slot": 5,
+   "name": "SETTINGS",
+   "module": "job:settings.m5u",
+   "sha256": "8d96d6799d34fecaf41a1be41bfb769a1e94dbadb84aeaa53741d02783af58a4"
+  },
+  {
+   "do": "mini.system",
+   "ask": "store",
+   "slot": 4,
+   "name": "PIGALARM",
+   "module": "job:pigalarm.m5u",
+   "sha256": "d9e64d58b332e6e8f933d70b7f1c086acc4d16da1706c2f819df4b80d7306c2e"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 5,
+   "expect": "running"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 4,
+   "expect": "running"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
