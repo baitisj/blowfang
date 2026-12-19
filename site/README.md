@@ -1,7 +1,18 @@
 # The BLOWFANG website
 
-Static files for <https://baitisj.github.io/blowfang/>. There is no build step: open a page in a
-browser to see it.
+Static files for <https://baitisj.github.io/blowfang/>, plus the courses. The pages here need no
+build: open one in a browser to see it. The courses are written in Markdown under
+`docs/*-course/` and become pages under `courses/` when the site is built:
+
+```sh
+pip install markdown==3.7
+python3 site/_build/courses.py _site      # site/ + courses/<slug>/*.html + courses/index.html
+```
+
+`_build/courses.py` renders a page a chapter with a contents list, copies each course's
+`figures/` and `audio/`, sends links to other repository files to GitHub, drops SITE-SPECIFIC
+markers, and lists the sotto courses (on sotto's own site) beside ours on `courses/index.html`.
+A new course is one line in its `COURSES` list.
 
 - `index.html`: the front page, with a toy SURF animation (`surf.js`, a made-up band, no real
   station or recording).
@@ -22,8 +33,9 @@ browser to see it.
   score bars next to them are the course's numbers (`docs/ssb-course/make_figures.py`, fig. progress).
 - `style.css` and `img/`.
 
-`.github/workflows/pages.yml` checks that every local link and image resolves on a pull request
-that touches `site/`, and deploys the folder to GitHub Pages on a push to main. Nothing else in
+`.github/workflows/pages.yml` builds the site and checks that every local link and image resolves on
+a pull request that touches `site/` or a course, and deploys the build to GitHub Pages on a push to
+main. Nothing else in
 CI runs for a change here (`site/` is in the `[ignore]` section of `.github/ci-radios.txt`).
 
 Images: `fish.webp` and the icons are cut from `docs/img/blowfang-black-bg.png`, `banner.jpg`

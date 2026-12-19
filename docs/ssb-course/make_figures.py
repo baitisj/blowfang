@@ -104,7 +104,7 @@ def fig_polar():
     a1.plot(ms, -env, color=RED, lw=1.8)
     a1.set_xlabel("time (ms)")
     a1.set_title("Two tones, 1000 and 1500 Hz, sent as SSB")
-    a1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2, fontsize=8, frameon=False)
+    a1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=2, fontsize=8, frameon=False)
     a2 = fig.add_subplot(2, 2, 3)
     a2.plot(ms[1:], inst, color=BLUE)
     a2.set_ylim(500, 2000)

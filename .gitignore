@@ -87,3 +87,5 @@ c/common/ysf_echo_host
 /jm/
 # mod/fmssb.c -D FS_SEQ_ALT: a clip written for one bench build, never committed (speech clips are not ours to publish)
 radios/uv5rmini/mod/fmssb_seq_alt.h
+# the website build (site/_build/courses.py _site)
+_site/

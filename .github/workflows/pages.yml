@@ -1,6 +1,7 @@
-# The website, https://baitisj.github.io/blowfang/: the static files in site/, no build step.
-# Runs only when site/ or this file changes. A pull request gets the link check alone; a push to
-# main (or "Run workflow") also deploys. Pages must be set to "GitHub Actions" once, in the
+# The website, https://baitisj.github.io/blowfang/: the static files in site/, plus the
+# high-school courses in docs/*-course/ rendered into web pages by site/_build/courses.py.
+# Runs only when site/, a course or this file changes. A pull request gets the build and the link
+# check; a push to main (or "Run workflow") also deploys. Pages is set to "GitHub Actions" in the
 # repository's Settings > Pages > Build and deployment > Source.
 name: Website
 on:
@@ -9,10 +10,12 @@ on:
       - main
     paths:
       - site/**
+      - docs/*-course/**
       - .github/workflows/pages.yml
   pull_request:
     paths:
       - site/**
+      - docs/*-course/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -24,15 +27,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: every local link and image in site/ exists
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: the site and the courses as pages
+        run: |
+          pip install markdown==3.7
+          python3 site/_build/courses.py _site
+      - name: every local link and image exists
         run: |
           python3 - <<'PY'
           import pathlib, re, sys
-          root = pathlib.Path("site")
+          root = pathlib.Path("_site")
           bad = []
           for page in [*root.rglob("*.html"), *root.rglob("*.css")]:
               text = page.read_text()
@@ -46,10 +56,14 @@ jobs:
           print("\n".join(bad) or "all local links resolve")
           sys.exit(1 if bad else 0)
           PY
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
 
   deploy:
     if: github.event_name != 'pull_request'
-    needs: check
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -59,10 +73,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
       - id: deployment
         uses: actions/deploy-pages@v5
