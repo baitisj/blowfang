@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identify-k6.json",
+  "bytes": 187,
+  "sha256": "bf874cc8abcd7b2a66c748e7a1e5cb5ef6163c2bb92e4ce922cd29d4af36c6a4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigtour-1/identify-k6.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 193,
+  "sha256": "35528b0459913cea69098b6cb751929cbf0f2e45aae346196d04a5bc25d51bd4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigtour-1/identity.json"
+ }
+]
