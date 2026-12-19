@@ -1,12 +1,48 @@
 {
  "id": "pigl18-install-1",
- "status": "running",
- "since": "2026-12-19T06:34:31Z",
+ "who": "pigalarm",
+ "started": "2026-12-19T06:34:38Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-19T06:34:38Z",
+   "ended": "2026-12-19T06:34:39Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-19T06:34:39Z",
+   "ended": "2026-12-19T06:34:41Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-19T06:34:41Z",
+   "ended": "2026-12-19T06:34:43Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-48623be5d32e",
+ "head": "48623be5d32eef55e9fd9ccfed81e0e79287c2af",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-48623be5d32e",
+ "sources_head": "48623be5d32eef55e9fd9ccfed81e0e79287c2af",
+ "ended": "2026-12-19T06:34:43Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8530 mV: on the charger or just off it",
+   "mv": 8530
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8b191cd0f0a9784c03410f66b355a3ab3b65cf8c",
   "path": "jobs/pigl18-install-1"
  },
  "runner_commit": "48623be5d32eef55e9fd9ccfed81e0e79287c2af",
- "updated": "2026-12-19T06:34:31Z"
+ "updated": "2026-12-19T06:34:44Z"
 }

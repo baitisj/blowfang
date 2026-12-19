@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identify-k6.json",
+  "bytes": 151,
+  "sha256": "049781444ef80c8a3912e0a010270e58e476a68590f7fe1a42d48b8e9b89335c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigl18-install-1/identify-k6.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 157,
+  "sha256": "e8f1511f174de3aaf1b8d5a8b42fa4baf9f871598e32bc0b17db77fd5a04c305",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pigl18-install-1/identity.json"
+ }
+]
