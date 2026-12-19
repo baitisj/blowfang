@@ -367,6 +367,8 @@ mod ffi {
         pub udiv: unsafe extern "C" fn(u32, u32) -> u32,
         pub dec: unsafe extern "C" fn(*mut u8, u32, i32) -> *mut u8,
         pub spk: unsafe extern "C" fn(i32, *const i16, i32) -> i32,
+        // level 19: the keypad lock's state
+        pub key_locked: unsafe extern "C" fn() -> i32,
     }
     /// c/k6/k6_lib.h kl_flash_t and kl_info_t
     #[repr(C)]
@@ -412,7 +414,7 @@ const KM_READY: i32 = 3;
 /// through MOD_CTX, set only while a module runs.
 static MOD_API: ffi::K6Api = ffi::K6Api {
     abi: 1,
-    level: 18,
+    level: 19,
     say: mod_say,
     ticks: mod_ticks,
     fd_read: mod_fd_read,
@@ -454,6 +456,7 @@ static MOD_API: ffi::K6Api = ffi::K6Api {
     udiv: mod_udiv,
     dec: mod_dec,
     spk: mod_spk,
+    key_locked: mod_key_locked,
 };
 
 // ---- level 11: a sotto receiver's message played (Jeff 2026-11-19, "proceed with playback") ----
@@ -3913,6 +3916,12 @@ unsafe extern "C" fn mod_key_held(ms: *mut u32) -> i32 {
         unsafe { *ms = if ch != 0 { now.wrapping_sub(c.held_t0) / 10 } else { 0 } };
     }
     ch as i32
+}
+
+/// level 19: 1 while the keypad is locked, else 0 (PigAlarm's hint, LOCKED: HOLD * 3S)
+unsafe extern "C" fn mod_key_locked() -> i32 {
+    api_in();
+    crate::app::keylock::locked() as i32
 }
 
 fn key_char(k: KeyId) -> u8 {

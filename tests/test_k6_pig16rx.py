@@ -5,6 +5,7 @@ long enough to start, tune and stop on a key. Generated signals only.
 SPDX-License-Identifier: MIT"""
 import ctypes
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -424,6 +425,19 @@ def test_the_alarm_receiver_tunes_listens_and_stops_on_a_key():
                                      count=400_000_000, tune=lambda hz, wide, us: None)
     assert said[0] == "pig16 start hz=145750000 n=160 sel=1 bw=12.5", said[:2]
     assert ret == 0 and said[-1] == "pig16 end ok=0 tries=0"
+
+
+def test_menu_or_exit_stops_the_receiver():
+    """PigAlarm's ask (2026-12-19): MENU ends the receiver as EXIT does. pig16rx.c tests ui_key's
+    answer with one compare, (k | 0x15) == 0x5D: it must hold for 'M' and 'X' and for no other
+    key of k6ui.h's map (nor for 0, no key)"""
+    ui = open(os.path.join(ROOT, "c", "k6", "mod", "k6ui.h")).read()
+    table = re.search(r"UI_KEYS\[24\] = \{(.*?)\};", ui, re.S).group(1)
+    keys = {c for c in re.findall(r"'(.)'", table)}
+    assert {"M", "X", "U", "D", "0", "*", "#"} <= keys
+    assert {k for k in keys if (ord(k) | 0x15) == 0x5D} == {"M", "X"} and (0 | 0x15) != 0x5D
+    src = open(os.path.join(ROOT, "c", "k6", "mod", "pig16rx.c")).read()
+    assert "(ui_key(&u) | 0x15) == 0x5D" in src
 
 
 @need_clang

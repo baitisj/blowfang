@@ -55,7 +55,7 @@ extern "C" {
 #define KM_HDR 16
 #define KM_TAG 8
 #define KM_ABI 1
-#define KM_LEVEL 18
+#define KM_LEVEL 19
 
 typedef struct k6_api {
   /* The shared BK48xx/FD6818 prefix (c/common/radio_api.h), the K6's ABI-1 layout as it was:
@@ -291,6 +291,12 @@ typedef struct k6_api {
   uint32_t (*udiv)(uint32_t n, uint32_t d);
   char *(*dec)(char *p, uint32_t v, int w);
   int (*spk)(int op, const int16_t *s, int n);
+  /* level 19 (2026-12-19, PigAlarm's ask; Jeff: "Just build it and keep it on the next flash
+     list"): key_locked() is 1 while the keypad is locked (hold * 3 s, or the auto-lock), else 0,
+     so a module's hint can say LOCKED: HOLD * 3S. While locked the core's key calls (key_down,
+     key_poll, key_held) read "no key"; a module that scans the keypad itself sees every key and
+     can use this to do the same. A read, and a watchdog check-in as every call is. */
+  int (*key_locked)(void);
 } k6_api_t;
 
 /* A packed image (KM_F_LZ4): the header's code length (bytes 4-5) counts the packed body, which

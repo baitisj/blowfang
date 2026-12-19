@@ -172,6 +172,11 @@ const AUTO_DEFAULT_S: u32 = 10;
 const AUTO_OFF: u8 = 255;
 
 /// The saved byte's seconds (0: off)
+/// level 19: is the keypad locked now (a module's key_locked)
+pub fn locked() -> bool {
+    state().k.locked != 0
+}
+
 pub fn auto_secs(code: u8) -> u32 {
     match code {
         0 => AUTO_DEFAULT_S,
