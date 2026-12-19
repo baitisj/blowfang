@@ -158,6 +158,72 @@ pub fn text_page(buf: &mut [u8; 128], y0: i32, x: i32, top: i32, t: &[u8], on: b
     }
 }
 
+/// level 18's big lines (a module's lcd_big): the 5x7 font at twice the size, 12 pixels a
+/// character, its cell's top row at `top`, straight into one controller page as text_page.
+/// Each column's 7 bits become 14 (a row twice), and each column is drawn twice.
+pub fn big_page(buf: &mut [u8; 128], y0: i32, x: i32, top: i32, t: &[u8], on: bool) {
+    let s = top - y0;
+    if s <= -14 || s >= 8 {
+        return;
+    }
+    let mut x = x;
+    for &c in t {
+        if x >= 127 {
+            break;
+        }
+        let mut cols = [0u8; 5];
+        let w = glyph(c, false, &mut cols);
+        for (i, &m) in cols.iter().enumerate() {
+            let m2 = big_col(m);
+            let m = if s >= 0 { m2 << s } else { m2 >> -s } as u8;
+            for d in 0..2 {
+                let xi = x + 2 * i as i32 + d;
+                if (0..128).contains(&xi) {
+                    let p = &mut buf[xi as usize];
+                    *p = if on { *p | m } else { *p & !m };
+                }
+            }
+        }
+        x += 2 * w;
+    }
+}
+
+/// a font column's 7 rows doubled: row r to rows 2r and 2r + 1
+pub fn big_col(m: u8) -> u32 {
+    let mut m2 = 0u32;
+    for r in 0..7 {
+        if m >> r & 1 != 0 {
+            m2 |= 3 << (2 * r);
+        }
+    }
+    m2
+}
+
+/// big_page for the screens drawn through embedded-graphics (ui::pager::draw_mod_screen)
+pub fn big_b<D>(lcd: &mut D, x: i32, top: i32, t: &[u8], on: bool)
+where
+    D: DrawTarget<Color = BinaryColor>,
+{
+    let ink = if on { BinaryColor::On } else { BinaryColor::Off };
+    let mut x = x;
+    for &c in t {
+        if x >= 127 {
+            break;
+        }
+        let mut cols = [0u8; 5];
+        let w = glyph(c, false, &mut cols);
+        let x0 = x;
+        let px = cols.into_iter().enumerate().flat_map(move |(i, m)| {
+            let m2 = big_col(m);
+            (0..28).filter(move |&k| m2 >> (k >> 1) & 1 != 0).map(move |k| {
+                Pixel(Point::new(x0 + 2 * i as i32 + (k & 1), top + (k >> 1)), ink)
+            })
+        });
+        lcd.draw_iter(px).ok();
+        x += 2 * w;
+    }
+}
+
 /// FONT_6X10's glyph for c: 6 columns of 10 rows, bit 0 the cell's top row (the baseline is row
 /// 7). Bytes outside 0x20-0x7E show '?'
 fn glyph_6x10(c: u8, cols: &mut [u16; 6]) {

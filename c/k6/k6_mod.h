@@ -257,20 +257,30 @@ typedef struct k6_api {
   int (*cable_read)(uint8_t *buf, uint32_t n);
   /* level 18, PigAlarm's asks (handoff doc 2026-12-18; Jeff 2026-12-19: "pull in several of
      their requests"), each a watchdog check-in:
-     key_held(ms): the key held now as a character ('0'-'9', '*', '#', 'M' menu, 'X' exit,
-       'U' up, 'D' down, 'V' VM, 'W' A/B, 'N' band, 'S' side 1, 'T' side 2), 0 none, and into
-       *ms (if not null) how long it has been held, counted from the first call that saw it, so
-       call it at least every few hundred ms while timing a hold. A locked keypad reads 0, as
-       key_down does; the core times the * hold that unlocks it here too.
+     key_held(ms): the key held now as a character, k6ui.h's names ('0'-'9', '*', '#', 'M'
+       menu, 'X' exit, 'U' up, 'D' down, 'V' VM, 'W' A/B, 'N' band, 'A' side 1, 'B' side 2), 0
+       none, and into *ms (if not null) how long it has been held, counted from the first call
+       that saw it, so call it at least every few hundred ms while timing a hold. A locked
+       keypad reads 0, as key_down does; the core times the * hold that unlocks it here too.
      battery_mv(): the battery in mV with the radio's own calibration (the core's average of
        its last four reads, every 500 ms; K6 BATT on the cable).
      lamp(which, on): KM_LAMP_LIGHT the screen's backlight, KM_LAMP_FLASH the flashlight; on 1
        lights it, 0 puts it out, -1 reads. Returns 1 lit, 0 dark, -1 an unknown lamp. The
        backlight's idle time still runs (it goes out on time and the next key lights it); a
-       flashlight left on is put out when the module returns. */
+       flashlight left on is put out when the module returns.
+     lcd_big(line, on): line 1-4's text drawn twice the size (the 5x7 font doubled, 12 pixels a
+       character, its first 10 characters) over that line and the next, whose own text and bar
+       aren't drawn; on 0 back to normal. Cleared when the module returns.
+     udiv(n, d): n / d (0 when d is 0), and dec(p, v, w): v in decimal at p, at least w digits
+       zero filled (w up to 10), then a 0, returning the end: the core's arithmetic for a
+       module with no run-time library. These two are plain arithmetic, not watchdog check-ins
+       (like ms and ticks). */
   int (*key_held)(uint32_t *ms);
   int (*battery_mv)(void);
   int (*lamp)(int which, int on);
+  void (*lcd_big)(int line, int on);
+  uint32_t (*udiv)(uint32_t n, uint32_t d);
+  char *(*dec)(char *p, uint32_t v, int w);
 } k6_api_t;
 
 /* A packed image (KM_F_LZ4): the header's code length (bytes 4-5) counts the packed body, which

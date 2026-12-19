@@ -35,7 +35,14 @@ int k6_main(const k6_api_t *api) {
   return 0;
 }
 '''
-QUIET = ("ms", "ticks", "delay_us", "clock_get")     # the calls that aren't check-ins
+QUIET = (                                            # the calls that aren't check-ins
+    "ms",
+    "ticks",
+    "delay_us",
+    "clock_get",
+    "udiv",
+    "dec",
+)
 
 
 def run_waiter(tmp_path, rx, wait_s=30, level=18):

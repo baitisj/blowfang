@@ -64,8 +64,68 @@ def test_no_hold_times_out(tmp_path):
 def test_the_header_lists_the_calls_in_the_cores_order():
     h = open(os.path.join(ROOT, "c", "k6", "k6_mod.h")).read()
     tail = h[h.index("int (*cable_read)"):h.index("} k6_api_t;")]
-    order = [n for n in ("cable_read", "key_held", "battery_mv", "lamp") if f"(*{n})" in tail]
-    assert order == ["cable_read", "key_held", "battery_mv", "lamp"]
+    names = ["cable_read", "key_held", "battery_mv", "lamp", "lcd_big", "udiv", "dec"]
+    order = sorted((tail.index(f"(*{n})"), n) for n in names)
+    assert [n for _, n in order] == names
+    order = names
     rs = open(os.path.join(ROOT, "radios", "k6", "fw", "src", "app", "pager.rs")).read()
     pos = [rs.index(f"        pub {n}: unsafe extern") for n in order]
     assert pos == sorted(pos)
+
+
+BIG = r'''
+#define K6_MODULE_LEVEL 18
+#include "k6_mod.h"
+int k6_main(const k6_api_t *api) {
+  api->lcd_text(0, "PIGALARM");
+  api->lcd_text(2, "ALERT");
+  api->lcd_big(2, 1);
+  api->lcd_big(5, 1);                 /* refused: line 5 has no line under it */
+  api->lcd_flush();
+  api->lcd_big(2, 0);
+  api->lcd_flush();
+  return 0;
+}
+'''
+
+
+@need_clang
+def test_a_big_line_is_flagged_and_cleared(tmp_path):
+    src = tmp_path / "big.c"
+    src.write_text(BIG)
+    code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6")])
+    lcd = {}
+    ret, _, _, _ = run_k6({}, src=str(src), code=code, level=18, spare=256, lcd=lcd, count=50_000_000)
+    assert ret == 0
+    assert [f["big"] for f in lcd["frames"]] == [1 << 2, 0]
+    assert lcd["frames"][0]["text"][2] == "ALERT"
+
+
+ARITH = r'''
+#define K6_MODULE_LEVEL 18
+#include "k6_mod.h"
+int k6_main(const k6_api_t *api) {
+  char b[16], *e;
+  e = api->dec(b, api->udiv(100000u, 7u), 6);   /* 14285 -> "014285" */
+  api->say(b);
+  if (api->udiv(5u, 0u) != 0u) return -1;
+  return (int)(e - b);
+}
+'''
+
+
+@need_clang
+def test_udiv_and_dec(tmp_path):
+    src = tmp_path / "arith.c"
+    src.write_text(ARITH)
+    code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6")])
+    ret, said, _, _ = run_k6({}, src=str(src), code=code, level=18, spare=256, count=50_000_000)
+    assert ret == 6 and said == ["014285"], (ret, said)
+
+
+def test_the_cores_udiv_and_dec_are_no_check_ins():
+    rs = open(os.path.join(ROOT, "radios", "k6", "fw", "src", "app", "pager.rs")).read()
+    for fn in ("mod_udiv", "mod_dec"):
+        body = rs[rs.index(f"unsafe extern \"C\" fn {fn}("):]
+        body = body[:body.index("\n}\n")]
+        assert "api_in" not in body and "dog::seen" not in body, fn

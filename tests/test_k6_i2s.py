@@ -33,7 +33,10 @@ NAMES = ["say", "ticks", "fd_read", "fd_write", "delay_us", "tune", "rx_hz", "ms
          "cable_read",
          "key_held",
          "battery_mv",
-         "lamp"]
+         "lamp",
+         "lcd_big",
+         "udiv",
+         "dec"]
 FL_LO, FL_HI, FL_READ_HI = 0x0F0000, 0x100000, 0x200000   # level 5's flash (c/k6/k6_mod.h)
 OB_LO, OB_HI = 0x190000, 0x1A0000                         # level 15's outbox (fl_prog, fl_erase too)
 REFUSED = (0x30, 0x33, 0x36, 0x37)
@@ -106,7 +109,7 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     it (or below level 18) cable_read fails the test.
     core: a dict for level 18's other calls: core["mv"] the battery (default 8000); lamp's states
     in core["lamps"] {0 backlight: 1, 1 flashlight: 0} and its changes in core["lamp_log"]
-    (us, which, on). key_held reads the keypad spans (side keys 'A'/'B' as 'S'/'T').
+    (us, which, on). key_held reads the keypad spans.
     Returns (ret, said lines, registers at the end, writes)."""
     unicorn = pytest.importorskip("unicorn")
     from unicorn import arm_const as A
@@ -302,9 +305,13 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                 ret = tx.get("on_ret", 0)
             elif name == "tx_pa" and st["us"] >= tx.get("dead_us", float("inf")):
                 ret = -1                           # the core's time limit keyed down
-        elif name in ("lcd_text", "lcd_bar", "lcd_wf", "lcd_flush", "lcd_glyphs"):
-            assert lcd is not None and level >= (9 if name == "lcd_glyphs" else 6), f"{name} called (level {level})"
-            scr = lcd.setdefault("scr", {"text": [""] * 6, "bar": [(0, 0)] * 6, "wf": (0, 0, 0), "gl": (0, 0)})
+        elif name in ("lcd_text", "lcd_bar", "lcd_wf", "lcd_flush", "lcd_glyphs", "lcd_big"):
+            need = {"lcd_glyphs": 9, "lcd_big": 18}.get(name, 6)
+            assert lcd is not None and level >= need, f"{name} called (level {level})"
+            scr = lcd.setdefault("scr", {"text": [""] * 6, "bar": [(0, 0)] * 6, "wf": (0, 0, 0), "gl": (0, 0),
+                                         "big": 0})
+            if name == "lcd_big" and 1 <= r0 <= 4:
+                scr["big"] = scr["big"] | (1 << r0) if r1 else scr["big"] & ~(1 << r0)
             if name == "lcd_text" and 0 <= r0 < 6:
                 # (latin-1: a module's glyph bytes 0x80 + k come through as chr(0x80 + k), and
                 # below level 9 the firmware shows '?' for them, as for any byte outside 0x20-0x7E)
@@ -324,7 +331,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                 gp, gn = scr["gl"]
                 gl = [struct.unpack("<6H", bytes(uc.mem_read(gp + 12 * k, 12))) for k in range(gn)]
                 lcd.setdefault("frames", []).append({"us": st["us"], "text": list(scr["text"]),
-                                                     "bar": list(scr["bar"]), "wf": wf, "glyphs": gl})
+                                                     "bar": list(scr["bar"]), "wf": wf, "glyphs": gl,
+                                                     "big": scr.get("big", 0)})
                 st["us"] += 30000
         elif name in ("clock_set", "clock_get"):
             assert level >= 8 and clock is not None, f"{name} called (level {level})"
@@ -382,7 +390,7 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             # level 18: keypad spans (from_us, to_us, key) give the key and how long it is held
             assert level >= 18, f"key_held called (level {level})"
             span = next(((a, k) for a, b, k in (keypad or ()) if a <= st["us"] < b), None)
-            ch = {"A": "S", "B": "T"}.get(span[1], span[1]) if span else ""
+            ch = span[1] if span else ""
             ret = ord(ch) if ch else 0
             if r0:
                 held_ms = (st["us"] - span[0]) // 1000 if span else 0
@@ -401,6 +409,15 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     lamps[r0] = int(v > 0)
                     core.setdefault("lamp_log", []).append((st["us"], r0, int(v > 0)))
                 ret = lamps[r0]
+        elif name == "udiv":
+            assert level >= 18, f"udiv called (level {level})"
+            ret = r0 // r1 if r1 else 0
+        elif name == "dec":
+            assert level >= 18, f"dec called (level {level})"
+            w = r2 - (1 << 32) if r2 & 0x80000000 else r2
+            txt = str(r1).rjust(max(1, min(10, w)), "0").encode() + b"\0"
+            uc.mem_write(r0, txt)
+            ret = r0 + len(txt) - 1
         elif name == "ms":
             ret = st["us"] // 1000
         elif name == "scratch":

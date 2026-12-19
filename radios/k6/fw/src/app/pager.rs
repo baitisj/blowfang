@@ -363,6 +363,9 @@ mod ffi {
         pub key_held: unsafe extern "C" fn(*mut u32) -> i32,
         pub battery_mv: unsafe extern "C" fn() -> i32,
         pub lamp: unsafe extern "C" fn(i32, i32) -> i32,
+        pub lcd_big: unsafe extern "C" fn(i32, i32),
+        pub udiv: unsafe extern "C" fn(u32, u32) -> u32,
+        pub dec: unsafe extern "C" fn(*mut u8, u32, i32) -> *mut u8,
     }
     /// c/k6/k6_lib.h kl_flash_t and kl_info_t
     #[repr(C)]
@@ -446,6 +449,9 @@ static MOD_API: ffi::K6Api = ffi::K6Api {
     key_held: mod_key_held,
     battery_mv: mod_battery_mv,
     lamp: mod_lamp,
+    lcd_big: mod_lcd_big,
+    udiv: mod_udiv,
+    dec: mod_dec,
 };
 
 // ---- level 11: a sotto receiver's message played (Jeff 2026-11-19, "proceed with playback") ----
@@ -1402,6 +1408,8 @@ pub struct ModScreen {
     /// line whose baseline is y), in the module's memory; gl_n of them
     pub gl: *const u16,
     pub gl_n: i32,
+    /// level 18: bit i, line i is drawn twice the size over lines i and i + 1 (lcd_big)
+    pub big: u8,
 }
 #[link_section = ".ram0"] // hal::ram0
 pub static mut MOD_SCREEN: ModScreen = ModScreen {
@@ -1412,7 +1420,11 @@ pub static mut MOD_SCREEN: ModScreen = ModScreen {
     wf_head: 0,
     gl: core::ptr::null(),
     gl_n: 0,
+    big: 0,
 };
+/// level 18: the first column of a big line, and how many characters it shows
+pub const BIG_X: i32 = 4;
+pub const BIG_COLS: usize = 10;
 /// level 9: a module glyph's width (from its cell's x - 1) and the most a module may give
 pub const MOD_GLYPH_COLS: usize = 6;
 pub const MOD_GLYPHS: i32 = 8;
@@ -1436,6 +1448,7 @@ fn mod_screen_clear() {
     s.wf_head = 0;
     s.gl = core::ptr::null();
     s.gl_n = 0;
+    s.big = 0;
 }
 
 /// line 0-5 (0 is the title bar), up to 21 characters; "" or null clears it. 0x80 + k (level 9)
@@ -1480,6 +1493,50 @@ unsafe extern "C" fn mod_lcd_glyphs(cols: *const u16, n: i32) {
     let s = unsafe { &mut *addr_of_mut!(MOD_SCREEN) };
     s.gl_n = if cols.is_null() { 0 } else { n.clamp(0, MOD_GLYPHS) };
     s.gl = cols;
+}
+
+/// level 18: line 1-4's text twice the size, over that line and the next (whose own text and bar
+/// are not drawn), its first BIG_COLS characters; on 0 back to normal. The title (0) and line 5
+/// can't be big. Also cleared when the module returns, with the rest of the screen.
+unsafe extern "C" fn mod_lcd_big(line: i32, on: i32) {
+    api_in();
+    if (1..MOD_LINES as i32 - 1).contains(&line) {
+        let s = unsafe { &mut *addr_of_mut!(MOD_SCREEN) };
+        let b = 1u8 << line;
+        s.big = if on != 0 { s.big | b } else { s.big & !b };
+    }
+}
+
+/// level 18: the core's division for a module with no run-time library (n / d; d 0 gives 0).
+/// Plain arithmetic, so not a watchdog check-in (like ms and ticks)
+unsafe extern "C" fn mod_udiv(n: u32, d: u32) -> u32 {
+    if d == 0 {
+        0
+    } else {
+        n / d
+    }
+}
+
+/// level 18: v in decimal at p, at least w digits (zero filled, w up to 10), then a 0; returns
+/// the end (the 0). Not a check-in either
+unsafe extern "C" fn mod_dec(p: *mut u8, mut v: u32, w: i32) -> *mut u8 {
+    let mut d = [0u8; 10];
+    let mut n = 0;
+    while n < 10 && (v != 0 || n == 0 || (n as i32) < w) {
+        d[n] = b'0' + (v % 10) as u8;
+        v /= 10;
+        n += 1;
+    }
+    let mut q = p;
+    while n > 0 {
+        n -= 1;
+        unsafe {
+            q.write(d[n]);
+            q = q.add(1);
+        }
+    }
+    unsafe { q.write(0) };
+    q
 }
 
 unsafe extern "C" fn mod_lcd_flush() -> i32 {
@@ -3819,10 +3876,11 @@ unsafe extern "C" fn mod_cable_read(buf: *mut u8, n: u32) -> i32 {
 // ---- level 18: PigAlarm's asks (handoff doc 2026-12-18, Jeff 2026-12-19: "pull in several of
 // their requests"): which key is held and for how long, the battery, the lamps ----
 
-/// The key held now as the module's character ('0'-'9', '*', '#', 'M' menu, 'X' exit, 'U' up,
-/// 'D' down, 'V' VM, 'W' A/B, 'N' band, 'S' side 1, 'T' side 2), 0 none, and into *ms (if not
-/// null) how long it has been held, counted from the first call that saw it. A locked keypad
-/// reads 0, as key_down does (the * hold that unlocks is timed by the core here too).
+/// The key held now as the module's character, k6ui.h's names ('0'-'9', '*', '#', 'M' menu,
+/// 'X' exit, 'U' up, 'D' down, 'V' VM, 'W' A/B, 'N' band, 'A' side 1, 'B' side 2), 0 none, and
+/// into *ms (if not null) how long it has been held, counted from the first call that saw it.
+/// A locked keypad reads 0, as key_down does (the * hold that unlocks is timed by the core here
+/// too).
 unsafe extern "C" fn mod_key_held(ms: *mut u32) -> i32 {
     api_in();
     mod_tx_guard();
@@ -3867,8 +3925,8 @@ fn key_char(k: KeyId) -> u8 {
         KeyId::Vm => b'V',
         KeyId::Ab => b'W',
         KeyId::Band => b'N',
-        KeyId::Side1 => b'S',
-        KeyId::Side2 => b'T',
+        KeyId::Side1 => b'A',
+        KeyId::Side2 => b'B',
     }
 }
 

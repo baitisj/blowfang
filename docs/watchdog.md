@@ -19,8 +19,8 @@ fault while keyed.
   - with no module running: the base's own loops (its main loop going round, a keypad scan, a
     cable frame handled);
   - while a RAM module runs: the module calling the base API. Every call counts except the clock
-    reads and waits (`ms`, `ticks`, `delay_us`, `clock_get`), so a module that spins on the clock
-    and does nothing else is caught.
+    reads and waits (`ms`, `ticks`, `delay_us`, `clock_get`) and level 18's plain arithmetic
+    (`udiv`, `dec`), so a module that spins on the clock and does nothing else is caught.
 - The window is 13 s for both (Jeff's number). A context quiet for longer is late: the supervisor
   notes who (base or module) and for how long, and reboots the radio at once. The next boot
   reports it.
@@ -77,7 +77,7 @@ except where Jeff asks (the K6 keeps freezing).
   the cable sessions ask on every byte they take.
 - Check-ins: both main loops, `Keypad::poll` (the playback loop and the help viewer scan the
   keypad), every byte of a cable or CPS session, the boot's wait for released keys, and every
-  module API call but `ms`, `ticks`, `delay_us` and `clock_get`.
+  module API call but `ms`, `ticks`, `delay_us`, `clock_get`, `udiv` and `dec`.
 - Busy: the boot (60 s until the main loop starts), every key-up (`hal::txdog::keyed_for`: its
   limit plus 10 s; txdog's own clock ends an overlong key-up first), a coded 4FSK session
   (its wait plus its length plus 5 s), and Aura's first-boot format in the full image.

@@ -317,8 +317,8 @@ where
     lcd.fill_solid(&Rectangle::new(Point::new(0, 0), Size::new(128, 11)), BinaryColor::On).ok();
     let wf = s.wf_rows > 0 && !s.wf.is_null();
     for i in 0..MOD_LINES {
-        if wf && (2..5).contains(&i) {
-            continue;
+        if (wf && (2..5).contains(&i)) || (i > 0 && s.big >> (i - 1) & 1 != 0) {
+            continue; // (the line under a big one is the big one's lower half)
         }
         let t = &s.text[i];
         let mut n = 0;
@@ -326,6 +326,11 @@ where
             n += 1;
         }
         let y = 9 + 10 * i as i32;
+        if s.big >> i & 1 != 0 {
+            // level 18: twice the size, rows y - 5 .. y + 8, over this line and the next
+            super::glyph::big_b(lcd, app::pager::BIG_X, y - 5, &t[..n.min(app::pager::BIG_COLS)], true);
+            continue;
+        }
         let ink = if i != 0 { BinaryColor::On } else { BinaryColor::Off };
         // the title in FONT_6X10, the lines in the stock 5x7 (Jeff 2026-11-14)
         if i == 0 {
@@ -407,14 +412,23 @@ pub fn draw_mod_page(buf: &mut [u8; 128], page: u8, s: &app::pager::ModScreen) {
     let wf = s.wf_rows > 0 && !s.wf.is_null();
     for i in 0..MOD_LINES {
         let y = 9 + 10 * i as i32; // baseline: glyph rows y - 6 .. y, a bar's y - 7 .. y
-        if (wf && (2..5).contains(&i)) || y + 2 <= y0 || y - 8 >= y0 + 8 {
-            continue; // (a module glyph's rows: y - 8 .. y + 1)
+        if (wf && (2..5).contains(&i)) || (i > 0 && s.big >> (i - 1) & 1 != 0) {
+            continue; // (the line under a big one is the big one's lower half)
+        }
+        let big = s.big >> i & 1 != 0;
+        if y + if big { 9 } else { 2 } <= y0 || y - 8 >= y0 + 8 {
+            continue; // (a module glyph's rows: y - 8 .. y + 1; a big line's y - 5 .. y + 8)
         }
         let on = i != 0;
         let t = &s.text[i];
         let mut n = 0;
         while n < MOD_COLS && t[n] != 0 {
             n += 1; // mod_lcd_text keeps only 0x20-0x7E
+        }
+        if big {
+            // level 18: twice the size, rows y - 5 .. y + 8, over this line and the next
+            super::glyph::big_page(buf, y0, app::pager::BIG_X, y - 5, &t[..n.min(app::pager::BIG_COLS)], true);
+            continue;
         }
         if i == 0 {
             super::glyph::title_page(buf, y0, 1, y - 7, &t[..n], false); // FONT_6X10 (Jeff 2026-11-14)
