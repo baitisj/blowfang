@@ -1,8 +1,9 @@
 """PigAlarm's alarm on the K6 (c/k6/mod/pigalarm.c), as the 16-FSK receiver's hand-off runs it
 (c/k6/mod/pig16hook.h, pig16alrx.c): kept unpacked in library slot 25 under the name PIGALARM, read
-into the caller's RAM and handed one decoded 30-byte packet, on an emulated Cortex-M0 with
-TIM1 (the speaker's PWM), the amplifier and flashlight on GPIOB, the backlight and the keypad
-matrix modelled as PigAlarm's own K6 tests have them. The receiver's side is pig16hook.h's
+into the caller's RAM and handed one decoded 30-byte packet, on an emulated Cortex-M0 at base
+level 18 (Sotto's PR 579: the core's sound player, lamps, battery, cable ring, big text and
+numbers, as test_k6_i2s models them) with the keypad matrix modelled as PigAlarm's own K6 tests
+have it (the silencing reads * and # from the pins). The receiver's side is pig16hook.h's
 version 2 (PR 573): an over's copies in one call, the keep area held between calls, ticks:
 
   - the over's short line (c/common/pigmsg.h pig_short: T= H= S= M=, no "PIG " tag) comes back
@@ -13,12 +14,11 @@ version 2 (PR 573): an over's copies in one call, the keep area held between cal
   - a CLEAR rings once and returns 0 at once;
   - the keep area carries the counts from one call to the next, and the alarm asks the receiver
     to keep its screen up (PH_KEEP_SCREEN);
-  - ticks with no packet: past PIG_BEAT_PING_MS the radar and a ping each tick, at
+  - ticks with no packet: past PIG_BEAT_PING_MS NO BEAT and a ping each tick, at
     PIG_BEAT_ALARM_MS the latched HEARTBEAT? alarm; the next packet brings HEARTBEAT OK;
   - with -D PIG_BENCH_QUIET_S an alarm stops by itself (bench runs with nobody at the radio);
-  - the text PIG QUIET on the cable (USART1) silences a latched alarm (Jeff, 2026-12-18: "a
-    serial message"), and the core's receive interrupt is back on after; other text, stray
-    bytes and a word cut short do not;
+  - the text PIG QUIET on the cable (level 18's cable_read) silences a latched alarm (Jeff,
+    2026-12-18: "a serial message"); other text, stray bytes and a word cut short do not;
   - a latched alarm with nobody at the radio keeps the watchdog fed: never 13 s without a base
     API call other than ms, ticks, delay_us and clock_get (docs/watchdog.md);
   - the alarm's code and its work space fit what pig16alrx.c leaves of the 16,688-byte block
@@ -43,15 +43,10 @@ SRC = os.path.join(ROOT, "c", "k6", "mod", "pigalarm.c")
 ALRX = os.path.join(ROOT, "c", "k6", "mod", "pig16alrx.c")
 PIGMSG = os.path.join(ROOT, "c", "common", "pigmsg.h")
 
-TIM1, RCC, GPIOA, GPIOC, GPIOF = 0x40012C00, 0x40021000, 0x48000000, 0x48000800, 0x48001400
-USART1 = 0x40013800
-ADC = 0x40012400                                 # ADC1: the K6's battery on channel 1
-ADC_RAW = 2700                                   # 8,088 mV at Aura's default calibration
-RXNEIE = 1 << 5                                  # CR1; ISR's RXNE is the same bit
-ORE = 1 << 3                                     # ISR's overrun, cleared through ICR
+GPIOC, GPIOF = 0x48000800, 0x48001400
+MV = 8000                                        # the core's battery_mv
 PACE_S = 0.05                                    # k6_install.py's Quiet: a byte every 50 ms
 BYTE_US = 87                                     # a byte at 115200 8N1
-SPK, LIGHT, BACKLIGHT = 1 << 2, 1 << 7, 1 << 7
 ROW = {"*": 1 << 10, "#": 1 << 0, "M": 1 << 11}  # the keypad rows of * (PB10), # (PB0), MENU (PB11)
 
 # the receiver's side of the hand-off, as pig16rx.c does it (hook version 2): for each step of
@@ -87,83 +82,20 @@ int k6_main(const k6_api_t *api) {
 
 
 class Board:
-    """TIM1 (an update every 62.5 us once it runs), RCC, GPIOA, and GPIOB's speaker amplifier and
-    flashlight, the backlight on PF7 and the * # MENU keys on the matrix"""
+    """the * # MENU keys on the keypad matrix (GPIOB rows, GPIOC and GPIOF columns), and after a
+    run the core's side: core (spk, lamps) and cable (rx, reads), test_k6_i2s's dicts"""
 
-    def __init__(self, keypad=(), cable=(), power_off_s=None):
-        self.power_off_us = None if power_off_s is None else int(power_off_s * 1e6)
-        self.adc = {0x28: 1 << 9}                # CHSELR as the core left it (some other channel)
-        self.adc_raw = ADC_RAW
-        self.adc_reads = 0
-        self.tim = {}
-        self.rcc = {0x18: 0x0000_0201}
-        self.gpioa = {0x00: 0x2800_0000, 0x08: 0x0C00_0000, 0x24: 0x0000_0110}
-        self.armed = False
-        self.n_ccr4 = 0
-        self.pins = []                   # (us, "spk" | "light" | "backlight", on)
+    def __init__(self, keypad=(), cable=()):
         self.rows_low = set()
         self.keypad = [(int(a * 1e6), int(b * 1e6), k) for a, b, k in keypad]
-        # USART1: what the PC writes on the cable, (t, text, gap_s): each byte with the time it is
-        # in, gap_s apart (0: back to back). RDR holds one byte; one more before it is read sets
-        # ORE and is lost, as on the radio
-        self.rx = sorted((int(t * 1e6) + i * max(BYTE_US, int(g * 1e6)), b)
-                         for t, text, g in cable for i, b in enumerate(text))
-        self.rdr, self.ore, self.lost = None, False, 0
-        self.usart = {0x00: 0x2D}                  # CR1 as the core leaves it: UE RE TE RXNEIE (TXEIE off)
-        self.cr1_log = []                          # (us, CR1) each write
-
-    def tim_r(self, uc, off, size, st):
-        if off == 0x10 and self.tim.get(0x00, 0) & 1:
-            if not self.armed:
-                self.armed = True
-                return 0
-            st["us"] += 62 + (self.n_ccr4 & 1)
-            return 1
-        return self.tim.get(off, 0)
-
-    def tim_w(self, uc, off, size, value, st):
-        if off == 0x10:
-            self.armed = False
-        if off == 0x40:
-            self.n_ccr4 += 1
-        self.tim[off] = value
-
-    def reg(self, name):
-        d = getattr(self, name)
-        return (lambda uc, off, size, st: d.get(off, 0)), (lambda uc, off, size, v, st: d.__setitem__(off, v))
+        self.core = {"mv": MV}
+        # what the PC writes on the cable, (t, text, gap_s): each byte at its time, gap_s apart
+        self.cable = {"rx": sorted((int(t * 1e6) + i * max(BYTE_US, int(g * 1e6)), bytes([b]))
+                                   for t, text, g in cable for i, b in enumerate(text))}
 
     def gpiob(self, off, value, st):
-        assert off in (0x18, 0x28) and value in (SPK, LIGHT, *ROW.values()), (hex(off), value)
-        on = off == 0x18
-        if value in ROW.values():
-            (self.rows_low.discard if on else self.rows_low.add)(value)
-            return
-        self.pins.append((st["us"], "spk" if value == SPK else "light", on))
-
-    def usart_in(self, us):
-        while self.rx and self.rx[0][0] <= us:
-            b = self.rx.pop(0)[1]
-            if self.rdr is None:
-                self.rdr = b
-            else:
-                self.ore, self.lost = True, self.lost + 1
-
-    def usart_r(self, uc, off, size, st):
-        self.usart_in(st["us"])
-        if off == 0x1C:                            # ISR: TXE and TC always, RXNE with a byte in, ORE
-            return 0xC0 | (RXNEIE if self.rdr is not None else 0) | (ORE if self.ore else 0)
-        if off == 0x24:
-            b, self.rdr = self.rdr or 0, None
-            return b
-        return self.usart.get(off, 0)
-
-    def usart_w(self, uc, off, size, v, st):
-        self.usart_in(st["us"])
-        if off == 0x00:
-            self.cr1_log.append((st["us"], v))
-        if off == 0x20 and v & ORE:
-            self.ore = False
-        self.usart[off] = v
+        assert off in (0x18, 0x28) and value in ROW.values(), (hex(off), value)
+        (self.rows_low.discard if off == 0x18 else self.rows_low.add)(value)
 
     def pb_idr(self, st):
         return 0x10 | 1 << 14
@@ -181,37 +113,17 @@ class Board:
             return 0
         return 0 if self.held("*#", st) else 1 << 6
 
-    def gpiof_w(self, uc, off, size, value, st):
-        assert off in (0x18, 0x28) and value == BACKLIGHT, (hex(off), value)
-        self.pins.append((st["us"], "backlight", off == 0x18))
-
-    def gpioa_r(self, uc, off, size, st):
-        """IDR's PA15 (POW_DET) reads high once the power knob is turned off (power_off_s)"""
-        if off == 0x10:
-            return int(self.power_off_us is not None and st["us"] >= self.power_off_us) << 15
-        return self.gpioa.get(off, 0)
-
-    def adc_r(self, uc, off, size, st):
-        """one conversion at a time: EOC (ISR bit 2) always up, DR the battery's raw count on channel 1"""
-        if off == 0x00:
-            return 1 << 2
-        if off == 0x40:
-            assert self.adc.get(0x28) == 1 << 1, hex(self.adc.get(0x28, 0))
-            self.adc_reads += 1
-            return self.adc_raw
-        return self.adc.get(off, 0)
-
     def mmio(self):
-        return [(TIM1, 0x400, self.tim_r, self.tim_w), (RCC, 0x400, *self.reg("rcc")),
-                (GPIOA, 0x400, self.gpioa_r, self.reg("gpioa")[1]), (GPIOC, 0x400, self.gpioc_r, lambda *a: None),
-                (GPIOF, 0x400, self.gpiof_r, self.gpiof_w), (USART1, 0x400, self.usart_r, self.usart_w),
-                (ADC, 0x400, self.adc_r, self.reg("adc")[1])]
+        return [(GPIOC, 0x400, self.gpioc_r, lambda *a: None), (GPIOF, 0x400, self.gpiof_r, lambda *a: None)]
 
-    def spans(self, pin):
+    def spans(self, what):
+        """"spk": the player's open .. close; "flash": the flashlight lit (us from, us to)"""
         out, t = [], None
-        for us, p, on in self.pins:
-            if p != pin:
-                continue
+        if what == "spk":
+            ev = [(e[1], e[0] == "open") for e in self.core.get("spk", []) if e[0] != "play"]
+        else:
+            ev = [(us, bool(on)) for us, which, on in self.core.get("lamp_log", []) if which == 1]
+        for us, on in ev:
             if on and t is None:
                 t = us
             elif not on and t is not None:
@@ -221,10 +133,10 @@ class Board:
 
 
 def alarm_image(defs=()):
-    """pigalarm.c as the library keeps it in slot 25: unpacked, level 5 (the tag's key is no matter
+    """pigalarm.c as the library keeps it in slot 25: unpacked, level 18 (the tag's key is no matter
     here: a module can't check it)"""
     code, entry = k6mod.build(SRC, cflags=k6mod.CFLAGS + [f"-D{k}={v}" for k, v in defs])
-    return k6mod.image(code, entry, 7, bytes(16), level=5, lib=SLOT, lz4=False), len(code)
+    return k6mod.image(code, entry, 7, bytes(16), level=k6mod.source_level(SRC), lib=SLOT, lz4=False), len(code)
 
 
 def c_str(text):
@@ -232,7 +144,7 @@ def c_str(text):
 
 
 def hand(tmp_path, pay=None, keypad=(), defs=(), spare=8_800, count=2_000_000_000, calls=None, cable=(),
-         seq=None, lcd=None, copies=2, power_off_s=None, level=9):
+         seq=None, lcd=None, copies=2, level=18):
     """the receiver hands pay (copies heard) to the alarm in slot 25, or runs seq: (wait_s, copies,
     pay; copies 0 a tick); spare: the receiver's scratch (pig16alrx.c leaves about 8.9 KB)"""
     seq = seq or [(0, copies, pay)]
@@ -245,11 +157,12 @@ def hand(tmp_path, pay=None, keypad=(), defs=(), spare=8_800, count=2_000_000_00
     lit = "{" + ", ".join("{%d, %d, %s}" % (w, n, c_str((p or "").ljust(30) if n else "")) for w, n, p in seq) + "}"
     code = k6mod.build(str(src), cflags=k6mod.CFLAGS + ["-I" + os.path.join(ROOT, "c", "k6"),
                                                          f"-DCALL_SLOT={SLOT}", f"-DSEQ={lit}"])
-    board, tx, led = Board(keypad, cable, power_off_s), {}, []
+    board, tx, led = Board(keypad, cable), {}, []
     ret, said, _, _ = run_k6({}, src=str(src), code=code, level=level, spare=spare, scratch_at=0x10000,
                              flash={"mem": mem}, mmio=board.mmio(), gpiob=board.gpiob, pb_idr=board.pb_idr,
                              keys=[(int(a * 1e6), int(b * 1e6)) for a, b, _ in board.keypad], led=led, tx=tx,
-                             lcd={} if lcd is None else lcd, count=count, calls=calls)
+                             lcd={} if lcd is None else lcd, count=count, calls=calls,
+                             cable=board.cable, core=board.core, settings={})
     assert "log" not in tx                          # never keyed
     return ret, said, board
 
@@ -314,7 +227,7 @@ def test_the_keep_area_carries_the_counts_and_the_screen_stays(tmp_path):
 
 @need_clang
 def test_ticks_watch_the_heartbeat(tmp_path):
-    """no packet for PIG_BEAT_PING_MS: the radar and a ping on each tick; at PIG_BEAT_ALARM_MS the
+    """no packet for PIG_BEAT_PING_MS: NO BEAT and a ping on each tick; at PIG_BEAT_ALARM_MS the
     latched HEARTBEAT? alarm; the next packet: HEARTBEAT OK and a purr (minutes made short here)"""
     defs = [("PIG_BEAT_PING_MS", "120000u"), ("PIG_BEAT_ALARM_MS", "240000u"), ("PIG_BENCH_QUIET_S", 5)]
     seq = [(0, 1, "BEAT B=87")] + [(60, 0, None)] * 4 + [(60, 1, "BEAT B=86")]
@@ -335,23 +248,23 @@ def test_ticks_watch_the_heartbeat(tmp_path):
 
 
 @need_clang
-def test_the_screen_left_up_is_text(tmp_path):
-    """road test 2026-12-18: the big lines kept on screen (PH_KEEP_SCREEN) came out garbled: lcd_wf's
-    rows live in the work space the receiver takes back. The screen left up has no rows, the big
-    lines as text, and EXIT as the way out (the receiver's own key)"""
+def test_the_screen_left_up(tmp_path):
+    """Jeff 2026-12-18: one big line (the core's lcd_big over lines 2-3) plus the small line, the
+    temperature as a normal line, the way out, and the K6's battery as an icon with a knob. The
+    core keeps it all after the call (PH_KEEP_SCREEN), with nothing in the alarm's memory but the
+    glyphs, which the receiver's next screen doesn't use"""
     lcd = {}
     ret, said, board = hand(tmp_path, "CLEAR T=3.10 H=2.00 U=F", count=400_000_000, lcd=lcd)
     assert ret == 0 and "caller keep" in said, said
     last = lcd["frames"][-1]
-    assert last["wf"] == [], last
-    assert last["text"][2] == "TEMP OK" and last["text"][3].startswith("37.6"), last["text"]
+    assert last["wf"] == [] and last["big"] == 1 << 2, last
+    assert last["text"][2] == " TEMP OK" and last["text"][4] == "37.6 F", last["text"]
     assert last["text"][5] == "HOLD *, THEN EXIT \x80\x81\x82", last["text"]
     # the K6's battery (Jeff 2026-12-18): an outline, fill by twelfths of 6.8-8.3 V, a knob on the right
-    fill = min(12, ((ADC_RAW * 49082 >> 14) - 6800) // 125)
+    fill = min(12, (MV - 6800) // 125)
     cols = [c for g in last["glyphs"] for c in g]
     assert cols == ([0x1FE, 0x102] + [0x17A if i < fill else 0x102 for i in range(12)] + [0x102, 0x1FE, 0x78, 0x78]), cols
     assert all(fr["bar"][5] == (0, 0) for fr in lcd["frames"])
-    assert board.adc[0x28] == 1 << 9                         # the core's channel put back
 
 
 @need_clang
@@ -394,7 +307,7 @@ def test_short_and_long_lines_round_trip(tmp_path):
 
 
 # the calls the watchdog doesn't count as progress (docs/watchdog.md: the 13 s rule)
-NOT_DOG = {"ms", "ticks", "delay_us", "clock_get"}
+NOT_DOG = {"ms", "ticks", "delay_us", "clock_get", "udiv", "dec"}
 DOG_S = 13
 
 
@@ -423,8 +336,6 @@ def test_pig_quiet_on_the_cable_silences_an_alarm(tmp_path):
     assert 8_400 < ms < 9_000, ms                            # the word's last letter is in at 8.4 s
     spk = board.spans("spk")
     assert len(spk) == 1 and spk[0][1] < 9.0e6, spk
-    cr1 = [v for _, v in board.cr1_log]
-    assert cr1 == [0x2D & ~RXNEIE, 0x2D], board.cr1_log      # the core's interrupt off while ringing, then back
 
 
 @need_clang
@@ -433,14 +344,36 @@ def test_other_text_on_the_cable_does_not_silence(tmp_path):
                             cable=[(5, b"\x00" * 40, 0), (6, b"PIG QUIT\nPIG  QUIET\npig quiet\n", PACE_S),
                                    (8, b"\xff\x80PIG QUIE", PACE_S)])
     assert ret == 0 and any(l.startswith("pig quiet ALERT") and l.endswith("bench") for l in said), said
-    assert board.cr1_log[-1][1] & RXNEIE
 
 
 @need_clang
-def test_the_word_back_to_back_is_lost_to_overrun(tmp_path):
-    """bench pigquiet-2: the PC wrote the word in one go (0.9 ms) and the K6 never heard it. USART1
-    holds one byte, so the PC paces it (PACE_S), and this shows why"""
+def test_the_word_back_to_back_is_heard(tmp_path):
+    """bench pigquiet-2: the word written in one go (0.9 ms) was lost while the alarm read USART1's
+    one byte itself; the core's 256-byte ring (cable_read) keeps it"""
     ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", defs=[("PIG_BENCH_QUIET_S", 10)],
-                            cable=[(4, b"PIG QUIET\n", 0), (6, b"PIG QUIET\n", 0)])
-    assert any(l.startswith("pig quiet ALERT") and l.endswith("bench") for l in said), said
-    assert board.lost >= 16, board.lost
+                            cable=[(4, b"PIG QUIET\n", 0)])
+    q = [l for l in said if l.startswith("pig quiet ALERT")]
+    assert len(q) == 1 and q[0].endswith(" serial"), said
+
+
+@need_clang
+def test_the_ring_lights_and_sounds_through_the_core(tmp_path):
+    """the flashlight strobes and goes out, the backlight is lit again, the player opens and
+    closes once, its samples inside +-1000"""
+    ret, said, board = hand(tmp_path, "TEST T=21.50 U=F", defs=[("PIG_BENCH_QUIET_S", 3)])
+    assert ret == 0, said
+    assert len(board.spans("spk")) == 1
+    flashes = board.spans("flash")
+    assert len(flashes) > 10 and board.core["lamps"][1] == 0, flashes
+    assert board.core["lamps"][0] == 1
+    plays = [e[2] for e in board.core["spk"] if e[0] == "play"]
+    assert plays and all(len(p) == 16 for p in plays)
+    assert max(max(abs(v) for v in p) for p in plays) <= 1000
+
+
+@need_clang
+def test_a_level_17_image_refuses_it(tmp_path):
+    """the image declares level 18, so on a level 17 K6 the hand-off refuses it before it runs
+    (pig16hook.h ph_check) and nothing rings; slot 25 keeps PR 578's level 17 alarm until the flash"""
+    ret, said, board = hand(tmp_path, "ALERT T=1.20 H=2.00 U=F", level=17)
+    assert ret < 0 and not any(l.startswith("pig ") for l in said), (ret, said)
