@@ -134,7 +134,9 @@ _Static_assert(LINK_PRE_NEXT >= 0 && LINK_PRE_NEXT <= ML_PRE && LINK_PRE_NEXT % 
 #ifndef LINK_LOAD_WORDS                 /* FIFO words a step: a packet's 56 in steps, so what runs */
 #define LINK_LOAD_WORDS 8               /* beside the link (eSCO voice every 7.5 ms) is not starved */
 #endif
+#ifndef LINK_MCW_UNIT_MS
 #define LINK_MCW_UNIT_MS 48u            /* 25 wpm */
+#endif
 #define LINK_MCW_WORD 8260u             /* 800 Hz on tone 1 (x 10.32444) */
 #define LINK_MCW_ON 0xBC00u             /* register 0x70: tone 1 on, gain 60 */
 
@@ -260,7 +262,10 @@ static inline int link_tx_add(link_tx_t *x, int type, int seq, const uint8_t *da
 static inline int link_tx_listening(const link_tx_t *x) { return x->st <= LT_CLEAR; }
 
 static inline int link_id_code(int letter) {
-  static const uint8_t id[5] = {5, 14, 56, 2, 11};    /* A G 7 E W: a leading 1, then 1 = dash */
+#ifndef LINK_ID_CODES
+#define LINK_ID_CODES {5, 14, 56, 2, 11}    /* A G 7 E W: a leading 1, then 1 = dash */
+#endif
+  static const uint8_t id[5] = LINK_ID_CODES;
   return id[letter];
 }
 
@@ -391,7 +396,7 @@ static inline int link_tx_step(const mm_api_t *api, link_t *l, link_tx_t *x) {
       x->t = now;
       x->st = LT_ID_LEAD;
       return 1;
-    case LT_ID_LEAD:                                  /* AG7EW in Morse */
+    case LT_ID_LEAD:                                  /* station ID in Morse */
       if (now - x->t < 200u) return 1;
       x->t = now;
       x->letter = 0;
