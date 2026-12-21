@@ -176,6 +176,10 @@ static uint32_t glyph_row(uint32_t c, uint32_t row)
         return font[c - 'A'][row];
     if (c >= '0' && c <= '9')
         return font[26u + c - '0'][row];
+    if (c == '*') {
+        static const uint8_t star[7] = {0x00, 0x04, 0x15, 0x0E, 0x15, 0x04, 0x00};
+        return star[row];
+    }
     if (c == '.')
         return row >= 5u ? 0x0Cu : 0u;
     if (c == '-')
