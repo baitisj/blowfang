@@ -1,9 +1,9 @@
 # blowfang on the Baofeng UV-5R Mini
 
 Target: the UV-5R Mini whose hold-8 power-on screen shows `5RMINI NRFB`, with stock Firmware
-`V0.05` and Hardware `V1.7` (sold as the "Mini 5"). Other Minis (`NRF` V0.27, `NRFB` V0.04) keep
-their data at other offsets, and **a V0.05 radio accepts a V0.04 image and erases itself**, so
-nothing here is for them.
+`V0.05` and Hardware `V1.7` (sold as the "Mini 5"). For NRFB V0.04 hardware V1.7, use only
+the [V0.04 packaging instructions](#nrfb-v004-trial-base) below. NRF V0.27 is unsupported.
+**Never mix versions. A V0.05 radio accepts a V0.04 image and erases itself.**
 
 Status (2026-12-06): `fw/` is the GPL-3 UV-5R Mini firmware vendored as it is (below). It is not
 built by CI and has not been flashed. The bench runner can map the Mini's cable and back up its
@@ -51,7 +51,7 @@ USB pads, which this project avoids at all costs. So every image built here must
 | --- | --- |
 | Codeplug (0x0000+0x8040, 0x9000+0x40, 0xA000+0x1C0) | yes, `kplug.read` (ident `color`, `R` reads only) |
 | Calibration 0xF000-0xF27F (external NOR) | yes, `kplug.read --extra 0xF000:0xF280` |
-| Stock firmware (internal flash) | no. Use the hash-checked stock V0.05 file |
+| Stock firmware (internal flash) | no. Use the hash-checked stock file matching the factory version |
 | Voice prompts / factory data (internal 0x7C000-0x94000), chip key (0xFF000) | no. Cable updates don't touch them |
 
 ## fw/: the vendored firmware
@@ -1109,3 +1109,29 @@ On the radio (2026-12-07, job mini-surf-1, no flash): 14.9 KB, 64 s to send, the
    controller measured at 71 KB of code with its pairing crypto (so it goes into the image, not a
    module), our own CVSD (`mod/bt/cvsd.c`), and `mod/hsenc.c`, the chain from CVSD to slim sotto
    1200 as a RAM module whose frames match the PC's bit for bit in the simulator.
+
+## NRFB V0.04 trial base
+
+Experimental, tested on one 5RMINI NRFB V0.04 HW V1.7. Its resources start at
+`0x7BE1C`, 48 bytes earlier than on V0.05. Keep the V0.04 layout and UART loader
+and copy only the application from N39. **Do not flash the donor or the default
+V0.05 trial images on V0.04.** The cable handshake cannot identify the factory version.
+
+From the repo root, save these inputs in `build/mini/` under the names shown.
+The packer checks their SHA-256 hashes and verifies the resulting base.
+
+- [stock-nrfb-v0.04-hw1.7.ufw](https://github.com/MegaTheLEGEND/Open-UV5R-Mini#which-radio) (select NRFB V0.04)
+- [v004.patch.json](https://raw.githubusercontent.com/MegaTheLEGEND/Open-UV5R-Mini/main/web/vendor/mm9pdy/uv5rmini-fw-to-stock-nrfb-v0.04-hw1.7-1.0.0.patch.json) (MM9PDY 1.0.0)
+- [mini-native-n39.ufw](https://raw.githubusercontent.com/jakegarrett13-afk/UV-5R_MINI_RADIO_MOD/743e0c10e98eb677c8e93c51d9e440e45d152890/firmware/mini-native-n39.ufw)
+
+Use the usual joined trial binary with your private module key already applied
+(`keyed.bin` below). Keep keyed images private.
+
+```sh
+cd build/mini
+tool=../../radios/uv5rmini/tools/mini_image.py
+python3 "$tool" v004-base stock-nrfb-v0.04-hw1.7.ufw v004.patch.json mini-native-n39.ufw v004.ufw
+python3 "$tool" selftest v004.ufw
+python3 "$tool" trial v004.ufw keyed.bin v004-trial.ufw v004-trial.flash --stamp 5
+python3 "$tool" check-trial v004.ufw v004-trial.ufw
+```
