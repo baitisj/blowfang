@@ -129,6 +129,10 @@ jobs:
             tests/test_uv380_framers.py \
             tests/test_uv380_c6core.py \
             tests/test_uv380_ysfrx.py
+      # every OpenRTX RAM module's stack within ortx_mod.h's room, no flash writes, and dfuboot's
+      # erase of sector 3 only (tools/fwcheck/README.md)
+      - name: static checks of the OpenRTX modules (stack depth, forbidden writes)
+        run: python3 tools/fw_check.py uv380-ortx-mods
       - uses: actions/upload-artifact@v4
         with:
           name: uv380-image

@@ -106,6 +106,9 @@ jobs:
         run: make -C radios/uv32
       - name: the base in C (SURF on the shared receive core)
         run: make -C radios/uv32 base
+      # the base's worst-case stack and what it can write (tools/fwcheck/README.md)
+      - name: static checks (stack depth, forbidden writes)
+        run: python3 tools/fw_check.py uv32-base
       - uses: actions/upload-artifact@v4
         with:
           name: uv32-dumper

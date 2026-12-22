@@ -120,11 +120,30 @@ def test_the_map_is_complete():
     # the UV-5R Mini's platform layer and vendored firmware run only its own job
     ("radios/uv5rmini/platform/p33.c", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": True, "bench": False}),
     ("radios/uv5rmini/fw/src/mini_rf.c", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": True, "bench": False}),
+    # the decoders' fuzz targets run only their own job; a fuzzed decoder runs it and its radios'
+    ("c/common/fuzz/fuzz_lz4d.c", {
+        "fuzz": True,
+    }),
+    ("c/common/m17_rx.c", {
+        "fuzz": True,
+        "uv380": True,
+        "uv380-openrtx": True,
+        "rt950": True,
+    }),
+    # the static checks run in each radio's job that builds what they check
+    ("tools/fwcheck/stack.py", {
+        "k6": True,
+        "uv380": True,
+        "uv21": True,
+        "uv32": True,
+    }),
 ])
 def test_the_real_map(path, run):
-    """the cases this exists for: work on one radio doesn't rebuild the K6"""
+    """the cases this exists for: work on one radio doesn't rebuild the K6. A section a row
+    doesn't name (one added since, like [fuzz]) must not run."""
     why, _ = ci_scope.Map().scope([path])
-    assert {r: bool(v) for r, v in why.items()} == run
+    got = {r: bool(v) for r, v in why.items()}
+    assert got == {r: run.get(r, False) for r in got}
 
 
 def run_github(tmp_path, radio, event_name, event):

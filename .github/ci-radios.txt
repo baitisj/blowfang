@@ -44,6 +44,9 @@ tests/test_ci_scope.py
 
 [k6]
 .github/workflows/k6-firmware.yml
+# the static checks of the built image and its modules (tools/fwcheck/README.md), run after the build
+tools/fw_check.py
+tools/fwcheck/
 c/k6/
 firmware/k6-aura/
 radios/k6/
@@ -126,10 +129,15 @@ c/common/wdog_host.c
 
 [uv380]
 .github/workflows/uv380.yml
+# the static checks of the built image and its modules (tools/fwcheck/README.md), run after the build
+tools/fw_check.py
+tools/fwcheck/
 radios/uv380/
 # its tests build the OpenRTX RAM modules, the I2S probe and sotto8k too
 firmware/uv380-openrtx/
 c/common/
+# the decoders' fuzz targets run in their own job ([fuzz])
+!c/common/fuzz/
 # the K6's LZ4 decoder, SPI-flash codebooks and SPI module library: shared C that only the K6 builds so far
 !c/common/lz4d.*
 !c/common/mod_lib.*
@@ -210,6 +218,8 @@ tests/test_pager_rx.py
 .github/workflows/uv380-openrtx.yml
 firmware/uv380-openrtx/
 c/common/
+# the decoders' fuzz targets run in their own job ([fuzz])
+!c/common/fuzz/
 # the K6's LZ4 decoder, SPI-flash codebooks and SPI module library: shared C that only the K6 builds so far
 !c/common/lz4d.*
 !c/common/mod_lib.*
@@ -260,6 +270,8 @@ radios/uv380/src/board.h
 .github/workflows/rt950.yml
 radios/rt950/
 c/common/
+# the decoders' fuzz targets run in their own job ([fuzz])
+!c/common/fuzz/
 # the K6's LZ4 decoder, SPI-flash codebooks and SPI module library: shared C that only the K6 builds so far
 !c/common/lz4d.*
 !c/common/mod_lib.*
@@ -327,6 +339,10 @@ sim/soapyfang/pluto.py
 
 [uv21]
 .github/workflows/uv21.yml
+# the static checks of the built image and its modules (tools/fwcheck/README.md), run after the build
+tools/fw_check.py
+tools/fwcheck/
+tests/test_fwcheck.py
 # the Baofeng UV-21 Pro: the one-page dumper, the bring-up image and the base in C (built, run in
 # an emulated AT32F421) and the bootloader tool they go through (tested against a model of the
 # bootloader); the Rust port's record the base is held to is in tests/data/uv21/
@@ -407,6 +423,9 @@ tests/test_soapyfang.py
 
 [uv32]
 .github/workflows/uv32.yml
+# the static checks of the built image and its modules (tools/fwcheck/README.md), run after the build
+tools/fw_check.py
+tools/fwcheck/
 # the Baofeng UV-32 (FT32F072, the UV-21 Pro's KDH bootloader): the one-page dumper (built, run in
 # an emulated FT32F072) and the bootloader tool it goes through with --radio uv32 (tested against
 # the UV-21 tests' model of the bootloader, tests/test_uv21_kdh.py, with the UV-32's app area)
@@ -490,6 +509,33 @@ c/common/prefs_menu.h
 # the permanent watchdog's supervisor (docs/watchdog.md): the system image links it (image 13,
 # system/tick.c)
 c/common/wdog.*
+
+[fuzz]
+.github/workflows/fuzz.yml
+# libFuzzer on the c/common decoders that take bytes or samples off the air (c/common/fuzz/Makefile):
+# a short run on a pull request that changes one, a longer one every week
+c/common/fuzz/
+c/common/fsk_rx.c
+c/common/fsk_rx.h
+c/common/lz4d.c
+c/common/lz4d.h
+c/common/m17_rx.c
+c/common/m17_rx.h
+c/common/mod_core.c
+c/common/mod_core.h
+c/common/mod_rx.c
+c/common/mod_rx.h
+c/common/pager_rx.c
+c/common/pager_rx.h
+c/common/pager_tx.c
+c/common/pager_tx.h
+c/common/range_rx.c
+c/common/range_rx.h
+c/common/rds.h
+c/common/sotto_rx.c
+c/common/sotto_rx.h
+c/common/ysf_rx.c
+c/common/ysf_rx.h
 
 [bench]
 .github/workflows/bench-tools.yml
