@@ -112,6 +112,9 @@ c/common/pigfsk_tx.h
 # PigAlarm's alarm lines, short on the air and long on the screen (c/k6/mod/pigalarm.c and
 # tests/test_k6_pigalarm.py)
 c/common/pigmsg.h
+# PigAlarm's owner settings block (c/k6/mod/pig16alrx.c through pig16rx.c, tests/test_pigcfg.py)
+c/common/pigcfg.h
+tests/test_pigcfg.py
 # the armed-test helper (keygo.c through c/k6/mod/arm_k6.h) and its PC test (tests/test_k6_arm.py)
 c/common/arm.h
 c/common/arm_host.c
@@ -503,6 +506,9 @@ c/common/arm.h
 c/common/pigfsk_tx.h
 # PigAlarm's alarm lines and their short form on the air (mod/pignus.c includes it)
 c/common/pigmsg.h
+# PigAlarm's owner settings block (mod/pignus.c includes it; the workflow writes it with modem/pigcfg.py)
+c/common/pigcfg.h
+modem/pigcfg.py
 # the global keypad lock (docs/keylock.md): the system image links it (image 11, system/main.c)
 c/common/keylock.*
 # the preferences (image 14, system/main.c) and the SETTINGS app's menu (mod/settings.c)
