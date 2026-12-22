@@ -13,7 +13,8 @@ CAL.json the held-FSK gain table (tools/data/fskhold_cal.json); BIAS.json the bi
     on a dial FS_DIAL_HZ over the plain carrier
   - its level from FS_ENV: either through BIAS.json behind the bias node's first-order low-pass
     (--bias-hz, 80 Hz measured in run mini-env2), or (when FS_ENVG is set) through MAP.json's
-    row for FS_PA; optional --env-lag-ms shifts the envelope late to match measured REG_36 lag
+    row for FS_PA; --env-lag-ms moves the envelope against the phase (> 0 late, < 0
+    early; on air it is about 1.75 ms early, so -1.75 is the radio)
   - a 300-2800 Hz USB receiver
 and prints STOI (pystoi) against the speech in the same band, opposite-sideband suppression
 (-2700..-300 Hz), and upper-adjacent suppression (+2800..+6000 Hz).
@@ -92,10 +93,9 @@ def model(cal, seq, env, defs, bias=None, bias_hz=80.0, up=16, g0=None, gmap=Non
             lev = np.concatenate([lev, np.full(len(hz) - len(lev), lev[-1])])
         a = np.exp(-2 * np.pi * bias_hz / fs)
         amp = lfilter([1 - a], [1, -a], 10 ** (lev / 20))
-    if env_lag_ms > 0.0:
-        d = int(round(env_lag_ms * 1e-3 * fs))
-        if 0 < d < len(amp):
-            amp = np.concatenate([np.full(d, amp[0]), amp[:-d]])
+    d = int(round(env_lag_ms * 1e-3 * fs))
+    if d and abs(d) < len(amp):
+        amp = mf.shift_slots(amp, -d)
     return z * amp, fs
 
 
@@ -155,6 +155,9 @@ def selftest():
         t_edge0 = int(np.where(np.abs(z0) < mid_lvl)[0][0]) / zfs * 1000.0
         t_edge1 = int(np.where(np.abs(z1) < mid_lvl)[0][0]) / zfs * 1000.0
         assert 1.5 < (t_edge1 - t_edge0) < 2.5, (t_edge0, t_edge1)
+        z2, _ = model(cal, seq2, env2, defs, gmap=gmap, up=4, env_lag_ms=-2.0)
+        t_edge2 = int(np.where(np.abs(z2) < mid_lvl)[0][0]) / zfs * 1000.0
+        assert -2.5 < (t_edge2 - t_edge0) < -1.5, (t_edge0, t_edge2)
         osb = osb_db(z0, zfs)
         hadj = hi_adj_db(z0, zfs)
         assert osb > 35.0 and hadj > 25.0, (osb, hadj)
@@ -180,7 +183,7 @@ def main(argv):
     ap.add_argument("--bias", help="tools/data/bias_cal.json (for a bias-envelope header)")
     ap.add_argument("--gains", help="tools/data/pagain_map.json (for an FS_ENVG driver-gain header)")
     ap.add_argument("--bias-hz", type=float, default=80.0)
-    ap.add_argument("--env-lag-ms", type=float, default=0.0, help="hardware lag on REG_36 envelope (ms)")
+    ap.add_argument("--env-lag-ms", type=float, default=0.0, help="the envelope against the phase, ms: > 0 late, < 0 early (the radio: -1.75)")
     ap.add_argument("--g0", type=int, default=None, help="the gain slot 0 holds (default FS_SEQ[0], as fmssb.c sets it)")
     ap.add_argument("--out")
     ap.add_argument("--selftest", action="store_true")

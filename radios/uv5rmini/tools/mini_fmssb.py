@@ -38,8 +38,9 @@ on the air so far (run mini-fmssb23): --rate 4000 --env-div 8 --env-hz 100 --dee
 --apc: clean-room iterative Alternating-Projection Controlled-Envelope SSB (CESSB, W9GR-style
 envelope-bandlimit projection) before polar extraction so the analytic envelope naturally fits the
 slow REG_36 path, cutting opposite-sideband/adjacent splatter and PAPR with zero firmware change.
---env-lead-ms: shifts the envelope ahead of the phase stream to cancel measured REG_36 hardware lag
-(about +0.88 ms on mini-on-air-best.flac). --preemph: gentle raised-cosine high-frequency shelf
+--env-lead-ms: moves the envelope against the phase stream (> 0 earlier, < 0 later). On air the
+envelope arrives about 1.75 ms before the phase (REG_70's path is the slower one), so the value to
+send is about -1.75; tools/mini_fmssb_demod.py --skew measures it on a capture. --preemph: gentle raised-cosine high-frequency shelf
 above 1.3 kHz (dB) to counter measured on-air high-band rolloff.
 
 CAL.json: {"pos": [[g, Hz], ...]}, the carrier's offset for REG_70 = 0x80 | g (g 0..96) while
@@ -339,10 +340,9 @@ def _sim_usb(seq, rate, dial, gt, ht, bias=None, bcal=None, pa=128, env_div=0, f
                 v += alpha * (b_raw[k] - v)
                 b_rc[k] = v
             amp = 10.0 ** (np.interp(b_rc, ab, ad) / 20.0)
-        if env_lag_ms > 0.0:
-            d = int(round(env_lag_ms * 1e-3 * fs))
-            if 0 < d < n_samp:
-                amp = np.r_[np.full(d, amp[0]), amp[:-d]]
+        d = int(round(env_lag_ms * 1e-3 * fs))
+        if d:
+            amp = shift_slots(amp, -d)
 
     iq = np.empty(n_samp, complex)
     ph = 0.0
@@ -486,11 +486,11 @@ def selftest():
     sc_apc = _spec_corr(y_apc, x3, fs=fs)
     assert sc_apc_ref > 0.95 and sc_apc > 0.60, (sc_apc_ref, sc_apc)
 
-    # 6. Envelope lead alignment (--env-lead-ms): cancels a simulated +0.88 ms hardware lag on a
+    # 6. Envelope lead alignment (--env-lead-ms): cancels the radio's 1.75 ms early envelope on a
     # 700 + 900 Hz two-tone pair (200 Hz envelope beat, 4 kHz / div 4 / 300 Hz envelope).
     x_pair = np.sin(2.0 * np.pi * 700.0 * t) + np.sin(2.0 * np.pi * 900.0 * t)
-    yp0, _ = run_gains(x_pair, r=4000, d=4, ehz=300.0, lead_ms=0.0, lag_ms=0.88)
-    yp1, _ = run_gains(x_pair, r=4000, d=4, ehz=300.0, lead_ms=0.88, lag_ms=0.88)
+    yp0, _ = run_gains(x_pair, r=4000, d=4, ehz=300.0, lead_ms=0.0, lag_ms=-1.75)
+    yp1, _ = run_gains(x_pair, r=4000, d=4, ehz=300.0, lead_ms=-1.75, lag_ms=-1.75)
 
     def pair_purity(y):
         seg = y[int(0.1 * fs):int(0.9 * fs)]
@@ -537,7 +537,7 @@ def main(argv=None):
     ap.add_argument("--apc-hz", type=float, default=0.0, help="APC envelope low-pass Hz (0: match --env-hz)")
     ap.add_argument("--apc-iter", type=int, default=8, help="APC alternating-projection iterations (default 8)")
     ap.add_argument("--apc-knee", type=float, default=0.55, help="APC soft-knee fraction (1.0: smooth only, no compression)")
-    ap.add_argument("--env-lead-ms", type=float, default=0.0, help="advance envelope ahead of phase (ms) to cancel REG_36 lag")
+    ap.add_argument("--env-lead-ms", type=float, default=0.0, help="move the envelope ahead of the phase, ms (< 0: later; the radio wants about -1.75)")
     ap.add_argument("--preemph", type=float, default=0.0, help="zero-phase HF shelf boost above 1.3 kHz (dB)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)

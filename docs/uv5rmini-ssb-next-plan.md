@@ -1,6 +1,6 @@
 # UV-5R Mini SSB: Clean-Room Next-Stage Plan & Bench Matrix
 
-**Status:** Stage 1A host tooling is implemented on branch `feat/mini-ssb-apc-lead` and ready for zero-flash bench testing on Image 12–15 (`Runs A–D`). **Stage 1B (`BUS_HALF_US` `3u -> 1u`, Image 16)** is the immediate next step in this plan (`Runs E–F`) to double the SPI write rate to `6–8 kHz`. Stage 2 (optional `REG_40` TX / dynamic DPD) and Stage 3 (RT-950 Pro) follow behind Stage 1A/1B bench results.
+**Status:** Stage 1A host tooling is implemented on branch `feat/mini-ssb-apc-lead` and ready for zero-flash bench testing on Image 12–15 (the envelope's offset and the treble row corrected from the captures on 12-22, nothing here has been on the air yet) (`Runs A–D`). **Stage 1B (`BUS_HALF_US` `3u -> 1u`, Image 16)** is the immediate next step in this plan (`Runs E–F`) to double the SPI write rate to `6–8 kHz`. Stage 2 (optional `REG_40` TX / dynamic DPD) and Stage 3 (RT-950 Pro) follow behind Stage 1A/1B bench results.
 
 ---
 
@@ -23,8 +23,12 @@ Bench-side mains hum is resolved (`-35.3 / -37.2 dBc` at `±120 Hz` on the CW da
 
 Comparing `mini-on-air-best.flac` against the host receiver model (`radios/uv5rmini/tools/mini_fmssb_model.py`) isolates five remaining bottlenecks:
 
-1. **`+0.88 ms` hardware lag on `REG_36` driver gains.** Cross-correlating the `100 Hz` on-air envelope against the host model peaks at `+7` samples at `8 kHz` (`+0.88 ms`, `r = 0.9864`). Uncompensated AM/PM skew degrades two-tone IMD and explains why faster envelope runs (`mini-fmssb17`, `--env-hz 300`, 1 code/ms) blew up to `4.3 dB` RMS level error.
-2. **`-1.9` to `-2.7 dB` HF rolloff (`1100–2700 Hz`) on air.** Band-by-band `AIR - SIM` spectrum deltas measure `-2.12 dB` (`1100–1500 Hz`), `-1.87 dB` (`1500–1900 Hz`), `-2.74 dB` (`1900–2300 Hz`), and `-1.21 dB` (`2300–2700 Hz`), softening consonants relative to the model.
+1. **The envelope arrives about 1.75 ms before the phase.** Corrected 12-22 (this row first said the envelope was `0.88 ms` late). Three checks on the kept captures agree on the sign:
+   - `mini_fmssb_demod.py --skew` (the host model against the capture's IQ, the envelope moved both ways): 1.75 to 2.00 ms early on both overs of `mini-fmssb23`, `mini-fmssb23c` and `mini-fmssb17`.
+   - The envelope and the frequency each matched to the model on their own: 1.5 to 1.8 ms early in six voice runs, at 2,000 and 4,000 writes a second.
+   - The capture's own envelope moved later by 1.75 ms before the demodulator: `mini-fmssb17` STOI 0.70/0.75 -> 0.74/0.77, `mini-fmssb23c` 0.73/0.77 -> 0.74/0.77. Moved earlier, every clip but the 50 Hz one loses 0.02 to 0.03.
+   So `REG_70`'s path is the slow one, and the lead to send is about `-1.75 ms`. It does not explain `mini-fmssb17`: with the skew taken out its loud codes are still 4.2 to 4.9 dB rms off their level (0.9 to 1.2 dB in `mini-fmssb23c`), so the gain codes' settling is a limit of its own.
+2. **No treble loss was found.** Corrected 12-22 (this row first gave a loss of 1.2 to 2.7 dB). Over the voice alone (the idents left out), the part of the received signal that matches the model is flat within 1 dB from 300 to 2300 Hz in `mini-fmssb23c` and 1 to 3 dB up from 2300 to 2700 Hz. The whole received spectrum is 1 to 5 dB hotter than the model above 1100 Hz: the rest is distortion. Measuring the whole clip counts the ident's 697 Hz note as speech, which reads as a loss higher up. `--preemph` stays available, off.
 3. **Opposite-sideband and adjacent-channel regrowth (`~22.7 dB` USB/LSB, `~25.2 dB` upper-adjacent `2.8–6 kHz`).** Low-pass filtering the polar envelope `|a(t)|` at `100 Hz` after extracting instantaneous frequency breaks the Hilbert pair `(a_I, a_Q)` and regrows LSB and out-of-band energy.
 4. **Coarse bottom rungs of `pagain_map.json` at `pa = 120`.** Steps are `0.2–2.6 dB` down to `-12.1 dB`, then jump sharply: `C8 (-12.1 dB) -> C5 (-17.8 dB) -> C4 (-25.1 dB) -> C3 (-35.0 dB)`.
 5. **SPI bus ceiling (`BUS_HALF_US = 3u` in `radios/uv5rmini/system/rf.c:84`).** At 120 MHz, each register write takes `205–226 µs` (`~4.5–5 kHz` max), capping `fmssb.c` at `4,000` writes/s and forcing `FS_ENVG` to steal phase slots (`--env-div 8` or `4`).
@@ -36,12 +40,13 @@ Comparing `mini-on-air-best.flac` against the host receiver model (`radios/uv5rm
 Implemented on this branch in `radios/uv5rmini/tools/mini_fmssb.py` and `radios/uv5rmini/tools/mini_fmssb_model.py` with no firmware flash required:
 
 - **Clean-room iterative APC-CESSB (`--apc`, `--apc-hz`, `--apc-iter`, `--apc-knee`):** Alternates between smooth soft-knee amplitude limiting + zero-phase envelope low-pass (`--apc-hz`, defaulting to `--env-hz`) and projection back onto the analytic `300–2700 Hz` USB passband before polar extraction.
+  - *It costs intelligibility in the model:* scored against the original speech, the 11 s clip's STOI drops from `0.80` to `0.70` at either knee (85 Hz, div 8, lead `-1.75`), so the ear and the bench decide it.
   - *Simulated on exact Image 12/15 `pa = 120 --gains --deep` hardware (`4k/d8`, `lp = 85 Hz`, `knee = 0.55`):* USB/LSB suppression improves **`+22.7 dB -> +34.2 dB` (+11.5 dB)**, upper-adjacent (`2.8–6 kHz`) improves **`+25.2 dB -> +33.1 dB` (+7.9 dB)**, and PAPR drops **`14.3 dB -> 8.3 dB` (+6.0 dB average talk power)**.
-- **Fractional envelope lead (`--env-lead-ms`):** Advances the `REG_36` envelope sequence ahead of `REG_70` phase writes before slot decimation/quantization to cancel the measured `+0.88 ms` hardware lag.
-  - *Simulated on `700 + 900 Hz` two-tone pair (`4k/d4`, `env-hz 300`, `+0.88 ms` lag):* IMD3 drops **`-14.0 / -9.8 dB -> -33.8 / -20.7 dB`**, purity jumps **`+8.7 dB -> +17.6 dB` (+8.9 dB)**.
-- **Zero-phase HF pre-emphasis shelf (`--preemph`):** Smooth raised-cosine shelf boost above `1.3 kHz` (`--preemph 2.0` dB) countering the measured on-air HF rolloff without introducing phase distortion.
-  - *Simulated on voice (`250 Hz / div 4`, `+0.88 ms` lag + `-2.2 dB` HF rolloff):* STOI improves **`0.8245 -> 0.8478`**, `spec_corr` **`0.8997 -> 0.9166`**.
-- **Host model parity (`mini_fmssb_model.py`):** Added `--gains` (`FS_ENVG` driver-gain table support), `--env-lag-ms` (simulate hardware envelope lag), `hi_adj_db` (`2.8–6 kHz` adjacent-channel rejection), and `--selftest` (CI-covered, `numpy`/`scipy` only).
+- **Envelope shift (`--env-lead-ms`):** Moves the `REG_36` envelope against the `REG_70` phase writes before slot decimation and quantization, in whole write slots (0.25 ms at 4,000 a second). `> 0` is earlier, `< 0` later; the radio wants about `-1.75`.
+  - *Simulated on the `700 + 900 Hz` pair (`4k/d4`, `env-hz 300`, the envelope 1.75 ms early):* `2f1-f2` drops from `-5.3` to `-23.5 dB`, purity rises from `2.9` to `15.5 dB`. The 12-16 pairs on air (`mini-tone4`) had `-9.7 dB` and `4.0 dB`.
+- **Zero-phase HF pre-emphasis shelf (`--preemph`):** Smooth raised-cosine shelf boost above `1.3 kHz` (`--preemph 2.0` dB) without phase distortion, kept as an option (off by default).
+  - Off for the runs below: the captures show no treble loss (section 2).
+- **Host model parity (`mini_fmssb_model.py`):** Added `--gains` (`FS_ENVG` driver-gain table support), `--env-lag-ms` (the envelope against the phase, late or early), `hi_adj_db` (`2.8–6 kHz` adjacent-channel rejection), and `--selftest` (CI-covered, `numpy`/`scipy` only).
 
 ### 3.1 Bench Test Matrix for Hamlet (Image 12–15, Zero Flash)
 
@@ -49,54 +54,54 @@ All commands assume the repo root and use the existing `mod/fmssb.c` build flow 
 
 #### Run A — Isolate `REG_36` Lag vs. Settling on Two-Tone Pairs
 
-Goal: determine whether `mini-fmssb17`'s `4.3 dB` RMS error at `--env-hz 300` was caused by uncompensated `+0.88 ms` lag or true driver-gain settling limits.
+Goal: determine whether `mini-fmssb17`'s `4.3 dB` RMS error at `--env-hz 300` was caused by the envelope's offset or true driver-gain settling limits.
 
 ```bash
-python3 radios/uv5rmini/tools/mini_tonegrid.py wav /tmp/pairs.wav --pairs --lead 1.0
+python3 radios/uv5rmini/tools/mini_tonegrid.py wav /tmp/pairs.wav --pairs --lead 1.46
 
-for LEAD in 0.0 0.5 0.75 0.88 1.0; do
+for LEAD in 0.0 -1.0 -1.75 -2.5 0.88; do
   python3 radios/uv5rmini/tools/mini_fmssb.py \
     radios/uv5rmini/tools/data/fskhold_cal.json radios/uv5rmini/mod/fmssb_seq_alt.h \
-    --wav /tmp/pairs.wav --secs 5.5 --rate 4000 \
+    --wav /tmp/pairs.wav --secs 5.9 --rate 4000 \
     --env radios/uv5rmini/tools/data/bias_cal.json \
     --gains radios/uv5rmini/tools/data/pagain_map.json \
-    --pa 120 --deep --env-div 4 --env-hz 300 --env-lead-ms "$LEAD"
-  # Host prediction under +0.88 ms lag (--out is a directory containing seq_env.wav):
+    --pa 120 --deep --env-div 4 --env-hz 300 --env-lead-ms="$LEAD"
+  # Host prediction, the envelope 1.75 ms early (--out is a directory containing seq_env.wav):
   python3 radios/uv5rmini/tools/mini_fmssb_model.py \
     radios/uv5rmini/tools/data/fskhold_cal.json radios/uv5rmini/mod/fmssb_seq_alt.h /tmp/pairs.wav \
-    --gains radios/uv5rmini/tools/data/pagain_map.json --env-lag-ms 0.88 \
+    --gains radios/uv5rmini/tools/data/pagain_map.json --env-lag-ms=-1.75 \
     --out "/tmp/model_pairs_lead${LEAD}"
-  python3 radios/uv5rmini/tools/mini_tonegrid.py score "/tmp/model_pairs_lead${LEAD}/seq_env.wav" --pairs --t0 1.04
+  python3 radios/uv5rmini/tools/mini_tonegrid.py score "/tmp/model_pairs_lead${LEAD}/seq_env.wav" --pairs --t0 1.5
   # Build & transmit on hamlet, then score the on-air demod wav with:
   # python3 radios/uv5rmini/tools/mini_tonegrid.py score <demod.wav> --pairs --t0 <t0>
 done
 ```
 
-*What to record:* `700+900 Hz (0 dB)`, `1000+1200 Hz (-6 dB, -12 dB)`, and `700+1100 Hz (0 dB)` IMD3 (`2f1-f2`, `2f2-f1`), purity, and level error across `LEAD`. The `-6/-12 dB` `1000+1200 Hz` pairs stay on the fine upper rungs of `pagain_map.json` and isolate AM/PM lag most cleanly (host model predicts `2f1-f2` dropping `-13.8 -> -24.3 dB` at `-6 dB` and `-18.8 -> -30.6 dB` at `-12 dB`, purity `+5..+7 dB`).
-*Pass criterion:* If `LEAD = 0.75–1.0 ms` raises `1000+1200 Hz (-6/-12 dB)` purity by `>= 4 dB` and drops `2f1-f2` below `-20 dBc`, lag was the primary limiter and `env-hz 250–300 / div 4` becomes viable on air.
+*What to record:* `700+900 Hz (0 dB)`, `1000+1200 Hz (-6 dB, -12 dB)`, and `700+1100 Hz (0 dB)` IMD3 (`2f1-f2`, `2f2-f1`), purity, and level error across `LEAD`. The `-6/-12 dB` `1000+1200 Hz` pairs stay on the fine upper rungs of `pagain_map.json` and isolate AM/PM lag most cleanly (host model, lead `-1.75` against `0`: `2f1-f2` from `-8.7` to `-22.6 dB` at `-6 dB` and from `-14.3` to `-26.2 dB` at `-12 dB`, purity `+8..+10 dB`). `0.88` is the first guess, kept to show the sign on air.
+*Pass criterion:* If `LEAD = -1.75 ms` raises `1000+1200 Hz (-6/-12 dB)` purity by `>= 4 dB` and drops `2f1-f2` below `-20 dBc`, the offset was the primary limiter and `env-hz 250–300 / div 4` becomes viable on air.
 
-#### Run B — Speech A/B: Lead + HF Pre-Emphasis (No Compression)
+#### Run B — Speech A/B: Envelope Lead (No Compression)
 
 Goal: test cleaner voice intelligibility without changing dynamic range.
 
 1. **B0 (Control / `mini-fmssb23` baseline):**
    `--rate 4000 --pa 120 --deep --env-div 8 --env-hz 100`
-2. **B1 (`100 Hz` envelope + lead + shelf):**
-   `--rate 4000 --pa 120 --deep --env-div 8 --env-hz 100 --env-lead-ms 0.88 --preemph 2.0`
-3. **B2 (`250 Hz` envelope + lead + shelf, if Run A passes):**
-   `--rate 4000 --pa 120 --deep --env-div 4 --env-hz 250 --env-lead-ms 0.88 --preemph 2.0`
+2. **B1 (`100 Hz` envelope + lead):**
+   `--rate 4000 --pa 120 --deep --env-div 8 --env-hz 100 --env-lead-ms=-1.75`
+3. **B2 (`250 Hz` envelope + lead):**
+   `--rate 4000 --pa 120 --deep --env-div 4 --env-hz 250 --env-lead-ms=-1.75`
 
 *What to record:* Raw & band-passed STOI, `spec_corr`, `AIR - SIM` band deltas (`300–2700 Hz`), and listening check.
-*Pass criterion:* Flatter `1.1–2.7 kHz` response (`|AIR - SIM| <= 1.0 dB`) and equal or higher STOI vs. B0.
+*Pass criterion:* Higher STOI and ESTOI vs. B0 (host model, the envelope 1.75 ms early: B0 `0.785`, B1 `0.800`, B2 `0.810`).
 
 #### Run C — Speech A/B: Clean-Room APC-CESSB (Spectral Purity & Talk Power)
 
 Goal: measure on-air opposite-sideband suppression, upper-adjacent splatter, PAPR, and voice naturalness.
 
 1. **C1 (APC smooth-only, no compression):**
-   `--rate 4000 --pa 120 --deep --env-div 8 --env-hz 85 --apc --apc-hz 85 --apc-knee 1.0 --env-lead-ms 0.88 --preemph 2.0`
+   `--rate 4000 --pa 120 --deep --env-div 8 --env-hz 85 --apc --apc-hz 85 --apc-knee 1.0 --env-lead-ms=-1.75`
 2. **C2 (APC-CESSB with `0.55` soft knee, `+6 dB` talk power):**
-   `--rate 4000 --pa 120 --deep --env-div 8 --env-hz 85 --apc --apc-hz 85 --apc-knee 0.55 --env-lead-ms 0.88 --preemph 2.0`
+   `--rate 4000 --pa 120 --deep --env-div 8 --env-hz 85 --apc --apc-hz 85 --apc-knee 0.55 --env-lead-ms=-1.75`
 
 *What to record from Pluto raw IQ (`iqslice`) + demod:*
 - Opposite-sideband ratio: USB (`+300..+2700 Hz`) vs. LSB (`-2700..-300 Hz`) in dB.
@@ -134,13 +139,13 @@ Immediately after Stage 1A (`Runs A–C`), drop `BUS_HALF_US` from `3u` to `1u` 
 
 #### Run F — High-Rate (`6,000` / `8,000` writes/s) SSB A/B
 
-Re-run the winning Stage 1A recipe (lead + shelf, with and without `--apc`) at the higher write rate:
+Re-run the winning Stage 1A recipe (lead, with and without `--apc`) at the higher write rate:
 
 1. **F1 (`6,000` writes/s, fits full `11 s` clip in the `~90 KB` module arena):**
-   `--rate 6000 --pa 120 --deep --env-div 12 --env-hz 85 --apc --apc-hz 85 --apc-knee 0.55 --env-lead-ms <best_lead> --preemph 2.0`
+   `--rate 6000 --pa 120 --deep --env-div 12 --env-hz 85 --apc --apc-hz 85 --apc-knee 0.55 --env-lead-ms=<best_lead>`
    (plus an un-compressed control without `--apc` at `--env-hz 100` or `250`, `--env-div 6` or `12`).
 2. **F2 (`8,000` writes/s, `4.5–9 s` clip, if Run E gets `late=0` at `8,000`):**
-   `--rate 8000 --pa 120 --deep --env-div 16 --env-hz 85 --apc --apc-hz 85 --apc-knee 0.55 --env-lead-ms <best_lead> --preemph 2.0`
+   `--rate 8000 --pa 120 --deep --env-div 16 --env-hz 85 --apc --apc-hz 85 --apc-knee 0.55 --env-lead-ms=<best_lead>`
    - *Simulated target (`8k/d16` APC-CESSB on Image 16):* **`+36.4 dB` USB/LSB** and **`+34.7 dB` upper-adjacent (`2.8–6 kHz`)**.
    - Also test `--env-div 8` at `8,000` writes/s (`1,000` env writes/s while still keeping `7,000` phase writes/s) on both `mini_tonegrid.py --pairs` and speech.
 
