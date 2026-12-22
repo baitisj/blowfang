@@ -45,7 +45,9 @@
 #define ML_WIDE_MAX 58
 #define ML_LEN 64
 #define ML_HZ 440850000u
+#ifndef ML_CALL
 #define ML_CALL "AG7EW"
+#endif
 #define ML_REG58 0x00E9u        /* REG_58: direct FSK both ways, the receive bandwidth for 2.4 k */
 #define ML_REG72 0x60CBu        /* REG_72: 2400 baud (x 10.32444) */
 #define ML_TXGAIN 0x00E0u       /* REG_70 while sending: the deviation (the pager's GAIN_D) */

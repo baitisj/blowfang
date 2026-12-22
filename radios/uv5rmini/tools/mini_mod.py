@@ -564,11 +564,31 @@ def selftest():
     return 1 if bad else 0
 
 
+def station_defines(call):
+    """Generate both the Mini link ID and PigAlarm's low-bit-first tone sequence."""
+    if not re.fullmatch(r"[A-Z0-9]{5}", call):
+        raise ValueError("the Mini link packet has exactly five alphanumeric callsign bytes")
+    codes = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", (
+        ".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.--"
+        " --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----."
+    ).split()))
+    letters = [codes[c] for c in call]
+    ids = [int("1" + s.replace(".", "0").replace("-", "1"), 2) for s in letters]
+    units = "".join("0".join("1" if dot == "." else "111" for dot in s) + "000" for s in letters)
+    words = [hex(int(units[i:i+32][::-1], 2)) + "u" for i in range(0, len(units), 32)]
+    # Leave 200 ms for the lead within link_many_now's 2900 ms ID budget.
+    unit_ms = min(48, 2700 // len(units))
+    return [f'ML_CALL="{call}"', f'CHAT_CALL="{call}-5"', f"LINK_MCW_UNIT_MS={unit_ms}u",
+            "LINK_ID_CODES={" + ",".join(map(str, ids)) + "}", f"P16_CW_N={len(units)}",
+            "P16_CW_WORDS={" + ",".join(words) + "}"]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("src")
+    b.add_argument("--callsign", help="five-character Mini link ID for chatimg, hsduplex and pignus (16-FSK)")
     b.add_argument("-o", "--out", required=True)
     b.add_argument("-D", dest="defines", action="append", default=[])
     b.add_argument("--jl-lib", dest="libs", action="append", default=[],
@@ -603,6 +623,15 @@ def main():
     if a.cmd == "selftest":
         return selftest()
     if a.cmd == "build":
+        if a.callsign is not None:
+            src = os.path.basename(a.src)
+            if src not in ("chatimg.c", "hsduplex.c", "pignus.c") or (
+                    src == "pignus.c" and "PIG_16FSK=1" not in a.defines):
+                ap.error("--callsign supports chatimg, hsduplex and pignus with PIG_16FSK=1")
+            try:
+                a.defines.extend(station_defines(a.callsign.upper()))
+            except ValueError as exc:
+                ap.error(str(exc))
         img, facts = build(a.src, a.defines, a.level, a.libs, a.elf, a.opt)
         found = facts["lint"]
         if found and a.lint == "fail":
