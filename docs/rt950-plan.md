@@ -117,7 +117,7 @@ solder anywhere.
 | Polar SSB TX | partly | the FM-input option for the frequency path is out (AC-coupled at ~170 Hz with -90 deg phase); PLL writes at ~8000 a second remain the path and are still unmeasured. The envelope path is unaffected |
 | Modem RX | partly | 1200 and 2400 baud work (APRS 1200 clean as set; the chip's own FSK modem 1200/2400 clean both ways); 4800 marginal; 9600 receive not possible |
 | sotto RX (PHY R) | likely yes | 600 Hz sits near the board's receive coupling corner with the voice filters off: keep the 300 Hz high-pass on, or correct the coupling in the demodulator |
-| Mic audio (voice SSB, sotto encode) | unknown | still open question 4 |
+| Mic audio (voice SSB, sotto encode) | solved in principle (to verify) | idle BK4829 as zero-RF codec (`REG_30 = 0x0306`) -> shared `EARO` -> `PA2` (`ADC1_IN2`); zero-cable `DAC1 -> PC12` loopback & bench plan in [rt950-mic-adc-plan.md](rt950-mic-adc-plan.md) |
 
 ## SSB receive: easier than the note says
 
@@ -138,8 +138,10 @@ IC-7100 in USB, without Andrew's radio.
 3. RF topology: can both chips receive at the same time on the same band? On different bands?
    How much does a sweeping chip desense the listener (listen to a weak carrier while the other
    chip sweeps across it)?
-4. Where the mic goes: PA1 "audio level" on an ADC is unverified (raw audio or an envelope?).
-   Voice SSB and sotto encode both need raw mic audio.
+4. Where the mic goes: resolved in principle — `PA1` is battery/supply sense, not mic audio;
+   live mic audio reaches `PA2` (`ADC1_IN2`) via the idle BK4829 (`REG_30 = 0x0306`, `PB8 = 0`)
+   onto the shared `EARO` bus. Verification & zero-cable `DAC1 -> PC12` loopback plan in
+   [rt950-mic-adc-plan.md](rt950-mic-adc-plan.md).
 5. AM power-mod mechanism and its bandwidth (question 2 under SSB TX).
 6. PLL retune rate and glitches. (There is no DC-coupled FM input: the DAC reaches the chip
    through an RC high-pass near 170 Hz, per Ferrite's measurements.)
