@@ -263,12 +263,12 @@ listen:                                         /* (again after an alarm: pig16h
           pig_listen_screen(&u, api, line, "LISTENING");
         }
         /* the screen: the payload on two log lines, then the time and Es/N0 */
-        for (i = 0; i < 21; i++) line[i] = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
+        for (i = 0; i < PR_PAYLOAD; i++)          /* one pass: bytes 21.. go one place on, after line 1's end */
+          line[i + (i >= 21)] = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
         line[21] = 0;
         ui_log(&u, line);
-        for (i = 21; i < PR_PAYLOAD; i++) line[i - 21] = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
-        p = ui_mmss(pput(line + PR_PAYLOAD - 21, " "), t);
-        ui_log(&u, line);
+        p = ui_mmss(pput(line + PR_PAYLOAD + 1, " "), t);
+        ui_log(&u, line + 22);
         ui_dec(pput(line, "PACKETS "), s->good, 0);
         ui_text(&u, 1, line);
         ui_now(&u);
