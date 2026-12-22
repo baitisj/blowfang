@@ -690,6 +690,21 @@ jobs:
             -D FS_SEQ_ALT -D FS_SPLIT=4000 -D FS_CW_SSB=1 -o "$RUNNER_TEMP/mods/fmssb_gains.m5u"
           rm radios/uv5rmini/mod/fmssb_seq_alt.h
           python3 -m py_compile radios/uv5rmini/tools/mini_fmssb_model.py
+          # the modules' own bus writer (mod/bus_fast.h): the probe for the radio and for the simulator,
+          # and a 0.3 s clip with its writes on it, as the simulator plays it below
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/busprobe.c --level 6 \
+            -o "$RUNNER_TEMP/mods/busprobe.m5u"
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/busprobe.c --level 6 \
+            -D BP_MHZ=48u -D BP_N=8u -D BP_T=8u -o "$RUNNER_TEMP/mods/busprobesim.m5u"
+          python3 radios/uv5rmini/tools/mini_tonegrid.py wav "$RUNNER_TEMP/fast.wav" --pairs
+          python3 radios/uv5rmini/tools/mini_fmssb.py radios/uv5rmini/tools/data/fskhold_cal.json \
+            "$RUNNER_TEMP/ssbfast.h" --wav "$RUNNER_TEMP/fast.wav" --secs 0.3 --rate 2000 \
+            --env radios/uv5rmini/tools/data/bias_cal.json \
+            --gains radios/uv5rmini/tools/data/pagain_map.json --pa 120 --deep --env-div 4 --env-hz 100
+          cp "$RUNNER_TEMP/ssbfast.h" radios/uv5rmini/mod/fmssb_seq_alt.h
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 6 \
+            -D FS_SEQ_ALT -D FS_SPLIT=300 -D FS_CW_SSB=1 -D FS_FAST=0u -D FS_BUS_N=20u -o "$RUNNER_TEMP/mods/ssbfast.m5u"
+          rm radios/uv5rmini/mod/fmssb_seq_alt.h
           python3 radios/uv5rmini/tools/mini_fmssb_model.py --selftest
           # the tone grid and the two-tone pairs (the SSB chain's test signals), scored on themselves
           python3 radios/uv5rmini/tools/mini_tonegrid.py wav "$RUNNER_TEMP/grid.wav"
@@ -1207,6 +1222,12 @@ jobs:
             --chat "$RUNNER_TEMP/mods/chatsim.m5u" --chat-gear
           system system-batt tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --batt "$RUNNER_TEMP/mods/batt.m5u"
+          # the modules' own bus writer at every wait, and SSB voice over it: two overs under the
+          # chip model's transmit rules, every write of the clip in its order
+          system system-busprobe tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --busprobe "$RUNNER_TEMP/mods/busprobesim.m5u"
+          system system-ssbfast tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --ssb-fast "$RUNNER_TEMP/mods/ssbfast.m5u" --ssb-seq "$RUNNER_TEMP/ssbfast.h"
           # the armed-test helper (docs/armed-tests.md): its screen over the whole glass, the ready
           # line, the backlight flashing; MENU pressed and let go is not the go, UP is
           system system-arm tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \

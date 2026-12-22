@@ -119,6 +119,8 @@ Before flashing Image 16, inspect whether stepping `REG_36` bias slightly below 
 
 ## 4. Stage 1B (Immediate Next Step) — Faster BK4829 SPI (`BUS_HALF_US` `3u -> 1u`, Image 16)
 
+> **Superseded (12-22): no flash needed.** A RAM module can drive the bus itself: `mod/bus_fast.h`, with `mod/busprobe.c` to find the shortest wait the chip takes and `fmssb.c -D FS_FAST=W` for the voice at 6,000 and 8,000 writes/s. Run those before considering Image 16. The estimate below is also too low: the half bits are only about 150 µs of the 184 to 226 µs, the pin calls the rest, so 1 µs half bits would reach about 110 to 125 µs, not 65 to 85.
+
 Immediately after Stage 1A (`Runs A–C`), drop `BUS_HALF_US` from `3u` to `1u` in a focused Image 16 firmware PR (requires flash approval) to remove the `4,000` writes/s ceiling and unlock `6,000–8,000` writes/s SSB on air.
 
 ### 4.1 Exact Firmware Change & Built-In Safety Net
