@@ -163,35 +163,35 @@ int k6_main(const k6_api_t *api) {
   *p = 0;
   api->say(line);
   if (bad || !hf) {
-    wr(RCC_APB2ENR, apb2);
+    wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, SYSCFGEN | TIM17EN));
     return -9;
   }
   /* the upload's carrier gone */
   t0 = api->ms();
   while (KM_RSSI_DBM(api->fd_read(0x67)) > -80 && api->ms() - t0 < 30000) {
     if (api->key_down()) {
-      wr(RCC_APB2ENR, apb2);
+      wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, SYSCFGEN | TIM17EN));
       return -2;
     }
     api->delay_us(10000);
   }
   api->delay_us(200000);
   if (rd(GPIOB) & (3u << 2)) {
-    wr(RCC_APB2ENR, apb2);
+    wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, SYSCFGEN | TIM17EN));
     return -4;
   }
   ahb = rd(RCC_AHBENR);
   wr(RCC_AHBENR, ahb | 1u);
   if ((apb2 & TIM17EN) || (rd(DMA_CCR1) & 1)) {
-    wr(RCC_AHBENR, ahb);
-    wr(RCC_APB2ENR, apb2);
+    wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), ahb, 1u));
+    wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, SYSCFGEN | TIM17EN));
     return -7;
   }
   r33 = api->fd_read(0x33);
   r34 = api->fd_read(0x34);
   if ((r33 & 0x0100) && api->fd_write(0x33, (uint16_t)(r33 & ~0x0100)) != 0) {
-    wr(RCC_AHBENR, ahb);
-    wr(RCC_APB2ENR, apb2);
+    wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), ahb, 1u));
+    wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, SYSCFGEN | TIM17EN));
     return -5;
   }
   api->fd_write(0x34, (uint16_t)((r34 & 0xFFF0) | 13));
@@ -270,8 +270,8 @@ int k6_main(const k6_api_t *api) {
   wr(SRAM0 + 4u * V_CTX, v46);
   wr(TIM17 + 0x00, 0);
   wr(TIM17 + 0x0C, 0);
-  wr(RCC_APB2ENR, apb2);
-  wr(RCC_AHBENR, ahb);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, SYSCFGEN | TIM17EN));
+  wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), ahb, 1u));
   api->fd_write(0x34, r34);
   if (r33 & 0x0100) api->fd_write(0x33, r33);
   api->say(line);

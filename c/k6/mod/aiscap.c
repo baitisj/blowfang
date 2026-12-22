@@ -241,7 +241,7 @@ int k6_main(const k6_api_t *api) {
     b = !b;
   }
   wr(TIM17 + 0x00, 0);
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, TIM17EN));
   api->fd_write(0x13, r13);
   api->fd_write(0x7E, r7e);
   api->fd_write(0x34, r34);

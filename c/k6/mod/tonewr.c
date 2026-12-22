@@ -94,7 +94,7 @@ static void clk_on(st_t *c) {
 
 static void clk_off(st_t *c) {
   wr(TIM17 + 0x00, 0);
-  wr(RCC_APB2ENR, c->apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), c->apb2, TIM17EN));
 }
 
 static void wait_to(const k6_api_t *api, st_t *c, uint32_t t) {

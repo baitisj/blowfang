@@ -542,7 +542,7 @@ static void st_close(const k6_api_t *api, work_t *w) {
   wr(GPIOA + MODER, s[1]);
   wr(GPIOA + OSPEEDR, s[2]);
   wr(GPIOA + AFRH, s[3]);
-  wr(RCC_APB2ENR, s[0]);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), s[0], (1u << 11)));
   w->st_ok = 0;
 }
 

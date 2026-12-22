@@ -148,7 +148,7 @@ static void clk_on(clk_t *c) {
 
 static void clk_off(clk_t *c) {
   wr(TIM17 + 0x00, 0);
-  wr(RCC_APB2ENR, c->apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), c->apb2, TIM17EN));
 }
 
 /* busy-wait until cycle t: api->delay_us for all but the last 30 us, then the counter */

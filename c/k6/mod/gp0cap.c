@@ -266,7 +266,7 @@ int k6_main(const k6_api_t *api) {
   sv.ahb = rd(RCC_AHBENR);
   wr(RCC_AHBENR, sv.ahb | 1u); /* the DMA's registers read junk with its clock off */
   if ((sv.apb2 & TIM17EN) || (rd(DMA_CCR1) & 1)) {
-    wr(RCC_AHBENR, sv.ahb);
+    wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), sv.ahb, 1u));
     api->say("cap TIM17 or DMA channel 1 busy: no writes");
     return -7;
   }
@@ -275,7 +275,7 @@ int k6_main(const k6_api_t *api) {
   sv.r7e = api->fd_read(0x7E);
   sv.r13 = api->fd_read(0x13);
   if ((sv.r33 & 0x0100) && api->fd_write(0x33, (uint16_t)(sv.r33 & ~0x0100)) != 0) {
-    wr(RCC_AHBENR, sv.ahb);
+    wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), sv.ahb, 1u));
     api->say("cap REG_33 refused: needs the PR #68 image");
     return -5;
   }
@@ -333,8 +333,8 @@ out:
   wr(DMA_CNDTR1, 0);
   wr(DMA_CPAR1, 0);
   wr(DMA_CMAR1, 0);
-  wr(RCC_APB2ENR, sv.apb2);
-  wr(RCC_AHBENR, sv.ahb);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), sv.apb2, TIM17EN));
+  wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), sv.ahb, 1u));
   api->fd_write(0x34, sv.r34);
   api->fd_write(0x33, sv.r33);
   api->fd_write(0x73, sv.r73);

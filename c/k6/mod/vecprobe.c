@@ -84,7 +84,7 @@ int k6_main(const k6_api_t *api) {
   for (i = 0; i < NVEC; i++) wr(SRAM0 + 4u * i, save[i]);
   back = (rd(SYSCFG_CFGR1) & 3u) == (cfgr1 & 3u);
   for (i = 0; i < NVEC; i++) back = back && rd(SRAM0 + 4u * i) == save[i];
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, 1u));
   p = hex(put(line, "vec cfgr1="), cfgr1, 8);
   p = hex(put(p, " ram="), ok, 2);
   p = hex(put(p, "/"), NVEC, 2);

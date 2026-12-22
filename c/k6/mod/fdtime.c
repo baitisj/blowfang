@@ -171,6 +171,6 @@ int k6_main(const k6_api_t *api) {
 #endif
   wr(TIM17 + 0x00, 0);
   for (i = 3; i < 4; i--) wr(TIM17 + off[i], r[i]);
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, TIM17EN));
   return 0;
 }

@@ -279,7 +279,7 @@ int k6_main(const k6_api_t *api) {
   api->say(line);
   ret = (int)((n5[1] << 16) | (n5[0] & 0xFFFFu));
 out:
-  wr(RCC_APB2ENR, apb2);
-  wr(RCC_AHBENR, ahb);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, TIM1EN | TIM17EN));
+  wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), ahb, 1u));
   return ret;
 }

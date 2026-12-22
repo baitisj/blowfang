@@ -375,7 +375,7 @@ NOINLINE static int setup(const k6_api_t *api, saved_t *sv, uint8_t **ring) {
   wr(RCC_AHBENR, sv->ahb | 1u);
   regs(api);
   if ((sv->apb2 & TIM17EN) || (rd(DMA_CCR1) & 1)) {
-    wr(RCC_AHBENR, sv->ahb);
+    wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), sv->ahb, 1u));
     api->say(TAG " TIM17 or DMA channel 1 busy: no writes");
     return -7;
   }
@@ -399,8 +399,8 @@ NOINLINE static void teardown(const k6_api_t *api, const saved_t *sv) {
   wr(DMA_CPAR1, 0);
   wr(DMA_CMAR1, 0);
   regs(api);
-  wr(RCC_APB2ENR, sv->apb2);
-  wr(RCC_AHBENR, sv->ahb);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), sv->apb2, TIM17EN));
+  wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), sv->ahb, 1u));
   api->fd_write(SEL_REG, sv->r34);
   api->fd_write(0x33, sv->r33);
   api->say(TAG " done");

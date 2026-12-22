@@ -134,7 +134,7 @@ int k6_main(const k6_api_t *api) {
   }
   back = (rd(SYSCFG_CFGR1) & 3u) == (cfgr1 & 3u) && rd(TIM14_DIER) == dier;
   for (i = 0; i < NVEC; i++) back = back && rd(SRAM0 + 4u * i) == save[i];
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, 1u));
   p = hex(put(line, "rs cfgr1="), cfgr1, 8);
   p = hex(put(p, " alias="), alias, 1);
   p = hex(put(p, " a="), a, 1);

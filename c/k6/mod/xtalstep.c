@@ -285,13 +285,13 @@ int k6_main(const k6_api_t *api) {
   ahb = rd(RCC_AHBENR);
   wr(RCC_AHBENR, ahb | 1u);
   if ((apb2 & TIM17EN) || (rd(DMA_CCR1) & 1)) {
-    wr(RCC_AHBENR, ahb);
+    wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), ahb, 1u));
     return -7;
   }
   r33 = api->fd_read(0x33);
   r34 = api->fd_read(0x34);
   if ((r33 & 0x0100) && api->fd_write(0x33, (uint16_t)(r33 & ~0x0100)) != 0) {
-    wr(RCC_AHBENR, ahb);
+    wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), ahb, 1u));
     return -5;
   }
   api->fd_write(0x34, (uint16_t)((r34 & 0xFFF0) | 13));
@@ -364,8 +364,8 @@ out:
   wr(DMA_CNDTR1, 0);
   wr(DMA_CPAR1, 0);
   wr(DMA_CMAR1, 0);
-  wr(RCC_APB2ENR, apb2);
-  wr(RCC_AHBENR, ahb);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, TIM17EN));
+  wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), ahb, 1u));
   api->fd_write(0x3B, v[0]);
   api->fd_write(0x38, v[2]);
   api->fd_write(0x73, v[4]);

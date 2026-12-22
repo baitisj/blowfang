@@ -37,6 +37,7 @@
 #define K6_MOD_H
 #include <stdint.h>
 #include "../common/radio_api.h"
+#include "rcc_bits.h"
 
 /* the power knob: PA15 (POW_DET) reads high once its switch opens (flux_radio, tcarwash/flux_radio
    c556d5c, MIT); a module loop that sees it leaves, so Aura can power down */

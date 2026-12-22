@@ -4,6 +4,7 @@
                        IFRX_T4_K6 builds the older plan, 900 .. 2700 Hz) */
 #endif
 #include "ifpager.h"
+#include "rcc_bits.h"
 /* the acquisition backs off less from its best offset than the modules' default (1/2): at the
    image's DMA rate (5.9 MS/s, K6-trained templates) a half left a quarter of the starting
    offsets locked a quarter symbol early; 2/3 took 243 of 252 packets on the model at 47 dB-Hz
@@ -476,11 +477,11 @@ IFRX_NOINLINE static int session(const k6_api_t *api, uint8_t *ring, uint32_t wa
   api->fd_write(0x34, (uint16_t)((r34 & 0xFFF0) | 13));
   wr(RCC_APB2ENR, apb2 | TIM17EN);
   res->ret = run(api, ring, wait_ms, max_ms, flags, res, &w->s, &w->p, w->code);
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, TIM17EN));
   api->fd_write(0x34, r34);
   api->fd_write(0x33, r33);
 out_ahb:
-  wr(RCC_AHBENR, ahb);
+  wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), ahb, 1u));
   res->ms = api->ms() - t0;
   return res->ret;
 }

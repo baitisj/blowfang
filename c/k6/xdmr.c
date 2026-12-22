@@ -3,6 +3,7 @@
    SPDX-License-Identifier: MIT */
 #include "xdmr.h"
 #include "cwid.h"
+#include "rcc_bits.h"
 
 #define GPIOB 0x48000400u
 #define RCC_AHBENR 0x40021014u
@@ -366,8 +367,8 @@ int xd_stop(xd_t *s) {
   if (!s->ok) return 0;
   s->ok = 0;
   xd_wr_list(XD_TEARDOWN, sizeof XD_TEARDOWN / sizeof XD_TEARDOWN[0]);
-  wr(RCC_APB2ENR, s->apb2);
-  wr(RCC_AHBENR, s->ahb);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), s->apb2, TIM17EN));
+  wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), s->ahb, 1u));
   api->fd_write(0x47, s->r47);
   api->fd_write(0x13, s->r13);
   api->fd_write(0x7E, s->r7e);

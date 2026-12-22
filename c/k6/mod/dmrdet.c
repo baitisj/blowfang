@@ -602,7 +602,7 @@ COLD static int go(const k6_api_t *api, st_t *s) {
   s->r7e = api->fd_read(0x7E);
   s->r13 = api->fd_read(0x13);
   if ((s->r33 & 0x0100) && api->fd_write(0x33, (uint16_t)(s->r33 & ~0x0100)) != 0) {
-    wr(RCC_AHBENR, s->ahb);
+    wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), s->ahb, 1u));
     return -5;
   }
   api->fd_write(0x47, AF_MUTE);
@@ -623,8 +623,8 @@ COLD static int go(const k6_api_t *api, st_t *s) {
   run(api, s);
   /* put it all back */
   wr_list(TEARDOWN, sizeof TEARDOWN / sizeof TEARDOWN[0]);
-  wr(RCC_APB2ENR, s->apb2);
-  wr(RCC_AHBENR, s->ahb);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), s->apb2, TIM17EN));
+  wr(RCC_AHBENR, rcc_back(rd(RCC_AHBENR), s->ahb, 1u));
   wr(s->odr ? GPIOB_BSRR : GPIOB_BRR, SPK);
   api->fd_write(0x47, (uint16_t)s->r47);
   api->fd_write(0x13, (uint16_t)s->r13);
