@@ -29,6 +29,9 @@
  * first ("fms fast wait=W us10=T", T tenths of a microsecond a write; "fms fast no": the image's
  * writes instead), and are paced on timer 2's 21.3 us counts instead of the
  * 100 us clock, so 6,000 and 8,000 writes a second fit.
+ * -D FS_LIVE (a clip written by tools/mini_ssblive.py; with FS_FAST and FS_CPU_MHZ=120): the clip
+ * is speech, and the writes are made from it on the radio while they are sent, 8,000 a second,
+ * the FFTs on the chip's FFT block (mod/ssblive.h; LV_ITERS and LV_DRIVE there).
  * Build: tools/mini_mod.py build ../mod/fmssb.c --level 4 -o fmssb.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -92,6 +95,16 @@
 #define CW_N 52
 #define STEP_Q16 ((uint32_t)((100000ull * 65536ull / 10ull) / FS_RATE))   /* 100 us ticks a write, Q16 */
 static const uint32_t CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
+#ifdef FS_LIVE
+#ifndef FS_FAST
+#error "FS_LIVE sends 8,000 writes a second: build with -D FS_FAST=W too"
+#endif
+#define SEQ_AT(i) 0u                       /* the carrier parked until the first block is out */
+#define ENV_AT(i) 0xC3u
+#else
+#define SEQ_AT(i) FS_SEQ[i]
+#define ENV_AT(i) FS_ENV[(i) / FS_ENV_DIV]
+#endif
 #if FS_SPLIT
 _Static_assert(FS_SPLIT < FS_N, "FS_SPLIT inside the clip");
 _Static_assert((uint64_t)FS_SPLIT * 10000u / FS_RATE + FS_LEAD_MS * 10u + CW_N * CW_UNIT_MS * 10u + 4000u
@@ -196,7 +209,7 @@ static void env_set(uint32_t i) {
   /* image 12 on (mini_fmssb.py --gains): the bias held at FS_PA, FS_ENV the driver-gain codes
      (REG_36's low byte; a byte a write, so 11 s at 4,000 writes a second still fits a module) */
   uint32_t b = FS_PA;
-  A->fd_write(0x36, (uint16_t)((b < pa_on ? b : pa_on) << 8 | FS_ENV[i / FS_ENV_DIV]));
+  A->fd_write(0x36, (uint16_t)((b < pa_on ? b : pa_on) << 8 | ENV_AT(i)));
 #elif FS_ENV_DIV
   uint32_t b = FS_ENV[i / FS_ENV_DIV];
   A->fd_write(0x36, (uint16_t)((b < pa_on ? b : pa_on) << 8 | 0xD7u));
@@ -212,8 +225,12 @@ static void env_full(void) {
 }
 
 #ifdef FS_FAST
-static uint32_t fast_ok, key_t;
+static uint32_t fast_ok, key_t, fast_us10;
+#ifdef FS_LIVE
+#include "ssblive.h"
+#endif
 
+#ifndef FS_LIVE
 /* play() over the module's own bus. Before each write: inside the over's time still (past it the
    image has keyed down, and REG_36 is not to be touched). The image's clock is asked every 64
    writes, far inside timer 2's 1.4 s round, which also keeps its own over time and feeds the watchdog.
@@ -241,15 +258,23 @@ static uint32_t play_fast(uint32_t from, uint32_t to) {
   chores();
   return late;
 }
+#endif
 
 /* the fast bus, before the key-up: every envelope byte one the image's gate takes (its driver
    gains at or under D7's), and the chip taking fast writes right */
 static void fast_check(void) {
+#ifdef FS_LIVE
+  const uint32_t codes = sizeof SL_LADDER / sizeof *SL_LADDER;
+#define CODE_AT(k) SL_LADDER[k].code
+#else
+  const uint32_t codes = sizeof FS_ENV;
+#define CODE_AT(k) FS_ENV[k]
+#endif
   uint32_t i, t;
   char *p;
   fast_ok = 1;
-  for (i = 0; i < sizeof FS_ENV; i++)
-    if ((FS_ENV[i] & 0xC0u) != 0xC0u || (FS_ENV[i] & 0x38u) > 0x10u) fast_ok = 0;
+  for (i = 0; i < codes; i++)
+    if ((CODE_AT(i) & 0xC0u) != 0xC0u || (CODE_AT(i) & 0x38u) > 0x10u) fast_ok = 0;
   if (fast_ok) fast_ok = (uint32_t)bf_ok(A, FS_FAST);
   p = mm_put(ln, fast_ok ? "fms fast wait=" : "fms fast no wait=");
   p = mm_int(p, FS_FAST);
@@ -258,13 +283,17 @@ static void fast_check(void) {
     t = A->ticks();
     for (i = 0; i < 200u; i++) bf_write(0x38u, v, FS_FAST);
     p = mm_put(p, " us10=");
-    mm_int(p, (int32_t)((A->ticks() - t) * 5u));
+    fast_us10 = (A->ticks() - t) * 5u;
+    mm_int(p, (int32_t)fast_us10);
   }
   A->say_q(ln);
 }
 #endif
 
 static uint32_t play(uint32_t from, uint32_t to) {
+#ifdef FS_LIVE
+  return lv_play(from, to);
+#else
   uint32_t i, late = 0, acc = 0, base;
 #ifdef FS_FAST
   if (fast_ok) return play_fast(from, to);
@@ -290,6 +319,7 @@ static uint32_t play(uint32_t from, uint32_t to) {
   }
   t_next = A->ticks();
   return late;
+#endif
 }
 
 int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
@@ -354,6 +384,16 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #ifdef FS_FAST
   fast_check();
 #endif
+#ifdef FS_LIVE
+  if (!fast_ok || !lv_check(fast_us10)) {           /* no other way to send it: not keyed */
+    api->tune(FS_HZ, 1);
+#ifdef FS_CPU_MHZ
+    cpu_clk_restore(api);
+#endif
+    api->say("fms live no");
+    return -3;
+  }
+#endif
 
   pa_on = api->tx_pa_max();
   if (pa_on > FS_PA) pa_on = FS_PA;
@@ -375,12 +415,12 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     if (!wait_ticks(FS_LEAD_MS * 10u) && !cw_ssb() && !wait_ticks(3000u)) {
 #else
   if (!stopped && !cw_id()) {
-    fsk_start(FS_SEQ[0]);
+    fsk_start(SEQ_AT(0));
     env_set(0);
     if (!wait_ticks(FS_LEAD_MS * 10u)) {
 #endif
 #if FS_CW_SSB
-      api->fd_write(0x70, (uint16_t)(0x80u | FS_SEQ[0]));   /* slot 0's gain, as fsk_start sets it */
+      api->fd_write(0x70, (uint16_t)(0x80u | SEQ_AT(0)));   /* slot 0's gain, as fsk_start sets it */
 #endif
       p = mm_put(ln, "fms play t=");
       mm_int(p, (int32_t)((api->ticks() - t0) / 10u));
@@ -407,7 +447,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
       if (rc) stopped = 1;
     }
     if (!stopped) {
-      fsk_start(FS_SEQ[FS_SPLIT]);
+      fsk_start(SEQ_AT(FS_SPLIT));
       env_set(FS_SPLIT);
       if (!wait_ticks(FS_LEAD_MS * 10u)) late += play(FS_SPLIT, FS_N);
 #if !FS_CW_SSB
