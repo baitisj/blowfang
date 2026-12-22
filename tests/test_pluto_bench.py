@@ -489,22 +489,51 @@ def test_adv_chunks_are_id_cycles_id():
     assert len(got) == 2 * n_id + 3 * 4 * len(cyc)
 
 
-def test_adv_refuses_what_it_should():
+# test-only OKs for the adv gates: a CW marker's and a packets one on 2405 MHz at -30 or lower.
+# Jeff's real OKs carry dates and expire (mini-btpkt-a ran out 2026-12-19 and turned this test
+# red), so the test brings its own with a far date and leaves the real ones alone
+TEST_OK_MARKER = {
+    "hz": 2_405_000_000,
+    "until": "2099-12-31",
+    "gain_max": -30.0,
+    "why": "test only: a CW marker on 2405 MHz",
+}
+TEST_OK_PACKETS = dict(TEST_OK_MARKER, packets=True, why="test only: packets on 2405 MHz")
+
+
+def test_adv_refuses_what_it_should(monkeypatch):
+    import bench_jeff_ok as jo
+    monkeypatch.setitem(jo.OK, "test-adv-marker", TEST_OK_MARKER)
+    monkeypatch.setitem(jo.OK, "test-adv-packets", TEST_OK_PACKETS)
     for argv in (["adv", "--name", "HELLO"],
                  ["adv", "--seconds", "200"],
                  ["adv", "--channels", "12"],
                  ["adv", "--name", "AG7EW" + "X" * 20],
                  ["adv", "--gain", "-20"],
                  ["adv", "--hz", "2405000000"],        # 13 cm needs a job's OK
-                 ["--jeff-ok", "mini-bt2405-h", "adv",   # and the CW marker's OK is not one
+                 ["--jeff-ok", "test-adv-marker", "adv",   # and a CW marker's OK is not one
                   "--hz", "2405000000", "--gain", "-30"]):  # for packets
         with pytest.raises(SystemExit) as e:
             pl.main(argv)
         assert "refusing" in str(e.value)
+    # the marker's OK is refused for naming no packets, not for anything else
+    with pytest.raises(SystemExit) as e:
+        pl.main(["--jeff-ok", "test-adv-marker", "adv", "--hz", "2405000000", "--gain", "-30"])
+    assert "packets" in str(e.value)
     # under the packets OK the packet gate passes: what stops a too-loud send is the gain check
     with pytest.raises(SystemExit) as e:
-        pl.main(["--jeff-ok", "mini-btpkt-a", "adv", "--hz", "2405000000", "--gain", "-20"])
+        pl.main(["--jeff-ok", "test-adv-packets", "adv", "--hz", "2405000000", "--gain", "-20"])
     assert "packets" not in str(e.value) and "refusing" in str(e.value)
+    # and at the OK's own gain it goes out (the radio stubbed)
+    import contextlib
+    import k6_bench as kb
+    sent = []
+    monkeypatch.setattr(pl, "setup", lambda *a, **k: None)
+    monkeypatch.setattr(pl, "stream", lambda *a, **k: sent.append(1) or (1.0, 1.0))
+    monkeypatch.setattr(kb, "ptt_lock", contextlib.nullcontext)
+    pl.main(["--jeff-ok", "test-adv-packets", "adv", "--hz", "2405000000", "--gain", "-30",
+             "--seconds", "1", "--rf-off"])
+    assert sent
 
 
 def test_adv_invert_mirrors_only_the_packets():
