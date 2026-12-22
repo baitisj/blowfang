@@ -44,7 +44,9 @@
 #define ML_WIDE 3               /* data in bytes 4..61, no call sign in the packet */
 #define ML_WIDE_MAX 58
 #define ML_LEN 64
+#ifndef ML_HZ                    /* a module may give its own (pignus.c: the owner's, c/common/pigcfg.h) */
 #define ML_HZ 440850000u
+#endif
 #ifndef ML_CALL
 #define ML_CALL "AG7EW"
 #endif

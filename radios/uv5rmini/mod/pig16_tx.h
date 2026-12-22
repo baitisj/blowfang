@@ -67,13 +67,15 @@
 #define P16_SYM_TK (P16_N * 5u / 4u)    /* a symbol in 100 us ticks: n / 8000 s */
 #define P16_TONE_ON (0x8000u | (P16_TGAIN << 8))
 #define P16_REG07 ((P16_PL_DHZ * 206489u / 100000u) & 0x1FFFu)
-#ifndef P16_CW_N
+#ifndef P16_CW                          /* the ID's table; a module may give its own and its length */
+#ifndef P16_CW_N                        /* (pignus.c -D PIG_16FSK=1: the owner's call, c/common/pigcfg.h) */
 #define P16_CW_N 52                     /* AG7EW in Morse units, the first in bit 0, 1 = tone */
 #define P16_CW_WORDS {0x5771771Du, 0x0001DD11u}
 #endif
-#define P16_CW_TK (LINK_MCW_UNIT_MS * 10u)
 static const uint32_t P16_CW[] = P16_CW_WORDS;
 _Static_assert(sizeof(P16_CW) * 8 >= P16_CW_N, "Morse ID too short");
+#endif
+#define P16_CW_TK (LINK_MCW_UNIT_MS * 10u)
 
 enum { P16_IDLE, P16_CLEAR, P16_LEAD, P16_ID1, P16_PRE, P16_PKT, P16_GAP, P16_POST, P16_ID2, P16_TAIL, P16_END };
 

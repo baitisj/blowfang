@@ -76,6 +76,35 @@
 #ifndef NUS_NAME
 #define NUS_NAME "BLOWFANG PIG"         /* PigAlarm matches "Blowfang" (any case) or the NUS UUID */
 #endif
+#ifndef PIG_16FSK
+#define PIG_16FSK 0
+#endif
+/* The owner's settings (Jeff 2026-12-22, for the PigAlarm release: "Move to settings first"): with
+ * PIG_16FSK the call sign sent in Morse, the repeater's input (where the overs go, and where the
+ * link listens) and its PL come from the pigcfg_t block in this module's image, which the
+ * installer writes before it signs the module (c/common/pigcfg.h, modem/pigcfg.py). Unset, they
+ * are AG7EW, 440.850 MHz and 100.0 Hz as before. The start says them: "pig cfg call=AG7EW
+ * up=440850000 pl=1000 set=0". */
+#if PIG_16FSK
+#define PIGCFG_MORSE 1
+#if defined(ML_CALL) && !defined(PIGCFG_CALL)
+#define PIGCFG_CALL ML_CALL             /* tools/mini_mod.py build --callsign: the unset block's call */
+#endif
+#undef P16_CW_N                         /* (its table too: the Morse is made here, from the block) */
+#undef P16_CW_WORDS
+#if __has_include("pigcfg.h")
+#include "pigcfg.h"                     /* PigAlarm's checkout */
+#else
+#include "../../../c/common/pigcfg.h"
+#endif
+PIGCFG_BLOCK(pig_cfg_rom);
+static pigcfg_t pig_cfg = {"", PIGCFG_CALL, PIGCFG_UP_HZ, PIGCFG_DOWN_HZ, PIGCFG_PL_DHZ, 0};  /* (no magic: one block in the image) */
+static uint32_t pig_cw[5], pig_cw_n;    /* the call in Morse units (pig16_tx.h's P16_CW) */
+#define ML_HZ (pig_cfg.up_hz)
+#define P16_PL_DHZ ((uint32_t)pig_cfg.pl_dhz)
+#define P16_CW pig_cw
+#define P16_CW_N pig_cw_n
+#endif
 #include "bt_nus.h"
 #include "nusimg.c"
 #include "link.h"
@@ -378,6 +407,21 @@ static void pig_saver(uint32_t now) {
 
 int bt_app_start(const mm_api_t *api) {
   char t[48];
+#if PIG_16FSK
+  {
+    int set = pigcfg_load(&pig_cfg_rom, &pig_cfg);
+    pig_cw_n = pigcfg_morse(pig_cfg.call, pig_cw, 5);
+    if (!pig_cw_n) {                    /* (a call pigcfg_ok passed always fits; the default's then) */
+      static const char def[8] = PIGCFG_CALL;
+      pig_cw_n = pigcfg_morse(def, pig_cw, 5);
+    }
+    char c[56], *q = mm_put(mm_put(c, "pig cfg call="), pig_cfg.call);
+    q = mm_int(mm_put(q, " up="), (int32_t)pig_cfg.up_hz);
+    q = mm_int(mm_put(q, " pl="), (int32_t)pig_cfg.pl_dhz);
+    mm_int(mm_put(q, " set="), (int32_t)set);
+    say_fast(c);
+  }
+#endif
   link_arm(api, &pig_l);
   pig_heard_t = api->ms();                /* the watchdog runs from the start */
   pig_beat_due = api->ms() + PIG_BEAT_FIRST_MS;
