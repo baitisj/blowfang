@@ -157,9 +157,46 @@ Only pursue after Stage 1A + Stage 1B bench numbers are in hand:
 
 ---
 
-## 6. Stage 3 — RT-950 Pro (`radios/rt950/` & `c/common/ssb_polar.c`)
+## 6. Stage 2B — UV-5R Mini Live Microphone Input & Hardware FFT Acceleration
 
-Carry the validated clean-room MIT DSP blocks onto the RT-950 Pro live polar SSB path (`c/common/ssb_polar.c`, `DAC2` on `PA5` for PA bias envelope, `REG_40` `exp = 7` for direct carrier frequency modulation):
+Moving the UV-5R Mini from prerecorded clips (`fmssb_seq_alt.h`) to **live microphone Polar SSB** requires getting 8 kHz mic audio into RAM on the AC695N while keeping the BK4829 free (or using store-and-forward) and running Hilbert / APC-CESSB in real time.
+
+### 6.1 Simultaneous Full-Duplex Live Mic Paths (While BK4829 Transmits 70 cm SSB)
+
+1. **Bluetooth HFP Headset (`mod/hshost.c` / `mod/hssotto.c`, [uv5rmini-headset.md](uv5rmini-headset.md)) — Proven & Ready:**
+   - Any Classic HFP headset (such as the Wegear HS1 already verified on the Mini) streams `8 kHz` CVSD audio over eSCO straight into RAM while the BK4829 is completely free for 70 cm Polar SSB.
+   - *Next check:* Verify BT eSCO IRQ latency vs. `fmssb.c` SPI write pacing once Stage 1B (`BUS_HALF_US = 1u`, `~65–85 µs`/write) is in place.
+   - *Lighter alternative:* **BLE NUS ([ble.c](../radios/uv5rmini/mod/ble.c))** streaming PCM or pre-processed frames from a phone/PC with lower interrupt overhead than Classic eSCO.
+2. **Native AC695N 16-bit Audio Codec on `PC6` (`MIC_HW_IO`, `radios/uv5rmini/mod/miccodec.c`):**
+   - `micprobe.c` already showed `PC6` (feeding `JL_AUDIO`'s 16-bit audio ADC with up to `+28 dB` PGA, completely independent of the BK4829) sits on the K-plug mic line (`~924/1023` cable-out, railed cable-in).
+   - **Critical safety constraint:** `PC7` (JieLi's internal `MIC_BIAS` pin) is repurposed as the RF band switch on this PCB — always keep `mic_bias_inside = 0`, `mic_bias_keep = 0`, and never call `audio_mic_ldo_en`.
+   - *Two quick probes for Claude:*
+     1. Check whether the board gates external electret mic bias on `PB8` (`tx_audio` driven LOW at key-up in `radios/uv5rmini/fw/src/mini_rf.c:315`) or BK4829 `REG_30` bit 2.
+     2. Test a plain K-plug speaker-mic / electret capsule with external bias plugged into the K-plug jack — if `PC6` captures clean 16-bit `8 kHz` audio while keyed, that unlocks **zero-Bluetooth, full-duplex wired live Polar SSB** on the Mini.
+3. **On-Chip FM Receiver (`65–189 MHz`, `mod/fm_rx.h`) + External 2 m Wireless Mic:**
+   - Already proven running concurrently beside the BK4829 (`mod/surf.c -D SURF_FM=1`, [uv5rmini-characteristics.md](uv5rmini-characteristics.md)). A nearby micro-power 2 m FM transmitter (or bench Pluto on 2 m) can feed live `8 kHz` audio via the AC695N FM discriminator while the BK4829 simultaneously transmits 70 cm Polar SSB.
+
+### 6.2 Zero-Solder Store-and-Forward Internal Mic Capture (On-PCB FM Loopback Trick)
+
+- Because the BK4829 and AC695N sit millimeters apart on the same PCB, the Mini's **BK4829** can be keyed on a quiet frequency inside the AC695N FM receiver's `65–189 MHz` coverage (e.g., 2 m) with **PA bias = 0 and TX RF switches OFF** (`REG_36 = 0x0022`, chip leak ~`-94 dBm`) and **BK4829 mic ADC ON (`REG_30` bit 2 = 1)**.
+- Simultaneously tuning the **AC695N's on-chip FM receiver** (`mod/fm_rx.h`, `601.6 kS/s` discriminator, measured at `48 dB` tone/noise) to that exact frequency couples the un-amplified local FM carrier straight across the PCB into the FM discriminator — acting as a **high-SNR, zero-solder internal microphone ADC** without touching `PC6` or Bluetooth.
+- *Scope:* Because the Mini has only one BK4829, this is **store-and-forward** (capture speech -> encode Sotto or run APC-CESSB -> transmit 70 cm SSB), not simultaneous live TX.
+
+### 6.3 Ruled-Out Dead Ends (Do Not Re-Test)
+
+- **Direct baseband audio into AC695N FM RX:** Ruled out by `mini-fmhf-a` ([uv5rmini-fm-receiver.md](uv5rmini-fm-receiver.md)) — the FM ADC sits behind a `~2.143 MHz` IF chain with no baseband bypass.
+- **2.4 GHz BT RX ADC (`0x1CFCB4` DMA) as wired mic ADC:** Hardwired strictly to the internal 2.4 GHz RF downconverter baseband; no GPIO/mic mux exists.
+
+### 6.4 Hardware `JL_FFT` (`0x102000`, `mod/hw_fft.h`) as Live APC-CESSB Coprocessor
+
+- `JL_FFT` is a pure RAM-to-RAM DMA accelerator (`N >= 64` real/complex forward & inverse FFT), so it cannot act as an ADC.
+- However, once `8 kHz` mic samples reach RAM (from BT HFP, `PC6`, or FM loopback), **`hwfft_run()` can execute real-time 128-point overlap-add Hilbert + multi-iteration APC-CESSB** (`real FFT -> zero LSB & out-of-band bins -> complex IFFT -> soft-knee envelope clip & smooth -> repeat`) in hardware, leaving the `pi32v2` CPU free to pace `6–8 kHz` BK4829 SPI writes on Image 16.
+
+---
+
+## 7. Stage 3 — RT-950 Pro (`radios/rt950/` & `c/common/ssb_polar.c`)
+
+Carry the validated clean-room MIT DSP blocks onto the RT-950 Pro live polar SSB path (`c/common/ssb_polar.c`, `DAC2` on `PA5` for PA bias envelope, `REG_40` `exp = 7` for direct carrier frequency modulation, and idle BK4829 `REG_30 = 0x0306` -> `EARO` -> `PA2` live mic codec):
 
 1. **Online overlap-add APC-CESSB:** Implement a small fixed-block (e.g., 128-sample Hann OLA) clean-room alternating-projection CESSB stage in `c/common/ssb_polar.c` (using standard FFT/Hilbert projection, freshly written MIT) ahead of polar extraction to enforce band-limited envelope + high average talk power in real time.
 2. **Bench-calibrated inverse PA AM-AM LUT:** Measure the RT-950 Pro PA transfer curve (`DAC2` code vs. Pluto RF amplitude) on Blowfang's own bench and invert it into a monotonic lookup table.
