@@ -13,6 +13,7 @@
  * hal::pwm_audio). SPDX-License-Identifier: MIT */
 #include <stdint.h>
 #include "spk.h"
+#include "rcc_bits.h"
 
 #define RCC_APB2ENR 0x40021018u
 #define GPIOA_MODER 0x48000000u
@@ -101,6 +102,6 @@ void k6_spk_close(void) {
   wr(GPIOA_MODER, sv.moder);
   wr(GPIOA_OSPEEDR, sv.ospeed);
   wr(GPIOA_AFRH, sv.afrh);
-  wr(RCC_APB2ENR, sv.apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), sv.apb2, (1u << 11)));
   sv.on = 0;
 }

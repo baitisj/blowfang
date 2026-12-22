@@ -172,7 +172,7 @@ int k6_main(const k6_api_t *api) {
   if (room < 2 * NMAX + 4) return -8;
   wr(RCC_APB2ENR, apb2 | TIM1EN);
   if ((apb2 & TIM17EN) || (rd(TIM1 + T_CR1) & 1u)) {
-    wr(RCC_APB2ENR, apb2);
+    wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, TIM1EN | TIM17EN));
     return -7;
   }
   p = hexn(put(line, "voxcap start cr="), rd(ADC_CR), 8);
@@ -236,7 +236,7 @@ int k6_main(const k6_api_t *api) {
   wr(TIM17 + T_CR1, 0);
   wr(TIM17 + T_PSC, 0);
   wr(TIM17 + T_SR, 0);
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, TIM1EN | TIM17EN));
   api->say("voxcap done");
   return ret;
 }

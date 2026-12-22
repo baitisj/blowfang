@@ -43,7 +43,7 @@ int k6_main(const k6_api_t *api) {
   char line[64], *p;
   wr(RCC_APB2ENR, apb2 | 1u);
   cfgr1 = rd(SYSCFG_CFGR1);
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, 1u));
   t = t_calls(api);
   wr(FLASH_ACR, acr & 0x1Fu);              /* the same latency and PRFTBE, written again */
   rw = t_calls(api);

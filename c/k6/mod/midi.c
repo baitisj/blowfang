@@ -601,7 +601,7 @@ int k6_main(const k6_api_t *api) {
   wr(GPIOA_MODER, moder);
   wr(GPIOA_OSPEEDR, ospeed);
   wr(GPIOA_AFRH, afrh);
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, (1u << 11)));
   api->fd_write(0x47, r47);
 
   p = put(line, "midi done songs=");

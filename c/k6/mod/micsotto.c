@@ -596,7 +596,7 @@ int k6_main(const k6_api_t *api) {
   wr(SYSCFG_CFGR1, cfgr1);
   wr(FLASH_ACR, acr);
   wr(SRAM0 + 4u * V_TIM17, v38);
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, SYSCFGEN | TIM17EN));
 #if MS_SPI
   while (n < cap && slim_flush(e, sf + SLIM_BYTES * (n & 3u)))
     if ((++n & 3u) == 0) obs += ob_put(api, n - 4u, sf, 4u);

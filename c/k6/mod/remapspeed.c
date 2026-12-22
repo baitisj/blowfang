@@ -79,7 +79,7 @@ int k6_main(const k6_api_t *api) {
   wr(0xE000E100u, iser & (1u << 19));
   __asm volatile("cpsie i" ::: "memory");
   a2 = t_calls(api);
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, 1u));
   p = hex(put(line, "rsp m"), cur, 1);
   p = hex(put(p, "="), a, 4);
   p = hex(put(p, " m"), other, 1);

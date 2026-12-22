@@ -146,7 +146,7 @@ int k6_main(const k6_api_t *api) {
   after = td_avg(api, &c);
   wr(TIM17 + 0x00, 0);
   for (i = 3; i < 4; i--) wr(TIM17 + off[i], r17[i]);
-  wr(RCC_APB2ENR, apb2);
+  wr(RCC_APB2ENR, rcc_back(rd(RCC_APB2ENR), apb2, TIM17EN));
 
   p = put(dec(put(line, "pf s="), STAGE), " acr ");
   p = put(hex(p, acr0, 2), " "), p = put(hex(p, acr_h, 2), " "), p = hex(p, acr1, 2);
