@@ -1,12 +1,12 @@
 {
  "id": "mini-ssb-probe-1222",
- "status": "queued",
- "queued": "2026-12-22T14:47:29Z",
+ "status": "running",
+ "since": "2026-12-22T14:47:43Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "12e25e3a3813a8822853b1f2e66b48d89e82f1d5",
   "path": "jobs/mini-ssb-probe-1222"
  },
  "runner_commit": "dbcc5ce535c810a919d2ecc198448e76d201eb2a",
- "updated": "2026-12-22T14:47:29Z"
+ "updated": "2026-12-22T14:47:43Z"
 }
