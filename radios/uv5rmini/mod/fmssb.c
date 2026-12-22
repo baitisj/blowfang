@@ -24,6 +24,11 @@
  * modulator holds FS_CW_G (a FS_CW_NOTE_HZ note on the dial) and REG_36's bias keys it, the
  * amplifier off (CW_MUTE) between elements; FS_CW_PARK_MS into each gap the carrier parks at g 0
  * (89 Hz on the dial, under the passband), so the bias's slow fall is all a receiver hears.
+ * -D FS_FAST=W (image 12 on, --level 6, a clip with a driver-gain envelope): the
+ * clip's writes go over the module's own bus writer (mod/bus_fast.h, W passes a half bit), checked
+ * first ("fms fast wait=W us10=T", T tenths of a microsecond a write; "fms fast no": the image's
+ * writes instead), and are paced on timer 2's 21.3 us counts instead of the
+ * 100 us clock, so 6,000 and 8,000 writes a second fit.
  * Build: tools/mini_mod.py build ../mod/fmssb.c --level 4 -o fmssb.m5u
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
@@ -36,6 +41,15 @@
 #include "fmssb_seq.h"
 #endif
 
+#ifdef FS_FAST
+#include "bus_fast.h"
+#if !FS_ENV_DIV || !defined(FS_ENVG)
+#error "FS_FAST is for a clip with a driver-gain envelope (mini_fmssb.py --gains)"
+#endif
+#define T2_CNT (*(volatile uint32_t *)0x1E0604u)   /* the image's clock: 46,875 Hz, 16 bits, only read */
+#define STEP_T2 ((uint32_t)((46875ull * 65536ull) / FS_RATE))
+#endif
+
 #if MM_NEED_LEVEL < 4
 #error "build with --level 4 (the radio's own power limit and the battery)"
 #endif
@@ -44,6 +58,9 @@
 #endif
 #ifndef FS_PA
 #define FS_PA 1u
+#endif
+#ifndef FS_BUS_N
+#define FS_BUS_N 200u     /* writes timed for the "fms bus" line (fewer in the simulator) */
 #endif
 #ifndef FS_LEAD_MS
 #define FS_LEAD_MS 600u
@@ -194,8 +211,65 @@ static void env_full(void) {
 #endif
 }
 
+#ifdef FS_FAST
+static uint32_t fast_ok, key_t;
+
+/* play() over the module's own bus. Before each write: inside the over's time still (past it the
+   image has keyed down, and REG_36 is not to be touched). The image's clock is asked every 64
+   writes, far inside timer 2's 1.4 s round, which also keeps its own over time and feeds the watchdog.
+   The keys wait for the part's end: one look at them takes the image 0.54 ms, four slots. */
+static uint32_t play_fast(uint32_t from, uint32_t to) {
+  uint32_t i, late = 0, due = 0, frac = 0, now = 0, b = pa_on < FS_PA ? pa_on : FS_PA;
+  uint16_t last = (uint16_t)T2_CNT, c;
+  for (i = from; i < to; i++) {
+    uint32_t next = due;                 /* timer counts from the clip's start: this slot's, the next's */
+    frac += STEP_T2;
+    next += frac >> 16;
+    frac &= 0xFFFFu;
+    if ((i & 63u) == 63u && A->ticks() - key_t >= OVER_MS * 10u - 100u) break;
+    do {
+      c = (uint16_t)T2_CNT;
+      now += (uint16_t)(c - last);
+      last = c;
+    } while ((int32_t)(now - due) < 0);
+    due = next;
+    if ((int32_t)(now - next) >= 0) { late++; continue; }
+    if (i % FS_ENV_DIV == 0u) bf_write(0x36u, b << 8 | FS_ENV[i / FS_ENV_DIV], FS_FAST);
+    else bf_write(0x70u, 0x80u | FS_SEQ[i], FS_FAST);
+  }
+  t_next = A->ticks();
+  chores();
+  return late;
+}
+
+/* the fast bus, before the key-up: every envelope byte one the image's gate takes (its driver
+   gains at or under D7's), and the chip taking fast writes right */
+static void fast_check(void) {
+  uint32_t i, t;
+  char *p;
+  fast_ok = 1;
+  for (i = 0; i < sizeof FS_ENV; i++)
+    if ((FS_ENV[i] & 0xC0u) != 0xC0u || (FS_ENV[i] & 0x38u) > 0x10u) fast_ok = 0;
+  if (fast_ok) fast_ok = (uint32_t)bf_ok(A, FS_FAST);
+  p = mm_put(ln, fast_ok ? "fms fast wait=" : "fms fast no wait=");
+  p = mm_int(p, FS_FAST);
+  if (fast_ok) {
+    uint32_t v = A->fd_read(0x38);
+    t = A->ticks();
+    for (i = 0; i < 200u; i++) bf_write(0x38u, v, FS_FAST);
+    p = mm_put(p, " us10=");
+    mm_int(p, (int32_t)((A->ticks() - t) * 5u));
+  }
+  A->say_q(ln);
+}
+#endif
+
 static uint32_t play(uint32_t from, uint32_t to) {
-  uint32_t i, late = 0, acc = 0, base = A->ticks();
+  uint32_t i, late = 0, acc = 0, base;
+#ifdef FS_FAST
+  if (fast_ok) return play_fast(from, to);
+#endif
+  base = A->ticks();
   for (i = from; i < to; i++) {
     uint32_t due = base + (acc >> 16);
     acc += STEP_Q16;
@@ -266,9 +340,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   {
     /* what one REG_70 write costs at this clock (unkeyed: the register only, nothing sent) */
     uint32_t i, b0 = api->ticks();
-    for (i = 0; i < 200u; i++) api->fd_write(0x70, s70);
+    for (i = 0; i < FS_BUS_N; i++) api->fd_write(0x70, s70);
     p = mm_put(ln, "fms bus us=");
-    p = mm_int(p, (int32_t)((api->ticks() - b0) / 2u));
+    p = mm_int(p, (int32_t)((api->ticks() - b0) * 100u / FS_BUS_N));
     p = mm_put(p, " mhz=");
 #ifdef FS_CPU_MHZ
     mm_int(p, (int32_t)cpu_clk_mhz());
@@ -277,6 +351,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
 #endif
     api->say_q(ln);
   }
+#ifdef FS_FAST
+  fast_check();
+#endif
 
   pa_on = api->tx_pa_max();
   if (pa_on > FS_PA) pa_on = FS_PA;
@@ -287,6 +364,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   mm_hex(p, api->fd_read(0x40), 4);
   api->say_q(ln);
   t0 = t_next = api->ticks();
+#ifdef FS_FAST
+  key_t = t0;
+#endif
   if (rc) stopped = 1;
 #if FS_CW_SSB
   if (!stopped) {
@@ -316,6 +396,9 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     if (!stopped) {
       rc = api->tx_on(OVER_MS, FS_PA);
       t_next = api->ticks();
+#ifdef FS_FAST
+      key_t = t_next;
+#endif
       p = mm_put(ln, "fms rekey rc=");
       p = mm_int(p, rc);
       p = mm_put(p, " t=");

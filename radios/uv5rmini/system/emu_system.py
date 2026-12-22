@@ -758,6 +758,11 @@ def main():
                     "cable; UP (auto-lock 10 -> 15 s), MENU, DOWN (saver 10 -> 5 min), EXIT: its line says "
                     "saved, the preferences record is in the settings flash (slot 0's second sector) behind the "
                     "store's mark; needs --module-key and sets --short")
+    ap.add_argument("--busprobe", type=Path, help="mod/busprobe.c built --level 6 -D BP_MHZ=48u -D BP_N=8u -D BP_T=8u: the "
+                    "modules' own bus writer (mod/bus_fast.h) at every wait, each word read back right")
+    ap.add_argument("--ssb-fast", type=Path, help="mod/fmssb.c built with -D FS_FAST from the clip in --ssb-seq: two "
+                    "overs under the chip model's rules, and every write of the clip in its order")
+    ap.add_argument("--ssb-seq", type=Path, help="with --ssb-fast: the header the clip was built from")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
@@ -796,6 +801,8 @@ def main():
         ("--apps", o.apps),
         ("--arm", o.arm),
         ("--settings", o.settings),
+        ("--busprobe", o.busprobe),
+        ("--ssb-fast", o.ssb_fast),
     )
     if any(on for _, on in needs_key) and not o.module_key:
         names = [flag for flag, _ in needs_key]
@@ -822,7 +829,11 @@ def main():
         o.apps,
         o.arm,
         o.settings,
+        o.busprobe,
+        o.ssb_fast,
     ))
+    if bool(o.ssb_fast) != bool(o.ssb_seq):
+        ap.error("--ssb-fast and --ssb-seq go together")
     if o.apps and not o.modules:
         ap.error("--apps needs --modules (hello.m5u)")
     if o.nor_dirty and not o.apps:
@@ -919,7 +930,8 @@ def main():
                 continue
             m = re.search(r" ms=(\d+)", text)
             if m:                               # the image's clock against the timer's
-                late.append(clock.ms() - int(m.group(1)))
+                if not text.startswith("fms "):     # (mod/fmssb.c's is its own time from the key-up)
+                    late.append(clock.ms() - int(m.group(1)))
                 text = text.replace(m.group(0), " ms=*")
             m = re.search(r" bop=(\d+)", text)
             if m and int(m.group(1)):           # a register read as the image timed it: this clock's
@@ -1168,6 +1180,31 @@ def main():
         now["mod"] = 2
         script += load(mini_mod.sign(o.batt.read_bytes(), key, 570), "BFSY 15 mod run 0000023A",
                        f"batt raw={BATT_RAW} n8={BATT_RAW >> 2} mv={batt_mv(BATT_RAW)} min={BATT_RAW} max={BATT_RAW} n=16",
+                       "BFSY 15 mod end 00000000")
+        script += [(None, report(0xFF, 0), None)]
+    if o.busprobe:
+        # the modules' own bus writer: every wait from slow to none, each word right, and the
+        # frequency register as it was (the image's receive goes on)
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.busprobe.read_bytes(), key, 575), "BFSY 15 mod run 0000023F",
+                       re.compile(r"bp mhz=48 image us=\d+$"),
+                       *[re.compile(r"bp mhz=48 wait=%d us10=\d+ bad=0/8$" % w)
+                         for w in (120, 60, 30, 20, 12, 8, 4, 2, 1, 0)],
+                       "bp end",
+                       "BFSY 15 mod end 00000000")
+        script += [(None, report(0xFF, 0), None)]
+    if o.ssb_fast:
+        # SSB voice with its writes on the module's own bus (mod/fmssb.c -D FS_FAST): checked,
+        # two overs, none of the clip's writes late; the clip itself is compared after the run
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.ssb_fast.read_bytes(), key, 576), "BFSY 15 mod run 00000240",
+                       re.compile(r"fms start hz=440850000 "),
+                       re.compile(r"fms bus us=\d+ mhz=48$"),
+                       re.compile(r"fms fast wait=\d+ us10=\d+$"),
+                       re.compile(r"fms key rc=0 "),
+                       re.compile(r"fms play t=\d+$"),
+                       re.compile(r"fms rekey rc=0 t=\d+$"),
+                       re.compile(r"fms end rc=0 late=0 ms=\*$"),
                        "BFSY 15 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
     arm_seen = {}
@@ -1670,6 +1707,10 @@ def main():
             want_tunes = want_tunes + [START_HZ] * 2   # the helper's tune to the bench channel, the image's behind it
         if o.settings:
             want_tunes = want_tunes + [START_HZ]       # the image's tune behind the SETTINGS app
+        if o.busprobe:
+            want_tunes = want_tunes + [START_HZ]       # and behind the bus probe
+        if o.ssb_fast:
+            want_tunes = want_tunes + [START_HZ] * 5   # its two tunes, the receiver after each over, the image's
         if o.btsym:
             want_tunes = want_tunes + [START_HZ]       # and behind the call table's module
         if o.cal:
@@ -1716,7 +1757,7 @@ def main():
             if o.surf.read_bytes()[12] >= 2 and idle != 2 + mods:
                 bad.append("SURF built for image 5 did not hop: the chip's state went to idle inside its run")
         want_band = [1, 0] if o.short else [1, 0] + ([1, 0] if ran else []) + [1, 0]
-        if o.tx or o.link or o.sweep or o.ble_link or o.chat or tx_hang:
+        if o.tx or o.link or o.sweep or o.ble_link or o.chat or tx_hang or o.ssb_fast:
             # (keyed, the band pin is high as the stock firmware has it, and low again to
             # receive on 70 cm: the chip model checks it at every key-up and every receive)
             want_band = pins("C", 7)
@@ -1748,7 +1789,25 @@ def main():
         bad.append("PR0 was driven high outside a keyed stretch with the amplifier on")
     if len(pr0_up) != len(rf.pa_steps):
         bad.append(f"PR0 went high {len(pr0_up)} times for {len(rf.pa_steps)} stretches with the amplifier on")
-    if rf.overs and not (o.tx or o.link or o.sweep or o.ble_link or o.chat or tx_hang):
+    if o.ssb_fast:
+        # what the chip got of the clip: REG_70 (0x80 | gain) and, every FS_ENV_DIV-th write,
+        # REG_36 (bias << 8 | gains), in the header's order with nothing between
+        head = o.ssb_seq.read_text()
+
+        def nums(name):
+            return [int(v) for v in re.findall(r"\d+", head[head.index("{", head.index(name)):].split("}")[0])]
+
+        div = int(re.search(r"FS_ENV_DIV (\d+)", head).group(1))
+        env, clip = nums("FS_ENV["), nums("FS_SEQ[")
+        want = [(0x36, env[i // div]) if i % div == 0 else (0x70, 0x80 | g) for i, g in enumerate(clip)]
+        got = [(a, v & 0xFF) for a, v in rf.writes]
+        k = len(want) // 2                     # built with -D FS_SPLIT= half the clip
+        for part in (want[:k], want[k:]):
+            if not any(got[i:i + len(part)] == part for i in range(len(got) - len(part) + 1)):
+                bad.append(f"the SSB clip's {len(part)} writes did not reach the chip in their order")
+        print(f"   ssb: {len(want)} writes of the clip, {len(rf.overs)} overs, "
+              + ", ".join(f"pa {x['pa']} {x['ms']} ms" for x in rf.overs))
+    if rf.overs and not (o.tx or o.link or o.sweep or o.ble_link or o.chat or tx_hang or o.ssb_fast):
         bad.append(f"the chip was keyed {len(rf.overs)} times in a run with no transmit test")
     if mem.reg(T2_CON) != 0xC9 or mem.reg(T2_PRD) != 0xFFFF:
         bad.append(f"timer 2 is not counting the crystal over 512 through all 16 bits (CON {mem.reg(T2_CON):#x})")
