@@ -1,12 +1,40 @@
 {
  "id": "mini-ssb-probe-1222",
- "status": "running",
- "since": "2026-12-22T14:47:43Z",
+ "who": "mini-ssb",
+ "started": "2026-12-22T14:48:10Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.list",
+   "started": "2026-12-22T14:48:11Z",
+   "ended": "2026-12-22T14:48:11Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-22T14:48:11Z",
+   "ended": "2026-12-22T14:48:18Z",
+   "rc": 1,
+   "why": "no BLOWFANG system image answered on that cable"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-dbcc5ce535c8",
+ "head": "dbcc5ce535c810a919d2ecc198448e76d201eb2a",
+ "reason": "step 2 (mini.system): no BLOWFANG system image answered on that cable",
+ "ended": "2026-12-22T14:48:18Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "UNKNOWN",
+   "why": "no answer to BFID: off, in its update core, or not on a BLOWFANG system image"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "12e25e3a3813a8822853b1f2e66b48d89e82f1d5",
   "path": "jobs/mini-ssb-probe-1222"
  },
  "runner_commit": "dbcc5ce535c810a919d2ecc198448e76d201eb2a",
- "updated": "2026-12-22T14:47:43Z"
+ "updated": "2026-12-22T14:48:44Z"
 }

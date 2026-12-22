@@ -1,0 +1,16 @@
+[
+ {
+  "name": "mini-system.out",
+  "bytes": 54,
+  "sha256": "3228441b0358f64a7c37984f254b0bfd50d57375d35c2e7a7a5acd291c130cb7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-ssb-probe-1222/mini-system.out"
+ },
+ {
+  "name": "ports.json",
+  "bytes": 1856,
+  "sha256": "5a8b0d12b655b6e40903280c18793bbb07e750b32da7a8c4583297714bce19c8",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-ssb-probe-1222/ports.json"
+ }
+]
