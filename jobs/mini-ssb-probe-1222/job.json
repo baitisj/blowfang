@@ -1,0 +1,18 @@
+{
+ "id": "mini-ssb-probe-1222",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 4,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "serial.list"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
