@@ -700,6 +700,7 @@ jobs:
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 6 \
             -D FS_SEQ_ALT -D FS_SPLIT=300 -D FS_CW_SSB=1 -D FS_FAST=0u -D FS_BUS_N=20u -o "$RUNNER_TEMP/mods/ssbfast.m5u"
           rm radios/uv5rmini/mod/fmssb_seq_alt.h
+          python3 radios/uv5rmini/tools/mini_fmssb_model.py --selftest
           # the tone grid and the two-tone pairs (the SSB chain's test signals), scored on themselves
           python3 radios/uv5rmini/tools/mini_tonegrid.py wav "$RUNNER_TEMP/grid.wav"
           python3 radios/uv5rmini/tools/mini_tonegrid.py score "$RUNNER_TEMP/grid.wav" --t0 0 | grep -q "^2400   -18       2400"

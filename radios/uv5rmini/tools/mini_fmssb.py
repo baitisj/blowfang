@@ -21,7 +21,9 @@ Hz, under the receiver's 300-2800 Hz USB passband and outside the lower sideband
 bias mutes the pauses instead and the phase keeps tracking through them.
 
   mini_fmssb.py CAL.json OUT.h [--wav SPEECH.wav --start S --secs S] [--rate 2000] [--dial 600]
-                [--env BIAS.json --pa 128 --env-div 10]
+                [--env BIAS.json --pa 128 --env-div 10] [--gains MAP.json --env-hz 100 --deep]
+                [--apc [--apc-hz 85 --apc-iter 8 --apc-knee 0.55]] [--env-lead-ms 0.0]
+                [--preemph 0.0]
   mini_fmssb.py --selftest
 
 --env (image 11 on: REG_36 keyed): the speech's envelope as well, through the measured bias
@@ -32,7 +34,14 @@ with; 72 and under is the chip's leak, so a pause is a mute, MUTE_BIAS), one bia
 OUT.h then also has FS_ENV[] (one bias every FS_ENV_DIV writes), FS_ENV_DIV and FS_PA.
 --gains (image 12 on): the envelope by the fast driver gains at the held bias --pa instead (FS_ENVG:
 FS_ENV[] is then REG_36's low byte); --env-hz its low-pass, --deep the ladder down to C3. The best
-on the air (run mini-fmssb23): --rate 4000 --env-div 8 --env-hz 100 --deep, fmssb.c at 120 MHz.
+on the air so far (run mini-fmssb23): --rate 4000 --env-div 8 --env-hz 100 --deep, fmssb.c at 120 MHz.
+--apc: clean-room iterative Alternating-Projection Controlled-Envelope SSB (CESSB, W9GR-style
+envelope-bandlimit projection) before polar extraction so the analytic envelope naturally fits the
+slow REG_36 path, cutting opposite-sideband/adjacent splatter and PAPR with zero firmware change.
+--env-lead-ms: moves the envelope against the phase stream (> 0 earlier, < 0 later). On air the
+envelope arrives about 1.75 ms before the phase (REG_70's path is the slower one), so the value to
+send is about -1.75; tools/mini_fmssb_demod.py --skew measures it on a capture. --preemph: gentle raised-cosine high-frequency shelf
+above 1.3 kHz (dB) to counter measured on-air high-band rolloff.
 
 CAL.json: {"pos": [[g, Hz], ...]}, the carrier's offset for REG_70 = 0x80 | g (g 0..96) while
 the modulator holds its "one" side, Hz from the plain carrier. Without --wav it writes a test
@@ -62,6 +71,74 @@ def gain_table(cal):
 
 def _wrap_pi(a):
     return (a + np.pi) % (2 * np.pi) - np.pi
+
+
+def preemph_shelf(x, fs, boost_db, corner_hz=1300.0):
+    """zero-phase raised-cosine high-frequency shelf: 0 dB below 0.75*corner_hz, +boost_db above
+    1.5*corner_hz, to compensate measured on-air HF rolloff without adding group delay"""
+    x = np.asarray(x, float)
+    if not boost_db or len(x) == 0:
+        return x
+    n = 1 << int(np.ceil(np.log2(len(x) + 512)))
+    fr = np.fft.rfftfreq(n, 1.0 / float(fs))
+    f0, f1 = corner_hz * 0.75, corner_hz * 1.5
+    u = np.clip((fr - f0) / max(f1 - f0, 1.0), 0.0, 1.0)
+    gain = 10.0 ** (float(boost_db) * 0.5 * (1.0 - np.cos(np.pi * u)) / 20.0)
+    return np.fft.irfft(np.fft.rfft(x, n) * gain, n)[:len(x)]
+
+
+def apc_cessb(x, fs, env_hz=85.0, n_iter=8, knee=0.55, lo=300.0, hi=2700.0):
+    """clean-room iterative Alternating-Projection Controlled-Envelope SSB (CESSB): repeatedly
+    smooths (and optionally soft-knee compresses) the complex analytic envelope to <= env_hz, then
+    projects back onto the [lo..hi] Hz USB passband. Returns real speech whose analytic envelope
+    naturally fits a band-limited PA envelope path with far lower opposite-sideband splatter."""
+    from scipy.signal import butter, sosfiltfilt
+    x = np.asarray(x, float)
+    if len(x) == 0 or n_iter <= 0:
+        return x
+    n = 1 << int(np.ceil(np.log2(len(x) + 1024)))
+    fr = np.fft.fftfreq(n, 1.0 / float(fs))
+    edge = 50.0
+    mask = np.zeros(n, float)
+    mask[(fr >= lo) & (fr <= hi)] = 1.0
+    t_lo = (fr >= lo - edge) & (fr < lo)
+    t_hi = (fr > hi) & (fr <= hi + edge)
+    mask[t_lo] = 0.5 * (1.0 - np.cos(np.pi * (fr[t_lo] - (lo - edge)) / edge))
+    mask[t_hi] = 0.5 * (1.0 + np.cos(np.pi * (fr[t_hi] - hi) / edge))
+
+    z = np.fft.ifft(np.fft.fft(x, n) * (2.0 * mask))[:len(x)]
+    sos_lp = butter(2, float(env_hz), "lowpass", fs=float(fs), output="sos")
+    for _ in range(int(n_iter)):
+        mag = np.abs(z)
+        peak = float(np.max(mag))
+        if peak <= 1e-12:
+            break
+        if 0.0 < knee < 1.0:
+            active = mag > 0.05 * peak
+            ref = float(np.percentile(mag[active], 99.5)) if active.any() else peak
+            kn = float(knee) * ref
+            span = max(ref - kn, 1e-12)
+            mc = np.where(mag <= kn, mag, kn + span * np.tanh((mag - kn) / span))
+        else:
+            mc = mag
+        m_sm = np.maximum(sosfiltfilt(sos_lp, mc), 0.0)
+        z = z * (m_sm / (mag + 1e-12))
+        z = np.fft.ifft(np.fft.fft(z, n) * mask)[:len(x)]
+    return z.real
+
+
+def shift_slots(arr, lead_slots):
+    """shift a slot-rate array ahead by lead_slots (>0: earlier, <0: later), edge-clamped"""
+    arr = np.asarray(arr)
+    k = int(lead_slots)
+    if k == 0 or len(arr) == 0:
+        return arr
+    if abs(k) >= len(arr):
+        return np.repeat(arr[-1:] if k > 0 else arr[:1], len(arr))
+    if k > 0:
+        return np.r_[arr[k:], np.repeat(arr[-1:], k)]
+    k = -k
+    return np.r_[np.repeat(arr[:1], k), arr[:-k]]
 
 
 def analytic_speech(x, fs, rate, up=4, env_hz=50.0):
@@ -227,31 +304,45 @@ def write_h(path, seq, rate, dial, text, env=None, div=0, pa=0):
             f.write("};\n")
 
 
-def _sim_usb(seq, rate, dial, gt, ht, bias=None, bcal=None, pa=128, env_div=0, fs=8000):
-    """playback model matching mod/fmssb.c + 80 Hz PACTL RC filter, demodulated as USB (300..2800 Hz)"""
+def _sim_usb(seq, rate, dial, gt, ht, bias=None, bcal=None, pa=128, env_div=0, fs=8000,
+             gmap=None, env_lag_ms=0.0):
+    """playback model matching mod/fmssb.c (bias RC or driver-gain ladder + optional lag), USB demod"""
     from scipy.signal import butter, sosfiltfilt
     up = fs // rate
     n_slots = len(seq)
     n_samp = n_slots * up
     amp = np.ones(n_samp, float)
-    if bias is not None and bcal is not None and env_div:
-        pts = sorted((int(b), float(d)) for b, d in bcal["level_db"])
-        ab = np.array([q[0] for q in pts], float)
-        ad = np.array([q[1] for q in pts], float)
-        ad -= np.interp(float(pa), ab, ad)
-        b_raw = np.empty(n_samp, float)
-        cur_b = int(bias[0])
-        for i in range(n_slots):
-            if i % env_div == 0:
-                cur_b = int(bias[i // env_div])
-            b_raw[i * up:(i + 1) * up] = cur_b
-        alpha = 1.0 - np.exp(-2.0 * np.pi * float(bcal.get("bw_hz", 80.0)) / fs)
-        b_rc = np.empty(n_samp, float)
-        v = b_raw[0]
-        for k in range(n_samp):
-            v += alpha * (b_raw[k] - v)
-            b_rc[k] = v
-        amp = 10.0 ** (np.interp(b_rc, ab, ad) / 20.0)
+    if bias is not None and env_div:
+        if gmap is not None:
+            row = gmap["level_db"][str(pa)]
+            cmap = {int(c, 16): v for c, v in zip(gmap["codes"], row) if v is not None}
+            top = max(v for c, v in cmap.items() if c not in GAINS_SKIP)
+            cur_c = int(bias[0]) & 0xFF
+            for i in range(n_slots):
+                if i % env_div == 0:
+                    cur_c = int(bias[i // env_div]) & 0xFF
+                amp[i * up:(i + 1) * up] = 10.0 ** ((cmap[cur_c] - top) / 20.0)
+        elif bcal is not None:
+            pts = sorted((int(b), float(d)) for b, d in bcal["level_db"])
+            ab = np.array([q[0] for q in pts], float)
+            ad = np.array([q[1] for q in pts], float)
+            ad -= np.interp(float(pa), ab, ad)
+            b_raw = np.empty(n_samp, float)
+            cur_b = int(bias[0])
+            for i in range(n_slots):
+                if i % env_div == 0:
+                    cur_b = int(bias[i // env_div])
+                b_raw[i * up:(i + 1) * up] = cur_b
+            alpha = 1.0 - np.exp(-2.0 * np.pi * float(bcal.get("bw_hz", 80.0)) / fs)
+            b_rc = np.empty(n_samp, float)
+            v = b_raw[0]
+            for k in range(n_samp):
+                v += alpha * (b_raw[k] - v)
+                b_rc[k] = v
+            amp = 10.0 ** (np.interp(b_rc, ab, ad) / 20.0)
+        d = int(round(env_lag_ms * 1e-3 * fs))
+        if d:
+            amp = shift_slots(amp, -d)
 
     iq = np.empty(n_samp, complex)
     ph = 0.0
@@ -297,12 +388,14 @@ def _spec_corr(a, b, fs=8000):
 
 
 def selftest():
-    """verify closed-loop phase tracking on tone, two-tone, voiced speech, pauses, and sweep"""
+    """verify closed-loop phase tracking, APC-CESSB, envelope lead alignment, preemph, and sweep"""
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "data", "fskhold_cal.json")) as f:
         gt, ht = gain_table(json.load(f))
     with open(os.path.join(here, "data", "bias_cal.json")) as f:
         bcal = json.load(f)
+    with open(os.path.join(here, "data", "pagain_map.json")) as f:
+        gmap = json.load(f)
     fs, rate, dial = 8000, 2000, 600
 
     # 1. Pure 1000 Hz tone: frequency accuracy and USB/LSB suppression
@@ -363,13 +456,63 @@ def selftest():
     ph_s = np.r_[0.0, np.cumsum(2.0 * np.pi * hz_s / rate)]
     seq_s = track_phase(ph_s, np.zeros(len(hz_s), bool), rate, dial, gt, ht)
     got_s = np.interp(seq_s.astype(float), gt, ht) - dial
-    # 10 ms moving mean tracks the continuous glide within 5 Hz rms
     n10 = len(hz_s) // 20
     rms_10ms = float(np.sqrt(np.mean((got_s[:n10 * 20].reshape(n10, 20).mean(1) -
                                       hz_s[:n10 * 20].reshape(n10, 20).mean(1)) ** 2)))
     assert rms_10ms < 5.0, rms_10ms
-    print("mini_fmssb selftest ok (tone=%.1f Hz sup=%.1f dB, voice corr=%.3f sup=%.1f dB, sweep=%.2f Hz rms)" % (
-        peak1, sup1, sc3, sup3, rms_10ms))
+
+    # 5. Clean-room APC-CESSB on voiced speech through the driver-gain ladder (4 kHz, pa=120 --deep):
+    # raises opposite-sideband suppression sharply while keeping formant structure intact.
+    def run_gains(sig, r=4000, d=8, ehz=100.0, lead_ms=0.0, lag_ms=0.0):
+        ph_g, sil_g, env_g = analytic_speech(sig, fs, r, env_hz=ehz)
+        ls = int(round(lead_ms * 1e-3 * r))
+        if ls:
+            env_g = shift_slots(env_g, ls)
+            sil_g = shift_slots(sil_g, ls)
+        seq_g = track_phase(ph_g, np.zeros_like(sil_g), r, dial, gt, ht, env_div=d)
+        nb = (len(seq_g) + d - 1) // d
+        pd = nb * d - len(seq_g)
+        eg = np.r_[env_g, np.repeat(env_g[-1:], pd)].reshape(nb, d).mean(1)
+        sg = np.r_[sil_g, np.repeat(sil_g[-1:], pd)].reshape(nb, d).mean(1) > 0.5
+        cg = to_gains(eg, sg, gmap, 120, deep=True)
+        return _sim_usb(seq_g, r, dial, gt, ht, bias=cg, pa=120, env_div=d,
+                        fs=max(fs, r * 2), gmap=gmap, env_lag_ms=lag_ms)
+
+    y_raw, sup_raw = run_gains(x3)
+    x3_apc = apc_cessb(x3, fs, env_hz=85.0, n_iter=8, knee=0.55)
+    y_apc, sup_apc = run_gains(x3_apc)
+    assert sup_apc > sup_raw + 6.0 and sup_apc > 28.0, (sup_raw, sup_apc)
+    sc_apc_ref = _spec_corr(y_apc, x3_apc, fs=fs)
+    sc_apc = _spec_corr(y_apc, x3, fs=fs)
+    assert sc_apc_ref > 0.95 and sc_apc > 0.60, (sc_apc_ref, sc_apc)
+
+    # 6. Envelope lead alignment (--env-lead-ms): cancels the radio's 1.75 ms early envelope on a
+    # 700 + 900 Hz two-tone pair (200 Hz envelope beat, 4 kHz / div 4 / 300 Hz envelope).
+    x_pair = np.sin(2.0 * np.pi * 700.0 * t) + np.sin(2.0 * np.pi * 900.0 * t)
+    yp0, _ = run_gains(x_pair, r=4000, d=4, ehz=300.0, lead_ms=0.0, lag_ms=-1.75)
+    yp1, _ = run_gains(x_pair, r=4000, d=4, ehz=300.0, lead_ms=-1.75, lag_ms=-1.75)
+
+    def pair_purity(y):
+        seg = y[int(0.1 * fs):int(0.9 * fs)]
+        p = np.abs(np.fft.rfft(seg * np.hanning(len(seg)))) ** 2
+        fr = np.fft.rfftfreq(len(seg), 1.0 / fs)
+        band = (fr >= 300.0) & (fr <= 2800.0)
+        both = (np.abs(fr - 700.0) <= 25.0) | (np.abs(fr - 900.0) <= 25.0)
+        return float(10.0 * np.log10((p[both].sum() + 1e-30) / (p[band & ~both].sum() + 1e-30)))
+
+    pur0, pur1 = pair_purity(yp0), pair_purity(yp1)
+    assert pur1 > pur0 + 5.0 and pur1 > 14.0, (pur0, pur1)
+
+    # 7. Pre-emphasis shelf: flat at 600 Hz, +2.0 dB at 2200 Hz
+    x_lo = np.sin(2.0 * np.pi * 600.0 * t)
+    x_hi = np.sin(2.0 * np.pi * 2200.0 * t)
+    g_lo = 20.0 * np.log10(np.std(preemph_shelf(x_lo, fs, 2.0)[400:-400]) / np.std(x_lo[400:-400]))
+    g_hi = 20.0 * np.log10(np.std(preemph_shelf(x_hi, fs, 2.0)[400:-400]) / np.std(x_hi[400:-400]))
+    assert abs(g_lo) < 0.05 and abs(g_hi - 2.0) < 0.1, (g_lo, g_hi)
+
+    print("mini_fmssb selftest ok (tone=%.1f Hz sup=%.1f dB, voice corr=%.3f sup=%.1f dB, "
+          "apc sup=%.1f->%.1f dB, lead purity=%.1f->%.1f dB, sweep=%.2f Hz rms)" % (
+              peak1, sup1, sc3, sup3, sup_raw, sup_apc, pur0, pur1, rms_10ms))
     return 0
 
 
@@ -390,6 +533,12 @@ def main(argv=None):
     ap.add_argument("--env-hz", type=float, default=50.0, help="the envelope's low-pass (with --gains 100 at most: faster, "
                     "a code every millisecond, the gain codes do not settle, run mini-fmssb17; the bias follows ~80 Hz)")
     ap.add_argument("--deep", action="store_true", help="with --gains: the ladder down to C3 (-36 dB), no separate mute")
+    ap.add_argument("--apc", action="store_true", help="run iterative APC-CESSB before polar extraction (matches --apc-hz)")
+    ap.add_argument("--apc-hz", type=float, default=0.0, help="APC envelope low-pass Hz (0: match --env-hz)")
+    ap.add_argument("--apc-iter", type=int, default=8, help="APC alternating-projection iterations (default 8)")
+    ap.add_argument("--apc-knee", type=float, default=0.55, help="APC soft-knee fraction (1.0: smooth only, no compression)")
+    ap.add_argument("--env-lead-ms", type=float, default=0.0, help="move the envelope ahead of the phase, ms (< 0: later; the radio wants about -1.75)")
+    ap.add_argument("--preemph", type=float, default=0.0, help="zero-phase HF shelf boost above 1.3 kHz (dB)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
@@ -406,6 +555,11 @@ def main(argv=None):
         if x.ndim > 1:
             x = x[:, 0]
         x = x[int(a.start * fs):int((a.start + a.secs) * fs)]
+        if a.preemph:
+            x = preemph_shelf(x, fs, a.preemph)
+        if a.apc:
+            apc_hz = a.apc_hz if a.apc_hz > 0.0 else a.env_hz
+            x = apc_cessb(x, fs, env_hz=apc_hz, n_iter=a.apc_iter, knee=a.apc_knee)
         ph, sil, env = analytic_speech(x, fs, a.rate, env_hz=a.env_hz)
         text = "speech " + os.path.basename(a.wav)
     else:
@@ -426,12 +580,15 @@ def main(argv=None):
         if not 0 < a.pa <= bcal["pa_max"]:
             ap.error("--pa must be 1..%d (the stock low power's bias)" % bcal["pa_max"])
         div = a.env_div
+        lead_slots = int(round(a.env_lead_ms * 1e-3 * a.rate))
+        env_s = shift_slots(env, lead_slots) if lead_slots else env
+        sil_s = shift_slots(sil, lead_slots) if lead_slots else sil
         # each envelope write stands for its DIV writes: the envelope's mean over them, muted
         # only if most of them are pauses
         n = (len(seq) + div - 1) // div
         pad = n * div - len(seq)
-        e = np.r_[env, np.repeat(env[-1:], pad)].reshape(n, div).mean(1)
-        sl = np.r_[sil, np.repeat(sil[-1:], pad)].reshape(n, div).mean(1) > 0.5
+        e = np.r_[env_s, np.repeat(env_s[-1:], pad)].reshape(n, div).mean(1)
+        sl = np.r_[sil_s, np.repeat(sil_s[-1:], pad)].reshape(n, div).mean(1) > 0.5
         if a.gains:
             with open(a.gains) as f:
                 gmap = json.load(f)
@@ -440,8 +597,9 @@ def main(argv=None):
             bias = to_gains(e, sl, gmap, a.pa, a.deep)
         else:
             bias = to_bias(e, sl, bcal, a.pa)
-        print("envelope: %d values (1 every %d writes), %d..%d, %.0f%% muted" % (
-            len(bias), div, bias.min(), bias.max(), 100.0 * np.mean((bias & 0xFF == (GAINS_DEEP if a.deep else GAINS_MUTE)) if a.gains else (bias == MUTE_BIAS))))
+        print("envelope: %d values (1 every %d writes%s), %d..%d, %.0f%% muted" % (
+            len(bias), div, (", lead %+.2f ms" % a.env_lead_ms) if lead_slots else "",
+            bias.min(), bias.max(), 100.0 * np.mean((bias & 0xFF == (GAINS_DEEP if a.deep else GAINS_MUTE)) if a.gains else (bias == MUTE_BIAS))))
     write_h(a.out, seq, a.rate, a.dial, text, bias, a.env_div, a.pa)
     got = np.interp(seq.astype(float), gt, ht) - a.dial
     want = np.diff(ph) * a.rate / (2.0 * np.pi)
