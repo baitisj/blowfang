@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Mini firmware images for tests: read a .ufw, put our app into it, and lay out the 1 MB flash.
 
+    python3 mini_image.py v004-base STOCK.ufw PATCH.json N39.ufw OUT.ufw
     python3 mini_image.py info FILE.ufw
     python3 mini_image.py build BASE.ufw CORE.bin OUT.ufw OUT.flash [--system SYSTEM.bin]
     python3 mini_image.py system OUT.bin [--bad-crc]
@@ -43,6 +44,7 @@ The layout follows fw/tools/make_app_ufw.py (GPL-3, the vendored Mini firmware's
 """
 import argparse
 import hashlib
+import json
 import os
 import struct
 import sys
@@ -251,6 +253,32 @@ def base_app(base):
     return bytes(plain[APP_DATA:APP_DATA + ents[1].len])
 
 
+def v004_base(stock, patch_data, donor):
+    """Use only the N39 application. Keep the reference's OTA, directories and resources."""
+    def require(data, digest, name):
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"{name}: SHA-256 mismatch")
+
+    require(stock, "02419efb44081227faeccf1525bca0e6b0340c9d988ab80b2141c2ee48a7f74e",
+            "V0.04 stock")
+    require(patch_data, "55de01669b514a17eeee4062024ca5a5dccc8fc625e892b671298fa7e9c3fefe",
+            "MM9PDY V0.04 1.0.0 patch")
+    require(donor, "3de41f7a594b1bf2f16f2228809e387bcb3042cb0b9c0e5731f85402835db5fa",
+            "N39 donor")
+    patch = json.loads(patch_data)
+    ref = bytearray(stock[:patch["truncate"]]) + bytes.fromhex(patch["append"])
+    for edit in patch["edits"]:
+        start, data = edit["offset"], bytes.fromhex(edit["hex"])
+        ref[start:start + len(data)] = data
+    require(ref, "9b6aa8a777c0c64540592db3b059ab67befbe73182b4277a5c173487dcb4c890",
+            "V0.04 reference")
+    u, raw, plain, entries = _open(ref)
+    base, _, _ = _pack(u, raw, plain, entries, base_app(donor))
+    require(base, "7e0c18d269b03c119c00a803f7ee8135e103e8a7ebd23176d8c0f6dbda7e29e8",
+            "repacked V0.04 N39")
+    return base
+
+
 def selftest(base):
     """The packer must rebuild the base image, byte for byte, from the base's own app.bin."""
     u, raw, plain, ents = _open(base)
@@ -452,6 +480,11 @@ def check_trial(base, image):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    v = sub.add_parser("v004-base", help="prepare an NRFB V0.04 HW V1.7 trial base")
+    v.add_argument("stock")
+    v.add_argument("patch")
+    v.add_argument("donor")
+    v.add_argument("out")
     i = sub.add_parser("info")
     i.add_argument("ufw")
     b = sub.add_parser("build")
@@ -489,6 +522,16 @@ def main():
     ct.add_argument("base")
     ct.add_argument("image")
     a = ap.parse_args()
+    if a.cmd == "v004-base":
+        try:
+            with open(a.stock, "rb") as stock, open(a.patch, "rb") as patch, open(a.donor, "rb") as donor:
+                base = v004_base(stock.read(), patch.read(), donor.read())
+            with open(a.out, "xb") as out:
+                out.write(base)
+        except (ValueError, OSError) as e:
+            print(f"Cannot create V0.04 base: {e}", file=sys.stderr)
+            return 1
+        return 0
     if a.cmd == "check-trial":
         ok, text = check_trial(open(a.base, "rb").read(), open(a.image, "rb").read())
         print(("trial image: " if ok else "NOT a trial image of this base: ") + text)
