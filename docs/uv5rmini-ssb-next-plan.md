@@ -1,6 +1,6 @@
 # UV-5R Mini SSB: Clean-Room Next-Stage Plan & Bench Matrix
 
-**Status:** Stage 1 host tooling is implemented on branch `feat/mini-ssb-apc-lead` and ready for zero-flash bench testing on Image 12–15. Stage 2 (Image 16 firmware) and Stage 3 (RT-950 Pro) are sequenced behind Stage 1 bench results.
+**Status:** Stage 1A host tooling is implemented on branch `feat/mini-ssb-apc-lead` and ready for zero-flash bench testing on Image 12–15 (`Runs A–D`). **Stage 1B (`BUS_HALF_US` `3u -> 1u`, Image 16)** is the immediate next step in this plan (`Runs E–F`) to double the SPI write rate to `6–8 kHz`. Stage 2 (optional `REG_40` TX / dynamic DPD) and Stage 3 (RT-950 Pro) follow behind Stage 1A/1B bench results.
 
 ---
 
@@ -27,11 +27,11 @@ Comparing `mini-on-air-best.flac` against the host receiver model (`radios/uv5rm
 2. **`-1.9` to `-2.7 dB` HF rolloff (`1100–2700 Hz`) on air.** Band-by-band `AIR - SIM` spectrum deltas measure `-2.12 dB` (`1100–1500 Hz`), `-1.87 dB` (`1500–1900 Hz`), `-2.74 dB` (`1900–2300 Hz`), and `-1.21 dB` (`2300–2700 Hz`), softening consonants relative to the model.
 3. **Opposite-sideband and adjacent-channel regrowth (`~22.7 dB` USB/LSB, `~25.2 dB` upper-adjacent `2.8–6 kHz`).** Low-pass filtering the polar envelope `|a(t)|` at `100 Hz` after extracting instantaneous frequency breaks the Hilbert pair `(a_I, a_Q)` and regrows LSB and out-of-band energy.
 4. **Coarse bottom rungs of `pagain_map.json` at `pa = 120`.** Steps are `0.2–2.6 dB` down to `-12.1 dB`, then jump sharply: `C8 (-12.1 dB) -> C5 (-17.8 dB) -> C4 (-25.1 dB) -> C3 (-35.0 dB)`.
-5. **SPI bus ceiling (`BUS_HALF_US = 3u` in `radios/uv5rmini/system/rf.c:84`).** At 120 MHz, each register write takes `205–226 µs` (`~4.5–5 kHz` max), so `FS_ENVG` must steal phase slots (`--env-div 8` or `4`).
+5. **SPI bus ceiling (`BUS_HALF_US = 3u` in `radios/uv5rmini/system/rf.c:84`).** At 120 MHz, each register write takes `205–226 µs` (`~4.5–5 kHz` max), capping `fmssb.c` at `4,000` writes/s and forcing `FS_ENVG` to steal phase slots (`--env-div 8` or `4`).
 
 ---
 
-## 3. Stage 1 — Zero-Flash Host DSP Improvements (Ready Now on Image 12–15)
+## 3. Stage 1A — Zero-Flash Host DSP Improvements (Ready Now on Image 12–15)
 
 Implemented on this branch in `radios/uv5rmini/tools/mini_fmssb.py` and `radios/uv5rmini/tools/mini_fmssb_model.py` with no firmware flash required:
 
@@ -108,27 +108,56 @@ Goal: measure on-air opposite-sideband suppression, upper-adjacent splatter, PAP
 
 #### Run D (Optional Zero-Flash Probe) — 2D `(bias, driver-gain)` Bottom Rungs
 
-Before flashing new firmware, inspect whether stepping `REG_36` bias slightly below `pa = 120` only on the quietest codes (`C8 -> C3`, `-12` to `-35 dB`) can fill the `5–10 dB` gaps in `pagain_map.json` without exciting the `~80 Hz` bias settling lag seen in Image 11. This can be probed offline from existing `pagain_map.json` + `bias_cal.json` data and a short `gainprobe.c` sweep if warranted.
+Before flashing Image 16, inspect whether stepping `REG_36` bias slightly below `pa = 120` only on the quietest codes (`C8 -> C3`, `-12` to `-35 dB`) can fill the `5–10 dB` gaps in `pagain_map.json` without exciting the `~80 Hz` bias settling lag seen in Image 11. This can be probed offline from existing `pagain_map.json` + `bias_cal.json` data and a short `gainprobe.c` sweep if warranted.
 
 ---
 
-## 4. Stage 2 — Image 16 Firmware PR (Requires Flash Approval)
+## 4. Stage 1B (Immediate Next Step) — Faster BK4829 SPI (`BUS_HALF_US` `3u -> 1u`, Image 16)
 
-Once Stage 1 bench results confirm the host DSP behavior, open a focused Image 16 firmware PR addressing the SPI write-rate bottleneck:
+Immediately after Stage 1A (`Runs A–C`), drop `BUS_HALF_US` from `3u` to `1u` in a focused Image 16 firmware PR (requires flash approval) to remove the `4,000` writes/s ceiling and unlock `6,000–8,000` writes/s SSB on air.
 
-1. **Faster BK4829 SPI (`BUS_HALF_US` `3u -> 1u` in `radios/uv5rmini/system/rf.c:84`):**
-   - `rf_init()` already times `bus_wait` against the hardware timer and verifies the chip ID + register readback via `bus_good()`, falling back to `BUS_SLOW` if anything fails.
-   - Dropping `BUS_HALF_US` from `3u` to `1u` matches the BK4819/BK4829 `1 µs` half-bit timing used on other radios in this repo, cutting a register write at 120 MHz from `~205–226 µs` down to `~50–70 µs` (`14–18 kHz` bus rate).
-   - That unlocks **`6–8 kHz` simultaneous `REG_70` + `REG_36` updates** without stealing phase slots (`8k/d16` APC-CESSB simulates **`+36.4 dB` USB/LSB** and **`+34.7 dB` upper-adjacent**).
-   - Verify first in `emu_system.py` / `txtest.c` and on-bench `rf_init` bus-timing readout before running voice clips.
-2. **Optional `REG_40` live frequency modulation while keyed:**
-   - Exposing `REG_40` writes during TX (as outlined in `docs/bk-ssb-test-plan.md`) provides finer frequency steps and wider swing than `REG_70` tone gain without PLL recalibration, eliminating residual frequency-quantization noise on low-level speech.
-3. **Optional dynamic envelope DPD:**
+### 4.1 Exact Firmware Change & Built-In Safety Net
+
+- **Target file:** `radios/uv5rmini/system/rf.c:84` — change `#define BUS_HALF_US 3u` to `#define BUS_HALF_US 1u` (keeping `#define BUS_FAST_MIN 2u` at line 85).
+- **Existing hardware guard (`bus_speed()` + `bus_good()`, `rf.c:295-325`):** At boot (`rf_init()`) and again whenever a module raises the CPU clock (`rf_bus_retime()` via `cpu_clk_set(api, 120)`), `bus_speed()` times `passes_16us()`, computes `bus_wait = clamp((p * BUS_HALF_US + 15u) / 16u, BUS_FAST_MIN, BUS_SLOW)`, then runs `bus_good()` (8× `rf_reg(0x00) == RF_ID`, 4× write/readback test patterns on `0x38`, final `RF_ID` check). If any readback fails, it automatically falls back to `BUS_SLOW` (`60u`).
+- **Expected bus speed:** Matches the BK4819/BK4829 `1 µs` half-bit timing used on other radios in this repo, reducing one register write at 120 MHz from `~205–226 µs` down to `~65–85 µs` (`11–15 kHz` bus rate; `rf_bus()` reports `bus_wait << 16 | bus_us`).
+- **Pre-flash gates:** Run `emu_system.py` + `txtest.c` + full CI image build, and get explicit flash approval before flashing Image 16 to the radio.
+
+### 4.2 Bench Verification Matrix for Image 16 (`BUS_HALF_US = 1u`)
+
+#### Run E — Bus Timing & Reliability Check (Unkeyed + `fmssb.c` Pacing)
+
+1. Boot Image 16 and verify `rf_bus()` at stock 48 MHz (`bus_wait` decreased from `BUS_HALF_US=3u` and `bus_wait != 60`, confirming `bus_good()` passed without fallback).
+2. Run a short `fmssb.c` clip at `FS_CPU_MHZ=120` and inspect the pre-key telemetry line (`fms bus us=<N> mhz=120`, `fmssb.c:270-278`) and post-key `fms end ... late=<L>`:
+   - Confirm `fms bus us` drops from `~200 µs` into the `~65–85 µs` range.
+   - Confirm `late=0` at `--rate 6000` (`167 µs`/slot) and test `--rate 8000` (`125 µs` average slot; because `fmssb.c` paces on `100 µs` ticks, `8,000` writes/s alternates `100, 100, 100, 200 µs`, so `late=0` requires `fms bus us < ~90 µs` — if `bus_us` sits near `90 µs`, use `--rate 6000` or `--rate 5000`).
+
+#### Run F — High-Rate (`6,000` / `8,000` writes/s) SSB A/B
+
+Re-run the winning Stage 1A recipe (lead + shelf, with and without `--apc`) at the higher write rate:
+
+1. **F1 (`6,000` writes/s, fits full `11 s` clip in the `~90 KB` module arena):**
+   `--rate 6000 --pa 120 --deep --env-div 12 --env-hz 85 --apc --apc-hz 85 --apc-knee 0.55 --env-lead-ms <best_lead> --preemph 2.0`
+   (plus an un-compressed control without `--apc` at `--env-hz 100` or `250`, `--env-div 6` or `12`).
+2. **F2 (`8,000` writes/s, `4.5–9 s` clip, if Run E gets `late=0` at `8,000`):**
+   `--rate 8000 --pa 120 --deep --env-div 16 --env-hz 85 --apc --apc-hz 85 --apc-knee 0.55 --env-lead-ms <best_lead> --preemph 2.0`
+   - *Simulated target (`8k/d16` APC-CESSB on Image 16):* **`+36.4 dB` USB/LSB** and **`+34.7 dB` upper-adjacent (`2.8–6 kHz`)**.
+   - Also test `--env-div 8` at `8,000` writes/s (`1,000` env writes/s while still keeping `7,000` phase writes/s) on both `mini_tonegrid.py --pairs` and speech.
+
+---
+
+## 5. Stage 2 — Optional Firmware Follow-Ons (Image 16+)
+
+Only pursue after Stage 1A + Stage 1B bench numbers are in hand:
+
+1. **Optional `REG_40` live frequency modulation while keyed:**
+   - Exposing `REG_40` writes during TX (currently refused while `tx_keyed` in `radios/uv5rmini/system/rf.c:192`; see `docs/bk-ssb-test-plan.md`) provides finer frequency steps and wider swing than `REG_70` tone gain without PLL recalibration, eliminating residual frequency-quantization noise on low-level speech.
+2. **Optional dynamic envelope DPD:**
    - If Run A reveals first-order settling on `REG_36` in addition to pure delay, add a clean-room discrete lead filter (inverse single-pole compensator) in `mini_fmssb.py` before quantization.
 
 ---
 
-## 5. Stage 3 — RT-950 Pro (`radios/rt950/` & `c/common/ssb_polar.c`)
+## 6. Stage 3 — RT-950 Pro (`radios/rt950/` & `c/common/ssb_polar.c`)
 
 Carry the validated clean-room MIT DSP blocks onto the RT-950 Pro live polar SSB path (`c/common/ssb_polar.c`, `DAC2` on `PA5` for PA bias envelope, `REG_40` `exp = 7` for direct carrier frequency modulation):
 
