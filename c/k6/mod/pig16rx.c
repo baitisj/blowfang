@@ -18,7 +18,10 @@
    costs part of a symbol, not the packet).
 
    -D PIG_N=160 (quick, default: Jeff's final cut 2026-12-17), 640 (slow), 320 (fast) or 1280 (slower): the sender's profile.
-   -D PIG_HZ=145750000.  -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
+   -D PIG_HZ=145750000.  -D PIG_CFG=1: the frequency is the owner's instead, from the pigcfg_t block
+   in the module's image (c/common/pigcfg.h: the installer writes it; unset, PIG_HZ's default), and
+   the start line ends " cfg=1" when the owner's was taken, " cfg=0" for the default. pig16alrx is
+   built with it.  -D RUN_S=0: listen until EXIT (a number: seconds, for the bench).
    -D RX_WIDE=1: the 25 kHz IF filter (default 0: 12.5 kHz). The narrow filter decoded every packet
    the wide one did and more (bench 2026-12-17: quick profile on 70 cm 24/24 to gain -48 narrow,
    2/30 wide from -45; on 145.750 6/6 to -39 narrow, 0/6 at -39 wide; slow the same either way),
@@ -67,8 +70,21 @@
 #endif
 K6_MODULE_NAME(K6_NAME);
 
+#ifndef PIG_CFG
+#define PIG_CFG 0
+#endif
+#if PIG_CFG
+#ifndef PIG_HZ0
+#define PIG_HZ0 145750000u
+#endif
+#define PIG_HZ (pig_cfg.down_hz)                /* the owner's (the module's signature covers it) */
+#define PIGCFG_DOWN_HZ PIG_HZ0
+#include "../../common/pigcfg.h"
+PIGCFG_BLOCK(pig_cfg);                          /* the owner's repeater output (Jeff 2026-12-22) */
+#else
 #ifndef PIG_HZ
 #define PIG_HZ 145750000u
+#endif
 #endif
 #ifndef PIG_N
 #define PIG_N 160u
@@ -99,6 +115,15 @@ static char *pput(char *p, const char *s) {
   while (*s) *p++ = *s++;
   *p = 0;
   return p;
+}
+
+/* the listening screen: the frequency on line 0, EXIT on line 5 (once at the start, and again
+   after an alarm's screen) */
+static __attribute__((noinline)) void pig_listen_screen(ui_t *u, const k6_api_t *api, char *line, const char *st) {
+  ui_begin(u, api, K6_NAME, st);
+  ui_mhz(pput(line, "LISTEN "), PIG_HZ);
+  ui_text(u, 0, line);
+  ui_text(u, 5, "EXIT: STOP");
 }
 
 int k6_main(const k6_api_t *api) {
@@ -148,10 +173,7 @@ listen:                                         /* (again after an alarm: pig16h
   pput(p, RX_WIDE ? " bw=25" : " bw=12.5");
   api->say(line);
   if (!hold) {
-    ui_begin(&u, api, K6_NAME, "STARTING");
-    ui_mhz(pput(line, "LISTEN "), PIG_HZ);
-    ui_text(&u, 0, line);
-    ui_text(&u, 5, "EXIT: STOP");
+    pig_listen_screen(&u, api, line, "STARTING");
   }
   api->fd_write(0x47, (uint16_t)((r47 & ~0x0F00u) | (SEL << 8)));
   api->fd_write(0x48, (uint16_t)(r48 | 0x03F0u));
@@ -238,18 +260,15 @@ listen:                                         /* (again after an alarm: pig16h
           if (api->level >= 18)                  /* its big lines off first (PigAlarm: else our
                                                     line 2 shows doubled and line 3 is hidden) */
             for (i = 4; i; i--) api->lcd_big(i, 0);
-          ui_begin(&u, api, K6_NAME, "LISTENING");
-          ui_mhz(pput(line, "LISTEN "), PIG_HZ);
-          ui_text(&u, 0, line);
-          ui_text(&u, 5, "EXIT: STOP");
+          pig_listen_screen(&u, api, line, "LISTENING");
         }
         /* the screen: the payload on two log lines, then the time and Es/N0 */
-        for (i = 0; i < 21; i++) line[i] = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
+        for (i = 0; i < PR_PAYLOAD; i++)          /* one pass: bytes 21.. go one place on, after line 1's end */
+          line[i + (i >= 21)] = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
         line[21] = 0;
         ui_log(&u, line);
-        for (i = 21; i < PR_PAYLOAD; i++) line[i - 21] = s->pay[i] >= 32 && s->pay[i] < 127 ? (char)s->pay[i] : '.';
-        p = ui_mmss(pput(line + PR_PAYLOAD - 21, " "), t);
-        ui_log(&u, line);
+        p = ui_mmss(pput(line + PR_PAYLOAD + 1, " "), t);
+        ui_log(&u, line + 22);
         ui_dec(pput(line, "PACKETS "), s->good, 0);
         ui_text(&u, 1, line);
         ui_now(&u);

@@ -624,6 +624,11 @@ jobs:
           # (bench only: both key on 440.850), built so they keep building
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/pignus.c --level 5 \
             -D PIG_16FSK=1 -o "$RUNNER_TEMP/mods/pignus16.m5u"
+          # the owner's settings block (c/common/pigcfg.h, Jeff 2026-12-22): one in the 16-FSK relay,
+          # unset as built, and the installer's step writes and reads it back
+          python3 -m modem.pigcfg show "$RUNNER_TEMP/mods/pignus16.m5u" | grep -q "call=AG7EW up=440850000 .* unset"
+          python3 -m modem.pigcfg set "$RUNNER_TEMP/mods/pignus16.m5u" "$RUNNER_TEMP/pignus16-cfg.m5u" \
+            --call KD7ABC --up 442.100 --down 146.880 --pl 103.5 | grep -q "call=KD7ABC up=442100000 down=146880000 pl=103.5 set"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/pignus.c --level 5 \
             -D PIG_AFSK=1 -o "$RUNNER_TEMP/mods/pignus-afsk.m5u"
           # docs/bk-ssb-test-plan.md Stage 2a: the all-ones CDCSS carrier steps (bench only: it keys
