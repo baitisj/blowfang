@@ -121,6 +121,10 @@ jobs:
           make -C c/k6 pager_host_lr
       - name: the radio's image, the base in C (the 60 KB app area at most)
         run: make -C radios/uv21 base
+      # the base's worst-case stack and what it can write, then every RAM module against the
+      # room it leaves (tools/fwcheck/README.md)
+      - name: static checks (stack depth, forbidden writes)
+        run: python3 tools/fw_check.py uv21-base uv21-mods
       - uses: actions/upload-artifact@v4
         with:
           name: uv21-base
@@ -146,6 +150,7 @@ jobs:
           # tests' own `make base` finds it up to date
           python -m pytest -q -n auto --dist loadfile --durations=8 \
             tests/test_bk_rx.py \
+            tests/test_fwcheck.py \
             tests/test_uv21_base.py \
             tests/test_uv21_bringup.py \
             tests/test_uv21_dumper.py \

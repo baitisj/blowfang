@@ -1,0 +1,10 @@
+# built targets, their corpora and findings (make, make run)
+/fuzz_*
+!/fuzz_*.c
+corpus/
+crash-*
+leak-*
+oom-*
+timeout-*
+slow-unit-*
+*.log

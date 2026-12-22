@@ -282,6 +282,12 @@ jobs:
         env:
           SOTTO_SHA: ${{ steps.bid.outputs.sha }}
         run: sh firmware/k6-aura/build.sh
+      # the room every image leaves a RAM module, then each module's writes (no flash controller,
+      # no unlock keys) and its stack depth, reported (tools/fwcheck/README.md)
+      - name: static checks of the modules (forbidden writes; stack depth reported)
+        run: |
+          pip install numpy
+          python3 tools/fw_check.py k6-base k6-mods
       - name: size reports
         if: always()
         run: |

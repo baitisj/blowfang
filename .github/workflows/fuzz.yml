@@ -1,0 +1,110 @@
+# Decoder fuzzing: libFuzzer (with ASan and UBSan) on the c/common code that takes bytes or samples
+# off the air or out of a module upload: lz4d, mod_core, mod_rx, pager_rx, sotto_rx, the M17, YSF,
+# FSK and range receivers, and the RDS decoder (c/common/fuzz/Makefile). A pull request that
+# changes one of them runs each target for 30 s; the weekly run gives each 10 minutes. A finding
+# fails the job and is uploaded as an artifact ([fuzz] in .github/ci-radios.txt).
+name: Fuzz
+
+on:
+  push:
+    branches: [main]
+    # a release: pushing any tag runs everything (GitHub skips paths: for tag pushes, and
+    # tools/ci_scope.py builds every radio on a push)
+    tags: ['**']
+    # docs only ([ignore] in .github/ci-radios.txt): no run at all. tools/ci_scope.py --paths
+    # prints this list and --check keeps it equal to the map
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!*.md'
+      - '!LICENSE'
+      - '!.gitignore'
+      - '!docs/**'
+      - '!.github/workflows/guard.yml'
+      - '!.github/workflows/k6-compilers.yml'
+      - '!.github/workflows/pages.yml'
+      - '!site/**'
+      - '!tools/hamlet_prune_worktrees.sh'
+      - 'docs/manual/cards/**'
+      - 'docs/k6-insights/**'
+      - 'docs/k6-modules.md'
+  pull_request:
+    # docs only ([ignore] in .github/ci-radios.txt): no run at all. tools/ci_scope.py --paths
+    # prints this list and --check keeps it equal to the map
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!*.md'
+      - '!LICENSE'
+      - '!.gitignore'
+      - '!docs/**'
+      - '!.github/workflows/guard.yml'
+      - '!.github/workflows/k6-compilers.yml'
+      - '!.github/workflows/pages.yml'
+      - '!site/**'
+      - '!tools/hamlet_prune_worktrees.sh'
+      - 'docs/manual/cards/**'
+      - 'docs/k6-insights/**'
+      - 'docs/k6-modules.md'
+  # weekly, longer: the corpus kept from earlier runs grows
+  schedule:
+    - cron: "41 10 * * 1"
+  workflow_dispatch:
+
+# a new push to a pull request cancels that PR's run still going
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Whether this change touches the fuzzed decoders (.github/ci-radios.txt, tools/ci_scope.py): a
+  # pull request that doesn't skips the job below, and a skipped job counts as passed.
+  scope:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/ci_scope.py --github fuzz
+
+  fuzz:
+    needs: scope
+    if: needs.scope.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: clang with libFuzzer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            clang \
+            libclang-rt-18-dev
+      # the corpora the runs grow, kept between runs (a new key each run, restored from the last)
+      - uses: actions/cache@v4
+        with:
+          path: c/common/fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: build
+        run: make -C c/common/fuzz -j4
+      - name: run (30 s each, 10 min each on the weekly run)
+        working-directory: c/common/fuzz
+        run: make run SECS=${{ github.event_name == 'schedule' && 600 || 30 }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-findings
+          path: |
+            c/common/fuzz/crash-*
+            c/common/fuzz/leak-*
+            c/common/fuzz/oom-*
+            c/common/fuzz/timeout-*
