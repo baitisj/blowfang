@@ -564,6 +564,35 @@ first keying; level 15's fl_prog takes an outbox page while keyed with the PA of
 live only then). The header goes last, so fusotx.c can send the take as FuSotto. The hex comes
 back from the outbox after the replug, and the first 20 s play.
 
+## GP0 mic stream: micgp0, the converter read before the audio path (2026-12-23, desk only)
+
+Tyler Carr's flux_radio PR 46 (MIT) found a cleaner way in than the beep pin: REG_34 code 12
+puts the mic converter's own 1-bit sigma-delta stream (about 6.5 Mbit/s) on GP0, which is PB1
+on the K6. COMP1 watches PB1 (input 4, against its DAC at 112 of 127) and gates TIM3, which
+counts CPU clocks while the stream is high; TIM15 runs free beside it. Reading both counters
+together every 12,000 clocks gives an 8 kHz integrate-and-dump sample, 2 x high - elapsed. He
+measured 45.5 dB SNR this way against 26.7 dB for sampling the pin by DMA. Our base uses
+TIM1, TIM6 and TIM14 and modules use TIM17, so TIM3, TIM15 and the comparator are free, and the
+chip settings (REG_18, REG_34, REG_50, REG_7D, REG_33 bit 8, REG_30's mic bit keyed with the PA
+off) are all writes the base already lets a level-13 module make. No flash is needed.
+
+- `c/k6/mod/gp0gate.h`: the reader. It refuses (-10) if TIM3 or TIM15 is already clocked,
+  saves and puts back the comparator, PB1's mode and pull, and the clock enables, and resets
+  both timers on the way out.
+- `c/k6/mod/micgp0.c`: mickrec's run (cable out, cue, keyed with the PA off, the same REG_36
+  check every 512 samples), recording GP0 first and then (MG_AB 1) the PA11 route for as long
+  again, in the same keyed state and the same sound. Raw 16-bit (MG_RAW 1) or IMA ADPCM.
+- `tools/k6_micprobe.py`: reads the micgp0 lines, keeps a WAV per half, and prints each half's
+  rest level, level, tone and SINAD, late reads, and a closing "GP0 +X dB SINAD over PA11" line.
+- `tests/test_k6_micgp0.py`: runs the module in the K6 emulator against a modelled stream (a
+  first-order modulator, so its own floor is about 34 dB; the test asks the module to lose
+  less than 4 dB to it), checks every register and peripheral is put back, that the mic bit is
+  set only after the PA is off, and the refusals (timer busy, PA on, no key, small scratch).
+
+Not run on a radio yet: the bench radios were away. The bench step is one micgp0 take beside
+mickrec's, cable out, on the bench channel. Live use (mic sotto, or the mic while the PA is on)
+is a base change (a shared mic API and the transmit gate in each base) and waits on Jeff.
+
 ## Where this leaves the K6
 
 (Written before the cable was noticed. Superseded by micaf above: the mic does reach the MCU, keyed with the PA off.)

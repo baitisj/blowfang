@@ -23,6 +23,10 @@
                               every 2 ms) and the receive chain run beside the transmitter (the
                               AF pin at six selects), quiet (lower-case tags) and with a gated
                               tone at the mic (upper case): each capture against its quiet twin
+  micgp0 (c/k6/mod/micgp0.c)  keyed with the PA off: the mic converter's own stream on GP0,
+                              integrated by the comparator-gated TIM3 (g), then the beep-pin route
+                              for as long again (a): each half's rate, level and strongest tone
+                              (SINAD), and the two side by side; --out writes both as WAVs
 
 It prints one line a capture and, with --out, writes each as a 16-bit WAV (and all of them in
 captures.npz). The log is the bench logger's (lines with `K6 MOD say `) or the bare say lines.
@@ -434,6 +438,74 @@ def rec_runs(lines):
     return out
 
 
+def gp0_runs(lines):
+    """micgp0's sections -> [({half: (samples as shares of full scale, {key: int})}, notes)], half
+    "g" (GP0) and "a" (PA11). Bytes of a lost line are zeros, and info["short"] counts the lines."""
+    out = []
+    for sec in sections(lines, "micgp0"):
+        data, halves, notes, short = bytearray(), {}, [], 0
+        for ln in sec:
+            m = re.fullmatch(r"p ([0-9a-f]{4}) ((?:[0-9a-f]{2})+)", ln)
+            if m:
+                at = int(m.group(1), 16)
+                if at > len(data):
+                    short += 1
+                    data += bytes(at - len(data))
+                data[at:] = bytes.fromhex(m.group(2))
+                continue
+            m = re.fullmatch(r"micgp0 ([ga]) (.*)", ln)
+            if m:
+                halves[m.group(1)] = {k: int(v, 16) for k, v in (kv.split("=") for kv in m.group(2).split())}
+            elif ln != "micgp0 done":
+                notes.append(ln)
+        if not halves:
+            out.append(({}, notes))
+            continue
+        raw = halves.get("g", halves.get("a"))["m"]
+        if raw:
+            x = np.frombuffer(bytes(data[:len(data) & ~1]), "<i2").astype(float)
+        else:
+            x = np.array(ima_decode(data), float)
+        got, at = {}, 0
+        for h in ("g", "a"):
+            if h not in halves:
+                continue
+            info = dict(halves[h])
+            info["short"], info["ticks"] = short, info["t"]
+            info["rest"] = info["r"] - 65536 if h == "g" and info["r"] >= 32768 else info["r"]
+            got[h] = (x[at:at + info["n"]] / info["f"], info)
+            at += info["n"]
+        out.append((got, notes))
+    return out
+
+
+def gp0_report(got, tone=None):
+    """one micgp0 take -> lines: each half's rate, level and strongest tone, then GP0 against PA11"""
+    out, sinads = [], {}
+    names = {"g": "GP0 stream", "a": "PA11 beep pin"}
+    for h in ("g", "a"):
+        if h not in got:
+            continue
+        y, info = got[h]
+        if len(y) < 64 or not info.get("ticks"):
+            out.append(f"micgp0 {h} ({names[h]}): too short")
+            continue
+        fs = af_rate(info, len(y))
+        y = y[len(y) // 16:]                       # (the coder's and the mean's first steps)
+        f0, amp, sinad = peak_tone(y, fs)
+        if tone:
+            amp = tone_fit(y, fs, tone)[0]
+        sinads[h] = sinad
+        out.append(f"micgp0 {h} ({names[h]}): n={info['n']} fs={fs:.0f} Hz rest={info['rest'] / info['f']:+.4f} "
+                   f"rms={y.std():.5f} 300-3000 Hz {band_rms(y, fs, 300, 3000):.5f} tone {f0:.0f} Hz "
+                   f"{amp:.5f} SINAD {sinad:.1f} dB clipped={info['o']}"
+                   + (f" late={info['l']} slots={info['x']}" if h == "g" else "")
+                   + (f" ({info['short']} lines lost)" if info["short"] else ""))
+    if len(sinads) == 2:
+        out.append(f"micgp0: GP0 {sinads['g'] - sinads['a']:+.1f} dB SINAD over PA11 (same take, same sound)")
+    return out
+
+
 def deemph(x, fs, corner=300.0):
     """the transmit side's pre-emphasis undone: one pole at corner Hz, and the hum under it off"""
     s = np.fft.rfft(x - x.mean())
@@ -510,6 +582,12 @@ def main():
               f"clipped={info['over']}" + (f" ({info['short']} lines lost)" if info["short"] else ""))
         keep[f"micrec{i}"] = (x, r)
         keep[f"micrec{i}_deemph"] = (deemph(x, r), r)
+    for i, (got, notes) in enumerate(gp0_runs(lines)):
+        print("\n".join(notes))
+        print("\n".join(gp0_report(got)))
+        for h, (y, info) in got.items():
+            if len(y) and info.get("ticks"):
+                keep[f"micgp0{i}_{h}"] = (y * 32767, af_rate(info, len(y)))
     runs = mic_runs(lines)
     for i, run in enumerate(runs):
         print("\n".join(mic_report(run, a.tone)))
@@ -517,7 +595,7 @@ def main():
             if kind == "af" and len(x):
                 keep[f"micprobe{i}_af_q{q}_st{st}_sel{sel}"] = (x, af_rate(info, len(x)))
     if not keep and not runs:
-        print("no voxcap, afpin, micpin, miclvl, micdisc, mickey, mictx, micrec or micprobe capture in the log")
+        print("no voxcap, afpin, micpin, miclvl, micdisc, mickey, mictx, micrec, micgp0 or micprobe capture in the log")
         return 1
     if a.out:
         os.makedirs(a.out, exist_ok=True)
