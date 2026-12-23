@@ -77,6 +77,11 @@ c/common/scrgrab.*
 tools/screen_grab.py
 tests/k6_web_driver.cjs
 web/k6-installer/
+# the web flasher's PigAlarm profile (web/flasher/README.md): its page, its release folder and their test
+web/flasher/
+tools/pigalarm_release.py
+tests/pigalarm_web_driver.cjs
+tests/test_pigalarm_flasher.py
 tests/test_nwr_watch.py
 tests/test_psk31.py
 tests/test_range_rx.py

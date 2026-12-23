@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>blowfang flasher: PigAlarm</title>
+<meta name="description" content="Install a PigAlarm release on the K6, and get the Mini's app and the P4's image with your call sign and repeater, from the browser.">
+<style>
+:root {
+  --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #66645e; --line: #dedbd2;
+  --accent: #b4441c; --accent-ink: #ffffff; --ok: #2f7a3b; --warn: #a15c00; --bad: #b3261e;
+  --log-bg: #1f1e1c; --log-ink: #e9e6dc; --prompt: #fff4d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161614; --card: #22211e; --ink: #ecebe6; --muted: #a29f96; --line: #3a3833;
+    --accent: #e0703f; --accent-ink: #1a1a18; --ok: #6cc07a; --warn: #e5a54a; --bad: #f08079;
+    --log-bg: #0f0f0e; --log-ink: #e9e6dc; --prompt: #3a3220;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; display: flex; gap: 10px; align-items: baseline; }
+h2 .n { color: var(--accent); font-variant-numeric: tabular-nums; }
+p { margin: 6px 0; }
+.lead { color: var(--muted); margin-bottom: 20px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 14px 0; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+button, .file { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button:disabled, .file.disabled { opacity: .45; cursor: not-allowed; }
+.file input { display: none; }
+.state { font-size: .92rem; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+.state b { color: var(--ink); }
+.ok, .state .ok { color: var(--ok); } .warn, .state .warn { color: var(--warn); } .bad, .state .bad { color: var(--bad); }
+label.opt { display: flex; gap: 8px; align-items: flex-start; font-size: .95rem; margin: 6px 0; }
+select { font: inherit; padding: 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); max-width: 100%; }
+details summary { cursor: pointer; color: var(--muted); }
+#prompt { display: none; background: var(--prompt); border: 2px solid var(--accent); }
+#prompt.on { display: block; }
+#prompt p { font-size: 1.05rem; }
+#prompt input { font: inherit; padding: 8px; border-radius: 6px; border: 1px solid var(--line); width: 8em; }
+progress { width: 100%; height: 10px; margin-top: 8px; accent-color: var(--accent); }
+#log { background: var(--log-bg); color: var(--log-ink); font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 12px; border-radius: 8px; height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 10px; }
+#nosupport { display: none; border-color: var(--bad); }
+footer { color: var(--muted); font-size: .85rem; margin-top: 28px; }
+a { color: var(--accent); }
+.fields { display: grid; grid-template-columns: max-content 12em max-content; gap: 8px 10px; align-items: center; margin-top: 10px; }
+.fields label { text-align: right; }
+.fields input { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 100%; }
+.fields .unit { color: var(--muted); font-size: .92rem; }
+pre.cmd { background: var(--log-bg); color: var(--log-ink); padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; }
+.steps { margin: 6px 0 0 1.2em; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>blowfang flasher: PigAlarm</h1>
+  <p class="lead">Puts a PigAlarm release on your radios: the alarm and its receiver on the UV-K6 over its programming cable,
+    and the UV-5R Mini's relay app and the ESP32-P4's firmware as files with your call sign and repeater written in.
+    Install order: the K6, then the Mini, then the P4 (it finds the relay and links by itself in about 10 s).</p>
+
+  <div class="card" id="noprofile" style="display:none">
+    <h2>Which profile?</h2>
+    <p>This page installs a profile: open <a href="?profile=pigalarm">?profile=pigalarm</a>. To install blowfang itself on a K6,
+      use the <a href="../k6-installer/">K6 installer</a>.</p>
+  </div>
+
+  <div class="card" id="nosupport">
+    <h2>This browser can't reach a serial port</h2>
+    <p>Web Serial works in Chrome, Edge and Opera on a desktop or laptop. The K6 step needs it; the Mini and P4 files
+      can still be saved here in any browser.</p>
+  </div>
+
+  <section class="card">
+    <h2><span class="n">1</span> Your station</h2>
+    <p>The relay sends your call sign in Morse before and after each alarm, into your repeater's input with its PL. The K6
+      listens on the repeater's output. These go into the modules before they are signed, so one release serves everyone.</p>
+    <div class="fields">
+      <label for="call">Call sign:</label><input id="call" autocomplete="off" spellcheck="false" placeholder="AG7EW"><span></span>
+      <label for="up">Repeater input:</label><input id="up" inputmode="decimal" placeholder="440.850"><span class="unit">MHz, where the Mini sends (420-450)</span>
+      <label for="pl">Input PL:</label><input id="pl" inputmode="decimal" placeholder="100.0"><span class="unit">Hz, 0 for none</span>
+      <label for="down">Repeater output:</label><input id="down" inputmode="decimal" placeholder="145.750"><span class="unit">MHz, where the K6 listens</span>
+    </div>
+    <div class="state" id="cfgstate">Not set yet.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span> Your key</h2>
+    <p>The same key as the K6 installer's: this page shares it when this browser remembers it. The K6 takes only modules
+      signed with the key its image was keyed with.</p>
+    <div class="row">
+      <label class="file" id="keyfilebtn">Load my key file<input type="file" id="keyfile" accept=".key,.txt,text/plain"></label>
+      <button id="forgetkey">Forget</button>
+    </div>
+    <label class="opt"><input type="checkbox" id="rememberkey" checked> Remember the key in this browser</label>
+    <div class="state" id="keystate">No key yet. A K6 that runs blowfang has one: load its k6-mod.key.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span> The release</h2>
+    <p>The PigAlarm release folder <code>pigalarm-…</code> (<code>tools/pigalarm_release.py</code>), as a zip or unzipped. Every
+      file is checked against the release's manifest first.</p>
+    <div class="row">
+      <label class="file">Choose release zip<input type="file" id="zip" accept=".zip,application/zip"></label>
+      <label class="file">Choose release folder<input type="file" id="folder" webkitdirectory multiple></label>
+    </div>
+    <div class="state" id="relstate">No release chosen.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">4</span> The K6: alarm and receiver</h2>
+    <p>The K6 must already run blowfang at base level 18 or later (the <a href="../k6-installer/">K6 installer</a>'s
+      <em>Install or update</em> puts it on). Plug in the cable, switch the radio on in EXPLORE, and connect.
+      This writes library slot 25 (PIGALARM, MENU 22) and then slot 22 (PIG ALARM RX, MENU 19).</p>
+    <div class="row">
+      <button id="connect">Connect the cable</button>
+      <button id="disconnect" disabled>Disconnect</button>
+      <button class="primary" id="k6go" disabled>Install on the K6</button>
+    </div>
+    <div class="state" id="portstate">Not connected.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">5</span> The Mini: the relay app</h2>
+    <p>The Mini has no browser flasher yet. Save app 4 with your settings here, then store it on the Mini over its cable
+      with the bench runner (<code>mini.system store</code>, which signs it with the Mini's key). The Mini needs image 8 or later.</p>
+    <div class="row"><button id="minigo" disabled>Save the Mini's app 4</button></div>
+    <div class="state" id="ministate"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">6</span> The P4: PigAlarm's firmware</h2>
+    <p>Pick the board's silicon (esptool prints it as "Chip is ESP32-P4 (revision v3.2)"). Save the image and run the
+      command below with the board on USB. It writes at 0x0 and keeps the P4's own settings (Wi-Fi, threshold, phone
+      alerts): never erase the whole chip.</p>
+    <div class="row">
+      <select id="rev"><option value="3">revision v3.0 or later (rev3_x)</option><option value="1">revision v1.x (rev1_3)</option></select>
+      <button id="p4go" disabled>Save the P4 image</button>
+    </div>
+    <pre class="cmd" id="p4cmd">Choose a release first.</pre>
+  </section>
+
+  <section class="card">
+    <h2>Check the chain</h2>
+    <ol class="steps">
+      <li>On the K6, start MENU 22 by hand: the sound tour proves the alarm and the speaker. EXIT ends it.</li>
+      <li>Start MENU 19 on the K6, then press TEST ALERT on the P4's screen: the K6 shows TEST and rings until * then #.</li>
+      <li>Within 5 minutes the K6 counts a BEAT.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Progress</h2>
+    <div class="state" id="what">Idle.</div>
+    <progress id="bar" max="1" value="0"></progress>
+    <div id="log" role="log" aria-live="polite"></div>
+    <div class="row"><button id="savelog">Save log</button></div>
+  </section>
+
+  <footer>blowfang: <a href="https://github.com/baitisj/blowfang">github.com/baitisj/blowfang</a>. PigAlarm:
+    <a href="https://github.com/baitisj/pigalarm">github.com/baitisj/pigalarm</a>. Nothing you enter here leaves your computer.</footer>
+</main>
+<script src="../k6-installer/k6web.js"></script>
+<script src="pigcfg.js"></script>
+<script src="pigalarm.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
