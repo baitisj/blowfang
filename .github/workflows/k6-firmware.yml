@@ -158,6 +158,7 @@ jobs:
             tests/test_k6_arq.py \
             tests/test_k6_bench.py \
             tests/test_k6_c4fm.py \
+            tests/test_k6_cable.py \
             tests/test_k6_cb.py \
             tests/test_k6_cwid.py \
             tests/test_k6_cwkey.py \
@@ -186,6 +187,8 @@ jobs:
             tests/test_k6_install.py \
             tests/test_k6_lib.py \
             tests/test_k6_live.py \
+            tests/test_k6_mic_base.py \
+            tests/test_k6_micgp0.py \
             tests/test_k6_midi.py \
             tests/test_k6_minilink.py \
             tests/test_k6_mod.py \
@@ -216,6 +219,7 @@ jobs:
             tests/test_k6_wdog.py \
             tests/test_k6_web_install.py \
             tests/test_k6_xscan.py \
+            tests/test_mic.py \
             tests/test_nwr_watch.py \
             tests/test_psk31.py
 

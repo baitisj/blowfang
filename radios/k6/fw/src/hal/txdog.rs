@@ -55,6 +55,10 @@ const APP_VEC: u32 = 0x0800_2000;
 const NVEC: u32 = 48; // 16 system + 29 IRQs, rounded up; 45-47 unused
 const V_HARDFAULT: u32 = 3;
 const V_TIM14: u32 = 16 + 19;
+/// TIM15's vector and IRQ: the mic input's 8 kHz sample interrupt (app::pager's level 20,
+/// c/k6/mic_k6.c), taken only while armed
+pub const V_TIM15: u32 = 16 + 20;
+pub const IRQ_TIM15: u32 = 20;
 const RCC_APB2ENR: u32 = 0x4002_1018;
 const SYSCFG_CFGR1: u32 = 0x4001_0000;
 const TIM14_DIER: u32 = 0x4000_200C;
@@ -196,9 +200,34 @@ fn apply(armed: bool) {
         wr(NVIC_ICPR, 1 << 19);
         wr(NVIC_ISER, 1 << 19);
     } else {
-        wr(NVIC_ICER, 1 << 19);
+        // TIM15 too: the bootloader's table has no handler for the mic input's interrupt either
+        wr(NVIC_ICER, 1 << 19 | 1 << IRQ_TIM15);
         remap(BOOT_CFGR1.load(Ordering::Relaxed));
         wr(FLASH_ACR, rd(FLASH_ACR) | ACR_PRFTBE);
+    }
+}
+
+/// Points vector `v` of the SRAM table at `f`, for an interrupt taken only while armed (a
+/// key-up): false when the table isn't mapped now (not keyed, or no table in this image)
+#[cfg(not(feature = "lean"))]
+pub fn irq_vector(v: u32, f: unsafe extern "C" fn()) -> bool {
+    if !LIVE.load(Ordering::Relaxed) || ARMED.load(Ordering::Relaxed) == 0 {
+        return false;
+    }
+    wr(SRAM0 + 4 * v, f as usize as u32);
+    true
+}
+
+/// IRQ `n` unmasked (`on`, any pending request dropped first) or masked and its request dropped.
+/// Only for an interrupt whose vector irq_vector set: keying down (apply) masks TIM15's again
+#[cfg(not(feature = "lean"))]
+pub fn irq(n: u32, on: bool) {
+    if on {
+        wr(NVIC_ICPR, 1 << n);
+        wr(NVIC_ISER, 1 << n);
+    } else {
+        wr(NVIC_ICER, 1 << n);
+        wr(NVIC_ICPR, 1 << n);
     }
 }
 

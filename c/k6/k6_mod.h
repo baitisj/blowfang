@@ -56,7 +56,7 @@ extern "C" {
 #define KM_HDR 16
 #define KM_TAG 8
 #define KM_ABI 1
-#define KM_LEVEL 19
+#define KM_LEVEL 20
 
 typedef struct k6_api {
   /* The shared BK48xx/FD6818 prefix (c/common/radio_api.h), the K6's ABI-1 layout as it was:
@@ -298,6 +298,31 @@ typedef struct k6_api {
      key_poll, key_held) read "no key"; a module that scans the keypad itself sees every key and
      can use this to do the same. A read, and a watchdog check-in as every call is. */
   int (*key_locked)(void);
+  /* level 20 (2026-12-23, Jeff: "Go ahead and add the mic input in the base firmware image";
+     docs/mic.md, c/common/mic.h): the mic input and the transmit gate.
+     mic(KM_MIC_OPEN, buf, n), keyed only (tx_on): the core claims COMP1, TIM3 and TIM15, turns the
+       FD6818's mic converter on with its 1-bit stream on GP0 (REG_30 bit 2, REG_34 = 12, REG_33
+       bit 8 clear) and counts it (c/k6/mic_k6.c, as c/k6/mod/gp0gate.h): TIM15's interrupt puts
+       a sample every 125 us (KM_MIC_HZ; signed, +-KM_MIC_FS at all ones / all zeros, the
+       stream's offset left in) into buf, a ring of n samples (a power of two, 16 or more) that
+       stays the module's until it closes (its scratch). Returns the source, KM_MIC_GP0, or -1
+       (not keyed, open already, or no vector table), -2 (TIM3 or TIM15 in use: the module has
+       them itself), -3 (the ring), -4 (the PA is on outside the transmit gate). The mic gains
+       (REG_18, REG_7D) and the transmit audio mute (REG_50 bit 15) stay the module's: fd_write
+       takes them.
+     mic(KM_MIC_READ, buf, n) moves up to n samples into buf and returns how many: 0 when none
+       are waiting (or closed); it never waits. Read at least every ring's worth.
+     mic(KM_MIC_CLOSE, 0, 0) puts it all back (the parts, REG_30's mic bit, REG_33 bit 8, REG_34's
+       select) and returns the samples lost to a full ring. tx_off and the module's return close
+       it too.
+     The transmit gate: while keyed by tx_on (the radio's low power, the module band lock) on a
+     frequency mic_air_ok takes (430-450 MHz, or the standing 145.750 / 223.440 test channels,
+     10 kHz in from each edge), the mic bit may be on with the PA on: fd_write takes it then and
+     tx_pa(1) leaves it. Anywhere else, as before: refused with the PA on, and tx_pa(1) clears
+     it. REG_36 and REG_37 stay refused, so the PA is never above the radio's low power. Every
+     transmission still IDs as AG7EW (the module's part). A module that must also run on older
+     images reads api->level at run time and calls it only when it is 20 or more. */
+  int (*mic)(int op, int16_t *buf, int n);
 } k6_api_t;
 
 /* A packed image (KM_F_LZ4): the header's code length (bytes 4-5) counts the packed body, which
@@ -322,6 +347,12 @@ typedef struct k6_api {
 #define KM_SPK_PLAY 1
 #define KM_SPK_CLOSE 2
 #define KM_SPK_HZ 16000u
+#define KM_MIC_OPEN 0               /* mic(): level 20 */
+#define KM_MIC_READ 1
+#define KM_MIC_CLOSE 2
+#define KM_MIC_GP0 1                /* mic(KM_MIC_OPEN)'s source: c/common/mic.h MIC_GP0 */
+#define KM_MIC_HZ 8000u
+#define KM_MIC_FS 24000
 #define KM_LOCK_MAX_S 120
 #define KM_SET_SAVES 4
 

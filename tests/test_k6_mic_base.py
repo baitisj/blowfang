@@ -1,0 +1,259 @@
+"""The K6 base's mic input backend (c/k6/mic_k6.c on c/common/mic.c; docs/mic.md, Jeff 2026-12-23:
+"Go ahead and add the mic input in the base firmware image") on an emulated Cortex-M0.
+
+The image links c/k6/mic_k6.c and points TIM15's vector at mic_k6_isr while keyed. Here the same
+source runs inside a test module (MIC_K6_NO_IMAGE: its state in the module's scratch, the M0's
+missing divide supplied) that stands in for the image: it keys up with the PA off, sets the chip's
+GP0 route as the image's adapter does (REG_34 = 12, REG_33 bit 8 clear, REG_30's mic bit), opens
+the backend, and takes the interrupt itself by waiting on TIM15's compare flag. The world is
+tests/test_k6_micgp0.py's (the comparator gating TIM3 with a modelled first-order stream, 1 kHz
+in the room), with TIM15's compare 1 added: its flag sets once the counter passes CCR1.
+SPDX-License-Identifier: MIT"""
+import os
+import sys
+
+import pytest
+
+np = pytest.importorskip("numpy")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_k6_i2s import ROOT, need_clang  # noqa: E402
+from test_k6_i2s import run as run_k6  # noqa: E402
+from test_k6_micgp0 import TONE_A, TONE_HZ, gate_world, ideal_sinad  # noqa: E402
+from test_k6_micprobe import build  # noqa: E402
+
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import k6_micprobe as mp  # noqa: E402
+
+FS = 24000
+N = 1024                       # samples kept
+RING = 64
+
+SRC = r'''
+#define K6_MODULE_LEVEL 16
+#include "k6_mod.h"
+#define MIC_K6_NO_IMAGE
+/* the image links compiler_builtins' divides; a module brings its own */
+unsigned __aeabi_uidiv(unsigned n, unsigned d) {
+  unsigned q = 0, bit = 1;
+  if (!d) return 0;
+  while (!(d & 0x80000000u) && d < n) { d <<= 1; bit <<= 1; }
+  while (bit) { if (n >= d) { n -= d; q |= bit; } d >>= 1; bit >>= 1; }
+  return q;
+}
+int __aeabi_idiv(int n, int d) {
+  unsigned q = __aeabi_uidiv(n < 0 ? -(unsigned)n : (unsigned)n, d < 0 ? -(unsigned)d : (unsigned)d);
+  return (n < 0) != (d < 0) ? -(int)q : (int)q;
+}
+#include "../common/mic.c"
+#include "mic_k6.c"
+
+static char *hex4(char *p, unsigned v) {
+  int i;
+  for (i = 12; i >= 0; i -= 4) *p++ = "0123456789abcdef"[(v >> i) & 15];
+  return p;
+}
+
+int k6_main(const k6_api_t *api) {
+  uint32_t bytes, got = 0, i, lost;
+  uint8_t *sc = api->scratch(&bytes);
+  mk_t *k = (mk_t *)sc;
+  int16_t *ring = (int16_t *)(sc + ((sizeof(mk_t) + 7) & ~7u));
+  int16_t *out = ring + RING;
+  uint16_t r30, r33, r34;
+  int ret;
+  char line[64], *p;
+  for (i = 0; i < sizeof(mk_t); i++) sc[i] = 0;
+  if (api->tx_on(5000) != 0) return -3;
+  api->tx_pa(0);
+  r30 = api->fd_read(0x30), r33 = api->fd_read(0x33), r34 = api->fd_read(0x34);
+  api->fd_write(0x34, (uint16_t)((r34 & 0xFFF0) | 12));
+  api->fd_write(0x33, (uint16_t)(r33 & ~0x0100));
+  api->fd_write(0x30, (uint16_t)(r30 | 4));
+  api->delay_us(20000);
+  ret = mk_open(k, ring, RING);
+  if (ret == 0) {
+    if (mk_open(k, ring, RING) != -2) ret = -20;      /* open twice */
+    while (got < NKEEP) {
+      while (!(GG_R(GG_TIM15 + 0x10u) & 2u)) {}       /* the interrupt */
+      mk_isr(k);
+      got += mk_read(k, out + got, NKEEP - got);
+    }
+  }
+  lost = mk_close(k);
+  api->fd_write(0x30, r30);
+  api->fd_write(0x33, r33);
+  api->fd_write(0x34, r34);
+  api->tx_off();
+  for (i = 0; i < got; i += 12) {
+    uint32_t j;
+    p = line;
+    *p++ = 'm', *p++ = 'b', *p++ = ' ';
+    for (j = i; j < i + 12 && j < got; j++) p = hex4(p, (uint16_t)out[j]);
+    *p = 0;
+    api->say(line);
+  }
+  p = line;
+  *p++ = 'm', *p++ = 'b', *p++ = ' ', *p++ = 'n', *p++ = '=';
+  p = hex4(p, got);
+  *p++ = ' ', *p++ = 'l', *p++ = '=';
+  p = hex4(p, lost);
+  *p++ = ' ', *p++ = 'f', *p++ = '=';
+  p = hex4(p, k->m.fills);
+  *p = 0;
+  api->say(line);
+  return ret;
+}
+'''
+
+
+def mic_world(tim3_busy=False):
+    w, regs, mmio, gpiob, tune, gp0 = gate_world(tim3_busy=tim3_busy)
+    w["sound_at"] = 0                                  # the room sounds from the start
+    g = w["gate"]
+    g["clr"] = 0
+    i = next(k for k, m in enumerate(mmio) if m[0] == 0x40014000)
+    _, size, t15_r, t15_w = mmio[i]
+
+    def cnt(uc, st):
+        return t15_r(uc, 0x24, 4, st)
+
+    def r(uc, off, size, st):
+        if off == 0x10:                                # SR: CC1IF once CNT passed CCR1 since the clear
+            if not g["t15"].get(0x00, 0) & 1:
+                return 0
+            c, ccr, last = cnt(uc, st), g["t15"].get(0x34, 0), g["clr"]
+            return 2 if (ccr - last) & 0xFFFF <= (c - last) & 0xFFFF else 0
+        return t15_r(uc, off, size, st)
+
+    def wr(uc, off, size, value, st):
+        if off == 0x10:
+            g["clr"] = cnt(uc, st)
+            g.setdefault("isr", 0)
+            g["isr"] += 1
+        if off == 0x0C:
+            g.setdefault("dier", []).append(value)
+        t15_w(uc, off, size, value, st)
+    mmio[i] = (0x40014000, size, r, wr)
+    return w, regs, mmio, gpiob, tune, gp0
+
+
+def go(n=N, **kw):
+    w, regs, mmio, gpiob, tune, gp0 = mic_world(**kw)
+    lcd, tx = {}, {}
+    ret, said, regs, writes = run_k6(regs, src=SRC, code=build_src(n), mmio=mmio, gpiob=gpiob, tune=tune,
+                                     model=gp0, level=16, spare=4096, lcd=lcd, tx=tx, count=2_000_000_000)
+    return w, ret, said, regs, tx
+
+
+def build_src(n):
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "mb.c")
+        with open(p, "w") as f:
+            f.write(f"#define NKEEP {n}u\n#define RING {RING}u\n" + SRC)
+        return build(p)
+
+
+def samples(said):
+    x = []
+    for s in said:
+        if s.startswith("mb ") and "=" not in s:
+            h = s[3:]
+            x += [int(h[i:i + 4], 16) for i in range(0, len(h), 4)]
+    return np.array([v - 65536 if v >= 32768 else v for v in x], float)
+
+
+@need_clang
+def test_the_backend_samples_the_stream_at_8khz_and_puts_everything_back():
+    w, ret, said, regs, tx = go()
+    g = w["gate"]
+    assert ret == 0, said[-3:]
+    tail = said[-1].split()
+    assert tail[1] == f"n={N:04x}" and tail[2] == "l=0000", said[-1]
+    x = samples(said)
+    assert len(x) == N
+    # the level: the stream's offset (density 0.51 -> 0.02 of full scale) and the tone at 2 x 5 %
+    assert abs(x[64:].mean() / FS - 0.02) < 0.004, x[64:].mean() / FS
+    f0, amp, sinad = mp.peak_tone(x[64:] / FS, 8000.0)
+    assert abs(f0 - TONE_HZ) < 10 and abs(amp - 2 * TONE_A) < 0.1 * 2 * TONE_A, (f0, amp)
+    assert sinad > ideal_sinad(N - 64) - 4, (sinad, ideal_sinad(N - 64))
+    # one interrupt a sample, the compare interrupt on while open, off at the close
+    assert g["isr"] >= N and g["dier"][0] == 2 and g["dier"][-1] == 0
+    # the parts as found: comparator off, timers reset and unclocked, PB1's mode and pull back
+    assert g["comp"] == {0: 0, 4: 0, 8: 0} and g["rcc"][0x18] == 0 and g["rcc"][0x1C] == 0
+    assert (0x10, 2) in g["resets"] and (0x0C, 1 << 16) in g["resets"]
+    assert g["moder"] == 0 and g["pupdr"] == 0 and ("moder", 0x0000000C) in g["pb"]
+    assert [regs[r] for r in (0x30, 0x33, 0x34)] == [0xBFF1, 0x9100, 0x0007]
+
+
+@need_clang
+def test_a_module_holding_tim3_keeps_it():
+    w, ret, said, regs, tx = go(n=16, tim3_busy=True)
+    assert ret == -2, said[-2:]
+    g = w["gate"]
+    assert g["comp"] == {0: 0, 4: 0, 8: 0} and g["rcc"][0x1C] == 2 and "dier" not in g
+
+
+# ---- level 20 from a module: the API as the image offers it (tests/test_k6_i2s.py's model) ----
+
+API_SRC = r'''
+#define K6_MODULE_LEVEL 20
+#include "k6_mod.h"
+#ifndef PA
+#define PA 1
+#endif
+int k6_main(const k6_api_t *api) {
+  uint32_t bytes;
+  int16_t *ring = (int16_t *)api->scratch(&bytes), *out = ring + 256;
+  int got = 0, r, w30, lost;
+  int32_t sum = 0;
+  if (api->tx_on(5000) != 0) return -100;
+  api->tx_pa(PA);
+  w30 = api->fd_write(0x30, (uint16_t)(api->fd_read(0x30) | 4)); /* the mic bit, as the PA is */
+  r = api->mic(KM_MIC_OPEN, ring, 256);
+  if (r == KM_MIC_GP0) {
+    if (api->mic(KM_MIC_OPEN, ring, 256) != -1) return -101;
+    while (got < 800) {
+      int n = api->mic(KM_MIC_READ, out, 64), i;
+      for (i = 0; i < n; i++) sum += out[i];
+      got += n;
+      api->delay_us(2000);
+    }
+  }
+  lost = api->mic(KM_MIC_CLOSE, 0, 0);
+  api->tx_off();
+  return r * 1000000 + (w30 + 1) * 100000 + lost * 10 + (got >= 800 && sum == 1000 * got);
+}
+'''
+
+
+def api_go(rx_hz=440_850_000, pa=1, level=20):
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "api.c")
+        with open(p, "w") as f:
+            f.write(f"#define PA {pa}\n" + API_SRC)
+        code = build(p)
+    core, tx = {"mic_fn": lambda k: 1000}, {}
+    regs = {0x30: 0xBFF1, 0x33: 0x9100, 0x34: 0x0007}
+    ret, said, regs, writes = run_k6(regs, src=API_SRC, code=code, level=level, tx=tx, core=core, rx_hz=rx_hz,
+                                     spare=4096)
+    return ret, core, regs, tx
+
+
+@need_clang
+def test_level_20_mic_in_70cm_with_the_pa_on():
+    ret, core, regs, tx = api_go()
+    # open -> the GP0 source; the mic bit took with the PA on; nothing lost; every sample read
+    assert ret == 1 * 1000000 + 1 * 100000 + 0 + 1, ret
+    assert [e[0] for e in core["mic_log"]] == ["open", "open", "close"]
+    assert [regs[r] for r in (0x30, 0x33, 0x34)] == [0xBFF1, 0x9100, 0x0007]
+
+
+@need_clang
+def test_level_20_mic_outside_the_gate_only_with_the_pa_off():
+    ret, core, regs, tx = api_go(rx_hz=146_520_000, pa=1)
+    assert ret == -4 * 1000000 + 0 * 100000, ret                 # refused, and so was the mic bit
+    ret, core, regs, tx = api_go(rx_hz=146_520_000, pa=0)
+    assert ret == 1 * 1000000 + 1 * 100000 + 1, ret              # the old rule: PA off, fine

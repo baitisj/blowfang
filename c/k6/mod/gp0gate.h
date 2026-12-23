@@ -86,7 +86,7 @@ static inline gg_t gg_read(void) {
 static inline uint16_t gg_now(void) { return (uint16_t)GG_R(GG_TIM15 + GG_CNT); }
 
 /* the comparator on PB1 gating TIM3, TIM15 running. 0, or -1 if TIM3 or TIM15 is in use */
-static int gg_start(gg_saved_t *s) {
+static int __attribute__((unused)) gg_start(gg_saved_t *s) {
   s->apb1 = GG_R(GG_RCC + GG_APB1ENR);
   s->apb2 = GG_R(GG_RCC + GG_APB2ENR);
   if ((s->apb1 & GG_TIM3EN) || (s->apb2 & GG_TIM15EN)) return -1;
@@ -112,7 +112,7 @@ static int gg_start(gg_saved_t *s) {
 }
 
 /* everything back: the comparator, both timers reset and unclocked, PB1's mode and pull */
-static void gg_stop(const gg_saved_t *s) {
+static void __attribute__((unused)) gg_stop(const gg_saved_t *s) {
   GG_R(GG_COMP) = s->csr;
   GG_R(GG_COMP + 4u) = s->dacctrl;
   GG_R(GG_COMP + 8u) = s->dacdata;
@@ -127,7 +127,7 @@ static void gg_stop(const gg_saved_t *s) {
 }
 
 /* n / d, unsigned, without a library (the M0 has no divide) */
-static uint32_t __attribute__((noinline)) gg_udiv(uint32_t n, uint32_t d) {
+static uint32_t __attribute__((noinline, unused)) gg_udiv(uint32_t n, uint32_t d) {
   uint32_t q = 0, bit = 1;
   if (!d) return 0;
   while (!(d & 0x80000000u) && d < n) {
