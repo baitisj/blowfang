@@ -64,6 +64,7 @@ against our reading of the board; the radio has the last word.
 Time: the timer counts one tick (21.3 us on the radio) for every --tick-instr instructions,
 and a wait the image asks of tick_delay_us passes at once. So the order of things is the
 radio's, and how long they take is not."""
+import math
 import argparse
 import re
 import struct
@@ -247,6 +248,57 @@ def start_table():
 
 class Watchdog(Exception):
     """the watchdog's time ran out: the chip restarts, RAM stays"""
+
+
+class FftBlock:
+    """The chip's FFT block (mod/hw_fft.h) as far as mod/ssblive.h uses it: 128 complex points,
+    forward, in place. Its sums are mod/ssblive_core.h's sl_fft_sw to the bit, so that what the
+    module sends can be held against the same arithmetic on the PC. It is busy for BUSY
+    instructions, and done shows in bit 7 until bit 6 clears it."""
+
+    CON, CADR, BUSY = 0x102000, 0x102004, 200
+
+    def __init__(self, cpu, mem):
+        self.cpu, self.mem, self.since, self.runs, self.bad = cpu, mem, None, 0, []
+        self.sin = [min(32767, round(32768 * math.sin(math.pi * i / 64))) for i in range(33)]
+        mem.read_hooks[self.CON] = self.con
+
+    def con(self):
+        v = self.mem.reg(self.CON)
+        if not v & 1 or v & 0x40:
+            self.since = None
+            return v
+        if self.since is None:
+            self.since = self.cpu.steps
+            self.run()
+        return v | (0x80 if self.cpu.steps - self.since >= self.BUSY else 0)
+
+    def run(self):
+        at = self.mem.reg(self.CADR)
+        cfg, src, dst = struct.unpack("<III", self.mem.read(at, 12))
+        if cfg != 128 << 16 | 1 | 5 << 4 | 6 << 8 or src != dst or src & 7:
+            self.bad.append(f"the FFT block was given {cfg:#x} {src:#x} {dst:#x}")
+            return
+        self.runs += 1
+        x = list(struct.unpack("<256i", self.mem.read(src, 1024)))
+        z = [(x[2 * i], x[2 * i + 1]) for i in (int(f"{k:07b}"[::-1], 2) for k in range(128))]
+
+        def mul(a, w):
+            return (a >> 15) * w + (((a & 0x7FFF) * w) >> 15)
+
+        n = 2
+        while n <= 128:
+            h = n // 2
+            for k in range(h):
+                a = k * (128 // n)
+                wr = self.sin[32 - a] if a <= 32 else -self.sin[a - 32]
+                wi = -(self.sin[a] if a <= 32 else self.sin[64 - a])
+                for i in range(k, 128, n):
+                    (ar, ai), (br, bi) = z[i], z[i + h]
+                    tr, ti = mul(br, wr) - mul(bi, wi), mul(br, wi) + mul(bi, wr)
+                    z[i], z[i + h] = (ar + tr, ai + ti), (ar - tr, ai - ti)
+            n *= 2
+        self.mem.write(dst, struct.pack("<256i", *[v for c in z for v in c]))
 
 
 class Clock:
@@ -763,6 +815,9 @@ def main():
     ap.add_argument("--ssb-fast", type=Path, help="mod/fmssb.c built with -D FS_FAST from the clip in --ssb-seq: two "
                     "overs under the chip model's rules, and every write of the clip in its order")
     ap.add_argument("--ssb-seq", type=Path, help="with --ssb-fast: the header the clip was built from")
+    ap.add_argument("--ssb-live", type=Path, help="mod/fmssb.c built with -D FS_LIVE: SSB made by the module while it "
+                    "sends it, the FFTs on the chip's block; every write as in --ssb-writes")
+    ap.add_argument("--ssb-writes", type=Path, help="with --ssb-live: the bytes mini_ssblive.py writes gave for the clip")
     ap.add_argument("--steps", type=int, default=120_000_000)
     ap.add_argument("--stall", type=int, default=20_000_000)
     o = ap.parse_args()
@@ -803,6 +858,7 @@ def main():
         ("--settings", o.settings),
         ("--busprobe", o.busprobe),
         ("--ssb-fast", o.ssb_fast),
+        ("--ssb-live", o.ssb_live),
     )
     if any(on for _, on in needs_key) and not o.module_key:
         names = [flag for flag, _ in needs_key]
@@ -831,9 +887,12 @@ def main():
         o.settings,
         o.busprobe,
         o.ssb_fast,
+        o.ssb_live,
     ))
     if bool(o.ssb_fast) != bool(o.ssb_seq):
         ap.error("--ssb-fast and --ssb-seq go together")
+    if bool(o.ssb_live) != bool(o.ssb_writes):
+        ap.error("--ssb-live and --ssb-writes go together")
     if o.apps and not o.modules:
         ap.error("--apps needs --modules (hello.m5u)")
     if o.nor_dirty and not o.apps:
@@ -868,6 +927,7 @@ def main():
     mem.on_pin = lambda *a: (rf.pin(*a), panel.pin(*a))
     mem.spi1_read = panel.spi_read
     mem.read_hooks[T2_CNT] = clock.count
+    fft = FftBlock(cpu, mem) if o.ssb_live else None
     # the converter: switched on (bit 4) it has always finished, with the battery's number on
     # PB3's channel and a rail on every other; found as the radio's image leaves it
     mem.regs[ADC_CON] = 0xFF00
@@ -1204,6 +1264,23 @@ def main():
                        re.compile(r"fms key rc=0 "),
                        re.compile(r"fms play t=\d+$"),
                        re.compile(r"fms rekey rc=0 t=\d+$"),
+                       re.compile(r"fms end rc=0 late=0 ms=\*$"),
+                       "BFSY 15 mod end 00000000")
+        script += [(None, report(0xFF, 0), None)]
+    if o.ssb_live:
+        # SSB made on the radio (mod/ssblive.h): the FFT block right, a block's cost said, two
+        # overs with nothing late and the next block always made in time
+        now["mod"] = 2
+        script += load(mini_mod.sign(o.ssb_live.read_bytes(), key, 577), "BFSY 15 mod run 00000241",
+                       re.compile(r"fms start hz=440850000 "),
+                       re.compile(r"fms bus us=\d+ mhz=48$"),
+                       re.compile(r"fms fast wait=\d+ us10=\d+$"),
+                       re.compile(r"fms live hw=1 err=0 us=\d+ sw=\d+ bus=\d+ room=\d+$"),
+                       re.compile(r"fms key rc=0 "),
+                       re.compile(r"fms play t=\d+$"),
+                       re.compile(r"fms live blocks=\d+ dry=0 low=\d+$"),
+                       re.compile(r"fms rekey rc=0 t=\d+$"),
+                       re.compile(r"fms live blocks=\d+ dry=0 low=\d+$"),
                        re.compile(r"fms end rc=0 late=0 ms=\*$"),
                        "BFSY 15 mod end 00000000")
         script += [(None, report(0xFF, 0), None)]
@@ -1709,7 +1786,7 @@ def main():
             want_tunes = want_tunes + [START_HZ]       # the image's tune behind the SETTINGS app
         if o.busprobe:
             want_tunes = want_tunes + [START_HZ]       # and behind the bus probe
-        if o.ssb_fast:
+        if o.ssb_fast or o.ssb_live:
             want_tunes = want_tunes + [START_HZ] * 5   # its two tunes, the receiver after each over, the image's
         if o.btsym:
             want_tunes = want_tunes + [START_HZ]       # and behind the call table's module
@@ -1757,7 +1834,7 @@ def main():
             if o.surf.read_bytes()[12] >= 2 and idle != 2 + mods:
                 bad.append("SURF built for image 5 did not hop: the chip's state went to idle inside its run")
         want_band = [1, 0] if o.short else [1, 0] + ([1, 0] if ran else []) + [1, 0]
-        if o.tx or o.link or o.sweep or o.ble_link or o.chat or tx_hang or o.ssb_fast:
+        if o.tx or o.link or o.sweep or o.ble_link or o.chat or tx_hang or o.ssb_fast or o.ssb_live:
             # (keyed, the band pin is high as the stock firmware has it, and low again to
             # receive on 70 cm: the chip model checks it at every key-up and every receive)
             want_band = pins("C", 7)
@@ -1800,6 +1877,11 @@ def main():
         div = int(re.search(r"FS_ENV_DIV (\d+)", head).group(1))
         env, clip = nums("FS_ENV["), nums("FS_SEQ[")
         want = [(0x36, env[i // div]) if i % div == 0 else (0x70, 0x80 | g) for i, g in enumerate(clip)]
+    if o.ssb_live:
+        want = [(0x36, v) if i % 8 == 0 else (0x70, 0x80 | v) for i, v in enumerate(o.ssb_writes.read_bytes())]
+        bad += fft.bad
+        print(f"   ssb: {fft.runs} runs of the FFT block")
+    if o.ssb_fast or o.ssb_live:
         got = [(a, v & 0xFF) for a, v in rf.writes]
         k = len(want) // 2                     # built with -D FS_SPLIT= half the clip
         for part in (want[:k], want[k:]):
@@ -1807,7 +1889,7 @@ def main():
                 bad.append(f"the SSB clip's {len(part)} writes did not reach the chip in their order")
         print(f"   ssb: {len(want)} writes of the clip, {len(rf.overs)} overs, "
               + ", ".join(f"pa {x['pa']} {x['ms']} ms" for x in rf.overs))
-    if rf.overs and not (o.tx or o.link or o.sweep or o.ble_link or o.chat or tx_hang or o.ssb_fast):
+    if rf.overs and not (o.tx or o.link or o.sweep or o.ble_link or o.chat or tx_hang or o.ssb_fast or o.ssb_live):
         bad.append(f"the chip was keyed {len(rf.overs)} times in a run with no transmit test")
     if mem.reg(T2_CON) != 0xC9 or mem.reg(T2_PRD) != 0xFFFF:
         bad.append(f"timer 2 is not counting the crystal over 512 through all 16 bits (CON {mem.reg(T2_CON):#x})")

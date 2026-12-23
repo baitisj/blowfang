@@ -705,6 +705,20 @@ jobs:
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 6 \
             -D FS_SEQ_ALT -D FS_SPLIT=300 -D FS_CW_SSB=1 -D FS_FAST=0u -D FS_BUS_N=20u -o "$RUNNER_TEMP/mods/ssbfast.m5u"
           rm radios/uv5rmini/mod/fmssb_seq_alt.h
+          # SSB made on the radio while it is sent (mod/ssblive.h): the arithmetic on the PC against
+          # the measured tables and model, and 64 ms of sound for the simulator (paced at 100 writes
+          # a second there) with the writes it must send
+          cc -std=c99 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -I radios/uv5rmini/mod radios/uv5rmini/mod/host/ssblive_host.c -o "$RUNNER_TEMP/ssblive_host"
+          python3 radios/uv5rmini/tools/mini_ssblive.py selftest "$RUNNER_TEMP/ssblive_host"
+          python3 radios/uv5rmini/tools/mini_ssblive.py clip "$RUNNER_TEMP/fast.wav" \
+            radios/uv5rmini/mod/fmssb_seq_alt.h --start 0.5 --secs 0.064 --rate 100
+          python3 radios/uv5rmini/tools/mini_ssblive.py writes "$RUNNER_TEMP/ssblive_host" \
+            radios/uv5rmini/mod/fmssb_seq_alt.h "$RUNNER_TEMP/ssblive.bin" --split 256 --iters 1
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/fmssb.c --level 6 \
+            -D FS_SEQ_ALT -D FS_SPLIT=256 -D FS_CW_SSB=1 -D FS_FAST=0u -D FS_BUS_N=20u \
+            -D LV_TRY=2u -D LV_ITERS=1u -o "$RUNNER_TEMP/mods/ssblive.m5u"
+          rm radios/uv5rmini/mod/fmssb_seq_alt.h
           python3 radios/uv5rmini/tools/mini_fmssb_model.py --selftest
           # the tone grid and the two-tone pairs (the SSB chain's test signals), scored on themselves
           python3 radios/uv5rmini/tools/mini_tonegrid.py wav "$RUNNER_TEMP/grid.wav"
@@ -1228,6 +1242,9 @@ jobs:
             --busprobe "$RUNNER_TEMP/mods/busprobesim.m5u"
           system system-ssbfast tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
             --ssb-fast "$RUNNER_TEMP/mods/ssbfast.m5u" --ssb-seq "$RUNNER_TEMP/ssbfast.h"
+          # and SSB made by the module while it sends: every write as the PC's arithmetic has it
+          system system-ssblive tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
+            --ssb-live "$RUNNER_TEMP/mods/ssblive.m5u" --ssb-writes "$RUNNER_TEMP/ssblive.bin"
           # the armed-test helper (docs/armed-tests.md): its screen over the whole glass, the ready
           # line, the backlight flashing; MENU pressed and let go is not the go, UP is
           system system-arm tsysk1 --module-key 000102030405060708090a0b0c0d0e0f \
