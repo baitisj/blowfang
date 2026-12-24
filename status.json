@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-24T11:55:01Z",
+ "waiting": [
+  {
+   "id": "pluto-rxtime-b",
+   "who": "mini-ssb",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-24T12:01:15Z",
  "error": null,
  "update": null,
  "battery": {
@@ -62,5 +68,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T11:55:41Z"
+ "updated": "2026-12-24T12:01:16Z"
 }

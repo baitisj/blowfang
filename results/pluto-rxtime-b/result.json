@@ -1,0 +1,12 @@
+{
+ "id": "pluto-rxtime-b",
+ "status": "queued",
+ "queued": "2026-12-24T12:01:16Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "4a0a2d717b0fe83eb1978bb97e8fc9cc8ea9bc6f",
+  "path": "jobs/pluto-rxtime-b"
+ },
+ "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "updated": "2026-12-24T12:01:16Z"
+}
