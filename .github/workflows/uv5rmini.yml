@@ -62,8 +62,8 @@ concurrency:
 
 env:
   # jvitkauskas/pi32v2-llvm (Apache-2.0 with LLVM exceptions), pinned by release and checksum
-  PI32V2_LLVM_URL: https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.6-2/pi32v2-llvm-23.1.6-2-linux-x64.tar.xz
-  PI32V2_LLVM_SHA256: b9aa6878a3e9863d54f7dea96ec5dd2e4f438b02a1503f7b042fa601bb5e4c22
+  PI32V2_LLVM_URL: https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.8-5/pi32v2-llvm-23.1.8-5-linux-x64.tar.xz
+  PI32V2_LLVM_SHA256: 2263abc2e20d76c1050af14a5896f8b7d9e23c957fc85d4b1e3156a434d41567
   # jvitkauskas/pi32v2-isa (MIT-0): the instruction table and the simulator, pinned by commit
   PI32V2_ISA_COMMIT: 058b89bb835d12b194a9f13f51ec153c1d6cc24b
   # Jieli-Tech/fw-AC63_BT_SDK (Apache-2.0): the BR23 update and cpu libraries, pinned by commit
@@ -124,14 +124,14 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/tc.tar.xz" "$PI32V2_LLVM_URL"
           echo "$PI32V2_LLVM_SHA256  $RUNNER_TEMP/tc.tar.xz" | sha256sum -c -
           tar -xJf "$RUNNER_TEMP/tc.tar.xz" -C "$HOME/tc"
-          "$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin/clang" --version
+          "$HOME/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin/clang" --version
       - name: pi32v2-isa simulator (pinned commit)
         run: |
           git init -q "$RUNNER_TEMP/isa"
           git -C "$RUNNER_TEMP/isa" fetch -q --depth 1 https://github.com/jvitkauskas/pi32v2-isa "$PI32V2_ISA_COMMIT"
           git -C "$RUNNER_TEMP/isa" checkout -q FETCH_HEAD
       - name: the platform layer and the bring-up image
-        run: make -C radios/uv5rmini/platform PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin"
+        run: make -C radios/uv5rmini/platform PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin"
       - name: bring-up in the simulator, keys up
         run: python3 radios/uv5rmini/platform/emu_bringup.py --isa "$RUNNER_TEMP/isa" radios/uv5rmini/build/platform/bringup.elf
       - name: bring-up in the simulator, PTT-A and = held
@@ -160,12 +160,12 @@ jobs:
       - name: the update core links with JieLi's update library and flash driver
         run: |
           make -C radios/uv5rmini/core \
-            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
+            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin" \
             JL_LIBA="$HOME/jieli/liba"
       - name: the trial build of the core (the same core behind another firmware, core/trial.S)
         run: |
           make -C radios/uv5rmini/core trial \
-            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
+            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin" \
             JL_LIBA="$HOME/jieli/liba"
       # The system image (system/main.c): linked for the place behind the core at the entry and
       # for the place behind the trial core; the second is the one the simulator runs below.
@@ -178,27 +178,27 @@ jobs:
       - name: the first system image, for both places
         run: |
           make -C radios/uv5rmini/system \
-            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
+            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin" \
             JL_LIBA="$HOME/jieli/liba"
           make -C radios/uv5rmini/system trial \
-            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" \
+            PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin" \
             JL_LIBA="$HOME/jieli/liba"
       # pi32v2-llvm 23.1.6-2 was caught making code that runs wrongly on the radio and rightly
       # on a PC (README "Compiler faults": a 64-bit sum's carry lost, half of a saved 64-bit
-      # pair not brought back, a widened value saved without its zero). The core's and the
-      # system's Makefiles and tools/mini_mod.py look over every ELF they link and fail on any
-      # of them; this is the checker's own test, and the one ELF no rule of theirs covers.
+      # pair not brought back). The pinned release has both fixed; the core's and the system's
+      # Makefiles and tools/mini_mod.py still look over every ELF they link and fail on either.
+      # This is the checker's own test, and the one ELF no rule of theirs covers.
       - name: the checker for the compiler's known faults, and the bring-up image through it
         run: |
           python3 radios/uv5rmini/tools/pi32_lint.py --selftest
-          PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin" python3 radios/uv5rmini/tools/pi32_lint.py \
+          PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin" python3 radios/uv5rmini/tools/pi32_lint.py \
             radios/uv5rmini/build/platform/bringup.elf
       # RAM modules for the system image's arena (mod/, tools/mini_mod.py): built for the arena's
       # address, unsigned. The key is not here: a test key signs them for the simulator below,
       # and hamlet signs with the real one when a module is sent to a radio.
       - name: the RAM modules build, and the module tool's own tests
         run: |
-          export PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin"
+          export PI32V2_BIN="$HOME/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin"
           mkdir -p "$RUNNER_TEMP/mods"
           for m in hello hang levels regs hop surf stripes; do
             python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/$m.c -o "$RUNNER_TEMP/mods/$m.m5u"
@@ -513,9 +513,9 @@ jobs:
             -D HF_IMAGE=1 -D HF_CLKS=96,120 \
             --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
             -o "$RUNNER_TEMP/mods/hsimg.m5u"
-          # the carry test (mod/carryt.c) carries the compiler's carry fault on purpose: it builds
-          # only while the checker still finds it, so this line also shows the checker works
-          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/carryt.c --lint expect \
+          # the carry test (mod/carryt.c): pi32v2-llvm 23.1.6-2 lost a carry in it. The checker
+          # refuses it if a compiler ever does so again
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/carryt.c \
             -o "$RUNNER_TEMP/mods/carryt.m5u"
           # step 7 (mod/hsplay.c): the host + 96 MHz + the link's receiver + the sotto 1200 decoder,
           # sotto heard on the air played into the headset: its size under the 64 KB limit, no name twice
@@ -1339,9 +1339,9 @@ jobs:
             'int memcmp(const void *, const void *, size_t);' \
             'size_t strlen(const char *);' \
             > "$RUNNER_TEMP/inc/string.h"
-          "$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin/clang" --target=pi32v2 -Os -ffreestanding \
+          "$HOME/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin/clang" --target=pi32v2 -Os -ffreestanding \
             -I"$RUNNER_TEMP/inc" -c radios/uv5rmini/fw/src/mini_rf.c -o "$RUNNER_TEMP/mini_rf.o"
-          "$HOME/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin/llvm-size" "$RUNNER_TEMP/mini_rf.o"
+          "$HOME/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin/llvm-size" "$RUNNER_TEMP/mini_rf.o"
       - uses: actions/upload-artifact@v4
         with:
           name: uv5rmini-bringup-emulator-only

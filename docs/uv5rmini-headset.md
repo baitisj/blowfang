@@ -11,7 +11,7 @@ Serial and keyboard come first, in [uv5rmini-bluetooth.md](uv5rmini-bluetooth.md
 builds on its shared Bluetooth layer (`radios/uv5rmini/mod/bt/`) and its step B (the controller
 in the base image).
 
-Sizes marked **measured** were linked with the pinned pi32v2-llvm 23.1.6-2 and
+Sizes marked **measured** were linked with pi32v2-llvm 23.1.6-2 (pinned then) and
 fw-AC63_BT_SDK `fdc018d` `cpu/br23/liba` (CI's pins), LTO and `--gc-sections`, every symbol the
 libraries leave open stubbed. They are lower bounds: stubs returning 0 can switch code off.
 
