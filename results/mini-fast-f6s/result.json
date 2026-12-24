@@ -1,12 +1,12 @@
 {
  "id": "mini-fast-f6s",
- "status": "queued",
- "queued": "2026-12-24T08:00:18Z",
+ "status": "running",
+ "since": "2026-12-24T08:07:54Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a2596c4434ef65bbe84ad90314c1c629e6d94134",
   "path": "jobs/mini-fast-f6s"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T08:00:18Z"
+ "updated": "2026-12-24T08:07:54Z"
 }

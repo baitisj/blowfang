@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-fast-f6s",
-   "who": "mini-ssb",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-fast-f6s",
+  "who": "mini-ssb",
+  "since": "2026-12-24T08:07:54Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-24T08:07:51Z",
  "error": null,
  "update": null,
@@ -67,5 +65,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T08:07:51Z"
+ "updated": "2026-12-24T08:07:54Z"
 }
