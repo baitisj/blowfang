@@ -1,12 +1,12 @@
 {
  "id": "k6-micgp0-nowait-blog",
- "status": "queued",
- "queued": "2026-12-24T09:10:25Z",
+ "status": "cancelled",
+ "reason": "cancelled before it ran",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "0906e0da9e8688f75c2f5faf5869e556bcb2f98b",
   "path": "jobs/k6-micgp0-nowait-blog"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T09:10:25Z"
+ "updated": "2026-12-24T09:17:51Z"
 }
