@@ -1,12 +1,71 @@
 {
  "id": "mini-hsssb-e",
- "status": "running",
- "since": "2026-12-24T09:45:15Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T09:45:18Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-24T09:45:18Z",
+   "ended": "2026-12-24T09:45:19Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T09:45:19Z",
+   "ended": "2026-12-24T09:45:59Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-24T09:45:59Z",
+   "ended": "2026-12-24T09:45:59Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-24T09:45:59Z",
+   "ended": "2026-12-24T09:46:01Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "bt.hf",
+   "started": "2026-12-24T09:46:01Z",
+   "ended": "2026-12-24T09:46:03Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-24T09:46:03Z",
+   "ended": "2026-12-24T09:46:19Z",
+   "rc": 1,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c",
+ "head": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "reason": "step 6 (wait): cancelled",
+ "ended": "2026-12-24T09:46:19Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7949 mV (reading 731 of 1023, 182 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 731,
+   "n8": 182,
+   "mv": 7949
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "cf6247b8645cd9559fc7b47b0da36316000e5adf",
   "path": "jobs/mini-hsssb-e"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T09:45:15Z"
+ "updated": "2026-12-24T09:46:21Z"
 }
