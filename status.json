@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "k6-micgp0-nowait-f",
-   "who": "micgp0",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "k6-micgp0-nowait-f",
+  "who": "micgp0",
+  "since": "2026-12-24T10:06:59Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-24T10:06:06Z",
  "error": null,
  "update": null,
@@ -68,5 +66,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T10:06:56Z"
+ "updated": "2026-12-24T10:06:59Z"
 }
