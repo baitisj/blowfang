@@ -1,12 +1,97 @@
 {
  "id": "mini-hsssb-f",
- "status": "running",
- "since": "2026-12-24T09:46:24Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T09:46:27Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-24T09:46:27Z",
+   "ended": "2026-12-24T09:46:27Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T09:46:27Z",
+   "ended": "2026-12-24T09:47:07Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-24T09:47:07Z",
+   "ended": "2026-12-24T09:47:08Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-24T09:47:08Z",
+   "ended": "2026-12-24T09:47:10Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "bt.hf",
+   "started": "2026-12-24T09:47:10Z",
+   "ended": "2026-12-24T09:47:12Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-24T09:47:12Z",
+   "ended": "2026-12-24T09:51:17Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-24T09:51:17Z",
+   "ended": "2026-12-24T09:51:19Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-24T09:51:19Z",
+   "ended": "2026-12-24T09:54:14Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-24T09:54:14Z",
+   "ended": "2026-12-24T09:54:23Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "decode",
+   "started": "2026-12-24T09:54:23Z",
+   "ended": "2026-12-24T09:54:32Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c",
+ "head": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "ended": "2026-12-24T09:54:32Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8080 mV (reading 743 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 743,
+   "n8": 185,
+   "mv": 8080
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "39546b127a9539858b60e3f8d826bc0a54044b34",
   "path": "jobs/mini-hsssb-f"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T09:46:24Z"
+ "updated": "2026-12-24T09:54:34Z"
 }

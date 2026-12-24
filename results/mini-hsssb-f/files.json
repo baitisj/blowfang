@@ -1,0 +1,66 @@
+[
+ {
+  "name": "vo.cf32.json",
+  "bytes": 131,
+  "sha256": "beeaf22ffea855de3002a96423c0869139950c21033fd0c2f4ee4f6df4f167de",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-f/vo.cf32.json"
+ },
+ {
+  "name": "pluto.out",
+  "bytes": 200,
+  "sha256": "5a3289c684847964f80765cd51ef77c94d82cf7aefde2812337dec9347b5143a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-f/pluto.out"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "7f6e2a2a49a2e849e2606ca99ef27eb6dc330c74be16b7414e42a9bdc1536087",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-f/identity.json"
+ },
+ {
+  "name": "bt.hf.out",
+  "bytes": 389,
+  "sha256": "7ca8190a1e0877fad32ffe1be4b5cd30743672050467f9471c99c8b9deec6f15",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-f/bt.hf.out"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 3910,
+  "sha256": "081c480f18d977c60edb39a50f3bbcecb9b15d4edf55c73a1f4090b746e06007",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-f/mini-system.out"
+ },
+ {
+  "name": "hf.json",
+  "bytes": 4028,
+  "sha256": "9f1d89cc1b63f1671e9227f9a4bd81b7cd86a00b80010ae62c9e2523212df343",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-f/hf.json"
+ },
+ {
+  "name": "vo_carrier.json",
+  "bytes": 52347,
+  "sha256": "5e5d0436eae870ffe32a495e2c1fea35d7d3d293cc4c4812fc86859ce9a5fd3c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-f/vo_carrier.json"
+ },
+ {
+  "name": "vo_iq.json",
+  "bytes": 295644,
+  "sha256": "8b9e53dcca58f11eb2ec78a52c759da56705c1bb65d00029c0648c59ed25dabd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-f/vo_iq.json"
+ },
+ {
+  "name": "vo.cf32",
+  "bytes": 230400000,
+  "sha256": "b58b8e81f003835e09be97da63a31fca76df328afff5d23db3d15e05ecee2d0e",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-f/vo.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
