@@ -89,3 +89,5 @@ c/common/ysf_echo_host
 radios/uv5rmini/mod/fmssb_seq_alt.h
 # the website build (site/_build/courses.py _site)
 _site/
+# the Python virtual environment of the README's Ubuntu setup
+/venv/
