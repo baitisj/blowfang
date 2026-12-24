@@ -49,6 +49,9 @@ def main(argv=None):
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        srv.server_close()
+        wb.stop()                           # the emulator thread ends before Python does (#589)
 
 
 if __name__ == "__main__":

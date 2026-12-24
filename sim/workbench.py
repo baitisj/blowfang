@@ -4,6 +4,7 @@ keys. After flux_radio's sim/k6ide.py (a K6 workbench, MIT). Standard library on
 SPDX-License-Identifier: MIT"""
 from __future__ import annotations
 
+import atexit
 import json
 import threading
 import time
@@ -17,6 +18,7 @@ class Workbench:
     tuned_hz(), band, reset_requested and screen_png(scale)."""
     KEYS = ()
     SCALE = 3                               # screen.png's pixels per LCD pixel
+    STOP_WAIT_S = 30.0                      # stop()'s wait for the step (or reboot) in progress
 
     def __init__(self, step=400_000):
         self.lock = threading.RLock()
@@ -27,14 +29,21 @@ class Workbench:
         self.png = b""
         self.png_at = 0.0
         self.queue = []                     # (key, hold seconds) waiting for the board
+        self._stop = threading.Event()
         self._boot()
-        threading.Thread(target=self._run, name="workbench", daemon=True).start()
+        self._thread = threading.Thread(target=self._run, name="workbench", daemon=True)
+        self._thread.start()
+        # The thread is a daemon, so nothing joins it at exit: without this, Python's shutdown frees
+        # the emulator (unicorn's weakref finalizer, an atexit hook) while the thread is still inside
+        # emu_start, a segfault and heap corruption (issue #589). atexit hooks run last in, first out,
+        # and unicorn's was registered by the first board _boot() made, so this one runs before it.
+        atexit.register(self.stop)
 
     def _boot(self):
         raise NotImplementedError
 
     def _run(self):
-        while True:
+        while not self._stop.is_set():
             if not self.running:
                 time.sleep(0.05)
                 continue
@@ -58,6 +67,19 @@ class Workbench:
                 self.error = repr(e)
                 self.running = False
             time.sleep(0.001)               # (let the page's requests have the lock)
+
+    def stop(self):
+        """end the stepping thread for good and wait for it, so no step is left running in the
+        emulator when Python shuts down; safe to call more than once (the page's pause is .running)"""
+        self._stop.set()
+        self.running = False
+        atexit.unregister(self.stop)        # (and let a stopped workbench's board be freed)
+        t = getattr(self, "_thread", None)
+        if t is not None and t is not threading.current_thread() and t.is_alive():
+            t.join(self.STOP_WAIT_S)        # one step is 400k instructions: well under a second
+            if t.is_alive():
+                print("workbench: the emulator thread did not stop in %.0f s" % self.STOP_WAIT_S,
+                      flush=True)
 
     def key(self, key, action):
         if key not in self.KEYS:

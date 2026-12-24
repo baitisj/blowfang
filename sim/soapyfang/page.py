@@ -43,8 +43,8 @@ class Soapy:
     def stop(self):
         """end the session: no more board steps (the next one would run in unicorn while Python shuts
         down: a segfault at exit), the chip's reader thread joined; the caller closes the source"""
+        super().stop()                          # the stepping thread ended and joined first
         with self.lock:
-            self.running = False
             if self.board is not None:
                 self.board.close(close_source=False)
 
