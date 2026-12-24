@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "k6-micgp0-tones-b",
-   "who": "micgp0",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "k6-micgp0-tones-b",
+  "who": "micgp0",
+  "since": "2026-12-24T05:48:52Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-24T05:48:26Z",
  "error": null,
  "update": null,
@@ -66,5 +64,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T05:48:51Z"
+ "updated": "2026-12-24T05:48:53Z"
 }
