@@ -7,6 +7,8 @@ REG_30's MICIN bit is set, else 0). PB1 reads 0 in analog mode. The comparator (
 DAC1DATA at 0x4001001C) gates TIM3 by GP0's level only when it is on, watches the input the
 scenario wires PB1 to, has its DAC on and PB1 is analog; a "missing" comparator reads 0 and does
 nothing. TIM3 counts 96 MHz clocks while gated high, or always with SMCR 0; TIM15 runs free.
+mic(regs) says when the mic converter streams (default: whenever MICIN is set); the keyed part
+(the CW ID, then the variants with the PA off) runs against the harness's transmitter.
 SPDX-License-Identifier: MIT"""
 import os
 import random
@@ -17,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_k6_i2s import ROOT, need_clang  # noqa: E402
 from test_k6_i2s import run as run_k6  # noqa: E402
 from test_k6_micprobe import build  # noqa: E402
+from test_k6_txrules import morse, spans_of  # noqa: E402
 
 GP0DIAG = os.path.join(ROOT, "c", "k6", "mod", "gp0diag.c")
 START = {
@@ -27,7 +30,11 @@ START = {
 MODER = 0x00000000
 
 
-def world(comp="works", vip=4, tim3_busy=False, seed=3):
+def mic_on(regs):
+    return bool(regs.get(0x30, 0) & 4)
+
+
+def world(comp="works", vip=4, tim3_busy=False, seed=3, mic=mic_on):
     """-> (mmio, gpiob, model, g): comp "works" (PB1 on input vip), "missing" (reads 0) or "dead"
     (its registers hold what is written, but its output never moves)"""
     rng = random.Random(seed)
@@ -44,7 +51,7 @@ def world(comp="works", vip=4, tim3_busy=False, seed=3):
         sel = regs.get(0x34, 0) & 15
         if sel == 0:
             return float(regs.get(0x33, 0) & 1)
-        if sel == 13 or (sel == 12 and regs.get(0x30, 0) & 4):
+        if sel == 13 or (sel == 12 and mic(regs)):
             return 0.5
         return 0.0
 
@@ -69,7 +76,7 @@ def world(comp="works", vip=4, tim3_busy=False, seed=3):
             return 0
         if sel == 0:
             return regs.get(0x33, 0) & 1
-        if sel == 13 or (sel == 12 and regs.get(0x30, 0) & 4):
+        if sel == 13 or (sel == 12 and mic(regs)):
             return rng.getrandbits(1)
         return 0
 
@@ -140,14 +147,28 @@ def world(comp="works", vip=4, tim3_busy=False, seed=3):
     return mmio, gpiob, model, g
 
 
-def diag(regs=START, level=18, **kw):
+def diag(regs=START, level=18, rx_hz=440_850_000, defs=(), **kw):
     mmio, gpiob, model, g = world(**kw)
     regs = dict(regs)
     g["regs"] = regs
-    lcd = {}
-    ret, said, regs, writes = run_k6(regs, src=GP0DIAG, code=build(GP0DIAG), mmio=mmio, gpiob=gpiob, model=model,
-                                     level=level, spare=1024, lcd=lcd, live_regs=True, count=400_000_000)
+    lcd, tx = {}, {}
+    ret, said, regs, writes = run_k6(regs, src=GP0DIAG, code=build(GP0DIAG, defs), mmio=mmio, gpiob=gpiob,
+                                     model=model, level=level, spare=1024, lcd=lcd, tx=tx, rx_hz=rx_hz,
+                                     live_regs=True, count=1_000_000_000)
+    g["tx"] = tx
     return ret, said, regs, g, lcd
+
+
+def keyed_right(g):
+    """keyed once, on and off, AG7EW sent, and the mic bit only ever written with the PA off"""
+    log = g["tx"]["log"]
+    names = [n for n, *_ in log]
+    assert names[0] == "tx_on" and names[-1] == "tx_off" and names.count("tx_on") == 1, names
+    assert "AG7EW" in morse(spans_of(g["tx"], log[-1][2]))
+    for r, v, us in g["tx"]["w"]:
+        if r == 0x30 and v & 4 and log[0][2] <= us <= log[-1][2]:
+            pa = [a for n, a, t in log if n == "tx_pa" and t <= us]
+            assert pa and not pa[-1], (hex(v), us)
 
 
 def line(said, head):
@@ -170,6 +191,14 @@ def test_gp0diag_on_a_working_route_reads_the_streams_and_the_comparator():
     ret, said, regs, g, lcd = diag()
     assert ret == 0 and said[-1] == "gd done"
     assert all(len(s) <= 60 for s in said)
+    keyed_right(g)
+    assert line(said, "gd key 30=").startswith("gd key 30=c1fa 36=")
+    for tag in ("t", "+dac", "+mute", "+sel"):
+        k = line(said, f"gd key {tag} ")
+        assert 450 < int(re.search(r" m=(\d+)", k).group(1)) < 550, k
+        assert int(re.search(r"edges=(\d+)", k).group(1)) > 5000, k
+    assert re.search(r"m=0 edges=0 ones=0 ", line(said, "gd key -mic "))
+    assert line(said, "gd key t ").endswith(" 30=c1fe") and line(said, "gd key +dac ").endswith(" 30=c3fe")
     assert lcd["frames"][0]["text"][0].startswith("GP0 DIAG")
     for head in ("gd pin if ", "gd pin mic "):
         s = line(said, head)
@@ -209,6 +238,26 @@ def test_gp0diag_finds_pb1_on_another_comparator_input():
     assert ret == 0
     assert shares(line(said, "gd comp free="))["h"] == 0
     assert [k for k in range(8) if shares(line(said, f"gd sel {k} "))["h"] == 1000] == [6]
+
+
+@need_clang
+def test_gp0diag_keyed_finds_what_stops_the_mic_stream():
+    # a chip whose stream stops under REG_50's TX mute (one of the things micgp0's take set)
+    ret, said, regs, g, lcd = diag(mic=lambda r: bool(r.get(0x30, 0) & 4) and not r.get(0x50, 0) & 0x8000)
+    assert ret == 0
+    keyed_right(g)
+    m = {t: int(re.search(r" m=(\d+)", line(said, f"gd key {t} ")).group(1)) for t in ("t", "+dac", "+mute", "+sel")}
+    assert m["t"] > 450 and m["+dac"] > 450 and m["+mute"] == 0 and m["+sel"] == 0, m
+    assert regs[0x50] == 0 and regs[0x30] == START[0x30]
+
+
+@need_clang
+def test_gp0diag_keys_only_on_440_850():
+    ret, said, regs, g, lcd = diag(rx_hz=446_000_000)
+    assert ret == -7 and "log" not in g["tx"] and "gd key ret=-7" in said
+    back_as_found(said, regs, g)
+    ret, said, regs, g, lcd = diag(defs=[("GD_KEYED", "0")])
+    assert ret == 0 and "log" not in g["tx"] and not any(s.startswith("gd key") for s in said)
 
 
 @need_clang

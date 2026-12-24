@@ -616,9 +616,21 @@ and no hands:
 - `gd sel 0-7` and `gd dac=32/64/96/112`: the same for every comparator input and four
   thresholds, in case PB1 is another input on this part.
 - `gd back`: REG_30, REG_33, REG_34, the comparator, the timers' clocks and PB1, read back.
+- `gd key` (keyed, PA off, on 440.850 only, after the CW ID): the mic stream on code 12 under
+  five sets of chip registers. Tyler Carr's sotto voice works with the K6's own mic on his 0x4819
+  "Orange" (flux_radio daa8f70d, 2026-12-23), with the same comparator setup as gp0gate.h. On that
+  chip his route sets only REG_30's MICIN bit. It leaves REG_47/48 and REG_50 alone, ORs 0xF807
+  into REG_18, sets REG_7D's low bits to 31, then clears REG_33 bit 8, sets REG_34 to 12 and waits
+  800 ms. micgp0's take differed in three ways: it also set REG_30's AF DAC bit, REG_50's TX mute
+  and AF select 4 (REG_47/48), all for the PA11 half. The variants are Tyler's set (`t`), then
+  `+dac`, `+mute` and `+sel` added one at a time, and `-mic` (Tyler's set without MICIN) as the
+  control. Each line gives the comparator's share (`m`, about 500 when the stream runs) and PB1's
+  edges.
 
 `tests/test_k6_gp0diag.py` runs it in the emulator against a working route, a comparator that
-holds its registers but never switches, one that isn't there, and PB1 on another input.
+holds its registers but never switches, one that isn't there, PB1 on another input, and a chip
+whose stream stops under the TX mute. It also checks the transmit rules: 440.850 only, AG7EW,
+keyed once, and the mic bit only with the PA off.
 
 ## Where this leaves the K6
 
