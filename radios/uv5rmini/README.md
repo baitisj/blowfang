@@ -309,7 +309,8 @@ which stays the only file that writes the chip:
   battery at rest, a moment before the over; an over under way is not cut short.
 - **What keying changes is put back** (image 7 on): the deviation and the sub-audio register
   (0x40, 0x52) are written again as they were before the key-up.
-- **The time.** At most `max_ms`, clamped to 10 s. Everything a module can call looks at the
+- **The time.** At most `max_ms`, clamped to the transmit timeout (image 16: 30 s unless
+  SETTINGS says otherwise; 10 s, fixed, up to image 15). Everything a module can call looks at the
   clock first and keys down when the time is up; `tune` and `hop` key down; the image keys down
   when the module returns. A module that hangs keyed is ended by the watchdog after 4 s, and
   the first things the image does to the radio when it is back are PR0 low and the chip's
@@ -526,6 +527,20 @@ The simulator (`--apps`) keeps two apps and a data blob, walks every refusal, ru
 by `BFMA` and from the launcher, stops one with MENU held, and wipes one; `--nor-dirty` gives a
 megabyte that is neither blank nor the store's. The core's harness runs stamp 5 at power-on,
 after a `BOOTING` record, and with EXIT held.
+
+### Image 16: the transmit timeout
+
+Asked by Jeff on 2026-12-24 ("transmission length should be checked as a timeout timer in the
+Preference module for all radios"). SETTINGS has a third row, TX TIMEOUT: 15, 30, 45, 60, 90 or
+120 S, default 30 S. It replaces the fixed 10 s: `tx_on` keys for at most this long, whatever a
+module asks (`rf_tx_limit`). The plan for every radio is in `docs/tx-timeout.md`.
+
+- The setting is `PREF_TOT` (`c/common/prefs.h`), 15 s steps, 1-8, never off. It sits in a sixth
+  byte of the preferences record (an older record reads 0xFF there: the default).
+- A module that sends for longer than 15 s reads it first (`setting(PREF_TOT, -1, 0)`) and fits
+  its over, with the AG7EW at the end, inside it.
+- A module asked to stop while it transmits still gets at most 12 s to finish, as before: that
+  limit no longer follows the longest transmission.
 
 ### Image 15: the screensaver in seconds, and a locked key wakes it
 

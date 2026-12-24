@@ -621,7 +621,7 @@ jobs:
           # the factory's calibration from the settings flash (mod/cal.c): two read commands, no other
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/cal.c \
             -o "$RUNNER_TEMP/mods/cal.m5u"
-          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/txtest.c --level 4 \
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/txtest.c --level 8 \
             -D TXTEST_SIM -o "$RUNNER_TEMP/mods/txtest.m5u"
           # PigAlarm's 16-FSK sender (bench only: it keys on 440.850): built so it keeps building
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/pig16tx.c --level 4 \

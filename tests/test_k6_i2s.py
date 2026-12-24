@@ -360,6 +360,10 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                 if v >= 0:
                     settings["lock"] = v
                 ret = settings.setdefault("lock", 10)
+            elif r0 == 4 and "tot" in settings and v != 0 and v <= 8:   # KM_SET_TOT, 15 s steps
+                if v > 0:
+                    settings["tot"] = v
+                ret = settings["tot"]
             elif r0 != 0 or v > 7:                 # KM_SET_LIGHT, KM_LIGHT_MAX
                 ret = -1
             else:

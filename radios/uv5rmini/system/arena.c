@@ -56,8 +56,9 @@
 #define DATA_MAX 128u
 #define STOP_GRACE_MS 2000u
 /* (image 9) while the module is keyed the grace waits for the over to end (an ID in Morse at a
- * stop takes about 4 s), but never past one more transmit cap: the over is cut at RF_TX_MAX_MS */
-#define STOP_GRACE_MAX_MS (STOP_GRACE_MS + RF_TX_MAX_MS)
+ * stop takes about 4 s), but never more than ten seconds longer, whatever the transmit timeout
+ * is (image 16): a module that is asked to stop ends its over, it does not finish a long one */
+#define STOP_GRACE_MAX_MS (STOP_GRACE_MS + 10000u)
 
 enum { IDLE, LOADING, RUNNING };
 static u8 state, last = '0';       /* last: what the report's mod= says */
