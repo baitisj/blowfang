@@ -305,6 +305,22 @@ pairing mode), outside his working hours.
     hsplay takes either, and the Pluto's tnc sends them with `--wide` (`bench_hs_play.py send --pkt-sf 9`).
     Next: longer key-ups (the image's 10 s).
 
+11. **The voice as live SSB** (`mod/hsssb.c`, 12-24): the host and the 96 MHz clock as hssotto's, with
+    `mod/ssblive_core.h` in the encoder's place. Each 64 samples of the voice link become 64 writes
+    to the BK4829 in the Bluetooth loop (0.45 ms a block) and wait in a ring; timer 3's interrupt
+    sends them, 8,000 a second (`mod/ssbtalk_core.h`, tested on the PC by `mod/host/ssbtalk_host.c`).
+    The transmitter keys at the first voice, about 0.9 s after the voice link, and the air runs
+    0.3 to 0.4 s behind the voice. A talk past 6.9 s goes on in another over (the image keys down
+    at 10 s); AG7EW goes out as CW inside the SSB at the talk's end. The interrupt runs only
+    while nothing else uses the chip's bus. On the radio (jobs mini-hsssb-b to -f, hamlet's
+    adapter as the headset, 9 s talks): with the interrupt under the controller's own (priority 1)
+    one write in 27 came more than 20 us late, up to 113 us; over them (priority 5) none, the voice
+    link lost no packet, and the ring never fell under 0.29 s. The simulator has no timer 3 and no
+    controller, so only the parts above run off the radio.
+    The sound is not scored yet: hamlet's Pluto captures lost 15 to 25 % of their samples that night,
+    also with nothing else running (60 s took 83).
+    `pluto rx` now keeps the samples in RAM and filters them after, and says when some were lost.
+
 ## Open questions
 
 - Whether hamlet's adapter carries SCO audio over USB well enough for the no-hands test (some

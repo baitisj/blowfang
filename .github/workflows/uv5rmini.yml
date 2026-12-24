@@ -455,6 +455,15 @@ jobs:
             radios/uv5rmini/mod/slim_small.h \
             c/fixed/sotto_fx_slim.c \
             c/fixed/fx_tables.c
+          # the headset's voice as live SSB (mod/hsssb.c): builds, fits, no file-scope name twice
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/hsssb.c --level 5 \
+            --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o \
+            -o "$RUNNER_TEMP/mods/hsssb.m5u"
+          python3 radios/uv5rmini/tools/unity_clash.py radios/uv5rmini/mod/hshost.c -- \
+            radios/uv5rmini/mod/ssblive_core.h \
+            radios/uv5rmini/mod/ssbtalk_core.h \
+            radios/uv5rmini/mod/bus_fast.h \
+            radios/uv5rmini/mod/hw_fft.h
           # the screensaver (mod/saver.c): as the radio runs it and the simulator tests it
           # (backlight off, panel asleep, clock left at 48 MHz), its slow-clock build (JieLi's
           # clock code) and its bench builds (the battery's sag in four states; the clock steps)
@@ -711,6 +720,10 @@ jobs:
           cc -std=c99 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all \
             -I radios/uv5rmini/mod radios/uv5rmini/mod/host/ssblive_host.c -o "$RUNNER_TEMP/ssblive_host"
           python3 radios/uv5rmini/tools/mini_ssblive.py selftest "$RUNNER_TEMP/ssblive_host"
+          # a talk of any length through its ring, its overs and the call sign (mod/ssbtalk_core.h)
+          cc -std=c99 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -I radios/uv5rmini/mod radios/uv5rmini/mod/host/ssbtalk_host.c -o "$RUNNER_TEMP/ssbtalk_host"
+          "$RUNNER_TEMP/ssbtalk_host"
           python3 radios/uv5rmini/tools/mini_ssblive.py clip "$RUNNER_TEMP/fast.wav" \
             radios/uv5rmini/mod/fmssb_seq_alt.h --start 0.5 --secs 0.064 --rate 100
           python3 radios/uv5rmini/tools/mini_ssblive.py writes "$RUNNER_TEMP/ssblive_host" \

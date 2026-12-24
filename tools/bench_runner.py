@@ -795,6 +795,18 @@ DECODERS = {
     # thread demodulates it itself (tools/bench_iqslice.py: the Mini's frequency-only SSB, 12-16)
     "iqslice": {"repo": "blowfang", "args": ("in", "out"), "build": (),
                 "argv": ("tools/bench_iqslice.py", "{0}", "{1}")},
+    # the SSB overs in a Pluto IQ capture (pluto rx OUT.cf32) -> a WAV to listen to, which stays in
+    # the run folder on hamlet (tools/bench_usbwav.py: the Mini's live SSB, 12-24)
+    "usbwav": {
+        "repo": "blowfang",
+        "args": ("in", "out"),
+        "build": (),
+        "argv": (
+            "tools/bench_usbwav.py",
+            "{0}",
+            "{1}",
+        ),
+    },
 }
 
 UV380_READBACK = {"power": "pwr", "zero": "zero", "trim": "trim", "gain": "gain", "emph": "emph",

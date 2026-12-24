@@ -131,6 +131,24 @@ def test_decimator_matches_one_shot():
     assert len(whole) == len(parts) and np.allclose(whole, parts, atol=1e-4)
 
 
+@pytest.mark.parametrize("ram", (True, False))
+def test_capture_keeps_every_sample(tmp_path, monkeypatch, ram):
+    """the same samples by way of RAM (filtered after the capture) and filtered as they come"""
+    x = (np.random.default_rng(5).standard_normal(480_000) * 300).astype(np.int16)
+    x.tofile(tmp_path / "iq")
+    fake = tmp_path / "iio_readdev"
+    fake.write_text(f"#!/bin/sh\nexec cat {tmp_path / 'iq'}\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    monkeypatch.setattr(pl, "_iio", lambda args, uri=None, check=True: "")
+    if not ram:
+        monkeypatch.setattr(pl, "ram_file", lambda size: None)
+    y, meta = pl.capture(0.1, 440_845_000)
+    assert np.allclose(y, pl.Decimator(2_400_000, 10)(x.tobytes()), atol=1e-4)
+    assert meta["took_s"] >= 0
+    assert pl.kept_up(61, 60) == "kept up" and "lost" in pl.kept_up(83, 60)
+
+
 def test_refuses_to_stream_over_usb():
     """over usb: iio_writedev holds the interface and the TX LO couldn't be powered down"""
     with pytest.raises(SystemExit, match="usb:"):
