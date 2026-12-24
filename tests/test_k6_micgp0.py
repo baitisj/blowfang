@@ -277,6 +277,17 @@ def test_micgp0_keygo_on_a_locking_keypad():
 
 
 @need_clang
+def test_micgp0_nowait_takes_at_once_with_no_key_or_carrier():
+    # the bench build (cable in, no hands): no key and no sound carrier, straight to the take
+    w, ret, said, regs, writes, lcd, tx = gp0_run(defs=DEFS + [("MG_NOWAIT", "1")], keys=(), sound_now=True)
+    total = (min(BYTES, 4096 - 68) // 26 * 26) // 2
+    assert ret == total and said[-1] == "micgp0 done", said[-4:]
+    assert [n for n, *_ in tx["log"]].count("tx_on") == 3 and tx["log"][-1][0] == "tx_off"
+    (got, notes), = takes(said)
+    assert got["g"][1]["o"] == 0
+
+
+@need_clang
 def test_micgp0_refusals_leave_everything_as_found():
     # TIM3 in use: refused keyed, the mic bit off again, nothing of the comparator touched
     w, ret, said, regs, writes, lcd, tx = gp0_run(tim3_busy=True)

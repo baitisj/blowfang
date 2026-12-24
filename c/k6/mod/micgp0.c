@@ -93,6 +93,9 @@
 #ifndef MG_KEYGO
 #define MG_KEYGO 0 /* 1: the operator's sound, started by a key (no sound carrier) */
 #endif
+#ifndef MG_NOWAIT
+#define MG_NOWAIT 0 /* 1 (bench, cable in, no sound): no key, no sound carrier; straight to the take */
+#endif
 #ifndef HOLD_MS
 #define HOLD_MS 5000u
 #endif
@@ -422,7 +425,9 @@ int k6_main(const k6_api_t *api) {
   arm_cfg_t ac;
   int lock = -1;
 #else
+#if !MG_NOWAIT
   uint32_t up = 0;
+#endif
 #endif
   if (api->level < 6) return -1;
   g.n = g.ticks = g.over = g.late = g.lates = 0; /* (no memset or struct copies: no runtime library) */
@@ -471,7 +476,7 @@ int k6_main(const k6_api_t *api) {
   if (arm_go(&arm, &ac) == ARM_NO) {
 #else
   co_show(api, "MICGP0 CABLE OUT", "PULL CABLE", "THEN ANY KEY");
-  if (co_key(api, KEY_WAIT_MS) < 0) {
+  if (!MG_NOWAIT && co_key(api, KEY_WAIT_MS) < 0) {
 #endif
     ret = -7;
     goto out;
@@ -487,7 +492,7 @@ int k6_main(const k6_api_t *api) {
     ret = e;
     goto out;
   }
-#if !MG_KEYGO
+#if !MG_KEYGO && !MG_NOWAIT
   co_show(api, "MICGP0 CABLE OUT", "QUIET PLEASE", "WAITING");
   /* the sound: a carrier on SOUND_HZ that stays HOLD_MS (its ID over, the sound on) */
   api->tune(SOUND_HZ, wide);
@@ -514,7 +519,7 @@ int k6_main(const k6_api_t *api) {
     e = record(api, m_in, &k, &g, &a, &o);
   }
   if (!e) { /* the clip's carrier gone DROP_MS, then the last ID */
-#if !MG_KEYGO
+#if !MG_KEYGO && !MG_NOWAIT
     api->tune(SOUND_HZ, wide);
     for (t0 = t1 = api->ms(); api->ms() - t0 < WAIT_MS && api->ms() - t1 < DROP_MS;) {
       if (rssi(api) >= RSSI_ON) t1 = api->ms();
