@@ -1,0 +1,111 @@
+2026-12-24T07:30:13Z job mini-live-l0dbr by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c at b50c57a2a19c6dfa52af2f39251e92c845864779
+2026-12-24T07:30:13Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 id
+2026-12-24T07:30:13Z   REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05D sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=8351365 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=707 mv=7688 cal=1 nor=C46015 pam=B4 icrc=AE96
+2026-12-24T07:30:13Z   {
+2026-12-24T07:30:13Z    "bat": "707",
+2026-12-24T07:30:13Z    "batt_mv": 7688,
+2026-12-24T07:30:13Z    "batt_n8": 176,
+2026-12-24T07:30:13Z    "batt_raw": 707,
+2026-12-24T07:30:13Z    "bop": "260",
+2026-12-24T07:30:13Z    "build": 15,
+2026-12-24T07:30:13Z    "bus": "09",
+2026-12-24T07:30:13Z    "cal": "1",
+2026-12-24T07:30:13Z    "dbm_est": -128,
+2026-12-24T07:30:13Z    "hz": "440850000",
+2026-12-24T07:30:13Z    "icrc": "AE96",
+2026-12-24T07:30:13Z    "key": "FF",
+2026-12-24T07:30:13Z    "keys": "none",
+2026-12-24T07:30:13Z    "lcdfault": "0",
+2026-12-24T07:30:13Z    "lv": "05D",
+2026-12-24T07:30:13Z    "mod": "5",
+2026-12-24T07:30:13Z    "mon": "0",
+2026-12-24T07:30:13Z    "ms": "8351365",
+2026-12-24T07:30:13Z    "mv": "7688",
+2026-12-24T07:30:13Z    "nor": "C46015",
+2026-12-24T07:30:13Z    "pa_most": 180,
+2026-12-24T07:30:13Z    "pam": "B4",
+2026-12-24T07:30:13Z    "ptt": "0",
+2026-12-24T07:30:13Z    "r30": "BFF1",
+2026-12-24T07:30:13Z    "rf": "4829",
+2026-12-24T07:30:13Z    "rf_chip_ok": true,
+2026-12-24T07:30:13Z    "spi": "41BB07FF",
+2026-12-24T07:30:13Z    "spi_id": "83760F",
+2026-12-24T07:30:13Z    "sq": "0",
+2026-12-24T07:30:13Z    "tkf": "0",
+2026-12-24T07:30:13Z    "tune": "1",
+2026-12-24T07:30:13Z    "tx_power_ok": 1,
+2026-12-24T07:30:13Z    "wd": "1C"
+2026-12-24T07:30:13Z   }
+2026-12-24T07:30:13Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05D sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=8351365 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=707 mv=7688 cal=1 nor=C46015 pam=B4 icrc=AE96
+2026-12-24T07:30:13Z step 1 (mini.system) rc=0
+2026-12-24T07:30:53Z step 2 (wait) rc=0
+2026-12-24T07:30:53Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 stop
+2026-12-24T07:30:54Z      module 07:30:54.036: ss wake why=stop s=180 bat=706 opens=0 clk=48000 regs=0 key=0ff
+2026-12-24T07:30:54Z   MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+2026-12-24T07:30:54Z step 3 (mini.system) rc=0
+2026-12-24T07:30:54Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-live-l0dbr/vo.cf32 --hz 440845000 --seconds 330 --gain 30
+2026-12-24T07:30:56Z step 4 (pluto) rc=0
+2026-12-24T07:30:58Z step 5 (wait) rc=0
+2026-12-24T07:30:58Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 mod /home/baitisj/blowfang-work/runs/inbox/mini-live-l0dbr/l0d.m5u 40
+2026-12-24T07:35:06Z   module l0d.m5u: 55128 bytes, serial 6B2CCA32, 577 lines
+2026-12-24T07:35:06Z      running, serial 6B2CCA32
+2026-12-24T07:35:06Z      module 07:34:54.522: fms start hz=440850000 pa=120 bat=705 n=47168 rate=8000 dial=600 env=8 text=live voice.wav
+2026-12-24T07:35:06Z      module 07:34:54.722: fms bus us=207 mhz=120
+2026-12-24T07:35:06Z      module 07:34:54.722: fms fast wait=8 us10=315
+2026-12-24T07:35:06Z      module 07:34:54.822: fms live hw=1 err=84 us=354 sw=945 bus=2016 room=5630
+2026-12-24T07:35:06Z      module 07:34:54.822: fms key rc=0 r40=350a
+2026-12-24T07:35:06Z      module 07:34:57.727: fms play t=3000
+2026-12-24T07:35:06Z      module 07:35:03.438: fms live blocks=707 dry=0 low=59
+2026-12-24T07:35:06Z      module 07:35:03.438: fms rekey rc=0 t=8675
+2026-12-24T07:35:06Z      module 07:35:04.239: fms live blocks=30 dry=0 low=59
+2026-12-24T07:35:06Z      module 07:35:06.744: fms end rc=0 late=0 ms=11968
+2026-12-24T07:35:06Z   MODULE END 00000000 (10 lines of its own, 248.6 s with the upload)
+2026-12-24T07:35:06Z step 6 (mini.system) rc=0
+2026-12-24T07:37:11Z step 7 (wait) rc=0
+2026-12-24T07:37:11Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/mini-live-l0dbr/vo.cf32 /home/baitisj/blowfang-work/runs/queue/mini-live-l0dbr/vo_carrier.json
+vo.cf32: 330.0 s, carrier +6622.8 Hz from 440845000, up 11.9 s, floor -81.6 dBFS, 1193 trace points, 239 windows
+carrier places: +4766.3 .. +8527.6 Hz, level -14.9 dBFS at most
+2026-12-24T07:37:21Z step 8 (decode) rc=0
+2026-12-24T07:37:21Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/mini-live-l0dbr/vo.cf32 /home/baitisj/blowfang-work/runs/queue/mini-live-l0dbr/vo_iq.json
+iqslice: line +6622.8 Hz, centre +8622.8 Hz, 11.95 s from 239.80 s, 8000 S/s, 249 KB
+2026-12-24T07:37:30Z step 9 (decode) rc=0
+2026-12-24T07:37:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 id
+2026-12-24T07:37:32Z   REPORT (try 2): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=265 ms=8790617 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=706 mv=7677 cal=1 nor=C46015 pam=B4 icrc=AE96
+2026-12-24T07:37:32Z   {
+2026-12-24T07:37:32Z    "bat": "706",
+2026-12-24T07:37:32Z    "batt_mv": 7677,
+2026-12-24T07:37:32Z    "batt_n8": 176,
+2026-12-24T07:37:32Z    "batt_raw": 706,
+2026-12-24T07:37:32Z    "bop": "265",
+2026-12-24T07:37:32Z    "build": 15,
+2026-12-24T07:37:32Z    "bus": "09",
+2026-12-24T07:37:32Z    "cal": "1",
+2026-12-24T07:37:32Z    "dbm_est": -128,
+2026-12-24T07:37:32Z    "hz": "440850000",
+2026-12-24T07:37:32Z    "icrc": "AE96",
+2026-12-24T07:37:32Z    "key": "FF",
+2026-12-24T07:37:32Z    "keys": "none",
+2026-12-24T07:37:32Z    "lcdfault": "0",
+2026-12-24T07:37:32Z    "lv": "05C",
+2026-12-24T07:37:32Z    "mod": "5",
+2026-12-24T07:37:32Z    "mon": "0",
+2026-12-24T07:37:32Z    "ms": "8790617",
+2026-12-24T07:37:32Z    "mv": "7677",
+2026-12-24T07:37:32Z    "nor": "C46015",
+2026-12-24T07:37:32Z    "pa_most": 180,
+2026-12-24T07:37:32Z    "pam": "B4",
+2026-12-24T07:37:32Z    "ptt": "0",
+2026-12-24T07:37:32Z    "r30": "BFF1",
+2026-12-24T07:37:32Z    "rf": "4829",
+2026-12-24T07:37:32Z    "rf_chip_ok": true,
+2026-12-24T07:37:32Z    "spi": "41BB07FF",
+2026-12-24T07:37:32Z    "spi_id": "83760F",
+2026-12-24T07:37:32Z    "sq": "0",
+2026-12-24T07:37:32Z    "tkf": "0",
+2026-12-24T07:37:32Z    "tune": "1",
+2026-12-24T07:37:32Z    "tx_power_ok": 1,
+2026-12-24T07:37:32Z    "wd": "1C"
+2026-12-24T07:37:32Z   }
+2026-12-24T07:37:32Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=265 ms=8790617 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=706 mv=7677 cal=1 nor=C46015 pam=B4 icrc=AE96
+2026-12-24T07:37:32Z step 10 (mini.system) rc=0
+2026-12-24T07:37:32Z job mini-live-l0dbr done
