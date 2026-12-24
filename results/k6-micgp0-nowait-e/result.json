@@ -1,12 +1,12 @@
 {
  "id": "k6-micgp0-nowait-e",
- "status": "queued",
- "queued": "2026-12-24T09:55:36Z",
+ "status": "running",
+ "since": "2026-12-24T09:55:44Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a29b86385a241fe0fbef16a8db718a2064d4da61",
   "path": "jobs/k6-micgp0-nowait-e"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T09:55:36Z"
+ "updated": "2026-12-24T09:55:44Z"
 }
