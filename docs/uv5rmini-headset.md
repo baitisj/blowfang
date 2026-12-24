@@ -317,8 +317,8 @@ pairing mode), outside his working hours.
     one write in 27 came more than 20 us late, up to 113 us; over them (priority 5) none, the voice
     link lost no packet, and the ring never fell under 0.29 s. The simulator has no timer 3 and no
     controller, so only the parts above run off the radio.
-    The Pluto's capture lost about a tenth of its samples while hamlet ran `bt.hf` beside it
-    (the Morse came out short); a capture to be scored has to run without it.
+    The sound is not scored yet: hamlet's Pluto captures lost 15 to 25 % of their samples that night,
+    also with nothing else running (60 s took 83; `pluto rx` now says so).
 
 ## Open questions
 

@@ -352,8 +352,8 @@ static void talk_end(void) {
 }
 
 #ifdef HS_CLIP
-/* the clip three times more, by itself, 30 s after the first talk went out: no voice link and hamlet's tool gone, so its
-   Pluto capture is whole (while bt.hf ran it lost a tenth of its samples: runs mini-hsssb-c, -d, -f) */
+/* the clip three times more, by itself, 30 s after the first talk went out: no voice link, the
+   controller still running */
 static uint32_t alone_t, alone_left;
 static int clip_alone(uint32_t ms) {
   static const int16_t none[SL_HOP];

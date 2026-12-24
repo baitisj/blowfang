@@ -413,6 +413,7 @@ def capture(seconds, hz=HZ, gain=30, uri=None, rate=RATE, sink=None, raw=False, 
             else:
                 sink(part)
                 parts.append(part[:0])
+        took = time.time() - t0
         err = p.stderr.read().decode(errors="replace").strip()
     finally:
         if p.poll() is None:
@@ -424,8 +425,14 @@ def capture(seconds, hz=HZ, gain=30, uri=None, rate=RATE, sink=None, raw=False, 
     y = np.concatenate(parts)
     meta = {"hz": int(hz), "fs": IQ_FS_SAVE, "rate": int(rate), "gain": gain,
             "xo": int(float(xo)) if xo.replace(".", "", 1).isdigit() else None,
-            "t0": t0, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0))}
+            "t0": t0, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0)),
+            "took_s": round(took, 2)}
     return y, meta
+
+
+def kept_up(took, secs):
+    """a capture's line: samples lost when it took longer than its length (60 s took 83: 2026-12-24)"""
+    return "kept up" if took < secs * 1.02 + 2.0 else f"SLOW: {took:.0f} s for {secs:.0f} s, samples were lost"
 
 
 def measure(iq, fs=IQ_FS_SAVE):
@@ -1727,7 +1734,7 @@ def cmd_rx(a):
         json.dump(meta, f)
     m = measure(y)
     print(f"{a.out}: {len(y) / IQ_FS_SAVE:.1f} s on {a.hz} Hz at {IQ_FS_SAVE} complex64 ({base}),"
-          f" floor {m['floor_dbfs']:.1f} dBFS, signal on {m['share']:.0%}")
+          f" floor {m['floor_dbfs']:.1f} dBFS, signal on {m['share']:.0%}, {kept_up(meta['took_s'], a.seconds)}")
 
 
 def cmd_cue(a):
