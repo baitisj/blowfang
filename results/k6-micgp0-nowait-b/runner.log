@@ -1,0 +1,27 @@
+2026-12-24T08:52:57Z job k6-micgp0-nowait-b by micgp0, checkout /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c at b50c57a2a19c6dfa52af2f39251e92c845864779, module sources /home/baitisj/blowfang-work/worktrees/src-b858816e60a9 at b858816e60a94a42692715c43d2e9c7b1a7d974a
+2026-12-24T08:52:57Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-b858816e60a9/c/k6/mod/doghang.c --log /home/baitisj/blowfang-work/runs/queue/k6-micgp0-nowait-b/k6mod.log --seconds 40
+2026-12-24T08:52:59Z step 1 (mod.run) rc=0
+2026-12-24T08:53:11Z seen /(?s)dog hang: clock spin.*K6 WDOG last boot: module quiet/ in /home/baitisj/blowfang-work/runs/queue/k6-micgp0-nowait-b/k6mod.log
+2026-12-24T08:53:11Z step 2 (wait) rc=0
+2026-12-24T08:53:41Z step 3 (wait) rc=0
+2026-12-24T08:53:41Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-b858816e60a9/c/k6/mod/micgp0.c -D MG_NOWAIT=1 -D GG_RESET=0 --log /home/baitisj/blowfang-work/runs/queue/k6-micgp0-nowait-b/k6mod.log --seconds 540
+  K6: K6 MOD say H 144.000 27550 -74 a2807
+  K6: K6 MOD say T 144.000 n1 t28 -74 d0 s
+  K6: K6 MOD say Z sw=15 bins=13300 ms=29552 bps=450 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=15 bins=13300 ms=29552
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=27 hi=-74 lo=-74 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (4471 B image, serial 1798102422); reading its lines for 540 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798102422 code=4447 B at 0x20001094 stack=2880 B scratch=12216 B
+  K6: K6 MOD say micgp0 start 30=bff1 18=4525 34=0000 33=d300 rx=1a46d650
+  K6: K6 MOD tx on hz=440850000 max=20000 ms
+  K6: K6 MOD tx off
+  K6: K6 MOD tx on hz=440850000 max=20000 ms
+  K6: K6 MOD tx off
+  K6: K6 MOD tx on hz=440850000 max=20000 ms
+  K6: K6 MOD tx off
+  no K6 MOD ret= line in 540 s: the module still runs (EXIT on the radio stops most)
+2026-12-24T09:02:43Z step 4 (mod.run) rc=3
+2026-12-24T09:02:43Z job k6-micgp0-nowait-b failed: step 4 (mod.run): exit 3
