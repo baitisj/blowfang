@@ -93,6 +93,9 @@
 #ifndef MG_KEYGO
 #define MG_KEYGO 0 /* 1: the operator's sound, started by a key (no sound carrier) */
 #endif
+#ifndef MG_EARLYGATE
+#define MG_EARLYGATE 0 /* 1 (bench): the comparator and timers set up before keying up */
+#endif
 #ifndef MG_NOWAIT
 #define MG_NOWAIT 0 /* 1 (bench, cable in, no sound): no key, no sound carrier, no replug key */
 #endif
@@ -342,6 +345,8 @@ static int rec_pa11(const k6_api_t *api, uint32_t m_in, sink_t *k, half_t *h) {
 
 typedef struct {
   uint32_t s30, now, s36, r18;
+  uint32_t csr, cr1, smcr, moder, ht; /* the gate as the GP0 half starts: COMP CSR, TIM3 CR1/SMCR, GPIOB
+                                         MODER, and TIM3's and TIM15's counts over about 1 ms (h << 16 | t) */
 } keyed_t;
 
 /* keyed with the PA off: both halves. 0 or a negative error; keyed down and every register put back */
@@ -351,8 +356,16 @@ static int record(const k6_api_t *api, uint32_t m_in, sink_t *k, half_t *g, half
   gg_saved_t gs;
   uint32_t want;
   int e = 0, gate = 0;
-  if (rssi(api) >= RSSI_ON) return -4; /* never onto a busy channel */
-  if (api->tx_on(TX_MS) != 0) return -3;
+  if (MG_EARLYGATE) { /* (bench: the gate set up before keying, as gp0diag does) */
+    if (gg_start(&gs) < 0) return -10;
+    gate = 1;
+  }
+  if (rssi(api) >= RSSI_ON || api->tx_on(TX_MS) != 0) { /* never onto a busy channel */
+#if MG_EARLYGATE
+    gg_stop(&gs);
+#endif
+    return rssi(api) >= RSSI_ON ? -4 : -3;
+  }
   if (api->tx_pa(0) < 0) e = -5;
   if (!e) {
     o->s30 = api->fd_read(0x30);
@@ -372,11 +385,20 @@ static int record(const k6_api_t *api, uint32_t m_in, sink_t *k, half_t *g, half
       api->fd_write(0x47, (uint16_t)((r47 & ~0x0F00u) | (SEL << 8)));
       api->fd_write(0x48, (uint16_t)(r48 | 0x03F0u));
     }
-    if (gg_start(&gs) < 0) {
+    if (!gate && gg_start(&gs) < 0) {
       e = -10;
     } else {
+      gg_t g0, g1;
       gate = 1;
       api->delay_us(SETTLE_US);
+      o->csr = GG_R(GG_COMP);
+      o->cr1 = GG_R(GG_TIM3 + GG_CR1);
+      o->smcr = GG_R(GG_TIM3 + GG_SMCR);
+      o->moder = GG_R(GG_GPIOB + 0x00u);
+      g0 = gg_read();
+      while ((uint16_t)(gg_now() - g0.t) < 48000u) {}
+      g1 = gg_read();
+      o->ht = (uint32_t)(uint16_t)(g1.h - g0.h) << 16 | (uint16_t)(g1.t - g0.t);
     }
   }
   if (!e) e = rec_gp0(api, k, g);
@@ -434,6 +456,7 @@ int k6_main(const k6_api_t *api) {
   a.n = a.ticks = a.over = a.late = a.lates = 0;
   g.rest = a.rest = 0;
   o.s30 = o.now = o.s36 = o.r18 = 0;
+  o.csr = o.cr1 = o.smcr = o.moder = o.ht = 0;
   g.full = STEP;
   a.full = W * W;
   if (room < 1024) return -8;
@@ -552,6 +575,15 @@ out:
     p = hexn(put(p, " 36="), o.s36, 4);
     p = hexn(put(p, " 18="), o.r18, 4);
     p = hexn(put(p, " 7d="), MIC_SENS, 2);
+    *p = 0;
+    api->say(line);
+    p = hexn(put(line, "micgp0 gate csr="), o.csr, 8);
+    p = hexn(put(p, " cr1="), o.cr1, 4);
+    p = hexn(put(p, " smcr="), o.smcr, 4);
+    p = hexn(put(p, " ht="), o.ht, 8);
+    *p = 0;
+    api->say(line);
+    p = hexn(put(line, "micgp0 gate moder="), o.moder, 8);
     *p = 0;
     api->say(line);
   }
