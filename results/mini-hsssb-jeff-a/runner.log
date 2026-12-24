@@ -1,0 +1,68 @@
+2026-12-24T19:56:01Z job mini-hsssb-jeff-a by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-84c2ab6b9c8d at 84c2ab6b9c8d01e547e91d826abab4374df75b5c
+2026-12-24T19:56:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-84c2ab6b9c8d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 id
+2026-12-24T19:56:02Z   REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=53100227 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=742 mv=8069 cal=1 nor=C46015 pam=B4 icrc=AE96
+2026-12-24T19:56:02Z   {
+2026-12-24T19:56:02Z    "bat": "742",
+2026-12-24T19:56:02Z    "batt_mv": 8069,
+2026-12-24T19:56:02Z    "batt_n8": 185,
+2026-12-24T19:56:02Z    "batt_raw": 742,
+2026-12-24T19:56:02Z    "bop": "260",
+2026-12-24T19:56:02Z    "build": 15,
+2026-12-24T19:56:02Z    "bus": "09",
+2026-12-24T19:56:02Z    "cal": "1",
+2026-12-24T19:56:02Z    "dbm_est": -109,
+2026-12-24T19:56:02Z    "hz": "440850000",
+2026-12-24T19:56:02Z    "icrc": "AE96",
+2026-12-24T19:56:02Z    "key": "FF",
+2026-12-24T19:56:02Z    "keys": "none",
+2026-12-24T19:56:02Z    "lcdfault": "0",
+2026-12-24T19:56:02Z    "lv": "082",
+2026-12-24T19:56:02Z    "mod": "5",
+2026-12-24T19:56:02Z    "mon": "0",
+2026-12-24T19:56:02Z    "ms": "53100227",
+2026-12-24T19:56:02Z    "mv": "8069",
+2026-12-24T19:56:02Z    "nor": "C46015",
+2026-12-24T19:56:02Z    "pa_most": 180,
+2026-12-24T19:56:02Z    "pam": "B4",
+2026-12-24T19:56:02Z    "ptt": "0",
+2026-12-24T19:56:02Z    "r30": "BFF1",
+2026-12-24T19:56:02Z    "rf": "4829",
+2026-12-24T19:56:02Z    "rf_chip_ok": true,
+2026-12-24T19:56:02Z    "spi": "41BB07FF",
+2026-12-24T19:56:02Z    "spi_id": "83760F",
+2026-12-24T19:56:02Z    "sq": "0",
+2026-12-24T19:56:02Z    "tkf": "0",
+2026-12-24T19:56:02Z    "tune": "1",
+2026-12-24T19:56:02Z    "tx_power_ok": 1,
+2026-12-24T19:56:02Z    "wd": "1C"
+2026-12-24T19:56:02Z   }
+2026-12-24T19:56:02Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=53100227 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=742 mv=8069 cal=1 nor=C46015 pam=B4 icrc=AE96
+2026-12-24T19:56:02Z step 1 (mini.system) rc=0
+2026-12-24T19:56:42Z step 2 (wait) rc=0
+2026-12-24T19:56:42Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-84c2ab6b9c8d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 stop
+2026-12-24T19:56:42Z      module 19:56:42.723: ss wake why=stop s=18680 bat=741 opens=0 clk=48000 regs=0 key=0ff
+2026-12-24T19:56:42Z   MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+2026-12-24T19:56:42Z step 3 (mini.system) rc=0
+2026-12-24T19:56:42Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-84c2ab6b9c8d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 mod /home/baitisj/blowfang-work/runs/inbox/mini-hsssb-jeff-a/hsssb.m5u 2200
+2026-12-24T19:56:44Z step 4 (mini.system) rc=0
+2026-12-24T20:23:10Z seen /hs ev talk/ in /home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/mini-system.out
+2026-12-24T20:23:10Z step 5 (wait) rc=0
+2026-12-24T20:23:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-84c2ab6b9c8d/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/talk.cf32 --hz 440845000 --seconds 120 --gain 30
+/home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/talk.cf32: 120.0 s on 440845000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/talk.cf32), floor -84.6 dBFS, signal on 11%, kept up
+2026-12-24T20:26:49Z step 6 (pluto) rc=0
+2026-12-24T20:26:49Z $ /usr/bin/python3 tools/bench_usbwav.py /home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/talk.cf32 /home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/talk.wav
+over at 0.0 s, 14.6 s long
+talk.wav: 14.6 s, dial +6164 Hz from 440845000
+2026-12-24T20:26:53Z step 7 (decode) rc=0
+2026-12-24T20:27:53Z stopping a background mini.system still running at the job's end
+2026-12-24T20:27:53Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-84c2ab6b9c8d/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 stop
+2026-12-24T20:27:55Z      module 20:27:54.058: hs ev talk
+2026-12-24T20:27:55Z      module 20:27:54.058: hag st=00000008
+2026-12-24T20:27:55Z      module 20:27:54.058: hag voice up air=00000002
+2026-12-24T20:27:55Z      module 20:27:54.459: hag voice down
+2026-12-24T20:27:55Z      module 20:27:54.760: bt end rc=0 t=1774205 posts=960 full=0 ev=384 drop=0 kept=0 ov=0 lost=0 heap=6552 irq=685776 fail=0
+2026-12-24T20:27:55Z      module 20:27:54.760: hs ssb end talks=2 overs=2
+2026-12-24T20:27:55Z      module 20:27:54.860: hs host end rc=0 talk=2 samples=92760
+2026-12-24T20:27:55Z   MODULE END 00000000 (stopped; 7 lines of its own, 0.9 s)
+2026-12-24T20:27:55Z the job's Mini module stopped
+2026-12-24T20:27:55Z job mini-hsssb-jeff-a done

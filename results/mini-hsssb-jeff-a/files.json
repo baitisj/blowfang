@@ -1,0 +1,39 @@
+[
+ {
+  "name": "talk.cf32.json",
+  "bytes": 151,
+  "sha256": "11fe7596ea98098dd67a9859df609fa49d0a55a22644d0ec871cfb67e8c36c51",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/talk.cf32.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 348,
+  "sha256": "e55b3eaad3712ec56b3a950514565507a9d670970f43bf66cc671441e9789973",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 4291,
+  "sha256": "8c7db6e151b856c9ea983cdc8e4efd785ddbb74894ff070eaea0405856bcb6dd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/mini-system.out"
+ },
+ {
+  "name": "talk.wav",
+  "bytes": 233644,
+  "sha256": "987626baa002f781039567367a024278ae769d8688f2d5828f3aff508b625897",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/talk.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "talk.cf32",
+  "bytes": 230400000,
+  "sha256": "33b3949a963ddfad741374da5883cc5869ee16334d48d3ccffca1cd02d5e30f4",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-hsssb-jeff-a/talk.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

@@ -1,0 +1,105 @@
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=082 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=53100227 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=742 mv=8069 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "742",
+ "batt_mv": 8069,
+ "batt_n8": 185,
+ "batt_raw": 742,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -109,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "082",
+ "mod": "5",
+ "mon": "0",
+ "ms": "53100227",
+ "mv": "8069",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+   module 19:56:42.723: ss wake why=stop s=18680 bat=741 opens=0 clk=48000 regs=0 key=0ff
+MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+module hsssb.m5u: 22040 bytes, serial 6B2D78FA, 232 lines
+   running, serial 6B2D78FA
+   module 19:58:20.095: hs host start level=8
+   module 19:58:20.295: hs clk sys=96000 loops=93 bus=ok id=4829 tries=300 bad=0
+   module 19:58:20.395: hs ssb start fft=1 err=85 bus=1 us10=155 pa=180 bat=741
+   module 19:58:21.699: hag st=00000001
+   module 20:23:00.012: hag inq rssi.cod=C3240404
+   module 20:23:01.920: hag headset rssi=000000C3
+   module 20:23:02.020: hag st=00000002
+   module 20:23:03.025: hag st=00000003
+   module 20:23:03.025: hag link up
+   module 20:23:03.727: hag bonded
+   module 20:23:03.828: hag encrypted
+   module 20:23:03.828: hag st=00000004
+   module 20:23:03.928: hag l2 open psm=00000001
+   module 20:23:03.928: hag sdp hf chan=00000004
+   module 20:23:03.928: hag st=00000005
+   module 20:23:04.128: hag l2 open psm=00000003
+   module 20:23:04.128: hag st=00000006
+   module 20:23:04.128: hag rfcomm open
+   module 20:23:04.128: AT+BRSF=671
+   module 20:23:04.228: AT+CIND=?
+   module 20:23:04.329: AT+CIND?
+   module 20:23:04.329: AT+CMER=3,0,0,1
+   module 20:23:04.329: hag st=00000007
+   module 20:23:04.329: hag slc up
+   module 20:23:04.329: hs ev ready
+   module 20:23:04.329: hs bond
+   module 20:23:04.529: AT+CHLD=?
+   module 20:23:04.529: AT+CMEE=1
+   module 20:23:04.529: AT+CLIP=1
+   module 20:23:04.529: AT+CCWA=1
+   module 20:23:04.529: AT+NREC=0
+   module 20:23:04.529: AT+NREC=0
+   module 20:23:04.529: AT+VGS=15
+   module 20:23:04.629: AT+VGM=15
+   module 20:23:04.629: AT+CNUM
+   module 20:23:04.629: AT+XAPL=ABCD-1234-0100,10
+   module 20:23:04.629: AT+IPHONEACCEV=1,1,9
+   module 20:23:09.542: hs ev talk
+   module 20:23:09.542: hag st=00000008
+   module 20:23:09.542: hag voice up air=00000002
+   module 20:23:22.078: hs ev stop
+   module 20:23:22.078: hag st=00000007
+   module 20:23:22.078: hag voice down
+   module 20:23:22.078: hs pcm sec=1 n=660 rms=467 peak=1604 lost=0
+   module 20:23:22.279: hs pcm sec=2 n=7980 rms=689 peak=7409 lost=0
+   module 20:23:22.379: hs pcm sec=3 n=8040 rms=2935 peak=18551 lost=0
+   module 20:23:22.379: hs pcm sec=4 n=7980 rms=1407 peak=9088 lost=0
+   module 20:23:22.479: hs pcm sec=5 n=7980 rms=2049 peak=15516 lost=0
+   module 20:23:22.479: hs pcm sec=6 n=8040 rms=1869 peak=15256 lost=0
+   module 20:23:22.579: hs pcm sec=7 n=7980 rms=3098 peak=16963 lost=0
+   module 20:23:22.580: hs pcm sec=8 n=8040 rms=2372 peak=15069 lost=0
+   module 20:23:22.680: hs pcm sec=9 n=7980 rms=2302 peak=16192 lost=0
+   module 20:23:22.680: hs pcm sec=10 n=7980 rms=3697 peak=20393 lost=0
+   module 20:23:22.780: hs pcm sec=11 n=7980 rms=3782 peak=20386 lost=0
+   module 20:23:22.780: hs pcm sec=12 n=8040 rms=4512 peak=20178 lost=0
+   module 20:23:25.185: hs over n=1 rc=0 voice=6920 late=0 dry=0 low=323 lost=0 id=0 blk=475 isr=57773 held=0/13 max=149
+   module 20:23:25.286: hs over n=2 rc=0 voice=4688 late=0 dry=0 low=445 lost=0 id=1 blk=468 isr=58948 held=2/39 max=170
+   module 20:27:54.058: hs ev talk
+   module 20:27:54.058: hag st=00000008
+   module 20:27:54.058: hag voice up air=00000002
+   module 20:27:54.459: hag voice down
+   module 20:27:54.760: bt end rc=0 t=1774205 posts=960 full=0 ev=384 drop=0 kept=0 ov=0 lost=0 heap=6552 irq=685776 fail=0
+   module 20:27:54.760: hs ssb end talks=2 overs=2
+   module 20:27:54.860: hs host end rc=0 talk=2 samples=92760
+MODULE END 00000000 (stopped; 7 lines of its own, 0.9 s)
