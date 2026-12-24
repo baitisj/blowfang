@@ -9,8 +9,44 @@
   "who": "mini-ssb",
   "since": "2026-12-24T05:20:32Z"
  },
- "waiting": [],
- "last_poll": "2026-12-24T05:20:25Z",
+ "waiting": [
+  {
+   "id": "mini-apc-c1b",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-apc-c2b",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-apc-p0b",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-apc-pm175b",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-apc-pm250b",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-apc-v100b",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-apc-v250b",
+   "who": "mini-ssb",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-24T05:22:37Z",
  "error": null,
  "update": null,
  "battery": {
@@ -38,13 +74,13 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-24T05:19:44Z",
+   "utc": "2026-12-24T05:20:34Z",
    "state": "OK",
    "why": "7830 mV (reading 720 of 1023, 180 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 720,
    "n8": 180,
    "mv": 7830,
-   "seen": "2026-12-24T05:19:44Z"
+   "seen": "2026-12-24T05:20:34Z"
   }
  },
  "saver": {
@@ -64,5 +100,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T05:20:32Z"
+ "updated": "2026-12-24T05:22:37Z"
 }
