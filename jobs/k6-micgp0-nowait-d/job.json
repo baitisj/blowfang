@@ -1,0 +1,23 @@
+{
+ "id": "k6-micgp0-nowait-d",
+ "who": "micgp0",
+ "freq_mhz": "440.850",
+ "minutes": 11,
+ "sources_commit": "69a3911b78148ca35146e6d90172a82b2825a975",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "micgp0",
+    "MG_NOWAIT=1"
+   ],
+   "seconds": 540,
+   "timeout": 600
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
