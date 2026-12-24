@@ -74,9 +74,14 @@
    "id": "mini-live-l4dbr",
    "who": "mini-ssb",
    "not_before": null
+  },
+  {
+   "id": "mini-gp0find-a",
+   "who": "gp0find",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-24T06:19:55Z",
+ "last_poll": "2026-12-24T06:24:00Z",
  "error": null,
  "update": null,
  "battery": {
@@ -131,5 +136,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T06:19:55Z"
+ "updated": "2026-12-24T06:24:01Z"
 }
