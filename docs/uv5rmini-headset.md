@@ -318,7 +318,8 @@ pairing mode), outside his working hours.
     link lost no packet, and the ring never fell under 0.29 s. The simulator has no timer 3 and no
     controller, so only the parts above run off the radio.
     The sound is not scored yet: hamlet's Pluto captures lost 15 to 25 % of their samples that night,
-    also with nothing else running (60 s took 83; `pluto rx` now says so).
+    also with nothing else running (60 s took 83).
+    `pluto rx` now keeps the samples in RAM and filters them after, and says when some were lost.
 
 ## Open questions
 
