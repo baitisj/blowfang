@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 346,
+  "sha256": "a7b58579cfee70b5c8138586dae63080b43d850c22824b898c0a88785d86f83e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fast-busprobe/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 876,
+  "sha256": "3496ccd0e13387d8b433bc30a759644fb35ca768464bdb72ce958cd6fc6bdc40",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-fast-busprobe/mini-system.out"
+ }
+]
