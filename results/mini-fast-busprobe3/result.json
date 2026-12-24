@@ -1,0 +1,12 @@
+{
+ "id": "mini-fast-busprobe3",
+ "status": "queued",
+ "queued": "2026-12-24T05:15:13Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "29c76eedc9737bb2136f7a87682767f47b5ffda3",
+  "path": "jobs/mini-fast-busprobe3"
+ },
+ "runner_commit": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
+ "updated": "2026-12-24T05:15:13Z"
+}
