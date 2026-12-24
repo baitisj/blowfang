@@ -1,0 +1,15 @@
+{
+ "id": "k6-micgp0-nowait-a",
+ "status": "refused",
+ "reason": "step 4 (mod.run): timeout must cover seconds plus 30 s",
+ "problems": [
+  "step 4 (mod.run): timeout must cover seconds plus 30 s"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "e36ffca2fa6fb3c021feb10630f2a73c4502a30a",
+  "path": "jobs/k6-micgp0-nowait-a"
+ },
+ "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "updated": "2026-12-24T08:33:33Z"
+}
