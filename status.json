@@ -19,9 +19,64 @@
    "id": "mini-fast-f8ebr",
    "who": "mini-ssb",
    "not_before": null
+  },
+  {
+   "id": "mini-apc-c2br",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-apc-p0br",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-apc-pm175br",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-apc-pm250br",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-fast-f4br",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-fast-f6br",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-fast-f8br",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-live-l0br",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-live-l0dbr",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-live-l2dbr",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-live-l4dbr",
+   "who": "mini-ssb",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-24T06:17:44Z",
+ "last_poll": "2026-12-24T06:19:55Z",
  "error": null,
  "update": null,
  "battery": {
@@ -50,13 +105,13 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-24T06:08:51Z",
+   "utc": "2026-12-24T06:17:54Z",
    "state": "OK",
    "why": "7775 mV (reading 715 of 1023, 178 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 715,
    "n8": 178,
    "mv": 7775,
-   "seen": "2026-12-24T06:08:51Z"
+   "seen": "2026-12-24T06:17:54Z"
   }
  },
  "saver": {
@@ -76,5 +131,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T06:17:51Z"
+ "updated": "2026-12-24T06:19:55Z"
 }
