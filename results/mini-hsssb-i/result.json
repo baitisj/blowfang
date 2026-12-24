@@ -1,12 +1,90 @@
 {
  "id": "mini-hsssb-i",
- "status": "running",
- "since": "2026-12-24T14:38:45Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T14:38:47Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-24T14:38:48Z",
+   "ended": "2026-12-24T14:38:48Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T14:38:48Z",
+   "ended": "2026-12-24T14:39:28Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-24T14:39:28Z",
+   "ended": "2026-12-24T14:39:29Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-24T14:39:29Z",
+   "ended": "2026-12-24T14:39:31Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "bt.hf",
+   "started": "2026-12-24T14:39:31Z",
+   "ended": "2026-12-24T14:39:33Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-24T14:39:33Z",
+   "ended": "2026-12-24T14:44:33Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-24T14:44:33Z",
+   "ended": "2026-12-24T14:48:17Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-24T14:48:17Z",
+   "ended": "2026-12-24T14:48:23Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-24T14:48:23Z",
+   "ended": "2026-12-24T14:48:29Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-df5f944113e2",
+ "head": "df5f944113e266230d56b6e24c75e23abd984909",
+ "ended": "2026-12-24T14:48:29Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "8069 mV (reading 742 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 742,
+   "n8": 185,
+   "mv": 8069
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "630774a8c45103ce3dfb544385f3fbc71d77a4dc",
   "path": "jobs/mini-hsssb-i"
  },
  "runner_commit": "df5f944113e266230d56b6e24c75e23abd984909",
- "updated": "2026-12-24T14:38:45Z"
+ "updated": "2026-12-24T14:48:31Z"
 }

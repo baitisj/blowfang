@@ -1,0 +1,61 @@
+2026-12-24T14:38:48Z job mini-hsssb-i by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-df5f944113e2 at df5f944113e266230d56b6e24c75e23abd984909
+2026-12-24T14:38:48Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-df5f944113e2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 id
+2026-12-24T14:38:48Z   REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=066 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=34066507 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=742 mv=8069 cal=1 nor=C46015 pam=B4 icrc=AE96
+2026-12-24T14:38:48Z   {
+2026-12-24T14:38:48Z    "bat": "742",
+2026-12-24T14:38:48Z    "batt_mv": 8069,
+2026-12-24T14:38:48Z    "batt_n8": 185,
+2026-12-24T14:38:48Z    "batt_raw": 742,
+2026-12-24T14:38:48Z    "bop": "260",
+2026-12-24T14:38:48Z    "build": 15,
+2026-12-24T14:38:48Z    "bus": "09",
+2026-12-24T14:38:48Z    "cal": "1",
+2026-12-24T14:38:48Z    "dbm_est": -123,
+2026-12-24T14:38:48Z    "hz": "440850000",
+2026-12-24T14:38:48Z    "icrc": "AE96",
+2026-12-24T14:38:48Z    "key": "FF",
+2026-12-24T14:38:48Z    "keys": "none",
+2026-12-24T14:38:48Z    "lcdfault": "0",
+2026-12-24T14:38:48Z    "lv": "066",
+2026-12-24T14:38:48Z    "mod": "5",
+2026-12-24T14:38:48Z    "mon": "0",
+2026-12-24T14:38:48Z    "ms": "34066507",
+2026-12-24T14:38:48Z    "mv": "8069",
+2026-12-24T14:38:48Z    "nor": "C46015",
+2026-12-24T14:38:48Z    "pa_most": 180,
+2026-12-24T14:38:48Z    "pam": "B4",
+2026-12-24T14:38:48Z    "ptt": "0",
+2026-12-24T14:38:48Z    "r30": "BFF1",
+2026-12-24T14:38:48Z    "rf": "4829",
+2026-12-24T14:38:48Z    "rf_chip_ok": true,
+2026-12-24T14:38:48Z    "spi": "41BB07FF",
+2026-12-24T14:38:48Z    "spi_id": "83760F",
+2026-12-24T14:38:48Z    "sq": "0",
+2026-12-24T14:38:48Z    "tkf": "0",
+2026-12-24T14:38:48Z    "tune": "1",
+2026-12-24T14:38:48Z    "tx_power_ok": 1,
+2026-12-24T14:38:48Z    "wd": "1C"
+2026-12-24T14:38:48Z   }
+2026-12-24T14:38:48Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=066 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=34066507 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=742 mv=8069 cal=1 nor=C46015 pam=B4 icrc=AE96
+2026-12-24T14:38:48Z step 1 (mini.system) rc=0
+2026-12-24T14:39:28Z step 2 (wait) rc=0
+2026-12-24T14:39:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-df5f944113e2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 stop
+2026-12-24T14:39:29Z      module 14:39:28.872: ss wake why=stop s=533 bat=730 opens=0 clk=48000 regs=0 key=0ff
+2026-12-24T14:39:29Z   MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+2026-12-24T14:39:29Z step 3 (mini.system) rc=0
+2026-12-24T14:39:29Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-df5f944113e2/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 mod /home/baitisj/blowfang-work/runs/inbox/mini-hsssb-i/hsssb-clip-i.m5u 200
+2026-12-24T14:39:31Z step 4 (mini.system) rc=0
+2026-12-24T14:39:31Z $ (background) /home/baitisj/blowfang-work/venvs/ble/bin/python /home/baitisj/blowfang-work/worktrees/inbox-df5f944113e2/tools/bench_hfp.py headset /home/baitisj/blowfang-work/runs/queue/mini-hsssb-i/hf.json --log /home/baitisj/blowfang-work/runs/queue/mini-hsssb-i/mini-system.out --seconds 150 --start-wait 420
+2026-12-24T14:39:33Z step 5 (bt.hf) rc=0
+2026-12-24T14:44:33Z step 6 (wait) rc=0
+2026-12-24T14:44:33Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-df5f944113e2/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-hsssb-i/vo.cf32 --hz 440845000 --seconds 120 --gain 30
+/home/baitisj/blowfang-work/runs/queue/mini-hsssb-i/vo.cf32: 120.0 s on 440845000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/mini-hsssb-i/vo.cf32), floor -84.7 dBFS, signal on 12%, kept up
+2026-12-24T14:48:17Z step 7 (pluto) rc=0
+2026-12-24T14:48:17Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/mini-hsssb-i/vo.cf32 /home/baitisj/blowfang-work/runs/queue/mini-hsssb-i/vo_carrier.json
+vo.cf32: 120.0 s, carrier +6865.4 Hz from 440845000, up 13.8 s, floor -81.6 dBFS, 1383 trace points, 297 windows
+carrier places: +4950.1 .. +8752.3 Hz, level -26.5 dBFS at most
+2026-12-24T14:48:23Z step 8 (decode) rc=0
+2026-12-24T14:48:23Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/mini-hsssb-i/vo.cf32 /home/baitisj/blowfang-work/runs/queue/mini-hsssb-i/vo_iq.json
+iqslice: line +6865.4 Hz, centre +8865.4 Hz, 16.90 s from 20.30 s, 8000 S/s, 352 KB
+2026-12-24T14:48:29Z step 9 (decode) rc=0
+2026-12-24T14:48:29Z job mini-hsssb-i done
