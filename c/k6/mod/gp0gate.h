@@ -55,6 +55,9 @@
 #ifndef GG_DAC
 #define GG_DAC 112u
 #endif
+#ifndef GG_RESET
+#define GG_RESET 1 /* 0: no reset before use, as before 2026-12-24 (only to test that it matters) */
+#endif
 
 typedef struct {
   uint32_t apb1, apb2, moder, pupdr, csr, dacctrl, dacdata;
@@ -98,10 +101,12 @@ static int __attribute__((unused)) gg_start(gg_saved_t *s) {
   /* both timers reset first: a timer's registers outlive its clock, and something before us (the
      first take after a boot, 2026-12-24, never saw TIM3 count, while the same set-up worked
      after a reset) may have left a prescaler, polarity or mode in TIM3 */
-  GG_R(GG_RCC + GG_APB1RSTR) |= GG_TIM3EN;
-  GG_R(GG_RCC + GG_APB1RSTR) &= ~GG_TIM3EN;
-  GG_R(GG_RCC + GG_APB2RSTR) |= GG_TIM15EN;
-  GG_R(GG_RCC + GG_APB2RSTR) &= ~GG_TIM15EN;
+  if (GG_RESET) {
+    GG_R(GG_RCC + GG_APB1RSTR) |= GG_TIM3EN;
+    GG_R(GG_RCC + GG_APB1RSTR) &= ~GG_TIM3EN;
+    GG_R(GG_RCC + GG_APB2RSTR) |= GG_TIM15EN;
+    GG_R(GG_RCC + GG_APB2RSTR) &= ~GG_TIM15EN;
+  }
   s->csr = GG_R(GG_COMP);
   s->dacctrl = GG_R(GG_COMP + 4u);
   s->dacdata = GG_R(GG_COMP + 8u);

@@ -231,6 +231,9 @@ def test_gp0diag_shows_and_clears_what_was_left_in_tim3():
     sh = shares(line(said, "gd comp free="))
     assert sh["h"] == 1000 and 450 < sh["i"] < 550, sh
     assert (0x10, 2) in g["resets"] and (0x0C, 1 << 16) in g["resets"]
+    # GG_RESET=0, the set-up as it was: the leftover prescaler stops TIM3 (the bench's check)
+    ret, said, regs, g, lcd = diag(t3={0x28: 0x03FF}, defs=[("GG_RESET", "0"), ("GD_KEYED", "0")])
+    assert ret == 0 and shares(line(said, "gd comp free="))["h"] == 0
 
 
 @need_clang

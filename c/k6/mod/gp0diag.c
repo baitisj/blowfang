@@ -348,6 +348,17 @@ int k6_main(const k6_api_t *api) {
     GG_R(GG_RCC + GG_APB1ENR) = k;
     api->say(line);
   }
+  k = GG_R(GG_RCC + GG_APB2ENR);
+  if (!(k & GG_TIM15EN)) {
+    GG_R(GG_RCC + GG_APB2ENR) = k | GG_TIM15EN;
+    p = hexn(put(line, "gd t15 cr1="), GG_R(GG_TIM15 + GG_CR1), 4);
+    p = hexn(put(p, " smcr="), GG_R(GG_TIM15 + GG_SMCR), 4);
+    p = hexn(put(p, " psc="), GG_R(GG_TIM15 + 0x28u), 4);
+    p = hexn(put(p, " arr="), GG_R(GG_TIM15 + GG_ARR), 4);
+    *p = 0;
+    GG_R(GG_RCC + GG_APB2ENR) = k;
+    api->say(line);
+  }
 
   /* 2. the comparator as gp0gate.h sets it */
   if (gg_start(&s) < 0) {
