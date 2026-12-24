@@ -222,6 +222,16 @@ int k6_main(const k6_api_t *api) {
     }
   }
   lost = api->mic(KM_MIC_CLOSE, 0, 0);
+  {
+    /* still keyed: the close puts back only the mic bit (a whole-word REG_30 would drop the carrier) */
+    static const char hx[] = "0123456789abcdef";
+    char line[12] = "r30=";
+    uint16_t v = api->fd_read(0x30);
+    int i;
+    for (i = 0; i < 4; i++) line[4 + i] = hx[(v >> (12 - 4 * i)) & 15];
+    line[8] = 0;
+    api->say(line);
+  }
   api->tx_off();
   return r * 1000000 + (w30 + 1) * 100000 + lost * 10 + (got >= 800 && sum == 1000 * got);
 }
@@ -239,6 +249,7 @@ def api_go(rx_hz=440_850_000, pa=1, level=20):
     regs = {0x30: 0xBFF1, 0x33: 0x9100, 0x34: 0x0007}
     ret, said, regs, writes = run_k6(regs, src=API_SRC, code=code, level=level, tx=tx, core=core, rx_hz=rx_hz,
                                      spare=4096)
+    core["said"] = said
     return ret, core, regs, tx
 
 
@@ -248,6 +259,9 @@ def test_level_20_mic_in_70cm_with_the_pa_on():
     # open -> the GP0 source; the mic bit took with the PA on; nothing lost; every sample read
     assert ret == 1 * 1000000 + 1 * 100000 + 0 + 1, ret
     assert [e[0] for e in core["mic_log"]] == ["open", "open", "close"]
+    # the close, still keyed: the keyed word with only the mic bit as before the open (it was set
+    # by the module's own write just before, so it stays): TX bits untouched
+    assert "r30=c1fe" in core["said"], core["said"]
     assert [regs[r] for r in (0x30, 0x33, 0x34)] == [0xBFF1, 0x9100, 0x0007]
 
 

@@ -41,6 +41,20 @@ Host test: `tests/test_mic.py` (on `c/common/mic_host.c`). It covers the gate's 
 the test channels, 2 m calling, airband) and the feed: scaling, jitter, fills, the 16-bit wraps
 and a full ring. It also runs a modelled stream with ±40 clocks of jitter.
 
+## The low end (to check on our radios)
+
+Tyler's flux_radio commit ffe584b3 (2026-12-23) reports that the GP0 mic path loses about 10 dB
+at 100 Hz, 8 dB at 200 Hz and 5 dB at 325 Hz, like one high-pass pole near 450 Hz. His fix is a
++12 dB bass shelf below 160 Hz, applied to the samples before the encoder.
+
+- How he measured it isn't stated. His usual stimulus is an AIOC through the jack, so coupling
+  capacitors may be part of the loss. The built-in mic's balance is unmeasured.
+- The base hands modules the raw samples, so a reader that wants a flat low end applies its own
+  shelf.
+- On our 0x4819 K6 the check is one micgp0 take with 100, 200, 325 and 1000 Hz tones, comparing
+  GP0 with PA11 in the same take. Compare the two paths, not absolute levels, since a bench HT's
+  speaker plays little bass.
+
 ## The K6 (built)
 
 - **Backend.** `c/k6/mic_k6.c` reads the FD6818's mic converter stream on GP0 (PB1). COMP1 watches
