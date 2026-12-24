@@ -1,0 +1,8 @@
+  K6: K6 CABLE on
+  running (6376 B image, serial 1798091906); reading its lines for 600 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798091906 code=6352 B at 0x20001094 stack=2880 B scratch=10312 B
+  K6: K6 MOD say micgp0 start 30=bff1 18=4525 34=0000 33=d300 rx=1a46d650
+  K6: K6 MOD say ARM ready name=START_TON go=any dtmf=-1 cue=0 wait_s=1800
+  K6: K6 MOD say ARM wait s=300
+  no K6 MOD ret= line in 600 s: the module still runs (EXIT on the radio stops most)

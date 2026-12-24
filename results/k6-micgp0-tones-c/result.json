@@ -1,7 +1,65 @@
 {
  "id": "k6-micgp0-tones-c",
- "status": "running",
- "since": "2026-12-24T05:58:16Z",
+ "who": "micgp0",
+ "started": "2026-12-24T05:58:25Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-24T05:58:25Z",
+   "ended": "2026-12-24T05:58:27Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "arm",
+   "started": "2026-12-24T05:58:27Z",
+   "ended": "2026-12-24T05:58:27Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-24T05:58:27Z",
+   "ended": "2026-12-24T06:08:17Z",
+   "rc": 1,
+   "why": "no /micgp0 done/ in /home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-c/k6mod.log"
+  },
+  {
+   "n": 4,
+   "do": "logger",
+   "started": "2026-12-24T06:08:17Z",
+   "ended": "2026-12-24T06:08:19Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-24T06:08:19Z",
+   "ended": "2026-12-24T06:14:56Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-24T06:14:56Z",
+   "ended": "2026-12-24T06:15:01Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c",
+ "head": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-139cb5a43ee6",
+ "sources_head": "139cb5a43ee64058905531eb1b48c12c682020f2",
+ "ended": "2026-12-24T06:15:01Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8510 mV: on the charger or just off it",
+   "mv": 8510
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ccc0b33f2435552a06ed785885c0d65edc469218",
@@ -19,5 +77,5 @@
   "wait_s": "1800"
  },
  "runner_commit": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
- "updated": "2026-12-24T05:58:28Z"
+ "updated": "2026-12-24T06:15:12Z"
 }
