@@ -156,12 +156,14 @@ def ideal_sinad(n, offset=0.01):
     return mp.peak_tone(s[PRE + 64:], 8000.0)[2]
 
 
-def gp0_run(defs=DEFS, keys=KEYS, level=16, spare=4096, **kw):
+def gp0_run(defs=DEFS, keys=KEYS, level=16, spare=4096, led=None, settings=None, sound_now=False, **kw):
     w, regs, mmio, gpiob, tune, gp0 = gate_world(**kw)
+    if sound_now:                                   # a phone at the mic, playing from the start
+        w["sound_at"] = 0
     lcd, tx = {}, {}
     ret, said, regs, writes = run_k6(regs, src=MICGP0, code=build(MICGP0, defs), mmio=mmio, gpiob=gpiob, tune=tune,
                                      model=gp0, level=level, spare=spare, lcd=lcd, tx=tx, keys=keys,
-                                     count=4_000_000_000)
+                                     led=led, settings=settings, count=4_000_000_000)
     return w, ret, said, regs, writes, lcd, tx
 
 
@@ -233,6 +235,29 @@ def test_micgp0_adpcm_gp0_only_take_and_a_lost_line():
 
 
 @need_clang
+def test_micgp0_keygo_records_the_operators_sound_on_one_key():
+    # MG_KEYGO: the IC-7100 taken, a phone plays the tones at the mic; one key starts the take, no
+    # sound carrier is waited for, the backlight is held on and put back, the LED blinks for the key
+    led, settings = [], {"light": 2, "log": []}
+    w, ret, said, regs, writes, lcd, tx = gp0_run(defs=DEFS + [("MG_KEYGO", "1")], led=led, settings=settings,
+                                                  sound_now=True)
+    total = (min(BYTES, 4096 - 68) // 26 * 26) // 2
+    assert ret == total, said[-4:]
+    assert said[-1] == "micgp0 done"
+    assert any(x.startswith("ARM ready name=MIC_TONES go=") for x in said), said[:4]
+    assert any(x.startswith("ARM go via=key") for x in said)
+    assert 445_850_000 not in w["tunes"], w["tunes"]
+    assert [n for n, *_ in tx["log"]].count("tx_on") == 3 and tx["log"][-1][0] == "tx_off"
+    assert [(i, v) for _, i, v, _ in settings["log"]] == [(0, -1), (0, 0), (0, 2)] and settings["light"] == 2
+    assert any(on for _, on in led) and not led[-1][1]
+    assert [regs[r] for r in (0x18, 0x30, 0x33, 0x34, 0x47, 0x48, 0x50)] == \
+        [0x5805, 0xBFF1, 0x9100, 0x0007, 0x6040, 0x82DF, 0x0000]
+    (got, _), = takes(said)
+    f0, _, sinad = mp.peak_tone(got["g"][0][64:], 8000.0)
+    assert abs(f0 - TONE_HZ) < 10 and sinad > ideal_sinad(len(got["g"][0])) - 4, (f0, sinad)
+
+
+@need_clang
 def test_micgp0_refusals_leave_everything_as_found():
     # TIM3 in use: refused keyed, the mic bit off again, nothing of the comparator touched
     w, ret, said, regs, writes, lcd, tx = gp0_run(tim3_busy=True)
@@ -252,3 +277,21 @@ def test_micgp0_refusals_leave_everything_as_found():
     assert ret == -7 and said == ["micgp0 start 30=bff1 18=5805 34=0007 33=9100 rx=1a46d650", "micgp0 done"]
     w, ret, said, *_ = gp0_run(spare=512)
     assert ret == -8 and said == []
+
+
+def test_gp0_report_compares_the_low_end_of_the_two_routes():
+    # the phone file's chord, each route with its own low-end loss: the report gives each tone under
+    # the route's own 1000 Hz, then GP0's minus PA11's, so the speaker's roll-off cancels
+    fs, n = 8000.0, 4000
+    t = np.arange(n) / fs
+    tones = [100.0, 200.0, 325.0, 1000.0]
+
+    def chord(gains):
+        return 0.01 * sum(g * np.sin(2 * np.pi * f * t + 0.3 * i) for i, (f, g) in enumerate(zip(tones, gains)))
+
+    info = {"n": n, "ticks": n * 125 // 100, "f": 12000, "rest": 0, "o": 0, "l": 0, "x": 0, "m": 1, "short": 0}
+    got = {"g": (chord([0.5, 0.5, 1.0, 1.0]), dict(info)), "a": (chord([0.25, 0.5, 0.5, 1.0]), dict(info))}
+    lines = mp.gp0_report(got, tones=tones)
+    assert lines[1].startswith("micgp0 g tones: 100 Hz ") and "(-6.0 dB)" in lines[1]
+    assert lines[-1] == ("micgp0 low end, GP0 minus PA11 (each under its own 1000 Hz): "
+                         "100 Hz +6.0 dB 200 Hz +0.0 dB 325 Hz +6.0 dB")

@@ -479,9 +479,12 @@ def gp0_runs(lines):
     return out
 
 
-def gp0_report(got, tone=None):
-    """one micgp0 take -> lines: each half's rate, level and strongest tone, then GP0 against PA11"""
-    out, sinads = [], {}
+def gp0_report(got, tone=None, tones=None):
+    """one micgp0 take -> lines: each half's rate, level and strongest tone, then GP0 against PA11.
+    tones (Hz, the last the reference, as the phone file's 100/200/325/1000 Hz chord): each half's
+    level at each, in dB under its own reference tone, and GP0's minus PA11's (docs/mic.md, "The low
+    end": the two routes compared in one take, so the speaker's own roll-off cancels)"""
+    out, sinads, rel = [], {}, {}
     names = {"g": "GP0 stream", "a": "PA11 beep pin"}
     for h in ("g", "a"):
         if h not in got:
@@ -501,8 +504,17 @@ def gp0_report(got, tone=None):
                    f"{amp:.5f} SINAD {sinad:.1f} dB clipped={info['o']}"
                    + (f" late={info['l']} slots={info['x']}" if h == "g" else "")
                    + (f" ({info['short']} lines lost)" if info["short"] else ""))
+        if tones:
+            amps = [tone_fit(y, fs, f)[0] for f in tones]
+            rel[h] = [20 * np.log10(max(v, 1e-9) / max(amps[-1], 1e-9)) for v in amps]
+            out.append(f"micgp0 {h} tones: " + " ".join(f"{f:g} Hz {v:.6f} ({r:+.1f} dB)"
+                                                       for f, v, r in zip(tones, amps, rel[h])))
     if len(sinads) == 2:
         out.append(f"micgp0: GP0 {sinads['g'] - sinads['a']:+.1f} dB SINAD over PA11 (same take, same sound)")
+    if len(rel) == 2:
+        out.append("micgp0 low end, GP0 minus PA11 (each under its own " + f"{tones[-1]:g} Hz): "
+                   + " ".join(f"{f:g} Hz {round(g - a, 1) + 0.0:+.1f} dB"    # (+ 0.0: never "-0.0")
+                            for f, g, a in zip(tones[:-1], rel["g"], rel["a"])))
     return out
 
 
@@ -530,6 +542,8 @@ def main():
     ap.add_argument("log")
     ap.add_argument("--out", help="write WAVs and captures.npz here")
     ap.add_argument("--tone", type=float, default=1000.0, help="the sounding tone, Hz (default 1000)")
+    ap.add_argument("--tones", help="micgp0: a chord's tones, Hz, comma-separated, the reference last "
+                    "(the phone file's: 100,200,325,1000)")
     a = ap.parse_args()
     lines = say_lines(open(a.log, errors="replace").read())
     keep = {}
@@ -584,7 +598,7 @@ def main():
         keep[f"micrec{i}_deemph"] = (deemph(x, r), r)
     for i, (got, notes) in enumerate(gp0_runs(lines)):
         print("\n".join(notes))
-        print("\n".join(gp0_report(got)))
+        print("\n".join(gp0_report(got, tones=[float(f) for f in a.tones.split(",")] if a.tones else None)))
         for h, (y, info) in got.items():
             if len(y) and info.get("ticks"):
                 keep[f"micgp0{i}_{h}"] = (y * 32767, af_rate(info, len(y)))

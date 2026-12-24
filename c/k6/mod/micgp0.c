@@ -36,6 +36,13 @@
    level (the running mean at the start, 16 bits), o samples clipped (to fff), l the latest read
    in clocks (GP0), x reads later than 1.5 STEP (to fff), m 1 raw / 0 ADPCM.
 
+   MG_KEYGO 1 (2026-12-24, the IC-7100 taken): the sound is the operator's, a phone playing the
+   tone file at the mic, and the take is an armed test (c/common/arm.h, docs/armed-tests.md):
+   MIC TONES / ARMED / PULL CABLE / THEN ANY KEY with the backlight held on and the LED
+   flashing, "ARM ready" said while the cable is still in, and one key press the go; then the
+   quiet second, the call, the recording at once (no carrier to wait for), and the last call. The
+   rest as above.
+
    The mic is never on the air: its bit is set only while REG_36 says the PA is off, and that is
    read again every 512 samples. Writes, all put back: REG_18, REG_30, REG_33, REG_34, REG_47,
    REG_48, REG_50, REG_7D, the tuning, PA11's mode, speed and output bit, PB1's mode and pull,
@@ -53,6 +60,9 @@
 #include "pa11adc.h"
 #include "cableout.h"
 #include "gp0gate.h"
+#if MG_KEYGO
+#include "arm_k6.h"
+#endif
 
 #define AMP (1u << 2)
 #ifndef SOUND_HZ
@@ -75,6 +85,9 @@
 #endif
 #ifndef MAX_BYTES
 #define MAX_BYTES 14560u
+#endif
+#ifndef MG_KEYGO
+#define MG_KEYGO 0 /* 1: the operator's sound, started by a key (no sound carrier) */
 #endif
 #ifndef HOLD_MS
 #define HOLD_MS 5000u
@@ -393,13 +406,19 @@ static void say_half(const k6_api_t *api, char *line, char tag, const half_t *h)
 int k6_main(const k6_api_t *api) {
   uint32_t moder = rd(PA11_GPIOA + PA11_MODER), odr = rd(PA11_GPIOA + PA11_ODR) & (1u << PA11_PIN),
            ospeed = rd(PA11_GPIOA + PA11_OSPEEDR), amp = rd(MIC_GPIOB + PA11_ODR) & AMP, home = api->rx_hz(),
-           m_in = moder & ~(3u << (2 * PA11_PIN)), room = 0, t0, t1 = 0, up = 0, bytes, total, i, j;
+           m_in = moder & ~(3u << (2 * PA11_PIN)), room = 0, t0, t1 = 0, bytes, total, i, j;
   int wide = api->fd_read(0x43) == 0x3028; /* (as gp0cap.c tells the filter) */
   char *line = (char *)(((uint32_t)api->scratch(&room) + 3) & ~3u), *p;
   sink_t k;
   half_t g, a;
   keyed_t o;
   int ret = 0, e = 0;
+#if MG_KEYGO
+  arm_t arm;
+  arm_cfg_t ac;
+#else
+  uint32_t up = 0;
+#endif
   if (api->level < 6) return -1;
   g.n = g.ticks = g.over = g.late = g.lates = 0; /* (no memset or struct copies: no runtime library) */
   a.n = a.ticks = a.over = a.late = a.lates = 0;
@@ -429,12 +448,26 @@ int k6_main(const k6_api_t *api) {
   if (home != BENCH_HZ) return -2;
   wr(MIC_GPIOB + MIC_BRR, AMP);
   wr(PA11_GPIOA + PA11_OSPEEDR, ospeed | (3u << (2 * PA11_PIN)));
+#if MG_KEYGO
+  /* the shared armed test (c/common/arm.h): MIC TONES / ARMED / PULL CABLE / THEN ANY
+     KEY, the backlight held on and the LED flashing; "ARM ready" while the cable is still in */
+  ac.name = "MIC TONES"; /* (the screen keeps to ten characters a line) */
+  ac.wait_s = KEY_WAIT_MS / 1000u;
+  ac.hz = 0;
+  ac.dtmf = -1;
+  ac.clear_dbm = 0;
+  ac.cue = 0;
+  ac.cable_out = 1;
+  arm_init(&arm, api);
+  if (arm_go(&arm, &ac) == ARM_NO) {
+#else
   co_show(api, "MICGP0 CABLE OUT", "PULL CABLE", "THEN ANY KEY");
   if (co_key(api, KEY_WAIT_MS) < 0) {
+#endif
     ret = -7;
     goto out;
   }
-  co_show(api, "MICGP0 CABLE OUT", "QUIET PLEASE", "CALLING");
+  co_show(api, "MICGP0 CABLE OUT", MG_KEYGO ? "TONES PLAYING" : "QUIET PLEASE", "CALLING");
   /* a quiet second on the bench frequency, then the call */
   for (t0 = t1 = api->ms(); api->ms() - t0 < 30000u && api->ms() - t1 < 1000u;) {
     if (rssi(api) >= RSSI_ON) t1 = api->ms();
@@ -445,6 +478,7 @@ int k6_main(const k6_api_t *api) {
     ret = e;
     goto out;
   }
+#if !MG_KEYGO
   co_show(api, "MICGP0 CABLE OUT", "QUIET PLEASE", "WAITING");
   /* the sound: a carrier on SOUND_HZ that stays HOLD_MS (its ID over, the sound on) */
   api->tune(SOUND_HZ, wide);
@@ -465,11 +499,13 @@ int k6_main(const k6_api_t *api) {
   }
   api->tune(home, wide);
   api->delay_us(300000);
+#endif
   if (!e) {
-    co_show(api, "MICGP0 CABLE OUT", "QUIET PLEASE", "RECORDING");
+    co_show(api, "MICGP0 CABLE OUT", MG_KEYGO ? "TONES PLAYING" : "QUIET PLEASE", "RECORDING");
     e = record(api, m_in, &k, &g, &a, &o);
   }
   if (!e) { /* the clip's carrier gone DROP_MS, then the last ID */
+#if !MG_KEYGO
     api->tune(SOUND_HZ, wide);
     for (t0 = t1 = api->ms(); api->ms() - t0 < WAIT_MS && api->ms() - t1 < DROP_MS;) {
       if (rssi(api) >= RSSI_ON) t1 = api->ms();
@@ -477,11 +513,15 @@ int k6_main(const k6_api_t *api) {
     }
     api->tune(home, wide);
     api->delay_us(300000);
+#endif
     call(api);
   }
   ret = e ? e : (int)k.at;
 out:
   api->tx_off();
+#if MG_KEYGO
+  arm_hw_light(&arm, -1); /* the backlight's setting as found (arm_go held it on) */
+#endif
   api->tune(home, wide); /* (REG_30 whole again: the core's receive word) */
   wr(PA11_GPIOA + PA11_MODER, moder);
   wr(PA11_GPIOA + PA11_OSPEEDR, ospeed);
