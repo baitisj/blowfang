@@ -1,0 +1,24 @@
+{
+ "id": "k6-micgp0-nowait-blog",
+ "who": "micgp0",
+ "freq_mhz": "440.850",
+ "minutes": 16,
+ "steps": [
+  {
+   "do": "logger",
+   "seconds": 900,
+   "file": "k6.log"
+  },
+  {
+   "do": "wait",
+   "file": "k6.log",
+   "pattern": "micgp0 done",
+   "seconds": 890,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
