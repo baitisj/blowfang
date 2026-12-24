@@ -1,12 +1,62 @@
 {
  "id": "k6-micgp0-nowait-c",
- "status": "running",
- "since": "2026-12-24T09:17:51Z",
+ "who": "micgp0",
+ "started": "2026-12-24T09:17:59Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-24T09:18:00Z",
+   "ended": "2026-12-24T09:18:02Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T09:18:02Z",
+   "ended": "2026-12-24T09:18:15Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-24T09:18:15Z",
+   "ended": "2026-12-24T09:18:45Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mod.run",
+   "started": "2026-12-24T09:18:45Z",
+   "ended": "2026-12-24T09:19:04Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-24T09:19:04Z",
+   "ended": "2026-12-24T09:19:09Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c",
+ "head": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-d3629014be53",
+ "sources_head": "d3629014be53585a6cc5628c8fd7730bd3771c21",
+ "ended": "2026-12-24T09:19:09Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8550 mV: on the charger or just off it",
+   "mv": 8550
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "b77d9a243b05c0dd5a684859741f687f6911add5",
   "path": "jobs/k6-micgp0-nowait-c"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T09:17:51Z"
+ "updated": "2026-12-24T09:19:13Z"
 }
