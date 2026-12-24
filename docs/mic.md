@@ -58,9 +58,11 @@ at 100 Hz, 8 dB at 200 Hz and 5 dB at 325 Hz, like one high-pass pole near 450 H
   comparator never saw PB1 high). Until the route works, the K6 backend below must not be
   flashed. `c/k6/mod/gp0diag.c` checks the pin and the comparator apart, receive only
   (`docs/k6-mic-probe.md`, "The first take, and gp0diag").
-- gp0diag on the bench found every part working, keyed and in receive. Leftover timer state
-  after a boot was ruled out (gp0gate.h resets both timers anyway now). Why the take read flat is
-  still open (`docs/k6-mic-probe.md`), so the K6 backend still waits.
+- gp0diag on the bench found every part working, keyed and in receive. The flat take was a
+  micgp0 bug: it wrote a REG_33 value read before keying, the core refused it (keying lights the
+  TX LED bit), and GP0 never drove PB1. Fixed, and a hands-free take reads the stream (rest +0.013,
+  room noise). The base backend reads REG_33 fresh, so it never had the bug. Left before its flash:
+  the tone take for the low end.
 
 ## The K6 (built)
 

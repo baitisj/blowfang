@@ -654,6 +654,21 @@ the reset (h=1000, i about 505, m about 507). The reset stays in gp0gate.h as hy
 (`GG_RESET=0` builds the old set-up), but the flat take is still unexplained. Next is micgp0's own
 take with no key and no sound carrier (`MG_NOWAIT=1`, cable in), straight after a reboot.
 
+**Found (2026-12-24).** The hands-free take read flat too (jobs k6-micgp0-nowait-c, -d and -e).
+-d printed the gate just before the GP0 half: the comparator, TIM3 and PB1 were all set up right,
+and TIM3 counted nothing in 1 ms. -e set the gate up before keying and was just as flat. The cause
+was micgp0's REG_33 write. It read REG_33 before `tx_on` and wrote that value back with bit 8
+cleared after keying. Keying lights the red TX LED (REG_33 bit 5, `fd6818.rs` `set_tx_led`), and
+the core refuses a module's REG_33 write that changes any bit but 8 and 0. So the write was
+refused, GP0 never drove PB1, and the comparator saw a floating pin. gp0diag escaped only because
+its receive part had already left GP0 driven before it keyed. micgp0 and gp0diag now clear bit 8
+on REG_33 as it reads after keying, and micgp0 checks that it took (-11 if not). The emulator's
+`tx_on` now lights the LED in REG_33, which makes the old micgp0 fail its test. The base's mic path
+(`pager.rs`) reads REG_33 fresh, so it never had this bug.
+
+The fixed take (k6-micgp0-nowait-f, cable in, a quiet room): TIM3 high for 0.506 of the time, the
+GP0 half's rest +0.013 of full scale, room noise rms 0.0014. The route works on our K6.
+
 `tests/test_k6_gp0diag.py` runs it in the emulator against a working route, a comparator that
 holds its registers but never switches, one that isn't there, PB1 on another input, and a chip
 whose stream stops under the TX mute, and a TIM3 left with a prescaler (gp0gate.h's reset clears it). It also checks the transmit rules: 440.850 only, AG7EW,
