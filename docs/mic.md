@@ -106,8 +106,19 @@ exists, since there is nothing to gate.
 | Radio | Base image | Route | Status |
 | --- | --- | --- | --- |
 | UV-K6 | `radios/k6/fw` (Rust, calls the C core) | GP0 stream on PB1: COMP1 + TIM3, TIM15 interrupt | built in this change; next base flash |
-| UV-5R Mini | `radios/uv5rmini/system` (C) | GP0 wiring unknown (chip bus PC1/PA10/PC0); the Bluetooth headset works today | `mod/gp0find.c` built (receive only, cable in, no hands); then the next system image if GP0 reaches a pin |
+| UV-5R Mini | `radios/uv5rmini/system` (C) | GP0 reaches no MCU input pin (gp0find, 2026-12-24); the built-in mic reaches only the BK4829 (REG_64, a level); the jack's mic line is on PC6 (JieLi codec, `mod/miccodec.c`); the Bluetooth headset works today | the base's interface backed by the PC6 codec (a jack or headset mic, cable out), or the Bluetooth headset |
 | UV-21 Pro | `radios/uv21/base` (C) | GP0 wiring unknown; one comparator (AT32F421), unused PB1/PA12/PA3 | `gp0find` probe first (never touch GPIO2/3: the PAs) |
 | UV-32 | `radios/uv32/base` (C) | not looked at yet | probe first |
 | RT-950 Pro | `radios/rt950` (C) | EARO to PA2 on ADC1 (FerriteFW, facts only); the idle-chip mic step is unmeasured | the plan's stage 4, then `MIC_ADC` |
 | MD-UV380 | `firmware/uv380-openrtx` | OpenRTX's own mic path | not in this plan |
+
+## Mini: gp0find's result (2026-12-24)
+
+Job mini-gp0find-b ran receive only with the cable in. GP0 was toggled through REG_33 bits 8 and 0
+in a 63-step pattern, and no input pin on ports A, B or C followed it, directly or inverted. Every
+REG_34 code, 0 to 15 (the IF stream's 13 included), gave no edges on any input pin. Pins set up as
+outputs or alternate functions (USB, the chip bus) aren't watched, so GP0 may be wired to one of
+those, or nowhere. Either way the GP0 method doesn't apply to the Mini. Its mic interface would
+read the JieLi codec on PC6, which carries the jack's mic line (an external or headset mic, with
+the cable out), or the Bluetooth headset. The built-in mic reaches only the BK4829.
+
