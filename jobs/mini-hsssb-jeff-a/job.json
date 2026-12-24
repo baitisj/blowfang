@@ -1,0 +1,62 @@
+{
+ "id": "mini-hsssb-jeff-a",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 60,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 40
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:hsssb.m5u",
+   "sha256": "ce8adf86a86b5f3fa57e84f368b8cdac41f5abe9836a40db411aa5b8cf8d4d22",
+   "expect": "end",
+   "seconds": 2200,
+   "timeout": 2600,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "mini-system.out",
+   "pattern": "hs ev talk",
+   "seconds": 1800
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:talk.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "120",
+    "--gain",
+    "30"
+   ],
+   "timeout": 900
+  },
+  {
+   "do": "decode",
+   "args": [
+    "usbwav",
+    "run:talk.cf32",
+    "run:talk.wav"
+   ],
+   "timeout": 600
+  }
+ ]
+}
