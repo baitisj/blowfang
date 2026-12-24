@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "pluto-rxtime-b",
-  "who": "mini-ssb",
-  "since": "2026-12-24T12:01:24Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-24T12:01:15Z",
+ "last_poll": "2026-12-24T12:03:29Z",
  "error": null,
  "update": null,
  "battery": {
@@ -66,5 +62,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T12:01:24Z"
+ "updated": "2026-12-24T12:04:15Z"
 }

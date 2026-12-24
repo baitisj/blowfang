@@ -1,0 +1,9 @@
+2026-12-24T12:01:27Z job pluto-rxtime-b by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c at b50c57a2a19c6dfa52af2f39251e92c845864779
+2026-12-24T12:01:27Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/pluto-rxtime-b/a.cf32 --hz 440845000 --seconds 60 --gain 30
+/home/baitisj/blowfang-work/runs/queue/pluto-rxtime-b/a.cf32: 60.0 s on 440845000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/pluto-rxtime-b/a.cf32), floor -84.2 dBFS, signal on 0%
+2026-12-24T12:02:48Z step 1 (pluto) rc=0
+2026-12-24T12:02:50Z step 2 (wait) rc=0
+2026-12-24T12:02:50Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/pluto-rxtime-b/b.cf32 --hz 440845000 --seconds 60 --gain 30
+/home/baitisj/blowfang-work/runs/queue/pluto-rxtime-b/b.cf32: 60.0 s on 440845000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/pluto-rxtime-b/b.cf32), floor -83.8 dBFS, signal on 0%
+2026-12-24T12:04:14Z step 3 (pluto) rc=0
+2026-12-24T12:04:14Z job pluto-rxtime-b done
