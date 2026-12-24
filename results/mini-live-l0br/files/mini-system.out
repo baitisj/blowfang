@@ -1,0 +1,87 @@
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05D sq=0 mon=0 tune=1 tkf=0 bus=09 bop=265 ms=7907038 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=707 mv=7688 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "707",
+ "batt_mv": 7688,
+ "batt_n8": 176,
+ "batt_raw": 707,
+ "bop": "265",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -128,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "05D",
+ "mod": "5",
+ "mon": "0",
+ "ms": "7907038",
+ "mv": "7688",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+   module 07:23:29.733: ss wake why=stop s=181 bat=707 opens=0 clk=48000 regs=0 key=0ff
+MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+module l0.m5u: 55128 bytes, serial 6B2CC875, 577 lines
+   running, serial 6B2CC875
+   module 07:27:31.065: fms start hz=440850000 pa=120 bat=706 n=47168 rate=8000 dial=600 env=8 text=live voice.wav
+   module 07:27:31.265: fms bus us=208 mhz=120
+   module 07:27:31.265: fms fast wait=8 us10=315
+   module 07:27:31.365: fms live hw=1 err=84 us=353 sw=944 bus=2016 room=5631
+   module 07:27:31.365: fms key rc=0 r40=350a
+   module 07:27:34.270: fms play t=3000
+   module 07:27:39.980: fms live blocks=707 dry=0 low=59
+   module 07:27:39.980: fms rekey rc=0 t=8675
+   module 07:27:40.782: fms live blocks=30 dry=0 low=59
+   module 07:27:43.286: fms end rc=0 late=0 ms=11968
+MODULE END 00000000 (10 lines of its own, 249.5 s with the upload)
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=060 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=8345757 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=707 mv=7688 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "707",
+ "batt_mv": 7688,
+ "batt_n8": 176,
+ "batt_raw": 707,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -126,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "060",
+ "mod": "5",
+ "mon": "0",
+ "ms": "8345757",
+ "mv": "7688",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
