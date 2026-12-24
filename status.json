@@ -39,9 +39,49 @@
    "id": "mini-apc-v250b",
    "who": "mini-ssb",
    "not_before": null
+  },
+  {
+   "id": "mini-fast-f4b",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-fast-f6b",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-fast-f8b",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-fast-f8eb",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-live-l0b",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-live-l0db",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-live-l2db",
+   "who": "mini-ssb",
+   "not_before": null
+  },
+  {
+   "id": "mini-live-l4db",
+   "who": "mini-ssb",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-24T05:27:48Z",
+ "last_poll": "2026-12-24T05:29:55Z",
  "error": null,
  "update": null,
  "battery": {
@@ -69,13 +109,13 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-24T05:27:47Z",
+   "utc": "2026-12-24T05:27:53Z",
    "state": "OK",
    "why": "7764 mV (reading 714 of 1023, 178 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 714,
    "n8": 178,
    "mv": 7764,
-   "seen": "2026-12-24T05:27:47Z"
+   "seen": "2026-12-24T05:27:53Z"
   }
  },
  "saver": {
@@ -95,5 +135,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T05:27:51Z"
+ "updated": "2026-12-24T05:29:55Z"
 }
