@@ -1,0 +1,41 @@
+{
+ "id": "k6-gp0reset-b",
+ "who": "gp0diag",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "sources_commit": "a898877d3f98b2629644e8072251abac19d7a4f1",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "doghang"
+   ],
+   "seconds": 40,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)dog hang: clock spin.*K6 WDOG last boot: module quiet",
+   "seconds": 45
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "gp0diag",
+    "GD_KEYED=0"
+   ],
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
