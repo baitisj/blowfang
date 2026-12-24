@@ -1,12 +1,97 @@
 {
  "id": "mini-fast-f6s",
- "status": "running",
- "since": "2026-12-24T08:07:54Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T08:07:56Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-24T08:07:56Z",
+   "ended": "2026-12-24T08:07:56Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T08:07:56Z",
+   "ended": "2026-12-24T08:08:36Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-24T08:08:36Z",
+   "ended": "2026-12-24T08:08:37Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-24T08:08:37Z",
+   "ended": "2026-12-24T08:08:39Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-24T08:08:39Z",
+   "ended": "2026-12-24T08:08:41Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-24T08:08:41Z",
+   "ended": "2026-12-24T08:12:11Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-24T08:12:11Z",
+   "ended": "2026-12-24T08:16:01Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-24T08:16:01Z",
+   "ended": "2026-12-24T08:16:11Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-24T08:16:11Z",
+   "ended": "2026-12-24T08:16:20Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "mini.system",
+   "started": "2026-12-24T08:16:20Z",
+   "ended": "2026-12-24T08:16:20Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c",
+ "head": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "ended": "2026-12-24T08:16:20Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7656 mV (reading 704 of 1023, 176 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 704,
+   "n8": 176,
+   "mv": 7656
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a2596c4434ef65bbe84ad90314c1c629e6d94134",
   "path": "jobs/mini-fast-f6s"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T08:07:54Z"
+ "updated": "2026-12-24T08:16:21Z"
 }
