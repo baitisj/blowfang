@@ -4,19 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "k6-gp0diag-a",
-   "who": "gp0diag",
-   "not_before": null
-  },
-  {
-   "id": "k6-gp0diag-b",
-   "who": "gp0diag",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "k6-gp0diag-b",
+  "who": "gp0diag",
+  "since": "2026-12-24T07:54:25Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-24T07:54:10Z",
  "error": null,
  "update": null,
@@ -72,5 +65,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T07:54:23Z"
+ "updated": "2026-12-24T07:54:25Z"
 }

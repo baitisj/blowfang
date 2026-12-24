@@ -1,12 +1,12 @@
 {
  "id": "k6-gp0diag-a",
- "status": "queued",
- "queued": "2026-12-24T06:27:07Z",
+ "status": "cancelled",
+ "reason": "cancelled before it ran",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "497ee96d3d8e5d9702f90dda15c23c72f19fb797",
   "path": "jobs/k6-gp0diag-a"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T06:27:07Z"
+ "updated": "2026-12-24T07:54:25Z"
 }
