@@ -3,7 +3,7 @@
 # and flash, cipher and pin drivers (fw-AC63_BT_SDK, Apache-2.0, LLVM bitcode archives; fetched,
 # never committed).
 #   make PI32V2_BIN=/path/to/pi32v2-llvm/bin JL_LIBA=/path/to/fw-AC63_BT_SDK/cpu/br23/liba
-PI32V2_BIN ?= $(HOME)/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin
+PI32V2_BIN ?= $(HOME)/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin
 JL_LIBA ?= $(HOME)/jieli/liba
 # fw-AC63_BT_SDK fdc018de81629e21e594d677cf05f87d288be0f0 cpu/br23/liba
 JL_UPDATE_SHA256 := 235b14c28fb1be016b09e16cd353c7ee37dec55073bed85a79de0c051bf80fec

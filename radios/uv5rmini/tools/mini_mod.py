@@ -84,7 +84,7 @@ def arena():
 
 
 def toolchain():
-    b = os.environ.get("PI32V2_BIN") or os.path.expanduser("~/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin")
+    b = os.environ.get("PI32V2_BIN") or os.path.expanduser("~/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin")
     if not os.path.exists(os.path.join(b, "clang")):
         raise SystemExit(f"no pi32v2 compiler in {b}: set PI32V2_BIN")
     return b

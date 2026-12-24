@@ -4,7 +4,7 @@
 #   make PI32V2_BIN=/path/to/pi32v2-llvm/bin JL_LIBA=/path/to/fw-AC63_BT_SDK/cpu/br23/liba
 #   make trial ...      the same image linked behind the trial core (0x01E4C000)
 # The result, $(B)/system.img, is the image with the head the core checks.
-PI32V2_BIN ?= $(HOME)/tc/pi32v2-llvm-23.1.6-2-linux-x64/bin
+PI32V2_BIN ?= $(HOME)/tc/pi32v2-llvm-23.1.8-5-linux-x64/bin
 JL_LIBA ?= $(HOME)/jieli/liba
 JL_CPU_SHA256 := ab64317f6f697a804b7c672f5215e5e92d37b9926c19e3714e989b8a02101c4c
 JL_BTCTRLER_SHA256 := f63db0097b5d41096b3228ca038898f317694d6d293d1ba48beddfab85778869
