@@ -94,7 +94,7 @@
 #define MG_KEYGO 0 /* 1: the operator's sound, started by a key (no sound carrier) */
 #endif
 #ifndef MG_NOWAIT
-#define MG_NOWAIT 0 /* 1 (bench, cable in, no sound): no key, no sound carrier; straight to the take */
+#define MG_NOWAIT 0 /* 1 (bench, cable in, no sound): no key, no sound carrier, no replug key */
 #endif
 #ifndef HOLD_MS
 #define HOLD_MS 5000u
@@ -544,7 +544,7 @@ out:
   if (amp) wr(MIC_GPIOB + MIC_BSRR, AMP);
   if (ret != -7) {
     co_show(api, "MICGP0 CABLE OUT", "PLUG CABLE IN", "THEN ANY KEY");
-    co_key(api, KEY_WAIT_MS);
+    if (!MG_NOWAIT) co_key(api, KEY_WAIT_MS);
     co_show(api, "MICGP0 CABLE OUT", "SENDING", "");
     api->delay_us(1000000);
     p = hexn(put(line, "micgp0 keyed 30="), o.s30, 4);

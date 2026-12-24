@@ -283,6 +283,9 @@ def test_micgp0_nowait_takes_at_once_with_no_key_or_carrier():
     total = (min(BYTES, 4096 - 68) // 26 * 26) // 2
     assert ret == total and said[-1] == "micgp0 done", said[-4:]
     assert [n for n, *_ in tx["log"]].count("tx_on") == 3 and tx["log"][-1][0] == "tx_off"
+    plug = [f["us"] for f in lcd["frames"] if "PLUG CABLE IN" in " ".join(f["text"])]
+    sending = [f["us"] for f in lcd["frames"] if "SENDING" in " ".join(f["text"])]
+    assert plug and sending and sending[0] - plug[0] < 1_000_000, (plug, sending)   # no replug key wait
     (got, notes), = takes(said)
     assert got["g"][1]["o"] == 0
 
