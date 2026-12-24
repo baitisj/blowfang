@@ -1,12 +1,97 @@
 {
  "id": "mini-live-l4dbr",
- "status": "running",
- "since": "2026-12-24T07:44:55Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T07:44:57Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-24T07:44:57Z",
+   "ended": "2026-12-24T07:44:57Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T07:44:57Z",
+   "ended": "2026-12-24T07:45:37Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-24T07:45:37Z",
+   "ended": "2026-12-24T07:45:38Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-24T07:45:38Z",
+   "ended": "2026-12-24T07:45:40Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-24T07:45:40Z",
+   "ended": "2026-12-24T07:45:42Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-24T07:45:42Z",
+   "ended": "2026-12-24T07:49:45Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-24T07:49:45Z",
+   "ended": "2026-12-24T07:51:50Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-24T07:51:50Z",
+   "ended": "2026-12-24T07:52:00Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-24T07:52:00Z",
+   "ended": "2026-12-24T07:52:09Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "mini.system",
+   "started": "2026-12-24T07:52:09Z",
+   "ended": "2026-12-24T07:52:09Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c",
+ "head": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "ended": "2026-12-24T07:52:09Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7666 mV (reading 705 of 1023, 176 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 705,
+   "n8": 176,
+   "mv": 7666
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "31da9749077cded36b6bc16a0dd01b4e7ddf0406",
   "path": "jobs/mini-live-l4dbr"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T07:44:55Z"
+ "updated": "2026-12-24T07:54:11Z"
 }
