@@ -1,12 +1,84 @@
 {
  "id": "mini-fast-f6br",
- "status": "running",
- "since": "2026-12-24T07:09:13Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T07:09:15Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-24T07:09:15Z",
+   "ended": "2026-12-24T07:09:16Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T07:09:16Z",
+   "ended": "2026-12-24T07:09:56Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-24T07:09:56Z",
+   "ended": "2026-12-24T07:09:56Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-24T07:09:56Z",
+   "ended": "2026-12-24T07:09:58Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-24T07:09:58Z",
+   "ended": "2026-12-24T07:10:00Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-24T07:10:00Z",
+   "ended": "2026-12-24T07:13:19Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-24T07:13:19Z",
+   "ended": "2026-12-24T07:15:24Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-24T07:15:24Z",
+   "ended": "2026-12-24T07:15:24Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c",
+ "head": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "reason": "step 8 (decode): exit 1",
+ "ended": "2026-12-24T07:15:24Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7710 mV (reading 709 of 1023, 177 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 709,
+   "n8": 177,
+   "mv": 7710
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "31da9749077cded36b6bc16a0dd01b4e7ddf0406",
   "path": "jobs/mini-fast-f6br"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T07:09:13Z"
+ "updated": "2026-12-24T07:15:25Z"
 }

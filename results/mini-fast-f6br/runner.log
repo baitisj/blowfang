@@ -1,0 +1,75 @@
+2026-12-24T07:09:15Z job mini-fast-f6br by mini-ssb, checkout /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c at b50c57a2a19c6dfa52af2f39251e92c845864779
+2026-12-24T07:09:15Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 id
+2026-12-24T07:09:16Z   REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=060 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=265 ms=7093779 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=709 mv=7710 cal=1 nor=C46015 pam=B4 icrc=AE96
+2026-12-24T07:09:16Z   {
+2026-12-24T07:09:16Z    "bat": "709",
+2026-12-24T07:09:16Z    "batt_mv": 7710,
+2026-12-24T07:09:16Z    "batt_n8": 177,
+2026-12-24T07:09:16Z    "batt_raw": 709,
+2026-12-24T07:09:16Z    "bop": "265",
+2026-12-24T07:09:16Z    "build": 15,
+2026-12-24T07:09:16Z    "bus": "09",
+2026-12-24T07:09:16Z    "cal": "1",
+2026-12-24T07:09:16Z    "dbm_est": -126,
+2026-12-24T07:09:16Z    "hz": "440850000",
+2026-12-24T07:09:16Z    "icrc": "AE96",
+2026-12-24T07:09:16Z    "key": "FF",
+2026-12-24T07:09:16Z    "keys": "none",
+2026-12-24T07:09:16Z    "lcdfault": "0",
+2026-12-24T07:09:16Z    "lv": "060",
+2026-12-24T07:09:16Z    "mod": "5",
+2026-12-24T07:09:16Z    "mon": "0",
+2026-12-24T07:09:16Z    "ms": "7093779",
+2026-12-24T07:09:16Z    "mv": "7710",
+2026-12-24T07:09:16Z    "nor": "C46015",
+2026-12-24T07:09:16Z    "pa_most": 180,
+2026-12-24T07:09:16Z    "pam": "B4",
+2026-12-24T07:09:16Z    "ptt": "0",
+2026-12-24T07:09:16Z    "r30": "BFF1",
+2026-12-24T07:09:16Z    "rf": "4829",
+2026-12-24T07:09:16Z    "rf_chip_ok": true,
+2026-12-24T07:09:16Z    "spi": "41BB07FF",
+2026-12-24T07:09:16Z    "spi_id": "83760F",
+2026-12-24T07:09:16Z    "sq": "0",
+2026-12-24T07:09:16Z    "tkf": "0",
+2026-12-24T07:09:16Z    "tune": "1",
+2026-12-24T07:09:16Z    "tx_power_ok": 1,
+2026-12-24T07:09:16Z    "wd": "1C"
+2026-12-24T07:09:16Z   }
+2026-12-24T07:09:16Z identified the uv5rmini: the BLOWFANG system image's report: BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=060 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=265 ms=7093779 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=709 mv=7710 cal=1 nor=C46015 pam=B4 icrc=AE96
+2026-12-24T07:09:16Z step 1 (mini.system) rc=0
+2026-12-24T07:09:56Z step 2 (wait) rc=0
+2026-12-24T07:09:56Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 stop
+2026-12-24T07:09:56Z      module 07:09:56.534: ss wake why=stop s=160 bat=708 opens=0 clk=48000 regs=0 key=0ff
+2026-12-24T07:09:56Z   MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+2026-12-24T07:09:56Z step 3 (mini.system) rc=0
+2026-12-24T07:09:56Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/tools/pluto_bench.py --as mini-ssb rx /home/baitisj/blowfang-work/runs/queue/mini-fast-f6br/vo.cf32 --hz 440845000 --seconds 330 --gain 30
+2026-12-24T07:09:58Z step 4 (pluto) rc=0
+2026-12-24T07:10:00Z step 5 (wait) rc=0
+2026-12-24T07:10:00Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/radios/uv5rmini/tools/mini_system.py /dev/ttyUSB0 mod /home/baitisj/blowfang-work/runs/inbox/mini-fast-f6br/f6.m5u 40
+2026-12-24T07:13:19Z   module f6.m5u: 42640 bytes, serial 6B2CC548, 447 lines
+2026-12-24T07:13:19Z      running, serial 6B2CC548
+2026-12-24T07:13:19Z      module 07:13:06.820: fms start hz=440850000 pa=120 bat=708 n=35400 rate=6000 dial=600 env=12 text=speech voice.wav
+2026-12-24T07:13:19Z      module 07:13:06.920: fms bus us=208 mhz=120
+2026-12-24T07:13:19Z      module 07:13:07.020: fms fast wait=8 us10=315
+2026-12-24T07:13:19Z      module 07:13:07.020: fms key rc=0 r40=350a
+2026-12-24T07:13:19Z      module 07:13:09.925: fms play t=3000
+2026-12-24T07:13:19Z      module 07:13:15.636: fms rekey rc=0 t=8677
+2026-12-24T07:13:19Z      module 07:13:18.943: fms end rc=0 late=0 ms=11970
+2026-12-24T07:13:19Z   MODULE END 00000000 (7 lines of its own, 198.3 s with the upload)
+2026-12-24T07:13:19Z step 6 (mini.system) rc=0
+2026-12-24T07:15:24Z step 7 (wait) rc=0
+2026-12-24T07:15:24Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/mini-fast-f6br/vo.cf32 /home/baitisj/blowfang-work/runs/queue/mini-fast-f6br/vo_carrier.json
+Traceback (most recent call last):
+  File "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/tools/bench_carrier.py", line 138, in <module>
+    sys.exit(main(sys.argv))
+             ~~~~^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/tools/bench_carrier.py", line 120, in main
+    iq, meta = read_cap(argv[1])
+               ~~~~~~~~^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/tools/bench_carrier.py", line 41, in read_cap
+    iq = np.fromfile(path, np.complex64)
+FileNotFoundError: [Errno 2] No such file or directory: '/home/baitisj/blowfang-work/runs/queue/mini-fast-f6br/vo.cf32'
+2026-12-24T07:15:24Z step 8 (decode) rc=1
+2026-12-24T07:15:24Z stopping the job's background pluto still running at its end
+2026-12-24T07:15:24Z job mini-fast-f6br failed: step 8 (decode): exit 1
