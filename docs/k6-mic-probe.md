@@ -645,7 +645,14 @@ and gp0diag ran after the take's gg_stop had reset TIM3. A timer's registers out
 boot left COMP's CSR at 0x00080012, so something before our firmware sets that block up, and it may
 have left TIM3 with a prescaler or a mode that gg_start didn't overwrite. gp0gate.h now resets both
 timers before setting them up. gp0diag prints TIM3 as it finds it (`gd t3`), so a run straight
-after a boot will show what was there. The proof is the next micgp0 take.
+after a boot will show what was there.
+
+**That theory failed its test (jobs k6-gp0reset-a and -b, 2026-12-24).** Each job rebooted the K6
+by the watchdog (doghang), then ran gp0diag as the first use after the boot. TIM3 and TIM15 sat at
+their reset values (PSC 0, ARR 0xFFFF, CR1 0), and the comparator read normally with and without
+the reset (h=1000, i about 505, m about 507). The reset stays in gp0gate.h as hygiene
+(`GG_RESET=0` builds the old set-up), but the flat take is still unexplained. Next is micgp0's own
+take with no key and no sound carrier (`MG_NOWAIT=1`, cable in), straight after a reboot.
 
 `tests/test_k6_gp0diag.py` runs it in the emulator against a working route, a comparator that
 holds its registers but never switches, one that isn't there, PB1 on another input, and a chip
