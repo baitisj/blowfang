@@ -1,0 +1,17 @@
+{
+ "id": "mini-hsssb-a",
+ "status": "refused",
+ "reason": "step 4 (mini.system): never in the background (only a mini.system module that is expected to end); step 4 (mini.system): expect: \"end\" (it returns), \"hung\" (the watchdog ends it) or \"running\" (still running after its seconds, and left running); step 11 (mini.system): the Mini's cable is the background module's (step 4) until the job ends",
+ "problems": [
+  "step 4 (mini.system): never in the background (only a mini.system module that is expected to end)",
+  "step 4 (mini.system): expect: \"end\" (it returns), \"hung\" (the watchdog ends it) or \"running\" (still running after its seconds, and left running)",
+  "step 11 (mini.system): the Mini's cable is the background module's (step 4) until the job ends"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "39974ac86c7edd0ebb0a6727f5de16d89ee2324c",
+  "path": "jobs/mini-hsssb-a"
+ },
+ "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "updated": "2026-12-24T09:06:06Z"
+}
