@@ -1,0 +1,29 @@
+{
+ "id": "mini-gp0find-b",
+ "who": "gp0find",
+ "freq_mhz": "440.850",
+ "minutes": 4,
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop",
+   "continue_on_error": true
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:gp0find.m5u",
+   "sha256": "2e2cc531ee9c8c2908e9a60346a23beaa1769daefd1a3079144b14d4c95ce1bf",
+   "seconds": 60,
+   "timeout": 100
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
