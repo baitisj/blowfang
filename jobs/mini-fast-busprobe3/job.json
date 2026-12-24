@@ -1,0 +1,36 @@
+{
+ "id": "mini-fast-busprobe3",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 20,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:busprobe.m5u",
+   "sha256": "30d3abc0af5071c080619657abfc81a9359d6ce62d2cc55c0b71bd1341ed38da",
+   "expect": "end",
+   "seconds": 40,
+   "timeout": 480
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
