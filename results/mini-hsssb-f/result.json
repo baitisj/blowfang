@@ -1,12 +1,12 @@
 {
  "id": "mini-hsssb-f",
- "status": "queued",
- "queued": "2026-12-24T09:46:21Z",
+ "status": "running",
+ "since": "2026-12-24T09:46:24Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "39546b127a9539858b60e3f8d826bc0a54044b34",
   "path": "jobs/mini-hsssb-f"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T09:46:21Z"
+ "updated": "2026-12-24T09:46:24Z"
 }
