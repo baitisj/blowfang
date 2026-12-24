@@ -593,6 +593,33 @@ Not run on a radio yet: the bench radios were away. The bench step is one micgp0
 mickrec's, cable out, on the bench channel. Live use (mic sotto, or the mic while the PA is on)
 is a base change (a shared mic API and the transmit gate in each base) and waits on Jeff.
 
+### The first take, and gp0diag (2026-12-24)
+
+The take ran on 2026-12-24 (cable out, a phone near the mic playing 200, 300, 450, 700 and
+1000 Hz together). The PA11 half heard the tones (200 Hz 11 dB and 300 Hz 4 dB under 1 kHz). The
+GP0 half was flat: its level at rest was -1.0002 of full scale, so TIM3 never counted, and the
+comparator never once saw PB1 high. So the route doesn't work on our 0x4819 K6 as gp0gate.h
+sets it up, and `c/k6/mic_k6.c` (the base backend) must not be flashed until it does.
+
+`c/k6/mod/gp0diag.c` finds out which part fails. It runs receive only, cable in, with no sound
+and no hands:
+
+- `gd pin if/mic0/mic`: PB1 read as a plain input, with GP0 on the IF stream (code 13, the one the
+  K6's IF receivers read), on code 12 as receive leaves REG_30, and on code 12 with REG_30's MICIN
+  bit set. Edges there mean the stream reaches the pin.
+- `gd pin 30= hi= lo=`: PB1 with GP0 held high and low.
+- `gd comp`: the comparator's registers read back after gp0gate.h's writes. All zeros means no
+  comparator there, or its clock is off. Then TIM3's share of TIM15's time, first ungated
+  (`free`, 1000 if TIM3 counts at all), then per thousand with GP0 low, high, on the IF stream and
+  on the mic stream (`l h i m`, about 0, 1000, 500 and 500 on a working route), and COMP1OUT low
+  and high (`o`).
+- `gd sel 0-7` and `gd dac=32/64/96/112`: the same for every comparator input and four
+  thresholds, in case PB1 is another input on this part.
+- `gd back`: REG_30, REG_33, REG_34, the comparator, the timers' clocks and PB1, read back.
+
+`tests/test_k6_gp0diag.py` runs it in the emulator against a working route, a comparator that
+holds its registers but never switches, one that isn't there, and PB1 on another input.
+
 ## Where this leaves the K6
 
 (Written before the cable was noticed. Superseded by micaf above: the mic does reach the MCU, keyed with the PA off.)

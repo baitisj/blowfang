@@ -54,6 +54,10 @@ at 100 Hz, 8 dB at 200 Hz and 5 dB at 325 Hz, like one high-pass pole near 450 H
 - On our 0x4819 K6 the check is one micgp0 take with 100, 200, 325 and 1000 Hz tones, comparing
   GP0 with PA11 in the same take. Compare the two paths, not absolute levels, since a bench HT's
   speaker plays little bass.
+- That take ran on 2026-12-24: PA11 heard the tones, and the GP0 half read nothing (the
+  comparator never saw PB1 high). Until the route works, the K6 backend below must not be
+  flashed. `c/k6/mod/gp0diag.c` checks the pin and the comparator apart, receive only
+  (`docs/k6-mic-probe.md`, "The first take, and gp0diag").
 
 ## The K6 (built)
 
