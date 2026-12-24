@@ -1,0 +1,12 @@
+{
+ "id": "mini-apc-pm175",
+ "status": "queued",
+ "queued": "2026-12-24T05:18:23Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "bd8c54a8451f5350d71d4d3963de3673cfb92f1e",
+  "path": "jobs/mini-apc-pm175"
+ },
+ "runner_commit": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
+ "updated": "2026-12-24T05:18:23Z"
+}
