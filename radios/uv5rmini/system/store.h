@@ -47,7 +47,8 @@ int store_load(u32 n, u8 *to, u32 room, struct app_head *h);
 u32 store_data(u32 off, void *buf, u32 n);
 void store_close(void);
 /* the preferences record, 4 bytes (store.c): read, or with save stored; 0 or an error */
-#define PREFS_LEN 5u               /* lock s, saver min (image 14), 'P', 'F', saver 10 s (image 15) */
+#define PREFS_LEN 6u               /* lock s, saver min (image 14), 'P', 'F', saver 10 s (image 15),
+                                      transmit timeout 15 s (image 16) */
 int store_prefs(u8 *p, int save);
 /* a read of the chip: its ID (SF_CMD_ID) or bytes (SF_CMD_READ, anywhere in it); cal.c's reads */
 int store_nor_in(u32 cmd, u32 addr, u8 *in, u32 n);

@@ -35,7 +35,8 @@
  *     that does not answer counts as a low battery
  *   the deviation and the sub-audio register (0x40, 0x52), which keying changes, are put
  *     back as they were at the key-down (image 7 on)
- *   a time limit, at most RF_TX_MAX_MS: rf_tx_poll keys down when it is up, and the arena
+ *   a time limit, at most the transmit timeout (rf_tx_limit): rf_tx_poll keys down when it is
+ *   up, and the arena
  *     calls that in everything a module can call; a module that hangs keyed is ended by the
  *     watchdog, and rf_init (PR0 low, the chip reset) is the first thing the image does to
  *     the chip when it comes back
@@ -442,6 +443,10 @@ uint32_t rf_tx_pa_max(void)
     return low ? low : RF_TX_PA_MAX;
 }
 
+static u32 tx_limit = RF_TX_MAX_MS;    /* the transmit timeout */
+
+void rf_tx_limit(uint32_t ms) { tx_limit = ms; }
+
 int rf_tx_on(uint32_t max_ms, uint32_t pa)
 {
     u32 word, most = rf_tx_pa_max();
@@ -469,7 +474,7 @@ int rf_tx_on(uint32_t max_ms, uint32_t pa)
     rf_write(0x40u, (tx_r40 & 0xF000u) | 1290u);
     tick_count();
     tx_pa = pa > most ? most : pa;
-    tx_ms = max_ms > RF_TX_MAX_MS ? RF_TX_MAX_MS : max_ms;
+    tx_ms = max_ms > tx_limit ? tx_limit : max_ms;
     tx_t0 = tick_ms();
     tx_keyed = 1;
     rf_write(0x30u, STATE_RX_ARM);

@@ -18,7 +18,8 @@
  *                                         image 11: keyed at the most, the bias written lower,
  *                                         to 0 and back are taken; over the keyed pa, another
  *                                         gain byte, and any write once down are refused
- *   tx d max=1                            20 s asked: down at the image's 10 s
+ *   tx d tot=2 1 -1 max=1                 image 16: the transmit timeout (PREF_TOT) reads 30 s, is
+ *                                         set to 15 s, refuses 0; 40 s asked: down at 15 s
  *   tx f most=68 bat=731 r40=34d0 r52=e123
  *                                         what the image says its most is, the battery, and the
  *                                         deviation and sub-audio registers after six overs:
@@ -30,12 +31,13 @@
  * "tx c on=-3 ..." and "tx g on=-3 w=-1 -1 -1 -1 -1 r36=0022 off=-1"; the overs with pa 0 go as above.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
+#include "../../../c/common/prefs.h"
 
 #ifndef TXTEST_SIM
 #error "txtest keys without identifying: it is for the simulator (-D TXTEST_SIM), never for a radio"
 #endif
-#if MM_NEED_LEVEL < 4
-#error "build with --level 4"
+#if MM_NEED_LEVEL < 8
+#error "build with --level 8"
 #endif
 
 #define HZ 440850000u
@@ -141,9 +143,14 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
     api->say(t);
   }
 
-  api->tx_on(20000, 0);
-  dt = down_ms(15000, 10000);
-  p = mm_int(mm_put(t, "tx d max="), dt >= 9900 && dt <= 10020);
+  /* the transmit timeout: 30 s unless the owner changed it (nothing is stored here), set to
+     15 s for this power-on, never off; 40 s asked is down at 15 s */
+  p = mm_int(mm_put(t, "tx d tot="), api->setting(PREF_TOT, -1, 0));
+  p = mm_int(mm_put(p, " "), api->setting(PREF_TOT, 1, 0));
+  p = mm_int(mm_put(p, " "), api->setting(PREF_TOT, 0, 0));
+  api->tx_on(40000, 0);
+  dt = down_ms(20000, 10000);
+  p = mm_int(mm_put(p, " max="), dt >= 14900 && dt <= 15020);
   api->say(t);
 
   p = mm_hex(mm_put(t, "tx f most="), api->tx_pa_max(), 2);

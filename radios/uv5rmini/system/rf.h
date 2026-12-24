@@ -35,17 +35,19 @@ int rf_squelch_open(void);          /* register 0x0C bit 1 */
 
 /* The transmitter (image 6 on), for a RAM module. Keys up where the receiver is tuned, only
  * inside RF_TX_MIN_HZ..RF_TX_MAX_HZ, the microphone off, for at most max_ms (clamped to
- * RF_TX_MAX_MS). pa 0: the amplifier and the transmit switches stay off (the chip's leak
+ * the transmit timeout: rf_tx_limit). pa 0: the amplifier and the transmit switches stay off
+ * (the chip's leak
  * alone); 1 and up: the transmit path, and the amplifier's bias = pa, clamped to
  * rf_tx_pa_max(). With the battery under RF_TX_BATT_MIN_MV (cal.h BATT_MV of a reading taken
  * at the call; no reading counts as under) only pa 0 keys. 0 keyed, -1 refused, -2 keyed
  * already, -3 refused for the battery. */
 #define RF_TX_MIN_HZ 430000000u
 #define RF_TX_MAX_HZ 450000000u
-#define RF_TX_MAX_MS 10000u
+#define RF_TX_MAX_MS 30000u         /* the timeout until rf_tx_limit sets it: the preference's default */
 #define RF_TX_BATT_MIN_MV 6310u     /* the stock firmware's low-battery mark (145 x 43.5 mV) */
 #define RF_TX_PA_MAX 0x20u          /* the most, on a radio whose calibration cannot be believed */
 int rf_tx_on(uint32_t max_ms, uint32_t pa);
+void rf_tx_limit(uint32_t ms);      /* image 16: the transmit timeout (PREF_TOT), from the next key-up */
 /* The most pa can be where the receiver is tuned now: the factory's bias for the stock
  * firmware's low power on this frequency (image 7 on), or RF_TX_PA_MAX without it. */
 uint32_t rf_tx_pa_max(void);

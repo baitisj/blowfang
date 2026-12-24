@@ -135,7 +135,9 @@ typedef struct mm_api {
   /* level 3 (image 6) on: a guarded transmitter, as the K6's (c/k6/k6_mod.h, level 3). tx_on
      keys up where the image listens (tune first), and only from 430 to 450 MHz: FM from the
      chip's tone generator and its data modem, the microphone off, for at most max_ms (clamped to
-     10 s). pa is the power amplifier's step: 0 leaves the amplifier and this board's transmit
+     the transmit timeout: 10 s up to image 15; from image 16 the preference PREF_TOT, which
+     setting(PREF_TOT, -1, 0) reads in 15 s steps, 30 s unless the owner changed it).
+     pa is the power amplifier's step: 0 leaves the amplifier and this board's transmit
      switches off, so only the chip's own leak goes out (a bench's worth); 1 and up switch the
      transmit path in and set the amplifier's bias to that value, clamped to MM_TX_PA_MAX, far
      under the radio's low power (level 4 on: clamped to tx_pa_max()). Every later call (fd_read, fd_write, delay_us, poll, tune, hop,
@@ -188,6 +190,8 @@ typedef struct mm_api {
      image 15 refuses it and keeps PREF_SAVER_10S instead: tens of seconds, 0 never ("ALWAYS
      ON") or 1-60 (default 3, 30 s; Jeff 2026-12-19: 10 s, 20 s, 30 s, 60 s, 5 min, 10 min, on).
      An app that owns the screen for a long time (PIGALARM) reads it and goes dark itself.
+     PREF_TOT (image 16) the transmit timeout, the longest tx_on keys for: 15 s steps, 1-8
+     (default 2, 30 s), never off. An older image refuses it: 10 s there.
      value -1 reads, 0 or more sets it at once; save 1 also stores them all in the settings
      flash for the next power-on (8 stores a power-on at most). Returns the value now, or -1: an id the Mini doesn't keep, a
      value out of range, a store refused. c/common/prefs_menu.h's SETTINGS app uses it. */

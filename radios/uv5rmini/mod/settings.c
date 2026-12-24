@@ -7,15 +7,16 @@
  *     10 S               its value: UP / DOWN change it at once
  *     MENU NEXT          the next row (SAVER: how long with no key before the SAVER app darkens
  *                        and sleeps the screen: 10 S .. 10 MIN or ALWAYS ON; image 15. On image
- *                        14 its minutes instead)
- *     EXIT SAVE          stores both, if anything changed, and returns
+ *                        14 its minutes instead. TX TIMEOUT: the longest one transmission
+ *                        may last, 15 S .. 120 S; image 16)
+ *     EXIT SAVE          stores them all, if anything changed, and returns
  *
  * Holding * 3 s still toggles the keypad lock whatever AUTO LOCK says; OFF only stops it coming
  * back by itself. Two minutes with no key, MENU held a second (the launcher) or the bench's stop
  * (BFMX) save and return the same way.
  *
- * Line: "settings lock=S saver=N saved|unchanged|save refused" (N: seconds on image 15, minutes on
- * image 14). Returns 1 saved, 0 unchanged,
+ * Line: "settings lock=S saver=N [tot=S] saved|unchanged|save refused" (N: seconds on
+ * image 15, minutes on image 14; tot only on image 16). Returns 1 saved, 0 unchanged,
  * -1 refused by the image, -3 an image before level 8 (its loader refuses this module first).
  * Stored in the launcher as SETTINGS; built with --level 8.
  * SPDX-License-Identifier: MIT */
@@ -31,10 +32,11 @@ static int set(int id, int value, int save) { return A->setting(id, value, save)
 static const char *const SAVER_TEXT[7] = {"10 S", "20 S", "30 S", "60 S", "5 MIN", "10 MIN", "ALWAYS ON"};
 
 /* the image 15 saver row first; image 14 refuses its id and keeps the minutes row instead */
-static const pm_row_t ROWS[3] = {
+static const pm_row_t ROWS[4] = {
   {PREF_LOCK, 6, PM_LOCK_S, 0, "AUTO LOCK", " S", "OFF", 0},
   {PREF_SAVER_10S, 7, PM_SAVER_10S, 0, "SAVER", 0, 0, SAVER_TEXT},
   {PREF_SAVER, 7, PM_SAVER_MIN, 0, "SAVER", " MIN", "OFF", 0},
+  {PREF_TOT, 6, PM_TOT, PM_TOT_S, "TX TIMEOUT", " S", 0, 0},
 };
 
 static void draw(const pm_t *m) {
@@ -67,7 +69,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   (void)ram_len;
   A = api;
   if (api->level < 8) return -3;
-  pm_open(&m, ROWS, 3, set);
+  pm_open(&m, ROWS, 4, set);
   if (m.at[1] >= 0) m.at[2] = m.was[2] = -1;  /* (an image that has both: the seconds row only) */
   draw(&m);
   was = api->keys() & 0xFFu;            /* the key that started it counts only once let go */
@@ -84,6 +86,7 @@ int mm_main(const mm_api_t *api, uint8_t *ram, uint32_t ram_len) {
   p = mm_int(p, PM_LOCK_S[m.at[0] < 0 ? 0 : m.at[0]]);
   p = mm_put(p, " saver=");
   p = mm_int(p, m.at[1] >= 0 ? PM_SAVER_10S[m.at[1]] * 10 : PM_SAVER_MIN[m.at[2] < 0 ? 0 : m.at[2]]);
+  if (m.at[3] >= 0) p = mm_int(mm_put(p, " tot="), PM_TOT_S[m.at[3]]);
   mm_put(p, r == 0 ? " unchanged" : r < 0 ? " save refused" : " saved");
   api->say(t);
   {

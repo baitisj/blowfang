@@ -578,12 +578,23 @@ pub fn play_from() -> &'static [u8] {
 // it doesn't know, a value out of range, or a save refused (while keyed, past SET_SAVES this
 // run, a lean image). Ids (c/k6/k6_mod.h KM_SET_*): 0 the backlight's idle time (hal::light,
 // 0 always on, 1-7 = 5, 10, 15, 20, 30, 60, 120 s); 1 (level 18) the keypad's auto-lock in
-// seconds, 0 off or 5-120 (app::keylock; holding * toggles the lock whatever it is).
+// seconds, 0 off or 5-120 (app::keylock; holding * toggles the lock whatever it is); 4 (c/common/
+// prefs.h PREF_TOT) the transmit timeout tx_on is held to, 1-8 in 15 s steps: Aura's own TOT.
 const SET_LIGHT: i32 = 0;
 const SET_LOCK: i32 = 1;
+const SET_TOT: i32 = 4;
+/// PREF_TOT_MAX: 2 min, in Aura's 15 s steps
+const TOT_MAX: u8 = 8;
 /// settings-record writes a module run at most
 const SET_SAVES: u8 = 4;
 static mut SET_SAVED: u8 = 0;
+
+/// The transmit timeout in 15 s steps. A module's key-up is never without one: Aura's 0 (off),
+/// or more than 2 min, reads as 2 min, what every module had before the setting.
+#[cfg(not(feature = "lean"))]
+fn tot_steps(level: u8) -> u8 {
+    if (1..=TOT_MAX).contains(&level) { level } else { TOT_MAX }
+}
 
 #[cfg(feature = "lean")]
 unsafe extern "C" fn mod_setting(_id: i32, _value: i32, _save: i32) -> i32 {
@@ -616,6 +627,12 @@ unsafe extern "C" fn mod_setting(id: i32, value: i32, save: i32) -> i32 {
             }
             keylock::auto_secs(app.settings.key_auto_lock) as i32
         }
+        SET_TOT if value != 0 && value <= TOT_MAX as i32 => {
+            if value > 0 {
+                app.settings.tot_level = value as u8;
+            }
+            tot_steps(app.settings.tot_level) as i32
+        }
         _ => return -1,
     };
     if save != 0 {
@@ -625,7 +642,12 @@ unsafe extern "C" fn mod_setting(id: i32, value: i32, save: i32) -> i32 {
         }
         *n += 1;
         app.save_settings();
-        rl!("K6 SET saved bl={} lock={}", app.settings.backlight_time, app.settings.key_auto_lock);
+        rl!(
+            "K6 SET saved bl={} lock={} tot={}",
+            app.settings.backlight_time,
+            app.settings.key_auto_lock,
+            app.settings.tot_level
+        );
     }
     now
 }
@@ -1042,12 +1064,12 @@ unsafe extern "C" fn mod_ticks() -> u32 {
 //
 // tx_on keys up on the pager's own frequency only (MOD_CTX.rx_hz; Aura's TX band lock,
 // 144-148 and 420-450 MHz, still applies), FM, low power, no CTCSS, mic ADC off, and for at
-// most MOD_TX_MAX_MS. Every module call (fd_write, delay_us, ms, ticks, key_down) checks the
+// most 2 min; a module that asks more than a lowered transmit timeout (SET_TOT) is refused.
+// Every module call (fd_write, delay_us, ms, ticks, key_down) checks the
 // time and keys down once it is up; the core keys down when the module returns, too. The
 // module makes its own modulation (REG_3B, the tone oscillator REG_70/71) and its own CW ID;
 // REG_30/33/36/37 stay refused (tx_pa is the PA switch, for CW keying).
 
-const MOD_TX_MAX_MS: u32 = 120_000; // 20 s until 2026-11-07: a WSPR frame is 110.6 s
 /// REG_30 while a module transmits: Aura's STATE_TX_ON (0xC1FE) with the MICIN ADC (bit 2) off
 const MOD_TX_STATE: u16 = 0xC1FA;
 
@@ -1131,9 +1153,16 @@ unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
     if tx {
         return -2;
     }
-    let ms = max_ms.clamp(1, MOD_TX_MAX_MS);
-    let until = mod_tick().wrapping_add(ms * 10);
     let (app, syst) = unsafe { mod_ctx() };
+    let tot = tot_steps(app.settings.tot_level);
+    // An over cut short loses its CW ID, which modules send last: past a timeout the owner has
+    // lowered the module is refused before it keys. At 2 min a longer ask is clamped, as before.
+    if tot < TOT_MAX && max_ms > tot as u32 * 15_000 {
+        rl!("K6 MOD tx refused max={} tot={}", max_ms, tot);
+        return -1;
+    }
+    let ms = max_ms.clamp(1, TOT_MAX as u32 * 15_000);
+    let until = mod_tick().wrapping_add(ms * 10);
     disarm(app, syst);
     app.radio.set_frequency(hz);
     app.radio.set_tx_frequency(hz);

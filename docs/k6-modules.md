@@ -318,8 +318,9 @@ the light at power-on and never put it out. The core now keeps the timeout itsel
 - **The call:** `setting(id, value, save)`. value -1 reads, 0 or more sets it at once (for this
   power-on); save 1 also writes Aura's settings record, so it holds at the next power-on
   (serial `K6 SET saved bl=N`). It returns the value now, or -1: an id it doesn't know, a value
-  out of range, a save while keyed or past `KM_SET_SAVES` (4) in one run, or a lean image. One
-  id so far, `KM_SET_LIGHT` (0); the next settings take the next ids.
+  out of range, a save while keyed or past `KM_SET_SAVES` (4) in one run, or a lean image. Ids:
+  `KM_SET_LIGHT` (0), `KM_SET_LOCK` (1, level 18) and `KM_SET_TOT` (4, the transmit timeout:
+  `docs/tx-timeout.md`).
 - **The module:** `c/k6/mod/settings.c`, MENU name SETTINGS, library slot 31. UP / DOWN step
   through the delays and set each at once, so the new delay can be tried before it is kept;
   EXIT saves it if it changed and leaves (two minutes with no key do the same). Serial
