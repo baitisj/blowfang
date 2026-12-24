@@ -9,8 +9,14 @@
   "who": "mini-ssb",
   "since": "2026-12-24T09:57:52Z"
  },
- "waiting": [],
- "last_poll": "2026-12-24T09:59:57Z",
+ "waiting": [
+  {
+   "id": "k6-micgp0-nowait-f",
+   "who": "micgp0",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-24T10:06:06Z",
  "error": null,
  "update": null,
  "battery": {
@@ -66,5 +72,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T09:59:57Z"
+ "updated": "2026-12-24T10:06:07Z"
 }
