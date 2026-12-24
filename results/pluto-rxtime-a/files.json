@@ -1,0 +1,32 @@
+[
+ {
+  "name": "a.cf32.json",
+  "bytes": 132,
+  "sha256": "09f78a910d5f12a8b886cd72b6066f7b034dd54fc954c6330c101a6c65b7b4fd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pluto-rxtime-a/a.cf32.json"
+ },
+ {
+  "name": "b.cf32.json",
+  "bytes": 133,
+  "sha256": "1079246cc0b3374b32f2fe6ec8da3274618ceab359bbd7868a26127d0329d8d4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pluto-rxtime-a/b.cf32.json"
+ },
+ {
+  "name": "a.cf32",
+  "bytes": 115200000,
+  "sha256": "489fdb8a5fc036730cdd3a15e088f268c141f085b58d779e13d7d29df84af6f3",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pluto-rxtime-a/a.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "b.cf32",
+  "bytes": 115200000,
+  "sha256": "15c7a848d5ba1d814eaeb6d3068d1c67cae80fd33795d524e0a95ab388fb70e6",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/pluto-rxtime-a/b.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

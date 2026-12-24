@@ -1,12 +1,39 @@
 {
  "id": "pluto-rxtime-a",
- "status": "running",
- "since": "2026-12-24T10:11:54Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T10:11:56Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "pluto",
+   "started": "2026-12-24T10:11:56Z",
+   "ended": "2026-12-24T10:13:19Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T10:13:19Z",
+   "ended": "2026-12-24T10:13:21Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "pluto",
+   "started": "2026-12-24T10:13:21Z",
+   "ended": "2026-12-24T10:14:45Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c",
+ "head": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "ended": "2026-12-24T10:14:45Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6e8fa18246b1e35ca294162cc64bcb9e37d06b64",
   "path": "jobs/pluto-rxtime-a"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T10:11:54Z"
+ "updated": "2026-12-24T10:14:45Z"
 }
