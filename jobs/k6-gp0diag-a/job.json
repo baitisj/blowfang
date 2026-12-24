@@ -1,0 +1,21 @@
+{
+ "id": "k6-gp0diag-a",
+ "who": "gp0diag",
+ "freq_mhz": "440.850",
+ "minutes": 6,
+ "sources_commit": "33d1c6e21776955486110208284c19fb6ad6fec5",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "gp0diag"
+   ],
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
