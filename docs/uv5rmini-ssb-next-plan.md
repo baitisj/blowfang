@@ -1,5 +1,7 @@
 # UV-5R Mini SSB: Clean-Room Next-Stage Plan & Bench Matrix
 
+> **On the air, 12-24.** The envelope's -1.75 ms, the fast bus (no Image 16 needed) and SSB made live on the radio all work; APC costs clarity as the model said. The numbers are in `uv5rmini-characteristics.md`. What follows is the plan as it stood on 12-22.
+
 **Status:** Stage 1A host tooling is implemented on branch `feat/mini-ssb-apc-lead` and ready for zero-flash bench testing on Image 12–15 (the envelope's offset and the treble row corrected from the captures on 12-22, nothing here has been on the air yet) (`Runs A–D`). **Stage 1B (`BUS_HALF_US` `3u -> 1u`, Image 16)** is the immediate next step in this plan (`Runs E–F`) to double the SPI write rate to `6–8 kHz`. Stage 2 (optional `REG_40` TX / dynamic DPD) and Stage 3 (RT-950 Pro) follow behind Stage 1A/1B bench results.
 
 ---
