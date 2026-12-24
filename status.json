@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "mini-gp0find-a",
-  "who": "gp0find",
-  "since": "2026-12-24T07:54:13Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "k6-gp0diag-a",
@@ -50,13 +46,13 @@
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-24T07:52:10Z",
+   "utc": "2026-12-24T07:54:23Z",
    "state": "OK",
    "why": "7666 mV (reading 705 of 1023, 176 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 705,
    "n8": 176,
    "mv": 7666,
-   "seen": "2026-12-24T07:52:10Z"
+   "seen": "2026-12-24T07:54:23Z"
   }
  },
  "saver": {
@@ -76,5 +72,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T07:54:13Z"
+ "updated": "2026-12-24T07:54:23Z"
 }
