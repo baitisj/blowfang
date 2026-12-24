@@ -7,7 +7,7 @@ of the band you tune by ear, and **sotto**, an open low-rate voice codec
 it, and everything is emulated and tested on a PC before it goes near a radio.
 
 ```sh
-git clone --recurse-submodules https://github.com/baitisj/blowfang
+git clone --recurse-submodules https://github.com/baitisj/blowfang && cd blowfang
 ```
 
 **Website:** [baitisj.github.io/blowfang](https://baitisj.github.io/blowfang/), the short tour with the
@@ -207,11 +207,60 @@ Where the docs say `c/sotto_enc` or `c/sotto_dec`, build them with `make -C sott
 ```sh
 make -C sotto/c VARIANT=v3.7 fixed PYTHON=false   # the codec's host decoders the tests use
 make -C c/k6                                       # the K6 library's host builds
-python -m pytest -q -n auto tests/                 # needs numpy scipy soundfile pytest pytest-xdist unicorn capstone (CI adds pytest-split)
+python -m pytest -q -n auto --dist loadfile tests/   # one worker per file: the UV-21 tests share one emulated board per file
 sh firmware/k6-aura/build.sh                       # the radio images (Rust + clang/lld); see its README
 ```
 
 CI (`.github/workflows/k6-firmware.yml`) runs the same and keeps each image as an artifact.
+
+### Setting up on Ubuntu
+
+Checked on a clean Ubuntu 26.04 LTS, from a community note ([#588](https://github.com/baitisj/blowfang/issues/588)).
+The tools come from apt. The Python packages go into a virtual environment, because Ubuntu's own
+Python refuses a plain `pip install` ("externally-managed-environment"):
+
+```sh
+sudo apt update
+sudo apt install -y \
+    build-essential \
+    clang \
+    curl \
+    gcc-arm-none-eabi \
+    git \
+    lld \
+    llvm \
+    python3-pip \
+    python3-venv \
+    rustup \
+    xz-utils
+python3 -m venv venv              # once, in the checkout (Git-ignored)
+source venv/bin/activate          # in each new shell
+pip install \
+    capstone \
+    numpy \
+    pyserial \
+    pytest \
+    pytest-xdist \
+    scipy \
+    soundfile \
+    unicorn
+rustup default stable             # radios/k6/fw/rust-toolchain.toml adds the M0 target itself
+```
+
+CI compiles the Cortex-M0 code with Arm's own clang, the Arm Toolchain for Embedded
+([`docs/k6-compilers.md`](docs/k6-compilers.md)). Use it too: Ubuntu's clang builds everything,
+but its K6 modules come out a little bigger, and a test that checks a module's fit can fail by a
+few bytes. Fetch it once, then run the `export` line in each new shell, from the checkout:
+
+```sh
+mkdir -p ~/atfe
+curl -sSL https://github.com/arm/arm-toolchain/releases/download/release-22.1.0-ATfE/ATfE-22.1.0-Linux-x86_64.tar.xz \
+    | tar -C ~/atfe -xJ
+export K6_ATFE=~/atfe/ATfE-22.1.0-Linux-x86_64/bin PATH=$PWD/tools/k6_cc/bin:$PATH
+```
+
+That is all the commands above need. `pyserial` is only for the tools that talk to a radio
+over its cable.
 
 ### Iterating quickly
 
