@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-24T09:06:05Z",
+ "waiting": [
+  {
+   "id": "mini-hsssb-b",
+   "who": "mini-ssb",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-24T09:08:12Z",
  "error": null,
  "update": null,
  "battery": {
@@ -60,5 +66,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T09:06:06Z"
+ "updated": "2026-12-24T09:08:13Z"
 }
