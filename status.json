@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "mini-apc-v250br",
+  "who": "mini-ssb",
+  "since": "2026-12-24T06:25:04Z"
+ },
  "waiting": [
-  {
-   "id": "mini-apc-v250br",
-   "who": "mini-ssb",
-   "not_before": null
-  },
   {
    "id": "mini-fast-f8ebr",
    "who": "mini-ssb",
@@ -77,7 +76,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-24T06:24:00Z",
+ "last_poll": "2026-12-24T06:25:02Z",
  "error": null,
  "update": null,
  "battery": {
@@ -132,5 +131,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T06:24:59Z"
+ "updated": "2026-12-24T06:25:04Z"
 }
