@@ -7,31 +7,33 @@
  *     image's 10 s a key-up), its voice waiting in the ring meanwhile;
  *   - the voice link's 8 kHz samples, 64 at a time, become 64 writes (mod/ssblive_core.h, its
  *     FFTs on the chip's FFT block) in the loop, whenever Bluetooth hands some over;
- *   - timer 3's interrupt, 8,000 a second at the lowest priority, sends them on time over the
+ *   - timer 3's interrupt, 8,000 a second, sends them on time over the
  *     module's own bus (mod/ssbtalk_core.h, mod/bus_fast.h).
  *
  * THE INTERRUPT AND THE IMAGE SHARE THE BK4829'S BUS: it is on only between st_begin and ST_DONE,
  * and nothing in between calls the image's fd_*, tx_* or tune. The image's own time limit would,
- * at HS_OVER_MS; the interrupt has stopped by itself (ST_CAP) before that. The controller's
- * interrupts come first and may delay a write; one more than ~100 us late is counted and skipped.
+ * at HS_OVER_MS; the interrupt has stopped by itself (ST_CAP) before that. It comes
+ * before the controller's own interrupts (HS_IRQ_PRIO) and holds them off 16 us at a time.
  *
  * Lines on the cable, beside hshost's and hs_clk.h's:
  *   hs ssb start fft=1 err=E bus=1 us10=N pa=N bat=MV    before Bluetooth: the FFT block against the
  *                                software one, the fast bus's check, a write's tenths of a us
  *   hs ssb no WHY                the check failed, or timer 3 is not free: the module ends
- *   hs over n=N rc=N voice=MS late=N dry=N low=MS lost=N id=N blk=US isr=N max=US
+ *   hs over n=N rc=N voice=MS late=N dry=N low=MS lost=N id=N blk=US isr=N held=N/US max=US
  *                                each over, once the air is free again: rc tx_on's answer, late
  *                                and dry slots, the least that waited in the ring, samples that
- *                                found no room, a block's mean time, the interrupt's count and
- *                                longest gap
+ *                                found no room, a block's mean time, the interrupt's count, how
+ *                                many ran over 20 us after their time, the latest, the longest gap
  *   hs ssb end talks=N overs=N
  * Builds: -D HS_HZ (440850000), -D HS_PA (120: the bias the envelope's table is measured at),
  * -D HS_FAST (3: the bus's wait), -D HS_ITERS (0: APC passes), -D HS_DRIVE (16, eighths),
  * -D HS_TALKS=N ends the module after N talks (a bench run), -D HS_RESET_END=1 as mod/hssotto.c.
- * -D HS_CLIP: a clip built in (mod/fmssb_seq_alt.h) in the voice's place, for the bench.
+ * -D HS_CLIP: a clip built in (mod/fmssb_seq_alt.h) in the voice's place, for the
+ * bench; then three times more with no voice link.
  * Link: --level 5 --jl-lib cpu.a:clock.c.o --jl-lib cpu.a:efuse.c.o --jl-lib cpu.a:p33.c.o
  * SPDX-License-Identifier: MIT */
 #define HS_APP 1
+#define HS_TITLE "HEADSET SSB"
 #include "hshost.c"
 #include "hs_clk.h"
 #include "bus_fast.h"
@@ -51,6 +53,10 @@
 #endif
 #ifndef HS_DRIVE
 #define HS_DRIVE 16u
+#endif
+#ifndef HS_IRQ_PRIO
+#define HS_IRQ_PRIO 5u                  /* 1 to 7. At 1 the controller held one write in 27 off, up to 113 us;
+                                           at 5 none, and the voice link lost nothing (runs -c, -d) */
 #endif
 #ifndef HS_TALKS
 #define HS_TALKS 0
@@ -88,20 +94,21 @@ static void sx_fft(int32_t *x) {
 
 static sl_state sx __attribute__((aligned(8)));
 static st_t st;
-static volatile uint32_t sx_on, sx_isrs, sx_gap, sx_gave_up;
+static volatile uint32_t sx_on, sx_isrs, sx_gap, sx_gave_up, sx_held, sx_held_max;
 static uint32_t sx_ahead;               /* timer 2's time not yet used by slots, 1/64 counts; a slot is 375 */
 static uint16_t sx_last;
 
-/* the slots whose time has come. In the interrupt 64/64 of a count is allowed for timer 2's
-   steps, so each is one slot, and two when one was missed */
+/* the slots whose time has come: one an interrupt, also when the controller's own interrupts
+   held it off (the next then follows at once: run mini-hsssb-b); more only once two or more
+   have been lost for good. sx_ahead starts a count ahead, for timer 2's steps */
 static inline void sx_tick(void) {
   uint16_t c = (uint16_t)SX_T2_CNT;
   uint32_t d = (uint16_t)(c - sx_last), due;
   sx_last = c;
   if (d > sx_gap) sx_gap = d;
   sx_ahead += d * 64u;
-  due = sx_ahead / 375u;
-  if (!due) return;
+  if (sx_ahead < 375u) return;
+  due = sx_ahead >= 3u * 375u ? sx_ahead / 375u - 1u : 1u;
   sx_ahead -= due * 375u;
   st_slot(&st, due);
 }
@@ -115,6 +122,11 @@ static void sx_irq_off(void) {
 
 __attribute__((interrupt(""))) static void sx_isr(void) {
   SX_T3_CON |= 1u << 14;                /* the pending bit cleared */
+  {
+    uint32_t c = SX_T3_CNT;             /* how long after its time, 24 a us */
+    if (c > 480u) sx_held++;
+    if (c > sx_held_max) sx_held_max = c;
+  }
   sx_isrs++;
   if (sx_isrs > ST_CAP + ST_CAP / 8u) { /* a pending bit that does not clear */
     sx_gave_up = 1;
@@ -133,13 +145,13 @@ static void sx_clock(void) {
 static void sx_irq_on(void) {
   SX_T3_CON = 1u << 14;
   SX_T3_CNT = 0;
-  SX_T3_PRD = 3000u;                    /* the 24 MHz crystal / 8,000 */
+  SX_T3_PRD = 2999u;                    /* the 24 MHz crystal / 8,000: it counts 0 to PRD (3000 lost a slot in 3,000) */
   SX_ISR_BASE[SX_IRQ_IDX] = (uint32_t)(uintptr_t)sx_isr;
-  sx_isrs = sx_gave_up = 0;
+  sx_isrs = sx_gave_up = sx_held = sx_held_max = 0;
   sx_clock();
   sx_on = 1;
   SX_T3_CON = 1u << 3 | 1u;             /* the crystal, undivided, counting */
-  SX_IP_REG = (SX_IP_REG & ~(15u << SX_IRQ_SH)) | (1u << 1 | 1u) << SX_IRQ_SH;   /* the lowest priority */
+  SX_IP_REG = (SX_IP_REG & ~(15u << SX_IRQ_SH)) | (HS_IRQ_PRIO << 1 | 1u) << SX_IRQ_SH;
 }
 
 /* ---- the over ---- */
@@ -159,7 +171,7 @@ static uint32_t talking, n_talks, n_overs, sx_keyed, sx_lost, sx_blk_t, sx_blk_n
 static int sx_rc;
 static int16_t blk[SL_HOP];
 #define SX_LINES 16u                    /* overs' lines held while the air or the voice link is busy */
-static char sx_line[SX_LINES][120];
+static char sx_line[SX_LINES][152];
 static uint32_t sx_l_in, sx_l_out;
 
 /* the held-FSK modulator: 512 ones at 50 baud, 10 s, their deviation REG_70's gain (mod/fmssb.c) */
@@ -216,6 +228,8 @@ static void sx_unkey(void) {
   p = mm_int(mm_put(p, " id="), (int32_t)st.ided);
   p = mm_int(mm_put(p, " blk="), (int32_t)(sx_blk_n ? sx_blk_t * 64u / 3u / sx_blk_n : 0u));
   p = mm_int(mm_put(p, " isr="), sx_gave_up ? -1 : (int32_t)sx_isrs);
+  p = mm_int(mm_put(p, " held="), (int32_t)sx_held);
+  p = mm_int(mm_put(p, "/"), (int32_t)(sx_held_max / 24u));
   mm_int(mm_put(p, " max="), (int32_t)(sx_gap * 64u / 3u));
   sx_blk_t = sx_blk_n = 0;
 }
@@ -337,9 +351,29 @@ static void talk_end(void) {
   talking = 0;
 }
 
+#ifdef HS_CLIP
+/* the clip three times more, by itself, 30 s after the first talk went out: no voice link and hamlet's tool gone, so its
+   Pluto capture is whole (while bt.hf ran it lost a tenth of its samples: runs mini-hsssb-c, -d, -f) */
+static uint32_t alone_t, alone_left;
+static int clip_alone(uint32_t ms) {
+  static const int16_t none[SL_HOP];
+  if (!alone_t) {
+    if (n_talks == 1u && !talking && !sx_keyed && !st_held(&st) && hag_state() != HAG_TALK) alone_t = ms + 30000u;
+    return 0;
+  }
+  if (n_talks == 1u && !alone_left && (int32_t)(ms - alone_t) >= 0) alone_left = 3u * FS_N;
+  if (alone_left && talking == 1 && st_held(&st) < ST_RING / 4u) {
+    hs_app_pcm(none, SL_HOP);
+    alone_left = alone_left > SL_HOP ? alone_left - SL_HOP : 0u;
+  }
+  return alone_left != 0u;
+}
+#else
+static inline int clip_alone(uint32_t ms) { (void)ms; return 0; }
+#endif
+
 static int hs_app_poll(uint32_t ms) {
-  int voice = hag_state() == HAG_TALK;
-  (void)ms;
+  int voice = clip_alone(ms) || hag_state() == HAG_TALK;
   if (!voice && talking) talk_end();
   if (sx_keyed && voice && !talking && (st.phase == ST_IN_GAP || st.phase == ST_IN_ID)) {
     sx_unkey();                         /* another talk already: the call sign at its end instead */
