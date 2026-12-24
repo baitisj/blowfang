@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "mini-apc-v100",
+  "who": "mini-ssb",
+  "since": "2026-12-24T05:17:50Z"
+ },
  "waiting": [
-  {
-   "id": "mini-apc-v100",
-   "who": "mini-ssb",
-   "not_before": null
-  },
   {
    "id": "mini-apc-v250",
    "who": "mini-ssb",
@@ -71,5 +70,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T05:17:49Z"
+ "updated": "2026-12-24T05:17:50Z"
 }
