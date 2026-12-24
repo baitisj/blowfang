@@ -1,0 +1,89 @@
+{
+ "id": "mini-hsssb-b",
+ "who": "mini-ssb",
+ "freq_mhz": 440.85,
+ "minutes": 25,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "wait",
+   "seconds": 40
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:hsssb-clip-b.m5u",
+   "sha256": "104b6648392135f1b0acd0c0f97dc776575605af9e29526fd0e0336fb4ff819e",
+   "expect": "end",
+   "seconds": 200,
+   "timeout": 590,
+   "background": true
+  },
+  {
+   "do": "bt.hf",
+   "args": [
+    "headset",
+    "run:hf.json",
+    "--log",
+    "mini-system.out",
+    "--seconds",
+    "150",
+    "--start-wait",
+    "420"
+   ],
+   "background": true,
+   "timeout": 620
+  },
+  {
+   "do": "wait",
+   "seconds": 170
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:vo.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "330",
+    "--gain",
+    "30"
+   ],
+   "background": true,
+   "timeout": 410
+  },
+  {
+   "do": "wait",
+   "seconds": 345
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:vo.cf32",
+    "run:vo_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:vo.cf32",
+    "run:vo_iq.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
