@@ -247,10 +247,11 @@ pip install \
 rustup default stable             # radios/k6/fw/rust-toolchain.toml adds the M0 target itself
 ```
 
-CI compiles the Cortex-M0 code with Arm's own clang, the Arm Toolchain for Embedded
-([`docs/k6-compilers.md`](docs/k6-compilers.md)). Use it too: Ubuntu's clang builds everything,
-but its K6 modules come out a little bigger, and a test that checks a module's fit can fail by a
-few bytes. Fetch it once, then run the `export` line in each new shell, from the checkout:
+CI compiles the K6's Cortex-M0 code with Arm's own clang, the Arm Toolchain for Embedded
+([`docs/k6-compilers.md`](docs/k6-compilers.md)), and every other radio's with Ubuntu's clang. The
+module-fit tests are tight enough to notice: with Ubuntu's clang a K6 module misses its room by 4
+bytes, and with Arm's a UV-380 module goes 2 bytes over. So fetch Arm's once, and run the `export`
+line, from the checkout, in a shell for K6 work (the K6 tests and images), not for the other radios:
 
 ```sh
 mkdir -p ~/atfe
@@ -259,8 +260,9 @@ curl -sSL https://github.com/arm/arm-toolchain/releases/download/release-22.1.0-
 export K6_ATFE=~/atfe/ATfE-22.1.0-Linux-x86_64/bin PATH=$PWD/tools/k6_cc/bin:$PATH
 ```
 
-That is all the commands above need. `pyserial` is only for the tools that talk to a radio
-over its cable.
+That is all the commands above need. A whole `tests/` run mixes the radios, so one of those fit
+tests fails whichever clang it uses; run each radio's test files, as its workflow lists them, in
+the shell that suits it. `pyserial` is only for the tools that talk to a radio over its cable.
 
 ### Iterating quickly
 
