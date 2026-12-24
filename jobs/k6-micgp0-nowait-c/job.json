@@ -1,0 +1,43 @@
+{
+ "id": "k6-micgp0-nowait-c",
+ "who": "micgp0",
+ "freq_mhz": "440.850",
+ "minutes": 14,
+ "sources_commit": "d3629014be53585a6cc5628c8fd7730bd3771c21",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "doghang"
+   ],
+   "seconds": 40,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "(?s)dog hang: clock spin.*K6 WDOG last boot: module quiet",
+   "seconds": 45
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "micgp0",
+    "MG_NOWAIT=1",
+    "GG_RESET=0"
+   ],
+   "seconds": 540,
+   "timeout": 600
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
