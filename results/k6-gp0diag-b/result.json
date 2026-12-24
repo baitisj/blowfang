@@ -1,12 +1,41 @@
 {
  "id": "k6-gp0diag-b",
- "status": "running",
- "since": "2026-12-24T07:54:25Z",
+ "who": "gp0diag",
+ "started": "2026-12-24T07:54:35Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-24T07:54:36Z",
+   "ended": "2026-12-24T07:54:43Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T07:54:43Z",
+   "ended": "2026-12-24T07:54:48Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c",
+ "head": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-3e9069d267db",
+ "sources_head": "3e9069d267db26dcadbe759630d474881e96d017",
+ "ended": "2026-12-24T07:54:48Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8520 mV: on the charger or just off it",
+   "mv": 8520
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "32876c78336bc3339a0d5e3bd28088acb13fe6d8",
   "path": "jobs/k6-gp0diag-b"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T07:54:25Z"
+ "updated": "2026-12-24T07:54:58Z"
 }

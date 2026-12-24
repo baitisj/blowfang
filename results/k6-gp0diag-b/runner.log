@@ -1,0 +1,41 @@
+2026-12-24T07:54:36Z job k6-gp0diag-b by gp0diag, checkout /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c at b50c57a2a19c6dfa52af2f39251e92c845864779, module sources /home/baitisj/blowfang-work/worktrees/src-3e9069d267db at 3e9069d267db26dcadbe759630d474881e96d017
+2026-12-24T07:54:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-3e9069d267db/c/k6/mod/gp0diag.c --log /home/baitisj/blowfang-work/runs/queue/k6-gp0diag-b/k6mod.log --seconds 90
+  K6: K6 CABLE on
+  running (4756 B image, serial 1798098877); reading its lines for 90 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798098877 code=4732 B at 0x20001094 stack=2880 B scratch=11932 B
+  K6: K6 MOD say gd start 30=bff1 33=d300 34=0000
+  K6: K6 MOD say gd mcu apb2=00005201 csr=00080012 moder=89555551
+  K6: K6 MOD say gd pin if edges=12064 ones=9937 t100us=28
+  K6: K6 MOD say gd pin mic0 edges=11892 ones=10338 t100us=29
+  K6: K6 MOD say gd pin mic edges=11963 ones=10179 t100us=29
+  K6: K6 MOD say gd pin 30=bff5 hi=1 lo=0
+  K6: K6 MOD say gd comp csr=00000609 dacctrl=00000001 dac=00000070
+  K6: K6 MOD say gd comp free=1000 l=0 h=1000 i=504 m=507 o=0/1
+  K6: K6 MOD say gd sel 0 l=0 h=0 i=0 m=0 o=0/0
+  K6: K6 MOD say gd sel 1 l=1000 h=1000 i=1000 m=1000 o=1/1
+  K6: K6 MOD say gd sel 2 l=0 h=0 i=0 m=0 o=0/0
+  K6: K6 MOD say gd sel 3 l=0 h=0 i=0 m=0 o=0/0
+  K6: K6 MOD say gd sel 4 l=0 h=1000 i=502 m=507 o=0/1
+  K6: K6 MOD say gd sel 5 l=0 h=0 i=0 m=0 o=0/0
+  K6: K6 MOD say gd sel 6 l=0 h=0 i=0 m=0 o=0/0
+  K6: K6 MOD say gd sel 7 l=0 h=0 i=0 m=0 o=0/0
+  K6: K6 MOD say gd dac=32 l=0 h=1000 i=1000 m=1000 o=0/1
+  K6: K6 MOD say gd dac=64 l=0 h=1000 i=520 m=525 o=0/1
+  K6: K6 MOD say gd dac=96 l=0 h=1000 i=508 m=511 o=0/1
+  K6: K6 MOD say gd dac=112 l=0 h=1000 i=504 m=507 o=0/1
+  K6: K6 MOD tx on hz=440850000 max=20000 ms
+  K6: K6 MOD say gd key 30=c1fa 36=007f 18=4525 50=3b20
+  K6: K6 MOD say gd key t m=505 edges=12108 ones=9984 30=c1fe
+  K6: K6 MOD say gd key +dac m=506 edges=12085 ones=10008 30=c3fe
+  K6: K6 MOD say gd key +mute m=506 edges=12134 ones=9995 30=c3fe
+  K6: K6 MOD say gd key +sel m=506 edges=12145 ones=10003 30=c3fe
+  K6: K6 MOD say gd key -mic m=1000 edges=0 ones=20000 30=c1fa
+  K6: K6 MOD tx off
+  K6: K6 MOD say gd back 30=bff1 33=d300 34=0000 csr=00080012
+  K6: K6 MOD say gd back apb2=00005201 moder=89555551
+  K6: K6 MOD say gd done
+  K6: K6 MOD ret=0 (0x0) in 5044 ms stack_free=1608 B
+2026-12-24T07:54:43Z step 1 (mod.run) rc=0
+2026-12-24T07:54:48Z step 2 (wait) rc=0
+2026-12-24T07:54:48Z job k6-gp0diag-b done
