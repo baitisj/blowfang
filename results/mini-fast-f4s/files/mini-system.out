@@ -1,0 +1,84 @@
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05D sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=10166513 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=705 mv=7666 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "705",
+ "batt_mv": 7666,
+ "batt_n8": 176,
+ "batt_raw": 705,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -128,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "05D",
+ "mod": "5",
+ "mon": "0",
+ "ms": "10166513",
+ "mv": "7666",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+   module 08:01:09.072: ss wake why=stop s=673 bat=704 opens=1 clk=48000 regs=0 key=0ff
+MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+module f4.m5u: 30800 bytes, serial 6B2CD149, 323 lines
+   running, serial 6B2CD149
+   module 08:03:28.298: fms start hz=440850000 pa=120 bat=704 n=23600 rate=4000 dial=600 env=8 text=speech voice.wav
+   module 08:03:28.498: fms bus us=208 mhz=120
+   module 08:03:28.498: fms fast wait=8 us10=315
+   module 08:03:28.498: fms key rc=0 r40=350a
+   module 08:03:31.504: fms play t=3000
+   module 08:03:37.214: fms rekey rc=0 t=8677
+   module 08:03:40.520: fms end rc=0 late=0 ms=11970
+MODULE END 00000000 (7 lines of its own, 147.4 s with the upload)
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05F sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=10607990 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=705 mv=7666 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "705",
+ "batt_mv": 7666,
+ "batt_n8": 176,
+ "batt_raw": 705,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -127,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "05F",
+ "mod": "5",
+ "mon": "0",
+ "ms": "10607990",
+ "mv": "7666",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
