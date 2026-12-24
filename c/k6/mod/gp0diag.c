@@ -247,7 +247,7 @@ static int keyed(const k6_api_t *api, char *line, uint32_t r33, uint32_t r34) {
       api->fd_write(0x47, r47);
       api->fd_write(0x48, r48);
     }
-    api->fd_write(0x33, (uint16_t)(r33 & ~GP0_OFF));
+    api->fd_write(0x33, (uint16_t)(api->fd_read(0x33) & ~GP0_OFF)); /* (as it reads keyed: the TX LED) */
     api->fd_write(0x34, (uint16_t)((r34 & ~SEL) | 12u));
     api->delay_us(k ? VAR_SETTLE_US : KEY_SETTLE_US);
     if (api->key_poll()) e = -6;
@@ -260,7 +260,7 @@ static int keyed(const k6_api_t *api, char *line, uint32_t r33, uint32_t r34) {
   }
   api->fd_write(0x30, (uint16_t)(s30 ? s30 : api->fd_read(0x30) & ~(MICIN | AF_DAC)));
   api->fd_write(0x34, (uint16_t)r34);
-  api->fd_write(0x33, (uint16_t)r33);
+  api->fd_write(0x33, (uint16_t)((api->fd_read(0x33) & ~(GP0_OFF | 1u)) | (r33 & (GP0_OFF | 1u))));
   api->fd_write(0x47, r47);
   api->fd_write(0x48, r48);
   api->fd_write(0x50, r50);

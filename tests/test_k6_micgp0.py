@@ -187,7 +187,7 @@ def test_micgp0_records_both_routes_and_gp0_reads_the_stream_cleanly():
             assert on[-1] == "tx_pa" and [a for n, a, t in tx["log"] if t <= us and n == "tx_pa"][-1] == 0
     assert [regs[r] for r in (0x18, 0x30, 0x33, 0x34, 0x47, 0x48, 0x50)] == \
         [0x5805, 0xBFF1, 0x9100, 0x0007, 0x6040, 0x82DF, 0x0000]
-    assert (0x34, 0x000C) in [(r, v) for r, v, _ in tx["w"]] and (0x33, 0x9000) in [(r, v) for r, v, _ in tx["w"]]
+    assert (0x34, 0x000C) in [(r, v) for r, v, _ in tx["w"]] and (0x33, 0x9020) in [(r, v) for r, v, _ in tx["w"]]   # (the TX LED lit)
     assert g["comp"] == {0: 0, 4: 0, 8: 0} and g["rcc"][0x18] == 0 and g["rcc"][0x1C] == 0
     assert (0x10, 2) in g["resets"] and (0x0C, 1 << 16) in g["resets"]
     assert g["moder"] == 0x00000000 and g["pupdr"] == 0 and ("moder", 0x0000000C) in g["pb"]

@@ -47,8 +47,8 @@
    The mic is never on the air: its bit is set only while REG_36 says the PA is off, and that is
    read again every 512 samples. Writes, all put back: REG_18, REG_30, REG_33, REG_34, REG_47,
    REG_48, REG_50, REG_7D, the tuning, PA11's mode, speed and output bit, PB1's mode and pull,
-   PB2, the comparator, TIM3 and TIM15 and their clocks. Returns the samples kept, or -10 (TIM3
-   or TIM15 in use), -9 (no sound), -8 (scratch under 1 KB), -7 (no key), -6 (a key mid-run), -5
+   PB2, the comparator, TIM3 and TIM15 and their clocks. Returns the samples kept, or -11 (GP0
+   would not drive: REG_33 bit 8 or REG_34 refused), -10 (TIM3 or TIM15 in use), -9 (no sound), -8 (scratch under 1 KB), -7 (no key), -6 (a key mid-run), -5
    (the PA would not go off, or REG_30 did not take the bits), -4 (the bench frequency busy),
    -3 (tx_on refused), -2 (not on the bench frequency), -1 (no screen or transmitter). Level 13.
    SPDX-License-Identifier: MIT */
@@ -379,8 +379,15 @@ static int record(const k6_api_t *api, uint32_t m_in, sink_t *k, half_t *g, half
     api->fd_write(0x18, (uint16_t)o->r18);
     api->fd_write(0x7D, (uint16_t)((r7d & ~0x001Fu) | MIC_SENS));
     api->fd_write(0x50, (uint16_t)(r50 | MG_50));
+    /* GP0 driven, from REG_33 as it reads now: keying lit the red TX LED (bit 5), and the core
+       refuses a write that changes any bit but 8 and 0 (2026-12-24: the first takes wrote the
+       value read before tx_on, so the write was refused and GP0 never drove PB1) */
     api->fd_write(0x34, (uint16_t)((r34 & ~0x000Fu) | GP0_MIC));
-    api->fd_write(0x33, (uint16_t)(r33 & ~0x0100u)); /* GP0 driven */
+    if (api->fd_write(0x33, (uint16_t)(api->fd_read(0x33) & ~0x0100u)) != 0 || (api->fd_read(0x33) & 0x0100u) ||
+        (api->fd_read(0x34) & 0x000Fu) != GP0_MIC)
+      e = -11;
+  }
+  if (!e) {
     if (MG_AB) {
       api->fd_write(0x47, (uint16_t)((r47 & ~0x0F00u) | (SEL << 8)));
       api->fd_write(0x48, (uint16_t)(r48 | 0x03F0u));
@@ -406,7 +413,7 @@ static int record(const k6_api_t *api, uint32_t m_in, sink_t *k, half_t *g, half
   if (!e && MG_AB) e = rec_pa11(api, m_in, k, a);
   if (o->s30 && api->fd_read(0x30) != o->s30 && api->fd_write(0x30, (uint16_t)o->s30) != 0)
     mic_bus_write(api, 0x30, o->s30);
-  api->fd_write(0x33, r33);
+  api->fd_write(0x33, (uint16_t)((api->fd_read(0x33) & ~0x0101u) | (r33 & 0x0101u))); /* GP0's bits only */
   api->fd_write(0x34, r34);
   api->fd_write(0x50, r50);
   api->fd_write(0x18, r18);

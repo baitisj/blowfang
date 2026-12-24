@@ -66,7 +66,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     lets a module change REG_33's GP0 bits (8 and 0); False = an image that refuses REG_33.
     From level 14 a write of REG_30 that changes only bits 9, 2 and 1 lands (bit 2, the mic ADC,
     not while the PA is on: after tx_on or tx_pa(1), which clears it), and tx_on / tx_off leave
-    the core's words there (0xC1FA, 0xBFF1).
+    the core's words there (0xC1FA, 0xBFF1); tx_on also lights the red TX LED (REG_33 bit 5
+    high and driven) and tx_off puts it out.
     model(sel, reads, regs) -> 0/1 replaces that GP0 model while GP0 drives. spare: the scratch
     RAM the module is given, at RAM + scratch_at (0x6000 leaves room for about 7 KB under the
     stack; a bigger one goes past the API table: put it at 0x10000). mmio: (base, size, read(uc, off, size, st), write(uc, off, size,
@@ -320,10 +321,14 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             if level >= 14:                        # the core's REG_30 words, and the PA's state
                 if name == "tx_on" and tx.get("on_ret", 0) == 0:
                     regs[0x30], st["pa"] = 0xC1FA, True
+                    # the red TX LED: the driver drives REG_33's GPIO5 high (fd6818.rs set_tx_led), so
+                    # a REG_33 value read before tx_on is stale once keyed (2026-12-24, micgp0)
+                    regs[0x33] = (regs.get(0x33, 0) & ~0x2000) | 0x0020
                 elif name == "tx_off":
                     if core is not None and core.get("mic_open"):
                         mic_close()                # level 20: tx_off closes the mic input
                     regs[0x30], st["pa"] = 0xBFF1, False
+                    regs[0x33] = regs.get(0x33, 0) & ~0x0020
                 elif st["us"] < tx.get("dead_us", float("inf")):
                     st["pa"] = bool(r0)
                     if r0 and not (level >= 20 and st.get("keyed") and mic_air_ok(rx_hz)):
