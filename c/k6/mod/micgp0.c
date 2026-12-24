@@ -38,7 +38,8 @@
 
    MG_KEYGO 1 (2026-12-24, the IC-7100 taken): the sound is the operator's, a phone playing the
    tone file at the mic, and the take is an armed test (c/common/arm.h, docs/armed-tests.md):
-   MIC TONES / ARMED / PULL CABLE / THEN ANY KEY with the backlight held on and the LED
+   START TONE / ARMED / PULL CABLE / THEN HOLD * 3S, KEY (the keypad's auto-lock: it is off
+   for the run once unlocked, and put back) with the backlight held on and the LED
    flashing, "ARM ready" said while the cable is still in, and one key press the go; then the
    quiet second, the call, the recording at once (no carrier to wait for), and the last call. The
    rest as above.
@@ -61,6 +62,9 @@
 #include "cableout.h"
 #include "gp0gate.h"
 #if MG_KEYGO
+/* the level-18 keypad locks itself 10 s after the last key, under a module too, and a locked
+   keypad reads as no key (a module can't tell before level 19): the screen says how to unlock */
+#define ARM_KEY_TEXT "HOLD * 3S, KEY"
 #include "arm_k6.h"
 #endif
 
@@ -416,6 +420,7 @@ int k6_main(const k6_api_t *api) {
 #if MG_KEYGO
   arm_t arm;
   arm_cfg_t ac;
+  int lock = -1;
 #else
   uint32_t up = 0;
 #endif
@@ -449,15 +454,19 @@ int k6_main(const k6_api_t *api) {
   wr(MIC_GPIOB + MIC_BRR, AMP);
   wr(PA11_GPIOA + PA11_OSPEEDR, ospeed | (3u << (2 * PA11_PIN)));
 #if MG_KEYGO
-  /* the shared armed test (c/common/arm.h): MIC TONES / ARMED / PULL CABLE / THEN ANY
+  /* the shared armed test (c/common/arm.h): START TONE / ARMED / PULL CABLE / THEN ANY
      KEY, the backlight held on and the LED flashing; "ARM ready" while the cable is still in */
-  ac.name = "MIC TONES"; /* (the screen keeps to ten characters a line) */
+  ac.name = "START TONE"; /* the sound first (the screen keeps to ten characters a line) */
   ac.wait_s = KEY_WAIT_MS / 1000u;
   ac.hz = 0;
   ac.dtmf = -1;
   ac.clear_dbm = 0;
   ac.cue = 0;
   ac.cable_out = 1;
+  if (api->level >= 18) { /* no auto-lock for the run (once unlocked, the keys stay live), put back */
+    lock = api->setting(KM_SET_LOCK, -1, 0);
+    if (lock > 0) api->setting(KM_SET_LOCK, 0, 0);
+  }
   arm_init(&arm, api);
   if (arm_go(&arm, &ac) == ARM_NO) {
 #else
@@ -521,6 +530,7 @@ out:
   api->tx_off();
 #if MG_KEYGO
   arm_hw_light(&arm, -1); /* the backlight's setting as found (arm_go held it on) */
+  if (lock > 0) api->setting(KM_SET_LOCK, lock, 0);
 #endif
   api->tune(home, wide); /* (REG_30 whole again: the core's receive word) */
   wr(PA11_GPIOA + PA11_MODER, moder);

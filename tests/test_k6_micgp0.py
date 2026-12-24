@@ -244,7 +244,7 @@ def test_micgp0_keygo_records_the_operators_sound_on_one_key():
     total = (min(BYTES, 4096 - 68) // 26 * 26) // 2
     assert ret == total, said[-4:]
     assert said[-1] == "micgp0 done"
-    assert any(x.startswith("ARM ready name=MIC_TONES go=") for x in said), said[:4]
+    assert any(x.startswith("ARM ready name=START_TON go=") for x in said), said[:4]
     assert any(x.startswith("ARM go via=key") for x in said)
     assert 445_850_000 not in w["tunes"], w["tunes"]
     assert [n for n, *_ in tx["log"]].count("tx_on") == 3 and tx["log"][-1][0] == "tx_off"
@@ -255,6 +255,25 @@ def test_micgp0_keygo_records_the_operators_sound_on_one_key():
     (got, _), = takes(said)
     f0, _, sinad = mp.peak_tone(got["g"][0][64:], 8000.0)
     assert abs(f0 - TONE_HZ) < 10 and sinad > ideal_sinad(len(got["g"][0])) - 4, (f0, sinad)
+
+
+@need_clang
+def test_micgp0_keygo_on_a_locking_keypad():
+    # level 18: the keypad locks itself under a module and then reads as no key. The armed screen
+    # says to start the tone and how to unlock; the auto-lock is off for the run and put back; a
+    # go that comes late (after the unlock) still takes the whole take
+    settings = {"light": 2, "log": [], "lock": 10}
+    late = ((20_000_000, 20_100_000), (40_000_000, 40_100_000))
+    w, ret, said, regs, writes, lcd, tx = gp0_run(defs=DEFS + [("MG_KEYGO", "1")], keys=late, level=18,
+                                                  settings=settings, sound_now=True)
+    total = (min(BYTES, 4096 - 68) // 26 * 26) // 2
+    assert ret == total and said[-1] == "micgp0 done", said[-4:]
+    armed = [f["text"] for f in lcd["frames"] if "ARMED" in f["text"]]
+    assert armed and armed[0][:4] == ["START TONE", "ARMED", "PULL CABLE", "THEN HOLD * 3S, KEY"], armed[:1]
+    assert any("RECORDING" in f["text"] for f in lcd["frames"])
+    locks = [v for _, i, v, _ in settings["log"] if i == 1]
+    assert locks == [-1, 0, 10] and settings["lock"] == 10
+    assert any(x.startswith("ARM go via=key s=19") or x.startswith("ARM go via=key s=20") for x in said), said
 
 
 @need_clang

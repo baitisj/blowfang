@@ -21,7 +21,9 @@
 #endif
 
 #define ARM_API k6_api_t
+#ifndef ARM_KEY_TEXT                     /* a module may say more (micgp0: the keypad lock) */
 #define ARM_KEY_TEXT "ANY KEY"
+#endif
 #define ARM_KEY_NAME "any"
 #include "../../common/arm.h"
 
