@@ -14,9 +14,14 @@
    "id": "k6-micgp0-nowait-blog",
    "who": "micgp0",
    "not_before": null
+  },
+  {
+   "id": "k6-micgp0-nowait-c",
+   "who": "micgp0",
+   "not_before": null
   }
  ],
- "last_poll": "2026-12-24T09:10:25Z",
+ "last_poll": "2026-12-24T09:12:28Z",
  "error": null,
  "update": null,
  "battery": {
@@ -70,5 +75,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T09:10:25Z"
+ "updated": "2026-12-24T09:12:29Z"
 }
