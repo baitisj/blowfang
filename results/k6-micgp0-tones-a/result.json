@@ -1,7 +1,67 @@
 {
  "id": "k6-micgp0-tones-a",
- "status": "running",
- "since": "2026-12-24T05:36:09Z",
+ "who": "micgp0",
+ "started": "2026-12-24T05:36:15Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-24T05:36:16Z",
+   "ended": "2026-12-24T05:36:18Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "arm",
+   "started": "2026-12-24T05:36:18Z",
+   "ended": "2026-12-24T05:36:18Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-24T05:36:18Z",
+   "ended": "2026-12-24T05:46:08Z",
+   "rc": 1,
+   "why": "no /micgp0 done/ in /home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-a/k6mod.log"
+  },
+  {
+   "n": 4,
+   "do": "logger",
+   "started": "2026-12-24T05:46:08Z",
+   "ended": "2026-12-24T05:46:10Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-24T05:46:10Z",
+   "ended": "2026-12-24T05:48:25Z",
+   "rc": 1,
+   "why": "cancelled"
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-24T05:48:25Z",
+   "ended": "2026-12-24T05:48:25Z",
+   "rc": 1,
+   "why": "refused: cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-5c9b65fed49f",
+ "head": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-b2ada2ee8b8b",
+ "sources_head": "b2ada2ee8b8b3271be3acc68e27f20000d6786d6",
+ "reason": "step 6 (wait): refused: cancelled",
+ "ended": "2026-12-24T05:48:26Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no battery field in its lines"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "90136ea61c6d31dcde1d2976c622fc5a6e3cc9cf",
@@ -19,5 +79,5 @@
   "wait_s": "1800"
  },
  "runner_commit": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
- "updated": "2026-12-24T05:36:21Z"
+ "updated": "2026-12-24T05:48:51Z"
 }

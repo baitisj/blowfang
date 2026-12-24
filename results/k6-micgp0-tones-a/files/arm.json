@@ -1,0 +1,11 @@
+{
+ "phase": "armed",
+ "file": "k6mod.log",
+ "armed_utc": "2026-12-24T05:36:18Z",
+ "line": "ARM ready name=MIC_TONES go=any dtmf=-1 cue=0 wait_s=1800",
+ "name": "MIC TONES",
+ "go_key": "any",
+ "dtmf": "-1",
+ "cue": "0",
+ "wait_s": "1800"
+}
