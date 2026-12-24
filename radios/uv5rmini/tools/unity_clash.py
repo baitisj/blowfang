@@ -35,7 +35,7 @@ def names(files):
                     body = re.sub(r"=[^,]*", "", body)
                     for part in body.split(","):
                         m = re.findall(r"[A-Za-z_]\w*", part)
-                        if m:
+                        if m and m[-1] != "struct":
                             out.setdefault(m[-1], f)
             depth += s.count("{") - s.count("}")
     return out
