@@ -1,0 +1,12 @@
+{
+ "id": "k6-gp0diag-b",
+ "status": "queued",
+ "queued": "2026-12-24T06:58:25Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "32876c78336bc3339a0d5e3bd28088acb13fe6d8",
+  "path": "jobs/k6-gp0diag-b"
+ },
+ "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "updated": "2026-12-24T06:58:25Z"
+}
