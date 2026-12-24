@@ -1,0 +1,7 @@
+2026-12-24T05:48:55Z job k6-micgp0-tones-b by micgp0, checkout /home/baitisj/blowfang-work/worktrees/inbox-5c9b65fed49f at 5c9b65fed49f294143d5c96bb130205cdd7088d7
+2026-12-24T05:48:55Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold micgp0 -- timeout -s INT --kill-after=10 1800 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-b/k6.log
+2026-12-24T05:48:57Z step 1 (logger) rc=0
+2026-12-24T05:58:04Z step 2 (wait) rc=1 (cancelled)
+2026-12-24T05:58:04Z step 3 (wait) rc=1 (refused: cancelled)
+2026-12-24T05:58:04Z stopping the job's background logger still running at its end
+2026-12-24T05:58:04Z job k6-micgp0-tones-b cancelled: step 3 (wait): refused: cancelled

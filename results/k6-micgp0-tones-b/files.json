@@ -1,0 +1,16 @@
+[
+ {
+  "name": "logger.out",
+  "bytes": 13205,
+  "sha256": "e74097b5a66d8473782cb3bff0d0e1a304e26638045618d175d8d951042d75ac",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-b/logger.out"
+ },
+ {
+  "name": "k6.log",
+  "bytes": 14898,
+  "sha256": "fbca4618aea2dd2180e2955523a4c9073912b206f154bcb4caf2d89dc9d7b323",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-b/k6.log"
+ }
+]

@@ -1,12 +1,49 @@
 {
  "id": "k6-micgp0-tones-b",
- "status": "running",
- "since": "2026-12-24T05:48:52Z",
+ "who": "micgp0",
+ "started": "2026-12-24T05:48:55Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-24T05:48:55Z",
+   "ended": "2026-12-24T05:48:57Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T05:48:57Z",
+   "ended": "2026-12-24T05:58:04Z",
+   "rc": 1,
+   "why": "cancelled"
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-24T05:58:04Z",
+   "ended": "2026-12-24T05:58:04Z",
+   "rc": 1,
+   "why": "refused: cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-5c9b65fed49f",
+ "head": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
+ "reason": "step 3 (wait): refused: cancelled",
+ "ended": "2026-12-24T05:58:04Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8550 mV: on the charger or just off it",
+   "mv": 8550
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "cd25d1097fa835e728ab59b21a8d0aa86f542d8c",
   "path": "jobs/k6-micgp0-tones-b"
  },
  "runner_commit": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
- "updated": "2026-12-24T05:48:53Z"
+ "updated": "2026-12-24T05:58:14Z"
 }
