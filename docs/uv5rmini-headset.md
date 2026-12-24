@@ -317,9 +317,12 @@ pairing mode), outside his working hours.
     one write in 27 came more than 20 us late, up to 113 us; over them (priority 5) none, the voice
     link lost no packet, and the ring never fell under 0.29 s. The simulator has no timer 3 and no
     controller, so only the parts above run off the radio.
-    The sound is not scored yet: hamlet's Pluto captures lost 15 to 25 % of their samples that night,
-    also with nothing else running (60 s took 83).
-    `pluto rx` now keeps the samples in RAM and filters them after, and says when some were lost.
+    Scored on the air (job mini-hsssb-i, 12-24 14:45Z, the capture whole): STOI 0.786, ESTOI 0.680,
+    the same as the live module without the Bluetooth host (0.784, 0.676). That is the stored speech
+    clip, sent as the second talk after the voice link had closed; speech from a real headset is not
+    scored yet. Earlier captures that night lost 15 to 25 % of their samples; `pluto_bench.py rx` now
+    keeps the samples in RAM and filters them after (120 s took 120.1), so a decode must wait for
+    that step to end, about 100 s more, not for the capture's length.
 
 ## Open questions
 
