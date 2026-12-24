@@ -1,12 +1,97 @@
 {
  "id": "mini-apc-c1b",
- "status": "running",
- "since": "2026-12-24T05:27:51Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T05:27:53Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-24T05:27:53Z",
+   "ended": "2026-12-24T05:27:53Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T05:27:53Z",
+   "ended": "2026-12-24T05:28:33Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-24T05:28:33Z",
+   "ended": "2026-12-24T05:28:34Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-24T05:28:34Z",
+   "ended": "2026-12-24T05:28:36Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-24T05:28:36Z",
+   "ended": "2026-12-24T05:28:38Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-24T05:28:38Z",
+   "ended": "2026-12-24T05:32:32Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-24T05:32:32Z",
+   "ended": "2026-12-24T05:34:37Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-24T05:34:37Z",
+   "ended": "2026-12-24T05:34:47Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-24T05:34:47Z",
+   "ended": "2026-12-24T05:34:56Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "mini.system",
+   "started": "2026-12-24T05:34:56Z",
+   "ended": "2026-12-24T05:34:57Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-5c9b65fed49f",
+ "head": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
+ "ended": "2026-12-24T05:34:57Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7753 mV (reading 713 of 1023, 178 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 713,
+   "n8": 178,
+   "mv": 7753
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "b5ef35dbc0155df5ba9603c0931e5086817df99b",
   "path": "jobs/mini-apc-c1b"
  },
  "runner_commit": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
- "updated": "2026-12-24T05:27:51Z"
+ "updated": "2026-12-24T05:34:57Z"
 }
