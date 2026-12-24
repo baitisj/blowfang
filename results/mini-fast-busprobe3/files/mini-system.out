@@ -1,0 +1,101 @@
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05B sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=260809 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=723 mv=7862 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "723",
+ "batt_mv": 7862,
+ "batt_n8": 180,
+ "batt_raw": 723,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -129,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "05B",
+ "mod": "5",
+ "mon": "0",
+ "ms": "260809",
+ "mv": "7862",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+   module 05:15:23.892: ss wake why=stop s=248 bat=719 opens=0 clk=48000 regs=0 key=0ff
+MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+APPS 1=SURF 2=RAGTIME 3=SOTTO 4=PIGALARM 5=SETTINGS 6=SAVER 7=-
+module busprobe.m5u: 1472 bytes, serial 6B2CAA6C, 18 lines
+   running, serial 6B2CAA6C
+   module 05:15:30.647: bp mhz=48 image us=266
+   module 05:15:31.550: bp mhz=48 wait=120 us10=10039 bad=0/256
+   module 05:15:32.052: bp mhz=48 wait=60 us10=5041 bad=0/256
+   module 05:15:32.353: bp mhz=48 wait=30 us10=2539 bad=0/256
+   module 05:15:32.653: bp mhz=48 wait=20 us10=1707 bad=0/256
+   module 05:15:32.854: bp mhz=48 wait=12 us10=1041 bad=0/256
+   module 05:15:32.954: bp mhz=48 wait=8 us10=707 bad=0/256
+   module 05:15:33.155: bp mhz=48 wait=4 us10=373 bad=0/256
+   module 05:15:33.255: bp mhz=48 wait=2 us10=207 bad=0/256
+   module 05:15:33.356: bp mhz=48 wait=1 us10=121 bad=0/256
+   module 05:15:33.456: bp mhz=48 wait=0 us10=123 bad=0/256
+   module 05:15:33.556: bp mhz=120 image us=208
+   module 05:15:33.958: bp mhz=120 wait=120 us10=4015 bad=0/256
+   module 05:15:34.158: bp mhz=120 wait=60 us10=2017 bad=0/256
+   module 05:15:34.359: bp mhz=120 wait=30 us10=1017 bad=0/256
+   module 05:15:34.459: bp mhz=120 wait=20 us10=683 bad=0/256
+   module 05:15:34.660: bp mhz=120 wait=12 us10=416 bad=0/256
+   module 05:15:34.760: bp mhz=120 wait=8 us10=283 bad=0/256
+   module 05:15:34.861: bp mhz=120 wait=4 us10=150 bad=0/256
+   module 05:15:34.961: bp mhz=120 wait=2 us10=83 bad=0/256
+   module 05:15:35.062: bp mhz=120 wait=1 us10=50 bad=0/256
+   module 05:15:35.162: bp mhz=120 wait=0 us10=48 bad=0/256
+   module 05:15:35.162: bp end
+MODULE END 00000000 (23 lines of its own, 10.8 s with the upload)
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=273093 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=718 mv=7808 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "718",
+ "batt_mv": 7808,
+ "batt_n8": 179,
+ "batt_raw": 718,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -127,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "05E",
+ "mod": "2",
+ "mon": "0",
+ "ms": "273093",
+ "mv": "7808",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}

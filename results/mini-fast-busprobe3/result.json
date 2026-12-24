@@ -1,12 +1,62 @@
 {
  "id": "mini-fast-busprobe3",
- "status": "running",
- "since": "2026-12-24T05:15:20Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T05:15:23Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-24T05:15:23Z",
+   "ended": "2026-12-24T05:15:23Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mini.system",
+   "started": "2026-12-24T05:15:23Z",
+   "ended": "2026-12-24T05:15:23Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-24T05:15:23Z",
+   "ended": "2026-12-24T05:15:24Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-24T05:15:24Z",
+   "ended": "2026-12-24T05:15:35Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mini.system",
+   "started": "2026-12-24T05:15:35Z",
+   "ended": "2026-12-24T05:15:35Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-5c9b65fed49f",
+ "head": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
+ "ended": "2026-12-24T05:15:35Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7808 mV (reading 718 of 1023, 179 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 718,
+   "n8": 179,
+   "mv": 7808
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "29c76eedc9737bb2136f7a87682767f47b5ffda3",
   "path": "jobs/mini-fast-busprobe3"
  },
  "runner_commit": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
- "updated": "2026-12-24T05:15:20Z"
+ "updated": "2026-12-24T05:15:36Z"
 }
