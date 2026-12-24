@@ -1,0 +1,23 @@
+[
+ {
+  "name": "pluto.out",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-apc-pm250/pluto.out"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 346,
+  "sha256": "2317cfdee1a695a5dd505f4e7fd44bfc9f3cec41befd8c00112d9070d1e4c4d7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-apc-pm250/identity.json"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 875,
+  "sha256": "6f3f00540ae36f99ba58d17a157224f33b44285c5a9ff3124e1fc4a115286b8f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-apc-pm250/mini-system.out"
+ }
+]
