@@ -1,0 +1,86 @@
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=08A sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=15094766 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=743 mv=8080 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "743",
+ "batt_mv": 8080,
+ "batt_n8": 185,
+ "batt_raw": 743,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -105,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "08A",
+ "mod": "5",
+ "mon": "0",
+ "ms": "15094766",
+ "mv": "8080",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+   module 09:23:17.230: ss wake why=stop s=540 bat=741 opens=1 clk=48000 regs=0 key=0ff
+MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+module hsssb-clip-c.m5u: 59696 bytes, serial 6B2CE485, 624 lines
+   running, serial 6B2CE485
+   module 09:27:41.601: hs host start level=8
+   module 09:27:41.802: hs clk sys=96000 loops=93 bus=ok id=4829 tries=300 bad=0
+   module 09:27:41.903: hs ssb start fft=1 err=85 bus=1 us10=160 pa=180 bat=741
+   module 09:27:43.114: hag st=00000001
+   module 09:28:00.110: hag st=00000002
+   module 09:28:00.412: hag st=00000003
+   module 09:28:00.412: hag link up
+   module 09:28:01.418: hag bonded
+   module 09:28:01.418: hag encrypted
+   module 09:28:01.518: hag l2 open psm=00000003
+   module 09:28:01.518: hag st=00000005
+   module 09:28:01.619: hag st=00000006
+   module 09:28:01.619: hag rfcomm open
+   module 09:28:01.619: AT+BRSF=8
+   module 09:28:01.820: AT+CIND=?
+   module 09:28:01.820: AT+CIND?
+   module 09:28:01.820: AT+CMER=3,0,0,1
+   module 09:28:01.820: hag st=00000007
+   module 09:28:01.820: hag slc up
+   module 09:28:01.820: hs ev ready
+   module 09:28:01.922: hs bond
+   module 09:28:02.024: AT+BVRA=1
+   module 09:28:02.024: hs ev talk
+   module 09:28:02.024: hag st=00000008
+   module 09:28:02.024: hag voice up air=00000002
+   module 09:28:03.129: hag l2 open psm=00000001
+   module 09:28:11.082: AT+BVRA=0
+   module 09:28:11.082: hs ev stop
+   module 09:28:11.082: hag st=00000007
+   module 09:28:11.182: hag voice down
+   module 09:28:11.182: hs pcm sec=1 n=660 rms=6119 peak=9185 lost=0
+   module 09:28:11.385: hs pcm sec=2 n=7980 rms=6501 peak=9161 lost=0
+   module 09:28:11.385: hs pcm sec=3 n=8040 rms=6471 peak=9180 lost=0
+   module 09:28:11.485: hs pcm sec=4 n=7980 rms=1243 peak=9208 lost=0
+   module 09:28:11.486: hs pcm sec=5 n=7980 rms=0 peak=8 lost=0
+   module 09:28:11.486: hs pcm sec=6 n=8040 rms=0 peak=8 lost=0
+   module 09:28:11.586: hs pcm sec=7 n=7980 rms=6529 peak=9626 lost=0
+   module 09:28:11.586: hs pcm sec=8 n=7980 rms=6608 peak=9545 lost=0
+   module 09:28:11.686: hs pcm sec=9 n=8040 rms=6610 peak=9545 lost=0
+   module 09:28:13.095: hag hung up
+   module 09:28:14.205: hs over n=1 rc=0 voice=6920 late=18 dry=0 low=323 lost=0 id=0 blk=483 isr=57753 held=2113/113 max=298
+   module 09:28:14.305: hs over n=2 rc=0 voice=1240 late=3 dry=0 low=442 lost=0 id=1 blk=463 isr=31354 held=846/110 max=234
+   module 09:28:14.910: bt end rc=0 t=32885 posts=109 full=0 ev=70 drop=0 kept=0 ov=0 lost=0 heap=6552 irq=38340 fail=0
+   module 09:28:14.910: hs ssb end talks=1 overs=2
+   module 09:28:14.910: hs host end rc=0 talk=1 samples=65160
+MODULE END 00000000 (45 lines of its own, 297.1 s with the upload)
