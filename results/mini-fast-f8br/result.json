@@ -1,12 +1,97 @@
 {
  "id": "mini-fast-f8br",
- "status": "running",
- "since": "2026-12-24T07:15:27Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T07:15:29Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-24T07:15:29Z",
+   "ended": "2026-12-24T07:15:29Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-24T07:15:29Z",
+   "ended": "2026-12-24T07:16:09Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mini.system",
+   "started": "2026-12-24T07:16:09Z",
+   "ended": "2026-12-24T07:16:09Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-24T07:16:09Z",
+   "ended": "2026-12-24T07:16:12Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-24T07:16:12Z",
+   "ended": "2026-12-24T07:16:14Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mini.system",
+   "started": "2026-12-24T07:16:14Z",
+   "ended": "2026-12-24T07:20:18Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-24T07:20:18Z",
+   "ended": "2026-12-24T07:22:23Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-24T07:22:23Z",
+   "ended": "2026-12-24T07:22:33Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-24T07:22:33Z",
+   "ended": "2026-12-24T07:22:42Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "mini.system",
+   "started": "2026-12-24T07:22:42Z",
+   "ended": "2026-12-24T07:22:43Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b50c57a2a19c",
+ "head": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "ended": "2026-12-24T07:22:43Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7688 mV (reading 707 of 1023, 176 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 707,
+   "n8": 176,
+   "mv": 7688
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "31da9749077cded36b6bc16a0dd01b4e7ddf0406",
   "path": "jobs/mini-fast-f8br"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T07:15:27Z"
+ "updated": "2026-12-24T07:22:44Z"
 }
