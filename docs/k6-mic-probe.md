@@ -627,9 +627,29 @@ and no hands:
   control. Each line gives the comparator's share (`m`, about 500 when the stream runs) and PB1's
   edges.
 
+**The bench run (job k6-gp0diag-b, 2026-12-24, cable in, no sound):** every part works.
+
+- PB1 carries the IF stream and the mic stream: about 12,000 edges in 20,000 reads, about half ones.
+  The mic stream runs in receive even without MICIN.
+- The comparator is there and switches. Its registers read back as written. TIM3 counts ungated.
+  With GP0 held low and high it gives 0 and 1000 per thousand, on either stream about 505, and
+  COMP1OUT follows.
+- PB1 is COMP1 input 4, as Tyler found. Input 1 reads high whatever GP0 does. Thresholds 64 to 112
+  all work; 32 reads all ones.
+- Keyed with the PA off, the mic stream runs under all four sets, Tyler's 0x4819 one and micgp0's
+  full one alike (m = 505 or 506). Without MICIN it sticks high (m = 1000), not low.
+
+So micgp0's set-up was right, yet its take saw TIM3 count nothing: its rest was all zeros (-1.0),
+which no setting here produces. What differs is that the take was the first gg_start after a boot,
+and gp0diag ran after the take's gg_stop had reset TIM3. A timer's registers outlive its clock. The
+boot left COMP's CSR at 0x00080012, so something before our firmware sets that block up, and it may
+have left TIM3 with a prescaler or a mode that gg_start didn't overwrite. gp0gate.h now resets both
+timers before setting them up. gp0diag prints TIM3 as it finds it (`gd t3`), so a run straight
+after a boot will show what was there. The proof is the next micgp0 take.
+
 `tests/test_k6_gp0diag.py` runs it in the emulator against a working route, a comparator that
 holds its registers but never switches, one that isn't there, PB1 on another input, and a chip
-whose stream stops under the TX mute. It also checks the transmit rules: 440.850 only, AG7EW,
+whose stream stops under the TX mute, and a TIM3 left with a prescaler (gp0gate.h's reset clears it). It also checks the transmit rules: 440.850 only, AG7EW,
 keyed once, and the mic bit only with the PA off.
 
 ## Where this leaves the K6

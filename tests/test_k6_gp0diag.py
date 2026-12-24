@@ -34,12 +34,14 @@ def mic_on(regs):
     return bool(regs.get(0x30, 0) & 4)
 
 
-def world(comp="works", vip=4, tim3_busy=False, seed=3, mic=mic_on):
+def world(comp="works", vip=4, tim3_busy=False, seed=3, mic=mic_on, t3=None):
     """-> (mmio, gpiob, model, g): comp "works" (PB1 on input vip), "missing" (reads 0) or "dead"
     (its registers hold what is written, but its output never moves)"""
     rng = random.Random(seed)
     g = {"rcc": {0x18: 0, 0x1C: 2 if tim3_busy else 0}, "comp": {0: 0, 4: 0, 8: 0}, "t3": {}, "t15": {},
          "moder": MODER, "pb": [], "acc": 0.0, "last": None, "c15": 0}
+    if t3:                                   # TIM3's registers as something before left them
+        g["t3"].update(t3)
 
     def cycles(st):
         return st["us"] * 96 + st.get("ns", 0) * 96 // 1000
@@ -64,7 +66,7 @@ def world(comp="works", vip=4, tim3_busy=False, seed=3, mic=mic_on):
         """TIM3's count brought up to now"""
         now = cycles(st)
         if g["last"] is not None and g["t3"].get(0x00, 0) & 1:
-            dt = now - g["last"]
+            dt = (now - g["last"]) / (g["t3"].get(0x28, 0) + 1)          # its prescaler
             if g["t3"].get(0x08, 0) == 0:
                 g["acc"] += dt
             elif g["t3"].get(0x08) == 0x55 and g["t3"].get(0x18) == 1 and watching():
@@ -85,6 +87,7 @@ def world(comp="works", vip=4, tim3_busy=False, seed=3, mic=mic_on):
 
     def rcc_w(uc, off, size, value, st):
         if off in (0x0C, 0x10) and value:
+            g.setdefault("resets", []).append((off, value))
             if off == 0x10 and value & 2:
                 g["t3"] = {}
             if off == 0x0C and value & (1 << 16):
@@ -217,6 +220,17 @@ def test_gp0diag_on_a_working_route_reads_the_streams_and_the_comparator():
     for d in (32, 64, 96, 112):
         assert shares(line(said, f"gd dac={d} "))["h"] == 1000
     back_as_found(said, regs, g)
+
+
+@need_clang
+def test_gp0diag_shows_and_clears_what_was_left_in_tim3():
+    # the first micgp0 take after a boot never saw TIM3 count; gp0diag after a reset did
+    ret, said, regs, g, lcd = diag(t3={0x28: 0x03FF, 0x20: 0x0002})
+    assert ret == 0
+    assert line(said, "gd t3 ") == "gd t3 cr1=0000 smcr=0000 ccer=0002 psc=03ff arr=0000"
+    sh = shares(line(said, "gd comp free="))
+    assert sh["h"] == 1000 and 450 < sh["i"] < 550, sh
+    assert (0x10, 2) in g["resets"] and (0x0C, 1 << 16) in g["resets"]
 
 
 @need_clang

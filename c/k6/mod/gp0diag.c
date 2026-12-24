@@ -335,6 +335,20 @@ int k6_main(const k6_api_t *api) {
   GG_R(GG_GPIOB + 0x00u) = moder;
   GG_R(GG_GPIOB + 0x0Cu) = pupdr;
 
+  /* TIM3 as it was found, its clock on a moment (gp0gate.h resets it before use) */
+  k = GG_R(GG_RCC + GG_APB1ENR);
+  if (!(k & GG_TIM3EN)) {
+    GG_R(GG_RCC + GG_APB1ENR) = k | GG_TIM3EN;
+    p = hexn(put(line, "gd t3 cr1="), GG_R(GG_TIM3 + GG_CR1), 4);
+    p = hexn(put(p, " smcr="), GG_R(GG_TIM3 + GG_SMCR), 4);
+    p = hexn(put(p, " ccer="), GG_R(GG_TIM3 + 0x20u), 4);
+    p = hexn(put(p, " psc="), GG_R(GG_TIM3 + 0x28u), 4);
+    p = hexn(put(p, " arr="), GG_R(GG_TIM3 + GG_ARR), 4);
+    *p = 0;
+    GG_R(GG_RCC + GG_APB1ENR) = k;
+    api->say(line);
+  }
+
   /* 2. the comparator as gp0gate.h sets it */
   if (gg_start(&s) < 0) {
     api->fd_write(0x34, (uint16_t)r34);

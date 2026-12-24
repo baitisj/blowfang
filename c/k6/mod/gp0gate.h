@@ -22,7 +22,8 @@
      clocks: TIM3 APB1ENR bit 1, TIM15 APB2ENR bit 16, SYSCFG/COMP APB2ENR bit 0
      PB1 analog (MODER bits 3:2 = 11), no pull, while the comparator watches it
    Our base never uses TIM3, TIM15 or the comparator (it runs on TIM1, TIM6, TIM14; modules use
-   TIM17), so gg_start refuses only if TIM3 or TIM15 is already clocked.
+   TIM17), so gg_start refuses only if TIM3 or TIM15 is already clocked. It resets both timers
+   before setting them up, as gg_stop does after.
 
    The plain sum over a sample period is an integrate-and-dump (a first-order sinc filter): the
    converter's shaped noise above the band folds back in somewhat, but Tyler measured 45.5 dB
@@ -94,6 +95,13 @@ static int __attribute__((unused)) gg_start(gg_saved_t *s) {
   s->pupdr = GG_R(GG_GPIOB + 0x0Cu);
   GG_R(GG_RCC + GG_APB2ENR) = s->apb2 | GG_TIM15EN | GG_SYSCFGEN;
   GG_R(GG_RCC + GG_APB1ENR) = s->apb1 | GG_TIM3EN;
+  /* both timers reset first: a timer's registers outlive its clock, and something before us (the
+     first take after a boot, 2026-12-24, never saw TIM3 count, while the same set-up worked
+     after a reset) may have left a prescaler, polarity or mode in TIM3 */
+  GG_R(GG_RCC + GG_APB1RSTR) |= GG_TIM3EN;
+  GG_R(GG_RCC + GG_APB1RSTR) &= ~GG_TIM3EN;
+  GG_R(GG_RCC + GG_APB2RSTR) |= GG_TIM15EN;
+  GG_R(GG_RCC + GG_APB2RSTR) &= ~GG_TIM15EN;
   s->csr = GG_R(GG_COMP);
   s->dacctrl = GG_R(GG_COMP + 4u);
   s->dacdata = GG_R(GG_COMP + 8u);

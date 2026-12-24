@@ -58,6 +58,9 @@ at 100 Hz, 8 dB at 200 Hz and 5 dB at 325 Hz, like one high-pass pole near 450 H
   comparator never saw PB1 high). Until the route works, the K6 backend below must not be
   flashed. `c/k6/mod/gp0diag.c` checks the pin and the comparator apart, receive only
   (`docs/k6-mic-probe.md`, "The first take, and gp0diag").
+- gp0diag on the bench found every part working, keyed and in receive. The likely cause is TIM3
+  state left from before our firmware: gp0gate.h, which `mic_k6.c` uses too, now resets TIM3 and
+  TIM15 before use. The next micgp0 take confirms it.
 
 ## The K6 (built)
 
