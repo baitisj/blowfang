@@ -1,12 +1,57 @@
 {
  "id": "mini-apc-b0",
- "status": "running",
- "since": "2026-12-24T05:16:26Z",
+ "who": "mini-ssb",
+ "started": "2026-12-24T05:16:28Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mini.system",
+   "started": "2026-12-24T05:16:28Z",
+   "ended": "2026-12-24T05:16:28Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-24T05:16:28Z",
+   "ended": "2026-12-24T05:16:30Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-24T05:16:30Z",
+   "ended": "2026-12-24T05:16:32Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mini.system",
+   "started": "2026-12-24T05:16:32Z",
+   "ended": "2026-12-24T05:16:39Z",
+   "rc": 1,
+   "why": "NO MODULE RUN: no answer to BFML CEB8 in 3 tries: no arena image on the cable?"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-5c9b65fed49f",
+ "head": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
+ "reason": "step 4 (mini.system): NO MODULE RUN: no answer to BFML CEB8 in 3 tries: no arena image on the cable?",
+ "ended": "2026-12-24T05:16:39Z",
+ "battery": {
+  "uv5rmini": {
+   "state": "OK",
+   "why": "7830 mV (reading 720 of 1023, 180 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
+   "adc": 720,
+   "n8": 180,
+   "mv": 7830
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "907de3ce3a46b69943696020cc42704eecdd9abf",
   "path": "jobs/mini-apc-b0"
  },
  "runner_commit": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
- "updated": "2026-12-24T05:16:26Z"
+ "updated": "2026-12-24T05:16:39Z"
 }
