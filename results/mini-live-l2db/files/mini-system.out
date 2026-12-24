@@ -1,0 +1,39 @@
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05E sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=1444220 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=713 mv=7753 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "713",
+ "batt_mv": 7753,
+ "batt_n8": 178,
+ "batt_raw": 713,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -127,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "05E",
+ "mod": "5",
+ "mon": "0",
+ "ms": "1444220",
+ "mv": "7753",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+   module 05:35:47.268: ss wake why=stop s=184 bat=714 opens=0 clk=48000 regs=0 key=0ff
+MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+module l2d.m5u: 55128 bytes, serial 6B2CAF37, 577 lines
