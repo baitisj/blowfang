@@ -1,0 +1,9 @@
+[
+ {
+  "name": "k6mod.log",
+  "bytes": 37240,
+  "sha256": "bd37b8188a70328fed6c113cc3cd58347391fbe09e72b180c9f53f002024d040",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-micgp0-nowait-d/k6mod.log"
+ }
+]
